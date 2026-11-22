@@ -5345,6 +5345,8 @@ function famTodayHTML(d) {
   const rows = d.shifts.map(sh => {
     const a = new Date(sh.starts_at), b = new Date(sh.ends_at);
     if (!sh.staff_id) return { sh, cls: 'bad', text: L('Open, nog niemand', '空缺，还没人') };
+    // fixed workers don't clock in: only their shift, no clocking state
+    if (sh.clocks === false) return { sh, cls: t < a ? 'wait' : t < b ? 'good' : 'done', text: t < a ? L(`Begint om ${fmt.time(a)}`, `${fmt.time(a)}开始`) : t < b ? L('Aan het werk', '在上班') : L('Gewerkt', '已上班') };
     const mine = d.entries.filter(e => e.staff_id === sh.staff_id);
     const e = mine.find(x => new Date(x.clock_in) < b && (!x.clock_out || new Date(x.clock_out) > a)) || null;
     if (e && e.clock_out) return { sh, cls: 'done', text: L(`Gewerkt ${fmt.time(e.clock_in)} – ${fmt.time(e.clock_out)}`, `已上班 ${fmt.time(e.clock_in)} – ${fmt.time(e.clock_out)}`) };

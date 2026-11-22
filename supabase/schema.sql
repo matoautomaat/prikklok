@@ -2902,7 +2902,9 @@ begin
     'shifts', coalesce((select json_agg(json_build_object(
         'id', sh.id, 'starts_at', sh.starts_at, 'ends_at', sh.ends_at, 'label', sh.label,
         'staff_id', sh.staff_id, 'staff_name', st.name, 'avatar', st.avatar,
-        'fixed', app_private.is_fixed_shift(sh.template_id, sh.staff_id))
+        'fixed', app_private.is_fixed_shift(sh.template_id, sh.staff_id),
+        -- only people who clock in (students, flexi) get a clocking state; fixed workers don't
+        'clocks', st.id is not null and st.role <> 'manager' and app_private.can_clock(st))
         order by sh.starts_at, st.name nulls last)
       from public.shifts sh left join public.staff st on st.id = sh.staff_id
      where sh.cancelled_at is null and sh.starts_at < v_to and sh.ends_at > v_from), '[]'::json),
