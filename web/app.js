@@ -1143,6 +1143,7 @@ async function boot() {
 }
 
 async function showSignIn(message) {
+  closeKitchen();
   let status = { setup_needed: false, business_name: '' };
   try { status = await rpc('app_status', {}, { auth: false }); }
   catch (e) { loadError(e); return; }
@@ -1192,7 +1193,7 @@ async function showSignIn(message) {
       }
       setToken(r.token);
       await refreshMe();
-      location.hash = '';
+      if (!/^#kitchen(?:\/[\w-]{22})?$/.test(location.hash)) location.hash = '';
       renderShell();
     } catch (e) {
       err.textContent = e.message;
@@ -1261,6 +1262,7 @@ function showSetup() {
 function setToken(t) { S.token = t; store.set(TOKEN_KEY, t); }
 
 async function signOut({ silent = false } = {}) {
+  closeKitchen();
   const t = S.token;
   setToken(null);
   S.me = null; S.staff = null; S.alertsAt = 0;
@@ -1387,7 +1389,7 @@ const Updates = {
   },
   apply() {
     const typing = document.activeElement && document.activeElement.matches('input, textarea, select');
-    if (!this.pending || $('#modal').open || typing || $('#rush-root')) return false;
+    if (!this.pending || $('#modal').open || typing || $('#rush-root') || $('#kitchen-root')) return false;
     location.reload();
     return true;
   },
@@ -1401,8 +1403,11 @@ document.addEventListener('visibilitychange', () => {
 function route() {
   if (Updates.apply()) return;
   if (!S.me) return;
+  const gameRoute = location.hash.match(/^#kitchen(?:\/([\w-]{22}))?$/);
+  if (!gameRoute || !kitchenEnabled()) closeKitchen();
   if (location.hash === '#rush' && playsRush()) { openRush(); return; }
   if (Rush.game) Rush.game.close(); // the back button while playing
+  if (gameRoute && kitchenEnabled()) { openKitchen(gameRoute[1]); return; }
   const tabs = tabsFor().map(t => t[0]);
   let v = location.hash.replace('#', ''), tab = v;
   const member = v.match(/^team\/([0-9a-f-]{36})$/);
@@ -1433,7 +1438,7 @@ window.addEventListener('hashchange', route);
 
 async function renderView() {
   const el = $('#view');
-  if (!el || $('#rush-root')) return;
+  if (!el || $('#rush-root') || $('#kitchen-root')) return;
   const seq = ++S.renderSeq;
   const key = S.view === 'member' ? `member/${S.memberId}` : S.view === 'quiz' ? `quiz/${S.quizId || ''}${S.quizEdit ? '/edit' : ''}` : S.view;
   if (!el.dataset.view || el.dataset.key !== key) {
@@ -1674,6 +1679,7 @@ async function viewStart(el, current) {
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         ${quizCard(quiz)}
         ${rushButton()}
+        ${kitchenChaosCard()}
         ${avatarCta()}
         <div class="stats">
           <div class="stat"><span class="v">${fmt.dur(planned)}</span><span class="k">${T('Ingepland deze week', '本周排班', 'Beosztva ezen a héten', 'Prévu cette semaine')}</span></div>
@@ -1709,6 +1715,7 @@ async function viewClock(el, current) {
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         ${quizCard(quiz)}
         ${rushButton()}
+        ${kitchenChaosCard()}
         ${avatarCta()}
         <div class="stats stats-3">
           <div class="stat"><span class="v">${fmt.dur(weekMins)}</span><span class="k">${T('Gewerkt deze week', '本周工时', 'Ledolgozva ezen a héten', 'Travaillé cette semaine')}</span></div>
@@ -3921,6 +3928,61 @@ async function viewProfile(el, current) {
 const playsRush = () => !!S.me && !isViewer();
 const Rush = { game: null, opening: false };
 const rushBest = () => { try { return (JSON.parse(localStorage.getItem(`rush.save.${S.me.id}`)) || {}).best || 0; } catch { return 0; } };
+// Kitchen Chaos is lazy-loaded. Its local saves and game messages never use personnel RPCs.
+const kitchenEnabled = () => S.me && !isViewer() && CFG.arcadeKitchen !== false;
+function kitchenChaosCard() {
+  if (!kitchenEnabled()) return '';
+  return `<button type="button" class="rank-game kitchen-game" data-go="kitchen">
+    <img width="66" height="56" alt="" loading="lazy" src="./arcade/kitchen/thumb.webp">
+    <span class="rank-quiz-text"><strong>Kitchen Chaos</strong>
+    <span>${T('1–2 spelers · 3 min','1–2 人 · 3 分钟','1–2 játékos · 3 perc','1–2 joueurs · 3 min')}</span></span>
+    <span class="pill accent">${T('Spelen','开始','Játék','Jouer')}</span></button>`;
+}
+let kitchen = null;
+function closeKitchen() {
+  if (!kitchen) return;
+  kitchen.abort();
+  kitchen = null;
+}
+async function openKitchen(invite) {
+  if (kitchen && !invite) return;
+  closeKitchen();
+  stopPolling();
+  // Return to the app before showing its delayed iPhone install guide.
+  clearTimeout(S.installTimer);
+  S.installTimer = null;
+  const controller = kitchen = new AbortController();
+  const { signal } = controller;
+  const back = S.view || tabsFor()[0][0];
+  const root = document.createElement('div');
+  root.id = 'kitchen-root';
+  const app = $('#app');
+  document.body.appendChild(root);
+  app.inert = true;
+  document.documentElement.classList.add('kitchen-open');
+  signal.addEventListener('abort', () => {
+    root.remove();
+    app.inert = false;
+    document.documentElement.classList.remove('kitchen-open');
+  }, { once: true });
+  const onExit = () => {
+    if (signal.aborted) return;
+    closeKitchen();
+    location.hash = back;
+  };
+  if (invite) history.replaceState(null, '', '#kitchen');
+  root.innerHTML = '<button type="button">‹ Prikklok</button>';
+  root.firstChild.onclick = onExit;
+  try {
+    const mod = await import('./arcade/kitchen/main.js');
+    if (!signal.aborted) await mod.start({root, lang:ui(), userId:S.me.id, onExit, signal, invite, config:{url:CFG.url,key:CFG.key}});
+  } catch {
+    if (signal.aborted) return;
+    onExit();
+    toast(T('Spel niet geladen. Probeer opnieuw.','无法加载游戏，请重试。','A játék nem töltődött be.','Jeu indisponible. Réessaie.'));
+  }
+}
+
 function rushButton() {
   if (!playsRush()) return '';
   const best = rushBest();
@@ -4028,6 +4090,7 @@ async function viewRanking(el, current) {
     </div>
     ${rankQuizButton(quiz)}
     ${rushButton()}
+    ${kitchenChaosCard()}
     ${me ? `<p class="hint info">${T(`Jij staat <strong>${me.rank}e</strong> van ${ranked.length}${mode === 'month' ? ` in ${month}` : ''}, met ${me[key]} XP.`, `你${mode === 'month' ? `在${month}` : ''}排第 <strong>${me.rank}</strong>（共 ${ranked.length} 人），有 ${me[key]} XP。`, `${ranked.length} ember közül <strong>${me.rank}.</strong> vagy${mode === 'month' ? ` ${month} hónapban` : ''}, ${me[key]} XP-vel.`, `Tu es <strong>${me.rank}e</strong> sur ${ranked.length}${mode === 'month' ? ` en ${month}` : ''}, avec ${me[key]} XP.`)}${above && above[key] > me[key] ? T(` Nog ${above[key] - me[key] + 1} XP om ${esc(above.name)} in te halen.`, `再得 ${above[key] - me[key] + 1} XP 就能超过 ${esc(above.name)}。`, ` Még ${above[key] - me[key] + 1} XP kell, hogy megelőzd őt: ${esc(above.name)}.`, ` Encore ${above[key] - me[key] + 1} XP pour dépasser ${esc(above.name)}.`) : ''}</p>` : ''}
     ${anyXp ? `<section class="card podium" aria-label="${T('Top drie', '前三名', 'Első három', 'Top trois')}">${spot(ranked[1], 2)}${spot(ranked[0], 1)}${spot(ranked[2], 3)}</section>`
       : `<p class="empty">${mode === 'month' ? T(`Nog niemand heeft XP in ${month}. Wie als eerste werkt, staat bovenaan.`, `${month}还没有人有 XP。先上班的人排第一。`, `${month} hónapban még senkinek nincs XP-je. Aki elsőként dolgozik, az lesz az élen.`, `Personne n’a encore d’XP en ${month}. Le premier à travailler sera en tête.`) : T('Nog niemand heeft XP. Wie als eerste werkt, staat bovenaan.', '还没有人有 XP。先上班的人排第一。', 'Még senkinek nincs XP-je. Aki elsőként dolgozik, az lesz az élen.', 'Personne n’a encore d’XP. Le premier à travailler sera en tête.')}</p>`}
@@ -4130,6 +4193,7 @@ async function viewToday(el, current) {
       <button class="stat" data-go="schedule"><span class="v">${ov.open_shifts_week}</span><span class="k">Open shiften, komende 7 dagen</span></button>
     </div>
     ${rushButton()}
+    ${kitchenChaosCard()}
     <div class="grid-2">
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         <section class="card">
