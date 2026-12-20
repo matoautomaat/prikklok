@@ -1179,3 +1179,10 @@ html.rush-open, html.rush-open body { overflow: hidden; overscroll-behavior: non
 .bday-pop .form-actions { justify-content: center; }
 @keyframes bday-bounce { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(-6px); } }
 @media (prefers-reduced-motion: reduce) { .bday-pop .bday-cake { animation: none; } }
+
+@font-face { font-family: Kitchen; src:url("./arcade/kitchen/lilita.woff2") format("woff2"); font-display:swap; }
+.rank-game.kitchen-game { margin-top:10px; background:linear-gradient(112deg,#451b26,#761822); border:1px solid #e2b23c; color:#fff6e2; }
+.kitchen-game img { object-fit:cover; border-radius:12px; }
+.kitchen-game .rank-quiz-text span { color:#ffe4b2; }
+html.kitchen-open, .kitchen-open body { overflow:hidden; overscroll-behavior:none; }
+#kitchen-root { position:fixed; inset:0; z-index:9999; background:#221422; color:#fff0d3; }
