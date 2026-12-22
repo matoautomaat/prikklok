@@ -2,7 +2,10 @@
 // the same kitchen everywhere (a ghost, a daily challenge, later other phones).
 // Everything that moves is a pure function of the race time.
 //
-// Forward is -z. A solid's y is the height of its TOP; h is its thickness.
+// The map is one connected kitchen of six zones. The route turns through it in
+// five straight runs: east, north, west, north, east. Sections are written in
+// the run's own frame, where forward is -z, and turned into place by add().
+// A solid's y is the height of its TOP; h is its thickness.
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -14,7 +17,7 @@ export function rng(seed) {
   };
 }
 
-export const SAUCE_Y = -4;
+export const SAUCE_Y = -4, WORKTOP_Y = -1.1;
 const TAU = Math.PI * 2;
 
 export function makeCourse({ seed = 1, level = 1, only = null } = {}) {
@@ -22,12 +25,24 @@ export function makeCourse({ seed = 1, level = 1, only = null } = {}) {
   const d = [0, 0.15, 0.5, 0.95][level];
   const rand = (a, b) => a + (b - a) * R();
   const pick = a => a[Math.floor(R() * a.length)];
-  const C = { seed, level, solids: [], hazards: [], items: [], coins: [], clouds: [], checkpoints: [], nodes: [], sections: [], decor: [], finish: null, length: 0 };
+  const C = { seed, level, solids: [], hazards: [], items: [], coins: [], clouds: [], checkpoints: [], nodes: [], sections: [], zones: [], shortcut: [], finish: null, length: 0 };
   const c = { x: 0, y: 0, z: 0 };
+  // the frame of the run being built: quarter turns, 0 = north (-z), 1 = east, 3 = west
+  const F = { x: 0, z: 0, rot: 0, ca: 1, sa: 0 };
+  const turnTo = rot => { F.rot = rot; F.ca = [1, 0, -1, 0][rot]; F.sa = [0, 1, 0, -1][rot]; };
+  const wx = (x, z) => F.x + x * F.ca - z * F.sa, wz = (x, z) => F.z + x * F.sa + z * F.ca;
+  let zone = 0;
 
   // ---------------------------------------------------------- building
   const add = o => {
-    const s = { id: C.solids.length, kind: 'box', yaw: 0, h: 1, surf: 'normal', look: 'wood', ...o };
+    const s = { id: C.solids.length, kind: 'box', yaw: 0, h: 1, surf: 'normal', look: 'wood', zone, ...o };
+    const { ca, sa, x: fx, z: fz } = F, lx = s.x, lz = s.z;
+    s.x = wx(lx, lz); s.z = wz(lx, lz);
+    s.yaw -= F.rot * Math.PI / 2;
+    if (s.kind !== 'cyl') { s.lhx = s.hx; s.lhz = s.hz; if (F.rot % 2) { s.hx = s.lhz; s.hz = s.lhx; } }
+    if (s.kind === 'ramp') { s.ux = sa; s.uz = -ca; }
+    if (s.conv) s.conv = [s.conv[0] * ca - s.conv[1] * sa, s.conv[0] * sa + s.conv[1] * ca];
+    if (s.move) { const mv = s.move, l = { x: 0, y: 0, z: 0 }; s.move = (t, o) => { l.x = lx; l.y = o.y; l.z = lz; mv(t, l); o.x = fx + l.x * ca - l.z * sa; o.z = fz + l.x * sa + l.z * ca; o.y = l.y; }; }
     s.cx = s.px = s.x; s.cy = s.py = s.y; s.cz = s.pz = s.z; s.cyaw = s.pyaw = s.yaw;
     C.solids.push(s);
     return s;
@@ -36,47 +51,71 @@ export function makeCourse({ seed = 1, level = 1, only = null } = {}) {
   const cyl = (x, y, z, r, o = {}) => add({ kind: 'cyl', x, y, z, r, ...o });
   // from height y0 at the near end to y1 at the far end
   const ramp = (x, z, hx, hz, y0, y1, o = {}) => add({ kind: 'ramp', x, y: Math.max(y0, y1), z, hx, hz, y0, y1, ...o });
-  const haz = o => { C.hazards.push({ id: C.hazards.length, ...o }); };
+  const haz = o => {
+    const { ca, sa, x: fx, z: fz, rot } = F, h = { id: C.hazards.length, zone, ...o, ca, sa };
+    if (o.kind === 'ball') { h.pos = (t, q) => { o.pos(t, q); const x = q.x, z = q.z, v = q.vz; q.x = fx + x * ca - z * sa; q.z = fz + x * sa + z * ca; q.vx = -v * sa; q.vz = v * ca; q.v = v; }; }
+    else { h.x = wx(o.x, o.z); h.z = wz(o.x, o.z); }
+    if (o.kind === 'bar') h.ang = t => o.ang(t) + rot * Math.PI / 2;
+    C.hazards.push(h);
+  };
   // where a sensible runner goes; bots follow these
-  const node = (x, y, z, o = {}) => { C.nodes.push({ x, y, z, r: 1.1, ...o }); };
-  const onto = (s, o = {}) => node(s.x, s.y, s.z, { on: s.id, r: 1, ...o });
-  const coin = (x, y, z) => C.coins.push({ id: C.coins.length, x, y: y + 0.9, z });
+  const node = (x, y, z, o = {}) => { C.nodes.push({ x: wx(x, z), y, z: wz(x, z), r: 1.1, fx: F.sa, fz: -F.ca, ...o }); };
+  const onto = (s, o = {}) => C.nodes.push({ x: s.x, y: s.y, z: s.z, fx: F.sa, fz: -F.ca, on: s.id, r: 1, ...o });
+  const coin = (x, y, z) => C.coins.push({ id: C.coins.length, x: wx(x, z), y: y + 0.9, z: wz(x, z) });
   const coins = (x, y, z0, n, step = 1.5) => { for (let i = 0; i < n; i++) coin(x, y, z0 - i * step); };
-  const items = (y, z, xs) => xs.forEach(x => C.items.push({ id: C.items.length, x, y: y + 1, z, until: 0 }));
+  const items = (y, z, xs) => xs.forEach(x => C.items.push({ id: C.items.length, x: wx(x, z), y: y + 1, z: wz(x, z), until: 0 }));
 
   const osc = (axis, amp, w, ph) => (t, o) => { o[axis] += amp * Math.sin(t * w + ph); };
 
   // a landing with a checkpoint; c is left at its far edge
   function landing(name, hz = 3.2, hx = 6) {
     const z = c.z - hz;
-    box(c.x, c.y, z, hx, hz, { look: 'counter', h: 1.4, name });
-    C.checkpoints.push({ x: c.x, y: c.y, z, node: C.nodes.length, name });
+    const s = box(c.x, c.y, z, hx, hz, { look: 'counter', h: 1.4, name });
+    checkpoint(s, z);
     node(c.x, c.y, z, { spread: hx * 0.6, r: 1.6 });
     c.z -= hz * 2;
+    return s;
+  }
+  function checkpoint(s, z) { C.checkpoints.push({ x: s.x, y: s.y, z: s.z, hx: s.hx, hz: s.hz, fx: F.sa, fz: -F.ca, node: C.nodes.length, zone, s: runS - z }); }
+  let runS = 0;
+  // the end of a run: a square corner, and the next run starts there
+  function corner(rot) {
+    if (c.y > 4) slide();
+    const hz = 5.5, z = c.z - hz, s = box(c.x, c.y, z, 5.5, hz, { look: 'counter', h: 1.4, name: 'corner' });
+    node(c.x, c.y, z, { r: 1.8, spread: 1 });
+    const X = s.x, Z = s.z;
+    runS += -z; F.x = X; F.z = Z; turnTo(rot); c.x = 0; c.z = -5.5;
+    checkpoint(s, 0);
+    C.checkpoints.at(-1).node = C.nodes.length - 1;
+    C.nodes.at(-1).fx = F.sa; C.nodes.at(-1).fz = -F.ca;
   }
 
   // ---------------------------------------------------------- sections
   const S = {
     // Round chopping boards that turn under your feet.
     boards() {
-      const n = 5, side = pick([1, -1]);
+      // a wide field: rows of three and two, everybody finds a way of their own
+      const n = 5, W = 6.9;
+      let lane = pick([-1, 1]);
       for (let i = 0; i < n; i++) {
-        const x = c.x + (i % 2 ? 1 : -1) * side * 2, z = c.z - 4 - i * 7.2;
-        const dir = pick([1, -1]);
-        const s = cyl(x, c.y, z, 3.3, { look: 'board', h: 0.7, spin: dir * (0.45 + 0.6 * d) });
-        onto(s);
-        if (i % 2 === 0) coin(x, c.y, z);
-        // the quick way: small boards on the other side
-        if (i > 0 && i < n - 1) { cyl(c.x - (i % 2 ? 1 : -1) * side * 3.8, c.y + 0.5, z, 1.25, { look: 'board', h: 0.5, spin: -dir }); coin(c.x - (i % 2 ? 1 : -1) * side * 3.8, c.y + 0.5, z); }
+        const z = c.z - 3.6 - i * 6.4, xs = i % 2 ? [-W / 2, W / 2] : [-W, 0, W];
+        xs.forEach((dx, k) => {
+          const small = level > 1 && i > 0 && R() < 0.3 && dx !== 0, r = small ? 2.2 : 3.1;
+          const s = cyl(c.x + dx, c.y, z, r, { look: 'board', h: 0.7, spin: pick([1, -1]) * (0.35 + 0.6 * d) });
+          if (i % 2 ? Math.sign(dx) === lane : dx === 0) onto(s);
+          if (R() < 0.5) coin(c.x + dx, c.y, z);
+          if (!small && i % 2 === 0 && dx !== 0) cyl(c.x + dx, c.y + 0.9, z, 0.7, { look: 'tofuround', h: 0.9, bounce: 13 });
+        });
+        if (i % 2) lane = -lane;
       }
-      c.z -= 4 + (n - 1) * 7.2 + 4.4;
+      c.z -= 3.6 + (n - 1) * 6.4 + 4.2;
     },
     // Onions roll down the ramp; hide behind the pepper mills.
     onions() {
-      const L = 30, up = 5.5, hx = 6;
+      const L = 30, up = 5.5, hx = 7.4;
       ramp(c.x, c.z - L / 2, hx, L / 2, c.y, c.y + up, { look: 'cloth', h: 1.2 });
       const y0 = c.y, z0 = c.z, x0 = c.x, at = u => y0 + up * Math.max(0, Math.min(1, u / L));
-      const lanes = [-4.4, -1.5, 1.5, 4.4], v = 6.5 + 3 * d, P = (L + 6) / v;
+      const lanes = [-5.8, -2.9, 0, 2.9, 5.8], v = 6.5 + 3 * d, P = (L + 6) / v;
       lanes.forEach((lx, i) => {
         const r = rand(1, 1.35), n = level === 3 ? 2 : 1, ph = rand(0, P);
         for (let k = 0; k < n; k++) {
@@ -90,8 +129,8 @@ export function makeCourse({ seed = 1, level = 1, only = null } = {}) {
         }
       });
       for (let i = 0; i < 4; i++) {
-        const u = 6 + i * 6, px = [-3, 3, 0, -3][(i + (seed % 3)) % 4];
-        cyl(c.x + px, at(u) + 2.4, c.z - u, 0.75, { look: 'mill', h: 3 });
+        const u = 6 + i * 6, px = [-4.35, 1.45, 4.35, -1.45][(i + (seed % 3)) % 4];
+        cyl(c.x + px, at(u) + 2.6, c.z - u, 0.75, { look: 'mill', h: 3 }); cyl(c.x - px, at(u + 3) + 2.6, c.z - u - 3, 0.75, { look: 'mill', h: 3 });
         node(c.x + px + (px > 0 ? -1.3 : 1.3), at(u - 2), c.z - u + 2, { spread: 0.4 });
         coin(c.x + px, at(u - 1.6), c.z - u + 1.6);
       }
@@ -124,8 +163,9 @@ export function makeCourse({ seed = 1, level = 1, only = null } = {}) {
           ? cyl(c.x + rand(-1, 1), c.y + 0.1, z, 1.55, { look: 'dumpling', h: 1.1, bounce: 11 })
           : box(c.x, c.y, z, 1.8, 1.4, { look: 'tofuraft', h: 0.8, move: osc('x', 1.4 + d, w, ph) });
         onto(s);
-        const s2 = cyl(c.x + pick([-1, 1]) * rand(4.6, 5.4), c.y + 0.1, z - 1, 1.2, { look: 'dumpling', h: 1, bounce: 13 });
-        if (i % 2) coin(s2.x, s2.y + 2, s2.z);
+        const qx = c.x + pick([-1, 1]) * rand(4.6, 5.4); if (i % 2) coin(qx, c.y + 2, z - 1);
+        cyl(qx, c.y + 0.1, z - 1, 1.2, { look: 'dumpling', h: 1, bounce: 13 });
+        
       }
       c.z -= 3 + (n - 1) * 4.7 + 3.2;
     },
@@ -156,7 +196,7 @@ export function makeCourse({ seed = 1, level = 1, only = null } = {}) {
           const up = s < 0.45 ? 1 : s < 0.52 ? 1 - ((s - 0.45) / 0.07) ** 2 : s < 0.72 ? 0 : (s - 0.72) / 0.28;
           o.y += up * 4.2 + (s > 0.36 && s < 0.45 ? Math.sin(s * 400) * 0.06 : 0);
         } });
-        if (k === 0) { node(c.x + pick([-1, 1]) * 1.85, y, z + 2.4, { spread: 0.2 }); node(C.nodes.at(-1).x, y, z - 2.2, { spread: 0.2 }); }
+        if (k === 0) { const lane = c.x + pick([-1, 1]) * 1.85; node(lane, y, z + 2.4, { spread: 0.2 }); node(lane, y, z - 2.2, { spread: 0.2 }); }
         else if (R() < 0.5) coin(c.x + k * 3.7, y, z);
       }
       c.z -= L;
@@ -237,7 +277,7 @@ export function makeCourse({ seed = 1, level = 1, only = null } = {}) {
         }
         node(c.x + gap, y, z + 1.6, { r: 0.8 }); node(c.x + gap, y, z - 1.4, { r: 0.8 });
         coin(c.x + gap, y, z);
-        C.clouds.push({ x: c.x + rand(-2, 2), y: y + 1.6, z: z - 1.5, r: 5 });
+        { const q = c.x + rand(-2, 2); C.clouds.push({ x: wx(q, z - 1.5), y: y + 1.6, z: wz(q, z - 1.5), r: 5 }); }
       }
       c.z -= L;
     },
@@ -265,51 +305,114 @@ export function makeCourse({ seed = 1, level = 1, only = null } = {}) {
   }
 
   // ---------------------------------------------------------- the course
-  box(0, 0, 4, 8, 8, { look: 'start', h: 1.6, name: 'start' });
-  C.checkpoints.push({ x: 0, y: 0, z: 5, node: 0, name: 'start' });
-  c.z = -4;
-  const easy = ['boards', 'trays', 'belts', 'onions'], rest = ['river', 'wok', 'steamers', 'ladles', 'popcorn', 'ice', 'noodles', 'flour'];
+  const ZONES = ['pantry', 'conveyor', 'steamers', 'river', 'freezer', 'gate'];
   const mix = a => { const b = a.slice(); for (let i = b.length - 1; i > 0; i--) { const j = Math.floor(R() * (i + 1)); [b[i], b[j]] = [b[j], b[i]]; } return b; };
-  let plan;
-  if (only) plan = [].concat(only);
-  else {
-    const e = mix(easy), r = mix(rest), n = [0, 8, 10, 12][level];
-    plan = [e[0], ...mix([...e.slice(1), ...r]).slice(0, n - 1)];
-  }
-  plan.forEach((k, i) => {
+  const section = k => {
     if (c.y > 4) slide();
-    if (i > 0 || only) { c.z -= 0; landing(k); if (i % 2 === 1 || R() < 0.35) items(c.y, c.z + 2.4, [c.x - 3.5, c.x, c.x + 3.5]); }
-    C.sections.push({ key: k, z: c.z, y: c.y });
+    landing(k);
+    if (C.sections.length % 2 === 1 || R() < 0.35) items(c.y, c.z + 2.4, [c.x - 3.5, c.x, c.x + 3.5]);
+    C.sections.push({ key: k, zone });
     S[k]();
-    c.x = Math.max(-8, Math.min(8, c.x + rand(-2.5, 2.5)));
-  });
+    c.x = Math.max(-5, Math.min(5, c.x + rand(-2, 2)));
+  };
+  turnTo(1);
+  { // the start: a wide worktop in the pantry
+    const s = box(0, 0, 4, 8, 8, { look: 'start', h: 1.6, name: 'start' });
+    checkpoint(s, 4); Object.assign(C.checkpoints[0], { node: 0 });
+    c.z = -4;
+  }
+  if (only) [].concat(only).forEach(section);
+  else {
+    const extra = mix(['trays', 'popcorn', 'noodles']);
+    mix([pick(['boards', 'flour']), 'onions', ...(level === 3 ? [pick(['trays'])] : [])]).forEach(section);
+    zone = 1;
+    section('belts');
+    if (level > 1) section(extra[0] === 'noodles' ? extra[1] : extra[0]);
+    corner(0);
+    zone = 2;
+    section('steamers');
+    if (level === 3) section('noodles');
+    corner(3);
+    section('wok');
+    zone = 3;
+    mix(['river', 'ladles']).forEach(section);
+    if (level > 1) section('boards');
+    corner(0);
+    zone = 4;
+    section('ice');
+    corner(1);
+    zone = 5;
+    section(level === 1 ? 'trays' : extra[2] === 'trays' ? 'popcorn' : extra[2]);
+  }
 
   // The end: a stair of plates up to the big gong.
   if (c.y > 4) slide();
   landing('finale');
-  C.sections.push({ key: 'finale', z: c.z, y: c.y });
+  C.sections.push({ key: 'finale', zone });
   items(c.y, c.z + 2.4, [c.x - 3, c.x + 3]);
   for (let i = 0; i < 6; i++) {
     const s = cyl(c.x + Math.sin(i * 1.3) * 2.6, c.y + 0.9 * (i + 1), c.z - 2.6 - i * 4.4, 2.1, { look: 'plate', h: 0.5, spin: i % 2 ? 0.5 : -0.5 });
-    onto(s); coin(s.x, s.y, s.z);
+    onto(s); coin(c.x + Math.sin(i * 1.3) * 2.6, s.y, c.z - 2.6 - i * 4.4);
   }
   c.y += 5.6; c.z -= 2.6 + 5 * 4.4 + 2.4;
   haz({ kind: 'bar', look: 'spatula', x: c.x, y: c.y + 0.42, z: c.z - 7, r0: 0.6, len: 6.4, rad: 0.26, force: 8, arms: 2, ang: t => t * (0.8 + 0.6 * d) });
   cyl(c.x, c.y + 1.2, c.z - 7, 0.7, { look: 'mill', h: 1.2 });
-  box(c.x, c.y, c.z - 13, 8, 13, { look: 'finish', h: 1.6 });
+  const end = box(c.x, c.y, c.z - 13, 8, 13, { look: 'finish', h: 1.6 });
   node(c.x + 4, c.y, c.z - 3, { spread: 1 }); node(c.x + 4, c.y, c.z - 11, { spread: 1 });
-  C.finish = { x: c.x, y: c.y, z: c.z - 16 };
+  C.finish = { x: wx(c.x, c.z - 16), y: c.y, z: wz(c.x, c.z - 16), fx: F.sa, fz: -F.ca, s: runS - c.z + 16, id: end.id };
+  C.length = C.finish.s;
   node(c.x, c.y, c.z - 19, { spread: 4 }); node(c.x, c.y, c.z - 23, { spread: 4 });
-  C.length = -C.finish.z;
 
-  // Index by z, so a runner only looks at what is near.
-  const B = 6, buckets = new Map();
+  // ---------------------------------------------------------- the shortcut
+  // From the pantry straight across the worktop to the sauce river: tiny
+  // stepping stones, for whoever dares. Falling costs you the way back.
+  if (!only) {
+    let best = null;
+    for (const a of C.checkpoints) if (a.zone === 0) for (const b of C.checkpoints) if (b.zone === 3) {
+      const l = Math.hypot(a.x - b.x, a.z - b.z); if (!best || l < best.l) best = { a, b, l };
+    }
+    if (best) {
+      turnTo(0); F.x = F.z = 0; zone = 0;
+      const { a, b } = best, ax = a.x + Math.sign(b.x - a.x) * Math.min(a.hx, Math.abs(b.x - a.x)) * 0.8, az = a.z - a.hz, bz = b.z + b.hz, bx = b.x, l = Math.hypot(bx - ax, bz - az), n = Math.round(l / 4.5);
+      for (let i = 1; i < n; i++) {
+        const u = i / n, x = ax + (bx - ax) * u, z = az + (bz - az) * u, y = a.y + (b.y - a.y) * u + Math.sin(u * Math.PI) * 3.2, k = i % 4;
+        if (k === 2) box(x, y, z, 0.95, 0.95, { look: 'tofu', h: 1.1, zone: 0, move: osc('x', 1.3 + d, 1 + 0.4 * d, i) });
+        else if (k === 0) cyl(x, y - 0.4, z, 0.95, { look: 'dumpling', h: 0.7, bounce: 11 });
+        else cyl(x, y, z, 0.75, { look: 'mill', h: 3 });
+        if (i % 2) coin(x, y, z);
+        C.shortcut.push({ x, y, z });
+      }
+      C.shortcutFrom = { x: ax, y: a.y, z: az }; C.shortcutTo = { x: bx, y: b.y, z: bz };
+    }
+  }
+
+  // ---------------------------------------------------------- the zones
+  // Every zone is a basin in the worktop, as big as what stands in it.
+  for (let k = 0; k < 6; k++) {
+    let r = null;
+    for (const s of C.solids) if (s.zone === k && !C.shortcut.some(q => q.x === s.x && q.z === s.z)) {
+      const ex = (s.kind === 'cyl' ? s.r : s.hx) + 4.5, ez = (s.kind === 'cyl' ? s.r : s.hz) + 4.5;
+      r = r ? { x0: Math.min(r.x0, s.x - ex), x1: Math.max(r.x1, s.x + ex), z0: Math.min(r.z0, s.z - ez), z1: Math.max(r.z1, s.z + ez) } : { x0: s.x - ex, x1: s.x + ex, z0: s.z - ez, z1: s.z + ez };
+    }
+    if (r) C.zones.push({ k, key: ZONES[k], ...r });
+  }
+  C.inBasin = (x, z) => C.zones.some(r => x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1);
+  C.zoneAt = (x, z) => { let b = 0, bd = 1e9; for (const r of C.zones) { const l = Math.max(r.x0 - x, x - r.x1, r.z0 - z, z - r.z1); if (l < bd) { bd = l; b = r.k; } } return b; };
+
+  // How far along the route someone is, from the last checkpoint they touched.
+  C.progress = p => {
+    const a = C.checkpoints[p.cp], b = C.checkpoints[p.cp + 1], len = (b ? b.s : C.finish.s + 6) - a.s;
+    return a.s + Math.max(-6, Math.min(len, (p.x - a.x) * a.fx + (p.z - a.z) * a.fz));
+  };
+
+  // A grid, so a runner only looks at what is near.
+  const B = 6, grid = new Map(), gk = (i, j) => i * 4096 + j;
   for (const s of C.solids) {
-    const ext = (s.kind === 'cyl' ? s.r : s.hz) + 2.5;
-    for (let b = Math.floor((s.z - ext) / B); b <= Math.floor((s.z + ext) / B); b++) (buckets.get(b) || buckets.set(b, []).get(b)).push(s);
+    const ex = (s.kind === 'cyl' ? s.r : s.hx) + (s.move ? 5 : 2), ez = (s.kind === 'cyl' ? s.r : s.hz) + (s.move ? 5 : 2);
+    for (let i = Math.floor((s.x - ex) / B); i <= Math.floor((s.x + ex) / B); i++) for (let j = Math.floor((s.z - ez) / B); j <= Math.floor((s.z + ez) / B); j++) (grid.get(gk(i, j)) || grid.set(gk(i, j), []).get(gk(i, j))).push(s);
   }
   const none = [];
-  C.near = z => buckets.get(Math.floor(z / B)) || none;
+  C.near = (x, z) => grid.get(gk(Math.floor(x / B), Math.floor(z / B))) || none;
   C.movers = C.solids.filter(s => s.move || s.spin);
   return C;
 }

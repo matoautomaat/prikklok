@@ -1,6 +1,6 @@
 // WOK WARS: the rules. No graphics in here, so it runs just as well in a test
 // or (later) on a server. Runners are upright cylinders; every step is 1/60 s.
-import { makeCourse, poseCourse, popping, rng, SAUCE_Y } from './course.js';
+import { makeCourse, poseCourse, popping, rng, SAUCE_Y, WORKTOP_Y } from './course.js';
 
 export const DT = 1 / 60;
 export const P = {
@@ -40,27 +40,30 @@ function probe(s, x, z) {
     const ox = Math.max(0, ex) * Math.sign(dx), oz = Math.max(0, ez) * Math.sign(dz), l = Math.hypot(ox, oz);
     q.d = q.pen = l; q.nx = l ? ox / l : 1; q.nz = l ? oz / l : 0;
   }
-  q.top = s.kind === 'ramp' ? s.y0 + (s.y1 - s.y0) * clamp((s.cz + s.hz - z) / (2 * s.hz), 0, 1) : s.cy;
+  q.top = s.kind === 'ramp' ? s.y0 + (s.y1 - s.y0) * clamp((dx * s.ux + dz * s.uz) / (2 * s.lhz) + 0.5, 0, 1) : s.cy;
   return q;
 }
 
 // The height of the floor under a point, or -Infinity.
 export function floorAt(C, x, z, y, foot = 0) {
   let top = -Infinity;
-  for (const s of C.near(z)) { probe(s, x, z); if (q.d <= foot && q.top <= y + P.STEP && q.top > top) top = q.top; }
+  for (const s of C.near(x, z)) { probe(s, x, z); if (q.d <= foot && q.top <= y + P.STEP && q.top > top) top = q.top; }
   return top;
 }
 
 export function createRace({ seed = 1, level = 1, runners = [], only = null, countdown = 3.2 } = {}) {
   const C = makeCourse({ seed, level, only });
   const W = { C, seed, level, t: 0, clock: -countdown, runners, puddles: [], ev: [], finished: 0, R: rng(seed ^ 0x5bd1e995), hz: [] };
-  runners.forEach((p, i) => { const s = spot(i); p.x = s.x; p.y = 0; p.z = s.z; });
-  function spot(i) { return { x: ((i % 4) - 1.5) * 2.6 + (i >= 4 ? 0.6 : 0), z: -1.6 + Math.floor(i / 4) * 2.4 }; }
+  runners.forEach((p, i) => { const s = spot(i); p.x = s.x; p.y = 0; p.z = s.z; p.yaw = Math.PI / 2; });
+  function spot(i) { return { z: ((i % 4) - 1.5) * 2.6 + (Math.floor(i / 4) % 2 ? 0.6 : 0), x: 1.6 - Math.floor(i / 4) * 2.4 }; } // the first run goes east
   const emit = (type, p, o = {}) => W.ev.push({ type, id: p ? p.id : null, x: p ? p.x : 0, y: p ? p.y : 0, z: p ? p.z : 0, ...o });
-  W.emit = emit;
+  W.emit = emit; W.knock = knock;
+  W.stick = (p, from) => { if (p.shield > 0) { p.shield = 0; emit('shieldbreak', p); } else p.sticky = 2.6; emit('rice', p, { from }); };
+  W.drop = p => { if (!p.lastDrop || Math.hypot(p.x - p.lastDrop.x, p.z - p.lastDrop.z) > 1.3) { p.lastDrop = { x: p.x, z: p.z }; W.puddles.push({ x: p.x, y: p.y, z: p.z, owner: p.id, until: W.t + 9 }); } };
 
-  function knock(p, vx, vy, vz, by) {
+  function knock(p, vx, vy, vz, by, from) {
     if (p.safe > 0 || p.dead > 0 || p.done) return false;
+    if (p.remote) { p.safe = 0.5; emit('shove', p, { vx, vy, vz, by, from }); return true; } // their own phone decides what happens
     if (p.shield > 0) { p.shield = 0; p.safe = 0.9; emit('shieldbreak', p); return false; }
     p.vx = vx; p.vy = vy; p.vz = vz; p.stun = P.STUN; p.safe = P.STUN + P.SAFE; p.ground = null; p.slide = 0; p.climb = 0; p.hits++;
     emit('hit', p, { by });
@@ -73,7 +76,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     let help = false;
     if (p.fallsHere >= (p.bot ? 3 : 6) && p.cp < C.checkpoints.length - 1) { p.cp++; p.fallsHere = 0; help = true; if (!p.bot) p.penalty = (p.penalty || 0) + 10; }
     const k = C.checkpoints[p.cp];
-    p.x = k.x + (W.R() - 0.5) * 3; p.y = k.y + 1.6; p.z = k.z; p.vx = p.vy = p.vz = 0; p.yaw = Math.PI;
+    p.x = k.x + (W.R() - 0.5) * 3; p.y = k.y + 1.6; p.z = k.z; p.vx = p.vy = p.vz = 0; p.yaw = Math.atan2(k.fx, k.fz);
     p.stun = 0; p.safe = 1.4; p.slide = 0; p.ground = null; p.node = k.node; p.stuck = 0; p.jumps = 0; p.sticky = 0; p.slip = 0; p.dead = 0;
     emit('respawn', p, { help });
   }
@@ -92,12 +95,12 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     if (k === 'soy') p.trail = 2.2;
     if (k === 'whirl') {
       p.whirl = 0.7;
-      for (const o of runners) if (o !== p) { const dx = o.x - p.x, dz = o.z - p.z, l = Math.hypot(dx, dz) || 1; if (l < 4.5 && Math.abs(o.y - p.y) < 3) knock(o, dx / l * 8, 6, dz / l * 8, 'whirl'); }
+      if (!W.online) for (const o of runners) if (o !== p) { const dx = o.x - p.x, dz = o.z - p.z, l = Math.hypot(dx, dz) || 1; if (l < 4.5 && Math.abs(o.y - p.y) < 3) knock(o, dx / l * 8, 6, dz / l * 8, 'whirl'); }
     }
-    if (k === 'rice') {
+    if (k === 'rice' && !W.online) {
       let best = null, bd = 30;
-      for (const o of runners) if (o !== p && !o.done && !o.dead) { const l = Math.hypot(o.x - p.x, o.z - p.z) + (o.z > p.z ? 8 : 0); if (l < bd) { bd = l; best = o; } }
-      if (best) { if (best.shield > 0) { best.shield = 0; emit('shieldbreak', best); } else best.sticky = 2.6; emit('rice', best, { from: p.id }); }
+      for (const o of runners) if (o !== p && !o.done && !o.dead) { const l = Math.hypot(o.x - p.x, o.z - p.z) + (o.s < p.s ? 8 : 0); if (l < bd) { bd = l; best = o; } }
+      if (best) W.stick(best, p.id);
     }
   }
 
@@ -158,8 +161,8 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     // keep the speed you got from a dash or a slide a little longer
     p.vx += dvx; p.vz += dvz;
     if (g && g.kind === 'ramp') {
-      const sl = (g.y1 - g.y0) / (2 * g.hz);
-      if (surf === 'slide') { p.vz += sl * 26 * dt; p.vz = clamp(p.vz, -17, 17); }
+      const sl = (g.y1 - g.y0) / (2 * g.lhz);
+      if (surf === 'slide') { p.vx = clamp(p.vx - g.ux * sl * 26 * dt, -17, 17); p.vz = clamp(p.vz - g.uz * sl * 26 * dt, -17, 17); }
     }
     if (mag > 0.15 && p.stun <= 0) p.yaw += wrap(Math.atan2(mx, mz) - p.yaw) * Math.min(1, dt * 14);
 
@@ -180,7 +183,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     let ny = p.y + p.vy * dt;
     const H = p.slide > 0 ? P.H_SLIDE : P.H;
 
-    const near = C.near(p.z);
+    const near = C.near(p.x, p.z);
     // the floor
     let floor = null, ft = -Infinity;
     if (p.vy <= 0.01) for (const s of near) {
@@ -235,11 +238,11 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       p.slipOn = true;
       if (p.safe <= 0 && !u.used?.[p.id]) { (u.used ||= {})[p.id] = 1; knock(p, p.vx * 0.9, 3.5, p.vz * 0.9, 'soy'); }
     }
-    if (p.trail > 0) { p.trail -= dt; if (p.ground && !p.ground.move && (!p.lastDrop || Math.hypot(p.x - p.lastDrop.x, p.z - p.lastDrop.z) > 1.3)) { p.lastDrop = { x: p.x, z: p.z }; W.puddles.push({ x: p.x, y: p.y, z: p.z, owner: p.id, until: W.t + 9 }); } }
+    if (p.trail > 0) { p.trail -= dt; if (p.ground && !p.ground.move) W.drop(p); }
 
     // dangers
     if (p.safe <= 0) for (const h of W.hz) {
-      if (h.on === false || Math.abs(h.wz - p.z) > h.ext) continue;
+      if (h.on === false || Math.abs(h.wz - p.z) > h.ext || Math.abs(h.wx - p.x) > h.ext) continue;
       if (h.kind === 'bar') {
         if (p.y > h.y + h.rad || p.y + H < h.y - h.rad) continue;
         const rx = p.x - h.x, rz = p.z - h.z;
@@ -251,7 +254,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       } else {
         const my = clamp(h.wy, p.y + 0.3, p.y + H - 0.25), dx = p.x - h.wx, dy = my - h.wy, dz = p.z - h.wz, l = Math.hypot(dx, dy, dz);
         if (l < h.r + 0.34) {
-          const hl = Math.hypot(dx, dz) || 1, sx = h.kind === 'swing' ? Math.sign(h.wvx) * h.force : dx / hl * 4, sz = h.kind === 'swing' ? 0 : h.force * 0.8;
+          const hl = Math.hypot(dx, dz) || 1, f = Math.sign(h.wv) * h.force, sx = h.kind === 'swing' ? f * h.ca : dx / hl * 4 + h.o.vx / h.o.v * h.force * 0.8, sz = h.kind === 'swing' ? f * h.sa : dz / hl * 2 + h.o.vz / h.o.v * h.force * 0.8;
           knock(p, sx, 6, sz, h.kind);
         }
       }
@@ -259,24 +262,31 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
 
     // things to pick up
     for (const it of C.items) if (it.until <= W.t && !p.power && !p.done && Math.abs(it.z - p.z) < 1.1 && Math.abs(it.x - p.x) < 1.1 && Math.abs(it.y - p.y - 0.7) < 1.3) {
-      it.until = W.t + 5; p.power = POWERS[Math.floor(W.R() * POWERS.length)]; emit('pick', p, { k: p.power });
+      it.until = W.t + 5;
+      if (W.online) { emit('claim', p, { i: it.id }); continue; } // two may want it: the host says who has it
+      p.power = POWERS[Math.floor(W.R() * POWERS.length)]; emit('pick', p, { k: p.power });
     }
     if (!p.bot) for (const k of C.coins) if (!k.got && Math.abs(k.z - p.z) < 1 && Math.abs(k.x - p.x) < 0.95 && Math.abs(k.y - p.y - 0.65) < 1.2) { k.got = true; p.coins++; emit('coin', p, { c: k.id }); }
 
     // checkpoints, the finish, the sauce
-    const nc = C.checkpoints[p.cp + 1];
-    if (nc && p.ground && p.z < nc.z + 3 && p.y > nc.y - 1) { p.cp++; p.fallsHere = 0; emit('check', p, { cp: p.cp }); }
-    if (!p.done && p.z < C.finish.z && p.y > C.finish.y - 0.5) { p.done = W.clock + (p.penalty || 0); p.place = ++W.finished; emit('finish', p, { place: p.place }); }
-    if (p.y < SAUCE_Y + 0.2) { p.dead = 0.75; p.ground = null; p.vx = p.vz = 0; emit('splash', p); }
-    p.best = Math.max(p.best, -p.z);
+    if (p.ground) for (let i = p.cp + 1; i < C.checkpoints.length; i++) {
+      const k = C.checkpoints[i];
+      if (Math.abs(p.x - k.x) < k.hx + 0.3 && Math.abs(p.z - k.z) < k.hz + 0.3 && Math.abs(p.y - k.y) < 0.5) {
+        const cut = i > p.cp + 2; p.cp = i; p.fallsHere = 0; emit('check', p, { cp: i, cut, zone: k.zone }); break;
+      }
+    }
+    const fin = C.finish;
+    if (!p.done && p.y > fin.y - 0.5 && p.cp === C.checkpoints.length - 1 && (p.x - fin.x) * fin.fx + (p.z - fin.z) * fin.fz > 0) { p.done = W.clock + (p.penalty || 0); p.place = ++W.finished; emit('finish', p, { place: p.place }); }
+    if (p.y < WORKTOP_Y) { const wet = C.inBasin(p.x, p.z); if (!wet || p.y < SAUCE_Y + 0.2) { p.dead = 0.75; p.ground = null; p.vx = p.vz = 0; emit(wet ? 'splash' : 'swept', p, { zone: C.zoneAt(p.x, p.z) }); } }
+    p.s = C.progress(p);
   }
 
   // ------------------------------------------------------------ all of them
   function poseHazards() {
     for (const h of C.hazards) {
-      if (h.kind === 'bar') { const a = h.ang(W.t); h.w = h.a == null ? 1 : a - h.a || h.w; h.a = a; h.wz = h.z; h.ext = h.len + 1; }
+      if (h.kind === 'bar') { const a = h.ang(W.t); h.w = h.a == null ? 1 : a - h.a || h.w; h.a = a; h.wx = h.x; h.wz = h.z; h.ext = h.len + 1; }
       else if (h.kind === 'ball') { h.pos(W.t, h.o ||= {}); h.wx = h.o.x; h.wy = h.o.y; h.wz = h.o.z; h.on = h.o.on; h.roll = h.o.roll; h.ext = h.r + 1; }
-      else { const a = h.ang(W.t); h.wvx = (h.ang(W.t + 0.02) - a) * 50 * h.L; h.a = a; h.wx = h.x + Math.sin(a) * h.L; h.wy = h.y - Math.cos(a) * h.L; h.wz = h.z; h.ext = h.r + 1; }
+      else { const a = h.ang(W.t); h.wv = (h.ang(W.t + 0.02) - a) * 50 * h.L; h.a = a; h.wx = h.x + Math.sin(a) * h.L * h.ca; h.wy = h.y - Math.cos(a) * h.L; h.wz = h.z + Math.sin(a) * h.L * h.sa; h.ext = h.r + 1; }
     }
     W.hz = C.hazards;
   }
@@ -288,6 +298,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     poseCourse(C, W.t); poseHazards();
     if (W.puddles.length) W.puddles = W.puddles.filter(u => u.until > W.t);
     for (const p of runners) {
+      if (p.remote) { p.safe = Math.max(0, p.safe - DT); p.s = C.progress(p); continue; } // moved by the network
       const inp = p.done ? idle : p.bot ? think(W, p) : inputs[p.id] || idle;
       move(p, inp);
     }
@@ -298,13 +309,13 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       const dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz);
       if (l < 0.8 && l > 1e-3) {
         const push = (0.8 - l) * 0.25;
-        a.x -= dx / l * push; a.z -= dz / l * push; b.x += dx / l * push; b.z += dz / l * push;
-        for (const [s, o, w] of [[a, b, 1], [b, a, -1]]) if (s.slide > 0 && o.slide <= 0 && o.safe <= 0) knock(o, dx / l * w * 6, 4, dz / l * w * 6, 'tackle');
+        if (!a.remote) { a.x -= dx / l * push; a.z -= dz / l * push; } if (!b.remote) { b.x += dx / l * push; b.z += dz / l * push; }
+        for (const [s, o, w] of [[a, b, 1], [b, a, -1]]) if (s.slide > 0 && !s.remote && o.slide <= 0 && o.safe <= 0) knock(o, dx / l * w * 6, 4, dz / l * w * 6, 'tackle', s.id);
       }
     }
   };
   // who is where in the race
-  W.order = () => runners.slice().sort((a, b) => (a.done && b.done ? a.place - b.place : a.done ? -1 : b.done ? 1 : (b.cp - a.cp) || (a.z - b.z)));
+  W.order = () => runners.slice().sort((a, b) => (a.done && b.done ? a.place - b.place : a.done ? -1 : b.done ? 1 : C.progress(b) - C.progress(a)));
   W.emote = (p, k) => { p.emote = k; p.emoteT = 2.6; emit('emote', p, { k }); };
   return W;
 }
@@ -321,7 +332,8 @@ function think(W, p) {
   if (!n) return a;
   if (p.nodeFor !== p.node) { p.nodeFor = p.node; p.off = (n.spread || 0) * (W.R() * 2 - 1); p.nodeT = W.t; }
   const s = n.on != null ? C.solids[n.on] : null;
-  let tx = s ? s.cx : n.x + p.off, tz = s ? s.cz : n.z;
+  const F = n.fx, Z = n.fz; // the way forward here
+  let tx = s ? s.cx : n.x - Z * p.off, tz = s ? s.cz : n.z + F * p.off;
   const ty = s ? s.cy : n.y;
   let dx = tx - p.x, dz = tz - p.z, dist = Math.hypot(dx, dz);
 
@@ -329,7 +341,7 @@ function think(W, p) {
     if (p.vy > 9) { p.node++; return a; }
     if (dist < 0.5) return a;
   } else if (dist < n.r + (s && s.bounce ? 0.3 : 0) && (p.ground || (s && s.bounce && p.vy > 5)) && Math.abs(p.y - ty) < 1.6) { p.node++; return think(W, p); }
-  else if (!s && p.ground && p.z < tz - 0.3 && p.y > ty - 0.8 && !n.climb) { p.node++; return think(W, p); }
+  else if (!s && p.ground && dx * F + dz * Z < -0.3 && p.y > ty - 0.8 && !n.climb) { p.node++; return think(W, p); }
   if (W.t - p.nodeT > 9) { // lost: start again from the last landing
     p.nodeT = W.t; p.y = -99; return a;
   }
@@ -349,7 +361,7 @@ function think(W, p) {
       else a.jump = true;
     } else if (ty > p.y + 0.5 && !n.climb && !n.air && dist < 3) a.jump = true;
     // something in the way?
-    for (const o of C.near(p.z)) if (!o.climb && o !== p.ground && o.kind !== 'ramp') {
+    for (const o of C.near(p.x, p.z)) if (!o.climb && o !== p.ground && o.kind !== 'ramp') {
       const h = o.cy - p.y;
       if (h < 0.45 || o.cy - o.h > p.y + 1.4) continue;
       const rr = (o.kind === 'cyl' ? o.r : Math.max(o.hx, o.hz)) + 0.55, ox = o.cx - p.x, oz = o.cz - p.z, f = ox * ux + oz * uz, l = ox * uz - oz * ux;
@@ -375,7 +387,7 @@ function think(W, p) {
   // dangers close by, seen a moment ahead
   const see = 0.3 + 0.15 * b.skill;
   for (const h of C.hazards) {
-    if (h.on === false || Math.abs(h.wz - p.z) > h.ext + 4) continue;
+    if (h.on === false || Math.abs(h.wz - p.z) > h.ext + 6 || Math.abs(h.wx - p.x) > h.ext + 6) continue;
     if (h.kind === 'bar') {
       const fx = p.x + p.vx * 0.12 - h.x, fz = p.z + p.vz * 0.12 - h.z, l = Math.hypot(fx, fz);
       if (l > h.len + 0.6 || Math.abs(h.y - p.y) > 2) continue;
@@ -386,9 +398,9 @@ function think(W, p) {
         if (eta > -0.05 && eta < lead + (1 - b.skill) * (p.jit ??= W.R() * 0.12)) { if (h.y - p.y < 0.9) a.jump = !!p.ground; else a.slide = true; }
       }
     } else if (h.kind === 'ball') {
-      const rx = h.wx - p.x, rz = h.wz - p.z;
-      if (rz < 0 && rz > -h.o.vz * (0.5 + 0.4 * b.skill) - 2 && Math.abs(rx) < h.r + 0.6) { ux = rx > 0 ? -1 : 1; uz = -0.2; if (rz > -h.r - 1.6 && p.ground) a.jump = true; }
-    } else if (n.hold != null && C.hazards[n.hold] === h && p.z - h.wz < 3.2 && p.z > h.wz + 1.3) {
+      const ox = h.wx - p.x, oz = h.wz - p.z, f = ox * F + oz * Z, l = -ox * Z + oz * F; // ahead, to the right
+      if (f > 0 && f < h.o.v * (0.5 + 0.4 * b.skill) + 2 && Math.abs(l) < h.r + 0.6) { const w = l > 0 ? -1 : 1; ux = -Z * w + F * 0.2; uz = F * w + Z * 0.2; if (f < h.r + 1.6 && p.ground) a.jump = true; }
+    } else if (n.hold != null && C.hazards[n.hold] === h && (h.x - p.x) * F + (h.z - p.z) * Z < 3.2 && (h.x - p.x) * F + (h.z - p.z) * Z > 1.3) {
       // wait for the ladle to be on its way out
       const ta = 1.7 / P.RUN, x1 = Math.sin(h.ang(W.t + ta)) * h.L, x0 = Math.sin(h.ang(W.t + ta * 0.6)) * h.L;
       if (Math.min(Math.abs(x1), Math.abs(x0)) < 2.1 - 0.5 * (1 - b.skill) || x1 * x0 < 0) go = 0; else p.node++;
