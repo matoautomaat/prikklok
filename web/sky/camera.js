@@ -1,7 +1,7 @@
 // CLOUD GARDEN: the camera. It stands behind you and looks where the way goes.
-// It never swings by itself, does not bob with a jump, never leans, and nothing
-// can push it about. You may turn it as you like; it only comes back while you
-// run forward, slowly, and never against your thumb.
+// It swings along by itself: half to where the way goes a little further on, half
+// to where you are running, so you never have to turn it. It does not bob with a
+// jump and never leans. Turn it with your thumb and it waits, then comes back.
 //
 // Everything it does is a handful of numbers (a point, a turn, a distance, a
 // width) and each of them follows its goal like a well-damped spring. No
@@ -42,6 +42,19 @@ export function clear(C, ax, ay, az, bx, by, bz) {
 // the ground right under a point, only where you could stand: how high the lens must stay
 function groundUnder(C, x, z, y) { let t = -1e9; for (const s of C.near(x, z)) if (!s.gone && s.kind === 'land' && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > t && y > h - s.h * 0.5) t = h; } return t; }
 
+// ------------------------------------------------------------ where the way goes
+// From the main line of the garden (its nodes): the turn and the slope towards a point some metres further on.
+const lines = new WeakMap(), OUT = { yaw: AHEAD, slope: 0 };
+function lineOf(C) { let l = lines.get(C); if (l) return l; l = (C.nodes || []).filter(n => !n.side).map(n => ({ x: n.x, y: n.y, z: n.z })); if (C.finish && l.length) l.push({ x: C.finish.x, y: C.finish.y, z: C.finish.z }); lines.set(C, l); return l; }
+export function wayAt(C, x, y, z, far = 13) {
+  OUT.yaw = AHEAD; OUT.slope = 0; const l = C && lineOf(C); if (!l || l.length < 2) return OUT;
+  let best = 1e9, k = 0, u = 0; for (let i = 0; i + 1 < l.length; i++) { const a = l[i], b = l[i + 1], dx = b.x - a.x, dz = b.z - a.z, q = dx * dx + dz * dz || 1, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / q, 0, 1), d = Math.hypot(a.x + dx * t - x, a.z + dz * t - z); if (d < best - 0.01) { best = d; k = i; u = t; } }
+  const px = mix(l[k].x, l[k + 1].x, u), pz = mix(l[k].z, l[k + 1].z, u); let left = far, i = k, cx = px, cz = pz, cy = l[k].y;
+  while (left > 0 && i + 1 < l.length) { const b = l[i + 1], d = Math.hypot(b.x - cx, b.z - cz); if (d > left) { cx += (b.x - cx) * left / d; cz += (b.z - cz) * left / d; cy = b.y; break; } left -= d; cx = b.x; cz = b.z; cy = b.y; i++; }
+  const ax = (cx - px) * 0.6 + (cx - x) * 0.4, az = (cz - pz) * 0.6 + (cz - z) * 0.4, d = Math.hypot(ax, az); if (d < 4) return OUT; // at the end: straight on
+  OUT.yaw = AHEAD + clamp(turn(Math.atan2(ax, az) - AHEAD), -1.1, 1.1); OUT.slope = clamp((cy - y) / far, -0.6, 0.6); return OUT;
+}
+
 // ------------------------------------------------------------ the camera
 export const SHAPE = { // for a screen that lies down, and for one that stands up
   wide: { dist: 7.2, pitch: 0.22, fov: 50, up: 1.35, look: 0.7, room: 1.5 }, // room: so far above it your feet may go before it comes along
@@ -50,7 +63,7 @@ export const SHAPE = { // for a screen that lies down, and for one that stands u
 export function createCamera(camera) {
   const S = { x: spring(0), y: spring(0), z: spring(0), ax: spring(0), az: spring(0), yaw: spring(AHEAD), pitch: spring(0.25), dist: spring(7), fov: spring(50), tilt: spring(0), lift: spring(0), sink: spring(0), side: spring(0), free: spring(9) };
   const now = { x: 0, y: 0, z: 0, yaw: AHEAD, pitch: 0.25, dist: 7, fov: 50, side: 0, up: 1.4 }, from = { ...now }; let part = 1, takes = 1; // gliding over from another view
-  const cam = { yaw: AHEAD, pitch: 0.25, base: 0, stood: 0, hands: 0, hold: 0, dip: 0, dipV: 0, shake: true, now }; // yaw, pitch: how the player holds it
+  const cam = { yaw: AHEAD, pitch: 0.25, base: 0, stood: 0, hands: 0, hold: 0, swing: 0, dip: 0, dipV: 0, shake: true, now }; // yaw, pitch: how the player holds it
   const put = (s, v) => { s.x = v; s.v = 0; };
 
   // place the real camera from the handful of numbers
@@ -75,14 +88,14 @@ export function createCamera(camera) {
   // lookX, lookY: how far the player turned it since the last picture, in px.
   function follow(p, dt, { lookX = 0, lookY = 0, C = null, still = false, snap = false } = {}) {
     const F = camera.aspect < 0.85 ? SHAPE.tall : SHAPE.wide, speed = Math.hypot(p.vx || 0, p.vz || 0), air = !p.ground && !p.rail;
-    if (snap) { cam.yaw = AHEAD; cam.pitch = F.pitch; cam.hands = 0; cam.base = cam.stood = p.y; }
+    if (snap) { cam.yaw = wayAt(C, p.x, p.y, p.z).yaw; cam.pitch = F.pitch; cam.hands = cam.swing = 0; cam.base = cam.stood = p.y; }
     // ---- the hands
-    if (lookX || lookY) { cam.yaw = turn(cam.yaw - lookX * 0.0046); cam.pitch = clamp(cam.pitch + lookY * 0.0036, -0.5, 1.15); cam.hands = 1.5; }
+    if (lookX || lookY) { cam.yaw = turn(cam.yaw - lookX * 0.0046); cam.pitch = clamp(cam.pitch + lookY * 0.0036, -0.5, 1.15); cam.hands = 1.1; cam.swing = 0; }
     else if (cam.hands > 0) cam.hands -= dt;
-    else if (!still && speed > 2) { // back, but only for who runs forward, and never faster than you can follow
-      const on = clamp(-(p.vz || 0) / speed, 0, 1), d = turn(AHEAD - cam.yaw), e = F.pitch - cam.pitch;
-      cam.yaw = turn(cam.yaw + clamp(d * 0.9, -0.55, 0.55) * on * dt); cam.pitch += clamp(e * 0.9, -0.3, 0.3) * dt * Math.max(0.3, on);
-    }
+    else if (!still && speed > 1.5) { // along with you: to where the way goes, and half as far to where you run. Who runs back keeps the view
+      const way = wayAt(C, p.x, p.y, p.z), off = turn(Math.atan2(p.vx || 0, p.vz || 0) - way.yaw), on = clamp((Math.cos(off) + 0.35) / 0.6, 0, 1), d = turn(way.yaw + clamp(off, -1.25, 1.25) * 0.5 * on - cam.yaw), e = F.pitch - clamp(way.slope * 0.4, -0.12, 0.14) - cam.pitch;
+      cam.swing += (clamp(d * 2.1, -1.5, 1.5) * on * Math.min(1, speed / 6) - cam.swing) * (1 - Math.exp(-6 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp(e * 1.2, -0.35, 0.35) * dt * Math.max(0.3, on);
+    } else cam.swing *= Math.exp(-8 * dt);
     // ---- the height: of the ground you stood on, not of your feet
     const was = cam.base;
     if (!air) cam.base = cam.stood = p.y;
