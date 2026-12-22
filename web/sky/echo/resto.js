@@ -17,7 +17,7 @@ import { plainFar, plainIn } from './resto_plain.js';
 const { AT, HOUSE, CEIL } = plan, NEAR = 62, CLOSE = 40, AWAY = 115; // metres to the house: the outside comes, the inside comes, everything goes
 const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => new Promise(r => requestAnimationFrame(() => r())), clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 // places to stand, in metres of the site: x, z, where you look
-export const HERE = { resto: [7.5, 1.2, -1.571], front: [-2.2, -3.2, 3.1], entry: [-1.4, 1.2, -1.571], south: [-2.4, 4.4, 0], bar: [-8.2, -5.0, 0.2], veranda: [-7.4, 6.9, -1.571], terrace: [-11.4, 10.8, 0.2], pond: [-6.9, 13.4, -0.9], outbar: [-7.4, 13, 1.571], lawn: [-24, 10, -1.571], machines: [5.4, 7.6, 0], bridge: [13, -40, 0], sign: [13, 8, -2.2], back: [-20, -14, 1.2] };
+export const HERE = { resto: [7.5, 1.2, -1.571], front: [-2.2, -3.2, 3.1], entry: [-1.4, 1.2, -1.571], south: [-2.4, 4.4, 0], bar: [-8.0, -4.95, 0.2], veranda: [-7.4, 6.9, -1.571], terrace: [-11.4, 10.8, 0.2], pond: [-6.9, 13.4, -0.9], outbar: [-7.4, 13, 1.571], lawn: [-24, 10, -1.571], machines: [5.4, 7.6, 0], bridge: [15, -40, 0], sign: [13, 8, -2.2], back: [-20, -14, 1.2] };
 // part: [file, what makes it, how near, what it needs besides the usual]
 const PARTS = [['house', './resto_house.js', 'createRestoHouse', NEAR], ['garden', './resto_garden.js', 'createRestoGarden', NEAR], ['inn', './resto_in.js', 'createRestoIn', CLOSE], ['crowd', './crowd.js', 'createCrowd', CLOSE], ['play', './resto_play.js', 'createRestoPlay', CLOSE]];
 

@@ -23,11 +23,11 @@ export function wishOf(s, o) {
   }
   // somebody rare shows himself: that is always the nicest thing to do
   const rare = nearest(o.wilds, at, q => !easy(q) && !have(q.species)); if (rare && !o.told('rare.' + rare.id)) return to('rare.' + rare.id, ['wish.rare', { n: nameOf(rare, o.zh) }], 'friend', rare);
-  // the restaurant is new: who already has friends is told once, and goes there when he likes
-  const inn = !o.areas.includes('resto') && (C.areas || []).find(q => q.key === 'resto'); if (inn && !o.told('resto')) return to('area.resto', ['wish.resto'], 'map', inn);
   const g = s.creatures.find(c => canGrow(c, s.bag.shards)); if (g) return { key: 'grow.' + g.id, text: ['wish.grow', { n: nameOf(g, o.zh) }], icon: 'grow', book: g.id };
   if (n >= 3 && !Object.keys(s.keepers).length) { const q = nearest(C.stones || [], at); if (q) return to('stone', ['wish.stone'], 'duel', q); }
   if (s.things.length && !Object.values(s.spots).some(Boolean)) { const q = nearest(C.spots || [], at); if (q) return to('thing', ['wish.thing'], 'home', q); }
+  // the restaurant is new: who already has friends is told once, and goes there when he likes
+  const inn = !o.areas.includes('resto') && (C.areas || []).find(q => q.key === 'resto'); if (inn && !o.told('resto')) return to('area.resto', ['wish.resto'], 'map', inn);
   if (s.bag.crystals < 1) { const f = find('crystal'); if (f) return to('crystal', ['wish.crystal'], 'crystal', f); }
   // a part of the isles where you have never been, the nearest first; the hidden one is not told
   const a = nearest(C.areas || [], at, q => !o.areas.includes(q.key) && q.key !== 'moon'); if (a) return to('area.' + a.key, ['wish.area', { n: o.area(a) }], 'map', a);

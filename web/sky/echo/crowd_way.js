@@ -1,0 +1,34 @@
+// CHEN'S GARDEN: where guests and servers can walk. The ground is cut in small squares; what stands on it (the same solids you bump
+// into) closes them, chairs and corners make them dear. way(from, to) looks for the cheapest walk and pulls it straight.
+//   const W = createWay({ solids, seats, plan, box: [x0, z0, x1, z1] })      metres of the site, no three.js
+//   W.way(x, z, tx, tz) -> [x, z, x, z ...] or null      W.free(x, z)      W.near(x, z) -> [x, z] the nearest free place      W.height(x, z)
+export function createWay({ solids, seats = [], plan, box, cell = 0.2, body = 0.24 }) {
+  const [x0, z0, x1, z1] = box, w = Math.ceil((x1 - x0) / cell), h = Math.ceil((z1 - z0) / cell), cost = new Float32Array(w * h).fill(1), shut = new Uint8Array(w * h), { max, min, abs, hypot, floor, cos, sin } = Math;
+  const each = (x, z, r, f) => { for (let j = max(0, floor((z - r - z0) / cell)); j <= min(h - 1, floor((z + r - z0) / cell)); j++) for (let i = max(0, floor((x - r - x0) / cell)); i <= min(w - 1, floor((x + r - x0) / cell)); i++) f(j * w + i, x0 + (i + 0.5) * cell - x, z0 + (j + 0.5) * cell - z); };
+  for (const s of solids) {
+    if (s.kind === 'ramp' || s.y < 0.42 || s.y - (s.h ?? 1) > 1.7) continue; // you walk over it, or under it
+    const c = cos(s.yaw || 0), n = sin(s.yaw || 0), hx = s.kind === 'cyl' ? 0 : s.hx, hz = s.kind === 'cyl' ? 0 : s.hz, r = s.kind === 'cyl' ? s.r : 0;
+    each(s.x, s.z, hypot(hx, hz) + r + body + 0.35, (i, dx, dz) => { const a = max(0, abs(dx * c - dz * n) - hx), b = max(0, abs(dx * n + dz * c) - hz), d = hypot(a, b) - r; if (d < body) shut[i] = 1; else if (d < body + 0.3) cost[i] += (body + 0.3 - d) * 4; });
+  }
+  for (const s of seats) each(s.x, s.z, 0.5, (i, dx, dz) => { const d = hypot(dx, dz); if (d < 0.26) shut[i] = 1; else if (d < 0.5) cost[i] += 2.5; });
+  const at = (x, z) => { const i = floor((x - x0) / cell), j = floor((z - z0) / cell); return i < 0 || j < 0 || i >= w || j >= h ? -1 : j * w + i; }, X = i => x0 + (i % w + 0.5) * cell, Z = i => z0 + (floor(i / w) + 0.5) * cell;
+  const free = (x, z) => { const i = at(x, z); return i >= 0 && !shut[i]; };
+  function near(x, z, most = 1.6) { if (free(x, z)) return [x, z]; let best = null, d = most; each(x, z, most, (i, dx, dz) => { const q = hypot(dx, dz) + (cost[i] - 1) * 0.03; if (!shut[i] && q < d) { d = q; best = i; } }); return best === null ? null : [X(best), Z(best)]; }
+  // the search: a heap of squares, the cheapest first
+  const G = new Float32Array(w * h), from = new Int32Array(w * h), mark = new Uint32Array(w * h), done = new Uint32Array(w * h); let turn = 0; const heap = [], F = [], put = (i, f) => { let n = heap.length; heap.push(i); F.push(f); while (n) { const p = (n - 1) >> 1; if (F[p] <= F[n]) break; [F[p], F[n]] = [F[n], F[p]]; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
+  const pop = () => { const o = heap[0], i = heap.pop(), f = F.pop(); if (heap.length) { heap[0] = i; F[0] = f; for (let n = 0; ;) { let c = n * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && F[c + 1] < F[c]) c++; if (F[c] >= F[n]) break; [F[c], F[n]] = [F[n], F[c]]; [heap[c], heap[n]] = [heap[n], heap[c]]; n = c; } } return o; };
+  const NEXT = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
+  function straight(a, b) { const xa = X(a), za = Z(a), dx = X(b) - xa, dz = Z(b) - za, n = Math.ceil(hypot(dx, dz) / cell * 2); let c = 0; for (let k = 1; k < n; k++) { const i = at(xa + dx * k / n, za + dz * k / n); if (i < 0 || shut[i]) return false; c = max(c, cost[i]); } return c < 1.9; }
+  function way(x, z, tx, tz) {
+    const s = near(x, z), e = near(tx, tz); if (!s || !e) return null; const a = at(...s), b = at(...e), bx = b % w, bz = floor(b / w); turn++; heap.length = F.length = 0; G[a] = 0; mark[a] = turn; from[a] = -1; put(a, 0);
+    while (heap.length) {
+      const i = pop(); if (i === b) break; if (done[i] === turn) continue; done[i] = turn; const cx = i % w, cz = floor(i / w);
+      for (const [dx, dz, l] of NEXT) { const nx = cx + dx, nz = cz + dz; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (shut[j] || done[j] === turn || l > 1 && (shut[cz * w + nx] || shut[nz * w + cx])) continue; const g = G[i] + l * cost[j]; if (mark[j] !== turn || g < G[j]) { mark[j] = turn; G[j] = g; from[j] = i; const ax = abs(nx - bx), az = abs(nz - bz); put(j, g + max(ax, az) + 0.414 * min(ax, az)); } }
+    }
+    if (mark[b] !== turn) return null; const line = []; for (let i = b; i >= 0; i = from[i]) line.push(i); line.reverse();
+    const out = [x, z]; let k = 0; while (k < line.length - 1) { let j = min(line.length - 1, k + 40); while (j > k + 1 && !straight(line[k], line[j])) j--; k = j; out.push(X(line[k]), Z(line[k])); } if (out.length > 2 && free(tx, tz)) { out[out.length - 2] = tx; out[out.length - 1] = tz; } return out;
+  }
+  // how high the floor is: inside, on the ramp before the door, outside
+  const height = (px, pz) => { if (plan.inRoom(px, pz, 0.1) || px < plan.WALL_W && px > -13 && pz > -5.5 && pz < 1.2) return plan.FLOOR; if (px >= 0 && px < 2.4 && pz > 0.2 && pz < 2.2) return plan.FLOOR * (1 - px / 2.4); const g = plan.DOORS.garden; if (g && px > g[0] && px < g[2] && pz > g[1] && pz < g[1] + 0.6) return plan.FLOOR * (1 - (pz - g[1]) / 0.6); return 0; };
+  return { way, free, near, height, w, h, shut, cost, cell, x0, z0 };
+}

@@ -6,9 +6,9 @@ from bake import fill, ss, Image
 from PIL import ImageFilter
 H_.FACE['xin']=xin_face.F
 lum=np.array([.3,.59,.11]); SKIN=np.array(xin_face.SKIN,'f4')
-BASE=dict(hair=(38,36,42),skin=xin_face.SKIN,shirt=(58,56,62),vest=(43,41,47),pants=(50,48,54),boot=(34,31,34),belt=(30,27,29),band=xin_face.SKIN)
-PAL=[{}, dict(shirt=(169,196,220),vest=(124,46,60),pants=(172,128,76),boot=(78,48,38),belt=(70,44,36)), dict(shirt=(238,232,216),vest=(47,93,80),pants=(104,90,76),boot=(70,48,38),belt=(64,42,34)),
-     dict(shirt=(242,240,236),vest=(52,70,110),pants=(64,68,86),boot=(58,42,38),belt=(50,38,36)), dict(shirt=(64,62,72),vest=(185,138,74),pants=(56,54,62),boot=(66,42,34),belt=(56,38,32)), dict(shirt=(217,211,230),vest=(106,90,134),pants=(74,68,86),boot=(50,40,48),belt=(46,38,44))]
+BASE=dict(hair=(38,36,42),skin=xin_face.SKIN,shirt=(58,56,62),vest=(43,41,47),pants=(50,48,54),shoe=(34,31,34),belt=(30,27,29),band=xin_face.SKIN)
+PAL=[{}, dict(shirt=(169,196,220),vest=(124,46,60),pants=(172,128,76),shoe=(78,48,38),belt=(70,44,36)), dict(shirt=(238,232,216),vest=(47,93,80),pants=(104,90,76),shoe=(70,48,38),belt=(64,42,34)),
+     dict(shirt=(242,240,236),vest=(52,70,110),pants=(64,68,86),shoe=(58,42,38),belt=(50,38,36)), dict(shirt=(64,62,72),vest=(185,138,74),pants=(56,54,62),shoe=(66,42,34),belt=(56,38,32)), dict(shirt=(217,211,230),vest=(106,90,134),pants=(74,68,86),shoe=(50,40,48),belt=(46,38,44))]
 def bake(lo,S,ssn):
     z=np.load(f'xin_uv{lo}.npz'); V,F,K,S_,u,keys=z['V'],z['F'],z['K'],z['S'],z['u'],[str(k) for k in z['keys']]; R=S*ssn; pu=u.reshape(-1,2)*R; id,b,g,_=raster(np.c_[pu,np.zeros(len(pu))],np.arange(len(pu)).reshape(-1,3),R,R); on=id>=0; j=id[on]; b=b[on];g=g[on]
     N=normals(V,F); X=at(V,F,j,b,g); XN=at(N,F,j,b,g); XN/=np.maximum(np.linalg.norm(XN,axis=1,keepdims=True),1e-9); k=K[j]; n=len(j)
@@ -38,7 +38,7 @@ def compose(d,pal):
         out[m]+=c*w[m,q][:,None]
     # where one cloth ends and another begins runs a drawn line
     s=np.sort(mat,1); e=ss(.62,.42,s[:,-1])*body; e*=1-mat[:,names.index('band')]; out*=(1-.42*e)[:,None]
-    al=np.ones(len(k),'f4'); sk=w[:,names.index('skin')]+w[:,names.index('band')]; al=np.where(k==0,1-.4*sk-.2*.55*w[:,names.index('boot')],al)
+    al=np.ones(len(k),'f4'); sk=w[:,names.index('skin')]+w[:,names.index('band')]; al=np.where(k==0,1-.4*sk-.2*.55*w[:,names.index('shoe')],al)
     for i,key in enumerate(keys):
         m=np.flatnonzero(k==i)
         if key=='band': t=st[m]; g=.5+.5*np.sin(t[:,0]*2*np.pi*22+np.sin(t[:,1]*2*np.pi)*1.6); out[m]=mix(np.tile(np.array((112,114,122),'f4'),(len(m),1)),(236,238,242),ss(.25,.85,g)); al[m]=.8

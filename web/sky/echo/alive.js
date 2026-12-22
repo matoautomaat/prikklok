@@ -3,7 +3,7 @@
 // that ring, lanterns that wake up in the evening, leaves that whirl. Eleven discoveries (places/life.js), remembered in the profile.
 //   createAlive({ w, C, look, at, audio, fx, me, p, save, ui, t, lens, X, on }) -> { near, update(dt, cam, night), use(), dispose(), found }
 //     at: AT of resto_plan.js, or null without the restaurant; me: where you are drawn; p: the runner of the rules; save: the profile
-//     lens: { take(f(camera, dt)), release() } for the telescope; on(id): called at a discovery ('spoons': the warrior bows, the lamps light up)
+//     lens: { take(f(camera, dt)), release() } for the telescope; on(id): called at a discovery; resto(): the restaurant, its inn.bow() and inn.glow() are called when the five spoons are together
 //   near: like that of the wonders: { id, kind, x, z, d, use, label, icon } or null
 // Two strokes for everything: one BatchedMesh for all bodies, one mesh of small flat pictures for shadows, light, rings and prints. The
 // shapes come from assets/alive.pack (art/sky/alive.py): every point hangs on at most one hinge, and every body has four numbers that bend
@@ -14,7 +14,7 @@ import { floorAt } from '../sim.js';
 import { toWorld, THINGS } from '../places/resto_plan.js';
 import { YARD, WORLD, SECRETS } from '../places/life.js';
 
-const SLEEP = 45, MOST = 96, SOFT = 110, TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
+const SLEEP = 45, MOST = 104, SOFT = 110, TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), ease = k => k * k * (3 - 2 * k), rnd = (a, b) => a + Math.random() * (b - a), wrap = a => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 const SHADOW = 0, PRINT = 1, GLOW = 2, RING = 3, MASK = 4; // the flat pictures
 
@@ -40,8 +40,8 @@ function crowd(S, look, scene) { // all bodies in one stroke
   const list = Object.values(S.g), pose = new THREE.DataTexture(new Float32Array(MOST * 4), MOST, 1, THREE.RGBAFormat, THREE.FloatType), m = look.toon({ kind: 'plain', map: S.map, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.45, gloss: 1.4 }).clone(), first = m.onBeforeCompile, key = m.customProgramCacheKey;
   m.onBeforeCompile = function (s, r) { first.call(this, s, r); s.uniforms.alPose = { value: pose }; s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${BEND_PARS}`).replace('#include <beginnormal_vertex>', BEND_N).replace('#include <begin_vertex>', BEND_V).replace(/w = instanceMatrix \* w;\s*#endif/, '$&\n    #ifdef USE_BATCHING\n      w = batchingMatrix * w;\n    #endif'); }; m.customProgramCacheKey = function () { return key.call(this) + '|alive'; };
   const B = new THREE.BatchedMesh(MOST, list.reduce((n, g) => n + g.attributes.position.count, 0), list.reduce((n, g) => n + g.index.count, 0), m), id = {}; for (const k in S.g) id[k] = B.addGeometry(S.g[k]);
-  B.name = 'alive'; B.sortObjects = false; B.frustumCulled = false; B.receiveShadow = true; scene.add(B); const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), white = new THREE.Color(1, 1, 1); let on = 0;
-  const body = (name, o = {}) => { const i = B.addInstance(id[name]); B.setVisibleAt(i, false); B.setColorAt(i, white); return { i, name, on: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, s: 1, q: [0, 0, 0, 0], dir: null, ...o }; };
+  B.name = 'alive'; B.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); B.sortObjects = false; B.frustumCulled = false; B.receiveShadow = true; scene.add(B); const M = new THREE.Matrix4(), P = new THREE.Vector3(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), white = new THREE.Color(1, 1, 1); let on = 0;
+  const body = (name, o = {}) => { if (id[name] == null) throw new Error('no shape ' + name); const i = B.addInstance(id[name]); B.setVisibleAt(i, false); B.setColorAt(i, white); return { i, name, on: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, roll: 0, s: 1, q: [0, 0, 0, 0], dir: null, ...o }; };
   return { B, pose, body, get on() { return on; },
     show(b, v = true) { if (b.on === v) return; b.on = v; on += v ? 1 : -1; B.setVisibleAt(b.i, v); B.visible = on > 0; }, model(b, name) { if (b.name !== name) { b.name = name; B.setGeometryIdAt(b.i, id[name]); } }, tint(b, c) { B.setColorAt(b.i, c); },
     put(b) { if (b.dir) Q.setFromUnitVectors(UP, b.dir); else Q.setFromEuler(E.set(b.pitch, b.yaw, b.roll)); B.setMatrixAt(b.i, M.compose(P.set(b.x, b.y, b.z), Q, b.long ? V.set(b.s, b.long, b.s) : V.set(b.s, b.s, b.s))); pose.image.data.set(b.q, b.i * 4); pose.needsUpdate = true; },
@@ -63,7 +63,7 @@ function flat(U, scene) { // shadows, prints, light, rings. a: how much it cover
 }
 
 // ------------------------------------------------------------ all of them
-export async function createAlive({ w, C, look = w.look, at = null, audio = null, fx = w.fx, me, p = me, save = null, ui = null, t = null, lens = null, X = null, on = null }) {
+export async function createAlive({ w, C, look = w.look, at = null, audio = null, fx = w.fx, me, p = me, save = null, ui = null, t = null, lens = null, X = null, on = null, resto = null }) {
   const S = await shapes(look), U = look.U, L = crowd(S, look, w.scene), F = flat(U, w.scene), { body, put, show, model, tint } = L, low = look.tier === 'low', col = h => new THREE.Color(h), DARK = col('#171428'), WHITE = col('#ffffff'), WARM = col('#ffc56a'), BLUE = col('#bfe4ff'), WET = col('#33405a');
   let T = 0, night = 0, near = null, speed = 0, still = 0, tick = 0, turn = 0; const N = {}, parts = [];
   const sound = (n, o) => audio?.play?.(n, o), note = (n, on_ = 'bl', d = 0, vol = 0.8) => sound('note', { n, on: on_, vol: vol / (1 + d * 0.07) });
@@ -252,7 +252,7 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
         for (const o of l) { const b = o.b; if (!b.on) continue; if (o.up > 0) { o.up -= dt; const k = 1 - o.up / 1.4, e = ease(clamp(k)); b.x = o.sx + (me.x - o.sx) * e; b.z = o.sz + (me.z - o.sz) * e; b.y = o.y0 + 1.8 * Math.sin(k * Math.PI * 0.8); b.yaw += dt * 14; b.s = 1.25 * (1 - 0.7 * k); F.put(GLOW, b.x, b.y, b.z, 0.8, BLUE, 0.8 * (1 - k)); put(b); if (o.up <= 0) show(b, false); continue; }
           b.yaw = T * 0.9 + o.i; b.y = o.y0 + 0.05 * Math.sin(T * 1.6 + o.i); put(b); F.put(GLOW, b.x, b.y, b.z, 0.42, BLUE, 0.35 + 0.15 * Math.sin(T * 2.4 + o.i)); F.put(SHADOW, b.x, o.y0 - 0.45, b.z, 0.14, DARK, 0.25);
           if (to(b.x, b.z) < 1.05 && Math.abs(me.y + 0.7 - b.y) < 1.3) { o.got = true; o.up = 1.4; o.sx = b.x; o.sz = b.z; save?.tell('al.sp' + o.i); const n = l.filter(q => q.got).length; sound('gem'); note(n - 1, 'bl'); if (n < l.length) { if (t) ui?.say?.(t('al.spoon', { n, m: l.length }), { icon: 'check' }); } else ceremony = 1.6; } }
-        if (ceremony > 0 && (ceremony -= dt) <= 0) { sound('gong'); found('spoons', me.x, me.y + 1.8, me.z); for (const [dx, dz] of [[0, 0], [1.4, -1.6], [-2.4, -1.4], [-4.6, -1.6]]) fx?.burst?.('glow', W.x + dx, W.y + 0.9, W.z + dz, { scale: 1.6 }); fx?.burst?.('fireflies', W.x, W.y + 0.4, W.z, { n: 14 }); }
+        if (ceremony > 0 && (ceremony -= dt) <= 0) { sound('gong'); try { const inn = resto?.()?.part?.('inn'); inn?.bow?.(); inn?.glow?.(); } catch { /* then without */ } found('spoons', me.x, me.y + 1.8, me.z); for (const [dx, dz] of [[0, 0], [1.4, -1.6], [-2.4, -1.4], [-4.6, -1.6]]) fx?.burst?.('glow', W.x + dx, W.y + 0.9, W.z + dz, { scale: 1.6 }); fx?.burst?.('fireflies', W.x, W.y + 0.4, W.z, { n: 14 }); }
       } };
     });
   }

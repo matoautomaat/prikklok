@@ -5,7 +5,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageFont
 S = 2048
 ROWS = dict(slate=(0, 256), tar=(256, 256), sheet=(512, 128), plaster=(640, 128), plinth=(768, 64), wood=(832, 64), stack=(896, 128), beech=(1024, 256), green=(1280, 128))  # y, height
 PICS = dict(tower=(0, 1408, 440, 480), auto=(440, 1408, 500, 300), noodle=(940, 1408, 248, 300), mach1=(1188, 1408, 250, 400), mach2=(1438, 1408, 250, 400), board=(1688, 1408, 360, 240), old=(1688, 1648, 260, 330),
-            knot=(1188, 1808, 150, 240), orchid=(1338, 1808, 120, 180), orchid2=(1458, 1808, 120, 180), needle=(1578, 1848, 110, 200), wheel=(440, 1708, 160, 160), shutter=(600, 1708, 160, 160), blind=(760, 1708, 120, 160), door=(880, 1708, 150, 200),
+            knot=(1188, 1808, 150, 240), orchid=(1338, 1808, 120, 180), orchid2=(1458, 1808, 120, 180), wheel=(440, 1708, 160, 160), shutter=(600, 1708, 160, 160), blind=(760, 1708, 120, 160), door=(880, 1708, 150, 200),
             pagoda=(0, 1888, 440, 160), room=(440, 1908, 748, 140), ring=(1030, 1708, 158, 158), granite=(1948, 1648, 100, 330), tuft=(1338, 1988, 120, 60), chair=(1458, 1988, 60, 60), white=(1948, 1978, 100, 70), sprig=(1688, 1978, 130, 70))
 rgb = lambda h: tuple(int(h[i:i+2], 16) for i in (1, 3, 5)); arr = lambda h: np.array(rgb(h), float)
 FONT = '/usr/share/fonts/opentype/inter/'; HAN = '/usr/share/fonts/truetype/wqy/wqy-zenhei.ttc'
@@ -169,12 +169,11 @@ def orchid(w, h, c, core, seed):
             d.ellipse([x-r*.3, y-r*.3, x+r*.3, y+r*.3], fill=(*rgb(core), 255))
     return im.resize((w, h), Image.LANCZOS)
 def spray(w, h, tones, n, seed, kind):
-    """tufts with holes: needles that stand up, grass, a sprig of leaves"""
+    """tufts with holes: grass, a sprig of leaves"""
     R = np.random.default_rng(seed); im, d = big(w, h); W, H = im.size
     for k in range(n):
         c = arr(tones[R.integers(len(tones))])*(.7+.4*k/n); c = (*[int(v) for v in np.clip(c, 0, 255)], 255)
-        if kind == 'needle': y = R.random(); x = .5+R.normal(0, .17)*(1-y*.55)*(.35+min(1, (1-y)*4)*.65); a = -math.pi/2+R.normal(0, .5)+(x-.5)*1.4; l = R.uniform(.05, .11)*H; x, y = x*W, (1-y*.90)*H; d.polygon([(x, y), (x+math.cos(a+.35)*l*.5, y+math.sin(a+.35)*l*.5), (x+math.cos(a)*l, y+math.sin(a)*l), (x+math.cos(a-.35)*l*.5, y+math.sin(a-.35)*l*.5)], fill=c)
-        elif kind == 'grass': x = R.random()*W; l = R.uniform(.5, .98)*H; q = R.normal(0, .12)*W; d.polygon([(x-W*.012, H), (x+W*.012, H), (x+q, H-l)], fill=c)
+        if kind == 'grass': x = R.random()*W; l = R.uniform(.5, .98)*H; q = R.normal(0, .12)*W; d.polygon([(x-W*.012, H), (x+W*.012, H), (x+q, H-l)], fill=c)
         else: x, y = R.normal(.5, .2)*W, R.normal(.55, .2)*H; a = R.random()*6.3; s = R.uniform(.07, .12)*W; u, v = np.array([math.cos(a), math.sin(a)])*s, np.array([-math.sin(a), math.cos(a)])*s*.5; o = np.array([x, y]); d.polygon([tuple(o-u), tuple(o+v), tuple(o+u), tuple(o-v)], fill=c)
     return im.resize((w, h), Image.LANCZOS)
 def wheel(w, h):
@@ -212,11 +211,11 @@ def paint():
     for k, a in dict(slate=slate, tar=tar, sheet=sheet, plaster=plaster, plinth=plinth, wood=wood, stack=stack, beech=lambda: leaves(256, '#3E2620', ['#5B2F2A', '#7A3B2E', '#97502F', '#A9683A', '#7C7434', '#5F7436', '#8B8A40'], 5200, 81), green=lambda: leaves(128, '#243B20', ['#35592B', '#447034', '#588440', '#6F9A4A', '#89AE58'], 2900, 91)).items(): y, h = ROWS[k]; im[y:y+h, :, :3] = a()
     sheet_ = Image.fromarray(np.clip(im, 0, 255).astype('u1'), 'RGBA'); gr = noise(330, 100, 20, 7)*.18+noise(330, 100, 50, 8)*.22
     F = dict(tower=tower, pagoda=pagoda, auto=auto, noodle=noodle, mach1=lambda w, h: machine(w, h, True), mach2=lambda w, h: machine(w, h, False), board=terrace, old=old, knot=knot, orchid=lambda w, h: orchid(w, h, '#C77BD0', '#7A2A78', 1), orchid2=lambda w, h: orchid(w, h, '#FBF6F4', '#E3B64A', 2),
-             needle=lambda w, h: spray(w, h, ['#26402F', '#31513A', '#3E6345', '#527A50'], 900, 3, 'needle'), tuft=lambda w, h: spray(w, h, ['#5C8A3C', '#79A34A', '#94B95C'], 120, 4, 'grass'), sprig=lambda w, h: spray(w, h, ['#5D8A40', '#7BA64E', '#9CBF60'], 90, 6, 'leaf'),
+             tuft=lambda w, h: spray(w, h, ['#5C8A3C', '#79A34A', '#94B95C'], 120, 4, 'grass'), sprig=lambda w, h: spray(w, h, ['#5D8A40', '#7BA64E', '#9CBF60'], 90, 6, 'leaf'),
              wheel=wheel, shutter=slats, blind=blind, door=door, room=room, ring=ring, chair=chair, white=lambda w, h: Image.new('RGBA', (w, h), (255, 255, 255, 255)), granite=lambda w, h: Image.fromarray(np.clip(row('#D9CBB2', gr), 0, 255).astype('u1')).convert('RGBA'))
     for k, f in F.items():
         x, y, w, h = PICS[k]; p = f(w, h).convert('RGBA'); a = np.asarray(p).astype(float)
-        if k in ('knot', 'orchid', 'orchid2', 'needle', 'tuft', 'sprig', 'chair'): # behind the holes the colour of the neighbour goes on: no dark or light seams
+        if k in ('knot', 'orchid', 'orchid2', 'tuft', 'sprig', 'chair'): # behind the holes the colour of the neighbour goes on: no dark or light seams
             from scipy import ndimage as nd; q = nd.distance_transform_edt(a[..., 3] < 128, return_distances=False, return_indices=True); a[..., :3] = a[..., :3][tuple(q)]
         sheet_.paste(Image.fromarray(a.astype('u1'), 'RGBA'), (x, y))
     return sheet_

@@ -109,7 +109,7 @@ export function createRestoPlay(env) {
     for (const s of [...(inn?.seats || plan.SEATS), ...(garden?.seats || [])]) spot('sit', s.id, s.x, s.y, s.z, 1.15, 'sit', { seat: s, plus: -0.35 });
     const T = P.trampoline, W = P.swing, G = P.slide, N = P.pingpong, B = P.basket;
     if (T) spot('tramp', 'tramp', T.at[0], 0, T.at[1], T.r + 1, 'jump', { plus: T.r });
-    if (W) for (let i = 0; i < (W.seats || 2); i++) { const [x, z] = ahead(W.at, 0, (i - ((W.seats || 2) - 1) / 2) * (W.gap ?? 1.2)); spot('swing', 'swing' + i, x, 0, z, 1.5, 'swing', { i }); }
+    if (W) for (let i = 0; i < (W.seats || 2); i++) { const [x, z] = ahead(W.at, 0, (i ? 1 : -1) * (W.half ?? 0.62)); spot('swing', 'swing' + i, x, 0, z, 1.5, 'swing', { i }); }
     if (G) { const [x, z] = ahead(G.at, -(G.back ?? 0.9)); spot('slide', 'slide', x, 0, z, 1.7, 'slide'); }
     if (N) { const [x, z] = ahead(N.at, -1.95); spot('pong', 'pong', x, 0, z, 1.9, 'bat', { plus: 0.4 }); }
     if (B) { const [x, z] = ahead(B.at, (B.out ?? 0.6) + 3.1); spot('hoop', 'hoop', x, 0, z, 2, 'ball', { plus: 0.4 }); }
@@ -169,15 +169,15 @@ export function createRestoPlay(env) {
     // ---------------------------------------------------------- a chair, and what comes to the table
     sit: {
       exit: 'up', art: 'bowl',
-      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); S.play('chair', s); a.meal = null; a.wait = 1.1; if (c.table) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } side(c.yaw + 0.55); },
+      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); S.play('chair', s); a.meal = null; a.wait = 1.1; if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } side(c.yaw + 0.55); },
       serve(a) { // somebody brings it; nobody there, or too slow: it is simply there
         const id = a.s.seat.id, there = () => { if (A !== a || a.meal || a.out) return; a.meal = newMeal(a.dish); a.meal.t = -0.6; S.play('plate', a.s); once('eat', 'bowl'); plate(a, 1); }; a.late = 20;
         const q = crowd?.serve?.(id, a.dish); if (q?.then) q.then(there, () => (a.late = 0)); else a.late = 0.5; a.there = there;
       },
       tick(a, dt) {
-        const c = a.s.seat, m = a.meal; Object.assign(F, { x: c.x, y: c.y + (c.h ?? plan.SEAT_H) - SIT, z: c.z, yaw: c.yaw, anim: 'sit', l: null, r: null, nod: 0, lean: 0, knee: 0 });
+        const c = a.s.seat, m = a.meal; Object.assign(F, { x: c.x, y: c.y + (c.h ?? (c.sofa ? 0.44 : plan.SEAT_H)) - SIT, z: c.z, yaw: c.yaw, anim: 'sit', l: null, r: null, nod: 0, lean: 0, knee: 0 });
         if (hypot(H.x, H.z) > 0.6 && a.t > 0.8) { a.stick = (a.stick || 0) + dt; if (a.stick > 0.22) return leave(); } else a.stick = 0; // walk away, and you stand up
-        if (!c.table) return; if (a.wait > 0) { if ((a.wait -= dt) <= 0) DO.sit.serve(a); return; } if (!m) { if (a.late > 0 && (a.late -= dt) <= 0) a.there(); left(0.17, 0.75, 0.3, 0.8); right(-0.17, 0.75, 0.3, 0.8); return; }
+        if (!a.dish) return; if (a.wait > 0) { if ((a.wait -= dt) <= 0) DO.sit.serve(a); return; } if (!m) { if (a.late > 0 && (a.late -= dt) <= 0) a.there(); left(0.17, 0.75, 0.3, 0.8); right(-0.17, 0.75, 0.3, 0.8); return; }
         m.t += dt; const u = m.t - m.last, full = m.left > 0; left(0.17, 0.76, 0.3); F.lean = 0.12;
         if (full || u < 0.9) { inHand('sticks', 'r', 1.15, 0, -0.5); const k = u < 0.2 ? ease(u / 0.2) : u < 0.34 ? 1 : 1 - ease((u - 0.34) / 0.2), b = 0.012 * cos(m.t / BEAT * PI * 2); right(mix(-0.1, -0.055, k), mix(0.83 + b, 0.95, k), mix(0.4, 0.2, k)); F.nod = 0.16 + 0.1 * k; F.face = u < 0.7 ? 'happy' : undefined; } else { hide('sticks'); right(-0.17, 0.76, 0.3); F.face = u < 3 ? 'happy' : undefined; }
         if (full) { const f = ((m.t / BEAT) % 1 + 1) % 1; if (m.t > 0) plateAt(a, O3 => cue(O3[0], O3[1] + 0.1, O3[2], 0.17, 1 - f)); const n = H.tap ? bite(m) : 0; if (n) { S.play(m.kind === 'soup' || m.kind === 'noodles' ? 'slurp' : 'bite', a.s); buzz(8); if (n > 1) { ringGlow = 1; plateAt(a, q => burst('glow', q[0], q[1] + 0.1, q[2], { scale: 0.3 })); } plate(a, m.left / PLATE); if (m.left <= 0) { noCue(); a.fin = 1.4; } } }
@@ -194,16 +194,16 @@ export function createRestoPlay(env) {
         const b = a.b, [x, z] = P.trampoline.at; F.x = x; F.z = z; F.yaw = a.fromYaw - at.yaw; F.y = a.y0 + b.y; if (a.k < 1) { F.anim = 'rise'; F.y = a.y0 + 0.5 * a.k; b.v = sqrt(2 * MAT.G * b.h) * 0.3; b.y = 0.5 * a.k; return; }
         if (H.tap) tapBounce(b); const e = stepBounce(b, dt); if (e === 'land') { S.play('spring', a.s, { pitch: 1.12 - b.h * 0.1, vol: 0.4 + b.h * 0.25 }); buzz(10); }
         else if (e === 'end') { S.play('mat', a.s); return out(); } else if (e) { a.flip = 0; if (e !== 'soft') { ringGlow = 1; if (e === 'best') { S.play('good', a.s, { n: b.row }); burst('stars', x, a.y0 + 0.2, z, { n: 6, scale: 0.7 }); } if (b.row && b.row % 5 === 0) say('high', { n: b.row }, 'jump'); } a.do = b.h > 1.7 && e === 'best' ? 1 : 0; }
-        if (garden?.mat) sink(a, min(0, b.y)); const T = toMat(b);
+        sink(min(0, b.y)); const T = toMat(b);
         if (b.air) { if (a.do && b.v < 3.2) { a.do = 0; a.flip = 0.5; } if (a.flip > 0) a.flip -= dt; F.anim = a.flip > 0 ? 'flip' : b.v > 1.6 ? 'rise' : b.v > -1.6 ? 'apex' : 'fall'; F.face = b.h > 1.4 ? 'happy' : undefined; } else F.anim = 'land_soft';
         if (!b.end) cue(x, a.y0 + 0.06, z, 0.55, b.air ? T / 0.75 : 0, b.air ? 1 : 0.9);
       },
       leave(a) { if (a.b.end || a.k < 1) return a.k < 1 ? undefined : false; a.b.end = true; noCue(); near = null; return false; }, // first a gentle landing
-      end(a) { sink(a, 0); },
+      end() { sink(0); },
     },
     swing: {
       art: 'hand', exit: 'up',
-      go(a, s) { const W = P.swing; a.w = newSwing(); a.L = W.rope ?? 1.75; a.h = W.beam ?? 2.25; a.out0 = 0; S.play('creak', s); once('push', 'swing'); side(W.at[2] - 1.15); },
+      go(a, s) { const W = P.swing; a.w = newSwing(); a.h = (W.top ?? 2.25) - 0.05; a.L = a.h - 0.48; a.out0 = 0; S.play('creak', s); once('push', 'swing'); side(W.at[2] - 1.15); },
       tick(a, dt) {
         const W = P.swing, y = W.at[2], q = a.w, was = q.w; let push = 0; if (cam) { const f = wrap(cam.yaw - at.yaw - y); push = clamp(-H.z * cos(f) + H.x * sin(f), -1, 1); if (hypot(H.x, H.z) < 0.3) push = 0; else if (abs(push) < 0.4) push = -H.z; } // the stick helps the way it points
         if (a.k >= 1 && H.tap && !a.out) { const n = pushSwing(q); if (n) { S.play('push', a.s, { vol: 0.5 + n * 0.2 }); buzz(8); if (n > 1) ringGlow = 1; } } stepSwing(q, dt, a.L, a.out ? 0 : push); if (sign(was) !== sign(q.w) && abs(q.a) > 0.15) S.play('creak', a.s, { vol: min(1, abs(q.a) * 1.4), pitch: q.a > 0 ? 1.08 : 0.94 });
@@ -279,9 +279,9 @@ export function createRestoPlay(env) {
       },
     },
   };
-  let loose = null; const floor2 = v => Math.floor(v), base = { mat: null };
-  const sink = (a, y) => { const m = garden?.mat; if (!m) return; base.mat ??= m.position.y; m.position.y = base.mat + y; };
-  const hang = (i, a) => { const o = garden?.swing?.[i]; if (o) o.rotation.x = -a; };
+  let loose = null; const floor2 = Math.floor;
+  const sink = y => garden?.mat?.(-y);
+  const hang = (i, a) => garden?.swings?.[i]?.set(a);
   function touch(a, u, dx = 0, dy = 0) { // the right hand to a.s.to
     const q = a.s.to, y = F.yaw, x = q[0] - F.x, z = q[2] - F.z, f = x * sin(y) + z * cos(y), s = x * cos(y) - z * sin(y); a.arm = mix(a.arm || 0, u, 0.2); right(s + dx, q[1] - F.y + dy, min(f, 0.5), a.arm); F.lean = 0.16 * a.arm; F.k = max(F.k, 0.02);
   }

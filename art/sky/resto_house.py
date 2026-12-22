@@ -76,34 +76,33 @@ def tube(sec, pts, r, seg=6, col='#888888', tile=None, caps=True):
 def card(sec, o, u, v, name, col=None, flip=False): sheet(sec, o, u, v, col, None, name, 9, flip)
 
 # ------------------------------------------------------------------ the house
-WHITEP, TRIM, PALE = '#F6F7F6', '#EDF0F1', '#E3E6E8'; SILL, LINTEL = P['SILL'], P['LINTEL']; H = P['HOUSE']; WIN = P['WINDOWS']
-def wall(a, b, h, doors=(), blind=.44, pots=True, shut=False):
+WHITEP, TRIM, PALE = '#F6F7F6', '#EDF0F1', '#E3E6E8'; H = P['HOUSE']; WIN = [(*q, *P['WINDOWS'][k][4:6]) for k, l in P['PANES'].items() for q in l]
+def wall(a, b, h, doors=(), blind=.46, pots=True):
     """an outer wall from a to b (seen from outside: from left to right) with the windows of the plan that lie in it"""
     a, b = np.asarray(a, float), np.asarray(b, float); L = np.linalg.norm(b-a); d = (b-a)/L; yaw = math.atan2(-d[1], d[0]); W = []
     for w in WIN: # windows of this wall, as pieces of its length
-        p, q = (np.dot(np.array(w[i:i+2])-a, d) for i in (0, 2)); e = np.array(w[:2])-a; off = abs(d[0]*e[1]-d[1]*e[0]); W += [sorted((p, q))] if off < .02 and -.01 < min(p, q) and max(p, q) < L+.01 else []
-    W.sort(); D = sorted(sorted(np.dot(np.asarray(q)-a, d) for q in o) for o in doors)
+        p, q = (np.dot(np.array(w[i:i+2])-a, d) for i in (0, 2)); e = np.array(w[:2])-a; off = abs(d[0]*e[1]-d[1]*e[0]); W += [(*sorted((p, q)), *w[4:6])] if off < .02 and -.01 < min(p, q) and max(p, q) < L+.01 else []
+    W.sort(); D = sorted(sorted(np.dot(np.asarray(q)-a, d) for q in o) for o in doors); lo, hi = W[0][2:] if W else (1, 1); street = bool(D) and L > 15
     with at(a[0], 0, a[1], yaw):
         cut = [0]+[v for o in D for v in o]+[L]
-        for s, e in zip(cut[::2], cut[1::2]): # below the windows: dark plinth, light grey plaster
+        for s, e in zip(cut[::2], cut[1::2]): # below the windows: dark plinth, light grey plaster, a white board
             sheet('shell', (s, 0, .035), (e-s, 0, 0), (0, .26, 0), None, 'plinth'); sheet('shell', (s, .26, .035), (e-s, 0, 0), (0, 0, -.035), rgb('#9A9DA3')); x = [w for w in W if s-.01 <= w[0] < e]
-            if x: sheet('shell', (s, .26, 0), (e-s, 0, 0), (0, SILL-.10-.26, 0), None, 'plaster', step=1.2); box('shell', (s, SILL-.10, -.02), (e, SILL-.03, .10), TRIM, faces='ZYy'); box('yard', (s, SILL-.03, -.11), (e, SILL+.0, .045), WHITEP, faces='ZYz'); sheet('shell', (s, LINTEL, .01), (e-s, 0, 0), (0, h-LINTEL, 0), rgb(WHITEP))
-            else: sheet('shell', (s, .26, 0), (e-s, 0, 0), (0, h-.26, 0), None, 'plaster', step=1.2)
+            if not x: sheet('shell', (s, .26, 0), (e-s, 0, 0), (0, h-.26, 0), None, 'plaster', step=1.2); continue
+            sheet('shell', (s, .26, 0), (e-s, 0, 0), (0, lo-.10-.26, 0), None, 'plaster', step=1.2); box('shell', (s, lo-.10, -.02), (e, lo-.03, .09), TRIM, faces='ZYy'); box('shell', (s, lo-.03, -.02), (e, lo, .045), WHITEP, faces='ZY'); sheet('shell', (s, hi, .01), (e-s, 0, 0), (0, h-hi, 0), rgb(WHITEP)); box('shell', (s, hi, -.02), (e, hi+.05, .035), WHITEP, faces='Zy')
         for s, e in D: # over a door, and its frame
-            sheet('shell', (s, 2.35, .0), (e-s, 0, 0), (0, h-2.35, 0), rgb(WHITEP)); [box('yard', (x-.05, .0, -.12), (x+.05, 2.38, .04), '#4A3830' if s > 5 and L > 15 else TRIM) for x in (s, e)]; box('yard', (s, 2.33, -.12), (e, 2.41, .04), '#4A3830' if L > 15 else TRIM)
-        edges = sorted([0, L]+[v for w in W for v in w]+[v for o in D for v in o]) if W else []
-        for s, e in zip(edges[::2], edges[1::2]): # the white posts: a hollow line in the wide ones
-            if e-s > .02 and e-s < 1.2: box('yard', (s, SILL, -.11), (e, LINTEL, .03), WHITEP, faces='XxZz'); e-s > .2 and box('yard', (s+.06, SILL+.02, .03), (e-.06, LINTEL, .045), TRIM, faces='XxZ')
-            elif e-s >= 1.2: sheet('shell', (s, SILL-.1, 0), (e-s, 0, 0), (0, LINTEL-SILL+.1, 0), None, 'plaster', step=1.2)
-        if W: box('yard', (W[0][0]-.05, LINTEL, -.11), (W[-1][1]+.05, LINTEL+.05, .03), WHITEP, faces='Zzy')
-        for i, (s, e) in enumerate(W):
-            for x0, x1, y0, y1 in ((s, s+.05, SILL, LINTEL), (e-.05, e, SILL, LINTEL), (s, e, SILL, SILL+.05), (s, e, LINTEL-.05, LINTEL)): box('yard', (x0, y0, -.07), (x1, y1, .0), '#FBFCFB', faces='XxZzYy')
-            low = LINTEL-blind-(.03 if i % 3 == 1 else 0); card('yard', (s+.03, low, -.105), (e-s-.06, 0, 0), (0, LINTEL-low, 0), 'blind'); card('yard', (e-.03, low, -.115), (s-e+.06, 0, 0), (0, LINTEL-low, 0), 'blind'); box('yard', (s+.03, low-.02, -.12), (e-.03, low+.005, -.095), '#CDBF9E')
-            sheet('glass', (s+.04, SILL+.04, -.04), (e-s-.08, 0, 0), (0, LINTEL-SILL-.08, 0)) # the pane: its light is made in glass()
-            if pots and i % 2 == 0 or pots and i % 5 == 3: # orchids on the window board
-                x = s+(e-s)*(.35+.3*R.random()); n = 'orchid2' if i % 3 == 0 else 'orchid'; w = .40; hgt = .60
-                for t in (0, 1.57): c, q = math.cos(t+.35)*w/2, math.sin(t+.35)*w/2; card('leaves', (x-c, SILL+.005, -.24-q), (2*c, 0, 2*q), (0, hgt, 0), n)
-        if W: box('yard', (W[0][0]-.1, SILL-.045, -.40), (W[-1][1]+.1, SILL+.004, -.11), WHITEP, faces='Yyz') # the board inside
+            c = '#4A3830' if street else TRIM; sheet('shell', (s, 2.35, .0), (e-s, 0, 0), (0, h-2.35, 0), rgb(WHITEP)); [box('shell', (x-.05, .0, -.12), (x+.05, 2.38, .04), c) for x in (s, e)]; box('shell', (s, 2.33, -.12), (e, 2.41, .04), c)
+        edges = sorted([0, L]+[v for w in W for v in w[:2]]+[v for o in D for v in o]) if W else []
+        for s, e in zip(edges[::2], edges[1::2]): # the white posts; what is wider is wall
+            if e-s < .02: continue
+            if e-s < .5: box('shell', (s, lo, -.09), (e, hi, .03), WHITEP, faces='XxZ'); e-s > .2 and box('shell', (s+.06, lo+.02, .03), (e-.06, hi, .045), TRIM, faces='XxZ')
+            else: sheet('shell', (s, lo-.1, 0), (e-s, 0, 0), (0, hi-lo+.1, 0), None, 'plaster', step=1.2)
+        for i, (s, e, *_) in enumerate(W):
+            for x0, x1, y0, y1, f in ((s, s+.05, lo, hi, 'XZ'), (e-.05, e, lo, hi, 'xZ'), (s, e, lo, lo+.05, 'YZ'), (s, e, hi-.05, hi, 'yZ')): box('shell', (x0, y0, -.07), (x1, y1, -.005), '#FBFCFB', faces=f)
+            low = hi-blind*(hi-lo)/1.55-(.03 if i % 3 == 1 else 0); card('shell', (s+.03, low, -.085), (e-s-.06, 0, 0), (0, hi-low, 0), 'blind'); box('shell', (s+.03, low-.02, -.09), (e-.03, low+.005, -.075), '#CDBF9E', faces='Zy')
+            sheet('glass', (s+.04, lo+.04, -.04), (e-s-.08, 0, 0), (0, hi-lo-.08, 0), step=9) # the pane: its light is made in glass()
+            if pots and (i % 2 == 0 or i % 5 == 3): # orchids on the window board
+                x = s+(e-s)*(.35+.3*R.random()); n = 'orchid2' if i % 3 == 0 else 'orchid'; w = .40
+                for t in (0, 1.57): c, q = math.cos(t+.35)*w/2, math.sin(t+.35)*w/2; card('leaves', (x-c, lo+.005, -.24-q), (2*c, 0, 2*q), (0, .60, 0), n)
 F0, MA, VE, WI, AN = (H[k] for k in ('front', 'main', 'veranda', 'wing', 'annex')); CUT = P['CUT']; DO = P['DOORS']
 def house():
     st, ga = DO['street'], DO['garden']; x0, z0, x1, z1, h = F0
@@ -307,22 +306,7 @@ def tufts(name, pts, w, h, tones):
 def green():
     for i, (x0, z0, x1, z1, h, k) in enumerate(P['HEDGES']):
         if k == 'red': bush('yard', x0, z0, x1, z1, h, 'beech', 3); tufts('sprig', [(x, z1+.02 if R.random() < .5 else (z0+z1)/2+R.uniform(-.4, .4), h-.16) for x in np.arange(x0+.2, x1-.2, .55)], .60, .34, ['#C98A5A', '#B5754A', '#D8A86A', '#E8D08A']); [bush('yard', a, z1-.05, a+1.9, z1+.75, .62+.12*math.sin(a*3), 'green', 20+int(a+9), V3(1.0, 1.02, .9)) for a in np.arange(x0+.1, x1-2, 2.5)]
-        elif x0 == 1.5: 
-            mx = P['SIGNS']['machines'][0]
-            for a, b, sd in ((x0, mx-1.5, 5), (mx+1.55, x1, 6)): bush('yard', a, z0, b, z1, h, 'green', sd); tufts('sprig', [(x, z0+R.uniform(0, 1), h-.14) for x in np.arange(a+.2, b-.2, .5)], .55, .32, ['#FFFFFF', '#E4F0C0'])
-    tufts('tuft', [(x, -21.55+R.uniform(-.2, .1), .0) for x in np.arange(-6, 11, .7)]+[(x, 10.1, .0) for x in np.arange(7.2, 14, .6)]+[(14.8+R.uniform(-.2, .1), z, .0) for z in np.arange(-20, 9, 1.4)], .7, .34, ['#FFFFFF', '#E8F0C8'])
-def tree():
-    """the dark one with many stems behind the machines: straight plumes in the middle, long ragged arms low down"""
-    x, z = P['TREE']; bark = '#8A6E5C'; Q = np.random.default_rng(8); yy, hh = T.ROWS['green']
-    def plume(p, q, r, n=7, seg=7): # a spindle of dark green along a line, with ragged cards round it
-        p, q = np.array(p, float), np.array(q, float); t = np.linspace(0, 1, n); pts = p+(q-p)*t[:, None]+Q.normal(0, .05, (n, 3))*[1, .4, 1]; rr = r*np.sin(np.clip(t*.9+.10, 0, 1)*math.pi)**.7*(1-.25*t)*Q.uniform(.85, 1.15, n); d = unit(q-p); a = unit(np.cross(d, V3(.3, .1, .9))); b = np.cross(d, a); th = np.arange(seg+1)/seg*TAU; w = Q.uniform(.82, 1.18, (n, seg+1)); w[:, -1] = w[:, 0]; Nn = a[None, None]*np.cos(th)[None, :, None]+b[None, None]*np.sin(th)[None, :, None]; V = pts[:, None]+Nn*(rr[:, None]*w)[..., None]
-        U = np.stack([np.broadcast_to(t[:, None]*np.linalg.norm(q-p)/5.6+Q.random(), V.shape[:2]), np.broadcast_to((yy+6+(th/TAU)*(hh-12))/T.S, V.shape[:2])], -1); C = rgb('#7F9A86')*(.55+.5*t[:, None, None])*np.ones((1, seg+1, 1)); M.add('yard', V.reshape(-1, 3), grid(seg, n-1)[:, ::-1], U, C.reshape(-1, 3), unit(Nn+V3(0, .35, 0)).reshape(-1, 3))
-        for i in range(1, n-1):
-            for _ in range(2): an = Q.random()*TAU; o = pts[i]+(a*math.cos(an)+b*math.sin(an))*rr[i]*.72; up = unit(d*.8+(a*math.cos(an)+b*math.sin(an))*.45+V3(0, .35, 0)); sd = unit(np.cross(up, V3(math.cos(an*2), .2, math.sin(an*2)))); s = r*Q.uniform(.95, 1.35); card('leaves', o-sd*s*.5-up*s*.35, sd*s, up*s*1.7, 'needle', rgb('#FFFFFF')*(.72+.4*t[i]))
-    base = [(-.35, .1), (-.12, -.2), (.15, .15), (.38, -.05), (.05, .32), (-.3, -.25)]
-    for i, (a, b) in enumerate(base): top_ = V3(x+a*2.6, 2.2+.2*i % 1, z+b*2.4); tube('yard', [(x+a*.6, 0, z+b*.6), (x+a*1.4, 1.1, z+b*1.4), top_], [.13, .10, .07], 6, bark, None, False)
-    for i, (a, b, h, r) in enumerate([(-1.0, .2, 6.3, .52), (-.45, -.3, 7.1, .55), (.1, .35, 6.0, .5), (.55, -.15, 7.0, .56), (1.05, .25, 6.6, .5), (.3, .8, 5.4, .5)]): plume((x+a*.8, 1.9+.15*i, z+b), (x+a*1.35, h, z+b*1.3), r)
-    for i in range(8): an = i/8*TAU+.3; l = Q.uniform(1.9, 2.9); plume((x+math.cos(an)*.3, 1.7+Q.random()*.5, z+math.sin(an)*.3), (x+math.cos(an)*l, 2.7+Q.random()*1.3, z+math.sin(an)*l*.8), .52, 6)
+    tufts('tuft', [(x, -21.55+R.uniform(-.2, .1), .0) for x in np.arange(-6, 11, .7)]+[(14.8+R.uniform(-.2, .1), z, .0) for z in np.arange(-20, 9, 1.4)], .7, .34, ['#FFFFFF', '#E8F0C8'])
 def pole():
     x, z = P['POLE']; T2 = (10.2, 13.6); top = 8.6
     for a, b, h in ((x, z, top), (*T2, 7.4)): tube('yard', [(a, 0, b), (a+.03, h, b)], [.13, .085], 7, '#E8DCCB', 'wood'); box('yard', (a-.03, h-.55, b-.35), (a+.03, h-.47, b+.35), '#7C766C'); [tube('yard', [(a, h-.47, b+s*.3), (a, h-.32, b+s*.3)], .03, 5, '#DCE3E2') for s in (-1, 1)]
@@ -352,7 +336,7 @@ def glass():
     g = M.get(['glass']); n = len(g['V'])//4; g['C'] = np.tile(np.array([[.62, .74, .80], [.70, .82, .88], [.98, 1, 1], [.86, .94, .98]]), (n, 1)) if len(g['V']) % 4 == 0 else g['C']; return g
 def out(name, p, uv=True): return dict(name=name, V=p['V']/SCALE, N=p['N'], U=np.c_[p['U'][:, 0]/UK, p['U'][:, 1]] if uv else np.zeros((len(p['V']), 2)), F=p['F'], C=np.c_[np.clip(p['C'], 0, 1), np.ones(len(p['V']))])
 def build():
-    house(); signs(); stones(); ground(); green(); tree(); pole(); lantern(); K = ('suv', 'small', 'wagon', 'van', 'small'); [car(x, z, yaw, c, k) for (x, z, yaw), c, k in zip(P['CARS'], ('#23262B', '#5C6672', '#6B5F58', '#C9CFD3', '#A8443A'), K)]
+    house(); signs(); stones(); ground(); green(); pole(); lantern(); K = ('suv', 'small', 'wagon', 'van', 'small'); [car(x, z, yaw, c, k) for (x, z, yaw), c, k in zip(P['CARS'], ('#23262B', '#5C6672', '#6B5F58', '#C9CFD3', '#A8443A'), K)]
     order = ['rooms', 'top', 'shell', 'yard']; body, lit, shiny, leaves, gl = M.get(order), M.get(['lit']), M.get(['shiny']), M.get(['leaves']), glass()
     if '--quick' not in sys.argv: shade([body, lit, shiny], [], 30)
     return body, lit, shiny, leaves, gl

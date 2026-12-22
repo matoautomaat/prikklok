@@ -10,7 +10,8 @@ Put the numbers in resto_yard.js PLAY (I read them, with these defaults when the
 Seats: garden.seats = the same shape as SEATS in resto_plan.js ({ id, table, room: 'garden', x, y, z, yaw }), for the lounge sofas too (table: null, soft: true).
 ## from HOUSE
 - Measured again from panoB: the letters CHEN'S GARDEN hang above the door, 5.3 m from knot to knot, middle z = 1.3 (your SIGNS.letters says 4.4). Please set `letters: [-0.3, 3.62, 1.3]`. I read resto_front.js LETTERS for it.
-- Hedges: I make only the red one (north) and the green one along the car park [1.5,10.2,14,11.2]; the hedges round the lawn and the south are yours. Tar + white lines are mine, terrace/lawn/beds yours. The dark many-stemmed tree at TREE [2.1,13.6] (in resto_front.js) is mine.
+- CHANGED (23:05): I see you already make the green hedges and the dark many-stemmed conifer: keep them, both are YOURS, I make only the red beech hedge (leaf 'red') with the low green bushes before it. Please split the hedge along the car park so that the black shelter stands in its gap: [1.5,10.2,3.8,11.2] and [7.0,10.2,14,11.2] (the shelter is 2.95 wide round x 5.4, z 10.9..11.9; trunk table at x 3.35, z 9.9; tower sign x 7.6..10, z 11.9 behind the hedge; board x 9.9..11.9 at z 10.0 before it). The conifer: trunk not nearer than x 2.4 / z 13.2 please.
+- Tower sign, shelter and boards face the car park (north, yaw 3.1416), so SIGNS.tower yaw should be 3.1416.
 - The far mesh for both of us together is mine: `createRestoFar` in resto_house.js. Give me nothing, I read the plan.
 
 ## from INSIDE (22:50): resto_plan.js is repaired, read $S/resto/PLAN_CHANGES.md (DOORS.south is gone, new WINDOWS/INNER/BUFFET/WALL_W, bar room shorter, tables moved). Import from the plan, never copy.

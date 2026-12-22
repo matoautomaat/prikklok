@@ -78,7 +78,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
     heading(cam.yaw, r.x, r.z, dir); if (!C.open || m < 0.5 || Math.abs(a) > 0.75 || cam.hands > 0 || !p.ground) { G.backT = 0; return; } if ((G.backT = (G.backT || 0) + DT) > 0.45) { G.back = { a, x: dir.x / m, z: dir.z / m }; G.backT = 0; cam.round = true; }
   }
   const buzz = ms => input.tick(ms);
-  async function hop(q) { if (G.leaving || scene) return; G.leaving = true; audio.play?.('whoosh'); ui.cloud(true, true); await nap(420); if (closed) return; set(q.x, q.y, q.z, q.yaw ?? p.yaw); if (parts.resto) await Promise.race([parts.resto.first(at), nap(2500)]); if (closed) return; ui.cloud(false, true); G.leaving = false; G.wishT = 0; } // a ride on a cloud: there at once
+  async function hop(q) { if (G.leaving || scene) return; G.leaving = true; audio.play?.('glide'); ui.cloud(true, true); await nap(420); if (closed) return; set(q.x, q.y, q.z, q.yaw ?? p.yaw); if (parts.resto) await Promise.race([parts.resto.first(at), nap(2500)]); if (closed) return; ui.cloud(false, true); G.leaving = false; G.wishT = 0; } // a ride on a cloud: there at once
   function event(e) {
     const k = e.type; if (state === 'load' || k === 'finish') return; if (audio.on) audio.on(e, p, {}); w.fx.on(e, p, W); if (k === 'smash') w.smash(e, p);
     if (k === 'lantern') buzz(10); else if (k === 'smash' || k === 'hit') buzz(20); else if (k === 'land') { cam.kick(e.v); if (e.v > 14) buzz(12); } else if (k === 'respawn') { Object.assign(old, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); G.cut = true; G.down = 0; setTimeout(() => ui.cloud(false, true), 60); }

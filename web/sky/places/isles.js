@@ -217,12 +217,12 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ========================================================== Chen's Garden: made last, so everything before it stays exactly as it was
   area = 'resto';
-  { const x0 = AT.x + SITE.x0 - 2.5, x1 = AT.x + SITE.x1 + 2.5, z0 = AT.z + SITE.z0 - 2.5, z1 = AT.z + SITE.z1 + 2.5, x = (x0 + x1) / 2, z = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, R = 9, L = AT.y - 0.04; // a hand lower than what lies on it
+  { const x0 = AT.x + SITE.x0 - 2.5, x1 = AT.x + SITE.x1 + 2.5, z0 = AT.z + SITE.z0 - 2.5, z1 = AT.z + SITE.z1 + 2.5, x = (x0 + x1) / 2, z = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, L = AT.y - 0.04; // a hand lower than what lies on it
     const g = K.land({ x, y: L, z, blobs: [[0, 0, 13], [-hx + 13, 0, 13], [hx - 13, 0, 13], [0, -hz + 13, 13], [0, hz - 13, 13]], h: 12, ragged: 0.45 }); g.area = area; lands.push(g);
-    g.sd = (px, pz) => { const a = Math.abs(px - x) - hx + R, b = Math.abs(pz - z) - hz + R, d = Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - R; return d > 6 || d < -6 ? d : d + 0.6 * Math.sin(px * 0.31 + 1) * Math.cos(pz * 0.27) + 0.4 * (Math.sin(px * 0.9) * Math.cos(pz * 0.7) + 0.5 * Math.sin(px * 2.1 - pz * 1.7)); };
+    g.sd = (px, pz) => { const R = px > x && pz < z ? 4.5 : 9, a = Math.abs(px - x) - hx + R, b = Math.abs(pz - z) - hz + R, d = Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - R; return d > 6 || d < -6 ? d : d + 0.6 * Math.sin(px * 0.31 + 1) * Math.cos(pz * 0.27) + 0.4 * (Math.sin(px * 0.9) * Math.cos(pz * 0.7) + 0.5 * Math.sin(px * 2.1 - pz * 1.7)); };
     discs.push([area, AT.x + 6, AT.z, 14.5]); for (const i of [-1.6, -0.8, 0, 0.8, 1.6]) for (const j of [-0.7, 0.7]) discs.push([area, x + i * 14, z + j * 15, 14]); // whose light and name it is there
     const slab = ([a, b, c, d], y, h) => block(AT.x + (a + c) / 2, AT.y + y, AT.z + (b + d) / 2, (c - a) / 2, (d - b) / 2, h); for (const q of GROUND.tar) slab(q, 0, 0.3); slab(GROUND.terrace, 0, 0.3); for (const k in HOUSE) slab(HOUSE[k], FLOOR, 0.45); // no grass where it lies, and a floor that is always there
-    const X = AT.x + 13, G0 = z0 - 0.3; road('bridge_w', X, 0.42, G0 + 0.9, X, 0.36, G0 - 15.1); for (const [a, b] of [[-3.2, 2.4], [3.2, 2.4], [-3.4, -17.6]]) lamp(X + a, G0 + b);
+    const X = AT.x + 15, G0 = z0 - 0.3; road('bridge_w', X, 0.44, G0 + 0.9, X, 0.4, G0 - 16.9); for (const [a, b] of [[-3.2, 2.4], [3.2, 2.4], [-3.4, -18.4]]) lamp(X + a, G0 + b);
     safe(AT.x + 9, AT.z - 12, 3, AT.y); }
 
   // ---------------------------------------------------------- the roads, for the map, the camera and lost companions
@@ -236,7 +236,7 @@ export function makeCourse({ level = 2 } = {}) {
   trail('crags', 'crags', [57, -20], [64, -27], [64, -38.6], [63, -48], [57, -56], [45, -56], [40, -64], [45, -72], [56.4, -72], [65, -74]);
   trail('ember', 'ember', [56, 28], [60, 21], [64.8, 21], [64.8, 32.6], [70, 32], [76, 30.4], [76, 39.4], [76, 46], [72, 52], [81, 52], [84, 53]);
   trail('falls', 'falls', [8, -57], [13, -56], [13, -73.6], [11, -80], [19.6, -81], [22, -79]);
-  trail('camp', 'resto', [4, 28], [7, 38], [8.5, 46], [8.5, 64], [7.5, 76], [2, 91.2]);
+  trail('camp', 'resto', [4, 28], [7, 38], [10.3, 45.5], [10.5, 64], [10.5, 73], [5, 80], [2, 91.2]);
 
   const star = [[-10, 38], [37, 17], [-33, -26], [33, -49], [66, -47]]; area = 'meadow'; wonder('star', star[0][0], top(...star[0]), star[0][1], 0, 2, { pts: star.map(([x, z]) => [x, top(x, z), z]) });
   wonder('trail', 8, top(8, 32), 32, 0, 1.5, { routes: [[[8, 32], [-6, 28], [-24, 12], [-37, 4]], [[0, -30], [-12, -24], [-28, -5]]].map(r => r.map(([x, z]) => [x, top(x, z), z])) });

@@ -150,7 +150,7 @@ const S = {
   'resto.push': ["Tik als je onderaan bent", "荡到最低点时点一下"],
   'resto.hit': ["Tik als de bal bij je is", "球到面前时点一下"],
   'resto.aim': ["Vasthouden en loslaten", "按住再松开"],
-  'resto.score': ["{a} – {b}", "{a} – {b}"],
+  'resto.score': ['{a} – {b}', '{a} : {b}'],
   'resto.won': ["Gewonnen! {a} – {b}", "赢了！{a} – {b}"],
   'resto.lost': ["Mooi gespeeld! {a} – {b}", "打得真好！{a} – {b}"],
   'resto.dish': ["{n}, voor je vriendjes", "{n}，给小伙伴们吃"],

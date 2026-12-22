@@ -336,9 +336,10 @@ def heap(): # a heap of fallen leaves, 1.3 wide
     for i in range(46):
         t, q = R.random() * TAU, R.random() ** .6 * .72; h = .23 * (1 - (q / .72) ** 2) + .015; M = unit(np.array([math.cos(t) * q * .9, .5, math.sin(t) * q * .9]) + R.normal(0, .25, 3)); u = unit(np.cross(M, R.normal(size=3))); v = np.cross(M, u); s = R.uniform(.06, .095); c = np.array([math.cos(t) * q, h, math.sin(t) * q]); T.plate([[c - u * s - v * s, c + u * s - v * s], [c - u * s + v * s, c + u * s + v * s]], 'leaf', [[(0, 0), (1, 0)], [(0, 1), (1, 1)]], C[i % 5], M)
     return T.done()
+def leaf(): T = Thing('leaf'); T.plate([[(-.085, .012, -.085), (0, 0, -.085), (.085, .012, -.085)], [(-.085, .012, .085), (0, 0, .085), (.085, .012, .085)]], 'leaf', [[(0, 0), (.5, 0), (1, 0)], [(0, 1), (.5, 1), (1, 1)]]); return T.done()
 
 if __name__ == '__main__':
     im = sheet(); im.save(f'{DST}/alive.webp', quality=84, method=6, exact=True); print('picture', os.path.getsize(f'{DST}/alive.webp'))
     Image.merge('RGBA', [c.resize((S * 2, S * 2), Image.LANCZOS) for c in im.split()]).save(f'{DST}/alive_s.webp', quality=86, method=6, exact=True, alpha_quality=92)
-    L = [sparrow(), sparrow(True), butterfly(0), butterfly(1), butterfly(2), dragonfly(), hare(), heron(), heron(True), cat(), tortoise(), present(), kite(), string(), chime(), gate(), lamp(), drum(), scope(), spoon(), boat(), heap()]
+    L = [sparrow(), sparrow(True), butterfly(0), butterfly(1), butterfly(2), dragonfly(), hare(), heron(), heron(True), cat(), tortoise(), present(), kite(), string(), chime(), gate(), lamp(), drum(), scope(), spoon(), boat(), heap(), leaf()]
     pack([p for p, _ in L], {'alive': 1, 'hinges': {p['name']: h for p, h in L}}, f'{DST}/alive.pack'); print('all', sum(len(p['F']) for p, _ in L), 'triangles', os.path.getsize(f'{DST}/alive.pack'), 'bytes')
