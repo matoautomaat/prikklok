@@ -165,7 +165,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
 
     ropes(); dangers(); lamps(); if (!C.open) { rests(); gong(); } shards();
     S.coins = C.coins.length ? pickups('coin', C.coins) : null; S.gems = C.gems.length ? pickups('dumpling', C.gems) : null;
-    H.finish(); fx.course?.(C); look.lamps?.(S.lamps ? S.lamps.at.map((p, i) => ({ x: p.x, y: p.h, z: p.z, get lit() { return C.lanterns[i].lit; } })) : []);
+    H.finish(); fx.course?.(C); lit_ = S.lamps ? S.lamps.at.map((p, i) => ({ x: p.x, y: p.h, z: p.z, get lit() { return C.lanterns[i].lit; } })) : []; lampsOf();
   }
   function put(f, x, y, z, yaw, k = 1, ky = k) { f.P.set(f.i, matrix(x, y + f.y, z, yaw + (f.flip || 0), f.sx * k, f.sy * ky, f.sz * k, f.rx)); }
 
@@ -186,6 +186,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
   const shiny = new Map(), shine = p => { let m = shiny.get(p.material); if (!m) { m = p.material.clone(); m.glow = 0.42; shiny.set(p.material, m); } return { geometry: p.geometry, material: m }; }; // gold that is seen, also with the sun behind it
   function pickups(k, list) { const p = pieces.has(k) ? pieces.parts(k).map(shine) : [{ geometry: keep(new THREE.CylinderGeometry(0.34, 0.34, 0.07, 24).rotateX(Math.PI / 2)), material: look.toon({ kind: 'metal' }) }]; const P = batch(p, list.length, { cast: false, solid: true }); return { P, list, gone: new Float32Array(list.length) }; }
   const isGlow = p => /glow|lamp|lantern/i.test(p.name || p.material?.name || '') || !!p.glow || !!p.material?.userData?.glow;
+  let lit_ = []; const lampsOf = (more = []) => look.lamps?.([...lit_, ...more]); // more: lamps that somebody else brings along
   function lamps() { // a post, a lantern that is dark until you run past it, a ball of light and a pool of light under it
     const L = C.lanterns; if (!L.length) return; const all = pieces.has('lantern_post') ? pieces.parts('lantern_post') : [], lamp = PIECES.lantern_post?.lamp || [0, 1.9, 0], glow = all.filter(isGlow), rest = all.filter(p => !glow.includes(p));
     const at = L.map(l => { const c = Math.cos(l.yaw || 0), s = Math.sin(l.yaw || 0), k = l.s || 1; return { x: l.x + (lamp[0] * c + lamp[2] * s) * k, y: l.y, z: l.z + (lamp[2] * c - lamp[0] * s) * k, h: l.y + lamp[1] * k }; });
@@ -277,7 +278,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
 
   resize(true);
   return {
-    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { hush = nature.hush = v; }, time, press, light: light_,
+    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, lampsOf, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { hush = nature.hush = v; }, time, press, light: light_,
     smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },

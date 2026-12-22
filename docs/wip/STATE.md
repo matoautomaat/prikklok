@@ -9,3 +9,6 @@ Situation 22 December 22:45 UTC. Live = main at 1a0d278. The owner approved: reb
    - the drawing of Xin, its turnarounds, the raw 3D shapes, the six new kinds, dragon and turtle: in the owner's Higgsfield history (uploads and generations of 22 December, 17:50-19:45 UTC and later).
 4. Python with Blender: python3.13 venv with bpy 5.x, numpy, pillow, scipy.
 5. Going live: all tests, phone-size check, server function first if the rules changed, squash to one commit without docs/wip, push to main; Sky.only in web/app.js stays the owner's account.
+
+## 23:31 UTC: FIRST VERSION LIVE (main = ed22c1f, owner's account only)
+Made from feature/resto 87ed673 + four small sounds, in the worktree /home/user/prikklok-live (squash of web, art, tests; docs/wip left out). The makers go on; the next version goes live the same way: git checkout <tested commit> -- web art tests on top of origin/main.

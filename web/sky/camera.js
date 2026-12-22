@@ -38,11 +38,11 @@ export function inside(s, x, y, z) { // is this point in something, or right at 
 }
 // How far you can go from a in the direction of b before you meet something: 0..1.
 export function clear(C, ax, ay, az, bx, by, bz) {
-  clear.wall = false;
+  clear.wall = 0;
   const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.ceil(l / 0.3);
   for (let i = 1; i <= n; i++) {
     const u = i / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u, z = az + (bz - az) * u;
-    for (const s of C.near(x, z)) if ((!s.gone || s.lens) && !s.rail && !s.through?.on && big(s) && inside(s, x, y, z) && !inside(s, ax, ay, az)) { clear.wall = !!s.through; return (i - 1) / n; }
+    for (const s of C.near(x, z)) if ((!s.gone || s.lens) && !s.rail && !(s.through?.on && !s.wall) && big(s) && inside(s, x, y, z) && !inside(s, ax, ay, az)) { clear.wall = !s.through ? 0 : s.through.on ? 2 : 1; return (i - 1) / n; }
   }
   return 1;
 }
@@ -137,9 +137,9 @@ export function createCamera(camera) {
       const lift = follow1(S.lift, clamp(need, 0, 5), need > S.lift.x ? 12 : 3, dt); if (lift > 0.01) pitch = Math.max(pitch, Math.asin(clamp((Math.sin(e) * want + lift) / Math.max(want, 1), -1, 0.95)));
       // Something between you and the lens: step aside a little when that is enough, otherwise come closer. Softly:
       // what is still in the way for a moment dissolves (world.js), so there is never a reason to jump.
-      const q = Math.max(0.03, pitch), ce = Math.cos(q) * want, up = hy + Math.sin(q) * want, ray = a => clear(C, p.x, hy, p.z, X - Math.sin(yw + a) * ce, up, Z - Math.cos(yw + a) * ce), step = 1.15 / want; let free = ray(0), side = 0; const wall = clear.wall; // the wall of a house: there is no going through it, however near you stand
+      const q = Math.max(0.03, pitch), ce = Math.cos(q) * want, up = hy + Math.sin(q) * want, ray = a => clear(C, p.x, hy, p.z, X - Math.sin(yw + a) * ce, up, Z - Math.cos(yw + a) * ce), step = 1.15 / want; let free = ray(0), side = 0; const wall = clear.wall; // the wall of a house: 1: there is no going through it, however near you stand. 2: you are indoors, the lens stays in the room as far as that gives a view; what is still before it opens (world.js)
       if (free < 1) { const l = ray(-step), r = ray(step); if (l === 1 || r === 1) { side = l < 1 || r === 1 && S.side.x >= 0 ? step : -step; free = 1; } else free = Math.max(free, l, r); }
-      follow1(S.side, side, side ? 6 : 1.8, dt); const close = Math.max(wall ? 0.9 : 1.9, free * want); cam.hold = free < 1 ? 0.3 : cam.hold - dt;
+      follow1(S.side, side, side ? 6 : 1.8, dt); const close = Math.max(wall === 1 ? 0.9 : wall ? 3.1 : 1.9, free * want); cam.hold = free < 1 ? 0.3 : cam.hold - dt;
       if (snap) { put(S.free, close); put(S.side, side); } else if (free < 1 && close < S.free.x || cam.hold > 0) follow1(S.free, clamp(close, S.free.x - 1.2, S.free.x), 10, dt); /* the end of the spring is never far off: it cannot start with a jerk */ else follow1(S.free, want + 0.6, 2.2, dt);
       if (S.free.x > want + 0.6) put(S.free, want + 0.6); const soft = Math.max(0, 0.6 - Math.abs(want - S.free.x)); want = Math.min(want, S.free.x) - soft * soft / 2.4; /* the smaller of the two, with a round corner */ yw = turn(yw + S.side.x); if (want < 2.6) pitch += (2.6 - want) * 0.16; // right behind you: look over your shoulder
     }
