@@ -16,23 +16,63 @@ export function lookFromAvatar(av, colors) {
   return L;
 }
 
+const FACE = ['blink', 'happy', 'wow', 'angry', 'dizzy'];
+// Every piece brings its colour, its gloss and whether it is metal along in the
+// vertex colours, so a whole chef is two draw calls: the body and the face.
+function chefMaterial() {
+  const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
+  m.onBeforeCompile = s => {
+    s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb;')
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = fract(vColor.a);').replace('#include <metalnessmap_fragment>', 'float metalnessFactor = step(1.0, vColor.a) * 0.9;');
+  };
+  m.customProgramCacheKey = () => 'wokchef';
+  return m;
+}
+
 export function createChefs(scene, assets) {
   const src = assets.chef, clips = Object.fromEntries(src.animations.map(a => [a.name.replace(/^rig\|/, ''), a]));
-  const list = new Map();
+  const list = new Map(), pieces = {}, made = new Map();
+  let bones = null, home = '';
+  src.scene.traverse(o => {
+    if (!o.isSkinnedMesh) return;
+    const n = o.name.match(/^((hair|hat|back)_[a-z]+|head_bao|[a-z]+)/)[0];
+    (pieces[n] ||= []).push({ g: o.geometry, m: o.material, dict: o.morphTargetDictionary || {} });
+    bones ||= o.skeleton; home ||= (o.parent.isGroup ? o.parent.parent : o.parent).name;
+  });
+  const bare = THREE.cloneSkinned(src.scene), gone = [];
+  bare.traverse(o => { if (o.isMesh) gone.push(o); }); for (const o of gone) o.removeFromParent();
+
+  // pieces: [name, colour or null]. One geometry with everything baked in.
+  function weld(l, face) {
+    const parts = l.flatMap(([n, col]) => (pieces[n] || []).map(p => ({ ...p, col })));
+    const nv = parts.reduce((s, p) => s + p.g.attributes.position.count, 0), ni = parts.reduce((s, p) => s + p.g.index.count, 0);
+    const P = new Float32Array(nv * 3), N = new Float32Array(nv * 3), K = new Float32Array(nv * 4), J = new Uint8Array(nv * 4), W = new Float32Array(nv * 4), I = new Uint16Array(ni), T = face ? FACE.map(() => new Float32Array(nv * 3)) : null, c = new THREE.Color();
+    let v = 0, i = 0;
+    for (const p of parts) {
+      const at = p.g.attributes, n = at.position.count, m = p.m, a = Math.min(0.99, m.roughness) + (m.metalness > 0.5 ? 1 : 0); c.copy(m.color); if (p.col) c.set(p.col);
+      P.set(at.position.array, v * 3); N.set(at.normal.array, v * 3);
+      for (let k = 0; k < n; k++) {
+        const o = (v + k) * 4, q = at.color;
+        K[o] = c.r * (q ? q.getX(k) : 1); K[o + 1] = c.g * (q ? q.getY(k) : 1); K[o + 2] = c.b * (q ? q.getZ(k) : 1); K[o + 3] = a;
+        for (let e = 0; e < 4; e++) { J[o + e] = at.skinIndex.getComponent(k, e); W[o + e] = at.skinWeight.getComponent(k, e); }
+      }
+      if (T) FACE.forEach((f, t) => { const mt = p.g.morphAttributes.position?.[p.dict[f]]; if (mt) T[t].set(mt.array, v * 3); });
+      const x = p.g.index; for (let k = 0; k < x.count; k++) I[i++] = x.getX(k) + v;
+      v += n;
+    }
+    const g = new THREE.BufferGeometry();
+    g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.BufferAttribute(N, 3)); g.setAttribute('color', new THREE.BufferAttribute(K, 4));
+    g.setAttribute('skinIndex', new THREE.Uint8BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); g.setIndex(new THREE.BufferAttribute(I, 1));
+    if (T) { g.morphAttributes.position = T.map((q, k) => { const x = new THREE.BufferAttribute(q, 3); x.name = FACE[k]; return x; }); g.morphTargetsRelative = true; }
+    return g;
+  }
 
   function make(id, look, { shadow = true, label = null, me = false } = {}) {
-    const root = new THREE.Group(), model = THREE.cloneSkinned(src.scene), tilt = new THREE.Group();
+    const root = new THREE.Group(), model = THREE.cloneSkinned(bare), tilt = new THREE.Group();
     tilt.add(model); root.add(tilt); scene.add(root);
-    const mats = new Map(), face = [], by = {};
-    model.traverse(o => {
-      by[o.name] = by[o.name] || o;
-      if (!o.isMesh) return;
-      o.castShadow = shadow; o.receiveShadow = true; o.frustumCulled = false;
-      const own = m => { if (!mats.has(m.name)) mats.set(m.name, m.clone()); return mats.get(m.name); };
-      o.material = Array.isArray(o.material) ? o.material.map(own) : own(o.material);
-      if (o.morphTargetDictionary) face.push(o);
-    });
-    const c = { id, root, model, tilt, mats, face, by, mixer: new THREE.AnimationMixer(model), acts: {}, cur: null, look: null, blink: 1 + Math.random() * 3, squash: 0, phase: Math.random() * 6, label: null, me };
+    const by = {}; model.traverse(o => { by[o.name] ||= o; });
+    const skeleton = new THREE.Skeleton(bones.bones.map(b => by[b.name]), bones.boneInverses), mat = chefMaterial();
+    const c = { id, root, model, tilt, mats: new Map([['chef', mat]]), skeleton, hold: by[home] || model, shadow, face: [], meshes: [], mixer: new THREE.AnimationMixer(model), acts: {}, cur: null, look: null, blink: 1 + Math.random() * 3, squash: 0, phase: Math.random() * 6, label: null, me };
     for (const [k, clip] of Object.entries(clips)) {
       const a = c.mixer.clipAction(clip);
       if (!LOOP.includes(k)) { a.setLoop(THREE.LoopOnce); a.clampWhenFinished = true; }
@@ -45,15 +85,18 @@ export function createChefs(scene, assets) {
   }
 
   function dress(c, look) {
-    const L = c.look = { ...DEFAULT_LOOK, ...look };
-    for (const [n, o] of Object.entries(c.by)) {
-      const m = n.match(/^(hair|hat|back)_(.+)$/);
-      if (m) o.visible = m[1] === 'hair' ? m[2] === L.hair && L.head === 'chef' && !(['panda', 'dragon'].includes(L.hat) && ['spiky', 'curly', 'bun'].includes(L.hair)) : L[m[1]] === m[2];
-      if (n === 'head') o.visible = L.head === 'chef';
-      if (n === 'head_bao') o.visible = L.head === 'bao';
-    }
-    const tint = (n, v) => { const m = c.mats.get(n); if (m && v) m.color.set(v); };
-    tint('skin', L.head === 'bao' ? '#FFF1DC' : L.skin); tint('hair', L.hairColor); tint('jacket', L.jacket); tint('apron', L.apron); tint('pants', L.pants); tint('shoes', L.shoes); tint('scarf', L.scarf);
+    const L = c.look = { ...DEFAULT_LOOK, ...look }, bao = L.head === 'bao', skin = bao ? '#FFF1DC' : L.skin;
+    const hair = !bao && !(['panda', 'dragon'].includes(L.hat) && ['spiky', 'curly', 'bun'].includes(L.hair));
+    const body = [['body', skin], ['jacket', L.jacket], ['apron', L.apron], ['pants', L.pants], ['shoes', L.shoes], ['scarf', L.scarf], ['buttons', null]];
+    if (hair) body.push(['hair_' + L.hair, L.hairColor]); if (L.hat !== 'none') body.push(['hat_' + L.hat, null]); if (L.back !== 'none') body.push(['back_' + L.back, null]);
+    const face = [[bao ? 'head_bao' : 'head', skin], ['eyes', null], ['brows', bao ? null : L.hairColor], ['mouth', null]];
+    c.meshes.forEach(m => m.removeFromParent()); c.face = [];
+    c.meshes = [[body, false], [face, true]].map(([l, f]) => {
+      const key = JSON.stringify(l); if (!made.has(key)) { if (made.size > 60) { for (const [k, g] of made) if (![...list.values()].some(q => q.meshes.some(m => m.geometry === g))) { g.dispose(); made.delete(k); } } made.set(key, weld(l, f)); }
+      const m = new THREE.SkinnedMesh(made.get(key), c.mats.get('chef')); m.castShadow = c.shadow; m.receiveShadow = true; m.frustumCulled = false;
+      c.hold.add(m); m.bind(c.skeleton, new THREE.Matrix4()); if (f) { m.updateMorphTargets(); c.face.push(m); }
+      return m;
+    });
   }
 
   function play(c, k, fade = 0.12, speed = 1) {
@@ -109,6 +152,6 @@ export function createChefs(scene, assets) {
     const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, toneMapped: false })); o.scale.set(2.4, 0.6, 1); o.renderOrder = 6;
     return o;
   }
-  function remove(id) { const c = list.get(id); if (!c) return; scene.remove(c.root); c.mixer.stopAllAction(); for (const m of c.mats.values()) m.dispose(); if (c.label) { c.label.material.map.dispose(); c.label.material.dispose(); } list.delete(id); }
+  function remove(id) { const c = list.get(id); if (!c) return; scene.remove(c.root); c.mixer.stopAllAction(); c.skeleton.dispose(); for (const m of c.mats.values()) m.dispose(); if (c.label) { c.label.material.map.dispose(); c.label.material.dispose(); } list.delete(id); }
   return { list, make, dress, play, pose, remove, clear() { [...list.keys()].forEach(remove); } };
 }

@@ -145,7 +145,7 @@ def face(a, b, off=0., morph=None):   # a, b: metres over the face from its midd
 rad = math.radians
 
 def build_head():
-    P = Part('head', 'skin'); NU, NV = 28, 17
+    P = Part('head', 'skin'); NU, NV = 26, 16
     az = np.arange(NU)*TAU/NU
     def grid(m=None):
         V = [head_pt(0, math.pi/2, 0, m)]
@@ -163,10 +163,10 @@ def build_head():
     P.add(*ball(c, (.036, .028, .030), 10, 7), A(1, .90, .88), morphs=nm)
     for s in (1, -1):                                                             # ears: a rim around a hollow
         e = ear(); e = e if s == 1 else mirror(e); q = np.abs(e[0] - A(s*.352, 1.03, -.012))
-        P.add(*e, lambda V: np.where((np.arange(len(V)) >= 30)[:, None], A(.80, .62, .58), A(1, .95, .94)))
+        P.add(*e, lambda V: np.where((np.arange(len(V)) >= 24)[:, None], A(.80, .62, .58), A(1, .95, .94)))
     return P
 def ear():
-    R = rot('y', 22); c = A(.342, 1.03, -.018); n = 10; O = []
+    R = rot('y', 22); c = A(.342, 1.03, -.018); n = 8; O = []
     for x, r in ((-.03, .046), (.008, .056), (.026, .052), (.028, .038), (.014, .026)):
         t = np.arange(n)*TAU/n; O.append(np.c_[np.full(n, x), np.sin(t)*r*1.12, np.cos(t)*r*.86] @ R.T + c)
     return loft(O, True, True)
@@ -205,7 +205,7 @@ def build_bao():
 
 # ------------------------------------------------------------------ face parts: positions as functions of the expression
 EYE = (.112, -.014); EW, EH = .060, .077
-FM = ('blink', 'happy', 'wow', 'angry', 'dizzy')
+FM = ('blink', 'happy', 'wow', 'angry', 'dizzy', 'sad')                                # sad is an extra, for the sad clip
 def eye_map(u, v, kind, m, s):
     """(u, v) in eye units (u + = outwards) to the expression m. Returns u, v, depth."""
     u, v = np.asarray(u, float), np.asarray(v, float); hide = np.full(u.shape, -.02); r = np.hypot(u, v)
@@ -221,6 +221,9 @@ def eye_map(u, v, kind, m, s):
     if m == 'angry':
         lid = .20 + .34*u; over = kind == 'lash'
         return u*1.04, np.where(v > lid, lid + (over & (r > 1.001))*.10*np.clip(v, 0, 1), v*.94), None
+    if m == 'sad':
+        lid = .42 - .30*u; over = kind == 'lash'
+        return u, np.where(v > lid, lid + (over & (r > 1.001))*.09*np.clip(v, 0, 1), v*.92 - .03), None
     if m == 'dizzy':
         if kind == 'lash':
             a = np.arctan2(v, u); k = np.where(r > 1.001, .17 + .78*np.abs(np.sin(2*a))**5, .02)
@@ -264,6 +267,7 @@ def build_brows():
         if m == 'angry': a = a - .016; b = .056 + .062*x - .010*np.sin(x*math.pi); k = k*1.18
         if m == 'dizzy': b = b + (.034 - .05*x if s > 0 else -.018 + .045*x)
         if m == 'blink': b = b - .006
+        if m == 'sad': b = .134 - .046*x**1.3 + .006*np.sin(x*math.pi)
         w = .0150*k*np.array([.72, 1.08, 1.12, 1.0, .75, .38])
         p = face(s*a, b, .008, m if m in ('happy', 'wow', 'angry') else None); up = unit(p - HC)
         return tube(p, w, 6, up, .62, round_=True)
@@ -279,6 +283,7 @@ def build_mouth():
         if m == 'happy': w, up, dep, teeth, tongue = .092, .022*x**2 + .008, .073*np.clip(1-np.abs(x)**2.6, 0, 1)**.6, .24, .36
         if m == 'wow': w, up, dep, teeth, tongue = .040, .034*np.sqrt(np.clip(1-x**2, 0, 1)) - .016, .088*np.sqrt(np.clip(1-x**2, 0, 1)), 0., .28
         if m == 'angry': w, up, dep, teeth, tongue = .058, -.022*x**2 + .010, .024*np.clip(1-x**4, 0, 1), .92, .0
+        if m == 'sad': w, up, dep, teeth, tongue = .046, -.024*x**2 + .002, .008*np.clip(1-x**2, 0, 1) + .001, 0., 0.
         if m == 'dizzy': w, up, dep, teeth, tongue = .066, .010*np.sin(x*6.6), .012*np.clip(1-x**4, 0, 1)+.002, 0., 0.
         return x*w, up + B - (.018 if m == 'wow' else 0), dep, teeth, tongue
     dk, tg, wh, ln = srgb('#4a0f12'), srgb('#e8687a'), srgb('#fffaf0'), srgb('#3a0d0d')
@@ -341,7 +346,7 @@ def build_body():
     for s in (1, -1):
         rings = []                                                                 # a mitten: the cross-section is a rounded box
         for t, wd, th, bend in ((-.035, .037, .035, 0), (.0, .040, .036, 0), (.025, .054, .040, 0), (.050, .062, .043, .001), (.070, .063, .042, .006), (.092, .057, .038, .014), (.110, .043, .030, .022), (.121, .022, .016, .027)):
-            rings.append(ring(WR + AD*t + side*bend, fw, side, wd, th, 12, 2.5))
+            rings.append(ring(WR + AD*t + side*bend, fw, side, wd, th, 11, 2.5))
         V, F = loft(rings); V = WR + (V-WR)*1.1; tp = [WR+(q-WR)*1.1 for q in (WR+AD*.018+fw*.035, WR+AD*.040+fw*.068, WR+AD*.066+fw*.084, WR+AD*.088+fw*.086)]
         T = tube(smooth_path(tp, 5), [.029, .029, .028, .025, .018], 8, side, round_=True)
         g = lambda V: np.where((np.abs((V*A(s, 1, 1)-WR) @ side) < 9)[:, None], 1., 1.)*np.ones(3)
@@ -350,12 +355,12 @@ def build_body():
     return P
 
 def build_jacket():
-    P = Part('jacket', 'jacket'); n = 24; az = np.arange(n)*TAU/n
-    ys = [.262, .30, .36, .42, .48, .54, .60, .65, .69, .718, .735]
+    P = Part('jacket', 'jacket'); n = 22; az = np.arange(n)*TAU/n
+    ys = [.262, .31, .40, .48, .56, .63, .685, .718, .735]
     R = [torso(az, .30, -.03)] + [torso(az, .262, -.008)] + [torso(az, y) for y in ys]
     P.add(*loft(R, False, False), 1., w_torso, ref=A(0, .5, 0))
     # stand-up collar, open at the front
-    m = 16; g = np.linspace(rad(17), TAU-rad(17), m); O = []
+    m = 13; g = np.linspace(rad(17), TAU-rad(17), m); O = []
     for r, y in ((.088, .715), (.106, .722), (.112, .752), (.110, .775), (.099, .776), (.096, .74)):
         O.append(np.c_[np.sin(g)*r, y - .016*np.cos(g)*(y-.71)/.06, np.cos(g)*r*.94])
     V, F = loft([np.array(q) for q in np.array(O).transpose(1, 0, 2)], True, True); P.add(V, F, .97, 'chest')
@@ -366,7 +371,7 @@ def build_jacket():
     for s in (1, -1):                                                              # set-in sleeves with a turned-back cuff
         side = unit(np.cross(AD, [0, 0, 1])); fw = np.cross(side, AD); L = UA+FA
         prof = [(-.055, .052), (-.02, .070), (.02, .073), (.07, .068), (UA-.025, .062), (UA+.025, .061), (L-.075, .060), (L-.068, .071), (L-.012, .075), (L-.006, .070), (L-.016, .050)]
-        V, F = loft([ring(SH + AD*t, fw, side, r, r*.97, 12) for t, r in prof], True, False)
+        V, F = loft([ring(SH + AD*t, fw, side, r, r*.97, 11) for t, r in prof], True, False)
         P.add(*((V, F) if s > 0 else mirror((V, F))), 1., w_arm(s))
     return P
 def build_buttons():
@@ -375,11 +380,11 @@ def build_buttons():
     for y in (.660, .594, .528):
         for s in (1, -1):
             a = s*np.interp(y, [.48, .6, .67], [.33, .33, .30]); c = torso(a, y, .017); out = unit(torso(a, y, .03)-torso(a, y, 0)); w = w_torso([torso(a, y)])[0]; tx = unit(np.cross([0, 1, 0], out))
-            P.add(*ball(c + out*.004, (.0165, .0165, .013), 7, 5), 1., w)
+            P.add(*ball(c + out*.004, (.0165, .0165, .013), 6, 4), 1., w)
             P.add(*tube([torso(a-.20, y, .012), torso(a-.12, y, .0145), torso(a, y, .0145), torso(a+.12, y, .0145), torso(a+.20, y, .012)], [.004, .0100, .0062, .0100, .004], 5, out, .6), .85, w)
     return P
 def build_scarf():
-    P = Part('scarf', 'scarf'); n = 20; t = np.arange(n)*TAU/n
+    P = Part('scarf', 'scarf'); n = 18; t = np.arange(n)*TAU/n
     C = np.c_[np.sin(t)*.126, .742 - .020*np.cos(t) + .004*np.sin(3*t), np.cos(t)*.122 + .006]; r = .0285 + .004*np.sin(5*t+.6) + .003*np.sin(8*t); O = []
     for i in range(n):
         o = unit(A(math.sin(t[i]), 0, math.cos(t[i]))); O.append(ring(C[i], o, A(0, 1, 0), r[i]*.95, r[i], 7, 2.2, .3))
@@ -407,7 +412,7 @@ def build_apron():
         ripple = .009*np.sin(a*7.5+.6)*sm(.36, .19, y); o = unit(p*A(1, 0, 1)); p = p + o*ripple[:, None]
         G.append(np.vstack([p, (p - o*.009)[::-1]]))
     P.add(*loft(G), lambda V: 1 - .16*sm(.30, .19, V[:, 1])[:, None]*np.ones(3)*(np.sin(np.arctan2(V[:, 0], V[:, 2])*7.5+.6) < -.2)[:, None], w_apron)
-    n = 24; az = np.arange(n)*TAU/n                                                  # the band, and a bow at the back
+    n = 20; az = np.arange(n)*TAU/n                                                  # the band, and a bow at the back
     P.add(*loft([torso(az, y, o) for y, o in ((.446, .004), (.448, .022), (.468, .026), (.488, .021), (.490, .003))], False, False), .92, w_torso, ref=A(0, .47, 0))
     pk = [np.vstack([torso(np.linspace(-.34, .34, 5), y, .031), torso(np.linspace(.34, -.34, 3), y, .016)]) for y in (.425, .412, .315)]
     P.add(*loft(pk), lambda V: np.where(V[:, 1:2] > .40, .72, .94)*np.ones(3), w_apron)     # pocket
@@ -421,19 +426,19 @@ def build_pants():
     P = Part('pants', 'pants')
     for s in (1, -1):
         c = lambda y: A(np.interp(y, [.08, .2, .36], [.090, .090, .078]), y, np.interp(y, [.08, .2, .36], [-.008, .010, .0]))
-        prof = [(.375, .110), (.33, .112), (.28, .105), (.235, .099), (.195, .096), (.155, .093), (.118, .090), (.114, .099), (.076, .101), (.071, .094), (.085, .070)]
+        prof = [(.375, .110), (.33, .112), (.28, .105), (.225, .099), (.165, .094), (.118, .090), (.114, .099), (.076, .101), (.071, .094), (.085, .070)]
         V, F = loft([ring(c(y), (1, 0, 0), (0, 0, 1), r*.94, r, 12) for y, r in prof], True, False)
         P.add(V*A(s, 1, 1), F if s > 0 else [f[::-1] for f in F], 1., w_leg(s))
     return P
 def build_shoes():
-    P = Part('shoes', 'shoes', 40); n = 16; t = np.arange(n)*TAU/n
+    P = Part('shoes', 'shoes', 40); n = 15; t = np.arange(n)*TAU/n
     def foot(k, dy=0.):                                                              # footprint: narrow heel, big round toe
         z = np.cos(t); x = np.sin(t); wd = np.interp(z, [-1, -.4, .35, 1], [.050, .053, .070, .064])
         k = k*1.13; return np.c_[np.sign(x)*np.abs(x)**.86*wd*k, np.full(n, dy), np.sign(z)*np.abs(z)**.9*(np.where(z > 0, .128, .086))*k]
     for s in (1, -1):
         w = {'foot_'+('l' if s > 0 else 'r'): 1.}; R = rot('y', 7); o = A(.099, 0, .014)
         pl = lambda V: (V @ R.T + o)*A(s, 1, 1)
-        S = [foot(.90), foot(1.0, .008), foot(1.03, .022), foot(1.0, .036)]
+        S = [foot(.93), foot(1.03, .014), foot(1.0, .036)]
         S[0][:, 1] += .010*sm(.05, .13, S[0][:, 2]); S[1][:, 1] += .006*sm(.05, .13, S[1][:, 2])
         V, F = loft(S, True, True); P.add(pl(V), F, .42, w)                              # chunky sole
         U = []
@@ -446,7 +451,7 @@ def build_shoes():
     return P
 
 # ------------------------------------------------------------------ hair: shells and locks that hug the skull
-def cap(edge, off, nu=26, nv=7, col=1., drop=-.012):
+def cap(edge, off, nu=26, nv=5, col=1., drop=-.012):
     az = np.arange(nu)*TAU/nu; e = np.array([edge(((a+math.pi) % TAU)-math.pi) for a in az]); R = []
     for j in range(nv+1):
         t = j/nv; q = .04 + .96*t; el = math.pi/2 - q*(math.pi/2 - e); R.append(head_pt(az, el, off(az, t)))
@@ -457,7 +462,7 @@ def lock(pts, w, th, n=6, m=6, off=.02, flat=.5):
     q = smooth_path([(p[0], p[1], p[2] if len(p) > 2 else 0.) for p in pts], m); P = head_pt(np.radians(q[:, 0]), np.radians(q[:, 1]), off + q[:, 2])
     pr = np.interp(np.linspace(0, 1, m), [0, .3, .65, 1], [.75, 1, .85, .10]); return tube(P, pr*w, n, unit(P-HC), flat)
 HE = lambda f, s, b: (lambda a: rad(np.interp(abs(math.degrees(a)), [0, 38, 62, 80, 100, 128, 180], [f, f-2, (f+s)/2+6, s, s-2, (s+b)/2-4, b])))
-def ridges(n, a, base, tw=.0, thin=.35): return lambda az, t: base*(1-(1-thin)*sm(.75, 1, t)) + a*np.abs(np.cos((az+tw*t)*n/2))*sm(.05, .5, t)*(1-.4*sm(.85, 1, t))
+def ridges(n, a, base, tw=.0, thin=.35): return lambda az, t: base*(1-(1-thin)*sm(.75, 1, t)) + 1.45*a*np.abs(np.cos(az*6.5))*sm(.05, .4, t)*(1-.4*sm(.85, 1, t))
 hgrey = lambda V: 1 - .0*V
 
 def build_hair():
@@ -470,48 +475,52 @@ def build_hair():
     for a in (180, 154, -154, 128, -128): P.add(*lock([(a-3, 12), (a, -10, .004), (a+3, -30, .006), (a+6, -49, .004)], .058, 0, 6, 5, .012, .34), 1., 'head')
     out.append(P)
 
-    P = Part('hair_long', 'hair', 75); P.add(*cap(HE(41, 6, -34), ridges(16, .008, .024, .2)), 1., 'head')
+    P = Part('hair_long', 'hair', 75); P.add(*cap(HE(41, 6, 4), ridges(16, .010, .024, .2, .95), drop=.004), 1., 'head')
     for s in (1, -1):                                                              # a curtain fringe and a bob that swings out
         P.add(*lock([(s*2, 74), (s*16, 56, .008), (s*38, 40, .010), (s*60, 20, .006), (s*70, 4)], .046, 0, 7, 8), 1., 'head')
         P.add(*lock([(s*1, 70), (s*7, 52, .006), (s*20, 36, .006), (s*34, 27)], .034, 0, 7, 6), 1., 'head')
-    for a in np.r_[np.arange(-114, -179, -22), 180, np.arange(114, 179, 22)]:
-        x = math.sin(rad(a)); z = math.cos(rad(a)); p = [head_pt(rad(a), rad(26), .012), head_pt(rad(a), rad(2), .022), A(x*.345, .93, z*.315), A(x*.335, .845, z*.315), A(x*.375, .775, z*.35)]
-        P.add(*tube(smooth_path(p, 6), [.05, .064, .067, .066, .058, .014], 6, A(x, 0, z), .42), 1., 'head')
+    m = 19; q = np.linspace(rad(100), rad(260), m); st = .5 + .5*np.cos(np.arange(m)*math.pi); edge = np.abs(np.linspace(-1, 1, m)); G = []   # the bob: one sheet, curling in at the tips
+    for y, r, k in ((1.16, .008, 1.), (1.05, .024, 1.02), (.94, None, .975), (.85, None, 1.03), (.785, None, 1.07), (.755, None, 1.0)):
+        if r: p = head_pt(q, np.arcsin(np.clip((y-HC[1])/.292, -1, 1)), r + .014*st)
+        else: p = np.c_[np.sin(q)*.372*k, y - .012*(1-st)*(y < .8) + .035*edge**2*sm(.95, .75, y), np.cos(q)*.338*k]*np.c_[1+.05*st, np.ones(m), 1+.05*st]
+        c = A(0, 1, 0)*p; G.append(np.vstack([p, (c + (p-c)*(.90 if y < .8 else .87))[::-1]]))
+    P.add(*loft(G), 1., 'head')
     out.append(P)
 
     P = Part('hair_bun', 'hair', 75); P.add(*cap(HE(38, 6, -32), ridges(22, .006, .020, 0)), 1., 'head')
-    c = head_pt(math.pi, rad(24), .088); V, F = ball((0, 0, 0), 1, 14, 8); a = np.arctan2(V[:, 0], V[:, 2]); k = 1 + .07*np.cos(6*(a+1.1*V[:, 1]))*(1-V[:, 1]**2)
-    P.add(V*k[:, None]*A(.098, .088, .098) @ rot('x', -62).T + c, F, 1., 'head')
-    P.add(*place(lathe([(.05, -.01), (.068, -.008), (.074, .004), (.066, .016), (.05, .016)], 14), rot('x', -66), head_pt(math.pi, rad(24), .018)), .6, 'head')
+    c = head_pt(math.pi, rad(6), .070); V, F = ball((0, 0, 0), 1, 14, 8); a = np.arctan2(V[:, 0], V[:, 2]); k = 1 + .07*np.cos(6*(a+1.1*V[:, 1]))*(1-V[:, 1]**2)
+    P.add(V*k[:, None]*A(.098, .088, .098) @ rot('x', -82).T + c, F, 1., 'head')
+    P.add(*place(lathe([(.05, -.01), (.068, -.008), (.074, .004), (.066, .016), (.05, .016)], 14), rot('x', -84), head_pt(math.pi, rad(6), .012)), .6, 'head')
     for s in (1, -1):
         P.add(*lock([(s*30, 52), (s*52, 34, .006), (s*68, 12, .006), (s*70, -12, .004), (s*66, -30)], .020, 0, 6, 7, .014), 1., 'head')
     P.add(*lock([(8, 58), (0, 44, .004), (-14, 32, .006), (-32, 27)], .030, 0, 6, 6), 1., 'head')
     out.append(P)
 
-    P = Part('hair_spiky', 'hair', 75); P.add(*cap(HE(42, 6, -30), ridges(14, .006, .020, 0)), 1., 'head')
+    P = Part('hair_spiky', 'hair', 75); P.add(*cap(HE(42, 6, -30), ridges(14, .006, .020, 0), 20), 1., 'head')
     def spike(az, el, L, w, lean=(0, 0, 0), m=3):
         p = head_pt(rad(az), rad(el), .006); d = unit(unit(p-HC)*A(1, .55, 1) + A(*lean)); q = smooth_path([p-d*.01, p+d*L*.5+A(0, .010, 0), p+d*L+A(0, .034, 0)], m)
         return tube(q, np.interp(np.linspace(0, 1, m), [0, .4, 1], [1, .8, .06])*w, 5, unit(p-HC), .62)
     for a, l in ((-44, -.5), (-24, -.3), (-4, .12), (16, .3), (36, .5)): P.add(*lock([(a*.8, 66), (a, 50, .010), (a+l*14, 38, .026), (a+l*26, 29, .040)], .036, 0, 6, 5, .014), 1., 'head')
     for s in (1, -1):
-        for a, e, L in ((82, 26, .085), (106, 8, .10), (112, 32, .09), (138, 18, .115), (134, -8, .095), (162, 2, .105), (160, 34, .10)): P.add(*spike(s*a, e, L, .046, (0, .25, -.25)), 1., 'head')
-    for a, e in ((180, 18), (180, -14)): P.add(*spike(a, e, .115, .048, (0, .25, -.2)), 1., 'head')
-    for a, e in ((0, 74), (90, 66), (-90, 66), (180, 58)): P.add(*lock([(a, e), (180-(180-a)*.6 if a >= 0 else -180+(180+a)*.6, 62, .012), (180, 42, .026)] if a != 180 else [(180, 60), (180, 46, .014), (180, 34, .03)], .046, 0, 6, 5, .014), 1., 'head')
+        for a, e, L, h in ((70, 44, 20, .034), (126, 46, 22, .034), (92, 20, 22, .036), (128, 20, 22, .040), (162, 20, 22, .040), (108, -6, 22, .085), (144, -8, 24, .090)):
+            P.add(*lock([(s*a, e+16), (s*(a+2), e, .008), (s*(a+5), e-L*.6, .018), (s*(a+8), e-L, h)], .066, 0, 5, 4, .012, .42), 1., 'head')
+    for e, L, h in ((46, 22, .034), (-6, 24, .090)): P.add(*lock([(180, e+16), (181, e, .008), (183, e-L*.6, .018), (185, e-L, h)], .066, 0, 5, 4, .012, .42), 1., 'head')
     out.append(P)
 
-    P = Part('hair_curly', 'hair', 180); g = (1+5**.5)/2; S = []
-    for i in range(64):
-        y = 1-2*(i+.5)/64; r = math.sqrt(1-y*y); a = TAU*i/g; S.append((r*math.sin(a), y, r*math.cos(a)))
-    S = np.array(S); E = HE(33, -4, -36)
-    def curls(az, t):
-        e = np.array([E(((a+math.pi) % TAU)-math.pi) for a in np.atleast_1d(az)]); el = math.pi/2 - (.04+.96*t)*(math.pi/2-e)
-        d = np.c_[np.sin(az)*np.cos(el), np.sin(el), np.cos(az)*np.cos(el)]; c = np.sort(np.arccos(np.clip(d @ S.T, -1, 1)), 1)[:, 0]
-        side = .022*sm(.6, .15, np.sin(el))
-        return .012 + side + .040*np.sqrt(np.clip(1-(c/.31)**2, 0, 1))
-    P.add(*cap(E, curls, 32, 11), lambda V: .80 + .20*sm(.018, .05, np.linalg.norm((V-HC)/A(.335, .292, .292), axis=1)[:, None]-1.0)*np.ones(3), 'head')
+    P = Part('hair_curly', 'hair', 180); E = HE(35, -2, -40); P.add(*cap(E, lambda az, t: .024, 18, 5), .62, 'head'); D = []
+    for i in range(50):                                                            # curls: domes on a spiral, each with a dent
+        y = 1-2*(i+.5)/50; r = math.sqrt(1-y*y); a = i*2.39996+.35; D.append(A(r*math.sin(a), y, r*math.cos(a)))
+    for a in (-46, -23, 0, 23, 46): D.append(A(math.sin(rad(a))*math.cos(rad(39)), math.sin(rad(39)), math.cos(rad(a))*math.cos(rad(39))))
+    for d in D[:50]:
+        az, el = math.atan2(d[0], d[2]), math.asin(d[1]); e = E(az)
+        if el < e + rad(5) or (abs(az) < rad(58) and el < rad(52)): D = [q for q in D if q is not d]
+    for i, d in enumerate(D):
+        az, el = math.atan2(d[0], d[2]), math.asin(d[1]); low = float(sm(rad(38), rad(8), el)); hgt = .042 + .030*low; R = .108 + .008*math.sin(i*2.1); o = head_pt(az, el, .0); n = unit(o-HC)
+        u = unit(np.cross(n, [0, 1, .3])); v = np.cross(n, u); rg = [ring(o + n*h*hgt, u, v, R*k, R*k, 7, 2, i) for k, h in ((.92, -.3), (.90, .50), (.50, .95))]
+        P.add(*loft(rg, False, True), lambda V: np.where((np.arange(len(V)) < 7)[:, None], .55, 1.)*np.ones(3), 'head', ref=o-n*.05)
     out.append(P)
 
-    P = Part('hair_tails', 'hair', 75); P.add(*cap(HE(39, 8, -32), lambda az, t: ridges(20, .006, .020, 0)(az, t) - .010*np.exp(-((np.abs(az) > 2.9)*1.)*0)*np.exp(-(np.sin(az)/.05)**2)*(np.cos(az) < 0)), 1., 'head')
+    P = Part('hair_tails', 'hair', 75); P.add(*cap(HE(39, 8, -32), lambda az, t: ridges(20, .006, .020, 0)(az, t)), 1., 'head')
     for a in (-30, -12, 6, 24): P.add(*lock([(a*.7, 60), (a, 46, .006), (a*1.08, 34, .008), (a*1.12, 25, .002)], .036, 0, 7, 5, .014), 1., 'head')
     for s in (1, -1):
         c = head_pt(rad(s*108), rad(12), .02); o = unit(A(s, .12, -.42)); 
@@ -570,7 +579,7 @@ def build_hats():
     P.add(*on_hat(tube([A(0, .205, 0), A(0, .225, 0), A(0, .245, 0), A(0, .256, 0)], [.022, .026, .040, .028], 10, (0, 0, 1)), -12, 5), srgb('#8a4a22'), 'head', 1)
 
     P = H['crown'] = Part('hat_crown', ['gold', 'hat2'])
-    P.add(*on_hat(oval([(.292, .0), (.318, -.012), (.334, -.004), (.326, .012), (.326, .058), (.334, .070), (.318, .076), (.292, .068)], 28)), 1., 'head')
+    P.add(*on_hat(oval([(.292, .0), (.318, -.012), (.334, -.004), (.326, .012), (.326, .058), (.334, .070), (.318, .076), (.292, .068)], 24)), 1., 'head')
     ro, rb, cr = srgb('#d98a2b'), srgb('#a85a16'), srgb('#f3d089')
     for k in range(8):                                                                # spring rolls, fried unevenly, filling at the open end
         a = TAU*k/8; h = .150 if k % 2 else .195; d = A(math.sin(a)*1.07, 0, math.cos(a)*.98); b = d*.306 + A(0, .035, 0); u = unit(A(d[0]*.16, 1, d[2]*.16))
@@ -578,7 +587,7 @@ def build_hats():
         jj = np.r_[np.repeat(np.arange(6), 8), 0, 5]; ii = np.r_[np.tile(np.arange(8), 6), 0, 0]
         C = np.where((((ii+jj*2) % 5) < 2)[:, None], rb, ro); C[jj == 4] = cr; C[jj == 5] = srgb('#6f9a35') if k % 2 else srgb('#d5653a')
         P.add(*on_hat((V, F)), C, 'head', 1)
-        P.add(*on_hat(ball(d*.332+A(0, .035, 0), (.019, .019, .019), 6, 4)), srgb('#d8352a') if k % 2 else srgb('#2f9f7a'), 'head', 1)
+        if k % 2 == 0: P.add(*on_hat(ball(A(math.sin(a+.39)*1.07, 0, math.cos(a+.39)*.98)*.328+A(0, .035, 0), (.022, .022, .022), 6, 4)), srgb('#d8352a') if k % 4 else srgb('#2f9f7a'), 'head', 1)
 
     P = H['party'] = Part('hat_party', ['hat', 'hat2'])
     pc = [srgb('#f04e3e'), srgb('#ffd23f')]; n = 20; prof = [(.150, .0), (.168, -.006), (.170, .004)] + [(.168*(1-q)+.006, .006+.335*q) for q in np.linspace(0, 1, 9)]
@@ -588,35 +597,35 @@ def build_hats():
     V, F = ball((0, .352, 0), .050, 12, 8); V = (V-A(0, .352, 0))*(1+.16*np.sin(V[:, 0]*190)*np.sin(V[:, 1]*170+V[:, 2]*160))[:, None]+A(0, .352, 0); P.add(*T((V, F)), srgb('#3fc1c9'), {'hat': .85, 'head': .15}, 1)
     V, F = lathe([(.150, -.012), (.182, -.012), (.190, .004), (.176, .018), (.150, .014)], 24, wob=lambda t, k: 1+.05*np.cos(12*t)*(k in (1, 2, 3))); P.add(*T((V, F)), srgb('#3fc1c9'), 'head', 1)
 
-    def hood(col, lo=-2, front=33, off=.056, nu=26, nv=7, trim=None, P=None):
+    def hood(col, lo=-2, front=33, off=.056, nu=24, nv=5, trim=None, P=None):
         e = lambda a: rad(np.interp(abs(math.degrees(a)), [0, 40, 62, 82, 110, 180], [front, front-1, front*.6, lo-6, lo-8, lo-14]))
         P.add(*cap(e, lambda az, t: off + .006*sm(.8, 1, t), nu, nv, drop=.018), col, 'head')
-        q = np.arange(26)*TAU/26; E = [e(((a+math.pi) % TAU)-math.pi) for a in q]; C = head_pt(q, np.array(E), off-.012)
-        R = [ring(C[i], unit(C[i]-HC), unit(np.cross(unit(C[i]-HC), C[(i+1) % 26]-C[i-1])), .017, .017, 5) for i in range(26)]
+        q = np.arange(20)*TAU/20; E = [e(((a+math.pi) % TAU)-math.pi) for a in q]; C = head_pt(q, np.array(E), off-.012)
+        R = [ring(C[i], unit(C[i]-HC), unit(np.cross(unit(C[i]-HC), C[(i+1) % 20]-C[i-1])), .019, .019, 4) for i in range(20)]
         P.add(*loft(R + [R[0]], False, False), trim, 'head', 1)
     P = H['panda'] = Part('hat_panda', ['hat', 'hat2']); bk = srgb('#26262b'); wp = srgb('#f7f3ea')
     hood(wp, P=P, trim=bk)
     for s in (1, -1):
         c = head_pt(rad(s*52), rad(58), .075); R = rot('z', -s*30)
-        P.add(*ball(c, (.088, .088, .050), 14, 8, R), bk, {'head': .7, 'hat': .3}, 1); P.add(*ball(c+R @ A(0, -.004, .030), (.052, .052, .028), 10, 6, R), srgb('#f0a7a7'), {'head': .7, 'hat': .3}, 1)
+        P.add(*ball(c, (.088, .088, .050), 12, 6, R), bk, {'head': .7, 'hat': .3}, 1); P.add(*ball(c+R @ A(0, -.004, .030), (.052, .052, .028), 9, 5, R), srgb('#f0a7a7'), {'head': .7, 'hat': .3}, 1)
         q = [head_pt(rad(s*24), rad(47), .058)]; o = unit(q[0]-HC); M = np.c_[unit(np.cross([0, 1, 0], o)), unit(np.cross(o, np.cross([0, 1, 0], o))), o]
-        P.add(*ball(q[0], (.044, .056, .016), 12, 6, M @ rot('z', s*28)), bk, 'head', 1); P.add(*ball(q[0]+o*.012+M @ A(-s*.006, .010, 0), (.017, .019, .010), 8, 5, M), wp, 'head', 1)
+        P.add(*ball(q[0], (.044, .056, .016), 9, 5, M @ rot('z', s*28)), bk, 'head', 1); P.add(*ball(q[0]+o*.012+M @ A(-s*.006, .010, 0), (.017, .019, .010), 8, 5, M), wp, 'head', 1)
     o = head_pt(0, rad(38), .064); P.add(*ball(o, (.026, .018, .016), 10, 6), bk, 'head', 1)
 
     P = H['dragon'] = Part('hat_dragon', ['hat', 'hat2']); red, rd2, gd, tl = srgb('#d3271f'), srgb('#a8161a'), srgb('#ffc233'), srgb('#1f9e86')
     hood(lambda V: np.where((np.sin((V[:, 0]+V[:, 2])*42)*np.sin(V[:, 1]*48) > .1)[:, None], rd2, red), P=P, trim=gd)
-    sn = head_pt(0, rad(41), .058); P.add(*ball(sn, (.105, .044, .064), 12, 7, rot('x', 14)), red*1.1, 'head', 0)      # snout
+    sn = head_pt(0, rad(41), .058); P.add(*ball(sn, (.105, .044, .064), 9, 5, rot('x', 14)), red*1.1, 'head', 0)      # snout
     for s in (1, -1):
-        P.add(*ball(sn+A(s*.050, .032, .034), (.026, .020, .022), 8, 6), gd, 'head', 1); P.add(*ball(sn+A(s*.050, .036, .049), (.011, .009, .010), 6, 4), rd2*.35, 'head', 1)
-        ey = head_pt(rad(s*29), rad(58), .070); P.add(*ball(ey, (.050, .052, .044), 10, 7), srgb('#fffaf0'), 'head', 1); P.add(*ball(ey+A(0, .012, .024), (.027, .030, .026), 8, 5), srgb('#15151a'), 'head', 1)
-        P.add(*ball(ey+A(s*.004, .036, .004), (.060, .024, .054), 8, 5, rot('z', s*20)), tl, 'head', 1)                       # brow
-        b = head_pt(rad(s*66), rad(60), .045); P.add(*tube(smooth_path([b, b+A(s*.055, .070, -.03), b+A(s*.065, .150, -.045), b+A(s*.110, .205, -.03)], 6), [.030, .027, .023, .018, .013, .004], 6), gd, w_hat(.25, .55, .5), 1)
-        m = b+A(s*.062, .110, -.04); P.add(*tube(smooth_path([m, m+A(s*.045, .02, -.02), m+A(s*.085, .055, -.03)], 4), [.015, .013, .010, .003], 5), gd, w_hat(.25, .55, .5), 1)
-        e = head_pt(rad(s*94), rad(28), .05); P.add(*tube(smooth_path([e, e+A(s*.05, .015, -.03), e+A(s*.10, .0, -.075)], 5), [.026, .040, .038, .026, .004], 7, (0, .5, 1), .4), tl, 'head', 1)
-        for k in (18, 32): t = head_pt(rad(s*k), rad(29.5), .050); P.add(*tube([t, t+A(0, -.016, .004), t+A(0, -.030, .004)], [.012, .009, .002], 5), srgb('#fffaf0'), 'head', 1)
-    for k, el in enumerate((72, 92, 112, 132, 152, 171)):                              # mane
+        P.add(*ball(sn+A(s*.050, .032, .034), (.026, .020, .022), 6, 4), gd, 'head', 1)
+        ey = head_pt(rad(s*29), rad(58), .070); P.add(*ball(ey, (.050, .052, .044), 8, 5), srgb('#fffaf0'), 'head', 1); P.add(*ball(ey+A(0, .012, .024), (.027, .030, .026), 6, 4), srgb('#15151a'), 'head', 1)
+        P.add(*ball(ey+A(s*.004, .036, .004), (.060, .024, .054), 5, 4, rot('z', s*20)), tl, 'head', 1)                       # brow
+        b = head_pt(rad(s*66), rad(60), .045); P.add(*tube(smooth_path([b, b+A(s*.055, .070, -.03), b+A(s*.065, .150, -.045), b+A(s*.110, .205, -.03)], 5), [.030, .026, .021, .015, .004], 5), gd, w_hat(.25, .55, .5), 1)
+        m = b+A(s*.062, .110, -.04); P.add(*tube(smooth_path([m, m+A(s*.045, .02, -.02), m+A(s*.085, .055, -.03)], 3), [.015, .012, .003], 4), gd, w_hat(.25, .55, .5), 1)
+        e = head_pt(rad(s*94), rad(28), .05); P.add(*tube(smooth_path([e, e+A(s*.05, .015, -.03), e+A(s*.10, .0, -.075)], 3), [.026, .044, .004], 5, (0, .5, 1), .4), tl, 'head', 1)
+        for k in (18, 32): t = head_pt(rad(s*k), rad(29.5), .050); P.add(*tube([t, t+A(0, -.016, .004), t+A(0, -.030, .004)], [.012, .009, .002], 4), srgb('#fffaf0'), 'head', 1)
+    for k, el in enumerate((78, 106, 134, 162)):                              # mane
         az = 0 if el < 90 else math.pi; e = el if el < 90 else 180-el; c = head_pt(az, rad(e), .050); u = unit(c-HC)
-        P.add(*tube(smooth_path([c, c+u*.040+A(0, .006, -.012), c+u*.070+A(0, .012, -.045)], 4), [.040, .036, .024, .003], 6, (1, 0, 0), 1.0), gd if k % 2 else srgb('#ff8a2b'), {'head': .7, 'hat': .3}, 1)
+        P.add(*tube(smooth_path([c, c+u*.040+A(0, .006, -.012), c+u*.070+A(0, .012, -.045)], 3), [.044, .036, .003], 5, (1, 0, 0), 1.0), gd if k % 2 else srgb('#ff8a2b'), {'head': .7, 'hat': .3}, 1)
 
     P = H['beanie'] = Part('hat_beanie', ['hat', 'hat2'], 75); c1, c2 = srgb('#e8543f'), srgb('#fff2d8')
     rb = lambda a: lambda t, k: 1 + a*np.cos(18*t)*(k > 0)
@@ -625,18 +634,18 @@ def build_hats():
     P.add(*on_hat(oval([(.300, -.015), (.330, -.022), (.346, -.006), (.348, .040), (.338, .062), (.315, .060)], 36, rb(.016))), c1*.86, 'head')
     V, F = ball((0, 0, 0), 1, 12, 8); V = V*(1+.10*np.sin(9*V[:, 0]+3*V[:, 1])*np.sin(11*V[:, 2]+7*V[:, 1]))[:, None]*.078; P.add(*on_hat((V+A(0, .315, 0), F)), c2, 'hat', 1)
 
-    P = H['flower'] = Part('hat_flower', ['hat', 'hat2'], 75); T = lambda VF: place(VF, rot('z', -12) @ rot('x', -4), HC + A(.05, .262, .0))
-    V, F = lathe([(.02, -.035), (.27, -.055), (.285, -.045), (.20, -.020), (.02, -.010)], 24, cap0=True, cap1=True); V[:, 1] -= 1.0*np.maximum(0, np.hypot(V[:, 0], V[:, 2])-.10)**2*2.2; P.add(*T((V, F)), lambda q: np.where((np.arange(len(q)) % 4 == 0)[:, None], srgb('#4c9a3f'), srgb('#6cb84c')), 'head', 0)
+    P = H['flower'] = Part('hat_flower', ['hat', 'hat2'], 75); T = lambda VF: place(VF, rot('z', -12) @ rot('x', -4), HC + A(.05, .305, .0))
+    V, F = lathe([(.02, -.035), (.27, -.055), (.285, -.045), (.20, -.020), (.02, -.010)], 24, cap0=True, cap1=True); V[:, 1] -= 1.0*np.maximum(0, np.hypot(V[:, 0], V[:, 2])-.10)**2*1.8; P.add(*T((V, F)), lambda q: np.where((np.arange(len(q)) % 4 == 0)[:, None], srgb('#4c9a3f'), srgb('#6cb84c')), 'head', 0)
     def petal(L, w, el, col, tip):                                                     # a cupped petal with thickness
         s = np.linspace(0, 1, 5); G = []
         for q in s:
             wd = w*math.sin(math.pi*min(q*.86+.08, .985))**.75; cu = rad(el)*(.35+.65*q) ; y = L*q*math.sin(cu); z = .025 + L*q*math.cos(cu); x = np.array([-1, 0, 1]); top = np.c_[x*wd, y + .32*wd*x**2, np.full(3, z)]
             G.append(np.vstack([top, top[1:2]-A(0, .012*(1-q*.6), 0)]))
         V, F = loft(G); r = np.clip(np.linalg.norm(V, axis=1)/L, 0, 1)[:, None]; return V, F, mix(col, tip, r**1.6)
-    for m, (L, w, el, k) in enumerate(((.235, .078, 24, 8), (.200, .068, 52, 7), (.145, .054, 76, 5))):
+    for m, (L, w, el, k) in enumerate(((.275, .094, 24, 8), (.235, .082, 52, 7), (.170, .064, 76, 5))):
         V, F, C = petal(L, w, el, srgb('#fff0f0'), srgb('#f2709c'))
         for i in range(k): P.add(*T(place((V, F), rot('y', 360/k*i + m*24), (0, -.012+.006*m, 0))), C, {'head': .5, 'hat': .5}, 1)
-    P.add(*T(ball((0, .050, 0), (.044, .038, .044), 12, 7)), srgb('#ffcf3f'), {'head': .5, 'hat': .5}, 1)
+    P.add(*T(ball((0, .050, 0), (.050, .044, .050), 10, 6)), srgb('#ffcf3f'), {'head': .5, 'hat': .5}, 1)
     return list(H.values())
 
 # ------------------------------------------------------------------ backs
@@ -669,14 +678,14 @@ def build_backs():
     B.append(P)
 
     P = Part('back_cookie', ['back', 'back2']); k1, k2, k3 = srgb('#e9ab53'), srgb('#c97f2c'), srgb('#f7cf86'); straps(P, srgb('#c8372c'))
-    for s in (1, -1):                                                                  # a wing: three folded cookies, big to small
-        for k, (L, up, out, y) in enumerate(((.30, 52, 0, .62), (.235, 14, 0, .575), (.17, -24, 0, .53))):
-            m, q = 13, 10; Gd = []
-            for a in np.linspace(-1, 1, m):                                             # a fat crescent with a pinched fold in its middle
-                r = .30*(1-a*a)**.55*(1-.42*math.exp(-(a/.22)**2)) + .012; Gd.append(ring(A(a*.5, .20*(1-a*a)-.10*math.exp(-(a/.25)**2), 0), (0, 1, 0), (0, 0, 1), r*.62, r*.52, q))
-            V, F = loft(Gd); V = V*L; V[:, 0] += L*.5; R = rot('y', s*0) @ rot('z', up); V = V @ R.T; V = V @ rot('y', 26).T
-            V = V*A(s, 1, 1) + A(s*.045, y, -.185 - .012*k); P.add(V, F if s > 0 else [f[::-1] for f in F], lambda q, V0=np.array(Gd).reshape(-1, 3): mix(k1, k2, np.r_[sm(.10, -.12, V0[:, 1]), .5, .5][:, None]), 'chest')
-        b = A(s*.17, .74, -.235); P.add(*tube(smooth_path([b, b+A(s*.05, .015, -.05), b+A(s*.12, -.02, -.075), b+A(s*.17, .01, -.10)], 7), .017, 4, (0, 0, 1), .18), srgb('#fffaf0'), 'chest', 1)
+    for s in (1, -1):                                                                  # a wing: a big folded cookie above a small one
+        for L, up, x0, y, z in ((.40, 14, .030, .575, -.225), (.26, -34, .040, .500, -.205)):
+            m, q = 11, 9; Gd = []
+            for a in np.linspace(-1, 1, m):                                             # a fat crescent, its middle folded in and pinched
+                r = (1-abs(a)**3)**.55; f = math.exp(-(a/.17)**2); Gd.append(ring(A(a*.50, .34*(1-a*a) - .10*f, .0), (0, 1, 0), (0, 0, 1), (.205*r+.02)*(1-.42*f), (.20*r+.02)*(1-.36*f), q, 2.2))
+            V, F = loft(Gd); y0 = V[:, 1].copy(); V = V*L; V[:, 0] += L*.52; V = V @ (rot('y', 20) @ rot('z', up)).T
+            V = V*A(s, 1, 1) + A(s*x0, y, z); P.add(V, F if s > 0 else [f[::-1] for f in F], mix(k1, k2, np.maximum(sm(.16, -.06, y0), .8*np.exp(-(np.r_[np.repeat(np.linspace(-1, 1, 11), 9), 1, 1]/.12)**2))[:, None]), 'chest')
+        b = A(s*.36, .655, -.235); P.add(*tube(smooth_path([b, b+A(s*.05, .015, -.02), b+A(s*.11, -.02, -.04), b+A(s*.16, .01, -.045)], 6), .024, 4, (0, 0, 1), .2), srgb('#fffaf0'), 'chest', 1)
     P.add(*ball((0, .60, -.175), (.05, .06, .035), 10, 6), srgb('#c8372c'), 'chest', 1)
     B.append(P)
 
@@ -741,7 +750,7 @@ def shade(parts):
                 q = T.ray_cast(o, Vector(d), R)
                 if q[0] is not None: h += 1 - .7*q[3]/R
             ao[i] = 1 - k*h/len(D)*1.15
-        ao = np.maximum(ao, .55); C = np.vstack(p.C); p.C = [np.clip(C, 0, 1)*ao[:, None]]
+        ao = np.maximum(ao, .55); C = np.vstack(p.C); C = np.clip(C, 0, 1)*ao[:, None]; p.C = [np.maximum(C, .5) if p.name in ('body', 'head', 'jacket', 'scarf', 'apron', 'pants') else C]
 
 def build():
     bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -816,7 +825,7 @@ def solve(p):
         d1, d2 = ik(j, t, UA, FA, Rs.T @ np.asarray(p.elbow[i], float)); R1 = arc(AD, d1); R2 = arc(AD, R1.T @ d2); R['upperarm_'+n], R['forearm_'+n] = flip(R1), flip(R2)
         side = unit(np.cross(AD, [0, 0, 1])); fw = np.cross(side, AD); be, dv, tw = p.hand[i]
         R['hand_'+n] = flip(axis(AD, tw) @ axis(-fw, be) @ axis(side, dv)); R['fingers_'+n] = flip(axis(-fw, p.curl[i]))
-        T = (AN + p.foot[i])*m; T = np.linalg.solve(M, T-hp) if p.feet == 'world' else T-RP['hips']; T = T*m + RP['hips']
+        T = (AN + p.foot[i])*m; a = rad(p.frot[i][0]); T = T + A(0, -.078 - min(-.078*math.cos(a) + .092*math.sin(a), -.056*math.cos(a) - .150*math.sin(a)), 0)*(p.feet == 'world'); T = np.linalg.solve(M, T-hp) if p.feet == 'world' else T-RP['hips']; T = T*m + RP['hips']
         l1, l2 = KN-HP, AN-KN; d1, d2 = ik(HP, T, np.linalg.norm(l1), np.linalg.norm(l2), np.asarray(p.knee[i], float)); R1 = arc(l1, d1); R2 = arc(l2, R1.T @ d2)
         R['thigh_'+n], R['shin_'+n] = flip(R1), flip(R2); q = euler(p.frot[i][0], p.frot[i][1]); base = flip(R['hips']) if p.feet == 'world' else np.eye(3); R['foot_'+n] = flip((base @ R1 @ R2).T @ q)
     return R, S, hp
@@ -834,32 +843,32 @@ def c_idle(t):
     return Pose(hip=A(.012*sw, -.010+.006*b, 0), sq=1+.014*b, hsq=1-.008*b, hrot=(0, 2*sw, -1.5*sw), spine=(-2-1.5*b, lk*.22, 1.5*sw), head=(1.5*b-2+abs(lk)*.10, lk*.75, tilt), hat=(0, 0, -tilt*.4),
                 arm=[A(.168+.010*lag, -.225+.014*lag, .050+.02*sw)]*1 + [A(.168+.010*lag, -.225+.014*lag, .050-.02*sw)], hand=[(14+5*lag, 0, 0)]*2, shrug=[3*lag, 3*lag], foot=[A(.012, 0, .008), A(.012, 0, -.008)], frot=[(0, 10), (0, 10)])
 def c_run(t, T=.5, sprint=False):
-    f = t/T; L, La = leg_cycle(f, .155 if not sprint else .185, .15 if not sprint else .13); Rr, Ra = leg_cycle(f+.5, .155 if not sprint else .185, .15 if not sprint else .13)
+    f = t/T; L, La = leg_cycle(f, .155 if not sprint else .185, .112 if not sprint else .10); Rr, Ra = leg_cycle(f+.5, .155 if not sprint else .185, .112 if not sprint else .10)
     up = -c1(2*(f-.12)); sw = c1(f); la = c1(f-.06)                               # up: in the air between steps
     if sprint:
         fl = s1(2*f-.1); g = s1(2*f+.18)
         return Pose(hip=A(0, .030+.032*up, .0), sq=1+.05*up, hsq=1-.045*s1(2*f+.1), hrot=(24, -9*sw, 3*sw), spine=(20, 12*sw, -3*sw), head=(-34+4*up, -5*sw, 5*la), hat=(-16+6*g, 0, 0),
                     arm=[A(.155+.02*fl, .075+.050*g, -.225), A(.155-.02*fl, .075-.050*g, -.225)], elbow=[A(.4, .8, 0)]*2, hand=[(-18+34*g, 0, 0), (-18-34*g, 0, 0)], curl=[4-12*fl, 4+12*fl], shrug=[8, 8],
                     foot=[L+A(-.018, .02, -.04), Rr+A(-.018, .02, -.04)], frot=[(La+6, 0), (Ra+6, 0)])
-    ar = lambda s: A(.150+.03*max(0, -s), -.115+.10*s*s*(1 if s > 0 else .35), .02+.205*s)
+    ar = lambda s: A(.165+.05*max(0, -s), -.115+.13*s*s*(1 if s > 0 else .55), .02+.225*s)
     return Pose(hip=A(.012*sw, .022+.044*up, 0), sq=1+.075*up, hsq=1-.05*s1(2*(f-.02)), hrot=(9, -13*sw, 5*sw), spine=(6, 26*sw, -7*sw), head=(-9+5*up, -10*sw, 7*la), hat=(-5-7*s1(2*f), 0, -6*la),
                 arm=[ar(-la), ar(la)], elbow=[A(.55, -.45, -.7)]*2, hand=[(25, 0, 0)]*2, curl=[48, 48], shrug=[4+4*la, 4-4*la], foot=[L+A(-.012, 0, 0), Rr+A(-.012, 0, 0)], frot=[(La, 3), (Ra, 3)])
 def c_sprint(t): return c_run(t, .4, True)
 AIR = dict(feet='hips', elbow=[A(.8, .1, -.5)]*2, curl=[-6, -6])
 def c_jump(t):
     k = lambda *q: spline(t, q)
-    return Pose(feet='hips', elbow=[A(.8, .0, -.5)]*2, hip=A(0, k((0, -.085), (.05, -.105), (.13, .02), (.22, .045), (.35, .03)), 0), sq=float(k((0, .82), (.05, .74), (.14, 1.20), (.24, 1.16), (.35, 1.09))), hsq=float(k((0, .95), (.05, .88), (.17, 1.12), (.27, 1.04), (.35, 1.02))),
+    return Pose(feet='hips', elbow=[k((0, A(.3, -.5, -.9)), (.05, A(.3, -.5, -.9)), (.15, A(.4, -.9, -.3)), (.35, A(.4, -.9, -.2)))]*2, hip=A(0, k((0, -.085), (.05, -.105), (.13, .02), (.22, .045), (.35, .03)), 0), sq=float(k((0, .82), (.05, .74), (.14, 1.20), (.24, 1.16), (.35, 1.09))), hsq=float(k((0, .95), (.05, .88), (.17, 1.12), (.27, 1.04), (.35, 1.02))),
                 spine=(k((0, 18), (.05, 24), (.15, -10), (.35, -8)), 0, 0), head=(k((0, 4), (.06, 8), (.16, -20), (.35, -12)), 0, 0), hat=(k((0, 0), (.08, -10), (.2, 14), (.35, 4)), 0, 0),
                 arm=[k((0, A(.17, -.20, -.12)), (.05, A(.16, -.17, -.20)), (.15, A(.215, .16, .10)), (.24, A(.20, .215, .03)), (.35, A(.225, .185, .02)))]*2, hand=[(k((0, 10), (.15, 40), (.25, -18), (.35, -10)), 0, 0)]*2, curl=[k((0, 30), (.2, -8), (.35, -4))]*2, shrug=[k((0, -4), (.18, 24), (.35, 20))]*2,
                 foot=[k((0, A(.02, .085, .0)), (.05, A(.02, .105, .0)), (.15, A(0, -.02, -.02)), (.35, A(0, .10, .10))), k((0, A(.02, .085, .0)), (.05, A(.02, .105, .0)), (.15, A(0, -.02, -.03)), (.35, A(0, .015, -.10)))],
                 frot=[(k((0, 0), (.13, 48), (.35, 12)), 0), (k((0, 0), (.13, 52), (.35, 58)), 0)])
 def c_flip(t):
     k = lambda *q: spline(t, q); u = t/.45; a = 360*(u + .06*math.sin(TAU*u)*-1); tk = float(k((0, 0), (.10, 1), (.33, 1), (.45, 0)))
-    return Pose(feet='hips', body=(a, 0, 0), piv=.60, hip=A(0, .02, 0), sq=1.06-.14*tk, hsq=1.02-.05*tk, spine=(-6+34*tk, 0, 0), neck=(8*tk, 0, 0), head=(-10+22*tk, 0, 0), hat=(-12*tk, 0, 0), elbow=[A(.8, -.3, -.3)]*2,
+    return Pose(feet='hips', body=(a, 0, 0), piv=.60, hip=A(0, .02, 0), sq=1.06-.14*tk, hsq=1.02-.05*tk, spine=(-6+34*tk, 0, 0), neck=(8*tk, 0, 0), head=(-10+22*tk, 0, 0), hat=(-12*tk, 0, 0), elbow=[A(.5, -.9, -.3)]*2,
                 arm=[mix(A(.22, .18, .02), A(.10, -.15, .205), tk)]*2, hand=[(mix(-8, 40, tk), 0, 0)]*2, curl=[mix(-4, 50, tk)]*2, shrug=[mix(20, 2, tk)]*2, foot=[mix(A(0, .10, .10), A(-.01, .150, .150), tk), mix(A(0, .015, -.10), A(-.01, .145, .145), tk)], frot=[(mix(12, 10, tk), 0), (mix(58, 14, tk), 0)])
 def c_fall(t):
     f = t/.5; w = lambda o: A(.225+.035*c1(f+o), .125+.085*s1(f+o), .02+.115*c1(f+o)); p = lambda o: A(.02, .055+.045*s1(f+o), .02+.105*c1(f+o))
-    return Pose(feet='hips', hip=A(0, .02+.008*s1(2*f), 0), sq=1.05+.02*s1(2*f), hrot=(8, 0, 5*s1(f)), spine=(4, 8*c1(f), -7*s1(f)), head=(12+4*s1(2*f), -5*c1(f), 7*s1(f-.15)), hat=(14+5*s1(2*f-.2), 0, 0), hsq=1.02, elbow=[A(.8, .3, -.4)]*2, arm=[w(0), w(.45)], hand=[(-15+30*s1(f+.2), 0, 0), (-15+30*s1(f+.65), 0, 0)], curl=[-14, -14], shrug=[20, 20],
+    return Pose(feet='hips', hip=A(0, .02+.008*s1(2*f), 0), sq=1.05+.02*s1(2*f), hrot=(8, 0, 5*s1(f)), spine=(4, 8*c1(f), -7*s1(f)), head=(12+4*s1(2*f), -5*c1(f), 7*s1(f-.15)), hat=(14+5*s1(2*f-.2), 0, 0), hsq=1.02, elbow=[A(.25, -1., -.15)]*2, arm=[w(0), w(.45)], hand=[(-15+30*s1(f+.2), 0, 0), (-15+30*s1(f+.65), 0, 0)], curl=[-14, -14], shrug=[20, 20],
                 foot=[p(.25), p(.75)], frot=[(22+22*s1(f+.4), 0), (22+22*s1(f+.9), 0)])
 def c_land(t):
     k = lambda *q: spline(t, q)
@@ -869,22 +878,22 @@ def c_land(t):
                 foot=[k((0, A(.03, 0, .02)), (.06, A(.045, 0, .02)), (.25, A(.012, 0, .008))), k((0, A(.03, 0, .0)), (.06, A(.045, 0, -.01)), (.25, A(.012, 0, -.008)))], frot=[(0, 14)]*2, knee=[A(.55, .2, 1)]*2)
 def c_slide(t):
     f = t/.3; w = s1(f); v = s1(f+.3)
-    return Pose(feet='hips', body=(-71, 0, 0), hip=A(0, -.148+.006*abs(w), .20), sq=1.0, hrot=(0, 0, 3*w), spine=(-6, 0, 4*v), neck=(12, 0, 0), head=(20+2*w, 0, 5*v), hat=(-10+4*w, 0, 0),
-                arm=[A(.235, .07+.03*v, -.03), A(.225, .11-.03*v, .03)], elbow=[A(.6, -.3, -.5)]*2, hand=[(-20+16*v, 0, 0), (-20-16*v, 0, 0)], curl=[-10, -10], shrug=[16, 16],
-                foot=[A(.03, .015+.008*w, .055), A(.0, .085-.008*w, .125)], frot=[(-8+6*w, 8), (-18-6*w, 4)])
+    return Pose(feet='hips', body=(-88, 0, 0), hip=A(0, -.128+.005*abs(w), .30), sq=1.0, hrot=(0, 9, 3*w), spine=(4, 4, 4*v), neck=(2, 0, 0), head=(15+1.5*w, 10, 4*v), hat=(-10+4*w, 0, 0),
+                arm=[A(.215, -.02+.03*v, .165), A(.235, .13-.035*v, .05)], elbow=[A(.6, -.3, -.5)]*2, hand=[(-20+16*v, 0, 0), (-20-16*v, 0, 0)], curl=[-10, -10], shrug=[16, 16],
+                foot=[A(.03, .03+.012*w, .205), A(.015, .035-.010*w, .06)], frot=[(-22+10*w, 8), (-6-8*w, 6)])
 def c_climb(t):
     f = t/.6; a = c1(f); b = c1(f-.08); h = lambda s: A(.150, .085+.120*s, .235-.075*max(0, 1-abs(s)*1.4)); g = lambda s: A(.045, .075+.075*s, .105-.055*max(0, 1-abs(s)*1.4))
-    return Pose(feet='hips', hip=A(.020*a, .02+.016*c1(2*f), -.02), sq=1+.035*c1(2*f), hsq=1-.025*c1(2*f-.15), hrot=(-7, 0, -8*a), spine=(-6, -8*a, 13*a), head=(-15, 6*b, -9*b), hat=(-6, 0, 5*b), elbow=[A(.9, -.5, -.1)]*2, arm=[h(a), h(-a)], hand=[(-22, 0, 0)]*2, curl=[62, 62], shrug=[14+12*a, 14-12*a],
+    return Pose(feet='hips', hip=A(.020*a, .02+.016*c1(2*f), .10), sq=1+.035*c1(2*f), hsq=1-.025*c1(2*f-.15), hrot=(-7, 0, -8*a), spine=(-6, -8*a, 13*a), head=(-15, 6*b, -9*b), hat=(-6, 0, 5*b), elbow=[A(.9, -.5, -.1)]*2, arm=[h(a), h(-a)], hand=[(-22, 0, 0)]*2, curl=[62, 62], shrug=[14+12*a, 14-12*a],
                 foot=[g(-a), g(a)], frot=[(-14, 24)]*2, knee=[A(.9, .2, .8)]*2)
 def c_tumble(t):
     f = t/.8; a = 360*(f + .025*s1(2*f)); w = lambda o, k=1.: s1(f+o)*k                    # everything trails behind the turn
     fl = lambda o: A(.195+.045*s1(f+o), -.02+.17*c1(f+o), .06+.13*s1(2*f+o)); lg = lambda o: A(.045+.05*c1(f+o), .06+.045*s1(f+o), .085*s1(2*f+o+.2))
-    return Pose(feet='hips', body=(24*s1(f), 26*c1(f), a), piv=.62, hip=A(0, 0, 0), sq=1+.05*s1(2*f), hsq=1+.05*s1(2*f+.3), hrot=(12*w(.1), 0, 9*w(.3)), spine=(20*w(.2), 10*w(.5), 16*w(.05)), neck=(8*w(.3), 0, 8*w(.0)), head=(18*w(.35), 8*w(.1), 22*w(-.08)), hat=(16*w(.5), 0, 14*w(-.2)),
-                arm=[fl(.1), fl(.62)], elbow=[A(.6, -.3+.6*w(.3), -.6)]*2, hand=[(40*w(.35), 0, 0), (40*w(.85), 0, 0)], curl=[10+16*w(.2), 10+16*w(.7)], shrug=[12+12*w(.1), 12+12*w(.6)], foot=[lg(.15), lg(.6)], frot=[(28+34*w(.4), 0), (28+34*w(.9), 0)])
+    return Pose(feet='hips', body=(24*s1(f), 26*c1(f), a), piv=.62, hip=A(0, .06, 0), sq=1+.05*s1(2*f), hsq=1+.05*s1(2*f+.3), hrot=(12*w(.1), 0, 9*w(.3)), spine=(20*w(.2), 10*w(.5), 16*w(.05)), neck=(8*w(.3), 0, 8*w(.0)), head=(18*w(.35), 8*w(.1), 22*w(-.08)), hat=(16*w(.5), 0, 14*w(-.2)),
+                arm=[fl(.1), fl(.62)], elbow=[A(.3, -.25, -1.)]*2, hand=[(40*w(.35), 0, 0), (40*w(.85), 0, 0)], curl=[10+16*w(.2), 10+16*w(.7)], shrug=[12+12*w(.1), 12+12*w(.6)], foot=[lg(.15), lg(.6)], frot=[(28+34*w(.4), 0), (28+34*w(.9), 0)])
 def c_getup(t):
     k = lambda *q: spline(t, q)
-    return Pose(feet='hips' if t < .165 else 'world', body=(k((0, -86), (.07, -96), (.17, -26), (.25, 6), (.33, -3), (.40, 0)), 0, 0), piv=.33, hip=A(0, k((0, -.165), (.07, -.17), (.17, -.10), (.23, -.085), (.32, .028), (.40, -.010)), k((0, .0), (.17, -.02), (.40, 0))), sq=float(k((0, 1), (.08, .86), (.18, .90), (.23, .82), (.31, 1.10), (.40, 1))), hsq=float(k((0, 1), (.1, .92), (.24, .90), (.32, 1.07), (.40, 1))),
-                spine=(k((0, -4), (.07, 26), (.17, 30), (.27, 12), (.40, -2)), 0, 0), head=(k((0, -4), (.07, 26), (.17, 14), (.30, -8), (.40, -2)), 0, k((0, 12), (.15, 0), (.25, -7), (.33, 5), (.4, 0))), hat=(k((0, 0), (.15, -14), (.3, 12), (.4, 0)), 0, 0),
+    return Pose(feet='hips' if t < .165 else 'world', body=(k((0, -80), (.07, -90), (.17, -26), (.25, 6), (.33, -3), (.40, 0)), 0, 0), piv=.33, hip=A(0, k((0, -.125), (.07, -.135), (.17, -.10), (.23, -.085), (.32, .028), (.40, -.010)), k((0, .0), (.17, -.02), (.40, 0))), sq=float(k((0, 1), (.08, .86), (.18, .90), (.23, .82), (.31, 1.10), (.40, 1))), hsq=float(k((0, 1), (.1, .92), (.24, .90), (.32, 1.07), (.40, 1))),
+                spine=(k((0, 7), (.07, 27), (.17, 30), (.27, 12), (.40, -2)), 0, 0), head=(k((0, 2), (.07, 24), (.17, 14), (.30, -8), (.40, -2)), 0, k((0, 12), (.15, 0), (.25, -7), (.33, 5), (.4, 0))), hat=(k((0, 0), (.15, -14), (.3, 12), (.4, 0)), 0, 0),
                 arm=[k((0, A(.27, .02, .0)), (.08, A(.235, .12, .11)), (.17, A(.16, -.03, .23)), (.28, A(.235, -.08, .08)), (.40, A(.168, -.225, .05)))]*2, hand=[(k((0, -10), (.16, 30), (.28, -30), (.40, 14)), 0, 0)]*2, curl=[k((0, 0), (.17, 40), (.40, 18))]*2, shrug=[k((0, 10), (.4, 2))]*2,
                 foot=[(k((0, A(.05, .02, .02)), (.07, A(.03, .16, .13)), (.165, A(.03, .06, .06))) if t < .165 else k((.165, A(.02, .0, .05)), (.23, A(.02, 0, .03)), (.40, A(.012, 0, .008)))), (k((0, A(.05, .04, .06)), (.07, A(.03, .15, .11)), (.165, A(.03, .06, .06))) if t < .165 else k((.165, A(.02, .0, .02)), (.23, A(.02, 0, .0)), (.40, A(.012, 0, -.008))))], frot=[(k((0, 20), (.07, 0), (.17, 0), (.4, 0)), 10)]*2 if t < .165 else [(0, 10)]*2)
 def c_cheer(t):
@@ -910,15 +919,15 @@ def c_dance2(t):
                 frot=[(20*sp, 14+yaw), (30*sp, 14-yaw)], knee=[A(.5, .2, 1)]*2)
 def c_wave(t):
     f = t/.5; w = s1(f); l = s1(f-.12); b = c1(t/.75)
-    return Pose(hip=A(-.020, -.012+.010*b, 0), sq=1+.02*b, hsq=1-.018*c1(t/.75-.12), hrot=(0, 0, 5), spine=(-3, 0, 6+2.5*w), head=(-3, 6, -9-4*l), hat=(0, 0, 5*l), arm=[A(.232+.030*w, .150-.012*abs(w), .075), A(.150, -.20, .04+.01*b)], elbow=[A(.85, -.6, -.1), A(1., -.2, -.4)], hand=[(-6, 0, 0) if 0 else (4-34*l, 0, -70), (30, 0, 0)], curl=[-6-10*s1(f-.22), 30], shrug=[20+2*w, 2],
+    return Pose(hip=A(-.020, -.012+.010*b, 0), sq=1+.02*b, hsq=1-.018*c1(t/.75-.12), hrot=(0, 0, 7), spine=(-3, 0, 11+3*w), head=(-3, 8, 3-5*l), hat=(0, 0, 5*l), arm=[A(.262+.026*w, .118-.012*w, .06), A(.150, -.20, .04+.01*b)], elbow=[A(.5, -.9, -.1), A(1., -.2, -.4)], hand=[(-6, 0, 0) if 0 else (4-34*l, 0, -70), (30, 0, 0)], curl=[-6-10*s1(f-.22), 30], shrug=[26+3*w, 2],
                 foot=[A(.02, 0, .01), A(.02, 0, -.01)], frot=[(0, 14)]*2)
 def c_sad(t):
     b = s1(t/2); h = spline(t, [(0, 0), (.25, 1), (.42, .3), (.60, 1), (.85, 0), (1.4, 0)], 2); sw = s1(t/2-.1)                        # two sobs, then a sigh
-    return Pose(hip=A(.010*sw, -.045-.006*b, -.015), sq=.95+.018*h, hsq=.985+.012*h, hrot=(6, 0, 2*sw), spine=(25-6*h, 0, -2*sw), neck=(8, 0, 0), head=(17-5*h+2*b, 9*sw, 5*sw), hat=(12+3*h, 0, 0), arm=[A(.075, -.275+.012*h, .060+.010*sw), A(.075, -.275+.012*h, .060-.010*sw)], elbow=[A(.5, -.4, -.8)]*2, hand=[(8+6*h, 0, 0)]*2, curl=[8, 8], shrug=[-10+13*h]*2,
+    return Pose(hip=A(.010*sw, -.045-.006*b, -.015), sq=.95+.018*h, hsq=.985+.012*h, hrot=(4, 0, 2*sw), spine=(19-6*h, 0, -2*sw), neck=(4, 0, 0), head=(3-5*h+2*b, 9*sw, 7+5*sw), hat=(9+3*h, 0, 6), arm=[A(.075, -.275+.012*h, .060+.010*sw), A(.075, -.275+.012*h, .060-.010*sw)], elbow=[A(.5, -.4, -.8)]*2, hand=[(8+6*h, 0, 0)]*2, curl=[8, 8], shrug=[-10+13*h]*2,
                 foot=[A(-.004, 0, .01), A(-.004, 0, -.008)], frot=[(0, -10), (spline(t, [(0, 0), (.9, 0), (1.15, -16), (1.35, 0), (1.55, -16), (1.8, 0)], 2)*1., -10)], knee=[A(.0, .2, 1)]*2)
 def c_laugh(t):
     h = s1(t/.2); l = s1(t/.2-.2); g = spline(t, [(0, 0), (.32, 1), (.62, 1), (.95, 0)], 1.2); sl = spline(t, [(0, 1), (.12, 0), (.3, 1), (.7, 1), (.86, 0), (1.0, 1)], 1.2)
-    return Pose(hip=A(0, -.035+.010*h-.02*(1-g), -.02), sq=1+.030*h, hsq=1-.028*l, hrot=(mix(12, -8, g), 0, 2*l), spine=(mix(24, -18, g)+3*h, 0, 4*s1(t/1.2)), head=(mix(6, -20, g)+4*l, 0, 8*s1(t/1.2+.1)), hat=(6*l-6*g, 0, 0), arm=[A(-.005, -.150+.012*h, .235), A(mix(.05, -.01, g), mix(-.225, -.165, g)+.09*sl*(1-g)+.012*l, .215)], elbow=[A(1., -.3, -.2)]*2, hand=[(38, 0, 0)]*2, curl=[28, 28], shrug=[8+7*h]*2,
+    return Pose(hip=A(0, -.035+.010*h-.02*(1-g), -.02), sq=1+.030*h, hsq=1-.028*l, hrot=(mix(9, -8, g), 0, 2*l), spine=(mix(20, -18, g)+3*h, 0, 4*s1(t/1.2)), head=(mix(-4, -20, g)+4*l, 0, 8*s1(t/1.2+.1)), hat=(6*l-6*g, 0, 0), arm=[A(-.005, -.150+.012*h, .235), A(mix(.05, -.01, g), mix(-.225, -.165, g)+.09*sl*(1-g)+.012*l, .215)], elbow=[A(1., -.3, -.2)]*2, hand=[(38, 0, 0)]*2, curl=[28, 28], shrug=[8+7*h]*2,
                 foot=[A(.025, 0, .015), A(.025, 0, -.005)], frot=[(0, 16)]*2, knee=[A(.6, .2, 1)]*2)
 CLIPS = [('idle', 3., c_idle), ('run', .5, c_run), ('sprint', .4, c_sprint), ('jump', .35, c_jump), ('flip', .45, c_flip), ('fall', .5, c_fall), ('land', .25, c_land), ('slide', .3, c_slide), ('climb', .6, c_climb), ('tumble', .8, c_tumble),
          ('getup', .4, c_getup), ('cheer', 1.2, c_cheer), ('dance1', 2., c_dance1), ('dance2', 2., c_dance2), ('wave', 1.5, c_wave), ('sad', 2., c_sad), ('laugh', 1.2, c_laugh)]
@@ -984,6 +993,7 @@ def finish(src, dst):
                 t2 = t2 if t2 is not None else put(A(0, dur)[:, None], 5126, 'SCALAR', mm=True); chan(n, 'rotation', np.round(q[[0, 0]]*32767), 'VEC4', t2)
             else: chan(n, 'rotation', np.round(q*32767), 'VEC4')
         chan('hips', 'translation', np.array(H), 'VEC3'); chan('hips', 'scale', np.array(S1), 'VEC3'); chan('head', 'scale', np.array(S2), 'VEC3'); g['animations'].append({'name': name, 'channels': C, 'samplers': SA})
+    N[ix['head']]['name'] = 'head_bone'                                            # three.js hands out names once: `head` belongs to the mesh
     for m in g['materials']: m.pop('extensions', None)
     g.pop('extensionsUsed', None); g['accessors'], g['bufferViews'], g['buffers'] = acc, views, [{'byteLength': len(buf)}]
     j = json.dumps(g, separators=(',', ':')).encode(); j += b' '*(-len(j) % 4)

@@ -25,8 +25,14 @@ const HITS = ['bar', 'ball', 'swing', 'steamer', 'ice', 'soy', 'whirl', 'rice'];
 const LEAD = 4.5; // how long before the start the host sets the clock (net.js)
 const TRIAL_SEED = [0, 4101, 4202, 4303];
 
+const styles = () => new Promise(res => {
+  if (document.getElementById('wok-css')) return res();
+  const l = document.createElement('link'); l.id = 'wok-css'; l.rel = 'stylesheet'; l.href = new URL('./wok.css', import.meta.url).href; l.onload = l.onerror = () => res(); document.head.append(l);
+});
+
 export async function start({ root, me, lang = 'nl', avatarColors = null, net: netCfg = null, onExit = () => {} }) {
   root.classList.add('wok');
+  await styles();
   const canvas = document.createElement('canvas'); canvas.className = 'wok-canvas'; canvas.setAttribute('aria-hidden', 'true'); root.append(canvas);
   const t = texts(lang), profile = createProfile(me.id), audio = createAudio(), set = profile.settings;
   audio.set({ sfx: set.sfx, music: set.music });
@@ -35,7 +41,8 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
   let mode = 'load', paused = false, spin = 0, preview = null, slow = 0, frames = 0, auto = 'high';
   let net = null, tut = null;
   const myLook = () => ({ ...lookFromAvatar(me.avatar, avatarColors), ...profile.look() });
-  const nameOf = me.name || '';
+  const nameOf = (me.name || '').trim().split(/\s+/)[0]; // colleagues see a first name
+  const netId = 'p' + Array.from(crypto.getRandomValues(new Uint8Array(9)), b => (b % 36).toString(36)).join(''); // and never who you are in the app
 
   const on = {
     tap: () => { audio.unlock(); audio.play('ui_tap'); },
@@ -117,7 +124,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     G = { opt, W, me: mine, watch: watch ? runners[0] : mine, ghost, rec: [], net: online, count: 4, zone: -1, hudT: 0, step: 0, over: 0, snap: true, passed: 0, final: false };
     mode = 'race'; paused = false; acc = 0; last = 0;
     ui.hud(true); if (watch) ui.spectate({ name: runners[0].name }); else input.attach(); audio.music('race'); audio.zone(0); world.podium(false);
-    tut = set.tutorialDone || online ? null : { i: 0, t: 0 };
+    tut = set.tutorialDone || online ? null : { seen: [], k: null, at: 0, on: null };
   }
 
   // the way the route goes here, for the camera
@@ -161,9 +168,9 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
         case 'splash': audio.play('splash', o); if (!far) fx.splash(e.x, e.y, e.z, world.splashColors[e.zone] || world.splashColors[3]); if (isMe) vibrate(30); if (isMe || d < 14) ui.feed({ who: p.name || nameOf, what: 'splash', me: isMe }); break;
         case 'swept': audio.play('swept', o); if (!far) fx.dust(e.x, e.y + 0.3, e.z, 14, ['#FFFFFF', '#D8C7A8']); break;
         case 'respawn': if (isMe) { audio.play('respawn'); G.snapCam = true; if (e.help) ui.toast(t('helped'), 'gold'); } if (!far) fx.sparkle(e.x, e.y + 0.6, e.z, ['#BFF7DD', '#FFFFFF'], 12); break;
-        case 'check': if (isMe && G.me === p) { audio.play(e.cut ? 'shortcut' : 'check'); if (e.cut) ui.banner(t('shortcut'), 'gold'); for (; G.passed < e.cp;) world.passed(++G.passed); fx.sparkle(e.x, e.y + 0.6, e.z, ['#8FF0C4', '#FFFFFF'], 14); tutorial('check'); } break;
+        case 'check': if (isMe && G.me === p) { audio.play(e.cut ? 'shortcut' : 'check'); if (e.cut) ui.banner(t('shortcut'), 'gold'); for (; G.passed < e.cp;) world.passed(++G.passed); fx.sparkle(e.x, e.y + 0.6, e.z, ['#8FF0C4', '#FFFFFF'], 14); } break;
         case 'coin': audio.play('coin'); fx.sparkle(e.x, e.y + 1, e.z); break;
-        case 'pick': audio.play('pick', o); if (!far) fx.sparkle(e.x, e.y + 1, e.z, ['#FF8A5C', '#FFE27A'], 12); if (isMe) tutorial('power'); break;
+        case 'pick': audio.play('pick', o); if (!far) fx.sparkle(e.x, e.y + 1, e.z, ['#FF8A5C', '#FFE27A'], 12); break;
         case 'power': power(e, p, o, far, isMe); break;
         case 'shieldbreak': audio.play('shieldbreak', o); fx.burst(e.x, e.y + 0.8, e.z, 14, { speed: 5, up: 4, colors: ['#D9B36A', '#A8803C'], life: 0.7, size: 0.35, shape: 'paper', g: 12 }); break;
         case 'rice': audio.play('sticky', o); fx.burst(e.x, e.y + 0.8, e.z, 14, { speed: 2, up: 3, colors: ['#FFFFFF', '#F4F0E4'], life: 0.8, size: 0.4, shape: 'dot', g: 9 }); if (isMe || e.from === mine.id) ui.feed({ who: p.name || nameOf, what: 'rice', me: isMe }); break;
@@ -187,7 +194,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     if (W.finished === 1) { world.gong(); audio.play('gong', { dist: isMe ? 0 : 20 }); }
     world.fx.confetti(f.x, f.y + 6, f.z, 60);
     if (p === G.me) {
-      G.over = 0.001; audio.play('finish'); audio.play('crowd_cheer'); ui.banner(t('banner.finish'), 'gold'); input.detach(); vibrate(60);
+      G.over = 0.001; audio.play('finish'); audio.play('crowd_cheer'); ui.banner(t('banner.finish'), 'gold'); input.detach(); vibrate(60); if (tut) { tut = null; ui.tutorial(null); }
       if (G.net) net.finish(p.done);
     } else if (e.place <= 3) ui.feed({ who: p.name, what: 'finish' });
   }
@@ -200,6 +207,10 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
       q.d = { x, y, z };
       let gx = 0, gz = 0; if (g) { gx = (g.cx - g.px) / DT; gz = (g.cz - g.pz) / DT; }
       world.chefs.pose(c, q, x, y, z, yaw, dt, W.t, q.done ? { anim: q.place && q.place < 4 ? 'cheer' : 'wave', face: 'happy' } : {});
+      // names stay readable but small, and nobody stands in front of the lens
+      const cam = world.camera.position, far = Math.hypot(x - cam.x, y + 1 - cam.y, z - cam.z);
+      if (q !== watch && far < 2.7) c.model.visible = false;
+      if (c.label) { const k = Math.min(2, 0.3 + far * 0.042); c.label.visible = far > 2.7 && far < 46; c.label.scale.set(2.4 * k, 0.6 * k, 1); c.label.position.y = 1.95 + k * 0.3; }
       // steps, trails, shields
       const sp = Math.hypot(q.vx, q.vz), near = Math.hypot(x - watch.x, z - watch.z) < 26;
       if (near && g && sp > 2) {
@@ -301,8 +312,8 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
   }
   function podiumView(dt) {
     const f = G.W.C.finish, P = G.podium, land = world.camera.aspect > 1.1; P.t += dt;
-    for (const q of G.W.runners) { const c = world.chefs.list.get(q.id); world.chefs.pose(c, q, q.x, q.y, q.z, q.yaw, 0, G.W.t, { anim: q.act, face: q.act === 'sad' ? null : 'happy' }); if (c.label) c.label.visible = true; }
-    const a = Math.sin(P.t * 0.25) * 0.22, rx = -f.fz, rz = f.fx, d = land ? 11 : 15, s = land ? 3.6 : 0, cx = f.x + f.fx * 3.4, cz = f.z + f.fz * 3.4;
+    for (const q of G.W.runners) { const c = world.chefs.list.get(q.id); world.chefs.pose(c, q, q.x, q.y, q.z, q.yaw, 0, G.W.t, { anim: q.act, face: q.act === 'sad' ? null : 'happy' }); if (c.label) { c.label.visible = true; c.label.scale.set(1.7, 0.42, 1); c.label.position.y = 2.1; } }
+    const a = Math.sin(P.t * 0.25) * 0.22, rx = -f.fz, rz = f.fx, d = land ? 11 : 15, s = land ? -3.4 : 0, cx = f.x + f.fx * 3.4, cz = f.z + f.fz * 3.4;
     world.view(cx - f.fx * d * Math.cos(a) + rx * (Math.sin(a) * d + s), f.y + (land ? 3.6 : 4.4), cz - f.fz * d * Math.cos(a) + rz * (Math.sin(a) * d + s), cx + rx * s, f.y + (land ? 2 : -1.2), cz + rz * s, land ? 42 : 50, Math.min(1, dt * 4 + (P.t < 0.1 ? 1 : 0)));
     if (Math.random() < dt * 1.4) world.fx.confetti(f.x + (Math.random() - 0.5) * 9, f.y + 5, f.z + f.fz + (Math.random() - 0.5) * 9, 18);
   }
@@ -315,14 +326,16 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
   }
   function resume() { if (!G) return; paused = false; last = 0; if (!G.me.done) input.attach(); }
   function spectate(d) { const l = G.W.runners.filter(q => !q.done || q === G.watch); if (!l.length) return; G.watch = l[(l.indexOf(G.watch) + d + l.length) % l.length]; G.snap = true; ui.spectate({ name: G.watch.name || nameOf }); }
-  function tutorial(done) {
-    if (!tut) return;
-    const steps = ['move', 'look', 'jump', 'slide', 'power', 'check', 'done'], p = G.me;
-    if (done) { const i = steps.indexOf(done); if (i >= tut.i && (done !== 'check' || tut.i > 4)) next(i + 1); return; }
-    const k = steps[tut.i], ok = k === 'move' ? Math.hypot(p.vx, p.vz) > 4 && G.W.clock > 1.5 : k === 'jump' ? p.jumps > 1 : k === 'look' ? Math.abs(G.looked || 0) > 120 : k === 'slide' ? p.slide > 0 : false;
-    if (tut.shown !== tut.i && G.W.clock > 0.3) { tut.shown = tut.i; tut.t = G.W.clock; ui.tutorial(k); }
-    if (ok || (tut.shown === tut.i && G.W.clock - tut.t > (k === 'done' ? 2 : k === 'power' || k === 'check' ? 25 : 9))) next(tut.i + 1);
-    function next(i) { tut.i = i; if (i >= steps.length) { tut = null; if (k !== 'done') ui.tutorial(null); } }
+  // one hint at a time: how to move first, the mat and the ingredient when you get there
+  function tutorial() {
+    const p = G.me, c = G.W.clock; if (c < 0.3) return;
+    const had = k => tut.seen.includes(k), wants = { move: Math.hypot(p.vx, p.vz) > 4 && c > 1.8, look: G.looked > 120, jump: p.jumps > 1 && !p.ground, slide: p.slide > 0, power: !p.power, check: false };
+    if (tut.k) {
+      if (!wants[tut.k] && c - tut.at < ({ check: 4.5, done: 2 }[tut.k] || 10)) return;
+      tut.seen.push(tut.k); const was = tut.k; tut.k = null; if (was === 'done') { tut = null; return; }
+    }
+    tut.k = p.power && !had('power') ? 'power' : p.cp > 0 && !had('check') ? 'check' : ['move', 'look', 'jump', 'slide'].find(k => !had(k)) || (had('power') && had('check') ? 'done' : null);
+    tut.at = c; if (tut.k !== tut.on) ui.tutorial(tut.on = tut.k);
   }
 
   // ------------------------------------------------------------ together
@@ -332,13 +345,15 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     if (!netCfg) return menu();
     if (mode !== 'menu') menu();
     mode = 'rooms';
+    const dressed = JSON.stringify(myLook());
+    if (net && !inRoom && net.dressed !== dressed) { net.destroy(); net = null; } // other clothes on
     if (!net) {
-      net = createNet({ ...netCfg, me: { id: String(me.id), name: nameOf, look: myLook() } });
+      net = createNet({ ...netCfg, me: { id: netId, name: nameOf, look: myLook() } }); net.dressed = dressed;
       net.on('players', l => { players = l; lobby(); }); net.on('room', () => lobby());
       net.on('starting', info => startOnline(info));
       net.on('event', e => netEvent(e));
       net.on('results', rows => { if (G?.net) endRace(rows.map(r => ({ ...r, id: String(r.id), dnf: !r.done }))); });
-      net.on('correction', k => { const p = G?.net && G.me; if (p) { Object.assign(p, { x: k.x, y: k.y, z: k.z, cp: k.cp, vx: 0, vy: 0, vz: 0, stun: 0, dead: 0, ground: null, node: 0 }); G.snapCam = true; } });
+      net.on('correction', k => { const p = G?.net && G.me; if (p) { Object.assign(p, { x: k.x, y: k.y, z: k.z, cp: k.cp, vx: 0, vy: 0, vz: 0, stun: 0, dead: 0, done: 0, ground: null, node: 0 }); G.snapCam = true; } });
       net.on('hostchanged', h => { if (G?.net && !G.podium) takeBots(h); });
       net.on('status', s => { if (inRoom) ui.connection(s === 'lost' ? 'lost' : 'ok'); });
       net.on('closed', () => { if (inRoom) { inRoom = false; if (G) menu(); ui.connection('closed'); } });
@@ -375,7 +390,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     if (closed || !inRoom) return;
     const host = net.room.isHost;
     const rs = info.order.map(id => {
-      const b = info.bots.find(q => q.id === id), q = b || players.find(p => String(p.id) === String(id)), mine = !b && String(id) === String(me.id);
+      const b = info.bots.find(q => q.id === id), q = b || players.find(p => String(p.id) === String(id)), mine = !b && String(id) === netId;
       const p = newRunner(String(id), { name: mine ? nameOf : q?.name || '?', look: q?.look || null, bot: b && host ? { skill: b.skill } : null });
       p.me = mine; p.remote = !mine && !(b && host); p.isBot = !!b; p.skill = b?.skill; return p;
     });
@@ -404,7 +419,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     else if (e.type === 'power' && !e.net) net.sendEvent('power', { k: e.k, id: p.id });
   }
   function netEvent(e) {
-    if (e.type === 'emote') { if (G?.net) { if (String(e.id) !== G.me.id) audio.play(e.k === 'laugh' ? 'laugh' : 'emote', { vol: 0.5 }); } else { ui.lobbyEmote(String(e.id), e.k); audio.play('emote'); if (stage) { stage.emotes ||= {}; stage.emotes[String(e.id) === String(me.id) ? 'me' : 'r' + e.id] = { k: e.k, till: performance.now() + 2600 }; } } return; }
+    if (e.type === 'emote') { if (G?.net) { if (String(e.id) !== G.me.id) audio.play(e.k === 'laugh' ? 'laugh' : 'emote', { vol: 0.5 }); } else { ui.lobbyEmote(String(e.id), e.k); audio.play('emote'); if (stage) { stage.emotes ||= {}; stage.emotes[String(e.id) === netId ? 'me' : 'r' + e.id] = { k: e.k, till: performance.now() + 2600 }; } } return; }
     if (!G?.net || G.podium) return;
     const { W } = G, p = W.runners.find(q => q.id === String(e.id)); if (!p) return;
     if (e.type === 'pick') { if (!e.k) return; const it = W.C.items[e.item]; if (it) it.until = e.until + LEAD; p.power = e.k; W.emit('pick', p, { k: e.k }); }
@@ -429,8 +444,8 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     world.resize();
     if (G) {
       if (G.net && !G.podium) { // everybody's kitchen runs on the same clock
-        const c = net.clock(), W = G.W; if (c - W.clock > 0.4) { W.t += c - W.clock; W.clock = c; }
-        acc = Math.max(0, c - W.clock); let n = 0; while (acc >= DT && n++ < 30) { acc -= DT; step(); if (!G || G.podium) break; }
+        const c = net.clock(), W = G.W; if (c - W.clock > 3) { W.t += c - W.clock; W.clock = c; } // away for a while: join in where the race is now
+        acc = Math.max(0, c - W.clock); let n = 0; while (acc >= DT && n++ < 200) { acc -= DT; step(); if (!G || G.podium) break; }
         if (G && !G.podium) { if (!G.me.remote) net.sendState(G.me); if (net.room.isHost) net.sendBots(G.W.runners.filter(p => p.isBot && !p.remote)); }
       } else if (!paused && !G.podium) { acc += dt; let n = 0; while (acc >= DT && n++ < 7) { acc -= DT; step(); if (!G || G.podium) break; } if (acc > DT) acc = 0; }
       if (G) draw(paused ? 0 : dt);
@@ -442,7 +457,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
         const q = world.chefs.list.get(id), em = stage.emotes?.[id]; if (!q) return; const k = i + 1, z = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 1.25, x = 2.4 - (i % 3) * 0.7;
         world.chefs.pose(q, { ...IDLE, ground: p.ground }, x, 0, z, Math.PI / 2, dt, now, { anim: em && em.till > ts ? em.k : 'idle', face: 'happy' });
       });
-      const side = land ? (shop ? 1.15 : 1.0) : 0, d = land ? 4.4 : 6.2, up = land ? 0.9 : shop ? 0.05 : 0.35;
+      const side = land ? (shop ? 1.15 : 1.0) : 0, d = land ? 4.4 : shop ? 6.8 : 7.6, up = land ? 0.9 : shop ? 0 : 0.75;
       world.view(p.x + d, 1.5, p.z + side + Math.sin(now * 0.3) * 0.12, p.x, up, p.z + side, land ? 38 : 40, 0.2);
       world.shadows([{ x: p.x, y: p.y, z: p.z, floor: 0 }]);
       world.update(stage.W, 1, dt, { focus: { x: p.x, y: p.y, z: p.z } });

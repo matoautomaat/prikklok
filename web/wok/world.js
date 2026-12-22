@@ -9,9 +9,9 @@ import { DT } from './sim.js';
 
 const TAU = Math.PI * 2;
 export const QUALITY = {
-  high: { dpr: 1.75, shadow: 2048, msaa: 4, bloom: true, swarm: 1, decor: 1, fx: 1 },
-  medium: { dpr: 1.4, shadow: 1024, msaa: 2, bloom: true, swarm: 0.6, decor: 0.8, fx: 0.7 },
-  low: { dpr: 1, shadow: 0, msaa: 0, bloom: false, swarm: 0.3, decor: 0.5, fx: 0.4 },
+  high: { dpr: 1.75, shadow: 2048, msaa: 4, bloom: true, swarm: 1, decor: 1, fx: 1, tiny: 0.007, lo: 0.032 },
+  medium: { dpr: 1.4, shadow: 1024, msaa: 2, bloom: true, swarm: 0.6, decor: 0.8, fx: 0.7, tiny: 0.011, lo: 0.055 },
+  low: { dpr: 1, shadow: 0, msaa: 0, bloom: false, swarm: 0.3, decor: 0.5, fx: 0.4, tiny: 0.018, lo: 0.09 },
 };
 // The mood of each zone: air, light and the liquid in its basin.
 const ZONE = [
@@ -30,7 +30,7 @@ const MODEL = { tofuround: 'dumpling' };
 const SURF = {
   counter: ['tile', '#FFFFFF', 'red'], start: ['walnut', '#FFFFFF', 'red'], cloth: ['cloth', '#FFFFFF', 'gold'], tiles: ['jade', '#FFFFFF', 'gold'],
   pin: ['bamboo', '#FFFFFF', null], chop: ['lacquer', '#FFFFFF', null], pan: ['steel', '#FFFFFF', 'dark'], shelf: ['lacquer', '#FFFFFF', 'gold'], shelfwall: ['weave', '#FFFFFF', null],
-  ice: ['ice', '#FFFFFF', 'frost'], noodle: ['noodle', '#FFFFFF', null], floured: ['flour', '#FFFFFF', 'gold'], slide: ['steel', '#BFE9FF', 'gold'], finish: ['lacquer', '#FFFFFF', 'gold'], wood: ['walnut', '#FFFFFF', null],
+  ice: ['ice', '#FFFFFF', 'frost'], noodle: ['noodle', '#FFFFFF', null], floured: ['flour', '#FFFFFF', 'gold'], slide: ['steel', '#BFE9FF', 'gold'], finish: ['lacquer', '#B08E8A', 'gold'], wood: ['walnut', '#FFFFFF', null],
   belt: ['belt', '#FFFFFF', 'dark'], beltback: ['belt', '#FF9A86', 'dark'],
 };
 const EDGE = { red: ['#B3202A', 0.35, 0], gold: ['#E0A63A', 0.3, 1], dark: ['#33363C', 0.45, 0.8], frost: ['#E9F8FF', 0.25, 0.1] };
@@ -92,13 +92,54 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   let G = null, C = null, S = null; // the group of this course, the course, and its moving parts
   const M4 = new THREE.Matrix4(), V = new THREE.Vector3(), V2 = new THREE.Vector3(), SC = new THREE.Vector3(), QT = new THREE.Quaternion(), QX = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), XA = new THREE.Vector3(1, 0, 0), ZA = new THREE.Vector3(0, 0, 1);
   const matrix = (x, y, z, yaw = 0, sx = 1, sy = sx, sz = sx) => M4.compose(V.set(x, y, z), QT.setFromAxisAngle(UP, yaw), SC.set(sx, sy, sz));
-  // the same model many times: one draw call per material
-  function many(name, n, { cast = true, receive = true, dyn = false } = {}) {
-    const meshes = A.parts(name).map(p => { const m = new THREE.InstancedMesh(p.geometry, p.material, Math.max(1, n)); m.count = n; m.castShadow = cast; m.receiveShadow = receive; m.frustumCulled = false; if (dyn) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.add(m); return m; });
-    return { n, set(i, m) { for (const q of meshes) q.setMatrixAt(i, m); }, done() { for (const q of meshes) q.instanceMatrix.needsUpdate = true; }, meshes };
+  // The same model many times: one draw call per material, and only the ones
+  // that are in view and large enough to notice (see cull).
+  let packs = [];
+  function pack(meshes, n, own = false) {
+    const box = new THREE.Box3(); for (const m of meshes) { m.geometry.boundingBox || m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); m.instanceMatrix = meshes[0].instanceMatrix; m.userData.own = own; G.add(m); }
+    const c = box.getCenter(new THREE.Vector3()), r = box.getSize(V).length() / 2, src = new Float32Array(n * 16), sph = new Float32Array(n * 4), P = { meshes, n, src, sph, dirty: true, hash: -1, cast: meshes[0].castShadow };
+    meshes[0].instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+    P.set = (i, m) => {
+      const e = m.elements, k = i * 4; src.set(e, i * 16);
+      sph[k] = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12]; sph[k + 1] = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13]; sph[k + 2] = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14];
+      sph[k + 3] = r * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10])); P.dirty = true;
+    };
+    P.done = () => {};
+    packs.push(P); return P;
   }
-  function manyGeo(geometry, material, n, { cast = false, receive = true, dyn = false, order = 0 } = {}) {
-    const m = new THREE.InstancedMesh(geometry, material, Math.max(1, n)); m.count = n; m.castShadow = cast; m.receiveShadow = receive; m.frustumCulled = false; m.renderOrder = order; m.userData.own = geometry !== disc; if (dyn) m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.add(m); return m;
+  function many(name, n, { cast = true, receive = true } = {}) {
+    const mk = k => A.parts(k).map(p => { const m = new THREE.InstancedMesh(p.geometry, p.material, Math.max(1, n)); m.castShadow = cast; m.receiveShadow = receive; m.frustumCulled = false; return m; });
+    const P = pack(mk(name), n);
+    if (A.has(name + '_lo')) { const l = mk(name + '_lo'); for (const m of l) { m.instanceMatrix = l[0].instanceMatrix; G.add(m); } l[0].instanceMatrix.setUsage(THREE.DynamicDrawUsage); P.lo = l; } // a lighter one for far away
+    return P;
+  }
+  function manyGeo(geometry, material, n, { cast = false, receive = true, free = false, order = 0 } = {}) {
+    const m = new THREE.InstancedMesh(geometry, material, Math.max(1, n)); m.count = n; m.castShadow = cast; m.receiveShadow = receive; m.frustumCulled = false; m.renderOrder = order;
+    if (free) { m.userData.own = geometry !== disc; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.add(m); return m; }
+    const P = pack([m], n, geometry !== disc); m.setMatrixAt = P.set; return m;
+  }
+  const FR = new THREE.Frustum(), PV = new THREE.Matrix4();
+  const seen = (x, y, z, r) => { for (const p of FR.planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return true; };
+  function fill(meshes, list, k, src) {
+    const out = meshes[0].instanceMatrix;
+    for (let j = 0; j < k; j++) { const i = list[j] * 16; out.array.set(src.subarray(i, i + 16), j * 16); }
+    if (k) { out.clearUpdateRanges(); out.addUpdateRange(0, k * 16); out.needsUpdate = true; }
+    for (const m of meshes) { m.count = k; m.visible = k > 0; }
+  }
+  function cull() {
+    camera.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
+    const e = camera.position, tiny = Q.tiny;
+    for (const P of packs) {
+      const { sph, src, n } = P, near = P.cast && Q.shadow ? 26 : 0, L = P.list ||= new Uint16Array(n), F = P.far ||= new Uint16Array(n); let k = 0, f = 0, hash = 7;
+      for (let i = 0; i < n; i++) {
+        const q = i * 4, x = sph[q], y = sph[q + 1], z = sph[q + 2], r = sph[q + 3], d = Math.hypot(x - e.x, y - e.y, z - e.z);
+        if (r < tiny * d || (!seen(x, y, z, r) && !(near && Math.hypot(x - now.x, z - now.z) < near + r))) continue;
+        if (P.lo && r < Q.lo * d) { F[f++] = i; hash = (hash * 31 - i - 1) | 0; } else { L[k++] = i; hash = (hash * 31 + i + 1) | 0; }
+      }
+      if (!P.dirty && hash === P.hash) continue;
+      P.dirty = false; P.hash = hash; fill(P.meshes, L, k, src); if (P.lo) fill(P.lo, F, f, src);
+    }
+    for (const c of chefs.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); if (c.root.visible && !seen(p.x, p.y + 1, p.z, 1.8) && !(Q.shadow && d < 20)) c.root.visible = false; }
   }
   // box-projected texture coordinates in metres, and a little shade downwards
   function dressGeo(g, size, { flip = false, shade = 0.5, h = 1 } = {}) {
@@ -154,7 +195,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   function clear() {
     if (!G) return;
     scene.remove(G);
-    G.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); });
+    G.traverse(o => { if (o.userData.own) o.geometry.dispose(); if (o.isInstancedMesh) o.dispose(); }); packs = [];
     G = S = C = null;
   }
 
@@ -216,7 +257,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
       } else {
         const f = ZONE[C.zoneAt(x0 + w / 2, z0 + l / 2)].floor;
         const g = new THREE.PlaneGeometry(w, l).rotateX(-Math.PI / 2).translate(x0 + w / 2, WORKTOP_Y, z0 + l / 2);
-        put('top' + f, A.mat(f, { vertexColors: true, normal: 0.7 }), dressGeo(g, big[f], { shade: 0 }));
+        put('top' + f, A.mat(f, { vertexColors: true, normal: 0.7, color: f === 'lacquer' ? '#A88884' : '#FFFFFF' }), dressGeo(g, big[f], { shade: 0 }));
       }
     }
     { const m = new THREE.Mesh(THREE.mergeGeometries(lq), liquid); m.receiveShadow = true; m.userData.own = true; G.add(m); }
@@ -260,32 +301,32 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
       if (!free(x, z, r)) continue;
       placed.push({ x, z, r }); (by[n] ||= []).push([x, z, rand(0, TAU), sc]); i++;
     }
-    for (const [n, l] of Object.entries(by)) { const m = many(n, l.length, { cast: Q.shadow > 1024 }); l.forEach((q, i) => m.set(i, matrix(q[0], WORKTOP_Y, q[1], q[2], q[3]))); m.done(); if (n === 'burner' && A.has('flame')) { const f = many('flame', l.length, { cast: false, receive: false, dyn: true }); S.flames = { m: f, l }; } }
+    for (const [n, l] of Object.entries(by)) { const m = many(n, l.length, { cast: Q.shadow > 1024 }); l.forEach((q, i) => m.set(i, matrix(q[0], WORKTOP_Y, q[1], q[2], q[3]))); m.done(); if (n === 'burner' && A.has('flame')) { const f = many('flame', l.length, { cast: false, receive: false }); S.flames = { m: f, l }; } }
     S.blobs = placed;
 
     // --- lanterns over the route, light through the windows
     const lan = [];
     for (let i = 0; i < C.checkpoints.length; i++) { const k = C.checkpoints[i]; for (const s of [-1, 1]) lan.push([k.x - k.fz * s * rand(9, 13), k.y + rand(13, 19), k.z + k.fx * s * rand(9, 13), rand(0.85, 1.3)]); }
-    { const m = many('lantern', lan.length, { cast: false, receive: false, dyn: true }); S.lanterns = { m, l: lan }; const w = manyGeo(new THREE.CylinderGeometry(0.05, 0.05, 1, 5).translate(0, 0.5, 0), A.plain('#3A1512'), lan.length); lan.forEach((q, i) => w.setMatrixAt(i, matrix(q[0], q[1], q[2], 0, 1, WALL - q[1], 1))); }
+    { const m = many('lantern', lan.length, { cast: false, receive: false }); S.lanterns = { m, l: lan }; const w = manyGeo(new THREE.CylinderGeometry(0.05, 0.05, 1, 5).translate(0, 0.5, 0), A.plain('#3A1512'), lan.length); lan.forEach((q, i) => w.setMatrixAt(i, matrix(q[0], q[1], q[2], 0, 1, WALL - q[1], 1))); }
     if (Q.bloom) for (let i = 0; i < 12; i++) { const m = new THREE.Mesh(new THREE.PlaneGeometry(rand(7, 13), 92), shaft); m.position.set(rand(B.x0, B.x1), 34, rand(B.z0, B.z1)); m.rotation.order = 'YXZ'; m.rotation.set(0, Math.atan2(SUN.x, SUN.z) + Math.PI / 2 + rand(-0.2, 0.2), -0.52); m.userData.own = true; m.renderOrder = 4; G.add(m); }
 
     // --- the props of the course
     const byModel = {};
     for (const s of C.solids) { const n = MODEL[s.look] || s.look; if (!SURF[s.look] && BASE[n]) (byModel[n] ||= []).push(s); }
     for (const [n, l] of Object.entries(byModel)) {
-      const b = BASE[n], m = many(n, l.length, { dyn: true });
+      const b = BASE[n], m = many(n, l.length, {});
       l.forEach((s, i) => { s.sx = (s.kind === 'cyl' ? s.r : s.lhx) / b[0]; s.sy = s.h / b[1]; s.sz = b[2] ? s.lhz / b[2] : s.sx; m.set(i, matrix(s.x, s.y, s.z, s.yaw, s.sx, s.sy, s.sz)); }); m.done();
       const live = l.map((s, i) => [s, i]).filter(([s]) => s.move || s.spin || s.bounce || s.pop);
       if (live.length) S.models.push({ m, live });
     }
     // poles under what would otherwise float, ropes above what hangs
     const stands = C.solids.filter(s => ['board', 'dumpling', 'tofuraft', 'tray', 'plate', 'sugar', 'icecube'].includes(MODEL[s.look] || s.look) && !SURF[s.look] || (s.look === 'tofu' && s.move)).filter(s => !(s.look === 'icecube' && s.move) && s.look !== 'tofuround');
-    { const m = manyGeo(dressGeo(new THREE.CylinderGeometry(0.3, 0.42, 1, 12).translate(0, -0.5, 0), 3, { shade: 0.5 }), A.mat('lacquer', { vertexColors: true }), stands.length, { dyn: true, cast: true });
+    { const m = manyGeo(dressGeo(new THREE.CylinderGeometry(0.3, 0.42, 1, 12).translate(0, -0.5, 0), 3, { shade: 0.5 }), A.mat('lacquer', { vertexColors: true }), stands.length, { cast: true });
       const setPole = (s, i, x, y, z) => { const b = (C.inBasin(x, z) ? SAUCE_Y : WORKTOP_Y) - 0.5, top = y - s.h * 0.8; m.setMatrixAt(i, matrix(x, top, z, 0, 1, Math.max(0.1, top - b), 1)); };
       stands.forEach((s, i) => setPole(s, i, s.x, s.y, s.z)); S.poles = { m, live: stands.map((s, i) => [s, i]).filter(([s]) => s.move), setPole }; }
     const crush = C.solids.filter(s => s.crush);
     if (crush.length) {
-      const m = manyGeo(new THREE.CylinderGeometry(0.09, 0.09, 1, 6).translate(0, 0.5, 0), A.plain('#C9A45C'), crush.length, { dyn: true }), w = manyGeo(disc, D.warn, crush.length, { order: 1 });
+      const m = manyGeo(new THREE.CylinderGeometry(0.09, 0.09, 1, 6).translate(0, 0.5, 0), A.plain('#C9A45C'), crush.length, {}), w = manyGeo(disc, D.warn, crush.length, { order: 1 });
       crush.forEach((s, i) => w.setMatrixAt(i, matrix(s.x, s.floor + 0.03, s.z, 0, s.r * 2.3)));
       S.ropes = { m, l: crush };
     }
@@ -295,7 +336,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
       if (h.kind === 'bar') { const o = A.make(h.look); o.scale.set(h.len / 9.1, 1, 1); const arms = [o]; for (let k = 1; k < h.arms; k++) { const q = o.clone(); arms.push(q); } arms.forEach(q => { q.position.set(h.x, h.y, h.z); G.add(q); }); S.bars.push({ h, arms }); }
       else if (h.kind === 'swing') { const o = A.make(h.look); o.position.set(h.x, h.y, h.z); G.add(o); S.swings.push({ h, o, yaw: Math.atan2(-h.sa, h.ca) }); }
     }
-    for (const look of ['onion', 'onionred']) { const l = C.hazards.filter(h => h.kind === 'ball' && h.look === look); if (l.length) S.balls.push({ m: many(look, l.length, { dyn: true }), l }); }
+    for (const look of ['onion', 'onionred']) { const l = C.hazards.filter(h => h.kind === 'ball' && h.look === look); if (l.length) S.balls.push({ m: many(look, l.length, {}), l }); }
     if (S.swings.length) { // the rail the ladles hang from
       const a = S.swings[0].h, b = S.swings.at(-1).h, dx = b.x - a.x, dz = b.z - a.z, l = Math.hypot(dx, dz) || 1, ux = dx / l, uz = dz / l, x0 = a.x - ux * 3.5, z0 = a.z - uz * 3.5, len = l + 7;
       put('rail', steel, dressGeo(new THREE.CylinderGeometry(0.24, 0.24, len, 12).rotateX(Math.PI / 2), 4, { shade: 0 }).rotateY(Math.atan2(ux, uz)).translate(x0 + ux * len / 2, a.y, z0 + uz * len / 2));
@@ -305,15 +346,15 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     // --- checkpoints, arrows, things to pick up
     const K = C.checkpoints, n = K.length;
     { const m = manyGeo(disc, D.mat, n - 1, { order: 1 }); K.slice(1).forEach((k, i) => m.setMatrixAt(i, matrix(k.x, k.y + 0.022, k.z, 0, 3.7))); }
-    { const m = manyGeo(disc, D.ring, n, { order: 2 }); K.forEach((k, i) => { m.setMatrixAt(i, matrix(k.x, k.y + 0.028, k.z, 0, i ? 4.9 : 0.01)); m.setColorAt(i, new THREE.Color('#FFF1CF')); }); S.rings = m; }
+    { const m = manyGeo(disc, D.ring, n, { order: 2, free: true }); K.forEach((k, i) => { m.setMatrixAt(i, matrix(k.x, k.y + 0.028, k.z, 0, i ? 4.9 : 0.01)); m.setColorAt(i, new THREE.Color('#FFF1CF')); }); S.rings = m; }
     { const l = K.map(k => [k.x + k.fx * (Math.abs(k.fx) > 0.5 ? k.hx : k.hz) * 0.62, k.y, k.z + k.fz * (Math.abs(k.fz) > 0.5 ? k.hz : k.hx) * 0.62, Math.atan2(-k.fx, -k.fz)]); const m = manyGeo(disc, D.arrow, l.length, { order: 1 }); l.forEach((q, i) => m.setMatrixAt(i, matrix(q[0], q[1] + 0.03, q[2], q[3], 2.3))); }
     { // two lanterns on bamboo at every checkpoint
       const l = []; for (const k of K.slice(1)) for (const s of [-1, 1]) { const w = (Math.abs(k.fx) > 0.5 ? k.hz : k.hx) - 0.35; l.push([k.x - k.fz * s * w, k.y, k.z + k.fx * s * w]); }
       const m = many('lantern', l.length, { cast: true, receive: false }); l.forEach((q, i) => { m.set(i, matrix(q[0], q[1] + 4.35, q[2], 0, 0.42)); pole('cpole', A.mat('bamboo', { vertexColors: true }), 3, q[0], q[1] - 0.1, q[1] + 4.4, q[2], 0.13); }); m.done(); }
-    S.coins = C.coins.length ? many('coin', C.coins.length, { dyn: true, cast: false }) : null;
-    S.items = C.items.length ? many('powerbox', C.items.length, { dyn: true }) : null;
-    S.puddles = manyGeo(disc, D.soy, 48, { dyn: true, order: 2 }); S.puddles.count = 0;
-    S.shadows = manyGeo(disc, D.blob, 14, { dyn: true, order: 1, receive: false }); S.shadows.count = 0;
+    S.coins = C.coins.length ? many('coin', C.coins.length, { cast: false }) : null;
+    S.items = C.items.length ? many('powerbox', C.items.length, {}) : null;
+    S.puddles = manyGeo(disc, D.soy, 48, { free: true, order: 2 }); S.puddles.count = 0;
+    S.shadows = manyGeo(disc, D.blob, 14, { free: true, order: 1, receive: false }); S.shadows.count = 0;
 
     // --- the finish
     const f = C.finish, fy = Math.atan2(-f.fx, -f.fz);
@@ -340,7 +381,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     const room = S.room, rand = (a, b) => a + (b - a) * R();
     const dry = (x, z, m = 1.5) => x > room.x0 + 12 && x < room.x1 - 12 && z > room.z0 + 12 && z < room.z1 - 12 && C.zones.every(q => Math.max(q.x0 - x, x - q.x1, q.z0 - z, z - q.z1) > m);
     const spot = () => { for (let i = 0; i < 200; i++) { const q = C.zones[Math.floor(R() * C.zones.length)], x = rand(q.x0 - 24, q.x1 + 24), z = rand(q.z0 - 24, q.z1 + 24); if (dry(x, z, 2) && S.blobs.every(b => Math.hypot(b.x - x, b.z - z) > b.r + 0.8)) return { x, z }; } return { x: room.x0 + 16, z: room.z0 + 16 }; };
-    const flock = (name, n, o) => { n = Math.max(4, Math.round(n * Q.swarm)); const l = []; const lead = Array.from({ length: Math.ceil(n / o.group) }, spot); for (let i = 0; i < n; i++) { const c = lead[Math.floor(i / o.group)], a = rand(0, TAU); l.push({ x: c.x + rand(-2, 2), z: c.z + rand(-2, 2), y: o.y || 0, vx: Math.cos(a) * o.v, vz: Math.sin(a) * o.v, g: Math.floor(i / o.group), ph: rand(0, TAU), roll: 0, sc: rand(0.8, 1.25) }); } S.flocks.push({ name, l, o, dry, m: many(name, n, { dyn: true, cast: name !== 'cookie' }), grid: new Map() }); };
+    const flock = (name, n, o) => { n = Math.max(4, Math.round(n * Q.swarm)); const l = []; const lead = Array.from({ length: Math.ceil(n / o.group) }, spot); for (let i = 0; i < n; i++) { const c = lead[Math.floor(i / o.group)], a = rand(0, TAU); l.push({ x: c.x + rand(-2, 2), z: c.z + rand(-2, 2), y: o.y || 0, vx: Math.cos(a) * o.v, vz: Math.sin(a) * o.v, g: Math.floor(i / o.group), ph: rand(0, TAU), roll: 0, sc: rand(0.8, 1.25) }); } S.flocks.push({ name, l, o, dry, m: many(name, n, { cast: name !== 'cookie' }), grid: new Map() }); };
     flock('bot', 60, { v: 3.2, group: 10, sep: 1.5, turn: 2.4 });
     flock('pea', 110, { v: 2.6, group: 18, sep: 0.8, turn: 1.6, roll: true });
     flock('cookie', 90, { v: 6.5, group: 15, sep: 1.6, turn: 2.2, air: true });
@@ -453,7 +494,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     // the shadow follows, in steps of a texel so it does not swim
     const st = 60 / (Q.shadow || 1024), fx0 = -Math.sin(cam.yaw), fz0 = -Math.cos(cam.yaw), cx = Math.round((now.x - fx0 * 12) / st) * st, cz = Math.round((now.z - fz0 * 12) / st) * st, cy = Math.round(now.y);
     sun.target.position.set(cx, cy, cz); sun.position.set(cx + SUN.x * 62, cy + SUN.y * 62, cz + SUN.z * 62); sun.target.updateMatrixWorld();
-    hurt = Math.max(0, hurt - dt * 2);
+    hurt = Math.max(0, hurt - dt * 2); cull();
     if (composer) { gradePass.uniforms.hurt.value = hurt; gradePass.uniforms.speed.value = rush; composer.render(dt); } else renderer.render(scene, camera);
   }
 

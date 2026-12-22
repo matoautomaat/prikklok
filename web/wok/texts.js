@@ -45,7 +45,7 @@ const S = {
   heat: ['Hoe pittig?', '要多辣？', 'Mennyire csípős?', 'Quel piquant ?'],
   'heat.1': ['Mild', '微辣', 'Enyhe', 'Doux'],
   'heat.2': ['Pittig', '中辣', 'Csípős', 'Épicé'],
-  'heat.3': ['Hels', '变态辣', 'Pokoli', 'Infernal'],
+  'heat.3': ['Hels', '爆辣', 'Pokoli', 'Infernal'],
 
   // ------------------------------------------------------------ wardrobe
   'slot.hat': ['Hoed', '帽子', 'Fejfedő', 'Chapeau'],
@@ -146,6 +146,12 @@ const S = {
   botsFill: ['Lege plekken worden computerkoks.', '空位由电脑厨师补上。', 'Az üres helyekre gépi szakácsok állnak.', 'Des cuistots robots prennent les places libres.'],
   reconnecting: ['Even weg uit de keuken', '连接断开了', 'Megszakadt a kapcsolat', 'Connexion perdue'],
   reconnectingText: ['We zoeken je plek terug.', '正在帮你找回位置。', 'Visszakeressük a helyed.', 'On retrouve ta place.'],
+  'err.offline': ['Geen verbinding met de keuken. Probeer het zo nog eens.', '连不上厨房，稍后再试。', 'Nem érhető el a konyha. Próbáld újra kicsit később.', 'Pas de connexion avec la cuisine. Réessaie dans un instant.'],
+  'err.notfound': ['Er is geen keuken met deze code.', '没有这个房间码的厨房。', 'Nincs ilyen kódú konyha.', 'Aucune cuisine avec ce code.'],
+  'err.badcode': ['De code heeft vier letters.', '房间码是四个字母。', 'A kód négy betűből áll.', 'Le code a quatre lettres.'],
+  'err.refused': ['Deze keuken zit vol.', '这个厨房已经满了。', 'Ez a konyha tele van.', 'Cette cuisine est complète.'],
+  'err.noreply': ['De chef van deze keuken antwoordt niet.', '这个厨房的主厨没有回应。', 'A konyha séfje nem válaszol.', 'Le chef de cette cuisine ne répond pas.'],
+  'err.busy': ['Het is even druk. Probeer het zo nog eens.', '现在有点忙，稍后再试。', 'Most nagy a forgalom. Próbáld újra kicsit később.', 'C’est l’heure de pointe. Réessaie dans un instant.'],
   closed: ['Deze keuken is dicht', '这个厨房关门了', 'Ez a konyha bezárt', 'Cette cuisine est fermée'],
   closedText: ['De chef is weg. Open er zelf een of zoek een andere.', '主厨走了。自己开一个，或者换一家。', 'A séf elment. Nyiss sajátot, vagy keress másikat.', 'Le chef est parti. Ouvres-en une ou choisis-en une autre.'],
   emotes: ['Reacties', '表情', 'Reakciók', 'Réactions'],
@@ -191,6 +197,10 @@ const S = {
   'feed.rice': ['{who} plakt vast in de rijst', '{who}被糯米粘住', '{who} rizsbe ragadt', '{who} colle au riz'],
   'feed.shieldbreak': ['Het deksel redt {who}', '锅盖救了{who}', 'A fedő megmentette: {who}', 'Le couvercle sauve {who}'],
   'feed.finish': ['{who} is ontsnapt', '{who}逃出来了', '{who} megszökött', '{who} s’est évadé'],
+  errTitle: ['De keuken gaat niet open', '厨房打不开', 'A konyha nem nyílik ki', 'La cuisine ne s’ouvre pas'],
+  errText: ['Je toestel kan dit spel nu niet tonen. Sluit andere tabbladen en probeer het opnieuw.', '你的设备现在无法显示这个游戏。请关闭其他标签页再试一次。', 'A készüléked most nem tudja megjeleníteni a játékot. Zárd be a többi lapot, és próbáld újra.', 'Ton appareil ne peut pas afficher le jeu pour l’instant. Ferme les autres onglets et réessaie.'],
+  helped: ['Een collega helpt je een mat verder', '同事帮你到了下一块垫子', 'Egy kolléga átsegít a következő szőnyegig', 'Un collègue t’aide jusqu’au tapis suivant'],
+  shortcut: ['Sluipweg gevonden!', '发现捷径！', 'Titkos út!', 'Raccourci trouvé !'],
   'feed.left': ['{who} is naar huis', '{who}下班了', '{who} hazament', '{who} est rentré'],
 
   // ------------------------------------------------------------ hints in the first race
@@ -238,7 +248,6 @@ const S = {
   'how.cookie': ['Verrassing: het kan van alles zijn.', '惊喜，什么都有可能。', 'Meglepetés, bármi lehet.', 'Surprise : tout peut arriver.'],
   'key.space': ['Spatie', '空格', 'Szóköz', 'Espace'],
   'key.shift': ['Shift', 'Shift', 'Shift', 'Maj'],
-  'key.ctrl': ['Ctrl', 'Ctrl', 'Ctrl', 'Ctrl'],
 
   // ------------------------------------------------------------ settings
   sfx: ['Geluid', '音效', 'Hangok', 'Sons'],

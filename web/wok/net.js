@@ -248,7 +248,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
   // How long between two snapshots, in ms, for the number of people here now.
   function pace() {
     const all = 1 + others().length, rac = 1 + others().filter(p => !p.watch).length;
-    const hz = clamp(perSecond * 0.75 * scale / Math.max(1, 2 * (rac - 1) + all), 1.2, 12);
+    const hz = clamp(perSecond * 0.7 * scale / Math.max(1, 2 * (rac - 1) + all), 1.2, 12);
     return Math.round(1000 / hz);
   }
   const perMsg = () => Math.max(1, Math.round(11 * R.dt / 1000)); // samples in one message
@@ -261,7 +261,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     const dt = Math.max(0, (n - K.n) / 1000), v = K.v + dt, err = want - v;
     K.n = n;
     K.v = err > 0.5 ? want : v + (err < -0.5 ? -0.5 * dt : clamp(err, -0.05 * dt, 0.05 * dt)); // never back
-    const need = clamp(R.need - 0.1, 0.12, 1.2);
+    const need = clamp(R.need - clamp(0.06 + R.dt / 2500, 0.1, 0.24), 0.12, 1.2); // the rest is guessed ahead
     R.delay += clamp(need - R.delay, -0.04 * dt, 0.25 * dt);
     R.need = Math.max(0, R.need - 0.03 * dt);
     return K.v;
@@ -269,7 +269,9 @@ export function createNet({ url, key, me, transport, limits } = {}) {
   function pong(c, held, t) { // an answer to a message we sent at c
     if (!isNum(c) || !isNum(held) || !isNum(t) || held < 0) return;
     const n = now(), rtt = n - c - held;
-    if (rtt < 0 || rtt > 5000) return;
+    if (rtt < 0 || rtt > 5000 || Math.abs(t) > 1e12) return;
+    if (R.pings.length > 3 && Math.abs(t + rtt / 2 - n - R.off) > 1000 + rtt) { if (++R.odd < 4) return; R.pings = []; } // a clock doesn't jump
+    R.odd = 0;
     R.pings.push({ rtt, off: t + rtt / 2 - n, at: n });
     if (R.pings.length > 12) R.pings.shift();
     let b = null; for (const p of R.pings) if (n - p.at < 60000 && (!b || p.rtt < b.rtt)) b = p;
@@ -342,10 +344,10 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     if (!racing()) return;
     const n = now(), lead = 25 + R.rtt / 2 + R.jit, k = Math.floor((roomNow() + lead) / R.dt); // just in time for the host's next snapshot
     if (k !== R.me.k) { R.me.k = k; if (R.me.out.length || R.me.fin != null || R.ev.length || n - R.me.sent > 1000) return sendUp(); }
-    if (R.urgent && n - R.me.sent > 50 && spend(perSecond * 0.06 / Math.max(1, others().length))) sendUp();
+    if (R.urgent && n - R.me.sent > 50 && spend(perSecond * 0.05 / Math.max(1, others().length))) sendUp();
   }
   // a few messages may jump the queue; the rest wait for their turn
-  function spend(rate) { const n = now(), U = R.tok; U.v = Math.min(3, U.v + (n - U.t) / 1000 * Math.max(0.4, rate)); U.t = n; if (U.v < 1) return false; U.v--; return true; }
+  function spend(rate) { const n = now(), U = R.tok; U.v = Math.min(2, U.v + (n - U.t) / 1000 * Math.max(0.25, rate)); U.t = n; if (U.v < 1) return false; U.v--; return true; }
   function sendUp(q) {
     const M = R.me, n = now(), m = { v: V, s: R.sess, c: Math.round(n), rv: R.rv, tm: R.term, p: R.ping | 0, rd: M.ready ? 1 : 0, ag: M.again ? 1 : 0 };
     if (q) m.q = 1;
@@ -370,7 +372,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     };
   }
   function openRoom(m) {
-    if (m.v !== V || !cleanSess(m.h) || !cleanId(m.hi) || !Number.isInteger(m.tm) || !Number.isInteger(m.rv) || !['lobby', 'race', 'results'].includes(m.st) || !isNum(m.t) || !Array.isArray(m.ps) || m.ps.length > MAX_PLAYERS + 4) return null;
+    if (m.v !== V || !cleanSess(m.h) || !cleanId(m.hi) || !Number.isInteger(m.tm) || !Number.isInteger(m.rv) || !['lobby', 'race', 'results'].includes(m.st) || !isNum(m.t) || Math.abs(m.t) > 1e12 || !Array.isArray(m.ps) || m.ps.length > MAX_PLAYERS + 4) return null;
     const ps = [], seen = new Set();
     for (const a of m.ps) {
       if (!Array.isArray(a)) return null;
@@ -380,7 +382,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     if (!seen.has(m.hi)) return null;
     let ra = null;
     if (m.ra) {
-      const r = m.ra; if (!isObj(r) || !Number.isInteger(r.n) || !Number.isInteger(r.sd) || !isNum(r.at) || !Array.isArray(r.o) || r.o.length > MAX_PLAYERS + MAX_BOTS || !Array.isArray(r.b) || r.b.length > MAX_BOTS || !Array.isArray(r.f)) return null;
+      const r = m.ra; if (!isObj(r) || !Number.isInteger(r.n) || !Number.isInteger(r.sd) || !isNum(r.at) || r.at > m.t + 20000 || r.at < m.t - 36e5 || !Array.isArray(r.o) || r.o.length > MAX_PLAYERS + MAX_BOTS || !Array.isArray(r.b) || r.b.length > MAX_BOTS || !Array.isArray(r.f)) return null;
       const order = r.o.map(cleanId); if (order.includes(null) || new Set(order).size !== order.length) return null;
       const bots = r.b.map(b => (Array.isArray(b) && cleanId(b[0]) ? { id: b[0], name: cleanName(b[1]), look: JSON.stringify(openLook(b[2])), skill: isNum(b[3]) ? clamp(b[3], 0, 1) : 0.5 } : null)); if (bots.includes(null)) return null;
       const fin = r.f.slice(0, 32).filter(f => Array.isArray(f) && order.includes(f[0]) && isNum(f[1]) && f[1] > 0 && f[1] < 9999).map(f => [f[0], f[1]]);
@@ -395,8 +397,10 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     const n = now(), same = r.h === R.hostSess, cur = R.roster.findIndex(p => p.sess === R.hostSess), idx = R.roster.findIndex(p => p.sess === r.h);
     if (same ? r.tm < R.term || (r.tm === R.term && r.rv < R.rv) : false) return;
     if (!same && R.hostSess) { // somebody else says they are the host now
-      if (r.tm <= R.term) { if (isHost()) tellRoom(300); return; }
-      if (isHost()) { if (!(n - R.gapAt < 10000 || (idx >= 0 && idx < cur))) { R.term = r.tm + 1; return tellRoom(0); } } // I never left
+      // two took over in the same round: the one who sat down first keeps it
+      const tie = r.tm === R.term && r.tm > 1 && idx >= 0 && cur >= 0 && idx < cur;
+      if (r.tm <= R.term && !tie) { if (isHost()) tellRoom(300); return; }
+      if (tie) { /* fine */ } else if (isHost()) { if (!(n - R.gapAt < 10000 || (idx >= 0 && idx < cur))) { R.term = r.tm + 1; return tellRoom(0); } } // I never left
       else if (!(n - R.lastHost > 1200 || R.hostGone || idx < 0 || idx < cur)) return;
       if (!R.joining && idx < 0) return; // not even from this room
     }
@@ -435,7 +439,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
   // ---------------------------------------------------------- what the host sends
   function onSnap(m) {
     if (m.v !== V || m.h !== R.hostSess || m.tm !== R.term || !isNum(m.t)) return;
-    const n = now(); R.lastHost = n; R.hostGone = 0; R.dt = int(m.dt, 60, 1500, R.dt);
+    const n = now(); R.lastHost = n; if (R.hostGone !== 1 || n - R.byeAt > 1500) R.hostGone = 0; R.dt = int(m.dt, 60, 1500, R.dt);
     if (Array.isArray(m.a)) for (const a of m.a.slice(0, 16)) if (Array.isArray(a) && a[0] === R.sess) { pong(a[1], a[2], m.t); acked(a[3]); }
     if (Array.isArray(m.pg)) for (const g of m.pg.slice(0, 16)) if (Array.isArray(g)) { const p = byId(g[0]); if (p) p.ping = int(g[1], 0, 9999); }
     if (racing() && m.n === R.race.n) {
@@ -448,7 +452,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
   const acked = n => { if (isNum(n)) R.ev = R.ev.filter(e => e[0] > n); };
   function onPrivate(m) { // only for me
     if (m.v !== V || m.h !== R.hostSess || m.tm !== R.term) return;
-    R.lastHost = now(); R.hostGone = 0;
+    R.lastHost = now(); if (R.hostGone !== 1 || now() - R.byeAt > 1500) R.hostGone = 0;
     if (Array.isArray(m.a)) { pong(m.a[0], m.a[1], m.t); acked(m.a[2]); }
     if (isObj(m.x) && racing() && m.n === R.race.n && Number.isInteger(m.x.n)) {
       const k = R.C.checkpoints[m.x.cp]; if (!k) return;
@@ -473,6 +477,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     R.seq = Math.max(R.seq, e[0]);
     if (o.type === 'pick' && o.k) { R.items.set(o.item, o.until); R.holds.set(id, o.k); }
     if (o.type === 'power') R.holds.delete(id);
+    if (o.type === 'finish' && !isHost()) { const f = R.race.fin; if (!f.some(q => q[0] === id)) { f.push([id, o.time]); f.sort((a, b) => a[1] - b[1]); } if (id === my.id) R.me.fin = null; }
     if (o.type === 'emote') { const tr = track(id); tr.emote = o.k; tr.emoteTill = now() + 2600; }
     emit('event', o);
   }
@@ -536,7 +541,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
   const FAST = 13.5, SLACK = 14; // m/s that you can keep up, and what you may be ahead of that for a moment (dash, slide)
   function reason(r, s, pen, T1) { // null when this is a move a runner can make
     const C = R.C, dt = s.t - r.t, d = Math.hypot(s.x - r.x, s.z - r.z);
-    if (s.t > T1 + 0.3) return 'time';
+    if (s.t > T1 + 0.3 && s.t > 0) return 'time';
     if (s.t < 0 && r.t > -9 && d > 2.5) return 'early';
     const K = C.checkpoints, helped = pen > r.pen && pen - r.pen === 1 && s.t - r.penT > 6 && r.cp + 1 < K.length, top = r.cp + (helped ? 1 : 0), k = K[top], far = FAST * Math.min(dt, 3), near = 3.5 + (dt > 0.2 ? far : 0);
     if (s.cp === top && Math.hypot(s.x - k.x, s.z - k.z) < near && s.y > k.y - (dt > 0.2 ? 8 : 1) && s.y < k.y + 9) { if (helped) { r.pen = pen; r.penT = s.t; r.cp = top; } r.allow = SLACK; r.air = 0; return null; } // back at the checkpoint
@@ -560,7 +565,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     for (const s of l.smp) {
       if (s.t <= r.t + 0.002) continue;
       const why = reason(r, s, l.pen, T1);
-      if (why) { r.why = why; if (globalThis.DBG) globalThis.DBG(p.id, why, s, r, T1); if (++r.no >= 3 || why === 'skipped' || why === 'checkpoint' || why === 'help') { fix(p, r); break; } continue; }
+      if (why) { r.why = why; if (++r.no >= 3 || why === 'skipped' || why === 'checkpoint' || why === 'help') { fix(p, r); break; } continue; }
       r.no = 0; take(r, s); fine.push(s);
     }
     if (l.falls >= r.falls) r.falls = l.falls; r.coins = Math.min(l.coins, R.C.coins.length);
@@ -590,11 +595,11 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     const fin = R.race.fin; if (fin.some(f => f[0] === id) || !(time > 0)) return;
     fin.push([id, +time.toFixed(3)]); fin.sort((a, b) => a[1] - b[1]);
     say('finish', { id, time: +time.toFixed(3), place: fin.findIndex(f => f[0] === id) + 1 });
-    R.H.firstHuman ??= byId(id) ? raceTime() : null; touch(150);
+    R.H.firstHuman ??= byId(id) ? raceTime() : null; touch(700); // the event says it now, the room for whoever missed it
   }
 
   // ---------------------------------------------------------- power-ups and hits
-  function say(type, d) { const e = [++R.seq, type, { ...d, ...(type === 'emote' ? {} : { n: R.race.n }) }]; const once = type === 'emote'; R.H.ev.push({ e, at: once ? -1e9 : now(), left: once ? 1 : 3 }); R.urgent = true; gameEvent(e); }
+  function say(type, d) { const e = [++R.seq, type, { ...d, ...(type === 'emote' ? {} : { n: R.race.n }) }]; const once = type === 'emote'; R.H.ev.push({ e, at: once ? -1e9 : now(), left: once ? 2 : 3 }); R.urgent = true; gameEvent(e); }
   const whereIs = id => R.H.ref.get(id);
   function askEvent(id, type, d, own) { // own: from the host's own phone (its runner, its bots)
     if (type === 'emote') { const k = cleanEmote(d.k), p = byId(id); if (k != null && p && !(now() - p.emoAt < 700)) { p.emoAt = now(); say('emote', { id, k }); } return; }
@@ -654,9 +659,9 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     const H = R.H, n = now();
     settleClaims();
     const k = Math.floor(roomNow() / R.dt), due = k !== H.k;
-    if (H.roomAt != null && n >= H.roomAt) { H.roomAt = null; H.roomLast = n; if (others().length || R.roster.length > 1) R.main.send('r', packRoom()); }
+    if (H.roomAt != null && n >= H.roomAt) { H.roomAt = null; H.roomLast = n; if (others().length || R.roster.length > 1) R.main.send('r', packRoom()); if (!racing() && H.twice !== R.rv) { H.twice = R.rv; tellRoom(900); } } // outside a race nothing else shows that one got lost
     if (!racing() && !H.ev.length) return;
-    if (due) { H.k = k; snap(n - H.sent > 900); } else if (R.urgent && n - H.sent > 60 && spend(perSecond * 0.12 / (1 + others().length))) snap(true);
+    if (due) { H.k = k; snap(n - H.sent > 900); } else if (R.urgent && n - H.sent > 60 && spend(perSecond * 0.07 / (1 + others().length))) snap(true);
   }
   function snap(force) {
     const H = R.H, n = now(), rac = racing(), list = [];
@@ -730,17 +735,19 @@ export function createNet({ url, key, me, transport, limits } = {}) {
       if (R.me.fin != null) finished(my.id, R.me.fin);
     }
     const p = mine(); if (p) { p.ready = R.me.ready; p.again = R.me.again; }
-    emit('hostchanged', { id: my.id, me: true, bots }); touch(0);
+    emit('hostchanged', { id: my.id, me: true, bots }); if (!R?.H) return;
+    const H = R.H; touch(0); T.setTimeout(() => { if (R?.H === H) tellRoom(0); }, 350);
   }
   function watchHost() {
     const n = now(), rac = racing(), gone = R.hostGone, quiet = n - R.lastHost, wait = gone === 1 ? 100 : rac ? 2500 : gone ? 6000 : 20000;
-    const since = gone === 1 ? n - R.byeAt : gone ? n - gone : quiet; // 1 = said goodbye, a time = left the presence list
+    const since = gone === 1 ? n - R.byeAt : gone && !rac ? n - gone : quiet; // 1 = said goodbye, a time = left the presence list
     if (n - R.joinedAt < Math.min(wait, 2500)) return;
     if ((rac ? Math.max(quiet, gone === 1 ? since : 0) : since) < wait) return;
     if (!rac && quiet < 1000 && gone !== 1) return;
-    const line = R.roster.filter(p => p.id !== R.hostId && !p.lost && (R.main.pres.has(p.id) || p.id === my.id)), k = line.findIndex(p => p.id === my.id);
+    const line = R.roster.filter(p => p.id !== R.hostId && !p.lost && (p.id === my.id || !left(p.id))), k = line.findIndex(p => p.id === my.id);
     if (k < 0) return;
-    if (since >= wait + k * (gone === 1 ? 700 : 1300)) takeOver(); else if (rac && !R.asked) { R.asked = true; sock.probe(2000); }
+    // in a silent lobby everybody heard the host last at another moment, up to a ping apart
+    if (since >= wait + k * (gone === 1 ? 700 : rac || gone ? 1300 : 6500)) takeOver(); else if (rac && !R.asked) { R.asked = true; sock.probe(2000); }
   }
 
   // ---------------------------------------------------------- the heartbeat of it all
@@ -754,7 +761,10 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     if (R.main.state !== 'joined') return;
     if (isHost()) { hostRules(); if (!R?.H) return; } else {
       if (n - R.lastHost < 1000) R.asked = false;
+      const p = mine(); if (p && !racing() && (p.ready !== R.me.ready || p.again !== R.me.again) && n - R.me.sent > 1200) R.urgent = true; // that one got lost
+      if (R.ev.length && !racing() && n - R.me.sent > 800) R.urgent = true;
       if (n >= R.nextPing && (!racing() || !amRacer())) { sendUp(true); R.fast > 0 ? R.fast-- : 0; R.nextPing = n + (R.fast > 0 ? 350 : racing() ? 5000 : n - R.joinedAt > 180000 ? 12000 : 6000); }
+      if (!racing() && R.me.sent > R.lastHost && n - R.me.sent > 2500) sendUp(true); // no answer: ask again before calling the host lost
       watchHost();
     }
     if (racing()) clock();
@@ -776,57 +786,68 @@ export function createNet({ url, key, me, transport, limits } = {}) {
   // ---------------------------------------------------------- coming in, going out
   const latest = l => l.reduce((a, m) => (cleanSess(m.s) && (!a || int(m.j, 0, 1e15) > int(a.j, 0, 1e15)) ? m : a), null);
   function onPresence(pres) {
+    // The real service starts with an empty list; people on its other machines
+    // come in 1 to 2 s later. So: not on the list means nothing, unless they were.
     const r = R; if (!r) return;
-    if (r.joining && r.first) { const f = r.first; r.first = null; f(pres); if (R !== r) return; }
+    for (const id of pres.keys()) r.seen.add(id);
     const me2 = (pres.get(my.id) || []).find(m => cleanSess(m.s) && m.s !== r.sess && int(m.j, 0, 1e15) > r.born); if (me2) return close('elsewhere');
     if (isHost()) {
       for (const [k, l] of pres) { const id = cleanId(k), m = latest(l); if (id && m && id !== my.id) seat(id, m.s, cleanName(m.n), JSON.stringify(openLook(m.l))); }
-      for (const p of r.roster) if (p.id !== my.id && !pres.has(p.id)) lose(p);
+      for (const p of r.roster) if (p.id !== my.id && left(p.id)) lose(p);
     } else if (r.hostSess && r.hostGone !== 1) {
       const there = (pres.get(r.hostId) || []).some(m => m.s === r.hostSess);
-      if (there) r.hostGone = 0; else r.hostGone ||= now();
+      if (there) { r.hostGone = 0; r.hostSeen = r.hostSess; } else if (r.hostSeen === r.hostSess) r.hostGone ||= now();
     }
   }
+  const left = id => R.seen.has(id) && !R.main.pres.has(id);
   function onMain(e, m) {
     if (!R) return;
     if (e === 'r') onRoom(m);
-    else if (e === 's') { if (R.hostSess && !isHost()) onSnap(m); else if (isHost() && m.h !== R.sess && int(m.tm, 0, 1e9) < R.term && now() - R.H.roomLast > 700) tellRoom(0); }
+    else if (e === 's') { if (R.hostSess && !isHost()) onSnap(m); else if (isHost() && m.h !== R.sess && int(m.tm, 0, 1e9) <= R.term && now() - R.H.roomLast > 700) tellRoom(0); }
     else if (e === 'b') { if (m.v === V && m.h === R.hostSess && m.tm === R.term && !isHost()) { R.hostGone = 1; R.byeAt = now(); } }
-    else if (e === 'n') { if (m.v === V && m.to === R.sess && R.joining) R.joining(fail(m.why === 'full' ? 'full' : 'refused')); }
-    else if (e === 'h' && isHost()) { const id = cleanId(m.id), s = cleanSess(m.s); if (m.v === V && id && s) seat(id, s, cleanName(m.n), JSON.stringify(openLook(m.l))); }
+    else if (e === 'n') { if (m.v === V && m.to === R.sess && R.joining) R.joining(fail(['full', 'taken'].includes(m.why) ? m.why : 'refused')); }
+    else if (e === 'h') { // somebody at the door
+      const id = cleanId(m.id), s = cleanSess(m.s); if (m.v !== V || !id || !s) return;
+      if (id === my.id) { if (s !== R.sess && int(m.j, 0, 1e15) > R.born) close('elsewhere'); return; }
+      if (isHost()) { const was = byId(id)?.sess === s; seat(id, s, cleanName(m.n), JSON.stringify(openLook(m.l))); if (was) tellRoom(0); }
+    } else if (e === 'w') { if (isHost() && m.v === V && cleanSess(m.s)) R.main.send('n', { v: V, h: R.sess, to: m.s, why: 'taken' }); }
   }
   function enter(code) {
     const sess = newSess(), topic = roomTopic(code), n = now();
     R = {
       code, topic, sess, born: Date.now(), up1: false, joinedAt: n, loopAt: n, gapAt: -1e9, H: null, hostId: null, hostSess: null, term: 0, rv: 0, st: 'lobby', level: 1, pub: false, roster: [], race: null, res: null, opt: null,
-      off: 0, rtt: 100, jit: 10, ping: 0, pings: [], K: null, need: 0, delay: 0.12, dt: 100, seq: 0, evSeen: new Set(), ev: [], evN: 0, urgent: false, tok: { v: 3, t: n }, tracks: new Map(), who: new Map(), items: new Map(), holds: new Map(),
-      me: { out: [], t: -99, last: null, held: null, k: null, fin: null, fix: 0, sent: 0, ready: false, again: false }, lastHost: n, hostGone: 0, byeAt: 0, fast: 3, nextPing: n, joining: null, first: null,
+      off: 0, rtt: 100, jit: 10, ping: 0, pings: [], odd: 0, K: null, need: 0, delay: 0.12, dt: 100, seq: 0, evSeen: new Set(), ev: [], evN: 0, urgent: false, tok: { v: 2, t: n }, tracks: new Map(), who: new Map(), items: new Map(), holds: new Map(),
+      me: { out: [], t: -99, last: null, held: null, k: null, fin: null, fix: 0, sent: 0, ready: false, again: false }, lastHost: n, hostGone: 0, byeAt: 0, fast: 3, nextPing: n, joining: null, first: null, seen: new Set(), hostSeen: null,
     };
     const r = R;
     setStatus('connecting'); wantSocket();
     r.upCh = sock.channel(topic + '-' + sess, { msg: (e, m) => { if (R === r && e === 'd' && !isHost()) onPrivate(m); } });
     r.main = sock.channel(topic, {
       key: my.id, presence: p => { if (R === r) onPresence(p); }, msg: (e, m) => { if (R === r) onMain(e, m); },
-      up() { if (R !== r) return; r.up1 = true; r.joinedAt = r.lastHost = now(); r.nextPing = now() + 150; r.fast = 3; setStatus('online'); if (isHost()) tellRoom(400); },
+      up() {
+        if (R !== r) return; r.up1 = true; r.seen.clear(); r.hostSeen = null; const f = r.first; r.first = null; f?.();
+        r.joinedAt = r.lastHost = now(); r.nextPing = now() + 150; r.fast = 3; setStatus('online'); if (isHost()) tellRoom(400); },
       down() { if (R === r) { r.gapAt = now(); setStatus('lost'); } }, refused: why => { if (R === r) close('refused: ' + why); },
     });
     loop();
     return r;
   }
   const card = () => ({ v: V, s: R.sess, n: my.name, l: my.look, j: R.born });
-  function first(r) { // who is in the room we just opened
+  function first(r) { // until the room's topic is open
     return new Promise((ok, no) => {
       const t = T.setTimeout(() => done(fail('offline')), 12000);
       const done = (e, v) => { T.clearTimeout(t); r.joining = r.first = null; if (e) { if (R === r) drop(); no(e); } else ok(v); };
-      r.joining = e => done(e || fail('refused')); r.first = p => done(null, p);
+      r.joining = e => done(e || fail('refused')); r.first = () => done(null);
     });
   }
   async function create({ level = 1, public: pub = false } = {}) {
     if (R) leave();
     for (let i = 0; i < 6; i++) {
       const r = enter(Array.from({ length: 4 }, () => LETTERS[Math.floor(T.random() * LETTERS.length)]).join(''));
-      const p = await first(r); if (R !== r) throw fail('left');
-      if (p.size) { drop(); continue; } // taken
+      await first(r); if (R !== r) throw fail('left');
+      const taken = await new Promise(ok => { r.joining = () => ok(true); r.main.send('w', { v: V, s: r.sess }); T.setTimeout(() => ok(false), 700); });
+      r.joining = null; if (R !== r) throw fail('left');
+      if (taken) { drop(); continue; }
       r.level = int(level, 1, 3); r.pub = !!pub; r.term = 1; r.rv = 1;
       r.roster = [{ id: my.id, sess: r.sess, name: my.name, look: my.look, ready: false, lost: false, watch: false, again: false, gone: false, ping: 0 }];
       becomeHost(); r.main.track(card()); changed(); pubRoom();
@@ -837,14 +858,17 @@ export function createNet({ url, key, me, transport, limits } = {}) {
   async function join(code) {
     const c = cleanCode(code); if (!c) throw fail('badcode');
     if (R) leave();
-    const r = enter(c), p = await first(r); if (R !== r) throw fail('left');
-    if (![...p.keys()].some(k => k !== my.id)) { drop(); throw fail('notfound'); }
+    const r = enter(c); await first(r); if (R !== r) throw fail('left');
     await new Promise((ok, no) => {
       let n = 0, t = null;
       const done = e => { T.clearTimeout(t); r.joining = null; if (e) { if (R === r) drop(); no(e); } else ok(); };
-      const nag = () => { if (n++ > 4) return done(fail('noreply')); if (n > 1) r.main.send('h', { v: V, id: my.id, s: r.sess, n: my.name, l: my.look }); t = T.setTimeout(nag, 2000); };
-      r.joining = done; r.main.track(card()); nag();
+      const nag = () => { // knock; nobody in 4 s and nobody on the list: there is no such room
+        if (n >= 4 && !r.seen.size || n >= 12) return done(fail(n < 12 ? 'notfound' : 'noreply'));
+        n++; r.main.send('h', { v: V, id: my.id, s: r.sess, n: my.name, l: my.look, j: r.born }); t = T.setTimeout(nag, 1000);
+      };
+      r.joining = done; nag();
     });
+    r.main.track(card());
     return { code: c };
   }
   function drop() { // quietly

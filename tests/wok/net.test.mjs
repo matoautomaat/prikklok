@@ -23,11 +23,16 @@ function makeWorld(o = {}) {
   const topics = new Map(); let refs = 0;
   W.topics = topics;
   const recent = [];
-  const tally = n => { W.count += n; recent.push([W.t, n]); while (recent[0][0] < W.t - 5000) recent.shift(); W.peak = Math.max(W.peak || 0, recent.reduce((s, r) => s + r[1], 0) / 5); };
-  const deliver = (s, m, lossy) => { if (!s.live || lossy && W.R() < W.loss) return; const c = s.client; tally(1); W.at(W.t + c.lag + W.R() * W.jitter, () => c.wake(() => s.live && s.ws.onmessage?.({ data: typeof m === 'string' ? m : JSON.stringify(m) }))); };
-  const metas = tp => { const o = {}; for (const [, x] of tp.pres) (o[x.key] ||= { metas: [] }).metas.push(x.meta); return o; };
-  const diff = (tp, topic, joins, leaves) => { for (const s of tp.subs.keys()) if (tp.subs.get(s).presence) deliver(s, { topic, event: 'presence_diff', payload: { joins, leaves }, ref: null }); };
-  const out = (s, topic) => { const tp = topics.get(topic); if (!tp?.subs.has(s)) return; tp.subs.delete(s); const p = tp.pres.get(s); if (p) { tp.pres.delete(s); diff(tp, topic, {}, { [p.key]: { metas: [p.meta] } }); } if (!tp.subs.size) topics.delete(topic); };
+  const tally = n => { W.count += n; recent.push([W.t, n]); while (recent[0][0] < W.t - 5000) recent.shift(); const now5 = recent.reduce((s, r) => s + r[1], 0) / 5; if (now5 > (W.peak || 0)) { W.peak = now5; W.peakAt = W.t; } };
+  const deliver = (s, m, lossy) => { if (!s.live || lossy && W.R() < W.loss) return; const c = s.client; tally(1); const at = W.t + c.lag + W.R() * W.jitter; if (!lossy) s.lastOut = Math.max(s.lastOut || 0, at); W.at(lossy ? at : s.lastOut, () => c.wake(() => s.live && s.ws.onmessage?.({ data: typeof m === 'string' ? m : JSON.stringify(m) }))); };
+  const metas = (tp, ok) => { const o = {}; for (const [s, x] of tp.pres) if (ok(s)) (o[x.key] ||= { metas: [] }).metas.push(x.meta); return o; };
+  // As seen on the real service (22-12-2026): it has several machines. Presence on
+  // your own one is told at once, the rest in rounds of 1.5 s, and the first
+  // presence_state knows only your own machine.
+  const round = f => W.at(Math.ceil((W.t + 1) / 1500) * 1500, f);
+  const tell = (s, topic, joins, leaves) => { if (topics.get(topic)?.subs.has(s) && (Object.keys(joins).length || Object.keys(leaves).length)) deliver(s, { topic, event: 'presence_diff', payload: { joins, leaves }, ref: null }); };
+  const diff = (tp, topic, joins, leaves, from) => { for (const [s, o] of tp.subs) if (o.presence) { if (s.node === from.node) tell(s, topic, joins, leaves); else round(() => tell(s, topic, joins, leaves)); } };
+  const out = (s, topic) => { const tp = topics.get(topic); if (!tp?.subs.has(s)) return; tp.subs.delete(s); const p = tp.pres.get(s); if (p) { tp.pres.delete(s); diff(tp, topic, {}, { [p.key]: { metas: [p.meta] } }, s); } if (!tp.subs.size) topics.delete(topic); };
   W.gone = s => { if (!s.live) return; s.live = false; for (const t of [...topics.keys()]) out(s, t); };
   function server(s, text) {
     const m = JSON.parse(text), { topic, event, payload: p, ref } = m;
@@ -37,7 +42,8 @@ function makeWorld(o = {}) {
     if (event === 'phx_join') {
       const tp = topics.get(topic) || topics.set(topic, { subs: new Map(), pres: new Map() }).get(topic);
       tp.subs.set(s, { presence: p.config.presence.enabled, key: p.config.presence.key || 'k' + ++refs, jr: ref }); reply('ok', { postgres_changes: [] });
-      if (p.config.presence.enabled) W.at(W.t + 5, () => deliver(s, { topic, event: 'presence_state', payload: metas(tp), ref: null }));
+      if (p.config.presence.enabled) W.at(W.t + 5, () => deliver(s, { topic, event: 'presence_state', payload: metas(tp, o => o.node === s.node), ref: null }));
+      if (p.config.presence.enabled) round(() => tell(s, topic, metas(tp, o => o.node !== s.node), {}));
       return;
     }
     const tp = topics.get(topic), me = tp?.subs.get(s); if (!me) return reply('error', { reason: 'unmatched topic' });
@@ -45,10 +51,10 @@ function makeWorld(o = {}) {
     if (event === 'broadcast') { tally(1); W.tap?.(topic, p, s); for (const o of tp.subs.keys()) if (o !== s) deliver(o, { topic, event: 'broadcast', payload: p, ref: null }, true); return; }
     if (event === 'presence') {
       tally(1); const old = tp.pres.get(s);
-      if (p.event === 'untrack') { if (old) { tp.pres.delete(s); diff(tp, topic, {}, { [old.key]: { metas: [old.meta] } }); } return; }
+      if (p.event === 'untrack') { if (old) { tp.pres.delete(s); diff(tp, topic, {}, { [old.key]: { metas: [old.meta] } }, s); } return; }
       assert.ok(Object.keys(p.payload).length <= 10, 'presence keys');
       const meta = { ...p.payload, phx_ref: 'r' + ++refs }; tp.pres.set(s, { key: me.key, meta });
-      diff(tp, topic, { [me.key]: { metas: [meta] } }, old ? { [me.key]: { metas: [old.meta] } } : {});
+      diff(tp, topic, { [me.key]: { metas: [meta] } }, old ? { [me.key]: { metas: [old.meta] } } : {}, s); reply('ok');
     }
   }
   W.kickAll = () => { W.kicks++; for (const [topic, tp] of [...topics]) for (const s of [...tp.subs.keys()]) { deliver(s, { topic, event: 'system', payload: { status: 'error', extension: 'system', message: 'Too many messages per second' }, ref: null }); deliver(s, { topic, event: 'phx_close', payload: {}, ref: tp.subs.get(s).jr }); out(s, topic); } };
@@ -62,8 +68,8 @@ function makeWorld(o = {}) {
       setTimeout: (f, ms) => { const e = W.at(W.t + Math.max(1, ms), () => { const g = e.g; e.f = null; c.wake(() => { if (e.g) g(); }); }); e.g = f; const h = {}; Object.defineProperty(h, 'f', { set() { e.f = null; e.g = null; } }); return h; },
       visibility: cb => { c.vis = cb; return () => { c.vis = null; }; },
       connect: () => {
-        const ws = { bufferedAmount: 0, send: d => { const l = c.lag + W.R() * W.jitter; assert.ok(d.length < 60000, 'huge'); s.last = Math.max(s.last, W.t + l); W.at(s.last, () => { if (s.live) server(s, d); }); }, close: () => { W.at(W.t + c.lag, () => W.gone(s)); } };
-        const s = { ws, client: c, live: false, last: 0 };
+        const ws = { bufferedAmount: 0, send: d => { const l = c.lag + W.R() * W.jitter; assert.ok(d.length < 60000, 'huge'); s.last = Math.max(s.last, W.t + l); W.at(s.last, () => { if (s.live) server(s, d); }); }, close: () => { W.at(Math.max(s.last, W.t + c.lag), () => W.gone(s)); } };
+        const s = { ws, client: c, live: false, last: 0, node: Math.floor(W.R() * 2) };
         c.socks.push(s);
         if (c.offline) W.at(W.t + 300, () => c.wake(() => ws.onclose?.())); else W.at(W.t + c.lag * 3, () => { s.live = true; c.wake(() => ws.onopen?.()); });
         return ws;
@@ -151,7 +157,7 @@ for (const [n, bots, lvl] of [[2, 4, 1], [6, 3, 2], [12, 2, 1]]) test(`${n} phon
   const lob = W.count; await W.run(20000); say(n, 'lobby messages a minute', (W.count - lob) * 3);
   // two too many, or a wrong code
   if (n === 12) { let why; W.client('x').net.join(code).catch(e => { why = e.code; }); await W.run(4000); assert.equal(why, 'full'); }
-  let bad; W.client('y').net.join('ZZZZ').catch(e => { bad = e.code; }); await W.run(3000); assert.equal(bad, 'notfound');
+  let bad; W.client('y').net.join('ZZZZ').catch(e => { bad = e.code; }); await W.run(6000); assert.equal(bad, 'notfound');
 
   // how well do the others look on my screen, and do the clocks agree?
   const err = [], late = [], skew = [];
@@ -180,8 +186,8 @@ for (const [n, bots, lvl] of [[2, 4, 1], [6, 3, 2], [12, 2, 1]]) test(`${n} phon
   for (const c of cs) if (c.meR.done) { const r = rows.find(q => q.id === c.id); if (r.done) assert.ok(Math.abs(r.time - c.meR.done) < 0.01); }
   const fixes = cs.map(c => c.fixes); assert.equal(fixes.reduce((a, b) => a + b, 0), 0, 'honest runners sent back: ' + JSON.stringify(H.net.stats.refs));
   const s = (W.t - t0) / 1000; err.sort((a, b) => a - b); skew.sort((a, b) => a - b);
-  say(n, `race ${s.toFixed(0)} s, ${W.count - c0} messages, ${((W.count - c0) / s).toFixed(1)}/s, worst 5 s ${W.peak.toFixed(1)}/s, ${H.net.stats.hz} Hz, delay ${(late.reduce((a, b) => a + b, 0) / late.length).toFixed(2)} s, place error median ${err[err.length >> 1].toFixed(2)} p95 ${err[err.length * 0.95 | 0].toFixed(2)} m, clocks apart p95 ${(skew[skew.length * 0.95 | 0] * 1000).toFixed(0)} ms`);
-  assert.ok(W.peak <= 100, 'over the limit of the free plan'); assert.ok(err[err.length >> 1] < 0.4); assert.ok(skew[skew.length * 0.95 | 0] < 0.06);
+  say(n, `race ${s.toFixed(0)} s, ${W.count - c0} messages, ${((W.count - c0) / s).toFixed(1)}/s, worst 5 s ${W.peak.toFixed(1)}/s at ${((W.peakAt - t0) / 1000).toFixed(0)} s, ${H.net.stats.hz} Hz, delay ${(late.reduce((a, b) => a + b, 0) / late.length).toFixed(2)} s, place error median ${err[err.length >> 1].toFixed(2)} p95 ${err[err.length * 0.95 | 0].toFixed(2)} m, clocks apart p95 ${(skew[skew.length * 0.95 | 0] * 1000).toFixed(0)} ms`);
+  assert.ok(W.peak <= W.perSecond, 'over the limit of the plan'); assert.ok(err[err.length >> 1] < 0.4); assert.ok(skew[skew.length * 0.95 | 0] < 0.06);
 
   cs.forEach(c => c.net.rematchVote());
   await W.until(() => cs.every(c => c.ev.starting.length === 2 && c.ev.rematch.length === 1), 5000, 'the rematch');
@@ -249,15 +255,21 @@ test('cheaters: teleport, speed, skipping, an impossible time', async () => {
 test('power-ups: two hands on one box, hits, and what you do not have', async () => {
   const W = makeWorld({ seed: 5, loss: 0.03 }), { cs } = await lobby(W, 3), [A, B, C] = cs;
   A.net.start({ bots: [] }); await W.until(() => A.net.clock() > 0.5, 9000);
-  const it = A.race.C.items[0], put = c => { c.cheat = p => Object.assign(p, { x: it.x + 0.5, y: it.y - 1, z: it.z, vx: 0, vz: 0, vy: 0, cp: 0, safe: 0 }); };
-  for (const c of cs) { c.meR.bot.react = 1e9; put(c); c.race.C.items[0].until = 1e9; }
-  // the referee knows no teleports, not even in a test: wait until everybody could have walked there
+  const N = A.race.C.nodes, it = A.race.C.items[0], far = p => Math.hypot(p.x - it.x, p.z - it.z), last = N.reduce((b, p, i) => (far(p) < far(N[b]) ? i : b), 0);
+  const put = c => { // along the course to the box, at a pace the referee believes
+    const q = { x: c.meR.x, y: c.meR.y, z: c.meR.z }, way = [...N.slice(0, last + 1), { x: it.x + 0.5, y: it.y - 1, z: it.z }];
+    c.cheat = p => {
+      const w = way[0], dx = w.x - q.x, dy = w.y - q.y, dz = w.z - q.z, l = Math.hypot(dx, dy, dz), k = Math.min(1, 0.15 / (l || 1));
+      q.x += dx * k; q.y += dy * k; q.z += dz * k; if (l < 0.15 && way.length > 1) way.shift();
+      Object.assign(p, q, { vx: 0, vz: 0, vy: 0, cp: 0, safe: 0, dead: 0, done: 0 });
+    };
+  };
+  for (const c of cs) { c.meR.bot.react = 1e9; put(c); for (const i of c.race.C.items) i.until = 1e9; }
   await W.run(16000); const n0 = cs.map(c => c.ev.event.length);
   for (const c of [B, C]) c.net.sendEvent('pick', { item: 0 });
   await W.run(1500);
   const got = cs.map((c, i) => c.ev.event.slice(n0[i]).filter(e => e.type === 'pick' && e.item === 0 && e.k));
   if (got[0].length) { agree(cs, c => c.ev.event.filter(e => e.type === 'pick' && e.k).map(e => [e.id, e.k])); assert.equal(got[0].length, 1); assert.equal(got[0][0].lost.length, 1); }
-  else say('nobody got near the box');
   const before = A.ev.event.length; C.net.sendEvent('hit', { to: 'u0' }); (got[0][0]?.id === 'u1' ? C : B).net.sendEvent('power', { k: 'whirl' }); B.net.sendEvent('nonsense', {});
   await W.run(1000); assert.equal(A.ev.event.slice(before).filter(e => e.type !== 'pick').length, 0, 'no slide, no tackle; no box, no power');
   assert.ok(got[0].length, 'somebody got the box');

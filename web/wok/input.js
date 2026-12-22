@@ -4,7 +4,8 @@
 import { icon } from './ui.js';
 
 const FORWARD = ['KeyW', 'ArrowUp'], BACK = ['KeyS', 'ArrowDown'], LEFT = ['KeyA', 'ArrowLeft'], RIGHT = ['KeyD', 'ArrowRight']; // by place, so ZQSD on azerty too
-const KEYS = { Space: 'jump', ControlLeft: 'slide', ControlRight: 'slide', KeyC: 'slide', KeyE: 'use', KeyF: 'use' };
+// no Ctrl: Ctrl+W closes the tab, and nothing can stop that
+const KEYS = { Space: 'jump', KeyC: 'slide', KeyE: 'use', KeyF: 'use' };
 const EMOTES = { KeyQ: 'dance', KeyR: 'wave' };
 const RING = 52, REACH = 1.28, DEAD = 0.14; // joystick: ring in px, where sprinting starts, and the still middle
 
@@ -56,7 +57,7 @@ export function createInput(root, canvas, settings = {}) {
     knob.style.transform = `translate(${dx}px,${dy}px)`;
     stick.classList.toggle('is-far', far);
   }
-  function stickEnd() { st = null; stick.classList.remove('is-on', 'is-far'); knob.style.transform = ''; }
+  function stickEnd() { st = null; stick.classList.remove('is-on', 'is-far'); stick.style.transform = ''; knob.style.transform = ''; }
 
   let slideAt = -9e9;
   function press(k, id) {

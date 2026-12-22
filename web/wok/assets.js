@@ -1,6 +1,7 @@
 // WOK WARS: the models made in Blender (art/wok) and the materials of the
 // large surfaces, which are built here from tiling PBR texture sets.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+const { gunzipSync } = THREE;
 
 const url = p => new URL(p, import.meta.url).href;
 // metres that one repeat of a texture covers
@@ -16,9 +17,15 @@ export async function loadAssets(onProgress = () => {}) {
     if (kind === 'c') t.colorSpace = THREE.SRGBColorSpace;
     tick(); res(t);
   }, undefined, () => { tick(); res(null); }));
+  // the models are gzipped GLB files (art/wok/pack.py)
+  const model = async name => {
+    const r = await fetch(url(`./assets/${name}.pack`)); if (!r.ok) throw new Error(`wok: ${name} ${r.status}`);
+    let b = new Uint8Array(await r.arrayBuffer()); tick(3);
+    if (b[0] === 0x1f && b[1] === 0x8b) b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : gunzipSync(b);
+    const g = await loader.parseAsync(b.buffer, ''); tick(); return g;
+  };
   const [kitchen, chef] = await Promise.all([
-    loader.loadAsync(url('./assets/kitchen.glb')).then(g => { tick(4); return g; }),
-    loader.loadAsync(url('./assets/chef.glb')).then(g => { tick(4); return g; }),
+    model('kitchen'), model('chef'),
     ...names.map(async k => { const [c, nn, r] = await Promise.all([one(k, 'c'), one(k, 'n'), one(k, 'r')]); tex[k] = { c, n: nn, r }; }),
   ]);
   const items = {};
