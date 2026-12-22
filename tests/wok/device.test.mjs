@@ -23,3 +23,10 @@ test('too many pixels: fewer of them until it is smooth', () => { const r = play
 test('much too heavy: the simpler picture, then sharp again', () => { const r = play({ px: 60, tiers: 2 }); assert.ok(r.low < 2 && r.fps > 58, JSON.stringify(r)); });
 test('a phone that saves its battery at 30 pictures a second stays sharp', () => { const r = play({ px: 5, hz: 30 }); assert.equal(r.v, 1); assert.ok(r.steps < 5); });
 test('it does not keep jumping between two sizes', () => { assert.ok(play({ px: 17, seconds: 300 }).steps < 8); });
+
+test('the help next to the buttons is for the first race only, also after a reload', async () => {
+  const kept = new Map(); globalThis.localStorage = { getItem: k => kept.get(k) ?? null, setItem: (k, v) => kept.set(k, String(v)), removeItem: k => kept.delete(k) };
+  const { createProfile } = await import('../../web/wok/profile.js');
+  createProfile().setSettings({ tutorialDone: true }); assert.equal(createProfile().settings.tutorialDone, true);
+  createProfile().setSettings({ quality: 'low' }); assert.equal(createProfile().settings.tutorialDone, true);
+});

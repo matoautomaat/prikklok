@@ -88,7 +88,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     const k = C.checkpoints[p.cp], b = !help && kind(p) && p.last; // mild: back to where you last stood
     p.x = b ? b.x : k.x + (W.R() - 0.5) * 3; p.y = (b || k).y + 1.2; p.z = (b || k).z; p.vx = p.vy = p.vz = 0; p.yaw = Math.atan2(k.fx, k.fz);
     if (!p.bot && !p.remote) p.back = 0.6; // the thumb is still pushing: first land
-    p.stun = 0; p.safe = 1.6; p.slide = 0; p.ground = null; p.node = k.node; p.nodeFor = -1; p.stuck = 0; p.jumps = 0; p.sticky = 0; p.slip = 0; p.dead = 0;
+    p.stun = 0; p.safe = b ? 2.4 : 1.6; p.calm = b ? 5 : 0; p.slide = 0; p.ground = null; p.node = k.node; p.nodeFor = -1; p.stuck = 0; p.jumps = 0; p.sticky = 0; p.slip = 0; p.dead = 0;
     emit('respawn', p, { help });
   }
 
@@ -121,7 +121,8 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
   function move(p, inp) {
     const dt = DT;
     if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) respawn(p); return; }
-    p.stun = less(p.stun); p.safe = less(p.safe); p.slide = less(p.slide); p.slideCd = less(p.slideCd); p.chili = less(p.chili); p.shield = less(p.shield);
+    p.calm = p.calm > 0 && !(p.back <= 0 && (inp.jump || Math.hypot(inp.x, inp.z) > 0.1)) ? less(p.calm) : 0; // back in the middle of it: look round first, nothing hits you until you go
+    p.stun = less(p.stun); if (!p.calm) p.safe = less(p.safe); p.slide = less(p.slide); p.slideCd = less(p.slideCd); p.chili = less(p.chili); p.shield = less(p.shield);
     p.sticky = less(p.sticky); p.whirl = less(p.whirl); p.slip = less(p.slip); p.climb = less(p.climb); p.buffer = less(p.buffer); p.emoteT = less(p.emoteT); p.back = less(p.back);
     if (W.clock < 0 || p.back > 0) inp = idle;
     if (p.stun > 0) inp = idle;
@@ -306,6 +307,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     let x, z; const l = p.last ||= { x: 0, y: 0, z: 0 };
     if (s.kind === 'cyl') { const dx = p.x - s.x, dz = p.z - s.z, k = Math.min(1, Math.max(0, s.r - 1.2) / (Math.hypot(dx, dz) || 1)); x = s.x + dx * k; z = s.z + dz * k; }
     else { const ex = Math.max(0, s.hx - 1.2), ez = Math.max(0, s.hz - 1.2); x = clamp(p.x, s.x - ex, s.x + ex); z = clamp(p.z, s.z - ez, s.z + ez); }
+    if (s.conv) z = s.z - Math.sign(s.conv[1]) * (s.hz - 1.2); // a belt: where it begins, or it carries you off before you have looked round
     l.x = x; l.z = z; l.y = probe(s, x, z).top;
   }
 

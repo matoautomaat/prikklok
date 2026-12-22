@@ -553,9 +553,8 @@ export function createNet({ url, key, me, transport, limits } = {}) {
       const q = K[s.cp]; if (!q) return 'checkpoint';
       const reach = 2.5 + far;
       if (Math.abs(s.x - q.x) > q.hx + reach || Math.abs(s.z - q.z) > q.hz + reach || (dt < 0.6 && Math.abs(s.y - q.y) > 5)) return 'checkpoint';
-      if (s.cp > r.cp + 2 && q.s - K[r.cp].s > FAST * dt + 12) return 'skipped';
     }
-    let under = false; for (const o of C.near(s.x, s.z)) if (o.cy < s.y + 4 && o.cy > s.y - 11) { under = true; break; }
+    let under = false; for (const o of C.near(s.x, s.z)) if ((o.kind === 'ramp' ? o.y0 : o.cy) < s.y + 4 && (o.kind === 'ramp' ? o.y1 : o.cy) > s.y - 11) { under = true; break; } // a stair counts from its foot to its top
     const air = under ? 0 : r.air + Math.min(dt, 1); if (air > 3.2) return 'fly';
     r.air = air; r.allow = Math.min(SLACK, allow - d);
     return null;

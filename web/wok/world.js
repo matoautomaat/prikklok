@@ -43,7 +43,8 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   sun.shadow.camera.near = 1; sun.shadow.camera.far = 120; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30 });
   scene.add(sun, sun.target, hemi);
-  scene.environment = N.env; scene.environmentIntensity = 0.9;
+  scene.environment = N.env; canvas.addEventListener('webglcontextrestored', () => { scene.environment = N.rebake(); }); // the phone took the graphics away for a while: that picture is gone
+  scene.environmentIntensity = 0.9;
   const sky = N.sky; scene.add(sky);
   function lamps() { sun.intensity = Q.lite ? 3.0 : 3.1; hemi.intensity = Q.lite ? 1.45 : 0.35; } // simple shading has no sky to reflect
 
@@ -85,7 +86,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   let packs = [];
   function pack(meshes, n, own = false) {
     const box = new THREE.Box3(); for (const m of meshes) { m.geometry.boundingBox || m.geometry.computeBoundingBox(); box.union(m.geometry.boundingBox); m.instanceMatrix = meshes[0].instanceMatrix; m.userData.own = own; G.add(m); }
-    const c = box.getCenter(new THREE.Vector3()), r = box.getSize(V).length() / 2, src = new Float32Array(n * 16), sph = new Float32Array(n * 4), P = { meshes, n, src, sph, dirty: true, hash: -1, cast: meshes[0].castShadow };
+    const c = box.getCenter(new THREE.Vector3()), r = box.getSize(V).length() / 2, src = new Float32Array(n * 16), sph = new Float32Array(n * 4), P = { meshes, n, src, sph, half: box.getSize(new THREE.Vector3()).multiplyScalar(0.5), dirty: true, hash: -1, cast: meshes[0].castShadow };
     meshes[0].instanceMatrix.setUsage(THREE.DynamicDrawUsage);
     P.set = (i, m) => {
       const e = m.elements, k = i * 4; src.set(e, i * 16);
@@ -114,6 +115,11 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     if (k) { out.clearUpdateRanges(); out.addUpdateRange(0, k * 16); out.needsUpdate = true; }
     for (const m of meshes) { m.count = k; m.visible = k > 0; }
   }
+  // how far a point (from the middle of thing i) is from the box round it
+  function near0({ src, half }, i, x, y, z) {
+    let q = 0; for (let k = 0; k < 3; k++) { const o = i * 16 + k * 4, a = src[o], b = src[o + 1], c = src[o + 2], l = Math.sqrt(a * a + b * b + c * c) || 1, v = Math.max(0, Math.abs(a * x + b * y + c * z) / l - (k ? k === 1 ? half.y : half.z : half.x) * l); q += v * v; }
+    return Math.sqrt(q);
+  }
   function cull() {
     camera.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
     const e = camera.position, tiny = Q.tiny, lx = now.x - e.x, ly = now.y + 0.9 - e.y, lz = now.z - e.z, ll = lx * lx + ly * ly + lz * lz || 1;
@@ -122,6 +128,8 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
       for (let i = 0; i < n; i++) {
         const q = i * 4, x = sph[q], y = sph[q + 1], z = sph[q + 2], r = sph[q + 3], d = Math.hypot(x - e.x, y - e.y, z - e.z);
         if (r < tiny * d || (!seen(x, y, z, r) && !(near && Math.hypot(x - now.x, z - now.z) < near + r))) continue;
+        if (behind && d < r + 1.4 && near0(P, i, e.x - x, e.y - y, e.z - z) < 1.4) continue; // right at the lens
+        if (P.roll && behind && z > now.z + 2 && d < r * 2.2 + 1) continue; // it rolled past you
         if (behind && r < 5 && y > now.y + 0.7 && d < 16) { // hangs or stands right between you and the camera: leave it out
           const u = ((x - e.x) * lx + (y - e.y) * ly + (z - e.z) * lz) / ll; if (d < r * 1.3 + 0.6 || u > -0.1 && u < 0.9 && Math.hypot(e.x + lx * u - x, e.y + ly * u - y, e.z + lz * u - z) < r * 0.75 + 0.2) continue;
         }
@@ -189,7 +197,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     { const l = K.map(k => [k.x + k.fx * (Math.abs(k.fx) > 0.5 ? k.hx : k.hz) * 0.62, k.y, k.z + k.fz * (Math.abs(k.fz) > 0.5 ? k.hz : k.hx) * 0.62, Math.atan2(-k.fx, -k.fz)]); const m = manyGeo(disc, D.arrow, l.length, { order: 1 }); l.forEach((q, i) => m.setMatrixAt(i, matrix(q[0], q[1] + 0.03, q[2], q[3], 2.3))); }
     { // two lanterns on bamboo at every checkpoint
       const l = []; for (const k of K.slice(1)) for (const s of [-1, 1]) { const w = (Math.abs(k.fx) > 0.5 ? k.hz : k.hx) - 0.35; l.push([k.x - k.fz * s * w, k.y, k.z + k.fx * s * w]); }
-      const m = many('lantern', l.length, { cast: true, receive: false }); l.forEach((q, i) => { m.set(i, matrix(q[0], q[1] + 4.35, q[2], 0, 0.42)); pole('cpole', A.mat('bamboo', { vertexColors: true }), 3, q[0], q[1] - 0.1, q[1] + 4.4, q[2], 0.13); }); m.done(); }
+      const m = many('lantern', l.length, { cast: true, receive: false }), stick = manyGeo(new THREE.CylinderGeometry(0.13, 0.135, 4.5, 8).translate(0, 2.15, 0), A.mat('bamboo'), l.length, { cast: true }); l.forEach((q, i) => { m.set(i, matrix(q[0], q[1] + 4.35, q[2], 0, 0.42)); stick.setMatrixAt(i, matrix(q[0], q[1], q[2])); }); m.done(); }
     S.coins = C.coins.length ? many('coin', C.coins.length, { cast: false }) : null;
     S.items = C.items.length ? many('powerbox', C.items.length, {}) : null;
     S.puddles = manyGeo(disc, D.soy, 48, { free: true, order: 2 }); S.puddles.count = 0;
@@ -220,7 +228,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   }
 
   // ------------------------------------------------------------ every frame
-  const cam = { yaw: Math.PI, pitch: 0.3, x: 0, y: 2, z: 0, floor: 0, manual: 0 };
+  const cam = { yaw: Math.PI, pitch: 0.3, x: 0, y: 2, z: 0, floor: 0, stood: 0, manual: 0 };
   const now = { x: 0, y: 0, z: 0 }, sunC = new THREE.Color(), ball = {};
   let frame = 0, realT = 0, hurt = 0;
 
@@ -277,7 +285,9 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     if (snap) { cam.yaw = Math.PI; cam.pitch = PITCH; cam.manual = 0; }
     else if (cam.manual <= 0 && !still) { cam.yaw += (Math.PI - cam.yaw) * ease(1.3, dt); cam.pitch += (PITCH - cam.pitch) * ease(1.3, dt); }
     // the height of the floor, not of the feet: a jump leaves the picture still
-    if (p.ground || p.y < cam.floor) cam.floor = p.y; else cam.floor = Math.max(cam.floor, p.y - 2.4);
+    // Nor does it dive after somebody who falls: under the route there is only wood in front of the lens.
+    if (p.ground || snap) cam.stood = p.y;
+    if (p.ground) cam.floor = p.y; else if (p.y < cam.floor) cam.floor = Math.max(p.y, cam.stood - 1); else cam.floor = Math.max(cam.floor, p.y - 2.4);
     if (snap) { cam.x = p.x; cam.y = p.y; cam.z = p.z; cam.floor = p.y; }
     cam.x += (p.x - cam.x) * ease(7, dt); cam.z += (p.z - cam.z) * ease(10, dt); cam.y += (cam.floor - cam.y) * ease(cam.y - cam.floor > 3 ? 7 : 4.5, dt);
     now.x = cam.x; now.y = cam.y; now.z = cam.z; behind = true;

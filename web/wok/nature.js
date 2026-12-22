@@ -70,7 +70,7 @@ export async function loadNature(renderer, { url = HERE, onTick = () => {} } = {
   ball.renderOrder = 5; /* after everything solid: only where nothing stands before it */ ball.frustumCulled = false; ball.name = 'sky';
 
   // what shiny things reflect
-  const env = (() => { const s = new THREE.Scene(), m = skyShader(true), b = new THREE.Mesh(ballGeo, m); b.scale.setScalar(0.05); s.add(b); const g = new THREE.PMREMGenerator(renderer), rt = g.fromScene(s, 0.012); g.dispose(); m.dispose(); return rt; })();
+  const bake = () => { const s = new THREE.Scene(), m = skyShader(true), b = new THREE.Mesh(ballGeo, m); b.scale.setScalar(0.05); s.add(b); const g = new THREE.PMREMGenerator(renderer), rt = g.fromScene(s, 0.012); g.dispose(); m.dispose(); return rt; }; let env = bake();
 
   // ------------------------------------------------------------ the ground
   // aG: [more of the second ground, steep, light, mist]   aH: [place in a terrace step 0..1, water on it, wet]
@@ -242,7 +242,7 @@ export async function loadNature(renderer, { url = HERE, onTick = () => {} } = {
   puffMat.name = 'puffs';
 
   return {
-    env: env.texture, sky: ball, ground, water, leaf, stone: (lite, plain, big) => ground(lite, plain, big ? 2 : 1), clouds: cloudMat, puffs: puffMat, spots: mac, uniforms: U, haze, fogOf, sunOf, ambOf,
+    env: env.texture, rebake() { env = bake(); return env.texture; }, sky: ball, ground, water, leaf, stone: (lite, plain, big) => ground(lite, plain, big ? 2 : 1), clouds: cloudMat, puffs: puffMat, spots: mac, uniforms: U, haze, fogOf, sunOf, ambOf,
     // where the zones of this course begin and end
     land(C) { zb.value = [1, 2, 3, 4, 5].map(k => C.zones.find(z => z.k === k)?.z1 ?? -1e5); },
     setTime(t) { wt.value = t % 3600; },

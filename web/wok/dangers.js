@@ -60,7 +60,7 @@ export function buildDangers({ C, Q, A, G, D, fx, disc, many, manyGeo, matrix, k
   // --- what rolls down
   const balls = kinds('ball').map(h => ({ h, k: h.look, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(h.id * 1.7, h.id * 2.3, h.id * 0.9)), snow: h.look === 'snowball', stone: h.look === 'boulder', on: false, falls: false, x: 0, y: 0, z: 0, lit: false }));
   balls.forEach((b, i) => { b.spot = drops.length + i; });
-  const looks = [...new Set(balls.map(b => b.k))].map(k => { const l = balls.filter(b => b.k === k); return { l, m: many(k, l.length, {}) }; });
+  const looks = [...new Set(balls.map(b => b.k))].map(k => { const l = balls.filter(b => b.k === k); const m = many(k, l.length, {}); m.roll = true; return { l, m }; });
   const blobs = balls.length && manyGeo(disc, D.blob, balls.length, { order: 1, free: true });
   if (blobs) blobs.count = 0;
 
@@ -231,7 +231,7 @@ export function buildDangers({ C, Q, A, G, D, fx, disc, many, manyGeo, matrix, k
 // The cloth of a flag: it hangs down without wind, and stands out to the side it
 // blows to. instanceColor.r: the wind, 0..1 with 0.5 for none; .g: its own rhythm.
 function flagStuff(A, clock) {
-  const m = new THREE.MeshLambertMaterial({ map: A.mat('cloth').map, side: THREE.DoubleSide, name: 'windflag' });
+  const m = new THREE.MeshLambertMaterial({ map: A.mat('cloth').map || new THREE.Texture(), side: THREE.DoubleSide, name: 'windflag' });
   m.onBeforeCompile = s => {
     s.uniforms.ft = clock;
     s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nuniform float ft; varying vec2 vF;').replace('#include <color_vertex>', '').replace('#include <beginnormal_vertex>', `

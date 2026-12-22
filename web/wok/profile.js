@@ -149,7 +149,7 @@ export function createProfile(userId) {
     getGhost(k) { return ghosts[k] ?? read(gkey(k)); },
     setGhost(k, str) { ghosts[k] = String(str); return write(gkey(k), String(str)); },
     // d.settings stays the same object, so whoever holds it sees the change
-    setSettings(patch) { Object.assign(d.settings, clean({ settings: { ...d.settings, ...patch } }).settings); save(); return d.settings; },
+    setSettings(patch) { Object.assign(d.settings, clean({ route: ROUTE, settings: { ...d.settings, ...patch } }).settings); save(); return d.settings; },
     reset() {
       try { for (const k of Object.keys(localStorage)) if (k.startsWith(key + '.ghost.')) localStorage.removeItem(k); } catch { /* fine */ }
       for (const k of Object.keys(ghosts)) delete ghosts[k];

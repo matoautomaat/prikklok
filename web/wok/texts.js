@@ -210,6 +210,7 @@ const S = {
   'quality.medium': ['Middel', '中'],
   'quality.low': ['Snel', '流畅'],
   invertY: ['Kijken omkeren', '反转上下视角'],
+  helped: ['Verder gezet: +10 s', '帮你往前送了一段：+10 秒'],
   tutorialAgain: ['Hulp bij de knoppen', '按钮提示'],
   tutorialSet: ['Je ziet de hulp in je volgende race', '下一局会显示按钮提示'],
 

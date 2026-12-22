@@ -371,6 +371,6 @@ export function buildRoute({ C, Q = {}, A, kit }) {
   // the last terrace: dark red boards, and a carpet to the gate
   function terrace(o, sf) {
     deck(o, sf); const { s, hx, hz } = o, f = heap('carpet'), w = 2.2, y = 0.016, t = f.size, c = dim(WHITE, 1);
-    f.uvquad([[-w, y, hz - 0.1], [w, y, hz - 0.1], [w, y, -hz + 0.1], [-w, y, -hz + 0.1]], [0, 1, 0], c, [[0, 0], [1, 0], [1, (hz * 2 - 0.2) / t], [0, (hz * 2 - 0.2) / t]]); f.done(s.x, o.y, s.z, o.yaw);
+    f.uvquad([[-w, y, hz - 0.5], [w, y, hz - 0.5], [w, y, -hz + 0.1], [-w, y, -hz + 0.1]], [0, 1, 0], c, [[0, 0], [1, 0], [1, (hz * 2 - 0.2) / t], [0, (hz * 2 - 0.2) / t]]); f.done(s.x, o.y, s.z, o.yaw);
   }
 }

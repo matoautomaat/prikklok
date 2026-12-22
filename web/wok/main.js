@@ -41,6 +41,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
   let G = null; // the race being played
   let mode = 'load', paused = false, spin = 0, preview = null, auto = 'medium', pace = null;
   let net = null;
+  let stopList = null, inRoom = false, players = [], late = null; // late: the race that was already running when you came in
   const myLook = () => ({ ...lookFromAvatar(me.avatar, avatarColors), ...profile.look() });
   const nameOf = (me.name || '').trim().split(/\s+/)[0]; // colleagues see a first name
   const netId = 'p' + Array.from(crypto.getRandomValues(new Uint8Array(9)), b => (b % 36).toString(36)).join(''); // and never who you are in the app
@@ -71,10 +72,11 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
   const touch = matchMedia('(pointer: coarse)').matches;
   await new Promise(r => setTimeout(r, 30)); // let the loading screen appear first
   auto = deviceTier(touch); // measured: a good computer gets the rich picture, a phone the light one
+  let failed = false; // what is still on its way then may not bring the loading screen back
   try {
-    world = await createWorld(canvas, { quality: set.quality === 'auto' ? auto : set.quality, onProgress: v => ui.loading(v * 0.95) });
+    world = await createWorld(canvas, { quality: set.quality === 'auto' ? auto : set.quality, onProgress: v => { if (!failed) ui.loading(v * 0.95); } });
   } catch (e) {
-    console.error(e);
+    console.error(e); failed = true; ui.loading(null);
     ui.message(t('errTitle'), t('errText'), [{ label: t('back'), kind: 'gold', do: () => close() }]);
     return { close };
   }
@@ -166,7 +168,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
         case 'hit': audio.play('hit', o); audio.play('yelp', { ...o, vol: o.vol * 0.8, pitch: 0.85 + (e.id.length * 7 + e.id.charCodeAt(e.id.length - 1)) % 5 * 0.1 }); if (!far) fx.hit(e.x, e.y + 0.8, e.z); if (isMe) { world.hurt(); ui.hurt(); vibrate(40); } break;
         case 'splash': audio.play('splash', o); if (!far) fx.splash(e.x, e.y, e.z, world.splashColors[e.zone] || world.splashColors[3]); if (isMe) vibrate(30); break;
         case 'swept': audio.play('swept', o); if (!far) fx.dust(e.x, e.y + 0.3, e.z, 14, ['#FFFFFF', '#D8C7A8']); break;
-        case 'respawn': if (isMe) { audio.play('respawn'); if (Math.hypot(p.x - world.cam.x, p.z - world.cam.z) > 6) G.snap = true; } if (!far) fx.sparkle(e.x, e.y + 0.6, e.z, ['#BFF7DD', '#FFFFFF'], 12); break;
+        case 'respawn': if (isMe) { audio.play('respawn'); if (Math.hypot(p.x - world.cam.x, p.z - world.cam.z) > 6) G.snap = true; if (e.help && W.timed) ui.toast(t('helped')); } if (!far) fx.sparkle(e.x, e.y + 0.6, e.z, ['#BFF7DD', '#FFFFFF'], 12); break;
         case 'check': if (isMe && G.me === p) { audio.play('check'); for (; G.passed < e.cp;) world.passed(++G.passed); fx.sparkle(e.x, e.y + 0.6, e.z, ['#8FF0C4', '#FFFFFF'], 14); } break;
         case 'coin': audio.play('coin'); fx.sparkle(e.x, e.y + 1, e.z); break;
         case 'pick': audio.play('pick', o); if (!far) fx.sparkle(e.x, e.y + 1, e.z, ['#FF8A5C', '#FFE27A'], 12); break;
@@ -339,7 +341,6 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
   function spectate(d) { const l = G.W.runners.filter(q => !q.left && (!q.done || q === G.watch)); if (!l.length) return; G.watch = l[(l.indexOf(G.watch) + d + l.length) % l.length]; G.snap = true; ui.spectate({ name: G.watch.name || nameOf }); }
 
   // ------------------------------------------------------------ together
-  let stopList = null, inRoom = false, players = [], late = null; // late: the race that was already running when you came in
   const errText = e => { const k = 'err.' + (e?.code || 'offline'); return t.has(k) ? t(k) : t('err.offline'); };
   function openRooms(error = null) {
     if (!netCfg) return menu();

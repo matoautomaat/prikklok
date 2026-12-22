@@ -80,7 +80,7 @@ export async function loadAssets(onProgress = () => {}, tier = 'high') {
     const g = await loader.parseAsync(b.buffer, ''); tick(); return g;
   };
   const [kitchen, chef, mountain, dangers] = await Promise.all([
-    model('kitchen'), model('chef'), model('mountain'), model('dangers').catch(() => null),
+    model('kitchen'), model('chef'), model('mountain'), model('dangers'),
     ...names.flatMap(k => [...WANT[tier](k)].map(q => one(k, q))),
   ]);
   const items = {};
