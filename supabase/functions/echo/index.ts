@@ -1,0 +1,33 @@
+// Wolkentuin with creatures (docs/ECHO-ISLES.md): the app asks, the rules decide. Called by the app with
+// { token, action, args }; server.js does the work. The files in rules/ are copies of web/sky/echo/rules:
+// change them there and run `node tests/echo/copy.mjs`. Tables: supabase/echo.sql.
+import postgres from 'npm:postgres@3.4.5';
+import { makeEcho, sayNo, MAX_BODY } from './server.js';
+
+const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 3 });
+const echo = makeEcho({ sql });
+
+const CORS = {
+  'Access-Control-Allow-Origin': '*',
+  'Access-Control-Allow-Headers': 'content-type, apikey, authorization, x-client-info',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
+};
+const reply = (status: number, body: unknown) =>
+  new Response(JSON.stringify(body), { status, headers: { ...CORS, 'Content-Type': 'application/json' } });
+
+Deno.serve(async (req: Request) => {
+  if (req.method === 'OPTIONS') return new Response('ok', { headers: CORS });
+  if (req.method !== 'POST') return reply(405, { message: 'Use POST.' });
+  let body;
+  try {
+    const text = await req.text();
+    if (text.length > MAX_BODY) return reply(413, { code: 'bad', message: 'bad' });
+    body = JSON.parse(text);
+  } catch { return reply(400, { message: 'Send JSON.' }); }
+  try {
+    return reply(200, await echo(body ?? {}));
+  } catch (e) {
+    const no = sayNo(e);
+    return reply(no.status, no.body);
+  }
+});

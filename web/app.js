@@ -3976,9 +3976,9 @@ async function openRush() {
 
 /* -------------------------------------------------------- CLOUD GARDEN */
 
-// The platform game (web/sky): run, jump and glide through a garden in the
-// clouds. Full screen at #sky. Best times, finds and clothes stay on this
-// device; it sends nothing to anybody and knows nothing about work.
+// The adventure game (web/sky): walk through a world of floating islands and
+// make friends with its creatures. Full screen at #sky. What you collect is kept
+// per person by the edge function 'echo'; it knows nothing about work or hours.
 // First only the owner sees it, to try it on a real phone. Set only to null to open it for everyone.
 const Sky = { quit: null, only: ['76d13866-a446-41ed-b76b-08636fb9df7b'] };
 const playsSky = () => playsRush() && (!Sky.only || Sky.only.includes(S.me.id));
@@ -3986,7 +3986,7 @@ function skyButton() {
   if (!playsSky()) return '';
   return `<button type="button" class="rank-game sky-game" data-go="sky">
       <span class="remind-icon" aria-hidden="true">${ICONS.sky}</span>
-      <span class="rank-quiz-text"><strong>${T('Wolkentuin', '云上花园', 'Felhőkert', 'Jardin des nuages')}</strong><span>${T('Ren, spring en zweef door een tuin boven de wolken.', '在云端的花园里奔跑、跳跃、滑翔。', 'Fuss, ugorj és siklj egy kertben a felhők felett.', 'Cours, saute et plane dans un jardin au-dessus des nuages.')}</span></span>
+      <span class="rank-quiz-text"><strong>${T('Wolkentuin', '云上花园', 'Felhőkert', 'Jardin des nuages')}</strong><span>${T('Ontdek zwevende eilanden en word vrienden met wie er woont.', '探索空中群岛，和岛上的生灵做朋友。', 'Fedezd fel a lebegő szigeteket, és barátkozz össze a lakóikkal.', 'Explore des îles flottantes et deviens ami avec leurs créatures.')}</span></span>
       <span class="pill accent">${T('Spelen', '开始', 'Játék', 'Jouer')}</span></button>`;
 }
 async function openSky() {
@@ -4008,7 +4008,7 @@ async function openSky() {
   try {
     await skyStyles();
     const mod = await import('./sky/main.js');
-    game = await mod.start({ root, lang: ui(), me: { id: S.me.id }, onExit: quit });
+    game = await mod.start({ root, lang: ui(), me: { id: S.me.id }, onExit: quit, call: echoCall });
     if (!root.isConnected) game.close(); // went back while it was loading
   } catch (e) {
     console.error(e);
@@ -4016,6 +4016,7 @@ async function openSky() {
     quit();
   }
 }
+const echoCall = (action, args = {}) => rpc('echo', { token: S.token, action, args }, { auth: false, path: '/functions/v1/echo' });
 const skyStyles = () => new Promise(res => {
   if ($('#sky-css')) return res();
   document.head.append(Object.assign(document.createElement('link'), { id: 'sky-css', rel: 'stylesheet', href: 'sky/sky.css', onload: res, onerror: res }));

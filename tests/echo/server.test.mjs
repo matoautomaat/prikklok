@@ -1,0 +1,198 @@
+// ECHO ISLES: supabase/echo.sql and the Edge Function on a real Postgres of their own (started here, on its own port, thrown
+// away afterwards; nothing online is touched). The rest of Prikklok's database is a small stand-in: staff and current_staff.
+//   POSTGRES_JS=<folder of postgres@3.4.5>/src/index.js node --test tests/echo/server.test.mjs
+// Without the postgres package or the programs of Postgres it skips itself.
+import test, { before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn, execFileSync } from 'node:child_process';
+import { existsSync, mkdtempSync, readFileSync, readdirSync, rmSync } from 'node:fs';
+import { createServer } from 'node:net';
+import { registerHooks } from 'node:module';
+import { tmpdir } from 'node:os';
+import { join } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { makeDb } from '../../supabase/functions/echo/db.js';
+import { makeEcho, sayNo, MAX_BODY } from '../../supabase/functions/echo/server.js';
+import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js';
+import { memoryDb } from '../../web/sky/echo/rules/memory.js';
+import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
+import { rng } from '../../web/sky/echo/rules/rand.js';
+import { HOMES, FINDS, SPOTS } from '../../web/sky/echo/rules/homes.js';
+
+const LIB = '/usr/lib/postgresql', BIN = existsSync(LIB) ? join(LIB, readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : '';
+const js = process.env.POSTGRES_JS ? pathToFileURL(process.env.POSTGRES_JS).href : 'postgres', postgres = (await import(js).catch(() => null))?.default;
+const skip = !postgres ? 'the postgres package is not here (POSTGRES_JS)' : !BIN ? 'no Postgres here' : false;
+const SQL = readFileSync(new URL('../../supabase/echo.sql', import.meta.url), 'utf8');
+const code = c => e => { assert.equal(e.code, c, e.stack); return true; };
+
+// Postgres does not want to be root: as root it runs in a user namespace of its own, so the folder needs no other rights
+const as = (cmd, args) => (process.getuid() ? [cmd, args] : ['unshare', ['--user', '--map-user=1000', '--map-group=1000', cmd, ...args]]);
+const S = {}; // who is who
+let dir, server, sql, echo;
+before(async () => {
+  if (skip) return;
+  dir = mkdtempSync(join(tmpdir(), 'echo-pg-'));
+  const port = await new Promise(ok => { const s = createServer().listen(0, '127.0.0.1', () => { const p = s.address().port; s.close(() => ok(p)); }); });
+  execFileSync(...as(join(BIN, 'initdb'), ['-D', join(dir, 'data'), '-U', 'postgres', '-A', 'trust', '--no-sync']), { stdio: 'ignore' });
+  server = spawn(...as(join(BIN, 'postgres'), ['-D', join(dir, 'data'), '-p', String(port), '-h', '127.0.0.1', '-k', '', '-F']), { stdio: 'ignore' });
+  S.url = `postgres://postgres@127.0.0.1:${port}/postgres`;
+  sql = postgres(S.url, { prepare: false, max: 12, onnotice() {} });
+  for (let n = 0; ; n++) try { await sql`select 1`; break; } catch (e) { if (n > 80) throw e; await new Promise(r => setTimeout(r, 100)); }
+  await sql.unsafe(`
+    create role anon; create role authenticated;
+    alter default privileges in schema public grant all on tables to anon, authenticated; -- as Supabase does
+    create schema app_private;
+    create table public.staff (id uuid primary key default gen_random_uuid(), name text not null, active boolean not null default true, view_only boolean not null default false, token text);
+    create function app_private.current_staff(p_token text) returns public.staff language plpgsql stable as $$
+    declare v public.staff;
+    begin
+      select * into v from public.staff where token = p_token and active;
+      if not found then raise exception using message = 'Your sign-in has expired. Please sign in again.', errcode = '28000'; end if;
+      if v.view_only then raise exception using message = 'This account can only look at the overview.', errcode = 'P0001'; end if;
+      return v;
+    end $$;`);
+  await sql.unsafe(SQL); await sql.unsafe(SQL); // twice does no harm
+  echo = makeEcho({ sql });
+  for (const [k, name] of Object.entries({ an: 'An Janssens', bo: 'Bo de Wit', cy: 'Cy Peeters', di: 'Di Maes', el: 'El Claes', fa: 'Fa Smet' })) S[k] = (await sql`insert into public.staff (name, token, view_only) values (${name}, ${k}, ${k === 'fa'}) returning id`)[0].id;
+});
+after(async () => {
+  await sql?.end({ timeout: 2 });
+  if (server) { const gone = new Promise(r => server.once('exit', r)); server.kill('SIGINT'); await gone; }
+  if (dir) rmSync(dir, { recursive: true, force: true });
+});
+const T = (name, fn) => test(name, { skip }, fn);
+
+// one player with the rules on a db; time and dice are ours, so it can be played again somewhere else
+function player(db, staff, { seed = 7, at = 1.76e12 } = {}) {
+  const core = createCore(db), R = rng(seed);
+  const P = { now: at, state: emptyState(), n: 0, async do(action, args = {}, wait = 4000) {
+    P.now += wait;
+    const a = await core.run({ staff, action, args: { rid: `rid-${seed}-${P.n++}`, ...args }, now: P.now, roll: R });
+    P.state = applyAnswer(P.state, a);
+    return a;
+  } };
+  return P;
+}
+const wilds = (P, f = () => true) => wildsAt(P.now + 4000, HOMES).filter(w => !P.state.gone.includes(w.id) && f(w));
+const common = w => ['vonkel', 'porsela', 'bambas', 'mosso', 'vliero'].includes(w.species);
+async function visit(P) { // a whole visit, every action in it; -> the answers
+  const out = [], go = async (...x) => { const a = await P.do(...x); out.push(a); return a; };
+  await go('hello'); await go('start', { species: 'vonkel' });
+  for (let n = 0; n < 3; n++) await go('befriend', { wild: wilds(P, common)[0].id, taps: [40, -60, 90] });
+  await go('gather', { ids: FINDS.slice(0, 14).map(f => f.id) });
+  const ids = P.state.creatures.map(c => c.id);
+  await go('team', { fight: ids.slice(0, 3), walk: ids.slice(1, 3) });
+  await go('feed', { id: ids[0], n: 2 }); await go('pet', { id: ids[1] });
+  const s = await go('spar', { wild: wilds(P)[0].id }); await go('duelEnd', { duel: s.duel, acts: [] });
+  for (const vs of ['meadow1', 'grove1']) { const d = await go('duel', { vs }); await go('duelEnd', { duel: d.duel, acts: [[90, 0]] }, 40000); }
+  await go('wonder', { id: 'giant' }); await go('share', { on: true });
+  await go('place', { spot: SPOTS[0].id, item: P.state.things[0] ?? null });
+  if (P.state.creatures.length > 3) await go('release', { id: P.state.creatures.at(-1).id });
+  await go('rivals'); await go('hello');
+  return out;
+}
+
+T('echo.sql only adds, and nobody but the function can reach the tables', async () => {
+  const words = SQL.replace(/--.*$/gm, '').toLowerCase();
+  assert.doesNotMatch(words, /\bdrop\b|\btruncate\b|\bdelete\s+from\b|\bupdate\b|\bgrant\b/);
+  for (const m of words.matchAll(/alter table (\S+)/g)) assert.match(m[1], /^public\.echo_/);
+  const t = await sql`select relname, relrowsecurity as rls from pg_class where relname in ('echo_players', 'echo_creatures', 'echo_duels') order by 1`;
+  assert.deepEqual(t.map(r => [r.relname, r.rls]), [['echo_creatures', true], ['echo_duels', true], ['echo_players', true]]);
+  assert.equal((await sql`select count(*)::int as n from pg_policies where tablename like 'echo_%'`)[0].n, 0);
+  for (const role of ['anon', 'authenticated']) for (const table of ['echo_players', 'echo_creatures', 'echo_duels']) for (const what of ['select', 'insert', 'update', 'delete', 'truncate'])
+    assert.equal((await sql`select has_table_privilege(${role}, ${'public.' + table}, ${what}) as may`)[0].may, false, `${role} ${what} ${table}`);
+  await assert.rejects(sql.begin(async q => { await q.unsafe('set local role anon'); await q`select * from public.echo_players`; }), code('42501'));
+});
+
+T('who is not signed in, or may only look, gets nothing and leaves nothing', async () => {
+  for (const token of ['wrong', '', undefined, 7, { a: 1 }]) await assert.rejects(echo({ token, action: 'hello' }), code('28000'));
+  await assert.rejects(echo({ token: 'fa', action: 'hello' }), code('P0001'));
+  await assert.rejects(echo({ token: 'an', action: 'constructor' }), code('bad')); await assert.rejects(echo({ token: 'an' }), code('bad')); await assert.rejects(echo(), code('28000'));
+  assert.equal((await sql`select count(*)::int as n from public.echo_players`)[0].n, 0);
+});
+
+T('a whole visit gives the same answers on Postgres as in memory', async () => {
+  const words = list => { const seen = new Map(); return JSON.parse(JSON.stringify(list).replace(/"(c\d+|d\d+|[0-9a-f]{8}-[0-9a-f-]{27})"/g, (m, id) => { if (!seen.has(id)) seen.set(id, `"#${seen.size}"`); return seen.get(id); })); };
+  const A = player(memoryDb(), 'me'), B = player(makeDb(sql), S.an), t0 = performance.now(), b = await visit(B), took = (performance.now() - t0) / b.length, a = await visit(A);
+  assert.ok(b.length > 18); assert.deepEqual(words(b), words(a)); assert.deepEqual(words([B.state]), words([A.state]));
+  const [row] = await sql`select rev, share, fight, data from public.echo_players where staff_id = ${S.an}`;
+  assert.equal(row.rev, B.state.rev); assert.equal(row.share, true); assert.deepEqual(row.fight, B.state.team.fight);
+  assert.equal(B.state.rev, b.length); console.log(`# ${took.toFixed(1)} ms per call`);
+  // a new phone sees the same
+  const again = await player(makeDb(sql), S.an, { at: B.now }).do('hello');
+  assert.deepEqual(again.creatures, B.state.creatures); assert.deepEqual(again.team, B.state.team);
+  // set free: gone from the game, still in the table
+  const [left] = await sql`select count(*)::int as n from public.echo_creatures where staff_id = ${S.an} and left_at is not null`;
+  assert.equal(left.n, b.some(x => x.left) ? 1 : 0);
+});
+
+T('the same call again, or many at the same moment, never counts twice', async () => {
+  const P = player(makeDb(sql), S.bo, { seed: 11 }), core = createCore(makeDb(sql)), at = () => (P.now += 1000);
+  await P.do('start', { species: 'bambas' });
+  const find = FINDS.find(f => f.kind === 'crystal').id, before = P.state.bag.crystals;
+  const got = await Promise.all(Array.from({ length: 8 }, (_, i) => core.run({ staff: S.bo, action: 'gather', args: { ids: [find], rid: 'many-' + i }, now: at() })));
+  assert.equal(got.reduce((n, a) => n + a.found.length, 0), 1);
+  const same = await Promise.all(Array.from({ length: 6 }, () => core.run({ staff: S.bo, action: 'feed', args: { id: P.state.creatures[0].id, n: 2, rid: 'feed-same' }, now: at() })));
+  assert.equal(same.at(-1).bag.dumplings, P.state.bag.dumplings - 2); assert.equal(Math.max(...same.map(a => a.bag.crystals)), before + 1);
+  const eat = await Promise.allSettled(Array.from({ length: 6 }, (_, i) => core.run({ staff: S.bo, action: 'feed', args: { id: P.state.creatures[0].id, n: 1, rid: 'eat-' + i }, now: at() })));
+  assert.equal(eat.filter(r => r.status === 'fulfilled').length, 2); assert.ok(eat.filter(r => r.status === 'rejected').every(r => r.reason.code === 'no_dumplings'));
+  for (let n = 0; n < 2; n++) await P.do('befriend', { wild: wilds(P, common)[0].id, taps: [0, 0, 0] });
+  const d = await P.do('duel', { vs: 'meadow1' }), xp = async () => (await sql`select sum(level * 1000 + xp)::int as n from public.echo_creatures where staff_id = ${S.bo}`)[0].n;
+  const ends = await Promise.all(Array.from({ length: 5 }, (_, i) => core.run({ staff: S.bo, action: 'duelEnd', args: { duel: d.duel, acts: [], rid: 'end-' + i }, now: at() })));
+  assert.equal(ends.filter(a => !a.again).length, 1); assert.equal(new Set(ends.map(a => a.won)).size, 1);
+  const was = await xp(); await core.run({ staff: S.bo, action: 'duelEnd', args: { duel: d.duel, acts: [] }, now: at() }); assert.equal(await xp(), was);
+});
+
+T('when it goes wrong halfway nothing has happened', async () => {
+  const P = player(makeDb(sql), S.cy, { seed: 5 }); await P.do('start', { species: 'porsela' });
+  const all = async () => JSON.stringify([await sql`select data, rev from public.echo_players where staff_id = ${S.cy}`, await sql`select * from public.echo_creatures where staff_id = ${S.cy}`]), was = await all();
+  const real = makeDb(sql), broken = { tx: (staff, fn) => real.tx(staff, t => fn({ ...t, savePlayer: async () => { throw Error('cable pulled out'); } })) };
+  await assert.rejects(player(broken, S.cy, { seed: 6, at: P.now }).do('befriend', { wild: wilds(P, common)[0].id, taps: [] }), /cable/);
+  await assert.rejects(P.do('feed', { id: P.state.creatures[0].id, n: 40 }), code('no_dumplings'));
+  assert.equal(await all(), was);
+});
+
+T('colleagues: only who said yes, a first name and a team, and nobody touches what is somebody else\'s', async () => {
+  const C = player(makeDb(sql), S.cy, { seed: 21, at: 1.7601e12 }), D = player(makeDb(sql), S.di, { seed: 22, at: 1.7601e12 });
+  await D.do('start', { species: 'bambas' });
+  for (const P of [C, D]) { await P.do('hello'); for (let n = 0; P.state.creatures.length < 3 && n < 6; n++) await P.do('befriend', { wild: wilds(P, common)[0].id, taps: [0, 0, 0] }); assert.equal(P.state.creatures.length, 3); }
+  const seen = async () => (await D.do('rivals')).rivals;
+  assert.ok(!(await seen()).some(r => r.name === 'Cy')); await assert.rejects(D.do('duel', { vs: 'r:' + S.cy }), code('gone')); // off until she says yes
+  await C.do('share', { on: true });
+  const r = (await seen()).find(x => x.name === 'Cy');
+  assert.deepEqual(Object.keys(r).sort(), ['done', 'id', 'name', 'team']); assert.equal(r.team.length, 3); assert.deepEqual(Object.keys(r.team[0]).sort(), ['hue', 'level', 'species', 'stage', 'temper']);
+  assert.deepEqual(r.team.map(c => c.species), C.state.team.fight.map(id => C.state.creatures.find(c => c.id === id).species)); // in her order
+  assert.ok(!JSON.stringify(await seen()).includes('Peeters')); assert.ok(!(await seen()).some(x => x.name === 'Di'));
+  const d = await D.do('duel', { vs: r.id }); assert.ok([...d.a, ...d.b].every(c => c.level === d.a[0].level));
+  await assert.rejects(C.do('duelEnd', { duel: d.duel, acts: [] }), code('gone')); // that battle is not hers
+  await assert.rejects(C.do('release', { id: D.state.creatures[0].id }), code('not_yours')); await assert.rejects(C.do('feed', { id: D.state.creatures[0].id }), code('not_yours'));
+  await D.do('duelEnd', { duel: d.duel, acts: [] }, 40000);
+  C.now = D.now; const h = await C.do('hello'); assert.deepEqual(h.visits, { n: 1, got: { dumplings: 1 } }); assert.equal((await C.do('hello')).visits, undefined);
+  for (const vs of ['r:nobody', 'r:' + S.el, "r:' or 1=1 --", 'r:' + S.di]) await assert.rejects(D.do('duel', { vs }), code('gone'));
+  await assert.rejects(D.do('duelEnd', { duel: 'nonsense', acts: [] }), code('gone'));
+  await sql`update public.staff set active = false where id = ${S.cy}`; assert.ok(!(await seen()).some(x => x.name === 'Cy')); // no longer works here
+});
+
+T('the web address: index.ts itself, with the errors the app understands', async () => {
+  let serve; const made = [];
+  globalThis.Deno = { env: { get: k => (k === 'SUPABASE_DB_URL' ? S.url : undefined) }, serve: f => { serve = f; } };
+  globalThis.__pg = (url, o) => { const q = postgres(url, o); made.push(q); return q; };
+  const hooks = registerHooks({ resolve: (s, c, next) => (s === 'npm:postgres@3.4.5' ? { url: 'data:text/javascript,export default (...a) => globalThis.__pg(...a)', shortCircuit: true } : next(s, c)) });
+  await import('../../supabase/functions/echo/index.ts'); hooks.deregister();
+  const post = async (body, o = {}) => { const r = await serve(new Request('http://x/echo', { method: 'POST', body: typeof body === 'string' ? body : JSON.stringify(body), ...o })); return { status: r.status, body: await r.json(), cors: r.headers.get('access-control-allow-origin') }; };
+  try {
+    assert.equal((await serve(new Request('http://x/echo', { method: 'OPTIONS' }))).headers.get('access-control-allow-methods'), 'POST, OPTIONS');
+    assert.equal((await serve(new Request('http://x/echo'))).status, 405);
+    const hi = await post({ token: 'el', action: 'hello' }); assert.equal(hi.status, 200); assert.equal(hi.cors, '*'); assert.equal(hi.body.started, false); assert.ok(Math.abs(hi.body.now - Date.now()) < 5000);
+    const st = await post({ token: 'el', action: 'start', args: { species: 'vonkel', rid: 'abcd1' } }); assert.equal(st.body.creature.species, 'vonkel');
+    assert.deepEqual((await post({ token: 'el', action: 'start', args: { species: 'vonkel', rid: 'abcd1' } })).body.creature, st.body.creature);
+    assert.deepEqual((({ status, body }) => ({ status, body }))(await post({ token: 'el', action: 'grow', args: { id: st.body.creature.id } })), { status: 400, body: { code: 'not_ready', message: 'not_ready' } });
+    assert.equal((await post({ token: 'no', action: 'hello' })).status, 401); assert.equal((await post({ token: 'no', action: 'hello' })).body.code, '28000'); assert.equal((await post({ token: 'fa', action: 'hello' })).status, 403);
+    assert.equal((await post('{ not json')).status, 400); assert.equal((await post('null')).status, 401); assert.equal((await post('"' + 'x'.repeat(MAX_BODY) + '"')).status, 413);
+    for (const args of [null, [], 'x', 5]) { const r = await post({ token: 'el', action: 'feed', args }); assert.equal(r.status, 400, JSON.stringify(r.body)); assert.ok(['bad', 'not_yours'].includes(r.body.code)); }
+  } finally { for (const q of made) await q.end({ timeout: 1 }); delete globalThis.Deno; delete globalThis.__pg; }
+  const log = []; // nothing from inside ever leaves the server
+  assert.deepEqual(sayNo(Object.assign(Error('column "secret" of 10.0.0.1'), { code: '42703' }), (...x) => log.push(x)), { status: 400, body: { code: 'refused', message: 'refused' } });
+  for (const c of ['40P01', '55P03', '57014', '08006', 'ECONNREFUSED', 'CONNECTION_CLOSED', 'CONNECT_TIMEOUT']) assert.deepEqual(sayNo(Object.assign(Error('x'), { code: c }), () => {}), { status: 503, body: { code: 'busy' } }, c);
+  assert.equal(log.length, 1);
+});

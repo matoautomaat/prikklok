@@ -80,10 +80,81 @@ export const PIECES = {
   door_bits: none('9 planks and pieces of paper; at is measured from the middle of the door\'s top'),
 };
 
+// ---- ECHO ISLES (assets/isles.pack, art/sky/isles.py). moves: loose parts that turn or swing, models of their own; thing(name) puts them together and moves them.
+//   at: where its origin hangs, axis: what it turns about, w: radians a second (turns), amp + w: swings, bob: metres up and down
+const post = (x, z, r, y, h = y) => ({ kind: 'cyl', x, y, z, r, h }), block = (x, z, hx, hz, y, h = y) => ({ kind: 'box', x, y, z, hx, hz, h });
+Object.assign(PIECES, {
+  echostone: cyl(0.9, 2.6, 'old standing stone; the ring on both faces and the band of signs round it are material glow: clone it and set .glow 0..1.4'),
+  notice: box(0.9, 0.25, 1.6, 'notice stone with a little roof; the slate looks to +z'),
+  bridge_w: box(2, 4, 0.5, 'wide wooden bridge, 8 m along z, low rails; chain them every 8 m'),
+  steps: { kind: 'ramp', hx: 2, hz: 3, h: 0.8, rise: 2, note: 'worn stone steps with moss; top end y = 0 at z = -3, foot y = -2 at z = +3' },
+  steps_clay: { kind: 'ramp', hx: 2, hz: 3, h: 0.8, rise: 2, note: 'the same in terracotta' },
+  kiln: none('brick kiln, r 2.2, 3.6 high, glowing mouth to +z; smoke comes from [0.95, 3.6, -1.15]', { solids: [post(0, 0, 2.15, 1.35), post(0, 0, 1.55, 2.35, 1), block(0.95, -1.15, 0.36, 0.36, 3.6, 2)], smoke: [0.95, 3.6, -1.15], lamp: [0, 0.9, 2.1] }),
+  kiln_s: none('small kiln, r 1.2, 2 high, mouth to +z', { solids: [post(0, 0, 1.12, 0.9), post(0, 0, 0.7, 1.4, 0.5)], smoke: [0, 2, 0], lamp: [0, 0.55, 1.15] }),
+  jars: none('a stack of blue and white jars, r 1.1, 1.8 high', { solids: [post(0, 0, 0.95, 1), post(0, 0, 0.45, 1.75, 0.75)] }),
+  jar_big: cyl(0.9, 1.9, 'large blue and white jar with a lid you can stand on'),
+  chest: none('lacquer chest 1 x 0.7 x 0.7 without its lid, front to +z; chest_lid hangs at `lid`', { solids: [block(0, 0, 0.5, 0.35, 0.7)], lid: [0, 0.44, -0.33] }),
+  chest_lid: none('the lid; origin at its hinge: put it at `lid` of the chest and turn it about x, 0 closed, -1.9 open', { at: [0, 0.44, -0.33] }),
+  f_crystal: none('resonance crystal, 0.5 m, origin in the middle: let it float and turn about y'),
+  f_dumpling: none('steamed dumpling, 0.5 m, origin in the middle'),
+  f_shard: none('shard of a star, 0.5 m, origin in the middle'),
+  elder_a: none('ancient tree, 16 m high, trunk r 1.6, crown from 8 m, r 7; roots reach 4 m', { solids: [post(0, 0, 1.55, 8)] }),
+  elder_b: none('ancient leaning tree, 12 m high, trunk r 1.2, crown from 6 m, r 5.5', { solids: [post(0, 0, 1.15, 6)] }),
+  root_arch: none('root you walk under along z, opening 4 wide, 3.4 high; 6.6 wide outside', { solids: [post(-2.75, 0, 0.7, 2.6), post(2.75, 0, 0.75, 2.6)] }),
+  shroom_s: none('three small glowing mushrooms, 0.45 high'), shroom_m: none('glowing mushroom with two small ones, 1.3 high, r 0.7'),
+  shroom_l: cyl(1.5, 1.6, 'large glowing mushroom that bounces you up (bounce)'),
+  gem_s: none('small cluster of crystals, r 0.5, 0.9 high'), gem_m: none('cluster of crystals, r 1, 2.2 high', { solids: [post(0, 0, 0.55, 1.6)] }),
+  gem_l: none('large cluster, r 1.6, 5 high', { solids: [post(0, 0, 1.1, 3.6)] }),
+  gem_step: cyl(1.3, 1, 'cut crystal you stand on'),
+  spire: none('thin needle of rock, 14 m high, r 1.6 at the foot', { solids: [post(0, 0, 1.35, 6), post(0, 0, 0.8, 11, 5)] }),
+  windvane: none('wind vane on a post, 2.9 high; the vane is windvane_top', { moves: [{ name: 'windvane_top', at: [0, 2.3, 0], axis: 'y', amp: 0.7, w: 0.5 }] }), windvane_top: none('the vane, points to +z'),
+  inkgate: none('broken round gate, 7 high, opening 4.4 wide', { solids: [block(-3, 0, 0.9, 0.65, 3.6), block(3, 0, 0.9, 0.65, 2.4)] }),
+  inkstone: cyl(1.4, 0.6, 'round ink stone with a hollow of ink'),
+  campfire: none('ring of stones with burning logs, r 0.8; the flames are material fire', { lamp: [0, 0.5, 0], solids: [post(0, 0, 0.7, 0.3)] }),
+  nest: none('soft nest of twigs and down, r 0.8, the hollow at y = 0.12'), cushion: none('round silk cushion, r 0.55, 0.22 high'),
+  logseat: box(1.2, 0.35, 0.45, 'half a log on two feet, 2.4 along x'),
+  lantern_float: none('paper lantern that floats, 0.7 high, origin in its middle: let it bob', { lamp: [0, 0, 0] }),
+  // things for the sanctuary; size: s r 0.6, m r 1.1, l r 1.8
+  t_swing: none('swing between two posts', { size: 'm', moves: [{ name: 't_swing_seat', at: [0, 2.05, 0], axis: 'x', amp: 0.22, w: 2.1 }] }), t_swing_seat: none('two ropes and a seat, origin at the beam'),
+  t_fountain: none('stone fountain with three bowls', { size: 'l', solids: [post(0, 0, 1.7, 0.5), post(0, 0, 0.5, 1.9)] }),
+  t_lanterntree: none('small gnarled tree full of lanterns', { size: 'l', solids: [post(0, 0, 0.35, 2)], lamp: [0, 2.2, 0] }),
+  t_mill: none('little mill with four sails to +z', { size: 'l', solids: [post(0, 0, 1.15, 2.6)], moves: [{ name: 't_mill_sails', at: [0, 2.65, 1.12], axis: 'z', w: 0.7 }] }), t_mill_sails: none('the sails, origin at the axle'),
+  t_teatable: none('low table with a tea set and two cushions', { size: 'm', solids: [post(0, 0, 0.5, 0.42)] }),
+  t_drum: none('festival drum on a frame, skins to +z and -z', { size: 'm', solids: [block(0, 0, 0.75, 0.5, 1.6)] }),
+  t_crystallamp: none('crystal in a bronze claw', { size: 's', solids: [post(0, 0, 0.3, 1.2)], lamp: [0, 1.15, 0] }),
+  t_tent: none('silk tent, open to +z', { size: 'l' }),
+  t_pinwheels: none('five pinwheels on sticks', { size: 'm', moves: [[-0.7, 1.15, 0.1], [-0.3, 1.6, -0.3], [0.1, 1.25, 0.35], [0.45, 1.75, -0.1], [0.8, 1.05, 0.25]].map((at, i) => ({ name: i % 2 ? 'pinwheel_b' : 'pinwheel_a', at: [at[0], at[1], at[2] + 0.07], axis: 'z', w: [2.3, 1.7, 2.9, 1.5, 2.6][i] })) }), pinwheel_a: none('paper pinwheel, r 0.32, face to +z'), pinwheel_b: none('the same in other colours'),
+  t_koi: none('round pond with two koi', { size: 'l', solids: [post(0, 0, 1.75, 0.34)], moves: [{ name: 't_koi_fish', at: [0, 0.27, 0], axis: 'y', w: -0.35 }] }), t_koi_fish: none('two koi that swim round'),
+  t_moonlamp: none('paper moon on a bamboo bow', { size: 's', lamp: [0, 1.25, 0], moves: [{ name: 't_moonlamp_moon', at: [0.22, 1.62, 0], axis: 'z', amp: 0.09, w: 1.3 }] }), t_moonlamp_moon: none('the moon, origin where its cord hangs'),
+  t_kite: none('kite on a reel', { size: 's', moves: [{ name: 't_kite_kite', at: [0, 0.55, 0], axis: 'z', amp: 0.12, w: 0.9 }] }), t_kite_kite: none('the kite in the air with its line, origin at the reel, 4.5 high'),
+});
+
 // How each material of the models is painted. glow: paper with a flame behind it; inlay: teal light in stone and bronze.
 const PAINT = {
   stone: { kind: 'stone' }, wood: { kind: 'wood' }, roof: { kind: 'roof' }, metal: { kind: 'metal' }, cloth: { kind: 'cloth', glow: 0.15 }, leaf: { kind: 'leaf', sway: 0 }, gold: { kind: 'metal', glow: 0.35 },
   glow: { kind: 'cloth', glow: 0.9, rim: 0.3 }, inlay: { kind: 'plain', glow: 0.7, rim: 0.2 },
+  // what the isles add, with a sheet of their own: everything else in their pack is painted from the garden's sheet, so both share one stroke
+  earth: { kind: 'wood', gloss: 0.4, sheet: 'isles' }, silk: { kind: 'cloth', glow: 0.06, sheet: 'isles' }, crystal: { kind: 'roof', glow: 0.34, gloss: 1.6, rim: 1.7, sheet: 'isles' },
+  shine: { kind: 'cloth', glow: 0.8, rim: 0.3, sheet: 'isles' }, glaze: { kind: 'roof', gloss: 1.5, sheet: 'isles' }, leaves: { kind: 'leaf', side: THREE.DoubleSide, alphaTest: 0.42, sheet: 'isles' },
+};
+// Leaves: every tuft is a card that always faces you. Its four corners lie in one point; which corner it is and how big (whole numbers of u, 0.25 m each)
+// tells its place in the sheet: the pictures are 1/8 wide and 1/11 high. Tufts hang loose in the wind; the fourth picture hangs straight down. u below 1: no card.
+const CARD = `{ float big = floor(uv.x) * 0.25; mat3 I = mat3(modelMatrix); vec3 o = modelMatrix[3].xyz;
+  #ifdef USE_BATCHING
+    I = I * mat3(batchingMatrix); o += batchingMatrix[3].xyz;
+  #endif
+  float sz = length(I[0]), ph = dot(position, vec3(1.7, 2.3, 1.1)) + dot(o, vec3(0.7, 0.3, 0.9)), g = sin(dot(o.xz + position.xz, skWind.xy) * -0.22 + skTime * 1.3) * 0.5 + 0.5;
+  if (big > 0.0) {
+    float cell = floor(fract(uv.x) * 8.0), hang = step(2.5, cell), a = (fract(sin(ph) * 437.5) - 0.5) * 2.2 * (1.0 - hang) + sin(skTime * 1.7 + ph) * (0.04 + 0.07 * g); vec2 k = vec2(fract(uv.x * 8.0) > 0.5 ? 1.0 : -1.0, uv.y * 11.0 > 0.5 ? -1.0 : 1.0) * 0.5; k.y -= hang * 0.5; k *= big * sz;
+    vec2 c = vec2(k.x * cos(a) - k.y * sin(a), k.x * sin(a) + k.y * cos(a)); vec3 w = vec3(viewMatrix[0][0], viewMatrix[1][0], viewMatrix[2][0]) * c.x + (hang > 0.5 ? vec3(0.0, 1.0, 0.0) : vec3(viewMatrix[0][1], viewMatrix[1][1], viewMatrix[2][1])) * c.y;
+    w += vec3(skWind.x, -0.1, skWind.y) * (0.03 + 0.12 * g) * skWind.z; transformed += transpose(I) * w / (sz * sz); } }`;
+const cards = m0 => {
+  const m = m0.clone(), first = m0.onBeforeCompile, key = m0.customProgramCacheKey; m.color.setScalar(1.55); m.name = 'leaves';
+  m.onBeforeCompile = function (s, r) {
+    first.call(m, s, r); s.vertexShader = s.vertexShader.replace('#include <begin_vertex>', `#include <begin_vertex>\n${CARD}`);
+    s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nnormal = normalize(vNormal); // a card has the light of the crown it belongs to, on both sides');
+  };
+  m.customProgramCacheKey = () => key.call(m) + '|cards'; return m;
 };
 const picture = (f, w) => new Promise((ok, no) => {
   const i = new Image(); i.onerror = () => no(new Error('sky: ' + f)); i.src = url(f);
@@ -111,20 +182,34 @@ export async function createPieces(look) {
   const low = look.tier === 'low' || look.tier?.name === 'low';
   const [g, map] = await Promise.all([import('./look.js').then(m => m.loadPack('garden')), picture('./assets/garden/garden.webp', low ? 1024 : 0)]);
   let root = null; g.scene.traverse(o => { if (o.userData?.pieces) root = o.userData; });
-  const models = unpack(root.pieces, await Promise.all([0, 1, 2, 3, 4].map(async i => new Uint8Array(await g.parser.getDependency('bufferView', i))))), mats = {}, sets = new Map();
-  const mat = k => mats[k] ||= look.toon({ map, vertexColors: true, ...(PAINT[k] || PAINT.wood) });
+  const open = async (r, q) => unpack(r.pieces, await Promise.all([0, 1, 2, 3, 4].map(async i => new Uint8Array(await q.parser.getDependency('bufferView', i)))));
+  const models = await open(root, g), mats = {}, sets = new Map(), from = new Map(), maps = { '': map }; // from: which sheet a piece is painted from
+  const mat = (k, s = '') => { const { sheet, ...o } = PAINT[k] || PAINT.wood, q = sheet && maps[sheet] ? sheet : s; return mats[q + k] ||= (m => k === 'leaves' ? cards(m) : m)(look.toon({ map: maps[q], vertexColors: true, ...o })); };
+  // the models of one place, next to those of the garden: assets/<pack>.pack and assets/<pack>.webp
+  const added = new Map();
+  const add = (pack, sizes = {}) => { if (!added.has(pack)) added.set(pack, (async () => {
+    const [q, m] = await Promise.all([import('./look.js').then(l => l.loadPack(pack)), picture(`./assets/${pack}.webp`, low ? 1024 : 0).catch(() => null)]); let r = null; q.scene.traverse(o => { if (o.userData?.pieces) r = o.userData; });
+    const own = !Object.values(PAINT).some(p => p.sheet === pack); if (m) maps[pack] = m; for (const [n, l] of await open(r, q)) { models.set(n, l); if (m && own) from.set(n, pack); } // own: nothing of it comes from the garden's sheet
+     Object.assign(root.at ||= {}, r.at); Object.assign(PIECES, sizes);
+  })()); return added.get(pack); };
   // one entry for each material; loose parts (jar_bits, door_bits) one for each piece, with `at`: where it was
   function parts(name) {
     if (sets.has(name)) return sets.get(name);
-    let l = models.get(name)?.map(p => ({ geometry: p.geometry, material: mat(p.kind), name: p.kind }));
-    if (!l) { l = []; for (let i = 0; models.has(`${name}_${i}`); i++) for (const p of models.get(`${name}_${i}`)) l.push({ geometry: p.geometry, material: mat(p.kind), name: p.kind, at: root.at[`${name}_${i}`] || [0, 0, 0] }); }
+    let l = models.get(name)?.map(p => ({ geometry: p.geometry, material: mat(p.kind, from.get(name)), name: p.kind }));
+    if (!l) { l = []; for (let i = 0; models.has(`${name}_${i}`); i++) for (const p of models.get(`${name}_${i}`)) l.push({ geometry: p.geometry, material: mat(p.kind, from.get(`${name}_${i}`)), name: p.kind, at: root.at[`${name}_${i}`] || [0, 0, 0] }); }
     sets.set(name, l); return l;
   }
   const has = name => models.has(name) || models.has(name + '_0');
   function make(name) {
     const G = new THREE.Group(); G.name = name;
-    for (const p of parts(name)) { const m = new THREE.Mesh(p.geometry, p.material); m.name = p.name; m.castShadow = p.name !== 'glow'; m.receiveShadow = true; if (p.at) m.position.set(...p.at); G.add(m); }
+    for (const p of parts(name)) { const m = new THREE.Mesh(p.geometry, p.material); m.name = p.name; m.castShadow = p.name !== 'glow' && p.name !== 'shine'; m.receiveShadow = true; if (p.at) m.position.set(...p.at); G.add(m); }
     return G;
   }
-  return { parts, make, has, map, names: [...models.keys()], dispose() { for (const l of models.values()) for (const p of l) p.geometry.dispose(); map.dispose(); models.clear(); sets.clear(); } };
+  // a thing with its loose parts on it (the vane, the sails, the seat of the swing): { group, update(t), dispose }. t in seconds; nothing is made while it moves.
+  function thing(name) {
+    const G = make(name), l = (PIECES[name]?.moves || []).filter(m => has(m.name)).map(m => { const o = make(m.name); o.position.set(...m.at); G.add(o); return { o, m, y: m.at[1] }; });
+    return { group: G, moves: l.length > 0, update(t) { for (const { o, m, y } of l) { o.rotation[m.axis || 'y'] = m.amp ? Math.sin(t * m.w) * m.amp : (t * (m.w || 0)) % (Math.PI * 2); if (m.bob) o.position.y = y + Math.sin(t * 1.4) * m.bob; } }, dispose() { G.removeFromParent(); } }; // shapes and materials are shared: they stay
+  }
+  await add('isles').catch(e => console.warn('sky: isles', e.message)); // the isles are the world now; without their pack the rest still stands
+  return { parts, make, thing, has, add, map, get names() { return [...models.keys()]; }, dispose() { for (const l of models.values()) for (const p of l) p.geometry.dispose(); for (const m of Object.values(maps)) m.dispose(); models.clear(); sets.clear(); } };
 }

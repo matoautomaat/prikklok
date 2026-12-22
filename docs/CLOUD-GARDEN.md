@@ -122,3 +122,42 @@ low: 90 000 triangles, no shadows. Everything repeated is instanced and culled b
 ## Working rules
 Look at your own work: render it in the real game look (screenshots with Playwright; software drawing is slow, so small sizes), put it next to the
 design drawings and the owner's pictures, and improve until it holds up. Say honestly what is not good yet.
+
+# Version 2 (22-12-2026): what the owner said after playing on a phone, and the plan
+Their words: "it's still a bit clunky"; "the characters don't look high definition"; "make the gameplay a bit smoother, everything a bit more
+high quality, it's not polished yet"; "the camera: can you make it follow the guy more, now I have to turn the camera each time"; "add more
+levels; it's nice to explore, but there's no real where to go; make it more like a platform where you go up; or make it a race with someone,
+and do it with friends". All earlier hard limits stay (easy to navigate, few pop-ups, not too fast, small controls, calm camera, no circles, no lag).
+
+What we found: a phone never got more than 1.3 pixels per point (its screen has 3), a weak one 1.0 without shadows or outlines, and the speed
+keeper went down to 0.6 of that. The shadow map is redrawn every second picture, so pictures take turns being light and heavy: that is the clunkiness.
+The camera only came back by itself towards -z, slowly, and never followed the runner.
+
+## The game now
+Five climbs up to the crown of the golden tree. Every climb goes UP and ends at a gong at the top you can see from the start. The normal game is a
+RACE: a countdown at the gate, seven rivals (computer runners who look like Lan, Bo, Mei... with names), a thin line at the side that shows how far
+everybody is, a podium, stars, and the next climb opens. The same race with friends in a room (`net.js`, up to 8, empty places filled by rivals).
+Looking around without a clock stays possible per climb. Best times and stars are per person on the device. Stars: 1 = you made it, 2 = top three,
+3 = under the gold time. Nothing is ever lost, no streaks, no payment.
+| key | file | place | light (mood) | new here | goes up |
+|---|---|---|---|---|---|
+| lotus | places.js | Lotus Landing + Waterfall Terraces | morning | run, jump, umbrella, slide, steam | 0 -> about 14 m |
+| clockwork | places/clockwork.js | The Jade Clockwork: inside and around a giant water clock | clear noon | gears, ladles, pistons, wall-jump shafts | about 35 m |
+| roofs | places/roofs.js | Lantern Roofs: a town on the slope at dusk, everything lit | lantern dusk | roof running, ropes, springy cloth, kites | about 35 m |
+| sky | places/sky.js | The Broken Sky: rocks, ruins and wind above the storm | storm light, breaking open | columns of wind, gliding, falling stones | about 45 m |
+| tree | places/tree.js | The Golden Tree: roots, bark, balconies, stairs along the trunk, the crown | golden hour | everything together | about 55 m |
+A climb takes a good player 50 to 75 s and a first-timer about two minutes. 'Up' must be felt: look back and you see where you came from, far below;
+the gong shines above you. The way still goes towards -z (a tower is climbed in steps that lean towards -z, never round and round), x within -36..36.
+
+## Contracts of version 2
+- `courses.js`: `PLACES[i] = { key, load() }`. A place module exports `makeCourse({ level }) -> C` (level 1 mild, 2 normal, 3 wild: only dangers and rivals
+  change), `WORLD`, and for its own models `PIECES` (sizes, same form as pieces.js) and `PACK = '<key>'` -> `assets/<key>.pack` + `assets/<key>.webp`
+  (made with the tools of `art/sky/garden_kit.py` / `garden_tex.py` / the packing in `garden.py`; sheet 2048 x 4096 or smaller; both together at most 900 kB).
+  Everything of the garden (pieces.js, nature.js) may be used too. `await w.load(module)` before `w.build(C)`. Look at one: `play.html?place=roofs`.
+- `C.way = [{ x, y, z, s }]`: the main line (from the main nodes, not the side lines), s = metres along it. `C.progress(p)` follows that line, so height counts
+  too. `C.along(x, y, z, near) -> { s, x, y, z, yaw, pitch }`: the nearest point and which way the line goes there. The camera, the rivals and the line at the side use it.
+- `C.rivals`: how many metres a second the seven rivals average per level is decided in sim.js; every place must be finishable by them on all three levels.
+- Every place has 12 to 20 lanterns, 5 or 6 golden dumplings, checkpoints every 20 to 30 m, three lines that part and meet, a floor under most first tries.
+- `me.name` and `net: { url, key }` come into `start()` from the app; without them the button for friends is not shown.
+- Sharpness first: the figure and what is near must be crisp on a phone (aim: 2 to 2.5 pixels per point on a good phone, never under 1.5; save on what is
+  far, on see-through layers and on shadows instead). Every picture must cost the same: no work that comes every second picture.

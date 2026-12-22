@@ -1,6 +1,7 @@
 # CLOUD GARDEN: paints the pictures of the sky (web/sky/assets/look/*.webp).
 #   python look.py clouds | bank | sea | wisps | hills <folder for previews>          (numpy + PIL only)
 #   python look.py far <folder for previews> <folder with place1.png, place3.png, pieces.png>
+#   python look.py moon <folder for previews> <folder with moon.png, the drawing of the ink pool>
 # far = the golden tree and the islands far away, cut out of the design drawings that were made for this game.
 # A cloud is built like a painter does it: big balls, on those smaller balls, on those smaller again. We do not keep the
 # colours but the SHAPE: r, g = which way the surface looks (x, y), b = how much open sky it sees, alpha = the cloud.
@@ -209,6 +210,13 @@ def hills(w=2048, h=256, seed=12):
             F[..., 3] = np.maximum(F[..., 3], a)
     return np.clip(F, 0, 1) * 255
 
+def moon(src, n=384):
+    """the big moon, out of the drawing of the ink pool: the strokes of ink before it are painted away, and the fine grain goes, so it is a brush and not a photograph"""
+    im = np.asarray(Image.open(src + '/moon.png').convert('RGB').crop((1310, 98, 1928, 717)), 'f4'); h, w = im.shape[:2]; y, x = np.mgrid[0:h, 0:w].astype('f4'); cx, cy, r = 310.5, 305.5, 254.0; d = np.hypot(x - cx, y - cy)
+    ink = ((x * 0.36 + y > 560) & (im.mean(2) < 208) | (x > 425) & (x < 475) & (y > 425) & (y < 455)).astype('f4'); known = (blur(ink, 5) < 0.06).astype('f4') * (d < r - 5); f = spread(im, known, (3, 7, 16, 40, 90))
+    g = np.asarray(Image.fromarray(np.clip(f, 0, 255).astype('u1')).filter(ImageFilter.MedianFilter(7)), 'f4'); g = g * 0.8 + blur(f, 1.2) * 0.2
+    g = np.clip((g - 178) * 1.35 + 178, 0, 255); box = (int(cx - r), int(cy - r), int(cx + r), int(cy + r)); return np.asarray(Image.fromarray(g.astype('u1')).crop(box).resize((n, n), Image.LANCZOS), 'f4')
+
 if __name__ == '__main__':
     what = sys.argv[1]; tmp = sys.argv[2] if len(sys.argv) > 2 else '/tmp'
     if what == 'clouds':
@@ -227,4 +235,5 @@ if __name__ == '__main__':
         for n, box in dict(isle=(2050, 20, 2700, 680), gold=(1740, 520, 2370, 1150), pav=(730, 40, 1330, 670), green=(1245, 960, 1720, 1490), bamboo=(2230, 690, 2700, 1500), gate=(55, 40, 720, 720)).items():
             f = pieces(sys.argv[3], box); Image.fromarray(np.clip(f, 0, 255).astype('u1'), 'RGBA').save(tmp + f'/cut_{n}.png'); a = f[..., 3:] / 255; Image.fromarray(np.clip(f[..., :3] * a + np.array([70, 130, 210.]) * (1 - a), 0, 255).astype('u1')).save(tmp + f'/p_{n}.png')
     if what == 'far': f = far(sys.argv[3]); save(f, 'far.webp', 84); a = f[..., 3:] / 255; Image.fromarray(np.clip(f[..., :3] * a + np.array([70, 130, 210.]) * (1 - a), 0, 255).astype('u1')).save(tmp + '/far.png')
+    if what == 'moon': f = moon(sys.argv[3]); save(f, 'moon.webp', 82); Image.fromarray(f.astype('u1')).save(tmp + '/moon.png')
     if what == 'hills': f = hills(); save(f, 'hills.webp', 80); a = f[..., 3:] / 255; l = ss(0.35, 0.65, f[..., :1] / 255 + f[..., 1:2] / 255 - 0.5); c = np.array([88, 128, 190.]) * (1 - l) + np.array([150, 190, 225.]) * l; Image.fromarray((c * a + np.array([170, 210, 240.]) * (1 - a)).astype('u1')).save(tmp + '/hills.png')

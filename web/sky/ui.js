@@ -1,100 +1,99 @@
-// CLOUD GARDEN: what lies over the picture. As little as possible: one first
-// view, two sheets (who you are, settings), a pause and one card at the gong.
-// While you play there are only a few numbers. Help is a small picture next to
-// the button it is about, at the place where you need it, once.
+// CLOUD GARDEN: what lies over the picture. As little as possible: what you carry
+// (only when it changes), one small wish, one round button to jump, and one quiet
+// button that is only there when there is something to do. Everything else lives in
+// the book (echo/book.js), and nothing ever pops up over the walk.
+//
+// For the parts that play a scene of their own (befriending, the echo stone, growing up):
+//   ui.root, ui.t(key, values), ui.icon(name)
+//   ui.layer(cls)      an empty sheet over the picture for your own things; .remove() it when you are done
+//   ui.quiet(true)     all of mine goes away while you play, quiet(false) brings it back
+//   ui.say(text, { icon, ms })   one line low on the screen that goes away by itself
+//   ui.each(f)         f(dt, t) before every picture, after everybody moved: the place to move the camera; -> stop()
+//   ui.button(label, { main, icon })  a button in our style (an element, not placed yet)
 import { icon } from './icons.js';
-import { clock } from './profile.js';
 
-const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-// colours of the choices when the makers of the people do not give their own
-const CLOTH = { lan: [['#EFE6D2', '#3F9C8A'], ['#F3D9D2', '#B9483E'], ['#DCE6F2', '#3E5F9A'], ['#F4E3B4', '#C98A2B'], ['#DDEBD6', '#5E8C4A'], ['#E6DCEC', '#7A5A98']], bo: [['#2F5576', '#D8B25A'], ['#7E3A34', '#EAD9BE'], ['#3F6A54', '#E6D6A8'], ['#51496E', '#C9B6DA'], ['#8A6236', '#F0E2C4'], ['#3A444C', '#7FB5A8']] };
-const SILK = [['#C8432F', '#F2D59A'], ['#2F8C7C', '#F4EBCB'], ['#E8B23C', '#A9471F'], ['#3C64A8', '#DCE8F4'], ['#D98AA0', '#FFF2EC'], ['#5B4A7E', '#E3C77A']];
+export const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
+// the level as a ring that fills; k 0..1
+export const ring = (level, k, color = 'var(--jade)', label = '') => `<span class="sky-ring" ${label ? `role="img" aria-label="${esc(label)}"` : 'aria-hidden="true"'}><svg viewBox="0 0 40 40"><circle cx="20" cy="20" r="17"/><circle cx="20" cy="20" r="17" class="v" pathLength="100" style="stroke:${color};stroke-dasharray:${Math.max(0, Math.min(1, k)) * 100} 100"/></svg><b>${esc(level)}</b></span>`;
+export const hearts = n => `<span class="sky-hearts">${[0, 1, 2, 3, 4].map(i => `<i class="${i < n ? 'is-on' : ''}">${icon('heart')}</i>`).join('')}</span>`;
 
-export function createUI(root, t, { look = { who: 'lan', palette: 0, umbrella: 0 }, people = {} } = {}) {
-  const doc = root.ownerDocument, on = new Proxy({}, { get: (o, k) => o[k] || (() => {}) }), mk = (cls, html = '', tag = 'div') => { const e = doc.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
+export function createUI(root, t) {
+  const doc = root.ownerDocument, win = doc.defaultView, on = new Proxy({}, { get: (o, k) => o[k] || (() => {}) }), mk = (cls, html = '', tag = 'div') => { const e = doc.createElement(tag); e.className = cls; e.innerHTML = html; return e; };
   const btn = (k, ic, label, cls = '') => `<button type="button" class="sky-round ${cls}" data-do="${k}" aria-label="${esc(label)}">${icon(ic)}</button>`;
   const wide = (k, label, cls = '') => `<button type="button" class="sky-bar ${cls}" data-do="${k}"><span>${esc(label)}</span></button>`;
-  const seal = '<span class="sky-seal" aria-hidden="true">云</span>';
 
-  // ------------------------------------------------------------ the few numbers
-  const hud = mk('sky-hud', `<div class="sky-nums"><span data-n="lanterns" title="${esc(t('lanterns'))}">${icon('lantern')}<b></b></span><span data-n="gems" title="${esc(t('dumplings'))}">${icon('dumpling')}<b></b></span></div><div class="sky-time"><b></b><i></i></div><div class="sky-tools">${btn('again', 'again', t('again'), 'only-timed')}${btn('pause', 'pause', t('pause'))}</div>`);
-  const nl = hud.querySelector('[data-n=lanterns] b'), ng = hud.querySelector('[data-n=gems] b'), tm = hud.querySelector('.sky-time b'), dl = hud.querySelector('.sky-time i'), was = {};
-  const put = (e, k, v) => { if (was[k] !== v) { was[k] = v; e.textContent = v; return true; } return false; };
-  const pop = e => { e.classList.remove('is-new'); void e.offsetWidth; e.classList.add('is-new'); };
-
-  // ------------------------------------------------------------ the first view
-  const home = mk('sky-view sky-home', `<div class="sky-top">${btn('exit', 'back', t('back'), 'is-plain')}</div>
-    <header class="sky-title"><h1>${esc(t('name'))}</h1><p>${seal}${esc(t('sub'))}</p></header>
-    <div class="sky-go"><div class="sky-modes" role="radiogroup"><button type="button" role="radio" data-mode="explore">${esc(t('explore'))}</button><button type="button" role="radio" data-mode="timed">${esc(t('timed'))}</button><i></i></div><p class="sky-say"></p>
-      <div class="sky-row"><button type="button" class="sky-small" data-do="who">${icon('person')}<span>${esc(t('character'))}</span></button>${wide('play', t('play'), 'is-main')}<button type="button" class="sky-small" data-do="settings">${icon('gear')}<span>${esc(t('settings'))}</span></button></div></div>`);
-  const say = home.querySelector('.sky-say'), modes = [...home.querySelectorAll('[data-mode]')], modeBox = home.querySelector('.sky-modes');
-  function setMode(m, best) { for (const b of modes) b.setAttribute('aria-checked', String(b.dataset.mode === m)); modeBox.dataset.at = m; say.textContent = m === 'timed' ? best ? `${t('best')} ${clock(best, true)}` : t('timedFirst') : t('exploreSub'); }
-
-  // ------------------------------------------------------------ who you are
-  const who = mk('sky-view sky-who', `<section class="sky-paper"><div class="sky-two" role="radiogroup">${['lan', 'bo'].map(k => `<button type="button" role="radio" data-who="${k}">${esc(t('who.' + k))}</button>`).join('')}</div>
-    <div class="sky-pick"><h2>${esc(t('clothes'))}</h2><div class="sky-dots" data-pick="palette"></div></div><div class="sky-pick"><h2>${esc(t('umbrella'))}</h2><div class="sky-dots" data-pick="umbrella"></div></div>${wide('done', t('done'))}</section>`);
-  function showLook(l) {
-    look = { ...l }; for (const b of who.querySelectorAll('[data-who]')) b.setAttribute('aria-checked', String(b.dataset.who === l.who));
-    const cl = people[l.who]?.colors || CLOTH[l.who] || CLOTH.lan, um = people.umbrellas || SILK, dots = (list, k, cls) => list.slice(0, 6).map(([a, b], i) => `<button type="button" role="radio" class="${cls}" data-${k}="${i}" aria-checked="${l[k] === i}" aria-label="${esc(t(k === 'palette' ? 'colour' : 'umbrella'))} ${i + 1}" style="--a:${a};--b:${b}"><i></i></button>`).join('');
-    who.querySelector('[data-pick=palette]').innerHTML = dots(cl, 'palette', 'sky-dot'); who.querySelector('[data-pick=umbrella]').innerHTML = dots(um, 'umbrella', 'sky-dot is-silk');
+  // ------------------------------------------------------------ over the walk
+  const BAG = [['crystals', 'crystal'], ['dumplings', 'dumpling'], ['shards', 'shard']];
+  const hud = mk('sky-hud', `<div class="sky-bag" aria-live="off">${BAG.map(([k, ic]) => `<span data-n="${k}" title="${esc(t(k))}">${icon(ic)}<b>0</b></span>`).join('')}</div>
+    <div class="sky-wish" role="status"><span></span><b></b></div>
+    <div class="sky-tools"><span class="sky-off" title="${esc(t('say.offline'))}">${icon('offline')}</span>${btn('book', 'book', t('book'))}</div>
+    <div class="sky-place" aria-hidden="true"><b></b></div>
+    <div class="sky-say" role="status"><span></span><b></b></div>
+    <div class="sky-act"><p class="sky-tag"><i></i><b></b><span></span></p><button type="button" class="sky-do" data-do="act"><span class="ic"></span><b></b><kbd>${esc(t('key.do'))}</kbd></button></div><i class="sky-mark" aria-hidden="true"></i>`);
+  const $ = q => hud.querySelector(q), bagEl = $('.sky-bag'), wishEl = $('.sky-wish'), sayEl = $('.sky-say'), placeEl = $('.sky-place'), actEl = $('.sky-act'), mark = $('.sky-mark'), num = {}, was = {}; for (const [k] of BAG) num[k] = $(`[data-n=${k}]`);
+  const flash = (e, cls) => { e.classList.remove(cls); void e.offsetWidth; e.classList.add(cls); };
+  const timers = {}, soon = (k, ms, f) => { clearTimeout(timers[k]); timers[k] = ms ? setTimeout(f, ms) : 0; };
+  // what you carry: shown when it changes, or when you ask for it
+  function bag(o, ms = 0) {
+    let news = false;
+    for (const [k] of BAG) { const v = o[k] | 0; if (was[k] === v) continue; num[k].querySelector('b').textContent = v; if (was[k] != null) { news = true; flash(num[k], v > was[k] ? 'is-new' : 'is-less'); num[k].classList.add('is-on'); } was[k] = v; num[k].classList.toggle('is-zero', !v); }
+    if (news || ms) { if (ms) for (const [k] of BAG) num[k].classList.toggle('is-on', k !== 'shards' || was.shards > 0); bagEl.classList.add('is-on'); soon('bag', Math.max(ms, 3600), () => { bagEl.classList.remove('is-on'); soon('bag2', 500, () => { for (const k in num) num[k].classList.remove('is-on'); }); }); }
   }
-
-  // ------------------------------------------------------------ settings
-  const sets = mk('sky-view sky-sets', `<section class="sky-paper"><h1>${esc(t('settings'))}</h1><div class="sky-lines"></div>${wide('done', t('done'))}</section>`), lines = sets.querySelector('.sky-lines');
-  const slider = (k, label, min, max, v) => `<label class="sky-line"><span>${esc(label)}</span><input type="range" data-set="${k}" min="${min}" max="${max}" step="0.05" value="${v}" style="--v:${(v - min) / (max - min) * 100}%"></label>`;
-  const flip = (k, label, v) => `<label class="sky-line"><span>${esc(label)}</span><input type="checkbox" role="switch" data-set="${k}" ${v ? 'checked' : ''}><i class="sky-switch"></i></label>`;
-  function showSettings(s, touch) {
-    lines.innerHTML = slider('sfx', t('sound'), 0, 1, s.sfx) + slider('music', t('music'), 0, 1, s.music) + slider('sens', t('sens'), 0.4, 2, s.sens)
-      + `<div class="sky-line"><span>${esc(t('picture'))}</span><div class="sky-seg" role="radiogroup">${['auto', 'low', 'medium', 'high'].map(q => `<button type="button" role="radio" data-quality="${q}" aria-checked="${s.quality === q}">${esc(t('picture.' + q))}</button>`).join('')}</div></div>`
-      + (touch && 'vibrate' in navigator ? flip('haptics', t('haptics'), s.haptics) : '') + flip('shake', t('shake'), s.shake);
+  let wishNow = '';
+  function wish(text, ic = 'paw', ms = 9000) { // null: nothing to wish for
+    if (text === wishNow) return; wishNow = text; if (!text) { wishEl.classList.remove('is-on'); return; }
+    wishEl.firstChild.innerHTML = icon(ic); wishEl.lastChild.textContent = text; wishEl.classList.remove('is-soft'); wishEl.classList.add('is-on'); soon('wish', ms, () => wishEl.classList.add('is-soft'));
   }
-
-  // ------------------------------------------------------------ the pause, the gong
-  const pause = mk('sky-view sky-pause', `<section class="sky-paper"><h1>${esc(t('pause'))}</h1>${wide('resume', t('resume'), 'is-main')}${wide('again', t('again'))}${wide('settings', t('settings'))}${wide('stop', t('stop'))}</section>`);
-  const end = mk('sky-view sky-end', `<section class="sky-paper"><div class="sky-end-in"></div><div class="sky-pair">${wide('onward', t('onward'))}${wide('again', t('again'), 'is-main')}</div></section>`), endIn = end.querySelector('.sky-end-in');
-  // an old coin with a square hole, on a red cord
-  const coin = k => `<svg class="sky-medal is-${k}" viewBox="0 0 80 104" aria-hidden="true"><path d="M40 4v26M34 86c-2 8-2 11 0 16M40 86v18M46 86c2 8 2 11 0 16" class="cord"/><circle cx="40" cy="56" r="30" class="body"/><circle cx="40" cy="56" r="25.500" class="ring"/><path d="M31.500 47.500h17v17h-17z" class="hole"/><path d="M40 34.500c-4 0-5 5-1.500 5.500 3 .3 3-3.500 1-3.500M40 77.500c4 0 5-5 1.500-5.500-3-.3-3 3.500-1 3.500M18.500 56c0 4 5 5 5.500 1.500.3-3-3.500-3-3.500-1M61.500 56c0-4-5-5-5.500-1.500-.3 3 3.500 3 3.500 1" class="sign"/><path d="M17 45a25.500 25.500 0 0 1 20-14.500" class="shine"/></svg>`;
-  function showEnd(o) {
-    const n = (ic, label, a, b) => `<span title="${esc(label)}">${icon(ic)}<b>${a}</b><i>/ ${b}</i></span>`;
-    endIn.innerHTML = o.time ? `<div class="sky-score">${o.medal ? coin(o.medal) : ''}<div><h1>${esc(o.medal ? t('medal.' + o.medal) : t('end'))}</h1><p class="sky-big">${clock(o.time, true)}</p><p class="sky-note">${[o.newBest ? t('newBest') : o.best ? `${t('best')} ${clock(o.best, true)}` : '', o.next && t('toMedal', { s: String(o.next.s).replace('.', t.lang === 'nl' ? ',' : '.'), m: t('medal.' + o.next.medal) })].filter(Boolean).map(esc).join('<br>')}</p></div></div>` : `<h1>${esc(t('end'))}</h1>`;
-    endIn.innerHTML += `<div class="sky-found">${n('lantern', t('lanterns'), o.lanterns, o.allLanterns)}${n('dumpling', t('dumplings'), o.gems, o.allGems)}</div>`;
+  function say(text, { icon: ic = '', ms = 3200 } = {}) { sayEl.firstChild.innerHTML = ic ? icon(ic) : ''; sayEl.lastChild.textContent = text || ''; sayEl.classList.toggle('is-on', !!text); if (text) soon('say', ms, () => sayEl.classList.remove('is-on')); }
+  function place(text) { placeEl.firstChild.textContent = text; placeEl.classList.add('is-on'); soon('place', 3400, () => placeEl.classList.remove('is-on')); }
+  // the button that is only there when there is something to do. key: what it does (so it changes only when that changes)
+  const tag = actEl.firstChild, doEl = actEl.lastElementChild; let actKey = null;
+  function act(key, o = null) {
+    if (key === actKey) return; actKey = key; actEl.classList.toggle('is-on', !!key); root.classList.toggle('has-act', !!key); if (!key) return;
+    doEl.querySelector('.ic').innerHTML = icon(o.icon || 'hand'); doEl.querySelector('b').textContent = o.label; doEl.classList.toggle('is-dim', !!o.dim); flash(doEl, 'is-in');
+    tag.style.display = o.name ? '' : 'none'; tag.querySelector('b').textContent = o.name || ''; tag.querySelector('i').style.background = o.color || 'transparent'; tag.querySelector('i').style.display = o.color ? '' : 'none'; tag.querySelector('span').textContent = o.sub || '';
   }
-  const load = mk('sky-view sky-load', `<div><span class="sky-seal is-big" aria-hidden="true">云</span><p>${esc(t('loading'))}</p><div class="sky-line-load"><i></i></div></div>`), bar = load.querySelector('.sky-line-load i');
+  let markOn = false;
+  const setMark = (v, x = 0, y = 0, turn = 0) => { if (v !== markOn) { markOn = v; mark.classList.toggle('is-on', v); } if (v) mark.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px) rotate(${turn.toFixed(2)}rad)`; };
+
+  // ------------------------------------------------------------ on the way in, and when it cannot be drawn
+  const paw = i => `<i style="--i:${i}">${icon('paw')}</i>`;
+  const load = mk('sky-view sky-load', `<div><p class="sky-paws" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map(paw).join('')}</p><p>${esc(t('loading'))}</p></div>`), paws = [...load.querySelectorAll('.sky-paws i')];
   const wrong = mk('sky-view sky-wrong', `<section class="sky-paper"><h1>${esc(t('errTitle'))}</h1><p>${esc(t('errText'))}</p>${wide('exit', t('back'), 'is-main')}</section>`);
+  const turn = mk('sky-turn', `<div>${icon('turn')}<h1>${esc(t('turnTitle'))}</h1><p>${esc(t('turnText'))}</p><button type="button" class="sky-link" data-do="stay">${esc(t('turnStay'))}</button></div>`);
 
   // ------------------------------------------------------------ help: next to a button
   const hint = mk('sky-hint', '<div class="sky-hint-in"></div>'), hintIn = hint.firstChild; let hintNow = null;
   const PLACE = { move: 'stick', look: 'look', rope: 'jump', jump: 'jump', jump2: 'jump', glide: 'jump', wall: 'jump', long: 'jump', slide: 'act', dive: 'act', smash: 'act' };
   function showHint(k, touch, where) { // where(name): the button itself
-    if (hintNow === k) return; if (hintNow) { const e = where(PLACE[hintNow]); e?.classList.remove('is-hint', 'is-hold'); } hintNow = k; hint.classList.toggle('is-on', !!k); if (!k) return;
-    const p = PLACE[k], ic = { move: 'hand', look: 'hand', glide: 'glide', wall: 'wall', rope: 'rope', jump: 'jump', jump2: 'jump2', long: 'jump', slide: 'slide', smash: 'slide', dive: 'dive' }[k], key = t('key.' + (p === 'stick' ? 'move' : p));
+    if (hintNow === k) return; if (hintNow) where(PLACE[hintNow])?.classList.remove('is-hint', 'is-hold'); hintNow = k; hint.classList.toggle('is-on', !!k); if (!k) return;
+    const p = PLACE[k], ic = { move: 'paw', look: 'hand', glide: 'glide', wall: 'wall', rope: 'rope', jump: 'jump', jump2: 'jump2', long: 'jump', slide: 'slide', smash: 'slide', dive: 'dive' }[k], key = t('key.' + (p === 'stick' ? 'move' : p));
     hint.dataset.at = touch ? p : 'keys'; hint.dataset.k = k; hintIn.innerHTML = touch ? (p === 'stick' || p === 'look' ? `<span class="sky-swipe">${icon('hand')}</span>` : '') + `<b>${esc(t('hint.' + k))}</b>` : `<kbd>${esc(key)}</kbd>${icon(ic)}<b>${esc(t('hint.' + k))}</b>`;
-    const e = touch && where(p); if (e) { e.classList.add('is-hint'); if (k === 'glide') e.classList.add('is-hold'); const r = e.getBoundingClientRect(), q = root.getBoundingClientRect(); hint.style.setProperty('--x', `${q.right - r.left + 12}px`); hint.style.setProperty('--y', `${q.bottom - r.bottom + r.height / 2}px`); }
+    const e = touch && where(p); if (e) { e.classList.add('is-hint'); if (k === 'glide') e.classList.add('is-hold'); }
   }
 
-  const cloud = mk('sky-cloud'), views = { load, home, who, sets, pause, end, wrong };
-  root.append(hud, hint, cloud, ...Object.values(views)); let at = null;
+  const cloud = mk('sky-cloud'), views = { load, wrong }, layers = mk('sky-layers'); root.append(hud, hint, layers, cloud, load, wrong, turn); let at = null;
 
   // ------------------------------------------------------------ taps
-  const click = e => {
-    const b = e.target.closest('button'); if (!b || !root.contains(b)) return; const d = b.dataset; on.tap();
-    if (d.do) on[d.do](); else if (d.mode) on.mode(d.mode); else if (d.who) on.look({ who: d.who }, 'who'); else if (d.palette) on.look({ palette: +d.palette }, 'palette'); else if (d.umbrella) on.look({ umbrella: +d.umbrella }, 'umbrella');
-    else if (d.quality) { for (const q of b.parentNode.children) q.setAttribute('aria-checked', String(q === b)); on.set({ quality: d.quality }); }
-  };
-  const slide = e => { const i = e.target; if (!i.dataset?.set) return; if (i.type === 'range') { i.style.setProperty('--v', `${(i.value - i.min) / (i.max - i.min) * 100}%`); on.set({ [i.dataset.set]: +i.value }); } else on.set({ [i.dataset.set]: i.checked }); };
-  root.addEventListener('click', click); root.addEventListener('input', slide);
+  const click = e => { const b = e.target.closest?.('[data-do]'); if (!b || !root.contains(b)) return; on.tap(); on[b.dataset.do](b.dataset.v, b); };
+  root.addEventListener('click', click);
 
-  return {
-    on, setMode, showLook, showSettings, showEnd,
-    show(name) { if (at === name) return; at = name; for (const k in views) views[k].classList.toggle('is-on', k === name); root.dataset.view = name || 'play'; if (name && name !== 'load' && !root.classList.contains('is-touch')) views[name]?.querySelector('.is-main, [data-do=done]')?.focus({ preventScroll: true }); else doc.activeElement?.blur?.(); },
-    get view() { return at; },
-    loading(k) { bar.style.transform = `scaleX(${Math.min(1, k).toFixed(3)})`; },
-    timed(v) { root.classList.toggle('is-timed', v); },
-    hud(l, al, g, ag, time, delta) { // time: seconds, or null without a clock; delta: how far you are before (-) or behind (+) your ghost
-      const a = put(nl, 'l', `${l}/${al}`), b = put(ng, 'g', `${g}/${ag}`); if (a && was.n) pop(nl.parentNode); if (b && was.n) pop(ng.parentNode); was.n = 1;
-      if (time != null) { put(tm, 't', clock(time)); const d = delta == null ? '' : `${delta <= 0 ? '−' : '+'}${Math.abs(delta).toFixed(1).replace('.', t.lang === 'nl' ? ',' : '.')}`; if (put(dl, 'd', d)) dl.className = delta <= 0 ? 'is-good' : ''; }
-    },
-    hint: showHint, cloud(v, quick = false) { cloud.classList.toggle('is-quick', quick); cloud.classList.toggle('is-on', v); },
-    destroy() { root.removeEventListener('click', click); root.removeEventListener('input', slide); for (const e of [hud, hint, cloud, ...Object.values(views)]) e.remove(); },
+  const api = {
+    root, t, icon, on, bag, wish, say, place, act, mark: setMark, hint: showHint,
+    layer(cls = '') { const e = mk('sky-layer ' + cls); layers.append(e); return e; },
+    button(label, { main = false, icon: ic = '' } = {}) { return mk('sky-bar' + (main ? ' is-main' : ''), `<span>${ic ? icon(ic) : ''}${esc(label)}</span>`, 'button'); },
+    frames: [], each(f) { api.frames.push(f); return () => { const i = api.frames.indexOf(f); if (i >= 0) api.frames.splice(i, 1); }; },
+    news(v) { hud.querySelector('[data-do=book]').classList.toggle('has-news', v); },
+    quiet(v) { root.classList.toggle('is-quiet', !!v); },
+    // a screen of its own: the element, and what gets the focus on a keyboard
+    view(name, cls, html) { const e = mk('sky-view ' + cls, html); views[name] = e; root.insertBefore(e, cloud); return e; },
+    show(name) { if (at === name) return; at = name; for (const k in views) views[k].classList.toggle('is-on', k === name); root.dataset.view = name || 'play'; if (name && name !== 'load' && !root.classList.contains('is-touch')) views[name]?.querySelector('.is-main, [data-do=close]')?.focus({ preventScroll: true }); else doc.activeElement?.blur?.(); },
+    get at() { return at; }, get acting() { return actKey; },
+    loading(k) { const n = Math.min(1, k) * paws.length; paws.forEach((p, i) => p.classList.toggle('is-on', i < n)); },
+    offline(v) { root.classList.toggle('is-offline', !!v); },
+    cloud(v, quick = false) { cloud.classList.toggle('is-quick', quick); cloud.classList.toggle('is-on', v); },
+    destroy() { for (const k in timers) clearTimeout(timers[k]); root.removeEventListener('click', click); for (const e of [hud, hint, layers, cloud, turn, ...Object.values(views)]) e.remove(); },
   };
+  on.stay = () => { root.classList.add('is-upright'); win.dispatchEvent(new Event('resize')); };
+  return api;
 }
