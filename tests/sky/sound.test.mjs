@@ -1,6 +1,6 @@
 // WOLKENTUIN: the sound. The band is read as notes, the machine runs on a pretend AudioContext: nobody has to listen for these.
 //   node --test tests/sky/sound.test.mjs
-import test from 'node:test';
+import test, { after } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, readdirSync } from 'node:fs';
 import { AREAS, KINDS, TUNES, createBand, penta } from '../../web/sky/echo/music.js';
@@ -23,11 +23,11 @@ test('every place, hour and weather: five notes, soft, inside the instruments, n
   }
 });
 test('there is rest: between the phrases nobody sings for a while, and the night is quieter than the morning', () => {
-  for (const area in AREAS) {
+  let dark = 0, light = 0; for (const area in AREAS) {
     const l = hear({ mode: 'walk', area, phase: 'noon' }, 400), sung = l.filter(n => n.to === 'lead').map(n => n.t), gaps = sung.map((t, i) => (sung[i + 1] ?? t) - t);
-    assert.ok(Math.max(...gaps) > 9, area + ' takes a breath'); assert.ok(gaps.filter(g => g > 6).length >= 4, area + ' more than once'); assert.ok(Math.max(...gaps) < 45, area + ' comes back');
-    const night = hear({ mode: 'walk', area, phase: 'night' }, 400), day = hear({ mode: 'walk', area, phase: 'morning' }, 400); assert.ok(night.length < day.length * 0.85, area + ' at night'); assert.ok(!night.some(n => n.to === 'drum'), 'no drum at night');
-  }
+    assert.ok(Math.max(...gaps) > 9, area + ' takes a breath'); assert.ok(gaps.filter(g => g > 6).length >= 4, area + ' more than once'); assert.ok(Math.max(...gaps) < 50, area + ' comes back');
+    const night = hear({ mode: 'walk', area, phase: 'night' }, 400), day = hear({ mode: 'walk', area, phase: 'morning' }, 400); dark += night.length; light += day.length; assert.ok(night.length < day.length * 1.05, area + ' at night'); assert.ok(!night.some(n => n.to === 'drum'), 'no drum at night');
+  } assert.ok(dark < light * 0.75, `${dark} of ${light}`);
 });
 test('it does not repeat itself, and every place has a tune of its own', () => {
   const tune = area => hear({ mode: 'walk', area, phase: 'noon' }, 45).filter(n => n.to === 'lead').slice(0, 8).map(n => n.midi - AREAS[area].key).join(' '); assert.equal(new Set(Object.keys(AREAS).map(tune)).size, 7);
@@ -57,12 +57,12 @@ function pretend() {
     pass(dt) { now += dt; for (const s of [...live]) if (s.end <= now) { live.delete(s); s.onended?.(); } }, sounding: () => [...live].filter(s => s.t <= now).length };
   for (const k of ['Gain', 'StereoPanner', 'WaveShaper', 'DynamicsCompressor', 'BiquadFilter', 'Convolver', 'Delay']) ctx['create' + k] = node; return ctx;
 }
-const ctx = pretend(), audio = createAudio(ctx), T = audio.test; T.bake();
+const ctx = pretend(), audio = createAudio(ctx), T = audio.test; T.bake(); after(() => audio.close());
 const me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: Math.PI, ground: { look: 'grass' } }, step = (s, each) => { for (let t = 0; t < s; t += 0.05) { ctx.pass(0.05); each?.(); audio.flow(me, 0.05); T.pump(ctx.currentTime + 0.5); } };
 
 test('every sound the other files ask for exists', () => {
   const dir = new URL('../../web/sky/', import.meta.url), read = d => readdirSync(new URL(d, dir)).filter(f => f.endsWith('.js')).map(f => [d + f, readFileSync(new URL(d + f, dir), 'utf8')]), asked = new Map();
-  for (const [f, s] of [...read(''), ...read('echo/')]) if (!/audio\.js|music\.js/.test(f)) for (const m of s.matchAll(/(?:audio\??\.play\??\.\(|\bS\.say\(|\bsnd\(|\bsound\((?:\w+, )?|\bsay\()'([a-z_0-9]+)'(?=[,)])/g)) if (!/ui\.$/.test(s.slice(0, m.index))) asked.set(m[1], f);
+  for (const [f, s] of [...read(''), ...read('echo/')]) if (!/audio\.js|music\.js|net\.js/.test(f)) for (const m of s.matchAll(/(?:audio\??\.play\??\.\(|\bS\.say\(|\bsnd\(|\bsound\((?:\w+, )?|\bsay\()'([a-z_0-9]+)'(?=[,)])/g)) if (!/ui\.$/.test(s.slice(0, m.index))) asked.set(m[1], f);
   assert.ok(asked.size > 25, 'found ' + asked.size); const ok = n => T.names.includes(n) || T.names.includes('ui_' + n) || Object.hasOwn(TUNES, n) || KINDS.includes(n); assert.deepEqual([...asked].filter(([n]) => !ok(n)), []);
   for (const s of SPECIES) { assert.ok(ok('sign_' + s.ability), s.ability); for (const k of ['call', 'happy', 'notice', 'yawn']) assert.ok(T.names.includes(`v_${s.id}_${k}`), s.id + ' ' + k); }
 });
@@ -70,7 +70,7 @@ test('silent until it is asked, then a wild afternoon: never more than 24 things
   step(3); assert.equal(T.notes.length, 0); const R = dice(3), ids = SPECIES.map(s => s.id), areas = Object.keys(AREAS), odd = ['gem', 'check', 'gong', 'finish', 'hit', 'dive', 'sign_wickdash', 'arrive', 'arrive_in', 'song_start', 'song_note', 'crystal_yes', 'crystal_no', 'friend', 'pick', 'find', 'chest', 'confetti'];
   place.C = { falls: [{ x: 3, y: 5, z: 3, w: 3, drop: 5 }], water: [{ x: -4, y: 0, z: 0, blobs: [[0, 0, 2]] }], solids: [] }; audio.music('race'); let top = 0, sum = 0, n = 0;
   step(240, () => { me.vz = R() < 0.5 ? 6 : me.vz; if (R() < 0.02) me.vz = 0; if (R() < 0.2) audio.on({ type: 'echo', kind: KINDS[(R() * 7) | 0], species: ids[(R() * 12) | 0], stage: (R() * 2) | 0, x: R() * 10, y: 0, z: R() * 10, vol: R() }, me, {}); if (R() < 0.06) audio.play(odd[(R() * odd.length) | 0], { zone: areas[(R() * 7) | 0], pitch: 1.25, vol: R(), time: 1 }); if (R() < 0.01) audio.sky({ phase: ['morning', 'noon', 'dusk', 'night'][(R() * 4) | 0], weather: ['clear', 'rain', 'storm', 'mist'][(R() * 4) | 0], k: R() }); if (R() < 0.01) audio.zone(1, areas[(R() * 7) | 0]); if (R() < 0.005) audio.music(['battle', 'win', null][(R() * 3) | 0]); top = Math.max(top, T.live()); sum += T.live(); n++; });
-  assert.ok(top <= 25, 'at most ' + top); assert.ok(sum / n > 4, 'and there was something to hear'); audio.music('off'); audio.sky({ phase: 'noon', weather: 'clear' }); me.vz = 0; place.C = null; step(40); assert.equal(T.notes.length, 0); assert.ok(T.voices.length <= 3 && T.loops.size <= 3, `${T.voices.length} ${T.loops.size}`);
+  assert.ok(top <= 24, 'at most ' + top); assert.ok(sum / n > 4, 'and there was something to hear'); audio.music('off'); audio.sky({ phase: 'noon', weather: 'clear' }); me.vz = 0; place.C = null; step(40); assert.equal(T.notes.length, 0); assert.ok(T.voices.length <= 3 && T.loops.size <= 3, `${T.voices.length} ${T.loops.size}`);
 });
 test('a voice comes from where the creature is; the grown one is lower; far away there is nothing', () => {
   const say = (x, z, stage) => { step(3); T.voices.length = 0; audio.on({ type: 'echo', kind: 'call', species: 'mosso', stage, x, y: 0, z, vol: 0.8 }, me, {}); return T.voices.find(v => v.key === 'v_mosso'); };

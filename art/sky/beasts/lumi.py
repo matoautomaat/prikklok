@@ -13,6 +13,7 @@ up = lambda p: np.clip((0.02-p[:, 2])/0.12, 0, 1)*(p[:, 1] < 0.4)
 @mend('lumi_b')
 def _(s):
     s.drop(lambda p: (p[:, 1] < 0.152) & (p[:, 2] < -0.12) & (p[:, 2] > -0.32)); s.crumbs(60); s.bend((0, 0.26, 0.02), (1, 0, 0), 25, up)      # the tail higher off the ground
+    s.eye((0.053, 0.714, 0.307), 0.021, 0.026, '#101840', '#5B8EE6')
     for k, (x, y, z, c, r) in enumerate(((0.028, 0.225, -0.115, 0.02, 0.033), (0.055, 0.262, -0.225, 0.024, 0.036), (0.079, 0.495, -0.275, 0.016, 0.044))): lamp(s, f'lamp{k+1}', x, y, z, c, r)
 light = lambda p, c: on('lamp')(p, c) & (c[:, 1] > 0.75)
 make('lumi',
@@ -35,7 +36,7 @@ make('lumi',
     hl1 hips  .11 .27 .0
     hl2 hl1   .12 .15 -.05
     hl3 hl2   .12 .035 .07     > .12 .01 .13'''),
-  b=dict(tall=1.21, mid=0.15, eye=(0.05, 0.725, 0.31), eyew=(0.022, 0.024), lid='#3D6A9C', light=1.1, near=5200, stiff={f'x_glim{k}': on(f'lamp{k}') for k in (1, 2, 3)}, glow=light, shine=lambda p, c: on('lamp')(p, c)*0.6, bones='''
+  b=dict(tall=1.21, mid=0.15, eye=(0.05, 0.725, 0.31), eyew=(0.024, 0.029), lid='#3D6A9C', light=1.1, near=5200, stiff={'head': on('eye'), **{f'x_glim{k}': on(f'lamp{k}') for k in (1, 2, 3)}}, glow=light, shine=lambda p, c: on('lamp')(p, c)*0.6, bones='''
     hips  -      0 .38 .16
     chest hips   0 .52 .20
     neck  chest  0 .63 .22

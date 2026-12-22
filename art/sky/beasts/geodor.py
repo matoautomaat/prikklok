@@ -1,10 +1,12 @@
 """ECHO ISLES - Geodor, the lamb with a geode in its horns, and Geodram, the ram. How this works: the top of kit.py."""
-from _shape import fix, kit, np
-def young(s): s.V[:, 0] += .025
-def grown(s): s.face(0, .25, .60, .72, 7)
+from _shape import EYE, fix, kit, np
+wool = lambda a: 1-np.clip((a[..., 2]-a[..., 1]-.12)*6, 0, 1)*(a[..., 2] > a[..., 0]*.95)       # everything but the crystals: cooler, darker
+def young(s): s.tone([.70, .76, .98], wool); s.V[:, 0] += .025
+def grown(s): s.tone([.74, .80, 1.02], wool); s.face(0, .25, .60, .72, 7)
 fix['geodor_a'] = young; fix['geodor_b'] = grown; dark = lambda c: c.max(1) < .33
 gem = lambda p, c: np.clip((c[:, 2]-c[:, 1]-.16)*5, 0, 1)*(c[:, 0] > c[:, 1])
 ear_a = lambda p, c: (np.abs(p[:, 0]) > .15) & (p[:, 1] > .66) & (p[:, 1] < .785) & dark(c); ear_b = lambda p, c: (np.abs(p[:, 0]) > .10) & (np.abs(p[:, 0]) < .23) & (p[:, 1] > .77) & (p[:, 1] < .85) & dark(c)
+EYE['geodor_a'] = (.035, .031, .002, -.004)
 kit.make('geodor',
   a=dict(tall=.86, mid=-.02, eye=(.09, .69, .32), eyew=(.030, .046), light=1.1, lid='#4A3F42', fat={'ear_l': .5, 'ear_r': .5, 'head': 1.2}, stiff={'head': lambda p, c: ((p[:, 1] > .72) | (p[:, 1] > .60) & (p[:, 2] > .30)) & ~ear_a(p, c)}, glow=lambda p, c: .8*gem(p, c)*(p[:, 1] > .74), shine=lambda p, c: gem(p, c), bones='''
     hips  -      0 .40 -.20

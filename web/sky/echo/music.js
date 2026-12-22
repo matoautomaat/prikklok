@@ -57,7 +57,7 @@ export function createBand(R = Math.random) {
     const one = v && R() < 0.4 ? v : pick(l), f = pick(FORMS.filter(q => q !== last)); last = f;
     const out = [{ kind: 'walk', bars: 1 + (R() * 2 | 0) }, song(f, one), { kind: 'walk', bars: 2 }];
     if (R() < 0.55 * dens() + 0.15) out.push(song(pick(['ab', 'cd', 'ad']), one === l[0] ? l[1] : l[0]), { kind: 'walk', bars: 1 });
-    out.push({ kind: 'rest', bars: 3 + (R() * 3 | 0) + (dens() < 0.6 ? 2 : 0) }); return out;
+    out.push({ kind: 'rest', bars: Math.max(2, Math.round((9 + R() * 10 + (dens() < 0.6 ? 3 : 0)) * A.bpm * D.bpm / 240)) }); return out; // ten to twenty seconds of nothing but the garden
   }
   function begin(fresh) { // from here on: the place, the hour and the weather that are wished
     mode = Q.mode; area = Q.area; A = mode === 'battle' ? BATTLE : mode === 'win' ? WIN : mode === 'lose' ? LOSE : AREAS[area]; const walk = mode === 'walk'; D = walk ? DAY[Q.phase] || DAY.noon : DAY.noon; W = walk && SKY[Q.weather] || NONE;
@@ -111,14 +111,14 @@ export const TUNES = {
     say('swell', 0, 0.3, 0, h(null, Math.max(0, time - 1.3)));
   },
   arrive(say, key, { first = true } = NONE) {
-    const k = first ? 0.72 : 0.46; say('boom', 0, 0.9 * k, 0, F); for (const [s, v] of [[-5, 0.3], [-2, 0.24], [0, 0.24], [2, 0.18], [3, 0.16]]) say('st', key + penta(s), v * k, first ? 2.4 : 1.1, h({ up: 0.03 }, 0, first ? 1 : 0.6));
-    for (const [i, s] of [-5, -2, 0, 2, 3, 5].entries()) say('gz', key + penta(s), 0.42 * k, 2.6, h(null, i * 0.016, 0.7)); say('bs', key - (key > 58 ? 24 : 12), 0.55 * k, 2.2, h(null, 0, 0.5));
-    if (first) for (const [i, s] of [5, 7, 8, 10].entries()) say('bl', up(key) + penta(s), 0.13 - i * 0.015, 0, h(null, 0.42 + i * 0.27)); else say('bl', up(key) + penta(7), 0.09, 0, h(null, 0.4));
+    const k = first ? 0.72 : 0.46; say('boom', 0, 0.9 * k, 0, F); for (const [s, v] of [[-5, 0.3], [-2, 0.26], [0, 0.26], [2, 0.2]]) say('st', key + penta(s), v * k, first ? 2.4 : 1.1, h({ up: 0.03 }, 0, first ? 1 : 0.6));
+    for (const [i, s] of [-5, -2, 0, 3, 5].entries()) say('gz', key + penta(s), 0.45 * k, 2.6, h(null, i * 0.016, 0.7)); say('bs', key - (key > 58 ? 24 : 12), 0.55 * k, 2.2, h(null, 0, 0.5));
+    if (first) for (const [i, s] of [5, 7, 10].entries()) say('bl', up(key) + penta(s), 0.13 - i * 0.015, 0, h(null, 0.42 + i * 0.27)); else say('bl', up(key) + penta(7), 0.09, 0, h(null, 0.4));
   },
   // befriending: a heart beats once a second, and at the third, fourth and fifth beat you answer (befriend.js, BEAT)
   song_start(say, key) { for (let i = 0; i < 5; i++) { say('d_fr', 0, i < 2 ? 0.2 : 0.3, 0, h(null, 0.3 + i)); say('d_fr', 0, 0.1, 0, h(null, 0.52 + i)); } for (const s of [-2, 0, 2]) say('st', key + penta(s), 0.1, 4.6, h({ up: 1.4 }, 0, 0.9)); say('bl', up(key) + 12, 0.09, 0, h(null, 0.3)); say('bl', up(key) + 12, 0.09, 0, h(null, 1.3)); },
   song_ring(say, key, { pitch } = NONE) { say('st', up(key) + semi(pitch), 0.1, 1.64, h({ up: 1.6 }, 0, 0.08)); },
-  song_note(say, key, { pitch, q = 2 } = NONE) { const m = up(key) + semi(pitch); say('gz', m, 0.5, 1.8, h(null, 0, 0.5)); say('bl', m + 12, 0.15 + 0.06 * q, 0, F); if (q > 1) say('bl', m + 19, 0.08, 0, h(null, 0.09)); if (q > 2) { say('fl', m + 12, 0.16, 0.7, h({ up: 0.05 }, 0, 0.2)); say('bl', m + 24, 0.07, 0, h(null, 0.18)); } },
+  song_note(say, key, { pitch, q = 2 } = NONE) { const k = up(key), i = [0, 0, 1, 2, 2, 3, 3, 3][Math.max(0, Math.min(7, semi(pitch)))], m = k + penta(i); say('gz', m, 0.5, 1.8, h(null, 0, 0.5)); say('bl', m + 12, 0.15 + 0.06 * q, 0, F); if (q > 1) say('bl', k + penta(i + 7), 0.08, 0, h(null, 0.09)); if (q > 2) { say('fl', m + 12, 0.16, 0.7, h({ up: 0.05 }, 0, 0.2)); say('bl', k + penta(i + 10), 0.07, 0, h(null, 0.18)); } },
   song_miss(say, key, { pitch } = NONE) { say('d_wd', 0, 0.16, 0, F); say('gz', up(key) + semi(pitch) - 12, 0.16, 0.25, h(null, 0, 0.08)); },
   crystal_fly(say, key) { say('swell', 0, 0.16, 0, F); for (let i = 0; i < 7; i++) say('gz', key + penta(4 + i), 0.1 + i * 0.012, 0.6, h(null, i * 0.09, 0.2)); },
   crystal_in(say, key) { say('bl', up(key) + penta(8), 0.2, 0, F); say('bl', up(key) + penta(5), 0.18, 0, h(null, 0.12)); say('d_fr', 0, 0.35, 0, F); },

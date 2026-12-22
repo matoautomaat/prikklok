@@ -1,17 +1,16 @@
 """ECHO ISLES - Zijdra, the silk ray, and Zijdewaal, a cloud of silk. How this works: the top of kit.py. The raw shapes: the young one
 has loose crumbs and a ribbon that does not touch it; the grown one hangs upright and is laid down here, as it flies (more.py)."""
 from more import make, mend, on, np, turned, through
-high = lambda p: p+[0, 0.24, 0]                                       # they hang in the air above the place they are at
 step = lambda x, a, b: np.clip((x-a)/(b-a), 0, 1)
 @mend('zijdra_a')
 def _(s):
-    l, n = s.pieces(); mid = l == np.argsort(-n)[1]; s.F = s.F[n[l[s.F[:, 0]]] > 200]; s.V = s.V+mid[:, None]*np.c_[0*s.V[:, 0], 0.03+0.05*step(s.V[:, 2], -0.28, 0.04), 0*s.V[:, 0]]; s.move(high); s.whole = True
+    l, n = s.pieces(); mid = l == np.argsort(-n)[1]; s.F = s.F[n[l[s.F[:, 0]]] > 200]; s.V = s.V+mid[:, None]*np.c_[0*s.V[:, 0], 0.03+0.05*step(s.V[:, 2], -0.28, 0.04), 0*s.V[:, 0]]; s.whole = True
 face = lambda p: 1-step(p[:, 2], 0.05, 0.10)*step(-np.abs(p[:, 0]), -0.14, -0.09)*step(p[:, 1], 0.32, 0.38)
-laid = lambda p: turned(p, (0, 0.42, 0.06), (1, 0, 0), 42, face)+[0, 0.06, 0]
+laid = lambda p: turned(p, (0, 0.42, 0.06), (1, 0, 0), 42, face)
 @mend('zijdra_b')
-def _(s): s.crumbs(200); s.move(laid); s.whole = True
+def _(s): s.crumbs(200); s.move(laid); s.eye((0.06, 0.44, 0.16), 0.0235, 0.0235, '#16245E', '#4F8BE0', right=(-0.053, 0.437, 0.17)); s.whole = True
 make('zijdra',
-  a=dict(tall=1.0, mid=0.08, more={'h': 0.75}, eye=(0.095, 0.555, 0.36), eyew=(0.038, 0.042), lid='#B9DDF2', light=1.1, vivid=1.15, glow=lambda p, c: 0.25*(np.abs(p[:, 0]) > 0.3), shine=lambda p, c: 0.35+0*p[:, 0], bones=through(high, '''
+  a=dict(tall=1.0, mid=0.08, eye=(0.095, 0.315, 0.36), eyew=(0.038, 0.042), lid='#B9DDF2', light=1.1, vivid=1.15, glow=lambda p, c: 0.25*(np.abs(p[:, 0]) > 0.3), shine=lambda p, c: 0.35+0*p[:, 0], bones='''
     hips  -      0 .27 .06
     spine hips   0 .28 .14
     chest spine  0 .29 .21
@@ -28,8 +27,8 @@ make('zijdra',
     x_sl3 x_sl2  .20 .15 -.29  > .29 .07 -.41
     x_sr1 hips   -.03 .24 0
     x_sr2 x_sr1  -.08 .18 -.14
-    x_sr3 x_sr2  -.14 .13 -.28 > -.08 .06 -.41''')),
-  b=dict(tall=2.1, more={'h': 1.3}, eye=(0.055, 0.50, 0.155), eyew=(0.024, 0.024), lid='#8FC0EC', light=1.1, vivid=1.15, glow=lambda p, c: 0.25*(np.abs(p[:, 0]) > 0.25), shine=lambda p, c: 0.35+0*p[:, 0], bones=through(laid, '''
+    x_sr3 x_sr2  -.14 .13 -.28 > -.08 .06 -.41'''),
+  b=dict(tall=2.1, stiff={'head': on('eye')}, eye=(0.06, 0.44, 0.16), eyeright=(-0.053, 0.437, 0.17), eyew=(0.026, 0.026), lid='#8FC0EC', light=1.1, vivid=1.15, glow=lambda p, c: 0.25*(np.abs(p[:, 0]) > 0.25), shine=lambda p, c: 0.35+0*p[:, 0], bones=through(laid, '''
     hips  -      0 .33 .01
     chest hips   0 .42 .04
     head  chest  0 .43 .09     > 0 .41 .18

@@ -203,7 +203,7 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
 
   // ------------------------------------------------------------ the screens
   const go = s => { state = s; const on = s === 'play'; w.playing = on; ui.show(on ? null : s); if (on) { input.attach(); acc = 0; } else { input.detach(); tell(null); ui.act(null); } };
-  const faces = () => (parts.faces ||= createFaces({ w, C, beasts: parts.beasts, sky: () => sky }));
+  const faces = () => (parts.faces ||= createFaces({ w, C, crowd: () => parts.beasts, sky: () => sky }));
   const lent = cam.take ? cam : { take(f) { G.lens = f; }, release() { G.lens = null; } }; // the film of a new zone: it gets the picture as it would be, and turns it into its own
   // a part that is only fetched when it is needed: parts[k] = m[make](what it needs)
   const need_ = async (k, file, make, more) => { if (parts[k]) return parts[k]; try { const m = await import(file); if (closed) return null; return (parts[k] = await m[make]({ W, C, w, cam, me: at, beasts: parts.beasts, ui, get audio() { return audio; }, fx: w.fx, look: w.look, pieces: w.pieces, store, root: el, lang: t.lang, t, save, input, you, p, X, faces: faces(), pack: () => parts.pack, visit: k => save.visit(k) || fresh.delete(k), sky: () => sky, nav: null, ...more })); } catch (e) { if (!/Failed to fetch|Importing|error loading/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + k); return null; } };

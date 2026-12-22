@@ -8,7 +8,7 @@ import { PEOPLE, UMBRELLA_COLOURS } from '../people.js';
 import { SPECIES, BY_ID, FAMILIES, ROLES, TEMPERS, RARITY, ABILITIES, HUES, MAX_LEVEL } from './rules/species.js';
 import { nameOf, statsOf, xpFor, canGrow } from './rules/grow.js';
 import { DUMPLING_XP } from './rules/core.js';
-import { faceOf, ghostOf, thingOf, DAY } from './faces.js';
+import { faceOf, ghostOf, thingOf, sizeOf, DAY } from './faces.js';
 import { createMap } from './map.js';
 
 const TABS = [['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['home', 'home'], ['me', 'person']], BIG = { s: 0, m: 1, l: 2 }, FULL = { power: 190, defense: 200, speed: 130 };
@@ -71,7 +71,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     const s = S(), c = mine(pick); let key = '', id = null, stage = 0, hue = 'plain', ghost = false;
     if (tab === 'friends' && c) { id = c.species; stage = c.stage; hue = c.hue; key = c.id + c.stage; } else if (tab === 'twelve') { id = kind; stage = s.book[kind] & 2 ? 1 : 0; ghost = !s.book[kind]; key = kind + stage + ghost; } else if (tab === 'home' && item) key = 't_' + item; else key = tab;
     if (key === now.key) return; clear(); now.key = key; now.turn = 0.35; now.spin = 0; now.up = 0;
-    if (id && beasts) { const B = beasts.make(id, stage, { hue }); now.B = B; w.scene.add(B.root); B.place(at.x, at.y, at.z, now.turn); if (ghost) B.fade(0.3); now.h = B.h; now.r = Math.max(B.r, B.h * 0.4); }
+    if (id && beasts) { const B = beasts.make(id, stage, { hue }); now.B = B; w.scene.add(B.root); B.place(at.x, at.y, at.z, now.turn); if (ghost) B.fade(0.3); now.h = B.h; now.r = Math.max(B.r, B.h * 0.4); now.sized = false; }
     else if (key[1] === '_' && w.pieces.thing && w.pieces.has?.(key)) { const T = now.thing = w.pieces.thing(key); T.group.position.set(at.x, at.y, at.z); w.scene.add(T.group); T.group.updateMatrixWorld(true); const q = new THREE.Box3().setFromObject(T.group).getSize(new THREE.Vector3()); now.h = q.y; now.r = Math.max(q.x, q.z) / 2; } else { now.h = 1.62; now.r = 0.62; }
     floor.position.set(at.x, at.y, at.z); { const r = now.r * 1.12 + 0.1; floor.scale.set(r, Math.min(1, r * 0.8 + 0.2), r); floor.visible = on && (!!now.B || !!now.thing || tab === 'me'); }
   }
@@ -110,6 +110,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     frame(dt, tm) {
       real = tm; if (dirty) draw(false); faces.pump(false); w.look.follow(at.x, at.y, at.z); if (!drag) { now.turn += now.spin * dt; now.spin *= Math.exp(-dt * 4); }
       if (tab === 'me' && you) { X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = now.turn; w.people.pose(you, still, at.x, at.y, at.z, now.turn, dt, tm, X); } else if (now.B) { now.B.place(at.x, at.y, at.z, now.turn); now.B.lookAt?.(cam.position.x, cam.position.y - 0.2, cam.position.z); } now.thing?.update(tm); if (now.thing) now.thing.group.rotation.y = now.turn;
+      if (now.B && !now.sized && beasts.ready(now.B.id ?? kind)) { now.sized = true; beasts.update(0.02, tm, cam); const b = sizeOf(now.B.root, at.x, at.y, at.z); if (b) { now.h = b.hi; now.r = Math.max(b.r * 0.85, b.hi * 0.36); } }
       aim(); cam.updateMatrixWorld(); beasts?.update(dt, tm, cam); w.look.render(dt);
     },
     dispose() { clear(); for (const f of on_) f(); floor.removeFromParent(); el.remove(); }, debug: { get tab() { return tab; }, get pick() { return pick; }, now },

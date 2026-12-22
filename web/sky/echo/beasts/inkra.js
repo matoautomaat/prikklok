@@ -16,6 +16,6 @@ const do_ = {
 };
 export default {
   glow: 0.4, do: do_, idles: { write, coil, roll: null },
-  young: { gait: { wave: 0.75 }, loose: { ...chain, ear_l: { stiff: 3.4, drag: 0.2, wind: 0.3, max: 24 }, ear_r: { stiff: 3.4, drag: 0.2, wind: 0.3, max: 24 }, ...both('x_paw', paw), ...both('x_whisk', whisk) } },
-  grown: { gait: { wave: 0.6 }, loose: { ...chain, x_mane: { stiff: 2, drag: 0.16, g: 0.03, wind: 0.6, max: 24 }, wl2: { stiff: 2.4, drag: 0.18, g: 0.02, wind: 0.4, max: 26 }, wr2: { stiff: 2.4, drag: 0.18, g: 0.02, wind: 0.4, max: 26 }, ...both('x_paw', paw), ...both('x_whisk', whisk) } },
+  young: { gait: { wave: 0.75 }, stance: { up: 0.2 }, loose: { ...chain, ear_l: { stiff: 3.4, drag: 0.2, wind: 0.3, max: 24 }, ear_r: { stiff: 3.4, drag: 0.2, wind: 0.3, max: 24 }, ...both('x_paw', paw), ...both('x_whisk', whisk) } },
+  grown: { gait: { wave: 0.6 }, stance: { up: 0.2 }, loose: { ...chain, x_mane: { stiff: 2, drag: 0.16, g: 0.03, wind: 0.6, max: 24 }, wl2: { stiff: 2.4, drag: 0.18, g: 0.02, wind: 0.4, max: 26 }, wr2: { stiff: 2.4, drag: 0.18, g: 0.02, wind: 0.4, max: 26 }, ...both('x_paw', paw), ...both('x_whisk', whisk) } },
 };

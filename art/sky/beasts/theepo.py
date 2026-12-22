@@ -1,8 +1,12 @@
 """ECHO ISLES - Theepo, the quail that is a copper teapot, and Theepauw with a tail of steam. How this works: the top of kit.py."""
-from _shape import fix, high, kit, np
-def young(s): s.face(0, .14, .47, .57, 9)
-def grown(s): s.crumbs(60)
+from _shape import EYE, fix, high, kit, np
+red = lambda a: np.clip((a[..., 0]-a[..., 2]*1.8)*4, 0, 1)
+def young(s): s.tone([.80, .86, 1.1], red); s.face(0, .14, .47, .57, 9)
+def grown(s):
+    s.crumbs(60); s.again(); s.tone([.80, .95, 1.1], red); m = s.V[s.F].mean(1)                      # the raw eyes have no pupil
+    for e in ((.0299, .4749, .2009), (-.0413, .4753, .204)): e = np.array(e); d = np.linalg.norm(m-e, axis=1) < .03; s.paint(d, lambda p, c: np.where((np.linalg.norm(p-e-[0, .006, .006], axis=1) < .0045)[:, None], .97, np.where((np.linalg.norm(p-e, axis=1) < .0165)[:, None], np.array([.13, .07, .06]), np.where((np.linalg.norm(p-e, axis=1) < .021)[:, None], np.array([.93, .88, .78]), c))))
 fix['theepo_a'] = young; fix['theepo_b'] = grown; copper = lambda p, c: np.where((c[:, 0] > .3) & (c[:, 2] < c[:, 0]*.5), .85, .12)
+EYE['theepo_a'] = (.047, .047, -.004, .002)
 kit.make('theepo',
   a=dict(tall=.50, mid=.08, near=5000, eye=(.115, .565, .25), eyew=(.052, .056), shine=copper, stiff={'x_lid': lambda p, c: p[:, 1] > .655, 'chest': lambda p, c: (p[:, 2] > .37) & (p[:, 1] < .47)}, fat={'head': 1.2}, bones='''
     hips  -      0 .24 -.06

@@ -15,6 +15,7 @@ def _(s):
 @mend('tingel_b')
 def _(s):
     s.bend((0.0, 0, 0.11), (0, 1, 0), -23, lambda p: (p[:, 1]-0.62)/0.1); s.move(lambda p: p-np.clip((p[:, 1:2]-0.66)/0.08, 0, 1)*[0.018, 0, 0])      # the raw head looks aside
+    s.eye((0.045, 0.745, 0.25), 0.0185, 0.0205, '#1E1840', '#5F66C4')
     c = (0, 0.945, 0.10); roof = [(0.255, 0.0), (0.262, 0.012), (0.17, 0.05), (0.085, 0.088), (0.02, 0.125)]
     s.add('roof', '#D8C49C', lathe([(0.24, -0.006), *roof, (0.004, 0.13)], 12, c), lathe([(0.24, -0.006), (0.262, 0.012), (0.12, 0.07), (0.004, 0.13)], 8, c))
     s.add('roof', '#8C6A44', join(lathe([(0.262, -0.012), (0.272, 0.0), (0.27, 0.016), (0.25, 0.016)], 12, c), *(tube([(np.cos(a)*r+c[0], y+c[1]+0.004, np.sin(a)*r+c[2]) for r, y in roof[1:]], 0.0055, 4) for a in np.arange(6)*np.pi/3+0.26)))
@@ -24,7 +25,7 @@ def _(s):
 bells = lambda *t: {f'x_{k}': on(k) for k in t}
 hard = lambda y: lambda p, c: (p[:, 1] > y) & (c[:, 0] > c[:, 2]*1.25) & (p[:, 1] > 0.8)      # antlers: brown
 make('tingel',
-  a=dict(tall=0.9, eye=(0.055, 0.73, 0.265), eyew=(0.026, 0.038), lid='#A79CB2', near=5200, vivid=1.3, stiff={'head': hard(0.8), **bells('bell_l', 'bell_r')}, shine=lambda p, c: np.where(on('bell')(p, c), 1, 0.1), glow=lambda p, c: on('bell')(p, c)*0.35, bones='''
+  a=dict(tall=0.9, eye=(0.055, 0.73, 0.265), eyew=(0.026, 0.038), lid='#A79CB2', near=5200, light=0.93, vivid=1.3, stiff={'head': hard(0.8), **bells('bell_l', 'bell_r')}, shine=lambda p, c: np.where(on('bell')(p, c), 1, 0.1), glow=lambda p, c: on('bell')(p, c)*0.35, bones='''
     hips  -      0 .50 -.20
     spine hips   0 .50 -.06
     chest spine  0 .49 .08
@@ -40,7 +41,7 @@ make('tingel',
     hl1 hips  .07 .46 -.20
     hl2 hl1   .08 .30 -.29
     hl3 hl2   .08 .06 -.26     > .08 .02 -.19'''),
-  b=dict(tall=2.15, mid=-0.02, eye=(0.045, 0.75, 0.245), eyew=(0.018, 0.017), lid='#A89CB4', near=5600, vivid=1.3, stiff={'head': lambda p, c: hard(0.79)(p, c) | on('roof')(p, c), **bells('bell_l1', 'bell_l2', 'bell_r1', 'bell_r2')}, shine=lambda p, c: np.where(on('bell')(p, c), 1, 0.1), glow=lambda p, c: on('bell')(p, c)*0.35, bones='''
+  b=dict(tall=2.15, mid=-0.02, eye=(0.045, 0.745, 0.25), eyew=(0.021, 0.023), lid='#A89CB4', near=5600, light=0.93, vivid=1.3, stiff={'head': lambda p, c: hard(0.79)(p, c) | on('roof', 'eye')(p, c), **bells('bell_l1', 'bell_l2', 'bell_r1', 'bell_r2')}, shine=lambda p, c: np.where(on('bell')(p, c), 1, 0.1), glow=lambda p, c: on('bell')(p, c)*0.35, bones='''
     hips  -      0 .46 -.13
     spine hips   0 .46 -.02
     chest spine  0 .45 .10

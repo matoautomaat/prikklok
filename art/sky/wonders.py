@@ -71,7 +71,7 @@ def garden(X, Z, H, rings, seg):
     G = Made()
     for a, b, r, h in HILLS[:3 if rings > 4 else 2]:
         s = max(6, int(seg*(r/.135)**.5)); rr = np.r_[0, np.linspace(0, 1, rings+1)[1:]**.85]*r*1.02; an = np.arange(s)/s*TAU; w = 1+.1*np.sin(an*3+r*40)[None]*(rr[:, None]/r); x, z = a+rr[:, None]*w*np.cos(an), b+rr[:, None]*w*np.sin(an); y = on(X, Z, H, x, z)-BACK+hill(x, z)+.004; y[-1] -= .016
-        rock = np.zeros_like(y); k = R.random(y.shape); d = np.gradient(y, axis=0)/np.maximum(np.gradient(rr), 1e-3)[:, None]; rock = smooth(-d+.35*(k-.5), .95, 1.35); c = srgb('#7FA348')+(srgb('#B7C766')-srgb('#7FA348'))*(k*.6+.4*(y > y.max()-.03))[..., None]; c = c+(srgb('#97A3A0')*(.8+.35*k)[..., None]-c)*rock[..., None]; F = []
+        rock = np.zeros_like(y); k = R.random(y.shape); d = np.gradient(y, axis=0)/np.maximum(np.gradient(rr), 1e-3)[:, None]; rock = smooth(-d+.5*(k-.5), 1.25, 1.6)*.7; c = srgb('#7FA348')+(srgb('#B7C766')-srgb('#7FA348'))*(k*.6+.4*(y > y.max()-.03))[..., None]; c = c+(srgb('#5E8A3F')-c)*smooth(-d, .5, 1.2)[..., None]*.75; c = c+(srgb('#8A9488')*(.75+.4*k)[..., None]-c)*rock[..., None]; F = []
         for i in range(rings):
             for j in range(s):
                 p, q, u, v = i*s+j, i*s+(j+1) % s, (i+1)*s+j, (i+1)*s+(j+1) % s; F += ([[p, v, u]] if i == 0 else [[p, q, u], [q, v, u]])

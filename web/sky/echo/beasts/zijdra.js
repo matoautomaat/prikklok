@@ -16,6 +16,6 @@ const do_ = {
 };
 export default {
   glow: 0.25, do: do_, idles: { cloak, bank, roll: null }, loose,
-  young: { gait: { flap: 1.15, beat: 1.05 }, stance: { w: -12 } },
-  grown: { gait: { flap: 0.95, beat: 0.72, bob: 1.3 }, stance: { w: 6 }, face: { gaze: 0.12 } },
+  young: { gait: { flap: 1.15, beat: 1.05 }, stance: { w: -12, up: 0.75 } },
+  grown: { gait: { flap: 0.95, beat: 0.72, bob: 1.3 }, stance: { w: 6, up: 0.5 }, face: { gaze: 0.12 } },
 };

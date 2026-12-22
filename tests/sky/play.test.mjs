@@ -12,6 +12,7 @@ import { createRace, newRunner, floorAt, DT } from '../../web/sky/sim.js';
 import { ICONS } from '../../web/sky/icons.js';
 import { createStore } from '../../web/sky/echo/store.js';
 import { wishOf, createWay, nearest, FIRST } from '../../web/sky/echo/guide.js';
+import { createFaces } from '../../web/sky/echo/faces.js';
 import { foesAt } from '../../web/sky/echo/stone.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 import { emptyState } from '../../web/sky/echo/rules/core.js';
@@ -138,6 +139,11 @@ test('there is always one small wish: first a friend, then more, then the stone,
 test('the way to every part of the isles: each next point is near, and you get there', () => {
   const C = ISLES, way = createWay(C); for (const a of C.areas.filter(q => q.key !== 'moon')) { const p = { x: C.start.x, y: C.start.y, z: C.start.z }, to = {}; let n = 0; while (Math.hypot(p.x - a.x, p.z - a.z) > 3 && n++ < 400) { way.next(p, a, to); const d = Math.hypot(to.x - p.x, to.z - p.z); assert.ok(d > 0.01 && Number.isFinite(d), a.key); const k = Math.min(1, 3 / d); p.x += (to.x - p.x) * k; p.z += (to.z - p.z) * k; p.y += (to.y - p.y) * k; } assert.ok(n < 400, a.key); }
   assert.equal(nearest([{ x: 5, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }], { x: 0, y: 0, z: 0 }).x, 1);
+});
+
+test('portraits asked for before the creatures are there are made when they come', () => {
+  let crowd = null, asked = 0; const F = createFaces({ w: { camera: {}, renderer: { domElement: {} } }, C: ISLES, crowd: () => { asked++; return crowd; }, sky: () => null }), q = { dataset: { face: 'vonkel.0.plain' } }, root = { isConnected: true, querySelectorAll: () => [q] };
+  F.fill(root); assert.equal(F.busy, true); assert.equal(asked, 0); crowd = { ready: () => false, load: async () => {} }; F.pump(false); assert.ok(asked > 0); assert.equal(F.busy, true, 'he waits until the creature is loaded');
 });
 
 test('the keepers of a stone: one after the other', () => {

@@ -44,7 +44,7 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
 
   // ------------------------------------------------------------ the place
   const ground = (x, z, y) => { if (!C?.near) return y; const g = floorAt(C, x, z, y + 1.6, 0); return g > y - 3 ? g : y; };
-  const SLOTS = [[1.55, -1.3], [2.85, 0.1], [1.4, 1.45]]; // how far from the middle, how far from the eye: number i stands opposite number i
+  const SLOTS = [[1.36, -1.35], [2.85, 0.1], [1.4, 1.45]]; // how far from the middle, how far from the eye: number i stands opposite number i
   const slot = (S, side, i, n, k, o) => { const [p, q] = n === 1 ? [1.55, 0] : n === 2 ? SLOTS[i * 2] : SLOTS[i], a = (side ? p : -p) * k, b = q * k; o.x = S.x + S.ux * a + S.vx * b; o.z = S.z + S.uz * a + S.vz * b; return o; };
   // round the stone (or round the wild one): the flattest and most open side, the stone in the back of the picture
   function findSite(stone, k, tall, na, nb) {

@@ -16,6 +16,6 @@ const do_ = {
 const loose = { wl2: wing(4.6, 14), wr2: wing(4.6, 14), wl3: wing(3.4, 18), wr3: wing(3.4, 18), tail1: { stiff: 4, drag: 0.22, max: 14 } };
 export default {
   glow: 0.2, do: do_, idles: { catchWind, preen, roll: null },
-  young: { gait: { flap: 0.95, beat: 1.15, glide: 1.1 }, stance: { w: -20 }, loose: { ...loose, tail2: string(1.4, 34), tail3: string(1, 46), tail4: string(0.8, 54) } },
-  grown: { gait: { flap: 0.8, beat: 0.78, glide: 1.15 }, stance: { w: 4 }, loose: { ...loose, x_sl1: string(1.5, 30), x_sr1: string(1.5, 30), x_sl2: string(1.05, 44), x_sr2: string(1.05, 44), x_sl3: string(0.8, 54), x_sr3: string(0.8, 54) } },
+  young: { gait: { flap: 0.95, beat: 1.15, glide: 1.1 }, stance: { w: -20, up: 0.75 }, loose: { ...loose, tail2: string(1.4, 34), tail3: string(1, 46), tail4: string(0.8, 54) } },
+  grown: { gait: { flap: 0.8, beat: 0.78, glide: 1.15 }, stance: { w: 4, up: 0.6 }, loose: { ...loose, x_sl1: string(1.5, 30), x_sr1: string(1.5, 30), x_sl2: string(1.05, 44), x_sr2: string(1.05, 44), x_sl3: string(0.8, 54), x_sr3: string(0.8, 54) } },
 };

@@ -1,9 +1,12 @@
 """ECHO ISLES - Dakko, the pangolin of roof tiles, and Dakkoning with the golden ridge of a palace. How this works: the top of kit.py."""
-from _shape import fix, kit, np, smooth
-def young(s): V = s.V; V[:, 1] -= .028*smooth(V[:, 1], .28, .12)*smooth(V[:, 2], .12, .2)*(V[:, 1] < .28)      # the front claws reach the ground
-fix['dakko_a'] = young; gold = lambda p, c: (c[:, 0] > .5) & (c[:, 2] < c[:, 0]*.45)
+from _shape import EYE, fix, kit, np, smooth
+tan = lambda a: (a[..., 0] > a[..., 1]*1.08)*1.0
+def young(s): s.tone([.95, .98, 1.3], tan); V = s.V; V[:, 1] -= .028*smooth(V[:, 1], .28, .12)*smooth(V[:, 2], .12, .2)*(V[:, 1] < .28)      # the front claws reach the ground
+def grown(s): s.tone([.96, .98, 1.12], tan)
+fix['dakko_a'] = young; fix['dakko_b'] = grown; gold = lambda p, c: (c[:, 0] > .5) & (c[:, 2] < c[:, 0]*.45)
+EYE['dakko_b'] = (.0175, .0125, .002, -.017)
 kit.make('dakko',
-  a=dict(tall=.57, mid=.08, near=4900, quality=78, fat={'ear_l': .5, 'ear_r': .5, 'head': 1.3}, eye=(.095, .43, .38), eyeright=(-.115, .435, .37), eyew=(.036, .046), shine=lambda p, c: np.where((c[:, 1] > c[:, 0]*1.15), .75, .1), bones='''
+  a=dict(tall=.57, mid=.08, near=4900, quality=78, fat={'ear_l': .5, 'ear_r': .5, 'head': 1.3}, eye=(.095, .43, .38), eyeright=(-.115, .435, .37), eyew=(.036, .046), lid='#DDA75C', shine=lambda p, c: np.where((c[:, 1] > c[:, 0]*1.15), .75, .1), bones='''
     hips  -      0 .33 -.17
     spine hips   0 .38 -.03
     chest spine  0 .38 .12
@@ -19,7 +22,7 @@ kit.make('dakko',
     hl1 hips  .17 .25 -.09
     hl2 hl1   .20 .14 -.02
     hl3 hl2   .19 .05 -.06     > .19 .02 .04'''),
-  b=dict(tall=.98, mid=.10, near=4900, quality=78, fat={'ear_l': .5, 'ear_r': .5, 'head': 1.3}, eye=(.05, .215, .41), eyew=(.022, .017), light=1.1, shine=lambda p, c: np.where(gold(p, c) & (p[:, 1] > .3), 1, np.where(c[:, 1] > c[:, 0]*1.1, .7, .1)), bones='''
+  b=dict(tall=.98, mid=.10, near=4900, quality=78, fat={'ear_l': .5, 'ear_r': .5, 'head': 1.3}, eye=(.05, .215, .41), eyew=(.022, .017), lid='#CFA070', light=1.1, shine=lambda p, c: np.where(gold(p, c) & (p[:, 1] > .3), 1, np.where(c[:, 1] > c[:, 0]*1.1, .7, .1)), bones='''
     hips  -      0 .23 -.09
     spine hips   0 .26 .02
     chest spine  0 .25 .14

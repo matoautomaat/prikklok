@@ -1,5 +1,5 @@
 // WOLKENTUIN audio: every sound and the music are made here, in code. No sound files, nothing from anywhere else.
-//   unlock() in the first tap, before that it is silent   set({ sfx, music }) 0..1   suspend() resume() close()
+//   unlock() in the first tap (any touch does it by itself), before that it is silent   set({ sfx, music }) 0..1   suspend() resume() close()
 //   on(event, p, { vol, pan, dist })   an event of W.ev (or its name) -> its sound; { type: 'echo', kind, species, x, y, z } a creature
 //   flow(p, dt, yaw)     every frame, the runner you play: footsteps, wind, umbrella, what is near, and how full the music is
 //   play(name, { vol, pan, pitch, dist })   by hand: a name of S, of TUNES (echo/music.js) or of a voice ('call' with { species, stage })
@@ -265,8 +265,8 @@ export function createAudio(testCtx) {
   let ctx = null, timer = 0, bakeTimer = 0, bakeTimer2 = 0, dead = false, unlockAt = -1e9, sleepT = 0;
   let sfxV = 1, musV = 0.8, full = 0.4, fullAt = -9, energy = 0, gladT = -99, coinT = -9, coinN = 0, goodT = -9, goodN = 0;
   let G = null; // graph
-  const bufs = new Map(), voices = [], notes = [], loops = new Map(), TOP = 24; // sounds, notes and loops together
-  const band = createBand(), WISH = { mode: '', area: 'camp', phase: 'noon', weather: 'clear', full: 0.4 }, M = { on: false, ready: false, at: 0, pause: 0 }, NONE = {};
+  const bufs = new Map(), voices = [], notes = [], loops = new Map(), TOP = 24; // sounds, notes and loops together; the notes leave two places free
+  const band = createBand(), WISH = { mode: '', area: 'camp', phase: 'noon', weather: 'clear', full: 0.4 }, M = { on: false, ready: false, at: 0 }, NONE = {};
   const offline = !!testCtx && typeof OfflineAudioContext !== 'undefined' && testCtx instanceof OfflineAudioContext;
 
   /* ----- baking ----- */
@@ -353,8 +353,8 @@ export function createAudio(testCtx) {
   const drop = (n, t, f) => { const p = n.g.gain; p.cancelScheduledValues(t); if (n.t > t) p.setValueAtTime(0, t); else p.setTargetAtTime(0, t, f); n.end = Math.min(n.end, t + f * 4); try { n.s.stop(Math.max(n.t, t) + f * 7); } catch { /* over */ } };
   const emit = (id, t, vol, hzOr, group, len = 0, { bend = 0, up = 0, off = 0.06 } = NONE) => {
     const own = group === 'hand'; if (vol <= 0.004 || (own ? sfxV : musV) <= 0) return; const e = buffer(id); if (!e) return;
-    let c = 0, mus = 0, old = null, lo = 9; for (const n of notes) if (n.end > t && n.t < t + 0.05) { c++; if (!n.own) mus++; if (!n.held && n.t < t - 0.15) { const l = n.vol * Math.exp(-2.2 * (t - n.t)); if (l < lo) { lo = l; old = n; } } } // full? the note that has nearly died makes room
-    for (const v of voices) if (v.t0 + v.dur > t) c++; if (c + loops.size >= TOP || (!own && mus >= 11)) { if (!old) return; drop(old, Math.max(t - 0.1, ctx.currentTime), 0.02); }
+    let c = 0, mus = 0, old = null, lo = 9; for (const n of notes) if (n.end > t && n.t < t + 0.6) { c++; if (!n.own) mus++; if (n.t < t - 0.02) { const l = n.held ? n.vol : n.vol * Math.exp(-2.2 * (t - n.t)); if (l < lo) { lo = l; old = n; } } } // full? the note that has nearly died makes room
+    for (const v of voices) if (v.t0 + v.dur > t) c++; c += loops.size; if (c >= TOP - 2) return; if (c >= TOP - 5 || (!own && mus >= 11)) { if (!old) return; drop(old, Math.max(t - 0.1, ctx.currentTime), 0.02); }
     const s = ctx.createBufferSource(), g = ctx.createGain(), r = e.f ? hzOr / e.f : hzOr, held = id.startsWith('st') && !id.includes(':'); s.buffer = e.buf;
     if (bend) { s.playbackRate.setValueAtTime(r * bend, t); s.playbackRate.setValueAtTime(r * bend, t + 0.03); s.playbackRate.linearRampToValueAtTime(r, t + 0.11); } else s.playbackRate.setValueAtTime(r, t);
     if (up) { g.gain.setValueAtTime(0, t); g.gain.linearRampToValueAtTime(vol, t + Math.min(up, len || up)); } else g.gain.setValueAtTime(vol, t); if (len) g.gain.setTargetAtTime(0, t + Math.max(len, up), off);
@@ -365,17 +365,18 @@ export function createAudio(testCtx) {
   const write = (what, midi, vol, len, o) => say(what, midi, vol, len, o, M.at), hush = (f) => { const t = ctx.currentTime; for (const n of [...notes]) if (!n.own) drop(n, t, f); };
   const pump = (until) => {
     if (!M.on || !G) return; const now = ctx.currentTime;
-    if (!M.ready) { if (!offline && [...jobs.keys()].some((id) => /^(gz|st\d)/.test(id))) return; M.ready = true; M.at = now + 0.1; echoTime(); }
+    if (!M.ready) { if (!offline && [...jobs.keys()].some((id) => /^(gz|st\d)/.test(id))) return; M.ready = true; M.at = Math.max(M.at, now + 0.1); echoTime(); }
     WISH.full = now - fullAt < 3 ? full : 0.4; band.want(WISH); if (M.at < now) M.at = now + 0.05; // after a long hang: go on from here
-    while (M.at < until) { if (M.at < M.pause) { M.at = M.pause; continue; } const a = band.area, m = band.mode; M.at += band.tick(write); if (a !== band.area || m !== band.mode) echoTime(); }
+    while (M.at < until) { const a = band.area, m = band.mode; M.at += band.tick(write); if (a !== band.area || m !== band.mode) echoTime(); }
   };
   const echoTime = () => G.dl.forEach((d) => glide(d.delayTime, clamp(22.5 / band.bpm, 0.2, 0.5), 0.02)); // three sixteenths
-  const wait = (s, f = 0.35) => { M.pause = ctx.currentTime + s; hush(f); band.rest(); }; // the band puts its hands down for a while
+  const wait = (s, f = 0.35) => { M.at = ctx.currentTime + s; hush(f); band.rest(); }; // the band puts its hands down for a while
   // a small tune in the key of the music; for the big moments the band is still first
-  const PAUSE = { song_start: 30, crystal_yes: 5.5, crystal_no: 3, friend: 6 };
+  const BIG = /^(arrive|arrive_in|song_start|crystal_yes)$/, PAUSE = { song_start: 30, crystal_yes: 5.5, crystal_no: 3, friend: 6 };
   const tune = (name, o) => {
     if (!awake()) return; const t = ctx.currentTime + 0.01, z = o?.zone && AREAS[o.zone];
     if (name === 'arrive_in') wait(num(o?.time, 1.2) + 4); else if (name === 'arrive') { wait(o?.first === false ? 2.4 : 3.8, 0.1); band.want(WISH); band.arrive(o?.zone); if (z) WISH.area = o.zone; } else if (PAUSE[name]) wait(PAUSE[name]);
+    if (BIG.test(name)) for (const n of [...notes]) if (n.own && (n.held || n.t > t)) drop(n, t, 0.12); // a big moment takes the place of the one before
     if (name === 'friend' || name === 'crystal_yes') gladT = t;
     TUNES[name]((what, midi, vol, len, q) => say(what, midi, vol * clamp(num(o?.vol, 1), 0, 1.3), len, q, t), z ? z.key : band.key, name === 'note' ? { ...o, vol: 1 } : o || NONE);
   };
@@ -444,10 +445,14 @@ export function createAudio(testCtx) {
     }
   };
 
+  // any touch wakes the sound, also after a phone call: a walk needs no button
+  const doc = !testCtx && globalThis.document, TOUCH = ['touchend', 'pointerup', 'keydown'], wake = () => { if (!dead && (!ctx || ctx.state !== 'running')) api.unlock(); };
+
   const api = {
     unlock() {
       if (dead) return;
       if (!ctx) { const C = globalThis.AudioContext || globalThis.webkitAudioContext; if (!C) return; try { ctx = new C({ latencyHint: 'interactive' }); } catch { try { ctx = new C(); } catch { ctx = null; return; } } }
+      try { if (navigator.audioSession) navigator.audioSession.type = 'ambient'; } catch { /* only newer iPhones: your own music may go on */ }
       if (ctx.state !== 'running') { unlockAt = performance.now(); boot(); const s = ctx.createBufferSource(); s.buffer = ctx.createBuffer(1, 1, 22050); s.connect(ctx.destination); s.start(); } // iOS wants a sound in the tap itself
       api.resume();
     },
@@ -472,10 +477,11 @@ export function createAudio(testCtx) {
     wind(v) { if (!G) return; const w = clamp(num(v, 0), 0, 1); blow(w); if (!w) for (const k of ['flap', 'hum', 'scrape', 'swish', 'steam']) hold(k, 0); },
     suspend() { if (!ctx || offline || dead || sleepT) return; if (G) glide(G.out.gain, 0, 0.012); sleepT = setTimeout(() => { sleepT = 0; if (ctx) ctx.suspend().catch(() => {}); }, 60); },
     resume() { if (!ctx || dead) return; clearTimeout(sleepT); sleepT = 0; if (!offline && ctx.state !== 'running') ctx.resume().catch(() => {}); boot(); glide(G.out.gain, 1, 0.02); },
-    close() { dead = true; clearInterval(timer); if (worker) worker.terminate(); worker = null; clearTimeout(bakeTimer); clearTimeout(bakeTimer2); clearTimeout(sleepT); if (ctx && ctx.close && !offline) ctx.close().catch(() => {}); ctx = G = null; M.on = false; bufs.clear(); jobs.clear(); loops.clear(); todo.length = 0; },
+    close() { dead = true; if (doc) for (const k of TOUCH) doc.removeEventListener(k, wake, { capture: true }); clearInterval(timer); if (worker) worker.terminate(); worker = null; clearTimeout(bakeTimer); clearTimeout(bakeTimer2); clearTimeout(sleepT); if (ctx && ctx.close && !offline) ctx.close().catch(() => {}); ctx = G = null; M.on = false; bufs.clear(); jobs.clear(); loops.clear(); todo.length = 0; },
   };
   if (testCtx) { ctx = testCtx; api.test = { pump(t) { hall(); pump(t); ambient(); calm(); }, names: all, voices, notes, loops, band, wish: WISH, live: () => live(ctx.currentTime, 0.001), near: () => [U.fall, U.brook], bake() { const r = {}; for (const j of [...todo]) { const t = performance.now(); need(j.id, true); r[j.id] = performance.now() - t; } todo.length = 0; return r; }, bytes: () => [...bufs.values()].reduce((n, b) => n + (b.buf ? b.buf.length * b.buf.numberOfChannels * 4 : (b.chans || []).reduce((m, c) => m + c.byteLength, 0)), 0), sizes: () => [...bufs].map(([k, b]) => [k, b.buf ? b.buf.length * b.buf.numberOfChannels * 4 : (b.chans || []).reduce((m, c) => m + c.byteLength, 0)]), left: () => jobs.size }; boot(); }
   if (offline) bakeHere(); else bakeAway();
+  if (doc) for (const k of TOUCH) doc.addEventListener(k, wake, { capture: true, passive: true });
   return api;
 }
 

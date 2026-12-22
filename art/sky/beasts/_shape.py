@@ -90,6 +90,9 @@ class Shape(Raw):
     def face(self, x, z, low, high, deg):
         """The head looks straight on: everything above `low` turns round an upright axis at x, z; whole from `high`."""
         V = self.V; a = np.radians(deg)*smooth(V[:, 1], low, high); p, q = V[:, 0]-x, V[:, 2]-z; V[:, 0], V[:, 2] = x+p*np.cos(a)-q*np.sin(a), z+p*np.sin(a)+q*np.cos(a)
+    def tone(self, by, where=None):
+        """All colours times `by` (r, g, b); where(colours) -> 0..1 says how much of it."""
+        a = self.pix; k = 1 if where is None else np.asarray(where(a), float)[..., None]; a = a*(1+(np.array(by)-1)*k); s = int(a.shape[0]*(1-STRIP)); a[s:] = self.pix[s:]; self.img = Image.fromarray((np.clip(a, 0, 1)*255).astype('u1')); self.pix = np.asarray(self.img, float)/255
     def melt(self, mask, round_=0.5):
         """The marked points (of P) sink into a smooth skin between what lies round them."""
         n = len(self.P); L = (sp.identity(n)-self.net()).tocsr(); B = (L @ L).tocsr(); i = np.nonzero(mask)[0]; o = np.nonzero(~mask)[0]; S = lambda M: spsolve(M[i][:, i].tocsc(), -(M[i][:, o] @ self.P[o])); self.P[i] = S(B)*round_+S(L)*(1-round_); self.V = self.P[self.W].copy()
@@ -100,12 +103,12 @@ class Shape(Raw):
         P, N, C, f, b = self.dots(0.0035); k = np.asarray(tri)[f]; u = (self.U[self.F[f[k]]]*b[k][..., None]).sum(1)*s; ys, xs = np.nonzero(np.asarray(m)); near = cKDTree(u).query(np.c_[xs+.5, ys+.5])[1]; a = np.asarray(self.img).copy(); a[ys, xs] = np.clip(colour(P[k][near], a[ys, xs]/255.), 0, 1)*255; self.img = Image.fromarray(a); self.pix = a/255.
 kit.Shape = Shape
 high = lambda name: Shape(name).h                                      # how high a repaired shape is; `tall` = this times the metres of 1
-EYE = {}                                                                  # EYE['x_a'] = (half width, half height, higher): when the kit finds only a piece of the eye
+EYE = {}                                                                  # EYE['x_a'] = (half width, half height, higher, aside): when the kit finds only a piece of the eye
 _eyes, _levels = kit.find_eyes, kit.levels
 def find_eyes(sh, *a, **k):
     E = _eyes(sh, *a, **k)
     if sh.name in EYE:
-        for e in E: e['w'], e['h'] = EYE[sh.name][:2]; e['at'] = e['at']+e['up']*EYE[sh.name][2]
+        for e in E: e['w'], e['h'] = EYE[sh.name][:2]; e['at'] = e['at']+e['up']*EYE[sh.name][2]+e['side']*EYE[sh.name][3]
     return E
 def levels(sh, targets):
     """Small things that are put on do not melt further than a few triangles each: the far level leaves the smallest out."""
