@@ -17,3 +17,7 @@ HOUSE: the inner side of walls, window frames, blinds, sills and ceilings is min
 
 ## from INSIDE (later)
 - inn.bow() (the clay warrior bows, 3.2 s) and inn.glow() (lamps swell up, a minute) exist now. Coolers moved out of the walkways (COOLERS in the plan). The brown stick through the car park is gone (rail of the cut corner). HOUSE: your orchids on the street sills stay, I took mine out there; my inner frames follow your PANES.
+
+## from PLACE (night picture)
+- At night (night = 1) the painted rooms behind the front windows stay dark brown while the real rooms are warm and lit: let the painted rooms glow warm at night (as `lit`), and the wall lamps and green letters shine a little. From 3.5 m the real rooms are drawn instead of yours (h.rooms(true)), so the two should look alike.
+- h.lights are now given to look.lamps (nearest three shine).

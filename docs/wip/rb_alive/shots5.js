@@ -1,0 +1,7 @@
+const U = window.until = async (f, ms = 20000) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return true; await nap(60); } return false; }; const l = a.part('spoons').l; const inn = g.resto.part('inn'), b0 = inn?.bow, n = window.N = { bow: 0, glow: 0 }; if (inn) { inn.bow = () => { n.bow++; b0.call(inn); }; const g0 = inn.glow; inn.glow = () => { n.glow++; g0.call(inn); }; }
+S(3.2, -8.4, -1.57); L(4.2, 1.5, -7.6, 1.7, .6, -8.6, 44); await U(() => l[0].b.on); await nap(900); return !!inn;@@
+for (const s of l) { g.set(s.b.x, s.y0 - .5, s.b.z, 0); await until(() => s.got); } S(-5.6, 7.2, 2.2, .3); await until(() => g.save.told('al.spoons')); await until(() => N.bow > 0); g.G.lens = null; await nap(900); return [N, g.save.told('al.spoons')];@@
+S(2.0, 8.6, -2.3); g.G.lens = null; g.cam.yaw = -2.2; await until(() => a.near?.id === 'cat'); await nap(1800); a.near?.use?.(); await nap(700); return g.offer?.label;@@
+g.G.lens = null; S(-37, 17.2, 2.4); g.cam.yaw = 2.4; L(-37.5, 1.2, 18.4, -29, 9.5, 5.5, 58); await nap(1500); const k = a.part('kite').k; return [k.x - A.x, k.y - A.y, k.z - A.z];@@
+S(-9.5, 13.4, 0); g.G.lens = null; await until(() => a.part('heron').mode === 'fish', 40000); const h = a.part('heron').b; L(-8.2, 1.9, 14.2, h.x - A.x, .75, h.z - A.z, 44); await nap(900); return [a.part('heron').mode, h.x - A.x, h.z - A.z];@@
+S(-3.4, -16.4, 0); L(-1.2, 1.6, -18.6, -3.4, .2, -21.3, 46); await until(() => a.part('leaves').l[0].b); await nap(1200); return a.parts.filter(p => p.bad).map(p => p.name);

@@ -18,7 +18,7 @@ import { plainFar, plainIn } from './resto_plain.js';
 const { AT, HOUSE, CEIL, SITE } = plan, NEAR = 62, CLOSE = 40, AWAY = 115; // metres to the house: the outside comes, the inside comes, everything goes
 const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => new Promise(r => requestAnimationFrame(() => r())), clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 // places to stand, in metres of the site: x, z, where you look
-export const HERE = { resto: [7.5, 1.2, -1.571], front: [-2.2, -3.2, 3.1], entry: [-1.4, 1.2, -1.571], south: [-2.4, 4.4, 0], bar: [-6.1, -0.9, 3.35], veranda: [-7.4, 6.9, -1.571], terrace: [-11.4, 10.8, 0.2], pond: [-6.9, 13.4, -0.9], outbar: [-7.4, 13, 1.571], lawn: [-24, 10, -1.571], machines: [5.4, 7.6, 0], bridge: [15, -40, 0], sign: [13, 8, -2.2], back: [-20, -14, 1.2] };
+export const HERE = { resto: [7.5, 1.2, -1.571], front: [-2.2, -3.2, 3.1], entry: [-1.4, 1.2, -1.571], south: [-2.4, 4.4, 0], bar: [-6.1, -0.9, 3.35], veranda: [-7.4, 6.9, -1.571], terrace: [-11.4, 12.4, 0.2], pond: [-6.9, 13.4, -0.9], outbar: [-7.4, 13, 1.571], lawn: [-24, 10, -1.571], machines: [5.4, 7.6, 0], bridge: [15, -40, 0], sign: [13, 8, -2.2], back: [-20, -14, 1.2] };
 // part: [file, what makes it, how near, what it needs besides the usual]
 const PARTS = [['house', './resto_house.js', 'createRestoHouse', NEAR], ['garden', './resto_garden.js', 'createRestoGarden', NEAR], ['inn', './resto_in.js', 'createRestoIn', CLOSE], ['crowd', './crowd.js', 'createCrowd', CLOSE], ['play', './resto_play.js', 'createRestoPlay', CLOSE]];
 
@@ -67,11 +67,12 @@ export function createResto(X) {
 
   // Big parts: the ball around them is nearly always in the picture, the box around them is not. What you do not see is not drawn and throws no shadow.
   const cone = new THREE.Frustum(), PM = new THREE.Matrix4(), boxes = new Map();
+  const tiles = b => { const l = [], nx = Math.ceil((b.max.x - b.min.x) / 9), nz = Math.ceil((b.max.z - b.min.z) / 9), dx = (b.max.x - b.min.x) / nx, dz = (b.max.z - b.min.z) / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const c = b.clone(); c.min.x += dx * i; c.max.x = c.min.x + dx; c.min.z += dz * j; c.max.z = c.min.z + dz; l.push(c); } return l; }; // in squares: a long box is rarely wholly outside
   function look_(cam_) {
     cone.setFromProjectionMatrix(PM.multiplyMatrices(cam_.projectionMatrix, cam_.matrixWorldInverse));
     for (const n of ['house', 'inn', 'garden']) own[n]?.traverse(q => {
-      if (!q.isMesh || !q.frustumCulled) return; let b = boxes.get(q); if (!b) { const s = q.isInstancedMesh ? q : q.geometry; if (!s.boundingBox) s.computeBoundingBox(); q.updateWorldMatrix(true, false); boxes.set(q, b = s.boundingBox.clone().applyMatrix4(q.matrixWorld).expandByScalar(1.5)); }
-      const on = cone.intersectsBox(b), u = q.userData; if (!on && q.layers.mask) { u.mask = q.layers.mask; q.layers.mask = 0; } else if (on && u.mask) { q.layers.mask = u.mask; u.mask = 0; } // mask 0 of somebody else: look.js is still making its paint
+      if (!q.isMesh || !q.frustumCulled) return; let b = boxes.get(q); if (!b) { const s = q.isInstancedMesh ? q : q.geometry; if (!s.boundingBox) s.computeBoundingBox(); q.updateWorldMatrix(true, false); boxes.set(q, b = tiles(s.boundingBox.clone().applyMatrix4(q.matrixWorld).expandByScalar(1))); }
+      const on = b.some(c => cone.intersectsBox(c)), u = q.userData; if (!on && q.layers.mask) { u.mask = q.layers.mask; q.layers.mask = 0; } else if (on && u.mask) { q.layers.mask = u.mask; u.mask = 0; } // mask 0 of somebody else: look.js is still making its paint
     });
   }
 

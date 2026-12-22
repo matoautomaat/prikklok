@@ -11,3 +11,7 @@
 - 23:14 hunyuan job failed (timed out at their side); shape = rodin, 12.5 credits
 - 23:24 ALIVE's request done: profile.js names() keeps 200
 - 23:24 real game, phone size: chosen in the menu -> xin.pack + pictures fetched only then; saved look comes back; no console errors. `node game.cjs menu|moves` (server 8137)
+- 23:36 READY. Near 14 521 triangles (body 9 619, hair 3 299, head 1 603) + umbrella 1 064; far 2 533. xin.pack 223 kB; pictures per colour 91-117 kB (big), 43-54 kB (phone), 17-20 kB (far); face 61 kB. 25+4 bones.
+- Checked in the real game (390x844): choose in the menu, saved look after a restart, run, jump, glide with umbrella, sit, wave; pack blocked -> Lan; quick changes; a friend in his clothes; low + medium. In my stage also cheer, dance, slide, dive, hang, victory, far version, six colours.
+- Credits: 12.5 (rodin). The two other jobs failed and were not charged. Raw shape: raw/rodin.glb (21 MB, only here, not in the repo). Whole chain: all.sh (2 min).
+- Weak spots: hairline at the parting a little ragged from very close, ear has little drawing inside, he moves like Bo (no clips of his own), black cloth turns navy in the shade (light of the game).

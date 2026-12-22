@@ -67,11 +67,12 @@ export function createResto(X) {
 
   // Big parts: the ball around them is nearly always in the picture, the box around them is not. What you do not see is not drawn and throws no shadow.
   const cone = new THREE.Frustum(), PM = new THREE.Matrix4(), boxes = new Map();
+  const tiles = b => { const l = [], nx = Math.ceil((b.max.x - b.min.x) / 9), nz = Math.ceil((b.max.z - b.min.z) / 9), dx = (b.max.x - b.min.x) / nx, dz = (b.max.z - b.min.z) / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const c = b.clone(); c.min.x += dx * i; c.max.x = c.min.x + dx; c.min.z += dz * j; c.max.z = c.min.z + dz; l.push(c); } return l; }; // in squares: a long box is rarely wholly outside
   function look_(cam_) {
     cone.setFromProjectionMatrix(PM.multiplyMatrices(cam_.projectionMatrix, cam_.matrixWorldInverse));
     for (const n of ['house', 'inn', 'garden']) own[n]?.traverse(q => {
-      if (!q.isMesh || !q.frustumCulled) return; let b = boxes.get(q); if (!b) { const s = q.isInstancedMesh ? q : q.geometry; if (!s.boundingBox) s.computeBoundingBox(); q.updateWorldMatrix(true, false); boxes.set(q, b = s.boundingBox.clone().applyMatrix4(q.matrixWorld).expandByScalar(1.5)); }
-      const on = cone.intersectsBox(b), u = q.userData; if (!on && q.layers.mask) { u.mask = q.layers.mask; q.layers.mask = 0; } else if (on && u.mask) { q.layers.mask = u.mask; u.mask = 0; } // mask 0 of somebody else: look.js is still making its paint
+      if (!q.isMesh || !q.frustumCulled) return; let b = boxes.get(q); if (!b) { const s = q.isInstancedMesh ? q : q.geometry; if (!s.boundingBox) s.computeBoundingBox(); q.updateWorldMatrix(true, false); boxes.set(q, b = tiles(s.boundingBox.clone().applyMatrix4(q.matrixWorld).expandByScalar(1))); }
+      const on = b.some(c => cone.intersectsBox(c)), u = q.userData; if (!on && q.layers.mask) { u.mask = q.layers.mask; q.layers.mask = 0; } else if (on && u.mask) { q.layers.mask = u.mask; u.mask = 0; } // mask 0 of somebody else: look.js is still making its paint
     });
   }
 
