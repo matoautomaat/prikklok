@@ -469,7 +469,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
         const q = world.chefs.list.get(id), em = stage.emotes?.[id]; if (!q) return; const k = i + 1, x = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 1.25, z = -0.8 - (i % 3) * 0.7;
         world.chefs.pose(q, { ...IDLE, ground: p.ground }, x, 0, z, 0, dt, now, { anim: em && em.till > ts ? em.k : 'idle', face: 'happy' });
       });
-      const side = land ? (shop ? 1.15 : 1.0) : 0, d = land ? 4.4 : shop ? 8 : 7.6, up = land ? 0.9 : shop ? -1.3 : 0.75;
+      const side = land ? (shop ? 1.15 : 1.0) : 0, d = land ? 4 : shop ? 7 : 7, up = land ? 0.5 : shop ? -1.25 : 0.12;
       world.view(p.x - side + Math.sin(now * 0.3) * 0.12, 1.1, p.z + d, p.x - side, up + 0.35, p.z, land ? 40 : 46, 0.2);
       world.shadows([{ x: p.x, y: p.y, z: p.z, floor: 0 }]);
       world.update(stage.W, 1, dt, { focus: { x: p.x, y: p.y, z: p.z } });
