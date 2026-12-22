@@ -8,7 +8,7 @@ import { createInput } from './input.js';
 import { createUI } from './ui.js';
 import { texts } from './texts.js';
 import { createProfile, medalTimes, medalOf, nextMedal, snap, ghostAt, RATE } from './profile.js';
-import { deviceTier, lowerTier, createPace } from './device.js';
+import { deviceTier, lowerTier, createPace, lastStep, keepStep } from './device.js';
 import { heading } from './camera.js';
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
@@ -159,7 +159,7 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
   }
 
   // ------------------------------------------------------------ every picture
-  const pace = createPace({ sharp: v => w.sharpness(v), lower: () => { if (forced || w.tier === 'low') return false; return w.setTier(lowerTier(w.tier)); } }), L = { lookX: 0, lookY: 0, C, still: false, snap: false };
+  const pace = createPace({ from: forced ? 0 : lastStep(w.tier), keep: k => { if (!forced && state !== 'load') keepStep(w.tier, k); }, sharp: v => w.sharpness(v), lower: () => { if (forced || w.tier === 'low') return false; return w.setTier(lowerTier(w.tier)); } }), L = { lookX: 0, lookY: 0, C, still: false, snap: false };
   function draw(dt) {
     const a = acc / DT, menu = state === 'home' || state === 'who' || state === 'sets' && view !== 'pauseSets', g = p.ground; let man = p;
     if (G.bow) man = bow(dt); else { at.x = mix(old.x, p.x, a); at.y = mix(old.y, p.y, a); at.z = mix(old.z, p.z, a); at.yaw = old.yaw + wrap(p.yaw - old.yaw) * a; }

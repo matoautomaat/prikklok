@@ -18,9 +18,9 @@ const here = p => new URL(p, import.meta.url).href, clamp = (v, a = 0, b = 1) =>
 // dpr: most pixels per point; view: metres with detail, draw: metres with simple shapes; shadow: size of the shadow
 // picture, box: half the size of the square it covers; decor, fx: how much of the small things
 export const TIERS = {
-  high: { name: 'high', dpr: 1.75, shadow: 2048, box: 30, soft: 2.1, msaa: 4, post: true, rays: 2, outline: true, view: 120, draw: 260, decor: 1, fx: 1, sea: 1 },
-  medium: { name: 'medium', dpr: 1.3, shadow: 1024, box: 21, soft: 1.5, msaa: 0, post: false, rays: 1, outline: true, view: 78, draw: 180, decor: 0.75, fx: 0.7, sea: 0.7 },
-  low: { name: 'low', dpr: 1, shadow: 0, box: 0, soft: 0, msaa: 0, post: false, rays: 0, outline: false, view: 50, draw: 110, decor: 0.45, fx: 0.4, sea: 0.45 },
+  high: { name: 'high', dpr: 2, shadow: 2048, box: 30, soft: 2.1, msaa: 4, post: true, rays: 2, outline: true, view: 120, draw: 260, decor: 1, fx: 1, sea: 1 },
+  medium: { name: 'medium', dpr: 2.1, shadow: 1024, box: 21, soft: 1.5, msaa: 0, post: false, rays: 1, outline: true, view: 78, draw: 180, decor: 0.75, fx: 0.7, sea: 0.7 },
+  low: { name: 'low', dpr: 1.6, shadow: 0, box: 0, soft: 0, msaa: 0, post: false, rays: 0, outline: false, view: 50, draw: 110, decor: 0.45, fx: 0.4, sea: 0.45 },
 };
 
 // ------------------------------------------------------------------ models
@@ -449,7 +449,7 @@ function createPost(renderer, scene, camera, U) {
 
 // ================================================================== the look
 export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
-  let T = TIERS[tier] || TIERS.medium, W = 1, H = 1, D = 1, shown = false, post = null, tick = 0;
+  let T = TIERS[tier] || TIERS.medium, W = 1, H = 1, D = 1, shown = false, post = null;
   const c = h => ({ value: new Color(h) }), own = [];
   const U = { time: { value: 0 }, sunDir: { value: V(0.4, 0.7, 0.4).normalize() }, sunCol: c('#fff'), shade: c('#889'), skyTop: c('#27c'), skyMid: c('#7be'), skyLow: c('#fed'), fogCol: c('#cde'), fogNear: { value: 40 }, fogFar: { value: 600 }, me: { value: V() }, wind: { value: V(0.8, -0.6, 1) },
     up: c('#acf'), down: c('#ab8'), rim: c('#fff'), glow: c('#fed'), cloudLit: c('#fff'), cloudMid: c('#cde'), cloudShade: c('#89d'), cloudEdge: c('#fed'), seaLit: c('#fff'), seaShade: c('#9be'), fogN: { value: new Vector4(40, 600, -14, -46) }, lamps: { value: [new Vector4(), new Vector4(), new Vector4()] }, brush: { value: brushPicture() }, rays: { value: 1 }, stars: { value: 0 }, disc: { value: V(0, 1, 0) }, open: { value: 1 } };
@@ -535,7 +535,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   function render(dt = 0.016) {
     U.time.value += dt; blend(now, now, want, 1 - Math.exp(-dt * 1.6)); apply();
     S.update(camera.getWorldPosition(eye), U.me.value, dt); if ((lampT -= dt) < 0) { lampT = 0.25; nearLamps(); }
-    if (T.shadow) { sun.shadow.autoUpdate = T.name === 'high'; if (!(tick++ & 1) || dt === 0) sun.shadow.needsUpdate = true; } // medium draws the shadows every second picture: nobody sees it, and it saves much
+    if (T.shadow) { sun.shadow.autoUpdate = T.name === 'high'; sun.shadow.needsUpdate = true; } // every picture: taking turns made light and heavy pictures, and that you feel
     if (post) post.render(); else renderer.render(scene, camera); if (dt > 0) shown = true;
   }
   // every program for this quality, before the first picture; use it instead of renderer.compileAsync (high draws into its own picture and needs other programs)

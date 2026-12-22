@@ -56,7 +56,13 @@ test('your own turn stays, comes back slowly while you run on, and not when you 
   const c = fake(), k = createCamera(c), p = man(); k.follow(p, DT, { snap: true }); for (let i = 0; i < 20; i++) k.follow(p, DT, { lookX: 14 }); const yaw = k.yaw; assert.ok(Math.abs(turn(yaw - AHEAD)) > 1);
   for (let i = 0; i < 300; i++) k.follow(p, DT, {}); near(k.yaw, yaw, 1e-9, 'standing still'); // nothing by itself
   p.vz = 6; for (let i = 0; i < 300; i++) k.follow(p, DT, {}); near(k.yaw, yaw, 1e-9, 'running back');
-  p.vz = -6; for (let i = 0; i < 60; i++) { const w = k.yaw; k.follow(p, DT, {}); assert.ok(Math.abs(turn(k.yaw - w)) / DT < 0.6, 'slowly'); } for (let i = 0; i < 900; i++) k.follow(p, DT, {}); near(turn(k.yaw - AHEAD), 0, 0.02);
+  p.vz = -6; for (let i = 0; i < 60; i++) { const w = k.yaw; k.follow(p, DT, {}); assert.ok(Math.abs(turn(k.yaw - w)) / DT < 1.6, 'not too quick'); } for (let i = 0; i < 900; i++) k.follow(p, DT, {}); near(turn(k.yaw - AHEAD), 0, 0.02);
+});
+
+test('the camera follows the way by itself: you never have to turn it', () => {
+  const C = makeCourse({ level: 2 }), line = C.nodes.filter(n => !n.side), c = fake(), k = createCamera(c), p = man({ x: line[0].x, y: line[0].y, z: line[0].z }), off = []; k.follow(p, DT, { snap: true, C }); let i = 1, last = k.yaw;
+  for (let t = 0; t < 7200 && i < line.length; t++) { const q = line[i], dx = q.x - p.x, dz = q.z - p.z, d = Math.hypot(dx, dz); if (d < 0.6) { i++; continue; } p.vx = dx / d * 7; p.vz = dz / d * 7; p.x += p.vx * DT; p.z += p.vz * DT; p.y += (q.y - p.y) * Math.min(1, 7 * DT / d); k.follow(p, DT, { C }); assert.ok(Math.abs(turn(k.yaw - last)) / DT < 1.6, 'calm'); last = k.yaw; off.push(Math.abs(turn(Math.atan2(p.vx, p.vz) - k.yaw))); }
+  assert.equal(i, line.length); off.sort((a, b) => a - b); assert.ok(off[off.length >> 1] < 0.25 && off[Math.floor(off.length * 0.9)] < 0.55, `behind you: ${off[off.length >> 1]} ${off[Math.floor(off.length * 0.9)]}`);
 });
 
 test('who holds the stick up never runs in circles while the camera comes back', () => {

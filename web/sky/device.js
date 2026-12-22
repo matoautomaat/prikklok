@@ -33,23 +33,26 @@ export function chooseTier(sums, { touch = false, memory = 8, pixels = 2e6 } = {
 }
 
 export function deviceTier(touch) {
-  const d = read(); if (d.v === 2 && TIERS.includes(d.tier) && Date.now() - d.at < 14 * 864e5) return d.tier; // every two weeks again
+  const d = read(); if (d.v === 3 && TIERS.includes(d.tier) && Date.now() - d.at < 14 * 864e5) return d.tier; // every two weeks again
   let sums = 0; try { sums = strength(); } catch { /* the safe choice below */ }
   const tier = chooseTier(sums, { touch, memory: navigator.deviceMemory || 8, pixels: innerWidth * innerHeight * Math.min(2, devicePixelRatio || 1) ** 2 });
-  write({ v: 2, tier, sums: Math.round(sums), at: Date.now() }); return tier;
+  write({ v: 3, tier, sums: Math.round(sums), at: Date.now() }); return tier;
 }
+// how sharp it could be last time: start there, so the first seconds are smooth too
+export const lastStep = tier => { const d = read(); return d.tier === tier && Number.isInteger(d.step) ? Math.max(0, Math.min(SHARP.length - 1, d.step - 1)) : 0; };
+export const keepStep = (tier, step) => write({ ...read(), v: 3, tier, step });
 // it turned out too heavy while playing: one step simpler, also next time
-export function lowerTier(tier) { const t = TIERS[Math.max(0, TIERS.indexOf(tier) - 1)]; write({ ...read(), v: 2, tier: t, at: Date.now() }); return t; }
+export function lowerTier(tier) { const t = TIERS[Math.max(0, TIERS.indexOf(tier) - 1)]; write({ ...read(), v: 3, tier: t, at: Date.now() }); return t; }
 
 // Keeps the race smooth. Too slow for a while: fewer pixels, and if that is not
 // enough the simpler picture. Smooth for a long time: a step sharper again.
 // sharp(v) draws at that part of the full resolution, lower() returns whether
 // there was a simpler picture left.
-const SHARP = [1, 0.87, 0.74, 0.6];
-export function createPace({ sharp, lower }) {
+const SHARP = [1, 0.9, 0.8, 0.7, 0.6, 0.5];
+export function createPace({ sharp, lower, from = 0, keep = () => {} }) {
   let i, slow, n, bad, good, top, first, up, stop;
-  const go = k => { i = Math.min(SHARP.length - 1, k); sharp(SHARP[i]); }, clear = () => { slow = n = 0; };
-  const reset = () => { clear(); bad = good = top = first = 0; up = stop = false; go(0); };
+  const go = k => { i = Math.max(0, Math.min(SHARP.length - 1, k)); sharp(SHARP[i]); keep(i); }, clear = () => { slow = n = 0; };
+  const reset = (k = 0) => { clear(); bad = good = top = first = 0; up = stop = false; go(k); };
   function frame(dt) {
     slow += Math.min(dt, 0.05); n++; // one hiccup says nothing
     if (n < 20 || slow < 1.2) return;
@@ -63,10 +66,10 @@ export function createPace({ sharp, lower }) {
     if (up) { up = false; top = i + 1; go(i + 1); return; } // that was one too many
     if (++bad < 2) return;
     bad = 0; first ||= f;
-    if (i < SHARP.length - 1) { go(i + (f > 0.03 ? 2 : 1)); return; }
+    if (i < SHARP.length - 1) { go(i + (f > 0.04 ? 3 : f > 0.027 ? 2 : 1)); return; }
     if (f > first * 0.93 && f > 0.0315 && f < 0.035) { stop = true; go(0); return; } // fewer pixels changed nothing: the phone saves its battery at 30 pictures a second
     if (lower()) reset(); else stop = true;
   }
-  reset();
-  return { frame, clear, reset };
+  reset(from);
+  return { frame, clear, reset, get step() { return i; } };
 }
