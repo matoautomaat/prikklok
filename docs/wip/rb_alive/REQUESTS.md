@@ -5,3 +5,6 @@
 - alive.js is loaded by main.js as a part of its own (after the creatures): createAlive({ ...everything need_ gives, at: AT, resto: () => manager }), update(dt, cam, night) in every picture, `near` = { id, d, x, z, icon, label, use } or null (icon from icons.js), dispose.
 - tests/sky/sound.test.mjs fails now: audio.play('flap') and audio.play('leaves') do not exist (they are loops). Use a name that is in S of audio.js, or tell me which short sound you need.
 - Test route: $S/rb_place/NOTES.md (?at=...).
+
+## from PLAY (22:59)
+tests/sky/sound.test.mjs fails on alive.js: it asks audio.play for flap, leaves, swish, hum, which audio.js does not have (silent). Mine (resto_sound.js) has swish and hum, but only for the restaurant.

@@ -73,7 +73,7 @@ def w_body(V):
 def w_arm(side):
     m = 1 if side == 'l' else -1; s0, e0, w0 = [A(p[0] * m, p[1], p[2]) for p in (S0, E0, W0)]; d = A(D[0] * m, D[1], 0)
     def f(V):
-        a = (V - e0) @ d; b = (V - w0) @ d; q = (V - s0) @ d; e = step(-.045, .045, a); h = step(-.02, .02, b); c = step(.05, -.045, q) * .8; return {'chest': c, 'ua' + side: (1 - c) * (1 - e), 'fa' + side: e * (1 - h), 'ha' + side: e * h}
+        a = (V - e0) @ d; b = (V - w0) @ d; q = (V - s0) @ d; e = step(-.045, .045, a); h = step(-.02, .02, b); c = step(.0, -.045, q) * .35; return {'chest': c, 'ua' + side: (1 - c) * (1 - e), 'fa' + side: e * (1 - h), 'ha' + side: e * h}
     return f
 def w_leg(side):
     def f(V): y = V[:, 1]; h = step(.77, .88, y); k = step(.51, .405, y); a = step(.115, .07, y); return {'hips': h, 'th' + side: (1 - h) * (1 - k), 'sh' + side: k * (1 - a), 'ft' + side: k * a}
@@ -161,8 +161,8 @@ STYLES = {
     'messy': dict(front=1.24, side=1.5, back=2.02, thick=.026, zig=.28, sweep=-.25, clump=.8, top=.012),
     'grey': dict(front=0.92, side=1.42, back=1.90, thick=.013, zig=.08, sweep=.5, cols=22, rows=5, top=.006),
     'bald': dict(start=1.05, front=1.06, side=1.34, back=1.92, thick=.012, zig=.05, cols=20, rows=4, temple=.0),
-    'bob': dict(front=1.3, side=1.62, back=2.0, thick=.021, zig=.10, drop=.075, droop=(.95, 1.35), flare=.012, clump=.35, cols=28),
-    'long': dict(front=1.06, side=1.6, back=1.85, thick=.020, zig=.10, drop=.235, droop=(1.25, 1.75), flare=.004, sweep=.12, behind=True, cols=28, temple=.02),
+    'bob': dict(front=1.3, side=1.62, back=2.0, thick=.021, zig=.10, drop=.075, droop=(1.15, 1.55), flare=.012, clump=.35, cols=28),
+    'long': dict(front=1.06, side=1.6, back=1.85, thick=.020, zig=.10, drop=.235, droop=(1.45, 1.95), flare=.004, sweep=.12, behind=True, cols=28, temple=.02),
     'tail': dict(front=1.1, side=1.5, back=1.95, thick=.015, zig=.10, sweep=.22, more=[('tail', [(0, 1.475, -.122), (0, 1.50, -.175), (0, 1.43, -.212), (0, 1.32, -.20), (0, 1.20, -.175)], .036, 'tail'), ('band', (0, 1.482, -.140), .021, (0, .35, -.94))]),
     'bun': dict(front=1.0, side=1.5, back=1.95, thick=.014, zig=.06, sweep=-.3, more=[('ball', (0, 1.525, -.105), .046)]),
     'pigs': dict(front=1.24, side=1.5, back=1.95, thick=.017, zig=.13, more=[('tail', [(s * .105, 1.455, -.045), (s * .15, 1.465, -.055), (s * .178, 1.40, -.055), (s * .172, 1.31, -.045)], .029, 'head') for s in (1, -1)] + [('band', (s * .118, 1.458, -.048), .018, (s * .96, .2, 0)) for s in (1, -1)]),
@@ -200,7 +200,7 @@ def torso(p, who, tile, lo, hem=.800, off=.006, seg=None, rows=None):
 def sleeves(p, who, tile, lo, to, off=0., cuff=None):
     r = A(.049, .046, .042, .037, .031) if who == 'f' else A(.056, .053, .048, .042, .034); L = .426; seg = 6 if lo else 10
     for s, m in (('l', 1), ('r', -1)):
-        ts = np.array([-.035, .012, .10, .19, .222, .255, .34, L]); ts = ts[ts < to - .02]; ts = np.r_[ts, to] if not lo else np.r_[-.035, .02, .15, .222, .29, L][np.r_[-.035, .02, .15, .222, .29, L] < to].tolist() + [to]; ts = np.unique(np.round(ts, 4)); P = np.array([S0 + D * t for t in ts]) * A(m, 1, 1); rr = np.interp(ts, [0, .10, .22, .33, .426], r) + off + (.008 if to < .3 else 0) * step(.02, to, ts); rr[0] *= .42; P[0] += A(-.020 * m, -.034, 0)
+        ts = np.array([-.038, -.031, -.014, .018, .055, .10, .19, .222, .255, .34, L] if not lo else [-.034, -.012, .045, .15, .222, .29, L]); ts = np.r_[ts[ts < to - .02], to]; ts = np.unique(np.round(ts, 4)); P = np.array([S0 + D * t for t in ts]) * A(m, 1, 1); rr = np.interp(ts, [0, .10, .22, .33, .426], r) + off + (.008 if to < .3 else 0) * step(.02, to, ts); b = .041 if who == 'f' else .045; i = ts < .03; rr[i] = np.where(ts[i] < 0, np.sqrt(np.maximum(b * b - np.minimum(ts[i], 0) ** 2, 1e-5)), b * 1.02) + off * .6
         R = tube(P, rr, seg, up=A(0, 0, 1)); q = R[-1:] * 1; q = P[-1] + (q - P[-1]) * .82; q = q - A(D[0] * m, D[1], 0) * .008; V, F, u, v = loft(np.concatenate([R, q]) [::-1] if False else np.concatenate([R, q])); F = F[:, ::-1] if flipped(V, F, P) else F
         t = ((V - S0 * A(m, 1, 1)) @ A(D[0] * m, D[1], 0)) / L; p.add(V, F, TILE[tile](.04 + np.abs(u * 2 - 1) * .24, .42 + t * .5), w_arm(s), 'top')
         if cuff: k = np.array([to - cuff, to + .004]); V, F, u, v = loft(tube(np.array([S0 + D * t for t in k]) * A(m, 1, 1), np.interp(k, [0, .10, .22, .33, .426], r) + off + .005, seg)); F = F[:, ::-1] if flipped(V, F, P) else F; p.add(V, F, np.tile(TILE['white'](.5, .5), (len(V), 1)), w_arm(s), 'trim')
@@ -229,11 +229,11 @@ def top(who, kind, lo):
     if kind == 'knit': torso(p, who, 'knit', lo, off=.013); sleeves(p, who, 'knit', lo, .405, off=.006); collar(p, who, True, 'trim')
     if kind == 'hood':
         torso(p, who, 'hood', lo, off=.016); sleeves(p, who, 'knit', lo, .405, off=.009); T = [(1.150, .098, .040, -.112), (1.185, .092, .052, -.128), (1.222, .082, .058, -.118), (1.215, .068, .044, -.092)]; V, F, u, v = loft(np.stack([ring((0, y, 0), w, f, b, 8 if lo else 14, 2.1) for y, w, f, b in T])); p.add(V, F, TILE['knit'](u, v), w_body, 'top')
-    if kind == 'dress': torso(p, who, 'flower', lo, hem=.86, off=.007); sleeves(p, who, 'flower', lo, .115, off=.004); skirt(p, lo, 'flower', 'top', .50, .175)
+    if kind == 'dress': torso(p, who, 'flower', lo, hem=.86, off=.007); sleeves(p, who, 'flower', lo, .115, off=.004); skirt(p, lo, 'flower', 'top', .55, .170)
     if kind == 'chef': torso(p, who, 'chef', lo, off=.010, hem=.76); sleeves(p, who, 'knit', lo, .41, off=.005, cuff=.04); collar(p, who, True, 'top')
     return p
 def skirt(p, lo, tile, kind, y1, wide):
-    ys = np.linspace(y1, .90, 5 if lo else 7); f = (ys[-1] - ys) / (ys[-1] - y1); base = grow(TORSO['f'], np.maximum(ys, .86)); n = 10 if lo else 20; a = np.linspace(0, TAU, n + 1); R = np.stack([ring((0, y, 0), w + .012 + (wide - .125) * t ** .8, fr + .012 + (wide - .11) * t ** .8 * .35, b * (1 - .18 * t) - .010, n, 2.05) * (1 + .035 * t * np.cos(a * n / 2 * .5)[:, None] * A(1, 0, 1)) for y, t, (w, fr, b) in zip(ys, f, base)]); q = R[:1] * A(.94, 1, .94) + A(0, .02, 0); V, F, u, v = loft(np.concatenate([q, R])); p.add(V, F, TILE[tile](u, np.clip(1 - v, 0, 1)), w_skirt, kind)
+    ys = np.linspace(y1, .90, 5 if lo else 7); f = (ys[-1] - ys) / (ys[-1] - y1); base = grow(TORSO['f'], np.maximum(ys, .86)); n = 10 if lo else 20; a = np.linspace(0, TAU, n + 1); R = np.stack([ring((0, y, 0), w + .012 + (wide - .125) * t ** .8, fr + .012 + (wide - .11) * t ** .8 * .35, b * (1 - .42 * t) - .008, n, 2.05) * (1 + .035 * t * np.cos(a * n / 2 * .5)[:, None] * A(1, 0, 1)) for y, t, (w, fr, b) in zip(ys, f, base)]); q = R[:1] * A(.94, 1, .94) + A(0, .02, 0); V, F, u, v = loft(np.concatenate([q, R])); p.add(V, F, TILE[tile](u, np.clip(1 - v, 0, 1)), w_skirt, kind)
 def legs(who, kind, lo):
     p = Part(); m = who == 'm'; seg = 6 if lo else 10; to = .105 if kind == 'long' else .40 if kind == 'short' else .60; T = [(1.00, .110 if m else .092, .088 if m else .074, -.084 if m else -.074), (.920, .114 if m else .104, .088 if m else .080, -.090), (.860, .121, .087, -.100), (.800, .119, .082, -.098), (.765, .098, .066, -.086)]
     if kind not in ('bare', 'nude'):

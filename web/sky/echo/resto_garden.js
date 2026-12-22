@@ -119,7 +119,8 @@ export function createRestoGarden({ w, look, at }) {
   // what is drawn: near everything, further away the simple shape; from indoors only what lies before the windows
   function see() {
     if (!O.east) return; const d = Math.hypot(site.x + 9, site.z - 13), near = d < FAR, lawn = near && (indoors < 0.5 || site.x < -9), pond = Math.hypot(site.x + 10, site.z - 16) < 26, toys = Math.hypot(site.x - T.at[0], site.z - T.at[1]) < 32;
-    O.far.visible = !near; O.east.visible = O.cover.visible = O.leaves.visible = near; O.west.visible = lawn; O.mat.visible = O.seat.visible = lawn && toys; O.koi.visible = O.water.visible = near && pond;
+    O.far.visible = !near; O.west.castShadow = site.x < -4; O.east.castShadow = O.cover.castShadow = site.x > -36; // a shadow costs as much as the thing itself
+     O.east.visible = O.cover.visible = O.leaves.visible = near; O.west.visible = lawn; O.mat.visible = O.seat.visible = lawn && toys; O.koi.visible = O.water.visible = near && pond;
   }
   function hang() { if (!O.seat) return; swung = false; for (let i = 0; i < 2; i++) { const [x, z] = place(sx, sz, syaw, i ? half : -half, 0); M.makeRotationY(syaw).multiply(new THREE.Matrix4().makeRotationX(-turn[i])).setPosition(x, PLAY.swing.top - 0.05, z); O.seat.setMatrixAt(i, M); } O.seat.instanceMatrix.needsUpdate = true; }
   const fish = { fish: [], feed: (...a) => koi?.feed(...a), shy: (...a) => koi?.shy(...a) };

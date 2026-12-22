@@ -1,0 +1,2 @@
+const m=()=>({...g.w.renderer.info.memory,p:Object.keys(g.resto.P).length}), at=g.resto.at, a=m(); const r=g.w.renderer, I=()=>r.info.render.triangles, i0=I(); const H=g.resto.P.house?.group; let house=0; if(H){H.visible=false; await nap(400); house=i0-I(); H.visible=true;}
+g.set(0,60,-400,0); await nap(5000); const b=m(); g.set(at.x-11.4,at.y,at.z+10.6,0.2); await nap(1500); await g.resto.ready; await nap(2500); const c=m(); return JSON.stringify({house,a,away:b,back:c});

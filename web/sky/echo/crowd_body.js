@@ -102,7 +102,7 @@ export async function createBodies(look, recipes) {
     // hips: standing they bob, sitting they are on the chair
     const hip = X[I.hips], seat = P.seat / s + 0.088; hip[0] = sin(ph) * 0.012 * w1 + k[G.roll] * 0.03; hip[1] = 0.865 * st + seat * sit + k[G.up] + abs(cos(ph)) * 0.022 * w1 - 0.014 * w1 - 0.012 * sin(P.breath) * 0.12; hip[2] = 0; turn(R[I.hips], sin(ph) * -0.10 * w1, k[G.lean] * 0.25 + 0.04 * w1, k[G.roll] * 0.25 + cos(ph) * 0.03 * w1);
     turn(T1, k[G.twist] * 0.4 + sin(ph) * 0.09 * w1, k[G.lean] * 0.42, k[G.roll] * 0.35); mul(R[I.spine], R[I.hips], T1); child(I.spine, I.hips)[1] += 0.022 * sit; const br = sin(P.breath) * 0.012; turn(T1, k[G.twist] * 0.6 + sin(ph) * 0.09 * w1, k[G.lean] * 0.42 - br, k[G.roll] * 0.4); mul(R[I.chest], R[I.spine], T1); child(I.chest, I.spine)[1] += 0.034 * sit; // who sits is a little longer: so the arms lie on the table
-    turn(R[I.head], clamp(k[G.hy], -1.25, 1.25), k[G.hp] + 0.02 * w1 * cos(ph * 2), k[G.hr]); child(I.head, I.chest);
+    turn(R[I.head], clamp(k[G.hy], -1.25, 1.25), k[G.hp] + 0.02 * w1 * cos(ph * 2), k[G.hr]); child(I.head, I.chest); { const r = R[I.head], p = X[I.head], y = 0.037 * P.head, z = 0.112 * P.head, m = P.mouth; m[0] = p[0] + r[3] * y + r[6] * z; m[1] = p[1] + r[4] * y + r[7] * z; m[2] = p[2] + r[5] * y + r[8] * z; } // where the mouth is now: the food goes there
     // legs: standing a step, sitting the feet before the chair (or hanging, when the legs are short)
     for (let a = 0; a < 2; a++) {
       const q = a ? 'r' : 'l', m = a ? -1 : 1, f = ph + (a ? PI : 0), T = I['th' + q], S = I['sh' + q], F = I['ft' + q]; child(T, I.hips); const stride = P.stride * w1 * 0.5, lift = max(0, cos(f)) * 0.10 * w1 * (0.6 + w * 0.3);
@@ -133,7 +133,7 @@ export async function createBodies(look, recipes) {
   }
 
   all.forEach((P, i) => {
-    const r = P.r; Object.assign(P, { x: 0, y: 0, z: 0, yaw: 0, co: 1, si: 0, size: r.size || 1, head: r.head || 1, seat: 0.46, g: new Float64Array(NG), c: new Float64Array(NG), v: new Float64Array(NG), quick: 1, pace: 0, phase: i, stride: 0.62, swing: [1, 1], breath: i * 1.7, blink: 1 + i * 0.37 % 3, feet: 0, knees: 0, tuck: 0, dangle: false, grin: 0.5, swayX: 0, swayZ: 0, on: true, far: 0, stand: {}, has: new Set(), seen: false, age: i * 0.013 });
+    const r = P.r; Object.assign(P, { x: 0, y: 0, z: 0, yaw: 0, co: 1, si: 0, size: r.size || 1, head: r.head || 1, seat: 0.46, g: new Float64Array(NG), c: new Float64Array(NG), v: new Float64Array(NG), quick: 1, pace: 0, phase: i, stride: 0.62, swing: [1, 1], breath: i * 1.7, blink: 1 + i * 0.37 % 3, feet: 0, knees: 0, tuck: 0, dangle: false, grin: 0.5, swayX: 0, swayZ: 0, on: true, far: 0, mouth: [0, 1.26, 0.1], stand: {}, has: new Set(), seen: false, age: i * 0.013 });
     P.g[G.eyes] = 1;
     P.hand = (side, x, y, z, grip) => { const o = side === 'R' ? G.R : G.L, m = side === 'R' ? 1 : -1, q = GRIPS[grip] || GRIPS.hang, g = P.g; g[o] = x * m; g[o + 1] = y; g[o + 2] = z; for (let j = 0; j < 6; j++) g[o + 3 + j] = q[j] * (j % 3 ? 1 : m); }; // x: to the middle is plus, for both
     // the hand comes there with the point of what it holds: 0.125 from the fist, down out of the hand
@@ -162,6 +162,6 @@ export async function createBodies(look, recipes) {
   }
   function dispose() { look.shades?.delete(dark); group.removeFromParent(); geo.dispose(); low.dispose(); skin.dispose(); map.dispose(); skeleton.dispose(); }
   // where a point of somebody is: for the steam, for who looks at whom
-  const eyes = P => ({ x: P.x, y: P.y + P.size * (P.c[G.sit] > 0.5 ? P.seat / P.size + 0.575 : 1.35), z: P.z });
+  const eyes = P => ({ x: P.x, y: P.y + P.size * (P.c[G.sit] > 0.5 ? P.seat / P.size + 0.63 : 1.35), z: P.z });
   const B = { group, all, mesh, update, dispose, eyes, skin, tris: 0, shade: 0, points: nv }; return B;
 }

@@ -53,6 +53,6 @@ test('how loud: people indoors, water at the pond, nothing far away', () => {
 });
 
 test('every word and every picture is there, in both languages', () => {
-  const src = readFileSync(new URL('../../web/sky/echo/resto_play.js', import.meta.url), 'utf8'), nl = texts('nl'), zh = texts('zh'), keys = new Set([...src.matchAll(/(?:say|once)\('(\w+)'/g)].map(m => m[1])); for (const m of src.matchAll(/spot\('(\w+)'/g)) keys.add(m[1]); for (const k of ['up', 'stop', 'won', 'lost']) keys.add(k);
-  for (const k of keys) assert.ok(nl.has('resto.' + k) && zh('resto.' + k) !== nl('resto.' + k) || k === 'score', k); for (const m of src.matchAll(/(?:say|once)\('\w+', ?(?:[^)]*, ?)?'(\w+)'\)/g)) assert.ok(ICONS.includes(m[1]), m[1]); for (const k in DISHES) assert.equal(DISHES[k].length, 2);
+  const src = readFileSync(new URL('../../web/sky/echo/resto_play.js', import.meta.url), 'utf8'), nl = texts('nl'), zh = texts('zh'), keys = new Set([...src.matchAll(/(?:word|once)\('(\w+)'/g)].map(m => m[1])); for (const m of src.matchAll(/spot\('(\w+)'/g)) keys.add(m[1]); for (const k of ['up', 'stop', 'won', 'lost']) keys.add(k);
+  for (const k of keys) assert.ok(nl.has('resto.' + k) && zh('resto.' + k) !== nl('resto.' + k) || k === 'score', k); for (const m of src.matchAll(/(?:word|once)\('\w+', ?(?:[^)]*, ?)?'(\w+)'\)/g)) assert.ok(ICONS.includes(m[1]), m[1]); for (const k in DISHES) assert.equal(DISHES[k].length, 2);
 });

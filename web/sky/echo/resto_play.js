@@ -96,7 +96,7 @@ const FOOD = Object.keys(DISHES), SIT = 0.42; // SIT: how high the edge is in th
 
 export function createRestoPlay(env) {
   const { C, w, cam = null, look, fx, ui, me, p, X, you, input = null, at, plan, yard, inn = null, garden = null, crowd = null, store = null, pack = null, t } = env;
-  const say = (k, o, icon) => ui.say(t('resto.' + k, o), { icon, ms: 2600 }), told = new Set(), once = (k, icon) => { if (!told.has(k)) { told.add(k); say(k, null, icon); } };
+  const word = (k, o, icon) => ui.word(t('resto.' + k, o), { icon, ms: 2600 }), told = new Set(), once = (k, icon) => { if (!told.has(k)) { told.add(k); word(k, null, icon); } };
   const S = env.sound || createRestoSound(() => env.audio, { plan, yard }), P = { ...yard.PLAY, pingpong: yard.PLAY.pingpong && { at: [yard.PLAY.pingpong.at[0], yard.PLAY.pingpong.at[1], yard.PLAY.pingpong.at[2] + PI / 2] } }, co = cos(at.yaw), si = sin(at.yaw), R = Math.random;
   const world = (x, y, z, o = {}) => { o.x = at.x + x * co + z * si; o.y = at.y + y; o.z = at.z - x * si + z * co; return o; }, site = { x: 0, y: 0, z: 0 };
   const here = () => { const x = me.x - at.x, z = me.z - at.z; site.x = x * co - z * si; site.z = x * si + z * co; site.y = me.y - at.y; return site; };
@@ -181,7 +181,7 @@ export function createRestoPlay(env) {
         m.t += dt; const u = m.t - m.last, full = m.left > 0; left(0.17, 0.76, 0.3); F.lean = 0.12;
         if (full || u < 0.9) { inHand('sticks', 'r', 1.15, 0, -0.5); const k = u < 0.2 ? ease(u / 0.2) : u < 0.34 ? 1 : 1 - ease((u - 0.34) / 0.2), b = 0.012 * cos(m.t / BEAT * PI * 2); right(mix(-0.1, -0.055, k), mix(0.83 + b, 0.95, k), mix(0.4, 0.2, k)); F.nod = 0.16 + 0.1 * k; F.face = u < 0.7 ? 'happy' : undefined; } else { hide('sticks'); right(-0.17, 0.76, 0.3); F.face = u < 3 ? 'happy' : undefined; }
         if (full) { const f = ((m.t / BEAT) % 1 + 1) % 1; if (m.t > 0) plateAt(a, O3 => cue(O3[0], O3[1] + 0.1, O3[2], 0.17, 1 - f)); const n = H.tap ? bite(m) : 0; if (n) { S.play(m.kind === 'soup' || m.kind === 'noodles' ? 'slurp' : 'bite', a.s); buzz(8); if (n > 1) { ringGlow = 1; plateAt(a, q => burst('glow', q[0], q[1] + 0.1, q[2], { scale: 0.3 })); } plate(a, m.left / PLATE); if (m.left <= 0) { noCue(); a.fin = 1.4; } } }
-        else if (a.fin > 0 && (a.fin -= dt) <= 0) { say('yum', null, 'heart'); S.play('yum', a.s); hearts(c.x, c.y + 1.5, c.z); if (m.good >= 3) burst('petals', c.x, c.y + 1.7, c.z, { n: 12 }); a.clear = 3; }
+        else if (a.fin > 0 && (a.fin -= dt) <= 0) { word('yum', null, 'heart'); S.play('yum', a.s); hearts(c.x, c.y + 1.5, c.z); if (m.good >= 3) burst('petals', c.x, c.y + 1.7, c.z, { n: 12 }); a.clear = 3; }
         else if (a.clear > 0 && (a.clear -= dt) <= 0) plate(a, 0, true);
       },
       end(a) { crowd?.hold?.(a.s.seat.id, false); if (a.meal) plate(a, 0, true); S.play('chair', a.s); },
@@ -193,7 +193,7 @@ export function createRestoPlay(env) {
       tick(a, dt) {
         const b = a.b, [x, z] = P.trampoline.at; F.x = x; F.z = z; F.yaw = a.fromYaw - at.yaw; F.y = a.y0 + b.y; if (a.k < 1) { F.anim = 'rise'; F.y = a.y0 + 0.5 * a.k; b.v = sqrt(2 * MAT.G * b.h) * 0.3; b.y = 0.5 * a.k; return; }
         if (H.tap) tapBounce(b); const e = stepBounce(b, dt); if (e === 'land') { S.play('spring', a.s, { pitch: 1.12 - b.h * 0.1, vol: 0.4 + b.h * 0.25 }); buzz(10); }
-        else if (e === 'end') { S.play('mat', a.s); return out(); } else if (e) { a.flip = 0; if (e !== 'soft') { ringGlow = 1; if (e === 'best') { S.play('good', a.s, { n: b.row }); burst('stars', x, a.y0 + 0.2, z, { n: 6, scale: 0.7 }); } if (b.row && b.row % 5 === 0) say('high', { n: b.row }, 'jump'); } a.do = b.h > 1.7 && e === 'best' ? 1 : 0; }
+        else if (e === 'end') { S.play('mat', a.s); return out(); } else if (e) { a.flip = 0; if (e !== 'soft') { ringGlow = 1; if (e === 'best') { S.play('good', a.s, { n: b.row }); burst('stars', x, a.y0 + 0.2, z, { n: 6, scale: 0.7 }); } if (b.row && b.row % 5 === 0) word('high', { n: b.row }, 'jump'); } a.do = b.h > 1.7 && e === 'best' ? 1 : 0; }
         sink(min(0, b.y)); const T = toMat(b);
         if (b.air) { if (a.do && b.v < 3.2) { a.do = 0; a.flip = 0.5; } if (a.flip > 0) a.flip -= dt; F.anim = a.flip > 0 ? 'flip' : b.v > 1.6 ? 'rise' : b.v > -1.6 ? 'apex' : 'fall'; F.face = b.h > 1.4 ? 'happy' : undefined; } else F.anim = 'land_soft';
         if (!b.end) cue(x, a.y0 + 0.06, z, 0.55, b.air ? T / 0.75 : 0, b.air ? 1 : 0.9);
@@ -235,7 +235,7 @@ export function createRestoPlay(env) {
         const g = a.g, q = P.pingpong.at, was = g.u, ph = g.phase, e = a.k >= 1 && !a.out ? stepPong(g, dt, H.tap) : null, aim = () => { a.from = a.to; a.to = (R() - 0.5) * 1.05; }; a.sw += dt; a.sb += dt;
         if (H.tap && a.k >= 1 && g.phase !== 'end' && a.sw > 0.3) a.sw = 0;
         if (e === 'serve' || e === 'back') { aim(); a.sb = 0; crowd?.swing?.(); S.play('pong', a.s, { pitch: 0.92 }); } else if (e === 'hit' || e === 'smash') { aim(); S.play('pong', a.s, { pitch: e === 'smash' ? 1.12 : 1, vol: e === 'smash' ? 1.2 : 0.9 }); buzz(e === 'smash' ? 16 : 9); if (e === 'smash') ringGlow = 1; }
-        else if (e) { if (e === 'point' || e === 'won') { S.play('good', a.s, { n: g.a }); F.face = 'happy'; } else if (e !== 'air') S.play('soft', a.s); if (e === 'won' || e === 'over') { a.fin = 2.2; say(e === 'won' ? 'won' : 'lost', { a: g.a, b: g.b }, e === 'won' ? 'heart' : 'bat'); if (e === 'won') { const [x, z] = ahead(q, -1.9); burst('petals', x, 2, z, { n: 20 }); S.play('yum', a.s); } } else if (e !== 'air') say('score', { a: g.a, b: g.b }, 'bat'); }
+        else if (e) { if (e === 'point' || e === 'won') { S.play('good', a.s, { n: g.a }); F.face = 'happy'; } else if (e !== 'air') S.play('soft', a.s); if (e === 'won' || e === 'over') { a.fin = 2.2; word(e === 'won' ? 'won' : 'lost', { a: g.a, b: g.b }, e === 'won' ? 'heart' : 'bat'); if (e === 'won') { const [x, z] = ahead(q, -1.9); burst('petals', x, 2, z, { n: 20 }); S.play('yum', a.s); } } else if (e !== 'air') word('score', { a: g.a, b: g.b }, 'bat'); }
         if (g.phase === ph && was < 0.6 && g.u >= 0.6 && ph !== 'wait' && ph !== 'end') S.play('tock', a.s); if (e === 'serve' || e === 'back') F.face = undefined;
         const come = g.phase === 'here', u = clamp(g.u, 0, 1.25), fly = g.phase === 'here' || g.phase === 'there', B = prop('pong'), f0 = come ? 1.62 : -1.62, f = f0 * (1 - 2 * u), sx = mix(a.from, a.to, u); // f: along the table, sx: across
         B.visible = fly && a.k > 0.5; if (fly) { const v = u < 0.6 ? u / 0.6 : (u - 0.6) / 0.4, y = u < 0.6 ? mix(1, 0.785, v) + (g.fast ? 0.2 : 0.5) * v * (1 - v) : 0.785 + 0.42 * v - 0.2 * v * v, [x, z] = ahead(q, f, sx); world(x, y, z, B.position); if (come) cue(x, y, z, 0.13, (g.T - g.t) / 0.8, g.t > 0.12 ? 1 : 0); else noCue(); } else noCue();
@@ -256,7 +256,7 @@ export function createRestoPlay(env) {
           if (h) cue(rx, ry, rz, 0.27, 1 - k); else if (!a.pw) noCue(); if (H.up && a.pw > 0.05) { const s = a.shot = shot(k); a.st = 'fly'; a.u = 0; a.pw = 0; S.play('hop', a.s, { vol: 0.4 }); noCue(); a.b0 = [b.x, b.y + 0.35, b.z]; const [x, z] = ahead(q, far + (R() < 0.5 && !s.clean && !s.in ? -1 : 1) * s.off); a.b1 = [x, ry + 0.06, z]; buzz(8); } }
         else { a.u += dt; const T = 0.95, u = a.u / T, s = a.shot; b.r += dt * 7; const f = 1 - clamp((a.u - 0.25) / 0.4); left(0.12, 1.62, 0.26, f); right(-0.12, 1.66, 0.28, f); F.nod = -0.2;
           if (a.st === 'fly') { if (u < 1) { b.x = mix(a.b0[0], a.b1[0], u); b.z = mix(a.b0[2], a.b1[2], u); b.y = mix(a.b0[1], a.b1[1], u) + 4.9 * T * T * u * (1 - u); }
-            else { a.st = 'fall'; a.u = 0; const [ox, oz] = [sin(q[2]), cos(q[2])]; if (s.in) { S.play(s.clean ? 'swish' : 'rim', a.s, { at: a.b1 }); if (!s.clean) S.play('swish', a.s, { at: a.b1 }); b.x = rx; b.z = rz; b.vx = ox * 0.35; b.vz = oz * 0.35; b.vy = -2.2; a.row++; burst('stars', rx, ry, rz, { n: 8 }); S.play('good', a.s, { n: a.row }); F.face = 'happy'; ringGlow = 1; if (a.row > 1) say('row', { n: a.row }, 'ball'); } else { S.play('rim', a.s, { at: a.b1 }); b.vx = ox * 1.7 + (R() - 0.5); b.vz = oz * 1.7 + (R() - 0.5); b.vy = 2.2; a.row = 0; F.face = undefined; } } }
+            else { a.st = 'fall'; a.u = 0; const [ox, oz] = [sin(q[2]), cos(q[2])]; if (s.in) { S.play(s.clean ? 'swish' : 'rim', a.s, { at: a.b1 }); if (!s.clean) S.play('swish', a.s, { at: a.b1 }); b.x = rx; b.z = rz; b.vx = ox * 0.35; b.vz = oz * 0.35; b.vy = -2.2; a.row++; burst('stars', rx, ry, rz, { n: 8 }); S.play('good', a.s, { n: a.row }); F.face = 'happy'; ringGlow = 1; if (a.row > 1) word('row', { n: a.row }, 'ball'); } else { S.play('rim', a.s, { at: a.b1 }); b.vx = ox * 1.7 + (R() - 0.5); b.vz = oz * 1.7 + (R() - 0.5); b.vy = 2.2; a.row = 0; F.face = undefined; } } }
           else { b.vy -= 9.8 * dt; b.x += b.vx * dt; b.y += b.vy * dt; b.z += b.vz * dt; if (b.y < 0.12 && b.vy < 0) { b.y = 0.12; const v = -b.vy; b.vy = v * 0.62; if (v > 1) S.play('dribble', a.s, { at: [b.x, 0, b.z], vol: min(1, v / 5) }); const [hx, hz] = [F.x - b.x, F.z - b.z], d = hypot(hx, hz) || 1; b.vx = hx / d * min(2.6, d * 1.6); b.vz = hz / d * min(2.6, d * 1.6); } if (a.u > 1.75) { a.st = 'back'; a.b0 = [b.x, b.y, b.z]; a.u = 0; } if (a.st === 'back') a.bk = 0; }
           if (a.st === 'back') { a.bk += dt / 0.25; const [x, z] = ahead(q, far + 2.86), k = ease(a.bk); b.x = mix(a.b0[0], x, k); b.y = mix(a.b0[1], 1, k); b.z = mix(a.b0[2], z, k); if (a.bk >= 1) { a.st = 'hold'; a.pw = 0; F.face = undefined; } } }
         world(b.x, b.y, b.z, B.position); B.rotation.set(-b.r, F.yaw + at.yaw, 0, 'YXZ');
@@ -270,12 +270,12 @@ export function createRestoPlay(env) {
       tick(a) { const u = a.t % 0.62 / 0.62; if (a.t < 1.8) right(-0.14 + 0.05 * sin(u * 6), 0.95 + 0.25 * sin(u * PI), 0.28 + 0.2 * sin(u * PI)); if (a.n < 3 && a.t > 0.35 + a.n * 0.55) { a.n++; const x = a.c[0] + (R() - 0.5) * 1.1, z = a.c[1] + (R() - 0.5) * 1.1, y = yard.POND.y ?? 0.18; burst('water', x, y + 0.05, z, { scale: 0.35 }); S.play('plop', a.s, { at: [x, y, z] }); if (a.n === 1) garden?.fish?.feed?.(a.c[0], a.c[1]); if (a.n === 3) S.play('splash', a.s, { at: [x, y, z] }); } },
     },
     box: { // a warm box, for the ones who walk with you
-      quick: true, go(a) { a.dish = FOOD[Math.floor(R() * FOOD.length)]; if (boxed) { a.T = 0.7; say('later', null, 'bowl'); return; } a.T = 5; S.play('hum', a.s); },
+      quick: true, go(a) { a.dish = FOOD[Math.floor(R() * FOOD.length)]; if (boxed) { a.T = 0.7; word('later', null, 'bowl'); return; } a.T = 5; S.play('hum', a.s); },
       tick(a) {
         if (boxed && !a.mine) return touch(a, a.t < 0.4 ? 1 : 0); if (a.t < 0.6) return touch(a, 1); boxed = a.mine = true; if (a.t < 1.7) return;
         const B = prop('box'), k = ease((a.t - 1.9) / 0.6), q = a.s.to; if (!a.hit) { a.hit = 1; S.play('thunk', a.s); buzz(14); } B.visible = true; const y = F.yaw, hx = F.x + sin(y) * 0.3, hz = F.z + cos(y) * 0.3; world(mix(q[0], hx, k), mix(0.5, 1.0, k), mix(q[2], hz, k), B.position); B.rotation.set(0, y + at.yaw, 0);
         left(0.13, 1.0, 0.29, a.t > 1.8 ? 1 : 0); right(-0.13, 1.0, 0.29, a.t > 1.8 ? 1 : 0); F.face = a.t > 2.4 ? 'happy' : undefined; F.nod = 0.2;
-        if (!a.give && a.t > 2.7) { a.give = 1; const n = t.of(DISHES[a.dish]); say('dish', { n }, 'bowl'); S.play('yum', a.s); burst('glow', hx, 1.05, hz, { scale: 0.8 }); gift(); }
+        if (!a.give && a.t > 2.7) { a.give = 1; const n = t.of(DISHES[a.dish]); word('dish', { n }, 'bowl'); S.play('yum', a.s); burst('glow', hx, 1.05, hz, { scale: 0.8 }); gift(); }
       },
     },
   };
