@@ -1,7 +1,7 @@
 // WOK WARS: what a player owns and has done, kept on this device.
 // Everything in the shop is looks only.
 
-const VERSION = 1;
+const ROUTE = 2, VERSION = 1;
 const KEY = id => 'wok.save.' + id;
 
 const list = (slot, rows) => rows.map(([id, price, extra]) => ({ id, slot, key: slot + ':' + id, price, ...extra }));
@@ -58,15 +58,15 @@ function clean(raw) {
   for (const slot of SLOTS) for (const i of CATALOG[slot]) if (!i.price || (Array.isArray(r.owned) && r.owned.includes(i.key))) owned.add(i.key);
   const equipped = {};
   for (const slot of SLOTS) equipped[slot] = find(slot, e[slot]) && owned.has(slot + ':' + e[slot]) ? e[slot] : FIRST[slot];
-  const best = {};
-  for (const [k, v] of Object.entries(obj(r.best))) if (/^(l[1-3]|d\d{1,12})$/.test(k) && typeof v === 'number' && v > 0 && v < 36000) best[k] = v;
+  const best = {}; // times from before the mountain (another, shorter route) do not count any more
+  if (r.route === ROUTE) for (const [k, v] of Object.entries(obj(r.best))) if (/^(l[1-3]|d\d{1,12})$/.test(k) && typeof v === 'number' && v > 0 && v < 36000) best[k] = v;
   return {
-    v: VERSION, coins: Math.round(num(r.coins, 0, 999999, 0)), owned, equipped, best,
+    v: VERSION, route: ROUTE, coins: Math.round(num(r.coins, 0, 999999, 0)), owned, equipped, best,
     races: Math.round(num(r.races, 0, 1e6, 0)), wins: Math.round(num(r.wins, 0, 1e6, 0)),
     settings: {
       quality: ['auto', 'high', 'medium', 'low'].includes(s.quality) ? s.quality : 'auto',
       sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), sens: num(s.sens, 0.2, 2, 1),
-      shake: bool(s.shake, true), invertY: bool(s.invertY, false), tutorialDone: bool(s.tutorialDone, false),
+      invertY: bool(s.invertY, false), tutorialDone: bool(s.tutorialDone, false),
     },
   };
 }

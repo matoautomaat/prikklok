@@ -58,7 +58,7 @@ function topicHash(str) {
   a = Math.imul(c ^ (a >>> 18), 597399067); b = Math.imul(d ^ (b >>> 22), 2869860233); c = Math.imul(a ^ (c >>> 17), 951274213); d = Math.imul(b ^ (d >>> 19), 2716044179);
   return [a, b, c, d].map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
 }
-export const roomTopic = code => 'wok1-' + topicHash('wok-wars/keuken/' + code);
+export const roomTopic = code => 'wok2-' + topicHash('wok-wars/keuken/' + code);
 export const cleanCode = c => { const s = String(c ?? '').toUpperCase().replace(/[^A-Z]/g, ''); return s.length === 4 && [...s].every(l => LETTERS.includes(l)) ? s : null; };
 
 // ------------------------------------------------------------ the wire format
@@ -309,7 +309,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
       o.yaw = wrap(p.yaw + wrap(q.yaw - p.yaw) * u); if (u > 0.5) o.cp = q.cp;
     } else if (rt > p.t && !(p.f & (F.dead | F.done))) { // nothing newer: guess a little ahead
       const e = Math.min(rt - p.t, 0.25);
-      o.x += p.vx * e; o.z += p.vz * e; if (!(p.f & F.ground)) o.y += p.vy * e - 12.5 * e * e;
+      o.x += p.vx * e; o.z += p.vz * e; if (!(p.f & F.ground)) o.y += p.vy * e - 11 * e * e;
     }
     const f = q && (rt - p.t) / (q.t - p.t) > 0.5 ? q.f : p.f;
     for (const k in F) o[k] = k === 'ground' ? !!(f & F[k]) : f & F[k] ? 1 : 0;
@@ -538,12 +538,12 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     const r = { t: -9, x: k.x, y: k.y, z: k.z, cp: 0, allow: 16, air: 0, pen: 0, penT: 0, fix: 1000 * R.term, held: false, told: 0, no: 0, before: 0, past: false, early: 0, out: [], falls: 0, coins: 0, f: 0, vx: 0, vz: 0, slideAt: -9, yaw: 0, ...s };
     R.H.ref.set(id, r); return r;
   }
-  const FAST = 13.5, SLACK = 14; // m/s that you can keep up, and what you may be ahead of that for a moment (dash, slide)
+  const FAST = 10.5, SLACK = 14; // m/s that you can keep up, and what you may be ahead of that for a moment (dash, slide)
   function reason(r, s, pen, T1) { // null when this is a move a runner can make
     const C = R.C, dt = s.t - r.t, d = Math.hypot(s.x - r.x, s.z - r.z);
     if (s.t > T1 + 0.3 && s.t > 0) return 'time';
     if (s.t < 0 && r.t > -9 && d > 2.5) return 'early';
-    const K = C.checkpoints, helped = pen > r.pen && pen - r.pen === 1 && s.t - r.penT > 6 && r.cp + 1 < K.length, top = r.cp + (helped ? 1 : 0), k = K[top], far = FAST * Math.min(dt, 3), near = 3.5 + (dt > 0.2 ? far : 0);
+    const K = C.checkpoints, helped = pen > r.pen && pen - r.pen === 1 && s.t - r.penT > 6 && r.cp + 1 < K.length, top = r.cp + (helped ? 1 : 0), k = K[top], far = FAST * Math.min(dt, 8), near = 3.5 + (dt > 0.2 ? far : 0);
     if (s.cp === top && Math.hypot(s.x - k.x, s.z - k.z) < near && s.y > k.y - (dt > 0.2 ? 8 : 1) && s.y < k.y + 9) { if (helped) { r.pen = pen; r.penT = s.t; r.cp = top; } r.allow = SLACK; r.air = 0; return null; } // back at the checkpoint
     const allow = Math.min(SLACK, r.allow) + FAST * dt;
     if (d > allow) return 'speed';
@@ -552,8 +552,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
       const q = K[s.cp]; if (!q) return 'checkpoint';
       const reach = 2.5 + far;
       if (Math.abs(s.x - q.x) > q.hx + reach || Math.abs(s.z - q.z) > q.hz + reach || (dt < 0.6 && Math.abs(s.y - q.y) > 5)) return 'checkpoint';
-      const cut = C.shortcutTo && K[r.cp].zone === 0 && q.zone === 3;
-      if (s.cp > r.cp + 2 && !cut && q.s - K[r.cp].s > FAST * dt + 12) return 'skipped';
+      if (s.cp > r.cp + 2 && q.s - K[r.cp].s > FAST * dt + 12) return 'skipped';
     }
     let under = false; for (const o of C.near(s.x, s.z)) if (o.cy < s.y + 4 && o.cy > s.y - 11) { under = true; break; }
     const air = under ? 0 : r.air + Math.min(dt, 1); if (air > 3.2) return 'fly';
@@ -884,7 +883,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
   function close(why) { const j = R?.joining; if (R) R.joining = null; drop(); j?.(fail(why)); emit('players', []); emit('room', room); emit('closed', why); }
 
   // ---------------------------------------------------------- public rooms
-  function openRooms() { roomsCh ??= sock.channel('wok1-rooms', { key: newSess(), msg() {}, presence: () => { const l = roomList(); for (const f of listers) f(l); } }); }
+  function openRooms() { roomsCh ??= sock.channel('wok2-rooms', { key: newSess(), msg() {}, presence: () => { const l = roomList(); for (const f of listers) f(l); } }); }
   function roomList() {
     const l = []; if (!roomsCh) return l;
     for (const ms of roomsCh.pres.values()) { const m = ms.at(-1), c = cleanCode(m?.c); if (c && m.v === V && !l.some(q => q.code === c) && l.length < 50) l.push({ code: c, host: cleanName(m.h), players: int(m.n, 1, MAX_PLAYERS), max: MAX_PLAYERS, level: int(m.l, 1, 3), state: ['lobby', 'race', 'results'].includes(m.s) ? m.s : 'lobby' }); }

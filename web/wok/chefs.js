@@ -19,7 +19,8 @@ export function lookFromAvatar(av, colors) {
 const FACE = ['blink', 'happy', 'wow', 'angry', 'dizzy', 'sad'];
 // Every piece brings its colour, its gloss and whether it is metal along in the
 // vertex colours, so a whole chef is two draw calls: the body and the face.
-function chefMaterial() {
+function chefMaterial(lite) {
+  if (lite) { const m = new THREE.MeshLambertMaterial({ vertexColors: true }); m.onBeforeCompile = s => { s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb;'); }; m.customProgramCacheKey = () => 'wokcheflite'; return m; }
   const m = new THREE.MeshStandardMaterial({ vertexColors: true, roughness: 1, metalness: 1 });
   m.onBeforeCompile = s => {
     s.fragmentShader = s.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb *= vColor.rgb;')
@@ -67,11 +68,23 @@ export function createChefs(scene, assets) {
     return g;
   }
 
+  // The same chef for far away: points closer together than a few centimetres
+  // become one, as long as they have the same colour. A quarter of the work.
+  function coarse(g, cell = 0.05) {
+    const p = g.attributes.position, k = g.attributes.color, at = new Map(), to = new Uint16Array(p.count), out = [];
+    for (let i = 0; i < p.count; i++) {
+      const key = `${Math.round(p.getX(i) / cell)},${Math.round(p.getY(i) / cell)},${Math.round(p.getZ(i) / cell)},${Math.round(k.getX(i) * 9)},${Math.round(k.getY(i) * 9)},${Math.round(k.getZ(i) * 9)}`;
+      if (!at.has(key)) at.set(key, i); to[i] = at.get(key);
+    }
+    for (let i = 0; i < g.index.count; i += 3) { const a = to[g.index.getX(i)], b = to[g.index.getX(i + 1)], c = to[g.index.getX(i + 2)]; if (a !== b && b !== c && a !== c) out.push(a, b, c); }
+    const o = new THREE.BufferGeometry(); for (const [n, a] of Object.entries(g.attributes)) o.setAttribute(n, a); o.setIndex(new THREE.BufferAttribute(new Uint16Array(out), 1)); return o;
+  }
+
   function make(id, look, { shadow = true, label = null, me = false } = {}) {
     const root = new THREE.Group(), model = THREE.cloneSkinned(bare), tilt = new THREE.Group();
     tilt.add(model); root.add(tilt); scene.add(root);
     const by = {}; model.traverse(o => { by[o.name] ||= o; });
-    const skeleton = new THREE.Skeleton(bones.bones.map(b => by[b.name]), bones.boneInverses), mat = chefMaterial();
+    const skeleton = new THREE.Skeleton(bones.bones.map(b => by[b.name]), bones.boneInverses), mat = chefMaterial(assets.lite);
     const c = { id, root, model, tilt, mats: new Map([['chef', mat]]), skeleton, hold: by[home] || model, shadow, face: [], meshes: [], mixer: new THREE.AnimationMixer(model), acts: {}, cur: null, look: null, blink: 1 + Math.random() * 3, squash: 0, phase: Math.random() * 6, label: null, me };
     for (const [k, clip] of Object.entries(clips)) {
       const a = c.mixer.clipAction(clip);
@@ -90,13 +103,15 @@ export function createChefs(scene, assets) {
     const body = [['body', skin], ['jacket', L.jacket], ['apron', L.apron], ['pants', L.pants], ['shoes', L.shoes], ['scarf', L.scarf], ['buttons', null]];
     if (hair) body.push(['hair_' + L.hair, L.hairColor]); if (L.hat !== 'none') body.push(['hat_' + L.hat, null]); if (L.back !== 'none') body.push(['back_' + L.back, null]);
     const face = [[bao ? 'head_bao' : 'head', skin], ['eyes', null], ['brows', bao ? null : L.hairColor], ['mouth', null]];
-    c.meshes.forEach(m => m.removeFromParent()); c.face = [];
+    c.meshes.forEach(m => m.removeFromParent()); c.face = []; c.lo?.removeFromParent();
     c.meshes = [[body, false], [face, true]].map(([l, f]) => {
-      const key = JSON.stringify(l); if (!made.has(key)) { if (made.size > 60) { for (const [k, g] of made) if (![...list.values()].some(q => q.meshes.some(m => m.geometry === g))) { g.dispose(); made.delete(k); } } made.set(key, weld(l, f)); }
-      const m = new THREE.SkinnedMesh(made.get(key), c.mats.get('chef')); m.castShadow = c.shadow; m.receiveShadow = true; m.frustumCulled = false;
+      const key = JSON.stringify(l); if (!made.has(key)) { if (made.size > 60) { for (const [k, g] of made) if (![...list.values()].some(q => q.lo?.geometry === g || q.meshes.some(m => m.geometry === g))) { g.dispose(); made.delete(k); } } made.set(key, weld(l, f)); }
+      const m = new THREE.SkinnedMesh(made.get(key), c.mats.get('chef')); m.castShadow = c.shadow && !assets.lite; m.receiveShadow = !assets.lite; m.frustumCulled = false;
       c.hold.add(m); m.bind(c.skeleton, new THREE.Matrix4()); if (f) { m.updateMorphTargets(); c.face.push(m); }
       return m;
     });
+    const all = [...body, ...face], key = 'lo' + JSON.stringify(all); if (!made.has(key)) made.set(key, coarse(weld(all, false)));
+    c.far = false; c.lo = new THREE.SkinnedMesh(made.get(key), c.mats.get('chef')); c.lo.frustumCulled = false; c.lo.visible = false; c.hold.add(c.lo); c.lo.bind(c.skeleton, new THREE.Matrix4());
   }
 
   function play(c, k, fade = 0.12, speed = 1) {
@@ -112,7 +127,7 @@ export function createChefs(scene, assets) {
 
   // p: a runner (or a remote one with the same fields); x,y,z,yaw where to draw
   function pose(c, p, x, y, z, yaw, dt, t, extra = {}) {
-    c.root.visible = !(p.dead > 0) || p.y > -3;
+    c.root.visible = !(p.dead > 0);
     c.root.position.set(x, y, z); c.root.rotation.y = yaw;
     const sp = Math.hypot(p.vx - (extra.gx || 0), p.vz - (extra.gz || 0));
     let k = 'idle', s = 1, fade = 0.12;
@@ -123,8 +138,8 @@ export function createChefs(scene, assets) {
     else if (p.slide > 0) { k = 'slide'; fade = 0.07; }
     else if (!p.ground && p.air > 0.09) { if (p.flip > 0) { k = 'flip'; fade = 0.05; } else k = p.vy > 1 ? 'jump' : 'fall'; }
     else if (p.emoteT > 0 && p.emote) { k = p.emote; fade = 0.2; }
-    else if (sp > 8.6) { k = 'sprint'; s = sp / 9.6; }
-    else if (sp > 0.7) { k = 'run'; s = Math.max(0.55, sp / 7.2); }
+    else if (sp > 7.4) { k = 'sprint'; s = sp / 9.6; }
+    else if (sp > 0.7) { k = 'run'; s = Math.max(0.5, sp / 7.2); }
     play(c, k, fade, s);
     c.mixer.update(dt);
     // squash and stretch on top
@@ -152,6 +167,8 @@ export function createChefs(scene, assets) {
     const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, toneMapped: false })); o.scale.set(2.4, 0.6, 1); o.renderOrder = 6;
     return o;
   }
+  // far: the light version
+  function detail(c, far) { if (c.far === far) return; c.far = far; for (const m of c.meshes) m.visible = !far; c.lo.visible = far; }
   function remove(id) { const c = list.get(id); if (!c) return; scene.remove(c.root); c.mixer.stopAllAction(); c.skeleton.dispose(); for (const m of c.mats.values()) m.dispose(); if (c.label) { c.label.material.map.dispose(); c.label.material.dispose(); } list.delete(id); }
-  return { list, make, dress, play, pose, remove, clear() { [...list.keys()].forEach(remove); } };
+  return { list, make, dress, play, pose, detail, remove, clear() { [...list.keys()].forEach(remove); } };
 }

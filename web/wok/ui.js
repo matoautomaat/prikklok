@@ -1,5 +1,5 @@
-// WOK WARS: everything flat on the glass: the menus, the counter with your
-// place and time, and all the drawings. The 3D kitchen lives underneath.
+// WOK WARS: everything flat on the glass: the menus, the few small things you
+// see while climbing, and all the drawings. The 3D mountain lives underneath.
 
 import { CATALOG, SLOTS } from './profile.js';
 
@@ -31,14 +31,6 @@ const ART = {
   dash: () => turn(45, p('M18 36c-3 4-1 8 0 10 2-3 4-3 6-1 2-2 4-2 6 1 1-2 3-6 0-10z', GOLD) + p('M16 34V16c0-4 4-8 8-12 4 4 8 8 8 12v18z', RED) + p('M16 17c1-5 4-9 8-13 4 4 7 8 8 13z', GOLD) + r(16, 24, 16, 5, 0, CREAM) + hi('M20 32v-1')),
   cookie: () => p('M19 24h10l3 19-8 2-8-2z', '#fff') + ln('M20 34h8M20 39h8', RED, 2) + p('M24 6c14 0 22 10 21 22-1 8-9 10-13 4l-8-11-8 11c-4 6-12 4-13-4C2 16 10 6 24 6z', TAN) + ln('M24 21c-2-4-2-7 0-10', K, 2.4) + hi('M9 22c1-5 4-8 8-10', 3),
 
-  // ---- the six zones
-  z0: () => r(11, 5, 26, 8, 2.5, RED) + p('M12 13h24c4 4 5 7 5 11v15a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5V24c0-4 1-7 5-11z', '#CDEBE4') + p('M7 27c6-3 11 3 17 0s11-3 17 0v12a5 5 0 0 1-5 5H12a5 5 0 0 1-5-5z', GOLD) + c(16, 35, 2, K, NO) + c(25, 37, 2, K, NO) + c(33, 34, 2, K, NO),
-  z1: () => r(3, 28, 42, 15, 7.5, '#5A5560') + c(11, 35.5, 3.5, GOLD) + c(24, 35.5, 3.5, GOLD) + c(37, 35.5, 3.5, GOLD) + e(24, 25, 15, 4, CREAM) + p('M14 23c0-6 4-10 10-10s10 4 10 10c-4 3-16 3-20 0z', JADE) + ln('M20 9c-2-2 2-3 0-6M28 9c-2-2 2-3 0-6', K, 2.2),
-  z2: () => r(5, 31, 38, 12, 3, TAN) + r(7, 19, 34, 12, 3, TAN) + p('M8 19c1-6 8-9 16-9s15 3 16 9z', '#F7D79B') + ln('M13 31v12M21 31v12M29 31v12M36 31v12M15 19v12M24 19v12M33 19v12', BROWN, 2.2) + c(24, 8, 2.8, RED),
-  z3: () => p('M3 27c5-6 9-6 14 0s9 6 14 0 9-6 14 0v13a4 4 0 0 1-4 4H7a4 4 0 0 1-4-4z', '#B5401F') + ln('M9 37c4-4 7-4 10 0s7 4 10 0 6-3 9-1', '#F58A4A', 2.8) + p('M24 3c5 6 7 9 5 13-2 4-8 4-10 0-2-4 0-7 5-13z', '#E0632F'),
-  z4: () => p('M24 4l18 9v21l-18 10L6 34V13z', '#A9E1F5') + p('M6 13l18 9 18-9-18-9z', '#E4F8FF') + ln('M24 22v22') + hi('M11 21v9', 3) + ln('M31 29l5 5M36 28l-5 7', '#fff', 2.4),
-  z5: () => r(9, 20, 7, 24, 1, RED) + r(32, 20, 7, 24, 1, RED) + p('M16 28h16v16H16z', '#4A1015') + p('M2 21c6-1 9-4 11-9h22c2 5 5 8 11 9-1 3-3 4-6 4H8c-3 0-5-1-6-4z', JADE) + p('M16 12c1-3 3-5 8-8 5 3 7 5 8 8z', GOLD) + c(24, 31, 0, K),
-
   // ---- buttons
   coin: () => c(24, 24, 20, GOLD) + c(24, 24, 14.5, '#FFDB79', 'stroke-width="2" stroke="#B66E0E"') + r(18, 18, 12, 12, 1.5, '#8E4A08') + hi('M9.5 20c1-4 4-7.5 8-9'),
   pause: () => r(11, 9, 9, 30, 3, CREAM) + r(28, 9, 9, 30, 3, CREAM),
@@ -59,7 +51,8 @@ const ART = {
   crown: () => p('M6 14l9 9 9-15 9 15 9-9-3 26H9z', GOLD) + c(24, 32, 3.6, RED) + c(14.5, 32, 2.4, JADE) + c(33.5, 32, 2.4, JADE),
   jump: () => p('M24 3l12 13h-7v7H19v-7h-7z', GOLD) + p('M12 28h11c1 5 5 6 11 7 5 1 8 3 8 7v2H12c-2-5-2-11 0-16z', CREAM) + p('M10 40h32v4.5H10z', RED) + ln('M26 32l3-3M30 34.5l3-3', K, 2.2),
   slide: () => c(33, 12, 7, '#F6C79C') + p('M26 9c-2-6 10-9 13-3l3 5z', '#fff') + p('M29 18c-6 0-8 4-10 9L5 33c-3 2-1 6 2 5.5L23 36l7-6 6 1c5-1 5-12-7-13z', RED) + ln('M4 44h27M36 44h8', K, 3),
-  sprint: () => p('M22 9h9c1 6 4 8 9 10 5 2 6 5 6 9v4H22c-3-7-3-15 0-23z', CREAM) + p('M20 30h26v5.5H20z', RED) + ln('M3 13h12M7 22h8M2 31h12', K, 3.6) + ln('M35 20l-3 4M40 22.5l-3 4', K, 2.2),
+  more: () => c(11, 24, 4.6, CREAM) + c(24, 24, 4.6, CREAM) + c(37, 24, 4.6, CREAM),
+  peak: () => p('M4 42L20 15l6 9 4-6 14 24z', '#7FA8B8') + p('M20 15l-6.5 11 5 3 3-4 3 3 1.5-4z', '#fff') + fat('M20 15V4', TAN, 1.6) + p('M20 4l12 3.5-12 4z', RED),
   emote: () => c(24, 24, 19, GOLD) + p('M13 26h22c0 8-5 12-11 12s-11-4-11-12z', '#7A1018') + p('M17 34c4-3 10-3 14 0-2 3-4 4-7 4s-5-1-7-4z', '#FF8A8A', NO) + ln('M12 19c1-3 5-3 6 0M30 19c1-3 5-3 6 0', K, 3),
   door: () => r(9, 4, 30, 40, 3, BROWN) + r(14, 9, 20, 13, 2, '#C9793F') + r(14, 27, 20, 12, 2, '#C9793F') + c(33, 24.5, 2.2, GOLD, 'stroke-width="2"') + p('M20 14h8v3h-8z', CREAM, NO),
   exit: () => p('M6 5h20a3 3 0 0 1 3 3v32a3 3 0 0 1-3 3H6z', BROWN) + p('M31 14l13 10-13 10v-6H18v-8h13z', CREAM),
@@ -76,7 +69,6 @@ const ART = {
   note: () => p('M17 9l24-5v27', 'none') + p('M17 9l24-5v8l-24 5z', RED) + ln('M17 13v23M41 9v22', K, 3.4) + e(12, 37, 7, 5.5, RED) + e(36, 32, 7, 5.5, RED),
   camera: () => c(24, 24, 9, CREAM) + c(24, 24, 3, K, NO) + p('M24 2l6 7H18zM24 46l6-7H18zM2 24l7-6v12zM46 24l-7-6v12z', GOLD),
   picture: () => r(4, 8, 40, 32, 5, '#9ADCF2') + p('M5 34l11-13 9 10 6-6 12 11v1a4 4 0 0 1-4 3H9a4 4 0 0 1-4-4z', JADE) + c(34, 17, 4, GOLD),
-  shake: () => turn(-12, r(12, 9, 24, 30, 4, CREAM)) + ln('M6 14l-3 5 4 4-3 5M42 20l3 5-4 4 3 5', RED, 3.2),
   flip: () => p('M17 4l11 12h-7v13h-8V16H6z', CREAM) + p('M31 44l11-12h-7V19h-8v13h-7z', GOLD),
   globe: () => e(24, 34, 19, 9, TAN) + p('M8 31c0-14 7-22 16-22s16 8 16 22c-8 6-24 6-32 0z', CREAM),
 
@@ -178,7 +170,7 @@ function keyNames(t, map) {
   const az = !map && t.lang === 'nl', g = (c, d) => (map?.get(c) || d).toUpperCase();
   return {
     move: [g('KeyW', az ? 'Z' : 'W'), g('KeyA', az ? 'Q' : 'A'), g('KeyS', 'S'), g('KeyD', 'D')],
-    sprint: [t('key.shift')], jump: [t('key.space')], slide: [g('KeyC', 'C')], use: [g('KeyE', 'E')], emote: [g('KeyQ', az ? 'A' : 'Q'), g('KeyR', 'R')],
+    jump: [t('key.space')], slide: [g('KeyC', 'C')], use: [g('KeyE', 'E')], emote: [g('KeyQ', az ? 'A' : 'Q'), g('KeyR', 'R')],
   };
 }
 
@@ -192,11 +184,9 @@ export function createUI(root, { t, profile, on = {} }) {
   let keys = keyNames(t, null);
   try { navigator.keyboard?.getLayoutMap?.().then(m => { keys = keyNames(t, m); }).catch(() => {}); } catch { /* not here */ }
   const caps = l => h('span.wk-keys', null, l.map(k => h('kbd', { class: k.length > 1 ? 'is-long' : '' }, k)));
-  // a sentence with keys in it
-  const rich = (key, vars = {}) => t(key).split(/(\{\w+\})/).map(s => { const m = s.match(/^\{(\w+)\}$/); return m ? vars[m[1]] ?? '' : s; });
 
-  const hudL = h('div.wk-hud', { hidden: true }), popL = h('div.wk-pop', { 'aria-live': 'polite' }), scrL = h('div.wk-screens');
-  root.append(hudL, popL, scrL);
+  const hudL = h('div.wk-hud', { hidden: true }), hintL = h('div.wk-hint', { hidden: true }), popL = h('div.wk-pop', { 'aria-live': 'polite' }), scrL = h('div.wk-screens');
+  root.append(hudL, hintL, popL, scrL);
 
   // ------------------------------------------------------------ screens, one on top of the other
   const stack = []; // { name, el, esc, last }
@@ -275,11 +265,11 @@ export function createUI(root, { t, profile, on = {} }) {
   const online = () => lastMenu?.online !== false;
 
   // three peppers to choose from
-  function heat(level, pick, best) {
+  function heat(level, pick) {
     const el = h('div.wk-heat', { role: 'radiogroup', 'aria-label': t('heat') });
     [1, 2, 3].forEach(n => el.append(h('button.wk-heat-b', { type: 'button', role: 'radio', 'data-k': 'heat' + n, 'data-n': n, 'aria-checked': String(n === level), onclick: () => {
       call('tap'); for (const x of el.children) x.setAttribute('aria-checked', String(+x.dataset.n === n)); pick(n);
-    } }, raw(peppers(n)), h('b', null, t('heat.' + n)), best && h('small', null, best(n) == null ? '–:––' : t.time(best(n))))));
+    } }, raw(peppers(n)), h('b', null, t('heat.' + n)))));
     return el;
   }
 
@@ -304,21 +294,30 @@ export function createUI(root, { t, profile, on = {} }) {
     lastMenu = m;
     loading(null); hud(false); clearPops();
     if (m.level) level = m.level;
-    const best = n => (m.best && typeof m.best === 'object' ? m.best[n] ?? m.best['l' + n] ?? null : profile?.bestOf?.(n) ?? null);
-    const card = (k, art, sub, fn, off) => h('button.wk-card', { type: 'button', class: 'is-' + k, disabled: off, 'data-k': k, onclick: () => { call('tap'); fn(); } }, ico(art), h('b', null, t(k)), h('small', null, sub));
+    const small = (k, art, label, fn) => h('button.wk-small', { type: 'button', 'data-k': k, onclick: () => { call('tap'); fn(); } }, ico(art), h('b', null, label));
     const el = h('div', { 'aria-label': 'WOK WARS' },
-      h('div.wk-menu-top', null, round('exit', t('exit'), () => call('exit'), { k: 'exit' }), h('div.wk-gap'), purse(m.coins ?? profile?.coins ?? 0), round('question', t('howto'), howto, { kind: 'jade', k: 'howto' }), round('gear', t('settings'), settings, { kind: 'paper', k: 'gear' })),
+      h('div.wk-menu-top', null, round('exit', t('exit'), () => call('exit'), { k: 'exit' }), h('div.wk-gap'), purse(m.coins ?? profile?.coins ?? 0)),
       h('div.wk-menu-title', null, h('div.wk-logo', { html: logo() }), h('p.wk-ribbon', null, t('subtitle'))),
-      h('button.wk-hang', { type: 'button', 'data-k': 'wardrobe', onclick: () => { call('tap'); if (!call('wardrobe')) wardrobe(); } }, ico('hanger'), h('b', null, t('wardrobe'))),
-      m.name && h('div.wk-nametag', null, m.name),
       h('div.wk-menu-play', null,
-        heat(level, n => { level = n; call('level', n); }, best),
-        h('button.wk-race', { type: 'button', 'data-first': true, 'data-k': 'race', onclick: () => { call('tap'); call('play', { mode: 'race', level }); } }, ico('flag'), h('b', null, t('race'))),
-        h('div.wk-cards', null,
-          card('trial', 'ghost', t('trialSub'), () => call('play', { mode: 'trial', level })),
-          card('daily', 'calendar', m.dailyBest != null ? t.time(m.dailyBest) : t('dailySub'), () => call('play', { mode: 'daily', level })),
-          card('colleagues', 'people', m.online === false ? t('offline') : t('colleaguesSub'), () => call('rooms'), m.online === false))));
+        heat(level, n => { level = n; call('level', n); }),
+        btn(t('play'), () => call('play', { mode: 'race', level }), { kind: 'gold', art: 'peak', first: true, k: 'race', cls: 'wk-race' }),
+        btn(t('colleagues'), () => call('rooms'), { kind: 'paper', art: 'people', k: 'colleagues', off: m.online === false, sub: m.online === false ? t('offline') : null }),
+        h('div.wk-bar', null,
+          small('wardrobe', 'hanger', t('wardrobe'), () => { if (!call('wardrobe')) wardrobe(); }),
+          small('howto', 'question', t('howto'), howto),
+          small('gear', 'gear', t('settings'), settings),
+          small('more', 'more', t('more'), more))));
     put('menu', el, { esc: () => call('exit') });
+  }
+  // the other two ways to climb
+  function more() {
+    const m = lastMenu || {}, best = (Array.isArray(m.best) ? m.best[level - 1] : m.best?.[level]) ?? profile?.bestOf?.(level) ?? null;
+    let s = null;
+    const shut = () => pull(s);
+    const way = (k, art, time, first) => h('button.wk-way', { type: 'button', 'data-k': k, 'data-first': first, onclick: () => { call('tap'); shut(); call('play', { mode: k, level }); } },
+      ico(art), h('span', null, h('b', null, t(k)), h('small', null, t(k + 'Sub'))), time != null && h('u', null, h('small', null, t('best')), t.time(time)));
+    const el = h('div', { 'aria-label': t('more') }, h('div.wk-scrim', { onclick: shut }), sheet(t('more'), null, shut, h('div.wk-ways', null, way('trial', 'clock', best, true), way('daily', 'calendar', m.dailyBest))));
+    s = put('more', el, { esc: shut, over: true });
   }
 
   // ------------------------------------------------------------ the wardrobe
@@ -380,7 +379,7 @@ export function createUI(root, { t, profile, on = {} }) {
     const pub = h('div.wk-seg', { role: 'radiogroup' }, [[true, 'roomOpen', 'door'], [false, 'roomClosed', 'lock']].map(([v, k, a]) => h('button', { type: 'button', role: 'radio', 'data-k': k, 'aria-checked': String(RM.public === v), onclick: ev => { call('tap'); RM.public = v; for (const x of ev.currentTarget.parentNode.children) x.setAttribute('aria-checked', String(x === ev.currentTarget)); } }, ico(a), t(k))));
     const rows = list.length ? h('ul.wk-rooms', null, list.map(r => {
       const full = r.count >= r.max;
-      return h('li', null, h('button.wk-room', { type: 'button', disabled: full || busy, 'data-k': 'r' + r.code, onclick: () => { call('tap'); call('join', r.code); } }, raw(peppers(r.level || 1)), h('span.wk-room-n', null, h('b', null, t('kitchenOf', { name: r.host })), h('small', null, r.code)), h('span.wk-room-c', null, full ? t('roomFull') : [ico('hat'), `${r.count}/${r.max}`])));
+      return h('li', null, h('button.wk-room', { type: 'button', disabled: full || busy, 'data-k': 'r' + r.code, onclick: () => { call('tap'); call('join', r.code); } }, raw(peppers(r.level || 1)), h('span.wk-room-n', null, h('b', null, t('groupOf', { name: r.host })), h('small', null, r.code)), h('span.wk-room-c', null, full ? t('roomFull') : [ico('hat'), `${r.count}/${r.max}`])));
     })) : h('p.wk-empty', null, ico('empty'), t('noRooms'));
     const el = h('div', { 'aria-label': t('colleagues') }, sheet(t('colleagues'), 'people', toMenu, h('div.wk-two', null,
       h('section', null, h('h3', null, t('newRoom')), heat(RM.level, n => { RM.level = n; }), pub, btn(t('create'), () => call('create', { level: RM.level, public: RM.public }), { kind: 'gold', art: 'flag', cls: 'is-wide', k: 'create', first: true, off: busy })),
@@ -432,43 +431,38 @@ export function createUI(root, { t, profile, on = {} }) {
 
   // ------------------------------------------------------------ in the race
   let H = null;
-  const ZCOL = ['#E9A94E', '#8C93A8', '#F7D79B', '#D4532A', '#8FD9F2', '#2DB185'];
+  const RISE = s => 27 - 23 * (0.3 * s + 0.7 * s ** 2.4); // the height of the climb on the line, in px from above
+  const SLOPE = Array.from({ length: 21 }, (_, i) => (i * 4.7).toFixed(1) + ' ' + RISE(i / 20).toFixed(1)).join('L'); // the top stands at 94 of 100, and behind it the way down
+  const slope = cls => h('span', { class: cls, html: `<svg viewBox="0 0 100 30" preserveAspectRatio="none"><path class="m" d="M${SLOPE}L100 21V30H0z"/><path class="o" d="M${SLOPE}"/><path class="l" d="M${SLOPE}"/></svg>` });
   function buildHud() {
     const place = h('div.wk-place', { hidden: true }, h('small'), h('b'), h('sup'), h('span'));
-    const dots = h('div.wk-dots'), segs = h('div.wk-segs', null, ZCOL.map((col, k) => h('i', { css: `--c:${col}`, 'data-z': k }, ico('z' + k))));
-    const route = h('div.wk-route', { 'aria-hidden': 'true' }, segs, dots, h('span.wk-route-end', null, ico('flag')));
-    const time = h('b', null, t.time(0)), best = h('small', { hidden: true });
+    const dots = h('div.wk-dots'), done = slope('wk-line is-done');
+    const route = h('div.wk-route', { 'aria-hidden': 'true' }, slope('wk-line'), done, h('span.wk-route-end', { html: '<svg viewBox="0 0 12 16"><path d="M2 15V2l8 2.6L2 7.4" /></svg>' }), dots);
+    const time = h('b', null, t.time(0)), top = h('small', { hidden: true }), best = h('small.wk-best', { hidden: true });
     const coins = h('b', null, '0');
     const fx = h('div.wk-fx', null, ['chili', 'shield', 'sticky'].map(k => h('span', { hidden: true, 'data-fx': k }, ico(k === 'sticky' ? 'rice' : k), h('u', null, h('i')))));
-    const slot = h('div.wk-slot', null, h('svg.wk-none'), h('span.wk-slot-i', { html: icon('empty') }), caps(keys.use));
-    slot.firstChild.replaceWith(raw('<svg class="wk-arc" viewBox="0 0 100 100"><path class="a" d="M14.6 85.4A50 50 0 1 1 85.4 85.4" pathLength="100"/><path class="b" d="M14.6 85.4A50 50 0 1 1 85.4 85.4" pathLength="100"/></svg>', 'wk-arc-h'));
-    hudL.replaceChildren(place, h('div.wk-mid', null, route, h('div.wk-time', null, time, best)), h('div.wk-tr', null, round('pause', t('pause'), () => call('pause'), { cls: 'wk-pause' }), h('div.wk-got', null, ico('coin'), coins)), fx, slot);
-    H = { place, num: place.children[1], pre: place.children[0], suf: place.children[2], of: place.children[3], dots, segs, time, best, coins, slot, art: slot.children[1], arc: slot.querySelector('.b'), fx: Object.fromEntries([...fx.children].map(x => [x.dataset.fx, { el: x, bar: x.querySelector('u i'), on: false, max: 1 }])), d: new Map(), last: {} };
+    const slot = h('div.wk-slot', { hidden: true }, h('span.wk-slot-i'), caps(keys.use));
+    hudL.replaceChildren(h('div.wk-tl', null, place, fx), h('div.wk-mid', null, route, h('div.wk-times', null, h('div.wk-time', null, time, top), best)), h('div.wk-tr', null, round('pause', t('pause'), () => call('pause'), { cls: 'wk-pause' }), h('div.wk-got', null, ico('coin'), coins)), slot);
+    H = { place, num: place.children[1], pre: place.children[0], suf: place.children[2], of: place.children[3], dots, done, time, top, best, coins, slot, art: slot.firstChild, fx: Object.fromEntries([...fx.children].map(x => [x.dataset.fx, { el: x, bar: x.querySelector('u i'), on: false, max: 1 }])), d: new Map(), last: {} };
   }
   function hud(show) {
-    if (show) { clear(); buildHud(); H.last = {}; hudL.hidden = false; } else { hudL.hidden = true; }
+    if (show) { clear(); buildHud(); hudL.hidden = false; } else { hudL.hidden = true; hint(false); }
     root.classList.toggle('is-racing', !!show);
   }
   function hudUpdate(s) {
     if (!H) buildHud();
     const L = H.last, ch = (k, v) => (L[k] === v ? false : ((L[k] = v), true));
-    if (s.zones && ch('zones', s.zones.join())) [...H.segs.children].forEach((x, i) => { x.style.flexGrow = ((s.zones[i + 1] ?? 1) - s.zones[i]).toFixed(3); });
     if ('place' in s && ch('place', s.place + '/' + s.total)) {
-      const show = s.place != null && s.total > 1, o = t.ord(s.place ?? 1), was = L.pl;
-      H.place.hidden = !show;
-      H.pre.textContent = o[0]; H.num.textContent = o[1]; H.suf.textContent = o[2]; H.suf.className = o[2] === '.' ? 'is-dot' : ''; H.of.textContent = '/' + s.total;
-      H.place.dataset.p = Math.min(4, s.place || 4);
-      if (was && was !== s.place) bump(H.place, s.place < was ? 'is-upp' : 'is-dwn');
-      L.pl = s.place;
+      const o = t.ord(s.place ?? 1);
+      H.place.hidden = !(s.place != null && s.total > 1);
+      H.pre.textContent = o[0]; H.num.textContent = o[1]; H.suf.textContent = o[2]; H.of.textContent = '/' + s.total;
+      H.place.classList.toggle('is-first', s.place === 1);
     }
     if ('time' in s) { const v = t.time(Math.max(0, s.time || 0)); if (ch('time', v)) H.time.textContent = v; }
+    if ('top' in s) { const n = s.finished || !(s.top > 0.5) ? 0 : s.top > 20 ? Math.round(s.top / 5) * 5 : Math.ceil(s.top); if (ch('top', n)) { H.top.hidden = !n; H.top.textContent = t('toTop', { n }); } } // steps of 5 m, so the number stays calm
     if ('best' in s && ch('best', s.best)) { H.best.hidden = s.best == null; H.best.textContent = `${t('best')} ${t.time(s.best)}`; }
-    if (s.zone != null) { const z = typeof s.zone === 'number' ? s.zone : ZONES.indexOf(s.zone); if (ch('zone', z)) [...H.segs.children].forEach((x, i) => { x.classList.toggle('is-now', i === z); x.classList.toggle('is-done', i < z); }); }
-    if ('coins' in s && ch('coins', s.coins)) { H.coins.textContent = s.coins; if (s.coins) bump(H.coins.parentNode, 'is-upp'); }
-    if ('power' in s && ch('power', s.power || null)) { H.art.innerHTML = icon(s.power || 'empty'); H.slot.classList.toggle('has', !!s.power); if (s.power) bump(H.slot, 'is-upp'); }
-    if ('stamina' in s) { const v = Math.round(s.stamina * 50) * 2; if (ch('stam', v)) H.arc.style.strokeDashoffset = 100 - v; }
-    if ('tired' in s && ch('tired', !!s.tired)) H.slot.classList.toggle('is-tired', !!s.tired);
-    if ('finished' in s && ch('fin', !!s.finished)) hudL.classList.toggle('is-finished', !!s.finished);
+    if ('coins' in s && ch('coins', s.coins)) H.coins.textContent = s.coins;
+    if ('power' in s && ch('power', s.power || null)) { H.slot.hidden = !s.power; if (s.power) H.art.innerHTML = icon(s.power); }
     if (s.active) for (const k in H.fx) {
       const f = H.fx[k], v = s.active[k] === true ? 1 : +s.active[k] || 0, show = v > 0.05;
       if (show !== f.on) { f.on = show; f.max = Math.max(v, 0.5); f.el.hidden = !show; }
@@ -478,15 +472,27 @@ export function createUI(root, { t, profile, on = {} }) {
       const seen = new Set();
       for (const q of s.progress) {
         let d = H.d.get(q.id); seen.add(q.id);
-        if (!d) { d = { el: h('i', { class: q.me ? 'is-me' : q.ghost ? 'is-ghost' : '', css: `--c:${/^#[0-9a-f]{3,8}$/i.test(q.color || '') ? q.color : '#fff'}` }), s: -1 }; H.d.set(q.id, d); H.dots.append(d.el); }
-        const v = Math.round(Math.min(1, Math.max(0, q.s)) * 400) / 4;
-        if (v !== d.s) { d.s = v; d.el.style.transform = `translateX(${v}%)`; }
+        if (!d) { d = { el: h('i', { class: q.me ? 'is-me' : '', css: `--c:${/^#[0-9a-f]{3,8}$/i.test(q.color || '') ? q.color : '#fff'}` }), s: -1 }; H.d.set(q.id, d); H.dots.append(d.el); }
+        const v = Math.round(Math.min(1, Math.max(0, q.s)) * 400) / 400;
+        if (v !== d.s) { d.s = v; d.el.style.transform = `translate(${v * 94}%, ${RISE(v).toFixed(1)}px)`; if (q.me) H.done.style.clipPath = `inset(-4px ${100 - v * 94}% -4px 0)`; }
       }
       if (seen.size !== H.d.size) for (const [id, d] of H.d) if (!seen.has(id)) { d.el.remove(); H.d.delete(id); }
     }
-    root.dispatchEvent(new CustomEvent('wok-hud', { detail: s })); // the thumb buttons show the same
+    root.dispatchEvent(new CustomEvent('wok-hud', { detail: s })); // the thumb button shows the same ingredient
   }
-  function bump(el, cls) { el.classList.remove('is-upp', 'is-dwn'); void el.offsetWidth; el.classList.add(cls); }
+
+  // ------------------------------------------------------------ the first race: what each control does, in one small word next to it
+  const HINTS = ['move', 'jump', 'slide'];
+  let unhint = null;
+  function hint(on) {
+    unhint?.(); unhint = null;
+    hintL.hidden = !on;
+    if (!on) { hintL.replaceChildren(); return; }
+    hintL.replaceChildren(...HINTS.map(k => h('span', { 'data-h': k }, t('hint.' + k))), h('p', null, HINTS.map(k => h('span', { 'data-h': k }, caps(k === 'move' ? [keys.move.join('')] : keys[k]), t('hint.' + k)))));
+    const gone = e => { for (const x of hintL.querySelectorAll(`[data-h="${e.detail}"]`)) x.classList.add('is-used'); };
+    root.addEventListener('wok-used', gone);
+    unhint = () => root.removeEventListener('wok-used', gone);
+  }
 
   // ------------------------------------------------------------ things that pop up and go
   const pops = {};
@@ -498,32 +504,13 @@ export function createUI(root, { t, profile, on = {} }) {
     const o = pops[slot] = { el, t: 0 };
     if (ms) o.t = setTimeout(() => { el.classList.add('is-out'); o.t = setTimeout(() => { el.remove(); if (pops[slot] === o) pops[slot] = null; }, 240); }, ms);
   }
-  function clearPops() { for (const k in pops) pop(k, null); feedL.replaceChildren(); root.dataset.tut = ''; }
-  // what comes under the clock stands in one column, so nothing lands on anything
-  const feedL = h('div.wk-feed'), slots = { tut: h('div'), zone: h('div'), banner: h('div'), toast: h('div') };
-  popL.append(h('div.wk-col', null, slots.tut, slots.zone, slots.banner, slots.toast, feedL));
-  const ZONES = ['pantry', 'conveyor', 'steamers', 'river', 'freezer', 'gate'];
-  const countdown = n => pop('count', n == null ? null : n > 0 ? h('div.wk-count', { 'data-n': n }, h('b', null, n)) : h('div.wk-count.is-go', null, h('b', null, t('go'))), n > 0 ? 960 : 800);
-  const zone = k => { const i = typeof k === 'number' ? k : ZONES.indexOf(k); if (ZONES[i]) pop('zone', h('div.wk-zone', { css: `--c:${ZCOL[i]}` }, ico('z' + i), h('span', null, h('small', null, t('zoneN', { n: i + 1 })), h('b', null, t('zone.' + ZONES[i])))), 1900); };
-  const banner = (text, kind = 'red', art = null) => pop('banner', h('div.wk-banner', { class: 'is-' + kind }, (art || { check: 'flag', power: null, gold: 'star', warn: null }[kind]) && ico(art || { check: 'flag', gold: 'star' }[kind]), h('b', null, text)), 1500);
-  const toast = (text, kind = '') => pop('toast', h('div.wk-toast', { role: 'status', class: kind && 'is-' + kind }, text), 2600);
-  const hurt = () => pop('hurt', h('div.wk-hurt'), 360);
-  function feed({ who, what, me = false }) {
-    const key = 'feed.' + what, el = h('div.wk-feed-l', { class: me ? 'is-me' : '' }, t.has(key) ? t(key, { who }) : `${who || ''} ${what || ''}`.trim());
-    feedL.append(el);
-    while (feedL.children.length > 3) feedL.firstChild.remove();
-    setTimeout(() => { el.classList.add('is-out'); setTimeout(() => el.remove(), 240); }, 3400);
-  }
-
-  // ------------------------------------------------------------ hints: 'move', 'look', 'jump', 'slide', 'power', 'check', 'done', null
-  function tutorial(step) {
-    root.dataset.tut = step && step !== 'done' ? step : '';
-    if (!step) return pop('tut', null);
-    if (step === 'done') return pop('tut', h('div.wk-tut.is-done', null, ico('check'), h('p', null, t('tutDone'))), 1800);
-    const by = touch() ? 'touch' : 'keys', v = Object.fromEntries(Object.entries(keys).map(([k, l]) => [k, caps(l)]));
-    const art = { move: 'sprint', look: 'eye', jump: 'jump', slide: 'slide', power: 'cookie', check: 'flag' }[step];
-    pop('tut', h('div.wk-tut', { role: 'status' }, ico(art), h('p', null, h('b', null, t('tut.' + step)), h('span', null, step === 'check' ? t('tut.check.text') : rich(`tut.${step}.${by}`, v)))));
-  }
+  function clearPops() { for (const k in pops) pop(k, null); }
+  const slots = { banner: h('div'), toast: h('div') };
+  popL.append(h('div.wk-col', null, slots.banner, slots.toast));
+  const countdown = n => pop('count', n == null ? null : h('div.wk-count', { class: n > 0 ? '' : 'is-go' }, h('b', null, n > 0 ? n : t('go'))), n > 0 ? 960 : 700);
+  const banner = (text, kind = 'red') => pop('banner', h('div.wk-banner', { class: 'is-' + kind }, h('b', null, text)), 1500);
+  const toast = (text, kind = '') => pop('toast', h('div.wk-toast', { role: 'status', class: kind && 'is-' + kind }, text), 2200);
+  const hurt = () => pop('hurt', h('div.wk-hurt'), 260);
 
   // ------------------------------------------------------------ watching the others
   function spectate(s) {
@@ -552,7 +539,7 @@ export function createUI(root, { t, profile, on = {} }) {
     const el = h('div', { 'aria-label': t('banner.finish') },
       h('div.wk-res', null,
         h('div.wk-res-head', null,
-          !solo && !away ? h('div.wk-place.is-res', { 'data-p': Math.min(4, place) }, h('small', null, o[0]), h('b', null, o[1]), h('sup', { class: o[2] === '.' && 'is-dot' }, o[2])) : h('div.wk-res-ico', null, ico(away ? 'hat' : 'clock')),
+          !solo && !away ? h('div.wk-res-p', { 'data-p': Math.min(4, place) }, h('small', null, o[0]), h('b', null, o[1]), h('sup', null, o[2])) : h('div.wk-res-ico', null, ico(away ? 'hat' : 'clock')),
           h('div.wk-res-t', null, h('small', null, away ? '' : t('yourTime')), h('b', null, away ? t('notHome') : t.time(time)), isBest ? h('span.wk-stamp', null, ico('star'), t('banner.best')) : best != null && h('span.wk-res-b', null, `${t('best')} ${t.time(best)}`))),
         !solo && h('ol.wk-rows.wk-scroll', null, rows.map((q, i) => h('li', { class: q.me ? 'is-me' : '', css: `--i:${i}` }, h('i', null, q.dnf ? '–' : q.place), h('b', null, q.name), h('span', null, q.dnf ? t('dnf') : t.time(q.time))))),
         reward && h('div.wk-earn', { role: 'status', 'aria-label': `${t('earned')}: ${reward.total}` }, h('ul', null, parts.map(q => h('li', null, h('span', null, t('reward.' + q.key)), h('b', null, '+' + q.n)))), h('div.wk-earn-t', null, ico('coin'), h('b', null, '+' + reward.total), coins != null && h('small', null, coins))),
@@ -573,7 +560,7 @@ export function createUI(root, { t, profile, on = {} }) {
       const draw = () => { const n = at(); [...row.children].forEach((x, i) => x.classList.toggle('is-on', i < n)); val.textContent = `${n}/${N}`; };
       const go = d => { const n = Math.min(N, Math.max(0, at() + d)); save({ [k]: +(min + n / N * (max - min)).toFixed(3) }); draw(); };
       draw();
-      return h('div.wk-set', null, ico(art), h('b', null, t(k)), h('div.wk-steps', null, round('minus', `${t(k)}: ${t('less')}`, () => go(-1), { k: k + '-' }), row, val, round('plus', `${t(k)}: ${t('more')}`, () => go(1), { k: k + '+' })));
+      return h('div.wk-set', null, ico(art), h('b', null, t(k)), h('div.wk-steps', null, round('minus', `${t(k)}: ${t('lower')}`, () => go(-1), { k: k + '-' }), row, val, round('plus', `${t(k)}: ${t('higher')}`, () => go(1), { k: k + '+' })));
     };
     const flag = (k, art) => h('button.wk-set.is-flag', { type: 'button', role: 'switch', 'aria-checked': String(!!S[k]), 'data-k': k, onclick: ev => { call('tap'); save({ [k]: !S[k] }); ev.currentTarget.setAttribute('aria-checked', String(!!S[k])); ev.currentTarget.querySelector('.wk-sw b').textContent = t(S[k] ? 'on' : 'off'); } }, ico(art), h('b', null, t(k)), h('span.wk-sw', null, h('b', null, t(S[k] ? 'on' : 'off')), h('i')));
     const q = h('div.wk-seg.is-4', { role: 'radiogroup', 'aria-label': t('quality') }, ['auto', 'low', 'medium', 'high'].map(v => h('button', { type: 'button', role: 'radio', 'aria-checked': String(S.quality === v), 'data-k': 'q' + v, onclick: ev => { call('tap'); save({ quality: v }); for (const x of ev.currentTarget.parentNode.children) x.setAttribute('aria-checked', String(x === ev.currentTarget)); } }, t('quality.' + v))));
@@ -582,7 +569,7 @@ export function createUI(root, { t, profile, on = {} }) {
     const el = h('div', { 'aria-label': t('settings') }, h('div.wk-scrim'), sheet(t('settings'), 'gear', shut, h('div.wk-sets', null,
       steps('sfx', 'sound', 0, 1), steps('music', 'note', 0, 1), steps('sens', 'camera', 0.25, 1.75),
       h('div.wk-set.is-col', null, ico('picture'), h('b', null, t('quality')), q),
-      flag('shake', 'shake'), flag('invertY', 'flip'),
+      flag('invertY', 'flip'),
       btn(t('tutorialAgain'), () => { save({ tutorialDone: false }); toast(t('tutorialSet')); }, { kind: 'paper', art: 'question', cls: 'is-wide', k: 'tut' }))));
     s = put('settings', el, { esc: shut, over: true, focus: null });
   }
@@ -591,11 +578,10 @@ export function createUI(root, { t, profile, on = {} }) {
     const shut = () => pull(s), tch = touch();
     const ctl = (k, art, v) => h('li', null, ico(art), h('b', null, t('how.' + k)), v);
     const word = k => h('span.wk-word', null, t(k));
-    const list = tch ? [ctl('move', 'hat', word('how.move.touch')), ctl('sprint', 'sprint', word('how.sprint.touch')), ctl('look', 'eye', word('how.look.touch')), ctl('jump', 'jump'), ctl('slide', 'slide'), ctl('use', 'cookie')]
-      : [ctl('move', 'hat', caps(keys.move)), ctl('sprint', 'sprint', caps(keys.sprint)), ctl('look', 'eye', word('how.look.keys')), ctl('jump', 'jump', caps(keys.jump)), ctl('slide', 'slide', caps(keys.slide)), ctl('use', 'cookie', caps(keys.use)), ctl('emote', 'emote', caps(keys.emote))];
-    const el = h('div', { 'aria-label': t('howto') }, h('div.wk-scrim'), sheet(t('howto'), 'question', shut, [
-      h('p.wk-goal', null, ico('z5'), h('span', null, t('how.goal'))),
-      h('div.wk-two', null, h('section', null, h('h3', null, t('how.controls')), h('ul.wk-ctl', { class: tch ? 'is-tch' : '' }, list)),
+    const list = [ctl('move', 'hat', tch ? word('how.move.touch') : caps(keys.move)), ctl('jump', 'jump', tch ? word('how.jump.touch') : caps(keys.jump)), ctl('slide', 'slide', tch ? word('how.slide.touch') : caps(keys.slide)), ctl('look', 'eye', word(tch ? 'how.look.touch' : 'how.look.keys')), ctl('use', 'cookie', tch ? word('how.use.touch') : caps(keys.use))];
+    const el = h('div', { 'aria-label': t('howto') }, h('div.wk-scrim', { onclick: shut }), sheet(t('howto'), 'question', shut, [
+      h('p.wk-goal', null, ico('peak'), h('span', null, t('how.goal'))),
+      h('div.wk-two', null, h('section', null, h('ul.wk-ctl', null, list)),
         h('section', null, h('h3', null, t('how.powers')), h('ul.wk-pow', null, ['soy', 'shield', 'chili', 'bounce', 'rice', 'whirl', 'dash', 'cookie'].map(k => h('li', null, ico(k), h('span', null, h('b', null, t('power.' + k)), h('small', null, t('how.' + k)))))))),
     ], null, 'is-wide'));
     s = put('howto', el, { esc: shut, over: true });
@@ -614,9 +600,9 @@ export function createUI(root, { t, profile, on = {} }) {
     window.removeEventListener('keydown', onKey); window.removeEventListener('pointerdown', onPtr, true);
     root.removeEventListener('gesturestart', noZoom); root.removeEventListener('contextmenu', noZoom);
     clearPops(); clear(); if (load) { clearInterval(load.timer); load.el.remove(); load = null; }
-    hudL.remove(); popL.remove(); scrL.remove();
+    hint(false); hudL.remove(); hintL.remove(); popL.remove(); scrL.remove();
   }
 
-  api = { loading, menu, wardrobe, rooms, lobby, lobbyEmote, connection, hud, hudUpdate, countdown, zone, banner, toast, hurt, feed, tutorial, spectate, pause, result, settings, howto, message, clear, destroy, get screen() { return top()?.name || null; }, get level() { return level; } };
+  api = { loading, menu, wardrobe, rooms, lobby, lobbyEmote, connection, hud, hudUpdate, countdown, banner, toast, hurt, hint, spectate, pause, result, settings, howto, message, clear, destroy, get screen() { return top()?.name || null; }, get level() { return level; } };
   return api;
 }

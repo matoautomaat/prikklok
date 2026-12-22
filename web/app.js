@@ -3973,7 +3973,7 @@ async function openRush() {
 
 /* ------------------------------------------------------------ WOK WARS */
 
-// The party race (web/wok): escape from a giant kitchen, alone, against the
+// The party race (web/wok): climb the mountain first, alone, against the
 // computer, or with colleagues. Full screen at #wok. Coins, clothes and best
 // times stay on this device. For playing together the phones talk through
 // Supabase Realtime; nothing is written to the database.
@@ -3982,7 +3982,7 @@ function wokButton() {
   if (!playsRush()) return '';
   return `<button type="button" class="rank-game wok-game" data-go="wok">
       <span class="remind-icon" aria-hidden="true">${ICONS.wok}</span>
-      <span class="rank-quiz-text"><strong>Wok Wars</strong><span>${T('Ontsnap uit de reuzenkeuken, alleen of samen met collega’s.', '逃出巨人厨房，一个人玩或和同事一起玩。', 'Szökj ki az óriáskonyhából, egyedül vagy a kollégákkal.', 'Évade-toi de la cuisine géante, seul ou avec des collègues.')}</span></span>
+      <span class="rank-quiz-text"><strong>Wok Wars</strong><span>${T('Klim als eerste naar de top van de berg, alleen of samen met collega’s.', '第一个爬上山顶，一个人玩或和同事一起玩。', 'Érj fel elsőként a hegy csúcsára, egyedül vagy a kollégákkal.', 'Grimpe le premier au sommet de la montagne, seul ou avec des collègues.')}</span></span>
       <span class="pill accent">${T('Spelen', '开始', 'Játék', 'Jouer')}</span></button>`;
 }
 async function openWok() {

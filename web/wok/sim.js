@@ -1,10 +1,10 @@
 // WOK WARS: the rules. No graphics in here, so it runs just as well in a test
 // or (later) on a server. Runners are upright cylinders; every step is 1/60 s.
-import { makeCourse, poseCourse, popping, rng, SAUCE_Y, WORKTOP_Y } from './course.js';
+import { makeCourse, poseCourse, popping, rng, STREAM, BANK } from './course.js';
 
 export const DT = 1 / 60;
 export const P = {
-  R: 0.42, FOOT: 0.34, H: 1.35, H_SLIDE: 0.7, G: 25, JUMP: 9.4, JUMP2: 8.6, RUN: 7.2, SPRINT: 9.6, STEP: 0.42,
+  R: 0.42, FOOT: 0.34, H: 1.35, H_SLIDE: 0.7, G: 22, JUMP: 8.8, JUMP2: 8.2, RUN: 5.8, STEP: 0.42,
   STUN: 0.85, SAFE: 1.1, MAXFALL: 26,
 };
 export const POWERS = ['soy', 'shield', 'chili', 'bounce', 'rice', 'whirl', 'dash', 'cookie'];
@@ -15,7 +15,7 @@ export function newRunner(id, opt = {}) {
   return {
     id, name: opt.name || '', bot: opt.bot || null, look: opt.look || null,
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: Math.PI, ground: null, air: 0, jumps: 0, buffer: 0, held: false,
-    stun: 0, safe: 0, slide: 0, slideCd: 0, climb: 0, stamina: 1, tired: false, dead: 0,
+    stun: 0, safe: 0, slide: 0, slideCd: 0, climb: 0, dead: 0,
     power: null, chili: 0, shield: 0, spring: 0, sticky: 0, whirl: 0, slip: 0,
     cp: 0, falls: 0, fallsHere: 0, coins: 0, done: 0, place: 0, node: 0, stuck: 0, best: 0, emote: null, emoteT: 0, hits: 0,
   };
@@ -54,8 +54,8 @@ export function floorAt(C, x, z, y, foot = 0) {
 export function createRace({ seed = 1, level = 1, runners = [], only = null, countdown = 3.2 } = {}) {
   const C = makeCourse({ seed, level, only });
   const W = { C, seed, level, t: 0, clock: -countdown, runners, puddles: [], ev: [], finished: 0, R: rng(seed ^ 0x5bd1e995), hz: [] };
-  runners.forEach((p, i) => { const s = spot(i); p.x = s.x; p.y = 0; p.z = s.z; p.yaw = Math.PI / 2; });
-  function spot(i) { return { z: ((i % 4) - 1.5) * 2.6 + (Math.floor(i / 4) % 2 ? 0.6 : 0), x: 1.6 - Math.floor(i / 4) * 2.4 }; } // the first run goes east
+  runners.forEach((p, i) => { const s = spot(i); p.x = s.x; p.y = 0; p.z = s.z; p.yaw = Math.PI; });
+  function spot(i) { return { x: ((i % 4) - 1.5) * 2.6 + (Math.floor(i / 4) % 2 ? 0.6 : 0), z: Math.floor(i / 4) * 2.4 - 1.6 }; }
   const emit = (type, p, o = {}) => W.ev.push({ type, id: p ? p.id : null, x: p ? p.x : 0, y: p ? p.y : 0, z: p ? p.z : 0, ...o });
   W.emit = emit; W.knock = knock;
   W.stick = (p, from) => { if (p.shield > 0) { p.shield = 0; emit('shieldbreak', p); } else p.sticky = 2.6; emit('rice', p, { from }); };
@@ -72,12 +72,12 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
 
   function respawn(p) {
     p.fallsHere++; p.falls++;
-    // After many falls in one place the kitchen gives you a hand.
+    // After some falls in one place the mountain gives you a hand.
     let help = false;
-    if (p.fallsHere >= (p.bot ? 3 : 6) && p.cp < C.checkpoints.length - 1) { p.cp++; p.fallsHere = 0; help = true; if (!p.bot) p.penalty = (p.penalty || 0) + 10; }
-    const k = C.checkpoints[p.cp];
-    p.x = k.x + (W.R() - 0.5) * 3; p.y = k.y + 1.6; p.z = k.z; p.vx = p.vy = p.vz = 0; p.yaw = Math.atan2(k.fx, k.fz);
-    p.stun = 0; p.safe = 1.4; p.slide = 0; p.ground = null; p.node = k.node; p.stuck = 0; p.jumps = 0; p.sticky = 0; p.slip = 0; p.dead = 0;
+    if (p.fallsHere >= (p.bot ? 3 : 4) && p.cp < C.checkpoints.length - 1) { p.cp++; p.fallsHere = 0; help = true; if (!p.bot) p.penalty = (p.penalty || 0) + 10; }
+    const k = C.checkpoints[p.cp], b = !help && !W.online && level === 1 && p.last; // mild: back to where you last stood
+    p.x = b ? b.x : k.x + (W.R() - 0.5) * 3; p.y = (b || k).y + 1.2; p.z = (b || k).z; p.vx = p.vy = p.vz = 0; p.yaw = Math.atan2(k.fx, k.fz);
+    p.stun = 0; p.safe = 1.4; p.slide = 0; p.ground = null; if (!b) p.node = k.node; p.stuck = 0; p.jumps = 0; p.sticky = 0; p.slip = 0; p.dead = 0;
     emit('respawn', p, { help });
   }
 
@@ -90,8 +90,8 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     const fx = Math.sin(p.yaw), fz = Math.cos(p.yaw);
     if (k === 'shield') p.shield = 12;
     if (k === 'chili') p.chili = 4;
-    if (k === 'bounce') { p.vy = 15.5; p.ground = null; p.jumps = 1; }
-    if (k === 'dash') { p.vx = fx * 17; p.vz = fz * 17; p.vy = Math.max(p.vy, 2.5); p.ground = null; p.slip = 0.35; p.safe = Math.max(p.safe, 0.45); }
+    if (k === 'bounce') { p.vy = 14.5; p.ground = null; p.jumps = 1; }
+    if (k === 'dash') { p.vx = fx * 13; p.vz = fz * 13; p.vy = Math.max(p.vy, 2.5); p.ground = null; p.slip = 0.35; p.safe = Math.max(p.safe, 0.45); }
     if (k === 'soy') p.trail = 2.2;
     if (k === 'whirl') {
       p.whirl = 0.7;
@@ -105,7 +105,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
   }
 
   // ------------------------------------------------------------ one runner
-  const idle = { x: 0, z: 0, jump: false, sprint: false, slide: false, use: false };
+  const idle = { x: 0, z: 0, jump: false, slide: false, use: false };
   function move(p, inp) {
     const dt = DT;
     if (p.dead > 0) { p.dead -= dt; if (p.dead <= 0) respawn(p); return; }
@@ -120,7 +120,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
 
     if (inp.use && !p.useHeld) usePower(p);
     p.useHeld = inp.use;
-    if (inp.jump && !p.held) p.buffer = 0.13;
+    if (inp.jump && !p.held) p.buffer = 0.18;
     const release = !inp.jump && p.held; p.held = inp.jump;
 
     const g = p.ground, surf = g ? g.surf : null;
@@ -133,18 +133,15 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       p.x = nx; p.z = nz; p.y += g.cy - g.py;
     }
 
-    // stamina and speed
-    const sprint = inp.sprint && mag > 0.3 && !p.tired;
-    p.stamina = clamp(p.stamina + (sprint && p.chili <= 0 ? -dt / 3.4 : dt / 2.6), 0, 1);
-    if (p.stamina <= 0) p.tired = true; else if (p.stamina > 0.3) p.tired = false;
-    let top = sprint ? P.SPRINT : P.RUN;
-    if (p.chili > 0) top = 12;
+    // one speed for everybody, a little less up a stair
+    let top = p.chili > 0 ? 8.6 : P.RUN;
+    if (g && g.kind === 'ramp') top *= 1 - 0.3 * clamp((mx * g.ux + mz * g.uz) * (g.y1 - g.y0) / (2 * g.lhz), 0, 1);
     if (p.sticky > 0) top *= 0.45;
 
     // slide: a burst forward, low enough for the high bars
     if (inp.slide && !p.slideHeld && p.slideCd <= 0 && p.stun <= 0) {
       const fx = mag > 0.2 ? mx / mag : Math.sin(p.yaw), fz = mag > 0.2 ? mz / mag : Math.cos(p.yaw);
-      p.slide = 0.62; p.slideCd = 1.05; p.vx = fx * 11.5; p.vz = fz * 11.5; if (!g) p.vy = Math.max(p.vy, 1.5);
+      p.slide = 0.62; p.slideCd = 1.05; p.vx = fx * 9; p.vz = fz * 9; if (!g) p.vy = Math.max(p.vy, 1.5);
       emit('slide', p);
     }
     p.slideHeld = inp.slide;
@@ -169,7 +166,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     // jump, double jump
     const jf = p.sticky > 0 ? 0.75 : 1;
     if (p.buffer > 0 && p.stun <= 0) {
-      if (g || p.air < 0.12) { p.vy = P.JUMP * jf; p.ground = null; p.air = 1; p.jumps = 1; p.buffer = 0; p.slide = 0; emit('jump', p); }
+      if (g || p.air < 0.17) { p.vy = P.JUMP * jf; p.ground = null; p.air = 1; p.jumps = 1; p.buffer = 0; p.slide = 0; emit('jump', p); }
       else if (p.climb > 0) { p.vy = P.JUMP; p.jumps = 1; p.buffer = 0; p.climb = 0; emit('jump', p); }
       else if (p.jumps < 2) { p.vy = P.JUMP2 * jf; p.jumps = 2; p.buffer = 0; p.flip = 0.5; emit('jump2', p); }
     }
@@ -277,7 +274,8 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     }
     const fin = C.finish;
     if (!p.done && p.y > fin.y - 0.5 && p.cp === C.checkpoints.length - 1 && (p.x - fin.x) * fin.fx + (p.z - fin.z) * fin.fz > 0) { p.done = W.clock + (p.penalty || 0); p.place = ++W.finished; emit('finish', p, { place: p.place }); }
-    if (p.y < WORKTOP_Y) { const wet = C.inBasin(p.x, p.z); if (!wet || p.y < SAUCE_Y + 0.2) { p.dead = 0.75; p.ground = null; p.vx = p.vz = 0; emit(wet ? 'splash' : 'swept', p, { zone: C.zoneAt(p.x, p.z) }); } }
+    if (level === 1 && p.ground && !p.ground.move && !p.ground.push && p.stun <= 0) { const s = p.ground, k = Math.min(s.r || s.hx, s.r || s.hz) < 4 ? 0.5 : 0; p.last = { x: p.x + (s.x - p.x) * k, y: p.y, z: p.z + (s.z - p.z) * k }; }
+    { const wet = C.wet(p.x); if (p.y < C.level(p.z) + (wet ? STREAM + 0.2 : BANK)) { p.dead = 0.75; p.ground = null; p.vx = p.vz = 0; emit(wet ? 'splash' : 'swept', p, { zone: C.zoneAt(p.x, p.z) }); } }
     p.s = C.progress(p);
   }
 
@@ -322,11 +320,11 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
 
 // ---------------------------------------------------------------- the bots
 // They walk the course's nodes and look a moment ahead. skill 0..1: how fast
-// they see trouble and how often they sprint.
-const act = { x: 0, z: 0, jump: false, sprint: false, slide: false, use: false };
+// they see trouble and how fast they run.
+const act = { x: 0, z: 0, jump: false, slide: false, use: false };
 function think(W, p) {
   const C = W.C, b = p.bot, a = act;
-  a.x = a.z = 0; a.jump = a.sprint = a.slide = a.use = false;
+  a.x = a.z = 0; a.jump = a.slide = a.use = false;
   if (W.clock < (b.react ??= W.R() * 0.5) || p.stun > 0 || p.dead > 0) return a;
   let n = C.nodes[p.node];
   if (!n) return a;
@@ -407,9 +405,8 @@ function think(W, p) {
     }
   }
 
-  const ul = Math.hypot(ux, uz) || 1, sp = go * (0.86 + 0.14 * b.skill);
+  const ul = Math.hypot(ux, uz) || 1, sp = go * (W.level === 1 ? 0.8 + 0.16 * b.skill : 0.86 + 0.14 * b.skill);
   a.x = ux / ul * sp; a.z = uz / ul * sp;
-  a.sprint = go === 1 && p.ground && dist > 3.5 && b.skill > 0.35 && p.stamina > 0.35 && !(s && s.move);
   // hold the button for a full jump
   if (a.jump && p.held && p.ground) a.jump = false;
   else if (!p.ground && p.vy > 0 && p.jumps === 1 && !a.jump) a.jump = p.held;

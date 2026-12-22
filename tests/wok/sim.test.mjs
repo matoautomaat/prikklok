@@ -29,7 +29,16 @@ test('six zones in order, with checkpoints that only go forward', () => {
 test('a player who does nothing stays put, and one who runs gets somewhere', () => {
   const p = newRunner('me'), W = createRace({ seed: 3, level: 1, runners: [p], countdown: 0 }), x = p.x;
   for (let i = 0; i < 120; i++) W.step({}); assert.ok(Math.abs(p.x - x) < 0.1 && p.falls === 0);
-  for (let i = 0; i < 60; i++) W.step({ me: { x: 1, z: 0 } }); assert.ok(p.x - x > 4);
+  const z = p.z; for (let i = 0; i < 60; i++) W.step({ me: { x: 0, z: -1 } }); assert.ok(z - p.z > 4);
+});
+test('one straight climb: always the same way, never down, the finish on the top', () => {
+  for (const level of [1, 2, 3]) for (let seed = 1; seed < 40; seed++) {
+    const C = makeCourse({ seed, level }), K = C.checkpoints;
+    assert.ok(K.every((k, i) => k.fx === 0 && k.fz === -1 && (!i || (k.z < K[i - 1].z && k.y >= K[i - 1].y))));
+    assert.ok(C.finish.y > 85 && C.finish.y >= Math.max(...K.map(k => k.y)), `top ${C.finish.y}`);
+    assert.ok(C.solids.every(s => Math.abs(s.x) + (s.kind === 'cyl' ? s.r : s.hx) < 14), 'inside the gorge');
+    for (let z = 10; z > C.finish.z; z -= 1) assert.ok(C.level(z - 1) >= C.level(z) - 1e-9);
+  }
 });
 test('when people play together the host decides who gets an ingredient', () => {
   const p = newRunner('me'), W = createRace({ seed: 3, level: 1, runners: [p], countdown: 0 }); W.online = true;

@@ -239,13 +239,13 @@ test('a phone drops out and comes back, another stays away, a third arrives late
 test('cheaters: teleport, speed, skipping, an impossible time', async () => {
   const W = makeWorld({ seed: 21, loss: 0 }), { cs } = await lobby(W, 5), [A, T, S, F, K] = cs;
   let jumped = 0;
-  T.cheat = (p, g) => { if (!jumped && g.clock > 15) { jumped = W.t; const k = g.C.checkpoints[9]; Object.assign(p, { x: k.x, y: k.y + 1, z: k.z, cp: 9, node: k.node }); } };
+  T.cheat = (p, g) => { if (!jumped && g.clock > 15) { jumped = W.t; const k = g.C.checkpoints[6]; Object.assign(p, { x: k.x, y: k.y + 1, z: k.z, cp: 6, node: k.node }); } };
   S.stubborn = true; S.cheat = (p, g) => { if (g.clock > 10) { p.x += 0.9; p.done = 0; } }; // 27 m/s east, forever
   F.cheat = (p, g) => { if (g.clock > 12 && !F.once) { F.once = 1; F.net.finish(12); } };
-  K.stubborn = true; K.cheat = (p, g) => { if (g.clock > 8) p.cp = Math.max(p.cp, 13); };
+  K.stubborn = true; K.cheat = (p, g) => { if (g.clock > 8) p.cp = Math.max(p.cp, 8); };
   A.net.start({ bots: [] });
   await W.until(() => T.fixes > 0, 30000, 'the teleporter sent back'); say('teleport undone after', W.t - jumped, 'ms'); assert.ok(W.t - jumped < 900);
-  assert.ok(T.ev.correction[0].cp < 9); assert.ok(A.net.remote('u1').cp < 9);
+  assert.ok(T.ev.correction[0].cp < 6); assert.ok(A.net.remote('u1').cp < 6);
   await W.until(() => A.ev.results.length === 1, 500000, 'results');
   const r = id => A.ev.results[0].find(q => q.id === id); say(A.ev.results[0].map(q => q.id + ':' + (q.time ?? '-') + ' s' + q.s).join('  '));
   assert.equal(r('u2').done, false); assert.equal(r('u4').done, false); assert.ok(F.fixes >= 1); assert.ok(!r('u3').time || r('u3').time > 40); assert.ok(r('u0').done);
