@@ -5,9 +5,11 @@ that behave naturally; befriend them with Resonance Crystals; three companions w
 against machine opponents and colleagues; everything is kept per person on the server. Low effort, simple controls, satisfying, never punishing.
 "Prioritize making this core loop genuinely enjoyable before expanding."
 
-First version = the owner's "initial development scope": one polished world, 12 species (each young and grown), collection, companions, evolution,
-automatic battles, progress on the server, battles against colleagues' saved teams. NOT now, only kept possible in the data: trading, live battles,
-boss fights together, building in the sanctuary, more worlds.
+First version: one polished world, 12 species (each young and grown), wild ones that live there, befriending, three companions that follow, growing up,
+automatic battles (keepers, wild ones, colleagues' saved teams, also when they are not there), **a sanctuary of your own where your creatures live, play and can be
+admired**, a handful of wonders that surprise you, progress on the server. The owner's newest words: "Build a beautiful, functional and enjoyable game",
+"fun, relaxing, easy to learn", "alive and full of surprises", "take initiative, experiment, surprise me", "refine it until it feels genuinely fun",
+"do not overengineer". NOT now, only kept possible in the data: trading, live battles, boss fights together, visiting, more worlds.
 
 Hard limits from earlier (the owner's words): easy to navigate, few pop-ups, not too fast, small controls, calm camera that follows by itself, no lag,
 sharp on a phone, "not polished yet" is the complaint to kill. No names, creatures, music, screens or maps of existing games. Dutch and Chinese.
@@ -21,7 +23,13 @@ No link with work, hours or pay. No streaks, no daily duty, nothing lost by stay
    kind trusts you a bit more. (The server decides.) No fight needed.
 4. You find crystals, dumplings (snacks = experience) and shards (for growing up) on your way, in jars, on ledges, behind waterfalls.
 5. At an **echo stone** (one in each area) you play an automatic 3 against 3: first the keepers of the isles, and teams of colleagues who want that.
-6. A creature that is ready grows up: a short beautiful moment. New faces in the collection. Then you stop whenever you like; everything is kept.
+6. A creature that is ready grows up: a short beautiful moment (camera, light, music). New faces in the collection. Stop whenever you like; everything is kept.
+7. At home on the camp isle all your creatures live: they sleep, eat, chase butterflies, play in pairs. Pet one, feed one, put something you found (a swing, a
+   fountain, a lantern tree) on one of the places, and take a photo.
+Always something small ahead: a light column on a find, a companion that stops, sniffs and points at a hidden treasure, a song in the distance, the giant passing by.
+Moments of 1 minute (gather, pet), 5 minutes (befriend one, one battle) and 15 minutes (cross the isles, a wonder, grow one up) all feel complete.
+Rare and mythic ones do not give themselves away: they show up at the right hour or weather and want to see your team first (one won sparring match); then trust
+comes easily. Rarity is knowing where and when, never bad luck: trust per kind only rises, after a few tries it is certain.
 First visit: choose one of three (Bambas, Vonkel, Porsela) at the camp; the first two wild ones nearby are easy; with three friends the stones wake up.
 
 ## The twelve (`web/sky/echo/rules/species.js`; drawings: `docs/echo-isles/<id>.webp`, large: the lead's `isles/beasts/<id>.png`)
@@ -40,6 +48,11 @@ The drawings are ours; follow them closely, except: grown Vonkel has no burning 
 | `ember` | the kiln hills: maples, steam columns that lift you, brick kilns, warm pools | golden |
 | `crags` | the crystal crags: high floating rocks, gems in the cliffs, wind columns, long glides, a view over everything | cool, windy |
 | `moon` | a small hidden isle, reached by gliding from the top of the crags: the ink pool | moonlight, mist |
+Wonders (`C.wonders`, made by WONDER; each one a surprise, none a duty): `giant` a peaceful sky creature as big as an isle, with trees and waterfalls on its back,
+sails past the crags and the falls once every isle day, singing low: you can land on it and ride along; `sleeper` a hill in the meadow is a stone creature
+asleep: it breathes, and opens one eye when you play its three notes; `upfall` a waterfall that flows up into the sky and carries you; `under` the forest that hangs upside down
+beneath the crags, seen while gliding, with a ledge; `star` at night a star falls where everybody can see it, and glows for ten minutes; `choir` singing stones: repeat the
+little tune and a gate of light opens; `trail` paw prints of light that lead to somebody rare.
 The colossal golden ginkgo stands far behind it all, seen from everywhere. Roads are wide and easy: nobody needs a skilful jump to see all areas except
 `moon` and the treasures. Who likes jumping finds shortcuts, ledges and treasure (the garden's moves all work). Falling = back on your feet where you last stood.
 Time: a day of the isles lasts 24 minutes (morning 7, noon 6, dusk 5, night 6), weather changes every 12 minutes (clear, breeze, rain, mist, storm); both follow
@@ -55,8 +68,11 @@ from the clock on the server, the same for everybody, and decide who shows itsel
 | CRAFT | pieces.js, assets/isles.pack + .webp, art/sky/isles.py |
 | BEASTS | echo/beasts.js, art/sky/beasts/kit.py, echo/beasts/<id>.js, art/sky/beasts/<id>.py, assets/beasts/<id>.pack |
 | RULES | echo/rules/*.js, supabase/functions/echo/*, supabase/echo.sql, tests/echo/* |
-| LIFE | echo/wild.js echo/pack.js echo/nav.js echo/befriend.js echo/arena.js, tests/sky/life.test.mjs |
-| GAME | main.js ui.js texts.js sky.css icons.js profile.js audio.js play.html play.js echo/store.js, tests/sky/play.test.mjs |
+| LIFE | echo/wild.js echo/pack.js echo/nav.js echo/befriend.js echo/home.js, tests/sky/life.test.mjs |
+| ARENA | echo/arena.js echo/rise.js, tests/sky/arena.test.mjs |
+| WONDER | echo/wonders.js, assets/wonders.pack + .webp, art/sky/wonders.py, tests/sky/wonders.test.mjs |
+| GAME | main.js ui.js texts.js sky.css icons.js profile.js play.html play.js echo/store.js echo/photo.js, tests/sky/play.test.mjs |
+| SOUND | audio.js echo/music.js, tests/sky/sound.test.mjs |
 
 ## How the parts fit
 Coordinates and engine as in CLOUD-GARDEN.md (metres, y up, 60 steps a second, everything that moves follows from the time). New:
@@ -67,7 +83,9 @@ Coordinates and engine as in CLOUD-GARDEN.md (metres, y up, 60 steps a second, e
 `C.homes = [{ id, area, x, y, z, r, slots, kind: 'grass'|'water'|'ledge'|'air'|'wood' }]` places where wild ones live (each r a flat or gently sloped, open spot),
 `C.finds = [{ id, area, kind: 'crystal'|'dumpling'|'shard'|'chest', x, y, z }]` (about 60; ids never change),
 `C.stones = [{ id, area, x, y, z, yaw, r }]` echo stones, with an open round of at least 9 m radius beside them for the battle,
-`C.perches = [{ x, y, z, yaw }]` at the camp, where your other creatures sit or lie,
+`C.perches = [{ x, y, z, yaw, kind: 'nest'|'grass'|'water'|'rock'|'branch' }]` at the camp (about 14), where your creatures sit, lie or swim,
+`C.spots = [{ id, x, y, z, yaw, size: 's'|'m'|'l' }]` 8 places at the camp for the things you put down,
+`C.wonders = [{ id, kind, area, x, y, z, yaw, r, ... }]` where each wonder is (the giant: `pts`, its closed route round the world, and `period: 1440` seconds),
 `C.trails = [{ from, to, pts: [[x, y, z], ...], w }]` the wide roads between areas (the map, the camera and lost companions use them).
 Coins of version 1 are not used; lanterns still light up as you pass (light and a sound, nothing to count).
 
@@ -100,6 +118,8 @@ homes.js     the homes and finds of the world as plain data, written by ISLES' t
 ```
 A creature: `{ id, species, stage, level, xp, temper, hue, at, from }`. Actions (all answers carry `rev` and the parts of the state that changed):
 `hello` {} · `start` { species } · `befriend` { wild, taps } · `gather` { ids } · `team` { fight: [3 ids], walk: [0..3 ids] } · `feed` { id, n } · `grow` { id } ·
+`spar` { wild } (a wild one shows its strength; answer as `duel`; won = trust, for rare ones the condition) · `pet` { id } (hearts 0..5, never fewer; at 3 and 5 a new greeting) ·
+`place` { spot, item } (the sanctuary; `item: null` takes it away) · `wonder` { id, tune } (first time a thing for the sanctuary, later a crystal, once per isle day) ·
 `release` { id } (gives shards; never your last three) · `rivals` {} · `duel` { vs } -> { duel, seed, a, b, vs } · `duelEnd` { duel, acts } (the server plays the
 battle again and decides) · `share` { on } (your team can be fought by colleagues; off until you say yes) .
 Colleagues are shown with first name and team only, never with times or how much they play. Everybody fights at the same level in a friendly battle (`levelled`).
@@ -114,9 +134,22 @@ createWild({ W, C, w, beasts, me }) -> { set(list), update(dt, t), near -> { wil
 createPack({ W, C, w, beasts, me }) -> { set(creatures), update(dt, t), calm(on), greet(), at(id) -> B, dispose() }          // the companions
 createNav(C) -> { free(x, y, z, r), next(from, to, r, o) , floor(x, z, y) }                                                    // cheap steering round what stands there
 createBefriend({ w, beasts, ui, audio, fx, cam }) -> { play(wild, B, { taps -> Promise<answer> }) -> Promise<answer> }
-createArena({ w, C, beasts, fx, ui, audio, cam }) -> { play({ stone, a, b, seed, vs, auto }) -> Promise<{ acts, winner }>, stop() }
+createHome({ W, C, w, beasts, me, pieces }) -> { set(creatures, things), update(dt, t), near -> { creature, B, d } | null, pet(id), feed(id), dispose() }     // the sanctuary: who is not walking with you
+createArena({ w, C, beasts, fx, ui, audio, cam }) -> { play({ stone, a, b, seed, vs, auto }) -> Promise<{ acts, winner }>, stop() }                      // ARENA
+createRise({ w, beasts, fx, ui, audio, cam }) -> { play({ creature, B, x, y, z }) -> Promise }                                                           // ARENA: growing up, about 8 s, can be skipped
+createWonders({ W, C, w, look, fx, audio, me, store }) -> { update(dt, t), near -> { id, kind, use() } | null, ground(x, z, y) , dispose() }              // WONDER; what you stand on is made of solids in C
 ```
 A creature is never inside you, a wall or another creature; never floats over the grass; never pops in or out in sight.
+
+**The new things to build with** (`assets/isles.pack`, CRAFT; sizes as in pieces.js, ISLES may count on them):
+`echostone` cyl r 0.9 h 2.6 with a ring that lights up (`glow`) · `notice` box 0.9 0.25 h 1.6 · `bridge_w` box 2 4 h 0.5 (wide wooden bridge, 8 m along z, rails low; chain them) ·
+`steps` ramp 2 3 rise 2 h 0.8 (worn stone) · `steps_clay` the same in terracotta · `kiln` none, r 2.2, 3.6 high, glowing mouth to +z, solids given · `kiln_s` none, r 1.2, 2 high ·
+`jars` none (a stack of blue-white jars, r 1.1, 1.8 high) · `jar_big` cyl r 0.9 h 1.9 · `chest` + `chest_lid` (lacquer box 1 x 0.7 x 0.7, the lid turns at its back edge) ·
+`f_crystal` `f_dumpling` `f_shard` (what you find; 0.5 m, origin in the middle) · `elder_a` `elder_b` none (ancient trees 16 and 12 m high, trunk r 1.6 and 1.2, crown from 8 and 6 m) ·
+`root_arch` none (root you walk under, opening 4 wide 3.4 high) · `shroom_s` `shroom_m` none, `shroom_l` cyl r 1.5 h 1.6 (glowing; the large one bounces) ·
+`gem_s` `gem_m` none, `gem_l` none r 1.6 5 high (clusters) · `gem_step` cyl r 1.3 h 1 (a cut crystal you stand on) · `spire` none (thin rock needle 14 m high) · `windvane` none, turns ·
+`inkgate` none (broken round gate, 7 high) · `inkstone` cyl r 1.4 h 0.6 · `campfire` none · `nest` none r 0.8 · `cushion` none · `logseat` box 1.2 0.35 h 0.45 · `lantern_float` none ·
+things for the sanctuary, all none: `t_swing` `t_fountain` `t_lanterntree` `t_mill` `t_teatable` `t_drum` `t_crystallamp` `t_tent` `t_pinwheels` `t_koi` `t_moonlamp` `t_kite` (s: r 0.6, m: r 1.1, l: r 1.8).
 
 **Server**: tables `echo_players`, `echo_creatures`, `echo_duels` (`supabase/echo.sql`: only additions, RLS on, nothing for anon/authenticated), edge function
 `supabase/functions/echo` (session token -> `app_private.current_staff`, one transaction with a row lock per call, limits on size and pace). The rule files are copied
