@@ -14,6 +14,7 @@ srgb = lambda h: np.array([int(h[i:i+2], 16) for i in (1, 3, 5)], float)/255
 # plain colours: steps of 64 dots in the row 'flat'
 FLAT = dict(white='#F4F1EA', wall='#EFEAE0', cream='#E9DFC9', seam='#C9BC9F', leg='#4A2A1C', dark='#2B1B16', black='#1B1A1C', brass='#D9A63C', brassd='#8C6420', steel='#C9CED2', steeld='#6C747A', cherry='#8E3520', cherryd='#5C2014', marble='#EFECE6', stem='#5E8A3A', green='#35D08A', glow='#FFE3A0', red='#C2352B', frame='#F7F7F4', glass='#DDEBEE', clay='#4B4A4C', claym='#6B6966', gold='#E3B54A', grey='#9A958A', pink='#E9B8DC', porcelain='#F3F4F6', blue='#3F62B0', orange='#F0922E', ice='#CFE0E8', tomato='#D8432A', dkgreen='#3E6B34', mud='#6A4A33')
 FX = {k: i for i, k in enumerate(FLAT)}
+FLAT.setdefault('jade', '#A8CBB2'); FX.setdefault('jade', len(FX))
 def flat(name): i = FX[name]; x0, y0 = R['flat'][:2]; return (x0+i*64+20, y0+20, x0+i*64+44, y0+44)
 
 def noise(w, h, cx, cy=None, octaves=4, wrap=True, seed=0):
@@ -90,18 +91,20 @@ def etch(w=512, h=256):                                          # golden glass:
         for x in range(20+(y//11 % 2)*11, 250, 22): L([(x, y), (x, y+11)], 3)
     for x in range(30, 250, 24): L([(x, 212), (x, 186)], 7)
     L([(24, 188), (250, 188)], 7); L([(24, 200), (250, 200)], 4)
-    def lotus(cx, cy, r):
-        for a in np.linspace(-1.25, 1.25, 7): d.polygon([(S*(cx+r*np.sin(a+o)*k), S*(cy-r*np.cos(a+o)*k)) for o, k in ((0, 0), (-.23, .55), (0, 1), (.23, .55))], fill=int(165+60*abs(np.cos(a*3))), outline=250)
-    for c in ((350, 90, 46), (440, 170, 40), (330, 220, 34), (470, 60, 26)): lotus(*c)
-    for x0, x1 in ((350, 340), (440, 430), (330, 322), (470, 455)): L([(x0, 92 if x0 != 440 else 170), (x1, 256)], 5, 200)
+    def lotus(cx, cy, r):                                        # every petal a leaf shape with a line round it, the outer ones first
+        for a in (-1.5, 1.5, -1.05, 1.05, -.62, .62, -.25, .25, 0): k = r*(1-.10*abs(a)); u = np.linspace(0, 1, 9); wd = .26*k*np.sin(np.pi*u**.8); P = [(S*(cx+k*t*np.sin(a)+w_*sg*np.cos(a)), S*(cy-k*t*np.cos(a)+w_*sg*np.sin(a))) for sg in (1, -1) for t, w_ in (zip(u, wd) if sg > 0 else zip(u[::-1], wd[::-1]))]; d.polygon(P, fill=int(150+30*abs(np.cos(a*3)))); d.line(P, fill=252, width=4)
+    for c in ((350, 96, 58), (440, 176, 50), (318, 196, 40), (466, 70, 38)): lotus(*c)
+    for x0, x1 in ((350, 340), (440, 430), (318, 312), (466, 455)): L([(x0, 96 if x0 == 350 else 176 if x0 == 440 else 196 if x0 == 318 else 70), (x1, 256)], 5, 200)
     for cx, cy, r in ((395, 226, 34), (290, 160, 26), (480, 226, 26)): d.pieslice((S*(cx-r), S*(cy-r*.5), S*(cx+r), S*(cy+r*.5)), 20, 340, fill=140, outline=240)
     m = np.asarray(q.resize((w, h), Image.LANCZOS), float)/255; a = ramp(m, '#D79A2E', '#F3CE74', '#FFF1C4'); return np.dstack([a, .50+.45*m])
 def etch2(w=512, h=256):                                         # clear glass with frosted flowers (the inner door, the window to the south room)
     q = Image.new('L', (w*2, h*2), 0); d = ImageDraw.Draw(q); d.rectangle((0, 400, w*2, 470), fill=120)
     for x in range(40, w*2, 90): d.ellipse((x-16, 420, x+16, 450), fill=230)
-    for cx, cy in ((300, 180), (720, 250), (880, 120)):
-        for a in np.linspace(0, 6.28, 9)[:-1]: x, y = cx+46*np.cos(a), cy+46*np.sin(a); d.ellipse((x-28, y-28, x+28, y+28), fill=170, outline=240)
-        d.line([(cx, cy), (cx+40, 512)], fill=190, width=8)
+    for cx, cy, r in ((300, 190, 90), (700, 270, 74), (880, 130, 66)):
+        d.line([(cx, cy), (cx+30, 512)], fill=190, width=7)
+        for k in range(6): # five round petals with a line, a heart
+            a = k*1.0472+.3; x, y = cx+r*.52*np.cos(a), cy+r*.52*np.sin(a); d.ellipse((x-r*.42, y-r*.42, x+r*.42, y+r*.42), fill=120, outline=250, width=4)
+        d.ellipse((cx-r*.2, cy-r*.2, cx+r*.2, cy+r*.2), fill=230)
     m = np.asarray(q.resize((w, h), Image.LANCZOS), float)/255; return np.dstack([ramp(m, '#D5E6EA', '#FFFFFF'), .10+.7*m])
 def painting(w=352, h=160):                                      # the abstract one: rays of ochre, wine and grey round a light middle, two small figures
     y, x = np.mgrid[0:h, 0:w]; dx, dy = (x-w*.60)/h, (y-h*.44)/h*1.25; ang = np.arctan2(dy, dx); r = np.hypot(dx, dy); g = np.random.default_rng(12); cut = np.sort(g.uniform(-np.pi, np.pi, 17)); i = np.searchsorted(cut, ang) % 17; cols = np.array([srgb(c) for c in ('#EFE6D4', '#C99A2C', '#6B2B26', '#B9AFA2', '#F6F1E6', '#8E6A3C', '#D8B24A', '#4C3A38', '#E8DCCB', '#A3543C', '#CFC6BA', '#F2E7C6', '#7B4A3A', '#DAB65A', '#F7F2EA', '#93877E', '#C2A05A')])
@@ -127,39 +130,50 @@ def blind(w=96, h=160): y, x = np.mgrid[0:h, 0:w]; a = np.ones((h, w, 3))*srgb('
 
 # ------------------------------------------------------------ the statues: front view left, back view right (each 256 x 512, from head to foot)
 def warrior(w=512, h=512):
-    a = np.ones((h, w, 3))*srgb('#4A4A4D'); a *= (.72+.55*noise(w, h, 14, 14, octaves=5, seed=61))[..., None]; dust = ss(noise(w, h, 7, 9, octaves=4, seed=62), .52, .74)[..., None]; a = a*(1-dust*.35)+srgb('#8C8578')*dust*.35; S = 2; q = im(a).resize((w*S, h*S)); d = ImageDraw.Draw(q); LI, DK = (150, 142, 126), (24, 23, 25)
+    a = np.ones((h, w, 3))*srgb('#46464A'); a *= (.72+.55*noise(w, h, 14, 14, octaves=5, seed=61))[..., None]; dust = ss(noise(w, h, 7, 9, octaves=4, seed=62), .50, .74)[..., None]; a = a*(1-dust*.42)+srgb('#8C8070')*dust*.42; S = 2; q = im(a).resize((w*S, h*S)); d = ImageDraw.Draw(q); LI, DK = (152, 142, 124), (22, 21, 23)
     def L(p, wd=2, c=LI):
         P = [(x*S, y*S) for x, y in p]; d.line([(x+2, y+3) for x, y in P], fill=DK, width=wd*S, joint='curve'); d.line(P, fill=c, width=max(2, wd*S-2), joint='curve')
+    def curl(x, y, r, o=0., f=1, wd=1): t = np.linspace(0, 5.4, 15); L([(x+f*r*(1-u/6.4)*np.cos(u+o), y+r*(1-u/6.4)*np.sin(u+o)) for u in t], wd)
     for ox, back in ((0, 0), (256, 1)):
         c = ox+128
-        if not back: # face, collar, crossing robe
-            for s in (-1, 1): L([(c+s*20, 72), (c+s*7, 70)], 2, (30, 29, 30)); L([(c+s*18, 78), (c+s*8, 79)], 2); L([(c+s*4, 108), (c+s*16, 112), (c+s*20, 124)], 2)
-            L([(c-2, 78), (c-4, 94), (c+4, 94)], 2); L([(c-8, 104), (c+8, 104)], 2, (30, 28, 30)); L([(c, 110), (c, 128)], 3)
-            for s in (-1, 1): L([(c+s*34, 128), (c+s*18, 160), (c-s*2, 206)], 8, (112, 106, 96)); L([(c+s*42, 136), (c+s*26, 168), (c+s*4, 208)], 2)
-            for y in range(140, 200, 10): L([(c-30+(y-140)*.42, y), (c-22+(y-140)*.42, y+3)], 1); L([(c+30-(y-140)*.42, y), (c+22-(y-140)*.42, y+3)], 1)
-        else: L([(c-22, 60), (c, 72), (c+22, 60)], 2); L([(c-52, 160), (c, 178), (c+52, 160)], 3)
-        for y in (212, 222, 232, 246, 256): L([(c-60, y), (c+60, y)], 3 if y in (212, 256) else 1)
-        for x in range(-54, 60, 12): L([(c+x, 262), (c+x+6, 262), (c+x+6, 268), (c+x, 268), (c+x, 262)], 1)
-        for k in range(26): # clouds and a dragon in the skirt
-            x, y = c+rng.uniform(-62, 62), rng.uniform(290, 470); r = rng.uniform(5, 11); t = np.linspace(0, 5.2, 16)+rng.uniform(0, 6); L([(x+r*(1-i/18)*np.cos(u), y+r*(1-i/18)*np.sin(u)) for i, u in enumerate(t)], 1)
-        L([(c-50+i*6.4, 380+34*np.sin(i*.75)) for i in range(17)], 6, (120, 113, 100)); L([(c-70, 484), (c+70, 484)], 3); L([(c-70, 494), (c+70, 494)], 2)
-        for s in (-1, 1): L([(c+s*66, 150), (c+s*84, 200), (c+s*80, 262)], 2); L([(c+s*74, 150), (c+s*96, 210)], 2)
+        if not back: # face, broad collar with scrolls that crosses above the belt
+            for s in (-1, 1): d.ellipse(((c+s*10-5)*S, 62.5*S, (c+s*10+5)*S, 67*S), fill=(20, 19, 21)); d.ellipse(((c+s*10-2)*S, 63*S, (c+s*10+2)*S, 66*S), fill=(120, 114, 104)); L([(c+s*17, 58), (c+s*9, 56), (c+s*3, 59)], 1, (26, 25, 27)); L([(c+s*2, 81), (c+s*9, 84), (c+s*14, 90)], 1, (150, 142, 128))
+            L([(c-6, 85), (c+6, 85)], 1, (20, 18, 20))
+            for x in (-4, 0, 4): L([(c+x, 96), (c+x*.4, 112)], 1, (120, 114, 102))
+            for s in (1, -1):
+                d.polygon([(X*S, Y*S) for X, Y in ((c+s*34, 112), (c+s*50, 128), (c+s*30, 172), (c-s*4, 212), (c-s*22, 212), (c+s*10, 160))], fill=(58, 56, 56)); L([(c+s*34, 112), (c+s*10, 160), (c-s*22, 212)], 2); L([(c+s*50, 128), (c+s*30, 172), (c-s*4, 212)], 2)
+                for k, (x, y) in enumerate(((38, 128), (30, 146), (20, 164), (8, 182), (-6, 198))): curl(c+s*x, y, 6, k, s)
+        else: L([(c-26, 104), (c, 118), (c+26, 104)], 3); L([(c-62, 150), (c-20, 190), (c-26, 214)], 2); L([(c+62, 150), (c+20, 190), (c+26, 214)], 2)
+        for y in (214, 223, 231, 239, 250): L([(c-62, y), (c+62, y)], 3 if y in (214, 250) else 1)
+        for x in range(-56, 60, 14): L([(c+x, 257), (c+x+8, 257), (c+x+8, 265), (c+x, 265), (c+x, 257)], 1)
+        L([(c-64, 272), (c+64, 272)], 3); n = 60; t = np.linspace(0, 1, n); bx, by = c-54+104*t, 362+36*np.sin(t*8.2)+22*t # a dragon between clouds in the skirt
+        for i in range(0, n, 2): r = 8*np.sin(np.pi*min(1, t[i]*.86+.10)); L([(bx[i], by[i]-r), (bx[i]+4, by[i]-r-5)], 1)
+        for wd, col in ((13, DK), (11, (104, 98, 88))): d.line([(x*S, y*S) for x, y in zip(bx, by)], fill=col, width=wd*S, joint='curve')
+        for i in range(2, n-2, 2): d.arc(((bx[i]-5)*S, (by[i]-5)*S, (bx[i]+5)*S, (by[i]+5)*S), 100, 260, fill=LI, width=2)
+        d.ellipse(((bx[-1]-9)*S, (by[-1]-8)*S, (bx[-1]+10)*S, (by[-1]+7)*S), fill=(122, 114, 100), outline=DK, width=3); L([(bx[-1]-2, by[-1]-7), (bx[-1]-14, by[-1]-18)], 2); L([(bx[-1]+4, by[-1]-7), (bx[-1]-4, by[-1]-21)], 2); d.ellipse(((bx[-1]+1)*S, (by[-1]-4)*S, (bx[-1]+4)*S, (by[-1]-1)*S), fill=DK)
+        for i in (12, 26, 40): L([(bx[i], by[i]+5), (bx[i]-4, by[i]+16), (bx[i]+3, by[i]+20)], 2)
+        for k in range(22): curl(c+rng.uniform(-64, 64), rng.uniform(284, 325) if k % 2 else rng.uniform(420, 474), rng.uniform(5, 10), rng.uniform(0, 6), 1 if k % 4 else -1)
+        L([(c-76, 484), (c+76, 484)], 3); L([(c-76, 494), (c+76, 494)], 2)
+        for s in (-1, 1):
+            for k in range(4): L([(c+s*(64+k*7), 142+k*9), (c+s*(78+k*7), 186+k*9), (c+s*(70+k*7), 236+k*4)], 1)
     return ar(q.resize((w, h), Image.LANCZOS))
 def hero(w=512, h=512):
-    a = grain(w, h, ('#5A3216', '#84502A', '#A96E3C', '#C48A52'), 71, bands=26, fine=.5); a *= (.80+.36*noise(w, h, 18, 18, octaves=4, seed=72))[..., None]; S = 2; q = im(a).resize((w*S, h*S)); d = ImageDraw.Draw(q); LI, DK = (214, 160, 98), (58, 30, 12)
+    a = grain(w, h, ('#6A3E1C', '#93602F', '#B57C44', '#CC9358'), 71, bands=26, fine=.5); a *= (.80+.36*noise(w, h, 18, 18, octaves=4, seed=72))[..., None]; S = 2; q = im(a).resize((w*S, h*S)); d = ImageDraw.Draw(q); LI, DK = (226, 174, 110), (58, 30, 12)
     def L(p, wd=2, c=LI): P = [(x*S, y*S) for x, y in p]; d.line([(x+3, y+3) for x, y in P], fill=DK, width=wd*S, joint='curve'); d.line(P, fill=c, width=max(2, wd*S-2), joint='curve')
     for ox, back in ((0, 0), (256, 1)):
         c = ox+128
-        if not back:
-            for s in (-1, 1): L([(c+s*15, 66), (c+s*4, 71)], 3, DK); L([(c+s*13, 74), (c+s*5, 76)], 2, DK)
-            for x in range(-10, 12, 4): L([(c+x*.5, 92), (c+x, 120), (c+x*1.1, 158)], 2)
-            for r in range(5):
-                for x in range(-4, 5): X, Y = c+x*13+(r % 2)*6, 170+r*13; L([(X-6, Y), (X, Y+9), (X+6, Y)], 2)
-        L([(c-46, 236), (c+46, 236)], 5); L([(c-46, 246), (c+46, 246)], 2)
-        for x in range(-60, 64, 13): L([(c+x*.6, 256), (c+x+4, 330), (c+x*1.15, 420)], 2)
+        for r in range(6): # scales of the armour, belt, folds
+            for x in range(-5, 6): X, Y = c+x*11+(r % 2)*5, 184+r*10; L([(X-5, Y), (X, Y+7), (X+5, Y)], 1)
+        L([(c-46, 246), (c+46, 246)], 4); L([(c-46, 256), (c+46, 256)], 2); L([(c-46, 292), (c+46, 292)], 3)
+        for x in range(-60, 64, 10): L([(c+x*.7, 298), (c+x+4*np.sin(x), 360), (c+x*1.12, 430)], 2 if x % 20 else 1)
         for s in (-1, 1):
-            for k in range(6): L([(c+s*(52+k*7), 140+k*5), (c+s*(58+k*8), 190+k*6), (c+s*(50+k*9), 236)], 2)
-        for k in range(18): x, y = c+rng.uniform(-80, 80), rng.uniform(430, 505); L([(x-9, y+4), (x, y-6), (x+10, y+5)], 3)
+            for k in range(6): L([(c+s*(46+k*8), 186+k*6), (c+s*(54+k*9), 240+k*7), (c+s*(48+k*9), 290+k*8)], 2)
+        for k in range(18): x, y = c+rng.uniform(-80, 80), rng.uniform(446, 505); L([(x-9, y+4), (x, y-6), (x+10, y+5)], 3)
+        if not back: # face and beard
+            for s in (-1, 1): d.ellipse(((c+s*7-4)*S, 138*S, (c+s*7+4)*S, 142*S), fill=(40, 20, 8)); L([(c+s*15, 128), (c+s*8, 131), (c+s*2, 134)], 2, (52, 26, 10)); L([(c+s*2, 153), (c+s*9, 160), (c+s*14, 176)], 1)
+            L([(c-5, 158), (c+5, 158)], 1, (60, 28, 14))
+            for x in range(-13, 15, 3): L([(c+x, 166), (c+x*.9+2, 210), (c+x*.5+5, 262)], 1, LI if x % 2 else (112, 66, 30))
+        for y in (112, 120): L([(c-20, y), (c, y+3), (c+20, y)], 1)
     return ar(q.resize((w, h), Image.LANCZOS))
 
 # ------------------------------------------------------------ food, seen from above: a round picture of the plate's content

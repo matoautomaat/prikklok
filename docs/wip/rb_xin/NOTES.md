@@ -7,3 +7,4 @@
 - 22:57 also hyper3d_rodin_v2_5 a2f4a35c-8da6-48f9-aa85-b560e6b94632 (12.5 credits); together at most 27.5 of 40
 - 23:05 rodin result: raw/rodin.glb
 - 23:08 RODIN RESULT IS VERY GOOD (raw/rodin.glb, 500k triangles, sharp hair and clothes): this is the shape we use. Bracelets on both wrists in the raw: smoothed away, own ring on his right wrist as in the drawing
+- 23:20 shape from rodin in the chain: 14 522 triangles near, 2 534 far, xin.pack 224 kB; next: paint, game pictures

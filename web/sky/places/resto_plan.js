@@ -47,7 +47,7 @@ export const ROOMS = {
 export const WALL_W = -10.3; // west wall of the bar room beside the bar: service opening, trolley, dark sliding doors
 export const BAR = { box: [-10.6, -4.4, -9.9, -0.2], h: 1.12, behind: [-11.5, -4.4, -10.6, -0.2], back: [-12, -4.4, -11.5, -0.2] }; // white marble front with a light under the top; a server gets behind it at its south end, through the service opening
 export const THINGS = { // where the special things stand: [x, z, yaw]
-  warrior: [-4.35, 8.05, 0.9], hero: [-4.35, 0.6, -1.57], trolley: [-9.85, 1.62, 1.57], buffet: [-4.65, 0.25, -1.57], wardrobe: [-3.95, -4.6, 0], menutable: [-4.55, -1.0, 0], bell: [-10.2, -0.55, 1.57],
+  warrior: [-4.35, 8.05, 2.3], hero: [-4.35, 0.6, -1.57], trolley: [-9.85, 1.62, 1.57], buffet: [-4.65, 0.25, -1.57], wardrobe: [-3.95, -4.6, 0], menutable: [-4.55, -1.0, 0], bell: [-10.2, -0.55, 1.57],
 };
 export const BUFFET = { box: [-5.05, -0.85, -4.25, 1.55], h: 0.82, pans: 4 }; // along the east wall of the bar room, under the hero: you stand west of it (x -5.6) and look east
 // tables: id, room, x, z, turn (radians; 0 = the long side along x), kind. small 0.8 x 0.8 (2 chairs), four 1.3 x 0.8, long 2.6 x 0.8 (8), round diameter 1.6 (8, turning plate), round4 diameter 1.2 (4 armchairs)

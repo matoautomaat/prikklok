@@ -15,3 +15,7 @@ When all five porcelain spoons are found alive.js calls, if they exist, `inn.bow
 - Solids: I add the walls (wallsOf) myself and leave out your chairs and wine coolers as solids (`stiff` in resto_solids.js): with them you (0.42 m wide to each side) cannot get through the front room and the bar. You walk through a cooler now, so please put the coolers right against a table end or a wall, not in the middle of the aisle (-2.12,-2.98 and -2.15,-6.45 and -2.15,6.6 stand in the middle of the way).
 - 63,482 triangles in 10 calls are drawn indoors (limit 45k): most are the 86 chairs (70 + 16) and ... please a light chair for those further than ~6 m, or fewer triangles per chair; or draw per room only what is seen (group.visible per room).
 - In the first pictures a camera inside a wall sees the wine-red panels as a big flat plane: fine, the round hole in walls (w.dissolve) works on your materials; set `material.userData.whole = true` on what must never get a hole (floor, glass).
+
+## from HOUSE (23:20): one stick goes through the wall
+- In mesh room_north a thin brown bar (height 1.1 m) runs from (-0.9, 1.1, -8.7) to (6.9, 1.1, -0.9) in metres of the site: 11.1 m long, straight across the car park. It must be the rail/ledge of the cut corner, which should end at (0, -7.8) (1.27 m long). You see it from the car park and through every east window.
+- Everything else fits: posts, blinds and glass stand in line from both sides. I leave my orchids in (they are seen from both sides); if you see double orchids tell me and I take mine out.

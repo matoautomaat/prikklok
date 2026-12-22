@@ -69,7 +69,7 @@ void main() {
     if (tx.a < 0.97) { a = tx.a * (0.55 + 0.45 * fr); col = alb * (light * 0.55 + uWin * 0.22 + uGlow.y * give) + m * fr * 0.5; } else { a = clamp((0.10 + 0.75 * pow(1.0 - nv, 1.6)) * vL.a * 2.0 + dot(m, vec3(0.12)), 0.0, 0.9); col = mix(alb * light, m, 0.45) + m * 0.35; }
     gl_FragColor = vec4(skFog(col, vW), a);
   #else
-    if (gloss > 0.02) { vec3 m = mirror(vS, reflect(-Es, Ns)); col = gloss > 0.97 ? alb * (light * 0.35 + m * 1.25) + m * fr * 0.4 : mix(col, m, gloss * (0.05 + 0.80 * fr)) + m * m * gloss * 0.05; } // metal colours what it mirrors
+    if (gloss > 0.02) { vec3 m = mirror(vS, reflect(-Es, Ns)); col = gloss > 0.97 ? alb * (light * 0.30 + m * (0.45 + 1.1 * smoothstep(-0.05, 0.3, reflect(-Es, Ns).y) + 0.8 * smoothstep(0.55, 0.9, reflect(-Es, Ns).y))) + m * fr * 0.4 : mix(col, m, gloss * (0.05 + 0.80 * fr)) + m * m * gloss * 0.05; } // metal colours what it mirrors
     col += alb * give * uGlow.x; gl_FragColor = vec4(skFog(col, vW), 1.0);
   #endif
   #include <tonemapping_fragment>
