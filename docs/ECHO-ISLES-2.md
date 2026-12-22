@@ -1,0 +1,61 @@
+# Wolkentuin, second round: the great turtle
+
+The plan for what the owner asked after playing (22 December). First the restaurant goes live, then this. It is the same game in the same
+app: same button, same name (Wolkentuin / 云上花园), only on the owner's account until he says otherwise. Existing saves must keep working.
+
+## What he asked, in his order of weight
+1. **A turn-based battle system with moves** ("most important"), and everything round it: party, catching, learning, as in the creature games
+   he knows. Only how it functions; no names, looks, texts, sounds or interface of any existing game.
+2. Fight every wild animal; beaten, there is a chance to befriend it: lower level = higher chance, rare = lower.
+3. Collect stones, craft lanterns to catch with (rarer material = better, and say what each material is).
+4. No battle stones, but trainers at temples: easy, hard, rare. Beating one opens the next stage.
+5. The whole world is one great flying lion turtle (Ao, 鳌) whose paws you see; dragons far away; bigger view, zones further apart and really
+   different, more landscape; quicker loading; a slower, calmer opening film.
+6. Faces with feeling. Tap an animal for its study page. Small grunts when you jump. What was in a chest shows on the screen.
+7. See the others live, with a marker. Parkour and pushing-rock puzzles for the rarer things. Always: smooth on the phone, few pop-ups, small
+   controls, battery.
+
+## Battle (rules/field.js, rules/moves.js)
+- It happens in the field, where you meet: no other screen. You walk round freely while it goes on; the animals stand on a round of about 7 m.
+- Every creature has its own clock. A row of the next six turns is always shown (`F.order`, `F.preview(move, style)`: what the row would become).
+- A turn: choose one of four moves, each **normal**, **quick 轻快** (weaker, sooner again) or **strong 沉稳** (stronger, longer wait). A style costs
+  extra breath (each move has so many uses; they come back at camp and with food). A whole turn takes 3-5 s with its picture.
+- Menu of four: moves, lantern (catch), change, leave. One thumb. No timing game, no hurry.
+- Six families as now, each beats one and yields to one; status: burn, soak, root, dazzle, stone, sleepy, each with one plain effect, gone by itself.
+- Numbers small and clear: a fair fight of equal levels lasts 5-8 turns. Same seed + same choices = same result, so the server replays it.
+- Losing costs nothing: you wake beside the animal, your team is well again at camp.
+
+## Catching
+- `catchChance`: common .70, uncommon .45, rare .22, mythic .08 at the same level; + for every tenth of health gone, for a status, for unseen
+  from behind, for a beaten one (once, right after); - for a higher level than your best. Lantern: paper x1, jade x1.6, gold x2.5, sky x4.5. Never above .95.
+- Three ways: unseen in the field (it notices in steps, a small eye shows how much; grass and crouching help), during the fight, after beating it.
+- Stones lie in the landscape: quartz 石英, jade 玉, amber 琥珀, star stone 星石, each with a line on what it really is. Lanterns are made at the camp
+  fire or at a workbench in every zone: paper = reed + quartz, jade = paper + jade, gold = jade + amber, sky = gold + star stone.
+- A thrown lantern that misses can be picked up again. No money, no paid chance, no daily duty.
+
+## Party and learning
+- Up to six in the party; the first three walk along. The one in front fights; changing costs a turn. Whole party learns: who fought most.
+- Each kind learns moves at levels (8 moves per kind, you choose 4, change them freely outside a fight). Growing up stays as it is, by choice.
+- Elders (长老): twice as large, stronger, know their place, seldom; do not run away.
+- Companions hit ore and trees for you when you send them.
+- Study page per kind: ten small stars (seen, met by day/night, beaten, caught, fed, strong move seen ...); full page = better chance with that kind.
+
+## Trainers at temples
+One temple per zone, each with an easy, a hard and a rare trainer. Easy 2 creatures, hard 3, the master of the zone 4, rare ones 3-4 with an elder.
+Beating the hard one lights the temple and opens the road (bridge, wind, gate) to the next zone. Order: meadow, grove, falls, ember, crags, moon, crown.
+Invented people, friendly, one line before and after.
+
+## The world (places/turtle.js)
+The shell is 640 x 480 m: camp and meadow in the middle (home), grove west, falls north, ember hills south-east, crags east, moon lake below the rim,
+the restaurant south, the crown on top of the shell. Paws, tail and head move slowly and are seen from the rims; dragons far away. Zones 90-160 m apart with
+their own ground, trees, light, weather and sound; between them landscape with something every 25-40 m. Riding a grown companion and gliding make the
+distance small. Loaded in pieces round you; first view <= 5 MB, playing in < 6 s on a good line; far zones as light silhouettes.
+Six new kinds (young + grown): ember lion pup, tide tea-bowl frog, bloom lotus turtle, storm drum badger, stone seal snail, dusk fan owl.
+
+## Server (edge function echo, tables echo_*)
+New actions `fight fightEnd catch craft scan trial perf`; everything won is decided there, the phone sends choices only. Server first, then the site; old
+phones keep working. Live friends: positions a few times a second over a realtime channel, only first names, only while playing, can be switched off.
+
+## Order of making
+RULES (field, moves, catching, trainers, party; tests) -> SCREEN (battle in the field, menu, turn row) + CATCH + TURTLE world + KINDS + FACES -> TEMPLES, STUDY,
+LIVE, TRIALS, VOICE -> server, tests on phone size -> live on the owner's account in more than one step.
