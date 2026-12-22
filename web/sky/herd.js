@@ -1,0 +1,79 @@
+// CLOUD GARDEN: everything that stands in the garden more than once, in as few strokes as possible.
+// All models of one material are one object for the graphics card. For every picture I only say which ones
+// it has to draw: the full model near by, the light one far away and for the shadows, nothing out of sight.
+//   const H = createHerds(group, { dress, holed })      dress(material): the same material, made for this; holed(material): with a hole around you
+//   const P = H.add(parts, n, { lo, cast, solid })      n places for one model; P.set(i, matrix) at any time
+//   H.finish()                                          after the last add()
+//   H.cull(o)                                           once a picture; see there
+import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+
+// what one object draws: which models (starts, counts) at which places (ids)
+class List {
+  constructor(n) { const w = Math.ceil(Math.sqrt(n)); this.starts = new Int32Array(n); this.counts = new Int32Array(n); this.ids = new Uint32Array(w * w); this.tex = new THREE.DataTexture(this.ids, w, w, THREE.RedIntegerFormat, THREE.UnsignedIntType); this.tex.needsUpdate = true; this.n = 0; this.new = false; }
+  put(i, r) { const n = this.n++; this.starts[n] = r.start; this.counts[n] = r.count; if (this.ids[n] !== i) { this.ids[n] = i; this.new = true; } }
+  done() { if (this.new) { this.tex.needsUpdate = true; this.new = false; } return this.n; }
+}
+// three's batch with my own list instead of its own count of everything, and another list for the shadows
+class Herd extends THREE.BatchedMesh {
+  use(l) { this._multiDrawStarts = l.starts; this._multiDrawCounts = l.counts; this._multiDrawCount = l.n; this._indirectTexture = l.tex; }
+  onBeforeRender() { this.use(this.lit); }
+  onBeforeShadow() { this.use(this.dark); }
+}
+const tris = l => l.reduce((a, p) => a + (p.geometry.index?.count || p.geometry.attributes.position.count) / 3, 0);
+
+export function createHerds(group, { dress, holed }) {
+  const flock = new Map(), all = []; let N = 0, M = null, data = new Float32Array(16 * 256);
+  const bucket = m => { let b = flock.get(m); if (!b) flock.set(m, b = { m, geo: new Map(), verts: 0, idx: 0, most: 0, near: null, veil: null }); return b; };
+  const range = p => { // where this model is in the big one
+    const b = bucket(p.material), g = p.geometry; let r = b.geo.get(g); if (!r) { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); b.geo.set(g, r = { b, start: 0, count: g.index.count }); b.verts += g.attributes.position.count; b.idx += g.index.count; } return r;
+  };
+  function add(parts, n, { cast = true, lo = null, solid = false } = {}) {
+    const box = new THREE.Box3(); for (const p of parts) { p.geometry.boundingBox || p.geometry.computeBoundingBox(); box.union(p.geometry.boundingBox); }
+    const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), r = size.length() / 2, at = N; N += n; if (N * 16 > data.length) { const d = new Float32Array(N * 32); d.set(data); data = d; }
+    const near = parts.map(range), far = lo ? lo.map(range) : null; for (const l of [near, far]) if (l) for (const q of l) q.b.most += n;
+    // a heavy model may change to the light one sooner than a light one
+    const P = { n, at, near, far, cast, solid, sph: new Float32Array(n * 4), half: size.multiplyScalar(0.5), heavy: Math.min(2.4, Math.max(0.6, Math.sqrt(tris(parts) / 1500))) };
+    P.set = (i, m) => {
+      const e = m.elements, k = i * 4, s = P.sph; (M ? M.image.data : data).set(e, (at + i) * 16); if (M) M.fresh = true;
+      s[k] = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12]; s[k + 1] = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13]; s[k + 2] = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14];
+      s[k + 3] = r * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
+    };
+    all.push(P); return P;
+  }
+  function finish() {
+    const w = Math.max(4, Math.ceil(Math.sqrt(N * 4) / 4) * 4), d = new Float32Array(w * w * 4); d.set(data.subarray(0, N * 16)); M = new THREE.DataTexture(d, w, w, THREE.RGBAFormat, THREE.FloatType); M.needsUpdate = true; data = null;
+    for (const b of flock.values()) {
+      const make = (m, src) => { const h = new Herd(1, src ? 1 : b.verts, src ? 1 : b.idx, m); if (src) h.geometry = src.geometry; h._matricesTexture = M; h.frustumCulled = false; h.receiveShadow = true; h.visible = false; group.add(h); return h; };
+      const h = b.near = make(dress(b.m)); h.name = 'herd'; h.castShadow = true;
+      for (const [g, r] of b.geo) r.start = h._geometryInfo[h.addGeometry(g)].start; const bytes = h.geometry.index.array.BYTES_PER_ELEMENT; for (const r of b.geo.values()) r.start *= bytes;
+      h.lit = new List(b.most); h.dark = new List(b.most); const v = b.veil = make(holed(h.material), h); v.name = 'veil'; v.lit = v.dark = new List(b.most);
+    }
+  }
+  // Between the lens e and you? Measured to the box round the thing, so a long wall counts only where it is. What you stand on never is.
+  // 0: no, 1: about, 2: it really covers you (a wall you slide along is beside you, not before you)
+  function between(P, i, e, me) {
+    const { sph, half, at } = P, src = M.image.data, q = i * 4, o = (at + i) * 16, lx = me.x - e.x, ly = me.y + 0.9 - e.y, lz = me.z - e.z, L = len(lx, ly, lz), far = len(sph[q] - e.x, sph[q + 1] - e.y, sph[q + 2] - e.z); if (far > L + sph[q + 3]) return 0; let found = 0; const r = sph[q + 3];
+    if (sph[q + 1] < me.y) { let on = true; for (let k = 0; k < 3; k += 2) { const a = src[o + k * 4], c = src[o + k * 4 + 2], l = len(a, c, src[o + k * 4 + 1]) || 1; if (Math.abs(a * (me.x - sph[q]) + c * (me.z - sph[q + 2])) / l > (k ? half.z : half.x) * l + 0.5) on = false; } if (on) return 0; }
+    for (let u = 0.03; u < 0.9; u += 0.12) { let d = 0, c0 = 0; const x = e.x + lx * u - sph[q], y = e.y + ly * u - sph[q + 1], z = e.z + lz * u - sph[q + 2]; for (let k = 0; k < 3; k++) { const a = src[o + k * 4], b = src[o + k * 4 + 1], c = src[o + k * 4 + 2], l = Math.sqrt(a * a + b * b + c * c) || 1, w = Math.abs(a * x + b * y + c * z) / l - (k ? k === 1 ? half.y : half.z : half.x) * l, v = Math.max(0, w), s = Math.max(0, k === 1 ? w - 0.7 : r > 1.2 ? w + 0.4 : w); /* eaves stick out: the thing itself is smaller than its box */ d += v * v; c0 += s * s; } if (c0 < 0.07) return 2; if (d < 1.7) found = 1; }
+    return found;
+  }
+  // e: the lens. me: you. seen(x, y, z, r): is it in the picture. T: { tiny, far, near, sees }. open: may things open up around you. every: all of it, once, to warm up
+  const len = (a, b, c) => Math.sqrt(a * a + b * b + c * c); // Math.hypot is slow and leaves garbage, and this runs a few hundred times a picture
+  function cull(o) {
+    const { e, me, seen, T, open, every } = o; o.hid = false; // hid: something really covers you
+    if (!M) return; if (M.fresh) { M.fresh = false; M.needsUpdate = true; } for (const b of flock.values()) { b.near.lit.n = b.near.dark.n = b.veil.lit.n = 0; }
+    for (const P of all) {
+      const { sph, near, far, at, n } = P, dark = P.cast && T.near, lod = T.far * P.heavy;
+      for (let i = 0; i < n; i++) {
+        const q = i * 4, x = sph[q], y = sph[q + 1], z = sph[q + 2], r = sph[q + 3]; if (every) { if (i) break; for (const l of [near, far]) if (l) for (const p of l) { p.b.near.lit.put(at, p); p.b.near.dark.put(at, p); p.b.veil.lit.put(at, p); } break; }
+        const d = len(x - e.x, y - e.y, z - e.z); if (r < 0.002 || r < T.tiny * d || r < 9 && d > T.sees) continue;
+        if (dark && len(x - me.x, 0, z - me.z) < T.near + r) for (const p of far || near) p.b.near.dark.put(at + i, p);
+        if (!seen(x, y, z, r)) continue; const hid = open && !P.solid ? between(P, i, e, me) : 0, veil = hid > 0 || open && !P.solid && d - r < 1.4; if (hid === 2) o.hid = true;
+        for (const p of !veil && far && r < lod * d ? far : near) (veil ? p.b.veil : p.b.near).lit.put(at + i, p);
+      }
+    }
+    for (const b of flock.values()) { const h = b.near; h.dark.done(); h.visible = h.lit.done() + h.dark.n > 0; h.castShadow = h.dark.n > 0; b.veil.visible = b.veil.lit.done() > 0; }
+  }
+  function dispose() { for (const b of flock.values()) for (const h of [b.near, b.veil]) if (h) { h.removeFromParent(); h.lit.tex.dispose(); h.dark.tex.dispose(); h.geometry.dispose(); h.material.dispose(); } M?.dispose(); flock.clear(); all.length = 0; }
+  return { add, finish, cull, dispose, all, flock };
+}

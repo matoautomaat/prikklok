@@ -1,0 +1,134 @@
+// CLOUD GARDEN: the hands. Thumbs, keys, mouse and gamepad all end up in one
+// read(). Presses are queued, so a tap shorter than a picture still counts and
+// two quick taps stay two taps. The buttons show what they do right now.
+import { icon } from './icons.js';
+
+const FORWARD = ['KeyW', 'ArrowUp'], BACK = ['KeyS', 'ArrowDown'], LEFT = ['KeyA', 'ArrowLeft'], RIGHT = ['KeyD', 'ArrowRight']; // by place on the keyboard, so ZQSD too
+const MOVE = [...FORWARD, ...BACK, ...LEFT, ...RIGHT];
+const KEYS = { Space: 'jump', KeyC: 'act', ShiftLeft: 'act', ShiftRight: 'act', KeyE: 'act' };
+export const RING = 44, FULL = 34, DEAD = 6; // the stick, px: how far the ring lets you go, where you run at full speed, the still middle
+const SLOP = 7; // px a finger may wobble before the camera turns
+
+// from the thumb to a direction: nothing in the middle, and no jump from still to running
+export function stickOf(dx, dy, o) { const m = Math.hypot(dx, dy), v = Math.min(1, Math.max(0, Math.min(m, RING) - DEAD) / (FULL - DEAD)); o.x = m ? dx / m * v : 0; o.z = m ? dy / m * v : 0; return o; }
+
+export function createInput(root, settings = () => ({})) {
+  const doc = root.ownerDocument, win = doc.defaultView;
+  const mk = (tag, cls, html) => { const e = doc.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
+  let on = false, pauseCb = () => {}, backCb = () => {}, touchCb = () => {}, touch = win.matchMedia?.('(pointer: coarse)').matches || false;
+
+  // ------------------------------------------------------------ a button that forgets nothing
+  const button = () => ({ src: new Set(), q: [], last: false }), B = { jump: button(), act: button() };
+  function set(k, src, down) { const b = B[k], was = b.src.size > 0; if (down) b.src.add(src); else b.src.delete(src); const now = b.src.size > 0; if (now !== was && b.q.length < 6) b.q.push(now); }
+  const pull = b => (b.last = b.q.length ? b.q.shift() : b.src.size > 0);
+  const held = new Set(), any = l => l.some(k => held.has(k)); let lookX = 0, lookY = 0;
+
+  // ------------------------------------------------------------ on the glass
+  const pad = mk('div', 'sky-pad'), stick = mk('div', 'sky-stick', '<i></i>'), pads = mk('div', 'sky-btns');
+  const el = {}, art = {}; for (const k of ['act', 'jump']) { const b = el[k] = mk('div', 'sky-tb sky-tb-' + k, `<span>${icon(k === 'jump' ? 'jump' : 'slide')}</span>`); b.dataset.b = k; art[k] = k === 'jump' ? 'jump' : 'slide'; pads.append(b); }
+  const knob = stick.firstChild; pad.append(stick); root.append(pad, pads);
+  const ptr = new Map(), dir = { x: 0, z: 0 }; let st = null, newest = null; // ptr: what each finger is doing; st: where the stick is
+  const mode = v => { if (touch !== v) { touch = v; touchCb(v); } root.classList.toggle('is-touch', v); };
+  root.classList.toggle('is-touch', touch);
+
+  function stickMove(x, y) {
+    let dx = x - st.x, dy = y - st.y; const l = Math.hypot(dx, dy);
+    if (l > RING) { const k = 1 - RING / l; st.x += dx * k; st.y += dy * k; dx *= RING / l; dy *= RING / l; stick.style.transform = `translate(${st.x}px,${st.y}px)`; } // the ring follows a thumb that wanders off
+    stickOf(dx, dy, dir); knob.style.transform = `translate(${dx * 0.8}px,${dy * 0.8}px)`;
+  }
+  function stickEnd() { st = null; dir.x = dir.z = 0; stick.classList.remove('is-on'); knob.style.transform = ''; }
+  const tick = ms => { if (settings().haptics !== false) try { win.navigator.vibrate?.(ms); } catch { /* not allowed, fine */ } };
+  function press(k, id) { ptr.set(id, { btn: k }); el[k].classList.add('is-down'); set(k, 't' + id, true); tick(7); }
+  function release(id) {
+    const p = ptr.get(id); if (!p) return; ptr.delete(id); if (p.stick) stickEnd();
+    if (p.btn) { set(p.btn, 't' + id, false); if (![...ptr.values()].some(q => q.btn === p.btn)) el[p.btn].classList.remove('is-down'); }
+  }
+  const lift = but => { for (const [id, p] of [...ptr]) if (!p.mouse && id !== but) release(id); };
+  const hold = (node, id) => { try { node.setPointerCapture(id); } catch { /* already gone */ } };
+
+  function down(e) {
+    if (!on) return; const finger = e.pointerType !== 'mouse'; mode(finger); e.preventDefault(); newest = e.pointerId;
+    const b = e.target.closest?.('[data-b]'); if (b) { hold(b, e.pointerId); press(b.dataset.b, e.pointerId); return; }
+    hold(pad, e.pointerId); const look = { look: true, x: e.clientX, y: e.clientY, slop: finger ? SLOP : 2, mouse: !finger };
+    if (!finger) { ptr.set(e.pointerId, look); return; }
+    const r = root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
+    if (x < r.width * 0.46) {
+      if (st) return; // one thumb walks, a second one there does nothing
+      st = { x, y, l: r.left, t: r.top }; ptr.set(e.pointerId, { stick: true }); stick.style.transform = `translate(${x}px,${y}px)`; knob.style.transform = ''; stick.classList.add('is-on');
+    } else if (![...ptr.values()].some(p => p.look)) ptr.set(e.pointerId, look);
+  }
+  const look = (dx, dy) => { const k = settings().sens ?? 1; lookX += dx * k; lookY += dy * k; };
+  function move(e) {
+    const p = ptr.get(e.pointerId); if (!p) return; if (p.mouse && !e.buttons) return release(e.pointerId); // let go outside the window
+    if (p.stick) return stickMove(e.clientX - st.l, e.clientY - st.t); if (!p.look) return;
+    let dx = e.clientX - p.x, dy = e.clientY - p.y;
+    if (p.slop) { const l = Math.hypot(dx, dy); if (l <= p.slop) return; dx *= 1 - p.slop / l; dy *= 1 - p.slop / l; p.slop = 0; }
+    p.x = e.clientX; p.y = e.clientY; look(dx, dy);
+  }
+
+  // ------------------------------------------------------------ keys
+  const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
+  function key(e) {
+    const c = e.code; if (!on) return;
+    if (e.type === 'keyup') { // letting go always counts, whatever else is pressed
+      if (c.startsWith('Meta')) { held.clear(); for (const k in KEYS) set(KEYS[k], k, false); } // a Mac keeps the other keys to itself while cmd is down
+      held.delete(c); if (KEYS[c]) set(KEYS[c], c, false); return;
+    }
+    if (typing(e) || e.defaultPrevented || e.metaKey || e.ctrlKey || e.altKey) return;
+    if (c === 'Escape' || c === 'KeyP') { if (!e.repeat) { e.preventDefault(); pauseCb(); } return; }
+    if (c === 'KeyR') { if (!e.repeat) { e.preventDefault(); backCb(); } return; }
+    if (!KEYS[c] && !MOVE.includes(c)) return; e.preventDefault(); // no scrolling, no button pressed by the space bar
+    if (e.repeat) { if (MOVE.includes(c)) held.add(c); return; } // still down after a pause: go on walking
+    mode(false); if (KEYS[c]) set(KEYS[c], c, true); else held.add(c);
+  }
+
+  // ------------------------------------------------------------ gamepad
+  const gp = { x: 0, z: 0, start: false, was: false, t: 0 }, curve = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
+  function readPad() {
+    gp.x = gp.z = 0; let g = null; try { for (const c of win.navigator.getGamepads?.() || []) if (c?.connected && c.axes.length >= 2) { g = c; break; } } catch { /* blocked */ }
+    if (!g) { if (gp.was) { gp.was = false; for (const k in B) set(k, 'g', false); } return; } gp.was = true;
+    const b = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.4));
+    gp.x = curve(g.axes[0]) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); gp.z = curve(g.axes[1]) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0); set('jump', 'g', b(0)); set('act', 'g', b(1) || b(2) || b(7));
+    const now = win.performance.now(), dt = Math.min(0.05, (now - gp.t) / 1000); gp.t = now; const lx = curve(g.axes[2] || 0), ly = curve(g.axes[3] || 0); if (lx || ly) look(lx * 520 * dt, ly * 330 * dt);
+    if (gp.x || gp.z || b(0)) mode(false); const start = b(9); if (start && !gp.start) pauseCb(); gp.start = start;
+  }
+
+  const out = { x: 0, z: 0, jump: false, act: false, lookX: 0, lookY: 0 };
+  const api = {
+    // once per step of the rules; the same object comes back every time
+    read() {
+      if (on) readPad();
+      const x = (any(RIGHT) ? 1 : 0) - (any(LEFT) ? 1 : 0) + gp.x + dir.x, z = (any(BACK) ? 1 : 0) - (any(FORWARD) ? 1 : 0) + gp.z + dir.z, l = Math.max(1, Math.hypot(x, z));
+      out.x = x / l; out.z = z / l; out.jump = pull(B.jump); out.act = pull(B.act); return out;
+    },
+    // how far the view was turned since the last time, px
+    look(o) { o.lookX = lookX; o.lookY = lookY; lookX = lookY = 0; return o; },
+    // what the buttons do now: names of pictures (icons.js); dim: it would do nothing
+    show(jump, act, dim = false) {
+      if (art.jump !== jump) { art.jump = jump; el.jump.firstChild.innerHTML = icon(jump); } if (art.act !== act) { art.act = act; el.act.firstChild.innerHTML = icon(act); }
+      if (art.dim !== dim) { art.dim = dim; el.act.classList.toggle('is-dim', dim); }
+    },
+    where: k => el[k], get touch() { return touch; }, get running() { return on; }, tick,
+    attach() { if (on) return; on = true; api.reset(); gp.start = true; root.classList.add('is-playing'); },
+    detach() { if (!on) return; on = false; api.reset(); root.classList.remove('is-playing'); },
+    reset() { held.clear(); lookX = lookY = 0; for (const id of [...ptr.keys()]) release(id); stickEnd(); for (const k in B) { B[k].src.clear(); B[k].q.length = 0; B[k].last = false; el[k].classList.remove('is-down'); } },
+    onPause(f) { pauseCb = f; }, onBack(f) { backCb = f; }, onTouch(f) { touchCb = f; },
+    destroy() { api.detach(); for (const f of off) f(); pad.remove(); pads.remove(); },
+  };
+
+  const off = [], listen = (t, n, f, o) => { t.addEventListener(n, f, o); off.push(() => t.removeEventListener(n, f, o)); };
+  for (const t of [pad, pads]) {
+    listen(t, 'pointerdown', down); listen(t, 'pointermove', move);
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(t, n, e => release(e.pointerId));
+    listen(t, 'contextmenu', e => e.preventDefault());
+    for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) listen(t, n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
+  }
+  listen(win, 'keydown', key); listen(win, 'keyup', key);
+  // nothing stays pressed: no fingers left, another app or window, the phone turned round
+  listen(win, 'touchstart', e => { if (e.touches.length === 1) lift(newest); }, { passive: true }); // one finger on the glass: whatever else was still down has been lost
+  for (const n of ['touchend', 'touchcancel']) listen(win, n, e => { if (!e.touches.length) lift(); }, { passive: true });
+  listen(win, 'blur', () => { if (on) api.reset(); });
+  listen(doc, 'visibilitychange', () => { if (doc.hidden && on) { api.reset(); pauseCb(); } });
+  if (win.matchMedia) listen(win.matchMedia('(orientation: portrait)'), 'change', () => lift());
+  return api;
+}

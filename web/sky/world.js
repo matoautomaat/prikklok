@@ -1,0 +1,269 @@
+// CLOUD GARDEN: the picture. Ties light, nature, buildings, people and particles
+// to a course C and draws it; it never decides anything about the game itself.
+//
+// Everything that stands in the garden more than once is one batch: a list of
+// places, of which only the ones in view go to the graphics card. What comes
+// between you and the camera dissolves in a round hole; nothing pops.
+import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+import { floorAt, DT } from './sim.js';
+import { createCamera } from './camera.js';
+import { createHerds } from './herd.js';
+import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
+
+const TAU = Math.PI * 2;
+// what I add myself per tier; light, shadows and effects are in look.js. tiny: how small a thing may be before it is left out, near: metres of shadow around you
+const Q = { high: { dpr: 1.75, tiny: 0.006, far: 0.045, near: 30, sees: 260 }, medium: { dpr: 1.3, tiny: 0.011, far: 0.19, near: 16, sees: 200 }, low: { dpr: 1, tiny: 0.022, far: 0.8, near: 0, sees: 150 } };
+
+export async function createWorld(canvas, { tier = 'medium', onProgress = () => {} } = {}) {
+  let T = Q[tier] || Q.medium, name = tier, done = 0; const step = n => { done += n; onProgress(Math.min(1, done)); };
+  const renderer = new THREE.WebGLRenderer({ canvas, antialias: tier !== 'low', powerPreference: 'high-performance' });
+  const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 1400), cam = createCamera(camera);
+  // a part that does not load is replaced by a simple one, and the game goes on
+  const missing = [], part = async (what, make, plain, n) => { try { const v = await make(); if (!v) throw new Error('empty'); step(n); return v; } catch (e) { missing.push(what); console.warn('sky: ' + what + ' is a stand-in: ' + (e?.message || e)); step(n); return plain(); } };
+  const kit = import('./pieces.js').catch(() => ({ PIECES: {} }));
+  const look = await part('look', async () => (await import('./look.js')).createLook(renderer, scene, camera, { tier }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
+  const [nature, pieces, people, fx] = await Promise.all([
+    part('nature', async () => (await import('./nature.js')).createNature(look), () => plainNature(look), 0.25), part('pieces', async () => (await kit).createPieces(look), plainPieces, 0.25),
+    part('people', async () => (await import('./people.js')).createPeople(scene, look), () => plainPeople(scene, look), 0.25), part('fx', async () => (await import('./fx.js')).createFx(scene, look), plainFx, 0.05),
+  ]);
+  const PIECES = (await kit).PIECES || {}, wild = new Set(missing.includes('nature') ? [] : (await import('./nature.js')).NATURE); // rocks and trees are drawn by nature.js, also when you can stand on them
+
+  // ------------------------------------------------------------ helpers
+  const M4 = new THREE.Matrix4(), V = new THREE.Vector3(), SC = new THREE.Vector3(), QT = new THREE.Quaternion(), EU = new THREE.Euler(0, 0, 0, 'YXZ');
+  const matrix = (x, y, z, yaw = 0, sx = 1, sy = sx, sz = sx, rx = 0, rz = 0) => M4.compose(V.set(x, y, z), QT.setFromEuler(EU.set(rx, yaw, rz)), SC.set(sx, sy, sz));
+  const mod = (a, b) => ((a % b) + b) % b;
+  let G = null, C = null, S = null; // the group of this course, the course, what moves in it
+  const now = { x: 0, y: 0, z: 0 }; let playing = false, still = false, calm = false, gold = 0, real = 0; // where you are drawn
+
+  // ------------------------------------------------------------ the round hole
+  // px, py: where you are on the screen; radius in px; how far you are from the lens
+  const hole = { value: new THREE.Vector4(0, 0, 1, 0) }, floorOf = { value: new THREE.Vector4(0, 0, 0, 1) }, holes = new Map(); // floorOf: to find how high a dot lies above your feet; what you walk on never opens
+  const HOLE = `{ float hd = 1.0 / gl_FragCoord.w; if (hd < uHole.w && uFloor.x + hd * ((gl_FragCoord.y - uFloor.w) * uFloor.y + uFloor.z) > 0.0) { vec2 hp = gl_FragCoord.xy - uHole.xy; hp.y *= 0.8; float hr = smoothstep(0.84, 1.0, length(hp) / uHole.z);
+    vec2 ha = floor(mod(gl_FragCoord.xy, 4.0)); float hb = fract(dot(ha, vec2(0.25, 0.5)) + 0.5 * mod(ha.x * floor(ha.y * 0.5) + ha.y * floor(ha.x * 0.5), 2.0) + 0.03125 + fract(ha.x * 0.5) * 0.375); if (hr < 0.02 + 0.98 * hb) discard; } }`;
+  function dissolve(m) { // makes a material open up around you
+    const was = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m);
+    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.uniforms.uHole = hole; s.uniforms.uFloor = floorOf; s.fragmentShader = s.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, 'uniform vec4 uHole, uFloor;\nvoid main() {\n' + HOLE); };
+    m.customProgramCacheKey = () => (key ? key() : '') + '|hole'; m.needsUpdate = true; return m;
+  }
+  // Leaves and stones right before the lens go thin as well, the whole way across: you always look past them.
+  const NEAR = (from, to) => `{ float hn = 1.0 / gl_FragCoord.w; if (hn < ${to}) { vec2 hc = floor(mod(gl_FragCoord.xy, 4.0)); float ho = fract(dot(hc, vec2(0.25, 0.5)) + 0.5 * mod(hc.x * floor(hc.y * 0.5) + hc.y * floor(hc.x * 0.5), 2.0) + 0.03125 + fract(hc.x * 0.5) * 0.375); if (smoothstep(${from}, ${to}, hn) < ho) discard; } }`, thinned = new Set();
+  function thin(m, from = '1.2', to = '2.9') {
+    if (thinned.has(m)) return m; thinned.add(m); const was = m.onBeforeCompile, key = m.customProgramCacheKey;
+    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.fragmentShader = s.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, 'void main() {\n' + NEAR(from, to)); };
+    m.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|thin' + to; }; m.needsUpdate = true; return m;
+  }
+  function holed(m) { // the same material once more, with a hole
+    let h = holes.get(m); if (h) return h;
+    const u = m.userData; m.userData = {}; h = m.clone(); m.userData = u; h.userData = u; h.onBeforeCompile = m.onBeforeCompile; h.customProgramCacheKey = m.customProgramCacheKey; holes.set(m, h); return thin(dissolve(h));
+  }
+
+  // ------------------------------------------------------------ everything that is a model (herd.js)
+  function dress(m) { // the same material, for a herd: the light has to know the place of every single one
+    const u = m.userData; m.userData = {}; const h = m.clone(), was = m.onBeforeCompile, key = m.customProgramCacheKey; m.userData = h.userData = u;
+    h.onBeforeCompile = function (s, r) { was?.call(this, s, r); if (!s.vertexShader.includes('batchingMatrix * w')) s.vertexShader = s.vertexShader.replace(/w = instanceMatrix \* w;\s*#endif/, '$&\n    #ifdef USE_BATCHING\n      w = batchingMatrix * w;\n    #endif'); };
+    h.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|herd'; }; return h;
+  }
+  let H = null; const batch = (parts, n, o) => H.add(parts, n, o);
+  const many = (n, count, o = {}) => batch(pieces.parts(n), count, { ...o, lo: pieces.has(n + '_lo') ? pieces.parts(n + '_lo') : null });
+  const FR = new THREE.Frustum(), PV = new THREE.Matrix4();
+  const seen = (x, y, z, r) => { for (let i = 0; i < 6; i++) { const p = FR.planes[i], n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < -r) return false; } return true; };
+  const CULL = { e: camera.position, me: now, seen, get T() { return T; }, get open() { return playing; }, every: false, hid: false }; let wide = 0; // wide: how far the hole is open, 0..1
+  function cull(dt = 0) {
+    wide += ((playing && CULL.hid ? 1 : 0) - wide) * (1 - Math.exp(-9 * dt)); // it opens softly, and only when you are really behind something
+    camera.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const e = camera.position;
+    if (playing) { V.set(now.x, now.y + 0.9, now.z); const d = V.distanceTo(e); V.project(camera); const s = renderer.getDrawingBufferSize(size), px = s.y / (2 * Math.tan(camera.fov * Math.PI / 360) * d); hole.value.set((V.x * 0.5 + 0.5) * s.x, (V.y * 0.5 + 0.5) * s.y, wide > 0.03 ? px * 2.1 * wide : 0.01, d - 0.7); const m = camera.matrixWorld.elements, half = s.y / 2; floorOf.value.set(e.y - now.y - 0.25, m[5] * Math.tan(camera.fov * Math.PI / 360) / half, -m[9], half); } else hole.value.w = 0;
+    H?.cull(CULL);
+    for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); people.detail(c, d > (name === 'high' ? 30 : 16)); }
+  }
+  const size = new THREE.Vector2();
+
+  // ------------------------------------------------------------ light on the ground: soft shapes that lie over the hills
+  const FOG = 'uniform vec3 fogCol; uniform float fogNear, fogFar;', haze = { fogCol: U.fogCol, fogNear: U.fogNear, fogFar: U.fogFar };
+  const own = [], keep = x => { own.push(x); return x; };
+  const lie = o => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, ...o, uniforms: { ...haze, ...o.uniforms } });
+  // a round cloth of n rings over whatever is there; per corner: where in the circle (-1..1) and which one it is
+  function drape(list, r, rings = 5, segs = 20, up = 0.035) {
+    const n = 1 + rings * segs, pos = new Float32Array(list.length * n * 3), at = new Float32Array(list.length * n * 3), idx = [];
+    list.forEach((l, j) => { let o = j * n; const put = (x, z, u, v) => { let h = floorAt(C, l.x + x, l.z + z, l.y + 0.7); if (!(h > l.y - 1.2)) h = l.y; pos.set([l.x + x, h + up, l.z + z], o * 3); at.set([u, v, j], o * 3); o++; }; put(0, 0, 0, 0);
+      for (let i = 1; i <= rings; i++) for (let s = 0; s < segs; s++) { const a = s / segs * TAU, u = Math.cos(a) * i / rings, v = Math.sin(a) * i / rings, b = j * n + 1 + (i - 1) * segs, t = (s + 1) % segs; put(u * r, v * r, u, v); if (i === 1) idx.push(j * n, b + t, b + s); else idx.push(b - segs + s, b - segs + t, b + s, b + s, b - segs + t, b + t); } });
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(pos, 3)); g.setAttribute('at', new THREE.BufferAttribute(at, 3)); g.setIndex(idx); g.computeBoundingSphere(); return g;
+  }
+  const ON = 64, lampOn = new Float32Array(ON), bellOn = new Float32Array(ON); // 0..1 for every lantern and every resting place
+  const VERT = n => `attribute vec3 at; uniform float on[${n}]; varying vec2 q; varying float k, d; void main() { q = at.xy; k = on[int(at.z + 0.5)]; vec4 m = modelViewMatrix * vec4(position, 1.0); d = -m.z; gl_Position = projectionMatrix * m; }`;
+  const poolMat = lie({ blending: THREE.AdditiveBlending, uniforms: { on: { value: lampOn }, t: U.time }, vertexShader: VERT(ON),
+    fragmentShader: `${FOG} uniform float t; varying vec2 q; varying float k, d; void main() { float r = length(q), a = pow(max(0.0, 1.0 - r), 1.7) * k * (0.94 + 0.06 * sin(t * 2.3 + q.x)); gl_FragColor = vec4(vec3(1.0, 0.60, 0.27) * a * 0.11 * smoothstep(1.0, 5.0, d) * (1.0 - smoothstep(fogNear, fogFar, d)), 1.0);\n#include <colorspace_fragment>\n}` });
+  // the resting place: a ring of clouds in the ground, pale stone at first, jade light once you have been there
+  const ringMat = lie({ uniforms: { on: { value: bellOn }, t: U.time }, vertexShader: VERT(ON),
+    fragmentShader: `${FOG} uniform float t; varying vec2 q; varying float k, d; float ln(float x, float w) { return smoothstep(w, w * 0.35, abs(x)); }
+      void main() { float r = length(q), a = atan(q.y, q.x), s = a * 8.0 / 6.28318, c = fract(s) - 0.5; float v = ln(r - 0.93, 0.022) + ln(r - 0.62, 0.014);
+        vec2 e = vec2(c * 0.62, r - 0.765); float w = length(e - vec2(0.03, 0.0)), g = atan(e.y, e.x - 0.03); v += ln(fract(g / 6.28318 + w * 9.0) - 0.5, 0.13) * smoothstep(0.105, 0.09, w) + ln(e.y + 0.09 - 0.02 * cos(c * 12.0), 0.014) * smoothstep(0.5, 0.3, abs(c));
+        v = min(1.0, v); vec3 stone = vec3(0.93, 0.88, 0.74), jade = mix(vec3(0.32, 0.86, 0.68), vec3(0.98, 0.93, 0.62), 0.35 + 0.35 * sin(t * 1.6 + a * 2.0)); float al = v * mix(0.42, 0.95, k) + k * 0.22 * smoothstep(1.0, 0.2, r);
+        gl_FragColor = vec4(mix(mix(stone, jade, k), fogCol, smoothstep(fogNear, fogFar, d)), al * (1.0 - 0.6 * smoothstep(fogNear, fogFar, d)));\n#include <colorspace_fragment>\n}` });
+  // a warm ball of light round every lit lantern
+  const haloMat = keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...haze, on: { value: lampOn }, t: U.time, px: { value: 500 } },
+    vertexShader: `attribute float id; uniform float on[${ON}], t, px; varying float k; uniform float fogNear, fogFar; void main() { vec4 m = modelViewMatrix * vec4(position, 1.0); k = on[int(id + 0.5)] * (0.9 + 0.1 * sin(t * 3.1 + id * 2.0)) * (1.0 - 0.75 * smoothstep(fogNear, fogFar, -m.z)); gl_Position = projectionMatrix * m; gl_PointSize = k > 0.001 ? px * 2.6 / -m.z : 0.0; }`,
+    fragmentShader: 'varying float k; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; float a = pow(1.0 - r, 2.2) * 0.55 + pow(max(0.0, 1.0 - r * 3.2), 2.0) * 0.5; gl_FragColor = vec4(vec3(1.0, 0.66, 0.3) * a * k, 1.0);\n#include <colorspace_fragment>\n}' }));
+  own.push(poolMat, ringMat);
+
+  // ------------------------------------------------------------ your round shadow: it shows where you land
+  const N = 4, blobs = [];
+  function blob() {
+    const g = new THREE.PlaneGeometry(1, 1, N, N).rotateX(-Math.PI / 2), m = new THREE.Mesh(g, blobMat); g.attributes.position.setUsage(THREE.DynamicDrawUsage); m.frustumCulled = false; m.renderOrder = 1; m.visible = false; scene.add(m); const b = { m, a: { value: 1 } }; m.onBeforeRender = () => { blobMat.uniforms.a.value = b.a.value; blobMat.uniformsNeedUpdate = true; }; blobs.push(b); return b;
+  }
+  const blobMat = keep(lie({ uniforms: { a: { value: 1 } }, vertexShader: 'varying vec2 q; varying float d; void main() { q = uv * 2.0 - 1.0; vec4 m = modelViewMatrix * vec4(position, 1.0); d = -m.z; gl_Position = projectionMatrix * m; }',
+    fragmentShader: `${FOG} uniform float a; varying vec2 q; varying float d; void main() { float r = length(q); gl_FragColor = vec4(0.09, 0.12, 0.2, a * smoothstep(1.0, 0.25, r) * (1.0 - smoothstep(fogNear, fogFar, d)));\n#include <colorspace_fragment>\n}` }));
+  function shadow(i, x, y, z, up) {
+    const b = blobs[i] || blob(), f = floorAt(C, x, z, y + 0.1); if (!up || !(f > y - 40)) { b.m.visible = false; return; } b.m.visible = true;
+    const h = Math.max(0, y - f), r = Math.max(0.42, 0.62 - h * 0.012), p = b.m.geometry.attributes.position; b.a.value = Math.min(0.62, 0.34 + h * 0.2);
+    for (let j = 0, o = 0; j <= N; j++) for (let k = 0; k <= N; k++, o++) { const u = x + (k / N - 0.5) * 2 * r, w = z + (j / N - 0.5) * 2 * r; let g = floorAt(C, u, w, f + 0.5); if (!(g > f - 0.6)) g = f - 0.02; p.array[o * 3] = u; p.array[o * 3 + 1] = g + 0.03; p.array[o * 3 + 2] = w; } p.needsUpdate = true;
+  }
+
+  // ------------------------------------------------------------ building
+  function clear() { if (!G) return; scene.remove(G); H.dispose(); H = null; S.own.forEach(g => g.dispose()); nature.dispose?.(); for (const b of blobs) b.m.visible = false; G = S = C = null; }
+
+  const spare = new Map(); // a thing without a model: a rounded block, so a mistake is seen and not felt
+  function spareParts(s) { const k = s.kind === 'cyl' ? 'cyl' : 'box'; if (!spare.has(k)) spare.set(k, [{ geometry: keep(k === 'cyl' ? new THREE.CylinderGeometry(1, 0.94, 1, 28).translate(0, -0.5, 0) : new THREE.RoundedBoxGeometry(2, 1, 2, 2, 0.06).translate(0, -0.5, 0)), material: look.toon({ kind: 'stone', color: '#CFC7B4' }) }]); return spare.get(k); }
+  const slope = s => Math.atan2(s.y1 - s.y0, 2 * s.lhz);
+
+  function build(course) {
+    clear(); C = course; G = new THREE.Group(); scene.add(G); H = createHerds(G, { dress, holed }); S = { live: [], turn: [], own: [], ropes: null, arms: [], bowls: [], balls: null, lamps: null };
+    lampOn.fill(0); bellOn.fill(0);
+    nature.build(C, G); G.traverse(o => { if (o.material && /nature:(leaf|bark|wood|trunk|rock)/.test(o.material.name)) thin(o.material, '2.2', '4.6'); });
+    if (nature.update) try { nature.update(0, 0, U.me.value); } catch { /* it wants more than that */ }
+
+    // ---- what you stand on, by model
+    const by = new Map(); for (const s of C.solids) if (s.kind !== 'land' && s.look !== 'none' && s.look !== 'grass' && !wild.has(s.look)) { const k = pieces.has(s.look) ? s.look : s.kind === 'cyl' ? '?cyl' : '?box'; if (k[0] === '?') console.warn('sky: no model for ' + s.look); (by.get(k) || by.set(k, []).get(k)).push(s); }
+    for (const [k, l] of by) {
+      if (k === 'rail') { rails(l); continue; }
+      const q = PIECES[k], bare = k[0] === '?', P = bare ? batch(spareParts(l[0]), l.length) : many(k, l.length);
+      l.forEach((s, i) => {
+        const sx = bare ? (s.kind === 'cyl' ? s.r : s.lhx) : s.kind === 'cyl' ? s.r / (q.r || q.hx || s.r) : s.lhx / (q.hx || q.r || s.lhx), sz = bare ? (s.kind === 'cyl' ? s.r : s.lhz) : s.kind === 'cyl' ? sx : s.lhz / (q.hz || q.r || s.lhz);
+        const f = { P, i, s, sx, sy: bare ? s.h : q.h ? s.h / q.h : 1, sz, y: 0, rx: 0 };
+        if (s.kind === 'ramp') { if (q?.rise) { f.sy = Math.abs(s.y1 - s.y0) / q.rise; if (s.y1 < s.y0) f.flip = Math.PI; } else { f.rx = slope(s); f.sz *= Math.hypot(2 * s.lhz, s.y1 - s.y0) / (2 * s.lhz); f.y = (s.y0 + s.y1) / 2 - s.y; } }
+        put(f, s.x, s.y, s.z, s.yaw); if (s.move || s.spin || s.bounce || s.crumble || s.blink || s.vis || s.crack || s.tell) S.live.push(f);
+      });
+      if (l.some(s => s.crush || s.push)) P.solid = true; // never see-through while it can hit you
+    }
+    // ---- scenery
+    const deco = new Map(); for (const d of C.decor) if (d.name !== 'gong_disc' && pieces.has(d.name)) (deco.get(d.name) || deco.set(d.name, []).get(d.name)).push(d);
+    for (const [k, l] of deco) { const P = many(k, l.length); l.forEach((d, i) => { P.set(i, matrix(d.x, d.y, d.z, d.yaw, d.sx ?? d.s, d.sy ?? d.s, d.sz ?? d.s, d.rx || 0, d.rz || 0)); if (d.turn || d.swing) S.turn.push({ P, i, d }); }); }
+
+    ropes(); dangers(); lamps(); rests(); gong(); shards();
+    S.coins = C.coins.length ? pickups('coin', C.coins) : null; S.gems = C.gems.length ? pickups('dumpling', C.gems) : null;
+    H.finish(); fx.course?.(C); look.lamps?.(S.lamps ? S.lamps.at.map((p, i) => ({ x: p.x, y: p.h, z: p.z, get lit() { return C.lanterns[i].lit; } })) : []);
+  }
+  function put(f, x, y, z, yaw, k = 1, ky = k) { f.P.set(f.i, matrix(x, y + f.y, z, yaw + (f.flip || 0), f.sx * k, f.sy * ky, f.sz * k, f.rx)); }
+
+  function rails(l) { // a bamboo of any length: pieces of about a metre, and forks under it
+    let n = 0; for (const s of l) n += Math.max(1, Math.round(Math.hypot(2 * s.lhz, s.y1 - s.y0))); const P = many('rail', n), posts = []; let i = 0;
+    for (const s of l) { const len = Math.hypot(2 * s.lhz, s.y1 - s.y0), m = Math.max(1, Math.round(len)), a = slope(s); for (let j = 0; j < m; j++) { const u = (j + 0.5) / m; P.set(i++, matrix(s.x, s.y0 + (s.y1 - s.y0) * u, s.z + s.lhz * (1 - 2 * u), 0, 1, 1, len / m, a)); }
+      if (pieces.has('rail_post') && !C.decor.some(d => d.name === 'rail_post')) for (let k = Math.ceil(len / 6), j = 0; j <= k; j++) { const u = Math.min(0.97, Math.max(0.03, j / k)), y = s.y0 + (s.y1 - s.y0) * u, z = s.z + s.lhz * (1 - 2 * u), f = floorAt(C, s.x, z, y - 0.8); posts.push([s.x, y, z, f > y - 7 ? y - f + 0.1 : 2]); } }
+    if (posts.length) { const Q2 = many('rail_post', posts.length); posts.forEach(([x, y, z, h], j) => Q2.set(j, matrix(x, y, z, 0, 1, h / 2, 1))); }
+  }
+  function ropes() { if (!C.vines.length || !pieces.has('rope')) return; S.ropes = many('rope', C.vines.length, { solid: true }); C.vines.forEach((v, i) => S.ropes.set(i, matrix(v.x, v.y, v.z, 0, 1, v.L / 6, 1, v.ang(0)))); }
+  function dangers() {
+    const l = C.hazards, bars = l.filter(h => h.kind === 'bar'), swings = l.filter(h => h.kind === 'swing'), balls = l.filter(h => h.kind === 'ball'); let n = 0; for (const h of bars) n += h.arms;
+    if (n && pieces.has('sweeper')) { const P = many('sweeper', n, { solid: true }); let i = 0; for (const h of bars) for (let a = 0; a < h.arms; a++) S.arms.push({ P, i: i++, h, a: a * TAU / h.arms }); }
+    if (swings.length && pieces.has('ladle')) { const P = many('ladle', swings.length, { solid: true }); swings.forEach((h, i) => S.bowls.push({ P, i, h })); }
+    if (balls.length) { const P = batch([{ geometry: spareBall(), material: look.toon({ kind: 'stone', color: '#B9AE98' }) }], balls.length, { solid: true }); S.balls = balls.map((h, i) => ({ P, i, h })); }
+  }
+  let ballG = null; const spareBall = () => (ballG ||= keep(new THREE.IcosahedronGeometry(1, 3)));
+  const shiny = new Map(), shine = p => { let m = shiny.get(p.material); if (!m) { m = p.material.clone(); m.glow = 0.42; shiny.set(p.material, m); } return { geometry: p.geometry, material: m }; }; // gold that is seen, also with the sun behind it
+  function pickups(k, list) { const p = pieces.has(k) ? pieces.parts(k).map(shine) : [{ geometry: keep(new THREE.CylinderGeometry(0.34, 0.34, 0.07, 24).rotateX(Math.PI / 2)), material: look.toon({ kind: 'metal' }) }]; const P = batch(p, list.length, { cast: false, solid: true }); return { P, list, gone: new Float32Array(list.length) }; }
+  const isGlow = p => /glow|lamp|lantern/i.test(p.name || p.material?.name || '') || !!p.glow || !!p.material?.userData?.glow;
+  function lamps() { // a post, a lantern that is dark until you run past it, a ball of light and a pool of light under it
+    const L = C.lanterns; if (!L.length) return; const all = pieces.has('lantern_post') ? pieces.parts('lantern_post') : [], lamp = PIECES.lantern_post?.lamp || [0, 1.9, 0], glow = all.filter(isGlow), rest = all.filter(p => !glow.includes(p));
+    const at = L.map(l => { const c = Math.cos(l.yaw || 0), s = Math.sin(l.yaw || 0), k = l.s || 1; return { x: l.x + (lamp[0] * c + lamp[2] * s) * k, y: l.y, z: l.z + (lamp[2] * c - lamp[0] * s) * k, h: l.y + lamp[1] * k }; });
+    const o = { at, k: new Float32Array(L.length), on: null, off: null }; S.lamps = o;
+    const thin1 = pieces.has('lantern_post_lo') ? pieces.parts('lantern_post_lo').filter(p => !isGlow(p)) : null;
+    if (rest.length) { const P = batch(rest, L.length, { lo: thin1?.length ? thin1 : null }); L.forEach((l, i) => P.set(i, matrix(l.x, l.y, l.z, l.yaw || 0, l.s || 1))); }
+    if (glow.length) { const dark = p => ({ geometry: p.geometry, material: dim(p.material) }); o.on = batch(glow, L.length, { cast: false }); o.off = batch(glow.map(dark), L.length, { cast: false }); }
+    const g = drape(at, 3.4, 5, 18, 0.045), m = new THREE.Mesh(g, poolMat); m.renderOrder = 2; G.add(m); S.own.push(g); o.pool = { g, all: g.index.array.slice(), one: g.index.count / L.length };
+    const h = new THREE.BufferGeometry(); h.setAttribute('position', new THREE.Float32BufferAttribute(at.flatMap(p => [p.x, p.h, p.z]), 3)); h.setAttribute('id', new THREE.Float32BufferAttribute(at.map((_, i) => i), 1)); const pt = new THREE.Points(h, haloMat); pt.frustumCulled = false; pt.renderOrder = 4; G.add(pt); S.own.push(h);
+    L.forEach((l, i) => light(i));
+  }
+  const dims = new Map(); // the paper of a lantern that is out: old cream, no light of its own
+  function dim(m) { if (!dims.has(m)) dims.set(m, look.toon({ kind: 'cloth', map: m.map || undefined, color: '#DDD0B8' })); return dims.get(m); }
+  function light(i) { const o = S.lamps, l = C.lanterns[i], m = matrix(l.x, l.y, l.z, l.yaw || 0, l.s || 1); if (!o.on) { /* no paper to light */ } else if (l.lit) { o.on.set(i, m); o.off.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } else { o.off.set(i, m); o.on.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } o.lit ||= []; o.lit[i] = l.lit; pools(); }
+  function pools() { const { g, all, one } = S.lamps.pool; let n = 0; C.lanterns.forEach((l, i) => { if (l.lit) g.index.array.set(all.subarray(i * one, i * one + one), one * n++); }); g.index.needsUpdate = true; g.setDrawRange(0, n * one); } // only the lights that are on
+  function rests() { // where you come back after a fall
+    const K = C.checkpoints; const g = drape(K.map(k => ({ x: k.x, y: k.y, z: k.z })), 1.7, 5, 28, 0.04), m = new THREE.Mesh(g, ringMat); m.renderOrder = 1; G.add(m); S.own.push(g);
+    if (!pieces.has('checkpoint') || C.decor.some(d => d.name === 'checkpoint')) return;
+    const l = K.map((k, i) => { const x = k.x + (i % 2 ? -1 : 1) * Math.min(2.6, Math.max(1.9, k.hx * 0.7)), z = k.z - 0.4, f = floorAt(C, x, z, k.y + 1); return i && f > k.y - 1 ? [x, f, z] : null; }).filter(Boolean); if (l.length) { const P = many('checkpoint', l.length); l.forEach((q, i) => P.set(i, matrix(q[0], q[1], q[2]))); }
+  }
+  function gong() {
+    if (!pieces.has('gong')) return; const f = C.finish, d = C.decor.find(q => q.name === 'gong'), yaw = d ? d.yaw : Math.atan2(-f.fx, -f.fz), x = d ? d.x : f.x + f.fx * 3.2, z = d ? d.z : f.z + f.fz * 3.2, y = d ? d.y : f.y, s = d?.s || 1; if (!d) many('gong', 1).set(0, matrix(x, y, z, yaw, s));
+    S.gong = { x, y, z, yaw, s }; if (pieces.has('gong_disc')) { S.disc = many('gong_disc', 1); S.gongT = 99; S.disc.set(0, matrix(x, y + (PIECES.gong_disc?.at?.[1] ?? 2.95) * s, z, yaw, s)); }
+  }
+
+  // Prepare every material, model and picture now, so the first look at something new never stutters.
+  async function warm() {
+    CULL.every = true; cull(); try { await (look.compile ? look.compile() : renderer.compileAsync?.(scene, camera)); } catch { renderer.compile(scene, camera); } await Promise.race([look.ready, new Promise(r => setTimeout(r, 6000))]); // the painted sky, but never wait for ever
+    const was = []; CULL.every = true;
+    scene.traverse(o => { if (o.isMesh || o.isPoints) { was.push([o, o.frustumCulled]); o.frustumCulled = false; } }); cull(); look.render(0); CULL.every = false; for (const [o, v] of was) o.frustumCulled = v;
+  }
+
+  // ------------------------------------------------------------ every picture
+  const lerp = (p, c, a) => p + (c - p) * a;
+  // ---- what breaks falls apart in its own pieces: they fly the way you ran, bounce once, lie still and shrink away
+  function shards() {
+    S.bits = {}; for (const k of ['jar', 'door']) if (C.cracks.some(s => s.look === k) && pieces.has(k + '_bits')) {
+      const n = k === 'jar' ? 2 : 1, l = pieces.parts(k + '_bits'), by = new Map(); for (const p of l) { const id = p.at.join(); (by.get(id) || by.set(id, []).get(id)).push(p); }
+      S.bits[k] = { next: 0, n, sets: Array.from({ length: n }, () => ({ T: 9 })), all: [...by.values()].map(ps => { const P = batch(ps, n); for (let i = 0; i < n; i++) P.set(i, matrix(0, -90, 0, 0, 0.0001)); return { P, at: ps[0].at, now: Array.from({ length: n }, () => new Float64Array(12)) }; }) };
+    }
+  }
+  function smash(e, p) {
+    const s = C.solids.find(q => q.id === e.s) || C.cracks.find(q => q.id === e.s), B = s && S.bits[s.look]; if (!B) return; const i = B.next++ % B.n, o = B.sets[i], c = Math.cos(s.yaw || 0), n = Math.sin(s.yaw || 0); o.T = 0; o.foot = s.y - s.h; o.s = s;
+    B.all.forEach(({ at, now: b }, j) => { const x = at[0] * c + at[2] * n, z = at[2] * c - at[0] * n, r = () => Math.random() - 0.5, away = 1.6 + Math.random() * 1.6, l = Math.hypot(x, z) || 1; b[i].set([s.x + x, s.y + at[1], s.z + z, (p?.vx || 0) * (0.45 + Math.random() * 0.4) + x / l * away + r(), 2.2 + Math.random() * 2.6 + (s.h + at[1]) * 0.9, (p?.vz || 0) * (0.45 + Math.random() * 0.4) + z / l * away + r(), 0, s.yaw || 0, 0, r() * 13, r() * 9, r() * 13]); });
+  }
+  function fall(dt) {
+    for (const k in S.bits) { const B = S.bits[k]; for (let i = 0; i < B.n; i++) { const o = B.sets[i]; if (o.T > 2.6) continue; o.T += dt; const k2 = o.T > 2.6 ? 0.0001 : Math.min(1, (2.6 - o.T) * 1.8);
+      for (const q of B.all) { const b = q.now[i]; b[4] -= 17 * dt; for (let j = 0; j < 3; j++) { b[j] += b[j + 3] * dt; b[j + 6] += b[j + 9] * dt; }
+        if (b[1] < o.foot + 0.1 && b[1] > o.foot - 0.8 && b[4] < 0 && floorAt(C, b[0], b[2], o.foot + 0.6) > o.foot - 0.7) { b[1] = o.foot + 0.1; b[4] = b[4] < -2.5 ? -b[4] * 0.32 : 0; b[3] *= 0.55; b[5] *= 0.55; for (let j = 9; j < 12; j++) b[j] *= 0.35; }
+        q.P.set(i, matrix(b[0], b[1], b[2], b[7], k2, k2, k2, b[6], b[8])); } } }
+  }
+  // a: how far we are between the last two steps of the rules. me: where you are drawn
+  function update(W, a, dt, me) {
+    if (!S) return; real += dt; now.x = me.x; now.y = me.y; now.z = me.z; if (U.me) U.me.value.set(me.x, me.y, me.z); const t = W.t - DT * (1 - a);
+    for (const f of S.live) {
+      const s = f.s; let y = lerp(s.py, s.cy, a), k = 1, ky = 1; if (Math.abs(s.cz - now.z) > 130) continue;
+      if (s.bounce) { const q = t - (s.hitT ?? -9); ky = 1 + (q < 1 ? -Math.cos(q * 22) * Math.exp(-q * 6) * 0.4 : 0); k = 1 / Math.sqrt(ky); y -= s.h * (1 - ky) * 0.5; }
+      if (s.warn > 0) y += Math.sin(real * 55 + s.id) * 0.035 * s.warn; // it is about to go
+      if (s.show != null && s.show < 1) { if (s.crumble) y -= (1 - s.show) ** 2 * 7; else k = ky = Math.max(0.0001, s.show); if (s.show <= 0) k = ky = 0.0001; }
+      put(f, lerp(s.px, s.cx, a), y, lerp(s.pz, s.cz, a), lerp(s.pyaw, s.cyaw, a), k, ky);
+    }
+    for (const { P, i, d } of S.turn) { // wheels, drums, things on a chain
+      if (Math.abs(d.z - now.z) > 160) continue; const q = d.turn || d.swing, v = d.turn ? (q.ph || 0) + q.w * t : q.amp * Math.sin(q.w * t + (q.ph || 0));
+      P.set(i, matrix(d.x, d.y, d.z, (d.yaw || 0) + (q.axis === 'y' ? v : 0), d.sx ?? d.s, d.sy ?? d.s, d.sz ?? d.s, (d.rx || 0) + (q.axis === 'x' ? v : 0), (d.rz || 0) + (q.axis === 'z' ? v : 0)));
+    }
+    if (S.ropes) for (let i = 0; i < C.vines.length; i++) { const v = C.vines[i]; if (Math.abs(v.z - now.z) < 70) S.ropes.set(i, matrix(v.x, v.y, v.z, 0, 1, v.L / 6, 1, v.ang(t))); }
+    for (const { P, i, h, a: q } of S.arms) P.set(i, matrix(h.x, h.y, h.z, -(h.ang(t) + q), h.len / 5, 1, 1));
+    for (const { P, i, h } of S.bowls) P.set(i, matrix(h.x, h.y, h.z, 0, 1, h.L / 7, 1, 0, h.ang(t)));
+    if (S.balls) for (const { P, i, h } of S.balls) { h.pos(t, h.o); P.set(i, matrix(h.o.x, h.o.y, h.o.z, 0, h.o.on ? h.r : 0.0001, undefined, undefined, -h.o.roll)); }
+    const eye = Math.max(1.2, Math.hypot(now.x - camera.position.x, now.y + 0.9 - camera.position.y, now.z - camera.position.z) - (still ? 1.6 : 3)); // what lies behind you gets small: never a big coin before the lens
+    gold += ((calm ? 0 : 1) - gold) * Math.min(1, dt * 4); // the first view is calm: the gold comes when you start
+    for (const o of [S.coins, S.gems]) if (o) for (let i = 0; i < o.list.length; i++) { // what you take jumps up and is gone
+      const k = o.list[i]; if (k.got && o.gone[i] >= 1) { if (o.gone[i] < 2) { o.gone[i] = 2; o.P.set(i, matrix(k.x, k.y - 60, k.z, 0, 0.0001)); } continue; } if (!k.got) o.gone[i] = 0; if (Math.abs(k.z - now.z) > 80) continue;
+      if (k.got) o.gone[i] = Math.min(1, o.gone[i] + dt * 3.2); const g = o.gone[i], e = camera.position, near = Math.min(1, Math.max(0, (Math.sqrt((k.x - e.x) ** 2 + (k.y - e.y) ** 2 + (k.z - e.z) ** 2) - eye) / 2)); o.P.set(i, matrix(k.x, k.y + Math.sin(real * 2.2 + i * 0.7) * 0.07 + g * 1.5, k.z, real * (2.1 + g * 22) + i * 0.45, Math.max(0.0001, gold * near * (1 - g * g))));
+    }
+    if (S.lamps) for (let i = 0; i < C.lanterns.length; i++) { const l = C.lanterns[i]; if (S.lamps.lit && S.lamps.lit[i] !== l.lit) light(i); if (i < ON) lampOn[i] += ((l.lit ? 1 : 0) - lampOn[i]) * Math.min(1, dt * (l.lit ? 3.5 : 20)); }
+    if (S.disc && S.gongT < 12) { S.gongT += dt; const g = S.gong; S.disc.set(0, matrix(g.x, g.y + (PIECES.gong_disc?.at?.[1] ?? 2.95) * g.s, g.z, g.yaw, g.s, undefined, undefined, Math.sin(S.gongT * 8) * Math.exp(-S.gongT * 0.7) * 0.34)); }
+    fall(Math.min(dt, 0.05)); nature.update?.(real, dt, now); fx.update(dt, camera);
+  }
+  function rest(i, on, dt) { bellOn[i] += ((on ? 1 : 0) - bellOn[i]) * Math.min(1, dt * 3); }
+
+  // ------------------------------------------------------------ the size, and the drawing
+  let W0 = 0, H0 = 0, sharp = 1;
+  function resize(force = false) { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (!force && w === W0 && h === H0) return; W0 = w; H0 = h; camera.aspect = w / h; look.resize(w, h, Math.min(window.devicePixelRatio || 1, look.Q?.dpr || T.dpr) * sharp); camera.updateProjectionMatrix(); haloMat.uniforms.px.value = renderer.getDrawingBufferSize(size).y; }
+  function render(dt) { look.follow(now.x, now.y, now.z); cull(dt); look.render(dt); }
+
+  resize(true);
+  return {
+    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, warm, update, rest, shadow, resize, render, dissolve,
+    smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
+    setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
+    sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },
+    ring() { if (S) S.gongT = 0; },
+    dispose() { clear(); people.clear(); fx.dispose(); nature.dispose?.(); pieces.dispose?.(); for (const m of [...own, ...holes.values()]) m.dispose(); for (const b of blobs) b.m.geometry.dispose(); look.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
+  };
+}
