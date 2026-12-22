@@ -324,7 +324,7 @@ for i in range(B['pans']):
     for sx in (-1, 1):
         for sz in (-1, 1): tube(fB, [(xc+sx*.20, by+.13, zc+sz*.23), (xc+sx*.22, by, zc+sz*.24)], .012, 4, 'steel', shiny(1))
     for s in (-1, 1): # two dishes in every pan, with a little hill of food
-        V = []; nn = 5; q = np.linspace(-1, 1, nn+1); X, Z = np.meshgrid(q, q); r_ = np.random.default_rng(i*2+s); h = .035*(1-X**2)*(1-Z**2)+.012*r_.uniform(-1, 1, X.shape)*(np.abs(X) < .9)*(np.abs(Z) < .9); V = np.stack([xc+X*.185, by+.205+h, zc+s*.128+Z*.108], -1).reshape(-1, 3); k = np.arange((nn+1)**2).reshape(nn+1, nn+1)
+        V = []; nn = 5; q = np.linspace(-1, 1, nn+1); X, Z = np.meshgrid(q, q); r_ = np.random.default_rng(i*2+s+3); h = .035*(1-X**2)*(1-Z**2)+.012*r_.uniform(-1, 1, X.shape)*(np.abs(X) < .9)*(np.abs(Z) < .9); V = np.stack([xc+X*.185, by+.205+h, zc+s*.128+Z*.108], -1).reshape(-1, 3); k = np.arange((nn+1)**2).reshape(nn+1, nn+1)
         fB.add(V, np.stack([(X*.3).ravel(), np.ones(X.size), (Z*.3).ravel()], -1)/1.05, uvs(FOODS[(i*2+(s > 0)) % 8], X.ravel()*.42+.5, (-Z.ravel())*.3+.5), np.stack([k[:-1, :-1], k[1:, :-1], k[1:, 1:], k[:-1, :-1], k[1:, 1:], k[:-1, 1:]], -1).reshape(-1, 3), shiny(.35))
     for x0, w, zz in ((xc-.2, .02, zc), (xc+.2, .02, zc)): box(fB, (x0, by+.222, zz), (w, .006, .25), 'steel', shiny(1), faces='XxYzZ')
     for zz in (zc-.243, zc, zc+.243): box(fB, (xc, by+.222, zz), (.22, .006, .012), 'steel', shiny(1), faces='zZY')
@@ -339,4 +339,139 @@ for a, b, h, w in ((-.05, .10, .25, 0), (-.05, .10, .42, 0), (-.05, .10, .60, 0)
 for x, a, b in ((.02, 1.0, 1.12), (.06, 1.08, 1.2), (.02, 1.18, 1.32), (.07, 1.22, 1.3)): box(fN, q+A3(x, F+(a+b)/2, 0), (.011, (b-a)/2, .012), 'cherryd', shiny(.5), faces='xXzZ')
 tube(fN, [q+A3(-.21, F+1.81, 0), q+A3(-.21, F+1.70, 0)], .005, 3, 'dark'); drum(fN, ws[0]-.21, F+1.40, ws[1], 1, .068, .26); LAMPS.append((ws[0]-.21, F+1.5, ws[1], .6))
 
-exec(open(f'{HERE}/resto_in_parts.py').read())                    # statues, dishes, the light, and writing it all down
+# ------------------------------------------------------------------ the statues: soft shapes that grow together, then made light
+import bpy, bmesh
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+ball = [(np.cos(b)*np.sin(a), np.sin(b), np.cos(b)*np.cos(a)) for b in np.linspace(-np.pi/2, np.pi/2, 9) for a in np.linspace(0, TAU, 15)[:-1]]
+class Clay:
+    def __init__(self): self.b = bmesh.new()
+    def hull(self, pts): v = [self.b.verts.new(p) for p in pts]; r = bmesh.ops.convex_hull(self.b, input=v); bmesh.ops.delete(self.b, geom=list({g for g in r['geom_interior'] if isinstance(g, bmesh.types.BMVert)}), context='VERTS')
+    def egg(self, c, r, M=np.eye(3)): self.hull([A3(*c)+M@(A3(*p)*A3(*(np.broadcast_to(r, 3)))) for p in ball])
+    def limb(self, p, q, r, s): self.hull([A3(*p)+A3(*b)*np.broadcast_to(r, 3) for b in ball]+[A3(*q)+A3(*b)*np.broadcast_to(s, 3) for b in ball])
+    def stack(self, rings, n=26):                                 # [y, half width, half depth, forward]
+        L = [[self.b.verts.new((rx*np.sin(a), y, rz*np.cos(a)+(o[0] if o else 0))) for a in np.arange(n)/n*TAU] for y, rx, rz, *o in rings]
+        for a, b in zip(L[:-1], L[1:]): [self.b.faces.new((a[i], a[(i+1) % n], b[(i+1) % n], b[i])) for i in range(n)]
+        self.b.faces.new(L[0][::-1]); self.b.faces.new(L[-1])
+    def done(self, voxel, faces, smooth=4):
+        bmesh.ops.recalc_face_normals(self.b, faces=self.b.faces); me = bpy.data.meshes.new('c'); self.b.to_mesh(me); o = bpy.data.objects.new('c', me); bpy.context.scene.collection.objects.link(o)
+        m = o.modifiers.new('r', 'REMESH'); m.mode = 'VOXEL'; m.voxel_size = voxel; m = o.modifiers.new('s', 'SMOOTH'); m.iterations = smooth; m.factor = .5; dg = bpy.context.evaluated_depsgraph_get(); n = len(o.evaluated_get(dg).data.polygons)*2; m = o.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, faces/n); m.use_collapse_triangulate = True; dg.update(); e = o.evaluated_get(dg).to_mesh(); e.calc_loop_triangles()
+        V = np.array([v.co for v in e.vertices]); N_ = np.array([v.normal for v in e.vertices]); F_ = np.array([t.vertices for t in e.loop_triangles]); bpy.data.objects.remove(o); return V, N_, F_
+def stand(p, clay, r, w, h, at, yaw, scale, voxel, faces, a, smooth=4):  # the picture from the front lies on the front, the other half of it on the back
+    V, N_, F_ = clay.done(voxel, faces, smooth); fn = np.cross(V[F_[:, 1]]-V[F_[:, 0]], V[F_[:, 2]]-V[F_[:, 0]]); M = turn(yaw)
+    for back in (0, 1):
+        f = F_[(fn[:, 2] < 0) == bool(back)]; k, i = np.unique(f, return_inverse=True); v = V[k]; s = v[:, 0]/w*(-1 if back else 1)+.5; p.add(v*scale@M.T+A3(*at), N_[k]@M.T, uvs(r, np.clip(s, .02, .98)*.5+.5*back, np.clip(v[:, 1]/h, .01, .99)), i.reshape(-1, 3), a)
+w = Clay()                                                       # the clay warrior, as tall as a man, his hands behind his back
+w.stack([(0, .30, .24), (.05, .30, .24), (.055, .275, .215), (.30, .262, .205), (.62, .238, .185), (.93, .205, .162), (1.0, .20, .158), (1.10, .216, .165), (1.27, .236, .172), (1.40, .222, .150), (1.475, .13, .105), (1.53, .078, .078)]); w.stack([(.955, .222, .176), (.97, .226, .18), (1.045, .222, .176), (1.055, .20, .16)])
+w.stack([(1.40, .15, .135, .01), (1.47, .125, .118, .005), (1.525, .105, .10, -.01), (1.53, .08, .08)]); w.egg((0, 1.645, .012), (.084, .122, .100)); w.egg((0, 1.575, .045), (.060, .055, .062)); w.egg((0, 1.535, .088), (.030, .062, .022)); w.limb((0, 1.655, .108), (0, 1.622, .122), .010, .017); [w.egg((s*.086, 1.64, .0), (.014, .034, .022)) for s in (-1, 1)]
+[w.limb((s*.012, 1.673, .108), (s*.052, 1.678, .092), .010, .008) for s in (-1, 1)]; [w.limb((s*.008, 1.598, .112), (s*.05, 1.575, .090), .010, .006) for s in (-1, 1)]; w.stack([(1.715, .083, .092), (1.735, .086, .095), (1.755, .070, .075)]); w.egg((0, 1.80, -.012), (.054, .040, .054)); w.stack([(1.80, .040, .044, -.012), (1.875, .050, .052, -.012), (1.885, .03, .03, -.012)])
+for s in (-1, 1): w.egg((s*.215, 1.385, 0), (.085, .075, .10)); w.limb((s*.25, 1.35, 0), (s*.335, 1.08, -.035), (.080, .08, .092), (.092, .09, .105)); w.limb((s*.335, 1.07, -.035), (s*.13, .93, -.19), (.088, .10, .095), (.06, .09, .055)); w.egg((s*.105, .03, .235), (.062, .035, .075)); w.limb((s*.10, .92, .13), (s*.14, .10, .195), .022, .034)
+w.egg((0, .93, -.205), (.10, .055, .045)); tw = P['THINGS']['warrior']; stand(fV, w, 'warrior', .93, 1.90, (tw[0], F, tw[1]), tw[2], .98, .016, 1300 if QUICK else 2600, shiny(.25), 3)
+h_ = Clay()                                                      # the hero: a carved bearded warrior with a long blade, on rocks
+rg = np.random.default_rng(4)
+for i in range(13): a = i*2.39; r_ = .05+.13*np.sqrt(i/13); h_.egg((r_*np.cos(a)*1.25, .035+.02*rg.random(), r_*np.sin(a)*.8), (.07, .055+.03*rg.random(), .06))
+for x, y, r_ in ((-.17, .13, .075), (-.19, .22, .06), (-.15, .29, .05), (-.20, .33, .035)): h_.egg((x, y, -.02), (r_*1.1, r_, r_))
+h_.stack([(.06, .135, .10), (.12, .125, .095), (.27, .095, .078), (.36, .083, .070), (.40, .088, .074), (.47, .105, .078), (.545, .098, .066), (.575, .05, .045), (.60, .035, .035)]); h_.stack([(.345, .096, .084), (.36, .10, .087), (.385, .094, .08)])
+h_.egg((0, .645, .012), (.040, .055, .046)); h_.stack([(.665, .046, .052), (.685, .050, .056), (.715, .042, .046), (.735, .026, .03)]); h_.egg((0, .745, -.01), (.022, .022, .022)); [h_.limb((s*.035, .70, -.02), (s*.075, .735, -.04), .008, .006) for s in (-1, 1)]
+h_.limb((0, .615, .045), (.012, .42, .092), (.032, .03, .020), (.018, .03, .012)); [h_.limb((s*.014, .618, .05), (s*.032, .50, .078), .010, .006) for s in (-1, 1)]
+for s in (-1, 1): h_.egg((s*.115, .525, 0), (.045, .042, .052)); h_.limb((s*.05, .22, .04), (s*.085, .075, .075), (.048, .05, .05), (.045, .03, .05))
+h_.limb((.125, .51, 0), (.185, .41, .035), .038, .034); h_.limb((.185, .41, .035), (.175, .45, .115), .032, .024); h_.limb((-.125, .51, 0), (-.165, .40, .04), .038, .035); h_.limb((-.165, .40, .04), (-.045, .445, .115), .033, .022); h_.limb((-.17, .39, .02), (-.20, .24, -.01), (.03, .03, .03), (.05, .02, .018)); h_.limb((.18, .39, .02), (.215, .22, -.02), (.03, .03, .03), (.05, .02, .018))
+h_.limb((.178, .06, .125), (.172, .80, .115), .009, .009); h_.hull([(.172+dx, y, .115+dz) for dx, y in ((-.012, .66), (-.05, .73), (-.055, .80), (-.02, .87), (.012, .90), (.012, .68)) for dz in (-.008, .008)]); h_.limb((.06, .10, -.05), (.0, .34, -.085), (.09, .03, .02), (.08, .03, .02))
+th = P['THINGS']['hero']; stand(fB, h_, 'hero', .62, .90, (th[0]-.02, 1.025, th[1]), th[2], 1.12, .0085, 1400 if QUICK else 2800, shiny(.4), 2)
+
+# ------------------------------------------------------------------ the dishes: plate_<kind> stays, food_<kind> gets less while you eat. Middle at 0,0,0 on the table, the eater sits on the +z side
+def plate(k, r=.135): lathe(pile('plate_'+k), [(r*.55, 0), (r*.96, .016), (r, .020), (r*.97, .021), (r*.66, .008), (0, .007)], 18, (0, 0, 0), 'plate', shiny(.7), plan=2*r)
+def bowl(k, r=.095, h=.065, c='porcelain', band='blue'): p = pile('plate_'+k); lathe(p, [(r*.45, 0), (r*.5, .008), (r*.82, h*.5), (r, h), (r*.965, h+.002), (r*.90, h*.72), (r*.6, h*.4)], 16, (0, 0, 0), c, shiny(.7)); lathe(p, [(r*.93, h*.78), (r*.985, h*.92)], 16, (0, 0, 0), band, shiny(.7))
+def heap(k, r, h, y, tex, zoom=.9, seed=1, n=14, rings=4, rough=.22, p=None, at=(0, 0), a=shiny(.35), gl=1):   # a hill of food, uneven, the picture lies over it
+    g = np.random.default_rng(seed); p = p or pile('food_'+k); V, U = [(at[0], y+h, at[1])], [(.5, .5)]
+    for i in range(1, rings+1):
+        for j in range(n): t = i/rings; w_ = j/n*TAU+(i % 2)*.5*TAU/n; q = r*t*(1+(.08 if i == rings else .02)*g.uniform(-1, 1)); hh = y+h*(1-t**2.2)*(1+rough*g.uniform(-1, 1)); V.append((at[0]+q*np.sin(w_), max(y, hh) if i < rings else y, at[1]+q*np.cos(w_))); U.append((.5+.5*zoom*t*np.sin(w_), .5-.5*zoom*t*np.cos(w_)))
+    F_ = [[0, 1+j, 1+(j+1) % n] for j in range(n)]
+    for i in range(rings-1):
+        for j in range(n): o = 1+i*n; F_ += [[o+j, o+n+j, o+n+(j+1) % n], [o+j, o+n+(j+1) % n, o+(j+1) % n]]
+    V, F_, U = np.array(V), np.array(F_), np.array(U); N_ = np.zeros_like(V); c = np.cross(V[F_[:, 1]]-V[F_[:, 0]], V[F_[:, 2]]-V[F_[:, 0]]); [np.add.at(N_, F_[:, i], c) for i in range(3)]; N_ /= np.linalg.norm(N_, axis=1, keepdims=True); p.add(V, N_, uvs(tex, U[:, 0], U[:, 1]), F_, a)
+def bit(k, c, h, r, a=.0, yaw=0., e=2.6, nx=6, ny=3, s=None): p = pile('food_'+k); plump(p, c, h, r if s is None else s, shiny(.4), turn(yaw), e=e, nx=nx, ny=ny)
+def part(r, x0, y0, x1, y1): q = reg(r); w_, h = q[2]-q[0], q[3]-q[1]; return (q[0]+x0*w_, q[1]+y0*h, q[0]+x1*w_, q[1]+y1*h)
+def curl(k, x, y, z, yaw, r=.022, t=.009, c='orange'):            # a shrimp: a curved body, thin at the tail
+    w_ = np.linspace(-.3, 3.9, 7); M = turn(yaw); pts = [M@A3(r*np.cos(q), 0, r*np.sin(q))+A3(x, y+.006*np.sin(q), z) for q in w_]; tube(pile('food_'+k), pts, [t*.5, t*1.05, t*1.1, t, t*.8, t*.55, t*.25], 6, c, shiny(.6)); e = pts[-1]; plump(pile('food_'+k), e, (.010, .003, .006), 'tomato', shiny(.5), turn(yaw), e=2, nx=5, ny=2)
+g = np.random.default_rng(8)
+plate('noodles'); heap('noodles', .098, .042, .009, 'noodle', seed=2)
+for i in range(9): a = i*.7+.3; r0 = .028+.05*g.random(); w_ = np.linspace(a, a+1.9, 6); tube(pile('food_noodles'), [(r0*np.sin(q)*(1+.2*np.sin(q*3)), .012+.044*(1-(r0/.1)**2)+.006*np.sin(q*4+i), r0*np.cos(q)) for q in w_], .0036, 3, part('noodle', .40, .40, .60, .60), shiny(.5))
+for i in range(5): a = i*1.26; bit('noodles', (.052*np.sin(a), .044, .052*np.cos(a)), (.015, .007, .010), part('crisp', .1, .6, .4, .9), yaw=a)
+for i in range(6): a = i*1.05+.5; bit('noodles', (.036*np.sin(a), .052, .036*np.cos(a)), (.014, .003, .003), ['orange', 'stem', 'orange', 'stem', 'tomato', 'stem'][i], yaw=a*2, nx=4, ny=2)
+bowl('curry', .105, .055); heap('curry', .092, .012, .036, 'curry', seed=3, rough=.6)
+for i in range(6): a = i*1.05; bit('curry', (.048*np.sin(a), .048, .048*np.cos(a)), (.019, .010, .014), part('curry', .32, .30, .55, .45), yaw=a)
+for i in range(6): a = i*1.05+.5; bit('curry', (.036*np.sin(a), .052, .036*np.cos(a)), (.016, .004, .005), ['red', 'stem', 'orange', 'red', 'stem', 'cream'][i], yaw=a*2.2, nx=4, ny=2)
+plate('rice'); heap('rice', .090, .050, .009, 'rice', seed=4, rough=.12)
+for i in range(4): a = i*1.57+.4; curl('rice', .040*np.sin(a), .054, .040*np.cos(a), a, .014, .006)
+for i in range(7): a = i*.9; bit('rice', (.055*np.sin(a), .042, .055*np.cos(a)), (.005, .005, .005), ['stem', 'orange', 'stem', 'gold', 'stem', 'red', 'gold'][i], nx=5, ny=2)
+plate('babi'); lathe(pile('food_babi'), [(.092, .0095), (.0, .0125)], 16, (0, 0, 0), 'babi', shiny(.8), plan=.4)
+for i in range(7): x = -.060+i*.020; pp = pile('food_babi'); M = turn(.08*(i % 3-1))@np.array([[np.cos(.5), np.sin(.5), 0], [-np.sin(.5), np.cos(.5), 0], [0, 0, 1]]); plump(pp, (x, .026, .004*(i % 2)), (.0085, .016, .044), part('babi', .24+i*.07, .30, .31+i*.07, .70), shiny(.75), M, e=5, nx=8, ny=3)
+for i in range(5): bit('babi', (-.05+i*.025, .043, .03-.015*(i % 3)), (.006, .002, .003), 'stem', yaw=i, nx=4, ny=2)
+plate('scampi'); heap('scampi', .094, .022, .009, 'wok', seed=5, rough=.4)
+for i in range(6): a = i*1.047; curl('scampi', .054*np.sin(a), .032, .054*np.cos(a), a+1.6, .022, .0098)
+curl('scampi', 0, .042, 0, .6, .022, .0098)
+for i in range(5): a = i*1.26+.5; bit('scampi', (.028*np.sin(a), .036, .028*np.cos(a)), (.012, .008, .010), ['dkgreen', 'orange', 'stem', 'red', 'dkgreen'][i], yaw=a, e=2.2)
+p = pile('plate_dumplings'); lathe(p, [(.098, 0), (.10, .002), (.10, .043), (.093, .045), (.092, .018), (0, .018)], 18, (0, 0, 0), 'yellow', shiny(.3), s=(0, 1)); [lathe(p, [(.1015, y_), (.1015, y_+.007)], 18, (0, 0, 0), 'mud', shiny(.2)) for y_ in (.004, .034)]; lathe(p, [(.086, .019), (0, .0205)], 12, (0, 0, 0), 'stem', 0)
+for i in range(6): # steamed dumplings with pleats
+    a = i*TAU/5; c = (.056*np.sin(a), 0, .056*np.cos(a)) if i < 5 else (0, 0, 0); n = 10; prof = [(.019, .020), (.026, .030), (.023, .043), (.010, .053), (.004, .058), (0, .054)]; pl = pile('food_dumplings'); k0 = len(pl.V); lathe(pl, prof, n, c, part('crisp', 0, .52, 1, .98), shiny(.5)); V = pl.V[k0]; m = V-A3(*c); w_ = np.arctan2(m[:, 0], m[:, 2]); pl.V[k0] = A3(*c)+m*np.stack([1+.13*np.cos(w_*5)*(m[:, 1] > .035), np.ones(len(m)), 1+.13*np.cos(w_*5)*(m[:, 1] > .035)], -1)
+bowl('soup', .090, .068, 'porcelain', 'red'); lathe(pile('food_soup'), [(.080, .050), (0, .0505)], 16, (0, 0, 0), 'broth', shiny(1), plan=.17); p = pile('plate_soup'); tube(p, [(.035, .062, .01), (.075, .078, .03), (.115, .098, .05)], [.012, .006, .006], 5, 'porcelain', shiny(.7))
+for i in range(3): a = i*2.1; pl = pile('food_soup'); plump(pl, (.034*np.sin(a), .053, .034*np.cos(a)), (.020, .009, .014), part('crisp', .1, .55, .9, .95), shiny(.6), turn(a), e=2.2, nx=8, ny=3)
+for i in range(6): a = i*1.05+.4; bit('soup', (.055*np.sin(a), .0525, .055*np.cos(a)), (.008, .002, .005), ['stem', 'orange', 'stem', 'dkgreen', 'stem', 'orange'][i], yaw=a, nx=6, ny=2)
+plate('duck'); lathe(pile('food_duck'), [(.093, .0095), (0, .0115)], 16, (0, 0, 0), 'duck', shiny(.8), plan=.55); heap('duck', .064, .026, .010, part('duck', .1, .05, .9, .4), seed=6, rough=.3)
+for i in range(4): pl = pile('food_duck'); M = turn(.1*i)@np.array([[np.cos(.30), np.sin(.30), 0], [-np.sin(.30), np.cos(.30), 0], [0, 0, 1]]); lathe(pl, [(.030, -.003), (.031, .002), (0, .003)], 14, (-.034+i*.023, .040+.003*(i % 2), 0), part('duck', .24, .32, .60, .68), shiny(.6), M=M, plan=.068)
+plate('rolls'); 
+for i in range(5): # spring rolls, two on top; salad and a little bowl of red sauce
+    y_, z_ = (.020, -.030+i*.026) if i < 3 else (.041, -.017+(i-3)*.026); w_ = .3 if i > 2 else .1; tube(pile('food_rolls'), [(-.054*np.cos(w_)-.018, y_, z_+.054*np.sin(w_)), (-.05*np.cos(w_)-.018, y_, z_+.05*np.sin(w_)), (.05*np.cos(w_)-.018, y_, z_-.05*np.sin(w_)), (.054*np.cos(w_)-.018, y_, z_-.054*np.sin(w_))], [.003, .0125, .0125, .003], 8, part('crisp', .05, .02, .9, .46), shiny(.4))
+lathe(pile('plate_rolls'), [(.016, .010), (.026, .030), (.023, .029), (.0, .024)], 10, (.072, 0, .020), 'porcelain', shiny(.6)); lathe(pile('food_rolls'), [(.022, .0275), (0, .028)], 10, (.072, 0, .020), 'red', shiny(1))
+for i in range(6): a = i*1.05; bit('rolls', (.070+.016*np.sin(a), .017, -.044+.014*np.cos(a)), (.014, .008, .010), ['dkgreen', 'stem', 'stem', 'orange', 'dkgreen', 'tomato'][i], yaw=a, e=2.2)
+p = pile('plate_drink'); lathe(p, [(.028, 0), (.030, .004), (.034, .135), (.032, .136)], 12, (0, 0, 0), 'ice', [shiny(1), shiny(1), shiny(1), glow(.3)]); lathe(pile('food_drink'), [(.0295, .006), (.0345, .112), (0, .113)], 12, (0, 0, 0), 'orange', [glow(.10), glow(.22), glow(.18)]); tube(p, [(.008, .02, 0), (.022, .19, -.01), (.036, .205, -.012)], .0032, 4, 'red', shiny(.6)); lathe(p, [(0, -.003), (.024, -.002), (.024, .002), (0, .003)], 12, (.034, .137, 0), 'gold', shiny(.5), M=np.array([[0, 1, 0], [1, 0, 0], [0, 0, 1.]])@turn(0)); bit('drink', (-.008, .115, .008), (.011, .009, .010), 'ice', e=4)
+
+# ------------------------------------------------------------------ the light: from every point rays go out; what reaches a window sees daylight
+ROOMS_ = [k for k in piles if k.startswith(('room_', 'floor_', 'ceil'))]; parts = {k: v.done() for k, v in piles.items()}
+def world(): # everything that stands in the rooms, also the chairs
+    Vs, Fs, n = [], [], 0
+    for k in ROOMS_: Vs.append(parts[k]['V']); Fs.append(parts[k]['F']+n); n += len(Vs[-1])
+    for x, z, yaw, arm in seats: q = parts['armchair' if arm else 'chair']; Vs.append(q['V']@turn(yaw).T+A3(x, F, z)); Fs.append(q['F']+n); n += len(Vs[-1])
+    return BVHTree.FromPolygons(np.concatenate(Vs).tolist(), np.concatenate(Fs).tolist())
+tree = world(); K = 20 if QUICK else 72; gi = np.arange(K)+.5; ph = gi*2.399963; ct = np.sqrt(1-gi/K); hemi = np.stack([np.sqrt(1-ct**2)*np.cos(ph), np.sqrt(1-ct**2)*np.sin(ph), ct], -1); SUN = Vector((-.42, .72, .56)).normalized(); ray = tree.ray_cast
+def bake(V, N_, sun=False, off=.012):
+    out = np.zeros((len(V), 3)); up = np.where(np.abs(N_[:, 1:2]) < .9, A3(0, 1, 0)[None], A3(1, 0, 0)[None]); X = np.cross(up, N_); X /= np.linalg.norm(X, axis=1, keepdims=True); Y_ = np.cross(N_, X)
+    for i in range(len(V)):
+        o = Vector(V[i]+N_[i]*off); D_ = hemi[:, :1]*X[i]+hemi[:, 1:2]*Y_[i]+hemi[:, 2:]*N_[i]; ao = day = 0.
+        for d in D_:
+            r_ = ray(o, Vector(d), 40.)
+            if r_[0] is None: ao += 1; day += 1. if d[1] > 0 else .6
+            else: ao += min(1., r_[3]/1.1)**.7
+        lamp = 0.
+        for lx, ly, lz, lw in LAMPS:
+            q = A3(lx, ly, lz)-V[i]; l2 = q@q
+            if l2 > 64: continue
+            l_ = np.sqrt(l2); q /= l_; c = max(0., (q@N_[i]+.25)/1.25)
+            if c > 0 and (l_ < .3 or ray(o, Vector(q), l_-.24)[0] is None): lamp += lw*c/(.5+l2*.55)
+        if sun and ray(o, SUN, 60.)[0] is None: day += K*.55
+        out[i] = ao/K, day/K, lamp
+    return out
+def tone(b): return np.stack([np.clip(b[:, 0], 0, 1)**1.15, np.clip(1-np.exp(-b[:, 1]*3.2), 0, 1), np.clip(1-np.exp(-b[:, 2]*.62), 0, 1)], -1)
+import time; t0 = time.time(); np.random.seed(1)
+for k, q in parts.items():
+    if k in ROOMS_ and not k.startswith('floor'): q['L'] = tone(bake(q['V'], q['N']))
+    elif k in ('chair', 'armchair'): b = np.clip(.55+.45*(q['V'][:, 1]/.5), .4, 1)*np.where(q['N'][:, 1] < -.3, .55, 1); q['L'] = np.stack([b, np.ones_like(b), np.ones_like(b)], -1)
+    else: y_ = q['V'][:, 1]; b = np.clip(.72+.28*(y_-y_.min())/max(np.ptp(y_), .001)*1.4, 0, 1) if k != 'glass' else np.ones(len(y_)); q['L'] = np.stack([b, np.ones_like(b), np.ones_like(b)], -1)
+sit = tone(bake(A3(*[0]*3)+np.array([[s[0], TOP+.12, s[1]] for s in seats]), np.tile(A3(0, 1, 0), (len(seats), 1)))); print('light on the points', round(time.time()-t0), 's')
+LX, LZ, LW, LH = -13.2, -9., 13.6, 18.8; st = .16 if QUICK else .06; nx, nz = round(LW/st), round(LH/st); lm = np.zeros((nz, nx, 3)); inr = lambda x, z: any(b[0]-.12 < x < b[2]+.12 and b[1]-.12 < z < b[3]+.12 for b in RM.values()); pts = [(j, i) for j in range(nz) for i in range(nx) if inr(LX+(i+.5)*st, LZ+(j+.5)*st)]
+L_ = tone(bake(np.array([[LX+(i+.5)*st, F+.002, LZ+(j+.5)*st] for j, i in pts]), np.tile(A3(0, 1, 0), (len(pts), 1)), True)); have = np.zeros((nz, nx), bool)
+for (j, i), v in zip(pts, L_): lm[j, i] = v; have[j, i] = True
+from scipy import ndimage as nd
+near = nd.distance_transform_edt(~have, return_distances=False, return_indices=True); lm = lm[tuple(near)]; lm = np.stack([nd.gaussian_filter(lm[..., c], .7) for c in range(3)], -1); print('light on the floor', round(time.time()-t0), 's')
+
+# ------------------------------------------------------------------ write it down
+enc = lambda x: np.where(x <= .0031308, x*12.92, 1.055*np.maximum(x, 1e-9)**(1/2.4)-.055)                                            # the sheet is read as colour, the light in it must come out as it went in
+DST = f'{WEB}/assets'; A = T.paint(enc(lm))[:SHEET[1]]; im = Image.fromarray((np.clip(A, 0, 1)*255).astype('u1'), 'RGBA')
+im.save(f'{DST}/resto_in.webp', 'WEBP', quality=80, method=6, exact=True, alpha_quality=70); sm = Image.merge('RGBA', [c.resize((SHEET[0]//2, SHEET[1]//2), Image.LANCZOS) for c in im.split()]); sm.save(f'{DST}/resto_in_s.webp', 'WEBP', quality=82, method=6, exact=True, alpha_quality=70)
+def weld(q): # points that are the same become one
+    k = np.c_[np.round(q['V']*4000), np.round(q['N']*60), np.round(q['U']*9000), np.round(q['A']*250), np.round(q['L']*250)].astype(int); _, i, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); F_ = inv.ravel()[q['F']]; ok = (F_[:, 0] != F_[:, 1]) & (F_[:, 1] != F_[:, 2]) & (F_[:, 0] != F_[:, 2]); return {**{a: q[a][i] for a in 'VNUAL'}, 'F': F_[ok], 'name': q['name']}
+out = []
+for k, q in parts.items(): q = weld(q) if not k.startswith('floor') else {**q, 'L': np.ones((len(q['V']), 3))}; big = k.startswith(('room_', 'floor_', 'ceil')) or k == 'glass'; out.append(dict(name=k, V=q['V']/(4 if big else 1/4), N=q['N'], U=q['U'], F=q['F'], C=np.c_[q['L'], q['A']]))
+pack(out, dict(seats=[[*np.round(s[:3], 4).tolist(), int(s[3]), *np.round(l[1:], 3).tolist()] for s, l in zip(seats, sit)], light=[LX, LZ, LW, LH], size=SHEET, regions={k: R[k] for k in ('light', 'marble')}), f'{DST}/resto_in.pack')
+c = {k: len(q['F']) for k, q in ((o['name'], o) for o in out)}; print(c); print('rooms', sum(v for k, v in c.items() if k.startswith(('room', 'floor', 'ceil'))), 'glass', c['glass'], 'chairs', sum(c['armchair' if s[3] else 'chair'] for s in seats), {k: os.path.getsize(f'{DST}/resto_in{k}')//1000 for k in ('.pack', '.webp', '_s.webp')}, 'kB')

@@ -94,7 +94,7 @@ def wall(a, b, h, doors=(), blind=.46, pots=True):
         edges = sorted([0, L]+[v for w in W for v in w[:2]]+[v for o in D for v in o]) if W else []
         for s, e in zip(edges[::2], edges[1::2]): # the white posts; what is wider is wall
             if e-s < .02: continue
-            if e-s < .5: box('shell', (s, lo, -.09), (e, hi, .03), WHITEP, faces='XxZ'); e-s > .2 and box('shell', (s+.06, lo+.02, .03), (e-.06, hi, .045), TRIM, faces='XxZ')
+            if e-s < .5 or D and e-s < 1.2 and s > .3: box('shell', (s, lo, -.09), (e, hi, .03), WHITEP, faces='XxZ'); e-s > .2 and box('shell', (s+.06, lo+.02, .03), (e-.06, hi, .045), TRIM, faces='XxZ')
             else: sheet('shell', (s, lo-.1, 0), (e-s, 0, 0), (0, hi-lo+.1, 0), None, 'plaster', step=1.2)
         for i, (s, e, *_) in enumerate(W):
             for x0, x1, y0, y1, f in ((s, s+.05, lo, hi, 'XZ'), (e-.05, e, lo, hi, 'xZ'), (s, e, lo, lo+.05, 'YZ'), (s, e, hi-.05, hi, 'yZ')): box('shell', (x0, y0, -.07), (x1, y1, -.005), '#FBFCFB', faces=f)
@@ -109,8 +109,8 @@ def house():
     wall((x1, z1), (x1, z0+CUT), h, [((st[0], st[1]), (st[2], st[3]))]); wall((x1, z0+CUT), (x1-CUT, z0), h); wall((x1-CUT, z0), (x0, z0), h); wall((x0, z1), (x1, z1), h)
     wall((MA[2], MA[1]), (MA[0], MA[1]), MA[4]); wall((MA[0], MA[1]), (MA[0], MA[3]), MA[4]); wall((MA[0], MA[3]), (VE[0], MA[3]), MA[4]); wall((VE[0], VE[1]), (VE[0], VE[3]), VE[4], pots=False); wall((VE[0], VE[3]), (VE[2], VE[3]), VE[4], [((ga[0], ga[1]), (ga[2], ga[3]))], pots=False); wall((VE[2], VE[3]), (VE[2], z1), VE[4])
     # the front door: dark glass, always open, turned into the house; the garden door the same
-    for (x, z, yaw) in ((st[0]-.06, st[3]-.05, 1.571), (ga[0]+.05, ga[1]-.06, 3.1416)): 
-        with at(x, 0, z, yaw): w = 1.45 if yaw < 2 else .85; box('yard', (0, .16, -.025), (w, 2.3, .025), '#3A2620', faces='XxYy'); card('yard', (0, .16, .025), (w, 0, 0), (0, 2.14, 0), 'door'); card('yard', (w, .16, -.025), (-w, 0, 0), (0, 2.14, 0), 'door', flip=True)
+    for (x, z, yaw, w) in ((st[0]-.08, st[3]-.06, 3.1416, 1.35), (ga[0]+.06, ga[1]-.08, 1.571, .85)): 
+        with at(x, 0, z, yaw): box('yard', (0, .16, -.025), (w, 2.3, .025), '#3A2620', faces='XxYy'); card('yard', (0, .16, .025), (w, 0, 0), (0, 2.14, 0), 'door'); card('yard', (w, .16, -.025), (-w, 0, 0), (0, 2.14, 0), 'door', flip=True)
     box('yard', (.02, 1.42, st[1]-.20), (.045, 1.68, st[1]-.02), '#BFDDEC', faces='XZzYy'); box('yard', (.045, 1.60, st[1]-.18), (.047, 1.64, st[1]-.04), '#3F7FA8', faces='X') # the small notice beside it
     box('yard', (x1-.12, .0, st[1]), (x1+.02, .15, st[3]), '#8E8F92', faces='XY')
     # the painted stand-in behind the glass

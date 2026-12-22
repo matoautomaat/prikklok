@@ -31,7 +31,7 @@ export function createRestoHouse({ w, look, at }) {
   const ready = shapes(look).then(q => {
     map = q.map; order = q.order; if (gone) { map.dispose(); return; }
     const mine = (o, bare) => { const m = look.toon(o).clone(); if (!bare) m.map = map; own.push(m); return m; }; // our own copies: they go when the house goes
-    add('body', q.g.body, mine({ kind: 'plain', vertexColors: true, gloss: 1.5 }), true); add('shiny', q.g.shiny, mine({ kind: 'roof', vertexColors: true, gloss: 1.7 }), true);
+    add('body', q.g.body, mine({ kind: 'stone', vertexColors: true, gloss: 1.2 }), true); add('shiny', q.g.shiny, mine({ kind: 'roof', vertexColors: true, gloss: 1.7 }), true);
     lit = mine({ kind: 'plain', vertexColors: true, glow: 0.12 }); add('lit', q.g.lit, lit, true);
     add('leaves', q.g.leaves, mine({ kind: 'leaf', vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42 }), false); O.leaves.material.userData.whole = true;
     const pane = mine({ kind: 'roof', vertexColors: true, transparent: true, opacity: 0.20, side: THREE.DoubleSide, gloss: 2 }, true); pane.depthWrite = false; pane.userData.whole = true; add('glass', q.g.glass, pane, false, false).renderOrder = 3; see();

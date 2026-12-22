@@ -19,7 +19,7 @@ SCALE = 12.                                                                   # 
 R = np.random.default_rng(5); TAU = math.pi * 2; pi = math.pi
 hexc = lambda s: np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
 unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
-OAK, DARK, GOLD, PALE, INK, GREY, STEEL = '#cfc6b8', '#74432f', '#f0c890', '#f3d9ae', '#26272b', '#5b5f64', '#c9ced2'
+OAK, DARK, GOLD, PALE, INK, GREY, STEEL = '#d6cfc4', '#80604f', '#f0c890', '#f3d9ae', '#26272b', '#5b5f64', '#c9ced2'
 
 def rot(ax, a):
     c, s = math.cos(a), math.sin(a); m = np.eye(4); i, j = {'x': (1, 2), 'y': (2, 0), 'z': (0, 1)}[ax]; m[i, i] = m[j, j] = c; m[i, j] = -s; m[j, i] = s; return m
@@ -91,12 +91,12 @@ class Part:
         while y > y0 + 1e-6:
             q = max(y0, y - st); s.quad((a[0], y, a[1]), (b[0], y, b[1]), (b[0], q, b[1]), (a[0], q, a[1]), tile, (o, o + L), (0, (y - q) / k), col, n=(m, 1), both=both); y = q; o += 2.7
     def floor(s, x0, z0, x1, z1, y, tile='tile', col='#ffffff', step=1.2, hole=None):
-        st = REG[tile][5]; z = z0
+        st = REG[tile][5]; z = z0; o = 0
         while z < z1 - 1e-6:
-            e = min(z1, z + st); n = max(1, round((x1 - x0) / step)); xs = np.linspace(x0, x1, n + 1)
+            e = min(z1, z + st); o = R.uniform(0, 6) if tile == 'soil' else 0; n = max(1, round((x1 - x0) / step)); xs = np.linspace(x0, x1, n + 1)
             for a, b in zip(xs[:-1], xs[1:]):
                 if hole and a > hole[0] - .01 and b < hole[2] + .01 and z > hole[1] - .01 and e < hole[3] + .01: continue
-                s.quad((a, y, z), (b, y, z), (b, y, e), (a, y, e), tile, (a, b), (0, e - z), col)
+                s.quad((a, y, z), (b, y, z), (b, y, e), (a, y, e), tile, (a + o, b + o), (0, e - z), col)
             z = e
     def card(s, x, y, z, w, h, tile, yaw=0, lean=0, col='#ffffff', cross=1, base=0., u=(0, 1)):
         """leaves on a card that stands on (x, y, z); its light is that of the bush it belongs to: up and out"""
@@ -189,7 +189,7 @@ def bulbs(p, a, b, n, sag=.3, warm='#ffe2a4', r=.036, wire='#2a2a2c', first=.5):
     """a string with bulbs from a to b"""
     a, b = np.asarray(a, float), np.asarray(b, float); t = np.linspace(0, 1, max(5, n + 1)); X = a + (b - a) * t[:, None]; X[:, 1] -= sag * 4 * t * (1 - t); p.tube(X, .007, 3, col=wire)
     for i in range(n):
-        q = (i + first) / n; c = a + (b - a) * q; c[1] -= sag * 4 * q * (1 - q) + .05; p.lathe([[.014, .045], [.016, .015]], 5, col='#222225', at=c); p.ball(c - [0, .02, 0], (r, r * 1.2, r), 6, 4, col=warm, glow=1.)
+        q = (i + first) / n; c = a + (b - a) * q; c[1] -= sag * 4 * q * (1 - q) + .05; p.lathe([[.014, .045], [.016, .015]], 4, col='#222225', at=c); p.ball(c - [0, .02, 0], (r, r * 1.2, r), 6, 3, col=warm, glow=1.)
 def lamp(p, x, z, q):
     """a black square post with two round spots, one high, one low"""
     with p.at(x, 0, z, ry=q * pi / 2):
@@ -201,12 +201,12 @@ def beam(p, a, b, w=.16, h=.2, col=OAK, **k):
     a, b = np.asarray(a, float), np.asarray(b, float); d = b - a; L = np.linalg.norm(d); ry = math.atan2(d[0], d[2]); rx = -math.asin(d[1] / L)
     with p.at(*((a + b) / 2), ry=ry, rx=rx): p.box((0, 0, 0), (w, h, L), 'oak', col, b=.014, **k)
 def bar(p, c, lf):
-    V = Y['PAVILION']; x0, z0, x1, z1, top = V['bar']; cx0, cz0, cx1, cz1, ch = V['counter']; back = V['back']; X = x0 + .14; wall = '#c98f58'
+    V = Y['PAVILION']; x0, z0, x1, z1, top = V['bar']; cx0, cz0, cx1, cz1, ch = V['counter']; back = V['back']; X = x0 + .14; wall = '#fff0d8'
     for z in (z0 + .14, z1): p.box((X, top / 2 - .1, z), (.26, top - .2, .26), 'oak', OAK, b=.02, skip='yY')                     # heavy grey posts
     beam(p, (X, top - .13, z0 - .05), (X, top - .13, z1 + .1), .2, .26); beam(p, (X, 2.05, z0 + .2), (X, 2.75, z0 + .95), .13, .16); beam(p, (X, 2.05, z1 - .2), (X, 2.75, z1 - .95), .13, .16)
     for z in np.linspace(z0 + .5, z1 - .4, 5): beam(p, (x0 + .2, top - .14, z), (back, top - .22, z), .10, .16, '#d8a56c', skip='Y')                               # rafters
-    c.quad((x0 - .1, top - .05, z1), (back, top - .13, z1), (back, top - .13, z0 - .1), (x0 - .1, top - .05, z0 - .1), 'plank', (0, 3.2), (0, .87), '#b98350', n=(3, 5))              # the ceiling you see from below
-    p.boards((back, z1), (back, z0), .0, top - .1, col=wall, step=.9); p.boards((back - .02, z0 + .02), (x0 + .3, z0 + .02), 0, top - .1, col=wall, step=.9); p.boards((x0 + .3, z1 - .06), (back, z1 - .06), 0, top - .1, col=wall, step=.9)         # inside: golden planks
+    c.quad((x0 - .1, top - .05, z1), (back, top - .13, z1), (back, top - .13, z0 - .1), (x0 - .1, top - .05, z0 - .1), 'plank', (0, 3.2), (0, .87), '#e0b98c', n=(3, 5))              # the ceiling you see from below
+    p.boards((back, z1), (back, z0), .0, top - .1, col=wall, step=.9); p.boards((back + .06, z0 + .02), (x0 + .3, z0 + .02), 0, top - .1, col=wall, step=.9); p.boards((x0 + .3, z1 - .06), (back + .06, z1 - .06), 0, top - .1, col=wall, step=.9)         # inside: golden planks
     p.boards((x1, z0), (x1, z1), 0, top - .15, col=DARK, step=2.2); p.boards((x0 + .02, z0 - .02), (x1, z0 - .02), 0, top - .1, col='#a5836a', step=1.6)                          # outside
     p.floor(cx1, z0 + .05, back, z1 - .05, .012, 'oak', '#8d7a68', 1.2)
     # the counter: grey rough planks, a brown board with letters of light, a pale top
@@ -232,10 +232,10 @@ def lounge(p, c, lf):
     V = Y['PAVILION']; x0, z0, x1, z1, top = V['lounge']; X = x0 + .14; brown = DARK
     p.box((X, top / 2 - .1, z1 - .02), (.28, top - .2, .28), 'oak', OAK, b=.022, skip='yY'); p.box((x1 - .1, top / 2 - .1, z0 + .2), (.2, top - .2, .2), 'oak', OAK, skip='yY')
     beam(p, (X, top - .12, z0), (X, top - .12, z1 + .15), .2, .24); beam(p, (X, 1.95, z1 - .2), (X, 2.68, z1 - 1.0), .14, .17); beam(p, (X, 1.95, z0 + .16), (X, 2.68, z0 + .95), .14, .17); beam(p, (X + .16, 1.95, z1 - .02), (X + .95, 2.68, z1 - .02), .14, .17)
-    for x in np.linspace(x0 + 1.1, x1 - .5, 5): beam(p, (x, top - .13, z0 + .05), (x, top - .13, z1), .11, .18, '#a5683f', skip='Y')
+    for x in np.linspace(x0 + 1.1, x1 - .5, 5): beam(p, (x, top - .19, z0 + .05), (x, top - .19, z1), .11, .18, '#a5683f', skip='Y')
     p.boards((x1 - .02, z1), (X, z1), 0, top - .05, col=brown, step=.9); p.boards((x1 - .02, z0), (x1 - .02, z1), 0, top - .05, col=brown, step=.9); p.boards((X, z0 + .05), (x1, z0 + .05), 0, top - .05, col=brown, step=.9)
-    p.boards((x0 + .1, z1 + .06), (x1, z1 + .06), 0, top - .1, col='#8a5a42', step=2.2); p.boards((x1 + .02, z1 + .06), (x1 + .02, z0), 0, top - .1, col='#8a5a42', step=2.2)
-    c.quad((x0, top - .03, z1), (x1, top - .03, z1), (x1, top - .03, z0), (x0, top - .03, z0), 'plank', (0, 6.4), (0, .87), '#8a5334', n=(5, 4))
+    p.boards((x0 + .1, z1 + .06), (x1, z1 + .06), 0, top - .1, col='#97715b', step=2.2); p.boards((x1 + .02, z1 + .06), (x1 + .02, z0), 0, top - .1, col='#97715b', step=2.2)
+    c.quad((x0, top - .03, z1), (x1, top - .03, z1), (x1, top - .03, z0), (x0, top - .03, z0), 'plank', (0, 6.4), (0, .87), '#a8795a', n=(5, 4))
     c.quad((x0 - .35, top + .04, z0), (x1 + .2, top - .06, z0), (x1 + .2, top - .06, z1 + .3), (x0 - .35, top + .04, z1 + .3), 'plain', col='#6a6f76', n=(4, 3)); c.boards((x0 - .35, z0), (x0 - .35, z1 + .3), top - .14, top + .04, 'oak', '#8d8377', both=True); c.boards((x0 - .35, z1 + .3), (x1 + .2, z1 + .3), top - .16, top + .0, 'oak', '#8d8377', both=True)
     # bamboo behind the sofa, in a planter clad with canes
     a0, b0, a1, b1, ph = V['planter']; p.quad((a1, ph, b0), (a0, ph, b0), (a0, 0, b0), (a1, 0, b0), 'cane', (0, a1 - a0), (0, .55), n=(4, 1)); p.quad((a0, ph, b0), (a0, ph, b1), (a0, 0, b1), (a0, 0, b0), 'cane', (1, 1 + b1 - b0), (0, .55)); p.quad((a1, ph, b1), (a1, ph, b0), (a1, 0, b0), (a1, 0, b1), 'cane', (2, 2 + b1 - b0), (0, .55)); p.quad((a0, ph - .05, b0), (a1, ph - .05, b0), (a1, ph - .05, b1), (a0, ph - .05, b1), 'soil', (0, a1 - a0), (0, .28))
@@ -284,7 +284,7 @@ def pond(p, lf):
     for z in np.linspace(b0 + .1, b1 - .1, 3): p.box(((a0 + a1) / 2, h / 2 - .03, z), (a1 - a0 - .06, h - .06, .09), 'oak', '#8f8b80', skip='yY')
 
 # ================================================================ what grows
-def hedge(p, lf, x0, z0, x1, z1, h, step=.75, sprigs=1.4):
+def hedge(p, lf, x0, z0, x1, z1, h, step=1.05, sprigs=1.6):
     """clipped tight: straight, only a breath uneven; loose twigs on its edge"""
     lx, lz = x1 - x0, z1 - z0; along = lx > lz; L = max(lx, lz); w = min(lx, lz); n = max(2, round(L / step)); u = np.linspace(0, L, n + 1); prof = [(0, 0), (-.03, h * .5), (.0, h - .16), (.10, h), (w / 2, h + .02), (w - .10, h), (w, h - .16), (w + .03, h * .5), (w, 0)]; nr = [(-1, .1), (-1, .1), (-1, .35), (-.5, 1), (0, 1), (.5, 1), (1, .35), (1, .1), (1, .1)]; run = np.r_[0, np.cumsum(np.linalg.norm(np.diff(np.array(prof), axis=0), axis=1))]; V, N, U, C = [], [], [], []
     j = R.normal(0, .035, (n + 1, len(prof), 2)); P = lambda a, b, y: (x0 + a, y, z0 + b) if along else (x0 + b, y, z0 + a); mv_ = REG['hedge'][5]
@@ -343,13 +343,13 @@ def toys(p, mat, seat):
     for s in (-1, 1): seat.tube([(s * .19, 0, 0), (s * .21, -top + .50, 0)], .012, 4, col='#e9dcc0')
     # the slide: ladder, platform, a yellow gutter that runs out flat
     x, z, yaw = g['slide']['at']; h = g['slide']['h']
-    with p.at(x, 0, z, ry=yaw):
+    with p.at(x, 0, z, ry=yaw), p.at(0, 0, .62):                               # 0 = the edge where you sit down
         for s in (-1, 1):
             p.tube([(s * .27, 0, -1.55), (s * .27, h + .55, -1.02)], .032, 6, col='#3b86c9', cap=True); p.tube([(s * .27, 0, -.55), (s * .27, h + .55, -.62)], .032, 6, col='#3b86c9', cap=True); p.tube([(s * .27, h + .55, -1.02), (s * .27, h + .55, -.62), (s * .27, h + .1, -.35)], .032, 6, col='#3b86c9')
         for i in range(5): t = (i + .7) / 5.4; p.box((0, h * t, -1.55 + .43 * t * h / h), (.54, .035, .09), 'plain', '#e9ecee')
-        p.box((0, h - .02, -.83), (.56, .04, .46), 'plain', '#e9ecee'); t = np.linspace(0, 1, 9); Z = -.62 + 2.75 * t; YY = (h - .02) * (1 - t) ** 1.25 * (1 - .12 * np.sin(t * pi)) + .26 * t ** .7 * (1 - .25 * t); K = [(-.27, .16), (-.25, .02), (0, 0), (.25, .02), (.27, .16)]; V = np.array([[a, y + b, q] for y, q in zip(YY, Z) for a, b in K]); n = 5; F = [f for i in range(8) for k in range(4) for f in ([i * n + k, i * n + k + 1, (i + 1) * n + k + 1], [i * n + k, (i + 1) * n + k + 1, (i + 1) * n + k])]; N = np.tile([[1, .3, .3], [.4, 1, .4], [0, 1, .4], [-.4, 1, .4], [-1, .3, .3]], (9, 1)); U = uv('plain', np.tile(np.linspace(0, 1, 5), 9), np.repeat(t, 5))
+        p.box((0, h - .02, -.83), (.56, .04, .46), 'plain', '#e9ecee'); t = np.linspace(0, 1, 9); Z = -.62 + 2.75 * t; YY = (h - .02) * (1 - t) ** 1.25 * (1 - .12 * np.sin(t * pi)) + .44 * t ** .7 * (1 - .25 * t); K = [(-.27, .16), (-.25, .02), (0, 0), (.25, .02), (.27, .16)]; V = np.array([[a, y + b, q] for y, q in zip(YY, Z) for a, b in K]); n = 5; F = [f for i in range(8) for k in range(4) for f in ([i * n + k, i * n + k + 1, (i + 1) * n + k + 1], [i * n + k, (i + 1) * n + k + 1, (i + 1) * n + k])]; N = np.tile([[1, .3, .3], [.4, 1, .4], [0, 1, .4], [-.4, 1, .4], [-1, .3, .3]], (9, 1)); U = uv('plain', np.tile(np.linspace(0, 1, 5), 9), np.repeat(t, 5))
         p.put(V, N, U, F, '#ffc93a'); p.put(V - [0, .015, 0], -N, U, F, '#d99a1f')
-        for s in (-1, 1): p.tube([(s * .2, 0, 1.75), (s * .2, .22, 1.75)], .025, 5, col='#3b86c9')
+        for s in (-1, 1): p.tube([(s * .2, 0, 1.75), (s * .2, .36, 1.75)], .025, 5, col='#3b86c9')
     # table tennis
     x, z, yaw = g['pingpong']['at']
     with p.at(x, 0, z, ry=yaw):
@@ -359,8 +359,8 @@ def toys(p, mat, seat):
         for s, c in ((-1, '#d23b30'), (1, '#26262a')): p.lathe([[0, .012], [.078, .012], [.08, 0]], 10, 'plain', c, (s * 1.1, .765, s * .35)); p.box((s * 1.1, .772, s * .35 + .12), (.028, .02, .10), 'plain', '#dcb27c')
         p.ball((.35, .785, -.2), .02, 6, 4, col='#ffffff')
     x, z, yaw = g['basket']['at']
-    with p.at(x, 0, z, ry=yaw):
-        p.box((0, .06, -.35), (.8, .12, .6), 'plain', '#2d3036', b=.03); p.tube([(0, .1, -.3), (0, 2.75, -.22)], .045, 7, col='#3d4147'); p.box((0, 2.95, -.05), (1.12, .75, .035), 'plain', '#ffffff', b=.01); [p.box((0, 2.87 + b, -.029), (.46, .03, .006), 'plain', '#d23b30', skip='z') for b in (-.16, .16)]; [p.box((a, 2.87, -.029), (.03, .35, .006), 'plain', '#d23b30', skip='z') for a in (-.215, .215)]
+    with p.at(x, g['basket']['ring'] - 2.66, z, ry=yaw), p.at(0, 0, g['basket']['out'] - .24):
+        p.box((0, .12, -.35), (.8, .12, .6), 'plain', '#2d3036', b=.03); p.tube([(0, .1, -.3), (0, 2.75, -.22)], .045, 7, col='#3d4147'); p.box((0, 2.95, -.05), (1.12, .75, .035), 'plain', '#ffffff', b=.01); [p.box((0, 2.87 + b, -.029), (.46, .03, .006), 'plain', '#d23b30', skip='z') for b in (-.16, .16)]; [p.box((a, 2.87, -.029), (.03, .35, .006), 'plain', '#d23b30', skip='z') for a in (-.215, .215)]
         p.tube([(math.sin(a) * .225, 2.66, .24 + math.cos(a) * .225) for a in np.linspace(0, TAU, 13)], .013, 4, col='#f0642a'); p.box((0, 2.66, -.0), (.1, .03, .06), 'plain', '#f0642a')
 def koi():
     """one fish, 1 long, from above; the tail and side fins lie flat"""
@@ -390,12 +390,12 @@ def build():
     for x, z, k, s in ((-18.5, 9.95, 'palm', 1.1), (-13.6, 9.95, 'hosta', .9), (-9.6, 9.95, 'palm', .9), (-6.75, 10.35, 'tuft', 1.), (-12.9, 18.1, 'bamboo', 1.), (-6.7, 20.4, 'palm', 1.2), (-18.6, 15.9, 'tuft', 1.)): pot(east, leaves, x, z, k, s)
     for i, (a, b, c, d, h, leaf) in enumerate(Y['HEDGES']):
         if leaf != 'green': continue
-        if i == 0: m = -19.; hedge(west, leaves, a, b, m, d, h); hedge(east, leaves, m, b, c, d, h)
+        if c - a > 40: m = -19.; hedge(west, leaves, a, b, m, d, h); hedge(east, leaves, m, b, c, d, h)
         else: hedge(west if a < -19 else east, leaves, a, b, c, d, h)
     toys(west, mat, seat)
     for i, (x, z) in enumerate(Y['STEPS']): west.lathe([[0, .035], [.26, .035], [.30, .015], [.31, -.05]], 8, 'plain', '#b9bdb6', (x, 0, z), squash=(1, .82 + .1 * (i % 2)))
     for k, x, z, h in Y['TREES']: tree(west if x < -19 else east, leaves, k, x, z, h)
-    b0, b1 = G['beds']; bed(west, leaves, b0[0], b0[1], b0[2] - .1, b0[3] - .3, 74, ['hosta', 'tuft', 'bloom', 'palm', 'twig', 'bloom']); bed(east, leaves, .3, 11.3, 14.6, 20.6, 60, ['hosta', 'tuft', 'twig', 'twig', 'bloom', 'palm']); bed(west, leaves, -44.2, 3.2, -30.4, 4.6, 26, ['hosta', 'bloom', 'twig', 'tuft']); bed(west, leaves, -20.6, 15.4, -19.1, 20.8, 22, ['hosta', 'tuft', 'bloom', 'palm']); bed(west, leaves, -20.7, 9.4, -19.1, 12.9, 12, ['hosta', 'tuft', 'palm', 'bloom']); bed(west, leaves, -44.2, 19.9, -21, 20.9, 46, ['bloom', 'hosta', 'tuft', 'twig'], size=.85)
+    b0, b1 = G['beds']; bed(west, leaves, b0[0], b0[1], b0[2] - .1, b0[3] - .3, 150, ['hosta', 'tuft', 'bloom', 'palm', 'twig', 'bloom', 'hosta'], size=1.15); bed(east, leaves, .3, 11.3, 14.6, 20.6, 90, ['hosta', 'tuft', 'twig', 'twig', 'bloom', 'palm']); bed(west, leaves, -44.2, 3.2, -30.4, 4.6, 26, ['hosta', 'bloom', 'twig', 'tuft']); bed(west, leaves, -20.6, 15.4, -19.1, 20.8, 22, ['hosta', 'tuft', 'bloom', 'palm']); bed(west, leaves, -20.7, 9.4, -19.1, 12.9, 12, ['hosta', 'tuft', 'palm', 'bloom']); bed(west, leaves, -44.2, 19.9, -21, 20.9, 46, ['bloom', 'hosta', 'tuft', 'twig'], size=.85)
     for x, z, r in ((-28, 7.4, .85), (-25.6, 5, 1.0), (-19.4, 6.4, .8), (-17.4, 4.6, .7), (-21.4, 4.2, .9), (5.6, 18.6, .9), (10.8, 17.4, 1.1), (12.6, 14, .9), (-40.6, 4, .7)): crown(west if x < -16 else east, leaves, (x, r * .8, z), (r, r * .85, r), 8, 5, 22, size=.75, col='#f2f8e0')
     return east, west, cover, leaves, mat, seat
 def far():

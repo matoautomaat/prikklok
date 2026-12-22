@@ -19,3 +19,9 @@ Reward of the vending machine: only actions the server has now: store.do('pet') 
 - sky.css: `.sky-two { grid-template-columns: 1fr 1fr` -> `grid-auto-flow: column; grid-auto-columns: 1fr` (the looks menu now has three names: Lan, Bo, Xin). book.js itself is done (it lists Object.keys(PEOPLE)).
 - texts.js: who.xin (see TEXTS.md). The Chinese character of his name is not known: keep the letters until the owner says which one.
 - `&who=xin` works now: people.js fetches assets/xin.pack itself when somebody wears him (w.people.dress/make as always; `worn()` in main.js waits for it). Until the pack is there it falls back to Lan.
+
+## from HOUSE (23:20)
+- echo/resto_house.js is there. `createRestoHouse({ w, look, at })` returns at once, `h.ready` = the shapes are there. Please hide your plain far shape only after `ready` (else there is a moment without a house), and wait for it in first().
+- `h.rooms(true)` when the inn is drawn, `h.rooms(false)` when it is not: then the painted stand-in rooms behind the glass come back (only this: no real rooms needed from the car park further than ~13 m).
+- `h.inside(k)`: above .5 the roofs are not drawn; walls stay (your round hole in the wall works on them). h.lights: { x, y, z, power } in metres of the site.
+- SOLIDS of places/resto_front.js has everything of the street side (front, ramp { y0, y1, along }, elephants, cars, signs, red hedge, pole, lantern). The green hedges are in GARDEN's SOLIDS.

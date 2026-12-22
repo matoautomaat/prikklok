@@ -66,7 +66,7 @@ def p_cane(h, w):                                                             # 
     for s in range(3): k = r.uniform(0, h, n)[i]; q = np.abs(y - k); g = mix(g, g * .55, sm(3, 1, q) * .8); g = mix(g, hexc('#fff3cf'), sm(6, 4, q) * sm(2, 3.4, q) * .4)
     return np.clip(mix(g, hexc('#2f2214'), sm(.86, 1.0, np.abs(f))), 0, 1)
 @paint
-def p_soil(h, w): g = flat(h, w, 91, ('#3d2c22', '#573f2e', '#70533b', '#8b6a4a'), 26, 1.0, ((16, 7, 120), (8, 4, 160)), .10); return np.clip(mix(g, hexc('#5f7a38'), sm(.5, .9, fbm(h, w, 50, 92, 4)) * .5), 0, 1)
+def p_soil(h, w): g = flat(h, w, 91, ('#3f3026', '#4e3b2d', '#5f4935', '#765c43'), 14, 1.0, ((16, 7, 120), (8, 4, 160)), .10); return np.clip(mix(g, hexc('#5f7a38'), sm(.5, .9, fbm(h, w, 50, 92, 4)) * .5), 0, 1)
 # ---------------------------------------------------------------- single pictures; a fourth channel = see-through
 def font(size): return ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf', size)
 @paint
@@ -94,7 +94,7 @@ def p_fridge(h, w):                                                           # 
 @paint
 def p_plain(h, w): return flat(h, w, 141, ('#e6e4e0', '#f1efeb', '#fbfaf7'), 60, 1.5, ((40, 14, 40), (18, 7, 70)), .015)
 @paint
-def p_cloth(h, w): v = fbm(h, w, 60, 151, 4, .6); k = np.gradient(blur(v, 4)); g = flat(h, w, 152, ('#e4e1d9', '#f0ede6', '#fbf9f4'), 70, 1.0, ((44, 16, 30), (20, 8, 60)), .012); return np.clip(g * (1 + np.clip(-k[0] * 5 - k[1] * 3, -.12, .08))[..., None], 0, 1)
+def p_cloth(h, w): v = fbm(h, w, 60, 151, 4, .6); k = np.gradient(blur(v, 4)); g = flat(h, w, 152, ('#efece5', '#f4f1eb', '#fbf9f4'), 70, 1.0, ((44, 16, 30), (20, 8, 60)), .012); return np.clip(g * (1 + np.clip(-k[0] * 1.6 - k[1] * 1, -.05, .04))[..., None], 0, 1)
 @paint
 def p_fur(h, w): return brush(ramp(.6 + .2 * fbm(h, w, 20, 161, 3), ('#c9c7c6', '#eceae8', '#ffffff')), [(14, 3, 260), (9, 2, 400)], 162, True, 1.57, .06, .5)
 def ink(w, h, k=4): im = Image.new('RGBA', (w * k, h * k), (0, 0, 0, 0)); return im, ImageDraw.Draw(im)
@@ -113,7 +113,7 @@ tone = lambda r, t, cols=GREENS, j=.09: ramp(np.array([[np.clip(t + r.normal(0, 
 @paint
 def p_bamboo(h, w):                                                           # a spray of narrow leaves, stem at the bottom
     r = np.random.default_rng(171); im, d = ink(w, h); k = 4; d.line([(w * k * .5, h * k), (w * k * .52, h * k * .3)], fill=(116, 132, 58, 255), width=9)
-    for i in range(46): t = i / 46; y = h * k * (.92 - .70 * r.random()); x = w * k * (.5 + .04 * r.normal()); a = -math.pi / 2 + r.choice([-1, 1]) * r.uniform(.25, 1.75); blade(d, x, y, a, r.uniform(150, 330), r.uniform(26, 40), tone(r, .22 + .62 * t))
+    for i in range(46): t = i / 46; y = h * k * (.92 - .70 * r.random()); x = w * k * (.5 + .04 * r.normal()); a = -math.pi / 2 + r.choice([-1, 1]) * r.uniform(.25, 1.75); blade(d, x, y, a, r.uniform(150, 330), r.uniform(26, 40), tone(r, .42 + .5 * t, ('#2c5a2a', '#4a8234', '#74a840', '#a2c958', '#cfe486')))
     return small(im, h, w)
 @paint
 def p_palm(h, w):                                                             # half a fan: many stiff fingers from the bottom middle
@@ -163,7 +163,7 @@ def p_net(h, w): y, x = xy(h, w); a, b = np.abs(((x + y) / 16) % 1 - .5), np.abs
 @paint
 def p_panda(h, w):                                                            # the face of a toy: patches, eyes, nose
     y, x = xy(h, w); u, v = x / w * 2 - 1, y / h * 2 - 1; g = brush(ramp(.8 + .1 * fbm(h, w, 20, 251, 3), ('#dedbd6', '#f6f4f0', '#ffffff')), [(12, 3, 200)], 252, False, 1.57, .03, .5); k = hexc('#1d1c20')
-    for s in (-1, 1): a = (u - s * .40) * .86 + s * (v + .02) * .5; b = (v + .02) * .86 - s * (u - s * .40) * .5; g = mix(g, k, sm(1.1, .85, np.hypot(a / .20, b / .27))); g = mix(g, hexc('#fff'+'fff'), sm(1.2, .7, np.hypot((u - s * .36 + .03) / .045, (v + .06) / .045)))
+    for s in (-1, 1): a = (u - s * .40) * .86 - s * (v + .02) * .5; b = (v + .02) * .86 + s * (u - s * .40) * .5; g = mix(g, k, sm(1.1, .85, np.hypot(a / .20, b / .27))); g = mix(g, hexc('#fff'+'fff'), sm(1.2, .7, np.hypot((u - s * .36 + .03) / .045, (v + .06) / .045)))
     g = mix(g, k, sm(1.1, .8, np.hypot(u / .13, (v - .30) / .085))); g = mix(g, k, sm(.05, .02, np.abs(np.hypot(u, (v - .36) * 1.4) - .17)) * (v > .42) * .8); return np.clip(g, 0, 1)
 @paint
 def p_koi(h, w):                                                              # four fish from above, nose left, one under the other
@@ -181,4 +181,4 @@ def sheet(names=None):
     return Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('uint8'))
 if __name__ == '__main__':
     out = os.environ.get('OUT'); im = sheet(sys.argv[1:]); dst = f'{out}/sheet.png' if out else os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'web', 'sky', 'assets', 'resto_garden.webp')
-    im.save(dst) if out else im.save(dst, 'WEBP', quality=80, method=6, exact=True, alpha_quality=80); print(dst, im.size, os.path.getsize(dst) // 1000, 'kB')
+    im.save(dst) if out else im.save(dst, 'WEBP', quality=68, method=6, exact=False, alpha_quality=50); print(dst, im.size, os.path.getsize(dst) // 1000, 'kB')

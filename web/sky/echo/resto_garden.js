@@ -38,9 +38,9 @@ export const SOLIDS = (() => {
   for (const [x, z] of LAMPS) out.push(cyl(x, z, 0.1, 1));
   for (const [kind, x, z, h] of TREES) out.push(cyl(x, z, { palm: 0.16, round: 0.2, column: 0.7, conifer: 0.9 }[kind], h * 0.6));
   { const [x, z] = T.at; out.push({ ...cyl(x, z, T.r + 0.3, T.y, 0.12), name: 'trampoline' }); }
-  { const [x, z, yaw] = S.at, up = place(x, z, yaw, 0, -0.85), mid = place(x, z, yaw, 0, 0.6), out_ = place(x, z, yaw, 0, 1.75); out.push({ kind: 'box', x: up[0], z: up[1], hx: 0.3, hz: 0.26, yaw, y: S.h, h: S.h }, { kind: 'box', x: mid[0], z: mid[1], hx: 0.28, hz: 0.6, yaw, y: 0.7, h: 0.7 }, { kind: 'box', x: out_[0], z: out_[1], hx: 0.28, hz: 0.4, yaw, y: 0.3, h: 0.3 }); }
+  { const [x, z, yaw] = S.at, up = place(x, z, yaw, 0, -0.23), mid = place(x, z, yaw, 0, 1.2), out_ = place(x, z, yaw, 0, 2.37); out.push({ kind: 'box', x: up[0], z: up[1], hx: 0.3, hz: 0.26, yaw, y: S.h, h: S.h }, { kind: 'box', x: mid[0], z: mid[1], hx: 0.28, hz: 0.6, yaw, y: 0.7, h: 0.7 }, { kind: 'box', x: out_[0], z: out_[1], hx: 0.28, hz: 0.4, yaw, y: 0.3, h: 0.3 }); }
   { const [x, z, yaw] = PLAY.pingpong.at; out.push({ kind: 'box', x, z, hx: 1.37, hz: 0.76, yaw, y: 0.76, h: 0.76 }); }
-  { const [x, z, yaw] = PLAY.basket.at, p = place(x, z, yaw, 0, -0.3); out.push(cyl(p[0], p[1], 0.3, 2.7)); }
+  { const [x, z, yaw] = PLAY.basket.at, p = place(x, z, yaw, 0, 0.03); out.push(cyl(p[0], p[1], 0.3, 2.7)); }
   { const [x, z, yaw] = W.at; for (const s of [-1, 1]) for (const b of [-1, 1]) { const p = place(x, z, yaw, s * (W.half + 0.86), b * 0.85); out.push(cyl(p[0], p[1], 0.09, 1.2)); } }
   return out;
 })();
@@ -77,10 +77,10 @@ function water(look, U) {
       float h(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5); } float n(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
       void main() { float t = skTime; vec2 q = p.xz; float a = n(q * 1.5 + vec2(t * 0.22, -t * 0.16)), b = n(q * 2.7 - vec2(t * 0.26, t * 0.2)), r = length(q - spout), ring = sin(r * 16.0 - t * 7.0) * exp(-r * 1.5);
         vec3 N = normalize(vec3((a - 0.5) * 0.34 + ring * 0.25, 1.0, (b - 0.5) * 0.34 + ring * 0.2)), v = normalize(cameraPosition - w); float fr = pow(1.0 - clamp(dot(v, N), 0.0, 1.0), 3.0); vec3 s = reflect(-v, N);
-        vec3 c = mix(vec3(0.030, 0.105, 0.085), vec3(0.075, 0.20, 0.15), a * 0.6 + b * 0.4) * (0.55 + 0.6 * skSunCol); float net = 1.0 - smoothstep(0.0, 0.06, abs(a - b + (n(q * 5.0) - 0.5) * 0.2)); c += net * vec3(0.05, 0.10, 0.07) * skSunCol;
-        c = mix(c, skUp * 0.95, clamp(fr * 0.62 + 0.05, 0.0, 0.7)); c += skSunCol * smoothstep(0.965, 0.995, dot(s, skSun)) * 1.3 + vec3(1.0, 0.72, 0.38) * gLamp * 0.05 * smoothstep(0.55, 0.8, a) * smoothstep(0.45, 0.7, b);
+        vec3 c = mix(vec3(0.016, 0.070, 0.050), vec3(0.045, 0.135, 0.085), a * 0.6 + b * 0.4) * (0.55 + 0.6 * skSunCol); float net = 1.0 - smoothstep(0.0, 0.06, abs(a - b + (n(q * 5.0) - 0.5) * 0.2)); c += net * vec3(0.03, 0.07, 0.045) * skSunCol;
+        c = mix(c, skUp * 0.95, clamp(fr * 0.6 + 0.02, 0.0, 0.62)); c += skSunCol * smoothstep(0.965, 0.995, dot(s, skSun)) * 1.3 + vec3(1.0, 0.72, 0.38) * gLamp * 0.05 * smoothstep(0.55, 0.8, a) * smoothstep(0.45, 0.7, b);
         vec2 o = half2.zw - abs(q - half2.xy); float edge = min(o.x, o.y) + (b - 0.5) * 0.05, foam = max(1.0 - smoothstep(0.02, 0.05, edge), (1.0 - smoothstep(0.10, 0.2, r + (b - 0.5) * 0.16)) * 0.9); foam = max(foam, smoothstep(0.75, 0.95, ring) * 0.5); c = mix(c, vec3(0.86, 0.95, 0.92) * (0.35 + 0.65 * skSunCol), foam * 0.7);
-        gl_FragColor = vec4(skFog(c, w), mix(0.72, 0.95, clamp(fr + foam, 0.0, 1.0))); ${look.glsl.end} }` });
+        gl_FragColor = vec4(skFog(c, w), mix(0.46, 0.92, clamp(fr + foam, 0.0, 1.0))); ${look.glsl.end} }` });
   const o = new THREE.Mesh(g, m); o.renderOrder = 2; o.name = 'garden:water'; return o;
 }
 
@@ -121,11 +121,12 @@ export function createRestoGarden({ w, look, at }) {
     O.far.visible = !near; O.east.visible = O.cover.visible = O.leaves.visible = near; O.west.visible = lawn; O.mat.visible = O.seat.visible = lawn && toys; O.koi.visible = O.water.visible = near && pond;
   }
   function hang() { if (!O.seat) return; swung = false; for (let i = 0; i < 2; i++) { const [x, z] = place(sx, sz, syaw, i ? half : -half, 0); M.makeRotationY(syaw).multiply(new THREE.Matrix4().makeRotationX(-turn[i])).setPosition(x, PLAY.swing.top - 0.05, z); O.seat.setMatrixAt(i, M); } O.seat.instanceMatrix.needsUpdate = true; }
+  const fish = { fish: [], feed: (...a) => koi?.feed(...a), shy: (...a) => koi?.shy(...a) };
   const api = {
     group, ready, solids: SOLIDS, seats: SEATS, lights: LIGHTS,
     swings: [0, 1].map(i => { const [x, z] = place(sx, sz, syaw, i ? half : -half, 0); return { at: { x, y: 0.48, z }, top: PLAY.swing.top - 0.05, yaw: syaw, get angle() { return turn[i]; }, set(a) { if (a !== turn[i]) { turn[i] = a; swung = true; } } }; }),
     mat(m = 0) { if (!rest || Math.abs(m - depth) < 1e-4) return; depth = m; const p = O.mat.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.min(1, Math.hypot(rest[i * 3], rest[i * 3 + 2]) / T.r); p.array[i * 3 + 1] = rest[i * 3 + 1] - m * (1 - r * r) * (1 - 0.35 * r); } p.needsUpdate = true; },
-    koi: { fish: [], feed: (...a) => koi?.feed(...a), shy: (...a) => koi?.shy(...a) },
+    koi: fish, fish,
     inside(k) { indoors = +k || 0; },
     update(dt, cam, night = 0) {
       const x = me.x - at.x, z = me.z - at.z; site.x = x * cos - z * sin; site.y = me.y - at.y; site.z = x * sin + z * cos; U.gMe.value.copy(me); U.gLamp.value = 0.42 + 1.0 * clamp(night);
