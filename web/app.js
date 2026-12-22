@@ -674,7 +674,6 @@ async function busy(btn, fn) {
 const quiet = p => p.catch(() => {});
 
 const ICONS = {
-  duo: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="7" width="10" height="13" rx="2"/><path d="M8 4h11a2 2 0 0 1 2 2v11h-4"/><circle cx="8" cy="13.5" r="2"/></svg>',
   wok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.500h15a7.500 7.500 0 0 1-15 0z"/><path d="M17.500 13.500l4.500-2.500"/><path d="M10 9.500c-2.500-1.500-2-4 0-6.500.3 1.600 2.700 2.300 2.700 4.400 0 1-.6 1.700-1.400 2.100"/></svg>',
   rush: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="2"/><path d="M5 11l4-3.5 4.5 1.5 2 4 3.5 1"/><path d="M11.5 9l-2 5 4 2.5-1 5"/><path d="M9.5 14l-2.5 3.5H3.5"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
@@ -1406,10 +1405,8 @@ function route() {
   if (!S.me) return;
   if (location.hash === '#rush' && playsRush()) { openRush(); return; }
   if (Rush.game) Rush.game.close(); // the back button while playing
-  if (location.hash === '#wok' && playsRush()) { openWok(); return; }
+  if (location.hash === '#wok' && Wok.shown && playsRush()) { openWok(); return; }
   if (Wok.game) Wok.game.close();
-  if (location.hash === '#duo' && playsRush()) { openDuo(); return; }
-  if (Duo.game) Duo.game.close();
   const tabs = tabsFor().map(t => t[0]);
   let v = location.hash.replace('#', ''), tab = v;
   const member = v.match(/^team\/([0-9a-f-]{36})$/);
@@ -1680,7 +1677,7 @@ async function viewStart(el, current) {
       </section>
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         ${quizCard(quiz)}
-        ${rushButton()}${wokButton()}${duoButton()}
+        ${rushButton()}${wokButton()}
         ${avatarCta()}
         <div class="stats">
           <div class="stat"><span class="v">${fmt.dur(planned)}</span><span class="k">${T('Ingepland deze week', '本周排班', 'Beosztva ezen a héten', 'Prévu cette semaine')}</span></div>
@@ -1715,7 +1712,7 @@ async function viewClock(el, current) {
       ${punchCard()}
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         ${quizCard(quiz)}
-        ${rushButton()}${wokButton()}${duoButton()}
+        ${rushButton()}${wokButton()}
         ${avatarCta()}
         <div class="stats stats-3">
           <div class="stat"><span class="v">${fmt.dur(weekMins)}</span><span class="k">${T('Gewerkt deze week', '本周工时', 'Ledolgozva ezen a héten', 'Travaillé cette semaine')}</span></div>
@@ -3980,9 +3977,10 @@ async function openRush() {
 // computer, or with colleagues. Full screen at #wok. Coins, clothes and best
 // times stay on this device. For playing together the phones talk through
 // Supabase Realtime; nothing is written to the database.
-const Wok = { game: null, opening: false };
+// Hidden since 22-12-2026 (owner's wish): no button, and #wok opens nothing. Set shown to true to bring it back.
+const Wok = { game: null, opening: false, shown: false };
 function wokButton() {
-  if (!playsRush()) return '';
+  if (!Wok.shown || !playsRush()) return '';
   return `<button type="button" class="rank-game wok-game" data-go="wok">
       <span class="remind-icon" aria-hidden="true">${ICONS.wok}</span>
       <span class="rank-quiz-text"><strong>Wok Wars</strong><span>${T('Klim als eerste naar de top van de berg, alleen of samen met collega’s.', '第一个爬上山顶，一个人玩或和同事一起玩。', 'Érj fel elsőként a hegy csúcsára, egyedül vagy a kollégákkal.', 'Grimpe le premier au sommet de la montagne, seul ou avec des collègues.')}</span></span>
@@ -4018,45 +4016,6 @@ async function openWok() {
     done();
   } finally {
     Wok.opening = false;
-  }
-}
-
-/* --------------------------------------------------------- Dim Sum Duo */
-
-// The calm one (web/duo): match pairs of dishes until the table is empty. No
-// score and nothing on the server; best times stay on this phone.
-const Duo = { game: null, opening: false };
-function duoButton() {
-  if (!playsRush()) return '';
-  return `<button type="button" class="rank-game duo-game" data-go="duo">
-      <span class="remind-icon" aria-hidden="true">${ICONS.duo}</span>
-      <span class="rank-quiz-text"><strong>Dim Sum Duo</strong><span>${T('Even rust: zoek de paren en maak de tafel leeg.', '放松一下：找出成对的点心，清空桌子。', 'Egy kis pihenés: keresd a párokat, és ürítsd ki az asztalt.', 'Une petite pause : trouve les paires et vide la table.')}</span></span>
-      <span class="pill accent">${T('Spelen', '开始', 'Játék', 'Jouer')}</span></button>`;
-}
-async function openDuo() {
-  if (Duo.game || Duo.opening) return;
-  Duo.opening = true;
-  stopPolling();
-  const back = S.view || tabsFor()[0][0];
-  const root = document.createElement('div');
-  root.id = 'duo-root';
-  document.body.appendChild(root);
-  document.documentElement.classList.add('rush-open');
-  const done = () => {
-    Duo.game = null;
-    root.remove();
-    document.documentElement.classList.remove('rush-open');
-    if (location.hash === '#duo') location.replace('#' + back); // so the back button does not open it again
-  };
-  try {
-    const mod = await import('./duo/main.js');
-    Duo.game = await mod.start({ root, lang: ui(), me: { id: S.me.id }, onExit: done });
-    if (location.hash !== '#duo') Duo.game.close(); // left while it was loading
-  } catch (e) {
-    toast(T('Het spel kon niet starten. Probeer het later opnieuw.', '游戏无法启动，请稍后再试。', 'A játék nem tudott elindulni. Próbáld újra később.', 'Le jeu n’a pas pu démarrer. Réessaie plus tard.'), 'error');
-    done();
-  } finally {
-    Duo.opening = false;
   }
 }
 
@@ -4120,7 +4079,7 @@ async function viewRanking(el, current) {
       </div>
     </div>
     ${rankQuizButton(quiz)}
-    ${rushButton()}${wokButton()}${duoButton()}
+    ${rushButton()}${wokButton()}
     ${me ? `<p class="hint info">${T(`Jij staat <strong>${me.rank}e</strong> van ${ranked.length}${mode === 'month' ? ` in ${month}` : ''}, met ${me[key]} XP.`, `你${mode === 'month' ? `在${month}` : ''}排第 <strong>${me.rank}</strong>（共 ${ranked.length} 人），有 ${me[key]} XP。`, `${ranked.length} ember közül <strong>${me.rank}.</strong> vagy${mode === 'month' ? ` ${month} hónapban` : ''}, ${me[key]} XP-vel.`, `Tu es <strong>${me.rank}e</strong> sur ${ranked.length}${mode === 'month' ? ` en ${month}` : ''}, avec ${me[key]} XP.`)}${above && above[key] > me[key] ? T(` Nog ${above[key] - me[key] + 1} XP om ${esc(above.name)} in te halen.`, `再得 ${above[key] - me[key] + 1} XP 就能超过 ${esc(above.name)}。`, ` Még ${above[key] - me[key] + 1} XP kell, hogy megelőzd őt: ${esc(above.name)}.`, ` Encore ${above[key] - me[key] + 1} XP pour dépasser ${esc(above.name)}.`) : ''}</p>` : ''}
     ${anyXp ? `<section class="card podium" aria-label="${T('Top drie', '前三名', 'Első három', 'Top trois')}">${spot(ranked[1], 2)}${spot(ranked[0], 1)}${spot(ranked[2], 3)}</section>`
       : `<p class="empty">${mode === 'month' ? T(`Nog niemand heeft XP in ${month}. Wie als eerste werkt, staat bovenaan.`, `${month}还没有人有 XP。先上班的人排第一。`, `${month} hónapban még senkinek nincs XP-je. Aki elsőként dolgozik, az lesz az élen.`, `Personne n’a encore d’XP en ${month}. Le premier à travailler sera en tête.`) : T('Nog niemand heeft XP. Wie als eerste werkt, staat bovenaan.', '还没有人有 XP。先上班的人排第一。', 'Még senkinek nincs XP-je. Aki elsőként dolgozik, az lesz az élen.', 'Personne n’a encore d’XP. Le premier à travailler sera en tête.')}</p>`}
@@ -4222,7 +4181,7 @@ async function viewToday(el, current) {
       <button class="stat ${ov.pending_requests ? 'alert' : ''}" data-go="requests"><span class="v">${ov.pending_requests}</span><span class="k">Aanpassingen goed te keuren</span></button>
       <button class="stat" data-go="schedule"><span class="v">${ov.open_shifts_week}</span><span class="k">Open shiften, komende 7 dagen</span></button>
     </div>
-    ${rushButton()}${wokButton()}${duoButton()}
+    ${rushButton()}${wokButton()}
     <div class="grid-2">
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         <section class="card">
