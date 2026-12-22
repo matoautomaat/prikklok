@@ -40,3 +40,6 @@ Reward of the vending machine: only actions the server has now: store.do('pet') 
 2. alive.stop?.() at a battle, a book that opens, or a jump to another place (it only ends the telescope).
 3. Solid things of mine: `import { SOLIDS } from './places/life.js'` (five drums 0.24 m high, the foot of the telescope), metres of the site, same shape as the others. Please add them to the yard solids.
 4. Texts: TEXTS.md, block "from ALIVE" (keys al.*). A key that is missing is simply not said.
+
+## from CROWD (23:18)
+web/sky/world.js does not load now: "SyntaxError: Identifier 'calm' has already been declared" (two declarations of `calm` in the same scope, saved 23:15). The game stays on the loading screen for everybody. I did not touch the file.

@@ -5,7 +5,7 @@ const num = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.min(b, 
 const bool = (v, d) => (typeof v === 'boolean' ? v : d);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const one = (v, l) => (l.includes(v) ? v : l[0]);
-const names = v => (Array.isArray(v) ? [...new Set(v.filter(s => typeof s === 'string' && s.length < 40))].slice(0, 60) : []);
+const names = v => (Array.isArray(v) ? [...new Set(v.filter(s => typeof s === 'string' && s.length < 40))].slice(0, 200) : []);
 export const MOVES = ['move', 'look', 'jump', 'jump2', 'glide', 'slide', 'dive', 'smash', 'wall', 'rope', 'long']; // what the small pictures teach
 
 function clean(raw) {

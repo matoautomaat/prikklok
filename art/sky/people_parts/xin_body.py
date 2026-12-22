@@ -37,7 +37,6 @@ def parts():
         else: W=np.zeros((len(W0),len(NAMES)),'f4'); W[:,IX['head']]=1
         X=carry('xin',W0,W)
         if n in ('head','hair'): X=tall(X)
-        if n=='hair': q=X[h].mean(1); h=h[~((q[:,1]<1.392)&(q[:,1]>1.27)&(q[:,2]>-.012)&(q[:,2]<.075)&(np.abs(q[:,0])>.06))]                     # crumbs of hair before the ear
         if n=='body': W=thumb(W,X)
         out.update({n+'_R':W0,n+'_V':X,n+'_F':h,n+'_W':W,n+'_L':l})
     np.savez('xin_rig.npz',names=names,**out); return out
@@ -46,6 +45,8 @@ def light_():
     b=P['body']; k=1/(1+np.exp((b['V'][:,1]-.76)/.012))                                             # below the crotch a point belongs to its own leg only
     for sd,m in (('_r',b['V'][:,0]>0),('_l',b['V'][:,0]<0)):
         for n in ('thigh','shin','foot','toe'): j=IX[n+sd]; o=IX[n+('_l' if sd=='_r' else '_r')]; x=b['W'][:,j]*k*m; b['W'][:,o]+=x; b['W'][:,j]-=x
+    v,f,_,_=make('xin'); T=Tree(v,f); vn=normals(v,f); h=P['hair']; X=h['V']; m=np.flatnonzero((X[:,1]<1.425)&(X[:,1]>1.27)&(X[:,2]>-.02)&(X[:,2]<.10)&(np.abs(X[:,0])>.05))   # the hair before his ears lies on the clean head, not half in it
+    i,u,w,d=T.near(X[m]); o=at(v,f,i,u,w); n=at(vn,f,i,u,w); n/=np.linalg.norm(n,axis=1,keepdims=True); d=((X[m]-o)*n).sum(1); X[m]+=(n*np.where(d>-.022,np.clip(.0042-d,0,None)*np.clip((1.425-X[m][:,1])/.02,0,1),0)[:,None]).astype('f4')
     np.savez('xin_fine.npz',**{f'{k}_{s}':a for k,p in P.items() for s,a in p.items()})
     e=dict(V=q['head_V'],F=q['head_F']); V=e['V']; C=np.array(xin_face.F['c']); m=(np.abs(V[:,0])>.078)&(V[:,2]<C[2]+.050)&(V[:,1]>1.28)&(V[:,1]<1.42); f=e['F'][m[e['F']].all(1)]; g=comps(f,len(V)); n=np.bincount(g[f[:,0]],minlength=len(V)); f=f[n[g[f[:,0]]]>(60 if len(V)>9000 else 3)]; j,g=np.unique(f,return_inverse=True); ear=(V[j],g.reshape(-1,3).astype('i4'))
     N=normals(b['V'],b['F']); T=Tree(b['V'],b['F']); ao=np.nan_to_num(T.open(b['V'],np.nan_to_num(N),24,.35,.002)); hands=b['W'][:,[IX[k+s] for k in ('hand','fingers','thumb') for s in ('_l','_r')]].sum(1); keep=np.clip(.12+1.1*ao,.05,1)*(1+6*hands)*np.where((b['V'][:,1]>1.12)&(np.abs(b['V'][:,0])<.11)&(b['V'][:,2]>0),2.5,1)

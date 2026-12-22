@@ -1,0 +1,1 @@
+import vm from 'node:vm'; import fs from 'node:fs'; for (const f of process.argv.slice(2)) try { new vm.SourceTextModule(fs.readFileSync(f, 'utf8'), { identifier: f }); } catch (e) { console.log(f, e.message, e.stack.split('\n').slice(0, 2).join(' ').slice(0, 200)); }

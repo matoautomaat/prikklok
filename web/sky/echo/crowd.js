@@ -242,6 +242,6 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   return {
     group: B.group, update, serve, rival, swing() { swung = 0; }, taken: id => used.has(id) || held.has(id), hold(id, on) { if (on) held.add(id); else { held.delete(id); if (dishOf.has(id) && !used.has(id)) jobs.push({ clear: true, id, age: 0 }); } },
     greet() { let n = 0; for (const P of [...all].sort((a, b) => a.d - b.d)) if (P.on && !P.busy && n < 7 && hypot(P.x - me.x, P.z - me.z) < 9) { n++; P.cool = 0; hello(P); } }, get near() { return near; },
-    people: all, parties, servers, way, bodies: B, dispose() { steam.g.dispose(); steam.m.dispose(); B.dispose(); },
+    play() { playT = 0; }, people: all, parties, servers, way, bodies: B, dispose() { steam.g.dispose(); steam.m.dispose(); B.dispose(); },
   };
 }

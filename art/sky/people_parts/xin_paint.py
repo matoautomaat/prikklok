@@ -41,7 +41,7 @@ def compose(d,pal):
     al=np.ones(len(k),'f4'); sk=w[:,names.index('skin')]+w[:,names.index('band')]; al=np.where(k==0,1-.4*sk-.2*.55*w[:,names.index('shoe')],al)
     for i,key in enumerate(keys):
         m=np.flatnonzero(k==i)
-        if key=='band': t=st[m]; g=.5+.5*np.sin(t[:,0]*2*np.pi*22+np.sin(t[:,1]*2*np.pi)*1.6); out[m]=mix(np.tile(np.array((112,114,122),'f4'),(len(m),1)),(236,238,242),ss(.25,.85,g)); al[m]=.8
+        if key=='band': t=st[m]; g=.5+.5*np.sin(t[:,0]*2*np.pi*22+np.sin(t[:,1]*2*np.pi)*1.6); out[m]=mix(np.tile(np.array((126,118,108),'f4'),(len(m),1)),(246,240,228),ss(.25,.85,g)); al[m]=.8
         if key in ('head','neck'): out[m]=far_face(X[m]) if key=='head' else SKIN*.97; al[m]=.6
     im=np.zeros((int(d['R']),int(d['R']),4),'f4'); im[d['on']]=np.c_[np.clip(out,0,255),al*255]; return fill(im,d['on'])
 def save(im,name,size,q,dst):
