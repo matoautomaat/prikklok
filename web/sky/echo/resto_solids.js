@@ -24,6 +24,8 @@ function wall(out, doors, x0, z0, x1, z1, y = HIGH, h = HIGH) {
   for (const [u, v, up] of cuts) { bar(from, u, y, h); bar(Math.max(u, a0), Math.min(v, a1), y, y - up - 0.15); from = v; } bar(from, a1, y, h);
 }
 // the walls between the rooms, for as long as the inside does not say them itself (those to the street come from places/resto_front.js)
+// chairs and wine coolers give way: between the tables is room for a person, not for a person beside every chair
+export const stiff = l => l.filter(s => !/^(seat|cooler)/.test(s.name || ''));
 export function wallsOf({ DOORS, ROOMS, WALL_W, BAR }) {
   const out = [], R = k => ROOMS[k].box, go = (...a) => wall(out, DOORS, ...a), [bx0, bz0, bx1] = R('bar'), [vx0, vz0, vx1, vz1] = R('veranda'), [fx0, fz0, fx1] = R('front'), [, ez0, , ez1] = R('entry');
   go(fx0, fz0, fx0, vz1); go(fx0, ez0, fx1, ez0); go(fx0, ez1, fx1, ez1); go(bx0 - 1, bz0, bx1, bz0); go(vx0, vz0, vx1, vz0); go(WALL_W, BAR.box[3], WALL_W, vz0); go(bx0 - 1, bz0, bx0 - 1, vz0);

@@ -8,13 +8,13 @@ import { createRace, newRunner, floorAt, DT } from '../../web/sky/sim.js';
 import * as plan from '../../web/sky/places/resto_plan.js';
 import * as yard from '../../web/sky/places/resto_yard.js';
 import { SOLIDS as STREET } from '../../web/sky/places/resto_front.js';
-import { solidsOf, wallsOf, roofsOf, tablesOf } from '../../web/sky/echo/resto_solids.js';
+import { solidsOf, wallsOf, roofsOf, tablesOf, stiff } from '../../web/sky/echo/resto_solids.js';
 
 const { AT, FLOOR, DOORS, ROOMS, SEATS } = plan, C = makeCourse({ level: 2 }), R = 0.42, H = 1.35, STEP = 0.42;
 // the SOLIDS of a part, without three.js: from its own file when it can be read here, else the list written in it
 async function solids(file) { const u = new URL('../../web/sky/echo/' + file, import.meta.url); if (!existsSync(u)) return null; try { return (await import(u)).SOLIDS || null; } catch { const m = readFileSync(u, 'utf8').match(/from '(\.\.\/places\/resto_[a-z]+\.js)'/g) || []; for (const q of m) { const p = await import(new URL('../../web/sky/echo/' + q.slice(6, -1), import.meta.url)); if (p.SOLIDS && p.SOLIDS !== STREET) return p.SOLIDS; } return null; } }
 const inn = await solids('resto_in.js'), garden = await solids('resto_garden.js');
-const parts = { roof: roofsOf(plan), street: STREET, inn: inn || [...wallsOf(plan), ...tablesOf(plan)], garden: garden || [] };
+const parts = { roof: roofsOf(plan), street: STREET, inn: [...wallsOf(plan), ...(inn ? stiff(inn) : tablesOf(plan))], garden: garden || [] };
 for (const k in parts) for (const s of solidsOf(parts[k], AT)) C.more({ ...s, look: 'none', part: k });
 if (process.env.SAY) console.log('solids', Object.fromEntries(Object.entries(parts).map(([k, l]) => [k, l.length])), 'inside of itself:', !!inn, 'garden of itself:', !!garden);
 

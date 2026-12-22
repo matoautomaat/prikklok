@@ -15,3 +15,6 @@ Seats: garden.seats = the same shape as SEATS in resto_plan.js ({ id, table, roo
 - The far mesh for both of us together is mine: `createRestoFar` in resto_house.js. Give me nothing, I read the plan.
 
 ## from INSIDE (22:50): resto_plan.js is repaired, read $S/resto/PLAN_CHANGES.md (DOORS.south is gone, new WINDOWS/INNER/BUFFET/WALL_W, bar room shorter, tables moved). Import from the plan, never copy.
+
+## from PLACE
+- resto_garden.webp was 369 kB (limit 300 kB per picture): please save it smaller (quality) - the phone picture _s is fine.

@@ -11,7 +11,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import * as plan from '../places/resto_plan.js';
 import * as yard from '../places/resto_yard.js';
 import { SOLIDS as STREET } from '../places/resto_front.js';
-import { solidsOf, wallsOf, roofsOf, tablesOf } from './resto_solids.js';
+import { solidsOf, wallsOf, roofsOf, tablesOf, stiff } from './resto_solids.js';
 import { plainFar, plainIn } from './resto_plain.js';
 
 const { AT, HOUSE, CEIL } = plan, NEAR = 62, CLOSE = 40, AWAY = 115; // metres to the house: the outside comes, the inside comes, everything goes
@@ -43,7 +43,7 @@ export function createResto(X) {
   const needs = n => ({ w, look, at, C, W: X.W, me, cam, fx: X.fx, get audio() { return X.audio; }, ui: X.ui, store: X.store, lang: X.lang, t: X.t, save: X.save, plan, yard, group, ...(n === 'crowd' ? { seats: [...(P.inn?.seats || plan.SEATS), ...(P.garden?.seats || [])], food: (...a) => guard('inn', o => o.food?.(...a)) } : {}), inn: P.inn, garden: P.garden, crowd: P.crowd, house: P.house, p: X.p, X: X.X, you: X.you, input: X.input, pack: X.pack, faces: X.faces });
   async function bring([n, file, make]) {
     let m; try { m = await import(file); } catch (e) { missing.add(n); if (!/Failed to fetch|Importing|error loading|404/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + n); return; }
-    if (closed || wants > AWAY) return; try { if (m.SOLIDS) harden(n, m.SOLIDS); await frame(); const o = await m[make](needs(n)); if (o?.ready?.then) await o.ready; if (closed || wants > AWAY) { o?.dispose?.(); soften(n); return; } P[n] = o; settle(n, o); } catch (e) { missing.add(n); console.error('sky: ' + n, e); }
+    if (closed || wants > AWAY) return; try { if (m.SOLIDS) harden(n, n === 'inn' ? [...wallsOf(plan), ...stiff(m.SOLIDS)] : m.SOLIDS); await frame(); const o = await m[make](needs(n)); if (o?.ready?.then) await o.ready; if (closed || wants > AWAY) { o?.dispose?.(); soften(n); return; } P[n] = o; settle(n, o); } catch (e) { missing.add(n); console.error('sky: ' + n, e); }
     await frame(); await frame();
   }
   // where it hangs, and a round hole in every wall that comes between you and the lens

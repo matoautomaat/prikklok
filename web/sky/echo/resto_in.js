@@ -49,16 +49,16 @@ vec3 mirror(vec3 p, vec3 r) {
     if (west && !back) { vec3 c = p + r * ((4.3 - p.z) / r.z); w *= ${span('c.x', D.stone[0], D.stone[2])}; } win += w; }
   if (r.z < -0.01 && !west) { float t = (${n1(W.north[1])} - p.z) / r.z; s = 0.03 + 0.035 * t; vec3 q = p + r * t; win += p.z < -0.4 ? ${span('q.y', 1.06, 2.12)} * ${span('q.x', W.north[0], W.north[2])} : 0.0; }
   if (r.x < -0.01 && back) { float t = (${n1(W.west[0])} - p.x) / r.x; s = 0.03 + 0.035 * t; vec3 q = p + r * t; win += west ? ${span('q.y', 1.3, 2.05)} * ${span('q.z', W.west[1], W.west[3])} : 0.0; }
-  vec3 c = uAmb * 0.75 + uLamp * 0.10 + uWin * min(win, 1.0);
+  vec3 c = (uAmb * 0.75 + uLamp * 0.10) * mix(0.4, 1.0, smoothstep(-0.5, 0.35, r.y)) + uWin * min(win, 1.0);
   if (r.y > 0.05) { vec3 q = p + r * ((2.62 - p.y) / r.y); vec2 a = q.xz - vec2(-7.1, -2.5), b = q.xz - vec2(-7.1, 1.9); if (west && !back) c += uBulb * (exp(-dot(a, a) * 2.6) + exp(-dot(b, b) * 2.6)); vec2 h = vec2(q.x + 1.0, q.z); if (!west) for (int i = 0; i < 6; i++) { float z = i < 3 ? -1.75 - 2.42 * float(i) : 3.5 + 2.02 * float(i - 3); vec2 d = h - vec2(0.0, z); c += uBulb * 0.5 * exp(-dot(d, d) * 9.0); } }
   return c;
 }
 void main() {
-  vec3 E = normalize(cameraPosition - vW), N = normalize(vN), Ns = normalize(mat3(uSite) * N), Es = normalize(mat3(uSite) * E); float nv = max(dot(N, E), 0.0), gloss = vL.a < 0.5 ? vL.a * 2.04 : 0.0, give = vL.a > 0.5 ? (vL.a - 0.51) * 2.04 : 0.0; vec3 L = vL.rgb;
+  vec3 E = normalize(cameraPosition - vW), N = normalize(vN), Ns = normalize(mat3(uSite) * N), Es = normalize(mat3(uSite) * E); float nv = clamp(dot(N, E), 0.0, 1.0), gloss = vL.a < 0.5 ? vL.a * 2.04 : 0.0, give = vL.a > 0.5 ? (vL.a - 0.51) * 2.04 : 0.0; vec3 L = vL.rgb;
   #ifdef FLOOR
     vec2 at = clamp((vS.xz - uLight.xy) / uLight.zw, 0.004, 0.996); L = texture2D(map, uRegL.xy + at * uRegL.zw).rgb; vec3 alb; give = 0.0;
     if (vL.a > 0.5) { vec2 m = vS.xz / 1.6; alb = textureGrad(map, uRegM.xy + (0.004 + 0.992 * fract(m)) * uRegM.zw, dFdx(m) * uRegM.zw, dFdy(m) * uRegM.zw).rgb; gloss = 0.85; }
-    else { vec2 m = vS.xz / 0.6, f = abs(fract(m) - 0.5), w = fwidth(m), c = floor(m); float line = max(smoothstep(0.5 - 0.0045 - w.x, 0.5, f.x) / (1.0 + w.x * 60.0), smoothstep(0.5 - 0.0045 - w.y, 0.5, f.y) / (1.0 + w.y * 60.0)); alb = vec3(0.86, 0.835, 0.79) * (0.975 + 0.05 * fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453)); alb = mix(alb, vec3(0.20, 0.17, 0.15), line * 0.8); gloss = 1.0 - line; }
+    else { vec2 m = vS.xz / 0.6, f = abs(fract(m) - 0.5), w = fwidth(m), c = floor(m); float line = max(smoothstep(0.5 - 0.0045 - w.x, 0.5, f.x) / (1.0 + w.x * 60.0), smoothstep(0.5 - 0.0045 - w.y, 0.5, f.y) / (1.0 + w.y * 60.0)); alb = vec3(0.86, 0.835, 0.79) * (0.975 + 0.05 * fract(sin(dot(c, vec2(12.9898, 78.233))) * 43758.5453)); alb = mix(alb, vec3(0.20, 0.17, 0.15), line * 0.8); gloss = 0.96 - line; }
   #else
     vec4 tx = texture2D(map, vU); vec3 alb = tx.rgb; if (dot(N, E) < 0.0) { Ns = -Ns; }
   #endif
@@ -69,7 +69,7 @@ void main() {
     if (tx.a < 0.97) { a = tx.a * (0.55 + 0.45 * fr); col = alb * (light * 0.55 + uWin * 0.22 + uGlow.y * give) + m * fr * 0.5; } else { a = clamp((0.10 + 0.75 * pow(1.0 - nv, 1.6)) * vL.a * 2.0 + dot(m, vec3(0.12)), 0.0, 0.9); col = mix(alb * light, m, 0.45) + m * 0.35; }
     gl_FragColor = vec4(skFog(col, vW), a);
   #else
-    if (gloss > 0.02) { vec3 m = mirror(vS, reflect(-Es, Ns)); col = mix(col, m, gloss * (0.05 + 0.80 * fr)) + m * m * gloss * 0.05; }
+    if (gloss > 0.02) { vec3 m = mirror(vS, reflect(-Es, Ns)); col = gloss > 0.97 ? alb * (light * 0.35 + m * 1.25) + m * fr * 0.4 : mix(col, m, gloss * (0.05 + 0.80 * fr)) + m * m * gloss * 0.05; } // metal colours what it mirrors
     col += alb * give * uGlow.x; gl_FragColor = vec4(skFog(col, vW), 1.0);
   #endif
   #include <tonemapping_fragment>
@@ -125,7 +125,7 @@ export async function createRestoIn({ w, look, garden = null }) {
   // ------------------------------------------------------------ day and evening
   let on = true, lit = -1; const mix = (o, a, b, k) => o.value.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
   function update(dt, cam, night = 0) {
-    if (!on) return; if (stale) lay(); if (Math.abs(night - lit) > 0.004) { lit = night; mix(U.uAmb, [0.40, 0.40, 0.42], [0.15, 0.13, 0.15], night); mix(U.uDay, [0.88, 0.86, 0.80], [0.03, 0.04, 0.09], night); mix(U.uLamp, [0.34, 0.27, 0.17], [1.02, 0.74, 0.44], night); mix(U.uWin, [1.5, 1.6, 1.7], [0.05, 0.08, 0.16], night); mix(U.uBulb, [0.7, 0.52, 0.28], [1.7, 1.15, 0.55], night); U.uGlow.value.set(0.75 + 0.75 * night, 0.7 + 0.8 * night); }
+    if (!on) return; if (stale) lay(); if (Math.abs(night - lit) > 0.004) { lit = night; mix(U.uAmb, [0.47, 0.46, 0.46], [0.15, 0.13, 0.15], night); mix(U.uDay, [0.88, 0.86, 0.80], [0.03, 0.04, 0.09], night); mix(U.uLamp, [0.40, 0.31, 0.19], [1.02, 0.74, 0.44], night); mix(U.uWin, [1.5, 1.6, 1.7], [0.05, 0.08, 0.16], night); mix(U.uBulb, [0.7, 0.52, 0.28], [1.7, 1.15, 0.55], night); U.uGlow.value.set(0.75 + 0.75 * night, 0.7 + 0.8 * night); }
     group.updateWorldMatrix(true, false); U.uSite.value.copy(group.matrixWorld).invert();
   }
   update(0, w?.camera, look.U?.night?.value || 0);

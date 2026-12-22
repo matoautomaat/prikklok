@@ -264,8 +264,8 @@ def pond(p, lf):
     q = Y['POND']; x0, z0, x1, z1 = q['box']; wl, rl, e = q['wall'], q['rail'], .36
     for a, b in (((x0, z0), (x1, z0)), ((x1, z0), (x1, z1)), ((x1, z1), (x0, z1)), ((x0, z1), (x0, z0))): p.boards(b, a, 0, wl - .05, 'wall', '#eef0ea', step=.8, k=.66); 
     ix0, iz0, ix1, iz1 = x0 + .3, z0 + .3, x1 - .3, z1 - .3
-    for a, b in (((ix0, iz0), (ix1, iz0)), ((ix1, iz0), (ix1, iz1)), ((ix1, iz1), (ix0, iz1)), ((ix0, iz1), (ix0, iz0))): p.boards(a, b, .0, wl - .05, 'wall', '#5f6b5c', step=1.2)
-    p.quad((ix0, .015, iz0), (ix1, .015, iz0), (ix1, .015, iz1), (ix0, .015, iz1), 'soil', (0, 4), (0, .28), '#4c5a4a', n=(4, 4))
+    for a, b in (((ix0, iz0), (ix1, iz0)), ((ix1, iz0), (ix1, iz1)), ((ix1, iz1), (ix0, iz1)), ((ix0, iz1), (ix0, iz0))): p.boards(a, b, .0, wl - .05, 'wall', '#465044', step=1.2)
+    p.quad((ix0, .015, iz0), (ix1, .015, iz0), (ix1, .015, iz1), (ix0, .015, iz1), 'soil', (0, 4), (0, .28), '#1f2a20', n=(4, 4))
     def edge(a, b, along):                                                    # wide slabs with small joints
         L = b - a; n = max(1, round(L / .62))
         for i in range(n): u = a + L * (i + .5) / n; yield u, L / n - .012

@@ -119,6 +119,9 @@ def house():
     # wall lamps between the windows
     for x, y, z, yaw in P['LAMPS']:
         with at(x, y, z, yaw): box('yard', (-.045, -.15, .03), (.045, .15, .12), '#A9AEB4'); box('lit', (-.04, .15, .035), (.04, .165, .115), '#FFE2A6', faces='XxZzY'); box('lit', (-.04, -.165, .035), (.04, -.15, .115), '#FFE2A6', faces='XxZzy')
+    with at(MA[2], 0, MA[1], math.pi): # the north wall of the house: two windows, a side door
+        for x in (1.6, 7.6): box('shell', (x, 1.15, 0), (x+1.5, 2.3, .05), WHITEP, faces='XxZYy'); [box('shell', (x+q, 1.23, .05), (x+q+.62, 2.22, .055), '#66808F', faces='Z') for q in (.08, .80)]; box('shell', (x-.06, 1.08, 0), (x+1.56, 1.15, .11), TRIM, faces='XxZYy')
+        box('shell', (4.6, .0, 0), (5.7, 2.25, .06), WHITEP, faces='XxZY'); box('shell', (4.7, .1, .06), (5.6, 2.15, .065), '#8B9AA0', faces='Z'); tube('shell', [(10.5, 0, .09), (10.5, 2.95, .09)], .045, 8, '#C3C8CB'); box('lit', (5.05, 2.42, 0), (5.25, 2.56, .1), '#FFE2A6')
     wing(); roofs()
 def wing(): # kitchen and stores, simple
     for x0, z0, x1, z1, h in (WI, AN):
@@ -189,10 +192,10 @@ def roofs():
 def signs():
     L = P['LETTERS']; pol, w = T.word("CHEN'S GARDEN", (0, 7), .76); k = L['wide']/w; hgt = .62
     with at(L['x'], L['y'], L['z'], 1.5708): # letters on their frame, read from the car park
-        for g in pol: poly('yard', [((a-w/2)*k, b*hgt+(a/w)*.10) for a, b in g], .10, '#0F7F54')
-        for y in (.02, .34): tube('yard', [(-L['knots']-.05, y, -.16), (L['knots']+.05, y+.10, -.16)], .022, 5, '#C9CED1')
-        for x in np.linspace(-L['knots']+.05, L['knots']-.05, 6): t = .10*(x/L['knots']+1)/2; tube('yard', [(x, -.52, -.16), (x, .42+t, -.16)], .02, 5, '#C2C7CB'); tube('yard', [(x, .30+t, -.16), (x, -.44, -.80)], .017, 5, '#B4BABE')
-        for s in (-1, 1): x = s*L['knots']; card('leaves', (x-.40, -.34+.05*s, -.06), (.80, 0, 0), (0, 1.30, 0), 'knot'); card('leaves', (x+.40, -.34+.05*s, -.09), (-.80, 0, 0), (0, 1.30, 0), 'knot', flip=True)
+        for g in pol: poly('top', [((a-w/2)*k, b*hgt+(a/w)*.10) for a, b in g], .10, '#0F7F54')
+        for y in (.02, .34): tube('top', [(-L['knots']-.05, y, -.16), (L['knots']+.05, y+.10, -.16)], .022, 5, '#C9CED1')
+        for x in np.linspace(-L['knots']+.05, L['knots']-.05, 6): t = .10*(x/L['knots']+1)/2; tube('top', [(x, -.52, -.16), (x, .42+t, -.16)], .02, 5, '#C2C7CB'); tube('top', [(x, .30+t, -.16), (x, -.44, -.80)], .017, 5, '#B4BABE')
+        for s in (-1, 1): x = s*L['knots']; card('knots', (x-.40, -.34+.05*s, -.06), (.80, 0, 0), (0, 1.30, 0), 'knot'); card('knots', (x+.40, -.34+.05*s, -.09), (-.80, 0, 0), (0, 1.30, 0), 'knot', flip=True)
     # the tower on the south side
     x, z, _ = P['SIGNS']['tower']
     with at(x, 0, z, math.pi):
@@ -237,8 +240,8 @@ def elephant():
 def stones():
     V, F = elephant(); gx, gy, gw, gh = T.PICS['granite']; lo = V.min(0)
     for x, z, yaw in P['ELEPHANTS']:
-        box('yard', (x-.42, 0, z-.27), (x+.42, .50, z+.27), '#FFFFFF', 'stack', faces='XxZz', step=1); box('yard', (x-.45, .50, z-.30), (x+.45, .57, z+.30), '#CFC6B6')
-        with at(x, .565, z, yaw): W = V-[0, lo[1], 0]; W = W*[1, 1.0, 1]; U = np.stack([(gx+6+((W[:, 2]+.5)*88) % 88)/T.S, (gy+6+np.clip(W[:, 1]*.9+W[:, 0]*.4+.15, 0, 1)*(gh-12))/T.S], 1); M.add('yard', W, F, U, rgb('#F7EEDD')); [M.add('yard', np.array([(s*.075, .53, .35), (s*.115, .53, .40), (s*.095, .485, .385), (s*.07, .40, .52), (s*.09, .40, .53)])*[1, 1, 1], [[0, 2, 3], [2, 1, 4], [2, 4, 3], [1, 0, 3], [1, 3, 4]] if s < 0 else [[0, 3, 2], [2, 4, 1], [2, 3, 4], [1, 3, 0], [1, 4, 3]], None, rgb('#F2E9D6')) for s in (-1, 1)]
+        box('yard', (x-.42, 0, z-.27), (x+.42, .50, z+.27), '#FFFFFF', 'stack', faces='XxZz', step=1); box('yard', (x-.45, .50, z-.30), (x+.45, .57, z+.30), '#C9C6BE')
+        with at(x, .565, z, yaw): W = V-[0, lo[1], 0]; W = W*[1, 1.0, 1]; U = np.stack([(gx+6+((W[:, 2]+.5)*88) % 88)/T.S, (gy+6+np.clip(W[:, 1]*.9+W[:, 0]*.4+.15, 0, 1)*(gh-12))/T.S], 1); M.add('yard', W, F, U, rgb('#E4ECF4')); [M.add('yard', np.array([(s*.075, .53, .35), (s*.115, .53, .40), (s*.095, .485, .385), (s*.07, .40, .52), (s*.09, .40, .53)])*[1, 1, 1], [[0, 2, 3], [2, 1, 4], [2, 4, 3], [1, 0, 3], [1, 3, 4]] if s < 0 else [[0, 3, 2], [2, 4, 1], [2, 3, 4], [1, 3, 0], [1, 4, 3]], None, rgb('#F2E9D6')) for s in (-1, 1)]
     a, z0, b, z1 = P['RAMP']; f = P['FLOOR']; V = [(a, f, z1), (b, .015, z1), (b, .015, z0), (a, f, z0)]; M.add('yard', V, [[0, 1, 2], [0, 2, 3]], None, rgb('#B4B2AE')); M.add('yard', [(a, 0, z1), (b, 0, z1), (b, .015, z1), (a, f, z1)], [[0, 1, 2], [0, 2, 3]], None, rgb('#94928F')); M.add('yard', [(b, 0, z0), (a, 0, z0), (a, f, z0), (b, .015, z0)], [[0, 1, 2], [0, 2, 3]], None, rgb('#94928F'))
     for i in range(1, 6): t = i/6; x = a+(b-a)*t; y = f*(1-t)+.004; box('yard', (x-.012, y, z0+.02), (x+.012, y+.012, z1-.02), '#8F8D8A', faces='XxY')
     z = z1-.06; S_ = '#C4CACF'; tube('yard', [(1.95, .0, z), (1.95, .94, z)], .024, 7, S_); tube('yard', [(.16, .1, z), (.16, 1.05, z)], .024, 7, S_); tube('yard', [(.03, 1.12, z), (.16, 1.10, z), (1.95, .96, z), (2.12, .94, z), (2.14, .84, z)], .026, 7, '#D3D8DC')
@@ -280,7 +283,7 @@ def car(x, z, yaw, col, kind):
                 M.add('shiny', q, [[0, 2, 1], [0, 3, 2]] if s > 0 else [[0, 1, 2], [0, 2, 3]], None, c)
         for e, s in ((0, -1), (1, 1)): # rear window and windscreen, a little bent; a streak of sky on them
             X = np.linspace(-1, 1, 7); q = np.array([[cab(t, 1)*[u, 1, 1]+[0, 0, zs(t)[e]+s*.10*(1-u*u)*(1-.4*t)] for u in X] for t in (0, .5, 1)]); f = grid(6, 2); k = np.repeat(np.array([g, g*.6+dk*.4, dk]), 7, 0); M.add('shiny', q.reshape(-1, 3), f if s > 0 else f[:, ::-1], None, k)
-            o = lambda u, t: cab(t, 1)*[u, 1, 1]+[0, 0, zs(t)[e]+s*(.10*(1-u*u)*(1-.4*t)+.006)]; M.add('shiny', [o(-.62, .08), o(-.40, .08), o(-.05, .5), o(.25, .92), o(.0, .92), o(-.3, .5)], [[0, 1, 2], [0, 2, 5], [5, 2, 3], [5, 3, 4]] if s > 0 else [[0, 2, 1], [0, 5, 2], [5, 3, 2], [5, 4, 3]], None, rgb('#6F8690'))
+            o = lambda u, t: cab(t, 1)*[u, 1, 1]+[0, 0, zs(t)[e]+s*(.10*(1-u*u)*(1-.4*t)+.016)]; t_ = np.linspace(.08, .92, 7); q = np.array([o(-.62+.68*v+d_, v) for v in t_ for d_ in (0, .22)]); f = grid(1, 6); M.add('shiny', q, f if s > 0 else f[:, ::-1], None, rgb('#5E747E'))
         a, b = zs(1); X = np.linspace(-1, 1, 7); Z = np.linspace(a-.10, b+.14, 6); xx, zz = np.meshgrid(X, Z); e = np.abs((zz-(a+b)/2)/((b-a)/2+.12)); yy = yt+.085-.055*np.abs(xx)**3-.06*e**4; zz = zz+.05*(1-xx*xx)*np.sign(zz-(a+b)/2)*(e > .8); f = grid(6, 5); V_ = np.stack([xx*wt*1.03, yy, zz], -1).reshape(-1, 3); M.add('shiny', V_, f[:, ::-1], None, hi)
         e = np.r_[np.arange(7), np.arange(13, 42, 7), np.arange(40, 34, -1), np.arange(28, 0, -7)]; k = len(e); M.add('shiny', np.r_[V_[e], V_[e]*[.985, 0, .985]+[0, yt-.02, V_[:, 2].mean()*.015]], [t for i in range(k) for t in ([i, (i+1) % k, k+(i+1) % k], [i, k+(i+1) % k, k+i])], None, c*.85)
         if kind in ('suv', 'wagon'): [tube('shiny', [(s*wt*.86, yt+.05, a+.15), (s*wt*.86, yt+.10, a+.30), (s*wt*.86, yt+.10, b-.35), (s*wt*.86, yt+.05, b-.2)], .016, 5, '#9CA2A7', None, False) for s in (-1, 1)]
@@ -354,7 +357,7 @@ def glass():
 def out(name, p, uv=True): return dict(name=name, V=p['V']/SCALE, N=p['N'], U=np.c_[p['U'][:, 0]/UK, p['U'][:, 1]] if uv else np.zeros((len(p['V']), 2)), F=p['F'], C=np.c_[np.clip(p['C'], 0, 1), np.ones(len(p['V']))])
 def build():
     house(); signs(); stones(); ground(); green(); pole(); lantern(); K = ('suv', 'small', 'wagon', 'van', 'small'); [car(x, z, yaw, c, k) for (x, z, yaw), c, k in zip(P['CARS'], ('#23262B', '#5C6672', '#6B5F58', '#C9CFD3', '#A8443A'), K)]
-    order = ['rooms', 'top', 'shell', 'yard']; body, lit, shiny, leaves, gl = M.get(order), M.get(['lit']), M.get(['shiny']), M.get(['leaves']), glass()
+    order = ['rooms', 'top', 'shell', 'yard']; body, lit, shiny, leaves, gl = M.get(order), M.get(['lit']), M.get(['shiny']), M.get(['knots', 'leaves']), glass()
     if '--quick' not in sys.argv: shade([body, lit, shiny], [], 30)
     return body, lit, shiny, leaves, gl
 
@@ -408,7 +411,7 @@ def far_pack():
 if __name__ == '__main__':
     if '--far' in sys.argv: far_pack(); sys.exit()
     body, lit, shiny, leaves, gl = build(); pr = [out('body', body), out('lit', lit), out('shiny', shiny), out('leaves', leaves), out('glass', gl)]
-    pack(pr, {'resto_house': 1, 'scale': SCALE, 'uk': UK, 'order': body['parts']}, f'{DST}/resto_house.pack'); print(body['parts'], 'points', [len(p['V']) for p in pr], 'triangles', sum(len(p['F']) for p in pr))
+    pack(pr, {'resto_house': 1, 'scale': SCALE, 'uk': UK, 'order': body['parts'], 'knots': leaves['parts']['knots']}, f'{DST}/resto_house.pack'); print(body['parts'], 'points', [len(p['V']) for p in pr], 'triangles', sum(len(p['F']) for p in pr))
     if '--quick' not in sys.argv or not os.path.exists(f'{DST}/resto_house.webp'):
         im = T.paint(); im.save(f'{DST}/resto_house.webp', quality=74, method=6, alpha_quality=80); im.resize((1024, 1024), Image.LANCZOS).save(f'{DST}/resto_house_s.webp', quality=80, method=6, alpha_quality=80); print({f: os.path.getsize(f'{DST}/{f}')//1024 for f in ('resto_house.webp', 'resto_house_s.webp')}, 'kB')
     far_pack()

@@ -114,7 +114,7 @@ def sheet():
 # ------------------------------------------------------------------ shapes
 class Thing: # points, normals, places in the picture, colours, hinges
     def __init__(s, name): s.name, s.V, s.N, s.U, s.C, s.J, s.W, s.F, s.n, s.H, s.tri = name, [], [], [], [], [], [], [], 0, [dict(p=[0, 0, 0], a=[0, 1, 0], c=0)], 0
-    def hinge(s, p, a, c): s.H.append(dict(p=[round(float(q), 4) for q in p], a=[round(float(q), 4) for q in a], c=c)); return len(s.H) - 1
+    def hinge(s, p, a, c): a = np.asarray(a, float) / np.linalg.norm(a); s.H.append(dict(p=[round(float(q), 4) for q in p], a=[round(float(q), 4) for q in a], c=c)); return len(s.H) - 1
     def add(s, V, N, U, C, F, h=0, w=0.): # h: which hinge, w: how much (a number, or one for each point)
         V = np.asarray(V, float); n = len(V); s.V.append(V); s.N.append(unit(np.broadcast_to(np.asarray(N, float), V.shape))); s.U.append(np.broadcast_to(np.asarray(U, float), (n, 2))); s.C.append(np.broadcast_to(np.asarray(C, float), V.shape)); s.J.append(np.broadcast_to(np.asarray(h), n)); s.W.append(np.broadcast_to(np.asarray(w, float), n)); s.F.append(np.asarray(F, int) + s.n); s.n += n
     def uv(s, cell, q): c = CELL[cell]; q = np.clip(np.asarray(q, float), .012, .988); return (q + [c[0], c[1]]) / GRID
@@ -291,7 +291,7 @@ def heron(fly=False): # channels: 0 neck, 1 head turns (standing); 0 wings (flyi
     return T.done()
 
 def cat(): # curled up on its side; channels: 0 head comes up, 1 the end of the tail, 6 breath
-    T = Thing('cat'); o, w = '#e39a4c', '#fbf3e6'; hh = T.hinge((-.02, .07, .155), (1, 0, .35), 0); ht = T.hinge((-.165, .035, -.075), (0, 1, 0), 1); br = T.hinge((0, 0, 0), (0, 1, 0), 6)
+    T = Thing('cat'); o, w = '#e39a4c', '#fbf3e6'; hh = T.hinge((-.03, .045, .150), (.25, 0, -1), 0); ht = T.hinge((-.165, .035, -.075), (0, 1, 0), 1); br = T.hinge((0, 0, 0), (0, 1, 0), 6)
     L = [E((.015, .092, -.115), (.105, .092, .105), o), E((.050, .100, .010), (.098, .098, .125), o), E((.012, .086, .115), (.082, .080, .090), o), E((-.085, .082, .150), (.062, .055, .058), o, 0, -.5), E((-.128, .064, .168), (.030, .024, .028), w), K((-.05, .030, .085), (-.150, .024, .110), .030, .024, w), K((-.03, .032, .19), (-.135, .024, .215), .028, .022, o)]
     tail = [(-.03, .045, -.185), (-.115, .035, -.165), (-.165, .032, -.085), (-.175, .030, .0), (-.150, .030, .055)]; L += [K(a, b, .028 - i * .001, .027 - i * .001, o) for i, (a, b) in enumerate(zip(tail, tail[1:]))]
     ears = [((-.055, .115, .125), (-.040, .172, .112)), ((-.108, .117, .128), (-.122, .172, .118))]; L += [K(a, b, .024, .005, o) for a, b in ears]
@@ -299,7 +299,7 @@ def cat(): # curled up on its side; channels: 0 head comes up, 1 the end of the 
         x, y, z = p.T; a = np.arctan2(x + .05, z); st = smooth(np.sin(a * 11 + 2.2 * np.sin(y * 26)), .15, .6) * smooth(y, .05, .10) * (np.hypot(x + .085, z - .15) > .07); tl = ((x < -.10) & (z < .07)) | (z < -.17) & (y < .07); st = np.where(tl, smooth(np.sin(np.hypot(x, z + .05) * 40 + z * 70), .1, .6), st); hd = np.hypot(x + .085, z - .15) < .068; st = np.where(hd & (y > .10), smooth(np.sin((x + .085) * 210), .2, .7) * .8, st)
         c = c * (1 - .62 * st[:, None]) + srgb('#b4622a') * .62 * st[:, None]; tip = tl * (z > .02) & (x < -.1); wh = np.maximum(tip.astype(float), smooth(-n[:, 1], .2, .7) * .6); return c * (1 - wh[:, None]) + srgb(w) * wh[:, None]
     def hang(p):
-        x, y, z = p.T; hd = (np.hypot(x + .092, (y - .10) * .9, z - .152) if False else np.sqrt((x + .092) ** 2 + (y - .10) ** 2 + (z - .152) ** 2)) < .088; hd &= y > .045; tl = (x < -.10) & (z < .08) & (y < .07); return np.where(hd, hh, np.where(tl, ht, br)), np.where(hd, smooth(-x, .02, .07), np.where(tl, smooth(z, -.10, .05), smooth(y, .05, .19)))
+        x, y, z = p.T; hd = (np.hypot(x + .092, (y - .10) * .9, z - .152) if False else np.sqrt((x + .092) ** 2 + (y - .10) ** 2 + (z - .152) ** 2)) < .088; hd &= y > .045; tl = (x < -.10) & (z < .08) & (y < .07); return np.where(hd, hh, np.where(tl, ht, br)), np.where(hd, np.maximum(smooth(-x, .015, .055), smooth(y, .115, .13)), np.where(tl, smooth(z, -.10, .05), smooth(y, .05, .19)))
     skin(T, L, 560, .013, .0085, 'fur', paint, hang, .26)
     for a, b in ((-.072, .194), (-.132, .176)): # closed eyes: two small bows
         t = np.linspace(-1, 1, 4); m = np.array([a, .088, b]); T.tube([m + (q * .013, -.004 + .006 * q * q, .004 - .004 * abs(q)) for q in t], .0024, '#4a2a1a', 3, h=hh, w=1., cap=False)

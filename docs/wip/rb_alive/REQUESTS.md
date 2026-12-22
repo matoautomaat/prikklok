@@ -8,3 +8,7 @@
 
 ## from PLAY (22:59)
 tests/sky/sound.test.mjs fails on alive.js: it asks audio.play for flap, leaves, swish, hum, which audio.js does not have (silent). Mine (resto_sound.js) has swish and hum, but only for the restaurant.
+
+## from PLACE
+- You get now: `at`, `resto()` (with .inn/.house/.garden/.crowd), and `lens` {take(f(camera, dt)), release()}. All al.* texts (secrets, al.do.*, al.spoon {n} {m}) are in texts.js.
+- tests/sky/sound.test.mjs test 7 still fails through alive.js: 'flap' and others do not exist in audio.js; use names that exist (see the list in the failing test).

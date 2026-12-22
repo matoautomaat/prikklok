@@ -81,7 +81,7 @@ function water(look, U) {
         vec3 c = mix(vec3(0.016, 0.070, 0.050), vec3(0.045, 0.135, 0.085), a * 0.6 + b * 0.4) * (0.55 + 0.6 * skSunCol); float net = 1.0 - smoothstep(0.0, 0.06, abs(a - b + (n(q * 5.0) - 0.5) * 0.2)); c += net * vec3(0.03, 0.07, 0.045) * skSunCol;
         c = mix(c, skUp * 0.95, clamp(fr * 0.6 + 0.02, 0.0, 0.62)); c += skSunCol * smoothstep(0.965, 0.995, dot(s, skSun)) * 1.3 + vec3(1.0, 0.72, 0.38) * gLamp * 0.05 * smoothstep(0.55, 0.8, a) * smoothstep(0.45, 0.7, b);
         vec2 o = half2.zw - abs(q - half2.xy); float edge = min(o.x, o.y) + (b - 0.5) * 0.05, foam = max(1.0 - smoothstep(0.02, 0.05, edge), (1.0 - smoothstep(0.10, 0.2, r + (b - 0.5) * 0.16)) * 0.9); foam = max(foam, smoothstep(0.75, 0.95, ring) * 0.5); c = mix(c, vec3(0.86, 0.95, 0.92) * (0.35 + 0.65 * skSunCol), foam * 0.7);
-        gl_FragColor = vec4(skFog(c, w), mix(0.46, 0.92, clamp(fr + foam, 0.0, 1.0))); ${look.glsl.end} }` });
+        gl_FragColor = vec4(skFog(c, w), mix(0.5, 0.92, clamp(fr + foam, 0.0, 1.0))); ${look.glsl.end} }` });
   const o = new THREE.Mesh(g, m); o.renderOrder = 2; o.name = 'garden:water'; return o;
 }
 
@@ -110,7 +110,7 @@ export function createRestoGarden({ w, look, at }) {
   const cos = Math.cos(at.yaw), sin = Math.sin(at.yaw), site = { x: 0, y: 0, z: 0 }, [sx, sz, syaw] = PLAY.swing.at;
   const ready = shapes(look).then(q => {
     map = q.map; if (gone) { map.dispose(); return; } const g = q.g, soft = look.toon({ kind: 'stone', map, vertexColors: true, gloss: 0.7 }), leaf = look.toon({ kind: 'leaf', map, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42 });
-    const main = patch(soft, 'main', U, { frag: hole('0.62', '0.62', '0.7, 1.9') }), cover = patch(soft, 'cover', U, { frag: hole('1.5', '3.4', '0.7, 1.9') }), leaves = patch(leaf, 'leaves', U, { frag: hole('0.8', '0.8', '1.2, 2.8') }), swim = patch(soft, 'koi', U, { head: 'attribute vec3 aK;', vert: `${WAG} vMapUv.y += aK.y * ${(96 / 1536).toFixed(5)};` }); own.push(main, cover, leaves, swim); main.userData.whole = cover.userData.whole = leaves.userData.whole = swim.userData.whole = true;
+    const main = patch(soft, 'main', U, { frag: hole('0.62', '0.62', '0.4, 1.2') }), cover = patch(soft, 'cover', U, { frag: hole('1.5', '3.4', '0.4, 1.2') }), leaves = patch(leaf, 'leaves', U, { frag: hole('0.8', '0.8', '1.2, 2.8') }), swim = patch(soft, 'koi', U, { head: 'attribute vec3 aK;', vert: `${WAG} vMapUv.y += aK.y * ${(96 / 1536).toFixed(5)};` }); own.push(main, cover, leaves, swim); main.userData.whole = cover.userData.whole = leaves.userData.whole = swim.userData.whole = true;
     leaves.onBeforeCompile = (f => function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nnormal = normalize(vNormal); // a card has the light of the bush it belongs to, on both sides'); })(leaves.onBeforeCompile);
     for (const n of ['east', 'west']) add(n, new THREE.Mesh(g[n], main), 1); add('far', new THREE.Mesh(g.far, main), 0); add('cover', new THREE.Mesh(g.cover, cover), 1); add('leaves', new THREE.Mesh(g.leaves, leaves), 0);
     const mat = add('mat', new THREE.Mesh(g.mat, main), 0); mat.position.set(T.at[0], T.y, T.at[1]); mat.updateMatrix(); rest = Float32Array.from(g.mat.attributes.position.array);

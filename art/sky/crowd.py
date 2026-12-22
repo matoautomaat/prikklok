@@ -173,7 +173,7 @@ STYLES = {
 }
 def scarf(who, lo):
     """a head scarf, close round the face and loose over the shoulders"""
-    p = Part(); n, rows = (14, 5) if lo else (26, 9); a = np.linspace(-math.pi, math.pi, n + 1); f = np.abs(a) / math.pi; end = np.interp(f, [0, .16, .30, .42, .60, 1], [.60, .66, .98, 1.55, 2.05, 2.1]); axis = unit(A(0, 1, -.10)); q0 = unit(np.cross(A(1, 0, 0), axis)); H = []
+    p = Part(); n, rows = (14, 5) if lo else (26, 9); a = np.linspace(-math.pi, math.pi, n + 1); f = np.abs(a) / math.pi; end = np.interp(f, [0, .16, .27, .35, .45, 1], [.92, .98, 1.16, 1.62, 2.1, 2.15]); axis = unit(A(0, 1, -.10)); q0 = unit(np.cross(A(1, 0, 0), axis)); H = []
     for r in range(rows): t = r / (rows - 1); phi = np.maximum(.03, end * t); U = np.cos(phi)[:, None] * axis + np.sin(phi)[:, None] * (np.sin(a)[:, None] * A(1, 0, 0) + np.cos(a)[:, None] * q0); H.append(MID + U * (hit(U, who, False) + .009 + .006 * math.sin(t * 3) + .016 * np.exp(-((np.abs(a) - 1.62) / .34) ** 2) * step(.35, .7, t))[:, None])
     H.append(MID + (H[-1] - MID) * .95); V, F, u, v = loft(np.stack(H[::-1])); p.add(V, F, TILE['knit'](u, v * .6), only('head'), 'trim')
     T = [(1.120, .118, .104, -.104), (1.150, .112, .098, -.100), (1.185, .080, .084, -.082), (1.225, .070, .088, -.078), (1.262, .078, .084, -.090), (1.305, .102, .064, -.104)]; R = np.stack([ring((0, y - .012 * (i == 0), 0), w, f_, b_, 9 if lo else 16, 2.1) for i, (y, w, f_, b_) in enumerate(T)]); V, F, u, v = loft(R); p.add(V, F, TILE['knit'](u, 1 - v), lambda V: (lambda k: dict(chest=1 - k, head=k))(step(1.18, 1.29, V[:, 1])), 'trim'); return p

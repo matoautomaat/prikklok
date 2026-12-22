@@ -33,22 +33,22 @@ def ar(i): return np.asarray(i.convert('RGB'), float)/255
 # ------------------------------------------------------------ surfaces
 def marble():                                                    # dark red-brown polished stone with light and dark grains, joints every 0.4 m (the piece is 1.6 m)
     n = 512; a = noise(n, n, 5, seed=1); b = noise(n, n, 26, octaves=3, seed=2); c = noise(n, n, 60, octaves=2, seed=3); t = .30*a+.45*b+.25*c
-    im_ = ramp(ss(t, .30, .72), '#3B1A12', '#5E2A1B', '#7C3D26', '#97583A'); v = ss(b, .60, .72)*ss(c, .45, .7); im_ = im_*(1-v[..., None]*.55)+srgb('#C89A78')*v[..., None]*.55; d = ss(c, .34, .24); im_ *= 1-.45*d[..., None]
+    im_ = ramp(ss(t, .30, .72), '#452419', '#5B2F20', '#6E3B27', '#824B32'); v = ss(b, .60, .72)*ss(c, .45, .7); im_ = im_*(1-v[..., None]*.40)+srgb('#B98A68')*v[..., None]*.40; d = ss(c, .34, .24); im_ *= 1-.45*d[..., None]
     for i in range(4):
         for j in range(4): im_[j*128:(j+1)*128, i*128:(i+1)*128] *= 1+rng.uniform(-.09, .09)
     for k in range(0, n, 128): im_[k:k+1] *= .55; im_[:, k:k+1] *= .55
     return im_
 def stone(w=992, h=512):                                         # split stone in thin rows: sand, grey, rust, cream; every stone with a light top edge and a dark line under it
-    out = np.zeros((h, w, 3)); y = 0; cols = ['#CDBE9F', '#BFB6A3', '#D8CFBB', '#B9A684', '#A9A294', '#C8B08A', '#DDD6C6', '#B7B2A6', '#C9A878', '#9F9C94']; rough = noise(w, h, 40, 60, octaves=3, seed=7); long = noise(w, h, 9, 80, octaves=3, seed=8); lift = np.zeros((h, w))
+    out = np.zeros((h, w, 3)); y = 0; cols = ['#DDD3BF', '#CFC8B8', '#E6DFD0', '#CDBFA3', '#BDB8AC', '#D9C9AC', '#EAE5DA', '#C6C2B8', '#D6BF9C', '#B4B1A9', '#E2DACA', '#D3CCBD']; rough = noise(w, h, 40, 60, octaves=3, seed=7); long = noise(w, h, 9, 80, octaves=3, seed=8); lift = np.zeros((h, w))
     while y < h:
-        q = min(int(rng.choice([11, 14, 17, 21, 25])), h-y); q = h-y if h-y-q < 8 else q; x = -int(rng.integers(0, 60)); 
+        q = min(int(rng.choice([7, 8, 10, 11, 13])), h-y); q = h-y if h-y-q < 6 else q; x = -int(rng.integers(0, 60)); 
         while x < w:
-            l = int(rng.choice([50, 70, 95, 130, 170])); c = srgb(cols[rng.integers(len(cols))])*rng.uniform(.88, 1.06); a, b = max(0, x), min(w, x+l)
+            l = int(rng.choice([34, 50, 70, 95, 130])); c = srgb(cols[rng.integers(len(cols))])*rng.uniform(.88, 1.06); a, b = max(0, x), min(w, x+l)
             if b > a:
-                out[y:y+q, a:b] = c; u = np.linspace(0, 1, q)[:, None]; out[y:y+q, a:b] *= (1.10-.22*u)[..., None]; out[y+q-2:y+q, a:b] *= .42; out[y:y+1, a:b] *= 1.12; out[y:y+q, max(a, b-2):b] *= .5; lift[y:y+q, a:b] = rng.uniform(-1, 1)
+                out[y:y+q, a:b] = c; u = np.linspace(0, 1, q)[:, None]; out[y:y+q, a:b] *= (1.10-.22*u)[..., None]; out[y+q-1:y+q, a:b] *= .50; out[y+q-2:y+q-1, a:b] *= .84; out[y:y+1, a:b] *= 1.12; out[y:y+q, max(a, b-1):b] *= .62; lift[y:y+q, a:b] = rng.uniform(-1, 1)
             x += l
         y += q
-    out *= (.80+.42*rough*.6+.30*long*.6)[..., None]; warm = ss(noise(w, h, 7, 5, seed=9), .55, .75)[..., None]; out = out*(1-warm*.25)+out*srgb('#F0C88E')*warm*.35; return out*(1+.07*lift[..., None])
+    out *= (.80+.42*rough*.6+.30*long*.6)[..., None]; warm = ss(noise(w, h, 7, 5, seed=9), .55, .75)[..., None]; out = out*(1-warm*.12)+out*srgb('#F0C88E')*warm*.15; return out*(1+.07*lift[..., None])
 def grain(w, h, cols, seed, bands=22, fine=.35):                 # wood: the lines run from below to above
     a = noise(w, h, bands, 1.6, octaves=3, seed=seed); b = noise(w, h, bands*4, 3, octaves=2, seed=seed+1); t = a*(1-fine)+b*fine; pores = ss(noise(w, h, w//2, 14, octaves=1, seed=seed+2), .78, .95); return ramp(ss(t, .25, .75), *cols)*(1-.28*pores[..., None])
 CH = ('#6B2415', '#8A3520', '#A24528', '#B25733')
@@ -57,7 +57,7 @@ def wains():                                                     # one piece of 
 def table():                                                     # deep polished cherry
     return grain(256, 256, ('#4E1810', '#6C2415', '#86321C', '#9A4224'), 15, bands=12)
 def mat(w=320, h=240):                                           # beige woven place mat 0.42 x 0.30 with fork and spoon left, two knives right; the middle stays free for napkin or plate
-    y, x = np.mgrid[0:h, 0:w]; a = np.ones((h, w, 3))*srgb('#C9B791'); sq = ((x//40+y//40) % 2); a *= (.93+.10*sq)[..., None]; a *= (1+.07*np.sin(x*np.pi/2)*np.sin(y*np.pi/2)+.05*np.sin(x*1.1+sq*1.6))[..., None]; e = np.minimum(np.minimum(x, w-1-x), np.minimum(y, h-1-y)); a *= (1-.30*ss(e, 5, 0))[..., None]
+    y, x = np.mgrid[0:h, 0:w]; a = np.ones((h, w, 3))*srgb('#CFC4AA'); sq = ((x//40+y//40) % 2); a *= (.965+.05*sq)[..., None]; a *= (1+.07*np.sin(x*np.pi/2)*np.sin(y*np.pi/2)+.05*np.sin(x*1.1+sq*1.6))[..., None]; e = np.minimum(np.minimum(x, w-1-x), np.minimum(y, h-1-y)); a *= (1-.30*ss(e, 5, 0))[..., None]
     big = im(a).resize((w*3, h*3), Image.BICUBIC); sh = Image.new('L', big.size, 0); d2 = ImageDraw.Draw(sh); d = ImageDraw.Draw(big); S = (226, 228, 230); D = (120, 122, 126)
     def fork(cx, dd, c, o=0):
         dd.line([(cx+o, 610+o), (cx+o, 330+o)], fill=c, width=13); dd.ellipse((cx-13+o, 560+o, cx+13+o, 625+o), fill=c)
@@ -122,7 +122,7 @@ def carve(n=256):                                                # carved dark w
         for p in ([(60, 60), (196, 60), (196, 196), (60, 196), (60, 60)], [(128, 44), (212, 128), (128, 212), (44, 128), (128, 44)], [(92, 128), (128, 92), (164, 128), (128, 164), (92, 128)]): d.line([(X+o, Y+o) for X, Y in p], fill=c, width=9, joint='curve')
     return ar(q)
 def panel(w=64, h=160):                                          # the light panels: rosy white above, deep red below
-    y = np.linspace(0, 1, h)[:, None]*np.ones((1, w)); a = ramp(y, '#FFD9CF', '#FFB4A4', '#FF7A66', '#F0402F', '#D92A20'); x = np.arange(w)[None]; a *= (1-.12*np.abs(x/w-.5)*2)[..., None]; return a
+    y = np.linspace(0, 1, h)[:, None]*np.ones((1, w)); a = ramp(y, '#F3DAD2', '#F2C6BC', '#EFA598', '#EC8274', '#E86A5C'); x = np.arange(w)[None]; a *= (1-.12*np.abs(x/w-.5)*2)[..., None]; return a
 def blind(w=96, h=160): y, x = np.mgrid[0:h, 0:w]; a = np.ones((h, w, 3))*srgb('#D9CDB4'); a *= (.95+.06*noise(w, h, 6, 9, seed=51)+.03*np.sin(y*1.6))[..., None]; a[-7:] *= .72; return a
 
 # ------------------------------------------------------------ the statues: front view left, back view right (each 256 x 512, from head to foot)

@@ -4,7 +4,7 @@
 //   const h = createRestoHouse({ w, look, at })     it is empty at first; h.ready = the shapes are there
 //   h.group                 metres of the site, stands at `at` by itself
 //   h.update(dt, cam, night)   night 0..1: signs, machines and wall lamps shine
-//   h.inside(k)             0..1 how far you are indoors: roofs go away, walls and car park stay
+//   h.inside(k)             0..1 how far you are indoors: roofs and letters go away, walls and car park stay
 //   h.rooms(on)             true = the real rooms are drawn: then the painted ones behind the glass are not
 //   h.lights                places for look.lamps: { x, y, z, power } in metres of the site
 //   const f = createRestoFar({ w, look, at })       house and garden from far away: f.group, f.ready, f.update(dt, cam, night), f.dispose()
@@ -24,16 +24,16 @@ async function shapes(name) {
     for (let i = 0; i < n; i++) { P[i * 3] = s.position.getX(i) * k; P[i * 3 + 1] = s.position.getY(i) * k; P[i * 3 + 2] = s.position.getZ(i) * k; C[i * 3] = s.color.getX(i) ** 2.2; C[i * 3 + 1] = s.color.getY(i) ** 2.2; C[i * 3 + 2] = s.color.getZ(i) ** 2.2; }
     if (info.uk) { const U = new Float32Array(n * 2); for (let i = 0; i < n; i++) { U[i * 2] = s.uv.getX(i) * info.uk; U[i * 2 + 1] = s.uv.getY(i); } b.setAttribute('uv', new THREE.BufferAttribute(U, 2)); }
     b.setAttribute('position', new THREE.BufferAttribute(P, 3)); b.setAttribute('normal', s.normal); b.setAttribute('color', new THREE.BufferAttribute(C, 3)); b.setIndex(o.geometry.index); b.computeBoundingSphere(); b.name = o.name; out[o.name] = b; });
-  return { g: out, order: info.order };
+  return { g: out, info };
 }
 async function paint(look) { const s = sheet(new URL('../assets/resto_house.webp', import.meta.url).href, look.tier, look.lean), t = new THREE.Texture(squeeze(await picture(s.url), s.most)); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.anisotropy = look.tier === 'low' ? 2 : 6; once(t).needsUpdate = true; return t; }
 const dusk = (night, by, most) => by + most * Math.max(0, Math.min(1, night)); // what shines at night
 
 export function createRestoHouse({ w, look, at }) {
-  const group = new THREE.Group(), O = {}, own = []; let gone = false, map = null, order = null, real = false, k = 0, lit = null; group.name = 'resto:house'; group.position.set(at.x, at.y, at.z); group.rotation.y = at.yaw;
+  const group = new THREE.Group(), O = {}, own = []; let gone = false, map = null, order = null, knots = 0, real = false, k = 0, lit = null; group.name = 'resto:house'; group.position.set(at.x, at.y, at.z); group.rotation.y = at.yaw;
   const add = (name, g, m, shade, got = true) => { const o = O[name] = new THREE.Mesh(g, m); o.name = 'house:' + name; o.castShadow = shade; o.receiveShadow = got; o.matrixAutoUpdate = false; group.add(o); return o; };
   const ready = Promise.all([shapes('resto_house'), paint(look)]).then(([q, t]) => {
-    map = t; order = q.order; if (gone) { map.dispose(); for (const n in q.g) q.g[n].dispose(); return; }
+    map = t; order = q.info.order; knots = q.info.knots; if (gone) { map.dispose(); for (const n in q.g) q.g[n].dispose(); return; }
     const mine = (o, bare) => { const m = look.toon(o).clone(); if (!bare) m.map = map; own.push(m); return m; }; // our own copies: they go when the house goes
     add('body', q.g.body, mine({ kind: 'stone', vertexColors: true, gloss: 1.2 }), true); add('shiny', q.g.shiny, mine({ kind: 'roof', vertexColors: true, gloss: 1.7 }), true);
     lit = mine({ kind: 'plain', vertexColors: true, glow: 0.12 }); add('lit', q.g.lit, lit, true);
@@ -41,7 +41,7 @@ export function createRestoHouse({ w, look, at }) {
     const pane = mine({ kind: 'roof', vertexColors: true, transparent: true, opacity: 0.20, side: THREE.DoubleSide, gloss: 2 }, true); pane.depthWrite = false; pane.userData.whole = true; add('glass', q.g.glass, pane, false, false).renderOrder = 3; see();
   });
   // the first triangle that is drawn: outside everything, with real rooms without the painted ones, indoors without the roofs
-  function see() { if (!O.body) return; const a = k > 0.5 ? order.rooms + order.top : real ? order.rooms : 0; O.body.geometry.setDrawRange(a, Infinity); }
+  function see() { if (!O.body) return; const a = k > 0.5 ? order.rooms + order.top : real ? order.rooms : 0; O.body.geometry.setDrawRange(a, Infinity); O.leaves.geometry.setDrawRange(k > 0.5 ? knots : 0, Infinity); }
   return {
     group, ready, solids: SOLIDS, lights: LIGHTS,
     inside(v) { v = +v || 0; if (v > 0.5 !== k > 0.5) { k = v; see(); } else k = v; },
