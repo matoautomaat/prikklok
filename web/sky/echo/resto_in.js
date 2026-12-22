@@ -50,12 +50,12 @@ float sg(float x, float a, float b, float s) { return smoothstep(a - s, a + s, x
 // what a polished thing at p mirrors in the direction r: the windows (if no wall stands between), the ceiling, the two big lamps
 vec3 mirror(vec3 p, vec3 r) {
   float win = 0.0, s; bool west = p.x < -4.2, back = p.z > 4.3;
-  if (r.x > 0.01) { float t = -p.x / r.x; s = 0.03 + 0.035 * t; vec3 q = p + r * t; float w = ${span('q.y', 1.06, 2.12)} * (${span('q.z', W.eastN[1], W.eastN[3])} + ${span('q.z', W.eastS[1], W.eastS[3])}) * (1.0 - 0.8 * smoothstep(0.47 - 0.02 * t, 0.5, abs(fract(q.z / 1.45) - 0.5)));
+  if (r.x > 0.01) { float t = -p.x / r.x; s = 0.03 + 0.035 * max(t, 0.0); vec3 q = p + r * t; float w = ${span('q.y', 1.06, 2.12)} * (${span('q.z', W.eastN[1], W.eastN[3])} + ${span('q.z', W.eastS[1], W.eastS[3])}) * (1.0 - 0.8 * smoothstep(0.47 - 0.02 * t, 0.5, abs(fract(q.z / 1.45) - 0.5)));
     if (west) { vec3 c = p + r * ((-4.2 - p.x) / r.x); w *= back ? ${span('c.z', D.archS[1], D.archS[3])} : max(${span('c.z', D.archN[1], D.archN[3])}, ${span('c.z', I.ledge[1], I.ledge[3])} * ${span('c.y', I.ledge[4], I.ledge[5])}); } win += w; }
-  if (r.z > 0.01) { float z = west ? ${n1(W.gardenE[1])} : ${n1(W.south[1])}, t = (z - p.z) / r.z; s = 0.03 + 0.035 * t; vec3 q = p + r * t; float w = ${span('q.y', 1.06, 2.1)} * (west ? ${span('q.x', W.gardenE[0], W.gardenE[2])} + ${span('q.x', D.garden[0], D.garden[2])} : ${span('q.x', W.south[0], W.south[2])}) * (1.0 - 0.8 * smoothstep(0.47, 0.5, abs(fract(q.x / 1.4) - 0.5)));
+  if (r.z > 0.01) { float z = west ? ${n1(W.gardenE[1])} : ${n1(W.south[1])}, t = (z - p.z) / r.z; s = 0.03 + 0.035 * max(t, 0.0); vec3 q = p + r * t; float w = ${span('q.y', 1.06, 2.1)} * (west ? ${span('q.x', W.gardenE[0], W.gardenE[2])} + ${span('q.x', D.garden[0], D.garden[2])} : ${span('q.x', W.south[0], W.south[2])}) * (1.0 - 0.8 * smoothstep(0.47, 0.5, abs(fract(q.x / 1.4) - 0.5)));
     if (west && !back) { vec3 c = p + r * ((4.3 - p.z) / r.z); w *= ${span('c.x', D.stone[0], D.stone[2])}; } win += w; }
-  if (r.z < -0.01 && !west) { float t = (${n1(W.north[1])} - p.z) / r.z; s = 0.03 + 0.035 * t; vec3 q = p + r * t; win += p.z < -0.4 ? ${span('q.y', 1.06, 2.12)} * ${span('q.x', W.north[0], W.north[2])} : 0.0; }
-  if (r.x < -0.01 && back) { float t = (${n1(W.west[0])} - p.x) / r.x; s = 0.03 + 0.035 * t; vec3 q = p + r * t; win += west ? ${span('q.y', 1.3, 2.05)} * ${span('q.z', W.west[1], W.west[3])} : 0.0; }
+  if (r.z < -0.01 && !west) { float t = (${n1(W.north[1])} - p.z) / r.z; s = 0.03 + 0.035 * max(t, 0.0); vec3 q = p + r * t; win += p.z < -0.4 ? ${span('q.y', 1.06, 2.12)} * ${span('q.x', W.north[0], W.north[2])} : 0.0; }
+  if (r.x < -0.01 && back) { float t = (${n1(W.west[0])} - p.x) / r.x; s = 0.03 + 0.035 * max(t, 0.0); vec3 q = p + r * t; win += west ? ${span('q.y', 1.3, 2.05)} * ${span('q.z', W.west[1], W.west[3])} : 0.0; }
   vec3 c = (uAmb * 0.75 + uLamp * 0.10) * mix(0.4, 1.0, smoothstep(-0.5, 0.35, r.y)) + uWin * min(win, 1.0);
   #ifndef LEAN
   if (r.y > 0.05) { vec3 q = p + r * ((2.62 - p.y) / r.y); vec2 a = q.xz - vec2(-7.1, -2.5), b = q.xz - vec2(-7.1, 1.9); if (west && !back) c += uBulb * (exp(-dot(a, a) * 2.6) + exp(-dot(b, b) * 2.6)); vec2 h = vec2(q.x + 1.0, q.z); if (!west) for (int i = 0; i < 6; i++) { float z = i < 3 ? -1.75 - 2.42 * float(i) : 3.5 + 2.02 * float(i - 3); vec2 d = h - vec2(0.0, z); c += uBulb * 0.5 * exp(-dot(d, d) * 9.0); } }
@@ -81,6 +81,7 @@ void main() {
     if (gloss > 0.02) { vec3 m = mirror(vS, reflect(-Es, Ns)); col = gloss > 0.97 ? alb * (light * 0.42 + m * (0.45 + 1.1 * smoothstep(-0.05, 0.3, reflect(-Es, Ns).y) + 0.8 * smoothstep(0.55, 0.9, reflect(-Es, Ns).y))) + m * fr * 0.4 : mix(col, m, gloss * (BASE + 0.80 * fr)) + m * m * gloss * 0.05; } // metal colours what it mirrors
     col += alb * give * uGlow.x; gl_FragColor = vec4(skFog(col, vW), 1.0);
   #endif
+  gl_FragColor.rgb = min(max(gl_FragColor.rgb, 0.0), 3.0); // one wild dot would become a big flare in the bloom
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
