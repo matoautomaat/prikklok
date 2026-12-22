@@ -47,7 +47,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   { const H = plan.HOUSE, wall = (a, b, c, d) => solid.push({ kind: 'box', x: (a + c) / 2, z: (b + d) / 2, hx: abs(c - a) / 2 + 0.1, hz: abs(d - b) / 2 + 0.1, y: 3, h: 3 }), S = DOORS.street, D = DOORS.garden, F = H.front, V = H.veranda; // the walls to the street and the garden
     wall(F[2], F[1], F[2], S[1]); wall(F[2], S[3], F[2], F[3]); wall(V[2], F[3], F[2], F[3]); wall(V[0], V[3], D[0], V[3]); wall(D[2], V[3], V[2], V[3]); wall(V[2], F[3], V[2], V[3]); wall(F[0], F[1], F[2], F[1]); wall(V[0], V[1], V[0], V[3]);
     if (!garden?.solids && yard) { const p = yard.POND.box, c = yard.PAVILION.counter; wall(p[0], p[1], p[2], p[1]); wall(p[0], p[3], p[2], p[3]); wall(p[0], p[1], p[0], p[3]); wall(p[2], p[1], p[2], p[3]); wall(c[0], c[1], c[2], c[3]); } }
-  const way = createWay({ solids: solid, seats: chairs, plan, box: [-34, -9, 15, 21] });
+  const GATE = [13.4, 1.2], way = createWay({ solids: solid, seats: chairs, plan, box: [-34, -9, 15, 21], start: GATE });
 
   // ---------------------------------------------------------------- steam: soft puffs above what is hot
   const HOT = 8, PUFF = 3, steam = (() => {
@@ -147,7 +147,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   // ---------------------------------------------------------------- the parties
   const parties = PARTIES.map(p => { const q = { ...p, who: all.slice(i0, i0 += p.who.length), talker: null, T: rnd(0.5, 3), laugh: 0, stay: rnd(150, 420), state: 'here', next: 0 }; q.who.forEach((P, i) => { P.party = q; P.nr = i; P.todo = []; P.solo = q; P.rice = i % 3 === 1 && !P.r.kid; }); return q; });
   const servers = all.slice(i0, i0 += SERVERS.length), hosts = all.slice(i0, i0 += HOSTS.length), cook = all[i0]; for (const P of [...servers, ...hosts, cook]) { P.todo = []; P.speed = 0; P.greet = 0; P.cool = 0; } for (const P of all) { P.speed = 0; P.greet = 0; P.cool = rnd(0, 4); }
-  const GATE = [13.4, 1.2], isFree = id => seat.has(id) && !used.has(id) && !held.has(id);
+  const isFree = id => seat.has(id) && !used.has(id) && !held.has(id);
   function places(q) { // chairs for a party, across from each other
     for (const t of [...q.tables, ...plan.TABLES.map(x => x[0]).sort(() => R() - 0.5)]) { const l = chairs.filter(s => s.table === t); if (l.length < q.who.length || !l.every(s => isFree(s.id))) continue; const o = l.length === 4 && q.who.length < 4 ? [0, 2, 1, 3] : l.length === 4 ? [0, 1, 2, 3] : l.map((_, i) => i); return o.slice(0, q.who.length).map(i => l[i].id); } return null;
   }

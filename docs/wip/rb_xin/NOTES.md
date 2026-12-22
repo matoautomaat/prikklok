@@ -8,3 +8,4 @@
 - 23:05 rodin result: raw/rodin.glb
 - 23:08 RODIN RESULT IS VERY GOOD (raw/rodin.glb, 500k triangles, sharp hair and clothes): this is the shape we use. Bracelets on both wrists in the raw: smoothed away, own ring on his right wrist as in the drawing
 - 23:20 shape from rodin in the chain: 14 522 triangles near, 2 534 far, xin.pack 224 kB; next: paint, game pictures
+- 23:14 hunyuan job failed (timed out at their side); shape = rodin, 12.5 credits

@@ -73,7 +73,7 @@ export function levels(plan, yard, x, z, room, night = 0) {
 }
 
 export function createRestoSound(audioOf, { plan, yard }) {
-  const audio = typeof audioOf === 'function' ? audioOf : () => audioOf, me = { x: 0, z: 0, yaw: 0, room: null }, bufs = new Map(), jobs = [], live = new Set(); let G = null, L = null, tick = 0, soft = false, dead = false;
+  const audio = typeof audioOf === 'function' ? audioOf : () => audioOf, me = { x: 0, z: 0, yaw: 0, room: null }, bufs = new Map(), jobs = [], live = new Set(); let G = null, L = null, tick = 0, soft = false, dead = false, many = 0;
   const seats = plan.SEATS, when = { ware: 1, glass: 2, wok: 1.5, bird: 1, car: 4, koi: 2 }, song = { bar: 0, t: 0, on: false, turn: 0 };
   const level = b => { let m = 1e-6; for (let i = 0; i < b.length; i++) m = max(m, abs(b[i])); const k = 0.9 / m, n = min(200, b.length); for (let i = 0; i < b.length; i++) b[i] *= k; return n && b; }, soften = b => { for (let i = 0, n = min(300, b.length); i < n; i++) b[b.length - 1 - i] *= i / n; return b; };
   const put = (k, b) => { const q = G.ctx.createBuffer(1, b.length, SR); q.getChannelData(0).set(level(b)); bufs.set(k, q); return q; };
@@ -91,7 +91,7 @@ export function createRestoSound(audioOf, { plan, yard }) {
     q.end = 0; glide(q.g.gain, v * GAIN[k]); if (q.cut !== cut) { q.cut = cut; q.f.frequency.setTargetAtTime(cut, G.ctx.currentTime, 0.3); }
   }
   function fire(k, v, { pan = 0, pitch = 1, cut = 0, wet = 0.4, to = null, t = 0 } = {}) {
-    const b = get(k); if (!b || v < 0.008 || live.size > 18) return; const c = G.ctx, s = c.createBufferSource(), g = G.gain(v, to || G.out); s.buffer = b; s.playbackRate.value = pitch; let o = s; if (cut) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; o.connect(f); o = f; } if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -0.8, 0.8); o.connect(p); o = p; } o.connect(g); if (wet && !to) { const w = G.gain(wet, G.wet); g.connect(w); s.onended = () => { live.delete(s); g.disconnect(); w.disconnect(); }; } else s.onended = () => { live.delete(s); g.disconnect(); };
+    const b = get(k); if (!b || v < 0.008 || !to && many > 16) return; if (!to) many++; const c = G.ctx, s = c.createBufferSource(), g = G.gain(v, to || G.out); s.buffer = b; s.playbackRate.value = pitch; let o = s; if (cut) { const f = c.createBiquadFilter(); f.type = 'lowpass'; f.frequency.value = cut; o.connect(f); o = f; } if (pan && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = clamp(pan, -0.8, 0.8); o.connect(p); o = p; } o.connect(g); if (wet && !to) { const w = G.gain(wet, G.wet); g.connect(w); s.onended = () => { many--; live.delete(s); g.disconnect(); w.disconnect(); }; } else s.onended = () => { if (!to) many--; live.delete(s); g.disconnect(); };
     live.add(s); s.start(t || c.currentTime); return s;
   }
   const at = (x, z) => { const dx = x - me.x, dz = z - me.z, d = hypot(dx, dz); return { d, k: 1 / (1 + (d / 6) ** 1.7), pan: d > 0.6 ? (-dx * cos(me.yaw) + dz * sin(me.yaw)) / d * min(1, d / 4) * 0.8 : 0 }; }, kind = k => k + floor(random() * ONCE[k][1]);

@@ -12,9 +12,8 @@ R = dict(light=(0, 0, 544, 752), marble=(544, 0, 1056, 512), stone=(1056, 0, 204
 rng = np.random.default_rng(5)
 srgb = lambda h: np.array([int(h[i:i+2], 16) for i in (1, 3, 5)], float)/255
 # plain colours: steps of 64 dots in the row 'flat'
-FLAT = dict(white='#F4F1EA', wall='#EFEAE0', cream='#E9DFC9', seam='#C9BC9F', leg='#4A2A1C', dark='#2B1B16', black='#1B1A1C', brass='#D9A63C', brassd='#8C6420', steel='#C9CED2', steeld='#6C747A', cherry='#8E3520', cherryd='#5C2014', marble='#EFECE6', stem='#5E8A3A', green='#35D08A', glow='#FFE3A0', red='#C2352B', frame='#F7F7F4', glass='#DDEBEE', clay='#4B4A4C', claym='#6B6966', gold='#E3B54A', grey='#9A958A', pink='#E9B8DC', porcelain='#F3F4F6', blue='#3F62B0', orange='#F0922E', ice='#CFE0E8', tomato='#D8432A', dkgreen='#3E6B34', mud='#6A4A33')
+FLAT = dict(white='#F4F1EA', wall='#EFEAE0', cream='#E9DFC9', jade='#A8CBB2', leg='#4A2A1C', dark='#2B1B16', black='#1B1A1C', brass='#D9A63C', brassd='#8C6420', steel='#C9CED2', steeld='#6C747A', cherry='#8E3520', cherryd='#5C2014', marble='#EFECE6', stem='#5E8A3A', green='#35D08A', glow='#FFE3A0', red='#C2352B', frame='#F7F7F4', glass='#DDEBEE', clay='#4B4A4C', claym='#6B6966', gold='#E3B54A', grey='#9A958A', pink='#E9B8DC', porcelain='#F3F4F6', blue='#3F62B0', orange='#F0922E', ice='#CFE0E8', tomato='#D8432A', dkgreen='#3E6B34', mud='#6A4A33')
 FX = {k: i for i, k in enumerate(FLAT)}
-FLAT.setdefault('jade', '#A8CBB2'); FX.setdefault('jade', len(FX))
 def flat(name): i = FX[name]; x0, y0 = R['flat'][:2]; return (x0+i*64+20, y0+20, x0+i*64+44, y0+44)
 
 def noise(w, h, cx, cy=None, octaves=4, wrap=True, seed=0):

@@ -1,0 +1,3 @@
+import * as THREE from '/home/user/prikklok/web/vendor/three-0.188.0/three-wok.min.js'; import { readFileSync } from 'node:fs';
+const s = readFileSync('/home/user/prikklok/web/sky/echo/resto_play.js', 'utf8'), i = s.indexOf('const MAKE = {'), j = s.indexOf('\n  const rings', i), h = s.slice(s.lastIndexOf('const cyl =', i), i);
+const n = new Function('THREE', 'PI', 'sin', 'cos', `const thing = parts => parts.reduce((t, [g]) => t + (g.index ? g.index.count : g.attributes.position.count) / 3, 0); ${h} ${s.slice(i, s.indexOf('}, made = {}', i))} }; const o = {}; for (const k in MAKE) o[k] = MAKE[k](); return o;`)(THREE, Math.PI, Math.sin, Math.cos); console.log(n);

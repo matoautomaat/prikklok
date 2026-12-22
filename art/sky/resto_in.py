@@ -32,10 +32,10 @@ glow = lambda e: .51+e*.49
 def reg(r): return R[r] if r in R else flat(r)
 def uvs(r, s, t, inset=1.5):                                     # s to the right, t up, 0..1 in the piece of the sheet
     x0, y0, x1, y1 = reg(r) if isinstance(r, str) else r; s, t = np.asarray(s, float), np.asarray(t, float); return np.stack([(x0+inset+s*(x1-x0-2*inset))/SHEET[0], (y1-inset-t*(y1-y0-2*inset))/SHEET[1]], -1)
-def quad(p, o, u, v, r, a=0., nu=1, nv=1, s=(0, 1), t=(0, 1)):
-    o, u, v = A3(*o), A3(*u), A3(*v); n = np.cross(u, v); n /= np.linalg.norm(n); i, j = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1)); i, j = i.ravel(), j.ravel(); V = o+i[:, None]*u+j[:, None]*v
+def quad(p, o, u, v, r, a=0., nu=1, nv=1, s=(0, 1), t=(0, 1), B=None):
+    B_ = B; o, u, v = A3(*o), A3(*u), A3(*v); n = np.cross(u, v); n /= np.linalg.norm(n); i, j = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1)); i, j = i.ravel(), j.ravel(); V = o+i[:, None]*u+j[:, None]*v
     k = np.arange((nu+1)*(nv+1)).reshape(nv+1, nu+1); q = np.stack([k[:-1, :-1], k[:-1, 1:], k[1:, 1:], k[:-1, :-1], k[1:, 1:], k[1:, :-1]], -1).reshape(-1, 3); e = [min(.4, .13/max(np.linalg.norm(w), 1e-6)) for w in (u, v)]; B = o+np.clip(i, e[0], 1-e[0])[:, None]*u+np.clip(j, e[1], 1-e[1])[:, None]*v   # the light is measured a little away from the edge, so a corner does not throw a dark flag over the whole piece
-    p.add(V, np.tile(n, (len(V), 1)), uvs(r, s[0]+i*(s[1]-s[0]), t[0]+j*(t[1]-t[0])), q, a, B)
+    p.add(V, np.tile(n, (len(V), 1)), uvs(r, s[0]+i*(s[1]-s[0]), t[0]+j*(t[1]-t[0])), q, a, B if B_ is None else B_)
 def turn(yaw): c, s = np.cos(yaw), np.sin(yaw); return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
 def box(p, c, h, r, a=0., yaw=0., faces='xXyYzZ', rs=None):      # c middle, h half sizes; faces: small letter = the low side
     M = turn(yaw); c = A3(*c); hx, hy, hz = h; rs = rs or {}
@@ -97,7 +97,7 @@ def wall(p, x0, z0, x1, z1, holes=(), kind='wall', dado=True, y0=F, y1=C, rail=T
             if dado and hi <= DADO+1e-3: r, t, g = 'wains', ((lo-y0)/(DADO-y0), (hi-y0)/(DADO-y0)), shiny(.35)
             elif kind == 'stone': s, t = ((a % 4.25)/4.25, (a % 4.25+b-a)/4.25), ((lo-F)/2.85, (hi-F)/2.85)
             elif kind == 'wood': s, t, g = (0, (b-a)/.95), ((lo-F)/2.85, (hi-F)/2.85), shiny(.35)
-            quad(p, o, d*(b-a), A3(0, hi-lo, 0), r, g, s=s, t=t)
+            cx_, cy_ = lambda q: min(max(q, .14), L-.14), lambda q: q+(.10 if q < y0+.05 or q == lo == DADO else -.10 if q > y1-.05 or q == hi == DADO else 0); quad(p, o, d*(b-a), A3(0, hi-lo, 0), r, g, s=s, t=t, B=np.array([A3(x0, 0, z0)+d*cx_(e)+A3(0, cy_(y), 0) for y in (lo, hi) for e in (a, b)]))
     if dado and rail: # the rail on top of the dado, and the plinth
         for a, b in span(L, [h for h in H if h[2] < DADO+.02]): m = A3(x0, 0, z0)+d*(a+b)/2; yaw = np.arctan2(-d[2], d[0]); box(p, m+n*.018+A3(0, DADO, 0), ((b-a)/2, .022, .024), 'wood', shiny(.4), yaw, 'YZ')
 def span(L, H):
@@ -205,7 +205,7 @@ def cruet(p, x, z, yaw, y=TOP):                                 # blue and white
     M = turn(yaw); q = lambda a, b: (x+(M@A3(a, 0, b))[0], 0, z+(M@A3(a, 0, b))[2]); lathe(p, [(.05, y+.002), (.088, y+.017), (0, y+.009)], 9, q(0, 0), 'porcelain', shiny(.6), squash=(1.25, .8), M=M)
     for a, h, c in ((-.045, .085, 'porcelain'), (.0, .098, 'porcelain'), (.045, .08, 'blue')): lathe(p, [(.017, y+.012), (.022, y+.032), (.012, y+h*.72), (0, y+h)], 5, q(a, 0), 'porcelain', shiny(.6)); lathe(p, [(.014, y+h*.70), (.0, y+h*1.03)], 5, q(a, 0), c, shiny(.6))
     lathe(gl, [(.024, y+.002), (.031, y+.035), (.022, y+.075)], 6, q(.115, .02), 'glass', .5); g_ = A3(*q(.115, .02))+A3(0, y, 0)
-    for i in range(3): e = A3(np.cos(i*1.05), .0, np.sin(i*1.05))*.04; [quad(p, g_-e*k+A3(0, .03, 0), 2*e*k, (e[2]*.5, .11, e[0]*.5), 'leaf') for k in (1, -1)]
+    for i in range(4): e = A3(np.cos(i*1.6), 0, np.sin(i*1.6)); w = A3(-e[2], 0, e[0])*.016; a_, b_, t_ = g_+A3(0, .03, 0)-w, g_+A3(0, .03, 0)+w, g_+e*.045+A3(0, .105+.02*(i % 2), 0); p.add([a_+e*.01+A3(0, .03, 0), b_+e*.01+A3(0, .03, 0), t_, g_], [(e[0], .6, e[2])]*4, uvs('leaf', [0, 0, 1, 0], [0, 1, .5, .5]), [[0, 1, 2], [1, 0, 2], [3, 1, 0]], 0)
 ARMS = {'round', 'round4'}; seats = []
 for id_, room, x, z, t, kind in P['TABLES']: p = ROOM[room]; table(p, kind, x, z, t); SPOT[id_] = (p, x, z, t, kind)
 for s in P['SEATS']:
@@ -321,8 +321,8 @@ for i in range(4): box(fB, (tx-.02, F+.875+i*.012, tz-.12+.01*(i % 2)), (.15, .0
 for i in range(6): box(fB, (tx+.1, F+.875+i*.014, tz+.36+.008*(i % 3)), (.17, .007, .12), 'steeld' if i % 2 else 'black', .1, .05*(i % 3))
 for k, c in ((-.1, 0), (0, 4), (.1, 2)): lathe(fB, [(.032, F+1.38), (.032, F+1.54), (.013, F+1.60), (.012, F+1.68), (0, F+1.68)], 6, (tx-.05, 0, tz-.2+k), 'bottle', shiny(.9), s=(c/8+.004, (c+1)/8-.004), v=[0, .52, .66, .98, 1]); plump(fB, (tx-.04, F+1.40, tz-.2+k), (.05, .03, .05), 'red', shiny(.5), e=2.2, nx=6, ny=3)
 B = P['BUFFET']; bx, by, bw = (B['box'][0]+B['box'][2])/2, F+B['h'], (B['box'][3]-B['box'][1])/2; bm = (B['box'][1]+B['box'][3])/2; hw = (B['box'][2]-B['box'][0])/2   # the buffet: grey cloth to the floor, steel pans with half a lid, food in it, plates with spoons before it
-box(fB, (bx, by-.01, bm), (hw, .01, bw), 'grey', shiny(.1), faces='xXYzZ'); n = 16
-for i in range(n): za = bm-bw+i*2*bw/n; k = .03*(i % 2); quad(fB, (B['box'][0]-k, F+.01, za), (-.03+.06*(i % 2), 0, 2*bw/n), (k, by-F-.02, 0), 'grey', 0)
+box(fB, (bx, by-.01, bm), (hw+.035, .01, bw), 'grey', shiny(.1), faces='xXYzZ'); n = 16
+for i in range(n): za = bm-bw+i*2*bw/n; k = .03*(i % 2); quad(fB, (B['box'][0]-k, F+.01, za), (-.03+.06*(i % 2), 0, 2*bw/n), (0, by-F-.02, 0), 'grey', 0)
 box(fB, (bx, (F+by)/2, bm), (hw, (by-F)/2, bw), 'grey', faces='zZ'); FOODS = ['noodle', 'curry', 'rice', 'wok', 'babi', 'crisp', 'broth', 'duck']
 for i in range(B['pans']):
     zc = B['box'][1]+.34+i*(2*bw-.68)/(B['pans']-1); xc = bx+.12; box(fB, (xc, by+.17, zc), (.23, .05, .26), 'steel', shiny(1), faces='xXzZ'); lathe(fB, [(0, by+.01), (.03, by+.012), (.03, by+.05), (0, by+.055)], 6, (xc, 0, zc), 'blue', glow(.4))
@@ -370,12 +370,12 @@ w = Clay()                                                       # the clay warr
 w.stack([(0, .30, .24), (.05, .30, .24), (.055, .275, .215), (.30, .262, .205), (.62, .238, .185), (.93, .205, .162), (1.0, .20, .158), (1.10, .216, .165), (1.27, .236, .172), (1.40, .222, .150), (1.475, .13, .105), (1.53, .078, .078)]); w.stack([(.955, .222, .176), (.97, .226, .18), (1.045, .222, .176), (1.055, .20, .16)])
 w.stack([(1.40, .155, .14, .01), (1.47, .13, .122, .005), (1.525, .108, .102, -.01), (1.53, .08, .08)])
 for s in (-1, 1): w.egg((s*.215, 1.385, 0), (.085, .075, .10)); w.limb((s*.25, 1.35, 0), (s*.335, 1.08, -.035), (.080, .08, .092), (.092, .09, .105)); w.limb((s*.335, 1.07, -.035), (s*.13, .93, -.19), (.088, .10, .095), (.06, .09, .055)); w.egg((s*.105, .03, .235), (.062, .035, .075)); w.limb((s*.10, .92, .13), (s*.14, .10, .195), .022, .034)
-w.egg((0, .93, -.205), (.10, .055, .045)); tw = P['THINGS']['warrior']; stand(fV, w, 'warrior', .93, 1.90, (tw[0], F, tw[1]), tw[2], .98, .016, 900 if QUICK else 1500, shiny(.25), 3)
+w.egg((0, .93, -.205), (.10, .055, .045)); tw = P['THINGS']['warrior']; stand(fV, w, 'warrior', .93, 1.90, (tw[0], F, tw[1]), tw[2], .98, .016, 900 if QUICK else 1500, shiny(.12), 3)
 w = Clay(); w.stack([(1.49, .07, .072), (1.60, .058, .062)]); w.egg((0, 1.655, .004), (.086, .118, .102)); w.egg((0, 1.578, .040), (.062, .050, .064)); w.egg((0, 1.62, .066), (.066, .035, .040)) # his head apart, so it gets more points: brows, nose, cheeks, moustache, beard
 w.limb((0, 1.672, .104), (0, 1.628, .122), (.010, .012, .012), (.019, .012, .014)); [w.egg((s*.090, 1.642, .0), (.015, .038, .022)) for s in (-1, 1)]; w.limb((0, 1.560, .096), (0, 1.478, .100), (.030, .02, .020), (.010, .012, .010))
 for s in (-1, 1): w.limb((s*.014, 1.684, .104), (s*.062, 1.694, .080), (.012, .009, .012), (.010, .008, .012)); w.egg((s*.036, 1.662, .088), (.020, .009, .014)); w.limb((s*.008, 1.606, .114), (s*.052, 1.578, .090), (.012, .009, .010), (.008, .007, .008)); w.egg((s*.052, 1.625, .072), (.024, .024, .022))
 w.egg((0, 1.592, .098), (.024, .008, .012)); w.stack([(1.712, .088, .100), (1.722, .092, .104), (1.745, .090, .102), (1.755, .074, .082), (1.785, .05, .06, -.01)]); w.egg((0, 1.81, -.012), (.056, .036, .056)); w.stack([(1.815, .040, .044, -.012), (1.885, .054, .056, -.012), (1.90, .046, .048, -.012), (1.905, .03, .03, -.012)])
-stand(fV, w, 'warrior', .93, 1.90, (tw[0], F, tw[1]), tw[2], .98, .0065, 500 if QUICK else 800, shiny(.25), 2)
+stand(fV, w, 'warrior', .93, 1.90, (tw[0], F, tw[1]), tw[2], .98, .0065, 500 if QUICK else 800, shiny(.12), 2)
 h_ = Clay()                                                      # the hero: a carved bearded warrior with a long blade, on rocks
 rg = np.random.default_rng(4)
 for i in range(13): a = i*2.39; r_ = .05+.13*np.sqrt(i/13); h_.egg((r_*np.cos(a)*1.25, .035+.02*rg.random(), r_*np.sin(a)*.8), (.07, .055+.03*rg.random(), .06))
@@ -480,11 +480,11 @@ near = nd.distance_transform_edt(~have, return_distances=False, return_indices=T
 # ------------------------------------------------------------------ write it down
 enc = lambda x: np.where(x <= .0031308, x*12.92, 1.055*np.maximum(x, 1e-9)**(1/2.4)-.055)                                            # the sheet is read as colour, the light in it must come out as it went in
 DST = f'{WEB}/assets'; A = T.paint(enc(lm))[:SHEET[1]]; im = Image.fromarray((np.clip(A, 0, 1)*255).astype('u1'), 'RGBA')
-im.save(f'{DST}/resto_in.webp', 'WEBP', quality=80, method=6, exact=True, alpha_quality=70); sm = Image.merge('RGBA', [c.resize((SHEET[0]//2, SHEET[1]//2), Image.LANCZOS) for c in im.split()]); sm.save(f'{DST}/resto_in_s.webp', 'WEBP', quality=82, method=6, exact=True, alpha_quality=70)
+im.save(f'{DST}/resto_in.webp', 'WEBP', quality=77, method=6, exact=True, alpha_quality=70); sm = Image.merge('RGBA', [c.resize((SHEET[0]//2, SHEET[1]//2), Image.LANCZOS) for c in im.split()]); sm.save(f'{DST}/resto_in_s.webp', 'WEBP', quality=82, method=6, exact=True, alpha_quality=70)
 def weld(q): # points that are the same become one
     k = np.c_[np.round(q['V']*4000), np.round(q['N']*60), np.round(q['U']*9000), np.round(q['A']*250), np.round(q['L']*250)].astype(int); _, i, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); F_ = inv.ravel()[q['F']]; ok = (F_[:, 0] != F_[:, 1]) & (F_[:, 1] != F_[:, 2]) & (F_[:, 0] != F_[:, 2]); return {**{a: q[a][i] for a in 'VNUAL'}, 'F': F_[ok], 'name': q['name']}
 out = []
-for k, q in parts.items(): q = weld(q) if not k.startswith('floor') else {**q, 'L': np.ones((len(q['V']), 3))}; big = k.startswith(('room_', 'floor', 'ceil')) or k == 'glass'; out.append(dict(name=k, V=q['V']/(4 if big else 1/4), N=q['N'], U=q['U'], F=q['F'], C=np.c_[q['L'], q['A']]))
+for k, q in parts.items(): q = weld(q) if not k.startswith('floor') else {**q, 'L': np.ones((len(q['V']), 3))}; big = k.startswith(('room_', 'floor', 'ceil')) or k == 'glass'; out.append(dict(name=k, V=(np.round(q['V'], 3) if k.startswith('room') else q['V'])/(4 if big else 1/4), N=q['N'], U=q['U'], F=q['F'], C=np.c_[q['L'], q['A']]))
 pack(out, dict(seats=[[*np.round(s[:3], 4).tolist(), int(s[3]), *np.round(l[1:], 3).tolist()] for s, l in zip(seats, sit)], light=[LX, LZ, LW, LH], size=SHEET, regions={k: R[k] for k in ('light', 'marble')}), f'{DST}/resto_in.pack')
 c = {k: len(q['F']) for k, q in ((o['name'], o) for o in out)}; print(c); print('rooms', sum(v for k, v in c.items() if k.startswith(('room', 'floor', 'ceil'))), 'glass', c['glass'], 'chairs', sum(c['armchair' if s[3] else 'chair'] for s in seats), {k: os.path.getsize(f'{DST}/resto_in{k}')//1000 for k in ('.pack', '.webp', '_s.webp')}, 'kB')
 if 'count' in sys.argv: src = open(__file__).read().split('\n'); [print(n, *k, src[k[1]-1][:110]) for k, n in sorted(Pile.count.items(), key=lambda q: -q[1])[:40]]

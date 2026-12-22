@@ -121,7 +121,7 @@ export function createRestoPlay(env) {
   build();
 
   // ---- small things: made at first use, one stroke each
-  const own = [], mats = {}, col = new THREE.Color();
+  const own = [], col = new THREE.Color();
   const paint = (g, c) => { col.set(c); const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let i = 0; i < n; i++) { a[i * 3] = col.r; a[i * 3 + 1] = col.g; a[i * 3 + 2] = col.b; } g.setAttribute('color', new THREE.BufferAttribute(a, 3)); return g; };
   const thing = (parts, shade = true) => { const g = THREE.mergeGeometries(parts.map(([h, c]) => paint(h.index ? h.toNonIndexed() : h, c))), m = new THREE.Mesh(g, look.toon({ kind: 'plain', color: '#ffffff', vertexColors: true })); for (const [h] of parts) h.dispose(); own.push(g); m.castShadow = shade; m.receiveShadow = true; m.visible = false; w.scene.add(m); return m; };
   const cyl = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), ball = (r, a = 16, b = 12) => new THREE.SphereGeometry(r, a, b);
@@ -313,6 +313,7 @@ export function createRestoPlay(env) {
     update(dt, n = night) {
       night = n; here(); S.update?.(dt, site, plan.inRoom(site.x, site.z), night, cam ? cam.yaw - at.yaw : 0); ringGlow = max(0, ringGlow - dt * 3.5);
       if (loose) { const q = loose; stepSwing(q, dt, q.L); q.w *= 1 - dt * 0.5; if (A?.kind === 'swing' && A.s.i === q.i || abs(q.a) + abs(q.w) < 0.02) { if (A?.kind !== 'swing') hang(q.i, 0); loose = null; } else hang(q.i, q.a); }
+      if (A && hypot(p.x - A.s.x, p.z - A.s.z) > 9) done(); // carried off to somewhere else
       if (!A) { if ((lookT -= dt) < 0) { lookT = 0.12; near = seek(); } return; }
       const a = A, D = DO[a.kind]; a.t += dt; if (D.quick && a.kind !== 'slide') { // stand where your hand can reach it
         const x = p.x - at.x, z = p.z - at.z, q = a.s.to; F.x = x * co - z * si; F.z = x * si + z * co; F.y = p.y - at.y; F.yaw = p.yaw - at.yaw; if (q) { const dx = q[0] - F.x, dz = q[2] - F.z, l = hypot(dx, dz) || 1, go = max(0, l - 0.56); F.yaw = atan2(dx, dz); if (!a.s.pond && l < 1.6) { F.x += dx / l * go; F.z += dz / l * go; } } }
