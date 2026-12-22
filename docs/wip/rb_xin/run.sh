@@ -1,0 +1,4 @@
+#!/bin/bash
+# run.sh <step> [args]: one step of Xin in the work folder
+S=/tmp/claude-0/s/315604982439/scratchpad; cd $S/rb_xin/w; P=/home/user/prikklok/art/sky/people_parts; f=$1; shift
+OMP_NUM_THREADS=2 PYTHONDONTWRITEBYTECODE=1 PYTHONPATH=$P bash $S/slot.sh $S/blend/bin/python $P/$f.py "$@"

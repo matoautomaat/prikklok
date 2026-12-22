@@ -40,7 +40,7 @@ def p_wall(h, w):                                                             # 
         xs = [0.]
         while xs[-1] < w - 210: xs.append(xs[-1] + r.uniform(90, 200))
         xs = np.array(xs + [w]); j = np.searchsorted(xs, x[0], 'right') - 1; m = slice(int(i * b), int((i + 1) * b)); q = np.minimum(x[0] - xs[j], xs[j + 1] - x[0])[None]; f = np.minimum(y[m] - i * b, (i + 1) * b - y[m] - 1); e[m] = np.minimum(q, f) + 2.2 * v[m]
-        c = np.stack([r.uniform(.78, 1.16, len(xs)) * k for k in (np.where(r.random(len(xs)) < .25, 1.10, 1.), np.ones(len(xs)), np.where(r.random(len(xs)) < .25, .86, .99))], 1); t[m] = c[j][None]
+        c = r.uniform(.80, 1.14, len(xs))[:, None] * np.where(r.random(len(xs)) < .22, 1, 0)[:, None] * [1.08, 1.0, .88] + 0; o = c.sum(1) == 0; c[o] = r.uniform(.78, 1.14, o.sum())[:, None] * [.98, 1.0, .97]; t[m] = c[j][None]
     g = g * t; g = mix(g, hexc('#d6d6c6'), sm(.35, .9, v) * .35); k = np.gradient(blur(v, 2)); g = g * (1 + np.clip(-k[0] * 9, -.3, .3))[..., None]
     g = mix(g, g * 1.25, sm(9, 4, e) * sm(1.5, 4, e) * .8); return np.clip(mix(g, hexc('#33362f'), sm(3.6, 1.0, e)), 0, 1)
 @paint
@@ -62,7 +62,7 @@ def p_weave(h, w):                                                            # 
     y, x = xy(h, w); a, b = x / 16, y / 16; i, j = np.floor(a).astype(int), np.floor(b).astype(int); o = (i + j) % 2; u = np.where(o, np.abs(b % 1 - .5), np.abs(a % 1 - .5)) * 2; t = np.where(o, a % 1, b % 1); g = ramp(np.clip(.8 - .55 * u ** 2 - .28 * np.abs(t - .5) * 2 + .08 * fftn(h, w, 30, 60, 71), 0, 1), ('#3d4043', '#77797b', '#a9aaa9', '#d2d1cc')); return np.clip(g, 0, 1)
 @paint
 def p_cane(h, w):                                                             # split bamboo side by side, upright
-    y, x = xy(h, w); r = np.random.default_rng(81); n = 76; b = w / n; i = np.minimum((x // b).astype(int), n - 1); f = (x % b) / b * 2 - 1; g = ramp(np.clip(.74 - .5 * f ** 2 - .16 * f + .08 * fftn(h, w, 90, 6, 82), 0, 1), ('#5e4322', '#a57c42', '#d3ab66', '#ecd092', '#fae8b8')); g = g * np.stack([r.uniform(.78, 1.08, n), r.uniform(.76, 1.04, n), r.uniform(.68, 1.0, n)], 1)[i]
+    y, x = xy(h, w); r = np.random.default_rng(81); n = 76; b = w / n; i = np.minimum((x // b).astype(int), n - 1); f = (x % b) / b * 2 - 1; g = ramp(np.clip(.74 - .5 * f ** 2 - .16 * f + .08 * fftn(h, w, 90, 6, 82), 0, 1), ('#5e4322', '#a57c42', '#d3ab66', '#ecd092', '#fae8b8')); g = g * (r.uniform(.78, 1.06, n)[:, None] * np.stack([np.ones(n), r.uniform(.94, 1.0, n), r.uniform(.82, 1.0, n)], 1))[i]
     for s in range(3): k = r.uniform(0, h, n)[i]; q = np.abs(y - k); g = mix(g, g * .55, sm(3, 1, q) * .8); g = mix(g, hexc('#fff3cf'), sm(6, 4, q) * sm(2, 3.4, q) * .4)
     return np.clip(mix(g, hexc('#2f2214'), sm(.86, 1.0, np.abs(f))), 0, 1)
 @paint
@@ -71,7 +71,7 @@ def p_soil(h, w): g = flat(h, w, 91, ('#3d2c22', '#573f2e', '#70533b', '#8b6a4a'
 def font(size): return ImageFont.truetype('/usr/share/fonts/truetype/liberation/LiberationSerif-Bold.ttf', size)
 @paint
 def p_letters(h, w):                                                          # white light letters on a brown board, with the glow round them
-    s = 2; im = Image.new('L', (w * s, h * s)); d = ImageDraw.Draw(im); f = font(int(h * s * .62)); d.text((w * s / 2, h * s * .50), "Chen's Garden", font=f, fill=255, anchor='mm'); m = np.asarray(im.resize((w, h), Image.LANCZOS), float) / 255
+    s = 2; im = Image.new('L', (w * s, h * s)); d = ImageDraw.Draw(im); f = font(int(h * s * .56)); d.text((w * s / 2, h * s * .50), "Chen's Garden", font=f, fill=255, anchor='mm'); m = np.asarray(im.resize((w, h), Image.LANCZOS), float) / 255
     p = np.pad(m, 40); g = ramp(.5 + .2 * fbm(h, w, 60, 101, 3, 3), ('#3a251c', '#4c3125', '#5e3f30')); halo = np.clip(blur(p, 5) * .9 + blur(p, 14) * .85, 0, 1)[40:-40, 40:-40]; g = mix(g, hexc('#ffe6b4'), halo * .62); g = mix(g, hexc('#fffdf4'), sm(.25, .75, m)); return np.clip(g, 0, 1)
 BOTTLES = [('#7a1f1c', '#e8d9b8', .36), ('#23401f', '#f1e8cc', .30), ('#c98a2e', '#fff3d2', .32), ('#d6dfe0', '#4f7fa8', .30), ('#1d1a1c', '#c8a24c', .34), ('#8a4a1c', '#f3e4c0', .40), ('#3e6b3a', '#d8402e', .30), ('#e9e4d4', '#b7312b', .34)]   # glass, label (no words), how wide the neck begins
 @paint

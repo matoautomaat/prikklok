@@ -466,6 +466,7 @@ export function createAudio(testCtx) {
       const n = Object.hasOwn(S, name) ? name : Object.hasOwn(S, 'ui_' + name) ? 'ui_' + name : ''; if (n && !/^(d|st)_/.test(n)) fire(n, n, o);
     },
     on, flow,
+    get tap() { return awake() ? { ctx, sfx: G.amb, wet: G.sfxWet, mus: G.mus, musWet: G.musWet, loud: sfxV, music: musV } : null; }, // for the sounds of one place (echo/resto_sound.js): where they go in; null while nothing may sound
     step(surface, o) { if (G) U.foot = ctx.currentTime; U.side = -U.side; stepOn(U.p ? floorAt(U.p, surface) : floorKind(surface), { pan: U.side * 0.07, ...o }); },
     music(mode) {
       if (mode === 'off') { M.on = false; WISH.mode = ''; if (G) hush(0.4); return; } if (mode == null && !M.on) return; const m = mode === 'battle' || mode === 'win' || mode === 'lose' ? mode : 'walk';

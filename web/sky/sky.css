@@ -174,7 +174,7 @@
 .sky-empty { margin: auto !important; text-align: center; color: var(--ink2); font: 500 17px/1.45 var(--serif); padding: 12px; }
 
 /* ---- you: clothes and settings */
-.sky-two { display: grid; grid-template-columns: 1fr 1fr; margin: -2px 0 10px; } .sky-two button { height: 44px; font: 500 20px/1 var(--serif) !important; color: var(--ink2) !important; border-bottom: 1px solid #e3d5b4 !important; } .sky-two button[aria-checked=true] { color: var(--ink) !important; border-bottom: 2px solid var(--gold) !important; }
+.sky-two { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: -2px 0 10px; } .sky-two button { height: 44px; font: 500 20px/1 var(--serif) !important; color: var(--ink2) !important; border-bottom: 1px solid #e3d5b4 !important; } .sky-two button[aria-checked=true] { color: var(--ink) !important; border-bottom: 2px solid var(--gold) !important; }
 .sky-pick { margin-bottom: 8px; } .sky-pick h2 { margin-bottom: 2px; }
 .sky-dots { display: grid; grid-template-columns: repeat(6, 1fr); gap: 4px; }
 .sky-dot { height: 46px; display: grid; place-items: center; }
