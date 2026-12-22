@@ -1,7 +1,7 @@
 """ECHO ISLES - small life and small things to find: sparrows, butterflies, dragonflies, a hare, a heron, a cat, a tortoise with a present,
 a kite, chimes, lanterns, drums, a telescope, porcelain spoons, paper boats, a heap of leaves.
 
-    <python with bpy numpy scipy pillow> alive.py [picture.jpg]     -> web/sky/assets/alive.pack, alive.webp and alive_s.webp (half the size, for phones)
+    <python with bpy numpy scipy pillow> alive.py [picture.jpg]     -> web/sky/assets/alive.pack, alive.webp and alive_s.webp (smaller, for phones)
 An animal is a few round shapes that flow into each other (a distance field), made into one skin and then into as few triangles as it can bear.
 Every point may hang on one hinge: a place, an axis and a channel. alive.js gives every animal four numbers and the graphics card bends it:
 a wing, a neck, a leg, a tail. Channels 0-3 turn (radians x weight), 4-7 slide along the axis (metres x weight). Metres; the nose looks to +z.
@@ -17,8 +17,9 @@ srgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255
 smooth = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
 unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
 
-# ------------------------------------------------------------------ the picture: sixteen cells of 256
-S = 256; CELL = {k: (i % 4, i // 4) for i, k in enumerate(['wing_a', 'wing_b', 'wing_c', 'veil', 'fur', 'feather', 'shell', 'china', 'paper', 'kite', 'kite2', 'leaf', 'wood', 'lacquer', 'lamp', 'skin'])}
+# ------------------------------------------------------------------ the picture: 6 x 4 cells of 256; on the right the coats of the animals, painted by skin()
+S = 256; GRID = np.array([6, 4]); COAT = dict(cat=(4, 0, 2), hare=(4, 1, 2), heron=(4, 2, 1), heron_fly=(5, 2, 1), bird=(4, 3, 1), bird_fly=(5, 3, 1)); coats = {} # column, row, how many wide
+CELL = {k: (i % 4, i // 4) for i, k in enumerate(['wing_a', 'wing_b', 'wing_c', 'veil', 'fur', 'feather', 'shell', 'china', 'paper', 'kite', 'kite2', 'leaf', 'wood', 'lacquer', 'lamp', 'skin'])}
 def soft(seed, q, n=S): g = np.random.default_rng(seed).random((q, q)); return nd.zoom(np.pad(g, 1, mode='wrap'), n / q, order=3)[int(n / q):int(n / q) + n, int(n / q):int(n / q) + n]
 def strokes(seed, n, long, thin, lo=.80, hi=1.06, down=True): # hair and feathers: many short lines, a little lighter or darker
     r = np.random.default_rng(seed); im = Image.new('L', (S * 2, S * 2), 235); d = ImageDraw.Draw(im)
@@ -46,7 +47,7 @@ def draw(f, k=3, bg=(255, 255, 255, 255)): im = Image.new('RGBA', (S * k, S * k)
 def cloudlet(d, x, y, r, col, w): # the curl of a lucky cloud
     for q, a0, a1 in ((1, 150, 420), (.55, 200, 520)): d.arc([x - r * q, y - r * q, x + r * q, y + r * q], a0, a1, fill=col, width=w)
 def sheet():
-    A = np.ones((S * 4, S * 4, 4))
+    A = np.ones((S * 4, S * 6, 4))
     def put(k, a):
         x, y = CELL[k]; w = a.shape[1]; A[y * S:y * S + S, x * S:x * S + w, :a.shape[2]] = np.clip(a, 0, 1)
     for i, k in enumerate(('wing_a', 'wing_b', 'wing_c')): put(k, wing(i))
@@ -103,6 +104,7 @@ def sheet():
         d.ellipse([.07 * n, .07 * n, .93 * n, .93 * n], outline=(176, 52, 42, 255), width=18)
         for i in range(24): a = i / 24 * TAU; d.ellipse([n * (.5 + .485 * math.cos(a)) - 9, n * (.5 + .485 * math.sin(a)) - 9, n * (.5 + .485 * math.cos(a)) + 9, n * (.5 + .485 * math.sin(a)) + 9], fill=(92, 60, 36, 255))
     q = draw(swirl, 3, (255, 255, 255, 0)); put('skin', sk * (1 - q[..., 3:]) + q[..., :3] * q[..., 3:])
+    for k, a in coats.items(): x, y, n = COAT[k]; A[y * S:y * S + S, x * S:(x + n) * S, :3] = a
     im = np.clip(A * 255, 0, 255).astype('u1'); a = im[..., 3] > 100 # colour runs on a little past every edge, or a dark or white line shows
     for c in range(3): ix = nd.distance_transform_edt(~a, return_distances=False, return_indices=True); im[..., c] = im[..., c][ix[0], ix[1]]
     return Image.fromarray(im, 'RGBA')
@@ -113,8 +115,8 @@ class Thing: # points, normals, places in the picture, colours, hinges
     def hinge(s, p, a, c): s.H.append(dict(p=[round(float(q), 4) for q in p], a=[round(float(q), 4) for q in a], c=c)); return len(s.H) - 1
     def add(s, V, N, U, C, F, h=0, w=0.): # h: which hinge, w: how much (a number, or one for each point)
         V = np.asarray(V, float); n = len(V); s.V.append(V); s.N.append(unit(np.broadcast_to(np.asarray(N, float), V.shape))); s.U.append(np.broadcast_to(np.asarray(U, float), (n, 2))); s.C.append(np.broadcast_to(np.asarray(C, float), V.shape)); s.J.append(np.broadcast_to(np.asarray(h), n)); s.W.append(np.broadcast_to(np.asarray(w, float), n)); s.F.append(np.asarray(F, int) + s.n); s.n += n
-    def uv(s, cell, q): c = CELL[cell]; q = np.clip(np.asarray(q, float), .012, .988); return (q + [c[0], c[1]]) / 4
-    PLAIN = property(lambda s: (np.array([.94, .94]) + CELL['veil']) / 4)
+    def uv(s, cell, q): c = CELL[cell]; q = np.clip(np.asarray(q, float), .012, .988); return (q + [c[0], c[1]]) / GRID
+    PLAIN = property(lambda s: (np.array([.94, .94]) + CELL['veil']) / GRID)
     def plate(s, P, cell, q, col='#ffffff', N=None, h=0, w=0., F=None): # a flat or bent leaf: rows of points
         P = np.asarray(P, float); a, b = P.shape[:2]; F = [t for i in range(a - 1) for j in range(b - 1) for t in ([i * b + j, i * b + j + 1, (i + 1) * b + j], [i * b + j + 1, (i + 1) * b + j + 1, (i + 1) * b + j])]
         s.add(P.reshape(-1, 3), (0, 1, 0) if N is None else N, s.uv(cell, np.asarray(q, float).reshape(-1, 2)) if cell else s.PLAIN, srgb(col) if isinstance(col, str) else col, F, h, w)
@@ -151,6 +153,7 @@ class Thing: # points, normals, places in the picture, colours, hinges
         w = np.abs(w); print(f'{s.name:10s} {len(F):5d} triangles {len(V):5d} points')
         return dict(name=s.name, V=V, N=np.concatenate(s.N), U=np.concatenate(s.U), C=np.c_[np.concatenate(s.C), np.ones(len(V))], F=F, J=np.c_[J, J, 0 * J, 0 * J], W=np.c_[w, 1 - w, 0 * w, 0 * w]), H
 
+HAIR = dict(fur=strokes(3, 5200, 13, 3)[..., 0], feather=strokes(4, 2600, 22, 5, .74, 1.08)[..., 0], shell=np.ones((S, S)))
 # ---- a skin round round shapes. E(c, r, col, turn) an ellipsoid; K(a, b, ra, rb, col) a bone with two thicknesses
 def E(c, r, col, rx=0., ry=0., rz=0.):
     def Rm(ax, a): c_, s_ = math.cos(a), math.sin(a); m = np.eye(3); i, j = [(1, 2), (2, 0), (0, 1)][ax]; m[i, i] = m[j, j] = c_; m[i, j] = -s_; m[j, i] = s_; return m
@@ -180,15 +183,24 @@ def skin(T, L, tris, k=.01, step=None, cell='fur', paint=None, hang=None, tile=.
         a = np.moveaxis(s, ax, 0); q = np.moveaxis(ix, ax, 0); e = a[:-1, 1:-1, 1:-1] != a[1:, 1:-1, 1:-1]; i, j, m = np.nonzero(e); Q = np.stack([q[i, j, m], q[i, j + 1, m], q[i, j + 1, m + 1], q[i, j, m + 1]], 1); fl = a[i, j + 1, m + 1]; Q[~fl] = Q[~fl][:, ::-1]; F.append(Q)
     F = np.concatenate(F); F = F[(F >= 0).all(1)]; me = bpy.data.meshes.new('a'); me.from_pydata(V.tolist(), [], F.tolist()); me.update(); o = bpy.data.objects.new('a', me); bpy.context.scene.collection.objects.link(o)
     m = o.modifiers.new('t', 'TRIANGULATE'); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, tris / (len(F) * 2)); m.use_symmetry = False; me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); V = np.array([v.co for v in me.vertices]); F = np.array([list(t.vertices) for t in me.polygons]); bpy.data.objects.remove(o)
-    N = unit(grad(V)); c = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); wrong = (c * N[F].mean(1)).sum(1).mean() < 0; F = F[:, ::-1] if wrong else F
-    d = f(V)[1]; w = np.exp(-np.maximum(d - d.min(0), 0) / (k * .9)); C = (np.array([q[1] for q in L]).T @ w / w.sum(0)).T
-    if paint: C = paint(V, N, C)
-    ao = np.ones(len(V)); size = (hi - lo).max()
-    for q in (.03, .07, .14): ao -= np.clip(q * size - f(V + N * q * size)[0], 0, None) / (q * size) * .22
-    ground = 1 - .28 * smooth(-N[:, 1], -.1, .9) # below it is darker
-    C = np.clip(C * (np.clip(ao, 0, 1) * ground)[:, None] ** (dark * 1.6), 0, 1); q = np.where(np.abs(N[:, 0:1]) > .55, V[:, [2, 1]], np.where(np.abs(N[:, 1:2]) > .7, V[:, [0, 2]], V[:, [0, 1]])) / tile; U = q % 1
-    # a triangle that would run over the edge of its cell gets the middle of it: hair is hair everywhere
-    span = np.ptp(U[F], axis=1).max(1); bad = np.unique(F[span > .5]); U[bad] = .5 + ((q[bad] * .5) % 1 - .5) * .6; hw = hang(V) if hang else (0, 0.); T.add(V, N, T.uv(cell, U), C, F, *hw); return V
+    N = unit(grad(V)); c = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); wrong = (c * N[F].mean(1)).sum(1).mean() < 0; F = F[:, ::-1] if wrong else F; size = (hi - lo).max(); base = np.array([q[1] for q in L]).T
+    def coat(p, n): # the colour of the skin at these places: whose shape it is, the marks, hair along it, darker in the folds and below
+        d = f(p)[1]; w = np.exp(-np.maximum(d - d.min(0), 0) / (k * .9)); C = (base @ w / w.sum(0)).T; C = paint(p, n, C) if paint else C; ao = np.ones(len(p))
+        for q in (.03, .07, .14): ao -= np.clip(q * size - f(p + n * q * size)[0], 0, None) / (q * size) * .22
+        a = np.abs(n); q = np.where(a[:, 0:1] > .6, p[:, [2, 1]], np.where(a[:, 1:2] > .6, p[:, [0, 2]], p[:, [0, 1]])) / tile; ix = (q % 1 * S).astype(int) % S; hair = HAIR[cell][ix[:, 1], ix[:, 0]][:, None]
+        return np.clip(C * hair * (np.clip(ao, 0, 1) * (1 - .28 * smooth(-n[:, 1], -.1, .9)))[:, None] ** (dark * 1.6), 0, 1)
+    if T.name not in COAT: C = coat(V, N); T.add(V, N, T.PLAIN, C, F, *(hang(V) if hang else (0, 0.))); return V
+    me = bpy.data.meshes.new('b'); me.from_pydata(V.tolist(), [], F.tolist()); me.update(); o = bpy.data.objects.new('b', me); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True)
+    x, y, wide = COAT[T.name]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.25, island_margin=.012, area_weight=.3); bpy.ops.object.mode_set(mode='OBJECT')
+    q = np.array([l.uv for l in me.uv_layers[0].data]).reshape(-1, 3, 2); bpy.data.objects.remove(o); q[..., 1] = 1 - q[..., 1]; W, H = S * wide, S; at = np.full((H, W, 3), np.nan); nn = np.zeros((H, W, 3))
+    for t, uv in zip(F, q): # every dot of the cell gets its place on the skin
+        a, b_, c = uv * [W, H]; x0, y0 = np.maximum(np.floor(uv.min(0) * [W, H]) - 1, 0).astype(int); x1, y1 = np.minimum(np.ceil(uv.max(0) * [W, H]) + 1, [W - 1, H - 1]).astype(int); X, Y = np.meshgrid(np.arange(x0, x1 + 1) + .5, np.arange(y0, y1 + 1) + .5); D = (b_[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b_[1] - a[1])
+        if abs(D) < 1e-9: continue
+        u = ((X - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (Y - a[1])) / D; v = ((b_[0] - a[0]) * (Y - a[1]) - (X - a[0]) * (b_[1] - a[1])) / D; m = (u > -.02) & (v > -.02) & (u + v < 1.02); j, i = np.nonzero(m); B = np.stack([1 - u[m] - v[m], u[m], v[m]], 1); at[j + y0, i + x0] = B @ V[t]; nn[j + y0, i + x0] = B @ N[t]
+    on = ~np.isnan(at[..., 0]); p = at[on]; n = unit(nn[on])
+    for _ in range(2): p = p - unit(grad(p)) * f(p)[0][:, None]
+    out = np.zeros((H, W, 3)); out[on] = coat(p, unit(grad(p))); ix = nd.distance_transform_edt(~on, return_distances=False, return_indices=True); coats[T.name] = out[ix[0], ix[1]]
+    key, inv = np.unique(np.c_[F.reshape(-1), np.round(q.reshape(-1, 2) * 4096)].astype(int), axis=0, return_inverse=True); vi = key[:, 0]; T.add(V[vi], N[vi], (key[:, 1:] / 4096 * [wide, 1] + [x, y]) / GRID, (1, 1, 1), inv.reshape(-1, 3), *[h[vi] if np.ndim(h) else h for h in (hang(V) if hang else (0, 0.))]); return V
 def eye(T, at, r, side, h=0, w=0., ring=None, col='#17120f'): # a round black eye with a small light in it
     at = np.asarray(at, float); T.ball(at, (r * .7, r, r), col, 6, 4, h, w); T.ball(at + [side * r * .5, r * .42, r * .42], r * .34, '#ffffff', 4, 2, h, w)
     if ring: T.ball(at - [side * r * .22, 0, 0], (r * .7, r * 1.28, r * 1.28), ring, 6, 4, h, w)
@@ -287,7 +299,7 @@ def present():
 
 def kite(): # flat: the face down (you look at it from below); channel 0 waves the two tails, 1 folds the wings a little
     T = Thing('kite'); X = np.linspace(-1, 1, 7); hw = [T.hinge((0, 0, 0), (0, 0, s), 1) for s in (1, -1)]; P = [[(x * .95, .10 * x * x, z) for x in X] for z in (.50, .10, -.45)]; w = np.array([[abs(x) for x in X]] * 3).ravel(); h = np.array([[hw[0] if x > 0 else hw[1] for x in X]] * 3).ravel()
-    q = np.array([[((x + 1) / 2, v) for x in X] for v in (0, .42, 1)]).reshape(-1, 2); c = CELL['kite']; U = (np.clip(q, .008, .992) * [2, 1] + c) / 4; V = np.array(P).reshape(-1, 3); T.add(V, (0, 1, 0), U, (1, 1, 1), [t for i in range(2) for j in range(6) for t in ([i * 7 + j, i * 7 + j + 1, i * 7 + 7 + j], [i * 7 + j + 1, i * 7 + 8 + j, i * 7 + 7 + j])], h, w)
+    q = np.array([[((x + 1) / 2, v) for x in X] for v in (0, .42, 1)]).reshape(-1, 2); c = CELL['kite']; U = (np.clip(q, .008, .992) * [2, 1] + c) / GRID; V = np.array(P).reshape(-1, 3); T.add(V, (0, 1, 0), U, (1, 1, 1), [t for i in range(2) for j in range(6) for t in ([i * 7 + j, i * 7 + j + 1, i * 7 + 7 + j], [i * 7 + j + 1, i * 7 + 8 + j, i * 7 + 7 + j])], h, w)
     T.tube([(0, .01, .5), (0, .01, -.42)], .008, '#c9a46a', 3); T.tube([(x * .9, .012 + .10 * x * x, .30) for x in (-1, -.5, 0, .5, 1)], .008, '#c9a46a', 3, h=np.repeat([hw[1], hw[1], hw[0], hw[0], hw[0]], 3), w=np.array([1, .5, 0, .5, 1.]), cap=False)
     for s in (1, -1):
         n = 9; hs = [T.hinge((s * .16, 0, -.42), (0, 1, .0) if i % 2 else (1, 0, 0), 0) for i in range(2)]; z = np.linspace(-.42, -2.2, n); u = np.arange(n) / (n - 1); T.plate([[(s * .16 - .03 + .05 * math.sin(i * 1.1), 0, a), (s * .16 + .03 + .05 * math.sin(i * 1.1), 0, a)] for i, a in enumerate(z)], None, np.zeros((n, 2, 2)), np.repeat([srgb('#f5c04e') if i % 2 else srgb('#d8483a') for i in range(n)], 2, 0), h=np.repeat([hs[i % 2] for i in range(n)], 2), w=np.repeat(u * .5, 2))
@@ -339,7 +351,6 @@ def heap(): # a heap of fallen leaves, 1.3 wide
 def leaf(): T = Thing('leaf'); T.plate([[(-.085, .012, -.085), (0, 0, -.085), (.085, .012, -.085)], [(-.085, .012, .085), (0, 0, .085), (.085, .012, .085)]], 'leaf', [[(0, 0), (.5, 0), (1, 0)], [(0, 1), (.5, 1), (1, 1)]]); return T.done()
 
 if __name__ == '__main__':
-    im = sheet(); im.save(f'{DST}/alive.webp', quality=84, method=6, exact=True); print('picture', os.path.getsize(f'{DST}/alive.webp'))
-    Image.merge('RGBA', [c.resize((S * 2, S * 2), Image.LANCZOS) for c in im.split()]).save(f'{DST}/alive_s.webp', quality=86, method=6, exact=True, alpha_quality=92)
     L = [sparrow(), sparrow(True), butterfly(0), butterfly(1), butterfly(2), dragonfly(), hare(), heron(), heron(True), cat(), tortoise(), present(), kite(), string(), chime(), gate(), lamp(), drum(), scope(), spoon(), boat(), heap(), leaf()]
+    im = sheet(); im.save(f'{DST}/alive.webp', quality=84, method=6, exact=True); Image.merge('RGBA', [c.resize((960, 640), Image.LANCZOS) for c in im.split()]).save(f'{DST}/alive_s.webp', quality=86, method=6, exact=True, alpha_quality=92); print('pictures', *[os.path.getsize(f'{DST}/alive{k}.webp') for k in ('', '_s')])
     pack([p for p, _ in L], {'alive': 1, 'hinges': {p['name']: h for p, h in L}}, f'{DST}/alive.pack'); print('all', sum(len(p['F']) for p, _ in L), 'triangles', os.path.getsize(f'{DST}/alive.pack'), 'bytes')

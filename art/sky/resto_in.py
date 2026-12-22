@@ -18,9 +18,12 @@ A3 = lambda *p: np.array(p, float)
 
 # ------------------------------------------------------------------ the kit: everything ends up in one of these piles
 class Pile:
+    count = {}
     def __init__(self, name): self.name, self.V, self.N, self.U, self.F, self.A, self.n = name, [], [], [], [], [], 0
     def add(self, V, N, U, F_, a=0.):
-        V = np.asarray(V, float); self.V.append(V); self.N.append(np.asarray(N, float)); self.U.append(np.asarray(U, float)); self.F.append(np.asarray(F_, int).reshape(-1, 3)+self.n); self.A.append(np.broadcast_to(np.asarray(a, float), (len(V),)).copy()); self.n += len(V)
+        f = sys._getframe(1)
+        while f.f_code.co_name != '<module>': f = f.f_back
+        k = self.name, f.f_lineno; Pile.count[k] = Pile.count.get(k, 0)+np.size(F_)//3; V = np.asarray(V, float); self.V.append(V); self.N.append(np.asarray(N, float)); self.U.append(np.asarray(U, float)); self.F.append(np.asarray(F_, int).reshape(-1, 3)+self.n); self.A.append(np.broadcast_to(np.asarray(a, float), (len(V),)).copy()); self.n += len(V)
     def done(self): return dict(name=self.name, V=np.concatenate(self.V), N=np.concatenate(self.N), U=np.concatenate(self.U), F=np.concatenate(self.F), A=np.concatenate(self.A))
 piles = {}
 def pile(name): return piles.setdefault(name, Pile(name))
@@ -474,3 +477,4 @@ out = []
 for k, q in parts.items(): q = weld(q) if not k.startswith('floor') else {**q, 'L': np.ones((len(q['V']), 3))}; big = k.startswith(('room_', 'floor', 'ceil')) or k == 'glass'; out.append(dict(name=k, V=q['V']/(4 if big else 1/4), N=q['N'], U=q['U'], F=q['F'], C=np.c_[q['L'], q['A']]))
 pack(out, dict(seats=[[*np.round(s[:3], 4).tolist(), int(s[3]), *np.round(l[1:], 3).tolist()] for s, l in zip(seats, sit)], light=[LX, LZ, LW, LH], size=SHEET, regions={k: R[k] for k in ('light', 'marble')}), f'{DST}/resto_in.pack')
 c = {k: len(q['F']) for k, q in ((o['name'], o) for o in out)}; print(c); print('rooms', sum(v for k, v in c.items() if k.startswith(('room', 'floor', 'ceil'))), 'glass', c['glass'], 'chairs', sum(c['armchair' if s[3] else 'chair'] for s in seats), {k: os.path.getsize(f'{DST}/resto_in{k}')//1000 for k in ('.pack', '.webp', '_s.webp')}, 'kB')
+if 'count' in sys.argv: src = open(__file__).read().split('\n'); [print(n, *k, src[k[1]-1][:110]) for k, n in sorted(Pile.count.items(), key=lambda q: -q[1])[:40]]

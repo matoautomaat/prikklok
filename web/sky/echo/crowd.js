@@ -20,25 +20,25 @@ export const outSeats = (plan, yard) => (yard?.OUT_TABLES || []).flatMap(([t, x,
 // ------------------------------------------------------------------ who: body f m k, clothes, colours. face: 2 or 1 more to the right on the sheet = an older face
 function person(body, hair, top, legs, colors, o = {}) {
   const b = body === 'k' ? 'f' : body, bare = ['tee', 'stripe', 'rolled', 'dress'].includes(top);
-  return { body, wear: [`head_${body}`, `look_${body}`, hair === 'scarf' || hair === 'toque' ? hair : `hair_${hair}`, ...(hair === 'toque' ? ['hair_grey'] : []), `${top}_${b}`, `${legs}_${b}`, `${bare ? 'arms' : 'hands'}_${b}`, ...(o.extra || [])], with: o.with || [o.fork ? 'fork' : 'sticks', o.cup ? 'cup' : 'glass', 'bowl', 'plate'], size: 1.08, eyes: 0, ...o, colors: { shoes: '#4A3A38', trim: colors.top, ...colors, skin: SKIN[colors.skin] || colors.skin } };
+  return { body, wear: [`head_${body}`, `look_${body}`, hair === 'scarf' || hair === 'toque' ? hair : `hair_${hair}`, ...(hair === 'toque' ? ['hair_grey'] : []), `${top}_${b}`, `${legs}_${b}`, `${bare ? 'arms' : 'hands'}_${b}`, ...(o.extra || [])], with: o.with || [o.fork ? 'fork' : 'sticks', o.cup ? 'cup' : 'glass', 'bowl', 'plate'], size: 1.12, eyes: 0, ...o, colors: { shoes: '#4A3A38', trim: colors.top, ...colors, skin: SKIN[colors.skin] || colors.skin } };
 }
 const PARTIES = [
   { tables: ['f2', 'f1', 's4'], likes: ['scampi', 'duck', 'rice'], who: [ // two in love
-    person('f', 'long', 'dress', 'nude', { skin: 'rose', hair: '#4A2B22', top: '#D8604E', shoes: '#8C3B3A' }, { size: 1.06, eyes: 3 }), person('m', 'short', 'rolled', 'long', { skin: 'fair', hair: '#8A5A34', top: '#4C78A8', trim: '#DCE8F2', legs: '#3B4256' }, { size: 1.14, eyes: 2 })] },
+    person('f', 'long', 'dress', 'nude', { skin: 'rose', hair: '#734639', top: '#D8604E', shoes: '#8C3B3A' }, { size: 1.10, eyes: 3 }), person('m', 'short', 'rolled', 'long', { skin: 'fair', hair: '#D08A53', top: '#4C78A8', trim: '#DCE8F2', legs: '#3B4256' }, { size: 1.18, eyes: 2 })] },
   { tables: ['v2', 'v1', 'b4'], likes: ['noodles', 'dumplings', 'babi', 'rolls'], family: true, who: [ // father, mother and two children
-    person('m', 'messy', 'tee', 'long', { skin: 'tan', hair: '#2B1D1A', top: '#4E8A6A', legs: '#566076' }, { size: 1.13, extra: ['beard'], eyes: 0 }), person('f', 'bob', 'knit', 'long', { skin: 'warm', hair: '#5B3524', top: '#E9B65C', trim: '#F5DFB0', legs: '#4B5A78' }, { size: 1.06, eyes: 0 }),
-    person('k', 'pigs', 'tee', 'short', { skin: 'warm', hair: '#4A2A1E', top: '#F08A5D', trim: '#F6D24C', legs: '#5C7FB8', shoes: '#E05A6A' }, { size: 0.76, head: 1.24, kid: true, eyes: 0, fork: true, cup: true }), person('k', 'bowl', 'hood', 'long', { skin: 'tan', hair: '#2B1C18', top: '#4FA3C4', legs: '#6B5B4A', shoes: '#E8E4DC' }, { size: 0.70, head: 1.28, kid: true, eyes: 1, cup: true })] },
+    person('m', 'messy', 'tee', 'long', { skin: 'tan', hair: '#46322E', top: '#4E8A6A', legs: '#566076' }, { size: 1.17, extra: ['beard'], eyes: 0 }), person('f', 'bob', 'knit', 'long', { skin: 'warm', hair: '#8C553C', top: '#E9B65C', trim: '#F5DFB0', legs: '#4B5A78' }, { size: 1.10, eyes: 0 }),
+    person('k', 'pigs', 'tee', 'short', { skin: 'warm', hair: '#734534', top: '#F08A5D', trim: '#F6D24C', legs: '#5C7FB8', shoes: '#E05A6A' }, { size: 0.76, head: 1.24, kid: true, eyes: 0, fork: true, cup: true }), person('k', 'bowl', 'hood', 'long', { skin: 'tan', hair: '#46312B', top: '#4FA3C4', legs: '#6B5B4A', shoes: '#E8E4DC' }, { size: 0.70, head: 1.28, kid: true, eyes: 1, cup: true })] },
   { tables: ['b1', 'b6', 's3'], likes: ['curry', 'soup', 'noodles'], who: [ // three friends
-    person('f', 'scarf', 'knit', 'bare', { skin: 'warm', hair: '#2A1C1A', top: '#7C6BA8', trim: '#5FA8A0', legs: '#3E4358' }, { size: 1.06, eyes: 0 }), person('f', 'curls', 'tee', 'long', { skin: 'brown', hair: '#2A1A18', top: '#F2C14E', legs: '#3F5E86' }, { size: 1.08, eyes: 1 }), person('m', 'crop', 'hood', 'long', { skin: 'deep', hair: '#1F1614', top: '#C8574A', legs: '#474B58' }, { size: 1.14, eyes: 1 })] },
+    person('f', 'scarf', 'knit', 'bare', { skin: 'warm', hair: '#45312E', top: '#7C6BA8', trim: '#5FA8A0', legs: '#3E4358' }, { size: 1.10, eyes: 0 }), person('f', 'curls', 'tee', 'long', { skin: 'brown', hair: '#452E2B', top: '#F2C14E', legs: '#3F5E86' }, { size: 1.12, eyes: 1 }), person('m', 'crop', 'hood', 'long', { skin: 'deep', hair: '#352825', top: '#C8574A', legs: '#474B58' }, { size: 1.18, eyes: 1 })] },
   { tables: ['s2', 's1', 'f3'], likes: ['babi', 'rice', 'soup'], old: true, who: [ // together for fifty years
-    person('m', 'bald', 'knit', 'long', { skin: 'rose', hair: '#D9D5CF', top: '#8A6A4E', trim: '#F1EDE4', legs: '#6A6258' }, { size: 1.09, face: 1, extra: ['glasses'], belly: 0.035, eyes: 2, fork: true }), person('f', 'pixie', 'shirt', 'bare', { skin: 'fair', hair: '#E4DFD8', top: '#B99CC8', legs: '#6C5F7E' }, { size: 1.0, face: 2, belly: 0.018, eyes: 2, fork: true, cup: true })] },
+    person('m', 'bald', 'knit', 'long', { skin: 'rose', hair: '#F7F2EC', top: '#8A6A4E', trim: '#F1EDE4', legs: '#6A6258' }, { size: 1.13, face: 1, extra: ['glasses'], belly: 0.035, eyes: 2, fork: true }), person('f', 'pixie', 'shirt', 'bare', { skin: 'fair', hair: '#FFFDF6', top: '#B99CC8', legs: '#6C5F7E' }, { size: 1.04, face: 2, belly: 0.018, eyes: 2, fork: true, cup: true })] },
   { tables: ['t2', 't3', 't1'], likes: ['dumplings', 'scampi', 'curry'], who: [ // on the terrace, in the sun
-    person('f', 'tail', 'stripe', 'short', { skin: 'fair', hair: '#C98A48', top: '#FFFFFF', trim: '#D8483E', legs: '#5277A6', shoes: '#F1EEE8' }, { size: 1.07, eyes: 2 }), person('m', 'grey', 'rolled', 'long', { skin: 'warm', hair: '#54443C', top: '#F0E6D6', trim: '#F0E6D6', legs: '#8C7A5E' }, { size: 1.13, extra: ['glasses'], eyes: 0, belly: 0.012 }), person('f', 'bun', 'dress', 'nude', { skin: 'tan', hair: '#2E1E1C', top: '#3F9C8A', trim: '#F0C24B', shoes: '#C79A5B' }, { size: 1.05, eyes: 0 })] },
+    person('f', 'tail', 'stripe', 'short', { skin: 'fair', hair: '#E5A057', top: '#FFFFFF', trim: '#D8483E', legs: '#5277A6', shoes: '#F1EEE8' }, { size: 1.11, eyes: 2 }), person('m', 'grey', 'rolled', 'long', { skin: 'warm', hair: '#826B5F', top: '#F0E6D6', trim: '#F0E6D6', legs: '#8C7A5E' }, { size: 1.17, extra: ['glasses'], eyes: 0, belly: 0.012 }), person('f', 'bun', 'dress', 'nude', { skin: 'tan', hair: '#4B3431', top: '#3F9C8A', trim: '#F0C24B', shoes: '#C79A5B' }, { size: 1.09, eyes: 0 })] },
 ];
 const BLACK = { top: '#2B2A32', trim: '#2B2A32', legs: '#2A2C38', apron: '#3B3540', shoes: '#241F22' }, STAFF = { with: ['tray', 'bat'], extra: ['apron'], staff: true };
-const SERVERS = [person('f', 'tail', 'shirt', 'long', { skin: 'fair', hair: '#241A1C', ...BLACK, trim: '#B8402F' }, { ...STAFF, size: 1.05, eyes: 1 }), person('m', 'short', 'rolled', 'long', { skin: 'warm', hair: '#1F1719', ...BLACK }, { ...STAFF, size: 1.12, eyes: 1 }), person('f', 'bun', 'rolled', 'long', { skin: 'rose', hair: '#6A3E28', ...BLACK, trim: '#2B2A32' }, { ...STAFF, size: 1.07, eyes: 3 })];
-const HOSTS = [person('m', 'crop', 'shirt', 'long', { skin: 'tan', hair: '#231A1A', ...BLACK }, { ...STAFF, with: ['glass', 'towel'], size: 1.12, eyes: 0 }), person('f', 'bob', 'shirt', 'long', { skin: 'fair', hair: '#2A1E22', ...BLACK }, { ...STAFF, with: ['glass', 'towel'], size: 1.06, eyes: 1 })];
-const COOK = person('m', 'toque', 'chef', 'long', { skin: 'warm', hair: '#2B2120', top: '#F6F3EC', legs: '#5B5F6B', apron: '#EDE8DE' }, { with: ['pan'], extra: ['apron'], staff: true, size: 1.12, belly: 0.03, eyes: 1 });
+const SERVERS = [person('f', 'tail', 'shirt', 'long', { skin: 'fair', hair: '#3C2E31', ...BLACK, trim: '#B8402F' }, { ...STAFF, size: 1.09, eyes: 1 }), person('m', 'short', 'rolled', 'long', { skin: 'warm', hair: '#35292C', ...BLACK }, { ...STAFF, size: 1.16, eyes: 1 }), person('f', 'bun', 'rolled', 'long', { skin: 'rose', hair: '#A26242', ...BLACK, trim: '#2B2A32' }, { ...STAFF, size: 1.11, eyes: 3 })];
+const HOSTS = [person('m', 'crop', 'shirt', 'long', { skin: 'tan', hair: '#3B2E2E', ...BLACK }, { ...STAFF, with: ['glass', 'towel'], size: 1.16, eyes: 0 }), person('f', 'bob', 'shirt', 'long', { skin: 'fair', hair: '#453439', ...BLACK }, { ...STAFF, with: ['glass', 'towel'], size: 1.10, eyes: 1 })];
+const COOK = person('m', 'toque', 'chef', 'long', { skin: 'warm', hair: '#463836', top: '#F6F3EC', legs: '#5B5F6B', apron: '#EDE8DE' }, { with: ['pan'], extra: ['apron'], staff: true, size: 1.16, belly: 0.03, eyes: 1 });
 
 export async function createCrowd({ look, at, seats = [], food = () => {}, plan, yard = null, inn = null, garden = null, t = null }) {
   const out = seats.some(s => s.room === 'garden') ? [] : outSeats(plan, yard), chairs = [...seats, ...out], seat = new Map(chairs.map(s => [s.id, s])), { FLOOR, TABLE_H, SEAT_H, BAR, DOORS } = plan;
@@ -72,7 +72,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
 
   // ---------------------------------------------------------------- things to do, one after the other. A step says true when it is done
   const run = (P, dt) => { if (P.todo.length && P.todo[0](dt)) P.todo.shift(); return P.todo.length > 0; };
-  const calm = P => { P.g[G.lean] = 0.02; P.g[G.twist] = P.g[G.roll] = P.g[G.hr] = 0; P.g[G.joy] = P.g[G.talk] = P.g[G.brow] = 0; };
+  const calm = P => { P.g[G.lean] = P.at ? 0.08 : 0.02; P.g[G.twist] = P.g[G.roll] = P.g[G.hr] = 0; P.g[G.joy] = P.g[G.talk] = P.g[G.brow] = 0; };
   const carry = P => P.has.has('tray');
   function arms(P) { // standing and walking
     if (carry(P)) P.hand('L', 0.02, 0.98, 0.30, 'tray'); else P.hand('L', -0.205, 0.795, 0.02, 'hang'); P.swing[0] = 1; P.swing[1] = carry(P) ? 0 : 1; P.hand('R', -0.205, 0.795, 0.02, 'hang');
@@ -113,10 +113,10 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   }
   function dine(P, dt) {
     if (!P.act || P.t >= P.T) pick(P); P.t += dt; const g = P.g, q = P.t, T = P.T, s = P.size, party = P.party, ty = TABLE_H / s, tz = 0.32 / s, plate = 0.47 / s, m = P.mouth || [0, 1.2, 0.1]; calm(P); g[G.sit] = 1; P.quick = 1; P.grin = 0.5;
-    const other = P.eye && P.eye !== P && P.eye.at ? P.eye : party.who.find(o => o !== P && o.at), glance = () => { if (other) eyesOn(P, other); else { g[G.hy] = sin(P.breath * 0.3) * 0.7; g[G.hp] = 0; } }; P.hand('L', -0.13, ty + 0.035, tz + 0.07, 'table'); let hand = false; const kid = !!P.r.kid;
+    const other = P.eye && P.eye !== P && P.eye.at ? P.eye : party.who.find(o => o !== P && o.at), glance = () => { if (other) eyesOn(P, other); else { g[G.hy] = sin(P.breath * 0.3) * 0.7; g[G.hp] = 0; } }; P.hand('L', -0.12, ty + 0.035, tz + 0.02, 'table'); let hand = false; const kid = !!P.r.kid;
     if (P.greet > 0) { P.greet -= dt; wave(P, q, true); return; }
     if (party.laugh > 0 && P.act !== 'drink' && !(P.act === 'eat' && q < 2.4)) { party.laugh > 0.2 && (g[G.joy] = 1); g[G.talk] = 0.55 + 0.35 * sin(q * 17); g[G.lean] = -0.05 + 0.05 * sin(q * 15 + P.i); g[G.roll] = 0.05 * sin(q * 3 + P.i); g[G.brow] = 0.6; glance(); g[G.hp] -= 0.14; if (P.arm === 0) P.hand('R', 0.05, ty + 0.30, 0.16, 'chin'); else rest(); return; }
-    function rest() { hand = true; P.stand.pr ||= P.spotS; P.hand('R', -0.12, ty + 0.035, tz + 0.06, 'table'); }
+    function rest() { hand = true; P.stand.pr ||= P.spotS; P.hand('R', -0.11, ty + 0.035, tz + 0.01, 'table'); }
     if (P.act === 'eat') {
       const grip = P.r.fork ? 'fork' : 'sticks', bx = P.rice ? 0.03 : 0; g[G.lean] = 0.15; let look = 0; if (P.rice) P.hand('L', 0.02, ty + 0.10, tz + 0.03, 'palm'); const px = P.rice ? 0.02 : 0, py = P.rice ? ty + 0.19 : ty + 0.045, pz = P.rice ? tz + 0.09 : plate;
       if (P.stand.pr && q < 0.4) { const [a, b, c] = local(P, ...P.spotS.slice(0, 3)); P.hand('R', -(-a), b + 0.045, c - 0.04, 'table'); P.quick = 1.8; P.g[G.R] = a; if (q > 0.3) P.stand.pr = null; look = 1; }
@@ -195,7 +195,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
     }
   }
   function idle(P, dt) { // hands folded before the apron, an eye on the guests
-    calm(P); P.t = (P.t || 0) + dt; P.hand('L', 0.02, 0.93, 0.155, 'lap'); P.hand('R', 0.0, 0.915, 0.18, 'lap'); P.g[G.roll] = 0.03 * sin(P.breath * 0.4); if (P.greet > 0) { P.greet -= dt; wave(P, P.t, false); return; } if (me.near === P) eyesAt(P, me.x, me.y + 1.3, me.z); else { P.g[G.hy] = 0.7 * sin(P.breath * 0.27 + P.i); P.g[G.hp] = 0.04; } P.grin = 0.9;
+    calm(P); P.t = (P.t || 0) + dt; P.hand('L', -0.055, 0.935, 0.155, 'fold'); P.hand('R', -0.05, 0.92, 0.18, 'fold'); P.g[G.roll] = 0.03 * sin(P.breath * 0.4); if (P.greet > 0) { P.greet -= dt; wave(P, P.t, false); return; } if (me.near === P) eyesAt(P, me.x, me.y + 1.3, me.z); else { P.g[G.hy] = 0.7 * sin(P.breath * 0.27 + P.i); P.g[G.hp] = 0.04; } P.grin = 0.9;
   }
 
   // ---------------------------------------------------------------- behind the bars, and the cook

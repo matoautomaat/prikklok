@@ -17,7 +17,7 @@ export const G = { sit: 0, up: 1, lean: 2, twist: 3, roll: 4, hy: 5, hp: 6, hr: 
 const FIRM = [16, 26, 40, 34, 34, 46, 46, 34, 300, 420, 900, 60, ...Array(18).fill(70)]; // how strong the spring of each is
 // how a hand holds: where the fingers point, where the palm looks (for the right hand; the left one mirrors it)
 const GRIPS = {
-  hang: [0.06, -0.98, 0.18, 0.98, 0.08, 0.1], lap: [0.42, -0.12, 0.9, 0, -1, -0.1], table: [0.5, -0.08, 0.86, 0.12, -0.99, 0], sticks: [0.34, -0.1, 0.93, 0.42, -0.88, -0.2], bite: [0.8, 0.3, -0.52, -0.36, -0.46, -0.81], fork: [0.4, -0.05, 0.91, 0.3, -0.95, -0.1],
+  hang: [0.06, -0.98, 0.18, 0.98, 0.08, 0.1], lap: [0.42, -0.12, 0.9, 0, -1, -0.1], fold: [0.95, -0.24, 0.2, 0.02, -0.25, -0.97], table: [0.5, -0.08, 0.86, 0.12, -0.99, 0], sticks: [0.34, -0.1, 0.93, 0.42, -0.88, -0.2], bite: [0.8, 0.3, -0.52, -0.36, -0.46, -0.81], fork: [0.4, -0.05, 0.91, 0.3, -0.95, -0.1],
   glass: [0.62, 0.02, 0.78, 0.78, 0, -0.62], sip: [0.86, 0.3, -0.4, -0.35, -0.05, -0.93], palm: [0.55, 0.05, 0.83, -0.08, 1, -0.1], wave: [0.1, 0.99, 0.06, 0.05, -0.06, 1], open: [0.3, 0.35, 0.88, 0.75, 0.55, -0.4], tray: [-0.35, 0.05, 0.93, 0, 1, 0], give: [0.2, -0.1, 0.97, 0.25, 0.96, 0.1], chin: [0.5, 0.75, -0.42, -0.2, -0.4, -0.9], hip: [0.75, -0.6, 0.25, 0.4, 0.2, -0.88], bat: [0.55, 0.1, 0.82, 0.8, 0.05, -0.6], pan: [0.98, -0.1, 0.1, 0.1, -0.99, 0], clap: [0.35, 0.6, 0.72, 0.92, -0.2, -0.3],
 };
 // one material for cloth, skin and hair: the fourth channel of the colour says which (as people.js does for Lan and Bo)
@@ -100,8 +100,8 @@ export async function createBodies(look, recipes) {
     const g = P.g, k = P.c, v = P.v, n = min(3, Math.ceil(dt / 0.022)), h = dt / n; for (let j = 0; j < n; j++) for (let i = 0; i < NG; i++) { const f = FIRM[i] * (i >= G.R ? P.quick : 1); v[i] += ((g[i] - k[i]) * f - v[i] * 1.86 * sqrt(f)) * h; k[i] += v[i] * h; }
     P.co = cos(P.yaw); P.si = sin(P.yaw); const sit = clamp(k[G.sit], 0, 1), s = P.size, w = P.pace, ph = P.phase, w1 = min(1, w * 1.4), st = 1 - sit;
     // hips: standing they bob, sitting they are on the chair
-    const hip = X[I.hips], seat = P.seat / s + 0.088; hip[0] = sin(ph) * 0.012 * w1 + k[G.roll] * 0.03; hip[1] = 0.865 * st + seat * sit + k[G.up] + abs(cos(ph)) * 0.022 * w1 - 0.014 * w1 - 0.012 * sin(P.breath) * 0.12; hip[2] = -0.05 * sit; turn(R[I.hips], sin(ph) * -0.10 * w1, k[G.lean] * 0.25 + 0.04 * w1, k[G.roll] * 0.25 + cos(ph) * 0.03 * w1);
-    turn(T1, k[G.twist] * 0.4 + sin(ph) * 0.09 * w1, k[G.lean] * 0.42, k[G.roll] * 0.35); mul(R[I.spine], R[I.hips], T1); child(I.spine, I.hips); const br = sin(P.breath) * 0.012; turn(T1, k[G.twist] * 0.6 + sin(ph) * 0.09 * w1, k[G.lean] * 0.42 - br, k[G.roll] * 0.4); mul(R[I.chest], R[I.spine], T1); child(I.chest, I.spine);
+    const hip = X[I.hips], seat = P.seat / s + 0.088; hip[0] = sin(ph) * 0.012 * w1 + k[G.roll] * 0.03; hip[1] = 0.865 * st + seat * sit + k[G.up] + abs(cos(ph)) * 0.022 * w1 - 0.014 * w1 - 0.012 * sin(P.breath) * 0.12; hip[2] = 0; turn(R[I.hips], sin(ph) * -0.10 * w1, k[G.lean] * 0.25 + 0.04 * w1, k[G.roll] * 0.25 + cos(ph) * 0.03 * w1);
+    turn(T1, k[G.twist] * 0.4 + sin(ph) * 0.09 * w1, k[G.lean] * 0.42, k[G.roll] * 0.35); mul(R[I.spine], R[I.hips], T1); child(I.spine, I.hips)[1] += 0.022 * sit; const br = sin(P.breath) * 0.012; turn(T1, k[G.twist] * 0.6 + sin(ph) * 0.09 * w1, k[G.lean] * 0.42 - br, k[G.roll] * 0.4); mul(R[I.chest], R[I.spine], T1); child(I.chest, I.spine)[1] += 0.034 * sit; // who sits is a little longer: so the arms lie on the table
     turn(R[I.head], clamp(k[G.hy], -1.25, 1.25), k[G.hp] + 0.02 * w1 * cos(ph * 2), k[G.hr]); child(I.head, I.chest);
     // legs: standing a step, sitting the feet before the chair (or hanging, when the legs are short)
     for (let a = 0; a < 2; a++) {

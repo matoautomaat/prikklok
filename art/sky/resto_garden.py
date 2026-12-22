@@ -86,7 +86,7 @@ class Part:
         if cap:
             for i, q in ((0, -1), (n - 1, 1)): P = np.r_[[X[i]], V[i]]; s.put(P, np.tile(t[i] * q, (len(P), 1)), uv(tile, np.full(len(P), .3), np.full(len(P), .3 * REG[tile][5])), [[0, j, j + 1] for j in range(1, seg + 1)], col, glow)
     def boards(s, a, b, y0, y1, tile='plank', col='#ffffff', step=1.6, both=False, k=1., glow=0.):
-        """a wall of planks from a to b (x, z), its face to the left when you walk from a to b seen from above; k: how high a strip of four boards is"""
+        """a wall of planks from a to b (x, z), you see it with a at your left hand: from north to south it looks west; k: how high a strip of four boards is"""
         a, b = np.asarray(a, float), np.asarray(b, float); L = np.linalg.norm(b - a); st = REG[tile][5] * k; m = max(1, round(L / step)); o = R.uniform(0, 5); y = y1
         while y > y0 + 1e-6:
             q = max(y0, y - st); s.quad((a[0], y, a[1]), (b[0], y, b[1]), (b[0], q, b[1]), (a[0], q, a[1]), tile, (o, o + L), (0, (y - q) / k), col, glow, n=(m, 1), both=both); y = q; o += 2.7
@@ -205,9 +205,9 @@ def bar(p, c, lf):
     for z in (z0 + .14, z1): p.box((X, top / 2 - .1, z), (.26, top - .2, .26), 'oak', OAK, b=.02, skip='yY')                     # heavy grey posts
     beam(p, (X, top - .13, z0 - .05), (X, top - .13, z1 + .1), .2, .26); beam(p, (X, 2.05, z0 + .2), (X, 2.75, z0 + .95), .13, .16); beam(p, (X, 2.05, z1 - .2), (X, 2.75, z1 - .95), .13, .16)
     for z in np.linspace(z0 + .5, z1 - .4, 5): beam(p, (x0 + .2, top - .14, z), (back, top - .22, z), .10, .16, '#e6bf90', skip='Y')                               # rafters
-    c.quad((x0 - .1, top - .05, z1), (back, top - .13, z1), (back, top - .13, z0 - .1), (x0 - .1, top - .05, z0 - .1), 'plank', (0, 3.2), (0, .87), '#e0b98c', glow=.34, n=(3, 5))              # the ceiling you see from below
-    p.boards((back, z1), (back, z0), .0, top - .1, col=wall, step=.9, glow=.34); p.boards((back + .06, z0 + .02), (x0 + .3, z0 + .02), 0, top - .1, col=wall, step=.9, glow=.34); p.boards((x0 + .3, z1 - .06), (back + .06, z1 - .06), 0, top - .1, col=wall, step=.9, glow=.34)         # inside: golden planks
-    p.boards((x1, z0), (x1, z1), 0, top - .15, col=DARK, step=2.2); p.boards((x0 + .02, z0 - .02), (x1, z0 - .02), 0, top - .1, col='#a5836a', step=1.6)                          # outside
+    c.quad((x0 - .44, top - .03, z1), (back + .1, top - .12, z1), (back + .1, top - .12, z0 - .1), (x0 - .44, top - .03, z0 - .1), 'plank', (0, 3.2), (0, .87), '#e0b98c', glow=.34, n=(3, 5))              # the ceiling you see from below
+    p.boards((back, z0), (back, z1), .0, top - .1, col=wall, step=.9, glow=.34); p.boards((x0 + .3, z0 + .02), (back + .06, z0 + .02), 0, top - .1, col=wall, step=.9, glow=.34); p.boards((back + .06, z1 - .06), (x0 + .3, z1 - .06), 0, top - .1, col=wall, step=.9, glow=.34)         # inside: golden planks
+    p.boards((x1, z1), (x1, z0), 0, top - .15, col=DARK, step=2.2); p.boards((x1, z0 - .02), (x0 + .02, z0 - .02), 0, top - .1, col='#a5836a', step=1.6)                          # outside
     p.floor(cx1, z0 + .05, back, z1 - .05, .012, 'oak', '#8d7a68', 1.2)
     # the counter: grey rough planks, a brown board with letters of light, a pale top
     L = cz1 - cz0; m = (cz0 + cz1) / 2; p.boards((cx0, cz0), (cx0, cz1), 0, ch - .05, 'oak', '#b9a996', step=.8, k=.9); p.quad((cx0, ch, cz0), (cx1, ch, cz0), (cx1, 0, cz0), (cx0, 0, cz0), 'oak', (0, .6), (0, .28), '#b9a996'); p.box(((cx0 + cx1) / 2 - .03, ch, m), (cx1 - cx0 + .14, .06, L + .1), 'oak', '#f1d2a4', b=.014)
@@ -235,12 +235,12 @@ def lounge(p, c, lf):
     for x in np.linspace(x0 + 1.1, x1 - .5, 5): beam(p, (x, top - .19, z0 + .05), (x, top - .19, z1), .11, .18, '#a5683f', skip='Y')
     p.boards((x1 - .02, z1), (X, z1), 0, top - .05, col=brown, step=.9, glow=.12); p.boards((x1 - .02, z0), (x1 - .02, z1), 0, top - .05, col=brown, step=.9, glow=.12); p.boards((X, z0 + .05), (x1, z0 + .05), 0, top - .05, col=brown, step=.9, glow=.12)
     p.boards((x0 + .1, z1 + .06), (x1, z1 + .06), 0, top - .1, col='#97715b', step=2.2); p.boards((x1 + .02, z1 + .06), (x1 + .02, z0), 0, top - .1, col='#97715b', step=2.2)
-    c.quad((x0, top - .03, z1), (x1, top - .03, z1), (x1, top - .03, z0), (x0, top - .03, z0), 'plank', (0, 6.4), (0, .87), '#a8795a', glow=.16, n=(5, 4))
+    c.quad((x0 - .34, top - .02, z1), (x1, top - .08, z1), (x1, top - .08, z0), (x0 - .34, top - .02, z0), 'plank', (0, 6.4), (0, .87), '#a8795a', glow=.16, n=(5, 4))
     c.quad((x0 - .35, top + .04, z0), (x1 + .2, top - .06, z0), (x1 + .2, top - .06, z1 + .3), (x0 - .35, top + .04, z1 + .3), 'plain', col='#6a6f76', n=(4, 3)); c.boards((x0 - .35, z0), (x0 - .35, z1 + .3), top - .14, top + .04, 'oak', '#8d8377', both=True); c.boards((x0 - .35, z1 + .3), (x1 + .2, z1 + .3), top - .16, top + .0, 'oak', '#8d8377', both=True)
     # bamboo behind the sofa, in a planter clad with canes
     a0, b0, a1, b1, ph = V['planter']; p.quad((a1, ph, b0), (a0, ph, b0), (a0, 0, b0), (a1, 0, b0), 'cane', (0, a1 - a0), (0, .55), n=(4, 1)); p.quad((a0, ph, b0), (a0, ph, b1), (a0, 0, b1), (a0, 0, b0), 'cane', (1, 1 + b1 - b0), (0, .55)); p.quad((a1, ph, b1), (a1, ph, b0), (a1, 0, b0), (a1, 0, b1), 'cane', (2, 2 + b1 - b0), (0, .55)); p.quad((a0, ph - .05, b0), (a1, ph - .05, b0), (a1, ph - .05, b1), (a0, ph - .05, b1), 'soil', (0, a1 - a0), (0, .28))
     for i, x in enumerate(np.arange(a0 + .03, a1, .16)): p.lathe([[0, .012], [.034, .0], [.034, -.16]], 6, 'cane', '#ffffff', (x, ph + R.uniform(0, .03), b0 - .012), rep=.05)
-    for i in range(13): x, z, h = a0 + .12 + (a1 - a0 - .24) * (i + .5) / 13, R.uniform(b0 + .1, b1 - .1), R.uniform(.9, 1.7); p.tube([(x, ph - .05, z), (x + R.uniform(-.06, .06), ph + h, z + R.uniform(-.05, .02))], (.013, .008), 5, 'cane', '#d8c98a'); [lf.card(x + R.uniform(-.12, .12), ph + h * t, z - R.uniform(0, .10), R.uniform(.5, .72), R.uniform(.5, .72), 'bamboo', R.uniform(-.7, .7) + pi, R.uniform(-.1, .5), np.array([1, 1, .9]) * R.uniform(.8, 1), base=.4, glow=.5) for t in np.linspace(.08, 1.0, 4)]
+    for i in range(13): x, z, h = a0 + .12 + (a1 - a0 - .24) * (i + .5) / 13, R.uniform(b0 + .1, b1 - .1), R.uniform(.9, 1.7); p.tube([(x, ph - .05, z), (x + R.uniform(-.06, .06), ph + h, z + R.uniform(-.05, .02))], (.013, .008), 5, 'cane', '#d8c98a'); [lf.card(x + R.uniform(-.12, .12), ph + h * t, z - R.uniform(0, .10), R.uniform(.5, .72), R.uniform(.5, .72), 'bamboo', R.uniform(-.7, .7) + pi, R.uniform(-.1, .5), np.array([1, 1, .9]) * R.uniform(.8, 1), base=.4, glow=.3) for t in np.linspace(.08, 1.0, 4)]
     # pallet sofas with white cushions, the toy pandas, the pallet table
     for n, (x, z, yaw) in enumerate(Y['SOFAS']):
         with p.at(x, 0, z, ry=yaw):

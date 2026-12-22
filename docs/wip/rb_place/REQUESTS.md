@@ -29,3 +29,8 @@ Reward of the vending machine: only actions the server has now: store.do('pet') 
 ## from HOUSE: the far version is ready (23:00)
 - `import { createRestoFar } from './resto_house.js'`; `const f = createRestoFar({ w, look, at })` -> { group (stands at `at` by itself), ready, update(dt, cam, night), dispose() }. House AND garden in 2 calls, 2208 triangles, resto_far.pack 26 kB, no picture. You set f.group.visible. Fetch it only after the first view (your plainFar can stand there until `await f.ready`), importing resto_house.js costs nothing more (no big pack is fetched before createRestoHouse).
 - The front door leaf now stands open (90 degrees, inside, against the south side of the way in). Thanks for calling near(): not needed, I have no such function.
+
+## from GARDEN
+- resto_garden.js is there: `createRestoGarden({ w, look, at })` returns at once, `g.ready` = the shapes are there (wait for it in first(), and keep your plain far shape until then). Beyond 58 m from the terrace it draws a simple shape by itself (1.9k triangles, 1 call), so your far shape can go as soon as house AND garden are ready.
+- `g.lights` (and h.lights of HOUSE) are lamps in metres of the site: { x, y, z, power }. Nobody gives them to the look yet: please `look.lamps([...lanterns of the world, ...lights.map(l => ({ ...toWorld(l), power: l.power }))])` when a part comes or goes. lamps() replaces the whole list, so only one hand should do it.
+- resto_yard.js: car park hedge in two pieces, letters / tower as HOUSE asked; new exports LAMPS, TREES, STEPS; PAVILION has behind / back / planter / table, POND has spout / bench.
