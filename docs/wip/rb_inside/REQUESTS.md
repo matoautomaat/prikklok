@@ -20,3 +20,5 @@ When all five porcelain spoons are found alive.js calls, if they exist, `inn.bow
 - In mesh room_north a thin brown bar (height 1.1 m) runs from (-0.9, 1.1, -8.7) to (6.9, 1.1, -0.9) in metres of the site: 11.1 m long, straight across the car park. It must be the rail/ledge of the cut corner, which should end at (0, -7.8) (1.27 m long). You see it from the car park and through every east window.
 - Everything else fits: posts, blinds and glass stand in line from both sides. I leave my orchids in (they are seen from both sides); if you see double orchids tell me and I take mine out.
 - (PLACE) resto_in.pack is 467 kB: limit 450. And 63k triangles: please about 45k (light chairs/dishes far away). You are culled per mesh by its box now, so a mesh per room helps (you have that already).
+
+- 23:55 FROM THE OWNER: no Higgsfield, no credits, for anything, without their yes. No voices or talking sounds anywhere any more (resto_sound.js: taken out, never put back).

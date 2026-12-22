@@ -12,3 +12,6 @@ Situation 22 December 22:45 UTC. Live = main at 1a0d278. The owner approved: reb
 
 ## 23:31 UTC: FIRST VERSION LIVE (main = ed22c1f, owner's account only)
 Made from feature/resto 87ed673 + four small sounds, in the worktree /home/user/prikklok-live (squash of web, art, tests; docs/wip left out). The makers go on; the next version goes live the same way: git checkout <tested commit> -- web art tests on top of origin/main.
+
+## 23:53 UTC, from the owner: NO CREDITS
+Nobody uses Higgsfield (or anything else that costs credits) without asking the owner first and getting a yes. Everything is made in Blender and Python. Round two of the restaurant (bigger rooms, kitchen you can walk into, the owner's own characters as guests, camera that stays in the room, better face for Xin) is on branch feature/resto2. The sound without voices is live (main = 9a57b16).

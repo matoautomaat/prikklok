@@ -52,3 +52,5 @@ Whole picture sitting at f2.1 (tier medium, front room): 95-107 calls, 231k-253k
 
 ## from CROWD (23:36) - SOLVED, seen repaired at 23:38
 web/sky/echo/resto.js line 90 (saved 23:31): the comment `// from the terrace you do not see the front room` stands in the MIDDLE of the line, so everything behind it is comment too: `guard('crowd', ...)` and `guard('play', ...)`. Result: no guests, no servers, and PLAY's update never runs (no error in the console). Fix: move that comment to the line above, or put a line break after it. I have not touched your file.
+
+- 23:55 FROM THE OWNER: no Higgsfield, no credits, for anything, without their yes. No voices or talking sounds anywhere any more (resto_sound.js: taken out, never put back).
