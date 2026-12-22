@@ -372,9 +372,13 @@ def heap(): # a heap of fallen leaves, 1.3 wide
     for i in range(46):
         t, q = R.random() * TAU, R.random() ** .6 * .72; h = .23 * (1 - (q / .72) ** 2) + .015; M = unit(np.array([math.cos(t) * q * .9, .5, math.sin(t) * q * .9]) + R.normal(0, .25, 3)); u = unit(np.cross(M, R.normal(size=3))); v = np.cross(M, u); s = R.uniform(.06, .095); c = np.array([math.cos(t) * q, h, math.sin(t) * q]); T.plate([[c - u * s - v * s, c + u * s - v * s], [c - u * s + v * s, c + u * s + v * s]], 'leaf', [[(0, 0), (1, 0)], [(0, 1), (1, 1)]], C[i % 5], M)
     return T.done()
+def stump(): # an old tree stump with a cushion: here the cat sleeps. The cushion is 0.52 high
+    T = Thing('stump'); T.tube([(0, 0, 0), (0, .06, 0), (0, .18, 0), (0, .42, 0), (0, .45, 0)], [.45, .39, .345, .335, .32], ['#6b5138', '#7d6045', '#876849', '#8d6e4e', '#c9a877'], 11, 'wood', cap=False, tile=(2.98, .98)); T.disc((0, .45, 0), .32, None, '#dcbf8f', 11)
+    for i in range(4): a = i / 4 * TAU + .4; T.tube([(math.sin(a) * .30, .10, math.cos(a) * .30), (math.sin(a) * .46, .04, math.cos(a) * .46), (math.sin(a) * .60, -.02, math.cos(a) * .60)], [.09, .07, .03], '#73573d', 5, cap=False)
+    T.ball((0, .478, 0), (.315, .052, .315), '#c23c30', 12, 4); T.tube([(math.sin(a) * .312, .478, math.cos(a) * .312) for a in np.linspace(0, TAU, 13)], .011, '#f0c25c', 3, cap=False); return T.done()
 def leaf(): T = Thing('leaf'); T.plate([[(-.085, .012, -.085), (0, 0, -.085), (.085, .012, -.085)], [(-.085, .012, .085), (0, 0, .085), (.085, .012, .085)]], 'leaf', [[(0, 0), (.5, 0), (1, 0)], [(0, 1), (.5, 1), (1, 1)]]); return T.done()
 
 if __name__ == '__main__':
-    L = [sparrow(), sparrow(True), butterfly(0), butterfly(1), butterfly(2), dragonfly(), hare(), heron(), heron(True), cat(), tortoise(), present(), kite(), string(), chime(), gate(), lamp(), drum(), scope(), spoon(), boat(), heap(), leaf()]
+    L = [sparrow(), sparrow(True), butterfly(0), butterfly(1), butterfly(2), dragonfly(), hare(), heron(), heron(True), cat(), tortoise(), present(), kite(), string(), chime(), gate(), lamp(), drum(), scope(), spoon(), boat(), heap(), leaf(), stump()]
     im = sheet(); im.save(f'{DST}/alive.webp', quality=84, method=6, exact=True); Image.merge('RGBA', [c.resize((960, 640), Image.LANCZOS) for c in im.split()]).save(f'{DST}/alive_s.webp', quality=86, method=6, exact=True, alpha_quality=92); print('pictures', *[os.path.getsize(f'{DST}/alive{k}.webp') for k in ('', '_s')])
     pack([p for p, _ in L], {'alive': 1, 'hinges': {p['name']: h for p, h in L}}, f'{DST}/alive.pack'); print('all', sum(len(p['F']) for p, _ in L), 'triangles', os.path.getsize(f'{DST}/alive.pack'), 'bytes')

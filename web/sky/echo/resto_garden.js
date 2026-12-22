@@ -79,7 +79,7 @@ function water(look, U) {
       void main() { float t = skTime; vec2 q = p.xz; float a = n(q * 1.5 + vec2(t * 0.22, -t * 0.16)), b = n(q * 2.7 - vec2(t * 0.26, t * 0.2)), r = length(q - spout), ring = sin(r * 16.0 - t * 7.0) * exp(-r * 1.5);
         vec3 N = normalize(vec3((a - 0.5) * 0.34 + ring * 0.25, 1.0, (b - 0.5) * 0.34 + ring * 0.2)), v = normalize(cameraPosition - w); float fr = pow(1.0 - clamp(dot(v, N), 0.0, 1.0), 3.0); vec3 s = reflect(-v, N);
         vec3 c = mix(vec3(0.016, 0.070, 0.050), vec3(0.045, 0.135, 0.085), a * 0.6 + b * 0.4) * (0.55 + 0.6 * skSunCol); float net = 1.0 - smoothstep(0.0, 0.06, abs(a - b + (n(q * 5.0) - 0.5) * 0.2)); c += net * vec3(0.03, 0.07, 0.045) * skSunCol;
-        c = mix(c, skUp * 0.95, clamp(fr * 0.6 + 0.02, 0.0, 0.62)); c += skSunCol * smoothstep(0.965, 0.995, dot(s, skSun)) * 1.3 + vec3(1.0, 0.72, 0.38) * gLamp * 0.05 * smoothstep(0.55, 0.8, a) * smoothstep(0.45, 0.7, b);
+        c = mix(c, skUp * 0.95, clamp(fr * 0.6 + 0.02, 0.0, 0.62)); c += skSunCol * smoothstep(0.985, 0.999, dot(normalize(s + (n(q * 15.0 + t * 0.9) - 0.5) * vec3(0.5, 0.0, 0.5)), skSun)) * 0.7 + vec3(1.0, 0.72, 0.38) * gLamp * 0.05 * smoothstep(0.55, 0.8, a) * smoothstep(0.45, 0.7, b);
         vec2 o = half2.zw - abs(q - half2.xy); float edge = min(o.x, o.y) + (b - 0.5) * 0.05, foam = max(1.0 - smoothstep(0.02, 0.05, edge), (1.0 - smoothstep(0.10, 0.2, r + (b - 0.5) * 0.16)) * 0.9); foam = max(foam, smoothstep(0.75, 0.95, ring) * 0.5); c = mix(c, vec3(0.86, 0.95, 0.92) * (0.35 + 0.65 * skSunCol), foam * 0.7);
         gl_FragColor = vec4(skFog(c, w), mix(0.5, 0.92, clamp(fr + foam, 0.0, 1.0))); ${look.glsl.end} }` });
   const o = new THREE.Mesh(g, m); o.renderOrder = 2; o.name = 'garden:water'; return o;
@@ -90,7 +90,7 @@ const KOI = 10, WAG = `{ float s = clamp(0.5 - position.z, 0.0, 1.0), a = aK.x -
 function school(mat, geo) {
   const g = geo.clone(), K = new Float32Array(KOI * 3), aK = new THREE.InstancedBufferAttribute(K, 3).setUsage(THREE.DynamicDrawUsage), mesh = new THREE.InstancedMesh(g, mat, KOI), [x0, z0, x1, z1] = POND.box, m = 0.55, R = Math.random, M = new THREE.Matrix4(), Q = new THREE.Quaternion(), P = new THREE.Vector3(), S = new THREE.Vector3(), Y = new THREE.Vector3(0, 1, 0);
   g.setAttribute('aK', aK); mesh.frustumCulled = false; mesh.name = 'garden:koi'; const inX = x => clamp(x, x0 + m, x1 - m), inZ = z => clamp(z, z0 + m, z1 - m), food = { x: 0, z: 0, t: 0 };
-  const fish = Array.from({ length: KOI }, (_, i) => ({ x: x0 + m + R() * (x1 - x0 - 2 * m), z: z0 + m + R() * (z1 - z0 - 2 * m), yaw: R() * TAU, v: 0.2, tx: 0, tz: 0, wait: 0, wag: R() * 9, size: 0.38 + (i * 37 % 10) / 10 * 0.3, deep: 0.035 + (i * 53 % 10) / 10 * 0.055 }));
+  const fish = Array.from({ length: KOI }, (_, i) => ({ x: x0 + m + R() * (x1 - x0 - 2 * m), z: z0 + m + R() * (z1 - z0 - 2 * m), yaw: R() * TAU, v: 0.2, tx: 0, tz: 0, wait: 0, wag: R() * 9, size: 0.38 + (i * 37 % 10) / 10 * 0.3, deep: 0.075 + (i * 53 % 10) / 10 * 0.05 }));
   fish.forEach((f, i) => { K[i * 3 + 1] = i % 4; f.tx = f.x; f.tz = f.z; });
   return { mesh, fish, feed(x, z, s = 9) { food.x = inX(x); food.z = inZ(z); food.t = s; }, shy(x, z) { for (const f of fish) { const d = Math.hypot(f.x - x, f.z - z) || 1; if (d < 1.8) { f.tx = inX(f.x + (f.x - x) / d * 2); f.tz = inZ(f.z + (f.z - z) / d * 2); f.v = 1.5; f.wait = 1.5; } } },
     update(dt) { food.t -= dt; const eat = food.t > 0; dt = Math.min(dt, 0.05);
@@ -99,7 +99,7 @@ function school(mat, geo) {
         else if ((f.wait -= dt) < 0 || Math.hypot(f.tx - f.x, f.tz - f.z) < 0.25) { f.wait = 4 + R() * 6; f.tx = x0 + m + R() * (x1 - x0 - 2 * m); f.tz = z0 + m + R() * (z1 - z0 - 2 * m); }
         const dx = f.tx - f.x, dz = f.tz - f.z, d = Math.hypot(dx, dz), turn = wrap(Math.atan2(dx, dz) - f.yaw), want = eat ? clamp(d * 1.6, 0.12, 0.95) : clamp(d * 0.5, 0.1, 0.32) * (Math.abs(turn) > 1.2 ? 0.55 : 1);
         f.v += (want - f.v) * Math.min(1, dt * (eat ? 3 : 1.2)); f.yaw += clamp(turn, -1, 1) * dt * (0.9 + f.v * 2.4); f.x = inX(f.x + Math.sin(f.yaw) * f.v * dt); f.z = inZ(f.z + Math.cos(f.yaw) * f.v * dt); f.wag = (f.wag + dt * (2.6 + f.v * 11)) % (TAU * 8);
-        K[i * 3] = f.wag; K[i * 3 + 2] = 0.55 + f.v * 0.6; mesh.setMatrixAt(i, M.compose(P.set(f.x, POND.y - f.deep + (eat && d < 0.5 ? 0.03 : 0), f.z), Q.setFromAxisAngle(Y, f.yaw), S.setScalar(f.size)));
+        K[i * 3] = f.wag; K[i * 3 + 2] = 0.55 + f.v * 0.6; mesh.setMatrixAt(i, M.compose(P.set(f.x, POND.y - f.deep + (eat && d < 0.5 ? 0.035 : 0), f.z), Q.setFromAxisAngle(Y, f.yaw), S.setScalar(f.size)));
       }); aK.needsUpdate = mesh.instanceMatrix.needsUpdate = true; } };
 }
 

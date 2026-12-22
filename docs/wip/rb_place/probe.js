@@ -1,0 +1,4 @@
+const R=g.w.renderer.info.render, base=[R.calls,R.triangles], rows=[], kids=[...g.w.scene.children];
+const flat=[]; for(const o of kids){ if(!o.visible) continue; if(['resto','resto_in','resto:house','resto:garden','crowd'].includes(o.name)||o.children.length<2) flat.push(o); else flat.push(o); }
+for(const o of flat){ if(!o.visible) continue; const l=o.layers.mask, hid=[]; o.traverse(q=>{ if(q.isMesh||q.isPoints||q.isLine||q.isSprite){ hid.push([q,q.layers.mask]); q.layers.mask=0; } }); if(!hid.length) continue; await nap(90); await new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))); const d=[base[0]-R.calls,base[1]-R.triangles]; for(const [q,m] of hid) q.layers.mask=m; if(Math.abs(d[1])>2500||d[0]>3) rows.push([o.name||o.type,...d]); }
+return JSON.stringify({base,rows:rows.sort((a,b)=>b[2]-a[2]).slice(0,26)});

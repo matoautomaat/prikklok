@@ -55,7 +55,7 @@ def round_(p, c, h, b, r, a=0., M=np.eye(3), lean=0., omit=(), curve=0.):  # a b
     for s_ in S: poly([at(s_, 0), at(s_, 1), at(s_, 2)], s_) if not any((k, int(s_[k])) in omit for k in range(3)) else None
     U = uvs(r, .5+V[:, 0]/h[0]*.45, .5+V[:, 1]/h[1]*.45); V[:, 2] += lean*(V[:, 1]+h[1])+curve*(V[:, 1]/h[1])**2; V[:, 0] *= 1-.04*(V[:, 1]/h[1]); p.add(V@M.T+A3(*c), N_@M.T, U, F_, a)
 def plump(p, c, h, r, a=0., M=np.eye(3), lean=0., e=5., nx=6, ny=3): # cheaper cushion: a rounded shape of nx x ny (a squeezed ball with flat sides), 2*nx*(ny) triangles
-    u = (np.arange(nx)+.5)/nx*TAU; v = np.linspace(-np.pi/2, np.pi/2, ny+1); sp = lambda x: np.sign(x)*np.abs(x)**(2/e); S = np.array([[sp(np.cos(q))*sp(np.cos(w)), sp(np.sin(w)), sp(np.cos(q))*sp(np.sin(w))] for q in v for w in u]); V = S*A3(*h); N_ = np.sign(S)*np.abs(S)**(e-1)/A3(*h); N_ /= np.maximum(np.linalg.norm(N_, axis=1, keepdims=True), 1e-6); F_ = []
+    u = (np.arange(nx)+.5)/nx*TAU; v = np.linspace(-np.pi/2, np.pi/2, ny+1); sp = lambda x: np.sign(x)*np.abs(x)**(2/e); S = np.array([[sp(np.cos(q))*sp(np.cos(w)), sp(np.sin(q)), sp(np.cos(q))*sp(np.sin(w))] for q in v for w in u]); V = S*A3(*h); N_ = np.sign(S)*np.abs(S)**(e-1)/A3(*h); N_ /= np.maximum(np.linalg.norm(N_, axis=1, keepdims=True), 1e-6); F_ = []
     for i in range(ny):
         for j in range(nx): o, q, w, z = i*nx+j, i*nx+(j+1) % nx, (i+1)*nx+j, (i+1)*nx+(j+1) % nx; F_ += [[o, w, q], [q, w, z]]
     V[:, 2] += lean*(V[:, 1]+h[1]); p.add(V@M.T+A3(*c), N_@M.T, uvs(r, S[:, 0]*.5+.5, S[:, 1]*.5+.5), F_, a)
@@ -290,7 +290,7 @@ sl = lambda z, w, x: (quad(fB, (x, F, z+w), (0, 0, -w), (0, 2.13, 0), 'dark', sh
 sl(2.85, .66, WW-.05); sl(3.46, .64, WW-.09); jamb(fB, 'x', WW-.04, 2.85, 4.1, F, F+2.15, .07, 'dark', dado=False); box(fB, (WW+.02, F+2.2, 3.47), (.03, .06, .70), 'dark', shiny(.6), faces='XyYzZ')
 for zz in (3.36, 3.56): box(fB, (WW+.0-.03, F+1.0, zz), (.012, .16, .012), 'brass', shiny(1), faces='XzZ')
 for z, w in ((-.72, .34), (1.62, .34), (4.12, .16)): box(fB, (MX-TH-.02, F+1.60, z), (.022, .46, w/2+.045), 'frame', shiny(.3), faces='xyYzZ'); quad(fB, (MX-TH-.045, F+1.20, z-w/2), (0, 0, w), (0, .80, 0), 'panel', glow(.75))                    # red and white light panels
-def aircon(p, x, y, z, yaw): M = turn(yaw); plump(p, A3(x, y, z)+M@A3(0, 0, .10), (.42, .15, .11), 'cream', shiny(.3), M=M, e=7, nx=8, ny=4); quad(p, A3(x, y-.10, z)+M@A3(-.36, 0, .205), M@A3(.72, 0, 0), M@A3(0, .035, .012), 'steeld')
+def aircon(p, x, y, z, yaw): M = turn(yaw); round_(p, A3(x, y, z)+M@A3(0, 0, .10), (.42, .15, .11), .05, 'cream', shiny(.3), M=M, lean=.12); quad(p, A3(x, y-.10, z)+M@A3(-.36, -.02, .172), M@A3(.72, 0, 0), M@A3(0, .03, .05), 'steeld')
 aircon(fN, MX+TH, 2.45, -5.6, np.pi/2); aircon(fS, MX+TH, 2.6, 3.25, np.pi/2); aircon(fB, -9.2, 2.35, vz0-TH, np.pi); aircon(fV, -9.0, 2.45, vz0+TH, 0)
 quad(fV, (-11.35, F, vz0+TH+.012), (.85, 0, 0), (0, 2.1, 0), 'dark', shiny(.5)); box(fV, (-10.92, F+2.13, vz0+TH+.02), (.5, .05, .03), 'wood', shiny(.4), faces='xXyYZ'); [box(fV, (x, F+1.05, vz0+TH+.02), (.05, 1.05, .03), 'wood', shiny(.4), faces='xXZ') for x in (-11.4, -10.44)]
 # the open inner door of the entrance: glass with frosted flowers and a long brass handle, turned against the wall
@@ -460,7 +460,8 @@ def tone(b): return np.stack([np.clip(b[:, 0], 0, 1)**1.15, np.clip(1-np.exp(-b[
 import time; t0 = time.time(); np.random.seed(1)
 for k, q in parts.items():
     if k in ROOMS_ and not k.startswith('floor'): q['L'] = tone(bake(q['B'], q['N'])); thin = np.isclose(q['A'], .001); q['L'][thin, 1] = .8; q['A'][thin] = 0; bad = np.linalg.norm(q['N'], axis=1) < .5; q['N'][bad] = (0, 1, 0); print(k, 'points without a direction:', bad.sum()) if bad.any() else None
-    elif k in ('chair', 'armchair'): b = np.clip(.55+.45*(q['V'][:, 1]/.5), .4, 1)*np.where(q['N'][:, 1] < -.3, .55, 1); q['L'] = np.stack([b, np.ones_like(b), np.ones_like(b)], -1)
+    elif k in ('chair', 'armchair'): # darker where seat, back and floor come close to each other
+        t2 = BVHTree.FromPolygons(np.r_[q['V'], [[-2, 0, -2], [2, 0, -2], [2, 0, 2], [-2, 0, 2]]].tolist(), q['F'].tolist()+[[len(q['V'])+a for a in f] for f in ((0, 2, 1), (0, 3, 2))]); tree_, ray = ray, t2.ray_cast; b = np.clip(bake(q['V'], q['N'])[:, 0]*1.12, .25, 1)**1.3; ray = tree_; q['L'] = np.stack([b, np.ones_like(b), np.ones_like(b)], -1)
     else: y_ = q['V'][:, 1]; b = np.clip(.72+.28*(y_-y_.min())/max(np.ptp(y_), .001)*1.4, 0, 1) if k != 'glass' else np.ones(len(y_)); q['L'] = np.stack([b, np.ones_like(b), np.ones_like(b)], -1)
 sit = tone(bake(A3(*[0]*3)+np.array([[s[0], TOP+.12, s[1]] for s in seats]), np.tile(A3(0, 1, 0), (len(seats), 1)))); print('light on the points', round(time.time()-t0), 's')
 LX, LZ, LW, LH = -13.2, -9., 13.6, 18.8; st = .16 if QUICK else .06; nx, nz = round(LW/st), round(LH/st); lm = np.zeros((nz, nx, 3)); inr = lambda x, z: any(b[0]-.12 < x < b[2]+.12 and b[1]-.12 < z < b[3]+.12 for b in RM.values()); pts = [(j, i) for j in range(nz) for i in range(nx) if inr(LX+(i+.5)*st, LZ+(j+.5)*st)]

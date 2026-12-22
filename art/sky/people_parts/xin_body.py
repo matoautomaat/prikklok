@@ -12,16 +12,26 @@ def ring(lo=False):
     p=own.lathe([(.0335+.0042*np.cos(q),.0050*np.sin(q)) for q in t],o,up,9 if lo else 22,None,squash=.80); p['W']={'hand_r':np.full(len(p['V']),.6),'forearm_r':np.full(len(p['V']),.4)}; return p
 OWN=dict(band=ring)
 own.OWN['xin']=OWN
+def tall(V):
+    """the raw head is that of a grown man in life: ours has its eyes lower and more room above them"""
+    y=lambda r: B['head'][2][1]+(r-RAW['xin']['head'][1])*RAD['xin']['head']; h=np.linspace(1.0,1.8,400); t=np.interp(h,[y(.70),y(.855),y(.919),y(.985),y(1.1)],[y(.70)-y(.855)+1.229,1.229,1.356,1.552,1.552+(y(1.1)-y(.985))*2.9/2.28]); k=np.exp(-(np.arange(-14,15)/5.)**2); t=np.convolve(np.pad(t,14,'reflect',reflect_type='odd'),k/k.sum(),'valid'); V=V.copy(); V[:,1]=np.interp(V[:,1],h,t); return V
+def wrists(V,F,E):
+    """the raw shape wears a bracelet on both: the skin runs on below it, as a soap film between its two edges"""
+    a,b=np.array(RAW['xin']['hand']),np.array(RAW['xin']['forearm']); u=(b-a)/np.linalg.norm(b-a); Q=np.c_[np.abs(V[:,0]),V[:,1:]]-a; t=Q@u; m=(np.abs(t-.006)<.0155)&(np.linalg.norm(Q-t[:,None]*u,axis=1)<.04); 
+    for _ in range(500): V=np.where(m[:,None],blur(E,V,1,.95),V).astype('f4')
+    return V
 def parts():
     r=np.load('xin_raw.npz'); q=np.load('xin_cls.npz'); names=[str(n) for n in q['names']]; T=Tree(r['V'],r['G']); V,F=r['V'],r['G']
     if len(F)>190000: V,F=simplify(V,F,170000)
+    V=wrists(V,F,edges(F))
     i,u,v,d=T.near(V); L=q['L'][T.F[i,np.array([1-u-v,u,v]).argmax(0)]].astype(int); big=len(F)>50000; L=fix(F,L,len(V),len(names),40 if big else 3); x,y,z=np.abs(V[:,0]),V[:,1],V[:,2]; c=lambda *n: np.isin(L,[names.index(k) for k in n])
-    P=np.zeros(len(V),int); P[c('skin')&(y>.74)&(x<.095)]=3; P[c('skin')&(y>TOP)&(x<.095)]=1; P[(y>.88)&~c('hair')]=1; P[c('hair')&(y>.80)]=2; P=fix(F,P,len(V),4,60 if big else 3); a=P[F]; lab=np.where(a[:,1]==a[:,2],a[:,1],a[:,0]); out={}
+    P=np.zeros(len(V),int); P[c('skin')&(y>.74)&(x<.095)]=3; P[c('skin')&(y>TOP)&(x<.095)]=1; P[(y>.88)&~c('hair')]=1; P[c('hair')&(y>.80)]=2; P[y>.9885]=9; P[P<9]=fix(F,np.minimum(P,3),len(V),4,60 if big else 3)[P<9]; a=P[F]; lab=np.where(a[:,1]==a[:,2],a[:,1],a[:,0]); out={}
     for k,n in enumerate(('body','head','hair','neck')):
         f=F[lab==k]; g=comps(f,len(V)); m=np.bincount(g[f[:,0]],minlength=len(V)); f=f[m[g[f[:,0]]]>(150 if big else 4)]; j,h=np.unique(f,return_inverse=True); W0=V[j]; h=h.reshape(-1,3).astype('i4'); l=L[j]; print(n,len(h))
         if n in ('body','neck'): W=weigh('xin',W0,h,l,names)
         else: W=np.zeros((len(W0),len(NAMES)),'f4'); W[:,IX['head']]=1
         X=carry('xin',W0,W)
+        if n in ('head','hair'): X=tall(X)
         if n=='body': W=thumb(W,X)
         out.update({n+'_R':W0,n+'_V':X,n+'_F':h,n+'_W':W,n+'_L':l})
     np.savez('xin_rig.npz',names=names,**out); return out

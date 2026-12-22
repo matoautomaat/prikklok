@@ -20,15 +20,16 @@ const GRIPS = {
   hang: [0.06, -0.98, 0.18, 0.98, 0.08, 0.1, 0.35], lap: [0.42, -0.12, 0.9, 0, -1, -0.1, 0.25], fold: [0.95, -0.24, 0.2, 0.02, -0.25, -0.97, 0.4], table: [0.5, -0.08, 0.86, 0.12, -0.99, 0, 0.28], sticks: [0.34, -0.1, 0.93, 0.42, -0.88, -0.2, 1.15], bite: [0.8, 0.3, -0.52, -0.36, -0.46, -0.81, 1.15], fork: [0.4, -0.05, 0.91, 0.3, -0.95, -0.1, 1.15],
   glass: [0.62, 0.02, 0.78, 0.78, 0, -0.62, 0.65], sip: [0.86, 0.3, -0.4, -0.35, -0.05, -0.93, 0.65], palm: [0.55, 0.05, 0.83, -0.08, 1, -0.1, 0.5], wave: [0.1, 0.99, 0.06, 0.05, -0.06, 1, 0.06], open: [0.3, 0.35, 0.88, 0.75, 0.55, -0.4, 0.3], tray: [-0.35, 0.05, 0.93, 0, 1, 0, 0.12], give: [0.2, -0.1, 0.97, 0.25, 0.96, 0.1, 0.35], chin: [0.5, 0.75, -0.42, -0.2, -0.4, -0.9, 1.1], hip: [0.75, -0.6, 0.25, 0.4, 0.2, -0.88, 0.6], bat: [0.55, 0.1, 0.82, 0.8, 0.05, -0.6, 1.35], pan: [0.98, -0.1, 0.1, 0.1, -0.99, 0, 1.35], clap: [0.35, 0.6, 0.72, 0.92, -0.2, -0.3, 0.1],
 };
+// uRoom, vRoom: how light it is indoors, and how far somebody is indoors (that travels in the last number of every bone, which is 1 + room).
 // one material for cloth, skin and hair: the fourth channel of the colour says which (as people.js does for Lan and Bo)
 const SWAP = [
-  ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
-  ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.16, 0.83, 0.82 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); }\n  vec3 sun = skSunCol'],
-  ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) )'], ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 0.5 )'], ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.35 ) * ( pow( nh, 5.0 )'],
+  ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'sh *= 1.0 - 0.72 * vRoom; float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
+  ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.16, 0.83, 0.82 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ); shade = mix( shade, k, skK ); shade = mix( shade, uRoom * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.82 * vRoom ); }\n  vec3 sun = skSunCol'],
+  ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) * ( 1.0 - 0.8 * vRoom ) )'], ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 0.5 )'], ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.35 ) * ( pow( nh, 5.0 )'],
 ];
-function skinOf(look, map) {
+function skinOf(look, map, room) {
   const m = look.toon({ kind: 'cloth', map, vertexColors: true }).clone(), base = Object.getPrototypeOf(m);
-  m.onBeforeCompile = function (p) { base.onBeforeCompile.call(this, p); if (SWAP.every(([x]) => p.fragmentShader.includes(x))) for (const [x, y] of SWAP) p.fragmentShader = p.fragmentShader.replace(x, y); p.vertexShader = p.vertexShader.replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * 0.12;\n#endif\n#include <shadowmap_vertex>'); };
+  m.onBeforeCompile = function (p) { base.onBeforeCompile.call(this, p); p.uniforms.uRoom = room; const add = 'varying float vRoom;\n'; p.vertexShader = add + p.vertexShader.replace('#include <skinning_vertex>', '#include <skinning_vertex>\nvRoom = clamp( skinned.w - 1.0, 0.0, 1.0 );'); p.fragmentShader = add + 'uniform vec3 uRoom;\n' + p.fragmentShader; if (SWAP.every(([x]) => p.fragmentShader.includes(x))) for (const [x, y] of SWAP) p.fragmentShader = p.fragmentShader.replace(x, y); p.vertexShader = p.vertexShader.replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * 0.12;\n#endif\n#include <shadowmap_vertex>'); };
   m.customProgramCacheKey = function () { return base.customProgramCacheKey.call(this) + 'crowd'; }; return m;
 }
 
@@ -73,7 +74,7 @@ export async function createBodies(look, recipes) {
   const most = all.reduce((a, P) => a + P.full[1] + Object.values(P.things).reduce((b, t) => b + t[0][1], 0), 0), geo = make(most), low = make(all.reduce((a, P) => a + P.light[1], 0));
   const skeleton = new THREE.Skeleton(Array.from({ length: N * NB }, () => new THREE.Bone())), M = skeleton.computeBoneTexture().boneMatrices; // (making the picture for the card gives it a new list)
   let moved = true; skeleton.update = () => { if (skeleton.boneTexture && moved) { skeleton.boneTexture.needsUpdate = true; moved = false; } };
-  const skin = skinOf(look, map), group = new THREE.Group(), one = new THREE.Matrix4(), put = (g, m) => { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, one); o.bindMode = THREE.DetachedBindMode; o.frustumCulled = false; group.add(o); return o; };
+  const room = { value: new THREE.Color(0.9, 0.88, 0.88) }, skin = skinOf(look, map, room), group = new THREE.Group(), one = new THREE.Matrix4(), put = (g, m) => { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, one); o.bindMode = THREE.DetachedBindMode; o.frustumCulled = false; group.add(o); return o; };
   const mesh = put(geo, skin), dark = put(low, skin), edge = make(all.reduce((a, P) => max(a, P.full[1]), 0) * 2), pen = put(edge, skin), line = look.outline?.(pen, 0.8); pen.removeFromParent(); if (line) { group.add(line); line.frustumCulled = false; } mesh.receiveShadow = true; mesh.name = 'crowd'; dark.name = 'crowd shade'; dark.castShadow = true; dark.receiveShadow = true; dark.visible = false; dark.count = 0; look.shades?.add(dark); group.name = 'crowd'; group.userData.world = true;
 
   // ---------------------------------------------------------------- one person
@@ -94,7 +95,7 @@ export async function createBodies(look, recipes) {
   function write(P, b, r, x, sx = 1, sy = 1, sz = 1) { // the turn r about the resting place, then to x; then the person: size, turn, place
     const a = REST[b], s = P.size, c0 = P.co, s0 = P.si, o = (P.i * NB + b) * 16, k0 = r[0] * sx, k1 = r[1] * sx, k2 = r[2] * sx, k3 = r[3] * sy, k4 = r[4] * sy, k5 = r[5] * sy, k6 = r[6] * sz, k7 = r[7] * sz, k8 = r[8] * sz, tx = x[0] - (k0 * a[0] + k3 * a[1] + k6 * a[2]), ty = x[1] - (k1 * a[0] + k4 * a[1] + k7 * a[2]), tz = x[2] - (k2 * a[0] + k5 * a[1] + k8 * a[2]);
     M[o] = s * (c0 * k0 + s0 * k2); M[o + 1] = s * k1; M[o + 2] = s * (-s0 * k0 + c0 * k2); M[o + 4] = s * (c0 * k3 + s0 * k5); M[o + 5] = s * k4; M[o + 6] = s * (-s0 * k3 + c0 * k5); M[o + 8] = s * (c0 * k6 + s0 * k8); M[o + 9] = s * k7; M[o + 10] = s * (-s0 * k6 + c0 * k8);
-    M[o + 12] = P.x + s * (c0 * tx + s0 * tz); M[o + 13] = P.y + s * ty; M[o + 14] = P.z + s * (-s0 * tx + c0 * tz); M[o + 15] = 1;
+    M[o + 12] = P.x + s * (c0 * tx + s0 * tz); M[o + 13] = P.y + s * ty; M[o + 14] = P.z + s * (-s0 * tx + c0 * tz); M[o + 15] = 1 + P.room;
   }
   const FIST = 0.078, O = new Float64Array(3), Y1 = mat(); turn(Y1, 0, 0, 0);
   function pose(P, dt) {
@@ -126,7 +127,7 @@ export async function createBodies(look, recipes) {
     moved = true;
   }
   const HOLD = [['pr', 'har', 0], ['gl', 'har', 1], ['pl', 'hal', 0]], PALM = [0.766, -0.643, 0];
-  function flat(P, b, r, x, y, z) { const o = (P.i * NB + b) * 16; for (let i = 0; i < 3; i++) { M[o + i * 4] = r[i * 3]; M[o + i * 4 + 1] = r[i * 3 + 1]; M[o + i * 4 + 2] = r[i * 3 + 2]; } M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1; } // in metres of the site
+  function flat(P, b, r, x, y, z) { const o = (P.i * NB + b) * 16; for (let i = 0; i < 3; i++) { M[o + i * 4] = r[i * 3]; M[o + i * 4 + 1] = r[i * 3 + 1]; M[o + i * 4 + 2] = r[i * 3 + 2]; } M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1 + P.room; } // in metres of the site
   // a thing on the table: a glass stands up, sticks lie down. at = [x, y, z, yaw] in metres of the site
   function write1(P, b, at, glass) {
     const a = REST[b], r = T1; if (glass) mul(r, turn(T2, at[3], 0, 0), FLAT); else mul(r, turn(T2, at[3], 0, 0), turn(T3, 0, PI / 2, 0)); const cx = a[0] + (glass ? PALM[0] * 0.042 : 0), cy = a[1] + (glass ? PALM[1] * 0.042 : 0), cz = a[2];
@@ -134,7 +135,7 @@ export async function createBodies(look, recipes) {
   }
 
   all.forEach((P, i) => {
-    const r = P.r; Object.assign(P, { x: 0, y: 0, z: 0, yaw: 0, co: 1, si: 0, size: r.size || 1, head: r.head || 1, seat: 0.46, g: new Float64Array(NG), c: new Float64Array(NG), v: new Float64Array(NG), quick: 1, pace: 0, phase: i, stride: 0.62, swing: [1, 1], breath: i * 1.7, blink: 1 + i * 0.37 % 3, feet: 0, knees: 0, tuck: 0, dangle: false, grin: 0.5, swayX: 0, swayZ: 0, on: true, far: 0, mouth: [0, 1.26, 0.1], stand: {}, has: new Set(), seen: false, age: i * 0.013 });
+    const r = P.r; Object.assign(P, { x: 0, y: 0, z: 0, yaw: 0, co: 1, si: 0, size: r.size || 1, head: r.head || 1, seat: 0.46, g: new Float64Array(NG), c: new Float64Array(NG), v: new Float64Array(NG), quick: 1, pace: 0, phase: i, stride: 0.62, swing: [1, 1], breath: i * 1.7, blink: 1 + i * 0.37 % 3, feet: 0, knees: 0, tuck: 0, dangle: false, grin: 0.5, room: 0, swayX: 0, swayZ: 0, on: true, far: 0, mouth: [0, 1.26, 0.1], stand: {}, has: new Set(), seen: false, age: i * 0.013 });
     P.g[G.eyes] = 1;
     P.hand = (side, x, y, z, grip) => { const o = side === 'R' ? G.R : G.L, m = side === 'R' ? 1 : -1, q = GRIPS[grip] || GRIPS.hang, g = P.g; g[o] = x * m; g[o + 1] = y; g[o + 2] = z; for (let j = 0; j < 6; j++) g[o + 3 + j] = q[j] * (j % 3 ? 1 : m); g[side === 'R' ? G.fR : G.fL] = q[6]; }; // x: to the middle is plus, for both
     // the hand comes there with the point of what it holds: 0.125 from the fist, down out of the hand
@@ -165,5 +166,6 @@ export async function createBodies(look, recipes) {
   function dispose() { look.shades?.delete(dark); group.removeFromParent(); geo.dispose(); low.dispose(); edge.dispose(); skin.dispose(); map.dispose(); skeleton.dispose(); }
   // where a point of somebody is: for the steam, for who looks at whom
   const eyes = P => ({ x: P.x, y: P.y + P.size * (P.c[G.sit] > 0.5 ? P.seat / P.size + 0.63 : 1.35), z: P.z });
-  const B = { group, all, mesh, update, dispose, eyes, skin, tris: 0, shade: 0, points: nv }; return B;
+  const DAY = new THREE.Color(0.92, 0.89, 0.88), EVE = new THREE.Color(1.06, 0.80, 0.58), light = night => room.value.copy(DAY).lerp(EVE, night);
+  const B = { group, all, mesh, light, update, dispose, eyes, skin, tris: 0, shade: 0, points: nv }; return B;
 }

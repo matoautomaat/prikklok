@@ -8,10 +8,10 @@ from qem import simplify
 CLASS=dict(hair=(30,30,32),skin=(238,186,146),shirt=(158,200,224),vest=(122,30,44),pants=(182,124,48),shoe=(66,36,30),belt=(60,40,32),band=(150,148,150))
 SHOW=dict(hair=(60,60,200),skin=(255,200,170),shirt=(120,200,255),vest=(180,20,40),pants=(220,170,60),shoe=(90,40,20),belt=(0,160,60),band=(255,0,255))
 # joints in the raw shape (height 1, feet at 0, facing +z), and how much thicker everything becomes
-RAW['xin']=dict(hips=(0,.548,.0),spine=(0,.606,.0),chest=(0,.676,.0),neck=(0,.812,-.010),head=(0,.846,-.002),shoulder=(.020,.795,-.008),upperarm=(.084,.790,-.010),forearm=(.176,.678,-.012),hand=(.276,.577,.004),fingers=(.306,.538,.012),tip=(.345,.482,.020),
-    thigh=(.050,.540,.0),shin=(.060,.282,.0),foot=(.072,.060,-.020),toe=(.078,.018,.040))
-RAD['xin']=dict(hips=1.50,spine=1.50,chest=1.50,neck=1.62,head=2.28,shoulder=1.5,upperarm=1.5,forearm=1.5,hand=1.62,fingers=1.62,thigh=1.5,shin=1.5,foot=1.62,toe=1.62)
-LINE['xin']=([.40,.56,.695,.80],[.165,.120,.092,.078])
+RAW['xin']=dict(hips=(0,.520,-.034),spine=(0,.580,-.034),chest=(0,.655,-.036),neck=(0,.800,-.052),head=(0,.838,-.050),shoulder=(.022,.795,-.048),upperarm=(.100,.785,-.060),forearm=(.195,.668,-.066),hand=(.283,.572,-.040),fingers=(.308,.532,-.034),tip=(.340,.482,-.028),
+    thigh=(.052,.505,-.036),shin=(.064,.300,-.042),foot=(.074,.058,-.066),toe=(.082,.018,-.012))
+RAD['xin']=dict(hips=1.46,spine=1.44,chest=1.42,neck=1.55,head=2.28,shoulder=1.42,upperarm=1.44,forearm=1.48,hand=1.58,fingers=1.58,thigh=1.48,shin=1.50,foot=1.52,toe=1.52)
+LINE['xin']=([.40,.56,.66,.735,.82],[.17,.115,.100,.092,.080])
 def load(p,turn=0):
     d=open(p,'rb').read(); n=struct.unpack('<I',d[12:16])[0]; j=json.loads(d[20:20+n]); b=d[28+n:]; Vs,Us,Fs,o=[],[],[],0
     def g(i):
@@ -23,9 +23,15 @@ def load(p,turn=0):
     _,ix,inv=np.unique(np.round(V*1e6).astype('i8'),axis=0,return_index=True,return_inverse=True); inv=inv.ravel(); P=V[ix].astype('f4'); G=inv[F].astype('i4'); ok=(G[:,0]!=G[:,1])&(G[:,1]!=G[:,2])&(G[:,0]!=G[:,2]); return dict(V=P,G=G[ok],F=F[ok],U=U.astype('f4'),im=im)
 def classify(r):
     V,G=r['V'],r['G']; uvw=np.zeros((len(V),2),'f4'); uvw[G.ravel()]=r['U'][r['F'].ravel()]; C=sample(r['im'],uvw); X=lab(C)*[.7,1.7,1.7]; E=edges(G); names=list(CLASS); x,y,z=np.abs(V[:,0]),V[:,1],V[:,2]
-    A=dict(hair=(y>.84)&(x<.09),skin=((y>.80)&(x<.09))|((x>.15)&(y<.70)&(y>.44))|((x<.055)&(y>.74)&(z>0)),shirt=(y>.60)&(y<.87)&((x>.065)|(y>.72)),vest=(y>.54)&(y<.85)&(x<.115),pants=(y>.03)&(y<.60)&(x<.14),shoe=(y<.075),belt=(y>.555)&(y<.60)&(x<.12),band=(x>.24)&(x<.31)&(y<.61)&(y>.54))
-    S=np.zeros((len(V),len(names)),'f4')
-    for i,n in enumerate(names): S[:,i]=np.where(A[n],np.exp(-((X-lab(np.array(CLASS[n],'f4'))*[.7,1.7,1.7])**2).sum(1)/.004),0)+1e-6*A[n]
+    A=dict(hair=(y>.84)&(x<.09),skin=((y>.80)&(x<.09))|((x>.15)&(y<.70)&(y>.44))|((x<.055)&(y>.74)&(z>0)),shirt=(y>.60)&(y<.87)&((x>.065)|(y>.72)),vest=(y>.54)&(y<.85)&(x<.115),pants=(y>.030)&(y<.60)&(x<.14),shoe=(y<.066),belt=(y>.560)&(y<.592)&(x<.12),band=(x>.24)&(x<.31)&(y<.61)&(y>.54))
+    mid=[lab(np.array(CLASS[n],'f4'))*[.7,1.7,1.7] for n in names]
+    for go in range(4):                                                                              # the colours above are a guess: look three times what they really are
+        S=np.zeros((len(V),len(names)),'f4')
+        for i,n in enumerate(names): S[:,i]=np.where(A[n],np.exp(-((X-mid[i])**2).sum(1)/.004),0)+1e-6*A[n]
+        L=S.argmax(1)
+        for i,n in enumerate(names):
+            m=(L==i)&(S[:,i]>.05)
+            if m.sum()>50 and n not in ('belt','band'): mid[i]=np.median(X[m],0)
     S/=np.maximum(S.sum(1,keepdims=True),1e-12); S=blur(E,S,8,.5); return C,S.argmax(1),names,E
 if __name__=='__main__':
     r=load(sys.argv[1],int(sys.argv[2]) if len(sys.argv)>2 else 0); C,L,names,E=classify(r); V,G=r['V'],r['G']; print(V.shape,G.shape,V.min(0),V.max(0),r['im'].shape,{n:int((L==i).sum()) for i,n in enumerate(names)}); np.savez('xin_raw.npz',**r); np.savez('xin_cls.npz',L=L.astype('u1'),names=names,C=C.astype('u1'))

@@ -62,7 +62,7 @@ void main() {
   #else
     vec4 tx = texture2D(map, vU); vec3 alb = tx.rgb; if (dot(N, E) < 0.0) { Ns = -Ns; }
   #endif
-  vec3 light = uAmb * (0.25 + 0.75 * L.r) + uDay * L.g * (0.55 + 0.45 * L.r) + uLamp * L.b; float form = 0.90 + 0.10 * Ns.y + 0.07 * Ns.x; vec3 col = alb * light * form;
+  vec3 light = uAmb * (0.25 + 0.75 * L.r) + uDay * L.g * (0.55 + 0.45 * L.r) + uLamp * L.b; float form = 0.88 + 0.13 * Ns.y + 0.09 * Ns.x; vec3 col = alb * light * form;
   float fr = pow(1.0 - nv, 4.0);
   #ifdef GLASS
     float a; vec3 m = mirror(vS, reflect(-Es, Ns));
