@@ -1,0 +1,1 @@
+const V=g.w.scene.position.constructor; let n=0; g.resto.P.inn.group.traverse(o=>{ const u=o.material&&o.material.uniforms; if(u&&u.uHole&&!u.__off){ const z=u.uHole.value.clone(); z.w=0; u.uHole={value:z}; n++; } }); await nap(700); return 'hole off in '+n;

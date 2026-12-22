@@ -35,7 +35,7 @@ const S = {
   'do.open': ['Openen', '打开'],
   'do.choose': ['Kies {n}', '选择{n}'],
   'do.put': ['Neerzetten', '摆放'],
-  'do.toCamp': ['Terug naar het kamp', '回营地'],
+  'do.toCamp': ['Naar het kamp', '回营地'],
   'do.toResto': ["Naar Chen's Garden", '去华丽宫'],
   'do.wonder': ['Kijken', '看看'],
   'do.giant': ['Meevliegen', '一起飞'],
