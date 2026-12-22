@@ -574,9 +574,9 @@ const FIELD = {
   any: { tall: 1, rich: 0 }, camp: { tall: 0.80, rich: 0.02, heads: [[255, 252, 244, 255], [255, 220, 90, 255], [255, 252, 244, 255]] },
   meadow: { tall: 1.06, rich: 0.13, heads: [[255, 252, 244, 255], [255, 126, 108, 255], [255, 222, 92, 255], [255, 150, 160, 255], [255, 246, 214, 255]] }, grove: { tall: 0.72, thin: 0.25, rich: 0.0, heads: [[150, 190, 255, 255], [196, 160, 255, 255], [214, 236, 255, 255]] },
   falls: { tall: 0.95, rich: 0.08, heads: [[255, 236, 246, 255], [196, 208, 255, 255], [255, 190, 212, 255], [255, 252, 244, 255]] }, ember: { tall: 1.12, rich: 0.04, heads: [[255, 150, 70, 255], [255, 206, 92, 255], [246, 96, 62, 255]] },
-  crags: { tall: 0.60, thin: 0.35, rich: -0.03, heads: [[244, 240, 255, 255], [196, 176, 246, 255]] }, moon: { tall: 1.25, thin: 0.15, rich: 0.05, heads: [[240, 246, 255, 255], [214, 228, 255, 255]] },
+  crags: { tall: 0.60, thin: 0.35, rich: -0.03, heads: [[244, 240, 255, 255], [196, 176, 246, 255]] }, moon: { tall: 1.25, thin: 0.15, rich: 0.05, heads: [[240, 246, 255, 255], [214, 228, 255, 255]] }, resto: { tall: 0.62, thin: 0.3, rich: -0.02, heads: [[255, 252, 244, 255], [255, 222, 92, 255]] },
 };
 // the colour of the grass there, and how much of it: [colour, 0..1]
-const TONE = { camp: ['#B4BC52', 0.35], meadow: ['#8DB653', 0.55], grove: ['#3F7A66', 0.86], falls: ['#7FB86A', 0.55], ember: ['#DDB256', 0.88], crags: ['#94A468', 0.70], moon: ['#93ABA4', 0.92] };
+const TONE = { camp: ['#B4BC52', 0.35], meadow: ['#8DB653', 0.55], grove: ['#3F7A66', 0.86], falls: ['#7FB86A', 0.55], ember: ['#DDB256', 0.88], crags: ['#94A468', 0.70], moon: ['#93ABA4', 0.92], resto: ['#86B455', 0.6] };
 const FOOT = { tree_round: 0.34, tree_gold: 0.36, tree_maple: 0.32, bamboo: 0.5, bush: 0.55, rock_a: 1.1, rock_b: 0.9, rock_c: 0.55, reeds: 0.1 };
 const SIZE = { rock_a: [1.5, 1.35, 1.2], rock_b: [1.0, 1.9, 0.9], rock_c: [0.8, 0.55, 0.65] };

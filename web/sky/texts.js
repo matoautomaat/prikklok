@@ -129,6 +129,7 @@ const S = {
   'area.ember': ['Ovenheuvels', '窑丘'],
   'area.crags': ['Kristalrotsen', '晶岩'],
   'area.moon': ['Inktvijver', '墨池'],
+  'area.resto': ["Chen's Garden", '华丽宫酒楼'],
 
   // things for the sanctuary
   't_swing': ['Schommel', '秋千'],

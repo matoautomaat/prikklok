@@ -4,11 +4,14 @@
 // How to read it: x is east, z is south, y is up; the great golden tree stands far away in the north (-z). Every place is written
 // in metres of the world, never from the middle of an island. In the middle the camp, round it the meadow, and then:
 //   north  the falls     north-east  the crags, and far below them the hidden moon isle     south-east  the ember hills     west  the grove
+//   south  Chen's Garden: the restaurant in real size (resto_plan.js, resto_yard.js); its walls and tables come later, with the parts (echo/resto.js)
 // The wide roads (C.trails) have no gaps: stairs, slopes and bridges only. Everything that asks for a jump is a short cut or a treasure.
 //
 // For the picture (world.js): a solid with look 'none' is the body of a model in C.decor: draw nothing for it.
 // For the rules (echo/rules/homes.js): homes, finds, stones, wonders and spots as plain data; node tests/sky/isles.test.mjs --write makes that file.
 import { createKit } from '../kit.js';
+import { AT, SITE, HOUSE, FLOOR } from './resto_plan.js';
+import { GROUND } from './resto_yard.js';
 
 export const WORLD = 1;        // raise this when anything in the world moves
 export const PACK = 'isles';   // the models of this world: assets/isles.pack
@@ -21,7 +24,7 @@ export const SIZE = {
 };
 const ROCK = { rock_a: [1.5, 1.2, 1.35], rock_b: [1, 0.9, 1.9], rock_c: [0.8, 0.65, 0.55] }, RISE = 2, TAU = Math.PI * 2, PI = Math.PI;
 // the areas, and the light of each (look.js, AREA)
-const AREAS = [['camp', 'morning'], ['meadow', 'clear'], ['grove', 'dusk'], ['falls', 'mist'], ['ember', 'golden'], ['crags', 'windy'], ['moon', 'moon']];
+const AREAS = [['camp', 'morning'], ['meadow', 'clear'], ['grove', 'dusk'], ['falls', 'mist'], ['ember', 'golden'], ['crags', 'windy'], ['moon', 'moon'], ['resto', 'clear']];
 
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: WORLD + (0.5 - level) / 7919, level }), { C, decor, lantern, falls } = K; C.seed = WORLD; C.open = true;
@@ -212,6 +215,16 @@ export function makeCourse({ level = 2 } = {}) {
   home('water', 98, -100, 2.6, 3); home('grass', 91, -103, 2.6, 2); for (const [k, x, z] of [['s', 89, -109], ['x', 106, -97], ['d', 105, -91], ['c', 86, -104], ['c', 96, -108]]) find(k, x, z);
   wind(88, -98.4, 1.8, -12.2, 33, 'ink', 9); safe(93, -104);
 
+  // ========================================================== Chen's Garden: made last, so everything before it stays exactly as it was
+  area = 'resto';
+  { const x0 = AT.x + SITE.x0 - 2.5, x1 = AT.x + SITE.x1 + 2.5, z0 = AT.z + SITE.z0 - 2.5, z1 = AT.z + SITE.z1 + 2.5, x = (x0 + x1) / 2, z = (z0 + z1) / 2, hx = (x1 - x0) / 2, hz = (z1 - z0) / 2, R = 9, L = AT.y - 0.04; // a hand lower than what lies on it
+    const g = K.land({ x, y: L, z, blobs: [[0, 0, 13], [-hx + 13, 0, 13], [hx - 13, 0, 13], [0, -hz + 13, 13], [0, hz - 13, 13]], h: 12, ragged: 0.45 }); g.area = area; lands.push(g);
+    g.sd = (px, pz) => { const a = Math.abs(px - x) - hx + R, b = Math.abs(pz - z) - hz + R, d = Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - R; return d > 6 || d < -6 ? d : d + 0.6 * Math.sin(px * 0.31 + 1) * Math.cos(pz * 0.27) + 0.4 * (Math.sin(px * 0.9) * Math.cos(pz * 0.7) + 0.5 * Math.sin(px * 2.1 - pz * 1.7)); };
+    discs.push([area, AT.x + 6, AT.z, 14.5]); for (const i of [-1.6, -0.8, 0, 0.8, 1.6]) for (const j of [-0.7, 0.7]) discs.push([area, x + i * 14, z + j * 15, 14]); // whose light and name it is there
+    const slab = ([a, b, c, d], y, h) => block(AT.x + (a + c) / 2, AT.y + y, AT.z + (b + d) / 2, (c - a) / 2, (d - b) / 2, h); for (const q of GROUND.tar) slab(q, 0, 0.3); slab(GROUND.terrace, 0, 0.3); for (const k in HOUSE) slab(HOUSE[k], FLOOR, 0.45); // no grass where it lies, and a floor that is always there
+    const X = AT.x + 13, G0 = z0 - 0.3; road('bridge_w', X, 0.42, G0 + 0.9, X, 0.36, G0 - 15.1); for (const [a, b] of [[-3.2, 2.4], [3.2, 2.4], [-3.4, -17.6]]) lamp(X + a, G0 + b);
+    safe(AT.x + 9, AT.z - 12, 3, AT.y); }
+
   // ---------------------------------------------------------- the roads, for the map, the camera and lost companions
   trail('camp', 'falls', [1, 12], [0.6, -14], [0, -26], [0, -40.2], [0, -48.2], [0, -56]);
   trail('camp', 'crags', [1.8, -2], [9, -2.2], [16, -4], [23.2, -2], [31.2, -2], [37, -10], [39, -18], [47, -18], [57, -20]);
@@ -223,10 +236,11 @@ export function makeCourse({ level = 2 } = {}) {
   trail('crags', 'crags', [57, -20], [64, -27], [64, -38.6], [63, -48], [57, -56], [45, -56], [40, -64], [45, -72], [56.4, -72], [65, -74]);
   trail('ember', 'ember', [56, 28], [60, 21], [64.8, 21], [64.8, 32.6], [70, 32], [76, 30.4], [76, 39.4], [76, 46], [72, 52], [81, 52], [84, 53]);
   trail('falls', 'falls', [8, -57], [13, -56], [13, -73.6], [11, -80], [19.6, -81], [22, -79]);
+  trail('camp', 'resto', [4, 28], [7, 38], [8.5, 46], [8.5, 64], [7.5, 76], [2, 91.2]);
 
   const star = [[-10, 38], [37, 17], [-33, -26], [33, -49], [66, -47]]; area = 'meadow'; wonder('star', star[0][0], top(...star[0]), star[0][1], 0, 2, { pts: star.map(([x, z]) => [x, top(x, z), z]) });
   wonder('trail', 8, top(8, 32), 32, 0, 1.5, { routes: [[[8, 32], [-6, 28], [-24, 12], [-37, 4]], [[0, -30], [-12, -24], [-28, -5]]].map(r => r.map(([x, z]) => [x, top(x, z), z])) });
-  area = 'crags'; wonder('giant', 100, 13, -86, 0, 12, { period: 1440, pts: [[0, 0, 86], [66, 2, 84], [112, 5, 40], [112, 8, -20], [100, 13, -70], [94, 14, -104], [60, 13, -114], [20, 9, -116], [-14, 6, -114], [-60, 3, -98], [-98, 0, -50], [-108, -1, 10], [-86, -2, 62], [-40, -1, 82]] });
+  area = 'crags'; wonder('giant', 100, 13, -86, 0, 12, { period: 1440, pts: [[14, 0, 134], [72, 2, 98], [112, 5, 40], [112, 8, -20], [100, 13, -70], [94, 14, -104], [60, 13, -114], [20, 9, -116], [-14, 6, -114], [-60, 3, -98], [-98, 0, -50], [-108, -1, 10], [-98, -2, 76], [-46, -1, 134]] });
 
   // ---------------------------------------------------------- close the world
   C.areas = AREAS.map(([key, mood]) => { const l = discs.filter(d => d[0] === key), r = Math.max(...l.map(d => d[3])), [, x, z] = l.find(d => d[3] === r); return { key, x, z, r: Math.max(...l.map(d => Math.hypot(d[1] - x, d[2] - z) + d[3])), y: top(x, z), mood, name: 'area_' + key }; });

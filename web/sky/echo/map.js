@@ -1,7 +1,7 @@
 // ECHO ISLES: the map in the book, painted from the world itself: every isle has its real shape. Places where
 // you have not been yet lie under a thin cloud. The land is painted once and kept; you and what lives there go over it.
 //   const M = createMap(C); M.draw(canvas, { areas, me: { x, z, yaw }, goal: { x, z } | null, dots: [{ x, z, color }], zh })
-const TINT = { camp: ['#d9dca0', '#b9c178'], meadow: ['#cfdb9a', '#a9bf74'], grove: ['#a9c39a', '#7e9f7c'], falls: ['#bfd9c8', '#8fb9ab'], ember: ['#e8c793', '#d0a067'], crags: ['#d2cbe0', '#a99fc6'], moon: ['#c3c8dc', '#8f97b8'] };
+const TINT = { camp: ['#d9dca0', '#b9c178'], meadow: ['#cfdb9a', '#a9bf74'], grove: ['#a9c39a', '#7e9f7c'], falls: ['#bfd9c8', '#8fb9ab'], ember: ['#e8c793', '#d0a067'], crags: ['#d2cbe0', '#a99fc6'], moon: ['#c3c8dc', '#8f97b8'], resto: ['#cfd9a2', '#a8bd7c'] };
 const K = 4, EDGE = 5; // dots of the painting per metre; metres of air round it
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 
