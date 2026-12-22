@@ -99,7 +99,7 @@ def wall(p, x0, z0, x1, z1, holes=(), kind='wall', dado=True, y0=F, y1=C, rail=T
             elif kind == 'wood': s, t, g = (0, (b-a)/.95), ((lo-F)/2.85, (hi-F)/2.85), shiny(.35)
             cx_, cy_ = lambda q: min(max(q, .14), L-.14), lambda q: q+(.10 if q < y0+.05 or q == lo == DADO else -.10 if q > y1-.05 or q == hi == DADO else 0); quad(p, o, d*(b-a), A3(0, hi-lo, 0), r, g, s=s, t=t, B=np.array([A3(x0, 0, z0)+d*cx_(e)+A3(0, cy_(y), 0) for y in (lo, hi) for e in (a, b)]))
     if dado and rail: # the rail on top of the dado, and the plinth
-        for a, b in span(L, [h for h in H if h[2] < DADO+.02]): m = A3(x0, 0, z0)+d*(a+b)/2; yaw = np.arctan2(-d[2], d[0]); box(p, m+n*.018+A3(0, DADO, 0), ((b-a)/2, .022, .024), 'wood', shiny(.4), yaw, 'YZ')
+        for a, b in span(L, [h for h in H if h[2] < DADO+.02]): m = A3(x0, 0, z0)+d*(a+b)/2; yaw = np.arctan2(-d[2], d[0]); l = d*(b-a); o = m-l/2+n*.042+A3(0, DADO-.022, 0); quad(p, o, l, (0, .034, 0), 'wood', shiny(.4), s=(0, 1), t=(.3, .5)); quad(p, o+A3(0, .034, 0), l, A3(0, .06, 0)-n*.042, 'wood', shiny(.4), s=(0, 1), t=(.5, .8))   # steep on top, so it does not show as a stick when you look over the wall from behind
 def span(L, H):
     out, x = [], 0.
     for a, b, *_ in sorted(H): out.append((x, a)); x = max(x, b)

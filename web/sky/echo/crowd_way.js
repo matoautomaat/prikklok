@@ -2,6 +2,7 @@
 // into) closes them, chairs and corners make them dear. way(from, to) looks for the cheapest walk and pulls it straight.
 //   const W = createWay({ solids, seats, plan, box: [x0, z0, x1, z1], start: [x, z] })      metres of the site, no three.js
 //   W.way(x, z, tx, tz) -> [x, z, x, z ...] or null      W.free(x, z)      W.near(x, z) -> [x, z] the nearest free place      W.height(x, z)
+//   W.beside(seat), W.stand(seat) -> [x, z]      where you stand before you sit down, and where a server stands to serve
 import { wallsOf, tablesOf } from './resto_solids.js';
 
 export const GATE = [13.4, 1.2]; // guests come from here, at the street
@@ -24,7 +25,7 @@ export function createWay({ solids, seats = [], plan, box, start, cell = 0.2, bo
   for (const s of seats) each(s.x, s.z, 0.5, (i, dx, dz) => { const d = hypot(dx, dz); if (d < 0.26) shut[i] = 1; else if (d < 0.5) cost[i] += 2.5; });
   const at = (x, z) => { const i = floor((x - x0) / cell), j = floor((z - z0) / cell); return i < 0 || j < 0 || i >= w || j >= h ? -1 : j * w + i; }, X = i => x0 + (i % w + 0.5) * cell, Z = i => z0 + (floor(i / w) + 0.5) * cell;
   const free = (x, z) => { const i = at(x, z); return i >= 0 && !shut[i]; };
-  function near(x, z, most = 1.6) { if (free(x, z)) return [x, z]; let best = null, d = most; each(x, z, most, (i, dx, dz) => { const q = hypot(dx, dz) + (cost[i] - 1) * 0.03; if (!shut[i] && q < d) { d = q; best = i; } }); return best === null ? null : [X(best), Z(best)]; }
+  function near(x, z, most = 1.6, ok = null) { if (free(x, z) && !ok) return [x, z]; let best = null, d = most; each(x, z, most, (i, dx, dz) => { const q = hypot(dx, dz) + (cost[i] - 1) * 0.03; if (!shut[i] && q < d && (!ok || ok(X(i), Z(i)))) { d = q; best = i; } }); return best === null ? null : [X(best), Z(best)]; }
   // what nobody can reach from the street (a hole between a table and the wall) is closed
   if (start) { const a = at(...(near(...start) || start)), seen = new Uint8Array(w * h), l = [a]; seen[a] = 1; while (l.length) { const i = l.pop(), x = i % w; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !shut[j] && !seen[j]) { seen[j] = 1; l.push(j); } } for (let i = 0; i < w * h; i++) if (!seen[i]) shut[i] = 1; }
   // the search: a heap of squares, the cheapest first
@@ -41,7 +42,15 @@ export function createWay({ solids, seats = [], plan, box, start, cell = 0.2, bo
     if (mark[b] !== turn) return null; const line = []; for (let i = b; i >= 0; i = from[i]) line.push(i); line.reverse();
     const out = [x, z]; let k = 0; while (k < line.length - 1) { let j = min(line.length - 1, k + 40); while (j > k + 1 && !straight(line[k], line[j])) j--; k = j; out.push(X(line[k]), Z(line[k])); } if (out.length < 3) out.push(...e); if (free(tx, tz)) { out[out.length - 2] = tx; out[out.length - 1] = tz; } return out;
   }
+  // at a chair, always in its own room (the best free place can lie behind the wall). beside: to sit down; stand: to reach the plate. l: to the side, to the front, how much you dislike it
+  function spot(s, l) {
+    const f = [sin(s.yaw), cos(s.yaw)], r = [f[1], -f[0]], same = (x, z) => plan.inRoom(x, z) === plan.inRoom(s.x, s.z); let best = null, c = 9;
+    for (const [a, b, bad] of l) { const x = s.x + r[0] * a + f[0] * b, z = s.z + r[1] * a + f[1] * b, q = bad + (seats.some(o => o.id !== s.id && hypot(o.x - x, o.z - z) < 0.42) ? 0.8 : 0); if (q < c && free(x, z) && same(x, z)) { c = q; best = [x, z]; } }
+    return best || near(s.x - f[0] * 0.66, s.z - f[1] * 0.66, 2.4, same) || [s.x - f[0] * 0.66, s.z - f[1] * 0.66];
+  }
+  const beside = s => (s.side ??= spot(s, [[0.52, -0.1, 0], [-0.52, -0.1, 0.01], [0.45, -0.45, 0.1], [-0.45, -0.45, 0.11], [0, -0.66, 0.2]]));
+  const stand = s => (s.stand ??= spot(s, [[0.62, 0.15, 0.69], [-0.62, 0.15, 0.69], [0.6, -0.15, 0.85], [-0.6, -0.15, 0.85], [0.55, -0.45, 1.05], [-0.55, -0.45, 1.05], [0, -0.75, 1.2], [0.95, 0.1, 1.01], [-0.95, 0.1, 1.01]]));
   // how high the floor is: inside, on the ramp before the door, outside
   const height = (px, pz) => { if (plan.inRoom(px, pz, 0.1) || px < plan.WALL_W && px > -13 && pz > -5.5 && pz < 1.2) return plan.FLOOR; if (px >= 0 && px < 2.4 && pz > 0.2 && pz < 2.2) return plan.FLOOR * (1 - px / 2.4); const g = plan.DOORS.garden; if (g && px > g[0] && px < g[2] && pz > g[1] && pz < g[1] + 0.6) return plan.FLOOR * (1 - (pz - g[1]) / 0.6); return 0; };
-  return { way, free, near, height, w, h, shut, cost, cell, x0, z0 };
+  return { way, free, near, beside, stand, height, w, h, shut, cost, cell, x0, z0 };
 }

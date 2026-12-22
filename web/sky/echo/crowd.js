@@ -86,8 +86,6 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   const face = (P, yaw) => dt => { const d = wrap((typeof yaw === 'function' ? yaw() : yaw) - P.yaw); P.yaw += clamp(d, -dt * 6, dt * 6); if (abs(d) > 0.05) P.walk(0.35, dt), P.moving = true; return abs(d) < 0.03; };
   const during = (P, T, f) => { let q = 0; return dt => { q += dt; f?.(q, min(1, q / T), dt); return q >= T; }; };
   const call = f => () => { f(); return true; };
-  // beside a chair: where you stand before you sit down
-  function beside(s) { const f = [sin(s.yaw), cos(s.yaw)], r = [f[1], -f[0]]; for (const [a, b] of [[0.52, -0.1], [-0.52, -0.1], [0.45, -0.45], [-0.45, -0.45], [0, -0.66]]) { const x = s.x + r[0] * a + f[0] * b, z = s.z + r[1] * a + f[1] * b; if (way.free(x, z)) return [x, z]; } return way.near(s.x - f[0] * 0.6, s.z - f[1] * 0.6) || [s.x, s.z]; }
   const high = P => (P.r.kid ? 0.17 : 0.045); // a cushion for who is small
   function settle(P, s, now) { // on the chair, right away
     P.at = s; used.set(s.id, P); P.x = s.x; P.z = s.z; P.y = s.y; P.yaw = s.yaw; P.seat = (s.h ?? SEAT_H) + high(P); P.g[G.sit] = 1; P.dangle = !!P.r.kid; lay(P); if (now) { dine(P, 0); P.snap(); }
@@ -142,9 +140,9 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   // ---------------------------------------------------------------- the parties
   const parties = PARTIES.map(p => { const q = { ...p, who: all.slice(i0, i0 += p.who.length), talker: null, T: rnd(0.5, 3), laugh: 0, stay: rnd(150, 420), state: 'here', next: 0 }; q.who.forEach((P, i) => { P.party = q; P.nr = i; P.todo = []; P.solo = q; P.rice = i % 3 === 1 && !P.r.kid; }); return q; });
   const servers = all.slice(i0, i0 += SERVERS.length), hosts = all.slice(i0, i0 += HOSTS.length), cook = all[i0]; for (const P of [...servers, ...hosts, cook]) { P.todo = []; P.speed = 0; P.greet = 0; P.cool = 0; } for (const P of all) { P.speed = 0; P.greet = 0; P.cool = rnd(0, 4); }
-  const isFree = id => seat.has(id) && !used.has(id) && !held.has(id);
+  const { beside, stand } = way, isFree = id => seat.has(id) && !used.has(id) && !held.has(id);
   function places(q) { // chairs for a party, across from each other
-    for (const t of [...q.tables, ...plan.TABLES.map(x => x[0]).sort(() => R() - 0.5)]) { const l = chairs.filter(s => s.table === t); if (l.length < q.who.length || !l.every(s => isFree(s.id))) continue; const o = l.length === 4 && q.who.length < 4 ? [0, 2, 1, 3] : l.length === 4 ? [0, 1, 2, 3] : l.map((_, i) => i); return o.slice(0, q.who.length).map(i => l[i].id); } return null;
+    for (const t of [...q.tables, ...plan.TABLES.map(x => x[0]).sort(() => R() - 0.5)]) { const l = chairs.filter(s => s.table === t); if (l.length < q.who.length || !l.every(s => isFree(s.id) && hypot(beside(s)[0] - s.x, beside(s)[1] - s.z) < 1.1)) continue; const o = l.length === 4 && q.who.length < 4 ? [0, 2, 1, 3] : l.length === 4 ? [0, 1, 2, 3] : l.map((_, i) => i); return o.slice(0, q.who.length).map(i => l[i].id); } return null;
   }
   function open(q, now) { const l = places(q); if (!l) return false; q.seats = l; q.who.forEach((P, i) => { P.on = true; if (now) { settle(P, seat.get(l[i]), true); P.todo = []; P.busy = false; dish(l[i], q.likes[(i + q.next) % q.likes.length], rnd(0.35, 1)); } else { used.set(l[i], P); P.busy = true; [P.x, P.z] = [GATE[0] + rnd(-0.4, 0.4), GATE[1] + (i - 1) * 0.6]; P.y = 0; P.yaw = -PI / 2; P.at = null; P.g[G.sit] = 0; P.snap(); P.todo = [during(P, i * 0.9), walk(P, () => beside(seat.get(l[i])), P.r.kid ? 1.35 : q.old ? 0.95 : 1.2), sitDown(P, l[i])]; } }); return true; }
   function leave(q) { q.state = 'going'; q.who.forEach((P, i) => { const id = q.seats[i]; P.busy = true; P.todo = [during(P, i * 0.8 + 0.2, () => dine(P, 0)), standUp(P), call(() => { const d = dishOf.get(id); if (d) jobs.push({ clear: true, id, age: 0 }); }), walk(P, GATE, q.old ? 0.9 : 1.15), during(P, 0.1), call(() => { P.on = false; })]; }); }
@@ -167,9 +165,6 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   // ---------------------------------------------------------------- the servers
   const PASS = way.near(BAR.box[2] + 0.45, (DOORS.service?.[1] ?? 0) + 0.45) || [-9.4, 0.4], jobs = [], posts = [[BAR.box[2] + 0.55, BAR.box[1] + 1.3, PI / 2], [plan.ROOMS.veranda.box[2] + 0.55, 6.6, -PI / 2 + 0.5], [-12.6, 10.6, 0.5]].map(([x, z, y]) => [...(way.near(x, z) || [x, z]), y]);
   const order = { noodles: 0 }; void order; servers.forEach((P, i) => { [P.x, P.z, P.yaw] = posts[i]; P.y = way.height(P.x, P.z); P.post = posts[i]; P.rest = rnd(1, 6); });
-  function stand(s) { // where a server stands to reach the plate of this chair
-    const f = [sin(s.yaw), cos(s.yaw)], r = [f[1], -f[0]]; let best = null, c = 9; for (const [a, b] of [[0.62, 0.15], [-0.62, 0.15], [0.6, -0.15], [-0.6, -0.15], [0.55, -0.45], [-0.55, -0.45], [0, -0.75], [0.95, 0.1], [-0.95, 0.1]]) { const x = s.x + r[0] * a + f[0] * b, z = s.z + r[1] * a + f[1] * b, q = hypot(a, b - 0.45) + (chairs.some(o => o !== s && hypot(o.x - x, o.z - z) < 0.42) ? 0.8 : 0); if (way.free(x, z) && q < c) { c = q; best = [x, z]; } } return best || way.near(s.x - f[0] * 0.7, s.z - f[1] * 0.7, 2.2) || [s.x - f[0] * 0.7, s.z - f[1] * 0.7];
-  }
   const nod = (P, T = 1.1) => during(P, T, q => { calm(P); arms(P); P.g[G.lean] = 0.22 * sin(min(1, q / T) * PI); P.g[G.hp] = 0.30 * sin(min(1, q / T) * PI); P.grin = 1.2; P.g[G.joy] = q > 0.25 && q < T - 0.2 ? 1 : 0; });
   // the right hand goes to the plate, and then it stands there (or it is gone)
   function give(P, s, does) { const p = plateAt(s); let did = false; return during(P, 1.5, (q, k) => { calm(P); arms(P); const [a, b, c] = local(P, p[0], p[1] + 0.05, p[2]), l = hypot(a, c) || 1, far = min(l, 0.52), u = sin(clamp(q / 0.75, 0, 1) * PI / 2) * (q > 0.95 ? max(0, 1 - (q - 0.95) / 0.5) : 1); P.g[G.lean] = 0.50 * u * clamp(l / 0.6, 0.6, 1.2); P.g[G.twist] = clamp(atan2(a, c), -0.6, 0.6) * u; P.quick = 1.5; if (u > 0.05) P.hand('R', a / l * far, b + 0.03, c / l * far, 'give'); eyesAt(P, ...p); if (q > 0.78 && !did) { did = true; does(); } }); }

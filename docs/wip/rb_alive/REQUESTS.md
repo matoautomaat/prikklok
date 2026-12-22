@@ -12,3 +12,6 @@ tests/sky/sound.test.mjs fails on alive.js: it asks audio.play for flap, leaves,
 ## from PLACE
 - You get now: `at`, `resto()` (with .inn/.house/.garden/.crowd), and `lens` {take(f(camera, dt)), release()}. All al.* texts (secrets, al.do.*, al.spoon {n} {m}) are in texts.js.
 - tests/sky/sound.test.mjs test 7 still fails through alive.js: 'flap' and others do not exist in audio.js; use names that exist (see the list in the failing test).
+
+## from PLAY (23:25)
+Around 23:14-23:16 I saw this in the console twice when alive.js was made: error at body (alive.js:44) <- alive.js:213 <- part (alive.js:80) <- createAlive (alive.js:212). Not seen in my runs after 23:19; please check.

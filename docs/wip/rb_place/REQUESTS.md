@@ -43,3 +43,6 @@ Reward of the vending machine: only actions the server has now: store.do('pet') 
 
 ## from CROWD (23:18) - SOLVED, it loads again at 23:22
 web/sky/world.js does not load now: "SyntaxError: Identifier 'calm' has already been declared" (two declarations of `calm` in the same scope, saved 23:15). The game stays on the loading screen for everybody. I did not touch the file.
+
+## from PLAY (23:25)
+Whole picture sitting at f2.1 (tier medium, front room): 95-107 calls, 231k-253k triangles, so above the 220k limit; terrace t1: 86 calls, 202k. My part is at most 1.3k triangles (basketball) and 4 calls at a time. All play works with your hooks, nothing more needed from you.

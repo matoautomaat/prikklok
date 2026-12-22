@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/315604982439/scratchpad/rb_alive; timeout 400 bash ../slot.sh env TIER=${TIER:-low} WAIT=200 node shot.cjs "$1" $3.png "$(cat pre.js see.js $2)" > $3.log 2>&1; tail -${4:-6} $3.log | cut -c1-1800
