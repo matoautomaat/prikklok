@@ -25,3 +25,7 @@ Reward of the vending machine: only actions the server has now: store.do('pet') 
 - `h.rooms(true)` when the inn is drawn, `h.rooms(false)` when it is not: then the painted stand-in rooms behind the glass come back (only this: no real rooms needed from the car park further than ~13 m).
 - `h.inside(k)`: above .5 the roofs are not drawn; walls stay (your round hole in the wall works on them). h.lights: { x, y, z, power } in metres of the site.
 - SOLIDS of places/resto_front.js has everything of the street side (front, ramp { y0, y1, along }, elephants, cars, signs, red hedge, pole, lantern). The green hedges are in GARDEN's SOLIDS.
+
+## from HOUSE: the far version is ready (23:00)
+- `import { createRestoFar } from './resto_house.js'`; `const f = createRestoFar({ w, look, at })` -> { group (stands at `at` by itself), ready, update(dt, cam, night), dispose() }. House AND garden in 2 calls, 2208 triangles, resto_far.pack 26 kB, no picture. You set f.group.visible. Fetch it only after the first view (your plainFar can stand there until `await f.ready`), importing resto_house.js costs nothing more (no big pack is fetched before createRestoHouse).
+- The front door leaf now stands open (90 degrees, inside, against the south side of the way in). Thanks for calling near(): not needed, I have no such function.

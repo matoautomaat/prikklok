@@ -357,8 +357,58 @@ def build():
     order = ['rooms', 'top', 'shell', 'yard']; body, lit, shiny, leaves, gl = M.get(order), M.get(['lit']), M.get(['shiny']), M.get(['leaves']), glass()
     if '--quick' not in sys.argv: shade([body, lit, shiny], [], 30)
     return body, lit, shiny, leaves, gl
+
+# ------------------------------------------------------------------ all of it from far away: house and garden, colours only
+def far():
+    """'far' = everything, 'glow' = what shines at night (windows, signs, bulbs)"""
+    F, G = 'far', 'glow'; b = lambda q, y0, y1, c, faces='XxZzY', sec=F, top=None: (box(sec, (q[0], y0, q[1]), (q[2], y1, q[3]), c, faces=faces.replace('Y', '') if top else faces, step=30), top and box(sec, (q[0], y1-.01, q[1]), (q[2], y1, q[3]), top, faces='Y', step=30)); flat = lambda q, y, c: sheet(F, (q[0], y, q[3]), (q[2]-q[0], 0, 0), (0, 0, q[1]-q[3]), rgb(c), step=30)
+    Y, PV = P['GROUND'], P['PAVILION']; [flat(q, .05, '#85868A') for q in Y['tar']]; flat(Y['road'], .06, '#6B6E73'); flat(Y['terrace'], .05, '#BDB8AE'); flat([14.8, -24, 15.05, 23], .07, '#D9D4C8')
+    for z in np.arange(-7.5, 9, 2.5): flat([8.8, z, 13.6, z+.14], .08, '#ECEAE2')
+    for x in np.arange(-40, 6, 2.6): flat([x, -21, x+.14, -16.4], .08, '#ECEAE2')
+    x0, z0, x1, z1, h = F0; b([x0, z0, x1, z1], 0, 1.0, '#D3D3CF'); b([x0, z0, x1, z1], 2.5, 3.0, '#F1F1EC'); b([x0, z0, x1-.10, z1-.1], 1.0, 2.5, '#4D5760', 'XZz') # the front: plaster, dark glass, white
+    for w in [*P['PANES']['eastN'], *P['PANES']['eastS']]: sheet(G, (x1-.04, 1.05, w[3]-.06), (0, 0, w[1]-w[3]+.12), (0, .95, 0), np.array([.50, .47, .42]), step=9); sheet(F, (x1-.03, 2.0, w[3]-.06), (0, 0, w[1]-w[3]+.12), (0, .5, 0), rgb('#E4DAC4'), step=9)
+    for z in {round(v, 2) for w in [*P['PANES']['eastN'], *P['PANES']['eastS']] for v in (w[1], w[3])}: b([x1-.05, z-.09, x1+.02, z+.09], 1.0, 2.5, '#F6F6F3', 'XZz')
+    b([-.06, .4, .02, 2.0], .1, 2.3, '#4A2F26', 'X'); [b([x1-.12, z-.35, x1+.0, z+.35], 1.0, 2.5, '#D8D8D3', 'XZz') for z in (.05, 2.3)]; box(F, (.0, 0, .4), (2.2, .12, 2.0), '#A9A8A3', faces='XZzY'); [(b([x-.3, z-.3, x+.3, z+.3], 0, .62, '#B7A27C'), b([x-.18, z-.26, x+.18, z+.26], .62, 1.25, '#C9A878')) for x, z, _ in P['ELEPHANTS']]
+    e = x1+.36; sheet(F, (e, 3.03, z1+.12), (0, 0, z0-z1-.24), (x0-e, .26, 0), rgb('#D9D5CC'), step=30); b([e-.05, z0-.12, e, z1+.12], 2.88, 3.06, '#77797D', 'XZz'); sheet(F, (x0, 2.95, z1+.12), (e-x0, 0, 0), (0, .12, 0), rgb('#8D8F93')); sheet(F, (e, 2.95, z0-.12), (x0-e, 0, 0), (0, .12, 0), rgb('#8D8F93'))
+    b([MA[0], MA[1], MA[2], MA[3]], 0, MA[4]+.1, '#A9654A'); a, c, i = MA[1]-.22, MA[3]+.22, .42; rx, ry = RIDGE; ex, ey = EAVE; bx = 2*rx-ex; S1, S2, S3 = rgb('#59606B'), rgb('#4B515B'), rgb('#666D78')
+    M.add(F, [(ex, ey, c), (ex, ey, a), (rx, ry, a+i), (rx, ry, c-i)], [[0, 1, 2], [0, 2, 3]], None, np.array([S2, S2, S3, S3])); M.add(F, [(bx, ey, a), (bx, ey, c), (rx, ry, c-i), (rx, ry, a+i)], [[0, 1, 2], [0, 2, 3]], None, np.array([S2, S2, S3, S3])); M.add(F, [(bx, ey, c-.1), (ex, ey, c-.1), (rx, ry, c-i)], [[0, 1, 2]], None, S1); M.add(F, [(ex, ey, a+.1), (bx, ey, a+.1), (rx, ry, a+i)], [[0, 1, 2]], None, S1)
+    for back in (0, 1):
+        for j, zc in enumerate((MA[3]-2.7, (MA[1]+MA[3])/2, MA[1]+2.7)):
+            with (at(2*rx, 0, 2*zc, math.pi) if back else at(0, 0, 0)): b([on(6)-.2, zc-1.02, on(4.32)+.1, zc+1.02], 4.3, 5.95, '#E9EAE8', 'XZz', top='#434850'); b([on(4.32)+.08, zc-.86, on(4.32)+.13, zc+.86], 4.42, (4.5, 5.1, 5.3)[j], '#8FA9B8', 'X', G); b([on(7.4)-.05, zc-.45, on(6.75)+.06, zc+.45], 6.72, 7.35, '#3B322E', 'XZzY')
+    v = VE; b(v[:4], 0, 1.0, '#D3D3CF', 'xZ'); b([v[0]+.05, v[1], v[2], v[3]-.05], 1.0, 2.45, '#596670', 'xZ'); b(v[:4], 2.45, 2.75, '#F1F1EC', 'xZ'); [b([x-.08, v[3]-.08, x+.08, v[3]+.01], 1.0, 2.5, '#F6F6F3', 'xXZ') for x in (-13, -12.5, -10.5, -9.17, -7.7, -6.23, -4.9)]; sheet(F, (v[0]-.15, 2.86, v[3]+.25), (v[2]-v[0]+.15, 0, 0), (0, .5, v[1]-v[3]-.25), rgb('#A9BDC7'), step=30); b([v[0]-.15, v[3]+.2, v[2], v[3]+.28], 2.72, 2.9, '#F6F6F3', 'xXZ')
+    b(WI[:4], 0, WI[4], '#A9654A', top='#6B6E73'); b([WI[0]-.1, WI[1]-.1, WI[2], WI[3]+.1], WI[4]-.25, WI[4]+.06, '#E6E6E2', 'XxZz', top='#6B6E73'); b(AN[:4], 0, AN[4], '#E4E3DC', top='#8B8D90')
+    L = P['LETTERS']; pol, w = T.word("CHEN'S GARDEN", (0, 7), .76); k = L['wide']/w
+    with at(L['x'], L['y'], L['z'], 1.5708): [poly(G, [((q-w/2)*k, r*.62) for q, r in g], 0, '#158A5C') for g in pol]; [poly(G, [(s*L['knots'], -.1), (s*L['knots']+.42, .5), (s*L['knots'], 1.0), (s*L['knots']-.42, .5)], 0, '#C93A3C') for s in (-1, 1)]
+    x, z, _ = P['SIGNS']['tower']; R3 = lambda q0, q1, c: [box(G, (q0[0], q0[1], -.17-s*.02), (q1[0], q1[1], .0+s*.02), c, faces='ZzXxY') for s in (0,)]
+    with at(x, 0, z, math.pi): R3((-1.18, 1.35), (1.18, 4.0), '#E6E3DB'); box(G, (-1.19, 1.35, -.18), (1.19, 1.62, .01), '#C5303A', faces='ZzXx'); box(G, (-.75, 3.3, -.19), (.75, 3.8, .02), '#CF4650', faces='Zz'); box(G, (-.7, 1.95, -.19), (.7, 2.95, .02), '#2A8F68', faces='Zz'); poly(G, [(-1.7, 4.0), (1.7, 4.0), (1.4, 4.42), (.95, 4.64), (-.95, 4.64), (-1.4, 4.42)], .3, '#13714B')
+    x, z, _ = P['SIGNS']['machines']
+    with at(x, 0, z, math.pi): box(F, (-1.47, 0, -.52), (1.47, 2.3, .4), '#2A2F38', step=30); [box(G, (s-.55, .3, .40), (s+.55, 1.95, .42), c, faces='Z') for s, c in ((-.71, '#6E7F92'), (.71, '#5E7388'))]; box(G, (-1.18, 2.42, .1), (1.18, 3.34, .22), '#0F7A56'); poly(G, [(-.18+.46*math.cos(q), 3.58+.46*math.sin(q)) for q in np.linspace(0, TAU, 9)[:-1]], .1, '#8E1F3A')
+    for x, z, yaw in P['SIGNS']['boards']:
+        with at(x, 0, z, yaw): box(F, (-1, .12, -.05), (1, 1.46, 0), '#6FA6C4'); box(F, (-1, .12, 0), (1, .42, .01), '#4FA63C', faces='Z'); box(F, (-.5, .5, 0), (.5, 1.1, .01), '#B07C46', faces='Z')
+    with at(P['SIGNS']['old'][0]-1.2, 0, -22.8): box(G, (-.8, 2.7, -.16), (.8, 4.55, .12), '#D4823C'); box(G, (-.64, 2.8, .12), (.64, 4.4, .13), '#2C8A5E', faces='Z'); box(G, (-.5, 2.95, .13), (.5, 3.5, .14), '#EDE8DA', faces='Z'); poly(G, [(-1.02, 4.52), (1.02, 4.52), (.8, 5.26), (-.8, 5.26)], .3, '#B9483B')
+    for (x, z, yaw), c in zip(P['CARS'], ('#33373D', '#66707C', '#75695F', '#C9CFD3', '#A8443A')):
+        with at(x, 0, z, yaw): box(F, (-.9, .22, -2.2), (.9, .95, 2.2), c, step=9); V = np.array([[s*w, y, q] for y, w, q0, q1 in ((.95, .84, -2.1, 1.15), (1.5, .68, -1.75, .35)) for s, q in ((-1, q1), (1, q1), (1, q0), (-1, q0))]); M.add(F, V[[0, 1, 5, 4, 1, 2, 6, 5, 2, 3, 7, 6, 3, 0, 4, 7]], [t for n in range(4) for t in ([4*n, 4*n+1, 4*n+2], [4*n, 4*n+2, 4*n+3])], None, rgb('#2A343C')); M.add(F, V[4:]+[0, .01, 0], [[0, 1, 2], [0, 2, 3]], None, rgb(c)*1.08)
+    for x0, z0, x1, z1, h, k in P['HEDGES']: b([x0, z0, x1, z1], 0, h, '#7E4632' if k == 'red' else '#4C7A3A', top='#93573B' if k == 'red' else '#5F9147')
+    for x, z in (P['POLE'], (10.2, 13.6)): tube(F, [(x, 0, z), (x, 8, z)], [.13, .09], 5, '#8B7355', None, False)
+    # the garden
+    q = PV['bar']; r = PV['lounge']; full = [min(q[0], r[0]), q[1], max(q[2], r[2]), r[3]]; b([full[2]-.14, full[1], full[2], full[3]], 0, 2.8, '#A9713F'); b([r[0], r[3]-.14, full[2], r[3]], 0, 2.8, '#6B4C36'); b([PV['back'], q[1], PV['back']+.1, q[3]], 0, 2.7, '#7C5638', 'xXZz'); b([full[0]-.3, full[1]-.2, full[2]+.2, full[3]+.2], 2.8, 3.02, '#8A6A48', 'XxZzYy', top='#565A60'); b([*PV['counter'][:4]], 0, PV['counter'][4], '#9A6B41'); b([PV['counter'][0]-.03, PV['counter'][1]+.3, PV['counter'][0], PV['counter'][3]-.3], .35, .8, '#E8D8A4', 'x', G); [b([full[0], z-.08, full[0]+.16, z+.08], 0, 2.8, '#A9713F', 'XxZz') for z in (q[1]+.1, q[3], r[3]-.1)]
+    o = P['POND']; b(o['box'], 0, o['wall'], '#9C968A', 'XxZz'); u = o['box']; flat([u[0]+.0, u[1], u[2], u[3]], o['wall'], '#A8A296'); flat([u[0]+.4, u[1]+.4, u[2]-.4, u[3]-.4], o['wall']+.02, '#3F7C82')
+    for _, x, z, turn, kind, par in P['OUT_TABLES']:
+        b([x-.42, z-.42, x+.42, z+.42], .68, .75, '#5C6066'); b([x-.95, z-.25, x-.6, z+.25], 0, .8, '#6B6F75'); b([x+.6, z-.25, x+.95, z+.25], 0, .8, '#6B6F75')
+        if par: t = np.arange(8)/8*TAU; M.add(F, np.r_[np.c_[np.cos(t)*1.5+x, np.full(8, 2.25), np.sin(t)*1.5+z], [[x, 2.75, z]]], [[8, (n+1) % 8, n] for n in range(8)], None, rgb('#34373D')); tube(F, [(x, .7, z), (x, 2.6, z)], .04, 4, '#4A4E55', None, False)
+    x, z = P['PLAY']['trampoline']['at'][:2]; t = np.arange(12)/12*TAU; M.add(F, np.r_[np.c_[np.cos(t)*1.7+x, np.full(12, .64), np.sin(t)*1.7+z], [[x, .64, z]]], [[12, (n+1) % 12, n] for n in range(12)], None, rgb('#2C3038')); tube(F, [(x, 0, z), (x, .62, z)], 1.7, 12, '#3F78A8', None, False)
+    x, z = P['PLAY']['slide']['at'][:2]; b([x-.35, z-1.3, x+.35, z+1.2], 0, 1.3, '#D24B3E'); x, z = P['PLAY']['pingpong']['at'][:2]; b([x-.76, z-1.37, x+.76, z+1.37], .7, .78, '#3B7FA0'); x, z = P['PLAY']['swing']['at'][:2]; b([x-.06, z-1.3, x+.06, z+1.3], 2.2, 2.32, '#A9713F'); [b([x-.06, z+s*1.3-.06, x+.06, z+s*1.3+.06], 0, 2.3, '#A9713F') for s in (-1, 1)]
+    for kind, x, z, h in P['TREES']: # a cone, or a crown on a stem
+        if kind == 'conifer' or kind == 'column': [tube(F, [(x+u, h*.04, z+w_), (x+u, h*f*.4, z+w_), (x+u, h*f, z+w_)], [g*.8, g, .03], 7, '#33523C') for u, w_, f, g in (((0, 0, 1, 1.1), (1.0, .4, .8, .9), (-.9, .5, .75, .85), (.2, -.9, .7, .8)) if kind == 'conifer' else ((0, 0, 1, .75),))]
+        else: tube(F, [(x, 0, z), (x, h*.6, z)], .12, 5, '#7C6248', None, False); g = h*(.36 if kind == 'round' else .38); lo = h*.42 if kind == 'round' else h*.72; tube(F, [(x, lo, z), (x, lo+(h-lo)*.35, z), (x, lo+(h-lo)*.75, z), (x, h, z)], [g*.45, g, g*.8, .08], 7, '#5C8F42' if kind == 'round' else '#6B9A48')
+def far_pack():
+    global M
+    M = Mesh(); far(); a, g = M.get(['far']), M.get(['glow'])
+    shade([a, g], [], 24, 5, .55); q = [dict(out('far', a, False)), dict(out('glow', g, False))]; pack(q, {'resto_far': 1, 'scale': SCALE}, f'{DST}/resto_far.pack'); print('far', [len(p['F']) for p in q], 'triangles')
 if __name__ == '__main__':
+    if '--far' in sys.argv: far_pack(); sys.exit()
     body, lit, shiny, leaves, gl = build(); pr = [out('body', body), out('lit', lit), out('shiny', shiny), out('leaves', leaves), out('glass', gl)]
     pack(pr, {'resto_house': 1, 'scale': SCALE, 'uk': UK, 'order': body['parts']}, f'{DST}/resto_house.pack'); print(body['parts'], 'points', [len(p['V']) for p in pr], 'triangles', sum(len(p['F']) for p in pr))
     if '--quick' not in sys.argv or not os.path.exists(f'{DST}/resto_house.webp'):
         im = T.paint(); im.save(f'{DST}/resto_house.webp', quality=74, method=6, alpha_quality=80); im.resize((1024, 1024), Image.LANCZOS).save(f'{DST}/resto_house_s.webp', quality=80, method=6, alpha_quality=80); print({f: os.path.getsize(f'{DST}/{f}')//1024 for f in ('resto_house.webp', 'resto_house_s.webp')}, 'kB')
+    far_pack()

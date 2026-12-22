@@ -1,0 +1,3 @@
+# four views of the crowd on the stage: couple, family, server, terrace
+cd /tmp/claude-0/s/315604982439/scratchpad/rb_crowd
+timeout 115 bash ../slot.sh node shot.cjs "$1" a.png,b.png,c.png,d.png "S.me.x=99; const s=S.seats.find(q=>q.id==='f2.0'); S.cam(s.x-1.6,1.55,s.z-1.3,s.x-.2,.95,s.z-.5); S.step(60); return [S.step(),S.crowd.bodies.tris]@@const s=S.seats.find(q=>q.id==='v2.0'); S.cam(s.x-1.8,1.6,s.z-1.6,s.x-.2,.9,s.z-.5); S.step(30); return S.step()@@const p=S.crowd.servers[0]; S.cam(p.x+Math.sin(p.yaw)*2.2,1.5,p.z+Math.cos(p.yaw)*2.2,p.x,.95,p.z); S.step(2); return [S.step(),p.x,p.z,p.yaw]@@const s=S.seats.find(q=>q.id==='t2.0'); S.cam(s.x+2.4,1.7,s.z-2,s.x,.8,s.z); S.step(10); return S.step()" 2>&1 | grep -v "GL Driver" | tail -12

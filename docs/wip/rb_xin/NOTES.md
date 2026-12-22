@@ -1,7 +1,6 @@
-# XIN: notes
-- Style: all black clothes in the drawing (palette 0); the turnarounds have made-up clear colours (red waistcoat, blue shirt, ochre trousers) so that a program can tell the materials apart.
-- Plan: fresh raw 3D shape from the turnaround (184331_78d9 cut in front/left/back.png) -> own short script art/sky/people_parts/xin_*.py (reuses warp frames of the old pipeline) -> assets/xin.pack + people/xin_*.webp
-- shot.py = quick pictures with Cycles, gl.py reads a pack/glb.
-- Higgsfield credits used: see below (max 40)
-- 22:45 people.js ready for him (loaded only when worn, falls back to Lan), profile.js, book.js done; asked PLACE for texts.js + sky.css.
-- Raw shape asked: tripo_h3_1_multiview_to_3d job aff29462-a3ff-4a6e-8d76-fb36c6afd762 (18 credits)
+# XIN: notes (keep current)
+- people.js: PEOPLE.xin, APART (own pack, fetched when worn), BODY/BACK/STICKS/EYE/SWING.xin. profile.js, echo/book.js: 'xin' allowed and shown. Asked PLACE for texts.js + sky.css (.sky-two three wide).
+- Shape chain (work folder w/): `bash run.sh xin_face` -> face_xin.png | `xin_raw <raw.glb> [turns]` -> classes | `xin_body [parts light maps]` | `xin_paint bake|look [p]|out [p,p]` -> assets/people/xin_*.webp | `xin_skin` -> assets/xin.pack
+- Own stage: server 8138 (stage/), `NODE_PATH=$(npm root -g) bash ../slot.sh node stage.cjs out.png "[{who:'xin',clip:'wave'}],{from:[0,1.2,4]}" [w h]` ~70 s
+- 22:55 FIRST VERSION RUNS in the engine next to Lan and Bo (from the old raw shape: poor hair and neck).
+- Higgsfield: tripo aff29462 failed (not charged: balance unchanged). Now hunyuan3d_v3 857c35d6-ee8e-427c-af20-c648d4b432c7 (15 credits)

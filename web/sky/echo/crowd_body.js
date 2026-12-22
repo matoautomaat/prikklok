@@ -42,7 +42,7 @@ const T1 = mat(), T2 = mat(), T3 = mat(), FLAT = mat(); turn(FLAT, 0, -PI / 2, 0
 
 export async function createBodies(look, recipes) {
   const pic = sheet(here('../assets/crowd.webp'), look.tier), [pack, img] = await Promise.all([loadPack(here('../assets/crowd.pack')), picture(pic.url)]);
-  const parts = {}, BONES = pack.scene.userData.bones, NB = BONES.length, I = Object.fromEntries(BONES.map((b, i) => [b[0], i])), REST = BONES.map(b => b[2]);
+  const parts = {}, BONES = pack.scene.userData.bones, NB = BONES.length, I = Object.fromEntries(BONES.map((b, i) => [b[0], i])), REST = BONES.map(b => b.slice(2));
   pack.scene.traverse(o => { if (o.isMesh) parts[o.name] = o.geometry; }); const part = n => parts[n] || parts[n.replace('~', '')];
   const map = new THREE.Texture(img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; once(map);
 

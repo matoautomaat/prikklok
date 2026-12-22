@@ -64,9 +64,10 @@ function patch(m0, name, U, { vert = '', head = '', frag = '' } = {}) {
     s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vG; uniform float gLamp, gOpen; uniform vec3 gMe;').replace('#include <map_fragment>', `${frag}\n#include <map_fragment>`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vG * gLamp;'); };
   m.customProgramCacheKey = () => key.call(m) + '|garden' + name; return m;
 }
-// Roofs and parasols: a hole round the line from the lens to you, wider when you stand under the timber roof. Checked like all holes here.
-const COVER = `{ vec3 a = cameraPosition, b = gMe + vec3(0.0, 1.0, 0.0) - a; float l = dot(b, b), t = dot(skW - a, b) / l; if (t > 0.0 && t < 1.0) { float d = length(skW - a - b * t) / mix(1.5, 3.4, gOpen);
-  vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float o = fract(dot(q, vec2(0.25, 0.5)) + 0.5 * mod(q.x * floor(q.y * 0.5) + q.y * floor(q.x * 0.5), 2.0) + 0.03125 + fract(q.x * 0.5) * 0.375); if (smoothstep(0.72, 1.0, d) < 0.02 + 0.98 * o) discard; } }`;
+// What comes between the lens and you opens in a hole round that line: roofs and parasols wide (wider when you stand under the timber
+// roof), all else just enough to see you. And what hangs right before the lens goes thin. Never the ground: that lies too low for it.
+const hole = (r, under, near) => `{ vec3 a = cameraPosition, b = gMe + vec3(0.0, 1.0, 0.0) - a; float l = dot(b, b), t = dot(skW - a, b) / l; { float d = length(skW - a - b * t) / mix(${r}, ${under}, gOpen), hn = 1.0 / gl_FragCoord.w;
+  vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float o = fract(dot(q, vec2(0.25, 0.5)) + 0.5 * mod(q.x * floor(q.y * 0.5) + q.y * floor(q.x * 0.5), 2.0) + 0.03125 + fract(q.x * 0.5) * 0.375); if (t > 0.0 && t < 0.94 && smoothstep(0.72, 1.0, d) < 0.02 + 0.98 * o || smoothstep(${near}, hn) < o) discard; } }`;
 
 // ------------------------------------------------------------ the water of the pond: dark and green, the sky lies on it, rings where the water falls in
 function water(look, U) {
@@ -109,7 +110,7 @@ export function createRestoGarden({ w, look, at }) {
   const cos = Math.cos(at.yaw), sin = Math.sin(at.yaw), site = { x: 0, y: 0, z: 0 }, [sx, sz, syaw] = PLAY.swing.at;
   const ready = shapes(look).then(q => {
     map = q.map; if (gone) { map.dispose(); return; } const g = q.g, soft = look.toon({ kind: 'stone', map, vertexColors: true, gloss: 0.7 }), leaf = look.toon({ kind: 'leaf', map, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42 });
-    const main = patch(soft, 'main', U), cover = patch(soft, 'cover', U, { frag: COVER }), leaves = patch(leaf, 'leaves', U), swim = patch(soft, 'koi', U, { head: 'attribute vec3 aK;', vert: `${WAG} vMapUv.y += aK.y * ${(96 / 1536).toFixed(5)};` }); own.push(main, cover, leaves, swim); cover.userData.whole = leaves.userData.whole = swim.userData.whole = true;
+    const main = patch(soft, 'main', U, { frag: hole('0.62', '0.62', '0.7, 1.9') }), cover = patch(soft, 'cover', U, { frag: hole('1.5', '3.4', '0.7, 1.9') }), leaves = patch(leaf, 'leaves', U, { frag: hole('0.8', '0.8', '1.2, 2.8') }), swim = patch(soft, 'koi', U, { head: 'attribute vec3 aK;', vert: `${WAG} vMapUv.y += aK.y * ${(96 / 1536).toFixed(5)};` }); own.push(main, cover, leaves, swim); main.userData.whole = cover.userData.whole = leaves.userData.whole = swim.userData.whole = true;
     leaves.onBeforeCompile = (f => function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nnormal = normalize(vNormal); // a card has the light of the bush it belongs to, on both sides'); })(leaves.onBeforeCompile);
     for (const n of ['east', 'west']) add(n, new THREE.Mesh(g[n], main), 1); add('far', new THREE.Mesh(g.far, main), 0); add('cover', new THREE.Mesh(g.cover, cover), 1); add('leaves', new THREE.Mesh(g.leaves, leaves), 0);
     const mat = add('mat', new THREE.Mesh(g.mat, main), 0); mat.position.set(T.at[0], T.y, T.at[1]); mat.updateMatrix(); rest = Float32Array.from(g.mat.attributes.position.array);

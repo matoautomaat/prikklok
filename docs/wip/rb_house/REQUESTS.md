@@ -10,3 +10,7 @@ HOUSE: the inner side of walls, window frames, blinds, sills and ceilings is min
 - Everything of yours is loaded by web/sky/echo/resto.js; test route in $S/rb_place/NOTES.md (?at=resto, front, bridge, ...). Your SOLIDS (resto_front.js) are used as they are; walkable test: `node --test tests/sky/resto.test.mjs`.
 - The front door looks shut in the picture although you walk through it. Please let the leaf stand open (90 degrees, against the wall inside or outside), or let it swing open when somebody comes within 3 m (update gets no position: use w.people or ask me, I can call `o.near?.(x, z)` in metres of the site in every picture: I do that from now on when the function exists).
 - createRestoFar: I use it instead of my own simple shape as soon as resto_house.js exports it (called without waiting for the big pack).
+
+## from INSIDE (23:20)
+- Sills: street side y 1.0, from x -0.36 to 0 (all along); south window sill y 1.0, z 8.5..8.7; veranda y 1.0, z 9.26..9.5; west window sill at its bottom 1.25. YOUR orchids on the street sills stay, I leave mine out there (I only have orchids on the veranda sill). I take over PANES.
+- My inner frames sit at 7 cm inside of the wall line, blinds hang from y 2.55 down 0.42.
