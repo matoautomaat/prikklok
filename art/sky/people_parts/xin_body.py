@@ -5,16 +5,21 @@ import xin_face, xin_raw
 from low import *; import own, charts, head as H_
 from parts import fix
 H_.FACE['xin']=xin_face.F
+raw_head=H_.head
+def head(who):
+    """his nose as small as those of the others: a good part of what sticks out goes"""
+    th,ph,r,C,T=raw_head(who); TH,PH=np.meshgrid(th,ph); n=np.exp(-(TH/.30)**2-((PH+.27)/.24)**2); return th,ph,r*(1-.50*n)+H_.smooth2(r,11)*.50*n,C,T
+H_.head=head
 TOP=.835                                  # up to here the skin is neck and chest, above it a clean head takes over
 def ring(lo=False):
     """the bracelet on his right wrist: thin links of silver"""
-    k=6 if lo else 4; a,b=np.array(B['hand_r'][2]),np.array(B['forearm_r'][2]); up=(b-a)/np.linalg.norm(b-a); o=a+up*.012; n=3 if lo else 5; t=np.arange(n+1)/n*2*np.pi
-    p=own.lathe([(.0335+.0042*np.cos(q),.0050*np.sin(q)) for q in t],o,up,9 if lo else 22,None,squash=.80); p['W']={'hand_r':np.full(len(p['V']),.6),'forearm_r':np.full(len(p['V']),.4)}; return p
+    a,b=np.array(B['hand_r'][2]),np.array(B['forearm_r'][2]); up=(b-a)/np.linalg.norm(b-a); q=np.load('xin_rig.npz'); V=q['body_V']; V=V[V[:,0]<-.3]; h=(V-a)@up; w=V[np.abs(h-.014)<.004]; o=w.mean(0); w=w-o; w=w-(w@up)[:,None]*up; r=np.linalg.norm(w,axis=1).mean()+.0035; n=3 if lo else 5; t=np.arange(n+1)/n*2*np.pi
+    p=own.lathe([(r+.0034*np.cos(q),.0042*np.sin(q)) for q in t],o,up,9 if lo else 22,None); p['W']={'hand_r':np.full(len(p['V']),.6),'forearm_r':np.full(len(p['V']),.4)}; return p
 OWN=dict(band=ring)
 own.OWN['xin']=OWN
 def tall(V):
     """the raw head is that of a grown man in life: ours has its eyes lower and more room above them"""
-    y=lambda r: B['head'][2][1]+(r-RAW['xin']['head'][1])*RAD['xin']['head']; h=np.linspace(1.0,1.8,400); t=np.interp(h,[y(.70),y(.855),y(.919),y(.985),y(1.1)],[y(.70)-y(.855)+1.229,1.229,1.356,1.552,1.552+(y(1.1)-y(.985))*2.9/2.28]); k=np.exp(-(np.arange(-14,15)/5.)**2); t=np.convolve(np.pad(t,14,'reflect',reflect_type='odd'),k/k.sum(),'valid'); V=V.copy(); V[:,1]=np.interp(V[:,1],h,t); return V
+    y=lambda r: B['head'][2][1]+(r-RAW['xin']['head'][1])*RAD['xin']['head']; h=np.linspace(1.0,1.8,400); t=np.interp(h,[y(.70),y(.855),y(.919),y(.992),y(1.1)],[y(.70)-y(.855)+1.229,1.229,1.356,1.553,1.553+(y(1.1)-y(.992))*1.35]); k=np.exp(-(np.arange(-14,15)/5.)**2); t=np.convolve(np.pad(t,14,'reflect',reflect_type='odd'),k/k.sum(),'valid'); V=V.copy(); V[:,1]=np.interp(V[:,1],h,t); return V
 def wrists(V,F,E):
     """the raw shape wears a bracelet on both: the skin runs on below it, as a soap film between its two edges"""
     a,b=np.array(RAW['xin']['hand']),np.array(RAW['xin']['forearm']); u=(b-a)/np.linalg.norm(b-a); Q=np.c_[np.abs(V[:,0]),V[:,1:]]-a; t=Q@u; m=(np.abs(t-.006)<.0155)&(np.linalg.norm(Q-t[:,None]*u,axis=1)<.04); 
@@ -25,7 +30,7 @@ def parts():
     if len(F)>190000: V,F=simplify(V,F,170000)
     V=wrists(V,F,edges(F))
     i,u,v,d=T.near(V); L=q['L'][T.F[i,np.array([1-u-v,u,v]).argmax(0)]].astype(int); big=len(F)>50000; L=fix(F,L,len(V),len(names),40 if big else 3); x,y,z=np.abs(V[:,0]),V[:,1],V[:,2]; c=lambda *n: np.isin(L,[names.index(k) for k in n])
-    P=np.zeros(len(V),int); P[c('skin')&(y>.74)&(x<.095)]=3; P[c('skin')&(y>TOP)&(x<.095)]=1; P[(y>.88)&~c('hair')]=1; P[c('hair')&(y>.80)]=2; P[y>.9885]=9; P[P<9]=fix(F,np.minimum(P,3),len(V),4,60 if big else 3)[P<9]; a=P[F]; lab=np.where(a[:,1]==a[:,2],a[:,1],a[:,0]); out={}
+    P=np.zeros(len(V),int); P[c('skin')&(y>.74)&(x<.095)]=3; P[c('skin')&(y>TOP)&(x<.095)]=1; P[(y>.88)&~c('hair')]=1; P[c('hair')&(y>.80)]=2; P[y>.9925]=9; P[P<9]=fix(F,np.minimum(P,3),len(V),4,60 if big else 3)[P<9]; a=P[F]; lab=np.where(a[:,1]==a[:,2],a[:,1],a[:,0]); out={}
     for k,n in enumerate(('body','head','hair','neck')):
         f=F[lab==k]; g=comps(f,len(V)); m=np.bincount(g[f[:,0]],minlength=len(V)); f=f[m[g[f[:,0]]]>(150 if big else 4)]; j,h=np.unique(f,return_inverse=True); W0=V[j]; h=h.reshape(-1,3).astype('i4'); l=L[j]; print(n,len(h))
         if n in ('body','neck'): W=weigh('xin',W0,h,l,names)
@@ -42,9 +47,9 @@ def light_():
         for n in ('thigh','shin','foot','toe'): j=IX[n+sd]; o=IX[n+('_l' if sd=='_r' else '_r')]; x=b['W'][:,j]*k*m; b['W'][:,o]+=x; b['W'][:,j]-=x
     np.savez('xin_fine.npz',**{f'{k}_{s}':a for k,p in P.items() for s,a in p.items()})
     e=dict(V=q['head_V'],F=q['head_F']); V=e['V']; C=np.array(xin_face.F['c']); m=(np.abs(V[:,0])>.078)&(V[:,2]<C[2]+.050)&(V[:,1]>1.28)&(V[:,1]<1.42); f=e['F'][m[e['F']].all(1)]; g=comps(f,len(V)); n=np.bincount(g[f[:,0]],minlength=len(V)); f=f[n[g[f[:,0]]]>(60 if len(V)>9000 else 3)]; j,g=np.unique(f,return_inverse=True); ear=(V[j],g.reshape(-1,3).astype('i4'))
-    N=normals(b['V'],b['F']); T=Tree(b['V'],b['F']); ao=np.nan_to_num(T.open(b['V'],np.nan_to_num(N),24,.35,.002)); hands=b['W'][:,[IX[k+s] for k in ('hand','fingers','thumb') for s in ('_l','_r')]].sum(1); keep=np.clip(.12+1.1*ao,.05,1)*(1+6*hands)
+    N=normals(b['V'],b['F']); T=Tree(b['V'],b['F']); ao=np.nan_to_num(T.open(b['V'],np.nan_to_num(N),24,.35,.002)); hands=b['W'][:,[IX[k+s] for k in ('hand','fingers','thumb') for s in ('_l','_r')]].sum(1); keep=np.clip(.12+1.1*ao,.05,1)*(1+6*hands)*np.where((b['V'][:,1]>1.12)&(np.abs(b['V'][:,0])<.11)&(b['V'][:,2]>0),2.5,1)
     cut=lambda p,n,w=None: simplify(p['V'],p['F'],n,w) if len(p['F'])>n else (p['V'],p['F'])
-    out['body'],out['hair'],out['neck'],out['ear']=cut(b,8600,keep),cut(P['hair'],3300),cut(P['neck'],360),simplify(*ear,200) if len(ear[1])>200 else ear
+    out['body'],out['hair'],out['neck'],out['ear']=cut(b,9400,keep),cut(P['hair'],3300),cut(P['neck'],360),simplify(*ear,200) if len(ear[1])>200 else ear
     out['body_lo'],out['hair_lo'],out['neck_lo']=cut(b,1550,keep),cut(P['hair'],620),cut(P['neck'],70); np.savez('xin_low.npz',**{f'{k}_{s}':a for k,x in out.items() for s,a in zip('VF',x)}); print({k:len(f) for k,(v,f) in out.items()})
 def maps(lo):
     z=np.load('xin_low.npz'); s='_lo' if lo else ''; o=[dict(k=k,V=z[f'{k}{s}_V'],F=z[f'{k}{s}_F'],S=None) for k in ('body','hair')]+[(lambda p: dict(k=k,V=f4(p['V']),F=i4(p['F']),S=p['S']))(f(lo)) for k,f in OWN.items()]
@@ -60,8 +65,8 @@ def look_():
         Vs,Fs,b=[],[],0
         L=[(q[k+'_V'],q[k+'_F']) for k in ('body','hair','head','neck')] if s==0 else [(z[k+'_V'],z[k+'_F']) for k in ('body','hair','neck','ear')]+[(v,f),(n,fn-len(v))]+[(ring()['V'],ring()['F'])]
         for a,g in L: Vs.append(a);Fs.append(g+b);b+=len(a)
-        V,G=np.concatenate(Vs),np.concatenate(Fs); print(len(G),V.min(0),V.max(0)); o+=[shot(V,G,yaw=y,mid=(0,.8,0),sz=1.7,W=560,H=900,clay=True,back=True) for y in (0,90,180)]+[shot(V,G,yaw=30,mid=(0,1.36,0),sz=.5,W=560,H=900,clay=True,back=True)]
-    sheet('xin_body.jpg',o,4)
+        V,G=np.concatenate(Vs),np.concatenate(Fs); print(len(G),V.min(0),V.max(0)); o+=[shot(V,G,yaw=y,mid=(0,.8,0),sz=1.7,W=560,H=900,clay=True,back=True) for y in (0,90,180)]+[shot(V,G,yaw=y,mid=(0,1.36,0),sz=.5,W=560,H=900,clay=True,back=True) for y in (0,35,90,150)]
+    sheet('xin_body.jpg',[o[i] for i in (7,8,9,3,4,5,6,10,11,12,13)],4)
 if __name__=='__main__':
     t=time.time(); a=sys.argv[1:] or ['parts','light','maps']
     if 'parts' in a: parts()

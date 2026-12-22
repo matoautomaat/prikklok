@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 from facepaint import Face, S, NAMES
 from own import line_at
-F=dict(eye=(.0445,1.3560),ew=.0245,eh=.0140,c=(0,1.362,.014),skull=(.092,.130,.108),top=1.44,cell=(-.105,1.222,.210,.210),neck=(.046,.050,.0))
+F=dict(eye=(.0445,1.3560),ew=.0245,eh=.0140,c=(0,1.362,.018),skull=(.092,.146,.116),top=1.475,cell=(-.105,1.222,.210,.210),neck=(.058,.060,-.012))
 SKIN=(246,199,158)
 C=dict(ring=(26,18,20),iris=[(34,22,22),(62,38,32),(104,66,48),(158,108,76)],lash=(26,20,24),crease=(176,116,88),brow=(30,25,29),lip=(206,118,100),line=(134,70,60),shade=(224,164,122),blush=(240,150,122))
 class X(Face):
@@ -65,7 +65,7 @@ def draw(kind):
     if kind=='effort': e(open_=.72,tilt=.18,low=.10); b(dy=-.0040,tilt=-.0065); f.mouth('teeth'); [f.stroke([f.p(sg*.0060,1.384),f.p(sg*.0050,1.375)],[4,9,4],f.c['crease'],k=.8) for sg in (-1,1)]
     if kind=='dizzy': [f.swirl(sg) for sg in (-1,1)]; f.brow(-1,dy=.005,tilt=.004); f.brow(1,dy=.001,tilt=.004); f.mouth('wave')
     if kind=='sad': e(open_=.78,tilt=-.14,look=(0,-.05),wet=True); b(dy=.002,tilt=.0066); f.mouth('frown')
-    m=Image.new('L',(S,S),0); ImageDraw.Draw(m).rectangle((S*.05,S*.05,S*.95,S*.97),fill=255); return Image.composite(f.im,Image.new('RGB',(S,S),SKIN),m.filter(ImageFilter.GaussianBlur(S*.02)))
+    m=Image.new('L',(S,S),0); ImageDraw.Draw(m).rectangle((S*.05,S*.05,S*.95,S*.97),fill=255); o=Image.composite(f.im,Image.new('RGB',(S,S),SKIN),m.filter(ImageFilter.GaussianBlur(S*.02))); ImageDraw.Draw(o).rectangle((0,0,S*.045,S*.045),fill=(32,29,33)); return o   # the corner: what shines through between his locks
 def sheet(cell=512):
     o=Image.new('RGB',(cell*4,cell*2)); [o.paste(draw(k).resize((cell,cell),Image.LANCZOS),(i%4*cell,i//4*cell)) for i,k in enumerate(NAMES)]; return o
 if __name__=='__main__': sheet().save('face_xin.png')

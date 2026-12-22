@@ -10,7 +10,7 @@ SHOW=dict(hair=(60,60,200),skin=(255,200,170),shirt=(120,200,255),vest=(180,20,4
 # joints in the raw shape (height 1, feet at 0, facing +z), and how much thicker everything becomes
 RAW['xin']=dict(hips=(0,.520,-.034),spine=(0,.580,-.034),chest=(0,.655,-.036),neck=(0,.800,-.052),head=(0,.838,-.050),shoulder=(.022,.795,-.048),upperarm=(.100,.785,-.060),forearm=(.195,.668,-.066),hand=(.283,.572,-.040),fingers=(.308,.532,-.034),tip=(.340,.482,-.028),
     thigh=(.052,.505,-.036),shin=(.064,.300,-.042),foot=(.074,.058,-.066),toe=(.082,.018,-.012))
-RAD['xin']=dict(hips=1.46,spine=1.44,chest=1.42,neck=1.55,head=2.28,shoulder=1.42,upperarm=1.44,forearm=1.48,hand=1.58,fingers=1.58,thigh=1.48,shin=1.50,foot=1.52,toe=1.52)
+RAD['xin']=dict(hips=1.46,spine=1.46,chest=1.48,neck=1.55,head=2.15,shoulder=1.48,upperarm=1.50,forearm=1.58,hand=1.74,fingers=1.74,thigh=1.48,shin=1.50,foot=1.52,toe=1.52)
 LINE['xin']=([.40,.56,.66,.735,.82],[.17,.115,.100,.092,.080])
 def load(p,turn=0):
     d=open(p,'rb').read(); n=struct.unpack('<I',d[12:16])[0]; j=json.loads(d[20:20+n]); b=d[28+n:]; Vs,Us,Fs,o=[],[],[],0

@@ -1,6 +1,6 @@
 """Xin, step 4: weights, loose bones, normals; writes assets/xin.pack (people.js fetches it when somebody wears him)"""
 import os
-import xin_body
+import xin_body, xin_face
 from skin import *
 LOOSE=[('x_hl','head',(.050,1.500,.095)),('x_hr','head',(-.050,1.500,.095)),('x_hb','head',(0,1.360,-.110)),('x_top','head',(0,1.560,.020))]
 BX=RB+[(n,p,np.array(q,'f8')) for n,p,q in LOOSE]; ix={b[0]:i for i,b in enumerate(BX)}
@@ -33,7 +33,9 @@ if __name__=='__main__':
         if lo: parts.append(dict(name='xin_far',**split(V,N,W,F,u)))
         else: h=K==keys.index('hair'); parts+=[dict(name='xin_body',**split(V,N,W,F[~h],u[~h])),dict(name='xin_hair',**split(V,N,W,F[h],u[h]))]
     # the head: face, neck, the skin in the open collar, ears. All of it takes its colour from the sheet with the faces
-    V,F,N1,F1=make('xin'); q=np.load('xin_low.npz'); L=[(V,F,uv('xin',V),'head',normals(V,F)),(N1,F1-len(V),uv('xin',N1,True),'head',None),(q['ear_V'],q['ear_F'],None,'ear',None),(q['neck_V'],q['neck_F'],None,'neck',None)]; X=[];G=[];U=[];W=[];N=[];b=0
+    V,F,N1,F1=make('xin'); q=np.load('xin_low.npz'); c=V[F].mean(1); C=np.array(xin_face.F['c']); d=c-C; d/=np.linalg.norm(d,axis=1,keepdims=True); hit,_=(lambda t,i: (i>=0,t))(*P['hair']['T'].rays(c,d,.10)); top=(c[:,1]>1.478)|(hit&(c[:,2]<.05)&(c[:,1]>1.30))
+    N0=normals(V,F); a,ia=np.unique(F[~top],return_inverse=True); b_,ib=np.unique(F[top],return_inverse=True); V,N0,F,U0=np.r_[V[a],V[b_]],np.r_[N0[a],N0[b_]],np.r_[ia.reshape(-1,3),ib.reshape(-1,3)+len(a)].astype('i4'),np.r_[uv('xin',V[a]),np.full((len(b_),2),.018)]; F1=F1-F1.min()
+    L=[(V,F,U0,'head',N0),(N1,F1,uv('xin',N1,True),'head',None),(q['ear_V'],q['ear_F'],None,'ear',None),(q['neck_V'],q['neck_F'],None,'neck',None)]; X=[];G=[];U=[];W=[];N=[];b=0
     for v,f,t,k,n in L:
         if not len(f): continue
         if t is None: t=np.c_[np.full(len(v),.985),np.interp(v[:,1],[1.0,1.40],[.985,.93])]

@@ -118,7 +118,7 @@ def house():
     for a, b, c, d in ((x0+.1, z0+.1, x1-.1, z1-.1), (VE[0]+.1, VE[1]+.4, VE[2], VE[3]-.1)): sheet('rooms', (a, .15, d), (c-a, 0, 0), (0, 0, b-d), rgb('#6B5B50')); sheet('rooms', (a, 2.72, b), (c-a, 0, 0), (0, 0, d-b), rgb('#CFC8BE'))
     # wall lamps between the windows
     for x, y, z, yaw in P['LAMPS']:
-        with at(x, y, z, yaw): box('yard', (-.045, -.15, .03), (.045, .15, .12), '#A9AEB4'); box('lit', (-.04, .15, .035), (.04, .165, .115), '#FFE2A6', faces='XxZzY'); box('lit', (-.04, -.165, .035), (.04, -.15, .115), '#FFE2A6', faces='XxZzy')
+        with at(x, y, z, yaw): box('yard', (-.045, -.15, .03), (.045, .15, .12), '#A9AEB4', faces='XxZYy'); box('lit', (-.04, .15, .035), (.04, .165, .115), '#FFE2A6', faces='XxZzY'); box('lit', (-.04, -.165, .035), (.04, -.15, .115), '#FFE2A6', faces='XxZzy')
     with at(MA[2], 0, MA[1], math.pi): # the north wall of the house: two windows, a side door
         for x in (1.6, 7.6): box('shell', (x, 1.15, 0), (x+1.5, 2.3, .05), WHITEP, faces='XxZYy'); [box('shell', (x+q, 1.23, .05), (x+q+.62, 2.22, .055), '#66808F', faces='Z') for q in (.08, .80)]; box('shell', (x-.06, 1.08, 0), (x+1.56, 1.15, .11), TRIM, faces='XxZYy')
         box('shell', (4.6, .0, 0), (5.7, 2.25, .06), WHITEP, faces='XxZY'); box('shell', (4.7, .1, .06), (5.6, 2.15, .065), '#8B9AA0', faces='Z'); tube('shell', [(10.5, 0, .09), (10.5, 2.95, .09)], .045, 8, '#C3C8CB'); box('lit', (5.05, 2.42, 0), (5.25, 2.56, .1), '#FFE2A6')
@@ -265,7 +265,7 @@ def car(x, z, yaw, col, kind):
         for s in (-1, 1): # lamps; dark lines of doors and sills
             y = bl-.33; stick([(s*.44, y), (s*.60, y-.05), (s*W*.80, y+.02), (s*W*.80, y+.12), (s*W*.70, y+.13), (s*.44, y+.06)], 'f', '#20242A', .006); stick([(s*.48, y+.005), (s*.60, y-.03), (s*W*.76, y+.03), (s*W*.765, y+.105), (s*W*.68, y+.11), (s*.48, y+.05)], 'f', '#F3F6F5', .012); stick([(s*.52, y+.012), (s*.62, y-.01), (s*.64, y+.05), (s*.54, y+.05)], 'f', '#BFD3DD', .016)
             y = bl-.20; stick([(s*.40, y), (s*W*.80, y-.04), (s*W*.82, y+.12), (s*W*.60, y+.13), (s*.40, y+.05)], 'r', '#A3222A', .012); stick([(s*.46, y+.012), (s*.60, y), (s*.60, y+.04), (s*.46, y+.045)], 'r', '#E9A08F', .018); stick([(s*W*.58, .40), (s*W*.72, .41), (s*W*.72, .46), (s*W*.58, .46)], 'f', '#E8ECE8', .014)
-            for a in (-.68, .28, 1.12 if kind != 'small' else .98): stick([(a, .40), (a+.016, .40), (a+.016-.05*(a > 1), bl-.06), (a-.05*(a > 1), bl-.06)], s, c*.42, .005)
+            for a in (-.68, .28, 1.12 if kind != 'small' else .98): q_ = np.linspace(.36, bl-.05, 8); g_ = lambda v: a-.05*(a > 1)*(v-.36)/(bl-.41); [stick([(g_(u), u), (g_(u)+.018, u), (g_(w)+.018, w), (g_(w), w)], s, c*.42, .007) for u, w in zip(q_, q_[1:])]
             for a in (-.52, .44): stick([(a, bl-.17), (a+.17, bl-.17), (a+.17, bl-.135), (a, bl-.135)], s, np.clip(c*.7+.12, 0, 1), .02)
         stick([(-.36, bl-.40), (.36, bl-.40), (.42, bl-.27), (-.42, bl-.27)], 'f', '#15171B', .012); [stick([(-.38, bl-.375+i*.036), (.38, bl-.375+i*.036), (.385, bl-.363+i*.036), (-.385, bl-.363+i*.036)], 'f', '#6D737A', .017) for i in range(3)]; stick([(-.50, .37), (.50, .37), (.44, .47), (-.44, .47)], 'f', '#17191D', .012); stick([(-.60, .42), (.60, .42), (.56, .52), (-.56, .52)], 'r', '#24272C', .012); stick([(-.40, bl-.16), (.40, bl-.16), (.40, bl-.14), (-.40, bl-.14)], 'r', '#C9CDD0', .014)
         # the cabin: glass between pillars, a roof on top
