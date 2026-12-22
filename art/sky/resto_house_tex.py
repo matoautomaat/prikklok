@@ -20,13 +20,13 @@ def row(base, k, more=0): return np.clip(arr(base)*(1+k[..., None])+more, 0, 255
 
 # ------------------------------------------------------------------ rows
 def slate():
-    R = np.random.default_rng(3); im = Image.new('RGB', (S, 256)); d = ImageDraw.Draw(im); n, r = 32, 4
+    R = np.random.default_rng(3); im = Image.new('RGB', (S, 256)); d = ImageDraw.Draw(im); n, r = 40, 6; sx, sy = S/40, 256/6
     for j in range(r):
         for i in range(n+1):
-            k = 1+R.normal(0, .055); c = arr('#6A7079')*k+R.normal(0, 3, 3)*[1, .6, 1.2]; x, y = (i-(j % 2)*.5)*64, j*64; q = 0 if i < n else None
+            c = arr('#6B7078')*(1+R.normal(0, .035))+R.normal(0, 1.4, 3); x, y = (i-(j % 2)*.5)*sx, j*sy
             if i == n: c = first[j]
             if i == 0: first = {**(first if j else {}), j: c}
-            d.rectangle([x, y, x+63, y+63], fill=tuple(int(v) for v in np.clip(c, 0, 255))); d.line([(x, y+62), (x+64, y+62)], fill=rgb('#40444C'), width=3); d.line([(x, y), (x+64, y)], fill=rgb('#7E858F'), width=2); d.line([(x, y), (x, y+62)], fill=rgb('#4B5058'), width=2)
+            d.rectangle([x, y, x+sx, y+sy], fill=tuple(int(v) for v in np.clip(c, 0, 255))); d.line([(x, y+sy-2), (x+sx, y+sy-2)], fill=rgb('#4A4E56'), width=3); d.line([(x, y+1), (x+sx, y+1)], fill=rgb('#7A8089'), width=2); d.line([(x, y), (x, y+sy-2)], fill=rgb('#535861'), width=2)
     a = np.asarray(im, float); return a*(1+mixed(256, S, 5, [(9, .12), (40, .07)])[..., None])
 def tar():
     a = row('#8B8A8D', mixed(256, S, 11, [(5, .10), (14, .07), (90, .05)])); R = np.random.default_rng(12); g = R.normal(0, 1, (256, S)); g = np.asarray(Image.fromarray((np.clip(g*40+128, 0, 255)).astype('u1')).filter(ImageFilter.GaussianBlur(1.1)), float)-128; a += g[..., None]*.42

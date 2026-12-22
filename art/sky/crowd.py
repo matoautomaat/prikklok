@@ -24,14 +24,14 @@ BONES = [('hips', -1, A(0, .865, 0)), ('spine', 0, A(0, .955, 0)), ('chest', 1, 
          ('ual', 2, S0), ('fal', 4, E0), ('hal', 5, W0), ('uar', 2, mir(S0)), ('far', 7, mir(E0)), ('har', 8, mir(W0)),
          ('thl', 0, H0), ('shl', 10, K0), ('ftl', 11, F0), ('thr', 0, mir(H0)), ('shr', 13, mir(K0)), ('ftr', 14, mir(F0)),
          ('eyes', 3, A(0, EYE - .004, .098)), ('joy', 3, A(0, EYE - .004, .098)), ('smile', 3, A(0, MOUTH, .1)), ('talk', 3, A(0, MOUTH + .006, .1)), ('brow', 3, A(0, EYE + .045, .1)),
-         ('pr', 9, mir(W0 + D * .078)), ('pl', 6, W0 + D * .078), ('tail', 3, A(0, 1.47, -.118))]
+         ('pr', 9, mir(W0 + D * .078)), ('pl', 6, W0 + D * .078), ('tail', 3, A(0, 1.47, -.118)), ('gl', 9, mir(W0 + D * .078)), ('dish', -1, A(0, 0, 0))]
 B = {n: i for i, (n, _, _) in enumerate(BONES)}; NB = len(BONES)
 KIND = dict(skin=0, hair=1, top=2, trim=3, legs=4, shoes=5, own=6, apron=7); MADE = dict(cloth=1., shine=.8, skin=.6)
 
 # ------------------------------------------------------------------ the sheet: 4 x 4 cells of 256
 def cell(c, r, w=1, h=1, m=.02): return (lambda u, v: np.stack([(c + m + np.clip(u, 0, 1) * (w - 2 * m)) / 4, (r + m + np.clip(v, 0, 1) * (h - 2 * m)) / 4], -1))
 TILE = dict(face_f=cell(0, 0), face_m=cell(1, 0), face_o=cell(2, 0), face_k=cell(3, 0), tee=cell(0, 1), shirt=cell(1, 1), stripe=cell(2, 1), knit=cell(3, 1), flower=cell(0, 2), chef=cell(1, 2), hood=cell(2, 2), legs=cell(3, 2),
-            hair=cell(2, 3), hand=cell(3.5, 3.5, .5, .25), white=cell(3.8, 3.8, .1, .1), wood=cell(3, 3.5, .25, .25), food=cell(3.25, 3.5, .25, .25), glass=cell(3, 3.75, .25, .25), dark=cell(3.25, 3.75, .25, .25))
+            hair=cell(2, 3), hand=cell(3.5, 3.5, .5, .25), white=cell(3.8, 3.8, .1, .1), wood=cell(3, 3.5, .25, .25), food=cell(3.25, 3.5, .25, .25), glass=cell(3, 3.75, .25, .25), dark=cell(3.25, 3.75, .25, .25), stick=cell(3, 3.5, .25, .25))
 for i in range(8): TILE[f'eye{i}'] = cell((i % 4) * .5, 3 + (i // 4) * .5, .5, .5)
 for i in range(4): TILE[f'mouth{i}'] = cell(3 + (i % 2) * .5, 3 + (i // 2) * .25, .5, .25)
 
@@ -235,14 +235,14 @@ def skirt(p, lo, tile, kind, y1, wide):
     ys = np.linspace(y1, .90, 5 if lo else 7); f = (ys[-1] - ys) / (ys[-1] - y1); base = grow(TORSO['f'], np.maximum(ys, .86)); n = 10 if lo else 20; a = np.linspace(0, TAU, n + 1); R = np.stack([ring((0, y, 0), w + .012 + (wide - .125) * t ** .8, fr + .012 + (wide - .11) * t ** .8, b - .012 - (wide - .12) * t ** .8, n, 2.05) * (1 + .035 * t * np.cos(a * n / 2 * .5)[:, None] * A(1, 0, 1)) for y, t, (w, fr, b) in zip(ys, f, base)]); q = R[:1] * A(.94, 1, .94) + A(0, .02, 0); V, F, u, v = loft(np.concatenate([q, R])); p.add(V, F, TILE[tile](u, np.clip(1 - v, 0, 1)), w_skirt, kind)
 def legs(who, kind, lo):
     p = Part(); m = who == 'm'; seg = 6 if lo else 10; to = .105 if kind == 'long' else .40 if kind == 'short' else .60; T = [(1.00, .110 if m else .092, .088 if m else .074, -.084 if m else -.074), (.920, .114 if m else .104, .088 if m else .080, -.090), (.860, .121, .087, -.100), (.800, .119, .082, -.098), (.765, .098, .066, -.086)]
-    if kind != 'bare':
+    if kind not in ('bare', 'nude'):
         V, F, u, v = loft(np.stack([ring((0, y, 0), w, f, b, 9 if lo else 14, 2.3) for y, w, f, b in T[::-1]]), (True, False)); p.add(V, F, TILE['legs'](u, .22 - v * .2), lambda V: (lambda k: {'hips': k, 'thl': (1 - k) * step(-.03, .03, V[:, 0]), 'thr': (1 - k) * step(.03, -.03, V[:, 0])})(step(.75, .83, V[:, 1])), 'legs')
     for s, q in (('l', 1), ('r', -1)):
         M = A(q, 1, 1); ys = np.array([.845, .80, .70, .58, .50, .458, .41, .30, .19, .075]) if not lo else np.array([.845, .72, .52, .458, .39, .22, .075]); C = np.stack([np.interp(-ys, [-.845, -.458, -.086], [a[i] for a in (H0 - A(.012, 0, 0), K0, F0 + A(0, 0, .006))]) for i in range(3)], -1) * M
         fat = 1.08 if m else 1.; r = np.interp(-ys, [-.845, -.70, -.50, -.458, -.36, -.19, -.075], A(.070, .068, .053, .050, .050, .043, .043)) * fat
-        if kind == 'bare' or to > .2: # skin under shorts or a skirt
+        if kind in ('bare', 'nude') or to > .2: # skin under shorts or a skirt
             i = ys <= to + .12; V, F, u, v = loft(tube(C[i], np.interp(-ys[i], [-.70, -.50, -.458, -.34, -.075], A(.056, .044, .040, .042, .025)), seg)); F = F[:, ::-1] if flipped(V, F, C[i]) else F; p.add(V, F, np.tile(TILE['white'](.5, .5), (len(V), 1)), w_leg(s), 'skin', 'skin')
-        if kind != 'bare': i = ys > to + .01; P = np.r_[C[i], [A(*[np.interp(-to, -ys, C[:, j]) for j in range(3)])]] if kind != 'long' else C; rr = np.r_[r[i], [np.interp(-to, -ys, r) * 1.12]] if kind != 'long' else r; R = tube(P, rr, seg); e = P[-1] + (R[-1:] - P[-1]) * .8 + A(0, .012, 0); V, F, u, v = loft(np.concatenate([R, e])); F = F[:, ::-1] if flipped(V, F, P) else F; p.add(V, F, TILE['legs'](u, .22 + (.845 - V[:, 1]) / .80 * .76), w_leg(s), 'legs')
+        if kind not in ('bare', 'nude'): i = ys > to + .01; P = np.r_[C[i], [A(*[np.interp(-to, -ys, C[:, j]) for j in range(3)])]] if kind != 'long' else C; rr = np.r_[r[i], [np.interp(-to, -ys, r) * 1.12]] if kind != 'long' else r; R = tube(P, rr, seg); e = P[-1] + (R[-1:] - P[-1]) * .8 + A(0, .012, 0); V, F, u, v = loft(np.concatenate([R, e])); F = F[:, ::-1] if flipped(V, F, P) else F; p.add(V, F, TILE['legs'](u, .22 + (.845 - V[:, 1]) / .80 * .76), w_leg(s), 'legs')
         # shoe: from heel to toe
         o = F0 * M; zs = [(-.052, .024, .062), (-.030, .034, .092), (.010, .036, .090), (.055, .039, .060), (.100, .037, .046), (.128, .022, .036)]; zs = zs if not lo else zs[::2] + zs[-1:]; G = np.stack([np.stack([np.stack([o[0] + q * .004 + math.sin(a) * w, .004 + h * .5 + (math.copysign(abs(math.cos(a)) ** .7, math.cos(a))) * h * .5, o[2] + z]) for a in np.linspace(0, TAU, (5 if lo else 8) + 1)]) for z, w, h in zs]); V, F, u, v = loft(G, (True, True)); P = np.array([o + A(0, -.045, -.05), o + A(0, -.05, .13)]); F = F[:, ::-1] if flipped(V, F, P) else F; p.add(V, F, np.where((V[:, 1] < .018)[:, None], TILE['white'](.5, .5), TILE['white'](.5, .5)), only('ft' + s), 'shoes')
     if kind == 'bare': skirt(p, lo, 'legs', 'legs', .545, .165)
@@ -254,21 +254,30 @@ def apron(lo):
 def toque(lo):
     p = Part(); n = 10 if lo else 18; a = np.linspace(0, TAU, n + 1); R = [ring((0, y, z), w, w * 1.05, -w * 1.05, n, 2) for y, z, w in ((1.475, -.012, .121), (1.555, -.020, .119), (1.60, -.026, .136), (1.655, -.034, .142), (1.69, -.036, .118), (1.70, -.036, .05))]; R = [r_ if i < 2 else r_ * A(1, 1, 1) + (r_ - r_.mean(0)) * (.035 * np.cos(a * n / 2))[:, None] for i, r_ in enumerate(R)]; V, F, u, v = loft(np.stack(R), (False, True)); p.add(V, F, np.tile(TILE['white'](.5, .5), (len(V), 1)), only('head'), 'own'); return p
 
-# ------------------------------------------------------------------ what they hold. pr and pl: the middle of the fist; the hand lies along D, its palm looks at n0
+# ------------------------------------------------------------------ what they hold. pr, gl (right) and pl (left): the middle of the fist. At rest the fingers
+# point along D, the thumb to +z and the palm looks at PALM: a glass stands along the thumb, a bowl and a tray lie on the palm, sticks hang down.
+PALM = A(-.766, -.643, 0)
+THINGS = ('sticks', 'fork', 'glass', 'cup', 'bowl', 'tray', 'plate', 'bat', 'pan', 'towel')
 def thing(name, lo):
-    p = Part(); seg = 6 if lo else 12; bone = 'pl' if name in ('tray', 'bowl') else 'pr'; o = A(0, 0, 0); at = BONES[B[bone]][2]; one = lambda V: np.tile(TILE[one.t](.5, .5), (len(V), 1)); one.t = 'white'
-    def lathe(prof, tile, kind='own', made='cloth', c=o): R = np.stack([ring((c[0], c[1] + y, c[2]), r, r, -r, seg, 2) for y, r in prof]); V, F, u, v = loft(R); one.t = tile; p.add(V + at, F, one(V), only(bone), kind, made)
-    if name == 'sticks':
-        for k in (-1, 1): V, F, u, v = loft(tube(np.array([A(.0035 * k, .085, 0), A(.004 * k, -.02, 0), A(.0015 * k, -.125, 0)]), A(.0034, .0032, .0018), 4), (True, True)); one.t = 'wood'; p.add(V + at, F, one(V), only(bone), 'own')
-    if name == 'fork':
-        V, F, u, v = loft(tube(np.array([A(0, .07, 0), A(0, -.02, 0), A(0, -.075, .003)]), A(.0042, .003, .0026), 4), (True, True)); one.t = 'glass'; p.add(V + at, F, one(V), only(bone), 'own', 'shine')
-        P = np.array([(-.010, -.072, .003), (.010, -.072, .003), (-.0095, -.120, .008), (.0095, -.120, .008)]); p.add(np.r_[P, P] + at, [(0, 2, 1), (1, 2, 3), (4, 5, 6), (5, 7, 6)], one(np.r_[P, P]), only(bone), 'own', 'shine')
-    if name == 'glass': lathe([(-.045, .001), (-.045, .026), (.050, .031), (.050, .028), (.030, .027), (.028, .001)], 'glass', made='shine'); lathe([(-.040, .0265), (.022, .0300)], 'food', c=A(0, 0, 0))
+    p = Part(); seg = 6 if lo else 12; bone = {'tray': 'pl', 'bowl': 'pl', 'glass': 'gl', 'cup': 'gl', 'plate': 'dish'}.get(name, 'pr'); at = BONES[B[bone]][2].copy(); X, Y, Z_ = np.eye(3)
+    if bone == 'gl': X, Y, Z_ = A(1, 0, 0), A(0, 0, 1), A(0, -1, 0); at = at + mir(PALM) * .042
+    if bone == 'pl': Y = PALM; Z_ = A(0, 0, 1); X = np.cross(Y, Z_); at = at + PALM * .030
+    turn = lambda V: at + V @ np.stack([X, Y, Z_])
+    def put(V, F, tile, made='cloth', kind='own'): p.add(turn(np.asarray(V, float)), F, np.tile(TILE[tile](.5, .5), (len(V), 1)), only(bone), kind, made)
+    def lathe(prof, tile, made='cloth', c=(0, 0, 0), kind='own'): V, F, u, v = loft(np.stack([ring((c[0], c[1] + y, c[2]), r, r, -r, seg, 2) for y, r in prof])); put(V, F, tile, made, kind)
+    def rod(a, b, r, tile, made='cloth', n=4): V, F, u, v = loft(tube(np.array([A(*a), (A(*a) + A(*b)) / 2, A(*b)]), r, n), (True, True)); put(V, F if not flipped(V, F, np.array([A(*a), A(*b)])) else F[:, ::-1], tile, made)
+    if name == 'sticks': [rod((.0035 * k, .085, 0), (.0015 * k, -.125, 0), A(.0034, .0030, .0018), 'wood') for k in (-1, 1)]
+    if name == 'fork': rod((0, .07, 0), (0, -.075, .003), A(.0042, .003, .0026), 'glass', 'shine'); P = [(-.010, -.072, .003), (.010, -.072, .003), (-.0095, -.125, .008), (.0095, -.125, .008)]; put(P + P, [(0, 2, 1), (1, 2, 3), (4, 5, 6), (5, 7, 6)], 'glass', 'shine')
+    if name == 'glass': lathe([(-.050, .001), (-.050, .026), (.050, .031), (.050, .028), (.024, .027), (.022, .001)], 'glass', 'shine'); lathe([(-.044, .0268), (.020, .0303)], 'food')
     if name == 'cup': lathe([(-.030, .001), (-.030, .018), (.0, .030), (.024, .033), (.024, .030), (.008, .026), (.006, .001)], 'white')
-    if name == 'bowl': lathe([(-.018, .001), (-.018, .026), (.010, .052), (.034, .062), (.034, .057), (.016, .048), (.018, .001)], 'white'); lathe([(.020, .049), (.032, .030), (.036, .001)], 'food')
+    if name == 'bowl': lathe([(.0, .001), (.0, .026), (.028, .052), (.052, .062), (.052, .057), (.034, .048), (.036, .001)], 'white'); lathe([(.038, .049), (.050, .030), (.054, .001)], 'white')
     if name == 'tray':
         lathe([(-.004, .001), (-.004, .165), (.012, .178), (.012, .172), (.003, .162), (.003, .001)], 'dark')
-        for x, z, r in ((-.065, .02, .078), (.085, .045, .056), (.05, -.085, .05)): lathe([(.004, .001), (.004, r * .5), (.022 + r * .1, r), (.019 + r * .1, r * .9), (.012, .001)], 'white', c=A(x, 0, z)); lathe([(.014, r * .74), (.030, r * .5), (.038, .001)], 'food', c=A(x, 0, z))
+        for x, z, r in ((-.065, .02, .078), (.085, .045, .056), (.05, -.085, .05)): lathe([(.004, .001), (.004, r * .5), (.022 + r * .1, r), (.019 + r * .1, r * .9), (.012, .001)], 'white', c=(x, 0, z)); lathe([(.014, r * .74), (.030, r * .5), (.038, .001)], 'food', c=(x, 0, z))
+    if name == 'plate': lathe([(0, .001), (0, .062), (.018, .118), (.0165, .108), (.007, .06), (.007, .001)], 'white'); lathe([(.008, .082), (.026, .060), (.038, .026), (.040, .001)], 'food')
+    if name == 'bat': rod((0, 0, -.05), (0, 0, .055), .013, 'stick', n=5); V, F, u, v = loft(np.stack([ring((0, y, .125), .010 * 0 + r * .98, r, -r, seg, 2) for y, r in ((-.007, .001), (-.007, .078), (.007, .078), (.007, .001))])); V = np.c_[V[:, 1], V[:, 0], V[:, 2]] * A(1, 1, 1); q = mir(PALM); W = np.outer(V[:, 0], q) + np.outer(V[:, 1], np.cross(A(0, 0, 1), q)) + np.outer(V[:, 2], A(0, 0, 1)); F = F if (np.cross(W[F[:, 1]] - W[F[:, 0]], W[F[:, 2]] - W[F[:, 0]]) * (W[F].mean(1) - W.mean(0))).sum() > 0 else F[:, ::-1]; put(W, F, 'wood')
+    if name == 'pan': rod((0, 0, -.06), (0, 0, .13), .012, 'stick', n=5); X, Y, Z_ = A(1, 0, 0), A(0, 1, 0), A(0, 0, 1); lathe([(-.045, .001), (-.045, .06), (.010, .150), (.030, .172), (.030, .165), (.008, .142), (-.030, .06), (-.030, .001)], 'dark', c=(0, .01, .29)); lathe([(-.012, .118), (.014, .08), (.024, .001)], 'food', c=(0, .01, .29))
+    if name == 'towel': V = np.array([(-.05, .01, -.05), (.05, .01, -.05), (-.05, -.12, -.03), (.05, -.14, -.03), (-.05, .01, .05), (.05, .01, .05), (-.05, -.13, .04), (.05, -.11, .04)]); put(V, [(0, 1, 2), (1, 3, 2), (4, 6, 5), (5, 6, 7), (0, 4, 1), (1, 4, 5), (0, 2, 4), (4, 2, 6), (1, 5, 3), (5, 7, 3)], 'white')
     return p
 
 # ------------------------------------------------------------------ shade: how much of the sky a point sees, with the others on
@@ -293,21 +302,21 @@ def build():
         for w in 'fm':
             for k in ('tee', 'shirt', 'rolled', 'knit', 'hood', 'dress', 'chef'):
                 if (w, k) not in (('m', 'dress'), ('f', 'chef')): L[f'{k}_{w}{e}'] = top(w, k, lo).done()
-            for k in ('long', 'short', 'bare'):
-                if (w, k) != ('m', 'bare'): L[f'{k}_{w}{e}'] = legs(w, k, lo).done()
+            for k in ('long', 'short', 'bare', 'nude'):
+                if (w, k) not in (('m', 'bare'), ('m', 'nude')): L[f'{k}_{w}{e}'] = legs(w, k, lo).done()
             L[f'arms_{w}{e}'] = arms(w, lo, .10).done(); L[f'hands_{w}{e}'] = arms(w, lo, .36).done()
-        for t in ('sticks', 'fork', 'glass', 'cup', 'bowl', 'tray'): L[f'{t}{e}'] = thing(t, lo).done()
+        for t in THINGS: L[f'{t}{e}'] = thing(t, lo).done()
     out = []; hull = {w: [L[f'head_{w}'], L[f'long_{"f" if w == "k" else w}'], L[f'tee_{"f" if w == "k" else w}'], L[f'arms_{"f" if w == "k" else w}']] for w in 'fmk'}
     for n, P in L.items():
-        base = n.rstrip('~'); w = base[-1] if base[-2:-1] == '_' else {'short': 'm', 'crop': 'm', 'messy': 'm', 'grey': 'm', 'bald': 'm', 'pigs': 'k', 'bowl': 'k'}.get(base[5:], 'm' if base in ('beard', 'apron', 'toque') else 'f'); flat = base.startswith('look') or base in ('sticks', 'fork', 'glass', 'cup', 'bowl', 'tray', 'glasses')
-        o = [q for q in hull[w]]; own = {'head': 0, 'long': 1, 'short': 1, 'bare': 1, 'arms': 3, 'hands': 3}.get(base.split('_')[0], None if base.split('_')[0] in ('hair', 'scarf', 'beard', 'apron', 'toque') else 2)
+        base = n.rstrip('~'); w = base[-1] if base[-2:-1] == '_' else {'short': 'm', 'crop': 'm', 'messy': 'm', 'grey': 'm', 'bald': 'm', 'pigs': 'k', 'bowl': 'k'}.get(base[5:], 'm' if base in ('beard', 'apron', 'toque') else 'f'); flat = base.startswith('look') or base in THINGS + ('glasses',)
+        o = [q for q in hull[w]]; own = {'head': 0, 'long': 1, 'short': 1, 'bare': 1, 'nude': 1, 'arms': 3, 'hands': 3}.get(base.split('_')[0], None if base.split('_')[0] in ('hair', 'scarf', 'beard', 'apron', 'toque') else 2)
         if own is not None: o[own] = P
         else: o = o + [P]
         if base.startswith('head'): o.append(L['hair_pixie' if w == 'f' else 'hair_crop' if w == 'm' else 'hair_bowl'])
         V, F, U, K, M, W, N = P; C = np.ones(len(V)) if flat else shade(P, o)
         if base.startswith('head'): C = np.maximum(C, .82) * step(1.17, 1.26, V[:, 1]) + C * (1 - step(1.17, 1.26, V[:, 1]))
         i = np.argsort(-W, 1)[:, :4]; w4 = np.take_along_axis(W, i, 1); w4[w4 < .02] = 0; out.append(dict(name=n, V=V, N=N, U=U, F=F, J=i * (w4 > 0), W=w4, C=np.c_[C, K / 255, np.zeros(len(V)), M]))
-    os.makedirs(DST, exist_ok=True); print('triangles', {k: len(v[1]) for k, v in L.items()})
+    os.makedirs(DST, exist_ok=True); print('triangles', {k: len(v[1]) for k, v in L.items()} if '-v' in sys.argv else len(L))
     pack(out, dict(bones=[[n, p, *np.round(q, 5).tolist()] for n, p, q in BONES]), f'{DST}/crowd.pack')
 
 # ------------------------------------------------------------------ the painted sheet, four times as large and then made small

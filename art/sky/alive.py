@@ -1,7 +1,7 @@
 """ECHO ISLES - small life and small things to find: sparrows, butterflies, dragonflies, a hare, a heron, a cat, a tortoise with a present,
 a kite, chimes, lanterns, drums, a telescope, porcelain spoons, paper boats, a heap of leaves.
 
-    <python with bpy numpy scipy pillow> alive.py [picture.jpg]     -> web/sky/assets/alive.pack and alive.webp (phone.py makes the small sheet)
+    <python with bpy numpy scipy pillow> alive.py [picture.jpg]     -> web/sky/assets/alive.pack, alive.webp and alive_s.webp (half the size, for phones)
 An animal is a few round shapes that flow into each other (a distance field), made into one skin and then into as few triangles as it can bear.
 Every point may hang on one hinge: a place, an axis and a channel. alive.js gives every animal four numbers and the graphics card bends it:
 a wing, a neck, a leg, a tail. Channels 0-3 turn (radians x weight), 4-7 slide along the axis (metres x weight). Metres; the nose looks to +z.
@@ -339,5 +339,6 @@ def heap(): # a heap of fallen leaves, 1.3 wide
 
 if __name__ == '__main__':
     im = sheet(); im.save(f'{DST}/alive.webp', quality=84, method=6, exact=True); print('picture', os.path.getsize(f'{DST}/alive.webp'))
+    Image.merge('RGBA', [c.resize((S * 2, S * 2), Image.LANCZOS) for c in im.split()]).save(f'{DST}/alive_s.webp', quality=86, method=6, exact=True, alpha_quality=92)
     L = [sparrow(), sparrow(True), butterfly(0), butterfly(1), butterfly(2), dragonfly(), hare(), heron(), heron(True), cat(), tortoise(), present(), kite(), string(), chime(), gate(), lamp(), drum(), scope(), spoon(), boat(), heap()]
     pack([p for p, _ in L], {'alive': 1, 'hinges': {p['name']: h for p, h in L}}, f'{DST}/alive.pack'); print('all', sum(len(p['F']) for p, _ in L), 'triangles', os.path.getsize(f'{DST}/alive.pack'), 'bytes')

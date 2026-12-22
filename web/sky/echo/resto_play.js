@@ -94,9 +94,10 @@ function bendTo(F) { return by => { // on top of the clip, for this picture
 export const DISHES = { noodles: ['Bami', '炒面'], curry: ['Curry', '咖喱'], rice: ['Nasi', '炒饭'], babi: ['Babi pangang', '脆皮烤肉'], scampi: ['Scampi', '大虾'], dumplings: ['Dumplings', '饺子'], soup: ['Soep', '热汤'], duck: ['Pekingeend', '烤鸭'], rolls: ['Loempia', '春卷'] };
 const FOOD = Object.keys(DISHES), SIT = 0.42; // SIT: how high the edge is in the clip 'sit'
 
-export function createRestoPlay({ C, w, cam = null, look, fx, ui, me, p, X, you, input = null, at, plan, yard, inn = null, garden = null, crowd = null, store = null, pack = null, t, sound = null, ...more }) {
+export function createRestoPlay(env) {
+  const { C, w, cam = null, look, fx, ui, me, p, X, you, input = null, at, plan, yard, inn = null, garden = null, crowd = null, store = null, pack = null, t } = env;
   const say = (k, o, icon) => ui.say(t('resto.' + k, o), { icon, ms: 2600 }), told = new Set(), once = (k, icon) => { if (!told.has(k)) { told.add(k); say(k, null, icon); } };
-  const S = sound || createRestoSound(more.audio, { plan, yard }), P = { ...yard.PLAY }, co = cos(at.yaw), si = sin(at.yaw), R = Math.random;
+  const S = env.sound || createRestoSound(() => env.audio, { plan, yard }), P = { ...yard.PLAY }, co = cos(at.yaw), si = sin(at.yaw), R = Math.random;
   const world = (x, y, z, o = {}) => { o.x = at.x + x * co + z * si; o.y = at.y + y; o.z = at.z - x * si + z * co; return o; }, site = { x: 0, y: 0, z: 0 };
   const here = () => { const x = me.x - at.x, z = me.z - at.z; site.x = x * co - z * si; site.z = x * si + z * co; site.y = me.y - at.y; return site; };
   const ahead = (q, f, s = 0) => [q[0] + sin(q[2]) * f + cos(q[2]) * s, q[1] + cos(q[2]) * f - sin(q[2]) * s]; // f metres before it, s to its left
