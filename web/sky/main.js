@@ -118,7 +118,7 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
     if (timed) { newBest = save.ran(time); if (newBest) { G.rec.push(snap(p)); save.keepGhost(G.rec); } } else save.ringed(); save.found([], G.lights);
     ui.showEnd({ time, best: newBest ? was : save.best, newBest: newBest && !!was, medal: timed ? medalOf(time, medals) : null, next: timed ? nextMedal(time, medals) : null, lanterns: G.lights, allLanterns: C.lanterns.length, gems: G.gems, allGems: C.gems.length });
     C.finish = over; if (timed) G.time = time; tell(null); ui.cloud(false); input.detach(); ui.show('gong'); const g = w.parts.gong || { x: goal.x + goal.fx * 3, y: goal.y, z: goal.z + goal.fz * 3, yaw: 0, s: 1 }, x = g.x + Math.sin(g.yaw) * 0.95 - Math.cos(g.yaw) * 0.2, z = g.z + Math.cos(g.yaw) * 0.95 + Math.sin(g.yaw) * 0.2;
-    at.x = p.x; at.y = p.y; at.z = p.z; at.yaw = p.yaw; G.bow = { t: 0, x0: at.x, z0: at.z, y0: at.y, x, z, yaw0: at.yaw, yaw1: g.yaw + Math.PI, T: Math.max(0.35, Math.min(1.5, Math.hypot(x - at.x, z - at.z) / 5.2)), e, g, hit: false, man: { ...newRunner('bow') } }; cam.glide(1.9);
+    at.x = p.x; at.y = p.y; at.z = p.z; at.yaw = p.yaw; G.bow = { t: 0, x0: at.x, z0: at.z, y0: at.y, x, z, yaw0: at.yaw, yaw1: g.yaw + Math.PI, T: Math.max(0.35, Math.min(1.9, Math.hypot(x - at.x, z - at.z) / 4)), e, g, hit: false, man: { ...newRunner('bow') } }; cam.glide(Math.max(1.4, Math.min(1.9, G.bow.T))); // the lens arrives with you, so you never walk out of the picture
   }
   // the last steps to the gong are for the eye only: the rules are done with you
   function bow(dt) {

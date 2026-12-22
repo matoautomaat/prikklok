@@ -135,7 +135,7 @@ export function makeCourse({ level = 2 } = {}) {
   falls(-12, 0, -134.6, 2.2, 1.5, 0.35); falls(-21, 1.45, -139.6, 2.2, 1.6, -0.3); falls(-11.4, 2.9, -144.4, 2.4, 3, 0.5);
   water(-12.7, 0.03, -136.2, [[0, 0, 1.7]]); water(-20.4, 1.48, -141.2, [[0, 0, 1.7]]); water(-12.3, 2.93, -146, [[0, 0, 1.8]]); // what feeds them: ankle deep, you can walk through it
   // behind the great fall is a cave with a golden dumpling: look for the light
-  bite(F, -6, -142, -6, -150.4, 2.1); land({ x: -6, y: 4.38, z: -148.6, h: 1.5, blobs: [[0, 0, 3.4], [0, -1.2, 3]], ragged: 0.25, flat: true });
+  bite(F, -6, -142, -6, -150.4, 2.1); land({ x: -7.4, y: -1.78, z: -149.4, h: 1.6, blobs: [[0, 0, 3.2], [2.6, -0.6, 2.8]], ragged: 0.2, flat: true }); /* closes the gap along the wall of the cave */ land({ x: -6, y: 4.38, z: -148.6, h: 1.5, blobs: [[0, 0, 3.4], [0, -1.2, 3]], ragged: 0.25, flat: true });
   water(-6, -1.62, -143.4, [[0, 0, 4]]); water(-6, 4.42, -147.7, [[0, 0, 2.6], [0.5, -2, 1.7]]); falls(-6, 4.4, -145.2, 4.6, 6.1); gem(-6, -1.4, -150.6); line(3, u => [-6, E.top(-6, -140.4 - u * 7.5), -140.4 - u * 7.5]);
   // steam in the middle (balanced)
   put('vent', 0.4, -1.1, -141.6); K.lift(0.4, -141.6, 1.45, -1.3, 5.2, { v: 9, period: lv(0, 3.4, 3), on: lv(1, 2.3, 1.7) }); line(4, u => [0.4, -0.4 + u * 5.4 + Math.max(0, u - 0.7) * 3, -141.6 - Math.max(0, u - 0.7) * 5]);
