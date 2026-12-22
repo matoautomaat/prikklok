@@ -1,4 +1,4 @@
-const R=g.w.renderer.info.render, rows=[], T=[]; const fr=()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+const R=g.w.renderer.info.render, rows=[], T=[]; const fr=async()=>{ g.w.look.render(0.001); };
 let nat=null; g.w.scene.traverse(o=>{ if(o.name==='nature') nat=o; }); for(const o of nat.children) T.push(o); const herd=[]; g.w.scene.traverse(o=>{ if(o.name==='herd') herd.push(o); }); T.push(herd);
 const L=g.w.scene.children.filter(o=>o.isDirectionalLight||o.isLight&&o.castShadow); 
 await fr(); const base=[R.calls,R.triangles];

@@ -7,8 +7,8 @@ from parts import fix
 H_.FACE['xin']=xin_face.F
 raw_head=H_.head
 def head(who):
-    """his nose as small as those of the others: a good part of what sticks out goes"""
-    th,ph,r,C,T=raw_head(who); TH,PH=np.meshgrid(th,ph); n=np.exp(-(TH/.30)**2-((PH+.27)/.24)**2); return th,ph,r*(1-.50*n)+H_.smooth2(r,11)*.50*n,C,T
+    """his nose as small as those of the others: a part of what sticks out goes"""
+    th,ph,r,C,T=raw_head(who); TH,PH=np.meshgrid(th,ph); n=np.exp(-(TH/.30)**2-((PH+.27)/.24)**2); return th,ph,r*(1-.36*n)+H_.smooth2(r,11)*.36*n,C,T
 H_.head=head
 TOP=.835                                  # up to here the skin is neck and chest, above it a clean head takes over
 def ring(lo=False):
@@ -37,6 +37,7 @@ def parts():
         else: W=np.zeros((len(W0),len(NAMES)),'f4'); W[:,IX['head']]=1
         X=carry('xin',W0,W)
         if n in ('head','hair'): X=tall(X)
+        if n=='hair': q=X[h].mean(1); h=h[~((q[:,1]<1.392)&(q[:,1]>1.27)&(q[:,2]>-.012)&(q[:,2]<.075)&(np.abs(q[:,0])>.06))]                     # crumbs of hair before the ear
         if n=='body': W=thumb(W,X)
         out.update({n+'_R':W0,n+'_V':X,n+'_F':h,n+'_W':W,n+'_L':l})
     np.savez('xin_rig.npz',names=names,**out); return out

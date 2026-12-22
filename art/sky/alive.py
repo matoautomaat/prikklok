@@ -20,7 +20,7 @@ smooth = lambda x, a, b: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, 
 unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
 
 # ------------------------------------------------------------------ the picture: 6 x 4 cells of 256; on the right the coats of the animals, painted by skin()
-S = 256; GRID = np.array([6, 4]); COAT = dict(cat=(4, 0, 2), hare=(4, 1, 2), heron=(4, 2, 1), heron_fly=(5, 2, 1), bird=(4, 3, 1), bird_fly=(5, 3, 1)); coats = {} # column, row, how many wide
+S = 256; GRID = np.array([6, 4]); COAT = dict(cat=(4, 0, 1), cat_head=(5, 0, 1), hare=(4, 1, 2), heron=(4, 2, 1), heron_fly=(5, 2, 1), bird=(4, 3, 1), bird_fly=(5, 3, 1)); coats = {} # column, row, how many wide
 CELL = {k: (i % 4, i // 4) for i, k in enumerate(['wing_a', 'wing_b', 'wing_c', 'veil', 'fur', 'feather', 'shell', 'china', 'paper', 'kite', 'kite2', 'leaf', 'wood', 'lacquer', 'lamp', 'skin'])}
 def soft(seed, q, n=S): g = np.random.default_rng(seed).random((q, q)); return nd.zoom(np.pad(g, 1, mode='wrap'), n / q, order=3)[int(n / q):int(n / q) + n, int(n / q):int(n / q) + n]
 def strokes(seed, n, long, thin, lo=.80, hi=1.06, down=True): # hair and feathers: many short lines, a little lighter or darker
@@ -290,20 +290,28 @@ def heron(fly=False): # channels: 0 neck, 1 head turns (standing); 0 wings (flyi
         for s in (1, -1): T.tube([(s * .035, .50, -.01), (s * .036, .27, -.025), (s * .036, .015, .01)], [.013, .009, .0075], '#8a7a56', 4, cap=False); [T.tube([(s * .036, .012, .01), (s * .036 + math.sin(a) * .07, .006, .01 + math.cos(a) * .07)], .005, '#8a7a56', 3, cap=False) for a in (-.6, 0, .6, math.pi)]
     return T.done()
 
-def cat(): # curled up on its side; channels: 0 head comes up, 1 the end of the tail, 6 breath
-    T = Thing('cat'); o, w = '#e39a4c', '#fbf3e6'; hh = T.hinge((-.03, .045, .150), (.25, 0, -1), 0); ht = T.hinge((-.165, .035, -.075), (0, 1, 0), 1); br = T.hinge((0, 0, 0), (0, 1, 0), 6)
-    L = [E((.015, .092, -.115), (.105, .092, .105), o), E((.050, .100, .010), (.098, .098, .125), o), E((.012, .086, .115), (.082, .080, .090), o), E((-.085, .082, .150), (.062, .055, .058), o, 0, -.5), E((-.128, .064, .168), (.030, .024, .028), w), K((-.05, .030, .085), (-.150, .024, .110), .030, .024, w), K((-.03, .032, .19), (-.135, .024, .215), .028, .022, o)]
-    tail = [(-.03, .045, -.185), (-.115, .035, -.165), (-.165, .032, -.085), (-.175, .030, .0), (-.150, .030, .055)]; L += [K(a, b, .028 - i * .001, .027 - i * .001, o) for i, (a, b) in enumerate(zip(tail, tail[1:]))]
-    ears = [((-.055, .115, .125), (-.040, .172, .112)), ((-.108, .117, .128), (-.122, .172, .118))]; L += [K(a, b, .024, .005, o) for a, b in ears]
+def cat(): # curled up on its side, without its head; channels: 1 the end of the tail, 6 breath
+    T = Thing('cat'); o, w = '#e39a4c', '#fbf3e6'; ht = T.hinge((-.165, .035, -.075), (0, 1, 0), 1); br = T.hinge((0, 0, 0), (0, 1, 0), 6)
+    L = [E((.015, .092, -.115), (.105, .092, .105), o), E((.050, .100, .010), (.098, .098, .125), o), E((.012, .086, .110), (.080, .078, .082), o), K((-.01, .030, .10), (-.140, .024, .165), .030, .025, w), K((-.01, .032, .17), (-.105, .024, .225), .028, .023, w)]
+    tail = [(-.03, .045, -.185), (-.115, .035, -.165), (-.165, .032, -.085), (-.175, .030, .0), (-.160, .030, .050)]; L += [K(a, b, .028 - i * .001, .027 - i * .001, o) for i, (a, b) in enumerate(zip(tail, tail[1:]))]
     def paint(p, n, c):
-        x, y, z = p.T; a = np.arctan2(x + .05, z); st = smooth(np.sin(a * 11 + 2.2 * np.sin(y * 26)), .15, .6) * smooth(y, .05, .10) * (np.hypot(x + .085, z - .15) > .07); tl = ((x < -.10) & (z < .07)) | (z < -.17) & (y < .07); st = np.where(tl, smooth(np.sin(np.hypot(x, z + .05) * 40 + z * 70), .1, .6), st); hd = np.hypot(x + .085, z - .15) < .068; st = np.where(hd & (y > .10), smooth(np.sin((x + .085) * 210), .2, .7) * .8, st)
-        c = c * (1 - .62 * st[:, None]) + srgb('#b4622a') * .62 * st[:, None]; tip = tl * (z > .02) & (x < -.1); wh = np.maximum(tip.astype(float), smooth(-n[:, 1], .2, .7) * .6); return c * (1 - wh[:, None]) + srgb(w) * wh[:, None]
-    def hang(p):
-        x, y, z = p.T; hd = (np.hypot(x + .092, (y - .10) * .9, z - .152) if False else np.sqrt((x + .092) ** 2 + (y - .10) ** 2 + (z - .152) ** 2)) < .088; hd &= y > .045; tl = (x < -.10) & (z < .08) & (y < .07); return np.where(hd, hh, np.where(tl, ht, br)), np.where(hd, np.maximum(smooth(-x, .015, .055), smooth(y, .115, .13)), np.where(tl, smooth(z, -.10, .05), smooth(y, .05, .19)))
-    skin(T, L, 560, .013, .0085, 'fur', paint, hang, .26)
-    for a, b in ((-.072, .194), (-.132, .176)): # closed eyes: two small bows
-        t = np.linspace(-1, 1, 4); m = np.array([a, .088, b]); T.tube([m + (q * .013, -.004 + .006 * q * q, .004 - .004 * abs(q)) for q in t], .0024, '#4a2a1a', 3, h=hh, w=1., cap=False)
-    T.ball((-.112, .076, .203), (.007, .005, .005), '#d9786a', 5, 3, hh, 1.); return T.done()
+        x, y, z = p.T; a = np.arctan2(x + .05, z); st = smooth(np.sin(a * 11 + 2.2 * np.sin(y * 26)), .15, .6) * smooth(y, .05, .10); tl = ((x < -.10) & (z < .07)) | (z < -.17) & (y < .07); st = np.where(tl, smooth(np.sin(np.hypot(x, z + .05) * 40 + z * 70), .1, .6), st)
+        c = c * (1 - .62 * st[:, None]) + srgb('#b4622a') * .62 * st[:, None]; wh = np.maximum((tl & (z > .015) & (x < -.1)).astype(float), smooth(-n[:, 1], .2, .7) * .6); return c * (1 - wh[:, None]) + srgb(w) * wh[:, None]
+    def hang(p): x, y, z = p.T; tl = (x < -.10) & (z < .08) & (y < .07); return np.where(tl, ht, br), np.where(tl, smooth(z, -.10, .05), smooth(y, .05, .19))
+    skin(T, L, 430, .013, .0085, 'fur', paint, hang, .26); return T.done()
+def cat_head(): # it hangs on its neck and looks to +z; channels: 4 the closed eyes go in, 5 the open ones come out, 2 ears
+    T = Thing('cat_head'); o, w = '#e39a4c', '#fbf3e6'; shut = T.hinge((0, 0, 0), (0, 0, -1), 4); open_ = T.hinge((0, 0, 0), (0, 0, 1), 5)
+    L = [K((0, -.012, -.035), (0, .010, .030), .050, .046, o), E((0, .024, .055), (.063, .054, .056), o), E((.026, .008, .088), (.026, .022, .024), w), E((-.026, .008, .088), (.026, .022, .024), w), E((0, .015, .102), (.017, .013, .016), w), E((0, -.012, .080), (.030, .020, .026), w)] + sides(lambda q: K((q * .035, .056, .045), (q * .050, .112, .038), .024, .005, o, (2, .55)))
+    def paint(p, n, c):
+        x, y, z = p.T; st = smooth(np.sin(np.abs(x) * 230 + 1.4), .2, .7) * smooth(y, .045, .06) * smooth(n[:, 1], -.1, .3) * (y < .085); ck = smooth(np.sin(y * 210 + np.abs(x) * 60), .2, .7) * smooth(np.abs(x), .040, .050) * (y < .05) * (z < .085); st = np.maximum(st, ck); c = c * (1 - .62 * st[:, None]) + srgb('#a85724') * .62 * st[:, None]
+        inn = (y > .070) * smooth(n[:, 2], .35, .7) * smooth(np.abs(np.abs(x) - .042 - (y - .06) * .15), .015, .006); c = c * (1 - inn[:, None]) + srgb('#eeb09a') * inn[:, None]; bl = smooth(np.abs(x), .012, .004) * (y > .012) * (y < .05) * (n[:, 2] > .3); c = c * (1 - .8 * bl[:, None]) + srgb(w) * .8 * bl[:, None]
+        dot = (np.hypot((np.abs(x) - .026) % .011 - .0055, (y - .004) % .010 - .005) < .0017) * (np.abs(np.abs(x) - .030) < .014) * (np.abs(y - .008) < .012) * (z > .09); return c * (1 - .6 * dot[:, None]) + srgb('#7a4a30') * .6 * dot[:, None]
+    skin(T, L, 330, .010, .0042, 'fur', paint, None, .22)
+    for q in (1, -1):
+        t = np.linspace(-1, 1, 5); m = np.array([q * .029, .034, .1045]); T.tube([m + (a * .0135, -.0045 + .006 * a * a, -.0052 * a * a - .003 * a * q) for a in t], .0021, '#4a2a1a', 3, h=shut, w=1., cap=False)
+        e = np.array([q * .029, .035, .092]); T.ball(e, (.0145, .0135, .0135), '#8fbf4a', 8, 5, open_, 1.); T.ball(e + [q * .0012, 0, .0085], (.0062, .0112, .0060), '#17120f', 6, 4, open_, 1.); T.ball(e + [q * .0012 + .004, .005, .0132], .0026, '#ffffff', 4, 2, open_, 1.)
+        for i in (-1, 0, 1): T.tube([(q * .034, .006 + i * .005, .108), (q * .085, .010 + i * .016, .100)], [.0009, 0], '#fff8ea', 3, cap=False)
+    T.ball((0, .021, .1175), (.0068, .0048, .0045), '#d9786a', 6, 3); T.tube([(-.010, .002, .1165), (-.004, .006, .1185), (0, .010, .119), (.004, .006, .1185), (.010, .002, .1165)], .0011, '#7a4a30', 3, cap=False); return T.done()
 
 def tortoise(): # channels: 0 legs, 5 the head comes out
     T = Thing('tortoise'); s_, l_ = '#8f8a58', '#a9a26a'; leg = [T.hinge((q * .10, .07, z), (1, 0, 0), 0) for q in (1, -1) for z in (.10, -.10)]; hd = T.hinge((0, .07, .15), (0, .25, 1), 5)
@@ -379,6 +387,6 @@ def stump(): # an old tree stump with a cushion: here the cat sleeps. The cushio
 def leaf(): T = Thing('leaf'); T.plate([[(-.085, .012, -.085), (0, 0, -.085), (.085, .012, -.085)], [(-.085, .012, .085), (0, 0, .085), (.085, .012, .085)]], 'leaf', [[(0, 0), (.5, 0), (1, 0)], [(0, 1), (.5, 1), (1, 1)]]); return T.done()
 
 if __name__ == '__main__':
-    L = [sparrow(), sparrow(True), butterfly(0), butterfly(1), butterfly(2), dragonfly(), hare(), heron(), heron(True), cat(), tortoise(), present(), kite(), string(), chime(), gate(), lamp(), drum(), scope(), spoon(), boat(), heap(), leaf(), stump()]
+    L = [sparrow(), sparrow(True), butterfly(0), butterfly(1), butterfly(2), dragonfly(), hare(), heron(), heron(True), cat(), cat_head(), tortoise(), present(), kite(), string(), chime(), gate(), lamp(), drum(), scope(), spoon(), boat(), heap(), leaf(), stump()]
     im = sheet(); im.save(f'{DST}/alive.webp', quality=84, method=6, exact=True); Image.merge('RGBA', [c.resize((960, 640), Image.LANCZOS) for c in im.split()]).save(f'{DST}/alive_s.webp', quality=86, method=6, exact=True, alpha_quality=92); print('pictures', *[os.path.getsize(f'{DST}/alive{k}.webp') for k in ('', '_s')])
     pack([p for p, _ in L], {'alive': 1, 'hinges': {p['name']: h for p, h in L}}, f'{DST}/alive.pack'); print('all', sum(len(p['F']) for p, _ in L), 'triangles', os.path.getsize(f'{DST}/alive.pack'), 'bytes')

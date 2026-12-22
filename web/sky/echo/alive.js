@@ -210,9 +210,11 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
   // ============================================================ round the restaurant
   if (at) {
     part('cat', () => { // it sleeps on its cushion in the sun. Stroke it three times
-      const [x, y, z, yaw] = YARD.cat, q = yard(x, y, z), b = body('cat', { x: q.x, y: q.y, z: q.z, yaw: yaw + at.yaw, s: 1.12 }), seat = body('stump', { x: q.x, y: at.y, z: q.z, yaw: 0.6 }); let up = 0, love = 0, n = 0, wait = 0;
-      return { b, tick() { const v = to(b.x, b.z) < SLEEP; show(b, v); show(seat, v); if (v) put(seat); }, update(dt) {
-        if (!b.on) return; const d = to(b.x, b.z); love = Math.max(0, love - dt); wait -= dt; up += ((d < 2.6 ? 0.45 : 0) + (love > 0 ? 0.3 : 0) - up) * Math.min(1, dt * 2.2); b.q[0] = up; b.q[1] = 0.32 * Math.sin(T * (love > 0 ? 3.4 : 0.8)) + (d < 2.6 ? 0.25 : 0); b.q[2] = 0.010 * Math.sin(T * (love > 0 ? 3 : 1.7)) + (love > 0 ? 0.002 * Math.sin(T * 60) : 0); put(b); shade(seat, 0.62, 0.45);
+      const [x, y, z, yaw] = YARD.cat, q = yard(x, y, z), b = body('cat', { x: q.x, y: q.y, z: q.z, yaw: yaw + at.yaw, s: 1.12 }), head = body('cat_head', { s: 1.12 }), seat = body('stump', { x: q.x, y: at.y, z: q.z, yaw: 0.6 }), c = Math.cos(b.yaw) * b.s, s = Math.sin(b.yaw) * b.s; let up = 0, eyes = 0, side = 0, love = 0, n = 0, wait = 0;
+      return { b, tick() { const v = to(b.x, b.z) < SLEEP; show(b, v); show(head, v); show(seat, v); if (v) put(seat); }, update(dt) {
+        if (!b.on) return; const d = to(b.x, b.z); love = Math.max(0, love - dt); wait -= dt; up += ((d < 3 ? 1 : 0) - up) * Math.min(1, dt * 1.8); eyes += ((up > 0.6 && love <= 0 && T % 4.3 > 0.16 ? 1 : 0) - eyes) * Math.min(1, dt * 14); // it looks up; stroked, it closes its eyes again
+        const purr = love > 0 ? 0.002 * Math.sin(T * 60) : 0; b.q[1] = 0.32 * Math.sin(T * (love > 0 ? 3.4 : 0.8)) + 0.25 * up; b.q[2] = 0.010 * Math.sin(T * (love > 0 ? 3 : 1.7)) + purr; put(b);
+        side += (clamp(wrap(Math.atan2(me.x - b.x, me.z - b.z) - b.yaw), -1.5, 0.5) * up - 0.65 * (1 - up) - side) * Math.min(1, dt * 2.5); const hx = -0.055, hy = 0.082 + 0.055 * up + purr, hz = 0.135; head.x = b.x + hx * c + hz * s; head.z = b.z - hx * s + hz * c; head.y = b.y + hy * b.s; head.yaw = b.yaw + side; head.pitch = 0.42 - 0.62 * up + (love > 0 ? 0.12 * Math.sin(T * 3) - 0.1 : 0); head.roll = love > 0 ? 0.2 * Math.sin(T * 1.6) : 0.10 * (1 - up); head.q[0] = 0.02 * eyes; head.q[1] = 0.0125 * eyes; put(head); shade(seat, 0.62, 0.45);
         if (d < 1.9 && wait < 0) offer('cat', 'hand', b.x, b.z, d, () => { n++; love = 3.5; wait = 1.6; if (X) X.pet = 1.5; sound('pet'); sound('hum', { vol: 0.5, pitch: 0.7 }); fx?.burst?.('hearts', b.x, b.y + 0.5, b.z); if (n >= 3) { n = 0; found('cat', b.x, b.y + 0.7, b.z); } });
       } };
     });

@@ -53,7 +53,7 @@ const BODY = {
 const BACK = {
   lan: { at: V(-0.155, 0.19, -0.168), dir: V(0.655, -0.755, 0.015).normalize(), turn: 0.4 },
   bo: { at: V(-0.21, 0.09, -0.150), dir: V(0.60, -0.80, -0.03).normalize(), turn: 0.4 },
-  xin: { at: V(-0.165, 0.17, -0.170), dir: V(0.64, -0.768, 0.01).normalize(), turn: 0.4 },
+  xin: { at: V(-0.165, 0.17, -0.152), dir: V(0.64, -0.768, 0.01).normalize(), turn: 0.4 },
 };
 const UP = V(0, 1, 0), HAND = { at: V(...SHAFT.at), q: new Quaternion().setFromUnitVectors(UP, V(...SHAFT.dir).normalize()) };
 for (const b of Object.values(BACK)) b.q = new Quaternion().setFromUnitVectors(UP, b.dir).multiply(new Quaternion().setFromAxisAngle(UP, b.turn));

@@ -6,7 +6,7 @@ from bake import fill, ss, Image
 from PIL import ImageFilter
 H_.FACE['xin']=xin_face.F
 lum=np.array([.3,.59,.11]); SKIN=np.array(xin_face.SKIN,'f4')
-BASE=dict(hair=(38,36,42),skin=xin_face.SKIN,shirt=(58,56,62),vest=(43,41,47),pants=(50,48,54),shoe=(34,31,34),belt=(30,27,29),band=xin_face.SKIN)
+BASE=dict(hair=(40,35,36),skin=xin_face.SKIN,shirt=(62,56,53),vest=(47,42,40),pants=(53,48,46),shoe=(38,32,31),belt=(32,27,26),band=xin_face.SKIN)
 PAL=[{}, dict(shirt=(169,196,220),vest=(124,46,60),pants=(172,128,76),shoe=(78,48,38),belt=(70,44,36)), dict(shirt=(238,232,216),vest=(47,93,80),pants=(104,90,76),shoe=(70,48,38),belt=(64,42,34)),
      dict(shirt=(242,240,236),vest=(52,70,110),pants=(64,68,86),shoe=(58,42,38),belt=(50,38,36)), dict(shirt=(64,62,72),vest=(185,138,74),pants=(56,54,62),shoe=(66,42,34),belt=(56,38,32)), dict(shirt=(217,211,230),vest=(106,90,134),pants=(74,68,86),shoe=(50,40,48),belt=(46,38,44))]
 def bake(lo,S,ssn):
