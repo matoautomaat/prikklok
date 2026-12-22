@@ -3,13 +3,15 @@
 // everything of it leaves the memory. A part that is missing or broken is left out and the rest goes on.
 //
 //   const R = createResto({ W, C, w, me, cam, ui, fx, look, store, lang, t, save, get audio })
-//   R.update(dt, t)   first thing in every picture     R.near     what you can do here, for the button: { d, key, icon, label, use }
-//   R.inside          0..1 how far you are indoors     R.go(where)   put you somewhere (HERE), for the tests     R.part(k)   a part, or null
-//   R.ready           a promise: everything that is near now is there      R.dispose()
+//   R.update(dt)      first thing in every picture     R.near     what you can do here, for the button: { id, d, icon, label, use }
+//   R.inside          0..1 how far you are indoors     R.where(name)  a place to stand (HERE), for the tests     R.part(k)   a part, or null
+//   R.busy, R.hands, R.pose, R.stop, R.view   you play something: see resto_play.js
+//   R.first(p)        you begin right there: everything that belongs there, before the curtain opens      R.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import * as plan from '../places/resto_plan.js';
 import * as yard from '../places/resto_yard.js';
-import { solidsOf, wallsOf, tablesOf } from './resto_solids.js';
+import { SOLIDS as STREET } from '../places/resto_front.js';
+import { solidsOf, wallsOf, roofsOf, tablesOf } from './resto_solids.js';
 import { plainFar, plainIn } from './resto_plain.js';
 
 const { AT, HOUSE, CEIL } = plan, NEAR = 62, CLOSE = 40, AWAY = 115; // metres to the house: the outside comes, the inside comes, everything goes
@@ -17,7 +19,7 @@ const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => new Promis
 // places to stand, in metres of the site: x, z, where you look
 export const HERE = { resto: [7.5, 1.2, -1.571], front: [-2.2, -3.2, 3.1], entry: [-1.4, 1.2, -1.571], south: [-2.4, 4.4, 0], bar: [-8.2, -5.0, 0.2], veranda: [-7.4, 6.9, -1.571], terrace: [-11.4, 10.8, 0.2], pond: [-6.9, 13.4, -0.9], outbar: [-7.4, 13, 1.571], lawn: [-24, 10, -1.571], machines: [5.4, 7.6, 0], bridge: [13, -40, 0], sign: [13, 8, -2.2], back: [-20, -14, 1.2] };
 // part: [file, what makes it, how near, what it needs besides the usual]
-const PARTS = [['house', './resto_house.js', 'createRestoHouse', NEAR], ['garden', './resto_garden.js', 'createRestoGarden', NEAR], ['inn', './resto_in.js', 'createRestoIn', CLOSE], ['crowd', './crowd.js', 'createCrowd', CLOSE], ['sound', './resto_sound.js', 'createRestoSound', CLOSE], ['play', './resto_play.js', 'createRestoPlay', CLOSE]];
+const PARTS = [['house', './resto_house.js', 'createRestoHouse', NEAR], ['garden', './resto_garden.js', 'createRestoGarden', NEAR], ['inn', './resto_in.js', 'createRestoIn', CLOSE], ['crowd', './crowd.js', 'createCrowd', CLOSE], ['play', './resto_play.js', 'createRestoPlay', CLOSE]];
 
 export function createResto(X) {
   const { C, w, me, cam } = X, look = w.look, at = AT, group = new THREE.Group(), P = {}, own = {}, bodies = {}, missing = new Set(), faults = {}, through = { on: false }; group.name = 'resto'; w.scene.add(group);
@@ -32,10 +34,10 @@ export function createResto(X) {
   function soften(n) { for (const s of bodies[n] || []) s.away(); delete bodies[n]; }
 
   // ------------------------------------------------------------ coming and going
-  const needs = n => ({ w, look, at, C, W: X.W, me, cam, fx: X.fx, get audio() { return X.audio; }, ui: X.ui, store: X.store, lang: X.lang, t: X.t, save: X.save, plan, yard, group, ...(n === 'crowd' ? { seats: [...(P.inn?.seats || plan.SEATS), ...(P.garden?.seats || [])], food: (...a) => guard('inn', o => o.food?.(...a)) } : {}), inn: P.inn, garden: P.garden, crowd: P.crowd, house: P.house, sound: P.sound, player: X.p, pose: X.X });
+  const needs = n => ({ w, look, at, C, W: X.W, me, cam, fx: X.fx, get audio() { return X.audio; }, ui: X.ui, store: X.store, lang: X.lang, t: X.t, save: X.save, plan, yard, group, ...(n === 'crowd' ? { seats: [...(P.inn?.seats || plan.SEATS), ...(P.garden?.seats || [])], food: (...a) => guard('inn', o => o.food?.(...a)) } : {}), inn: P.inn, garden: P.garden, crowd: P.crowd, house: P.house, p: X.p, X: X.X, you: X.you, input: X.input, pack: X.pack, faces: X.faces });
   async function bring([n, file, make]) {
     let m; try { m = await import(file); } catch (e) { missing.add(n); if (!/Failed to fetch|Importing|error loading|404/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + n); return; }
-    if (closed || wants > AWAY) return; try { if (m.SOLIDS) harden(n, m.SOLIDS); await frame(); const o = n === 'sound' ? await m[make](X.audio) : await m[make](needs(n)); if (closed || wants > AWAY) { o?.dispose?.(); soften(n); return; } P[n] = o; settle(n, o); } catch (e) { missing.add(n); console.error('sky: ' + n, e); }
+    if (closed || wants > AWAY) return; try { if (m.SOLIDS) harden(n, m.SOLIDS); await frame(); const o = await m[make](needs(n)); if (closed || wants > AWAY) { o?.dispose?.(); soften(n); return; } P[n] = o; settle(n, o); } catch (e) { missing.add(n); console.error('sky: ' + n, e); }
     await frame(); await frame();
   }
   // where it hangs, and a round hole in every wall that comes between you and the lens
@@ -46,10 +48,10 @@ export function createResto(X) {
   }
   let dummy = null; const stand = g => { if (dummy) { dummy.removeFromParent(); dummy.traverse(q => q.geometry?.dispose()); } dummy = g; if (g) { group.add(g); g.visible = shown; } }; // simple tables and walls, as long as there is no inside
   async function fetchAll() {
-    if (!bodies.walls) harden('walls', wallsOf(plan));
-    for (const q of PARTS) { if (closed || P[q[0]] || missing.has(q[0]) || wants > q[3]) continue; await bring(q); if (q[0] === 'inn' && !P.inn && !closed) { harden('inn', tablesOf(plan)); stand(plainIn(look, plan)); } }
+    if (!bodies.walls) { harden('walls', roofsOf(plan)); harden('house', STREET); }
+    for (const q of PARTS) { if (closed || P[q[0]] || missing.has(q[0]) || wants > q[3]) continue; await bring(q); if (q[0] === 'inn' && !P.inn && !closed) { harden('inn', [...wallsOf(plan), ...tablesOf(plan)]); stand(plainIn(look, plan)); } }
   }
-  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); stand(null); missing.clear(); for (const n in faults) delete faults[n]; far.visible = true; shown = false; k = 0; through.on = false; cam.indoors = 0; w.veil = 0; }
+  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); stand(null); missing.clear(); for (const n in faults) delete faults[n]; far.visible = true; shown = false; k = 0; through.on = false; cam.indoors = 0; w.veil = 0; }
   const come = () => { if (!busy && !closed) busy = fetchAll().catch(e => console.error(e)).finally(() => { busy = null; }); return busy; };
 
   // ------------------------------------------------------------ every picture
@@ -62,13 +64,13 @@ export function createResto(X) {
     const goal = room ? 1 : 0; k = clamp(k + Math.sign(goal - k) * Math.min(Math.abs(goal - k), dt / 0.45)); const s = k * k * (3 - 2 * k), see = k > 0 || wants < 13;
     cam.indoors = s; through.on = k > 0.3; w.veil = s; if (see !== shown) { shown = see; guard('inn', o => o.show?.(see)); if (own.inn) own.inn.visible = see; if (dummy) dummy.visible = see; }
     const night = look.U.night.value, e = w.camera; guard('house', o => { o.inside?.(s); o.update?.(dt, e, night); }); guard('garden', o => { o.inside?.(s); o.update?.(dt, e, night); }); 
-    if (shown) guard('inn', o => o.update?.(dt, e, night)); guard('crowd', o => { if (o.group) o.group.visible = wants < 34; o.update?.(dt, me, e, night); }); guard('play', o => o.update?.(dt, t)); guard('sound', o => o.update?.(dt, { room, k: s, away: wants, night, x: q.x, z: q.z }));
+    if (shown) guard('inn', o => o.update?.(dt, e, night)); guard('crowd', o => { if (o.group) o.group.visible = wants < 34; o.update?.(dt, me, e, night); }); guard('play', o => o.update?.(dt, night));
   }
 
   return {
-    update, group, P, part: n => P[n] || null, here: HERE, site, away: () => away(me), get inside() { return k; }, get room() { return room; }, get missing() { return [...missing]; }, get busy() { return !!guard('play', o => o.busy); }, get ready() { return busy || Promise.resolve(); },
-    get near() { const a = guard('play', o => o.near), b = guard('crowd', o => o.near); return a && (!b || (a.d ?? 1) <= (b.d ?? 1.4)) ? { ...a, by: 'play' } : b ? { ...b, by: 'crowd' } : null; },
-    use(n) { return guard(n?.by || 'play', o => (n?.use ? n.use() : o.use?.())); }, stop() { guard('play', o => o.stop?.()); }, pose(o) { guard('play', q => (typeof q.pose === 'function' ? q.pose(o) : q.pose && Object.assign(o, q.pose))); },
+    update, group, P, part: n => P[n] || null, here: HERE, site, away: () => away(me), get inside() { return k; }, get room() { return room; }, get missing() { return [...missing]; }, get busy() { return !!guard('play', o => o.busy); }, get view() { return guard('play', o => o.view) || null; }, get ready() { return busy || Promise.resolve(); },
+    get near() { const a = guard('play', o => o.near), b = guard('crowd', o => o.near); return a && b ? ((a.d ?? 1) <= (b.d ?? 1.4) ? a : b) : a || b || null; }, // { id, d, icon, label, use }
+    hands(r) { guard('play', o => o.hands?.(r)); }, stop() { guard('play', o => o.stop?.()); }, pose(at_, x) { guard('play', o => o.pose?.(at_, x)); },
     where(n) { const h = HERE[n] || HERE.resto, p = plan.toWorld(h[0], plan.inRoom(h[0], h[1]) ? plan.FLOOR : 0, h[1]); return { ...p, yaw: h[2] + at.yaw }; },
     async first(p) { wants = away(p); if (wants < AWAY - 40) { await come(); } }, // you begin right there: then the walls are up before the curtain opens
     dispose() { closed = true; drop(); far.traverse(o => o.geometry?.dispose()); group.removeFromParent(); },

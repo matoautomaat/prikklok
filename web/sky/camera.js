@@ -7,6 +7,7 @@
 // sets it when you keep pulling the stick down, and holds your direction meanwhile).
 // cam.near = { x, z }: somebody is close to you. Then it comes nearer and steps
 // aside a little, so you see the two of you next to each other.
+// cam.indoors = 0..1: between walls (ROOM), softly from one to the other. cam.view = { dist, up }: what you play there wants its own distance.
 //
 // Everything it does is a handful of numbers (a point, a turn, a distance, a
 // width) and each of them follows its goal like a well-damped spring. No
@@ -65,11 +66,12 @@ export const SHAPE = { // for a screen that lies down, and for one that stands u
   wide: { dist: 7.2, pitch: 0.22, fov: 50, up: 1.35, look: 0.7, room: 1.5 }, // room: so far above it your feet may go before it comes along
   tall: { dist: 8.4, pitch: 0.28, fov: 64, up: 1.3, look: 0.75, room: 2.0 },
 };
+export const ROOM = { wide: { dist: 4.6, pitch: 0.34, fov: 54, up: 1.15, look: 0.35, room: 1.5 }, tall: { dist: 5.4, pitch: 0.42, fov: 66, up: 1.1, look: 0.3, room: 1.5 } }; // between walls: closer, a little from above, and calmer
 export function createCamera(camera) {
   const S = { x: spring(0), y: spring(0), z: spring(0), ax: spring(0), az: spring(0), yaw: spring(AHEAD), pitch: spring(0.25), dist: spring(7), fov: spring(50), tilt: spring(0), lift: spring(0), sink: spring(0), side: spring(0), free: spring(9) };
   const now = { x: 0, y: 0, z: 0, yaw: AHEAD, pitch: 0.25, dist: 7, fov: 50, side: 0, up: 1.4 }, from = { ...now }; let part = 1, takes = 1; // gliding over from another view
-  const cam = { yaw: AHEAD, pitch: 0.25, near: null, round: false, base: 0, stood: 0, hands: 0, hold: 0, swing: 0, dip: 0, dipV: 0, shake: true, now }; // yaw, pitch: how the player holds it
-  const put = (s, v) => { s.x = v; s.v = 0; };
+  const cam = { yaw: AHEAD, pitch: 0.25, indoors: 0, near: null, round: false, base: 0, stood: 0, hands: 0, hold: 0, swing: 0, dip: 0, dipV: 0, shake: true, now }; // yaw, pitch: how the player holds it
+  const put = (s, v) => { s.x = v; s.v = 0; }, both = {}, shape = () => { const k = camera.aspect < 0.85 ? 'tall' : 'wide', a = SHAPE[k], b = ROOM[k], i = cam.indoors; if (!i) return a; for (const q in a) both[q] = mix(a[q], b[q], i); return both; };
 
   // place the real camera from the handful of numbers
   function shoot() {
@@ -92,7 +94,7 @@ export function createCamera(camera) {
   // p: where the runner is drawn, with vx vy vz ground glide lift vine rail of the rules.
   // lookX, lookY: how far the player turned it since the last picture, in px.
   function follow(p, dt, { lookX = 0, lookY = 0, C = null, still = false, snap = false } = {}) {
-    const F = camera.aspect < 0.85 ? SHAPE.tall : SHAPE.wide, speed = Math.hypot(p.vx || 0, p.vz || 0), air = !p.ground && !p.rail, open = !!C?.open, friend = open && speed < 2.5 && !air ? cam.near : null;
+    const F = shape(), speed = Math.hypot(p.vx || 0, p.vz || 0), air = !p.ground && !p.rail, open = !!C?.open, friend = open && speed < 2.5 && !air ? cam.near : null;
     if (snap) { if (!open) cam.yaw = wayAt(C, p.x, p.y, p.z).yaw; cam.pitch = F.pitch; cam.hands = cam.swing = 0; cam.base = cam.stood = p.y; }
     // ---- the hands
     if (lookX || lookY) { cam.yaw = turn(cam.yaw - lookX * 0.0046); cam.pitch = clamp(cam.pitch + lookY * 0.0036, -0.5, 1.15); cam.hands = 1.1; cam.swing = 0; }
@@ -100,7 +102,7 @@ export function createCamera(camera) {
     else if (open && !still && speed > 1.5) { // round behind you: a quarter turn takes about two seconds
       const d = turn(Math.atan2(p.vx, p.vz) - cam.yaw), on = Math.min(1, speed / 6), l = 7 / speed, g = air ? p.y : floorAt(C, p.x + p.vx * l, p.z + p.vz * l, p.y + 2.5), e = F.pitch - (g < p.y - 9 ? 0 : clamp((g - p.y) * 0.05, -0.12, 0.12)) - cam.pitch;
       const q = cam.round ? clamp((Math.abs(d) > 2.8 && cam.swing * d < 0 ? -d : d) * 1.9, -1.75, 1.75) : clamp(Math.sin(d) * (Math.abs(d) > 1.571 ? 0.75 : 1) * 1.1, -0.92, 0.92);
-      cam.swing += (q * on - cam.swing) * (1 - Math.exp(-3.5 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp(e * 1.2, -0.35, 0.35) * dt;
+      cam.swing += (q * on * (1 - 0.4 * cam.indoors) - cam.swing) * (1 - Math.exp(-3.5 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp(e * 1.2, -0.35, 0.35) * dt;
     } else if (friend && !still) { // not right behind you, where you would hide them, and never behind the lens
       const b = turn(Math.atan2(friend.x - p.x, friend.z - p.z) - cam.yaw), a = Math.abs(b), s = b < 0 ? -1 : 1, d = a < 0.75 ? (a - 0.75) * s : a > 1.5 ? (a - 1.5) * s : 0;
       cam.swing += (clamp(d * 1.9, -0.8, 0.8) - cam.swing) * (1 - Math.exp(-4 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp((F.pitch - 0.03 - cam.pitch) * 1.2, -0.35, 0.35) * dt;
@@ -125,7 +127,7 @@ export function createCamera(camera) {
     const lx = follow1(S.ax, (p.vx || 0) * 0.17, 3.2, dt), lz = follow1(S.az, (p.vz || 0) * 0.1, 3.2, dt), w = 13, lag = snap ? 0 : 2 / w * 0.75;
     const x = follow1(S.x, p.x + (p.vx || 0) * lag, w, dt), z = follow1(S.z, p.z + (p.vz || 0) * lag, w, dt), sink = follow1(S.sink, snap ? 0 : air ? clamp((cam.base - was) / dt, -14, 12) * (cam.base < was ? 0.2 : 0.15) : Math.min(0, clamp((cam.base - was) / dt, -12, 0) * 0.13), 9, dt), y = follow1(S.y, cam.base + sink, S.y.x > cam.base + 1.2 || S.y.x < cam.base - 1.2 ? 9 : 5.5, dt); // in a fall, in steam and off a drum it goes along sooner
     let yw = follow1(S.yaw, S.yaw.x + turn(cam.yaw - S.yaw.x), 26, dt); // the short way round
-    const pi = follow1(S.pitch, cam.pitch, 22, dt), ti = follow1(S.tilt, tilt, 3.2, dt), fov = follow1(S.fov, F.fov + fast * 4, 2.6, dt); let want = follow1(S.dist, F.dist + fast * 1.1 - (friend ? 2 : open ? 0.5 : 0), friend ? 1.9 : 2.6, dt);
+    const pi = follow1(S.pitch, cam.pitch, 22, dt), ti = follow1(S.tilt, tilt, 3.2, dt), fov = follow1(S.fov, F.fov + fast * 4, 2.6, dt); let want = follow1(S.dist, cam.view?.dist ?? F.dist + fast * (1.1 - cam.indoors) - (friend ? 2 - cam.indoors * 1.4 : open ? 0.5 : 0), friend ? 1.9 : 2.6, dt);
     let pitch = pi + ti * (1 - clamp((pi - 0.5) / 0.4, 0, 1)); const X = x + lx, Z = z + lz;
     // ---- never in the ground, never through a wall
     if (C) {

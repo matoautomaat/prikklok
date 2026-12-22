@@ -171,8 +171,8 @@ export function createKit({ seed = 1, level = 1 } = {}) {
     const ex = (s.kind === 'cyl' ? s.r : s.hx) + (s.move ? 5 : 2), ez = (s.kind === 'cyl' ? s.r : s.hz) + (s.move ? 5 : 2);
     for (let i = Math.floor((s.x - ex) / B); i <= Math.floor((s.x + ex) / B); i++) for (let j = Math.floor((s.z - ez) / B); j <= Math.floor((s.z + ez) / B); j++) (grid.get(gk(i, j)) || grid.set(gk(i, j), []).get(gk(i, j))).push(s);
   }
-  // something that only comes when you get near (the walls and tables of the restaurant), and goes away again
-  C.more = o => { const s = add(o), l = []; const ex = (s.kind === 'cyl' ? s.r : s.hx) + 2, ez = (s.kind === 'cyl' ? s.r : s.hz) + 2;
+  let more = 0; // something that only comes when you get near (the walls and tables of the restaurant), and goes away again
+  C.more = o => { const s = add(o), l = []; s.id = 80000 + more++; if (o.kind === 'ramp') Object.assign(s, { ux: o.ux, uz: o.uz, lhx: o.lhx, lhz: o.lhz }); const ex = (s.kind === 'cyl' ? s.r : s.hx) + 2, ez = (s.kind === 'cyl' ? s.r : s.hz) + 2;
     for (let i = Math.floor((s.x - ex) / B); i <= Math.floor((s.x + ex) / B); i++) for (let j = Math.floor((s.z - ez) / B); j <= Math.floor((s.z + ez) / B); j++) { const g = grid.get(gk(i, j)) || grid.set(gk(i, j), []).get(gk(i, j)); g.push(s); l.push(g); }
     s.away = () => { for (const g of [C.solids, ...l]) { const i = g.indexOf(s); if (i >= 0) g.splice(i, 1); } s.gone = true; }; return s; };
   const none = [];

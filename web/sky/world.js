@@ -75,14 +75,14 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
   const many = (n, count, o = {}) => batch(pieces.parts(n), count, { ...o, lo: pieces.has(n + '_lo') ? pieces.parts(n + '_lo') : null });
   const FR = new THREE.Frustum(), PV = new THREE.Matrix4();
   const seen = (x, y, z, r) => { for (let i = 0; i < 6; i++) { const p = FR.planes[i], n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < -r) return false; } return true; };
-  const CULL = { e: camera.position, me: now, seen, get T() { return T; }, get open() { return playing; }, every: false, hid: false }; let wide = 0; // wide: how far the hole is open, 0..1
+  const CULL = { e: camera.position, me: now, seen, get T() { return T; }, get open() { return playing; }, every: false, hid: false }; let wide = 0, veil = 0; // wide: how far the hole is open, 0..1; veil: indoors it is always open
   // are you behind this falling water, seen from the lens? Then it opens too: there is something to find back there
   function behind(f, e) {
     if (now.y > f.y - 0.3 || now.y < f.y - f.drop - 2) return false; const dx = Math.sin(f.yaw || 0), dz = Math.cos(f.yaw || 0), a = (now.x - f.x) * dx + (now.z - f.z) * dz - 1, b = (e.x - f.x) * dx + (e.z - f.z) * dz - 1; if (a > 0 || b < 0) return false;
     const u = -a / (b - a), x = now.x + (e.x - now.x) * u - f.x, z = now.z + (e.z - now.z) * u - f.z; return Math.abs(x * dz - z * dx) < f.w / 2 + 0.4;
   }
   function cull(dt = 0) {
-    wide += ((playing && CULL.hid ? 1 : 0) - wide) * (1 - Math.exp(-9 * dt)); // it opens softly, and only when you are really behind something
+    wide += ((playing && (CULL.hid || veil > 0.4) ? 1 : 0) - wide) * (1 - Math.exp(-9 * dt)); // it opens softly, and only when you are really behind something
     camera.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const e = camera.position;
     if (playing) { V.set(now.x, now.y + 0.9, now.z); const d = V.distanceTo(e); V.project(camera); const s = renderer.getDrawingBufferSize(size), px = s.y / (2 * Math.tan(camera.fov * Math.PI / 360) * d); hole.value.set((V.x * 0.5 + 0.5) * s.x, (V.y * 0.5 + 0.5) * s.y, wide > 0.03 ? px * 2.1 * wide : 0.01, d - 0.7); const m = camera.matrixWorld.elements, half = s.y / 2; floorOf.value.set(e.y - now.y - 0.25, m[5] * Math.tan(camera.fov * Math.PI / 360) / half, -m[9], half); } else hole.value.w = 0;
     H?.cull(CULL); nature.cull?.(FR.planes, CULL.every); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
@@ -277,7 +277,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
 
   resize(true);
   return {
-    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, time, press, light: light_,
+    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, get veil() { return veil; }, set veil(v) { veil = v; }, time, press, light: light_,
     smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },
