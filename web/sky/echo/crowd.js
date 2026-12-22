@@ -9,8 +9,7 @@
 //   crowd.near        somebody to wave at, for the button: { id, d, icon, label, use }
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createBodies, G } from './crowd_body.js';
-import { createWay } from './crowd_way.js';
-import { wallsOf, tablesOf } from './resto_solids.js';
+import { createWay, groundOf, GATE } from './crowd_way.js';
 
 const { sin, cos, max, min, abs, PI, hypot, atan2, floor } = Math, TAU = PI * 2, R = Math.random, some = l => l[floor(R() * l.length)], wrap = a => a - TAU * Math.round(a / TAU), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = k => k * k * (3 - 2 * k), rnd = (a, b) => a + R() * (b - a);
 const SKIN = { fair: '#F8DCCB', rose: '#F3CDB6', warm: '#EBC09C', tan: '#D39B74', brown: '#A56E4C', deep: '#7C4D37' };
@@ -43,11 +42,7 @@ const COOK = person('m', 'toque', 'chef', 'long', { skin: 'warm', hair: '#463836
 export async function createCrowd({ look, at, seats = [], food = () => {}, plan, yard = null, inn = null, garden = null, t = null }) {
   const out = seats.some(s => s.room === 'garden') ? [] : outSeats(plan, yard), chairs = [...seats, ...out].map(s => ({ ...s })), seat = new Map(chairs.map(s => [s.id, s])), { FLOOR, TABLE_H, SEAT_H, BAR, DOORS } = plan;
   const flat = PARTIES.flatMap(p => p.who), B = await createBodies(look, [...flat, ...SERVERS, ...HOSTS, COOK]), all = B.all, held = new Set(), used = new Map(); let i0 = 0;
-  const solid = [...(inn?.solids || [...wallsOf(plan), ...tablesOf(plan)]), ...(garden?.solids || [])]; for (const [, x, z, turn, kind] of garden?.solids ? [] : yard?.OUT_TABLES || []) { const k = plan.KINDS[kind]; solid.push({ kind: 'box', x, z, hx: k.hx, hz: k.hz, yaw: turn, y: TABLE_H, h: TABLE_H }); }
-  { const H = plan.HOUSE, wall = (a, b, c, d) => solid.push({ kind: 'box', x: (a + c) / 2, z: (b + d) / 2, hx: abs(c - a) / 2 + 0.1, hz: abs(d - b) / 2 + 0.1, y: 3, h: 3 }), S = DOORS.street, D = DOORS.garden, F = H.front, V = H.veranda; // the walls to the street and the garden
-    wall(F[2], F[1], F[2], S[1]); wall(F[2], S[3], F[2], F[3]); wall(V[2], F[3], F[2], F[3]); wall(V[0], V[3], D[0], V[3]); wall(D[2], V[3], V[2], V[3]); wall(V[2], F[3], V[2], V[3]); wall(F[0], F[1], F[2], F[1]); wall(V[0], V[1], V[0], V[3]);
-    if (!garden?.solids && yard) { const p = yard.POND.box, c = yard.PAVILION.counter; wall(p[0], p[1], p[2], p[1]); wall(p[0], p[3], p[2], p[3]); wall(p[0], p[1], p[0], p[3]); wall(p[2], p[1], p[2], p[3]); wall(c[0], c[1], c[2], c[3]); } }
-  const GATE = [13.4, 1.2], way = createWay({ solids: solid, seats: chairs, plan, box: [-34, -9, 15, 21], start: GATE });
+  const way = createWay({ solids: groundOf(plan, yard, inn, garden), seats: chairs, plan, box: [-34, -9, 15, 21], start: GATE });
 
   // ---------------------------------------------------------------- steam: soft puffs above what is hot
   const HOT = 8, PUFF = 3, steam = (() => {

@@ -10,3 +10,4 @@
 - 23:20 shape from rodin in the chain: 14 522 triangles near, 2 534 far, xin.pack 224 kB; next: paint, game pictures
 - 23:14 hunyuan job failed (timed out at their side); shape = rodin, 12.5 credits
 - 23:24 ALIVE's request done: profile.js names() keeps 200
+- 23:24 real game, phone size: chosen in the menu -> xin.pack + pictures fetched only then; saved look comes back; no console errors. `node game.cjs menu|moves` (server 8137)

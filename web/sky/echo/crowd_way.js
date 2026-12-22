@@ -2,6 +2,17 @@
 // into) closes them, chairs and corners make them dear. way(from, to) looks for the cheapest walk and pulls it straight.
 //   const W = createWay({ solids, seats, plan, box: [x0, z0, x1, z1], start: [x, z] })      metres of the site, no three.js
 //   W.way(x, z, tx, tz) -> [x, z, x, z ...] or null      W.free(x, z)      W.near(x, z) -> [x, z] the nearest free place      W.height(x, z)
+import { wallsOf, tablesOf } from './resto_solids.js';
+
+export const GATE = [13.4, 1.2]; // guests come from here, at the street
+// what stands on the ground: the solids of the parts themselves, or those of the plan as long as a part is not there; and the walls to the street and the garden
+export function groundOf(plan, yard, inn, garden) {
+  const { abs } = Math, l = [...(inn?.solids || [...wallsOf(plan), ...tablesOf(plan)]), ...(garden?.solids || [])], wall = (a, b, c, d) => l.push({ kind: 'box', x: (a + c) / 2, z: (b + d) / 2, hx: abs(c - a) / 2 + 0.1, hz: abs(d - b) / 2 + 0.1, y: 3, h: 3 });
+  const S = plan.DOORS.street, D = plan.DOORS.garden, F = plan.HOUSE.front, V = plan.HOUSE.veranda;
+  wall(F[2], F[1], F[2], S[1]); wall(F[2], S[3], F[2], F[3]); wall(V[2], F[3], F[2], F[3]); wall(V[0], V[3], D[0], V[3]); wall(D[2], V[3], V[2], V[3]); wall(V[2], F[3], V[2], V[3]); wall(F[0], F[1], F[2], F[1]); wall(V[0], V[1], V[0], V[3]);
+  if (!garden?.solids && yard) { const p = yard.POND.box, c = yard.PAVILION.counter; wall(p[0], p[1], p[2], p[1]); wall(p[0], p[3], p[2], p[3]); wall(p[0], p[1], p[0], p[3]); wall(p[2], p[1], p[2], p[3]); wall(c[0], c[1], c[2], c[3]); for (const [, x, z, turn, kind] of yard.OUT_TABLES) { const k = plan.KINDS[kind]; l.push({ kind: 'box', x, z, hx: k.hx, hz: k.hz, yaw: turn, y: plan.TABLE_H, h: plan.TABLE_H }); } }
+  return l;
+}
 export function createWay({ solids, seats = [], plan, box, start, cell = 0.2, body = 0.24 }) {
   const [x0, z0, x1, z1] = box, w = Math.ceil((x1 - x0) / cell), h = Math.ceil((z1 - z0) / cell), cost = new Float32Array(w * h).fill(1), shut = new Uint8Array(w * h), { max, min, abs, hypot, floor, cos, sin } = Math;
   const each = (x, z, r, f) => { for (let j = max(0, floor((z - r - z0) / cell)); j <= min(h - 1, floor((z + r - z0) / cell)); j++) for (let i = max(0, floor((x - r - x0) / cell)); i <= min(w - 1, floor((x + r - x0) / cell)); i++) f(j * w + i, x0 + (i + 0.5) * cell - x, z0 + (j + 0.5) * cell - z); };

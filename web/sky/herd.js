@@ -42,13 +42,14 @@ export class Field extends THREE.BatchedMesh {
     super(1, list.reduce((a, q) => a + q.geo.attributes.position.count, 0), list.reduce((a, q) => a + q.geo.index.count, 0), m); this.list = list; let n = 0;
     for (const q of list) { q.at = this._geometryInfo[this.addGeometry(q.geo)].start; n += q.cuts.length; q.geo = null; } this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this.wide = this.geometry.index.array.BYTES_PER_ELEMENT; this.frustumCulled = false; this.matrixAutoUpdate = false; this.visible = false; handOver(this.geometry);
   }
-  cull(planes, every) { // neighbours in the list that are both in view go in one stroke
+  cull(planes, every, skip) { // skip: a box, what is wholly in it is out of sight anyway; neighbours in the list that are both in view go in one stroke
     let n = 0, end = -1; const A = this._multiDrawStarts, B = this._multiDrawCounts, w = this.wide;
-    for (const q of this.list) { if ((!q.on || q.isle?.far) && !every) continue; for (const c of q.cuts) { if (!every && !within(planes, c.box)) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
+    for (const q of this.list) { if ((!q.on || q.isle?.far) && !every) continue; for (const c of q.cuts) { if (!every && (!within(planes, c.box) || skip && holds(skip, c.box))) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
     this._multiDrawCount = n; this.visible = n > 0;
   }
   onBeforeRender() {} onBeforeShadow() {}
 }
+const holds = (a, b) => b[0] >= a[0] && b[1] >= a[1] && b[2] >= a[2] && b[3] <= a[3] && b[4] <= a[4] && b[5] <= a[5];
 const within = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * (n.x > 0 ? b[3] : b[0]) + n.y * (n.y > 0 ? b[4] : b[1]) + n.z * (n.z > 0 ? b[5] : b[2]) + p.constant < 0) return false; } return true; };
 const tris = l => l.reduce((a, p) => a + (p.geometry.index?.count || p.geometry.attributes.position.count) / 3, 0);
 

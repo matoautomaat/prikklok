@@ -466,7 +466,8 @@ def bake(V, N_, sun=False, off=.012):
 def tone(b): return np.stack([np.clip(b[:, 0], 0, 1)**1.15, np.clip(1-np.exp(-b[:, 1]*3.2), 0, 1), np.clip(1-np.exp(-b[:, 2]*.62), 0, 1)], -1)
 import time; t0 = time.time(); np.random.seed(1)
 for k, q in parts.items():
-    if k in ROOMS_ and not k.startswith('floor'): q['L'] = tone(bake(q['B'], q['N'])); thin = np.isclose(q['A'], .001); q['L'][thin, 1] = .8; q['A'][thin] = 0; bad = np.linalg.norm(q['N'], axis=1) < .5; q['N'][bad] = (0, 1, 0); print(k, 'points without a direction:', bad.sum()) if bad.any() else None
+    bad = np.linalg.norm(q['N'], axis=1) < .5; q['N'][bad] = (0, 1, 0); e = q['V'][q['F']]; l = np.linalg.norm(e-np.roll(e, 1, 1), axis=2).max(1); [print('LONG', k, e[i].round(2).tolist()) for i in np.where((l > 8.5) | (e[..., 0].max(1) > .4))[0][:4]]
+    if k in ROOMS_ and not k.startswith('floor'): q['L'] = tone(bake(q['B'], q['N'])); thin = np.isclose(q['A'], .001); q['L'][thin, 1] = .8; q['A'][thin] = 0
     elif k in ('chair', 'armchair'): # darker where seat, back and floor come close to each other
         t2 = BVHTree.FromPolygons(np.r_[q['V'], [[-2, 0, -2], [2, 0, -2], [2, 0, 2], [-2, 0, 2]]].tolist(), q['F'].tolist()+[[len(q['V'])+a for a in f] for f in ((0, 2, 1), (0, 3, 2))]); tree_, ray = ray, t2.ray_cast; b = np.clip(bake(q['V'], q['N'])[:, 0]*1.12, .25, 1)**1.3; ray = tree_; q['L'] = np.stack([b, np.ones_like(b), np.ones_like(b)], -1)
     else: y_ = q['V'][:, 1]; b = np.clip(.72+.28*(y_-y_.min())/max(np.ptp(y_), .001)*1.4, 0, 1) if k != 'glass' else np.ones(len(y_)); q['L'] = np.stack([b, np.ones_like(b), np.ones_like(b)], -1)

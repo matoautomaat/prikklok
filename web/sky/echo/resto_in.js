@@ -56,7 +56,7 @@ vec3 mirror(vec3 p, vec3 r) {
   return c;
 }
 void main() {
-  vec3 E = normalize(cameraPosition - vW), N = normalize(vN), Ns = normalize(mat3(uSite) * N), Es = normalize(mat3(uSite) * E); float nv = clamp(dot(N, E), 0.0, 1.0), gloss = vL.a < 0.5 ? vL.a * 2.04 : 0.0, give = vL.a > 0.5 ? (vL.a - 0.51) * 2.04 : 0.0; vec3 L = vL.rgb;
+  vec3 E = normalize(cameraPosition - vW), N = normalize(vN + E * 1e-4), Ns = normalize(mat3(uSite) * N), Es = normalize(mat3(uSite) * E); float nv = clamp(dot(N, E), 0.0, 1.0), gloss = vL.a < 0.5 ? vL.a * 2.04 : 0.0, give = vL.a > 0.5 ? (vL.a - 0.51) * 2.04 : 0.0; vec3 L = vL.rgb;
   #ifdef FLOOR
     vec2 at = clamp((vS.xz - uLight.xy) / uLight.zw, 0.004, 0.996); L = texture2D(map, uRegL.xy + at * uRegL.zw).rgb; vec3 alb; give = 0.0;
     if (vL.a > 0.5) { vec2 m = vS.xz / 1.6; alb = textureGrad(map, uRegM.xy + (0.004 + 0.992 * fract(m)) * uRegM.zw, dFdx(m) * uRegM.zw, dFdy(m) * uRegM.zw).rgb; gloss = 0.85; }

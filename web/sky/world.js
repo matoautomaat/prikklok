@@ -46,12 +46,12 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
   // ------------------------------------------------------------ the round hole
   // px, py: where you are on the screen; radius in px; how far you are from the lens
   const hole = { value: new THREE.Vector4(0, 0, 1, 0) }, floorOf = { value: new THREE.Vector4(0, 0, 0, 1) }, holes = new Map(); // floorOf: to find how high a dot lies above your feet; what you walk on never opens
-  const HOLE = `{ float hd = 1.0 / gl_FragCoord.w; if (hd < uHole.w && uFloor.x + hd * ((gl_FragCoord.y - uFloor.w) * uFloor.y + uFloor.z) > 0.0) { vec2 hp = gl_FragCoord.xy - uHole.xy; hp.y *= 0.8; float hr = smoothstep(0.84, 1.0, length(hp) / uHole.z);
+  const HOLE = low => `{ float hd = 1.0 / gl_FragCoord.w; if (hd < uHole.w && uFloor.x ${low ? '+ 0.24 ' : ''}+ hd * ((gl_FragCoord.y - uFloor.w) * uFloor.y + uFloor.z) > 0.0) { vec2 hp = gl_FragCoord.xy - uHole.xy; hp.y *= 0.8; float hr = smoothstep(0.84, 1.0, length(hp) / uHole.z);
     vec2 ha = floor(mod(gl_FragCoord.xy, 4.0)); float hb = fract(dot(ha, vec2(0.25, 0.5)) + 0.5 * mod(ha.x * floor(ha.y * 0.5) + ha.y * floor(ha.x * 0.5), 2.0) + 0.03125 + fract(ha.x * 0.5) * 0.375); if (hr < 0.02 + 0.98 * hb) discard; } }`;
-  function dissolve(m) { // makes a material open up around you
+  function dissolve(m, low = false) { // makes a material open up around you; low: right down to the floor (indoors, where the floor is a thing of its own)
     const was = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m);
-    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.uniforms.uHole = hole; s.uniforms.uFloor = floorOf; s.fragmentShader = s.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, 'uniform vec4 uHole, uFloor;\nvoid main() {\n' + HOLE); };
-    m.customProgramCacheKey = () => (key ? key() : '') + '|hole'; m.needsUpdate = true; return m;
+    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.uniforms.uHole = hole; s.uniforms.uFloor = floorOf; s.fragmentShader = s.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, 'uniform vec4 uHole, uFloor;\nvoid main() {\n' + HOLE(low)); };
+    m.customProgramCacheKey = () => (key ? key() : '') + (low ? '|hole0' : '|hole'); m.needsUpdate = true; return m;
   }
   // Leaves and stones right before the lens go thin as well, the whole way across: you always look past them.
   const NEAR = (from, to) => `{ float hn = 1.0 / gl_FragCoord.w; if (hn < ${to}) { vec2 hc = floor(mod(gl_FragCoord.xy, 4.0)); float ho = fract(dot(hc, vec2(0.25, 0.5)) + 0.5 * mod(hc.x * floor(hc.y * 0.5) + hc.y * floor(hc.x * 0.5), 2.0) + 0.03125 + fract(hc.x * 0.5) * 0.375); if (smoothstep(${from}, ${to}, hn) < ho) discard; } }`, thinned = new Set();

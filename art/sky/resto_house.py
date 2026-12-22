@@ -290,7 +290,7 @@ def car(x, z, yaw, col, kind):
         for q in (-h+.84, h-.86): # wheels in dark arches
             for s in (-1, 1):
                 with at(s*(W-.095), .335, q, s*1.5708): t = np.arange(16)/16*TAU; o = np.stack([np.cos(t)*.335, np.sin(t)*.335], 1); M.add('shiny', np.r_[np.c_[o, np.full(16, .115)], [[0, 0, .085]]], [[16, i, (i+1) % 16] for i in range(16)], pic('wheel', np.r_[o[:, 0]/.68+.5, .5], np.r_[.5-o[:, 1]/.68, .5])); M.add('shiny', np.r_[np.c_[o, np.full(16, .115)], np.c_[o, np.full(16, -.12)]], [u for i in range(16) for u in ([i, 16+i, 16+(i+1) % 16], [i, 16+(i+1) % 16, (i+1) % 16])], None, rgb('#232428')); ar = np.linspace(-.16, math.pi+.16, 11); A = np.c_[np.cos(ar), np.sin(ar)]; M.add('shiny', np.r_[np.c_[A*.30, np.full(11, .1005)], np.c_[A*.425, np.full(11, .1005)]], [u for i in range(10) for u in ([i, 11+i, 12+i], [i, 12+i, i+1])], None, clad*.6)
-        for s in (-1, 1): box('shiny', (s*W*.95, bl-.02, f0-.50), (s*(W*.96+.19), bl+.13, f0-.38), col); box('shiny', (s*(W*.96+.02), bl+.0, f0-.505), (s*(W*.96+.17), bl+.11, f0-.50), '#7F949E', faces='z')
+        for s in (-1, 1): box('shiny', (s*W*.78, bl+.0, f0-.46), (s*W*.97, bl+.04, f0-.40), '#1B1D20'); box('shiny', (s*W*.95, bl-.02, f0-.50), (s*(W*.96+.19), bl+.13, f0-.38), col); box('shiny', (s*(W*.96+.02), bl+.0, f0-.505), (s*(W*.96+.17), bl+.11, f0-.50), '#7F949E', faces='z')
 
 # ------------------------------------------------------------------ the ground, hedges, tree, pole
 LINE = '#F4F4EF'
