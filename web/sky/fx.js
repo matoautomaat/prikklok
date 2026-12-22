@@ -11,6 +11,7 @@
 // Three draw calls: small pictures (sprites), bent strips (rings, arcs, spirals, rays) and ribbons that remember where a hand
 // or a foot has been. The graphics card moves all of them: the game only says how each one starts, so nothing is made per frame.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+import { picture as fetchPicture, once, sheet } from './fetch.js';
 import { floorKind, floorAt, place } from './audio.js'; // what is under your feet: heard and seen the same way
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -91,7 +92,7 @@ export function createFx(scene, look = null) {
     sunDir: uni('sunDir', new THREE.Vector3(0.5, 0.75, 0.4).normalize()), lit: { value: new THREE.Color(1.06, 1.03, 0.97) }, dark: { value: new THREE.Color(0.66, 0.73, 0.9) },
     fogCol: uni('fogCol', new THREE.Color('#CFE6F2')), fogNear: uni('fogNear', 60), fogFar: uni('fogFar', 260),
   };
-  const ready = new Promise(res => { const i = new Image(); i.onload = () => { map.image = i; map.needsUpdate = true; res(true); }; i.onerror = () => res(false); i.src = new URL('./assets/fx/fx.webp', import.meta.url).href; });
+  const ready = typeof Image === 'undefined' ? Promise.resolve(false) : fetchPicture(sheet(new URL('./assets/fx/fx.webp', import.meta.url).href, look?.tier || 'high').url).then(i => { map.image = i; once(map).needsUpdate = true; return true; }, () => false);
   let much = 1, tier = '', time = 0, C = null, WW = null;
   const Q = n => { const v = n * much, i = Math.floor(v); return i + (Math.random() < v - i ? 1 : 0); }; // a number of things, less of them on a weak phone
 

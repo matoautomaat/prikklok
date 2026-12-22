@@ -14,6 +14,7 @@
 //   Own shaders: put `glsl.pars` in the fragment shader, spread `glsl.uniforms` in the uniforms, end with
 //   gl_FragColor.rgb = skFog(gl_FragColor.rgb, worldPosition); + glsl.end  - then the fog and the colours fit.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+import { bytes, picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
 
 const { Color, Vector2, Vector3, Vector4 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const mod = (a, b) => ((a % b) + b) % b, dice = a => () => (a = (a * 16807) % 2147483647) / 2147483647; // the same row of chances every time
@@ -33,13 +34,13 @@ const packs = new Map();
 export function loadPack(name) {
   const url = /[/.]/.test(name) ? here(name) : here(`./assets/${name}.pack`);
   if (!packs.has(url)) packs.set(url, (async () => {
-    const r = await fetch(url); if (!r.ok) throw new Error(`sky: ${name} ${r.status}`);
-    let b = new Uint8Array(await r.arrayBuffer());
+    let b = new Uint8Array(await bytes(url));
     if (b[0] === 0x1f && b[1] === 0x8b) b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(b);
     return new THREE.GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '');
   })().catch(e => { packs.delete(url); throw e; }));
   return packs.get(url);
 }
+export const forgetPacks = () => packs.clear(); // what was needed is made: the files themselves leave the memory. Who asks again gets them from the browser's own shelf
 
 // ------------------------------------------------------------------ the six kinds of light
 // az: where the sun is, degrees from the way (-z) to the right; el: how high its disc, li: how high the light that
@@ -330,13 +331,15 @@ vec3 skCloud( vec4 t, vec3 s, float flip, float toSun, float haze ) {
   float thin = 1.0 - n.z * n.z; c += cEdge * ( thin * thin * 0.35 + ( 1.0 - t.a ) * 0.35 ) * toSun; // light round the edge when the sun is behind it
   return mix( c, low, haze );
 }`;
+const SMALL = ['clouds', 'far', 'bank', 'hills']; // these have a small one for phones
 const picture = (name, o = {}) => { // a clear dot until the picture is there
   const t = new THREE.Texture(); t.colorSpace = o.srgb ? THREE.SRGBColorSpace : THREE.NoColorSpace; t.wrapS = o.wrap ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.wrapT = o.wrap === 2 ? THREE.RepeatWrapping : THREE.ClampToEdgeWrapping; t.anisotropy = o.aniso || 1; t.generateMipmaps = true;
-  const p = new Promise(ok => { const i = new Image(); i.onload = () => { t.image = i; t.needsUpdate = true; ok(true); }; i.onerror = () => { console.warn('sky: no picture', name); ok(false); }; i.src = here(`./assets/look/${name}.webp`); }); return [t, p];
+  if (o.one) t.format = THREE.RedFormat;
+  const url = here(`./assets/look/${name}.webp`), s = SMALL.includes(name) ? sheet(url, o.tier, o.lean) : { url, most: 0 }, p = fetchPicture(s.url).then(i => { t.image = squeeze(i, s.most); once(t).needsUpdate = true; return true; }, () => { console.warn('sky: no picture', name); return false; }); return [t, p];
 };
-function createSky(U, base, tier) {
+function createSky(U, base, tier, lean) {
   const group = new THREE.Group(); group.name = 'sky';
-  const [moon] = picture('moon', { srgb: true }), [clouds, p1] = picture('clouds'), [bank, p2] = picture('bank', { wrap: 1 }), [sea, p3] = picture('sea', { wrap: 2, aniso: 4 }), [wisps, p4] = picture('wisps', { wrap: 2 }), [far, p5] = picture('far', { srgb: true }), [hills, p6] = picture('hills', { wrap: 1 });
+  const $ = { tier: tier().name, lean }, [moon] = picture('moon', { srgb: true }), [clouds, p1] = picture('clouds', $), [bank, p2] = picture('bank', { wrap: 1, ...$ }), [sea, p3] = picture('sea', { wrap: 2, aniso: 4 }), [wisps, p4] = picture('wisps', { wrap: 2, one: true }), [far, p5] = picture('far', { srgb: true, ...$ }), [hills, p6] = picture('hills', { wrap: 1, ...$ });
   const uni = { ...base, top: U.skyTop, mid: U.skyMid, low: U.skyLow, cLit: U.cloudLit, cMid: U.cloudMid, cShade: U.cloudShade, cEdge: U.cloudEdge, disc: U.disc, sun: U.sunDir, pic: { value: 0 } }; // pic: the painted things come in softly once they are there
   const flat = 'gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * p, 1.0 ); gl_Position.z = gl_Position.w * 0.99999;'; // endlessly far: only the direction counts
   const add = (g, o, order) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ depthWrite: false, ...o, uniforms: { ...uni, ...(o.uniforms || {}) } })); m.frustumCulled = false; m.renderOrder = order; m.matrixAutoUpdate = false; group.add(m); return m; };
@@ -494,8 +497,9 @@ function createPost(renderer, scene, camera, U) {
 
 // ================================================================== the look
 const BODIES = 6;
-export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
-  let T = TIERS[tier] || TIERS.medium, W = 1, H = 1, D = 1, shown = false, post = null;
+export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 } = {}) {
+  const of = t => { const q = TIERS[t]; return q && lean ? { ...q, dpr: Math.min(q.dpr, lean > 1 ? 1.5 : 1.8), shadow: Math.min(q.shadow, 768) } : q; }; // lean: this phone lost its graphics card before
+  let T = of(tier) || of('medium'), W = 1, H = 1, D = 1, shown = false, post = null;
   const c = h => ({ value: new Color(h) }), own = [];
   const U = { time: { value: 0 }, sunDir: { value: V(0.4, 0.7, 0.4).normalize() }, sunCol: c('#fff'), shade: c('#889'), skyTop: c('#27c'), skyMid: c('#7be'), skyLow: c('#fed'), fogCol: c('#cde'), fogNear: { value: 40 }, fogFar: { value: 600 }, me: { value: V() }, wind: { value: V(0.8, -0.6, 1) },
     up: c('#acf'), down: c('#ab8'), rim: c('#fff'), glow: c('#fed'), cloudLit: c('#fff'), cloudMid: c('#cde'), cloudShade: c('#89d'), cloudEdge: c('#fed'), seaLit: c('#fff'), seaShade: c('#9be'), fogN: { value: new Vector4(40, 600, -14, -46) }, lamps: { value: [new Vector4(), new Vector4(), new Vector4()] }, brush: { value: brushPicture() }, rays: { value: 1 }, stars: { value: 0 }, disc: { value: V(0, 1, 0) }, open: { value: 1 },
@@ -532,7 +536,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   }
 
   // ---------------------------------------------------------------- sky
-  const S = createSky(U, shared.u, () => T), sky = S.group; scene.add(sky); S.ready.then(() => { if (!shown) S.come(); });
+  const S = createSky(U, shared.u, () => T, lean), sky = S.group; scene.add(sky); S.ready.then(() => { if (!shown) S.come(); });
 
   // ---------------------------------------------------------------- moods
   // mood(k): it becomes this light, softly. mood(k, a): between the light before it (k - 1) and this one, for walking from place to place.
@@ -617,7 +621,8 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   // ---------------------------------------------------------------- quality
   function shadows() {
     const n = T.shadow; sun.castShadow = n > 0; if (!n) return; const k = sun.shadow.camera, b = T.box; Object.assign(k, { left: -b, right: b, top: b, bottom: -b, near: 1, far: 150 }); k.updateProjectionMatrix(); sun.shadow.radius = T.soft; sun.shadow.normalBias = b * 2 / n * 2.1; /* as wide as its dots, or cloth shades itself in a pattern */
-    if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; }
+    if (sun.shadow.mapSize.x !== n || !sun.shadow.map) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.depthTexture?.dispose(); sun.shadow.map?.dispose(); sun.shadow.map = null;
+      if (T.name !== 'high' && THREE.DepthTexture) { const m = sun.shadow.map = new THREE.WebGLRenderTarget(n, n, { format: THREE.RedFormat, generateMipmaps: false }), d = m.depthTexture = new THREE.DepthTexture(n, n, THREE.UnsignedShortType); d.format = THREE.DepthFormat; d.compareFunction = THREE.LessEqualCompare; d.minFilter = d.magFilter = THREE.LinearFilter; d.name = 'shadow'; } } // a phone: what three makes by itself takes 8.4 MB, of which it only reads a quarter; 16 bits over 150 metres is 2 millimetres
   }
   // On a phone the light figure throws the shadow of a person: nobody sees the difference, and it is a quarter of the work. What the lens sees
   // is chosen before the shadows are drawn, so for the shadow the two may change places for a moment. figures: the people (people.list)
@@ -625,7 +630,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   // shades: meshes that are only there for the shadow (nature.js: the light trees)
   sun.shadow.updateMatrices = function (l) { for (const m of shades) m.visible = m.count > 0; if (figures && T.name !== 'high') for (const c of figures.values()) if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } fit.call(this, l); };
   function setTier(t) {
-    T = TIERS[t] || T; const low = T.name === 'low', was = shared.low; shared.low = low; shadows(); for (const o of own) o.visible = T.outline;
+    T = of(t) || T; const low = T.name === 'low', was = shared.low; shared.low = low; shadows(); for (const o of own) o.visible = T.outline;
     if (was !== low) { for (const m of mats.values()) m.needsUpdate = true; scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m instanceof Toon) m.needsUpdate = true; }); }
     resize(W, H, D);
   }
@@ -667,5 +672,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, get waiting() { return waits.length; }, get tier() { return T.name; }, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, get waiting() { return waits.length; }, get tier() { return T.name; }, lean, get Q() { return T; } };
 }

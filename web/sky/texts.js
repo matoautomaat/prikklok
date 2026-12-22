@@ -8,6 +8,9 @@ const S = {
 
   // on the way in
   loading: ['De wolken trekken open', '云正在散开'],
+  again: ['Even opnieuw opbouwen. Je staat zo weer waar je was.', '正在重新搭建，马上回到刚才的地方'],
+  slow: ['Het laden duurt lang', '加载有点慢'],
+  retry: ['Opnieuw proberen', '再试一次'],
   errTitle: ['Het lukt nu niet', '现在打不开'],
   errText: ['Dit toestel kan de eilanden nu niet tekenen. Sluit andere apps en probeer het opnieuw.', '这台设备现在画不出群岛。请关掉其他应用再试一次。'],
   back: ['Terug', '返回'],
@@ -168,6 +171,9 @@ const S = {
   'picture.medium': ['Gewoon', '普通'],
   'picture.low': ['Licht', '流畅'],
   haptics: ['Trillen', '震动'],
+  saver: ['Batterij sparen', '省电模式'],
+  runs: ['Zo loopt het spel op je telefoon', '游戏在你手机上的运行情况'],
+  'runs.now': ['{fps} beelden per seconde, {mb} MB opgehaald', '每秒 {fps} 帧，已下载 {mb} MB'],
   shake: ['Camera schokt mee', '镜头震动'],
   sens: ['Rondkijken', '视角速度'],
   leave: ['Terug naar de app', '返回应用'],

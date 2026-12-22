@@ -9,4 +9,4 @@ const q = new URLSearchParams(location.search), lang = q.get('lang') || (navigat
 document.documentElement.lang = t.lang; document.title = t('name');
 if (q.get('fresh')) for (const k of ['echo.world.', 'echo.state.', 'sky.save.']) try { localStorage.removeItem(k + id); } catch { /* private window */ }
 const back = () => { if (history.length > 1) history.back(); else location.href = '../'; };
-start({ root: document.body, lang: t.lang, me: { id }, onExit: back, opts: { place: q.get('place'), tier: ['low', 'medium', 'high'].includes(q.get('tier')) ? q.get('tier') : null } }).then(g => { window.__sky = g.debug; }); // for the tests
+start({ root: document.body, lang: t.lang, me: { id }, onExit: back, opts: { place: q.get('place'), tier: ['low', 'medium', 'high'].includes(q.get('tier')) ? q.get('tier') : null } }).then(g => Object.defineProperty(window, '__sky', { configurable: true, get: () => g.debug })); // for the tests

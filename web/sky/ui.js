@@ -58,8 +58,8 @@ export function createUI(root, t) {
 
   // ------------------------------------------------------------ on the way in, and when it cannot be drawn
   const paw = i => `<i style="--i:${i}">${icon('paw')}</i>`;
-  const load = mk('sky-view sky-load', `<div><p class="sky-paws" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map(paw).join('')}</p><p>${esc(t('loading'))}</p></div>`), paws = [...load.querySelectorAll('.sky-paws i')];
-  const wrong = mk('sky-view sky-wrong', `<section class="sky-paper"><h1>${esc(t('errTitle'))}</h1><p>${esc(t('errText'))}</p>${wide('exit', t('back'), 'is-main')}</section>`);
+  const load = mk('sky-view sky-load', `<div><p class="sky-paws" aria-hidden="true">${[0, 1, 2, 3, 4, 5, 6].map(paw).join('')}</p><p data-line>${esc(t('loading'))}</p><p class="sky-retry" hidden><button type="button" class="sky-link" data-do="retry">${esc(t('retry'))}</button></p></div>`), loadLine = load.querySelector('[data-line]'), retry = load.querySelector('.sky-retry'), paws = [...load.querySelectorAll('.sky-paws i')];
+  const wrong = mk('sky-view sky-wrong', `<section class="sky-paper"><h1>${esc(t('errTitle'))}</h1><p>${esc(t('errText'))}</p>${wide('retry', t('retry'), 'is-main')}${wide('exit', t('back'))}</section>`);
   const turn = mk('sky-turn', `<div>${icon('turn')}<h1>${esc(t('turnTitle'))}</h1><p>${esc(t('turnText'))}</p><button type="button" class="sky-link" data-do="stay">${esc(t('turnStay'))}</button></div>`);
 
   // ------------------------------------------------------------ help: next to a button
@@ -90,6 +90,7 @@ export function createUI(root, t) {
     show(name) { if (at === name) return; at = name; for (const k in views) views[k].classList.toggle('is-on', k === name); root.dataset.view = name || 'play'; if (name && name !== 'load' && !root.classList.contains('is-touch')) views[name]?.querySelector('.is-main, [data-do=close]')?.focus({ preventScroll: true }); else doc.activeElement?.blur?.(); },
     get at() { return at; }, get acting() { return actKey; },
     loading(k) { const n = Math.min(1, k) * paws.length; paws.forEach((p, i) => p.classList.toggle('is-on', i < n)); },
+    again(why) { loadLine.textContent = t(why ? 'again' : 'loading'); retry.hidden = true; }, slow() { if (!retry.hidden) return; loadLine.textContent = t('slow'); retry.hidden = false; },
     offline(v) { root.classList.toggle('is-offline', !!v); },
     cloud(v, quick = false) { cloud.classList.toggle('is-quick', quick); cloud.classList.toggle('is-on', v); },
     destroy() { for (const k in timers) clearTimeout(timers[k]); root.removeEventListener('click', click); for (const e of [hud, hint, layers, cloud, turn, ...Object.values(views)]) e.remove(); },

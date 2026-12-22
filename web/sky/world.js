@@ -19,19 +19,21 @@ const TAU = Math.PI * 2;
 // what I add myself per tier; light, shadows and effects are in look.js. tiny: how small a thing may be before it is left out, near: metres of shadow around you
 const Q = { high: { dpr: 2, tiny: 0.006, far: 0.045, near: 30, sees: 260 }, medium: { dpr: 2.1, tiny: 0.012, far: 0.25, near: 16, sees: 200 }, low: { dpr: 1.6, tiny: 0.022, far: 0.8, near: 0, sees: 150 } };
 
-export async function createWorld(canvas, { tier = 'medium', onProgress = () => {} } = {}) {
+// strict: a part that does not come over the line is an error (the game tries once more), not a stand-in. lean: how often this phone lost its graphics card
+export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = false, onProgress = () => {} } = {}) {
   let T = Q[tier] || Q.medium, name = tier, done = 0; const step = n => { done += n; onProgress(Math.min(1, done)); };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 1400), cam = createCamera(camera);
   // a part that does not load is replaced by a simple one, and the game goes on
-  const missing = [], part = async (what, make, plain, n) => { try { const v = await make(); if (!v) throw new Error('empty'); step(n); return v; } catch (e) { missing.push(what); console.warn('sky: ' + what + ' is a stand-in: ' + (e?.message || e)); step(n); return plain(); } };
+  const missing = [], part = async (what, make, plain, n) => { try { const v = await make(); if (!v) throw new Error('empty'); step(n); return v; } catch (e) { if (strict) throw e; missing.push(what); console.warn('sky: ' + what + ' is a stand-in: ' + (e?.message || e)); step(n); return plain(); } };
   const kit = import('./pieces.js').catch(() => ({ PIECES: {} }));
-  const look = await part('look', async () => (await import('./look.js')).createLook(renderer, scene, camera, { tier }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
+  const look = await part('look', async () => (await import('./look.js')).createLook(renderer, scene, camera, { tier, lean }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
+  let dressing = false; const dresser = Object.create(look, { tier: { get: () => (dressing && look.tier !== 'high' ? 'low' : look.tier) } }); // clothes: on a phone always the small picture, everything else as the tier says
   const [nature, pieces, people, fx] = await Promise.all([
     part('nature', async () => (await import('./nature.js')).createNature(look), () => plainNature(look), 0.25), part('pieces', async () => (await kit).createPieces(look), plainPieces, 0.25),
-    part('people', async () => (await import('./people.js')).createPeople(scene, look), () => plainPeople(scene, look), 0.25), part('fx', async () => (await import('./fx.js')).createFx(scene, look), plainFx, 0.05),
+    part('people', async () => (await import('./people.js')).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await import('./fx.js')).createFx(scene, look), plainFx, 0.05),
   ]);
-  look.figures = people.list;
+  look.figures = people.list; for (const k of ['make', 'dress']) { const f = people[k]; if (f) people[k] = (...a) => { dressing = true; try { return f(...a); } finally { dressing = false; } }; }
   const PIECES = (await kit).PIECES || {}, wild = new Set(missing.includes('nature') ? [] : (await import('./nature.js')).NATURE); // rocks and trees are drawn by nature.js, also when you can stand on them
 
   // ------------------------------------------------------------ helpers

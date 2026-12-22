@@ -5,6 +5,7 @@
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { Field, chop, boxOf } from './herd.js';
 import { loadPack } from './look.js';
+import { picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
 
 export const NATURE = ['tree_round', 'tree_gold', 'tree_maple', 'bamboo', 'bush', 'rock_a', 'rock_b', 'rock_c', 'reeds', 'flowers', 'lotus_small', 'islet_far'];
 const HERE = new URL('./assets/nature/', import.meta.url).href, TAU = Math.PI * 2;
@@ -51,8 +52,8 @@ const PLACE = `{ vec4 w = vec4(transformed, 1.0); vec3 nn = objectNormal;
 
 export async function createNature(look) {
   const U = look.U, tierName = () => (typeof look.tier === 'string' && TIER[look.tier] ? look.tier : 'medium');
-  const pic = (f, { srgb = true, wrap = true } = {}) => new Promise((ok, no) => { const i = new Image(); i.onload = () => { const t = new THREE.Texture(i); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; t.needsUpdate = true; ok(t); }; i.onerror = () => no(new Error('nature: ' + f)); i.src = HERE + f; });
-  const [gltf, atlas, grassTex, stoneTex, rockTex, cliffTex] = await Promise.all([loadPack('nature'), pic('leaves.webp', { wrap: false }), pic('grass.webp', { srgb: false }), pic('stone.webp'), pic('rock.webp'), pic('cliff.webp')]), noise = clouds();
+  const pic = async (f, { srgb = true, wrap = true, small = false } = {}) => { const s = small ? sheet(HERE + f, tierName(), look.lean) : { url: HERE + f, most: 0 }, t = new THREE.Texture(squeeze(await fetchPicture(s.url), s.most)); if (srgb) t.colorSpace = THREE.SRGBColorSpace; if (wrap) t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 4; once(t).needsUpdate = true; return t; };
+  const [gltf, atlas, grassTex, stoneTex, rockTex, cliffTex] = await Promise.all([loadPack('nature'), pic('leaves.webp', { wrap: false, small: true }), pic('grass.webp', { srgb: false }), pic('stone.webp'), pic('rock.webp'), pic('cliff.webp', { small: true })]), noise = clouds();
   const model = {}; gltf.scene.traverse(o => { if (o.isMesh) model[o.name] = o.geometry; });
   const flat = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1); flat.needsUpdate = true; const flat0 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); flat0.needsUpdate = true;
   const N = { nNoise: { value: noise }, nMap: { value: flat }, nT: { value: 0 }, nMe: { value: new THREE.Vector3(0, -99, 0) }, nBox: { value: new THREE.Vector4(0, 0, 1, 1) }, nFar: { value: new THREE.Vector2(12, 32) }, nLod: { value: 1 }, nGrass: { value: grassTex }, nRock: { value: rockTex }, nCliff: { value: cliffTex }, nSun: U.sunDir, nSunCol: U.sunCol, nSkyLow: U.skyLow, nSkyTop: U.skyTop, nWind: U.wind,
@@ -142,7 +143,7 @@ export async function createNature(look) {
   // The cliff is one painted cloth; here it gets patches of moss and big soft changes of tone, so the cloth is never seen twice.
   const cliff = () => dress('cliff', { map: cliffTex, color: '#ffffff', vertexColors: true, kind: 'stone' }, { fragHead: 'uniform sampler2D nGrass;', colour: `
     { vec4 q = texture2D(nNoise, vec2(nP.x + nP.z, nP.y) * 0.041), b = texture2D(nNoise, vec2(nP.x - nP.z, nP.y * 1.7) * 0.17); vec3 c = diffuseColor.rgb * 1.594; c *= mix(vec3(0.86, 0.94, 1.06), vec3(1.12, 1.03, 0.92), smoothstep(0.32, 0.68, q.g));
-      float t = texture2D(nGrass, vec2(nP.x + nP.z, nP.y) * 0.35).g, m = smoothstep(0.30, 0.45, normalize(nN).y + (q.r - 0.5) * 1.2 + (b.g - 0.5) * 0.6 + (t - 0.5) * 0.4); c = mix(c, nMeadow(nP.xz) * vec3(0.8, 0.88, 0.86) * (0.42 + 0.75 * t), m * 0.9); diffuseColor.rgb = c * vec3(1.30, 1.24, 1.14); }`, glow: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(0.17, 0.17, 0.18);' });
+      float t = texture2D(nGrass, vec2(nP.x + nP.z, nP.y) * 0.35).g, m = smoothstep(0.30, 0.45, normalize(cross(dFdx(nP), dFdy(nP))).y + (q.r - 0.5) * 1.2 + (b.g - 0.5) * 0.6 + (t - 0.5) * 0.4); c = mix(c, nMeadow(nP.xz) * vec3(0.8, 0.88, 0.86) * (0.42 + 0.75 * t), m * 0.9); diffuseColor.rgb = c * vec3(1.30, 1.24, 1.14); }`, set: { flatShading: true }, glow: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(0.17, 0.17, 0.18);' });
   const slab = () => dress('slab', { map: stoneTex, color: '#ffffff', vertexColors: true, kind: 'stone' }, { colour: '{ float m = smoothstep(0.58, 0.74, texture2D(nNoise, nP.xz * 0.23).b) * 0.30; diffuseColor.rgb = mix(diffuseColor.rgb * 1.594, nMeadow(nP.xz) * 0.9, m); }' });
   const water = () => dress('water', { color: '#ffffff', kind: 'plain' }, { clear: true, shade: [1.8, 1.5, 0.98], head: 'attribute vec3 aW; varying vec3 nW;', vertex: 'nW = aW;', fragHead: 'varying vec3 nW; vec3 nShine; uniform vec3 nMoonAt; uniform float nMoon, nNight;', colour: `
     { vec2 p = nP.xz; float t = nT; vec4 a = texture2D(nNoise, p * 0.085 + vec2(t * 0.012, t * 0.017)), b = texture2D(nNoise, p * 0.13 - vec2(t * 0.019, -t * 0.008)), c4 = texture2D(nNoise, p * 0.45 + vec2(-t * 0.03, t * 0.04));
@@ -186,8 +187,9 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   // ---------------------------------------------------------------- the world being built
   let parts = [], T = TIER.medium, cells = [], herds = [], bundles = [], s2b = new Map(), cam = null, live = '', far = 36, lod = 24, share = 1, fine = 1, group = null;
   const put = (geo, mat, o = {}) => { const m = new THREE.Mesh(own(geo), mat); m.receiveShadow = o.receive !== false; m.castShadow = !!o.cast; m.matrixAutoUpdate = false; if (o.order) m.renderOrder = o.order; if (o.depth) m.customDepthMaterial = o.depth; m.name = o.name || 'nature'; group.add(m); parts.push(m); return m; };
+  const fours = nor => { const n = nor.length / 3, o = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) o[i * 4 + c] = clamp(Math.round(nor[i * 3 + c] * 127), -127, 127); return new THREE.BufferAttribute(o, 4, true); }; // in fours: an iPhone copies whatever does not come in steps of four bytes
   const bytes = (a, T, k) => { const o = new T(a.length), m = T === Uint8Array ? 255 : 127, lo = T === Uint8Array ? 0 : -127; for (let i = 0; i < o.length; i++) o[i] = clamp(Math.round(a[i] * k * m), lo, m); return o; };
-  const geom = (pos, nor, idx, extra = {}) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.BufferAttribute(bytes(nor, Int8Array, 1), 3, true)); // light and dark is kept in bytes, 1 stands for 1.594, as in the models
+  const geom = (pos, nor, idx, extra = {}) => { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', fours(nor)); // light and dark is kept in bytes, 1 stands for 1.594, as in the models
     for (const k in extra) g.setAttribute(k, k === 'color' ? new THREE.BufferAttribute(bytes(extra[k][0], Uint8Array, 1 / 1.594), 3, true) : new THREE.Float32BufferAttribute(extra[k][0], extra[k][1])); if (idx) g.setIndex(idx); g.computeBoundingSphere(); return g; };
 
   // How far to the edge: read from the grid of the mesh, and asked again only where it matters.
@@ -278,14 +280,17 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
         const go = P => { const g = Math.min(ins, P.max) * 2, j = Math.floor(g), r = g - j, j1 = Math.min(j + 1, P.xs.length - 1); e[0] = P.xs[j] * (1 - r) + P.xs[j1] * r; e[1] = P.zs[j] * (1 - r) + P.zs[j1] * r; }; go(A); let x = e[0] * (1 - t), z = e[1] * (1 - t); go(B); x += e[0] * t; z += e[1] * t;
         const low = smooth(k - 0.4, k + 1.2, d), swell = 0.75 + 0.5 * Math.sin(f * 0.31 + seed) * Math.sin(f * 0.13 + seed * 2), hh = v < 0.05 ? -0.06 : (clamp(h * 0.35, -0.15, 0.12) * (1 - low) + h * swell * low) * (1 - 0.75 * smooth(0.5, 1, ins / Math.max(mx, 0.5))) - past;
         out[0] = x + (A.ox * (1 - t) + B.ox * t) * hh; out[1] = (A.y * (1 - t) + B.y * t) - 0.10 - d * (1 + 0.20 * low * Math.sin(x * 0.62 + seed) * Math.cos(z * 0.55 - seed)); out[2] = z + (A.oz * (1 - t) + B.oz * t) * hh; out[3] = d / H; };
-      const make = (cloth, name) => { const up = name === 'cliff' ? 0 : name === 'cliff_only' && !tag ? 0 : 0.09;  const C = cloth.attributes.position, uvs = cloth.attributes.uv, ix = cloth.index, pos = [], nor = [], col = [], uv = [], V = [[], [], []], A = new THREE.Vector3(), B = new THREE.Vector3();
-        for (let m = 0; m < many; m++) for (let i = 0; i < ix.count; i += 3) { for (let k = 0; k < 3; k++) { const q = ix.getX(i + k); at(C.getX(q) + m * 12, -C.getY(q), C.getZ(q), V[k]); if (up && C.getY(q) > -0.05) V[k][1] += up; } A.set(V[1][0] - V[0][0], V[1][1] - V[0][1], V[1][2] - V[0][2]); B.set(V[2][0] - V[0][0], V[2][1] - V[0][1], V[2][2] - V[0][2]); A.cross(B); const area = A.length(); if (area < 0.004) continue; A.divideScalar(area);
-          for (let k = 0; k < 3; k++) { const q = ix.getX(i + k), v = V[k], d = v[3], c = (0.62 + 0.38 * smooth(0, 0.07, d)) * (1.04 - 0.46 * smooth(0.25, 1.0, d)); pos.push(v[0], v[1], v[2]); nor.push(A.x, A.y, A.z); col.push(c * (1.02 - 0.06 * d), c, c * (1 + 0.10 * d)); uv.push(uvs.getX(q), uvs.getY(q)); } }
-        if (name) add(s2b.get(s), name + tag, pos, nor, null, { color: col, uv }); else add({ buf: { away } }, 'away', pos, nor, null, { color: col, uv }); };
+      const make = (cloth, name) => { const up = name === 'cliff' ? 0 : name === 'cliff_only' && !tag ? 0 : 0.09;  const C = cloth.attributes.position, uvs = cloth.attributes.uv, ix = cloth.index, one = weld(cloth), pos = [], nor = [], col = [], uv = [], idx = [], V = [], A = new THREE.Vector3(), B = new THREE.Vector3(), spot = [], id = []; // every corner once (it is flat all the same, see the paint), so a quarter of the memory and of the work
+        for (let m = 0; m < many; m++) { spot.length = id.length = 0; for (let i = 0; i < ix.count; i += 3) { for (let k = 0; k < 3; k++) { const q = one[ix.getX(i + k)]; let v = spot[q]; if (!v) { at(C.getX(q) + m * 12, -C.getY(q), C.getZ(q), v = spot[q] = []); if (up && C.getY(q) > -0.05) v[1] += up; } V[k] = v; } A.set(V[1][0] - V[0][0], V[1][1] - V[0][1], V[1][2] - V[0][2]); B.set(V[2][0] - V[0][0], V[2][1] - V[0][1], V[2][2] - V[0][2]); A.cross(B); const area = A.length(); if (area < 0.004) continue; A.divideScalar(area);
+          for (let k = 0; k < 3; k++) { const q = one[ix.getX(i + k)], v = V[k], d = v[3]; let n = id[q]; if (n === undefined) { n = id[q] = pos.length / 3; const c = (0.62 + 0.38 * smooth(0, 0.07, d)) * (1.04 - 0.46 * smooth(0.25, 1.0, d)); pos.push(v[0], v[1], v[2]); nor.push(0, 0, 0); col.push(c * (1.02 - 0.06 * d), c, c * (1 + 0.10 * d)); uv.push(uvs.getX(q), uvs.getY(q)); } nor[n * 3] += A.x; nor[n * 3 + 1] += A.y; nor[n * 3 + 2] += A.z; idx.push(n); } } }
+        for (let i = 0; i < nor.length; i += 3) { const l = Math.hypot(nor[i], nor[i + 1], nor[i + 2]) || 1; nor[i] /= l; nor[i + 1] /= l; nor[i + 2] /= l; }
+        if (name) add(s2b.get(s), name + tag, pos, nor, idx, { color: col, uv }); else add({ buf: { away } }, 'away', pos, nor, idx, { color: col, uv }); };
       if (T.blades) make(model.cliff, 'cliff'); make(model.cliff_lo, T.blades ? 'cliff_lo' : 'cliff_only'); if (tag) make(farCloth(), '');
     }
     if (away.idx.length) isles[isles.length - 1].show.push(strew(cliff(), away, { color: [away.extra.color, 3], uv: [away.extra.uv, 2] }, { name: 'cliff' }));
   }
+  // which corner of a cloth is the first one on that spot with that place in the picture
+  const welded = new Map(); function weld(g) { let l = welded.get(g); if (l) return l; const p = g.attributes.position, u = g.attributes.uv, seen = new Map(); l = new Uint32Array(p.count); for (let i = 0; i < p.count; i++) { const k = [p.getX(i), p.getY(i), p.getZ(i), u.getX(i), u.getY(i)].map(v => Math.round(v * 2048)).join(); if (!seen.has(k)) seen.set(k, i); l[i] = seen.get(k); } welded.set(g, l); return l; }
   // the same cloth once more in blocks of two metres, for isles far away
   let cloth2 = null; function farCloth() {
     if (cloth2) return cloth2; const A = model.cliff_lo.attributes.position, X = 6, Y = [0, -1.5, -3.6, -6.2, -9], pos = [], uv = [], idx = [];

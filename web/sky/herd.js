@@ -13,6 +13,16 @@ class List {
   put(i, r) { const n = this.n++; this.starts[n] = r.start; this.counts[n] = r.count; if (this.ids[n] !== i) { this.ids[n] = i; this.new = true; } }
   done() { if (this.new) { this.tex.needsUpdate = true; this.new = false; } return this.n; }
 }
+// Normals and colours in bytes instead of whole numbers with a comma: 11 bytes a corner in place of 24, and nobody sees it.
+const bright = g => { const c = g.attributes.color; if (!(c?.array instanceof Float32Array)) return !!c && !c.normalized; if (c.itemSize !== 3) return true; for (const v of c.array) if (v > 1.001) return true; return false; }; // more than white, or alpha: then all of that batch keeps its numbers
+function slim(g, wide) {
+  const { normal: n, color: c } = g.attributes; if (!(n?.array instanceof Float32Array) && !(c?.array instanceof Float32Array)) return g; const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index);
+  if (n?.array instanceof Float32Array) { const a = new Int8Array(n.count * 4); for (let i = 0; i < n.count; i++) { a[i * 4] = n.getX(i) * 127; a[i * 4 + 1] = n.getY(i) * 127; a[i * 4 + 2] = n.getZ(i) * 127; } o.setAttribute('normal', new THREE.BufferAttribute(a, 4, true)); }
+  if (c?.array instanceof Float32Array && !wide) { const a = new Uint8Array(c.count * 3); for (let i = 0; i < a.length; i++) a[i] = Math.min(255, Math.round(c.array[i] * 255)); o.setAttribute('color', new THREE.BufferAttribute(a, 3, true)); }
+  return o;
+}
+// What stands still never changes any more: once the graphics card has it, the page lets go of its own copy. (A lost card? Then the whole game is built again.)
+export const handOver = g => { for (const a of [...Object.values(g.attributes), g.index]) if (a) a.onUpload(function () { this.array = new this.array.constructor(0); }); return g; };
 // three's batch with my own list instead of its own count of everything, and another list for the shadows
 class Herd extends THREE.BatchedMesh {
   use(l) { this._multiDrawStarts = l.starts; this._multiDrawCounts = l.counts; this._multiDrawCount = l.n; this._indirectTexture = l.tex; }
@@ -30,7 +40,7 @@ export function boxOf(pos, idx, from, to, pad) { const b = [1e9, 1e9, 1e9, -1e9,
 export class Field extends THREE.BatchedMesh {
   constructor(m, list) {
     super(1, list.reduce((a, q) => a + q.geo.attributes.position.count, 0), list.reduce((a, q) => a + q.geo.index.count, 0), m); this.list = list; let n = 0;
-    for (const q of list) { q.at = this._geometryInfo[this.addGeometry(q.geo)].start; n += q.cuts.length; q.geo = null; } this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this.wide = this.geometry.index.array.BYTES_PER_ELEMENT; this.frustumCulled = false; this.matrixAutoUpdate = false; this.visible = false;
+    for (const q of list) { q.at = this._geometryInfo[this.addGeometry(q.geo)].start; n += q.cuts.length; q.geo = null; } this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this.wide = this.geometry.index.array.BYTES_PER_ELEMENT; this.frustumCulled = false; this.matrixAutoUpdate = false; this.visible = false; handOver(this.geometry);
   }
   cull(planes, every) { // neighbours in the list that are both in view go in one stroke
     let n = 0, end = -1; const A = this._multiDrawStarts, B = this._multiDrawCounts, w = this.wide;
@@ -66,7 +76,7 @@ export function createHerds(group, { dress, holed }) {
     for (const b of flock.values()) {
       const make = (m, src) => { const h = new Herd(1, src ? 1 : b.verts, src ? 1 : b.idx, m); if (src) h.geometry = src.geometry; h._matricesTexture = M; h.frustumCulled = false; h.receiveShadow = true; h.visible = false; group.add(h); return h; };
       const h = b.near = make(dress(b.m)); h.name = 'herd'; h.castShadow = true;
-      for (const [g, r] of b.geo) r.start = h._geometryInfo[h.addGeometry(g)].start; const bytes = h.geometry.index.array.BYTES_PER_ELEMENT; for (const r of b.geo.values()) r.start *= bytes;
+      const wide = [...b.geo.keys()].some(bright); for (const [g, r] of b.geo) r.start = h._geometryInfo[h.addGeometry(slim(g, wide))].start; handOver(h.geometry); const bytes = h.geometry.index.array.BYTES_PER_ELEMENT; for (const r of b.geo.values()) r.start *= bytes;
       h.lit = new List(b.most); h.dark = new List(b.most); const v = b.veil = make(holed(h.material), h); v.name = 'veil'; v.lit = v.dark = new List(b.most);
     }
   }

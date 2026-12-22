@@ -11,6 +11,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { DAY, starAt, tuneOf, skyAt } from './rules/clock.js';
 import { floorAt } from '../sim.js';
+import { picture, once, sheet, squeeze } from '../fetch.js';
 
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (x, a, b) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); };
 export const BIG = 28;    // how long the giant is, m
@@ -89,7 +90,7 @@ export function createTune({ pads, touch, tune, ring, done, wrong }) {
 
 // ------------------------------------------------------------ the shapes
 async function shapes(look) {
-  const [g, map] = await Promise.all([import('../look.js').then(m => m.loadPack('wonders')), new Promise((ok, no) => { const i = new Image(); i.onerror = () => no(new Error('sky: wonders.webp')); i.onload = () => { const t = new THREE.Texture(i); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.needsUpdate = true; ok(t); }; i.src = new URL('../assets/wonders.webp', import.meta.url).href; })]);
+  const [g, map] = await Promise.all([import('../look.js').then(m => m.loadPack('wonders')), (async () => { const s = sheet(new URL('../assets/wonders.webp', import.meta.url).href, look.tier, look.lean), t = new THREE.Texture(squeeze(await picture(s.url), s.most)); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; once(t).needsUpdate = true; return t; })()]);
   let back = null; const out = {}; g.scene.traverse(o => { if (o.userData?.back) back = o.userData.back; });
   g.scene.traverse(o => { if (!o.isMesh) return; const s = o.geometry, n = new THREE.BufferGeometry(), p = s.attributes.position, P = new Float32Array(p.count * 3), c = s.attributes.color, u = s.attributes.uv, far = /_far$/.test(o.name), big = o.name.startsWith('giant'), k = (big || o.name === 'garden' ? BIG : o.name.startsWith('sleeper') ? 10 : 1) / 8192;
     for (let i = 0; i < p.count; i++) { P[i * 3] = p.getX(i) * k; P[i * 3 + 1] = p.getY(i) * k; P[i * 3 + 2] = p.getZ(i) * k; } n.setAttribute('position', new THREE.BufferAttribute(P, 3)); n.setAttribute('normal', s.attributes.normal); n.setIndex(s.index);

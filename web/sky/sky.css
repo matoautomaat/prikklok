@@ -184,6 +184,7 @@
 
 .sky-line { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; border-bottom: 1px solid #ebdfc3; font-size: 15px; }
 .sky-line:last-child { border-bottom: 0; }
+p.sky-runs { margin: 0; color: #7a6f5a; font-size: 13px; } .sky-runs b { font-weight: 600; text-align: right; }
 .sky-lines { margin: -4px 0 12px; }
 .sky input[type=range] { appearance: none; -webkit-appearance: none; width: 54%; height: 44px; background: linear-gradient(90deg, var(--jade) var(--v), #ddceaa var(--v)) center / 100% 2px no-repeat; cursor: pointer; touch-action: none; }
 .sky input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--paper); border: 2px solid var(--jade); box-shadow: 0 0 0 3px var(--paper); }

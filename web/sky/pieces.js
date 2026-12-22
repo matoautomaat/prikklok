@@ -1,6 +1,7 @@
 // CLOUD GARDEN: everything somebody built: slabs, bridges, gates, lanterns and machines. The models come out of
 // Blender (art/sky/garden.py) with one hand-painted sheet (art/sky/garden_tex.py) and get their light from look.js.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+import { picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
 const url = p => new URL(p, import.meta.url).href;
 
 // The size of what you stand on or bump into, in metres.
@@ -156,13 +157,10 @@ const cards = m0 => {
   };
   m.customProgramCacheKey = () => key.call(m) + '|cards'; return m;
 };
-const picture = (f, w) => new Promise((ok, no) => {
-  const i = new Image(); i.onerror = () => no(new Error('sky: ' + f)); i.src = url(f);
-  i.onload = () => {
-    let p = i; if (w && i.width > w) { p = document.createElement('canvas'); p.width = w; p.height = Math.round(i.height * w / i.width); const c = p.getContext('2d'); c.imageSmoothingQuality = 'high'; c.drawImage(i, 0, 0, p.width, p.height); }
-    const t = new THREE.Texture(p); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.anisotropy = w ? 2 : 6; t.needsUpdate = true; ok(t);
-  };
-});
+async function picture(f, look) { // on a phone the small one; if that is not there (a place that has none yet) the large one, made small here
+  const tier = look.tier?.name || look.tier || 'medium', s = sheet(url(f), tier, look.lean); let i, most = s.most; try { i = await fetchPicture(s.url); } catch (e) { if (s.url === url(f)) throw e; i = await fetchPicture(url(f)); most ||= 1024; }
+  const t = new THREE.Texture(squeeze(i, most)); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.anisotropy = tier === 'low' ? 2 : 6; once(t).needsUpdate = true; return t;
+}
 // The pack holds steps between points, low and high bytes apart (see glb() in garden.py): add them up again.
 function unpack(info, bytes) {
   const [P, N, U, C, I] = bytes, at = [0, 0, 0, 0, 0], out = new Map(), zz = v => (v >>> 1) ^ -(v & 1), hue = Float32Array.from({ length: 256 }, (_, i) => Math.pow(Math.min(48, i) / 48, 2.2));
@@ -179,8 +177,7 @@ function unpack(info, bytes) {
 }
 
 export async function createPieces(look) {
-  const low = look.tier === 'low' || look.tier?.name === 'low';
-  const [g, map] = await Promise.all([import('./look.js').then(m => m.loadPack('garden')), picture('./assets/garden/garden.webp', low ? 1024 : 0)]);
+  const [g, map] = await Promise.all([import('./look.js').then(m => m.loadPack('garden')), picture('./assets/garden/garden.webp', look)]);
   let root = null; g.scene.traverse(o => { if (o.userData?.pieces) root = o.userData; });
   const open = async (r, q) => unpack(r.pieces, await Promise.all([0, 1, 2, 3, 4].map(async i => new Uint8Array(await q.parser.getDependency('bufferView', i)))));
   const models = await open(root, g), mats = {}, sets = new Map(), from = new Map(), maps = { '': map }; // from: which sheet a piece is painted from
@@ -188,7 +185,7 @@ export async function createPieces(look) {
   // the models of one place, next to those of the garden: assets/<pack>.pack and assets/<pack>.webp
   const added = new Map();
   const add = (pack, sizes = {}) => { if (!added.has(pack)) added.set(pack, (async () => {
-    const [q, m] = await Promise.all([import('./look.js').then(l => l.loadPack(pack)), picture(`./assets/${pack}.webp`, low ? 1024 : 0).catch(() => null)]); let r = null; q.scene.traverse(o => { if (o.userData?.pieces) r = o.userData; });
+    const [q, m] = await Promise.all([import('./look.js').then(l => l.loadPack(pack)), picture(`./assets/${pack}.webp`, look).catch(() => null)]); let r = null; q.scene.traverse(o => { if (o.userData?.pieces) r = o.userData; });
     const own = !Object.values(PAINT).some(p => p.sheet === pack); if (m) maps[pack] = m; for (const [n, l] of await open(r, q)) { models.set(n, l); if (m && own) from.set(n, pack); } // own: nothing of it comes from the garden's sheet
      Object.assign(root.at ||= {}, r.at); Object.assign(PIECES, sizes);
   })()); return added.get(pack); };

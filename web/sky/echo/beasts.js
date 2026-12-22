@@ -7,6 +7,7 @@
 //   every picture: beasts.update(dt, t, camera) · once at the start, behind the curtain: await beasts.warm(scene)
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { BY_ID } from './rules/species.js';
+import { bytes, once } from '../fetch.js';
 import { createSkin, shapeOf } from './beasts/_skin.js';
 import { CH, Frame, compile, createMover, rigOf, sample } from './beasts/_move.js';
 import { ACTS } from './beasts/_acts.js';
@@ -29,7 +30,7 @@ const SHUT = [-0.32, 0, -0.18, -0.32, -0.18], merge = (a, b) => { if (!b) return
 // words, the words (json), then for each form rows of bytes (whole numbers, each as the step from the one before, low bytes and
 // high bytes apart) and its picture (webp)
 async function fetchPack(url) {
-  const r = await fetch(url); if (!r.ok) throw new Error(`beasts: ${url} ${r.status}`); let b = new Uint8Array(await r.arrayBuffer());
+  let b = new Uint8Array(await bytes(url));
   if (b[0] === 0x1f && b[1] === 0x8b) b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(b);
   if (String.fromCharCode(b[0], b[1], b[2], b[3]) !== 'EIB2') throw new Error('beasts: not a pack'); return b;
 }
@@ -46,7 +47,7 @@ export function readPack(b) {
   });
 }
 async function pictureOf(web) { // decoded beside the main thread, so nothing hiccups when a creature comes in
-  const b = await createImageBitmap(new Blob([web], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t;
+  const b = await createImageBitmap(new Blob([web], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; once(t).needsUpdate = true; return t;
 }
 function rowOf(paint) { const t = new THREE.DataTexture(paint, 32, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }
 
