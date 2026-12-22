@@ -39,6 +39,11 @@ void main() { vec4 p = vec4(position, 1.0); vec3 n = normal; vL = aL; vU = uv;
   if (uBow > 0.001) { float k = length(modelMatrix[0].xyz); vec3 q = p.xyz * k; vec2 d = q.xz - uHero.xy; if (dot(d, d) < 0.17) { vec2 to = vec2(sin(uHero.z), cos(uHero.z)); float a = uBow * 0.75 * smoothstep(0.95, 1.3, q.y), f = dot(d, to), y = q.y - 1.05; d += to * (f * cos(a) + y * sin(a) - f); p.xyz = vec3(uHero.x + d.x, 1.05 + y * cos(a) - f * sin(a), uHero.y + d.y) / k; } } // the clay warrior bends at his belt
   p = modelMatrix * p; vW = p.xyz; vN = normalize(mat3(modelMatrix) * n); vS = (uSite * p).xyz; gl_Position = projectionMatrix * viewMatrix * p; }`.replace('void main', 'uniform mat4 uSite; uniform float uBow; uniform vec3 uHero;\nvoid main');
 const FRAG = pars => `${pars}
+#ifdef FLOOR
+  #define BASE 0.11
+#else
+  #define BASE 0.05
+#endif
 uniform sampler2D map; uniform vec3 uAmb, uDay, uLamp, uWin, uBulb; uniform vec2 uGlow; uniform vec4 uLight; uniform vec4 uRegL, uRegM; uniform mat4 uSite;
 varying vec4 vL; varying vec2 vU; varying vec3 vW, vN, vS;
 float sg(float x, float a, float b, float s) { return smoothstep(a - s, a + s, x) * smoothstep(b + s, b - s, x); }
@@ -52,7 +57,9 @@ vec3 mirror(vec3 p, vec3 r) {
   if (r.z < -0.01 && !west) { float t = (${n1(W.north[1])} - p.z) / r.z; s = 0.03 + 0.035 * t; vec3 q = p + r * t; win += p.z < -0.4 ? ${span('q.y', 1.06, 2.12)} * ${span('q.x', W.north[0], W.north[2])} : 0.0; }
   if (r.x < -0.01 && back) { float t = (${n1(W.west[0])} - p.x) / r.x; s = 0.03 + 0.035 * t; vec3 q = p + r * t; win += west ? ${span('q.y', 1.3, 2.05)} * ${span('q.z', W.west[1], W.west[3])} : 0.0; }
   vec3 c = (uAmb * 0.75 + uLamp * 0.10) * mix(0.4, 1.0, smoothstep(-0.5, 0.35, r.y)) + uWin * min(win, 1.0);
+  #ifndef LEAN
   if (r.y > 0.05) { vec3 q = p + r * ((2.62 - p.y) / r.y); vec2 a = q.xz - vec2(-7.1, -2.5), b = q.xz - vec2(-7.1, 1.9); if (west && !back) c += uBulb * (exp(-dot(a, a) * 2.6) + exp(-dot(b, b) * 2.6)); vec2 h = vec2(q.x + 1.0, q.z); if (!west) for (int i = 0; i < 6; i++) { float z = i < 3 ? -1.75 - 2.42 * float(i) : 3.5 + 2.02 * float(i - 3); vec2 d = h - vec2(0.0, z); c += uBulb * 0.5 * exp(-dot(d, d) * 9.0); } }
+  #endif
   return c;
 }
 void main() {
@@ -71,7 +78,7 @@ void main() {
     if (tx.a < 0.97) { a = tx.a * (0.55 + 0.45 * fr); col = alb * (light * 0.55 + uWin * 0.22 + uGlow.y * give) + m * fr * 0.5; } else { a = clamp((0.10 + 0.75 * pow(1.0 - nv, 1.6)) * vL.a * 2.0 + dot(m, vec3(0.12)), 0.0, 0.9); col = mix(alb * light, m, 0.45) + m * 0.35; }
     gl_FragColor = vec4(skFog(col, vW), a);
   #else
-    if (gloss > 0.02) { vec3 m = mirror(vS, reflect(-Es, Ns)); col = gloss > 0.97 ? alb * (light * 0.42 + m * (0.45 + 1.1 * smoothstep(-0.05, 0.3, reflect(-Es, Ns).y) + 0.8 * smoothstep(0.55, 0.9, reflect(-Es, Ns).y))) + m * fr * 0.4 : mix(col, m, gloss * (0.05 + 0.80 * fr)) + m * m * gloss * 0.05; } // metal colours what it mirrors
+    if (gloss > 0.02) { vec3 m = mirror(vS, reflect(-Es, Ns)); col = gloss > 0.97 ? alb * (light * 0.42 + m * (0.45 + 1.1 * smoothstep(-0.05, 0.3, reflect(-Es, Ns).y) + 0.8 * smoothstep(0.55, 0.9, reflect(-Es, Ns).y))) + m * fr * 0.4 : mix(col, m, gloss * (BASE + 0.80 * fr)) + m * m * gloss * 0.05; } // metal colours what it mirrors
     col += alb * give * uGlow.x; gl_FragColor = vec4(skFog(col, vW), 1.0);
   #endif
   #include <tonemapping_fragment>
@@ -89,7 +96,7 @@ export async function createRestoIn({ w, look, garden = null }) {
   const { geo, map, info } = await shapes(look), group = new THREE.Group(), own = [], low = look.tier === 'low'; group.name = 'resto_in';
   const [SW, SH] = info.size, reg = r => new THREE.Vector4(r[0] / SW, r[1] / SH, (r[2] - r[0]) / SW, (r[3] - r[1]) / SH), v3 = () => ({ value: new THREE.Vector3() });
   const U = { map: { value: map }, uAmb: v3(), uDay: v3(), uLamp: v3(), uWin: v3(), uBulb: v3(), uGlow: { value: new THREE.Vector2() }, uBow: { value: 0 }, uHero: { value: new THREE.Vector3(...THINGS.warrior) }, uSite: { value: new THREE.Matrix4() }, uLight: { value: new THREE.Vector4(...info.light) }, uRegL: { value: reg(info.regions.light) }, uRegM: { value: reg(info.regions.marble) } };
-  const mat = (name, defines = {}, more = {}) => { const m = new THREE.ShaderMaterial({ name: 'resto:' + name, vertexShader: VERT, fragmentShader: FRAG(look.glsl.pars), uniforms: { ...look.glsl.uniforms, ...U }, defines, ...more }); own.push(m); return m; };
+  const mat = (name, defines = {}, more = {}) => { const m = new THREE.ShaderMaterial({ name: 'resto:' + name, vertexShader: VERT, fragmentShader: FRAG(look.glsl.pars), uniforms: { ...look.glsl.uniforms, ...U }, defines: low ? { ...defines, LEAN: 1 } : defines, ...more }); own.push(m); return m; };
   const wall = mat('room'), ground = mat('floor', { FLOOR: 1 }), glass = mat('glass', { GLASS: 1 }, { transparent: true, depthWrite: false }), dish = mat('dish'); ground.userData.whole = true;
   const BIG = 4 / 8192, SMALL = 0.25 / 8192, add = (n, m, k = BIG) => { const o = new THREE.Mesh(geo[n], m); o.name = n; o.scale.setScalar(k); o.matrixAutoUpdate = false; o.updateMatrix(); group.add(o); return o; };
   const rooms = Object.keys(geo).filter(n => /^(room_|ceil)/.test(n)).map(n => add(n, wall)); add('floor', ground); const wares = add('glass', glass); wares.renderOrder = 2;

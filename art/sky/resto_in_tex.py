@@ -232,7 +232,7 @@ def bottle(w=512, h=128):                                        # eight bottles
     return a
 def petal(w=128, h=96): y, x = np.mgrid[0:h, 0:w]; r = np.hypot((x-64)/64, (y-48)/48); a = ramp(r, '#D65BB0', '#F0B4E0', '#FBE4F6', '#FFFFFF'); return a*(1-.10*(np.abs(np.sin(np.arctan2(y-48, x-64)*9)) < .15))[..., None]
 def leaf(w=128, h=96): y, x = np.mgrid[0:h, 0:w]; a = ramp(np.abs(y/h-.5)*2, '#8FBF5A', '#4E8A3C', '#2F6430'); return a*(.9+.2*noise(w, h, 10, 4, seed=161))[..., None]
-def napkin(n=128): y, x = np.mgrid[0:n, 0:n]; a = np.ones((n, n, 3))*srgb('#F3EBD9'); a *= (1-.03*((x+y) % 4 < 2))[..., None]; a[(y > 40) & (y < 44)] *= .78; a[(y > 84) & (y < 88)] *= .80; a[:3] *= .8; a[-3:] *= .7; return a
+def napkin(n=128): y, x = np.mgrid[0:n, 0:n]; a = np.ones((n, n, 3))*srgb('#F3EBD9'); a *= (1-.03*((x+y) % 4 < 2))[..., None]; a *= (1-.20*np.exp(-((x-96)/2.5)**2)+.05*np.exp(-((x-90)/5.)**2)-.12*ss(np.minimum(np.minimum(x, n-1-x), np.minimum(y, n-1-y)), 6, 0))[..., None]; return a                # white cloth with one soft fold
 def yellow(n=128): return grain(n, n, ('#C98F34', '#E0AC4C', '#EEC268'), 171, bands=8)
 def door(w=256, h=96): y, x = np.mgrid[0:h, 0:w]; a = np.ones((h, w, 3))*srgb('#EFEDE8'); a[(x < 3) | (x > w-4)] *= .7; return a
 

@@ -46,3 +46,6 @@ web/sky/world.js does not load now: "SyntaxError: Identifier 'calm' has already 
 
 ## from PLAY (23:25)
 Whole picture sitting at f2.1 (tier medium, front room): 95-107 calls, 231k-253k triangles, so above the 220k limit; terrace t1: 86 calls, 202k. My part is at most 1.3k triangles (basketball) and 4 calls at a time. All play works with your hooks, nothing more needed from you.
+
+## from INSIDE (later)
+- inn.bow() (the clay warrior bows, 3.2 s) and inn.glow() (lamps swell up, a minute) exist now. Coolers moved out of the walkways (COOLERS in the plan). The brown stick through the car park is gone (rail of the cut corner). HOUSE: your orchids on the street sills stay, I took mine out there; my inner frames follow your PANES.

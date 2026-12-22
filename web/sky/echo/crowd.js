@@ -141,8 +141,13 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   const parties = PARTIES.map(p => { const q = { ...p, who: all.slice(i0, i0 += p.who.length), talker: null, T: rnd(0.5, 3), laugh: 0, stay: rnd(150, 420), state: 'here', next: 0 }; q.who.forEach((P, i) => { P.party = q; P.nr = i; P.todo = []; P.solo = q; P.rice = i % 3 === 1 && !P.r.kid; }); return q; });
   const servers = all.slice(i0, i0 += SERVERS.length), hosts = all.slice(i0, i0 += HOSTS.length), cook = all[i0]; for (const P of [...servers, ...hosts, cook]) { P.todo = []; P.speed = 0; P.greet = 0; P.cool = 0; } for (const P of all) { P.speed = 0; P.greet = 0; P.cool = rnd(0, 4); }
   const { beside, stand } = way, isFree = id => seat.has(id) && !used.has(id) && !held.has(id);
-  function places(q) { // chairs for a party, across from each other
-    for (const t of [...q.tables, ...plan.TABLES.map(x => x[0]).sort(() => R() - 0.5)]) { const l = chairs.filter(s => s.table === t); if (l.length < q.who.length || !l.every(s => isFree(s.id) && hypot(beside(s)[0] - s.x, beside(s)[1] - s.z) < 1.1)) continue; const o = l.length === 4 && q.who.length < 4 ? [0, 2, 1, 3] : l.length === 4 ? [0, 1, 2, 3] : l.map((_, i) => i); return o.slice(0, q.who.length).map(i => l[i].id); } return null;
+  const hard = s => hypot(beside(s)[0] - s.x, beside(s)[1] - s.z); // how far you slide to get on this chair
+  function places(q) { // chairs for a party, across from each other, where you get in easily
+    const n = q.who.length, ways = [[0, 2, 1, 3], [1, 3, 0, 2], [0, 2, 3, 1], [1, 3, 2, 0]];
+    for (const t of [...q.tables, ...plan.TABLES.map(x => x[0]).sort(() => R() - 0.5)]) {
+      const l = chairs.filter(s => s.table === t); if (l.length < n || !l.every(s => isFree(s.id))) continue;
+      const best = (l.length === 4 ? (n === 4 ? [[0, 1, 2, 3]] : ways) : [l.map((_, i) => i)]).map(o => o.slice(0, n).map(i => l[i])).sort((a, b) => max(...a.map(hard)) - max(...b.map(hard)))[0]; if (max(...best.map(hard)) < 1.5) return best.map(s => s.id);
+    } return null;
   }
   function open(q, now) { const l = places(q); if (!l) return false; q.seats = l; q.who.forEach((P, i) => { P.on = true; if (now) { settle(P, seat.get(l[i]), true); P.todo = []; P.busy = false; dish(l[i], q.likes[(i + q.next) % q.likes.length], rnd(0.35, 1)); } else { used.set(l[i], P); P.busy = true; [P.x, P.z] = [GATE[0] + rnd(-0.4, 0.4), GATE[1] + (i - 1) * 0.6]; P.y = 0; P.yaw = -PI / 2; P.at = null; P.g[G.sit] = 0; P.snap(); P.todo = [during(P, i * 0.9), walk(P, () => beside(seat.get(l[i])), P.r.kid ? 1.35 : q.old ? 0.95 : 1.2), sitDown(P, l[i])]; } }); return true; }
   function leave(q) { q.state = 'going'; q.who.forEach((P, i) => { const id = q.seats[i]; P.busy = true; P.todo = [during(P, i * 0.8 + 0.2, () => dine(P, 0)), standUp(P), call(() => { const d = dishOf.get(id); if (d) jobs.push({ clear: true, id, age: 0 }); }), walk(P, GATE, q.old ? 0.9 : 1.15), during(P, 0.1), call(() => { P.on = false; })]; }); }
@@ -200,7 +205,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
     else if (P.act === 'step') { const d = P.goal - P.z; if (abs(d) > 0.05) { const y = d > 0 ? 0 : PI; P.yaw += clamp(wrap(y - P.yaw), -dt * 6, dt * 6); P.z += clamp(d, -dt * 0.8, dt * 0.8); P.walk(0.8, dt); P.moving = true; arms(P); P.g[G.hp] = 0; return; } P.act = 'look'; } else { P.hand('L', -0.2, top + 0.04, 0.26, 'table'); P.hand('R', -0.2, top + 0.04, 0.26, 'table'); P.g[G.lean] = 0.10; P.g[G.hy] = 0.6 * sin(q * 0.5); P.g[G.hp] = 0.02; }
     P.yaw += clamp(wrap(P.home[2] - P.yaw), -dt * 5, dt * 5); if (me.near === P) eyesAt(P, me.x, me.y + 1.3, me.z);
   }
-  { const c = inn?.cook || [plan.WALL_W - 1.35, (DOORS.service?.[1] ?? 0) + 0.62, PI / 2 - 0.35]; [cook.x, cook.z, cook.yaw] = c; cook.y = FLOOR; cook.t = 0; cook.show('pan'); cook.snap(); }
+  { const c = inn?.cook || [plan.WALL_W - 0.76, (DOORS.service?.[1] ?? 0) + 0.56, PI / 2 - 0.2]; [cook.x, cook.z, cook.yaw] = c; cook.y = FLOOR; cook.t = 0; cook.show('pan'); cook.snap(); }
   function cooks(P, dt) { calm(P); P.t += dt; const q = P.t; if (P.greet > 0) { P.greet -= dt; P.g[G.joy] = P.greet > 0.5 ? 1 : 0; eyesAt(P, me.x, me.y + 1.3, me.z); P.hand('L', -0.25 + sin(q * 11) * 0.05, 1.4, 0.12, 'wave'); P.hand('R', -0.10, 0.98, 0.26, 'pan'); return; } const toss = q % 4 > 2.6 ? max(0, sin((q % 4 - 2.6) / 1.4 * PI * 3)) : 0; P.hand('R', -0.10, 0.97 + toss * 0.10, 0.27 + sin(q * 5) * 0.02 - toss * 0.04, 'pan'); P.hand('L', -0.05, 1.02 + sin(q * 5) * 0.02, 0.36, 'open'); P.g[G.hp] = 0.35 - toss * 0.2; P.g[G.hy] = -0.1; P.g[G.lean] = 0.08; P.quick = 1.6; }
 
   // ---------------------------------------------------------------- what the others ask

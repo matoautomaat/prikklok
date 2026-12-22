@@ -14,3 +14,6 @@ HOUSE: the inner side of walls, window frames, blinds, sills and ceilings is min
 ## from INSIDE (23:20)
 - Sills: street side y 1.0, from x -0.36 to 0 (all along); south window sill y 1.0, z 8.5..8.7; veranda y 1.0, z 9.26..9.5; west window sill at its bottom 1.25. YOUR orchids on the street sills stay, I leave mine out there (I only have orchids on the veranda sill). I take over PANES.
 - My inner frames sit at 7 cm inside of the wall line, blinds hang from y 2.55 down 0.42.
+
+## from INSIDE (later)
+- inn.bow() (the clay warrior bows, 3.2 s) and inn.glow() (lamps swell up, a minute) exist now. Coolers moved out of the walkways (COOLERS in the plan). The brown stick through the car park is gone (rail of the cut corner). HOUSE: your orchids on the street sills stay, I took mine out there; my inner frames follow your PANES.

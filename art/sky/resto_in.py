@@ -189,15 +189,15 @@ def table(p, kind, x, z, yaw):
         q = A3(-w+.014, y, hz-.014); quad(p, c*A3(1, 0, 1)+M@q, M@A3(2*w-.028, 0, 0), M@A3(0, 0, -2*hz+.028), 'table', shiny(.95), s=(0, 1), t=(0, .62))
         for e in ((-w*.55, w*.55) if kind == 'four' or n > 1 else (0,)): feet(p, c+M@A3(e if n == 1 else 0, 0, 0), M, .28, 5, .055, 2 if kind == 'four' else 4) if n == 1 or e < 0 else None
 def feet(p, at, M, reach, seg, rad, n=4):                       # a turned column on curved feet
-    lathe(p, [(rad*1.5, F+.16), (rad*1.1, F+.24), (rad*.75, F+.34), (rad*1.25, F+.48), (rad*.8, F+.58), (rad*1.6, TOP-.05)], seg, (at[0], 0, at[2]), 'carve', shiny(.4))
-    for i in range(n): a = (i+.5)*TAU/4 if n == 4 else (0 if i else np.pi); d = M@A3(np.sin(a), 0, np.cos(a)); q = lambda r, y: (at[0]+d[0]*r, F+y, at[2]+d[2]*r); tube(p, [q(rad*.6, .22), q(reach*.5, .15), q(reach*.85, .045), q(reach*1.12, .035)], [.036, .034, .026, .022], 4, 'carve', shiny(.4))
+    lathe(p, [(rad*1.5, F+.16), (rad*1.1, F+.24), (rad*.75, F+.34), (rad*1.25, F+.48), (rad*.8, F+.58), (rad*1.6, TOP-.05)], seg, (at[0], 0, at[2]), 'cherryd', shiny(.6))
+    for i in range(n): a = (i+.5)*TAU/4 if n == 4 else (0 if i else np.pi); d = M@A3(np.sin(a), 0, np.cos(a)); q = lambda r, y: (at[0]+d[0]*r, F+y, at[2]+d[2]*r); tube(p, [q(rad*.6, .22), q(reach*.5, .15), q(reach*.85, .045), q(reach*1.12, .035)], [.036, .034, .026, .022], 4, 'cherryd', shiny(.6))
 def chair(p, arms):                                             # cream leather, dark legs; it looks to +z, the seat's point is where you sit
     w = .245 if arms else .225; round_(p, (0, .398, .005), (w, .072, .235), .028, 'cream', shiny(.22), omit=((1, -1),)); round_(p, (0, .635, -.222), (w, .315, .036), .024, 'cream', shiny(.22), lean=-.12, omit=((1, -1),))
     if arms:
         for s in (-1, 1): round_(p, (s*.275, .495, -.01), (.034, .165, .235), .022, 'cream', shiny(.22), omit=((1, -1),))
     for sx in (-1, 1):
         for sz in (-1, 1): tube(p, [(sx*.195, .345, sz*.195), (sx*.205, 0, sz*.225)], [.026, .017], 4 if arms else 3, 'leg', shiny(.35))
-chair(pile('chair'), 0); chair(pile('armchair'), 1); n0 = pile('napkin'); box(n0, (0, .008, 0), (.052, .009, .105), 'napkin', faces='xXYzZ'); box(n0, (.006, .022, .002), (.044, .006, .103), 'napkin', faces='xXYzZ')
+chair(pile('chair'), 0); chair(pile('armchair'), 1); n0 = pile('napkin'); box(n0, (0, .008, 0), (.052, .009, .105), 'white', faces='xXYzZ', rs={'Y': 'napkin'}); box(n0, (.006, .022, .002), (.044, .006, .103), 'white', faces='xXYzZ', rs={'Y': 'napkin'})
 SPOT = {} # which room every table is in
 ROOM = dict(front=fN, south=fS, veranda=fV, bar=fB); gl = pile('glass')
 def wineglass(x, y, z, s=1.): lathe(gl, [(.033*s, y+.003), (.005, y+.012), (.004, y+.105*s)], 6, (x, 0, z), 'glass', [.22, .3, .45]); lathe(gl, [(.004, y+.105*s), (.040*s, y+.155*s), (.031*s, y+.23*s)], 9, (x, 0, z), 'glass', [.5, .32, .8])

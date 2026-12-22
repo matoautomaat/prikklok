@@ -1,8 +1,6 @@
-const told = k => g.save.told('al.' + k), R = {}, sleep = nap, near = o => [g.offer?.label, a.near?.id].join('/'); const w2 = (x, z, y) => g.set(x, y ?? 6, z, 0);
-S(2.2, 7.5); await nap(1200); R.catNear = near(); for (let i = 0; i < 4; i++) { a.near?.use?.(); await nap(1900); } R.cat = told('cat');
-const t = a.part('tortoise').b; g.set(t.x + 1.2, A.y + .2, t.z, 0); await nap(900); g.set(t.x + 1.0, A.y + .2, t.z + .3, 0); await nap(900); R.tNear = near(); if (a.near?.id === 'tortoise') a.near.use(); await nap(500); R.tortoise = told('tortoise');
-S(-33.4, 12.6); await nap(900); R.kNear = near(); if (a.near?.id === 'kite') a.near.use(); await nap(4200); R.kite = told('kite');
-const D = a.part('drums'); for (const i of [0, 2, 4, 1]) { S([-34.4, -33.2, -32, -30.8, -29.6][i], 18.9, 0, 0.5); await nap(700); S(-32, 17.2, 0, .3); await nap(500); } await nap(4500); R.drums = told('drums'); R.drumY = D.l[0].b.y - A.y; R.solid = !!g.C.near(D.l[0].b.x, D.l[0].b.z).find(s => s.kind === 'cyl' && Math.abs(s.r - .43) < .01);
-S(-41.2, -2.9); await nap(900); R.sNear = near(); R.lens = !!a.part('scope').b;
-for (const s of a.part('spoons').l) { const n = [s.b.x, s.b.z]; g.set(n[0], s.y0 - .5, n[1], 0); await nap(1300); R['sp' + s.i] = [told('sp' + s.i), +(g.p.x - n[0]).toFixed(2), +(g.p.z - n[1]).toFixed(2), +(g.p.y - A.y).toFixed(2)]; } await nap(2500); R.spoons = told('spoons');
+const told = k => g.save.told('al.' + k), R = {}, until = async (f, ms = 15000) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return true; await nap(100); } return false; };
+S(2.2, 7.5); for (let i = 0; i < 3; i++) { await until(() => a.near?.id === 'cat'); a.near?.use?.(); await nap(200); } R.cat = await until(() => told('cat'), 3000);
+R.spoons = []; const l = a.part('spoons').l; for (const s of l) { g.set(s.b.x, s.y0 - .5, s.b.z, 0); const ok = await until(() => told('sp' + s.i), 6000); R.spoons.push([s.i, ok, +(g.p.x - A.x).toFixed(2), +(g.p.z - A.z).toFixed(2), +(g.p.y - A.y).toFixed(2)]); } R.all5 = await until(() => told('spoons'), 9000);
+S(-41.2, -2.9); R.scopeNear = await until(() => a.near?.id === 'scope'); a.near?.use?.(); await nap(1500); R.looking = a.part('scope').looking; R.lensOn = !!g.G.lens;
+R.scope = await until(() => told('scope'), 60000); R.lensOff = !g.G.lens; const D = a.part('drums').l[0].b; R.solid = !!g.C.near(D.x, D.z).find(s => s.kind === 'cyl' && Math.abs(s.r - .43) < .02); R.line = document.body.innerText.slice(-160);
 R.bad = a.parts.filter(p => p.bad).map(p => p.name); R.found = a.found(); return R;

@@ -4,7 +4,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 from facepaint import Face, S, NAMES
 from own import line_at
-F=dict(eye=(.0445,1.3560),ew=.0245,eh=.0140,c=(0,1.362,.018),skull=(.092,.146,.116),top=1.475,cell=(-.105,1.222,.210,.210),neck=(.058,.060,-.012))
+F=dict(eye=(.0445,1.3560),ew=.0245,eh=.0130,c=(0,1.362,.018),skull=(.092,.146,.116),top=1.475,cell=(-.105,1.222,.210,.210),neck=(.058,.060,-.012))
 SKIN=(246,199,158)
 C=dict(ring=(26,18,20),iris=[(34,22,22),(62,38,32),(104,66,48),(158,108,76)],lash=(26,20,24),crease=(176,116,88),brow=(30,25,29),lip=(206,118,100),line=(134,70,60),shade=(224,164,122),blush=(240,150,122))
 class X(Face):
@@ -27,15 +27,15 @@ class X(Face):
     def swirl(s,sg):
         H=s.f['eh']/s.f['cell'][3]*S; a=np.linspace(.5,5.2*np.pi,90); r=np.linspace(.04,1,90)*H*1.4; x,y=s.e(sg,0,0); s.stroke([(x+sg*q*np.cos(t)*1.05,y+q*np.sin(t)) for q,t in zip(r[::4],a[::4])],[H*.12,H*.20,H*.22,H*.12],s.c['lash'])
     def brow(s,sg,dy=0.,tilt=0.,bend=0.):
-        ex,ey=s.f['eye']; h=S/.21; s.stroke([s.p(sg*(ex+u),ey+v+dy-tilt*u/.03+bend*(1-(u/.032)**2)) for u,v in ((-.0275,.0225),(-.010,.0272),(.010,.0300),(.031,.0245))],[w*h for w in (.0052,.0078,.0066,.0012)],s.c['brow'],blur=1)
+        ex,ey=s.f['eye']; h=S/.21; s.stroke([s.p(sg*(ex+u),ey+v+dy-tilt*u/.03+bend*(1-(u/.032)**2)) for u,v in ((-.0275,.0225),(-.010,.0272),(.010,.0300),(.031,.0245))],[w*h for w in (.0056,.0086,.0072,.0013)],s.c['brow'],blur=1)
     def base(s,blush=1.):
         c=s.c; ex,ey=s.f['eye']; k=S/.21; ny=1.3135
         s.oval(s.p(0,1.440),.10*k,.036*k,c['shade'],blur=50,k=.75); s.oval(s.p(0,1.219),.075*k,.016*k,c['shade'],blur=22,k=.95)
-        for sg in (-1,1): s.oval(s.p(sg*(ex+.010),ey-.034),.0190*k,.0090*k,c['blush'],blur=34,k=.34*blush); s.oval(s.p(sg*(ex-.027),ey+.005),.0075*k,.017*k,c['shade'],blur=18,k=.55); s.oval(s.p(sg*.088,1.300),.014*k,.050*k,c['shade'],blur=36,k=.45)
+        for sg in (-1,1): s.oval(s.p(sg*(ex+.010),ey-.034),.0190*k,.0090*k,c['blush'],blur=34,k=.22*blush); s.oval(s.p(sg*(ex-.027),ey+.005),.0075*k,.017*k,c['shade'],blur=18,k=.55); s.oval(s.p(sg*.088,1.300),.014*k,.050*k,c['shade'],blur=40,k=.16)
         # the nose: one side in the shade, a short line below
         s.stroke([s.p(.0052,1.352),s.p(.0074,1.334),s.p(.0100,1.3195)],[3,9,5],c['shade'],k=.9,blur=2); s.oval(s.p(.001,ny-.0085),.0110*k,.0034*k,c['shade'],blur=8,k=.9); s.stroke([s.p(-.0060,ny-.0068),s.p(.0000,ny-.0096),s.p(.0062,ny-.0070)],[4,11,5],c['line'],k=.65,blur=1); s.oval(s.p(-.0010,ny+.0050),.0030*k,.0042*k,(255,226,192),blur=6,k=.75)
         s.oval(s.p(0,1.2560),.0130*k,.0034*k,c['shade'],blur=10,k=.75)
-        x,y=s.p(-(ex+.0085),ey-.0225); s.oval((x,y),.00145*k,.00145*k,(58,34,32))                              # the mole
+        x,y=s.p(-(ex+.0085),ey-.0225); s.oval((x,y),.0019*k,.0019*k,(58,34,32))                              # the mole
     def mouth(s,kind):
         c=s.c; y0=1.2790; k=S/.21; q=lambda *p: [s.p(a,y0+b) for a,b in p]; L=lambda *p: line_at(np.array([(*z,0) for z in q(*p)]),np.linspace(0,1,40))[:,:2]
         def hole(top,bot,teeth=0,tongue=0):
@@ -65,7 +65,7 @@ def draw(kind):
     if kind=='effort': e(open_=.72,tilt=.18,low=.10); b(dy=-.0040,tilt=-.0065); f.mouth('teeth'); [f.stroke([f.p(sg*.0060,1.384),f.p(sg*.0050,1.375)],[4,9,4],f.c['crease'],k=.8) for sg in (-1,1)]
     if kind=='dizzy': [f.swirl(sg) for sg in (-1,1)]; f.brow(-1,dy=.005,tilt=.004); f.brow(1,dy=.001,tilt=.004); f.mouth('wave')
     if kind=='sad': e(open_=.78,tilt=-.14,look=(0,-.05),wet=True); b(dy=.002,tilt=.0066); f.mouth('frown')
-    m=Image.new('L',(S,S),0); ImageDraw.Draw(m).rectangle((S*.05,S*.05,S*.95,S*.97),fill=255); o=Image.composite(f.im,Image.new('RGB',(S,S),SKIN),m.filter(ImageFilter.GaussianBlur(S*.02))); ImageDraw.Draw(o).rectangle((0,0,S*.045,S*.045),fill=(32,29,33)); return o   # the corner: what shines through between his locks
+    m=Image.new('L',(S,S),0); ImageDraw.Draw(m).rectangle((S*.05,S*.05,S*.95,S*.97),fill=255); o=Image.composite(f.im,Image.new('RGB',(S,S),SKIN),m.filter(ImageFilter.GaussianBlur(S*.02))); ImageDraw.Draw(o).rectangle((0,0,S*.045,S*.045),fill=(32,29,33)); q=np.array(o); n=int(S*.045); q[:n,-n:]=(np.array(SKIN)+(np.array((196,128,96))-np.array(SKIN))*np.linspace(0,1,n)[:,None,None]).astype('u1'); return Image.fromarray(q)   # the corner: what shines through between his locks; the other corner: from the light to the dark of an ear
 def sheet(cell=512):
     o=Image.new('RGB',(cell*4,cell*2)); [o.paste(draw(k).resize((cell,cell),Image.LANCZOS),(i%4*cell,i//4*cell)) for i,k in enumerate(NAMES)]; return o
 if __name__=='__main__': sheet().save('face_xin.png')

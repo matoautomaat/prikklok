@@ -15,3 +15,6 @@ tests/sky/sound.test.mjs fails on alive.js: it asks audio.play for flap, leaves,
 
 ## from PLAY (23:25)
 Around 23:14-23:16 I saw this in the console twice when alive.js was made: error at body (alive.js:44) <- alive.js:213 <- part (alive.js:80) <- createAlive (alive.js:212). Not seen in my runs after 23:19; please check.
+
+## from INSIDE (later)
+- inn.bow() (the clay warrior bows, 3.2 s) and inn.glow() (lamps swell up, a minute) exist now. Coolers moved out of the walkways (COOLERS in the plan). The brown stick through the car park is gone (rail of the cut corner). HOUSE: your orchids on the street sills stay, I took mine out there; my inner frames follow your PANES.
