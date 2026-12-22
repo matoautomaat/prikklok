@@ -19,12 +19,12 @@ A3 = lambda *p: np.array(p, float)
 # ------------------------------------------------------------------ the kit: everything ends up in one of these piles
 class Pile:
     count = {}
-    def __init__(self, name): self.name, self.V, self.N, self.U, self.F, self.A, self.n = name, [], [], [], [], [], 0
-    def add(self, V, N, U, F_, a=0.):
+    def __init__(self, name): self.name, self.V, self.N, self.U, self.F, self.A, self.B, self.n = name, [], [], [], [], [], [], 0
+    def add(self, V, N, U, F_, a=0., B=None):
         f = sys._getframe(1)
         while f.f_code.co_name != '<module>': f = f.f_back
-        k = self.name, f.f_lineno; Pile.count[k] = Pile.count.get(k, 0)+np.size(F_)//3; V = np.asarray(V, float); self.V.append(V); self.N.append(np.asarray(N, float)); self.U.append(np.asarray(U, float)); self.F.append(np.asarray(F_, int).reshape(-1, 3)+self.n); self.A.append(np.broadcast_to(np.asarray(a, float), (len(V),)).copy()); self.n += len(V)
-    def done(self): return dict(name=self.name, V=np.concatenate(self.V), N=np.concatenate(self.N), U=np.concatenate(self.U), F=np.concatenate(self.F), A=np.concatenate(self.A))
+        k = self.name, f.f_lineno; Pile.count[k] = Pile.count.get(k, 0)+np.size(F_)//3; V = np.asarray(V, float); self.V.append(V); self.B.append(V if B is None else B); self.N.append(np.asarray(N, float)); self.U.append(np.asarray(U, float)); self.F.append(np.asarray(F_, int).reshape(-1, 3)+self.n); self.A.append(np.broadcast_to(np.asarray(a, float), (len(V),)).copy()); self.n += len(V)
+    def done(self): return dict(name=self.name, V=np.concatenate(self.V), N=np.concatenate(self.N), B=np.concatenate(self.B), U=np.concatenate(self.U), F=np.concatenate(self.F), A=np.concatenate(self.A))
 piles = {}
 def pile(name): return piles.setdefault(name, Pile(name))
 shiny = lambda g: g*.49
@@ -34,27 +34,26 @@ def uvs(r, s, t, inset=1.5):                                     # s to the righ
     x0, y0, x1, y1 = reg(r) if isinstance(r, str) else r; s, t = np.asarray(s, float), np.asarray(t, float); return np.stack([(x0+inset+s*(x1-x0-2*inset))/SHEET[0], (y1-inset-t*(y1-y0-2*inset))/SHEET[1]], -1)
 def quad(p, o, u, v, r, a=0., nu=1, nv=1, s=(0, 1), t=(0, 1)):
     o, u, v = A3(*o), A3(*u), A3(*v); n = np.cross(u, v); n /= np.linalg.norm(n); i, j = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1)); i, j = i.ravel(), j.ravel(); V = o+i[:, None]*u+j[:, None]*v
-    k = np.arange((nu+1)*(nv+1)).reshape(nv+1, nu+1); q = np.stack([k[:-1, :-1], k[:-1, 1:], k[1:, 1:], k[:-1, :-1], k[1:, 1:], k[1:, :-1]], -1).reshape(-1, 3); p.add(V, np.tile(n, (len(V), 1)), uvs(r, s[0]+i*(s[1]-s[0]), t[0]+j*(t[1]-t[0])), q, a)
+    k = np.arange((nu+1)*(nv+1)).reshape(nv+1, nu+1); q = np.stack([k[:-1, :-1], k[:-1, 1:], k[1:, 1:], k[:-1, :-1], k[1:, 1:], k[1:, :-1]], -1).reshape(-1, 3); e = [min(.4, .13/max(np.linalg.norm(w), 1e-6)) for w in (u, v)]; B = o+np.clip(i, e[0], 1-e[0])[:, None]*u+np.clip(j, e[1], 1-e[1])[:, None]*v   # the light is measured a little away from the edge, so a corner does not throw a dark flag over the whole piece
+    p.add(V, np.tile(n, (len(V), 1)), uvs(r, s[0]+i*(s[1]-s[0]), t[0]+j*(t[1]-t[0])), q, a, B)
 def turn(yaw): c, s = np.cos(yaw), np.sin(yaw); return np.array([[c, 0, s], [0, 1, 0], [-s, 0, c]])
 def box(p, c, h, r, a=0., yaw=0., faces='xXyYzZ', rs=None):      # c middle, h half sizes; faces: small letter = the low side
     M = turn(yaw); c = A3(*c); hx, hy, hz = h; rs = rs or {}
     D = dict(X=((hx, -hy, hz), (0, 0, -2*hz), (0, 2*hy, 0)), x=((-hx, -hy, -hz), (0, 0, 2*hz), (0, 2*hy, 0)), Z=((-hx, -hy, hz), (2*hx, 0, 0), (0, 2*hy, 0)), z=((hx, -hy, -hz), (-2*hx, 0, 0), (0, 2*hy, 0)), Y=((-hx, hy, hz), (2*hx, 0, 0), (0, 0, -2*hz)), y=((-hx, -hy, -hz), (2*hx, 0, 0), (0, 0, 2*hz)))
     for f in faces: o, u, v = D[f]; quad(p, c+M@A3(*o), M@A3(*u), M@A3(*v), rs.get(f, r), a)
-def soft(p, c, h, b, r, a=0., M=np.eye(3), lean=0., seg=1, skip=''):       # a box with round edges, smooth: cushions
-    c = A3(*c); h = np.minimum(A3(*h), 9); b = min(b, *h); g = [np.array([-h[k], -h[k]+b, h[k]-b, h[k]]) for k in range(3)]; Vs, Ns, Us, Fs, m = [], [], [], [], 0
-    for ax, sg in ((0, 1), (0, -1), (1, 1), (1, -1), (2, 1), (2, -1)):
-        if 'xyz'[ax]+('+' if sg > 0 else '-') in skip: continue
-        i, j = [(2, 1), (0, 2), (0, 1)][ax]; k = b*.42                                # the outer ring of a face lies on the round edge
-        q = [[(-h[i]+b*.0, 0)], 0]; s = np.array([-h[i]+k*0, -h[i]+b, h[i]-b, h[i]]); t = np.array([-h[j], -h[j]+b, h[j]-b, h[j]]); V = np.zeros((4, 4, 3)); N_ = np.zeros((4, 4, 3))
-        for y in range(4):
-            for x in range(4): ex, ey = x in (0, 3), y in (0, 3); V[y, x, i] = np.sign(s[x])*(h[i]-(k if ex else b)) if True else 0; V[y, x, j] = np.sign(t[y])*(h[j]-(k if ey else b)); V[y, x, ax] = sg*(h[ax]-(k if ex or ey else 0)*(1.0 if ex != ey else 1.25)); N_[y, x, ax] = sg; N_[y, x, i] = np.sign(s[x])*(.98 if ex else 0); N_[y, x, j] = np.sign(t[y])*(.98 if ey else 0)
-        F_ = [];
-        for y in range(3):
-            for x in range(3): o = y*4+x; F_ += [[o, o+1, o+5], [o, o+5, o+4]]
-        F_ = np.array(F_); V = V.reshape(-1, 3); N_ = N_.reshape(-1, 3); w = np.cross(V[F_[4, 1]]-V[F_[4, 0]], V[F_[4, 2]]-V[F_[4, 0]])
-        if w[ax]*sg < 0: F_ = F_[:, ::-1]
-        Us.append(uvs(r, np.tile([0, .1, .9, 1], 4), np.repeat([0, .1, .9, 1], 4))); Vs.append(V); Ns.append(N_/np.linalg.norm(N_, axis=1, keepdims=True)); Fs.append(F_+m); m += 16
-    V = np.concatenate(Vs); V[:, 2] += lean*(V[:, 1]+h[1]); p.add(V@M.T+c, np.concatenate(Ns)@M.T, np.concatenate(Us), np.concatenate(Fs), a)
+def round_(p, c, h, b, r, a=0., M=np.eye(3), lean=0., omit=(), curve=0.):  # a box with round edges, 24 points: every flat side keeps its own direction, the edge between them looks round
+    h = A3(*h); S = np.array([(x, y, z) for x in (-1, 1) for y in (-1, 1) for z in (-1, 1)]); V = np.array([[s_[k]*(h[k]-(0 if k == ax else b)) for k in range(3)] for s_ in S for ax in range(3)]); N_ = np.array([[s_[k]*(1. if k == ax else .0) for k in range(3)] for s_ in S for ax in range(3)]); at = lambda s_, ax: int((s_[0] > 0)*4+(s_[1] > 0)*2+(s_[2] > 0))*3+ax; F_ = []
+    def poly(ids, out): q = V[ids]; n = np.cross(q[1]-q[0], q[2]-q[0]); ids = ids if n@out > 0 else ids[::-1]; F_.extend([[ids[0], ids[k], ids[k+1]] for k in range(1, len(ids)-1)])
+    for ax in range(3):
+        for sg in (-1, 1):
+            u, v = [k for k in range(3) if k != ax]; o = np.zeros(3); o[ax] = sg; k4 = []
+            for x, y in ((-1, -1), (1, -1), (1, 1), (-1, 1)): q = o.copy(); q[u], q[v] = x, y; k4.append(at(q, ax))
+            if (ax, sg) not in omit: poly(k4, o)
+        u, v = [k for k in range(3) if k != ax]
+        for x in (-1, 1):
+            for y in (-1, 1): q0 = np.zeros(3); q0[u], q0[v] = x, y; q1 = q0.copy(); q0[ax], q1[ax] = -1, 1; o = q0+q1; poly([at(q0, u), at(q1, u), at(q1, v), at(q0, v)], o) if (u, x) not in omit and (v, y) not in omit else None
+    for s_ in S: poly([at(s_, 0), at(s_, 1), at(s_, 2)], s_) if not any((k, int(s_[k])) in omit for k in range(3)) else None
+    U = uvs(r, .5+V[:, 0]/h[0]*.45, .5+V[:, 1]/h[1]*.45); V[:, 2] += lean*(V[:, 1]+h[1])+curve*(V[:, 1]/h[1])**2; V[:, 0] *= 1-.04*(V[:, 1]/h[1]); p.add(V@M.T+A3(*c), N_@M.T, U, F_, a)
 def plump(p, c, h, r, a=0., M=np.eye(3), lean=0., e=5., nx=6, ny=3): # cheaper cushion: a rounded shape of nx x ny (a squeezed ball with flat sides), 2*nx*(ny) triangles
     u = (np.arange(nx)+.5)/nx*TAU; v = np.linspace(-np.pi/2, np.pi/2, ny+1); sp = lambda x: np.sign(x)*np.abs(x)**(2/e); S = np.array([[sp(np.cos(q))*sp(np.cos(w)), sp(np.sin(w)), sp(np.cos(q))*sp(np.sin(w))] for q in v for w in u]); V = S*A3(*h); N_ = np.sign(S)*np.abs(S)**(e-1)/A3(*h); N_ /= np.maximum(np.linalg.norm(N_, axis=1, keepdims=True), 1e-6); F_ = []
     for i in range(ny):
@@ -113,15 +112,14 @@ def jamb(p, axis, at, a, b, lo, hi, w=TH, r='white', sill=None, dado=True):    #
     s = 1 if axis == 'x' else -1; face(a, s); face(b, -s)
     o = A3(*f(a, hi, w*s)); quad(p, o, A3(*f(b, hi, w*s))-o, A3(*f(a, hi, -w*s))-o, r)
     if sill: m = A3(*f((a+b)/2, lo+.0, 0)); h = (sill[1], .025, (b-a)/2+.03) if axis == 'x' else ((b-a)/2+.03, .025, sill[1]); box(p, m, h, sill[0], shiny(.7), faces='xXyYzZ')
-def window(p, x0, z0, x1, z1, lo, hi, n, blind=.42, frame='frame', bdepth=.05):  # frame and blinds; same direction as the wall it is in
-    d = A3(x1-x0, 0, z1-z0); L = np.linalg.norm(d); d /= L; nn = A3(-d[2], 0, d[0]); o = A3(x0, 0, z0)-nn*.07; yaw = np.arctan2(-d[2], d[0]); lo_, hi_ = lo+.0, hi
-    for i in range(n+1): w = .045 if 0 < i < n else .035; box(p, o+d*np.clip(i*L/n, w, L-w)+A3(0, (lo_+hi_)/2, 0), (w, (hi_-lo_)/2, .04), frame, shiny(.3), yaw, 'xXZ')
-    for y in (lo_+.04, hi_-.03): box(p, o+d*L/2+A3(0, y, 0), (L/2, .04, .035), frame, shiny(.3), yaw, 'YyZ')
-    for q, w in ((A3(*o), 1), (A3(*o)+d*L, -1)): quad(p, q+A3(0, lo_, 0) if w > 0 else q+nn*.07+A3(0, lo_, 0), nn*.07*w, (0, hi_-lo_, 0), 'white')
-    quad(p, o+A3(0, hi_, 0)+nn*.07, d*L, -nn*.07, 'white')
-    for i in range(n) if blind else (): # roller blind, a little light comes through
-        a, b = i*L/n+.05, (i+1)*L/n-.05; k = blind; e = o+nn*bdepth+d*a+A3(0, hi_-k, 0); quad(p, e, d*(b-a), (0, k, 0), 'blind', glow(.10)); box(p, e+d*(b-a)/2, ((b-a)/2, .012, .012), 'white', 0, yaw, 'Z'); box(p, e+d*(b-a)/2+A3(0, k, 0), ((b-a)/2, .035, .035), 'white', 0, yaw, 'Zy')
-
+PANES = json.loads(subprocess.check_output(['node', '-e', f"import('{WEB}/places/resto_front.js').then(m=>console.log(JSON.stringify(m.PANES)))"]))
+def window(p, key, lo, hi, x0, z0, x1, z1, blind=.42):          # frame and blinds, the posts where the house has them; same direction as the wall it is in
+    d = A3(x1-x0, 0, z1-z0); L = np.linalg.norm(d); d /= L; nn = A3(-d[2], 0, d[0]); o = A3(x0, 0, z0)-nn*.07; yaw = np.arctan2(-d[2], d[0]); T_ = sorted(sorted(float((A3(q[k], 0, q[k+1])-A3(x0, 0, z0))@d) for k in (0, 2)) for q in PANES[key]); ends = [0]+[e for q in T_ for e in q]+[L]
+    for a, b in zip(ends[::2], ends[1::2]): a, b = (a, b) if b-a > .07 else ((a, a+.07) if a < .01 else (b-.07, b) if b > L-.01 else ((a+b)/2-.04, (a+b)/2+.04)); box(p, o+d*(a+b)/2+A3(0, (lo+hi)/2, 0), ((b-a)/2, (hi-lo)/2, .04), 'frame', shiny(.3), yaw, 'xXZ')
+    for y in (lo+.04, hi-.03): box(p, o+d*L/2+A3(0, y, 0), (L/2, .04, .035), 'frame', shiny(.3), yaw, 'YyZ')
+    for q, w in ((A3(*o), 1), (A3(*o)+d*L, -1)): quad(p, q+A3(0, lo, 0) if w > 0 else q+nn*.07+A3(0, lo, 0), nn*.07*w, (0, hi-lo, 0), 'white')
+    quad(p, o+A3(0, hi, 0)+nn*.07, d*L, -nn*.07, 'white')
+    for a, b in T_: a, b = a-.02, b+.02; e = o+nn*.05+d*a+A3(0, hi-blind, 0); quad(p, e, d*(b-a), (0, blind, 0), 'blind', .001); box(p, e+d*(b-a)/2, ((b-a)/2, .012, .012), 'white', 0, yaw, 'Z'); box(p, e+d*(b-a)/2+A3(0, blind, 0), ((b-a)/2, .035, .035), 'white', 0, yaw, 'Zy') # roller blind; the daylight comes through it
 W, D, I, RM = P['WINDOWS'], P['DOORS'], P['INNER'], {k: v['box'] for k, v in P['ROOMS'].items()}
 fN, fS, fB, fV, fE = pile('room_north'), pile('room_south'), pile('room_bar'), pile('room_veranda'), pile('room_north')
 MX, WW = -4.2, P['WALL_W']; eN, eS = RM['entry'][1], RM['entry'][3]; z0, z1 = RM['front'][1], RM['south'][3]; bz = RM['bar'][1]; vz0, vz1, vx0 = RM['veranda'][1], RM['veranda'][3], RM['veranda'][0]; SY = 1.0
@@ -140,15 +138,15 @@ sv = D['service']; b0, b1 = P['BAR']['box'], P['BAR']['h']+F
 wall(fB, -11.5, bz, MX, bz, [[-6.05, -5.15, F, F+2.12]]); wall(fB, MX-TH, bz, MX-TH, vz0, [hz(D['archN']), hz(I['hero']), hz(I['ledge'])]); wall(fB, MX, vz0-TH, WW, vz0-TH, [hx(D['stone'])]); wall(fB, WW, vz0, WW, sv[3], [[2.85, 4.1, F, F+2.15]])
 wall(fB, WW-.02, sv[3], WW-1.2, sv[3], [], 'wood', dado=False); wall(fB, WW-1.2, sv[3], WW-1.2, sv[1]-.3, [], 'wood', dado=False); wall(fB, -11.5, b0[1], -11.5, bz, [], 'wall')                  # the service passage, the passage north of the bar
 for q, pl, ax in ((D['north'], fN, 'z'), (D['archN'], fN, 'x'), (D['archS'], fV, 'x'), (D['stone'], fV, 'z')): h = hx(q) if ax == 'z' else hz(q); jamb(pl, ax, q[1] if ax == 'z' else MX, h[0], h[1], h[2], h[3], TH, 'wood' if q is D['north'] else 'white', dado=q is not D['north'])
-for q, pl, ax, w in ((I['goldN'], fN, 'z', TH), (I['hall'], fS, 'z', TH), (I['ledge'], fB, 'x', TH), (I['hero'], fB, 'x', TH)): h = hx(q) if ax == 'z' else hz(q); jamb(pl, ax, q[1] if ax == 'z' else MX, h[0], h[1], h[2], h[3], w, 'wood' if pl is not fB else 'white', sill=('marble', .20) if q is I['ledge'] else (('wood', .12) if q is not I['hero'] else ('wood', .26)), dado=False)
+for q, pl, ax, w in ((I['goldN'], fN, 'z', TH), (I['hall'], fS, 'z', TH), (I['ledge'], fB, 'x', TH), (I['hero'], fB, 'x', TH)): h = hx(q) if ax == 'z' else hz(q); jamb(pl, ax, q[1] if ax == 'z' else MX, h[0], h[1], h[2], h[3], w, 'wood' if pl is not fB else 'white', sill=('front', .20) if q is I['ledge'] else (('wood', .12) if q is not I['hero'] else ('wood', .26)), dado=False)
 # windows, the wide marble sill along the street side with radiators below
-window(fN, *W['north'][:4], *W['north'][4:], 2); window(fN, -.9, z0, 0, z0+.9, *W['corner'][4:], 1); window(fN, *W['eastN'][:4], *W['eastN'][4:], 5); window(fS, *W['eastS'][:4], *W['eastS'][4:], 4); window(fS, W['south'][2], z1, W['south'][0], z1, *W['south'][4:], 2, blind=.95)
-window(fV, W['gardenE'][2], vz1, W['gardenE'][0], vz1, *W['gardenE'][4:], 4); window(fV, W['gardenW'][2], vz1, W['gardenW'][0], vz1, *W['gardenW'][4:], 1); window(fV, vx0, W['west'][3], vx0, W['west'][1], *W['west'][4:], 3, blind=.3)
-def sill(p, x0, za, x1, zb, y=SY): box(p, ((x0+x1)/2, y-.03, (za+zb)/2), (abs(x1-x0)/2, .03, abs(zb-za)/2), 'marble', shiny(.8), faces='xYzZ' if abs(x1) < .01 else 'xXYzZ')
+def win(p, key, back=False, **o): a = W[key]; window(p, key, a[4], a[5], *(a[2:4]+a[:2] if back else a[:4]), **o)
+win(fN, 'north'); window(fN, 'corner', *W['corner'][4:], -.9, z0, 0, z0+.9); win(fN, 'eastN'); win(fS, 'eastS'); win(fS, 'south', True, blind=.95); win(fV, 'gardenE', True); win(fV, 'gardenW', True); win(fV, 'west', True, blind=.3)
+def sill(p, x0, za, x1, zb, y=SY): box(p, ((x0+x1)/2, y-.03, (za+zb)/2), (abs(x1-x0)/2, .03, abs(zb-za)/2), 'front', shiny(.8), faces='xYzZ' if abs(x1) < .01 else 'xXYzZ')
 sill(fN, -.36, z0+.6, 0, eN-TH-.02); sill(fS, -.36, eS+TH+.02, 0, z1-.02); sill(fN, W['north'][0]-.1, z0, -.8, z0+.2); sill(fS, -3.9, z1-.2, -.3, z1); sill(fV, -10.5, vz1-.24, -4.4, vz1); sill(fV, vx0, 4.7, vx0+.2, 9.1, W['west'][4])
 def radiator(p, x, z, L, yaw=0.):
     M = turn(yaw); box(p, (x, F+.42, z), (L/2, .27, .045), 'frame', shiny(.2), yaw, 'xXYZ'); n = int(L/.12)
-    for i in range(n): c = M@A3(-L/2+(i+.5)*L/n, 0, .05); quad(p, A3(x, F+.17, z)+c-M@A3(.018, 0, 0), M@A3(.036, 0, 0), (0, .50, 0), 'grey', 0)
+    for i in range(n): c = M@A3(-L/2+(i+.5)*L/n, 0, .05); quad(p, A3(x, F+.17, z)+c-M@A3(.010, 0, 0), M@A3(.020, 0, 0), (0, .50, 0), 'steel', 0)
 for z in (-1.9, -4.3, -6.6): radiator(fN, -.07, z, 1.7, -np.pi/2)
 for z in (3.6, 5.6, 7.5): radiator(fS, -.07, z, 1.5, -np.pi/2)
 for x in (-6.2, -8.6): radiator(fV, x, vz1-.07, 1.4, np.pi)
@@ -160,12 +158,17 @@ floor(0, MX, z0, 0, z1); floor(0, vx0, vz0, MX, vz1); floor(1, -11.6, bz, MX, vz
 cl = pile('ceil')
 def ceil(x0, z0_, x1, z1_, y=C, n=1.1): quad(cl, (x0, y, z0_), (x1-x0, 0, 0), (0, 0, z1_-z0_), 'white', glow(.0)*0, max(1, round((x1-x0)/n)), max(1, round((z1_-z0_)/n)))
 ceil(MX, z0, 0, eN); ceil(MX, eN, 0, eS); ceil(MX, eS, 0, z1); ceil(vx0, vz0, MX, vz1)
-def vault(x0, x1, z0_, z1_, nx=22, nz=40, y=C-.03, drop=.50):     # white cloth: flat in the middle, from there it hangs to the walls in folds that end in points
-    u = np.linspace(-1, 1, nx+1); u = np.sign(u)*np.abs(u)**.85; v = np.linspace(0, 1, nz+1); Uu, Vv = np.meshgrid(u, v); L = z1_-z0_; k = np.abs(np.cos(np.pi*Vv*3)); a = np.abs(Uu); u0 = .30+.34*k**.8; s = np.clip((a-u0)/(1-u0), 0, 1); h = drop*s**1.25*(1-.22*np.sin(np.pi*s)*k); e = np.minimum(Vv, 1-Vv)*L; h = np.maximum(h, drop*.8*np.clip(1-e/1.3, 0, 1)**1.6*(1-.3*np.abs(np.cos(np.pi*(Uu+1)))))
-    V = np.stack([x0+(Uu+1)/2*(x1-x0), y-h, z0_+Vv*L], -1); gx, gz = np.gradient(V, axis=1), np.gradient(V, axis=0); N_ = np.cross(gx, gz); N_ /= np.linalg.norm(N_, axis=-1, keepdims=True); N_ *= -np.sign(N_[..., 1:2]+1e-9); q = np.arange((nx+1)*(nz+1)).reshape(nz+1, nx+1)
-    F_ = np.stack([q[:-1, :-1], q[:-1, 1:], q[1:, 1:], q[:-1, :-1], q[1:, 1:], q[1:, :-1]], -1).reshape(-1, 3); cl.add(V.reshape(-1, 3), N_.reshape(-1, 3), uvs('white', np.full(V.shape[:2], .5).ravel(), np.full(V.shape[:2], .5).ravel()), F_)
-vault(WW-.1, MX, bz, vz0, 18 if QUICK else 22, 36 if QUICK else 40); ceil(-11.6, bz, WW-.1, vz0, C-.02)
-def spot(x, z, y=C): lathe(cl, [(0, y-.004), (.045, y-.006), (.06, y-.012), (.062, y-.001)][::-1], 8, (x, 0, z), 'steel', [0, 0, glow(.9), glow(1)][::1])
+HANG = []                                                        # where the cloth is held up: the small spots hang there
+def cloth(x0, z0_, x1, z1_, inn=1.55, long=3, short=2, yw=2.52, y=C-.05, ns=5, nt=7): # white cloth: from points in the middle of the ceiling every sail hangs down to the wall, with a hollow edge between two points
+    ix0, ix1, iz0, iz1 = x0+inn, x1-inn, z0_+inn, z1_-inn; L = lambda a, b, n: [a+(b-a)*k/n for k in range(n+1)]; ring = lambda X0, Z0, X1, Z1: [(X1, z) for z in L(Z0, Z1, long)]+[(x, Z1) for x in L(X1, X0, short)[1:]]+[(X0, z) for z in L(Z1, Z0, long)[1:]]+[(x, Z0) for x in L(X0, X1, short)[1:-1]]
+    I_, O = [np.array(q) for q in (ring(ix0, iz0, ix1, iz1), ring(x0, z0_, x1, z1_))]; n = len(I_); HANG.extend(map(tuple, I_)); s_, t_ = np.meshgrid(np.linspace(0, 1, ns+1), np.linspace(0, 1, nt+1)); q = 4*t_*(1-t_)
+    for k in range(n):
+        a, b, c, d = I_[k], I_[(k+1) % n], O[k], O[(k+1) % n]; s2 = s_+(1-s_)*q*.34; P_ = ((a*(1-t_[..., None])+b*t_[..., None])*(1-s2[..., None])+(c*(1-t_[..., None])+d*t_[..., None])*s2[..., None]); yy = y+(yw-y)*s_**1.15-q*(.03+.20*np.sin(np.pi*np.clip(s_, 0, 1))**.9*(1-.25*s_)); V = np.stack([P_[..., 0], yy, P_[..., 1]], -1)
+        N_ = np.cross(np.gradient(V, axis=1), np.gradient(V, axis=0)); N_ /= np.linalg.norm(N_, axis=-1, keepdims=True); N_ *= -np.sign(N_[..., 1:2]+1e-9); g = np.arange((ns+1)*(nt+1)).reshape(nt+1, ns+1); F_ = np.stack([g[:-1, :-1], g[:-1, 1:], g[1:, 1:], g[:-1, :-1], g[1:, 1:], g[1:, :-1]], -1).reshape(-1, 3); W_ = V.reshape(-1, 3)
+        if np.cross(W_[F_[0, 1]]-W_[F_[0, 0]], W_[F_[0, 2]]-W_[F_[0, 0]])[1] > 0: F_ = F_[:, ::-1]
+        cl.add(W_, N_.reshape(-1, 3), uvs('white', s_.ravel(), t_.ravel()), F_)
+cloth(WW-.05, bz, MX, vz0); ceil(WW-.1, bz, MX, vz0, C, 1.6); ceil(-11.6, bz, WW-.1, vz0, C-.02)
+def spot(x, z, y=C): lathe(cl, [(0, y-.008), (.062, y-.004)], 8, (x, 0, z), 'steel', shiny(.6)); lathe(cl, [(0, y-.012), (.036, y-.011)], 6, (x, 0, z), 'glow', glow(1))
 for x, z in [(-1.2, -1.2), (-1.2, -5.4), (-3.1, -2.4), (-3.1, -6.6), (-2.1, 1.0), (-1.2, 4.5), (-3.1, 3.1), (-2.6, 6.6), (-5.6, 6.9), (-7.4, 5.6), (-9.0, 7.2), (-11, 7.6), (-11.8, 5)]: spot(x, z)
 
 # ------------------------------------------------------------------ furniture
@@ -189,19 +192,19 @@ def feet(p, at, M, reach, seg, rad, n=4):                       # a turned colum
     lathe(p, [(rad*1.5, F+.16), (rad*1.1, F+.24), (rad*.75, F+.34), (rad*1.25, F+.48), (rad*.8, F+.58), (rad*1.6, TOP-.05)], seg, (at[0], 0, at[2]), 'carve', shiny(.4))
     for i in range(n): a = (i+.5)*TAU/4 if n == 4 else (0 if i else np.pi); d = M@A3(np.sin(a), 0, np.cos(a)); q = lambda r, y: (at[0]+d[0]*r, F+y, at[2]+d[2]*r); tube(p, [q(rad*.6, .22), q(reach*.5, .15), q(reach*.85, .045), q(reach*1.12, .035)], [.036, .034, .026, .022], 4, 'carve', shiny(.4))
 def chair(p, arms):                                             # cream leather, dark legs; it looks to +z, the seat's point is where you sit
-    plump(p, (0, .405, .0), (.235, .075, .245), 'cream', shiny(.22), e=6, nx=8, ny=4); plump(p, (0, .665, -.225), (.232, .285, .042), 'cream', shiny(.22), lean=-.13, e=6, nx=8, ny=4)
+    w = .245 if arms else .225; round_(p, (0, .398, .005), (w, .072, .235), .028, 'cream', shiny(.22), omit=((1, -1),)); round_(p, (0, .635, -.222), (w, .315, .036), .024, 'cream', shiny(.22), lean=-.12, omit=((1, -1),))
     if arms:
-        for s in (-1, 1): plump(p, (s*.262, .515, -.015), (.034, .125, .235), 'cream', shiny(.22), e=6, nx=6, ny=3)
+        for s in (-1, 1): round_(p, (s*.275, .495, -.01), (.034, .165, .235), .022, 'cream', shiny(.22), omit=((1, -1),))
     for sx in (-1, 1):
-        for sz in (-1, 1): tube(p, [(sx*.20, .36, sz*.20), (sx*.21, 0, sz*.225)], [.022, .015], 4, 'leg', shiny(.3), s=(0, 1))
-chair(pile('chair'), 0); chair(pile('armchair'), 1); n0 = pile('napkin'); plump(n0, (0, .016, 0), (.052, .016, .105), 'napkin', e=7, nx=8, ny=2)
+        for sz in (-1, 1): tube(p, [(sx*.195, .345, sz*.195), (sx*.205, 0, sz*.225)], [.026, .017], 4 if arms else 3, 'leg', shiny(.35))
+chair(pile('chair'), 0); chair(pile('armchair'), 1); n0 = pile('napkin'); box(n0, (0, .008, 0), (.052, .009, .105), 'napkin', faces='xXYzZ'); box(n0, (.006, .022, .002), (.044, .006, .103), 'napkin', faces='xXYzZ')
 SPOT = {} # which room every table is in
 ROOM = dict(front=fN, south=fS, veranda=fV, bar=fB); gl = pile('glass')
-def wineglass(x, y, z, s=1.): lathe(gl, [(.034*s, y+.003), (.005, y+.014), (.005, y+.095*s), (.033*s, y+.125*s), (.041*s, y+.165*s), (.031*s, y+.23*s)], 6, (x, 0, z), 'glass', [.5, .55, .4, .35, .4, .8], start=.3)
+def wineglass(x, y, z, s=1.): lathe(gl, [(.034*s, y+.003), (.004, y+.015), (.005, y+.10*s), (.041*s, y+.155*s), (.031*s, y+.23*s)], 6, (x, 0, z), 'glass', [.5, .55, .4, .36, .8], start=.3)
 def cruet(p, x, z, yaw, y=TOP):                                 # blue and white: a scalloped dish with oil, vinegar, salt and pepper, and a small glass with green
-    M = turn(yaw); q = lambda a, b: (x+(M@A3(a, 0, b))[0], 0, z+(M@A3(a, 0, b))[2]); lathe(p, [(.05, y+.002), (.085, y+.016), (.078, y+.012), (0, y+.008)], 10, q(0, 0), 'porcelain', shiny(.6), squash=(1.25, .8), M=M)
-    for a, h, c in ((-.045, .085, 'porcelain'), (.0, .095, 'porcelain'), (.045, .08, 'porcelain')): lathe(p, [(.017, y+.012), (.021, y+.03), (.012, y+h*.72), (.013, y+h*.86), (.004, y+h)], 6, q(a, 0), c, shiny(.6)); lathe(p, [(.0215, y+.028), (.0195, y+.04)], 6, q(a, 0), 'blue', shiny(.6))
-    lathe(gl, [(.024, y+.002), (.03, y+.03), (.02, y+.06), (.024, y+.075)], 6, q(.115, .02), 'glass', .5); lathe(p, [(.004, y+.01), (.02, y+.08), (.03, y+.11), (0, y+.12)], 5, q(.115, .02), 'dkgreen')
+    M = turn(yaw); q = lambda a, b: (x+(M@A3(a, 0, b))[0], 0, z+(M@A3(a, 0, b))[2]); lathe(p, [(.05, y+.002), (.088, y+.017), (0, y+.009)], 9, q(0, 0), 'porcelain', shiny(.6), squash=(1.25, .8), M=M)
+    for a, h, c in ((-.045, .085, 'porcelain'), (.0, .098, 'porcelain'), (.045, .08, 'blue')): lathe(p, [(.017, y+.012), (.022, y+.032), (.012, y+h*.72), (0, y+h)], 5, q(a, 0), 'porcelain', shiny(.6)); lathe(p, [(.014, y+h*.70), (.0, y+h*1.03)], 5, q(a, 0), c, shiny(.6))
+    lathe(gl, [(.024, y+.002), (.031, y+.035), (.022, y+.075)], 5, q(.115, .02), 'glass', .5); lathe(p, [(.004, y+.01), (.03, y+.11), (0, y+.12)], 5, q(.115, .02), 'dkgreen')
 ARMS = {'round', 'round4'}; seats = []
 for id_, room, x, z, t, kind in P['TABLES']: p = ROOM[room]; table(p, kind, x, z, t); SPOT[id_] = (p, x, z, t, kind)
 for s in P['SEATS']:
@@ -213,17 +216,17 @@ for id_, (p, x, z, t, kind) in SPOT.items():                    # the cruet stan
     else: e = (1 if x > -2 or id_ == 'b4' else -1)*(K['hx']-.12) if abs(np.sin(t)) < .5 else (1 if z > 8 else -1 if id_ in ('v3', 'v5') else 0)*(-(K['hx']-.12)); c = M@A3(e if kind != 'small' else 0, 0, 0); cruet(p, x+c[0], z+c[2], t+np.pi/2)
 lathe(fB, [(.03, TOP+.034), (.075, TOP+.06), (.085, TOP+.10), (.04, TOP+.15), (.05, TOP+.17)], 10, (-6.93, 0, -3.36), 'green', shiny(.9))   # the green glass vase on the turning plate
 def cooler(p, x, z):                                            # brass wine cooler on its stand
-    lathe(p, [(.15, F), (.14, F+.03), (.05, F+.06), (.025, F+.10), (.03, F+.30), (.022, F+.36), (.032, F+.50), (.025, F+.60), (.09, F+.63), (.10, F+.68), (.112, F+.86), (.125, F+.87), (.118, F+.875), (.10, F+.72)], 10, (x, 0, z), 'brass', shiny(1))
-    for s in (-1, 1): tube(p, [(x+s*.108, F+.72, z), (x+s*.155, F+.75, z), (x+s*.155, F+.81, z), (x+s*.115, F+.83, z)], .009, 3, 'brassd', shiny(.8))
+    lathe(p, [(.15, F), (.14, F+.03), (.03, F+.08), (.026, F+.34), (.034, F+.42), (.024, F+.60), (.092, F+.64), (.112, F+.86), (.126, F+.872), (.10, F+.70)], 9, (x, 0, z), 'brass', shiny(1))
+    for s in (-1, 1): tube(p, [(x+s*.10, F+.73, z), (x+s*.155, F+.77, z), (x+s*.112, F+.83, z)], .009, 3, 'brass', shiny(1))
 for p, x, z in ((fN, -2.12, -2.98), (fN, -2.15, -6.45), (fS, -2.2, 4.55), (fS, -2.15, 6.6), (fV, -7.35, 7.7), (fV, -6.95, 5.0), (fB, -9.45, -4.85), (fB, -10.05, 4.0)): cooler(p, x, z)
 
 # ------------------------------------------------------------------ lamps
 LAMPS = []                                                       # what gives light in the evening: x, y, z, how much
 def hatlamp(p, x, z, y=1.78):                                    # small hanging lamp with a bamboo hat
-    lathe(p, [(.10, C-.035), (.10, C-.005)], 8, (x, 0, z), 'mud'); lathe(p, [(0, C-.036), (.10, C-.035)], 8, (x, 0, z), 'mud'); tube(p, [(x, C-.03, z), (x, y+.33, z)], .006, 3, 'dark')
-    lathe(p, [(.215, y+.17), (.10, y+.27), (.035, y+.345), (0, y+.355)], 12, (x, 0, z), 'hat', shiny(.2)); lathe(p, [(.05, y+.24), (.213, y+.168)], 12, (x, 0, z), 'hat', glow(.12)); lathe(p, [(0, y), (.058, y+.002), (.064, y+.03), (.064, y+.17), (.05, y+.20)], 8, (x, 0, z), 'shade', [glow(1), glow(.95), glow(.8), glow(.72), glow(.5)]); LAMPS.append((x, y+.05, z, .55))
+    lathe(p, [(0, C-.036), (.10, C-.035), (.10, C-.005)], 8, (x, 0, z), 'mud', shiny(.3)); tube(p, [(x, C-.03, z), (x, y+.33, z)], .006, 3, 'dark')
+    lathe(p, [(.215, y+.17), (.10, y+.265), (0, y+.355)], 12, (x, 0, z), 'hat', shiny(.2)); lathe(p, [(.05, y+.24), (.213, y+.168)], 8, (x, 0, z), 'hat', glow(.12)); lathe(p, [(0, y), (.060, y+.004), (.064, y+.18)], 8, (x, 0, z), 'shade', [glow(1), glow(.95), glow(.66)]); LAMPS.append((x, y+.05, z, .55))
 for x, z, p in ((-1.0, -1.75, fN), (-1.0, -4.15, fN), (-1.0, -6.6, fN), (-1.0, 3.5, fS), (-1.0, 5.52, fS), (-1.0, 7.54, fS), (-6.2, 8.45, fV), (-8.5, 8.45, fV), (-11.9, 5.2, fV), (-11.9, 6.5, fV)): hatlamp(p, x, z)
-def drum(p, x, y, z, on, r=.088, h=.24): lathe(p, [(0, y), (r*.92, y+.004), (r, y+.02), (r, y+h-.02), (r*.92, y+h)], 10, (x, 0, z), 'shade', [glow(on), glow(on), glow(on*.85), glow(on*.8), glow(on*.8)] if on > .3 else [glow(.18)]*5); lathe(p, [(r*1.22, y+h-.02), (r*1.25, y+h+.03), (r*.5, y+h+.035)], 10, (x, 0, z), 'dark', shiny(.3))
+def drum(p, x, y, z, on, r=.088, h=.24, e=.8): lathe(p, [(0, y), (r, y+.012), (r, y+h)], 9, (x, 0, z), 'shade', [glow(on*e), glow(on*e), glow(on*e*.75)] if on > .3 else [glow(.18)]*3, v=[0, .04, 1]); lathe(p, [(r*1.22, y+h-.025), (r*1.24, y+h+.03), (0, y+h+.035)], 9, (x, 0, z), 'dark', shiny(.3))
 def biglamp(p, x, z):                                            # carved beams with nine drums and four carved boxes
     y = C-.42; b = lambda cx, cz, hx, hz, yy=y+.27, hy=.022: box(p, (x+cx, yy, z+cz), (hx, hy, hz), 'dark', shiny(.3), faces='xXyzZ')
     for k in (-.62, 0, .62): b(k, 0, .022, .80); b(0, k*1.1, .72, .022)
@@ -237,7 +240,7 @@ def biglamp(p, x, z):                                            # carved beams 
 biglamp(fB, -7.1, -2.5); biglamp(fB, -7.1, 1.9)
 for z in (2.78, 3.08, 3.42, 3.72): drum(fB, MX, 1.88, z, 1, .06, .20); tube(fB, [(MX, 2.1, z), (MX, 2.3, z)], .005, 3, 'dark')      # four hanging lamps above the ledge
 box(fB, (MX, 2.2, 3.25), (.02, .045, .62), 'carve', shiny(.4), faces='xXyYzZ'); LAMPS.append((MX, 1.95, 3.25, .8))
-for x, z in ((-5.5, .2), (-5.5, -2.0), (-8.9, .2), (-8.9, 3.0), (-5.6, 3.2), (-8.9, -2.6)): tube(fB, [(x, C-.3, z), (x, C-.62, z)], .006, 3, 'steel'); lathe(fB, [(0, C-.70), (.028, C-.698), (.022, C-.62), (0, C-.61)], 6, (x, 0, z), 'steel', [glow(1), glow(1), 0, 0]); LAMPS.append((x, C-.7, z, .35))
+for x, z in HANG: tube(fB, [(x, C-.03, z), (x, C-.40, z)], .006, 3, 'steel', shiny(1)); lathe(fB, [(0, C-.485), (.028, C-.483)], 6, (x, 0, z), 'glow', glow(1)); lathe(fB, [(.029, C-.485), (.022, C-.40), (0, C-.39)], 6, (x, 0, z), 'steel', shiny(1)); LAMPS.append((x, C-.5, z, .3))
 LAMPS += [(-2.1, 2.8, 1., 1.), (-1.8, 2.8, -4.4, .7), (-2.6, 2.8, 5.2, .7), (-7.2, 2.8, 6.6, .7), (-10.4, 2.8, 6.8, .7), (-11.2, 2.4, -2.3, 1.1), (-10.9, 2.4, .4, .7)]
 
 # ------------------------------------------------------------------ the bar
@@ -246,8 +249,8 @@ quad(fB, (bx1, F, bz1), (0, 0, bz0-bz1), (0, y-.42-F, 0), 'front', shiny(.5), 5,
 quad(fB, (bx1+.004, F+.50, bz1), (0, 0, bz0-bz1), (0, y-.42-F-.50, 0), 'glow', glow(.35), 4, 1); 
 for i in range(4): # frames of plaster
     a, b = bz0+.1+i*(bz1-bz0)/4, bz0-.1+(i+1)*(bz1-bz0)/4; m = (a+b)/2
-    for yy, h, za, zb in ((F+.09, .02, a, b), (y-.47, .02, a, b), (F+.24, .014, m-.2, m+.2), (F+.56, .014, m-.2, m+.2)): box(fB, (bx1+.014, yy, (za+zb)/2), (.016, h, (zb-za)/2), 'marble', shiny(.4), faces='XyY')
-    for zz, ya, yb in ((a, F+.09, y-.47), (b, F+.09, y-.47), (m-.2, F+.24, F+.56), (m+.2, F+.24, F+.56)): box(fB, (bx1+.014, (ya+yb)/2, zz), (.016, (yb-ya)/2, .016), 'marble', shiny(.4), faces='XzZ')
+    for yy, h, za, zb in ((F+.09, .02, a, b), (y-.47, .02, a, b), (F+.24, .014, m-.2, m+.2), (F+.56, .014, m-.2, m+.2)): box(fB, (bx1+.014, yy, (za+zb)/2), (.016, h, (zb-za)/2), 'front', shiny(.4), faces='XyY')
+    for zz, ya, yb in ((a, F+.09, y-.47), (b, F+.09, y-.47), (m-.2, F+.24, F+.56), (m+.2, F+.24, F+.56)): box(fB, (bx1+.014, (ya+yb)/2, zz), (.016, (yb-ya)/2, .016), 'front', shiny(.4), faces='XzZ')
 box(fB, ((bx0+bx1)/2+.03, y-.025, (bz0+bz1)/2), ((bx1-bx0)/2+.12, .025, (bz1-bz0)/2+.07), 'table', shiny(.95), faces='xXYyzZ'); box(fB, ((bx0+bx1)/2, (F+y)/2-.03, bz1), ((bx1-bx0)/2, (y-F)/2-.03, .01), 'front', shiny(.5), faces='Z'); box(fB, ((bx0+bx1)/2, (F+y)/2-.03, bz0), ((bx1-bx0)/2, (y-F)/2-.03, .01), 'wood', shiny(.4), faces='z'); quad(fB, (bx0, F, bz0), (0, 0, bz1-bz0), (0, y-F-.05, 0), 'wood', shiny(.3), 3, 1)
 kx = -11.95; quad(fB, (-11.55, F, bz1+.06), (0, 0, bz0-bz1-.06), (0, C-F, 0), 'wood', shiny(.3), 4, 3, s=(0, 1)); box(fB, (-11.35, F+.45, (bz0+bz1)/2), (.2, .45, (bz1-bz0)/2), 'wood', shiny(.4), faces='XYzZ', rs={'Y': 'steel'})
 wall(fB, WW-1.2, bz0, bx1+.02, bz0, [[bx0-.05, bx1+.1, F, y+.0], [-11.2, bx0-.05, F, F+2.2]], 'wall') if False else None
@@ -306,7 +309,6 @@ def orchid(p, x, y, z, yaw=0., c=1):
     for s in (0, 1):
         st = [d(s*2.6, .0, .09), d(s*2.6, .02, .28), d(s*2.6, .07, .42), d(s*2.6, .16, .47), d(s*2.6, .23, .44)]; tube(p, st, .004, 3, 'stem')
         for i in range(5): q = A3(*d(s*2.6, .06+.045*i, .43+.03*np.sin(i*1.2)-.012*i)); a = i*1.9+yaw+s; u, v = A3(np.cos(a), .15, -np.sin(a))*.034, A3(.1, .95, .1)*.034; [quad(p, q-k*u-v, 2*k*u, 2*v, 'petal', glow(.06)) for k in (1, -1)]
-for p, z in ((fN, -2.7), (fN, -5.3), (fN, -7.4), (fS, 4.5), (fS, 6.5), (fS, 8.2)): orchid(p, -.17, SY, z, z)
 for x in (-5.0, -7.35, -9.9): orchid(fV, x, SY, vz1-.12, x)
 for i, (p, x, z, y) in enumerate(((fN, -2.9, z0+.1, SY), (fN, -1.5, z0+.1, SY), (fV, vx0+.1, 5.6, W['west'][4]), (fV, vx0+.1, 7.1, W['west'][4]), (fV, vx0+.1, 8.4, W['west'][4]))): plump(p, (x, y+.07, z), (.13 if i < 2 else .08, .08, .05), 'mud' if i < 2 else 'blue', shiny(.3), e=2.2, nx=7, ny=4)
 tx, tz, _ = P['THINGS']['trolley']; Y = 'yellow'; g = shiny(.4)                                                                 # the yellow trolley with its roof
@@ -319,7 +321,7 @@ for i in range(6): box(fB, (tx+.1, F+.875+i*.014, tz+.36+.008*(i % 3)), (.17, .0
 for k, c in ((-.1, 0), (0, 4), (.1, 2)): lathe(fB, [(.032, F+1.38), (.032, F+1.54), (.013, F+1.60), (.012, F+1.68), (0, F+1.68)], 6, (tx-.05, 0, tz-.2+k), 'bottle', shiny(.9), s=(c/8+.004, (c+1)/8-.004), v=[0, .52, .66, .98, 1]); plump(fB, (tx-.04, F+1.40, tz-.2+k), (.05, .03, .05), 'red', shiny(.5), e=2.2, nx=6, ny=3)
 B = P['BUFFET']; bx, by, bw = (B['box'][0]+B['box'][2])/2, F+B['h'], (B['box'][3]-B['box'][1])/2; bm = (B['box'][1]+B['box'][3])/2; hw = (B['box'][2]-B['box'][0])/2   # the buffet: grey cloth to the floor, steel pans with half a lid, food in it, plates with spoons before it
 box(fB, (bx, by-.01, bm), (hw, .01, bw), 'grey', shiny(.1), faces='xXYzZ'); n = 16
-for i in range(n): za = bm+bw-i*2*bw/n; k = .02*(i % 2); quad(fB, (B['box'][0]-.0-k, F+.01, za), (-.02+.04*(i % 2), 0, -2*bw/n), (k, by-F-.02, 0), 'grey', 0)
+for i in range(n): za = bm-bw+i*2*bw/n; k = .03*(i % 2); quad(fB, (B['box'][0]-k, F+.01, za), (-.03+.06*(i % 2), 0, 2*bw/n), (k, by-F-.02, 0), 'grey', 0)
 box(fB, (bx, (F+by)/2, bm), (hw, (by-F)/2, bw), 'grey', faces='zZ'); FOODS = ['noodle', 'curry', 'rice', 'wok', 'babi', 'crisp', 'broth', 'duck']
 for i in range(B['pans']):
     zc = B['box'][1]+.34+i*(2*bw-.68)/(B['pans']-1); xc = bx+.12; box(fB, (xc, by+.17, zc), (.23, .05, .26), 'steel', shiny(1), faces='xXzZ'); lathe(fB, [(0, by+.01), (.03, by+.012), (.03, by+.05), (0, by+.055)], 6, (xc, 0, zc), 'blue', glow(.4))
@@ -333,7 +335,7 @@ for i in range(B['pans']):
     w = np.linspace(-.1, 1.75, 7); V = np.array([(xc+.02+.215*np.cos(t), by+.23+.215*np.sin(t), zc+s*.255) for t in w for s in (-1, 1)]); N_ = np.array([(np.cos(t), np.sin(t), 0) for t in w for s in (-1, 1)]); F_ = np.array([[[2*k, 2*k+2, 2*k+3], [2*k, 2*k+3, 2*k+1]] for k in range(6)]).reshape(-1, 3); F_ = np.r_[F_, F_[:, ::-1]]; fB.add(V, N_, uvs('steel', V[:, 0]*0+.5, V[:, 0]*0+.5), F_, shiny(1)) # the lid, rolled open to the wall
     tube(fB, [(xc-.03, by+.44, zc-.06), (xc-.06, by+.49, zc-.05), (xc-.06, by+.49, zc+.05), (xc-.03, by+.44, zc+.06)], .009, 4, 'steel', shiny(1)); lathe(fB, [(.05, by+.004), (.09, by+.016), (.085, by+.014), (0, by+.008)], 12, (bx-.27, 0, zc), 'plate', shiny(.6), plan=.18); tube(fB, [(bx-.27, by+.02, zc+.03), (bx-.31, by+.03, zc-.10)], [.02, .006], 4, 'steel', shiny(1))
 mt = P['THINGS']['menutable']; lathe(fB, [(.24, F), (.22, F+.03), (.06, F+.07), (.07, F+.40), (.05, F+.55), (.12, F+.70), (.30, F+.715), (.30, F+.745), (0, F+.75)], 14, (mt[0], 0, mt[1]), 'table', shiny(.8)); lathe(fB, [(.06, F+.752), (.12, F+.775), (.11, F+.77), (0, F+.76)], 12, (mt[0]-.05, 0, mt[1]-.08), 'porcelain', shiny(.6))
-for i in range(26): a = i*2.4; r = .018*np.sqrt(i); plump(fB, (mt[0]-.05+r*np.sin(a), F+.785+.012*(i < 9), mt[1]-.08+r*np.cos(a)), (.013, .009, .010), ['red', 'blue', 'green', 'gold', 'pink', 'orange', 'white'][i % 7], shiny(.5), e=2.4, nx=5, ny=2)
+for i in range(16): a = i*2.4; r = .022*np.sqrt(i); plump(fB, (mt[0]-.05+r*np.sin(a), F+.785+.012*(i < 6), mt[1]-.08+r*np.cos(a)), (.016, .010, .012), ['red', 'blue', 'green', 'gold', 'pink', 'orange', 'white'][i % 7], shiny(.5), e=2.4, nx=4, ny=2)
 for i, c in enumerate(('cream', 'blue', 'red')): box(fB, (mt[0]+.05+i*.035, F+.85, mt[1]+.14), (.004, .10, .07), c, .1, .3, faces='xXYzZ')
 ws = P['THINGS']['wardrobe']; q = A3(ws[0], 0, ws[1])                                                                             # the carved lamp stand: a bent post with fretwork and a lantern
 box(fN, q+A3(0, F+.04, 0), (.14, .04, .14), 'carve', shiny(.5)); tube(fN, [q+A3(-.05, F+.06, 0), q+A3(-.05, F+1.35, 0), q+A3(-.05, F+1.62, 0), q+A3(-.10, F+1.74, 0), q+A3(-.22, F+1.82, 0)], [.026, .024, .024, .022, .016], 6, 'cherryd', shiny(.6)); tube(fN, [q+A3(.09, F+.06, 0), q+A3(.10, F+.8, 0), q+A3(.12, F+1.0, 0), q+A3(.12, F+1.35, 0), q+A3(.05, F+1.47, 0), q+A3(-.05, F+1.46, 0)], .018, 5, 'cherryd', shiny(.6))
@@ -368,7 +370,7 @@ w.stack([(0, .30, .24), (.05, .30, .24), (.055, .275, .215), (.30, .262, .205), 
 w.stack([(1.40, .15, .135, .01), (1.47, .125, .118, .005), (1.525, .105, .10, -.01), (1.53, .08, .08)]); w.egg((0, 1.645, .012), (.084, .122, .100)); w.egg((0, 1.575, .045), (.060, .055, .062)); w.egg((0, 1.535, .088), (.030, .062, .022)); w.limb((0, 1.655, .108), (0, 1.622, .122), .010, .017); [w.egg((s*.086, 1.64, .0), (.014, .034, .022)) for s in (-1, 1)]
 [w.limb((s*.012, 1.673, .108), (s*.052, 1.678, .092), .010, .008) for s in (-1, 1)]; [w.limb((s*.008, 1.598, .112), (s*.05, 1.575, .090), .010, .006) for s in (-1, 1)]; w.stack([(1.715, .083, .092), (1.735, .086, .095), (1.755, .070, .075)]); w.egg((0, 1.80, -.012), (.054, .040, .054)); w.stack([(1.80, .040, .044, -.012), (1.875, .050, .052, -.012), (1.885, .03, .03, -.012)])
 for s in (-1, 1): w.egg((s*.215, 1.385, 0), (.085, .075, .10)); w.limb((s*.25, 1.35, 0), (s*.335, 1.08, -.035), (.080, .08, .092), (.092, .09, .105)); w.limb((s*.335, 1.07, -.035), (s*.13, .93, -.19), (.088, .10, .095), (.06, .09, .055)); w.egg((s*.105, .03, .235), (.062, .035, .075)); w.limb((s*.10, .92, .13), (s*.14, .10, .195), .022, .034)
-w.egg((0, .93, -.205), (.10, .055, .045)); tw = P['THINGS']['warrior']; stand(fV, w, 'warrior', .93, 1.90, (tw[0], F, tw[1]), tw[2], .98, .016, 1300 if QUICK else 2600, shiny(.25), 3)
+w.egg((0, .93, -.205), (.10, .055, .045)); tw = P['THINGS']['warrior']; stand(fV, w, 'warrior', .93, 1.90, (tw[0], F, tw[1]), tw[2], .98, .016, 1300 if QUICK else 2000, shiny(.25), 3)
 h_ = Clay()                                                      # the hero: a carved bearded warrior with a long blade, on rocks
 rg = np.random.default_rng(4)
 for i in range(13): a = i*2.39; r_ = .05+.13*np.sqrt(i/13); h_.egg((r_*np.cos(a)*1.25, .035+.02*rg.random(), r_*np.sin(a)*.8), (.07, .055+.03*rg.random(), .06))
@@ -379,7 +381,7 @@ h_.limb((0, .615, .045), (.012, .42, .092), (.032, .03, .020), (.018, .03, .012)
 for s in (-1, 1): h_.egg((s*.115, .525, 0), (.045, .042, .052)); h_.limb((s*.05, .22, .04), (s*.085, .075, .075), (.048, .05, .05), (.045, .03, .05))
 h_.limb((.125, .51, 0), (.185, .41, .035), .038, .034); h_.limb((.185, .41, .035), (.175, .45, .115), .032, .024); h_.limb((-.125, .51, 0), (-.165, .40, .04), .038, .035); h_.limb((-.165, .40, .04), (-.045, .445, .115), .033, .022); h_.limb((-.17, .39, .02), (-.20, .24, -.01), (.03, .03, .03), (.05, .02, .018)); h_.limb((.18, .39, .02), (.215, .22, -.02), (.03, .03, .03), (.05, .02, .018))
 h_.limb((.178, .06, .125), (.172, .80, .115), .009, .009); h_.hull([(.172+dx, y, .115+dz) for dx, y in ((-.012, .66), (-.05, .73), (-.055, .80), (-.02, .87), (.012, .90), (.012, .68)) for dz in (-.008, .008)]); h_.limb((.06, .10, -.05), (.0, .34, -.085), (.09, .03, .02), (.08, .03, .02))
-th = P['THINGS']['hero']; stand(fB, h_, 'hero', .62, .90, (th[0]-.02, 1.025, th[1]), th[2], 1.12, .0085, 1400 if QUICK else 2800, shiny(.4), 2)
+th = P['THINGS']['hero']; stand(fB, h_, 'hero', .62, .90, (th[0]-.02, 1.025, th[1]), th[2], 1.12, .0085, 1400 if QUICK else 2200, shiny(.4), 2)
 
 # ------------------------------------------------------------------ the dishes: plate_<kind> stays, food_<kind> gets less while you eat. Middle at 0,0,0 on the table, the eater sits on the +z side
 def plate(k, r=.135): lathe(pile('plate_'+k), [(r*.55, 0), (r*.96, .016), (r, .020), (r*.97, .021), (r*.66, .008), (0, .007)], 18, (0, 0, 0), 'plate', shiny(.7), plan=2*r)
@@ -457,7 +459,7 @@ def bake(V, N_, sun=False, off=.012):
 def tone(b): return np.stack([np.clip(b[:, 0], 0, 1)**1.15, np.clip(1-np.exp(-b[:, 1]*3.2), 0, 1), np.clip(1-np.exp(-b[:, 2]*.62), 0, 1)], -1)
 import time; t0 = time.time(); np.random.seed(1)
 for k, q in parts.items():
-    if k in ROOMS_ and not k.startswith('floor'): q['L'] = tone(bake(q['V'], q['N']))
+    if k in ROOMS_ and not k.startswith('floor'): q['L'] = tone(bake(q['B'], q['N'])); thin = np.isclose(q['A'], .001); q['L'][thin, 1] = .8; q['A'][thin] = 0; bad = np.linalg.norm(q['N'], axis=1) < .5; q['N'][bad] = (0, 1, 0); print(k, 'points without a direction:', bad.sum()) if bad.any() else None
     elif k in ('chair', 'armchair'): b = np.clip(.55+.45*(q['V'][:, 1]/.5), .4, 1)*np.where(q['N'][:, 1] < -.3, .55, 1); q['L'] = np.stack([b, np.ones_like(b), np.ones_like(b)], -1)
     else: y_ = q['V'][:, 1]; b = np.clip(.72+.28*(y_-y_.min())/max(np.ptp(y_), .001)*1.4, 0, 1) if k != 'glass' else np.ones(len(y_)); q['L'] = np.stack([b, np.ones_like(b), np.ones_like(b)], -1)
 sit = tone(bake(A3(*[0]*3)+np.array([[s[0], TOP+.12, s[1]] for s in seats]), np.tile(A3(0, 1, 0), (len(seats), 1)))); print('light on the points', round(time.time()-t0), 's')

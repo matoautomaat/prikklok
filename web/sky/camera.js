@@ -28,7 +28,7 @@ export function follow1(s, to, w, dt) { const d = s.x - to, b = s.v + w * d, e =
 
 // ------------------------------------------------------------ what is in the way
 const PAD = 0.32; // so far the lens stays away from a wall
-const big = s => s.kind === 'land' || (s.kind === 'cyl' ? s.r > 1.1 : Math.max(s.hx, s.hz) > 1.3) && (s.h > 0.7 || !!s.through); // posts and thin things fade instead (world.js)
+const big = s => s.kind === 'land' || s.lens || (s.kind === 'cyl' ? s.r > 1.1 : Math.max(s.hx, s.hz) > 1.3) && (s.h > 0.7 || !!s.through); // posts and thin things fade instead (world.js)
 export function inside(s, x, y, z) { // is this point in something, or right at it?
   let top, d;
   if (s.kind === 'land') { if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) return false; d = s.sd(x, z); if (d > PAD) return false; top = s.top(x, z); }
@@ -41,7 +41,7 @@ export function clear(C, ax, ay, az, bx, by, bz) {
   const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.ceil(l / 0.3);
   for (let i = 1; i <= n; i++) {
     const u = i / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u, z = az + (bz - az) * u;
-    for (const s of C.near(x, z)) if (!s.gone && !s.rail && !s.through?.on && big(s) && inside(s, x, y, z) && !inside(s, ax, ay, az)) return (i - 1) / n;
+    for (const s of C.near(x, z)) if ((!s.gone || s.lens) && !s.rail && !s.through?.on && big(s) && inside(s, x, y, z) && !inside(s, ax, ay, az)) return (i - 1) / n;
   }
   return 1;
 }

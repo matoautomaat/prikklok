@@ -69,11 +69,12 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
   const sound = (n, o) => audio?.play?.(n, o), note = (n, on_ = 'bl', d = 0, vol = 0.8) => sound('note', { n, on: on_, vol: vol / (1 + d * 0.07) });
   const site = (l, h = 0) => (at ? l.map(([x, z, ...r]) => { const q = toWorld(x, h, z, at); return [q.x, q.z, ...r]; }) : []), all = k => [...site(YARD[k] || []), ...(WORLD[k] || [])], to = (x, z) => Math.hypot(me.x - x, me.z - z), yard = (x, y, z) => toWorld(x, y, z, at);
   const ground = (x, z, y = me.y) => { const h = floorAt(C, x, z, y + 1.2); return h > -1e6 ? h : null; };
-  const offer = (id, icon, x, z, d, use) => { if (near && near.d <= d) return; Object.assign(N, { id, kind: 'alive', x, z, d, use, icon, label: t?.('al.do.' + id) || '' }); near = N; };
+  const offer = (id, icon, x, z, d, use) => { if (near && near.d <= d) return; Object.assign(N, { id, kind: 'alive', x, z, d, use, icon, label: say('al.do.' + id) }); near = N; };
   const shade = (b, r, a = 0.34, y = b.y) => F.put(SHADOW, b.x, y + 0.02, b.z, r, DARK, a * (1 - 0.45 * night));
+  const say = (k, o) => (t && (!t.has || t.has(k)) ? t(k, o) : '');
   const had = id => !!save?.told('al.' + id), count = () => SECRETS.filter(had).length;
   function found(id, x, y, z) { // a discovery: once for ever; again it is only pretty
-    fx?.burst?.('stars', x, y, z, { n: 12, scale: 1.2 }); fx?.burst?.('petals', x, y + 0.8, z, { n: 14 }); on?.(id); if (had(id)) return; save?.tell('al.' + id); sound('friend'); if (t) ui?.say?.(`${t('al.' + id)} (${count()}/${SECRETS.length})`, { icon: 'check', ms: 4200 });
+    fx?.burst?.('stars', x, y, z, { n: 12, scale: 1.2 }); fx?.burst?.('petals', x, y + 0.8, z, { n: 14 }); on?.(id); if (had(id)) return; save?.tell('al.' + id); sound('friend'); const line = say('al.' + id); if (line) ui?.say?.(`${line} (${count()}/${SECRETS.length})`, { icon: 'check', ms: 4200 });
   }
   const part = (name, make) => { try { const q = make(); if (q) parts.push(Object.assign(q, { name, bad: 0 })); } catch (e) { console.warn('sky: without ' + name, e); } };
   // the nearest free place of a kind, within reach
@@ -251,7 +252,7 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
       return { l, tick() { for (const o of l) show(o.b, !o.got && to(o.b.x, o.b.z) < 26 || o.up > 0); }, update(dt) {
         for (const o of l) { const b = o.b; if (!b.on) continue; if (o.up > 0) { o.up -= dt; const k = 1 - o.up / 1.4, e = ease(clamp(k)); b.x = o.sx + (me.x - o.sx) * e; b.z = o.sz + (me.z - o.sz) * e; b.y = o.y0 + 1.8 * Math.sin(k * Math.PI * 0.8); b.yaw += dt * 14; b.s = 1.25 * (1 - 0.7 * k); F.put(GLOW, b.x, b.y, b.z, 0.8, BLUE, 0.8 * (1 - k)); put(b); if (o.up <= 0) show(b, false); continue; }
           b.yaw = T * 0.9 + o.i; b.y = o.y0 + 0.05 * Math.sin(T * 1.6 + o.i); put(b); F.put(GLOW, b.x, b.y, b.z, 0.42, BLUE, 0.35 + 0.15 * Math.sin(T * 2.4 + o.i)); F.put(SHADOW, b.x, o.y0 - 0.45, b.z, 0.14, DARK, 0.25);
-          if (to(b.x, b.z) < 1.05 && Math.abs(me.y + 0.7 - b.y) < 1.3) { o.got = true; o.up = 1.4; o.sx = b.x; o.sz = b.z; save?.tell('al.sp' + o.i); const n = l.filter(q => q.got).length; sound('gem'); note(n - 1, 'bl'); if (n < l.length) { if (t) ui?.say?.(t('al.spoon', { n, m: l.length }), { icon: 'check' }); } else ceremony = 1.6; } }
+          if (to(b.x, b.z) < 1.05 && Math.abs(me.y + 0.7 - b.y) < 1.3) { o.got = true; o.up = 1.4; o.sx = b.x; o.sz = b.z; save?.tell('al.sp' + o.i); const n = l.filter(q => q.got).length; sound('gem'); note(n - 1, 'bl'); if (n < l.length) { const line = say('al.spoon', { n, m: l.length }); if (line) ui?.say?.(line, { icon: 'check' }); } else ceremony = 1.6; } }
         if (ceremony > 0 && (ceremony -= dt) <= 0) { sound('gong'); try { const inn = resto?.()?.part?.('inn'); inn?.bow?.(); inn?.glow?.(); } catch { /* then without */ } found('spoons', me.x, me.y + 1.8, me.z); for (const [dx, dz] of [[0, 0], [1.4, -1.6], [-2.4, -1.4], [-4.6, -1.6]]) fx?.burst?.('glow', W.x + dx, W.y + 0.9, W.z + dz, { scale: 1.6 }); fx?.burst?.('fireflies', W.x, W.y + 0.4, W.z, { n: 14 }); }
       } };
     });
@@ -267,7 +268,8 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
       for (const q of parts) if (q.bad < 4) try { q.update(dt); } catch (e) { fault(q, e); }
       F.done();
     },
-    dispose() { this.part('scope')?.stop(); L.dispose(); F.dispose(); parts.length = 0; },
+    stop() { parts.find(q => q.name === 'scope')?.stop(); },
+    dispose() { this.stop(); L.dispose(); F.dispose(); parts.length = 0; },
   };
   function fault(q, e) { if (q.bad++ < 2) console.error('sky: alive ' + q.name, e); } // a part that keeps failing is left out
 }

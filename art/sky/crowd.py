@@ -24,7 +24,7 @@ BONES = [('hips', -1, A(0, .865, 0)), ('spine', 0, A(0, .955, 0)), ('chest', 1, 
          ('ual', 2, S0), ('fal', 4, E0), ('hal', 5, W0), ('uar', 2, mir(S0)), ('far', 7, mir(E0)), ('har', 8, mir(W0)),
          ('thl', 0, H0), ('shl', 10, K0), ('ftl', 11, F0), ('thr', 0, mir(H0)), ('shr', 13, mir(K0)), ('ftr', 14, mir(F0)),
          ('eyes', 3, A(0, EYE - .004, .098)), ('joy', 3, A(0, EYE - .004, .098)), ('smile', 3, A(0, MOUTH, .1)), ('talk', 3, A(0, MOUTH + .006, .1)), ('brow', 3, A(0, EYE + .045, .1)),
-         ('pr', 9, mir(W0 + D * .078)), ('pl', 6, W0 + D * .078), ('tail', 3, A(0, 1.47, -.118)), ('gl', 9, mir(W0 + D * .078)), ('dish', -1, A(0, 0, 0))]
+         ('pr', 9, mir(W0 + D * .078)), ('pl', 6, W0 + D * .078), ('tail', 3, A(0, 1.47, -.118)), ('gl', 9, mir(W0 + D * .078)), ('dish', -1, A(0, 0, 0)), ('fil', 6, W0 + D * .060), ('fir', 9, mir(W0 + D * .060))]
 B = {n: i for i, (n, _, _) in enumerate(BONES)}; NB = len(BONES)
 KIND = dict(skin=0, hair=1, top=2, trim=3, legs=4, shoes=5, own=6, apron=7); MADE = dict(cloth=1., shine=.8, skin=.6)
 
@@ -145,6 +145,7 @@ def hair(who, style, lo):
         phi = S['start'] + (end - S['start']) * k ** .92; phi = np.maximum(phi, .03 + S['start']); U = np.cos(phi)[:, None] * axis + np.sin(phi)[:, None] * (np.sin(th)[:, None] * A(1, 0, 0) + np.cos(th)[:, None] * q0)
         R = hit(U, who, False); bulk = S['thick'] * (.75 + .5 * math.sin(math.pi * min(1, k * .8 + .1))) * (1 - .30 * S['clump'] * odd * 2 * k) + S['top'] * math.exp(-(phi.mean() / .7) ** 2)
         if S['curl']: bulk = bulk + S['curl'] * np.sin(a * 9 + r * 2.4) * np.sin(r * 1.9 + a * 4)
+        if S['side'] > 1.55: bulk = bulk + .013 * np.exp(-((np.abs(a) - 1.62) / .30) ** 2) * step(.45, .75, k)
         P = MID + U * (R + bulk)[:, None]
         if ext: d = S['drop'] * long * ext; o = unit(np.c_[P[:, 0], np.zeros(n + 1), P[:, 2] + .02]); P = P - A(0, 1, 0) * (d * (1 - .08 * odd))[:, None] + o * (S['flare'] * ext * long - .012 * ext * odd * long)[:, None]; P[:, 2] = np.where(P[:, 1] < 1.2, np.minimum(P[:, 2], np.where(np.abs(P[:, 0]) < .13, -.085, P[:, 2])), P[:, 2]) if S.get('behind') else P[:, 2]
         H.append(P); UV.append(np.c_[np.linspace(0, 1, n + 1) * 3 % 1.0001, np.full(n + 1, t)])
@@ -173,7 +174,7 @@ STYLES = {
 def scarf(who, lo):
     """a head scarf, close round the face and loose over the shoulders"""
     p = Part(); n, rows = (14, 5) if lo else (26, 9); a = np.linspace(-math.pi, math.pi, n + 1); f = np.abs(a) / math.pi; end = np.interp(f, [0, .16, .30, .42, .60, 1], [.60, .66, .98, 1.55, 2.05, 2.1]); axis = unit(A(0, 1, -.10)); q0 = unit(np.cross(A(1, 0, 0), axis)); H = []
-    for r in range(rows): t = r / (rows - 1); phi = np.maximum(.03, end * t); U = np.cos(phi)[:, None] * axis + np.sin(phi)[:, None] * (np.sin(a)[:, None] * A(1, 0, 0) + np.cos(a)[:, None] * q0); H.append(MID + U * (hit(U, who, False) + .009 + .006 * math.sin(t * 3))[:, None])
+    for r in range(rows): t = r / (rows - 1); phi = np.maximum(.03, end * t); U = np.cos(phi)[:, None] * axis + np.sin(phi)[:, None] * (np.sin(a)[:, None] * A(1, 0, 0) + np.cos(a)[:, None] * q0); H.append(MID + U * (hit(U, who, False) + .009 + .006 * math.sin(t * 3) + .016 * np.exp(-((np.abs(a) - 1.62) / .34) ** 2) * step(.35, .7, t))[:, None])
     H.append(MID + (H[-1] - MID) * .95); V, F, u, v = loft(np.stack(H[::-1])); p.add(V, F, TILE['knit'](u, v * .6), only('head'), 'trim')
     T = [(1.120, .118, .104, -.104), (1.150, .112, .098, -.100), (1.185, .080, .084, -.082), (1.225, .070, .088, -.078), (1.262, .078, .084, -.090), (1.305, .102, .064, -.104)]; R = np.stack([ring((0, y - .012 * (i == 0), 0), w, f_, b_, 9 if lo else 16, 2.1) for i, (y, w, f_, b_) in enumerate(T)]); V, F, u, v = loft(R); p.add(V, F, TILE['knit'](u, 1 - v), lambda V: (lambda k: dict(chest=1 - k, head=k))(step(1.18, 1.29, V[:, 1])), 'trim'); return p
 def glasses(lo):
@@ -217,7 +218,7 @@ def arms(who, lo, frm):
         M = A(m, 1, 1); ts = np.array([frm, .16, .222, .28, .35, .426, .436]) if not lo else np.array([frm, .222, .33, .436]); ts = np.unique(ts[ts >= frm]); P = np.array([S0 + D * t for t in ts]) * M; R = tube(P, np.interp(ts, [0, .12, .222, .29, .426], A(.036, .032, .0285, .031, .021)) * k, seg); V, F, u, v = loft(R); F = F[:, ::-1] if flipped(V, F, P) else F; p.add(V, F, np.tile(TILE['white'](.5, .5), (len(V), 1)), w_arm(s), 'skin', 'skin')
         n0 = A(-.766, -.643, 0); rows = [(0, .021, .017, 0), (.030, .031, .0165, .0), (.066, .036, .0150, .002), (.094, .0345, .0125, .008), (.122, .030, .0105, .019), (.140, .019, .0075, .029)]; rows = rows if not lo else rows[::2] + rows[-1:]; G = [] # palm and fingers: how far, how broad, how thick, how curled
         for t, b, h, c in rows: a = np.linspace(0, TAU, seg + 1); o = W0 + D * t + n0 * c; G.append(np.stack([o + A(0, 0, 1) * (math.sin(q) * b * k) + n0 * (math.cos(q) * h * k) for q in a]))
-        V, F, u, v = loft(np.stack(G), (False, True)); V = V * M; P = np.array([W0, W0 + D * .14]) * M; F = F[:, ::-1] if flipped(V, F, P) else F; z = (V[:, 2] - W0[2]) / (.036 * k) * .5 + .5; p.add(V, F, TILE['hand'](z, ((V * M - W0) @ D) / .15), only('ha' + s), 'skin', 'skin')
+        V, F, u, v = loft(np.stack(G), (False, True)); V = V * M; P = np.array([W0, W0 + D * .14]) * M; F = F[:, ::-1] if flipped(V, F, P) else F; z = (V[:, 2] - W0[2]) / (.036 * k) * .5 + .5; p.add(V, F, TILE['hand'](z, ((V * M - W0) @ D) / .15), (lambda V, s=s, M=M: (lambda k: {'ha' + s: 1 - k, 'fi' + s: k})(step(.040, .082, (V * M - W0) @ D))), 'skin', 'skin')
         a = W0 + D * .018 + A(0, 0, .018); path = np.array([a, a + D * .024 + A(0, 0, .017) + n0 * .008, a + D * .050 + A(0, 0, .020) + n0 * .019]) * M; V, F, u, v = loft(tube(path, A(.0125, .0115, .0070) * k, 4 if lo else 6, up=n0 * M), (False, True)); F = F[:, ::-1] if flipped(V, F, path) else F; p.add(V, F, np.tile(TILE['white'](.5, .5), (len(V), 1)), only('ha' + s), 'skin', 'skin')
     return p
 def top(who, kind, lo):

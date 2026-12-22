@@ -12,13 +12,13 @@ import { picture, once, sheet } from '../fetch.js';
 
 const { sin, cos, sqrt, min, max, abs, PI, exp, hypot, floor } = Math, TAU = PI * 2, here = p => new URL(p, import.meta.url).href, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 export const KINDS = ['skin', 'hair', 'top', 'trim', 'legs', 'shoes', 'own', 'apron'];
-// goals: how far somebody sits, extra height of the hips, bent forward, turned, leaning sideways, head (turn, down, sideways), happy eyes, open mouth, eyes open, brows; then for both hands: place, fingers, palm
-export const G = { sit: 0, up: 1, lean: 2, twist: 3, roll: 4, hy: 5, hp: 6, hr: 7, joy: 8, talk: 9, eyes: 10, brow: 11, R: 12, L: 21 }, NG = 30;
-const FIRM = [16, 26, 40, 34, 34, 46, 46, 34, 300, 420, 900, 60, ...Array(18).fill(70)]; // how strong the spring of each is
-// how a hand holds: where the fingers point, where the palm looks (for the right hand; the left one mirrors it)
+// goals: how far somebody sits, extra height of the hips, bent forward, turned, leaning sideways, head (turn, down, sideways), happy eyes, open mouth, eyes open, brows; then for both hands: place, fingers, palm; at the end how far the fingers are bent
+export const G = { sit: 0, up: 1, lean: 2, twist: 3, roll: 4, hy: 5, hp: 6, hr: 7, joy: 8, talk: 9, eyes: 10, brow: 11, R: 12, L: 21, fR: 30, fL: 31 }, NG = 32;
+const FIRM = [16, 26, 40, 34, 34, 46, 46, 34, 300, 420, 900, 60, ...Array(18).fill(70), 60, 60]; // how strong the spring of each is
+// how a hand holds: where the fingers point, where the palm looks, how far they are bent (for the right hand; the left one mirrors it)
 const GRIPS = {
-  hang: [0.06, -0.98, 0.18, 0.98, 0.08, 0.1], lap: [0.42, -0.12, 0.9, 0, -1, -0.1], fold: [0.95, -0.24, 0.2, 0.02, -0.25, -0.97], table: [0.5, -0.08, 0.86, 0.12, -0.99, 0], sticks: [0.34, -0.1, 0.93, 0.42, -0.88, -0.2], bite: [0.8, 0.3, -0.52, -0.36, -0.46, -0.81], fork: [0.4, -0.05, 0.91, 0.3, -0.95, -0.1],
-  glass: [0.62, 0.02, 0.78, 0.78, 0, -0.62], sip: [0.86, 0.3, -0.4, -0.35, -0.05, -0.93], palm: [0.55, 0.05, 0.83, -0.08, 1, -0.1], wave: [0.1, 0.99, 0.06, 0.05, -0.06, 1], open: [0.3, 0.35, 0.88, 0.75, 0.55, -0.4], tray: [-0.35, 0.05, 0.93, 0, 1, 0], give: [0.2, -0.1, 0.97, 0.25, 0.96, 0.1], chin: [0.5, 0.75, -0.42, -0.2, -0.4, -0.9], hip: [0.75, -0.6, 0.25, 0.4, 0.2, -0.88], bat: [0.55, 0.1, 0.82, 0.8, 0.05, -0.6], pan: [0.98, -0.1, 0.1, 0.1, -0.99, 0], clap: [0.35, 0.6, 0.72, 0.92, -0.2, -0.3],
+  hang: [0.06, -0.98, 0.18, 0.98, 0.08, 0.1, 0.35], lap: [0.42, -0.12, 0.9, 0, -1, -0.1, 0.25], fold: [0.95, -0.24, 0.2, 0.02, -0.25, -0.97, 0.4], table: [0.5, -0.08, 0.86, 0.12, -0.99, 0, 0.28], sticks: [0.34, -0.1, 0.93, 0.42, -0.88, -0.2, 1.15], bite: [0.8, 0.3, -0.52, -0.36, -0.46, -0.81, 1.15], fork: [0.4, -0.05, 0.91, 0.3, -0.95, -0.1, 1.15],
+  glass: [0.62, 0.02, 0.78, 0.78, 0, -0.62, 0.65], sip: [0.86, 0.3, -0.4, -0.35, -0.05, -0.93, 0.65], palm: [0.55, 0.05, 0.83, -0.08, 1, -0.1, 0.5], wave: [0.1, 0.99, 0.06, 0.05, -0.06, 1, 0.06], open: [0.3, 0.35, 0.88, 0.75, 0.55, -0.4, 0.3], tray: [-0.35, 0.05, 0.93, 0, 1, 0, 0.12], give: [0.2, -0.1, 0.97, 0.25, 0.96, 0.1, 0.35], chin: [0.5, 0.75, -0.42, -0.2, -0.4, -0.9, 1.1], hip: [0.75, -0.6, 0.25, 0.4, 0.2, -0.88, 0.6], bat: [0.55, 0.1, 0.82, 0.8, 0.05, -0.6, 1.35], pan: [0.98, -0.1, 0.1, 0.1, -0.99, 0, 1.35], clap: [0.35, 0.6, 0.72, 0.92, -0.2, -0.3, 0.1],
 };
 // one material for cloth, skin and hair: the fourth channel of the colour says which (as people.js does for Lan and Bo)
 const SWAP = [
@@ -54,13 +54,14 @@ export async function createBodies(look, recipes) {
     for (const e of ['', '~']) { const from = ni; for (const n of r.wear) take(w, n + e); P[e ? 'light' : 'full'] = [from, ni - from]; }
     for (const t of r.with || []) P.things[t] = [take(w, t), take(w, t + '~')].map(q => [q.i, q.n]); all.push(P);
   });
-  const pos = new Float32Array(nv * 3), nor = new Int8Array(nv * 4), uv = new Uint16Array(nv * 2), col = new Uint16Array(nv * 4), sk = new Uint16Array(nv * 4), wt = new Uint8Array(nv * 4), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), c = new THREE.Color();
+  const smooth = g => { if (g.even) return g.even; const p = g.attributes.position, n = g.attributes.normal, m = new Map(), k = i => p.getX(i) + ',' + p.getY(i) + ',' + p.getZ(i); for (let i = 0; i < p.count; i++) { const q = m.get(k(i)) || [0, 0, 0]; q[0] += n.getX(i); q[1] += n.getY(i); q[2] += n.getZ(i); m.set(k(i), q); } const o = new Int8Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = m.get(k(i)), l = hypot(...q) || 1; for (let j = 0; j < 3; j++) o[i * 3 + j] = q[j] / l * 127; } return (g.even = o); };
+  const pos = new Float32Array(nv * 3), even = new Int8Array(nv * 4), nor = new Int8Array(nv * 4), uv = new Uint16Array(nv * 2), col = new Uint16Array(nv * 4), sk = new Uint16Array(nv * 4), wt = new Uint8Array(nv * 4), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), c = new THREE.Color();
   for (const q of list) {
-    const r = recipes[q.who], g = q.g, a = g.attributes, n = a.position.count, P = a.position, tone = KINDS.map(k => { c.set(r.colors[k] || '#ffffff'); return [c.r, c.g, c.b]; }), belly = r.belly || 0, face = q.name.startsWith('head_'), eyes = q.name.startsWith('look_');
+    const r = recipes[q.who], g = q.g, a = g.attributes, n = a.position.count, P = a.position, tone = KINDS.map(k => { c.set(r.colors[k] || '#ffffff'); return [c.r, c.g, c.b]; }), belly = r.belly || 0, E = smooth(g), face = q.name.startsWith('head_'), eyes = q.name.startsWith('look_');
     for (let i = 0; i < n; i++) {
       const v = q.v + i, y = P.getY(i) / 8192; let x = P.getX(i) / 8192, z = P.getZ(i) / 8192; const k = Math.round(a.color.getY(i) * 255), ao = a.color.getX(i), m = a.color.getW(i), t = tone[k];
       if (belly && (k === 2 || k === 3 || k === 4 || k === 7) && y > 0.74 && y < 1.16) { const b = sin(clamp((y - 0.74) / 0.42, 0, 1) * PI); if (abs(x) < 0.16) { z += (z > 0 ? 1 : 0.35) * b * belly; x *= 1 + b * belly * 2.2; } }
-      pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z; nor[v * 4] = a.normal.getX(i) * 127; nor[v * 4 + 1] = a.normal.getY(i) * 127; nor[v * 4 + 2] = a.normal.getZ(i) * 127;
+      pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z; nor[v * 4] = a.normal.getX(i) * 127; nor[v * 4 + 1] = a.normal.getY(i) * 127; nor[v * 4 + 2] = a.normal.getZ(i) * 127; for (let j = 0; j < 3; j++) even[v * 4 + j] = E[i * 3 + j];
       let U = a.uv.getX(i), W = a.uv.getY(i); if (face && r.face) U += r.face * 0.25; if (eyes && k === 6 && U < 0.5) U += (r.eyes || 0) * 0.125;
       uv[v * 2] = U * 65535; uv[v * 2 + 1] = W * 65535; const d = ao * ao; // the shade is a little warm
       col[v * 4] = min(1, t[0] * (ao * 0.6 + d * 0.4)) * 65535; col[v * 4 + 1] = min(1, t[1] * d) * 65535; col[v * 4 + 2] = min(1, t[2] * d) * 65535; col[v * 4 + 3] = m * 65535;
@@ -68,12 +69,12 @@ export async function createBodies(look, recipes) {
     }
     const f = g.index; for (let i = 0; i < q.n; i++) idx[q.i + i] = f.getX(i) + q.v;
   }
-  const make = most => { const g = new THREE.BufferGeometry(), A = (n, a, s, norm) => g.setAttribute(n, make.shared?.attributes[n] || new THREE.BufferAttribute(a, s, norm)); A('position', pos, 3); A('normal', nor, 4, true); A('uv', uv, 2, true); A('color', col, 4, true); A('skinIndex', sk, 4); A('skinWeight', wt, 4, true); const x = new THREE.BufferAttribute(new idx.constructor(most), 1); x.setUsage(THREE.DynamicDrawUsage); g.setIndex(x); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); g.setDrawRange(0, 0); make.shared ||= g; return g; };
+  const make = most => { const g = new THREE.BufferGeometry(), A = (n, a, s, norm) => g.setAttribute(n, make.shared?.attributes[n] || new THREE.BufferAttribute(a, s, norm)); A('position', pos, 3); A('normal', nor, 4, true); A('uv', uv, 2, true); A('color', col, 4, true); A('skinIndex', sk, 4); A('skinWeight', wt, 4, true); A('skN', even, 4, true); const x = new THREE.BufferAttribute(new idx.constructor(most), 1); x.setUsage(THREE.DynamicDrawUsage); g.setIndex(x); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); g.setDrawRange(0, 0); make.shared ||= g; return g; };
   const most = all.reduce((a, P) => a + P.full[1] + Object.values(P.things).reduce((b, t) => b + t[0][1], 0), 0), geo = make(most), low = make(all.reduce((a, P) => a + P.light[1], 0));
   const skeleton = new THREE.Skeleton(Array.from({ length: N * NB }, () => new THREE.Bone())), M = skeleton.computeBoneTexture().boneMatrices; // (making the picture for the card gives it a new list)
   let moved = true; skeleton.update = () => { if (skeleton.boneTexture && moved) { skeleton.boneTexture.needsUpdate = true; moved = false; } };
   const skin = skinOf(look, map), group = new THREE.Group(), one = new THREE.Matrix4(), put = (g, m) => { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, one); o.bindMode = THREE.DetachedBindMode; o.frustumCulled = false; group.add(o); return o; };
-  const mesh = put(geo, skin), dark = put(low, skin); mesh.receiveShadow = true; mesh.name = 'crowd'; dark.name = 'crowd shade'; dark.castShadow = true; dark.receiveShadow = true; dark.visible = false; dark.count = 0; look.shades?.add(dark); group.name = 'crowd'; group.userData.world = true;
+  const mesh = put(geo, skin), dark = put(low, skin), edge = make(all.reduce((a, P) => max(a, P.full[1]), 0) * 2), pen = put(edge, skin), line = look.outline?.(pen, 0.8); pen.removeFromParent(); if (line) { group.add(line); line.frustumCulled = false; } mesh.receiveShadow = true; mesh.name = 'crowd'; dark.name = 'crowd shade'; dark.castShadow = true; dark.receiveShadow = true; dark.visible = false; dark.count = 0; look.shades?.add(dark); group.name = 'crowd'; group.userData.world = true;
 
   // ---------------------------------------------------------------- one person
   const L1 = 0.222, L2 = 0.204, K1 = hypot(...[0, 1, 2].map(i => REST[I.shl][i] - REST[I.thl][i])), K2 = hypot(...[0, 1, 2].map(i => REST[I.ftl][i] - REST[I.shl][i])), sub = (a, b) => [0, 1, 2].map(i => a[i] - b[i]);
@@ -111,9 +112,9 @@ export async function createBodies(look, recipes) {
     }
     for (let a = 0; a < 2; a++) { // arms
       const o = a ? G.L : G.R, q = a ? 'l' : 'r', m = a ? 1 : -1, U = I['ua' + q], E = I['fa' + q], H = I['ha' + q]; child(U, I.chest); const sw = P.swing[a] * sin(ph + (a ? PI : 0)) * w1;
-      reach(U, E, H, LIMB[q].back, LIMB[q].back, L1, L2, k[o], k[o + 1] + abs(sw) * 0.05, k[o + 2] + sw * 0.17, m * (0.55 - 0.25 * w1), -0.75 + 0.3 * max(0, k[o + 1] - 1.15) * 4, -0.55); mul(R[H], frame(T1, k[o + 3], k[o + 4], k[o + 5], k[o + 6], k[o + 7], k[o + 8]), LIMB[q].hand);
+      reach(U, E, H, LIMB[q].back, LIMB[q].back, L1, L2, k[o], k[o + 1] + abs(sw) * 0.05, k[o + 2] + sw * 0.17, m * (0.55 - 0.25 * w1), -0.75 + 0.3 * max(0, k[o + 1] - 1.15) * 4, -0.55); mul(R[H], frame(T1, k[o + 3], k[o + 4], k[o + 5], k[o + 6], k[o + 7], k[o + 8]), LIMB[q].hand); child(I['fi' + q], H); mul(R[I['fi' + q]], R[H], turn(T2, 0, 0, -m * k[a ? G.fL : G.fR]));
     }
-    const HB = P.head; for (const n of ['hips', 'spine', 'chest', 'ual', 'fal', 'hal', 'uar', 'far', 'har', 'thl', 'shl', 'ftl', 'thr', 'shr', 'ftr']) write(P, I[n], R[I[n]], X[I[n]]);
+    const HB = P.head; for (const n of ['hips', 'spine', 'chest', 'ual', 'fal', 'hal', 'uar', 'far', 'har', 'thl', 'shl', 'ftl', 'thr', 'shr', 'ftr', 'fil', 'fir']) write(P, I[n], R[I[n]], X[I[n]]);
     write(P, I.head, R[I.head], X[I.head], HB, HB, HB);
     // the face: eyes that close, happy eyes, a smile or an open mouth
     const joy = k[G.joy] > 0.5, open = k[G.talk], lid = joy ? 0 : clamp(k[G.eyes], 0.06, 1.1); const on = (n, sx, sy) => { const b = I[n], a = REST[b], p = REST[I.head], r = R[I.head], x = (a[0] - p[0]) * HB, y = (a[1] - p[1] + (n === 'brow' ? k[G.brow] * 0.01 : 0)) * HB, z = (a[2] - p[2]) * HB; O[0] = X[I.head][0] + r[0] * x + r[3] * y + r[6] * z; O[1] = X[I.head][1] + r[1] * x + r[4] * y + r[7] * z; O[2] = X[I.head][2] + r[2] * x + r[5] * y + r[8] * z; write(P, b, r, O, HB * sx, HB * sy, HB * (sy ? 1 : 0)); };
@@ -135,9 +136,9 @@ export async function createBodies(look, recipes) {
   all.forEach((P, i) => {
     const r = P.r; Object.assign(P, { x: 0, y: 0, z: 0, yaw: 0, co: 1, si: 0, size: r.size || 1, head: r.head || 1, seat: 0.46, g: new Float64Array(NG), c: new Float64Array(NG), v: new Float64Array(NG), quick: 1, pace: 0, phase: i, stride: 0.62, swing: [1, 1], breath: i * 1.7, blink: 1 + i * 0.37 % 3, feet: 0, knees: 0, tuck: 0, dangle: false, grin: 0.5, swayX: 0, swayZ: 0, on: true, far: 0, mouth: [0, 1.26, 0.1], stand: {}, has: new Set(), seen: false, age: i * 0.013 });
     P.g[G.eyes] = 1;
-    P.hand = (side, x, y, z, grip) => { const o = side === 'R' ? G.R : G.L, m = side === 'R' ? 1 : -1, q = GRIPS[grip] || GRIPS.hang, g = P.g; g[o] = x * m; g[o + 1] = y; g[o + 2] = z; for (let j = 0; j < 6; j++) g[o + 3 + j] = q[j] * (j % 3 ? 1 : m); }; // x: to the middle is plus, for both
+    P.hand = (side, x, y, z, grip) => { const o = side === 'R' ? G.R : G.L, m = side === 'R' ? 1 : -1, q = GRIPS[grip] || GRIPS.hang, g = P.g; g[o] = x * m; g[o + 1] = y; g[o + 2] = z; for (let j = 0; j < 6; j++) g[o + 3 + j] = q[j] * (j % 3 ? 1 : m); g[side === 'R' ? G.fR : G.fL] = q[6]; }; // x: to the middle is plus, for both
     // the hand comes there with the point of what it holds: 0.125 from the fist, down out of the hand
-    P.tip = (x, y, z, grip) => { const q = GRIPS[grip], d = q.slice(0, 3), n = q.slice(3), u = d.map((e, j) => e * 0.766 + n[j] * 0.643); P.hand('R', x - u[0] * 0.12 - d[0] * FIST, y - u[1] * 0.12 - d[1] * FIST, z - u[2] * 0.12 - d[2] * FIST, grip); };
+    P.tip = (x, y, z, grip) => { const q = GRIPS[grip], d = q.slice(0, 3), n = q.slice(3, 6), u = d.map((e, j) => e * 0.766 + n[j] * 0.643); P.hand('R', x - u[0] * 0.12 - d[0] * FIST, y - u[1] * 0.12 - d[1] * FIST, z - u[2] * 0.12 - d[2] * FIST, grip); };
     P.grasp = (x, y, z, grip) => { const q = GRIPS[grip]; P.hand('R', x - q[0] * FIST - q[3] * 0.042, y - q[1] * FIST - q[4] * 0.042, z - q[2] * FIST - q[5] * 0.042, grip); };
     P.show = (t, on = true) => { if (P.things[t] && P.has.has(t) !== on) { if (on) P.has.add(t); else P.has.delete(t); dirty = true; } };
     P.snap = () => { P.c.set(P.g); P.v.fill(0); };
@@ -153,14 +154,15 @@ export async function createBodies(look, recipes) {
       const d = hypot(P.x - eye.x, P.y + 1 - eye.y, P.z - eye.z); P.d = d; P.seen = P.on && d > 0.6 && seen(P.x, P.y + 0.85, P.z, 1.25); P.breath += dt * 1.5; P.blink -= dt; P.g[G.eyes] = P.blink < 0.13 ? 0.05 : P.wide || 1; if (P.blink < 0) P.blink = 1.8 + ((P.i * 7 + floor(P.breath * 13)) % 17) * 0.22;
       if (!P.on) continue; P.age += dt; const every = !P.seen ? 0.25 : d > 24 ? 0.1 : d > 14 ? 0.05 : 0; if (P.age >= every) { pose(P, min(P.age, 0.12)); P.age = 0; } // who is not seen moves on slowly, so the shadow and the first picture are right
     }
-    order.sort((a, b) => a.d - b.d); let n = 0, k = ''; for (const P of order) { P.close = P.seen && P.d < NEAR + (P.close ? 0.8 : 0) && n < MOST ? (n++, true) : false; } for (const P of all) k += !P.seen ? (P.on && P.d < 24 ? '-' : '.') : P.close ? 'n' : 'f'; if (k !== key || dirty) { key = k; dirty = false; choose(cast); }
+    order.sort((a, b) => a.d - b.d); let n = 0, k = ''; for (const P of order) { P.close = P.seen && P.d < NEAR + (P.close ? 0.8 : 0) && n < MOST ? (n++, true) : false; } for (const P of order) if (P.close) k += P.i + ','; for (const P of all) k += !P.seen ? (P.on && P.d < 24 ? '-' : '.') : P.close ? 'n' : 'f'; if (k !== key || dirty) { key = k; dirty = false; choose(cast); }
   }
   function choose(cast) {
-    const a = geo.index.array, b = low.index.array; let n = 0, m = 0; const add = r => { a.set(idx.subarray(r[0], r[0] + r[1]), n); n += r[1]; };
+    const a = geo.index.array, b = low.index.array; let n = 0, m = 0, l = 0; const add = r => { a.set(idx.subarray(r[0], r[0] + r[1]), n); n += r[1]; };
     for (const P of all) { if (P.seen) { add(P.close ? P.full : P.light); for (const t of P.has) if (P.d < 16 || t === 'tray' || t === 'plate') add(P.things[t][P.close ? 0 : 1]); } if (cast && P.on && P.d < 24) { b.set(idx.subarray(P.light[0], P.light[0] + P.light[1]), m); m += P.light[1]; } }
-    geo.setDrawRange(0, n); geo.index.needsUpdate = true; mesh.visible = n > 0; low.setDrawRange(0, m); low.index.needsUpdate = true; dark.count = m; B.tris = n / 3; B.shade = m / 3;
+    if (line) { for (const P of order) if (P.close && P.d < 5 && l + P.full[1] <= edge.index.count) { edge.index.array.set(idx.subarray(P.full[0], P.full[0] + P.full[1]), l); l += P.full[1]; } edge.setDrawRange(0, l); edge.index.needsUpdate = l > 0; if (look.tier !== 'low') line.visible = l > 0; }
+    geo.setDrawRange(0, n); geo.index.needsUpdate = true; mesh.visible = n > 0; low.setDrawRange(0, m); low.index.needsUpdate = true; dark.count = m; B.tris = (n + l) / 3; B.shade = m / 3;
   }
-  function dispose() { look.shades?.delete(dark); group.removeFromParent(); geo.dispose(); low.dispose(); skin.dispose(); map.dispose(); skeleton.dispose(); }
+  function dispose() { look.shades?.delete(dark); group.removeFromParent(); geo.dispose(); low.dispose(); edge.dispose(); skin.dispose(); map.dispose(); skeleton.dispose(); }
   // where a point of somebody is: for the steam, for who looks at whom
   const eyes = P => ({ x: P.x, y: P.y + P.size * (P.c[G.sit] > 0.5 ? P.seat / P.size + 0.63 : 1.35), z: P.z });
   const B = { group, all, mesh, update, dispose, eyes, skin, tris: 0, shade: 0, points: nv }; return B;

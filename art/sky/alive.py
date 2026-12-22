@@ -11,6 +11,8 @@ sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE]
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
+from scipy.sparse import coo_matrix
+from scipy.sparse.csgraph import connected_components
 from pack3d import pack
 DST = f'{HERE}/../../web/sky/assets'; R = np.random.default_rng(11); TAU = math.pi * 2
 srgb = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)]) / 255
@@ -171,6 +173,30 @@ def field(L, k):
     fs = [q[0] for q in L]
     def f(p): d = np.stack([g(p) for g in fs]); m = d.min(0); return m - k * np.log(np.exp(-(d - m) / k).sum(0)), d
     return f
+def unfold(V, F, W, H, pad=3): # the skin in pieces that look the same way (six ways), laid side by side on W x H dots, as large as it goes
+    n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); ax = np.abs(n).argmax(1); way = ax * 2 + (n[np.arange(len(F)), ax] > 0); e = {}
+    for i, t in enumerate(F):
+        for a, b in ((0, 1), (1, 2), (2, 0)): e.setdefault((min(t[a], t[b]), max(t[a], t[b])), []).append(i)
+    near = [(l[0], l[1]) for l in e.values() if len(l) == 2]
+    for _ in range(3): # a lonely triangle goes along with its neighbours, if it does not lie too crooked for that
+        for i in range(len(F)):
+            o = [way[b if a == i else a] for a, b in near if i in (a, b)]
+            if len(o) > 1 and max(o.count(k) for k in o) > 1 and way[i] not in o: k = max(o, key=o.count); way[i] = k if n[i, k // 2] * (1 if k % 2 else -1) > .3 * np.linalg.norm(n[i]) else way[i]
+    j = np.array([p for p in near if way[p[0]] == way[p[1]]]); lab = connected_components(coo_matrix((np.ones(len(j)), (j[:, 0], j[:, 1])), (len(F), len(F))), directed=False)[1]
+    P = np.array([V[t][:, [k for k in range(3) if k != w // 2]] for t, w in zip(F, way)]); C = []
+    for k in range(lab.max() + 1):
+        m = lab == k; o = P[m].reshape(-1, 2); lo = o.min(0); s = np.ptp(o, axis=0); turn = s[1] > s[0]; P[m] = (P[m] - lo)[..., ::-1] if turn else P[m] - lo; C.append((m, s[::-1] if turn else s))
+    C.sort(key=lambda c: -c[1][1]); at, scale = None, 4000.
+    while at is None:
+        x = y = row = 0; at = []
+        for _, s in C:
+            w, h = s * scale + 2 * pad
+            if x + w > W: x, y, row = 0, y + row, 0
+            if w > W or y + h > H: at = None; break
+            at.append((x + pad, y + pad)); x += w; row = max(row, h)
+        scale *= .98 if at is None else 1
+    for (m, _), o in zip(C, at): P[m] = P[m] * scale + o
+    print(f'  {len(C)} pieces, {scale / 100:.1f} dots a centimetre'); return P / [W, H]
 def skin(T, L, tris, k=.01, step=None, cell='fur', paint=None, hang=None, tile=.35, dark=.55): # L: the shapes; paint(p, n, c) -> c; hang(p) -> (hinge, weight)
     import bpy
     lo, hi = np.min([q[2][0] for q in L], 0) - .02, np.max([q[2][1] for q in L], 0) + .02; h = step or (hi - lo).max() / 64; n = np.ceil((hi - lo) / h).astype(int) + 1; f = field(L, k)
@@ -190,9 +216,7 @@ def skin(T, L, tris, k=.01, step=None, cell='fur', paint=None, hang=None, tile=.
         a = np.abs(n); q = np.where(a[:, 0:1] > .6, p[:, [2, 1]], np.where(a[:, 1:2] > .6, p[:, [0, 2]], p[:, [0, 1]])) / tile; ix = (q % 1 * S).astype(int) % S; hair = HAIR[cell][ix[:, 1], ix[:, 0]][:, None]
         return np.clip(C * hair * (np.clip(ao, 0, 1) * (1 - .28 * smooth(-n[:, 1], -.1, .9)))[:, None] ** (dark * 1.6), 0, 1)
     if T.name not in COAT: C = coat(V, N); T.add(V, N, T.PLAIN, C, F, *(hang(V) if hang else (0, 0.))); return V
-    me = bpy.data.meshes.new('b'); me.from_pydata(V.tolist(), [], F.tolist()); me.update(); o = bpy.data.objects.new('b', me); bpy.context.scene.collection.objects.link(o); bpy.context.view_layer.objects.active = o; o.select_set(True)
-    x, y, wide = COAT[T.name]; bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.smart_project(angle_limit=1.25, island_margin=.012, area_weight=.3); bpy.ops.object.mode_set(mode='OBJECT')
-    q = np.array([l.uv for l in me.uv_layers[0].data]).reshape(-1, 3, 2); bpy.data.objects.remove(o); q[..., 1] = 1 - q[..., 1]; W, H = S * wide, S; at = np.full((H, W, 3), np.nan); nn = np.zeros((H, W, 3))
+    x, y, wide = COAT[T.name]; W, H = S * wide, S; q = unfold(V, F, W, H); at = np.full((H, W, 3), np.nan); nn = np.zeros((H, W, 3))
     for t, uv in zip(F, q): # every dot of the cell gets its place on the skin
         a, b_, c = uv * [W, H]; x0, y0 = np.maximum(np.floor(uv.min(0) * [W, H]) - 1, 0).astype(int); x1, y1 = np.minimum(np.ceil(uv.max(0) * [W, H]) + 1, [W - 1, H - 1]).astype(int); X, Y = np.meshgrid(np.arange(x0, x1 + 1) + .5, np.arange(y0, y1 + 1) + .5); D = (b_[0] - a[0]) * (c[1] - a[1]) - (c[0] - a[0]) * (b_[1] - a[1])
         if abs(D) < 1e-9: continue

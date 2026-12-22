@@ -26,3 +26,21 @@ resto.row | {n} op rij! | 连中{n}球！
 resto.high | {n} keer hoog! | 连跳{n}次！
 <!-- from XIN -->
 who.xin | Xin | Xin
+<!-- from ALIVE -->
+al.do.cat | Aai de poes | 摸摸小猫
+al.do.tortoise | Kijk wat hij draagt | 看看它背着什么
+al.do.kite | Trek aan het touw | 拉一拉风筝线
+al.do.boat | Laat het bootje varen | 放纸船
+al.do.scope | Kijk door de verrekijker | 看看望远镜
+al.spoon | Lepeltje {n} van {m} | 小瓷勺 {n}/{m}
+al.spoons | De vijf lepeltjes zijn weer bij elkaar | 五把小瓷勺团聚了
+al.cat | De poes vindt je lief | 小猫喜欢你
+al.drums | De trommels speelden je na | 鼓声回应了你
+al.scope | Je zag de verre eilanden | 你看见了远方的岛
+al.kite | De vlieger danste voor je | 风筝为你跳了舞
+al.lamps | De hele tuin gloeit | 整个花园都亮了
+al.tortoise | Een cadeautje van de schildpad | 乌龟送的小礼物
+al.heron | De reiger boog voor je | 苍鹭向你鞠躬
+al.boat | Je bootje haalde de waterval | 你的纸船漂到了瀑布
+al.chimes | De poorten zongen samen | 风铃门一起唱歌了
+al.leaves | Er sliep een haas in de bladeren | 树叶堆里睡着一只野兔

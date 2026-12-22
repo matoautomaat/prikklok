@@ -96,7 +96,7 @@ const FOOD = Object.keys(DISHES), SIT = 0.42; // SIT: how high the edge is in th
 
 export function createRestoPlay(env) {
   const { C, w, cam = null, look, fx, ui, me, p, X, you, input = null, at, plan, yard, inn = null, garden = null, crowd = null, store = null, pack = null, t } = env;
-  const word = (k, o, icon) => ui.word(t('resto.' + k, o), { icon, ms: 2600 }), told = new Set(), once = (k, icon) => { if (!told.has(k)) { told.add(k); word(k, null, icon); } };
+  const word = (k, o, icon) => ui.say(t('resto.' + k, o), { icon, ms: 2600 }), told = new Set(), once = (k, icon) => { if (!told.has(k)) { told.add(k); word(k, null, icon); } };
   const S = env.sound || createRestoSound(() => env.audio, { plan, yard }), P = { ...yard.PLAY, pingpong: yard.PLAY.pingpong && { at: [yard.PLAY.pingpong.at[0], yard.PLAY.pingpong.at[1], yard.PLAY.pingpong.at[2] + PI / 2] } }, co = cos(at.yaw), si = sin(at.yaw), R = Math.random;
   const world = (x, y, z, o = {}) => { o.x = at.x + x * co + z * si; o.y = at.y + y; o.z = at.z - x * si + z * co; return o; }, site = { x: 0, y: 0, z: 0 };
   const here = () => { const x = me.x - at.x, z = me.z - at.z; site.x = x * co - z * si; site.z = x * si + z * co; site.y = me.y - at.y; return site; };
@@ -266,7 +266,7 @@ export function createRestoPlay(env) {
     bell: { quick: true, go: a => (a.T = 1), tick(a) { touch(a, a.t < 0.55 ? 1 : 0); if (!a.hit && a.t > 0.42) { a.hit = 1; S.play('bell', a.s); buzz(10); burst('glow', ...a.s.to, { scale: 0.5 }); crowd?.greet?.(); } } },
     eleph: { quick: true, go: a => (a.T = 2.6), tick(a) { const u = a.t < 2.1 ? 1 : 0; touch(a, u, 0.07 * sin(a.t * 5), 0.05 * cos(a.t * 5)); F.face = 'happy'; if (sin(a.t * 5) > 0.95 !== !!a.rub) { a.rub = !a.rub; if (a.rub) S.play('stone', a.s); } if (!a.hit && a.t > 1.1) { a.hit = 1; S.play('good', a.s, { n: 2 }); hearts(a.s.to[0], a.s.to[1] + 0.5, a.s.to[2]); } } },
     koi: {
-      quick: true, go(a) { a.T = 1.9; const b = a.s.pond, c = here(); a.c = [clamp(c.x, b[0] + 1, b[2] - 1), clamp(c.z, b[1] + 1, b[3] - 1)]; a.s.to = [a.c[0], 0.9, a.c[1]]; a.n = 0; },
+      quick: true, go(a) { a.T = 1.9; const b = a.s.pond, c = here(); a.c = [clamp(c.x, b[0] + 1, b[2] - 1), clamp(c.z, b[1] + 1, b[3] - 1)]; a.s.to = [a.c[0], 0.9, a.c[1]]; a.n = 0; side(atan2(a.c[0] - c.x, a.c[1] - c.z) + 0.5, 0.5); },
       tick(a) { const u = a.t % 0.62 / 0.62; if (a.t < 1.8) right(-0.14 + 0.05 * sin(u * 6), 0.95 + 0.25 * sin(u * PI), 0.28 + 0.2 * sin(u * PI)); if (a.n < 3 && a.t > 0.35 + a.n * 0.55) { a.n++; const x = a.c[0] + (R() - 0.5) * 1.1, z = a.c[1] + (R() - 0.5) * 1.1, y = yard.POND.y ?? 0.18; burst('water', x, y + 0.05, z, { scale: 0.35 }); S.play('plop', a.s, { at: [x, y, z] }); if (a.n === 1) garden?.fish?.feed?.(a.c[0], a.c[1]); if (a.n === 3) S.play('splash', a.s, { at: [x, y, z] }); } },
     },
     box: { // a warm box, for the ones who walk with you
@@ -287,7 +287,7 @@ export function createRestoPlay(env) {
   }
   const plateAt = (a, f) => { const c = a.s.seat; O2[0] = c.x + sin(c.yaw) * 0.47; O2[1] = c.y + (c.top ?? plan.TABLE_H) + 0.02; O2[2] = c.z + cos(c.yaw) * 0.47; return f(O2); }, O2 = [0, 0, 0];
   function plate(a, k, gone = false) { // how much is left; whoever draws the food in this room, or a plate of my own
-    const id = a.s.seat.id, f = a.s.seat.room === 'garden' ? garden?.food : inn?.food; if (f) return f(id, gone ? null : a.meal.kind, k);
+    const seat = a.s.seat, out = seat.room === 'garden', f = out && garden?.food || inn?.food; if (f) return f(out ? seat : seat.id, gone ? null : a.meal.kind, k);
     const m = prop('dish'); m.visible = !gone; if (gone) return; plateAt(a, q => world(q[0], q[1], q[2], m.position)); m.scale.set(1, max(0.35, k), 1);
   }
   function gift() { // hearts for who walks with you; a dumpling when the world has one for this place (only what the server knows already)

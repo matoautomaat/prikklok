@@ -35,6 +35,8 @@ export function createResto(X) {
 
   // ------------------------------------------------------------ what you bump into: it is there before the picture is
   function harden(n, list) { soften(n); bodies[n] = solidsOf(list, at).map(o => C.more({ ...o, look: 'none', through })); }
+  // the open doors to the street and the garden: you walk through, the lens only when you are indoors
+  function shut() { harden('doors', ['street', 'garden'].map(n => { const [x0, z0, x1, z1, h] = plan.DOORS[n]; return { kind: 'box', x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2 + 0.08, hz: (z1 - z0) / 2 + 0.08, y: h + 0.6, h: h + 0.6 }; })); for (const s of bodies.doors) { s.gone = true; s.lens = true; } }
   function soften(n) { for (const s of bodies[n] || []) s.away(); delete bodies[n]; }
 
   // ------------------------------------------------------------ coming and going
@@ -46,16 +48,16 @@ export function createResto(X) {
   }
   // where it hangs, and a round hole in every wall that comes between you and the lens
   function settle(n, o) {
-    const g = o?.group; if (!g) return; if (!g.parent) w.scene.add(g); if (g.parent === w.scene && !g.position.lengthSq() && !g.userData.world) { g.position.copy(group.position); g.rotation.y = at.yaw; } own[n] = g;
+    const g = o?.group; if (!g) return; if (!g.parent) w.scene.add(g); if (g.parent === w.scene && !g.position.lengthSq()) { g.position.copy(group.position); g.rotation.y = at.yaw; } own[n] = g;
     if (n === 'house' || n === 'inn' || n === 'garden') g.traverse(q => { for (const m of [].concat(q.material || [])) if (!m.userData.whole && !m.userData.holed) { m.userData.holed = true; w.dissolve(m); } });
     if (n === 'inn') { stand(null); o.show?.(shown); g.visible = shown; P.house?.rooms?.(shown); } if (n === 'house') o.rooms?.(shown && !!P.inn);
   }
   let dummy = null; const stand = g => { if (dummy) { dummy.removeFromParent(); dummy.traverse(q => q.geometry?.dispose()); } dummy = g; if (g) { group.add(g); g.visible = shown; } }; // simple tables and walls, as long as there is no inside
   async function fetchAll() {
-    if (!bodies.walls) { harden('walls', roofsOf(plan)); harden('house', STREET); }
+    if (!bodies.walls) { harden('walls', roofsOf(plan)); harden('house', STREET); shut(); }
     for (const q of PARTS) { if (closed || P[q[0]] || missing.has(q[0]) || wants > q[3]) continue; await bring(q); if (q[0] === 'inn' && !P.inn && !closed) { harden('inn', [...wallsOf(plan), ...tablesOf(plan)]); stand(plainIn(look, plan)); } }
   }
-  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); stand(null); missing.clear(); for (const n in faults) delete faults[n]; far.visible = true; shown = false; k = 0; through.on = false; cam.indoors = 0; w.veil = 0; }
+  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); soften('doors'); stand(null); missing.clear(); for (const n in faults) delete faults[n]; far.visible = true; shown = false; k = 0; through.on = false; cam.indoors = 0; w.veil = 0; }
   const come = () => { if (!busy && !closed) busy = fetchAll().catch(e => console.error(e)).finally(() => { busy = null; }); return busy; };
 
   // ------------------------------------------------------------ every picture
