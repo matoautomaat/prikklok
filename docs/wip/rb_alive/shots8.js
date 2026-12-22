@@ -1,0 +1,3 @@
+const q = g.C.water.filter(w => w.blobs.length > 12)[0]; const w = [q.x + q.blobs[5][0], q.z + q.blobs[5][1]]; g.set(w[0], q.y + .1, w[1], 0); const P = a.part('prints'); for (let i = 0; i < 80 && P.wet < 5; i++) await nap(100); const w0 = P.wet; S(-12, -14, 1.57); for (let i = 0; i < 16; i++) { g.set(A.x - 12 + i * .33, A.y + .2, A.z - 14, 1.57); await nap(90); } L(-7.6, 1.3, -12.2, -9.2, 0, -14, 50); await nap(150); return [w0, P.wet, P.on, a.parts.filter(p => p.bad).map(p => p.name)];
+@@
+const f = a.part('birds'); S(-9, 9.9, 0); await nap(1500); const F = f.flocks.find(f => Math.hypot(f.x - A.x + 14.6, f.z - A.z - 16.6) < 1); L(-12.9, .8, 15.1, -14.6, .12, 16.6, 44); await nap(900); return [!!F, a.parts.filter(p => p.bad).map(p => p.name)];

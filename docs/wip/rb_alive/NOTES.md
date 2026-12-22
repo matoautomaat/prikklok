@@ -1,8 +1,7 @@
-# ALIVE - notes (keep current)
-Plan: art/sky/alive.py (SDF animals by numpy -> decimate in bpy -> alive.pack + alive.webp, every point has at most one hinge) ; web/sky/echo/alive.js: ONE BatchedMesh (all bodies, pose texture per instance bends the hinges in the vertex shader) + ONE instanced quad mesh "soft" (shadows, glow, prints, rings; premultiplied). So 2 calls.
-Secrets (profile.tell keys): al.spoons al.drums al.scope al.cat al.tortoise al.kite al.boat al.chimes al.lamps al.heron al.leaves; spoons one by one: al.sp0..4
-Next: write alive.py, then alive.js, test page, texts to PLACE, requests to INSIDE (warrior bow), PLACE (wiring).
-## State (first version runs in the game)
-- alive.pack 56 kB, alive.webp 131 kB, alive_s.webp 59 kB, 23 shapes, 5327 triangles in the pack together. web/sky/places/life.js = where everything is.
-- New meshes have layers.mask 0 until look.js has compiled them (slow in software): tests wait for a.batch.layers.mask (see pre.js).
-- PLACE already loads createAlive in main.js ('at', 'resto'); NOT given yet: lens (telescope).
+# ALIVE - notes (final of this round)
+- art/sky/alive.py -> assets/alive.pack (68 kB, 25 shapes) + alive.webp (217 kB, 1536x1024) + alive_s.webp (119 kB, 960x640). Run with the blend python (~20 s). The animals: distance field -> skin -> decimate -> own unwrap -> coat painted per dot.
+- web/sky/places/life.js: where everything is (YARD in site metres, WORLD in world metres), SECRETS, SOLIDS. Move things here.
+- web/sky/echo/alive.js: createAlive(). 2 draw calls: BatchedMesh 'alive' (pose texture, one hinge per point, channels 0-3 turn, 4-7 slide) and 'alive:flat' (shadows, prints, glow, rings, telescope mask).
+- 11 secrets, told as al.<id>; spoons one by one al.sp0..4. After the five spoons the warrior bows each time you come to him.
+- Tests: tests/sky/alive.test.mjs. Browser: run.sh <query> <shots.js> <out>, one.sh (T1/T2 = all secrets by the game's own logic). New meshes are invisible (layers.mask 0) until look.js has compiled them: wait for a.batch.layers.mask.
+- Not checked: a real phone, sound by ear, zh texts on screen, the bow of the warrior by eye.

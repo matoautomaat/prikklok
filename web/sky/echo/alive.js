@@ -11,8 +11,10 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 import { floorAt } from '../sim.js';
+import { floorAt as underfoot } from '../audio.js';
 import { toWorld, THINGS } from '../places/resto_plan.js';
 import { YARD, WORLD, SECRETS } from '../places/life.js';
+import { GROUND } from '../places/resto_yard.js';
 
 const SLEEP = 45, SMALL = 28, MOST = 104, SOFT = 110, TAU = Math.PI * 2, UP = new THREE.Vector3(0, 1, 0);
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), ease = k => k * k * (3 - 2 * k), rnd = (a, b) => a + Math.random() * (b - a), wrap = a => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
@@ -72,7 +74,7 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
   const ground = (x, z, y = me.y) => { const h = floorAt(C, x, z, y + 1.2); return h > -1e6 ? h : null; };
   const clear = (x, z, y) => { for (const s of C.near(x, z)) if (!s.gone && s.kind !== 'land' && s.cy > y + 0.35 && s.cy - s.h < y + 0.5 && (s.kind === 'cyl' ? Math.hypot(x - s.cx, z - s.cz) < s.r + 0.2 : Math.abs(x - s.cx) < s.hx + 0.2 && Math.abs(z - s.cz) < s.hz + 0.2)) return false; return true; }; // nothing stands there
   const offer = (id, icon, x, z, d, use) => { if (near && near.d <= d) return; Object.assign(N, { id, kind: 'alive', x, z, d, use, icon, label: say('al.do.' + id) }); near = N; };
-  const shade = (b, r, a = 0.34, y = b.y) => F.put(SHADOW, b.x, y + 0.02, b.z, r, DARK, a * (1 - 0.45 * night));
+  const shade = (b, r, a = 0.34, y = b.y) => F.put(SHADOW, b.x, y + 0.04, b.z, r, DARK, a * (1 - 0.45 * night));
   const say = (k, o) => (t && (!t.has || t.has(k)) ? t(k, o) : '');
   const had = id => !!save?.told('al.' + id), count = () => SECRETS.filter(had).length;
   function found(id, x, y, z) { // a discovery: once for ever; again it is only pretty
@@ -195,7 +197,8 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
   part('prints', () => {
     const l = Array.from({ length: 22 }, () => ({ x: 0, y: 0, z: 0, yaw: 0, t: 0 })); let i = 0, wet = 0, sx = me.x, sz = me.z, foot = 1;
     const inWater = () => { for (const q of C.water || []) if (Math.abs(me.y - q.y) < 0.6 && me.y < q.y + 0.08) for (const b of q.blobs || []) if ((me.x - q.x - b[0]) ** 2 + (me.z - q.z - b[1]) ** 2 < b[2] * b[2]) return true; return false; };
-    return { tick() { if (inWater()) wet = 9; else if ((U.rain?.value || 0) > 0.4) wet = Math.max(wet, 2); }, update(dt) { wet = Math.max(0, wet - dt); if (Math.hypot(me.x - sx, me.z - sz) > 0.6) { const yaw = Math.atan2(me.x - sx, me.z - sz); sx = me.x; sz = me.z; const g = p.ground; if (wet > 0 && g && g.kind !== 'land' && !/grass|land/.test(g.look || '') && !inWater()) { foot = -foot; Object.assign(l[i++ % l.length], { x: me.x + Math.cos(yaw) * 0.09 * foot, y: me.y + 0.015, z: me.z - Math.sin(yaw) * 0.09 * foot, yaw, t: 1, k: clamp(wet / 5, 0.3, 1) }); } } for (const o of l) if (o.t > 0) { o.t -= dt / 7; F.put(PRINT, o.x, o.y, o.z, 0.15, WET, 0.42 * o.k * clamp(o.t * 2), o.yaw); } } };
+    const paved = (x, z) => { if (!at) return false; const c = Math.cos(at.yaw), s = Math.sin(at.yaw), a = (x - at.x) * c - (z - at.z) * s, b = (x - at.x) * s + (z - at.z) * c; return [...GROUND.tar, GROUND.terrace].some(q => a > q[0] && a < q[2] && b > q[1] && b < q[3]); }; // the yard lies on grass for the rules, but there it is stone
+    return { get wet() { return wet; }, get on() { return l.filter(o => o.t > 0).length; }, tick() { if (inWater()) wet = 9; else if ((U.rain?.value || 0) > 0.4) wet = Math.max(wet, 2); }, update(dt) { wet = Math.max(0, wet - dt); if (Math.hypot(me.x - sx, me.z - sz) > 0.6) { const yaw = Math.atan2(me.x - sx, me.z - sz); sx = me.x; sz = me.z; const g = p.ground; if (wet > 0 && g && (paved(me.x, me.z) || !/grass|water/.test(underfoot({ x: me.x, y: me.y, z: me.z, ground: g }, g.look, C))) && !inWater()) { foot = -foot; Object.assign(l[i++ % l.length], { x: me.x + Math.cos(yaw) * 0.09 * foot, y: me.y + 0.045, z: me.z - Math.sin(yaw) * 0.09 * foot, yaw, t: 1, k: clamp(wet / 5, 0.3, 1) }); } } for (const o of l) if (o.t > 0) { o.t -= dt / 7; F.put(PRINT, o.x, o.y, o.z, 0.17, WET, 0.6 * o.k * clamp(o.t * 2), o.yaw); } } };
   });
 
   // ---- a paper boat goes down the whole brook; who runs along with it to the end has found something
