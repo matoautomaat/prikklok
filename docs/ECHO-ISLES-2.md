@@ -1,5 +1,7 @@
 # Wolkentuin, second round: the great turtle
 
+> **From the owner, 22 December 23:50 UTC: no Higgsfield and no other credits without asking them first and getting a yes.** Everything in this plan is made in Blender and Python unless they say otherwise.
+
 The plan for what the owner asked after playing (22 December). First the restaurant goes live, then this. It is the same game in the same
 app: same button, same name (Wolkentuin / 云上花园), only on the owner's account until he says otherwise. Existing saves must keep working.
 
