@@ -5,6 +5,10 @@
 //   U.sunDir  points TO the sun (world), U.wind = (x, z direction, strength 0..1.5), U.me = the player.
 //   toon({ kind, map, color, ... }) gives the material; outline(mesh, 1) hangs a line on a mesh.
 //   mood(k) turns to light k, mood(k, a) stands between k - 1 and k, mood(k, 1, true) at once. lamps(list) = lanterns that
+//   The open world (ECHO ISLES) has its own light: places(C) says where which area is, then the light follows from where you
+//   walk, from the hour and from the weather. time(sky, at once) = what rules/clock.js says, now and then; it runs on by itself.
+//   tint(name | null, share) lays one light over it (a battle, a memory). air = what is in the air now, 0..1 (see AIR).
+//   press(x, y, z, r) in every picture for whoever walks in the grass or wades: grass bends for them, water ripples.
 //   shine, rays(list) = places for shafts of light ({ x, y, z, w, h }), else they stand here and there by themselves.
 //   ready = the painted sky is there; before that it is only air and light. compile() = all programs, before the first picture.
 //   Own shaders: put `glsl.pars` in the fragment shader, spread `glsl.uniforms` in the uniforms, end with
@@ -48,8 +52,38 @@ const MOODS = [
   { az: -40, el: 38, li: 42, sun: '#F4F0DA', pow: 1.02, shade: '#8094C2', deep: 0.64, up: '#93B4D8', down: '#7FA39A', rim: '#E9FBF6', top: '#3E5C86', mid: '#7C9CB8', low: '#DCE2D2', fog: '#A9BDCB', glow: '#F6F0CC', near: 26, far: 480, cl: '#F6F1E0', cm: '#A5B4CC', cs: '#56648F', ce: '#FFF6D2', sl: '#E4E8E6', ss: '#7588AE', rays: 1.25, stars: 0, expo: 1 },
   { az: 30, el: 15, li: 32, sun: '#FFDCA0', pow: 1.2, shade: '#A692DC', deep: 0.70, up: '#B9A6EE', down: '#D8B27A', rim: '#FFE7A8', top: '#6C6CC0', mid: '#C79ACB', low: '#FFE0A6', fog: '#E3BDB8', glow: '#FFE3A0', near: 36, far: 600, cl: '#FFE9A0', cm: '#E3AFC0', cs: '#9A7FC0', ce: '#FFF4C8', sl: '#FFE4B0', ss: '#B796C8', rays: 1.1, stars: 0.12, expo: 1.02 },
 ];
+// The lights of the open world. Of the areas (as in the drawings docs/echo-isles/places): by name, C.areas[].mood ...
+const AREA = {
+  morning: { sun: '#FFE4B8', pow: 1.17, shade: '#9A9BD6', deep: 0.70, up: '#C4CDF2', down: '#C9BE8A', rim: '#FFF1CE', top: '#4F9AD8', mid: '#A5D2EA', low: '#FFE8C2', fog: '#E6DFD6', glow: '#FFE0A8', near: 40, far: 600, cl: '#FFF8E6', cm: '#ECDCD8', cs: '#AE9FCB', ce: '#FFE8BC', sl: '#FFF4E0', ss: '#CDBDD6', rays: 0.9 },
+  clear: { sun: '#FFF3DA', pow: 1.18, shade: '#8797DE', deep: 0.70, up: '#A4CBFF', down: '#A9C98C', rim: '#FFF8E4', top: '#2273D2', mid: '#62B2F0', low: '#D8EDF6', fog: '#C4DFF4', glow: '#FFF0CF', near: 45, far: 680, cl: '#FFFFFA', cm: '#E2DFF0', cs: '#99A2D8', ce: '#FFF3D8', sl: '#FFFFFF', ss: '#B4C0EA', rays: 0.55 },
+  dusk: { sun: '#E9C6F2', pow: 0.84, shade: '#6078C2', deep: 0.66, up: '#6F9ADC', down: '#4E8278', rim: '#BFF0F2', top: '#3B3A84', mid: '#8069BC', low: '#CDAAE0', fog: '#7F7ABC', glow: '#DDB6F4', near: 12, far: 250, cl: '#E3C4EE', cm: '#9C88CC', cs: '#4F4E9C', ce: '#F4D4F4', sl: '#BFA6DA', ss: '#6562AC', rays: 1.35, stars: 0.35, lamp: 1.15, disc: 0.2 },
+  mist: { sun: '#FFF5DC', pow: 1.14, shade: '#8FA8D2', deep: 0.70, up: '#B2D6EE', down: '#A8C98E', rim: '#FFFCEC', top: '#5F9DC4', mid: '#A6CFDC', low: '#EDF3E4', fog: '#CBE0E0', glow: '#FFF2CE', near: 22, far: 380, cl: '#FDF8E8', cm: '#D0DEE2', cs: '#92A9C6', ce: '#FFF6D8', sl: '#F9F6EA', ss: '#ACC2D4', rays: 1.3 },
+  golden: { sun: '#FFD48A', pow: 1.22, shade: '#B084B4', deep: 0.72, up: '#EFAE92', down: '#DE9C58', rim: '#FFE09C', top: '#D88874', mid: '#F4B07A', low: '#FFE198', fog: '#F0BC8E', glow: '#FFDC90', near: 32, far: 560, cl: '#FFE8AE', cm: '#F0B48C', cs: '#B47C8C', ce: '#FFF0B8', sl: '#FFDCA4', ss: '#DC9C84', rays: 1.05, lamp: 0.5 },
+  windy: { sun: '#FBF7EA', pow: 1.16, shade: '#8A9CD0', deep: 0.70, up: '#AFCEF0', down: '#A3AFA6', rim: '#FFFFFF', top: '#2A72BA', mid: '#78B2DC', low: '#DEEAEE', fog: '#BCD0E0', glow: '#FFF9E8', near: 52, far: 780, cl: '#FFFFFF', cm: '#D4DEEA', cs: '#8EA0C0', ce: '#FFFFFF', sl: '#FBFCFD', ss: '#AEC0D8', rays: 0.5, wind: 1.35 },
+  moon: { sun: '#D2E0FF', pow: 0.90, shade: '#6478C0', deep: 0.66, up: '#7894DE', down: '#64808C', rim: '#EAF2FF', top: '#081236', mid: '#1D3368', low: '#5270A2', fog: '#42598C', glow: '#A8BEEC', near: 24, far: 430, cl: '#BECDEA', cm: '#62799E', cs: '#24345E', ce: '#EAF2FF', sl: '#98ACD0', ss: '#30467A', rays: 0.5, stars: 1, moon: 1, lamp: 1.1, disc: 0, wind: 0.6 },
+};
+// ... of the hours of a day, 0..1 (rules/clock.js): morning till 0.29, noon till 0.54, dusk till 0.75, then night. Night is blue, never black ...
+const HOURS = [
+  [0.00, { sun: '#FFD2B0', pow: 1.02, shade: '#8E8CD2', deep: 0.70, up: '#A8A8EA', down: '#C6A090', rim: '#FFE2C4', top: '#4A6CBC', mid: '#C0A6D2', low: '#FFCFA6', fog: '#D6BFCE', glow: '#FFD0A0', near: 32, far: 540, cl: '#FFE0C6', cm: '#D9B4CC', cs: '#7A78B8', ce: '#FFE8C0', sl: '#FBDCCC', ss: '#A89CCB', rays: 1.0, stars: 0.15, lamp: 0.6 }],
+  [0.09, MOODS[0]], [0.26, MOODS[1]], [0.40, MOODS[2]], [0.52, MOODS[1]], [0.60, MOODS[5]], [0.69, MOODS[3]],
+  [0.79, { sun: '#CAD8FF', pow: 0.86, shade: '#6C80D0', deep: 0.66, up: '#7894E8', down: '#668694', rim: '#E2ECFF', top: '#0C1746', mid: '#24407E', low: '#6480BC', fog: '#5068A6', glow: '#9CB4EA', near: 30, far: 560, cl: '#AABCE2', cm: '#6078B2', cs: '#26386E', ce: '#DCE8FF', sl: '#94A8D4', ss: '#344A82', rays: 0.45, stars: 1, moon: 1, lamp: 1.15, disc: 0 }],
+  [0.95, null], [1.00, null]]; // null: as the one before it, and as the first
+HOURS[HOURS.length - 2][1] = HOURS[HOURS.length - 3][1]; HOURS[HOURS.length - 1][1] = HOURS[0][1];
+// ... and of the weather: it lays itself over both. A breeze is only wind.
+const WEATHER = {
+  rain: { sun: '#E6EEF2', pow: 0.86, shade: '#8296C6', deep: 0.70, up: '#9DB8DA', down: '#86A896', rim: '#E8F4FA', top: '#5F86AE', mid: '#93B2C8', low: '#C8D8DC', fog: '#AEC4D0', glow: '#E2ECEA', near: 18, far: 330, cl: '#EAF0F2', cm: '#AFC0CE', cs: '#6F82A4', ce: '#F4F8F4', sl: '#DDE6EA', ss: '#8FA4BE', rays: 0.2, disc: 0, wind: 0.8 },
+  mist: { sun: '#FBF3E2', pow: 0.98, shade: '#9AACD2', deep: 0.74, up: '#C2D4EA', down: '#B2C2A8', rim: '#FFFFFF', top: '#9FBFD6', mid: '#C4D8E0', low: '#EDF0E8', fog: '#D6E1E4', glow: '#FFF6E0', near: 9, far: 170, cl: '#FAF8F0', cm: '#D8E0E8', cs: '#A8B6CC', ce: '#FFFCF0', sl: '#F4F4F0', ss: '#C0CCDA', rays: 1.1, disc: 0.35, wind: 0.5 },
+  storm: { sun: '#DFE2E4', pow: 0.88, shade: '#7288BE', deep: 0.66, up: '#86A6D2', down: '#6E9690', rim: '#E4F6FA', top: '#35507C', mid: '#6C8CAC', low: '#C2CCC6', fog: '#8FA6BA', glow: '#E4E4C8', near: 16, far: 300, cl: '#D8DCDA', cm: '#8C9EB8', cs: '#465882', ce: '#F2EED6', sl: '#C8D2D6', ss: '#667CA2', rays: 0.4, disc: 0, wind: 1.7 },
+};
+// how much an area keeps its own light: by day, at night
+const BYKEY = { camp: 'morning', meadow: 'clear', grove: 'dusk', falls: 'mist', ember: 'golden', crags: 'windy', moon: 'moon' };
+const OWN = { morning: [0.55, 0.15], clear: [0.30, 0.08], dusk: [0.80, 0.62], mist: [0.60, 0.25], golden: [0.76, 0.34], windy: [0.55, 0.25], moon: [0.94, 0.70] };
+// what is in the air of an area: fireflies, petals, seeds, steam, dust of crystal, ink. [by day, at night]
+const AIR = ['fire', 'petal', 'seed', 'steam', 'dust', 'ink'];
+const INAIR = { morning: [[0, 0.7, 0.3, 0, 0, 0], [0.5, 0.2, 0.1, 0, 0, 0]], clear: [[0, 0.5, 0.9, 0, 0, 0], [0.8, 0.1, 0.4, 0, 0, 0]], dusk: [[1, 0.1, 0.25, 0, 0.1, 0], [1, 0.1, 0.2, 0, 0.1, 0]], mist: [[0, 0.3, 0.3, 0.45, 0.15, 0], [0.5, 0.1, 0.1, 0.5, 0.2, 0]], golden: [[0, 0.9, 0.3, 0.35, 0, 0], [0.4, 0.5, 0, 0.3, 0, 0]], windy: [[0, 0.25, 0.35, 0, 0.8, 0], [0, 0.1, 0.1, 0, 1, 0]], moon: [[0.15, 0, 0.1, 0.25, 0.4, 0.9], [0.2, 0, 0.1, 0.25, 0.45, 1]] };
+const PLUS = { stars: 0, expo: 1, moon: 0, disc: 1, wind: 1 }; // what a light does not say
 const HUES = ['sun', 'shade', 'up', 'down', 'rim', 'top', 'mid', 'low', 'fog', 'glow', 'cl', 'cm', 'cs', 'ce', 'sl', 'ss'];
-for (const m of MOODS) for (const k of HUES) m[k] = new Color(m[k]);
+for (const m of new Set([...MOODS, ...Object.values(AREA), ...HOURS.map(h => h[1]), ...Object.values(WEATHER)])) { for (const k of HUES) m[k] = new Color(m[k]); for (const k in PLUS) m[k] ??= PLUS[k]; m.az ??= 0; m.el ??= 30; m.li ??= 36; m.lamp ??= 0.26 + 0.9 * (m.stars || 0); }
 
 // ------------------------------------------------------------------ colours to the screen
 // Straight as painted up to a light tone, then a soft shoulder: anime colours stay bright and clear. This is three's
@@ -285,6 +319,8 @@ const HIGH = [[0, 150, 13, 60, 0.7, 0], [1, -150, 12, 56, 0.7, 1], [2, 100, 15, 
 const FAR = [[34, 178, -1050, 570, 0, 0, 952, 752, 0.14, 0],
   [-420, 40, -820, 150, 1480, 632, 560, 384, 0.58, 0], [380, 66, -760, 130, 1480, 0, 560, 624, 0.56, 1], [-250, 78, -640, 74, 956, 510, 500, 500, 0.54, 0], [215, 30, -560, 80, 956, 0, 500, 500, 0.50, 0], [-330, 18, -430, 120, 1480, 0, 560, 624, 0.44, 0], [330, 54, -380, 92, 1480, 632, 560, 384, 0.42, 1],
   [-150, 46, -330, 44, 956, 0, 500, 500, 0.38, 1], [150, 12, -262, 46, 956, 510, 500, 500, 0.34, 1], [-168, 6, -170, 66, 1480, 632, 560, 384, 0.27, 1], [190, 44, -120, 60, 1480, 0, 560, 624, 0.26, 0], [-210, 40, -20, 70, 956, 0, 500, 500, 0.28, 0]];
+// the same for the open world: three rings of islands, all the way round, paler the further they are. The golden tree stays where it is
+const ROUND = (() => { const R = dice(77), P = [[1480, 632, 560, 384], [1480, 0, 560, 624], [956, 510, 500, 500], [956, 0, 500, 500]], out = []; for (const [n, r0, r1, w0, w1, y0, y1, hz] of [[11, 640, 860, 90, 190, 10, 90, 0.60], [11, 360, 520, 60, 120, -4, 70, 0.46], [7, 205, 290, 34, 62, -6, 46, 0.32]]) for (let i = 0; i < n; i++) { const a = (i + 0.15 + R() * 0.7) / n * Math.PI * 2, r = r0 + (r1 - r0) * R(), w = w0 + (w1 - w0) * R(); if (r > 600 && Math.abs(Math.sin(a)) < 0.42 && Math.cos(a) < 0) continue; out.push([Math.sin(a) * r, y0 + (y1 - y0) * R(), Math.cos(a) * r, w, ...P[Math.floor(R() * 4)], hz, R() < 0.5 ? 1 : 0]); } return out.sort((a, b) => Math.hypot(b[0], b[2]) - Math.hypot(a[0], a[2])); })();
 // the light on a cloud: n = shape from the picture, s = the sun seen from the picture (right, up, towards you)
 const CLOUDLIGHT = `uniform float pic; uniform vec3 cLit, cMid, cShade, cEdge, low;
 vec3 skCloud( vec4 t, vec3 s, float flip, float toSun, float haze ) {
@@ -300,27 +336,35 @@ const picture = (name, o = {}) => { // a clear dot until the picture is there
 };
 function createSky(U, base, tier) {
   const group = new THREE.Group(); group.name = 'sky';
-  const [clouds, p1] = picture('clouds'), [bank, p2] = picture('bank', { wrap: 1 }), [sea, p3] = picture('sea', { wrap: 2, aniso: 4 }), [wisps, p4] = picture('wisps', { wrap: 2 }), [far, p5] = picture('far', { srgb: true }), [hills, p6] = picture('hills', { wrap: 1 });
+  const [moon] = picture('moon', { srgb: true }), [clouds, p1] = picture('clouds'), [bank, p2] = picture('bank', { wrap: 1 }), [sea, p3] = picture('sea', { wrap: 2, aniso: 4 }), [wisps, p4] = picture('wisps', { wrap: 2 }), [far, p5] = picture('far', { srgb: true }), [hills, p6] = picture('hills', { wrap: 1 });
   const uni = { ...base, top: U.skyTop, mid: U.skyMid, low: U.skyLow, cLit: U.cloudLit, cMid: U.cloudMid, cShade: U.cloudShade, cEdge: U.cloudEdge, disc: U.disc, sun: U.sunDir, pic: { value: 0 } }; // pic: the painted things come in softly once they are there
   const flat = 'gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * p, 1.0 ); gl_Position.z = gl_Position.w * 0.99999;'; // endlessly far: only the direction counts
   const add = (g, o, order) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ depthWrite: false, ...o, uniforms: { ...uni, ...(o.uniforms || {}) } })); m.frustumCulled = false; m.renderOrder = order; m.matrixAutoUpdate = false; group.add(m); return m; };
 
   // the air: colour from the horizon up, thin high clouds, the sun, at dusk the stars. alpha 0 = open sky (for the rays, see below)
-  add(new THREE.SphereGeometry(10, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5 + 0.09), { side: THREE.BackSide, blending: THREE.NoBlending, uniforms: { wisps: { value: wisps }, stars: U.stars, open: U.open, brush: U.brush },
+  add(new THREE.SphereGeometry(10, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5 + 0.09), { side: THREE.BackSide, blending: THREE.NoBlending, uniforms: { wisps: { value: wisps }, stars: U.stars, open: U.open, brush: U.brush, moonPic: { value: moon }, moon: U.moon, moonAt: U.moonAt, sunny: U.sunny },
     vertexShader: `varying vec3 d; void main() { d = position; vec3 p = position; ${flat} }`,
-    fragmentShader: `uniform vec3 top, mid, low, disc, skGlow, skSunCol, cLit, skFogCol; uniform sampler2D wisps, brush; uniform float stars, skTime, open; varying vec3 d;
+    fragmentShader: `uniform vec3 top, mid, low, disc, skGlow, skSunCol, cLit, skFogCol; uniform sampler2D wisps, brush, moonPic; uniform vec3 moonAt; uniform float stars, skTime, open, moon, sunny; varying vec3 d;
       float hash( vec3 p ) { p = fract( p * 0.3183 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
       void main() { vec3 n = normalize( d ); float y = max( n.y, 0.0 ), s = max( dot( n, disc ), 0.0 ), h = max( dot( normalize( vec3( n.x, 0.0, n.z ) + 0.0001 ), normalize( vec3( disc.x, 0.0, disc.z ) ) ), 0.0 );
         vec2 uv = n.xz / ( y + 0.22 ); float b = texture2D( brush, uv * 0.35 ).g - 0.5, v = y + b * 0.05 * ( 0.3 + y );
         vec3 c = mix( mix( skFogCol, low, 0.45 + 0.55 * h * h ), mid, smoothstep( 0.015, 0.27, v ) ); c = mix( c, top, smoothstep( 0.16, 0.70, v ) ); 
         c = mix( c, low, 0.42 * pow( s, 5.0 ) ); // the side of the sun is lighter
         float w = texture2D( wisps, uv * vec2( 0.20, 0.26 ) + vec2( skTime * 0.0016, 0.13 ) ).r * smoothstep( 0.06, 0.26, y ); c = mix( c, mix( cLit, vec3( 1.0 ), 0.2 ), w * 0.46 );
-        if ( stars > 0.01 ) { vec3 q = n * 95.0, i = floor( q ); float r = hash( i ), k = length( fract( q ) - 0.5 - ( vec3( hash( i + 3.0 ), hash( i + 7.0 ), hash( i + 11.0 ) ) - 0.5 ) * 0.5 ); c += vec3( 0.85, 0.9, 1.0 ) * step( 0.972, r ) * smoothstep( 0.16, 0.02, k ) * ( 0.55 + 0.45 * sin( skTime * 2.0 + r * 900.0 ) ) * stars * smoothstep( 0.12, 0.5, y ) * 1.4; }
-        c += skGlow * ( pow( s, 24.0 ) * 0.28 + pow( s, 180.0 ) * 0.45 ) + ( skGlow + 0.5 ) * smoothstep( 0.99925, 0.9996, s ) * 2.2;
+        if ( stars > 0.01 ) { vec3 q = n * 95.0, i = floor( q ); float r = hash( i ), k = length( fract( q ) - 0.5 - ( vec3( hash( i + 3.0 ), hash( i + 7.0 ), hash( i + 11.0 ) ) - 0.5 ) * 0.5 ); c += vec3( 0.85, 0.9, 1.0 ) * step( 0.972, r ) * smoothstep( 0.16, 0.02, k ) * ( 0.55 + 0.45 * sin( skTime * 2.0 + r * 900.0 ) ) * stars * smoothstep( 0.10, 0.4, y ) * 1.4;
+          float band = dot( n, vec3( 0.52, 0.42, -0.74 ) ) + b * 0.10, milk = exp( - band * band * 26.0 ); vec2 mq = n.xz * 1.7 + n.y; float dust = texture2D( brush, mq ).g * 0.6 + texture2D( brush, mq * 2.7 ).b * 0.4; c += mix( vec3( 0.16, 0.20, 0.46 ), vec3( 0.44, 0.36, 0.62 ), dust ) * milk * smoothstep( 0.30, 0.75, dust ) * stars * smoothstep( 0.08, 0.45, y ) * 0.55; // the river of stars
+          float turn = floor( skTime / 13.0 ), q1 = fract( skTime / 13.0 ) * 13.0; if ( stars > 0.6 && q1 < 1.1 ) { // now and then one falls
+            float a = hash( vec3( turn, 1.0, 2.0 ) ) * 6.283; vec3 p0 = normalize( vec3( sin( a ), 0.75 + 0.4 * hash( vec3( turn, 5.0, 1.0 ) ), cos( a ) ) ), g = normalize( vec3( cos( a ), -0.42, - sin( a ) ) ); vec3 e = n - p0; float along = dot( e, g ), side = length( e - g * along ), head = q1 * 0.62;
+            c += vec3( 0.9, 0.95, 1.0 ) * smoothstep( 0.0035, 0.0, side ) * smoothstep( head - 0.20, head, along ) * step( along, head ) * smoothstep( 1.1, 0.7, q1 ) * 1.3; } }
+        if ( moon > 0.01 ) { float m = dot( n, moonAt ); vec3 r = normalize( vec3( - moonAt.z, 0.0, moonAt.x ) ), t = cross( moonAt, r ); vec2 q = vec2( - dot( n, r ), - dot( n, t ) ) / 0.150; float l = m > 0.0 ? length( q ) : 9.0;
+          c += vec3( 0.55, 0.66, 0.95 ) * moon * ( exp( - max( l - 1.0, 0.0 ) * 2.2 ) * 0.42 + exp( - max( l - 1.0, 0.0 ) * 0.45 ) * 0.16 );
+          c = mix( c, textureLod( moonPic, clamp( q * 0.485 + 0.5, 0.0, 1.0 ), 0.0 ).rgb * vec3( 1.04, 1.03, 0.98 ) * ( 0.80 + 0.26 * sqrt( max( 0.0, 1.0 - l * l * 0.9 ) ) ), smoothstep( 1.0, 0.985, l ) * moon ); }
+        c += skGlow * ( pow( s, 24.0 ) * 0.28 + pow( s, 180.0 ) * 0.45 ) * ( 0.3 + 0.7 * sunny ) + ( skGlow + 0.5 ) * smoothstep( 0.99925, 0.9996, s ) * 2.2 * sunny;
         gl_FragColor = vec4( c, 1.0 );${END} gl_FragColor.a = open; }` }, 790);
 
+  const level = { value: -40 }; let lift = 0; // how high the sea of clouds lies, and how much higher than in the garden
   // the sea of clouds: real slow hills with the painted puffs on them, to the horizon
-  const seaMesh = add(seaGrid(1), { uniforms: { sea: { value: sea }, lit: U.seaLit, dark: U.seaShade, level: { value: -40 } },
+  const seaMesh = add(seaGrid(1), { uniforms: { sea: { value: sea }, lit: U.seaLit, dark: U.seaShade, level },
     vertexShader: `uniform sampler2D sea; uniform float skTime, level; varying vec3 w; varying float up;
       void main() { vec3 p = position; p.xz += cameraPosition.xz; float far = length( position.xz ); vec2 q = p.xz + vec2( 1.6, 1.0 ) * skTime;
         float a = textureLod( sea, q * 0.0042, 3.0 ).b, b = textureLod( sea, q.yx * 0.00135 + 0.3, 3.0 ).b; up = a * 0.55 + b * 0.45; float grow = 1.0 + smoothstep( 120.0, 900.0, far ) * 1.6;
@@ -368,7 +412,7 @@ function createSky(U, base, tier) {
     const t = U.time.value; for (let i = 0; i < NB; i++) { const b = B0[i], T = b.T, px = mod(b.x + t * 1.6 - eye.x + T / 2, T) - T / 2, pz = mod(b.z + t * 1.0 - eye.z + T / 2, T) - T / 2; b.px = px + eye.x; b.pz = pz + eye.z; dist[i] = Math.hypot(px, pz); }
     for (let i = 1; i < NB; i++) { const q = order[i]; let j = i - 1; while (j >= 0 && dist[order[j]] < dist[q]) { order[j + 1] = order[j]; j--; } order[j + 1] = q; }
     const A = bg.attributes.cA.array, B = bg.attributes.cB.array, C = bg.attributes.cC.array, few = tier().name === 'low';
-    for (let i = 0; i < NB; i++) { const n = order[i], b = B0[n], q = i * 4, d = dist[n], big = b.T === FIELD ? 0.62 + d / 520 : few ? 0 : 1; A[q] = b.px; A[q + 1] = b.y; A[q + 2] = b.pz; A[q + 3] = b.w * big; B[q] = b.h * big; B[q + 1] = b.fl; B[q + 2] = clamp((d - b.w * 0.42 - 8) / 30) * clamp((b.T / 2 - d) / 60); C[q] = b.r[0]; C[q + 1] = b.r[1]; C[q + 2] = b.r[2]; C[q + 3] = b.r[3]; }
+    for (let i = 0; i < NB; i++) { const n = order[i], b = B0[n], q = i * 4, d = dist[n], big = b.T === FIELD ? 0.62 + d / 520 : few ? 0 : 1; A[q] = b.px; A[q + 1] = b.y + lift; A[q + 2] = b.pz; A[q + 3] = b.w * big; B[q] = b.h * big; B[q + 1] = b.fl; B[q + 2] = clamp((d - b.w * 0.42 - 8) / 30) * clamp((b.T / 2 - d) / 60); C[q] = b.r[0]; C[q + 1] = b.r[1]; C[q + 2] = b.r[2]; C[q + 3] = b.r[3]; }
     bg.attributes.cA.needsUpdate = bg.attributes.cB.needsUpdate = bg.attributes.cC.needsUpdate = true;
   }
 
@@ -382,7 +426,7 @@ function createSky(U, base, tier) {
       c += t.rgb * vec3( 1.0, 0.72, 0.40 ) * stars * smoothstep( 0.45, 0.75, t.r - t.b * 0.6 ) * k.z * 0.35; // at dusk the crown glows from its own lanterns
       vec3 d = normalize( w - cameraPosition ); float s = pow( max( dot( normalize( vec3( d.x, 0.0, d.z ) ), normalize( vec3( skSun.x, 0.0, skSun.z ) ) ), 0.0 ), 4.0 ); vec3 air = mix( skFogCol, low, 0.35 + 0.5 * s );
       float hz = k.x + ( 1.0 - k.x ) * smoothstep( 0.46, 0.04, k.y ) * mix( 0.62, 0.85, k.z ); gl_FragColor = vec4( mix( c, air, hz ), t.a * pic );${END} }` }, order);
-  const isles = FAR.slice(1).sort((a, b) => a[2] - b[2]); things(FAR.slice(0, 1), -87); things(isles, -80);
+  const isles = FAR.slice(1).sort((a, b) => a[2] - b[2]); things(FAR.slice(0, 1), -87); const ahead = things(isles, -80), round_ = things(ROUND, -80); round_.visible = false;
 
   let grade = 1;
   // shafts of light: soft cards along the way the sun shines, standing in the world. They have their own places (rays(list)) or stand here and there round the player.
@@ -393,18 +437,19 @@ function createSky(U, base, tier) {
     fragmentShader: `uniform sampler2D skBrush; uniform vec3 skSunCol, skGlow; uniform float rays, skTime; varying vec3 k; varying float n; void main() { float x = abs( k.x * 2.0 - 1.0 ), a = 1.0 - x * x; a *= a; float s = texture2D( skBrush, vec2( k.x * 0.55 + k.z * 3.7 + skTime * 0.004, 0.31 + k.z ), 2.0 ).g; a *= smoothstep( 0.0, 0.22, k.y ) * smoothstep( 1.0, 0.15, k.y ) * ( 0.15 + 1.5 * s * s );
       gl_FragColor = vec4( ( skSunCol * 0.6 + skGlow * 0.4 ) * a * n * rays * 0.13, 1.0 );${END} }` }, 60); shafts.geometry.attributes.cA.setUsage(THREE.DynamicDrawUsage); shafts.geometry.attributes.cB.setUsage(THREE.DynamicDrawUsage);
   const chance = (a, b, c) => { const q = Math.sin(a * 127.1 + b * 311.7 + c * 74.7) * 43758.5453; return q - Math.floor(q); };
+  let vx = 0, vz = -1; // where the lens looks, over the ground
   function shine(me) {
     const on = tier().rays > 0; shafts.visible = on; if (!on) return; const a = shafts.geometry.attributes.cA.array, b = shafts.geometry.attributes.cB.array;
     if (spots) { for (const l of spots) l.q = (l.x - me.x) ** 2 + (l.z - me.z) ** 2; spots.sort(rank); }
     for (let i = 0; i < NR; i++) { const q = i * 4;
       if (spots) { const l = spots[i]; if (!l) { b[q + 2] = 0; continue; } a[q] = l.x; a[q + 1] = l.y; a[q + 2] = l.z; a[q + 3] = l.w || 3; b[q] = l.h || 24; b[q + 1] = chance(l.x, l.z, 1); b[q + 2] = (l.power ?? 1) * clamp(2 - Math.sqrt(l.q) / 32); continue; }
-      const cx = Math.floor(me.x / 17) + i % 3 - 1, cz = Math.floor(me.z / 15) - (i / 3 | 0) + 0, u = chance(cx, cz, 1), v = chance(cx, cz, 2), w = chance(cx, cz, 3), x = (cx + u) * 17, z = (cz + v) * 15, d = Math.hypot(x - me.x, (z - me.z + 18) * 0.8); // a place that is always the same
+      const cx = Math.floor((me.x + vx * 20) / 17) + i % 3 - 1, cz = Math.floor((me.z + vz * 20) / 15) - (i / 3 | 0) + (vz > -0.5 ? 1 : 0) + (vz > 0.5 ? 1 : 0), u = chance(cx, cz, 1), v = chance(cx, cz, 2), w = chance(cx, cz, 3), x = (cx + u) * 17, z = (cz + v) * 15, d = Math.hypot(x - me.x - vx * 18, z - me.z - vz * 18) * 0.9; // a place that is always the same
       a[q] = x; a[q + 1] = me.y - 2.5; a[q + 2] = z; a[q + 3] = 0.9 + w * 2.2; b[q] = 26 + u * 12; b[q + 1] = w; b[q + 2] = clamp((40 - d) / 12) * clamp(w * 3 - 1.1); }
     shafts.geometry.attributes.cA.needsUpdate = shafts.geometry.attributes.cB.needsUpdate = true;
   }
 
   let there = 0; const ready = Promise.all([p1, p2, p3, p4, p5, p6]).then(() => { there = 1; return true; });
-  return { group, ready, come() { uni.pic.value = 1; }, rays(l) { spots = l && l.length ? l.map(q => ({ ...q, q: 0 })) : null; },
+  return { group, ready, come() { uni.pic.value = 1; }, rays(l) { spots = l && l.length ? l.map(q => ({ ...q, q: 0 })) : null; }, open(v, up = 0) { ahead.visible = !v; round_.visible = v; lift = up; level.value = -40 + up; }, way(x, z) { vx = x; vz = z; },
     update(eye, me, dt) { const t = U.time.value; if (there) uni.pic.value = Math.min(1, uni.pic.value + dt * 1.4); shine(me); drift(eye); back.material.uniforms.turn.value = t * 0.00035; front.material.uniforms.turn.value = -t * 0.0006 + 0.4; const g = tier().sea; if (g !== grade) { grade = g; seaMesh.geometry.dispose(); seaMesh.geometry = seaGrid(g); } },
     dispose() { for (const t of [clouds, bank, sea, wisps, far, hills]) t.dispose(); group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } };
 }
@@ -448,11 +493,13 @@ function createPost(renderer, scene, camera, U) {
 }
 
 // ================================================================== the look
+const BODIES = 6;
 export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   let T = TIERS[tier] || TIERS.medium, W = 1, H = 1, D = 1, shown = false, post = null;
   const c = h => ({ value: new Color(h) }), own = [];
   const U = { time: { value: 0 }, sunDir: { value: V(0.4, 0.7, 0.4).normalize() }, sunCol: c('#fff'), shade: c('#889'), skyTop: c('#27c'), skyMid: c('#7be'), skyLow: c('#fed'), fogCol: c('#cde'), fogNear: { value: 40 }, fogFar: { value: 600 }, me: { value: V() }, wind: { value: V(0.8, -0.6, 1) },
-    up: c('#acf'), down: c('#ab8'), rim: c('#fff'), glow: c('#fed'), cloudLit: c('#fff'), cloudMid: c('#cde'), cloudShade: c('#89d'), cloudEdge: c('#fed'), seaLit: c('#fff'), seaShade: c('#9be'), fogN: { value: new Vector4(40, 600, -14, -46) }, lamps: { value: [new Vector4(), new Vector4(), new Vector4()] }, brush: { value: brushPicture() }, rays: { value: 1 }, stars: { value: 0 }, disc: { value: V(0, 1, 0) }, open: { value: 1 } };
+    up: c('#acf'), down: c('#ab8'), rim: c('#fff'), glow: c('#fed'), cloudLit: c('#fff'), cloudMid: c('#cde'), cloudShade: c('#89d'), cloudEdge: c('#fed'), seaLit: c('#fff'), seaShade: c('#9be'), fogN: { value: new Vector4(40, 600, -14, -46) }, lamps: { value: [new Vector4(), new Vector4(), new Vector4()] }, brush: { value: brushPicture() }, rays: { value: 1 }, stars: { value: 0 }, disc: { value: V(0, 1, 0) }, open: { value: 1 },
+    moonAt: { value: V(0, 0.4, -0.9).normalize() }, moon: { value: 0 }, sunny: { value: 1 }, way: { value: V(0, 0, -1) }, rain: { value: 0 }, night: { value: 0 }, bodies: { value: Array.from({ length: BODIES }, () => new Vector4(0, -999, 0, 0)) } }; // bodies: who bends the grass, x y z and how wide
   shared = { low: T.name === 'low', u: { skSun: U.sunDir, skSunCol: U.sunCol, skShade: U.shade, skUp: U.up, skDown: U.down, skRim: U.rim, skFogCol: U.fogCol, skGlow: U.glow, skFogN: U.fogN, skTime: U.time, skWind: U.wind, skMe: U.me, skBrush: U.brush, skLamps: U.lamps } };
   renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1; renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -492,24 +539,71 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   const now = {}, want = {}; let fresh = true;
   for (const m of [now, want]) { for (const k in MOODS[0]) m[k] = MOODS[0][k].isColor ? MOODS[0][k].clone() : MOODS[0][k]; }
   const blend = (o, a, b, k) => { for (const q in o) if (o[q].isColor) o[q].copy(a[q]).lerp(b[q], k); else if (q === 'az') { let d = b.az - a.az; o.az = a.az + d * k; } else o[q] = mix(a[q], b[q], k); };
-  function mood(k = 0, amount = 1, instant = false) { k = clamp(k, 0, MOODS.length - 1); let i = Math.floor(k), f = k - i; if (f === 0) { f = clamp(amount); i -= 1; if (i < 0) { i = 0; f = 0; } } blend(want, MOODS[i], MOODS[Math.min(MOODS.length - 1, i + 1)], f); if (instant || fresh) { blend(now, want, want, 1); fresh = false; apply(); } }
+  function mood(k = 0, amount = 1, instant = false) { if (open || typeof k === 'string') { if (!open && AREA[k]) blend(want, want, AREA[k], amount); if (instant && !open) { blend(now, want, want, 1); apply(); } return; } k = clamp(k, 0, MOODS.length - 1); let i = Math.floor(k), f = k - i; if (f === 0) { f = clamp(amount); i -= 1; if (i < 0) { i = 0; f = 0; } } blend(want, MOODS[i], MOODS[Math.min(MOODS.length - 1, i + 1)], f); if (instant || fresh) { blend(now, want, want, 1); fresh = false; apply(); } }
+
+  // ---- the open world: the light of where you are, of the hour and of the weather, all at once and always softly
+  let open = null, here = () => null, hour = 0.12, late = 0, said = null, flash = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
+  const day = {}, here_ = {}, tmp = {}, share = Object.fromEntries(Object.keys(AREA).map(k => [k, 0])), air = Object.fromEntries(AIR.map(k => [k, 0])); for (const m of [day, here_, tmp]) for (const k in now) m[k] = now[k].isColor ? now[k].clone() : now[k];
+  const sunL = V(), moonL = V(); let moonAz = 40;
+  // C.areas; nothing: the garden, with a light for every part of the way. up: how much higher the sea of clouds lies
+  function places(C, up = 13) {
+    open = C?.open && C.areas?.length ? C.areas : null; here = C?.areaAt || (() => null); S.open(!!open, open ? up : 0); U.fogN.value.z = open ? -9 : -14; U.fogN.value.w = open ? -33 : -46; over = null; overK = overTo = 0; if (!open) { Object.assign(U.wind.value, { z: 1 }); U.rain.value = U.night.value = 0; return; }
+    const m = open.find(a => moodOf(a) === 'moon'), a = m ? Math.atan2(m.x, -m.z) * 180 / Math.PI : 40, b = C.start || open[0]; dirOf(a, 21, U.moonAt.value); dirOf(a, 40, moonL); moonAz = a; walk(b.x, b.z); air_(0, true); blend(now, want, want, 1); apply();
+  }
+  // what the clock says: { phase, k, weather, hour }. It may come now and then: in between it runs on by itself (a day is 24 minutes)
+  const FROM = { morning: [0, 7 / 24], noon: [7 / 24, 6 / 24], dusk: [13 / 24, 5 / 24], night: [18 / 24, 6 / 24] };
+  function time(q, instant = false) {
+    if (!q) return; const f = FROM[q.phase] || FROM.morning, h = q.hour ?? f[0] + f[1] * (q.k ?? 0.5); let d = h - hour; d -= Math.round(d); instant ||= !said; if (instant || Math.abs(d) > 0.02) { hour = h; late = 0; } else late = d; // a little behind or ahead: it is caught up unseen
+    for (const k in aim) aim[k] = q.weather === k ? 1 : 0; said = q; if (instant) { Object.assign(wet, aim); if (open) { air_(0, true); blend(now, want, want, 1); apply(); } }
+  }
+  const goal = { ...share }; // how much of every area is here: asked at nineteen places round you, so it works for a land of any shape
+  function walk(x, z) {
+    for (const k in goal) goal[k] = 0; for (let i = 0; i < 19; i++) { const r = i ? 5 + ((i - 1) / 6 | 0) * 6 : 0, a = i * 1.047 + r, m = moodAt(x + Math.sin(a) * r, z + Math.cos(a) * r); goal[m] += 1 / 19; }
+  }
+  const moodAt = (x, z) => { const a = here(x, z); return a ? moodOf(a) : 'clear'; }, moodOf = a => (AREA[a.mood] ? a.mood : BYKEY[a.key] || 'clear');
+  const calm = (a, b, dt, s) => a + (b - a) * (1 - Math.exp(-dt / s));
+  function air_(dt, instant) { // all of it together, ten times a second
+    let i = 0; while (i < HOURS.length - 2 && hour >= HOURS[i + 1][0]) i++; const [h0, a] = HOURS[i], [h1, b] = HOURS[i + 1]; let f = clamp((hour - h0) / (h1 - h0)); f = f * f * (3 - 2 * f); blend(day, a, b, f); blend(want, day, day, 1);
+    const night = day.moon; U.night.value = night; let own = 0, n = 0; for (const k in share) { share[k] = instant ? goal[k] : calm(share[k], goal[k], dt, 1.1); if (share[k] < 0.002 && !goal[k]) share[k] = 0; } for (const k in share) if (share[k] > 0) { n += share[k]; blend(here_, n === share[k] ? AREA[k] : here_, AREA[k], share[k] / n); own += share[k] * mix(OWN[k][0], OWN[k][1], night); }
+    const moonGlow = here_.moon * (share.moon || 0); blend(want, want, here_, own); // the colours of the area, over those of the hour
+    for (const k in wet) wet[k] = instant ? aim[k] : calm(wet[k], aim[k], dt, 7);
+    const dark = 1 - 0.66 * Math.max(night, moonGlow, day.stars * 0.6); for (const k of ['mist', 'rain', 'storm']) { const w = wet[k] * (k === 'mist' ? 0.72 : 0.68) * (1 - 0.5 * moonGlow); if (w < 0.004) continue; const m = WEATHER[k]; for (const q in tmp) if (tmp[q].isColor) tmp[q].copy(m[q]).multiplyScalar(q === 'sun' || q === 'rim' ? 0.4 + 0.6 * dark : dark); else tmp[q] = m[q]; tmp.stars = want.stars * 0.25; tmp.moon = want.moon * 0.55; tmp.lamp = Math.max(want.lamp, 0.8); tmp.disc *= want.disc; blend(want, want, tmp, w); }
+    want.wind = mix(want.wind, 1.45, wet.breeze); if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; else blend(want, want, over, overK); }
+    U.rain.value = Math.max(wet.rain, wet.storm) * (1 - 0.6 * (share.moon || 0));
+    for (let j = 0; j < AIR.length; j++) { let v = 0; for (const k in share) if (share[k] > 0) v += share[k] * mix(INAIR[k][0][j], INAIR[k][1][j], night); if (j < 3) v *= 1 - 0.8 * U.rain.value; if (j === 1 || j === 2) v *= 1 + 0.9 * wet.breeze; air[AIR[j]] = instant ? v : calm(air[AIR[j]], v, dt, 1.5); }
+  }
+  // the sun goes once round in a day; at night the light comes from the moon, that stands above its own isle. Its light goes over by way of the zenith: no shadow ever swings round
+  function heavens() {
+    const n = clamp((hour < 0.05 ? 1 - hour / 0.05 : hour > 0.72 ? (hour - 0.72) / 0.06 : 0)), k = n * n * (3 - 2 * n), u = clamp(hour / 0.75), az = moonAz + 40 + 135 * u, el = hour > 0.74 ? 4 - (hour - 0.74) * 160 : 13 + 47 * Math.sin(Math.min(1, u * 1.06) * Math.PI) - 9 * u; dirOf(az, el, U.disc.value); dirOf(az, Math.max(33, el * 0.95), sunL); U.sunDir.value.copy(sunL).lerp(moonL, k).normalize();
+  }
+  let airT = 0; const ox = { x: 1e9, z: 0 };
+  function live(dt) { // once a picture
+    hour += dt / 1440; if (late) { const d = clamp(late, -dt * 0.004, dt * 0.004); hour += d; late -= d; if (Math.abs(late) < 1e-6) late = 0; } hour -= Math.floor(hour);
+    storm += dt; if (wet.storm > 0.5 && storm > 15 + (Math.floor(hour * 997) % 11)) { storm = 0; } flash = wet.storm * (storm < 0.5 ? storm * 2 : Math.exp(-(storm - 0.5) * 2.4)) * (storm < 4 ? 1 : 0);
+    if ((airT -= dt) < 0) { const m = U.me.value; if (Math.abs(m.x - ox.x) + Math.abs(m.z - ox.z) > 0.4) { ox.x = m.x; ox.z = m.z; walk(m.x, m.z); } air_(0.1 - Math.min(airT, 0), false); airT = 0.1; }
+  }
+  function tint(name, k = 0.6) { if (name && AREA[name]) { over = AREA[name]; overTo = k; } else overTo = 0; }
+  // ---- who walks in the grass: said again in every picture, the nearest count
+  let pressed = 0; function press(x, y, z, r = 0.5) { const m = U.me.value, d = (x - m.x) ** 2 + (z - m.z) ** 2; if (d > 900) return; const l = U.bodies.value; let i = pressed; if (i < BODIES) pressed++; else { let far = d; i = -1; for (let j = 0; j < BODIES; j++) { const q = (l[j].x - m.x) ** 2 + (l[j].z - m.z) ** 2; if (q > far) { far = q; i = j; } } if (i < 0) return; } l[i].set(x, y, z, r); }
   const dirOf = (az, el, o) => { const a = az * Math.PI / 180, b = el * Math.PI / 180; return o.set(Math.sin(a) * Math.cos(b), Math.sin(b), -Math.cos(a) * Math.cos(b)); };
   function apply() {
-    const m = now; dirOf(m.az, m.li, U.sunDir.value); dirOf(m.az, m.el, U.disc.value);
+    const m = now; if (open) heavens(); else { dirOf(m.az, m.li, U.sunDir.value); dirOf(m.az, m.el, U.disc.value); }
     U.sunCol.value.copy(m.sun).multiplyScalar(m.pow); U.shade.value.copy(m.shade); U.up.value.copy(m.up); U.down.value.copy(m.down); U.rim.value.copy(m.rim);
     U.skyTop.value.copy(m.top); U.skyMid.value.copy(m.mid); U.skyLow.value.copy(m.low); U.fogCol.value.copy(m.fog); U.glow.value.copy(m.glow); U.fogNear.value = m.near; U.fogFar.value = m.far; U.fogN.value.x = m.near; U.fogN.value.y = m.far;
-    U.cloudLit.value.copy(m.cl); U.cloudMid.value.copy(m.cm); U.cloudShade.value.copy(m.cs); U.cloudEdge.value.copy(m.ce); U.seaLit.value.copy(m.sl); U.seaShade.value.copy(m.ss); U.rays.value = m.rays; U.stars.value = m.stars;
+    U.cloudLit.value.copy(m.cl); U.cloudMid.value.copy(m.cm); U.cloudShade.value.copy(m.cs); U.cloudEdge.value.copy(m.ce); U.seaLit.value.copy(m.sl); U.seaShade.value.copy(m.ss); U.rays.value = m.rays; U.stars.value = m.stars; U.moon.value = m.moon; U.sunny.value = m.disc; U.wind.value.z = m.wind;
     scene.fog.color.copy(m.fog); scene.fog.near = m.near; scene.fog.far = m.far; renderer.toneMappingExposure = m.expo;
-    sun.color.copy(m.sun); sun.intensity = m.pow * 2.2; hemi.color.copy(m.up); hemi.groundColor.copy(m.down); hemi.intensity = 1.5;
+    sun.color.copy(m.sun); if (flash > 0.004) { const k = flash * 0.55; U.cloudLit.value.multiplyScalar(1 + k); U.cloudMid.value.multiplyScalar(1 + k * 1.4); U.seaLit.value.multiplyScalar(1 + k); U.skyMid.value.multiplyScalar(1 + k * 0.8); } // lightning far away: the clouds glow from inside, slowly, and never a hard flash
+    sun.intensity = m.pow * 2.2; hemi.color.copy(m.up); hemi.groundColor.copy(m.down); hemi.intensity = 1.5;
   }
 
   // ---------------------------------------------------------------- shadows and lamps
-  const eye = V(), rx = V(), ry = V(), UP = V(0, 1, 0);
+  const eye = V(), rx = V(), ry = V(), UP = V(0, 1, 0), ahead = V(0, 0, -1);
   // the shadow box goes with the player in whole steps of its own picture, so shadows never crawl
   function follow(x, y, z) {
     U.me.value.set(x, y, z); if (!T.shadow) return;
     const d = U.sunDir.value, b = T.box, st = b * 2 / T.shadow; rx.crossVectors(UP, d).normalize(); ry.crossVectors(d, rx);
-    const fz = z - b * 0.45, u = Math.round((x * rx.x + y * rx.y + fz * rx.z) / st) * st, v = Math.round((x * ry.x + y * ry.y + fz * ry.z) / st) * st, w = x * d.x + y * d.y + fz * d.z;
+    if (open) { camera.getWorldDirection(ahead); ahead.y = 0; ahead.normalize(); } else ahead.set(0, 0, -1); S.way(ahead.x, ahead.z); U.way.value.copy(ahead); // most of it lies where you look
+    const fx = x + ahead.x * b * 0.45, fz = z + ahead.z * b * 0.45, u = Math.round((fx * rx.x + y * rx.y + fz * rx.z) / st) * st, v = Math.round((fx * ry.x + y * ry.y + fz * ry.z) / st) * st, w = fx * d.x + y * d.y + fz * d.z;
     sun.target.position.set(rx.x * u + ry.x * v + d.x * w, rx.y * u + ry.y * v + d.y * w, rx.z * u + ry.z * v + d.z * w); sun.position.copy(sun.target.position).addScaledVector(d, 70); sun.target.updateMatrixWorld();
   }
   let lampList = [], lampT = 0; // lamps(C.lanterns): the three nearest that are lit shine on what is round them
@@ -517,7 +611,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   function nearLamps() {
     const m = U.me.value, best = [null, null, null], q = [1e9, 1e9, 1e9];
     for (const l of lampList) if (l.lit !== false) { const d = (l.x - m.x) ** 2 + (l.y - m.y) ** 2 + (l.z - m.z) ** 2; if (d > 1600) continue; for (let i = 0; i < 3; i++) if (d < q[i]) { for (let j = 2; j > i; j--) { q[j] = q[j - 1]; best[j] = best[j - 1]; } q[i] = d; best[i] = l; break; } }
-    for (let i = 0; i < 3; i++) { const l = best[i], v = U.lamps.value[i]; if (l) v.set(l.x, l.y + (l.up ?? 0), l.z, (l.power ?? 1) * (0.26 + 0.9 * now.stars)); else v.w = 0; }
+    for (let i = 0; i < 3; i++) { const l = best[i], v = U.lamps.value[i]; if (l) v.set(l.x, l.y + (l.up ?? 0), l.z, (l.power ?? 1) * now.lamp); else v.w = 0; }
   }
 
   // ---------------------------------------------------------------- quality
@@ -533,7 +627,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   function resize(w, h, dpr = window.devicePixelRatio || 1) { W = Math.max(1, w); H = Math.max(1, h); D = dpr; renderer.setPixelRatio(Math.min(dpr, T.dpr)); renderer.setSize(W, H, false); if (T.post && !post) post = createPost(renderer, scene, camera, U); else if (!T.post && post) { post.dispose(); post = null; } post?.resize(); }
 
   function render(dt = 0.016) {
-    U.time.value += dt; blend(now, now, want, 1 - Math.exp(-dt * 1.6)); apply();
+    U.time.value += dt; if (open) live(dt); for (let i = pressed; i < BODIES; i++) U.bodies.value[i].set(0, -999, 0, 0); pressed = 0; blend(now, now, want, 1 - Math.exp(-dt * 1.6)); apply();
     S.update(camera.getWorldPosition(eye), U.me.value, dt); if ((lampT -= dt) < 0) { lampT = 0.25; nearLamps(); }
     if (T.shadow) { sun.shadow.autoUpdate = T.name === 'high'; sun.shadow.needsUpdate = true; } // every picture: taking turns made light and heavy pictures, and that you feel
     if (post) post.render(); else renderer.render(scene, camera); if (dt > 0) shown = true;
@@ -547,5 +641,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, mood, follow, setTier, resize, render, compile, dispose, glsl, lamps, rays: S.rays, ready: S.ready, get tier() { return T.name; }, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, follow, setTier, resize, render, compile, dispose, glsl, lamps, rays: S.rays, ready: S.ready, get tier() { return T.name; }, get Q() { return T; } };
 }

@@ -4,6 +4,11 @@
 // Everything that stands in the garden more than once is one batch: a list of
 // places, of which only the ones in view go to the graphics card. What comes
 // between you and the camera dissolves in a round hole; nothing pops.
+//
+// The open world (ECHO ISLES, a course with open: true) asks for a little more:
+//   time(sky, at once)     what rules/clock.js says ({ phase, k, weather, hour }), now and then: the picture blends by itself
+//   press(x, y, z, r)      in every picture, for every creature that walks: grass bends for it and water ripples (the nearest six)
+//   light(name, share)     one light over all others ('moon', 'golden', 'dusk' ...; null: none), for a meeting or a memory
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt, DT } from './sim.js';
 import { createCamera } from './camera.js';
@@ -135,7 +140,7 @@ export async function createWorld(canvas, { tier = 'medium', onProgress = () => 
   function build(course) {
     clear(); C = course; G = new THREE.Group(); scene.add(G); H = createHerds(G, { dress, holed }); S = { live: [], turn: [], own: [], ropes: null, arms: [], bowls: [], balls: null, lamps: null };
     lampOn.fill(0); bellOn.fill(0);
-    nature.build(C, G); G.traverse(o => { if (o.material && /nature:(fall|mist)/.test(o.material.name) && !thinned.has(o.material)) thin(dissolve(o.material), '0.8', '3.4'); if (o.material && /nature:(leaf|bark|wood|trunk|rock)/.test(o.material.name)) thin(o.material, '2.2', '4.6'); });
+    nature.build(C, G, C.open ? { sizes: PIECES } : undefined); look.places?.(C); G.traverse(o => { if (o.material && /nature:(fall|mist)/.test(o.material.name) && !thinned.has(o.material)) thin(dissolve(o.material), '0.8', '3.4'); if (o.material && /nature:(leaf|bark|wood|trunk|rock)/.test(o.material.name)) thin(o.material, '2.2', '4.6'); });
     if (nature.update) try { nature.update(0, 0, U.me.value); } catch { /* it wants more than that */ }
 
     // ---- what you stand on, by model
@@ -155,7 +160,7 @@ export async function createWorld(canvas, { tier = 'medium', onProgress = () => 
     const deco = new Map(); for (const d of C.decor) if (d.name !== 'gong_disc' && pieces.has(d.name)) (deco.get(d.name) || deco.set(d.name, []).get(d.name)).push(d);
     for (const [k, l] of deco) { const P = many(k, l.length); l.forEach((d, i) => { P.set(i, matrix(d.x, d.y, d.z, d.yaw, d.sx ?? d.s, d.sy ?? d.s, d.sz ?? d.s, d.rx || 0, d.rz || 0)); if (d.turn || d.swing) S.turn.push({ P, i, d }); }); }
 
-    ropes(); dangers(); lamps(); rests(); gong(); shards();
+    ropes(); dangers(); lamps(); if (!C.open) { rests(); gong(); } shards();
     S.coins = C.coins.length ? pickups('coin', C.coins) : null; S.gems = C.gems.length ? pickups('dumpling', C.gems) : null;
     H.finish(); fx.course?.(C); look.lamps?.(S.lamps ? S.lamps.at.map((p, i) => ({ x: p.x, y: p.h, z: p.z, get lit() { return C.lanterns[i].lit; } })) : []);
   }
@@ -233,30 +238,31 @@ export async function createWorld(canvas, { tier = 'medium', onProgress = () => 
   function update(W, a, dt, me) {
     if (!S) return; real += dt; now.x = me.x; now.y = me.y; now.z = me.z; if (U.me) U.me.value.set(me.x, me.y, me.z); const t = W.t - DT * (1 - a);
     for (const f of S.live) {
-      const s = f.s; let y = lerp(s.py, s.cy, a), k = 1, ky = 1; if (Math.abs(s.cz - now.z) > 130) continue;
+      const s = f.s; let y = lerp(s.py, s.cy, a), k = 1, ky = 1; if (Math.abs(s.cz - now.z) > 130 || Math.abs(s.cx - now.x) > 130) continue;
       if (s.bounce) { const q = t - (s.hitT ?? -9); ky = 1 + (q < 1 ? -Math.cos(q * 22) * Math.exp(-q * 6) * 0.4 : 0); k = 1 / Math.sqrt(ky); y -= s.h * (1 - ky) * 0.5; }
       if (s.warn > 0) y += Math.sin(real * 55 + s.id) * 0.035 * s.warn; // it is about to go
       if (s.show != null && s.show < 1) { if (s.crumble) y -= (1 - s.show) ** 2 * 7; else k = ky = Math.max(0.0001, s.show); if (s.show <= 0) k = ky = 0.0001; }
       put(f, lerp(s.px, s.cx, a), y, lerp(s.pz, s.cz, a), lerp(s.pyaw, s.cyaw, a), k, ky);
     }
     for (const { P, i, d } of S.turn) { // wheels, drums, things on a chain
-      if (Math.abs(d.z - now.z) > 160) continue; const q = d.turn || d.swing, v = d.turn ? (q.ph || 0) + q.w * t : q.amp * Math.sin(q.w * t + (q.ph || 0));
+      if (Math.abs(d.z - now.z) > 160 || Math.abs(d.x - now.x) > 160) continue; const q = d.turn || d.swing, v = d.turn ? (q.ph || 0) + q.w * t : q.amp * Math.sin(q.w * t + (q.ph || 0));
       P.set(i, matrix(d.x, d.y, d.z, (d.yaw || 0) + (q.axis === 'y' ? v : 0), d.sx ?? d.s, d.sy ?? d.s, d.sz ?? d.s, (d.rx || 0) + (q.axis === 'x' ? v : 0), (d.rz || 0) + (q.axis === 'z' ? v : 0)));
     }
-    if (S.ropes) for (let i = 0; i < C.vines.length; i++) { const v = C.vines[i]; if (Math.abs(v.z - now.z) < 70) S.ropes.set(i, matrix(v.x, v.y, v.z, 0, 1, v.L / 6, 1, v.ang(t))); }
+    if (S.ropes) for (let i = 0; i < C.vines.length; i++) { const v = C.vines[i]; if (Math.abs(v.z - now.z) < 70 && Math.abs(v.x - now.x) < 90) S.ropes.set(i, matrix(v.x, v.y, v.z, 0, 1, v.L / 6, 1, v.ang(t))); }
     for (const { P, i, h, a: q } of S.arms) P.set(i, matrix(h.x, h.y, h.z, -(h.ang(t) + q), h.len / 5, 1, 1));
     for (const { P, i, h } of S.bowls) P.set(i, matrix(h.x, h.y, h.z, 0, 1, h.L / 7, 1, 0, h.ang(t)));
     if (S.balls) for (const { P, i, h } of S.balls) { h.pos(t, h.o); P.set(i, matrix(h.o.x, h.o.y, h.o.z, 0, h.o.on ? h.r : 0.0001, undefined, undefined, -h.o.roll)); }
     const eye = Math.max(1.2, Math.hypot(now.x - camera.position.x, now.y + 0.9 - camera.position.y, now.z - camera.position.z) - (still ? 1.6 : 3)); // what lies behind you gets small: never a big coin before the lens
     gold += ((calm ? 0 : 1) - gold) * Math.min(1, dt * 4); // the first view is calm: the gold comes when you start
     for (const o of [S.coins, S.gems]) if (o) for (let i = 0; i < o.list.length; i++) { // what you take jumps up and is gone
-      const k = o.list[i]; if (k.got && o.gone[i] >= 1) { if (o.gone[i] < 2) { o.gone[i] = 2; o.P.set(i, matrix(k.x, k.y - 60, k.z, 0, 0.0001)); } continue; } if (!k.got) o.gone[i] = 0; if (Math.abs(k.z - now.z) > 80) continue;
+      const k = o.list[i]; if (k.got && o.gone[i] >= 1) { if (o.gone[i] < 2) { o.gone[i] = 2; o.P.set(i, matrix(k.x, k.y - 60, k.z, 0, 0.0001)); } continue; } if (!k.got) o.gone[i] = 0; if (Math.abs(k.z - now.z) > 80 || Math.abs(k.x - now.x) > 90) continue;
       if (k.got) o.gone[i] = Math.min(1, o.gone[i] + dt * 3.2); const g = o.gone[i], e = camera.position, near = Math.min(1, Math.max(0, (Math.sqrt((k.x - e.x) ** 2 + (k.y - e.y) ** 2 + (k.z - e.z) ** 2) - eye) / 2)); o.P.set(i, matrix(k.x, k.y + Math.sin(real * 2.2 + i * 0.7) * 0.07 + g * 1.5, k.z, real * (2.1 + g * 22) + i * 0.45, Math.max(0.0001, gold * near * (1 - g * g))));
     }
     if (S.lamps) for (let i = 0; i < C.lanterns.length; i++) { const l = C.lanterns[i]; if (S.lamps.lit && S.lamps.lit[i] !== l.lit) light(i); if (i < ON) lampOn[i] += ((l.lit ? 1 : 0) - lampOn[i]) * Math.min(1, dt * (l.lit ? 3.5 : 20)); }
     if (S.disc && S.gongT < 12) { S.gongT += dt; const g = S.gong; S.disc.set(0, matrix(g.x, g.y + (PIECES.gong_disc?.at?.[1] ?? 2.95) * g.s, g.z, g.yaw, g.s, undefined, undefined, Math.sin(S.gongT * 8) * Math.exp(-S.gongT * 0.7) * 0.34)); }
     fall(Math.min(dt, 0.05)); nature.update?.(real, dt, now); fx.update(dt, camera);
   }
+  const time = (sky, atOnce) => look.time?.(sky, atOnce), press = (x, y, z, r) => look.press?.(x, y, z, r), light_ = (name, share) => look.tint?.(name, share);
   function rest(i, on, dt) { bellOn[i] += ((on ? 1 : 0) - bellOn[i]) * Math.min(1, dt * 3); }
 
   // ------------------------------------------------------------ the size, and the drawing
@@ -266,7 +272,7 @@ export async function createWorld(canvas, { tier = 'medium', onProgress = () => 
 
   resize(true);
   return {
-    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve,
+    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, time, press, light: light_,
     smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },

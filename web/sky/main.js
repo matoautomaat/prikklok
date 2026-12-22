@@ -1,208 +1,272 @@
-// CLOUD GARDEN: the game. Loads the garden, lets you walk in it, and keeps the
-// screens down to what is needed. start() is called by play.html, and later by
-// the app; it knows nothing about work and sends nothing to anybody.
+// CLOUD GARDEN: the game. Loads the isles, lets you walk in them with one touch, and
+// brings the parts together: who lives there (echo/wild, pack, home), what you do with
+// them (echo/befriend, arena, rise), the wonders, the guide, the book and the photos.
+// start() is called by the app and by play.html; it knows nothing about work.
+//
+// The first picture is the world and you; everything that lives comes in while you walk.
+// A part that does not load is left out and the rest goes on.
 import { DT, createRace, newRunner, floorAt, P } from './sim.js';
 import { openPlace, placeOf } from './courses.js';
 import { createWorld } from './world.js';
 import { createInput } from './input.js';
 import { createUI } from './ui.js';
 import { texts } from './texts.js';
-import { createProfile, medalTimes, medalOf, nextMedal, snap, ghostAt, RATE } from './profile.js';
+import { createProfile } from './profile.js';
 import { deviceTier, lowerTier, createPace, lastStep, keepStep } from './device.js';
 import { heading } from './camera.js';
+import { createStore } from './echo/store.js';
+import { createWay, wishOf } from './echo/guide.js';
+import { createLights } from './echo/lights.js';
+import { STARTERS } from './echo/rules/core.js';
+import { BY_ID, FAMILIES } from './echo/rules/species.js';
+import { canGrow, nameOf } from './echo/rules/grow.js';
+import { skyAt } from './echo/rules/clock.js';
+import { wildsAt } from './echo/rules/wilds.js';
+import { KEEPER } from './echo/rules/keepers.js';
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
-const smooth = u => u * u * (3 - 2 * u), mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+const mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+const COMMON = ['common', 'uncommon'], shy = w => !COMMON.includes(BY_ID[w.species].rarity);
 
-export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {} }) {
-  const doc = root.ownerDocument, win = doc.defaultView, t = texts(lang), el = doc.createElement('div'); el.className = 'sky'; el.lang = t.lang;
+export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {}, call = null }) {
+  const doc = root.ownerDocument, win = doc.defaultView, t = texts(lang), zh = t.lang === 'zh', el = doc.createElement('div'); el.className = 'sky'; el.lang = t.lang;
   const canvas = doc.createElement('canvas'); canvas.className = 'sky-canvas'; el.append(canvas); root.append(el);
-  const save = createProfile(me.id || 'me'), set = save.settings;
-  let people = {}; try { const m = await import('./people.js'); people = { ...m.PEOPLE, umbrellas: m.UMBRELLA_COLOURS }; } catch { /* the figures of ui.js */ }
-  const input = createInput(el, () => save.settings), ui = createUI(el, t, { look: save.look, people });
-  let audio = quiet, closed = false; import('./audio.js').then(m => { if (!closed) { audio = m.createAudio(); audio.set({ sfx: set.sfx, music: set.music }); } }).catch(() => {});
-  ui.show('load'); ui.loading(0.04); if (opts.demo !== false) win.history.replaceState?.(win.history.state, '');
+  const id = me.id || 'me', save = createProfile(id), input = createInput(el, () => save.settings), ui = createUI(el, t);
+  let audio = quiet, closed = false, w = null, store = null, raf = 0; const clean = [], listen = (o, n, f, q) => { o.addEventListener(n, f, q); clean.push(() => o.removeEventListener(n, f, q)); };
+  import('./audio.js').then(m => { if (!closed) { audio = m.createAudio(); audio.set({ sfx: save.settings.sfx, music: save.settings.music }); parts.audio = audio; } }).catch(() => {});
+  ui.show('load'); ui.loading(0.06); const parts = { audio: quiet };
+  function close(told) { if (closed) return; closed = true; stand(true); win.cancelAnimationFrame(raf); for (const f of clean) f(); for (const k of ['photo', 'book', 'stone', 'arrive', 'wonders', 'home', 'pack', 'wild', 'beasts']) try { parts[k]?.dispose?.(); } catch { /* it is going anyway */ } parts.arena?.stop?.(); lights?.dispose(); store?.close(); audio.close(); input.destroy(); ui.destroy(); w?.dispose(); el.remove(); if (told) onExit(); }
+  const gone = { close() {} }, broken = e => { console.error(e); ui.show('wrong'); ui.on.exit = () => close(true); return { close: () => close(false), debug: {} }; };
+  let lights = null, stand = () => {};
 
-  const forced = opts.tier || (set.quality !== 'auto' ? set.quality : null), tier = forced || deviceTier(input.touch);
-  let w; try { await new Promise(r => win.requestAnimationFrame(() => r())); w = await createWorld(canvas, { tier, onProgress: k => ui.loading(0.05 + k * 0.75) }); } catch (e) { console.error(e); ui.show('wrong'); ui.on.exit = () => close(true); return { close: () => close(false) }; }
-  if (closed) { w.dispose(); return { close() {} }; }
+  const forced = opts.tier || (save.settings.quality !== 'auto' ? save.settings.quality : null), tier = forced || deviceTier(input.touch), key = opts.place || 'isles';
+  let place, C; try {
+    await new Promise(r => win.requestAnimationFrame(() => r()));
+    const world = createWorld(canvas, { tier, onProgress: k => ui.loading(0.08 + k * 0.7) }); place = key === 'isles' ? await import('./places/isles.js') : await openPlace(placeOf(key)); C = open(place.makeCourse({ level: 2 }));
+    store = createStore({ call, id, C: place.PACK === 'isles' ? C : null, name: me.name || '' }); [w] = await Promise.all([world, store.open()]); if (closed) { w.dispose(); return gone; }
+    await w.load(place); if (closed) return gone; w.build(C); w.look.places?.(C); ui.loading(0.9);
+  } catch (e) { return broken(e); }
 
-  // ------------------------------------------------------------ the garden and you
-  const place = await openPlace(placeOf(opts.place || 'lotus')); await w.load(place);
-  const C = place.makeCourse({ level: 2 }), medals = medalTimes(C), cam = w.cam, first = C.checkpoints[0], goal = { ...C.finish }, over = { ...C.finish, y: 1e9 };
-  w.build(C); ui.loading(0.88); if (closed) { w.dispose(); return { close() {} }; }
-  const you = w.people.make('me', save.look, { me: true }); let W, p, shade = null; // shade: the figure of your best run
-  const at = { x: 0, y: 0, z: 0, yaw: Math.PI, vx: 0, vy: 0, vz: 0 }, old = { x: 0, y: 0, z: 0, yaw: Math.PI }, G = {}, X = {}; // at: where you are drawn; X: what the figure may do besides the rules
-  let state = 'load', mode = save.mode, acc = 0, real = 0, raf = 0, last = 0, view = null, spin = 0, turnTo = 0;
-
-  // One garden for everything: a new run only puts back what you took, broke and lit.
-  function reset(kind) {
-    for (const c of C.coins) c.got = false; for (const l of C.lanterns) l.lit = false; for (const s of C.cracks) { s.gone = false; s.show = 1; s.broke = 0; s.warn = 0; }
-    for (let i = 0; i < C.gems.length; i++) C.gems[i].got = kind !== 'timed' && save.gems.includes(i); C.finish = goal;
-    p = newRunner('me', { look: save.look }); W = createRace({ seed: 1, level: 2, runners: [p], countdown: 0, course: C }); W.timed = kind === 'timed'; W.clock = 0;
-    p.x = first.x; p.z = first.z; p.y = floorAt(C, p.x, p.z, first.y + 2); p.yaw = Math.PI; Object.assign(old, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); Object.assign(at, { x: p.x, y: p.y, z: p.z, yaw: p.yaw });
-    Object.assign(G, { kind, time: 0, going: false, rec: [], n: 0, ghost: kind === 'timed' ? save.ghost() : null, k: 0, delta: null, lights: 0, gems: C.gems.filter(g => g.got).length, down: 0, zone: -1, still: 0, hint: null, hintT: 0, seen: {}, run: 0, looked: 0, bow: null }); X.anim = null; G.g = { ...newRunner('ghost') }; G.thin = thin;
-    if (G.ghost && !shade) { shade = w.people.make('ghost', you.look || save.look, {}); fade(shade.root); } else if (!G.ghost && shade) { w.people.remove('ghost'); shade = null; }
-    acc = 0; w.fx.burst?.('none'); step(true);
-  }
-  const thin = [];
-  function fade(o) { // your ghost: the same figure, thin as mist
-    G.thin = thin; thin.length = 0;
-    o.traverse(m => { if (!m.isMesh) return; if (m.userData.line) { m.visible = false; m.userData.gone = true; return; } m.castShadow = m.receiveShadow = false; m.material = [].concat(m.material).map(a => { const b = a.clone(); b.onBeforeCompile = a.onBeforeCompile; b.customProgramCacheKey = a.customProgramCacheKey; b.transparent = true; b.opacity = 0.5; b.depthWrite = true; thin.push(b); return b; }); if (m.material.length === 1) m.material = m.material[0]; m.renderOrder = 5; });
-  }
+  // ------------------------------------------------------------ you, where you left off
+  const cam = w.cam, you = w.people.make('me', save.look, { me: true }), was = save.at, fits = was?.place === key && store.state.started && Math.abs(floorAt(C, was.x, was.z, was.y + 0.6) - was.y) < 1.2, from = fits ? was : C.start;
+  const p = newRunner('me', { look: save.look }), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); W.clock = 0; W.t = store.now() % 1440000 / 1000; // the time of the isles: what flies round is in the same place for everybody
+  const at = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, moving: false }, old = { x: 0, y: 0, z: 0, yaw: 0 }, G = { cut: true, hintT: 0, run: 0, looked: 0, still: 0, area: null, down: 0 }, X = { anim: null }; // at: where you are drawn; X: what the figure may do besides the rules
+  function set(x, y, z, yaw) { p.x = x; p.z = z; p.y = floorAt(C, x, z, y + 1); if (!(p.y > -1e8)) p.y = y; p.yaw = yaw; p.vx = p.vy = p.vz = 0; p.ground = null; p.last = null; Object.assign(old, { x, y: p.y, z, yaw }); Object.assign(at, old); G.cut = true; }
+  set(from.x, from.y, from.z, from.yaw);
+  let state = 'load', scene = 0, acc = 0, real = 0, last = 0, sky = skyAt(store.now());
+  const play = () => state === 'play' && !scene && !G.arriving;
 
   // ------------------------------------------------------------ a step of the rules
-  const dir = { x: 0, z: 0 }, hands = { me: { x: 0, z: 0, jump: false, slide: false, use: false } }, I = hands.me;
-  function step(empty = false) {
+  const dir = { x: 0, z: 0 }, hands = { me: { x: 0, z: 0, jump: false, slide: false, use: false } }, I = hands.me, seen = {};
+  function step() {
     old.x = p.x; old.y = p.y; old.z = p.z; old.yaw = p.yaw;
-    if (empty || state !== 'play') { I.x = I.z = 0; I.jump = I.slide = false; } else {
-      const r = input.read(); heading(cam.yaw, r.x, r.z, dir); I.x = dir.x; I.z = dir.z; I.jump = r.jump; I.slide = r.act; G.push = Math.hypot(r.x, r.z);
-      if (!G.going) { if (G.push > 0.1 || r.jump || r.act) G.going = true; else if (G.kind === 'timed') return; } // against the clock the garden waits for you
-    }
-    if (G.kind === 'timed' && G.going && !p.done && G.n++ % (60 / RATE) === 0) G.rec.push(snap(p));
-    W.step(hands); if (state === 'play' && !p.done) G.time = W.clock;
-    for (const e of W.ev) event(e); W.ev.length = 0;
-    if (p.dead > 0 && !G.down) { G.down = 1; ui.cloud(true); }
+    if (!play()) { I.x = I.z = 0; I.jump = I.slide = false; if (state === 'play') input.read(); } else { const r = input.read(); heading(cam.yaw, r.x, r.z, dir); I.x = dir.x; I.z = dir.z; I.jump = r.jump; I.slide = r.act; G.push = Math.hypot(r.x, r.z); }
+    W.step(hands); for (const e of W.ev) event(e); W.ev.length = 0; if (p.dead > 0 && !G.down) { G.down = 1; ui.cloud(true, true); }
   }
-  const buzz = ms => input.tick(ms), show = e => { audio.on ? audio.on(e, e.id === 'me' ? p : null, {}) : audio.play(e.type); w.fx.on(e, p, W); };
+  const buzz = ms => input.tick(ms);
   function event(e) {
-    const k = e.type; if (state === 'load') return; if (k === 'finish') return finish(e); // the gong itself sounds when you hit it
-    show(e); if (k === 'smash') w.smash(e, p);
-    if (k === 'lantern') { G.lights++; buzz(14); } else if (k === 'gem') { G.gems++; buzz(18); if (G.kind !== 'timed') save.found([e.g], 0); } else if (k === 'smash' || k === 'hit') buzz(22);
-    else if (k === 'land') { cam.kick(e.v); if (e.v > 14) buzz(12); }
-    else if (k === 'respawn') { Object.assign(old, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); G.cut = true; G.down = 0; setTimeout(() => ui.cloud(false), 60); }
+    const k = e.type; if (state === 'load' || k === 'finish') return; if (audio.on) audio.on(e, p, {}); w.fx.on(e, p, W); if (k === 'smash') w.smash(e, p);
+    if (k === 'lantern') buzz(10); else if (k === 'smash' || k === 'hit') buzz(20); else if (k === 'land') { cam.kick(e.v); if (e.v > 14) buzz(12); } else if (k === 'respawn') { Object.assign(old, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); G.cut = true; G.down = 0; setTimeout(() => ui.cloud(false, true), 60); }
     if (k === 'jump') learn(e.k === 'long' ? 'long' : 'jump'); else if (k === 'jump2') learn('jump2'); else if (k === 'glide') G.glideAt = W.t; else if (k === 'slide' || k === 'dive' || k === 'wall' || k === 'smash') learn(k); else if (k === 'letgo') learn('rope');
   }
 
   // ------------------------------------------------------------ help: only what you need here, and only until you can do it
-  const seen = {}, learn = m => { if (state !== 'play') return; if (G.hint === m) tell(null); if (!seen[m] || real - seen[m] > 4) { seen[m] = real; save.learn(m); } };
+  const learn = m => { if (!play()) return; if (G.hint === m) tell(null); if (!seen[m] || real - seen[m] > 4) { seen[m] = real; save.learn(m); } };
   const tell = m => { if (G.hint === m) return; G.hint = m; G.hintT = 0; ui.hint(m, input.touch, input.where); };
   const LOW = P.H - 0.05, need = (m, n = 1) => save.knows(m) < n, spots = C.hints || [];
-  function lookAhead(d) { return floorAt(C, p.x + Math.sin(p.yaw) * d, p.z + Math.cos(p.yaw) * d, p.y + 0.3); }
-  function help(dt) {
-    G.hintT += dt; const v = Math.hypot(p.vx, p.vz), air = !p.ground, on = p.ground; let m = null;
-    if (G.push > 0.3) { G.run += dt; if (G.run > 1.2) learn('move'); }
-    if (p.glide && W.t - (G.glideAt || W.t) > 0.5) learn('glide'); if (G.looked > 160) learn('look');
-    if (p.dead > 0 || p.stun > 0) m = null;
-    else if (need('move') && G.run < 1.2) m = 'move';
-    else if (p.vine) { if (need('rope', 2) && (G.rope = (G.rope || 0) + dt) > 0.7 && p.vz < -2) m = 'rope'; else if (G.hint === 'rope') m = 'rope'; }
-    else if (air && p.wallT > 0 && need('wall', 2)) m = 'wall';
-    else if (air && p.jumps >= 2 && p.vy < 1 && need('glide', 2) && !p.dived && floorAt(C, p.x, p.z, p.y) < p.y - 3) m = 'glide';
-    else if (air && p.jumps === 1 && p.vy < 3 && need('jump2', 2) && lookAhead(2) < p.y - 1.5) m = 'jump2';
-    else if (on && !p.rail) {
-      const e = lookAhead(1.7), up = blocked(1.5);
-      if (up === 'low' && need('slide', 2)) m = 'slide'; else if (up === 'crack' && need('smash')) m = 'smash';
-      else if ((up === 'step' || v > 1 && e < p.y - 1.2) && need('jump', 3)) m = 'jump';
-      else if (need('look') && save.knows('move') && G.run > 9 && v > 1) m = 'look';
-    }
-    if (!m) for (const h of spots) if (need(h.show, h.times || 2) && Math.hypot(h.x - p.x, h.z - p.z) < (h.r || 4) && Math.abs((h.y ?? p.y) - p.y) < 4) { m = h.show; break; }
-    if (m || G.hintT > 1.1) tell(m); // it stays a moment, so it can be read
-  }
-  function blocked(d) { // something right before you: low enough to slide under, cracked, or a step up
+  const ahead = d => floorAt(C, p.x + Math.sin(p.yaw) * d, p.z + Math.cos(p.yaw) * d, p.y + 0.3);
+  function blocked(d) { // something right before you: low enough to glide under, cracked, or a step up
     const x = p.x + Math.sin(p.yaw) * d, z = p.z + Math.cos(p.yaw) * d; let r = null;
     for (const s of C.near(x, z)) { if (s.gone || s === p.ground || s.kind === 'land') continue; if (x < s.x0 - 0.2 || x > s.x1 + 0.2 || z < s.z0 - 0.2 || z > s.z1 + 0.2) continue; const top = s.cy, foot = top - s.h; if (foot > p.y + LOW || top < p.y + 0.5) continue; if (s.crack) return 'crack'; if (foot > p.y + P.H_SLIDE - 0.2) return 'low'; if (top < p.y + 2.4) r = 'step'; } return r;
   }
-  // what the two buttons do right now
-  function buttons() {
-    const air = !p.ground && !p.rail, below = air ? p.y - floorAt(C, p.x, p.z, p.y) : 0;
-    const j = p.vine ? 'rope' : p.wallT > 0 && air ? 'wall' : p.glide || air && p.jumps >= 2 && p.silk > 0.15 && !p.dived ? 'glide' : air && p.air > P.COYOTE ? 'jump2' : 'jump';
-    input.show(j, air && p.air > P.COYOTE ? 'dive' : 'slide', !!p.vine || p.rail || air && p.dived || below < 0);
+  function help(dt) {
+    G.hintT += dt; const v = Math.hypot(p.vx, p.vz), air = !p.ground; let m = null;
+    if (G.push > 0.3) { G.run += dt; if (G.run > 1.2) learn('move'); } if (p.glide && W.t - (G.glideAt || W.t) > 0.5) learn('glide'); if (G.looked > 160) learn('look'); if ((G.lookT = (G.lookT || 0) - dt) < 0) { G.lookT = 0.12; G.wall = p.ground && !p.rail ? blocked(1.5) : null; }
+    if (p.dead > 0 || p.stun > 0) m = null;
+    else if (need('move') && G.run < 1.2) m = 'move';
+    else if (p.vine) { if (need('rope', 2) && (G.rope = (G.rope || 0) + dt) > 0.7 || G.hint === 'rope') m = 'rope'; }
+    else if (air && p.wallT > 0 && need('wall', 2)) m = 'wall';
+    else if (air && p.jumps >= 2 && p.vy < 1 && need('glide', 2) && !p.dived && floorAt(C, p.x, p.z, p.y) < p.y - 3) m = 'glide';
+    else if (air && p.jumps === 1 && p.vy < 3 && need('jump2', 2) && ahead(2) < p.y - 1.5) m = 'jump2';
+    else if (p.ground && !p.rail) { if (G.wall === 'low' && need('slide', 2)) m = 'slide'; else if (G.wall === 'crack' && need('smash')) m = 'smash'; else if (G.wall === 'step' && v > 1 && need('jump', 3)) m = 'jump'; else if (need('look') && save.knows('move') && G.run > 14 && v > 1) m = 'look'; }
+    if (!m) for (const h of spots) if (need(h.show, h.times || 2) && Math.hypot(h.x - p.x, h.z - p.z) < (h.r || 4) && Math.abs((h.y ?? p.y) - p.y) < 4) { m = h.show; break; }
+    if (m || G.hintT > 1.1) tell(m); // it stays a moment, so it can be read
+  }
+  function buttons() { // what the two buttons do right now; the second one is only there when it helps
+    const air = !p.ground && !p.rail, j = p.vine ? 'rope' : p.wallT > 0 && air ? 'wall' : p.glide || air && p.jumps >= 2 && p.silk > 0.15 && !p.dived ? 'glide' : air && p.air > P.COYOTE ? 'jump2' : 'jump', low = p.ground && (G.wall === 'low' || G.wall === 'crack'), v = Math.hypot(p.vx, p.vz);
+    if (low || air && p.air > 0.25 && v > 5 && !p.glide || p.slide > 0 || v > 5.5 && p.vy < -2.2 && p.ground) G.actT = 0.8; else G.actT = (G.actT || 0) - 0.016; const can = G.actT > 0; if (can !== G.can) { G.can = can; el.classList.toggle('can-act', can); } input.show(j, air && p.air > P.COYOTE ? 'dive' : 'slide', !!p.vine || p.rail || air && p.dived);
+  }
+
+  // ------------------------------------------------------------ who is there
+  const homes = new Map((C.homes || []).map(h => [h.id, h])), met = new Map(), away = new Set(); let wilds = [], wildsKey = '', starters = [];
+  function around() { // everybody who is out there now, and what you did to them
+    if (!C.homes?.length || !store.state.started) { wilds = []; return; } const now = store.now(), s = store.state; let l = wildsAt(now, C.homes); for (const q of l) met.set(q.id, q);
+    const h = s.hold; if (h && now < h.until && !l.some(q => q.id === h.id) && met.has(h.id)) l.push(met.get(h.id)); // the one that waits for you
+    l = l.filter(q => !s.gone.includes(q.id) && !away.has(q.id)); if (met.size > 400) met.clear(); const k = l.map(q => q.id).join(); if (k === wildsKey && parts.wild === G.toldWild) return; wildsKey = k; G.toldWild = parts.wild;
+    for (const q of l) { const o = homes.get(q.home); q.x = o.x; q.y = o.y; q.z = o.z; } wilds = l; guard('wild', o => o.set(l));
+  }
+  let mine = ''; // your creatures, given to the parts that show them; never in the middle of a scene
+  function sync(force) {
+    if (scene || G.leaving) return; const s = store.state, k = s.creatures.map(c => c.id + c.stage + c.hue).join() + '|' + s.team.walk.join() + '|' + JSON.stringify(s.spots) + '|' + !!parts.pack + !!parts.home; if (k === mine && !force) return; mine = k;
+    const walk = s.team.walk.map(i => s.creatures.find(c => c.id === i)).filter(Boolean); guard('pack', o => o.set(walk)); guard('home', o => o.set(s.creatures.filter(c => !s.team.walk.includes(c.id)), s.spots));
+  }
+  const faults = {}; // a part that keeps failing is left out: the walk goes on
+  function guard(k, f) { const o = parts[k]; if (!o || faults[k] > 4) return; try { return f(o); } catch (e) { faults[k] = (faults[k] || 0) + 1; if (faults[k] < 3) console.error('sky: ' + k, e); } }
+  const bag = ms => { const b = store.state.bag; ui.bag({ crystals: b.crystals, dumplings: b.dumplings, shards: Object.values(b.shards).reduce((a, v) => a + v, 0) }, ms); };
+
+  // The first friend: three wait for you on the lawn. You walk up to one.
+  async function choices() {
+    const B = parts.beasts; if (!B || store.state.started || starters.length) return; const s = C.start, n = STARTERS.length; await Promise.all(STARTERS.map(k => B.load(k).catch(() => {}))); if (closed || store.state.started) return;
+    STARTERS.forEach((k, i) => { const a = s.yaw + (i - (n - 1) / 2) * -0.62, x = s.x + Math.sin(a) * 6.2, z = s.z + Math.cos(a) * 6.2, y = floorAt(C, x, z, s.y + 2), b = B.make(k, 0); w.scene.add(b.root); b.place(x, y, z, a + Math.PI); b.glow?.(0.2); starters.push({ species: k, B: b, x, y, z, t: 1 + i * 1.3, a: a + Math.PI }); });
+  }
+  function wait(dt) { // they are curious: they look at you and call, one after another
+    for (const o of starters) { const d = Math.hypot(o.x - at.x, o.z - at.z); if (o.off != null) { o.off += dt; if (o.off > 0.9 && o.take) continue; if (!o.take) { o.B.fade?.(Math.max(0, 1 - Math.max(0, o.off - 0.5) / 0.7)); if (o.off > 1.3) { w.scene.remove(o.B.root); parts.beasts.free(o.B); o.dead = true; } } continue; }
+      if (d < 9) o.B.lookAt?.(at.x, at.y + 1.2, at.z); if ((o.t -= dt) < 0 && !o.B.busy) { o.t = 3.4 + Math.random() * 3; o.B.do(d < 3 ? 'happy' : Math.random() < 0.6 ? 'hop' : 'call'); } }
+    if (starters.some(o => o.dead)) starters = starters.filter(o => !o.dead);
+  }
+  async function choose(o) {
+    if (G.leaving) return; G.leaving = true; ui.act(null); face(o); o.B.do('happy'); audio.play?.('check'); buzz(18); w.fx.burst?.('sparkle', o.x, o.y + 0.5, o.z);
+    try { await store.do('start', { species: o.species }); } catch (e) { G.leaving = false; return refused(e); }
+    for (const q of starters) if (q !== o) { q.off = 0; q.B.do('hop'); } ui.say(t('say.friend', { n: nameOf({ species: o.species, stage: 0 }, zh) }), { icon: 'heart' }); await nap(1100); o.take = true; w.scene.remove(o.B.root); parts.beasts.free(o.B); o.dead = true; G.leaving = false; sync(true); guard('pack', k => k.greet?.()); around();
+  }
+
+  // ------------------------------------------------------------ what you can do here
+  const nap = ms => new Promise(r => setTimeout(r, ms)), face = o => { const x = o.x ?? o.B?.root.position.x, z = o.z ?? o.B?.root.position.z; if (Math.hypot(x - p.x, z - p.z) > 0.3) G.turn = Math.atan2(x - p.x, z - p.z); };
+  const refused = e => { const k = e?.code, m = { network: 'say.offline', gone: 'say.gone', no_crystals: 'do.none', no_dumplings: 'say.noFood', need_three: 'say.need3', last_three: 'say.need3' }[k] || 'say.later'; ui.say(t(m), { icon: k === 'network' ? 'offline' : '' }); if (k && !['network', 'gone'].includes(k)) console.warn('sky: refused', k); };
+  // Something of its own is played: the camera and the screen are for that part. Nothing else begins until it is over.
+  async function show(f) {
+    if (scene || closed) return; scene = 1; tell(null); ui.act(null); ui.wish(null); ui.mark(false); ui.quiet(true); input.reset(); guard('pack', o => o.calm?.(true)); guard('arrive', o => o.hold?.(true)); lights.beam(false); lights.wisp(false);
+    try { return await f(); } catch (e) { if (closed) return; if (!e?.code) console.error(e); refused(e); } finally { if (!closed) { scene = 0; ui.quiet(false); guard('pack', o => o.calm?.(false)); guard('arrive', o => o.hold?.(false)); G.wishT = 0; if (cam.now) { cam.yaw = cam.now.yaw; cam.glide(0.9); } sync(); around(); } }
+  }
+  const befriend = n => show(async () => {
+    face(n); const q = n.wild, B = n.B, hold = v => guard('wild', o => o.hold?.(q.id, v)), taps = l => store.do('befriend', { wild: q.id, taps: l }); hold(true); let a; try { if (parts.befriend) a = await parts.befriend.play(q, B, { taps }); else { audio.play?.('gem'); await nap(500); a = await taps([0, 0, 0]); B?.do?.(a.ok ? 'happy' : 'hop'); await nap(900); } } finally { hold(false); } if (!a) return;
+    away.add(q.id); guard('wild', o => (a.ok ? o.take?.(q.id) : o.scare?.(q.id))); ui.say(a.ok ? t('say.friend', { n: nameOf(a.creature || q, zh) }) : t('say.away'), { icon: a.ok ? 'heart' : 'paw', ms: 3600 }); ups(a.xp); if (a.ok) audio.play?.('finish');
+  });
+  const ups = l => { const u = (l || []).filter(o => o.ups > 0); if (u.length) { const c = store.state.creatures.find(q => q.id === u[0].id); if (c) setTimeout(() => ui.say(t('say.level', { n: nameOf(c, zh), k: u[0].level }), { icon: 'grow' }), 2600); } };
+  // d: what the server gave ({ duel, seed, a, b, vs }); then the battle, then what came of it
+  const bodies = d => { const o = {}; for (const c of d.a) { const B = guard('pack', k => k.at(c.id)); if (B) o[c.id] = B; } for (const c of d.b) { const B = guard('wild', k => k.at?.(c.id)); if (B) o[c.id] = B; } return o; }; // who stands there already plays along
+  async function battle(d, stone) {
+    let r; if (parts.arena) r = await parts.arena.play({ stone, a: d.a, b: d.b, seed: d.seed, vs: { ...d, name: KEEPER[d.vs]?.name || d.name || (d.species ? t.of(BY_ID[d.species].stages[0].name) : '') }, bodies: bodies(d) }); else { const { createBattle } = await import('./echo/rules/battle.js'), B = createBattle({ seed: d.seed, a: d.a, b: d.b }); for (let i = 0; i < 6000 && !B.over; i++) B.step(); await nap(700); r = { acts: [], winner: B.winner }; }
+    return r ? store.do('duelEnd', { duel: d.duel, acts: r.acts || [] }) : null;
+  }
+  const spar = n => show(async () => { face(n); const q = n.wild, d = await store.do('spar', { wild: q.id }), b = n.B?.root.position || q; guard('wild', o => o.hold?.(q.id, true)); let a; try { a = await battle(d, { id: null, area: q.area, x: (b.x + p.x) / 2, y: p.y, z: (b.z + p.z) / 2, yaw: Math.atan2(b.x - p.x, b.z - p.z), r: 9, wild: q }); } finally { guard('wild', o => o.hold?.(q.id, false)); } if (!a) return; ups(a.xp); ui.say(a.won ? t('say.trust', { n: nameOf(q, zh) }) : t('lost'), { icon: a.won ? 'heart' : 'paw' }); });
+  async function duel(stone) {
+    if (store.state.creatures.length < 3) return ui.say(t('say.need3'), { icon: 'paw' }); const S = await need_('stone', './echo/stone.js', 'createStone'); if (!S) return;
+    const vs = await S.ask(stone); if (!vs) return; await show(async () => { face(stone); const a = await battle(await store.do('duel', { vs }), stone); if (a) { ui.quiet(false); await S.result(a); } });
+  }
+  const grow = c => show(async () => {
+    const B = guard('pack', o => o.at(c.id)) || guard('home', o => o.at?.(c.id)) || null, x = B ? B.root.position.x : p.x + Math.sin(p.yaw) * 2.2, z = B ? B.root.position.z : p.z + Math.cos(p.yaw) * 2.2, was = nameOf(c, zh); let own = null;
+    if (!B && parts.beasts) { await parts.beasts.load(c.species); own = parts.beasts.make(c.species, c.stage, { hue: c.hue }); w.scene.add(own.root); own.place(x, floorAt(C, x, z, p.y + 1), z, p.yaw + Math.PI); } face({ x, z });
+    const done = store.do('grow', { id: c.id }); done.catch(() => {}); try { if (parts.rise) await parts.rise.play({ creature: c, B: B || own, x, y: floorAt(C, x, z, p.y + 1), z }); else await nap(900); const a = await done; ui.say(t('grow.is', { a: was, b: nameOf(a.creature, zh) }), { icon: 'grow', ms: 4600 }); audio.play?.('finish'); } finally { if (own) { w.scene.remove(own.root); parts.beasts.free(own); } }
+  });
+  function pet(c, B, where) { face(B.root.position); X.pet = 1.5; if (where === 'home') guard('home', o => o.pet(c.id)); else B.do('happy'); audio.play?.('pick'); buzz(12); w.fx.burst?.('hearts', B.root.position.x, B.root.position.y + B.h, B.root.position.z); store.do('pet', { id: c.id }).then(a => { if (a.more) ui.say(t('hearts', { k: a.hearts }), { icon: 'heart' }); }).catch(() => {}); (G.pets ||= {})[c.id] = real; }
+  function feed(c) { if (store.state.bag.dumplings < 1) return ui.say(t('say.noFood'), { icon: 'dumpling' }); guard('home', o => o.feed(c.id)); audio.play?.('pick'); store.do('feed', { id: c.id, n: 1 }).then(a => ups(a.xp)).catch(refused); G.fed = c.id; }
+  async function open_(o) { lights.take(o); audio.play?.('gong'); buzz(24); w.fx.burst?.('coins', o.f.x, o.f.y + 0.6, o.f.z); gather([o.f.id]); }
+  let bagged = [], bagT = 0; const gather = ids => { store.do('gather', { ids }).then(a => { if (!a.found.length) for (const i of ids) lights.give(i); }).catch(() => {}); };
+  const wonder = n => { face(n); n.use(); };
+
+  // The one quiet button. It looks round ten times a second and offers the nearest thing.
+  let offer = null; const O = { d: 0 };
+  const put = (d, key, o) => { if (!offer || d < O.d) { O.d = d; offer = o; offer.key = key; } };
+  function look() {
+    offer = null; const s = store.state; if (!play() || p.dead > 0 || G.leaving) return ui.act(null); const slow = Math.hypot(p.vx, p.vz) < 2.5;
+    if (!s.started) { for (const o of starters) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < 2.6 && o.off == null) { const sp = BY_ID[o.species]; put(d, 'start.' + o.species, { icon: 'friend', label: t('do.choose', { n: nameOf({ species: o.species, stage: 0 }, zh) }), color: FAMILIES[sp.family].color, name: t.of(FAMILIES[sp.family].name), do: () => choose(o) }); } } }
+    else {
+      const n = guard('wild', o => o.near); if (n?.wild && !away.has(n.wild.id)) { const q = n.wild, name = nameOf(q, zh), color = FAMILIES[BY_ID[q.species].family].color, sub = t('level', { k: q.level }), k = shy(q) && !s.spar[q.species] ? 'spar' : s.bag.crystals < 1 ? 'none' : 'befriend'; put(n.d - 0.6, 'wild.' + q.id + k, { icon: k === 'spar' ? 'duel' : k === 'none' ? 'crystal' : 'friend', label: t('do.' + k), name, sub, color, dim: k === 'none', do: () => (k === 'spar' ? s.creatures.length < 3 ? ui.say(t('say.need3'), { icon: 'paw' }) : spar(n) : k === 'none' ? (bag(3000), G.wishT = 0) : befriend(n)) }); }
+      const x = lights.near(p); if (x?.f.kind === 'chest') put(Math.hypot(x.f.x - p.x, x.f.z - p.z), 'chest.' + x.f.id, { icon: 'chest', label: t('do.open'), do: () => open_(x) });
+      const q = guard('wonders', o => o.near); if (q) put(q.d ?? 1.2, 'wonder.' + q.id + (q.label || ''), { icon: q.icon || 'hand', label: q.label || t(t.has('do.' + q.kind) ? 'do.' + q.kind : 'do.wonder'), do: () => wonder(q) });
+      for (const c of C.stones || []) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < 3.4 && Math.abs(c.y - p.y) < 2) put(d, 'stone.' + c.id, { icon: 'duel', label: t('do.duel'), do: () => duel(c) }); }
+      const h = guard('home', o => o.near); if (h?.creature) { const c = s.creatures.find(q => q.id === h.creature.id) || h.creature, fresh = real - (G.pets?.[c.id] ?? -99) < 25, k = fresh && s.bag.dumplings > 0 && c.level < 30 ? 'feed' : 'pet'; put(h.d, 'home.' + c.id + k, { icon: k === 'feed' ? 'dumpling' : 'hand', label: t('do.' + k), name: nameOf(c, zh), sub: t('level', { k: c.level }), do: () => (k === 'feed' ? feed(c) : pet(c, h.B, 'home')) }); }
+      if (s.things.some(k => !Object.values(s.spots).includes(k))) for (const c of C.spots || []) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < 2.6 && !s.spots[c.id]) put(d + 0.5, 'spot.' + c.id, { icon: 'put', label: t('do.put'), do: () => openBook('home', c.id) }); }
+      if (!offer && slow && G.still > 1.2) for (const i of s.team.walk) { const B = guard('pack', o => o.at(i)), c = B && s.creatures.find(q => q.id === i); if (!c || B.busy || real - (G.pets?.[i] ?? -99) < 40) continue; const b = B.root.position, d = Math.hypot(b.x - p.x, b.z - p.z); if (d < 2) put(d + 2, 'pet.' + i, { icon: 'hand', label: t('do.pet'), name: nameOf(c, zh), do: () => pet(c, B, 'pack') }); }
+    }
+    ui.act(offer?.key || null, offer);
+  }
+
+  // ------------------------------------------------------------ one small wish, and a light that shows the way
+  const way = createWay(C), aim = { x: 0, y: 0, z: 0, far: 0 }; let wish = null, goal = null;
+  const areaName = a => t('area.' + a.key), told = k => save.told(k);
+  function dream(dt) {
+    if ((G.wishT = (G.wishT ?? 1.5) - dt) > 0) return; G.wishT = 0.7; const s = store.state; if (goal && G.area?.key === goal) goal = null;
+    const n = wishOf(s, { at, now: store.now(), C, wilds, areas: save.areas, told, goal, area: areaName, zh, first: starters[1] || C.start });
+    if (n?.key !== wish?.key) { wish = n; G.wishAt = real; if (n) ui.wish(t(...n.text), n.icon); else ui.wish(null); ui.news(!!n?.book); } else if (n) Object.assign(wish, n); if (wish && !wish.soft && wish.x != null) { way.next(at, wish, aim); lights.beam(true, wish.x, wish.y, wish.z); } else lights.beam(false);
+    if (wish?.key.startsWith('rare.') && real - G.wishAt > 60) save.tell(wish.key); // seen, not taken: then it is quiet about it
+  }
+  const V = w.camera.position.clone();
+  function point(dt) { // the wisp flies ahead when you do not know: standing still a while, or walking away from it
+    if (!wish || wish.x == null || wish.soft) { lights.wisp(false); ui.mark(false); return; } const dx = aim.x - at.x, dz = aim.z - at.z, d = Math.hypot(dx, dz) || 1, far = Math.hypot(wish.x - at.x, wish.z - at.z), on = far > 5 && (G.still > 2.2 || G.lead > 0); G.lead = Math.max(0, (G.lead || 0) - dt); if (G.still > 2.2) G.lead = 3.5;
+    const k = Math.min(d, 5.5) / d, x = at.x + dx * k, z = at.z + dz * k, f = floorAt(C, x, z, Math.max(at.y, aim.y) + 1.5); lights.wisp(on, x, (f > at.y - 4 ? f : at.y) + 1.5, z, at);
+    if (far < 9) return ui.mark(false); V.set(d < 14 ? aim.x : at.x + dx / d * 14, (d < 14 ? aim.y : at.y + (aim.y - at.y) * 14 / d) + 1.4, d < 14 ? aim.z : at.z + dz / d * 14); V.applyMatrix4(w.camera.matrixWorldInverse); const back = V.z > -0.1; V.applyMatrix4(w.camera.projectionMatrix); let u = V.x, v = V.y; if (back) { u = -u; v = -Math.abs(v) - 1; }
+    if (!back && Math.abs(u) < 0.86 && Math.abs(v) < 0.86) return ui.mark(false); const W0 = canvas.clientWidth, H0 = canvas.clientHeight, m = Math.max(Math.abs(u) / 0.94, Math.abs(v) / 0.84); u /= m; v /= m; const sx = (u * 0.5 + 0.5) * W0, sy = (0.5 - v * 0.5) * H0; ui.mark(true, sx, sy, Math.atan2(-v * H0, u * W0));
   }
 
   // ------------------------------------------------------------ the screens
-  const go = s => { state = s; const play = s === 'play'; w.playing = play || s === 'end'; ui.show(play ? null : s); if (play) input.attach(); else input.detach(); if (!play) tell(null); };
-  function toHome(cut = false) { mode = save.mode; ui.timed(false); reset('explore'); ui.setMode(mode, save.best); cam.glide(cut ? 0.01 : 1.4); go('home'); audio.music('menu'); }
-  function play() { audio.unlock(); ui.timed(mode === 'timed'); reset(mode); G.fresh = true; cam.glide(1.15); cam.yaw = Math.PI; go('play'); audio.music('race'); }
-  function again() { ui.cloud(true, true); setTimeout(() => { if (closed) return; ui.timed(G.kind === 'timed'); reset(G.kind); G.cut = true; go('play'); audio.music('race'); ui.cloud(false, true); }, 130); }
-  function finish(e) { // the clock stops here; you walk up to the gong and hit it, and only then comes the card
-    const timed = G.kind === 'timed', time = timed ? Math.round((p.done || W.clock) * 100) / 100 + (p.penalty || 0) : 0, was = save.best; let newBest = false;
-    if (timed) { newBest = save.ran(time); if (newBest) { G.rec.push(snap(p)); save.keepGhost(G.rec); } } else save.ringed(); save.found([], G.lights);
-    ui.showEnd({ time, best: newBest ? was : save.best, newBest: newBest && !!was, medal: timed ? medalOf(time, medals) : null, next: timed ? nextMedal(time, medals) : null, lanterns: G.lights, allLanterns: C.lanterns.length, gems: G.gems, allGems: C.gems.length });
-    C.finish = over; if (timed) G.time = time; tell(null); ui.cloud(false); input.detach(); ui.show('gong'); const g = w.parts.gong || { x: goal.x + goal.fx * 3, y: goal.y, z: goal.z + goal.fz * 3, yaw: 0, s: 1 }, x = g.x + Math.sin(g.yaw) * 0.95 - Math.cos(g.yaw) * 0.2, z = g.z + Math.cos(g.yaw) * 0.95 + Math.sin(g.yaw) * 0.2;
-    at.x = p.x; at.y = p.y; at.z = p.z; at.yaw = p.yaw; G.bow = { t: 0, x0: at.x, z0: at.z, y0: at.y, x, z, yaw0: at.yaw, yaw1: g.yaw + Math.PI, T: Math.max(0.35, Math.min(1.9, Math.hypot(x - at.x, z - at.z) / 4)), e, g, hit: false, man: { ...newRunner('bow') } }; cam.glide(Math.max(1.4, Math.min(1.9, G.bow.T))); // the lens arrives with you, so you never walk out of the picture
+  const go = s => { state = s; const on = s === 'play'; w.playing = on; ui.show(on ? null : s); if (on) { input.attach(); acc = 0; } else { input.detach(); tell(null); ui.act(null); } };
+  // a part that is only fetched when it is needed: parts[k] = m[make](what it needs)
+  const need_ = async (k, file, make, more) => { if (parts[k]) return parts[k]; try { const m = await import(file); if (closed) return null; return (parts[k] = await m[make]({ W, C, w, cam, me: at, beasts: parts.beasts, ui, get audio() { return audio; }, fx: w.fx, look: w.look, pieces: w.pieces, store, root: el, lang: t.lang, t, save, input, you, nav: null, ...more })); } catch (e) { if (!/Failed to fetch|Importing|error loading/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + k); return null; } };
+  async function openBook(tab, focus) {
+    if (state !== 'play' || scene || G.leaving) return; audio.play?.('pick'); const B = await need_('book', './echo/book.js', 'createBook', { hooks: { close: closeBook, grow: c => { closeBook(); grow(c); }, photo: () => { closeBook(); photo(); }, goto: k => { goal = k; G.wishT = 0; closeBook(); }, leave: () => close(true), look: o => { save.setLook(o); w.people.dress(you, save.look); }, set: sets, sky: () => sky, wilds: () => wilds, area: () => G.area?.key, faults } }); if (!B || state !== 'play' || closed) return; go('book'); audio.wind?.(0); B.open(tab || (wish?.book ? 'friends' : null), focus || wish?.book);
   }
-  // the last steps to the gong are for the eye only: the rules are done with you
-  function bow(dt) {
-    const b = G.bow, m = b.man, last = b.t; b.t += dt; const u = Math.min(1, b.t / b.T), k = u * u * (3 - 2 * u), v = 6 * u * (1 - u) / b.T, dx = b.x - b.x0, dz = b.z - b.z0; at.x = b.x0 + dx * k; at.z = b.z0 + dz * k;
-    const f = floorAt(C, at.x, at.z, at.y + 0.6); at.y = f > at.y - 3 ? Math.max(f, at.y - 9 * dt) : at.y; at.yaw = b.yaw0 + wrap(b.yaw1 - b.yaw0) * Math.min(1, u * 1.3); m.vx = dx * v; m.vz = dz * v; m.vy = 0; m.x = at.x; m.y = at.y; m.z = at.z; m.yaw = at.yaw; m.ground = p.ground || SOIL; m.air = 0;
-    X.anim = u < 1 ? null : b.t < b.T + 1.45 ? 'gong' : 'victory'; if (u >= 1 && b.t > b.T + 1.45) at.yaw = b.yaw1 + wrap(pose('end').yaw + Math.PI + 0.3 - b.yaw1) * smooth(Math.min(1, (b.t - b.T - 1.45) * 2.2)); // and turns round to you
-    if (!b.hit && b.t > b.T + 0.745) { b.hit = true; w.ring(); buzz(30); show({ ...b.e, x: b.g.x, y: b.g.y, z: b.g.z }); audio.music('win'); }
-    if (last < b.T + 2.5 && b.t >= b.T + 2.5) go('end'); return m;
-  }
-  const SOIL = { look: 'grass', kind: 'land', cx: 0, cy: 0, cz: 0, px: 0, py: 0, pz: 0, top: (x, z) => floorAt(C, x, z, at.y + 0.5) };
-  Object.assign(ui.on, {
-    tap() { audio.unlock(); audio.play('tap'); }, play, again, exit: () => close(true),
-    mode(m) { mode = m; save.setMode(m); ui.setMode(m, save.best); },
-    who() { view = 'who'; spin = 0; turnTo = 0; ui.showLook(save.look); cam.glide(0.9); go('who'); }, done() { if (view === 'pauseSets') { view = null; go('pause'); return; } view = null; cam.glide(0.9); go('home'); },
-    settings() { view = state === 'pause' ? 'pauseSets' : 'sets'; ui.showSettings(save.settings, input.touch); const was = w.playing; go('sets'); w.playing = was; },
-    look(o, k) { save.setLook(o); if (shade) { w.people.remove('ghost'); shade = null; } /* it comes back in the new clothes */ w.people.dress(you, save.look); ui.showLook(save.look); G.shows = k === 'umbrella'; turnTo = 0; spin = wrap(spin); },
-    set(o) { save.set(o); const s = save.settings; audio.set({ sfx: s.sfx, music: s.music }); cam.shake = s.shake; if (o.haptics) buzz(20); if (o.quality) { const q = o.quality === 'auto' ? deviceTier(input.touch) : o.quality; w.setTier(q); w.sharpness(1); pace.reset(); } },
-    pause() { if (state === 'play' && !p.done) { go('pause'); audio.wind(0); } }, resume() { audio.unlock(); acc = 0; go('play'); }, stop() { ui.cloud(true); setTimeout(() => { if (closed) return; toHome(true); ui.cloud(false); }, 240); },
-    onward() { p.done = 0; p.x = at.x; p.y = at.y; p.z = at.z; p.yaw = at.yaw; p.vx = p.vy = p.vz = 0; Object.assign(old, at); G.bow = null; X.anim = null; G.kind = 'explore'; ui.timed(false); view = null; cam.yaw = Math.PI; cam.glide(1.2); G.fresh = true; go('play'); audio.music('race'); },
-  });
-  input.onPause(() => (state === 'play' ? ui.on.pause() : 0)); input.onTouch(() => { G.hint = null; });
-  input.onBack(() => { if (state !== 'play' || p.dead > 0 || p.done) return; if (G.kind === 'timed') return again(); p.last = null; p.dead = 0.3; p.fallsHere = Math.max(0, p.fallsHere - 1); G.down = 1; ui.cloud(true); });
-  const key = e => { if (e.repeat) return; if (e.code === 'Escape') { if (state === 'pause') { e.preventDefault(); ui.on.resume(); } else if (state === 'who' || state === 'sets') { e.preventDefault(); ui.on.done(); } } else if (e.code === 'KeyR' && state === 'end') again(); else if (e.code === 'Enter' && !doc.activeElement?.closest?.('button')) { if (state === 'home') play(); else if (state === 'end') again(); else if (state === 'pause') ui.on.resume(); } }; win.addEventListener('keydown', key);
-  // turning the figure round with a finger while you choose clothes
-  let grip = null; const gd = e => { if (state === 'who' && !e.target.closest('.sky-paper')) grip = e.clientX; }, gm = e => { if (grip != null) { spin += (e.clientX - grip) * 0.011; turnTo = spin; grip = e.clientX; } }, gu = () => { grip = null; };
-  el.addEventListener('pointerdown', gd); el.addEventListener('pointermove', gm); win.addEventListener('pointerup', gu); win.addEventListener('pointercancel', gu);
-
-  // ------------------------------------------------------------ where the camera stands when you do not play
-  // WHO: from where you see your clothes: the sun on the face, the pavilion and the pond behind
-  const WHO = 1.9, O = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0, dist: 0, fov: 0, side: 0, up: 0, look: 0, shift: 0 };
-  function pose(s) {
-    const tall = w.camera.aspect < 0.85, f = C.views?.[s] || {}, slow = Math.sin(real * 0.11); O.x = at.x; O.y = at.y; O.z = at.z; O.shift = 0;
-    if (s === 'who') { const up = G.shows ? 1 : 0; Object.assign(O, { yaw: WHO, pitch: 0.05 + up * 0.33, dist: (tall ? 5.2 : 3.9) + up * 1.7, fov: tall ? 46 : 38, side: tall ? 0 : 0.95 + up * 0.45, up: 0.86 + up * 0.36, look: 0, shift: tall ? 0.23 : 0 }); }
-    else if (s === 'end') Object.assign(O, { yaw: Math.PI + (tall ? 0.3 : -0.32) + slow * 0.05, pitch: 0.08, dist: tall ? 7 : 6, fov: tall ? 58 : 46, side: tall ? 0 : 1.6, up: tall ? 0.45 : 1.25, look: tall ? 0 : 0.2 });
-    else Object.assign(O, { yaw: Math.PI - (tall ? 0.1 : -0.02) + slow * (tall ? 0.12 : 0.05), pitch: (tall ? 0.005 : 0.05) + Math.sin(real * 0.083) * 0.015, dist: tall ? 6.4 : 5.6, fov: tall ? 58 : 44, side: tall ? 0.2 : state === 'sets' ? 1.3 : -1.5, up: tall ? 1.45 : 1.35, look: tall ? 0.5 : 0.4, ...f });
-    return O;
-  }
+  function closeBook() { if (state !== 'book') return; parts.book.close(); w.look.mood?.(0); last = win.performance.now(); pace.clear(); go('play'); G.wishT = 0; sync(); audio.play?.('fold'); }
+  function sets(o) { save.set(o); const s = save.settings; audio.set({ sfx: s.sfx, music: s.music }); cam.shake = s.shake && !calm; if (o.haptics) buzz(20); if (o.quality) { w.setTier(o.quality === 'auto' ? deviceTier(input.touch) : o.quality); w.sharpness(1); pace.reset(); } }
+  async function photo() { const F = await need_('photo', './echo/photo.js', 'createPhoto'); if (!F || state !== 'play') return; go('photo'); w.playing = false; F.open(() => { cam.glide(0.8); go('play'); }); }
+  const back = () => { if (state === 'book') closeBook(); else if (state === 'photo') parts.photo.close(); };
+  Object.assign(ui.on, { tap() { audio.unlock(); }, act() { const o = offer; if (o && play()) { audio.play?.('tap'); o.do(); G.lookT2 = 0; } }, book: () => openBook(), close: back, exit: () => close(true) });
+  input.onPause(() => { if (state === 'play' && !doc.hidden) openBook(); }); input.onTouch(() => { G.hint = null; });
+  input.onBack(() => { if (!play() || p.dead > 0) return; p.last = null; p.dead = 0.3; G.down = 1; ui.cloud(true, true); });
+  listen(win, 'keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code === 'Escape' && state !== 'play') { e.preventDefault(); back(); } else if ((e.code === 'KeyE' || e.code === 'Enter') && state === 'play' && ui.acting && !doc.activeElement?.closest?.('button')) { e.preventDefault(); ui.on.act(); } else if ((e.code === 'KeyB' || e.code === 'Tab') && play()) { e.preventDefault(); openBook(); } }, true);
 
   // ------------------------------------------------------------ every picture
-  const pace = createPace({ from: forced ? 0 : lastStep(w.tier), keep: k => { if (!forced && state !== 'load') keepStep(w.tier, k); }, sharp: v => w.sharpness(v), lower: () => { if (forced || w.tier === 'low') return false; return w.setTier(lowerTier(w.tier)); } }), L = { lookX: 0, lookY: 0, C, still: false, snap: false };
+  const calm = !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches, KEEP = ['ground', 'rail', 'glide', 'vine', 'lift', 'climb', 'sinking', 'dive'], L = { lookX: 0, lookY: 0, C, still: false, snap: false };
+  const pace = createPace({ from: forced ? 0 : lastStep(w.tier), keep: k => { if (!forced && state !== 'load') keepStep(w.tier, k); }, sharp: v => w.sharpness(v), lower: () => { if (forced || w.tier === 'low') return false; return w.setTier(lowerTier(w.tier)); } });
   function draw(dt) {
-    const a = acc / DT, menu = state === 'home' || state === 'who' || state === 'sets' && view !== 'pauseSets', g = p.ground; let man = p;
-    if (G.bow) man = bow(dt); else { at.x = mix(old.x, p.x, a); at.y = mix(old.y, p.y, a); at.z = mix(old.z, p.z, a); at.yaw = old.yaw + wrap(p.yaw - old.yaw) * a; }
-    // the figure turns round to you while you choose, and lets a finger turn it further
-    if (state !== 'who') { spin = wrap(spin); spin -= spin * Math.min(1, dt * 5); turnTo = 0; } else if (grip == null) spin += wrap(turnTo - spin) * Math.min(1, dt * 5); G.face = mix(G.face ?? 2.67, state === 'who' ? WHO + 0.1 : menu ? 2.67 : 0, Math.min(1, dt * 4)); // how far they turn round to you: on the first view a little less than all the way
-    X.yaw = at.yaw + G.face + spin; X.x = at.x; X.y = at.y; X.z = at.z; X.gx = g && !G.bow && g.cx != null ? (g.cx - g.px) / DT : 0; X.gz = g && !G.bow && g.cz != null ? (g.cz - g.pz) / DT : 0;
-    if (!G.bow) { const up = state === 'who' && G.shows; X.anim = menu && !up ? 'menu_pose' : null; X.umbrella = up ? 1 : 0; } /* a new umbrella is held up for you to see */ w.people.pose(you, man, at.x, at.y, at.z, X.yaw, dt, real, X);
-    if (state === 'play' && you.motion?.step && p.ground && !G.bow) audio.step(p.ground.look, { vol: Math.min(1, 0.35 + Math.hypot(p.vx, p.vz) * 0.08) });
-    if (shade) { const o = ghostAt(G.ghost, G.time + a * DT * (G.going ? 1 : 0), G.g), d = Math.hypot(o.x - at.x, o.y - at.y, o.z - at.z); w.people.pose(shade, o, o.x, o.y, o.z, o.yaw, dt, real, G.X ||= {}); const e = w.camera.position, q = Math.min(1, Math.max(0, (Math.hypot(o.x - e.x, o.y + 0.8 - e.y, o.z - e.z) - 4) / 4)) * Math.min(1, d / 1.4); // never in front of the lens, never over yourself
-      shade.root.visible = !menu && !G.bow && !o.far && q > 0.03; for (const m of G.thin) m.opacity = 0.52 * q; }
-    // the camera
-    if (state === 'play' || state === 'pause' || view === 'pauseSets') {
-      if (G.bow) cam.orbit(pose('end'), dt, 1.5); else { input.look(L); G.looked += Math.abs(L.lookX) + Math.abs(L.lookY); L.snap = !!G.cut || !!G.fresh; const g = cam.gliding; if (G.fresh && g) { G.fresh = false; const f = { ...at, vx: 0, vy: 0, vz: 0, ground: p.ground }; cam.follow(f, dt, { C, snap: 'soft' }); } else { G.cut = G.fresh = false; at.vx = p.vx; at.vy = p.vy; at.vz = p.vz; for (const k of KEEP) at[k] = p[k]; cam.follow(at, dt, L); } }
-    } else if (state === 'end') cam.orbit(pose('end'), dt, 1.5); else if (state !== 'load') cam.orbit(pose(state === 'who' ? 'who' : 'home'), dt, 2.2);
-    // light, things, people
-    const z = C.zoneAt(at.x, at.z); if (z !== G.zone) { G.zone = z; const q = C.zones[z]; audio.zone(z); w.look.mood(q?.mood ?? z); }
-    for (let i = 0; i < C.checkpoints.length; i++) w.rest(i, state !== 'home' && i <= p.cp && i > 0, dt);
-    if (p.vx || p.vz || p.vy) w.fx.trail(you, p, dt); w.shadow(0, at.x, at.y, at.z, !(p.dead > 0)); w.still = !!G.bow; w.calm = menu; w.update(W, a, dt, at); w.render(dt);
+    const a = acc / DT, g = p.ground, now = W.t - DT * (1 - a); at.x = mix(old.x, p.x, a); at.y = mix(old.y, p.y, a); at.z = mix(old.z, p.z, a); if (G.turn != null) { const d = wrap(G.turn - p.yaw); p.yaw = wrap(p.yaw + d * Math.min(1, dt * 9)); old.yaw = p.yaw; if (Math.abs(d) < 0.03 || !scene && G.push > 0.2) G.turn = null; } at.yaw = old.yaw + wrap(p.yaw - old.yaw) * a; at.vx = p.vx; at.vy = p.vy; at.vz = p.vz; for (const k of KEEP) at[k] = p[k]; at.moving = Math.hypot(p.vx, p.vz) > 0.6;
+    X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = at.yaw; X.gx = g && g.cx != null ? (g.cx - g.px) / DT : 0; X.gz = g && g.cz != null ? (g.cz - g.pz) / DT : 0; if (X.pet > 0) X.pet -= dt; w.people.pose(you, p, at.x, at.y, at.z, X.yaw, dt, real, X); if (you.motion?.step && p.ground) audio.step?.(p.ground.look, { vol: Math.min(1, 0.35 + Math.hypot(p.vx, p.vz) * 0.08) });
+    // who lives here
+    guard('wonders', o => o.update(dt, now)); guard('wild', o => o.update(dt, now)); guard('pack', o => o.update(dt, now)); guard('home', o => o.update(dt, now)); guard('befriend', o => o.update?.(dt, now)); guard('arena', o => o.update?.(dt, now)); guard('rise', o => o.update?.(dt, now)); if (starters.length) wait(dt); lights.update(dt, real, at);
+    // the camera: behind you, unless a part plays something of its own
+    input.look(L); G.looked += Math.abs(L.lookX) + Math.abs(L.lookY); G.arriving = !!guard('arrive', o => o.update(dt, now)) && !scene;
+    if (state === 'photo') parts.photo.frame(dt, L); else if (!scene && !G.arriving) { L.snap = G.cut; G.cut = false; cam.follow(at, dt, L); } for (const f of ui.frames) f(dt, now); guard('beasts', o => o.update(dt * (parts.arena?.on ? parts.arena.pace ?? 1 : 1), now, w.camera));
+    if (p.vx || p.vz || p.vy) w.fx.trail(you, p, dt); w.shadow(0, at.x, at.y, at.z, !(p.dead > 0)); w.look.press?.(at.x, at.y, at.z, 0.45); w.update(W, a, dt, at); w.render(dt);
   }
-  const KEEP = ['ground', 'rail', 'glide', 'vine', 'lift', 'climb', 'sinking', 'dive'];
+  let slowT = 0, lookT = 0;
   function frame(ms) {
-    raf = win.requestAnimationFrame(frame); const dt = Math.min(0.1, Math.max(0.001, (ms - last) / 1000 || 0.016)); last = ms; if (doc.hidden) return; real += dt; w.resize();
-    if (state !== 'load') pace.frame(dt);
-    const run = state !== 'pause' && view !== 'pauseSets' && state !== 'load'; if (run) { acc += Math.min(dt, 0.066); let n = 0; while (acc >= DT && n++ < 4) { step(); acc -= DT; } if (acc > DT) acc = DT; } else input.look(L);
-    if (state === 'play') { if (!G.bow) { help(dt); buttons(); } audio.flow?.(p, dt); pass(); }
-    ui.hud(G.lights, C.lanterns.length, G.gems, C.gems.length, G.kind === 'timed' ? G.time : null, G.delta); draw(dt);
+    raf = win.requestAnimationFrame(frame); const dt = Math.min(0.1, Math.max(0.001, (ms - last) / 1000 || 0.016)); last = ms; if (doc.hidden || G.lost) return; real += dt; w.resize(); if (state === 'load') return; if (state === 'book') { parts.book.frame(dt, real); return; } pace.frame(dt);
+    acc += Math.min(dt, 0.066); let n = 0; while (acc >= DT && n++ < 4) { step(); acc -= DT; } if (acc > DT) acc = DT; G.still = Math.hypot(p.vx, p.vz) < 0.4 && p.ground ? G.still + dt : 0;
+    if (play()) { help(dt); buttons(); if ((lookT -= dt) < 0) { lookT = 0.1; look(); pick(); } dream(dt); point(dt); if (bagged.length && (bagT -= dt) < 0) { gather(bagged); bagged = []; } } audio.flow?.(p, dt);
+    if ((slowT -= dt) < 0) { slowT = 1.2; now_(); } draw(dt);
   }
-  // how far before or behind your ghost: compared where the way passes a resting place
-  function pass() { if (!G.ghost) return; const i = p.cp; if (i !== G.k) { G.k = i; const q = C.checkpoints[i]; let f = null; for (let j = 0; j < G.ghost.length; j++) { const r = G.ghost[j]; if (r[2] <= q.z + q.hz && Math.abs(r[0] - q.x) < q.hx + 3) { f = j / RATE; break; } } G.delta = f == null ? null : G.time - f; } }
-
-  const vis = () => { if (doc.hidden) audio.suspend(); else { audio.resume(); last = win.performance.now(); pace.clear(); } }; doc.addEventListener('visibilitychange', vis);
-  const pop = () => { if (state === 'play') ui.on.pause(); };
-  let lock = null; const awake = async () => { try { lock = await win.navigator.wakeLock?.request('screen'); } catch { /* fine */ } };
-  function close(told) {
-    if (closed) return; closed = true; win.cancelAnimationFrame(raf); doc.removeEventListener('visibilitychange', vis); win.removeEventListener('keydown', key); win.removeEventListener('pointerup', gu); win.removeEventListener('pointercancel', gu); lock?.release?.().catch(() => {});
-    audio.close(); input.destroy(); ui.destroy(); w?.dispose(); el.remove(); if (told) onExit();
+  function pick() { // what lies on your way is yours
+    const o = lights.near(p, 1.5); if (!o || o.f.kind === 'chest') return; lights.take(o); audio.play?.(o.f.kind === 'shard' ? 'check' : 'gem'); buzz(12); w.fx.burst?.('sparkle', o.f.x, o.f.y + 0.7, o.f.z); bagged.push(o.f.id); bagT = 1; if (o.f.kind === 'crystal') G.wishT = 0;
   }
+  function now_() { // now and then: the hour, the weather, where you are, who is out there
+    sky = skyAt(store.now()); w.look.time?.(sky); audio.sky?.(sky); around(); const a = C.areaAt?.(at.x, at.z); if (a && a !== G.area && p.ground) { const first = G.area; G.area = a; const n = C.zones.indexOf(a); audio.zone?.(n < 0 ? 0 : n % 4, a.key); if (!w.look.open) w.look.mood(a.mood); if (save.visit(a.key) || first) if (!parts.arrive) ui.place(areaName(a)); G.wishT = 0; }
+    if (p.ground && !scene) stand();
+  }
+  stand = (force) => { if (state === 'load' || !store.state.started || !p.ground && !force || !p.ground) return; const q = save.at; if (q?.place === key && Math.hypot(q.x - p.x, q.z - p.z) < 1 && !force) return; save.stand(key, p, store.now()); };
 
-  // ------------------------------------------------------------ ready
-  reset('explore'); cam.shake = set.shake; cam.cut({ ...pose('home') }); w.look.mood(C.zones[0]?.mood ?? 0, 1, true); w.update(W, 0, 0.016, at);
-  const worn = c => Promise.race([Promise.all((c.pics || []).map(q => q.ready)).then(() => true, () => false), new Promise(r => setTimeout(r, 6000))]); // first the clothes, then the curtain
-  if (await worn(you) === false && !closed) { w.people.dress(you, { ...save.look, palette: 0, umbrella: 0 }); await worn(you); } // clothes that do not come: the first ones instead, never a black figure; what you chose stays saved
-  if (closed) return { close() {} }; await w.warm(); if (closed) return { close() {} }; ui.loading(1);
-  last = win.performance.now(); toHome(true); raf = win.requestAnimationFrame(frame); awake();
-  return { close: () => close(false), pop, debug: { w, C, cam, ui, input, save, G, get W() { return W; }, get p() { return p; }, get state() { return state; }, at, go, play, again, reset, step, medals } };
+  // ------------------------------------------------------------ the phone does something else
+  listen(doc, 'visibilitychange', () => { if (doc.hidden) { audio.suspend?.(); stand(true); } else { audio.resume?.(); last = win.performance.now(); pace.clear(); awake(); if (store.state.started && !call) return; store.do('hello').catch(() => {}); } }); listen(win, 'pagehide', () => stand(true));
+  listen(canvas, 'webglcontextlost', e => { e.preventDefault(); G.lost = true; ui.show('load'); }); listen(canvas, 'webglcontextrestored', () => { G.lost = false; w.resize(true); ui.show(state === 'play' ? null : state); }); // the graphics card was taken away and came back
+  let lock = null; const awake = async () => { try { lock = await win.navigator.wakeLock?.request('screen'); } catch { /* fine */ } }; clean.push(() => lock?.release?.().catch(() => {}));
+  clean.push(store.on((s, what) => { if ('offline' in what) { ui.offline(what.offline); ui.say(t(what.offline ? 'say.offline' : 'say.online'), { icon: what.offline ? 'offline' : 'check' }); return; } if (state === 'load') return; lights.set(there(s)); bag(); sync(); parts.book?.changed?.(what); const g = what.answer?.got; if (g?.thing) setTimeout(() => ui.say(t('say.thing', { n: t('t_' + g.thing) }), { icon: 'home', ms: 4200 }), 1400); }));
+  const there = s => { const o = {}, n = store.now(); for (const k in s.back) if (s.back[k] > n) o[k] = 1; return o; };
+
+  // ------------------------------------------------------------ ready: first you and the world, then everybody who lives there
+  lights = createLights({ w, C }); lights.set(there(store.state)); bag(); cam.shake = save.settings.shake && !calm; cam.follow({ ...at, ground: p.ground }, 0.016, { C, snap: true }); cam.yaw = from.yaw; w.look.time?.(sky, true); if (!w.look.open) w.look.mood(C.areaAt?.(at.x, at.z)?.mood ?? 0, 1, true); w.update(W, 0, 0.016, at); lights.update(0.016, 0, at);
+  const worn = c => Promise.race([Promise.all((c.pics || []).map(q => q.ready)).then(() => true, () => false), nap(6000)]); // first the clothes, then the curtain
+  if (await worn(you) === false && !closed) { w.people.dress(you, { ...save.look, palette: 0, umbrella: 0 }); await worn(you); } // clothes that do not come: the first ones instead, never a black figure
+  if (closed) return gone; await w.warm(); if (closed) return gone; ui.loading(1); last = win.performance.now(); state = 'play'; raf = win.requestAnimationFrame(frame); awake(); audio.music?.('race'); await nap(60); if (closed) return gone; go('play');
+  (async () => { // the living part, one after another so no picture has to wait
+    try { const m = await import('./echo/beasts.js'); if (closed) return; parts.beasts = await m.createBeasts(w.look); } catch (e) { console.warn('sky: without creatures', e?.message); } if (closed) return; if (!store.state.started) await choices(); else for (const c of store.state.creatures.filter(q => store.state.team.walk.includes(q.id))) await parts.beasts?.load(c.species).catch(() => {});
+    const FILES = [['pack', 'createPack'], ['wild', 'createWild'], ['wonders', 'createWonders'], ['home', 'createHome'], ['arrive', 'createArrive'], ['befriend', 'createBefriend'], ['arena', 'createArena'], ['rise', 'createRise']]; for (const [k, make] of FILES) { if (!parts.beasts && ['pack', 'wild', 'home', 'befriend', 'arena', 'rise'].includes(k)) continue; await need_(k, `./echo/${k}.js`, make); if (closed) return; sync(true); if (k === 'wild') around(); await nap(30); } G.full = true;
+  })().catch(e => console.error(e));
+  return { close: () => close(false), pop: back, debug: { w, C, cam, ui, input, save, store, parts, lights, way, G, W, p, at, t, get state() { return state; }, get scene() { return scene; }, get wish() { return wish; }, get offer() { return offer; }, get wilds() { return wilds; }, get starters() { return starters; }, set, step, go, openBook, closeBook, photo, act: () => ui.on.act(), look, choose, duel, grow, sync, around, set goal(k) { goal = k; G.wishT = 0; } } };
+}
+
+// The older gardens have no areas, homes or finds: then you simply walk there.
+function open(C) {
+  C.start ||= { x: C.checkpoints[0].x, y: C.checkpoints[0].y, z: C.checkpoints[0].z, yaw: Math.PI }; for (const k of ['areas', 'homes', 'finds', 'stones', 'perches', 'spots', 'wonders', 'trails']) C[k] ||= [];
+  if (!C.areaAt) { const l = C.zones.map((q, i) => ({ key: 'camp', x: C.start.x, y: C.start.y, z: C.start.z, r: 20, mood: q.mood ?? i })); C.areaAt = (x, z) => l[C.zoneAt(x, z)] || l[0]; }
+  return C;
 }

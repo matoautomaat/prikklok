@@ -60,6 +60,7 @@ export const ABILITIES = {
 //           size: how high the back or the body is, in metres; r: how wide it is on the ground
 //   rig     which skeleton and gait beasts.js gives it: 'quad' | 'hopper' | 'bird' | 'crab' | 'float' | 'flyer' | 'serpent'
 //   homes   where it lives (areas of the world) and how gladly; times and weather in which it shows itself more
+//   sure    when and where one of them is there for certain (rarity is knowing where and when, never bad luck)
 //   grows   at which level it can become the grown form, and how many shards of its family that takes
 const S = (id, family, role, rarity, rig, ability, stages, more) => ({ id, family, role, rarity, rig, ability, grows: { level: 10, shards: 12 }, times: {}, weather: {}, ...more, stages });
 const st = (nl, zh, health, power, defense, speed, size, r) => ({ name: [nl, zh], base: { health, power, defense, speed }, size, r });
@@ -76,7 +77,7 @@ export const SPECIES = [
     { homes: { falls: 3, meadow: 0.5 }, weather: { rain: 1.8 }, note: ['Kiest zijn vaas met zorg en poetst hem elke dag.', '会精心挑选瓷罐，每天擦得发亮。'] }),
   S('zijdra', 'tide', 'support', 'uncommon', 'float', 'silkrain',
     [st('Zijdra', '绸鳐', 88, 42, 42, 60, 0.35, 0.45), st('Zijdewaal', '云绸鳐', 130, 62, 60, 82, 0.7, 1)],
-    { homes: { falls: 2, crags: 0.6 }, weather: { rain: 2, mist: 1.4 }, note: ['Zweeft mee met wie zacht zingt.', '会跟着轻声唱歌的人飘。'] }),
+    { homes: { falls: 2, crags: 0.6, moon: 0.8 }, weather: { rain: 2, mist: 1.4 }, note: ['Zweeft mee met wie zacht zingt.', '会跟着轻声唱歌的人飘。'] }),
   S('bambas', 'bloom', 'attacker', 'common', 'hopper', 'bamboostorm',
     [st('Bambas', '竹兔', 80, 58, 36, 74, 0.5, 0.28), st('Bambazar', '劲竹兔', 118, 86, 52, 104, 1.15, 0.45)],
     { homes: { meadow: 3, grove: 0.8 }, times: { morning: 1.5, noon: 1.2 }, note: ['Zijn oren ritselen als er iemand aankomt.', '有人靠近时，竹叶耳朵会沙沙响。'] }),
@@ -97,10 +98,10 @@ export const SPECIES = [
     { homes: { crags: 2 }, times: { dusk: 1.3 }, note: ['In zijn horens groeit elk jaar een nieuwe kleur.', '角里的水晶每年长出新颜色。'] }),
   S('lumi', 'dusk', 'support', 'rare', 'hopper', 'lanternhop',
     [st('Lumi', '灯跳鼠', 78, 48, 38, 78, 0.45, 0.24), st('Lumina', '月灯鼠', 116, 72, 54, 108, 0.95, 0.4)],
-    { homes: { grove: 1.6 }, times: { night: 3, dusk: 1.8, morning: 0.3, noon: 0.2 }, grows: { level: 12, shards: 16 }, note: ['Steekt haar lantaarn aan voor wie verdwaald is.', '会为迷路的人点亮小灯。'] }),
+    { homes: { grove: 1.6, moon: 6 }, times: { night: 3, dusk: 1.8, morning: 0.3, noon: 0.2 }, sure: [{ area: 'grove', phase: 'night' }], grows: { level: 12, shards: 16 }, note: ['Steekt haar lantaarn aan voor wie verdwaald is.', '会为迷路的人点亮小灯。'] }),
   S('inkra', 'dusk', 'attacker', 'mythic', 'serpent', 'inkstroke',
     [st('Inkra', '墨螭', 90, 70, 44, 70, 0.5, 0.35), st('Inkarion', '云墨龙', 136, 102, 64, 94, 1.1, 0.9)],
-    { homes: { moon: 3, crags: 0.3, falls: 0.2 }, weather: { mist: 3 }, times: { night: 1.8 }, grows: { level: 14, shards: 20 }, note: ['Niemand weet wie hem getekend heeft.', '没有人知道是谁画了它。'] }),
+    { homes: { moon: 3, crags: 0.3, falls: 0.2 }, weather: { mist: 3 }, times: { night: 1.8 }, sure: [{ area: 'moon', weather: 'mist' }, { area: 'falls', phase: 'night', weather: 'mist' }], grows: { level: 14, shards: 20 }, note: ['Niemand weet wie hem getekend heeft.', '没有人知道是谁画了它。'] }),
 ];
 
 export const BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));

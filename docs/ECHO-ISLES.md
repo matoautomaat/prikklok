@@ -11,6 +11,10 @@ admired**, a handful of wonders that surprise you, progress on the server. The o
 "fun, relaxing, easy to learn", "alive and full of surprises", "take initiative, experiment, surprise me", "refine it until it feels genuinely fun",
 "do not overengineer". NOT now, only kept possible in the data: trading, live battles, boss fights together, visiting, more worlds.
 
+**The name (the owner, 22-12-2026: "keep it all for the same app, you don't have to name it separate"):** this is the same game in the same app, not a new one. Everywhere a
+player can read it, it keeps the name it has: **Wolkentuin / 云上花园** (`texts.js`, `name`). "Echo Isles" is only our word for this version in code and notes: never on a screen,
+no title screen, no logo. The creatures may be called Echo's in the texts; the world is "de eilanden / 群岛".
+
 Hard limits from earlier (the owner's words): easy to navigate, few pop-ups, not too fast, small controls, calm camera that follows by itself, no lag,
 sharp on a phone, "not polished yet" is the complaint to kill. No names, creatures, music, screens or maps of existing games. Dutch and Chinese.
 No link with work, hours or pay. No streaks, no daily duty, nothing lost by staying away, no payment, no loot boxes. People are adults, decently dressed.
@@ -58,6 +62,14 @@ The colossal golden ginkgo stands far behind it all, seen from everywhere. Roads
 Time: a day of the isles lasts 24 minutes (morning 7, noon 6, dusk 5, night 6), weather changes every 12 minutes (clear, breeze, rain, mist, storm); both follow
 from the clock on the server, the same for everybody, and decide who shows itself. Nothing is ever only today: every condition comes back within hours.
 
+**Arriving in a zone** (the owner, 22-12-2026: "multiple zones... you should see the character and then zoom out, boom, like you're in a new zone, with a text what zone you have arrived...
+each time you enter a new zone a small cinematic... like wow"). Every area is a zone with a name in both languages. Each time you go into another one, `echo/arrive.js` plays: close on your
+character (from the front, wind in hair and clothes, a small look up), then the camera shoots back and up into a wide picture of the zone with its landmark, a musical hit, the name large and
+beautiful with a thin line under it, and it settles behind you again. About 5 s the first time, 2.5 s later, a tap skips it, never twice when you walk to and fro over a border.
+
+**As smooth as a computer** (the owner, same day: "look at ways to make it just as smooth as playing on a computer... as smooth, as high quality"): even times between pictures come first
+(60, and 120 where the phone can), then sharpness, then richness. Nothing may hiccup: not a new zone, not a creature that comes in, not a battle, not a cutscene.
+
 ## Files and owners (nobody edits another's file; wishes go in the report)
 | who | files |
 |---|---|
@@ -70,6 +82,7 @@ from the clock on the server, the same for everybody, and decide who shows itsel
 | RULES | echo/rules/*.js, supabase/functions/echo/*, supabase/echo.sql, tests/echo/* |
 | LIFE | echo/wild.js echo/pack.js echo/nav.js echo/befriend.js echo/home.js, tests/sky/life.test.mjs |
 | ARENA | echo/arena.js echo/rise.js, tests/sky/arena.test.mjs |
+| ARRIVE | echo/arrive.js, tests/sky/arrive.test.mjs |
 | WONDER | echo/wonders.js, assets/wonders.pack + .webp, art/sky/wonders.py, tests/sky/wonders.test.mjs |
 | GAME | main.js ui.js texts.js sky.css icons.js profile.js play.html play.js echo/store.js echo/photo.js, tests/sky/play.test.mjs |
 | SOUND | audio.js echo/music.js, tests/sky/sound.test.mjs |
@@ -137,6 +150,7 @@ createBefriend({ w, beasts, ui, audio, fx, cam }) -> { play(wild, B, { taps -> P
 createHome({ W, C, w, beasts, me, pieces }) -> { set(creatures, things), update(dt, t), near -> { creature, B, d } | null, pet(id), feed(id), dispose() }     // the sanctuary: who is not walking with you
 createArena({ w, C, beasts, fx, ui, audio, cam }) -> { play({ stone, a, b, seed, vs, auto }) -> Promise<{ acts, winner }>, stop() }                      // ARENA
 createRise({ w, beasts, fx, ui, audio, cam }) -> { play({ creature, B, x, y, z }) -> Promise }                                                           // ARENA: growing up, about 8 s, can be skipped
+createArrive({ W, C, w, cam, audio, fx, me, root, lang }) -> { update(dt, t) -> true while it plays, play(key, { first }), skip(), hold(on), dispose() }      // ARRIVE: sees itself when you enter another area; hold(true) while a battle or befriending runs
 createWonders({ W, C, w, look, fx, audio, me, store }) -> { update(dt, t), near -> { id, kind, use() } | null, ground(x, z, y) , dispose() }              // WONDER; what you stand on is made of solids in C
 ```
 A creature is never inside you, a wall or another creature; never floats over the grass; never pops in or out in sight.

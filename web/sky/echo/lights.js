@@ -1,0 +1,85 @@
+// ECHO ISLES: small lights in the world. What you can find (it floats and turns until
+// you take it), chests with a lid that opens, a column of light over what the guide
+// means, and the wisp: a little light that flies ahead of you and waits when you wait.
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+
+const KIND = { crystal: 'f_crystal', dumpling: 'f_dumpling', shard: 'f_shard' }, GLOW = { crystal: '#8ff0ff', dumpling: '#ffe2a6', shard: '#ffd35e', chest: '#ffcf6a' };
+const SEE = 58, MAX = 14; // metres, and how many of one kind are drawn at once
+
+// one model in many places, in as few strokes as the model has materials
+function crowd(group, parts, n, cast = false) {
+  const list = parts.map(p => { const m = new THREE.InstancedMesh(p.geometry, p.material, n); m.count = 0; m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = cast; group.add(m); return m; });
+  return { set(i, m) { for (const l of list) l.setMatrixAt(i, m); }, done(k) { for (const l of list) { l.count = k; l.visible = k > 0; l.instanceMatrix.needsUpdate = true; } }, dispose() { for (const l of list) { group.remove(l); l.dispose(); } } };
+}
+
+export function createLights({ w, C, lid = { at: [0, 0.44, -0.33] } }) {
+  const group = new THREE.Group(), U = w.look.U, own = []; w.scene.add(group);
+  const has = n => w.pieces.has?.(n), simple = c => { const g = new THREE.OctahedronGeometry(0.25), m = w.look.toon({ kind: 'metal', color: c }); own.push(g); return [{ geometry: g, material: m }]; };
+  const box = () => { const g = new THREE.BoxGeometry(1, 0.6, 0.7).translate(0, 0.3, 0); own.push(g); return [{ geometry: g, material: w.look.toon({ kind: 'wood', color: '#8c3b2a' }) }]; };
+  const bright = parts => parts.map(p => { if (!('glow' in p.material)) return p; const m = p.material.clone(); m.onBeforeCompile = p.material.onBeforeCompile; m.customProgramCacheKey = p.material.customProgramCacheKey; m.glow = Math.max(0.3, m.glow || 0); own.push(m); return { geometry: p.geometry, material: m }; });
+  const things = (C.finds || []).map((f, i) => ({ f, i, k: 0, took: 0, open: 0, vis: 0 })), by = {};
+  for (const k in KIND) by[k] = { list: things.filter(t => t.f.kind === k), C: crowd(group, bright(has(KIND[k]) ? w.pieces.parts(KIND[k]) : simple(GLOW[k])), MAX) };
+  const chests = things.filter(t => t.f.kind === 'chest'), box1 = crowd(group, has('chest') ? w.pieces.parts('chest') : box(), Math.max(1, chests.length), true), box2 = has('chest_lid') ? crowd(group, w.pieces.parts('chest_lid'), Math.max(1, chests.length), true) : null;
+  for (const c of chests) { const m = (C.stones || []).concat(C.areas || []).filter(q => q.area === c.f.area || q.key === c.f.area)[0]; c.yaw = c.f.yaw ?? (m ? Math.atan2(m.x - c.f.x, m.z - c.f.z) : 0); } // they look to the middle of their isle
+
+  // a soft ball of light round everything that is there, one stroke for all
+  const N = MAX * 3 + 24, pos = new Float32Array(N * 3), col = new Float32Array(N * 3), siz = new Float32Array(N), gg = new THREE.BufferGeometry(); own.push(gg);
+  gg.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); gg.setAttribute('col', new THREE.BufferAttribute(col, 3).setUsage(THREE.DynamicDrawUsage)); gg.setAttribute('siz', new THREE.BufferAttribute(siz, 1).setUsage(THREE.DynamicDrawUsage));
+  const px = { value: 500 }, halo = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { px, fogNear: U.fogNear, fogFar: U.fogFar },
+    vertexShader: 'attribute vec3 col; attribute float siz; uniform float px, fogNear, fogFar; varying vec3 c; void main() { vec4 m = modelViewMatrix * vec4(position, 1.0); c = col * (1.0 - 0.7 * smoothstep(fogNear, fogFar, -m.z)) * smoothstep(0.6, 2.4, -m.z); gl_Position = projectionMatrix * m; gl_PointSize = siz * px / max(0.5, -m.z); }',
+    fragmentShader: 'varying vec3 c; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; gl_FragColor = vec4(c * (pow(1.0 - r, 2.4) * 0.5 + pow(max(0.0, 1.0 - r * 3.4), 2.0)), 1.0);\n#include <colorspace_fragment>\n}' });
+  own.push(halo); const dots = new THREE.Points(gg, halo); dots.frustumCulled = false; dots.renderOrder = 6; group.add(dots); let nd = 0;
+  const cols = Object.fromEntries(Object.entries(GLOW).map(([k, v]) => [k, new THREE.Color(v)])), warm = new THREE.Color('#ffe9a8'), cool = new THREE.Color('#b9fff0');
+  const dot = (x, y, z, c, a, s) => { if (nd >= N || a < 0.01) return; pos[nd * 3] = x; pos[nd * 3 + 1] = y; pos[nd * 3 + 2] = z; col[nd * 3] = c.r * a; col[nd * 3 + 1] = c.g * a; col[nd * 3 + 2] = c.b * a; siz[nd++] = s; };
+
+  // the column: a thin veil that is brightest at its foot and gone before it reaches the clouds
+  const cg = new THREE.CylinderGeometry(1, 0.55, 1, 20, 1, true).translate(0, 0.5, 0), cm = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending, uniforms: { a: { value: 0 }, t: U.time, c: { value: new THREE.Color('#ffe6a0') } },
+    vertexShader: 'varying vec2 q; varying vec3 n, v; void main() { q = uv; vec4 m = modelViewMatrix * vec4(position, 1.0); n = normalize(normalMatrix * vec3(normal.x, 0.0, normal.z)); v = normalize(-m.xyz); gl_Position = projectionMatrix * m; }',
+    fragmentShader: 'uniform float a, t; uniform vec3 c; varying vec2 q; varying vec3 n, v; void main() { float e = pow(abs(dot(normalize(n), normalize(v))), 2.6), s = 0.82 + 0.18 * sin(q.x * 37.7 + t * 0.9 + sin(q.y * 9.0 - t * 0.6) * 1.4); gl_FragColor = vec4(c * e * s * a * pow(1.0 - q.y, 2.2) * smoothstep(0.0, 0.02, q.y), 1.0);\n#include <colorspace_fragment>\n}' });
+  own.push(cg, cm); const beam = new THREE.Mesh(cg, cm); beam.visible = false; beam.frustumCulled = false; beam.renderOrder = 5; group.add(beam);
+  const B = { x: 0, y: 0, z: 0, on: false, a: 0 };
+
+  // the wisp and its tail
+  const TAIL = 9, wisp = { x: 0, y: -99, z: 0, vx: 0, vy: 0, vz: 0, a: 0, on: false, t: 0, tail: new Float32Array(TAIL * 3), next: 0, i: 0 };
+
+  const M = new THREE.Matrix4(), R = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), P = new THREE.Vector3(), S = new THREE.Vector3(), at = lid.at;
+  const put = (x, y, z, yaw, s, rx = 0) => M.compose(P.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, 0)), S.set(s, s, s));
+
+  const out = { taken: [] }; let got = {};
+  function update(dt, t, me) {
+    nd = 0; px.value = w.renderer.getDrawingBufferSize(size).y;
+    for (const k in by) { let n = 0; for (const o of by[k].list) {
+      const f = o.f, gone = !!got[f.id] || o.took > 0; if (gone && !o.took) { o.vis = 0; continue; } const dx = f.x - me.x, dz = f.z - me.z, d = dx * dx + dz * dz; if (d > SEE * SEE) { o.vis = 0; continue; }
+      if (o.took) { o.took += dt * 1.9; if (o.took >= 2) { if (!got[f.id]) got[f.id] = 1; o.took = 0; o.vis = 0; continue; } }
+      o.vis = Math.min(1, o.vis + dt * 2); const g = Math.min(1, Math.max(0, o.took - 1)), e = g * g * (3 - 2 * g), y = f.y + 0.72 + Math.sin(t * 1.7 + o.i) * 0.09, s = o.vis * (1 - e * 0.85) * (1 - Math.min(1, Math.max(0, (Math.sqrt(d) - SEE + 8) / 8)));
+      // what you take flies to you and is gone in your hands
+      const x1 = f.x + (me.x - f.x) * e, y1 = y + (me.y + 1.1 - y) * e + Math.sin(e * Math.PI) * 0.9, z1 = f.z + (me.z - f.z) * e; if (n < MAX) by[k].C.set(n++, put(x1, y1, z1, t * (1.1 + g * 9) + o.i, Math.max(0.001, s)));
+      dot(x1, y1, z1, cols[k], (0.34 + 0.08 * Math.sin(t * 2.1 + o.i * 2)) * s, 1.9);
+    } by[k].C.done(n); }
+    let n = 0; for (const o of chests) { const f = o.f, dx = f.x - me.x, dz = f.z - me.z; if (dx * dx + dz * dz > SEE * SEE * 1.6) continue; const was = got[f.id] || o.took; o.open += ((was ? 1 : 0) - o.open) * Math.min(1, dt * 5);
+      box1.set(n, put(f.x, f.y, f.z, o.yaw, 1)); if (box2) { R.copy(M); box2.set(n, M.compose(P.set(at[0], at[1], at[2]), Q.setFromEuler(E.set(-1.9 * o.open, 0, 0)), S.set(1, 1, 1)).premultiply(R)); } n++;
+      if (!was) dot(f.x, f.y + 0.6, f.z, cols.chest, 0.24 + 0.06 * Math.sin(t * 1.9 + o.i), 2.6); else if (o.took && (o.took += dt) < 2.6) dot(f.x, f.y + 0.7, f.z, cols.chest, 0.7 * (2.6 - o.took) / 2.6, 3.4); } box1.done(n); box2?.done(n);
+    // the column over the wish
+    B.a += ((B.on ? 1 : 0) - B.a) * Math.min(1, dt * 1.6); beam.visible = B.a > 0.01; if (beam.visible) { const d = Math.hypot(B.x - me.x, B.z - me.z), far = Math.min(1, Math.max(0, (d - 3) / 9)), r = 0.5 + Math.min(1.7, d * 0.018); cm.uniforms.a.value = B.a * far * 0.5; beam.position.set(B.x, B.y, B.z); beam.scale.set(r, 13 + d * 0.16, r); beam.visible = far > 0.01; }
+    fly(dt, t);
+    for (const k of ['position', 'col', 'siz']) gg.attributes[k].needsUpdate = true; gg.setDrawRange(0, nd); dots.visible = nd > 0;
+  }
+  const size = new THREE.Vector2();
+  // it goes softly to where it should be, a little restless, and never through your face
+  function fly(dt, t) {
+    const o = wisp; o.a += ((o.on ? 1 : 0) - o.a) * Math.min(1, dt * 2); if (o.a < 0.01 && !o.on) return; o.t += dt; const h = Math.min(dt, 0.05), k = 9, c = 5.4, tx = o.tx + Math.sin(o.t * 1.3) * 0.35, ty = o.ty + Math.sin(o.t * 2.1) * 0.22, tz = o.tz + Math.cos(o.t * 1.1) * 0.35;
+    o.vx += ((tx - o.x) * k - o.vx * c) * h; o.vy += ((ty - o.y) * k - o.vy * c) * h; o.vz += ((tz - o.z) * k - o.vz * c) * h; const v = Math.hypot(o.vx, o.vy, o.vz), m = v > 13 ? 13 / v : 1; o.x += o.vx * m * h; o.y += o.vy * m * h; o.z += o.vz * m * h;
+    if ((o.next -= dt) < 0) { o.next = 0.07; o.i = (o.i + 1) % TAIL; o.tail[o.i * 3] = o.x; o.tail[o.i * 3 + 1] = o.y; o.tail[o.i * 3 + 2] = o.z; }
+    dot(o.x, o.y, o.z, warm, o.a * (1 + 0.2 * Math.sin(o.t * 5)), 0.95); dot(o.x, o.y, o.z, cool, o.a * 0.5, 0.42);
+    for (let j = 1; j < TAIL; j++) { const q = (o.i - j + TAIL) % TAIL; dot(o.tail[q * 3], o.tail[q * 3 + 1], o.tail[q * 3 + 2], warm, o.a * 0.36 * (1 - j / TAIL) ** 1.6, 0.3); }
+  }
+  return {
+    update, things,
+    set(found) { got = { ...found }; },                         // ids you have already
+    near(me, r = 1.5) { let b = null, m = r * r; for (const o of things) { const f = o.f; if (o.took || got[f.id]) continue; const dx = f.x - me.x, dz = f.z - me.z, q = f.kind === 'chest' ? 2.1 : r, d = dx * dx + dz * dz; if (d < q * q && d < Math.max(m, q * q) && Math.abs(f.y - me.y) < 1.9) { b = o; m = d; } } return b; },
+    take(o) { o.took = o.f.kind === 'chest' ? 0.001 : 1; }, has: id => !!got[id], give(id) { got[id] = 1; }, // what you take is yours at once
+    beam(on, x, y, z, color) { B.on = !!on; if (on) { if (Math.abs(B.x - x) + Math.abs(B.z - z) > 3) B.a = 0; B.x = x; B.y = y; B.z = z; if (color) cm.uniforms.c.value.set(color); } },
+    wisp(on, x, y, z, from) { if (on && wisp.a < 0.02 && from) { wisp.x = from.x; wisp.y = from.y + 1.6; wisp.z = from.z; wisp.vx = wisp.vy = wisp.vz = 0; for (let j = 0; j < TAIL; j++) { wisp.tail[j * 3] = wisp.x; wisp.tail[j * 3 + 1] = wisp.y; wisp.tail[j * 3 + 2] = wisp.z; } } wisp.on = !!on; if (on) { wisp.tx = x; wisp.ty = y; wisp.tz = z; } }, get spark() { return wisp; },
+    dispose() { w.scene.remove(group); for (const k in by) by[k].C.dispose(); box1.dispose(); box2?.dispose(); for (const x of own) x.dispose(); },
+  };
+}
