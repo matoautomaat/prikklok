@@ -255,12 +255,13 @@ export async function createAlive({ w, C, look = w.look, at = null, audio = null
     });
 
     part('spoons', () => { // five porcelain spoons, hidden. Together they wake the old warrior
-      const l = YARD.spoons.map(([x, y, z], i) => { const q = yard(x, y, z); return { b: body('spoon', { x: q.x, y: q.y, z: q.z, s: 1.25, pitch: -1.1 }), i, y0: q.y, got: had('sp' + i), up: 0 }; }), W = yard(THINGS.warrior[0], 1.4, THINGS.warrior[1]); let ceremony = 0; if (had('spoons')) for (const o of l) o.got = true;
+      const l = YARD.spoons.map(([x, y, z], i) => { const q = yard(x, y, z); return { b: body('spoon', { x: q.x, y: q.y, z: q.z, s: 1.25, pitch: -1.1 }), i, y0: q.y, got: had('sp' + i), up: 0 }; }), W = yard(THINGS.warrior[0], 1.4, THINGS.warrior[1]); let ceremony = 0, met = false; const greet = lamps => { try { const inn = resto?.()?.part?.('inn'); inn?.bow?.(); if (lamps) inn?.glow?.(); } catch { /* then without */ } }; if (had('spoons')) for (const o of l) o.got = true;
       return { l, tick() { for (const o of l) show(o.b, !o.got && to(o.b.x, o.b.z) < 26 || o.up > 0); }, update(dt) {
         for (const o of l) { const b = o.b; if (!b.on) continue; if (o.up > 0) { o.up -= dt; const k = 1 - o.up / 1.4, e = ease(clamp(k)); b.x = o.sx + (me.x - o.sx) * e; b.z = o.sz + (me.z - o.sz) * e; b.y = o.y0 + 1.8 * Math.sin(k * Math.PI * 0.8); b.yaw += dt * 14; b.s = 1.25 * (1 - 0.7 * k); F.put(GLOW, b.x, b.y, b.z, 0.8, BLUE, 0.8 * (1 - k)); put(b); if (o.up <= 0) show(b, false); continue; }
           b.yaw = T * 0.9 + o.i; b.y = o.y0 + 0.05 * Math.sin(T * 1.6 + o.i); put(b); F.put(GLOW, b.x, b.y, b.z, 0.42, BLUE, 0.35 + 0.15 * Math.sin(T * 2.4 + o.i)); F.put(SHADOW, b.x, o.y0 - 0.45, b.z, 0.14, DARK, 0.25);
           if (to(b.x, b.z) < 1.05 && Math.abs(me.y + 0.7 - b.y) < 1.3) { o.got = true; o.up = 1.4; o.sx = b.x; o.sz = b.z; save?.tell('al.sp' + o.i); const n = l.filter(q => q.got).length; sound('gem'); note(n - 1, 'bl'); if (n < l.length) { const line = say('al.spoon', { n, m: l.length }); if (line) ui?.say?.(line, { icon: 'check' }); } else ceremony = 1.6; } }
-        if (ceremony > 0 && (ceremony -= dt) <= 0) { sound('gong'); try { const inn = resto?.()?.part?.('inn'); inn?.bow?.(); inn?.glow?.(); } catch { /* then without */ } found('spoons', me.x, me.y + 1.8, me.z); for (const [dx, dz] of [[0, 0], [1.4, -1.6], [-2.4, -1.4], [-4.6, -1.6]]) fx?.burst?.('glow', W.x + dx, W.y + 0.9, W.z + dz, { scale: 1.6 }); fx?.burst?.('fireflies', W.x, W.y + 0.4, W.z, { n: 14 }); }
+        const w_ = Math.hypot(me.x - W.x, me.z - W.z); if (w_ > 9) met = false; else if (w_ < 4 && !met && had('spoons')) { met = true; greet(false); } // from then on he bows whenever you come to him
+        if (ceremony > 0 && (ceremony -= dt) <= 0) { sound('gong'); greet(true); found('spoons', me.x, me.y + 1.8, me.z); for (const [dx, dz] of [[0, 0], [1.4, -1.6], [-2.4, -1.4], [-4.6, -1.6]]) fx?.burst?.('glow', W.x + dx, W.y + 0.9, W.z + dz, { scale: 1.6 }); fx?.burst?.('fireflies', W.x, W.y + 0.4, W.z, { n: 14 }); }
       } };
     });
   }

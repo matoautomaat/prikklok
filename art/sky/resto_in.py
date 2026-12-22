@@ -200,7 +200,7 @@ def chair(p, arms):                                             # cream leather,
 chair(pile('chair'), 0); chair(pile('armchair'), 1); n0 = pile('napkin'); box(n0, (0, .008, 0), (.052, .009, .105), 'white', faces='xXYzZ', rs={'Y': 'napkin'}); box(n0, (.006, .022, .002), (.044, .006, .103), 'white', faces='xXYzZ', rs={'Y': 'napkin'})
 SPOT = {} # which room every table is in
 ROOM = dict(front=fN, south=fS, veranda=fV, bar=fB); gl = pile('glass')
-def wineglass(x, y, z, s=1.): lathe(gl, [(.033*s, y+.003), (.005, y+.012), (.004, y+.105*s)], 6, (x, 0, z), 'glass', [.22, .3, .45]); lathe(gl, [(.004, y+.105*s), (.040*s, y+.155*s), (.031*s, y+.23*s)], 9, (x, 0, z), 'glass', [.5, .32, .8])
+def wineglass(x, y, z, s=1.): lathe(gl, [(.033*s, y+.003), (.005, y+.012), (.004, y+.105*s)], 5, (x, 0, z), 'glass', [.22, .3, .45]); lathe(gl, [(.004, y+.105*s), (.040*s, y+.155*s), (.031*s, y+.23*s)], 8, (x, 0, z), 'glass', [.5, .32, .8])
 def cruet(p, x, z, yaw, y=TOP):                                 # blue and white: a scalloped dish with oil, vinegar, salt and pepper, and a small glass with green
     M = turn(yaw); q = lambda a, b: (x+(M@A3(a, 0, b))[0], 0, z+(M@A3(a, 0, b))[2]); lathe(p, [(.05, y+.002), (.088, y+.017), (0, y+.009)], 9, q(0, 0), 'porcelain', shiny(.6), squash=(1.25, .8), M=M)
     for a, h, c in ((-.045, .085, 'porcelain'), (.0, .098, 'porcelain'), (.045, .08, 'blue')): lathe(p, [(.017, y+.012), (.022, y+.032), (.012, y+h*.72), (0, y+h)], 5, q(a, 0), 'porcelain', shiny(.6)); lathe(p, [(.014, y+h*.70), (.0, y+h*1.03)], 5, q(a, 0), c, shiny(.6))
@@ -263,7 +263,7 @@ for i in range(5):
     if i < 4: # bottles, and a thin steel rail before them
         for k in range(7 if i else 5): b_ = int(rng.integers(8)); h = rng.uniform(.24, .33); w = .036*rng.uniform(.85, 1.2); lathe(fB, [(w, cy0), (w, cy0+h*.58), (w*.42, cy0+h*.72), (w*.38, cy0+h), (0, cy0+h)], 6, (cx+.13+rng.uniform(-.04, .05), 0, zz+.13+k*(.86/(7 if i else 5))), 'bottle', shiny(.9), s=(b_/8+.004, (b_+1)/8-.004), v=[0, .52, .66, .98, 1], start=-1.2)
         tube(fB, [(cx+.30, cy0+.10, zz), (cx+.30, cy0+.10, zz+(bz1-bz0)/4)], .005, 3, 'steel', shiny(.9))
-for i in range(26): zz = bz0+.25+i*(bz1-bz0-.5)/25; [lathe(gl, [(.030*1.1, yy), (.041*1.1, yy+.05), (.033*1.1, yy+.09), (.005, yy+.11), (.005, yy+.19), (.033, yy+.20)], 5, (cx+dx, 0, zz), 'glass', [.8, .4, .35, .4, .5, .6]) for dx, yy in ((.22, cy0-.235),)] # hanging glasses
+for i in range(24): zz, yy = bz0+.25+i*(bz1-bz0-.5)/23, cy0-.235; lathe(gl, [(.033, yy), (.045, yy+.06), (.005, yy+.11), (.005, yy+.19), (.033, yy+.20)], 5, (cx+.22, 0, zz), 'glass', [.8, .38, .4, .5, .6]) # hanging glasses
 for yy in (F+1.15, F+1.42): # shelves at the back with cups and bottles
     box(fB, (-11.43, yy, mz), (.10, .012, hz_-.1), 'wood', shiny(.5), faces='XYy')
     for i in range(16): zz = bz0+.3+i*(bz1-bz0-.6)/15; k = (i*5+int(yy*10)) % 8; lathe(fB, [(.032, yy+.012), (.034, yy+.12), (.014, yy+.17), (.013, yy+.22), (0, yy+.22)], 5, (-11.43, 0, zz), 'bottle', shiny(.9), s=(k/8+.004, (k+1)/8-.004), v=[0, .52, .66, .98, 1]) if i % 3 else lathe(fB, [(.03, yy+.012), (.045, yy+.07), (0, yy+.05)], 6, (-11.43, 0, zz), 'porcelain', shiny(.6))
@@ -437,6 +437,11 @@ for i in range(5): # spring rolls, two on top; salad and a little bowl of red sa
 lathe(pile('plate_rolls'), [(.016, .010), (.026, .030), (.023, .029), (.0, .024)], 10, (.072, 0, .020), 'porcelain', shiny(.6)); lathe(pile('food_rolls'), [(.022, .0275), (0, .028)], 10, (.072, 0, .020), 'red', shiny(1))
 for i in range(6): a = i*1.05; bit('rolls', (.070+.016*np.sin(a), .017, -.044+.014*np.cos(a)), (.014, .008, .010), ['dkgreen', 'stem', 'stem', 'orange', 'dkgreen', 'tomato'][i], yaw=a, e=2.2)
 p = pile('plate_drink'); lathe(p, [(.028, 0), (.030, .004), (.034, .135), (.032, .136)], 12, (0, 0, 0), 'ice', [shiny(1), shiny(1), shiny(1), glow(.3)]); lathe(pile('food_drink'), [(.0295, .006), (.0345, .112), (0, .113)], 12, (0, 0, 0), 'orange', [glow(.10), glow(.22), glow(.18)]); tube(p, [(.008, .02, 0), (.022, .19, -.01), (.036, .205, -.012)], .0032, 4, 'red', shiny(.6)); lathe(p, [(0, -.003), (.024, -.002), (.024, .002), (0, .003)], 12, (.034, .137, 0), 'gold', shiny(.5), M=np.array([[0, 1, 0], [1, 0, 0], [0, 0, 1.]])@turn(0)); bit('drink', (-.008, .115, .008), (.011, .009, .010), 'ice', e=4)
+
+# the same dishes with few triangles, for tables further away
+def far(k, tex, r=.135, h=.03, bowl=0, y=.009, rr=.092): p = pile('far_'+k); lathe(p, [(r*.5, 0), (r, bowl), (r*.9, bowl*.7)] if bowl else [(r*.6, 0), (r, .02), (0, .008)], 9, (0, 0, 0), 'yellow' if k == 'dumplings' else 'porcelain' if bowl else 'plate', shiny(.6), plan=None if bowl else 2*r); heap(k, rr, h, y, tex, n=8, rings=2, rough=.1, p=p)
+far('noodles', 'noodle', h=.04); far('curry', 'curry', .105, .014, .055, .036); far('rice', 'rice', h=.048); far('babi', 'babi'); far('scampi', 'wok', h=.035); far('dumplings', part('crisp', 0, .52, 1, .98), .10, .02, .044, .03); far('soup', 'broth', .09, .004, .068, .048, .08); far('duck', 'duck'); far('rolls', 'crisp', h=.035)
+p = pile('far_drink'); lathe(p, [(.028, 0), (.0335, .112), (0, .113)], 6, (0, 0, 0), 'orange', glow(.15)); lathe(p, [(.0335, .112), (.034, .136)], 6, (0, 0, 0), 'ice', shiny(1))
 
 # ------------------------------------------------------------------ the light: from every point rays go out; what reaches a window sees daylight
 ROOMS_ = [k for k in piles if k.startswith(('room_', 'floor', 'ceil'))]; parts = {k: v.done() for k, v in piles.items()}

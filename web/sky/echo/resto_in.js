@@ -109,14 +109,14 @@ export async function createRestoIn({ w, look, garden = null }) {
   }
 
   // ------------------------------------------------------------ what stands on the tables: one mesh, made again when something changes
-  const parts = {}; for (const n in geo) if (/^(plate_|food_|napkin)/.test(n)) { const g = geo[n], p = g.attributes.position, a = g.attributes.normal, u = g.attributes.uv, l = g.attributes.aL, q = parts[n] = { n: p.count, P: new Float32Array(p.count * 3), N: new Float32Array(p.count * 3), U: new Float32Array(p.count * 2), L: new Float32Array(p.count * 4), I: Uint16Array.from(g.index.array) }; for (let i = 0; i < p.count; i++) { q.P.set([p.getX(i) * SMALL, p.getY(i) * SMALL, p.getZ(i) * SMALL], i * 3); q.N.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3); q.U.set([u.getX(i), u.getY(i)], i * 2); q.L.set([l.getX(i), l.getY(i), l.getZ(i), l.getW(i)], i * 4); } }
+  const parts = {}; for (const n in geo) if (/^(plate_|food_|far_|napkin)/.test(n)) { const g = geo[n], p = g.attributes.position, a = g.attributes.normal, u = g.attributes.uv, l = g.attributes.aL, q = parts[n] = { n: p.count, P: new Float32Array(p.count * 3), N: new Float32Array(p.count * 3), U: new Float32Array(p.count * 2), L: new Float32Array(p.count * 4), I: Uint16Array.from(g.index.array) }; for (let i = 0; i < p.count; i++) { q.P.set([p.getX(i) * SMALL, p.getY(i) * SMALL, p.getZ(i) * SMALL], i * 3); q.N.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3); q.U.set([u.getX(i), u.getY(i)], i * 2); q.L.set([l.getX(i), l.getY(i), l.getZ(i), l.getW(i)], i * 4); } }
   const spots = new Map(), served = new Map(); // where a plate stands: the middle of the place mat
   function spot(s, day = 1, lamp = 0.35) { const [t] = String(s.table || '').split('.'), T = TABLES.find(q => q[0] === t), K = T && KINDS[T[5]], d = K ? (K.r ? Math.hypot(s.x - T[2], s.z - T[3]) - K.r : 0.72 - K.hz) + 0.195 : 0.5; return { x: s.x + Math.sin(s.yaw) * d, y: s.y + TABLE_H + 0.006, z: s.z + Math.cos(s.yaw) * d, yaw: s.yaw + Math.PI, day, lamp, room: !!T }; }
   SEATS.forEach((s, i) => spots.set(s.id, spot(s, info.seats[i]?.[4], info.seats[i]?.[5])));
-  const table = new THREE.Mesh(new THREE.BufferGeometry(), dish); table.name = 'dishes'; table.frustumCulled = false; group.add(table); let stale = true, roomV = 0, roomI = 0;
+  const table = new THREE.Mesh(new THREE.BufferGeometry(), dish); table.name = 'dishes'; table.frustumCulled = false; group.add(table); let stale = true, roomV = 0, roomI = 0; const eye = new THREE.Vector3(), here = new THREE.Vector3();
   function lay() {
     stale = false; const list = []; let nv = 0, ni = 0; const put = (n, s, k = 1, a = 0) => { const q = parts[n]; if (q) { list.push([q, s, k, a]); nv += q.n; ni += q.I.length; } };
-    for (const [id, s] of spots) { const f = served.get(id); if (!f) { if (s.room) put('napkin', s, 1, 0.06); continue; } put('plate_' + f[0], s); if (f[1] > 0.03) put('food_' + f[0], s, 0.45 + 0.55 * f[1]); }
+    for (const [id, s] of spots) { const f = served.get(id); if (!f) { if (s.room) put('napkin', s, 1, 0.06); continue; } if (Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) > 6.5) { put('far_' + f[0], s); continue; } put('plate_' + f[0], s); if (f[1] > 0.03) put('food_' + f[0], s, 0.45 + 0.55 * f[1]); }
     let g = table.geometry; if (nv > roomV || ni > roomI) { g.dispose(); g = table.geometry = new THREE.BufferGeometry(); roomV = Math.ceil(nv * 1.3); roomI = Math.ceil(ni * 1.3); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(roomV * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(roomV * 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(roomV * 2), 2, true)); g.setAttribute('aL', new THREE.BufferAttribute(new Uint8Array(roomV * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(roomV > 65535 ? new Uint32Array(roomI) : new Uint16Array(roomI), 1)); }
     const { position: { array: A }, normal: { array: B }, uv: { array: C }, aL: { array: L } } = g.attributes, X = g.index.array; let v = 0, i = 0;
     for (const [q, s, k, a] of list) {
@@ -134,10 +134,11 @@ export async function createRestoIn({ w, look, garden = null }) {
   // ------------------------------------------------------------ day and evening
   let on = true, lit = -1, bowT = 0, glowT = 0, swell = 0; const mix = (o, a, b, k) => o.value.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
   function update(dt, cam, night = 0) {
-    if (!on) return; if (stale) lay(); if (bowT > 0) { bowT = Math.max(0, bowT - dt); U.uBow.value = Math.sin(Math.PI * bowT / 3.2) ** 0.8; }
+    if (!on) return; group.updateWorldMatrix(true, false); U.uSite.value.copy(group.matrixWorld).invert();
+    if (cam && served.size && here.copy(cam.position).applyMatrix4(U.uSite.value).distanceToSquared(eye) > 2) { eye.copy(here); stale = true; } // near dishes in full, further ones simple
+    if (stale) lay(); if (bowT > 0) { bowT = Math.max(0, bowT - dt); U.uBow.value = Math.sin(Math.PI * bowT / 3.2) ** 0.8; }
     const s = glowT > 0 ? Math.min(1, (60 - glowT) / 2, glowT / 6) : 0; glowT = Math.max(0, glowT - dt);
     if (Math.abs(night - lit) > 0.004 || Math.abs(s - swell) > 0.01) { lit = night; swell = s; mix(U.uAmb, [0.50, 0.49, 0.48], [0.15, 0.13, 0.15], night); mix(U.uDay, [0.88, 0.86, 0.80], [0.03, 0.04, 0.09], night); mix(U.uLamp, [0.54, 0.43, 0.27], [1.02, 0.74, 0.44], night); mix(U.uWin, [1.5, 1.6, 1.7], [0.05, 0.08, 0.16], night); mix(U.uBulb, [0.7, 0.52, 0.28], [1.7, 1.15, 0.55], night); U.uGlow.value.set(0.75 + 0.75 * night, 0.7 + 0.8 * night).multiplyScalar(1 + 0.5 * s); U.uLamp.value.multiplyScalar(1 + 0.7 * s); U.uBulb.value.multiplyScalar(1 + s); }
-    group.updateWorldMatrix(true, false); U.uSite.value.copy(group.matrixWorld).invert();
   }
   update(0, w?.camera, look.U?.night?.value || 0);
   return {

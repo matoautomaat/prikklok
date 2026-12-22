@@ -149,17 +149,17 @@ export async function createBodies(look, recipes) {
 
   // ---------------------------------------------------------------- once a picture: who is seen, who is near, and only then the sums
   let dirty = true, key = '';
-  const NEAR = look.tier === 'high' ? 9 : look.tier === 'low' ? 3.5 : 6, MOST = look.tier === 'high' ? 6 : look.tier === 'low' ? 2 : 4, order = [...all];
+  const NEAR = look.tier === 'high' ? 9 : look.tier === 'low' ? 3.5 : 6, MOST = look.tier === 'high' ? 6 : look.tier === 'low' ? 2 : 4, DARK = look.tier === 'low' ? 4 : 6, order = [...all]; // DARK: so many of the nearest throw a shadow
   function update(dt, eye, seen, cast = true) {
     for (const P of all) {
       const d = hypot(P.x - eye.x, P.y + 1 - eye.y, P.z - eye.z); P.d = d; P.seen = P.on && d > 0.6 && seen(P.x, P.y + 0.85, P.z, 1.25); P.breath += dt * 1.5; P.blink -= dt; P.g[G.eyes] = P.blink < 0.13 ? 0.05 : P.wide || 1; if (P.blink < 0) P.blink = 1.8 + ((P.i * 7 + floor(P.breath * 13)) % 17) * 0.22;
       if (!P.on) continue; P.age += dt; const every = !P.seen ? 0.25 : d > 24 ? 0.1 : d > 14 ? 0.05 : 0; if (P.age >= every) { pose(P, min(P.age, 0.12)); P.age = 0; } // who is not seen moves on slowly, so the shadow and the first picture are right
     }
-    order.sort((a, b) => a.d - b.d); let n = 0, k = ''; for (const P of order) { P.close = P.seen && P.d < NEAR + (P.close ? 0.8 : 0) && n < MOST ? (n++, true) : false; } for (const P of order) if (P.close) k += P.i + ','; for (const P of all) k += !P.seen ? (P.on && P.d < 24 ? '-' : '.') : P.close ? 'n' : 'f'; if (k !== key || dirty) { key = k; dirty = false; choose(cast); }
+    order.sort((a, b) => a.d - b.d); let n = 0, m = 0, k = ''; for (const P of order) { P.dark = cast && P.on && P.d < 13 + (P.dark ? 1 : 0) && m < DARK ? (m++, true) : false; P.close = P.seen && P.d < NEAR + (P.close ? 0.8 : 0) && n < MOST ? (n++, true) : false; } for (const P of order) if (P.close) k += P.i + ','; for (const P of all) k += (!P.seen ? '.' : P.close ? 'n' : 'f') + (P.dark ? 's' : ''); if (k !== key || dirty) { key = k; dirty = false; choose(); }
   }
-  function choose(cast) {
+  function choose() {
     const a = geo.index.array, b = low.index.array; let n = 0, m = 0, l = 0; const add = r => { a.set(idx.subarray(r[0], r[0] + r[1]), n); n += r[1]; };
-    for (const P of all) { if (P.seen) { add(P.close ? P.full : P.light); for (const t of P.has) if (P.d < 16 || t === 'tray' || t === 'plate') add(P.things[t][P.close ? 0 : 1]); } if (cast && P.on && P.d < 24) { b.set(idx.subarray(P.light[0], P.light[0] + P.light[1]), m); m += P.light[1]; } }
+    for (const P of all) { if (P.seen) { add(P.close ? P.full : P.light); for (const t of P.has) if (P.d < 16 || t === 'tray' || t === 'plate') add(P.things[t][P.close ? 0 : 1]); } if (P.dark) { b.set(idx.subarray(P.light[0], P.light[0] + P.light[1]), m); m += P.light[1]; } }
     if (line) { for (const P of order) if (P.close && P.d < 5 && l + P.full[1] <= edge.index.count) { edge.index.array.set(idx.subarray(P.full[0], P.full[0] + P.full[1]), l); l += P.full[1]; } edge.setDrawRange(0, l); edge.index.needsUpdate = l > 0; if (look.tier !== 'low') line.visible = l > 0; }
     geo.setDrawRange(0, n); geo.index.needsUpdate = true; mesh.visible = n > 0; low.setDrawRange(0, m); low.index.needsUpdate = true; dark.count = m; B.tris = (n + l) / 3; B.shade = m / 3;
   }

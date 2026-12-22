@@ -1,4 +1,6 @@
-"""Xin, step 1: the raw shape made after his turnaround -> clean arrays, what every point is made of, and three parts (head,
+"""Xin has a road of his own, shorter than that of people.py (his raw shape came with a colour for every cloth). In a work folder with
+kit.so and qem.so (people.py makes them), PYTHONPATH=people_parts:   xin_face, xin_raw <raw.glb>, xin_body, xin_paint bake, xin_skin, xin_paint out
+Step 1: the raw shape made after his turnaround -> clean arrays, what every point is made of, and three parts (head,
 hair, body) in the pose of the skeleton.   python xin_raw.py <raw.glb> [turns]   (in the work folder, with kit.so and qem.so)"""
 import sys, io, json, struct
 from warp import *; import warp

@@ -1,0 +1,3 @@
+const U = async (f, ms = 20000) => { const t = performance.now(); while (performance.now() - t < ms) { if (f()) return true; await nap(80); } return false; };
+S(-16, 14.4, 0); L(-12.4, 1.5, 12.6, -15.4, .3, 17, 52); await nap(2500); const r = g.w.renderer.info, D = a.part('drums').l[0].b, R = { tier: g.w.look.tier, bad: a.parts.filter(p => p.bad).map(p => p.name), solid: !!g.C.near(D.x, D.z).find(s => s.kind === 'cyl' && Math.abs(s.r - .43) < .02), calls: r.render.calls, tri: r.render.triangles, geo: r.memory.geometries, tex: r.memory.textures }; window.R = R; return R;@@
+const r = g.w.renderer.info; a.dispose(); await nap(1500); return { geo: r.memory.geometries, tex: r.memory.textures, left: !!g.w.scene.getObjectByName('alive') };
