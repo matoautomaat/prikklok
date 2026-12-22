@@ -120,7 +120,7 @@ export async function createBodies(look, recipes) {
     // the face: eyes that close, happy eyes, a smile or an open mouth
     const joy = k[G.joy] > 0.5, open = k[G.talk], lid = joy ? 0 : clamp(k[G.eyes], 0.06, 1.1); const on = (n, sx, sy) => { const b = I[n], a = REST[b], p = REST[I.head], r = R[I.head], x = (a[0] - p[0]) * HB, y = (a[1] - p[1] + (n === 'brow' ? k[G.brow] * 0.01 : 0)) * HB, z = (a[2] - p[2]) * HB; O[0] = X[I.head][0] + r[0] * x + r[3] * y + r[6] * z; O[1] = X[I.head][1] + r[1] * x + r[4] * y + r[7] * z; O[2] = X[I.head][2] + r[2] * x + r[5] * y + r[8] * z; write(P, b, r, O, HB * sx, HB * sy, HB * (sy ? 1 : 0)); };
     on('eyes', joy ? 0 : 1, joy ? 0 : lid); on('joy', joy ? 1 : 0, joy ? 1 : 0); on('brow', 1, 1); const m = open > 0.12; on('talk', m ? 0.72 + open * 0.3 : 0, m ? 0.2 + open * 0.85 : 0); on('smile', m ? 0 : 1 + P.grin * 0.25, m ? 0 : 0.7 + P.grin * 0.9);
-    { const b = I.tail, a = child(b, I.head); a[0] += (HB - 1) * 0; turn(T2, 0, clamp(P.swayZ, -0.5, 0.6), P.swayX); mul(T3, R[I.head], T2); write(P, b, T3, a); } // a tail of hair hangs behind
+    { const b = I.tail, a = child(b, I.head), d = clamp((P.was - P.yaw) / max(dt, 0.004) * 0.12, -0.6, 0.6); P.was = P.yaw; P.sway += (d - P.sway) * min(1, dt * 5); turn(T2, 0, 0.05 * w1 + sin(ph * 2) * 0.10 * w1 - k[G.hp] * 0.7, P.sway + sin(ph) * 0.14 * w1); mul(T3, R[I.head], T2); write(P, b, T3, a); } // a tail of hair hangs behind
     // what is in the hands, or stands on the table
     for (const [b, h2, foot] of HOLD) { const at = P.stand[b]; if (at) { write1(P, I[b], at, foot); continue; } const H = I[h2]; write(P, I[b], R[H], child(I[b], H)); }
     if (P.stand.dish) { const at = P.stand.dish; flat(P, I.dish, Y1, at[0], at[1], at[2]); }
@@ -135,7 +135,7 @@ export async function createBodies(look, recipes) {
   }
 
   all.forEach((P, i) => {
-    const r = P.r; Object.assign(P, { x: 0, y: 0, z: 0, yaw: 0, co: 1, si: 0, size: r.size || 1, head: r.head || 1, seat: 0.46, g: new Float64Array(NG), c: new Float64Array(NG), v: new Float64Array(NG), quick: 1, pace: 0, phase: i, stride: 0.62, swing: [1, 1], breath: i * 1.7, blink: 1 + i * 0.37 % 3, feet: 0, knees: 0, tuck: 0, dangle: false, grin: 0.5, room: 0, swayX: 0, swayZ: 0, on: true, far: 0, mouth: [0, 1.26, 0.1], stand: {}, has: new Set(), seen: false, age: i * 0.013 });
+    const r = P.r; Object.assign(P, { x: 0, y: 0, z: 0, yaw: 0, co: 1, si: 0, size: r.size || 1, head: r.head || 1, seat: 0.46, g: new Float64Array(NG), c: new Float64Array(NG), v: new Float64Array(NG), quick: 1, pace: 0, phase: i, stride: 0.62, swing: [1, 1], breath: i * 1.7, blink: 1 + i * 0.37 % 3, feet: 0, knees: 0, tuck: 0, dangle: false, grin: 0.5, room: 0, was: 0, sway: 0, on: true, far: 0, mouth: [0, 1.26, 0.1], stand: {}, has: new Set(), seen: false, age: i * 0.013 });
     P.g[G.eyes] = 1;
     P.hand = (side, x, y, z, grip) => { const o = side === 'R' ? G.R : G.L, m = side === 'R' ? 1 : -1, q = GRIPS[grip] || GRIPS.hang, g = P.g; g[o] = x * m; g[o + 1] = y; g[o + 2] = z; for (let j = 0; j < 6; j++) g[o + 3 + j] = q[j] * (j % 3 ? 1 : m); g[side === 'R' ? G.fR : G.fL] = q[6]; }; // x: to the middle is plus, for both
     // the hand comes there with the point of what it holds: 0.125 from the fist, down out of the hand
