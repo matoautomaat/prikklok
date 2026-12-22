@@ -11,6 +11,7 @@ const SETS = { granite: 3.4, flag: 4.8, timber: 6.6, cloth: 4.6, jade: 4.6, ice:
 const BIG = ['granite', 'flag', 'timber']; // these fill the screen
 // which pictures a quality needs: colour, normal map, roughness
 const WANT = { low: () => 'c', medium: k => BIG.includes(k) ? 'cn' : 'c', high: () => 'cnr' };
+const ANISO = { low: 2, medium: 4 }; // sharp at flat angles, as far as the device can pay for it
 // what the weather does to a set: [uneven colour, moss, snow]
 const WEATHER = { granite: [0.7, 0.7, 0.75], flag: [0.7, 0.5, 0.65], rock: [0.8, 0.9, 0.8], timber: [0.8, 0.3, 0.6], oldwood: [0.8, 0.5, 0.75], walnut: [0.6, 0.2, 0.5], lacquer: [0.6, 0, 0.6], temple: [0.7, 0, 0.12],
   bamboo: [0.5, 0.2, 0.4], jade: [0.4, 0.35, 0.3], cloth: [0.55, 0, 0], carpet: [0.5, 0, 0.15], flour: [0.5, 0, 0], steel: [0.35, 0, 0], pin: [0.45, 0, 0], chop: [0.4, 0, 0], ice: [0.6, 0, 0.45], noodle: [0.35, 0, 0], weave: [0.5, 0, 0], belt: [0, 0, 0] };
@@ -65,7 +66,7 @@ export async function loadAssets(onProgress = () => {}, tier = 'high') {
   const one = (name, kind) => {
     const key = name + kind; if (busy.has(key)) return busy.get(key);
     const p = new Promise(res => tl.load(url(`./assets/tex/${name}_${kind}.webp`), t => {
-      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = 8;
+      t.wrapS = t.wrapT = THREE.RepeatWrapping; t.anisotropy = ANISO[tier] || 8;
       if (kind === 'c') t.colorSpace = THREE.SRGBColorSpace;
       (tex[name] ||= {})[kind] = t; tick(); res(t);
     }, undefined, () => { tick(); busy.delete(key); res(null); }));

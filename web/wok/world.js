@@ -33,9 +33,10 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.3, 900);
   scene.fog = new THREE.Fog('#C9DBE6', 70, 900); scene.background = new THREE.Color('#C9DBE6');
-  const A = await loadAssets(onProgress, quality); A.setLite(!!Q.lite);
-  const N = await loadNature(renderer); scene.fog.color = N.haze; // sky, ground and water; the fog and the sky share one colour
-  const fx = createFx(scene), chefs = createChefs(scene, A);
+  let got = 0, pics = 0; const bar = () => onProgress?.(got * 0.82 + Math.min(1, pics / 6) * 0.14);
+  const [A, N] = await Promise.all([loadAssets(v => { got = v; bar(); }, quality), loadNature(renderer, { onTick: () => { pics++; bar(); } })]);
+  A.setLite(!!Q.lite); scene.fog.color = N.haze; // sky, ground and water; the fog and the sky share one colour
+  const fx = createFx(scene), chefs = createChefs(scene, A); await chefs.ready;
 
   // ------------------------------------------------------------ light
   const sun = new THREE.DirectionalLight('#FFE3B4', 2.35), hemi = new THREE.HemisphereLight('#FFF1DC', '#8A9A78', 0.42);
