@@ -160,9 +160,9 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
     if (!B && parts.beasts) { await parts.beasts.load(c.species); own = parts.beasts.make(c.species, c.stage, { hue: c.hue }); w.scene.add(own.root); own.place(x, floorAt(C, x, z, p.y + 1), z, p.yaw + Math.PI); } face({ x, z });
     const done = store.do('grow', { id: c.id }); done.catch(() => {}); try { if (parts.rise) await parts.rise.play({ creature: c, B: B || own, x, y: floorAt(C, x, z, p.y + 1), z }); else await nap(900); const a = await done; ui.say(t('grow.is', { a: was, b: nameOf(a.creature, zh) }), { icon: 'grow', ms: 4600 }); audio.play?.('finish'); } finally { if (own) { w.scene.remove(own.root); parts.beasts.free(own); } }
   });
-  function pet(c, B, where) { face(B.root.position); X.pet = 1.5; if (where === 'home') guard('home', o => o.pet(c.id)); else B.do('happy'); audio.play?.('pick'); buzz(12); w.fx.burst?.('hearts', B.root.position.x, B.root.position.y + B.h, B.root.position.z); store.do('pet', { id: c.id }).then(a => { if (a.more) ui.say(t('hearts', { k: a.hearts }), { icon: 'heart' }); }).catch(() => {}); (G.pets ||= {})[c.id] = real; }
-  function feed(c) { if (store.state.bag.dumplings < 1) return ui.say(t('say.noFood'), { icon: 'dumpling' }); guard('home', o => o.feed(c.id)); audio.play?.('pick'); store.do('feed', { id: c.id, n: 1 }).then(a => ups(a.xp)).catch(refused); G.fed = c.id; }
-  async function open_(o) { lights.take(o); audio.play?.('gong'); buzz(24); w.fx.burst?.('coins', o.f.x, o.f.y + 0.6, o.f.z); gather([o.f.id]); }
+  function pet(c, B, where) { face(B.root.position); X.pet = 1.5; if (where === 'home') guard('home', o => o.pet(c.id)); else B.do('happy'); audio.play?.('pet'); buzz(12); w.fx.burst?.('hearts', B.root.position.x, B.root.position.y + B.h, B.root.position.z); store.do('pet', { id: c.id }).then(a => { if (a.more) ui.say(t('hearts', { k: a.hearts }), { icon: 'heart' }); }).catch(() => {}); (G.pets ||= {})[c.id] = real; }
+  function feed(c) { if (store.state.bag.dumplings < 1) return ui.say(t('say.noFood'), { icon: 'dumpling' }); guard('home', o => o.feed(c.id)); audio.play?.('eat'); store.do('feed', { id: c.id, n: 1 }).then(a => ups(a.xp)).catch(refused); G.fed = c.id; }
+  async function open_(o) { lights.take(o); audio.play?.('chest'); buzz(24); w.fx.burst?.('coins', o.f.x, o.f.y + 0.6, o.f.z); gather([o.f.id]); }
   let bagged = [], bagT = 0; const gather = ids => { store.do('gather', { ids }).then(a => { if (!a.found.length) for (const i of ids) lights.give(i); }).catch(() => {}); };
   const wonder = n => { face(n); n.use(); };
 
@@ -236,11 +236,11 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
   function frame(ms) {
     raf = win.requestAnimationFrame(frame); const dt = Math.min(0.1, Math.max(0.001, (ms - last) / 1000 || 0.016)); last = ms; if (doc.hidden || G.lost) return; real += dt; w.resize(); if (state === 'load') return; if (state !== 'book' && parts.faces?.busy) parts.faces.pump(); if (state === 'book') { parts.book.frame(dt, real); return; } pace.frame(dt);
     acc += Math.min(dt, 0.066); let n = 0; while (acc >= DT && n++ < 4) { step(); acc -= DT; } if (acc > DT) acc = DT; G.still = Math.hypot(p.vx, p.vz) < 0.4 && p.ground ? G.still + dt : 0;
-    if (play()) { help(dt); buttons(); if ((lookT -= dt) < 0) { lookT = 0.1; look(); pick(); } dream(dt); point(dt); if (bagged.length && (bagT -= dt) < 0) { gather(bagged); bagged = []; } } audio.flow?.(p, dt);
+    if (play()) { help(dt); buttons(); if ((lookT -= dt) < 0) { lookT = 0.1; look(); pick(); } dream(dt); point(dt); if (bagged.length && (bagT -= dt) < 0) { gather(bagged); bagged = []; } } audio.flow?.(p, dt, cam.yaw);
     if ((slowT -= dt) < 0) { slowT = 1.2; now_(); } draw(dt);
   }
   function pick() { // what lies on your way is yours
-    const o = lights.near(p, 1.5); if (!o || o.f.kind === 'chest') return; lights.take(o); audio.play?.(o.f.kind === 'shard' ? 'check' : 'gem'); buzz(12); w.fx.burst?.('sparkle', o.f.x, o.f.y + 0.7, o.f.z); bagged.push(o.f.id); bagT = 1; if (o.f.kind === 'crystal') G.wishT = 0;
+    const o = lights.near(p, 1.5); if (!o || o.f.kind === 'chest') return; lights.take(o); audio.play?.('find'); buzz(12); w.fx.burst?.('sparkle', o.f.x, o.f.y + 0.7, o.f.z); bagged.push(o.f.id); bagT = 1; if (o.f.kind === 'crystal') G.wishT = 0;
   }
   function now_() { // now and then: the hour, the weather, where you are, who is out there
     sky = skyAt(store.now()); w.look.time?.(sky); audio.sky?.(sky); around(); const a = C.areaAt?.(at.x, at.z); if (a && a !== G.area && p.ground) { const first = G.area; G.area = a; const n = C.zones.indexOf(a); audio.zone?.(n < 0 ? 0 : n % 4, a.key); if (!w.look.open) w.look.mood(a.mood); if (save.visit(a.key)) fresh.add(a.key); if (first && !parts.arrive) ui.place(areaName(a)); G.wishT = 0; }

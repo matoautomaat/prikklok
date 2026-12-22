@@ -282,9 +282,10 @@ export function createArrive({ W = null, C, w, cam, audio = null, fx = null, me,
     P.hit = true; title?.show(); sound('arrive', { zone: P.key, first: P.first }); if (P.still) return; far(); const m = P.mark || P.z && scout.marks(P.key)[0], o = eyeOf(K2, me.x, me.y + HEAD, me.z);
     P.land = P.face + wrap(Math.atan2(m.x - me.x, m.z - me.z) - me.yaw - P.face); flurry?.go(P.z, me.x, me.y + HEAD, me.z, o, P.first ? 1 : 0.8); fx?.burst?.(P.z.burst, me.x, me.y + 0.7, me.z, NONE); fx?.burst?.('ring', me.x, me.y, me.z, NONE);
   }
-  function finish() { if (!P.on) return; P.on = false; P.free = true; rest = REST; cam?.release?.(); if (!P.still) root?.classList?.remove('is-quiet'); if (!P.out) title?.close(300); }
+  let owed = false; const loud = () => { if (P.still) return; if (held) owed = true; else { owed = false; root?.classList?.remove('is-quiet'); } }; // what holds us has the screen now: the buttons wait for it
+  function finish() { if (!P.on) return; P.on = false; P.free = true; rest = REST; cam?.release?.(); loud(); if (!P.out) title?.close(300); }
   const NONE = { n: 12, scale: 1 };
-  function leave(ms, wait) { P.out = true; P.free = true; if (!P.still) root?.classList?.remove('is-quiet'); title?.close(ms, wait); }
+  function leave(ms, wait) { P.out = true; P.free = true; loud(); title?.close(ms, wait); }
   function skip() { if (!P.on || P.skip >= 0) return; if (P.still || P.t > P.T.out + P.T.home - SKIP) { if (!P.out) leave(300, 0); return; } P.skip = P.t; P.back = null; P.end = P.t + SKIP; if (P.out) { return; } if (!P.hit) title?.hide(); leave(320, 0); }
 
   // ---- have you come somewhere else?
@@ -324,7 +325,7 @@ export function createArrive({ W = null, C, w, cam, audio = null, fx = null, me,
       X.look = back > 0.2 ? eyes : null; X.face = !P.hit && t > T.in * 0.4 && t < T.in ? 'happy' : undefined;
     },
     play(key, { first = false, still = false } = {}) { return start(key, first, still); },
-    skip, hold(on) { held = !!on; if (on) { if (P.on) skip(); } else rest = Math.max(rest, 0.8); },
+    skip, hold(on) { held = !!on; if (on) { if (P.on) skip(); } else { rest = Math.max(rest, 0.8); if (owed) loud(); } },
     dispose() { finish(); root?.removeEventListener?.('pointerdown', tap, { capture: true }); win.removeEventListener?.('keydown', tap); title?.dispose(); flurry?.dispose(); },
   };
 }

@@ -273,7 +273,7 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
     later(1.75, () => { for (const a of team(1)) later(a.i * 0.12, () => greet(a)); });
     later(2.65, () => { for (const a of list) { front(a); call(a, 'mood', 'keen'); } phase = 'fight'; hum(0.8); say('go', { vol: 0.35 }); hud?.ready(true); });
   }
-  const greet = a => { act(a, 'call'); call(a, 'mood', 'happy'); const m = mid(a, 1.1); P.dot(D.ring, m[0], m[1], m[2], 0, 0, 0, 0.4, 0.05, a.hue); say('emote', { vol: 0.2, pan: pan(a), pitch: 1.3 - a.h * 0.35 }); };
+  const greet = a => { act(a, 'call'); call(a, 'mood', 'happy'); const m = mid(a, 1.1); P.dot(D.ring, m[0], m[1], m[2], 0, 0, 0, 0.4, 0.05, a.hue); say('call', { vol: 0.5, pan: pan(a), species: a.c.species, stage: a.c.stage }); };
 
   // ------------------------------------------------------------ a warm ending: who won jumps for joy, who sits there dizzy gets a dumpling, and all greet
   function ending(short = false) {

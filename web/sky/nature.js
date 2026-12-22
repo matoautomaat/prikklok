@@ -3,6 +3,7 @@
 // The models and the painted pictures come from art/sky/nature.py. Nothing here
 // decides anything about the game, and nothing is made while you play.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+import { Field, chop, boxOf } from './herd.js';
 import { loadPack } from './look.js';
 
 export const NATURE = ['tree_round', 'tree_gold', 'tree_maple', 'bamboo', 'bush', 'rock_a', 'rock_b', 'rock_c', 'reeds', 'flowers', 'lotus_small', 'islet_far'];
@@ -68,7 +69,7 @@ export async function createNature(look) {
     if (p.clear) { m.transparent = true; m.depthWrite = false; } if (p.set) Object.assign(m, p.set);
     m.onBeforeCompile = (s, r) => {
       Object.assign(s.uniforms, N); const v = s.vertexShader, f = s.fragmentShader;
-      s.vertexShader = v.replace('#include <common>', `#include <common>\n${COMMON} varying vec3 nV, nM; varying vec3 nP, nN;\n${p.head || ''}`)
+      s.vertexShader = v.replace('#include <batching_vertex>', '#ifdef USE_BATCHING\n mat4 batchingMatrix = mat4(1.0); // a field lies where it was made\n#endif').replace('#include <common>', `#include <common>\n${COMMON} varying vec3 nV, nM; varying vec3 nP, nN;\n${p.head || ''}`)
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (p.normal || '')).replace('#include <begin_vertex>', `#include <begin_vertex>\n${p.vertex || ''}\n${PLACE}`);
       s.fragmentShader = f.replace('#include <common>', `#include <common>\n${COMMON}${FRAGS}${p.fragHead || ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${p.see ? 'nClear();' : ''}\n${p.colour || ''}`)
@@ -126,8 +127,8 @@ export async function createNature(look) {
   // Yellow and red leaves never turn brown in the shade. far: the light models of a whole piece of the garden in one mesh; aO: middle of
   // the plant, and how near you must be before the good model takes over.
   const GONE = 'if (distance(cameraPosition, aO.xyz) < aO.w * nLod) transformed = aO.xyz;';
-  const leaf = far => dress(far ? 'leaffar' : 'leaf', { map: atlas, color: '#ffffff', vertexColors: true, kind: 'leaf', side: THREE.DoubleSide, alphaTest: 0.42 }, { shade: [1.0, 1.06, 0.80], head: SWAY + (far ? 'attribute vec4 aO;' : ''), vertex: LEAF + (far ? GONE : ''), see: !far, normal: BALL, colour: 'diffuseColor.rgb *= 1.594; { float gk = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 4.0, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.26, 0.84, 1.10), gk); } /* olive, not lime: the green of the drawings */',
-    glow: 'totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.09, 0.11, 0.12), vec3(0.48, 0.24, 0.05), smoothstep(0.0, 0.30, diffuseColor.r - diffuseColor.g * 0.80));' });
+  const leaf = (far, still) => dress(far ? 'leaffar' : 'leaf', { map: atlas, color: '#ffffff', vertexColors: true, kind: 'leaf', side: THREE.DoubleSide, alphaTest: 0.42 }, { shade: [1.0, 1.06, 0.80], head: SWAY + (far ? 'attribute vec4 aO;' : ''), vertex: LEAF + (far ? GONE : ''), see: !far, normal: BALL, colour: 'diffuseColor.rgb *= 1.594; { float gk = clamp((diffuseColor.g - max(diffuseColor.r, diffuseColor.b)) * 4.0, 0.0, 1.0); diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * vec3(1.26, 0.84, 1.10), gk); } /* olive, not lime: the green of the drawings */',
+    glow: 'totalEmissiveRadiance += diffuseColor.rgb * mix(vec3(0.09, 0.11, 0.12), vec3(0.48, 0.24, 0.05), smoothstep(0.0, 0.30, diffuseColor.r - diffuseColor.g * 0.80));' }, far ? 'leaffar' : still ? 'leafstill' : 'leaf');
   const leafDepth = () => { if (made.has('leafDepth')) return made.get('leafDepth'); const m = new THREE.MeshDepthMaterial({ depthPacking: THREE.RGBADepthPacking, map: atlas, alphaTest: 0.42, side: THREE.DoubleSide });
     m.onBeforeCompile = s => { Object.assign(s.uniforms, N); s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\n${COMMON}${SWAY}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n' + LEAF); }; m.customProgramCacheKey = () => 'natureLeafDepth'; made.set('leafDepth', m); return m; };
   // Painted rock, laid on from the sides; moss where it looks up. The colour of the corners is light and dark from the model.
@@ -193,14 +194,14 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   const rough = new Map(), dist = (s, x, z) => { const f = rough.get(s), u = (x - f.ox) / f.F, v = (z - f.oz) / f.F, i = Math.floor(u), j = Math.floor(v); if (i < 0 || j < 0 || i >= f.W - 1 || j >= f.nz) return s.sd(x, z); const a = u - i, b = v - j, k = j * f.W + i, d = (f.sdv[k] * (1 - a) + f.sdv[k + 1] * a) * (1 - b) + (f.sdv[k + f.W] * (1 - a) + f.sdv[k + f.W + 1] * a) * b; return Math.abs(d) < 0.8 ? s.sd(x, z) : d; };
 
   // The ground of an island: big triangles where it is flat, small ones on hills and along the edge.
-  function topOf(s) {
-    const F = T.rim, ROOT = 8, nx = Math.ceil((s.x1 - s.x0) / (F * ROOT)) * ROOT + 2 * ROOT, nz = Math.ceil((s.z1 - s.z0) / (F * ROOT)) * ROOT + 2 * ROOT, ox = (s.x0 + s.x1) / 2 - nx * F / 2, oz = (s.z0 + s.z1) / 2 - nz * F / 2;
+  function topOf(s, F = T.rim, bend = 0.024, far = false) {
+    const ROOT = 8, nx = Math.ceil((s.x1 - s.x0) / (F * ROOT)) * ROOT + 2 * ROOT, nz = Math.ceil((s.z1 - s.z0) / (F * ROOT)) * ROOT + 2 * ROOT, ox = (s.x0 + s.x1) / 2 - nx * F / 2, oz = (s.z0 + s.z1) / 2 - nz * F / 2;
     const size = new Uint8Array(nx * nz), X = i => ox + i * F, Z = j => oz + j * F, W = nx + 1, tops = new Float32Array(W * (nz + 1)).fill(NaN), H = (i, j) => { const k = j * W + i; let v = tops[k]; if (v !== v) v = tops[k] = s.top(X(i), Z(j)); return v; };
     const sdv = new Float32Array(W * (nz + 1)); for (let j = 0; j <= nz; j++) for (let i = 0; i <= nx; i++) sdv[j * W + i] = s.sd(X(i), Z(j));
     const mark = (i, j, n) => { for (let b = 0; b < n; b++) for (let a = 0; a < n; a++) size[(j + b) * nx + i + a] = n; };
     const cut = (i, j, n) => { // may this square stay whole?
       if (n > 1) { let lo = 1e9, hi = -1e9; for (let b = 0; b <= n; b++) for (let a = 0; a <= n; a++) { const v = sdv[(j + b) * W + i + a]; if (v < lo) lo = v; if (v > hi) hi = v; }
-        let split = hi > -0.35 && lo < 0.35; if (!split && lo < 0) { const a = H(i, j), b = H(i + n, j), c = H(i, j + n), d = H(i + n, j + n); for (let y = 0; y <= n && !split; y++) for (let x = 0; x <= n; x++) { const u = x / n, v = y / n; if (Math.abs(H(i + x, j + y) - (a * (1 - u) + b * u) * (1 - v) - (c * (1 - u) + d * u) * v) > 0.024) { split = true; break; } } }
+        let split = hi > -0.35 && lo < 0.35; if (!split && lo < 0) { const a = H(i, j), b = H(i + n, j), c = H(i, j + n), d = H(i + n, j + n); for (let y = 0; y <= n && !split; y++) for (let x = 0; x <= n; x++) { const u = x / n, v = y / n; if (Math.abs(H(i + x, j + y) - (a * (1 - u) + b * u) * (1 - v) - (c * (1 - u) + d * u) * v) > bend) { split = true; break; } } }
         if (split) { const h = n / 2; cut(i, j, h); cut(i + h, j, h); cut(i, j + h, h); cut(i + h, j + h, h); return; } }
       mark(i, j, n); };
     for (let j = 0; j < nz; j += ROOT) for (let i = 0; i < nx; i += ROOT) cut(i, j, ROOT);
@@ -224,37 +225,44 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       for (let a = 1; a < poly.length - 1; a++) idx.push(poly[0], poly[a], poly[a + 1]); if (many === 2) segs.set(from, to); }
     // the edge as closed lines, with the land always on the same side
     const loops = []; while (segs.size) { const first = segs.keys().next().value, l = []; let v = first; while (segs.has(v)) { l.push([pos[v * 3], pos[v * 3 + 2]]); const w = segs.get(v); segs.delete(v); v = w; } if (l.length > 5) loops.push(l); }
-    rough.set(s, { sdv, W, nz, F, ox, oz }); return { pos, nor, idx, loops };
+    if (!far) rough.set(s, { sdv, W, nz, F, ox, oz }); return { pos, nor, idx, loops };
   }
   // The way out of the land at a place, and the same line cut into even steps.
   const outward = (s, x, z, e = 0.7) => { const a = s.sd(x + e, z) - s.sd(x - e, z), b = s.sd(x, z + e) - s.sd(x, z - e), l = Math.hypot(a, b) || 1e-6; return [a / l, b / l, Math.min(1, l / (2 * e))]; };
   function even(loop, step) { const n = loop.length; let L = 0; const at = [0]; for (let i = 0; i < n; i++) { const a = loop[i], b = loop[(i + 1) % n]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); at.push(L); } const m = Math.max(6, Math.round(L / step)), out = []; let k = 0; for (let i = 0; i < m; i++) { const d = i / m * L; while (at[k + 1] < d) k++; const u = (d - at[k]) / (at[k + 1] - at[k] || 1), a = loop[k], b = loop[(k + 1) % n]; out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); } out.L = L; return out; }
 
   // Neighbouring islands go into one bundle: one mesh for all their grass, one for all their rock and so on. from, to: at what distance it is drawn
-  const SHOW = { land: [0, 1e9], lip: [0, 1.6], cliff: [0, 0.9], cliff_lo: [0.9, 1e9], cliff_only: [0, 1e9], path: [0, 0.9], path_lo: [0.9, 1e9], fringe: [0, 2.9], plant: [0, 7], small: [0, 2.2], stone: [0, 7], pebble: [0, 1.8] }, PAINT = { land: ground, lip: ground, cliff, cliff_lo: cliff, cliff_only: cliff, path: slab, path_lo: slab, fringe: () => leaf(), plant: () => leaf(1), small: () => leaf(1), stone: () => rock(1), pebble: () => rock(1) }, WIDTH = { color: 3, uv: 2, _sway: 1, _card: 2, aO: 4, aW: 3 };
+  const SHOW = { land: [0, 1e9], lip: [0, 1.6], cliff: [0, 0.9], cliff_lo: [0.9, 1e9], cliff_only: [0, 1e9], path: [0, 0.9], path_lo: [0.9, 1e9], fringe: [0, 2.9], plant: [0, 7], small: [0, 2.2], stone: [0, 7], pebble: [0, 1.8] }, PAINT = { land: ground, lip: ground, cliff, cliff_lo: cliff, cliff_only: cliff, path: slab, path_lo: slab, fringe: () => leaf(0, 1), plant: () => leaf(1), small: () => leaf(1), stone: () => rock(1), pebble: () => rock(1) }, WIDTH = { color: 3, uv: 2, _sway: 1, _card: 2, aO: 4, aW: 3 };
   // the open world: everything goes into one heap first and is then cut into squares, big ones for what you see from afar and small ones for what counts near you
-  const HEAP = { land: 48, cliff: 48, cliff_lo: 48, cliff_only: 48, plant: 48, stone: 48 }, NEARBY = 26, FAR_OUT = { path_lo: 4.5, stone: 6, lip: 1.1, small: 1.9, pebble: 1.5, fringe: 1.9 };
-  function split(b) { const all = new Map(); for (const name in b.buf) { const o = b.buf[name], S = HEAP[name] || NEARBY, P = o.pos, ids = new Map(), keys = Object.keys(o.extra);
+  const HEAP = { path: 13, path_lo: 13, land: 48, cliff: 48, cliff_lo: 48, cliff_only: 48, plant: 48, stone: 48 }, NEARBY = 26, FAR_OUT = { path_lo: 4.5, stone: 6, lip: 1.1, small: 1.9, pebble: 1.5, fringe: 1.9 };
+  function split(b) { const all = new Map(); for (const name in b.buf) { const o = b.buf[name], S = HEAP[name.split('@')[0]] || NEARBY, P = o.pos, ids = new Map(), keys = Object.keys(o.extra);
       for (let i = 0; i < o.idx.length; i += 3) { const x = (P[o.idx[i] * 3] + P[o.idx[i + 1] * 3] + P[o.idx[i + 2] * 3]) / 3, z = (P[o.idx[i] * 3 + 2] + P[o.idx[i + 1] * 3 + 2] + P[o.idx[i + 2] * 3 + 2]) / 3, u = Math.floor(x / S), w = Math.floor(z / S), key = S + ' ' + u + ' ' + w; let q = all.get(key); if (!q) all.set(key, q = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, buf: {} });
         let t = q.buf[name]; if (!t) { t = q.buf[name] = { pos: [], nor: [], idx: [], extra: {} }; for (const k of keys) t.extra[k] = []; ids.set(q, new Map()); } const m = ids.get(q);
         for (let k = 0; k < 3; k++) { const a = o.idx[i + k]; let n = m.get(a); if (n === undefined) { m.set(a, n = t.pos.length / 3); for (let c = 0; c < 3; c++) { t.pos.push(P[a * 3 + c]); t.nor.push(o.nor[a * 3 + c]); } for (const e of keys) { const W = WIDTH[e], A = o.extra[e], B = t.extra[e]; for (let c = 0; c < W; c++) B.push(A[a * W + c]); } q.x0 = Math.min(q.x0, P[a * 3]); q.x1 = Math.max(q.x1, P[a * 3]); q.z0 = Math.min(q.z0, P[a * 3 + 2]); q.z1 = Math.max(q.z1, P[a * 3 + 2]); } t.idx.push(n); } } }
     return [...all.values()]; }
   function gather(lands, open) { const out = []; if (open) { const q = { x0: -1e3, x1: 1e3, z0: -1e3, z1: 1e3, buf: {}, open: true }; for (const s of lands) s2b.set(s, q); return [q]; } let b = null; for (const s of [...lands].sort((a, c) => c.z1 - a.z1)) { if (!b || Math.max(b.z1, s.z1) - Math.min(b.z0, s.z0) > 50) out.push(b = { x0: 1e9, x1: -1e9, z0: 1e9, z1: -1e9, buf: {} }); b.x0 = Math.min(b.x0, s.x0); b.x1 = Math.max(b.x1, s.x1); b.z0 = Math.min(b.z0, s.z0); b.z1 = Math.max(b.z1, s.z1); s2b.set(s, b); } return out; }
   function add(b, name, pos, nor, idx, extra = {}) { const o = b.buf[name] ||= { pos: [], nor: [], idx: [], extra: {} }, n = o.pos.length / 3; for (const v of pos) o.pos.push(v); for (const v of nor) o.nor.push(v); if (idx) for (const i of idx) o.idx.push(i + n); else for (let i = 0; i < pos.length / 3; i++) o.idx.push(n + i); for (const k in extra) { const a = o.extra[k] ||= []; for (const v of extra[k]) a.push(v); } }
-  function lay(b, open) { b.show = []; for (const name in b.buf) { const o = b.buf[name], ex = {}; for (const k in o.extra) ex[k] = [o.extra[k], WIDTH[k]]; const m = put(geom(o.pos, o.nor, o.idx, ex), PAINT[name](), { name }), [from, to0] = SHOW[name], to = open && FAR_OUT[name] || to0; b.show.push({ m, from: name === 'path_lo' && !b.buf.path ? 0 : from, to }); if (name === 'plant' || name === 'small') m.receiveShadow = false; } b.buf = null; }
+  function lay(b, open) { b.show = []; for (const tag in b.buf) { const [name, i] = tag.split('@'), o = b.buf[tag], ex = {}; for (const k in o.extra) ex[k] = [o.extra[k], WIDTH[k]]; const q = strew(PAINT[name](), o, ex, { name }); q.isle = i ? isles[i] : null; const [from, to0] = SHOW[name], to = open && FAR_OUT[name] || to0; b.show.push({ q, from: name === 'path_lo' && !b.buf.path ? 0 : from, to }); } b.buf = null; }
+  // everything of one paint becomes one object (herd.js: Field), cut into small squares so that little is drawn beside the picture
+  // In the open world an isle that is far away (all of it) has a simpler form: isles: [{ x0, x1, z0, z1, far, show: what it is made of then }]
+  let isles = [], fields = [], sown = new Map(); const LEAFY = { fringe: 1.6, plant: 2.5, small: 1.6, water: 0.6, fall: 1.6, up: 3.5 };
+  function strew(mat, o, ex, { name, order = 0, runs = null }) { const pad = LEAFY[name] || 0.4, cuts = runs ? runs.map(([a, b]) => ({ from: a, count: b - a, box: boxOf(o.pos, o.idx, a, b, pad) })) : chop(o.pos, o.idx, 16, pad), q = { geo: geom(o.pos, o.nor, o.idx, ex), cuts, on: true }; let l = sown.get(mat); if (!l) sown.set(mat, l = { name, order, list: [] }); l.list.push(q); return q; }
+  function settle() { for (const [mat, l] of sown) { const f = new Field(mat, l.list); f.name = l.name; f.renderOrder = l.order; f.receiveShadow = l.name !== 'plant' && l.name !== 'small'; group.add(f); fields.push(f); trash.push(f); } sown = new Map(); }
 
   function island(s, lands) {
-    const R = dice(s.id * 977 + 5), { pos, nor, idx, loops } = topOf(s);
+    const R = dice(s.id * 977 + 5), { pos, nor, idx, loops } = topOf(s), open = s2b.get(s).open, tag = open ? '@' + isles.length : '';
+    if (open) { const f = topOf(s, 1.5, 0.06, true); for (let i = 1; i < f.pos.length; i += 3) f.pos[i] -= 0.05; isles.push({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, far: false, show: [strew(ground(), f, {}, { name: 'land' })] }); } // a little lower, so what lies on it stays on it
     // the turf hangs over the edge a little: a soft lip under the grass
-    add(s2b.get(s), 'land', pos, nor, idx); pos.length = nor.length = idx.length = 0;
+    add(s2b.get(s), 'land' + tag, pos, nor, idx); pos.length = nor.length = idx.length = 0;
     for (const l of loops) { const base = pos.length / 3, n = l.length; for (const [x, z] of l) { const [ox, oz] = outward(s, x, z, 0.4), y = s.top(x, z); pos.push(x, y, z, x + ox * 0.07, y - 0.09, z + oz * 0.07, x - ox * 0.10, y - 0.30, z - oz * 0.10); const c = 0.55; nor.push(0, 1, 0, ox * 0.8, c, oz * 0.8, ox * 0.9, -0.4, oz * 0.9); }
       for (let i = 0; i < n; i++) for (let k = 0; k < 2; k++) { const a = base + i * 3 + k, b = base + (i + 1) % n * 3 + k; idx.push(a, a + 1, b, b, a + 1, b + 1); } }
     if (idx.length) add(s2b.get(s), 'lip', pos, nor, idx);
-    cliffs(s, loops, lands, R); hanging(s, loops, R, lands); return loops;
+    cliffs(s, loops, lands, R, tag); hanging(s, loops, R, lands); return loops;
   }
   // The rock under the turf. A cloth of broken blocks (the model 'cliff', 12 m wide and 9 m high) goes round the edge: straight
   // where you can walk or run along it, then it draws in and hangs down; where two sides meet it stops, and that is the keel.
-  function cliffs(s, loops, lands, R) {
+  function cliffs(s, loops, lands, R, tag) {
+    const away = { pos: [], nor: [], idx: [], extra: { color: [], uv: [] } };
     let wide = 0; for (const b of s.blobs) wide = Math.max(wide, b[2]); const H = s.flat ? s.h : clamp(wide * 1.12, s.h, 15), usual = Math.min(2.4, H * 0.36), seed = R() * 60;
     for (const loop of loops) { if (loop.length < 8) continue; const l = even(loop, 0.8), n = l.length, line = [];
       for (const [x, z] of l) { const [ox, oz] = outward(s, x, z, 0.8), y = s.top(x, z), p = { x, z, y, ox, oz, xs: [x], zs: [z], keep: usual, max: 0 }; let a = x, b = z;
@@ -270,12 +278,20 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
         const go = P => { const g = Math.min(ins, P.max) * 2, j = Math.floor(g), r = g - j, j1 = Math.min(j + 1, P.xs.length - 1); e[0] = P.xs[j] * (1 - r) + P.xs[j1] * r; e[1] = P.zs[j] * (1 - r) + P.zs[j1] * r; }; go(A); let x = e[0] * (1 - t), z = e[1] * (1 - t); go(B); x += e[0] * t; z += e[1] * t;
         const low = smooth(k - 0.4, k + 1.2, d), swell = 0.75 + 0.5 * Math.sin(f * 0.31 + seed) * Math.sin(f * 0.13 + seed * 2), hh = v < 0.05 ? -0.06 : (clamp(h * 0.35, -0.15, 0.12) * (1 - low) + h * swell * low) * (1 - 0.75 * smooth(0.5, 1, ins / Math.max(mx, 0.5))) - past;
         out[0] = x + (A.ox * (1 - t) + B.ox * t) * hh; out[1] = (A.y * (1 - t) + B.y * t) - 0.10 - d * (1 + 0.20 * low * Math.sin(x * 0.62 + seed) * Math.cos(z * 0.55 - seed)); out[2] = z + (A.oz * (1 - t) + B.oz * t) * hh; out[3] = d / H; };
-      const make = (cloth, name) => { const up = name === 'cliff_lo' ? 0.09 : 0;  const C = cloth.attributes.position, uvs = cloth.attributes.uv, ix = cloth.index, pos = [], nor = [], col = [], uv = [], V = [[], [], []], A = new THREE.Vector3(), B = new THREE.Vector3();
+      const make = (cloth, name) => { const up = name === 'cliff' ? 0 : name === 'cliff_only' && !tag ? 0 : 0.09;  const C = cloth.attributes.position, uvs = cloth.attributes.uv, ix = cloth.index, pos = [], nor = [], col = [], uv = [], V = [[], [], []], A = new THREE.Vector3(), B = new THREE.Vector3();
         for (let m = 0; m < many; m++) for (let i = 0; i < ix.count; i += 3) { for (let k = 0; k < 3; k++) { const q = ix.getX(i + k); at(C.getX(q) + m * 12, -C.getY(q), C.getZ(q), V[k]); if (up && C.getY(q) > -0.05) V[k][1] += up; } A.set(V[1][0] - V[0][0], V[1][1] - V[0][1], V[1][2] - V[0][2]); B.set(V[2][0] - V[0][0], V[2][1] - V[0][1], V[2][2] - V[0][2]); A.cross(B); const area = A.length(); if (area < 0.004) continue; A.divideScalar(area);
           for (let k = 0; k < 3; k++) { const q = ix.getX(i + k), v = V[k], d = v[3], c = (0.62 + 0.38 * smooth(0, 0.07, d)) * (1.04 - 0.46 * smooth(0.25, 1.0, d)); pos.push(v[0], v[1], v[2]); nor.push(A.x, A.y, A.z); col.push(c * (1.02 - 0.06 * d), c, c * (1 + 0.10 * d)); uv.push(uvs.getX(q), uvs.getY(q)); } }
-        add(s2b.get(s), name, pos, nor, null, { color: col, uv }); };
-      if (T.blades) make(model.cliff, 'cliff'); make(model.cliff_lo, T.blades ? 'cliff_lo' : 'cliff_only');
+        if (name) add(s2b.get(s), name + tag, pos, nor, null, { color: col, uv }); else add({ buf: { away } }, 'away', pos, nor, null, { color: col, uv }); };
+      if (T.blades) make(model.cliff, 'cliff'); make(model.cliff_lo, T.blades ? 'cliff_lo' : 'cliff_only'); if (tag) make(farCloth(), '');
     }
+    if (away.idx.length) isles[isles.length - 1].show.push(strew(cliff(), away, { color: [away.extra.color, 3], uv: [away.extra.uv, 2] }, { name: 'cliff' }));
+  }
+  // the same cloth once more in blocks of two metres, for isles far away
+  let cloth2 = null; function farCloth() {
+    if (cloth2) return cloth2; const A = model.cliff_lo.attributes.position, X = 6, Y = [0, -1.5, -3.6, -6.2, -9], pos = [], uv = [], idx = [];
+    for (let j = 0; j < Y.length; j++) for (let i = 0; i <= X; i++) { const x = i % X * 2; let h = 0, n = 0; for (let k = 0; k < A.count; k++) { const dx = Math.abs(A.getX(k) - x), w = Math.max(0, 1.2 - Math.min(dx, 12 - dx)) * Math.max(0, 1.4 - Math.abs(A.getY(k) - Y[j])); h += A.getZ(k) * w; n += w; } pos.push(i * 2, Y[j], n ? h / n : 0); uv.push(i / X, 1 + Y[j] / 9); }
+    for (let j = 0; j < Y.length - 1; j++) for (let i = 0; i < X; i++) { const a = j * (X + 1) + i, b = a + X + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
+    cloth2 = new THREE.BufferGeometry(); cloth2.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); cloth2.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2)); cloth2.setIndex(idx); return cloth2;
   }
   // Grass and creepers that hang over the edge.
   function hanging(s, loops, R, lands) {
@@ -328,13 +344,13 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       for (let k = 0; k < segs; k++) { const a2 = o + k * 2; if (k === segs - 1) idx.push(a2, a2 + 1, a2 + 2); else idx.push(a2, a2 + 1, a2 + 2, a2 + 2, a2 + 1, a2 + 3); } }
     return { pos, idx }; }
   // A flower: a stem with a leaf, and open petals round a yellow heart. uv.x: how much of its own colour a part has
-  function bloom(petals, rad, cup) { const pos = [], idx = [], col = [], uv = [], v = (x, y, z, c, u) => { pos.push(x, y, z); col.push(...c); uv.push(u, 0); return pos.length / 3 - 1; }, G = [0.22, 0.42, 0.10], G2 = [0.30, 0.55, 0.14];
-    const s1 = v(-0.012, 0, 0, G, 0), s2 = v(0.012, 0, 0, G, 0), s3 = v(0.02, 0.93, 0.01, G2, 0); idx.push(s1, s2, s3); idx.push(v(0, 0.05, 0, G, 0), v(0.10, 0.34, 0.03, G2, 0), v(0.03, 0.30, -0.05, G2, 0)); idx.push(v(0, 0.02, 0, G, 0), v(-0.11, 0.26, 0.04, G2, 0), v(-0.05, 0.28, -0.04, G2, 0));
+  function bloom(petals, rad, cup, far = false) { const pos = [], idx = [], col = [], uv = [], v = (x, y, z, c, u) => { pos.push(x, y, z); col.push(...c); uv.push(u, 0); return pos.length / 3 - 1; }, G = [0.22, 0.42, 0.10], G2 = [0.30, 0.55, 0.14];
+    const s1 = v(-0.012, 0, 0, G, 0), s2 = v(0.012, 0, 0, G, 0), s3 = v(0.02, 0.93, 0.01, G2, 0); idx.push(s1, s2, s3); if (far) { for (let i = 0; i < petals; i++) { const a = i / petals * TAU, w = TAU / petals * 0.46, at = (d, t, y, c) => v(0.02 + Math.cos(a + t) * d, 0.94 + y, 0.01 + Math.sin(a + t) * d, [c, c, c], 1); idx.push(at(0, 0, 0, 0.7), at(rad * 0.95, -w, cup, 0.96), at(rad * 0.95, w, cup, 0.94)); } const c = [0.97, 0.66, 0.11], q = rad * 0.26; idx.push(v(0.02 - q, 0.965, 0.01 - q, c, 0), v(0.02 + q, 0.965, 0.01 - q, c, 0), v(0.02, 0.965, 0.01 + q, c, 0)); return { pos, idx, col, uv }; } idx.push(v(0, 0.05, 0, G, 0), v(0.10, 0.34, 0.03, G2, 0), v(0.03, 0.30, -0.05, G2, 0)); idx.push(v(0, 0.02, 0, G, 0), v(-0.11, 0.26, 0.04, G2, 0), v(-0.05, 0.28, -0.04, G2, 0));
     for (let i = 0; i < petals; i++) { const a = i / petals * TAU, w = TAU / petals * 0.42, r = rad, at = (d, t, y, c) => v(0.02 + Math.cos(a + t) * d, 0.94 + y, 0.01 + Math.sin(a + t) * d, [c, c, c], 1), c0 = at(r * 0.12, 0, 0, 0.62), l = at(r * 0.72, -w, cup * 0.75, 0.94), e = at(r, 0, cup, 1), g = at(r * 0.72, w, cup * 0.75, 0.90); idx.push(c0, l, e, c0, e, g); }
     const h = []; for (let i = 0; i < 5; i++) h.push(v(0.02 + Math.cos(i / 5 * TAU) * rad * 0.24, 0.955, 0.01 + Math.sin(i / 5 * TAU) * rad * 0.24, [0.95, 0.60, 0.08], 0)); const top = v(0.02, 1.0, 0.01, [1, 0.78, 0.16], 0); for (let i = 0; i < 5; i++) idx.push(h[i], h[(i + 1) % 5], top); return { pos, idx, col, uv }; }
   function sow(C, lands, map) {
     const kin = (x, z) => (C.open && FIELD[C.areaAt(x, z)?.key]) || FIELD.any;
-    const R = dice(C.seed * 131 + 7), blades = new Map(), heads = new Map(), into = (m, x, z, a) => { const S = m === blades ? 9 : 18, k = Math.floor(x / S) * 4096 + Math.floor(z / S); (m.get(k) || m.set(k, []).get(k)).push(a); };
+    const R = dice(C.seed * 131 + 7), blades = new Map(), heads = new Map(), into = (m, x, z, a) => { const S = m === blades ? 9 : T.fine ? 18 : 12, k = Math.floor(x / S) * 4096 + Math.floor(z / S); (m.get(k) || m.set(k, []).get(k)).push(a); };
     const covered = (s, x, z, y) => { for (const o of lands) if (o !== s && x > o.x0 && x < o.x1 && z > o.z0 && z < o.z1 && o.sd(x, z) < 0.05) { const t = o.top(x, z); if (t > y && t - Math.max(o.h, 2) < y + 0.4) return true; } return false; };
     const soft = (x, z, f, p) => 0.5 + 0.25 * Math.sin(x * f + p + 1.7 * Math.sin(z * f * 0.7 + p)) + 0.25 * Math.sin(z * f * 1.3 - p + 1.3 * Math.sin(x * f * 0.9));
     const plant = (s, x, z, head, big) => { const y = s.top(x, z), e = 0.2, nx = (y - s.top(x + e, z)) / e, nz = (y - s.top(x, z + e)) / e; if (nx * nx + nz * nz > 0.75 || covered(s, x, z, y)) return; into(head ? heads : blades, x, z, { x, y: y - 0.02, z, s: big, a: R(), t: R(), o: R(), nx, nz, head }); };
@@ -344,15 +360,16 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
         if (d > -0.55) for (let k = 0; k < 2; k++) { const a = R() * TAU, u = px + Math.cos(a) * 0.2, v = pz + Math.sin(a) * 0.2; if (s.sd(u, v) < 0.02 && map.thing(u, v) > 0.04 && map.path(u, v) > 0.02 && map.wet(u, v) > 0.14) plant(s, u, v, null, 0.18 + R() * 0.13); } } // thicker along the edge
       const f = 1 / Math.sqrt(3 * T.flower); for (let z = s.z0; z < s.z1; z += f) for (let x = s.x0; x < s.x1; x += f) { const px = x + R() * f, pz = z + R() * f; if (dist(s, px, pz) > -0.25 || map.path(px, pz) < 0.12 || map.thing(px, pz) < 0.1 || map.wet(px, pz) < 0.25) continue; const k = soft(px, pz, 0.42, 5.1) * 0.6 + soft(px, pz, 1.1, 0.7) * 0.4; const F = kin(px, pz), l = F.heads || HEADS; if (k < 0.57 - F.rich || R() > (k - 0.5 + F.rich) * 4) continue; plant(s, px, pz, l[Math.floor(soft(px, pz, F.heads ? 0.33 : 0.17, 9) * (l.length - 0.4)) % l.length], (0.30 + R() * 0.16) * (F.heads ? 0.75 + 0.25 * F.tall : 1)); } }
     for (const d of C.decor) if (d.name === 'flowers') { const s = map.landAt(d.x, d.z, d.y); if (!s) continue; const n = Math.round(16 * (d.s || 1) * Math.max(0.5, T.flower)), l = kin(d.x, d.z).heads || HEADS, hue = l[Math.floor(R() * l.length)]; for (let i = 0; i < n; i++) { const a = R() * TAU, r = Math.sqrt(R()) * 1.25 * (d.s || 1), x = d.x + Math.cos(a) * r, z = d.z + Math.sin(a) * r; if (s.sd(x, z) < -0.15 && map.thing(x, z) > 0) plant(s, x, z, R() < 0.8 ? hue : l[0], 0.28 + R() * 0.2); } }
-    const build = (m, shape, mat, name, flowers, cut = 0) => { for (const list of m.values()) { list.sort((a, b) => a.o - b.o); const n = list.length, g = own(new THREE.InstancedBufferGeometry()), A = new Float32Array(n * 4), B = new Uint8Array(n * 4), D = flowers ? new Uint8Array(n * 4) : new Int8Array(n * 4); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
+    const build = (m, shape, mat, name, flowers, cuts) => { for (const list of m.values()) { list.sort((a, b) => a.o - b.o); const n = list.length, g = own(new THREE.InstancedBufferGeometry()), A = new Float32Array(n * 4), B = new Uint8Array(n * 4), D = flowers ? new Uint8Array(n * 4) : new Int8Array(n * 4); let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9, z0 = 1e9, z1 = -1e9;
         list.forEach((q, i) => { A.set([q.x, q.y, q.z, q.s], i * 4); B.set([q.a * 255, q.t * 255, (i + 0.5) / n * 255, 0], i * 4); if (flowers) D.set(q.head, i * 4); else D.set([clamp(q.nx * 127, -127, 127), clamp(q.nz * 127, -127, 127), 0, 0], i * 4); x0 = Math.min(x0, q.x); x1 = Math.max(x1, q.x); y0 = Math.min(y0, q.y); y1 = Math.max(y1, q.y); z0 = Math.min(z0, q.z); z1 = Math.max(z1, q.z); });
         g.setAttribute('position', shape.position); g.setAttribute('normal', shape.normal); if (shape.color) { g.setAttribute('color', shape.color); g.setAttribute('uv', shape.uv); } g.setIndex(shape.index); g.setAttribute('aA', new THREE.InstancedBufferAttribute(A, 4)); g.setAttribute('aB', new THREE.InstancedBufferAttribute(B, 4, true)); g.setAttribute('aC', new THREE.InstancedBufferAttribute(D, 4, true)); g.instanceCount = n;
         g.boundingSphere = new THREE.Sphere(new THREE.Vector3((x0 + x1) / 2, (y0 + y1) / 2 + 0.2, (z0 + z1) / 2), Math.hypot(x1 - x0, y1 - y0, z1 - z0) / 2 + 0.7);
-        const o = new THREE.Mesh(g, mat); o.receiveShadow = true; o.matrixAutoUpdate = false; o.name = name; group.add(o); cells.push({ mesh: o, g, n, x0, x1, z0, z1, y: (y0 + y1) / 2, cut, all: shape.index.count, light: -1 }); } };
+        const o = new THREE.Mesh(g, mat); o.receiveShadow = true; o.matrixAutoUpdate = false; o.name = name; group.add(o); cells.push({ mesh: o, g, n, x0, x1, z0, z1, y: (y0 + y1) / 2, grass: !flowers, cuts, light: -1 }); } };
     const attr = s => { const o = { position: new THREE.Float32BufferAttribute(s.pos, 3), index: new THREE.Uint16BufferAttribute(s.idx, 1), normal: new THREE.Float32BufferAttribute(new Float32Array(s.pos.length).fill(0).map((_, i) => (i % 3 === 1 ? 1 : 0)), 3) }; if (s.col) { o.color = new THREE.Float32BufferAttribute(s.col, 3); o.uv = new THREE.Float32BufferAttribute(s.uv, 2); } return o; };
-    // near you a full tuft; from a few steps on five broad blades look the same. Both lie in one index, a cell draws the part it needs
-    const full = tuft(9, 2), thin = tuft(7, 1, 1.45), at = full.pos.length / 3, cut = full.idx.length; full.pos.push(...thin.pos); for (const i of thin.idx) full.idx.push(i + at);
-    build(blades, attr(full), grass(), 'grass', false, cut); build(heads, attr(bloom(6, 0.17, 0.06)), flower(), 'flowers', true);
+    // near you a full tuft; from a few steps on seven broad blades look the same, and from a dozen steps four. They lie in one index, a cell draws the part it needs
+    const joined = l => { const o = { pos: [], idx: [], col: [], uv: [], cuts: [] }; for (const q of l) { const at = o.pos.length / 3; o.cuts.push(o.idx.length, q.idx.length); for (const k of ['pos', 'col', 'uv']) if (q[k]) o[k].push(...q[k]); for (const i of q.idx) o.idx.push(i + at); } if (!o.col.length) o.col = null; return o; };
+    const g = joined([tuft(9, 2), tuft(7, 1, 1.45), tuft(4, 1, 2.3)]), h = joined([bloom(6, 0.17, 0.06), bloom(5, 0.17, 0.06, true)]); h.cuts = [h.cuts[0], h.cuts[1], h.cuts[0], h.cuts[1], h.cuts[2], h.cuts[3]];
+    build(blades, attr(g), grass(), 'grass', false, g.cuts); build(heads, attr(h), flower(), 'flowers', true, h.cuts);
   }
 
   // ---------------------------------------------------------------- the path: pale stones, no two alike, sunk into the grass
@@ -380,17 +397,17 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       const V = (i, j) => { const k = j * (nx + 1) + i; if (id[k] < 0) { const x = x0 + i * F, z = z0 + j * F, deep = v.land ? v.y - v.land.top(x, z) : 1; id[k] = pos.length / 3; pos.push(x, v.y, z); nor.push(0, 1, 0); aW.push(Math.max(deep, Math.min(0.55, Math.max(0, sh[k]) * 0.35)), sh[k], ink); } return id[k]; };
       for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) { const k = j * (nx + 1) + i; if (Math.max(sh[k], sh[k + 1], sh[k + nx + 1], sh[k + nx + 2]) < -0.02) continue; const a = V(i, j), b = V(i, j + 1), c = V(i + 1, j + 1), d = V(i + 1, j); idx.push(a, b, c, a, c, d); }
       if (idx.length) add(all, 'water', pos, nor, idx, { aW }); }
-    const o = all.buf.water; if (o) put(geom(o.pos, o.nor, o.idx, { aW: [o.extra.aW, 3] }), water(), { name: 'water', order: 2 });
+    const o = all.buf.water; if (o) strew(water(), o, { aW: [o.extra.aW, 3] }, { name: 'water', order: 2 });
   }
   function falls(C, lands) {
-    const pA = [], pB = [], R = dice(31), all = { buf: {} };
+    const pA = [], pB = [], R = dice(31), all = { buf: {} }, runs = [];
     for (const f of C.falls) { if (f.up) continue; const pos = [], nor = [], aF = [], aL = [], idx = [], dx = Math.sin(f.yaw || 0), dz = Math.cos(f.yaw || 0), L0 = f.drop, r0 = 0.5 + Math.sqrt(L0) * 0.42, hx = f.x + dx * r0, hz = f.z + dz * r0; let bed = -1e9; // what it falls on, if anything
       for (const s of lands) if (s.sd(hx, hz) < 0.3) { const h = s.top(hx, hz); if (h < f.y - 0.4 && h > f.y - L0 - 1.6) bed = Math.max(bed, h); } for (const v of C.water) if (waterSd(v, hx, hz) < 0.5 && Math.abs(v.y - f.y + L0) < 1.6) bed = Math.max(bed, v.y); const hit = bed > -1e8, L = hit ? f.y - bed : L0, rows = Math.max(8, Math.min(18, Math.round(L * 0.9))), cols = Math.max(4, Math.min(10, Math.round(f.w * 1.6)));
       for (let k = 0; k < (T.blades ? 3 : 2); k++) { const o = pos.length / 3, wide = f.w / 2 * [1, 0.92, 1.06][k], fwd = [0, 0.16, 0.30][k]; for (let j = 0; j <= rows; j++) { const t = j / rows, y = L * Math.pow(t, 1.35); for (let i = 0; i <= cols; i++) { const u = i / cols * 2 - 1, bow = 0.10 * Math.sin(u * 5 + k * 2) + 0.12 * (1 - u * u), out = (Math.sqrt(y + 0.0001) * 0.42 + fwd * Math.min(1, y * 1.4) + bow * Math.min(1, y)) , back = j === 0 ? -0.9 : 0, w = wide * (1 + 0.05 * Math.sqrt(y)) * (j === 0 ? 0.92 : 1), ex = u * w, ez = out + back + 0.05; pos.push(f.x + dz * ex + dx * ez, f.y + 0.04 + 0.012 * k - y, f.z - dx * ex + dz * ez); nor.push(dx * 0.75, 0.66, dz * 0.75); aF.push(u, j === 0 ? -0.3 : y, k, hit ? L - y : 9); aL.push(hit ? 999 : L, f.w / 2); } }
         for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = o + j * (cols + 1) + i; idx.push(a, a + cols + 1, a + 1, a + 1, a + cols + 1, a + cols + 2); } }
-      add(all, 'fall', pos, nor, idx, { aF, aL });
+      { const a = all.buf.fall?.idx.length || 0; add(all, 'fall', pos, nor, idx, { aF, aL }); runs.push([a, all.buf.fall.idx.length]); }
       const n = Math.round((6 + f.w * 1.5) * (T.blades ? 1 : 0.5)); for (let i = 0; i < n; i++) { const u = R() * 2 - 1, low = i < n * 0.72, big = hit ? clamp(L * 0.16, 0.22, 1) : clamp(L * 0.12, 0.3, 1), y = low ? L * (hit ? 0.96 : 0.62 + 0.42 * R()) : L * 0.03, out = Math.sqrt(y) * 0.42 + 0.3 * big + R() * (low ? 1.2 * big : 0.2); pA.push(f.x + dz * u * f.w * 0.6 + dx * out, f.y - y, f.z - dx * u * f.w * 0.6 + dz * out, low ? (2.2 + R() * 2.6 + f.w * 0.25) * big : 0.7 + R() * 0.5); pB.push(R(), low ? 0.34 + R() * 0.3 : 0.30, low ? (2.2 + R() * 1.6) * big : 0.5, R()); } }
-    const w = all.buf.fall; if (w) put(geom(w.pos, w.nor, w.idx, { aF: [w.extra.aF, 4], aL: [w.extra.aL, 2] }), fallMat(), { name: 'fall', order: 3 });
+    const w = all.buf.fall; if (w) strew(fallMat(), w, { aF: [w.extra.aF, 4], aL: [w.extra.aL, 2] }, { name: 'fall', order: 3, runs });
     if (pA.length) mists(pA, pB, 'mist');
   }
   function mists(pA, pB, name) { const g = own(new THREE.InstancedBufferGeometry()), q = new THREE.PlaneGeometry(1, 1); g.setAttribute('position', q.attributes.position); g.setAttribute('normal', q.attributes.normal); g.setIndex(q.index); g.setAttribute('aA', new THREE.InstancedBufferAttribute(new Float32Array(pA), 4)); g.setAttribute('aB', new THREE.InstancedBufferAttribute(new Float32Array(pB), 4)); g.instanceCount = pA.length / 4; const m = new THREE.Mesh(g, mist()); m.frustumCulled = false; m.renderOrder = 4; m.matrixAutoUpdate = false; m.name = name; group.add(m); }
@@ -418,12 +435,12 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
         al = side * mix(band < 3.5 ? 0.44 : 0.20, 0.95, white) * (1.0 - smoothstep(0.80, 1.0, k + (s2 - 0.5) * 0.35)) * smoothstep(-0.1, 0.5, y); if (al < 0.02) discard; }
       diffuseColor = vec4(c, al); }`, glow: 'totalEmissiveRadiance += diffuseColor.rgb * 0.22;' });
   function rising(C) {
-    const list = [...C.falls.filter(f => f.up).map(f => ({ x: f.x, z: f.z, y: f.y - f.drop, h: f.drop, r: f.w / 2 })), ...(C.wonders || []).filter(w => w.kind === 'upfall').map(w => ({ x: w.x, y: w.y, z: w.z, h: (w.y1 ?? w.y + 20) - w.y, r: w.r || 1.6 }))]; const pos = [], nor = [], aR = [], aS = [], idx = [], A = [], B = [], R = dice(61);
-    for (const f of list) { const rows = Math.round(f.h * 1.6), cols = T.blades ? 6 : 4;
+    const list = [...C.falls.filter(f => f.up).map(f => ({ x: f.x, z: f.z, y: f.y - f.drop, h: f.drop, r: f.w / 2 })), ...(C.wonders || []).filter(w => w.kind === 'upfall').map(w => ({ x: w.x, y: w.y, z: w.z, h: (w.y1 ?? w.y + 20) - w.y, r: w.r || 1.6 }))]; const pos = [], nor = [], aR = [], aS = [], idx = [], A = [], B = [], R = dice(61), runs = [];
+    for (const f of list) { const a0 = idx.length; const rows = Math.round(f.h * 1.6), cols = T.blades ? 6 : 4;
       for (let b = 0; b < 5; b++) { const o = pos.length / 3; for (let j = 0; j <= rows; j++) for (let i = 0; i <= cols; i++) { pos.push(f.x, f.y + j / rows * f.h, f.z); nor.push(0, 1, 0); aR.push(i / cols, j / rows * f.h, b, f.h); aS.push(0, f.r); } for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) { const a = o + j * (cols + 1) + i; idx.push(a, a + 1, a + cols + 1, a + 1, a + cols + 2, a + cols + 1); } }
       const o = pos.length / 3, S = 28; for (let j = 0; j <= 3; j++) for (let i = 0; i <= S; i++) { const a = i / S * TAU, r = f.r * (0.2 + 1.9 * j / 3); pos.push(f.x + Math.cos(a) * r, f.y + 0.10 + 0.10 * (1 - j / 3), f.z + Math.sin(a) * r); nor.push(0, 1, 0); aR.push(j / 3, 0, 5, f.h); aS.push(i / S * 6, f.r); } for (let j = 0; j < 3; j++) for (let i = 0; i < S; i++) { const a = o + j * (S + 1) + i; idx.push(a, a + 1, a + S + 1, a + 1, a + S + 2, a + S + 1); }
-      for (let i = 0; i < 14; i++) { const a = R() * TAU, r = f.r * (0.4 + 0.9 * R()); A.push(f.x + Math.cos(a) * r, f.y + 0.2, f.z + Math.sin(a) * r, 1.6 + R() * 1.6); B.push(R(), 0.28 + R() * 0.2, 1.6 + R() * 2.2, R()); } A.push(f.x, f.y + f.h * 0.93, f.z, 5); B.push(0.3, 0.3, 1.5, 0.2); }
-    if (idx.length) { put(geom(pos, nor, idx, { aR: [aR, 4], aS: [aS, 2] }), upMat(), { name: 'up', order: 3 }); const m = parts[parts.length - 1]; m.geometry.boundingSphere.radius += 3; mists(A, B, 'mist_up'); }
+      for (let i = 0; i < 14; i++) { const a = R() * TAU, r = f.r * (0.4 + 0.9 * R()); A.push(f.x + Math.cos(a) * r, f.y + 0.2, f.z + Math.sin(a) * r, 1.6 + R() * 1.6); B.push(R(), 0.28 + R() * 0.2, 1.6 + R() * 2.2, R()); } A.push(f.x, f.y + f.h * 0.93, f.z, 5); B.push(0.3, 0.3, 1.5, 0.2); runs.push([a0, idx.length]); }
+    if (idx.length) { strew(upMat(), { pos, nor, idx }, { aR: [aR, 4], aS: [aS, 2] }, { name: 'up', order: 3, runs }); mists(A, B, 'mist_up'); }
     // the rainbow stands in the spray of the falls, always across from you; after rain a big one far away
     const a = C.rainbow || (C.areas || []).find(q => q.key === 'falls'), low = a && C.water.filter(v => Math.hypot(v.x - a.x, v.z - a.z) < 30).sort((p, q) => p.y - q.y)[0]; if (!a) return; const S = T.blades ? 40 : 26, P = [], I = [], Q = [], O = []; [[low?.x ?? a.x, (low?.y ?? a.y) - 2, low?.z ?? a.z, 13], [0, -40, 0, 300]].forEach(([x, y, z, r], k) => { const o = P.length / 3; for (let i = 0; i <= S; i++) for (const v of [0, 1]) { P.push(x, y, z); Q.push(i / S * Math.PI, v, r, k); O.push(x, y, z); } for (let i = 0; i < S; i++) { const b = o + i * 2; I.push(b, b + 1, b + 2, b + 2, b + 1, b + 3); } });
     const g = own(new THREE.BufferGeometry()); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('aQ', new THREE.Float32BufferAttribute(Q, 4)); g.setIndex(I); bow = new THREE.Mesh(g, bowMat()); bow.frustumCulled = false; bow.matrixAutoUpdate = false; bow.renderOrder = 5; bow.name = 'rainbow'; bow.visible = false; group.add(bow);
@@ -517,11 +534,11 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   function fill(mesh, items) { let n = 0; const M = mesh.instanceMatrix.array, K = mesh.instanceColor.array; for (let i = 0; i < items.length; i++) { const o = items[i]; if (!o.at) continue; for (let j = 0; j < 16; j++) M[n * 16 + j] = o.m[j]; K[n * 3] = o.c[0]; K[n * 3 + 1] = o.c[1]; K[n * 3 + 2] = o.c[2]; n++; } mesh.instanceMatrix.needsUpdate = mesh.instanceColor.needsUpdate = true; }
 
   // ---------------------------------------------------------------- the outside
-  function clear() { group?.removeFromParent(); group = null; parts = []; cells = []; herds = []; bundles = []; s2b.clear(); rough.clear(); bow = air = null; for (const x of trash) x.dispose(); trash.length = 0; }
+  function clear() { group?.removeFromParent(); group = null; isles = []; fields = []; sown = new Map(); parts = []; cells = []; herds = []; bundles = []; s2b.clear(); rough.clear(); bow = air = null; for (const x of trash) x.dispose(); trash.length = 0; }
     return {
     build(C, into, { sizes = {} } = {}) {
       clear(); T = TIER[tierName()]; group = new THREE.Group(); group.name = 'nature'; group.userData.nature = true; into.add(group); live = ''; N.nFar.value.set(T.far * 0.3, T.far);
-      const lands = C.solids.filter(s => s.kind === 'land'), loops = new Map(); N.nOpen.value = C.open ? 1 : 0; N.nTone.value = flat0; bundles = gather(lands, C.open); for (const s of lands) loops.set(s, island(s, lands)); const map = chart(C, lands, sizes); paving(C, lands, map); sow(C, lands, map); pools(C); falls(C, lands); flock(C, wild(C, lands, loops, map)); litter(C, map); if (C.open) { bundles = split(bundles[0]); tones(C); } for (const b of bundles) lay(b, C.open); if (C.open) { rising(C); aloft(C); } breeze(); wings(C, lands, map);
+      const lands = C.solids.filter(s => s.kind === 'land'), loops = new Map(); N.nOpen.value = C.open ? 1 : 0; N.nTone.value = flat0; bundles = gather(lands, C.open); for (const s of lands) loops.set(s, island(s, lands)); const map = chart(C, lands, sizes); paving(C, lands, map); sow(C, lands, map); pools(C); falls(C, lands); flock(C, wild(C, lands, loops, map)); litter(C, map); if (C.open) { bundles = split(bundles[0]); tones(C); } for (const b of bundles) lay(b, C.open); if (C.open) { rising(C); aloft(C); } settle(); breeze(); wings(C, lands, map);
       // the camera tells itself who it is: the leaves on the wind are always drawn, they pass it on
       group.children.find(o => o.name === 'drift').onBeforeRender = (r, sc, c) => { if (c.isPerspectiveCamera) cam = c; };
     },
@@ -529,11 +546,14 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       N.nT.value = t; if (me) N.nMe.value.set(me.x, me.y, me.z); const c = look.camera || cam; if (!c) return; cam = c; eye.setFromMatrixPosition(c.matrixWorld);
       // the picture quality may change while you play: less grass and nearer, without building again
       const name = tierName(); if (name !== live) { live = name; const L = TIER[name]; far = L.far; lod = L.lod; share = Math.min(1, L.grass / T.grass); fine = T.blades && L.blades; N.nFar.value.set(far * 0.3, far); N.nLod.value = Math.min(1, lod / T.lod); for (const h of herds) { h.near.castShadow = h.cast && L.shade > 0; if (h.lod < 1e8) h.lod = Math.min(T.lod, lod) * h.k; } }
-      const fn = far * 0.3; for (const q of cells) { const dx = Math.max(q.x0 - eye.x, 0, eye.x - q.x1), dz = Math.max(q.z0 - eye.z, 0, eye.z - q.z1), d = Math.hypot(dx, dz), k = clamp((far - d) / (far - fn), 0, 1) * 1.16, up = eye.y - q.y; q.mesh.visible = k > (q.cut ? 0 : 0.75); q.g.instanceCount = Math.max(1, Math.min(q.n, Math.ceil(q.n * k * share)));
-        if (q.cut) { const light = !fine || d * d + up * up > 7 ? 1 : 0; if (light !== q.light) { q.light = light; q.g.setDrawRange(light ? q.cut : 0, light ? q.all - q.cut : q.cut); } } }
-      for (const b of bundles) { const d = Math.hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) / (lod * (TIER[live].soon || 1)); for (const q of b.show) q.m.visible = d >= q.from && d < q.to; }
+      const fn = far * 0.3, dozen = far * 0.36; for (const q of cells) { const dx = Math.max(q.x0 - eye.x, 0, eye.x - q.x1), dz = Math.max(q.z0 - eye.z, 0, eye.z - q.z1), d = Math.hypot(dx, dz), k = clamp((far - d) / (far - fn), 0, 1) * 1.16, up = eye.y - q.y; q.mesh.visible = k > (q.grass ? 0 : 0.75); q.g.instanceCount = Math.max(1, Math.min(q.n, Math.ceil(q.n * k * share)));
+        { const light = fine && d * d + up * up < 7 ? 0 : d > (q.grass ? dozen : dozen / 2) ? 2 : 1; if (light !== q.light) { q.light = light; q.g.setDrawRange(q.cuts[light * 2], q.cuts[light * 2 + 1]); } } }
+      for (const b of bundles) { const d = Math.hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) / (lod * (TIER[live].soon || 1)); for (const s of b.show) s.q.on = d >= s.from && d < s.to; }
+      for (const q of isles) { q.far = Math.hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)) > (q.far ? far * 1.2 : far * 1.3); for (const s of q.show) s.on = q.far; }
       muster(); if (N.nOpen.value) openAir(dt || 0);
     },
+    // once a picture, with the lens as it is now: the squares you see
+    cull(planes, every) { for (const f of fields) f.cull(planes, every); },
     // after this build() may be called again: only the world that was standing is gone, not the paint
     dispose() { clear(); },
   };

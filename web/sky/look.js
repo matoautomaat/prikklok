@@ -619,6 +619,10 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
     const n = T.shadow; sun.castShadow = n > 0; if (!n) return; const k = sun.shadow.camera, b = T.box; Object.assign(k, { left: -b, right: b, top: b, bottom: -b, near: 1, far: 150 }); k.updateProjectionMatrix(); sun.shadow.radius = T.soft; sun.shadow.normalBias = b * 2 / n * 2.1; /* as wide as its dots, or cloth shades itself in a pattern */
     if (sun.shadow.mapSize.x !== n) { sun.shadow.mapSize.set(n, n); sun.shadow.map?.dispose(); sun.shadow.map = null; }
   }
+  // On a phone the light figure throws the shadow of a person: nobody sees the difference, and it is a quarter of the work. What the lens sees
+  // is chosen before the shadows are drawn, so for the shadow the two may change places for a moment. figures: the people (people.list)
+  let figures = null; const turned = [], fit = sun.shadow.updateMatrices, back = () => { for (const c of turned) { for (const m of c.near) m.visible = true; c.away.visible = false; } turned.length = 0; };
+  sun.shadow.updateMatrices = function (l) { if (figures && T.name !== 'high') for (const c of figures.values()) if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } fit.call(this, l); };
   function setTier(t) {
     T = TIERS[t] || T; const low = T.name === 'low', was = shared.low; shared.low = low; shadows(); for (const o of own) o.visible = T.outline;
     if (was !== low) { for (const m of mats.values()) m.needsUpdate = true; scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m instanceof Toon) m.needsUpdate = true; }); }
@@ -630,7 +634,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
     U.time.value += dt; if (open) live(dt); for (let i = pressed; i < BODIES; i++) U.bodies.value[i].set(0, -999, 0, 0); pressed = 0; blend(now, now, want, 1 - Math.exp(-dt * 1.6)); apply();
     S.update(camera.getWorldPosition(eye), U.me.value, dt); if ((lampT -= dt) < 0) { lampT = 0.25; nearLamps(); }
     if (T.shadow) { sun.shadow.autoUpdate = T.name === 'high'; sun.shadow.needsUpdate = true; } // every picture: taking turns made light and heavy pictures, and that you feel
-    if (post) post.render(); else renderer.render(scene, camera); if (dt > 0) shown = true;
+    if (post) post.render(); else renderer.render(scene, camera); if (turned.length) back(); if (dt > 0) shown = true;
   }
   // every program for this quality, before the first picture; use it instead of renderer.compileAsync (high draws into its own picture and needs other programs)
   async function compile() { if (post) renderer.setRenderTarget(post.full); let p; try { p = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(null); } await p; }
@@ -641,5 +645,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, follow, setTier, resize, render, compile, dispose, glsl, lamps, rays: S.rays, ready: S.ready, get tier() { return T.name; }, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, follow, setTier, resize, render, compile, dispose, glsl, lamps, rays: S.rays, ready: S.ready, set figures(v) { figures = v; }, get tier() { return T.name; }, get Q() { return T; } };
 }

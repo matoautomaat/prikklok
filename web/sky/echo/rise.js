@@ -65,7 +65,7 @@ export function createRise({ w, C = null, beasts, audio = null, cam = null, lang
   }
   function gather() { // the world holds its breath
     const { x, y, z } = S, F = S.F, h = A.h, r = A.r; say('gong', { vol: 0.24 }); S.yawTo = S.yaw + Math.PI + 0.38; call(A, 'mood', 'calm'); call(A, 'lookAt', x - Math.sin(S.yaw) * 3, y + h * 0.9, z - Math.cos(S.yaw) * 3);
-    P.dot(D.pool, x, y + 0.05, z, 0, 0, 0, 1 + r * 1.5, 0.1, F.a); later(0.45, () => { call(A, 'mood', 'happy'); say('emote', { vol: 0.22, pitch: 1.25 }); });
+    P.dot(D.pool, x, y + 0.05, z, 0, 0, 0, 1 + r * 1.5, 0.1, F.a); later(0.45, () => { call(A, 'mood', 'happy'); say('call', { vol: 0.6, species: S.c.species, stage: 0 }); });
     for (let i = 0; i < 6; i++) later(0.5 + i * 0.46, () => { P.spray(D.gather, x, y + h * 0.55, z, 9 + i, 1.1 + r - i * 0.05, 0.7, { color: i % 2 ? F.b : F.a, scale: 1.1 }); P.spray(D.rise, x, y + 0.08, z, 4, r + 0.35, 0.6, { color: F.b, spread: r }); if (i === 2 || i === 4) P.dot(D.pool, x, y + 0.06, z, 0, 0, 0, 0.9 + r + i * 0.14, 0, F.a); say('pick', { vol: 0.13 + i * 0.02, pitch: 0.75 * 2 ** ([0, 2, 4, 7, 9, 12][i] / 12) }); });
     later(1.15, () => { for (let i = 0; i < 2; i++) wind(x, y, z, r + 0.36, h * 1.5, 1.5, i / 2 * TAU, 1.5, F, F.fire ? 0.35 + h * 0.4 : 0.5 + h * 0.65); });
     later(1.95, () => { wind(x, y, z, r + 0.26, h * 1.7, 1.8, 1.4, 1.2, { a: F.b, b: F.a }, 0.35 + h * 0.5); say('power', { vol: 0.3, pitch: 0.85 }); });
@@ -84,7 +84,7 @@ export function createRise({ w, C = null, beasts, audio = null, cam = null, lang
     const q = short ? 0.75 : CALL - TURN; later(q, big); later(q + (short ? 0.95 : GLAD - CALL), short ? finish : glad); if (!short) later(END - TURN, finish);
   }
   function big() { // so that everybody hears it
-    const { x, y, z } = S, F = S.F, h = N.h, c = Math.sin(N.yaw), e = Math.cos(N.yaw), mx = x + c * N.r * 0.6, my = y + h * 0.85, mz = z + e * N.r * 0.6; call(N, 'lookAt', null); call(N, 'mood', 'happy'); call(N, 'do', 'call', {}); say('emote', { vol: 0.5, pitch: clamp(1.15 - h * 0.4, 0.6, 1) }); later(0.22, () => say('emote', { vol: 0.42, pitch: clamp(1.4 - h * 0.4, 0.75, 1.3) }));
+    const { x, y, z } = S, F = S.F, h = N.h, c = Math.sin(N.yaw), e = Math.cos(N.yaw), mx = x + c * N.r * 0.6, my = y + h * 0.85, mz = z + e * N.r * 0.6; call(N, 'lookAt', null); call(N, 'mood', 'happy'); call(N, 'do', 'call', {}); say('call', { species: S.c.species, stage: 1 });
     for (let i = 0; i < 4; i++) P.dot(D.ring, mx, my, mz, 0, 0, 0, 0.2 + h * 0.14 + i * 0.13, 0.1 + i * 0.17, i % 2 ? F.a : '#ffffff'); P.dot(D.wave, x, y + 0.07, z, 0, 0, 0, 1.4 + N.r, 0.15, F.b); P.spray(D.petal, x, y + h, z, 12, 1.5, 2.8, { spread: N.r, color: [F.a, F.b, '#ffffff'] });
   }
   function glad() { call(N, 'do', 'happy', {}); P.spray(D.twinkle, S.x, S.y + N.h, S.z, 10, 0.9, 1.2, { spread: N.r, color: [S.F.b, '#ffe6a8'] }); say('coin', { vol: 0.2 }); }
@@ -98,7 +98,7 @@ export function createRise({ w, C = null, beasts, audio = null, cam = null, lang
     try {
       const hue = creature.hue || 'plain', body = (st, b) => { const q = b || beasts.make(s.id, st, { hue }), o = s.stages[st]; return { B: q, own: !b, h: q.h || o.size, r: q.r || o.r, up: 0.03, yaw: q.root.rotation?.y || 0 }; };
       N = body(1); A = body(0, B); if (A.own) scene.add(A.B.root); call(A, 'fade', 1); call(A, 'walk', 0); y = Number.isFinite(y) && Math.abs(y) < 1e4 ? y : A.B.root.position.y;
-      S = { x, y, z, F, d: 0, h: 0, first: true, t1: 0, yaw: side(x, y, z, need(N.h, N.r) + 0.5), yawTo: 0 }; put(A); view?.glide?.(1.2); hud = doc && w.renderer?.domElement?.parentElement ? createHud() : null; gather();
+      S = { c: creature, x, y, z, F, d: 0, h: 0, first: true, t1: 0, yaw: side(x, y, z, need(N.h, N.r) + 0.5), yawTo: 0 }; put(A); view?.glide?.(1.2); hud = doc && w.renderer?.domElement?.parentElement ? createHud() : null; gather();
     } catch (e) { console.warn(e); finish(); return promise; }
     seen = now(); care(); return promise;
   }
