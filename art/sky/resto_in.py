@@ -89,7 +89,7 @@ def wall(p, x0, z0, x1, z1, holes=(), kind='wall', dado=True, y0=F, y1=C, rail=T
     for a, b in zip(cut[:-1], cut[1:]):
         if b-a > 1e-4: xs += list(np.linspace(a, b, max(1, int(np.ceil((b-a)/step-.3)))+1)[:-1])
     if kind == 'stone': xs += [4.25]
-    xs = sorted(set(round(x, 4) for x in xs+[L] if x <= L)); ys = sorted({y0, y1} | ({DADO} if dado and y0 < DADO < y1 else set()) | {np.clip(q, y0, y1) for h in H for q in h[2:]} | ({(max(y0, DADO)+y1)/2} if y1-y0 > 1.5 else set()))
+    xs = sorted(set(round(x, 3) for x in xs+[L] if x <= L)); ys = sorted({y0, y1} | ({DADO} if dado and y0 < DADO < y1 else set()) | {np.clip(q, y0, y1) for h in H for q in h[2:]} | ({(max(y0, DADO)+y1)/2} if y1-y0 > 1.5 else set()))
     for a, b in zip(xs[:-1], xs[1:]):
         for lo, hi in zip(ys[:-1], ys[1:]):
             if hi-lo < 1e-3 or any(h[0]-1e-3 < (a+b)/2 < h[1]+1e-3 and h[2]-1e-3 < (lo+hi)/2 < h[3]+1e-3 for h in H): continue

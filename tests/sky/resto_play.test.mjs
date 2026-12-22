@@ -48,8 +48,8 @@ test('every sound is whole: no hole, no blow-up', () => {
   for (const [k, b] of all()) { let top = 0; for (const v of b) { assert.ok(Number.isFinite(v), k); top = Math.max(top, Math.abs(v)); } assert.ok(top > 0.05 && top < 8, k + ' ' + top); }
 });
 
-test('how loud: people indoors, water at the pond, nothing far away', () => {
-  const at = (x, z) => levels(plan, yard, x, z, plan.inRoom(x, z)), bar = at(-7, -2), pond = at((yard.POND.box[0] + yard.POND.box[2]) / 2, yard.POND.box[3] + 1), gone = at(80, 90); assert.ok(bar.inn && bar.talk > 0.5 && bar.music === 1); assert.ok(pond.water > 0.6 && !pond.inn && pond.talk < 0.1); assert.equal(gone.away, 0); assert.equal(gone.talk + gone.water + gone.kitchen + gone.terrace, 0);
+test('how loud: soft music indoors and nobody talking, water at the pond, nothing far away', () => {
+  const at = (x, z) => levels(plan, yard, x, z, plan.inRoom(x, z)), bar = at(-7, -2), pond = at((yard.POND.box[0] + yard.POND.box[2]) / 2, yard.POND.box[3] + 1), gone = at(80, 90); assert.ok(bar.inn && bar.music === 1 && !('talk' in bar)); assert.ok(pond.water > 0.6 && !pond.inn); assert.equal(gone.away, 0); assert.equal(gone.water + gone.kitchen, 0);
 });
 
 test('every word and every picture is there, in both languages', () => {
