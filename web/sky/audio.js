@@ -391,7 +391,7 @@ export function createAudio(testCtx) {
 
   /* ----- the place you are in ----- */
   // [birds, crickets, leaves, fire] of each place; water is heard where it is
-  const LIFE = { camp: [0.8, 0.8, 0.5, 0], meadow: [1, 1, 0.7, 0], grove: [1, 0.9, 1, 0], falls: [0.6, 0.5, 0.4, 0], ember: [0.35, 0.6, 0.4, 0.6], crags: [0.25, 0.15, 1, 0], moon: [0.1, 0.7, 0.35, 0] };
+  const LIFE = { camp: [0.8, 0.8, 0.5, 0], resto: [0.7, 0.5, 0.3, 0], meadow: [1, 1, 0.7, 0], grove: [1, 0.9, 1, 0], falls: [0.6, 0.5, 0.4, 0], ember: [0.35, 0.6, 0.4, 0.6], crags: [0.25, 0.15, 1, 0], moon: [0.1, 0.7, 0.35, 0] };
   const AIR = { clear: 0.5, breeze: 1, rain: 0.5, storm: 1.4, mist: 0.25 }; let birdT = 0, nightT = 0, stormT = 0, skyK = 0;
   const ambient = () => {
     const [birds, bugs, leaves, fire0] = LIFE[WISH.area], ph = WISH.phase, night = ph === 'night' ? 1 : ph === 'dusk' ? 0.15 + 0.7 * skyK : ph === 'morning' ? Math.max(0, 0.35 - 1.4 * skyK) : 0, wet = WISH.weather === 'rain' ? 0.7 : WISH.weather === 'storm' ? 1 : 0, t = ctx.currentTime, q = band.mode === 'battle' ? 0.45 : 1;

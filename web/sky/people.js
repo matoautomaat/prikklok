@@ -9,7 +9,9 @@ import { loadMoves, createMotion, SHAFT } from './moves.js';
 export const PEOPLE = {
   lan: { name: 'Lan', palettes: 6, colors: [['#EBDABC', '#64A68C'], ['#C4D4EA', '#C45C56'], ['#F4C8BE', '#8E60A0'], ['#BADAC6', '#DE9E46'], ['#546286', '#ECC478'], ['#F2CE84', '#48769E']] },
   bo: { name: 'Bo', palettes: 6, colors: [['#3C5B78', '#CA3828'], ['#843432', '#ECB24A'], ['#36705E', '#E27834'], ['#5C4680', '#409E96'], ['#424450', '#CE3E2A'], ['#CEBEA0', '#3A6098']] },
+  xin: { name: 'Xin', palettes: 6, colors: [['#2B2A2E', '#3A393F'], ['#7C2E3C', '#A9C4DC'], ['#2F5D50', '#F1EBDC'], ['#34466E', '#F4F1EA'], ['#B98A4A', '#3C3A44'], ['#6A5A86', '#D9D3E6']] },
 };
+const APART = { xin: './assets/xin.pack' }; // who has a pack of his own: it comes only when somebody wears him
 export const UMBRELLAS = 6;
 export const UMBRELLA_COLOURS = [['#C8402E', '#F3D79C'], ['#2E8E7C', '#F4ECCE'], ['#EDB23E', '#B4431F'], ['#2F559C', '#E2EDF7'], ['#E294A8', '#FFF4EE'], ['#574782', '#EBCF84']];
 
@@ -37,23 +39,28 @@ const SWING = {
     x_cord1: { stiff: 0.35, drag: 0.14, g: 0.5, wind: 0.5, max: 55, r: 0.01, off: 'ht', flap: [4, 5] }, x_cord2: { stiff: 0.25, drag: 0.12, g: 0.5, wind: 0.6, max: 60, r: 0.012, off: 'ht' },
     x_lid: { tip: [0, -0.16, -0.02], stiff: 2.6, drag: 0.14, g: 0.4, wind: 0, max: 6, r: 0, off: '' },
   },
+  xin: { // short hair: only the locks on the forehead and the crown give way a little
+    x_hl: hair(0.03, -0.07, 0.03, { stiff: 1.9, max: 16, off: '' }), x_hr: hair(-0.03, -0.07, 0.03, { stiff: 1.9, max: 16, off: '' }), x_hb: hair(0, -0.09, -0.03, { stiff: 2.2, max: 12, off: '' }), x_top: hair(0, 0.05, 0.02, { stiff: 2.2, drag: 0.2, g: 0, max: 12, off: '' }),
+  },
 };
 // the shapes nothing goes through: [name, bone a, place, bone b, place, thickness]
 const BODY = {
   lan: [['n', 'neck', [0, -0.02, 0.005], 'head', [0, 0.06, 0], 0.062], ['c', 'chest', [0.05, 0.05, -0.012], 'spine', [0.045, 0.05, -0.012], 0.092], ['h', 'hips', [-0.045, -0.02, -0.006], 'hips', [0.045, -0.02, -0.006], 0.098], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.076], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.076], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.062], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.062]],
+  xin: [['h', 'hips', [-0.045, -0.01, -0.006], 'hips', [0.045, -0.01, -0.006], 0.1], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.08], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.08]],
   bo: [['n', 'neck', [0, -0.02, 0.005], 'head', [0, 0.05, 0], 0.07], ['l', 'chest', [0, 0.1, -0.05], 'chest', [0, 0, -0.05], 0.06], ['h', 'hips', [-0.045, -0.01, -0.006], 'hips', [0.045, -0.01, -0.006], 0.104], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.086], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.086], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.066], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.066]],
 };
 // the folded umbrella on the back, in the axes of the chest: where the hand would hold it, and which way it points
 const BACK = {
   lan: { at: V(-0.155, 0.19, -0.168), dir: V(0.655, -0.755, 0.015).normalize(), turn: 0.4 },
   bo: { at: V(-0.21, 0.09, -0.150), dir: V(0.60, -0.80, -0.03).normalize(), turn: 0.4 },
+  xin: { at: V(-0.165, 0.17, -0.170), dir: V(0.64, -0.768, 0.01).normalize(), turn: 0.4 },
 };
 const UP = V(0, 1, 0), HAND = { at: V(...SHAFT.at), q: new Quaternion().setFromUnitVectors(UP, V(...SHAFT.dir).normalize()) };
 for (const b of Object.values(BACK)) b.q = new Quaternion().setFromUnitVectors(UP, b.dir).multiply(new Quaternion().setFromAxisAngle(UP, b.turn));
 
 // a head thrown back would meet what sticks up from the back: then it slides down along itself. In the axes of the chest:
 // the end of the stick, which way it can go, how far, how near the head may come
-const HEAD = V(0, 0.15, -0.01), STICKS = { lan: [{ end: BACK.lan.at.clone().addScaledVector(BACK.lan.dir, -0.1), dir: BACK.lan.dir, far: 0.26, r: 0.2 }], bo: [{ end: BACK.bo.at.clone().addScaledVector(BACK.bo.dir, -0.1), dir: BACK.bo.dir, far: 0.24, r: 0.18 }, { end: V(0.199, 0.314, -0.077), dir: V(-0.62, -0.78, -0.05).normalize(), far: 0.1, r: 0.15 }] };
+const HEAD = V(0, 0.15, -0.01), STICKS = { xin: [{ end: BACK.xin.at.clone().addScaledVector(BACK.xin.dir, -0.1), dir: BACK.xin.dir, far: 0.26, r: 0.19 }], lan: [{ end: BACK.lan.at.clone().addScaledVector(BACK.lan.dir, -0.1), dir: BACK.lan.dir, far: 0.26, r: 0.2 }], bo: [{ end: BACK.bo.at.clone().addScaledVector(BACK.bo.dir, -0.1), dir: BACK.bo.dir, far: 0.24, r: 0.18 }, { end: V(0.199, 0.314, -0.077), dir: V(-0.62, -0.78, -0.05).normalize(), far: 0.1, r: 0.15 }] };
 
 // the pack keeps places in steps of 1/8192 m: back to plain metres
 function unpack(g) {
@@ -87,7 +94,7 @@ function release(p) { // two that nobody wears may stay for who changes their mi
 // The painted shading of look.js, with two additions. The clothes: the fourth channel of the picture says what a dot is
 // made of (1 cloth, .8 shining like brass, .6 skin), so hands, boots and the bell need no mesh of their own. The hair: its
 // own ragged shadow is left out, only that of the world falls on it.
-const EYE = { lan: 1.3455, bo: 1.3635 }; // how high the eyes are
+const EYE = { lan: 1.3455, bo: 1.3635, xin: 1.3600 }; // how high the eyes are
 const SWAP = {
   worn: [[], [
     ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
@@ -115,9 +122,12 @@ const a = V(), b = V(), d = V(), e = V(), n = V(), o1 = V(), s1 = V(), q1 = new 
 
 export async function createPeople(scene, look) {
   const [pack, clips, ...faces] = await Promise.all([loadPack(url('./assets/people.pack')), loadMoves(loadPack), ...['lan', 'bo'].map(w => picture(`face_${w}`).ready)]);
-  const geo = {}, info = pack.scene.userData, list = new Map(), lines = new Map(), wind = look.U?.wind?.value, skins = new Map(), free = { lan: [], bo: [] }, base = { lan: faces[0].t, bo: faces[1].t };
+  const geo = {}, info = pack.scene.userData, list = new Map(), lines = new Map(), wind = look.U?.wind?.value, skins = new Map(), free = { lan: [], bo: [], xin: [] }, base = { lan: faces[0].t, bo: faces[1].t }, coming = {};
   faces.forEach(f => { f.users++; });
-  pack.scene.traverse(o => { if (o.isMesh) geo[o.name] = geo[o.name] || unpack(o.geometry); });
+  const take = p => { p.scene.traverse(o => { if (o.isMesh) geo[o.name] = geo[o.name] || unpack(o.geometry); }); Object.assign(info, p.scene.userData); };
+  take(pack);
+  // who has a pack of his own is fetched the first time somebody wears him
+  const here = who => !!base[who], fetchPerson = who => coming[who] ||= Promise.all([loadPack(url(APART[who])), picture(`face_${who}`).ready]).then(([p, f]) => { f.users++; take(p); base[who] = f.t; }).catch(e => { coming[who] = null; throw e; });
 
   const veil = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 
@@ -139,7 +149,7 @@ export async function createPeople(scene, look) {
       const v = m === c.umb ? new THREE.Mesh(m.geometry, veil) : new THREE.SkinnedMesh(m.geometry, veil); if (m === c.umb) { v.morphTargetInfluences = m.morphTargetInfluences; m.add(v); } else { v.bind(c.skeleton, new Matrix4()); model.add(v); }
       v.frustumCulled = false; v.name = 'veil'; Object.defineProperty(v, 'renderOrder', { get: () => 4, set() {} }); // before the colours, whoever fades it
     }
-    c.near = [c.body, c.hair, c.head]; c.lines = null; swingOf(c, who); c.motion = createMotion(by, clips, { who }); c.fresh = true; c.open = c.openV = c.hand = 0; c.slip = [0, 0]; c.lid = by.x_lid ? by.x_lid.position.clone() : null;
+    c.near = [c.body, c.hair, c.head]; c.lines = null; swingOf(c, who); c.motion = createMotion(by, clips, { who: who === 'xin' ? 'bo' : who }); c.fresh = true; c.open = c.openV = c.hand = 0; c.slip = [0, 0]; c.lid = by.x_lid ? by.x_lid.position.clone() : null;
   }
   function skin(kind, map, o) { const k = `${kind} ${map.uuid}`; let m = skins.get(k); if (!m) skins.set(k, m = special(look.toon({ kind: kind === 'hair' ? 'hair' : 'cloth', map, ...o }).clone(), kind)); return m; }
   function put(m, mat) { // who gave this figure another skin (your ghost is thin as mist) keeps it, with the new picture
@@ -151,6 +161,10 @@ export async function createPeople(scene, look) {
   // ---------------------------------------------------------------- clothes
   function dress(c, l = {}) {
     const L = { who: 'lan', palette: 0, umbrella: 0, ...l }; if (!PEOPLE[L.who]) L.who = 'lan'; L.palette = clamp(L.palette | 0, 0, 5); L.umbrella = clamp(L.umbrella | 0, 0, UMBRELLAS - 1);
+    c.want = L; if (!here(L.who)) { // the old clothes stay on, somebody new is not seen yet, until he is there. If he does not come, it is Lan
+      if (!c.model) { build(c, 'lan'); c.model.visible = false; }
+      const old = c.pics; c.pics = [...(old || []), { users: 1, ready: fetchPerson(L.who).then(() => L, () => ({ ...L, who: 'lan' })).then(l2 => { if (c.gone || c.want !== L) return; c.pics = old; dress(c, l2); return Promise.all(c.pics.map(p => p.ready)); }) }]; return;
+    }
     if (c.look && c.look.who === L.who && c.look.palette === L.palette && c.look.umbrella === L.umbrella) return;
     const first = c.look?.who !== L.who; if (first) { build(c, L.who); c.lined = false; } c.look = L;
     const big = c.me && look.tier !== 'low' ? '' : 's', pics = [picture(`${L.who}_${L.palette}${big}`), picture(`${L.who}_${L.palette}f`), picture(`silk_${L.umbrella}`)], old = c.pics; pics.forEach(p => { p.users++; }); c.pics = pics;

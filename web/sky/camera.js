@@ -40,7 +40,7 @@ export function clear(C, ax, ay, az, bx, by, bz) {
   const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.ceil(l / 0.3);
   for (let i = 1; i <= n; i++) {
     const u = i / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u, z = az + (bz - az) * u;
-    for (const s of C.near(x, z)) if (!s.gone && !s.rail && big(s) && inside(s, x, y, z) && !inside(s, ax, ay, az)) return (i - 1) / n;
+    for (const s of C.near(x, z)) if (!s.gone && !s.rail && !s.through?.on && big(s) && inside(s, x, y, z) && !inside(s, ax, ay, az)) return (i - 1) / n;
   }
   return 1;
 }

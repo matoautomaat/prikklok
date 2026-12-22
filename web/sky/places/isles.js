@@ -244,6 +244,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---------------------------------------------------------- close the world
   C.areas = AREAS.map(([key, mood]) => { const l = discs.filter(d => d[0] === key), r = Math.max(...l.map(d => d[3])), [, x, z] = l.find(d => d[3] === r); return { key, x, z, r: Math.max(...l.map(d => Math.hypot(d[1] - x, d[2] - z) + d[3])), y: top(x, z), mood, name: 'area_' + key }; });
+  Object.assign(C.areas.find(a => a.key === 'resto'), { view: { lx: AT.x - 3, ly: AT.y + 4, lz: AT.z } }); // the film looks at the front
   const areaOf = Object.fromEntries(C.areas.map(a => [a.key, a]));
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -30, wide: 200, zones: [] });
   C.areaAt = (x, z) => { if (A.sd(x, z) < 1) return areaOf.camp; let best = areaOf.meadow, v = 1e9; for (const d of discs) { if (d[0] === 'camp') continue; const e = Math.hypot(x - d[1], z - d[2]) - d[3]; if (e < v) { v = e; best = areaOf[d[0]]; } } return best; };
