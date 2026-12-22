@@ -342,13 +342,13 @@ def chime(): # hangs from y = 0; 0 the tubes swing, 1 the paper turns
     T = Thing('chime'); T.tube([(0, 0, 0), (0, -.10, 0)], .004, '#6b4a34', 3, cap=False); prof = [(.0, -.09), (.05, -.105), (.13, -.15), (.15, -.145), (.135, -.165)]
     seg = 8; a = np.arange(seg) / seg * TAU; V = np.array([[math.cos(t) * r, y, math.sin(t) * r] for r, y in prof for t in a]); F = [t for i in range(4) for j in range(seg) for t in ([i * seg + j, i * seg + (j + 1) % seg, (i + 1) * seg + j], [i * seg + (j + 1) % seg, (i + 1) * seg + (j + 1) % seg, (i + 1) * seg + j])]; T.add(V, V * [1, 0, 1] + [0, .08, 0], T.PLAIN, np.repeat([srgb(c) for c in ('#d5483a', '#4f9c8c', '#3f8677', '#f3bf55', '#8a5c34')], seg, 0), F[seg:])
     for i in range(6): t = i / 6 * TAU; l = .26 + .05 * i; x, z = math.cos(t) * .095, math.sin(t) * .095; h = T.hinge((x, -.16, z), (math.cos(t * 2 + 1), 0, math.sin(t * 2 + 1)), 0); T.tube([(x, -.17, z), (x, -.17 - l, z)], .0135, ['#f7dc94', '#d9a441'], 5, h=h, w=.6 + .4 * math.cos(i * 2.4))
-    h = T.hinge((0, -.16, 0), (1, 0, .4), 0); T.tube([(0, -.16, 0), (0, -.66, 0)], .003, '#6b4a34', 3, h=h, w=np.array([0, .6]), cap=False); T.ball((0, -.36, 0), (.045, .02, .045), '#8a5c34', 6, 3, h, .6); T.plate([[(-.035, -.66, 0), (.035, -.66, 0)], [(-.035, -.86, 0), (.035, -.86, 0)]], 'paper', [[(0, 0), (1, 0)], [(0, 1), (1, 1)]], '#f8b4a4', (0, 0, 1), h, .8); return T.done()
+    h = T.hinge((0, -.16, 0), (1, 0, .4), 0); T.tube([(0, -.16, 0), (0, -.66, 0)], .003, '#6b4a34', 3, h=h, w=np.array([0, .6]), cap=False); T.ball((0, -.36, 0), (.045, .02, .045), '#8a5c34', 6, 3, h, .6); T.plate([[(-.035, -.66, 0), (.035, -.66, 0)], [(-.035, -.86, 0), (.035, -.86, 0)]], 'paper', [[(0, 0), (1, 0)], [(0, 1), (1, 1)]], '#f8b4a4', (0, 1, .4), h, .8); return T.done()
 def gate(): # a bamboo gate you run through, 2.2 wide, 2.5 high; ribbons move with channel 0
     T = Thing('gate'); b = ['#a9b456', '#c3c873', '#93a048', '#c3c873', '#a9b456']
     for s in (1, -1): T.tube([(s * 1.1, y, 0) for y in (0, .62, 1.26, 1.9, 2.5)], .055, b, 6); [T.tube([(s * 1.1, y - .02, 0), (s * 1.1, y + .02, 0)], .064, '#7d8a3c', 6, cap=False) for y in (.62, 1.26, 1.9)]; T.tube([(s * 1.1, 1.75, 0), (s * .62, 2.27, 0)], .03, '#a9b456', 5); T.tube([(s * 1.1, 0, .0), (s * 1.1, .10, .0)], .12, '#8b8378', 6)
     T.tube([(x, 2.28 + .05 * (1 - (x / 1.4) ** 2), 0) for x in (-1.4, -.7, 0, .7, 1.4)], .05, b, 6)
     for s in (1, -1): T.tube([(s * 1.1, 2.20, 0), (s * 1.1, 2.36, 0)], .072, '#c8503c', 6, cap=False)
-    for i, x in enumerate((-.85, -.42, .42, .85)): h = T.hinge((x, 2.25, 0), (1, 0, .3), 0); y = np.linspace(2.27, 1.72 - .1 * (i % 2), 4); T.plate([[(x - .03, q, 0), (x + .03, q, 0)] for q in y], None, np.zeros((4, 2, 2)), ['#d8483a', '#f3bf55'][i % 2], (0, 0, 1), h, np.repeat([0, .35, .7, 1.], 2))
+    for i, x in enumerate((-.85, -.42, .42, .85)): h = T.hinge((x, 2.25, 0), (1, 0, .3), 0); y = np.linspace(2.27, 1.72 - .1 * (i % 2), 4); T.plate([[(x - .03, q, 0), (x + .03, q, 0)] for q in y], None, np.zeros((4, 2, 2)), ['#d8483a', '#f3bf55'][i % 2], (0, 1, .4), h, np.repeat([0, .35, .7, 1.], 2))
     return T.done()
 def lamp(): # a paper lantern on the ground
     T = Thing('lamp'); w = '#6d472e'; T.box((0, .25, 0), (.105, .17, .105), '#ffffff', 'lamp', open_='y+y-')
@@ -376,9 +376,9 @@ def boat(): # a folded paper boat, 0.34 long
     return T.done()
 def heap(): # a heap of fallen leaves, 1.3 wide
     T = Thing('heap'); a = np.arange(9) / 9 * TAU; r = [.62, .42, .2]; y = [0.0, .13, .20]; V = np.array([[math.cos(t) * q * (1 + .1 * math.sin(3 * t)), h, math.sin(t) * q] for q, h in zip(r, y) for t in a] + [(0, .22, 0)]); F = [t for i in range(2) for j in range(9) for t in ([i * 9 + j, (i + 1) * 9 + j, i * 9 + (j + 1) % 9], [i * 9 + (j + 1) % 9, (i + 1) * 9 + j, (i + 1) * 9 + (j + 1) % 9])] + [[18 + j, 27, 18 + (j + 1) % 9] for j in range(9)]; C = ['#c8602e', '#d98a34', '#b2452a', '#e2ab48', '#9c4a2c']
-    T.add(V, V * [1, 0, 1] + [0, .35, 0], T.uv('fur', np.random.default_rng(2).random((28, 2))), np.array([srgb(C[i % 5]) * .8 for i in range(28)]), F)
-    for i in range(46):
-        t, q = R.random() * TAU, R.random() ** .6 * .72; h = .23 * (1 - (q / .72) ** 2) + .015; M = unit(np.array([math.cos(t) * q * .9, .5, math.sin(t) * q * .9]) + R.normal(0, .25, 3)); u = unit(np.cross(M, R.normal(size=3))); v = np.cross(M, u); s = R.uniform(.06, .095); c = np.array([math.cos(t) * q, h, math.sin(t) * q]); T.plate([[c - u * s - v * s, c + u * s - v * s], [c - u * s + v * s, c + u * s + v * s]], 'leaf', [[(0, 0), (1, 0)], [(0, 1), (1, 1)]], C[i % 5], M)
+    T.add(V, V * [.5, 0, .5] + [0, .5, 0], T.uv('fur', np.random.default_rng(2).random((28, 2))), np.array([srgb(C[i % 4]) * (.62 if i < 9 else .9) for i in range(28)]), F)
+    for i in range(64):
+        t, q = R.random() * TAU, R.random() ** .6 * .72; h = .23 * (1 - (q / .72) ** 2) + .015; M = unit(np.array([math.cos(t) * q * .9, .5, math.sin(t) * q * .9]) + R.normal(0, .25, 3)); u = unit(np.cross(M, R.normal(size=3))); v = np.cross(M, u); s = R.uniform(.075, .115); c = np.array([math.cos(t) * q, h, math.sin(t) * q]); T.plate([[c - u * s - v * s, c + u * s - v * s], [c - u * s + v * s, c + u * s + v * s]], 'leaf', [[(0, 0), (1, 0)], [(0, 1), (1, 1)]], C[i % 5], M)
     return T.done()
 def stump(): # an old tree stump with a cushion: here the cat sleeps. The cushion is 0.52 high
     T = Thing('stump'); T.tube([(0, 0, 0), (0, .06, 0), (0, .18, 0), (0, .42, 0), (0, .45, 0)], [.45, .39, .345, .335, .32], ['#6b5138', '#7d6045', '#876849', '#8d6e4e', '#c9a877'], 11, 'wood', cap=False, tile=(2.98, .98)); T.disc((0, .45, 0), .32, None, '#dcbf8f', 11)

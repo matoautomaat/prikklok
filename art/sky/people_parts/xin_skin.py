@@ -39,7 +39,7 @@ if __name__=='__main__':
     for v,f,t,k,n in L:
         if not len(f): continue
         if t is None: t=np.c_[np.full(len(v),.985),np.interp(v[:,1],[1.0,1.40],[.985,.93])]
-        if k=='ear': o=Tree(v,f).open(v,normals(v,f),32,.03,.0008); t=np.c_[np.full(len(v),.978),.004+.036*np.clip(1.15-1.25*np.nan_to_num(o,nan=1.),0,1)]
+        if k=='ear': o=Tree(v,f).open(v,normals(v,f),32,.03,.0008); t=np.c_[np.full(len(v),.978),.004+.036*np.clip(1.35-1.35*np.nan_to_num(o,nan=1.),0,1)]
         w=weight('head' if k!='neck' else 'neck',v,P)
         if k=='ear' or t is L[0][2]: w[:]=0; w[:,ix['head']]=1
         X.append(v);G.append(f+b);U.append(t);W.append(w);N.append(n if n is not None else (smooth('neck',v,f,P) if k=='neck' else soft(v,f)));b+=len(v)

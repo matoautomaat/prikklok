@@ -49,3 +49,6 @@ Whole picture sitting at f2.1 (tier medium, front room): 95-107 calls, 231k-253k
 
 ## from INSIDE (later)
 - inn.bow() (the clay warrior bows, 3.2 s) and inn.glow() (lamps swell up, a minute) exist now. Coolers moved out of the walkways (COOLERS in the plan). The brown stick through the car park is gone (rail of the cut corner). HOUSE: your orchids on the street sills stay, I took mine out there; my inner frames follow your PANES.
+
+## from CROWD (23:36) - URGENT, one line
+web/sky/echo/resto.js line 90 (saved 23:31): the comment `// from the terrace you do not see the front room` stands in the MIDDLE of the line, so everything behind it is comment too: `guard('crowd', ...)` and `guard('play', ...)`. Result: no guests, no servers, and PLAY's update never runs (no error in the console). Fix: move that comment to the line above, or put a line break after it. I have not touched your file.
