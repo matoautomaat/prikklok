@@ -6,14 +6,14 @@
 //   g.group                 metres of the site, stands at `at` by itself
 //   g.update(dt, cam, night)   every picture; cam = the camera, night 0..1: the bulbs and the letters come on
 //   g.inside(k)             0..1 how far you are in the house: then what you cannot see from there is not drawn
-//   g.seats                 { id, table, room: 'garden', x, y, z, yaw } like SEATS of resto_plan.js: the terrace chairs and the sofas
+//   g.seats                 { id, table, room: 'garden', x, y, z, yaw } like SEATS of resto_plan.js: the terrace chairs and (soft: true, no table) the sofas
 //   g.swings[i].set(angle)  radians, forward is plus; g.swings[i].at = where the seat hangs at rest, .top = the bar, .yaw
 //   g.mat(depth)            metres the middle of the trampoline sinks (minus: it bulges)
-//   g.koi.feed(x, z)        they come to that place for a while; g.koi.fish = [{ x, z, yaw }]; g.koi.shy(x, z): they dart away from it
+//   g.koi (also g.fish)     .feed(x, z): they come to that place for a while; .shy(x, z): they dart away from it; .fish = [{ x, z, yaw }]
 //   g.lights                places for look.lamps: { x, y, z, power } in metres of the site
 // Roofs and parasols open in a round hole when they come between you and the lens.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { KINDS, SEAT_H } from '../places/resto_plan.js';
+import { KINDS } from '../places/resto_plan.js';
 import { HEDGES, PAVILION, POND, PLAY, OUT_TABLES, SOFAS, LAMPS, TREES } from '../places/resto_yard.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 
@@ -23,7 +23,7 @@ const FAR = 58; // metres to the middle of the terrace: further away the simple 
 
 // ------------------------------------------------------------ plain data: where you sit, what you bump into
 export const SEATS = [...OUT_TABLES.flatMap(([t, x, z, turn, kind]) => KINDS[kind].seats.map(([a, b], i) => { const [sx, sz] = place(x, z, turn, a, b * 1.06); return { id: `${t}.${i}`, table: t, room: 'garden', x: sx, y: 0, z: sz, yaw: wrap(turn + (b > 0 ? Math.PI : 0)) }; })),
-  ...SOFAS.flatMap(([x, z, yaw], n) => (n ? [-0.6, 0.6] : [-0.6, 0.05]).map((a, i) => { const [sx, sz] = place(x, z, yaw, a, 0.06); return { id: `sofa${n + 1}.${i}`, table: 'sofa' + (n + 1), room: 'garden', sofa: true, x: sx, y: 0, z: sz, yaw }; }))];
+  ...SOFAS.flatMap(([x, z, yaw], n) => (n ? [-0.6, 0.6] : [-0.6, 0.05]).map((a, i) => { const [sx, sz] = place(x, z, yaw, a, 0.06); return { id: `sofa${n + 1}.${i}`, table: null, room: 'garden', soft: true, x: sx, y: 0, z: sz, yaw }; }))];
 const box = (x0, z0, x1, z1, y, h = y) => ({ kind: 'box', x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y, h }), cyl = (x, z, r, y, h = y) => ({ kind: 'cyl', x, z, r, y, h });
 export const SOLIDS = (() => {
   const out = [], P = PAVILION, [bx0, bz0, bx1, bz1, bh] = P.bar, [lx0, , lx1, lz1, lh] = P.lounge, c = P.counter, T = PLAY.trampoline, S = PLAY.slide, W = PLAY.swing;
@@ -34,7 +34,7 @@ export const SOLIDS = (() => {
   { const [x, z, w, d, h] = P.table; out.push(box(x - w / 2, z - d / 2, x + w / 2, z + d / 2, h)); }
   out.push(box(...POND.box, POND.rail)); { const b = POND.bench; out.push(box(b[0], b[1], b[2], b[3], b[4])); }
   for (const [, x, z, turn, kind] of OUT_TABLES) out.push({ kind: 'box', x, z, hx: KINDS[kind].hx, hz: KINDS[kind].hz, yaw: turn, y: 0.76, h: 0.76 });
-  for (const s of SEATS) if (!s.sofa) out.push(cyl(s.x, s.z, 0.25, 0.46));
+  for (const s of SEATS) if (!s.soft) out.push(cyl(s.x, s.z, 0.25, 0.46));
   for (const [x, z] of LAMPS) out.push(cyl(x, z, 0.1, 1));
   for (const [kind, x, z, h] of TREES) out.push(cyl(x, z, { palm: 0.16, round: 0.2, column: 0.7, conifer: 0.9 }[kind], h * 0.6));
   { const [x, z] = T.at; out.push({ ...cyl(x, z, T.r + 0.3, T.y, 0.12), name: 'trampoline' }); }

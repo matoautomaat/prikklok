@@ -46,7 +46,7 @@ export function createResto(X) {
   }
   // where it hangs, and a round hole in every wall that comes between you and the lens
   function settle(n, o) {
-    const g = o?.group; if (!g) return; if (!g.parent) { w.scene.add(g); if (!g.position.lengthSq() && !g.userData.world) { g.position.copy(group.position); g.rotation.y = at.yaw; } } own[n] = g;
+    const g = o?.group; if (!g) return; if (!g.parent) w.scene.add(g); if (g.parent === w.scene && !g.position.lengthSq() && !g.userData.world) { g.position.copy(group.position); g.rotation.y = at.yaw; } own[n] = g;
     if (n === 'house' || n === 'inn' || n === 'garden') g.traverse(q => { for (const m of [].concat(q.material || [])) if (!m.userData.whole && !m.userData.holed) { m.userData.holed = true; w.dissolve(m); } });
     if (n === 'inn') { stand(null); o.show?.(shown); g.visible = shown; P.house?.rooms?.(shown); } if (n === 'house') o.rooms?.(shown && !!P.inn);
   }

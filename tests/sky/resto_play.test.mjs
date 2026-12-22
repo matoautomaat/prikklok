@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { BEAT, PLATE, newMeal, onBeat, bite, MAT, newBounce, tapBounce, stepBounce, toMat, ROPE, newSwing, pushSwing, stepSwing, letGo, PONG, newPong, stepPong, HOOP, reachOf, shot, DISHES } from '../../web/sky/echo/resto_play.js';
-import { levels, piece } from '../../web/sky/echo/resto_sound.js';
+import { levels, piece, all } from '../../web/sky/echo/resto_sound.js';
 import * as plan from '../../web/sky/places/resto_plan.js';
 import * as yard from '../../web/sky/places/resto_yard.js';
 import { ICONS } from '../../web/sky/icons.js';
@@ -42,6 +42,10 @@ test('basket: let go when the rings meet', () => {
 
 test('the piece indoors: every bar is full, only five tones', () => {
   const { TUNE, UNDER, HARP } = piece(); assert.equal(TUNE.length, UNDER.length); for (const b of TUNE) { assert.equal(b.reduce((n, q) => n + q[1], 0), 8); for (const [m] of b) assert.ok(!m || [2, 4, 6, 9, 11].includes(m % 12), 'tone ' + m); } for (const k of UNDER) assert.equal(HARP[k].length, 8);
+});
+
+test('every sound is whole: no hole, no blow-up', () => {
+  for (const [k, b] of all()) { let top = 0; for (const v of b) { assert.ok(Number.isFinite(v), k); top = Math.max(top, Math.abs(v)); } assert.ok(top > 0.05 && top < 8, k + ' ' + top); }
 });
 
 test('how loud: people indoors, water at the pond, nothing far away', () => {

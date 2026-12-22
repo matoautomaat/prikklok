@@ -168,8 +168,8 @@ export function createRestoPlay(env) {
   const DO = {
     // ---------------------------------------------------------- a chair, and what comes to the table
     sit: {
-      exit: 'up', art: 'bowl', view: { dist: 4.2 },
-      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); S.play('chair', s); a.meal = null; a.wait = 1.1; if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } side(c.yaw + 0.55); },
+      exit: 'up', art: 'bowl', view: { dist: 3.4 },
+      go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); S.play('chair', s); a.meal = null; a.wait = 1.1; if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } side(c.yaw + (a.dish ? 2.35 : 2.7), 0.3); },
       serve(a) { // somebody brings it; nobody there, or too slow: it is simply there
         const id = a.s.seat.id, there = () => { if (A !== a || a.meal || a.out) return; a.meal = newMeal(a.dish); a.meal.t = -0.6; S.play('plate', a.s); once('eat', 'bowl'); plate(a, 1); }; a.late = 20;
         const q = crowd?.serve?.(id, a.dish); if (q?.then) q.then(there, () => (a.late = 0)); else a.late = 0.5; a.there = there;

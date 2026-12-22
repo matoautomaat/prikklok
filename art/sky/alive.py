@@ -180,10 +180,10 @@ def skin(T, L, tris, k=.01, step=None, cell='fur', paint=None, hang=None, tile=.
     for _ in range(4): g = grad(V); V = V - unit(g) * f(V)[0][:, None]
     F = []
     for ax in range(3): # a square for every edge that goes in or out
-        a = np.moveaxis(s, ax, 0); q = np.moveaxis(ix, ax, 0); e = a[:-1, 1:-1, 1:-1] != a[1:, 1:-1, 1:-1]; i, j, m = np.nonzero(e); Q = np.stack([q[i, j, m], q[i, j + 1, m], q[i, j + 1, m + 1], q[i, j, m + 1]], 1); fl = a[i, j + 1, m + 1]; Q[~fl] = Q[~fl][:, ::-1]; F.append(Q)
+        a = np.moveaxis(s, ax, 0); q = np.moveaxis(ix, ax, 0); e = a[:-1, 1:-1, 1:-1] != a[1:, 1:-1, 1:-1]; i, j, m = np.nonzero(e); Q = np.stack([q[i, j, m], q[i, j + 1, m], q[i, j + 1, m + 1], q[i, j, m + 1]], 1); fl = a[i, j + 1, m + 1] ^ (ax == 1); Q[~fl] = Q[~fl][:, ::-1]; F.append(Q)
     F = np.concatenate(F); F = F[(F >= 0).all(1)]; me = bpy.data.meshes.new('a'); me.from_pydata(V.tolist(), [], F.tolist()); me.update(); o = bpy.data.objects.new('a', me); bpy.context.scene.collection.objects.link(o)
     m = o.modifiers.new('t', 'TRIANGULATE'); m = o.modifiers.new('d', 'DECIMATE'); m.ratio = min(1, tris / (len(F) * 2)); m.use_symmetry = False; me = o.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); V = np.array([v.co for v in me.vertices]); F = np.array([list(t.vertices) for t in me.polygons]); bpy.data.objects.remove(o)
-    N = unit(grad(V)); c = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); wrong = (c * N[F].mean(1)).sum(1).mean() < 0; F = F[:, ::-1] if wrong else F; size = (hi - lo).max(); base = np.array([q[1] for q in L]).T
+    N = unit(grad(V)); c = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); wrong = (c * N[F].mean(1)).sum(1) < 0; F[wrong] = F[wrong][:, ::-1]; print(f'{T.name:10s} turned {wrong.sum()} of {len(F)}'); size = (hi - lo).max(); base = np.array([q[1] for q in L]).T
     def coat(p, n): # the colour of the skin at these places: whose shape it is, the marks, hair along it, darker in the folds and below
         d = f(p)[1]; w = np.exp(-np.maximum(d - d.min(0), 0) / (k * .9)); C = (base @ w / w.sum(0)).T; C = paint(p, n, C) if paint else C; ao = np.ones(len(p))
         for q in (.03, .07, .14): ao -= np.clip(q * size - f(p + n * q * size)[0], 0, None) / (q * size) * .22

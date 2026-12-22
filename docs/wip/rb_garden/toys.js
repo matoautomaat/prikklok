@@ -1,0 +1,1 @@
+const G=g.resto.P.garden; G.swings[0].set(.7); G.swings[1].set(-.5); G.mat(.28); G.koi.feed(-9,16.8); await nap(3500); return JSON.stringify({fish:G.koi.fish.map(f=>[+f.x.toFixed(1),+f.z.toFixed(1)]).join(' '),y:Array.from({length:4},(_,i)=>+G.group.getObjectByName('garden:mat').geometry.attributes.position.getY(i*60).toFixed(2))})

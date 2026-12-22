@@ -1,0 +1,2 @@
+const G=g.resto.P.garden, r=g.w.renderer, I=()=>({c:r.info.render.calls,t:r.info.render.triangles}); await nap(700); const a=I(); G.group.visible=false; await nap(500); const b=I(); G.group.visible=true; await nap(300);
+const vis=G.group.children.filter(o=>o.visible).map(o=>o.name.slice(7)); return JSON.stringify({with:a,without:b,mine:{c:a.c-b.c,t:a.t-b.t},vis:vis.join(),missing:g.resto.missing,me:g.w.look.U.me.value.toArray().map(v=>+v.toFixed(1)),lamp:g.w.look.U.lamps.value.map(v=>+v.w.toFixed(2))})

@@ -1,0 +1,3 @@
+import { readFileSync } from 'node:fs';
+const { PLUCK, pluck, SR } = new Function(readFileSync('/home/user/prikklok/web/sky/echo/resto_sound.js', 'utf8').replace(/export /g, '') + '\nreturn { PLUCK, pluck, SR };')();
+for (const m of PLUCK) { const f = 440 * 2 ** ((m - 69) / 12), b = pluck(m), K = 20, C = {}; let best = -1, lag = 0; for (let L = Math.floor(K * SR / f * 0.985); L < K * SR / f * 1.015; L++) { let c = 0; for (let i = 3000; i < 11000; i++) c += b[i] * b[i + L]; C[L] = c; if (c > best) { best = c; lag = L; } } const [p, q, r] = [C[lag - 1], C[lag], C[lag + 1]], x = lag + (0.5 * (p - r) / (p - 2 * q + r) || 0); console.log(m, f.toFixed(2), (K * SR / x).toFixed(2), (1200 * Math.log2(K * SR / x / f)).toFixed(1) + ' cents'); }
