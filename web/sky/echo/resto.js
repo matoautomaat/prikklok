@@ -54,6 +54,7 @@ export function createResto(X) {
     if (o?.lights?.length) { for (const l of o.lights) lights.push({ ...plan.toWorld(l.x, l.y, l.z), power: l.power }); w.lampsOf(lights); } // three of them, the nearest, shine on what is round them (look.js)
     const g = o?.group; if (!g) return; if (!g.parent) w.scene.add(g); if (g.parent === w.scene && !g.position.lengthSq()) { g.position.copy(group.position); g.rotation.y = at.yaw; } own[n] = g;
     if (n === 'house' || n === 'inn' || n === 'garden') g.traverse(q => { for (const m of [].concat(q.material || [])) if (!m.userData.whole && !m.userData.holed) { m.userData.holed = true; w.dissolve(m, n === 'inn'); } });
+    if (n === 'crowd') g.traverse(q => { if (q.isSkinnedMesh && !q.castShadow) w.thin(q.material, '1.1', '2.3'); }); // who sits right before the lens goes thin
     if (n === 'inn') { stand(null); o.show?.(shown); g.visible = shown; P.house?.rooms?.(shown); } if (n === 'house') o.rooms?.(shown && !!P.inn);
   }
   // what is no room (kitchen, stores, toilets): a dark floor when the roof is off, instead of the grass of the island

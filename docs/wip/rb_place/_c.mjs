@@ -1,105 +1,165 @@
-// WOLKENTUIN: Chen's Garden, all parts together. The restaurant in real size on its own island (places/isles.js). From far away you
-// see a simple shape made from the plan; when you come near the parts are fetched one after another, and when you are far away again
-// everything of it leaves the memory. A part that is missing or broken is left out and the rest goes on.
+// CLOUD GARDEN: the camera. It stands behind you and looks where the way goes.
+// It swings along by itself: half to where the way goes a little further on, half
+// to where you are running, so you never have to turn it. It does not bob with a
+// jump and never leans. Turn it with your thumb and it waits, then comes back.
+// In the open world (C.open) there is no such way: it comes round behind you, the
+// more you run sideways the sooner. Right towards it only with cam.round (main.js
+// sets it when you keep pulling the stick down, and holds your direction meanwhile).
+// cam.near = { x, z }: somebody is close to you. Then it comes nearer and steps
+// aside a little, so you see the two of you next to each other.
+// cam.indoors = 0..1: between walls (ROOM), softly from one to the other. cam.view = { dist, up }: what you play there wants its own distance.
 //
-//   const R = createResto({ W, C, w, me, cam, ui, fx, look, store, lang, t, save, get audio })
-//   R.update(dt)      first thing in every picture     R.near     what you can do here, for the button: { id, d, icon, label, use }
-//   R.inside          0..1 how far you are indoors     R.where(name)  a place to stand (HERE), for the tests     R.part(k)   a part, or null
-//   R.busy, R.hands, R.pose, R.stop, R.view   you play something: see resto_play.js
-//   R.first(p)        you begin right there: everything that belongs there, before the curtain opens      R.dispose()
-import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import * as plan from '../places/resto_plan.js';
-import * as yard from '../places/resto_yard.js';
-import { SOLIDS as STREET } from '../places/resto_front.js';
-import { SOLIDS as LIFE } from '../places/life.js';
-import { solidsOf, wallsOf, roofsOf, tablesOf, stiff } from './resto_solids.js';
-import { plainFar, plainIn } from './resto_plain.js';
+// Everything it does is a handful of numbers (a point, a turn, a distance, a
+// width) and each of them follows its goal like a well-damped spring. No
+// three.js in here, so the whole thing can be tested without a picture.
+import { floorAt } from './sim.js';
 
-const { AT, HOUSE, CEIL, SITE } = plan, NEAR = 62, CLOSE = 40, AWAY = 115; // metres to the house: the outside comes, the inside comes, everything goes
-const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => new Promise(r => requestAnimationFrame(() => r())), clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
-// places to stand, in metres of the site: x, z, where you look
-export const HERE = { resto: [7.5, 1.2, -1.571], front: [-2.2, -3.2, 3.1], entry: [-1.4, 1.2, -1.571], south: [-2.4, 4.4, 0], bar: [-6.1, -0.9, 3.35], veranda: [-7.4, 6.9, -1.571], terrace: [-11.4, 12.4, 0.2], pond: [-6.9, 13.4, -0.9], outbar: [-7.4, 13, 1.571], lawn: [-24, 10, -1.571], machines: [5.4, 7.6, 0], bridge: [15, -40, 0], sign: [13, 8, -2.2], back: [-20, -14, 1.2] };
-// part: [file, what makes it, how near, what it needs besides the usual]
-const PARTS = [['house', './resto_house.js', 'createRestoHouse', NEAR], ['garden', './resto_garden.js', 'createRestoGarden', NEAR], ['inn', './resto_in.js', 'createRestoIn', CLOSE], ['crowd', './crowd.js', 'createCrowd', CLOSE], ['play', './resto_play.js', 'createRestoPlay', CLOSE]];
+export const AHEAD = Math.PI; // the way goes towards -z
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k;
+export const turn = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+const smooth = k => k * k * k * (k * (k * 6 - 15) + 10);
 
-// a few round balls, one mesh
-function puff(look) { const p = [], n = [], g = new THREE.BufferGeometry(); for (const [x, y, z, r] of [[0, 0, 0, 0.62], [0.62, -0.08, 0.1, 0.44], [-0.6, -0.1, -0.06, 0.46], [0.18, -0.12, 0.5, 0.4], [-0.14, -0.12, -0.48, 0.42]]) { const b = new THREE.IcosahedronGeometry(r, 2), q = b.attributes; for (let i = 0; i < q.position.count; i++) { p.push(q.position.getX(i) + x, q.position.getY(i) * 0.7 + y, q.position.getZ(i) + z); n.push(q.normal.getX(i), q.normal.getY(i), q.normal.getZ(i)); } b.dispose(); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); const o = new THREE.Mesh(g, look.toon({ kind: 'plain', color: '#FFFDF6' })); o.name = 'resto:cloud'; return o; }
+// The stick, seen from the camera, to a direction in the world: up is away from you.
+export function heading(yaw, x, z, o) { const fx = Math.sin(yaw), fz = Math.cos(yaw); o.x = -fx * z - fz * x; o.z = -fz * z + fx * x; return o; }
 
-export function createResto(X) {
-  const { C, w, me, cam } = X, look = w.look, at = AT, group = new THREE.Group(), P = {}, own = {}, bodies = {}, missing = new Set(), faults = {}, through = { on: false }; group.name = 'resto'; w.scene.add(group);
-  const cloud = puff(look), rides = X.hooks || {}, RIDE = { resto: plan.toWorld(6, 0, -19.4), camp: rides.camp }; cloud.visible = false; w.scene.add(cloud); // a small cloud that brings you to the camp, and back once you have been here
-  let busy = null, closed = false, k = 0, room = null, shown = false, wants = NEAR + 1;
-  const far = plainFar(look, plan, yard); group.position.set(at.x, at.y, at.z); group.rotation.y = at.yaw; group.add(far); w.dissolve(far.material);
-  const site = p => { const x = p.x - at.x, z = p.z - at.z, c = Math.cos(at.yaw), s = Math.sin(at.yaw); return { x: x * c - z * s, y: p.y - at.y, z: x * s + z * c }; };
-  const away = p => { const q = site(p), a = HOUSE.wing[0], b = HOUSE.front[2], c = HOUSE.annex[1], d = 20; return Math.hypot(Math.max(a - q.x, 0, q.x - b), Math.max(c - q.z, 0, q.z - d)); }; // metres to the house and its terrace
-  function guard(n, f) { const o = P[n]; if (!o || faults[n] > 4) return; try { return f(o); } catch (e) { faults[n] = (faults[n] || 0) + 1; if (faults[n] < 3) console.error('sky: ' + n, e); if (faults[n] > 4) try { o.stop?.(); } catch { /* left out */ } } }
+// A spring that never overshoots, exact for any length of step. w: how quick.
+export const spring = x => ({ x, v: 0 });
+export function follow1(s, to, w, dt) { const d = s.x - to, b = s.v + w * d, e = Math.exp(-w * dt); s.x = to + (d + b * dt) * e; s.v = (s.v - b * w * dt) * e; return s.x; }
 
-  // ------------------------------------------------------------ what you bump into: it is there before the picture is
-  function harden(n, list) { soften(n); bodies[n] = solidsOf(list, at).map(o => C.more({ ...o, look: 'none', through })); if (n === 'house' || n === 'inn') for (const s of bodies[n]) s.wall = s.h > 2.2; }
-  // the open doors to the street and the garden: you walk through, the lens only when you are indoors
-  function shut() { harden('doors', ['street', 'garden'].map(n => { const [x0, z0, x1, z1, h] = plan.DOORS[n]; return { kind: 'box', x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2 + 0.08, hz: (z1 - z0) / 2 + 0.08, y: h + 0.6, h: h + 0.6 }; })); for (const s of bodies.doors) { s.gone = true; s.lens = true; } }
-  function soften(n) { for (const s of bodies[n] || []) s.away(); delete bodies[n]; }
-
-  // ------------------------------------------------------------ coming and going
-  const needs = n => ({ w, look, at, C, W: X.W, me, cam, fx: X.fx, get audio() { return X.audio; }, ui: X.ui, store: X.store, lang: X.lang, t: X.t, save: X.save, plan, yard, group, ...(n === 'crowd' ? { seats: [...(P.inn?.seats || plan.SEATS), ...(P.garden?.seats || [])], food: (...a) => guard('inn', o => o.food?.(...a)) } : {}), inn: P.inn, garden: P.garden, crowd: P.crowd, house: P.house, p: X.p, X: X.X, you: X.you, input: X.input, pack: X.pack, faces: X.faces });
-  const took = {}; // ms: until it gives the thread back, until it is there, hanging it up. For tests
-  async function bring([n, file, make]) {
-    let m; try { m = await import(file); } catch (e) { missing.add(n); if (!/Failed to fetch|Importing|error loading|404/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + n); return; }
-    if (closed || wants > AWAY) return; try { if (m.SOLIDS) harden(n, n === 'inn' ? [...wallsOf(plan), ...stiff(m.SOLIDS)] : m.SOLIDS); await frame(); const t0 = performance.now(), pr = m[make](needs(n)), t1 = performance.now(), o = await pr; if (o?.ready?.then) await o.ready; took[n] = [Math.round(t1 - t0), Math.round(performance.now() - t0)]; if (closed || wants > AWAY) { o?.dispose?.(); soften(n); return; } P[n] = o; const t2 = performance.now(); settle(n, o); took[n].push(Math.round(performance.now() - t2)); } catch (e) { missing.add(n); console.error('sky: ' + n, e); }
-    await frame(); await frame();
+// ------------------------------------------------------------ what is in the way
+const PAD = 0.32; // so far the lens stays away from a wall
+const big = s => s.kind === 'land' || s.lens || (s.kind === 'cyl' ? s.r > 1.1 : Math.max(s.hx, s.hz) > 1.3) && (s.h > 0.7 || !!s.through); // posts and thin things fade instead (world.js)
+export function inside(s, x, y, z) { // is this point in something, or right at it?
+  let top, d;
+  if (s.kind === 'land') { if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) return false; d = s.sd(x, z); if (d > PAD) return false; top = s.top(x, z); }
+  else if (s.kind === 'cyl') { d = Math.hypot(x - s.cx, z - s.cz) - s.r; top = s.cy; }
+  else { const dx = x - s.cx, dz = z - s.cz; d = Math.max(Math.abs(dx) - s.hx, Math.abs(dz) - s.hz); top = s.kind === 'ramp' ? s.y0 + (s.y1 - s.y0) * clamp((dx * s.ux + dz * s.uz) / (2 * s.lhz) + 0.5, 0, 1) : s.cy; }
+  return d < PAD && y < top + PAD && y > top - s.h - PAD;
+}
+// How far you can go from a in the direction of b before you meet something: 0..1.
+export function clear(C, ax, ay, az, bx, by, bz) {
+  clear.wall = 0;
+  const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.ceil(l / 0.3);
+  for (let i = 1; i <= n; i++) {
+    const u = i / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u, z = az + (bz - az) * u;
+    for (const s of C.near(x, z)) if ((!s.gone || s.lens) && !s.rail && !(s.through?.on && !s.wall) && big(s) && inside(s, x, y, z) && !inside(s, ax, ay, az)) { clear.wall = !s.through ? 0 : s.through.on ? 2 : 1; return (i - 1) / n; }
   }
-  // where it hangs, and a round hole in every wall that comes between you and the lens
-  const lights = [];
-  function settle(n, o) {
-    if (o?.lights?.length) { for (const l of o.lights) lights.push({ ...plan.toWorld(l.x, l.y, l.z), power: l.power }); w.lampsOf(lights); } // three of them, the nearest, shine on what is round them (look.js)
-    const g = o?.group; if (!g) return; if (!g.parent) w.scene.add(g); if (g.parent === w.scene && !g.position.lengthSq()) { g.position.copy(group.position); g.rotation.y = at.yaw; } own[n] = g;
-    if (n === 'house' || n === 'inn' || n === 'garden') g.traverse(q => { for (const m of [].concat(q.material || [])) if (!m.userData.whole && !m.userData.holed) { m.userData.holed = true; w.dissolve(m, n === 'inn'); } });
-    if (n === 'inn') { stand(null); o.show?.(shown); g.visible = shown; P.house?.rooms?.(shown); } if (n === 'house') o.rooms?.(shown && !!P.inn);
-  }
-  // what is no room (kitchen, stores, toilets): a dark floor when the roof is off, instead of the grass of the island
-  const under = (() => { const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = new THREE.InstancedMesh(g, look.toon({ kind: 'plain', color: '#4a3b3a' }), 2), M = new THREE.Matrix4(); [HOUSE.main, HOUSE.wing].forEach(([x0, z0, x1, z1], i) => m.setMatrixAt(i, M.makeScale(x1 - x0, 1, z1 - z0).setPosition((x0 + x1) / 2, plan.FLOOR - 0.03, (z0 + z1) / 2))); m.visible = false; m.name = 'resto:under'; m.receiveShadow = false; group.add(m); return m; })(); let dim = false; const rock = [at.x + SITE.x0 - 4, -99, at.z + SITE.z0 - 4, at.x + SITE.x1 + 4, at.y + 0.8, at.z + SITE.z1 + 4]; // the site stands straight
-  let dummy = null; const stand = g => { if (dummy) { dummy.removeFromParent(); dummy.traverse(q => q.geometry?.dispose()); } dummy = g; if (g) { group.add(g); g.visible = shown; } }; // simple tables and walls, as long as there is no inside
-  async function fetchAll() {
-    if (!bodies.walls) { harden('walls', roofsOf(plan)); harden('house', STREET); harden('life', LIFE); shut(); }
-    for (const q of PARTS) { if (closed || P[q[0]] || missing.has(q[0]) || wants > q[3]) continue; await bring(q); if (q[0] === 'inn' && !P.inn && !closed) { harden('inn', [...wallsOf(plan), ...tablesOf(plan)]); stand(plainIn(look, plan)); } }
-  }
-  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.traverse(q => boxes.delete(q)); own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); soften('doors'); soften('life'); w.lampsOf(); lights.length = 0; stand(null); missing.clear(); for (const n in faults) delete faults[n]; far.visible = true; shown = dim = under.visible = false; k = 0; through.on = false; cam.indoors = w.veil = w.hush = 0; w.nature.below = null; }
-  const come = () => { if (!busy && !closed) busy = fetchAll().catch(e => console.error(e)).finally(() => { busy = null; }); return busy; };
+  return 1;
+}
+// the ground right under a point, only where you could stand: how high the lens must stay
+function groundUnder(C, x, z, y) { let t = -1e9; for (const s of C.near(x, z)) if (!s.gone && s.kind === 'land' && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > t && y > h - s.h * 0.5) t = h; } return t; }
 
-  // Big parts: the ball around them is nearly always in the picture, the box around them is not. What you do not see is not drawn and throws no shadow.
-  const cone = new THREE.Frustum(), PM = new THREE.Matrix4(), boxes = new Map();
-  const tiles = b => { const l = [], nx = Math.ceil((b.max.x - b.min.x) / 9), nz = Math.ceil((b.max.z - b.min.z) / 9), dx = (b.max.x - b.min.x) / nx, dz = (b.max.z - b.min.z) / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const c = b.clone(); c.min.x += dx * i; c.max.x = c.min.x + dx; c.min.z += dz * j; c.max.z = c.min.z + dz; l.push(c); } return l; }; // in squares: a long box is rarely wholly outside
-  function look_(cam_) {
-    cone.setFromProjectionMatrix(PM.multiplyMatrices(cam_.projectionMatrix, cam_.matrixWorldInverse));
-    for (const n of ['house', 'inn', 'garden']) own[n]?.traverse(q => {
-      if (!q.isMesh || !q.frustumCulled) return; let b = boxes.get(q); if (!b) { const s = q.isInstancedMesh ? q : q.geometry; if (!s.boundingBox) s.computeBoundingBox(); q.updateWorldMatrix(true, false); boxes.set(q, b = tiles(s.boundingBox.clone().applyMatrix4(q.matrixWorld).expandByScalar(1))); }
-      const on = b.some(c => cone.intersectsBox(c)), u = q.userData; if (!on && q.layers.mask) { u.mask = q.layers.mask; q.layers.mask = 0; } else if (on && u.mask) { q.layers.mask = u.mask; u.mask = 0; } // mask 0 of somebody else: look.js is still making its paint
-    });
-  }
+// ------------------------------------------------------------ where the way goes
+// From the main line of the garden (its nodes): the turn and the slope towards a point some metres further on.
+const lines = new WeakMap(), OUT = { yaw: AHEAD, slope: 0 };
+function lineOf(C) { let l = lines.get(C); if (l) return l; l = (C.nodes || []).filter(n => !n.side).map(n => ({ x: n.x, y: n.y, z: n.z })); if (C.finish && l.length) l.push({ x: C.finish.x, y: C.finish.y, z: C.finish.z }); lines.set(C, l); return l; }
+export function wayAt(C, x, y, z, far = 13) {
+  OUT.yaw = AHEAD; OUT.slope = 0; const l = C && lineOf(C); if (!l || l.length < 2) return OUT;
+  let best = 1e9, k = 0, u = 0; for (let i = 0; i + 1 < l.length; i++) { const a = l[i], b = l[i + 1], dx = b.x - a.x, dz = b.z - a.z, q = dx * dx + dz * dz || 1, t = clamp(((x - a.x) * dx + (z - a.z) * dz) / q, 0, 1), d = Math.hypot(a.x + dx * t - x, a.z + dz * t - z); if (d < best - 0.01) { best = d; k = i; u = t; } }
+  const px = mix(l[k].x, l[k + 1].x, u), pz = mix(l[k].z, l[k + 1].z, u); let left = far, i = k, cx = px, cz = pz, cy = l[k].y;
+  while (left > 0 && i + 1 < l.length) { const b = l[i + 1], d = Math.hypot(b.x - cx, b.z - cz); if (d > left) { cx += (b.x - cx) * left / d; cz += (b.z - cz) * left / d; cy = b.y; break; } left -= d; cx = b.x; cz = b.z; cy = b.y; i++; }
+  const ax = (cx - px) * 0.6 + (cx - x) * 0.4, az = (cz - pz) * 0.6 + (cz - z) * 0.4, d = Math.hypot(ax, az); if (d < 4) return OUT; // at the end: straight on
+  OUT.yaw = AHEAD + clamp(turn(Math.atan2(ax, az) - AHEAD), -1.1, 1.1); OUT.slope = clamp((cy - y) / far, -0.6, 0.6); return OUT;
+}
 
-  // ------------------------------------------------------------ every picture
-  let slow = 0, time = 0, here_ = null;
-  function update(dt, t) {
-    const q = site(me); time += dt; if (cloud.visible) { cloud.position.y = (here_ || RIDE.resto).y + 0.55 + Math.sin(time * 1.3) * 0.1; cloud.rotation.y = Math.sin(time * 0.4) * 0.3; }
-    if ((slow -= dt) < 0) { slow = 0.3; here_ = wants < 70 ? RIDE.resto : RIDE.camp && X.save?.areas.includes('resto') && Math.hypot(me.x - RIDE.camp.x, me.z - RIDE.camp.z) < 70 ? RIDE.camp : null; cloud.visible = !!here_; if (here_) cloud.position.set(here_.x, here_.y + 0.55, here_.z); wants = away(me); if (wants < NEAR && PARTS.some(p => wants < p[3] && !P[p[0]] && !missing.has(p[0]))) come(); else if (wants > AWAY && bodies.walls) drop(); }
-    if (wants > AWAY) return;
-    // indoors: only when you are really through the door, and only out again when you are really outside
-    const low = q.y < CEIL - 0.4 && q.y > -1, was = room; room = low ? plan.inRoom(q.x, q.z, room ? 0.3 : -0.35) || null : null; if (room !== was && !!room !== !!was) X.on?.(!!room);
-    const goal = room ? 1 : 0; k = clamp(k + Math.sign(goal - k) * Math.min(Math.abs(goal - k), dt / 0.45)); const s = k * k * (3 - 2 * k), see = k > 0 || Math.hypot(Math.max(HOUSE.main[0] - q.x, 0, q.x), Math.max(HOUSE.main[1] - q.z, 0, q.z - HOUSE.veranda[3])) < (shown ? 4.5 : 3.5); // from further off you see the painted rooms of the house
-    cam.indoors = s; through.on = k > 0.3; w.veil = s; far.visible = !P.house && k < 0.5; if (see !== shown) { shown = see; guard('inn', o => o.show?.(see)); guard('house', o => o.rooms?.(see && !!P.inn)); if (own.inn) own.inn.visible = see; if (dummy) dummy.visible = see; }
-    const at_home = q.x > SITE.x0 + 3 && q.x < SITE.x1 - 3 && q.z > SITE.z0 + 3 && q.z < SITE.z1 - 3 && q.y > -0.5; w.nature.below = at_home ? rock : null; w.hush = clamp((46 - wants) / 22); if (k > 0.5 !== dim) { dim = k > 0.5; under.visible = dim; for (const n of ['house', 'inn']) own[n]?.traverse(q => { if (q.isMesh) { q.userData.cast ??= q.castShadow; q.castShadow = !dim && q.userData.cast; } }); } // indoors the light is baked: the roof need not throw a shadow
-    const night = look.U.night.value, e = w.camera; look_(e); guard('house', o => { o.inside?.(s); o.near?.(q.x, q.z); o.update?.(dt, e, night); }); guard('garden', o => { o.inside?.(s); o.update?.(dt, e, night); }); 
-    if (shown) { guard('inn', o => o.update?.(dt, e, night)); const yardside = !k && q.z > HOUSE.veranda[3]; own.inn?.children.forEach(o => { if (o.name === 'room_north' || o.name === 'dishes') o.visible = !yardside; }); } // from the terrace you do not see the front room
-    guard('crowd', o => { if (o.group) o.group.visible = wants < 34; o.update?.(dt, me, e, night); }); guard('play', o => o.update?.(dt, night));
-  }
+// ------------------------------------------------------------ the camera
+export const SHAPE = { // for a screen that lies down, and for one that stands up
+  wide: { dist: 7.2, pitch: 0.22, fov: 50, up: 1.35, look: 0.7, room: 1.5 }, // room: so far above it your feet may go before it comes along
+  tall: { dist: 8.4, pitch: 0.28, fov: 64, up: 1.3, look: 0.75, room: 2.0 },
+};
+export const ROOM = { wide: { dist: 4.6, pitch: 0.34, fov: 54, up: 1.15, look: 0.35, room: 1.5 }, tall: { dist: 5.4, pitch: 0.42, fov: 66, up: 1.1, look: 0.3, room: 1.5 } }; // between walls: closer, a little from above, and calmer
+export function createCamera(camera) {
+  const S = { x: spring(0), y: spring(0), z: spring(0), ax: spring(0), az: spring(0), yaw: spring(AHEAD), pitch: spring(0.25), dist: spring(7), fov: spring(50), tilt: spring(0), lift: spring(0), sink: spring(0), side: spring(0), free: spring(9) };
+  const now = { x: 0, y: 0, z: 0, yaw: AHEAD, pitch: 0.25, dist: 7, fov: 50, side: 0, up: 1.4 }, from = { ...now }; let part = 1, takes = 1; // gliding over from another view
+  const cam = { yaw: AHEAD, pitch: 0.25, indoors: 0, near: null, round: false, base: 0, stood: 0, hands: 0, hold: 0, swing: 0, dip: 0, dipV: 0, shake: true, now }; // yaw, pitch: how the player holds it
+  const put = (s, v) => { s.x = v; s.v = 0; }, both = {}, shape = () => { const k = camera.aspect < 0.85 ? 'tall' : 'wide', a = SHAPE[k], b = ROOM[k], i = cam.indoors; if (!i) return a; for (const q in a) both[q] = mix(a[q], b[q], i); return both; };
 
-  return {
-    update, group, P, at, took, part: n => P[n] || null, get inn() { return P.inn || null; }, get house() { return P.house || null; }, get garden() { return P.garden || null; }, get crowd() { return P.crowd || null; }, here: HERE, site, away: () => away(me), get inside() { return k; }, get room() { return room; }, get missing() { return [...missing]; }, get busy() { return !!guard('play', o => o.busy); }, get view() { return guard('play', o => o.view) || null; }, get ready() { return busy || Promise.resolve(); },
-    get near() { if (here_ && rides.go && Math.hypot(me.x - here_.x, me.z - here_.z) < 1.9 && Math.abs(me.y - here_.y) < 1.5) { const home = here_ === RIDE.resto; return { id: home ? 'camp' : 'resto', d: 1, x: here_.x, z: here_.z, icon: 'home', label: X.t(home ? 'do.toCamp' : 'do.toResto'), use: () => { const to = home ? RIDE.camp : RIDE.resto; rides.go({ x: to.x, y: to.y, z: to.z + (home ? -2.4 : 2.4), yaw: home ? Math.PI : 0 }); } }; }
-      const a = guard('play', o => o.near), b = guard('crowd', o => o.near); return a && b ? ((a.d ?? 1) <= (b.d ?? 1.4) ? a : b) : a || b || null; }, // { id, d, icon, label, use }
-    hands(r) { guard('play', o => o.hands?.(r)); }, stop() { guard('play', o => o.stop?.()); }, pose(at_, x) { guard('play', o => o.pose?.(at_, x)); },
-    where(n) { const h = HERE[n] || HERE.resto, p = plan.toWorld(h[0], plan.inRoom(h[0], h[1]) ? plan.FLOOR : 0, h[1]); return { ...p, yaw: h[2] + at.yaw }; },
-    async first(p) { wants = away(p); if (wants < AWAY - 40) { await come(); } }, // you begin right there: then the walls are up before the curtain opens
-    dispose() { closed = true; drop(); cloud.removeFromParent(); cloud.geometry.dispose(); far.traverse(o => o.geometry?.dispose()); group.removeFromParent(); },
-  };
+  // place the real camera from the handful of numbers
+  function shoot() {
+    const e = Math.max(0.03, now.pitch), cp = Math.cos(e), sp = Math.sin(e), fx = Math.sin(now.yaw), fz = Math.cos(now.yaw), rx = -fz, rz = fx; // (rx, rz): to the right
+    const hx = now.x + rx * now.side, hy = now.y + now.up, hz = now.z + rz * now.side, up = Math.min(0, now.pitch - e); // below that it only looks up
+    camera.position.set(hx - fx * cp * now.dist, hy + sp * now.dist + cam.dip, hz - fz * cp * now.dist);
+    camera.lookAt(hx + fx * 3, hy - sp / cp * 3 + (now.look || 0) - Math.tan(up) * (now.dist * cp + 3) + cam.dip * 0.4, hz + fz * 3);
+    // shift: the picture itself moves up (a part of its height), for when a card covers the lower half
+    const s = Math.round((now.shift || 0) * 1000), v = camera.view; if (camera.setViewOffset && (s ? !v?.enabled || v.offsetY !== s || Math.abs(v.fullWidth - camera.aspect * 1000) > 1 : v?.enabled)) { camera.fov = now.fov; if (s) camera.setViewOffset(camera.aspect * 1000, 1000, 0, s, camera.aspect * 1000, 1000); else camera.clearViewOffset(); }
+    if (Math.abs(camera.fov - now.fov) > 0.02) { camera.fov = now.fov; camera.updateProjectionMatrix(); }
+  }
+  // the numbers of this moment go to now, or halfway there from the view before
+  function take(dt, x, y, z, yaw, pitch, dist, fov, side, up, look, shift = 0) {
+    if (part < 1) part = Math.min(1, part + dt / takes);
+    const k = smooth(part), m = (a, b) => (k >= 1 ? b : mix(a, b, k));
+    now.x = m(from.x, x); now.y = m(from.y, y); now.z = m(from.z, z); now.yaw = k >= 1 ? yaw : from.yaw + turn(yaw - from.yaw) * k; now.pitch = m(from.pitch, pitch); now.dist = m(from.dist, dist); now.fov = m(from.fov, fov); now.side = m(from.side, side); now.up = m(from.up, up); now.look = m(from.look || 0, look); now.shift = m(from.shift || 0, shift);
+  }
+  const glide = (sec = 1.1) => { Object.assign(from, now); part = 0; takes = sec; };
+
+  // p: where the runner is drawn, with vx vy vz ground glide lift vine rail of the rules.
+  // lookX, lookY: how far the player turned it since the last picture, in px.
+  function follow(p, dt, { lookX = 0, lookY = 0, C = null, still = false, snap = false } = {}) {
+    const F = shape(), speed = Math.hypot(p.vx || 0, p.vz || 0), air = !p.ground && !p.rail, open = !!C?.open, friend = open && speed < 2.5 && !air ? cam.near : null;
+    if (snap) { if (!open) cam.yaw = wayAt(C, p.x, p.y, p.z).yaw; cam.pitch = F.pitch; cam.hands = cam.swing = 0; cam.base = cam.stood = p.y; }
+    // ---- the hands
+    if (lookX || lookY) { cam.yaw = turn(cam.yaw - lookX * 0.0046); cam.pitch = clamp(cam.pitch + lookY * 0.0036, -0.5, 1.15); cam.hands = 1.1; cam.swing = 0; }
+    else if (cam.hands > 0) cam.hands -= dt;
+    else if (open && !still && speed > 1.5) { // round behind you: a quarter turn takes about two seconds
+      const d = turn(Math.atan2(p.vx, p.vz) - cam.yaw), on = Math.min(1, speed / 6), l = 7 / speed, g = air ? p.y : floorAt(C, p.x + p.vx * l, p.z + p.vz * l, p.y + 2.5), e = F.pitch - (g < p.y - 9 ? 0 : clamp((g - p.y) * 0.05, -0.12, 0.12)) - cam.pitch;
+      const q = cam.round ? clamp((Math.abs(d) > 2.8 && cam.swing * d < 0 ? -d : d) * 1.9, -1.75, 1.75) : clamp(Math.sin(d) * (Math.abs(d) > 1.571 ? 0.75 : 1) * 1.1, -0.92, 0.92);
+      cam.swing += (q * on * (1 - 0.4 * cam.indoors) - cam.swing) * (1 - Math.exp(-3.5 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp(e * 1.2, -0.35, 0.35) * dt;
+    } else if (friend && !still) { // not right behind you, where you would hide them, and never behind the lens
+      const b = turn(Math.atan2(friend.x - p.x, friend.z - p.z) - cam.yaw), a = Math.abs(b), s = b < 0 ? -1 : 1, d = a < 0.75 ? (a - 0.75) * s : a > 1.5 ? (a - 1.5) * s : 0;
+      cam.swing += (clamp(d * 1.9, -0.8, 0.8) - cam.swing) * (1 - Math.exp(-4 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp((F.pitch - 0.03 - cam.pitch) * 1.2, -0.35, 0.35) * dt;
+    }
+    else if (!still && speed > 1.5) { // along with you: to where the way goes, and half as far to where you run. Who runs back keeps the view
+      const way = wayAt(C, p.x, p.y, p.z), off = turn(Math.atan2(p.vx || 0, p.vz || 0) - way.yaw), on = clamp((Math.cos(off) + 0.35) / 0.6, 0, 1), d = turn(way.yaw + clamp(off, -1.25, 1.25) * 0.5 * on - cam.yaw), e = F.pitch - clamp(way.slope * 0.4, -0.12, 0.14) - cam.pitch;
+      cam.swing += (clamp(d * 2.1, -1.5, 1.5) * on * Math.min(1, speed / 6) - cam.swing) * (1 - Math.exp(-6 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp(e * 1.2, -0.35, 0.35) * dt * Math.max(0.3, on);
+    } else cam.swing *= Math.exp(-8 * dt);
+    // ---- the height: of the ground you stood on, not of your feet
+    const was = cam.base;
+    if (!air) cam.base = cam.stood = p.y;
+    else if (p.vine || p.lift || p.glide || p.climb > 0 || p.sinking) { cam.base += (p.y - cam.base) * (1 - Math.exp(-3 * dt)); if (p.y - cam.base > F.room) cam.base = p.y - F.room; }
+    else { if (p.y - cam.base > F.room) cam.base = p.y - F.room; if (p.y < cam.base) cam.base = p.y; } // a double jump takes it along for the last bit, a fall all the way
+    // ---- high above the next ground: look down a little, so you see where you land
+    let drop = 0;
+    if (air && C) { const k = speed > 1 ? 1 / speed : 0; let g = -1e9; for (let i = 0; i < 4; i++) g = Math.max(g, floorAt(C, p.x + (p.vx || 0) * k * i * 2.6, p.z + (p.vz || 0) * k * i * 2.6, p.y)); drop = g < -1e8 ? 3 : p.y - g; if (g < -1e8 && p.y < cam.stood - 5) cam.base = Math.max(cam.base, cam.stood - 5); }
+    const tilt = clamp((drop - 2.4) * 0.05, 0, 0.36), fast = clamp((speed - 7) / 5, 0, 1), W = 1 - Math.exp(-dt * 60);
+    if (snap) {
+      put(S.x, p.x); put(S.y, p.y); put(S.z, p.z); put(S.ax, 0); put(S.az, 0); put(S.yaw, cam.yaw); put(S.pitch, cam.pitch); put(S.dist, F.dist); put(S.fov, F.fov); put(S.tilt, 0); put(S.lift, 0); put(S.sink, 0); put(S.free, F.dist + 0.6); put(S.side, 0); cam.dip = cam.dipV = 0; if (snap !== 'soft') part = 1; // soft: at once, but still gliding over from the view before
+    }
+    // ---- the springs. A spring is always 2/w seconds behind: what you run is added, so you stay in the middle
+    const lx = follow1(S.ax, (p.vx || 0) * 0.17, 3.2, dt), lz = follow1(S.az, (p.vz || 0) * 0.1, 3.2, dt), w = 13, lag = snap ? 0 : 2 / w * 0.75;
+    const x = follow1(S.x, p.x + (p.vx || 0) * lag, w, dt), z = follow1(S.z, p.z + (p.vz || 0) * lag, w, dt), sink = follow1(S.sink, snap ? 0 : air ? clamp((cam.base - was) / dt, -14, 12) * (cam.base < was ? 0.2 : 0.15) : Math.min(0, clamp((cam.base - was) / dt, -12, 0) * 0.13), 9, dt), y = follow1(S.y, cam.base + sink, S.y.x > cam.base + 1.2 || S.y.x < cam.base - 1.2 ? 9 : 5.5, dt); // in a fall, in steam and off a drum it goes along sooner
+    let yw = follow1(S.yaw, S.yaw.x + turn(cam.yaw - S.yaw.x), 26, dt); // the short way round
+    const pi = follow1(S.pitch, cam.pitch, 22, dt), ti = follow1(S.tilt, tilt, 3.2, dt), fov = follow1(S.fov, F.fov + fast * 4, 2.6, dt); let want = follow1(S.dist, cam.view?.dist ?? F.dist + fast * (1.1 - cam.indoors) - (friend ? 2 - cam.indoors * 1.4 : open ? 0.5 : 0), friend ? 1.9 : 2.6, dt);
+    let pitch = pi + ti * (1 - clamp((pi - 0.5) / 0.4, 0, 1)); const X = x + lx, Z = z + lz;
+    // ---- never in the ground, never through a wall
+    if (C) {
+      const fx = Math.sin(yw), fz = Math.cos(yw), e = Math.max(0.03, pitch), hy = y + F.up, cx = X - fx * Math.cos(e) * want, cz = Z - fz * Math.cos(e) * want, cy = hy + Math.sin(e) * want;
+      let need = 0; const eye = snap ? hy : Math.max(hy, camera.position.y + 0.8); for (let i = 2; i <= 4; i++) { const u = i / 4, g = groundUnder(C, mix(X, cx, u), mix(Z, cz, u), i === 4 ? eye : hy); if (g > -1e8) need = Math.max(need, (g + 1.0 - mix(hy, cy, u)) / u); } // a hill behind you: over it, not into it
+      const lift = follow1(S.lift, clamp(need, 0, 5), need > S.lift.x ? 12 : 3, dt); if (lift > 0.01) pitch = Math.max(pitch, Math.asin(clamp((Math.sin(e) * want + lift) / Math.max(want, 1), -1, 0.95)));
+      // Something between you and the lens: step aside a little when that is enough, otherwise come closer. Softly:
+      // what is still in the way for a moment dissolves (world.js), so there is never a reason to jump.
+      const q = Math.max(0.03, pitch), ce = Math.cos(q) * want, up = hy + Math.sin(q) * want, ray = a => clear(C, p.x, hy, p.z, X - Math.sin(yw + a) * ce, up, Z - Math.cos(yw + a) * ce), step = 1.15 / want; let free = ray(0), side = 0; const wall = clear.wall; // the wall of a house: 1: there is no going through it, however near you stand. 2: you are indoors, the lens stays in the room as far as that gives a view; what is still before it opens (world.js)
+      if (free < 1) { const l = ray(-step), r = ray(step); if (l === 1 || r === 1) { side = l < 1 || r === 1 && S.side.x >= 0 ? step : -step; free = 1; } else free = Math.max(free, l, r); }
+      follow1(S.side, side, side ? 6 : 1.8, dt); const close = Math.max(wall === 1 ? 0.9 : wall ? 3.1 : 1.9, free * want); cam.hold = free < 1 ? 0.3 : cam.hold - dt;
+      if (snap) { put(S.free, close); put(S.side, side); } else if (free < 1 && close < S.free.x || cam.hold > 0) follow1(S.free, clamp(close, S.free.x - 1.2, S.free.x), 10, dt); /* the end of the spring is never far off: it cannot start with a jerk */ else follow1(S.free, want + 0.6, 2.2, dt);
+      if (S.free.x > want + 0.6) put(S.free, want + 0.6); const soft = Math.max(0, 0.6 - Math.abs(want - S.free.x)); want = Math.min(want, S.free.x) - soft * soft / 2.4; /* the smaller of the two, with a round corner */ yw = turn(yw + S.side.x);
+      if (want < 2.7 && pitch < 1) { const p2 = mix(pitch, 1, clamp((2.7 - want) / 1.5, 0, 1)); want *= Math.cos(pitch) / Math.cos(p2); pitch = p2; } // a wall right behind you: up along it, so you still see where you are
+    }
+    // ---- a hard landing: a small dip, once
+    cam.dipV += (-cam.dip * 260 - cam.dipV * 26) * dt; cam.dip += cam.dipV * dt; if (!(Math.abs(cam.dip) < 1)) cam.dip = cam.dipV = 0;
+    take(dt, X, y, Z, yw, pitch, want, fov, 0, F.up, F.look);
+    shoot();
+  }
+  // A view of its own: the pier at the start, the choice of clothes, the gong.
+  function orbit(o, dt, ease = 3) {
+    cam.dip = cam.dipV = 0; const k = part < 1 ? 1 : 1 - Math.exp(-ease * dt), n = now, g = (a, b) => mix(a, b, k);
+    if (part < 1) take(dt, o.x, o.y, o.z, o.yaw, o.pitch, o.dist, o.fov, o.side || 0, o.up ?? 1.2, o.look || 0, o.shift || 0);
+    else { n.x = g(n.x, o.x); n.y = g(n.y, o.y); n.z = g(n.z, o.z); n.yaw = turn(n.yaw + turn(o.yaw - n.yaw) * k); n.pitch = g(n.pitch, o.pitch); n.dist = g(n.dist, o.dist); n.fov = g(n.fov, o.fov); n.side = g(n.side, o.side || 0); n.up = g(n.up, o.up ?? 1.2); n.look = g(n.look || 0, o.look || 0); n.shift = g(n.shift || 0, o.shift || 0); }
+    shoot();
+  }
+  return Object.assign(cam, {
+    follow, orbit, glide,
+    cut(o) { part = 1; Object.assign(now, { side: 0, up: 1.2, look: 0, shift: 0 }, o); shoot(); },
+    kick(v) { if (cam.shake && v > 13) cam.dipV -= Math.min(1, (v - 13) / 12) * 2.2; }, // v: how hard you came down, m/s
+    get gliding() { return part < 1; },
+  });
 }

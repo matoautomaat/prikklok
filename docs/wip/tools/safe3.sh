@@ -16,4 +16,4 @@ Claude-Session: https://claude.ai/code/session_0193HdD2J2Drx5ULjZhBAZf8"
   for i in 1 2 3 4; do git push -q origin $2 >/dev/null 2>&1 && break; sleep $((i * 4)); done
   R=$(git ls-remote origin refs/heads/$2 | cut -f1); [ "$R" = "$H" ] && echo "$(date +%H:%M) $2 saved and checked ${H:0:7}" || echo "$(date +%H:%M) $2 NOT SAVED: here ${H:0:7}, GitHub ${R:0:7}"
 }
-while :; do save /home/user/prikklok feature/resto rb; save /home/user/prikklok-turtle feature/turtle tb; [ "$1" = once ] && exit; sleep 120; done
+while :; do save /home/user/prikklok feature/resto rb; save /home/user/prikklok-turtle feature/turtle tb; save /home/user/prikklok-r2 feature/resto2 r2; [ "$1" = once ] && exit; sleep 120; done
