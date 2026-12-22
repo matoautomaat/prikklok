@@ -3,7 +3,7 @@
 // and brush strokes along a curve (silk, ink, flame, wind). Two draw calls, and none when nothing is going on.
 //   paint.dot(recipe, x, y, z, vx, vy, vz, scale, delay, color)     one shape; DOTS has the recipes
 //   paint.spray(recipe, x, y, z, n, speed, up, o)                   n of them, outwards. o: { spread, scale, delay, color, vx, vz }
-//   paint.stroke(recipe, p0, p1, p2, p3, o)                         a stroke along a curve through four points [x, y, z]. o: { width, life, delay, color, color2, alpha }
+//   paint.stroke(recipe, p0, p1, p2, p3, o)                         a stroke along a curve through four points [x, y, z]. o: { width, life, delay, color, color2, alpha, wave, twist }
 //   paint.update(dt)                                                once a frame
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
@@ -174,10 +174,10 @@ export function createPaint(scene, look = null) {
     const m = Math.max(1, Math.round(n * much)), a0 = Math.random() * TAU;
     for (let i = 0; i < m; i++) { const a = a0 + (i + R(0.35)) / m * TAU, s = speed * rnd(0.6, 1.1), u = Math.sin(a), w = Math.cos(a), k = Array.isArray(color) ? color[i % color.length] : color; dot(d, x + u * spread, y + R(spread * 0.4), z + w * spread, u * s + vx, up * rnd(0.5, 1.15), w * s + vz, scale * rnd(0.75, 1.15), delay * Math.random(), k); }
   }
-  function stroke(d, a, b, c, e, { width = 1, life = 1, delay = 0, color = null, color2 = null, alpha = 1, wave = 1 } = NONE) {
+  function stroke(d, a, b, c, e, { width = 1, life = 1, delay = 0, color = null, color2 = null, alpha = 1, wave = 1, twist = 1 } = NONE) {
     const i = next(L), l = L.l, T2 = d.life * life, k = color ? C1.set(color) : d.color, q = color2 ? C2.set(color2) : d.color2, g = d.glow;
     put(l[0], i, a[0], a[1], a[2], time + delay); put(l[1], i, b[0], b[1], b[2], T2); put(l[2], i, c[0], c[1], c[2], d.width * width); put(l[3], i, e[0], e[1], e[2], d.kind + Math.random() * 0.98);
-    put(l[4], i, k.r * g, k.g * g, k.b * g, d.alpha * alpha); put(l[5], i, d.draw * life, d.stay * life, d.wave * wave, d.twist); put(l[6], i, q.r * g, q.g * g, q.b * g, d.lit); L.end = Math.max(L.end, time + delay + T2);
+    put(l[4], i, k.r * g, k.g * g, k.b * g, d.alpha * alpha); put(l[5], i, d.draw * life, d.stay * life, d.wave * wave, d.twist * twist); put(l[6], i, q.r * g, q.g * g, q.b * g, d.lit); L.end = Math.max(L.end, time + delay + T2);
   }
   const api = {
     dots: DOTS, strokes: STROKES, users: 0, gone: false, dot, spray, stroke, group: [dots, lines],

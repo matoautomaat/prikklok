@@ -96,6 +96,7 @@ def p_stem(h, w): y, x = xy(h, w); l = fftn(h, w, 90, 5, 99) * .5; g = ramp(.62 
 def p_glaze(h, w):
     v = fbm(h, w, 60, 101, 3, 2); g = ramp(.66 + .22 * v, ('#a8a6aa', '#cfccca', '#ece8e0', '#fffdf6')); g = brush(g, [(70, 12, 30), (34, 7, 40)], 101, True, 0.0, .025, .12); c = cracks(h, w, 26, 90, 103, .8); g = mix(g, g * .74, c * .55); l = sm(.55, .9, fftn(h, w, 7, 260, 104)); return mix(g, hexc('#ffffff'), l * .55)
 # ---- leaves and pictures: with a see-through ground (4 channels)
+def blue(a): a[..., 2] = np.minimum(1, a[..., 2] * 1.8); return a                 # more blue than a leaf has; leaves() in isles.py takes it away again: so a crown can be teal too
 def leafy(n, seed, count, size, cols, spread=.80, droop=0., thin=.42):
     """a tuft of leaves, dark behind, light on top: painted from the back to the front"""
     r = np.random.default_rng(seed); s = 4; im = Image.new('RGBA', (n * s, n * s), (0, 0, 0, 0)); d = ImageDraw.Draw(im); L = []
@@ -105,7 +106,7 @@ def leafy(n, seed, count, size, cols, spread=.80, droop=0., thin=.42):
         M = lambda u, v: ((x * .80 + (u * ca - v * sa) * l) * .5 * n * s + n * s / 2, (y * .80 + (u * sa + v * ca) * l) * .5 * n * s + n * s / 2); T = np.linspace(0, 1, 9); wd = lambda t: e * math.sin(math.pi * t ** .82) * (1 - .25 * t) * .62
         top, bot = [M(t - .4, -wd(t)) for t in T], [M(t - .4, wd(t)) for t in T]; mid = [M(t - .4, .02 * math.sin(3 * t)) for t in T]; rgb = lambda k: tuple(int(v * 255) for v in np.clip(c * k, 0, 1)) + (255,)
         d.polygon([(p[0] + 1.5, p[1] + 4) for p in top + bot[::-1]], fill=tuple(int(v * 150) for v in c) + (255,)); hi = ca * -.3 + 1; d.polygon(top + mid[::-1], fill=rgb(1.10 if sa * .2 + ca > 0 else .90)); d.polygon(mid + bot[::-1], fill=rgb(.90 if sa * .2 + ca > 0 else 1.10)); d.line(mid[1:-1], fill=rgb(1.24), width=3)
-    return np.asarray(im.resize((n, n), Image.BOX), float) / 255
+    return blue(np.asarray(im.resize((n, n), Image.BOX), float) / 255)
 GREEN = ('#1c4a3c', '#2c6a45', '#46893f', '#6fa845', '#9cc653', '#c9df78')
 @paint
 def p_leafa(h, w): return leafy(h, 111, 74, .36, GREEN)
@@ -123,7 +124,7 @@ def p_vine(h, w):
             for q in (-1, 1):
                 l = 27 * s * (1 - .45 * t) * r.uniform(.85, 1.1); a = math.pi / 2 - q * r.uniform(.5, .9); c = ramp(np.array([[np.clip(.75 - .5 * t + r.normal(0, .1), 0, 1)]]), GREEN)[0, 0] * k; e = [(X(t) + (u * math.cos(a) - v * math.sin(a)) * l, t * h * s + (u * math.sin(a) + v * math.cos(a)) * l) for u, v in ((0, 0), (.35, -.22), (.7, -.18), (1, 0), (.7, .18), (.35, .22))]
                 d.polygon(e, fill=tuple(int(v * 235) for v in c) + (255,)); d.polygon(e[:4], fill=tuple(int(v * 255) for v in np.clip(c * 1.12, 0, 1)) + (255,))
-    return np.asarray(im.resize((w, h), Image.BOX), float) / 255
+    return blue(np.asarray(im.resize((w, h), Image.BOX), float) / 255)
 @paint
 def p_moon(h, w):
     q, a = polar(h); v = fbm(h, w, 60, 121, 4); g = ramp(.70 + .24 * v, ('#c9b98e', '#e2d3a8', '#f4e8c4', '#fffbe8')); sea = sm(.10, .42, fbm(h, w, 74, 124, 4) - .15 * q); g = mix(g, g * hexc('#c3b8a6') * 1.08, sea * .75); g = brush(g, [(18, 8, 90), (9, 4, 120)], 122, True, None, .02); r = np.random.default_rng(125); b = np.zeros((h, w)); y, x = xy(h, w)

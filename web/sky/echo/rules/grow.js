@@ -17,7 +17,7 @@ export function statsOf(c) {
 }
 
 // how much experience it takes to get from this level to the next one
-export const xpFor = level => (level >= MAX_LEVEL ? 0 : 20 + level * 12);
+export const xpFor = level => (level >= MAX_LEVEL ? 0 : Math.round(20 + level * 10 + level * level * 0.6));
 
 export function addXp(c, n) {
   let { level, xp } = c, ups = 0;

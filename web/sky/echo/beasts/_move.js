@@ -62,7 +62,7 @@ export function rigOf(form) {
   const loose = []; // what swings, from the root of a chain to its end
   B.forEach(([k], i) => {
     const kind = k.startsWith('x_') ? 'x_' : /^ear/.test(k) ? 'ear' : /^tail/.test(k) ? 'tail' : /^b\d/.test(k) ? 'b' : /^w[lr][23]/.test(k) ? 'w' : null, o = form.loose?.[k]; if (o === false || !kind && !o) return;
-    const [stiff, drag, g, wind, max] = LOOSE[kind || 'x_'], kid = B.findIndex(b => b[1] === i), tip = o?.tip || (kid >= 0 ? sub(at(kid), at(i)) : kind === 'ear' ? [0, 0.12, -0.02] : [L[i * 3] || 0, L[i * 3 + 1] || -0.05, L[i * 3 + 2] || 0]), l = len(tip) || 0.05;
+    const [stiff, drag, g, wind, max] = LOOSE[kind || 'x_'], kid = B.findIndex(b => b[1] === i), tip = o?.tip || form.tips?.[k] || (kid >= 0 ? sub(at(kid), at(i)) : kind === 'ear' ? [0, 0.12, -0.02] : [L[i * 3] || 0, L[i * 3 + 1] || -0.05, L[i * 3 + 2] || 0]), l = len(tip) || 0.05;
     loose.push({ i, dir: tip.map(x => x / l), len: Math.max(0.04, l), stiff, drag, g, wind, felt: 0.4, ph: loose.length * 1.7, ...o, max: (o?.max ?? max) * D });
   });
   const leg = Math.max(0.05, ...legs.map(l => P[l.a * 3 + 1])), chest = by.chest ?? by.spine ?? by.hips, mid = [0, (P[by.hips * 3 + 1] + P[chest * 3 + 1]) / 2 - P[by.hips * 3 + 1], (P[by.hips * 3 + 2] + P[chest * 3 + 2]) / 2 - P[by.hips * 3 + 2]];
@@ -153,7 +153,7 @@ export function createMover(form, rig, seed) {
     if (by.neck !== undefined) add('neck', o[C.np], o[C.ny], o[C.nr]); else add('head', o[C.np], o[C.ny], o[C.nr]); add('head', o[C.hp], o[C.hy], o[C.hr]); add('jaw', o[C.jaw] + o[C.open] * 22);
     if (rig.earl.length) { add('ear_l', o[C.ear] + o[C.earl], 0, -o[C.earo]); add('ear_r', o[C.ear] + o[C.earr], 0, o[C.earo]); }
     for (let i = 0; i < rig.tail.length; i++) { const b = rig.tail[i] * 3; lr[b] += o[C.tail] * (i ? 0.35 : 1) + o[C.tailc]; lr[b + 1] += o[C.taily] * (i ? 0.6 : 1); }
-    if (by.pl1 !== undefined) { add('pl1', -o[C.alp], 0, o[C.als]); add('pr1', -o[C.arp], 0, -o[C.ars]); add('pl2', -o[C.ale]); add('pr2', -o[C.are]); }
+    if (by.pl1 !== undefined) { const m = form.arm; add('pl1', -o[C.alp] * (m ? m[0] : 1), 0, o[C.als]); add('pr1', -o[C.arp] * (m ? m[1] : 1), 0, -o[C.ars]); add('pl2', -o[C.ale]); add('pr2', -o[C.are]); }
     if (rig.wl.length) { const f = o[C.wf]; for (const [W, s] of [[rig.wl, 1], [rig.wr, -1]]) for (let i = 0; i < W.length; i++) { const b = W[i] * 3, F = form.fold?.[i]; lr[b] += o[C.wt] * (i ? 0.4 : 1); lr[b + 2] += s * o[C.w] * (i ? 0.3 : 1); if (F) { lr[b] += F[0] * f; lr[b + 1] += s * F[1] * f; lr[b + 2] += s * F[2] * f; } } }
     const br2 = 1 + br * 0.012 * (form.puff ?? 1); if (by.chest !== undefined) sc[by.chest] = br2; else if (by.spine !== undefined) sc[by.spine] = br2;
 

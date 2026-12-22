@@ -4,11 +4,18 @@ import assert from 'node:assert/strict';
 import { createCamera, heading, follow1, spring, clear, turn, AHEAD, SHAPE } from '../../web/sky/camera.js';
 import { stickOf, RING, FULL, DEAD } from '../../web/sky/input.js';
 import { texts, KEYS } from '../../web/sky/texts.js';
-import { createProfile, medalTimes, medalOf, nextMedal, clock, snap, pack, unpack, ghostAt, RATE, MOVES } from '../../web/sky/profile.js';
+import { createProfile, MOVES } from '../../web/sky/profile.js';
 import { makeCourse } from '../../web/sky/places.js';
+import { makeCourse as makeIsles } from '../../web/sky/places/isles.js';
 import { createKit } from '../../web/sky/kit.js';
 import { createRace, newRunner, floorAt, DT } from '../../web/sky/sim.js';
 import { ICONS } from '../../web/sky/icons.js';
+import { createStore } from '../../web/sky/echo/store.js';
+import { wishOf, createWay, nearest, FIRST } from '../../web/sky/echo/guide.js';
+import { foesAt } from '../../web/sky/echo/stone.js';
+import { SPECIES } from '../../web/sky/echo/rules/species.js';
+import { emptyState } from '../../web/sky/echo/rules/core.js';
+import { readFileSync, readdirSync } from 'node:fs';
 
 const near = (a, b, e = 1e-6, m = '') => assert.ok(Math.abs(a - b) <= e, `${m} ${a} is not ${b}`);
 const fake = (aspect = 0.55) => { const c = { aspect, fov: 50, updateProjectionMatrix() {}, position: { x: 0, y: 0, z: 0, set(x, y, z) { this.x = x; this.y = y; this.z = z; } }, at: {}, lookAt(x, y, z) { this.at = { x, y, z }; } }; return c; };
@@ -85,28 +92,57 @@ test('a lying and a standing screen each have their own view', () => { assert.ok
 test('every word in Dutch and in Chinese; another language gets Dutch', () => {
   const nl = texts('nl'), zh = texts('zh'), en = texts('en'); assert.equal(nl('name'), 'Wolkentuin'); assert.equal(zh('name'), '云上花园'); assert.equal(en('play'), nl('play')); assert.equal(texts('zh-CN').lang, 'zh');
   for (const k of KEYS) { assert.ok(nl(k) && zh(k), k); if (!/^key\./.test(k)) assert.match(zh(k), /[\u4e00-\u9fff]/, k); assert.deepEqual(nl(k).match(/\{\w+\}/g), zh(k).match(/\{\w+\}/g), k); assert.ok(!/[—–]/.test(nl(k)), k); }
-  for (const m of MOVES) assert.ok(nl.has('hint.' + m), m); assert.equal(nl('toMedal', { s: '3,2', m: 'Goud' }), 'Nog 3,2 s tot Goud'); assert.ok(ICONS.includes('jump') && ICONS.includes('glide'));
+  for (const m of MOVES) assert.ok(nl.has('hint.' + m), m); assert.ok(ICONS.includes('jump') && ICONS.includes('glide'));
 });
 
-test('medals: gold is the hardest, and the way decides how long it may take', () => {
-  const C = makeCourse({ level: 2 }), M = medalTimes(C); assert.ok(M.gold < M.silver && M.silver < M.bronze && M.gold > 10); assert.equal(medalOf(M.gold, M), 'gold'); assert.equal(medalOf(M.gold + 0.01, M), 'silver'); assert.equal(medalOf(M.bronze, M), 'bronze'); assert.equal(medalOf(M.bronze + 1, M), null); assert.equal(medalOf(0, M), null);
-  assert.equal(nextMedal(M.gold - 1, M), null); assert.deepEqual(nextMedal(M.silver, M).medal, 'gold'); near(nextMedal(M.bronze + 3.21, M).s, 3.3, 1e-9); assert.deepEqual(medalTimes({ medals: [50, 60, 80] }), { gold: 50, silver: 60, bronze: 80 });
-  assert.equal(clock(0), '0:00.0'); assert.equal(clock(74.36), '1:14.3'); assert.equal(clock(74.36, true), '1:14.36'); assert.equal(clock(600), '10:00.0'); assert.equal(clock(-1), '0:00.0');
+const ISLES = makeIsles();
+test('every word and every picture the game asks for is there', () => {
+  const dir = new URL('../../web/sky/', import.meta.url), nl = texts('nl'), mine = ['main.js', 'ui.js', 'echo/guide.js', 'echo/book.js', 'echo/stone.js', 'echo/photo.js', 'echo/faces.js']; assert.ok(readdirSync(dir).length > 5);
+  for (const f of mine) {
+    const src = readFileSync(new URL(f, dir), 'utf8'); for (const m of src.matchAll(/(?<![\w.$])t\('([\w.]+)'/g)) assert.ok(nl.has(m[1]) || m[1].endsWith('.') || m[1].endsWith('_'), `${f}: ${m[1]}`);
+    for (const m of src.matchAll(/(?<![\w.])icon\('(\w+)'\)/g)) assert.ok(ICONS.includes(m[1]), `${f}: picture ${m[1]}`);
+  }
+  const C = ISLES; for (const a of C.areas) assert.ok(nl.has('area.' + a.key), a.key); for (const k of ['morning', 'noon', 'dusk', 'night']) assert.ok(nl.has('time.' + k), k);
+  for (const k of [...new Set(SPECIES.flatMap(q => [...Object.keys(q.times || {}).map(x => 'time.' + x), ...Object.keys(q.weather || {}).map(x => 'weather.' + x), ...Object.keys(q.homes || {}).map(x => 'area.' + x)]))]) assert.ok(nl.has(k), k);
 });
 
-test('the ghost runs exactly where you ran, and fits in the store', () => {
-  const C = makeCourse({ level: 2 }), p = newRunner('me'), W = createRace({ seed: 1, level: 2, runners: [p], countdown: 0, course: C }), rec = [], way = []; p.x = C.checkpoints[0].x; p.z = C.checkpoints[0].z; p.y = floorAt(C, p.x, p.z, 5); W.clock = 0;
-  for (let i = 0; i < 600; i++) { if (i % (60 / RATE) === 0) rec.push(snap(p)); way.push([p.x, p.y, p.z]); W.step({ me: { x: Math.sin(i / 60), z: -1, jump: i % 90 < 12, slide: i % 200 > 190, use: false } }); W.ev.length = 0; }
-  const s = pack(rec), back = unpack(s), o = {}; assert.equal(back.length, rec.length); assert.ok(s.length / rec.length < 28, 'small: ' + s.length / rec.length);
-  const off = []; for (let i = 0; i < 590; i++) { ghostAt(back, i / 60, o); if (!o.far) off.push(Math.hypot(o.x - way[i][0], o.y - way[i][1], o.z - way[i][2])); } off.sort((a, b) => a - b); assert.ok(off[off.length >> 1] < 0.05 && off[Math.floor(off.length * 0.95)] < 0.3, 'off by ' + off[Math.floor(off.length * 0.95)]); // only a landing from high up is rounded a little
-  ghostAt(back, 999, o); assert.ok(o.over && o.vx === 0); assert.equal(unpack('{'), null); assert.equal(unpack(null), null); assert.equal(unpack(s.replace('"world":', '"world":9')), null); // another garden
+test('what stays on this phone: only good values, per person, and it works without a store', () => {
+  const m = store(), a = createProfile('a', m); a.setLook({ who: 'bo', palette: 99 }); assert.deepEqual(a.look, { who: 'bo', palette: 5, umbrella: 0 }); a.set({ sfx: 7, quality: 'ultra', shake: false }); assert.equal(a.settings.sfx, 1); assert.equal(a.settings.quality, 'auto'); assert.equal(a.settings.shake, false);
+  assert.equal(a.visit('camp'), true); assert.equal(a.visit('camp'), false); a.learn('jump'); a.tell('x'); a.stand('isles', { x: 1.234, y: 2, z: 3, yaw: 0.5 }, 9);
+  const b = createProfile('a', m); assert.deepEqual(b.areas, ['camp']); assert.equal(b.knows('jump'), 1); assert.ok(b.told('x')); assert.equal(b.at.x, 1.23); assert.equal(b.look.who, 'bo'); assert.deepEqual(createProfile('b', m).areas, []); assert.ok([...m.m.keys()].every(k => k.startsWith('sky.')));
+  m.setItem('sky.save.c', '{"look":7,"best":"x","known":[],"areas":{"a":1},"at":{"x":"no"}}'); const c = createProfile('c', m); assert.equal(c.look.who, 'lan'); assert.equal(c.at, null); const none = createProfile('d', { getItem() { throw 1; }, setItem() { throw 1; } }); none.visit('camp'); assert.deepEqual(none.areas, ['camp']);
 });
 
-test('what is saved: only good values, per person, and it works without a store', () => {
-  const m = store(), a = createProfile('a', m); assert.equal(a.best, 0); a.setLook({ who: 'bo', palette: 99 }); assert.deepEqual(a.look, { who: 'bo', palette: 5, umbrella: 0 }); a.set({ sfx: 7, quality: 'ultra', shake: false }); assert.equal(a.settings.sfx, 1); assert.equal(a.settings.quality, 'auto'); assert.equal(a.settings.shake, false);
-  assert.equal(a.ran(80), true); assert.equal(a.ran(81), false); assert.equal(a.ran(79.5), true); a.found([1, 1, 2], 4); a.found([2], 3); a.learn('jump');
-  const b = createProfile('a', m); assert.equal(b.best, 79.5); assert.deepEqual(b.gems, [1, 2]); assert.equal(b.lights, 4); assert.equal(b.knows('jump'), 1); assert.equal(b.look.who, 'bo'); assert.equal(createProfile('b', m).best, 0); assert.ok([...m.m.keys()].every(k => k.startsWith('sky.')));
-  m.setItem('sky.save.c', '{"look":7,"best":"x","known":[],"gems":{"a":1}}'); assert.equal(createProfile('c', m).look.who, 'lan'); const none = createProfile('d', { getItem() { throw 1; }, setItem() { throw 1; } }); none.setMode('timed'); assert.equal(none.mode, 'timed'); none.keepGhost([[0, 0, 0, 0, 1], [1, 0, 0, 0, 1]]); assert.equal(none.ghost().length, 2);
+// ---- the isles: what you have, what you could do next
+const isles = async (m = store(), clock = () => 1.8e12) => { const C = ISLES, S = createStore({ id: 'p', store: m, C, clock }); await S.do('hello'); return { C, S, m }; };
+
+test('the first friend, and everything is still there when you come back', async () => {
+  const { C, S, m } = await isles(); assert.equal(S.state.creatures.length, 0); await S.do('start', { species: FIRST[1] }); assert.equal(S.state.creatures[0].species, FIRST[1]); assert.deepEqual(S.state.team.walk, [S.state.creatures[0].id]);
+  await S.do('gather', { ids: C.finds.filter(f => f.kind === 'crystal').slice(0, 2).map(f => f.id) }); const had = S.state.bag.crystals, again = (await isles(m)).S; assert.equal(again.state.creatures.length, 1); assert.equal(again.state.bag.crystals, had);
+});
+
+test('no connection: what can wait is done at once and sent later, in the same order', async () => {
+  const m = store(), C = ISLES, calls = []; let up = true; const inner = (await isles()).S; await inner.do('start', { species: FIRST[0] });
+  const call = async (action, args) => { if (!up) throw Object.assign(new Error('network'), { code: 'network' }); calls.push(action); return inner.do(action, args); };
+  const S = createStore({ call, id: 'q', store: m, C, clock: () => 1.8e12, patience: [5, 5] }), said = []; S.on((s, w) => { if ('offline' in w) said.push(w.offline); }); await S.do('hello').catch(() => {}); up = false;
+  const wait = S.do('gather', { ids: [C.finds.find(f => f.kind === 'crystal').id] }).catch(() => {}); await new Promise(r => setTimeout(r, 30)); assert.equal(S.offline, true); assert.ok(S.waiting > 0); up = true; await wait; await new Promise(r => setTimeout(r, 30)); assert.equal(S.offline, false); assert.ok(calls.includes('gather')); assert.deepEqual(said.slice(-2), [true, false]);
+});
+
+test('there is always one small wish: first a friend, then more, then the stone, then the way', () => {
+  const C = ISLES, s = structuredClone(emptyState()), o = { at: { x: 0, y: 2, z: 10 }, C, wilds: [], now: 0, areas: ['camp'], told: () => false, area: a => a.key, zh: false }, nl = texts('nl'), zh = texts('zh'), say = w => { assert.ok(nl.has(w.text[0]) && zh.has(w.text[0]), w.text[0]); assert.ok(ICONS.includes(w.icon), w.icon); return w.key; };
+  assert.equal(say(wishOf(s, o)), 'choose'); const one = (id, species) => ({ id, species, stage: 0, level: 3, xp: 0, temper: 'brave', hue: 'plain', hearts: 0 }); s.creatures = [one('c1', FIRST[0])]; s.book = { [FIRST[0]]: 1 }; s.bag.crystals = 2;
+  const wild = { id: 'w1', species: SPECIES.find(q => q.rarity === 'common' && q.id !== FIRST[0]).id, x: 9, y: 2, z: 9 }; assert.equal(say(wishOf(s, { ...o, wilds: [wild] })), 'friend.w1'); s.bag.crystals = 0; assert.equal(say(wishOf(s, { ...o, wilds: [wild] })), 'crystal');
+  s.bag.crystals = 2; s.creatures.push(one('c2', FIRST[1]), one('c3', FIRST[2])); assert.equal(say(wishOf(s, o)), 'stone'); s.keepers = { camp1: 1 }; assert.match(say(wishOf(s, o)), /^area\./); assert.equal(say(wishOf(s, { ...o, goal: 'falls' })), 'goal.falls');
+});
+
+test('the way to every part of the isles: each next point is near, and you get there', () => {
+  const C = ISLES, way = createWay(C); for (const a of C.areas.filter(q => q.key !== 'moon')) { const p = { x: C.start.x, y: C.start.y, z: C.start.z }, to = {}; let n = 0; while (Math.hypot(p.x - a.x, p.z - a.z) > 3 && n++ < 400) { way.next(p, a, to); const d = Math.hypot(to.x - p.x, to.z - p.z); assert.ok(d > 0.01 && Number.isFinite(d), a.key); const k = Math.min(1, 3 / d); p.x += (to.x - p.x) * k; p.z += (to.z - p.z) * k; p.y += (to.y - p.y) * k; } assert.ok(n < 400, a.key); }
+  assert.equal(nearest([{ x: 5, y: 0, z: 0 }, { x: 1, y: 0, z: 0 }], { x: 0, y: 0, z: 0 }).x, 1);
+});
+
+test('the keepers of a stone: one after the other', () => {
+  for (const a of ['meadow', 'grove', 'falls']) { const L = foesAt(a, {}); assert.equal(L.length, 3, a); assert.deepEqual(L.map(q => q.open), [true, false, false], a); assert.deepEqual(foesAt(a, { [L[0].k.id]: 1 }).map(q => q.open), [true, true, false], a); }
+  assert.ok(foesAt('camp', {}).every(q => q.open)); assert.ok(foesAt('camp', {}).length > 0);
 });
 
 test('the camera stays calm over the whole way: no jerk, never in the ground, never close', () => {

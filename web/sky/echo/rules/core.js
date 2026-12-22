@@ -12,7 +12,7 @@
 import { BY_ID, FAMILIES, RARITY, MAX_LEVEL } from './species.js';
 import { addXp, canGrow, grown, levelled } from './grow.js';
 import { MIN, DAY, skyAt, starAt, tuneOf } from './clock.js';
-import { wildById, wildsAt, GRACE } from './wilds.js';
+import { wildById, wildsAt, GRACE, WINDOW } from './wilds.js';
 import { playBattle } from './battle.js';
 import { KEEPER, teamOf } from './keepers.js';
 import { hash, rng, shuffle } from './rand.js';
@@ -105,7 +105,7 @@ export function createCore(db, world = WORLD) {
       if (p.bag.crystals < 1) no('no_crystals');
       p.bag.crystals--;
       const chance = chanceOf({ rarity: s.rarity, trust: p.trust[s.id] ?? 0, taps, friends: x.list.length }), r = x.roll(), ok = r < chance;
-      p.gone = [...p.gone, w.id].slice(-40);
+      p.gone = fresh([...p.gone, w.id], now);
       if (p.hold?.id === w.id) p.hold = null;
       x.part('bag', 'gone', 'hold');
       if (!ok) {
@@ -119,13 +119,13 @@ export function createCore(db, world = WORLD) {
     gather(x) {
       const { p, now } = x, ids = x.args.ids;
       if (!Array.isArray(ids) || !ids.length || ids.length > 30 || !ids.every(isId)) no('bad');
-      const found = [], lead = x.list.find(c => c.id === (p.team.walk[0] ?? p.team.fight[0])) ?? x.list[0], fam = BY_ID[lead.species].family;
+      const found = [];
       for (const id of new Set(ids)) {
         const f = finds.get(id);
         if (!f || now < (p.got[id] ?? -Infinity) + W.backOf(id)) continue; // not there (yet): no harm done
         if (p.pace.g < 1) break; // nobody picks up so much in so little time
         p.pace.g--; p.got[id] = now;
-        // a shard takes the colour of the companion who walks in front
+        const fam = wants(x);
         if (f.kind === 'chest') found.push({ id, kind: 'chest', ...x.give({ crystals: 3, dumplings: 4, shards: { [fam]: 4 } }) });
         else found.push({ id, kind: f.kind, ...x.give(f.kind === 'crystal' ? { crystals: 1 } : f.kind === 'dumpling' ? { dumplings: 1 } : { shards: { [fam]: 2 } }) });
       }
@@ -206,7 +206,7 @@ export function createCore(db, world = WORLD) {
       const extra = Math.min(6, r.perfect) * 3;
       const lvl = d.b.reduce((m, c) => m + c.level, 0) / d.b.length;
       if (d.kind === 'keeper') {
-        const first = won && !p.keepers[d.vs], k = KEEPER[d.vs], fam = BY_ID[k.team[0][0]].family, mine = BY_ID[d.a[0].species].family;
+        const first = won && !p.keepers[d.vs], k = KEEPER[d.vs], fam = BY_ID[k.team[0][0]].family, mine = wants(x, ids);
         if (won) p.keepers[d.vs] = (p.keepers[d.vs] ?? 0) + 1; else p.lost[d.vs] = (p.lost[d.vs] ?? 0) + 1;
         out.first = first;
         out.xp = x.xp(ids, (won ? (first ? 46 : 26) + lvl * (first ? 7 : 4) : 16 + lvl * 3) + extra);
@@ -218,7 +218,7 @@ export function createCore(db, world = WORLD) {
       } else if (d.kind === 'rival') {
         const id = d.vs.slice(2), today = p.met[id] === day;
         out.xp = x.xp(ids, (won ? 60 : 34) * (today ? 0.4 : 1) + extra);
-        if (!today) { p.met[id] = day; out.got = x.give(won ? { crystals: 1, dumplings: 2, shards: { [BY_ID[d.a[0].species].family]: 1 } } : { dumplings: 1 }); }
+        if (!today) { p.met[id] = day; out.got = x.give(won ? { crystals: 1, dumplings: 2, shards: { [wants(x, ids)]: 1 } } : { dumplings: 1 }); }
       } else {
         const id = d.b[0].species;
         out.species = id;
@@ -274,6 +274,10 @@ export function createCore(db, world = WORLD) {
     },
   };
 
+  function wants(x, ids = x.p.team.walk) { // the colour of a shard: of the first companion who still needs some to grow up, else of the one in front
+    const l = [...ids, ...x.p.team.walk, ...x.p.team.fight, ...x.list.map(c => c.id)].map(id => x.list.find(c => c.id === id)).filter(Boolean), need = l.find(c => !c.stage && (x.p.bag.shards[BY_ID[c.species].family] | 0) < BY_ID[c.species].grows.shards);
+    return BY_ID[(need ?? l[0] ?? x.list[0]).species].family;
+  }
   const small = c => ({ species: c.species, stage: c.stage, level: c.level, temper: c.temper, hue: c.hue });
   const wildFor = (p, id, now) => wildById(id, now, HOMES) ?? (p.hold?.id === id && now < p.hold.until ? heldWild(id, now) : null);
   function heldWild(id, now) { // one that waited for you after sparring, though its window is over
@@ -360,9 +364,10 @@ export function createCore(db, world = WORLD) {
     q.n--;
     return true;
   }
+  const fresh = (gone, now) => gone.filter(id => !(Number(id.split('.').pop()) < now / WINDOW - 3)).slice(-150); // who is long gone need not be remembered
   function tidy(p, now) { // forget what is long over
     for (const id in p.got) if (!finds.has(id) || now > p.got[id] + W.backOf(id)) delete p.got[id];
-    p.gone = p.gone.filter(id => { const n = Number(id.split('.').pop()); return !(n < now / (6 * MIN) - 3); });
+    p.gone = fresh(p.gone, now);
     if (p.hold && now > p.hold.until) p.hold = null;
     for (const k in p.spots) if (!spots.has(k)) delete p.spots[k];
   }

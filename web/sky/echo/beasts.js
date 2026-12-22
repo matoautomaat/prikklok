@@ -4,7 +4,7 @@
 //
 //   const beasts = await createBeasts(look);  await beasts.load('bambas');
 //   const b = beasts.make('bambas', 0, { hue: 'dawn' }); scene.add(b.root); b.place(x, y, z, yaw); b.walk(1.2); b.do('happy', { then });
-//   every picture: beasts.update(dt, t, camera)
+//   every picture: beasts.update(dt, t, camera) · once at the start, behind the curtain: await beasts.warm(scene)
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { BY_ID } from './rules/species.js';
 import { createSkin, shapeOf } from './beasts/_skin.js';
@@ -25,25 +25,30 @@ const MOODS = {
 };
 const SHUT = [-0.32, 0, -0.18, -0.32, -0.18], merge = (a, b) => { if (!b) return a; if (!a) return b; const o = { ...a }; for (const k in b) o[k] = b[k] && typeof b[k] === 'object' && !Array.isArray(b[k]) && a[k] && typeof a[k] === 'object' ? merge(a[k], b[k]) : b[k]; return o; };
 
-// ------------------------------------------------------------------ the pack (written by art/sky/beasts/kit.py): 'EIB1', length of the
-// words, the words (json), then rows of bytes: whole numbers, each as the step from the one before, low bytes and high bytes apart
+// ------------------------------------------------------------------ the pack (written by art/sky/beasts/kit.py): 'EIB2', length of the
+// words, the words (json), then for each form rows of bytes (whole numbers, each as the step from the one before, low bytes and
+// high bytes apart) and its picture (webp)
 async function fetchPack(url) {
   const r = await fetch(url); if (!r.ok) throw new Error(`beasts: ${url} ${r.status}`); let b = new Uint8Array(await r.arrayBuffer());
   if (b[0] === 0x1f && b[1] === 0x8b) b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(b);
-  if (String.fromCharCode(b[0], b[1], b[2], b[3]) !== 'EIB1') throw new Error('beasts: not a pack'); return b;
+  if (String.fromCharCode(b[0], b[1], b[2], b[3]) !== 'EIB2') throw new Error('beasts: not a pack'); return b;
 }
 export function readPack(b) {
   const n = new DataView(b.buffer, b.byteOffset).getUint32(4, true), words = JSON.parse(new TextDecoder().decode(b.subarray(8, 8 + n))); let at = 8 + n;
   const small = n => { const o = new Uint8Array(n); let v = 0; for (let i = 0; i < n; i++) o[i] = v = (v + b[at + i]) & 255; at += n; return o; }, large = n => { const o = new Uint16Array(n); let v = 0; for (let i = 0; i < n; i++) o[i] = v = (v + b[at + i] + (b[at + n + i] << 8)) & 65535; at += 2 * n; return o; };
   return words.forms.map(f => { if (!f) return null;
-    const n = f.points, P = new Float32Array(n * 3), N = new Int8Array(n * 3), T = new Uint8Array(n * 4), M = new Uint8Array(n * 4), J = new Uint8Array(n * 4), W = new Uint8Array(n * 4), pal = f.palette.map(p => [...[1, 3, 5].map(i => parseInt(p[0].slice(i, i + 2), 16)), ...[1, 3, 5].map(i => parseInt((p[1] || p[0]).slice(i, i + 2), 16)), p[2] ?? 255, p[3] ?? 0, p[4] ?? 0, p[5] ?? 255]);
+    const n = f.points, P = new Float32Array(n * 3), N = new Int8Array(n * 3), UV = new Uint16Array(n * 2), M = new Uint8Array(n * 4), J = new Uint8Array(n * 4), W = new Uint8Array(n * 4);
     for (let a = 0; a < 3; a++) { const q = large(n); for (let i = 0; i < n; i++) P[i * 3 + a] = f.low[a] + q[i] * f.step; }
-    const u = small(n), v = small(n); for (let i = 0; i < n; i++) { let x = u[i] / 127.5 - 1, y = v[i] / 127.5 - 1; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const t = x; x = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(t)) * (y < 0 ? -1 : 1); } const l = 127 / (Math.hypot(x, y, z) || 1); N[i * 3] = x * l; N[i * 3 + 1] = y * l; N[i * 3 + 2] = z * l; }
-    const c = small(n), k = small(n), ao = small(n); for (let i = 0; i < n; i++) { const p = pal[c[i]], w = k[i] / 255, o = i * 4; for (let j = 0; j < 3; j++) T[o + j] = p[j] + (p[j + 3] - p[j]) * w; T[o + 3] = p[6]; M[o] = ao[i]; M[o + 1] = p[7]; M[o + 2] = p[8]; M[o + 3] = p[9]; }
+    const u = small(n), v = small(n); for (let i = 0; i < n; i++) { let x = u[i] / 127.5 - 1, y = v[i] / 127.5 - 1; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const t = x; x = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(t)) * (y < 0 ? -1 : 1); } const l = 127 / Math.hypot(x, y, z); N[i * 3] = x * l; N[i * 3 + 1] = y * l; N[i * 3 + 2] = z * l; }
+    for (let a = 0; a < 2; a++) { const q = large(n); for (let i = 0; i < n; i++) UV[i * 2 + a] = q[i] * 16 + 8; } for (let a = 0; a < 2; a++) { const q = small(n); for (let i = 0; i < n; i++) M[i * 4 + a] = q[i]; }
     for (let a = 0; a < 3; a++) { const q = small(n); for (let i = 0; i < n; i++) J[i * 4 + a] = q[i]; } for (let i = 0; i < n; i++) W[i * 4] = 255; for (let a = 1; a < 3; a++) { const q = small(n); for (let i = 0; i < n; i++) { W[i * 4 + a] = q[i]; W[i * 4] -= q[i]; } }
-    return { ...f, geo: { P, N, T, M, J, W, I: large(f.index), ranges: f.ranges } };
+    const I = large(f.index), web = b.slice(at, at + f.picture); at += f.picture; return { ...f, web, geo: { P, N, UV, M, J, W, I, ranges: f.ranges } };
   });
 }
+async function pictureOf(web) { // decoded beside the main thread, so nothing hiccups when a creature comes in
+  const b = await createImageBitmap(new Blob([web], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }), t = new THREE.Texture(b); t.flipY = false; t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; t.needsUpdate = true; return t;
+}
+function rowOf(paint) { const t = new THREE.DataTexture(paint, 32, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }
 
 export async function createBeasts(look) {
   const skin = createSkin(look), kinds = new Map(), live = [], pool = new Map(), U = look.U || {}, wind = U.wind?.value, eye = new THREE.Vector3(), quat = new THREE.Quaternion(), turn = new THREE.Quaternion(), E3 = new THREE.Euler(0, 0, 0, 'YXZ'), piv = new THREE.Vector3(), pic = new THREE.Vector2(); let count = 0, frame = 0;
@@ -51,8 +56,8 @@ export async function createBeasts(look) {
   // ---------------------------------------------------------------- one form, ready to be made: shape, bones, actions
   function build(id, stage, f, own) {
     const s = BY_ID[id], st = s.stages[stage], [gait, set] = RIG[s.rig][stage], mine = merge(own || {}, own?.[stage ? 'grown' : 'young']);
-    if (f.stand) { delete mine.face; delete mine.loose; } const o = { ...f, id, stage, size: st.size, r: st.r, h: f.h ?? st.size * 1.1, gait: { type: gait, ...f.gait, ...mine.gait }, face: merge(f.face, mine.face) };
-    for (const k of ['loose', 'breath', 'puff', 'stance', 'knee', 'pad', 'fold', 'glow', 'line', 'flicker', 'wag', 'soul']) if (mine[k] !== undefined) o[k] = mine[k];
+    if (f.stand) { delete mine.face; delete mine.loose; delete mine.pad; } const o = { ...f, id, stage, picture: f.stand ? rowOf(f.paint) : f.picture, size: st.size, r: st.r, h: f.h ?? st.size * 1.1, gait: { type: gait, ...f.gait, ...mine.gait }, face: merge(f.face, mine.face) };
+    for (const k of ['loose', 'breath', 'puff', 'stance', 'knee', 'pad', 'fold', 'glow', 'line', 'flicker', 'wag', 'soul', 'arm']) if (mine[k] !== undefined) o[k] = mine[k];
     if (mine.wag !== undefined) o.gait.wag = mine.wag; const base = ACTS[f.stand ? f.acts : mine.acts || set]; o.acts = { ...base, ...mine.do }; o.idles = Object.values({ ...base.idles, ...mine.idles }).filter(Boolean); for (const k in o.acts) if (k !== 'idles') compile(o.acts[k]); o.idles.forEach(compile);
     o.rig = rigOf(o); o.geometry = shapeOf({ ...o.geo, h: o.h, r: o.r }); o.ranges = o.geometry.userData.ranges; o.geo = null; return o;
   }
@@ -61,7 +66,7 @@ export async function createBeasts(look) {
     if (!BY_ID[id]) return Promise.reject(new Error(`beasts: no ${id}`)); let k = kinds.get(id); if (k && !k.lost) return k.wait;
     k = { forms: null, lost: false, wait: null }; kinds.set(id, k);
     k.wait = (async () => { const [own, bytes] = await Promise.all([import(`./beasts/${id}.js`).then(m => m.default, () => null), fetchPack(here(`../assets/beasts/${id}.pack`)).catch(() => null)]); let forms = null;
-      if (bytes) try { forms = readPack(bytes).map((f, i) => f ? build(id, i, f, own) : stand(id, i)); } catch (e) { console.warn(`beasts: ${id}`, e); }
+      if (bytes) try { const got = readPack(bytes); for (const f of got) if (f) { f.picture = await pictureOf(f.web); f.web = null; } forms = got.map((f, i) => f ? build(id, i, f, own) : stand(id, i)); } catch (e) { console.warn(`beasts: ${id}`, e); }
       k.lost = !bytes; k.forms = forms || [stand(id, 0), stand(id, 1)]; for (const b of live) if (b.id === id && !b.body) b.dress(k.forms[b.stage]); })();
     return k.wait;
   }
@@ -124,8 +129,8 @@ export async function createBeasts(look) {
       el[12] = M.ox * cd + M.oz * sd + piv.x; el[13] = M.oy + lift; el[14] = M.oz * cd - M.ox * sd + piv.z; b.mesh.matrixWorldNeedsUpdate = true;
       // the face
       const u = b.mat.eb; if ((this.eyes -= dt) < 0) { this.eyes = M.dice() < 0.18 ? 0.24 : 1.6 + M.dice() * 3.6; this.blink = 1; } const bl = this.blink > 0 ? Math.sin(Math.PI * Math.min(1, (1 - this.blink) * 1.1)) ** 0.7 : 0; if (this.blink > 0) this.blink -= dt * 6.5; const sh = Math.max(clamp(bl, 0, 1) * (mood === 'joy' || mood === 'closed' ? 0 : 1), M.lid);
-      u.ebEq.value.set(mix(Math.min(F[0], 1.25), SHUT[0], sh) + (sh ? 0 : F[0] > 1.25 ? 0.2 : 0), mix(F[1], 0, sh), mix(Math.max(F[3], -1.25), SHUT[3], sh * 0.92) - (sh ? 0 : F[3] < -1.25 ? 0.2 : 0), 0); u.ebEm.value.set(mix(F[2], SHUT[2], sh), mix(F[4], SHUT[4], sh), F[5] - sh * 0.06, F[6]);
-      const gz = f.face.eye?.gaze ?? 0.16; u.ebEg.value.x = g.ex * gz; u.ebEg.value.y = g.ey * gz * 0.8; u.ebEg.value.z = F[8] * (1 + M.wide * 0.12); u.ebMq.value.set(Math.max(0, M.pose[OPEN]) * (f.face.mouth?.open ?? 1), 1 - 0.12 * Math.max(0, M.pose[OPEN]), F[7], 0);
+      u.ebEq.value.set(mix(Math.min(F[0], 1.25), SHUT[0], sh) + (sh ? 0 : F[0] > 1.25 ? 0.2 : 0), mix(F[1], 0, sh), mix(Math.max(F[3], -1.25), SHUT[3], sh * 0.92) - (sh ? 0 : F[3] < -1.25 ? 0.2 : 0), 0); u.ebEm.value.set(mix(F[2], SHUT[2], sh), mix(F[4], SHUT[4], sh), u.ebEm.value.z, 0);
+      const gz = f.face.gaze ?? 0.2; u.ebEg.value.x = g.ex * gz; u.ebEg.value.y = g.ey * gz * 0.8; u.ebEm.value.z = f.face.mouth ? clamp(M.pose[OPEN], 0, 1.2) : 0;
       const t = M.t, fl = f.flicker ? 1 + f.flicker * (Math.sin(t * 9.1) * 0.5 + Math.sin(t * 23.7 + 1) * 0.3 + Math.sin(t * 4.3) * 0.2) : 1; u.ebGlow.value = ((f.glow ?? 0.5) + this.gl * 0.9 + M.pose[GLOW]) * fl;
       this.flash = Math.max(0, this.flash - dt * 5.5); u.ebFlash.value.w = Math.max(this.flash * 0.55, this.what === 'grow' ? clamp(1 - Math.abs(this.time - 1.5) * 1.5, 0, 0.92) : 0, this.white);
     }
@@ -145,6 +150,8 @@ export async function createBeasts(look) {
       b.rest += dt; const every = o.level < 2 ? 1 : b.big > 0.02 ? 2 : 3; if (every > 1 && (frame + b.skip) % every) continue; b.tick(Math.min(b.rest, 0.12), i === 0, o.level === 2 && b.big < 0.025); b.rest = 0;
     }
   }
-  function dispose() { for (const b of [...live]) free(b); for (const l of pool.values()) for (const o of l) { o.mat.dispose(); o.frame.dispose(); } pool.clear(); for (const k of kinds.values()) for (const f of k.forms || []) f.geometry.dispose(); kinds.clear(); }
-  return { load, ready, make, free, update, dispose, live, get count() { return live.length; } };
+  function dispose() { for (const b of [...live]) free(b); for (const l of pool.values()) for (const o of l) { o.mat.dispose(); o.frame.dispose(); } pool.clear(); for (const k of kinds.values()) for (const f of k.forms || []) { f.geometry.dispose(); f.picture?.image?.close?.(); f.picture?.dispose(); }; kinds.clear(); }
+  // once, while nothing moves yet: the program all creatures share, so the first one that comes in costs no hiccup
+  let kept = null; async function warm(scene) { if (kept || !look.compile) return; kept = bodyOf(stand('bambas', 0), 'plain'); kept.mesh.visible = false; scene.add(kept.mesh); try { await look.compile(); } finally { kept.mesh.removeFromParent(); } }
+  return { load, ready, make, free, update, warm, dispose, live, get count() { return live.length; } };
 }

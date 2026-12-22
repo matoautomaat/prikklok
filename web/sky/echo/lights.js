@@ -2,6 +2,7 @@
 // you take it), chests with a lid that opens, a column of light over what the guide
 // means, and the wisp: a little light that flies ahead of you and waits when you wait.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { createNav } from './nav.js';
 
 const KIND = { crystal: 'f_crystal', dumpling: 'f_dumpling', shard: 'f_shard' }, GLOW = { crystal: '#8ff0ff', dumpling: '#ffe2a6', shard: '#ffd35e', chest: '#ffcf6a' };
 const SEE = 58, MAX = 14; // metres, and how many of one kind are drawn at once
@@ -17,7 +18,7 @@ export function createLights({ w, C, lid = { at: [0, 0.44, -0.33] } }) {
   const has = n => w.pieces.has?.(n), simple = c => { const g = new THREE.OctahedronGeometry(0.25), m = w.look.toon({ kind: 'metal', color: c }); own.push(g); return [{ geometry: g, material: m }]; };
   const box = () => { const g = new THREE.BoxGeometry(1, 0.6, 0.7).translate(0, 0.3, 0); own.push(g); return [{ geometry: g, material: w.look.toon({ kind: 'wood', color: '#8c3b2a' }) }]; };
   const bright = parts => parts.map(p => { if (!('glow' in p.material)) return p; const m = p.material.clone(); m.onBeforeCompile = p.material.onBeforeCompile; m.customProgramCacheKey = p.material.customProgramCacheKey; m.glow = Math.max(0.3, m.glow || 0); own.push(m); return { geometry: p.geometry, material: m }; });
-  const things = (C.finds || []).map((f, i) => ({ f, i, k: 0, took: 0, open: 0, vis: 0 })), by = {};
+  const things = (C.finds || []).map((f, i) => ({ f, i, k: 0, took: 0, open: 0, vis: 0, gone: false })), by = {}; createNav(C).finds = things; // your companions smell what is not gone yet
   for (const k in KIND) by[k] = { list: things.filter(t => t.f.kind === k), C: crowd(group, bright(has(KIND[k]) ? w.pieces.parts(KIND[k]) : simple(GLOW[k])), MAX) };
   const chests = things.filter(t => t.f.kind === 'chest'), box1 = crowd(group, has('chest') ? w.pieces.parts('chest') : box(), Math.max(1, chests.length), true), box2 = has('chest_lid') ? crowd(group, w.pieces.parts('chest_lid'), Math.max(1, chests.length), true) : null;
   for (const c of chests) { const m = (C.stones || []).concat(C.areas || []).filter(q => q.area === c.f.area || q.key === c.f.area)[0]; c.yaw = c.f.yaw ?? (m ? Math.atan2(m.x - c.f.x, m.z - c.f.z) : 0); } // they look to the middle of their isle
@@ -75,9 +76,9 @@ export function createLights({ w, C, lid = { at: [0, 0.44, -0.33] } }) {
   }
   return {
     update, things,
-    set(found) { got = { ...found }; },                         // ids you have already
+    set(found) { got = { ...found }; for (const o of things) o.gone = !!got[o.f.id]; },                         // ids you have already
     near(me, r = 1.5) { let b = null, m = r * r; for (const o of things) { const f = o.f; if (o.took || got[f.id]) continue; const dx = f.x - me.x, dz = f.z - me.z, q = f.kind === 'chest' ? 2.1 : r, d = dx * dx + dz * dz; if (d < q * q && d < Math.max(m, q * q) && Math.abs(f.y - me.y) < 1.9) { b = o; m = d; } } return b; },
-    take(o) { o.took = o.f.kind === 'chest' ? 0.001 : 1; }, has: id => !!got[id], give(id) { got[id] = 1; }, // what you take is yours at once
+    take(o) { o.took = o.f.kind === 'chest' ? 0.001 : 1; o.gone = true; }, has: id => !!got[id], give(id) { got[id] = 1; for (const o of things) if (o.f.id === id) o.gone = true; }, // what you take is yours at once
     beam(on, x, y, z, color) { B.on = !!on; if (on) { if (Math.abs(B.x - x) + Math.abs(B.z - z) > 3) B.a = 0; B.x = x; B.y = y; B.z = z; if (color) cm.uniforms.c.value.set(color); } },
     wisp(on, x, y, z, from) { if (on && wisp.a < 0.02 && from) { wisp.x = from.x; wisp.y = from.y + 1.6; wisp.z = from.z; wisp.vx = wisp.vy = wisp.vz = 0; for (let j = 0; j < TAIL; j++) { wisp.tail[j * 3] = wisp.x; wisp.tail[j * 3 + 1] = wisp.y; wisp.tail[j * 3 + 2] = wisp.z; } } wisp.on = !!on; if (on) { wisp.tx = x; wisp.ty = y; wisp.tz = z; } }, get spark() { return wisp; },
     dispose() { w.scene.remove(group); for (const k in by) by[k].C.dispose(); box1.dispose(); box2?.dispose(); for (const x of own) x.dispose(); },

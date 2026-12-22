@@ -3,7 +3,7 @@
 //
 // Every home gets new visitors every 6 minutes, one home after another. The kind depends on the area,
 // the sort of place, the time of day and the weather. At any moment at most two of one kind in an
-// area (one of a rare kind); the homes nearest to the camp always have common ones. A few rare
+// area (one of a rare kind); the homes nearest to the camp always have common ones, even if that makes a third. A few rare
 // kinds are there for certain when it is their hour (`sure` in species.js).
 import { SPECIES, RARITY, TEMPERS, HUES } from './species.js';
 import { hash, rng, pick } from './rand.js';
@@ -12,7 +12,7 @@ import { MIN, skyAt } from './clock.js';
 export const WINDOW = 6 * MIN;
 export const GRACE = 90000; // so long after it left you can still finish befriending one
 export const LEVELS = { camp: [2, 3], meadow: [2, 4], grove: [4, 6], falls: [4, 6], ember: [5, 8], crags: [6, 9], moon: [9, 12] };
-const NEAR = 4; // so many homes round the camp are always taken, by common ones
+const NEAR = 4; // so many homes round the camp are always taken, by common ones (on dry land, where they all like it)
 const GROUP = 10; // every tenth window starts afresh, so no phone has to look back further than an hour
 const FIT = { // which body feels at home in which sort of place (missing = 1)
   grass: { flyer: 0.7, float: 0.3, crab: 0.7, serpent: 0.4 },
@@ -30,14 +30,15 @@ const known = new WeakMap(); // list of homes -> its areas, worked out once
 function areasOf(homes) {
   let A = known.get(homes);
   if (A) return A;
-  const near = homes.filter(h => living(h.area) === 'meadow').map(h => ({ h, d: h.near ? -1 : h.x * h.x + h.z * h.z })).sort((a, b) => a.d - b.d || (a.h.id < b.h.id ? -1 : 1)).slice(0, NEAR).map(o => o.h.id);
+  const near = homes.filter(h => living(h.area) === 'meadow' && (h.near || h.kind === 'grass' || h.kind === 'wood')).map(h => ({ h, d: h.near ? -1 : h.x * h.x + h.z * h.z })).sort((a, b) => a.d - b.d || (a.h.id < b.h.id ? -1 : 1)).slice(0, NEAR).map(o => o.h.id);
   const by = new Map();
   for (const h of homes) { if (!by.has(h.area)) by.set(h.area, []); by.get(h.area).push(h); }
   A = [...by].map(([key, list]) => {
     list = list.map(h => ({ h, o: hash('order', h.id) })).sort((a, b) => a.o - b.o || (a.h.id < b.h.id ? -1 : 1)).map(o => o.h);
     const slots = [];
     list.forEach((h, i) => { for (let k = 0; k < Math.max(1, h.slots | 0); k++) slots.push({ home: h, k, near: near.includes(h.id), off: Math.floor(i / list.length * WINDOW) }); });
-    return { key, slots, cache: new Map() };
+    const first = i => (slots[i].near && !slots[i].k ? 0 : 1), order = slots.map((s, i) => i).sort((a, b) => first(a) - first(b) || a - b); // the homes near the camp choose first
+    return { key, slots, order, cache: new Map() };
   });
   known.set(homes, A);
   return A;
@@ -47,39 +48,46 @@ function areasOf(homes) {
 // before: the window before it (still there in the homes that change later); after: the one that
 // follows when that one is already fixed. Together they never show more than the cap of one kind.
 function deal(A, n, before, after) {
-  const { slots } = A, out = new Array(slots.length).fill(null), skies = slots.map(s => skyAt(n * WINDOW + s.off + WINDOW / 2));
-  const at = (list, sp, from, to) => { let c = 0; for (let i = from; i < to; i++) if (list[i]?.id === sp.id) c++; return c; };
-  const fits = (sp, i) => {
-    let here = 0;
-    for (let j = 0; j < slots.length; j++) if (out[j]?.id === sp.id) here++;
-    if (here >= cap(sp)) return false;
-    if (before && at(out, sp, 0, i) + 1 + at(before, sp, i + 1, slots.length) > cap(sp)) return false;
-    if (after) for (let j = 0; j <= i; j++) if (at(after, sp, 0, j) + at(out, sp, j, slots.length) + 1 > cap(sp)) return false;
+  const { slots, order } = A, len = slots.length, out = new Array(slots.length).fill(null), skies = slots.map(s => skyAt(n * WINDOW + s.off + WINDOW / 2));
+  const is = (list, i, sp) => (list[i]?.id === sp.id ? 1 : 0);
+  const fits = (sp, i) => { // with one more of this kind in slot i: never too many, also while the homes change one after another
+    const most = cap(sp) - 1; let all = 0;
+    for (let j = 0; j < len; j++) all += is(out, j, sp);
+    if (all > most) return false;
+    if (before) { // up to slot j the new ones, after it still the old ones
+      let n = 0;
+      for (let j = 0; j < len; j++) n += j <= i ? is(out, j, sp) : is(before, j, sp);
+      for (let j = i; ; ) { if (n > most) return false; if (++j >= len) break; n += is(out, j, sp) - is(before, j, sp); }
+    }
+    if (after) for (let j = 0, n = all; j <= i; j++) { if (n > most) return false; n += is(after, j, sp) - is(out, j, sp); }
     return true;
   };
-  for (const sp of SPECIES) for (const w of sp.sure ?? []) { // it is their hour: one of them, always
+  const own = new Map(); // a rare kind has one home of its own in an area where it is there for certain: you can learn where, and there are never two
+  for (const sp of SPECIES) for (const w of sp.sure ?? []) {
     if (w.area !== living(A.key)) continue;
-    const may = slots.map((s, i) => i).filter(i => !slots[i].k && !slots[i].near && fit(slots[i].home.kind, sp.rig) > 0);
-    if (!may.length) continue;
-    const sky = skies[may[0]], i = may[hash('sure', sp.id, A.key, sky.day) % may.length], s = skies[i];
-    if ((!w.phase || s.phase === w.phase) && (!w.weather || s.weather === w.weather) && !out[i]) out[i] = sp;
+    if (!own.has(sp)) { const may = slots.map((s, i) => i).filter(i => !slots[i].k && !slots[i].near && fit(slots[i].home.kind, sp.rig) > 0); own.set(sp, may.length ? may[hash('sure', sp.id, A.key) % may.length] : -1); }
+    const i = own.get(sp), s = skies[i];
+    if (s && (!w.phase || s.phase === w.phase) && (!w.weather || s.weather === w.weather) && !out[i]) out[i] = sp; // it is their hour
   }
-  slots.forEach((s, i) => {
-    if (out[i]) return;
+  for (const i of order) {
+    const s = slots[i];
+    if (out[i]) continue;
     const R = rng(hash('who', s.home.id, s.k, n)), sky = skies[i], full = R(), twin = R(), mate = s.k ? out[i - s.k] : null;
-    if (!s.near && full > (s.k ? 0.62 : 0.86)) return; // nobody home: that too
-    if (s.near && s.k && full > 0.7) return;
-    if (mate && twin < 0.5 && fits(mate, i)) { out[i] = mate; return; } // two of a kind play together
+    if (!s.near && full > (s.k ? 0.62 : 0.86)) continue; // nobody home: that too
+    if (s.near && s.k && full > 0.7) continue;
+    if (mate && twin < 0.5 && fits(mate, i)) { out[i] = mate; continue; } // two of a kind play together
     const weigh = (sp, easy) => {
       const w = sp.homes[living(A.key)];
       if (!w || (s.near && sp.rarity !== 'common') || (!easy && !fits(sp, i))) return 0;
-      if ((sp.sure ?? []).some(x => x.area === living(A.key) && (!x.phase || sky.phase === x.phase) && (!x.weather || sky.weather === x.weather))) return 0; // that one has its own place now
+if (own.has(sp) && own.get(sp) !== i) return 0;
       return RARITY[sp.rarity].weight * w * fit(s.home.kind, sp.rig) * (sp.times[sky.phase] ?? 1) * (sp.weather[sky.weather] ?? 1) * (before?.[i]?.id === sp.id ? 0.5 : 1);
     };
     // first by weight alone, so a rare one stays rare; is that kind here already, then one of the others that still fits
     const one = pick(R, SPECIES, sp => weigh(sp, true));
     out[i] = one && fits(one, i) ? one : pick(R, SPECIES, sp => (cap(sp) > 1 ? weigh(sp, false) : 0));
-  });
+    // nobody fits? the first homes near the camp are never empty: then for a moment one more of a kind that is not at the others
+    if (!out[i] && s.near && !s.k) out[i] = pick(R, SPECIES, sp => (order.some(j => j !== i && slots[j].near && out[j]?.id === sp.id) ? 0 : weigh(sp, true)));
+  }
   return out;
 }
 function windowOf(A, n) {

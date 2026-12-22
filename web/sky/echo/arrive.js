@@ -222,11 +222,11 @@ function createTitle(root, zh, t) {
     move(shade, [{ opacity: 0 }, { opacity: 1 }], { duration: 700, delay: 60, easing: 'ease-out' });
     move(light, calm ? [{ opacity: 0 }, { opacity: 0.35, offset: 0.35 }, { opacity: 0 }] : [{ opacity: 0 }, { opacity: 0.85, offset: 0.13, easing: 'cubic-bezier(.2,.6,.3,1)' }, { opacity: 0 }], { duration: calm ? 1400 : 900 * T + 100, easing: 'linear' });
   }
-  const hide = () => { for (const k of timers) clearTimeout(k); timers.clear(); stop(moves); stop(bars); away?.cancel(); away = null; made = ''; all.style.visibility = 'hidden'; };
+  const hide = () => { for (const k of timers) clearTimeout(k); timers.clear(); stop(moves); stop(bars); away?.cancel(); away = null; made = ''; all.style.visibility = box.style.visibility = 'hidden'; }; // a child that says 'visible' is seen in a hidden parent too
   return {
     all, make, hide, get word() { return name; }, get made() { return made; },
     open(ms) { all.style.visibility = 'visible'; box.style.visibility = 'hidden'; away?.cancel(); away = null; stop(bars); if (!still) for (const [e, y] of [[up, -101], [down, 101]]) { const a = e.animate?.([{ transform: `translateY(${y}%)` }, { transform: 'none' }], { duration: ms, easing: 'cubic-bezier(.3,0,.2,1)', fill: 'both' }); if (a) bars.push(a); } },
-    show() { all.style.visibility = 'visible'; box.style.visibility = 'visible'; for (const a of moves) { a.currentTime = 0; a.play(); } },
+    show() { all.style.visibility = 'visible'; box.style.visibility = 'inherit'; for (const a of moves) { a.currentTime = 0; a.play(); } },
     close(ms, wait = 0) { // the bars go, the name a little later
       if (all.style.visibility === 'hidden') return; for (const a of bars) { a.reverse(); a.playbackRate = -Math.max(0.6, Math.min(2, 500 / ms)); } if (away) return; const o = { duration: ms, delay: wait, easing: 'ease-in', fill: 'both' }, a = box.animate?.([{ opacity: 1 }, { opacity: 0 }], o); away = a || null; const s = shade.animate?.([{ opacity: 1 }, { opacity: 0 }], { ...o, composite: 'replace' }); if (s) moves.push(s); later(hide, ms + wait + 60);
     },

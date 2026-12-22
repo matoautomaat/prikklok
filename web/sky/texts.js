@@ -143,6 +143,7 @@ const S = {
   // the echo stone
   'duel.title': ['Wie daag je uit?', '挑战谁？'],
   'duel.keeper': ['Hoeder van {n}', '{n}的守护者'],
+  'duel.locked': ['Later, als je de vorige verslagen hebt', '先赢过前一位'],
   'duel.friendly': ['Vriendschappelijk: iedereen even sterk', '友谊赛：大家等级相同'],
   'duel.share': ['Collega’s mogen mijn team uitdagen', '同事可以挑战我的队伍'],
   'duel.sub': ['Je team speelt vanzelf. Tik op een vriend als hij straalt.', '队伍会自动战斗。伙伴发光时点一下它。'],

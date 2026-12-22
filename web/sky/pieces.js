@@ -84,7 +84,7 @@ export const PIECES = {
 //   at: where its origin hangs, axis: what it turns about, w: radians a second (turns), amp + w: swings, bob: metres up and down
 const post = (x, z, r, y, h = y) => ({ kind: 'cyl', x, y, z, r, h }), block = (x, z, hx, hz, y, h = y) => ({ kind: 'box', x, y, z, hx, hz, h });
 Object.assign(PIECES, {
-  echostone: cyl(0.9, 2.6, 'standing echo stone on a round foot; the ring and the three notes on both faces are material glow: clone it and set .glow 0..1.4'),
+  echostone: cyl(0.9, 2.6, 'old standing stone; the ring on both faces and the band of signs round it are material glow: clone it and set .glow 0..1.4'),
   notice: box(0.9, 0.25, 1.6, 'notice stone with a little roof; the slate looks to +z'),
   bridge_w: box(2, 4, 0.5, 'wide wooden bridge, 8 m along z, low rails; chain them every 8 m'),
   steps: { kind: 'ramp', hx: 2, hz: 3, h: 0.8, rise: 2, note: 'worn stone steps with moss; top end y = 0 at z = -3, foot y = -2 at z = +3' },
@@ -205,5 +205,11 @@ export async function createPieces(look) {
     for (const p of parts(name)) { const m = new THREE.Mesh(p.geometry, p.material); m.name = p.name; m.castShadow = p.name !== 'glow' && p.name !== 'shine'; m.receiveShadow = true; if (p.at) m.position.set(...p.at); G.add(m); }
     return G;
   }
-  return { parts, make, has, add, map, get names() { return [...models.keys()]; }, dispose() { for (const l of models.values()) for (const p of l) p.geometry.dispose(); for (const m of Object.values(maps)) m.dispose(); models.clear(); sets.clear(); } };
+  // a thing with its loose parts on it (the vane, the sails, the seat of the swing): { group, update(t), dispose }. t in seconds; nothing is made while it moves.
+  function thing(name) {
+    const G = make(name), l = (PIECES[name]?.moves || []).filter(m => has(m.name)).map(m => { const o = make(m.name); o.position.set(...m.at); G.add(o); return { o, m, y: m.at[1] }; });
+    return { group: G, moves: l.length > 0, update(t) { for (const { o, m, y } of l) { o.rotation[m.axis || 'y'] = m.amp ? Math.sin(t * m.w) * m.amp : (t * (m.w || 0)) % (Math.PI * 2); if (m.bob) o.position.y = y + Math.sin(t * 1.4) * m.bob; } }, dispose() { G.removeFromParent(); } }; // shapes and materials are shared: they stay
+  }
+  await add('isles').catch(e => console.warn('sky: isles', e.message)); // the isles are the world now; without their pack the rest still stands
+  return { parts, make, thing, has, add, map, get names() { return [...models.keys()]; }, dispose() { for (const l of models.values()) for (const p of l) p.geometry.dispose(); for (const m of Object.values(maps)) m.dispose(); models.clear(); sets.clear(); } };
 }

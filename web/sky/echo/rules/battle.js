@@ -20,7 +20,7 @@ const LOAD = { hit: 21, hurt: 11, start: 20 }; // of 100
 const GUARD = 45, HASTE = 80, SOFT = 0.8; // steps, steps, and what is left of a blow on a guard
 const LUCK = 0.14, LUCKY = 1.6;       // now and then a blow lands beautifully
 const COURAGE = 0.12;                  // for every friend who sat down the others try harder: it stays exciting to the end
-const LATE = 260, LAST = 460;          // from here everything hits harder; here it stops
+const LATE = 230, LAST = 460;          // from here everything hits harder; here it stops
 
 // Two of one family, or one of each role: a small gift for the whole team, with a name.
 export const SYNERGIES = {

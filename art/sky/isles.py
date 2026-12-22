@@ -13,6 +13,11 @@ from garden_kit import *
 import garden as G
 from garden import PI, TAU, arc, under, ringstones, medal, curl, goldleaf, knob, tassel, lantern, hiproof, post, bracket, planks, nails
 isles_tex.lend(K.REG, K.KIND, K.UNITS); K.UNITS.update(pool=1)
+_put = K.Piece.put
+def put(s, tile, P, N, U, C, T, mat=None):
+    """as in the kit, but one normal is enough for a flat face"""
+    N = np.asarray(N, float); _put(s, tile, P, np.repeat(N, len(P), 0) if len(N) == 1 else N, U, C, T, mat)
+K.Piece.put = put
 REG = K.REG; col = lambda *a: np.array(a, float); sm = isles_tex.sm
 PIECES = {}
 def piece(ground=None, lo=True, remap=None, reach=.9, dark=1.0):
@@ -96,7 +101,7 @@ def gem(p, foot, d, r, h, tile='gemv', n=6, seed=0, tint=1., tip=.30, thin=.72):
         g = (i - 1) % n; k0, k1 = c(B[i], B[g], e), c(H[i], H[g], e); face([k0, b0, h0, k1], 2, 1.32, u); face([k1, h0, c(h0, top, .985)], 2, 1.34, u)
 def leaves(p, blobs, many, size, tone=(1, 1, 1), seed=1, hang=0, dark=.42, core=.62):
     """balls of leaves (middle, half sizes). A tuft is four corners in one point; pieces.js turns it to the lens. In u: which picture, and its size in steps of 0.25 m"""
-    r = np.random.default_rng(seed); C = np.mean([b[0] for b in blobs], 0); lo = min(b[0][1] - b[1][1] for b in blobs); hi = max(b[0][1] + b[1][1] for b in blobs); Ps, Ns, Us, Cs, Ts = [], [], [], [], []; tone = np.asarray(tone, float); k0 = len(p.f)
+    r = np.random.default_rng(seed); C = np.mean([b[0] for b in blobs], 0); lo = min(b[0][1] - b[1][1] for b in blobs); hi = max(b[0][1] + b[1][1] for b in blobs); Ps, Ns, Us, Cs, Ts = [], [], [], [], []; tone = np.asarray(tone, float) * (1, 1, 1 / 1.8); k0 = len(p.f)
     if p.lo: many, size = many * .30, size * 1.6
     def tuft(P, n, s, cell, c): b = len(Ps); m = max(1, min(15, round(s / .25))); x = REG[cell][0]; [(Ps.append(P), Ns.append(n), Us.append((m + (x + (2 if i in (0, 3) else 254)) / W, (2 if i > 1 else 254) / isles_tex.H2)), Cs.append(np.clip(c, .05, 1))) for i in range(4)]; Ts.extend([[b, b + 1, b + 2], [b, b + 2, b + 3]])
     V, T = BALLS[0 if p.lo else 1]
@@ -109,6 +114,25 @@ def leaves(p, blobs, many, size, tone=(1, 1, 1), seed=1, hang=0, dark=.42, core=
             h = (P[1] - lo) / (hi - lo); k = .50 + .30 * h + .20 * d[1] + r.normal() * .04; tuft(P, nn, size * r.uniform(.8, 1.22), ('leafa', 'leafb', 'leafc')[r.integers(3)], max(.24, k) * tone * (1 + (.07 * (h - .5) + r.normal() * .025) * np.array([1, 0, -1])))
         for i in range(0 if p.lo else hang): a = r.uniform(0, TAU); P = c + np.array([math.cos(a) * e[0] * .82, -e[1] * r.uniform(.45, .7), math.sin(a) * e[2] * .82]); tuft(P, unit(np.array([math.cos(a), .3, math.sin(a)])), size * r.uniform(1.0, 1.7), 'vine', r.uniform(.55, .8) * tone)
     p.f.append(('leaves', np.array(Ps) @ p.M[:3, :3].T + p.M[:3, 3], unit(np.array(Ns)), np.array(Us), np.array(Cs), np.array(Ts)))
+RAW = {}
+def raw(p, name, place, tile, us, shade):
+    """a shape brought down by isles_raw.py, painted with a row of the sheet that follows its grain. place: points to their place here; shade(colour of the drawing, points): the tint"""
+    d = RAW.setdefault(name, dict(np.load(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'isles_parts', name + '.npz')))); V, T, N, C, G = (d[('l' if p.lo else '') + k].astype(float) for k in 'VTNCG'); T = T.astype(int); P = place(V)
+    Q = G[:, :, None] * G[:, None]; E_ = np.r_[T[:, [0, 1]], T[:, [1, 2]], T[:, [2, 0]]]
+    for _ in range(8): q = Q.copy(); np.add.at(q, E_[:, 0], Q[E_[:, 1]]); np.add.at(q, E_[:, 1], Q[E_[:, 0]]); Q = q / np.trace(q, axis1=1, axis2=2)[:, None, None]
+    G = np.linalg.eigh(Q)[1][:, :, 2]                                          # neighbours agree about the grain: no patchwork
+    e = 1e-3; g = unit(place(V + G * e) - P); a = np.cross(N, np.where(np.abs(N[:, 1:2]) < .9, V3(0, 1, 0), V3(1, 0, 0))); a = unit(a); b = np.cross(N, a); n = unit(np.cross(place(V + a * e) - P, place(V + b * e) - P)); c = shade(C, P, n)
+    fn = np.cross(P[T[:, 1]] - P[T[:, 0]], P[T[:, 2]] - P[T[:, 0]]); fn *= np.sign((fn * n[T].sum(1)).sum(1))[:, None]; ax = np.abs(n[T].sum(1) + unit(fn)).argmax(1); fg = g[T]; fg = (fg * np.sign((fg * fg[:, :1]).sum(-1, keepdims=True) + 1e-9)).sum(1); Lu, Lv = REG[tile][4:6]; h = math.sqrt(.5)
+    W_ = np.array([[(0, 1, 0), (0, 0, 1), (0, h, h), (0, h, -h)], [(1, 0, 0), (0, 0, 1), (h, 0, h), (h, 0, -h)], [(0, 1, 0), (1, 0, 0), (h, h, 0), (h, -h, 0)]]); way = (np.abs(np.einsum('fdk,fk->fd', W_[ax], fg)) * (1.22, 1, 1, 1)).argmax(1); tri = lambda v: 1 - np.abs((v % 2) - 1)
+    for i in range(3):                                                         # the picture is laid on from the side a face looks to, with the grain along one of four ways
+        for j in range(4):
+            t = T[(ax == i) & (way == j)]
+            if not len(t): continue
+            k, inv = np.unique(t, return_inverse=True); w = W_[i][j]; q = np.cross(np.eye(3)[i], w); p.put(tile, P[k], n[k], uv(tile, P[k] @ w * us / Lu + i * .37 + j * .21, .02 + .96 * tri(P[k] @ q * us / Lv + .3 * i)), np.minimum(BASE * c[k], 1), inv.reshape(-1, 3))
+def ribbon(p, X, w, hit, off=.014, tint=(.50, .96, .92), closed=False, tile='teal', mat='glow'):
+    """a flat line on an uneven face. X: points in the plane it is drawn in, hit(points) -> where they fall on the face and which way that looks"""
+    X = np.asarray(X, float); n = len(X); d = unit((np.roll(X, -1, 0) - np.roll(X, 1, 0)) if closed else np.gradient(X, axis=0)); s = np.c_[-d[:, 1], d[:, 0]] * w / 2; q = np.r_[X - s, X + s]; P, N = hit(q); k = range(n if closed else n - 1)
+    p.put(tile, P + N * off, N, uv(tile, np.r_[np.linspace(.1, .9, n), np.linspace(.1, .9, n)], np.r_[np.full(n, .3), np.full(n, .7)]), tint, [t for i in k for t in ((i, (i + 1) % n, n + (i + 1) % n), (i, n + (i + 1) % n, n + i))], mat)
 def shell(p, prof, seg, tile='brick', course=.092, per=.25, hole=None, tint=1., soft=True):
     """a round wall of bricks: whole courses up, whole bricks round. prof: (r, y) from the foot up; hole(x, y, z): leave this out"""
     Q = np.array(prof, float); ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; rows = max(1, int(round(ln[-1] / (course * 3)))); seg = max(8, int(seg * .5)) if p.lo else seg; s = np.linspace(0, ln[-1], rows + 1); R, Y = np.interp(s, ln, Q[:, 0]), np.interp(s, ln, Q[:, 1]); A = np.linspace(0, TAU, seg + 1); tr = np.gradient(R), np.gradient(Y)
@@ -156,21 +180,30 @@ def standing(p, top=0., h=2.6, r0=.40, cy=-.98, z=.27, tile='stone'):
     c = np.stack([ca * (r0 + (R - r0) * .5), cy + sa * (r0 + (R - r0) * .5), 0 * A], 1)[None]; grid(p, P, tile, f, lambda P, N: (1.0 + .10 * np.clip(N[..., 1], 0, 1) - .20 * sm(-1.7, -2.5, P[..., 1]))[..., None] * col(1, 1, .985), True, c); return r0, cy, z
 @piece(ground=-2.6)
 def echostone(p):
-    r0, cy, z = standing(p)
-    for f in (0, 1):
-        with p.at(0, 0, 0, ry=f * PI):
-            n = 14 if p.lo else 36; p.sweep([((r0 + .105) * math.sin(a), cy + (r0 + .105) * math.cos(a), z * 1.035) for a in np.arange(n) * TAU / n], [(-.034, -.03), (.034, -.03), (.030, .016), (0, .030), (-.030, .016)], 'teal', up=(0, 0, 1), closed=True, soft=70)
-            for i, (x, y, r) in enumerate(((-.30, -1.80, .060), (0, -1.90, .078), (.30, -1.80, .060))):
-                with p.at(x, y, z * 1.085, rx=PI / 2): p.lathe([(0, .022), (r * .7, .018), (r, 0)], 8 if p.lo else 14, 'teal', b=0, soft=80)
-    for i, (x, y, k) in enumerate(((-.30, -1.80, .060), (0, -1.90, .078), (.30, -1.80, .060))):
-        for f in (0, 1):
-            with p.at(x * (1 - 2 * f), y, (z * 1.07) * (1 - 2 * f), rx=PI / 2 * (1 - 2 * f)): p.lathe([(k + .032, 0), (k + .028, .026), (k + .004, .026), (k + .002, .0)], 8 if p.lo else 14, 'stone', b=.006, tint=1.06)
-    p.f = [((k if not (k == 'inlay') else 'glow'), *q) for k, *q in p.f]
-    p.lathe([(.60, -2.30), (.80, -2.33), (.84, -2.37), (.82, -2.42), (.82, -2.46), (.90, -2.52, 'petals', dict(n=11)), (.90, -2.6, 'mossy', dict(v=.02))], 28, b=.02); p.lathe([(.40, -2.24), (.62, -2.26), (.66, -2.31)], 24, b=.02)
-    for i, (x, y, q, rx, rz, h) in enumerate(((-.50, -.36, 0, .17, .24, .07), (.02, -.0, 0, .30, .23, .055), (.66, -2.34, .30, .16, .17, .05), (-.62, -2.34, -.28, .20, .15, .05), (-.2, -2.33, .62, .19, .10, .04))): pad(p, x, y - .02 - (.03 if i == 1 else 0), q, rx, rz, h, i, (0, .85 if i == 0 else 0))
+    place = lambda V: np.stack([V[:, 0] * 2.72, (V[:, 1] - .4995) * 2.66 + .0, V[:, 2] * 2.42], 1)
+    raw(p, 'echostone', place, 'stone', 1., lambda C, P, N: (np.clip(C.mean(1) / .50, .5, 1.35) ** .55)[:, None] * (1 + np.clip(sm(-.01, .05, C[:, 1] - C[:, 0]) * sm(-1.3, -1.9, P[:, 1]) + .7 * sm(.75, .95, N[:, 1]), 0, 1)[:, None] * (col(.66, .90, .52) - 1)) * 1.12)
+    d = RAW['echostone']; t = BVHTree.FromPolygons(place(d['V'].astype(float)).tolist(), d['T'].astype(int).tolist(), all_triangles=True) if not p.lo else BVHTree.FromPolygons(place(d['lV'].astype(float)).tolist(), d['lT'].astype(int).tolist(), all_triangles=True)
+    def cast(O, D):
+        P, N = [], []
+        for o, d_ in zip(O, D): h, n, _, _ = t.ray_cast(Vector(o), Vector(d_), 9); h = V3(*h) if h else V3(*o) + V3(*d_) * 2.6; n = V3(*n) if n else -V3(*d_); P.append(h); N.append(n * (1 if n @ d_ < 0 else -1))
+        P, N = np.array(P), np.array(N); return P, unit(-np.asarray(D, float) * .9 + N * .5)
+    def around(q): a = q[:, 0]; D = np.stack([-np.sin(a), 0 * a, -np.cos(a)], 1); return cast(np.stack([0 * a, q[:, 1], 0 * a], 1) - D * 3, D)     # drawn round the stone: (angle, height)
+    sing = col(.50, .96, .92); n = 24 if p.lo else 48; A = np.arange(n) * TAU / n                          # the band of old signs under the top
+    for y, w in ((-.46, .035), (-.92, .035)):
+        P0, N0 = around(np.c_[A, np.full(n, y - w / 2)]); P1, N1 = around(np.c_[A, np.full(n, y + w / 2)]); p.put('teal', np.r_[P0 + N0 * .018, P1 + N1 * .018], np.r_[N0, N1], uv('teal', np.r_[A, A] / TAU, np.r_[np.full(n, .3), np.full(n, .7)]), sing, [t_ for i in range(n) for t_ in ((i, (i + 1) % n, n + (i + 1) % n), (i, n + (i + 1) % n, n + i))], 'glow')
+    if not p.lo:
+        for i in range(13):                                                     # each sign: a stroke down and one or two across
+            a = (i + .5) * TAU / 13; k = i % 4; L = [[(a, -.56), (a, -.69), (a, -.82)]] + [[(a - .10, y), (a + (.10 if k else 0), y + (.05 if k == 2 else 0))] for y in ((-.60,), (-.69,), (-.62, -.76), (-.80,))[k]]
+            for l in L: l = np.array(l); s_ = .030 / 2; q = np.r_[l + ([.045, 0] if abs(l[0, 0] - l[-1, 0]) < 1e-6 else [0, s_]), l - ([.045, 0] if abs(l[0, 0] - l[-1, 0]) < 1e-6 else [0, s_])]; P, N = around(q); m = len(l); p.put('teal', P + N * .018, N, uv('teal', np.full(2 * m, .5), np.r_[np.full(m, .3), np.full(m, .7)]), sing, [t_ for j in range(m - 1) for t_ in ((j, j + 1, m + j + 1), (j, m + j + 1, m + j))], 'glow')
+    for f in (1, -1):                                                           # the ring that sings, on both faces, with three notes under it
+        face = lambda q: cast(np.c_[q[:, 0] * f, q[:, 1], np.full(len(q), 3. * f)], np.tile([0, 0, -1. * f], (len(q), 1))); m = 18 if p.lo else 36; B = np.arange(m) * TAU / m; ring = lambda r: np.c_[r * np.sin(B), -1.40 + r * np.cos(B)]
+        ribbon(p, ring(.33), .15, face, .020, .40, True, 'stone', None); ribbon(p, ring(.33), .075, face, .040, closed=True)
+        if not p.lo: ribbon(p, ring(.18), .022, face, .024, closed=True)
+        for x, y, r in ((-.24, -1.87, .035), (0, -1.94, .045), (.24, -1.87, .035)): P, N = face(np.r_[[(x, y)], np.c_[x + r * np.sin(B[::3]), y + r * np.cos(B[::3])]]); j = len(P) - 1; p.put('teal', P + N * .016, N, uv('teal', np.full(j + 1, .5), np.full(j + 1, .5)), sing, [[0, 1 + i, 1 + (i + 1) % j] for i in range(j)], 'glow')
+    for i, (a, w) in enumerate(((.7, .26), (1.9, .20), (2.9, .24), (4.1, .20), (5.3, .25))): rock(p, math.sin(a) * .70, -2.55, math.cos(a) * .66, w * .8, .17, w * .7, 20 + i, 'stone', 1, 6, .7, .95); pad(p, math.sin(a + .5) * .66, -2.56, math.cos(a + .5) * .62, .22, .2, .10, i)
 @piece(ground=-1.6)
 def notice(p):
-    rock(p, 0, -.86, 0, .74, .86, .20, 5, 'stone', 3, 6, .7); p.box((0, -.86, .0), (1.22, .92, .30), 'stone', b=.05, wear=.3, n=(3, 2, 1)); p.box((0, -.86, .155), (1.02, .76, .02), 'slate', b=0, faces='Z')
+    rock(p, 0, -.86, -.06, .74, .86, .17, 5, 'stone', 2, 6, .7); p.box((0, -.86, .0), (1.22, .92, .30), 'stone', b=.05, wear=.3, n=(3, 2, 1)); p.box((0, -.86, .155), (1.02, .76, .02), 'slate', b=0, faces='Z')
     for s in (-1, 1): p.box((0, -.86 + s * .415, .165), (1.14, .07, .06), 'wood', b=.012, grain=0); p.box((s * .54, -.86, .165), (.07, .84, .055), 'wood', b=.012, grain=1); post(p, s * .74, 0, -1.6, -.24, .065, seg=9, foot=False)
     p.box((0, -.30, 0), (1.62, .09, .12), 'lacquer', b=.02, grain=0); hiproof(p, .84, .235, .66, -.235, -.055, w=.14, L=.045, E=.012, nt=2, hb=.03, ridge=.035, curls=False)
     p.box((0, -1.52, 0), (1.74, .16, .48), 'mossy', b=.03, wear=.3, n=(4, 1, 1), top=True); pad(p, -.62, -1.45, .12, .20, .10, .05, 3); pad(p, .58, -1.45, -.08, .24, .14, .05, 5)
@@ -208,19 +241,19 @@ def flight(p, tile, side, seed, moss):
             t = (i + .5) / m; z = -3 + 6 * t; y = -2 * t; L = 6 / m
             with p.at(x + r.uniform(-.015, .015), y - .02, z, rx=math.atan(1 / 3) + r.normal(0, .03), ry=r.normal(0, .05)): p.box((0, 0, 0), (r.uniform(.30, .38), r.uniform(.20, .28), L * .99), side, b=.05, wear=.5, n=(1, 1, 2), tint=r.uniform(.88, 1.06))
     if moss and not p.lo:
-        for i in range(11): s = r.choice([-1, 1]); j = r.integers(0, n); pad(p, s * r.uniform(1.5, 1.95), -(j + .42) * k + .004, -3 + (j + .5) * d + r.uniform(-.1, .1), r.uniform(.12, .26), r.uniform(.08, .15), .035, i)
-        for i in range(6): s = r.choice([-1, 1]); t = r.uniform(.05, .95); pad(p, s * 2.10, -2 * t + .10, -3 + 6 * t, .15, r.uniform(.18, .34), .05, i + 20, (math.atan(1 / 3), 0))
+        for i in range(7): s = r.choice([-1, 1]); j = r.integers(0, n); pad(p, s * r.uniform(1.5, 1.95), -(j + .42) * k + .004, -3 + (j + .5) * d + r.uniform(-.1, .1), r.uniform(.12, .26), r.uniform(.08, .15), .035, i)
+        for i in range(4): s = r.choice([-1, 1]); t = r.uniform(.05, .95); pad(p, s * 2.10, -2 * t + .10, -3 + 6 * t, .15, r.uniform(.18, .34), .05, i + 20, (math.atan(1 / 3), 0))
 @piece(ground=-2.02)
 def steps(p): flight(p, 'stone', 'stone', 4, True)
 @piece(ground=-2.02)
 def steps_clay(p): flight(p, 'brick', 'brick', 7, True)
 
 # ------------------------------------------------------------------ the kiln hills
-def oven(p, r, h, mouth, leg, k=1.0, belt=16):
+def oven(p, r, h, mouth, leg, k=1.0, belt=13):
     """a dome of bricks with a deep glowing mouth. r, h: the dome; mouth: inside of the arch"""
     top = leg + mouth; prof = [(r, 0)] + [(r * math.cos(a) ** .72, h * (.18 + .82 * math.sin(a))) for a in np.linspace(.02, PI / 2 - .20, 9)]
     shell(p, prof, 30, hole=lambda x, y, z: z > 0 and abs(x) < mouth + .02 and y < top + .02); e = prof[-1]; p.lathe([(0, e[1] + .13 * k), (e[0] * .62, e[1] + .11 * k), (e[0] + .06 * k, e[1] + .04 * k), (e[0] + .08 * k, e[1] - .06 * k), (e[0], e[1] - .09 * k)], 16, 'clay', b=.02, soft=50)
-    z1 = r + .12 * k; z0 = r * .62; archway(p, mouth, leg, z1 - .30 * k, z1 + .02 * k, .20 * k, 13, leg=leg); archway(p, mouth + .19 * k, leg, z1 - .42 * k, z1 - .10 * k, .15 * k, 15, leg=leg, tint=.86)
+    z1 = r + .12 * k; z0 = r * .62; archway(p, mouth, leg, z1 - .30 * k, z1 + .02 * k, .20 * k, 11, leg=leg); archway(p, mouth + .19 * k, leg, z1 - .42 * k, z1 - .10 * k, .15 * k, 11, leg=leg, tint=.86)
     n = 6 if p.lo else 11; X = [(-mouth, 0)] + [(mouth * math.sin(a), leg + mouth * math.cos(a)) for a in np.linspace(-PI / 2, PI / 2, n)] + [(mouth, 0)]; X = np.array(X); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(X, axis=0), axis=1))]
     for i in range(len(X) - 1): a, b = X[i], X[i + 1]; nn = unit(V3(leg * 0 - (a[0] + b[0]) / 2, leg * .7 - (a[1] + b[1]) / 2, 0)); p.put('ember', [(*a, z1), (*b, z1), (*b, z0), (*a, z0)], [nn] * 4, uv('ember', [.12, .30, .30, .12], [.02, .02, .42, .42]), col(.62, .5, .5) * 1.0, [[0, 1, 2], [0, 2, 3]])
     p.put('ember', np.r_[[(x, y, z0) for x, y in X], [(0, .0, z0)]], [(0, 0, 1)], uv('ember', np.r_[.5 + X[:, 0] / mouth * .46, .5], np.r_[1 - X[:, 1] / top * .9, .98]), 1., [[i, i + 1, len(X)] for i in range(len(X) - 1)]); p.put('ember', [(-mouth, .02, z1), (mouth, .02, z1), (mouth, .10, z0), (-mouth, .10, z0)], [(0, 1, .2)], uv('ember', [.05, .95, .95, .05], [.99, .99, .80, .80]), .95, [[0, 1, 2], [0, 2, 3]])
@@ -316,29 +349,22 @@ def cord(p, L, R, y, turns=1.0, r=.045):
     n = 9 if p.lo else 20; A = np.linspace(0, TAU * turns, n); X = []
     for i, a in enumerate(A): yy = y + .16 * math.sin(a) + .05 * i / n; c = [np.interp(yy, L[:, 1], L[:, k]) for k in (0, 2)]; k = np.interp(yy, L[:, 1], R) * 1.13; X.append((c[0] + math.sin(a) * k, yy, c[1] + math.cos(a) * k))
     pipe(p, X, r, 'rope', 5, cap=False)
+def oldtree(p, h, wide, bend, turn, flip, moss, tone, many, size, hang, seed):
+    """an ancient tree (isles_parts/elder): h high, wide: metres for one part across, bend(y): the middle of the trunk there"""
+    ca, sa = math.cos(turn), math.sin(turn)
+    def place(V):
+        V = V * [flip, 1, 1]; y = V[:, 1] + .4825; r = np.hypot(V[:, 0], V[:, 2]); k = np.where(y < .30, np.minimum(1, (.13 + np.maximum(r - .13, 0) * (.52 + .48 * sm(.12, .30, y))) / np.maximum(r, 1e-6)), 1); x, z = V[:, 0] * k * wide, V[:, 2] * k * wide; Y = y * h - .046 * h; b = bend(Y); return np.stack([x * ca + z * sa + b[0], Y, z * ca - x * sa + b[1]], 1)
+    def shade(C, P, N): l = C.mean(1) / .34; g = np.clip(sm(-.02, .07, C[:, 1] - C[:, 0]) + moss * sm(.35, .95, N[:, 1] + .25 * np.sin(P[:, 0] * 2.1 + P[:, 2] * 1.7)), 0, 1)[:, None]; return (np.clip(l, .55, 1.5) ** .75)[:, None] * (1 + g * (col(.66, 1.12, .40) - 1)) * 1.30
+    raw(p, 'elder', place, 'bark', .62, shade); d = RAW['elder']; r = np.random.default_rng(seed); B = []
+    for c, e in zip(d['K'].astype(float), d['E'].astype(float)): c = place(np.r_[[c], [c + [0, .01, 0]]])[0]; B.append((c, e * [wide, h, wide] * r.uniform(1.0, 1.14, 3) + [.25, .1, .25]))
+    leaves(p, B, many, size, tone, seed, hang)
 @piece(ground=0, reach=1.6)
-def elder_a(p):
-    L, R, _ = trunk(p, None, [(0, -.35, 0), (.05, 1.6, .05), (.35, 3.8, -.15), (.20, 6.0, .10), (.30, 7.4, .05)], 1.42, 6, 3, .55); roots(p, 1.42, 7, 3, 4.3)
-    T = V3(.28, 6.9, .05); B = [((-4.2, 10.2, 1.4), (2.6, 1.7, 2.4)), ((-1.6, 10.8, -4.0), (2.6, 1.8, 2.5)), ((3.2, 10.0, -3.0), (2.7, 1.8, 2.5)), ((4.4, 10.8, 1.6), (2.5, 1.8, 2.4)), ((.8, 9.8, 4.4), (2.6, 1.7, 2.4)), ((-1.8, 13.2, .8), (3.0, 1.9, 2.8)), ((2.0, 13.4, -.6), (2.9, 2.0, 2.8)), ((.2, 14.4, .4), (2.5, 1.5, 2.4))]
-    for i, (c, e) in enumerate(B[:5]): c = V3(*c); m = T * .55 + c * .45; m[1] = 7.6 + .5 * (i % 2); bough(p, [T - [0, 1.0, 0], T * .82 + c * .18 + [0, -.35, 0], m, c + [0, -.6, 0]], .62, .16, 7, 8); 
-    for i in range(3): a = i * 2.1 + .4; bough(p, [T - [0, .5, 0], T + [math.sin(a) * .7, 1.9, math.cos(a) * .7], (math.sin(a) * 2.0, 12.4, math.cos(a) * 2.0)], .66, .18, 5, 7)
-    if not p.lo:
-        for i, (c, e) in enumerate(B[:5]): c = V3(*c); s = (T + c) / 2 + [0, .3, 0]; d = unit(np.cross(c - T, V3(0, 1, 0))) * (1 if i % 2 else -1); bough(p, [s, s + d * 1.0 + [0, .7, 0], s + d * 1.7 + (c - T) * .15 + [0, 1.7, 0]], .20, .07, 4, 5)
-        cord(p, L, R, 3.3); pipe(p, curve([(-1.9, 7.8, .6), (-1.6, 6.5, 1.0), (-1.0, 5.6, 1.25), (-.75, 4.2, 1.25), (-.95, 3.35, 1.0)], 10), .04, 'rope', 5)
-    leaves(p, B, 21, 1.75, (.92, 1.0, .86), 5, 2)
+def elder_a(p): oldtree(p, 16.6, 14.0, lambda y: (0 * y, 0 * y), .4, 1, .8, (.50, .86, 1.50), 20, 1.6, 2, 5)
 @piece(ground=0, reach=1.6)
-def elder_b(p):
-    L, R, _ = trunk(p, None, [(-.1, -.35, 0), (0, 1.2, 0), (.55, 2.9, .1), (.95, 4.4, -.1), (.75, 5.7, 0)], 1.04, 5, 9, .7, -1.3); roots(p, 1.04, 6, 12, 3.4, 1.)
-    T = V3(.78, 5.3, 0); B = [((-2.9, 8.0, .8), (2.2, 1.4, 2.0)), ((-.4, 8.2, -3.2), (2.2, 1.5, 2.0)), ((3.6, 7.8, -1.6), (2.1, 1.4, 2.0)), ((3.0, 8.3, 2.4), (2.2, 1.5, 2.1)), ((-.6, 7.7, 3.2), (2.1, 1.3, 1.9)), ((-.2, 10.1, .2), (2.5, 1.5, 2.3)), ((1.8, 10.5, -.2), (2.2, 1.4, 2.1))]
-    for i, (c, e) in enumerate(B[:5]): c = V3(*c); m = T * .5 + c * .5; m[1] = 5.9 + .4 * (i % 2); bough(p, [T - [.05, .8, 0], T * .82 + c * .18 + [0, -.25, 0], m, c + [0, -.5, 0]], .47, .12, 7, 7, .5)
-    for i in range(2): a = i * 2.9 + .8; bough(p, [T - [0, .4, 0], T + [math.sin(a) * .5, 1.4, math.cos(a) * .5], (.8 + math.sin(a) * 1.4, 9.4, math.cos(a) * 1.4)], .50, .14, 5, 6, .4)
-    if not p.lo:
-        for i, (c, e) in enumerate(B[:5]): c = V3(*c); s = (T + c) / 2 + [0, .2, 0]; d = unit(np.cross(c - T, V3(0, 1, 0))) * (1 if i % 2 else -1); bough(p, [s, s + d * .8 + [0, .6, 0], s + d * 1.3 + (c - T) * .15 + [0, 1.4, 0]], .16, .05, 4, 5)
-        cord(p, L, R, 2.3)
-    leaves(p, B, 25, 1.5, (.60, .98, 1.0), 6, 4)
+def elder_b(p): oldtree(p, 12.4, 10.8, lambda y: (.9 * sm(1.5, 8, y), .25 * np.sin(y * .5) * sm(.5, 4, y)), 2.3, -1, 1., (.62, .98, 1.02), 23, 1.4, 3, 6)
 @piece(ground=0, reach=1.2)
 def root_arch(p):
-    n = 17; t = np.linspace(0, 1, n); a = -.10 + (PI + .20) * t; X = np.stack([-2.72 * np.cos(a), 4.0 * np.sin(a) ** .9 * np.where(np.sin(a) > 0, 1, 0) + np.where(np.sin(a) > 0, 0, -.35), .25 * np.sin(2 * a)], 1); X[:, 1] = np.where(np.isnan(X[:, 1]), -.35, X[:, 1]); r = .47 + .26 * np.abs(np.cos(a)) ** 3
+    n = 17; t = np.linspace(0, 1, n); a = -.10 + (PI + .20) * t; X = np.stack([-2.72 * np.cos(a), 4.0 * np.maximum(np.sin(a), 0) ** .9 - np.where(np.sin(a) > 0, 0, .35), .25 * np.sin(2 * a)], 1); r = .47 + .26 * np.abs(np.cos(a)) ** 3
     limb(p, X, r, 12, 'bark', lambda t, a: 1 + .16 * np.cos(4 * a + 9 * t) + .06 * np.sin(3 * a - 7 * t), .7, .9, 1., False); w = 7.5 * t + .6; Y = X + np.stack([-np.cos(a) * np.cos(w), np.sin(a) * np.cos(w), np.sin(w)], 1) * (r * .86)[:, None]; limb(p, Y, .21 + .07 * np.abs(np.cos(a)), 7, 'bark', None, .8, 1.0, 1.02, False)
     for s, z, k in ((-1, .75, 1.0), (-1, -.85, .8), (1, .9, .9), (1, -.7, 1.1), (1, .1, .7), (-1, .0, .7)): b = V3(s * 2.75, 0, 0); limb(p, curve([b + [s * .05, 1.15 * k, z * .3], b + [s * .30 * k, .5, z * .8], b + [s * .75 * k, .12, z * 1.4], b + [s * 1.05 * k, -.22, z * 1.8]], 6), np.array([.34, .30, .22, .16, .11, .05]) * (.8 + .3 * k), 6, 'bark', None, .8, 1., 1., False)
     for i, (k, q) in enumerate(((5, 0), (8, .1), (11, -.1), (3, .25))): pad(p, X[k][0], X[k][1] + r[k] * .92, X[k][2] + q, .55, .36, .10, i, (0, -math.atan2(X[k + 1][1] - X[k - 1][1], X[k + 1][0] - X[k - 1][0]) * -1))
@@ -392,7 +418,7 @@ def gem_step(p):
 def crag(p, x, z, r, y0, y1, seed, n=7, lean=(0, 0), tile='stone', tint=1., top=.62, moss=True):
     """one tall face of rock: sides that are cut flat, a broken shoulder, a slanting top"""
     q = np.random.default_rng(seed); A = np.sort((np.arange(n) + q.uniform(-.3, .3, n)) / n * TAU); w = q.uniform(.82, 1.14, n) * r; H = y1 - y0; L = [(0, 1.10), (.30, 1.0), (.62, .90), (.88, .78), (1.0, top)]; L = [L[0], L[2], L[4]] if p.lo else L; P = np.zeros((len(L), n, 3)); sl = q.normal(0, .16, 2)
-    for i, (t, k) in enumerate(L): j = q.uniform(.90, 1.09, n) if 0 < i < len(L) - 1 else np.ones(n); X, Z = np.sin(A) * w * k * j, np.cos(A) * w * k * j; P[i] = np.stack([x + X + lean[0] * t * H, y0 + H * t + (q.uniform(-.05, .05, n) * H * .5 if 0 < i < len(L) - 1 else 0) + (X * sl[0] + Z * sl[1] if i == len(L) - 1 else 0), z + Z + lean[1] * t * H], 1)
+    for i, (t, k) in enumerate(L): j = q.uniform(.90, 1.09, n) if 0 < i < len(L) - 1 else np.ones(n); X, Z = np.sin(A) * w * k * j, np.cos(A) * w * k * j; P[i] = np.stack([x + X + lean[0] * t * H, y0 + H * t + 0 * X + (q.uniform(-.05, .05, n) * H * .5 if 0 < i < len(L) - 1 else 0) + (X * sl[0] + Z * sl[1] if i == len(L) - 1 else 0), z + Z + lean[1] * t * H], 1)
     Lu, Lv = REG[tile][4:6]; o = q.uniform(0, 1, 2); e = .07
     for i in range(n):
         j = (i + 1) % n; lit = q.uniform(.90, 1.05)
@@ -404,8 +430,12 @@ def crag(p, x, z, r, y0, y1, seed, n=7, lean=(0, 0), tile='stone', tint=1., top=
     if moss and not p.lo: pad(p, c[0], c[1] - .06 * r, c[2], r * top * 1.02, r * top * 1.0, .16 * r + .04, seed, (0, 0), 13)
 @piece(ground=0, reach=1.6)
 def spire(p):
-    crag(p, 0, 0, .95, -.3, 14, 3, 7, (.012, -.008), top=.36); crag(p, .55, .25, .66, -.3, 9.4, 5, 6, (.004, .01), tint=.97, top=.55); crag(p, -.55, .20, .62, -.3, 6.6, 8, 6, (-.004, .0), top=.6, tint=1.02); crag(p, .12, -.62, .60, -.3, 7.8, 11, 6, (0, -.004), top=.55, tint=.95); crag(p, -.30, .78, .52, -.3, 3.6, 14, 6, (0, .01), top=.66); crag(p, .92, -.45, .48, -.3, 2.8, 17, 6, top=.7, tint=1.02)
-    gem(p, (-.66, 6.3, .55), (-.6, 1, .7), .15, .95, 'gemv', 6, 1); gem(p, (-.50, 6.3, .68), (-.1, 1, .9), .11, .65, 'gemv', 6, 2); gem(p, (1.12, 2.5, .12), (.7, 1, .5), .14, .75, 'gemt', 6, 3)
+    with p.at(0, 0, 0, k=(.86, 1, .86)):
+        for x, z, r_, y0, y1, sd, n, lean, top, t in ((0, 0, 1.30, -.5, 5.2, 3, 7, (.01, -.02), .84, 1), (.10, -.12, 1.06, 4.5, 9.6, 23, 7, (-.03, .02), .82, .98), (.0, .02, .80, 8.9, 14, 31, 6, (.03, -.02), .42, 1.02),
+            (.86, .42, .86, -.5, 7.6, 5, 6, (-.004, .012), .66, .97), (-.84, .30, .84, -.5, 6.2, 8, 6, (.004, .004), .72, 1.03), (.10, -.94, .80, -.5, 6.9, 11, 6, (0, .008), .66, .95), (-.42, 1.06, .72, -.5, 3.4, 14, 6, (0, .012), .78, 1.), (1.22, -.55, .66, -.5, 2.6, 17, 6, (.01, 0), .8, 1.03), (-1.12, -.66, .60, -.5, 1.8, 21, 6, (0, 0), .85, .98),
+            (-.55, -.40, .50, 5.0, 10.6, 37, 5, (.0, .0), .6, .96)): crag(p, x, z, r_, y0, y1, sd, n, lean, tint=t, top=top)
+        G = (((-.98, 6.0, .60), (-.6, 1, .7), .24, 1.7, 'gemv'), ((-.70, 6.0, .82), (-.1, 1, .9), .17, 1.15, 'gemv'), ((-1.26, 5.9, .25), (-1.1, 1, .2), .15, .95, 'gemt'), ((1.42, 2.35, -.12), (.8, 1, .5), .22, 1.35, 'gemt'), ((1.60, 2.35, -.50), (1.2, 1, -.1), .15, .85, 'gemv'), ((1.05, 7.35, .80), (.5, 1, .6), .19, 1.25, 'gemv'), ((1.25, 7.35, .42), (1, 1, .1), .13, .8, 'gemt'), ((-.35, 3.2, 1.55), (-.1, 1, .8), .20, 1.2, 'gemt'), ((-.72, 3.2, 1.42), (-.7, 1, .7), .14, .8, 'gemv'), ((.42, 9.4, .55), (.4, 1, .6), .17, 1.1, 'gemv'))
+        for i, (f, d, r_, h, t) in enumerate(G[::2] if p.lo else G): gem(p, f, d, r_, h, t, 6, i + 1)
 @piece(ground=0)
 def windvane(p):
     p.lathe([(0, 2.30), (.045, 2.29), (.05, 2.2), (.065, .5), (.07, .2)], 10, 'wood', b=.01, soft=60); [p.lathe([(.06, y + .05), (.085, y + .04), (.09, y), (.085, y - .04), (.06, y - .05)], 10, 'gold', b=0, soft=80) for y in (2.0, 1.1)]
@@ -418,8 +448,8 @@ def windvane(p):
 def windvane_top(p):
     p.lathe([(.035, .06), (.05, .03), (.05, -.02), (.03, -.03)], 9, 'gold', b=0); p.lathe([(0, .10), (.022, .09), (.022, .0)], 7, 'bronze', b=0)
     f = [(.62, .30), (.50, .36), (.40, .37), (.24, .33), (.10, .36), (-.06, .52), (-.24, .60), (-.16, .46), (-.14, .36), (-.34, .34), (-.62, .46), (-.50, .30), (-.66, .16), (-.36, .24), (-.12, .20), (.14, .16), (.36, .20), (.50, .28)]   # a swallow of bronze that points into the wind
-    with p.at(0, 0, 0, ry=-PI / 2, rx=-PI / 2): p.prism([(a, -b) for a, b in f], .022, -.022, 'gold', b=.012, bottom=True, soft=50)
-    for s in (-1, 1): p.sweep([(0, .32, .04), (s * .20, .38, -.06), (s * .40, .36, -.24)], [(-.07, -.007), (.07, -.007), (.07, .007), (-.07, .007)], 'bronze', scale=[1.1, .8, .25]); p.lathe([(0, 0)], 3) if False else None
+    with p.at(0, 0, 0, ry=-PI / 2, rx=-PI / 2): p.prism([(a, b) for a, b in f[::-1]], .022, -.022, 'gold', b=.012, bottom=True, soft=50)
+    for s in (-1, 1): p.sweep([(0, .32, .04), (s * .20, .38, -.06), (s * .40, .36, -.24)], [(-.07, -.007), (.07, -.007), (.07, .007), (-.07, .007)], 'bronze', scale=[1.1, .8, .25])
 
 # ------------------------------------------------------------------ the pool of the moon
 def ringblock(p, a0, a1, r0, r1, d, cy, seed, tile='stone', tint=1., z=0., drop=0.):
@@ -432,14 +462,14 @@ def inkgate(p):
     cy, r0 = 3.55, 2.62; q = np.random.default_rng(4); n = 20; pale = col(1.05, 1.05, 1.06)
     for i in range(n):                                                         # angle from the top; the gap is at the top right, the foot goes under the ground
         a = -PI + i / n * TAU + .02; b = a + TAU / n - .0
-        if .02 < (a + b) / 2 < .75 or abs((a + b) / 2) > 2.65: continue
+        if .02 < (a + b) / 2 < .75 or abs((a + b) / 2) > 2.30: continue
         if i % 3 == 1 and not p.lo: c = (a + b) / 2 + q.uniform(-.03, .03); ringblock(p, a, c, r0, r0 + .52, .92, cy, i, tint=pale); ringblock(p, c, b, r0, r0 + .52, .92, cy, i + 50, tint=pale)
         else: ringblock(p, a, b, r0, r0 + .52, .92, cy, i, tint=pale)
         k = .5 * TAU / n
         if .10 < (a + b) / 2 + k * .5 < .62: continue
         ringblock(p, a + k * .7, b + k * .7, r0 + .50, r0 + .84, 1.12, cy, i + 90, tint=pale * .97)
     ringblock(p, .70, .86, r0 + .02, r0 + .80, .90, cy, 77, tint=pale, drop=.05)
-    for i, (x, y, z, a, b, c, t) in enumerate(((-3.3, .42, .0, 1.1, .84, 1.15, .04), (3.3, .40, .05, 1.05, .80, 1.2, -.05), (-3.45, 1.12, -.02, .72, .56, .95, .10), (3.5, 1.02, .0, .66, .48, .9, -.08), (-3.9, .28, .35, .6, .56, .7, .3), (3.95, .26, -.25, .62, .52, .75, -.35))): 
+    for i, (x, y, z, a, b, c, t) in enumerate(((-2.72, .62, .0, 1.35, 1.30, 1.25, .04), (2.74, .58, .05, 1.30, 1.22, 1.3, -.05), (-2.62, 1.50, -.02, 1.02, .62, 1.05, .10), (2.62, 1.42, .0, .98, .60, 1.0, -.08), (-3.62, .34, .30, .74, .72, .9, .3), (3.62, .32, -.25, .72, .66, .85, -.35))): 
         with p.at(x, y, z, ry=t): p.box((0, 0, 0), (a, b, c), 'mossy', b=.07, wear=.6, n=(2, 1, 2), top=True, tint=pale)
     for i, (x, z, a, b, c) in enumerate(((-2.75, .95, .55, .42, .45), (2.6, .92, .62, .40, .5), (1.75, 1.05, .34, .26, .3), (-3.6, .95, .34, .28, .32), (2.9, -.95, .5, .36, .42), (-2.7, -.95, .42, .34, .4))): rock(p, x, .10, z, a, b, c, 80 + i, 'stone', 1 if i > 2 else 2, 8, .55, pale)
     for i, (a, w, z) in enumerate(((-.75, .62, 0), (-1.05, .5, .15), (.98, .46, -.05), (-.42, .42, .1), (1.42, .3, .2))): r = r0 + .86; pad(p, r * math.sin(a), cy + r * math.cos(a) - .05, z, w, .46, .10, i, (0, -a * .92))
@@ -660,6 +690,9 @@ def build(name, lo, rays):
     d = p.bake(rays)
     for k in ('leaves', 'shine'): 
         if k in d: v = list(d[k]); v[3] = np.minimum(np.concatenate(keep[k]), 1); d[k] = v                              # what gives light has no shade in its creases
+    big = max(np.ptp(v[0], 0).max() for k, v in d.items()) > 3.5                 # rounder numbers pack much better: 4 mm for what is big, 2 mm for what is small
+    for k, v in d.items():
+        v = d[k] = list(v); g = 256 if big else 512; v[0] = np.round(v[0] * g) / g; v[1] = np.round(unit(v[1]) * 24) / 24; v[3] = np.round(np.clip(v[3], 0, 1) * 24) / 24
     return d
 if __name__ == '__main__':
     A = sys.argv[1:]; opt = lambda n: A[A.index(n) + 1] if n in A else None; only = opt('--only').split(',') if opt('--only') else None; rays = 12 if '--fast' in A else 40; items, tot = [], [0, 0]

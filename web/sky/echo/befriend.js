@@ -12,7 +12,7 @@
 //
 // charms(w, nav): small things all of life uses, each kind in one stroke: soft shadows under feet, hearts, butterflies.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { TAU, clamp, ease } from './nav.js';
+import { TAU, clamp, createNav, ease } from './nav.js';
 import { BY_ID, FAMILIES } from './rules/species.js';
 
 // ------------------------------------------------------------------ small things that everybody uses
@@ -68,9 +68,8 @@ const TURN = 0.78, FLY = 0.75, IN = 0.55, NOTE = [1, 1.25, 1.5]; // one turn of 
 const RINGS = 8; // the band round the creature, three notes, and what a hit leaves behind
 
 export function createBefriend({ w, beasts, ui = null, audio = null, fx = w?.fx, cam = w?.cam, me = null, C = null, nav = null }) {
-  const charm = charms(w, nav), id = charm.join(), scene = w?.scene, U = w?.look?.U, R = Array.from({ length: RINGS }, () => ({ r: 1, wide: 0.1, a: 0, hot: 0, c: new THREE.Color('#fff') }));
-  let on = false, T = 0, phase = '', o = null, gem = null, rings = null, seen = 0, tick0 = 0; void beasts; void U;
-  
+  nav ||= C?.solids ? createNav(C) : null; const charm = charms(w, nav), id = charm.join(), scene = w?.scene, R = Array.from({ length: RINGS }, () => ({ r: 1, wide: 0.1, a: 0, hot: 0, c: new THREE.Color('#fff') }));
+  let on = false, T = 0, phase = '', o = null, gem = null, rings = null, seen = 0, tick0 = 0;
   const snd = (n, p) => audio?.play?.(n, p), burst = (k, x, y, z, p) => fx?.burst?.(k, x, y, z, p), now = () => globalThis.performance?.now() ?? 0;
 
   // the rings lie in the air round the creature: its back half goes behind it, its front half before it
@@ -109,6 +108,7 @@ export function createBefriend({ w, beasts, ui = null, audio = null, fx = w?.fx,
     if (on) return Promise.reject(new Error('busy')); build(); const p = B.root?.position || { x: 0, y: 0, z: 0 }, s = BY_ID[wild.species], fam = FAMILIES[s?.family] || FAMILIES.tide, h = B.h || 0.5, r = (B.r || 0.35) + 0.42, m = me || { x: p.x, y: p.y, z: p.z + 3 }, a = Math.atan2(p.x - m.x, p.z - m.z);
     o = { wild, B, x: p.x, y: p.y, z: p.z, yaw: B.root?.rotation?.y || 0, h, r, mid: Math.max(0.24, h * 0.42), taps: [], good: 0, glow: 0, nod: 0, turns: 0, spin: 0, ask: taps, ans: null, err: null, sent: false, at: 0, a, mx: m.x, my: m.y, mz: m.z, side: 0, k: 1, gx: m.x, gy: m.y + 1, gz: m.z, lit: 0, step: 0, tall: (w.camera?.aspect ?? 1) < 0.85 };
     o.side = open(o, 0.62) >= open(o, -0.62) ? 1 : -1; const c = new THREE.Color(fam.color), warm = new THREE.Color('#ffd98a'); R.forEach((q, i) => { q.a = 0; q.hot = 0; q.t = 9; q.wide = i ? 0.085 : 0.12; q.c.copy(c).lerp(warm, i === 1 ? 0.15 : i === 2 ? 0.45 : i === 3 ? 0.75 : 0.3); }); R[0].r = r;
+    if (nav) nav.song = { x: p.x, y: p.y, z: p.z }; // your companions step back and watch
     on = true; T = 0; phase = 'song'; ears(true); cam?.glide?.(1.25); if (rings) rings.visible = true; ui?.song?.(true); snd('song_start'); B.lookAt?.(m.x, m.y + 1.1, m.z); B.do?.('look'); seen = now() - 260; tick0 = now(); if (globalThis.requestAnimationFrame) requestAnimationFrame(care);
     return new Promise((yes, no) => { o.yes = yes; o.no = no; });
   }
@@ -142,7 +142,7 @@ export function createBefriend({ w, beasts, ui = null, audio = null, fx = w?.fx,
       if (phase === 'yes') { gemAt(o.x, cy + u * 1.1, o.z, o.spin += dt * 14, Math.max(0, 1.15 - u * 1.3)); if (!o.joy && u > 0.42) { o.joy = true; B.do?.('happy'); B.mood?.('happy'); charm.hearts(o.x, o.y + o.h * 0.9, o.z, 7, 0.45, 0.085); snd('friend'); } if (!o.joy2 && u > 1) { o.joy2 = true; burst('petals', o.x, o.y + o.h + 0.6, o.z, { n: 12 }); } if (u > 1.9) end(); }
       else { gemAt(o.x + u * 0.5 * o.side, cy - u * u * 0.6, o.z, o.spin += dt * 5, Math.max(0, 1 - u * 1.5)); if (!o.joy && u > 0.4) { o.joy = true; B.do?.('look'); B.mood?.('calm'); } if (u > 1.05) end(); }
     }
-    if (o.k !== k0) B.scale?.(o.k); if (o.glow !== o.was) { o.was = o.glow; B.glow?.(o.glow); } if (o.nod > 0) o.nod -= dt; if (!on) return; paint(); look(dt); charm.update(dt, id);
+    if (!on) return; if (o.k !== k0) B.scale?.(o.k); if (o.glow !== o.was) { o.was = o.glow; B.glow?.(o.glow); } if (o.nod > 0) o.nod -= dt; paint(); look(dt); charm.update(dt, id);
   }
   function ring(hot, wide) { const r = R[7]; r.r = 0.3; r.t = 0; r.a = 1; r.hot = hot; r.wide = wide * 0.2; r.c.set('#bff4ff'); }
   function gemAt(x, y, z, a, s, tilt = 0) { if (!gem) return; gem.position.set(x, y, z); gem.rotation.set(tilt, a, tilt * 0.7); gem.scale.setScalar(Math.max(0.001, s * 0.9)); gem.visible = s > 0.02; }
@@ -153,7 +153,7 @@ export function createBefriend({ w, beasts, ui = null, audio = null, fx = w?.fx,
     if (!cam?.orbit) return; const near = phase === 'song' ? 0 : phase === 'yes' ? 1.15 : phase === 'no' ? 0.5 : phase === 'turn' ? 0.45 + 0.17 * Math.min(3, o.turns) : 0.3, big = 1 + o.h * 0.42 + o.r * 0.3;
     V.x = o.x; V.y = o.y; V.z = o.z; V.yaw = o.a + (o.tall ? 0.42 : 0.62) * o.side; V.pitch = 0.5 - near * 0.12; V.dist = (o.tall ? 6.3 : 4.9) * big - near * 1.35; V.fov = o.tall ? 58 : 44; V.up = 0.35 + o.h * 0.4 + near * 0.12; cam.orbit(V, dt, 2.6);
   }
-  function end() { const q = o, B = q.B; on = false; phase = ''; ears(false); if (rings) rings.visible = false; if (gem) gem.visible = false; for (const r of R) { r.said = false; r.a = 0; } B.scale?.(1); B.glow?.(0); B.fade?.(1); B.lookAt?.(null); if (B.root) B.root.visible = true; B.place?.(q.x, q.y, q.z, q.yaw); ui?.song?.(false); cam?.glide?.(1.1); o = null; if (q.err) q.no(q.err); else q.yes(q.ans ?? { ok: false, stopped: true, turns: 1 }); }
+  function end() { const q = o, B = q.B; on = false; if (nav) nav.song = null; phase = ''; ears(false); if (rings) rings.visible = false; if (gem) gem.visible = false; for (const r of R) { r.said = false; r.a = 0; } B.scale?.(1); B.glow?.(0); B.fade?.(1); B.lookAt?.(null); if (B.root) B.root.visible = true; B.place?.(q.x, q.y, q.z, q.yaw); ui?.song?.(false); cam?.glide?.(1.1); o = null; if (q.err) q.no(q.err); else q.yes(q.ans ?? { ok: false, stopped: true, turns: 1 }); }
   function care() { if (!on) return; const n = now(); if (n - seen > 250) step(Math.min(0.05, Math.max(0, n - tick0) / 1000)); tick0 = n; if (on) requestAnimationFrame(care); }
   return {
     play, tap, get on() { return on; }, get phase() { return phase; }, get time() { return T; }, BEAT,

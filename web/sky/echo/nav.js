@@ -80,7 +80,7 @@ function build(C) {
   }
   const leave = b => { const i = bodies.indexOf(b); if (i >= 0) bodies.splice(i, 1); };
   function put(b, x, y, z, yaw = b.yaw) { b.x = x; b.z = z; const f = soak(b, floor(x, z, y + 0.3)); b.y = b.base = f > -1e9 ? f : y; b.yaw = yaw; b.v = b.w = b.vx = b.vz = 0; b.J.on = b.going = b.face = false; b.stuck = 0; }
-  function go(b, x, z, pace) { b.gx = x; b.gz = z; b.pace = pace; if (!b.going) { b.going = true; b.wait = 0; b.stuck = 0; } b.face = false; }
+  function go(b, x, z, pace) { b.gx = x; b.gz = z; b.pace = pace; b.here = false; if (!b.going) { b.going = true; b.wait = 0; b.stuck = 0; } b.face = false; }
   function stop(b) { b.going = false; }
   function turn(b, x, z) { b.face = true; b.fx = x; b.fz = z; }
   function leap(b, x, y, z, h = 0, T = 0) { const J = b.J, d = Math.hypot(x - b.x, z - b.z); J.on = true; J.t = 0; J.x0 = b.x; J.y0 = b.y; J.z0 = b.z; J.x1 = x; J.y1 = y; J.z1 = z; J.h = h || 0.35 + d * 0.16; J.T = T || 0.34 + d * 0.085 + Math.max(0, y - b.y) * 0.05; b.going = false; b.face = false; }
@@ -175,7 +175,7 @@ export function live(nav, o, dt, me) { // the plan, a step further
   if (!o.s) { o.s = o.q.shift() || null; o.st = 0; if (!o.s) return; const s = o.s;
     if (s.k === 'go' || s.k === 'leap' || s.k === 'turn') { if (o.pose) { rise(o); } }
     if (s.k === 'go') nav.go(b, s.x, s.z, s.y); else if (s.k === 'do') act(o, s.x); else if (s.k === 'leap') { nav.leap(b, s.x, s.y, s.z); o.B.do('hop'); } else if (s.k === 'turn') nav.turn(b, s.x, s.z); else if (s.k === 'look') { gaze(o, s.x, s.y, s.z, s.n); const a = Math.abs(wrap(Math.atan2(s.x - b.x, s.z - b.z) - b.yaw)); if (a > 0.9 && !o.pose) nav.turn(b, s.x, s.z); } else if (s.k === 'run') s.x(o); }
-  const s = o.s; o.st += dt; let end = false;
+  const s = o.s; if (!s) return; o.st += dt; let end = false; // (a step may have dropped the whole plan)
   if (s.k === 'go') { end = b.here || !b.going || (s.n && Math.hypot(s.x - b.x, s.z - b.z) < s.n); if (b.stuck > 0.9) { end = true; o.q.length = 0; } if (end) b.going = false; }
   else if (s.k === 'do') end = s.y ? o.st > s.y : o.st > 0.25 && !o.B.busy || o.st > 4; else if (s.k === 'leap') end = !b.J.on; else if (s.k === 'turn') end = o.st > (s.n || 1.2) || Math.abs(wrap(Math.atan2(s.x - b.x, s.z - b.z) - b.yaw)) < 0.15; else if (s.k === 'look') end = o.st > s.n; else if (s.k === 'wait') end = o.st > s.x; else end = true;
   if (end) { b.face = false; o.s = null; }

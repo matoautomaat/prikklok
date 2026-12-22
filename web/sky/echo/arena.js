@@ -22,7 +22,7 @@ import { createSigns } from './signs.js';
 
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= TAU; while (a < -Math.PI) a += TAU; return a; };
 const smooth = k => k * k * (3 - 2 * k), out = k => 1 - (1 - k) ** 3, into = k => k * k * k, back = k => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2;
-const EASE = { smooth, out, into, back, line: k => k }, RATE = 0.7, CASTRATE = 0.56; // battle seconds in a second of show: for a blow, for an ability
+const EASE = { smooth, out, into, back, line: k => k }, RATE = 0.75, CASTRATE = 0.62, REST = 1.75, CASTREST = 1.05, HUSH = 1; // battle seconds in a second of show: until a blow lands, until an ability lands, what comes after them, and while your ring closes
 const WORDS = { // until texts.js has them
   nl: { ea_win: 'Gewonnen', ea_lose: 'Mooi geprobeerd', ea_tap: 'Tik als de ring het portret raakt', ea_fast: 'Sneller', ea_skip: 'Overslaan', ea_late: 'De steen gonst harder' },
   zh: { ea_win: '赢了', ea_lose: '打得不错', ea_tap: '光圈碰到头像时点一下', ea_fast: '加速', ea_skip: '跳过', ea_late: '回声石越来越响' },
@@ -31,7 +31,7 @@ const WORDS = { // until texts.js has them
 export function createArena({ w, C = null, beasts, fx = null, ui = null, audio = null, cam = null, battle = rules, t: words = ui?.t }) {
   const scene = w.scene, look = w.look, doc = globalThis.document, P = paintOf(scene, look), D = P.dots, K = P.strokes, signs = createSigns({ w, P });
   const view = cam || w.cam || null, say = (n, o) => audio?.play?.(n, o);
-  let on = false, phase = '', B = null, done = null, T = 0, acts = [], list = [], queue = [], tweens = [], speed = 1, still = 0, slow = 1, frac = 0, rate = RATE, quick = 1, auto = false, seen = -1, ticker = 0, tick0 = 0, lang = 'nl', run = 0, hud = null, site = null, shown = false;
+  let on = false, phase = '', B = null, done = null, T = 0, acts = [], list = [], queue = [], tweens = [], speed = 1, still = 0, slow = 1, frac = 0, rate = RATE, rest = REST, landed = 0, quick = 1, auto = false, seen = -1, ticker = 0, tick0 = 0, lang = 'nl', run = 0, hud = null, site = null, shown = false;
   const now = () => globalThis.performance?.now() ?? 0;
 
   // ------------------------------------------------------------ time: everything hangs on one clock, so it can stop, slow down and go faster
@@ -44,14 +44,14 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
 
   // ------------------------------------------------------------ the place
   const ground = (x, z, y) => { if (!C?.near) return y; const g = floorAt(C, x, z, y + 1.6, 0); return g > y - 3 ? g : y; };
-  const SLOTS = [[1.62, -1.25], [2.62, 0.12], [1.85, 1.4]]; // how far from the middle, how far from the eye: number i stands opposite number i
+  const SLOTS = [[1.55, -1.3], [2.85, 0.1], [1.4, 1.45]]; // how far from the middle, how far from the eye: number i stands opposite number i
   const slot = (S, side, i, n, k, o) => { const [p, q] = n === 1 ? [1.55, 0] : n === 2 ? SLOTS[i * 2] : SLOTS[i], a = (side ? p : -p) * k, b = q * k; o.x = S.x + S.ux * a + S.vx * b; o.z = S.z + S.uz * a + S.vz * b; return o; };
   // round the stone (or round the wild one): the flattest and most open side, the stone in the back of the picture
   function findSite(stone, k, tall, na, nb) {
     const skew = tall ? 0.95 : 0.26, best = { cost: 1e9 }, o = {}, isStone = !!(stone.id !== undefined && stone.r !== undefined || stone.area), sun = look?.U?.sunDir?.value;
     for (let i = 0; i < 24; i++) for (const far of isStone ? [1, 1.35] : [0]) {
       const yaw = (stone.yaw || 0) + Math.PI + i / 24 * TAU, fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -fz, rz = fx, D0 = far * (1.4 * k + 2.4), S = { yaw, x: stone.x - fx * D0 + rx * D0 * 0.16, z: stone.z - fz * D0 + rz * D0 * 0.16, y: stone.y, k };
-      S.ux = rx * Math.cos(skew) + fx * Math.sin(skew); S.uz = rz * Math.cos(skew) + fz * Math.sin(skew); S.vx = fx * Math.cos(skew) - rx * Math.sin(skew); S.vz = fz * Math.cos(skew) - rz * Math.sin(skew);
+      S.ux = rx * Math.cos(skew) + fx * Math.sin(skew); S.uz = rz * Math.cos(skew) + fz * Math.sin(skew); S.vx = tall ? fx * Math.cos(skew) - rx * Math.sin(skew) : fx; S.vz = tall ? fz * Math.cos(skew) - rz * Math.sin(skew) : fz; // so nobody hides behind another
       let cost = Math.abs(wrap(yaw - Math.PI - (stone.yaw || 0))) * 0.25 + (far > 1 ? 0.3 : 0);
       if (C?.near) {
         S.y = ground(S.x, S.z, stone.y);
@@ -135,7 +135,7 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
   function camera(real) {
     const tall = (w.camera.aspect || 1.7) < 0.9, asp = w.camera.aspect || 1.7, fov = tall ? 50 : 38, tv = Math.tan(fov * Math.PI / 360), th = tv * asp, ease = Cv.first ? 1 : 1 - Math.exp(-2.6 * real);
     Cv.sway += real; Cv.push += (Cv.wantPush - Cv.push) * (Cv.first ? 1 : 1 - Math.exp(-3.4 * real));
-    const yaw = site.yaw + Math.sin(Cv.sway * 0.33) * 0.05 + (phase === 'intro' ? 0.34 * (1 - smooth(clamp(T / 3))) : phase === 'end' ? 0.05 : 0), pitch = (tall ? 0.46 : 0.27) + Math.sin(Cv.sway * 0.47) * 0.012 - Cv.push * 0.04;
+    const yaw = site.yaw + Math.sin(Cv.sway * 0.33) * 0.05 + (phase === 'intro' ? 0.34 * (1 - smooth(clamp(T / 2.6))) : phase === 'end' ? 0.05 : 0), pitch = (tall ? 0.46 : 0.27) + Math.sin(Cv.sway * 0.47) * 0.012 - Cv.push * 0.04;
     const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), L = tall ? -0.9 : -0.86, R = tall ? 0.9 : 0.78, U = tall ? 0.62 : 0.74, Dn = tall ? -0.66 : -0.82;
     let x = Cv.fx ?? site.x, y = Cv.fy ?? site.y + 0.6, z = Cv.fz ?? site.z, d = Cv.fd ?? 8;
     for (let n = 0; n < 4; n++) { // the smallest distance at which all of them fit
@@ -175,7 +175,7 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
   }
   function hit(e, style = null) {
     const b = by(e.s, e.i), a = by(e.from[0], e.from[1]); if (!b || b.out) return; b.left = e.left;
-    const f = a || b, dx = b.x - f.x, dz = b.z - f.z, l = Math.hypot(dx, dz) || 1, m = mid(b, 0.52), big = !!style || e.eff > 0, x = m[0] - dx / l * b.r * 0.75, z = m[2] - dz / l * b.r * 0.75, col = f.hue;
+    const f = a || b, dx = b.x - f.x, dz = b.z - f.z, l = Math.hypot(dx, dz) || 1, m = mid(b, 0.52), big = !!style || e.eff > 0 || !!e.lucky, x = m[0] - dx / l * b.r * 0.75, z = m[2] - dz / l * b.r * 0.75, col = f.hue;
     if (e.back) { P.spray(D.spark, x, m[1], z, 5, 1.8, 1.4, { color: b.hue }); P.dot(D.star, x, m[1], z, 0, 0, 0, 0.55, 0, b.hue); }
     else if (e.blocked) { P.dot(D.ring, x, m[1], z, 0, 0, 0, 0.62, 0, '#cfe9ff'); P.spray(D.shard, x, m[1], z, 6, 1.7, 2, { color: '#eef6ff', scale: 0.7 }); say('lantern', { vol: 0.35, pan: pan(b), pitch: 1.3 }); }
     else {
@@ -209,7 +209,7 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
   // ------------------------------------------------------------ abilities
   let cast = null;
   function special(e) {
-    const a = by(e.s, e.i), W = e.land / B.TPS / rate, V = (13 - e.land) / B.TPS / rate; if (!a) return; const to = e.to.map(([s, i]) => by(s, i)).filter(Boolean); a.moved = T;
+    const a = by(e.s, e.i), W = e.land / B.TPS / rate, V = (13 - e.land) / B.TPS / rest; if (!a) return; const to = e.to.map(([s, i]) => by(s, i)).filter(Boolean); a.moved = T;
     cast = { a, id: e.ability, kind: ABILITIES[e.ability].kind, n: 0, W, V, at: T }; act(a, 'special'); call(a, 'mood', 'keen'); push(1, W + V * 0.7, a); a.charged = 0;
     P.dot(D.pool, a.x, a.y + 0.06, a.z, 0, 0, 0, 0.9 + a.r, 0, a.hue); P.spray(D.gather, a.x, a.y + a.h * 0.5, a.z, 12, 0.9 + a.r, 0.5, { color: a.hue }); // the power gathers
     if (e.perfect) { P.dot(D.wave, a.x, a.y + 0.07, a.z, 0, 0, 0, 0.9, 0, '#ffe39a'); P.spray(D.rise, a.x, a.y + 0.1, a.z, 9, 0, 0, { color: '#ffe39a' }); }
@@ -229,6 +229,7 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
       case 'haste': P.dot(D.wave, a.x, a.y + 0.07, a.z, 0, 0, 0, 0.6 + a.r * 0.4, 0, '#fff3c4'); act(a, 'hop'); break;
       case 'charge': { const m = mid(a, 0.6); P.spray(D.gather, m[0], m[1], m[2], 9, 0.8, 0.4, { color: '#ffd98a' }); act(a, 'happy'); break; }
       case 'stun': dizzy(a); call(a, 'mood', 'worried'); break;
+      case 'courage': if (!a.out) { P.spray(D.rise, a.x, a.y + 0.06, a.z, 6, 0, 0, { color: '#ffd98a' }); call(a, 'mood', 'keen'); } break;
       case 'free': a.dizzy = 0; call(a, 'mood', 'calm'); break;
       case 'full': { const m = mid(a, 0.6); P.spray(D.rise, a.x, a.y + 0.05, a.z, 6, 0, 0, { color: a.hue }); P.dot(D.glow, m[0], m[1], m[2], 0, 0, 0, 0.8, 0, a.hue); if (!a.side) { say('check', { vol: 0.22, pan: 0.3, pitch: 1.1 + a.i * 0.12 }); hud?.full(a.i); } break; }
       case 'late': hum(1); hud?.word('ea_late', 2); break;
@@ -242,13 +243,15 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
 
   // ------------------------------------------------------------ the fight goes on: ten steps in a battle second
   function fight(d) {
-    frac += d * rate * quick * B.TPS; let n = 0;
-    while (frac >= 1 && on && !B.over) { frac -= 1; for (const e of B.step().slice()) { if (e.k === 'special') rate = CASTRATE; else if (e.k === 'attack') rate = RATE; show(e); } if (++n > 6) break; }
+    // you see a blow coming in its own time; what comes after it goes quicker, but not while a ring closes round one of yours
+    frac += d * B.TPS * (B.t < landed ? rate : !auto && ringing() ? HUSH : rest); let n = 0;
+    while (frac >= 1 && on && !B.over) { frac -= 1; for (const e of B.step().slice()) { if (e.k === 'special' || e.k === 'attack') { const c = e.k === 'special'; rate = c ? CASTRATE : RATE * (0.4 + quick * 0.6); rest = c ? CASTREST : REST * quick; landed = B.t + e.land; } show(e); } if (++n > 6) break; }
     if (n) for (const a of list) if (!a.out && a.u.hasteTo > B.t && T - a.breeze > 0.5) { a.breeze = T; const r = a.r + 0.15, q = T * 5 + a.i; P.stroke(K.wind, [a.x + Math.sin(q) * r, a.y + 0.12, a.z + Math.cos(q) * r], [a.x + Math.sin(q + 1.3) * r * 1.4, a.y + 0.2, a.z + Math.cos(q + 1.3) * r * 1.4], [a.x + Math.sin(q + 2.4) * r * 1.4, a.y + 0.3, a.z + Math.cos(q + 2.4) * r * 1.4], [a.x + Math.sin(q + 3.6) * r, a.y + 0.42, a.z + Math.cos(q + 3.6) * r], { color: '#fffbe0', width: 0.9 }); }
     if (B.over && phase === 'fight') { phase = 'over'; const wait = (cast?.last || 0) + 0.75; slow = 0.6; later(wait * 0.6, () => { slow = 1; ending(); }); }
-    fightT += d; if (fightT > 26) quick = 1 + Math.min(1.2, (fightT - 26) * 0.05); if (fightT > 90) skip(); // a very long one goes a little faster, softly
+    fightT += d; quick = 1 + 0.3 * smooth(clamp((fightT - 2) / 11)) + clamp((fightT - 24) * 0.04, 0, 0.7); if (fightT > 90) skip(); // it warms up softly
   }
   let fightT = 0;
+  const ringing = () => { for (const u of B.units) if (u.side === 0 && u.full >= 0 && !u.tap && B.t - u.full <= SWEET[1]) return true; return false; };
 
   // ------------------------------------------------------------ coming together
   function intro() {
@@ -266,9 +269,9 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
       }
     }
     if (S0.stone) { later(0.1, () => hum(0.4)); }
-    later(1.75, () => { for (const a of team(0)) later(a.i * 0.13, () => greet(a)); });
-    later(2.25, () => { for (const a of team(1)) later(a.i * 0.13, () => greet(a)); });
-    later(3.15, () => { for (const a of list) { front(a); call(a, 'mood', 'keen'); } phase = 'fight'; hum(0.8); say('go', { vol: 0.35 }); hud?.ready(true); });
+    later(1.4, () => { for (const a of team(0)) later(a.i * 0.12, () => greet(a)); });
+    later(1.75, () => { for (const a of team(1)) later(a.i * 0.12, () => greet(a)); });
+    later(2.65, () => { for (const a of list) { front(a); call(a, 'mood', 'keen'); } phase = 'fight'; hum(0.8); say('go', { vol: 0.35 }); hud?.ready(true); });
   }
   const greet = a => { act(a, 'call'); call(a, 'mood', 'happy'); const m = mid(a, 1.1); P.dot(D.ring, m[0], m[1], m[2], 0, 0, 0, 0.4, 0.05, a.hue); say('emote', { vol: 0.2, pan: pan(a), pitch: 1.3 - a.h * 0.35 }); };
 
@@ -284,8 +287,8 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
         P.spray(D.puff, x, y + 0.05, z, 3, 0.6, 0.4, { scale: 0.5 }); a.dizzy = 0; call(a, 'mood', 'happy'); call(a, 'lookAt', x, y, z); act(a, 'eat'); later(0.75, () => { tween(0.25, k => p.put(x, y, z, 5, 1 - k), () => p.gone()); P.spray(D.twinkle, a.x, a.y + a.h, a.z, 7, 0.5, 0.9, { spread: a.r }); call(a, 'lookAt', null); act(a, 'happy'); say('coin', { vol: 0.2, pan: pan(a) }); }); });
       });
     });
-    const T3 = (3.3 + L.length * 0.12) * q; later(T3, () => { for (const a of list) { front(a); later(a.i * 0.1 + a.side * 0.25, () => greet(a)); } });
-    later(T3 + 1.25, leave);
+    const T3 = (2.9 + L.length * 0.12) * q; later(T3, () => { for (const a of list) { front(a); later(a.i * 0.1 + a.side * 0.25, () => greet(a)); } });
+    later(T3 + 1.1, leave);
   }
   function wake(a, sec, sit = false) { later(sec, () => { a.out = false; a.dizzy = sit ? a.dizzy : 0; act(a, 'wake'); if (!sit) home(a, 0.35, 0.2); }); }
   function leave() { // the others go back into the light, and the picture is yours again
@@ -303,7 +306,7 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
   // what the signature moves may use
   const S = { P, D, K, later, tween, move, home, front, face, mid, team, ground, act, call, push, nod, say, pan, get T() { return T; }, get site() { return site; }, get list() { return list; }, freeze: s => { still = Math.max(still, s); } };
   async function play({ stone, a, b, seed = 1, vs = null, auto: self = false, bodies = null }) {
-    if (on) stop(); const mine = ++run; on = true; phase = 'load'; auto = !!self; T = 0; acts = []; queue.length = tweens.length = 0; speed = arena.fast ? 2 : 1; still = 0; slow = 1; frac = 0; rate = RATE; quick = 1; fightT = 0; cast = null; bump = bumpV = 0;
+    if (on) stop(); const mine = ++run; on = true; phase = 'load'; auto = !!self; T = 0; acts = []; queue.length = tweens.length = 0; speed = arena.fast ? 2 : 1; still = 0; slow = 1; frac = 0; rate = RATE; rest = REST; landed = 0; quick = 1; fightT = 0; cast = null; bump = bumpV = 0;
     const promise = new Promise(r => { done = r; }); a = a.slice(0, 3); b = b.slice(0, 3); B = battle({ seed, a, b }); acts = B.acts || acts; lang = w.renderer?.domElement?.parentElement?.lang === 'zh' ? 'zh' : 'nl';
     const kinds = [...new Set([...a, ...b].map(c => c.species))]; let slowly = null; // wait for the creatures, but not for ever
     try { await Promise.race([Promise.all(kinds.map(k => (beasts.ready?.(k) ? null : Promise.resolve(beasts.load?.(k)).catch(() => {})))), new Promise(r => { slowly = setTimeout(r, 7000); })]); } finally { clearTimeout(slowly); }
@@ -363,7 +366,7 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
           const u = mine[i].u, s = was[i], c = Math.round((u.down ? 0 : u.full >= 0 ? 100 : u.charge) * 2) / 2; if (c !== s.c) { s.c = c; fills[i].style.strokeDashoffset = LEN * (1 - c / 100); }
           const f = u.full >= 0 && !u.tap && open ? (B.t - u.full + Math.min(1, frac)) : -1, sweet = f >= SWEET[0] - 0.4 && f <= SWEET[1] + 0.6, cls = `ea-one${u.down ? ' is-out' : ''}${f >= 0 ? ' is-full' : ''}${sweet ? ' is-sweet' : ''}${u.tap ? ' is-set' : ''}`;
           if (cls !== s.cls) { const keep = ['is-hit', 'is-good'].filter(k => ones[i].classList.contains(k)).join(' '); ones[i].className = `${cls} ${keep}`; s.cls = cls; }
-          if (f >= 0) { const m = (SWEET[0] + SWEET[1]) / 2, k = f / m, q = k < 1 ? 1 + (1 - k) * 0.95 : 1 - (k - 1) * 0.18; rings[i].style.transform = `scale(${q.toFixed(3)})`; rings[i].style.opacity = f > SWEET[1] + 1 ? Math.max(0, 1 - (f - SWEET[1]) / (WAIT - SWEET[1])).toFixed(2) : Math.min(1, f / 2.5).toFixed(2); } else if (s.ring) rings[i].style.opacity = 0; s.ring = f >= 0;
+          if (f >= 0) { const m = (SWEET[0] + SWEET[1]) / 2, k = f / m, q = k < 1 ? 1 + (1 - k) * 0.65 : 1 - (k - 1) * 0.18; rings[i].style.transform = `scale(${q.toFixed(3)})`; rings[i].style.opacity = f > SWEET[1] + 1 ? Math.max(0, 1 - (f - SWEET[1]) / (WAIT - SWEET[1])).toFixed(2) : Math.min(1, f / 2.5).toFixed(2); } else if (s.ring) rings[i].style.opacity = 0; s.ring = f >= 0;
         }
       },
       dispose() { doc.removeEventListener('keydown', keys); el.remove(); },
