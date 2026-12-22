@@ -1,0 +1,2 @@
+# LIFE (round two): how the people are drawn and move
+Plan: crowd_body.js new: bones of rig.py (as Lan and Bo) + loose hair/skirt + things in hands; goals -> two soft filters after each other (so every move starts and stops softly) -> body, IK arms and legs, feet that stand still on the floor (step planner). crowd_old.js = the old figures in the new way, goes away when crowd.pack has userData.people (r2/PEOPLE_FORMAT.md).
