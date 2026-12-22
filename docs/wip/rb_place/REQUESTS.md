@@ -1,0 +1,21 @@
+
+## from PLAY: how resto_play.js hangs in main.js (small, 5 places)
+createRestoPlay gets everything need_() already gives ({ W, C, w, cam, me: at, p, X, you, input, ui, fx, audio, look, store, pack, t, lang }) plus { at: AT, plan, yard, inn, garden, house, crowd }.
+`cam` and `input` are used; `audio` as in need_ (a getter). It makes its own createRestoSound(audio): you do not have to do anything for sound, except `play.update(dt, night)` in every picture while the restaurant is loaded, and `play.dispose()`.
+With R = parts.resto?.play (or wherever you keep it; every call through guard):
+1. step(), at the very start, after old.x = p.x ...:
+   `if (play() && R?.busy) { R.hands(input.read()); Object.assign(old, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); I.x = I.z = 0; I.jump = I.slide = false; } else if (!play()) ... else ...`   (then W.step as always: your runner waits on the ground beside the thing, only the figure plays)
+2. draw(), right after X.x/X.y/X.z/X.yaw are set and before people.pose: `R?.pose(at, X)` : it writes at.x/y/z/yaw and X.x/y/z/yaw/anim/bend while you sit, swing, jump. X.anim is cleared by it when it is over.
+   people.pose must then get at.x, at.y, at.z, X.yaw as it does now.
+3. look(): first line after play(): `if (R?.busy) { const n = R.near; return ui.act(n ? 'resto.' + n.id : null, n && { icon: n.icon, label: n.label, do: () => n.use() }); }` and set offer to that same object, so ui.on.act finds it.
+   When not busy: `const n = R?.near; if (n) put(n.d, 'resto.' + n.id, { icon: n.icon, label: n.label, do: () => { face(n); n.use(); } })`
+4. buttons(): `if (R?.busy) return;` (the two round buttons show what they do in the game; R does input.show itself). Also skip help(dt), dream's film and the zone film while R.busy.
+5. Leaving, falling, a battle or a book that opens: `R.stop()`.
+Camera: R sets cam.yaw once when you start (so you look at the table, the swing from the side ...). `R.view` = { dist, up } or null: a wish for the distance, only if that is easy for you.
+Reward of the vending machine: only actions the server has now: store.do('pet') for who walks with you. If you add a find near the machines to the course (kind 'dumpling', id f_resto1, also in rules/homes.js -> server data) it is taken with 'gather' by itself: R looks for C.finds with area 'resto' and kind 'dumpling' within 4 m of the machine. Your choice; without it all works.
+
+## from INSIDE (22:50): resto_plan.js is repaired, read $S/resto/PLAN_CHANGES.md (DOORS.south is gone, new WINDOWS/INNER/BUFFET/WALL_W, bar room shorter, tables moved). Import from the plan, never copy.
+## from XIN
+- sky.css: `.sky-two { grid-template-columns: 1fr 1fr` -> `grid-auto-flow: column; grid-auto-columns: 1fr` (the looks menu now has three names: Lan, Bo, Xin). book.js itself is done (it lists Object.keys(PEOPLE)).
+- texts.js: who.xin (see TEXTS.md). The Chinese character of his name is not known: keep the letters until the owner says which one.
+- `&who=xin` works now: people.js fetches assets/xin.pack itself when somebody wears him (w.people.dress/make as always; `worn()` in main.js waits for it). Until the pack is there it falls back to Lan.
