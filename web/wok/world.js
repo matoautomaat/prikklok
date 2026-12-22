@@ -5,8 +5,9 @@ import { loadAssets } from './assets.js';
 import { createFx } from './fx.js';
 import { createChefs } from './chefs.js';
 import { buildMountain } from './mountain.js';
-import { SURF, dressGeo, createKit, buildRoute } from './route.js';
-import { buildDangers } from './dangers.js';
+import { loadNature, SUN } from './nature.js';
+import { SURF, dressGeo, createKit, buildRoute, bake } from './route.js';
+import { buildDangers, sunk } from './dangers.js';
 import { STREAM } from './course.js';
 import { DT } from './sim.js';
 
@@ -17,21 +18,12 @@ export const QUALITY = {
   medium: { dpr: 1.4, shadow: 1024, msaa: 0, bloom: false, decor: 0.85, fx: 0.7, tiny: 0.012, lo: 0.09, lite: true },
   low: { dpr: 1.15, shadow: 0, msaa: 0, bloom: false, decor: 0.6, fx: 0.4, tiny: 0.018, lo: 0.14, lite: true },
 };
-// The mood of each zone: air and light.
-const ZONE = [
-  { fog: '#CFE8F2', sun: '#FFF0CF', amb: '#EAF6FF' },
-  { fog: '#CFE9DC', sun: '#FFF2D2', amb: '#E4F7EA' },
-  { fog: '#D9ECE8', sun: '#FFF1DA', amb: '#E6F7F2' },
-  { fog: '#F6D9BC', sun: '#FFE0B0', amb: '#FFE9D6' },
-  { fog: '#DCECFA', sun: '#FFFFFF', amb: '#DCEEFF' },
-  { fog: '#FFE4B4', sun: '#FFE2A6', amb: '#FFF0D4' },
-];
 const SPLASH = [['#4FC3D9', '#FFFFFF'], ['#36B0B4', '#FFFFFF'], ['#7CDCC0', '#FFFFFF'], ['#E03A18', '#FFB067'], ['#A8E4FF', '#FFFFFF'], ['#FFD56B', '#FFFFFF']];
 // real size of the models: [radius or half width, height, half depth]
 const BASE = { board: [3.3, 0.7], dumpling: [1.55, 1.1], steamer: [1.65, 1.3], mill: [0.75, 3], popcorn: [1.35, 0.4], jar: [0.88, 2.7], jar2: [0.88, 2.7], plate: [2.1, 0.5], tofu: [0.7, 1.1, 0.7], tofuraft: [1.8, 0.8, 1.4], tray: [2.1, 0.35, 1.7], sugar: [1.2, 1.6, 1.2], icecube: [1, 1.5, 1],
   plank: [1.9, 0.3, 1.1], lotus: [1.7, 0.5], post: [0.75, 6], icicle: [0.9, 3], piston: [1.2, 1.8, 1.1] };
 const MODEL = { tofuround: 'dumpling' };
-const STEP = { counter: 'tile', stairs: 'tile', tiles: 'tile', plate: 'porcelain', hub: 'porcelain', cloth: 'cloth', ice: 'ice', icecube: 'ice', belt: 'rubber', beltback: 'rubber', pan: 'steel', wok: 'steel', slide: 'steel', popcorn: 'steel', pin: 'bamboo', steamer: 'bamboo', noodle: 'soft', dumpling: 'soft', tofu: 'soft', tofuraft: 'soft', sugar: 'soft' };
+const STEP = { beam: 'bamboo', bridge: 'bamboo', plank: 'bamboo', post: 'bamboo', rock: 'tile', lotus: 'tile', counter: 'tile', stairs: 'tile', tiles: 'tile', plate: 'porcelain', hub: 'porcelain', cloth: 'cloth', ice: 'ice', icecube: 'ice', belt: 'rubber', beltback: 'rubber', pan: 'steel', wok: 'steel', slide: 'steel', popcorn: 'steel', pin: 'bamboo', steamer: 'bamboo', noodle: 'soft', dumpling: 'soft', tofu: 'soft', tofuraft: 'soft', sugar: 'soft' };
 export const stepSound = look => STEP[look] || 'wood';
 
 export async function createWorld(canvas, { quality = 'high', onProgress } = {}) {
@@ -40,8 +32,9 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   renderer.toneMapping = THREE.ACESFilmicToneMapping; renderer.toneMappingExposure = 0.92;
   renderer.shadowMap.type = THREE.PCFShadowMap;
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(58, 1, 0.3, 900);
-  scene.fog = new THREE.Fog('#CFE8F2', 110, 1000); scene.background = new THREE.Color('#CFE8F2');
-  const A = await loadAssets(onProgress); A.setLite(!!Q.lite);
+  scene.fog = new THREE.Fog('#C9DBE6', 70, 900); scene.background = new THREE.Color('#C9DBE6');
+  const A = await loadAssets(onProgress, quality); A.setLite(!!Q.lite);
+  const N = await loadNature(renderer); scene.fog.color = N.haze; // sky, ground and water; the fog and the sky share one colour
   const fx = createFx(scene), chefs = createChefs(scene, A);
 
   // ------------------------------------------------------------ light
@@ -49,20 +42,9 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   sun.shadow.camera.near = 1; sun.shadow.camera.far = 120; sun.shadow.bias = -0.0004; sun.shadow.normalBias = 0.05;
   Object.assign(sun.shadow.camera, { left: -30, right: 30, top: 30, bottom: -30 });
   scene.add(sun, sun.target, hemi);
-  const SUN = new THREE.Vector3(0.52, 1, 0.38).normalize();
-  { // what shiny things reflect: a bright sky above green land
-    const s = new THREE.Scene(), ball = new THREE.Mesh(new THREE.SphereGeometry(50, 32, 16), new THREE.ShaderMaterial({ side: THREE.BackSide,
-      vertexShader: 'varying vec3 p; void main(){ p = normalize(position); gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-      fragmentShader: `varying vec3 p; void main(){ vec3 c = mix(vec3(0.34,0.42,0.26), vec3(0.95,0.93,0.86), smoothstep(-0.3, 0.08, p.y)); c = mix(c, vec3(0.45,0.72,1.0), smoothstep(0.08, 0.9, p.y)); c += vec3(3.0,2.6,1.9) * smoothstep(0.93, 0.98, dot(p, normalize(vec3(0.52,1.0,0.38)))); gl_FragColor = vec4(c, 1.0); }` }));
-    s.add(ball); const g = new THREE.PMREMGenerator(renderer), rt = g.fromScene(s, 0.015);
-    scene.environment = rt.texture; scene.environmentIntensity = 0.42; g.dispose(); ball.geometry.dispose(); ball.material.dispose();
-  }
-
-  const sky = new THREE.Mesh(new THREE.SphereGeometry(800, 24, 14), new THREE.ShaderMaterial({ side: THREE.BackSide, depthWrite: false, fog: false, uniforms: { low: { value: scene.fog.color }, high: { value: new THREE.Color('#4C9FE0') } },
-    vertexShader: 'varying float h; void main(){ h = normalize(position).y; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
-    fragmentShader: 'uniform vec3 low, high; varying float h; void main(){ gl_FragColor = vec4(mix(low, high, smoothstep(0.02, 0.62, h)), 1.0);\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n}' }));
-  sky.renderOrder = -1; sky.frustumCulled = false; scene.add(sky);
-  function lamps() { sun.intensity = Q.lite ? 2.7 : 2.35; hemi.intensity = Q.lite ? 1.5 : 0.55; } // simple shading has no sky to reflect
+  scene.environment = N.env; scene.environmentIntensity = 0.9;
+  const sky = N.sky; scene.add(sky);
+  function lamps() { sun.intensity = Q.lite ? 3.0 : 3.1; hemi.intensity = Q.lite ? 1.45 : 0.35; } // simple shading has no sky to reflect
 
   // ------------------------------------------------------------ picture
   let composer = null, bloom = null, W0 = 1, H0 = 1;
@@ -159,19 +141,6 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     soy: new THREE.MeshStandardMaterial({ color: '#2A0F08', roughness: 0.06, metalness: 0, transparent: true, opacity: 0.88, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, map: null, alphaMap: decal(g => { g.fillStyle = '#000'; g.fillRect(0, 0, 256, 256); g.fillStyle = '#fff'; g.beginPath(); for (let i = 0; i <= 40; i++) { const a = i / 40 * TAU, r = 96 + 16 * Math.sin(a * 3 + 1) + 9 * Math.sin(a * 7); g.lineTo(128 + Math.cos(a) * r, 128 + Math.sin(a) * r); } g.fill(); }) }),
   };
 
-  // The stream: bands of foam running down, worked out in the shader.
-  const clock = { value: 0 };
-  const liquid = new THREE.MeshLambertMaterial({ vertexColors: true });
-  liquid.onBeforeCompile = s => {
-    s.uniforms.wt = clock;
-    s.vertexShader = s.vertexShader.replace('#include <common>', '#include <common>\nvarying vec3 wp;').replace('#include <begin_vertex>', '#include <begin_vertex>\nwp = position;');
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nuniform float wt; varying vec3 wp;')
-      .replace('#include <color_fragment>', `#include <color_fragment>
-      float q = wp.z - wt * 3.2, w = sin(wp.x * 0.9 + sin(q * 0.35) * 1.6) + sin(q * 0.8 + wp.x * 0.45) + 0.6 * sin(wp.x * 2.3 - q * 1.1);
-      diffuseColor.rgb = mix(diffuseColor.rgb * (0.9 + 0.07 * w), vec3(1.0), smoothstep(1.75, 2.1, w) * 0.55 + smoothstep(12.2, 14.0, abs(wp.x)) * 0.35);`)
-      .replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * 0.25;');
-  };
-
   // ------------------------------------------------------------ building
   function clear() {
     if (!G) return;
@@ -186,10 +155,12 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
 
     // --- the large surfaces, one mesh per material
     const kit = createKit({ A, C, STREAM }), { groups, put, pole, below } = kit;
+    const legs = [], leg = kit.pole; kit.pole = (...a) => { if (a[0] === 'leg') legs.push([a[3], a[6], a[7]]); return leg(...a); }; // where the route stands in the water: mountain.js puts foam there
     buildRoute({ C, Q, A, kit });
 
     // --- the mountain itself
-    buildMountain({ C, Q, A, G, many, manyGeo, matrix, liquid });
+    buildMountain({ C, Q, A, G, N, many, matrix, legs });
+    N.mood(0, 1);
 
     // --- the props of the course
     const byModel = {};
@@ -228,9 +199,8 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
       const d0 = A.has('gongdisc') ? A.make('gongdisc') : null; if (d0) { d0.position.y = 4.8; g.add(d0); S.gongdisc = d0; }
       const p = A.make('podium'); p.position.set(f.x + f.fx * 3.4, f.y, f.z + f.fz * 3.4); p.rotation.y = fy; p.visible = false; G.add(p); S.podium = p; }
 
-    for (const [k, { material, list }] of groups) {
-      const m = new THREE.Mesh(THREE.mergeGeometries(list), material);
-      m.castShadow = true; m.receiveShadow = true; m.userData.own = true; G.add(m);
+    for (const [k, group] of groups) {
+      const { material } = group; G.add(bake(group));
       if (k === 'belt' || k === 'beltback') { // each belt runs at its own speed, so it needs its own copy of the pictures
         if (!material.userData.ownMaps) { for (const q of ['map', 'normalMap', 'roughnessMap']) if (material[q]) material[q] = material[q].clone(); material.metalnessMap = material.roughnessMap; material.userData.ownMaps = true; }
         S.belts.push({ m: material, speed: Math.hypot(...C.solids.find(s => s.look === k).conv) / material.userData.size });
@@ -247,13 +217,13 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
 
   // ------------------------------------------------------------ every frame
   const cam = { yaw: Math.PI, pitch: 0.3, x: 0, y: 2, z: 0, floor: 0, manual: 0 };
-  const now = { x: 0, y: 0, z: 0 }, fogC = new THREE.Color(), sunC = new THREE.Color(), ambC = new THREE.Color(), ball = {};
+  const now = { x: 0, y: 0, z: 0 }, sunC = new THREE.Color(), ball = {};
   let frame = 0, realT = 0, hurt = 0;
 
   // a: how far we are between the last two steps of the race
   function update(W, a, dt, { focus, me } = {}) {
     if (!S) return;
-    frame++; realT += dt; clock.value = realT;
+    frame++; realT += dt; N.setTime(realT);
     const t = W.t - DT * (1 - a), lerp = (p, c) => p + (c - p) * a;
     for (const g of S.models) {
       for (const [s, i] of g.live) {
@@ -261,7 +231,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
         if (s.bounce) { const k = t - (s.hitT ?? -9); sy = 1 + (k < 1 ? -Math.cos(k * 22) * Math.exp(-k * 6) * 0.42 : 0) + Math.sin(realT * 2 + s.id) * 0.025; sx = 1 / Math.sqrt(sy); y -= s.h * (1 - sy); }
         if (s.pop) { const k = (((t + s.phase) % s.period) + s.period) % s.period, left = s.period - k; if (left < 0.6) { y += Math.sin(realT * 70) * 0.05 * (1 - left / 0.6); } if (k < 0.25) y += Math.sin(k / 0.25 * Math.PI) * 0.7; if (k < dt * 1.5) fx.burst(s.cx, s.cy + 0.3, s.cz, 12, { speed: 3, up: 11, spread: 0.8, colors: ['#FFF6D8', '#FFE08A'], life: 0.9, size: 0.45, size1: 0.35, shape: 'puff', g: 18 }); }
         if (s.warn > 0) y += Math.sin(realT * 60 + s.id) * 0.04 * s.warn; // it is about to go
-        if (s.show != null && s.show < 1) { y -= s.crumble ? (1 - s.show) ** 2 * 7 : 0; if (!s.crumble) sx = sy = Math.max(0.001, s.show); else if (s.show <= 0) sx = sy = 0.001; }
+        if (s.show != null && s.show < 1) { y -= s.crumble ? (1 - s.show) ** 2 * 7 : s.blink ? sunk(s, C.level(s.z) + STREAM) : 0; if (!s.crumble && !s.blink) sx = sy = Math.max(0.001, s.show); else if (s.show <= 0) sx = sy = 0.001; }
         g.m.set(i, matrix(lerp(s.px, s.cx), y, lerp(s.pz, s.cz), lerp(s.pyaw, s.cyaw), s.sx * sx, s.sy * sy, s.sz * sx));
       }
       g.m.done();
@@ -276,8 +246,8 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     if (S.gongT != null && S.gongdisc) { S.gongT += dt; S.gongdisc.rotation.x = Math.sin(S.gongT * 9) * Math.exp(-S.gongT * 0.8) * 0.3; }
 
     // the air of the zone we are in
-    const z = C.zoneAt(F.x, F.z), k = Math.min(1, dt * 1.6), Z = ZONE[z];
-    scene.fog.color.lerp(fogC.set(Z.fog), k); sun.color.lerp(sunC.set(Z.sun), k); hemi.color.lerp(ambC.set(Z.amb), k);
+    const z = C.zoneAt(F.x, F.z), k = Math.min(1, dt * 1.6);
+    N.mood(z, k); sun.color.lerp(N.sunOf[z], k); hemi.color.lerp(N.ambOf[z], k);
     // steam over the hot springs, snow, blossom, flour
     if (z === 2 && Math.random() < Q.fx * dt * 14) { const q = F.z - 4 - Math.random() * 26; fx.steam((Math.random() - 0.5) * 24, C.level(q) + STREAM + 0.4, q); }
     if (z === 4 && Math.random() < dt * 40 * Q.fx) fx.emit(F.x + (Math.random() - 0.5) * 24, F.y + 9, F.z + (Math.random() - 0.5) * 24 - 6, 0.4, -2.2, 0.3, { color: '#FFFFFF', life: 5, size: 0.14, shape: 'dot', alpha: 0.9 });
@@ -327,10 +297,10 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   return {
     scene, camera, renderer, assets: A, fx, chefs, cam, build, clear, update, follow, view, shadows, render, resize, splashColors: SPLASH,
     get course() { return C; }, get parts() { return S; },
-    setQuality(q) { if (!QUALITY[q] || QUALITY[q] === Q) return false; Q = QUALITY[q]; setup(); return true; },
+    setQuality(q) { if (!QUALITY[q] || QUALITY[q] === Q) return false; Q = QUALITY[q]; A.need(q); setup(); return true; },
     hurt() { hurt = 0.6; }, sharpness,
     passed(i) { if (S?.rings) { S.rings.setColorAt(i, sunC.set('#3BE0A0')); S.rings.instanceColor.needsUpdate = true; } },
     gong() { if (S) S.gongT = 0; }, podium(v) { if (S?.podium) S.podium.visible = v; },
-    dispose() { clear(); chefs.clear(); fx.dispose(); A.dispose(); composer?.dispose(); for (const m of Object.values(D)) { m.map?.dispose(); m.dispose(); } liquid.dispose(); sky.geometry.dispose(); sky.material.dispose(); scene.environment?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
+    dispose() { clear(); chefs.clear(); fx.dispose(); A.dispose(); composer?.dispose(); for (const m of Object.values(D)) { m.map?.dispose(); m.dispose(); } N.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },
   };
 }

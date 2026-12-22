@@ -539,7 +539,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     const r = { t: -9, x: k.x, y: k.y, z: k.z, cp: 0, allow: 16, air: 0, pen: 0, penT: 0, fix: 1000 * R.term, held: false, told: 0, no: 0, before: 0, past: false, early: 0, out: [], falls: 0, coins: 0, f: 0, vx: 0, vz: 0, slideAt: -9, yaw: 0, ...s };
     R.H.ref.set(id, r); return r;
   }
-  const FAST = 10.5, SLACK = 14; // m/s that you can keep up, and what you may be ahead of that for a moment (dash, slide)
+  const FAST = 11.5, SLACK = 14; // m/s that you can keep up, and what you may be ahead of that for a moment (dash, slide)
   function reason(r, s, pen, T1) { // null when this is a move a runner can make
     const C = R.C, dt = s.t - r.t, d = Math.hypot(s.x - r.x, s.z - r.z);
     if (s.t > T1 + 0.3 && s.t > 0) return 'time';
@@ -704,7 +704,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
   function start({ bots, grace = GRACE, max = 480, again = false, seed } = {}) {
     if (!isHost()) throw fail('nothost');
     if (R.st === 'race') throw fail('busy');
-    const list = (bots || (R.race?.bots.map(b => ({ ...b, look: openLook(b.look) })) ?? [])).slice(0, MAX_BOTS).map((b, i) => ({ id: cleanId(b.id) && !byId(b.id) ? cleanId(b.id) : 'bot' + (i + 1), name: cleanName(b.name), look: packLook(b.look), skill: isNum(b.skill) ? clamp(b.skill, 0, 1) : 0.5 }));
+    const list = (bots || (R.race?.bots.map(b => ({ ...b, look: openLook(b.look) })) ?? [])).slice(0, MAX_BOTS).map((b, i) => ({ id: cleanId(b.id) && !byId(b.id) ? cleanId(b.id) : 'bot' + (i + 1), name: cleanName(b.name), look: packLook(b.look), skill: isNum(b.skill) ? clamp(b.skill, 0, 1.15) : 0.5 }));
     for (const p of R.roster) { p.watch = !!p.lost; p.gone = p.ready = p.again = false; }
     R.opt = { grace, max }; R.st = 'race'; R.res = null;
     const H = R.H; H.ref = new Map(); H.claims = new Map(); H.ev = []; H.end = null; H.firstHuman = null; R.dt = pace();

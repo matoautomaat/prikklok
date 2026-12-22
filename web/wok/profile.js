@@ -40,7 +40,7 @@ const find = (slot, id) => CATALOG[slot]?.find(i => i.id === id) || null;
 // place null = not finished; total 1 = against the clock.
 // Three stars per level, for time. Pace is in metres per second along the whole
 // climb, so a long mountain does not ask for more than a short one.
-const PACE = { 1: [0, 3.2, 4.2], 2: [0, 3.0, 4.0], 3: [0, 2.8, 3.8] };
+const PACE = { 1: [0, 4.0, 4.9], 2: [0, 3.9, 4.8], 3: [0, 3.5, 4.6] };
 export const starTimes = (level, C) => PACE[level].map(p => (p ? Math.round(C.finish.s / p) : Infinity));
 
 export function reward({ place = null, total = 1, coins = 0, level = 1, best = false, stars = 0 } = {}) {
