@@ -1,0 +1,1 @@
+const go=async(n,yaw,ms=3500)=>{const q=g.resto.where(n); g.set(q.x,q.y,q.z,yaw??q.yaw); await nap(ms); const i=g.w.renderer.info; return n+' '+[i.render.calls,i.render.triangles,i.memory.textures,g.resto.near?.label||g.parts?.alive?.near?.label||'-'].join(' ');};

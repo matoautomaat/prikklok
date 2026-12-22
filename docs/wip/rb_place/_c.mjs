@@ -1,44 +1,99 @@
-// CHEN'S GARDEN: what you bump into. The parts say it in metres of the site ({ kind: 'box'|'cyl'|'ramp', x, y, z, hx, hz, h, r, yaw },
-// y = the top); here it becomes what the rules know (kit.js): a box that lies along x or z, a cylinder, a slope. A box that is turned
-// becomes a row of cylinders as wide as the box. A ramp climbs towards (sin yaw, cos yaw), from y - h up to y (or from y0 to y1).
-// Every wall has a hole where a door of the plan is: they are right also when a part is missing.
-// No three.js in here: the tests walk through it.
-export function solidsOf(list, at) {
-  const out = [], c = Math.cos(at.yaw), s = Math.sin(at.yaw), put = (o, x, z) => out.push({ ...o, x: at.x + x * c + z * s, z: at.z - x * s + z * c, y: at.y + o.y });
-  for (const o of list) {
-    const yaw = (o.yaw || 0) + at.yaw, q = Math.round(yaw / (Math.PI / 2)), straight = Math.abs(yaw - q * Math.PI / 2) < 0.06, turned = q % 2 !== 0, h = o.h ?? 1;
-    if (o.kind === 'cyl') put({ kind: 'cyl', y: o.y, h, r: o.r }, o.x, o.z);
-    else if (o.kind === 'ramp') { const w = o.along === 'x' ? Math.round((at.yaw + Math.PI / 2) / (Math.PI / 2)) : q, side = w % 2 !== 0, long = o.along === 'x' ? o.hx : o.hz, wide = o.along === 'x' ? o.hz : o.hx, y0 = o.y0 ?? o.y - h, y1 = o.y1 ?? o.y; put({ kind: 'ramp', y: Math.max(y0, y1), y0: at.y + y0, y1: at.y + y1, h: 0.5, hx: side ? long : wide, hz: side ? wide : long, lhx: wide, lhz: long, ux: Math.round(Math.sin(w * Math.PI / 2)), uz: Math.round(Math.cos(w * Math.PI / 2)) }, o.x, o.z); }
-    else if (straight) put({ kind: 'box', y: o.y, h, hx: turned ? o.hz : o.hx, hz: turned ? o.hx : o.hz }, o.x, o.z);
-    else { const long = o.hx >= o.hz, a = Math.max(o.hx, o.hz), r = Math.min(o.hx, o.hz), n = Math.max(1, Math.ceil((a - r) / r) + 1), w = o.yaw || 0, dx = long ? Math.cos(w) : Math.sin(w), dz = long ? -Math.sin(w) : Math.cos(w); for (let i = 0; i < n; i++) { const u = n > 1 ? (i / (n - 1) * 2 - 1) * (a - r) : 0; put({ kind: 'cyl', y: o.y, h, r }, o.x + dx * u, o.z + dz * u); } }
-  }
-  return out;
-}
+// WOLKENTUIN: Chen's Garden, all parts together. The restaurant in real size on its own island (places/isles.js). From far away you
+// see a simple shape made from the plan; when you come near the parts are fetched one after another, and when you are far away again
+// everything of it leaves the memory. A part that is missing or broken is left out and the rest goes on.
+//
+//   const R = createResto({ W, C, w, me, cam, ui, fx, look, store, lang, t, save, get audio })
+//   R.update(dt)      first thing in every picture     R.near     what you can do here, for the button: { id, d, icon, label, use }
+//   R.inside          0..1 how far you are indoors     R.where(name)  a place to stand (HERE), for the tests     R.part(k)   a part, or null
+//   R.busy, R.hands, R.pose, R.stop, R.view   you play something: see resto_play.js
+//   R.first(p)        you begin right there: everything that belongs there, before the curtain opens      R.dispose()
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import * as plan from '../places/resto_plan.js';
+import * as yard from '../places/resto_yard.js';
+import { SOLIDS as STREET } from '../places/resto_front.js';
+import { solidsOf, wallsOf, roofsOf, tablesOf, stiff } from './resto_solids.js';
+import { plainFar, plainIn } from './resto_plain.js';
 
-const T = 0.12, HIGH = 3; // half a wall, and how high it is
-// a wall from (x0, z0) to (x1, z1), along x or z, with a hole for every door that lies in it
-function wall(out, doors, x0, z0, x1, z1, y = HIGH, h = HIGH) {
-  const alongX = Math.abs(z1 - z0) < 0.01, a0 = alongX ? x0 : z0, a1 = alongX ? x1 : z1, at = alongX ? z0 : x0, cuts = [];
-  for (const k in doors) { const [dx0, dz0, dx1, dz1, up] = doors[k], dX = Math.abs(dz1 - dz0) < 0.01; if (dX === alongX && Math.abs((alongX ? dz0 : dx0) - at) < 0.35) { const u = alongX ? dx0 : dz0, v = alongX ? dx1 : dz1; if (v > a0 && u < a1) cuts.push([u, v, up]); } }
-  cuts.sort((p, q) => p[0] - q[0]); let from = a0; const bar = (u, v, y_, h_) => { if (v - u > 0.02) out.push(alongX ? { kind: 'box', x: (u + v) / 2, z: at, y: y_, h: h_, hx: (v - u) / 2, hz: T } : { kind: 'box', x: at, z: (u + v) / 2, y: y_, h: h_, hx: T, hz: (v - u) / 2 }); };
-  for (const [u, v, up] of cuts) { bar(from, u, y, h); bar(Math.max(u, a0), Math.min(v, a1), y, y - up - 0.15); from = v; } bar(from, a1, y, h);
-}
-// the walls between the rooms, for as long as the inside does not say them itself (those to the street come from places/resto_front.js)
-// chairs and wine coolers give way: between the tables is room for a person, not for a person beside every chair
-export const stiff = l => l.filter(s => !/^(seat|cooler)/.test(s.name || ''));
-export function wallsOf({ DOORS, ROOMS, WALL_W, BAR }) {
-  const out = [], R = k => ROOMS[k].box, go = (...a) => wall(out, DOORS, ...a), [bx0, bz0, bx1] = R('bar'), [vx0, vz0, vx1, vz1] = R('veranda'), [fx0, fz0, fx1] = R('front'), [, ez0, , ez1] = R('entry');
-  go(fx0, fz0, fx0, vz1); go(fx0, ez0, fx1, ez0); go(fx0, ez1, fx1, ez1); go(bx0 - 1, bz0, bx1, bz0); go(vx0, vz0, vx1, vz0); go(WALL_W, BAR.box[3], WALL_W, vz0); go(bx0 - 1, bz0, bx0 - 1, vz0);
-  return out;
-}
-// what lies over your head: the ceiling, the flat roofs, and the two slopes of the big roof (who glides down on it stands on the slates)
-export function roofsOf({ HOUSE, CEIL }) {
-  const lid = ([x0, z0, x1, z1], y, h) => ({ kind: 'box', x: (x0 + x1) / 2, z: (z0 + z1) / 2, y, h, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2 }), m = HOUSE.main, x = -9.4, top = 8.6, over = 0.4, mid = (m[1] + m[3]) / 2, hz = (m[3] - m[1]) / 2 + over;
-  return [lid(HOUSE.front, CEIL + 0.25, 0.25), lid(HOUSE.veranda, CEIL + 0.25, 0.25), lid(m, CEIL + 0.25, 0.25),
-    { kind: 'ramp', x: (m[0] - over + x) / 2, z: mid, hx: (x - m[0] + over) / 2, hz, y0: m[4] - 0.2, y1: top, along: 'x' }, { kind: 'ramp', x: (m[2] + over + x) / 2, z: mid, hx: (m[2] + over - x) / 2, hz, y0: top, y1: m[4] - 0.2, along: 'x' }];
-}
-// tables and the bar, for as long as the inside does not say it itself
-export function tablesOf({ TABLES, KINDS, BAR, TABLE_H, FLOOR }) {
-  const b = BAR.box, k = BAR.back; return [...TABLES.map(([, , x, z, turn, kind]) => { const q = KINDS[kind]; return q.r ? { kind: 'cyl', x, z, r: q.r, y: FLOOR + TABLE_H, h: TABLE_H } : { kind: 'box', x, z, hx: q.hx, hz: q.hz, yaw: turn, y: FLOOR + TABLE_H, h: TABLE_H }; }),
-    { kind: 'box', x: (b[0] + b[2]) / 2, z: (b[1] + b[3]) / 2, hx: (b[2] - b[0]) / 2, hz: (b[3] - b[1]) / 2, y: FLOOR + BAR.h, h: BAR.h }, { kind: 'box', x: (k[0] + k[2]) / 2, z: (k[1] + k[3]) / 2, hx: (k[2] - k[0]) / 2, hz: (k[3] - k[1]) / 2, y: 2.4, h: 2.4 }];
+const { AT, HOUSE, CEIL } = plan, NEAR = 62, CLOSE = 40, AWAY = 115; // metres to the house: the outside comes, the inside comes, everything goes
+const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => new Promise(r => requestAnimationFrame(() => r())), clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
+// places to stand, in metres of the site: x, z, where you look
+export const HERE = { resto: [7.5, 1.2, -1.571], front: [-2.2, -3.2, 3.1], entry: [-1.4, 1.2, -1.571], south: [-2.4, 4.4, 0], bar: [-8.0, -4.95, 0.2], veranda: [-7.4, 6.9, -1.571], terrace: [-11.4, 10.8, 0.2], pond: [-6.9, 13.4, -0.9], outbar: [-7.4, 13, 1.571], lawn: [-24, 10, -1.571], machines: [5.4, 7.6, 0], bridge: [15, -40, 0], sign: [13, 8, -2.2], back: [-20, -14, 1.2] };
+// part: [file, what makes it, how near, what it needs besides the usual]
+const PARTS = [['house', './resto_house.js', 'createRestoHouse', NEAR], ['garden', './resto_garden.js', 'createRestoGarden', NEAR], ['inn', './resto_in.js', 'createRestoIn', CLOSE], ['crowd', './crowd.js', 'createCrowd', CLOSE], ['play', './resto_play.js', 'createRestoPlay', CLOSE]];
+
+// a few round balls, one mesh
+function puff(look) { const p = [], n = [], g = new THREE.BufferGeometry(); for (const [x, y, z, r] of [[0, 0, 0, 0.62], [0.62, -0.08, 0.1, 0.44], [-0.6, -0.1, -0.06, 0.46], [0.18, -0.12, 0.5, 0.4], [-0.14, -0.12, -0.48, 0.42]]) { const b = new THREE.IcosahedronGeometry(r, 2), q = b.attributes; for (let i = 0; i < q.position.count; i++) { p.push(q.position.getX(i) + x, q.position.getY(i) * 0.7 + y, q.position.getZ(i) + z); n.push(q.normal.getX(i), q.normal.getY(i), q.normal.getZ(i)); } b.dispose(); } g.setAttribute('position', new THREE.Float32BufferAttribute(p, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(n, 3)); const o = new THREE.Mesh(g, look.toon({ kind: 'plain', color: '#FFFDF6' })); o.name = 'resto:cloud'; return o; }
+
+export function createResto(X) {
+  const { C, w, me, cam } = X, look = w.look, at = AT, group = new THREE.Group(), P = {}, own = {}, bodies = {}, missing = new Set(), faults = {}, through = { on: false }; group.name = 'resto'; w.scene.add(group);
+  const cloud = puff(look), rides = X.hooks || {}, RIDE = { resto: plan.toWorld(6, 0, -19.4), camp: rides.camp }; cloud.visible = false; w.scene.add(cloud); // a small cloud that brings you to the camp, and back once you have been here
+  let busy = null, closed = false, k = 0, room = null, shown = false, wants = NEAR + 1;
+  const far = plainFar(look, plan, yard); group.position.set(at.x, at.y, at.z); group.rotation.y = at.yaw; group.add(far); w.dissolve(far.material);
+  const site = p => { const x = p.x - at.x, z = p.z - at.z, c = Math.cos(at.yaw), s = Math.sin(at.yaw); return { x: x * c - z * s, y: p.y - at.y, z: x * s + z * c }; };
+  const away = p => { const q = site(p), a = HOUSE.wing[0], b = HOUSE.front[2], c = HOUSE.annex[1], d = 20; return Math.hypot(Math.max(a - q.x, 0, q.x - b), Math.max(c - q.z, 0, q.z - d)); }; // metres to the house and its terrace
+  function guard(n, f) { const o = P[n]; if (!o || faults[n] > 4) return; try { return f(o); } catch (e) { faults[n] = (faults[n] || 0) + 1; if (faults[n] < 3) console.error('sky: ' + n, e); if (faults[n] > 4) try { o.stop?.(); } catch { /* left out */ } } }
+
+  // ------------------------------------------------------------ what you bump into: it is there before the picture is
+  function harden(n, list) { soften(n); bodies[n] = solidsOf(list, at).map(o => C.more({ ...o, look: 'none', through })); }
+  // the open doors to the street and the garden: you walk through, the lens only when you are indoors
+  function shut() { harden('doors', ['street', 'garden'].map(n => { const [x0, z0, x1, z1, h] = plan.DOORS[n]; return { kind: 'box', x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2 + 0.08, hz: (z1 - z0) / 2 + 0.08, y: h + 0.6, h: h + 0.6 }; })); for (const s of bodies.doors) { s.gone = true; s.lens = true; } }
+  function soften(n) { for (const s of bodies[n] || []) s.away(); delete bodies[n]; }
+
+  // ------------------------------------------------------------ coming and going
+  const needs = n => ({ w, look, at, C, W: X.W, me, cam, fx: X.fx, get audio() { return X.audio; }, ui: X.ui, store: X.store, lang: X.lang, t: X.t, save: X.save, plan, yard, group, ...(n === 'crowd' ? { seats: [...(P.inn?.seats || plan.SEATS), ...(P.garden?.seats || [])], food: (...a) => guard('inn', o => o.food?.(...a)) } : {}), inn: P.inn, garden: P.garden, crowd: P.crowd, house: P.house, p: X.p, X: X.X, you: X.you, input: X.input, pack: X.pack, faces: X.faces });
+  async function bring([n, file, make]) {
+    let m; try { m = await import(file); } catch (e) { missing.add(n); if (!/Failed to fetch|Importing|error loading|404/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + n); return; }
+    if (closed || wants > AWAY) return; try { if (m.SOLIDS) harden(n, n === 'inn' ? [...wallsOf(plan), ...stiff(m.SOLIDS)] : m.SOLIDS); await frame(); const o = await m[make](needs(n)); if (o?.ready?.then) await o.ready; if (closed || wants > AWAY) { o?.dispose?.(); soften(n); return; } P[n] = o; settle(n, o); } catch (e) { missing.add(n); console.error('sky: ' + n, e); }
+    await frame(); await frame();
+  }
+  // where it hangs, and a round hole in every wall that comes between you and the lens
+  function settle(n, o) {
+    const g = o?.group; if (!g) return; if (!g.parent) w.scene.add(g); if (g.parent === w.scene && !g.position.lengthSq()) { g.position.copy(group.position); g.rotation.y = at.yaw; } own[n] = g;
+    if (n === 'house' || n === 'inn' || n === 'garden') g.traverse(q => { for (const m of [].concat(q.material || [])) if (!m.userData.whole && !m.userData.holed) { m.userData.holed = true; w.dissolve(m); } });
+    if (n === 'inn') { stand(null); o.show?.(shown); g.visible = shown; P.house?.rooms?.(shown); } if (n === 'house') o.rooms?.(shown && !!P.inn);
+  }
+  // what is no room (kitchen, stores, toilets): a dark floor when the roof is off, instead of the grass of the island
+  const under = (() => { const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = new THREE.InstancedMesh(g, look.toon({ kind: 'plain', color: '#4a3b3a' }), 2), M = new THREE.Matrix4(); [HOUSE.main, HOUSE.wing].forEach(([x0, z0, x1, z1], i) => m.setMatrixAt(i, M.makeScale(x1 - x0, 1, z1 - z0).setPosition((x0 + x1) / 2, plan.FLOOR - 0.03, (z0 + z1) / 2))); m.visible = false; m.name = 'resto:under'; m.receiveShadow = false; group.add(m); return m; })(); let dim = false;
+  let dummy = null; const stand = g => { if (dummy) { dummy.removeFromParent(); dummy.traverse(q => q.geometry?.dispose()); } dummy = g; if (g) { group.add(g); g.visible = shown; } }; // simple tables and walls, as long as there is no inside
+  async function fetchAll() {
+    if (!bodies.walls) { harden('walls', roofsOf(plan)); harden('house', STREET); shut(); }
+    for (const q of PARTS) { if (closed || P[q[0]] || missing.has(q[0]) || wants > q[3]) continue; await bring(q); if (q[0] === 'inn' && !P.inn && !closed) { harden('inn', [...wallsOf(plan), ...tablesOf(plan)]); stand(plainIn(look, plan)); } }
+  }
+  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.traverse(q => boxes.delete(q)); own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); soften('doors'); stand(null); missing.clear(); for (const n in faults) delete faults[n]; far.visible = true; shown = dim = under.visible = false; k = 0; through.on = false; cam.indoors = w.veil = w.hush = 0; }
+  const come = () => { if (!busy && !closed) busy = fetchAll().catch(e => console.error(e)).finally(() => { busy = null; }); return busy; };
+
+  // Big parts: the ball around them is nearly always in the picture, the box around them is not. What you do not see is not drawn and throws no shadow.
+  const cone = new THREE.Frustum(), PM = new THREE.Matrix4(), boxes = new Map();
+  function look_(cam_) {
+    cone.setFromProjectionMatrix(PM.multiplyMatrices(cam_.projectionMatrix, cam_.matrixWorldInverse));
+    for (const n of ['house', 'inn', 'garden']) own[n]?.traverse(q => {
+      if (!q.isMesh || !q.frustumCulled) return; let b = boxes.get(q); if (!b) { const s = q.isInstancedMesh ? q : q.geometry; if (!s.boundingBox) s.computeBoundingBox(); q.updateWorldMatrix(true, false); boxes.set(q, b = s.boundingBox.clone().applyMatrix4(q.matrixWorld).expandByScalar(1.5)); }
+      const on = cone.intersectsBox(b), u = q.userData; if (!on && q.layers.mask) { u.mask = q.layers.mask; q.layers.mask = 0; } else if (on && u.mask) { q.layers.mask = u.mask; u.mask = 0; } // mask 0 of somebody else: look.js is still making its paint
+    });
+  }
+
+  // ------------------------------------------------------------ every picture
+  let slow = 0, time = 0, here_ = null;
+  function update(dt, t) {
+    const q = site(me); time += dt; if (cloud.visible) { cloud.position.y = (here_ || RIDE.resto).y + 0.55 + Math.sin(time * 1.3) * 0.1; cloud.rotation.y = Math.sin(time * 0.4) * 0.3; }
+    if ((slow -= dt) < 0) { slow = 0.3; here_ = wants < 70 ? RIDE.resto : RIDE.camp && X.save?.areas.includes('resto') && Math.hypot(me.x - RIDE.camp.x, me.z - RIDE.camp.z) < 70 ? RIDE.camp : null; cloud.visible = !!here_; if (here_) cloud.position.set(here_.x, here_.y + 0.55, here_.z); wants = away(me); if (wants < NEAR && PARTS.some(p => wants < p[3] && !P[p[0]] && !missing.has(p[0]))) come(); else if (wants > AWAY && bodies.walls) drop(); }
+    if (wants > AWAY) return;
+    // indoors: only when you are really through the door, and only out again when you are really outside
+    const low = q.y < CEIL - 0.4 && q.y > -1, was = room; room = low ? plan.inRoom(q.x, q.z, room ? 0.3 : -0.35) || null : null; if (room !== was && !!room !== !!was) X.on?.(!!room);
+    const goal = room ? 1 : 0; k = clamp(k + Math.sign(goal - k) * Math.min(Math.abs(goal - k), dt / 0.45)); const s = k * k * (3 - 2 * k), see = k > 0 || wants < 8;
+    cam.indoors = s; through.on = k > 0.3; w.veil = s; far.visible = !P.house && k < 0.5; if (see !== shown) { shown = see; guard('inn', o => o.show?.(see)); guard('house', o => o.rooms?.(see && !!P.inn)); if (own.inn) own.inn.visible = see; if (dummy) dummy.visible = see; }
+    w.hush = clamp((46 - wants) / 22); if (k > 0.5 !== dim) { dim = k > 0.5; under.visible = dim; for (const n of ['house', 'inn']) own[n]?.traverse(q => { if (q.isMesh) { q.userData.cast ??= q.castShadow; q.castShadow = !dim && q.userData.cast; } }); } // indoors the light is baked: the roof need not throw a shadow
+    const night = look.U.night.value, e = w.camera; look_(e); guard('house', o => { o.inside?.(s); o.near?.(q.x, q.z); o.update?.(dt, e, night); }); guard('garden', o => { o.inside?.(s); o.update?.(dt, e, night); }); 
+    if (shown) guard('inn', o => o.update?.(dt, e, night)); guard('crowd', o => { if (o.group) o.group.visible = wants < 34; o.update?.(dt, me, e, night); }); guard('play', o => o.update?.(dt, night));
+  }
+
+  return {
+    update, group, P, at, part: n => P[n] || null, get inn() { return P.inn || null; }, get house() { return P.house || null; }, get garden() { return P.garden || null; }, get crowd() { return P.crowd || null; }, here: HERE, site, away: () => away(me), get inside() { return k; }, get room() { return room; }, get missing() { return [...missing]; }, get busy() { return !!guard('play', o => o.busy); }, get view() { return guard('play', o => o.view) || null; }, get ready() { return busy || Promise.resolve(); },
+    get near() { if (here_ && rides.go && Math.hypot(me.x - here_.x, me.z - here_.z) < 1.9 && Math.abs(me.y - here_.y) < 1.5) { const home = here_ === RIDE.resto; return { id: home ? 'camp' : 'resto', d: 1, x: here_.x, z: here_.z, icon: 'home', label: X.t(home ? 'do.toCamp' : 'do.toResto'), use: () => { const to = home ? RIDE.camp : RIDE.resto; rides.go({ x: to.x, y: to.y, z: to.z + (home ? -2.4 : 2.4), yaw: home ? Math.PI : 0 }); } }; }
+      const a = guard('play', o => o.near), b = guard('crowd', o => o.near); return a && b ? ((a.d ?? 1) <= (b.d ?? 1.4) ? a : b) : a || b || null; }, // { id, d, icon, label, use }
+    hands(r) { guard('play', o => o.hands?.(r)); }, stop() { guard('play', o => o.stop?.()); }, pose(at_, x) { guard('play', o => o.pose?.(at_, x)); },
+    where(n) { const h = HERE[n] || HERE.resto, p = plan.toWorld(h[0], plan.inRoom(h[0], h[1]) ? plan.FLOOR : 0, h[1]); return { ...p, yaw: h[2] + at.yaw }; },
+    async first(p) { wants = away(p); if (wants < AWAY - 40) { await come(); } }, // you begin right there: then the walls are up before the curtain opens
+    dispose() { closed = true; drop(); cloud.removeFromParent(); cloud.geometry.dispose(); far.traverse(o => o.geometry?.dispose()); group.removeFromParent(); },
+  };
 }

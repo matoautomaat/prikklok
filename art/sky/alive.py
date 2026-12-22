@@ -329,9 +329,9 @@ def present():
     for s in (1, -1): t = np.linspace(0, TAU, 7); T.tube([(s * (.022 - .022 * math.cos(q)), .108 + .018 * math.sin(q) + .012, 0) for q in t], .006, g, 4, h=lid, w=-1., cap=False)
     return T.done()
 
-def kite(): # flat: the face down (you look at it from below); channel 0 waves the two tails, 1 folds the wings a little
+def kite(): # flat, and you look at it from below: that side is the front, and gets the light; channel 0 waves the two tails, 1 folds the wings a little
     T = Thing('kite'); X = np.linspace(-1, 1, 7); hw = [T.hinge((0, 0, 0), (0, 0, s), 1) for s in (1, -1)]; P = [[(x * .95, .10 * x * x, z) for x in X] for z in (.50, .10, -.45)]; w = np.array([[abs(x) for x in X]] * 3).ravel(); h = np.array([[hw[0] if x > 0 else hw[1] for x in X]] * 3).ravel()
-    q = np.array([[((x + 1) / 2, v) for x in X] for v in (0, .42, 1)]).reshape(-1, 2); c = CELL['kite']; U = (np.clip(q, .008, .992) * [2, 1] + c) / GRID; V = np.array(P).reshape(-1, 3); T.add(V, (0, 1, 0), U, (1, 1, 1), [t for i in range(2) for j in range(6) for t in ([i * 7 + j, i * 7 + j + 1, i * 7 + 7 + j], [i * 7 + j + 1, i * 7 + 8 + j, i * 7 + 7 + j])], h, w)
+    q = np.array([[((x + 1) / 2, v) for x in X] for v in (0, .42, 1)]).reshape(-1, 2); c = CELL['kite']; U = (np.clip(q, .008, .992) * [2, 1] + c) / GRID; V = np.array(P).reshape(-1, 3); T.add(V, (0, 1, 0), U, (1, 1, 1), [t[::-1] for i in range(2) for j in range(6) for t in ([i * 7 + j, i * 7 + j + 1, i * 7 + 7 + j], [i * 7 + j + 1, i * 7 + 8 + j, i * 7 + 7 + j])], h, w)
     T.tube([(0, .01, .5), (0, .01, -.42)], .008, '#c9a46a', 3); T.tube([(x * .9, .012 + .10 * x * x, .30) for x in (-1, -.5, 0, .5, 1)], .008, '#c9a46a', 3, h=np.repeat([hw[1], hw[1], hw[0], hw[0], hw[0]], 3), w=np.array([1, .5, 0, .5, 1.]), cap=False)
     for s in (1, -1):
         n = 9; hs = [T.hinge((s * .16, 0, -.42), (0, 1, .0) if i % 2 else (1, 0, 0), 0) for i in range(2)]; z = np.linspace(-.42, -2.2, n); u = np.arange(n) / (n - 1); T.plate([[(s * .16 - .03 + .05 * math.sin(i * 1.1), 0, a), (s * .16 + .03 + .05 * math.sin(i * 1.1), 0, a)] for i, a in enumerate(z)], None, np.zeros((n, 2, 2)), np.repeat([srgb('#f5c04e') if i % 2 else srgb('#d8483a') for i in range(n)], 2, 0), h=np.repeat([hs[i % 2] for i in range(n)], 2), w=np.repeat(u * .5, 2))
