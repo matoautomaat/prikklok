@@ -111,13 +111,20 @@ export async function createPieces(look) {
   const low = look.tier === 'low' || look.tier?.name === 'low';
   const [g, map] = await Promise.all([import('./look.js').then(m => m.loadPack('garden')), picture('./assets/garden/garden.webp', low ? 1024 : 0)]);
   let root = null; g.scene.traverse(o => { if (o.userData?.pieces) root = o.userData; });
-  const models = unpack(root.pieces, await Promise.all([0, 1, 2, 3, 4].map(async i => new Uint8Array(await g.parser.getDependency('bufferView', i))))), mats = {}, sets = new Map();
-  const mat = k => mats[k] ||= look.toon({ map, vertexColors: true, ...(PAINT[k] || PAINT.wood) });
+  const open = async (r, q) => unpack(r.pieces, await Promise.all([0, 1, 2, 3, 4].map(async i => new Uint8Array(await q.parser.getDependency('bufferView', i)))));
+  const models = await open(root, g), mats = {}, sets = new Map(), from = new Map(), maps = { '': map }; // from: which sheet a piece is painted from
+  const mat = (k, s = '') => mats[s + k] ||= look.toon({ map: maps[s], vertexColors: true, ...(PAINT[k] || PAINT.wood) });
+  // the models of one place, next to those of the garden: assets/<pack>.pack and assets/<pack>.webp
+  const added = new Map();
+  const add = (pack, sizes = {}) => { if (!added.has(pack)) added.set(pack, (async () => {
+    const [q, m] = await Promise.all([import('./look.js').then(l => l.loadPack(pack)), picture(`./assets/${pack}.webp`, low ? 1024 : 0).catch(() => null)]); let r = null; q.scene.traverse(o => { if (o.userData?.pieces) r = o.userData; });
+    if (m) maps[pack] = m; for (const [n, l] of await open(r, q)) { models.set(n, l); if (m) from.set(n, pack); } Object.assign(root.at ||= {}, r.at); Object.assign(PIECES, sizes);
+  })()); return added.get(pack); };
   // one entry for each material; loose parts (jar_bits, door_bits) one for each piece, with `at`: where it was
   function parts(name) {
     if (sets.has(name)) return sets.get(name);
-    let l = models.get(name)?.map(p => ({ geometry: p.geometry, material: mat(p.kind), name: p.kind }));
-    if (!l) { l = []; for (let i = 0; models.has(`${name}_${i}`); i++) for (const p of models.get(`${name}_${i}`)) l.push({ geometry: p.geometry, material: mat(p.kind), name: p.kind, at: root.at[`${name}_${i}`] || [0, 0, 0] }); }
+    let l = models.get(name)?.map(p => ({ geometry: p.geometry, material: mat(p.kind, from.get(name)), name: p.kind }));
+    if (!l) { l = []; for (let i = 0; models.has(`${name}_${i}`); i++) for (const p of models.get(`${name}_${i}`)) l.push({ geometry: p.geometry, material: mat(p.kind, from.get(`${name}_${i}`)), name: p.kind, at: root.at[`${name}_${i}`] || [0, 0, 0] }); }
     sets.set(name, l); return l;
   }
   const has = name => models.has(name) || models.has(name + '_0');
@@ -126,5 +133,5 @@ export async function createPieces(look) {
     for (const p of parts(name)) { const m = new THREE.Mesh(p.geometry, p.material); m.name = p.name; m.castShadow = p.name !== 'glow'; m.receiveShadow = true; if (p.at) m.position.set(...p.at); G.add(m); }
     return G;
   }
-  return { parts, make, has, map, names: [...models.keys()], dispose() { for (const l of models.values()) for (const p of l) p.geometry.dispose(); map.dispose(); models.clear(); sets.clear(); } };
+  return { parts, make, has, add, map, get names() { return [...models.keys()]; }, dispose() { for (const l of models.values()) for (const p of l) p.geometry.dispose(); for (const m of Object.values(maps)) m.dispose(); models.clear(); sets.clear(); } };
 }

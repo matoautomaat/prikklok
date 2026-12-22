@@ -2,7 +2,7 @@
 // screens down to what is needed. start() is called by play.html, and later by
 // the app; it knows nothing about work and sends nothing to anybody.
 import { DT, createRace, newRunner, floorAt, P } from './sim.js';
-import { makeCourse } from './places.js';
+import { openPlace, placeOf } from './courses.js';
 import { createWorld } from './world.js';
 import { createInput } from './input.js';
 import { createUI } from './ui.js';
@@ -28,7 +28,8 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
   if (closed) { w.dispose(); return { close() {} }; }
 
   // ------------------------------------------------------------ the garden and you
-  const C = makeCourse({ level: 2 }), medals = medalTimes(C), cam = w.cam, first = C.checkpoints[0], goal = { ...C.finish }, over = { ...C.finish, y: 1e9 };
+  const place = await openPlace(placeOf(opts.place || 'lotus')); await w.load(place);
+  const C = place.makeCourse({ level: 2 }), medals = medalTimes(C), cam = w.cam, first = C.checkpoints[0], goal = { ...C.finish }, over = { ...C.finish, y: 1e9 };
   w.build(C); ui.loading(0.88); if (closed) { w.dispose(); return { close() {} }; }
   const you = w.people.make('me', save.look, { me: true }); let W, p, shade = null; // shade: the figure of your best run
   const at = { x: 0, y: 0, z: 0, yaw: Math.PI, vx: 0, vy: 0, vz: 0 }, old = { x: 0, y: 0, z: 0, yaw: Math.PI }, G = {}, X = {}; // at: where you are drawn; X: what the figure may do besides the rules
