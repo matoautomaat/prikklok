@@ -52,12 +52,14 @@ export function createResto(X) {
     if (n === 'house' || n === 'inn' || n === 'garden') g.traverse(q => { for (const m of [].concat(q.material || [])) if (!m.userData.whole && !m.userData.holed) { m.userData.holed = true; w.dissolve(m); } });
     if (n === 'inn') { stand(null); o.show?.(shown); g.visible = shown; P.house?.rooms?.(shown); } if (n === 'house') o.rooms?.(shown && !!P.inn);
   }
+  // what is no room (kitchen, stores, toilets): a dark floor when the roof is off, instead of the grass of the island
+  const under = (() => { const g = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2), m = new THREE.InstancedMesh(g, look.toon({ kind: 'plain', color: '#4a3b3a' }), 2), M = new THREE.Matrix4(); [HOUSE.main, HOUSE.wing].forEach(([x0, z0, x1, z1], i) => m.setMatrixAt(i, M.makeScale(x1 - x0, 1, z1 - z0).setPosition((x0 + x1) / 2, plan.FLOOR - 0.03, (z0 + z1) / 2))); m.visible = false; m.name = 'resto:under'; m.receiveShadow = false; group.add(m); return m; })(); let dim = false;
   let dummy = null; const stand = g => { if (dummy) { dummy.removeFromParent(); dummy.traverse(q => q.geometry?.dispose()); } dummy = g; if (g) { group.add(g); g.visible = shown; } }; // simple tables and walls, as long as there is no inside
   async function fetchAll() {
     if (!bodies.walls) { harden('walls', roofsOf(plan)); harden('house', STREET); shut(); }
     for (const q of PARTS) { if (closed || P[q[0]] || missing.has(q[0]) || wants > q[3]) continue; await bring(q); if (q[0] === 'inn' && !P.inn && !closed) { harden('inn', [...wallsOf(plan), ...tablesOf(plan)]); stand(plainIn(look, plan)); } }
   }
-  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); soften('doors'); stand(null); missing.clear(); for (const n in faults) delete faults[n]; far.visible = true; shown = false; k = 0; through.on = false; cam.indoors = 0; w.veil = 0; }
+  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); soften('doors'); stand(null); missing.clear(); for (const n in faults) delete faults[n]; far.visible = true; shown = dim = under.visible = false; k = 0; through.on = false; cam.indoors = w.veil = w.hush = 0; }
   const come = () => { if (!busy && !closed) busy = fetchAll().catch(e => console.error(e)).finally(() => { busy = null; }); return busy; };
 
   // ------------------------------------------------------------ every picture
@@ -70,6 +72,7 @@ export function createResto(X) {
     const low = q.y < CEIL - 0.4 && q.y > -1, was = room; room = low ? plan.inRoom(q.x, q.z, room ? 0.3 : -0.35) || null : null; if (room !== was && !!room !== !!was) X.on?.(!!room);
     const goal = room ? 1 : 0; k = clamp(k + Math.sign(goal - k) * Math.min(Math.abs(goal - k), dt / 0.45)); const s = k * k * (3 - 2 * k), see = k > 0 || wants < 13;
     cam.indoors = s; through.on = k > 0.3; w.veil = s; far.visible = !P.house && k < 0.5; if (see !== shown) { shown = see; guard('inn', o => o.show?.(see)); guard('house', o => o.rooms?.(see && !!P.inn)); if (own.inn) own.inn.visible = see; if (dummy) dummy.visible = see; }
+    w.hush = clamp((46 - wants) / 22); if (k > 0.5 !== dim) { dim = k > 0.5; under.visible = dim; for (const n of ['house', 'inn']) own[n]?.traverse(q => { if (q.isMesh) { q.userData.cast ??= q.castShadow; q.castShadow = !dim && q.userData.cast; } }); } // indoors the light is baked: the roof need not throw a shadow
     const night = look.U.night.value, e = w.camera; guard('house', o => { o.inside?.(s); o.near?.(q.x, q.z); o.update?.(dt, e, night); }); guard('garden', o => { o.inside?.(s); o.update?.(dt, e, night); }); 
     if (shown) guard('inn', o => o.update?.(dt, e, night)); guard('crowd', o => { if (o.group) o.group.visible = wants < 34; o.update?.(dt, me, e, night); }); guard('play', o => o.update?.(dt, night));
   }

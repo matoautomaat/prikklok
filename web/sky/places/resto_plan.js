@@ -49,6 +49,7 @@ export const BAR = { box: [-10.6, -4.4, -9.9, -0.2], h: 1.12, behind: [-11.5, -4
 export const THINGS = { // where the special things stand: [x, z, yaw]
   warrior: [-4.35, 8.05, 2.3], hero: [-4.35, 0.6, -1.57], trolley: [-9.85, 1.62, 1.57], buffet: [-4.65, 0.25, -1.57], wardrobe: [-3.95, -4.6, 0], menutable: [-4.55, -1.0, 0], bell: [-10.2, -0.55, 1.57],
 };
+export const COOLERS = [[-1.5, -2.95], [-1.5, -5.37], [-2.55, 2.68], [-7.35, 8.6], [-11.9, 7.26], [-9.45, -4.95], [-10.1, 2.52]]; // brass wine coolers [x, z], out of the walkways: between chairs, at a table end or against a wall
 export const BUFFET = { box: [-5.05, -0.85, -4.25, 1.55], h: 0.82, pans: 4 }; // along the east wall of the bar room, under the hero: you stand west of it (x -5.6) and look east
 // tables: id, room, x, z, turn (radians; 0 = the long side along x), kind. small 0.8 x 0.8 (2 chairs), four 1.3 x 0.8, long 2.6 x 0.8 (8), round diameter 1.6 (8, turning plate), round4 diameter 1.2 (4 armchairs)
 export const TABLES = [

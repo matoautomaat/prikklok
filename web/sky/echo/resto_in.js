@@ -5,12 +5,13 @@
 //   inn.show(on)                       the rooms are there or not
 //   inn.food(seat, kind | null, left)  what stands before that chair: noodles curry rice babi scampi dumplings soup duck rolls drink; left 1..0: how
 //                                      much is still on the plate; null: a clean place with a folded napkin. seat: an id, or a seat of the terrace itself
+//   inn.bow(), inn.glow()              the clay warrior bows once; the lamps swell up and stay warm for a minute
 //   inn.seats, inn.solids, inn.lights  plain data, inn.dispose()
 // Shapes and sheet: art/sky/resto_in.py. The light is baked there, for windows and lamps apart; here it becomes day or evening. Walls are
 // one-sided, so from outside you look in. The floors shine: the shader looks where the mirrored line of sight goes, to a window or to a lamp.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
-import { TABLES, KINDS, SEATS, TABLE_H, FLOOR, BAR, BUFFET, THINGS, WALL_W, DOORS, WINDOWS, INNER, ROOMS } from '../places/resto_plan.js';
+import { TABLES, KINDS, SEATS, COOLERS, TABLE_H, FLOOR, BAR, BUFFET, THINGS, WALL_W, DOORS, WINDOWS, INNER, ROOMS } from '../places/resto_plan.js';
 
 export const FOODS = ['noodles', 'curry', 'rice', 'babi', 'scampi', 'dumplings', 'soup', 'duck', 'rolls', 'drink'];
 const mid = (b, y, h) => ({ kind: 'box', x: (b[0] + b[2]) / 2, z: (b[1] + b[3]) / 2, hx: (b[2] - b[0]) / 2, hz: (b[3] - b[1]) / 2, y, h });
@@ -23,7 +24,7 @@ export const SOLIDS = [
   mid(BUFFET.box, FLOOR + BUFFET.h, BUFFET.h), { kind: 'box', x: THINGS.trolley[0], z: THINGS.trolley[1], hx: 0.42, hz: 0.64, y: FLOOR + 1.35, h: 1.35 },
   { kind: 'cyl', x: THINGS.warrior[0], z: THINGS.warrior[1], r: 0.3, y: FLOOR + 1.85, h: 1.85 }, { kind: 'cyl', x: THINGS.menutable[0], z: THINGS.menutable[1], r: 0.28, y: FLOOR + 0.76, h: 0.76 }, { kind: 'cyl', x: THINGS.wardrobe[0], z: THINGS.wardrobe[1], r: 0.15, y: FLOOR + 1.7, h: 1.7 },
   mid([-0.36, -8.1, 0.1, -0.48], 1.0, 1), mid([-0.36, 2.48, 0.1, 8.7], 1.0, 1), // the wide sills
-  ...[[-2.12, -2.98], [-2.15, -6.45], [-2.2, 4.55], [-2.15, 6.6], [-7.35, 7.7], [-6.95, 5.0], [-9.45, -4.85], [-10.05, 4.0]].map(([x, z]) => ({ kind: 'cyl', name: 'cooler', x, z, r: 0.14, y: FLOOR + 0.88, h: 0.88 })), // brass wine coolers
+  ...COOLERS.map(([x, z]) => ({ kind: 'cyl', name: 'cooler', x, z, r: 0.14, y: FLOOR + 0.88, h: 0.88 })),
 ];
 // lamps that light people up in the evening
 export const LIGHTS = [[-7.1, 2.4, -2.5, 1.6], [-7.1, 2.4, 1.9, 1.6], [-1, 1.8, -1.75, 0.8], [-1, 1.8, -4.15, 0.8], [-1, 1.8, -6.6, 0.8], [-1, 1.8, 3.5, 0.8], [-1, 1.8, 5.52, 0.8], [-1, 1.8, 7.54, 0.8], [-6.2, 1.8, 8.45, 0.8], [-8.5, 1.8, 8.45, 0.8], [-11.9, 1.8, 5.8, 0.8], [-2.1, 2.6, 1, 1]].map(([x, y, z, power]) => ({ x, y, z, power }));
@@ -35,7 +36,8 @@ void main() { vec4 p = vec4(position, 1.0); vec3 n = normal; vL = aL; vU = uv;
   #ifdef USE_INSTANCING
     p = instanceMatrix * p; n = mat3(instanceMatrix) * n; vL.gb *= instanceColor.gb;
   #endif
-  p = modelMatrix * p; vW = p.xyz; vN = normalize(mat3(modelMatrix) * n); vS = (uSite * p).xyz; gl_Position = projectionMatrix * viewMatrix * p; }`.replace('void main', 'uniform mat4 uSite;\nvoid main');
+  if (uBow > 0.001) { float k = length(modelMatrix[0].xyz); vec3 q = p.xyz * k; vec2 d = q.xz - uHero.xy; if (dot(d, d) < 0.17) { vec2 to = vec2(sin(uHero.z), cos(uHero.z)); float a = uBow * 0.75 * smoothstep(0.95, 1.3, q.y), f = dot(d, to), y = q.y - 1.05; d += to * (f * cos(a) + y * sin(a) - f); p.xyz = vec3(uHero.x + d.x, 1.05 + y * cos(a) - f * sin(a), uHero.y + d.y) / k; } } // the clay warrior bends at his belt
+  p = modelMatrix * p; vW = p.xyz; vN = normalize(mat3(modelMatrix) * n); vS = (uSite * p).xyz; gl_Position = projectionMatrix * viewMatrix * p; }`.replace('void main', 'uniform mat4 uSite; uniform float uBow; uniform vec3 uHero;\nvoid main');
 const FRAG = pars => `${pars}
 uniform sampler2D map; uniform vec3 uAmb, uDay, uLamp, uWin, uBulb; uniform vec2 uGlow; uniform vec4 uLight; uniform vec4 uRegL, uRegM; uniform mat4 uSite;
 varying vec4 vL; varying vec2 vU; varying vec3 vW, vN, vS;
@@ -86,7 +88,7 @@ async function shapes(look) {
 export async function createRestoIn({ w, look, garden = null }) {
   const { geo, map, info } = await shapes(look), group = new THREE.Group(), own = [], low = look.tier === 'low'; group.name = 'resto_in';
   const [SW, SH] = info.size, reg = r => new THREE.Vector4(r[0] / SW, r[1] / SH, (r[2] - r[0]) / SW, (r[3] - r[1]) / SH), v3 = () => ({ value: new THREE.Vector3() });
-  const U = { map: { value: map }, uAmb: v3(), uDay: v3(), uLamp: v3(), uWin: v3(), uBulb: v3(), uGlow: { value: new THREE.Vector2() }, uSite: { value: new THREE.Matrix4() }, uLight: { value: new THREE.Vector4(...info.light) }, uRegL: { value: reg(info.regions.light) }, uRegM: { value: reg(info.regions.marble) } };
+  const U = { map: { value: map }, uAmb: v3(), uDay: v3(), uLamp: v3(), uWin: v3(), uBulb: v3(), uGlow: { value: new THREE.Vector2() }, uBow: { value: 0 }, uHero: { value: new THREE.Vector3(...THINGS.warrior) }, uSite: { value: new THREE.Matrix4() }, uLight: { value: new THREE.Vector4(...info.light) }, uRegL: { value: reg(info.regions.light) }, uRegM: { value: reg(info.regions.marble) } };
   const mat = (name, defines = {}, more = {}) => { const m = new THREE.ShaderMaterial({ name: 'resto:' + name, vertexShader: VERT, fragmentShader: FRAG(look.glsl.pars), uniforms: { ...look.glsl.uniforms, ...U }, defines, ...more }); own.push(m); return m; };
   const wall = mat('room'), ground = mat('floor', { FLOOR: 1 }), glass = mat('glass', { GLASS: 1 }, { transparent: true, depthWrite: false }), dish = mat('dish'); ground.userData.whole = true;
   const BIG = 4 / 8192, SMALL = 0.25 / 8192, add = (n, m, k = BIG) => { const o = new THREE.Mesh(geo[n], m); o.name = n; o.scale.setScalar(k); o.matrixAutoUpdate = false; o.updateMatrix(); group.add(o); return o; };
@@ -123,14 +125,17 @@ export async function createRestoIn({ w, look, garden = null }) {
   }
 
   // ------------------------------------------------------------ day and evening
-  let on = true, lit = -1; const mix = (o, a, b, k) => o.value.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
+  let on = true, lit = -1, bowT = 0, glowT = 0, swell = 0; const mix = (o, a, b, k) => o.value.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
   function update(dt, cam, night = 0) {
-    if (!on) return; if (stale) lay(); if (Math.abs(night - lit) > 0.004) { lit = night; mix(U.uAmb, [0.47, 0.46, 0.46], [0.15, 0.13, 0.15], night); mix(U.uDay, [0.88, 0.86, 0.80], [0.03, 0.04, 0.09], night); mix(U.uLamp, [0.40, 0.31, 0.19], [1.02, 0.74, 0.44], night); mix(U.uWin, [1.5, 1.6, 1.7], [0.05, 0.08, 0.16], night); mix(U.uBulb, [0.7, 0.52, 0.28], [1.7, 1.15, 0.55], night); U.uGlow.value.set(0.75 + 0.75 * night, 0.7 + 0.8 * night); }
+    if (!on) return; if (stale) lay(); if (bowT > 0) { bowT = Math.max(0, bowT - dt); U.uBow.value = Math.sin(Math.PI * bowT / 3.2) ** 0.8; }
+    const s = glowT > 0 ? Math.min(1, (60 - glowT) / 2, glowT / 6) : 0; glowT = Math.max(0, glowT - dt);
+    if (Math.abs(night - lit) > 0.004 || Math.abs(s - swell) > 0.01) { lit = night; swell = s; mix(U.uAmb, [0.50, 0.49, 0.48], [0.15, 0.13, 0.15], night); mix(U.uDay, [0.88, 0.86, 0.80], [0.03, 0.04, 0.09], night); mix(U.uLamp, [0.54, 0.43, 0.27], [1.02, 0.74, 0.44], night); mix(U.uWin, [1.5, 1.6, 1.7], [0.05, 0.08, 0.16], night); mix(U.uBulb, [0.7, 0.52, 0.28], [1.7, 1.15, 0.55], night); U.uGlow.value.set(0.75 + 0.75 * night, 0.7 + 0.8 * night).multiplyScalar(1 + 0.5 * s); U.uLamp.value.multiplyScalar(1 + 0.7 * s); U.uBulb.value.multiplyScalar(1 + s); }
     group.updateWorldMatrix(true, false); U.uSite.value.copy(group.matrixWorld).invert();
   }
   update(0, w?.camera, look.U?.night?.value || 0);
   return {
     group, update, food, seats: SEATS, solids: SOLIDS, lights: LIGHTS, kinds: FOODS, get served() { return served; },
+    bow() { if (!bowT) bowT = 3.2; }, glow() { glowT = glowT > 0 ? Math.max(glowT, 58) : 60; },
     show(v) { on = !!v; group.visible = on; if (on) lit = -1; },
     dispose() { group.removeFromParent(); for (const n in geo) geo[n].dispose(); table.geometry.dispose(); for (const o of own) o.dispose(); map.dispose(); spots.clear(); served.clear(); },
   };

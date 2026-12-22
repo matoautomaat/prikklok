@@ -84,7 +84,7 @@ def tube(p, pts, rad, seg, r, a=0., s=(0, 1), cap=False):        # along points;
 DADO, TH = F+.95, .08
 def wall(p, x0, z0, x1, z1, holes=(), kind='wall', dado=True, y0=F, y1=C, rail=True, step=.95):
     """holes: [from, to, bottom, top] in metres along x or z of the site"""
-    d = A3(x1-x0, 0, z1-z0); L = np.linalg.norm(d); d /= L; n = A3(-d[2], 0, d[0]); ax = 0 if abs(d[0]) > abs(d[2]) else 2; base = x0 if ax == 0 else z0; sg = np.sign(d[ax]); H = [(min((a-base)*sg, (b-base)*sg)/abs(d[ax]), max((a-base)*sg, (b-base)*sg)/abs(d[ax]), lo, hi) for a, b, lo, hi in holes]
+    d = A3(x1-x0, 0, z1-z0); L = np.linalg.norm(d); d /= L; n = A3(-d[2], 0, d[0]); ax = 0 if abs(d[0]) > abs(d[2])-1e-6 else 2; base = x0 if ax == 0 else z0; sg = np.sign(d[ax]); H = [(min((a-base)*sg, (b-base)*sg)/abs(d[ax]), max((a-base)*sg, (b-base)*sg)/abs(d[ax]), lo, hi) for a, b, lo, hi in holes]
     cut = {0., L}; [cut.update((max(0, a), min(L, b))) for a, b, _, _ in H]; cut = sorted(c for c in cut if -1e-6 <= c <= L+1e-6); xs = []
     for a, b in zip(cut[:-1], cut[1:]):
         if b-a > 1e-4: xs += list(np.linspace(a, b, max(1, int(np.ceil((b-a)/step-.3)))+1)[:-1])
@@ -219,7 +219,7 @@ lathe(fB, [(.03, TOP+.034), (.075, TOP+.06), (.085, TOP+.10), (.04, TOP+.15), (.
 def cooler(p, x, z):                                            # brass wine cooler on its stand
     lathe(p, [(.15, F), (.14, F+.03), (.03, F+.08), (.026, F+.34), (.034, F+.42), (.024, F+.60), (.092, F+.64), (.112, F+.86), (.126, F+.872), (.10, F+.70)], 9, (x, 0, z), 'brass', shiny(1))
     for s in (-1, 1): tube(p, [(x+s*.10, F+.73, z), (x+s*.155, F+.77, z), (x+s*.112, F+.83, z)], .009, 3, 'brass', shiny(1))
-for p, x, z in ((fN, -2.12, -2.98), (fN, -2.15, -6.45), (fS, -2.2, 4.55), (fS, -2.15, 6.6), (fV, -7.35, 7.7), (fV, -6.95, 5.0), (fB, -9.45, -4.85), (fB, -10.05, 4.0)): cooler(p, x, z)
+for x, z in P['COOLERS']: cooler((fN if z < 0 else fS) if x > MX else fV if z > vz0 else fB, x, z)
 
 # ------------------------------------------------------------------ lamps
 LAMPS = []                                                       # what gives light in the evening: x, y, z, how much
