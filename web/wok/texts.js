@@ -228,6 +228,7 @@ const S = {
   yourTime: ['Jouw tijd', '你的成绩'],
   dnf: ['Niet gehaald', '未完成'],
   notHome: ['De top niet gehaald', '没能登顶'],
+  watched: ['Je keek mee', '你在观战'],
   again: ['Nog een keer', '再来一局'],
   menu: ['Menu', '菜单'],
   rematch: ['Revanche', '再战'],

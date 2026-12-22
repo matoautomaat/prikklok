@@ -246,7 +246,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   }
 
   // ------------------------------------------------------------ every frame
-  const cam = { yaw: Math.PI, pitch: 0.3, x: 0, y: 2, z: 0, floor: 0, manual: 0, rush: 24 };
+  const cam = { yaw: Math.PI, pitch: 0.3, x: 0, y: 2, z: 0, floor: 0, manual: 0 };
   const now = { x: 0, y: 0, z: 0 }, fogC = new THREE.Color(), sunC = new THREE.Color(), ambC = new THREE.Color(), ball = {};
   let frame = 0, realT = 0, hurt = 0;
 
@@ -305,10 +305,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     // the height of the floor, not of the feet: a jump leaves the picture still
     if (p.ground || p.y < cam.floor) cam.floor = p.y; else cam.floor = Math.max(cam.floor, p.y - 2.4);
     if (snap) { cam.x = p.x; cam.y = p.y; cam.z = p.z; cam.floor = p.y; }
-    // back at a landing after a fall: an even glide, not a jerk
-    const mx = (p.x - cam.x) * ease(7, dt), mz = (p.z - cam.z) * ease(10, dt), away = Math.hypot(p.x - cam.x, p.z - cam.z);
-    cam.rush = away > 4 ? Math.min(60, cam.rush + 150 * dt) : Math.max(24, cam.rush - 150 * dt); const k = Math.min(1, cam.rush * dt / (Math.hypot(mx, mz) || 1));
-    cam.x += mx * k; cam.z += mz * k; cam.y += (cam.floor - cam.y) * ease(cam.y - cam.floor > 3 ? 7 : 4.5, dt);
+    cam.x += (p.x - cam.x) * ease(7, dt); cam.z += (p.z - cam.z) * ease(10, dt); cam.y += (cam.floor - cam.y) * ease(cam.y - cam.floor > 3 ? 7 : 4.5, dt);
     now.x = cam.x; now.y = cam.y; now.z = cam.z;
     const dist = portrait ? 10.5 : 9, cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), bx = -Math.sin(cam.yaw), bz = -Math.cos(cam.yaw), hy = cam.y + 1.5;
     camera.position.set(cam.x + bx * cp * dist, hy + sp * dist, cam.z + bz * cp * dist);

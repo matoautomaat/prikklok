@@ -534,7 +534,7 @@ export function createUI(root, { t, profile, on = {} }) {
   }
 
   // ------------------------------------------------------------ the result
-  function result({ mode = 'race', time = null, best = null, isBest = false, place = null, rows = [], reward = null, coins = null, canRematch = false, votes = null, stars: won = null } = {}) {
+  function result({ mode = 'race', time = null, best = null, isBest = false, place = null, rows = [], reward = null, coins = null, canRematch = false, votes = null, stars: won = null, watched = false } = {}) {
     clearPops(); hudL.hidden = true; root.classList.remove('is-racing');
     const solo = rows.length < 2, o = t.ord(place || 1), away = place == null && !solo;
     const parts = reward?.parts || [];
@@ -542,7 +542,7 @@ export function createUI(root, { t, profile, on = {} }) {
       h('div.wk-res', null,
         h('div.wk-res-head', null,
           !solo && !away ? h('div.wk-res-p', { 'data-p': Math.min(4, place) }, h('small', null, o[0]), h('b', null, o[1]), h('sup', null, o[2])) : h('div.wk-res-ico', null, ico(away ? 'hat' : 'clock')),
-          h('div.wk-res-t', null, h('small', null, away ? '' : t('yourTime')), h('b', null, away ? t('notHome') : t.time(time)), isBest ? h('span.wk-stamp', null, ico('star'), t('banner.best')) : best != null && h('span.wk-res-b', null, `${t('best')} ${t.time(best)}`)),
+          h('div.wk-res-t', null, h('small', null, away ? '' : t('yourTime')), h('b', null, watched ? t('watched') : away ? t('notHome') : t.time(time)), isBest ? h('span.wk-stamp', null, ico('star'), t('banner.best')) : best != null && h('span.wk-res-b', null, `${t('best')} ${t.time(best)}`)),
           won && !away && h('div.wk-res-s', null, stars(won.n, 'is-big'), won.next && h('small', null, t('nextStar', { time: t.time(won.next).replace(/[.,]\d+$/, '') })))),
         !solo && h('ol.wk-rows.wk-scroll', null, rows.map((q, i) => h('li', { class: q.me ? 'is-me' : '', css: `--i:${i}` }, h('i', null, q.dnf ? '–' : q.place), h('b', null, q.name), h('span', null, q.dnf ? t('dnf') : t.time(q.time))))),
         reward && h('div.wk-earn', { role: 'status', 'aria-label': `${t('earned')}: ${reward.total}` }, h('ul', null, parts.map(q => h('li', null, h('span', null, t('reward.' + q.key)), h('b', null, '+' + q.n)))), h('div.wk-earn-t', null, ico('coin'), h('b', null, '+' + reward.total), coins != null && h('small', null, coins))),

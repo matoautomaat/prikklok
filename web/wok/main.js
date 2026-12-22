@@ -125,9 +125,10 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     });
     if (ghost) { const c = world.chefs.make('ghost', myLook(), { shadow: false }); for (const m of c.mats.values()) { m.transparent = true; m.opacity = 0.32; m.depthWrite = false; } }
     const mine = runners.find(p => p.id === 'me' || p.me) || Object.assign(newRunner('nobody'), { done: 1, remote: true, r: {} });
-    G = { opt, W, me: mine, watch: watch ? runners[0] : mine, ghost, rec: [], net: online, count: 4, zone: -1, hudT: 0, step: 0, over: 0, snap: true, passed: 0, final: false };
+    const seen = watch ? runners.find(p => !p.left) || runners[0] : mine;
+    G = { opt, W, me: mine, watch: seen, ghost, rec: [], net: online, count: 4, zone: -1, hudT: 0, step: 0, over: 0, snap: true, passed: 0, final: false };
     mode = 'race'; paused = false; acc = 0; last = 0;
-    ui.hud(true); if (watch) ui.spectate({ name: runners[0].name }); else input.attach(); audio.music('race'); audio.zone(0); world.podium(false);
+    ui.hud(true); if (watch) ui.spectate({ name: seen.name }); else input.attach(); audio.music('race'); audio.zone(0); world.podium(false);
     G.hint = !set.tutorialDone && !watch; ui.hint?.(G.hint); // the first race: what the keys or buttons do, in small words next to them
   }
 
@@ -164,7 +165,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
         case 'hit': audio.play('hit', o); audio.play('yelp', { ...o, vol: o.vol * 0.8, pitch: 0.85 + (e.id.length * 7 + e.id.charCodeAt(e.id.length - 1)) % 5 * 0.1 }); if (!far) fx.hit(e.x, e.y + 0.8, e.z); if (isMe) { world.hurt(); ui.hurt(); vibrate(40); } break;
         case 'splash': audio.play('splash', o); if (!far) fx.splash(e.x, e.y, e.z, world.splashColors[e.zone] || world.splashColors[3]); if (isMe) vibrate(30); break;
         case 'swept': audio.play('swept', o); if (!far) fx.dust(e.x, e.y + 0.3, e.z, 14, ['#FFFFFF', '#D8C7A8']); break;
-        case 'respawn': if (isMe) { audio.play('respawn'); } if (!far) fx.sparkle(e.x, e.y + 0.6, e.z, ['#BFF7DD', '#FFFFFF'], 12); break;
+        case 'respawn': if (isMe) { audio.play('respawn'); if (Math.hypot(p.x - world.cam.x, p.z - world.cam.z) > 6) G.snap = true; } if (!far) fx.sparkle(e.x, e.y + 0.6, e.z, ['#BFF7DD', '#FFFFFF'], 12); break;
         case 'check': if (isMe && G.me === p) { audio.play('check'); for (; G.passed < e.cp;) world.passed(++G.passed); fx.sparkle(e.x, e.y + 0.6, e.z, ['#8FF0C4', '#FFFFFF'], 14); } break;
         case 'coin': audio.play('coin'); fx.sparkle(e.x, e.y + 1, e.z); break;
         case 'pick': audio.play('pick', o); if (!far) fx.sparkle(e.x, e.y + 1, e.z, ['#FF8A5C', '#FFE27A'], 12); break;
@@ -209,7 +210,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
       { // whoever runs between the camera and you becomes see-through
         const w = watch.d || watch, dx = w.x - cam.x, dy = w.y + 0.8 - cam.y, dz = w.z - cam.z, l2 = dx * dx + dy * dy + dz * dz, u = ((x - cam.x) * dx + (y + 0.8 - cam.y) * dy + (z - cam.z) * dz) / l2;
         const inWay = q !== watch && u > 0.1 && u < 0.97 && Math.hypot(x - cam.x - dx * u, y + 0.8 - cam.y - dy * u, z - cam.z - dz * u) < 0.8, was = c.veil || 0;
-        c.veil = Math.max(0, Math.min(1, was + (inWay ? dt : -dt) * 6)); if (c.veil !== was && q.id !== 'ghost') for (const m of c.mats.values()) { m.opacity = 1 - 0.75 * c.veil; if (m.transparent !== c.veil > 0) { m.transparent = c.veil > 0; m.needsUpdate = true; } }
+        c.veil = Math.max(0, Math.min(1, was + (inWay ? dt : -dt) * 9)); if (c.veil !== was && q.id !== 'ghost') for (const m of c.mats.values()) { m.opacity = 1 - 0.9 * c.veil; if (m.transparent !== c.veil > 0) { m.transparent = c.veil > 0; m.needsUpdate = true; } }
       }
       if (c.label) { const k = Math.min(2, 0.3 + far * 0.042); c.label.visible = far > 2.7 && far < 46; c.label.scale.set(2.4 * k, 0.6 * k, 1); c.label.position.y = 1.95 + k * 0.3; }
       // steps, trails, shields
@@ -244,7 +245,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     if (zone !== G.zone && W.clock > 0 && watch.ground && watch.dead <= 0) { const k = C.checkpoints[watch.cp].zone; if (k !== G.zone) { G.zone = k; audio.zone(k); if (k === 5 && !G.final) { G.final = true; audio.music('final'); } } }
     if ((G.hudT -= dt) <= 0) {
       G.hudT = 0.1; const ord = W.order();
-      ui.hudUpdate({ place: ord.indexOf(watch) + 1, total: ord.length, time: Math.max(0, p.done || W.clock), zone: Math.max(0, G.zone), power: p.power, active: { chili: p.chili, shield: p.shield, sticky: p.sticky }, coins: p.coins, finished: !!watch.done, left: hurry(), top: Math.max(0, Math.round((C.length - C.progress(watch)))),
+      ui.hudUpdate({ place: ord.indexOf(watch) + 1, total: ord.length, time: Math.max(0, (!p.remote && p.done) || W.clock + (p.penalty || 0)), zone: Math.max(0, G.zone), power: p.power, active: { chili: p.chili, shield: p.shield, sticky: p.sticky }, coins: p.coins, finished: !!watch.done, left: hurry(), top: Math.max(0, Math.round((C.length - C.progress(watch)))),
         progress: ord.map(q => ({ id: q.id, s: Math.max(0, Math.min(1, q.done ? 1 : C.progress(q) / C.length)), me: q === p, color: q.color })), best: G.opt?.mode === 'trial' ? profile.bestOf(G.opt.level) : null });
     }
     if (G.hint && W.clock > 12) { G.hint = false; ui.hint?.(false); }
@@ -252,7 +253,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     if (G.over && !G.podium && !paused) {
       G.over += dt;
       if (!G.net && G.over > (W.runners.length > 1 ? 4.2 : 2.4)) endRace();
-      if (G.net && G.over > 3 && G.watch === p && W.runners.some(q => !q.done)) spectate(1);
+      if (G.net && G.over > 3 && G.watch === p && W.runners.some(q => !q.done && !q.left)) spectate(1);
     }
   }
 
@@ -295,14 +296,16 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     }
     const ord = W.order();
     rows ||= ord.map((q, i) => ({ id: q.id, place: i + 1, name: q === p ? nameOf : q.name, time: q.done || null, me: q === p, dnf: !q.done }));
-    const mine = rows.find(r => r.me) || { place: null }, time = p.done || null;
+    const mine = rows.find(r => r.me) || { place: null }, raced = !p.remote, time = (raced && p.done) || null; // whoever only watched earns nothing
     let best = null, isBest = false;
     if (time && opt && opt.mode !== 'race') { const r = profile.record({ level: opt.level, seed: opt.seed, daily: opt.mode === 'daily', time }); best = r.best; isBest = r.isBest; if (isBest && opt.mode === 'trial') profile.setGhost('l' + opt.level, writeGhost()); }
     else if (time && opt && opt.mode === 'race') best = null;
-    const S = profile.addStars(W.level, time, starTimes(W.level, W.C)), total = rows.length, rw = reward({ place: time ? mine.place : null, total, coins: p.coins, level: W.level, best: isBest, stars: S.fresh });
-    if (opt?.mode === 'race') profile.addForm(W.level, time ? mine.place : null, total);
-    profile.addCoins(rw.total); profile.addRace(total > 1 && mine.place === 1);
-    if (!set.tutorialDone) profile.setSettings({ tutorialDone: true });
+    const S = raced ? profile.addStars(W.level, time, starTimes(W.level, W.C)) : null, total = rows.length, rw = raced && reward({ place: time ? mine.place : null, total, coins: p.coins, level: W.level, best: isBest, stars: S.fresh });
+    if (raced) {
+      if (opt?.mode === 'race') profile.addForm(W.level, time ? mine.place : null, total);
+      profile.addCoins(rw.total); profile.addRace(total > 1 && mine.place === 1);
+      if (!set.tutorialDone) profile.setSettings({ tutorialDone: true });
+    }
     ui.hint?.(false); input.detach(); ui.hud(false); mode = 'result';
     // on the podium
     const f = W.C.finish, spots = [[0, 1.5], [-2.7, 1.0], [2.7, 0.65]];
@@ -315,7 +318,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
       Object.assign(q.r, { x: q.x, y: q.y, z: q.z, yaw: q.yaw }); q.act = total === 1 ? 'dance1' : k === 0 ? 'dance1' : k === 1 ? 'dance2' : k === 2 ? 'cheer' : k % 3 === 0 ? 'wave' : k % 3 === 1 ? 'laugh' : 'sad'; if (q === p && k < 3) q.act = profile.equipped.dance;
     });
     audio.music(total === 1 || (mine.place && mine.place <= 3) ? 'win' : 'lose'); audio.play('confetti'); audio.play('crowd_cheer');
-    ui.spectate(null); G.shown = { mode: G.net ? 'rooms' : opt.mode, level: W.level, time, best, isBest, place: time ? mine.place : null, rows, reward: rw, coins: profile.coins, canRematch: G.net, votes: null, stars: S }; ui.result(G.shown);
+    ui.spectate(null); G.shown = { mode: G.net ? 'rooms' : opt.mode, level: W.level, time, best, isBest, place: time ? mine.place : null, rows, reward: rw || null, coins: profile.coins, canRematch: G.net, votes: null, stars: S, watched: !raced }; ui.result(G.shown);
   }
   function podiumView(dt) {
     const f = G.W.C.finish, P = G.podium, land = world.camera.aspect > 1.1; P.t += dt;
@@ -332,7 +335,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     ui.pause({ mode: G.net ? 'rooms' : G.opt.mode, online: G.net });
   }
   function resume() { if (!G) return; paused = false; last = 0; if (!G.me.done) input.attach(); }
-  function spectate(d) { const l = G.W.runners.filter(q => (!q.done && !q.left) || q === G.watch); if (!l.length) return; G.watch = l[(l.indexOf(G.watch) + d + l.length) % l.length]; G.snap = true; ui.spectate({ name: G.watch.name || nameOf }); }
+  function spectate(d) { const l = G.W.runners.filter(q => !q.left && (!q.done || q === G.watch)); if (!l.length) return; G.watch = l[(l.indexOf(G.watch) + d + l.length) % l.length]; G.snap = true; ui.spectate({ name: G.watch.name || nameOf }); }
 
   // ------------------------------------------------------------ together
   let stopList = null, inRoom = false, players = [], late = null; // late: the race that was already running when you came in
@@ -386,12 +389,13 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     if (closed) return;
     if (!inRoom) { late = info; return; }
     const host = net.room.isHost;
+    const away = info.watch || !!players.find(p => p.me)?.gone; // came in later, or came back: you watch along
     const rs = info.order.map(id => {
-      const b = info.bots.find(q => q.id === id), q = b || players.find(p => String(p.id) === String(id)), mine = !b && String(id) === netId;
+      const b = info.bots.find(q => q.id === id), q = b || players.find(p => String(p.id) === String(id)), me = !b && String(id) === netId, mine = me && !away;
       const p = newRunner(String(id), { name: mine ? nameOf : q?.name || '?', look: q?.look || null, bot: b && host ? { skill: b.skill } : null });
-      p.me = mine; p.remote = !mine && !(b && host); p.isBot = !!b; p.skill = b?.skill; return p;
+      p.me = mine; p.remote = !mine && !(b && host); p.isBot = !!b; p.skill = b?.skill; if (me && away) { p.left = true; p.y = -90; } return p;
     });
-    mode = 'race'; begin({ opt: { mode: 'rooms', level: info.level, seed: info.seed }, runners: rs, seed: info.seed, level: info.level, online: true, watch: info.watch });
+    mode = 'race'; begin({ opt: { mode: 'rooms', level: info.level, seed: info.seed }, runners: rs, seed: info.seed, level: info.level, online: true, watch: away });
   }
   // who walked out of a race disappears in a puff of flour
   function leavers() {
