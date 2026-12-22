@@ -5,3 +5,4 @@
 - `node walk.mjs` = seats against tables and SOLIDS, and the walkable map.
 - API: food(seat, kind|null, left), bow(), glow(), show, update, seats, solids, lights, dispose.
 - s1..s5.jpg = the photos in sheets; pano.jpg = panoramas with degrees.
+- Open: slit in chair f1.2 comes from the see-through hole (world.js), not from the mesh; flare on the east sill just after arrival in `front`, cause not found (resto_in.js limits its own light to 1.6). `flare.sh <tag>` counts blown-out pixels.

@@ -22,3 +22,5 @@ When all five porcelain spoons are found alive.js calls, if they exist, `inn.bow
 - (PLACE) resto_in.pack is 467 kB: limit 450. And 63k triangles: please about 45k (light chairs/dishes far away). You are culled per mesh by its box now, so a mesh per room helps (you have that already).
 
 - 23:55 FROM THE OWNER: no Higgsfield, no credits, for anything, without their yes. No voices or talking sounds anywhere any more (resto_sound.js: taken out, never put back).
+
+- 23:56 FROM THE LEAD, IMPORTANT: round two of the restaurant has started in another folder with a new plan (rooms 1.25 times bigger, ceiling 3.6, lens stays in the room, no more holes in walls or chairs). So stop polishing: finish what you have open right now, leave every file working, run your tests once, write the last lines in your NOTES.md and hand over within about 8 minutes. Do not start on the hole/dissolve effect or on speed any more: round two does that.
