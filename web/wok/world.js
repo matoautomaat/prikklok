@@ -91,6 +91,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   function resize() { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (w === W0 && h === H0) return; W0 = w; H0 = h; camera.aspect = w / h; camera.updateProjectionMatrix(); setup(); }
 
   // Too slow: fewer pixels first, that costs the least. False when there is nothing left to give.
+  function sharper() { if (sharp === 1) return; sharp = 1; if (composer) setup(); else renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.dpr)); }
   function lighter(steps = 1) { if (sharp <= 0.6) return false; sharp = Math.max(0.6, sharp - 0.13 * steps); if (composer) setup(); else renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, Q.dpr) * sharp); return true; }
 
   // ------------------------------------------------------------ helpers
@@ -328,7 +329,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     scene, camera, renderer, assets: A, fx, chefs, cam, build, clear, update, follow, view, shadows, render, resize, splashColors: SPLASH,
     get course() { return C; }, get parts() { return S; },
     setQuality(q) { if (QUALITY[q] && QUALITY[q] !== Q) { Q = QUALITY[q]; setup(); } },
-    hurt() { hurt = 0.6; }, lighter,
+    hurt() { hurt = 0.6; }, lighter, sharper,
     passed(i) { if (S?.rings) { S.rings.setColorAt(i, sunC.set('#3BE0A0')); S.rings.instanceColor.needsUpdate = true; } },
     gong() { if (S) S.gongT = 0; }, podium(v) { if (S?.podium) S.podium.visible = v; },
     dispose() { clear(); chefs.clear(); fx.dispose(); A.dispose(); composer?.dispose(); for (const m of Object.values(D)) { m.map?.dispose(); m.dispose(); } liquid.dispose(); sky.geometry.dispose(); sky.material.dispose(); scene.environment?.dispose(); renderer.dispose(); renderer.forceContextLoss?.(); },

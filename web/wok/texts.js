@@ -237,6 +237,9 @@ const S = {
   'reward.coins': ['Onderweg geraapt', '路上捡的'],
   'reward.heat': ['Pittig', '辣度'],
   'reward.best': ['Nieuw record', '新纪录'],
+  'reward.stars': ['Nieuwe ster', '新星星'],
+  nextStar: ['Nog een ster: {time}', '再得一星：{time}'],
+  stars: ['{n} van 3 sterren', '{n}/3 颗星'],
 };
 
 export function texts(lang) {

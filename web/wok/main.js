@@ -7,7 +7,8 @@ import { dailySeed } from './course.js';
 import { lookFromAvatar } from './chefs.js';
 import { createUI } from './ui.js';
 import { createInput } from './input.js';
-import { createProfile, CATALOG, reward } from './profile.js';
+import { createProfile, CATALOG, reward, starTimes } from './profile.js';
+import { deviceTier, lowerTier } from './device.js';
 import { texts } from './texts.js';
 import { createAudio } from './audio.js';
 import { createNet } from './net.js';
@@ -38,7 +39,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
   audio.set({ sfx: set.sfx, music: set.music });
   let closed = false, world = null, raf = 0, last = 0, acc = 0;
   let G = null; // the race being played
-  let mode = 'load', paused = false, spin = 0, preview = null, slow = 0, frames = 0, auto = 'medium';
+  let mode = 'load', paused = false, spin = 0, preview = null, slow = 0, frames = 0, before = 0, auto = 'medium';
   let net = null;
   const myLook = () => ({ ...lookFromAvatar(me.avatar, avatarColors), ...profile.look() });
   const nameOf = (me.name || '').trim().split(/\s+/)[0]; // colleagues see a first name
@@ -68,7 +69,8 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
   // ------------------------------------------------------------ loading
   ui.loading(0);
   const touch = matchMedia('(pointer: coarse)').matches;
-  auto = touch ? 'low' : 'medium'; // the richest picture is only for who asks for it in the settings
+  await new Promise(r => setTimeout(r, 30)); // let the loading screen appear first
+  auto = deviceTier(touch); // measured: a good computer gets the rich picture, a phone the light one
   try {
     world = await createWorld(canvas, { quality: set.quality === 'auto' ? auto : set.quality, onProgress: v => ui.loading(v * 0.95) });
   } catch (e) {
@@ -93,7 +95,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     G = null; mode = 'menu'; paused = false; preview = null; spin = 0; input.detach(); setStage(); dressMe();
     audio.music('menu'); audio.zone(0);
     ui.hud(false);
-    ui.menu({ name: nameOf, coins: profile.coins, best: [1, 2, 3].map(l => profile.bestOf(l)), dailyBest: profile.bestDaily(dailySeed()), online: !!netCfg });
+    ui.menu({ name: nameOf, coins: profile.coins, best: [1, 2, 3].map(l => profile.bestOf(l)), stars: [1, 2, 3].map(l => profile.starsOf(l)), dailyBest: profile.bestDaily(dailySeed()), online: !!netCfg });
   }
 
   // ------------------------------------------------------------ a race
@@ -102,8 +104,8 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     if (m === 'daily') level = 2;
     const mine = newRunner('me', { name: nameOf }), rs = [mine];
     if (m !== 'trial') {
-      const names = BOTS.slice().sort(() => Math.random() - 0.5), base = [0, 0.05, 0.3, 0.55][level];
-      for (let i = 0; i < 7; i++) rs.push(newRunner('b' + i, { name: names[i], bot: { skill: Math.min(1, base + i * 0.075 + Math.random() * 0.08) }, look: randomLook(i) }));
+      const names = BOTS.slice().sort(() => Math.random() - 0.5), form = m === 'daily' ? 0.6 : profile.form(level); // the chefs are about as good as you are
+      for (let i = 0; i < 7; i++) rs.push(newRunner('b' + i, { name: names[i], bot: { skill: Math.max(0, Math.min(1.15, form - 0.3 + i * 0.075 + Math.random() * 0.08)) }, look: randomLook(i) }));
       rs.sort(() => Math.random() - 0.5);
     }
     begin({ opt: { mode: m, level, seed: s }, runners: rs, seed: s, level, ghost: m === 'trial' ? readGhost(profile.getGhost('l' + level)) : null });
@@ -283,7 +285,8 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     let best = null, isBest = false;
     if (time && opt && opt.mode !== 'race') { const r = profile.record({ level: opt.level, seed: opt.seed, daily: opt.mode === 'daily', time }); best = r.best; isBest = r.isBest; if (isBest && opt.mode === 'trial') profile.setGhost('l' + opt.level, writeGhost()); }
     else if (time && opt && opt.mode === 'race') best = null;
-    const total = rows.length, rw = reward({ place: time ? mine.place : null, total, coins: p.coins, level: W.level, best: isBest });
+    const S = profile.addStars(W.level, time, starTimes(W.level, W.C)), total = rows.length, rw = reward({ place: time ? mine.place : null, total, coins: p.coins, level: W.level, best: isBest, stars: S.fresh });
+    if (opt?.mode === 'race') profile.addForm(W.level, time ? mine.place : null, total);
     profile.addCoins(rw.total); profile.addRace(total > 1 && mine.place === 1);
     if (!set.tutorialDone) profile.setSettings({ tutorialDone: true });
     ui.hint?.(false); input.detach(); ui.hud(false); mode = 'result';
@@ -298,7 +301,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
       Object.assign(q.r, { x: q.x, y: q.y, z: q.z, yaw: q.yaw }); q.act = total === 1 ? 'dance1' : k === 0 ? 'dance1' : k === 1 ? 'dance2' : k === 2 ? 'cheer' : k % 3 === 0 ? 'wave' : k % 3 === 1 ? 'laugh' : 'sad'; if (q === p && k < 3) q.act = profile.equipped.dance;
     });
     audio.music(total === 1 || (mine.place && mine.place <= 3) ? 'win' : 'lose'); audio.play('confetti'); audio.play('crowd_cheer');
-    ui.spectate(null); G.shown = { mode: G.net ? 'rooms' : opt.mode, level: W.level, time, best, isBest, place: time ? mine.place : null, rows, reward: rw, coins: profile.coins, canRematch: G.net, votes: null }; ui.result(G.shown);
+    ui.spectate(null); G.shown = { mode: G.net ? 'rooms' : opt.mode, level: W.level, time, best, isBest, place: time ? mine.place : null, rows, reward: rw, coins: profile.coins, canRematch: G.net, votes: null, stars: S }; ui.result(G.shown);
   }
   function podiumView(dt) {
     const f = G.W.C.finish, P = G.podium, land = world.camera.aspect > 1.1; P.t += dt;
@@ -453,7 +456,12 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     world.render(dt);
     // Too slow for this device? Fewer pixels, and if that is not enough a simpler picture.
     if (G && !paused) {
-      slow += dt; if (++frames >= 20 && slow > 1.2) { const f = slow / frames; slow = frames = 0; if (f > 0.021 && !world.lighter(f > 0.034 ? 2 : 1) && set.quality === 'auto' && auto !== 'low') { auto = 'low'; quality(); } }
+      slow += Math.min(dt, 0.05); // one hiccup says nothing
+      if (++frames >= 20 && slow > 1.2) {
+        const f = slow / frames; slow = frames = 0;
+        if (before && before > 0.031 && before < 0.036 && f > before * 0.93) { before = -1; world.sharper(); } // fewer pixels did not help: the phone is saving its battery at 30 pictures a second
+        else if (before >= 0 && f > 0.021) { before = f; if (!world.lighter(f > 0.034 ? 2 : 1) && set.quality === 'auto' && auto !== 'low') { auto = lowerTier(auto); before = 0; quality(); world.sharper(); } }
+      }
     } else slow = frames = 0;
   }
 

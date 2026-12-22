@@ -58,7 +58,7 @@ function topicHash(str) {
   a = Math.imul(c ^ (a >>> 18), 597399067); b = Math.imul(d ^ (b >>> 22), 2869860233); c = Math.imul(a ^ (c >>> 17), 951274213); d = Math.imul(b ^ (d >>> 19), 2716044179);
   return [a, b, c, d].map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
 }
-export const roomTopic = code => 'wok2-' + topicHash('wok-wars/keuken/' + code);
+export const roomTopic = code => 'wok3-' + topicHash('wok-wars/keuken/' + code);
 export const cleanCode = c => { const s = String(c ?? '').toUpperCase().replace(/[^A-Z]/g, ''); return s.length === 4 && [...s].every(l => LETTERS.includes(l)) ? s : null; };
 
 // ------------------------------------------------------------ the wire format
@@ -883,7 +883,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
   function close(why) { const j = R?.joining; if (R) R.joining = null; drop(); j?.(fail(why)); emit('players', []); emit('room', room); emit('closed', why); }
 
   // ---------------------------------------------------------- public rooms
-  function openRooms() { roomsCh ??= sock.channel('wok2-rooms', { key: newSess(), msg() {}, presence: () => { const l = roomList(); for (const f of listers) f(l); } }); }
+  function openRooms() { roomsCh ??= sock.channel('wok3-rooms', { key: newSess(), msg() {}, presence: () => { const l = roomList(); for (const f of listers) f(l); } }); }
   function roomList() {
     const l = []; if (!roomsCh) return l;
     for (const ms of roomsCh.pres.values()) { const m = ms.at(-1), c = cleanCode(m?.c); if (c && m.v === V && !l.some(q => q.code === c) && l.length < 50) l.push({ code: c, host: cleanName(m.h), players: int(m.n, 1, MAX_PLAYERS), max: MAX_PLAYERS, level: int(m.l, 1, 3), state: ['lobby', 'race', 'results'].includes(m.s) ? m.s : 'lobby' }); }

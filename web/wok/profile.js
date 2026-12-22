@@ -1,7 +1,7 @@
 // WOK WARS: what a player owns and has done, kept on this device.
 // Everything in the shop is looks only.
 
-const ROUTE = 2, VERSION = 1;
+const ROUTE = 3, VERSION = 1;
 const KEY = id => 'wok.save.' + id;
 
 const list = (slot, rows) => rows.map(([id, price, extra]) => ({ id, slot, key: slot + ':' + id, price, ...extra }));
@@ -38,13 +38,19 @@ const find = (slot, id) => CATALOG[slot]?.find(i => i.id === id) || null;
 
 // What a race is worth. A middling race gives about 45, a hot win about 80.
 // place null = not finished; total 1 = against the clock.
-export function reward({ place = null, total = 1, coins = 0, level = 1, best = false } = {}) {
+// Three stars per level, for time. Pace is in metres per second along the whole
+// climb, so a long mountain does not ask for more than a short one.
+const PACE = { 1: [0, 3.2, 4.2], 2: [0, 3.0, 4.0], 3: [0, 2.8, 3.8] };
+export const starTimes = (level, C) => PACE[level].map(p => (p ? Math.round(C.finish.s / p) : Infinity));
+
+export function reward({ place = null, total = 1, coins = 0, level = 1, best = false, stars = 0 } = {}) {
   const parts = [], add = (key, n) => { n = Math.round(n); if (n > 0) parts.push({ key, n }); };
   add('finish', place == null ? 5 : 15);
   if (place != null && total > 1) add('place', 30 * (total - place) / (total - 1));
   add('coins', Math.min(20, coins));
   if (place != null) add('heat', (level - 1) * 6);
   if (best) add('best', 10);
+  add('stars', stars * 15);
   return { total: parts.reduce((s, p) => s + p.n, 0), parts };
 }
 
@@ -62,6 +68,7 @@ function clean(raw) {
   if (r.route === ROUTE) for (const [k, v] of Object.entries(obj(r.best))) if (/^(l[1-3]|d\d{1,12})$/.test(k) && typeof v === 'number' && v > 0 && v < 36000) best[k] = v;
   return {
     v: VERSION, route: ROUTE, coins: Math.round(num(r.coins, 0, 999999, 0)), owned, equipped, best,
+    stars: [1, 2, 3].map(l => (r.route === ROUTE ? Math.round(num(r.stars?.[l - 1], 0, 3, 0)) : 0)), form: [0, 1, 2].map(i => num(Array.isArray(r.form) ? r.form[i] : null, 0, 1.15, 0.4)),
     races: Math.round(num(r.races, 0, 1e6, 0)), wins: Math.round(num(r.wins, 0, 1e6, 0)),
     settings: {
       quality: ['auto', 'high', 'medium', 'low'].includes(s.quality) ? s.quality : 'auto',
@@ -115,6 +122,18 @@ export function createProfile(userId) {
       return true;
     },
     addCoins(n) { d.coins = Math.round(num(d.coins + (Number(n) || 0), 0, 999999, d.coins)); save(); return d.coins; },
+    starsOf: level => d.stars[level - 1],
+    // what this time earned, how many of those are new, and what the next one asks
+    addStars(level, time, need) {
+      const n = time ? need.filter(x => time <= x).length : 0, old = d.stars[level - 1], fresh = Math.max(0, n - old);
+      if (fresh) { d.stars[level - 1] = n; save(); }
+      return { n, fresh, next: n < 3 ? need[n] : null };
+    },
+    form: level => d.form[level - 1],
+    addForm(level, place, total) {
+      const k = place == null ? -0.1 : [0.12, 0.05, 0.01, 0, -0.03, -0.05, -0.08][Math.min(6, Math.floor((place - 1) * 8 / total))];
+      d.form[level - 1] = num(d.form[level - 1] + k, 0, 1.15, 0.4); save();
+    },
     addRace(won) { d.races++; if (won) d.wins++; save(); },
     record({ level, seed, daily, time }) {
       const k = daily ? 'd' + seed : 'l' + level, old = d.best[k] ?? null;

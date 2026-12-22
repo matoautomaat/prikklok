@@ -265,11 +265,12 @@ export function createUI(root, { t, profile, on = {} }) {
   const online = () => lastMenu?.online !== false;
 
   // three peppers to choose from
-  function heat(level, pick) {
+  const stars = (n, cls = '') => h('span.wk-stars', { class: cls, role: 'img', 'aria-label': t('stars', { n }) }, [0, 1, 2].map(i => h('i', { class: i < n ? 'is-on' : '', css: `--i:${i}` }, ico('star'))));
+  function heat(level, pick, won) {
     const el = h('div.wk-heat', { role: 'radiogroup', 'aria-label': t('heat') });
     [1, 2, 3].forEach(n => el.append(h('button.wk-heat-b', { type: 'button', role: 'radio', 'data-k': 'heat' + n, 'data-n': n, 'aria-checked': String(n === level), onclick: () => {
       call('tap'); for (const x of el.children) x.setAttribute('aria-checked', String(+x.dataset.n === n)); pick(n);
-    } }, raw(peppers(n)), h('b', null, t('heat.' + n)))));
+    } }, raw(peppers(n)), h('b', null, t('heat.' + n)), won && stars(won[n - 1] || 0))));
     return el;
   }
 
@@ -299,7 +300,7 @@ export function createUI(root, { t, profile, on = {} }) {
       h('div.wk-menu-top', null, round('exit', t('exit'), () => call('exit'), { k: 'exit' }), h('div.wk-gap'), purse(m.coins ?? profile?.coins ?? 0)),
       h('div.wk-menu-title', null, h('div.wk-logo', { html: logo() }), h('p.wk-ribbon', null, t('subtitle'))),
       h('div.wk-menu-play', null,
-        heat(level, n => { level = n; call('level', n); }),
+        heat(level, n => { level = n; call('level', n); }, m.stars || [0, 0, 0]),
         btn(t('play'), () => call('play', { mode: 'race', level }), { kind: 'gold', art: 'peak', first: true, k: 'race', cls: 'wk-race' }),
         btn(t('colleagues'), () => call('rooms'), { kind: 'paper', art: 'people', k: 'colleagues', off: m.online === false, sub: m.online === false ? t('offline') : null }),
         h('div.wk-bar', null,
@@ -532,7 +533,7 @@ export function createUI(root, { t, profile, on = {} }) {
   }
 
   // ------------------------------------------------------------ the result
-  function result({ mode = 'race', time = null, best = null, isBest = false, place = null, rows = [], reward = null, coins = null, canRematch = false, votes = null } = {}) {
+  function result({ mode = 'race', time = null, best = null, isBest = false, place = null, rows = [], reward = null, coins = null, canRematch = false, votes = null, stars: won = null } = {}) {
     clearPops(); hudL.hidden = true; root.classList.remove('is-racing');
     const solo = rows.length < 2, o = t.ord(place || 1), away = place == null && !solo;
     const parts = reward?.parts || [];
@@ -540,7 +541,8 @@ export function createUI(root, { t, profile, on = {} }) {
       h('div.wk-res', null,
         h('div.wk-res-head', null,
           !solo && !away ? h('div.wk-res-p', { 'data-p': Math.min(4, place) }, h('small', null, o[0]), h('b', null, o[1]), h('sup', null, o[2])) : h('div.wk-res-ico', null, ico(away ? 'hat' : 'clock')),
-          h('div.wk-res-t', null, h('small', null, away ? '' : t('yourTime')), h('b', null, away ? t('notHome') : t.time(time)), isBest ? h('span.wk-stamp', null, ico('star'), t('banner.best')) : best != null && h('span.wk-res-b', null, `${t('best')} ${t.time(best)}`))),
+          h('div.wk-res-t', null, h('small', null, away ? '' : t('yourTime')), h('b', null, away ? t('notHome') : t.time(time)), isBest ? h('span.wk-stamp', null, ico('star'), t('banner.best')) : best != null && h('span.wk-res-b', null, `${t('best')} ${t.time(best)}`)),
+          won && !away && h('div.wk-res-s', null, stars(won.n, 'is-big'), won.next && h('small', null, t('nextStar', { time: t.time(won.next).replace(/[.,]\d+$/, '') })))),
         !solo && h('ol.wk-rows.wk-scroll', null, rows.map((q, i) => h('li', { class: q.me ? 'is-me' : '', css: `--i:${i}` }, h('i', null, q.dnf ? '–' : q.place), h('b', null, q.name), h('span', null, q.dnf ? t('dnf') : t.time(q.time))))),
         reward && h('div.wk-earn', { role: 'status', 'aria-label': `${t('earned')}: ${reward.total}` }, h('ul', null, parts.map(q => h('li', null, h('span', null, t('reward.' + q.key)), h('b', null, '+' + q.n)))), h('div.wk-earn-t', null, ico('coin'), h('b', null, '+' + reward.total), coins != null && h('small', null, coins))),
         h('div.wk-res-go', null,
