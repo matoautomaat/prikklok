@@ -8,6 +8,7 @@ import { lookFromAvatar } from './chefs.js';
 import { createUI } from './ui.js';
 import { createInput } from './input.js';
 import { createProfile, CATALOG, reward } from './profile.js';
+import { createPace } from './device.js';
 import { texts } from './texts.js';
 import { createAudio } from './audio.js';
 import { createNet } from './net.js';
@@ -38,7 +39,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
   audio.set({ sfx: set.sfx, music: set.music });
   let closed = false, world = null, raf = 0, last = 0, acc = 0;
   let G = null; // the race being played
-  let mode = 'load', paused = false, spin = 0, preview = null, slow = 0, frames = 0, auto = 'medium';
+  let mode = 'load', paused = false, spin = 0, preview = null, auto = 'medium', pace = null;
   let net = null;
   const myLook = () => ({ ...lookFromAvatar(me.avatar, avatarColors), ...profile.look() });
   const nameOf = (me.name || '').trim().split(/\s+/)[0]; // colleagues see a first name
@@ -63,7 +64,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
   const onResize = () => world?.resize(); addEventListener('resize', onResize);
 
   function applySettings() { audio.set({ sfx: set.sfx, music: set.music }); quality(); }
-  function quality() { const q = set.quality === 'auto' ? auto : set.quality; world?.setQuality(q); }
+  function quality() { const q = set.quality === 'auto' ? auto : set.quality; if (world?.setQuality(q)) pace?.reset(); }
 
   // ------------------------------------------------------------ loading
   ui.loading(0);
@@ -77,6 +78,8 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     return { close };
   }
   if (closed) { world.dispose(); return { close }; }
+  // whoever picks a picture in the settings keeps it; only on 'auto' the game may choose a simpler one
+  pace = createPace({ sharp: v => world.sharpness(v), lower: () => { if (set.quality !== 'auto' || auto === 'low') return false; auto = 'low'; world.setQuality(auto); return true; } });
 
   // ------------------------------------------------------------ the mountain behind the menu
   let stage = null; // { W, me }
@@ -450,11 +453,8 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
       world.shadows([{ x: p.x, y: p.y, z: p.z, floor: 0 }]);
       world.update(stage.W, 1, dt, { focus: { x: p.x, y: p.y, z: p.z } });
     }
+    if (G && !paused && G.W.clock > 1) pace.frame(dt); else pace.clear(); // before drawing: another size wipes the picture
     world.render(dt);
-    // Too slow for this device? Fewer pixels, and if that is not enough a simpler picture.
-    if (G && !paused) {
-      slow += dt; if (++frames >= 20 && slow > 1.2) { const f = slow / frames; slow = frames = 0; if (f > 0.021 && !world.lighter(f > 0.034 ? 2 : 1) && set.quality === 'auto' && auto !== 'low') { auto = 'low'; quality(); } }
-    } else slow = frames = 0;
   }
 
   function close() {
