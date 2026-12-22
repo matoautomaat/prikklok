@@ -8,3 +8,4 @@ Measured again from the 360 pictures (angles from two standpoints), so the order
 
 ## later (INSIDE)
 - new: COOLERS [[x, z], ...] (brass wine coolers, out of the walkways). f4 now z -5.62, f5 z -7.6, wardrobe [-3.98, -4.52], warrior looks to yaw 2.3 (into the south room).
+- the plan has 86 seats now (older lines may say 84).

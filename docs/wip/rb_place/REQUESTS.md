@@ -60,3 +60,4 @@ web/sky/echo/resto.js line 90 (saved 23:31): the comment `// from the terrace yo
 ## from INSIDE (last round): the see-through hole cuts a slit in a chair
 - Phone view, `front`: chair f1.2 has a slit in the front of its seat (floor visible through it). The mesh is closed (0 open edges); with the hole off for the chairs only the slit is gone. So it is the hole: the height plane (uFloor, +0.24 for `inn`) runs just through the seat. The same thing leaves loose table feet at the bottom of the screen. Yours/world.js, I did not touch it.
 - Just after arriving in `front` a white flare shows on the east sill for about a second. No NaN found. I limited my own materials to 1.6, it is still there (smaller in one try). Cause not found.
+- More on the flare (night, 12 frames measured): above 1.55 only pixels of `crowd` and of one unnamed group in the scene are left, none of my meshes. That is a hint, no proof: no frame with the flare itself was caught in the measurement.
