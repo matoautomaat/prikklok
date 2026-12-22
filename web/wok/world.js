@@ -105,7 +105,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   function manyGeo(geometry, material, n, { cast = false, receive = true, free = false, order = 0 } = {}) {
     const m = new THREE.InstancedMesh(geometry, material, Math.max(1, n)); m.count = n; m.castShadow = cast; m.receiveShadow = receive; m.frustumCulled = false; m.renderOrder = order;
     if (free) { m.userData.own = geometry !== disc; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.add(m); return m; }
-    const P = pack([m], n, geometry !== disc); m.setMatrixAt = P.set; return m;
+    const P = pack([m], n, geometry !== disc); m.setMatrixAt = P.set; m.pack = P; return m;
   }
   const FR = new THREE.Frustum(), PV = new THREE.Matrix4(); let behind = false; // the camera is following somebody
   const seen = (x, y, z, r) => { for (const p of FR.planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return true; };
@@ -130,7 +130,8 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
         if (r < tiny * d || (!seen(x, y, z, r) && !(near && Math.hypot(x - now.x, z - now.z) < near + r))) continue;
         if (behind && d < r + 1.4 && near0(P, i, e.x - x, e.y - y, e.z - z) < 1.4) continue; // right at the lens
         if (P.roll && behind && z > now.z + 2 && d < r * 2.2 + 1) continue; // it rolled past you
-        if (behind && r < 5 && y > now.y + 0.7 && d < 16) { // hangs or stands right between you and the camera: leave it out
+        if (behind && r < 5 && y > now.y + 0.7 && d < 16 && !(P.hits && Math.hypot(x - now.x, z - now.z) < r + 0.5)) { // but never what can still hit you
+          // hangs or stands right between you and the camera: leave it out
           const u = ((x - e.x) * lx + (y - e.y) * ly + (z - e.z) * lz) / ll; if (d < r * 1.3 + 0.6 || u > -0.1 && u < 0.9 && Math.hypot(e.x + lx * u - x, e.y + ly * u - y, e.z + lz * u - z) < r * 0.75 + 0.2) continue;
         }
         if (P.lo && r < Q.lo * d) { F[f++] = i; hash = (hash * 31 - i - 1) | 0; } else { L[k++] = i; hash = (hash * 31 + i + 1) | 0; }
@@ -181,7 +182,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
       const b = BASE[n], m = many(n, l.length, {});
       l.forEach((s, i) => { s.sx = (s.kind === 'cyl' ? s.r : s.lhx) / b[0]; s.sy = s.h / b[1]; s.sz = b[2] ? s.lhz / b[2] : s.sx; m.set(i, matrix(s.x, s.y, s.z, s.yaw, s.sx, s.sy, s.sz)); }); m.done();
       const live = l.map((s, i) => [s, i]).filter(([s]) => s.move || s.spin || s.bounce || s.pop || s.crumble || s.blink);
-      if (live.length) S.models.push({ m, live });
+      if (live.length) S.models.push({ m, live }); m.hits = live.some(s => s.crush || s.push);
     }
     // poles under what would otherwise float, ropes above what hangs
     const stands = C.solids.filter(s => ['board', 'dumpling', 'tofuraft', 'tray', 'plate', 'sugar', 'icecube'].includes(MODEL[s.look] || s.look) && !SURF[s.look] || (s.look === 'tofu' && s.move)).filter(s => !(s.look === 'icecube' && s.move) && s.look !== 'tofuround');

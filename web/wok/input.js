@@ -130,7 +130,7 @@ export function createInput(root, canvas, settings = {}) {
     if (c === 'Escape' || c === 'KeyP') { if (!e.repeat) { e.preventDefault(); pauseCb(); } return; }
     if (!KEYS[c] && !EMOTES[c] && !MOVE.includes(c)) return;
     e.preventDefault(); // no scrolling, no button pressed by the space bar
-    if (e.repeat) return;
+    if (e.repeat) { if (MOVE.includes(c)) held.add(c); return; } // still down after a pause: go on walking
     touchMode(false);
     if (KEYS[c]) set(KEYS[c], c, true);
     else if (EMOTES[c]) emote = EMOTES[c];

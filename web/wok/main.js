@@ -143,7 +143,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     W.step({ [p.id]: { x: fx * -i.z - fz * i.x, z: fz * -i.z + fx * i.x, jump: i.jump, slide: i.slide, use: i.use } });
     // a jump to another place is not a movement
     for (const q of W.runners) if (Math.hypot(q.x - q.r.x, q.z - q.r.z) > 3 || q.r.dead > 0 !== q.dead > 0) { q.r.x = q.x; q.r.y = q.y; q.r.z = q.z; q.r.yaw = q.yaw; }
-    if (!p.done && W.clock >= 0 && ++G.step % 6 === 0 && G.rec.length < 6000) G.rec.push([p.x, p.y, p.z, p.yaw, p.ground ? 1 : 0]);
+    if (!p.done && W.clock >= 0 && G.step++ % 6 === 0 && G.rec.length < 6000) G.rec.push([p.x, p.y, p.z, p.yaw, p.ground ? 1 : 0]);
     events();
   }
   function emote(k) { const p = G.me; if (p.stun > 0 || (p.emoteT > 1.4)) return; k = k === 'dance' ? profile.equipped.dance : k; G.W.emote(p, k); if (G.net) net.emote(k); }

@@ -40,13 +40,13 @@ export function buildDangers({ C, Q, A, G, D, fx, disc, many, manyGeo, matrix, k
 
   // --- the poles that turn, each round a stone post
   const bars = kinds('bar'), hubs = C.solids.filter(s => s.look === 'hub').map(s => ({ s, h: bars.find(h => Math.hypot(h.x - s.x, h.z - s.z) < 0.5) }));
-  const hubM = hubs.length && many('sweephub', hubs.length, {}), barM = bars.length && many('sweeper', bars.reduce((n, h) => n + h.arms, 0), {});
+  const hubM = hubs.length && many('sweephub', hubs.length, {}), barM = bars.length && many('sweeper', bars.reduce((n, h) => n + h.arms, 0), {}); if (barM) barM.hits = true;
 
   // --- what swings: a ladle turns with its handle, a trunk hangs level from two ropes
-  const rams = kinds('swing').filter(h => h.look === 'ram'), ladles = kinds('swing').filter(h => h.look !== 'ram'), ladleM = ladles.length && many('ladle', ladles.length, {});
+  const rams = kinds('swing').filter(h => h.look === 'ram'), ladles = kinds('swing').filter(h => h.look !== 'ram'), ladleM = ladles.length && many('ladle', ladles.length, {}); if (ladleM) ladleM.hits = true;
   for (const h of [...rams, ...ladles]) hang(h.x, h.y, h.z);
   const part = (name, k) => A.parts(name).find(p => /rope/.test(p.material.name) === k);
-  const trunk = rams.length && manyGeo(part('ram', false).geometry, part('ram', false).material, rams.length, { cast: true });
+  const trunk = rams.length && manyGeo(part('ram', false).geometry, part('ram', false).material, rams.length, { cast: true }); if (trunk) trunk.pack.hits = true;
 
   // --- what falls: steamers on ropes, icicles from a beam deep in ice
   const drops = C.solids.filter(s => s.crush).map(s => {
@@ -60,7 +60,7 @@ export function buildDangers({ C, Q, A, G, D, fx, disc, many, manyGeo, matrix, k
   // --- what rolls down
   const balls = kinds('ball').map(h => ({ h, k: h.look, q: new THREE.Quaternion().setFromEuler(new THREE.Euler(h.id * 1.7, h.id * 2.3, h.id * 0.9)), snow: h.look === 'snowball', stone: h.look === 'boulder', on: false, falls: false, x: 0, y: 0, z: 0, lit: false }));
   balls.forEach((b, i) => { b.spot = drops.length + i; });
-  const looks = [...new Set(balls.map(b => b.k))].map(k => { const l = balls.filter(b => b.k === k); const m = many(k, l.length, {}); m.roll = true; return { l, m }; });
+  const looks = [...new Set(balls.map(b => b.k))].map(k => { const l = balls.filter(b => b.k === k); const m = many(k, l.length, {}); m.roll = m.hits = true; return { l, m }; });
   const blobs = balls.length && manyGeo(disc, D.blob, balls.length, { order: 1, free: true });
   if (blobs) blobs.count = 0;
 
