@@ -5,6 +5,8 @@ import { loadAssets } from './assets.js';
 import { createFx } from './fx.js';
 import { createChefs } from './chefs.js';
 import { buildMountain } from './mountain.js';
+import { SURF, dressGeo, createKit, buildRoute } from './route.js';
+import { buildDangers } from './dangers.js';
 import { STREAM } from './course.js';
 import { DT } from './sim.js';
 
@@ -26,17 +28,9 @@ const ZONE = [
 ];
 const SPLASH = [['#4FC3D9', '#FFFFFF'], ['#36B0B4', '#FFFFFF'], ['#7CDCC0', '#FFFFFF'], ['#E03A18', '#FFB067'], ['#A8E4FF', '#FFFFFF'], ['#FFD56B', '#FFFFFF']];
 // real size of the models: [radius or half width, height, half depth]
-const BASE = { board: [3.3, 0.7], dumpling: [1.55, 1.1], steamer: [1.65, 1.3], mill: [0.75, 3], popcorn: [1.35, 0.4], jar: [0.88, 2.7], jar2: [0.88, 2.7], plate: [2.1, 0.5], tofu: [0.7, 1.1, 0.7], tofuraft: [1.8, 0.8, 1.4], tray: [2.1, 0.35, 1.7], sugar: [1.2, 1.6, 1.2], icecube: [1, 1.5, 1] };
+const BASE = { board: [3.3, 0.7], dumpling: [1.55, 1.1], steamer: [1.65, 1.3], mill: [0.75, 3], popcorn: [1.35, 0.4], jar: [0.88, 2.7], jar2: [0.88, 2.7], plate: [2.1, 0.5], tofu: [0.7, 1.1, 0.7], tofuraft: [1.8, 0.8, 1.4], tray: [2.1, 0.35, 1.7], sugar: [1.2, 1.6, 1.2], icecube: [1, 1.5, 1],
+  plank: [1.9, 0.3, 1.1], lotus: [1.7, 0.5], post: [0.75, 6], icicle: [0.9, 3], piston: [1.2, 1.8, 1.1] };
 const MODEL = { tofuround: 'dumpling' };
-// what the large surfaces are made of, and their edge
-const SURF = {
-  counter: ['tile', '#FFFFFF', 'red'], start: ['walnut', '#FFFFFF', 'red'], cloth: ['cloth', '#FFFFFF', 'gold'], tiles: ['jade', '#FFFFFF', 'gold'],
-  pin: ['bamboo', '#FFFFFF', null], chop: ['lacquer', '#FFFFFF', null], pan: ['steel', '#FFFFFF', 'dark'], shelf: ['lacquer', '#FFFFFF', 'gold'], shelfwall: ['weave', '#FFFFFF', null],
-  ice: ['ice', '#FFFFFF', 'frost'], noodle: ['noodle', '#FFFFFF', null], floured: ['flour', '#FFFFFF', 'gold'], slide: ['steel', '#BFE9FF', 'gold'], finish: ['lacquer', '#B08E8A', 'gold'], wood: ['walnut', '#FFFFFF', null],
-  stairs: ['tile', '#E9DFCF', null],
-  belt: ['belt', '#FFFFFF', 'dark'], beltback: ['belt', '#FF9A86', 'dark'],
-};
-const EDGE = { red: ['#B3202A', 0.35, 0], gold: ['#E0A63A', 0.3, 1], dark: ['#33363C', 0.45, 0.8], frost: ['#E9F8FF', 0.25, 0.1] };
 const STEP = { counter: 'tile', stairs: 'tile', tiles: 'tile', plate: 'porcelain', hub: 'porcelain', cloth: 'cloth', ice: 'ice', icecube: 'ice', belt: 'rubber', beltback: 'rubber', pan: 'steel', wok: 'steel', slide: 'steel', popcorn: 'steel', pin: 'bamboo', steamer: 'bamboo', noodle: 'soft', dumpling: 'soft', tofu: 'soft', tofuraft: 'soft', sugar: 'soft' };
 export const stepSound = look => STEP[look] || 'wood';
 
@@ -152,24 +146,6 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     }
     for (const c of chefs.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); if (c.root.visible && !seen(p.x, p.y + 1, p.z, 1.8) && !(Q.shadow && d < 20)) c.root.visible = false; chefs.detail(c, d > (Q.lite ? 11 : 24)); }
   }
-  // box-projected texture coordinates in metres, and a little shade downwards
-  function dressGeo(g, size, { flip = false, shade = 0.5, h = 1 } = {}) {
-    if (g.index) g = g.toNonIndexed();
-    const p = g.attributes.position, n = g.attributes.normal, uv = new Float32Array(p.count * 2), c = new Float32Array(p.count * 3), f = flip ? -1 : 1;
-    for (let i = 0; i < p.count; i += 3) {
-      const nx = Math.abs(n.getX(i) + n.getX(i + 1) + n.getX(i + 2)), ny = Math.abs(n.getY(i) + n.getY(i + 1) + n.getY(i + 2)), nz = Math.abs(n.getZ(i) + n.getZ(i + 1) + n.getZ(i + 2));
-      for (let k = i; k < i + 3; k++) {
-        const x = p.getX(k), y = p.getY(k), z = p.getZ(k), top = ny >= nx && ny >= nz;
-        uv[k * 2] = (top ? x * f : nz >= nx ? x : z) / size; uv[k * 2 + 1] = (top ? -z * f : y) / size;
-        const v = 1 - shade * Math.min(1, Math.max(0, -y / h)); c[k * 3] = c[k * 3 + 1] = c[k * 3 + 2] = v;
-      }
-    }
-    for (const k of Object.keys(g.attributes)) if (!['position', 'normal'].includes(k)) g.deleteAttribute(k);
-    g.setAttribute('uv', new THREE.BufferAttribute(uv, 2)); g.setAttribute('color', new THREE.BufferAttribute(c, 3));
-    return g;
-  }
-  const slab = (hx, h, hz, r = 0.16) => new THREE.RoundedBoxGeometry(hx * 2, h, hz * 2, 2, Math.min(r, h * 0.45, hx * 0.9, hz * 0.9)).translate(0, -h / 2, 0);
-
   const decal = draw => { const k = document.createElement('canvas'); k.width = k.height = 256; draw(k.getContext('2d')); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4; return t; };
   const flat = (map, o = {}) => new THREE.MeshBasicMaterial({ map, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2, ...o });
   const disc = new THREE.PlaneGeometry(1, 1).rotateX(-Math.PI / 2);
@@ -206,46 +182,11 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
 
   function build(course) {
     clear(); C = course; G = new THREE.Group(); scene.add(G); A.setLite(!!Q.lite);
-    S = { models: [], bars: [], balls: [], swings: [], ropes: null, poles: [], belts: [] };
-    const below = (x, z) => C.level(z) + STREAM - 1; // where a leg stands
+    S = { models: [], poles: [], belts: [] };
 
     // --- the large surfaces, one mesh per material
-    const groups = new Map(), put = (key, material, g) => { if (!groups.has(key)) groups.set(key, { material, list: [] }); groups.get(key).list.push(g); };
-    const steel = A.mat('steel', { vertexColors: true });
-    const bar = new THREE.CylinderGeometry(1, 1, 1, 8, 1).translate(0, 0.5, 0);
-    const pole = (key, material, size, x, y0, y1, z, r) => put(key, material, dressGeo(bar.clone().scale(r, y1 - y0, r).translate(0, y0 - y1, 0), size, { shade: 0.35, h: y1 - y0 }).translate(x, y1, z));
-    const edge = k => A.plain(EDGE[k][0], { roughness: EDGE[k][1], metalness: EDGE[k][2], vertexColors: true });
-    for (const s of C.solids) {
-      const sf = SURF[s.look];
-      if (!sf) continue;
-      if (s.look === 'stairs') { steps(s, sf); continue; }
-      const m = A.mat(sf[0], { color: sf[1], vertexColors: true, ...(s.look === 'slide' ? { rough: 0.35 } : {}), ...(s.look === 'belt' || s.look === 'beltback' ? { name: s.look } : {}) });
-      const long = Math.max(s.lhx, s.lhz);
-      let g = slab(s.lhx, s.h, s.lhz, s.look === 'pin' ? 0.42 : s.look === 'noodle' ? 0.5 : 0.18);
-      if (s.kind === 'ramp') g = tilt(g, s);
-      g = dressGeo(g, m.userData.size, { flip: s.look === 'beltback', h: s.h });
-      put(s.look, m, turn(g, s));
-      if (sf[2]) { let e = slab(s.lhx + 0.13, 0.42, s.lhz + 0.13, 0.14).translate(0, -0.2, 0); if (s.kind === 'ramp') e = tilt(e, s); put('edge' + sf[2], edge(sf[2]), turn(dressGeo(e, 4, { shade: 0.2, h: 0.6 }), s)); }
-      // what holds it up
-      const by = (s.kind === 'ramp' ? Math.min(s.y0, s.y1) : s.y) - s.h;
-      if (long > 1.5 && !['chop', 'shelfwall'].includes(s.look)) for (const [i, j] of [[-1, -1], [1, -1], [-1, 1], [1, 1]]) {
-        const lx = i * Math.max(0, s.lhx - 0.9), lz = j * Math.max(0, s.lhz - 0.9), ca = Math.cos(s.yaw), sa = Math.sin(s.yaw);
-        const topY = s.kind === 'ramp' ? (j > 0 ? s.y0 : s.y1) - s.h : by;
-        pole('leg', A.mat('lacquer', { vertexColors: true }), 5, s.x + lx * ca + lz * sa, below(0, s.z + lz), topY + 0.2, s.z - lx * sa + lz * ca, Math.min(0.55, s.lhx * 0.6));
-      }
-    }
-    // a stair: treads on the slope the runners feel, on a solid block, with a red rail to each side
-    function steps(s, sf) {
-      const n = Math.round((s.y1 - s.y0) / 0.42), up = (s.y1 - s.y0) / n, l = s.hz * 2 / n, m = A.mat(sf[0], { color: sf[1], vertexColors: true });
-      for (let i = 0; i < n; i++) { const y = s.y0 + (i + 0.72) * up, h = up + 0.9; put('stairs', m, dressGeo(new THREE.BoxGeometry(s.hx * 2, h, l + 0.06).translate(0, -h / 2, 0), 3, { shade: 0.55, h: up * 1.6 }).translate(s.x, y, s.z + s.hz - (i + 0.5) * l)); }
-      for (const k of [-1, 1]) {
-        put('rail0', A.mat('lacquer', { vertexColors: true }), dressGeo(tilt(new THREE.BoxGeometry(0.5, 1.7, s.hz * 2, 1, 1, 1).translate(0, -0.3, 0), s), 4, { shade: 0.2 }).translate(s.x + k * (s.hx + 0.27), 0, s.z));
-        put('edgegold', edge('gold'), dressGeo(tilt(new THREE.BoxGeometry(0.62, 0.14, s.hz * 2, 1, 1, 1).translate(0, 0.6, 0), s), 4, { shade: 0 }).translate(s.x + k * (s.hx + 0.27), 0, s.z));
-        for (const e of [-1, 1]) { const y = e > 0 ? s.y0 : s.y1, z = s.z + e * (s.hz - 0.4); pole('leg', A.mat('lacquer', { vertexColors: true }), 5, s.x + k * (s.hx - 0.4), below(0, z), y - 0.5, z, 0.45); }
-      }
-    }
-    function turn(g, s) { return g.rotateY(s.yaw).translate(s.x, s.kind === 'ramp' ? 0 : s.y, s.z); }
-    function tilt(g, s) { const p = g.attributes.position; for (let i = 0; i < p.count; i++) p.setY(i, p.getY(i) + s.y0 + (s.y1 - s.y0) * (0.5 - p.getZ(i) / (2 * s.lhz))); g.computeVertexNormals(); return g; }
+    const kit = createKit({ A, C, STREAM }), { groups, put, pole, below } = kit;
+    buildRoute({ C, Q, A, kit });
 
     // --- the mountain itself
     buildMountain({ C, Q, A, G, many, manyGeo, matrix, liquid });
@@ -256,7 +197,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     for (const [n, l] of Object.entries(byModel)) {
       const b = BASE[n], m = many(n, l.length, {});
       l.forEach((s, i) => { s.sx = (s.kind === 'cyl' ? s.r : s.lhx) / b[0]; s.sy = s.h / b[1]; s.sz = b[2] ? s.lhz / b[2] : s.sx; m.set(i, matrix(s.x, s.y, s.z, s.yaw, s.sx, s.sy, s.sz)); }); m.done();
-      const live = l.map((s, i) => [s, i]).filter(([s]) => s.move || s.spin || s.bounce || s.pop);
+      const live = l.map((s, i) => [s, i]).filter(([s]) => s.move || s.spin || s.bounce || s.pop || s.crumble || s.blink);
       if (live.length) S.models.push({ m, live });
     }
     // poles under what would otherwise float, ropes above what hangs
@@ -264,24 +205,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     { const m = manyGeo(dressGeo(new THREE.CylinderGeometry(0.3, 0.42, 1, 8).translate(0, -0.5, 0), 3, { shade: 0.5 }), A.mat('lacquer', { vertexColors: true }), stands.length, { cast: true });
       const setPole = (s, i, x, y, z) => { const b = below(x, z), top = y - s.h * 0.8; m.setMatrixAt(i, matrix(x, top, z, 0, 1, Math.max(0.1, top - b), 1)); };
       stands.forEach((s, i) => setPole(s, i, s.x, s.y, s.z)); S.poles = { m, live: stands.map((s, i) => [s, i]).filter(([s]) => s.move), setPole }; }
-    const crush = C.solids.filter(s => s.crush); // the steamers hang from a beam across the route
-    if (crush.length) {
-      const up = 10.5, m = manyGeo(new THREE.CylinderGeometry(0.07, 0.07, 1, 5).translate(0, 0.5, 0), A.plain('#C9A45C'), crush.length, {}), w = manyGeo(disc, D.warn, crush.length, { order: 1 });
-      crush.forEach((s, i) => w.setMatrixAt(i, matrix(s.x, s.floor + 0.03, s.z, 0, s.r * 2.3)));
-      S.ropes = { m, l: crush, up };
-      for (const z of new Set(crush.map(s => s.z))) { const s = crush.find(q => q.z === z), y = s.floor + up; put('rail', A.mat('lacquer', { vertexColors: true }), dressGeo(new THREE.CylinderGeometry(0.24, 0.24, 20, 8).rotateZ(Math.PI / 2), 4, { shade: 0 }).translate(crush[1].x, y, z)); for (const k of [-1, 1]) pole('railpost', A.mat('lacquer', { vertexColors: true }), 4, crush[1].x + k * 9.6, below(0, z), y + 0.3, z, 0.26); }
-    }
-
-    // --- dangers
-    for (const h of C.hazards) {
-      if (h.kind === 'bar') { const o = A.make(h.look); o.scale.set(h.len / 9.1, 1, 1); const arms = [o]; for (let k = 1; k < h.arms; k++) { const q = o.clone(); arms.push(q); } arms.forEach(q => { q.position.set(h.x, h.y, h.z); G.add(q); }); S.bars.push({ h, arms }); }
-      else if (h.kind === 'swing') { const o = A.make(h.look); o.position.set(h.x, h.y, h.z); G.add(o); S.swings.push({ h, o, yaw: Math.atan2(-h.sa, h.ca) }); }
-    }
-    for (const look of ['onion', 'onionred']) { const l = C.hazards.filter(h => h.kind === 'ball' && h.look === look); if (l.length) S.balls.push({ m: many(look, l.length, {}), l }); }
-    for (const { h } of S.swings) { // each ladle hangs from its own gate
-      const w = 10.5; put('rail', steel, dressGeo(new THREE.CylinderGeometry(0.22, 0.22, w * 2 + 0.8, 8).rotateZ(Math.PI / 2), 4, { shade: 0 }).translate(h.x, h.y, h.z));
-      for (const k of [-1, 1]) pole('railpost', A.mat('lacquer', { vertexColors: true }), 4, h.x + k * w, below(0, h.z), h.y + 0.3, h.z, 0.26);
-    }
+    S.dangers = buildDangers({ C, Q, A, G, D, fx, disc, many, manyGeo, matrix, kit });
 
     // --- checkpoints, arrows, things to pick up
     const K = C.checkpoints, n = K.length;
@@ -336,15 +260,14 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
         let y = lerp(s.py, s.cy), sx = 1, sy = 1;
         if (s.bounce) { const k = t - (s.hitT ?? -9); sy = 1 + (k < 1 ? -Math.cos(k * 22) * Math.exp(-k * 6) * 0.42 : 0) + Math.sin(realT * 2 + s.id) * 0.025; sx = 1 / Math.sqrt(sy); y -= s.h * (1 - sy); }
         if (s.pop) { const k = (((t + s.phase) % s.period) + s.period) % s.period, left = s.period - k; if (left < 0.6) { y += Math.sin(realT * 70) * 0.05 * (1 - left / 0.6); } if (k < 0.25) y += Math.sin(k / 0.25 * Math.PI) * 0.7; if (k < dt * 1.5) fx.burst(s.cx, s.cy + 0.3, s.cz, 12, { speed: 3, up: 11, spread: 0.8, colors: ['#FFF6D8', '#FFE08A'], life: 0.9, size: 0.45, size1: 0.35, shape: 'puff', g: 18 }); }
+        if (s.warn > 0) y += Math.sin(realT * 60 + s.id) * 0.04 * s.warn; // it is about to go
+        if (s.show != null && s.show < 1) { y -= s.crumble ? (1 - s.show) ** 2 * 7 : 0; if (!s.crumble) sx = sy = Math.max(0.001, s.show); else if (s.show <= 0) sx = sy = 0.001; }
         g.m.set(i, matrix(lerp(s.px, s.cx), y, lerp(s.pz, s.cz), lerp(s.pyaw, s.cyaw), s.sx * sx, s.sy * sy, s.sz * sx));
       }
       g.m.done();
     }
     for (const [s, i] of S.poles.live) S.poles.setPole(s, i, lerp(s.px, s.cx), lerp(s.py, s.cy), lerp(s.pz, s.cz)); S.poles.m.instanceMatrix.needsUpdate = true;
-    if (S.ropes) { S.ropes.l.forEach((s, i) => S.ropes.m.setMatrixAt(i, matrix(s.cx, lerp(s.py, s.cy), s.cz, 0, 1, Math.max(0.1, s.floor + S.ropes.up - lerp(s.py, s.cy)), 1))); S.ropes.m.instanceMatrix.needsUpdate = true; }
-    for (const b of S.bars) { const w = b.h.ang(t); b.arms.forEach((o, k) => { o.rotation.y = -(w + k * TAU / b.h.arms); }); }
-    for (const s of S.swings) s.o.quaternion.setFromAxisAngle(UP, s.yaw).multiply(QX.setFromAxisAngle(ZA, s.h.ang(t)));
-    for (const b of S.balls) { b.l.forEach((h, i) => { h.pos(t, ball); if (!ball.on) { b.m.set(i, matrix(0, -60, 0, 0, 0.001)); return; } QT.setFromAxisAngle(UP, Math.atan2(-h.sa, h.ca)).multiply(QX.setFromAxisAngle(XA, ball.roll)); M4.compose(V.set(ball.x, ball.y, ball.z), QT, SC.setScalar(h.r)); b.m.set(i, M4); }); b.m.done(); }
+    S.dangers.update({ t, lerp, realT, dt, focus: focus || now });
     if (S.coins) { C.coins.forEach((k, i) => S.coins.set(i, k.got ? matrix(0, -60, 0, 0, 0.001) : matrix(k.x, k.y + Math.sin(realT * 2.4 + k.id) * 0.1, k.z, realT * 2.6 + k.id * 0.5, 1))); S.coins.done(); }
     if (S.items) { C.items.forEach((k, i) => { const u = t - k.until, s = u < 0 ? 0.001 : Math.min(1, u * 3); S.items.set(i, matrix(k.x, k.y + Math.sin(realT * 2 + k.id) * 0.14, k.z, realT * 1.1 + k.id, s * 1.05)); }); S.items.done(); }
     { let n = 0; for (const u of W.puddles) if (n < 48) S.puddles.setMatrixAt(n++, matrix(u.x, u.y + 0.035, u.z, u.x * 3, 1.9 * Math.min(1, (u.until - t) * 1.5))); S.puddles.count = n; S.puddles.instanceMatrix.needsUpdate = true; }

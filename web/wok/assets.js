@@ -24,8 +24,8 @@ export async function loadAssets(onProgress = () => {}) {
     if (b[0] === 0x1f && b[1] === 0x8b) b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : gunzipSync(b);
     const g = await loader.parseAsync(b.buffer, ''); tick(); return g;
   };
-  const [kitchen, chef, mountain] = await Promise.all([
-    model('kitchen'), model('chef'), model('mountain'),
+  const [kitchen, chef, mountain, dangers] = await Promise.all([
+    model('kitchen'), model('chef'), model('mountain'), model('dangers').catch(() => null),
     ...names.map(async k => { const [c, nn, r] = await Promise.all([one(k, 'c'), one(k, 'n'), one(k, 'r')]); tex[k] = { c, n: nn, r }; }),
   ]);
   const items = {};
@@ -33,6 +33,7 @@ export async function loadAssets(onProgress = () => {}) {
   for (const o of kitchen.scene.children) items[o.name] = o;
   mountain.scene.updateMatrixWorld(true); // trees, rocks, the far peaks and the pagoda (art/wok/mountain.py)
   for (const o of mountain.scene.children) items[o.name] = o;
+  if (dangers) { dangers.scene.updateMatrixWorld(true); for (const o of dangers.scene.children) items[o.name] = o; } // boulders, rams, sweepers, posts (art/wok/dangers.py)
   // flame and gongdisc may hang under their parents
   kitchen.scene.traverse(o => { if (!items[o.name]) items[o.name] = o; });
 
