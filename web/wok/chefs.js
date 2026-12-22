@@ -16,7 +16,7 @@ export function lookFromAvatar(av, colors) {
   return L;
 }
 
-const FACE = ['blink', 'happy', 'wow', 'angry', 'dizzy'];
+const FACE = ['blink', 'happy', 'wow', 'angry', 'dizzy', 'sad'];
 // Every piece brings its colour, its gloss and whether it is metal along in the
 // vertex colours, so a whole chef is two draw calls: the body and the face.
 function chefMaterial() {
@@ -137,9 +137,9 @@ export function createChefs(scene, assets) {
     c.tilt.rotation.z = p.ground && k !== 'idle' ? c.lean : 0;
     // the face
     c.blink -= dt; if (c.blink < -0.12) c.blink = 1.5 + Math.random() * 3.5;
-    const face = p.stun > 0 ? 'dizzy' : extra.face || (k === 'fall' && p.vy < -9 ? 'wow' : p.power || k.startsWith('dance') || k === 'cheer' || k === 'laugh' || k === 'wave' ? 'happy' : k === 'sprint' || p.sticky > 0 ? 'angry' : null);
+    const face = p.stun > 0 ? 'dizzy' : extra.face || (k === 'sad' ? 'sad' : k === 'fall' && p.vy < -9 ? 'wow' : p.power || k.startsWith('dance') || k === 'cheer' || k === 'laugh' || k === 'wave' ? 'happy' : k === 'sprint' || p.sticky > 0 ? 'angry' : null);
     morph(c, 'blink', c.blink < 0 && face !== 'dizzy' ? 1 : 0);
-    for (const f of ['happy', 'wow', 'angry', 'dizzy']) morph(c, f, f === face ? 1 : 0);
+    for (const f of ['happy', 'wow', 'angry', 'dizzy', 'sad']) morph(c, f, f === face ? 1 : 0);
     // just respawned: flicker
     c.model.visible = !(p.safe > 0 && p.stun <= 0 && !p.done && Math.sin(t * 34) > 0.55);
   }

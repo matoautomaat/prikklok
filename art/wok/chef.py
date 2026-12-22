@@ -634,8 +634,8 @@ def build_hats():
     P.add(*on_hat(oval([(.300, -.015), (.330, -.022), (.346, -.006), (.348, .040), (.338, .062), (.315, .060)], 36, rb(.016))), c1*.86, 'head')
     V, F = ball((0, 0, 0), 1, 12, 8); V = V*(1+.10*np.sin(9*V[:, 0]+3*V[:, 1])*np.sin(11*V[:, 2]+7*V[:, 1]))[:, None]*.078; P.add(*on_hat((V+A(0, .315, 0), F)), c2, 'hat', 1)
 
-    P = H['flower'] = Part('hat_flower', ['hat', 'hat2'], 75); T = lambda VF: place(VF, rot('z', -12) @ rot('x', -4), HC + A(.05, .305, .0))
-    V, F = lathe([(.02, -.035), (.27, -.055), (.285, -.045), (.20, -.020), (.02, -.010)], 24, cap0=True, cap1=True); V[:, 1] -= 1.0*np.maximum(0, np.hypot(V[:, 0], V[:, 2])-.10)**2*1.8; P.add(*T((V, F)), lambda q: np.where((np.arange(len(q)) % 4 == 0)[:, None], srgb('#4c9a3f'), srgb('#6cb84c')), 'head', 0)
+    P = H['flower'] = Part('hat_flower', ['hat', 'hat2'], 75); T = lambda VF: place(VF, rot('z', -6) @ rot('x', -3), HC + A(.025, .322, -.005))
+    V, F = lathe([(.02, -.030), (.205, -.036), (.218, -.026), (.15, -.016), (.02, -.008)], 24, cap0=True, cap1=True); V[:, 1] -= 1.0*np.maximum(0, np.hypot(V[:, 0], V[:, 2])-.10)**2*1.2; P.add(*T((V, F)), lambda q: np.where((np.arange(len(q)) % 4 == 0)[:, None], srgb('#4c9a3f'), srgb('#6cb84c')), 'head', 0)
     def petal(L, w, el, col, tip):                                                     # a cupped petal with thickness
         s = np.linspace(0, 1, 5); G = []
         for q in s:

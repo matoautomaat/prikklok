@@ -349,7 +349,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     if (net && !inRoom && net.dressed !== dressed) { net.destroy(); net = null; } // other clothes on
     if (!net) {
       net = createNet({ ...netCfg, me: { id: netId, name: nameOf, look: myLook() } }); net.dressed = dressed;
-      net.on('players', l => { players = l; lobby(); }); net.on('room', () => lobby());
+      net.on('players', l => { players = l; leavers(); lobby(); }); net.on('room', () => lobby());
       net.on('starting', info => startOnline(info));
       net.on('event', e => netEvent(e));
       net.on('results', rows => { if (G?.net) endRace(rows.map(r => ({ ...r, id: String(r.id), dnf: !r.done }))); });
@@ -396,11 +396,20 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     });
     mode = 'race'; begin({ opt: { mode: 'rooms', level: info.level, seed: info.seed }, runners: rs, seed: info.seed, level: info.level, online: true, watch: info.watch });
   }
+  // who walked out of a race disappears in a puff of flour
+  function leavers() {
+    if (!G?.net || G.podium) return;
+    for (const q of players) if (q.gone && !q.me) {
+      const p = G.W.runners.find(r => r.id === String(q.id)); if (!p || p.left || p.done) continue;
+      world.fx.burst(p.x, p.y + 0.8, p.z, 24, { speed: 3, up: 2, colors: TRAIL.flour.colors, life: 0.8, size: 0.6, size1: 1.4, shape: 'puff' });
+      p.left = true; p.remote = true; p.y = -90; p.cp = 0; p.vx = p.vy = p.vz = 0; p.ground = null; ui.feed({ who: p.name, what: 'left' });
+    }
+  }
   // where the others are, before every step
   const AFAR = { cx: 0, cz: 0, px: 0, pz: 0, cy: 0, look: 'counter' };
   function netIn(dt) {
     const { W } = G, c = W.clock + dt;
-    for (const p of W.runners) if (p.remote && p !== G.me) {
+    for (const p of W.runners) if (p.remote && !p.left && p !== G.me) {
       const o = net.remote(p.id, c); if (!o) continue;
       const was = !!p.ground, stun = p.stun, dead = p.dead;
       p.x = o.x; p.y = o.y; p.z = o.z; p.vx = o.vx; p.vy = o.vy; p.vz = o.vz; p.yaw = o.yaw; p.cp = o.cp; p.coins = o.coins;

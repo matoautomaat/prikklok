@@ -1416,7 +1416,8 @@ def reduce(ob, tris, name=None, drop=0.):
     if name: o = ob.copy(); o.data = ob.data.copy(); o.name = o.data.name = name; bpy.context.scene.collection.objects.link(o)
     me = o.data; bm = bmesh.new(); bm.from_mesh(me); la = bm.faces.layers.int['part']; pts = {}; size = max(1e-9, (Vec(ob.dimensions)).length)
     for f in bm.faces: q = pts.setdefault(f[la], [[], []]); q[0].append(f); q[1] += [v.co for v in f.verts]
-    dead = [f for fs, vs in pts.values() if np.linalg.norm(np.ptp(np.array(vs), 0)) < drop * size for f in fs]
+    Z = [v.co.z for v in bm.verts]; tol = .012 * size; ends = lambda vs: min(v[2] for v in vs) < min(Z) + tol or max(v[2] for v in vs) > max(Z) - tol      # feet and hooks stay
+    dead = [f for fs, vs in pts.values() if np.linalg.norm(np.ptp(np.array(vs), 0)) < drop * size and not (ob.name in ('cabinet', 'panrail', 'lantern', 'ricecooker') and ends(vs)) for f in fs]
     if dead and len(dead) < .7 * len(bm.faces): bmesh.ops.delete(bm, geom=dead, context='FACES')
     bmesh.ops.triangulate(bm, faces=bm.faces); n = len(bm.faces); bm.to_mesh(me); bm.free()
     if n > tris:

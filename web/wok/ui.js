@@ -175,7 +175,7 @@ const FOCUS = 'button:not([disabled]),input:not([disabled]),[tabindex="0"]';
 
 // What the keys are called here. The keys themselves go by their place.
 function keyNames(t, map) {
-  const az = !map && (t.lang === 'nl' || t.lang === 'fr'), g = (c, d) => (map?.get(c) || d).toUpperCase();
+  const az = !map && t.lang === 'nl', g = (c, d) => (map?.get(c) || d).toUpperCase();
   return {
     move: [g('KeyW', az ? 'Z' : 'W'), g('KeyA', az ? 'Q' : 'A'), g('KeyS', 'S'), g('KeyD', 'D')],
     sprint: [t('key.shift')], jump: [t('key.space')], slide: [g('KeyC', 'C')], use: [g('KeyE', 'E')], emote: [g('KeyQ', az ? 'A' : 'Q'), g('KeyR', 'R')],
@@ -184,7 +184,7 @@ function keyNames(t, map) {
 
 export function createUI(root, { t, profile, on = {} }) {
   root.classList.add('wok');
-  root.lang = { nl: 'nl-BE', zh: 'zh-Hans', hu: 'hu', fr: 'fr-BE' }[t.lang] || 'nl-BE';
+  root.lang = t.lang === 'zh' ? 'zh-Hans' : 'nl-BE';
   const coarse = matchMedia('(pointer: coarse)').matches;
   root.classList.toggle('is-touch', coarse);
   const touch = () => root.classList.contains('is-touch');

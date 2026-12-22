@@ -14,7 +14,7 @@ nothing to the database. Coins, clothes and best times stay on the device (`loca
 | `course.js` | builds the kitchen from one number (the seed); same seed = same kitchen on every phone |
 | `sim.js` | the rules, 60 steps a second, no graphics; computer chefs live here too |
 | `world.js`, `chefs.js`, `fx.js`, `assets.js` | the picture (three.js) |
-| `ui.js`, `wok.css`, `input.js`, `texts.js` | screens, controls, all texts in nl / zh / hu / fr |
+| `ui.js`, `wok.css`, `input.js`, `texts.js` | screens, controls, all texts in Dutch and Chinese (the rest of Prikklok keeps its four languages) |
 | `net.js` | rooms and live play over Supabase Realtime (broadcast + presence, no tables) |
 | `audio.js` | all sound and music, made in code, no sound files |
 | `profile.js` | coins, wardrobe, best times on this device |
