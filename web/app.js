@@ -3998,7 +3998,7 @@ async function openWok() {
     Wok.game = null;
     root.remove();
     document.documentElement.classList.remove('rush-open');
-    if (location.hash === '#wok') location.hash = back;
+    if (location.hash === '#wok') location.replace('#' + back);
   };
   try {
     const mod = await import('./wok/main.js');

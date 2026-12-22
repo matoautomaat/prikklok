@@ -58,6 +58,7 @@ function topicHash(str) {
   a = Math.imul(c ^ (a >>> 18), 597399067); b = Math.imul(d ^ (b >>> 22), 2869860233); c = Math.imul(a ^ (c >>> 17), 951274213); d = Math.imul(b ^ (d >>> 19), 2716044179);
   return [a, b, c, d].map(x => (x >>> 0).toString(16).padStart(8, '0')).join('');
 }
+export const GRACE = 120; // seconds the others still get once the first person is up
 export const roomTopic = code => 'wok3-' + topicHash('wok-wars/keuken/' + code);
 export const cleanCode = c => { const s = String(c ?? '').toUpperCase().replace(/[^A-Z]/g, ''); return s.length === 4 && [...s].every(l => LETTERS.includes(l)) ? s : null; };
 
@@ -262,8 +263,8 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     K.n = n;
     K.v = err > 0.5 ? want : v + (err < -0.5 ? -0.5 * dt : clamp(err, -0.05 * dt, 0.05 * dt)); // never back
     const need = clamp(R.need - clamp(0.06 + R.dt / 2500, 0.1, 0.24), 0.12, 1.2); // the rest is guessed ahead
-    R.delay += clamp(need - R.delay, -0.04 * dt, 0.25 * dt);
-    R.need = Math.max(0, R.need - 0.03 * dt);
+    R.delay += clamp(need - R.delay, -0.15 * dt, 0.25 * dt);
+    R.need = Math.max(0, R.need - (R.need > 0.5 ? 0.25 * R.need : 0.03) * dt); // after one long silence: soon close behind again
     return K.v;
   }
   function pong(c, held, t) { // an answer to a message we sent at c
@@ -685,13 +686,13 @@ export function createNet({ url, key, me, transport, limits } = {}) {
       if (p.lost && !p.gone && n - p.lostAt > KEEP_SEAT * 1000) { if (racing() && !p.watch) { p.gone = true; touch(); } else { unseat(p); touch(); } }
     }
     if (R.st === 'results') {
-      const here = R.roster.filter(p => !p.lost); if (here.length && here.every(p => p.again)) start({ ...R.opt, bots: undefined, again: true });
+      const here = R.roster.filter(p => !p.lost); if (here.length && here.every(p => p.again || p.ready)) start({ ...R.opt, bots: undefined, again: true });
       return;
     }
     if (!racing()) return;
     const t = raceTime(), fin = R.race.fin, run = R.roster.filter(p => R.race.order.includes(p.id)), left = run.filter(p => !p.gone && !fin.some(f => f[0] === p.id)), first = fin.find(f => byId(f[0]));
     if (!left.length) H.end ??= n + 2500; else H.end = null;
-    if ((H.end && n >= H.end) || (first && t > Math.max(first[1], H.firstHuman || 0) + (R.opt?.grace ?? 60)) || t > (R.opt?.max ?? 480)) finishRace();
+    if ((H.end && n >= H.end) || (first && t > Math.max(first[1], H.firstHuman || 0) + (R.opt?.grace ?? GRACE)) || t > (R.opt?.max ?? 480)) finishRace();
   }
   function finishRace() {
     const ra = R.race, rows = ra.order.map(id => { const r = R.H.ref.get(id), f = ra.fin.find(q => q[0] === id), p = byId(id); return [id, f ? f[1] : null, f ? +R.C.finish.s.toFixed(1) : r ? +R.C.progress(r).toFixed(1) : 0, clamp(r?.falls | 0, 0, 255), clamp(r?.coins | 0, 0, 255), !f && (!p && !ra.bots.some(b => b.id === id) || p?.gone) ? 1 : 0]; });
@@ -700,7 +701,7 @@ export function createNet({ url, key, me, transport, limits } = {}) {
     for (const p of R.roster.slice()) { p.ready = p.again = p.watch = false; if (p.gone && p.lost) unseat(p); p.gone = false; }
     touch(0); showResults();
   }
-  function start({ bots, grace = 60, max = 480, again = false, seed } = {}) {
+  function start({ bots, grace = GRACE, max = 480, again = false, seed } = {}) {
     if (!isHost()) throw fail('nothost');
     if (R.st === 'race') throw fail('busy');
     const list = (bots || (R.race?.bots.map(b => ({ ...b, look: openLook(b.look) })) ?? [])).slice(0, MAX_BOTS).map((b, i) => ({ id: cleanId(b.id) && !byId(b.id) ? cleanId(b.id) : 'bot' + (i + 1), name: cleanName(b.name), look: packLook(b.look), skill: isNum(b.skill) ? clamp(b.skill, 0, 1) : 0.5 }));

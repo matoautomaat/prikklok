@@ -155,6 +155,7 @@ const S = {
 
   // ------------------------------------------------------------ in the race
   toTop: ['nog {n} m', '还有 {n} 米'],
+  left: ['nog {n} s!', '还剩 {n} 秒！'],
   go: ['Klimmen!', '出发！'],
   pause: ['Pauze', '暂停'],
   'power.soy': ['Sojaspoor', '酱油路'],
@@ -237,6 +238,7 @@ const S = {
   'reward.coins': ['Onderweg geraapt', '路上捡的'],
   'reward.heat': ['Pittig', '辣度'],
   'reward.best': ['Nieuw record', '新纪录'],
+  'reward.joined': ['Meegedaan', '参加'],
   'reward.stars': ['Nieuwe ster', '新星星'],
   nextStar: ['Nog een ster: {time}', '再得一星：{time}'],
   stars: ['{n} van 3 sterren', '{n}/3 颗星'],

@@ -11,7 +11,7 @@ import { createProfile, CATALOG, reward, starTimes } from './profile.js';
 import { deviceTier, lowerTier, createPace } from './device.js';
 import { texts } from './texts.js';
 import { createAudio } from './audio.js';
-import { createNet } from './net.js';
+import { createNet, GRACE } from './net.js';
 
 const BOTS = ['Wonton', 'Gember', 'Sesam', 'Tofu', 'Bao', 'Pepertje', 'Lotus', 'Miso', 'Paksoi', 'Kroepoek', 'Lychee'];
 const COLORS = ['#F2B632', '#D9303A', '#2FA37A', '#4FA3E0', '#F28AB2', '#8E6BD0', '#F58A1F', '#A8CB6A', '#28B7C6', '#C9A45C', '#FF7FAE', '#8A5A3C'];
@@ -108,7 +108,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     if (m !== 'trial') {
       const names = BOTS.slice().sort(() => Math.random() - 0.5), form = m === 'daily' ? 0.6 : profile.form(level); // the chefs are about as good as you are
       for (let i = 0; i < 7; i++) rs.push(newRunner('b' + i, { name: names[i], bot: { skill: Math.max(0, Math.min(1.15, form - 0.3 + i * 0.075 + Math.random() * 0.08)) }, look: randomLook(i) }));
-      rs.sort(() => Math.random() - 0.5);
+      rs.sort(() => Math.random() - 0.5); const i = rs.indexOf(mine), k = 4 + Math.floor(Math.random() * 4); [rs[i], rs[k]] = [rs[k], rs[i]]; // you start in the second row, so nobody stands between you and the camera
     }
     begin({ opt: { mode: m, level, seed: s }, runners: rs, seed: s, level, ghost: m === 'trial' ? readGhost(profile.getGhost('l' + level)) : null });
   }
@@ -206,6 +206,11 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
       // names stay readable but small, and nobody stands in front of the lens
       const cam = world.camera.position, far = Math.hypot(x - cam.x, y + 1 - cam.y, z - cam.z);
       if (q !== watch && far < 2.7) c.model.visible = false;
+      { // whoever runs between the camera and you becomes see-through
+        const w = watch.d || watch, dx = w.x - cam.x, dy = w.y + 0.8 - cam.y, dz = w.z - cam.z, l2 = dx * dx + dy * dy + dz * dz, u = ((x - cam.x) * dx + (y + 0.8 - cam.y) * dy + (z - cam.z) * dz) / l2;
+        const inWay = q !== watch && u > 0.1 && u < 0.97 && Math.hypot(x - cam.x - dx * u, y + 0.8 - cam.y - dy * u, z - cam.z - dz * u) < 0.8, was = c.veil || 0;
+        c.veil = Math.max(0, Math.min(1, was + (inWay ? dt : -dt) * 6)); if (c.veil !== was && q.id !== 'ghost') for (const m of c.mats.values()) { m.opacity = 1 - 0.75 * c.veil; if (m.transparent !== c.veil > 0) { m.transparent = c.veil > 0; m.needsUpdate = true; } }
+      }
       if (c.label) { const k = Math.min(2, 0.3 + far * 0.042); c.label.visible = far > 2.7 && far < 46; c.label.scale.set(2.4 * k, 0.6 * k, 1); c.label.position.y = 1.95 + k * 0.3; }
       // steps, trails, shields
       const sp = Math.hypot(q.vx, q.vz), near = Math.hypot(x - watch.x, z - watch.z) < 26;
@@ -239,7 +244,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     if (zone !== G.zone && W.clock > 0 && watch.ground && watch.dead <= 0) { const k = C.checkpoints[watch.cp].zone; if (k !== G.zone) { G.zone = k; audio.zone(k); if (k === 5 && !G.final) { G.final = true; audio.music('final'); } } }
     if ((G.hudT -= dt) <= 0) {
       G.hudT = 0.1; const ord = W.order();
-      ui.hudUpdate({ place: ord.indexOf(watch) + 1, total: ord.length, time: Math.max(0, p.done || W.clock), zone: Math.max(0, G.zone), power: p.power, active: { chili: p.chili, shield: p.shield, sticky: p.sticky }, coins: p.coins, finished: W.finished, top: Math.max(0, Math.round((C.length - C.progress(watch)))),
+      ui.hudUpdate({ place: ord.indexOf(watch) + 1, total: ord.length, time: Math.max(0, p.done || W.clock), zone: Math.max(0, G.zone), power: p.power, active: { chili: p.chili, shield: p.shield, sticky: p.sticky }, coins: p.coins, finished: !!watch.done, left: hurry(), top: Math.max(0, Math.round((C.length - C.progress(watch)))),
         progress: ord.map(q => ({ id: q.id, s: Math.max(0, Math.min(1, q.done ? 1 : C.progress(q) / C.length)), me: q === p, color: q.color })), best: G.opt?.mode === 'trial' ? profile.bestOf(G.opt.level) : null });
     }
     if (G.hint && W.clock > 12) { G.hint = false; ui.hint?.(false); }
@@ -249,6 +254,13 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
       if (!G.net && G.over > (W.runners.length > 1 ? 4.2 : 2.4)) endRace();
       if (G.net && G.over > 3 && G.watch === p && W.runners.some(q => !q.done)) spectate(1);
     }
+  }
+
+  // together: the race ends a while after the first colleague is up; the last part of that is shown
+  function hurry() {
+    if (!G.net || G.me.done) return 0; let first = Infinity;
+    for (const q of G.W.runners) if (q.done && !q.isBot && q.done < first) first = q.done;
+    const s = GRACE - (G.W.clock - first); return s > 0 && s <= 45 ? Math.ceil(s) : 0;
   }
 
   // a shield is a glassy bubble of bamboo rings
@@ -320,10 +332,10 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     ui.pause({ mode: G.net ? 'rooms' : G.opt.mode, online: G.net });
   }
   function resume() { if (!G) return; paused = false; last = 0; if (!G.me.done) input.attach(); }
-  function spectate(d) { const l = G.W.runners.filter(q => !q.done || q === G.watch); if (!l.length) return; G.watch = l[(l.indexOf(G.watch) + d + l.length) % l.length]; G.snap = true; ui.spectate({ name: G.watch.name || nameOf }); }
+  function spectate(d) { const l = G.W.runners.filter(q => (!q.done && !q.left) || q === G.watch); if (!l.length) return; G.watch = l[(l.indexOf(G.watch) + d + l.length) % l.length]; G.snap = true; ui.spectate({ name: G.watch.name || nameOf }); }
 
   // ------------------------------------------------------------ together
-  let stopList = null, inRoom = false, players = [];
+  let stopList = null, inRoom = false, players = [], late = null; // late: the race that was already running when you came in
   const errText = e => { const k = 'err.' + (e?.code || 'offline'); return t.has(k) ? t(k) : t('err.offline'); };
   function openRooms(error = null) {
     if (!netCfg) return menu();
@@ -346,13 +358,13 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     show([]); stopList?.(); stopList = net.listRooms(show);
   }
   async function enter(f) {
-    ui.rooms({ rooms: [], busy: true });
-    try { await f(net); inRoom = true; stopList?.(); stopList = null; mode = 'lobby'; audio.play('ui_equip'); lobby(); }
+    ui.rooms({ rooms: [], busy: true }); late = null;
+    try { await f(net); inRoom = true; stopList?.(); stopList = null; mode = 'lobby'; audio.play('ui_equip'); if (late && net.room.state === 'race') startOnline(late); else lobby(); late = null; }
     catch (e) { inRoom = false; if (mode === 'rooms') openRooms(errText(e)); }
   }
   function lobby() {
     if (!inRoom || closed) return;
-    if (G?.podium && G.shown) { const n = players.filter(p => p.again).length, max = players.filter(p => !p.lost).length; if (n !== G.votes) { G.votes = n; ui.result({ ...G.shown, votes: n ? { n, max } : null }); } return; }
+    if (G?.podium && G.shown) { const n = players.filter(p => !p.lost && (p.again || p.ready)).length, max = players.filter(p => !p.lost).length; if (n !== G.votes) { G.votes = n; ui.result({ ...G.shown, votes: n ? { n, max } : null }); } return; }
     if (G || net.room.state === 'race') return;
     ui.lobby({ code: net.room.code, players: players.map(p => ({ id: String(p.id), name: p.name, ready: p.ready, host: p.host, me: p.me })), level: net.room.level, isHost: net.room.isHost, max: Math.max(8, players.length) });
     crowd();
@@ -371,7 +383,8 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     try { net.start({ bots: Array.from({ length: n }, (_, i) => ({ id: 'bot' + (i + 1), name: names[i], look: randomLook(i), skill: Math.min(1, base + i * 0.075) })) }); } catch (e) { ui.toast(errText(e)); }
   }
   function startOnline(info) {
-    if (closed || !inRoom) return;
+    if (closed) return;
+    if (!inRoom) { late = info; return; }
     const host = net.room.isHost;
     const rs = info.order.map(id => {
       const b = info.bots.find(q => q.id === id), q = b || players.find(p => String(p.id) === String(id)), mine = !b && String(id) === netId;
@@ -386,7 +399,8 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
     for (const q of players) if (q.gone && !q.me) {
       const p = G.W.runners.find(r => r.id === String(q.id)); if (!p || p.left || p.done) continue;
       world.fx.burst(p.x, p.y + 0.8, p.z, 24, { speed: 3, up: 2, colors: TRAIL.flour.colors, life: 0.8, size: 0.6, size1: 1.4, shape: 'puff' });
-      p.left = true; p.remote = true; p.y = -90; p.cp = 0; p.vx = p.vy = p.vz = 0; p.ground = null;
+      p.left = true; if (p === G.watch) spectate(1);
+      p.remote = true; p.y = -90; p.cp = 0; p.vx = p.vy = p.vz = 0; p.ground = null;
     }
   }
   // where the others are, before every step
@@ -450,7 +464,7 @@ export async function start({ root, me, lang = 'nl', avatarColors = null, net: n
         const q = world.chefs.list.get(id), em = stage.emotes?.[id]; if (!q) return; const k = i + 1, x = (k % 2 ? 1 : -1) * Math.ceil(k / 2) * 1.25, z = -0.8 - (i % 3) * 0.7;
         world.chefs.pose(q, { ...IDLE, ground: p.ground }, x, 0, z, 0, dt, now, { anim: em && em.till > ts ? em.k : 'idle', face: 'happy' });
       });
-      const side = land ? (shop ? 1.15 : 1.0) : 0, d = land ? 4.4 : shop ? 6.8 : 7.6, up = land ? 0.9 : shop ? 0 : 0.75;
+      const side = land ? (shop ? 1.15 : 1.0) : 0, d = land ? 4.4 : shop ? 8 : 7.6, up = land ? 0.9 : shop ? -1.3 : 0.75;
       world.view(p.x - side + Math.sin(now * 0.3) * 0.12, 1.1, p.z + d, p.x - side, up + 0.35, p.z, land ? 40 : 46, 0.2);
       world.shadows([{ x: p.x, y: p.y, z: p.z, floor: 0 }]);
       world.update(stage.W, 1, dt, { focus: { x: p.x, y: p.y, z: p.z } });

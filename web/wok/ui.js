@@ -460,7 +460,8 @@ export function createUI(root, { t, profile, on = {} }) {
       H.place.classList.toggle('is-first', s.place === 1);
     }
     if ('time' in s) { const v = t.time(Math.max(0, s.time || 0)); if (ch('time', v)) H.time.textContent = v; }
-    if ('top' in s) { const n = s.finished || !(s.top > 0.5) ? 0 : s.top > 20 ? Math.round(s.top / 5) * 5 : Math.ceil(s.top); if (ch('top', n)) { H.top.hidden = !n; H.top.textContent = t('toTop', { n }); } } // steps of 5 m, so the number stays calm
+    if (s.left) { if (ch('top', -s.left)) { H.top.hidden = false; H.top.textContent = t('left', { n: s.left }); } }
+    else if ('top' in s) { const n = s.finished || !(s.top > 0.5) ? 0 : s.top > 20 ? Math.round(s.top / 5) * 5 : Math.ceil(s.top); if (ch('top', n)) { H.top.hidden = !n; H.top.textContent = t('toTop', { n }); } } // steps of 5 m, so the number stays calm
     if ('best' in s && ch('best', s.best)) { H.best.hidden = s.best == null; H.best.textContent = `${t('best')} ${t.time(s.best)}`; }
     if ('coins' in s && ch('coins', s.coins)) H.coins.textContent = s.coins;
     if ('power' in s && ch('power', s.power || null)) { H.slot.hidden = !s.power; if (s.power) H.art.innerHTML = icon(s.power); }

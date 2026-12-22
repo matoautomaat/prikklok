@@ -45,7 +45,7 @@ export const starTimes = (level, C) => PACE[level].map(p => (p ? Math.round(C.fi
 
 export function reward({ place = null, total = 1, coins = 0, level = 1, best = false, stars = 0 } = {}) {
   const parts = [], add = (key, n) => { n = Math.round(n); if (n > 0) parts.push({ key, n }); };
-  add('finish', place == null ? 5 : 15);
+  add(place == null ? 'joined' : 'finish', place == null ? 5 : 15);
   if (place != null && total > 1) add('place', 30 * (total - place) / (total - 1));
   add('coins', Math.min(20, coins));
   if (place != null) add('heat', (level - 1) * 6);
