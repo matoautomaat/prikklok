@@ -18,7 +18,7 @@
       "headers": [{ "key": "Content-Type", "value": "text/javascript; charset=utf-8" }]
     },
     {
-      "source": "/(rush|wok)/(.*)",
+      "source": "/(rush|wok|sky)/(.*)",
       "headers": [{ "key": "Cache-Control", "value": "no-cache" }]
     },
     {

@@ -674,6 +674,7 @@ async function busy(btn, fn) {
 const quiet = p => p.catch(() => {});
 
 const ICONS = {
+  sky: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M6.500 19h11a3.500 3.500 0 0 0 .6-6.950 5.500 5.500 0 0 0-10.600-1.300A4.200 4.200 0 0 0 6.500 19z"/><path d="M5 6.500l7-4 7 4"/><path d="M8 5v2.500M16 5v2.500"/></svg>',
   wok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.500h15a7.500 7.500 0 0 1-15 0z"/><path d="M17.500 13.500l4.500-2.500"/><path d="M10 9.500c-2.500-1.500-2-4 0-6.500.3 1.600 2.700 2.300 2.700 4.400 0 1-.6 1.700-1.400 2.100"/></svg>',
   rush: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="2"/><path d="M5 11l4-3.5 4.5 1.5 2 4 3.5 1"/><path d="M11.5 9l-2 5 4 2.5-1 5"/><path d="M9.5 14l-2.5 3.5H3.5"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
@@ -1085,7 +1086,7 @@ function installGuide({ auto = false, lang = null } = {}) {
 
 // After a page is drawn: the guide, once, on a phone that doesn't have the app yet.
 // A manager can ask for it again for someone (Team → person), whatever they said before.
-const playing = () => !!$('#rush-root, #wok-root');
+const playing = () => !!$('#rush-root, #wok-root, #sky-root');
 function maybeInstallGuide() {
   if (S.me && S.me.show_install && (installed() || device.phone) && !S.installAsked && !S.installTimer && !$('#modal').open) {
     S.me.show_install = false;
@@ -1407,6 +1408,8 @@ function route() {
   if (Rush.game) Rush.game.close(); // the back button while playing
   if (location.hash === '#wok' && Wok.shown && playsRush()) { openWok(); return; }
   if (Wok.game) Wok.game.close();
+  if (location.hash === '#sky' && playsSky()) { openSky(); return; }
+  if (Sky.quit) Sky.quit(); // also while it is still loading
   const tabs = tabsFor().map(t => t[0]);
   let v = location.hash.replace('#', ''), tab = v;
   const member = v.match(/^team\/([0-9a-f-]{36})$/);
@@ -1677,7 +1680,7 @@ async function viewStart(el, current) {
       </section>
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         ${quizCard(quiz)}
-        ${rushButton()}${wokButton()}
+        ${rushButton()}${skyButton()}${wokButton()}
         ${avatarCta()}
         <div class="stats">
           <div class="stat"><span class="v">${fmt.dur(planned)}</span><span class="k">${T('Ingepland deze week', '本周排班', 'Beosztva ezen a héten', 'Prévu cette semaine')}</span></div>
@@ -1712,7 +1715,7 @@ async function viewClock(el, current) {
       ${punchCard()}
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         ${quizCard(quiz)}
-        ${rushButton()}${wokButton()}
+        ${rushButton()}${skyButton()}${wokButton()}
         ${avatarCta()}
         <div class="stats stats-3">
           <div class="stat"><span class="v">${fmt.dur(weekMins)}</span><span class="k">${T('Gewerkt deze week', '本周工时', 'Ledolgozva ezen a héten', 'Travaillé cette semaine')}</span></div>
@@ -3971,6 +3974,53 @@ async function openRush() {
   }
 }
 
+/* -------------------------------------------------------- CLOUD GARDEN */
+
+// The platform game (web/sky): run, jump and glide through a garden in the
+// clouds. Full screen at #sky. Best times, finds and clothes stay on this
+// device; it sends nothing to anybody and knows nothing about work.
+// First only the owner sees it, to try it on a real phone. Set only to null to open it for everyone.
+const Sky = { quit: null, only: ['76d13866-a446-41ed-b76b-08636fb9df7b'] };
+const playsSky = () => playsRush() && (!Sky.only || Sky.only.includes(S.me.id));
+function skyButton() {
+  if (!playsSky()) return '';
+  return `<button type="button" class="rank-game sky-game" data-go="sky">
+      <span class="remind-icon" aria-hidden="true">${ICONS.sky}</span>
+      <span class="rank-quiz-text"><strong>${T('Wolkentuin', '云上花园', 'Felhőkert', 'Jardin des nuages')}</strong><span>${T('Ren, spring en zweef door een tuin boven de wolken.', '在云端的花园里奔跑、跳跃、滑翔。', 'Fuss, ugorj és siklj egy kertben a felhők felett.', 'Cours, saute et plane dans un jardin au-dessus des nuages.')}</span></span>
+      <span class="pill accent">${T('Spelen', '开始', 'Játék', 'Jouer')}</span></button>`;
+}
+async function openSky() {
+  if (Sky.quit) return;
+  stopPolling();
+  const back = S.view || tabsFor()[0][0];
+  const root = document.createElement('div');
+  root.id = 'sky-root';
+  document.body.appendChild(root);
+  document.documentElement.classList.add('rush-open');
+  let game = null;
+  const quit = Sky.quit = () => {
+    if (Sky.quit === quit) { Sky.quit = null; document.documentElement.classList.remove('rush-open'); }
+    if (!root.isConnected) return;
+    root.remove();
+    if (game) game.close();
+    if (location.hash === '#sky') location.replace('#' + back);
+  };
+  try {
+    await skyStyles();
+    const mod = await import('./sky/main.js');
+    game = await mod.start({ root, lang: ui(), me: { id: S.me.id }, onExit: quit });
+    if (!root.isConnected) game.close(); // went back while it was loading
+  } catch (e) {
+    console.error(e);
+    if (root.isConnected) toast(T('Het spel kon niet starten. Probeer het later opnieuw.', '游戏无法启动，请稍后再试。', 'A játék nem tudott elindulni. Próbáld újra később.', 'Le jeu n’a pas pu démarrer. Réessaie plus tard.'), 'error');
+    quit();
+  }
+}
+const skyStyles = () => new Promise(res => {
+  if ($('#sky-css')) return res();
+  document.head.append(Object.assign(document.createElement('link'), { id: 'sky-css', rel: 'stylesheet', href: 'sky/sky.css', onload: res, onerror: res }));
+});
+
 /* ------------------------------------------------------------ WOK WARS */
 
 // The party race (web/wok): climb the mountain first, alone, against the
@@ -4079,7 +4129,7 @@ async function viewRanking(el, current) {
       </div>
     </div>
     ${rankQuizButton(quiz)}
-    ${rushButton()}${wokButton()}
+    ${rushButton()}${skyButton()}${wokButton()}
     ${me ? `<p class="hint info">${T(`Jij staat <strong>${me.rank}e</strong> van ${ranked.length}${mode === 'month' ? ` in ${month}` : ''}, met ${me[key]} XP.`, `你${mode === 'month' ? `在${month}` : ''}排第 <strong>${me.rank}</strong>（共 ${ranked.length} 人），有 ${me[key]} XP。`, `${ranked.length} ember közül <strong>${me.rank}.</strong> vagy${mode === 'month' ? ` ${month} hónapban` : ''}, ${me[key]} XP-vel.`, `Tu es <strong>${me.rank}e</strong> sur ${ranked.length}${mode === 'month' ? ` en ${month}` : ''}, avec ${me[key]} XP.`)}${above && above[key] > me[key] ? T(` Nog ${above[key] - me[key] + 1} XP om ${esc(above.name)} in te halen.`, `再得 ${above[key] - me[key] + 1} XP 就能超过 ${esc(above.name)}。`, ` Még ${above[key] - me[key] + 1} XP kell, hogy megelőzd őt: ${esc(above.name)}.`, ` Encore ${above[key] - me[key] + 1} XP pour dépasser ${esc(above.name)}.`) : ''}</p>` : ''}
     ${anyXp ? `<section class="card podium" aria-label="${T('Top drie', '前三名', 'Első három', 'Top trois')}">${spot(ranked[1], 2)}${spot(ranked[0], 1)}${spot(ranked[2], 3)}</section>`
       : `<p class="empty">${mode === 'month' ? T(`Nog niemand heeft XP in ${month}. Wie als eerste werkt, staat bovenaan.`, `${month}还没有人有 XP。先上班的人排第一。`, `${month} hónapban még senkinek nincs XP-je. Aki elsőként dolgozik, az lesz az élen.`, `Personne n’a encore d’XP en ${month}. Le premier à travailler sera en tête.`) : T('Nog niemand heeft XP. Wie als eerste werkt, staat bovenaan.', '还没有人有 XP。先上班的人排第一。', 'Még senkinek nincs XP-je. Aki elsőként dolgozik, az lesz az élen.', 'Personne n’a encore d’XP. Le premier à travailler sera en tête.')}</p>`}
@@ -4181,7 +4231,7 @@ async function viewToday(el, current) {
       <button class="stat ${ov.pending_requests ? 'alert' : ''}" data-go="requests"><span class="v">${ov.pending_requests}</span><span class="k">Aanpassingen goed te keuren</span></button>
       <button class="stat" data-go="schedule"><span class="v">${ov.open_shifts_week}</span><span class="k">Open shiften, komende 7 dagen</span></button>
     </div>
-    ${rushButton()}${wokButton()}
+    ${rushButton()}${skyButton()}${wokButton()}
     <div class="grid-2">
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         <section class="card">
