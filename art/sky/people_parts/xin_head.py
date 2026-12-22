@@ -1,0 +1,45 @@
+"""Xin's head, from his own sheet: the raw face keeps its jaw, chin, nose and ears (only the sockets are filled, because his eyes are
+drawn), both halves alike, a fifth bigger than life. The hair is fuller and higher than the raw shape had it, as on the sheet.
+    python xin_head.py            pictures of the head alone (work folder)"""
+from low import *
+S,AT,FROM=1.80,np.array([0,1.240,-.004]),np.array([0,.838,-.050])                         # raw -> metres
+EYE_Y=float(AT[1]+(.9192-FROM[1])*S); C=np.array([0,EYE_Y,.020]); CELL=(-.105,1.262,.210,.210)
+place=lambda V: ((np.asarray(V,'f8')-FROM)*S+AT).astype('f4')
+back=lambda V: (np.asarray(V,'f8')-AT)/S+FROM
+up=lambda x,a,b: ramp(x,a,b)
+def fluff(V):
+    """raw places in, raw places out: more hair above the ears, to the sides, behind and on top; the tips on his forehead, before his ears and in his neck stay where they are"""
+    V=np.asarray(V,'f8').copy(); x,y,z=V.T.copy(); h=up(y,.918,.946); hz=up(y,.905,.945)
+    V[:,0]=x*(1+.13*h); b=z<-.041; V[:,2]=np.where(b,-.041+(z+.041)*(1+.12*hz),-.041+(z+.041)*(1+.05*up(y,.935,.965)))
+    t=np.clip((y-.948)/(.9905-.948),0,1.3); V[:,1]=y+.0225*t*t*(3-2*np.minimum(t,1))**1.0
+    return V.astype('f4')
+def smooth_back(V,F,it=260):
+    """the raw shape has steps on the back of the head where its maker saw nothing: they flow away, the locks at the sides stay"""
+    E=edges(F); x,y,z=V.T; k=up(-z,.062,.080)*up(y,.876,.888)*up(-np.abs(x),-.046,-.034); k=blur(E,k.astype('f4'),30,.5); W=blur(E,V,it,.6); return (V+(W-V)*k[:,None]).astype('f4')
+def dense(skin_V,skin_F,no=None):
+    """the skin of the head as distances from its middle: 1 degree apart, both halves alike, sockets and what the hair hides filled as a soap film would"""
+    T=Tree(skin_V,skin_F); nt,np_=360,181; th=np.linspace(-np.pi,np.pi,nt+1)[:-1]; ph=np.linspace(-np.pi/2,np.pi/2,np_); TH,PH=np.meshgrid(th,ph); D=np.stack([np.sin(TH)*np.cos(PH),np.sin(PH),np.cos(TH)*np.cos(PH)],-1).reshape(-1,3)
+    d,h=T.rays(C+D*.4,-D,.4); R=.4-d; P=C+D*R[:,None]; fn=T.fn[np.maximum(h,0)]; ok=(h>=0)&(R>.05)&(R<.20)&((fn*D).sum(1)>.05); Q=back(P); ax=np.abs(Q[:,0]); y,z=Q[:,1],Q[:,2]
+    ok&=~((ax>.0405)&(z<-.020)); ok&=z>-.030; ok&=~((z<-.012)&(y<.8785-(z+.012)*-.35)&(y<.875)); ok&=y<.957                 # ears, neck, what lies under the hair
+    for ex,ey,ew,eh in ((.0220,.9205,.0165,.0092),(.0200,.9295,.0165,.0052)): ok&=(((ax-ex)/ew)**2+((y-ey)/eh)**2)>1                           # sockets and the painted-in brows
+    if no is not None: ok&=~no(Q)
+    s=(.0755,.142,.118); e=1/np.sqrt((D[:,0]/s[0])**2+(D[:,1]/s[1])**2+(D[:,2]/s[2])**2); sh=(np_,nt); R,ok,e=R.reshape(sh),ok.reshape(sh),e.reshape(sh); m=lambda a: np.roll(a[:,::-1],1,1); n=ok.astype(float)+m(ok); val=np.where(n>0,(np.where(ok,R,0)+np.where(m(ok),m(R),0))/np.maximum(n,1),np.nan); have=n>0
+    bk=(np.abs(TH)>1.9)|(PH>.66)|((PH<-1.18)); x=np.where(have,val,e)
+    for _ in range(1500): f=.25*(np.roll(x,1,1)+np.roll(x,-1,1)+np.r_[x[1:2],x[:-1]]+np.r_[x[1:],x[-2:-1]]); x=np.where(have,val,np.where(bk,e,f))
+    r=smooth2(x,1.1); nose=np.exp(-((TH)/.20)**2-((PH+.30)/.22)**2); r=r*(1-nose)+smooth2(x,.6)*nose; soft=smooth2(x,3.0); fl=np.clip(1-(np.abs(TH)/1.15)**4,0,1)*np.clip((.42-PH)/.12,0,1); r=r*fl+soft*(1-fl)
+    V=C+D*r.reshape(-1,1); F=quads(np_,nt,True); keep=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)>1e-12; F=F[keep]; TT=Tree(V.astype('f4'),F.astype('i4')); c=V[F].mean(1); fl=(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])*(c-C)).sum(1).mean()<0; return V.astype('f4'),(F[:,::-1] if fl else F).astype('i4')
+def loft(lo=False):
+    """the neck, from inside the collar to inside the head: the sections of the raw one"""
+    r=[(.790,.0350,.0330,-.047),(.830,.0300,.0305,-.050),(.852,.0288,.0300,-.0495),(.880,.0275,.0275,-.0490),(.905,.0265,.0255,-.0480)]; a=np.linspace(0,2*np.pi,8 if lo else 18,endpoint=False); k=1.70
+    V=np.array([[w*k*np.sin(t),AT[1]+(y-FROM[1])*(1.4 if y<.838 else S),AT[2]+(z-FROM[2])*k+d*k*np.cos(t)] for y,w,d,z in r for t in a]); return V.astype('f4'),quads(len(r),len(a),True).astype('i4')
+def face(q,n=1500):
+    V,F=dense(q['head_V'],q['head_F']); d=V-C; d/=np.linalg.norm(d,axis=1,keepdims=True); fr=(up(d[:,2],-.05,.45)*up(-V[:,1],-1.475,-1.44)); nose=np.exp(-((V[:,0])/.022)**2-((V[:,1]-1.345)/.030)**2)*(V[:,2]>.09); jaw=up(-V[:,1],-1.325,-1.300)*up(V[:,2],-.01,.03); w=.05+fr*(.55+1.6*nose+.9*jaw)
+    return simplify(V,F,n,w.astype('f4'))
+def uv(V):
+    x,y,w,h=CELL; u=(V[:,0]-x)/w; v=1-(V[:,1]-y)/h; b=ramp(-V[:,2],-.066,-.028); s=np.where(V[:,0]<0,.012,.988); return np.clip(np.c_[u*(1-b)+s*b,v],.004,.996)
+if __name__=='__main__':
+    import time; t=time.time(); q=np.load('xin_rig.npz'); V,F=face(q); N,FN=loft(); print(len(F),V.min(0),V.max(0),EYE_Y,time.time()-t); hv,hf=q['hair_V'],q['hair_F']; b,bf=q['body_V'],q['body_F']; o=[]
+    for full in (0,1):
+        L=[(V,F),(N,FN)]+([(hv,hf),(b,bf)] if full else []); X=np.concatenate([v for v,_ in L]); n=np.cumsum([0]+[len(v) for v,_ in L]); G=np.concatenate([f+k for (_,f),k in zip(L,n)])
+        o+=[shot(X,G,yaw=y,pitch=p,mid=(0,1.39,0),sz=.44,W=620,clay=True,back=True) for y,p in ((0,0),(-28,0),(-90,0),(180,0))]
+    sheet('xin_head.jpg',o,4)

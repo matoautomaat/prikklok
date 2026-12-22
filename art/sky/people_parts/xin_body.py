@@ -2,14 +2,8 @@
     python xin_body.py            writes xin_rig.npz, xin_low.npz, xin_uv0.npz, xin_uv1.npz"""
 import sys, time
 import xin_face, xin_raw
-from low import *; import own, charts, head as H_
+from low import *; import own, charts, xin_head as XH
 from parts import fix
-H_.FACE['xin']=xin_face.F
-raw_head=H_.head
-def head(who):
-    """his nose as small as those of the others: a part of what sticks out goes"""
-    th,ph,r,C,T=raw_head(who); TH,PH=np.meshgrid(th,ph); n=np.exp(-(TH/.30)**2-((PH+.27)/.24)**2); return th,ph,r*(1-.36*n)+H_.smooth2(r,11)*.36*n,C,T
-H_.head=head
 TOP=.835                                  # up to here the skin is neck and chest, above it a clean head takes over
 def ring(lo=False):
     """the bracelet on his right wrist: thin links of silver"""
@@ -17,9 +11,6 @@ def ring(lo=False):
     p=own.lathe([(r+.0034*np.cos(q),.0042*np.sin(q)) for q in t],o,up,9 if lo else 22,None); p['W']={'hand_r':np.full(len(p['V']),.6),'forearm_r':np.full(len(p['V']),.4)}; return p
 OWN=dict(band=ring)
 own.OWN['xin']=OWN
-def tall(V):
-    """the raw head is that of a grown man in life: ours has its eyes lower and more room above them"""
-    y=lambda r: B['head'][2][1]+(r-RAW['xin']['head'][1])*RAD['xin']['head']; h=np.linspace(1.0,1.8,400); t=np.interp(h,[y(.70),y(.855),y(.919),y(.992),y(1.1)],[y(.70)-y(.855)+1.229,1.229,1.356,1.553,1.553+(y(1.1)-y(.992))*1.35]); k=np.exp(-(np.arange(-14,15)/5.)**2); t=np.convolve(np.pad(t,14,'reflect',reflect_type='odd'),k/k.sum(),'valid'); V=V.copy(); V[:,1]=np.interp(V[:,1],h,t); return V
 def wrists(V,F,E):
     """the raw shape wears a bracelet on both: the skin runs on below it, as a soap film between its two edges"""
     a,b=np.array(RAW['xin']['hand']),np.array(RAW['xin']['forearm']); u=(b-a)/np.linalg.norm(b-a); Q=np.c_[np.abs(V[:,0]),V[:,1:]]-a; t=Q@u; m=(np.abs(t-.006)<.0155)&(np.linalg.norm(Q-t[:,None]*u,axis=1)<.04); 
@@ -35,8 +26,8 @@ def parts():
         f=F[lab==k]; g=comps(f,len(V)); m=np.bincount(g[f[:,0]],minlength=len(V)); f=f[m[g[f[:,0]]]>(150 if big else 4)]; j,h=np.unique(f,return_inverse=True); W0=V[j]; h=h.reshape(-1,3).astype('i4'); l=L[j]; print(n,len(h))
         if n in ('body','neck'): W=weigh('xin',W0,h,l,names)
         else: W=np.zeros((len(W0),len(NAMES)),'f4'); W[:,IX['head']]=1
-        X=carry('xin',W0,W)
-        if n in ('head','hair'): X=tall(X)
+        if n=='hair': W0=XH.smooth_back(W0,h)
+        X=XH.place(XH.fluff(W0) if n=='hair' else W0) if n in ('head','hair') else carry('xin',W0,W)
         if n=='body': W=thumb(W,X)
         out.update({n+'_R':W0,n+'_V':X,n+'_F':h,n+'_W':W,n+'_L':l})
     np.savez('xin_rig.npz',names=names,**out); return out
