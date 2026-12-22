@@ -44,7 +44,16 @@ def dye(*cs, y=None, jit=.06, f=1.3, lit=None, seed=0):
         if lit: c = c + (K.hexc(lit[0]) - c) * (lit[1] * np.clip(N[..., 1], 0, 1) ** 1.5)[..., None]
         return c * (1 + jit * soft(P, f, seed))[..., None]
     return fn
-def add(g, p, mat, fn, *at): p.dye = fn; return g.add(p, mat, *at)
+def split(p):
+    """Twisted four-sided faces become two triangles, or the search for hidden faces measures from a point behind them."""
+    N = p.normals(); F, Q = p.F, p.Q; V = p.V[np.maximum(F, 0)]; a, b = (np.cross(V[:, 1] - V[:, 0], V[:, 2] - V[:, 0]), np.cross(V[:, 2] - V[:, 0], V[:, 3] - V[:, 0])); l = np.linalg.norm(a, axis=1) * np.linalg.norm(b, axis=1)
+    t = (F[:, 3] >= 0) & ((a * b).sum(1) < .9995 * l)
+    if not t.any(): return p
+    s = np.linalg.norm(V[:, 2] - V[:, 0], axis=1) > np.linalg.norm(V[:, 3] - V[:, 1], axis=1) * 1.0001; cut = lambda A, m, i: A[m][:, i]; f, q, n = [F[~t]], [Q[~t]], [N[~t]]
+    for m, ways in ((t & ~s, ((0, 1, 2), (0, 2, 3))), (t & s, ((0, 1, 3), (1, 2, 3)))):       # along the shorter diagonal
+        for i in ways: i = list(i) + [i[0]]; g = cut(F, m, i); g[:, 3] = -1; f.append(g); q.append(cut(Q, m, i)); n.append(cut(N, m, i))
+    p.F, p.Q, p.N = np.concatenate(f), np.concatenate(q), np.concatenate(n); return p
+def add(g, p, mat, fn, *at): p.dye = fn; return g.add(split(p), mat, *at)
 def corners(p): return p.V[np.where(p.F >= 0, p.F, p.F[:, :1])]
 def soften(p, c, k):
     """Bend the shading towards a ball round c, so a crown reads as one volume."""
