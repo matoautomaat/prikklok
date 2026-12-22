@@ -1,2 +1,5 @@
 # built upload package; Netlify deploys straight from web/
 shift-clock-site.zip
+# Blender output; the site uses the packed versions next to them
+web/wok/assets/*.glb
+__pycache__/

@@ -674,6 +674,7 @@ async function busy(btn, fn) {
 const quiet = p => p.catch(() => {});
 
 const ICONS = {
+  wok: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2.5 12.500h15a7.500 7.500 0 0 1-15 0z"/><path d="M17.500 13.500l4.500-2.500"/><path d="M10 9.500c-2.500-1.500-2-4 0-6.500.3 1.600 2.700 2.300 2.700 4.400 0 1-.6 1.700-1.400 2.100"/></svg>',
   rush: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="15" cy="4.5" r="2"/><path d="M5 11l4-3.5 4.5 1.5 2 4 3.5 1"/><path d="M11.5 9l-2 5 4 2.5-1 5"/><path d="M9.5 14l-2.5 3.5H3.5"/></svg>',
   clock: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
   shifts: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M3 10h18M8 3v4M16 3v4"/></svg>',
@@ -1084,6 +1085,7 @@ function installGuide({ auto = false, lang = null } = {}) {
 
 // After a page is drawn: the guide, once, on a phone that doesn't have the app yet.
 // A manager can ask for it again for someone (Team → person), whatever they said before.
+const playing = () => !!$('#rush-root, #wok-root');
 function maybeInstallGuide() {
   if (S.me && S.me.show_install && (installed() || device.phone) && !S.installAsked && !S.installTimer && !$('#modal').open) {
     S.me.show_install = false;
@@ -1091,7 +1093,7 @@ function maybeInstallGuide() {
     if (installed()) return;
     S.installAsked = true;
     const lang = S.me.install_lang;
-    S.installTimer = setTimeout(() => { S.installTimer = null; if (!$('#modal').open) installGuide({ lang }); }, 1500);
+    S.installTimer = setTimeout(() => { S.installTimer = null; if (playing()) { S.installAsked = false; S.me.show_install = true; } else if (!$('#modal').open) installGuide({ lang }); }, 1500);
     return;
   }
   if (!device.phone || installed() || S.installAsked || S.installTimer || !S.me || $('#modal').open) return;
@@ -1099,7 +1101,7 @@ function maybeInstallGuide() {
   if (v === 'done' || (v && Date.now() < Number(v))) return;
   S.installTimer = setTimeout(() => {
     S.installTimer = null;
-    if (!S.me || $('#modal').open || S.installAsked) return; // another overlay first; a next page asks again
+    if (!S.me || $('#modal').open || S.installAsked || playing()) return; // another overlay or a game first; a next page asks again
     S.installAsked = true;
     store.set(INSTALL_KEY, String(Date.now() + 3 * 86400000)); // "Later": ask again in three days
     installGuide({ auto: true });
@@ -1387,7 +1389,7 @@ const Updates = {
   },
   apply() {
     const typing = document.activeElement && document.activeElement.matches('input, textarea, select');
-    if (!this.pending || $('#modal').open || typing || $('#rush-root')) return false;
+    if (!this.pending || $('#modal').open || typing || playing()) return false;
     location.reload();
     return true;
   },
@@ -1403,6 +1405,8 @@ function route() {
   if (!S.me) return;
   if (location.hash === '#rush' && playsRush()) { openRush(); return; }
   if (Rush.game) Rush.game.close(); // the back button while playing
+  if (location.hash === '#wok' && playsRush()) { openWok(); return; }
+  if (Wok.game) Wok.game.close();
   const tabs = tabsFor().map(t => t[0]);
   let v = location.hash.replace('#', ''), tab = v;
   const member = v.match(/^team\/([0-9a-f-]{36})$/);
@@ -1433,7 +1437,7 @@ window.addEventListener('hashchange', route);
 
 async function renderView() {
   const el = $('#view');
-  if (!el || $('#rush-root')) return;
+  if (!el || playing()) return;
   const seq = ++S.renderSeq;
   const key = S.view === 'member' ? `member/${S.memberId}` : S.view === 'quiz' ? `quiz/${S.quizId || ''}${S.quizEdit ? '/edit' : ''}` : S.view;
   if (!el.dataset.view || el.dataset.key !== key) {
@@ -1673,7 +1677,7 @@ async function viewStart(el, current) {
       </section>
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         ${quizCard(quiz)}
-        ${rushButton()}
+        ${rushButton()}${wokButton()}
         ${avatarCta()}
         <div class="stats">
           <div class="stat"><span class="v">${fmt.dur(planned)}</span><span class="k">${T('Ingepland deze week', '本周排班', 'Beosztva ezen a héten', 'Prévu cette semaine')}</span></div>
@@ -1708,7 +1712,7 @@ async function viewClock(el, current) {
       ${punchCard()}
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         ${quizCard(quiz)}
-        ${rushButton()}
+        ${rushButton()}${wokButton()}
         ${avatarCta()}
         <div class="stats stats-3">
           <div class="stat"><span class="v">${fmt.dur(weekMins)}</span><span class="k">${T('Gewerkt deze week', '本周工时', 'Ledolgozva ezen a héten', 'Travaillé cette semaine')}</span></div>
@@ -3967,6 +3971,53 @@ async function openRush() {
   }
 }
 
+/* ------------------------------------------------------------ WOK WARS */
+
+// The party race (web/wok): escape from a giant kitchen, alone, against the
+// computer, or with colleagues. Full screen at #wok. Coins, clothes and best
+// times stay on this device. For playing together the phones talk through
+// Supabase Realtime; nothing is written to the database.
+const Wok = { game: null, opening: false };
+function wokButton() {
+  if (!playsRush()) return '';
+  return `<button type="button" class="rank-game wok-game" data-go="wok">
+      <span class="remind-icon" aria-hidden="true">${ICONS.wok}</span>
+      <span class="rank-quiz-text"><strong>Wok Wars</strong><span>${T('Ontsnap uit de reuzenkeuken, alleen of samen met collega’s.', '逃出巨人厨房，一个人玩或和同事一起玩。', 'Szökj ki az óriáskonyhából, egyedül vagy a kollégákkal.', 'Évade-toi de la cuisine géante, seul ou avec des collègues.')}</span></span>
+      <span class="pill accent">${T('Spelen', '开始', 'Játék', 'Jouer')}</span></button>`;
+}
+async function openWok() {
+  if (Wok.game || Wok.opening) return;
+  Wok.opening = true;
+  stopPolling();
+  const back = S.view || tabsFor()[0][0];
+  const root = document.createElement('div');
+  root.id = 'wok-root';
+  document.body.appendChild(root);
+  document.documentElement.classList.add('rush-open');
+  const done = () => {
+    Wok.game = null;
+    root.remove();
+    document.documentElement.classList.remove('rush-open');
+    if (location.hash === '#wok') location.hash = back;
+  };
+  try {
+    const mod = await import('./wok/main.js');
+    const game = await mod.start({
+      root, lang: ui(), avatarColors: Avatar.COLORS,
+      me: { id: S.me.id, name: S.me.name, avatar: S.me.avatar },
+      net: { url: CFG.url, key: CFG.key },
+      onExit: done,
+    });
+    if (root.isConnected) Wok.game = game;
+    if (location.hash !== '#wok') game.close(); // went back while it was loading
+  } catch (e) {
+    toast(T('Het spel kon niet starten. Probeer het later opnieuw.', '游戏无法启动，请稍后再试。', 'A játék nem tudott elindulni. Próbáld újra később.', 'Le jeu n’a pas pu démarrer. Réessaie plus tard.'), 'error');
+    done();
+  } finally {
+    Wok.opening = false;
+  }
+}
+
 /* ------------------------------------------------------------- ranking */
 
 // The quiz of the week, as a button above the ranking: how far you are, or
@@ -4027,7 +4078,7 @@ async function viewRanking(el, current) {
       </div>
     </div>
     ${rankQuizButton(quiz)}
-    ${rushButton()}
+    ${rushButton()}${wokButton()}
     ${me ? `<p class="hint info">${T(`Jij staat <strong>${me.rank}e</strong> van ${ranked.length}${mode === 'month' ? ` in ${month}` : ''}, met ${me[key]} XP.`, `你${mode === 'month' ? `在${month}` : ''}排第 <strong>${me.rank}</strong>（共 ${ranked.length} 人），有 ${me[key]} XP。`, `${ranked.length} ember közül <strong>${me.rank}.</strong> vagy${mode === 'month' ? ` ${month} hónapban` : ''}, ${me[key]} XP-vel.`, `Tu es <strong>${me.rank}e</strong> sur ${ranked.length}${mode === 'month' ? ` en ${month}` : ''}, avec ${me[key]} XP.`)}${above && above[key] > me[key] ? T(` Nog ${above[key] - me[key] + 1} XP om ${esc(above.name)} in te halen.`, `再得 ${above[key] - me[key] + 1} XP 就能超过 ${esc(above.name)}。`, ` Még ${above[key] - me[key] + 1} XP kell, hogy megelőzd őt: ${esc(above.name)}.`, ` Encore ${above[key] - me[key] + 1} XP pour dépasser ${esc(above.name)}.`) : ''}</p>` : ''}
     ${anyXp ? `<section class="card podium" aria-label="${T('Top drie', '前三名', 'Első három', 'Top trois')}">${spot(ranked[1], 2)}${spot(ranked[0], 1)}${spot(ranked[2], 3)}</section>`
       : `<p class="empty">${mode === 'month' ? T(`Nog niemand heeft XP in ${month}. Wie als eerste werkt, staat bovenaan.`, `${month}还没有人有 XP。先上班的人排第一。`, `${month} hónapban még senkinek nincs XP-je. Aki elsőként dolgozik, az lesz az élen.`, `Personne n’a encore d’XP en ${month}. Le premier à travailler sera en tête.`) : T('Nog niemand heeft XP. Wie als eerste werkt, staat bovenaan.', '还没有人有 XP。先上班的人排第一。', 'Még senkinek nincs XP-je. Aki elsőként dolgozik, az lesz az élen.', 'Personne n’a encore d’XP. Le premier à travailler sera en tête.')}</p>`}
@@ -4129,7 +4180,7 @@ async function viewToday(el, current) {
       <button class="stat ${ov.pending_requests ? 'alert' : ''}" data-go="requests"><span class="v">${ov.pending_requests}</span><span class="k">Aanpassingen goed te keuren</span></button>
       <button class="stat" data-go="schedule"><span class="v">${ov.open_shifts_week}</span><span class="k">Open shiften, komende 7 dagen</span></button>
     </div>
-    ${rushButton()}
+    ${rushButton()}${wokButton()}
     <div class="grid-2">
       <div style="display:flex;flex-direction:column;gap:18px;min-width:0">
         <section class="card">

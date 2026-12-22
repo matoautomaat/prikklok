@@ -1162,6 +1162,7 @@ button.rank-game { margin-top: 10px; background: linear-gradient(120deg, #6E141A
 .rank-game .rank-quiz-text span { color: #F6E2C8; }
 .rank-game .pill { background: #FFE08A; color: #3D2618; }
 .grid-2 button.rank-game { margin-top: 0; }
+button.rank-game.wok-game { margin-top: 10px; background: linear-gradient(120deg, #0F4A3C, #177A5C 55%, #E2A62F); border-color: #E2B23C; }
 html.rush-open, html.rush-open body { overflow: hidden; overscroll-behavior: none; }
 
 /* the screen after clocking in or out */
