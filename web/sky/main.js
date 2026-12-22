@@ -52,7 +52,7 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
   const cam = w.cam, you = w.people.make('me', save.look, { me: true }), was = save.at, fits = was?.place === key && store.state.started && Math.abs(floorAt(C, was.x, was.z, was.y + 0.6) - was.y) < 1.2, from = fits ? was : C.start;
   const p = newRunner('me', { look: save.look }), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); W.clock = 0; W.t = store.now() % 1440000 / 1000; // the time of the isles: what flies round is in the same place for everybody
   const at = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, moving: false }, old = { x: 0, y: 0, z: 0, yaw: 0 }, G = { cut: true, hintT: 0, run: 0, looked: 0, still: 0, area: null, down: 0 }, X = { anim: null }; // at: where you are drawn; X: what the figure may do besides the rules
-  function set(x, y, z, yaw) { p.x = x; p.z = z; p.y = floorAt(C, x, z, y + 1); if (!(p.y > -1e8)) p.y = y; p.yaw = yaw; p.vx = p.vy = p.vz = 0; p.ground = null; p.last = null; Object.assign(old, { x, y: p.y, z, yaw }); Object.assign(at, old); G.cut = true; }
+  function set(x, y, z, yaw) { p.x = x; p.z = z; p.y = floorAt(C, x, z, y + 1); if (!(p.y > -1e8)) p.y = y; p.yaw = yaw; p.vx = p.vy = p.vz = 0; p.ground = null; p.last = null; Object.assign(old, { x, y: p.y, z, yaw }); Object.assign(at, old); G.cut = true; cam.yaw = yaw; }
   set(from.x, from.y, from.z, from.yaw);
   let state = 'load', scene = 0, acc = 0, real = 0, last = 0, sky = skyAt(store.now());
   const play = () => state === 'play' && !scene && !G.arriving;
@@ -61,8 +61,12 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
   const dir = { x: 0, z: 0 }, hands = { me: { x: 0, z: 0, jump: false, slide: false, use: false } }, I = hands.me, seen = {};
   function step() {
     old.x = p.x; old.y = p.y; old.z = p.z; old.yaw = p.yaw;
-    if (!play()) { I.x = I.z = 0; I.jump = I.slide = false; if (state === 'play') input.read(); } else { const r = input.read(); heading(cam.yaw, r.x, r.z, dir); I.x = dir.x; I.z = dir.z; I.jump = r.jump; I.slide = r.act; G.push = Math.hypot(r.x, r.z); }
+    if (!play()) { I.x = I.z = 0; I.jump = I.slide = false; if (state === 'play') input.read(); } else { const r = input.read(); steer(r); I.x = dir.x; I.z = dir.z; I.jump = r.jump; I.slide = r.act; G.push = Math.hypot(r.x, r.z); }
     W.step(hands); for (const e of W.ev) event(e); W.ev.length = 0; if (p.dead > 0 && !G.down) { G.down = 1; ui.cloud(true, true); }
+  }
+  function steer(r) { // the stick is read from the camera. Who keeps pulling it down runs on that way while the camera comes round, until the thumb does something else
+    const m = Math.hypot(r.x, r.z), a = Math.atan2(r.x, r.z), b = G.back; if (b) { if (m > 0.25 && Math.abs(wrap(a - b.a)) < 0.6 && cam.hands <= 0) { dir.x = b.x * m; dir.z = b.z * m; return; } G.back = null; cam.round = false; }
+    heading(cam.yaw, r.x, r.z, dir); if (!C.open || m < 0.5 || Math.abs(a) > 0.75 || cam.hands > 0 || !p.ground) { G.backT = 0; return; } if ((G.backT = (G.backT || 0) + DT) > 0.45) { G.back = { a, x: dir.x / m, z: dir.z / m }; G.backT = 0; cam.round = true; }
   }
   const buzz = ms => input.tick(ms);
   function event(e) {
@@ -89,7 +93,7 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
     else if (air && p.wallT > 0 && need('wall', 2)) m = 'wall';
     else if (air && p.jumps >= 2 && p.vy < 1 && need('glide', 2) && !p.dived && floorAt(C, p.x, p.z, p.y) < p.y - 3) m = 'glide';
     else if (air && p.jumps === 1 && p.vy < 3 && need('jump2', 2) && ahead(2) < p.y - 1.5) m = 'jump2';
-    else if (p.ground && !p.rail) { if (G.wall === 'low' && need('slide', 2)) m = 'slide'; else if (G.wall === 'crack' && need('smash')) m = 'smash'; else if (G.wall === 'step' && v > 1 && need('jump', 3)) m = 'jump'; else if (need('look') && save.knows('move') && G.run > 14 && v > 1) m = 'look'; }
+    else if (p.ground && !p.rail) { if (offer) m = null; else if (G.wall === 'low' && need('slide', 2)) m = 'slide'; else if (G.wall === 'crack' && need('smash')) m = 'smash'; else if (G.wall === 'step' && v > 1 && need('jump', 3)) m = 'jump'; else if (need('look') && save.knows('move') && G.run > 14 && v > 1) m = 'look'; }
     if (!m) for (const h of spots) if (need(h.show, h.times || 2) && Math.hypot(h.x - p.x, h.z - p.z) < (h.r || 4) && Math.abs((h.y ?? p.y) - p.y) < 4) { m = h.show; break; }
     if (m || G.hintT > 1.1) tell(m); // it stays a moment, so it can be read
   }
@@ -132,6 +136,7 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
   }
 
   // ------------------------------------------------------------ what you can do here
+  const hush = k => { if (real - (G.hushed ?? -99) < 90 || need_told(k) || !play()) return; G.hushed = real; ui.say(t(k), { icon: 'paw', ms: 3800 }); }, need_told = k => { for (let i = 1; i <= 3; i++) if (!save.told(k + i)) { save.tell(k + i); return false; } return true; }; // how you win a shy one: said three times at most
   const nap = ms => new Promise(r => setTimeout(r, ms)), face = o => { const x = o.x ?? o.B?.root.position.x, z = o.z ?? o.B?.root.position.z; if (Math.hypot(x - p.x, z - p.z) > 0.3) G.turn = Math.atan2(x - p.x, z - p.z); };
   const refused = e => { const k = e?.code, m = { network: 'say.offline', gone: 'say.gone', no_crystals: 'do.none', no_dumplings: 'say.noFood', need_three: 'say.need3', last_three: 'say.need3' }[k] || 'say.later'; ui.say(t(m), { icon: k === 'network' ? 'offline' : '' }); if (k && !['network', 'gone'].includes(k)) console.warn('sky: refused', k); };
   // Something of its own is played: the camera and the screen are for that part. Nothing else begins until it is over.
@@ -171,15 +176,15 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
   const put = (d, key, o) => { if (!offer || d < O.d) { O.d = d; offer = o; offer.key = key; } };
   function look() {
     offer = null; const s = store.state; if (!play() || p.dead > 0 || G.leaving) return ui.act(null); const slow = Math.hypot(p.vx, p.vz) < 2.5;
-    if (!s.started) { for (const o of starters) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < 2.6 && o.off == null) { const sp = BY_ID[o.species]; put(d, 'start.' + o.species, { icon: 'friend', label: t('do.choose', { n: nameOf({ species: o.species, stage: 0 }, zh) }), color: FAMILIES[sp.family].color, name: t.of(FAMILIES[sp.family].name), do: () => choose(o) }); } } }
+    if (!s.started) { for (const o of starters) { const d = Math.hypot(o.x - p.x, o.z - p.z); if (d < 2.8 && o.off == null) { const sp = BY_ID[o.species]; put(d, 'start.' + o.species, { at: o, icon: 'friend', label: t('do.choose', { n: nameOf({ species: o.species, stage: 0 }, zh) }), color: FAMILIES[sp.family].color, name: t.of(FAMILIES[sp.family].name), do: () => choose(o) }); } } }
     else {
-      const n = guard('wild', o => o.near); if (n?.wild && !away.has(n.wild.id)) { const q = n.wild, name = nameOf(q, zh), color = FAMILIES[BY_ID[q.species].family].color, sub = t('level', { k: q.level }), k = shy(q) && !s.spar[q.species] ? 'spar' : s.bag.crystals < 1 ? 'none' : 'befriend'; put(n.d - 0.6, 'wild.' + q.id + k, { icon: k === 'spar' ? 'duel' : k === 'none' ? 'crystal' : 'friend', label: t('do.' + k), name, sub, color, dim: k === 'none', do: () => (k === 'spar' ? s.creatures.length < 3 ? ui.say(t('say.need3'), { icon: 'paw' }) : spar(n) : k === 'none' ? (bag(3000), G.wishT = 0) : befriend(n)) }); }
+      const n = guard('wild', o => o.near); if (n?.wild && !away.has(n.wild.id)) { const q = n.wild, name = nameOf(q, zh), color = FAMILIES[BY_ID[q.species].family].color, sub = t('level', { k: q.level }), k = shy(q) && !s.spar[q.species] ? 'spar' : s.bag.crystals < 1 ? 'none' : 'befriend'; put(n.d - 0.6, 'wild.' + q.id + k, { at: n.B?.root.position, icon: k === 'spar' ? 'duel' : k === 'none' ? 'crystal' : 'friend', label: t('do.' + k), name, sub, color, dim: k === 'none', do: () => (k === 'spar' ? s.creatures.length < 3 ? ui.say(t('say.need3'), { icon: 'paw' }) : spar(n) : k === 'none' ? (bag(3000), G.wishT = 0) : befriend(n)) }); }
       const x = lights.near(p); if (x?.f.kind === 'chest') put(Math.hypot(x.f.x - p.x, x.f.z - p.z), 'chest.' + x.f.id, { icon: 'chest', label: t('do.open'), do: () => open_(x) });
       const q = guard('wonders', o => o.near); if (q) put(q.d ?? 1.2, 'wonder.' + q.id + (q.label || ''), { icon: q.icon || 'hand', label: q.label || t(t.has('do.' + q.kind) ? 'do.' + q.kind : 'do.wonder'), do: () => wonder(q) });
       for (const c of C.stones || []) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < 3.4 && Math.abs(c.y - p.y) < 2) put(d, 'stone.' + c.id, { icon: 'duel', label: t('do.duel'), do: () => duel(c) }); }
-      const h = guard('home', o => o.near); if (h?.creature) { const c = s.creatures.find(q => q.id === h.creature.id) || h.creature, fresh = real - (G.pets?.[c.id] ?? -99) < 25, k = fresh && s.bag.dumplings > 0 && c.level < 30 ? 'feed' : 'pet'; put(h.d, 'home.' + c.id + k, { icon: k === 'feed' ? 'dumpling' : 'hand', label: t('do.' + k), name: nameOf(c, zh), sub: t('level', { k: c.level }), do: () => (k === 'feed' ? feed(c) : pet(c, h.B, 'home')) }); }
+      const h = guard('home', o => o.near); if (h?.creature) { const c = s.creatures.find(q => q.id === h.creature.id) || h.creature, fresh = real - (G.pets?.[c.id] ?? -99) < 25, k = fresh && s.bag.dumplings > 0 && c.level < 30 ? 'feed' : 'pet'; put(h.d, 'home.' + c.id + k, { at: h.B?.root.position, icon: k === 'feed' ? 'dumpling' : 'hand', label: t('do.' + k), name: nameOf(c, zh), sub: t('level', { k: c.level }), do: () => (k === 'feed' ? feed(c) : pet(c, h.B, 'home')) }); }
       if (s.things.some(k => !Object.values(s.spots).includes(k))) for (const c of C.spots || []) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < 2.6 && !s.spots[c.id]) put(d + 0.5, 'spot.' + c.id, { icon: 'put', label: t('do.put'), do: () => openBook('home', c.id) }); }
-      if (!offer && slow && G.still > 1.2) for (const i of s.team.walk) { const B = guard('pack', o => o.at(i)), c = B && s.creatures.find(q => q.id === i); if (!c || B.busy || real - (G.pets?.[i] ?? -99) < 40) continue; const b = B.root.position, d = Math.hypot(b.x - p.x, b.z - p.z); if (d < 2) put(d + 2, 'pet.' + i, { icon: 'hand', label: t('do.pet'), name: nameOf(c, zh), do: () => pet(c, B, 'pack') }); }
+      if (!offer && slow && G.still > 1.2) for (const i of s.team.walk) { const B = guard('pack', o => o.at(i)), c = B && s.creatures.find(q => q.id === i); if (!c || B.busy || real - (G.pets?.[i] ?? -99) < 40) continue; const b = B.root.position, d = Math.hypot(b.x - p.x, b.z - p.z); if (d < 2) put(d + 2, 'pet.' + i, { at: b, icon: 'hand', label: t('do.pet'), name: nameOf(c, zh), do: () => pet(c, B, 'pack') }); }
     }
     ui.act(offer?.key || null, offer);
   }
@@ -229,12 +234,12 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
     guard('wonders', o => o.update(dt, now)); guard('wild', o => o.update(dt, now)); guard('pack', o => o.update(dt, now)); guard('home', o => o.update(dt, now)); guard('befriend', o => o.update?.(dt, now)); guard('arena', o => o.update?.(dt, now)); guard('rise', o => o.update?.(dt, now)); if (starters.length) wait(dt); lights.update(dt, real, at);
     // the camera: behind you, unless a part plays something of its own
     input.look(L); G.looked += Math.abs(L.lookX) + Math.abs(L.lookY); G.arriving = !!guard('arrive', o => o.update(dt, now)) && !scene; if (G.arriving !== G.shown) { G.shown = G.arriving; if (G.arriving) { tell(null); ui.act(null); ui.mark(false); lights.beam(false); lights.wisp(false); input.reset(); } else G.wishT = 0; }
-    if (state === 'photo') parts.photo.frame(dt, L); else if (!scene && (!G.arriving || G.lens)) { L.snap = G.cut; G.cut = false; cam.follow(at, dt, L); G.lens?.(w.camera, dt); } for (const f of ui.frames) f(dt, now); guard('beasts', o => o.update(dt * (parts.arena?.on ? parts.arena.pace ?? 1 : 1), now, w.camera));
+    if (state === 'photo') parts.photo.frame(dt, L); else if (!scene && (!G.arriving || G.lens)) { cam.near = offer?.at || null; L.snap = G.cut; G.cut = false; cam.follow(at, dt, L); G.lens?.(w.camera, dt); } for (const f of ui.frames) f(dt, now); guard('beasts', o => o.update(dt * (parts.arena?.on ? parts.arena.pace ?? 1 : 1), now, w.camera));
     if (p.vx || p.vz || p.vy) w.fx.trail(you, p, dt); w.shadow(0, at.x, at.y, at.z, !(p.dead > 0)); w.look.press?.(at.x, at.y, at.z, 0.45); w.update(W, a, dt, at); w.render(dt);
   }
   let slowT = 0, lookT = 0;
   function frame(ms) {
-    raf = win.requestAnimationFrame(frame); const dt = Math.min(0.1, Math.max(0.001, (ms - last) / 1000 || 0.016)); last = ms; if (doc.hidden || G.lost) return; real += dt; w.resize(); if (state === 'load') return; if (state !== 'book' && parts.faces?.busy) parts.faces.pump(); if (state === 'book') { parts.book.frame(dt, real); return; } pace.frame(dt);
+    raf = win.requestAnimationFrame(frame); if (!pace.turn(ms)) return; const dt = Math.min(0.1, Math.max(0.001, (ms - last) / 1000 || 0.016)); last = ms; if (doc.hidden || G.lost) return; real += dt; w.resize(); if (state === 'load') return; if (state !== 'book' && parts.faces?.busy) parts.faces.pump(); if (state === 'book') { parts.book.frame(dt, real); return; } pace.frame(dt);
     acc += Math.min(dt, 0.066); let n = 0; while (acc >= DT && n++ < 4) { step(); acc -= DT; } if (acc > DT) acc = DT; G.still = Math.hypot(p.vx, p.vz) < 0.4 && p.ground ? G.still + dt : 0;
     if (play()) { help(dt); buttons(); if ((lookT -= dt) < 0) { lookT = 0.1; look(); pick(); } dream(dt); point(dt); if (bagged.length && (bagT -= dt) < 0) { gather(bagged); bagged = []; } } audio.flow?.(p, dt, cam.yaw);
     if ((slowT -= dt) < 0) { slowT = 1.2; now_(); } draw(dt);
@@ -261,8 +266,8 @@ export async function start({ root, lang = 'nl', me = {}, onExit = () => {}, opt
   if (await worn(you) === false && !closed) { w.people.dress(you, { ...save.look, palette: 0, umbrella: 0 }); await worn(you); } // clothes that do not come: the first ones instead, never a black figure
   if (closed) return gone; await w.warm(); if (closed) return gone; if (C.areas.length) await need_('arrive', './echo/arrive.js', 'createArrive', { cam: lent }); if (closed) return gone; ui.loading(1); last = win.performance.now(); state = 'play'; raf = win.requestAnimationFrame(frame); awake(); audio.music?.('race'); await nap(60); if (closed) return gone; go('play'); const here = C.areaAt?.(at.x, at.z); if (here) guard('arrive', o => o.play(here.key, { first: !store.state.started })); // the first thing you see: you, and then where you are
   (async () => { // the living part, one after another so no picture has to wait
-    try { const m = await import('./echo/beasts.js'); if (closed) return; parts.beasts = await m.createBeasts(w.look); } catch (e) { console.warn('sky: without creatures', e?.message); } if (closed) return; if (!store.state.started) await choices(); else for (const c of store.state.creatures.filter(q => store.state.team.walk.includes(q.id))) await parts.beasts?.load(c.species).catch(() => {});
-    const FILES = [['pack', 'createPack'], ['wild', 'createWild'], ['wonders', 'createWonders'], ['home', 'createHome'], ['befriend', 'createBefriend'], ['arena', 'createArena'], ['rise', 'createRise']]; for (const [k, make] of FILES) { if (!parts.beasts && ['pack', 'wild', 'home', 'befriend', 'arena', 'rise'].includes(k)) continue; await need_(k, `./echo/${k}.js`, make); if (closed) return; sync(true); if (k === 'wild') around(); await nap(30); } G.full = true;
+    try { const m = await import('./echo/beasts.js'); if (closed) return; parts.beasts = await m.createBeasts(w.look); await parts.beasts.warm?.(w.scene, w.camera); } catch (e) { console.warn('sky: without creatures', e?.message); } if (closed) return; if (!store.state.started) await choices(); else for (const c of store.state.creatures.filter(q => store.state.team.walk.includes(q.id))) await parts.beasts?.load(c.species).catch(() => {});
+    const FILES = [['pack', 'createPack'], ['wild', 'createWild'], ['wonders', 'createWonders'], ['home', 'createHome'], ['befriend', 'createBefriend'], ['arena', 'createArena'], ['rise', 'createRise']]; for (const [k, make] of FILES) { if (!parts.beasts && ['pack', 'wild', 'home', 'befriend', 'arena', 'rise'].includes(k)) continue; await need_(k, `./echo/${k}.js`, make, k === 'wild' ? { help: hush } : null); if (closed) return; sync(true); if (k === 'wild') around(); await nap(30); } G.full = true;
   })().catch(e => console.error(e));
   return { close: () => close(false), pop: back, debug: { w, C, cam, ui, input, save, store, parts, lights, way, G, W, p, at, t, get state() { return state; }, get scene() { return scene; }, get wish() { return wish; }, get offer() { return offer; }, get wilds() { return wilds; }, get starters() { return starters; }, set, step, go, openBook, closeBook, photo, act: () => ui.on.act(), look, choose, duel, grow, sync, around, set goal(k) { goal = k; G.wishT = 0; } } };
 }

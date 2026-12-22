@@ -212,8 +212,10 @@ export async function createWorld(canvas, { tier = 'medium', onProgress = () => 
   // Prepare every material, model and picture now, so the first look at something new never stutters.
   async function warm() {
     CULL.every = true; cull(); try { await (look.compile ? look.compile() : renderer.compileAsync?.(scene, camera)); } catch { renderer.compile(scene, camera); } await Promise.race([look.ready, new Promise(r => setTimeout(r, 6000))]); // the painted sky, but never wait for ever
+    // and the shadows of every kind of mesh, also the kinds that only come later (many of one thing, with or without a colour of their own)
+    const g = keep(new THREE.BoxGeometry(0.01, 0.01, 0.01)), mt = look.toon({ kind: 'plain' }), spare2 = [new THREE.Mesh(g, mt), new THREE.InstancedMesh(g, mt, 1), new THREE.InstancedMesh(g, mt, 1)]; spare2[2].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); for (const m of spare2) { m.castShadow = m.receiveShadow = true; m.position.set(now.x, now.y - 3, now.z); scene.add(m); }
     const was = []; CULL.every = true;
-    scene.traverse(o => { if (o.isMesh || o.isPoints) { was.push([o, o.frustumCulled]); o.frustumCulled = false; } }); cull(); look.render(0); CULL.every = false; for (const [o, v] of was) o.frustumCulled = v;
+    scene.traverse(o => { if (o.isMesh || o.isPoints) { was.push([o, o.frustumCulled]); o.frustumCulled = false; } }); cull(); look.render(0); CULL.every = false; for (const [o, v] of was) o.frustumCulled = v; for (const m of spare2) m.removeFromParent(); look.meet?.(true); // from now on nothing new is drawn before it is ready
   }
 
   // ------------------------------------------------------------ every picture
@@ -268,7 +270,7 @@ export async function createWorld(canvas, { tier = 'medium', onProgress = () => 
 
   // ------------------------------------------------------------ the size, and the drawing
   let W0 = 0, H0 = 0, sharp = 1;
-  function resize(force = false) { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (!force && w === W0 && h === H0) return; W0 = w; H0 = h; camera.aspect = w / h; look.resize(w, h, Math.min(window.devicePixelRatio || 1, look.Q?.dpr || T.dpr) * sharp); camera.updateProjectionMatrix(); haloMat.uniforms.px.value = renderer.getDrawingBufferSize(size).y; }
+  function resize(force = false) { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (!force && w === W0 && h === H0) return; W0 = w; H0 = h; camera.aspect = w / h; const own = window.devicePixelRatio || 1; look.resize(w, h, Math.max(Math.min(1.5, own), Math.min(own, look.Q?.dpr || T.dpr) * sharp)); /* never coarser than 1.5 dots per point */ camera.updateProjectionMatrix(); haloMat.uniforms.px.value = renderer.getDrawingBufferSize(size).y; }
   function render(dt) { look.follow(now.x, now.y, now.z); cull(dt); look.render(dt); }
 
   resize(true);

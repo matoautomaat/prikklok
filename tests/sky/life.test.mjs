@@ -43,6 +43,12 @@ test('the wild ones: only a few at once, on their feet; a curious one comes when
   const born = wild.take(o.wild.id); assert.equal(born.species, o.wild.species); S.run(3); assert.equal(wild.at(o.wild.id), null); wild.dispose(); assert.equal(nav.bodies.length, 0);
 });
 
+test('a shy one: a run makes it go and says how to do it better, standing still brings it to you', () => {
+  const S = stage(), told = [], { C, me } = S, wild = createWild({ ...S, sky: () => ({ phase: 'morning', weather: 'clear' }), help: k => told.push(k) }); S.parts.push(wild); const l = wildsAt(1.8e12, C.homes).map(q => ({ ...q, temper: 'shy' })); wild.set(l); S.run(10);
+  const o = [...wild.list.values()].find(q => q.B && q.pose !== 'sleep' && !q.b.wing); assert.ok(o); const { x, z } = o.b; me.x = x + 10; me.z = z; me.y = o.b.y; S.run(1); S.walk(o.b.x + 4, o.b.z, 6); assert.ok(told.includes('say.shy'));
+  S.run(4); me.x = o.b.x + 6; me.z = o.b.z; let best = 99; S.run(30, () => { best = Math.min(best, far(o, me)); }); assert.ok(best < 2.6, 'it came: ' + best.toFixed(1)); wild.dispose();
+});
+
 test('companions keep up over every road, each in its own place, and never stand in you', () => {
   const S = stage(), { C, me } = S, pack = createPack(S); S.parts.push(pack); pack.set(three); S.run(3); assert.equal(new Set(pack.list.map(o => o.role)).size, 3); assert.equal(pack.list[0].role.key, 'scout'); assert.equal(pack.list[2].role.key, 'dawdler');
   let sum = 0, n = 0, inside = 0, lost = 0; const was = new Map();

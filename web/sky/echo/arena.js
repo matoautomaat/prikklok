@@ -47,6 +47,9 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
   const SLOTS = [[1.36, -1.35], [2.85, 0.1], [1.4, 1.45]]; // how far from the middle, how far from the eye: number i stands opposite number i
   const slot = (S, side, i, n, k, o) => { const [p, q] = n === 1 ? [1.55, 0] : n === 2 ? SLOTS[i * 2] : SLOTS[i], a = (side ? p : -p) * k, b = q * k; o.x = S.x + S.ux * a + S.vx * b; o.z = S.z + S.uz * a + S.vz * b; return o; };
   // round the stone (or round the wild one): the flattest and most open side, the stone in the back of the picture
+  const BULK = { shroom_s: 0.5, shroom_m: 1.3, tree: 0.9, elder: 2.4, rock: 1.3, bush: 1.1, spire: 1.6, gem_m: 0.8, gem_l: 1.3, moongate: 3, pavilion: 4, bamboo: 1.4, root: 3, kiln: 1.8, inkgate: 2.5, jars: 0.9, nest: 0.8 }, bulky = []; // what stands about without being hard: it may not stand in front of anybody either
+  for (const d of C?.decor || []) { const n = d.name || '', b = BULK[n] ?? BULK[n.split('_')[0]]; if (b) bulky.push([d.x, d.z, b * (d.s || 1)]); }
+  const crowded = (S, k, o, na, nb) => { let c = 0; const l = 8.5 * k; for (const [x, z, b] of bulky) { const dx = S.x - x, dz = S.z - z; if (dx * dx + dz * dz > 200) continue; const u = clamp((dx * Math.sin(S.yaw) + dz * Math.cos(S.yaw)) / l, 0, 1); if (Math.hypot(dx - Math.sin(S.yaw) * l * u, dz - Math.cos(S.yaw) * l * u) < b + 0.5) c += 5; for (let s = 0; s < 2; s++) for (let j = 0, n = s ? nb : na; j < n; j++) { slot(S, s, j, n, k, o); if (Math.hypot(o.x - x, o.z - z) < b + 0.7) c += 5; } } return c; };
   function findSite(stone, k, tall, na, nb) {
     const skew = tall ? 0.95 : 0.26, best = { cost: 1e9 }, o = {}, isStone = !!(stone.id !== undefined && stone.r !== undefined || stone.area), sun = look?.U?.sunDir?.value;
     for (let i = 0; i < 24; i++) for (const far of isStone ? [1, 1.35] : [0]) {
@@ -56,7 +59,7 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
       if (C?.near) {
         S.y = ground(S.x, S.z, stone.y);
         for (let s = 0; s < 2; s++) for (let j = 0, n = s ? nb : na; j <= n; j++) { if (j < n) slot(S, s, j, n, k, o); else { o.x = S.x + S.ux * (s ? 4 : -4) * k; o.z = S.z + S.uz * (s ? 4 : -4) * k; } const g = floorAt(C, o.x, o.z, S.y + 1.6, 0), d = Math.abs(g - S.y); cost += j < n ? (d > 1.2 ? 12 : d * 1.6) : d > 1.2 ? 1 : 0; for (const q of C.near(o.x, o.z)) if (q.kind !== 'land' && !q.gone && q.cy > S.y + 0.4 && q.cy - q.h < S.y + 1 && Math.hypot(q.cx - o.x, q.cz - o.z) < (q.r || Math.max(q.hx, q.hz)) + 0.6) cost += j < n ? 6 : 1; }
-        const far2 = 8.5 * k; cost += (1 - clear(C, S.x, S.y + 1.2, S.z, S.x - fx * far2, S.y + 3.2, S.z - fz * far2)) * 9; const g = floorAt(C, S.x - fx * far2, S.z - fz * far2, S.y + 12, 0); if (g > S.y + 2) cost += 8;
+        const far2 = 8.5 * k; cost += (1 - clear(C, S.x, S.y + 1.2, S.z, S.x - fx * far2, S.y + 3.2, S.z - fz * far2)) * 9; const g = floorAt(C, S.x - fx * far2, S.z - fz * far2, S.y + 12, 0); if (g > S.y + 2) cost += 8; cost += crowded(S, k, o, na, nb);
       }
       if (sun) cost += Math.max(0, fx * sun.x + fz * sun.z) * 0.5; // rather with the sun behind us
       if (cost < best.cost) Object.assign(best, S, { cost });

@@ -50,6 +50,7 @@ async function pictureOf(web) { // decoded beside the main thread, so nothing hi
 }
 function rowOf(paint) { const t = new THREE.DataTexture(paint, 32, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }
 
+const BIG = [1.35, 1.1]; // they are what you come for, and a phone is small: a little larger than species.js says
 export async function createBeasts(look) {
   const skin = createSkin(look), kinds = new Map(), live = [], pool = new Map(), U = look.U || {}, wind = U.wind?.value, eye = new THREE.Vector3(), quat = new THREE.Quaternion(), turn = new THREE.Quaternion(), E3 = new THREE.Euler(0, 0, 0, 'YXZ'), piv = new THREE.Vector3(), pic = new THREE.Vector2(); let count = 0, frame = 0;
 
@@ -83,8 +84,8 @@ export async function createBeasts(look) {
 
   class Beast {
     constructor(id, stage, hue, me) {
-      const st = BY_ID[id].stages[stage]; this.id = id; this.stage = stage; this.hue = hue; this.me = me; this.r = st.r; this.h = st.size; this.root = new THREE.Object3D(); this.root.name = `beast-${id}`; this.root.rotation.order = 'YXZ'; this.body = null; this.root.userData.beast = this;
-      this.speed = 0; this.now = null; this.time = 0; this.hold = false; this.then = this.at = null; this.soft = false; this.over = null; this.overTime = 0; this.feel = 'calm'; this.face = Float32Array.from(MOODS.calm); this.blink = 0; this.eyes = 1 + Math.random() * 3; this.bored = 4 + Math.random() * 8; this.seen = null; this.gl = 0; this.veil = 1; this.born = 1; this.size = 1; this.flash = 0; this.side = 0; this.white = 0;
+      const st = BY_ID[id].stages[stage]; this.id = id; this.stage = stage; this.hue = hue; this.me = me; this.tall = BIG[stage] ?? 1; this.r = st.r * this.tall; this.h = st.size * this.tall; this.root = new THREE.Object3D(); this.root.scale.setScalar(this.tall); this.root.name = `beast-${id}`; this.root.rotation.order = 'YXZ'; this.body = null; this.root.userData.beast = this;
+      this.speed = 0; this.now = null; this.time = 0; this.hold = false; this.then = this.at = null; this.soft = false; this.over = null; this.overTime = 0; this.feel = 'calm'; this.face = Float32Array.from(MOODS.calm); this.blink = 0; this.eyes = 1 + Math.random() * 3; this.bored = 4 + Math.random() * 8; this.seen = null; this.gl = 0; this.veil = 1; this.born = 1; this.size = this.tall; this.flash = 0; this.side = 0; this.white = 0;
       this.px = this.py = this.pz = this.yaw = 0; this.fresh = true; this.rest = 0; this.skip = count; this.e = { dt: 0, told: 0, turn: 0, dx: 0, dz: 0, dyaw: 0, see: 1, q: new Float64Array(4), jump: true, simple: false, mx: 0, my: 0, mz: 0, wx: 1, wz: 0, wk: 1 };
       const k = kinds.get(id); if (k?.forms) this.dress(k.forms[stage]); else { this.born = 0; load(id); }
     }
@@ -101,7 +102,7 @@ export async function createBeasts(look) {
     lookAt(x, y, z) { if (x === null || x === undefined) this.seen = null; else { this.seen ||= [0, 0, 0]; this.seen[0] = x; this.seen[1] = y; this.seen[2] = z; } return this; }
     glow(k) { this.gl = k; return this; }
     fade(k) { this.veil = clamp(k, 0, 1); this.show(); return this; }
-    scale(k) { this.size = k; this.root.scale.setScalar(Math.max(1e-3, k)); return this; }
+    scale(k) { this.size = k * this.tall; this.root.scale.setScalar(Math.max(1e-3, this.size)); return this; }
     show() { if (!this.body) return; const k = this.veil * this.born; this.body.mat.eb.ebFade.value = k; this.body.mesh.visible = k > 0.01; }
 
     // -------------------------------------------------------------- one picture
@@ -143,7 +144,7 @@ export async function createBeasts(look) {
   const order = [];
   function update(dt, t, camera) {
     frame++; if (!(dt > 0)) return; dt = Math.min(dt, 0.1); const Q = look.Q || {}, half = (camera?.projectionMatrix.elements[5] || 1.7) / 2; if (camera) camera.getWorldPosition(eye); order.length = 0;
-    for (let i = 0; i < live.length; i++) { const b = live[i]; if (!b.body || !b.root.parent) continue; const d = camera ? eye.distanceTo(b.root.position) : 5; b.big = b.h * b.size / Math.max(0.3, d) * half; b.dist = d; order.push(b); }
+    for (let i = 0; i < live.length; i++) { const b = live[i]; if (!b.body || !b.root.parent) continue; const d = camera ? eye.distanceTo(b.root.position) : 5; b.big = b.h * b.size / b.tall / Math.max(0.3, d) * half; b.dist = d; order.push(b); }
     for (let i = 1; i < order.length; i++) { const b = order[i]; let j = i - 1; while (j >= 0 && order[j].big < b.big) { order[j + 1] = order[j]; j--; } order[j + 1] = b; }
     for (let i = 0; i < order.length; i++) {
       const b = order[i], o = b.body, was = o.level, k = i < 5 ? 1 : 1.6; o.level = b.big > (was === 0 ? 0.075 : 0.09) * k ? 0 : b.big > (was <= 1 ? 0.034 : 0.042) ? 1 : 2; o.line = Q.outline !== false && o.level < 2; o.mesh.castShadow = !!Q.shadow && b.dist < Math.min(24, (Q.box || 20) * 0.9);

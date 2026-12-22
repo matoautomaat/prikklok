@@ -8,6 +8,7 @@
 //   wild.near                         { wild, B, d } the one you could sing to now, or null (one object, used again and again)
 //   wild.take(id)                     it became a friend: it goes to your companions (pack.js) or in a trail of light to the camp
 //   wild.scare(id)                    it did not want to (yet): it hops away, turns round and says goodbye
+//   help(key)                         a word of help for the player ('say.shy'), a key of texts.js
 //   sky() -> { phase, weather }       skyAt() of rules/clock.js; without it I look at the clock myself
 //   say(kind, o)                      sounds: 'notice' 'call' 'happy' 'eat' 'yawn' 'hop' 'splash' with { species, x, y, z }; without it they go into W.ev as { type: 'echo', kind }
 import { createNav, actor, plan, drop, idle, gaze, feel, act, live, show, dice, clamp, wrap, TAU } from './nav.js';
@@ -26,7 +27,7 @@ export function sight(w) {
   const c = w?.camera; return (x, y, z, r = 1.5) => { const e = c?.matrixWorld?.elements; if (!e) return false; const dx = x - e[12], dy = y - e[13], dz = z - e[14], f = -(dx * e[8] + dy * e[9] + dz * e[10]); if (f < -r) return false; const s = Math.abs(dx * e[0] + dy * e[1] + dz * e[2]), u = Math.abs(dx * e[4] + dy * e[5] + dz * e[6]), k = Math.tan((c.fov || 50) * Math.PI / 360); return s < f * k * (c.aspect || 1) * 1.1 + r && u < f * k * 1.1 + r; };
 }
 
-export function createWild({ W, C, w, beasts, me, sky = null, say = null }) {
+export function createWild({ W, C, w, beasts, me, sky = null, say = null, help = null }) {
   const nav = createNav(C), list = new Map(), homes = new Map((C.homes || []).map(h => [h.id, h])), tell = voice(W, say), now = heaven(sky), seen = sight(w), charm = charms(w, nav), cid = charm.join(), Y = { wild: null, B: null, d: 0 }; // Y: the answer of `near`
   let close = null, still = 0, pace = 0, turn = 0, T = 0, alive = 0;
   const sound = (o, kind, vol = 1) => tell(kind, { species: o.wild.species, stage: o.wild.stage || 0, x: o.b.x, y: o.b.y, z: o.b.z, vol });
@@ -105,9 +106,12 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null }) {
     }
     if (d < near * 1.6 && !sleeping) gaze(o, me.x, eye, me.z);
     if (e.bold < 0) { // shy: slow and still make it trust you, a run makes it go
-      if (quick && d < near * 0.9) { o.trust = Math.max(0, o.trust - dt * 1.5); if (o.run <= 0 && d < near * 0.75) flee(o, near + 3); } else if (d < near * 1.2) o.trust = clamp(o.trust + dt * (pace < 0.5 ? 0.3 : 0.17)); o.run -= dt;
+      if (quick && d < near * 0.9) { o.trust = Math.max(0, o.trust - dt * (o.glad ? 0.22 : 1.5)); if (!o.glad && o.run <= 0 && d < near * 0.75) { flee(o, near + 3); help?.('say.shy'); } } // once it likes you, a few quick steps are fine
+      else if (d < near * 1.2) o.trust = clamp(o.trust + dt * (pace < 0.5 ? 0.3 : 0.17)); o.run -= dt;
       const room = near * (0.95 - 0.8 * o.trust);
-      if (o.trust > 0.85 && !o.glad) { o.glad = true; drop(o); feel(o, 'happy'); plan(o, 'turn', me.x, 0, me.z, 0.9); plan(o, 'do', 'happy', 0); sound(o, 'happy', 0.7); } if (o.trust < 0.4) { if (o.glad) feel(o, 'worried'); o.glad = false; }
+      if (o.trust > 0.85 && !o.glad) { o.glad = true; drop(o); feel(o, 'happy'); plan(o, 'turn', me.x, 0, me.z, 0.9); plan(o, 'do', 'happy', 0); sound(o, 'happy', 0.7); o.next = 1.2; }
+      if (o.glad && still > 0.7 && d > 2.2 && idle(o) && (o.next -= dt) <= 0 && leash(o, me.x, me.z)) { const go = d > 4.5 ? d * 0.45 : d - 1.7; plan(o, 'go', b.x - dx / d * go, b.walk * 1.2, b.z - dz / d * go); plan(o, 'do', 'look', 0.7); o.next = 0.4 + o.R() * 0.6; } // you stood still: now it comes to you
+      if (o.trust < 0.4) { if (o.glad) feel(o, 'worried'); o.glad = false; }
       if (d < room - 0.5 && !b.going && o.run <= 0) { const a = Math.atan2(dx, dz) + (o.R() - 0.5) * 0.9, l = 1.6 + o.R(), x = b.x + Math.sin(a) * l, z = b.z + Math.cos(a) * l; drop(o); if (leash(o, x, z) && nav.straight(b, x, z)) { plan(o, 'go', x, b.walk * 1.15, z); plan(o, 'turn', me.x, 0, me.z, 0.7); } else flee(o, near); }
     } else if (e.bold > 0.3) { // curious: stands, looks, comes closer in two goes, sniffs
       if (quick && d < 2.6 && o.run <= 0) { o.run = 1.4; const a = Math.atan2(dx, dz), x = b.x + Math.sin(a) * 1.8, z = b.z + Math.cos(a) * 1.8; if (nav.straight(b, x, z)) { drop(o); plan(o, 'go', x, b.run * 0.6, z); plan(o, 'turn', me.x, 0, me.z, 0.6); } } o.run -= dt;

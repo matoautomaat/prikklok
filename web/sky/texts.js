@@ -59,6 +59,7 @@ const S = {
 
   // a quiet line that goes away by itself
   'say.friend': ['{n} gaat met je mee', '{n}跟你走了'],
+  'say.shy': ['Verlegen. Sta even stil, dan komt hij', '它有点害羞。站着别动，它会过来'],
   'say.away': ['Volgende keer vertrouwt hij je meer', '下次它会更信任你'],
   'say.offline': ['Geen verbinding. Alles wordt bewaard.', '暂时没有网络，进度会保存。'],
   'say.online': ['Weer verbonden', '网络恢复了'],

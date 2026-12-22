@@ -73,6 +73,13 @@ test('the camera follows the way by itself: you never have to turn it', () => {
   assert.equal(i, line.length); off.sort((a, b) => a - b); assert.ok(off[off.length >> 1] < 0.25 && off[Math.floor(off.length * 0.9)] < 0.55, `behind you: ${off[off.length >> 1]} ${off[Math.floor(off.length * 0.9)]}`);
 });
 
+test('the open world: it comes round behind you wherever you run, calmly, and keeps a friend in sight', () => {
+  const C = { open: true, near: () => [] }, c = fake(), k = createCamera(c), p = man({ yaw: 0 }); k.yaw = 0.4; k.follow(p, DT, { snap: true, C }); near(k.yaw, 0.4, 1e-9, 'a cut keeps the view');
+  for (const to of [0, 2.2, -1.9, 3.1]) { p.vx = Math.sin(to) * 6; p.vz = Math.cos(to) * 6; let last = k.yaw; for (let i = 0; i < 700; i++) { p.x += p.vx * DT; p.z += p.vz * DT; k.follow(p, DT, { C }); assert.ok(Math.abs(turn(k.yaw - last)) / DT < 1, 'calm'); last = k.yaw; } near(turn(k.yaw - to), 0, 0.1, 'behind you'); }
+  { const to = turn(k.yaw + Math.PI); p.vx = Math.sin(to) * 6; p.vz = Math.cos(to) * 6; const yaw = k.yaw; for (let i = 0; i < 120; i++) k.follow(p, DT, { C }); assert.ok(Math.abs(turn(k.yaw - yaw)) < 0.2, 'towards you: it waits'); k.round = true; for (let i = 0; i < 240; i++) k.follow(p, DT, { C }); near(turn(k.yaw - to), 0, 0.12, 'and comes round when asked'); k.round = false; }
+  p.vx = p.vz = 0; k.near = { x: p.x + Math.sin(k.yaw) * 2, z: p.z + Math.cos(k.yaw) * 2 }; for (let i = 0; i < 300; i++) k.follow(p, DT, { C }); const b = Math.abs(turn(Math.atan2(k.near.x - p.x, k.near.z - p.z) - k.yaw)); assert.ok(b > 0.6 && b < 0.9, 'next to you, not behind you ' + b);
+});
+
 test('who holds the stick up never runs in circles while the camera comes back', () => {
   const c = fake(), k = createCamera(c), p = man(), o = {}; k.follow(p, DT, { snap: true }); for (let i = 0; i < 20; i++) k.follow(p, DT, { lookX: 20 }); let sum = 0, last = null;
   for (let i = 0; i < 1200; i++) { heading(k.yaw, 0, -1, o); p.vx = o.x * 7; p.vz = o.z * 7; p.x += p.vx * DT; p.z += p.vz * DT; k.follow(p, DT, {}); const a = Math.atan2(p.vx, p.vz); if (last != null) sum += turn(a - last); last = a; } assert.ok(Math.abs(sum) < Math.PI, `turned ${sum}`);

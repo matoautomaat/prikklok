@@ -621,8 +621,9 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   }
   // On a phone the light figure throws the shadow of a person: nobody sees the difference, and it is a quarter of the work. What the lens sees
   // is chosen before the shadows are drawn, so for the shadow the two may change places for a moment. figures: the people (people.list)
-  let figures = null; const turned = [], fit = sun.shadow.updateMatrices, back = () => { for (const c of turned) { for (const m of c.near) m.visible = true; c.away.visible = false; } turned.length = 0; };
-  sun.shadow.updateMatrices = function (l) { if (figures && T.name !== 'high') for (const c of figures.values()) if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } fit.call(this, l); };
+  let figures = null; const shades = new Set(), turned = [], fit = sun.shadow.updateMatrices, back = () => { for (const c of turned) { for (const m of c.near) m.visible = true; c.away.visible = false; } turned.length = 0; for (const m of shades) m.visible = false; };
+  // shades: meshes that are only there for the shadow (nature.js: the light trees)
+  sun.shadow.updateMatrices = function (l) { for (const m of shades) m.visible = m.count > 0; if (figures && T.name !== 'high') for (const c of figures.values()) if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } fit.call(this, l); };
   function setTier(t) {
     T = TIERS[t] || T; const low = T.name === 'low', was = shared.low; shared.low = low; shadows(); for (const o of own) o.visible = T.outline;
     if (was !== low) { for (const m of mats.values()) m.needsUpdate = true; scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m instanceof Toon) m.needsUpdate = true; }); }
@@ -633,8 +634,29 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   function render(dt = 0.016) {
     U.time.value += dt; if (open) live(dt); for (let i = pressed; i < BODIES; i++) U.bodies.value[i].set(0, -999, 0, 0); pressed = 0; blend(now, now, want, 1 - Math.exp(-dt * 1.6)); apply();
     S.update(camera.getWorldPosition(eye), U.me.value, dt); if ((lampT -= dt) < 0) { lampT = 0.25; nearLamps(); }
+    meet();
     if (T.shadow) { sun.shadow.autoUpdate = T.name === 'high'; sun.shadow.needsUpdate = true; } // every picture: taking turns made light and heavy pictures, and that you feel
-    if (post) post.render(); else renderer.render(scene, camera); if (turned.length) back(); if (dt > 0) shown = true;
+    if (post) post.render(); else renderer.render(scene, camera); back(); if (dt > 0) shown = true;
+  }
+  // Something new in the world is not drawn before the graphics card is ready for it: its program is made in the background, its pictures go
+  // over one at a time, and only then you see it. It also works for what stands there unseen: that is ready long before it is needed.
+  // paints: which kinds of mesh a material has been drawn on (that makes another program). meet(true) once, when the curtain opens.
+  let open_ = false, making = null; const paints = new WeakMap(), met = new WeakMap(), waits = [], sent = new WeakSet(), one = { o: null, traverse(f) { f(this.o); }, traverseVisible() {} };
+  const kind = o => 1 << ((o.isSkinnedMesh ? 1 : o.isBatchedMesh ? 2 : o.isInstancedMesh ? (o.instanceColor ? 4 : 3) : o.isPoints ? 5 : 0) + (o.receiveShadow ? 6 : 0)), listOf = m => (Array.isArray(m) ? m : [m]);
+  const knows = o => { const k = kind(o); if (!Array.isArray(o.material)) return !!((paints.get(o.material) || 0) & k); return o.material.every(m => (paints.get(m) || 0) & k); }, learn = o => { const k = kind(o); for (const m of listOf(o.material)) paints.set(m, (paints.get(m) || 0) | k); };
+  const look_ = o => { if (!o.material || met.get(o) === o.material) return; const first = !met.has(o); met.set(o, o.material); if (knows(o)) return; if (!open_ || !first) { learn(o); return; } let root = o; while (root.parent && root.parent !== scene) root = root.parent; waits.push({ o, root, mask: o.layers.mask, pics: null, ok: false }); o.layers.mask = 0; };
+  function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; return; } scene.traverse(look_); if (!making && waits.length) ready_(); }
+  function ready_() { // a little of the work for the first that is not ready
+    for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true;
+    const q = waits.find(w => !w.ok); if (!q) return show();
+    if (!q.pics) { q.pics = []; for (const m of listOf(q.o.material)) { for (const k in m) if (m[k]?.isTexture) q.pics.push(m[k]); for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) q.pics.push(t); } }
+      if (post) renderer.setRenderTarget(post.full); one.o = q.o; try { making = renderer.compileAsync(one, camera, scene).catch(() => {}).then(() => { making = null; }); } catch { making = null; } finally { renderer.setRenderTarget(null); } return; }
+    while (q.pics.length) { const t = q.pics.pop(); if (sent.has(t) || t.isRenderTargetTexture || !t.image || !t.version) continue; sent.add(t); try { renderer.initTexture(t); } catch { /* it goes over when it is drawn */ } return; }
+    learn(q.o); show();
+  }
+  function show() { // what belongs together appears together: never a creature without its eyes
+    for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true; const busy = new Set(); for (const w of waits) if (!w.ok) busy.add(w.root);
+    for (let i = waits.length - 1; i >= 0; i--) if (!busy.has(waits[i].root)) { waits[i].o.layers.mask = waits[i].mask; waits.splice(i, 1); }
   }
   // every program for this quality, before the first picture; use it instead of renderer.compileAsync (high draws into its own picture and needs other programs)
   async function compile() { if (post) renderer.setRenderTarget(post.full); let p; try { p = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(null); } await p; }
@@ -645,5 +667,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium' } = {}) {
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, follow, setTier, resize, render, compile, dispose, glsl, lamps, rays: S.rays, ready: S.ready, set figures(v) { figures = v; }, get tier() { return T.name; }, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, get waiting() { return waits.length; }, get tier() { return T.name; }, get Q() { return T; } };
 }

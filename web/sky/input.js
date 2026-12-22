@@ -57,6 +57,13 @@ export function createInput(root, settings = () => ({})) {
       st = { x, y, l: r.left, t: r.top }; ptr.set(e.pointerId, { stick: true }); stick.style.transform = `translate(${x}px,${y}px)`; knob.style.transform = ''; stick.classList.add('is-on');
     } else if (![...ptr.values()].some(p => p.look)) ptr.set(e.pointerId, look);
   }
+  // A film has the screen and the buttons are away, but the thumb is already where it wants to walk: once they are back it counts, without letting go first
+  let early = null; const other = e => !pad.contains(e.target) && !pads.contains(e.target);
+  function adopt() {
+    const e = early, r = root.getBoundingClientRect(), x = e.x0 - r.left, y = e.y0 - r.top; early = null; newest = e.id; mode(true);
+    if (x >= r.width * 0.46) { if (![...ptr.values()].some(p => p.look)) ptr.set(e.id, { look: true, x: e.x, y: e.y, slop: SLOP }); return; }
+    if (st) return; st = { x, y, l: r.left, t: r.top }; ptr.set(e.id, { stick: true }); stick.style.transform = `translate(${x}px,${y}px)`; stick.classList.add('is-on'); stickMove(e.x - r.left, e.y - r.top);
+  }
   const look = (dx, dy) => { const k = settings().sens ?? 1; lookX += dx * k; lookY += dy * k; };
   function move(e) {
     const p = ptr.get(e.pointerId); if (!p) return; if (p.mouse && !e.buttons) return release(e.pointerId); // let go outside the window
@@ -97,7 +104,7 @@ export function createInput(root, settings = () => ({})) {
   const api = {
     // once per step of the rules; the same object comes back every time
     read() {
-      if (on) readPad();
+      if (on) readPad(); if (early && on && !root.classList.contains('is-quiet')) adopt();
       const x = (any(RIGHT) ? 1 : 0) - (any(LEFT) ? 1 : 0) + gp.x + dir.x, z = (any(BACK) ? 1 : 0) - (any(FORWARD) ? 1 : 0) + gp.z + dir.z, l = Math.max(1, Math.hypot(x, z));
       out.x = x / l; out.z = z / l; out.jump = pull(B.jump); out.act = pull(B.act); return out;
     },
@@ -123,11 +130,14 @@ export function createInput(root, settings = () => ({})) {
     listen(t, 'contextmenu', e => e.preventDefault());
     for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) listen(t, n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   }
+  listen(root, 'pointerdown', e => { if (e.pointerType !== 'mouse' && other(e) && root.classList.contains('is-quiet')) early = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; });
+  listen(root, 'pointermove', e => { if (early?.id === e.pointerId) { early.x = e.clientX; early.y = e.clientY; } else if (ptr.has(e.pointerId) && other(e)) move(e); });
+  for (const n of ['pointerup', 'pointercancel']) listen(root, n, e => { if (early?.id === e.pointerId) early = null; else if (other(e)) release(e.pointerId); });
   listen(win, 'keydown', key); listen(win, 'keyup', key);
   // nothing stays pressed: no fingers left, another app or window, the phone turned round
   listen(win, 'touchstart', e => { if (e.touches.length === 1) lift(newest); }, { passive: true }); // one finger on the glass: whatever else was still down has been lost
-  for (const n of ['touchend', 'touchcancel']) listen(win, n, e => { if (!e.touches.length) lift(); }, { passive: true });
-  listen(win, 'blur', () => { if (on) api.reset(); });
+  for (const n of ['touchend', 'touchcancel']) listen(win, n, e => { if (!e.touches.length) { early = null; lift(); } }, { passive: true });
+  listen(win, 'blur', () => { early = null; if (on) api.reset(); });
   listen(doc, 'visibilitychange', () => { if (doc.hidden && on) { api.reset(); pauseCb(); } });
   if (win.matchMedia) listen(win.matchMedia('(orientation: portrait)'), 'change', () => lift());
   return api;

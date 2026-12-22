@@ -52,8 +52,9 @@
 .sky-bag .is-new { animation: sky-new .7s cubic-bezier(.2, .8, .2, 1); } .sky-bag .is-less { animation: sky-less .5s ease; }
 @keyframes sky-new { 25% { transform: scale(1.25); color: var(--gold2); } }
 @keyframes sky-less { 35% { transform: scale(.88); } }
-.sky-wish { position: absolute; top: calc(var(--t) + 5px); left: 50%; transform: translate(-50%, -8px); display: flex; align-items: center; gap: 8px; max-width: 56%; opacity: 0; transition: opacity .6s ease, transform .6s ease; }
+.sky-wish { position: absolute; top: calc(var(--t) + 9px); left: 50%; transform: translate(-50%, -8px); display: flex; align-items: center; gap: 8px; max-width: 56%; opacity: 0; transition: opacity .6s ease, transform .6s ease; }
 .sky-wish.is-on { opacity: 1; transform: translate(-50%, 0); } .sky-wish.is-on.is-soft { opacity: .62; }
+.sky-wish::before, .sky-say::before { content: ''; position: absolute; z-index: -1; inset: -5px -16px -6px -13px; border-radius: 18px; background: linear-gradient(90deg, rgba(20, 44, 50, .3), rgba(20, 44, 50, .46) 18%, rgba(20, 44, 50, .46) 82%, rgba(20, 44, 50, .3)); } .sky-wish, .sky-say { isolation: isolate; } /* readable before a golden tree and before a cloud */
 .sky-wish .sky-i { font-size: 20px; color: var(--gold2); } .sky-wish b { font: 500 16px/1.25 var(--serif); letter-spacing: .01em; }
 .sky-tools { position: absolute; top: calc(var(--t) - 2px); right: var(--r); display: flex; align-items: center; gap: 10px; }
 .sky-tools button { pointer-events: auto; width: 40px; height: 40px; font-size: 23px !important; position: relative; } .sky-tools button::after { content: ""; position: absolute; inset: -6px; }

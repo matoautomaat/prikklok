@@ -29,26 +29,35 @@ export function sizeOf(root, x, y, z, o = {}) {
 
 export function createFaces({ w, C, crowd, sky }) { // crowd(): the creatures, as soon as they are there
   let beasts = null;
-  const s = C.start, at = { x: s.x, y: s.y + 160, z: s.z }, done = new Map(), want = [], cam = w.camera, gl = w.renderer.domElement; let t = 0, tries = 0;
+  const s = C.start, at = { x: s.x, y: s.y + 160, z: s.z }, done = new Map(), want = [], cam = w.camera, gl = w.renderer.domElement; let t = 0, tries = 0, held = null; // held: who is not ready to be drawn yet (look.js), it waits here unseen
   const put = (e, pic) => { e.getContext('2d').drawImage(pic, 0, 0); e.hidden = false; e.previousElementSibling?.remove?.(); };
   function fill(root) { for (const e of root.querySelectorAll('canvas[data-face][hidden]')) { const k = e.dataset.face, pic = done.get(k); if (pic) put(e, pic); else if (!want.some(q => q.k === k && q.root === root)) want.push({ k, root }); } }
   const known = k => { beasts = crowd(); return k[1] === '_' ? w.pieces?.has?.(k) : beasts && BY_ID[k.split('.')[0]]; };
   // the camera before somebody of height h and width r; u: how much of the picture's height he may fill
   function look(x, y, z, h, r, u, turn) { const f = 24, d = Math.max(h, r * 1.9) / u / (2 * Math.tan(f * Math.PI / 360)), m = y + Math.max(h * 0.52, r * 0.6); cam.fov = f; if (cam.view?.enabled) cam.clearViewOffset(); cam.position.set(x + Math.sin(turn) * d, m + d * 0.13, z + Math.cos(turn) * d); cam.lookAt(x, m, z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
+  const drop = () => { if (!held) return; if (held.B) beasts.free(held.B); else held.root.removeFromParent(); held = null; };
+  function sit(k) { // puts it there; true as soon as it can be drawn
+    if (held?.k !== k) {
+      drop(); let root, B = null;
+      if (k[1] === '_') root = w.pieces.make(k); else { const [id, stage, hue] = k.split('.'); if (!beasts.ready(id)) { beasts.load(id).catch(() => {}); return false; } B = beasts.make(id, +stage, { hue }); root = B.root; }
+      w.scene.add(root); held = { k, root, B };
+    }
+    return held.root.visible = !w.look.isWaiting?.(held.root);
+  }
   function paint(k) {
-    const x = at.x, y = at.y + 30, z = at.z; let root, B = null;
-    if (k[1] === '_') { root = w.pieces.make(k); root.position.set(x, y, z); w.scene.add(root); root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(root), o = b.getSize(new THREE.Vector3()); look(x, y, z, o.y, Math.max(o.x, o.z) / 2, 0.84, 0.5); }
-    else { const [id, stage, hue, ghost] = k.split('.'); if (!beasts.ready(id)) { beasts.load(id).catch(() => {}); return null; } B = beasts.make(id, +stage, { hue }); root = B.root; w.scene.add(root); B.place(x, y, z, 0); B.fade(ghost ? 0.3 : 1); look(x, y, z, B.h * 1.12, B.r, 0.86, 0.42); beasts.update(0.02, t += 0.02, cam); const b = sizeOf(root, x, y, z); if (b) look(x, y + b.lo, z, b.hi - b.lo, b.r * 0.8, 0.84, 0.42); }
-    w.look.follow(x, y, z); w.look.time?.(DAY, true); w.look.render(0);
-    const e = document.createElement('canvas'), n = Math.min(gl.width, gl.height); e.width = e.height = PX; const g = e.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(gl, (gl.width - n) / 2, (gl.height - n) / 2, n, n, 0, 0, PX, PX); if (B) beasts.free(B); else root.removeFromParent(); return e;
+    if (!sit(k)) return null; const x = at.x, y = at.y + 30, z = at.z, { root, B } = held;
+    if (!B) { root.position.set(x, y, z); root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(root), o = b.getSize(new THREE.Vector3()); look(x, y, z, o.y, Math.max(o.x, o.z) / 2, 0.84, 0.5); }
+    else { const ghost = k.split('.')[3]; B.place(x, y, z, 0); B.fade(ghost ? 0.3 : 1); look(x, y, z, B.h * 1.12, B.r, 0.86, 0.42); beasts.update(0.02, t += 0.02, cam); const b = sizeOf(root, x, y, z); if (b) look(x, y + b.lo, z, b.hi - b.lo, b.r * 0.8, 0.84, 0.42); }
+    w.look.follow(x, y, z); w.look.time?.(DAY, true); w.look.render(0); if (w.look.isWaiting?.(root)) { root.visible = false; return null; } // the look saw it for the first time just now
+    const e = document.createElement('canvas'), n = Math.min(gl.width, gl.height); e.width = e.height = PX; const g = e.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(gl, (gl.width - n) / 2, (gl.height - n) / 2, n, n, 0, 0, PX, PX); drop(); return e;
   }
   return {
-    at, fill, look, get busy() { return want.length > 0; },
+    at, fill, look, get busy() { return want.length > 0 || !!held; },
     pump(restore = true) {
-      while (want.length && (!want[0].root.isConnected || !known(want[0].k))) want.shift(); if (!want.length) return false; const q = want[0]; let pic = done.get(q.k);
-      if (!pic) { try { pic = paint(q.k); } catch (e) { console.warn('sky: no portrait of ' + q.k, e); want.shift(); return false; } if (restore && pic) w.look.time?.(sky(), true); if (!pic) { want.push(want.shift()); if (++tries > 900) { want.length = 0; tries = 0; } return false; } done.set(q.k, pic); }
+      while (want.length && (!want[0].root.isConnected || !known(want[0].k))) want.shift(); if (!want.length) { drop(); return false; } const q = want[0]; let pic = done.get(q.k);
+      if (!pic) { try { pic = paint(q.k); } catch (e) { console.warn('sky: no portrait of ' + q.k, e); drop(); want.shift(); return false; } if (restore && pic) w.look.time?.(sky(), true); if (!pic) { if (!held) want.push(want.shift()); if (++tries > 900) { want.length = 0; tries = 0; drop(); } return false; } tries = 0; done.set(q.k, pic); }
       want.shift(); for (const e of q.root.querySelectorAll(`canvas[data-face="${q.k}"][hidden]`)) put(e, pic); return true;
     },
-    dispose() { want.length = 0; done.clear(); },
+    dispose() { want.length = 0; drop(); done.clear(); },
   };
 }
