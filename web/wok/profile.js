@@ -73,7 +73,7 @@ function clean(raw) {
     settings: {
       quality: ['auto', 'high', 'medium', 'low'].includes(s.quality) ? s.quality : 'auto',
       sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), sens: num(s.sens, 0.2, 2, 1),
-      invertY: bool(s.invertY, false), tutorialDone: bool(s.tutorialDone, false),
+      invertY: bool(s.invertY, false), tutorialDone: r.route === ROUTE && bool(s.tutorialDone, false),
     },
   };
 }
