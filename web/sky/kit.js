@@ -38,7 +38,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   const blank = () => ({
     id: 0, kind: 'box', x: 0.1, y: 0.1, z: 0.1, yaw: 0, h: 1, surf: 'normal', look: 'wood', zone: 0, r: undefined, hx: undefined, hz: undefined, lhx: undefined, lhz: undefined, y0: undefined, y1: undefined, ux: undefined, uz: undefined,
     cx: 0.1, cy: 0.1, cz: 0.1, cyaw: 0.1, px: 0.1, py: 0.1, pz: 0.1, pyaw: 0.1, show: undefined, warn: undefined, gone: false, trod: null, hitT: undefined, far: undefined, near: undefined,
-    move: undefined, spin: undefined, conv: undefined, bounce: undefined, pop: undefined, period: undefined, phase: undefined, climb: undefined, push: undefined, crush: undefined, floor: undefined, tell: undefined, vis: undefined, blink: undefined, crumble: undefined, name: undefined, sd: undefined, top: undefined, blobs: undefined, hills: undefined, ragged: 0, x0: undefined, x1: undefined, z0: undefined, z1: undefined, rail: undefined, crack: undefined, broke: undefined,
+    move: undefined, spin: undefined, conv: undefined, bounce: undefined, pop: undefined, period: undefined, phase: undefined, climb: undefined, push: undefined, crush: undefined, floor: undefined, tell: undefined, vis: undefined, blink: undefined, crumble: undefined, name: undefined, sd: undefined, top: undefined, blobs: undefined, hills: undefined, ragged: 0, x0: undefined, x1: undefined, z0: undefined, z1: undefined, rail: undefined, crack: undefined, broke: undefined, through: undefined, lens: undefined, away: undefined,
   });
   const add = o => {
     const s = Object.assign(blank(), { id: C.solids.length, zone: K.zone }, o);
@@ -171,6 +171,10 @@ export function createKit({ seed = 1, level = 1 } = {}) {
     const ex = (s.kind === 'cyl' ? s.r : s.hx) + (s.move ? 5 : 2), ez = (s.kind === 'cyl' ? s.r : s.hz) + (s.move ? 5 : 2);
     for (let i = Math.floor((s.x - ex) / B); i <= Math.floor((s.x + ex) / B); i++) for (let j = Math.floor((s.z - ez) / B); j <= Math.floor((s.z + ez) / B); j++) (grid.get(gk(i, j)) || grid.set(gk(i, j), []).get(gk(i, j))).push(s);
   }
+  let more = 0; // something that only comes when you get near (the walls and tables of the restaurant), and goes away again
+  C.more = o => { const s = add(o), l = []; s.id = 80000 + more++; if (o.kind === 'ramp') Object.assign(s, { ux: o.ux, uz: o.uz, lhx: o.lhx, lhz: o.lhz }); const ex = (s.kind === 'cyl' ? s.r : s.hx) + 2, ez = (s.kind === 'cyl' ? s.r : s.hz) + 2;
+    for (let i = Math.floor((s.x - ex) / B); i <= Math.floor((s.x + ex) / B); i++) for (let j = Math.floor((s.z - ez) / B); j <= Math.floor((s.z + ez) / B); j++) { const g = grid.get(gk(i, j)) || grid.set(gk(i, j), []).get(gk(i, j)); g.push(s); l.push(g); }
+    s.away = () => { for (const g of [C.solids, ...l]) { const i = g.indexOf(s); if (i >= 0) g.splice(i, 1); } s.gone = true; }; return s; };
   const none = [];
   C.near = (x, z) => grid.get(gk(Math.floor(x / B), Math.floor(z / B))) || none;
   C.movers = C.solids.filter(s => s.move || s.spin || s.blink);

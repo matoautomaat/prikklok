@@ -96,6 +96,10 @@ const air = (o) => N({ q: 0.8, a: 0.04, c: 1.7, ...o }), thud = (f, g = 1, d = 0
 const string = (t, m, g = 0.5, d = 1.2) => (b) => { const o = zither(d)(hz(m))[0][0], i0 = (t * SR) | 0; for (let i = 0; i < o.length && i0 + i < b.length; i++) b[i0 + i] += o[i] * g * (1 - i / o.length); }; // a string of the zither, inside a sound
 const S = {
   // ---- moving
+  wings: [0.3, 0.5, () => [0, 0.11, 0.21, 0.32].flatMap((t, i) => [air({ t, d: 0.09, f: 520, f2: 1300, p: 0.6, g: 0.9 - i * 0.15, a: 0.012 }), N({ t, d: 0.05, f: 340, q: 0.8, g: 0.5 - i * 0.08, c: 2 })]), 3],
+  rustle: [0.24, 0.45, () => [0, 0.05, 0.12, 0.2, 0.27].flatMap((t, i) => [N({ t, d: 0.05, f: 2900 + i * 300, q: 0.7, g: 0.6 - i * 0.08, a: 0.004, c: 2 }), air({ t, d: 0.1, f: 3600, g: 0.25 })]), 3],
+  brush: [0.24, 0.35, () => [air({ d: 0.26, f: 1800, f2: 3400, p: 0.6, g: 0.8, a: 0.05 }), N({ t: 0.04, d: 0.12, f: 3000, q: 0.7, g: 0.35, a: 0.03, c: 2 })], 3],
+  drone: [0.3, 1.4, () => [T({ d: 1.3, f: 132, f2: 128, p: 0.5, g: 0.8, a: 0.25, c: 1.2, h: [1, 0.5, 0.3] }), T({ d: 1.3, f: 198, f2: 196, p: 0.5, g: 0.4, a: 0.3, c: 1.2, h: [1, 0.3] })], 2],
   jump: [0.3, 0.3, () => [air({ d: 0.24, f: 480, f2: 1700, p: 0.7, g: 0.9, a: 0.025 }), air({ t: 0.02, d: 0.2, f: 3400, g: 0.2 }), thud(150, 0.5, 0.08), N({ d: 0.03, f: 1500, g: 0.25, c: 3 })], 3],
   jump_long: [0.44, 0.5, () => [air({ d: 0.42, f: 420, f2: 2300, p: 0.6, g: 1, a: 0.05 }), air({ t: 0.05, d: 0.34, f: 2800, f2: 4600, g: 0.3 }), thud(130, 0.9, 0.11), tick(5, 0, 0.08, 900, 2400, 0.4)], 2],
   jump2: [0.42, 0.75, () => [N({ d: 0.5, f: 700, f2: 2900, p: 0.6, q: 1.5, g: 1, a: 0.05, c: 1.5, w: 13, wd: 0.6 }), air({ d: 0.4, f: 3600, f2: 5200, g: 0.18 }), many(3, (i) => chime(0.05 + i * 0.05, 81 + [0, 5, 9][i], 0.5, 0.11))], 3, false, 0.2],
@@ -391,7 +395,7 @@ export function createAudio(testCtx) {
 
   /* ----- the place you are in ----- */
   // [birds, crickets, leaves, fire] of each place; water is heard where it is
-  const LIFE = { camp: [0.8, 0.8, 0.5, 0], meadow: [1, 1, 0.7, 0], grove: [1, 0.9, 1, 0], falls: [0.6, 0.5, 0.4, 0], ember: [0.35, 0.6, 0.4, 0.6], crags: [0.25, 0.15, 1, 0], moon: [0.1, 0.7, 0.35, 0] };
+  const LIFE = { camp: [0.8, 0.8, 0.5, 0], resto: [0.7, 0.5, 0.3, 0], meadow: [1, 1, 0.7, 0], grove: [1, 0.9, 1, 0], falls: [0.6, 0.5, 0.4, 0], ember: [0.35, 0.6, 0.4, 0.6], crags: [0.25, 0.15, 1, 0], moon: [0.1, 0.7, 0.35, 0] };
   const AIR = { clear: 0.5, breeze: 1, rain: 0.5, storm: 1.4, mist: 0.25 }; let birdT = 0, nightT = 0, stormT = 0, skyK = 0;
   const ambient = () => {
     const [birds, bugs, leaves, fire0] = LIFE[WISH.area], ph = WISH.phase, night = ph === 'night' ? 1 : ph === 'dusk' ? 0.15 + 0.7 * skyK : ph === 'morning' ? Math.max(0, 0.35 - 1.4 * skyK) : 0, wet = WISH.weather === 'rain' ? 0.7 : WISH.weather === 'storm' ? 1 : 0, t = ctx.currentTime, q = band.mode === 'battle' ? 0.45 : 1;
@@ -466,6 +470,7 @@ export function createAudio(testCtx) {
       const n = Object.hasOwn(S, name) ? name : Object.hasOwn(S, 'ui_' + name) ? 'ui_' + name : ''; if (n && !/^(d|st)_/.test(n)) fire(n, n, o);
     },
     on, flow,
+    get tap() { return awake() ? { ctx, sfx: G.amb, wet: G.sfxWet, mus: G.mus, musWet: G.musWet, loud: sfxV, music: musV } : null; }, // for the sounds of one place (echo/resto_sound.js): where they go in; null while nothing may sound
     step(surface, o) { if (G) U.foot = ctx.currentTime; U.side = -U.side; stepOn(U.p ? floorAt(U.p, surface) : floorKind(surface), { pan: U.side * 0.07, ...o }); },
     music(mode) {
       if (mode === 'off') { M.on = false; WISH.mode = ''; if (G) hush(0.4); return; } if (mode == null && !M.on) return; const m = mode === 'battle' || mode === 'win' || mode === 'lose' ? mode : 'walk';

@@ -11,7 +11,7 @@ from PIL import Image
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', '..', 'web', 'sky', 'assets')
 # name: (width, quality). The height follows.
 SHEETS = {
-    'garden/garden': (1024, 84), 'isles': (1024, 84), 'wonders': (1024, 82),
+    'garden/garden': (1024, 84), 'isles': (1024, 84), 'wonders': (1024, 82), 'resto_garden': (1024, 82),
     'look/far': (1280, 82), 'look/clouds': (1024, 88), 'look/bank': (1408, 84), 'look/hills': (1408, 84),
     'nature/leaves': (768, 84), 'nature/cliff': (704, 82), 'fx/fx': (512, 88),
 }
