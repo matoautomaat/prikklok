@@ -28,18 +28,18 @@ export function strength() {
 
 export function chooseTier(sums, { touch = false, memory = 8, pixels = 2e6 } = {}) {
   const need = pixels > 3e6 ? 1.35 : 1; // a very fine screen costs more
-  if (touch) return sums > 420 * need && memory >= 4 ? 'medium' : 'low';
-  return sums > 700 * need ? 'high' : sums > 110 ? 'medium' : 'low';
+  if (touch) return sums > 600 * need && memory >= 4 ? 'medium' : 'low';
+  return sums > 1100 * need ? 'high' : sums > 170 ? 'medium' : 'low';
 }
 
 export function deviceTier(touch) {
-  const d = read(); if (d.v === 1 && TIERS.includes(d.tier) && Date.now() - d.at < 14 * 864e5) return d.tier; // every two weeks again
+  const d = read(); if (d.v === 2 && TIERS.includes(d.tier) && Date.now() - d.at < 14 * 864e5) return d.tier; // every two weeks again
   let sums = 0; try { sums = strength(); } catch { /* the safe choice below */ }
   const tier = chooseTier(sums, { touch, memory: navigator.deviceMemory || 8, pixels: innerWidth * innerHeight * Math.min(2, devicePixelRatio || 1) ** 2 });
-  write({ v: 1, tier, sums: Math.round(sums), at: Date.now() }); return tier;
+  write({ v: 2, tier, sums: Math.round(sums), at: Date.now() }); return tier;
 }
 // it turned out too heavy while playing: one step simpler, also next time
-export function lowerTier(tier) { const t = TIERS[Math.max(0, TIERS.indexOf(tier) - 1)]; write({ ...read(), v: 1, tier: t, at: Date.now() }); return t; }
+export function lowerTier(tier) { const t = TIERS[Math.max(0, TIERS.indexOf(tier) - 1)]; write({ ...read(), v: 2, tier: t, at: Date.now() }); return t; }
 
 // Keeps the race smooth. Too slow for a while: fewer pixels, and if that is not
 // enough the simpler picture. Smooth for a long time: a step sharper again.

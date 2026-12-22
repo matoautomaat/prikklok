@@ -13,7 +13,7 @@ function play({ px, rest = 2, hz = 60, seconds = 60, tiers = 0, hiccup = 0 }) {
   return { v, low, steps, fps: 1 / (seen.slice(-200).reduce((a, b) => a + b) / 200), wiped };
 }
 test('strong computers get the rich picture, phones the light one', () => {
-  assert.equal(chooseTier(0), 'low'); assert.equal(chooseTier(160), 'medium'); assert.equal(chooseTier(1500), 'high');
+  assert.equal(chooseTier(0), 'low'); assert.equal(chooseTier(200), 'medium'); assert.equal(chooseTier(150), 'low'); assert.equal(chooseTier(1500), 'high');
   assert.equal(chooseTier(250, { touch: true }), 'low'); assert.equal(chooseTier(700, { touch: true }), 'medium'); assert.equal(chooseTier(5000, { touch: true, memory: 2 }), 'low');
 });
 test('a device that keeps up stays sharp, also after hiccups', () => {

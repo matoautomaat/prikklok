@@ -106,7 +106,7 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     if (free) { m.userData.own = geometry !== disc; m.instanceMatrix.setUsage(THREE.DynamicDrawUsage); G.add(m); return m; }
     const P = pack([m], n, geometry !== disc); m.setMatrixAt = P.set; return m;
   }
-  const FR = new THREE.Frustum(), PV = new THREE.Matrix4();
+  const FR = new THREE.Frustum(), PV = new THREE.Matrix4(); let behind = false; // the camera is following somebody
   const seen = (x, y, z, r) => { for (const p of FR.planes) if (p.normal.x * x + p.normal.y * y + p.normal.z * z + p.constant < -r) return false; return true; };
   function fill(meshes, list, k, src) {
     const out = meshes[0].instanceMatrix;
@@ -116,12 +116,15 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
   }
   function cull() {
     camera.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
-    const e = camera.position, tiny = Q.tiny;
+    const e = camera.position, tiny = Q.tiny, lx = now.x - e.x, ly = now.y + 0.9 - e.y, lz = now.z - e.z, ll = lx * lx + ly * ly + lz * lz || 1;
     for (const P of packs) {
       const { sph, src, n } = P, near = P.cast && Q.shadow ? 26 : 0, L = P.list ||= new Uint16Array(n), F = P.far ||= new Uint16Array(n); let k = 0, f = 0, hash = 7;
       for (let i = 0; i < n; i++) {
         const q = i * 4, x = sph[q], y = sph[q + 1], z = sph[q + 2], r = sph[q + 3], d = Math.hypot(x - e.x, y - e.y, z - e.z);
         if (r < tiny * d || (!seen(x, y, z, r) && !(near && Math.hypot(x - now.x, z - now.z) < near + r))) continue;
+        if (behind && r < 5 && y > now.y + 0.7 && d < 16) { // hangs or stands right between you and the camera: leave it out
+          const u = ((x - e.x) * lx + (y - e.y) * ly + (z - e.z) * lz) / ll; if (d < r * 1.3 + 0.6 || u > -0.1 && u < 0.9 && Math.hypot(e.x + lx * u - x, e.y + ly * u - y, e.z + lz * u - z) < r * 0.75 + 0.2) continue;
+        }
         if (P.lo && r < Q.lo * d) { F[f++] = i; hash = (hash * 31 - i - 1) | 0; } else { L[k++] = i; hash = (hash * 31 + i + 1) | 0; }
       }
       if (!P.dirty && hash === P.hash) continue;
@@ -277,14 +280,14 @@ export async function createWorld(canvas, { quality = 'high', onProgress } = {})
     if (p.ground || p.y < cam.floor) cam.floor = p.y; else cam.floor = Math.max(cam.floor, p.y - 2.4);
     if (snap) { cam.x = p.x; cam.y = p.y; cam.z = p.z; cam.floor = p.y; }
     cam.x += (p.x - cam.x) * ease(7, dt); cam.z += (p.z - cam.z) * ease(10, dt); cam.y += (cam.floor - cam.y) * ease(cam.y - cam.floor > 3 ? 7 : 4.5, dt);
-    now.x = cam.x; now.y = cam.y; now.z = cam.z;
+    now.x = cam.x; now.y = cam.y; now.z = cam.z; behind = true;
     const dist = portrait ? 10.5 : 9, cp = Math.cos(cam.pitch), sp = Math.sin(cam.pitch), bx = -Math.sin(cam.yaw), bz = -Math.cos(cam.yaw), hy = cam.y + 1.5;
     camera.position.set(cam.x + bx * cp * dist, hy + sp * dist, cam.z + bz * cp * dist);
     camera.lookAt(cam.x - bx * 5, hy + 0.9 + up * 2.6, cam.z - bz * 5); // a little ahead: there you have to go
     const fov = portrait ? 66 : 56; if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); }
   }
   // or a fixed view: the menu, the podium
-  function view(px, py, pz, tx, ty, tz, fov = 45, k = 1) { camera.position.lerp(V.set(px, py, pz), k); V2.set(tx, ty, tz); camera.lookAt(V2); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } now.x = tx; now.y = ty; now.z = tz; }
+  function view(px, py, pz, tx, ty, tz, fov = 45, k = 1) { behind = false; camera.position.lerp(V.set(px, py, pz), k); V2.set(tx, ty, tz); camera.lookAt(V2); if (camera.fov !== fov) { camera.fov = fov; camera.updateProjectionMatrix(); } now.x = tx; now.y = ty; now.z = tz; }
 
   function render(dt) {
     // the shadow follows, in steps of a texel so it does not swim
