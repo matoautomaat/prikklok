@@ -1,4 +1,4 @@
-// CHEN'S GARDEN: how it sounds there. People talking, plates and cutlery, the wok behind the wall, glasses at the bar, a soft
+// CHEN'S GARDEN: how it sounds there. Nobody talks: a soft piece of music comes first; far behind it a plate, a glass, the wok behind the wall, a
 // piece for strings indoors (our own), water and koi, birds, a car far away, and everything you do yourself (resto_play.js).
 // All of it is worked out here once, in small bits between the pictures, and played through the volumes of audio.js.
 //
@@ -42,17 +42,11 @@ const ONCE = { // name: [how loud, how many kinds, how]
 };
 // a string of the zither: a short breath of noise that runs round and round
 const PLUCK = [45, 54, 62, 69, 76]; function pluck(m) { const f = hz(m), d = clamp(3.4 - (m - 45) * 0.055, 1.5, 3.2), b = blank(d), N = SR / f - 0.38, n = floor(N), fr = N - n, line = new Float32Array(n + 2); let l = 0, i, prev = 0; for (i = 0; i < n + 2; i++) { l += (random() * 2 - 1 - l) * 0.55; line[i] = l; } const pk = floor(n * 0.18); for (i = n + 1; i >= pk; i--) line[i] -= line[i - pk] * 0.8; const loss = 0.9962 ** (110 / f * 2); let p = 0; for (i = 0; i < b.length; i++) { const q = (p + 1) % (n + 1), v = line[p] * fr + line[q] * (1 - fr); b[i] = v * min(1, i / 20); line[p] = (v * 0.62 + prev * 0.38) * loss; prev = v; p = q; } for (i = 0; i < 700; i++) b[b.length - 1 - i] *= i / 700; return b; }
-const VOWELS = [[700, 1150, 2500], [480, 1850, 2550], [310, 2150, 2850], [460, 850, 2450], [340, 800, 2300], [560, 1450, 2450]];
 const LOOP = { // a while that goes round without a seam. Each is a generator, so it is made in small bits
-  *talk() { // nine people at their tables; you never hear what they say
-    const b = blank(9.3), L = b.length; for (let v = 0; v < 9; v++) { const f0 = v % 2 ? rnd(170, 235) : rnd(92, 135), far = rnd(0.4, 1); let i = floor(random() * L), end = i + L - SR * 0.5, y = [[0, 0], [0, 0], [0, 0]], ph = 0, lp = 0;
-      while (i < end) { const many = 3 + floor(rnd(0, 7)), up = rnd(0.95, 1.2); for (let s = 0; s < many && i < end; s++) { const n = (rnd(0.1, 0.25) * SR) | 0, F = VOWELS[floor(random() * 6)], f = f0 * (up - 0.22 * s / many) * rnd(0.95, 1.06), R = F.map((q, k) => { const r = exp(-Math.PI * (70 + 40 * k) / SR); return [2 * r * cos(TAU * q / SR), r * r, (1 - r) * [1, 0.7, 0.3][k]]; }), g = far * rnd(0.6, 1), sss = random() < 0.25;
-          for (let j = 0; j < n; j++, i++) { ph += f / SR; let x = 0; if (ph >= 1) { ph -= 1; x = 1; } lp += (x - lp) * 0.3; const e = sin(j / n * Math.PI) ** 0.7; let o = 0; for (let k = 0; k < 3; k++) { const q = y[k], z = lp * R[k][2] * 14 + R[k][0] * q[0] - R[k][1] * q[1]; q[1] = q[0]; q[0] = z; o += z; } if (sss && j < 900) o += (random() - 0.5) * 0.05; b[i % L] += o * e * g; } i += (rnd(0, 0.05) * SR) | 0; yield; } i += (rnd(0.3, 1.9) * SR) | 0; yield; } }
-    return b; },
   *water() { const b = blank(4.7); for (let i = 0; i < 26; i++) hiss(b, rnd(0, 4.7), rnd(0.5, 1.3), rnd(500, 1500), 0.7, 0.16, { a: 0.2, p: 1, wrap: true }), yield; for (let i = 0; i < 150; i++) { const f = rnd(480, 1500), t = rnd(0, 4.6); slide(b, t, rnd(0.03, 0.07), f, f * rnd(1.4, 2.1), rnd(0.05, 0.28), { p: 1.3 }); if (i % 40 === 0) yield; } return b; },
   *kitchen() { const b = blank(5.3), L = b.length; let l = 0, h = 0, a = 0.5, to = 0.5; for (let i = 0; i < L; i++) { if (i % 2600 === 0) to = rnd(0.25, 1); a += (to - a) * 0.0006; const n = random() * 2 - 1; l += (n - l) * 0.012; h += (n - h) * 0.35; const seam = min(1, i / 2200, (L - i) / 2200); b[i] = (l * 1.6 + (n - h) * 0.2 * a + (random() < 0.0007 ? rnd(-0.7, 0.7) : 0)) * (0.7 + 0.3 * seam); if (i % 40000 === 0) yield; } return b; },
 };
-const GAIN = { talk: 0.5, water: 0.34, kitchen: 0.3 };
+const GAIN = { water: 0.3, kitchen: 0.12 }; // no voices: the owner wants soft music and nobody talking
 
 // ---------------------------------------------------------------- the piece indoors: slow, in five tones, for zither and a bowed string. [tone, eighths]; 0: rest
 const TUNE = [
@@ -67,8 +61,8 @@ export function* all() { for (const k in ONCE) yield [k, ONCE[k][2]()]; for (con
 // ---------------------------------------------------------------- how loud what is, from where you are
 const boxFar = (b, x, z) => hypot(max(b[0] - x, 0, x - b[2]), max(b[1] - z, 0, z - b[3])), fall = (d, r) => 1 / (1 + (d / r) ** 2);
 export function levels(plan, yard, x, z, room, night = 0) {
-  const inn = !!room, S = plan.SITE, away = 1 - clamp((hypot(max(S.x0 - x, 0, x - S.x1), max(S.z0 - z, 0, z - S.z1)) - 3) / 12), house = Math.min(boxFar(plan.HOUSE.front, x, z), boxFar(plan.HOUSE.main, x, z), boxFar(plan.HOUSE.veranda, x, z)), wing = plan.HOUSE.wing, kd = hypot(x - wing[2], z - (wing[1] + wing[3]) / 2 * 0.6), t = yard.GROUND.terrace, p = yard.POND.box, bar = plan.BAR.box;
-  return { away, inn, talk: away * (inn ? 0.62 : 0.17 * fall(house, 3.5)), talkCut: inn ? 3200 : 620, terrace: away * (inn ? 0.07 : 0.4 * fall(boxFar(t, x, z), 5)), kitchen: away * (inn ? 0.7 * fall(kd, 5) : 0.3 * fall(boxFar(wing, x, z), 3)), kitchenCut: inn ? 6000 : 1500,
+  const inn = !!room, S = plan.SITE, away = 1 - clamp((hypot(max(S.x0 - x, 0, x - S.x1), max(S.z0 - z, 0, z - S.z1)) - 3) / 12), house = Math.min(boxFar(plan.HOUSE.front, x, z), boxFar(plan.HOUSE.main, x, z), boxFar(plan.HOUSE.veranda, x, z)), wing = plan.HOUSE.wing, kd = hypot(x - wing[2], z - (wing[1] + wing[3]) / 2 * 0.6), p = yard.POND.box, bar = plan.BAR.box;
+  return { away, inn, kitchen: away * (inn ? 0.7 * fall(kd, 5) : 0.3 * fall(boxFar(wing, x, z), 3)), kitchenCut: inn ? 6000 : 1500,
     water: away * (inn ? 0.05 : 0.85) * fall(boxFar(p, x, z), 3.4), music: inn ? 1 : 0.16 * fall(house, 2.5), bar: inn ? fall(boxFar(bar, x, z), 3.5) : 0.7 * fall(boxFar(yard.PAVILION.bar, x, z), 4), kitchenNear: inn ? fall(kd, 6) : 0, birds: inn ? 0.06 : 1 - night, cars: inn ? 0.12 : clamp(1.1 - abs(x - 16) / 55, 0.2, 1) };
 }
 
@@ -119,10 +113,10 @@ export function createRestoSound(audioOf, { plan, yard }) {
     if (dead) return; me.x = p.x; me.z = p.z; me.yaw = yaw; me.room = room; if (jobs.length && G) bake(); if ((tick -= dt) > 0) return; const step = 0.1 - tick; tick = 0.1; L = levels(plan, yard, p.x, p.z, room, +night || 0);
     const A = audio(); if (!!room !== soft) { soft = !!room; A?.music?.(soft ? 'off' : 'walk'); } // indoors they play their own piece
     if (L.away <= 0 && !G) return; if (!open()) return;
-    loop('talkL', 'talk', L.talk, L.talkCut, -0.55); loop('talkR', 'talk', L.talk * 0.9, L.talkCut, 0.55, 0.94); loop('terrace', 'talk', L.terrace, 2600, 0, 1.03); loop('kitchen', 'kitchen', L.kitchen, L.kitchenCut); loop('water', 'water', L.water, 7000); glide(G.mus.gain, L.music * L.away * 0.9, 0.5); if (L.away <= 0) { song.on = false; return; } music(L.music > 0.03);
+    loop('kitchen', 'kitchen', L.kitchen, L.kitchenCut); loop('water', 'water', L.water, 7000); glide(G.mus.gain, L.music * L.away * 1.35, 0.5); if (L.away <= 0) { song.on = false; return; } music(L.music > 0.03);
     const often = (k, a, b, f) => { if ((when[k] -= step) < 0) { when[k] = rnd(a, b); f(); } }, hear = (k, v, x, z, cut) => { const q = at(x, z); fire(kind(k), ONCE[k][0] * v * q.k * L.away * rnd(0.6, 1), { pan: q.pan, pitch: rnd(0.93, 1.07), cut, wet: room ? 0.7 : 0.25 }); };
-    often('ware', room ? 0.35 : 1.2, room ? 1.5 : 3.8, () => { const l = room ? seats : null, s = l ? l[floor(random() * l.length)] : null, o = s ? null : yard.OUT_TABLES[floor(random() * yard.OUT_TABLES.length)]; hear(random() < 0.75 ? 'clink' : random() < 0.6 ? 'plate' : 'chair', 1, s ? s.x : o[1], s ? s.z : o[2]); });
-    often('glass', 1.6, 4.5, () => { const b = room ? plan.BAR.box : yard.PAVILION.counter; if (L.bar > 0.1) hear('glass', 1.1, (b[0] + b[2]) / 2, rnd(b[1], b[3])); }); often('wok', 1.4, 5, () => { if (L.kitchenNear > 0.08) hear('wok', 1.2, plan.HOUSE.wing[2], -1, 3500); });
+    often('ware', room ? 2.2 : 2.5, room ? 6 : 7, () => { const l = room ? seats : null, s = l ? l[floor(random() * l.length)] : null, o = s ? null : yard.OUT_TABLES[floor(random() * yard.OUT_TABLES.length)]; hear(random() < 0.75 ? 'clink' : random() < 0.6 ? 'plate' : 'chair', 0.55, s ? s.x : o[1], s ? s.z : o[2]); });
+    often('glass', 5, 12, () => { const b = room ? plan.BAR.box : yard.PAVILION.counter; if (L.bar > 0.1) hear('glass', 0.6, (b[0] + b[2]) / 2, rnd(b[1], b[3])); }); often('wok', 3, 9, () => { if (L.kitchenNear > 0.08) hear('wok', 0.7, plan.HOUSE.wing[2], -1, 3500); });
     often('bird', 1.4, 5.5, () => { if (L.birds > 0.03) { const x = me.x + rnd(-14, 14), z = me.z + rnd(-14, 14), q = at(x, z); fire(kind('bird'), ONCE.bird[0] * L.birds * rnd(0.4, 1) * L.away, { pan: q.pan, pitch: rnd(0.85, 1.15), wet: 0.8, cut: room ? 1800 : 0 }); } });
     often('car', 9, 22, () => fire(kind('car'), ONCE.car[0] * L.cars * L.away, { pan: at(16, me.z).pan * 0.6, pitch: rnd(0.8, 1.15), cut: room ? 260 : 900, wet: 0.1 })); often('koi', 3, 9, () => { const b = yard.POND.box; if (!room) hear('plop', 0.7, rnd(b[0] + 0.6, b[2] - 0.6), rnd(b[1] + 0.6, b[3] - 0.6)); });
   }
