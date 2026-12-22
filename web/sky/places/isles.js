@@ -221,7 +221,7 @@ export function makeCourse({ level = 2 } = {}) {
     const g = K.land({ x, y: L, z, blobs: [[0, 0, 13], [-hx + 13, 0, 13], [hx - 13, 0, 13], [0, -hz + 13, 13], [0, hz - 13, 13]], h: 12, ragged: 0.45 }); g.area = area; lands.push(g);
     g.sd = (px, pz) => { const R = px > x && pz < z ? 4.5 : 9, a = Math.abs(px - x) - hx + R, b = Math.abs(pz - z) - hz + R, d = Math.min(Math.max(a, b), 0) + Math.hypot(Math.max(a, 0), Math.max(b, 0)) - R; return d > 6 || d < -6 ? d : d + 0.6 * Math.sin(px * 0.31 + 1) * Math.cos(pz * 0.27) + 0.4 * (Math.sin(px * 0.9) * Math.cos(pz * 0.7) + 0.5 * Math.sin(px * 2.1 - pz * 1.7)); };
     discs.push([area, AT.x + 6, AT.z, 14.5]); for (const i of [-1.6, -0.8, 0, 0.8, 1.6]) for (const j of [-0.7, 0.7]) discs.push([area, x + i * 14, z + j * 15, 14]); // whose light and name it is there
-    const slab = ([a, b, c, d], y, h) => block(AT.x + (a + c) / 2, AT.y + y, AT.z + (b + d) / 2, (c - a) / 2, (d - b) / 2, h); for (const q of GROUND.tar) slab(q, 0, 0.3); slab(GROUND.terrace, 0, 0.3); for (const k in HOUSE) slab(HOUSE[k], FLOOR, 0.45); // no grass where it lies, and a floor that is always there
+    const slab = ([a, b, c, d], y, h) => block(AT.x + (a + c) / 2, AT.y + y, AT.z + (b + d) / 2, (c - a) / 2, (d - b) / 2, h); for (const q of [...GROUND.tar, GROUND.road, GROUND.terrace]) slab(q, 0, 0.3); for (const k in HOUSE) slab(HOUSE[k], FLOOR, 0.45); // no grass where it lies, and a floor that is always there
     const X = AT.x + 15, G0 = z0 - 0.3; road('bridge_w', X, 0.44, G0 + 0.9, X, 0.4, G0 - 16.9); for (const [a, b] of [[-3.2, 2.4], [3.2, 2.4], [-3.4, -18.4]]) lamp(X + a, G0 + b);
     safe(AT.x + 9, AT.z - 12, 3, AT.y); }
 

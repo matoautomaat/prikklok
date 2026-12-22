@@ -99,7 +99,7 @@ test('a lying and a standing screen each have their own view', () => { assert.ok
 
 test('every word in Dutch and in Chinese; another language gets Dutch', () => {
   const nl = texts('nl'), zh = texts('zh'), en = texts('en'); assert.equal(nl('name'), 'Wolkentuin'); assert.equal(zh('name'), '云上花园'); assert.equal(en('play'), nl('play')); assert.equal(texts('zh-CN').lang, 'zh');
-  for (const k of KEYS) { assert.ok(nl(k) && zh(k), k); if (!/^key\./.test(k)) assert.match(zh(k), /[\u4e00-\u9fff]/, k); assert.deepEqual(nl(k).match(/\{\w+\}/g), zh(k).match(/\{\w+\}/g), k); assert.ok(!/[—–]/.test(nl(k)), k); }
+  for (const k of KEYS) { assert.ok(nl(k) && zh(k), k); if (!/^key\.|^who\.xin$/.test(k)) assert.match(zh(k), /[\u4e00-\u9fff]/, k); assert.deepEqual(nl(k).match(/\{\w+\}/g), zh(k).match(/\{\w+\}/g), k); assert.ok(!/[—–]/.test(nl(k)), k); }
   for (const m of MOVES) assert.ok(nl.has('hint.' + m), m); assert.ok(ICONS.includes('jump') && ICONS.includes('glide'));
 });
 

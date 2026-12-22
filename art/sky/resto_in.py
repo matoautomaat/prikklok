@@ -152,9 +152,8 @@ for x in (-6.2, -8.6): radiator(fV, x, vz1-.07, 1.4, np.pi)
 radiator(fB, -11.44, -4.95, .8, np.pi/2)
 
 # ------------------------------------------------------------------ floors (their light lies in the sheet) and ceilings
-def floor(p, x0, z0_, x1, z1_, y=F, n=1.6):
-    nx, nz = max(1, round((x1-x0)/n)), max(1, round((z1_-z0_)/n)); quad(p, (x0, y, z1_), (x1-x0, 0, 0), (0, 0, z0_-z1_), 'white', 0, nx, nz)
-fw, fr = pile('floor_white'), pile('floor_red'); floor(fw, MX, z0, 0, z1); floor(fw, vx0, vz0, MX, vz1); floor(fr, -11.6, bz, MX, vz0)
+def floor(red, x0, z0_, x1, z1_, n=1.6): quad(pile('floor'), (x0, F, z1_), (x1-x0, 0, 0), (0, 0, z0_-z1_), 'white', red, max(1, round((x1-x0)/n)), max(1, round((z1_-z0_)/n)))
+floor(0, MX, z0, 0, z1); floor(0, vx0, vz0, MX, vz1); floor(1, -11.6, bz, MX, vz0)
 cl = pile('ceil')
 def ceil(x0, z0_, x1, z1_, y=C, n=1.1): quad(cl, (x0, y, z0_), (x1-x0, 0, 0), (0, 0, z1_-z0_), 'white', glow(.0)*0, max(1, round((x1-x0)/n)), max(1, round((z1_-z0_)/n)))
 ceil(MX, z0, 0, eN); ceil(MX, eN, 0, eS); ceil(MX, eS, 0, z1); ceil(vx0, vz0, MX, vz1)
@@ -428,7 +427,7 @@ for i in range(6): a = i*1.05; bit('rolls', (.070+.016*np.sin(a), .017, -.044+.0
 p = pile('plate_drink'); lathe(p, [(.028, 0), (.030, .004), (.034, .135), (.032, .136)], 12, (0, 0, 0), 'ice', [shiny(1), shiny(1), shiny(1), glow(.3)]); lathe(pile('food_drink'), [(.0295, .006), (.0345, .112), (0, .113)], 12, (0, 0, 0), 'orange', [glow(.10), glow(.22), glow(.18)]); tube(p, [(.008, .02, 0), (.022, .19, -.01), (.036, .205, -.012)], .0032, 4, 'red', shiny(.6)); lathe(p, [(0, -.003), (.024, -.002), (.024, .002), (0, .003)], 12, (.034, .137, 0), 'gold', shiny(.5), M=np.array([[0, 1, 0], [1, 0, 0], [0, 0, 1.]])@turn(0)); bit('drink', (-.008, .115, .008), (.011, .009, .010), 'ice', e=4)
 
 # ------------------------------------------------------------------ the light: from every point rays go out; what reaches a window sees daylight
-ROOMS_ = [k for k in piles if k.startswith(('room_', 'floor_', 'ceil'))]; parts = {k: v.done() for k, v in piles.items()}
+ROOMS_ = [k for k in piles if k.startswith(('room_', 'floor', 'ceil'))]; parts = {k: v.done() for k, v in piles.items()}
 def world(): # everything that stands in the rooms, also the chairs
     Vs, Fs, n = [], [], 0
     for k in ROOMS_: Vs.append(parts[k]['V']); Fs.append(parts[k]['F']+n); n += len(Vs[-1])
@@ -472,6 +471,6 @@ im.save(f'{DST}/resto_in.webp', 'WEBP', quality=80, method=6, exact=True, alpha_
 def weld(q): # points that are the same become one
     k = np.c_[np.round(q['V']*4000), np.round(q['N']*60), np.round(q['U']*9000), np.round(q['A']*250), np.round(q['L']*250)].astype(int); _, i, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); F_ = inv.ravel()[q['F']]; ok = (F_[:, 0] != F_[:, 1]) & (F_[:, 1] != F_[:, 2]) & (F_[:, 0] != F_[:, 2]); return {**{a: q[a][i] for a in 'VNUAL'}, 'F': F_[ok], 'name': q['name']}
 out = []
-for k, q in parts.items(): q = weld(q) if not k.startswith('floor') else {**q, 'L': np.ones((len(q['V']), 3))}; big = k.startswith(('room_', 'floor_', 'ceil')) or k == 'glass'; out.append(dict(name=k, V=q['V']/(4 if big else 1/4), N=q['N'], U=q['U'], F=q['F'], C=np.c_[q['L'], q['A']]))
+for k, q in parts.items(): q = weld(q) if not k.startswith('floor') else {**q, 'L': np.ones((len(q['V']), 3))}; big = k.startswith(('room_', 'floor', 'ceil')) or k == 'glass'; out.append(dict(name=k, V=q['V']/(4 if big else 1/4), N=q['N'], U=q['U'], F=q['F'], C=np.c_[q['L'], q['A']]))
 pack(out, dict(seats=[[*np.round(s[:3], 4).tolist(), int(s[3]), *np.round(l[1:], 3).tolist()] for s, l in zip(seats, sit)], light=[LX, LZ, LW, LH], size=SHEET, regions={k: R[k] for k in ('light', 'marble')}), f'{DST}/resto_in.pack')
 c = {k: len(q['F']) for k, q in ((o['name'], o) for o in out)}; print(c); print('rooms', sum(v for k, v in c.items() if k.startswith(('room', 'floor', 'ceil'))), 'glass', c['glass'], 'chairs', sum(c['armchair' if s[3] else 'chair'] for s in seats), {k: os.path.getsize(f'{DST}/resto_in{k}')//1000 for k in ('.pack', '.webp', '_s.webp')}, 'kB')

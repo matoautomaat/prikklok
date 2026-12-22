@@ -70,7 +70,8 @@ export async function createBodies(look, recipes) {
   }
   const make = most => { const g = new THREE.BufferGeometry(), A = (n, a, s, norm) => g.setAttribute(n, make.shared?.attributes[n] || new THREE.BufferAttribute(a, s, norm)); A('position', pos, 3); A('normal', nor, 4, true); A('uv', uv, 2, true); A('color', col, 4, true); A('skinIndex', sk, 4); A('skinWeight', wt, 4, true); const x = new THREE.BufferAttribute(new idx.constructor(most), 1); x.setUsage(THREE.DynamicDrawUsage); g.setIndex(x); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e4); g.setDrawRange(0, 0); make.shared ||= g; return g; };
   const most = all.reduce((a, P) => a + P.full[1] + Object.values(P.things).reduce((b, t) => b + t[0][1], 0), 0), geo = make(most), low = make(all.reduce((a, P) => a + P.light[1], 0));
-  const skeleton = new THREE.Skeleton(Array.from({ length: N * NB }, () => new THREE.Bone())), M = skeleton.boneMatrices; let moved = true; skeleton.update = () => { if (skeleton.boneTexture && moved) { skeleton.boneTexture.needsUpdate = true; moved = false; } };
+  const skeleton = new THREE.Skeleton(Array.from({ length: N * NB }, () => new THREE.Bone())), M = skeleton.computeBoneTexture().boneMatrices; // (making the picture for the card gives it a new list)
+  let moved = true; skeleton.update = () => { if (skeleton.boneTexture && moved) { skeleton.boneTexture.needsUpdate = true; moved = false; } };
   const skin = skinOf(look, map), group = new THREE.Group(), one = new THREE.Matrix4(), put = (g, m) => { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, one); o.bindMode = THREE.DetachedBindMode; o.frustumCulled = false; group.add(o); return o; };
   const mesh = put(geo, skin), dark = put(low, skin); mesh.receiveShadow = true; mesh.name = 'crowd'; dark.name = 'crowd shade'; dark.castShadow = true; dark.receiveShadow = true; dark.visible = false; dark.count = 0; look.shades?.add(dark); group.name = 'crowd'; group.userData.world = true;
 

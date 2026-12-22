@@ -24,9 +24,9 @@ test('trampoline: well timed goes higher, up to a limit; without a tap it dies d
 });
 
 test('swing: pushes at the bottom build it up, never over the top; without them it comes to rest', () => {
-  const L = 1.75, s = newSwing(); let far = 0; for (let t = 0, was = s.a; t < 40; t += DT) { stepSwing(s, DT, L); if (Math.sign(was) !== Math.sign(s.a)) pushSwing(s); was = s.a; far = Math.max(far, Math.abs(s.a)); } assert.ok(far > 0.85 && far < 1.35, 'far ' + far);
+  const L = 1.75, s = newSwing(); let far = 0; for (let t = 0, was = s.a; t < 40; t += DT) { stepSwing(s, DT, L); if (Math.sign(was) !== Math.sign(s.a)) pushSwing(s); was = s.a; far = Math.max(far, Math.abs(s.a)); } assert.ok(far > 0.7 && far < 1.2, 'far ' + far);
   assert.equal(pushSwing({ a: 0.9, w: 1 }), 0, 'at the top a push does nothing'); const q = letGo({ a: 0.4, w: 2 }, L); assert.ok(q.f > 2.5 && q.up > 3);
-  for (let t = 0; t < 90; t += DT) stepSwing(s, DT, L); assert.ok(Math.abs(s.a) < 0.12, 'rest ' + s.a); const k = newSwing(); for (let t = 0; t < 25; t += DT) stepSwing(k, DT, L, k.w > 0 ? 1 : -1); assert.ok(Math.abs(k.a) + Math.abs(k.w) > 0.4, 'the stick works too'); assert.ok(ROPE.most < 1.1);
+  for (let t = 0; t < 90; t += DT) stepSwing(s, DT, L); assert.ok(Math.abs(s.a) < 0.12, 'rest ' + s.a); const k = newSwing(); for (let t = 0; t < 25; t += DT) stepSwing(k, DT, L, k.w > 0 ? 1 : -1); assert.ok(Math.abs(k.a) + Math.abs(k.w) > 0.4, 'the stick works too'); assert.ok(ROPE.most < 1);
 });
 
 const match = (err, seed = 1) => { let r = seed; const roll = () => (r = (r * 16807) % 2147483647) / 2147483647, g = newPong(), seen = []; for (let i = 0; i < 60 * 240 && g.phase !== 'end'; i++) { const tap = err != null && g.phase === 'here' && g.t + DT >= g.T + err && !g.tapped; if (tap) g.tapped = true; const e = stepPong(g, DT, tap, roll); if (e) { seen.push(e); if (e === 'back' || e === 'serve') g.tapped = false; } } return { g, seen }; };

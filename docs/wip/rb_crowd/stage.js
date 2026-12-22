@@ -18,7 +18,7 @@ const chair = s => { const m = new THREE.Mesh(new THREE.BoxGeometry(0.42, 0.05, 
 const me = { x: 0, y: 0, z: 0, yaw: 0 }; window.S = { THREE, scene, camera, look, group, renderer, plan, yard, me, errors: [] };
 let people = null; if (q.has('people')) { const { createPeople } = await import('/sky/people.js'); people = await createPeople(scene, look); S.people = people; }
 const food = (id, kind) => { S.food[id] = kind; }; S.food = {};
-if (!q.has('nocrowd')) { const { createCrowd, outSeats } = await import('/sky/echo/crowd.js'); const seats = [...plan.SEATS, ...(outSeats ? outSeats(plan, yard) : [])]; seats.forEach(chair); S.seats = seats; S.crowd = await createCrowd({ w: { scene, group: scene, look }, look, at, seats, food, plan, yard, group }); }
+if (!q.has('nocrowd')) { const { createCrowd, outSeats } = await import('/sky/echo/crowd.js'); const seats = [...plan.SEATS, ...(outSeats ? outSeats(plan, yard) : [])]; seats.forEach(chair); S.seats = seats; S.crowd = await createCrowd({ w: { scene, group: scene, look }, look, at, seats, food, plan, yard, group }); group.add(S.crowd.group); }
 S.cam = (x, y, z, tx, ty, tz) => { const a = plan.toWorld(x, y, z), b = plan.toWorld(tx, ty, tz); camera.position.set(a.x, a.y, a.z); camera.lookAt(b.x, b.y, b.z); camera.updateMatrixWorld(); };
 S.step = (n = 1, dt = 1 / 30) => { for (let i = 0; i < n; i++) S.crowd?.update(dt, me, camera, S.night || 0); look.follow(me.x, me.y, me.z); renderer.info.autoReset = false; renderer.info.reset(); look.render(dt); return { calls: renderer.info.render.calls, tris: renderer.info.render.triangles }; };
 S.ready = true;

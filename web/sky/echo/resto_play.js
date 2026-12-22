@@ -38,7 +38,7 @@ export function stepBounce(b, dt) { // -> null | 'land' | 'soft' | 'good' | 'bes
 export const toMat = b => (b.air ? (b.v + sqrt(max(0, b.v * b.v + 2 * MAT.G * b.y))) / MAT.G : 0); // seconds until you touch it
 
 // ---- swing: a pendulum. a: how far forward (rad), w: how fast. A push helps when it goes along with the swing
-export const ROPE = { g: 9.8, most: 1.02 };
+export const ROPE = { g: 9.8, most: 0.86 };
 export const newSwing = () => ({ a: 0.12, w: 0 });
 export function pushSwing(s) { const q = 1 - abs(s.a) / 0.5; if (q <= 0) return 0; s.w += (s.w < 0 ? -1 : 1) * (0.2 + 0.42 * q); return q > 0.6 ? 2 : 1; }
 export function stepSwing(s, dt, L, push = 0) {
@@ -97,7 +97,7 @@ const FOOD = Object.keys(DISHES), SIT = 0.42; // SIT: how high the edge is in th
 export function createRestoPlay(env) {
   const { C, w, cam = null, look, fx, ui, me, p, X, you, input = null, at, plan, yard, inn = null, garden = null, crowd = null, store = null, pack = null, t } = env;
   const say = (k, o, icon) => ui.say(t('resto.' + k, o), { icon, ms: 2600 }), told = new Set(), once = (k, icon) => { if (!told.has(k)) { told.add(k); say(k, null, icon); } };
-  const S = env.sound || createRestoSound(() => env.audio, { plan, yard }), P = { ...yard.PLAY }, co = cos(at.yaw), si = sin(at.yaw), R = Math.random;
+  const S = env.sound || createRestoSound(() => env.audio, { plan, yard }), P = { ...yard.PLAY, pingpong: yard.PLAY.pingpong && { at: [yard.PLAY.pingpong.at[0], yard.PLAY.pingpong.at[1], yard.PLAY.pingpong.at[2] + PI / 2] } }, co = cos(at.yaw), si = sin(at.yaw), R = Math.random;
   const world = (x, y, z, o = {}) => { o.x = at.x + x * co + z * si; o.y = at.y + y; o.z = at.z - x * si + z * co; return o; }, site = { x: 0, y: 0, z: 0 };
   const here = () => { const x = me.x - at.x, z = me.z - at.z; site.x = x * co - z * si; site.z = x * si + z * co; site.y = me.y - at.y; return site; };
   const ahead = (q, f, s = 0) => [q[0] + sin(q[2]) * f + cos(q[2]) * s, q[1] + cos(q[2]) * f - sin(q[2]) * s]; // f metres before it, s to its left
@@ -150,7 +150,7 @@ export function createRestoPlay(env) {
   const F = { x: 0, y: 0, z: 0, yaw: 0, anim: null, face: undefined, tilt: 0, knee: 0, lean: 0, nod: 0, l: null, r: null, lk: 1, rk: 1, k: 0 }, bend = bendTo(F), L3 = [0, 0, 0], R3 = [0, 0, 0], O = { x: 0, y: 0, z: 0 };
   const left = (x, y, z, k = 1) => { L3[0] = x; L3[1] = y; L3[2] = z; F.l = L3; F.lk = k; }, right = (x, y, z, k = 1) => { R3[0] = x; R3[1] = y; R3[2] = z; F.r = R3; F.rk = k; };
   const hearts = (x, y, z) => { world(x, y, z, O); fx.burst?.('hearts', O.x, O.y, O.z); }, burst = (k, x, y, z, o) => { world(x, y, z, O); fx.burst?.(k, O.x, O.y, O.z, o); }, buzz = n => input?.tick?.(n);
-  const side = v => { if (cam) { cam.yaw = wrap(v + at.yaw); cam.hands = 0.6; } };
+  const side = (v, pitch) => { if (!cam) return; cam.yaw = wrap(v + at.yaw); if (pitch != null) cam.pitch = pitch; cam.hands = 0.6; };
 
   function go(s) {
     if (A || !DO[s.kind]) return; A = { s, kind: s.kind, t: 0, k: 0, out: false, fromYaw: me.yaw }; Object.assign(F, { anim: null, face: undefined, tilt: 0, knee: 0, lean: 0, nod: 0, l: null, r: null, k: 0 }); H.tap = H.up = false; H.held = true;
@@ -163,12 +163,12 @@ export function createRestoPlay(env) {
   function out() { if (!A || A.out) return; A.out = true; A.k = min(A.k, 1); noCue(); F.face = undefined; }
   function done() { const a = A; A = null; outKey = ''; noCue(); DO[a.kind].end?.(a); for (const k of ['sticks', 'bat', 'bat2', 'pong', 'hoop', 'box']) hide(k); X.anim = null; X.bend = null; X.face = undefined; near = null; lookT = 0; }
   let pend = null; const stand = (x, z, yaw, v, then) => { pend = { x, z, yaw, v, then }; }; // your runner goes on from there: set within a step of the rules, so nothing flickers
-  function land() { const { x, z, yaw, v, then } = pend; pend = null; world(x, v ? v.y : 0.03, z, O); p.x = O.x; p.y = O.y; p.z = O.z; p.yaw = wrap(yaw + at.yaw); p.vx = p.vy = p.vz = 0; p.ground = null; if (v) { p.vx = sin(p.yaw) * v.f; p.vz = cos(p.yaw) * v.f; p.vy = v.up; p.jumps = 1; } then(); }
+  function land() { const { x, z, yaw, v, then } = pend; pend = null; world(x, v ? v.y : 0.03, z, O); p.x = O.x; p.y = O.y; p.z = O.z; p.yaw = wrap(yaw + at.yaw); p.vx = p.vy = p.vz = 0; p.ground = null; if (v) { p.vx = sin(p.yaw) * v.f; p.vz = cos(p.yaw) * v.f; p.vy = v.up; p.jumps = 1; p.kick = 0.9; } then(); }
 
   const DO = {
     // ---------------------------------------------------------- a chair, and what comes to the table
     sit: {
-      exit: 'up', art: 'bowl',
+      exit: 'up', art: 'bowl', view: { dist: 4.2 },
       go(a, s) { const c = s.seat; crowd?.hold?.(c.id, true); S.play('chair', s); a.meal = null; a.wait = 1.1; if (c.table && !c.sofa) { a.dish = FOOD.filter(k => k !== lastDish)[Math.floor(R() * (FOOD.length - 1))]; lastDish = a.dish; } side(c.yaw + 0.55); },
       serve(a) { // somebody brings it; nobody there, or too slow: it is simply there
         const id = a.s.seat.id, there = () => { if (A !== a || a.meal || a.out) return; a.meal = newMeal(a.dish); a.meal.t = -0.6; S.play('plate', a.s); once('eat', 'bowl'); plate(a, 1); }; a.late = 20;
@@ -229,8 +229,8 @@ export function createRestoPlay(env) {
     },
     // ---------------------------------------------------------- balls
     pong: {
-      art: 'bat',
-      go(a) { a.g = newPong(); a.x = 0; a.to = 0; a.from = 0; a.sw = 9; a.sb = 9; a.bx = 0; const [x, z] = ahead(P.pingpong.at, 1.95); crowd?.rival?.(true, { x, y: 0, z, yaw: wrap(P.pingpong.at[2] + PI) }); once('hit', 'bat'); side(P.pingpong.at[2]); },
+      art: 'bat', view: { dist: 4.4 },
+      go(a) { a.g = newPong(); a.x = 0; a.to = 0; a.from = 0; a.sw = 9; a.sb = 9; a.bx = 0; const [x, z] = ahead(P.pingpong.at, 1.95); crowd?.rival?.(true, { x, y: 0, z, yaw: wrap(P.pingpong.at[2] + PI) }); once('hit', 'bat'); side(P.pingpong.at[2] + 0.16, 0.5); },
       tick(a, dt) {
         const g = a.g, q = P.pingpong.at, was = g.u, ph = g.phase, e = a.k >= 1 && !a.out ? stepPong(g, dt, H.tap) : null, aim = () => { a.from = a.to; a.to = (R() - 0.5) * 1.05; }; a.sw += dt; a.sb += dt;
         if (H.tap && a.k >= 1 && g.phase !== 'end' && a.sw > 0.3) a.sw = 0;
@@ -247,8 +247,8 @@ export function createRestoPlay(env) {
       end() { crowd?.rival?.(false); },
     },
     hoop: {
-      art: 'ball',
-      go(a) { a.st = 'hold'; a.pw = 0; a.row = 0; a.b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0 }; a.u = 0; once('aim', 'ball'); side(P.basket.at[2] + PI); },
+      art: 'ball', view: { dist: 5.6 },
+      go(a) { a.st = 'hold'; a.pw = 0; a.row = 0; a.b = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, r: 0 }; a.u = 0; once('aim', 'ball'); side(P.basket.at[2] + PI + 0.42, 0.08); },
       tick(a, dt) {
         const q = P.basket.at, B = prop('hoop'), b = a.b, ry = P.basket.ring ?? 2.6, far = (P.basket.out ?? 0.6), [rx, rz] = ahead(q, far); [F.x, F.z] = ahead(q, far + 3.1); F.y = 0; F.yaw = wrap(q[2] + PI); F.anim = null; F.knee = 0; B.visible = a.k > 0.4;
         const hand = h => { const [x, z] = ahead(q, far + 3.1 - 0.24); b.x = x; b.y = h; b.z = z; };

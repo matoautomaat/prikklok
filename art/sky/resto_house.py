@@ -217,8 +217,8 @@ def signs():
     # the old sign over the beech hedge
     x = P['SIGNS']['old'][0]-1.2; z = -22.8
     with at(x, 0, z, 0):
-        [tube('yard', [(s*.45, 0, -.06), (s*.45, 3.0, -.06)], .05, 6, '#8B8F92') for s in (-1, 1)]; box('lit', (-.78, 2.72, -.16), (.78, 4.55, .10), '#E07A2C', faces='XxzYy'); box('lit', (-.80, 2.70, .10), (-.66, 4.6, .13), '#E88A35'); box('lit', (.66, 2.70, .10), (.80, 4.6, .13), '#E88A35'); card('lit', (-.66, 2.72, .112), (1.32, 0, 0), (0, 1.86, 0), 'old')
-        poly('lit', [(-1.02, 4.52), (1.02, 4.52), (.80, 5.22), (-.80, 5.22)], .30, '#C5453A')
+        [tube('yard', [(s*.45, 0, -.06), (s*.45, 3.0, -.06)], .05, 6, '#8B8F92') for s in (-1, 1)]; box('lit', (-.78, 2.72, -.16), (.78, 4.55, .10), '#D4823C', faces='XxzYy'); box('lit', (-.80, 2.70, .10), (-.66, 4.6, .13), '#DB9146'); box('lit', (.66, 2.70, .10), (.80, 4.6, .13), '#DB9146'); card('lit', (-.66, 2.72, .112), (1.32, 0, 0), (0, 1.86, 0), 'old')
+        poly('lit', [(-1.02, 4.52), (1.02, 4.52), (.80, 5.26), (-.80, 5.26)], .30, '#B9483B'); [sheet('lit', (-.72+.02*i, 4.93-.34*i, .012), (1.44, 0, 0), (0, .28, 0), None, None, None, 9) or M.sec['lit']['U'].__setitem__(-1, pic('oldtop', [.05+.5*i, .45+.5*i, .05+.5*i, .45+.5*i] if not i else [.51, .99, .51, .99], [1, 1, 0, 0])) for i in (0, 1)]
     T_ = P['CHARGER']
     with at(T_[0], 0, T_[1], 1.5708): box('yard', (-.13, 0, -.09), (.13, 1.36, .09), '#E9ECEC'); box('yard', (-.10, .98, .09), (.10, 1.26, .10), '#2E343B', faces='XxZYy'); box('lit', (-.13, 1.36, -.09), (.13, 1.40, .09), '#57D08A'); tube('yard', [(.15, .9, .0), (.24, .7, .05), (.24, .3, .06), (.17, .14, .05), (.14, .5, .06)], .016, 5, '#24272C')
 
@@ -244,38 +244,50 @@ def stones():
     z = z1-.06; S_ = '#C4CACF'; tube('yard', [(1.95, .0, z), (1.95, .94, z)], .024, 7, S_); tube('yard', [(.16, .1, z), (.16, 1.05, z)], .024, 7, S_); tube('yard', [(.03, 1.12, z), (.16, 1.10, z), (1.95, .96, z), (2.12, .94, z), (2.14, .84, z)], .026, 7, '#D3D8DC')
 def car(x, z, yaw, col, kind):
     """a made-up car: rows of points round it, from its tail to its nose, and a cabin with dark glass. No marks, no plates"""
-    L, W, top, bl = dict(suv=(4.5, .93, 1.62, 1.0), wagon=(4.7, .92, 1.50, .96), small=(4.0, .86, 1.50, .95), van=(4.6, .92, 1.78, 1.05))[kind]; h = L/2; c = rgb(col); lum = c.max(); hi = np.clip(c+.16+.12*(1-lum), 0, 1); lo = c*.55
-    st = [(-h, .80, .52, .80), (-h+.10, .93, .32, bl-.02), (-h+.5, 1.0, .26, bl+.02), (-.55, 1.0, .24, bl+.01), (.55, 1.0, .24, bl-.03), (h-1.15, .99, .25, bl-.07), (h-.45, .95, .28, bl-.16), (h-.10, .84, .33, bl-.27), (h, .72, .42, bl-.40)]
-    prof = [(.80, 0), (.96, .10), (1.0, .34), (.995, .62), (.965, .86), (.90, 1.0)]
-    with at(x, 0, z, yaw):
+    L, W, top, bl = dict(suv=(4.5, .93, 1.62, 1.02), wagon=(4.7, .92, 1.48, .95), small=(3.95, .86, 1.50, .95), van=(4.5, .93, 1.76, 1.06))[kind]; h = L/2; c = rgb(col); hi = np.clip(c*1.10+.10, 0, 1); lo = c*.62; clad = rgb('#2C2E32') if kind == 'suv' else c*.7
+    st = [(-h, .70, .50, bl-.10), (-h+.03, .82, .40, bl-.05), (-h+.12, .92, .33, bl-.01), (-h+.45, .985, .27, bl+.02), (-.6, 1.0, .24, bl+.01), (.55, 1.0, .24, bl-.02), (h-1.25, .995, .25, bl-.05), (h-.62, .97, .27, bl-.12), (h-.26, .91, .30, bl-.19), (h-.09, .82, .34, bl-.26), (h-.01, .70, .40, bl-.34)]
+    prof = [(.82, 0), (.965, .07), (1.0, .30), (1.0, .55), (.975, .80), (.93, .94), (.82, 1.0)]; at_ = at(x, 0, z, yaw)
+    with at_:
         V, C = [], []
         for q, w, y0, y1 in st:
-            side = [(W*w*a, y0+(y1-y0)*b, q) for a, b in prof]; mid = [(W*w*.45, y1+.035, q), (0, y1+.05, q)]; r = side+mid; V.append(r+[(-a, b, d) for a, b, d in r[-2::-1]]); k = [lo, c*.85, c, c, hi, hi, hi, hi]; C.append(k+k[-2::-1])
-        V, C = np.array(V), np.array(C); n, m = V.shape[:2]; F = grid(m-1, n-1); M.add('shiny', V.reshape(-1, 3), F, None, C.reshape(-1, 3))
-        for i, s in ((0, 1), (n-1, -1)): p = np.r_[V[i], [V[i].mean(0)]]; M.add('shiny', p, [[m, j+1, j][::s] for j in range(m-1)]+[[m, 0, m-1][::s]], None, np.r_[C[i], [c]])
+            r = [(W*w*a, y0+(y1-y0)*b, q) for a, b in prof]+[(W*w*.42, y1+.030, q), (0, y1+.042, q)]; V.append(r+[(-a, b, d) for a, b, d in r[-2::-1]]); k = [clad, clad, c*.92, c, c, hi, hi, hi, hi]; C.append(k+k[-2::-1])
+        V, C = np.array(V), np.array(C); n, m = V.shape[:2]; F = grid(m-1, n-1); M.add('shiny', V.reshape(-1, 3), F, None, C.reshape(-1, 3)); caps = []
+        for i, s in ((0, 1), (n-1, -1)): p = np.r_[V[i], [V[i].mean(0)]]; f = np.array([[m, j+1, j][::s] for j in range(m-1)]+[[m, 0, m-1][::s]]); M.add('shiny', p, f, None, np.r_[C[i]*.95, [c]]); caps.append((p, f))
+        skin = BVHTree.FromPolygons([tuple(v) for v in V.reshape(-1, 3)]+[tuple(v) for p, _ in caps for v in p], [tuple(int(i) for i in t) for t in F]+[tuple(int(i)+n*m+k*(m+1) for i in t) for k, (_, f) in enumerate(caps) for t in f])
+        def stick(pts, side, colour, off=.010): # a thin figure laid on the skin: side 'f' nose, 'r' tail, +1/-1 a flank. pts: x, y (nose, tail) or z, y (flank)
+            q = []
+            for u, v in pts:
+                o, d = ((u, v, h+1), (0, 0, -1)) if side == 'f' else ((u, v, -h-1), (0, 0, 1)) if side == 'r' else ((side*2, v, u), (-side, 0, 0)); g = skin.ray_cast(Vector(o), Vector(d), 4); g = g[0] if g[0] is not None else skin.find_nearest(Vector(o)-Vector(d)*-1.0)[0]; q.append(np.array(g)-np.array(d)*off)
+            q = np.array(q); k = len(q); t = np.array([[0, i, i+1] for i in range(1, k-1)]); w = np.cross(q[1]-q[0], q[-1]-q[0]); d = V3(0, 0, 1) if side == 'f' else V3(0, 0, -1) if side == 'r' else V3(side, 0, 0); M.add('shiny', q, t if w @ d > 0 else t[:, ::-1], None, rgb(colour) if isinstance(colour, str) else colour)
+        for s in (-1, 1): # lamps; dark lines of doors and sills
+            y = bl-.33; stick([(s*.44, y), (s*.60, y-.05), (s*W*.80, y+.02), (s*W*.80, y+.12), (s*W*.70, y+.13), (s*.44, y+.06)], 'f', '#20242A', .006); stick([(s*.48, y+.005), (s*.60, y-.03), (s*W*.76, y+.03), (s*W*.765, y+.105), (s*W*.68, y+.11), (s*.48, y+.05)], 'f', '#F3F6F5', .012); stick([(s*.52, y+.012), (s*.62, y-.01), (s*.64, y+.05), (s*.54, y+.05)], 'f', '#BFD3DD', .016)
+            y = bl-.20; stick([(s*.40, y), (s*W*.80, y-.04), (s*W*.82, y+.12), (s*W*.60, y+.13), (s*.40, y+.05)], 'r', '#A3222A', .012); stick([(s*.46, y+.012), (s*.60, y), (s*.60, y+.04), (s*.46, y+.045)], 'r', '#E9A08F', .018); stick([(s*W*.58, .40), (s*W*.72, .41), (s*W*.72, .46), (s*W*.58, .46)], 'f', '#E8ECE8', .014)
+            for a in (-.68, .28, 1.12 if kind != 'small' else .98): stick([(a, .40), (a+.016, .40), (a+.016-.05*(a > 1), bl-.06), (a-.05*(a > 1), bl-.06)], s, c*.42, .005)
+            for a in (-.52, .44): stick([(a, bl-.17), (a+.17, bl-.17), (a+.17, bl-.135), (a, bl-.135)], s, np.clip(c*.7+.12, 0, 1), .02)
+        stick([(-.36, bl-.40), (.36, bl-.40), (.42, bl-.27), (-.42, bl-.27)], 'f', '#15171B', .012); [stick([(-.38, bl-.375+i*.036), (.38, bl-.375+i*.036), (.385, bl-.363+i*.036), (-.385, bl-.363+i*.036)], 'f', '#6D737A', .017) for i in range(3)]; stick([(-.50, .37), (.50, .37), (.44, .47), (-.44, .47)], 'f', '#17191D', .012); stick([(-.60, .42), (.60, .42), (.56, .52), (-.56, .52)], 'r', '#24272C', .012); stick([(-.40, bl-.16), (.40, bl-.16), (.40, bl-.14), (-.40, bl-.14)], 'r', '#C9CDD0', .014)
         # the cabin: glass between pillars, a roof on top
-        r0, r1, f0, f1 = dict(suv=(-h+.12, -h+.50, h-1.02, h-1.95), wagon=(-h+.12, -h+.42, h-1.05, h-1.95), small=(-h+.12, -h+.42, h-.92, h-1.72), van=(-h+.10, -h+.30, h-.72, h-1.45))[kind]; g, dk = rgb('#26313A'), rgb('#3C4B57'); wb, wt = W*.90, W*.70; yb, yt = bl-.01, top-.07
-        cab = lambda t, s, e=0: V3(s*(wb+(wt-wb)*t+e), yb+(yt-yb)*t, 0)
-        zs = lambda t: (r0+(r1-r0)*t, f0+(f1-f0)*t)
+        r0, r1, f0, f1 = dict(suv=(-h+.10, -h+.52, h-1.18, h-1.98), wagon=(-h+.10, -h+.46, h-1.22, h-2.08), small=(-h+.10, -h+.42, h-.98, h-1.72), van=(-h+.07, -h+.26, h-.88, h-1.56))[kind]; g, dk = rgb('#1F2931'), rgb('#52656F'); wb, wt = W*.895, W*.70; yb, yt = bl-.03, top-.07
+        cab = lambda t, s, e=0: V3(s*(wb+(wt-wb)*t+e), yb+(yt-yb)*t, 0); zs = lambda t: (r0+(r1-r0)*t, f0+(f1-f0)*t)
         for s in (-1, 1):
-            cut = np.array([0, .30, .335, .62, .655, 1.0]) if kind != 'small' else np.array([0, .24, .28, .60, .635, 1.0]) # glass, pillar, glass, pillar, glass
+            cut = np.array([.035, .27, .30, .60, .63, .965])
             for i in range(5):
                 q = []
-                for t, u in ((0, cut[i]), (0, cut[i+1]), (1, cut[i+1]), (1, cut[i])): a, b = zs(t); q.append(cab(t, s)+[0, 0, a+(b-a)*u])
-                pil = i in (1, 3); M.add('shiny', q, [[0, 2, 1], [0, 3, 2]] if s > 0 else [[0, 1, 2], [0, 2, 3]], None, (c*.6 if pil else np.array([g, g, dk, dk])))
-            for t0, t1, a0, a1 in ((0, 1, 0, .035), (0, 1, .965, 1)): # corner posts in the colour of the car
-                q = [];
-                for t, u in ((t0, a0), (t0, a1), (t1, a1), (t1, a0)): a, b = zs(t); q.append(cab(t, s, .006)+[0, 0, a+(b-a)*u])
+                for t, u in ((.07, cut[i]), (.07, cut[i+1]), (.95, cut[i+1]), (.95, cut[i])): a, b = zs(t); q.append(cab(t, s)+[0, 0, a+(b-a)*u])
+                M.add('shiny', q, [[0, 2, 1], [0, 3, 2]] if s > 0 else [[0, 1, 2], [0, 2, 3]], None, rgb('#17191C') if i in (1, 3) else np.array([g, g, dk, dk*.9]))
+            for t0, t1, a0, a1 in ((0, 1, -.003, .035), (0, 1, .965, 1.003), (0, .07, 0, 1), (.95, 1, 0, 1)): # the frame in the colour of the car
+                q = []
+                for t, u in ((t0, a0), (t0, a1), (t1, a1), (t1, a0)): a, b = zs(t); q.append(cab(t, s, .004)+[0, 0, a+(b-a)*u])
                 M.add('shiny', q, [[0, 2, 1], [0, 3, 2]] if s > 0 else [[0, 1, 2], [0, 2, 3]], None, c)
-        for e, s in ((0, -1), (1, 1)): # front and rear window
-            q = [cab(0, -1)+[0, 0, zs(0)[e]], cab(0, 1)+[0, 0, zs(0)[e]], cab(1, 1)+[0, 0, zs(1)[e]], cab(1, -1)+[0, 0, zs(1)[e]]]; M.add('shiny', q, [[0, 1, 2], [0, 2, 3]] if s > 0 else [[0, 2, 1], [0, 3, 2]], None, np.array([g, g, dk*1.15, dk*1.15]))
-        a, b = zs(1); X = np.linspace(-1, 1, 5); Z = np.linspace(a-.06, b+.08, 5); xx, zz = np.meshgrid(X, Z); yy = yt+.075-.05*np.abs(xx)**3-.035*np.abs((zz-(a+b)/2)/((b-a)/2))**4; F = grid(4, 4); V_ = np.stack([xx*wt*1.03, yy, zz], -1).reshape(-1, 3); M.add('shiny', V_, F[:, ::-1], None, np.clip(c*1.05+.10, 0, 1)); e = np.r_[np.arange(5), np.arange(9, 25, 5), np.arange(23, 19, -1), np.arange(15, 0, -5)]; lowr = V_[e]*[1, 0, 1]+[0, yt-.01, 0]; k = len(e); M.add('shiny', np.r_[V_[e], lowr], [t for i in range(k) for t in ([i, (i+1) % k, k+(i+1) % k], [i, k+(i+1) % k, k+i])], None, c*.8)
-        for q in (-h+.86, h-.88): # wheels
+        for e, s in ((0, -1), (1, 1)): # rear window and windscreen, a little bent; a streak of sky on them
+            X = np.linspace(-1, 1, 7); q = np.array([[cab(t, 1)*[u, 1, 1]+[0, 0, zs(t)[e]+s*.10*(1-u*u)*(1-.4*t)] for u in X] for t in (0, .5, 1)]); f = grid(6, 2); k = np.repeat(np.array([g, g*.6+dk*.4, dk]), 7, 0); M.add('shiny', q.reshape(-1, 3), f if s > 0 else f[:, ::-1], None, k)
+            o = lambda u, t: cab(t, 1)*[u, 1, 1]+[0, 0, zs(t)[e]+s*(.10*(1-u*u)*(1-.4*t)+.006)]; M.add('shiny', [o(-.62, .08), o(-.40, .08), o(-.05, .5), o(.25, .92), o(.0, .92), o(-.3, .5)], [[0, 1, 2], [0, 2, 5], [5, 2, 3], [5, 3, 4]] if s > 0 else [[0, 2, 1], [0, 5, 2], [5, 3, 2], [5, 4, 3]], None, rgb('#6F8690'))
+        a, b = zs(1); X = np.linspace(-1, 1, 7); Z = np.linspace(a-.10, b+.14, 6); xx, zz = np.meshgrid(X, Z); e = np.abs((zz-(a+b)/2)/((b-a)/2+.12)); yy = yt+.085-.055*np.abs(xx)**3-.06*e**4; zz = zz+.05*(1-xx*xx)*np.sign(zz-(a+b)/2)*(e > .8); f = grid(6, 5); V_ = np.stack([xx*wt*1.03, yy, zz], -1).reshape(-1, 3); M.add('shiny', V_, f[:, ::-1], None, hi)
+        e = np.r_[np.arange(7), np.arange(13, 42, 7), np.arange(40, 34, -1), np.arange(28, 0, -7)]; k = len(e); M.add('shiny', np.r_[V_[e], V_[e]*[.985, 0, .985]+[0, yt-.02, V_[:, 2].mean()*.015]], [t for i in range(k) for t in ([i, (i+1) % k, k+(i+1) % k], [i, k+(i+1) % k, k+i])], None, c*.85)
+        if kind in ('suv', 'wagon'): [tube('shiny', [(s*wt*.86, yt+.05, a+.15), (s*wt*.86, yt+.10, a+.30), (s*wt*.86, yt+.10, b-.35), (s*wt*.86, yt+.05, b-.2)], .016, 5, '#9CA2A7', None, False) for s in (-1, 1)]
+        for q in (-h+.84, h-.86): # wheels in dark arches
             for s in (-1, 1):
-                with at(s*(W-.095), .335, q, s*1.5708): t = np.arange(16)/16*TAU; o = np.stack([np.cos(t)*.335, np.sin(t)*.335], 1); M.add('shiny', np.r_[np.c_[o, np.full(16, .11)], [[0, 0, .085]]], [[16, i, (i+1) % 16] for i in range(16)], pic('wheel', np.r_[o[:, 0]/.68+.5, .5], np.r_[.5-o[:, 1]/.68, .5])); M.add('shiny', np.r_[np.c_[o, np.full(16, .11)], np.c_[o, np.full(16, -.12)]], [u for i in range(16) for u in ([i, 16+i, 16+(i+1) % 16], [i, 16+(i+1) % 16, (i+1) % 16])], None, rgb('#232428')); ar = np.arange(9)/8*math.pi; A = np.c_[np.cos(ar), np.sin(ar)]; M.add('shiny', np.r_[np.c_[A*.37, np.full(9, .101)], np.c_[A*.43, np.full(9, .101)]], [u for i in range(8) for u in ([i, 9+i, 10+i], [i, 10+i, i+1])], None, rgb('#202226'))
-        for s in (-1, 1): # lamps, mirrors, handles
-            box('shiny', (s*W*.52, bl-.34, h-.16), (s*W*.80, bl-.22, h-.045), '#EEF3F4', faces='XxZY'); box('shiny', (s*W*.60, bl-.20, -h-.01), (s*W*.93, bl+.0, -h+.14), '#B3262B', faces='XxzY'); box('shiny', (s*W*.98, bl-.0, f0-.62), (s*(W*.98+.17), bl+.13, f0-.50), col); [box('shiny', (s*W*.99, bl-.13, q), (s*(W+.012), bl-.10, q+.16), c*.7, faces='XxYy') for q in (-.55, .45)]
-        box('shiny', (-W*.42, .44, h-.06), (W*.42, .58, h+.012), '#17191D', faces='ZYXx'); box('shiny', (-W*.7, .34, -h-.02), (W*.7, .46, -h+.05), '#202328', faces='zYXx'); box('shiny', (-.25, .62, -h-.012), (.25, .72, -h+.03), '#D9DBDA', faces='z')
+                with at(s*(W-.095), .335, q, s*1.5708): t = np.arange(16)/16*TAU; o = np.stack([np.cos(t)*.335, np.sin(t)*.335], 1); M.add('shiny', np.r_[np.c_[o, np.full(16, .115)], [[0, 0, .085]]], [[16, i, (i+1) % 16] for i in range(16)], pic('wheel', np.r_[o[:, 0]/.68+.5, .5], np.r_[.5-o[:, 1]/.68, .5])); M.add('shiny', np.r_[np.c_[o, np.full(16, .115)], np.c_[o, np.full(16, -.12)]], [u for i in range(16) for u in ([i, 16+i, 16+(i+1) % 16], [i, 16+(i+1) % 16, (i+1) % 16])], None, rgb('#232428')); ar = np.linspace(-.16, math.pi+.16, 11); A = np.c_[np.cos(ar), np.sin(ar)]; M.add('shiny', np.r_[np.c_[A*.30, np.full(11, .1005)], np.c_[A*.425, np.full(11, .1005)]], [u for i in range(10) for u in ([i, 11+i, 12+i], [i, 12+i, i+1])], None, clad*.6)
+        for s in (-1, 1): box('shiny', (s*W*.95, bl-.02, f0-.50), (s*(W*.96+.19), bl+.13, f0-.38), col); box('shiny', (s*(W*.96+.02), bl+.0, f0-.505), (s*(W*.96+.17), bl+.11, f0-.50), '#7F949E', faces='z')
 
 # ------------------------------------------------------------------ the ground, hedges, tree, pole
 LINE = '#F4F4EF'
@@ -289,7 +301,7 @@ def ground():
     for x in np.arange(-28.5, 11, 3.05): strip(x-1.0, -21.6, x+1.2, -17.7)
     for a in ((3.6, 7.4, 9.6, 7.4), (9.6, 7.4, 10.0, 9.7), (3.6, 7.4, 3.2, 9.7)): strip(*a)
     t = np.linspace(0, TAU, 21); q = np.stack([3.9+np.cos(t)*.80, 1.35+np.sin(t)*.80], 1); [strip(*q[i], *q[i+1], .09) for i in range(20)]; strip(3.9-.55, 1.35-.55, 3.9+.55, 1.35+.55, .09)
-    card('leaves', (3.45, .04, -1.55), (.8, 0, -.8), (-.8, 0, -.8), 'chair')
+    card('leaves', (4.6, .04, -1.75), (0, 0, -1.0), (-1.0, 0, 0), 'chair')
 def bush(sec, x0, z0, x1, z1, h, tile, seed, tint=V3(1, 1, 1), y0=0.0):
     """a clipped hedge: a box with uneven skin; the light falls on its crown"""
     Q = np.random.default_rng(seed); L, D = x1-x0, z1-z0; along = L > D; th = SIZE[tile][1]*(1 if tile == 'beech' else 1.0); yy, hh = T.ROWS[tile]; n = max(2, round(max(L, D)/.62)); prof = [(0, 0)]; k = max(1, round(h/th)); ring = [(1, i/k) for i in range(k+1)]+[(-1, 1-i/k) for i in range(k+1)]; W = (D if along else L)/2; mid = (z0+z1)/2 if along else (x0+x1)/2
@@ -301,12 +313,16 @@ def bush(sec, x0, z0, x1, z1, h, tile, seed, tint=V3(1, 1, 1), y0=0.0):
     for j in range(len(ring)-1): p = np.r_[V[j], V[j+1]]; top_ = ring[j][0] != ring[j+1][0]; f = (0, W*2/th if top_ else 1); vv = [(yy+hh-2-(q % 1.001)*(hh-4))/T.S for q in (min(f[0], 1), min(f[1], 1))]; M.add(sec, p, grid(n, 1), np.stack([np.r_[u, u]+j*.21, np.r_[np.full(n+1, vv[0]), np.full(n+1, vv[1])]], 1) % [9, 9], np.r_[C[j], C[j+1]]*(1.06 if top_ else 1))
     for e, i in ((0, 0), (1, n)): # the two ends
         p = V[:, i]; m = p.mean(0); c = np.r_[p, [m]]; q = len(p); w = c[:, 2]-mid if along else c[:, 0]-mid; UU = np.stack([(w/SIZE[tile][0]) % 1+.2, (yy+hh-3-np.clip((c[:, 1]-y0)/h, 0, 1)*(hh-6))/T.S], 1); M.add(sec, c, [[q, j, j+1][::(1 if (e == 1) == along else -1)] for j in range(q-1)], UU, np.r_[np.array(C)[:, 0], [tint*.85]])
+def mound(x, z, rx, rz, h, n=11, m=4):
+    """a low round bush"""
+    yy, hh = T.ROWS['green']; t = np.linspace(0, 1, m+1); a = np.linspace(0, TAU, n+1); w = R.uniform(.88, 1.12, (m+1, n+1)); w[:, -1] = w[:, 0]; r = np.cos(t*math.pi/2)**.6; V = np.stack([x+rx*r[:, None]*w*np.sin(a), h*(np.sin(t*math.pi/2)[:, None]*w), z+rz*r[:, None]*w*np.cos(a)], -1); U = np.stack([np.broadcast_to(a/TAU*(rx+rz)*2.2/5.6+R.random(), (m+1, n+1)), np.broadcast_to((yy+hh-4-t[:, None]*(hh-8))/T.S, (m+1, n+1))], -1); M.add('yard', V.reshape(-1, 3), grid(n, m), U, np.repeat((.62+.45*t)[:, None]*V3(1, 1.02, .9), n+1, 0))
 def tufts(name, pts, w, h, tones):
-    for x, z, y in pts: a = R.random()*3.14; c, s = math.cos(a)*w/2, math.sin(a)*w/2; k = R.uniform(.8, 1.25); card('leaves', (x-c, y, z-s), (2*c, 0, 2*s), (0, h*k, 0), name, rgb(tones[R.integers(len(tones))]))
+    for x, z, y in pts:
+        a = R.uniform(-.5, .5); c, s = math.cos(a)*w/2, math.sin(a)*w/2; k = R.uniform(.8, 1.25); card('leaves', (x-c, y, z-s), (2*c, 0, 2*s), (0, h*k, 0), name, rgb(tones[R.integers(len(tones))]))
 def green():
     for i, (x0, z0, x1, z1, h, k) in enumerate(P['HEDGES']):
-        if k == 'red': bush('yard', x0, z0, x1, z1, h, 'beech', 3); tufts('sprig', [(x, z1+.02 if R.random() < .5 else (z0+z1)/2+R.uniform(-.4, .4), h-.16) for x in np.arange(x0+.2, x1-.2, .55)], .60, .34, ['#C98A5A', '#B5754A', '#D8A86A', '#E8D08A']); [bush('yard', a, z1-.05, a+1.9, z1+.75, .62+.12*math.sin(a*3), 'green', 20+int(a+9), V3(1.0, 1.02, .9)) for a in np.arange(x0+.1, x1-2, 2.5)]
-    tufts('tuft', [(x, -21.55+R.uniform(-.2, .1), .0) for x in np.arange(-6, 11, .7)]+[(14.8+R.uniform(-.2, .1), z, .0) for z in np.arange(-20, 9, 1.4)], .7, .34, ['#FFFFFF', '#E8F0C8'])
+        if k == 'red': bush('yard', x0, z0, x1, z1, h, 'beech', 3); tufts('sprig2', [(x, z1-.02 if R.random() < .5 else (z0+z1)/2+R.uniform(-.4, .4), h-.14) for x in np.arange(x0+.2, x1-.2, .42)], .50, .32, ['#FFFFFF', '#E8D8C8']); [mound(a+1.0+R.uniform(-.2, .2), z1+.42, R.uniform(.95, 1.35), .52, R.uniform(.55, .85)) for a in np.arange(x0, x1-1.5, 1.95)]
+    tufts('tuft', [(x, -21.62+R.uniform(-.12, .12), .0) for x in np.arange(-6, 11, .62)], .7, .34, ['#FFFFFF', '#E8F0C8'])
 def pole():
     x, z = P['POLE']; T2 = (10.2, 13.6); top = 8.6
     for a, b, h in ((x, z, top), (*T2, 7.4)): tube('yard', [(a, 0, b), (a+.03, h, b)], [.13, .085], 7, '#E8DCCB', 'wood'); box('yard', (a-.03, h-.55, b-.35), (a+.03, h-.47, b+.35), '#7C766C'); [tube('yard', [(a, h-.47, b+s*.3), (a, h-.32, b+s*.3)], .03, 5, '#DCE3E2') for s in (-1, 1)]
@@ -322,9 +338,10 @@ def shade(parts, extra=(), rays=36, reach=2.6, low=.42):
     for p in parts: Fs.append(p['F'].reshape(-1, 3)+n); n += len(p['V'])
     tree_ = BVHTree.FromPolygons([tuple(v) for v in Vs], [tuple(int(i) for i in f) for f in np.concatenate(Fs)]); i = np.arange(rays)+.5; ph = np.arccos(1-i/rays*.98); th = math.pi*(1+5**.5)*i; D = np.stack([np.cos(th)*np.sin(ph), np.sin(th)*np.sin(ph), np.cos(ph)], 1)
     for p in list(parts)+list(extra):
-        K = np.round(np.c_[p['V']*200, p['N']*8]).astype(int); u, a, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); o = np.ones(len(u))
+        f = p['F'].reshape(-1, 3); m = p['V'][f].mean(1); add = np.zeros((len(p['V']), 4)); [np.add.at(add, f[:, i], np.c_[m, np.ones(len(f))]) for i in range(3)]; d = add[:, :3]/np.maximum(add[:, 3:], 1)-p['V']; l = np.linalg.norm(d, axis=1, keepdims=True); look = p['V']+d*np.minimum(.42, .30/np.maximum(l, 1e-6))
+        K = np.round(np.c_[look*200, p['N']*8]).astype(int); u, a, inv = np.unique(K, axis=0, return_index=True, return_inverse=True); o = np.ones(len(u))
         for k, j in enumerate(a):
-            v, nn = p['V'][j], p['N'][j]; t = unit(np.cross(nn, V3(0, 1, 0) if abs(nn[1]) < .9 else V3(1, 0, 0))); b = np.cross(nn, t); s = v+nn*.03; hit = 0
+            v, nn = look[j], p['N'][j]; t = unit(np.cross(nn, V3(0, 1, 0) if abs(nn[1]) < .9 else V3(1, 0, 0))); b = np.cross(nn, t); s = v+nn*(.16 if nn[1] > .9 and v[1] < .1 else .03); hit = 0
             for d in D @ np.stack([t, b, nn]):
                 h = tree_.ray_cast(Vector(s), Vector(d), reach)
                 if h[0] is not None: hit += 1-(h[3]/reach)**.8

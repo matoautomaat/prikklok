@@ -223,6 +223,7 @@ def arms(who, lo, frm):
 def top(who, kind, lo):
     p = Part()
     if kind == 'tee': torso(p, who, 'tee', lo); sleeves(p, who, 'tee', lo, .135)
+    if kind == 'stripe': torso(p, who, 'stripe', lo); sleeves(p, who, 'stripe', lo, .15)
     if kind == 'shirt': torso(p, who, 'shirt', lo, hem=.812); sleeves(p, who, 'shirt', lo, .41, cuff=.03); collar(p, who, lo, 'top')
     if kind == 'rolled': torso(p, who, 'shirt', lo, hem=.812); sleeves(p, who, 'shirt', lo, .20, off=.002, cuff=.034); collar(p, who, lo, 'trim')
     if kind == 'knit': torso(p, who, 'knit', lo, off=.013); sleeves(p, who, 'knit', lo, .405, off=.006); collar(p, who, True, 'trim')
@@ -300,7 +301,7 @@ def build():
         for s, w in dict(short='m', crop='m', messy='m', grey='m', bald='m', bob='f', long='f', tail='f', bun='f', pigs='k', bowl='k', curls='f', pixie='f').items(): L[f'hair_{s}{e}'] = hair(w, s, lo).done()
         L[f'scarf{e}'] = scarf('f', lo).done(); L[f'glasses{e}'] = glasses(lo).done(); L[f'beard{e}'] = beard(lo).done(); L[f'apron{e}'] = apron(lo).done(); L[f'toque{e}'] = toque(lo).done()
         for w in 'fm':
-            for k in ('tee', 'shirt', 'rolled', 'knit', 'hood', 'dress', 'chef'):
+            for k in ('tee', 'stripe', 'shirt', 'rolled', 'knit', 'hood', 'dress', 'chef'):
                 if (w, k) not in (('m', 'dress'), ('f', 'chef')): L[f'{k}_{w}{e}'] = top(w, k, lo).done()
             for k in ('long', 'short', 'bare', 'nude'):
                 if (w, k) not in (('m', 'bare'), ('m', 'nude')): L[f'{k}_{w}{e}'] = legs(w, k, lo).done()
