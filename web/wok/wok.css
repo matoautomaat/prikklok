@@ -362,3 +362,4 @@
   .wok .wk-hurt { display: none; } .wok .wk-tb-cool.is-run { animation-duration: 1.05s !important; } .wok .wk-bubble { animation: none; } .wok .wk-count b { animation: none; }
 }
 @media (max-height: 430px) { .wok .wk-menu-title .wk-ribbon { display: none; } .wok .wk-menu-play .wk-heat-b { min-height: 52px; padding-bottom: 11px; } .wok .wk-res-t small { white-space: nowrap; } }
+@media (orientation: portrait) and (max-height: 680px) { .wok .wk-spin-tip { display: none; } }
