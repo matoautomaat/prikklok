@@ -67,8 +67,8 @@ export async function createTemples({ w, C, me, store, t, ui, audio = null, feel
     const was = lit(store.state, q.c.id), r = q.c.ring; busy = true; let a = null; try { a = await play_({ trainer: q.id, x: r.x, y: r.y, z: r.z }); } finally { busy = false; } if (closed || !a) return;
     if (a.won) { q.glad = 4; if (!was && lit(store.state, q.c.id)) { feel?.react?.([['wow', 0.7], ['happy', 1.6]]); audio?.play?.('finish'); const n = TEMPLE[q.c.id].next, m = n && TEMPLE[n], here = C.temples.some(c => c.id === n); ui.say(here ? t('temple.lit', { n: t.of(m.name) }) : t('temple.all', { n: name }), { icon: 'star', ms: 5200 }); } }
   }
-  function offer() {
-    if (!B || busy) return null; let best = null; for (const q of folk) if (q.here) { const d = hypot(me.x - q.P.x, me.z - q.P.z); if (d < HAND && abs(me.y - q.P.y) < 1.6 && (!best || d < best.d)) best = { q, d }; } if (!best) return null;
+  function offer() { // two can be within reach: the one you look at
+    if (!B || busy) return null; let best = null; for (const q of folk) if (q.here) { const d = hypot(me.x - q.P.x, me.z - q.P.z); if (d > HAND || abs(me.y - q.P.y) > 1.6) continue; const v = d + 1.1 * abs(wrap(atan2(q.P.x - me.x, q.P.z - me.z) - (me.yaw || 0))); if (!best || v < best.v) best = { q, d, v }; } if (!best) return null;
     const { q, d } = best, T_ = TRAINER[q.id], ok = trainerAt(T_, store.now(), { won: store.state.temples, roads: store.state.roads }).there; return { id: q.id + (ok ? '' : '.talk'), d, x: q.P.x, y: q.P.y + 1.2, z: q.P.z, icon: ok ? 'duel' : 'hand', label: t(ok ? 'do.duel' : 'find.talk'), name: t.of(T_.name), use: () => use(q) };
   }
 

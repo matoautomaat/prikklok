@@ -26,10 +26,10 @@ export const TRAINERS = [
     ['Dat smaakte naar meer. In het bos zit ook iemand die graag speelt.', '意犹未尽呢。林子里也有人爱玩。'], { thing: 'swing', lanterns: { jade: 1 }, stones: { jade: 2 } }),
   T('meadow', 'rare', ['Oma Pien', '萍奶奶'], [['tingel', 0, 11, 'calm'], ['vliero', 1, 11, 'playful'], ['mosso', 1, 12, 'calm', 1]],
     ['Ik kom alleen als het licht zacht is. Mijn oude beer ook.', '光线柔和的时候我才出来，我的老熊也是。'],
-    ['Hij lacht! Dat heeft hij in geen jaren gedaan.', '它笑了！好多年没见它笑过了。'], { lanterns: { gold: 1 }, stones: { amber: 2 } }, 'dusk'),
+    ['Hij lacht. Dat heeft hij in geen jaren gedaan.', '它笑了。好多年没见它笑过了。'], { lanterns: { gold: 1 }, stones: { amber: 2 } }, 'dusk'),
 
   T('grove', 'easy', ['Paddenstoelzoeker Jip', '采菇人阿吉'], [['tingel', 0, 7, 'shy'], ['mosso', 0, 8, 'playful']],
-    ['Kijk uit waar je loopt, daar staat een kleintje! Spelen?', '小心脚下，那里有一朵小蘑菇！来玩吗？'],
+    ['Kijk uit waar je loopt, daar staat een kleintje. Spelen?', '小心脚下，那里有一朵小蘑菇。来玩吗？'],
     ['Niemand op een paddenstoel getrapt. Knap werk.', '一朵蘑菇也没踩到，真厉害。'], { lanterns: { paper: 3 }, stones: { amber: 1, reed: 4 } }),
   T('grove', 'hard', ['Houtsnijder Pim', '木雕师阿品'], [['bambas', 0, 10, 'brave'], ['tingel', 0, 10, 'calm'], ['mosso', 1, 11, 'proud']],
     ['In elk stuk hout zit al een dier. Je moet alleen goed kijken.', '每块木头里都住着一只动物，仔细看就能看见。'],
@@ -49,7 +49,7 @@ export const TRAINERS = [
     ['Zag je dat? Er zat een kleur bij die nog geen naam heeft.', '看到了吗？有一种颜色还没有名字。'], { lanterns: { gold: 1 }, stones: { jade: 2, star: 1 } }, 'morning'),
 
   T('ember', 'easy', ['Noedeltrekker Gus', '拉面人阿古'], [['theepo', 1, 13, 'playful'], ['vonkel', 1, 14, 'playful']],
-    ['Eén keer trekken, twee keer vouwen, en dan jij!', '拉一下，折两下，然后就轮到你了！'],
+    ['Eén keer trekken, twee keer vouwen, en dan jij.', '拉一下，折两下，然后就轮到你了。'],
     ['Lang en sterk, net een goede noedel.', '又长又有劲，就像一根好面条。'], { lanterns: { jade: 2 }, stones: { amber: 1, quartz: 4 } }),
   T('ember', 'hard', ['Klokkengieter Ilse', '铸钟人阿伊丝'], [['dakko', 1, 16, 'proud'], ['theepo', 1, 16, 'calm'], ['vonkel', 1, 17, 'brave'], ['geodor', 1, 17, 'calm']],
     ['Een klok hoor je pas goed als hij is afgekoeld. Geduld dus.', '钟要等凉了才好听，所以别急。'],
@@ -89,7 +89,7 @@ export const TRAINERS = [
     ['Kom aan boord wanneer je wilt. Je weet nu de weg.', '随时欢迎上船，你已经认得路了。'], { lanterns: { sky: 2 }, stones: { star: 3 } }, 'dusk'),
 ];
 export const TRAINER = Object.fromEntries(TRAINERS.map(t => [t.id, t]));
-export const LOST = ['Dat was spannend. Ga gerust even naar het kamp, dan is je team weer fit. Ik blijf hier.', '真精彩！先回营地休息，队伍就会恢复。我就在这里等你。']; // everybody says this when you lose
+export const LOST = ['Dat was spannend. Ga gerust even naar het kamp, dan is je team weer fit. Ik blijf hier.', '真精彩。先回营地休息，队伍就会恢复。我就在这里等你。']; // everybody says this when you lose
 const BEFORE = { hard: 'easy', rare: 'hard' }, REST = { easy: DAY, hard: 2 * DAY, rare: 4 * DAY }; // after you won: a day of the isles (24 minutes), two, four
 
 // Is this one there for you? won: { trainerId: { n, at } } of the save, roads: the zones that are open.

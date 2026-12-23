@@ -44,6 +44,7 @@ test('who plays now, and one true line from who does not', () => {
   s.temples['meadow.easy'] = { n: 1, at: T0 }; assert.equal(line(is('meadow').easy), nl('temple.rest')); assert.equal(is('meadow').hard.is.there, true); assert.equal(is('meadow', T0 + DAY).easy.is.there, true); assert.equal(lit(s, 'meadow'), false);
   s.temples['meadow.hard'] = { n: 1, at: T0 }; assert.equal(lit(s, 'meadow'), true); const L = templeList(s, T0); assert.deepEqual(L.map(q => q.id), HOME); assert.deepEqual([L[0].n, L[0].lit, L[1].n, L[1].lit], [2, true, 0, false]); assert.equal(lit({}, 'meadow'), false);
   for (const k of KEYS.filter(k => /^temple/.test(k))) for (const x of [nl(k), zh(k)]) assert.ok(x && !/[!！]/.test(x), k);
+  for (const q of TRAINERS) for (const x of [...q.name, ...q.before, ...q.after]) assert.ok(x && !/[!！]/.test(x), `${q.id}: ${x}`);
   for (const q of TRAINERS.filter(q => q.rank === 'hard')) assert.ok(!/poort|brug is|门开|桥是给/.test(q.after.join()), `${q.id} promises a road that was open all the time`);
 });
 

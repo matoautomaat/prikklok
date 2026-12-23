@@ -38,9 +38,9 @@ export async function createHomeShell({ T, look, pieces, at = 0 }) {
   const bones = Array.from({ length: 15 }, () => { const b = new THREE.Bone(); b.rotation.order = 'YZX'; return b; }), [root, neck, head, l1, l2] = bones, lids = [l1, l2], arms = bones.slice(5, 9), paws = bones.slice(9, 13), [ta, tb] = bones.slice(13);
   root.add(neck, ...arms, ta); neck.add(head); head.add(l1, l2); ta.add(tb); neck.position.set(NECK.x, NECK.y, NECK.z); neck.scale.setScalar(NECK.k); head.position.set(NECK.bend, 3, 0); lids.forEach((l, i) => l.position.set(EYE[0] - NECK.bend, EYE[1] - 3, (i ? -1 : 1) * EYE[2]));
   arms.forEach((a, i) => { const [x, y, z, yw, rl, k] = LEGS[i]; a.position.set(x, y, z); a.rotation.set(0, yw, rl); a.scale.setScalar(k); a.add(paws[i]); paws[i].position.set(25, -1.5, 0); }); ta.position.set(TAIL[0], TAIL[1], TAIL[2]); ta.scale.setScalar(TAIL[3]); tb.position.set(-21, -0.6, 0); root.updateMatrixWorld(true);
-  const skel = new THREE.Skeleton(bones), one = (kind, mat, fill) => { const b = body(pieces, kind, bones); fill(b.add); const m = new THREE.SkinnedMesh(b.done(), mat); m.name = kind; m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; group.add(m); return m; }; group.add(root);
-  const skin = one('skin', M.skin, add => { add('hs_head', 1, 1, x => [2, ramp(5, 21, x)]); add('hs_lid', 3); add('hs_lid', 4); LEGS.forEach((l, i) => { add('hs_arm', 5 + i, l[6], x => [9 + i, ramp(18, 28, x) * 0.8]); add('hs_paw', 9 + i, l[6]); }); add('hs_tail_a', 13); add('hs_tail_b', 14); });
-  const eyes = one('eye', M.eye, add => add('hs_head', 1, 1, () => [2, 1]));
+  const skel = new THREE.Skeleton(bones), rest = () => new Promise(r => setTimeout(r)), one = async (kind, mat, l) => { const b = body(pieces, kind, bones); for (const q of l) { b.add(...q); await rest(); } /* a part at a time, so that no picture waits for all of it */ const m = new THREE.SkinnedMesh(b.done(), mat); m.name = kind; m.bind(skel, new THREE.Matrix4()); m.frustumCulled = false; group.add(m); return m; }; group.add(root);
+  const skin = await one('skin', M.skin, [['hs_head', 1, 1, x => [2, ramp(5, 21, x)]], ['hs_lid', 3], ['hs_lid', 4], ...LEGS.flatMap((l, i) => [['hs_arm', 5 + i, l[6], x => [9 + i, ramp(18, 28, x) * 0.8]], ['hs_paw', 9 + i, l[6]]]), ['hs_tail_a', 13], ['hs_tail_b', 14]]);
+  const eyes = await one('eye', M.eye, [['hs_head', 1, 1, () => [2, 1]]]);
 
   let up = at ? 1 : 0, sunk = 0, until = 5, from = [0, 0], to = [0, 0], turn = 1, long = 3, blink = 2.5, shut = 0, gone = false; const gaze = [0, 0];
   const pose = t => {
