@@ -7,8 +7,8 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
 const MANY = 12, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const HEAD = `uniform vec4 fdA[${MANY}], fdB[${MANY}]; uniform float fdK[${MANY}]; uniform mat4 fdI; uniform int fdN; varying float vFade;\n`;
-const BODY = `\n#ifdef USE_SKINNING\nconst vec2 fdM = vec2( 0.12, 0.3 );\n#else\nconst vec2 fdM = vec2( 0.0 );\n#endif\nvFade = 1.0; if (fdN > 0) { vec4 fp = fdI * gl_Position; vec3 fw = fp.xyz / fp.w; bool fdUp = normal.y > 0.8 * length(normal); for (int i = 0; i < ${MANY}; i++) { if (i >= fdN) break; vec4 a = fdA[i], b = fdB[i]; vec2 d = fw.xz - a.xy; if (abs(d.x * a.w - d.y * a.z) < b.x + fdM.x && abs(d.x * a.z + d.y * a.w) < b.y + fdM.x && fw.y > b.z - 0.04 && fw.y < b.w + fdM.y && !(fw.y < b.z + 0.08 && fdUp)) vFade = min(vFade, fdK[i]); } }\n`;
-// fdM: people lean forward and have hair, so of them a bit more goes
+const BODY = `\n#ifdef USE_SKINNING\nconst vec2 fdM = vec2( 0.12, 0.3 );\n#elif defined( FD_LEAF )\nconst vec2 fdM = vec2( 0.45, 0.5 );\n#else\nconst vec2 fdM = vec2( 0.0 );\n#endif\nvFade = 1.0; if (fdN > 0) { vec4 fp = fdI * gl_Position; vec3 fw = fp.xyz / fp.w; bool fdUp = normal.y > 0.8 * length(normal); for (int i = 0; i < ${MANY}; i++) { if (i >= fdN) break; vec4 a = fdA[i], b = fdB[i]; vec2 d = fw.xz - a.xy; if (abs(d.x * a.w - d.y * a.z) < b.x + fdM.x && abs(d.x * a.z + d.y * a.w) < b.y + fdM.x && fw.y > b.z - 0.04 && fw.y < b.w + fdM.y && !(fw.y < b.z + 0.08 && fdUp)) vFade = min(vFade, fdK[i]); } }\n`;
+// fdM: people lean forward and have hair, so of them a bit more goes; leaves (FD_LEAF) stick out of their box even further
 const DOTS = '\nif (vFade < 0.99) { vec2 fc = floor(mod(gl_FragCoord.xy, 4.0)); float fo = fract(dot(fc, vec2(0.25, 0.5)) + 0.5 * mod(fc.x * floor(fc.y * 0.5) + fc.y * floor(fc.x * 0.5), 2.0) + 0.03125 + fract(fc.x * 0.5) * 0.375); if (vFade < fo) discard; }\n'; // no samples on this machine
 const last = (s, add) => { const i = s.lastIndexOf('}'); return s.slice(0, i) + add + s.slice(i); };
 
