@@ -1,0 +1,1 @@
+for (let i = 0; i < 6; i++) { await go(1.5); await p.waitForTimeout(500); log(i, await run(`return [...P.wild.list].map(q => q[1]).filter(o => o.B || Math.hypot(o.home.x - g.p.x, o.home.z - g.p.z) < 12).map(o => o.wild.species + ' ' + Math.round(Math.hypot((o.b || o.home).x - g.p.x, (o.b || o.home).z - g.p.z)) + (o.B ? '' : ' NOT')).join(', ')`)); }
