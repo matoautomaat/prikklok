@@ -11,7 +11,7 @@ import { WEAR_ID } from './rules/wear.js';
 import { createJoinFilm } from './joinfilm.js';
 import { catShape, waving, awningShape, trimShape } from './finds_shapes.js';
 
-const SEE = 44, BIG = 72, HAND = 1.15, SHOWN = 9, HINGE = [0, 0.44, -0.33], SIZE = 1.42, MOST = 14; // metres, seconds, how much bigger than a small chest, how many cats are drawn at once
+const SEE = 44, BODY = 30, BIG = 72, HAND = 1.15, SHOWN = 9, HINGE = [0, 0.44, -0.33], SIZE = 1.42, MOST = 14; // metres, seconds, how much bigger than a small chest, how many cats are drawn at once. Further than BODY a cat is only a glint
 const TINTS = ['#ffffff', '#ffd878', '#ffffff', '#ffc9bd', '#ffffff', '#c9e8dc']; // porcelain, gold, a blush, celadon
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), ease = k => k * k * (3 - 2 * k), back = k => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 
@@ -109,7 +109,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
       const x = c.x + (me.x - c.x) * f, z = c.z + (me.z - c.z) * f, y = c.y + Math.sin(j * Math.PI * 0.5) * 0.75 * (1 - f) + (me.y + 1.05 - c.y) * f, look2 = d < 9 && !c.took ? Math.atan2(-dx, -dz) : c.yaw; let q = look2 - (c.a ??= c.yaw); while (q > Math.PI) q -= Math.PI * 2; while (q < -Math.PI) q += Math.PI * 2; c.a += q * Math.min(1, dt * 2.4); if (c.took) c.a += dt * 9;
       const gl = Math.max(0, Math.sin(T * 1.3 + c.i * 2.4)) ** 8; dot(x + 0.1, y + 0.34, z, PALE, (0.12 + 0.55 * gl) * flash * s, 0.5 + gl * 0.35); dot(x, y + 0.35, z, WARM, (0.13 + 0.22 * night) * s, 1.7);
       if (!c.took && d < 8 && Math.abs(dy) < 6 && T > c.rung && quiet < 0) { c.rung = T + 3.2 + Math.random() * 2.5; quiet = 0.8; const v = 0.32 * (1 - d / 9); audio.play?.('note', { n: 9 + (c.i % 3), on: 'bl', vol: v }); setTimeout(() => { if (!closed) audio.play?.('note', { n: 11 + (c.i % 3), on: 'bl', vol: v * 0.7 }); }, 170); }
-      if (n >= MOST || !seen(c, d)) continue; close = Math.min(close, d); const hop = c.took ? 0 : Math.max(0, Math.sin(T * 2.2 + c.i)) ** 12 * 0.05; catM.setMatrixAt(n, put(x, y + hop, z, c.a, Math.max(0.001, s))); catM.setColorAt(n++, c.tint);
+      if (n >= MOST || d > BODY || !seen(c, d)) continue; close = Math.min(close, d); const hop = c.took ? 0 : Math.max(0, Math.sin(T * 2.2 + c.i)) ** 12 * 0.05; catM.setMatrixAt(n, put(x, y + hop, z, c.a, Math.max(0.001, s * clamp((BODY - d) / 4)))); catM.setColorAt(n++, c.tint);
     } done(catM, n, close); if (n) catM.instanceColor.needsUpdate = true;
     // chests: shut they glimmer, a taken one stays open
     n = 0; close = 99; for (const c of chests) {

@@ -43,6 +43,7 @@ def add(f,hunks): # base + only these lines: [(old line start, new)]
         t=t.replace(a,q,1)
     merge(f,t)
 # only a line
+merge('tests/sky/sound.test.mjs',rd('tests/sky/sound.test.mjs'))
 sk=rd('web/sky/people.js'); add('web/sky/people.js',[("c.motion.update(p, dt, t, extra); mood(c, extra, dt);","c.motion.update(p, dt, t, extra); extra?.body?.(c, dt); mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)"),
  ("export const UMBRELLAS = 6;","export const twin = { away: '' }; // who of the village stays away because you are him: nobody yet\nexport const UMBRELLAS = 6;")])
 def blk(t,a,z): i=t.index(a); return t[i:t.index(z,i)]

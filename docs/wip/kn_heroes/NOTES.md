@@ -10,3 +10,4 @@
 - 09:28 pack, pictures, wear fits (wear.py) and cloth 6/7 (wear_cloth.py asami) remade with the new head and hair. Waiting for the queue: st.log (stagebig.sh, light stage in the browser), g4.log (diagnosis in the game).
 - 09:34 invisible = NOT a bug of hers: look.js shows new things only when their paint is made, in the slow test browser that takes long. look.js ready_() now does root.userData.first (people.js make(), you) first. g5.js waits for it (look.isWaiting). Next: look at g5 pictures.
 - 09:37 SLIM.asami .34 (her skirt no longer spreads like a table when she sits). Stage picture p/st.jpg.
+- 09:42 people.js: when you become somebody else the old figure stays until the new one is painted (c.before / past). Gold no longer grey in the shade. Waiting for g5 (game pictures).

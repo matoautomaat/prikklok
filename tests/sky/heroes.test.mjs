@@ -53,3 +53,9 @@ test('the film when she joins: under five seconds, it starts and ends in the pic
   assert.equal(F.play({ x: 0, y: 0, z: 0 }, { x: 0, z: 2.4 }), true); let last = null, step = 0; for (let t = 0; t < 6 && f; t += 1 / 60) { put(); f(c, 1 / 60); if (last) step = Math.max(step, last.distanceTo(c.position)); last = c.position.clone(); assert.equal(c.fov, 50); }
   assert.equal(F.playing, false); assert.ok(last.distanceTo(new THREE.Vector3(0, 3, 8)) < 0.02, 'back'); assert.ok(step < 0.35, `no jump: ${step}`); assert.equal(createJoinFilm(null).play({ x: 0, y: 0, z: 0 }, { x: 0, z: 1 }), false);
 });
+test('when you become somebody else you are never gone: the old figure stays until the new one is painted', async () => {
+  let busy = true; const s2 = new THREE.Scene(), Q = await createPeople(s2, { toon: mat, tier: 'high', U: { wind: { value: new THREE.Vector3(1, 0, 0.3) } }, isWaiting: () => busy }), f = Q.make('me', { who: 'lan', palette: 0, umbrella: 0 }, { me: true });
+  const go = (n = 8) => { for (let k = 0; k < n; k++) Q.pose(f, runner({}), 0, 0, 0, 0, 1 / 30, 1 + k / 30, {}); }, all = async () => { for (let k = 0; k < 4; k++) await Promise.all(f.pics.map(p => p.ready)); }; await all(); go(); assert.equal(f.root.userData.first, true);
+  const lan = f.model; Q.dress(f, { who: 'asami', palette: 0, umbrella: 0 }); await all(); go(); assert.equal(f.who, 'asami'); assert.notEqual(f.model, lan); assert.ok(lan.parent, 'Lan still stands there'); busy = false; go(); assert.equal(lan.parent, null); assert.ok(f.model.visible && f.model.parent);
+  busy = true; Q.dress(f, { who: 'bo', palette: 0, umbrella: 0 }); await all(); go(); const asami = f.before?.model; Q.dress(f, { who: 'lan', palette: 0, umbrella: 0 }); await all(); go(); assert.equal(asami?.parent ?? null, null, 'never more than one old one'); Q.remove('me'); assert.equal(f.before ?? null, null);
+});
