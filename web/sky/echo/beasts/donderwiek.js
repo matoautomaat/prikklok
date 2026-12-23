@@ -37,7 +37,7 @@ const do_ = {
 const tilt = { dur: 4.6, mood: 'keen', keys: [[1.2, { hr: 38, hp: 4 }, 'io'], [2.6, { hr: 38 }], [3.0, { hr: -30 }, 'out'], [3.9, { hr: -30 }], [4.6, { hr: 0, hp: 0 }]] };
 const ruffle = { dur: 2.4, keys: [[0.5, { wf: -0.3, w: 8, sq: 0.02, glow: 0.5 }, 'io'], [0.65, { yaw: 3 }], [0.8, { yaw: -3 }], [0.95, { yaw: 3 }], [1.1, { yaw: -2 }], [1.3, { yaw: 0 }], [2.4, { wf: 0, w: 0, sq: 0, glow: 0 }]] };
 export default {
-  glow: 0.12, breath: 0.17, puff: 2.6, flicker: 0.12, do: do_, idles: { sniff: null, scratch: null, tilt, ruffle },
+  acts: 'bird', glow: 0.12, breath: 0.17, puff: 2.6, flicker: 0.12, do: do_, idles: { roll: null, dip: null, sniff: null, scratch: null, tilt, ruffle },
   fold: [[0, -8, -6], [0, -62, -8], [0, -58, -48], [0, -14, -26]],
   grown: {
     gait: { type: 'two', bob: 0.8, stride: 1.0, lift: 1.5, lean: 0.4, wag: 0.3 }, stance: { wf: 1, lid: 0.12, pitch: 4, np: 4 }, line: 1.5, face: { gaze: 0.1, line: 0.1 },

@@ -34,7 +34,7 @@ const do_ = {
 const look = { dur: 5, mood: 'keen', keys: [[0.25, { hy: 24, hr: 6 }, 'snap'], [2.2, { hy: 24 }], [2.45, { hy: -20, hr: -6 }, 'snap'], [4.3, { hy: -20 }], [5, { hy: 0, hr: 0 }]] };
 const hands = { dur: 3.4, keys: [[0.7, { alp: 58, ale: 46, als: 8, np: 10 }, 'io'], [1.8, { alp: 62, hr: 8 }], [3.4, { alp: 0, ale: 0, als: 0, np: 0, hr: 0 }]] };
 export default {
-  glow: 0.2, breath: 0.11, puff: 2.2, flicker: 0.05, do: do_, idles: { look, hands },
+  glow: 0.2, breath: 0.11, puff: 2.2, flicker: 0.05, do: do_, idles: { roll: null, dip: null, sniff: null, shake: null, scratch: null, stretch: null, look, hands },
   fold: [[0, 104, 0], [0, 0, 30]],
   grown: {
     gait: { type: 'serpent', wave: 0.16 }, stance: { hp: 4 }, line: 1.4,

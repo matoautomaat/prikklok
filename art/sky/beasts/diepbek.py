@@ -11,7 +11,7 @@ def grown(b):
     b.skin('gum', '#5E2C44', deep='#1E0C1C', light='#A86078', brush=.12, grain=14, shade=.9); b.skin('throat', '#12070F', deep='#050208', light='#3A1428', brush=.08, shade=.9); b.skin('needle', '#CFE6E0', deep='#5A7C84', light='#FFFFFF', brush=.05, edge=.6, shade=.5); b.skin('fin', '#22384A', deep='#0A121E', light='#7FB8C4', brush=.14, grain=14, edge=.8, shade=.6)
     b.skin('stalk', '#1A2230', deep='#080B14', light='#5A7484', brush=.08, edge=.7); b.skin('paper', '#FFD48A', deep='#F09A48', light='#FFF3CE', brush=.06, grain=10, edge=.3, shade=.25); b.skin('cap', '#5A2430', deep='#240E16', light='#B06860', brush=.08); b.skin('tassel', '#C8483C', deep='#5E1C20', light='#F0906A', brush=.08); b.skin('light', '#BFF4FF', deep='#6FCBE8', light='#FFFFFF', brush=.10, grain=10, shade=.2)
     # the skull: broad, low, more gate than head; the back a wall that runs down into the water
-    b.ball((0, .74, .16), (.335, .165, .34), 'back', .08); b.ball((0, .60, -.02), (.355, .30, .30), 'back', .08); b.ball((0, .84, -.06), (.22, .13, .25), 'back', .08)
+    b.ball((0, .74, .16), (.335, .165, .34), 'back', .08); b.ball((0, .765, .34), (.315, .105, .275), 'back', .06); b.ball((0, .60, -.02), (.355, .30, .30), 'back', .08); b.ball((0, .84, -.06), (.22, .13, .25), 'back', .08)
     b.ball((0, .30, -.22), (.335, .36, .34), 'wet', .10); b.ball((0, .12, .02), (.33, .30, .33), 'belly', .09); b.ball((0, .08, -.45), (.24, .27, .26), 'wet', .09); b.limb([(0, .28, -.42), (0, .20, -.68), (0, .10, -.88), (0, -.06, -1.04)], [.20, .14, .10, .07], 'back', .08)
     # the lower jaw: a trough that sticks out before the upper one
     b.limb([rim(a, False)*[1, 1, 1]+np.array([0, -.075, -.01]) for a in np.linspace(-1, 1, 11)], [.070, .078, .082, .080, .076, .074, .076, .080, .082, .078, .070], 'wet', .05); b.ball((0, .175, .30), (.27, .10, .27), 'belly', .07)
@@ -20,8 +20,8 @@ def grown(b):
     b.ball((0, .495, .36), (.275, .150, .285), 'throat', .02, cut=True); b.ball((0, .47, .16), (.20, .13, .22), 'throat', .02, cut=True)
     b.limb([rim(a, True)+np.array([0, .008, -.022]) for a in np.linspace(-.96, .96, 11)], [.024]*11, 'gum', .012); b.limb([rim(a, False)+np.array([0, -.012, -.022]) for a in np.linspace(-.96, .96, 11)], [.026]*11, 'gum', .012); b.ball((0, .345, .34), (.17, .045, .20), 'gum', .02)
     # eyes: small, pale, far apart, blind to everything but light
-    b.eye((.246, .735, .400), .044, (.62, .12, 1), iris='#CFF3F4', white='#8FB9C2', pupil='#0B1720', ring='#3E6A7A', size=.98, dot=.20)
-    b.limb([(.150, .800, .455), (.235, .800, .430), (.310, .755, .335)], [.026, .034, .028], 'back', .016, both=True); b.limb([(.200, .672, .465), (.275, .672, .395)], [.020, .022], 'back', .016, both=True)
+    b.ball((.232, .835, .425), (.062, .056, .060), 'back', .035, both=True); b.eye((.250, .846, .462), .046, (.50, -.02, 1), iris='#CFF3F4', white='#8FB9C2', pupil='#0B1720', ring='#3E6A7A', size=.98, dot=.20)
+    b.limb([(.165, .872, .490), (.240, .902, .465), (.312, .872, .400)], [.016, .021, .018], 'back', .010, both=True)
     for x, y, z, r in ((.085, .905, .250, .026), (.180, .870, .180, .034), (.250, .790, .080, .030), (.130, .940, .020, .032), (.300, .640, -.040, .036), (.230, .840, -.150, .030), (.330, .420, -.150, .036), (.285, .600, -.250, .030)): b.ball((x, y, z), (r, r, r), 'back', .025, both=True)
     # needles: long and short through each other, never straight
     R = np.random.default_rng(12)
@@ -55,14 +55,15 @@ def grown(b):
     b.patch(lambda p, n, q: smooth(np.abs(((q[:, 1]*7) % 1)-.5), .36, .46), '#D8843C', on='paper', much=.7); b.patch(lambda p, n, q: smooth(q[:, 0], .6, 1)*.8, '#6FB8C8', on=['sail', 'fin_l', 'fin_r'], much=.5)
     b.patch(lambda p, n, q: (p[:, 2] > .02)*(np.abs(p[:, 0]) < .30)*(p[:, 1] > .32)*(p[:, 1] < .66)*(1-smooth(p[:, 2], .16, .40))*.8, '#050208', on='flesh', much=.8)
 LAMPS = [(x*m, y, z, r, c) for x, y, z, r, c in ((.150, .100, .335, .050, '#FFC870'), (.262, .130, .185, .042, '#BFF4FF'), (.055, .060, .372, .036, '#BFF4FF'), (.300, .060, .030, .046, '#FFC870'), (.215, .055, .285, .030, '#D8F8C8'), (.318, .200, .055, .032, '#D8F8C8')) for m in (1, -1)]
+_q = lambda x, y, z: np.array([0, .12, .02])+(np.array([x, y, z])-[0, .12, .02])/np.linalg.norm((np.array([x, y, z])-[0, .12, .02])/[.33, .30, .33])*1.03; LAMPS = [(*_q(x, y, z), r*1.35, c) for x, y, z, r, c in LAMPS]      # on the skin of the belly
 LINE = np.array([(np.interp(t, [0, .3, .6, 1], [.300, .372, .345, .090]), np.interp(t, [0, .3, .6, 1], [.62, .62, .46, .22]), np.interp(t, [0, .3, .6, 1], [.18, -.06, -.36, -.88])) for t in np.linspace(0, 1, 15)])
-def DOT(p): from scipy.spatial import cKDTree; q = p.copy(); q[:, 0] = np.abs(q[:, 0]); d, i = cKDTree(LINE).query(q*[.35, 1, 1]) if 0 else (np.linalg.norm((q[:, None, 1:]-LINE[None, :, 1:]), axis=2).min(1)+(np.abs(q[:, 0]) < .05)*1., 0); return d
+def DOT(p): return np.min([np.hypot(p[:, 1]-y, p[:, 2]-z) for _, y, z in LINE], axis=0)+(np.abs(p[:, 0]) < .05)*1.
 raw('diepbek_b', grown, size=1536, flesh=13000, face=1.7)
 S = lambda *n, k=1.0: part('diepbek_b', *n, k=k)
 def glow(p, c):
     g = np.clip(S('paper')(p, c)+S('eye')(p, c)*.8, 0, 1)
     for x, y, z, r, _ in LAMPS: g = np.maximum(g, np.exp(-(np.linalg.norm(p-[x, y, z], axis=1)/(r*.9))**2))
-    return np.maximum(g, smooth(c.min(1), .50, .74)*smooth(c[:, 2]-c[:, 0], .06, .2)*(1-S('needle_u', 'needle_d', 'sail', 'fin_l', 'fin_r')(p, c)))
+    return np.maximum(g, smooth(c.min(1), .50, .74)*smooth(c[:, 2]-c[:, 0], .06, .2)*(1-S('needle_u', 'needle_d', 'sail', 'fin_l', 'fin_r')(p, c)))+S('needle_u', 'needle_d')(p, c)*.20*smooth(p[:, 2], .30, .55)
 make('diepbek', b=dict(tall=6.6*1.29, mid=-.02, near=13000, middle=5400, far=2100, quality=62, glow=glow, shine=lambda p, c: .55*S('flesh', 'gill_l', 'gill_r')(p, c)+.6*S('needle_u', 'needle_d')(p, c), eye=(0, 0, 0), lid='#141A26', lift=0, light=1, vivid=1,
   stiff={'jaw': S('needle_d'), 'head': S('needle_u'), 'wl1': S('gill_l'), 'wr1': S('gill_r'), 'x_lamp': S('paper', 'cap', 'tassel')}, bones='''
     hips  -     0 .200 -.200

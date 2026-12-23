@@ -8,3 +8,8 @@
 - donderwiek: pack built (185 kB, 13800/6496/2600 tris, 22 bones), donderwiek.js written, first game pictures shots/donderwiek_a.jpg (storm) + _b.jpg (dark). To be judged and tuned.
 - holle.py written (with art/sky/beasts/_high.py = shared tools of both), quick.py <id> shows the shape in 5 s without paint. No pack, no holle.js yet.
 - job.sh <id> = build + pictures in one queue turn (env A = storm cells, B = dark cells, SKIP=1 = pictures only).
+
+## 10:21
+- donderwiek: wings now fold as a mantle, thinner forked crack, swept-back quills; build + pictures wait in the queue. holle.js written, first build waits in the queue.
+- web/sky/echo/giants.js written (createGiants: show/first/bow/update/at/dispose/hush). first.cjs <ids> <mood> <out> <every s> makes a strip of the first sight.
+- TODO: judge pictures, tune, REQUESTS.md (peak.js has to import createGiants), node tests.
