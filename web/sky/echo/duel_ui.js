@@ -16,6 +16,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { BY_ID, FAMILIES } from './rules/species.js';
 import { STATUSES, STYLES } from './rules/field.js';
 import { MOVES } from './rules/moves.js';
+import { SIGNS as GREAT } from './rules/giants.js';
 import { LANTERNS } from './rules/catch.js';
 import { faceOf } from './faces.js';
 import { icon } from '../icons.js';
@@ -27,13 +28,18 @@ export const SIGNS = { // the sign of a family: one simple shape, readable at 18
   stone: svg('M7.200 3.500h9.600L21.500 9.500 12 21.500 2.500 9.500Z'), storm: svg('', 'M3 8.500h9.500a2.800 2.800 0 1 0-2.700-3.500M3 12.700h14.500a3 3 0 1 1-2.900 3.800M3 17h6.500'),
   tide: svg('M12 2c4.200 5.300 6.900 8.500 6.900 12.300a6.900 6.900 0 0 1-13.800 0C5.100 10.500 7.800 7.300 12 2Z'), dusk: svg('M14.500 2.500A9.600 9.600 0 1 0 21.700 15 8.200 8.200 0 0 1 14.500 2.500Z'), none: svg('', 'M8 17c-3-2.500 1.500-4.500 0-8M12.500 17c-3-3.500 1.500-6 0-11M17 17c-3-2.500 1.500-4.500 0-8M5 20.500h14'),
 };
+export const OMENS = { // the sign of a great blow, the same shape as on the ground: one in a ring, everybody, something heavy from above
+  aim: svg('M12 9.200a2.800 2.800 0 1 0 0 5.600a2.800 2.800 0 0 0 0-5.600Z', 'M12 5.500a6.500 6.500 0 1 0 0 13a6.500 6.500 0 0 0 0-13ZM12 1.500v4M12 18.500v4M1.500 12h4M18.500 12h4'),
+  wide: svg('M12 9.500a2.500 2.500 0 1 0 0 5a2.500 2.500 0 0 0 0-5Z', 'M12 6a6 6 0 1 0 0 12a6 6 0 0 0 0-12ZM12 2a10 10 0 1 0 0 20a10 10 0 0 0 0-20Z'),
+  heavy: svg('M4.500 2.500h15v8h-15Z', 'M12 12.500v5M8.500 15l3.500 3.500L15.500 15M3 22h18'),
+};
 const SWAP = svg('', 'M4 8.500h14.500M14.500 4.500l4 4-4 4M20 15.500H5.500M9.500 11.500l-4 4 4 4'), esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 
 export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pick = () => {}, odds = null }) {
   const doc = root.ownerDocument || document, el = doc.createElement('div'), v = new THREE.Vector3(), box = { w: 390, h: 844 }; el.className = 'du'; root.append(el); root.classList.add('is-duel');
   el.innerHTML = `<div class="du-row"></div><div class="du-world"></div><p class="du-word" aria-live="polite"></p><p class="du-talk"></p><section class="du-pan" inert><p class="du-tip"></p><div class="du-top"><span class="du-styles">${['quick', 'strong'].map(k => `<button type="button" data-style="${k}" aria-pressed="false">${t.of(STYLES[k].name)}</button>`).join('')}</span><span class="du-three"><button type="button" class="sky-round" data-tray="lantern" aria-label="${t('duel.lantern')}">${icon('lantern')}<i></i></button><button type="button" class="sky-round" data-tray="change" aria-label="${t('duel.change')}">${SWAP}</button><button type="button" class="sky-round" data-tray="leave" aria-label="${t('duel.leave')}">${icon('back')}</button></span></div><div class="du-grid"></div></section>`;
   const $ = s => el.querySelector(s), ROW = $('.du-row'), W = $('.du-world'), WORD = $('.du-word'), TALK = $('.du-talk'), PAN = $('.du-pan'), TIP = $('.du-tip'), GRID = $('.du-grid');
-  const lifes = new Map(); let F = null, bag = null, open = false, style = 'normal', tray = null, row = [], lead = null, held = null, heldStyle = 0;
+  const lifes = new Map(); let big = null, F = null, bag = null, open = false, style = 'normal', tray = null, row = [], lead = null, held = null, heldStyle = 0;
   const nameOf = c => t.of(BY_ID[c.species].stages[c.stage ? 1 : 0].name), kids = (tag, cls, html, to) => { const e = doc.createElement(tag); e.className = cls; e.innerHTML = html; to.append(e); return e; };
   const at = (a, up = 0.2 + a.h * 0.14) => { const k = a.up > 1.2 ? 0 : 1; v.set(a.x + a.kx * k, a.y + a.up * 0.5 + a.h + up, a.z + a.kz * k).project(camera); return { x: (v.x + 1) / 2 * box.w, y: (1 - v.y) / 2 * box.h, ok: v.z < 1 }; };
 
@@ -42,19 +48,22 @@ export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pi
   const put = (b, i) => { b.el.style.transform = `translateX(${i ? 52 + (i - 1) * 40 : 0}px) scale(${i ? 0.76 : 1})`; b.el.style.zIndex = 9 - i; b.el.classList.toggle('is-now', !i); };
   const off = b => { b.el.classList.add('is-off'); setTimeout(() => b.el.remove(), 420); };
   function setRow(order, done = false) {
-    if (done && row.length) off(row.shift()); const old = row; row = order.slice(0, 6).map(o => { const i = old.findIndex(b => b.s === o.s && b.i === o.i); return i >= 0 ? old.splice(i, 1)[0] : { ...o, el: null }; });
-    old.forEach(off); row.forEach((b, i) => { if (!b.el) { Object.assign(b, bead(b)); b.el.classList.add('is-new'); put(b, i + 0.6); b.el.offsetWidth; b.el.classList.remove('is-new'); } put(b, i); });
+    if (done && row.length) off(row.shift()); const old = row; row = order.slice(0, 6).map(o => { const i = old.findIndex(b => b.s === o.s && b.i === o.i), b = i >= 0 ? old.splice(i, 1)[0] : { ...o, el: null }; b.great = o.great; return b; });
+    old.forEach(off); row.forEach((b, i) => { if (!b.el) { Object.assign(b, bead(b)); b.el.classList.add('is-new'); put(b, i + 0.6); b.el.offsetWidth; b.el.classList.remove('is-new'); } put(b, i); if (b.shown !== b.great) { b.shown = b.great; b.el.querySelector('.du-omen')?.remove(); b.el.dataset.great = b.great || ''; if (b.great) kids('i', 'du-omen', OMENS[b.great], b.el); } });
   }
   const now = () => F.order, soon = p => (p?.order ? [now()[0], ...p.order] : now());
 
   // ---- life above the creatures
-  function life(a) { const f = a.f, e = kids('div', `du-life ${a.side ? 'is-foe' : 'is-me'}`, `<b>${esc(nameOf(f))}</b><small>${t('duel.lv', { n: f.level })}</small><i class="du-bar"><u></u><s></s><em></em></i><span class="du-st"></span>`, W); e.style.setProperty('--c', FAMILIES[f.family].color); lifes.set(a, { e, bar: e.querySelector('u'), sh: e.querySelector('s'), lose: e.querySelector('em'), st: e.querySelector('.du-st'), k: -1, s: -1, id: 0, x: null }); }
+  function life(a) { const f = a.f, e = kids('div', `du-life ${a.side ? 'is-foe' : 'is-me'} ${a.giant ? 'is-giant' : ''}`, `<b>${esc(nameOf(f))}</b><small>${t('duel.lv', { n: f.level })}</small><i class="du-bar"><u></u><s></s><em></em>${a.giant ? '<q></q><q></q>' : ''}</i><span class="du-st"></span>`, W); if (a.giant) { el.classList.add('has-giant'); big = e; } e.style.setProperty('--c', FAMILIES[f.family].color); lifes.set(a, { e, bar: e.querySelector('u'), sh: e.querySelector('s'), lose: e.querySelector('em'), st: e.querySelector('.du-st'), k: -1, s: -1, id: 0, x: null }); }
+  function fill(a, l) {
+      const k = Math.round(a.seen * 200) / 2, s = Math.round(Math.min(1, a.u.shield / a.u.max) * 100); if (k !== l.k) { l.k = k; l.bar.style.width = `${Math.max(a.left > 0 ? 3 : 0, k)}%`; l.e.classList.toggle('is-low', k < 30); l.e.classList.toggle('is-half', k < 60 && k >= 30); } if (s !== l.s) { l.s = s; l.sh.style.width = `${s}%`; }
+      if (a.status !== l.id) { l.id = a.status; l.st.textContent = a.status ? t.of(STATUSES[a.status].name) : ''; l.st.dataset.st = a.status || ''; }
+  }
   function update(dt, list) {
     box.w = el.clientWidth || box.w; box.h = el.clientHeight || box.h; let mineAt = null; const top = ROW.offsetTop + 66, low = open ? PAN.offsetTop - 34 : box.h - 40;
     for (let side = 0; side < 2; side++) for (const a of list) {
-      const l = a.side === side && lifes.get(a); if (!l) continue; const q = at(a), far = Math.hypot(a.x - a.hx, a.z - a.hz) > 0.9 || !q.ok || q.x < -12 || q.x > box.w + 12; if (far !== l.far) { l.far = far; l.e.classList.toggle('is-far', far); } const x = Math.max(68, Math.min(box.w - 68, q.x)); let y = Math.max(top + 24, Math.min(low, q.y)); if (a.side && mineAt && Math.abs(mineAt.x - x) < 128 && Math.abs(mineAt.y - y) < 38) y = Math.max(top + 24, mineAt.y - 38); /* two names never lie on each other */ if (!a.side && !a.out) mineAt = { x, y }; const e = l.x === null ? 1 : 1 - Math.exp(-14 * dt); l.x = l.x === null ? x : l.x + (x - l.x) * e; l.y = l.y === undefined ? y : l.y + (y - l.y) * e; l.e.style.transform = `translate3d(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px,0) translate(-50%,-100%)`;
-      const k = Math.round(a.seen * 200) / 2, s = Math.round(Math.min(1, a.u.shield / a.u.max) * 100); if (k !== l.k) { l.k = k; l.bar.style.width = `${Math.max(a.left > 0 ? 3 : 0, k)}%`; l.e.classList.toggle('is-low', k < 30); l.e.classList.toggle('is-half', k < 60 && k >= 30); } if (s !== l.s) { l.s = s; l.sh.style.width = `${s}%`; }
-      if (a.status !== l.id) { l.id = a.status; l.st.textContent = a.status ? t.of(STATUSES[a.status].name) : ''; l.st.dataset.st = a.status || ''; }
+      const l = a.side === side && lifes.get(a); if (!l) continue; if (a.giant) { if (l.x === null) { l.x = 0; l.y = 0; } fill(a, l); l.e.style.setProperty('--c', a.fam.c); continue; } const q = at(a), far = Math.hypot(a.x - a.hx, a.z - a.hz) > 0.9 || !q.ok || q.x < -12 || q.x > box.w + 12; if (far !== l.far) { l.far = far; l.e.classList.toggle('is-far', far); } const x = Math.max(68, Math.min(box.w - 68, q.x)); let y = Math.max(top + 24, Math.min(low, q.y)); if (a.side && mineAt && Math.abs(mineAt.x - x) < 128 && Math.abs(mineAt.y - y) < 38) y = Math.max(top + 24, mineAt.y - 38); /* two names never lie on each other */ if (!a.side && !a.out) mineAt = { x, y }; const e = l.x === null ? 1 : 1 - Math.exp(-14 * dt); l.x = l.x === null ? x : l.x + (x - l.x) * e; l.y = l.y === undefined ? y : l.y + (y - l.y) * e; l.e.style.transform = `translate3d(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px,0) translate(-50%,-100%)`;
+      fill(a, l);
     }
   }
   const lose = p => { for (const [a, l] of lifes) { const on = p && a.side === 1 && p.hi > 0 && !a.out, b = a.f.max; l.lose.style.width = on ? `${Math.min(a.left, (p.lo + p.hi) / 2 / b) * 100}%` : 0; l.lose.style.left = on ? `${Math.max(0, a.left - (p.lo + p.hi) / 2 / b) * 100}%` : 0; } }; // what a move would take, on their bar
@@ -81,7 +90,7 @@ export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pi
     if (!F || !open) return; if (!p && !tray && style !== 'normal' && lead) p = F.preview(lead, style); if (F.need !== 'change') setRow(soon(p)); else if (p) setRow(p.order); ROW.classList.toggle('is-ask', !!p); lose(p);
   }
   function setStyle(k) { style = k; for (const b of el.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed', b.dataset.style === k); if (tray) show(null); else moves(); tip(k === 'normal' ? null : t.of(STYLES[k].text)); hint(); }
-  function ask(f, lamps) { F = f; bag = lamps; TALK.classList.remove('is-on'); open = true; style = 'normal'; for (const b of el.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed', false); const n = Object.values(lamps || {}).reduce((a, b) => a + b, 0), lb = $('[data-tray=lantern]'); lb.hidden = f.kind !== 'wild' || !lamps; lb.classList.toggle('is-none', !n); lb.querySelector('i').textContent = n || ''; $('[data-tray=change]').hidden = f.sides[0].length < 2; PAN.classList.toggle('must-change', f.need === 'change'); PAN.inert = false; PAN.classList.add('is-on'); show(f.need === 'change' ? 'change' : null); if (!f.log.length && f.need === 'choice' && f.me.level < 7) tip(t('duel.first', { name: nameOf(f.me) })); }
+  function ask(f, lamps) { F = f; bag = lamps; TALK.classList.remove('is-on'); open = true; style = 'normal'; for (const b of el.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed', false); const n = Object.values(lamps || {}).reduce((a, b) => a + b, 0), lb = $('[data-tray=lantern]'); lb.hidden = f.kind !== 'wild' || !lamps; lb.classList.toggle('is-none', !n); lb.querySelector('i').textContent = n || ''; $('[data-tray=change]').hidden = f.sides[0].length < 2; PAN.classList.toggle('must-change', f.need === 'change'); PAN.inert = false; PAN.classList.add('is-on'); show(f.need === 'change' ? 'change' : null); if (!f.log.length && f.need === 'choice' && f.me.level < 7) tip(t('duel.first', { name: nameOf(f.me) })); const g = f.sides[1].find(u => u.giant?.sign); if (g && f.need !== 'change') tip(t.of(GREAT[g.giant.sign.shape].text)); /* what helps against what comes, every time */ }
   function offer(f, lamps) { F = f; bag = lamps; open = true; style = 'normal'; PAN.classList.add('is-offer'); PAN.classList.remove('must-change'); lanterns(true); PAN.inert = false; PAN.classList.add('is-on'); tip(t('duel.once', { name: nameOf(f.foe) })); } // it is tired and stays for a moment: one lantern, or let it go
   function rest() { open = false; held = null; PAN.inert = true; PAN.classList.remove('is-on'); ROW.classList.remove('is-ask'); lose(null); tip(null); el.querySelector('.du-end')?.classList.remove('is-on'); }
   function no() { say('ui_tap', { vol: 0.3, pitch: 0.55 }); PAN.classList.remove('is-no'); PAN.offsetWidth; PAN.classList.add('is-no'); }
@@ -104,8 +113,11 @@ export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pi
   }
   PAN.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); PAN.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); const click = e => { const b = e.target.closest('button'); if (b && !e.detail && open) { if (b.dataset.style) setStyle(style === b.dataset.style ? 'normal' : b.dataset.style); else press(b); } }; PAN.addEventListener('click', click); // a keyboard has no finger
 
+  // a giant: the shape of what comes stands beside its life; the bar glows while the weak place is open
+  const omen = k => { if (!big) return; big.querySelector('.du-omen')?.remove(); big.dataset.omen = k || ''; if (k) kids('i', 'du-omen', OMENS[k], big); }, weak = v => big?.classList.toggle('is-open', v);
+
   return {
-    el, life, update, pop, word, talk, ask, offer, rest, no, get style() { return style; },
+    el, omen, weak, life, update, pop, word, talk, ask, offer, rest, no, get style() { return style; },
     start(f) { F = f; el.classList.add('is-on'); setRow(f.opening?.[0]?.order || f.order); },
     row(order, done) { setRow(order, done); }, turn(s, i) { for (const [a, l] of lifes) l.e.classList.toggle('is-up', a.side === s && a.i === i); },
     dropLife(a) { const l = lifes.get(a); if (l) { l.e.classList.add('is-off'); setTimeout(() => l.e.remove(), 300); lifes.delete(a); } }, hide(a, h) { lifes.get(a)?.e.classList.toggle('is-off', h); },

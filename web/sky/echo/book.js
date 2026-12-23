@@ -7,8 +7,8 @@ import { esc, ring, hearts } from '../ui.js';
 import { PEOPLE, UMBRELLA_COLOURS } from '../people.js';
 import { PERSON, found } from './rules/treasures.js';
 import { MEET, CHEST, bustOf, shapeOf } from './finds_hints.js';
-import { wearList } from './book_finds.js';
-import { WEAR, WEAR_ID, FREE } from './rules/wear.js';
+import { wearList, peopleList } from './book_finds.js';
+import { WEAR, WEAR_ID, FREE, LEFT_OUT } from './rules/wear.js';
 import { BY_ID, FAMILIES, ROLES, TEMPERS, ABILITIES, HUES, MAX_LEVEL } from './rules/species.js';
 import { nameOf, statsOf, xpFor, canGrow } from './rules/grow.js';
 import { DUMPLING_XP } from './rules/core.js';
@@ -28,6 +28,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     <div class="sky-sheet"><section class="sky-paper"></section></div><button type="button" class="sky-round is-plain sky-shut" data-do="close" aria-label="${esc(t('close'))}">${icon('close')}</button>`);
   const $ = q => el.querySelector(q), stage = $('.sky-stage'), strip = $('.sky-strip'), box = $('.sky-sheet'), sheet = box.firstChild; let tab = 'friends', on = false, pick = null, spot = null, item = null, sure = null, map = null, dirty = false;
   const mine = id => S().creatures.find(c => c.id === id), list = () => { const s = S(), k = c => (s.team.walk.includes(c.id) ? 200 : 0) + (s.team.fight.includes(c.id) ? 100 : 0) + c.level; return s.creatures.slice().sort((a, b) => k(b) - k(a)); };
+  const heardOf = k => !PERSON[k].secret || peopleList(S()).some(q => q.id === k && (q.got || q.told)); // the last secret: not a word before the first giant has bowed, then only ???
   const mayBe = k => !PERSON[k] || found(S()).owned.people.includes(k); let shut = ''; // somebody you have not found yet is a dark shape; tap it and it says where to look
   const act = (q, args) => store.do(q, args).catch(() => {}), dex = createDex({ store, save, t, icon, faces, hooks, audio, again() { if (on && tab === 'twelve') dirty = true; } });
 
@@ -39,7 +40,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
   const where = id => { const q = wearList(S()).find(o => o.id === id); return !q ? t('wear.later') : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: t.of(PERSON[q.who].name) }) : CHEST[q.chest] ? t.of(CHEST[q.chest]) : t('find.in', { area: t('area.' + q.area) }); };
   function wardrobe() {
     const l = save.look, dots = (L, k, cls) => L.slice(0, FREE).map(([a, b], i) => `<button type="button" role="radio" class="sky-dot ${cls}" data-look="${k}" data-v="${i}" aria-checked="${l[k] === i}" aria-label="${esc(t(k === 'palette' ? 'colour' : 'umbrella'))} ${i + 1}" style="--a:${a};--b:${b}"><i></i></button>`).join('');
-    return [['head', 'wear.head'], ['face', 'wear.face'], ['back', 'wear.back'], ['umbrella', 'umbrella', () => dots(UMBRELLA_COLOURS, 'umbrella', 'is-silk')], ['cloth', 'colour', () => dots(PEOPLE[l.who].colors, 'palette', '')]].map(([slot, name, free]) => {
+    return [['head', 'wear.head'], ['face', 'wear.face'], ['back', 'wear.back'], ['umbrella', 'umbrella', () => dots(UMBRELLA_COLOURS, 'umbrella', 'is-silk')], ['cloth', 'colour', () => dots(PEOPLE[l.who].colors, 'palette', '')]].filter(([slot]) => !LEFT_OUT[l.who]?.includes(slot)).map(([slot, name, free]) => {
       const W = WEAR.filter(q => q.slot === slot), on = W.find(wearing), no = W.find(q => q.id === ask && !has(q.id));
       return `<div class="sky-pick"><h2>${esc(t(name))}${on ? `<small>${esc(t.of(on.name))}</small>` : ''}</h2><div class="sky-dots">${free ? free() : ''}${W.map(q => { const i = WEAR.indexOf(q); return has(q.id) ? `<button type="button" class="sky-wear" data-wear="${q.id}" aria-pressed="${q === on}" aria-label="${esc(t.of(q.name))}"><i style="background-position:${i % 6 * 20}% ${(i / 6 | 0) / 3 * 100}%"></i></button>` : `<button type="button" class="sky-wear is-shut" data-wear="${q.id}" aria-expanded="${q === no}" aria-label="?">${shapeOf(q.id)}</button>`; }).join('')}</div>${no ? `<p class="sky-hid">${esc(where(no.id))}</p>` : ''}</div>`;
     }).join('');
@@ -66,7 +67,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     me() {
       const l = save.look, s = save.settings;
       const slide = (k, a, b, v) => `<label class="sky-line"><span>${esc(t(k === 'sfx' ? 'sound' : k))}</span><input type="range" data-set="${k}" min="${a}" max="${b}" step="0.05" value="${v}" style="--v:${(v - a) / (b - a) * 100}%"></label>`, flip = (k, v) => `<label class="sky-line"><span>${esc(t(k))}</span><input type="checkbox" role="switch" data-set="${k}" ${v ? 'checked' : ''}><i class="sky-switch"></i></label>`;
-      return `<div class="sky-roll"><div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).filter(k => !PERSON[k] || PERSON[k].live).map(k => mayBe(k) ? `<button type="button" role="radio" data-look="who" data-v="${k}" aria-checked="${l.who === k}">${esc(t('who.' + k))}</button>` : `<button type="button" class="is-shut" data-shut="${k}" aria-expanded="${shut === k}" aria-label="?">${bustOf(k)}</button>`).join('')}</div>${shut && !mayBe(shut) && MEET[shut] ? `<p class="sky-hid">${esc(t.of ? t.of(MEET[shut]) : MEET[shut][t.lang === 'zh' ? 1 : 0])}</p>` : ''}${wardrobe()}
+      return `<div class="sky-roll"><div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).filter(k => !PERSON[k] || (PERSON[k].live && heardOf(k))).map(k => mayBe(k) ? `<button type="button" role="radio" data-look="who" data-v="${k}" aria-checked="${l.who === k}">${esc(t('who.' + k))}</button>` : `<button type="button" class="is-shut" data-shut="${k}" aria-expanded="${shut === k}" aria-label="?">${PERSON[k].secret ? '<b>???</b>' : bustOf(k)}</button>`).join('')}</div>${shut && !mayBe(shut) && MEET[shut] ? `<p class="sky-hid">${esc(t.of ? t.of(MEET[shut]) : MEET[shut][t.lang === 'zh' ? 1 : 0])}</p>` : ''}${wardrobe()}
         ${slide('sfx', 0, 1, s.sfx)}${slide('music', 0, 1, s.music)}<div class="sky-line"><span>${esc(t('picture'))}</span><div class="sky-two sky-seg" role="radiogroup" style="grid-template-columns:repeat(4,1fr)">${['auto', 'low', 'medium', 'high'].map(q => `<button type="button" role="radio" data-quality="${q}" aria-checked="${s.quality === q}">${esc(t('picture.' + q))}</button>`).join('')}</div></div>${slide('sens', 0.4, 2, s.sens)}${flip('saver', s.saver)}${flip('shake', s.shake)}${flip('haptics', s.haptics)}<p class="sky-line sky-runs"><span>${esc(t('runs'))}</span><b>${esc(hooks.runs?.() || '')}</b></p>
         <button type="button" class="sky-link sky-leave" data-leave>${esc(t('leave'))}</button></div>`;
     },

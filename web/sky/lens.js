@@ -11,6 +11,7 @@ const SLOPE = 2.6, STEP = 0.05, FAN = 26, NEAREST = 1.3, hypot = Math.hypot;
 // How far from (x, z) in the direction (dx, dz) until you are m from this solid: 0..far. What you already stand too close to only stops the way in.
 export function hit(s, x, z, dx, dz, far, m = MARGIN) {
   if (s.kind === 'cyl') { const ox = x - s.cx, oz = z - s.cz, d = hypot(ox, oz), r = Math.min(s.r + m, d - 0.01); if (r <= 0) return far; const b = ox * dx + oz * dz, c = d * d - r * r, q = b * b - c; if (b >= 0 || q < 0) return far; return Math.min(far, Math.max(0, -b - Math.sqrt(q))); }
+  if (s.kind === 'land') { const a = s.sd(x, z), k = Math.min(m, a - 0.01); if (a <= 0) return far; for (let t = 0, i = 0; i < 40; i++) { const d = s.sd(x + dx * t, z + dz * t) - k; if (d < 0.012) return t; t += d; if (t >= far) return far; } return far; } // rock with an outline of its own (places/peak.js): step by step, never further than it is free
   const ox = x - s.cx, oz = z - s.cz, gap = hypot(Math.max(0, Math.abs(ox) - s.hx), Math.max(0, Math.abs(oz) - s.hz)); if (gap <= 0) return far; const e = Math.min(m, Math.max(Math.abs(ox) - s.hx, Math.abs(oz) - s.hz) - 0.01), hx = s.hx + Math.max(0, e), hz = s.hz + Math.max(0, e);
   let a = 0, b = far; // between the two pairs of sides
   if (Math.abs(dx) < 1e-9) { if (Math.abs(ox) >= hx) return far; } else { const u = (-hx - ox) / dx, v = (hx - ox) / dx; a = Math.max(a, Math.min(u, v)); b = Math.min(b, Math.max(u, v)); }
@@ -36,4 +37,4 @@ export function lensAt(walls, x, y, z, yaw, rise, back, out = {}) {
 }
 
 // Is this point far enough from everything (for the tests)?
-export function clearOf(walls, x, y, z, m = MARGIN) { let d = 9; for (const s of walls) { if (s.gone && !s.lens) continue; const h = s.kind === 'cyl' ? Math.max(0, hypot(x - s.cx, z - s.cz) - s.r) : hypot(Math.max(0, Math.abs(x - s.cx) - s.hx), Math.max(0, Math.abs(z - s.cz) - s.hz)), v = Math.max(0, y - s.cy, s.cy - s.h - y); d = Math.min(d, hypot(h, v)); } return d - m; }
+export function clearOf(walls, x, y, z, m = MARGIN) { let d = 9; for (const s of walls) { if (s.gone && !s.lens) continue; const h = s.kind === 'land' ? Math.max(0, s.sd(x, z)) : s.kind === 'cyl' ? Math.max(0, hypot(x - s.cx, z - s.cz) - s.r) : hypot(Math.max(0, Math.abs(x - s.cx) - s.hx), Math.max(0, Math.abs(z - s.cz) - s.hz)), v = Math.max(0, y - s.cy, s.cy - s.h - y); d = Math.min(d, hypot(h, v)); } return d - m; }

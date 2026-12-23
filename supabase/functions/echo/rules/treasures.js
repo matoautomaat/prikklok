@@ -10,7 +10,7 @@ export const LANDS = [
   { id: 'home', live: true, cats: { camp: 4, meadow: 9, grove: 9, falls: 9, ember: 8, crags: 8, moon: 8, resto: 5 }, chests: [
     { id: 't_meadow1', area: 'meadow', gives: 'straw' }, { id: 't_grove1', area: 'grove', gives: 'fox' }, { id: 't_falls1', area: 'falls', gives: 'u_koi' }, { id: 't_ember1', area: 'ember', gives: 'lamp' },
     { id: 't_crags1', area: 'crags', gives: 'wings' }, { id: 't_crags2', area: 'crags', gives: 'u_crane', people: 'noor' }, { id: 't_moon1', area: 'moon', gives: 'u_stars', people: 'elias' }, { id: 't_resto1', area: 'resto', gives: 'cook' }] },
-  { id: 'temple', live: false, cats: { temple: 10 }, chests: [{ id: 't_temple1', area: 'temple', gives: 'basket' }, { id: 't_temple2', area: 'temple', gives: 'u_lotus' }] },
+  { id: 'peak', live: true, cats: { peak: 10 }, chests: [{ id: 't_peak1', area: 'peak', gives: 'basket' }, { id: 't_peak2', area: 'peak', gives: 'u_lotus' }] },
   { id: 'castle', live: true, cats: { castle: 10 }, chests: [{ id: 't_castle1', area: 'castle', gives: 'c_bloom' }, { id: 't_castle2', area: 'castle', gives: 'u_dragon' }] },
   { id: 'haunt', live: true, cats: { haunt: 10 }, chests: [{ id: 't_haunt1', area: 'haunt', gives: 'winter' }, { id: 't_haunt2', area: 'haunt', gives: 'u_lantern' }] },
   { id: 'fair', live: true, cats: { fair: 10 }, chests: [{ id: 't_fair1', area: 'fair', gives: 'shades' }, { id: 't_fair2', area: 'fair', gives: 'drum' }] },
@@ -21,7 +21,7 @@ export const MILESTONES = [{ n: 10, gives: 'panda' }, { n: 25, gives: 'c_wave' }
 // by 'giants': the last secret, when all the giants have bowed. live: false = nobody hears of them (secret: only ???)
 export const PEOPLE_FOUND = [
   { id: 'asami', by: 'meet', level: 15, gives: 'flowers', live: true, name: ['Asami', '朝美'] },
-  { id: 'masker', by: 'giants', secret: true, live: false, name: ['De Maskerkoning', '面具王'] },
+  { id: 'masker', by: 'giants', secret: true, live: true, name: ['De Maskerkoning', '面具王'] },
   { id: 'noor', by: 'chest', live: false, name: ['Noor', '努尔'] },
   { id: 'elias', by: 'chest', live: false, name: ['Elias', '伊莱亚斯'] },
 ];

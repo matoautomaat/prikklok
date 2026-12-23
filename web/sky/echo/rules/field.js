@@ -8,6 +8,7 @@ import { BY_ID, RARITY, FAMILIES } from './species.js';
 import { statsOf } from './grow.js';
 import { rng } from './rand.js';
 import { MOVES, movesOf } from './moves.js';
+import { ANGER, EMBERS, GIANT, HEAVY, HIDE, LONG, OPEN, answerTo, floorOf, giantAdvice, levelsOf, newGiant, opensBy, partOf, stops } from './giants.js'; // a giant on the other side: everything about it is there
 
 // The way you do a move: everything in it gets weaker or stronger, and your next turn comes sooner or later.
 export const STYLES = {
@@ -57,17 +58,17 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   let ev = [], now = 0, count = 0, since = 0, need = null, result = null; // since: turns since somebody new came in for a tired one
 
   const sides = [mine, theirs].map((list, s) => list.slice(0, 6).map((c, i) => {
-    const st = statsOf(c), e = c.elder ? ELDER : null, max = Math.round(st.health * (e ? e.health : 1)), left = clamp(c.left ?? 1, 0, 1), hp = left > 0 ? Math.max(1, Math.round(max * left)) : 0;
+    const st = statsOf(c), e = c.elder ? ELDER : null, G = GIANT[c.species], max = Math.round(st.health * (e ? e.health : G ? G.life : 1)), left = clamp(c.left ?? 1, 0, 1), hp = left > 0 ? Math.max(1, Math.round(max * left)) : 0;
     return {
       s, i, id: c.id, species: c.species, stage: c.stage ? 1 : 0, level: c.level, hue: c.hue, temper: c.temper, elder: !!c.elder, family: BY_ID[c.species].family, rarity: BY_ID[c.species].rarity,
-      hp, max, power: st.power * (e ? e.power : 1), defense: st.defense * (e ? e.defense : 1), speed: st.speed, grown: c.even || c.stage ? 1 : 0, even: evenOf(c.species, c.even || c.stage ? 1 : 0),
-      moves: movesOf(c).map(id => ({ id, uses: MOVES[id].uses, left: clamp(MOVES[id].uses - (c.used?.[id] | 0), 0, MOVES[id].uses) })),
+      hp, max, power: st.power * (e ? e.power : 1), defense: st.defense * (e ? e.defense : 1), speed: st.speed, grown: c.even || c.stage ? 1 : 0, even: G ? 1 : evenOf(c.species, c.even || c.stage ? 1 : 0), giant: G ? newGiant() : null,
+      moves: (G ? G.moves : movesOf(c)).map(id => ({ id, uses: MOVES[id].uses, left: clamp(MOVES[id].uses - (c.used?.[id] | 0), 0, MOVES[id].uses) })),
       status: null, safe: 0, shield: 0, guard: null, dodge: 0, struck: false, lifts: { power: 0, defense: 0, speed: 0 },
       at: 0, tired: hp <= 0, turns: 0, here: 0, gone: false,
       get left() { return this.hp / this.max; },
     };
   }));
-  const out = u => u.tired || u.gone, able = s => sides[s].filter(u => !out(u)), me = s => sides[s][front[s]], say = (k, u, more) => { ev.push({ k, s: u.s, i: u.i, ...more }); };
+  const giants = sides[1].some(u => u.giant), out = u => u.tired || u.gone, able = s => sides[s].filter(u => !out(u)), me = s => sides[s][front[s]], say = (k, u, more) => { ev.push({ k, s: u.s, i: u.i, ...more }); };
   for (const s of [0, 1]) front[s] = Math.max(0, sides[s].findIndex(u => !out(u)));
 
   // ---- the clock
@@ -75,37 +76,46 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   const span = (u, wait) => wait / ((TEMPO + u.speed) * lift(u, 'speed')) * (u.status?.id === 'root' ? ROOT : 1); // how long this wait takes it
   function row(at0, at1) { // who is up, the coming turns: everybody doing something usual
     const u = [me(0), me(1)], at = [at0, at1], l = [];
-    while (l.length < ROW) { const s = at[0] <= at[1] ? 0 : 1; l.push({ s, i: front[s], at: at[s] }); at[s] += span(u[s], 100); }
+    let sign = u[1].giant?.sign?.shape; // its next turn is the great blow it has told you of
+    while (l.length < ROW) { const s = at[0] <= at[1] ? 0 : 1; l.push({ s, i: front[s], at: at[s], ...(s && sign ? { great: sign } : {}) }); if (s) sign = null; at[s] += span(u[s], 100); }
     return l;
   }
   const order = () => row(me(0).at, me(1).at);
 
   // ---- what a move would do: for the picture, for the clever ones, and for the move itself
-  function foresee(u, x, M, style) {
+  function foresee(u, x, M, style, whole = 0) { // whole: a great blow as if nobody did anything about it
     const y = STYLES[style], f = M.effect ?? {}, eff = against(M.family, x.family), P = u.power * lift(u, 'power');
     let k = HARD * x.even * M.power * y.power / 100 * P * P / (P + x.defense * lift(x, 'defense'));
     k *= (eff > 0 ? STRONG : eff < 0 ? WEAK : 1) * (M.family === u.family ? OWN : 1) * (x.status?.id === 'soak' ? SOAK : 1) * (u.status?.id === 'stone' ? STIFF : 1);
-    k *= clamp(1 + SOFTEN * (x.level - u.level), 0.7, 1.3) * (u.grown > x.grown ? GROWN : u.grown < x.grown ? 1 / GROWN : 1) * (kind !== 'wild' || u.elder || x.elder ? 1 : u.s ? WILD : 1 / WILD);
+    k *= (giants ? levelsOf(u, x) : clamp(1 + SOFTEN * (x.level - u.level), 0.7, 1.3)) * (u.grown > x.grown ? GROWN : u.grown < x.grown ? 1 / GROWN : 1) * (kind !== 'wild' || u.elder || x.elder ? 1 : u.s ? WILD : 1 / WILD);
     if (f.combo && x.status?.id === f.combo[0]) k *= f.combo[1];
     if (f.last && x.left < 0.35) k *= f.last;
     if (f.counter && u.struck) k *= f.counter;
     if (f.swift) k *= clamp(span(x, 1) / span(u, 1), 0.85, 1.5);
-    if (x.guard && !f.pierce) k *= x.guard.k;
-    for (let n = LATE; n < since; n++) k *= LATER;
+    if (x.guard && !f.pierce && !M.great) k *= x.guard.k;
+    if (x.giant) k *= x.giant.open ? OPEN : GIANT[x.species].hide ?? HIDE;
+    if (u.giant) k *= ANGER[u.giant.part] * (M.great && u.giant.sign && !whole ? answerTo(u, x).k : 1);
+    for (let n = giants ? LONG : LATE; n < (giants ? count : since); n++) k *= LATER;
     const shield = f.pierce ? 0 : x.shield, part = (n, of) => Math.round((n ?? 0) * y.power * of.max);
     return {
-      n: k, eff: M.power ? eff : 0, lo: Math.max(M.power ? 1 : 0, Math.floor(k * (1 - SPREAD))), hi: Math.ceil(k * (1 + SPREAD)), tires: M.power > 0 && Math.floor(k * (1 - SPREAD)) >= x.hp + shield,
-      hit: M.power ? (1 - (x.dodge || 0)) * (u.status?.id === 'dazzle' ? 1 - DAZZLE : 1) : 1,
+      n: k, eff: M.power ? eff : 0, lo: Math.max(M.power ? 1 : 0, Math.floor(k * (1 - SPREAD))), hi: Math.ceil(k * (1 + SPREAD)), tires: M.power > 0 && Math.floor(k * (1 - SPREAD)) >= x.hp + shield && !(x.giant?.part < 2),
+      hit: M.great ? 1 : M.power ? (1 - (x.dodge || 0)) * (u.status?.id === 'dazzle' ? 1 - DAZZLE : 1) : 1,
       heal: part(f.heal, u), shield: part(f.shield, u), wait: span(u, M.wait * y.wait), breath: y.breath, turns: Math.round(LIFT * y.power),
       status: f.status && !x.status && !x.safe && STATUSES[f.status].of !== x.family ? { id: f.status, chance: Math.min(0.98, f.chance * y.power) } : null,
-      push: f.push ? span(x, f.push * y.power) : 0,
+      push: f.push ? span(x, f.push * y.power * (x.giant ? HEAVY : 1)) : 0,
     };
+  }
+  // against a giant a preview also says: answers (this is the right answer to its sign, and in time), opens (its weak place)
+  function aid(u, x, M, w) {
+    const f = M.effect ?? {}, shape = x.giant.sign?.shape, soon = now + w.wait >= x.at, got = w.status?.id;
+    return { answers: shape === 'heavy' ? stops(M, got) : shape === 'wide' ? soon && !!(f.guard || w.shield) : shape === 'aim' ? (soon && !!f.dodge) || got === 'dazzle' : false, opens: !x.giant.open && opensBy(x, M, got) };
   }
   const slot = (u, id) => (id === 'breathe' ? (u.moves.some(m => m.left > 0) ? null : { id, uses: 99, left: 99 }) : u.moves.find(m => m.id === id));
 
   // ---- what happens
   function hurt(x, n, more) {
     n = Math.max(1, Math.round(n));
+    if (x.giant?.part < 2) n = Math.min(n, x.hp - floorOf(x) + x.shield); // no blow goes through the border of a part
     const blocked = more.k === 'hit' && !more.pierce ? Math.min(x.shield, n) : 0;
     x.shield -= blocked; x.hp = Math.max(0, x.hp - (n - blocked));
     const { k, pierce, ...rest } = more;
@@ -120,14 +130,15 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     if (m) m.left -= y.breath;
     if (style === 'strong') strong.add(u.species);
     say('move', u, { move: M.id, style, look: M.look, to: wants ? [x.s, x.i] : [u.s, u.i] });
-    let hits = true;
-    if (wants && u.status?.id === 'dazzle' && R() < DAZZLE) { hits = false; say('miss', x, { from: [u.s, u.i], why: 'dazzle' }); }
+    let hits = true, got = null; const deed = M.great ? answerTo(u, x) : null; // no luck in a great blow, and none for a giant
+    if (deed) { if (!deed.k) { hits = false; say('miss', x, { from: [u.s, u.i], why: deed.by }); } }
+    else if (wants && u.status?.id === 'dazzle' && R() < DAZZLE) { hits = false; say('miss', x, { from: [u.s, u.i], why: 'dazzle' }); }
     else if (M.power && x.dodge && R() < x.dodge) { hits = false; say('miss', x, { from: [u.s, u.i], why: 'dodge' }); }
     if (M.power) x.dodge = 0;
     if (hits && M.power) {
       const times = f.hits ?? 1, thorns = x.guard?.thorns ?? 0; let sum = 0;
-      for (let h = 0; h < times && x.hp > 0; h++) {
-        const lucky = R() < LUCK, n = w.n / times * (1 - SPREAD + 2 * SPREAD * R()) * (lucky ? LUCKY : 1);
+      for (let h = 0; h < times && x.hp > (x.giant?.part < 2 ? floorOf(x) : 0); h++) {
+        const lucky = R() < LUCK && !u.giant, n = w.n / times * (M.great ? 1 : 1 - SPREAD + 2 * SPREAD * R()) * (lucky ? LUCKY : 1);
         sum += hurt(x, n, { k: 'hit', from: [u.s, u.i], eff: w.eff, lucky, back: false, pierce: !!f.pierce });
       }
       x.struck = true;
@@ -135,10 +146,15 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
       if (thorns && x.guard) hurt(u, sum * thorns, { k: 'hit', from: [x.s, x.i], eff: 0, lucky: false, back: true });
     }
     if (hits && x.hp > 0) {
-      if (w.status && R() < w.status.chance) { x.status = { id: w.status.id, turns: STATUSES[w.status.id].turns }; say('status', x, { status: x.status.id, turns: x.status.turns }); }
+      if (w.status && R() < w.status.chance) { x.status = { id: w.status.id, turns: STATUSES[w.status.id].turns }; got = w.status.id; say('status', x, { status: x.status.id, turns: x.status.turns }); }
       if (f.down) change(x, f.down, -1, w.turns);
       if (w.push) { x.at += w.push; say('push', x); }
+      if (x.giant) { // stopped halfway its great blow, or it got what it cannot stand
+        if (x.giant.sign?.shape === 'heavy' && stops(M, got)) { x.giant.sign = null; x.at = Math.max(x.at, now + span(x, 60)); say('broken', x); open(x); }
+        else if (!x.giant.open && opensBy(x, M, got)) open(x);
+      }
     }
+    if (deed?.right) open(u);
     if (u.hp <= 0) return w.wait;
     if (f.free) free(u);
     if (w.heal) heal(u, w.heal);
@@ -150,6 +166,23 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     if (f.breath) { let n = 0; for (const o of u.moves) if (o !== m) { const b = Math.min(o.uses - o.left, f.breath); o.left += b; n += b; } if (n) say('breath', u, { n: f.breath }); }
     return w.wait;
   }
+  // ---- a giant: its weak place, its three parts, and its dance (giants.js says what and when)
+  function open(u) { u.giant.open = partOf(u).open + (front[1] === u.i && u.at <= now ? 1 : 0); say('open', u, { turns: partOf(u).open }); }
+  function nextPart(u) { // the border of a part: it shakes everything off, roars, and is somebody else
+    const g = u.giant; g.part++; g.sign = null; g.open = 0; g.step = 0; u.status = null; u.safe = 1; u.lifts = { power: 0, defense: 0, speed: 0 }; u.family = partOf(u).family; u.at = Math.max(u.at, now + span(u, 70));
+    say('part', u, { part: g.part, family: u.family });
+  }
+  function giantTurn(u, x) { // -> how long until its next turn
+    const g = u.giant; let wait;
+    if (g.sign) { wait = useMove(u, x, MOVES[g.sign.move], 'normal'); g.sign = null; }
+    else {
+      const l = partOf(u).dance, id = l[g.step++ % l.length];
+      if (id[0] !== '!') wait = useMove(u, x, MOVES[id], 'normal');
+      else { const m = MOVES[id.slice(1)]; g.sign = { move: m.id, shape: m.great, at: x.i }; say('sign', u, { move: m.id, shape: m.great }); wait = Math.max(span(u, 74), me(0).at - now + 1e-6); } // always a turn of yours in between
+    }
+    if (g.open && --g.open <= 0) say('shut', u);
+    return wait;
+  }
   function comeIn(s, i, forced) {
     const was = me(s), u = sides[s][i];
     was.shield = 0; was.guard = null; was.dodge = 0; was.struck = false; was.lifts = { power: 0, defense: 0, speed: 0 };
@@ -160,13 +193,13 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   function after(u) { // the end of its turn: what it has bites, and wears off
     u.struck = false;
     if (u.hp > 0 && u.status) {
-      if (u.status.id === 'burn') hurt(u, u.max * BURN, { k: 'hurt', status: 'burn' });
+      if (u.status.id === 'burn') hurt(u, u.max * BURN * (u.giant ? EMBERS : 1), { k: 'hurt', status: 'burn' });
       if (u.hp > 0 && --u.status.turns <= 0) free(u);
     } else if (u.safe) u.safe--;
     for (const k in u.lifts) if (u.lifts[k]) u.lifts[k] -= u.lifts[k] > 0 ? 1 : -1;
-    for (const x of [sides[1 - u.s][front[1 - u.s]], u]) if (x.hp <= 0 && !x.tired) { x.tired = true; x.status = null; x.guard = null; x.shield = 0; say('tired', x); }
+    for (const x of [sides[1 - u.s][front[1 - u.s]], u]) if (x.giant?.part < 2 && x.hp <= floorOf(x)) nextPart(x); else if (x.hp <= 0 && !x.tired) { x.tired = true; x.status = null; x.guard = null; x.shield = 0; say('tired', x); }
   }
-  function tick(u) { u.turns++; u.here++; count++; if (++since === LATE) ev.push({ k: 'late' }); }
+  function tick(u) { u.turns++; u.here++; count++; since++; if (giants ? count === LONG : since === LATE) ev.push({ k: 'late' }); }
   function doTurn(u, c) { // one turn of whoever is up
     const x = me(1 - u.s); let wait;
     if (c.lantern) {
@@ -194,7 +227,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
       say('turn', u);
       if (u.status?.id === 'sleepy') { say('skip', u, { status: 'sleepy' }); tick(u); u.at = now + span(u, 100); after(u); ev.push({ k: 'row', order: order() }); continue; }
       if (u.s === 0) { need = 'choice'; return; }
-      doTurn(u, think(u, skill, R));
+      if (u.giant) { const wait = giantTurn(u, me(0)); u.at = now + wait; after(u); tick(u); } else doTurn(u, think(u, skill, R));
       if (!me(0).tired && !me(1).tired) ev.push({ k: 'row', order: order() });
     }
   }
@@ -202,14 +235,14 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     need = null;
     const won = how === 'beaten' || how === 'caught', busy = Math.max(1, ...sides[0].map(u => u.turns));
     result = {
-      won, how, turns: log.length, beaten: sides[1].filter(u => u.tired).map(u => u.i), caught: sides[1].find(u => u.gone)?.i ?? null, strong: [...strong],
+      won, how, turns: log.length, ...(giants ? { part: me(1).giant.part } : {}), beaten: sides[1].filter(u => u.tired).map(u => u.i), caught: sides[1].find(u => u.gone)?.i ?? null, strong: [...strong],
       xp: sides[0].map(u => ({ id: u.id, n: Math.round(sides[1].reduce((n, x) => n + worth(u, x), 0) * (0.5 + 0.5 * u.turns / busy)) })),
       team: sides[0].map(u => ({ id: u.id, left: u.left, used: Object.fromEntries(u.moves.filter(m => m.left < m.uses).map(m => [m.id, m.uses - m.left])) })),
     };
     ev.push({ k: 'end', won, how });
   }
   // What somebody learns from this one: more from a higher level and a rare kind; half beaten teaches a little too.
-  const worth = (u, x) => (10 + x.level * 5) * (1 + (0.55 - RARITY[x.rarity].trust)) * (x.elder ? 2.2 : 1) * clamp(1 + (x.level - u.level) * 0.1, 0.3, 1.6) * (out(x) ? 1 : 0.3 * (1 - x.left));
+  const worth = (u, x) => (10 + x.level * 5) * (1 + (0.55 - RARITY[x.rarity].trust)) * (x.elder ? 2.2 : x.giant ? 4 : 1) * clamp(1 + (x.level - u.level) * 0.1, 0.3, 1.6) * (out(x) ? 1 : 0.3 * (1 - x.left));
 
   // ---- a sensible head (the other side; and F.advice for you). Everything is counted in parts of a life: what this
   // choice takes from the other and keeps for you, minus what its wait costs.
@@ -294,7 +327,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
       if (status && (f.free || status.turns <= 1)) u.status = null;
       const order = row(now + w.wait, x.at + w.push);
       u.lifts = lifts; u.status = status;
-      return { ok: !no, why: no, order, breath: w.breath, eff: w.eff, lo: w.lo, hi: w.hi, tires: w.tires, heal: Math.min(w.heal, u.max - u.hp), shield: w.shield, status: w.status, hit: w.hit };
+      return { ok: !no, why: no, order, breath: w.breath, eff: w.eff, lo: w.lo, hi: w.hi, tires: w.tires, heal: Math.min(w.heal, u.max - u.hp), shield: w.shield, status: w.status, hit: w.hit, ...(x.giant ? aid(u, x, M, w) : null) };
     },
     previewChange(i) {
       const no = why({ change: i }), was = front[0];
@@ -312,6 +345,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     },
     // what a clever friend would do; for a hint, and for the tests
     advice() {
+      if (need && me(1).giant) return giantAdvice({ u: me(0), x: me(1), now, bench: able(0).filter(u => u !== me(0)), span, foresee, MOVES, STYLES, SWAP, forced: need === 'change' });
       if (need === 'change') return { change: able(0).reduce((a, b) => (odds(b, me(1)) > odds(a, me(1)) ? b : a)).i };
       return need ? think(me(0), 'master', null) : null;
     },
@@ -327,6 +361,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     },
   };
   for (const s of [0, 1]) me(s).at = span(me(s), 45 + 25 * R()); // the quick one begins, mostly
+  if (giants) me(1).at = Math.max(me(1).at, me(0).at + 1e-3); // a giant lets you begin: nobody goes down before you have done anything
   ev.push({ k: 'start', front: [...front], order: order() });
   run();
   F.opening = ev;
