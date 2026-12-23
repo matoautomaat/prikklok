@@ -27,35 +27,35 @@ export const DROWSY = { day: 32, night: 15, yawn: 11, again: 48 }; // seconds wi
 export function createFeel({ audio = () => null, sights = null, R = Math.random } = {}) {
   const throat = createThroat(R), row = [], feel = { now: '', mood: '', at: null }, eye = { x: 0, y: 0, z: 0 }, seen = new Set(), list = [];
   let t = 0, left = 0, lookT = 0.5, near = null, rest = 0, sleepy = false, yawnAt = 0, pushT = 0, climbing = false;
-  const say = (kind, as = kind, more = 1) => { const v = throat.ask(kind, t); return v > 0 && !!audio()?.grunt?.(as, { vol: v * more }); };
-  function react(what, sec = 1, sound = '') { row.length = 0; for (const [f, s] of Array.isArray(what) ? what : [[what, sec]]) row.push(f, s); feel.now = row.shift(); left = row.shift(); if (sound) say(sound); }
+  const grunt = (kind, as = kind, more = 1) => { const v = throat.ask(kind, t); return v > 0 && !!audio()?.grunt?.(as, { vol: v * more }); };
+  function react(what, sec = 1, sound = '') { row.length = 0; for (const [f, s] of Array.isArray(what) ? what : [[what, sec]]) row.push(f, s); feel.now = row.shift(); left = row.shift(); if (sound) grunt(sound); }
   const quiet = () => { row.length = 0; feel.now = ''; left = 0; };
   const F = {
     feel, react, get sleepy() { return sleepy; }, get near() { return near; },
     on(e, p) {
       const k = e.type, v = -(e.v ?? 0);
-      if (k === 'jump') { const far = e.k === 'long' || e.k === 'spring'; if (say(far ? 'leap' : 'jump', 'jump')) react('hup', 0.17); }
-      else if (k === 'jump2') { if (say('jump')) react('hup', 0.17); }
-      else if (k === 'wall') { if (say('leap', 'jump')) react([['effort', 0.12], ['hup', 0.16]]); }
-      else if (k === 'land') { if (v > HARD) { say('land'); react([['squeeze', 0.34], ['puff', 0.42]]); } else if (v > 6 && feel.now === 'hup') quiet(); }
-      else if (k === 'mantle') { say('climb'); react('effort', 0.4); }
-      else if (k === 'smash') { say('push', 'jump'); react([['effort', 0.3], ['happy', 0.7]]); }
-      else if (k === 'bounce' || k === 'pop' || k === 'lift') { react([['wow', 0.4], ['happy', 0.9]]); say('oh'); }
-      else if (k === 'swept' || k === 'splash') { react('wow', 0.8); say('oh'); }
+      if (k === 'jump') { const far = e.k === 'long' || e.k === 'spring'; if (grunt(far ? 'leap' : 'jump', 'jump')) react('hup', 0.17); }
+      else if (k === 'jump2') { if (grunt('jump')) react('hup', 0.17); }
+      else if (k === 'wall') { if (grunt('leap', 'jump')) react([['effort', 0.12], ['hup', 0.16]]); }
+      else if (k === 'land') { if (v > HARD) { grunt('land'); react([['squeeze', 0.34], ['puff', 0.42]]); } else if (v > 6 && feel.now === 'hup') quiet(); }
+      else if (k === 'mantle') { grunt('climb'); react('effort', 0.4); }
+      else if (k === 'smash') { grunt('push', 'jump'); react([['effort', 0.3], ['happy', 0.7]]); }
+      else if (k === 'bounce' || k === 'pop' || k === 'lift') { react([['wow', 0.4], ['happy', 0.9]]); grunt('oh'); }
+      else if (k === 'swept' || k === 'splash') { react('wow', 0.8); grunt('oh'); }
       else if (k === 'hit') quiet();
       else if (k === 'respawn') react([['shut', 0.25], ['puff', 0.7]]);
-      else if (GLAD[k]) { react('happy', GLAD[k]); say('glad'); }
+      else if (GLAD[k]) { react('happy', GLAD[k]); grunt('glad'); }
     },
     update(dt, s, X) {
       const { p } = s, sp = hypot(p.vx || 0, p.vz || 0), push = X.push || 0; t += dt; audio()?.voice?.(s.who);
       if (left > 0 && (left -= dt) <= 0) { if (row.length) { feel.now = row.shift(); left = row.shift(); } else feel.now = ''; }
       // leaning on something heavy: teeth together, and every now and then a breath
-      if (push > 0.05) { pushT += dt; if (left <= 0.1 || feel.now === 'effort') { row.length = 0; feel.now = pushT % 2.6 > 2.1 ? 'puff' : 'effort'; left = 0.15; } if (pushT > 0.12) say('push'); } else pushT = 0;
-      if (p.climb > 0 && p.vine && !climbing) say('climb'); climbing = !!p.vine;
+      if (push > 0.05) { pushT += dt; if (left <= 0.1 || feel.now === 'effort') { row.length = 0; feel.now = pushT % 2.6 > 2.1 ? 'puff' : 'effort'; left = 0.15; } if (pushT > 0.12) grunt('push'); } else pushT = 0;
+      if (p.climb > 0 && p.vine && !climbing) grunt('climb'); climbing = !!p.vine;
       // nothing to do for a long time: heavy eyes, at night sooner. The first step and you are awake
       const idle = p.ground && !X.anim && sp < 0.4 && !push && !s.busy ? min(s.still ?? 0, s.idle ?? 0) : 0, tired = idle > (s.night > 0.5 ? DROWSY.night : DROWSY.day);
       if (tired && !sleepy) { sleepy = true; yawnAt = t + DROWSY.yawn * (0.7 + R() * 0.6); } else if (!tired && sleepy) { sleepy = false; if (feel.now === 'yawn') quiet(); if (!feel.now && !X.anim) react([['shut', 0.1], ['open', 0.16], ['shut', 0.08]]); }
-      if (sleepy && t > yawnAt) { yawnAt = t + DROWSY.again * (0.8 + R() * 0.7); react([['yawn', 1.7], ['shut', 0.35]]); say('yawn'); }
+      if (sleepy && t > yawnAt) { yawnAt = t + DROWSY.again * (0.8 + R() * 0.7); react([['yawn', 1.7], ['shut', 0.35]]); grunt('yawn'); }
       look(dt, s, X, sp);
       feel.mood = sleepy ? 'sleepy' : near?.like && near.d < 3.6 && sp < 2.5 ? 'smile' : ''; X.feel = feel;
     },

@@ -110,8 +110,8 @@ export function createTogether({ ask, line, me, here, on = {}, T = web }) {
   return {
     people, id, get name() { return name; }, get state() { return state; },
     update(where) {
-      if (shut) return; const now = T.now(), first = !at; at = where; if (!L?.up) { out = []; return; } if (first) greet();
-      for (const P of people.values()) if (now - P.heard > LOST) drop(P);
+      if (shut) return; const now = T.now(), first = !at; at = where; for (const P of [...people.values()]) if (now - P.heard > LOST) drop(P); // also when it is our own line that is gone
+      if (!L?.up) { out = []; return; } if (first) greet();
       const w = JSON.stringify(cleanLook(me().look)); if (w !== dress) { if (dress && people.size) greet(true); dress = w; } // you put something else on
       if (hello && now - greeted > 3000) { greeted = now; hello--; if (!people.size || hello === 0) greet(); if (people.size) hello = 0; } // the first hi can get lost: once more, and then it is quiet
       if (!people.size) { out = []; held = last = null; return; } if (now - sampled < STEP - 4) return; sampled = now - sampled < STEP * 2 ? sampled + STEP : now; const s = pack(at, clock());
