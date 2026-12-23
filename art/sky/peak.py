@@ -38,8 +38,8 @@ SLA, SLB = dict(WAYS['slide_a']), dict(WAYS['slide_b'])
 def lake(x, y, z):                                                              # the black lake: the floor goes down under the water
     q = dict(ROOM['lake']); d = np.hypot(x-q['x'], z-q['z']); f = room(x, y, z, {**q, 'y': q['y']-6, 'h': q['h']+6}, amp=3.0, k=3); s = P['shore']; i = P['isle']; land = lambda c, r: np.maximum(np.hypot(x-c['x'], z-c['z'])-r-(q['y']-y)*.55, y-q['y']); return np.maximum(np.maximum(f, -land(s, s['r']+.25)), -land(i, i['r']+.25))
 CAVES = {
-    'a': ([-34, 48, -15, 11, -54, 24], lambda x, y, z: [tube(x, y, z, WAYS['crack'], amp=.6), room(x, y, z, ROOM['hall_a']), tube(x, y, z, WAYS['gap']), room(x, y, z, ROOM['hall_b'], k=2), tube(x, y, z, WAYS['down_a']), room(x, y, z, ROOM['heart'], amp=2.4), gapfloor(x, y, z), np.maximum(np.maximum(np.abs(x)-3.35, z+48), np.maximum(-12-y, y+2.7))]),
-    'b': ([-80, -10, -25, -4, -114, -18], lambda x, y, z: [tube(x, y, z, WAYS['descent']), hall(x, y, z, ROOM['maze']), tube(x, y, z, WAYS['den']), room(x, y, z, ROOM['krakel'], amp=2), tube(x, y, z, WAYS['slide_0'])]),
+    'a': ([-34, 48, -20, 11, -54, 24], lambda x, y, z: [tube(x, y, z, WAYS['crack'], amp=.6), room(x, y, z, ROOM['hall_a']), tube(x, y, z, WAYS['gap']), room(x, y, z, ROOM['hall_b'], k=2), tube(x, y, z, WAYS['down_a']), room(x, y, z, ROOM['heart'], amp=2.4), gapfloor(x, y, z), tube(x, y, z, WAYS['descent']), np.maximum(np.maximum(np.abs(x)-3.35, z+48), np.maximum(-12-y, y+2.7))]),
+    'b': ([-80, -10, -25, -4, -114, -20.4], lambda x, y, z: [tube(x, y, z, WAYS['descent']), hall(x, y, z, ROOM['maze']), tube(x, y, z, WAYS['den']), room(x, y, z, ROOM['krakel'], amp=2), tube(x, y, z, WAYS['slide_0']), tube(x, y, z, SLA)]),
     'h': ([-24, 24, -28, -1, -118, -49], lambda x, y, z: [tube(x, y, z, WAYS['stairs'], out=.2, amp=.5), room(x, y, z, ROOM['holle'], amp=2)]),
     'c': ([-52, 60, -54, -12, -32, 48], lambda x, y, z: [tube(x, y, z, SLA), room(x, y, z, ROOM['bowl']), tube(x, y, z, SLB), lake(x, y, z)]),
 }
@@ -228,7 +228,8 @@ OUT['quarry'] = qu.done('quarry'); OUT['rock'] = out.done('rock'); OUT['walk'] =
 def spots(k, V, N, n, lo, hi, away=1.2):                                        # places on floor or wall of a cave, near a wall, not in the way
     m = np.flatnonzero((N[:, 1] > lo) & (N[:, 1] < hi)); return m[rng.permutation(len(m))[:n]]
 def inroom(V, r, k=0.): q = ROOM[r]; return np.hypot(V[:, 0]-q['x'], V[:, 2]-q['z']) < q['r']+2.5+k
-hang = {}; plants = {}; GOL = [np.array(l, float) for l in P['go']]+[np.array(w['p'], float) for w in WAYS.values()]; TREES = [(q['x'], q['y'], q['z'], q['r']) for q in P['teeth'] if q['y'] < 5]+[(q['x'], q['y'], q['z'], q['r']) for q in P['shelves']+P['pads'] if q['inn']]+[(q['x'], q['y'], q['z'], 1.) for q in P['lifts'].values()]
+hang = {}; plants = {}; CUT = dict(a=lambda x, y, z: (x < -24.5) & (z < -36), b=lambda x, y, z: (x > -23.3) & (z < -33), c=lambda x, y, z: (x < -35) & (z < -21.4)) # where one piece of the caves goes over into the next there is no wall
+GOL = [np.array(l, float) for l in P['go']]+[np.array(w['p'], float) for w in WAYS.values()]; TREES = [(q['x'], q['y'], q['z'], q['r']) for q in P['teeth'] if q['y'] < 5]+[(q['x'], q['y'], q['z'], q['r']) for q in P['shelves']+P['pads'] if q['inn']]+[(q['x'], q['y'], q['z'], 1.) for q in P['lifts'].values()]
 ROUND = [(ROOM['krakel']['x'], ROOM['krakel']['z'], -20, 14.2), (ROOM['holle']['x'], ROOM['holle']['z'], -24, 14), (P['isle']['x'], P['isle']['z'], -44, 9.6), (37, 8, -44, 8), (ROOM['heart']['x'], ROOM['heart']['z'], -12, 7), (0, -47, -12, 6)]
 def free(v, m=2.0):                                                             # the giants need their floor, and you your way
     if any(np.hypot(v[0]-x, v[2]-z) < r and abs(v[1]-y) < 4 for x, z, y, r in ROUND) or any(np.hypot(v[0]-x, v[2]-z) < r+.9 and abs(v[1]-y) < 4 for x, y, z, r in TREES): return False
@@ -237,7 +238,7 @@ def free(v, m=2.0):                                                             
         if d[0] < m and abs(h[0]-v[1]) < 3: return False
     return True
 for key in CAVES:
-    GROW = {}; LIGHTS = {'cold': [], 'live': [], 'ember': []}; rng = np.random.default_rng(ord(key)); V, T, g = skin(lambda x, y, z: cave(key, x, y, z), CAVES[key][0], H1); N = normals(V, T); T2 = T; print('cave', key, len(V), len(T)); p = Pile(); lamps = Pile(); hewn = Pile()
+    GROW = {}; LIGHTS = {'cold': [], 'live': [], 'ember': []}; rng = np.random.default_rng(ord(key)); V, T, g = skin(lambda x, y, z: cave(key, x, y, z), CAVES[key][0], H1); N = normals(V, T); T2 = T; T = T[~CUT[key](*V[T].mean(1).T)] if key in CUT else T; T2 = T; print('cave', key, len(V), len(T)); p = Pile(); lamps = Pile(); hewn = Pile()
     edge = np.array([0, 0]);
     def near_wall(X, d0, d1): f = field(g, X+[0, .9, 0]); return (f > d0) & (f < d1)
     fl = np.flatnonzero((N[:, 1] > .85) & near_wall(V, .15, 1.7)); fl = fl[rng.permutation(len(fl))]; ce = np.flatnonzero(N[:, 1] < -.55); ce = ce[rng.permutation(len(ce))]; wa = np.flatnonzero(np.abs(N[:, 1]) < .4); wa = wa[rng.permutation(len(wa))]; used = []
@@ -252,7 +253,7 @@ for key in CAVES:
     dry = lambda v, m=2.0: (key != 'c' or v[1] > -44.4) and free(v, m); big = lambda v: dry(v, 3.0); num = dict(a=(20, 11), b=(20, 8), h=(2, 9), c=(14, 12))[key]
     for i in pick(fl, num[0], 4.6, dry):                                        # families of mushrooms at the foot of the wall
         v = V[i]
-        for j in range(int(3+rng.random()*4)): a = rng.random()*TAU; r = .35+.8*rng.random(); s = (.35+1.5*rng.random()**2.2)*(1.5 if j == 0 else 1); shrooms(v[0]+np.sin(a)*r*(j > 0), v[1]-.02, v[2]+np.cos(a)*r*(j > 0), s, lamp=j == 0)
+        for j in range(int(3+rng.random()*4)): a = rng.random()*TAU; r = .35+.8*rng.random(); s = (.35+1.5*rng.random()**2.2)*(1.5 if j == 0 else 1)*(1 if key != 'c' and free(v, 4.4) else .42); shrooms(v[0]+np.sin(a)*r*(j > 0), v[1]-.02, v[2]+np.cos(a)*r*(j > 0), s, lamp=j == 0)
     for i in pick(fl, num[1], 5.5, big): crystals(*V[i], .9+1.2*rng.random())
     for i in pick(ce, 14, 5): crystals(*V[i], .8+1.1*rng.random(), up=False, lamp=rng.random() < .5)
     for i in pick(ce, 34, 2.4): v = V[i]; l = 1.2+3.2*rng.random()**2; horn(p, [v+[0, .6, 0], v+[.1, -l*.4, 0], v+[0, -l, .05]], [.55+.2*l*.3, .28, .03], [.7, 0, 0, 0], 7)

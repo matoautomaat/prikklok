@@ -53,7 +53,7 @@ const SWING = {
     ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`x_m${i}`, { tip: [Math.sin(i * Math.PI / 3) * 0.022, -0.17, Math.cos(i * Math.PI / 3) * 0.022], stiff: 1.15, drag: 0.24, g: 0.3, wind: 0.3, max: 74, r: 0.016, off: 'tu', down: 0.8 }])),
   },
   masker: { // a heavy cloak in three widths of three bones; the lower half of his robe hangs from a lifted knee; the ribbons of the knot
-    ...Object.fromEntries(['l', 'm', 'r'].flatMap(n => [1, 2, 3].map(i => [`x_c${n}${i}`, { ...(i === 3 ? { tip: [n === 'l' ? 0.02 : n === 'r' ? -0.02 : 0, -0.3, -0.03] } : {}), stiff: [1.5, 0.8, 0.55][i - 1], drag: 0.24 - 0.03 * i, g: 0.42, wind: [0.12, 0.3, 0.5][i - 1], max: [34, 40, 46][i - 1], r: 0.03, off: 'chtu' }]))),
+    ...Object.fromEntries(['l', 'm', 'r'].flatMap(n => [1, 2, 3].map(i => [`x_c${n}${i}`, { ...(i === 3 ? { tip: [n === 'l' ? 0.02 : n === 'r' ? -0.02 : 0, -0.3, -0.03] } : {}), stiff: [1.5, 0.8, 0.55][i - 1], drag: 0.24 - 0.03 * i, g: 0.42, wind: [0.10, 0.20, 0.30][i - 1], max: [34, 40, 46][i - 1], r: 0.035, off: 'cbhtu' }]))),
     ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`x_m${i}`, { tip: [Math.sin(i * Math.PI / 3) * 0.03, -0.19, Math.cos(i * Math.PI / 3) * 0.03], stiff: 1.2, drag: 0.25, g: 0.32, wind: 0.22, max: 74, r: 0.02, off: 'tu', down: 0.8 }])),
     x_t1: hair(0, -0.075, -0.061, { stiff: 1.0, max: 40, off: 'n', r: 0.012 }), x_t2: hair(0, -0.1, -0.03, { stiff: 0.6, max: 52, off: 'n', r: 0.012 }),
   },
@@ -63,7 +63,7 @@ const BODY = {
   lan: [['n', 'neck', [0, -0.02, 0.005], 'head', [0, 0.06, 0], 0.062], ['c', 'chest', [0.05, 0.05, -0.012], 'spine', [0.045, 0.05, -0.012], 0.092], ['h', 'hips', [-0.045, -0.02, -0.006], 'hips', [0.045, -0.02, -0.006], 0.098], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.076], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.076], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.062], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.062]],
   xin: [['h', 'hips', [-0.045, -0.01, -0.006], 'hips', [0.045, -0.01, -0.006], 0.1], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.08], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.08]],
   asami: [['n', 'neck', [0, -0.02, 0.005], 'head', [0, 0.05, 0], 0.058], ['c', 'chest', [0.045, 0.05, -0.012], 'chest', [-0.045, 0.05, -0.012], 0.088], ['d', 'chest', [0.05, 0, 0.012], 'chest', [-0.05, 0, 0.012], 0.088], ['h', 'hips', [-0.04, -0.01, -0.006], 'hips', [0.04, -0.01, -0.006], 0.094], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.074], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.074], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.056], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.056]],
-  masker: [['n', 'head', [0, 0.02, -0.01], 'head', [0, 0.10, -0.01], 0.11], ['c', 'chest', [0.05, 0.02, -0.015], 'chest', [-0.05, 0.02, -0.015], 0.105], ['h', 'hips', [-0.045, -0.01, -0.01], 'hips', [0.045, -0.01, -0.01], 0.13], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.084], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.084], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.07], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.07]],
+  masker: [['b', 'hips', [0, -0.12, -0.01], 'hips', [0, -0.66, -0.012], 0.178], ['n', 'head', [0, 0.02, -0.01], 'head', [0, 0.10, -0.01], 0.11], ['c', 'chest', [0.05, 0.02, -0.015], 'chest', [-0.05, 0.02, -0.015], 0.105], ['h', 'hips', [-0.045, -0.01, -0.01], 'hips', [0.045, -0.01, -0.01], 0.13], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.084], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.084], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.07], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.07]],
   bo: [['n', 'neck', [0, -0.02, 0.005], 'head', [0, 0.05, 0], 0.07], ['l', 'chest', [0, 0.1, -0.05], 'chest', [0, 0, -0.05], 0.06], ['h', 'hips', [-0.045, -0.01, -0.006], 'hips', [0.045, -0.01, -0.006], 0.104], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.086], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.086], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.066], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.066]],
 };
 // the folded umbrella on the back, in the axes of the chest: where the hand would hold it, and which way it points
@@ -74,7 +74,7 @@ const BACK = {
   asami: { at: V(-0.165, 0.13, -0.182), dir: V(0.62, -0.784, 0.02).normalize(), turn: 0.4 }, // outside her hair
   masker: { at: V(-0.12, 0.12, -0.215), dir: V(0.42, -0.905, -0.06).normalize(), turn: 0.4 }, // where it comes from when he opens it: folded it is under his cloak, so not seen
 };
-const SLIM = { asami: 0.34, masker: 0.5 }, UNDER = { masker: true }, GATHER = { masker: ['x_cl2', 'x_cm2', 'x_cr2'] }; // under: the folded umbrella is not seen; gather: who sits or rides holds his cloak together, so that it lies on no seat and in no back. // a long skirt: the panels at the sides follow the legs forward more than outward
+const SLIM = { asami: 0.34, masker: 0.5 }, UNDER = { masker: true }, GATHER = { masker: { x_cl2: 0.16, x_cm2: 0.16, x_cr2: 0.16, x_k3: 0.10, x_k2: 0.34, x_k4: 0.34, x_m2: 0.5, x_m3: 0.2, x_m4: 0.5 } }; // under: the folded umbrella is not seen; gather: who sits or rides holds his cloak and the back of his robe together (how long each part stays), so that it lies on no seat and in no back. // a long skirt: the panels at the sides follow the legs forward more than outward
 const UP = V(0, 1, 0), HAND = { at: V(...SHAFT.at), q: new Quaternion().setFromUnitVectors(UP, V(...SHAFT.dir).normalize()) };
 for (const b of Object.values(BACK)) b.q = new Quaternion().setFromUnitVectors(UP, b.dir).multiply(new Quaternion().setFromAxisAngle(UP, b.turn));
 
@@ -232,12 +232,12 @@ export async function createPeople(scene, look) {
     for (const s of all) s.hit = c.solid.filter(x => s.off.includes(x.k));
     c.leg = Math.max(...BODY[who].filter(x => x[0] === 't').map(x => x[5])); // the skirt of the coat: six flaps round the hips, each with one hinge
     c.flaps = []; for (let i = 0; i < 6; i++) { const q = by[`x_k${i}`]; if (!q) continue; const t = i * Math.PI / 3, out = V(Math.sin(t) * (SLIM[who] || 1), 0, Math.cos(t)).normalize(); const l = clamp(0.5 + Math.sin(t) * 1.2, 0, 1), mid = by.thigh_r.position.clone().lerp(by.thigh_l.position, l); const far = (q.position.x - mid.x) * out.x + (q.position.z - mid.z) * out.z; c.flaps.push({ q, out, far, free: Math.max(0, c.leg + 0.012 - far), at: q.position.clone(), up: q.position.y - mid.y, axis: V(-out.z, 0, out.x), x: 0, v: 0, ph: i * 2.1, l }); }
-    c.at0 = V(); c.vel = V(); c.gather = (GATHER[who] || []).map(k => by[k]).filter(Boolean); c.held = 0;
+    c.at0 = V(); c.vel = V(); c.gather = Object.entries(GATHER[who] || {}).map(([k, y]) => [by[k], y]).filter(o => o[0]); c.held = 0;
   }
   const leg = (bone, out) => { d.set(0, -1, 0.02).applyQuaternion(bone.quaternion); return Math.atan2(d.x * out.x + d.z * out.z, Math.max(0.12, -d.y)); };
   const FRONT = V(0, 0, 1);
   function gather(c, dt) { // both legs forward: he sits
-    const on = Math.min(leg(c.bones.thigh_l, FRONT), leg(c.bones.thigh_r, FRONT)) > 0.75; c.held = c.fresh ? +on : clamp(c.held + (on ? 5 : -3) * dt, 0, 1); const k = 1 - 0.84 * c.held * c.held * (3 - 2 * c.held); for (const q of c.gather) q.scale.set(1 - 0.12 * c.held, k, 1 - 0.12 * c.held);
+    const on = Math.min(leg(c.bones.thigh_l, FRONT), leg(c.bones.thigh_r, FRONT)) > 0.75; c.held = c.fresh ? +on : clamp(c.held + (on ? 5 : -3) * dt, 0, 1); const k = c.held * c.held * (3 - 2 * c.held); for (const [q, y] of c.gather) q.scale.set(1 - 0.08 * k, 1 - (1 - y) * k, 1 - 0.08 * k);
   }
   function swing(c, dt, t) {
     const jump = c.fresh || c.at0.distanceToSquared(c.root.position) > 9; if (jump) c.at0.copy(c.root.position);

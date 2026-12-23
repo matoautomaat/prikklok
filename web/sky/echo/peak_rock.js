@@ -21,7 +21,7 @@ void main() {
   vec3 N = normalize(vN), E = normalize(cameraPosition - vW); vec3 a = abs(N), w = a * a * a; w /= w.x + w.y + w.z; float kind = vL.a;
   if (kind > 0.9) { // it gives light itself: crystal and mushroom
     float g = vL.g / (vL.g + vL.b + 0.001), rim = 1.0 - max(dot(N, E), 0.0), q = 0.80 + 0.20 * sin(skTime * 0.9 + vW.x * 0.6 + vW.z * 0.4); vec3 c = mix(uLive, uCold, g);
-    if (abs(g - 0.5) < 0.12) c = vec3(1.5, 0.44, 0.14); c = c * (0.18 + 0.72 * vL.r * vL.r + 0.50 * rim * rim) * q * uPulse; c += vec3(0.75, 0.85, 1.0) * pow(max(dot(reflect(-E, N), normalize(vec3(0.3, 0.9, 0.2))), 0.0), 14.0) * 0.28;
+    if (abs(g - 0.5) < 0.12) c = vec3(1.5, 0.44, 0.14); c = c * (0.10 + 0.52 * vL.r * vL.r * vL.r + 0.55 * rim * rim) * q * uPulse; c += vec3(0.75, 0.85, 1.0) * pow(max(dot(reflect(-E, N), normalize(vec3(0.3, 0.9, 0.2))), 0.0), 14.0) * 0.28;
     gl_FragColor = vec4(skFog(c, vW), 1.0);
   } else {
     // paint: blocks on what stands, worn stone on what lies
