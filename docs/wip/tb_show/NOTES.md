@@ -22,9 +22,21 @@ see at the bottom
 8. `beasts.update(dt * (parts.duel?.on ? parts.duel.pace : 1), ...)`.
 9. `if (parts.arena?.waits || parts.duel?.waits) sign();`
 10. `now_()`, last line: at the camp `store.do('rest')` + `say.rested` when somebody is worn.
+11. `around()`, first line: `if (parts.duel?.on) return;` (the beaten one is in `gone` at once, but still sits there for your lantern).
 Texts: `duel.*`, `do.fight`, `say.tired`, `say.rested` in texts.js; sky.css: block "the turn-based fight".
 - 04:13 Repaired after the evening films: lens under a hill (hill() in duel.js: place chosen without land in the way, and the eye never lower than the grass); bars showed the state after the first blow already (`shown`: who comes in looks as you last saw it); other companions sat in front of the lens (pack.js `watch` asks `nav.song.good`, set by the fight); whole hero in the picture; line of the trainer goes when you choose; long names in the party tray.
 - Measured on the lake (medium, 390x844): 94 calls walking, 97 choosing, at most 112 in a fight.
 - Second browser: `CDP=9392 node live2.cjs "hour=0.79" &` = evening, also hands out `__fight` (the button's own function) for trainers; films with `CDP=9392 bash many.sh s6.js`.
 - 04:18 `node sites.mjs` tells in plain node, for all 42 homes from three sides, how good the place of the fight is and whether both animals are seen: 126 places, 2 mediocre (falls5), nowhere one of the two hidden. Third browser: `CDP=9393 LG=zh DPR=2 node live2.cjs "hour=0.33"`; s11.js = one whole real fight (own store, own rules) from the button to the end.
 - pack.js `watch`: one line changed (`nav.song.good`), befriend keeps its old distance.
+
+Outside main.js, small changes in shared files: `echo/pack.js` (`watch`), `echo/wild.js` (others trot off when a fight begins within `nav.song.r`).
+
+## 04:28 state
+Done and seen on the screen: one whole real fight with the real store from the button to a new friend (s13.js, s14.js: sheet_w1, sheet_x1); change, lantern fails and works, leaving, losing, trainer, one throw after winning, camp rest (s15.js). Day and evening; meadow, grove, falls, ember, crags, moon; nl and zh; one run at factor 2.
+Open:
+- Trainers have no place and no body in the world: `fight({ trainer, x, y, z })` works, nothing offers it.
+- falls5 is the only home where the place of the fight is mediocre.
+- Not measured on a real phone. The found-lantern line (request 4 of RULES) is not made.
+- Landscape and `reduced motion` of the new parts (offer, line of the trainer) not looked at.
+To go on: `bash serve.sh &`, `CDP=9394 node live2.cjs "hour=0.36" &`, wait for live9394.ok, `CDP=9394 bash many.sh s13.js`.
