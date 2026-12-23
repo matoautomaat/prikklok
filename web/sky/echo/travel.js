@@ -29,8 +29,8 @@ const say = (k, lang) => WORDS[k]?.[lang === 'zh' ? 1 : 0] || '';
 
 // everything of a land that comes over the line, before anything here is taken down. Fails: we stay
 export async function fetchLand(key, look) {
-  if (key === 'isles') return import('../places/isles.js'); // its course is not made here: that is a picture of 100 ms in the middle of the flight
-  const [m, q] = await Promise.all([openPlace(placeOf(key)), import('../look.js')]); await Promise.all([q.loadPack(m.PACK || key), import(`./${key}.js`).catch(() => { const C = m.makeCourse({ level: 2 }); return C.live && import('.' + C.live[0].slice(6)); })]); return m;
+  if (key === 'isles') return (await Promise.all([import('../places/isles.js'), import('../look.js').then(q => q.loadPack('home'))]))[0]; // its course is not made here: that is a picture of 100 ms in the middle of the flight
+  const [m, q] = await Promise.all([openPlace(placeOf(key)), import('../look.js')]); await Promise.all([q.loadPack(m.PACK === 'isles' ? key : m.PACK || key), import(`./${key}.js`).catch(() => { const C = m.makeCourse({ level: 2 }); return C.live && import('.' + C.live[0].slice(6)); })]); return m;
 }
 
 // ------------------------------------------------------------ the veil: clouds over the whole screen, moved by the browser alone, so it goes on while the game is built

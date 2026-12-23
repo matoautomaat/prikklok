@@ -52,7 +52,7 @@ const LAMPS = { paper: ['#ffe9bd', '#c4553c', '#ffcf7a'], jade: ['#bff0d2', '#2f
 export function createDuel(o) {
   const { w, C = null, beasts, t, p = null, X = null, faces = null, root = null, me = p } = o, scene = w.scene, look = w.look, view = o.cam || w.cam || null;
   const P = paintOf(scene, look), D = P.dots, K = P.strokes, signs = createSigns({ w, P }), say = (n, q) => o.audio?.play?.(n, q), pack = () => o.pack?.() || null;
-  let on = false, phase = '', F = null, T = 0, run = 0, queue = [], tweens = [], list = [], site = null, done = null, answer = null, hud = null, fast = false, still = 0, slow = 1, speed = 1, lamp = null, bag = null;
+  let on = false, phase = '', F = null, T = 0, run = 0, queue = [], tweens = [], list = [], site = null, done = null, answer = null, hud = null, fast = false, still = 0, slow = 1, speed = 1, tempo = 1, lamp = null, bag = null;
 
   // ------------------------------------------------------------ time: one clock, so it can stop at a blow, slow down and go faster
   const later = (sec, fn) => { queue.push({ at: T + sec, fn, run }); }, tween = (sec, fn, end) => { tweens.push({ at: T, sec: Math.max(0.001, sec), fn, end, run }); }, wait = sec => new Promise(r => later(sec, r));
@@ -343,7 +343,7 @@ export function createDuel(o) {
     await wait(0.45); if (!on) return; if (front(1)) greet(front(1)); await wait(0.25); if (front(0) && on) greet(front(0)); if (!on) return;
     if (answer1) { const q = await answer1; if (!on) return; if (q.e) { finish(null); return; } known(q.v); } // no: meet() says why
     for (const a of list) hud?.life(a); if (kit) await Promise.race([kit, new Promise(r => setTimeout(r, 5000))]); if (!on) return; hud?.start(F); const b = front(1);
-    if (b?.giant) { roar(b, FAMILIES[b.f.family].color); await wait(1.4); } await wait(Math.max(0.05, (told1?.before ? 1.9 : 1.2) - T)); if (!on) return; phase = 'show';
+    if (b?.giant) { roar(b, FAMILIES[b.f.family].color); await wait(1.4); } await wait(Math.max(0.05, (told1?.before ? 1.9 : 1.05) - T)); if (!on) return; phase = 'show';
   }
   function known(v) { // the answer of the server: the same creatures nearly always, now with the numbers that count
     Object.assign(Q, v); bag = Q.bag ? { ...Q.bag } : null; F = createField({ seed: Q.seed, mine: Q.mine, theirs: Q.theirs, kind: Q.kind, skill: Q.skill, catching: Q.catching }); remember();
@@ -380,7 +380,7 @@ export function createDuel(o) {
   const show = createGiantShow({ scene, beasts, S, hud: () => hud, t }), fx = createFx({ P, S, signs }), swift = () => (o.save?.settings?.swift ? SWIFT : 1); let Q = {}; // Q: what this fight was asked with
   // real: the server is still thinking about it and the rest is a good guess: a promise of { seed, mine, theirs, kind, skill, catching, bag, odds, settle, again }
   async function play({ foe = null, at = null, says = null, real = null, ...asked }) {
-    if (on) stop(); const my = ++run; on = true; phase = 'load'; T = 0; queue = []; tweens = []; still = 0; slow = speed = 1; fast = false; list = []; site = null; Q = { seed: 1, kind: 'wild', skill: undefined, catching: null, bag: null, odds: null, settle: null, again: null, ...asked }; bag = Q.bag ? { ...Q.bag } : null; bump = bumpV = 0; const end = new Promise(r => { done = r; }), answer1 = real && real.then(v => ({ v }), e => ({ e }));
+    if (on) stop(); const my = ++run; on = true; phase = 'load'; T = 0; queue = []; tweens = []; still = 0; slow = speed = tempo = 1; fast = false; list = []; site = null; Q = { seed: 1, kind: 'wild', skill: undefined, catching: null, bag: null, odds: null, settle: null, again: null, ...asked }; bag = Q.bag ? { ...Q.bag } : null; bump = bumpV = 0; const end = new Promise(r => { done = r; }), answer1 = real && real.then(v => ({ v }), e => ({ e }));
     say('gong', { vol: 0.3 }); if (foe?.B && !foe.B.standIn && [foe.x, foe.y, foe.z].every(Number.isFinite)) { try { foe.B.do?.('hop'); if (me) foe.B.lookAt?.(me.x, me.y + 1.2, me.z); } catch { /* it looks up later then */ } P.dot(D.wave, foe.x, foe.y + 0.06, foe.z, 0, 0, 0, 1.6, 0, '#fff3d2'); P.dot(D.pool, foe.x, foe.y + 0.06, foe.z, 0, 0, 0, 1.4, 0, '#ffe39a'); } // the tap is answered in the same picture
     F = createField({ seed: Q.seed, mine: Q.mine, theirs: Q.theirs, kind: Q.kind, skill: Q.skill, catching: Q.catching }); const f = [0, 1].map(s => F.sides[s][F.front[s]]);
     const kit = Promise.all(f.map(q => Promise.resolve(GIANT[q.species] ? show.load(q) : beasts.ready?.(q.species) ? null : beasts.load?.(q.species)).catch(() => {}))); // an animal comes in by itself when it is there; only a giant is waited for
@@ -394,7 +394,7 @@ export function createDuel(o) {
       for (const a of list) { const z = a.B.root.position; if (a.own || !a.side && (Math.abs(z.y - site.y) > 1.6 || Math.hypot(z.x - site.x, z.z - site.z) > 16)) { /* a friend still on another floor comes at once */ const b = bench(a.side); a.x = a.side ? a.hx : b[0]; a.z = a.side ? a.hz : b[1]; a.y = ground(a.x, a.z, site.y); a.yaw = Math.atan2(a.hx - a.x, a.hz - a.z) || 0; a.fresh = true; } else { a.x = z.x; a.y = z.y; a.z = z.z; a.yaw = a.B.root.rotation?.y || 0; } a.want = a.yaw; }
       const nav = pack()?.nav; if (nav) nav.song = { x: site.x, y: site.y, z: site.z, r: site.gap / 2 + 3.6, good: (x, z) => ((x - A.hx) * site.vx + (z - A.hz) * site.vz) * SIDE < -pr - 0.45 && Math.hypot(x - site.x, z - site.z) > 2 }; /* your other friends watch from beside you, not in front of the lens */ if (X) X.look = [site.x, site.y + 0.6, site.z]; signs.ready(list.flatMap(a => a.f.moves.map(m => m.id))); Object.assign(L0, { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, see: 1, seeT: 0, open: 1, lift: 0, room: 1, first: true, there: false, own: false, fx: site.x, fy: site.y + 0.6, fz: site.z, fd: 7 }); level(); shot(null);
       hud = globalThis.document && root ? createDuelUi({ root, t, faces, camera: w.camera, say, pick, odds: k => Q.odds?.(k, F), save: o.save || null }) : null; ears(true);
-      await intro(says, answer1, kit); if (!on || my !== run) return; speed = swift(); if (!await tell(F.opening || [])) return;
+      await intro(says, answer1, kit); if (!on || my !== run) return; tempo = [1, 1.6, 2, 2.4][Math.min(3, (F.opening || []).filter(e => e.k === 'move').length)]; /* the other one is first: that goes by quickly, you came to choose */ if (!await tell(F.opening || [])) return; tempo = 1;
       while (!F.done) {
         phase = 'ask'; speed = 1; fast = false; shot(null); if (F.need === 'change' && front(0) && !front(0).out) tire(front(0)); hud?.ask(F, bag); const c = await new Promise(r => { answer = r; }); if (!on || my !== run) return; phase = 'show'; speed = swift(); const l = F.act(c); if (!l) { hud?.no(); continue; } hud?.rest(); if (!await tell(l)) return;
       }
@@ -429,7 +429,7 @@ export function createDuel(o) {
   let tap = null; const down = e => { tap = e.target?.closest?.('button') ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp }; }, up = e => { if (tap && (phase === 'show' || phase === 'intro') && e.timeStamp - tap.t < 260 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 9) { fast = true; speed = FAST * (swift() > 1 ? 1.4 : 1); } tap = null; };
   const ears = v => { const n = v ? 'addEventListener' : 'removeEventListener'; root?.[n]?.('pointerdown', down, true); root?.[n]?.('pointerup', up, true); };
   function update(dt, t0, L) {
-    if (!on) return; if (phase === 'load' || !site) { P.update(Math.min(0.1, dt)); return; } dt = Math.min(0.25, dt); if (phase === 'show' && !fast) speed = swift(); /* the small button works at once */ let d = dt * speed * slow; if (still > 0) { const s = Math.min(still, dt); still -= s; d *= 1 - 0.95 * s / dt; } duel.pace = dt > 0 ? d / dt : 1;
+    if (!on) return; if (phase === 'load' || !site) { P.update(Math.min(0.1, dt)); return; } dt = Math.min(0.25, dt); if (phase === 'show' && !fast) speed = swift() * tempo; /* the small button works at once */ let d = dt * speed * slow; if (still > 0) { const s = Math.min(still, dt); still -= s; d *= 1 - 0.95 * s / dt; } duel.pace = dt > 0 ? d / dt : 1;
     const n = Math.max(1, Math.ceil(d / 0.05)); for (let i = 0; i < n && on; i++) { const q = d / n; T += q; clock(); if (!on) return; poseAll(q, dt / n); signs.update(T, q); fx.update(q); }
     if (p && phase !== 'intro' && Math.hypot(p.vx || 0, p.vz || 0) < 0.4) p.yaw = wrap(p.yaw + wrap(Math.atan2(site.x - p.x, site.z - p.z) - p.yaw) * (1 - Math.exp(-5 * dt)));
     show.update(d, front(0), list); P.update(d); camera(dt, L); if (on) hud?.update(dt, list);
