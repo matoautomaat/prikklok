@@ -138,7 +138,7 @@ const S = {
   'duel.letgo': ['Laat maar gaan', '让它回家吧'],
   'duel.open': ['Nu open', '露出破绽'],
   'duel.broken': ['Gestopt', '打断了'],
-  'duel.carried': ['Je staat weer buiten. Niets is weg.', '你已回到外面，什么都没少。'],
+  'duel.carried': ['Je bent weer veilig. Niets is weg.', '你已回到安全的地方，什么都没少。'],
   'duel.learns': ['{name} kent nu {move}', '{name}学会了{move}'],
   'say.need3': ['Hiervoor heb je drie vrienden nodig', '需要三位伙伴'],
   'say.noFood': ['Je dumplings zijn op', '饺子用完了'],
