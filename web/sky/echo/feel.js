@@ -8,6 +8,18 @@
 // people.js reads X.feel: now goes before the face that belongs to a movement, mood after it, at is where you look.
 import { createThroat } from './voices.js';
 
+// what is worth a look, from the parts of the game: animals (yours and wild ones), people, a lucky cat, the giants. me: who looks; what is far away is left out
+//   nearby(parts, me, l, more)   more: things with { x, y, z, k } of your own (a part may offer `sights(l)` itself)
+export function nearby(P, me, l, more = []) {
+  const put = (k, x, y, z, like = false, wow = false) => { if (Math.abs(x - me.x) < SEE && Math.abs(z - me.z) < SEE) l.push({ k, x, y, z, like, wow, d: 0 }); }, beast = (k, o, like, wow) => { const b = o?.b; if (b && o.B && !o.taken) put(k, b.x, b.y + (b.h || 0.6) * 0.75, b.z, like, wow); };
+  for (const o of P.pack?.list || []) beast('p' + o.id, o, true); for (const o of P.home?.list || []) beast('h' + o.id, o, true);
+  for (const [id, o] of P.wild?.list || []) if (!o.bye) beast('w' + id, o, !!o.glad, !!o.wild?.elder || o.wild?.stage > 1);
+  for (const q of P.village?.folk || []) if (q.P?.on && !q.out) put('v' + q.i, q.P.x, q.P.y + 1.36 * (q.P.size || 1), q.P.z, true);
+  const R = P.resto, at = R?.at; if (at) (R.crowd?.folk?.() || []).forEach((o, i) => { if (!o.off) put('r' + i, at.x + o.x, at.y + o.y + (o.h || 1.6) * 0.86, at.z + o.z, true); });
+  for (const c of P.finds?.cats || []) if (c.vis > 0 && !c.took) put('c' + c.id, c.x, c.y + 0.3, c.z, false, true);
+  for (const k of ['trials', 'temples', 'friends', 'turtles']) P[k]?.sights?.(l); for (const q of more) put(q.k, q.x, q.y, q.z, q.like, q.wow); return l;
+}
+
 const HARD = 14.5, SEE = 7, { hypot, atan2, abs, min, PI } = Math, wrap = a => { while (a > PI) a -= PI * 2; while (a < -PI) a += PI * 2; return a; };
 const GLAD = { lantern: 1.4, gem: 1.6, check: 1.2, find: 1 };
 export const DROWSY = { day: 32, night: 15, yawn: 11, again: 48 }; // seconds without doing anything: heavy eyes, then a yawn, and the next one
