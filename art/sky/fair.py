@@ -354,7 +354,7 @@ def fair_tower(p):
         c = i * PI / 2                                                             # the rails of the cabins
         for q in (-.35, .35): x0, z0 = .92 * s_(c) + q * c_(c), .92 * c_(c) - q * s_(c); p.tube([(x0, .4, z0), (x0, H - 1, z0)], .05, 'bronze', 5)
     for k in range(5): p.lathe([(1.12, 3.4 + k * 5.0), (1.26, 3.3 + k * 5.0), (1.26, 3.0 + k * 5.0), (1.12, 2.9 + k * 5.0)], 4, 'lacgold', b=0, ph=PI / 4)
-    tent(p, [(2.45, H - .1), (1.7, H + .5), (.75, H + 1.25), (.1, H + 2.4)], 12, (NAVY, CREAM), drop=.4, wave=.06); bulbs(p, ring(2.5, 18, H - .1), .11); knob(p, 0, H + 2.35, 0, .2, 'gold', 10); star(p, 0, H + 2.95, 0, .74, WARM, 5, .16); star(p, 0, H + 2.95, .001, .46, WHITE, 5, .2)      # nothing may be higher than 32 m: the pack counts no further
+    tent(p, [(2.45, H - .1), (1.7, H + .5), (.75, H + 1.25), (.1, H + 2.0)], 12, (NAVY, CREAM), drop=.4, wave=.06); bulbs(p, ring(2.5, 18, H - .1), .11); knob(p, 0, H + 1.95, 0, .16, 'gold', 10); star(p, 0, H + 2.4, 0, .58, WARM, 5, .16); star(p, 0, H + 2.4, .001, .36, WHITE, 5, .2)      # nothing may be higher than 31.2 m: the pack counts no further
 @piece(MOVE)
 def fair_cabin(p):
     p.box((0, -.10, .02), (2.2, .16, .62), 'lacquer', b=.03, grain=0); p.box((0, .46, -.40), (2.3, 1.25, .12), 'lacquer', b=.03, grain=0)

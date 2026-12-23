@@ -28,3 +28,4 @@ castle-fair, isles-haunt, haunt-isles, isles-castle, fair-castle, castle-isles (
 - fair.webp / fair_s.webp do not exist: two 404 at every visit to the fair (pieces.add asks for a picture of each pack)
 - fair at the arrival spot 217k triangles (limit 200k): maker FAIR
 - the home world without a first friend: no button at the boat there; 'turn your phone' at every opening in portrait (old rule of the game)
+09:58 both failures seen: castle.pack never comes = boat back, small message; a land that cannot be built = home again where you flew from. b_*.png was overwritten by the failure run. Nothing of TRAVEL left in the queue; server on 8461 stopped
