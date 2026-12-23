@@ -20,7 +20,7 @@ const LIE = 7.6, SEAT = [0, -0.02, 0.9], TRIP = 4.2, COME = 5.2; // where the bo
 // who hangs where in the sky, seen from the jetty (turn, height, how far): from every land the same round, so each has its own fixed neighbours
 const SLOTS = [{ a: 0.36, h: 66, d: 620 }, { a: 0.17, h: 132, d: 700, in: true }, { a: -0.42, h: 48, d: 680 }, { a: -2.2, h: 100, d: 660 }, { a: 1.5, h: 84, d: 690 }]; // two beside the sail when you look out over the rim, one high above the land in the very first view (in: counted from where you look when you start)
 export const FAN = (here, all = LANDS) => { const i = Math.max(0, all.indexOf(here)); return all.map((_, k) => all[(i + k) % all.length]).slice(1).map((key, k) => ({ key, ...SLOTS[k % SLOTS.length] })); };
-const WORDS = { board: ['Meevaren', '乘船'], where: ['Waarheen?', '去哪里？'], here: ['Je bent hier', '你在这里'], wind: ['Te veel wind. Straks lukt het weer', '风太大了，等会儿再试'], hint: ['Hier ligt een bootje. Ermee vlieg je naar andere schildpadden', '这里有艘小船，可以飞去别的灵龟'], ...Object.fromEntries(Object.entries(HERD).map(([k, h]) => [k, h.name])) };
+const WORDS = { board: ['Meevaren', '乘船'], where: ['Waarheen?', '去哪里？'], here: ['Je bent hier', '你在这里'], wind: ['Te veel wind. Straks lukt het weer', '风太大了，等会儿再试'], friend: ['Kies eerst een vriend. Dan vaart het bootje', '先选一个朋友，小船才会出发'], hint: ['Hier ligt een bootje. Ermee vlieg je naar andere schildpadden', '这里有艘小船，可以飞去别的灵龟'], ...Object.fromEntries(Object.entries(HERD).map(([k, h]) => [k, h.name])) };
 const say = (k, lang) => WORDS[k]?.[lang === 'zh' ? 1 : 0] || '';
 
 // everything of a land that comes over the line, before anything here is taken down. Fails: we stay
@@ -132,7 +132,7 @@ export async function createTravel(o) {
       } finally { off(); }
     }, 30).finally(() => { if (gone) return; dropVeil(400); rider = null; trip = null; wind = 0; spin = 1; setTimeout(() => { if (!gone && !trip) stay?.(); }, 900); /* from now on you live here, also when the phone puts the game away */ });
   }
-  let spin = 0, sound = null, hint = here === 'isles' && !from && !back && save.told && !save.told('boat') ? 6 : 0; if (from && !veil) spin = 0;
+  let spin = 0, sound = null, hint = here === 'isles' && !from && !back && save.told && !save.told('boat') ? 6 : 0, first = here === 'isles'; if (from && !veil) spin = 0;
   if (back) { dropVeil(900); setTimeout(() => { if (!gone) ui.say(say('wind', lang), { icon: 'breeze' }); }, 1200); }
   import('./lands_sound.js').then(m => { if (!gone) sound = m.createLandSound(() => o.audio, { key: here, C, me }); }).catch(() => {});
 
@@ -144,7 +144,8 @@ export async function createTravel(o) {
       if (rider) { me.x = rider.x; me.y = rider.y; me.z = rider.z; X.x = rider.x; X.y = rider.y; X.z = rider.z; X.yaw = me.yaw = rider.yaw; }
       for (const q of far) { const k = q.close ?? 1; q.group.position.set(camera.position.x * 0.8 + q.off[0] * k, mix(q.off[1], camera.position.y + q.slot.d * k * 0.2, q.low || 0), camera.position.z * 0.8 + q.off[2] * k); } hazed.value.value.set(260, mist, -500, -1200);
       if (!trip && !map) { const d = Math.hypot(me.x - (J.x + sx * 4.2), me.z - (J.z + sz * 4.2)); near = d < 3.4 && Math.abs(me.y - J.y) < 1.6 ? { id: 'boat', d: Math.max(0.3, d * 0.5), icon: 'glide', label: say('board', lang), x: berth.x, z: berth.z, use: choose } : null; } else near = null; if (map && Math.hypot(p.vx, p.vz) > 2.5) map.shut();
-      if (hint && !trip && (hint -= dt) < 0) { hint = 1; const d = Math.hypot(me.x - J.x, me.z - J.z); if (d < 24) { hint = 0; save.tell?.('boat'); ui.say(say('hint', lang), { icon: 'glide', ms: 4200 }); } } // once, the first time you come near
+      if (first && !trip && o.store?.state?.started === false && Math.hypot(me.x - J.x, me.z - J.z) < 5) { first = false; ui.say(say('friend', lang), { icon: 'friend', ms: 4200 }); } // no friend yet, so no button yet: say why
+      if (hint && !trip && o.store?.state?.started !== false && (hint -= dt) < 0) { hint = 1; const d = Math.hypot(me.x - J.x, me.z - J.z); if (d < 24) { hint = 0; save.tell?.('boat'); ui.say(say('hint', lang), { icon: 'glide', ms: 4200 }); } } // once, the first time you come near
       sound?.update?.(dt, { me, wind, real });
     },
     dispose() { gone = true; for (const f of clean) f(); map?.el.remove(); sound?.dispose?.(); T.dispose(); },
