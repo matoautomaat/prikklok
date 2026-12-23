@@ -17,9 +17,10 @@ function clean(raw) {
   return {
     v: 2,
     look: { who: one(l.who, ['lan', 'bo', 'xin', 'asami', 'masker']), palette: Math.round(num(l.palette, 0, 7, 0)), umbrella: Math.round(num(l.umbrella, 0, 11, 0)), ...Object.fromEntries(SLOTS.map(k => [k, WEAR_ID[l[k]]?.slot === k ? l[k] : ''])) },
-    settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), sens: num(s.sens, 0.4, 2, 1) },
+    settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), together: bool(s.together, false), sens: num(s.sens, 0.4, 2, 1) },
     known: Object.fromEntries(MOVES.map(m => [m, Math.round(num(k[m], 0, 9, 0))])),
     areas: names(r.areas), told: toldOf(r.told), // places you have been, things the guide already said
+    best: Object.fromEntries(Object.entries(obj(r.best)).filter(([k, s]) => /^[a-z_]{1,24}$/.test(k) && Number.isFinite(s) && s >= 1 && s < 36000).slice(0, 20)), // your best time of a race, in seconds (echo/race.js)
     dex: marks(r.dex), // what the monster book has shown you already
     at: [a.x, a.y, a.z, a.yaw].every(Number.isFinite) && typeof a.place === 'string' ? { place: a.place, x: a.x, y: a.y, z: a.z, yaw: a.yaw, t: num(a.t, 0, 1e15, 0) } : null,
   };
@@ -39,6 +40,7 @@ export function createProfile(who = 'me', store = globalThis.localStorage) {
     knows: m => d.known[m] || 0,
     learn(m) { if (d.known[m] < 9) { d.known[m]++; if (d.known[m] < 4) save(); } },
     forget() { for (const m of MOVES) d.known[m] = 0; d.told.length = 0; save(); },
+    best: k => d.best[k] ?? null, beat(k, s) { if (!(s >= 1 && s < 36000) || d.best[k] <= s) return false; d.best[k] = s; save(); return true; },
     get dex() { return d.dex; }, setDex(o) { d.dex = marks(o); save(); },
     visit: k => add(d.areas, k), told: k => d.told.includes(k), tell: k => add(d.told, k),
     stand(place, p, t) { d.at = { place, x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, z: Math.round(p.z * 100) / 100, yaw: Math.round(p.yaw * 100) / 100, t }; save(); }, // where you go on after a reload

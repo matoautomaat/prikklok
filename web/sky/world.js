@@ -88,7 +88,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
     if (playing) { V.set(now.x, now.y + 0.9, now.z); const d = V.distanceTo(e); V.project(camera); const s = renderer.getDrawingBufferSize(size), px = s.y / (2 * Math.tan(camera.fov * Math.PI / 360) * d); hole.value.set((V.x * 0.5 + 0.5) * s.x, (V.y * 0.5 + 0.5) * s.y, wide > 0.03 ? px * 2.1 * wide : 0.01, d - 0.7); const m = camera.matrixWorld.elements, half = s.y / 2; floorOf.value.set(e.y - now.y - 0.25, m[5] * Math.tan(camera.fov * Math.PI / 360) / half, -m[9], half); } else hole.value.w = 0;
     if (veil > 0.9 && !CULL.every) { camera.getWorldDirection(V); FR.planes[4].normal.copy(V).negate(); FR.planes[4].constant = V.dot(e) + 58; } // through a window you see the garden and the sky, not the isles far behind the hedge
     H?.cull(CULL); nature.cull?.(FR.planes, CULL.every); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
-    for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); people.detail(c, d > (name === 'high' ? 30 : 16)); }
+    for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); people.detail(c, d > (c.lightAt || (name === 'high' ? 30 : 16))); }
   }
   const size = new THREE.Vector2();
 
@@ -254,7 +254,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
       put(f, lerp(s.px, s.cx, a), y, lerp(s.pz, s.cz, a), lerp(s.pyaw, s.cyaw, a), k, ky);
     }
     for (const { P, i, d } of S.turn) { // wheels, drums, things on a chain
-      if (Math.abs(d.z - now.z) > 160 || Math.abs(d.x - now.x) > 160) continue; const q = d.turn || d.swing, v = d.turn ? (q.ph || 0) + q.w * t : q.amp * Math.sin(q.w * t + (q.ph || 0));
+      if (Math.abs(d.z - now.z) > 160 || Math.abs(d.x - now.x) > 160) continue; const q = d.turn || d.swing, v = q.ang ? q.ang(t) : d.turn ? (q.ph || 0) + q.w * t : q.amp * Math.sin(q.w * t + (q.ph || 0));
       P.set(i, matrix(d.x, d.y, d.z, (d.yaw || 0) + (q.axis === 'y' ? v : 0), d.sx ?? d.s, d.sy ?? d.s, d.sz ?? d.s, (d.rx || 0) + (q.axis === 'x' ? v : 0), (d.rz || 0) + (q.axis === 'z' ? v : 0)));
     }
     if (S.ropes) for (let i = 0; i < C.vines.length; i++) { const v = C.vines[i]; if (Math.abs(v.z - now.z) < 70 && Math.abs(v.x - now.x) < 90) S.ropes.set(i, matrix(v.x, v.y, v.z, 0, 1, v.L / 6, 1, v.ang(t))); }

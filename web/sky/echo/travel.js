@@ -10,6 +10,7 @@
 // 3. There the boat comes in and you step out. A tap: straight on, as soon as the other side is ready.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createTurtles } from './turtles.js';
+import { createHomeShell } from './homeshell.js';
 import { HERD } from '../places/turtle.js';
 import { LANDS, openPlace, placeOf } from '../courses.js';
 
@@ -62,12 +63,18 @@ export function openVeil(root, key, lang, onTap) {
 }
 export function dropVeil(ms = 900) { const v = veil; if (!v) return; veil = null; clearTimeout(v.guard); v.el.style.pointerEvents = 'none'; const bare = () => { if (!veil) v.el.parentNode?.classList.remove('sky-away'); v.el.remove(); }; if (!ms) { bare(); return; } v.el.style.transitionDuration = ms + 'ms'; v.el.classList.remove('on'); setTimeout(bare, ms + 60); }
 
+// what you feel of the boat when it lies at the jetty J (the shape: art/sky/turtle.py boat): floor, stern to step over with a step inside, bow, two sides, the mast, the post of the lamp. m: metres out along the jetty
+export const DECK = J => { const s = Math.sin(J.yaw), c = Math.cos(J.yaw), at = (kind, m, o, top, q) => ({ kind, x: J.x + s * m + c * o, y: J.y + top, z: J.z + c * m - s * o, yaw: J.yaw, look: 'none', ...q });
+  return [at('box', LIE, 0, -0.52, { hx: 0.95, hz: 2.3, h: 0.5 }), at('box', LIE - 2.3, 0, 0.26, { hx: 0.8, hz: 0.42, h: 1 }), at('box', LIE - 1.65, 0, -0.13, { hx: 0.8, hz: 0.24, h: 0.6 }), at('box', LIE + 2.45, 0, 0.42, { hx: 0.75, hz: 0.5, h: 1.2 }), ...[-1, 1].map(q => at('box', LIE + 0.1, q * 1.03, 0.1, { hx: 0.12, hz: 1.9, h: 0.9 })), at('cyl', LIE - 0.1, 0, 2.4, { r: 0.12, h: 3 }), at('cyl', LIE - 2.6, 0, 1.6, { r: 0.08, h: 1.8 })]; };
+
 // ------------------------------------------------------------ the part itself
 export async function createTravel(o) {
   const { C, w, me, ui, look, pieces, root, t, lang, X, p, here, from, back, go, show, set, stay, save } = o, scene = w.scene, camera = w.camera, stage = root.parentElement || root, J = C.jetty || HOME, sx = Math.sin(J.yaw), sz = Math.cos(J.yaw);
   const T = await createTurtles({ look, pieces }), own = C.turtle ? T.near(C.turtle, J) : null, dock = T.jetty(), boat = T.boat(), far = [], clean = []; let gone = false, rider = null, trip = null, map = null, near = null, tap = null, now = 0, wind = 0;
+  let shell = null; if (here === 'isles') createHomeShell({ T, look, pieces, at: 0 }).then(H => { if (gone) H.dispose(); else { shell = T.add(H); scene.add(H.group); } }).catch(e => console.warn('sky: without the turtle under the isles', e?.message)); // the one under the home world: it comes up out of the clouds when all else is there, and nothing waits for it
   if (own) scene.add(own.group); dock.group.position.set(J.x, J.y, J.z); dock.group.rotation.y = J.yaw; scene.add(dock.group);
   const berth = { x: J.x + sx * LIE, y: J.y - 0.5, z: J.z + sz * LIE, yaw: J.yaw + Math.PI }, B = { ...berth, tilt: 0, bank: 0 }; scene.add(boat.group); // yaw: the bow is at -z
+  const deck = DECK(J).map(q => C.more?.(q)), aboard = () => !!p.ground && deck.includes(p.ground); clean.push(() => deck.forEach(q => q?.away?.())); let on = 0; // the boat is a real boat: you step over the stern and stand in it
   { const s = [['box', 2.2, 1.55, 2.9]].map(([, m, hx, hz]) => C.more?.({ kind: 'box', x: J.x + sx * m, y: J.y, z: J.z + sz * m, hx, hz, h: 0.3, yaw: J.yaw, look: 'none' })); clean.push(() => s.forEach(q => q?.away?.())); }
   // the others in the sky: they stay as far as they are, whichever way you walk, and have a haze of their own
   const hazed = { id: 1, value: { value: new THREE.Vector4(40, 2600, -400, -900) } }, seat = new THREE.Vector3();
@@ -123,13 +130,13 @@ export async function createTravel(o) {
   import('./lands_sound.js').then(m => { if (!gone) sound = m.createLandSound(() => o.audio, { key: here, C, me }); }).catch(() => {});
 
   return {
-    get near() { return near; }, get sound() { return sound; }, get busy() { return !!trip; }, get turtle() { return own; }, far, boat, dock, fly, land, choose, home,
+    get near() { return near; }, get sound() { return sound; }, get busy() { return !!trip; }, get turtle() { return own; }, get shell() { return shell; }, far, boat, dock, fly, land, choose, home,
     update(dt, real) {
       now = real; const f = look.U?.fogN?.value; T.update(dt, real, me); trip?.step?.(dt); if (spin > 0) { spin = Math.max(0, spin - dt / 2.4); const k = 1 - soft(spin); B.yaw = berth.yaw - Math.PI * (1 - k) * 0 ; Object.assign(B, { x: berth.x, y: berth.y, z: berth.z, tilt: 0, bank: 0, yaw: berth.yaw + Math.PI * (1 - k) }); } put();
       if (rider) { me.x = rider.x; me.y = rider.y; me.z = rider.z; X.x = rider.x; X.y = rider.y; X.z = rider.z; X.yaw = me.yaw = rider.yaw; }
       for (const q of far) { const k = q.close ?? 1; q.group.position.set(camera.position.x * 0.8 + q.off[0] * k, mix(q.off[1], camera.position.y + q.slot.d * k * 0.2, q.low || 0), camera.position.z * 0.8 + q.off[2] * k); } hazed.value.value.set(260, mist, -500, -1200);
-      { const c = camera.position, dx = me.x - c.x, dz = me.z - c.z, l = Math.hypot(dx, dz) || 1, bx = berth.x - c.x, bz = berth.z - c.z, k = (bx * dx + bz * dz) / (l * l), r = boat.group.visible ? 0 : 0.4; boat.group.visible = !!trip || !!rider || !(Math.hypot(bx, bz) < 4.4 + r || (k > 0 && k < 0.9 && Math.abs(bx * dz - bz * dx) / l < 2.6 + r)); } // with your back to it the lens hangs in its paper sail: then it is not drawn, so you see yourself
-      if (!trip && !map) { const d = Math.hypot(me.x - (J.x + sx * 4.2), me.z - (J.z + sz * 4.2)); near = d < 3.4 && Math.abs(me.y - J.y) < 1.6 ? { id: 'boat', d: Math.max(0.3, d * 0.5), icon: 'glide', label: say('board', lang), x: berth.x, z: berth.z, use: choose } : null; } else near = null; if (map && Math.hypot(p.vx, p.vz) > 2.5) map.shut();
+      { const c = camera.position, dx = me.x - c.x, dz = me.z - c.z, l = Math.hypot(dx, dz) || 1, bx = berth.x - c.x, bz = berth.z - c.z, k = (bx * dx + bz * dz) / (l * l), r = boat.group.visible ? 0 : 0.4; on = mix(on, aboard() ? 1 : 0, 1 - Math.exp(-dt * 6)); boat.calm = on; const over = Math.hypot(bx, bz) < 5.6; for (const m of boat.hull.children) if (m.name === 'paper') m.visible = !(on > 0.4 && over); boat.group.visible = !!trip || !!rider || on > 0.05 || !(Math.hypot(bx, bz) < 4.4 + r || (k > 0 && k < 0.9 && Math.abs(bx * dz - bz * dx) / l < 2.6 + r)); } // with your back to it the lens hangs in its paper sail: then it is not drawn, so you see yourself
+      if (!trip && !map) { const d = Math.hypot(me.x - (J.x + sx * 4.2), me.z - (J.z + sz * 4.2)); near = (d < 3.4 || aboard()) && Math.abs(me.y - J.y) < 1.6 ? { id: 'boat', d: Math.max(0.3, d * 0.5), icon: 'glide', label: say('board', lang), x: berth.x, z: berth.z, use: choose } : null; } else near = null; if (map && Math.hypot(p.vx, p.vz) > 2.5) map.shut();
       if (first && !trip && o.store?.state?.started === false && Math.hypot(me.x - J.x, me.z - J.z) < 5) { first = false; ui.say(say('friend', lang), { icon: 'friend', ms: 4200 }); } // no friend yet, so no button yet: say why
       if (hint && !trip && o.store?.state?.started !== false && (hint -= dt) < 0) { hint = 1; const d = Math.hypot(me.x - J.x, me.z - J.z); if (d < 24) { hint = 0; save.tell?.('boat'); ui.say(say('hint', lang), { icon: 'glide', ms: 4200 }); } } // once, the first time you come near
       sound?.update?.(dt, { me, wind, real });

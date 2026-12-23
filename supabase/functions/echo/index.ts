@@ -5,7 +5,8 @@ import postgres from 'npm:postgres@3.4.5';
 import { makeEcho, sayNo, MAX_BODY } from './server.js';
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 3 });
-const echo = makeEcho({ sql });
+// the secret is only used to make up the name of a channel (server.js: togetherToday). Without one, playing together is off and the rest works
+const echo = makeEcho({ sql, secret: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEYS') ?? '' });
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',

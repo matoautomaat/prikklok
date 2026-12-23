@@ -49,6 +49,8 @@ const S = {
   'do.trail': ['Volg het spoor', '跟着足迹'],
   'do.sleep': ['Slaapt', '睡着了'],
   'do.wave': ['Zwaaien', '挥挥手'],
+  'do.waveBack': ['Terugzwaaien', '挥手回应'],
+  'do.runWith': ['Loop mee', '一起跑'],
   'do.sitby': ['Erbij zitten', '坐下来'],
   'do.up': ['Opstaan', '站起来'],
   'do.tag': ['Meespelen', '一起玩'],
@@ -107,6 +109,15 @@ const S = {
   'find.masker': ['De Maskerkoning: "Vijf reuzen bogen voor jou. Nu buig ik ook."', '面具王：“五只巨兽向你低头，如今我也一样。”'],
   'find.asami.yes': ['Asami: "Wat een sterke vriend heb jij! Ik ga met je mee."', '朝美："你的伙伴真厉害！我跟你一起走。"'],
 
+  // the temples and their trainers (echo/temples.js)
+  temples: ['Tempels', '亭庙'],
+  'temple.road': ['Kom terug als de lantaarns branden bij de {n}.', '等{n}的灯亮了再来吧。'],
+  'temple.first': ['Speel eerst met {n}.', '先和{n}玩一局吧。'],
+  'temple.rest': ['Mijn team rust nog even uit. Tot later.', '我的队伍还在休息，回头见。'],
+  'temple.now': ['speelt nu graag', '现在有空'],
+  'temple.later': ['rust nog even', '还在休息'],
+  'temple.lit': ['De lantaarns branden. Bij de {n} willen ze ook spelen.', '灯亮了。{n}那边也想和你玩。'],
+  'temple.all': ['De lantaarns van alle zes de tempels branden.', '六座亭庙的灯都亮了。'],
   // the turn-based fight (echo/duel_ui.js); names of moves, styles and lanterns stand with their rules
   'duel.first': ['Kies wat {name} doet. Houd vast om eerst te kijken.', '选{name}要做的动作，按住可以先看看'],
   'duel.lv': ['niv. {n}', '{n}级'],
@@ -338,6 +349,15 @@ const S = {
   'picture.low': ['Licht', '流畅'],
   haptics: ['Trillen', '震动'],
   saver: ['Batterij sparen', '省电模式'],
+  // colleagues in the same land (echo/friends.js)
+  together: ['Samen spelen', '一起玩'],
+  'together.what': ['Je ziet wie hier nu ook speelt, en zij zien jou: je voornaam en waar je loopt. Er wordt niets bewaard.', '你能看到此刻也在这里玩的同事，他们也能看到你：只有名字和位置，不会保存任何记录。'],
+  'together.with': ['Nu hier: {n}', '现在在这里：{n}'],
+  'together.alone': ['Nu is hier niemand anders.', '现在这里没有别人。'],
+  'together.wait': ['Even kijken wie er is', '正在看看有谁在'],
+  'together.none': ['Dat lukt nu even niet', '现在暂时不行'],
+  'together.here': ['{n} is er ook', '{n}也在这里'],
+  'together.time': ['{n}: {s} s', '{n}：{s} 秒'],
   runs: ['Zo loopt het spel op je telefoon', '游戏在你手机上的运行情况'],
   'runs.now': ['{fps} beelden per seconde, {mb} MB opgehaald', '每秒 {fps} 帧，已下载 {mb} MB'],
   shake: ['Camera schokt mee', '镜头震动'],
@@ -374,6 +394,12 @@ const S = {
   // befriending, battles and growing up (written by the parts that show them)
   'tap.now': ['Tik als de ringen elkaar raken', '圆环相遇时点一下'],
   special: ['Speciaal', '绝招'],
+  // trials: rocks to push, roads of jumps (echo/trials.js)
+  'trial.push': ['Schuiven', '推石头'], 'trial.run': ['Rennen', '开跑'], 'trial.how': ['Veeg om te lopen. Duw elke steen op een gouden ring.', '滑动来走路，把每块石头推到金环上。'],
+  'trial.back': ['Eén stap terug', '退一步'], 'trial.again': ['Alles terugzetten', '全部还原'], 'trial.stop': ['Stoppen', '停下'], 'trial.done': ['Al eens gelukt', '已经完成过'], 'trial.mine': ['Beste tijd {s}', '最好成绩 {s}'],
+  'trial.solved': ['Opgelost', '解开了'], 'trial.got': ['Gelukt. Je krijgt {s}', '完成了，得到{s}'], 'trial.stopped': ['Gestopt', '停下了'], 'trial.time': ['Je tijd: {s}', '你的时间：{s}'], 'trial.best': ['Nieuwe beste tijd: {s}', '新的最好成绩：{s}'], 'trial.time2': ['{s}. Je beste is {b}', '{s}，最好成绩是{b}'],
+  'trial.wait': ['nog niet gedaan', '还没完成'], 'trial.list': ['Proeven', '试炼'], 'trial.boards': ['Schuifstenen', '推石头'], 'trial.runs': ['Springwegen', '跳跃之路'],
+  'stone.reed': ['riet', '芦苇'], 'stone.quartz': ['kwarts', '石英'], 'stone.jade': ['jade', '玉'], 'stone.amber': ['barnsteen', '琥珀'], 'stone.star': ['sterrensteen', '星石'],
   skip: ['Overslaan', '跳过'],
 };
 
