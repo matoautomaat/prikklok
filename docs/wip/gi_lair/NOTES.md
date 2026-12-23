@@ -5,3 +5,4 @@ Picture: art/sky/peak.py reads the plan that node writes from places/peak.js, ma
 How to run: see bottom.
 ## Done
 - 04:20 read everything, nothing written in the game yet.
+- 04:30 places/peak.js (whole shape, both roads) + tests/sky/peak.test.mjs (walker plays both roads with sim.js: `node tests/sky/peak.test.mjs --show`). Next: echo/peak.js (living part) + courses/HERD/travel, then the picture (art/sky/peak.py).

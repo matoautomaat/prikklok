@@ -93,7 +93,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     if (f.counter && u.struck) k *= f.counter;
     if (f.swift) k *= clamp(span(x, 1) / span(u, 1), 0.85, 1.5);
     if (x.guard && !f.pierce && !M.great) k *= x.guard.k;
-    if (x.giant) k *= x.giant.open ? OPEN : HIDE;
+    if (x.giant) k *= x.giant.open ? OPEN : GIANT[x.species].hide ?? HIDE;
     if (u.giant) k *= ANGER[u.giant.part] * (M.great && u.giant.sign && !whole ? answerTo(u, x).k : 1);
     for (let n = giants ? LONG : LATE; n < (giants ? count : since); n++) k *= LATER;
     const shield = f.pierce ? 0 : x.shield, part = (n, of) => Math.round((n ?? 0) * y.power * of.max);
@@ -235,7 +235,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     need = null;
     const won = how === 'beaten' || how === 'caught', busy = Math.max(1, ...sides[0].map(u => u.turns));
     result = {
-      won, how, turns: log.length, beaten: sides[1].filter(u => u.tired).map(u => u.i), caught: sides[1].find(u => u.gone)?.i ?? null, strong: [...strong],
+      won, how, turns: log.length, ...(giants ? { part: me(1).giant.part } : {}), beaten: sides[1].filter(u => u.tired).map(u => u.i), caught: sides[1].find(u => u.gone)?.i ?? null, strong: [...strong],
       xp: sides[0].map(u => ({ id: u.id, n: Math.round(sides[1].reduce((n, x) => n + worth(u, x), 0) * (0.5 + 0.5 * u.turns / busy)) })),
       team: sides[0].map(u => ({ id: u.id, left: u.left, used: Object.fromEntries(u.moves.filter(m => m.left < m.uses).map(m => [m.id, m.uses - m.left])) })),
     };

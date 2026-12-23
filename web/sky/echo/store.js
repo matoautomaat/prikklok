@@ -4,7 +4,7 @@
 // what you did (also through a reload) and sends it later.
 //
 //   const store = createStore({ call, id })      without call the rules run here (play.html)
-//   store.state      { rev, started, bag, team, party, creatures, trust, spar, book, pages, back, gone, woke, beat, keepers, temples, roads, trials, things, spots, wonders, share }
+//   store.state      { rev, started, bag, team, party, creatures, trust, spar, book, pages, back, gone, woke, beat, keepers, temples, roads, trials, giants, things, spots, wonders, share }
 //   store.on(f)      f(state, what) after every change; -> a function that stops it. what: { action, answer } or { offline } or { refused, code }
 //   store.do(action, args)   -> Promise of the answer; a refusal is an Error with a `code` (ALL_REFUSALS in rules/core.js, 'network', 'auth')
 //   store.now()      the time of the server, ms: who is where and what the weather does follow from it
@@ -73,6 +73,7 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
       if (last && last.action === action && (action === 'team' || action === 'share') && queue.length > 1) { last.args = { ...last.args, ...args, ...(last.args.moves && args.moves ? { moves: { ...last.args.moves, ...args.moves } } : {}) }; think({ action, guess: true }); save(); return last.p; } // only the last wish counts
       const q = item(action, a); queue.push(q); if (LATER[action]) { think({ action, args, guess: true }); save(); } work(); return q.p;
     },
+    giants: () => Object.fromEntries(Object.entries(state.giants ?? {}).map(([id, g]) => [id, { met: true, bowed: g.n > 0, lost: g.lost }])), // who of the five you have met, and who is on your side
     // the first hello; when nobody answers, what we remember from last time is good enough to walk around with
     async open(ms = 6000) { const h = api.do('hello'); if (queue.length > 1) think({ guess: true }); await Promise.race([h.catch(() => {}), new Promise(r => setTimeout(r, known ? Math.min(ms, 1200) : ms))]); return state; },
     close() { closed = true; save(); listeners.clear(); },

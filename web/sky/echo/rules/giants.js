@@ -15,7 +15,7 @@
 export const HIDE = 0.3, OPEN = 2.6;         // what is left of a blow on its hide; and on the weak place
 export const HEAVY = 0.45;                  // a push moves somebody so big less
 const UNDER = 0.03, OVER = 0.02;            // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant
-export const LONG = 18;                     // so many turns (of both), then it goes faster and faster
+export const LONG = 16;                     // so many turns (of both), then it goes faster and faster
 export const EMBERS = 0.3;                  // burning takes less from somebody so big
 export const ANGER = [1, 1.08, 1.16];       // how hard it hits in each part
 export const SIGNS = {
@@ -70,15 +70,17 @@ export const GIANT_MOVES = Object.values(MOVES_OF).flat();
 
 // ---- who they are.
 //   like: the animal that stands in while its own model is not there · size: how high it stands, m · r: half its width on the ground
-//   life: how many times the health of somebody of its level · base: the four numbers of a grown one, as in species.js
+//   life: how many times the health of somebody of its level · base: the four numbers of a grown one, as in species.js · hide: a harder hide than HIDE
+//   hint: for the book, where to look when you have not met it yet · note: a line about it when you have
 //   parts: family (so its weak side), opens: what opens the weak place beside the right answer
 //     { status } it gets this · { push } it is pushed · { down } something of it goes down · { pierce } a blow that goes through armour · { song }
 //     open: for so many of its turns · dance: its moves in order, over and over; '!' before a great blow: first the sign, then the blow
-//   hints: after three times losing, about the part where you were
+//   gives: the first time it bows · hints: after three times losing, about the part where you were
 const G = (id, name, family, level, more) => ({ id, name, family, level, stage: 1, temper: 'brave', moves: MOVES_OF[id].map(m => m.id), ...more });
 export const GIANTS = [
   G('nian', ['De Oude Nian', '老年兽'], 'ember', 20, {
-    rig: 'quad', like: 'mosso', size: 5.4, r: 2.6, glow: '#ff7a2c', life: 4.6, base: { health: 138, power: 76, defense: 68, speed: 62 },
+    hint: ['Hij slaapt waar men vroeger steen hakte.', '它睡在从前采石的地方。'], note: ['Zo oud dat het rode papier naar hem is vernoemd, zegt hij zelf.', '它说，红纸是因它而来的。'],
+    rig: 'quad', like: 'mosso', size: 5.4, r: 2.6, glow: '#ff7a2c', life: 1.9, base: { health: 138, power: 236, defense: 68, speed: 62 },
     parts: [
       { family: 'ember', opens: { status: 'soak' }, open: 2, dance: ['g_claw', '!g_furnace', 'g_soot', 'g_claw', '!g_furnace'] },
       { family: 'stone', opens: { status: 'root' }, open: 2, dance: ['g_horn', '!g_pounce', 'g_claw'] },
@@ -87,7 +89,8 @@ export const GIANTS = [
     hints: [['Water dooft zijn kolen. Diep inademen? Schild omhoog.', '水能浇灭他的炭火。他深吸气时，举盾。'], ['Nu is hij van steen. Kijkt hij naar één? Wissel.', '现在他是石头。他盯住一个时，换人。'], ['Let op zijn borst en op zijn ogen. Elk een ander antwoord.', '看他的胸口和眼睛，应对各不相同。']],
     gives: { thing: 'nianbell', stones: { amber: 6, star: 2 } } }),
   G('krakel', ['Krakel', '瓦蜈蚣'], 'stone', 23, {
-    rig: 'serpent', like: 'dakko', size: 5, r: 2.8, glow: '#8fe0b0', life: 4.7, base: { health: 142, power: 76, defense: 76, speed: 60 },
+    hint: ['Luister waar het tikt, diep onder de berg.', '听，山底下哪里在哒哒响。'], note: ['Elke pan op zijn rug komt van een ander dak.', '背上每片瓦都来自不同的屋顶。'],
+    rig: 'serpent', like: 'dakko', size: 5, r: 2.8, glow: '#8fe0b0', life: 2.1, base: { health: 142, power: 295, defense: 76, speed: 60 },
     parts: [
       { family: 'stone', opens: { push: true }, open: 2, dance: ['g_legs', '!g_coil', 'g_tiles'] },
       { family: 'storm', opens: { down: true }, open: 2, dance: ['g_rattle', '!g_roof', 'g_legs'] },
@@ -96,7 +99,8 @@ export const GIANTS = [
     hints: [['Zijn pannen liggen los. Geef hem een duw.', '他的瓦片松了，推他一把。'], ['Richt hij zich op? Duw, of laat hem knikkebollen.', '他立起来时，推他，或让他犯困。'], ['Pannen slijten. Omhoog is duwen, kijken is wisselen.', '瓦片会磨薄。立起就推，盯住就换。']],
     gives: { thing: 'tiledrum', stones: { jade: 8, star: 2 } } }),
   G('diepbek', ['Diepbek', '渊灯兽'], 'tide', 26, {
-    rig: 'float', like: 'zijdra', size: 6, r: 3.2, glow: '#9fe8ff', life: 4.8, base: { health: 146, power: 77, defense: 72, speed: 63 },
+    hint: ['Een lampje, ver weg op zwart water.', '黑水上，远远一盏小灯。'], note: ['Hij verzamelt lichtjes, omdat hij het donker eng vindt.', '它收集灯光，因为它怕黑。'],
+    rig: 'float', like: 'zijdra', size: 6, r: 3.2, glow: '#9fe8ff', life: 1.6, base: { health: 146, power: 224, defense: 72, speed: 63 },
     parts: [
       { family: 'dusk', opens: { status: 'dazzle' }, open: 2, dance: ['g_lure', '!g_gulp', 'g_teeth'] },
       { family: 'tide', opens: { status: 'root' }, open: 2, dance: ['g_cold', '!g_flood', 'g_teeth'] },
@@ -105,7 +109,8 @@ export const GIANTS = [
     hints: [['Hij leeft van zijn lampje. Verblind hem.', '他靠那盏小灯。让他眼花。'], ['Het hele meer komt. Schild omhoog, en houd hem vast.', '整片湖水要来了。举盾，再缠住他。'], ['De draaikolk kun je stoppen: duw of maak hem stijf.', '漩涡可以打断：推他，或让他僵硬。']],
     gives: { thing: 'deeplamp', stones: { jade: 6, star: 3 } } }),
   G('donderwiek', ['Donderwiek', '雷鹏'], 'storm', 28, {
-    rig: 'flyer', like: 'vliero', size: 8, r: 4, glow: '#ffe98a', life: 4.9, base: { health: 144, power: 79, defense: 70, speed: 70 },
+    hint: ['Klim tot het weer onder je ligt.', '一直爬，爬到天气在你脚下。'], note: ['Waar hij slaapt is het altijd stil.', '它睡觉的地方，总是很安静。'],
+    rig: 'flyer', like: 'vliero', size: 8, r: 4, glow: '#ffe98a', life: 1.6, hide: 0.25, base: { health: 144, power: 186, defense: 70, speed: 70 },
     parts: [
       { family: 'storm', opens: { status: 'stone' }, open: 2, dance: ['g_talon', '!g_stoop', 'g_gale'] },
       { family: 'tide', opens: { status: 'root' }, open: 2, dance: ['g_hail', '!g_thunder', 'g_talon'] },
@@ -114,7 +119,8 @@ export const GIANTS = [
     hints: [['Zware vleugels vallen. Maak hem stijf.', '翅膀一重就掉下来。让他僵硬。'], ['Nu is hij regen. Bind hem vast, storm slaat raak.', '现在他是雨。缠住他，用风打他。'], ['Drie tekens: opzij, schild, stoppen. In die volgorde niet.', '三种征兆：躲开、举盾、打断，但顺序会变。']],
     gives: { thing: 'thundervane', stones: { amber: 6, star: 4 } } }),
   G('holle', ['De Holle Keizer', '空甲龙'], 'dusk', 30, {
-    rig: 'serpent', like: 'inkra', size: 9, r: 3.6, glow: '#cfe0ff', life: 5, base: { health: 146, power: 80, defense: 78, speed: 68 },
+    hint: ['Vier lichten, één deur.', '四盏灯，一扇门。'], note: ['Een harnas dat op zijn keizer wacht.', '一副等着皇帝归来的盔甲。'],
+    rig: 'serpent', like: 'inkra', size: 9, r: 3.6, glow: '#cfe0ff', life: 1.8, base: { health: 146, power: 206, defense: 78, speed: 68 },
     parts: [
       { family: 'stone', opens: { pierce: true, down: true }, open: 2, dance: ['g_glaive', '!g_eclipse', 'g_empty', '!g_edict'] },
       { family: 'dusk', opens: { song: true }, open: 2, dance: ['g_moon', '!g_palace', 'g_glaive', '!g_eclipse'] },
@@ -124,9 +130,14 @@ export const GIANTS = [
     gives: { thing: 'moonhelm', stones: { star: 8 } } }),
 ];
 export const GIANT = Object.fromEntries(GIANTS.map(g => [g.id, g]));
+export const GIANT_THINGS = GIANTS.map(g => g.gives.thing); // for the camp, besides THINGS in core.js
+export const AGAIN = { stones: { amber: 2, jade: 2 } }, AGAIN_AFTER = 20 * 36e5; // it may be played again as often as you like; that brings something once in so long
+export const ALL_FIVE = { people: 'masker' }; // when the last of the five has bowed: who comes to you then (core.js puts it in `owned.people`)
+export const HINT_AFTER = 3; // so many times losing, and it gives a hint
+export const NEAR = 60 * 6e4; // so long after you stepped into its lair you may begin
 export const FIRST_FOUR = GIANTS.slice(0, 4).map(g => g.id); // these have to bow before the last one wakes
 // as species.js wants it. Not in SPECIES: they live in no meadow and stand in no book
-export const GIANT_KINDS = GIANTS.map(g => ({ id: g.id, family: g.family, role: 'attacker', rarity: 'mythic', rig: g.rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, giant: true, note: g.hints[0], stages: [0, 1].map(() => ({ name: g.name, base: g.base, size: g.size, r: g.r })) }));
+export const GIANT_KINDS = GIANTS.map(g => ({ id: g.id, family: g.family, role: 'attacker', rarity: 'mythic', rig: g.rig, ability: null, grows: { level: 99, shards: 999 }, times: {}, weather: {}, homes: {}, giant: true, hint: g.hint, note: g.note, stages: [0, 1].map(() => ({ name: g.name, base: g.base, size: g.size, r: g.r })) }));
 export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}`, species: id, stage: 1, level: g.level, temper: g.temper, hue: 'plain' }]; }; // `theirs` for createField
 
 // ------------------------------------------------------------------------------------------------ the rules of it (used by field.js)

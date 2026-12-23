@@ -1,0 +1,1 @@
+import { createCore } from '/home/user/prikklok-giants/web/sky/echo/rules/core.js'; import { memoryDb } from '/home/user/prikklok-giants/web/sky/echo/rules/memory.js'; console.log(Object.keys(await import('/home/user/prikklok-giants/web/sky/echo/rules/memory.js')));
