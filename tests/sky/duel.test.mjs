@@ -81,4 +81,11 @@ test('meet as the button in the game does it: { wild, B, d } from wild.near, and
   }
 });
 
+test('trainer and guard: the lens is always somewhere, also when nobody told where they stand', async () => {
+  const theirs = [cr('theepo', 9, { level: 3 })], fight = { fight: 'f1', seed: 8, mine: [cr('dakko', 0, { level: 9 })], theirs }, store = { state: { bag: { lanterns: {} } }, do: async n => (n === 'fight' ? { ...fight } : { won: true, xp: [], learned: [] }) };
+  for (const [n, kind] of [[{ trainer: 'meadow.easy', x: 4, y: 1, z: 6 }, 'trainer'], [{ trainer: 'meadow.easy' }, 'trainer'], [{ guard: 'castle.gate', x: 4, y: 1, z: 6, ring: { x: 5, y: 1, z: 2 } }, 'trainer'], [{ guard: 'castle.gate', x: 4, y: undefined, z: 6 }, 'trainer']]) {
+    fight.kind = kind; const w = world(), d = make(w, { store, wild: () => null }); const { r } = await run(d, w, d.meet(n), F => { for (const k of ['x', 'z', 'a', 'px', 'pz']) assert.ok(Number.isFinite(d.site[k]), 'the field is nowhere: ' + k); return F.advice(); }); assert.equal(r.how, 'beaten'); d.dispose();
+  }
+});
+
 test('nothing stumbled on the way', () => { assert.deepEqual(warned.map(a => a.map(String).join(' ').slice(0, 200)), []); assert.ok(movesOf(cr('lumi', 0)).length); });

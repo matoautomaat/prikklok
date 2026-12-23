@@ -55,5 +55,5 @@ export async function createTurtles({ look, pieces }) {
     return add({ group, hull, wings, set beat(v) { beat = v; }, set calm(v) { still = v; }, update(dt, t) { const f = 1 - still; hull.position.y = 0.09 * f * Math.sin(t * 1.3); hull.rotation.z = 0.035 * f * Math.sin(t * 0.9); hull.rotation.x = 0.03 * f * Math.sin(t * 1.1 + 1); const a = Math.sin(t * (1.6 + beat * 3)); wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (0.25 + (0.12 + beat * 0.4) * a); }); } });
   }
   const jetty = () => add({ group: make('lt_jetty', 1, { line: 1, shadow: true }), update() {} });
-  return { near, far, boat, jetty, M, update(dt, t, me) { const f = look.U?.fogN?.value; if (f) { deep.value.value.x = f.x; deep.value.value.y = f.y; } for (const o of all) o.update(dt, t, me); }, dispose() { for (const o of [...all]) o.dispose(); shell.dispose(); skin.dispose(); for (const m of hazes.values()) m.dispose(); } };
+  return { near, far, boat, jetty, add, haze, M, update(dt, t, me) { const f = look.U?.fogN?.value; if (f) { deep.value.value.x = f.x; deep.value.value.y = f.y; } for (const o of all) o.update(dt, t, me); }, dispose() { for (const o of [...all]) o.dispose(); shell.dispose(); skin.dispose(); for (const m of hazes.values()) m.dispose(); } };
 }

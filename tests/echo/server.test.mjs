@@ -115,6 +115,12 @@ T('who is not signed in, or may only look, gets nothing and leaves nothing', asy
   assert.equal((await sql`select count(*)::int as n from public.echo_players`)[0].n, 0);
 });
 
+T('playing together: only who is signed in hears the name of today\'s channel, and nothing is written down', async () => {
+  const both = makeEcho({ sql, secret: 'only-the-server-knows' }), count = async () => (await sql`select (select count(*) from public.echo_players)::int + (select count(*) from public.echo_creatures)::int as n`)[0].n, was = await count();
+  const a = await both({ token: 'an', action: 'together' }), b = await both({ token: 'bo', action: 'together' }); assert.match(a.room, /^sky-[0-9a-f]{32}$/); assert.equal(a.room, b.room); assert.deepEqual([a.name, b.name], ['An', 'Bo']); assert.ok(a.until > a.now && a.until - a.now <= 864e5); assert.deepEqual(Object.keys(a).sort(), ['name', 'now', 'room', 'until']);
+  await assert.rejects(both({ token: 'wrong', action: 'together' }), code('28000')); await assert.rejects(both({ token: 'fa', action: 'together' }), code('P0001')); assert.equal((await echo({ token: 'an', action: 'together' })).room, null); assert.equal(await count(), was);
+});
+
 T('a whole visit gives the same answers on Postgres as in memory', async () => {
   const words = list => { const seen = new Map(); return JSON.parse(JSON.stringify(list).replace(/"(c\d+|d\d+|[0-9a-f]{8}-[0-9a-f-]{27})"/g, (m, id) => { if (!seen.has(id)) seen.set(id, `"#${seen.size}"`); return seen.get(id); })); };
   const A = player(memoryDb(), 'me'), B = player(makeDb(sql), S.an), t0 = performance.now(), b = await visit(B), took = (performance.now() - t0) / b.length, a = await visit(A);

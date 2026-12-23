@@ -30,7 +30,7 @@ export function createPhoto({ w, C, cam, me, ui, audio, t, store, pack = () => n
   };
   el.addEventListener('click', e => { const b = e.target.closest('[data-p]'); if (b) act[b.dataset.p](); else if (e.target === print) wipe(); });
 
-  function close() { if (!on) return; on = false; wipe(); P.clear(); X.anim = null; X.face = null; const f = done; done = null; f?.(); }
+  function close() { if (!on) return; on = false; wipe(); P.clear(); X.anim = null; X.face = undefined; /* null would mean: no face ever again */ const f = done; done = null; f?.(); }
   return {
     get on() { return on; }, close,
     open(f) { done = f; on = true; V.yaw = me.yaw + Math.PI + 0.35; V.pitch = 0.1; V.dist = Math.max(3.4, 3.9 / Math.max(0.8, cam.camera?.aspect || w.camera.aspect) * 1.3); strike(0); cam.glide(0.9); },

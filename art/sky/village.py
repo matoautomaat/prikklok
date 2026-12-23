@@ -196,12 +196,12 @@ ALL = dict(
 cloth_who.ALL.clear(); cloth_who.ALL.update(ALL)
 SKIRT = ('v04', 'v09', 'v19', 'v21', 'v23')
 
-def main(only):
+def main(only, name='village', skirts=SKIRT): # trainers.py makes the people of the temples with it
     from body_list import SHEET, SLOT, slot
     from body_kit import bones
     from tight import write
     from PIL import Image
-    keep = os.path.join(tempfile.gettempdir(), 'crowd_kit', 'village.npy'); R = {}
+    keep = os.path.join(tempfile.gettempdir(), 'crowd_kit', name + '.npy'); R = {}
     if only and os.path.exists(keep): R = np.load(keep, allow_pickle=True).item()
     with ProcessPoolExecutor(4) as pool:
         jobs = [(who, pool.submit(crowd.one, who)) for who in only or IDS]
@@ -212,10 +212,10 @@ def main(only):
     for who in [q for q in IDS if q in R]:
         x, y = slot(IDS.index(who)); sheet[y:y + SLOT[1], x:x + SLOT[0]] = R[who][2]
         for e, q in zip(('', '~'), R[who]): W = q['W']; i = np.argsort(-W, 1)[:, :4]; w_ = np.take_along_axis(W, i, 1); w_[w_ < .02] = 0; parts.append(dict(name=who + e, V=q['V'], N=q['N'], U=(q['U'] * SLOT + (x, y)) / SHEET, F=q['F'], J=i * (w_ > 0), W=w_, C=np.clip(q['C'], 0, 1)))
-        q = R[who][0]; I = WHO[who]; people[who] = dict(size=I['size'], cm=I['cm'], rest=np.round(q['rest'], 4).tolist(), eye=np.round(q['eye'], 4).tolist(), mouth=np.round(q['mouth'], 4).tolist(), lap=round(float(q['rest'][10][1]), 4), sit=.10, **({'skirt': True} if who in SKIRT else {}))
-    sheet[WHITE[1] - 6:, WHITE[0] - 6:] = 1; write(parts, dict(bones=[[n, p, *np.round(q, 4).tolist()] for n, p, q in bones()], people=people, white=[WHITE[0] / SHEET, WHITE[1] / SHEET]), f'{DST}/village.pack')
-    im = Image.fromarray((np.clip(sheet, 0, 1) * 255 + .5).astype('u1')); print('pack', os.path.getsize(f'{DST}/village.pack') // 1000, 'kB')
-    for n, size, most in (('village', SHEET, 300), ('village_s', SHEET // 2, 150)):
+        q = R[who][0]; I = WHO[who]; people[who] = dict(size=I['size'], cm=I['cm'], rest=np.round(q['rest'], 4).tolist(), eye=np.round(q['eye'], 4).tolist(), mouth=np.round(q['mouth'], 4).tolist(), lap=round(float(q['rest'][10][1]), 4), sit=.10, **({'skirt': True} if who in skirts else {}))
+    sheet[WHITE[1] - 6:, WHITE[0] - 6:] = 1; write(parts, dict(bones=[[n, p, *np.round(q, 4).tolist()] for n, p, q in bones()], people=people, white=[WHITE[0] / SHEET, WHITE[1] / SHEET]), f'{DST}/{name}.pack')
+    im = Image.fromarray((np.clip(sheet, 0, 1) * 255 + .5).astype('u1')); print('pack', os.path.getsize(f'{DST}/{name}.pack') // 1000, 'kB')
+    for n, size, most in ((name, SHEET, 300), (name + '_s', SHEET // 2, 150)):
         for quality in (88, 84, 80, 76, 72, 68, 64, 58, 50):
             (im if size == SHEET else im.resize((size, size), Image.LANCZOS)).save(f'{DST}/{n}.webp', 'WEBP', quality=quality, method=6)
             if os.path.getsize(f'{DST}/{n}.webp') <= most * 1000: break
