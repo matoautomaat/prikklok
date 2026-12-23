@@ -299,7 +299,7 @@ def jetty():
         for z in (.4, 2.7, 5.0): one('skin', stick((s * 1.5, -.7, z), (s * 1.5, .95, z), .1, DARK, 6)); one('skin', turn([(.13, 0), (.15, .07), (0, .16)], (s * 1.5, .95, z), GOLD, 6))
         for a, b in ((.4, 2.7), (2.7, 5.0)):
             pts = [A(s * 1.5, .78 - .22 * math.sin(PI * u), a + (b - a) * u) for u in np.linspace(0, 1, 6)]; [one('skin', stick(p, q, .035, hexc('#D8B888'), 4)) for p, q in zip(pts, pts[1:])]
-    one('skin', stick((1.5, .9, 5.0), (1.5, 2.9, 5.0), .08, DARK, 6)); one('skin', stick((1.5, 2.85, 5.0), (.75, 3.0, 5.0), .05, DARK, 5)); lamp(one, .28, 2.1, 2.8, (.8, .05, 5.0)); one('skin', turn([(.12, 2.8), (.14, 2.85), (0, 2.95)], (.8, .05, 5.0), hexc('#B4483C'), 6))
+    one('skin', stick((1.5, .9, 5.0), (1.5, 2.9, 5.0), .08, DARK, 6)); one('skin', stick((1.5, 2.85, 5.0), (2.3, 3.0, 5.0), .05, DARK, 5)); lamp(one, .28, 2.1, 2.8, (2.25, .05, 5.0)); one('skin', turn([(.12, 2.8), (.14, 2.85), (0, 2.95)], (2.25, .05, 5.0), hexc('#B4483C'), 6))
 if __name__ == '__main__':
     dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]; shell(); head(); arm(); paw(); tail()
     for k, tone, f in (('isles', hexc('#8FA45A'), isles), ('castle', hexc('#A9B4C8'), castle), ('haunt', hexc('#6C7488'), haunt), ('fair', hexc('#D49A7C'), fair), ('peak', hexc('#5E6878'), peak)): far(k, tone, f)

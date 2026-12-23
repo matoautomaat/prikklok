@@ -17,3 +17,5 @@ Repaired: hard lines where mist met the lawn (haunt_house.js, SPOTV/SPOTF), hole
 Found by walking with real keys (walk.txt / walk2.txt): the foot of the cellar stairs was closed by an invisible wall (repaired in course, model and a new test); the lens went under the stairs when going down (stairAt in echo/haunt.js); hole beside the round window (AN in haunt.py); stair covers in the cellar. Numbers per room: 55-77 calls, 86-145k triangles, life 0.4 ms, no new programs while touring. Now: full bake (bake.sh ''), then walk2.txt and strips6.txt as pictures.
 ## 09:33
 Full bake is in (332 kB pack). Walked with real keys: gate -> child's candle, attic candle, cellar candle, out through the hatch, down the main stairs: all ok. Beams of light softer near the lens. Waiting for g.jpg (strips6), then last look.
+## 09:45
+Warm house warmer (haunt_house.js), residents keep quiet during a fright. Last pictures: h.jpg (choice, Chinese), i.jpg (warm house).

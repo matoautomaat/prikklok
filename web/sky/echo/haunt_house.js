@@ -35,7 +35,7 @@ void main() {
     #ifdef OUT
       float moon = max(dot(N, uMoonDir), 0.0) * 0.85 + 0.15; vec3 light = uAmb * (0.25 + 0.75 * vL.r) * (0.8 + 0.2 * N.y) + uMoon * moon * vL.g + uLampC * uWarm * 0.10;
     #else
-      vec3 light = uAmb * (0.16 + 0.84 * vL.r) * (0.92 + 0.10 * N.y) + uMoon * vL.g + uLampC * vL.b * uWarm + uAmb * uWarm * 0.8 * vL.r;
+      vec3 light = uAmb * (0.16 + 0.84 * vL.r) * (0.92 + 0.10 * N.y) + uMoon * vL.g + uLampC * vL.b * uWarm * 1.15 + uAmb * uWarm * 0.8 * vL.r + uLampC * uWarm * 0.26 * (0.35 + 0.65 * vL.r);
     #endif
     light += uLanC * fall * hl * hl * (0.45 + 0.55 * vL.r); vec3 c = alb * light;
     if (gloss > 0.01) { vec3 m = reflect(-E, N); float s = max(dot(m, d / r), 0.0); c += (uLanC * fall * 0.6 * pow(s, 26.0) + uMoon * vL.g * 0.25 * pow(1.0 - abs(side), 3.0) + uLampC * uWarm * vL.b * 0.12 * pow(max(m.y, 0.0), 6.0)) * gloss * (alb * 0.7 + 0.3); }

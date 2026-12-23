@@ -63,7 +63,7 @@ export function dropVeil(ms = 900) { const v = veil; if (!v) return; veil = null
 
 // ------------------------------------------------------------ the part itself
 export async function createTravel(o) {
-  const { C, w, me, ui, look, pieces, root, t, lang, X, p, here, from, back, go, show, set, save } = o, scene = w.scene, camera = w.camera, stage = root.parentElement || root, J = C.jetty || HOME, sx = Math.sin(J.yaw), sz = Math.cos(J.yaw);
+  const { C, w, me, ui, look, pieces, root, t, lang, X, p, here, from, back, go, show, set, stay, save } = o, scene = w.scene, camera = w.camera, stage = root.parentElement || root, J = C.jetty || HOME, sx = Math.sin(J.yaw), sz = Math.cos(J.yaw);
   const T = await createTurtles({ look, pieces }), own = C.turtle ? T.near(C.turtle, J) : null, dock = T.jetty(), boat = T.boat(), far = [], clean = []; let gone = false, rider = null, trip = null, map = null, near = null, tap = null, now = 0, wind = 0;
   if (own) scene.add(own.group); dock.group.position.set(J.x, J.y, J.z); dock.group.rotation.y = J.yaw; scene.add(dock.group);
   const berth = { x: J.x + sx * LIE, y: J.y - 0.5, z: J.z + sz * LIE, yaw: J.yaw + Math.PI }, B = { ...berth, tilt: 0, bank: 0 }; scene.add(boat.group); // yaw: the bow is at -z
@@ -130,7 +130,7 @@ export async function createTravel(o) {
         await run(dt => { s += dt / 0.6 * (skip ? 1.8 : 1); const k = soft(s), end = J.yaw + Math.PI; rider = { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) + Math.sin(Math.PI * clamp(s)) * 0.8, z: mix(a.z, b.z, k), yaw: a.yaw + wrap(end - a.yaw) * k, air: s < 1 }; lens(dt, { back: 5.4 - 4 * k, up: 2.5, look: 12, high: 1.2, k: 3 }); return s >= 1; });
         const keep = camera.position.clone(); set(b.x, b.y, b.z, J.yaw + Math.PI); camera.position.copy(keep); sound?.play?.('dock'); rider = null;
       } finally { off(); }
-    }, 30).finally(() => { if (gone) return; dropVeil(400); rider = null; trip = null; wind = 0; spin = 1; });
+    }, 30).finally(() => { if (gone) return; dropVeil(400); rider = null; trip = null; wind = 0; spin = 1; setTimeout(() => { if (!gone && !trip) stay?.(); }, 900); /* from now on you live here, also when the phone puts the game away */ });
   }
   let spin = 0, sound = null, hint = here === 'isles' && !from && !back && save.told && !save.told('boat') ? 6 : 0; if (from && !veil) spin = 0;
   if (back) { dropVeil(900); setTimeout(() => { if (!gone) ui.say(say('wind', lang), { icon: 'breeze' }); }, 1200); }
