@@ -98,15 +98,15 @@ export async function createTravel(o) {
         o.audio?.play?.('glide'); sound?.wind?.(1); const goal = far.find(f => f.key === to), bear = goal ? Math.atan2(-goal.off[0], -goal.off[2]) : berth.yaw; let v = 0, yaw = berth.yaw; boat.beat = 1; trip.t = 0;
         await run((dt, q) => { // away from the rim, up, and round to the other turtle
           q.t += dt; const u = q.t; v = Math.min(24, v + dt * (u < 1 ? 5 : 9)); const turn = soft((u - 1.2) / 2.8), was = yaw; yaw = berth.yaw + wrap(bear - berth.yaw) * turn; B.yaw = yaw; B.bank = mix(B.bank, clamp(wrap(yaw - was) / Math.max(dt, 0.004) * 0.5, -0.4, 0.4), 1 - Math.exp(-dt * 4)); B.tilt = mix(B.tilt, 0.05 + 0.16 * soft(u / 1.6), 1 - Math.exp(-dt * 3));
-          const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += (1.4 + 3.4 * soft(u / 2)) * dt * soft(u / 0.9); wind = clamp(v / 24); lens(dt, { k: 2.2 + 1.2 * soft(u / 2) }); if (state === 'fail') return true; return state === 'ready' && (u > TRIP || skip && u > 0.5) || u > 26;
+          const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += (1.4 + 3.4 * soft(u / 2)) * dt * soft(u / 0.9); wind = clamp(v / 24); ride(); lens(dt, { k: 2.2 + 1.2 * soft(u / 2) }); if (state === 'fail') return true; return state === 'ready' && (u > TRIP || skip && u > 0.5) || u > 26;
         });
         if (state !== 'ready') { ui.cloud(true, true); await nap(430); home(); ui.cloud(false, true); ui.say(say('wind', lang), { icon: 'breeze' }); return; } // nothing was taken down: you stand on the jetty again
-        openVeil(stage, to, lang); o.audio?.play?.('whoosh'); let s = 0; await run(dt => { s += dt; const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += 2 * dt; lens(dt, { back: mix(9.2, 6, soft(s)), k: 4 }); return s > 0.62; }); go(to);
+        openVeil(stage, to, lang); o.audio?.play?.('whoosh'); let s = 0; await run(dt => { s += dt; const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += 2 * dt; ride(); lens(dt, { back: mix(9.2, 6, soft(s)), k: 4 }); return s > 0.62; }); go(to);
       } finally { off(); }
     }, 40).finally(() => { if (!gone && trip && !veil) home(); });
   }
   function home() { rider = null; trip = null; wind = 0; sound?.wind?.(0); boat.beat = 0.4; Object.assign(B, berth, { tilt: 0, bank: 0 }); put(); set(J.x - sx * 0.8, J.y, J.z - sz * 0.8, J.yaw + Math.PI); }
-  const place = () => { put(); boat.group.updateMatrixWorld(true); seat.set(...SEAT); boat.hull.localToWorld(seat); };
+  const place = () => { put(); boat.group.updateMatrixWorld(true); seat.set(...SEAT); boat.hull.localToWorld(seat); }, ride = () => { place(); rider = { x: seat.x, y: seat.y, z: seat.z, yaw: B.yaw + Math.PI }; };
 
   function land() { // the boat comes in from the clouds, past the head of the turtle, and you step on the jetty
     if (gone || trip) return; const v0 = veil; trip = { t: 0, in: true }; const side = own ? 1 : 0.4, S = { x: berth.x + sx * 150 + sz * 95 * side, y: berth.y + 30, z: berth.z + sz * 150 - sx * 95 * side }, M = { x: berth.x + sx * 74 + sz * 12, y: berth.y + 13, z: berth.z + sz * 74 - sx * 12 }, E = { x: berth.x + sx * 9, y: berth.y + 1.2, z: berth.z + sz * 9 }; let skip = false;

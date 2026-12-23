@@ -52,7 +52,7 @@ const VARY = 'varying vec3 vTone; varying float vMade, vIn, vFade, vGlow; varyin
 const PICT = `#ifdef USE_MAP
   { vec4 t = texture2D( map, vMapUv ); diffuseColor.rgb *= mix( t.rgb, t.rgb * vTone, clamp( t.a * 2.0 - 1.0, 0.0, 1.0 ) ); }
   #endif`;
-const NET = `if ( vFade < 0.995 ) { float n = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ); if ( n > vFade ) discard; }`; // who goes away becomes a fine net
+const NET = `if ( vFade < 0.995 ) { float n = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ); if ( n > vFade ) discard; }\n`; // who goes away becomes a fine net
 // one material for cloth, metal, skin and hair: the fourth channel says which (as people.js does for Lan and Bo)
 const SWAP = [
   ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'sh *= 1.0 - 0.72 * vRoom.a; float skK = smoothstep( 0.72, 0.64, vMade ), skG = clamp( ( 1.0 - vMade ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],

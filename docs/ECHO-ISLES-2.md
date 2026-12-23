@@ -101,3 +101,8 @@ player gets from the first screen to the first fight without trouble, `Sky.only`
 His words: "generate more animals ... base it on what we have right now", "people running around, just sitting around the world ... not just animals", "petting an animal, it should be really like more natural. Something should
 happen", "dragons in the background". No outside service, everything made here. Branch feature/kin (joined from the battles and the new restaurant). Six animals that were drawn but never built (tea-bowl frog, lotus turtle, paper
 lion, drum badger, jade snail, fan owl), then a few of our own; people who live in the world; stroking with a hand that really touches and an animal that answers in its own way; dragons far away between the clouds.
+
+**Monster book** (owner, 04:12 UTC): "like an encyclopedia ... monsters not met yet, monsters not caught yet ... how many are undiscovered". One book with every kind: not met = dark shape and a hint, met, caught; the count always in sight. And a small quiet
+name at the top when a monster is near: its name, its level, caught or not yet. **Giants** (04:09 UTC): see branch feature/giants.
+
+**Night and day** (owner, 04:15 UTC): nights really dark with a starry sky, days bright. **People** (04:14 UTC): from all over the world they walk to the restaurant to eat there.
