@@ -129,7 +129,7 @@ def shortbob(H, p):
 
 def lathe(H, prof, tile, k=16, c=(0, 0, 0), made=1., wave=None, shade=1., tilt=0., face='out'):
     """turned round the axis: prof = [(radius x, radius z, height)]"""
-    k = k if not H.far else 8; a = L(0, 2 * np.pi, k + 1); G = np.array([[(rx * np.sin(t) * (1 + (wave(t, i) if wave else 0)), y, rz * np.cos(t) * (1 + (wave(t, i) if wave else 0))) for t in a] for i, (rx, rz, y) in enumerate(prof)]); s, q = np.sin(tilt), np.cos(tilt); y, z = G[..., 1] - 1.47, G[..., 2]; G = np.stack([G[..., 0], 1.47 + y * q - z * s, z * q + y * s], -1) + np.array(c); H.sheet(G, tile, shade=shade, made=made, face=face, us=np.zeros(k + 1) if tile in ('hat', 'hat2', 'white', 'black') else None)
+    k = k if not H.far else 8; ring = tile in ('hat', 'hat2', 'white', 'black'); a = np.pi + L(0, 2 * np.pi, k + 1)[:k + (not ring)]; G = np.array([[(rx * np.sin(t) * (1 + (wave(t, i) if wave else 0)), y, rz * np.cos(t) * (1 + (wave(t, i) if wave else 0))) for t in a] for i, (rx, rz, y) in enumerate(prof)]); s, q = np.sin(tilt), np.cos(tilt); y, z = G[..., 1] - 1.47, G[..., 2]; G = np.stack([G[..., 0], 1.47 + y * q - z * s, z * q + y * s], -1) + np.array(c); H.sheet(G, tile, shade=shade, made=made, face=face, wrap=ring, us=np.zeros(k) if ring else None) # closed, or the light jumps where it begins: once in the middle of the front
 def bucket(H, p):
     """a bucket hat: a crown that gets narrower, a brim that hangs, a seam. No mark on it"""
     H.n = (H.n[0], 144) # far away: most of it is under the hat
