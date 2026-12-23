@@ -63,11 +63,11 @@ def young(b):
     b.ball((0, .470, .080), (.262, .250, .400), 'back'); b.ball((0, .515, .185), (.252, .228, .285), 'back', .09); up = b.masses[-1]
     b.limb([(0, .435, -.14), (0, .420, -.34), (0, .450, -.52), (0, .525, -.68)], [.232, .148, .098, .076], 'back>stalk', .08)
     throat = lambda p, w: (1-smooth(np.abs(w), 1.22, 1.50))*smooth(p[:, 2], -.36, -.16)*(1-smooth(p[:, 2], .43, .535))
-    J, R = (0, .375, .110), (.308, .232, .425); ribbed(b, J, R, 'stalk', 'z', 8, .021, throat, .014, .17, .022, lambda p, w: (1-smooth(np.abs(w), 1.24, 1.42))*smooth(p[:, 2], -.40, -.20)*(1-smooth(p[:, 2], .520, .545)), .452); low = b.masses[-1]
+    J, R = (0, .375, .110), (.308, .232, .425); ribbed(b, J, R, 'stalk', 'z', 8, .021, throat, .014, .17, .022, lambda p, w: (1-smooth(np.abs(w), 1.24, 1.42))*smooth(p[:, 2], -.40, -.20)*(1-smooth(p[:, 2], .485, .530)), .452); low = b.masses[-1]
     b.patch(lambda p, n, q: smooth(p[:, 1]-.52+(p[:, 2]+.2)*.05, 0, .16)*smooth(n[:, 1], .05, .65)*(1-smooth(p[:, 2], .28, .46)*.7)*smooth(p[:, 2], -.62, -.25), '#86BE4A', on='flesh', much=.85)
     b.patch(lambda p, n, q: (1-smooth(p[:, 2], -.70, -.54))*.8, '#CBE09A', on='flesh', much=.7)
     b.eye((.208, .522, .246), .088, (.64, .03, .80), iris='#7A4E22', size=.92, dot=.60, ring='#2A1A10', lash='#3A2A1C')
-    M = crease(b, up, (low, 0, .11), 42, .32, .56, end=.026); b.line(M, .0125, '#5F7040'); blush(b, (.285, .430, .235), (.050, .034, .06)); veins(b, 22, lambda p: smooth(p[:, 1], .52, .62)*smooth(p[:, 2], -.55, -.30)*(1-smooth(p[:, 2], .10, .36)))
+    M = crease(b, up, (low, 0, .11), 42, .32, .56, end=.036); b.line(M, .0120, '#66774A'); blush(b, (.285, .430, .235), (.050, .034, .06)); veins(b, 22, lambda p: smooth(p[:, 1], .52, .62)*smooth(p[:, 2], -.55, -.30)*(1-smooth(p[:, 2], .10, .36)))
     # the heart of the cabbage where a whale blows: a small tight bud, short leaves round it that curl away
     b.lathe('bud', [(0, -.03), (.050, -.02), (.066, .030), (.058, .085), (.030, .128), (0, .142)], 'young', (0, .735, .090), (0, 1, -.08), n=16, more=3, wave=lambda w, t: 1+.07*np.sin(w*TAU*3+t*4.5))
     b.patch(lambda p, m, q: 1-smooth(np.abs(((q[:, 0]*3+q[:, 1]*.72) % 1)-.5), .03, .13), '#5E9A3C', on='bud', much=.75)
@@ -84,10 +84,10 @@ def grown(b):
     b.ball((0, .530, .060), (.305, .285, .460), 'back'); b.ball((0, .585, .370), (.268, .205, .345), 'back', .10); up = b.masses[-1]
     b.limb([(0, .520, -.12), (0, .505, -.38), (0, .530, -.62), (0, .610, -.82), (0, .725, -.965)], [.275, .212, .138, .096, .080], 'back>stalk', .08)
     throat = lambda p, w: (1-smooth(np.abs(w), 1.24, 1.52))*smooth(p[:, 2], -.42, -.20)*(1-smooth(p[:, 2], .64, .765))
-    J, R = (0, .435, .270), (.338, .238, .500); ribbed(b, J, R, 'stalk', 'z', 8, .025, throat, .014, .19, .055, lambda p, w: (1-smooth(np.abs(w), 1.26, 1.44))*smooth(p[:, 2], -.42, -.20)*(1-smooth(p[:, 2], .750, .782)), .545); low = b.masses[-1]
+    J, R = (0, .435, .270), (.338, .238, .500); ribbed(b, J, R, 'stalk', 'z', 8, .025, throat, .014, .19, .055, lambda p, w: (1-smooth(np.abs(w), 1.26, 1.44))*smooth(p[:, 2], -.42, -.20)*(1-smooth(p[:, 2], .680, .755)), .545); low = b.masses[-1]
     b.patch(lambda p, n, q: smooth(p[:, 1]-.60, 0, .17)*smooth(n[:, 1], .05, .65)*(1-smooth(p[:, 2], .46, .70)*.6), '#86BE4A', on='flesh', much=.85); b.patch(lambda p, n, q: (1-smooth(p[:, 2], -.98, -.80))*.8, '#CBE09A', on='flesh', much=.7)
     b.eye((.236, .592, .385), .094, (.68, .03, .74), iris='#7A4E22', size=.92, dot=.60, ring='#2A1A10', lash='#3A2A1C')
-    M = crease(b, up, (low, 0, .27), 46, .34, .64, n=17, end=.050); b.line(M, .0140, '#5F7040'); blush(b, (.315, .490, .370), (.055, .036, .07)); veins(b, 24, lambda p: smooth(p[:, 1], .62, .72)*(1-smooth(p[:, 2], .26, .52)), .45)
+    M = crease(b, up, (low, 0, .27), 46, .34, .64, n=17, end=.085); b.line(M, .0125, '#6B7C48'); blush(b, (.315, .490, .370), (.055, .036, .07)); veins(b, 24, lambda p: smooth(p[:, 1], .62, .72)*(1-smooth(p[:, 2], .26, .52)), .45)
     # the blow of the whale: a fountain of young leaves
     for i in range(5):
         a = i*TAU/5+.63; d = np.array([np.sin(a), 0, np.cos(a)]); t = np.array([np.cos(a), 0, -np.sin(a)]); at = lambda o, y, d=d: tuple(np.array([0, y, .270])+d*o); leaf(b, f'new{i}', [at(.006, .760), at(.024, .865), at(.075, .955), at(.150, .975), at(.200, .920)], t, .062, HEART, cup=.22, ruff=.006, rib=.018, skin='young', under='young', nu=5, nv=9, thick=.014, seed=i)
