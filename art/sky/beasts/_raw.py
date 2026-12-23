@@ -159,6 +159,10 @@ class Beast:
         for i in range(2): V = V*.5+(A @ V)*.5; g = s.slope(V); V = V-g*s.field(V)[:, None]
         c0 = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]]); return V, F if (c0*s.slope(V[F].mean(1))).sum() > 0 else F[:, ::-1]
     def slope(s, p, h=.002): return unit(np.stack([s.field(p+np.eye(3)[i]*h)-s.field(p-np.eye(3)[i]*h) for i in range(3)], 1))
+    def around(s, e):
+        """The colour of the skin beside an eye."""
+        if not s.masses: return e['paint']['pupil']
+        p = e['at']+e['r']*1.02*(e['up']*.8-e['n']*.6); W = s.field(p[None], True)[1][0]; b = np.array([k['base'] for k in s.skins.values()]); return (W[:, None]*b).sum(0)/W.sum()*.86 if W.sum() > 0 else e['paint']['pupil']
     def eyeball(s, e):
         """A ball; how far it is open = where the flesh begins."""
         w = []
@@ -228,7 +232,7 @@ class Beast:
             if len(i): D, j = cKDTree(L).query(p[i]); w = wd*(np.sin(np.pi*np.clip(j/(len(L)-1), .06, .94))**.5 if fade else 1); C[i] = mixc(C[i], col, (1-smooth(D/w, .65, 1.15))*much)
         m = who == 'eye'
         if m.any():
-            j = o[m]-(len(parts)-len(s.eyes)) if parts[-1]['name'] == 'eye' else None; first = next(i for i, x in enumerate(parts) if x['name'] == 'eye'); C[m] = eyes_of(q[m], [dict(e['paint'], fit=np.array([e['w'], e['h']])/max(e['w'], e['h'])) for e in s.eyes], o[m]-first, [np.sign(e['side'][0]) for e in s.eyes])
+            j = o[m]-(len(parts)-len(s.eyes)) if parts[-1]['name'] == 'eye' else None; first = next(i for i, x in enumerate(parts) if x['name'] == 'eye'); C[m] = eyes_of(q[m], [dict(e['paint'], fit=np.array([e['w'], e['h']])/max(e['w'], e['h']), round=s.around(e)) for e in s.eyes], o[m]-first, [np.sign(e['side'][0]) for e in s.eyes])
         out = np.zeros((S, S, 3)); out[ys, xs] = np.clip(C, 0, 1); near = nd.distance_transform_edt(T < 0, return_distances=False, return_indices=True); return Image.fromarray((out[tuple(near)]*255).astype('u1'))
 
 def eyes_of(q, paint, which, sides):
@@ -237,7 +241,7 @@ def eyes_of(q, paint, which, sides):
         m = which == k; x, y, R = q[m, 0]*sd*e['fit'][0], q[m, 1]*e['fit'][1]-e.get('high', 0), r[m]; I = np.hypot(x, y)/e['size']; c = mixc(np.broadcast_to(e['white'], (m.sum(), 3)), e['white']*[.70, .66, .72], smooth(y, .15, .95)*.8); iris = mixc(np.broadcast_to(np.clip(e['iris']*1.18+.05, 0, 1), c.shape), e['iris']*[.72, .50, .42], smooth(y+.25*np.sin(np.arctan2(y, x)*9)*.25, -.35, .7)); iris = mixc(iris, e['ring'], smooth(I, .80, .97)); c = mixc(c, iris, 1-smooth(I, .97, 1.03))
         D = np.hypot(x/e['slit'], y)/(e['size']*e['dot']); c = mixc(c, e['pupil'], 1-smooth(D, .93, 1.06)); g = e['size']*.5
         for a, b, w in ((-.42*g, .52*g, .30*g), (.40*g, -.42*g, .13*g)): c = mixc(c, np.ones(3), 1-smooth(np.hypot(x-a, y-b)/w, .85, 1.1))
-        C[m] = mixc(c, e['pupil'], smooth(R, .90, .97)*(1-smooth(R, 1.0, 1.1))*.9+smooth(R, 1.0, 1.1)*.35)
+        C[m] = mixc(mixc(c, e['pupil'], smooth(R, .90, .97)*.9), e['round'], smooth(R, 1.06, 1.16)) # past the lashes: the colour of the skin there
     return C
 
 # ------------------------------------------------------------------ small tools for triangles

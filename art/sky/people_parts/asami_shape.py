@@ -73,7 +73,7 @@ def w_upper(V):
     up=np.c_[np.abs(V[:,0]),V[:,1:]]; th=ss(.020,.034,up[:,2]-(WR[2]))*ss(fa+.012,fa+.030,t)*(up[:,2]-WR[2]>.030+.10*np.maximum(0,t-fa-.06)*0)
     T=unit(D+A(0,0,.95)); a=WR+D*.018+A(0,0,.012); th=np.where(t>fa+.008,np.exp(-(np.maximum(0,np.minimum(capsule(up,a+T*.012,a+T*.036,.0125,.0100),capsule(up,a+T*.036,a+T*.036+unit(D+A(0,0,.45)+PALM*.25)*.036,.0098,.0072))-.0004)/.0016)**2),0)*ss(fa+.018,fa+.036,t)
     for sd,m in (('l',s),('r',~s)):
-        W['shoulder_'+sd]=sho*m; W['upperarm_'+sd]=arm*(1-el)*m; W['forearm_'+sd]=arm*el*(1-wr)*m; h=arm*wr*m; W['thumb_'+sd]=h*th; W['fingers_'+sd]=h*(1-th)*kn; W['hand_'+sd]=h*(1-th)*(1-kn)
+        W['shoulder_'+sd]=sho*m; W['upperarm_'+sd]=arm*(1-el)*m; W['forearm_'+sd]=arm*el*(1-wr)*m; h=arm*wr*m; W['thumb_'+sd]=h*th; two=ss(.0006,-.0012,V[:,2])*ss(ha+.004,ha+.014,t)*(sd=='r'); W['fingers_'+sd]=h*(1-th)*kn*(1-two); W['x_two']=h*(1-th)*kn*two if sd=='r' else 0*h; W['hand_'+sd]=h*(1-th)*(1-kn)
     he=ss(1.225,1.275,y); ne=ss(1.175,1.215,y)*(1-he); ch=ss(1.03,1.08,y)*(1-he-ne); sp=ss(.935,.985,y)*(1-he-ne-ch); hi=1-he-ne-ch-sp
     for n,k in (('head',he),('neck',ne),('chest',ch),('spine',sp),('hips',hi)): W[n]=k*core
     return W

@@ -4,6 +4,7 @@
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack } from './look.js';
 import { loadMoves, createMotion, SHAFT } from './moves.js';
+import { createWear, LOOSE } from './wear.js';
 
 // the six colours of everybody: [the main cloth, what goes with it], for the dots in the menu
 export const PEOPLE = {
@@ -12,8 +13,8 @@ export const PEOPLE = {
   xin: { name: 'Xin', palettes: 6, colors: [['#2B2A2E', '#3A393F'], ['#7C2E3C', '#A9C4DC'], ['#2F5D50', '#F1EBDC'], ['#34466E', '#F4F1EA'], ['#B98A4A', '#3C3A44'], ['#6A5A86', '#D9D3E6']] },
 };
 const APART = { xin: './assets/xin.pack' }, OWNMOVES = { xin: './assets/people/xin_moves.pack' }; // who has a pack of his own: it comes only when somebody wears him
-export const UMBRELLAS = 6;
-export const UMBRELLA_COLOURS = [['#C8402E', '#F3D79C'], ['#2E8E7C', '#F4ECCE'], ['#EDB23E', '#B4431F'], ['#2F559C', '#E2EDF7'], ['#E294A8', '#FFF4EE'], ['#574782', '#EBCF84']];
+export const UMBRELLAS = 12, PALETTES = 8; // the first six of both are everybody's; the others are found (echo/rules/wear.js)
+export const UMBRELLA_COLOURS = [['#C8402E', '#F3D79C'], ['#2E8E7C', '#F4ECCE'], ['#EDB23E', '#B4431F'], ['#2F559C', '#E2EDF7'], ['#E294A8', '#FFF4EE'], ['#574782', '#EBCF84'], ['#BFE3E4', '#E4572E'], ['#C4522E', '#FFD37A'], ['#1F2C5E', '#F6EBB8'], ['#F6F1E6', '#C8322B'], ['#F0A7BC', '#7FB08A'], ['#2F8F6B', '#E9BE4E']];
 
 const { Vector3, Quaternion, Matrix4 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const Q = 1 / 8192, RAD = Math.PI / 180, url = p => new URL(p, import.meta.url).href, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
@@ -141,13 +142,14 @@ export async function createPeople(scene, look) {
 
   // everybody has their own window on the sheet of faces; it is one picture for the graphics chip
   function faceOf(who) { const t = free[who].pop() || base[who].clone(); t.repeat.set(0.25, 0.5); t.offset.set(0, 0); t.needsUpdate = t.version === 0; return t; }
+  const worn = createWear(look, { info, geo });
   const setFace = (c, k) => { if (c.cell === k) return; c.cell = k; c.face.offset.set((k & 3) * 0.25, k > 3 ? 0.5 : 0); };
 
-  const strip = c => { c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
+  const strip = c => { worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
   function build(c, who) {
     if (c.model) { c.model.removeFromParent(); strip(c); }
     const model = c.model = new THREE.Group(), by = {}, all = info[who].bones;
-    const bones = all.map(([k, p, x, y, z]) => { const q = by[k] = new THREE.Bone(); q.name = k; q.position.set(x, y, z); if (p < 0) model.add(q); else { q.position.sub(new Vector3(all[p][2], all[p][3], all[p][4])); by[all[p][0]].add(q); } return q; });
+    const bones = all.map(([k, p, x, y, z]) => { const q = by[k] = new THREE.Bone(); q.name = k; q.position.set(x, y, z); if (p < 0) model.add(q); else { q.position.sub(new Vector3(all[p][2], all[p][3], all[p][4])); by[all[p][0]].add(q); } return q; }); for (const k of LOOSE) { const q = by[k] = new THREE.Bone(); q.name = k; by.chest.add(q); bones.push(q); }
     model.updateMatrixWorld(true); c.skeleton = new THREE.Skeleton(bones); c.bones = by; c.who = who; c.face = faceOf(who); c.cell = 0; c.tilt.add(model);
     const wear = (k, m, shadow) => { const q = new THREE.SkinnedMesh(geo[`${who}_${k}`], m); q.bind(c.skeleton, new Matrix4()); q.castShadow = shadow; q.receiveShadow = true; q.frustumCulled = false; q.name = k; model.add(q); return q; };
     const plain = look.toon({ kind: 'cloth' });
@@ -168,12 +170,12 @@ export async function createPeople(scene, look) {
 
   // ---------------------------------------------------------------- clothes
   function dress(c, l = {}) {
-    const L = { who: 'lan', palette: 0, umbrella: 0, ...l }; if (!PEOPLE[L.who]) L.who = 'lan'; L.palette = clamp(L.palette | 0, 0, 5); L.umbrella = clamp(L.umbrella | 0, 0, UMBRELLAS - 1);
+    const L = { who: 'lan', palette: 0, umbrella: 0, ...l }; if (!PEOPLE[L.who]) L.who = 'lan'; L.palette = clamp(L.palette | 0, 0, PALETTES - 1); L.umbrella = clamp(L.umbrella | 0, 0, UMBRELLAS - 1);
     c.want = L; if (!here(L.who)) { // the old clothes stay on, somebody new is not seen yet, until he is there. If he does not come, it is Lan
       if (!c.model) { build(c, 'lan'); c.model.visible = false; }
       const old = c.pics; c.pics = [...(old || []), { users: 1, ready: fetchPerson(L.who).then(() => L, () => ({ ...L, who: 'lan' })).then(l2 => { if (c.gone || c.want !== L) return; c.pics = old; dress(c, l2); return Promise.all(c.pics.map(p => p.ready)); }) }]; return;
     }
-    if (c.look && c.look.who === L.who && c.look.palette === L.palette && c.look.umbrella === L.umbrella) return;
+    if (c.look && c.look.who === L.who && c.look.palette === L.palette && c.look.umbrella === L.umbrella) { c.look = L; if (c.model) dressMore(c); return; }
     const first = c.look?.who !== L.who; if (first) { build(c, L.who); c.lined = false; } c.look = L;
     const big = c.me && look.tier !== 'low' ? '' : 's', pics = [picture(`${L.who}_${L.palette}${big}`), picture(`${L.who}_${L.palette}f`), picture(`silk_${L.umbrella}`)], old = c.pics; pics.forEach(p => { p.users++; }); c.pics = pics;
     const on = () => {
@@ -182,8 +184,9 @@ export async function createPeople(scene, look) {
     const done = () => { old?.forEach(release); };
     if (pics.every(p => p.on)) { on(); done(); c.model.visible = true; }
     else { if (first) { on(); c.model.visible = false; } Promise.all(pics.map(p => p.ready)).then(() => { if (c.pics === pics && !c.gone) { on(); c.model.visible = true; } done(); }, () => { if (c.pics === pics) c.model.visible = true; }); } // the old clothes stay on until the new ones are there
-    if (first) drawLines(c); detail(c, c.isFar);
+    if (first) drawLines(c); detail(c, c.isFar); dressMore(c);
   }
+  function dressMore(c) { worn.dress(c); const l = c.pics, i = l?.findIndex(p => !p.t); if (i >= 0) l.splice(i, 1); if (l && c.wearing) l.push({ users: 1, ready: c.wearing }); } // whoever waits for the clothes waits for the hat as well
 
   // ---------------------------------------------------------------- hair, cloth and what hangs on the belt
   function swingOf(c, who) {
@@ -268,7 +271,7 @@ export async function createPeople(scene, look) {
     c.root.updateWorldMatrix(false, false); c.tilt.updateWorldMatrix(false, false); c.model.updateWorldMatrix(false, false);
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);
     c.bones.hips.updateMatrixWorld(true); duck(c, dt);
-    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt);
+    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt); worn.move(c, dt, t, p);
   }
   function nameTag(text) {
     const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 256; k.height = 64;
@@ -277,7 +280,7 @@ export async function createPeople(scene, look) {
     const tx = new THREE.CanvasTexture(k); tx.colorSpace = THREE.SRGBColorSpace;
     const o = new THREE.Sprite(new THREE.SpriteMaterial({ map: tx, transparent: true, depthWrite: false, fog: false, toneMapped: false })); o.scale.set(1.24, 0.31, 1); o.position.y = 1.92; o.renderOrder = 6; return o;
   }
-  function detail(c, v) { v = !!v || c.mist; c.isFar = v; for (const m of c.near) m.visible = !v; c.away.visible = v; const l = c.umb.userData.edge; if (l && !l.userData.gone) l.visible = !v && look.tier !== 'low'; if (v) c.fresh = true; }
+  function detail(c, v) { v = !!v || c.mist; c.isFar = v; for (const m of c.near) m.visible = !v; c.away.visible = v; const l = c.umb.userData.edge; if (l && !l.userData.gone) l.visible = !v && look.tier !== 'low'; if (v) c.fresh = true; worn.far(c); }
   function remove(id) {
     const c = list.get(id); if (!c) return; c.gone = true; scene.remove(c.root); strip(c); c.pics?.forEach(release); c.pics = null;
     if (c.label) { c.label.material.map.dispose(); c.label.material.dispose(); } list.delete(id);

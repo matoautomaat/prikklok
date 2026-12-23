@@ -1,0 +1,116 @@
+// ECHO ISLES: what somebody has put on: a hat, something for the face, something on the back (art/sky/wear.py made the
+// shapes, rules/wear.js is the list). Whatever somebody wears is one mesh on the bones of his own body, so one extra call.
+// Hair that would come through a hat or a mask is pressed flat under it: the hair gets other places, no other shader.
+//   const W = createWear(look, { info, geo })      info: bones of everybody, geo: the shapes of people.js
+//   W.dress(c)          c.look.head / face / back, after every change of clothes; the pack is only fetched when somebody wears something
+//   W.move(c, dt, t)    wings, the swinging lantern, the breath of the kitten
+//   W.show(id)          Promise of { group, h, r, update(t), dispose() }: one thing by itself, for a chest that opens. Its foot is 0,0,0
+import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+import { loadPack, smoothNormals } from './look.js';
+import { once } from './fetch.js';
+import { WEAR_ID, SLOTS } from './echo/rules/wear.js';
+
+const { Vector3, Quaternion, Matrix4, Euler } = THREE, Q = 1 / 8192, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), url = p => new URL(p, import.meta.url).href;
+const STRAP = { basket: [0.23, 0.10, 0.045], lamp: [0.23, 0.10, 0.045], wings: [0.42, 0.045, 0.035], drum: [0.42, 0.045, 0.035], kitten: [0.045, 0.10, 0.20] }; // the bands over the shoulders, a little colour each
+export const LOOSE = ['w_1', 'w_2']; // two bones on the chest of everybody, for what moves by itself
+const at = (l, x) => { let i = 1; while (i < l.length - 1 && l[i][0] < x) i++; const a = l[i - 1], b = l[i]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); };
+
+export function createWear(look, { info, geo }) {
+  let coming = null, S = null; const kept = new Map(), flat = new Map(), v = V(), n = V(), q = new Quaternion(), M = new Matrix4(), E = new Euler();
+  const get = () => coming ||= Promise.all([loadPack(url('./assets/wear.pack')), picture()]).then(([p, map]) => {
+    const by = {}; p.scene.traverse(o => { if (o.isMesh) by[o.name] = o.geometry; }); S = { by, map, ...p.scene.userData, mat: stuff(map) }; return S;
+  }).catch(e => { coming = null; throw e; });
+  async function picture() { const r = await fetch(url('./assets/wear.webp')); if (!r.ok) throw new Error('sky: wear ' + r.status); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.name = 'wear'; once(t).needsUpdate = true; return t; }
+  // one painted sheet; its fourth channel says what a dot is made of: .8 brass, .65 glass, .5 paper with a flame behind it in the dark
+  function stuff(map) {
+    const m = look.toon({ kind: 'cloth', map, vertexColors: true, rim: 0.7 }).clone(), base = Object.getPrototypeOf(m); m.name = 'wear';
+    m.onBeforeCompile = function (p) {
+      base.onBeforeCompile.call(this, p); let f = p.fragmentShader; const swap = (a, b) => { f = f.replace(a, b); };
+      swap('#include <color_fragment>', '#include <color_fragment>\n float wA = diffuseColor.a, wG = smoothstep( 0.92, 0.84, wA ) * smoothstep( 0.56, 0.62, wA ); totalEmissiveRadiance += diffuseColor.rgb * vec3( 1.25, 0.86, 0.55 ) * smoothstep( 0.62, 0.54, wA ) * ( 0.10 + 1.5 * skEve ); diffuseColor.a = 1.0;');
+      swap('* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + wG * 1.1 )'); swap('skP.y * ( pow( nh, 5.0 )', '( skP.y + wG * 0.45 ) * ( pow( nh, 5.0 )'); if (!/uniform[^;]*skEve/.test(f)) f = f.replace(/skEve/g, '0.0'); p.fragmentShader = f;
+    };
+    m.customProgramCacheKey = function () { return base.customProgramCacheKey.call(this) + 'wear'; }; return m;
+  }
+
+  // ---------------------------------------------------------------- one thing in the place where this person wears it
+  const fitOf = who => S.fits[who] || S.fits.lan, own = (k, who) => S.by[`${k}_${who}`] || S.by[`${k}_lan`];
+  function placed(id, who, bare) { // -> [{ g, tint, put(v), turn(n), bones(i, set) }]
+    const k = WEAR_ID[id], f = fitOf(who), all = info[who].bones, no = b => all.findIndex(x => x[0] === b), chest = no('chest'), head = no('head'), id_ = x => x, out = [];
+    if (k.slot === 'head') { const c = id === 'crown', [x, y, z, sx, sy = sx, sz = sx] = c ? f.crown : f.hat; q.setFromEuler(E.set(f.tilt, 0, 0)); const r = q.clone(); out.push({ g: S.by[id], bone: head, put: p => bare ? p : p.set(p.x * sx, p.y * sy, p.z * sz).applyQuaternion(r).add(v.set(x, y, z)), turn: p => bare ? p : p.set(p.x / sx, p.y / sy, p.z / sz).applyQuaternion(r).normalize() }); }
+    else if (id === 'fox') out.push({ g: own('fox', who), bone: head, put: p => bare ? p : p.setY(p.y + f.face[1]), turn: id_ });
+    else if (k.slot === 'face') out.push({ g: S.by[id], bone: head, put: p => bare ? p : p.add(v.set(...f.face)), turn: id_ });
+    else { out.push({ g: S.by[id], bone: chest, loose: true, put: p => bare ? p : p.add(v.set(...f.back)), turn: id_ }); if (!bare) out.push({ g: own('straps', who), tint: STRAP[id], put: id_, turn: id_ }); }
+    return out;
+  }
+  function build(who, ids, bare = false) { // everything he wears, in one shape
+    const L = ids.flatMap(id => placed(id, who, bare)), nv = L.reduce((s, l) => s + l.g.attributes.position.count, 0), ni = L.reduce((s, l) => s + l.g.index.count, 0), nb = info[who].bones.length, g = new THREE.BufferGeometry(), P = new Float32Array(nv * 3), N = new Int8Array(nv * 4), U = new Uint16Array(nv * 2), C = new Uint8Array(nv * 4).fill(255), J = new Uint8Array(nv * 4), W = new Uint8Array(nv * 4), I = new Uint16Array(ni); let o = 0, e = 0;
+    for (const l of L) {
+      const { position: p, normal: m, uv, color: c, skinIndex: sj, skinWeight: sw } = l.g.attributes, x = l.g.index;
+      for (let i = 0; i < p.count; i++) {
+        const k = o + i; l.put(v2.set(p.getX(i) * Q, p.getY(i) * Q, p.getZ(i) * Q)); P.set([v2.x, v2.y, v2.z], k * 3); l.turn(n.set(m.getX(i), m.getY(i), m.getZ(i))); N.set([n.x * 127, n.y * 127, n.z * 127], k * 4); U[k * 2] = uv.getX(i) * 65535; U[k * 2 + 1] = uv.getY(i) * 65535;
+        const t = l.tint; C.set([c.getX(i) * (t ? t[0] : 1) * 255, c.getY(i) * (t ? t[1] : 1) * 255, c.getZ(i) * (t ? t[2] : 1) * 255], k * 4);
+        if (sj && !l.loose && l.tint) for (let j = 0; j < 4; j++) { J[k * 4 + j] = sj.getComponent(i, j); W[k * 4 + j] = sw.getComponent(i, j) * 255; } else { const b = l.loose ? Math.round(c.getW(i) * 2) : 0; J[k * 4] = b ? nb + b - 1 : l.bone; W[k * 4] = 255; }
+      }
+      for (let i = 0; i < x.count; i++) I[e + i] = x.getX(i) + o; o += p.count; e += x.count;
+    }
+    const add = (k, a, s, nm) => g.setAttribute(k, new THREE.BufferAttribute(a, s, nm)); add('position', P, 3); add('normal', N, 4, true); add('uv', U, 2, true); add('color', C, 4, true); add('skinIndex', J, 4); add('skinWeight', W, 4, true); g.setIndex(new THREE.BufferAttribute(I, 1)); g.boundingSphere = new THREE.Sphere(V(0, 0.9, 0), 2); smoothNormals(g); return g;
+  }
+  const v2 = V();
+
+  // ---------------------------------------------------------------- hair that has to go under it
+  // The same sum as `press` in wear.py: inside the hat it is no wider than the hat, below the rim it slowly gets its own shape back.
+  function pressed(who, ids, light) {
+    const from = geo[`${who}_${light ? 'far' : 'hair'}`], hat = ids.find(k => S.hats[k]), mask = ids.includes('fox') && !light; if (!hat && !mask) return from; const name = `${who}|${light}|${hat || ''}|${mask}`; let g = flat.get(name); if (g) return g;
+    const f = fitOf(who), all = info[who].bones, head = all.findIndex(b => b[0] === 'head'), ours = new Set(all.map((b, i) => { let k = i; while (k >= 0 && k !== head) k = all[k][1]; return k === head ? i : -1; })); // the head and what hangs on it
+    const p = from.attributes.position, sj = from.attributes.skinIndex, sw = from.attributes.skinWeight, P = new Float32Array(p.array), J = new Uint8Array(p.count * 4), W = new Float32Array(p.count * 4); for (let i = 0; i < p.count; i++) for (let j = 0; j < 4; j++) { J[i * 4 + j] = sj.getComponent(i, j); W[i * 4 + j] = sw.getComponent(i, j); }
+    const hold = (i, k) => { if (k <= 0) return; let to = 0, least = 9; for (let j = 0; j < 4; j++) { if (J[i * 4 + j] === head) { to = j; least = -1; break; } if (W[i * 4 + j] < least) { least = W[i * 4 + j]; to = j; } } if (least >= 0 && least < 9) { J[i * 4 + to] = head; W[i * 4 + to] = 0; } let s = 0; for (let j = 0; j < 4; j++) { if (j !== to) W[i * 4 + j] *= 1 - k; s += j === to ? 0 : W[i * 4 + j]; } W[i * 4 + to] = 1 - s; }; // what is under a hat does not swing
+    const mine = i => { let s = 0; for (let j = 0; j < 4; j++) if (ours.has(J[i * 4 + j])) s += W[i * 4 + j]; return s > 0.6; };
+    if (hat) {
+      const h = S.hats[hat], [x, y, z, sx, sy, sz] = f.hat, r = new Quaternion().setFromEuler(E.set(f.tilt, 0, 0)), back = r.clone().invert(), low = h[0][0], top = h[h.length - 1][0], ring = hat === 'flowers', wide = [...h].reverse().map(([a, b]) => [b, a]), side = S.side?.[hat];
+      for (let i = 0; i < p.count; i++) {
+        if (!mine(i)) continue; v2.set(P[i * 3], P[i * 3 + 1], P[i * 3 + 2]).sub(v.set(x, y, z)).applyQuaternion(back).divide(v.set(sx, sy, sz)); const d = Math.hypot(v2.x, v2.z), l = side && v2.z < d * 0.55 ? side : low; let m = v2.y < l ? at(h, low) * S.r * 0.965 + (l - v2.y) * 1.1 : at(h, Math.max(v2.y, low)) * S.r * 0.965, was = v2.y;
+        if (ring) { if (v2.y > top) m += (v2.y - top) * 1.4; } else if (v2.y > low) v2.y = Math.min(v2.y, top * 0.97, at(wide, Math.min(d, m) / S.r) - 0.006);
+        const k = Math.min(1, m / Math.max(d, 1e-6)); v2.x *= k; v2.z *= k; hold(i, ring ? (k < 1 ? 0.7 : 0) : Math.max(0, Math.min(1, (was - l + 0.05) / 0.05))); if (k === 1 && v2.y === was) continue; v2.multiply(v.set(sx, sy, sz)).applyQuaternion(r).add(v.set(x, y, z)); P[i * 3] = v2.x; P[i * 3 + 1] = v2.y; P[i * 3 + 2] = v2.z;
+      }
+    }
+    if (mask) { // behind the mask, and a little round it
+      const a = own('fox', who).attributes.position, L = []; for (let i = 0; i < a.count; i++) L.push(a.getX(i) * Q, a.getY(i) * Q + f.face[1], a.getZ(i) * Q);
+      for (let i = 0; i < p.count; i++) { const X = P[i * 3], Y = P[i * 3 + 1], Z = P[i * 3 + 2]; if (Z < 0.03 || Math.abs(X) > 0.17 || Y < f.face[1] - 0.10 || Y > f.face[1] + 0.2 || !mine(i)) continue; let b = 1e9, z = 0; for (let j = 0; j < L.length; j += 3) { const d = (L[j] - X) ** 2 + (L[j + 1] - Y) ** 2; if (d < b) { b = d; z = L[j + 2]; } } b = Math.sqrt(b); const to = z - 0.007 + Math.max(0, b - 0.008) * 1.6; if (Z > to) { P[i * 3 + 2] = to; hold(i, Math.max(0, 1 - b / 0.05)); } }
+    }
+    g = new THREE.BufferGeometry(); for (const k in from.attributes) g.setAttribute(k, from.attributes[k]); g.setAttribute('position', new THREE.BufferAttribute(P, 3)); g.setAttribute('skinIndex', new THREE.BufferAttribute(J, 4)); g.setAttribute('skinWeight', new THREE.BufferAttribute(W, 4)); g.setIndex(from.index); g.boundingSphere = from.boundingSphere; flat.set(name, g); return g;
+  }
+  const hairTo = (c, near, far) => { c.hair.geometry = near; if (c.hair.userData.edge) c.hair.userData.edge.geometry = near; c.away.geometry = far; c.away.traverse(o => { if (o !== c.away && o.isSkinnedMesh) o.geometry = far; }); };
+
+  // users of a shape: who takes something off gives it back; a few stay for when it goes on again
+  function off(c) { const k = kept.get(c.wearKey); if (c.wear) c.wear.visible = false; if (k && --k.users < 1 && kept.size > 6) { k.g.dispose(); kept.delete(c.wearKey); } c.wearKey = ''; }
+  const idsOf = c => (c.mist ? [] : SLOTS.map(s => c.look[s]).filter((k, i) => WEAR_ID[k]?.slot === SLOTS[i]));
+  function dress(c) {
+    const ids = idsOf(c), key = ids.length ? `${c.who}|${ids.join()}` : ''; c.aside = ids.some(k => WEAR_ID[k].slot === 'back'); if (c.bones.x_lid) c.bones.x_lid.scale.setScalar(c.aside ? 0.0001 : 1); // two things on one back do not fit
+    if (key === (c.wearKey || '') && (!key || c.wear?.parent === c.model)) { c.wearing = null; return; } if (!key) { off(c); hairTo(c, geo[`${c.who}_hair`], geo[`${c.who}_far`]); c.wearing = null; return; }
+    c.wearing = get().then(() => {
+      if (c.gone || `${c.who}|${idsOf(c).join()}` !== key) return; off(c); let k = kept.get(key); if (!k) kept.set(key, k = { g: build(c.who, ids), users: 0 }); k.users++; c.wearKey = key;
+      const back = ids.find(i => WEAR_ID[i].slot === 'back'), h = S.hinge[back] || [], all = info[c.who].bones, ch = all.find(b => b[0] === 'chest'), f = fitOf(c.who).back; LOOSE.forEach((b, i) => { const o = h[i] || [0, 0, 0], q = c.bones[b], x = f[0] + o[0], y = f[1] + o[1], z = f[2] + o[2]; q.position.set(x - ch[2], y - ch[3], z - ch[4]); q.quaternion.identity(); q.scale.setScalar(1); c.skeleton.boneInverses[all.length + i].makeTranslation(-x, -y, -z); });
+      if (c.wear?.parent !== c.model) { const m = c.wear = new THREE.SkinnedMesh(k.g, S.mat); m.name = 'wear'; m.bind(c.skeleton, new Matrix4()); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; c.model.add(m); const l = look.outline?.(m, 0.85); if (l) m.userData.edge = l; } // one mesh a person, for ever: only its shape changes
+      c.wear.geometry = k.g; if (c.wear.userData.edge) c.wear.userData.edge.geometry = k.g; c.wear.visible = true; far(c); hairTo(c, pressed(c.who, ids, false), pressed(c.who, ids, true)); c.sway = { x: 0, z: 0, vx: 0, vz: 0 };
+    }).catch(e => { console.warn('sky: without clothes', e?.message || e); });
+  }
+  const far = c => { const l = c.wear?.userData.edge; if (l) l.visible = !c.isFar && look.tier !== 'low'; };
+  // ---------------------------------------------------------------- what moves by itself
+  function flutter(back, a, b, t, w) { // w: { speed, fall, glide }
+    if (back === 'wings') { const k = w.glide ? 0.20 + 0.16 * Math.sin(t * 5) : 0.10 * Math.sin(t * 1.7) + Math.min(0.3, w.speed * 0.035) * Math.sin(t * 11) - Math.min(0.25, w.speed * 0.03), l = Math.max(-0.2, Math.min(0.5, -w.fall * 0.05)); a.rotation.set(0, k, l); b.rotation.set(0, -k, -l); }
+    else if (back === 'kitten') { const k = 1 + 0.018 * Math.sin(t * 1.6); a.scale.set(1 + (k - 1) * 0.6, k, k); }
+  }
+  function move(c, dt, t, p) {
+    if (!c.wearKey) return; const back = c.look.back, a = c.bones.w_1, b = c.bones.w_2, w = { speed: Math.hypot(p.vx || 0, p.vz || 0), fall: p.vy || 0, glide: !!p.glide };
+    if (back === 'lamp') { // hangs straight down whatever he does, a little late
+      const s = c.sway, h = Math.min(dt, 1 / 30); c.bones.chest.getWorldQuaternion(q); n.copy(c.vel || v.set(0, 0, 0)); if (!s) return; const gx = -(n.x - (s.px ?? n.x)) / Math.max(dt, 1e-3) * 0.05 - n.x * 0.03, gz = -(n.z - (s.pz ?? n.z)) / Math.max(dt, 1e-3) * 0.05 - n.z * 0.03; s.px = n.x; s.pz = n.z; const lim = x => Math.max(-0.7, Math.min(0.7, x));
+      s.vx += ((lim(gx) + 0.03 * Math.sin(t * 1.3) - s.x) * 60 - s.vx * 5) * h; s.vz += ((lim(gz) + 0.03 * Math.cos(t * 1.7) - s.z) * 60 - s.vz * 5) * h; s.x += s.vx * h; s.z += s.vz * h; v2.set(-s.x, 1, -s.z).normalize().applyQuaternion(q.invert()); a.quaternion.setFromUnitVectors(v.set(0, 1, 0), v2);
+    } else flutter(back, a, b, t, w); a.updateMatrixWorld(true); b.updateMatrixWorld(true);
+  }
+  // ---------------------------------------------------------------- by itself, turning in the light of a chest
+  async function show(id) {
+    if (!WEAR_ID[id] || !['head', 'face', 'back'].includes(WEAR_ID[id].slot)) return null; await get(); const who = 'lan', g = build(who, [id], true), group = new THREE.Group(), turn = new THREE.Group(), h = S.hinge[id] || []; g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); g.computeBoundingBox(); const b = g.boundingBox, m = new THREE.Mesh(g, S.mat); m.castShadow = true; m.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); turn.add(m); group.add(turn); if (WEAR_ID[id].slot === 'back') turn.rotation.y = Math.PI; if (look.outline) look.outline(m, 0.85); void h;
+    return { group, h: b.max.y - b.min.y, r: Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2, update() {}, dispose() { group.removeFromParent(); g.dispose(); } };
+  }
+  return { dress, move, far, show, off, get, get sheet() { return S; }, dispose() { for (const k of kept.values()) k.g.dispose(); for (const g of flat.values()) g.dispose(); S?.mat.dispose(); S?.map.dispose(); } };
+}

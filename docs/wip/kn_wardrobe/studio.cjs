@@ -7,6 +7,6 @@ const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.spl
   await new Promise(r => srv.listen(0, '127.0.0.1', r)); const port = srv.address().port, t0 = Date.now(), out = process.argv[2], o = process.argv[3].startsWith('@') ? fs.readFileSync(process.argv[3].slice(1), 'utf8') : process.argv[3];
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: 1200, height: 1200 } }), seen = new Set();
   p.on('console', m => { const s = m.type() + ' ' + m.text().slice(0, 400); if (/GPU stall|ReadPixels/.test(s) || seen.has(s)) return; seen.add(s); console.log('[page]', s); }); p.on('pageerror', e => console.log('[error]', (e.stack || e.message).slice(0, 900)));
-  await p.goto(`http://127.0.0.1:${port}/__/studio.html`); await p.waitForFunction(() => window.ready, null, { timeout: 40000 });
+  await p.goto(`http://127.0.0.1:${port}/__/studio.html`); await p.waitForFunction(() => window.ready, null, { timeout: 200000 });
   const r = await p.evaluate(`window.shoot(${o})`); fs.writeFileSync(out, Buffer.from(r.url.split(',')[1], 'base64')); if (r.log) console.log(JSON.stringify(r.log)); console.log(out, Date.now() - t0, 'ms'); await b.close(); srv.close();
 })().catch(e => { console.log('FAIL', e.message.slice(0, 900)); process.exit(1); });

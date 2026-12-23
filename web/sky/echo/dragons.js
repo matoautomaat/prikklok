@@ -80,8 +80,8 @@ export function place(a, b, t, o) {
     o.x = a.m.x + sin(h) * r; o.z = a.m.z + cos(h) * r; o.y = mix(DEEP + min(0, a.m.y - 20) * 0.2, a.top, k) + wag * 0.55 * sin(s * q * 0.77 + 2) * smooth(k, 0, 0.15); return o;
   }
   if (a.lane === 'pair') {
-    const c = heart(a, t, V3), up = c[3], h = a.f + a.dir * t * 0.31 + b.i * PI + 0.25 * sin(t * 0.13 + b.i), r = a.rho * (1 + 0.16 * sin(t * 0.21 + b.i * 2)), az = atan2(c[0], -c[2]), side = cos(h) * r, high = sin(h) * r * 0.78, deep = sin(h + 0.9 + 0.5 * sin(t * 0.07)) * 13;
-    o.x = c[0] + cos(az) * side + sin(az) * deep; o.z = c[2] + sin(az) * side - cos(az) * deep; o.y = c[1] + high * up + wag * 0.3 * sin(t * 1.4 + b.i * 2); return o;
+    const c = heart(a, t, V3), up = c[3], h = a.f + a.dir * t * 0.31 + b.i * PI + 0.25 * sin(t * 0.13 + b.i), r = a.rho * (1 + 0.16 * sin(t * 0.21 + b.i * 2)), az = atan2(c[0], -c[2]), side = cos(h) * r, high = sin(h) * r * 0.76 * up, deep = sin(h) * r * (0.9 - 0.5 * up) + cos(h * 0.5) * 5; // up in a flat ring, and then the ring stands up
+    o.x = c[0] + cos(az) * side + sin(az) * deep; o.z = c[2] + sin(az) * side - cos(az) * deep; o.y = c[1] + high + wag * 0.3 * sin(t * 1.4 + b.i * 2); return o;
   }
   const w = a.way, d = clamp(t * a.v, 0, w.all); let lo = 0, hi = w.T.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (w.T[m] <= d) lo = m; else hi = m; }
   const u = (lo + (d - w.T[lo]) / (w.T[hi] - w.T[lo] || 1)) / (w.T.length - 1), e = 1e-3; cube(w.P, u, V3); const x = V3[0], y = V3[1], z = V3[2]; cube(w.P, min(1, u + e), V3); const dx = V3[0] - x, dz = V3[2] - z, l = hypot(dx, dz) || 1, s = t * a.v, g = wag * 0.72 * sin(s * q * 0.8 + a.seed);
@@ -89,7 +89,7 @@ export function place(a, b, t, o) {
 }
 const H4 = [0, 0, 0, 0];
 export function heart(a, t) { // the middle between two that play: there is the pearl. The fourth: how far they have come up
-  const end = a.last - 8, up = smooth(t, 0, 26) * (1 - smooth(t, end - 26, end)), h = a.a0 + a.dir * t * (a.near ? 0.011 : 0.007); H4[0] = sin(h) * a.r; H4[2] = -cos(h) * a.r; H4[1] = mix(DEEP - 34, a.y, up) + 5 * sin(t * 0.17); H4[3] = 0.35 + 0.65 * up; return H4;
+  const end = a.last - 8, up = smooth(t, 0, 30) * (1 - smooth(t, end - 30, end)), h = a.a0 + a.dir * t * (a.near ? 0.011 : 0.007); H4[0] = sin(h) * a.r; H4[2] = -cos(h) * a.r; H4[1] = mix(DEEP - 18, a.y, up) + 5 * sin(t * 0.17); H4[3] = smooth(t, 14, 46) * (1 - smooth(t, end - 46, end - 14)); return H4;
 }
 
 // ------------------------------------------------------------ the body

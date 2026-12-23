@@ -8,5 +8,9 @@ Clock: started 04:03 UTC, stop about 05:45. Last update 04:36.
 ## How to look without a browser (fast!)
 - `node sim.mjs`-users: t1 (where everybody is), t2 (sheet of poses k1.jpg). sim.mjs runs the whole village in node with a stub look and paints it in software.
 - In the game: server `cd web && python3 -m http.server 8341` (pid in http.pid), `PORT=8341 bash $S/slot_low.sh node shot.cjs "hour=0.4" out.png "$(cat j1.js)"`; debug: `__sky.parts.village` (folk, by, now(id, ['sit','wall','0'])).
+- 04:40 long.mjs: 11 minutes of village in node (all hours, rain, you running round): nobody jumps in sight, nobody stuck, mean 0.38 ms a picture. tests/sky/village.test.mjs: 6 ok.
+- Morning: the old couple strolls hand in hand, the two of the wall take a walk; the rest as before.
+## main.js lines touched
+FILES ('village'), close list, need_ more ({ resto }), pose, update, cam.view, step(): `else if (play() && parts.village?.busy)`, look(): V / by_ / busy, 2x stop next to alive.stop.
 ## Next
-- gaits as film strips, poses, night and rain, buttons, budget, tests/sky/village.test.mjs, pictures in the game next to Lan and Bo.
+- pictures in the game (waiting in the queue since 04:30), buttons, night, rain, budget, next to Lan and Bo.

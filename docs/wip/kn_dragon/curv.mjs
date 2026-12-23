@@ -1,0 +1,7 @@
+import { planner, place, LANES, SEA } from '/home/user/prikklok-kin/web/sky/echo/dragons.js';
+import { giantWay } from '/home/user/prikklok-kin/web/sky/echo/wonders.js'; import { makeCourse } from '/home/user/prikklok-kin/web/sky/places/isles.js';
+const C = makeCourse({}), plan = planner(C, giantWay(C)), T0 = 1766480000, q = {}, NP = 44;
+for (const lane in LANES) { let worst = 1e9, at = '', bad = 0, n = 0, len = 0; for (let k = 0; k < 14; k++) { const a = plan(lane, Math.floor(T0 / LANES[lane].every) + k); for (const b of a.bodies) for (let t = 0; t < a.last; t += 2) {
+  const P = [], ds = b.long / (NP - 1); let v = a.v || 9, s = t; place(a, b, s, q); P.push([q.x, q.y, q.z]); for (let i = 1; i < NP; i++) { const [x, y, z] = P[i - 1]; let h = ds / v; for (let k = 0; k < 2; k++) { place(a, b, s - h, q); const d = Math.hypot(q.x - x, q.y - y, q.z - z); if (Math.abs(d - ds) < ds * 0.01) break; h *= Math.min(3, Math.max(0.3, ds / Math.max(d, 1e-4))); } place(a, b, s - h, q); s -= h; v = ds / h; P.push([q.x, q.y, q.z]); }
+  for (let i = 1; i < NP - 1; i++) { if (P[i][1] < SEA) continue; const e = Math.hypot(...[0, 1, 2].map(c => P[i - 1][c] - 2 * P[i][c] + P[i + 1][c])) / ds / ds, r = 1 / e / (b.long / 36); n++; if (r < 3) bad++; if (r < worst) { worst = r; at = `${k} t${t} i${i}`; } len = Math.max(len, Math.abs(Math.hypot(...[0, 1, 2].map(c => P[i][c] - P[i + 1][c])) / ds - 1)); } } }
+  console.log(lane, 'smallest turn (in half thicknesses)', worst.toFixed(1), at, 'below 3:', (bad / n * 100).toFixed(2) + '%', 'step error', len.toFixed(2)); }

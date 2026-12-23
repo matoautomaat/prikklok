@@ -1,4 +1,8 @@
-# DRAGON: notes (started 04:03 UTC)
-Pictures: `kn_dragon/run.sh "hour=0.4" a.png "<js, g = __sky>"` (own server 8471 on web/). View in the game: fov 64, lens looks 12 degrees down, so sky = 0..20 degrees up; phone is 32 degrees wide.
-Plan: art/sky/dragons.py (numpy) -> assets/dragons.pack + dragons.webp + dragons_s.webp; web/sky/echo/dragons.js: spine points per dragon in a DataTexture, one instanced mesh near + one far + one for glow/pearl/puffs. All a pure function of store.now().
-Depth: painted far isles and billows are depth-tested cards, so a dragon really goes behind and before them.
+# DRAGON: dragons far away in the sky
+Asked: "dragons in the background, right?"
+Mine: web/sky/echo/dragons.js, art/sky/dragons.py, web/sky/assets/dragons.{pack,webp}, dragons_s.webp, tests/sky/dragons.test.mjs.
+Lines in files of others: main.js 4 places (FILES list, its options in need_, guard('dragons') next to guard('alive'), the dispose list); look.js: only `export` before `const ROUND`.
+04:03 start. 04:14 sheet + body pack. 04:20 first whole version in the game. 04:38 plan, tests, own small stage (stage.html + st.sh: seconds instead of minutes a picture).
+How it works: four lanes, each a pure function of the server clock (wave: swims round the world in and out of the clouds; round: winds round a far isle; pair: two and a pearl; pass: a great one low over the meadow, every 450 s).
+Three strokes: near bodies, far bodies, soft things (pearl, glow, cloud puffs).
+Found: the painted clouds are cards that stand from 60 m on, so at its true depth a far dragon was never seen: NEARER in dragons.js makes it count as nearer for what covers what.

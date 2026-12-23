@@ -333,7 +333,7 @@ class Line extends THREE.MeshBasicMaterial {
   }
 }
 // one normal per place, so the line has no gaps at hard edges
-function smoothNormals(g) {
+export function smoothNormals(g) {
   if (g.attributes.skN) return; const p = g.attributes.position, n = g.attributes.normal, m = new Map(), id = new Uint32Array(p.count), sum = [];
   for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) * 4096)},${Math.round(p.getY(i) * 4096)},${Math.round(p.getZ(i) * 4096)}`; let q = m.get(k); if (q === undefined) { q = sum.length / 3; m.set(k, q); sum.push(0, 0, 0); } id[i] = q; sum[q * 3] += n.getX(i); sum[q * 3 + 1] += n.getY(i); sum[q * 3 + 2] += n.getZ(i); }
   const a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = id[i] * 3, l = Math.hypot(sum[q], sum[q + 1], sum[q + 2]) || 1; a[i * 3] = sum[q] / l; a[i * 3 + 1] = sum[q + 1] / l; a[i * 3 + 2] = sum[q + 2] / l; }

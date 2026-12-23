@@ -1,20 +1,21 @@
 // ECHO ISLES: the name at the top. When a wild monster is near and in the picture, a small line says who it is, how strong,
 // and whether you have caught one like it yet: an open lantern or a full one. The first time you meet a kind it also says
 // "new", and the book hears of it (once, and later when there is no connection). Which one is shown is decided in dex.js.
-//   createNametag({ C, w, me, ui, audio, store, root, t, wilds }) -> { update(dt, show), get now, dispose() }
+//   createNametag({ C, w, me, ui, audio, store, save, root, t, wilds }) -> { update(dt, show), get now, dispose() }
 //   show: false in a fight, a film, indoors and in the book; then it is gone at once
 import { clear } from '../camera.js';
 import { FAMILIES, BY_ID } from './rules/species.js';
 import { meetingStars } from './rules/catch.js';
 import { nameOf } from './rules/grow.js';
 import { icon } from '../icons.js';
-import { UNMET, CAUGHT, TAG, stateOf, chooseTag, worthScan } from './dex.js';
+import { UNMET, CAUGHT, TAG, stateOf, markOf, chooseTag, worthScan } from './dex.js';
 
 const EVERY = 0.2, CLOSE = 5, TRIES = 3; // s between two looks; so near that the stars of meeting count; how often it tries to tell the book of one kind
 
-export function createNametag({ C, w, me, ui, audio, store, root, t, wilds = () => null }) {
+export function createNametag({ C, w, me, ui, audio, store, save, root, t, wilds = () => null }) {
   const el = document.createElement('div'), zh = t.lang === 'zh', m = { id: null, at: 0, last: 0 }, L = [], spare = [], told = new Map(); el.className = 'sky-near'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML = '<p><i></i><b></b><span></span></p><p class="is-low"><em></em><small></small></p>'; (root.querySelector('.sky-wish')?.parentNode || root).append(el); const [dot, name, level, lamp, word] = ['i', 'b', 'span', 'em', 'small'].map(q => el.querySelector(q));
+  if (save?.setDex && !save.dex && store.known) save.setDex(markOf(store.state)); // what you have now is not news in the book, what comes from here on is
   let T = 0, next = 0, shown = null, since = 0, fresh = null, key = '', button = null;
 
   // who is around: near enough, in the picture, and nothing solid between the lens and it

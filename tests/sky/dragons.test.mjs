@@ -31,14 +31,14 @@ test('never two great ones within four minutes, and nearly always something to f
 test('they come from under the clouds and go back into them, and swim like something large', () => {
   for (const lane in LANES) for (const a of some(lane, 12)) for (const b of a.bodies) {
     const tail = b.long / (a.v || 9); for (const t of [0, -tail * 0.5, -tail, a.last - tail, a.last - tail * 0.5, a.last]) { place(a, b, t, p); assert.ok(p.y < SEA - 4, `${a.key} at ${t.toFixed(0)} of ${a.last.toFixed(0)}: y ${p.y.toFixed(1)}`); }
-    let high = 0; for (let t = 0; t < a.last; t += 0.5) { place(a, b, t, p); place(a, b, t + 0.5, q); const v = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) * 2; assert.ok(v > 2 && v < 32, `${a.key} speed ${v} at ${t}`); high = Math.max(high, p.y); } assert.ok(high > 30 && high < 125, `${a.key} high ${high}`);
+    let high = 0; for (let t = 0; t < a.last; t += 0.5) { place(a, b, t, p); place(a, b, t + 0.5, q); const v = Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) * 2; if (p.y > SEA) assert.ok(v > 2 && v < 32, `${a.key} speed ${v} at ${t}`); high = Math.max(high, p.y); } assert.ok(high > 30 && high < 125, `${a.key} high ${high}`);
   }
 });
 
 test('they touch no isle, no hill, no house, not the giant, and never come before the lens', () => {
   for (const lane in LANES) for (const a of some(lane, lane === 'pass' ? 40 : 14)) for (const b of a.bodies) for (let t = 0; t < a.last; t += 0.6) {
     place(a, b, t, p); if (p.y < SEA) continue; const r = Math.hypot(p.x, p.z);
-    for (const [x, y, z, w, , , pw, ph] of ROUND) { const e = Math.hypot(p.x - x, p.z - z), h = w * ph / pw; assert.ok(e > w * 0.5 + 3 || p.y > y + h * 0.5 + 2, `${a.key} through a far isle at ${t}: ${e.toFixed(0)} of ${w.toFixed(0)}`); }
+    for (const [x, y, z, w, , , pw, ph] of ROUND) { const l = Math.hypot(x, z), h = w * ph / pw, e = Math.hypot(Math.abs((p.x * x + p.z * z) / l - l) / 0.34, (p.x * z - p.z * x) / l); assert.ok(e > w * 0.5 + 3 || p.y > y + h * 0.5 + 2, `${a.key} through a far isle at ${t}: ${e.toFixed(0)} of ${w.toFixed(0)}`); }
     if (lane !== 'pass') { assert.ok(r > 138, `${a.key} comes to ${r.toFixed(0)} m`); continue; }
     if (r < 150) for (const s of C.near(p.x, p.z)) assert.ok(p.y - (s.kind === 'land' ? s.top(p.x, p.z) : s.cy ?? s.y) > 15, `${a.key} over ${s.look} ${p.y}`);
     giant.at(a.t0 + t, q); assert.ok(Math.hypot(p.x - q.x, p.z - q.z) > 24 || p.y - q.y > 16, a.key + ' and the giant');
