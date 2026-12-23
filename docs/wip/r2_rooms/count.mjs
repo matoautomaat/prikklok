@@ -1,0 +1,5 @@
+// which copied things cost most, and how much a room costs
+import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
+const s = gunzipSync(readFileSync('/home/user/prikklok-r2/web/sky/assets/resto_in.pack')).toString('latin1'), get = k => { const i = s.indexOf(`"${k}":`) + k.length + 3; let d = 0, j = i; do { if (s[j] === '[' || s[j] === '{') d++; if (s[j] === ']' || s[j] === '}') d--; j++; } while (d); return JSON.parse(s.slice(i, j)); };
+const names = get('names'), copies = get('copies'), T = { foot2_30: 148, foot4_36: 212, foot4_46: 212, foot4_30: 212, mat: 10, wine: 52, cruet: 234, cooler: 408, hatlamp: 215, bottle: 42, hung: 48, bottle_n: 130, orchid: 450, vase_porcelain: 280, vase_red: 280 }, R = ['north', 'south', 'bar', 'veranda', 'glass', 'hang'], out = {};
+for (const c of copies) { const k = names[c[0]] + ' in ' + R[c[1]]; out[k] = (out[k] || 0) + T[names[c[0]]]; } console.log(Object.entries(out).sort((a, b) => b[1] - a[1]).map(([k, v]) => k + ' ' + v).join('\n'));

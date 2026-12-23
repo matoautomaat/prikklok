@@ -10,9 +10,9 @@ SHAPE = [(1.40 + .142 * np.sin(np.radians(q)), .1235 * np.cos(np.radians(q)) ** 
 @functools.lru_cache(None)
 def _q():
     d = tempfile.mkdtemp(); src = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'people_parts', 'qem.c'); subprocess.run(['cc', '-O3', '-shared', '-fPIC', '-o', d + '/q.so', src, '-lm'], check=True); return ctypes.CDLL(d + '/q.so')
-def fewer(V, F, n, w=None):
+def fewer(V, F, n, w=None, rim=1.):
     p = lambda a: a.ctypes.data_as(ctypes.c_void_p); V = np.ascontiguousarray(V, 'f8').copy(); F = np.ascontiguousarray(F, '<i4').copy(); w = np.ones(len(V), 'f4') if w is None else np.ascontiguousarray(w, 'f4').copy()
-    m = _q().simplify(p(V), len(V), p(F), len(F), p(w), int(n), ctypes.c_double(1e-5), ctypes.c_double(1.), None); F = F[:m]; j, g = np.unique(F, return_inverse=True); return V[j], g.reshape(-1, 3)
+    m = _q().simplify(p(V), len(V), p(F), len(F), p(w), int(n), ctypes.c_double(1e-5), ctypes.c_double(rim), None); F = F[:m]; j, g = np.unique(F, return_inverse=True); return V[j], g.reshape(-1, 3)
 LOCK = r"""
 #include <math.h>
 #include <stdlib.h>
@@ -91,14 +91,16 @@ class Vol(K.Hair):
             D[sl] = smin(D[sl], d.reshape(sh).astype('f4'), l['k'])
         return D, lo, h
     def skin(s):
-        D, o, h = s.field(); V, F = skin_of(D, o, h); from scipy.ndimage import map_coordinates; g = np.gradient(D, h); s.grad = lambda P: unit(np.stack([map_coordinates(q, ((P - o) / h).T, order=1, mode='nearest') for q in g], 1)); from scipy.spatial import cKDTree
+        D, o, h = s.field(); from scipy.ndimage import map_coordinates, gaussian_filter
+        if s.far: D = gaussian_filter(D, 1.6)[::2, ::2, ::2] - .0015; h = h * 2 # who stands far away: the big shape only
+        V, F = skin_of(D, o, h); g = np.gradient(D, h); s.grad = lambda P: unit(np.stack([map_coordinates(q, ((P - o) / h).T, order=1, mode='nearest') for q in g], 1)); from scipy.spatial import cKDTree
         A, N, f = head_mesh(s.p, False); w = np.random.default_rng(1).dirichlet((1, 1, 1), 24); Q = np.concatenate([(A[f] * c[None, :, None]).sum(1) for c in w]); M = np.concatenate([(N[f] * c[None, :, None]).sum(1) for c in w]); d, i = cKDTree(Q).query(V, distance_upper_bound=.2); i = np.minimum(i, len(Q) - 1); inside = ((V - Q[i]) * M[i]).sum(1) < -.004
         y = V[:, 1]; r = np.hypot(V[:, 0], V[:, 2] + .012); inside |= (y < 1.25) & (r < s.p['neck'] * .95); inside |= (y < 1.165) & ((V[:, 0] / np.interp(y, [1.0, 1.08, 1.165], [.092, .100, .075])) ** 2 + ((V[:, 2]) / np.interp(y, [1.0, 1.08, 1.165], [.066, .070, .052])) ** 2 < 1)    # skull, neck and breast fill it
-        F = F[~inside[F].all(1)]; import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc; k = sp.coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), (len(V),) * 2); c = cc(k, False)[1]; z = np.bincount(c[F[:, 0]], minlength=c.max() + 1); F = F[z[c[F[:, 0]]] > max(300, .04 * len(F))]; j, g2 = np.unique(F, return_inverse=True); return V[j], g2.reshape(-1, 3)
+        F = F[~inside[F].all(1)]; import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc; k = sp.coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), (len(V),) * 2); c = cc(k, False)[1]; z = np.bincount(c[F[:, 0]], minlength=c.max() + 1); F = F[z[c[F[:, 0]]] > max(300, .04 * len(F)) / (4 if s.far else 1)]; j, g2 = np.unique(F, return_inverse=True); return V[j], g2.reshape(-1, 3)
     def finish(s, dense=None):
         """the skin with s.n triangles, painted lock by lock"""
         if s.done: return
-        V, F = dense or s.skin(); s.dense = (V, F); w = 1 + 1.2 * step(.02, .12, V[:, 2]); V, F = fewer(V, F, s.n[1 if s.far else 0], w); C = V[F].mean(1); m = len(F); best = np.full(m, 9.); who = np.full(m, -1); X = V[F].reshape(-1, 3)
+        V, F = dense or s.skin(); s.dense = (V, F); w = 1 + 1.2 * step(.02, .12, V[:, 2]); V, F = fewer(V, F, s.n[1 if s.far else 0], w, .15 if s.far else .6); C = V[F].mean(1); m = len(F); best = np.full(m, 9.); who = np.full(m, -1); X = V[F].reshape(-1, 3)
         for i, l in enumerate(s.L): d = s._lock(l, C)[0]; k = d < best - .0005; best[k] = d[k]; who[k] = i
         U = np.zeros((m, 3, 2)); S = np.ones((m, 3)); 
         for i, q in enumerate(s.m):
