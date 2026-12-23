@@ -33,7 +33,7 @@ test('ten moves of every family and the own moves of later kinds, complete in bo
     if (m.effect?.status) assert.ok(STATUSES[m.effect.status] && m.effect.chance > 0); if (m.effect?.combo) assert.ok(STATUSES[m.effect.combo[0]]);
     assert.ok(m.power || m.effect, m.id);
   }
-  assert.equal(new Set(ALL.map(m => m.name[0])).size, 60); assert.equal(new Set(ALL.map(m => m.name[1])).size, 60);
+  assert.equal(new Set(ALL.map(m => m.name[0])).size, ALL.length); assert.equal(new Set(ALL.map(m => m.name[1])).size, ALL.length);
   for (const l of [STATUSES, STYLES]) for (const k in l) { both(l[k].name, k); both(l[k].text, k); }
   assert.equal(Object.keys(STATUSES).length, 6); assert.deepEqual(new Set(Object.values(STATUSES).map(s => s.of)), new Set(Object.keys(FAMILIES)));
 });

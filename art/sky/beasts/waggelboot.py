@@ -25,9 +25,9 @@ def boat(b, S, thick, deck, m=22):
     h = sorted([0, .10, .20, .36, .44, .61, .70, .88, 1]+[x+o for x in STEP for o in (-.012, .012)]); dep = np.array(h+h[-2::-1]); sd = np.r_[np.ones(len(h)-1), 0, -np.ones(len(h)-1)]; n = len(dep); uu = np.where(sd > 0, dep/2, 1-dep/2)
     ext = sum((dep < x)*1. for x in STEP)*.0085                             # every plank a little further out than the one below it
     for j, (z, w, u, d) in enumerate(zip(Z, W, U, D)):
-        k = max(w-thick, w*.3); y = max(min(deck, u-.02), d+.012); a = dep*np.pi/2; f = min(1, w/.12); L.append([(sg*(w*np.cos(g)**.62+(e-.017)*f), u-(u-d)*np.sin(g)**.80, z) for g, sg, e in zip(np.minimum(a, np.pi/2), sd, ext)]+[(-k, u, z), (-k*.97, y, z), (0, y+.004, z), (k*.97, y, z), (k, u, z)]); q += [(x, T[j]) for x in uu]+[(2, T[j])]*5
-    L = np.array(L); N = n+5; rings(b, 'hull', L, 'wood'); b.parts[-1]['Q'][:m*N] = q
-    for s in (1, -1): b.tube('rim', [(s*(w-thick*.45), u+.004, z) for z, w, u in zip(Z[::2], W[::2], U[::2])]+[(0, U[-1]+.004, Z[-1]+.004)], thick*.62, 'rim', 7, 1)
+        k = max(w-thick, w*.3); y = max(min(deck, u-.02), d+.012); a = dep*np.pi/2; f = min(1, w/.12); g_ = np.arcsin(np.clip((u-y)/(u-d), 0, 1)**1.25); low = max(w*np.cos(g_)**.62-.020*f-thick*min(1, w/.05), .002); k = max(min(k, w-.004), .002); L.append([(sg*(w*np.cos(g)**.62+(e-.017)*f), u-(u-d)*np.sin(g)**.80, z) for g, sg, e in zip(np.minimum(a, np.pi/2), sd, ext)]+[(-k, u, z), (-min(low, k), y, z), (0, y+.004, z), (min(low, k), y, z), (k, u, z)]); q += [(x, T[j]) for x in uu]+[(2, T[j])]*5
+    L = np.array(L); N = n+5; rings(b, 'hull', L, 'wood', uv=1.3); j = [i for i in range(m) if D[i] > D.min()+.03 and Z[i] > 0]; b.tube('rim', [(0, D[i]-.002, Z[i]) for i in j]+[(0, U[-1]+.012, Z[-1]+.008)], [.004]+[thick*.5]*(len(j)-1)+[thick*.62], 'rim', 7, 1); b.parts[-1]['Q'][:m*N] = q
+    for s in (1, -1): b.tube('rim', [(s*(w-thick*.45), u+.004, z) for z, w, u in zip(Z, W, U)]+[(0, U[-1]+.004, Z[-1]+.004)], thick*.62, 'rim', 7, 1)
     w, u, d, z = W[0]+.006, U[0], D[0], Z[0]; b.tube('rim', [((w-thick*.5)*x, u+.004+.010*(1-x*x), z-.004) for x in (1, .5, 0, -.5, -1)], thick*.70, 'rim', 7, 1)
     def end(x, y): g = y*np.pi/2; k = (2*x-1); return np.array([k*w*np.cos(g*.97)**.62, u-(u-d)*np.sin(g)**.8-.0*k, z-.010])
     b.sheet('stern', end, 10, 8, .018, 'wood'); b.patch(lambda p, n_, q: 1-smooth(np.min([np.abs(q[:, 1]-x) for x in (.27, .52)], 0), .018, .035), '#4E2918', on='stern', much=.9)
@@ -55,8 +55,8 @@ def young(b):
     for x in (0, .062, -.062): b.limb([(x*.8, .455, -.19), (x, .515, -.265), (x*1.35, .600-abs(x)*.6, -.300)], [.060, .046, .014], 'down', .02)
     b.eye((.116, .797, .272), .092, (.44, .0, 1), iris='#9A5B22', ring='#4A2412', pupil='#24120E', size=.86, dot=.66)
     bill(b, 'beak', [(.722, .315, .070, .048, .020), (.718, .385, .085, .040, .016), (.710, .450, .092, .024, .014), (.706, .500, .074, .018, .012), (.704, .524, .036, .010, .008)], 'beak')
-    bill(b, 'under', [(.697, .315, .060, .010, .022), (.690, .400, .074, .010, .022), (.686, .455, .074, .008, .016), (.686, .492, .044, .006, .008)], 'beak'); b.patch(lambda p, n, q: smooth(n[:, 1], .5, .8), '#8E2F2C', on='under', much=.9); b.line([(.024, .765, .37), (.028, .757, .392)], .007, '#7A2E14', both=True, fade=False)
-    b.patch(lambda p, n, q: (1-smooth(np.linalg.norm((np.abs(p)-[.026, .752, .388])/[.009, .02, .017], axis=1), .7, 1.1)), '#8A3A16', on='beak'); blush(b, (.165, .722, .270), (.048, .034, .06))
+    bill(b, 'under', [(.697, .315, .060, .010, .022), (.690, .400, .074, .010, .022), (.686, .455, .074, .008, .016), (.686, .492, .044, .006, .008)], 'beak'); b.patch(lambda p, n, q: smooth(n[:, 1], .5, .8), '#8E2F2C', on='under', much=.9)
+    b.patch(lambda p, n, q: (1-smooth(np.linalg.norm((np.abs(p)-[.026, .750, .392])/[.0095, .022, .018], axis=1), .7, 1.1)), '#8A3A16', on='beak'); blush(b, (.165, .722, .270), (.048, .034, .06))
     boat(b, [(-.450, .175, .440, .245), (-.350, .235, .400, .170), (-.180, .285, .372, .140), (.02, .295, .365, .135), (.200, .262, .385, .150), (.330, .180, .430, .205), (.425, .080, .490, .320), (.480, .016, .540, .450)], .026, .335)
     b.lathe('cushion', [(0, -.035), (.12, -.032), (.150, -.012), (.150, .012), (.12, .034), (0, .040)], 'red', (0, .405, -.265), n=24, more=2); b.patch(lambda p, n, q: 1-smooth(np.abs(q[:, 1]-.5), .03, .06), '#F2C04E', on='cushion')
     awning(b, 'roof', .375, -.365, .055, .312, .285, .026, (.035, .27, .5, .73, .965), nu=12, nv=6, lean=.018); b.tube('ridge', [(0, .668, -.405), (0, .672, -.15), (0, .668, .095)], [.017, .020, .017], 'pole', 8, 2)
