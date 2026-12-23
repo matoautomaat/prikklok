@@ -1,0 +1,1 @@
+await bot(); log(await ev(async () => { const l = [], g = __sky, r0 = VT.R.now(); while (!g.resto.told('dragon') && VT.R.now() - r0 < 28000) { l.push(await H.press(/Uitdagen/)); l.push((await K.fight(true, 26000)).slice(0, 3)); l.push(await H.film(40)); await VT.run(1); } l.push(H.told(), BOT.info(), K.text()); return l; })); await shot('dragon_after');
