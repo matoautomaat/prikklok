@@ -1,0 +1,53 @@
+# Differences between our rooms and the photographs (old version of round one), biggest first
+[x] = repaired and seen in a picture of the real game, [~] = partly, [ ] = open. Rooms: B = bar room, F = front, S = south, V = veranda, E = entrance.
+
+1. [ ] B: whole room too narrow and too low, everything 20 % too tight -> bigger plan, 3.6 m high
+2. [ ] all: flat light, no pools, no shade under things -> light followed from wall to wall (day and lamps)
+3. [ ] B: ceiling was a flat board -> white cloth sails that hang from points in the middle down to the walls
+4. [ ] B: bar was a plain box -> white marble with red veins, plaster frames, light line under the top, red-brown wooden top that sticks out
+5. [ ] B: cupboard above the bar: 5 bays, wooden cornice, bottles behind a thin rail, white light posts, one green
+6. [ ] B: hanging wine glasses under that cupboard
+7. [ ] B: wall behind the bar: shelves with bottles left and right of the round window and the hatch
+8. [ ] B: service opening with wide wooden frame, light lines, wavy valance; the passage in wood, white door, grey cart
+9. [ ] all: chairs were blocks -> cushion with crown, high back that leans, seams, dark tapered legs
+10. [ ] all: tables were boards -> polished cherry with round edge, turned column, curved feet
+11. [ ] F S V: floor: big white glossy tiles with real reflections of the windows
+12. [ ] B: floor: red-brown polished stone with light flecks, big tiles
+13. [ ] F S: ceiling without form -> lower edge, moulding, hidden light, small spots
+14. [ ] V: ceiling leans to the garden, white beams
+15. [ ] F S: roller blinds over the upper part of all windows, chain, white frame
+16. [ ] S: south window has its blind almost down
+17. [ ] F S: windowsill in white marble with a wooden edge, wide enough for orchids
+18. [ ] F S V: white radiators with ribs under the windows
+19. [ ] all: dado in red-brown wood with routed frames and a round rail on top
+20. [ ] E: walls of the entrance in wood to the ceiling, with fine joints
+21. [ ] E: golden etched glass (pagoda, bridge) beside the inner door
+22. [ ] E: open glass inner door with frosted flowers and a long brass handle
+23. [ ] E: dark red chest with vases
+24. [ ] B: hero niche: white reveal, golden lotus glass, carved sideboard, wooden hero, small spot
+25. [ ] B: two big carved lamps with nine drums, three lit
+26. [ ] B: small spots at the points of the cloth
+27. [ ] B: three red light panels in white frames on the east wall
+28. [ ] B: long marble ledge with carved beam and four yellow lamps
+29. [ ] F S V: bamboo hat lamps on a dark cord with a wooden rose above the window tables
+30. [ ] F: carved lamp stand at the corner of the arch with a lit lantern
+31. [ ] B: abstract painting (ochre, wine, grey rays), wooden door with a dark pane to its right
+32. [ ] B: north-west corner: opening with a dark doorway and a radiator
+33. [ ] B: yellow salad trolley with roof, slates, plates, bottles with red bows
+34. [ ] B: dark sliding door with frosted glass near the south end of the west wall
+35. [ ] F S B V: white air conditioners
+36. [ ] V S: wall of split stone in thin rows, with the two openings
+37. [ ] V: dark warrior beside the arch
+38. [ ] V: three blue and white vases on the west sill
+39. [ ] V: dark door in the stone wall
+40. [ ] all: beige checked place mats with a bound edge, cutlery painted on them, folded napkins
+41. [ ] all: cruet: scalloped dish, four small bottles in blue and white, a small glass with green
+42. [ ] all: brass wine coolers on a turned stand
+43. [ ] B: round table with turning plate and a green glass vase
+44. [ ] B: on the bar from left to right: card machine, dotted piggy, cup with sticks, tray with bottles, bowls with napkins, dark plates, basket with lemons, wine bottles and boxes
+45. [ ] B: small round table at the arch with sweets, menus, hand gel
+46. [ ] B: buffet with grey cloth in folds, roll-top pans, ladles
+47. [ ] B E: green signs with an arrow; red button
+48. [ ] F S B: loudspeaker, round vent, white switch plates
+49. [ ] S: fan and orchid on the south sill
+50. [ ] all: nothing moved -> hanging lamps sway a few mm, dust turns in the sun

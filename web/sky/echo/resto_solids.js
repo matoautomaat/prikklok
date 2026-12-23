@@ -3,6 +3,8 @@
 // becomes a row of cylinders as wide as the box. A ramp climbs towards (sin yaw, cos yaw), from y - h up to y (or from y0 to y1).
 // Every wall has a hole where a door of the plan is: they are right also when a part is missing.
 // No three.js in here: the tests walk through it.
+import { RIDGE, EAVE } from '../places/resto_front.js';
+
 export function solidsOf(list, at) {
   let tag = {}; const out = [], c = Math.cos(at.yaw), s = Math.sin(at.yaw), put = (o, x, z) => out.push({ ...o, ...tag, x: at.x + x * c + z * s, z: at.z - x * s + z * c, y: at.y + o.y });
   for (const o of list) {
@@ -42,9 +44,9 @@ export const feel = l => l.map(s => (/^seat/.test(s.name || '') ? { kind: 'cyl',
 export const stiff = feel; // its old name
 // what lies over your head: the ceiling, the flat roofs, and the two slopes of the big roof (who glides down on it stands on the slates)
 export function roofsOf({ HOUSE, CEIL, ROOMS }) {
-  const lid = ([x0, z0, x1, z1], y, h) => ({ kind: 'box', x: (x0 + x1) / 2, z: (z0 + z1) / 2, y, h, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, name: 'lid' }), m = HOUSE.main, x = (m[0] + m[2]) / 2, over = 0.4, mid = (m[1] + m[3]) / 2, hz = (m[3] - m[1]) / 2 + over, top = m[4] + (m[2] - m[0]) / 2 * 0.93;
+  const lid = ([x0, z0, x1, z1], y, h) => ({ kind: 'box', x: (x0 + x1) / 2, z: (z0 + z1) / 2, y, h, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, name: 'lid' }), m = HOUSE.main, [x, top] = RIDGE, over = EAVE[0] - m[2], low = EAVE[1], mid = (m[1] + m[3]) / 2, hz = (m[3] - m[1]) / 2 + 0.4;
   return [lid(HOUSE.front, CEIL + 0.25, 0.25), lid(HOUSE.veranda, CEIL + 0.25, 0.25), lid(m, CEIL + 0.25, 0.25), ...(ROOMS?.kitchen ? [lid(ROOMS.kitchen.box, CEIL + 0.25, 0.25)] : []),
-    { kind: 'ramp', x: (m[0] - over + x) / 2, z: mid, hx: (x - m[0] + over) / 2, hz, y0: m[4] - 0.2, y1: top, along: 'x' }, { kind: 'ramp', x: (m[2] + over + x) / 2, z: mid, hx: (m[2] + over - x) / 2, hz, y0: top, y1: m[4] - 0.2, along: 'x' }];
+    { kind: 'ramp', x: (m[0] - over + x) / 2, z: mid, hx: (x - m[0] + over) / 2, hz, y0: low, y1: top, along: 'x' }, { kind: 'ramp', x: (m[2] + over + x) / 2, z: mid, hx: (m[2] + over - x) / 2, hz, y0: top, y1: low, along: 'x' }];
 }
 // tables and the bar, for as long as the inside does not say it itself
 export function tablesOf({ TABLES, KINDS, BAR, TABLE_H, FLOOR }) {

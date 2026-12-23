@@ -11,7 +11,7 @@ export const PLAY = { // [x, z, yaw]
   trampoline: { at: [-30.4, 15.9, 0], r: 1.66, y: 0.62 }, swing: { at: [-23.6, 19.7, 1.571], seats: 2, top: 2.25, half: 0.62 }, slide: { at: [-37.6, 9.7, 0.6], h: 1.5, run: 2.7, back: 0.95 }, pingpong: { at: [-38, 18.1, 0.2] }, basket: { at: [-43.4, 14, 1.571], ring: 2.6, out: 0.6 },
 }; // trampoline: r and y of the mat. swing: height of the bar, half: the seats hang so far left and right of the middle; it swings along its yaw. slide: at = the edge where you sit down, its yaw looks to where you come down, run = how far. basket: at = the foot of the pole
 export const OUT_TABLES = [ // id, x, z, turn, kind (as in resto_plan.js), parasol. Grey terrace tables, black parasols without any words
-  ['t1', -16.9, 13.9, 0, 'four', 1], ['t2', -12.4, 14.5, 0, 'four', 1], ['t3', -8.9, 14.1, 0, 'four', 1], ['t4', -16.8, 17.4, 0, 'four', 1], ['t5', -15.4, 20.9, 0, 'four', 1], ['t6', -10, 22.7, 1.571, 'four', 0], ['t7', -18.1, 20.1, 1.571, 'small', 0],
+  ['t1', -16.9, 13.9, 0, 'four', 1], ['t2', -12.65, 14.5, 0, 'four', 1], ['t3', -8.9, 14.1, 0, 'four', 1], ['t4', -16.8, 17.4, 0, 'four', 1], ['t5', -15.4, 20.9, 0, 'four', 1], ['t6', -10, 22.7, 1.571, 'four', 0], ['t7', -18.1, 20.1, 1.571, 'small', 0],
 ];
 export const SOFAS = [[-4.6, 21.05, 3.1416], [-0.72, 19.8, -1.571]];                                                  // pallet sofas 2.4 m wide, white cushions; two toy pandas at the west end of the first
 export const LAMPS = [[-13.3, 16.5, 0], [-7.2, 20.9, 1], [-18.6, 12.3, 2], [-18.6, 22.9, 3], [-28.2, 12.3, 0], [-34.5, 22.3, 1], [-42.6, 7.7, 2], [-19.7, 9.1, 3]];                       // garden lamps: black posts with two spots. [x, z, turn in quarters]
