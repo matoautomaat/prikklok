@@ -7,14 +7,18 @@
 //   life.go(more)    somewhere else: the same game with other opts, without a word about it ({ place, from }: another land, main.js)
 //   life.why          '' the first time   life.lean   how many times lighter   life.tired   too often now: ask first
 export const lasting = (begin, { most = 3, span = 6e5, clock = Date.now } = {}) => async function start(o) {
-  o = { ...o }; let game = null, shut = false, turn = 0, lean = 0, up = null, down = null; const there = new Promise((ok, no) => { up = ok; down = no; }), when = [], // there: the first one that stands, also when that is not the first that was begun
+  o = { ...o }; let game = null, building = false, shut = false, turn = 0, lean = 0, up = null, down = null; const there = new Promise((ok, no) => { up = ok; down = no; }), when = [], // there: the first one that stands, also when that is not the first that was begun
     exit = () => { shut = true; o.onExit?.(); };
   async function build(why) {
+    building = true;
     const mine = ++turn, life = { why, lean, get tired() { return when.length >= most; }, hold(h) { if (mine === turn) game = h; }, again: w => (mine === turn ? again(w) : Promise.resolve()), go: more => { if (mine !== turn) return Promise.resolve(); o.opts = { ...o.opts, ...more }; return again(''); } };
-    let g; try { g = await begin({ ...o, onExit: exit, life }); } catch (e) { if (mine === turn) down(e); return; } if (mine !== turn || shut) { g?.close?.(); if (shut) up(); return; } game = g; up();
+    let g; try { g = await begin({ ...o, onExit: exit, life }); } catch (e) { if (mine === turn) down(e); return; } if (mine !== turn || shut) { g?.close?.(); if (shut) up(); return; } building = false; game = g; up();
   }
   function again(why) {
-    if (shut) return Promise.resolve(); const t = clock(); while (when.length && when[0] < t - span) when.shift(); if (why === 'asked') when.length = 0; else if (why) when.push(t); if (why === 'lost') lean++; if (why) o.opts = { ...o.opts, from: null, back: null, at: null }; // you arrived long ago: back to where you stood, without the flight
+    if (shut) return Promise.resolve(); const t = clock(); while (when.length && when[0] < t - span) when.shift(); if (why === 'asked') when.length = 0; else if (why) when.push(t); if (why === 'lost') lean++;
+    // A retry before arrival still needs the source jetty and fallback route.
+    // Once play has begun, recovery restores the saved position as usual.
+    if (why && !(building && (o.opts?.from || o.opts?.back))) o.opts = { ...o.opts, from: null, back: null, at: null };
     const was = game; game = null; turn++; try { was?.close?.(); } catch (e) { console.warn('sky: closing', e?.message); } return build(why);
   }
   build(''); await there;

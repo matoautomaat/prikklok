@@ -205,7 +205,14 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       if (p.kick > 0 && along < 0.7) acc = p.kick > 0.3 || mag < 0.1 ? 4 : 13; // just off a wall: first you fly
       if (p.stun > 0) acc = g ? 14 : 1.5; else if (p.nudge > 0) { p.nudge -= dt; if (!p.glide) acc = 7; } // just pushed: first you fly a little
       let dvx = mx * top + blow - p.vx, dvz = mz * top - p.vz;
-      const dl = Math.hypot(dvx, dvz), lim = acc * dt;
+      const dl = Math.hypot(dvx, dvz);
+      let lim = acc * dt;
+      if (C.park && !slick && !p.slide && !p.kick && !p.glide && !p.bot) {
+        // Ease the last few centimetres of a stop or reversal. Finish at
+        // exactly zero so small stick corrections never turn into drift.
+        if (dl > 0.1) lim = Math.min(lim, dl * 0.55);
+        lim = Math.min(lim, 76 * dt);
+      }
       if (dl > lim) { dvx *= lim / dl; dvz *= lim / dl; }
       p.vx += dvx; p.vz += dvz;
     }
@@ -217,7 +224,10 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       const sl = (g.y1 - g.y0) / (2 * g.lhz);
       if (surf === 'slide') { p.vx = clamp(p.vx - g.ux * sl * 26 * dt, -17, 17); p.vz = clamp(p.vz - g.uz * sl * 26 * dt, -17, 17); }
     }
-    if (mag > 0.15 && p.stun <= 0 && !p.dive && !p.rail && p.kick < 0.35) p.yaw += wrap(Math.atan2(mx, mz) - p.yaw) * Math.min(1, dt * 14);
+    if (mag > 0.15 && p.stun <= 0 && !p.dive && !p.rail && p.kick < 0.35) {
+      const turn = wrap(Math.atan2(mx, mz) - p.yaw) * Math.min(1, dt * 14);
+      p.yaw += C.park && !p.bot ? clamp(turn, -17 * dt, 17 * dt) : turn;
+    }
 
     // jumps: from the ground, out of a slide, off a wall, and one more in the air
     const jf = p.sticky > 0 ? 0.75 : 1;
@@ -237,7 +247,11 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       }
       else if (p.jumps < 2) { p.vy = P.JUMP2 * jf; p.jumps = 2; p.buffer = 0; p.flip = 0.5; p.long = false; p.cut = false; emit('jump2', p); }
     }
-    if (release && p.cut && p.vy > 5) p.vy = 5; // a short press is a short hop
+    // Let go for a short hop. In the park spread the cut across up to
+    // three ticks, so the first frame after a quick tap still rises freely.
+    if (C.park && !p.bot) {
+      if (!inp.jump && p.cut && p.vy > 5) p.vy = Math.max(5, p.vy - 108 * dt);
+    } else if (release && p.cut && p.vy > 5) p.vy = 5;
     if (p.vy <= -2.2) p.cut = false;
     p.flip = Math.max(0, (p.flip || 0) - dt);
 

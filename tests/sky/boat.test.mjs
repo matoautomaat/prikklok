@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { createRace, newRunner, DT } from '../../web/sky/sim.js';
 import { DECK } from '../../web/sky/echo/travel.js';
 
-for (const key of ['isles', 'castle', 'haunt', 'fair', 'peak']) test(`${key}: you stand in the boat`, async () => {
+for (const key of ['isles', 'castle', 'haunt', 'fair', 'peak', 'park']) test(`${key}: you stand in the boat`, async () => {
   const { makeCourse } = await import(`../../web/sky/places/${key}.js`), C = makeCourse({ level: 1 }); C.late?.(); const J = C.jetty || { x: 0, y: 2, z: 26, yaw: 0 }; assert.ok(C.jetty || key === 'isles', key);
   const s = Math.sin(J.yaw), c = Math.cos(J.yaw), dock = C.more({ kind: 'box', x: J.x + s * 2.2, y: J.y, z: J.z + c * 2.2, hx: 1.55, hz: 2.9, h: 0.3, yaw: J.yaw, look: 'none' }), D = DECK(J).map(q => C.more(q)); void dock;
   const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), I = { x: 0, z: 0, jump: false, slide: false, use: false }, at = () => [(p.x - J.x) * s + (p.z - J.z) * c, (p.x - J.x) * c - (p.z - J.z) * s];
