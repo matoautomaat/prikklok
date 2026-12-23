@@ -10,3 +10,8 @@ Heads are kept in <tmp>/crowd_heads by a hash of code and numbers: a second buil
 Hairdos: edit r2_head/new_do.py or new_hijab.py, then run r2_head/mk.py (writes head_hair.py). patch*.py and pb*.py are one-time edits, never again.
 Look in the game: r2_head/rl.sh p1.js "at=resto&hour=0.4" 280 380 -> shots/*.jpg (server on 8151 over prikklok-r2/web), grid.py puts them in one sheet.
 Next: contact sheet of 22, five least like the drawing.
+
+## State 04:23: finished round (pack 517 kB, pictures 280 / 145 kB, near person 2 730 .. 3 570 triangles, light 640 .. 920)
+Also done: normals of cloth that is seen from both sides (grey patches on aprons and skirts are gone), no neighbour line in the front of skirts, dress g02 deeper red and slimmer, jeans g18 darker, scarf end g14, curls g13 fuller, fringe g08 swept.
+Left: the light heads of g07 and g19 and the light bodies are a little over 330 / 470 (all people together stay far below 34k: only four near). Tights of g17 stay (drawing has bare legs).
+Server for looking: `cd /home/user/prikklok-r2/web && python3 -m http.server 8467`, then r2_head/rl.sh.
