@@ -21,12 +21,19 @@ const TALK = svg('<path d="M6 8.500h20a2 2 0 0 1 2 2v9.500a2 2 0 0 1-2 2H15l-5.5
 export function spot(b, S, o = {}) {
   const hw = b.w / 2 + 8, out = b.behind || b.x < 0 || b.x > S.W || b.y < -20 || b.y > S.H + 40; let x = b.x, y = b.y; o.side = '';
   if (out) { if (b.behind || x < 0 || x > S.W) { o.side = (b.behind ? b.side : x - S.W / 2) < 0 ? 'l' : 'r'; x = o.side === 'l' ? 0 : S.W; } if (b.behind) y = S.H * 0.42; }
-  x = clamp(x, hw, Math.max(hw, S.W - hw)); y = clamp(y, S.top + b.h, Math.max(S.top + b.h, S.low));
-  if (S.map && x + b.w / 2 > S.map.x - 6 && y - b.h < S.map.y + 6) { if (out || S.map.x - 6 < b.w + 16) y = S.map.y + 8 + b.h; else x = S.map.x - 6 - b.w / 2; } // never over the small map or the buttons
+  x = clamp(x, hw, Math.max(hw, S.W - hw)); const top = Math.min(S.top, Math.max(6, S.low - b.h)) + b.h; y = clamp(y, top, Math.max(top, S.low));
+  if (S.map && x + b.w / 2 > S.map.x - 6 && y - b.h < S.map.y + 6) { if ((out || S.map.x - 6 < b.w + 16) && S.map.y + 8 + b.h <= S.low) y = S.map.y + 8 + b.h; else x = S.map.x - 6 - b.w / 2; } // never over the small map or the buttons
   o.x = x; o.y = y; o.out = out; return o;
 }
-export function apart(L) { // two who stand together: the balloon of the one goes above that of the other
-  L.sort((a, b) => b.y - a.y); for (let i = 1; i < L.length; i++) for (let n = 0; n < i; n++) for (let j = 0; j < i; j++) { const a = L[i], b = L[j]; if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && a.y > b.y - b.h - 9 && a.y - a.h < b.y + 9) a.y = b.y - b.h - 10; } return L;
+const cross = (a, b) => Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && a.y > b.y - b.h - 9 && a.y - a.h < b.y + 9, corner = (b, S) => !!S.map && b.x + b.w / 2 > S.map.x - 5 && b.y - b.h < S.map.y + 5;
+export function apart(L, S = null) { // two who stand together: the balloon of the one goes above that of the other
+  L.sort((a, b) => b.y - a.y); for (let i = 1; i < L.length; i++) for (let n = 0; n < i; n++) for (let j = 0; j < i; j++) { const a = L[i], b = L[j]; if (!cross(a, b)) continue; a.y = b.y - b.h - 10; if (S && corner(a, S)) a.x = Math.min(a.x, S.map.x - 6 - a.w / 2); } return L;
+}
+export function room(L, S) { // all balloons on the free glass, the newest first; for which there is no room is not shown (b.no): it can be read back in the line
+  const K = []; for (const b of [...L].sort((a, b) => b.n - a.n)) {
+    const Q = apart([...K, b].map(o => Object.assign(o, { x: o.X, y: o.y0 })), S); b.no = Q.some((a, i) => a.y - a.h < 4 || a.y > S.low + 1 || a.x - a.w / 2 < 2 || corner(a, S) || Q.some((o, j) => j > i && cross(a, o))); if (!b.no) K.push(b);
+  }
+  apart(K.map(o => Object.assign(o, { x: o.X, y: o.y0 })), S); return L;
 }
 
 export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => false, menu = () => false, input = null, figs, send, up = () => true }) {
@@ -38,7 +45,7 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
   for (const q of QUICK) if (t.has('chat.q.' + q)) phrases.append(chip('ch-p', t('chat.q.' + q), { q })); for (const f of FACES) smiles.append(chip('ch-s', f, { m: f }));
   quick.append(smiles, phrases); line.append(field, go); box.append(log, quick, line); layer.append(sky, btn, box);
 
-  let open = false, seen = false, hid = false, news = 0, lookT = 0, speaker = null, mine = false, note = '', noteT = null, waitT = null, dead = false; const lines = [], talks = new Map(), map = { x: 0, y: 0, on: false }, S = { W: 0, H: 0, top: 0, low: 0, map: null };
+  let open = false, seen = false, hid = false, news = 0, count = 0, lookT = 0, speaker = null, mine = false, note = '', noteT = null, waitT = null, dead = false; const lines = [], talks = new Map(), map = { x: 0, y: 0, on: false }, S = { W: 0, H: 0, top: 0, low: 0, map: null };
   const still = P => muted.has(P.name) || [...muted.values()].some(q => q.has(P.id)), hidden = () => quiet() || menu() || root.classList.contains('is-quiet') || (root.dataset.view || 'play') !== 'play', words = v => (v.q ? t.has('chat.q.' + v.q) ? t('chat.q.' + v.q) : '' : v.m);
 
   // ---------------------------------------------------------------- saying and hearing
@@ -64,7 +71,8 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
   // ---------------------------------------------------------------- the balloons
   function balloon(id, name, text) {
     pop(id); const e = mk('div', 'sky-b' + (FACES.includes(text) ? ' is-face' : '')); if (name) e.append(mk('b', '', name)); const s = mk('span', '', text); if (/\p{Script=Han}/u.test(text)) s.lang = 'zh'; e.append(s); sky.append(e);
-    const n = [...text].length; talks.set(id, { id, e, T: reads(text), talk: Math.min(SPEAK, 0.7 + n * 0.05), w: e.offsetWidth, h: e.offsetHeight, x: 0, y: 0, lift: null, side: '' }); speaker = { id, x: 0, y: 0, z: 0, T: SPEAK + 0.6 };
+    const n = [...text].length, W = s.getBoundingClientRect?.().width, old = e.offsetWidth; if (W && old && s.getClientRects?.().length > 1) e.style.width = Math.ceil(Math.max(W, e.firstChild.getBoundingClientRect().width)) + (old - e.clientWidth) + parseFloat(win.getComputedStyle(e).paddingLeft) * 2 + 1 + 'px'; // two lines: not wider than the words
+    talks.set(id, { id, e, n: ++count, T: reads(text), talk: Math.min(SPEAK, 0.7 + n * 0.05), w: e.offsetWidth, h: e.offsetHeight, x: 0, y: 0, lift: null, side: '' }); speaker = { id, x: 0, y: 0, z: 0, T: SPEAK + 0.6 };
   }
   function pop(id) { const b = talks.get(id); if (b) { talks.delete(id); b.e.remove(); } }
   const where = id => (id === 'me' ? { x: X.x ?? me.x, y: X.y ?? me.y, z: X.z ?? me.z } : figs.get(id)), L = [];
@@ -76,9 +84,9 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
       V.set(q.x, q.y + 1.86, q.z).applyMatrix4(c.matrixWorldInverse); b.behind = V.z > -0.25; b.right = V.x; if (!b.behind) V.applyMatrix4(c.projectionMatrix); const px = b.behind ? 0 : (V.x + 1) / 2 * S.W, py = b.behind ? 0 : (1 - V.y) / 2 * S.H - 10; // the point of the balloon is just above the head
       const o = spot({ x: px, y: py, behind: b.behind, side: b.right, w: b.w, h: b.h }, S, b.o ||= {}); b.X = o.x; b.y0 = o.y; b.px = px; L.push(b);
     }
-    for (const b of L) { b.x = b.X; b.y = b.y0; } apart(L);
-    for (const b of L) { const up = b.y - b.y0; b.lift = b.lift == null ? up : b.lift + (up - b.lift) * Math.min(1, dt * 12); const side = b.o.side || (b.o.out || Math.abs(b.lift) > 90 ? 'n' : ''); if (side !== b.side) { b.side = side; b.e.dataset.side = side; } const tail = side ? 0 : Math.round(clamp(b.px - b.x, 20 - b.w / 2, b.w / 2 - 20)); if (tail !== b.tail) { b.tail = tail; b.e.style.setProperty('--tail', tail + 'px'); } // at the edge of the glass the point still stands above the head
-      b.e.style.transform = `translate(${b.x.toFixed(1)}px,${(b.y0 + b.lift).toFixed(1)}px) translate(-50%,-100%)`; const on = b.T > 0; if (on !== b.on) { b.on = on; b.e.classList.toggle('is-on', on); } }
+    room(L, S);
+    for (const b of L) { const up = b.y - b.y0; b.lift = b.lift == null || !b.on ? up : b.lift + (up - b.lift) * Math.min(1, dt * 12); const side = b.o.side || (b.o.out || Math.abs(b.lift) > 90 ? 'n' : ''); if (side !== b.side) { b.side = side; b.e.dataset.side = side; } const tail = side ? 0 : Math.round(clamp(b.px - b.x, 20 - b.w / 2, b.w / 2 - 20)); if (tail !== b.tail) { b.tail = tail; b.e.style.setProperty('--tail', tail + 'px'); } // at the edge of the glass the point still stands above the head
+      b.e.style.transform = `translate(${b.x.toFixed(1)}px,${(b.y0 + b.lift).toFixed(1)}px) translate(-50%,-100%)`; const on = b.T > 0 && !b.no; if (on !== b.on) { b.on = on; b.e.classList.toggle('is-on', on); } }
   }
 
   // ---------------------------------------------------------------- the line
@@ -120,13 +128,13 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
   }
   function update(dt) {
     if (dead) return; const h = hidden(); if (h !== hid) { hid = h; layer.classList.toggle('is-off', h); if (h) { fold(); for (const id of [...talks.keys()]) pop(id); speaker = null; } else mark(); }
-    const here = figs.size > 0 && up(); if (here !== seen) { seen = here; btn.classList.toggle('is-on', here); if (!here) fold(); } const lips = !hid && face('me'); if (lips) { X.face = lips; mine = true; } else if (mine) { mine = false; X.face = undefined; }
+    const here = figs.size > 0 && up(); if (here !== seen && (here || !open)) { seen = here; btn.classList.toggle('is-on', here); } /* who is typing keeps the line when the last colleague drops out for a moment: else the rest of the words would be steps */ const lips = !hid && face('me'); if (lips) { X.face = lips; mine = true; } else if (mine) { mine = false; X.face = undefined; }
     if (hid) return; if ((lookT -= dt) < 0) { lookT = 0.5; if (here || talks.size) place(); } if (talks.size || speaker) draw(dt);
   }
   const face = id => { const b = talks.get(id); return b && b.talk > 0 ? Math.sin(b.talk * 17 + Math.sin(b.talk * 7) * 2) > -0.15 ? 'hup' : 'smile' : null; };
   const stop = ui.each?.(dt => update(dt));
   return {
-    heard, update, face, get speaker() { return speaker; }, get open() { return open; }, get lines() { return lines; }, get news() { return news; }, get talks() { return talks; }, over: id => (talks.get(id)?.T ?? 0) > 0, tell, unfold, fold, mute, unmute, still,
+    heard, update, face, get speaker() { return speaker; }, get open() { return open; }, get lines() { return lines; }, get news() { return news; }, get talks() { return talks; }, over: id => !!talks.get(id)?.on, tell, unfold, fold, mute, unmute, still,
     gone(P) { pop(P.id); if (speaker?.id === P.id) speaker = null; },
     clear() { fold(); lines.length = 0; news = 0; mark(); for (const id of [...talks.keys()]) pop(id); speaker = null; field.value = ''; if (mine) { mine = false; X.face = undefined; } },
     dispose() { if (dead) return; this.clear(); dead = true; free(); stop?.(); for (const f of off) f(); for (const k of [noteT, waitT, checks]) clearTimeout(k); root.classList.remove('is-chat', 'is-keys'); layer.remove(); },

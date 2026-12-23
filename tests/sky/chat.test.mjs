@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { cleanText, wordOf, createLimit, createTogether, LONG, SAYS, HEARS } from '../../web/sky/echo/together.js';
-import { createChat, spot, apart, reads, QUICK, FACES, KEPT } from '../../web/sky/echo/chat.js';
+import { createChat, spot, apart, room, reads, QUICK, FACES, KEPT } from '../../web/sky/echo/chat.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { texts } from '../../web/sky/texts.js';
 
@@ -43,10 +43,14 @@ test('every ready phrase is there in both languages, short enough, and its word 
 });
 
 test('a balloon stays on the glass, beside the small map, and two do not lie over each other', () => {
-  const S = { W: 390, H: 844, top: 56, low: 694, map: { x: 284, y: 196 } }, b = { w: 200, h: 60, x: 195, y: 400 }; let o = spot(b, S); assert.deepEqual([o.x, o.y, o.out, o.side], [195, 400, false, '']);
+  const S = { W: 390, H: 844, top: 56, low: 694, map: { x: 284, y: 196 } }, b = { w: 200, h: 60, x: 195, y: 400 }; let seed = 4711, o = spot(b, S); assert.deepEqual([o.x, o.y, o.out, o.side], [195, 400, false, '']);
   for (const [x, y, behind, side] of [[-300, 300], [900, 100], [390, 60], [200, -500], [200, 3000], [0, 0, true, -1], [0, 0, true, 1], [380, 150]]) { o = spot({ ...b, x, y, behind, side }, S); assert.ok(o.x - 100 >= 7 && o.x + 100 <= 383, `${x}: ${o.x}`); assert.ok(o.y - 60 >= 56 && o.y <= 694, `${y}: ${o.y}`); assert.ok(o.x + 100 <= 284 || o.y - 60 >= 196, `over the map: ${x} ${y}`); }
   assert.equal(spot({ ...b, behind: true, side: -1 }, S).side, 'l'); assert.equal(spot({ ...b, x: 900 }, S).side, 'r');
   const L = apart([{ x: 100, y: 300, w: 150, h: 50 }, { x: 140, y: 310, w: 150, h: 50 }, { x: 120, y: 290, w: 150, h: 50 }, { x: 350, y: 300, w: 60, h: 50 }]); for (const p of L) for (const q of L) if (p !== q) assert.ok(Math.abs(p.x - q.x) >= (p.w + q.w) / 2 || p.y <= q.y - q.h || q.y <= p.y - p.h);
+  for (const Z of [S, { W: 844, H: 390, top: 56, low: 223, map: { x: 738, y: 200 } }, { W: 844, H: 390, top: 56, low: 57, map: { x: 738, y: 200 } }, { W: 375, H: 667, top: 56, low: 167, map: { x: 269, y: 200 } }]) for (let k = 0; k < 300; k++) { // six who talk at once, any glass, also with the keyboard up
+    const r = () => ((k * 7919 + (seed = (seed * 16807) % 2147483647)) % 1000) / 1000, Q = Array.from({ length: 6 }, (_, n) => { const b = { n, w: 60 + r() * (Math.min(Z.W * 0.62, 300) - 60), h: 50 + r() * 26 }, o = spot({ ...b, x: r() * Z.W * 1.4 - Z.W * 0.2, y: r() * Z.H, behind: r() < 0.2, side: r() - 0.5 }, Z); return Object.assign(b, { X: o.x, y0: o.y }); }); room(Q, Z); const V = Q.filter(b => !b.no); if (Z.low > 160) assert.ok(V.length && !Q.find(b => b.n === 5).no, 'the newest is always there');
+    for (const p of V) { assert.ok(p.y - p.h >= 4 && p.y <= Z.low + 1 && p.x - p.w / 2 >= 2 && p.x + p.w / 2 <= Z.W, 'on the free glass'); assert.ok(p.x + p.w / 2 <= Z.map.x || p.y - p.h >= Z.map.y, 'not over the map'); for (const q of V) if (p !== q) assert.ok(Math.abs(p.x - q.x) >= (p.w + q.w) / 2 || p.y <= q.y - q.h || q.y <= p.y - p.h, 'not over each other'); }
+  }
 });
 
 // ---------------------------------------------------------------- the glass, pretend: as much of a page as chat.js asks for
@@ -70,7 +74,7 @@ test('the button is only there while a colleague is; what he says is a balloon a
   s.H.heard(m, { q: 'hello' }); s.tick(); assert.deepEqual(s.balloons(), ['Mila你好！']); assert.equal(s.H.over(m.id), true); assert.equal(s.H.speaker.id, m.id); assert.ok(s.played.at(-1)[1] < 0.5, 'soft'); s.H.heard(m, { q: 'notyet' }); assert.equal(s.balloons().length, 1, 'a phrase of a later version is not shown');
   s.H.heard(m, { m: '<img src=x onerror=alert(1)>' }); s.tick(); assert.deepEqual(s.balloons(), ['Mila<img src=x onerror=alert(1)>'], 'one balloon each, as plain text'); assert.ok(s.find('sky-b')[0].kids.every(k => !k.html)); s.btn.onclick(); assert.equal(s.H.open, true); assert.deepEqual(s.log(), ['Mila: 你好！', 'Mila: <img src=x onerror=alert(1)>']);
   s.field.value = ' 一起去 吧 '; s.go.onclick(); assert.deepEqual(s.sent, [{ m: '一起去 吧' }]); assert.equal(s.field.value, ''); s.tick(); assert.equal(s.balloons().length, 2); assert.equal(s.log().at(-1), '你: 一起去 吧'); assert.ok(s.X.face, 'you move your mouth'); s.tick(9); assert.equal(s.balloons().length, 0); assert.equal(s.X.face, undefined); assert.equal(s.H.speaker, null);
-  for (let i = 0; i < 40; i++) s.H.heard(m, { m: 'n' + i }); assert.equal(s.H.lines.length, KEPT); s.figs.clear(); s.H.gone(m); s.tick(); assert.equal(s.H.open, false); assert.ok(!s.btn.classList.contains('is-on')); assert.equal(s.balloons().length, 0); s.H.dispose(); assert.equal(s.root.kids.length, 0); assert.equal(s.running, false); assert.ok([...Object.values(s.win.ear), ...Object.values(s.root.ear)].every(q => q.size === 0)); assert.equal(s.H.lines.length, 0, 'nothing stays');
+  for (let i = 0; i < 40; i++) s.H.heard(m, { m: 'n' + i }); assert.equal(s.H.lines.length, KEPT); s.figs.clear(); s.H.gone(m); s.tick(); assert.equal(s.H.open, true, 'who is typing keeps the line: else the rest of the words would be steps'); assert.ok(s.btn.classList.contains('is-on')); s.btn.onclick(); s.tick(); assert.equal(s.H.open, false); assert.ok(!s.btn.classList.contains('is-on')); assert.equal(s.balloons().length, 0); s.H.dispose(); assert.equal(s.root.kids.length, 0); assert.equal(s.running, false); assert.ok([...Object.values(s.win.ear), ...Object.values(s.root.ear)].every(q => q.size === 0)); assert.equal(s.H.lines.length, 0, 'nothing stays');
 });
 
 test('too quick: what you typed stays, and a phrase does not fold the line', () => {
