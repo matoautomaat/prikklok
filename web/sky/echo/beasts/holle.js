@@ -26,9 +26,9 @@ const do_ = {
   sleep: { dur: 2.4, hold: true, blend: 0.5, mood: 'closed', slow: 0.4, keys: [[2.4, { pitch: 14, bend: 8, np: 18, hp: 18, ap: 8, glow: -0.3 }]] },
   happy: { dur: 2.6, at: 0.8, mood: 'happy', keys: [[0.7, { hr: 16, np: 8, alp: 40, ale: 60 }], [1.3, { hr: -8, open: 0.4, glow: 0.5 }], [1.9, { hr: 4, alp: 20 }], [2.6, { hr: 0, np: 0, alp: 0, ale: 0, open: 0, glow: 0 }]] },
   call: { dur: 1.9, at: 0.7, mood: 'keen', keys: [[0.5, { hp: 12, y: -0.02 }], [0.8, { hp: -6, open: 1.1, glow: 0.9, y: 0.03, as: 24 }, 'out'], [1.3, { open: 0.8 }], [1.9, { hp: 0, open: 0, glow: 0, y: 0, as: 0 }]] },
-  // ---- the first time: a heap of plates in the dark that puts itself together
-  heap: { dur: 0.4, hold: true, blend: 0.1, mood: 'closed', slow: 0.2, keys: [[0.4, { pitch: 62, bend: 20, np: 6, hp: 4, y: -0.10, ap: 30, as: 6, tail: 40, wf: 0.15, glow: -0.9 }]] },
-  rise: { dur: 4.2, mood: 'keen', blend: 0.1, keys: [[0, { pitch: 62, bend: 20, np: 6, hp: 4, y: -0.10, ap: 30, as: 6, tail: 40, wf: 0.15, glow: -0.9 }], [0.8, { glow: -0.3 }], [1.0, { hr: 14, hp: 20 }, 'snap'], [1.7, { pitch: 46, y: -0.06, alp: 74, als: 24 }, 'io'], [1.9, {}], [2.7, { pitch: 14, bend: 6, np: 14, y: 0, arp: 60, ars: 30, tail: 0, hr: 0 }, 'io'], [3.4, { pitch: -8, bend: 0, np: 0, hp: 20, as: 24, ap: 0, wf: 0.1, y: 0.04, glow: 0.5 }, 'io'], [4.2, { pitch: 0, hp: 0, as: 0, y: 0, wf: 0, glow: 0 }, 'io']] },
+  // ---- the first time: a statue without light, bent over, that puts itself upright
+  heap: { dur: 0.4, hold: true, blend: 0.1, mood: 'closed', slow: 0.2, keys: [[0.4, { pitch: 24, bend: 10, np: 12, hp: 6, y: -0.10, ap: 6, as: 2, tail: 10, wf: 0.15, glow: -0.9 }]] },
+  rise: { dur: 4.2, mood: 'keen', blend: 0.1, keys: [[0, { pitch: 24, bend: 10, np: 12, hp: 6, y: -0.10, ap: 6, as: 2, tail: 10, wf: 0.15, glow: -0.9 }], [0.8, { glow: -0.3 }], [1.0, { hr: 16, hy: 18, hp: 4 }, 'snap'], [1.7, { pitch: 30, y: -0.06, alp: 74, als: 24 }, 'io'], [1.9, {}], [2.7, { pitch: 14, bend: 6, np: 14, y: 0, arp: 60, ars: 30, tail: 0, hr: 0, hy: 0 }, 'io'], [3.4, { pitch: -8, bend: 0, np: 0, hp: 20, as: 24, ap: 0, wf: 0.1, y: 0.04, glow: 0.5 }, 'io'], [4.2, { pitch: 0, hp: 0, as: 0, y: 0, wf: 0, glow: 0 }, 'io']] },
 };
 // it sits still for so long that you think it is a statue. Then only the helmet turns.
 const look = { dur: 5, mood: 'keen', keys: [[0.25, { hy: 24, hr: 6 }, 'snap'], [2.2, { hy: 24 }], [2.45, { hy: -20, hr: -6 }, 'snap'], [4.3, { hy: -20 }], [5, { hy: 0, hr: 0 }]] };

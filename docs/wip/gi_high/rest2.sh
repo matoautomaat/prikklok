@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/315604982439/scratchpad/gi_high; timeout 280 node first.cjs holle,nian cave first_a 0.6 12 0.3; timeout 280 node first.cjs diepbek,krakel cave first_b 0.6 12 0.3;  timeout 280 node first.cjs donderwiek storm first_c 0.5 12 0.3
