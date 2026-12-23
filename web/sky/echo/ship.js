@@ -5,9 +5,10 @@
 // Ship: x to starboard, y up, the bow at -z, y = 0 the main deck. The numbers of the outline are the same as in ship.py.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { picture, once, sheet } from '../fetch.js';
+import { OFF, RISE } from '../places/harbour.js';
 
 const { sin, cos, min, max, abs, PI, hypot, sqrt } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k, here = p => new URL(p, import.meta.url).href;
-export const BOW = 10.6, STERN = 9.6, WIDE = 3, UP2 = 0.7, GATE = [3, 4.8], QUAY = [-2.2, 5, -1.5, 1.5], RUN = 2.35, RISE = 0.9, OFF = [-3.9, 6.7]; // UP2: how high the aft deck; GATE: the opening in the rail, starboard; OFF: the ship seen from the quay
+export const BOW = 10.6, STERN = 9.6, WIDE = 3, UP2 = 0.7, GATE = [3, 4.8], QUAY = [-2.2, 5, -1.5, 1.5], RUN = 2.35; // UP2: how high the aft deck; GATE: the opening in the rail, starboard
 export const SEAT = [1.45, UP2, 6.3], CAPTAIN = [0, UP2, 7.3], WHEEL = [0, UP2 + 1.05, 6.55], MASTS = [[-5.7, 0.26, 10.6], [-0.6, 0.31, 14.6], [8.95, 0.2, 7.3]];
 export const width = z => (z < 0 ? WIDE * sqrt(max(0, 1 - (-z / BOW) ** 2.4)) : WIDE - 0.8 * (z / STERN) ** 2);
 export const floorOf = z => (z < 5 ? 0 : z < 5.5 ? UP2 / 2 : UP2);

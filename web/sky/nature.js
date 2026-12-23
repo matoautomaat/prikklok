@@ -552,9 +552,11 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   // ---------------------------------------------------------------- the outside
   function clear() { look.shades?.clear(); group?.removeFromParent(); group = null; isles = []; fields = []; sown = new Map(); parts = []; cells = []; herds = []; bundles = []; s2b.clear(); rough.clear(); bow = air = null; for (const x of trash) x.dispose(); trash.length = 0; }
     return {
-    build(C, into, { sizes = {} } = {}) {
+    build(...a) { for (const _ of this.making(...a)); },
+    // the same in pieces: after every yield (0..1: how much of it stands) something else may have its turn, so it can be made while the rest is still on its way (world.js)
+    *making(C, into, { sizes = {} } = {}) {
       clear(); T = TIER[tierName()]; group = new THREE.Group(); group.name = 'nature'; group.userData.nature = true; into.add(group); live = ''; N.nFar.value.set(T.far * 0.3, T.far);
-      const lands = C.solids.filter(s => s.kind === 'land'), loops = new Map(); N.nOpen.value = C.open ? 1 : 0; N.nMoss.value = C.moss ?? 1; /* a dark mountain says moss: 0 */ N.nTone.value = flat0; bundles = gather(lands, C.open); for (const s of lands) loops.set(s, island(s, lands)); const map = chart(C, lands, sizes); paving(C, lands, map); sow(C, lands, map); pools(C); falls(C, lands); flock(C, wild(C, lands, loops, map)); litter(C, map); if (C.open) { bundles = split(bundles[0]); tones(C); } for (const b of bundles) lay(b, C.open); if (C.open) { rising(C); aloft(C); } settle(); breeze(); wings(C, lands, map);
+      const lands = C.solids.filter(s => s.kind === 'land'), loops = new Map(); N.nOpen.value = C.open ? 1 : 0; N.nMoss.value = C.moss ?? 1; /* a dark mountain says moss: 0 */ N.nTone.value = flat0; bundles = gather(lands, C.open); for (const s of lands) { loops.set(s, island(s, lands)); yield 0.45 * loops.size / lands.length; } const map = chart(C, lands, sizes); yield 0.6; paving(C, lands, map); yield 0.62; sow(C, lands, map); yield 0.82; pools(C); falls(C, lands); yield 0.85; flock(C, wild(C, lands, loops, map)); litter(C, map); yield 0.9; if (C.open) { bundles = split(bundles[0]); tones(C); yield 0.94; } for (const b of bundles) lay(b, C.open); if (C.open) { rising(C); aloft(C); } settle(); breeze(); wings(C, lands, map);
       // the camera tells itself who it is: the leaves on the wind are always drawn, they pass it on
       group.children.find(o => o.name === 'drift').onBeforeRender = (r, sc, c) => { if (c.isPerspectiveCamera) cam = c; };
     },

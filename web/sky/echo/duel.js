@@ -44,7 +44,7 @@ import { WAITS, createGiantShow } from './giant_duel.js';
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, R = (a = 1) => (Math.random() * 2 - 1) * a;
 const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
 const smooth = k => k * k * (3 - 2 * k), out = k => 1 - (1 - k) ** 3, into = k => k * k * k, back = k => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2, EASE = { smooth, out, into, line: k => k };
-const LAND = { quick: 0.66, normal: 0.92, strong: 1.24 }, FAST = 2.4, SWIFT = 1.9; // seconds until a blow lands; how much faster after a tap, and always when the small button says so
+const LAND = { quick: 0.66, normal: 0.92, strong: 1.24 }, FAST = 2.4, SWIFT = 2; // seconds until a blow lands; how much faster after a tap, and always when the small button says so
 const BLOW = { hit: 1, miss: 1 }, NEXT = { move: 1, turn: 1, row: 1, end: 1, change: 1, lantern: 1, skip: 1 }; // what lands, and what no longer belongs to a move
 // the four lanterns: paper (or glass), rim, and the light in it
 const LAMPS = { paper: ['#ffe9bd', '#c4553c', '#ffcf7a'], jade: ['#bff0d2', '#2f7d6b', '#a6f5c9'], gold: ['#ffe08a', '#a8742c', '#ffe6a0'], sky: ['#cfe3ff', '#4a4fa8', '#c9dcff'] };
@@ -410,7 +410,8 @@ export function createDuel(o) {
       const theirs = q ? BY_ID[q.species] && q.level ? [{ ...small(q), ...(q.elder ? { elder: true } : {}) }] : null : n?.giant ? giantTeam(n.giant) : n?.guard ? guardTeam(GUARD[n.guard]) : n?.trainer ? trainerTeam(TRAINER[n.trainer]) : null; return theirs && { seed: 1, mine: l.map(small), theirs, kind: q ? 'wild' : n.giant ? 'giant' : 'trainer' };
     } catch { return null; }
   }
-  let warmed = ''; function warm(n = null) { // once for each one you come near
+  let warmed = '', spare = null; function warm(n = null) { // once for each one you come near. A thing that stands unseen in the world gets its program in the background (look.js, meet)
+    if (!on && !spare) { spare = lampOf('paper'); spare.g.name = 'duel_spare'; spare.g.visible = false; signs.ready([]); }
     const g = !on && guess(n), key = g && g.theirs[0].id + g.mine[0].id; if (!g || key === warmed) return; warmed = key; try { const f = createField(g), l = [0, 1].map(s => f.sides[s][f.front[s]]); signs.ready(l.flatMap(u => u.moves.map(m => m.id))); for (const u of l) if (!GIANT[u.species] && !beasts.ready?.(u.species)) Promise.resolve(beasts.load?.(u.species)).catch(() => {}); } catch { /* then at the tap */ }
   }
   async function meet(n) {
@@ -425,7 +426,7 @@ export function createDuel(o) {
   }
   function pick(c) { if (!on || phase !== 'ask' || !answer) return false; const f = answer; answer = null; f(c); return true; }
   // a tap beside the buttons while they fight: go on a bit faster, until it is your turn again
-  let tap = null; const down = e => { tap = e.target?.closest?.('button') ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp }; }, up = e => { if (tap && phase === 'show' && e.timeStamp - tap.t < 260 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 9) { fast = true; speed = Math.max(FAST, swift()); } tap = null; };
+  let tap = null; const down = e => { tap = e.target?.closest?.('button') ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp }; }, up = e => { if (tap && (phase === 'show' || phase === 'intro') && e.timeStamp - tap.t < 260 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 9) { fast = true; speed = FAST * (swift() > 1 ? 1.4 : 1); } tap = null; };
   const ears = v => { const n = v ? 'addEventListener' : 'removeEventListener'; root?.[n]?.('pointerdown', down, true); root?.[n]?.('pointerup', up, true); };
   function update(dt, t0, L) {
     if (!on) return; if (phase === 'load' || !site) { P.update(Math.min(0.1, dt)); return; } dt = Math.min(0.25, dt); let d = dt * speed * slow; if (still > 0) { const s = Math.min(still, dt); still -= s; d *= 1 - 0.95 * s / dt; } duel.pace = dt > 0 ? d / dt : 1;
@@ -441,7 +442,7 @@ export function createDuel(o) {
 
   const duel = {
     play, meet, warm, update, steer, pick, pace: 1, stop() { if (on) finish(null); }, get on() { return on; }, get phase() { return phase; }, get loading() { return on && !site; }, get fx() { return fx; }, get waits() { return phase === 'ask'; }, get field() { return F; }, get actors() { return list; }, get site() { return site; }, get hud() { return hud; }, get fast() { return fast; },
-    dispose() { duel.stop(); signs.dispose(); show.dispose(); P.dispose(); },
+    dispose() { duel.stop(); spare?.gone(); signs.dispose(); show.dispose(); P.dispose(); },
   };
   return duel;
 }

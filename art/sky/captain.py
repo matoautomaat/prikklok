@@ -1,6 +1,6 @@
 """WOLKENTUIN - the captain of the great travel ship. Invented, grown up, weathered by the wind and kind: a long sea-green coat with golden knots, a
 flat cap with a golden cloud, a coral scarf, a silver beard. Made with the wardrobe and the brushes of village.py, like trainers.py.
-  CROWD_OUT=web/sky/assets python art/sky/captain.py      writes captain.pack and captain.webp, captain_s.webp
+  CROWD_OUT=$PWD/web/sky/assets python art/sky/captain.py      writes captain.pack and captain.webp, captain_s.webp
 How the captain stands and steers: web/sky/echo/captain.js."""
 import sys, os, numpy as np
 sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]

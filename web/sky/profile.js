@@ -17,7 +17,7 @@ function clean(raw) {
   return {
     v: 2,
     look: { who: one(l.who, ['lan', 'bo', 'xin', 'asami', 'masker']), palette: Math.round(num(l.palette, 0, 7, 0)), umbrella: Math.round(num(l.umbrella, 0, 11, 0)), ...Object.fromEntries(SLOTS.map(k => [k, WEAR_ID[l[k]]?.slot === k ? l[k] : ''])) },
-    settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), together: bool(s.together, false), sens: num(s.sens, 0.4, 2, 1) },
+    settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), swift: bool(s.swift, false), together: bool(s.together, false), sens: num(s.sens, 0.4, 2, 1) },
     known: Object.fromEntries(MOVES.map(m => [m, Math.round(num(k[m], 0, 9, 0))])),
     areas: names(r.areas), told: toldOf(r.told), // places you have been, things the guide already said
     best: Object.fromEntries(Object.entries(obj(r.best)).filter(([k, s]) => /^[a-z_]{1,24}$/.test(k) && Number.isFinite(s) && s >= 1 && s < 36000).slice(0, 20)), // your best time of a race, in seconds (echo/race.js)

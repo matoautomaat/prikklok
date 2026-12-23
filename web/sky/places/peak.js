@@ -11,6 +11,7 @@
 //   C.plan          everything the picture (art/sky/peak.py) and echo/peak.js need;  C.roads.up / .down  the two ways, for tests/sky/peak.test.mjs
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
+import { harbour } from './harbour.js'; // ship
 
 export const WORLD = 1, PACK = 'isles', TAU = Math.PI * 2, PI = Math.PI;
 const { sin, cos, min, max, abs, hypot, atan2 } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
@@ -81,10 +82,10 @@ export function makeCourse({ level = 2 } = {}) {
   const block = (x0, z0, x1, z1, y, h, o = {}) => K.box((x0 + x1) / 2, y, (z0 + z1) / 2, abs(x1 - x0) / 2, abs(z1 - z0) / 2, { look: 'none', h, ...o });
 
   // ---------------------------------------------------------- the camp
-  C.jetty = { x: 0, y: 0, z: 72, yaw: 0 }; C.start = { x: 0, y: 0, z: 63, yaw: PI };
+  C.jetty = { x: 0, y: 0, z: 72, yaw: 0 }; harbour(C, 'peak'); C.start = { x: 0, y: 0, z: 63, yaw: PI };
   const top = (x, z) => g.top(x, z), thing = (name, x, z, yaw = 0, s = 1) => decor(name, x, top(x, z), z, yaw, s), post = (x, z, yaw = 0) => lantern(x, top(x, z), z, { yaw });
   plan.camp = { x: 1.5, y: top(1.5, 47), z: 47 }; rest('camp', 0, top(0, 50), 50, 3); cps.down.push({ ...cps.up[0] });
-  K.path(2.6, [0, 71], [0, 60], [-1, 51], [4, 43], [10, 37], [13.4, 30.5]);
+  K.path(2.6, [0, 73], [0, 60], [-1, 51], [4, 43], [10, 37], [13.4, 30.5]);
   thing('campfire', 1.5, 47); K.cyl(1.5, top(1.5, 47) + 0.5, 47, 0.7, { look: 'none', h: 0.6 }); for (const [x, z, yaw] of [[-2.6, 56, 0], [3.4, 40, 0.4]]) post(x, z, yaw);
   plan.talus = [[-0.05, 1.9], [-0.17, 1.2], [-0.42, 2.7], [-0.52, 1.4], [-0.86, 2.0], [-1.18, 1.3], [-1.3, 2.8], [-1.75, 1.7], [-2.2, 2.4], [-2.33, 1.3], [-2.85, 2.1], [2.75, 1.5], [2.35, 2.6], [2.0, 1.4]].map(([a, r], i) => { const q = P(a, 0, 0.5 + (i % 3) * 0.8), y = top(q[0], q[2]), h = r * (0.85 + 0.3 * sin(i * 2.3)); K.cyl(q[0], y + h, q[2], r * 0.88, { look: 'none', h: h + 1.5 }); return { x: q[0], y: y + h, z: q[2], r, h }; }); // blocks that came down
 

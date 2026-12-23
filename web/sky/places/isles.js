@@ -14,6 +14,7 @@ import { AT, SITE, HOUSE, FLOOR, CEIL } from './resto_plan.js';
 import { RIDGE } from './resto_front.js';
 import { GROUND } from './resto_yard.js';
 import { TRIALS } from '../echo/rules/trials.js';
+import { harbour } from './harbour.js'; // ship
 
 export const WORLD = 1;        // raise this when anything in the world moves
 export const PACK = 'isles';   // the models of this world: assets/isles.pack
@@ -144,7 +145,7 @@ export function makeCourse({ level = 2 } = {}) {
   home('grass', 8, 32, 3, 4); home('grass', -12, 26, 3, 4); home('grass', 35, 17, 3, 4); home('grass', -6, -29, 3, 4); home('wood', -34.4, 6.4, 2.6, 4); home('water', -28, -5, 3, 4); home('water', 27.4, -12, 2.6, 4); home('ledge', 17.6, -32, 2.6, 4); home('air', 34, -13, 3, 4); home('ledge', -34, 26, 2.6, 2);
   for (const [k, x, z] of [['c', -38.6, -26.6], ['c', 25.6, -34], ['c', 36.6, 24], ['c', -10, 40], ['c', -40, 1], ['c', 12, -28], ['d', -23, 23], ['d', 14, -35], ['d', 37, -21], ['s', -38, 21], ['x', 28, -31], ['x', -2, 57]]) find(k, x, z, k === 'd' && x === -23 ? 2.8 : undefined);
   safe(0, -30); safe(34, 3); safe(-26, 3); safe(4, 31);
-  K.path(3, [0, -16], [0, -28], [0, -41]); K.path(3, [17, -4], [23, -2], [32, -2], [37, -10], [41, -18]); K.path(3, [-17, -4], [-24, 3], [-36, 13]); K.path(3, [1, 22], [4, 28], [16, 26.4], [26, 26.4], [41, 28]);
+  K.path(3, [0, -16], [0, -28], [0, -41]); harbour(C, 'isles'); K.path(2.6, [0.2, -26.5], [2.8, -31.8], [7, -34.2], [10, -35.8]); /* to the ship */ K.path(3, [17, -4], [23, -2], [32, -2], [37, -10], [41, -18]); K.path(3, [-17, -4], [-24, 3], [-36, 13]); K.path(3, [1, 22], [4, 28], [16, 26.4], [26, 26.4], [41, 28]);
 
   // ========================================================== the grove
   area = 'grove'; road('bridge_w', -48, -0.12, 13, -40, 0.04, 13);

@@ -54,7 +54,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const forced = opts.tier || (save.settings.quality !== 'auto' ? save.settings.quality : null), tier = forced || deviceTier(input.touch), key = opts.place || (LANDS.includes(save.at?.place) ? save.at.place : 'isles');
   let place, C; try {
     await new Promise(r => win.requestAnimationFrame(() => r()));
-    if (brokeOff()) lostCard(); const world = createWorld(canvas, { tier, strict: !life.why, lean: Math.max(life.lean, leanOf()), onProgress: k => loading(0.08 + k * 0.7) }); place = key === 'isles' ? await import('./places/isles.js') : await openPlace(placeOf(key)); C = open(place.makeCourse({ level: 2 })); t.add(C.texts);
+    if (brokeOff()) lostCard(); const plan = (key === 'isles' ? import('./places/isles.js') : openPlace(placeOf(key))).then(m => { place = m; C = open(m.makeCourse({ level: 2 })); C.key ||= key; /* map */ return { C, PIECES: m.PIECES }; }), world = createWorld(canvas, { tier, plan, strict: !life.why, lean: Math.max(life.lean, leanOf()), onProgress: k => loading(0.08 + k * 0.7) }); await plan; t.add(C.texts);
     store = createStore({ call, id, C: key === 'isles' || C.homes?.length ? C : null, name: me.name || '' }); [w] = await Promise.all([world, store.open()]); if (closed) { w.dispose(); return gone; }
     await w.load(place); if (closed) return gone; w.build(C); w.look.places?.(C); loading(0.9);
   } catch (e) { return broken(e); }
@@ -206,6 +206,8 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   let bagged = [], bagT = 0; const gather = ids => { store.do('gather', { ids }).then(a => { if (!a.found.length) for (const i of ids) lights.give(i); }).catch(() => {}); };
   const wonder = n => { face(n); n.use(); };
 
+  // battle: what a fight needs is fetched and made while you walk, so that the tap on the button answers at once (duel.warm)
+  let readied = false; const ready_ = n => { if (parts.duel) guard('duel', o => o.warm(n)); else if (!readied) { readied = true; need_('duel', './echo/duel.js', 'createDuel', { wild: () => parts.wild }); } };
   // The one quiet button. It looks round ten times a second and offers the nearest thing.
   let offer = null; const O = { d: 0 };
   const put = (d, key, o) => { if (!offer || d < O.d) { O.d = d; offer = o; offer.key = key; } };
@@ -228,6 +230,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
       if (s.things.some(k => !Object.values(s.spots).includes(k))) for (const c of C.spots || []) { const d = Math.hypot(c.x - p.x, c.z - p.z); if (d < 2.6 && !s.spots[c.id]) put(d + 0.5, 'spot.' + c.id, { icon: 'put', label: t('do.put'), do: () => openBook('home', c.id) }); }
       const up = offer ? -9 : 2; /* your friend beside you goes before waving at somebody */ if ((!offer || /^(village\.)?wave/.test(offer.key)) && slow && G.still > 1.2) for (const i of s.team.walk) { const B = guard('pack', o => o.at(i)), c = B && s.creatures.find(q => q.id === i); if (!c || B.busy || real - (G.pets?.[i] ?? -99) < 40) continue; const b = B.root.position, d = Math.hypot(b.x - p.x, b.z - p.z); if (d < 2) put(d + up, 'pet.' + i, { at: b, icon: 'hand', label: t('do.pet'), name: nameOf(c, zh), do: () => pet(c, B, 'pack') }); }
     }
+    if (s.party && settled()) { const n = guard('wild', o => o.near), T = guard('temples', o => o.near); ready_(n?.wild ? n : T ? { trainer: T.id } : null); } // battle
     ui.act(offer?.key || null, offer);
   }
 
@@ -253,7 +256,8 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const faces = () => (parts.faces ||= createFaces({ w, C, crowd: () => parts.beasts, sky: () => sky }));
   const lent = cam.take ? cam : { take(f) { G.lens = f; }, release() { G.lens = null; } }; // the film of a new zone: it gets the picture as it would be, and turns it into its own
   // a part that is only fetched when it is needed: parts[k] = m[make](what it needs)
-  const need_ = async (k, file, make, more) => { if (parts[k]) return parts[k]; try { const m = await import(file); if (closed) return null; return (parts[k] = await m[make]({ W, C, w, cam, me: at, beasts: parts.beasts, ui, get audio() { return audio; }, fx: w.fx, look: w.look, pieces: w.pieces, store, root: el, lang: t.lang, t, save, input, you, p, X, faces: faces(), pack: () => parts.pack, sky: () => sky, nav: null, show, hop, play, feel, duel: guardFight, giant: giantFight, get sound() { return parts.travel?.sound || null; }, ...more })); } catch (e) { if (!/Failed to fetch|Importing|error loading/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + k); return null; } };
+  // (asked for twice while it is still on its way, a second click on a slow line: the same one, or a second book stays open over the game for good)
+  const coming = {}, need_ = (k, ...a) => (coming[k] ||= fetch_(k, ...a).finally(() => { delete coming[k]; })), fetch_ = async (k, file, make, more) => { if (parts[k]) return parts[k]; try { const m = await import(file); if (closed) return null; return (parts[k] = await m[make]({ W, C, w, cam, me: at, beasts: parts.beasts, ui, get audio() { return audio; }, fx: w.fx, look: w.look, pieces: w.pieces, store, root: el, lang: t.lang, t, save, input, you, p, X, faces: faces(), pack: () => parts.pack, sky: () => sky, nav: null, show, hop, play, feel, duel: guardFight, giant: giantFight, get sound() { return parts.travel?.sound || null; }, ...more })); } catch (e) { if (!/Failed to fetch|Importing|error loading/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + k); return null; } };
   async function openBook(tab, focus) {
     if (state !== 'play' || scene || G.leaving) return; guard('resto', o => o.stop()); guard('alive', o => o.stop?.()); guard('village', o => o.stop()); audio.play?.('pick'); const B = await need_('book', './echo/book.js', 'createBook', { hooks: { close: closeBook, grow: c => { closeBook(); grow(c); }, photo: () => { closeBook(); photo(); }, goto: k => { goal = k; G.wishT = 0; closeBook(); }, leave: () => close(true), look: o => { save.setLook(o); w.people.dress(you, save.look); }, set: sets, runs: () => { const [fps, mb] = meter.words(); return t('runs.now', { fps, mb: String(mb).replace('.', lang === 'zh' ? '.' : ',') }); }, sky: () => sky, wilds: () => wilds, friends: () => parts.friends || null, together: canTalk, area: () => G.area?.key, goal: () => (wish && wish.x != null && !wish.soft ? wish : null) } }); if (!B || state !== 'play' || closed) return; go('book'); audio.wind?.(0); B.open(tab || (wish?.book ? 'friends' : null), focus || wish?.book);
   }
