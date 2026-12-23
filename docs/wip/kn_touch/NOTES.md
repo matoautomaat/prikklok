@@ -28,3 +28,5 @@ Goal: stroking an animal is the loveliest thing in the game. Come together, the 
 
 ## Next
 measure again, first film strips in the real game, slide of the feet, shorter, the cat, real tests
+- 08:40 strips of four animals looked at in the real game: contact is good. Repaired: camera now across from both (T.cam), eyelids open or shut, thicker brush lines, upright animals dance instead of rolling over, wonders of kwaki and the five new kinds in LIST, things made ready at the start (wonders.build() in play)
+- strip.cjs waits until the animal and the wonders are drawn (look.isWaiting), otherwise they are invisible in the pictures
