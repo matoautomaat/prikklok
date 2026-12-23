@@ -1,4 +1,5 @@
 // SP my first friend, FOE who I meet; LV its level; ZONE only in this zone
+if (window.__near) Object.defineProperty(g.parts.wild, "near", window.__near); if (window.__do) g.store.do = window.__do;
 if (D?.on) { D.stop(); await run(0.3); } for (let i = 0; i < 30 && g.scene; i++) { await run(0.1); await nap(20); }
 for (let i = 0; i < 80 && !g.parts.wild; i++) { await run(0.1); await nap(50); }
 if (!g.store.state.started) await g.store.do('start', { species: SP }); g.sync(); g.around(); await run(0.3);
