@@ -147,7 +147,7 @@ def shroom(p, x, y, z, s, lamp=True):
 def heap(p, x, y, z, n, s, C=ROCK):                                             # blocks that fell
     for i in range(n): a, d = rng.random()*TAU, s*1.6*rng.random()**.6; k = s*(.25+.5*rng.random()); box(p, (x+np.sin(a)*d, y+k*.35, z+np.cos(a)*d), (k, k*.7, k*.8), C, rng.random()*3, k*.22)
 
-OUT = {}; H0 = 2.2 if QUICK else 1.35; H1 = 1.8 if QUICK else 1.15
+OUT = {}; H0, H1 = (6, 5) if 'dry' in sys.argv else (2.2, 1.8) if QUICK else (1.35, 1.15)   # dry: only to see whether this file runs; writes beside the pack
 # ------------------------------------------------------------------ outside
 V, T, g = skin(rockface, [-62, 52, -4.5, 129, -62, 46], H0); o = openness(g, V, normals(V, T)); C = np.c_[o, np.zeros((len(V), 3))]; print('mountain', len(V), len(T))
 out = Pile(); out.add(V, T, C); walk = Pile(); rng = np.random.default_rng(4)
@@ -304,5 +304,5 @@ def cut(V, N, C, F): u, i = np.unique(F, return_inverse=True); return V[u], N[u]
 def split(name, V, N, C, F, size):                                              # so that what lies outside the picture is not drawn
     c = V[F].mean(1); lo = c.min(0); key = ((c-lo)//size).astype(int); u, i = np.unique(key, axis=0, return_inverse=True); i = i.ravel(); [put(f'{name}_{j}', *cut(V, N, C, F[i == j])) for j in range(len(u))]
 for n, (_, V, N, C, F) in OUT.items(): V, N, C, F = V, N, C, F; (split(n, V, N, C, F, np.array([200, 46, 200])) if n == 'rock' else split(n, V, N, C, F, np.array([45, 90, 45])) if n.startswith('in_') and len(F) > 9000 else put(n, *cut(V, N, C, F)))
-pack(parts, {'place': place, 'lights': hang}, f'{WEB}/assets/peak.pack')
+pack(parts, {'place': place, 'lights': hang}, os.environ.get('OUT') or f'{WEB}/assets/peak.pack')
 print('triangles', sum(len(p['F']) for p in parts), {k: sum(len(p['F']) for p in parts if p['name'].startswith(k)) for k in ('rock', 'walk', 'in_a', 'in_b', 'in_h', 'in_c', 'gl_', 'nest', 'quarry')})
