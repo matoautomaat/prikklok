@@ -51,7 +51,7 @@ def skin_of(D, o, h):
 KEEP = {} # near and light version come from the same sums
 class Vol(K.Hair):
     CELL = .0036
-    def __init__(s, p, far=False): super().__init__(p, far, SHAPE); s.m = []; s.L = []; s.n = (1000, 162); s.done = None; s.low = 1.2; s.made = HAIR
+    def __init__(s, p, far=False): super().__init__(p, far, SHAPE); s.m = []; s.L = []; s.n = (1400, 162); s.done = None; s.low = 1.2; s.made = HAIR
     def on(s, a, L, o=0.): return s.P(a, s.at(a, L), o)
     def mass(s, hem, n=0, depth=.006, open=None, out=0., wave=(0., 0., 0.), zig=0., bump=None, tile='lock', shade=1.): s.m.append(dict(hem=hem, n=n, depth=depth, open=open, out=out, wave=wave, zig=zig, tile=tile, shade=shade, ph=s.rng.random() * .5)); s.low = min(s.low, s.at(0, min(hem(b) for b in range(-180, 181, 10)) - zig) - .02)
     def tube(s, P, w, t, k=.0045, tile='lock', shade=1.):
