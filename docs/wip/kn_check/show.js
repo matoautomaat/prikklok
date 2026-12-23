@@ -1,0 +1,4 @@
+// the good old save, then show pictures at twice the size
+const save = JSON.parse(require('fs').readFileSync('/tmp/claude-0/s/315604982439/scratchpad/kn_check/old.json', 'utf8')); save['echo.world.old2'] = save['echo.world.old1'].replaceAll('old1', 'old2'); save['sky.save.old2'] = save['sky.save.old1']; delete save['echo.world.old1']; delete save['sky.save.old1'];
+await p.evaluate(s => { for (const k in s) localStorage.setItem(k, s[k]); }, save);
+await p.goto('http://127.0.0.1:8612/sky/play.html?lang=nl&tier=medium&me=old2&film=0'); await p.waitForFunction(() => window.__sky && /play/.test(window.__sky.state), null, { timeout: 60000 }); await p.waitForFunction(() => window.__sky.G.full, null, { timeout: 60000 }); await p.evaluate(() => __hand()); log(await run('return g.store.state.creatures.length + " dieren"')); await go(1); await tap('/Toch zo'); await go(1);
