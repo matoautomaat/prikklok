@@ -21,3 +21,4 @@
 - [11:04] Vliero young 76/50/38/74 -> 75/49/38/73 (was 55 %, limit 54.5). lampio grown far shape 1303 > 1233: ribs painted, round8 rebuilds
 - [11:07] game at dusk seen: Karpion flies + smiles, good. Lowered the grown shape .085 (test: must reach the ground), glow 1. round9 = rebuild + near. If the test is still red at 11:13: enter2.py undo
 - [11:09] lampio final: 159/160 green (ui_no not ours). round10 = young carp at night in the game, last look. Then finished
+- [11:11] FINISHED: lotil + lampio both in. Open: close look at night glow, book page and stroke not looked at in the game
