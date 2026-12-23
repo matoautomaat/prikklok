@@ -185,7 +185,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       vec3 e = abs(p - c) / box * 2.0; transformed = p + q * (1.0 - smoothstep(0.75, 1.0, max(e.x, max(e.y, e.z)))) * (nOpen > 0.5 ? step(fract(aB.x * 7.13 + aB.w * 0.25), nAir[1]) : 1.0); }` });
 
   // ---------------------------------------------------------------- the world being built
-  let parts = [], T = TIER.medium, cells = [], herds = [], bundles = [], s2b = new Map(), cam = null, live = '', far = 36, lod = 24, share = 1, fine = 1, group = null;
+  let parts = [], T = TIER.medium, cells = [], herds = [], bundles = [], s2b = new Map(), cam = null, live = '', far = 36, lod = 24, share = 1, fine = 1, group = null, hush = 0, below = null; /* hush: 0..1, everything further away takes its light form sooner (world.js) */
   const put = (geo, mat, o = {}) => { const m = new THREE.Mesh(own(geo), mat); m.receiveShadow = o.receive !== false; m.castShadow = !!o.cast; m.matrixAutoUpdate = false; if (o.order) m.renderOrder = o.order; if (o.depth) m.customDepthMaterial = o.depth; m.name = o.name || 'nature'; group.add(m); parts.push(m); return m; };
   const fours = nor => { const n = nor.length / 3, o = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) o[i * 4 + c] = clamp(Math.round(nor[i * 3 + c] * 127), -127, 127); return new THREE.BufferAttribute(o, 4, true); }; // in fours: an iPhone copies whatever does not come in steps of four bytes
   const bytes = (a, T, k) => { const o = new T(a.length), m = T === Uint8Array ? 255 : 127, lo = T === Uint8Array ? 0 : -127; for (let i = 0; i < o.length; i++) o[i] = clamp(Math.round(a[i] * k * m), lo, m); return o; };
@@ -555,12 +555,14 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       const name = tierName(); if (name !== live) { live = name; const L = TIER[name]; far = L.far; lod = L.lod; share = Math.min(1, L.grass / T.grass); fine = T.blades && L.blades; N.nFar.value.set(far * 0.3, far); N.nLod.value = Math.min(1, lod / T.lod); for (const h of herds) { h.dark = h.cast && L.shade > 0; h.near.castShadow = h.dark && !(h.shade && look.shades); h.sum = -1; if (h.lod < 1e8) h.lod = Math.min(T.lod, lod) * h.k; } }
       const fn = far * 0.3, dozen = far * 0.36; for (const q of cells) { const dx = Math.max(q.x0 - eye.x, 0, eye.x - q.x1), dz = Math.max(q.z0 - eye.z, 0, eye.z - q.z1), d = Math.hypot(dx, dz), k = clamp((far - d) / (far - fn), 0, 1) * 1.16, up = eye.y - q.y; q.mesh.visible = k > (q.grass ? 0 : 0.75); q.g.instanceCount = Math.max(1, Math.min(q.n, Math.ceil(q.n * k * share)));
         { const light = fine && d * d + up * up < 7 ? 0 : d > (q.grass ? dozen : dozen / 2) ? 2 : 1; if (light !== q.light) { q.light = light; q.g.setDrawRange(q.cuts[light * 2], q.cuts[light * 2 + 1]); } } }
-      for (const b of bundles) { const d = Math.hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) / (lod * (TIER[live].soon || 1)); for (const s of b.show) s.q.on = d >= s.from && d < s.to; }
+      for (const b of bundles) { const d = Math.hypot(Math.max(b.x0 - eye.x, 0, eye.x - b.x1), Math.max(b.z0 - eye.z, 0, eye.z - b.z1)) / (lod * (TIER[live].soon || 1) * (1 - 0.45 * hush)); for (const s of b.show) s.q.on = d >= s.from && d < s.to; }
       for (const q of isles) { q.far = Math.hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)) > (q.far ? far * 1.2 : far * 1.3); for (const s of q.show) s.on = q.far; }
       muster(); if (N.nOpen.value) openAir(dt || 0);
     },
+    set hush(v) { hush = v; },
     // once a picture, with the lens as it is now: the squares you see
-    cull(planes, every) { for (const f of fields) f.cull(planes, every); },
+    cull(planes, every) { for (const f of fields) f.cull(planes, every, f.name === 'cliff' || f.name === 'fringe' ? below : null); },
+    set below(b) { below = b; }, // the rock of the island you stand on: you never see it from there
     // after this build() may be called again: only the world that was standing is gone, not the paint
     dispose() { clear(); },
   };
@@ -574,9 +576,9 @@ const FIELD = {
   any: { tall: 1, rich: 0 }, camp: { tall: 0.80, rich: 0.02, heads: [[255, 252, 244, 255], [255, 220, 90, 255], [255, 252, 244, 255]] },
   meadow: { tall: 1.06, rich: 0.13, heads: [[255, 252, 244, 255], [255, 126, 108, 255], [255, 222, 92, 255], [255, 150, 160, 255], [255, 246, 214, 255]] }, grove: { tall: 0.72, thin: 0.25, rich: 0.0, heads: [[150, 190, 255, 255], [196, 160, 255, 255], [214, 236, 255, 255]] },
   falls: { tall: 0.95, rich: 0.08, heads: [[255, 236, 246, 255], [196, 208, 255, 255], [255, 190, 212, 255], [255, 252, 244, 255]] }, ember: { tall: 1.12, rich: 0.04, heads: [[255, 150, 70, 255], [255, 206, 92, 255], [246, 96, 62, 255]] },
-  crags: { tall: 0.60, thin: 0.35, rich: -0.03, heads: [[244, 240, 255, 255], [196, 176, 246, 255]] }, moon: { tall: 1.25, thin: 0.15, rich: 0.05, heads: [[240, 246, 255, 255], [214, 228, 255, 255]] },
+  crags: { tall: 0.60, thin: 0.35, rich: -0.03, heads: [[244, 240, 255, 255], [196, 176, 246, 255]] }, moon: { tall: 1.25, thin: 0.15, rich: 0.05, heads: [[240, 246, 255, 255], [214, 228, 255, 255]] }, resto: { tall: 0.62, thin: 0.3, rich: -0.02, heads: [[255, 252, 244, 255], [255, 222, 92, 255]] },
 };
 // the colour of the grass there, and how much of it: [colour, 0..1]
-const TONE = { camp: ['#B4BC52', 0.35], meadow: ['#8DB653', 0.55], grove: ['#3F7A66', 0.86], falls: ['#7FB86A', 0.55], ember: ['#DDB256', 0.88], crags: ['#94A468', 0.70], moon: ['#93ABA4', 0.92] };
+const TONE = { camp: ['#B4BC52', 0.35], meadow: ['#8DB653', 0.55], grove: ['#3F7A66', 0.86], falls: ['#7FB86A', 0.55], ember: ['#DDB256', 0.88], crags: ['#94A468', 0.70], moon: ['#93ABA4', 0.92], resto: ['#86B455', 0.6] };
 const FOOT = { tree_round: 0.34, tree_gold: 0.36, tree_maple: 0.32, bamboo: 0.5, bush: 0.55, rock_a: 1.1, rock_b: 0.9, rock_c: 0.55, reeds: 0.1 };
 const SIZE = { rock_a: [1.5, 1.35, 1.2], rock_b: [1.0, 1.9, 0.9], rock_c: [0.8, 0.55, 0.65] };
