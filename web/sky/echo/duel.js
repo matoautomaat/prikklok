@@ -7,6 +7,7 @@
 //   duel.play({ seed, mine, theirs, kind, skill, foe, at, catching, bag }) -> Promise<{ choices, result, F } | null>
 //       mine, theirs, kind, skill, catching: as createField wants them. foe: { id, B, x, y, z } the wild one that stands there already;
 //       at: { x, y, z } the middle of the round at a trainer. bag: { paper: 3, ... } your lanterns; odds(kind, F): how good one would be, in words
+//       again(kind) -> { ok, sways }: one lantern for a wild one that has had enough
 //       says: { name, before, after, lost } what a trainer says
 //       settle(choices, result) -> what the server made of it ({ xp, learned }), shown under the last picture
 //   duel.update(dt, now, L)   once a picture, instead of cam.follow; L: { lookX, lookY } what your thumb turned
@@ -321,20 +322,31 @@ export function createDuel(o) {
     for (const a of list) { ahead(a); const far = Math.hypot(a.hx - a.x, a.hz - a.z); if (a.fresh) { call(a, 'fade', 0); tween(0.35, k => call(a, 'fade', k)); P.spray(D.rise, a.x, a.y + 0.1, a.z, 10, 0, 0, { color: a.fam.c2 }); } if (far > 0.25) move(a, a.hx, a.hz, clamp(far / 3.6, 0.45, 1.5), { run: true, then: () => { ahead(a); dust(a, 3); } }); }
     P.dot(D.wave, site.x, site.y + 0.06, site.z, 0, 0, 0, 3, 0.7, '#fff3d2'); await wait(1.25); if (!on) return; const [a, b] = [front(0), front(1)]; if (b) greet(b); await wait(0.45); if (a && on) greet(a); await wait(0.55); if (!on) return; hud?.start(F); if (told1) { hud?.talk(told1.name, told1.before); await wait(2.6); if (!on) return; } phase = 'show';
   }
+  async function stow() { await wait(1.9); const L = lamp; if (L) { say('crystal_fly', { vol: 0.4 }); const q = L.g.position.clone(), h = me || a; tween(0.7, k => { L.g.position.set(mix(q.x, h.x, smooth(k)), mix(q.y, h.y + 1.2, k) + 1.2 * 4 * k * (1 - k), mix(q.z, h.z, smooth(k))); L.g.scale.setScalar(mix(1.15, 0.1, into(k))); }); } await wait(0.75); } // the lantern with your new friend flies to you
   async function ending(told, says) {
     const r = F.result, a = front(0), b = front(1), win = r.how === 'beaten' || r.how === 'caught'; phase = 'end'; hud?.end(); const learnt = async () => { const q = await told; if (on) hud?.learnt({ ...r, ...(q?.xp ? { xp: q.xp, learned: q.learned } : {}) }, F); if (on && says && r.how !== 'left') hud?.talk(says.name, win ? says.after : says.lost); }; // what the server says about it is better, when it is there in time
     signs.end(); o.audio?.music?.(win ? 'win' : null);
     if (r.how === 'beaten' && a) { // proud
       shot(a, 0.8, 0.72, 0.5, -0.06); cheer('cheer', 2.6, 'happy'); ahead(a); await wait(0.35); if (!on) return; act(a, 'happy'); call(a, 'mood', 'happy'); say('confetti', { vol: 0.3 }); P.spray(D.petal, a.x, a.y + a.h, a.z, 16, 1.4, 3, { color: ['#ffc9d6', '#fff0d8', '#ffdf9a'] }); P.spray(D.rise, a.x, a.y + 0.05, a.z, 12, 0, 0, { color: a.fam.c2 }); learnt(); await wait(1.2); if (!on) return; greet(a); await wait(says ? 2.8 : 1.5);
-    } else if (r.how === 'caught') { shot(a, 0.4, 0.86); if (a) act(a, 'happy'); learnt(); await wait(1.9); const L = lamp; if (L) { say('crystal_fly', { vol: 0.4 }); const q = L.g.position.clone(), h = me || a; tween(0.7, k => { L.g.position.set(mix(q.x, h.x, smooth(k)), mix(q.y, h.y + 1.2, k) + 1.2 * 4 * k * (1 - k), mix(q.z, h.z, smooth(k))); L.g.scale.setScalar(mix(1.15, 0.1, into(k))); }); } await wait(0.75); }
+    } else if (r.how === 'caught') { shot(a, 0.4, 0.86); if (a) act(a, 'happy'); learnt(); await stow(); }
     else if (r.how === 'lost') { // no shame: you sit down together, and the other one comes to look
       shot(a || b, 0.6, 0.8); cheer('sit', 3.4, 'half'); if (b) { call(b, 'mood', 'calm'); const d = line(b, a || b); later(0.5, () => move(b, b.hx + d.x * Math.max(0, d.l - b.r - (a?.r || 0) - 0.45), b.hz + d.z * Math.max(0, d.l - b.r - (a?.r || 0) - 0.45), 1.3, { run: true, then: () => { act(b, 'happy'); if (a) { act(a, 'wake'); call(a, 'mood', 'calm'); P.spray(D.twinkle, ...mid(a), 8, 0.5, 0.8, { spread: a.r, color: '#d8ffd8' }); } } })); } learnt(); await wait(3.4);
     } else { if (b) act(b, 'hop'); await wait(0.5); }
   }
 
+  // a wild one that has had enough stays with you for a moment: one lantern, with a better chance. throwing(kind) -> { ok, sways } of the server
+  async function once(throwing) {
+    const b = front(1); if (!b) return false; shot(b, 0.5, 0.82); call(b, 'mood', 'calm'); call(b, 'lookAt', p?.x ?? 0, (p?.y ?? 0) + 1.2, p?.z ?? 0); await wait(0.5); if (!on) return false;
+    phase = 'ask'; speed = 1; fast = false; hud?.offer(F, bag); const c = await new Promise(r => { answer = r; }); if (!on) return false; phase = 'show'; hud?.rest(); call(b, 'lookAt', null);
+    const r = c.lantern ? await throwing(c.lantern).catch(() => null) : null; if (!on) return false;
+    if (r) { act(b, 'wake'); b.out = false; await toss({ lantern: c.lantern, sways: r.sways, caught: r.ok }); if (!on) return false; }
+    if (r?.ok) { hud?.learnt({ how: 'caught', xp: [] }, F); await stow(); return true; }
+    b.out = false; act(b, 'wake'); call(b, 'mood', 'happy'); await wait(0.35); if (!on) return false; greet(b); act(b, 'hop'); await wait(1.1); return false; // it says goodbye and goes home
+  }
+
   // ------------------------------------------------------------ the whole fight
   const S = { P, D, K, later, tween, move, home, front: ahead, face, mid, team: s => list.filter(a => a.side === s), ground, act, call, push: () => {}, nod, say, pan, get T() { return T; }, get site() { return site; }, get list() { return list; }, freeze: s => { still = Math.max(still, s); } }; // what the signature moves may use
-  async function play({ seed = 1, mine, theirs, kind = 'wild', skill, foe = null, at = null, catching = null, bag: lamps = null, odds = null, settle = null, says = null }) {
+  async function play({ seed = 1, mine, theirs, kind = 'wild', skill, foe = null, at = null, catching = null, bag: lamps = null, odds = null, settle = null, says = null, again = null }) {
     if (on) stop(); const my = ++run; on = true; phase = 'load'; T = 0; queue = []; tweens = []; still = 0; slow = speed = 1; fast = false; list = []; bag = lamps ? { ...lamps } : null; bump = bumpV = 0; const end = new Promise(r => { done = r; });
     F = createField({ seed, mine, theirs, kind, skill, catching }); const f = [0, 1].map(s => F.sides[s][F.front[s]]);
     await Promise.race([Promise.all(f.map(q => Promise.resolve(beasts.ready?.(q.species) ? null : beasts.load?.(q.species)).catch(() => {}))), new Promise(r => setTimeout(r, 7000))]); if (!on || my !== run) return end;
@@ -349,7 +361,7 @@ export function createDuel(o) {
       while (!F.done) {
         phase = 'ask'; speed = 1; fast = false; shot(null); if (F.need === 'change' && front(0) && !front(0).out) tire(front(0)); hud?.ask(F, bag); const c = await new Promise(r => { answer = r; }); if (!on || my !== run) return; phase = 'show'; const l = F.act(c); if (!l) { hud?.no(); continue; } hud?.rest(); if (!await tell(l)) return;
       }
-      speed = 1; const told = settle ? Promise.race([Promise.resolve(settle(F.log, F.result)).catch(() => null), new Promise(r => setTimeout(r, 2500))]) : null; await ending(told, says); if (!on || my !== run) return; finish({ choices: F.log, result: F.result, F });
+      speed = 1; const told = settle ? Promise.race([Promise.resolve(settle(F.log, F.result)).catch(() => null), new Promise(r => setTimeout(r, 2500))]) : null; await ending(told, says); if (!on || my !== run) return; const got = again && F.result.how === 'beaten' && Object.values(bag || {}).some(n => n > 0) && await told ? await once(again) : false; if (!on || my !== run) return; finish({ choices: F.log, result: got ? { ...F.result, how: 'caught' } : F.result, F });
     })().catch(e => { console.error(e); if (on && my === run) finish(null); });
     return end;
   }
@@ -358,7 +370,7 @@ export function createDuel(o) {
     const { store } = o, q = n.wild, all = o.wild?.(), f = await store.do('fight', q ? { wild: q.id } : { trainer: n.trainer }), B = q ? all?.at?.(q.id) : null, z = B?.root.position, luck = q ? f.luck || {} : null, lamps = q && !luck.full ? store.state.bag.lanterns : null; let a = null;
     if (q) all?.hold?.(q.id, true);
     try {
-      const T = TRAINER[n.trainer]; a = await play({ ...f, says: T ? { name: t.of(T.name), before: t.of(T.before), after: t.of(T.after), lost: t.of(LOST) } : null, foe: q ? { id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : { x: n.x, y: n.y, z: n.z }, catching: lamps ? catchingOf(luck) : null, bag: lamps, odds: (k, F) => catchChance(oddsIn(luck, { foe: F.foe, best: Math.max(...F.sides[0].map(u => u.level)), lantern: k })), settle: choices => store.do('fightEnd', { fight: f.fight, choices }) });
+      const T = TRAINER[n.trainer]; a = await play({ ...f, says: T ? { name: t.of(T.name), before: t.of(T.before), after: t.of(T.after), lost: t.of(LOST) } : null, foe: q ? { id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : { x: n.x, y: n.y, z: n.z }, catching: lamps ? catchingOf(luck) : null, bag: lamps, odds: (k, F) => catchChance({ ...oddsIn(luck, { foe: F.done ? { ...F.foe, left: 0 } : F.foe, best: Math.max(...F.sides[0].map(u => u.level)), lantern: k }), ...(F.done ? { beaten: true } : {}) }), again: lamps ? lantern => store.do('catch', { wild: q.id, lantern }) : null, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) });
     } finally { if (q) { const w1 = all?.list?.get?.(q.id); if (a?.result.how === 'caught') all?.take?.(q.id); else if (w1?.b && B) all.nav?.put?.(w1.b, B.root.position.x, B.root.position.y, B.root.position.z, B.root.rotation?.y || 0); all?.hold?.(q.id, false); } }
     return a?.result || null;
   }

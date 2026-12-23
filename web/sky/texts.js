@@ -72,6 +72,7 @@ const S = {
   'say.online': ['Weer verbonden', '网络恢复了'],
   'say.gone': ['Die is net weggelopen', '它刚刚走开了'],
   'say.later': ['Dat lukt nu even niet', '现在暂时不行'],
+  'say.rested': ['Iedereen is weer fit', '大家都恢复了'],
   'say.tired': ['Je team is moe. In het kamp rusten ze uit.', '队伍都累了，回营地休息一下吧'],
 
   // the turn-based fight (echo/duel_ui.js); names of moves, styles and lanterns stand with their rules
@@ -101,6 +102,8 @@ const S = {
   'duel.won': ['Mooi gedaan, {name}!', '{name}，真漂亮！'],
   'duel.lost': ['Even samen uitrusten', '一起歇一会儿吧'],
   'duel.caught': ['{name} gaat met je mee', '{name}跟你走了'],
+  'duel.once': ['{name} zit nog even bij je. Eén lantaarn?', '{name}还在你身边坐着。扔一盏灯笼吗？'],
+  'duel.letgo': ['Laat maar gaan', '让它回家吧'],
   'duel.learns': ['{name} kent nu {move}', '{name}学会了{move}'],
   'say.need3': ['Hiervoor heb je drie vrienden nodig', '需要三位伙伴'],
   'say.noFood': ['Je dumplings zijn op', '饺子用完了'],

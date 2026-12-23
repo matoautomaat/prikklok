@@ -275,6 +275,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   function now_() { // now and then: the hour, the weather, where you are, who is out there
     sky = heaven(); w.look.time?.(sky); audio.sky?.(sky); around(); const a = C.areaAt?.(at.x, at.z); if (a && a !== G.area && p.ground) { const first = G.area; G.area = a; const n = C.zones.indexOf(a); audio.zone?.(n < 0 ? 0 : n % 4, a.key); if (!w.look.open) w.look.mood(a.mood); if (save.visit(a.key)) fresh.add(a.key); if (first && !parts.arrive) ui.place(areaName(a)); G.wishT = 0; }
     if (p.ground && !scene) stand();
+    if (G.area?.key === 'camp' && play() && real > (G.rested || 0) && store.state.creatures.some(c => c.left !== undefined || c.used)) { G.rested = real + 20; store.do('rest').then(() => { ui.say(t('say.rested'), { icon: 'heart' }); guard('pack', o => o.greet?.()); }).catch(() => {}); } // the camp makes everybody well again after a fight
   }
   stand = (force) => { if (state === 'load' || !store.state.started || !p.ground && !force || !p.ground) return; const q = save.at; if (q?.place === key && Math.hypot(q.x - p.x, q.z - p.z) < 1 && !force) return; save.stand(key, p, store.now()); };
 
