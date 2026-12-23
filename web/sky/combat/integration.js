@@ -7,6 +7,7 @@ import { heroOf, statsOf, ITEMS } from './profile.js';
 import { beginCombat } from './profile_record.js';
 import { createCombatView } from './view.js';
 import { createController, PAD } from './controller.js';
+import { combatFraming } from './framing.js';
 import { createHud } from './interface.js';
 import { createJournal } from './journal.js';
 
@@ -158,7 +159,7 @@ export function createHunt(context) {
     if (!store.state.bag.crystals) return hud.notice(word('Geen kristallen', '水晶不足'));
     const battle = F, subject = models.get(F.primary.id);
     if (!subject || !parts.befriend) return;
-    F.capturing = true; controller.reset(); input.reset(); root.classList.add('rt-casting');
+    cam.view = null; F.capturing = true; controller.reset(); input.reset(); root.classList.add('rt-casting');
     try {
       const ans = await parts.befriend.play(encounter.wild || F.primary, subject, { taps: taps => duel.finish(taps, store.state.bag.lanterns?.[settings.lantern] ? settings.lantern : undefined) });
       if (disposed || F !== battle) return;
@@ -235,7 +236,7 @@ export function createHunt(context) {
     }
     if (F.result) finish(F.result);
   }
-  const framing = { dist: 8 }, follow = { C, still: true, lookX: 0, lookY: 0 };
+  const framing = combatFraming(), follow = { C, still: true, lookX: 0, lookY: 0 };
   function camera(dt, L) {
     const e = F.target || F.primary, d = distance(me, e);
     intro += dt;
@@ -252,6 +253,8 @@ export function createHunt(context) {
     }
     cam.shake = previousShake && settings.shake;
     framing.dist = (F.primary.boss ? 12 : 8) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0);
+    framing.focus = F.target && models.get(F.target.id)?.root.position;
+    framing.boss = !!F.target?.boss;
     cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY;
     cam.follow(me, dt, follow);
   }

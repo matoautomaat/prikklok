@@ -46,7 +46,13 @@ These are touch-emulated Chromium runs on Linux at 844 × 390, with the same act
 
 The first knockout revealed an animation call on a missing enemy. A dedicated regression now verifies a one-HP player taking the beam and clearing the rig. The initial landing frames show the beam but lose the boss near the edge. The camera now turns more decisively after a boss crosses the player and still lets the player look around by hand.
 
-The reruns show the result at [low quality](framed-low-land.jpg) and [medium quality](framed-medium-land.jpg). Raijin, the player and the next beam stay together at landing. The [flight frame](framed-low-float.jpg) shows the floor marker. Both reruns kept the dodge, hit and landing ticks above. Since movement follows camera heading, the tighter turn changed the last sidestep by about 44 cm. The sweep connected at tick 252, and the knockout moved to 814 on both presets. Both returned to the same checkpoint. A [close swing](framed-low-swing.jpg) can still overlap the edge of a foreground pillar. An experiment with the existing scenery fade did not reliably resolve that overlap and was left out.
+The reruns show the result at [low quality](framed-low-land.jpg) and [medium quality](framed-medium-land.jpg). Raijin, the player and the next beam stay together at landing. The [flight frame](framed-low-float.jpg) shows the floor marker. Both reruns kept the dodge, hit and landing ticks above. Since movement follows camera heading, the tighter turn changed the last sidestep by about 44 cm. The sweep connected at tick 252, and the knockout moved to 814 on both presets. Both returned to the same checkpoint. The [old close swing](framed-low-swing.jpg) still overlapped a foreground pillar.
+
+### Foreground obstruction fix
+
+At tick 232, the original single sightline missed the blade. A combat-only extension to the existing cutout now covers the player’s reach and the projected target. It also checks scenery between the camera and the opponent independently. The terrain, moving hazards and physical camera stay in place. The same sidestep and attacks were replayed in Chromium at 844 × 390. Both [low](open-low-swing.jpg) and [medium](open-medium-swing.jpg) show the player, weapon and warning through the foreground column. These screenshots use a stepped clock.
+
+![Raijin and the player at the end of the third hit](open-medium-swing.jpg)
 
 ## Timing
 

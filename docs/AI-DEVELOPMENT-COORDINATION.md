@@ -19,7 +19,7 @@ One owner per part. Need a change in somebody else's part? A few lines are fine;
 | Six worlds, boat between them, 43 kinds of creatures, turn fights, temples, giants, book, wear, race, playing together | **live** |
 | Disney Park | **live** (6c3354d up to a4a6819). Its rides keep progress on the phone only; no seats shared between players |
 | Codex, island playability | Fair cameras and track clearance, Peak waypoints and lifts, Castle jump guide, mansion dinner, Home camp and garden controls. Overlapping model downloads and less shoreline work on startup. Checked all eight rides, six stalls and all six worlds in Chromium with local-only saves. Real phones and multiplayer still need testing. Combat untouched. |
-| Real-time combat | **Solo test page** on [astra/realtime-combat](awakening/README.md). Wild hunts, five giants, Raijin, Iron Sovereign, 37 abilities, equipment and song capture. [Playtests](awakening/playtests.md) include touch emulation and PostgreSQL. Staff and cooperative combat stay disabled pending §5, including transport, authority and physical phone tests. |
+| Real-time combat | **Solo test page** on [astra/realtime-combat](awakening/README.md). Wild hunts, five giants, Raijin, Iron Sovereign, 37 abilities, equipment and song capture. [Playtests](awakening/playtests.md) include the pillar fix at low and medium, touch emulation and PostgreSQL. Staff and cooperative combat stay disabled pending §5, including transport, authority and physical phone tests. |
 | Castle of Echoes, real-time | **not in this repository yet**. The owner decided on 23-12: only the real-time version goes live. The unfinished card version (`feature/cards`, `web/sky/echo/cards/`: door in the great hall, room, cards, relics, rules) is on hold and free for Grok to reuse |
 | In progress at Claude | 54 new kinds (`feature/beasts`); faster loading, fewer stones, small map, better background people, bigger ship with captain, chat with colleagues (`feature/polish`); 15 mini-games at the fair (`feature/games`) |
 | Three-player co-op, rankings, daily challenges, endless mode | **do not exist**, on no branch |
@@ -29,7 +29,7 @@ One owner per part. Need a change in somebody else's part? A few lines are fine;
 |---|---|---|
 | Claude | loading: `nature.js world.js pieces.js assets.js fetch.js main.js play.html kit.js`; ferry: `echo/travel.js`, `echo/turtles.js`; fewer stones: `places/*.js`; people: `crowd`, `village` | `feature/polish` (joined next; please no new changes to loading or the ferry until then) |
 | Claude | faster run, hills, soft stop: `sim.js camera.js moves.js input.js`; sky and light: `look.js audio.js echo/homeshell.js echo/music.js`; new land: `kit.js places/isles.js places/turtle.js echo/rules/wilds.js echo/rules/homes.js` | `claude/great-world` |
-| Astra | `web/sky/combat/`, `echo/rules/hero.js`, `echo/rules/hunt.js`, lines in `core.js main.js input.js` | `astra/realtime-combat` |
+| Astra | `web/sky/combat/`, `echo/rules/hero.js`, `echo/rules/hunt.js`, lines in `core.js main.js input.js`, foreground visibility in `world.js herd.js` | `astra/realtime-combat` |
 
 ## 3. How the game is built
 Plain JavaScript modules, no framework, no build step, three.js 0.188 from `web/vendor/`. Strict content rules (`web/_headers`): no scripts, fonts or data from outside.
