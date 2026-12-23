@@ -97,44 +97,35 @@ def sk_isle(p): rock(p, 3.6, 4.3, 18, 7, 5, .12, lumps=4)
 def sk_seat(p):
     p.box((0, -.12, 0), (2.5, .24, 2.5), 'wood', b=.04, n=(3, 1, 3), grain=0, tint=1.08)
     for s in (-1, 1): p.box((s * 1.2, -.2, 0), (.16, .3, 2.56), 'gold', b=.03); p.box((0, -.2, s * 1.2), (2.56, .3, .16), 'cloth', b=.03, tint=RED)
-@piece()
-def sk_sails(p):
-    p.lathe([(0, .5), (.35, .45, 'gold'), (.45, .2, 'gold'), (.45, -.5, 'wood')], 10, 'gold') if False else None
-    with p.at(0, 0, 0, rx=PI / 2): p.lathe([(0, .55), (.3, .5, 'gold'), (.55, .25, 'gold'), (.6, -.5, 'wood'), (.3, -.55, 'wood')], 10, 'wood', b=0, soft=50)
-    for i in range(4):
-        with p.at(rz=i * PI / 2):
-            p.box((2.6, 0, 0), (4.9, .22, .2), 'wood', b=.03, grain=0); 
-            for j in range(4): p.box((1.4 + j * .85, .55, 0), (.08, 1.2, .07), 'wood', b=0, grain=1)
-            p.box((2.7, 1.12, 0), (2.8, .09, .08), 'wood', b=0, grain=0); pic(p, (2.7, .6, .04), (1, 0, 0), (0, 1, 0), 2.7, 1.0, 'cloth', (RED * 1.15, CREAM)[i % 2], both=True)
-            with p.at(4.6, 0, .75, rx=PI / 2): p.lathe([(0, .78), (.13, .76), (.13, -.85), (0, -.87)], 7, 'iron', b=0, soft=50)
-@piece()
-def sk_mill(p): # the axle at y = 0 looks to +z; the house stands behind it
-    rock(p, 3.9, 6, 15, 6, 9, .12, 0, -8, -2.8, lumps=2); tower(p, 0, -2.8, 2.45, 1.95, -8, 3, 12, tile='plaster'); bands(p, 0, -2.8, 2.45, -8, .7, 1, 12); cone(p, 0, -2.8, 2.45, 3, 3.6, 'red', 12, flag=BLUE)
-    p.box((0, 0, -.9), (.36, .36, 2.6), 'wood', b=.04, grain=2); slit(p, 0, -3.6, -2.8, 0, .7, 1.1, r=2.22); slit(p, 0, 2, -2.8, PI / 2, .5, .8, r=2.02); slit(p, 0, -2, -2.8, -PI / 2, .6, 1, r=2.18); p.box((0, -7, -.42), (1, 2, .2), 'wood', b=.04, grain=1, tint=.9)
-@piece()
-def sk_wheel(p):
-    p.lathe([(0, 1.7), (.3, 1.6, 'gold'), (.42, 1.2, 'gold'), (.2, 1.05, 'gold'), (.3, .9, 'wood'), (.34, -3.6, 'wood', {'v': .1}), (.6, -4, 'iron'), (.6, -4.4, 'iron')], 10, 'wood', b=0, soft=50); rock(p, 1.7, 2.6, 10, 5, 12, .2, 0, -4.4, 0, True)
-    for i in range(4):
-        with p.at(ry=i * PI / 2): p.box((2.4, -.46, 0), (4.6, .2, .3), 'wood', b=.03, grain=0); p.tube([(.2, 1.25, 0), (4.1, -.36, 0)], .05, 'rope', 5)
-@piece()
-def sk_plat(p):
-    p.box((0, -.13, 0), (2.8, .26, 2.8), 'wood', b=.04, n=(3, 1, 3), grain=0)
-    for s in (-1, 1): p.box((0, -.3, s * .9), (2.7, .16, .24), 'wood', b=.02, tint=.8, grain=0); p.box((s * 1.36, -.12, 0), (.14, .32, 2.84), 'iron', b=.02)
 def chain(p, a, b, r=.05, link=.42):
     a, b = V3(*a), V3(*b); n = 2 if p.lo else max(2, int(np.linalg.norm(b - a) / link) * 2); t = np.linspace(0, 1, n + 1); p.sweep([a + (b - a) * q for q in t], [(r, 0), (0, r), (-r, 0), (0, -r)], 'iron', up=(0, 0, 1), scale=[[1.7, .6] if i % 4 == 1 else [.6, 1.7] if i % 4 == 3 else [.45, .45] for i in range(n + 1)] if not p.lo else None, soft=20)
 @piece()
-def sk_hang(p):
-    for x in (-1, 1):
-        for z in (-1, 1): chain(p, (0, 0, 0), (x * 1.3, -9, z * 1.3), .05, .62)
-    p.lathe([(0, .3), (.2, .25), (.24, 0), (.12, -.2), (0, -.25)], 8, 'iron', b=0, soft=70)
+def sk_step(p): # a round step that slides out of the tower wall; +z is outward, the tail stays in the wall
+    p.lathe([(0, 0), (.95, 0, 'slab', {'flat': 1.}), (1.05, .02, 'gold'), (1.3, 0, 'slab', {'v': 0.}), (1.3, -.3, 'trim', {'n': 12}), (1.12, -.5, 'stone', {'v': .3}), (0, -.5, 'stone')], 18, 'slab', b=0, soft=40); p.box((0, -.27, -1.5), (1.7, .4, 2.4), 'stone', b=.04, tint=1.08)
 @piece()
-def sk_arm(p): # a beam that sticks out of the rock and holds a chain at its end (0, 0, 0); it comes from -z
-    p.box((0, .3, -4.6), (.5, .55, 10), 'wood', b=.05, grain=2, n=(1, 1, 3)); p.box((0, -1.5, -5.6), (.36, 5.6, .4), 'wood', b=.04, grain=1) if False else p.sweep([(0, 0, -2.4), (0, -4, -8.4)], [(-.16, -.16), (.16, -.16), (.16, .16), (-.16, .16)], 'wood'); p.box((0, .3, .1), (.66, .7, .3), 'iron', b=.04); p.box((0, .3, -2.6), (.62, .68, .25), 'iron', b=.04)
+def sk_ram(p): # a lacquered drum that comes out of the wall and pushes; its top at y = 0
+    with p.at(0, -1, 0, rx=PI / 2):
+        p.lathe([(0, 1.12), (.3, 1.06, 'gold'), (.34, .95, 'gold'), (.8, .95, 'cloth', {'tint': RED * 1.15}), (.95, .8, 'gold'), (.95, .55, 'gold'), (.9, .5, 'gold'), (.9, -2.6, 'wood', {'tint': C(1.1, .5, .42)})], 16, 'gold', b=0, soft=40)
+        if not p.lo: [p.lathe([(0, 1.03), (.07, 1.0), (.09, .94)], 6, 'gold', b=0, soft=80, squash=(1, 1)) if False else p.box((.58 * sin(a), .97, .58 * cos(a)), (.13, .1, .13), 'gold', b=.03) for a in np.arange(8) * TAU / 8]
 @piece()
-def sk_chain(p):
-    for i in range(3 if p.lo else 9):
-        a = np.linspace(0, TAU, 11)[:-1]; r = lambda q: V3(.15 * cos(q), .37 * sin(q), 0); s = 5 / (3 if p.lo else 9)
-        with p.at(0, -.25 - i * s, 0, ry=(i % 2) * PI / 2 + .4): p.sweep([r(q) for q in a], [(.05 * cos(q), .05 * sin(q)) for q in np.arange(5) * TAU / 5], 'iron', up=(0, 0, 1), closed=True, soft=80)
+def sk_door(p): # the door of a temple that falls flat and lies there as a bridge: from the hinge x = 0 to x = 7.6, top y = 0
+    p.box((3.8, -.2, 0), (7.6, .36, 2.5), 'wood', b=.05, n=(4, 1, 2), grain=0, tint=C(1.15, .5, .42))
+    for z in (-1, 1): p.box((3.8, -.21, z * 1.27), (7.7, .42, .18), 'gold', b=.03)
+    for x in (.12, 3.8, 7.5): p.box((x, -.21, 0), (.2, .43, 2.6), 'gold', b=.03)
+    if not p.lo:
+        for x in (.95, 1.95, 2.95, 4.65, 5.65, 6.65):
+            for z in (-.75, 0, .75): p.box((x, 0, z), (.2, .07, .2), 'gold', b=.03)
+@piece()
+def sk_beam(p): # a beam that turns about its middle: 14 x 1.4
+    p.box((0, -.24, 0), (13.6, .46, 1.36), 'wood', b=.05, n=(6, 1, 1), grain=0, tint=1.12); p.lathe([(0, .03), (.62, .03, 'gold'), (.68, -.02, 'gold')], 14, 'gold', b=0); p.lathe([(1.15, -.48), (1.0, -1.5, 'stone', {'v': .4}), (.4, -1.9, 'stone')], 12, 'stone', b=0)
+    for s in (-1, 1): p.box((s * 6.85, -.25, 0), (.34, .52, 1.44), 'gold', b=.04); p.box((s * 3.4, -.25, 0), (.3, .5, 1.42), 'cloth', b=.03, tint=RED)
+@piece(reach=2)
+def sk_spiral(p): # the path round the first tower: from 76 to -204 degrees, 7.8 up, 4.5 to 6.5 from the middle
+    n = 16 if p.lo else 40; a = np.radians(np.linspace(76, -204, n + 1)); h = np.linspace(0, 7.8, n + 1); X = [(5.5 * sin(q), y, 5.5 * cos(q)) for q, y in zip(a, h)]
+    p.sweep(X, [(-1, 0), (1, 0), (1, -.3), (-1, -.8)], 'slab', soft=25, fit=None); p.sweep([(6.46 * sin(q), y + .02, 6.46 * cos(q)) for q, y in zip(a, h)], [(-.09, -.3), (.09, -.3), (.09, .07), (-.09, .07)], 'gold', soft=20)
+    if not p.lo:
+        for i in range(2, n, 5):
+            with p.at(0, h[i], 0, ry=a[i]): p.sweep([(0, -.5, 6.1), (0, -1.1, 5.4), (0, -2.0, 4.5)], [(-.15, -.16), (.15, -.16), (.15, .16), (-.15, .16)], 'stone')
 @piece()
 def sk_deck(p): p.box((0, -.13, 0), (4, .26, 4), 'slab', b=.05, n=(2, 1, 2), side='stone', grain=0); p.box((0, -.38, 0), (3.7, .26, 3.7), 'trim', b=.02, fit=1, faces='xXyzZ')
 @piece()
@@ -148,14 +139,6 @@ def sk_butt(p): # 0.9 x 4.2 x 9: it is made longer
     p.box((0, .02, 0), (1.15, .3, 4.45), 'stone', b=.07, tint=1.12, n=(1, 1, 3)); p.box((0, -9, 0), (1.15, .3, 4.45), 'stone', b=.07, tint=1.05)
     if not p.lo:
         for y in (-2.4, -4.8, -7.2): p.box((0, y, 0), (1.02, .24, 4.32), 'stone', b=.04, tint=1.1, off=(.2, .05))
-@piece()
-def sk_roof(p): # a little house in the air: you stand on its roof; the ridge at y = 0 along x
-    for s in (1, -1):
-        n = unit(V3(0, 3, s * 1.3)); q = unit(V3(0, -1.3, s * 3)); m = 4
-        for i in range(m): L = 3.45 / m; o = q * L * i; P = [V3(-2.75, 0, 0) + o, V3(2.75, 0, 0) + o, V3(2.75, 0, 0) + o + q * L * 1.03, V3(-2.75, 0, 0) + o + q * L * 1.03]; p.put('red' if not p.lo else 'red', [a + n * .02 for a in P], [n] * 4, uv('red', [0, .53, .53, 0], [0, 0, 1, 1]), BASE * 1.05, [[0, 1, 2], [0, 2, 3]])
-    p.box((0, .02, 0), (5.6, .16, .26), 'red', b=.05, tint=.8, grain=0); H = -1.42
-    for s in (-1, 1): pic(p, (0, H - 1.1, s * 2.4), (s, 0, 0), (0, 1, 0), 4.7, 2.4, 'timber'); pic(p, (s * 2.35, H - 1.1, 0), (0, 0, -s), (0, 1, 0), 4.8, 2.4, 'timber'); p.put('plaster', [(s * 2.36, H + .1, -2.4), (s * 2.36, H + .1, 2.4), (s * 2.36, -.18, 0)], [(s, 0, 0)] * 3, uv('plaster', [0, .4, .2], [1, 1, 0]), BASE, [[0, 1, 2]]); slit(p, s * 2.35, H - .75, 0, s * PI / 2, .8, .8); slit(p, s * 1.2, H - .75, 2.4, 0, .6, .8)
-    p.box((1.5, .3, -.9), (.6, 1.4, .6), 'stone', b=.05); rock(p, 3.3, 5, 14, 6, 21, .14, 0, H - 2.3, 0, lumps=2)
 @piece(ground=0)
 def sk_bell(p):
     for s in (-1, 1): p.box((s * .55, 1.0, 0), (.14, 2.0, .14), 'wood', b=.02, grain=1); p.box((s * .55, .06, 0), (.24, .12, .7), 'stone', b=.03)
@@ -293,14 +276,15 @@ def ck_great(p): # the great tower you climb. origin (-33, 40, -38): its body fr
     rock(p, 6.6, 11, 18, 7, 51, .14, 0, -19, 0, lumps=5); tower(p, 0, 0, 4.75, 4.55, -20, 19.6, 20)
     for y in (-18, -10, 0, 10): bands(p, 0, 0, 4.66, y, .4, 1.1, 20)
     for y, a in ((-14, 1), (-14, 3), (-14, 5), (-6, 2.1), (-6, 4), (-6, 0), (-1.5, 1.4), (5, 1.3), (5, 2.6), (5, 5.0), (13, .2), (13, 1.6), (13, 3.1), (13, 4.7)): slit(p, 0, y, 0, a, .8, 2.0, r=4.62)
-    # the wall behind the two buttresses
-    rect(p, (-5.6, -3.6, 4.8), (1, 0, 0), (0, 1, 0), 5, 11, n=(0, 0, 1)); p.box((-3.1, 7.5, 4.6), (5.4, .3, .7), 'stone', b=.05, tint=1.1); ivy(p, 43, 4.72, -16, -4, .3, 1.4)
-    with p.at(2.9, 0, 0):
-        a = np.linspace(0, PI, 11)                                  # the bow to the castle
-        P = [(9 - 8 * cos(q) if False else 1.2 + 14 * i / 10, 12.5 + 3.4 * sin(q), 0) for i, q in enumerate(a)]; p.sweep(P, [(-.9, -.4), (.9, -.4), (.9, .5), (-.9, .5)], 'stone', soft=30); [p.box((P[i][0], P[i][1] + .8, s * .8), (1.0, .7, .3), 'stone', b=.04, faces='xXYzZ') for i in range(1, 10) for s in (-1, 1)]
+    ivy(p, 43, 4.72, -16, -4, .3, 1.4)
+@piece()
+def ck_shaft(p): # the wall behind the two buttresses. origin: the middle of the tower, 3.2 above the floor of the shaft
+    rect(p, (.6, -3.6, 4.8), (1, 0, 0), (0, 1, 0), 5, 11, n=(0, 0, 1)); p.box((3.1, 7.5, 4.6), (5.4, .3, .7), 'stone', b=.05, tint=1.1)
 @piece(reach=2)
-def ck_greatr(p): # the top of the great tower. origin (-33, 60, -38)
-    crown(p, 0, 0, 4.55, -.6, .7, 1.2, 16, 20); tower(p, 0, 0, 3.4, 3.4, 0, 3.4, 16); cone(p, 0, 0, 4.5, 3.4, 11.5, 'red', 18, flag=BLUE, knob=.26); [slit(p, 0, 2, 0, a, .8, 1.5, r=3.4) for a in (0, 1.5, 3, 4.6)]
+def ck_open(p): # an open roof on a great tower: r 5, flat, you walk on it. top y = 0
+    p.lathe([(0, 0), (4.5, 0, 'slab', {'flat': 1.}), (4.6, .02, 'gold'), (5, 0, 'slab', {'v': 0.}), (5, -.45, 'trim', {'n': 30}), (4.85, -.5, 'gold'), (4.6, -1.5, 'stone', {'v': .3})], 28, 'slab', b=0, soft=40)
+    for i in range(12):
+        with p.at(ry=i * TAU / 12): p.box((0, -1.05, 4.75), (.3, .9, .5), 'wood', b=.03, tint=C(1.15, .5, .42)); p.box((0, -1.5, 4.7), (.36, .16, .36), 'gold', b=.03)
 @piece(ground=0)
 def ck_well(p): p.lathe([(.75, .8), (1.05, .8, 'stone', {'v': .1}), (1.1, 0, 'stone', {'v': 0.})], 14, 'stone', soft=40); p.lathe([(0, .3), (.75, .3, 'blue', {'v': .3})], 12, 'blue', b=0); [p.box((s * .95, 1.5, 0), (.14, 1.7, .14), 'wood', b=.02, grain=1) for s in (-1, 1)]; pyr(p, 0, 0, 1.35, 2.35, .9, 'blue', .05, .9); p.tube([(-.95, 1.9, 0), (.95, 1.9, 0)], .06, 'wood', 6)
 

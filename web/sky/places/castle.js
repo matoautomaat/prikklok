@@ -1,10 +1,11 @@
 // WOLKENTUIN, the lands: the sky castle on its own lion turtle. A village at the rim, a gate with a knight, and over the lake a rock that
-// hangs in the air with a castle on it. You climb round it, over the stones, the mills, the chains, the great tower and the roofs.
+// hangs in the air with a castle on it. You climb up in front of it: stones over the lake, a tower with a path and steps that move, a door that falls,
+// a beam that turns, floating stones, a second tower, a rope, and the wind.
 //
-// How to read it: x is east, z is south, y is up. The rock has its middle in RC; the climb goes round it once, by the angle:
-// 0 = south, 90 = east, 180 = north, 270 = west. The floors of the castle: F0 the ground floor, F1 the first, F2 the roof terrace, F3 the room of the princess.
+// How to read it: x is east, z is south, y is up. The castle hangs behind the lake with its middle in RC. Angles round a tower: 0 = south, 90 = east,
+// 180 = north, 270 = west. The floors of the castle: F0 the ground floor, F1 the first, F2 the roof terrace, F3 the room of the princess.
 // For the picture: a solid with look 'none' is the body of a model in C.decor. Models: assets/castle.pack (art/sky/castle.py), sizes in PIECES.
-//   C.tend(p)   call it once a step: it stretches the net under you, so you never fall further back than where you last stood
+//   C.fall      there is no net and no place that keeps you: you fall all the way and run on; past the rim a warm wind brings you back (sim.js calls it)
 //   C.late()    call it when the picture is built: what nature.js would take for an island (the winding stairs, the round wall)
 //   C.plan      where everything is, for echo/castle.js;  C.way  the way up, for the walker in tests/sky/castle.test.mjs
 import { createKit } from '../kit.js';
@@ -15,16 +16,15 @@ export const WORLD = 1, PACK = 'castle';
 const box = (hx, hz, h, note = '') => ({ kind: 'box', hx, hz, h, note }), cyl = (r, h, note = '') => ({ kind: 'cyl', r, h, note }), none = (note = '', o = {}) => ({ kind: 'none', note, ...o });
 export const PIECES = {
   // the climb. What you stand on: the top is y = 0
-  sk_rock: cyl(1.6, 2.6, 'floating stone, flat top with grass'), sk_isle: cyl(3.6, 4.5, 'small floating island: a resting place'),
-  sk_mill: none('mill on a floating rock, 15 high, axle at y = 0, sails to +z'), sk_sails: none('four sails, r 5, turns about z'), sk_seat: box(1.25, 1.25, 0.35, 'the seat at the end of a sail'),
-  sk_wheel: none('lying wheel with four arms, r 4.6, turns about y; the hub hangs 5 m under it'),
-  sk_plat: box(1.4, 1.4, 0.4, 'platform on chains'), sk_hang: none('four chains, from the hook at y = 0 down to the corners of a platform at y = -9'), sk_chain: box(0.3, 0.3, 5, 'a big chain you climb'),
+  sk_rock: cyl(1.6, 2.6, 'floating stone, flat top with grass'), sk_isle: cyl(3.6, 4.5, 'small floating island'),
+  sk_seat: box(1.25, 1.25, 0.35, 'a red board that sinks when you stand on it'), sk_step: cyl(1.3, 0.5, 'round step that slides out of a tower wall, tail to -z'), sk_ram: cyl(0.95, 2, 'lacquered drum that pushes out of the wall, to +z'),
+  sk_spiral: none('the path round the first tower, 280 degrees, 7.8 up'), sk_door: none('temple door that falls flat: from the hinge x = 0 to x = 7.6'), sk_beam: box(7, 0.7, 0.5, 'beam that turns about its middle'),
   sk_deck: box(2, 2, 0.5, 'stone balcony'), sk_butt: box(0.45, 2.1, 9, 'buttress for wall jumps'), sk_ledge: cyl(1.15, 0.4, 'stone ledge on two brackets; the wall is at -z'),
-  sk_roof: none('little house in the air, 5 x 6; the ridge of its roof at y = 0 along x'), sk_bell: none('resting place: bell in a little frame'), sk_arm: none('beam that holds a chain'), sk_puff: cyl(1.5, 0.9, 'big velvet cushion that bounces you up'),
+  sk_bell: none('bell in a little frame: it rings when you pass'), sk_puff: cyl(1.5, 0.9, 'big velvet cushion that bounces you up'),
   // the castle from outside, the village, and the room at the top. Rooms indoors (ci_...) are put up by echo/castle.js: only the ones you can see
   ck_rock: none('the rock, r 24.6, 27 deep, top y = 0'), ck_keep: none('the big house: outer walls, windows, terrace; origin in the middle of the ground floor'), ck_turret: none('corner tower; origin 10 m up'), ck_capb: none('its roof, blue; same origin'), ck_capr: none('red'),
   ck_spire: none('slender tower with a pointed foot'), ck_tipb: none('its roof, blue'), ck_tipr: none('red'), ck_gate: none('gate house, looks to +z'), ck_bridge: none('bridge along -z, 9 long'), ck_hut: none('house over a stair, door to +x'),
-  ck_ptower: none('tower of the princess; origin: the floor of her room'), ck_great: none('the great tower; origin: its middle'), ck_greatr: none('its roof'), ck_well: none('well'), ck_grid: none('gate of iron bars, 2.6 x 3.1; it goes up'), ci_top: none('her room'),
+  ck_ptower: none('tower of the princess; origin: the floor of her room'), ck_great: none('a great tower; origin: its middle, the top 19.6 higher'), ck_open: none('its open round roof, r 5: you walk on it'), ck_shaft: none('the wall behind the two buttresses'), ck_well: none('well'), ck_grid: none('gate of iron bars, 2.6 x 3.1; it goes up'), ci_top: none('her room'),
   cv_housea: none('house 5.2 x 4.4'), cv_houseb: none('house 6.2 x 5'), cv_gate: none('gate of the village, 5 wide'), cv_stall: none('market stall'), cv_bench: none('bench, 1.9 wide, the seat at 0.44; you sit looking to +z'),
 };
 
@@ -228,11 +228,11 @@ export function makeCourse({ level = 2 } = {}) {
 // the words of this land: [Dutch, Chinese]
 const TEXTS = {
   'area.castle': ['Hemelkasteel', '天空城堡'],
-  'cs.talk': ['Praten', '聊聊'], 'cs.bell': ['Naar de laatste bel', '去最后的铃铛'], 'cs.up': ['Naar de prinses', '去找公主'], 'cs.up1': ['Klimmen', '爬上去'], 'cs.down': ['Naar beneden', '下去'],
+  'cs.talk': ['Praten', '聊聊'], 'cs.up': ['Naar de prinses', '去找公主'], 'cs.up1': ['Klimmen', '爬上去'], 'cs.down': ['Naar beneden', '下去'],
   'cs.k1': ['Halt! O, een gast. Hoor je dat?', '站住！哦，是客人。你听见了吗？'], 'cs.help': ['Red mij!', '救命！'],
   'cs.k2': ['Dat is de prinses. Ze roept al dagen.', '那是公主，喊了好几天了。'], 'cs.k3': ['Mijn harnas is te zwaar om te springen. Ga jij?', '我的盔甲太重，跳不动。你能去吗？'],
-  'cs.k4': ['Bij elke bel mag je uitrusten.', '每个铃铛都可以休息。'], 'cs.go': ['Klim naar het kasteel', '爬到城堡去'],
-  'cs.r1': ['De molens', '风车'], 'cs.r2': ['De kettingen', '铁链'], 'cs.r3': ['De grote toren', '大塔楼'], 'cs.r4': ['De daken', '屋顶'], 'cs.r5': ['Het kasteel!', '城堡到了！'],
+  'cs.k4': ['Kijk goed wanneer de stenen bewegen.', '看准石头什么时候动。'], 'cs.go': ['Klim naar het kasteel', '爬到城堡去'],
+  'cs.r1': ['De eerste toren', '第一座塔'], 'cs.r2': ['De zwevende stenen', '会飞的石头'], 'cs.r3': ['De tweede toren', '第二座塔'], 'cs.r4': ['Hoog in de wind', '高高的风里'], 'cs.r5': ['Het kasteel!', '城堡到了！'],
   'cs.half': ['Bijna! Niet naar beneden kijken.', '快到了！别往下看。'], 'cs.v1': ['De prinses roept al de hele week.', '公主已经喊了一个星期了。'], 'cs.v2': ['Op dat rode kussen spring je heel hoog!', '踩上那个红垫子，能跳得好高！'], 'cs.v3': ['Tikkie! Jij bent hem!', '抓到啦！轮到你了！'], 'cs.v4': ['Hier kijk ik graag naar de waterval.', '我喜欢在这里看瀑布。'], 'cs.v5': ['Vers brood! Voor als je gaat klimmen.', '新鲜面包！爬之前吃一点吧。'],
   'cs.boo': ['Boe!', '哇！'], 'cs.lost': ['Goed gevecht. Nog een keer?', '打得不错，再来一次？'], 'cs.g1b': ['Knap! De trap is open.', '厉害！楼梯开了。'], 'cs.g2b': ['Ga maar. Pas op voor de draak.', '去吧，小心那条龙。'],
   'cs.d1': ['Grrr. Wie maakt mij wakker?', '呼……谁把我吵醒了？'], 'cs.d2': ['Goed dan. Jij bent aardig.', '好吧，你人不错。'],
