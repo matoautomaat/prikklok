@@ -153,7 +153,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   function comeIn(s, i, forced) {
     const was = me(s), u = sides[s][i];
     was.shield = 0; was.guard = null; was.dodge = 0; was.struck = false; was.lifts = { power: 0, defense: 0, speed: 0 };
-    if (forced) since = Math.min(since, LATE - 6);
+    if (forced) since = Math.min(since, LATE - 4);
     front[s] = i; u.here = 0; u.at = now + span(u, forced ? STEP_IN : SWAP);
     say('change', u, { out: was.i, forced });
   }
