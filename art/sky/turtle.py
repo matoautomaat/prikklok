@@ -173,9 +173,9 @@ def shell(name='lt_shell', cols=PLATES * 7, rows=None, scale=SCALE, kind='shell'
     belly = A((.94, -16.4), (.84, -20.4), (.70, -24.6), (.52, -28), (.34, -30.2), (.16, -31.3), (0, -31.6)).reshape(-1, 2)
     if rows: prof = prof[rows[0]]; belly = belly[rows[1]]
     th = np.linspace(0, TAU, cols + 1); e = np.stack([HX * np.cos(th), 0 * th, HZ * np.sin(th)], 1); nn = unit(np.stack([np.cos(th) / HX, 0 * th, np.sin(th) / HZ], 1)); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(e, axis=0), axis=1))]; s /= s[-1]; pl = s * PLATES; i = np.floor(pl); x = pl - i - .5; cush = 1 - np.abs(2 * x) ** 3.2; r = np.random.default_rng(2); hi = r.uniform(.75, 1.35, PLATES + 1); hi[-1] = hi[0]; w = i.astype(int) % PLATES
-    gap = np.exp(-(e[:, 0] / 7.5) ** 4); tall = hi[w] * (1 + .12 * np.sin(th * 5)) * mix(1, .12, gap); Rw = []
+    tall = hi[w] * (1 + .12 * np.sin(th * 5)); Rw = []
     for d, y, k in prof:
-        lift = cush * k; o = d + (.0 if y > 0 else 1) * lift * 1.5 + (1.7 * lift if 9 < d else 0); yy = np.where(y > 0, y * tall * 1.35, y) + .9 * lift * np.where(d < 6, mix(1, .1, gap), 1) - .55 * k * (1 - cush); Rw.append(e + nn * o[:, None] * 1.0 + np.stack([0 * th, yy, 0 * th], 1))
+        lift = cush * k; o = d + (.0 if y > 0 else 1) * lift * 1.5 + (1.7 * lift if 9 < d else 0); yy = np.where(y > 0, y * tall * 1.35, y) + .9 * lift - .55 * k * (1 - cush); Rw.append(e + nn * o[:, None] * 1.0 + np.stack([0 * th, yy, 0 * th], 1))
     for k, y in belly: Rw.append(e * k + np.stack([0 * th, y + .5 * np.sin(th * 9 + y) * (k > .3), 0 * th], 1))
     P = np.array(Rw); m, n = P.shape[:2]; np0 = len(prof); a = np.gradient(P, axis=0); b = np.gradient(P, axis=1); q = P[:, 1] - P[:, -2]; b[:, 0] = b[:, -1] = q / 2; N = np.cross(a, b); N[-1] = A(0, -1, 0); N = unit(N); k = np.sign((N[np0 // 2] * nn).sum()); N = N * k; N[-1] = A(0, -1, 0); X = P.reshape(-1, 3); NN = N.reshape(-1, 3)
     I = np.arange(m * n).reshape(m, n); T = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); w3 = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); T = np.where((np.einsum('ij,ij->i', w3, NN[T].sum(1)) < 0)[:, None], T[:, ::-1], T); T = T[np.linalg.norm(np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]), axis=1) > 1e-3]

@@ -21,8 +21,14 @@ export async function createTurtles({ look, pieces }) {
   const make = (name, k = 1, { line = 0, shadow = false } = {}) => { const g = new THREE.Group(); g.name = name; for (const p of pieces.parts(name)) { const m = new THREE.Mesh(p.geometry, M[p.name] || M.skin); m.name = p.name; m.castShadow = shadow; m.receiveShadow = shadow; if (line && p.name !== 'eye' && p.name !== 'glow') look.outline(m, line); g.add(m); } g.scale.setScalar(k); return g; };
   const add = o => { all.push(o); const d = o.dispose; o.dispose = () => { d?.(); o.group.removeFromParent(); const i = all.indexOf(o); if (i >= 0) all.splice(i, 1); }; return o; };
 
-  function near({ x = 0, y = 0, z = 0, size = 1, yaw = 0 } = {}) {
-    const group = new THREE.Group(); group.name = 'turtle'; group.position.set(x, y, z); group.rotation.y = yaw; group.scale.setScalar(size); group.add(make('lt_shell', S));
+  // a harbour in the rim: where the jetty is, the old shell is worn down, so the boat lies free. at: [x, z, which way out] in metres of the shell
+  function notch(g, [jx, jz, a]) {
+    const c = g.clone(), P = c.attributes.position, N = c.attributes.normal, sx = Math.sin(a), sz = Math.cos(a);
+    for (let i = 0; i < P.count; i++) { const x = P.getX(i) * S - jx, y = P.getY(i) * S, z = P.getZ(i) * S - jz, d = x * sx + z * sz, q = (x * sz - z * sx) / 6.4, w = Math.exp(-(q ** 4)); if (d < -14 || y < -12.4 || w < 0.02) continue; const low = Math.min(y, -1.5 - 0.42 * Math.max(0, d)); P.setY(i, mix(y, low, w) / S); if (y > low) N.setXYZ(i, mix(N.getX(i), sx * 0.3, w * 0.8), mix(N.getY(i), 0.95, w * 0.8), mix(N.getZ(i), sz * 0.3, w * 0.8)); }
+    return c;
+  }
+  function near({ x = 0, y = 0, z = 0, size = 1, yaw = 0 } = {}, dock = null) {
+    const group = new THREE.Group(); group.name = 'turtle'; group.position.set(x, y, z); group.rotation.y = yaw; group.scale.setScalar(size); const back = make('lt_shell', S), cut = dock && (() => { const dx = (dock.x - x) / size, dz = (dock.z - z) / size, c = Math.cos(yaw), q = Math.sin(yaw); return [dx * c - dz * q, dx * q + dz * c, dock.yaw - yaw]; })(); if (cut) for (const m of back.children) m.geometry = notch(m.geometry, cut); group.add(back);
     const head = make('lt_head', S, { line: 1 }), lids = [1, -1].map(s => { const l = make('lt_lid', 1); l.position.set(EYE[0] / S, EYE[1] / S, s * EYE[2] / S); l.rotation.order = 'YZX'; head.add(l); return l; }); head.position.set(...HEAD); head.rotation.order = 'YZX'; group.add(head);
     const legs = LEGS.map(([a, b, c, yw, rl, k, s]) => { const o = new THREE.Group(), arm = make('lt_arm', S, { line: 1 }), paw = make('lt_paw', S, { line: 1 }); arm.scale.z *= s; paw.scale.z *= s; paw.position.set(25, -1.5, 0); paw.rotation.order = o.rotation.order = 'YZX'; o.add(arm, paw); o.position.set(a, b, c); o.scale.setScalar(k); group.add(o); return { o, paw, yw, rl, s, back: a < 0 }; });
     const ta = new THREE.Group(), tb = make('lt_tail_b', S, { line: 1 }); ta.add(make('lt_tail_a', S, { line: 1 }), tb); tb.position.set(-21, -0.6, 0); ta.position.set(...TAIL); ta.rotation.order = tb.rotation.order = 'YZX'; group.add(ta);
@@ -31,7 +37,7 @@ export async function createTurtles({ look, pieces }) {
       for (const l of legs) { const a = t * 0.62 + (l.back ? 2.1 : 0), b = Math.sin(a), c = Math.sin(a - 0.9); l.o.rotation.set(0, l.yw + l.s * (0.30 * b + 0.05), l.rl + 0.17 * Math.sin(a + 1.5)); l.paw.rotation.set(l.s * 0.22 * c, l.s * (0.26 * c - 0.12), -0.14 + 0.24 * Math.sin(a + 0.7)); }
       ta.rotation.set(0, 0.16 * Math.sin(t * 0.5), 0.05 + 0.07 * Math.sin(t * 0.37)); tb.rotation.set(0, 0.3 * Math.sin(t * 0.5 - 0.9), 0.1 + 0.12 * Math.sin(t * 0.37 - 0.8));
     }; pose(0);
-    return add({ group, head, legs, look(a, b, s = 3) { from = [head.rotation.y, head.rotation.z]; to = [clamp(a, -0.6, 0.6), clamp(b, -0.25, 0.3)]; turn = 0; long = s; until = 8 + s; }, get gaze() { return [head.rotation.y, head.rotation.z]; }, close(s = 2) { shut = Math.max(shut, s); },
+    return add({ group, head, legs, dispose() { if (cut) for (const m of back.children) m.geometry.dispose(); }, look(a, b, s = 3) { from = [head.rotation.y, head.rotation.z]; to = [clamp(a, -0.6, 0.6), clamp(b, -0.25, 0.3)]; turn = 0; long = s; until = 8 + s; }, get gaze() { return [head.rotation.y, head.rotation.z]; }, close(s = 2) { shut = Math.max(shut, s); },
       update(dt, t, me) {
         pose(t); if ((until -= dt) < 0) { until = 9 + Math.random() * 8; let a = (Math.random() - 0.5) * 1.0, b = (Math.random() - 0.4) * 0.25; if (me && Math.random() < 0.55) { eye.set(me.x, me.y, me.z); group.worldToLocal(eye); eye.set(eye.x - HEAD[0], eye.y - HEAD[1], eye.z); if (eye.x > -30 && eye.length() < 130) { a = Math.atan2(-eye.z, eye.x); b = 0.12; } } this.look(a, b, 2.6 + Math.random() * 1.6); } // now and then at you
         if (turn < 1) { turn = Math.min(1, turn + dt / long); const k = soft(turn); head.rotation.y = mix(from[0], to[0], k); head.rotation.z = mix(from[1], to[1], k); } head.position.y = HEAD[1] + 0.5 * Math.sin(t * 0.62 + 0.8); head.rotation.x = 0.03 * Math.sin(t * 0.31);
