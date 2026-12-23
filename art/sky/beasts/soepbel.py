@@ -37,7 +37,7 @@ def pool(b, y, R, h, drips, n=60):
 def onion(b, at, up, r, name='onion'):
     """A ring of spring onion."""
     b.lathe(name, [(r*.58, -r*.26), (r*.92, -r*.28), (r, 0), (r*.92, r*.28), (r*.58, r*.26), (r*.50, 0), (r*.58, -r*.26)], 'onion', at, up, n=16, more=1, fine=False); b.patch(lambda p, n, q: smooth(np.abs(q[:, 1]-.80), .22, .10), '#EAF6C8', on=name, much=.8)
-def blush(b, at, r, much=.75): b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-np.array(at))/np.array(r), axis=1), .3, 1.15), '#F09A84', on='flesh', much=much)
+def blush(b, at, r, much=.75): b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((p*np.where(p[:, :1] < 0, [[-1, 1, 1]], [[1, 1, 1]])-np.array(at))/np.array(r), axis=1), .3, 1.15), '#F09A84', on='flesh', much=much)
 # ---------------------------------------------------------------- young: one fat dumpling, wide and low, open on top
 A = [np.radians(x) for x in (33, 57, 123, 147)]                          # the noodles hang in four pairs from the edge of the broth
 def twist(b, y, R, r, n, lean, deep, skin='dough', melt=.03):
@@ -48,11 +48,11 @@ def twist(b, y, R, r, n, lean, deep, skin='dough', melt=.03):
 def young(b):
     clothes(b); Y, R, T, L = .535, .500, .262, .160
     face = lambda p: (1-smooth(np.abs(np.arctan2(p[:, 0], p[:, 2])), .74, 1.10))*(1-smooth(p[:, 1], .612, .690))
-    dome(b, Y, R, T, L, 14, .034, 2.2, face, e=2.5); b.patch(valleys(14, Y, T, 2.2, face), '#CE9A66', on='flesh', much=.62)
+    dome(b, Y, R, T, L, 13, .028, 2.0, face, e=2.5); b.patch(valleys(13, Y, T, 2.0, face), '#CE9A66', on='flesh', much=.62)
     twist(b, .800, .092, .034, 7, 42, .008); b.ball((0, .835, 0), (.074, .060, .074), '', .012, cut=True); b.lathe('drop', [(0, .760), (.080, .764), (.074, .800), (.045, .812), (0, .816)], 'drop', n=20, more=2); b.patch(lambda p, n, q: 1-smooth(np.hypot(p[:, 0]+.026, p[:, 2]-.022), .010, .020), '#FFF6D0', on='drop', much=.9)
-    b.eye((.200, .520, .372), .118, (.36, .02, 1), iris='#6E3A1C', size=.90, dot=.60, ring='#2E1A12', lash='#4A2A1C')
+    b.eye((.192, .552, .372), .108, (.30, .02, 1), iris='#8A4A20', size=.80, dot=.62, ring='#3A2015', lash='#8A5A38')
     # a small round mouth, as if it blows on something hot
-    a = np.linspace(0, TAU, 13); b.line([(.032*np.sin(t), .452+.034*np.cos(t), .48) for t in a], .0095, '#6E3420', fade=False); b.patch(lambda p, n, q: (1-smooth(np.hypot(p[:, 0]/.028, (p[:, 1]-.452)/.030), .75, 1.05))*(p[:, 2] > .3), '#A5402F', on='flesh'); blush(b, (.315, .435, .365), (.062, .042, .07))
+    a = np.linspace(0, TAU, 13); b.line([(.032*np.sin(t), .476+.030*np.cos(t), .48) for t in a], .0095, '#6E3420', fade=False); b.patch(lambda p, n, q: (1-smooth(np.hypot(p[:, 0]/.028, (p[:, 1]-.476)/.026), .75, 1.05))*(p[:, 2] > .3), '#A5402F', on='flesh'); blush(b, (.318, .462, .372), (.062, .042, .07))
     # its own broth, with spring onion
     pool(b, .362, .418, .092, ((.02, .038, .16), (.98, .022, .15), (1.62, .046, .15), (2.35, .020, .14), (3.1, .040, .17), (-2.2, .026, .15), (-1.55, .044, .15), (-.80, .030, .15)))
     for w, h, r in ((.42, .366, .046), (-1.22, .366, .050), (2.72, .366, .050), (-2.75, .366, .038)): o = np.array([np.sin(w), 0, np.cos(w)]); onion(b, o*.413+[0, h, 0], o+[0, .35, 0], r)
@@ -89,7 +89,7 @@ def grown(b):
     for i in range(6): a = i/6*TAU+.3; b.lathe('roe', [(0, -.041), (.029, -.029), (.041, 0), (.029, .029), (0, .041)], 'roe', (np.sin(a)*.066, 1.023, np.cos(a)*.066), n=11, more=2)
     b.lathe('roe', [(0, -.046), (.033, -.033), (.046, 0), (.033, .033), (0, .046)], 'roe', (0, 1.069, 0), n=12, more=2)
     # sleepy, friendly, a little proud
-    b.eye((.140, .662, .245), .094, (.42, .02, 1), iris='#6E3A1C', size=.88, dot=.60, high=.04, ring='#2E1A12', lash='#4A2A1C'); b.limb([(.074, .728, .318), (.142, .746, .302), (.212, .722, .250)], [.012, .020, .012], 'dough', .014, both=True)
+    b.eye((.140, .662, .245), .094, (.42, .02, 1), iris='#8A4A20', size=.86, dot=.60, high=.04, ring='#3A2015', lash='#B98A5C')
     b.line([(.066, .598, .33), (.038, .580, .34), (0, .574, .34), (-.038, .580, .34), (-.066, .598, .33)], .0095, '#6E3420'); b.line([(.066, .598, .33), (.078, .608, .32)], .008, '#6E3420', both=True, fade=False); blush(b, (.226, .592, .240), (.048, .032, .06))
     pool(b, .432, .322, .082, ((.0, .030, .18), (.72, .020, .16), (1.25, .036, .16), (2.0, .024, .16), (2.75, .036, .18), (-2.75, .020, .16), (-1.9, .036, .16), (-1.1, .024, .16)), n=48)
     for w, h, r in ((.52, .430, .036), (-1.55, .430, .040), (2.4, .430, .040)): o = np.array([np.sin(w), 0, np.cos(w)]); onion(b, o*.318+[0, h, 0], o+[0, .35, 0], r)
@@ -101,7 +101,7 @@ def grown(b):
         P = np.array([(.135*m, .415, .235), (.165*m, .340, .285), (.135*m, .270, .350), (.060*m, .262, .395), (.000*m-.012*m, .272, .425), (-.055*m, .285, .455)]); c = path(P, 1, 4)[0]; K = len(c)-1
         def f(u, v, c=c, K=K, m=m): i = min(int(v*K), K-1); t = v*K-i; p = c[i]*(1-t)+c[i+1]*t; d = c[min(i+2, K)]-c[max(i-1, 0)]; d = d/np.linalg.norm(d); g = np.array([0, 0, 1.]); g = g-d*(g @ d); g = g/np.linalg.norm(g); w = .046*(np.sqrt(max(0, 1-((v-.88)/.12)**2))*.93+.07 if v > .88 else 1); return p+g*(u-.5)*2*w
         b.sheet('hold'+s, f, 4, 18, .024, 'noodle'); b.patch(lambda p, n, q: (1-smooth(np.minimum(q[:, 0], 1-q[:, 0]), .08, .26)), '#FFF0BE', on='hold'+s, much=.6)
-raw('soepbel_a', young, flesh=13000)
+raw('soepbel_a', young, flesh=15000)
 raw('soepbel_b', grown, flesh=6500)
 for i, (n1, n2) in enumerate((('x_nf_*', 'x_nf2_*'), ('w*1', 'w*2'), ('w*1', 'w*2'), ('x_nb_*', 'x_nb2_*'))):
     for s in 'lr': hang('soepbel_a', f'n{i}{s}', ('head', .335), (n1.replace('*', s), .260), (n1.replace('*', s), .205), (n2.replace('*', s), .10), (n2.replace('*', s), 0))
@@ -110,7 +110,7 @@ for i in range(4):
 for s in 'lr': hang('soepbel_b', 'hold'+s, ('head', .42), ('x_spoon', .35), ('x_spoon', 0))
 if __name__ == '__main__':
     make('soepbel',
-      a=dict(tall=.62, near=5600, shine=lambda p, c: .85*part('soepbel_a', 'broth', 'drop')(p, c)+.30*part('soepbel_a', 'flesh')(p, c)+.25*part('soepbel_a', 'onion')(p, c), glow=part('soepbel_a', 'drop', k=.35), stiff={'head': part('soepbel_a', 'broth', 'onion'), 'chest': part('soepbel_a', 'flesh', 'drop')}, eye=(0, 0, 0), eyebone='chest', lift=0, light=1, vivid=1, bones='''
+      a=dict(tall=.62, near=6700, shine=lambda p, c: .85*part('soepbel_a', 'broth', 'drop')(p, c)+.30*part('soepbel_a', 'flesh')(p, c)+.25*part('soepbel_a', 'onion')(p, c), glow=part('soepbel_a', 'drop', k=.35), stiff={'head': part('soepbel_a', 'broth', 'onion'), 'chest': part('soepbel_a', 'flesh', 'drop')}, eye=(0, 0, 0), eyebone='chest', lift=0, light=1, vivid=1, bones='''
         hips  -      0 .42 0
         head  hips   0 .44 0
         chest head   0 .46 0       > 0 .78 0

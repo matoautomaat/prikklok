@@ -21,7 +21,7 @@ def leaf(b, name, P, side, wide, shape=SPOON, cup=.10, ruff=.012, waves=5, rib=.
     if b.parts[-1]['V'][:, 1].size and True: pass
     vein = lambda p, m, q: (1-smooth(np.abs((q[:, 1]*7-np.abs(q[:, 0]-.5)*5.0+.5) % 1-.5), .035, .10))*smooth(np.abs(q[:, 0]-.5), .03, .07)*(1-smooth(np.abs(q[:, 0]-.5), .36, .46))*smooth(q[:, 1], .2, .35)*(1-smooth(q[:, 1], .82, .95))
     b.patch(vein, '#C2E08C', on=name, much=.6); b.patch(lambda p, m, q: 1-smooth(np.minimum(np.minimum(q[:, 0], 1-q[:, 0])*2.2, 1-q[:, 1]), .02, .11), '#B2DB70', on=name, much=.7); b.patch(lambda p, m, q: (1-smooth(np.abs(q[:, 0]-.5)*(1+q[:, 1]*2.2), .05, .16)), '#E4F0BE', on=name, much=.75)
-def blush(b, at, r, much=.7): b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-np.array(at))/np.array(r), axis=1), .3, 1.15), '#EE9C86', on='flesh', much=much)
+def blush(b, at, r, much=.7): b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((p*np.where(p[:, :1] < 0, [[-1, 1, 1]], [[1, 1, 1]])-np.array(at))/np.array(r), axis=1), .3, 1.15), '#EE9C86', on='flesh', much=much)
 def ribbed(b, at, r, skin, axis, k, deep, where, melt=.03):
     """An egg with soft ridges along it, round the line from tail to nose: the grooves of a whale's throat = the ribs of a stalk."""
     at, r = np.array(at, float), np.array(r, float)

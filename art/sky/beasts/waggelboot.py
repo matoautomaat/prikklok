@@ -26,7 +26,7 @@ def boat(b, S, thick, deck, m=22):
     ext = sum((dep < x)*1. for x in STEP)*.0085                             # every plank a little further out than the one below it
     for j, (z, w, u, d) in enumerate(zip(Z, W, U, D)):
         k = max(w-thick, w*.3); y = max(min(deck, u-.02), d+.012); a = dep*np.pi/2; f = min(1, w/.12); g_ = np.arcsin(np.clip((u-y)/(u-d), 0, 1)**1.25); low = max(w*np.cos(g_)**.62-.020*f-thick*min(1, w/.05), .002); k = max(min(k, w-.004), .002); L.append([(sg*(w*np.cos(g)**.62+(e-.017)*f), u-(u-d)*np.sin(g)**.80, z) for g, sg, e in zip(np.minimum(a, np.pi/2), sd, ext)]+[(-k, u, z), (-min(low, k), y, z), (0, y+.004, z), (min(low, k), y, z), (k, u, z)]); q += [(x, T[j]) for x in uu]+[(2, T[j])]*5
-    L = np.array(L); N = n+5; rings(b, 'hull', L, 'wood', uv=1.3); j = [i for i in range(m) if D[i] > D.min()+.03 and Z[i] > 0]; b.tube('rim', [(0, D[i]-.002, Z[i]) for i in j]+[(0, U[-1]+.012, Z[-1]+.008)], [.004]+[thick*.5]*(len(j)-1)+[thick*.62], 'rim', 7, 1); b.parts[-1]['Q'][:m*N] = q
+    L = np.array(L); N = n+5; rings(b, 'hull', L, 'wood', uv=1.3); b.parts[-1]['Q'][:m*N] = q; j = [i for i in range(m) if D[i] > D.min()+.03 and Z[i] > 0]; b.tube('rim', [(0, D[i]-.002, Z[i]) for i in j]+[(0, U[-1]+.012, Z[-1]+.008)], [.004]+[thick*.5]*(len(j)-1)+[thick*.62], 'rim', 7, 1)
     for s in (1, -1): b.tube('rim', [(s*(w-thick*.45), u+.004, z) for z, w, u in zip(Z, W, U)]+[(0, U[-1]+.004, Z[-1]+.004)], thick*.62, 'rim', 7, 1)
     w, u, d, z = W[0]+.006, U[0], D[0], Z[0]; b.tube('rim', [((w-thick*.5)*x, u+.004+.010*(1-x*x), z-.004) for x in (1, .5, 0, -.5, -1)], thick*.70, 'rim', 7, 1)
     def end(x, y): g = y*np.pi/2; k = (2*x-1); return np.array([k*w*np.cos(g*.97)**.62, u-(u-d)*np.sin(g)**.8-.0*k, z-.010])
