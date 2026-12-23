@@ -148,6 +148,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
       if (o.bye) { o.byeT += st; if ((!seen(b.x, b.y + 0.3, b.z, 1) || d > 26 || o.byeT > 30) && o.byeT > 0.4) o.want = 0; else if (idle(o)) away(o); live(nav, o, st, me); if (o.fade <= 0) { vanish(o); list.delete(id); continue; } }
       else if (d > GONE) { o.want = 0; if (o.fade <= 0 || !seen(b.x, b.y, b.z)) { vanish(o); continue; } }
       else {
+        if (nav.song?.r && !o.held && !o.out && Math.hypot(b.x - nav.song.x, b.z - nav.song.z) < nav.song.r) { quit(o); o.out = true; away(o); } // two are playing here: it trots off and leaves them the room
         if (o.out && o.fade <= 0) { vanish(o); o.out = false; o.wait = 6; continue; } o.want = o.out ? 0 : 1; const busy = o.held || meet(o, st, d); if (o.held) { live(nav, o, st, me); } else if (!busy) { if (o.told) { o.told = 0; o.glad = false; feel(o, 'calm'); } if (o.mode) playing(o, st); else { live(nav, o, st, me); if (idle(o) && (o.next -= st) <= 0) { o.next = 0.4 + o.R() * 1.4; choose(o, s); } } } else live(nav, o, st, me);
         const level = Math.abs(dy) < 2.6, l = Math.sqrt(dx * dx + dz * dz) - b.r; if (level && l < bd && !(o.run > 0.3 && o.temper.bold < 0) && !o.held) { bd = l; best = o; }
       }
