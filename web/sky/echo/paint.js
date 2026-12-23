@@ -41,7 +41,7 @@ export const DOTS = {
   orb: D(GLOW, '#fff0c0', { life: 0.34, vary: 0, s0: 0.34, s1: 0.42, g: 0.5, mode: THROW, spin: 0, lit: 0.6, alpha: 1, glow: 1.2 }),
   dizzy: D(STAR, '#ffe08a', { life: 1.5, vary: 0, s0: 0.16, s1: 0.13, mode: ORBIT, spin: 0.4, lit: 0.3, glow: 1.2 }),
   burst: D(BURST, '#ffe9b0', { life: 0.42, vary: 0, s0: 0.7, s1: 1.9, spin: 0, lit: 0.35, glow: 1.15 }), // a blow: rays of a dry brush that shoot out and let go in the middle
-  comet: D(COMET, '#ff9a3c', { life: 0.5, vary: 0, s0: 0.5, s1: 0.6, spin: -2, lit: 0.3, glow: 1.2 }), // a ball with a licking tail, along its way
+  comet: D(COMET, '#ff9a3c', { life: 0.5, vary: 0, s0: 0.5, s1: 0.6, spin: -2, lit: 0.2, glow: 1.05 }), // a ball with a licking tail, along its way
   blossom: D(BLOSSOM, '#ffb7cb', { life: 1.2, vary: 0.2, s0: 0.34, s1: 0.42, g: 0.6, drag: 2, spin: 0.7 }),
   moon: D(MOON, '#c9ccff', { life: 0.9, vary: 0, s0: 0.6, s1: 0.7, spin: 0, lit: 0.35, glow: 1.15 }),
   swirl: D(SWIRL, '#ffffff', { life: 0.8, vary: 0, s0: 0.5, s1: 1.7, spin: 1.4, alpha: 0.9 }), floor: D(SWIRL, '#ffffff', { life: 0.9, vary: 0, s0: 0.8, s1: 2.4, spin: 0, flat: 1, alpha: 0.85 }),
@@ -117,7 +117,7 @@ export function createPaint(scene, look = null) {
           vec3 n = (viewMatrix * vec4(v * slow - vec3(0.0, aS.z * (1.0 - slow) / drag, 0.0), 0.0)).xyz; if (mode == 3.0) n = (viewMatrix * vec4(v * (0.55 + 0.9 * k) + vec3(0.0, aS.z * 4.0 * (1.0 - 2.0 * k), 0.0), 0.0)).xyz; if (aM.z < -3.5) n = vec3(0.0, 1.0, 0.0); else if (aM.z < -2.5) n = vec3(sin(age * 9.0 + r * 30.0) * 0.12, 1.0, 0.0);
           float l = length(n.xy); vec2 d = l > 0.01 ? n.xy / l : vec2(0.0, 1.0); c.y *= aM.z > -1.5 ? 1.0 + min(l, 12.0) * 0.45 : aM.z < -3.5 ? 1.0 : aM.z < -2.5 ? 1.5 : 1.0; if (aM.z < -3.5) c.y += 0.46; else if (aM.z < -2.5) c.y += 0.4; c = d * c.y + vec2(d.y, -d.x) * c.x;
         } else {
-          a = (kind == 1.0 || kind == 9.0 ? (r - 0.5) * 0.5 : r * 6.283) + age * aM.z * (r > 0.5 ? 1.0 : -1.0);
+          a = (kind == 1.0 || kind == 9.0 ? (r - 0.5) * 0.5 : kind == 16.0 || kind == 20.0 || kind > 22.5 ? (r - 0.5) * 0.3 : r * 6.283) + age * aM.z * (r > 0.5 ? 1.0 : -1.0);
           if (kind == 3.0 || kind == 4.0 || kind == 10.0) { float t = cos(age * (3.0 + aM.z) * (0.7 + r * 0.6) + r * 40.0); c.x *= mix(0.25, 1.0, abs(t)); }
           c = mat2(cos(a), sin(a), -sin(a), cos(a)) * c;
         }
@@ -131,7 +131,7 @@ export function createPaint(scene, look = null) {
         if (kind > 12.5) {
           float t = atan(q.y, q.x), T = t / 6.2832;
           if (kind < 13.5) { float s = T * 14.0 + r * 14.0, i = mod(floor(s), 14.0), u = abs(fract(s) - 0.5), m = 0.5 + 0.48 * h1(vec2(i, floor(r * 31.0))); a = cut(min((0.42 * (1.0 - l / m) + 0.03 - u) * max(l, 0.1), l - k * k * m * 0.95)) * step(l, m); a = max(a, cut(0.28 * (1.0 - k * 1.7) - l)); c = mix(c, hot * 1.08, smoothstep(0.75, 0.12, l)); a *= 1.0 - smoothstep(0.75, 1.0, k); }
-          else if (kind < 14.5) { float y = clamp((q.y + 1.0) / 1.42, 0.0, 1.0), n = ns(vec2(q.x * 3.0 + r * 20.0, q.y * 2.4 + k * 15.0)), f = max(0.5 - length(q - vec2(0.0, 0.42)), q.y < 0.42 ? 0.48 * pow(y, 1.25) - abs(q.x) - (1.0 - y) * n * 0.42 : -1.0); a = cut(f); c = mix(c * vec3(0.86, 0.62, 0.62), c, smoothstep(0.03, 0.1, f)); c = mix(c, hot, smoothstep(0.17, 0.25, f)); c = mix(c, vec3(1.2, 1.15, 1.0), smoothstep(0.31, 0.37, f)); }
+          else if (kind < 14.5) { float y = clamp((q.y + 1.0) / 1.42, 0.0, 1.0), n = ns(vec2(q.x * 3.0 + r * 20.0, q.y * 2.4 + k * 15.0)), f = max(0.5 - length(q - vec2(0.0, 0.42)), q.y < 0.42 ? 0.48 * pow(y, 1.25) - abs(q.x) - (1.0 - y) * n * 0.42 : -1.0); a = cut(f); c = mix(c * vec3(0.86, 0.62, 0.62), c, smoothstep(0.03, 0.1, f)); c = mix(c, mix(c, hot, 0.5), smoothstep(0.17, 0.25, f)); c = mix(c, vec3(1.15, 1.1, 0.95), smoothstep(0.33, 0.39, f)); }
           else if (kind < 15.5) { float z = abs(cos(t * 2.5)), m = 0.46 + 0.46 * pow(z, 0.55) - 0.1 * smoothstep(0.95, 1.0, z), f = m * mix(0.35, 1.0, smoothstep(0.0, 0.4, k)) - l; a = cut(f) * (1.0 - smoothstep(0.75, 1.0, k)); c = mix(c * vec3(0.98, 0.7, 0.78), mix(c, vec3(1.0), 0.5), smoothstep(0.12, 0.72, l)) * mix(0.84, 1.0, smoothstep(0.08, 0.3, z)); c = mix(c, vec3(1.0, 0.8, 0.32), cut(0.17 - l)); }
           else if (kind < 16.5) { float f = min(0.84 - l, length(q - vec2(0.34, 0.16)) - 0.62); a = max(cut(f), 0.3 * max(0.0, 1.0 - l) * (1.0 - k)); c = mix(c, hot * 1.08, smoothstep(0.02, 0.2, f)); }
           else if (kind < 17.5) { float s = t * 3.0 + log(l + 0.03) * 5.5 - k * 9.0 + r * 6.2832, h = ns(vec2(l * 11.0, cos(t) * 2.0 + r * 9.0)), f = min((sin(s) * 0.5 + 0.08 - k * 0.45 + (h - 0.5) * 0.5) * 0.4, (0.97 - l) * 0.6); a = cut(f) * smoothstep(0.04, 0.24, l) * smoothstep(1.0, 0.72, l) * smoothstep(0.0, 0.12, k) * (1.0 - k * k); c = mix(c * 0.86, hot, smoothstep(0.04, 0.2, f)); }

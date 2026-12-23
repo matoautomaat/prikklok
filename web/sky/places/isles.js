@@ -367,7 +367,8 @@ export function makeCourse({ level = 2 } = {}) {
   Object.assign(C.areas.find(a => a.key === 'resto'), { view: { lx: AT.x - 3, ly: AT.y + 4, lz: AT.z } }); // the film looks at the front
   const areaOf = Object.fromEntries(C.areas.map(a => [a.key, a]));
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -30, wide: 200, zones: [] });
-  C.areaAt = (x, z) => { if (A.sd(x, z) < 1) return areaOf.camp; let best = areaOf.meadow, v = 1e9; for (const d of discs) { if (d[0] === 'camp') continue; const e = Math.hypot(x - d[1], z - d[2]) - d[3]; if (e < v) { v = e; best = areaOf[d[0]]; } } return best; };
+  const near = discs.filter(d => d[0] !== 'camp').map(d => ({ x: d[1], z: d[2], r: d[3], a: areaOf[d[0]] })); // every blade of grass asks this
+  C.areaAt = (x, z) => { if (A.sd(x, z) < 1) return areaOf.camp; let best = areaOf.meadow, v = 1e9; for (let i = 0; i < near.length; i++) { const d = near[i], e = Math.sqrt((x - d.x) * (x - d.x) + (z - d.z) * (z - d.z)) - d.r; if (e < v) { v = e; best = d.a; } } return best; };
   C.zones = C.areas; C.zoneAt = (x, z) => C.areas.indexOf(C.areaAt(x, z));
   return C;
 }
