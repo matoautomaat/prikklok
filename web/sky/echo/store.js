@@ -11,6 +11,7 @@
 import { applyAnswer, emptyState } from './rules/core.js';
 import { addXp, canGrow, grown } from './rules/grow.js';
 import { BY_ID } from './rules/species.js';
+import { takeCat, openChest, meetSomebody, strongest } from './rules/treasures.js';
 import { LANTERNS, LODES, MATERIALS, canMake, make, meetingStars, withStars } from './rules/catch.js';
 
 // what can wait for a connection, and what it will look like when it is done
@@ -26,8 +27,10 @@ const LATER = {
   place(s, a) { const spots = { ...s.spots }; for (const k in spots) if (k === a.spot || spots[k] === a.item) delete spots[k]; if (a.item) spots[a.spot] = a.item; return { ...s, spots }; },
   share: (s, a) => ({ ...s, share: a.on }),
   release: (s, a) => ({ ...s, creatures: s.creatures.filter(c => c.id !== a.id), team: { fight: s.team.fight.filter(i => i !== a.id), walk: s.team.walk.filter(i => i !== a.id) }, party: s.party.filter(i => i !== a.id) }),
+  cat: (s, a) => keep(s, takeCat(s, a.id)), chest: (s, a) => keep(s, openChest(s, a.id)), meet: (s, a) => { const r = meetSomebody(s, a.id, strongest(s.creatures)); return r ? keep(s, r) : s; }, // found is found, also without a connection
   duelEnd: s => s, fightEnd: s => s,
 };
+function keep(s, { cats, treasures, owned }) { return { ...s, cats, treasures, owned }; }
 const WAIT = [1200, 2500, 5000, 10000, 20000, 30000], sleep = (ms, win) => new Promise(r => { const t = setTimeout(done, ms); function done() { clearTimeout(t); win?.removeEventListener?.('online', done); r(); } win?.addEventListener?.('online', done); });
 const lost = e => e?.code === 'network' || /\b5\d\d\b/.test(e?.message || '') || e?.name === 'TypeError' && /fetch/i.test(e.message || '');
 

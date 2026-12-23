@@ -10,6 +10,7 @@
 //   P.grasp('R', 'glass', x, y, z, grip)      the hand comes so that the thing stands there      P.tip(x, y, z, grip)      the point of the sticks comes there
 //   P.put('glass', 'R' | 'L' | [x, y, z, yaw] | ['on', 'tray', height] | null)      in the hand, on the table (site), on something else, away
 //   B.update(dt, eye, seen)      eye: the lens in metres of the site; seen(x, y, z, r): is it in the picture
+import { twin } from '../people.js'; // who you are is not there a second time
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { loadCrowd } from './crowd_pack.js';
 import { picture, once, sheet } from '../fetch.js';
@@ -236,13 +237,13 @@ export async function createBodies(look, recipes) {
   function update(dt, eye, seen, cast = true) {
     let ns = 0; const D = spots.d.array;
     for (const P of all) {
-      const d = hypot(P.x - eye.x, P.y + 1 - eye.y, P.z - eye.z), was = P.seen; P.d = d; P.seen = P.on && d > 0.5 && !P.hidden && seen(P.x, P.y + 0.85, P.z, 1.15); P.breath += dt * (1.35 + (P.i % 5) * 0.09); P.age += dt; P.blink -= dt;
+      const d = hypot(P.x - eye.x, P.y + 1 - eye.y, P.z - eye.z), was = P.seen; P.d = d; P.seen = P.on && d > 0.5 && !P.hidden && P.r.id !== twin.away && seen(P.x, P.y + 0.85, P.z, 1.15); P.breath += dt * (1.35 + (P.i % 5) * 0.09); P.age += dt; P.blink -= dt;
       if (abs(P.v[G.yaw]) > 2.6 && P.blink > 0.4 && P.blink < 3.4) P.blink = 0.14; P.g[G.eyes] = P.blink < 0.13 ? 0.05 : P.wide_ || 1; if (P.blink < 0) P.blink = 1.8 + ((P.i * 7 + floor(P.breath * 13)) % 17) * 0.22; // you blink when you turn your head
       if (!P.on) continue; P.late += dt; const every = !P.seen ? 0.25 : d > 24 ? 0.1 : d > 14 ? 0.05 : 0; if (P.late >= every || P.seen && !was) { pose(P, min(P.late, 0.3)); P.late = 0; } // who is not seen moves on slowly, so the shadow and the first picture are right
       if (P.seen && d < 20 && !P.air) { const put = (x, z, a, b, ya, k) => { SM.makeRotationY(ya); const e = SM.elements; e[0] *= a; e[2] *= a; e[8] *= b; e[10] *= b; SM.setPosition(x, P.y + 0.008, z); spots.o.setMatrixAt(ns, SM); D[ns++] = k; }, s = P.size; if (P.g[G.sit] < 0.5) put(P.x, P.z, 0.62 * s, 0.56 * s, P.yaw, 0.42); if (!P.dangle || P.g[G.sit] < 0.5) for (const f of P.ft) put(f.x + sin(f.yaw) * 0.03 * s, f.z + cos(f.yaw) * 0.03 * s, 0.19 * s, 0.34 * s, f.yaw, 0.62 * (1 - min(1, f.h * 9))); }
     }
     spots.o.count = ns; spots.o.visible = ns > 0; if (ns) { spots.o.instanceMatrix.needsUpdate = true; spots.d.needsUpdate = true; }
-    order.sort((a, b) => a.d - b.d); let n = 0, m = 0, k = ''; for (const P of order) { P.dark = cast && P.on && !P.hidden && P.d < 13 + (P.dark ? 1 : 0) && m < DARK ? (m++, true) : false; P.close = P.seen && P.d < NEAR + (P.close ? 0.8 : 0) && n < MOST ? (n++, true) : false; } for (const P of order) if (P.close) k += P.i + ','; for (const P of all) k += (!P.seen ? '.' : P.close ? 'n' : P.d < 9 ? 'f' : 'F') + (P.dark ? 's' : ''); if (k !== key || dirty) { key = k; dirty = false; choose(); }
+    order.sort((a, b) => a.d - b.d); let n = 0, m = 0, k = ''; for (const P of order) { P.dark = cast && P.on && !P.hidden && P.r.id !== twin.away && P.d < 13 + (P.dark ? 1 : 0) && m < DARK ? (m++, true) : false; P.close = P.seen && P.d < NEAR + (P.close ? 0.8 : 0) && n < MOST ? (n++, true) : false; } for (const P of order) if (P.close) k += P.i + ','; for (const P of all) k += (!P.seen ? '.' : P.close ? 'n' : P.d < 9 ? 'f' : 'F') + (P.dark ? 's' : ''); if (k !== key || dirty) { key = k; dirty = false; choose(); }
   }
   function choose() {
     const a = geo.index.array, b = low.index.array; let n = 0, m = 0, l = 0; const add = r => { a.set(idx.subarray(r[0], r[0] + r[1]), n); n += r[1]; };
