@@ -145,13 +145,12 @@ function table(run, ev, at) {
   const V = {
     hit(n, { times = 1, burn = 0, all = false, through = false } = {}) { const l = all ? alive() : [aim()]; for (const i of l) for (let k = 0; k < times; k++) strike(i, n, { burn, through, i: k, of: times }); },
     pal(n) { strike(aim(), n, { from: 'pal' }); }, armour(n) { b.armour += n; say('armour', { who: 'me', n, now: b.armour }); },
-    heal(n) { const h = min(n, b.maxHp - b.hp); if (h > 0 && !b.over) { b.hp += h; say('heal', { who: 'me', n: h, left: b.hp }); } },
+    heal(n) { const h = min(n, b.maxHp - b.hp); if (h > 0 && b.over !== 'lost') { b.hp += h; say('heal', { who: 'me', n: h, left: b.hp }); } },
     pay(n) { const h = min(n, b.hp - 1); b.gave = true; if (h > 0) { b.hp -= h; say('pay', { n: h, left: b.hp }); } }, // giving never knocks you out
     power(n) { b.power += n; say('power', { who: 'me', n, now: b.power }); }, grow(n) { b.pal += n; say('power', { who: 'pal', n, now: b.pal }); }, energy(n) { b.energy += n; say('energy', { n, now: b.energy }); }, mirror() { b.mirror = true; say('mirror', { on: true }); },
     draw(n) { const uids = []; let mixed = false; while (n-- > 0 && b.hand.length < FULL) { if (!b.draw.length) { if (!b.discard.length) break; b.draw = mix(run, b.discard); b.discard = []; mixed = true; } const c = b.draw.pop(); b.hand.push(c); uids.push(c.uid); } if (uids.length) say('draw', { uids, mixed }); },
     weak: () => { const f = b.foes[aim()]; return f.hp <= f.maxHp / 4; }, burning: () => b.foes[aim()].burn > 0, low: () => b.hp * 2 < b.maxHp, paid: () => b.gave, echoed: () => echo || !!b.echo,
   };
-  const foesBefore = () => V.burning(); void foesBefore;
   function close() { // a battle that is over: what it brings
     run.hp = b.hp; run.hits = b.hits; if (!b.over) return; run.stats.turns += b.turn; const kind = nodeAt(run).kind;
     if (b.over === 'lost') { run.phase = 'end'; run.result = 'lose'; note(run, 'lose'); say('lost', { gold: 0 }); return; }
@@ -169,7 +168,7 @@ function table(run, ev, at) {
   }
   return { V, begin, aim, close,
     play(card, mode) { echo = mode === 'echo'; aim(); say('card', { mode, uid: card.uid, id: card.id, plus: card.plus, energy: b.energy }); const c = CARD[card.id]; if (mode === 'echo') b.echo = null; c.go(V, values(card.id, card.plus));
-      if (echo && !b.over) { const n = D.v.n; if (D.id === 'ronin' && /hit/.test(cardSigns(c.id)[0].s) && c.type !== 'skill') V.hit(n); if (D.id === 'pyro') for (const i of alive()) { b.foes[i].burn += n; say('burn', { who: i, n, now: b.foes[i].burn }); } if (D.id === 'heart') V.heal(n); if (D.id === 'beast') V.pal(n); }
+      if (echo) { const n = D.v.n; if (D.id === 'ronin' && cardSigns(c.id).some(q => q.s === 'hit')) V.hit(n); if (D.id === 'pyro') for (const i of alive()) { b.foes[i].burn += n; say('burn', { who: i, n, now: b.foes[i].burn }); } if (D.id === 'heart') V.heal(n); if (D.id === 'beast') V.pal(n); }
       if (mode === 'play') { b.last = { id: card.id, plus: card.plus }; run.stats.cards[card.id] = (run.stats.cards[card.id] || 0) + 1; counted(); } aim(); close(); },
     keep(card) { b.echo = card; say('card', { mode: 'keep', uid: card.uid, id: card.id, plus: card.plus, energy: b.energy }); say('echo', { id: card.id }); if (tal === 'ink') { say('talent', { id: tal }); V.draw(T.v.n); } counted(); aim(); close(); },
     end() { // the others
@@ -190,7 +189,58 @@ DO.end = (run, a, ev) => { if (run.phase !== 'battle' || run.battle.over) return
 // What would it do? uid of a card in your hand, or 'echo' or 'again'. The same rules on a copy, so the answer is never wrong; what you would draw is not told.
 export function look(run, uid, at) {
   const b = run.battle; if (!b) return null; const echo = uid === 'echo', again = uid === 'again', c = echo ? b.echo : again ? b.last : b.hand.find(q => q.uid === uid); if (!c) return null;
-  const d = CARD[c.id], full = echo || again ? run : { ...run, battle: { ...b, energy: max(b.energy, d.cost) } }, r = act(full, echo || again ? { do: uid, at } : { do: 'play', uid, at }), why = echo || again ? r.no : canPlay(run, uid), o = { ok: !why, no: why, id: c.id, plus: c.plus, cost: echo || again ? 0 : d.cost, energy: b.energy - (echo || again ? 0 : d.cost), damage: 0, hits: [], armour: 0, heal: 0, pay: 0, burn: 0, power: 0, draw: 0, kills: [], needsTarget: d.aim && b.foes.filter(f => f.hp > 0).length > 1, kept: !echo && !again && !canKeep(run, uid) };
+  const d = CARD[c.id], full = echo || again ? run : { ...run, battle: { ...b, energy: max(b.energy, d.cost) } }, r = act(full, echo || again ? { do: uid, at } : { do: 'play', uid, at }), why = echo || again ? r.no : canPlay(run, uid), o = { ok: !why, no: why, id: c.id, plus: c.plus, cost: echo || again ? 0 : d.cost, energy: max(0, b.energy - (echo || again ? 0 : d.cost)), damage: 0, hits: [], armour: 0, heal: 0, pay: 0, burn: 0, power: 0, draw: 0, kills: [], needsTarget: d.aim && b.foes.filter(f => f.hp > 0).length > 1, kept: !echo && !again && !canKeep(run, uid) };
   for (const e of r.ev) { if (e.t === 'won' || e.t === 'turn') break; if (e.t === 'hit') { o.damage += e.hp; o.hits.push({ to: e.to, n: e.n, hp: e.hp, big: e.big }); } else if (e.t === 'down') o.kills.push(e.who); else if (e.t === 'energy') o.energy += e.n; else if (e.t === 'draw') o.draw += e.uids.length; else if (['armour', 'heal', 'pay', 'burn', 'power'].includes(e.t)) o[e.t] += e.n; }
   return o;
+}
+
+// ------------------------------------------------------------ what was saved: never trusted. Good parts stay, a broken battle starts again, and what cannot be mended is null (then you simply start anew)
+const num = (x, a, b, d) => (Number.isFinite(x) ? max(a, min(b, round(x))) : d), arr = x => (Array.isArray(x) ? x : []), obj = x => (x && typeof x === 'object' && !Array.isArray(x) ? x : {});
+export function tidy(o) { try { return mend(o); } catch { return null; } }
+function mend(o) {
+  if (!o || typeof o !== 'object' || o.v !== VERSION || !has(DISCIPLINE, o.discipline) || !Array.isArray(o.map)) return null;
+  const run = newRun({ seed: num(o.seed, 0, 2 ** 32 - 1, 1), discipline: o.discipline, friend: { species: String(obj(o.friend).species || 'lampio'), stage: obj(o.friend).stage, hue: String(obj(o.friend).hue || 'plain') }, known: arr(o.known) }), uids = new Set();
+  const cards = l => arr(l).filter(c => c && has(CARD, c.id) && typeof c.uid === 'string' && !uids.has(c.uid) && uids.add(c.uid)).map(c => ({ uid: c.uid, id: c.id, plus: num(c.plus, 0, MOST, 0) })), things = l => [...new Set(arr(l).filter(id => has(RELIC, id)))];
+  run.rng = num(o.rng, 0, 2 ** 32 - 1, run.rng); run.deck = cards(o.deck); if (run.deck.length < 5 || attacks(run.deck) < 2) return null;
+  run.serial = max(num(o.serial, 0, 1e6, 0), ...run.deck.map(c => num(+c.uid.slice(1), 0, 1e6, 0))); run.relics = things(o.relics); run.maxHp = num(o.maxHp, 10, 400, run.maxHp); run.hp = num(o.hp, 0, run.maxHp, run.maxHp); run.gold = num(o.gold, 0, 9999, 0); run.hits = num(o.hits, 0, 1e6, 0); if (o.feather === true) run.feather = true;
+  const s = obj(o.stats); for (const k of ['rooms', 'foes', 'damage', 'biggest', 'turns']) run.stats[k] = num(s[k], 0, 1e6, 0); for (const id in obj(s.cards)) if (has(CARD, id)) run.stats.cards[id] = num(s.cards[id], 0, 1e6, 0);
+  run.note = Array.isArray(o.note) && o.note.length === 2 && o.note.every(q => typeof q === 'string') ? o.note : null;
+  // the map is made again from the seed; what was done on it is put back
+  for (const n of run.map) { const q = o.map.find(m => m?.id === n.id); if (!q) return null; n.done = n.kind === 'gate' || q.done === true; } const n = nodeAt(run, o.at); if (!n) return null; run.at = n.id;
+  const phase = o.phase, foes = arr(obj(o.battle).foes).map(f => obj(f).id), right = n.foes || (n.kind === 'event' && foes.length === 1 && ['drake', 'cook'].includes(foes[0]) ? foes : null);
+  if (o.result === 'win' || o.result === 'lose') { run.result = o.result; run.phase = 'end'; run.battle = battle(o.battle, run, cards, uids, true); if (o.result === 'win' && o.reward) run.reward = reward(o.reward, 'relic'); return run; }
+  if (run.hp < 1) run.hp = 1;
+  if (phase === 'map') { if (!n.done) on(run); return run; } if (n.done) { run.phase = 'map'; return run; }
+  if (phase === 'battle' && right) { const b = battle(o.battle, run, cards, uids, false); if (b && b.foes.map(f => f.id).join() === right.join()) { run.battle = b; run.phase = 'battle'; run.hp = b.hp; } else fight(run, right, []); return run; }
+  if (phase === 'reward') { run.phase = 'reward'; run.reward = reward(o.reward, 'card'); if (!run.reward?.ids.length) on(run); else run.battle = battle(o.battle, run, cards, uids, true); return run; }
+  if (phase === 'shop' && n.kind === 'shop') { run.phase = 'shop'; run.shop = { cards: arr(obj(o.shop).cards).filter(id => has(CARD, id)).slice(0, 3), relic: things([obj(o.shop).relic]).filter(id => !run.relics.includes(id))[0] || null }; return run; }
+  if (phase === 'event' && n.kind === 'event') { const l = arr(obj(o.event).cards).filter(u => run.deck.some(c => c.uid === u)); run.phase = 'event'; run.event = { id: n.event, cards: l.length === 3 && new Set(l).size === 3 && spare(run, l) ? l : [] }; return run; }
+  if ((phase === 'fire' || phase === 'smith') && n.kind === phase) { run.phase = phase; return run; }
+  on(run); return run;
+}
+const reward = (o, kind) => { const q = obj(o), k = q.kind === 'relic' || q.kind === 'card' ? q.kind : kind; return { kind: k, ids: [...new Set(arr(q.ids).filter(id => has(k === 'card' ? CARD : RELIC, id)))].slice(0, 3), gold: num(q.gold, 0, 999, 0) }; };
+function battle(o, run, cards, uids, over) { // null when it cannot go on from here
+  const b = obj(o); if (!Array.isArray(b.foes) || !b.foes.length || b.foes.length > 2 || !b.foes.every(f => has(FOE, f?.id)) || !!b.over !== over) return null; uids.clear();
+  const small = k => num(b[k], 0, 999, 0), q = { hp: num(b.hp, 0, run.maxHp, run.hp), maxHp: run.maxHp, armour: small('armour'), energy: num(b.energy, 0, 30, 0), power: small('power'), burn: small('burn'), mirror: b.mirror === true, echo: cards([b.echo])[0] || null, hand: cards(b.hand).slice(0, FULL), draw: cards(b.draw), discard: cards(b.discard), gone: cards(b.gone),
+    foes: b.foes.map(f => ({ id: f.id, name: FOE[f.id].name, hp: num(f.hp, 0, FOE[f.id].hp, FOE[f.id].hp), maxHp: FOE[f.id].hp, armour: num(f.armour, 0, 999, 0), burn: num(f.burn, 0, 99, 0), step: num(f.step, 0, 999, 0), boss: !!FOE[f.id].boss, elite: !!FOE[f.id].elite, risen: !!FOE[f.id].boss && f.risen === true })), at: num(b.at, 0, b.foes.length - 1, 0), turn: max(1, small('turn')), hits: num(b.hits, 0, 1e6, 0), played: small('played'), again: b.again === true, last: has(CARD, b.last?.id) ? { id: b.last.id, plus: num(b.last.plus, 0, MOST, 0) } : null, pal: small('pal'), left: num(b.left, 0, 9, 0), struck: b.struck === true, gave: b.gave === true, over: over ? (b.over === 'lost' ? 'lost' : 'won') : null };
+  if (!over && (q.hp < 1 || !q.foes.some(f => f.hp > 0) || uids.size !== run.deck.length || run.deck.some(c => !uids.has(c.uid)))) return null; return q; // every card of the deck is somewhere, once
+}
+
+// ------------------------------------------------------------ the keeper: your adventure and your little book, on this device only
+const BOOK = () => ({ runs: 0, wins: 0, won: {}, best: { hit: 0, turns: 0 }, seen: [], trophies: [] });
+export function tidyBook(o) { const s = BOOK(), q = obj(o); s.runs = num(q.runs, 0, 1e6, 0); s.wins = num(q.wins, 0, s.runs, 0); for (const id in DISCIPLINE) if (obj(q.won)[id] > 0) s.won[id] = num(q.won[id], 0, 1e6, 0); s.best = { hit: num(obj(q.best).hit, 0, 1e6, 0), turns: num(obj(q.best).turns, 0, 1e6, 0) }; s.seen = [...new Set(arr(q.seen).filter(id => has(CARD, id)))]; s.trophies = [...new Set(arr(q.trophies).filter(id => has(RELIC, id)))]; return s; }
+// the creatures you have, one of each kind (the grown one first); nobody yet: three that you may borrow
+export function friendsOf(creatures) {
+  const by = new Map(); for (const c of arr(creatures)) if (has(BY_ID, c?.species) && BY_ID[c.species].stages && !(by.get(c.species)?.stage >= (c.stage ? 1 : 0))) by.set(c.species, { id: c.id, species: c.species, stage: c.stage ? 1 : 0, hue: c.hue || 'plain', loan: false });
+  const l = by.size ? [...by.values()] : ['kwaki', 'lotil', 'lampio'].map(species => ({ id: null, species, stage: 0, hue: 'plain', loan: true })); return l.map(f => ({ ...f, name: BY_ID[f.species].stages[f.stage].name, talent: talentOf(f.species) }));
+}
+export function openCards({ who = 'me', box = null, creatures = [], dice = Math.random } = {}) {
+  const KEY = 'wolkentuin.cards.' + who, ears = new Set(), read = () => { try { return obj(JSON.parse(box.getItem(KEY))); } catch { return {}; } }; // no box, a private window or rubbish: an empty book
+  const k = read(), friends = friendsOf(creatures); let book = tidyBook(k.book), run = tidy(k.run);
+  const save = () => { try { box.setItem(KEY, JSON.stringify({ book, run })); } catch { /* full or private: then only until you leave */ } }, tell = (r, a) => { for (const f of [...ears]) try { f(run, r.ev, a); } catch (e) { console.error(e); } return r; };
+  const learn = (was, now) => { book = { ...book, seen: [...new Set([...book.seen, ...now.deck.map(c => c.id)])] }; if (now.result && !was.result) { const win = now.result === 'win', t = book.best.turns; book = { ...book, runs: book.runs + 1, wins: book.wins + (win ? 1 : 0), won: win ? { ...book.won, [now.discipline]: (book.won[now.discipline] || 0) + 1 } : book.won, best: { hit: max(book.best.hit, now.stats.biggest), turns: win ? (t ? min(t, now.stats.turns) : now.stats.turns) : t } }; } if (now.trophy && !was.trophy && !book.trophies.includes(now.trophy)) book = { ...book, trophies: [...book.trophies, now.trophy] }; };
+  return { friends, get run() { return run; }, get book() { return book; },
+    start({ discipline, species, seed } = {}) { const f = friends.find(q => q.species === species) || friends[0]; run = newRun({ seed: seed ?? floor(dice() * 2 ** 32), discipline, friend: f, known: book.trophies }); learn(run, run); save(); return tell({ run, ev: [], no: null }, { do: 'start' }); },
+    act(a) { if (!run) return { run, ev: [], no: no('turn') }; const r = act(run, a); if (r.no) return r; learn(run, r.run); run = r.run.closed ? null : r.run; save(); return tell({ run, ev: r.ev, no: null }, a); },
+    look: (uid, at) => (run ? look(run, uid, at) : null), on(f) { ears.add(f); return () => ears.delete(f); }, drop() { run = null; save(); tell({ ev: [] }, { do: 'drop' }); }, close() { save(); ears.clear(); } };
 }

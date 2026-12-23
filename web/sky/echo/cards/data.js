@@ -72,7 +72,7 @@ export const RELIC = Object.fromEntries(RELICS.map(r => [r.id, r]));
 
 // Who you are. v: what happens when you play an Echo (rules.js)
 export const DISCIPLINES = [
-  { id: 'ronin', name: ['Zwaardvechter', '剑客'], text: ['Speel je een aanval als Echo, dan sla je nog een keer: {n} schade.', '以回响打出攻击时，再追加一击，造成{n}点伤害。'], v: { n: 4 }, hp: 70, deck: ['slash', 'slash', 'slash', 'guard', 'guard', 'guard', 'twin', 'moon', 'counter', 'draw'] },
+  { id: 'ronin', name: ['Zwaardvechter', '剑客'], text: ['Speel je een Echo die schade doet, dan sla je nog een keer: {n} schade.', '打出能造成伤害的回响时，再追加一击，造成{n}点伤害。'], v: { n: 4 }, hp: 70, deck: ['slash', 'slash', 'slash', 'guard', 'guard', 'guard', 'twin', 'moon', 'counter', 'draw'] },
   { id: 'pyro', name: ['Vuurmagiër', '火法师'], text: ['Speel je een Echo, dan krijgt elke tegenstander {n} brand.', '打出回响时，所有对手附加{n}层灼烧。'], v: { n: 3 }, hp: 66, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'ember', 'ember', 'solar', 'wild', 'draw'] },
   { id: 'heart', name: ['Hartridder', '赤心骑士'], text: ['Speel je een Echo, dan krijg je {n} leven terug.', '打出回响时，恢复{n}点生命。'], v: { n: 4 }, hp: 78, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'crimson', 'crimson', 'price', 'stand', 'offer'] },
   { id: 'beast', name: ['Dierenvriend', '驯兽师'], text: ['Speel je een Echo, dan slaat je vriend mee: {n} schade.', '打出回响时，伙伴一起攻击，造成{n}点伤害。'], v: { n: 5 }, hp: 72, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'pack', 'pack', 'fang', 'vine', 'draw'] },
