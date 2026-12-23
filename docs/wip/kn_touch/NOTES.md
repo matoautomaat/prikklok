@@ -44,3 +44,5 @@ Whole way of a player seen (path.cjs): button, stroke, wonder, a heart more, thu
 - 08:49 all animals looked at by day: good. Still to see: night (jobs5, run4.log), path.log
 - 08:50 night looked at: good. Only path.cjs still to see
 - 08:56 path.cjs: real button, stroke, lights, heart 1 -> 2, thumb held goes on, push ends it. main.js: your own friend beside you goes before 'Zwaaien' (the wave at people hid the stroke button). Last run checks that and walking on with the same thumb
+- 09:06 the young one looks a little above the grass in path pictures: measured 0.000 above the floor, on flat lawn. Tried following the floor in touch.js; it repaired nothing that could be shown, so taken out again. OPEN: never tested on a real slope; the grass is drawn, the floor is not, look at that first
+- jobs6/jobs7 with /*slope*/: the spot in strip.cjs is wrong (black picture), do not use
