@@ -46,6 +46,11 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   const chests = C.treasures.filter(c => chestOf(c.id)).map((c, i) => ({ ...c, i, open: 0, on: 0, busy: false })), part = n => (w.pieces.has?.(n) ? w.pieces.parts(n) : []), many = Math.max(1, chests.length);
   const tg = trimShape(), gold = look.toon({ vertexColors: true, kind: 'metal', glow: 0.1 }); own.push(tg);
   const body = [...part('chest').map(q => crowd(q.geometry, q.material, many, true)), crowd(tg, gold, many, false)], lids = part('chest_lid').map(q => crowd(q.geometry, q.material, many, true)), all = [...body, ...lids]; body[body.length - 1].name = 'trim';
+  // further away the whole chest is one drawing instead of seven, shut or open
+  const NEAR = 20, HM = new THREE.Matrix4(), whole1 = k => { const L = []; for (const q of part('chest')) L.push([q.geometry, null]); HM.compose(new THREE.Vector3(...HINGE), new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.9 * k, 0, 0)), new THREE.Vector3(1, 1, 1)); for (const q of part('chest_lid')) L.push([q.geometry, HM.clone()]); L.push([tg, null]);
+    const P0 = [], N0 = [], C0 = [], v = new THREE.Vector3(); for (const [g, m] of L) { const A = g.attributes, I = g.index, n = I ? I.count : A.position.count; for (let j = 0; j < n; j++) { const i = I ? I.getX(j) : j; v.fromBufferAttribute(A.position, i); if (m) v.applyMatrix4(m); P0.push(v.x, v.y, v.z); v.fromBufferAttribute(A.normal, i); if (m) v.transformDirection(m); N0.push(v.x, v.y, v.z); C0.push(A.color ? A.color.getX(i) : 1, A.color ? A.color.getY(i) : 1, A.color ? A.color.getZ(i) : 1); } }
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P0, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N0, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(C0, 3)); own.push(g); return g; };
+  const small = look.toon({ vertexColors: true, kind: 'wood' }), away = [0, 1].map(k => { const m = crowd(whole1(k), small, many, false); m.name = 'chest far'; return m; }), an = [0, 0];
   async function open(c) {
     if (c.busy) return; c.busy = true; audio.play?.('chest'); let r = null; try { r = await tell('chest', c.id); } catch { c.busy = false; ui.say(t('say.later'), { icon: 'chest' }); return; }
     if (closed) return; const q = chestOf(c.id); c.on = T; fx.burst?.('sparkle', c.x, c.y + 1, c.z);
@@ -120,12 +125,13 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
       if (n >= MOST || d > BODY || !seen(c, d)) continue; close = Math.min(close, d); const hop = c.took ? 0 : Math.max(0, Math.sin(T * 2.2 + c.i)) ** 12 * 0.05; catM.setMatrixAt(n, put(x, y + hop, z, c.a, Math.max(0.001, s * clamp((BODY - d) / 4)))); catM.setColorAt(n++, c.tint);
     } done(catM, n, close); if (n) catM.instanceColor.needsUpdate = true;
     // chests: shut they glimmer, a taken one stays open
-    n = 0; close = 99; for (const c of chests) {
+    n = 0; close = 99; an[0] = an[1] = 0; for (const c of chests) {
       const d = Math.hypot(c.x - me.x, c.z - me.z); if (d > BIG) continue; const got = mine.treasures.includes(c.id); c.open += ((got ? 1 : 0) - c.open) * Math.min(1, dt * (c.on && T - c.on < 4 ? 1.7 : 6)); const q = c.on ? T - c.on : 99, wob = !got && d < 5 ? Math.max(0, Math.sin(T * 2.6)) ** 10 * 0.03 : 0;
-      if (seen(c, d)) { close = Math.min(close, d); put(c.x, c.y, c.z, c.yaw, SIZE, 0, SIZE, wob); for (const m of body) m.setMatrixAt(n, M); R.copy(M); put(...HINGE, 0, 1, -1.9 * c.open).premultiply(R); for (const m of lids) m.setMatrixAt(n, M); n++; }
+      if (seen(c, d) && d > NEAR) { const k = got ? 1 : 0; away[k].setMatrixAt(an[k]++, put(c.x, c.y, c.z, c.yaw, SIZE)); }
+      else if (seen(c, d)) { close = Math.min(close, d); put(c.x, c.y, c.z, c.yaw, SIZE, 0, SIZE, wob); for (const m of body) m.setMatrixAt(n, M); R.copy(M); put(...HINGE, 0, 1, -1.9 * c.open).premultiply(R); for (const m of lids) m.setMatrixAt(n, M); n++; }
       if (!got) { dot(c.x, c.y + 0.7, c.z, WARM, 0.3 + 0.08 * Math.sin(T * 1.8 + c.i), 3.2); if (d < 2.7 && Math.abs(c.y - me.y) < 1.8 && ground && !c.busy) offer(c.id, d, c.x, c.z, 'chest', t('do.open'), '', () => open(c)); }
       else if (q < 9) { const a = clamp(q / 0.9) * clamp((9 - q) / 2.5); dot(c.x, c.y + 0.75, c.z, WARM, 0.85 * a, 3.6); for (let i = 0; i < 9; i++) { const k = (T * 0.42 + i / 9) % 1, b = i * 2.4 + T * 0.8; dot(c.x + Math.sin(b) * (0.2 + k * 0.45), c.y + 0.6 + k * 1.9, c.z + Math.cos(b) * (0.2 + k * 0.45), i % 2 ? PALE : WARM, a * Math.sin(k * Math.PI) * 0.8, 0.34); } }
-    } for (const m of all) done(m, n, close, m.name === 'trim' ? 34 : 99);
+    } for (const m of all) done(m, n, close); for (const k of [0, 1]) done(away[k], an[k]);
     // what came out
     if (G?.thing) {
       const g = G, o = g.thing, far = Math.hypot(g.x - me.x, g.z - me.z); if (!g.on && ((g.n = (g.n || 0) + 1) > 2 && g.mesh.every(m => m.layers.mask) || (g.wait = (g.wait || 0) + dt) > 4)) { g.on = true; risen(g); } if (g.on) g.T += dt; if (!g.out && (g.T > SHOWN || far > 7)) g.out = 0.001; if (g.out) g.out += dt / 0.55; if (g.out >= 1) drop(); else {

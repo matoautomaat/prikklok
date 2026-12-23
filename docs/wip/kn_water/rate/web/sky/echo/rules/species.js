@@ -82,7 +82,7 @@ export const SPECIES = [
     [st('Bambas', '竹兔', 82, 51, 41, 68, 0.5, 0.28), st('Bambazar', '劲竹兔', 119, 73, 59, 95, 1.15, 0.45)],
     { homes: { meadow: 3, grove: 0.8 }, times: { morning: 1.5, noon: 1.2 }, note: ['Zijn oren ritselen als er iemand aankomt.', '有人靠近时，竹叶耳朵会沙沙响。'] }),
   S('mosso', 'bloom', 'guardian', 'common', 'quad', 'gardenwall',
-    [st('Mosso', '苔熊', 123, 54, 57, 37, 0.55, 0.42), st('Mosberg', '山苔熊', 184, 78, 83, 48, 1.35, 0.95)],
+    [st('Mosso', '苔熊', 123, 54, 57, 37, 0.55, 0.42), st('Mosberg', '山苔熊', 186, 79, 84, 48, 1.35, 0.95)],
     { homes: { meadow: 1.4, grove: 2.4 }, times: { noon: 1.4 }, note: ['Slaapt zo lang dat er bloemen op hem groeien.', '睡得太久，背上长出了花。'] }),
   S('vliero', 'storm', 'attacker', 'common', 'flyer', 'kitedive',
     [st('Vliero', '鸢燕', 76, 50, 38, 74, 0.35, 0.4), st('Vliegaard', '雷鸢', 111, 72, 55, 101, 0.75, 0.95)],
@@ -100,7 +100,7 @@ export const SPECIES = [
     [st('Lumi', '灯跳鼠', 92, 53, 45, 71, 0.45, 0.24), st('Lumina', '月灯鼠', 136, 78, 64, 97, 0.95, 0.4)],
     { homes: { grove: 1.6, moon: 6 }, times: { night: 3, dusk: 1.8, morning: 0.3, noon: 0.2 }, sure: [{ area: 'grove', phase: 'night' }], grows: { level: 12, shards: 16 }, note: ['Steekt haar lantaarn aan voor wie verdwaald is.', '会为迷路的人点亮小灯。'] }),
   S('inkra', 'dusk', 'attacker', 'mythic', 'serpent', 'inkstroke',
-    [st('Inkra', '墨螭', 80, 52, 43, 66, 0.5, 0.35), st('Inkarion', '云墨龙', 120, 77, 62, 88, 1.1, 0.9)],
+    [st('Inkra', '墨螭', 80, 52, 43, 66, 0.5, 0.35), st('Inkarion', '云墨龙', 119, 76, 61, 87, 1.1, 0.9)],
     { homes: { moon: 3, crags: 0.3, falls: 0.2 }, weather: { mist: 3 }, times: { night: 1.8 }, sure: [{ area: 'moon', weather: 'mist' }, { area: 'falls', phase: 'night', weather: 'mist' }], grows: { level: 14, shards: 20 }, note: ['Niemand weet wie hem getekend heeft.', '没有人知道是谁画了它。'] }),
   // made here, from nothing: art/sky/beasts/_raw.py
   S('kwaki', 'tide', 'support', 'uncommon', 'quad', 'steambath',
