@@ -144,10 +144,10 @@ export function createCastle(X) {
   const best = () => { for (let i = Q.rests.length - 1; i > 0; i--) if (told('r' + i)) return i; return 0; };
   function offers() {
     near = null; if (!F || busy || film || !p.ground) return; const K = Q.knight;
-    if (!told('task')) offer('knight', K.x, K.y, K.z, 4.2, 'person', 'cs.talk', task); else { const b = best(); offer('knight', K.x, K.y, K.z, 3, 'person', told('done') ? 'cs.up' : b ? 'cs.bell' : 'cs.talk', () => (told('done') ? X.hop({ x: 1.4, y: F3, z: Q.PT.z + 2.4, yaw: PI }) : b ? X.hop({ ...Q.rests[b], yaw: PI }) : say(A.knight, 'cs.k4', 3.6))); }
+    if (!told('task') && !told('done')) offer('knight', K.x, K.y, K.z, 4.2, 'person', 'cs.talk', task); else { const b = best(); offer('knight', K.x, K.y, K.z, 3, 'person', told('done') ? 'cs.up' : b ? 'cs.bell' : 'cs.talk', () => (told('done') ? X.hop({ x: 1.4, y: F3, z: Q.PT.z + 2.4, yaw: PI }) : b ? X.hop({ ...Q.rests[b], yaw: PI }) : say(A.knight, 'cs.k4', 3.6))); }
     for (const o of guards) if (!told(o.key)) offer(o.key, o.g.x, o.g.y, o.g.z, 3.6, 'duel', 'do.duel', () => fight(o), t.of?.(o.g.name));
-    if (!told('dragon')) offer('dragon', D.x, D.y, D.z + 2, 6.5, 'duel', 'do.duel', dragon); else if (!told('done')) offer('braid', B.x, F2, B.z, 3, 'rope', 'cs.up1', grab); else { offer('braid', B.x, F2, B.z, 2.4, 'rope', 'cs.up1', grab); const a = A.princess.at('chest'); offer('princess', a.x, F3, a.z, 2.6, 'heart', 'cs.talk', chat); offer('down', 0, F3, Q.PT.z + 3.6, 1.9, 'glide', 'cs.down', () => X.hop({ x: 0, y: 0, z: 27, yaw: 0 })); }
-    if (told('done') || best() === 5) offer('down', 2.4, F0, 4, 1.8, 'glide', 'cs.down', () => X.hop({ x: 0, y: 0, z: 27, yaw: 0 }));
+    if (!told('dragon')) offer('dragon', D.x, D.y, D.z + 2, 6.5, 'duel', 'do.duel', dragon); else if (!told('done')) offer('braid', B.x, F2, B.z, 3, 'rope', 'cs.up1', grab); else { offer('braid', B.x, F2, B.z, 2.4, 'rope', 'cs.up1', grab); const a = A.princess.at('chest'); offer('princess', a.x, F3, a.z, 2.6, 'heart', 'cs.talk', chat); offer('down', 0, F3, Q.PT.z + 3.6, 1.9, 'glide', 'cs.down', () => X.hop({ x: 0, y: 0, z: 34, yaw: 0 })); }
+    if (told('done') || best() === 5) offer('down', 2.4, F0, 4, 1.8, 'glide', 'cs.down', () => X.hop({ x: 0, y: 0, z: 34, yaw: 0 }));
   }
   let said = 0; const chat = () => { A.princess.play('talk', { once: true }); talk(A.princess, 'cs.c' + (1 + said++ % 4), 3.6); };
 
@@ -181,7 +181,7 @@ export function createCastle(X) {
   const where = n => { const [x, y, z, yaw] = HERE[n] || HERE.rim; return { x, y, z, yaw }; };
   build(); gates(); shut('g1'); shut('g2'); const ready = people().catch(e => console.warn('sky: the castle without people', e));
   // the one quiet line at the top: what comes next
-  const wish = () => { const K = Q.knight; if (!told('task')) return { key: 'cs.w1', text: ['cs.w1'], icon: 'person', x: K.x, y: K.y, z: K.z }; const k = told('done') ? null : told('dragon') ? ['cs.w5', 'rope'] : told('g2') ? ['cs.w4', 'duel'] : told('g1') ? ['cs.w3', 'duel'] : told('r5') ? ['cs.w2', 'duel'] : ['cs.go', 'grow']; return k && { key: k[0], text: [k[0]], icon: k[1], soft: true }; };
+  const wish = () => { const K = Q.knight; if (!told('task') && !best() && !told('done')) return { key: 'cs.w1', text: ['cs.w1'], icon: 'person', x: K.x, y: K.y, z: K.z }; const k = told('done') ? null : told('dragon') ? ['cs.w5', 'rope'] : told('g2') ? ['cs.w4', 'duel'] : told('g1') ? ['cs.w3', 'duel'] : told('r5') ? ['cs.w2', 'duel'] : ['cs.go', 'grow']; return k && { key: k[0], text: [k[0]], icon: k[1], soft: true }; };
   return {
     get wish() { return wish(); }, get near() { return near; }, get busy() { return busy; }, get view() { return view || (p.y > F3 - 0.5 && hypot(p.x, p.z - Q.PT.z) < 4.6 ? TOP : null); }, update, hands, where, first: () => ready, pose() {}, stop() { if (busy) letGo(false); },
     get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { arrive, task, dragon, braidFilm, twist, grab, fight }, told, tell,

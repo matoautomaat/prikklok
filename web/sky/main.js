@@ -132,7 +132,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
 
   // The first friend: three wait for you on the lawn. You walk up to one.
   async function choices() {
-    const B = parts.beasts; if (!B || store.state.started || starters.length) return; const s = C.start, n = STARTERS.length; await Promise.all(STARTERS.map(k => B.load(k).catch(() => {}))); if (closed || store.state.started) return;
+    const B = parts.beasts; if (!B || C.live || store.state.started || starters.length) return; const s = C.start, n = STARTERS.length; await Promise.all(STARTERS.map(k => B.load(k).catch(() => {}))); if (closed || store.state.started) return;
     STARTERS.forEach((k, i) => { const a = s.yaw + (i - (n - 1) / 2) * -0.62, x = s.x + Math.sin(a) * 6.2, z = s.z + Math.cos(a) * 6.2, y = floorAt(C, x, z, s.y + 2), b = B.make(k, 0); w.scene.add(b.root); b.place(x, y, z, a + Math.PI); b.glow?.(0.2); starters.push({ species: k, B: b, x, y, z, t: 1 + i * 1.3, a: a + Math.PI }); });
   }
   function wait(dt) { // they are curious: they look at you and call, one after another
