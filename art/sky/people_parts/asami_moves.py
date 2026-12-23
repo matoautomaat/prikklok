@@ -15,7 +15,7 @@ M.clip('idle',5.4,lambda t: rest(s1(t/2.7),s1(t/5.4-.1)),True,15)
 def lock(t):
     """her left hand comes up, pushes a lock behind her ear, and she looks aside with a small smile"""
     T=4.6; b=s1(t/2.7); q=rest(b,0); k=sm(.25,.95,t)*(1-sm(2.35,3.15,t)); back=sm(1.0,1.75,t); look=sm(.5,1.2,t)*(1-sm(3.2,4.2,t)); q['head']=(3+3*look,3-20*look,2.2+7*look); q['torso']=(-3.5-1.2*b,5-5*look,-4.6+2*look)
-    x,y,z=mix(A(.176,1.270,.128),A(.186,1.292,.030),back); way=np.sin(np.pi*min(k,1)); q['iL']=(x+.05*way*(1-k),y,z+.05*way*(1-k),k); q['eL']=(.86,-.42,.20); n=unit(mix(A(-.85,.0,-.5),A(-.97,.05,.12),back)); d=unit(mix(A(-.42,.86,-.12),A(-.40,.80,-.42),back)); q['pL']=(*n,*d,k); q['cL']=(24-10*k,12-4*k); q['aL']=arm(-2+50*k,14+20*k,16,12+90*k); return q
+    x,y,z=mix(A(.176,1.262,.150),A(.196,1.276,.062),back); way=np.sin(np.pi*min(k,1)); q['iL']=(x+.05*way*(1-k),y,z+.05*way*(1-k),k); q['eL']=(.80,-.58,.10); n=unit(mix(A(-.85,.0,-.5),A(-.97,.05,.12),back)); d=unit(mix(A(-.40,.88,-.05),A(-.44,.86,-.26),back)); q['pL']=(*n,*d,k); q['cL']=(24-10*k,12-4*k); q['aL']=arm(-2+50*k,14+20*k,16,12+90*k); return q
 M.clip('idle_look',4.6,lock,False,24)
 G=M.GAIT; G['walk']=dict(G['walk'],T=.94,tw=8,bob=-.010,sway=.018,drop=3.2,lean=.6,spine=-1.,wide=-.040,arm=(15,-17,14,8),out=(8,9)); M.gait('walk'); w=M.CLIPS['walk']; w['fps']=40
 G['jog']=dict(G['jog'],lean=5,spine=2,tw=15,arm=(26,-32,70,58),out=(12,15)); M.gait('jog')
@@ -25,7 +25,7 @@ def sit(t):
 M.clip('sit',3.2,sit,True,15)
 def wave(t):
     """two fingers from her temple, a small turn of the wrist, a tilt of the head"""
-    f=t/1.2; u=s1(f); l=s1(f-.10); q=rest(s1(f),0); q.update(head=(0,-2,-5+2.5*l),torso=(-3,2,-5-1.*u),iR=(-.255-.030*u,1.300+.006*u,.150+.010*u,1),eR=(-.75,-.55,-.25),pR=(*unit(A(.18,.05,.95)),*unit(A(.10-.55*l,.95,.05)),1),aR=arm(60,30,20,110),cR=(-4,20),s=(3,0)); return q
+    f=t/1.2; u=s1(f); l=s1(f-.10); q=rest(s1(f),0); q.update(head=(0,-2,-5+2.5*l),torso=(-3,2,-5-1.*u),iR=(-.300-.030*u,1.265+.006*u,.120+.010*u,1),eR=(-.62,-.75,-.20),pR=(*unit(A(.18,.05,.95)),*unit(A(.10-.55*l,.95,.05)),1),aR=arm(60,30,20,110),cR=(-4,20),s=(3,0)); return q
 M.clip('wave',1.2,wave,True,24)
 if __name__=='__main__':
     B={n:M.bake(c) for n,c in M.CLIPS.items()}

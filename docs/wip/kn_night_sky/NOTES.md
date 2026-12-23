@@ -17,3 +17,4 @@
 ## Lines in main.js
 1. draw(): `guard('night', o => o.update(dt));` behind `alive`
 2. FILES: `['night', 'createNight']` at the end; 3. its extra `{ resto: () => parts.resto }`; 4. 'night' in the list that is cleaned up in close()
+- 04:45 the sky worked out on the processor (skysim.py): river of stars redone twice (was grey and blotchy, core too pink), stars 1.5x larger

@@ -179,7 +179,7 @@ const S = {
   'dex.no': ['No. {k}', '第{k}号'],
   'dex.seen': ['{a} van {b} ontmoet', '已遇见 {a}/{b}'],
   'dex.f.all': ['Alle', '全部'],
-  'dex.f.unmet': ['Niet ontmoet', '未遇见'],
+  'dex.f.unmet': ['Onbekend', '未遇见'],
   'dex.f.met': ['Niet gevangen', '未收服'],
   'dex.f.caught': ['Gevangen', '已收服'],
   'dex.none.unmet': ['Je hebt iedereen ontmoet.', '你已经遇见了所有灵兽。'],

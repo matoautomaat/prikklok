@@ -104,7 +104,7 @@ export const SPECIES = [
     { homes: { moon: 3, crags: 0.3, falls: 0.2 }, weather: { mist: 3 }, times: { night: 1.8 }, sure: [{ area: 'moon', weather: 'mist' }, { area: 'falls', phase: 'night', weather: 'mist' }], grows: { level: 14, shards: 20 }, note: ['Niemand weet wie hem getekend heeft.', '没有人知道是谁画了它。'] }),
   // made here, from nothing: art/sky/beasts/_raw.py
   S('kwaki', 'tide', 'support', 'uncommon', 'quad', 'steambath',
-    [st('Kwaki', '碗蛙', 100, 49, 50, 50, 0.5, 0.32), st('Kwakketel', '壶蛙', 149, 72, 72, 66, 1.05, 0.68)],
+    [st('Kwaki', '碗蛙', 95, 50, 47, 50, 0.5, 0.32), st('Kwakketel', '壶蛙', 141, 74, 68, 66, 1.05, 0.68)],
     { homes: { falls: 2, meadow: 1, grove: 0.6 }, weather: { rain: 2.2, mist: 1.3 }, note: ['In zijn kom staat altijd nog een beetje warme thee.', '他的碗里总还有一点热茶。'] }),
 ];
 

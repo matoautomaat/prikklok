@@ -48,7 +48,7 @@ const SWING = {
   },
   asami: { // long waves: two bones a bundle, before the shoulders and behind; the lower half of her dress hangs straight down from a lifted knee
     ...Object.fromEntries(['fl', 'fr', 'bl', 'br', 'bm'].flatMap((n, i) => [[`x_${n}1`, { stiff: 1.5, drag: 0.27, g: 0.3, wind: 0.22, max: i < 2 ? 20 : 26, r: i < 2 ? 0.016 : 0.022, off: i < 2 ? 'ncd' : 'nc' }], [`x_${n}2`, { tip: [0, i < 2 ? -0.13 : -0.165, i < 2 ? 0.02 : 0], stiff: 0.85, drag: 0.22, g: 0.42, wind: 0.42, max: i < 2 ? 34 : 44, r: i < 2 ? 0.02 : 0.026, off: i < 2 ? 'cd' : 'c' }]])),
-    ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`x_m${i}`, { tip: [Math.sin(i * Math.PI / 3) * 0.035, -0.29, Math.cos(i * Math.PI / 3) * 0.035], stiff: 1.15, drag: 0.24, g: 0.3, wind: 0.3, max: 74, r: 0.016, off: 'tu', down: 0.8 }])),
+    ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`x_m${i}`, { tip: [Math.sin(i * Math.PI / 3) * 0.022, -0.17, Math.cos(i * Math.PI / 3) * 0.022], stiff: 1.15, drag: 0.24, g: 0.3, wind: 0.3, max: 74, r: 0.016, off: 'tu', down: 0.8 }])),
   },
 };
 // the shapes nothing goes through: [name, bone a, place, bone b, place, thickness]

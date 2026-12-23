@@ -120,14 +120,14 @@ def skirt(lo=False):
     if not lo: L.append(skirt_at(X[-1:],Y[-1:]+.004,-.007)); Us.append(U[-1:]+(0,.004))
     Q=np.concatenate(L); V=Q.reshape(-1,3); F=outward(V,quads(len(Q),m+1),A(0,.65,0)); o=[dict(k='skirt',V=V,F=F,U=np.concatenate(Us).reshape(-1,2),W=w_skirt(V))]
     m2,r2=(12,3) if lo else (32,7); a=np.linspace(-np.pi,np.pi,m2+1); y=np.linspace(HEM+.006,.80,r2); Y,X=np.meshgrid(y,a,indexing='ij'); P=skirt_at(X,Y,-.009).reshape(-1,3); F=outward(P,quads(r2,m2+1),A(0,.65,0))[:,::-1]; o.append(dict(k='lining',V=P,F=F,U=put('lining',.5+X/(2*np.pi),(Y-HEM)/.5).reshape(-1,2),W=w_skirt(P))); return o
-FY,LY=.915,.610                                                                                      # where the panels of the skirt hang from, and where their lower halves begin
+FY,LY=.915,.480                                                                                      # where the panels of the skirt hang from, and where their lower halves begin
 def panels():
     o=[]
     for i in range(6): a=i*np.pi/3; w,f,b,c=_K(FY); s,k=np.sin(a),np.cos(a); o.append((f'x_k{i}','hips',(w*.93*s,FY,c+k*(f if k>0 else b)*.93)))
     for i in range(6): a=i*np.pi/3; w,f,b,c=_K(LY); s,k=np.sin(a),np.cos(a); o.append((f'x_m{i}',f'x_k{i}',(w*.96*s,LY,c+k*(f if k>0 else b)*.96)))
     return o
 def w_skirt(V):
-    a=np.arctan2(V[:,0],V[:,2])/(np.pi/3)%6; j=np.floor(a).astype(int); f=a-j; f=f*f*(3-2*f); y=V[:,1]; g=ss(.925,.865,y); l=ss(.665,.555,y); W={'hips':(1-g)*(1-.45*ss(.935,.965,y)),'spine':(1-g)*.45*ss(.935,.965,y)}
+    a=np.arctan2(V[:,0],V[:,2])/(np.pi/3)%6; j=np.floor(a).astype(int); f=a-j; f=f*f*(3-2*f); y=V[:,1]; g=ss(.925,.865,y); l=ss(.545,.425,y); W={'hips':(1-g)*(1-.45*ss(.935,.965,y)),'spine':(1-g)*.45*ss(.935,.965,y)}
     for i in range(6): s=np.where(j==i,1-f,0)+np.where((j+1)%6==i,f,0); W[f'x_k{i}']=g*s*(1-l); W[f'x_m{i}']=g*s*l
     return W
 # ------------------------------------------------------------------ legs and shoes

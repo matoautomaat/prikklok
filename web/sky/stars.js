@@ -29,7 +29,7 @@ const spot = (f, x, y) => { const c = dirOf(f.az, f.el), a = f.az * D, r = [Math
 export const BAND = (v => { const l = Math.hypot(...v); return v.map(q => q / l); })([0.89, 0.42, 0.153]), CORE = dirOf(196, 24); // the river of stars lies across this axis; there it is widest
 export function catalogue(n = 3600) {
   const R = dice(20261), pos = [], a = [];
-  for (const f of FIGURES) for (const [x, y, s] of f.p) { pos.push(...spot(f, x, y)); a.push(3.4 + s * 2.5, 0.20 - s * 0.08, R(), R() * 0.8); }
+  for (const f of FIGURES) for (const [x, y, s] of f.p) { pos.push(...spot(f, x, y)); a.push(4.0 + s * 2.7, 0.20 - s * 0.08, R(), R() * 0.8); }
   const bell = () => (R() + R() + R() + R() - 2) / 2;
   for (let i = a.length / 4; i < n; i++) {
     let v; const milk = R() < 0.46;
@@ -45,15 +45,15 @@ export function catalogue(n = 3600) {
 const F = v => `vec3( ${v.map(q => q.toFixed(4)).join(', ')} )`, UP = (b => { const v = [-b[1] * b[0], 1 - b[1] * b[1], -b[1] * b[2]], l = Math.hypot(...v); return v.map(q => q / l); })(BAND), SIDE = [BAND[1] * UP[2] - BAND[2] * UP[1], BAND[2] * UP[0] - BAND[0] * UP[2], BAND[0] * UP[1] - BAND[1] * UP[0]];
 export const RIVER = `
 vec3 skRiver( vec3 n, float y ) {
-  float d = dot( n, ${F(BAND)} ), core = max( dot( n, ${F(CORE)} ), 0.0 ); core *= core;
-  vec2 p = vec2( atan( dot( n, ${F(SIDE)} ), dot( n, ${F(UP)} ) ), d * 1.2 ); vec4 a = texture2D( brush, p * 0.62 + 0.13 ), e = texture2D( brush, p * 1.9 + 0.4 ), g = texture2D( brush, p * 7.3 );
-  float wide = 0.105 + 0.085 * core, w = d + ( a.g - 0.5 ) * 0.10, milk = exp( - w * w / ( wide * wide ) ), clump = 0.30 + 0.85 * smoothstep( 0.25, 0.80, e.g * 0.55 + a.b * 0.25 + g.b * 0.20 );
-  float rift = d * 0.9 + ( a.g - 0.5 ) * 0.17 + ( e.g - 0.5 ) * 0.075 - 0.012, dust = smoothstep( 0.052, 0.006, abs( rift ) + ( g.g - 0.5 ) * 0.024 ) * smoothstep( 0.18, 0.55, a.b * 0.5 + e.r * 0.5 + core * 0.4 ); // dark lanes of dust run through it
-  dust = max( dust, smoothstep( 0.60, 0.78, e.b * 0.5 + a.r * 0.5 ) * 0.55 );
-  vec3 c = mix( vec3( 0.060, 0.085, 0.215 ), vec3( 0.215, 0.185, 0.235 ), clamp( milk * 0.75 + core * 0.5, 0.0, 1.0 ) ); c = mix( c, vec3( 0.32, 0.235, 0.175 ), core * milk * 0.75 );
-  c += vec3( 0.10, 0.025, 0.085 ) * smoothstep( 0.62, 0.82, e.r * 0.6 + a.g * 0.4 ); // here and there a rosy cloud
-  c *= milk * clump * ( 1.0 - dust * 0.80 ); c += vec3( 0.50, 0.56, 0.72 ) * milk * smoothstep( 0.80, 0.98, texture2D( brush, p * 23.0 ).b ) * 0.16 * ( 1.0 - dust );
-  return c * smoothstep( -0.02, 0.30, y );
+  float d = dot( n, ${F(BAND)} ), core = max( dot( n, ${F(CORE)} ), 0.0 ); core *= core * core;
+  vec2 p = vec2( atan( dot( n, ${F(SIDE)} ), dot( n, ${F(UP)} ) ), d * 1.25 ); float a = texture2D( brush, p * 0.55 + 0.13 ).g, e = texture2D( brush, p * 1.45 + 0.4 ).g, g = texture2D( brush, p * 3.7 + 0.7 ).g, h = texture2D( brush, p * 9.1 + 0.2 ).g;
+  float s = a * 0.40 + e * 0.32 + g * 0.18 + h * 0.10, w = d + ( a - 0.5 ) * 0.09 + ( e - 0.5 ) * 0.05, wide = 0.085 + 0.10 * core; w = - w * w / ( wide * wide ); float milk = exp( w ), haze = exp( w / 4.5 ); // large and small clouds together
+  float dust = smoothstep( 0.050, 0.004, abs( d * 0.95 - 0.012 + ( e - 0.5 ) * 0.13 + ( g - 0.5 ) * 0.055 + ( h - 0.5 ) * 0.022 ) ) * smoothstep( 0.30, 0.52, a * 0.6 + g * 0.4 + core * 0.35 ); // the dark lane of dust in the middle, frayed
+  dust = max( dust, smoothstep( 0.075, 0.0, abs( e * 0.55 + g * 0.30 + h * 0.15 - 0.47 ) ) * 0.38 * milk * smoothstep( 0.35, 0.60, a ) ); // and thin ones that leave it
+  vec3 c = vec3( 0.020, 0.040, 0.125 ) * haze * ( 0.5 + 0.9 * s ) + vec3( 0.105, 0.135, 0.300 ) * milk * smoothstep( 0.30, 0.72, s ) + vec3( 0.265, 0.165, 0.072 ) * milk * core * smoothstep( 0.25, 0.70, s );
+  c += vec3( 0.105, 0.016, 0.060 ) * milk * smoothstep( 0.60, 0.80, e * 0.6 + h * 0.4 ) * ( 0.4 + 0.6 * core ); c *= 1.0 - dust * 0.86; // here and there a rosy cloud
+  c += vec3( 0.62, 0.70, 0.92 ) * haze * smoothstep( 0.52, 0.80, texture2D( brush, p * 19.0 ).b * texture2D( brush, p * 31.0 + 0.3 ).b ) * 0.42 * ( 1.0 - dust * 0.8 ); // the finest stars, as grain
+  return c * smoothstep( -0.02, 0.26, y );
 }`;
 
 const VERT = `attribute vec4 a; uniform float stars, skTime, spin, px, moon; uniform vec3 moonAt, moonSun; varying vec4 c; varying float big;
@@ -86,7 +86,7 @@ export function createStars(U, { few = false } = {}) {
     set few(v) { g.setDrawRange(0, v ? 1900 : Infinity); },
     // height: of the picture in dots; hour 0..1: the sky turns a little in a night
     update(dt, camera, height, hour = 0.87) {
-      const st = U.stars.value; points.visible = st > 0.01; uni.spin.value = (hour - 0.87) * 1.1; uni.px.value = Math.max(1, height / 844) * 0.62; if (!points.visible) { lines.visible = false; for (const s of S) s.hold = s.k = 0; return; }
+      const st = U.stars.value; points.visible = st > 0.01; uni.spin.value = (hour - 0.87) * 1.1; uni.px.value = Math.max(1, height / 844) * 0.92; if (!points.visible) { lines.visible = false; for (const s of S) s.hold = s.k = 0; return; }
       camera.getWorldDirection(ahead); let any = false; const c = Math.cos(uni.spin.value), n = Math.sin(uni.spin.value);
       S.forEach((s, i) => { m.set(s.mid.x * c - s.mid.z * n, s.mid.y, s.mid.x * n + s.mid.z * c); const near = st > 0.75 && ahead.dot(m) > 0.962; s.hold = near ? Math.min(4.5, s.hold + dt) : Math.max(0, Math.min(s.hold, 3) - dt); const want = s.hold > 0.9 ? 1 : 0; if (want && s.k === 0) { out.on?.(s.key, !s.seen); s.seen = true; } s.k += clamp(want - s.k, -dt * 0.7, dt * 0.55); uni.show.value[i] = s.k; any ||= s.k > 0.01; });
       lines.visible = any;
