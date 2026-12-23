@@ -2,7 +2,7 @@
 // the first sight, the roar, and after the fight the bow. Never a flash, never louder than you set it, and it always ends with the giant on its own spot.
 //   const G = createGiants(X)      X: { C.guards, w.scene, look?, me, sound?, crowd() | beasts, bowed?(id), met?(id), film?(sec, eye, look), shake?(k) }
 //   G.show(id, on)                 its figure stands at its lair, or goes away (a giant you never met waits in its own way: under water, in a heap ..)
-//   await G.first(id)              the whole scene, 7 to 10 s; true when it was played. G.hush (0..1): how silent the land has to be meanwhile
+//   await G.first(id)              the whole scene, 10 to 14 s; true when it was played. G.hush (0..1): how silent the land has to be meanwhile
 //   await G.bow(id)                it lies down for you, and stays so
 //   G.at(id) -> { B, x, y, z, yaw, state }     G.update(dt, t)     G.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
