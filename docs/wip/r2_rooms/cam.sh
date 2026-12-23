@@ -1,0 +1,6 @@
+#!/bin/bash
+# cam.sh "<query>" <w> <h> name:x,y,z,tx,ty,tz[,fov] ...   free camera in metres of the site, pictures in r2_rooms/shots/in_<name>.png
+W=/tmp/claude-0/s/315604982439/scratchpad/r2_rooms; q=$1; w=$2; h=$3; shift 3; outs=; js=
+for v in "$@"; do IFS=: read -r n c extra <<< "$v"; outs+="${outs:+,}in_$n.png"
+js+="${js:+@@}const w=g.w,r=w.renderer; const c=[$c], AT=(await import('/sky/places/resto_plan.js')).AT, AX=AT.x, AY=AT.y, AZ=AT.z; if(!window.__or){window.__or=r.render; r.render=function(s,cam){ if(cam===w.camera&&window.__v){const v=window.__v; cam.position.set(v[0]+AX,v[1]+AY,v[2]+AZ); cam.lookAt(v[3]+AX,v[4]+AY,v[5]+AZ); cam.fov=v[6]||62; cam.near=.08; cam.updateProjectionMatrix(); cam.updateMatrixWorld(true);} return window.__or.call(this,s,cam);};} window.__v=c; const px=Math.max(-12.4,Math.min(-.7,c[0])), pz=c[2]; g.set(px+AX,AY+.15,pz+AZ,0); document.querySelectorAll('body *').forEach(e=>{ if(e.tagName!=='CANVAS'&&!e.querySelector('canvas')) e.style.visibility='hidden'; }); $extra; await nap(600); const i=r.info.render; return '$n calls '+i.calls+' tris '+i.triangles;"; done
+PORT=${PORT:-8141} WAIT=${WAIT:-700} timeout 175 bash $W/../slot.sh node $W/shot.cjs "$q" "$outs" "$js" $w $h

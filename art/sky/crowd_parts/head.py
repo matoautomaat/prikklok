@@ -19,6 +19,13 @@ paint = lambda who, w=592, h=512: FP.paint(WHO[who], w, h)
 COVER = dict(hijab=(1.42, 62, 1.24), bucket=(1.47, 84, 1.30), afro=(1.50, 66, 1.27))
 def cover(p):
     y0, a0, y1 = COVER.get(p['style'], (1.478, 84, 1.295)); return lambda V: (V[:, 1] > y0) | ((np.degrees(np.abs(np.arctan2(V[:, 0], V[:, 2]))) > a0) & (V[:, 1] > y1 + .07 * (np.degrees(np.abs(np.arctan2(V[:, 0], V[:, 2]))) < 125)))
+def hidden(V, F, N, reach=.16, k=36):
+    """triangles that see nothing but the inside of the hair: True"""
+    i = np.arange(k) + .5; r = np.sqrt(i / k); a = i * 2.399963; d = np.c_[r * np.cos(a), r * np.sin(a), np.sqrt(1 - r * r)]; A, E1, E2 = V[F[:, 0]], V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]; n = unit(np.cross(E1, E2)); T = unit(np.cross(n, np.where(np.abs(n[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]))); B = np.cross(n, T); mid = A + (E1 + E2) / 3; size = np.linalg.norm(E1, axis=1) + np.linalg.norm(E2, axis=1); out = np.ones(len(F), bool)
+    for q in ((1/3, 1/3), (.06, .06), (.88, .06), (.06, .88), (.47, .47), (.06, .47), (.47, .06)):
+        for v in np.nonzero(out)[0]:
+            o = A[v] + E1[v] * q[0] + E2[v] * q[1] + n[v] * .0012; near = np.linalg.norm(mid - o, axis=1) < reach + size * .6; near[v] = False; e1, e2 = E1[near], E2[near]; D = d[:, :1] * T[v] + d[:, 1:2] * B[v] + d[:, 2:] * n[v]; h = np.cross(D[:, None], e2[None]); g = (h * e1).sum(-1); g = np.where(np.abs(g) < 1e-12, 1e-12, g); s = o - A[near]; u = (h * s).sum(-1) / g; c = np.cross(s, e1); w = (D[:, None] * c).sum(-1) / g; t = (e2 * c).sum(-1) / g; hit = ((u >= -.01) & (w >= -.01) & (u + w <= 1.01) & (t > 1e-5) & (t < reach)).any(1); out[v] = hit.sum() >= k - 1
+    return out
 def shine(V, F, N, reach=.09, k=22):
     """how much of the sky every point sees (0..1), by rays against all triangles"""
     i = np.arange(k) + .5; r = np.sqrt(i / k); a = i * 2.399963; d = np.c_[r * np.cos(a), r * np.sin(a), np.sqrt(1 - r * r)]; A, E1, E2 = V[F[:, 0]], V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]; o = np.empty(len(V)); T = unit(np.cross(N, np.where(np.abs(N[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]))); B = np.cross(N, T); mid = A + (E1 + E2) / 3; size = np.linalg.norm(E1, axis=1) + np.linalg.norm(E2, axis=1)
@@ -29,7 +36,7 @@ def shine(V, F, N, reach=.09, k=22):
 def _head(who, lo):
     p = WHO[who]; H = _hair(who, lo); V, N, F = head_mesh(p, lo); Fc = head_mesh(p, lo, cover(p))[2]; parts = []
     def part(V, N, F, U, S=1., M=.6, bone=None): V = np.asarray(V, float); parts.append((V, np.asarray(N, float), np.asarray(F, int), np.asarray(U, float), np.broadcast_to(np.asarray(S, float), (len(V),)).astype(float), np.broadcast_to(np.asarray(M, float), (len(V),)).astype(float), bone))
-    x, y, z = V.T; name = 'light' if lo else 'base'; f = step(.030, .070, z); u = .5 + x / .176 * f + (1 - f) * np.sign(x) * .47; U = uv(name, np.clip(u, .02, .98), np.clip(.5 - (y - 1.312) / .2042, .02, .98)); back = (V[Fc, 2] < -.004).all(1) if p.get('beardc') else np.zeros(len(Fc), bool); part(V, N, Fc[~back], U); back.any() and part(V, N, Fc[back], np.broadcast_to(uv('skin', 0., 0.), (len(V), 2)))
+    x, y, z = V.T; name = 'light' if lo else 'base'; mm = FP.BOX[name][1] / 1000; f = step(.030, .070, z); u = (.5 + x / mm * f + (1 - f) * np.sign(x) * .47) if lo else .5 + np.sign(x) * (np.abs(x) + np.maximum(.060 - z, 0) * .35) / mm; U = uv(name, np.clip(u, .02, .98), np.clip(.5 - (y - 1.312) / .2042, .02, .98)); back = (V[Fc, 2] < -.004).all(1) if p.get('beardc') else np.zeros(len(Fc), bool); part(V, N, Fc[~back], U); back.any() and part(V, N, Fc[back], np.broadcast_to(uv('skin', 0., 0.), (len(V), 2)))
     a, b, c = neck_mesh(p, lo); part(a, b, c, np.broadcast_to(uv('skin', 0., 0.), (len(a), 2)))
     if p['style'] not in ('hijab',) and not (lo and p['style'] in ('waves', 'afro', 'bob', 'girl', 'straight', 'longcurls', 'puffs', 'shortbob')):
         a, b, c, s = ear(p, lo); q = np.broadcast_to(uv('skin', 0., 0.), (len(a), 2)); part(a, b, c, q, s); part(a * [-1, 1, 1], b * [-1, 1, 1], c[:, ::-1], q, s)
@@ -45,6 +52,7 @@ def _head(who, lo):
         for q in (1, -1): patch('eye', ex, ey, 4, 3, q, 'eyes', 0.); patch('joy', ex, ey, 4, 1, q, 'joy', 0., .0016); patch('brow', ex, ey, 4, 1, q, 'brow', p['brown'] / 1000, .0030)
         patch('nose', 0., 1.3035 + p['nosey'], 4, 2, 1, 'head', 0., .0010); patch('smile', 0., my, 4, 1, 1, 'smile', 0., .0016); patch('talk', 0., my, 4, 2, 1, 'talk', -.004, .0018)
     k = np.cumsum([0] + [len(q[0]) for q in parts]); V = np.concatenate([q[0] for q in parts]); N = unit(np.concatenate([q[1] for q in parts])); F = np.concatenate([q[2] + i for q, i in zip(parts, k)]); U = np.concatenate([q[3] for q in parts]); S = np.concatenate([q[4] for q in parts]); M = np.concatenate([q[5] for q in parts])
+    b = np.array([q[6] in ('eyes', 'joy', 'smile', 'talk', 'brow') for q in parts for _ in range(len(q[0]))]); m = b[F].any(1); g = F[~m]; F = np.r_[g[~hidden(V, g, N)], F[m]]
     use = np.zeros(len(V), bool); use[F] = True; new = np.cumsum(use) - 1; bones = [q[6] for q in parts for _ in range(len(q[0]))]; V, N, U, S, M, F = V[use], N[use], U[use], S[use], M[use], new[F]; bones = [b for b, t in zip(bones, use) if t]
     loose = np.array([b in ('eyes', 'joy', 'smile', 'talk', 'brow') for b in bones]); solid = F[~loose[F].any(1)]; ao = shine(V, solid, N); ao = .42 + .58 * np.clip(ao * 1.18, 0, 1); ao[loose] = 1.
     skin = M < .7; C = np.c_[S * np.where(skin, ao ** .55, ao), S * np.where(skin, ao ** .95, ao), S * np.where(skin, ao ** 1.0, ao), M]

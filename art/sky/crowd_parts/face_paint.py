@@ -5,8 +5,9 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
 CELL = (296, 256)
 # name: (x, y, w, h) in dots of the final sheet, then how many millimetres that is
+WIDE = 232.                                                                          # how many millimetres of skin the tile 'base' holds, from ear to ear
 BOX = dict(eye=((0, 0, 104, 80), 66.), talk=((104, 0, 80, 54), 60.), smile=((104, 54, 80, 30), 60.), joy=((184, 0, 80, 36), 66.), brow=((184, 36, 88, 26), 70.), nose=((184, 62, 48, 28), 36.),
-           base=((0, 84, 100, 116), 176.), light=((100, 84, 64, 74), 176.), lock=((168, 92, 64, 164), 1.), back=((232, 92, 64, 164), 1.), curl=((0, 200, 56, 56), 1.), curls=((56, 200, 56, 56), 1.), cloth=((112, 200, 56, 56), 1.), beard=((100, 158, 66, 42), 1.), fade=((100, 158, 66, 42), 1.))
+           base=((0, 84, 100, 116), 232.), light=((100, 84, 64, 74), 176.), lock=((168, 92, 64, 164), 1.), back=((232, 92, 64, 164), 1.), curl=((0, 200, 56, 56), 1.), curls=((56, 200, 56, 56), 1.), cloth=((112, 200, 56, 56), 1.), beard=((100, 158, 66, 42), 1.), fade=((100, 158, 66, 42), 1.))
 SPOT = {n: (268 + i % 4 * 7, 4 + i // 4 * 8) for i, n in enumerate(['skin', 'hair', 'dark', 'gold', 'silver', 'frame', 'red', 'white', 'hat', 'hat2', 'glass', 'lip', 'black', 'hair2', 'edge', 'pin'])}
 def uv(name, u, v, m=1.2):
     """a place in a box (0..1) -> a place in the cell (0..1)"""
@@ -59,21 +60,22 @@ def joy(T, p, x=0., y=0.):
     _, _, w, h = lids(p); g = h if h > 15 else 15.; T.line([(-.94 * w + x, -.40 * g + y), (-.5 * w + x, .16 * g + y), (.03 * w + x, .36 * g + y), (.58 * w + x, .16 * g + y), (1. * w + x, -.36 * g + y)], [g * .10, g * .22, g * .26, g * .24, g * .12], p['lash'])
     if p.get('wing'): T.line([(.96 * w + x, -.30 * g + y), (1.22 * w + x, -.20 * g + y)], [g * .17, .2], p['lash'])
 def brow(T, p, x=0., y=0.):
-    b = p['browl']; w = p['browt']; t = p.get('browtilt', 0.); q = [(-b, -2.2 + t * 3), (-b * .42, 1.2 + t * 1.2), (b * .28, 2.6), (b, -1.2 - t)]; T.line([(a + x, c + y) for a, c in q], [w * .72, w, w * .86, w * .16], p['brows'])
+    b = p['browl'] * 1.06; w = p['browt'] * 1.32; t = p.get('browtilt', 0.); q = [(-b, -2.2 + t * 3), (-b * .42, 1.2 + t * 1.2), (b * .28, 2.6), (b, -1.2 - t)]; T.line([(a + x, c + y) for a, c in q], [w * .72, w, w * .86, w * .16], p['brows'])
     if p['browt'] > 4.2: [T.line([(x + a - 1.5, y + 1.2 * np.cos(a / b) - 1 - w * .2), (x + a + 2.6, y + 1.4 * np.cos(a / b) - .6 + w * .36)], [.5, .8, .2], mix(p['brows'], p['skin'], .30), k=.6) for a in np.linspace(-b * .75, b * .45, 6)]
 def nose(T, p, x=0., y=0.):
     n = p['nose']; w = 6.4 * n * p['nosew']; T.oval((x, y - 4.8), w * 1.3, 3.8, p['shade'], blur=1.4, k=.95); T.line([(x - w * .92, y - 4.0), (x - w * .3, y - 5.9), (x + w * .28, y - 5.8), (x + w * .92, y - 4.0)], [.4, 1.8, 1.7, .4], p['line'], k=.85)
     for s in (-1, 1): T.line([(x + s * w * 1.25, y - 1.2), (x + s * w * 1.42, y - 3.4), (x + s * w * 1.05, y - 4.6)], [.3, 1.3, .3], p['line'], k=.55)
+    if p.get('bridge'): T.line([(x - 5.2, y + 21), (x - 5.6, y + 12), (x - 6.6, y + 6)], [.2, 1.3, .2], p['line'], k=.55)
     T.oval((x + .6, y + 1.6), 2.4 * n, 2.8, mix(p['skin'], '#FFFFFF', .55), blur=1.3, k=.62)
 def lips(T, p, x, y, w):
     """lips that are painted or full"""
     c, k = p['lips']; T.poly([(x - w, y + .6), (x - w * .45, y + 3.1), (x - w * .12, y + 3.7), (x, y + 3.0), (x + w * .12, y + 3.7), (x + w * .45, y + 3.1), (x + w, y + .8), (x + w * .5, y - 3.9), (x, y - 5.1), (x - w * .5, y - 3.9)], c, k=k, blur=.35); T.oval((x + w * .12, y - 2.6), w * .28, .9, mix(c, '#FFFFFF', .55), k=.55 * k, blur=.5)
 def smile(T, p, x=0., y=0.):
-    w = p['mouthw']; s = p.get('skew', 0.)
+    w = p['mouthw'] * 1.12; s = p.get('skew', 0.)
     if p.get('laugh'): # who always laughs: a broad smile with teeth
         a = curve([(x - w, y + 4.0), (x - w * .5, y + 1.6), (x, y + .9), (x + w * .5, y + 1.6), (x + w, y + 4.0)]); b = curve([(x + w, y + 4.0), (x + w * .66, y - 4.2), (x, y - 7.6), (x - w * .66, y - 4.2), (x - w, y + 4.0)]); m = T.poly(np.r_[a, b], '#7A2A2C'); T.oval((x, y - 6.6), w * .5, 3.2, '#E27A74', clip=m, blur=.4); T.line([(q[0], q[1] - 1.7) for q in a[::8]], [3.8] * 3, '#FFFDFA', clip=m); T.line(a[::6], [1.1, 1.6, 1.6, 1.1], p['line']); T.line(b[::6], [1., 1.4, 1.5, 1.4, 1.], p['line']); return
     if p.get('lips'): lips(T, p, x, y, w * .86)
-    T.line([(x - w, y + 1.5 - s), (x - w * .52, y - .9 - s * .4), (x, y - 1.5), (x + w * .52, y - .8 + s * .5), (x + w, y + 1.9 + s)], [.8, 1.7, 1.9, 1.7, 1.], p['line']); [T.line([(x + q * w * .98, y + 1.6 + q * s), (x + q * w * 1.08, y + 2.8 + q * s)], [1.2, .3], p['line'], k=.8) for q in (-1, 1)]
+    T.line([(x - w, y + 1.5 - s), (x - w * .52, y - .9 - s * .4), (x, y - 1.5), (x + w * .52, y - .8 + s * .5), (x + w, y + 1.9 + s)], [1., 2.1, 2.3, 2.1, 1.2], p['line']); [T.line([(x + q * w * .98, y + 1.6 + q * s), (x + q * w * 1.08, y + 2.8 + q * s)], [1.2, .3], p['line'], k=.8) for q in (-1, 1)]
     if not p.get('lips'): T.oval((x, y - 7.2), w * .42, 1.5, p['shade'], blur=1.1, k=.8)
 def talk(T, p, x=0., y=0.):
     w = p['mouthw'] * 1.10; a = curve([(x - w, y + 5.2), (x - w * .5, y + 2.6), (x, y + 1.8), (x + w * .5, y + 2.6), (x + w, y + 5.2)]); b = curve([(x + w, y + 5.2), (x + w * .74, y - 5.6), (x, y - 11.2), (x - w * .74, y - 5.6), (x - w, y + 5.2)]); m = T.poly(np.r_[a, b], '#6E2226'); T.oval((x, y - 9.2), w * .60, 5.0, '#E27A74', clip=m, blur=.4)
@@ -81,7 +83,7 @@ def talk(T, p, x=0., y=0.):
 def beard_on(T, p):
     """a close beard: from the ear along the jaw, full on the chin, joined to the moustache; clean cheeks, skin under the lip"""
     if not p.get('beardc'): return
-    c = p['beardc']; my = p['mouth_y']; o = p.get('old'); half = [(4, my + 13), (13, my + 14.5), (22, my + 10), (27, my + 2), (30, my - 8), (40, my - 6), (54, my + 9), (66, my + 32), (72, my + 58), (74, 1348), (112, 1352), (112, 1195), (0, 1195)]; q = np.r_[half, [(-x, y) for x, y in half[::-1]]]; T.poly(q, c, k=.95 if not o else .90, blur=.7)
+    c = p['beardc']; my = p['mouth_y']; o = p.get('old'); half = [(4, my + 13), (13, my + 14.5), (22, my + 10), (27, my + 2), (31, my - 6), (44, my - 2), (60, my + 6), (78, my + 15), (94, my + 28), (103, my + 48), (106, 1330), (106, 1356), (130, 1356), (130, 1195), (0, 1195)]; q = np.r_[half, [(-x, y) for x, y in half[::-1]]]; T.poly(q, c, k=.95 if not o else .90, blur=.7)
     T.poly([(-19, my + 5.5), (-10, my + 4.5), (0, my + 5.5), (10, my + 4.5), (19, my + 5.5), (21, my + 1), (15, my - 7), (0, my - 10.5), (-15, my - 7), (-21, my + 1)], p['skin'], blur=.8); T.poly([(-6, my - 8), (0, my - 6.5), (6, my - 8), (4, my - 13), (-4, my - 13)], c, k=.85, blur=.8)
     n = p['beard'][1] if not o else p['beard'][3]
     for x in np.linspace(-34, 34, 18): y = my - 13 - 9 * (1 - (x / 34) ** 2) + 4 * np.cos(x * 9); T.line([(x, y + 4), (x * 1.04, y - 5)], [.3, 1.1, .2], n, k=.55)
@@ -89,7 +91,7 @@ def beard_on(T, p):
 def base(T, p, full=False):
     """the skin of the front of the head. full: with everything on it, for who stands far away"""
     ex, ey = p['eye'][0] * 1000, p['eye'][1] * 1000; sh = p['shade']
-    T.oval((0, p.get('hairline', 1430.) + 6), 100, 26, sh, blur=7, k=.80); T.oval((0, 1210), 70, 17, sh, blur=5, k=.9); [T.oval((q * 92, 1320), 16, 74, sh, blur=8, k=.42) for q in (-1, 1)]
+    T.oval((0, p.get('hairline', 1430.) + 6), 100, 26, sh, blur=7, k=.80); T.oval((0, 1210), 70, 17, sh, blur=5, k=.9); [T.oval((q * 98, 1320), 20, 74, sh, blur=8, k=.40) for q in (-1, 1)]
     for q in (-1, 1):
         T.oval((q * (ex + 10), ey - 34), 21, 11, p['blush'], blur=7, k=p.get('blushk', .5)); T.oval((q * (ex - 27), ey + 5), 8, 15, sh, blur=4, k=.5); T.oval((q * ex, ey + 21), 26, 6, sh, blur=4, k=.42); T.oval((q * (ex + 4), ey - 24), 20, 3.2, sh, blur=2.4, k=.30)
         if p.get('old'): T.line([(q * 24, 1303), (q * 33, 1288), (q * 34, 1272)], [.5, 2.2, .5], sh, blur=.5, k=.9); T.line([(-30 * q, ey + 62), (0, ey + 65), (30, ey + 62)], [.4, 1.8, .4], sh, blur=.4, k=.7)
@@ -118,15 +120,15 @@ def lock_tile(w, h, c, seed=1, wave=0., sheen=(.20, .34), dim=1., k=3):
 def curl_tile(w, h, c, seed=1, k=5):
     """one big curl: a thick lock that turns round, seen from outside: strands that bend together, the light on the bend, dark in its heart"""
     X, Y = np.meshgrid(np.linspace(-1, 1, w * k), np.linspace(-1, 1, h * k)); x, y = X + .30, Y - .34; r = np.hypot(x, y * 1.05); a = np.arctan2(y, x); q = r * 3.1 + .30 * a / np.pi + .10 * np.sin(a * 2 + seed); u = q - np.floor(q); line = np.clip(1.2 - np.minimum(u, 1 - u) / .10, 0, 1)
-    t = .50 + .16 * np.sin(np.pi * u) - .16 * Y - .36 * line * np.clip(r * 2.2, 0, 1); g = np.clip(np.cos(a + 1.85) * 4 - 2.6, 0, 1) * np.clip((u - .16) * 7, 0, 1) * np.clip((.80 - u) * 7, 0, 1) * np.clip((r - .35) * 6, 0, 1); t = t + g * .30; t = t - np.clip(1 - r / .24, 0, 1) * .42 - np.clip((np.hypot(X, Y) - .86) / .16, 0, 1) * .20
+    t = .46 + .10 * np.sin(np.pi * u) - .15 * Y - .24 * line * np.clip(r * 2.2, 0, 1); g = np.clip(np.cos(a + 1.85) * 4 - 2.6, 0, 1) * np.clip((u - .16) * 7, 0, 1) * np.clip((.80 - u) * 7, 0, 1) * np.clip((r - .35) * 6, 0, 1); t = t + g * .22; t = t - np.clip(1 - r / .24, 0, 1) * .42 - np.clip((np.hypot(X, Y) - .86) / .16, 0, 1) * .20
     return Image.fromarray(ramp(c, np.clip(t, 0, 1)).astype('u1')).resize((w, h), Image.LANCZOS)
 def curls_tile(w, h, c, seed=1, n=4, k=6):
     """many small curls: every one a round lock with a dark edge, a strand that turns inwards and a light on its shoulder"""
     W, H_ = w * k, h * k; im = Image.new('RGB', (W, H_), tuple(int(v) for v in mix(c[0], c[1], .45))); D = ImageDraw.Draw(im); R = np.random.default_rng(seed); s = W / n; P = [((i + .5 + .5 * (j % 2) - .25 + (R.random() - .5) * .35) * s, (j + .5 + (R.random() - .5) * .35) * s, s * (.60 + .14 * R.random()), R.random() * 6.28, R.random()) for j in range(-1, n + 1) for i in range(-1, n + 1)]; P = [P[i] for i in R.permutation(len(P))]; col = lambda v: tuple(int(q) for q in v)
     for x, y, r, a, z in P:
-        m = mix(c[1], c[2], .42 + .55 * z); D.ellipse((x - r, y - r, x + r, y + r), fill=col(mix(c[0], c[1], .15))); q = r * .86; D.ellipse((x - q, y - q, x + q, y + q), fill=col(m))
-        for v, wd in ((.52, .13), (.20, .16)): q = r * v; ox, oy = np.cos(a) * r * .14, np.sin(a) * r * .14; D.arc((x + ox - q, y + oy - q, x + ox + q, y + oy + q), np.degrees(a) + 40, np.degrees(a) + 320, fill=col(mix(c[0], c[1], .4)), width=max(1, int(r * wd)))
-        q = r * .72; D.arc((x - q, y - q, x + q, y + q), 205, 305, fill=col(mix(c[2], c[4], .30 + .5 * z)), width=max(1, int(r * .17)))
+        m = mix(c[1], c[2], .55 + .40 * z); D.ellipse((x - r, y - r, x + r, y + r), fill=col(mix(c[0], c[1], .45))); q = r * .90; D.ellipse((x - q, y - q, x + q, y + q), fill=col(m))
+        for v, wd in ((.52, .13), (.20, .16)): q = r * v; ox, oy = np.cos(a) * r * .14, np.sin(a) * r * .14; D.arc((x + ox - q, y + oy - q, x + ox + q, y + oy + q), np.degrees(a) + 40, np.degrees(a) + 320, fill=col(mix(c[0], c[1], .85)), width=max(1, int(r * wd)))
+        q = r * .72; D.arc((x - q, y - q, x + q, y + q), 205, 305, fill=col(mix(c[2], c[4], .22 + .4 * z)), width=max(1, int(r * .15)))
     return im.resize((w, h), Image.LANCZOS)
 def fade_tile(w, h, c, skin, seed=1, k=3):
     """shaved sides: full hair at the top, thinner and thinner to the skin"""
@@ -143,7 +145,7 @@ def paint(p, w=592, h=512):
     ex, ey, my, ny = p['eye'][0] * 1000, p['eye'][1] * 1000, p['mouth_y'], 1303.5 + p['nosey'] * 1000; on = lambda g, x, y: (lambda T: (base(T, p), g(T, p, x, y)))
     tile('eye', lambda T: (base(T, p), eye(T, p, p.get('open', 1.), ex, ey)), (ex, ey)); tile('joy', on(joy, ex, ey), (ex, ey)); tile('brow', on(brow, ex, ey + p['brown']), (ex, ey + p['brown'])); tile('nose', on(nose, 0, ny), (0, ny)); tile('smile', on(smile, 0, my), (0, my)); tile('talk', on(talk, 0, my), (0, my - 4.))
     tile('base', lambda T: base(T, p), (0, 1312.)); tile('light', lambda T: base(T, p, True), (0, 1312.))
-    c = p['hair']; hw = p.get('wavy', 0.); put('lock', lock_tile(64, 164, c, p['seed'], hw)); put('back', lock_tile(64, 164, [mix(q, c[0], .16) for q in c], p['seed'] + 11, hw, (.13, .25), .75)); put('curl', curl_tile(56, 56, c, p['seed'])); put('curls', curls_tile(56, 56, c, p['seed'] + 1, p.get('fine', 4))); put('cloth', cloth_tile(56, 56, p.get('cloth', c), p['seed'])); put('beard', lock_tile(66, 42, p.get('beard', c), p['seed'] + 5, 0., (.2, .5), .5) if p['style'] != 'fade' else fade_tile(66, 42, c, p['skin'], p['seed']))
+    c = p['hair']; hw = p.get('wavy', 0.); put('lock', lock_tile(64, 164, c, p['seed'], hw)); put('back', lock_tile(64, 164, [mix(q, c[0], .16) for q in c], p['seed'] + 11, hw, (.13, .25), .75)); put('curl', curl_tile(56, 56, c, p['seed'])); put('curls', curls_tile(56, 56, c, p['seed'] + 1, p.get('fine', 3))); put('cloth', cloth_tile(56, 56, p.get('cloth', c), p['seed'])); put('beard', lock_tile(66, 42, p.get('beard', c), p['seed'] + 5, 0., (.2, .5), .5) if p['style'] != 'fade' else fade_tile(66, 42, c, p['skin'], p['seed']))
     for n, (x, y) in SPOT.items():
         col = dict(skin=p['skin'], hair=c[2], dark=mix(c[0], c[1], .35), gold='#E3AE45', silver='#C9CED6', frame=p.get('frame', '#6B3A1C'), red='#D92E27', white='#FBF8F2', hat=p.get('hatc', '#34302F'), hat2=mix(p.get('hatc', '#34302F'), '#000000', .35), glass='#D9E6EA', lip='#C4564E', black='#211C1D', hair2=c[1], edge=p['shade'], pin='#F4E7C8')[n]
         D.rectangle(((x - 4) * f, (y - 4) * f, (x + 4) * f - 1, (y + 4) * f - 1), fill=tuple(int(v) for v in hexa(col)))

@@ -7,7 +7,7 @@ from face_paint import mix, hexa
 def tones(mid, light, ink=.24): return [mix(mid, '#0A0508', 1 - ink), mix(mid, '#140A0C', .50), mid, mix(mid, light, .45), light]
 BROWN, DARKB, HAZEL, BLUE = ['#3A1E12', '#7A4522', '#C98A48'], ['#24140F', '#55301C', '#9A6236'], ['#2E2417', '#6E5830', '#B79A58'], ['#143A66', '#3A7FC0', '#9CD2F0']
 W_ = dict(wide=.97, jaw=.95, point=1.2, long=0., chin=.002, nose=.92, nosey=0., nosew=.95, cheek=.003, brow=0., eye=(.0455, 1.3440, .0272, .0185), ears=.94, iris=BROWN, lash='#2A1816', wing=1., browl=17., browt=3.4, brown=30.5, browtilt=.0, my=1.2640, mouthw=13.5, lips=('#D98478', .55), blush='#F08C74', blushk=.42, tilt=.10, round=.4)
-M_ = dict(wide=.985, jaw=1.10, point=.55, long=.005, chin=.004, nose=1.10, nosey=-.001, nosew=1.10, cheek=.0015, brow=.0035, eye=(.0462, 1.3500, .0262, .0142), ears=1., iris=BROWN, lash='#231614', wing=0., browl=19., browt=5.4, brown=26., browtilt=.35, my=1.2620, mouthw=15.5, lips=None, blush='#E08A6A', blushk=.22, tilt=.06, round=.2)
+M_ = dict(wide=.985, jaw=1.10, point=.55, long=.005, chin=.004, nose=1.10, nosey=-.001, nosew=1.10, cheek=.0015, brow=.0035, eye=(.0462, 1.3500, .0262, .0142), ears=1., iris=BROWN, lash='#231614', wing=0., browl=19., browt=5.4, brown=26., browtilt=.35, my=1.2620, mouthw=15.5, lips=None, blush='#E08A6A', blushk=.22, tilt=.06, round=.2, bridge=1)
 K_ = dict(W_, wide=1.02, jaw=1.03, point=.75, long=-.007, nose=.62, nosey=.004, cheek=.006, eye=(.0480, 1.3400, .0300, .0275), ears=.9, browl=14., browt=2.8, brown=38., my=1.2650, mouthw=12., lips=None, blushk=.62, round=1.)
 w = lambda **k: {**W_, **k}; m = lambda **k: {**M_, **k}
 INK = '#6A4A3C'
@@ -20,9 +20,9 @@ WHO = dict(
     g08={**K_, 'style': 'girl', 'hair': tones('#6A4128', '#B87C4C'), 'iris': ['#3A1C0C', '#87481C', '#E0A050'], 'laugh': 1, 'wing': .8},
     g09=m(style='messy', hair=tones('#513526', '#A07050'), eye=(.0465, 1.3485, .0262, .0158), browt=4.6, jaw=1.03, point=.85, wide=.965),
     g10=m(style='messy', hair=tones('#B28350', '#F2CE98', .30), iris=BLUE, browc='#6B4A2C', eye=(.0465, 1.3490, .0262, .0155), browt=4.8, jaw=1.06, point=.75, wide=.97),
-    g11=m(style='fade', hair=tones('#2A1D1A', '#6A4A3E'), iris=BROWN, browt=6.2, jaw=1.08, point=.7, nosew=1.35, lips=('#8A4636', .5), mouthw=16.),
-    g12=w(style='afro', hair=tones('#3E2A21', '#8C6248'), browt=4., nosew=1.25, lips=('#A8564A', .6), mouthw=14.5, eye=(.0470, 1.3462, .0275, .0182)),
-    g13=w(style='longcurls', hair=tones('#45291C', '#9A6440'), browt=4., nosew=1.12, lips=('#B05C4C', .65), gold=1, eye=(.0466, 1.3462, .0272, .0162), tilt=.15),
+    g11=m(style='fade', fine=4, hair=tones('#2A1D1A', '#6A4A3E'), iris=BROWN, browt=6.2, jaw=1.08, point=.7, nosew=1.35, lips=('#8A4636', .5), mouthw=16.),
+    g12=w(style='afro', fine=4, hair=tones('#3E2A21', '#8C6248'), browt=4., nosew=1.25, lips=('#A8564A', .6), mouthw=14.5, eye=(.0470, 1.3462, .0275, .0182)),
+    g13=w(style='longcurls', fine=3, hair=tones('#45291C', '#9A6440'), browt=4., nosew=1.12, lips=('#B05C4C', .65), gold=1, eye=(.0466, 1.3462, .0272, .0162), tilt=.15),
     g14=w(style='hijab', hair=tones('#4A3025', '#7A5040'), cloth=tones('#80323E', '#B4646E', .34), browt=3.2, lips=('#DC8276', .6), eye=(.0470, 1.3455, .0272, .0190)),
     g15=w(style='straight', hair=tones('#29201F', '#7E6A66'), gold=1, browt=3.6, tilt=.15, eye=(.0466, 1.3462, .0272, .0160), lips=('#CC6E62', .65)),
     g16=w(style='waves', hair=tones('#33261F', '#84644E'), gold=1, part=-.4, browt=3.8, mole=(76., 1316.), eye=(.0468, 1.3462, .0272, .0168), tilt=.14, lips=('#C87062', .6)),

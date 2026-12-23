@@ -19,37 +19,36 @@ def mixed(h, w, seed, sizes): return sum(noise(h, w, c, seed+i)*k for i, (c, k) 
 def row(base, k, more=0): return np.clip(arr(base)*(1+k[..., None])+more, 0, 255)
 
 # ------------------------------------------------------------------ rows
-def slate():
-    R = np.random.default_rng(3); im = Image.new('RGB', (S, 256)); d = ImageDraw.Draw(im); n, r = 40, 6; sx, sy = S/40, 256/6
+def slate(): # small slates in rows that shift half a stone, blue-grey, each with a thin shadow under it
+    R = np.random.default_rng(3); n, r = 64, 10; k = 2; im = Image.new('RGB', (S*k, 256*k)); d = ImageDraw.Draw(im); sx, sy = S*k/n, 256*k/r
     for j in range(r):
-        for i in range(n+1):
-            c = arr('#6B7078')*(1+R.normal(0, .035))+R.normal(0, 1.4, 3); x, y = (i-(j % 2)*.5)*sx, j*sy
-            if i == n: c = first[j]
-            if i == 0: first = {**(first if j else {}), j: c}
-            d.rectangle([x, y, x+sx, y+sy], fill=tuple(int(v) for v in np.clip(c, 0, 255))); d.line([(x, y+sy-2), (x+sx, y+sy-2)], fill=rgb('#4A4E56'), width=3); d.line([(x, y+1), (x+sx, y+1)], fill=rgb('#7A8089'), width=2); d.line([(x, y), (x, y+sy-2)], fill=rgb('#535861'), width=2)
-    a = np.asarray(im, float); return a*(1+mixed(256, S, 5, [(9, .12), (40, .07)])[..., None])
+        C = [arr('#626974')*(1+R.normal(0, .045))+R.normal(0, 1.6, 3) for _ in range(n)]
+        for i in range(-1, n+1):
+            c = np.clip(C[i % n], 0, 255); x, y = (i+(j % 2)*.5)*sx, j*sy; q = [(x, y), (x+sx, y), (x+sx, y+sy*.80), (x+sx*.86, y+sy-3), (x+sx*.14, y+sy-3), (x, y+sy*.80)]
+            d.polygon([(a, b+5) for a, b in q], fill=rgb('#3E434C')); d.polygon(q, fill=tuple(int(v) for v in c)); d.line([q[0], q[5], q[4], q[3], q[2]], fill=tuple(int(v) for v in c*.80), width=2)
+    a = np.asarray(im.resize((S, 256), Image.LANCZOS), float); return a*(1+mixed(256, S, 5, [(7, .05), (40, .05)])[..., None])
 def tar():
-    a = row('#8B8A8D', mixed(256, S, 11, [(5, .10), (14, .07), (90, .05)])); R = np.random.default_rng(12); g = R.normal(0, 1, (256, S)); g = np.asarray(Image.fromarray((np.clip(g*40+128, 0, 255)).astype('u1')).filter(ImageFilter.GaussianBlur(1.1)), float)-128; a += g[..., None]*.42
+    a = row('#7F848C', mixed(256, S, 11, [(5, .07), (14, .06), (90, .05)])); R = np.random.default_rng(12); g = R.normal(0, 1, (256, S)); g = np.asarray(Image.fromarray((np.clip(g*40+128, 0, 255)).astype('u1')).filter(ImageFilter.GaussianBlur(1.1)), float)-128; a += g[..., None]*.42
     im = Image.fromarray(np.clip(a, 0, 255).astype('u1')); d = ImageDraw.Draw(im)
     for _ in range(7): # old cracks
         x, y = R.integers(80, S-400), R.integers(30, 220); p = [(x, y)]
         for _ in range(9): x += R.integers(18, 40); y = np.clip(y+R.integers(-12, 13), 6, 250); p.append((int(x), int(y)))
-        d.line(p, fill=rgb('#737276'), width=2)
+        d.line(p, fill=rgb('#686C73'), width=2)
     return np.asarray(im.filter(ImageFilter.GaussianBlur(.6)), float)
 def sheet(): # corrugated sheets, seen from above: light, a wave every 128/6 dots
     w = np.sin(np.arange(S)/S*2*math.pi*48); return row('#CFC9BC', w[None]*.10+mixed(128, S, 21, [(12, .10), (60, .05)]))
-def plaster(): return row('#D3D6DA', mixed(128, S, 31, [(8, .035), (60, .03), (240, .05)]))
+def plaster(): return row('#BCC5CF', mixed(128, S, 31, [(8, .035), (60, .03), (240, .05)]))
 def plinth():
     a = row('#7C8088', mixed(64, S, 41, [(16, .10), (120, .08)])); a[:, ::256] *= .72; a[:, 1::256] *= .8; a[:3] *= 1.16; return a
 def wood(): # weathered: the trunk table, the pole
     x = np.arange(S); a = row('#A2937F', mixed(64, S, 51, [(30, .10), (200, .22), (420, .20)])*np.ones((64, 1))); return a
 def stack(): # flat stones, piled up without mortar
-    R = np.random.default_rng(61); im = Image.new('RGB', (S, 128), rgb('#6D675D')); d = ImageDraw.Draw(im); y = 0
+    R = np.random.default_rng(61); im = Image.new('RGB', (S, 128), rgb('#565C58')); d = ImageDraw.Draw(im); y = 0
     for h in (20, 24, 18, 26, 20, 20):
         x = -int(R.integers(0, 30)); x0 = x; l = []
         while x < S+x0-20: w = int(R.integers(44, 120)); l.append((x, min(w, S+x0-x))); x += w
         for x, w in l:
-            c = arr(['#C9BFA9', '#B5AE9F', '#A9A79F', '#D6CDB9', '#BDA98C'][R.integers(5)])*(1+R.normal(0, .05))
+            c = arr(['#A7ADA6', '#8F978F', '#B9BFB6', '#C6CAC2', '#7F8A86'][R.integers(5)])*(1+R.normal(0, .05))
             for o in (0, S): d.rounded_rectangle([x+o+1, y+1, x+o+w-2, y+h-2], 4, fill=tuple(int(v) for v in np.clip(c, 0, 255))); d.line([(x+o+4, y+2), (x+o+w-5, y+2)], fill=tuple(int(v) for v in np.clip(c*1.12, 0, 255)), width=2)
         y += h
     return np.asarray(im.filter(ImageFilter.GaussianBlur(.7)), float)*(1+mixed(128, S, 62, [(100, .12)])[..., None])
@@ -128,9 +127,11 @@ def tower(w, h):
     write(d, "CHEN'S", (W*.255, H*.58, W*.49, H*.185), g, big=(0,)); write(d, 'GARDEN', (W*.215, H*.80, W*.57, H*.16), g, big=(0,)); im = im.resize((w, h), Image.LANCZOS)
     k = knot(int(w*.17), int(w*.17*1.6)); [im.alpha_composite(k, (int(w*x), int(h*.42))) for x in (.035, .795)]; d = ImageDraw.Draw(im); d.rectangle([0, h*.86, w, h], fill=(*rgb('#C22C35'), 255)); return im
 def pagoda(w, h): im, d = big(w, h, '#13714B'); W, H = im.size; d.rectangle([0, 0, W, H*.10], fill=(*rgb('#1F8A5E'), 255)); fit(d, '华丽宫酒楼', W*.5, H*.55, W*.50, '#F0E3B4', 'han'); return im.resize((w, h), Image.LANCZOS)
-def auto(w, h):
-    im, d = big(w, h, '#0F7A56'); W, H = im.size; c, e = (*rgb('#FBF3D4'), 255), (*rgb('#0B5C41'), 255)
-    write(d, 'CHINEES', (W*.05, H*.44, W*.49, H*.27), c, big=range(7)); write(d, '2', (W*.60, H*.45, W*.10, H*.36), c, big=(0,)); write(d, 'GO', (W*.76, H*.44, W*.19, H*.30), c, big=(0, 1)); write(d, 'AUTOMAAT', (W*.05, H*.93, W*.90, H*.35), c, big=range(8)); return im.resize((w, h), Image.LANCZOS)
+def auto(w, h): # fat cream letters with a dark side, as if they were cut out of thick board
+    im, d = big(w, h, '#0F7A56'); W, H = im.size; c, e = (*rgb('#FBF3D4'), 255), (*rgb('#07452F'), 255); t = int(W*.0125)
+    for f, g, o in ((e, e, .012), (c, c, 0)):
+        for s, x, y, a, b in (('CHINEES', .055, .43, .48, .25), ('2', .60, .47, .095, .35), ('GO', .765, .43, .18, .28), ('AUTOMAAT', .055, .915, .885, .34)): write(d, s, (W*(x+o*.7), H*(y+o*2.2), W*a, H*b), f, big=range(len(s)), edge=g, wide=t)
+    return im.resize((w, h), Image.LANCZOS)
 def noodle(w, h):
     """the open noodle box, yellow noodles in a wine-red shape: the shape itself is cut out in resto_house.py"""
     im, d = big(w, h, '#8E1F3A'); W, H = im.size; y, c = (*rgb('#F3C64B'), 255), (*rgb('#F6EEDC'), 255); t = int(W*.032)
@@ -188,17 +189,20 @@ def slats(w, h):
     for i in range(14): y = i*H/14; d.rectangle([0, y, W, y+H/14*.72], fill=(*rgb('#F3F3F0'), 255)); d.rectangle([0, y+H/14*.80, W, y+H/14], fill=(*rgb('#C9CCCE'), 255))
     return im.resize((w, h), Image.LANCZOS)
 def blind(w, h):
-    a = np.repeat(np.asarray(Image.new('RGB', (w, h), rgb('#E9DFC8'))).astype(float)[None], 1, 0)[0]*(1+mixed(h, w, 71, [(6, .05), (40, .05)])[..., None]); im = Image.fromarray(np.clip(a, 0, 255).astype('u1')).convert('RGBA'); d = ImageDraw.Draw(im); d.rectangle([0, h-12, w, h], fill=(*rgb('#D8CBAE'), 255)); d.rectangle([0, h-4, w, h], fill=(*rgb('#BFB190'), 255)); return im
+    a = arr('#DCDFDC')*(1+mixed(h, w, 71, [(6, .04), (40, .04)])[..., None]); im = Image.fromarray(np.clip(a, 0, 255).astype('u1')).convert('RGBA'); d = ImageDraw.Draw(im); [d.line([(x, 0), (x, h)], fill=(*rgb('#CDD1CF'), 255), width=1) for x in range(6, w, 15)]; d.rectangle([0, h-10, w, h], fill=(*rgb('#C6C9C5'), 255)); d.rectangle([0, h-3, w, h], fill=(*rgb('#9EA3A2'), 255)); return im
 def door(w, h):
     im, d = big(w, h, '#3A2620'); W, H = im.size; d.rectangle([W*.07, H*.05, W*.93, H*.95], fill=(*rgb('#53382D'), 255)); d.rectangle([W*.13, H*.08, W*.87, H*.92], fill=(*rgb('#2C2523'), 255)); d.polygon([(W*.13, H*.55), (W*.6, H*.08), (W*.8, H*.08), (W*.13, H*.75)], fill=(*rgb('#4A4340'), 255)); g = (*rgb('#D9AE52'), 255); d.line([(W*.80, H*.36), (W*.80, H*.66)], fill=g, width=int(W*.045)); [d.ellipse([W*.755, y*H, W*.845, (y+.06)*H], fill=g) for y in (.33, .47, .62)]; return im.resize((w, h), Image.LANCZOS)
 def room(w, h):
-    """what you see through the glass from far, as long as the real rooms are not there: dark warm wood, tables, lanterns"""
-    im, d = big(w, h, '#4A2A20', 2); W, H = im.size; d.rectangle([0, 0, W, H*.16], fill=(*rgb('#8C7A66'), 255)); d.rectangle([0, H*.16, W, H*.62], fill=(*rgb('#5A3426'), 255)); d.rectangle([0, H*.62, W, H], fill=(*rgb('#3C211A'), 255)); R = np.random.default_rng(9)
-    for i in range(9): x = (i+.5)/9*W; d.rectangle([x-W*.045, H*.20, x+W*.035, H*.56], fill=(*rgb(['#6B3F2C', '#2E1D1A', '#74492F'][i % 3]), 255))
-    for i in range(11): x = (i+.4)/11*W; d.rounded_rectangle([x-W*.02, H*.60, x+W*.012, H*.98], 8, fill=(*rgb('#B9AC98'), 255)); d.rectangle([x-W*.012, H*.70, x+W*.05, H*.745], fill=(*rgb('#8A4B34'), 255))
-    im = im.filter(ImageFilter.GaussianBlur(3)); q = Image.new('RGBA', im.size, (0, 0, 0, 0)); e = ImageDraw.Draw(q)
-    for i in range(8): x, y = (i+.5)/8*W, H*.36; [e.ellipse([x-r, y-r*1.1, x+r, y+r*1.1], fill=(255, 205, 120, a)) for r, a in ((H*.20, 40), (H*.12, 90), (H*.065, 255))]
-    im.alpha_composite(q.filter(ImageFilter.GaussianBlur(2))); return im.resize((w, h), Image.LANCZOS)
+    """what you see through the glass from far, as long as the real rooms are not there: dusk behind glass, tables, chairs, small lamps, and a breath of sky on the pane"""
+    im, d = big(w, h, '#2B2324', 2); W, H = im.size; C = lambda c, a=255: (*rgb(c), a); R = np.random.default_rng(9); d.rectangle([0, 0, W, H*.14], fill=C('#4A4442')); d.rectangle([0, H*.14, W, H*.60], fill=C('#33292A')); d.rectangle([0, H*.60, W, H], fill=C('#1F1A1C'))
+    for i in range(12): x = (i+.5)/12*W; a = W*.028; d.rectangle([x-a, H*.18, x+a, H*.55], fill=C(['#4B322B', '#3A2B2B', '#573A2F', '#2E2628'][i % 4])); i % 3 == 0 and d.rectangle([x-a*.7, H*.24, x+a*.7, H*.44], fill=C('#6E4A38'))
+    for i in range(18):
+        x = (i+.3+R.random()*.3)/18*W; y = H*(.66+.05*(i % 3)); s = W*.013; d.rounded_rectangle([x-s, y-H*.16, x+s, y+H*.2], 5, fill=C('#6B6462' if i % 2 else '#4E3B36')); d.rectangle([x+s*.6, y-H*.02, x+s*3.4, y+H*.03], fill=C('#8C7B70')); d.rectangle([x+s*1.8, y+H*.03, x+s*2.2, y+H*.3], fill=C('#2A2223'))
+    im = im.filter(ImageFilter.GaussianBlur(2.2)); q = Image.new('RGBA', im.size, (0, 0, 0, 0)); e = ImageDraw.Draw(q)
+    for i in range(9): x, y = (i+.35+R.random()*.3)/9*W, H*(.26+.05*(i % 2)); [e.ellipse([x-r, y-r, x+r, y+r], fill=(255, 208, 138, a)) for r, a in ((H*.13, 26), (H*.07, 60), (H*.028, 255))]
+    im.alpha_composite(q.filter(ImageFilter.GaussianBlur(1.6))); q = Image.new('RGBA', im.size, (0, 0, 0, 0)); e = ImageDraw.Draw(q)
+    for i in range(7): x = i/7*W+R.random()*W*.05; b = W*R.uniform(.03, .08); e.polygon([(x, 0), (x+b, 0), (x+b-H*.45, H), (x-H*.45, H)], fill=(176, 200, 226, 34))
+    im.alpha_composite(q.filter(ImageFilter.GaussianBlur(3))); return im.resize((w, h), Image.LANCZOS)
 def ring(w, h):
     im, d = big(w, h, '#8F7D66'); W = im.size[0]
     for i, r in enumerate(np.linspace(.5, .03, 15)): c = arr('#CDBB9B' if i % 2 else '#B7A281'); d.ellipse([W*(.5-r), W*(.5-r*.96), W*(.5+r), W*(.5+r*.96)], fill=(*[int(v) for v in c], 255))

@@ -63,7 +63,7 @@ SHOE = { # half width at the ball, length before and behind the ankle, sole, hei
 }
 def shoes(s, kind, rect, k=1.):
     """rect: u from the toe (left) round to the heel (right), v from the edge above down to the sole"""
-    w, fr, bk, sole, toe, top, r = SHOE[kind]; n = 6 if s.lo else 10; a = np.linspace(-math.pi, math.pi, n + 1); x0, y_, w_, h_ = rect; pump = kind == 'pump'; heel = .034 if pump else .0
+    w, fr, bk, sole, toe, top, r = SHOE[kind]; n = 6 if s.lo else 9; a = np.linspace(-math.pi, math.pi, n + 1); x0, y_, w_, h_ = rect; pump = kind == 'pump'; heel = .034 if pump else .0
     f = lambda c: (np.sign(np.sin(a)) * np.abs(np.sin(a)) ** .85 * w * np.where(np.cos(a) > 0, 1, .80), np.where(np.cos(a) > 0, np.abs(np.cos(a)) ** .9 * fr, -np.abs(np.cos(a)) ** .9 * -bk)); X, Z_ = f(0); front = np.clip(Z_ / fr, 0, 1); back = np.clip(-Z_ / -bk, 0, 1)
     for side, m in (('l', 1), ('r', -1)):
         c = s.at['ftl'] * A(m, 0, 1); rows, vs = [], []
@@ -97,13 +97,13 @@ def sleeve(r, end=1., wide=None, cuff=None, puff=.0, top=1.):
 def legs(s, rect, T, n=None, made='cloth', lip=.01):
     """T: rows (y, middle x, half width, front, back)"""
     n = n or dense(s.lo, 8, 5)
-    if s.lo: T = [T[0], T[2], *[q for q in T[3:-1] if abs(q[0] - .458) < .001 or abs(q[0] - .22) < .09][:2], T[-1]]
+    if s.lo: T = [T[0], T[2], *[q for q in T[3:-1] if abs(q[0] - .46) < .045][-1:], *[q for q in T[3:-1] if abs(q[0] - .22) < .09][:1], T[-1]]
     for side in 'lr': s.tube(side, T, rect, n, w_leg(side), made, lip if not s.lo else 0, 'leg')
 def leg(top=.066, knee=.052, hem=.045, end=.078, stack=0., x=0., deep=1., back=0.):
     """a table for legs(): half widths on the thigh, at the knee, at the hem; stack: how much the cloth piles up on the shoe"""
-    o = []; ys = [.825, .765, .64, .51, .458, .40, .27, .16, end] if stack else [.825, .765, .64, .51, .458, .40, .27, end]
+    o = []; ys = [.825, .765, .62, .50, .42, .29, .16, end] if stack else [.825, .765, .62, .50, .42, .28, end]
     for i, y in enumerate(ys):
-        w = np.interp(-y, [-.835, -.775, -.70, -.458, -.25, -end], [top * .93, top, top * .98, knee, (knee + hem) / 2, hem]); w = w * (1 + stack * (.10 if i % 2 else -.05) * step(.30, .16, y)); cx = np.interp(-y, [-.835, -.458, -.086], [H0[0] - .010, K0[0], F0[0]]) + x; cz = np.interp(-y, [-.835, -.60, -.458, -.25, -.086], [0, .010, .012, -.008, -.010]) + back; cx = max(cx, w + .0025); o.append((y, cx, w, w * 1.10 * deep, w * (1.22 if y > .7 else 1.05) * deep, cz))
+        w = np.interp(-y, [-.835, -.775, -.70, -.458, -.25, -end], [top * .93, top * 1.03, top * .99, knee * .97, (knee * .58 + hem * .42), hem]); w = w * (1 + stack * (.10 if i % 2 else -.05) * step(.30, .16, y)); cx = np.interp(-y, [-.835, -.458, -.086], [H0[0] - .010, K0[0], F0[0]]) + x; cz = np.interp(-y, [-.835, -.60, -.458, -.25, -.086], [0, .012, .018, -.012, -.012]) + back; cx = max(cx, w + .0025); o.append((y, cx, w, w * 1.10 * deep, w * (1.22 if y > .7 else 1.05) * deep, cz))
     return o
 def pelvis(s, rect, prof, y1=.985, y0=.772, off=.004, n=None):
     """the upper part of trousers; it closes between the legs. rect: half (front left, back right)"""
@@ -134,7 +134,7 @@ def hood(s, rect, big=1., gap=.5, y=1.150, front_low=.045):
         x, z = oval(a, w, f, b, 2.); G.append(np.stack([x, yy + up * bk ** 1.5 - front_low * ft ** 2, z - .008], -1))
     x0, y_, w_, h_ = rect; v = np.linspace(1, 0, len(G)); s.grid(np.stack(G), np.stack([np.tile(x0 + .5 + np.abs(a) / math.pi * (w_ - 1), (len(G), 1)), np.tile((y_ + .5 + v * (h_ - 1))[:, None], (1, len(a)))], -1), 'chest', out=None)
 def cuffs(s, rect, t0, t1, r, n=None, lip=.006):
-    for side in 'lr': s.tube(side, [(t0 * .426 * s.arm, r * .97, r * .97), (t0 * .426 * s.arm + .004, r, r), (t1 * .426 * s.arm, r, r)], rect, n or dense(s.lo, 8, 5), w_arm(s, side), lip=lip if not s.lo else 0)
+    for side in 'lr': s.tube(side, [(t0 * .426 * s.arm, r, r), (t1 * .426 * s.arm, r, r)], rect, n or dense(s.lo, 7, 4), w_arm(s, side), lip=lip if not s.lo else 0)
 def belt(s, rect, prof, y0, y1, off=.006, n=None, W=None, half=True): s.wrap([y0, y1], prof, rect, n or dense(s.lo, 14, 8), W or w_body(s), off, half=half, lip=(.007, .007) if not s.lo else (0, 0))
 def stand(s, rect, r0, r1, y0, y1, gap=.0, tilt=.014, zc=-.006, W='chest', n=None, wz=.95):
     """a collar that stands up, open in front"""
@@ -148,9 +148,9 @@ def lapels(s, rect, prof, y0, y1, g0, g1, wide=.42, notch=.62, off=.010):
         s.patch(G[::-1], rect, w_body(s), off, prof)
 def apron(s, rect, T, wide=1.5, n=None, W=None):
     """a cloth before the legs, tied behind. T: rows (y, half width, front, back, z) from the hem up"""
-    P = curve([q if len(q) > 4 else (*q, 0) for q in T]); ys = np.array(sorted(q[0] for q in T)); ys = ys if not s.lo else np.r_[ys[:1], ys[2:-1:2], ys[-1:]]; n = n or dense(s.lo, 10, 5); a = np.linspace(-wide, wide, n + 1); x0, y_, w_, h_ = rect; G, U = [], []
+    P = curve([q if len(q) > 4 else (*q, 0) for q in T]); ys = np.array(sorted(q[0] for q in T)); ys = ys if not s.lo else np.r_[ys[:1], ys[2:-1:2], ys[-1:]]; n = n or dense(s.lo, 8, 5); a = np.linspace(-wide, wide, n + 1); x0, y_, w_, h_ = rect; G, U = [], []
     for y in ys: w, f, b, c = P(y); x, z = oval(a, w, f, b, 2.2); G.append(np.stack([x, np.full(n + 1, y), z + c], -1)); U.append(np.stack([x0 + .5 + np.linspace(0, 1, n + 1) * (w_ - 1), np.full(n + 1, y_ + .5 + (ys[-1] - y) / (ys[-1] - ys[0]) * (h_ - 1))], -1))
-    s.grid(np.stack(G), np.stack(U), W or w_skirt(s), out=A(0, .7, -.3)); s.F[-1] = np.r_[s.F[-1], s.F[-1][:, ::-1]] if not s.lo else s.F[-1]
+    s.grid(np.stack(G), np.stack(U), W or w_skirt(s), out=A(0, .7, -.3)); f = s.F[-1]; low = P is not None and s.V[-1][:, 1][f - (s.n - len(s.V[-1]))].min(1) < .62; s.F[-1] = np.r_[f, f[low][:, ::-1]] if not s.lo else f
 def shins(s, rect, y1=.60, end=.05, k=1., made='skin', sock=None):
     """bare legs or tights. sock (rect, height, radius): a sock that comes out of the shoe"""
     ys = [.80, .70, .58, .50, .458, .41, .34, .27, .18, .11, .05]; w = lambda y: np.interp(-y, [-.80, -.70, -.58, -.458, -.41, -.33, -.27, -.18, -.11, -.05], [.066, .062, .053, .0425, .040, .0425, .040, .031, .0265, .0265]) * k; ys = [y1] + [y for y in ys if y < y1 - .02 and y >= end] if not s.lo else [y for y in (y1, .458, .33, .12) if y <= y1 and y >= end]
@@ -165,7 +165,7 @@ def bow(s, c, rect, uv, k=1., W=None, back=False, tails=True):
     if s.lo: return
     W = W or w_skirt(s); z = -1 if back else 1
     for m in (1, -1):
-        s.rod([c, c + A(m * .030, .022, .012 * z) * k, c + A(m * .064, .012, .010 * z) * k, c + A(m * .062, -.012, .008 * z) * k, c + A(m * .028, -.012, .008 * z) * k, c], A(.008, .013, .016, .013, .011, .007) * k, uv, W, 4, up=A(0, 0, 1), flat=.6)
+        s.rod([c, c + A(m * .030, .022, .012 * z) * k, c + A(m * .064, .012, .010 * z) * k, c + A(m * .062, -.012, .008 * z) * k, c + A(m * .028, -.012, .008 * z) * k, c], A(.008, .013, .016, .013, .011, .007) * k, uv, W, 3, up=A(0, 0, 1), flat=.6)
         if tails: s.band([c + A(m * .004, -.004, .006 * z) * k, c + A(m * .018, -.07, .012 * z) * k, c + A(m * .026, -.15, .022 * z) * k], .030 * k, rect, W)
     s.rod([c + A(0, .014, .004 * z) * k, c + A(0, -.014, .006 * z) * k], .012 * k, uv, W, 5)
 def ribs(s, r, n, col=None, k=.30, w=1.1):
@@ -173,7 +173,7 @@ def ribs(s, r, n, col=None, k=.30, w=1.1):
     [s.ink(r, [((i + .5) / n, 0), ((i + .5) / n, 1)], w, k, col) for i in range(n)]
 def button(s, a, y, r, uv, prof=None, off=.004, W=None):
     if s.lo: return
-    c = s.on(a, y, off, prof); e = s.on(a, y, off + .01, prof) - c; e = unit(e); X = unit(np.cross(A(0, 1, 0), e)); Y = np.cross(e, X); t = np.linspace(0, TAU, 7); s.grid(np.stack([np.stack([c + X * r * math.cos(q) + Y * r * math.sin(q) for q in t]), np.stack([c + (X * math.cos(q) + Y * math.sin(q)) * r * .7 + e * .005 for q in t]), np.tile(c + e * .005, (7, 1))]), np.tile(A(*uv), (3, 7, 1)), W or w_body(s), 'shine', out=c - e * .05)
+    c = s.on(a, y, off, prof); e = unit(s.on(a, y, off + .01, prof) - c); X = unit(np.cross(A(0, 1, 0), e)); Y = np.cross(e, X); t = np.linspace(0, TAU, 6); s.grid(np.stack([np.stack([c + X * r * math.cos(q) + Y * r * math.sin(q) for q in t]), np.tile(c + e * .005, (6, 1))]), np.tile(A(*uv), (2, 6, 1)), W or w_body(s), 'shine', out=c - e * .05)
 
 # ------------------------------------------------------------------ folds: a few broad wedges with one hard edge, as on the clothes of Lan and Bo
 def f_torso(s, r, k=.26, loose=.5, hem=.0, n=1.):

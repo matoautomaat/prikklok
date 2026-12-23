@@ -11,9 +11,9 @@ const row = ([x0, z0, x1, z1], groups, back = false, bar = 0.1, post = 0.28) => 
 const GROUPS = { eastN: [2, 2, 1], corner: [1], north: [2], eastS: [2, 2, 3], south: [2], gardenE: [2, 2], gardenW: [1], west: [2, 1] }, rows = Object.fromEntries(Object.entries(WINDOWS).map(([k, b]) => [k, row(b, GROUPS[k] || [1], k === 'eastN')])); // counted from the door
 export const PANES = Object.fromEntries(Object.entries(rows).map(([k, q]) => [k, q.panes])); // window: its panes [x0, z0, x1, z1], from bottom to top of the window
 export const LAMPS = [...[...rows.eastN.posts, ...rows.eastS.posts].map(p => [X1, 2.15, p[1], 1.571]), [X1, 2.15, r(door[1] - 0.36), 1.571], [X1, 2.15, r(door[3] + 0.34), 1.571], ...rows.gardenE.posts.map(p => [p[0], 2.1, V[3], 0])]; // wall lamps: x y z yaw
-export const LETTERS = { x: SIGNS.letters[0], y: SIGNS.letters[1], z: SIGNS.letters[2], wide: 5.5, high: 0.76, knots: 3.25 }; // CHEN'S GARDEN on its frame above the door, a knot at both ends
+export const LETTERS = { x: SIGNS.letters[0], y: SIGNS.letters[1], z: SIGNS.letters[2], wide: 5.4, high: 0.66, knots: 3.2 }; // CHEN'S GARDEN on its frame above the door, a knot at both ends
 export const POLE = [13, -22.9], POLE2 = [10.4, 22.4], CHARGER = [0.7, -7.2], LANTERN = [12.6, 14.9];                 // the telephone poles, the charging point, the stone lantern at the road
-export const RIDGE = [(HOUSE.main[0] + HOUSE.main[2]) / 2, 11.3], EAVE = [HOUSE.main[2] + 0.3, HOUSE.front[4] + 0.2]; // the big roof: x and y of its ridge and of its lower edge at the front (at the back the same, mirrored)
+export const RIDGE = [(HOUSE.main[0] + HOUSE.main[2]) / 2, 12.4], EAVE = [HOUSE.main[2] + 0.3, HOUSE.front[4] + 0.2]; // the big roof: x and y of its ridge and of its lower edge at the front (at the back the same, mirrored)
 
 const box = (x, y, z, hx, hz, h, yaw = 0) => ({ kind: 'box', x, y, z, hx, hz, h, yaw }), cyl = (x, y, z, rr, h) => ({ kind: 'cyl', x, y, z, r: rr, h });
 const [tx, tz] = SIGNS.tower, [mx, mz] = SIGNS.machines;

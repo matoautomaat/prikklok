@@ -55,13 +55,13 @@ class Hair:
             S = S[::2] if len(S) > 6 else S; rows = max(2, (rows + 1) // 2) + (rows > 7); depth = depth * .8
         m = len(S); cols = []; r = s.rng.random(m)
         for i, (A, B) in enumerate(S):
-            g = i % 2; a, l, u = s.way(A, B, rows); f = step(.12, .5, u); ph = i * .33; a = a + f * wave[0] * np.sin(2 * np.pi * wave[2] * u + ph); o = out + sink * (1 - step(0, .3, u)) + mid * np.sin(np.pi * u) + (g - .5) * depth * step(0, .35, u) + (tuck if not flick else flick * (.4 + .6 * g)) * step(.70, 1., u) + f * wave[1] * np.sin(2 * np.pi * wave[2] * u + ph + 1.2); cols.append([s.on(x, y, q) for x, y, q in zip(a, l, o)])
+            g = i % 2; a, l, u = s.way(A, B, rows); f = step(.12, .5, u); ph = abs((B[0] + 180) % 360 - 180) * .03; a = a + f * wave[0] * np.sin(2 * np.pi * wave[2] * u + ph); o = out + sink * (1 - step(0, .3, u)) + mid * np.sin(np.pi * u) + (g - .5) * depth * step(0, .35, u) + (tuck if not flick else flick * (.4 + .6 * g)) * step(.70, 1., u) + f * wave[1] * np.sin(2 * np.pi * wave[2] * u + ph + 1.2); cols.append([s.on(x, y, q) for x, y, q in zip(a, l, o)])
         G = np.array(cols).transpose(1, 0, 2); V = G.reshape(-1, 3); F = quads(rows + 1, m); e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); O = s.out(V); F = F if (e * O[F].mean(1)).sum() > 0 else F[:, ::-1]; F = F[np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) > 1e-7]
         N = unit(normals(V, F) * (1 - soft) + O * soft); sc = np.linspace(0, 1, rows + 1); us = np.array([[.05, .5, .95, .5][(j // every) % 4] for j in range(m)]); U = uv(tile, np.tile(us, rows + 1), np.repeat(vs[0] + sc * (vs[1] - vs[0]), m)); s.add(V, N, F, U, np.repeat(np.interp(sc, np.linspace(0, 1, len(shade)), shade), m) * np.tile(np.where(np.arange(m) % 2, 1.04, .90), rows + 1), HAIR)
     def shell(s, a0, a1, n, hem, root=None, zig=4., **k):
         """n locks from the crown (or root(turn)) down to hem(turn), side by side"""
         m = 2 * n; n = n if not s.far else n; A = np.linspace(a0, a1, m + 1); A[1:-1] += (s.rng.random(m - 1) - .5) * (a1 - a0) / n * .14; r = s.rng.random(m + 1); b = (A + 180) % 360 - 180; S = [((root(x) if root else (x, 88.)), (x, hem(x) + (-zig * (.6 + .8 * q) if i % 2 else zig * .5))) for i, (x, q) in enumerate(zip(b, r))]; s.strands(S, **k)
-    def drape(s, ap, f, n, hem, e0=50., e1=180., l0=24., zig=8., crown=.62, **k):
+    def drape(s, ap, f, n, hem, e0=50., e1=188., l0=24., zig=8., crown=.62, **k):
         """one half of hair with a parting at turn ap: from the parting to side f, the edge at the face ends at turn e0, the last lock at the back (e1)"""
         m = 2 * n; S = []; r = s.rng.random(m + 1)
         for i in range(m + 1): t = i / m; b = e0 + (e1 - e0) * t ** .92; c = min(1., t / crown); S.append(((ap * (1 - .3 * c), l0 + (88. - l0) * c ** .9), (f * b, hem(b) + (-zig * (.6 + .8 * r[i]) if i % 2 else zig * .5))))

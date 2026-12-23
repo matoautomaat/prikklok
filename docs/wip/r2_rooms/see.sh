@@ -1,0 +1,3 @@
+#!/bin/bash
+# see.sh <sheet.jpg> <cols> <width> "<query>" w h views...
+o=$1; c=$2; wd=$3; shift 3; W=/tmp/claude-0/s/315604982439/scratchpad/r2_rooms; bash $W/cam.sh "$@" 2>&1 | grep -v "^all\|playing\|KHR_par"; shift 3; f=(); for v in "$@"; do f+=("$W/shots/in_${v%%:*}.png"); done; $W/../blend/bin/python $W/sheet.py $W/$o $c $wd "${f[@]}"

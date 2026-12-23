@@ -209,7 +209,7 @@ def bar(p, c, lf):
     for z in np.linspace(z0 + .5, z1 - .4, 5): beam(p, (x0 + .2, top - .14, z), (back, top - .22, z), .10, .16, '#cfae86', skip='Y')                               # rafters
     c.quad((x0 - .44, top - .03, z1), (back + .1, top - .12, z1), (back + .1, top - .12, z0 - .1), (x0 - .44, top - .03, z0 - .1), 'plank', (0, 3.2), (0, .87), '#cdb08c', glow=.26, n=(3, 5))              # the ceiling you see from below
     p.boards((back, z0), (back, z1), .0, top - .1, col=wall, step=.9, glow=.24); p.boards((x0 + .3, z0 + .02), (back + .06, z0 + .02), 0, top - .1, col=wall, step=.9, glow=.24); p.boards((back + .06, z1 - .06), (x0 + .3, z1 - .06), 0, top - .1, col=wall, step=.9, glow=.24)         # inside: golden planks
-    p.boards((x1, z1), (x1, z0), 0, top - .15, col=DARK, step=2.2); p.boards((x1, z0 - .02), (x0 + .02, z0 - .02), 0, top - .1, col='#8d8073', step=1.6)                          # outside
+    p.boards((x1, z1), (x1, z0), 0, top - .15, 'oak', '#b9bfc6', step=2.2); p.boards((x1, z0 - .02), (x0 + .02, z0 - .02), 0, top - .1, 'oak', '#b9bfc6', step=1.6)                          # outside
     p.floor(cx1, z0 + .05, back, z1 - .05, .012, 'oak', '#8d7a68', 1.2)
     # the counter: grey rough planks, a brown board with letters of light, a pale top
     L = cz1 - cz0; m = (cz0 + cz1) / 2; p.boards((cx0, cz0), (cx0, cz1), 0, ch - .05, 'oak', '#b9a996', step=.8, k=.9); p.quad((cx0, ch, cz0), (cx1, ch, cz0), (cx1, 0, cz0), (cx0, 0, cz0), 'oak', (0, .6), (0, .28), '#b9a996'); p.box(((cx0 + cx1) / 2 - .03, ch, m), (cx1 - cx0 + .14, .06, L + .1), 'oak', '#f1d2a4', b=.014)
@@ -236,7 +236,7 @@ def lounge(p, c, lf):
     beam(p, (X, top - .12, z0), (X, top - .12, z1 + .15), .2, .24); beam(p, (X, 1.95, z1 - .2), (X, 2.68, z1 - 1.0), .14, .17); beam(p, (X, 1.95, z0 + .16), (X, 2.68, z0 + .95), .14, .17); beam(p, (X + .16, 1.95, z1 - .02), (X + .95, 2.68, z1 - .02), .14, .17)
     for x in np.linspace(x0 + 1.1, x1 - .5, 5): beam(p, (x, top - .19, z0 + .05), (x, top - .19, z1), .11, .18, '#7b5a45', skip='Y')
     p.boards((x1 - .02, z1), (X, z1), 0, top - .05, col=brown, step=.9, glow=.12); p.boards((x1 - .02, z0), (x1 - .02, z1), 0, top - .05, col=brown, step=.9, glow=.12); p.boards((X, z0 + .05), (x1, z0 + .05), 0, top - .05, col=brown, step=.9, glow=.12)
-    p.boards((x0 + .1, z1 + .06), (x1, z1 + .06), 0, top - .1, col='#7c6a5e', step=2.2); p.boards((x1 + .02, z1 + .06), (x1 + .02, z0), 0, top - .1, col='#7c6a5e', step=2.2)
+    p.boards((x0 + .1, z1 + .06), (x1, z1 + .06), 0, top - .1, 'oak', '#b2b8be', step=2.2); p.boards((x1 + .02, z1 + .06), (x1 + .02, z0), 0, top - .1, 'oak', '#b2b8be', step=2.2)
     c.quad((x0 - .34, top - .02, z1), (x1, top - .08, z1), (x1, top - .08, z0), (x0 - .34, top - .02, z0), 'plank', (0, 6.4), (0, .87), '#7f6250', glow=.12, n=(5, 4))
     c.quad((x0 - .35, top + .04, z0), (x1 + .2, top - .06, z0), (x1 + .2, top - .06, z1 + .3), (x0 - .35, top + .04, z1 + .3), 'plain', col='#6a6f76', n=(4, 3)); c.boards((x0 - .35, z0), (x0 - .35, z1 + .3), top - .14, top + .04, 'oak', '#8d8377', both=True); c.boards((x0 - .35, z1 + .3), (x1 + .2, z1 + .3), top - .16, top + .0, 'oak', '#8d8377', both=True)
     # bamboo behind the sofa, in a planter clad with canes

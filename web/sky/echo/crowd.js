@@ -92,7 +92,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   function settle(P, s, now) { P.at = s; used.set(s.id, P); P.x = s.x; P.z = s.z; P.y = s.y; P.yaw = s.yaw; P.seat = (s.h ?? SEAT_H) + high(P); P.toes = (P.r.kid ? 0.3 : 0.30 + (P.i % 3) * 0.02); P.slide = ((P.i * 7) % 5 - 2) * 0.022; lay(P); P.act = null; if (now) { dine(P, 0); P.snap(); } }
   function lay(P) { // glass and sticks beside the plate, the pot in between
     const s = P.at, y = s.y + TABLE_H + 0.004, p = (r, f, a = 0, ...l) => [s.x + sin(s.yaw) * f - cos(s.yaw) * r, y, s.z + cos(s.yaw) * f + sin(s.yaw) * r, s.yaw + a, ...l]; plateAt(s); const f = s.far, k = P.r.kid ? 0.85 : 1; P.spot = { drink: p(0.205 * k, f + 0.075), tool: p(0.150 * k, f - 0.085 * k, 0.06, PI / 2), bowl: p(-0.175 * k, f + 0.02), pot: p(-0.09, f + 0.215, -0.9) }; P.spot.tool[1] += 0.008;
-    P.tool = P.r.fork ? 'fork' : 'sticks'; P.put(P.r.drink, P.spot.drink); P.put(P.tool, P.spot.tool); P.put('bowl', P.spot.bowl); P.put('teapot', P.spot.pot);
+    P.tool = P.r.fork ? 'fork' : 'sticks'; P.put(P.r.drink, P.spot.drink); P.put(P.tool, P.spot.tool); P.put('bowl', P.spot.bowl); P.put('teapot', P.spot.pot); P.put('bite', null); P.put('tea', null); P.pinch = 1;
   }
   const strip = P => { for (const n of ['sticks', 'fork', 'glass', 'cup', 'juice', 'bowl', 'bite', 'teapot', 'tea']) P.put(n, null); };
   // sitting down: a hand on the table, bend, hips back and down, slide in, settle
@@ -109,7 +109,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
 
   // ---------------------------------------------------------------- at the table: acts. A step: [how long, what (q: seconds, k: 0..1), 'R' = and until that hand is there]; a function alone is done at once
   const start = (P, name, steps, soft = false) => { P.act = name; P.steps = steps; P.sn = 0; P.q = 0; P.soft = soft; };
-  function act(P, dt) { let s = P.steps[P.sn]; while (typeof s === 'function') { s(); s = P.steps[++P.sn]; P.q = 0; } if (!s) return true; P.q += dt * (P.even ? 1 : P.r.tempo); s[1](P.q, min(1, P.q / s[0]), dt); if (P.q >= s[0] && (!s[2] || P.there(s[2], s[3] || 0.02) || P.q > s[0] + 0.7)) { P.sn++; P.q = 0; } return false; }
+  function act(P, dt) { if (!P.steps) return true; let s = P.steps[P.sn]; while (typeof s === 'function') { s(); s = P.steps[++P.sn]; P.q = 0; } if (!s) return true; P.q += dt * (P.even ? 1 : P.r.tempo); s[1](P.q, min(1, P.q / s[0]), dt); if (P.q >= s[0] && (!s[2] || P.there(s[2], s[3] || 0.02) || P.q > s[0] + 0.7)) { P.sn++; P.q = 0; } return false; }
   const TY = P => TABLE_H / P.size, EDGE = P => (P.at.far - 0.195) / P.size; // the table, in his own metres: how high, and where it begins
   const holds = P => (P.has.has(P.tool) && P.things[P.tool].at === 'R' ? P.tool : null);
   function home(P, side) { // where an idle hand lies
@@ -357,7 +357,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
     group: B.group, update, serve, rival, swing() { swung = 0; }, taken: id => used.has(id) || held.has(id), hold(id, on) { if (on) held.add(id); else { held.delete(id); if (dishOf.has(id) && !used.has(id)) jobs.push({ clear: true, id, age: 0 }); } },
     greet() { let n = 0; for (const P of [...all].sort((a, b) => me.close(a) - me.close(b))) if (P.on && !P.busy && n < 7 && me.close(P) < 9) { n++; P.cool = 0; hello(P); } }, get near() { return near; }, folk: () => folk, play() {},
     // for who tests: let a party do something now
-    now: { toast: q => cheers(q), laugh: q => q.who.forEach(P => start(P, 'laugh', laugh(P, 2.2), true)), eat: P => start(P, 'eat', eat(P)), drink: P => start(P, 'drink', drink(P)), tell: P => start(P, 'tell', tell(P), true), wave: P => start(P, 'wave', wave(P, !!P.at)), pour: (P, Q) => start(P, 'pour', pour(P, Q)), leave, open: q => { if (open(q)) q.state = 'coming'; }, bill: q => jobs.unshift({ bill: q, id: q.seats[0], age: 1 }) },
+    now: { toast: q => { q.who.forEach(lay); cheers(q); }, laugh: q => q.who.forEach(P => { lay(P); start(P, 'laugh', laugh(P, 2.2), true); }), eat: P => { lay(P); start(P, 'eat', eat(P)); }, drink: P => { lay(P); start(P, 'drink', drink(P)); }, tell: P => { lay(P); start(P, 'tell', tell(P), true); }, wave: P => { if (P.at) lay(P); start(P, 'wave', wave(P, !!P.at)); }, pour: (P, Q) => { lay(P); start(P, 'pour', pour(P, Q)); }, sit: P => { const id = P.at.id; P.busy = true; P.todo = [standUp(P), during(P, 0.4, () => calm(P)), sitDown(P, id)]; }, leave, open: q => { if (open(q)) q.state = 'coming'; }, bill: q => jobs.unshift({ bill: q, id: q.seats[0], age: 1 }) },
     people: all, parties, servers, cooks, bars, way, bodies: B, dishes: dishOf, jobs, dispose() { steam.g.dispose(); steam.m.dispose(); B.dispose(); },
   };
 }

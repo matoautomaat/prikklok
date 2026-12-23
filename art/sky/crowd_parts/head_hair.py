@@ -65,15 +65,15 @@ def silver(H, p):
 def curls(H, p):
     """short brown curls, close at the sides"""
     r = H.rng; H.shape(moved(SHAPE, top=.002, side=.000, back=-.004) + [(1.290, .102, .14, .112), (1.240, .078, .12, .088), (1.190, .07, .1, .08)]); sides(H, 'back', n=6, rows=3); H.fuzz(-180, 180, 12, lambda b: float(np.interp(abs(b), [0, 40, 62, 80, 120, 180], [19, 13, 4, 2, -2, -6])), rows=4, bump=.007, out=-.002)
-    R = [(-54, 9), (-37, 18), (-19, 21), (-1, 19), (17, 22), (35, 17), (53, 8)] + [(a, 36) for a in (-46, -12, 24, 60)] + [(a, 12) for a in (84, 112, 142, 172, -156, -126, -96, -74)] + [(a, 48) for a in (96, 140, -170, -124, -84)] + [(-30, 66), (50, 68), (150, 68)]
-    for i, (a, l) in enumerate(R): z = .021 + .007 * r.random(); H.curl(H.on(a + r.random() * 6 - 3, l + r.random() * 5 - 2, .004), z, tile='curl' if i % 3 else 'curls', h=.95, turn=r.random() * 3, squash=1. + .3 * r.random(), key=i < 7 or i % 3 == 0)
+    R = [(-56, 7, 22), (-40, 17, 25), (-21, 22, 26), (-1, 20, 27), (18, 23, 26), (37, 17, 25), (54, 7, 23)] + [(a, 40, 30) for a in (-52, -16, 22, 58)] + [(a, 14, 29) for a in (80, 108, 138, 168, -162, -132, -102, -76)] + [(a, 44, 31) for a in (98, 142, -172, -126, -88)] + [(a, 70, 29) for a in (-40, 40, 130, -130)] + [(a, -4, 21) for a in (110, 150, -170, -130)]
+    for i, (a, l, z) in enumerate(R): H.curl(H.on(a + r.random() * 6 - 3, l + r.random() * 5 - 2, .000), (z + 3 * r.random()) / 1000, tile='curl' if i % 3 else 'curls', h=.80, turn=r.random() * 3, squash=1. + .25 * r.random(), key=i < 7 or i % 3 == 0)
 def puffs(H, p):
     """soft waves to the jaw, swept from a side parting, big round curls below"""
     ap = 16.; r = H.rng; H.shape(moved(SHAPE, side=.008, top=.004, back=.008) + [(1.290, .142, .15, .148), (1.240, .134, .13, .136), (1.190, .10, .1, .10)])
-    for f in (1, -1): H.drape(ap, f, 4, lambda b: -30., e0=60., l0=25, zig=2, rows=6, depth=.018, tuck=-.010, mid=.010, wave=(4., .006, 1.2))
+    for f in (1, -1): H.drape(ap, f, 4, lambda b: -37., e0=60., l0=25, zig=2, rows=6, depth=.018, tuck=-.014, mid=.010, wave=(4., .006, 1.2))
     H.inside(76, 284, -14, -40)
     H.wisp(ap, 28, -50, 0, .058, lift=.010, t=.020, belly=.022, seg=5, bend=5, form=(.3, .9, 1., .8, 0.), tile='lock', key=True); H.wisp(ap, 44, -62, -8, .058, lift=.014, t=.020, belly=.020, seg=5, bend=4, form=(.3, .9, 1., .8, 0.), tile='lock', key=True); H.wisp(ap, 28, 56, 2, .046, lift=.012, t=.018, belly=.018, seg=4, form=(.3, .9, 1., 0.), tile='lock', key=True)
-    for i, (a, l, z) in enumerate([(f * a, l, z) for f in (1, -1) for a, l, z in ((66, -30, .024), (60, -40, .017), (82, -20, .026), (92, -40, .029), (116, -28, .028), (124, -46, .027), (152, -38, .031), (76, -4, .022), (104, -8, .024), (140, -16, .026))] + [(180, -30, .030), (178, -48, .026)]): H.curl(H.on(a, l + r.random() * 4, .002), z, tile='curl', h=.9, turn=r.random() * 3, squash=1.12, key=i % 3 == 0)
+    for i, (a, l, z) in enumerate([(f * a, l, z) for f in (1, -1) for a, l, z in ((66, -22, .030), (62, -40, .026), (84, -34, .036), (110, -26, .036), (114, -46, .033), (142, -36, .040), (92, -8, .028), (166, -46, .034))] + [(180, -26, .038)]): H.curl(H.on(a, l + r.random() * 4, -.004), z, tile='curl', h=.72, turn=r.random() * 3, squash=1.12, key=i % 2 == 0)
 def fade(H, p):
     r = H.rng; H.shape(moved(SHAPE, top=.006, side=-.006, back=-.012, front=-.002) + [(1.290, .100, .14, .112), (1.240, .076, .12, .086), (1.190, .07, .1, .08)]); sides(H, 'fade', low=-36., n=6, rows=3, depth=0., out=-.012); H.fuzz(-180, 180, 12, lambda b: float(np.interp(abs(b), [0, 45, 60, 80, 180], [18, 14, 10, 8, 6])), rows=4, bump=.005, out=.001, vs=1.)
     R = [(a, 20 - 6 * (a / 56) ** 2) for a in L(-56, 56, 8)] + [(a, 14) for a in (76, 98, 122, 148, 174, -160, -134, -110, -86)] + [(a, 40) for a in (-36, 10, 50)] + [(a, 50) for a in (104, 156, -146, -92)] + [(0, 66), (120, 72), (-120, 72)]

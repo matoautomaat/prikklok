@@ -71,11 +71,17 @@ export function createResto(X) {
 
   // Big parts: the ball around them is nearly always in the picture, the box around them is not. What you do not see is not drawn and throws no shadow.
   const cone = new THREE.Frustum(), PM = new THREE.Matrix4(), boxes = new Map();
-  const tiles = b => { const l = [], nx = Math.ceil((b.max.x - b.min.x) / 9), nz = Math.ceil((b.max.z - b.min.z) / 9), dx = (b.max.x - b.min.x) / nx, dz = (b.max.z - b.min.z) / nz; for (let i = 0; i < nx; i++) for (let j = 0; j < nz; j++) { const c = b.clone(); c.min.x += dx * i; c.max.x = c.min.x + dx; c.min.z += dz * j; c.max.z = c.min.z + dz; l.push(c); } return l; }; // in squares: a long box is rarely wholly outside
+  function tiles(q) { // in squares of 8 m, each round the triangles that are really there: something long, or here and there, is rarely wholly outside
+    const by = new Map(), at_ = (x, z) => { const i = Math.floor(x / 8) * 4096 + Math.floor(z / 8); let c = by.get(i); if (!c) by.set(i, c = new THREE.Box3()); return c; }, g = q.geometry, p = g.attributes.position; q.updateWorldMatrix(true, false);
+    if (q.isInstancedMesh) { if (!g.boundingBox) g.computeBoundingBox(); const m = new THREE.Matrix4(), b = new THREE.Box3(); for (let i = 0; i < q.count; i++) { q.getMatrixAt(i, m); b.copy(g.boundingBox).applyMatrix4(m.premultiply(q.matrixWorld)); at_((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2).union(b); } }
+    else if (p.array?.length) { const x = g.index?.array, n = x?.length || p.count, v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; for (let i = 0; i + 2 < n; i += 3) { for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, x?.length ? x[i + k] : i + k).applyMatrix4(q.matrixWorld); const c = at_((v[0].x + v[1].x + v[2].x) / 3, (v[0].z + v[1].z + v[2].z) / 3); for (const k of v) c.expandByPoint(k); } }
+    else at_(0, 0).copy(g.boundingBox || (g.computeBoundingBox(), g.boundingBox)).applyMatrix4(q.matrixWorld);
+    return [...by.values()].map(c => c.expandByScalar(1));
+  }
   function look_(cam_) {
-    cone.setFromProjectionMatrix(PM.multiplyMatrices(cam_.projectionMatrix, cam_.matrixWorldInverse));
+    cone.setFromProjectionMatrix(PM.multiplyMatrices(cam_.projectionMatrix, cam_.matrixWorldInverse)); let more = 1; // one new one a picture: that is a few milliseconds
     for (const n of ['house', 'inn', 'kitchen', 'garden']) own[n]?.traverse(q => {
-      if (!q.isMesh || !q.frustumCulled) return; let b = boxes.get(q); if (!b) { const s = q.isInstancedMesh ? q : q.geometry; if (!s.boundingBox) s.computeBoundingBox(); q.updateWorldMatrix(true, false); boxes.set(q, b = tiles(s.boundingBox.clone().applyMatrix4(q.matrixWorld).expandByScalar(1))); }
+      if (!q.isMesh || !q.frustumCulled) return; let b = boxes.get(q); if (!b) { if (more-- <= 0) return; boxes.set(q, b = tiles(q)); }
       const on = b.some(c => cone.intersectsBox(c)), u = q.userData; if (!on && q.layers.mask) { u.mask = q.layers.mask; q.layers.mask = 0; } else if (on && u.mask) { q.layers.mask = u.mask; u.mask = 0; } // mask 0 of somebody else: look.js is still making its paint
     });
   }
