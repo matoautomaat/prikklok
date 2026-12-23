@@ -1,0 +1,141 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { canonicalInput, createTape, decodeTape } from '../../web/sky/combat/profile_codec.js';
+import { MAX_STEPS } from '../../web/sky/combat/rules.js';
+
+const bad = { code: 'bad' };
+const unpack = (text, max) => Array.from(decodeTape(text, max));
+function record(frames) {
+  const tape = createTape();
+  for (const f of frames) tape.push(f);
+  return tape.encode();
+}
+
+test('only canonical controls cross the wire, including a dodge derived from the stick', () => {
+  const noisy = { x: 1, z: -1, move: 0, dodge: true, vx: 42, y: 1e5, hp: 100, result: 'win' };
+  const a = canonicalInput(noisy);
+  assert.equal(record([noisy]), record([{ x: 1, z: -1, dodge: true }]));
+  assert.equal(a.move, Math.atan2(a.x, a.z));
+  assert.ok(Math.abs(Math.hypot(a.x, a.z) - 1) < 1e-12);
+  assert.equal(canonicalInput({ x: .07, move: 1 }).move, undefined);
+  assert.equal(canonicalInput({ x: -.09 }).move, -Math.PI / 2);
+  assert.equal(canonicalInput({ x: -1 }).z, 0);
+  assert.equal(canonicalInput({ z: -1 }).x, 0);
+  assert.equal(canonicalInput({ aim: 2 * Math.PI }).aim, 0);
+  const neutral = canonicalInput();
+  assert.equal(neutral.assist, 1);
+  assert.equal(neutral.aim, undefined);
+  assert.deepEqual(unpack(record([{}, noisy])), [neutral, a]);
+});
+
+test('two minutes of rotating analog movement, aiming and combat fit a single request', t => {
+  const tape = createTape(), frames = [];
+  for (let i = 0; i < 7200; i++) {
+    const yaw = i * .12, strength = .6 + .38 * Math.cos(i * .043);
+    const raw = {
+      x: strength * Math.sin(yaw), z: strength * Math.cos(yaw), aim: -yaw * .73,
+      attack: i % 7 === 0, dodge: i % 68 === 0, up: i % 130 < 33,
+      skill: i % 80 === 0 ? 37 : 0, held: i % 112 < 45 ? 6 : 0, assist: .5, nonlethal: true,
+    };
+    const a = tape.push(raw);
+    assert.ok(Math.hypot(a.x - raw.x, a.z - raw.z) < .005);
+    assert.ok(Math.abs(Math.sin(a.aim - raw.aim)) < .0031 && Math.cos(a.aim - raw.aim) > 0);
+    frames.push(a);
+  }
+  const text = tape.encode(), body = JSON.stringify({ action: 'huntEnd', args: {
+    hunt: 'x'.repeat(60), attempt: 2, tape: text, taps: [12, -43, 0], lantern: 'gold',
+  } });
+  t.diagnostic('7,200 frames, ' + text.length + ' tape characters, ' + body.length + ' request characters');
+  assert.match(text, /^[A-Za-z0-9_-]+$/);
+  assert.ok(text.length < 23000 && body.length < 24000);
+  assert.deepEqual(unpack(JSON.parse(body).args.tape, 7200), frames);
+  assert.equal(record(frames), text);
+});
+
+test('capture retries preserve an unfinished run and partial character byte for byte', () => {
+  const tape = createTape(), frames = [];
+  for (let i = 0; i < 90; i++) {
+    const f = { x: -.8, z: .3, aim: Math.PI - .025, held: 27, nonlethal: true };
+    if (i >= 42) { f.x = .25; f.aim = -Math.PI + .03; f.held = 0; }
+    if (i >= 71) { f.aim = undefined; f.skill = 35; }
+    const a = tape.push(f);
+    frames.push(canonicalInput(f));
+    a.x = f.x = 0; // the caller may reuse either object after this step
+    const text = tape.encode();
+    assert.equal(tape.encode(), text);
+    assert.equal(text, record(frames));
+    assert.deepEqual(unpack(text), frames);
+  }
+});
+
+test('five minutes of repeated directions fit, with strict elapsed and absolute frame caps', t => {
+  const tape = createTape();
+  for (let i = 0; i < MAX_STEPS; i++) {
+    tape.push({ x: i % 480 < 240 ? 1 : -1, attack: i % 14 === 0, dodge: i % 160 === 0,
+      skill: i % 300 === 0 ? 6 : 0, held: i % 300 < 55 ? 6 : 0, escape: i === MAX_STEPS - 1 });
+  }
+  const text = tape.encode();
+  t.diagnostic(MAX_STEPS + ' frames, ' + text.length + ' tape characters');
+  assert.ok(text.length < 23000);
+  assert.throws(() => tape.push({}), bad);
+  assert.throws(() => decodeTape(text, MAX_STEPS - 1).next(), bad);
+  const frames = unpack(text, Infinity);
+  assert.equal(frames.length, MAX_STEPS);
+  assert.equal(frames.at(-1).escape, true);
+  assert.equal(record(frames), text);
+});
+
+test('arbitrary turns, all button combinations and every skill round-trip identically', () => {
+  const frames = Array.from({ length: 4096 }, (_, i) => ({
+    x: Math.sin(i ** 2), z: Math.cos(i * 5), aim: i % 4 ? Math.cos(i / 16) * Math.PI : undefined,
+    attack: !!(i & 1), dodge: !!(i & 2), lock: !!(i & 4), cycle: !!(i & 8),
+    up: !!(i & 16), down: !!(i & 32), escape: !!(i & 64), nonlethal: !!(i & 128),
+    skill: i % 38, held: (i * 13) % 38, assist: (i % 101) / 100,
+  }));
+  const text = record(frames);
+  assert.ok(text.length > 24000); // the service rejoins multiple requests before decoding
+  const replay = unpack(text);
+  assert.deepEqual(replay, frames.map(canonicalInput));
+  assert.equal(record(replay), text);
+});
+
+// Make invalid wire records directly so a matching bug in the writer cannot
+// turn an out-of-range value into an innocuous valid input.
+function wire(count, bits) {
+  const bin = count.toString(2).padStart(18, '0') + bits;
+  return '1' + bin.match(/.{1,6}/g).map(group =>
+    'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_'[parseInt(group.padEnd(6, '0'), 2)]).join('');
+}
+
+test('rejects invalid counts, runs, angles, abilities, assistance, truncation and trailing data', () => {
+  const controls = '1000' + '1' + '00000000';
+  const valid = record([{ x: .3, skill: 4, aim: .23 }, { aim: Math.PI }, {}, {}]);
+  for (let i = 0; i < valid.length; i++) assert.throws(() => unpack(valid.slice(0, i)), bad);
+  for (const text of [
+    null, {}, [], 1, '1'.repeat(240001), '2' + valid.slice(1), valid + 'A', valid.slice(0, -1) + '汉',
+    wire(0, '00000000'), wire(MAX_STEPS + 1, '00001111' + (MAX_STEPS + 1).toString(2)),
+    wire(1, '00000001'), wire(15, '00001111' + '000000000001111'), wire(1, '000000001'),
+    wire(1, '0010' + '101'), wire(1, '0100' + '001'), wire(1, '0010' + '011'),
+    wire(1, controls + '001' + '100110'), wire(1, controls + '010' + '111111'),
+    wire(1, controls + '100' + '1100101'),
+  ]) assert.throws(() => unpack(text), bad);
+  for (const n of [0, -1, NaN, 4.5, '4']) assert.throws(() => unpack(valid, n), bad);
+  const tape = createTape();
+  assert.throws(() => tape.encode(), bad);
+  for (const input of [null, [], { x: Infinity }, { z: 2 }, { aim: NaN }, { attack: 'yes' },
+    { skill: 38 }, { held: -1 }, { skill: 1.5 }, { assist: 1.01 }]) {
+    assert.throws(() => tape.push(input), bad);
+  }
+  tape.push({});
+  assert.equal(tape.encode(), wire(1, '00000000'));
+});
+
+test('a capture prefix has a single encoding for turns, buttons and repeat runs', () => {
+  for (const text of [
+    wire(2, '00000000' + '00000000'), // two neighbouring runs
+    wire(1, '0001' + '0000000'), // unchanged strength
+    wire(1, '0011' + '1111111' + '111' + '0000000001'), // full angle for a one-unit turn
+    wire(1, '10001' + '00000001' + '000'), // attack edge as a full button set
+    wire(1, '10001' + '00000010' + '001' + '000000'), // unchanged skill
+  ]) assert.throws(() => unpack(text), bad);
+});
