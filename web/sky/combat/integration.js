@@ -233,7 +233,7 @@ export function createHunt(context) {
     if (p.dead > 0) { resolve({ how: 'left' }); return; }
     for (const e of F.enemies) {
       let a = prev.get(e.id); if (!a) prev.set(e.id, a = {});
-      a.x = e.x; a.y = e.y; a.z = e.z; a.yaw = e.yaw;
+      a.x = e.x; a.y = e.y; a.z = e.z; a.yaw = e.yaw; a.lift = e.lift || 0;
     }
     duel.step(next); next = null;
     for (const event of F.events) {
@@ -274,7 +274,7 @@ export function createHunt(context) {
     } else if (!F.capturing) {
       for (const e of F.enemies) {
         const B = models.get(e.id) || createBody(e), b = prev.get(e.id) || e;
-        B.place(mix(b.x, e.x, a), mix(b.y, e.y, a) + (e.lift || 0), mix(b.z, e.z, a), b.yaw + turn(e.yaw - b.yaw) * a);
+        B.place(mix(b.x, e.x, a), mix(b.y + (b.lift || 0), e.y + (e.lift || 0), a), mix(b.z, e.z, a), b.yaw + turn(e.yaw - b.yaw) * a);
         B.fade(e.hp <= 0 ? Math.max(0, B.veil - dt * 1.8) : e.id === 'echo' ? .74 : 1);
       }
       camera(dt, L); hud.update(F, events);
@@ -297,7 +297,10 @@ export function createHunt(context) {
   }
   return { meet, move, step, frame, presented, train, challenge, back, get on() { return active; }, get paused() { return preparing || journal.open || !!F?.capturing || ending; },
     get fight() { return F; }, get settings() { return settings; },
-    pose(X, dt) { view.pose(F?.capturing ? null : F, X, dt, options); },
+    pose(X, dt, alpha) {
+      options.alpha = alpha;
+      view.pose(F?.capturing ? null : F, X, dt, options);
+    },
     stop() { if (F?.capturing) parts.befriend?.stop(); resolve?.({ how: 'left' }); },
     dispose() { disposed = true; this.stop(); off(); controller.dispose(); journal.dispose(); hud.dispose(); view.dispose(); },
   };
