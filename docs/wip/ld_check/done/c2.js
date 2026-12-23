@@ -1,0 +1,2 @@
+log(await ev(async () => { const g = __sky; const l = []; const r = await VT.run(30, () => { if (g.scene && !window.SC) { window.SC = 1; } return window.SC && !g.scene; }); l.push(r, BOT.info()); const a = await BOT.go({ x: 3.4, y: 0, z: 25 }, { sec: 40, real: 14000 }); l.push(a, BOT.info()); l.push(await BOT.act()); const s = await VT.run(3); l.push(BOT.info()); return l; })); await shot('castle_task');
+log(await ev(async () => { const g = __sky; const r = await VT.run(40, () => !g.scene); return [r, BOT.info()]; })); await shot('castle_after');
