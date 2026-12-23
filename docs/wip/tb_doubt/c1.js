@@ -1,0 +1,5 @@
+const L = require('./lib.js'), fs = require('fs'), tr = fs.readFileSync(__dirname + '/trainer.js', 'utf8'), st = o => `const [X0, Y0, Z0, YAW] = ${JSON.stringify(o.at)}, MINE = ${JSON.stringify(o.mine)}, THEIRS = ${JSON.stringify(o.theirs)}, SEED = ${o.seed || 3}, F0 = {}, TR = '${o.tr}'; ${tr}`;
+const sample = `const out = []; for (let i = 0; i < 9; i++) { await run(0.034); const a = g.parts.duel.actors[0], e = document.querySelector('.du-life.is-me'), c = g.w.camera; out.push([a.x.toFixed(2), a.y.toFixed(2), a.up.toFixed(2), a.h.toFixed(2), a.kx.toFixed(2), a.kz.toFixed(2), e?.style.transform.slice(12, 34), c.position.x.toFixed(2), c.position.y.toFixed(2)].join(' ')); } return out.join('\\n');`;
+module.exports = [
+  { name: 'c1', start: st({ at: [66, 0.6, 26, 0.9], tr: 'ember.easy', mine: [['vonkel', 1, 16], ['porsela', 1, 16], ['bambas', 1, 15], ['mosso', 1, 14]], theirs: [['theepo', 1, 13], ['vonkel', 1, 14]] }), times: '-1.4,-1.4,-0.8,j3,0.3,j2,j0,j2,0.1', js: [L.press('[data-tray=change]'), '', sample, L.ask] },
+];

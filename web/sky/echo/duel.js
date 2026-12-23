@@ -146,6 +146,10 @@ export function createDuel(o) {
     if ((L0.seeT -= real) < 0 && C?.near) { L0.seeT = 0.3; const m = [x, site.y + 1, z], c = clear(C, m[0], m[1], m[2], x - sy * cp * d, y + sp * d, z - cy * cp * d); L0.see = c; } L0.near += (clamp(L0.see ?? 1, 0.55, 1) - L0.near) * e(3);
     bumpV += (-bump * 420 - bumpV * 30) * real; bump += bumpV * real; if (!(Math.abs(bump) < 0.5)) bump = bumpV = 0;
     V.x = x + now.x * now.k; V.y = y + now.y * now.k + bump; V.z = z + now.z * now.k; V.yaw = yaw; V.pitch = pitch; V.dist = Math.max(2.6, d * now.zoom * L0.near); V.fov = fov;
+    if (tall && now.k > 0.01 && now.k < 0.6) { // leaning to one of them never pushes the other out of an upright picture (a close look at the lantern may)
+      const lat = a => -cy * (a.hx - V.x) + sy * (a.hz - V.z), room = a => 0.74 * th * Math.max(1, V.dist + sy * cp * (a.hx - V.x) + cy * cp * (a.hz - V.z)) - a.r; let s1 = 0; const last = s === B || s?.side ? B : A; for (const a of last === A ? [B, A] : [A, B]) if (a && !a.hid) s1 = clamp(s1, lat(a) - room(a), lat(a) + room(a)); // who it is about counts most
+      V.x -= cy * s1; V.z += sy * s1;
+    }
     const top = hill(V.x - sy * Math.cos(V.pitch) * V.dist, V.y + Math.sin(V.pitch) * V.dist, V.z - cy * Math.cos(V.pitch) * V.dist), up = top > -1e8 ? Math.asin(clamp((top + 0.6 - V.y) / V.dist, -1, 0.95)) - pitch : 0; L0.lift += (Math.max(0, up) - L0.lift) * e(up > L0.lift ? 8 : 1); V.pitch += L0.lift; // never under the grass
     if (view?.orbit) view.orbit(V, real, L0.first ? 60 : 9); else { const k = w.camera; k.position.set(V.x - sy * Math.cos(V.pitch) * V.dist, V.y + Math.sin(V.pitch) * V.dist, V.z - cy * Math.cos(V.pitch) * V.dist); k.lookAt(V.x, V.y, V.z); } L0.first = false;
   }
