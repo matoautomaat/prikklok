@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createBeasts } from '../../web/sky/echo/beasts.js';
+import { makeCourse } from '../../web/sky/places/isles.js';
 import { createCamera } from '../../web/sky/camera.js';
 import { createDuel } from '../../web/sky/echo/duel.js';
 import { MOVES } from '../../web/sky/echo/rules/moves.js';
@@ -36,3 +37,10 @@ test('double speed is about twice as quick, and it can be changed halfway', asyn
 });
 
 test('every ability has a picture of its own', async () => { const w = world(), d = make(w), has = new Set([...d.fx.names]); const miss = Object.values(MOVES).filter(m => !has.has(m.id) && !SPECIES.some(s => s.ability === m.id)).map(m => m.id); assert.deepEqual(miss, [], 'only the general picture: ' + miss); d.dispose(); });
+
+test('beside the sleeping stone creature: its head is never between you and the fight', async () => {
+  const C = makeCourse({}), q = C.wonders.find(o => o.kind === 'sleeper'), h = [q.x + 7 * Math.sin(q.yaw), q.z + 7 * Math.cos(q.yaw)]; let worst = 9;
+  for (const [x, z, x1, z1] of [[-11.1, 26, -14.5, 27.5], [-14.5, 27.5, -11, 26], [-13, 31, -15, 28], [-20, 31, -17, 31], [-12, 24, -13, 27]]) { const w = world(), me = { x: x1, y: 0, z: z1, vx: 0, vy: 0, vz: 0, yaw: 0 }, d = make(w, { C, p: me }); d.play({ seed: 3, mine: [mine], theirs: [foe], foe: { x, y: 0, z } }); let s = 0; for (let i = 0; i < 160 && d.phase !== 'ask'; i++) { s += 1 / 30; d.update(1 / 30, s); await new Promise(r => setTimeout(r, 1)); }
+    for (let i = 0; i < 40; i++) d.update(1 / 30, s += 1 / 30); const c = w.camera.position, S = d.site; fine(w); for (const e of [-0.5, 0, 0.5]) { const tx = S.x + S.ux * S.gap * e, tz = S.z + S.uz * S.gap * e, u = Math.max(0, Math.min(1, ((h[0] - c.x) * (tx - c.x) + (h[1] - c.z) * (tz - c.z)) / ((tx - c.x) ** 2 + (tz - c.z) ** 2))); worst = Math.min(worst, Math.hypot(h[0] - c.x - (tx - c.x) * u, h[1] - c.z - (tz - c.z) * u)); } d.stop(); d.dispose(); }
+  assert.ok(worst > 1.3, 'only ' + worst.toFixed(1) + ' m beside its head');
+});
