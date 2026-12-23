@@ -53,7 +53,7 @@ test('long calm stretches, and places that are worth the walk', () => {
   const mine = C.homes.filter(h => both.keys.includes(h.area)); for (const h of mine) assert.ok(!mine.some(o => o !== h && flat(o, h) < 5.5), `${h.id} stands on another home`);
 });
 test('the mountains hide the hamlet until you are in the pass', () => {
-  const { C } = both, W = C.solids.find(s => s.wide), H = [[-219, -106], [-203, -110], [-226, -91], [-209, -118], [-200, -92]].map(([x, z]) => [x, W.top(x, z) + 3.4, z]), road = C.trails.find(t => t.from === 'woods' && t.to === 'vale').pts, seen = []; const sees = (x, y, z, [a, b, c]) => { for (let k = 0.02; k < 0.97; k += 0.01) { const u = x + (a - x) * k, w = z + (c - z) * k; if (W.sd(u, w) < 0 && W.top(u, w) > y + (b - y) * k) return false; } return true; };
+  const { C } = both, W = C.solids.find(s => s.wide), H = [[-215.4, -107.4], [-203, -110], [-222, -119], [-209, -118], [-200, -92]].map(([x, z]) => [x, W.top(x, z) + 3.4, z]), road = C.trails.find(t => t.from === 'woods' && t.to === 'vale').pts, seen = []; const sees = (x, y, z, [a, b, c]) => { for (let k = 0.02; k < 0.97; k += 0.01) { const u = x + (a - x) * k, w = z + (c - z) * k; if (W.sd(u, w) < 0 && W.top(u, w) > y + (b - y) * k) return false; } return true; };
   road.forEach(([x, y, z], i) => { const n = H.filter(h => sees(x, y + 2.6, z, h)).length; if (n) seen.push([+x.toFixed(0), +z.toFixed(0), n]); }); say('  the hamlet is seen from', JSON.stringify(seen)); assert.ok(seen.length, 'you never see it'); for (const [x, z] of seen) assert.ok(z < -44, `seen from ${x}, ${z}`);
 });
 for (const { name, C } of worlds) test(`${name}: the great turtle swims round it`, () => {

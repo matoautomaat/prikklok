@@ -22,7 +22,7 @@ const HILLS = {
   south: [[-174, 122, 30, 4.4], [-150, 104, 20, 1.8], [-126, 103, 26, 3], [-104, 134, 20, 1.6], [-144, 150, 28, 3.6], [-164, 160, 22, 2], [-84, 138, 26, 3], [-68, 124, 16, 2], [-118, 176, 24, 2.8], [-198, 146, 18, 2.2],
     [-20, 202, 40, -1.3], [40, 198, 40, -1.5], [94, 158, 30, -0.9], [-32, 164, 15, 1.7], [48, 166, 17, 2.1], [72, 156, 14, 1.8], [-62, 158, 16, 1.4], [-64, 190, 16, 1.2]],
   west: [[-160, 20, 24, 3.4], [-206, 30, 20, 2.6], [-148, -28, 20, 2], [-186, -20, 18, 3], [-138, 60, 17, 2.4], [-178, 62, 18, 1.8], [-148, 34, 12, 1.4], [-206, 52, 14, 1.8], [-134, -2, 14, 1.3],
-    [-138, -112, 38, 14], [-138, -113, 19, 13], [-102, -128, 26, 10], [-101, -130, 13, 8], [-164, -88, 26, 10], [-183, -79, 18, 9], [-120, -84, 22, 7], [-158, -142, 24, 8], [-176, -122, 20, 7], [-221, -70, 15, 9], [-190, -76, 15, 9], [-201, -83, 12, 10], [-212, -64, 10, 9], [-233, -108, 14, 4], [-216, -136, 14, 5], [-190, -62, 12, 2.4]],
+    [-138, -112, 38, 14], [-138, -113, 19, 13], [-102, -128, 26, 10], [-101, -130, 13, 8], [-164, -88, 26, 10], [-183, -79, 18, 9], [-120, -84, 22, 7], [-158, -142, 24, 8], [-176, -122, 20, 7], [-221, -70, 15, 9], [-190, -76, 15, 9], [-201, -83, 12, 10], [-206, -80, 9, 5], [-212, -64, 10, 9], [-233, -108, 14, 4], [-216, -136, 14, 5], [-190, -62, 12, 2.4]],
 };
 // places that are level: [x, z, height, r, soft]
 const LEVEL = {
@@ -41,7 +41,7 @@ const ROADS = {
   west: {
     river: { w: 3, steep: 0.2, pts: [[-94, 12], [-101, 11], [-107, 10]] },
     forest: { w: 3, steep: 0.22, pts: [[-125, 10], [-132, 20], [-135, 36], [-147, 48], [-165, 50], [-183, 48], [-196, 38], [-198, 22], [-191, 8], [-180, -2], [-172, -13], [-173, -27], [-182, -37], [-194, -42], [-201, -48.6]] },
-    pass: { w: 3, steep: 0.34, pts: [[-201, -59.4], [-198.5, -66], [-203, -72], [-212, -76], [-216, -83], [-212, -90], [-212, -97]] },
+    pass: { w: 3, steep: 0.34, soft: 4, pts: [[-201, -59.4], [-198.5, -66], [-203, -72], [-212, -76], [-216, -83], [-212, -90], [-212, -97]] },
     climb: { w: 2.4, steep: 0.5, pts: [[-212, -97], [-202, -102], [-192, -111], [-180, -122], [-166, -128], [-152, -128], [-140, -133], [-124, -128], [-116, -114], [-123, -101], [-138, -98], [-152, -104]] },
     short: { w: 1.8, steep: 0.3, pts: [[-125, 10], [-132, -4], [-138, -20], [-140, -34], [-154, -42], [-172, -48], [-188, -46], [-201, -48.6]] },
     slide: { w: 1.8, steep: 0.6, pts: [[-152, -104], [-150, -86], [-145, -66], [-142, -48], [-140, -34]] },
@@ -71,12 +71,12 @@ export function addWide(K, H, { south, west }) {
   // a road lies as the land lies, only softer: nowhere steeper than it may be
   const lines = {}, all = Object.assign({}, ...sides.map(k => ROADS[k]), south && west ? ROADS.both : {}), done = [];
   for (const key in all) {
-    const { pts, w, steep } = all[key], l = round(pts), n = l.length, y = l.map(([x, z]) => bump(x, z)), far = [0]; for (let i = 1; i < n; i++) far.push(far[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]));
+    const { pts, w, steep, soft = steep > 0.4 ? 3.5 : 6 } = all[key], l = round(pts), n = l.length, y = l.map(([x, z]) => bump(x, z)), far = [0]; for (let i = 1; i < n; i++) far.push(far[i - 1] + Math.hypot(l[i][0] - l[i - 1][0], l[i][1] - l[i - 1][1]));
     for (const e of [0, n - 1]) for (const o of done) { let d = 1.5; for (const q of o) { const m = Math.hypot(q[0] - l[e][0], q[1] - l[e][1]); if (m < d) { d = m; y[e] = q[2]; } } } // where it leaves another road it is as high as that one
     const a = y[0], b = y[n - 1], up = Math.max(steep, Math.abs(b - a) / far[n - 1] * 1.05), low = y.map((v, i) => Math.min(...y.map((q, j) => q + up * Math.abs(far[i] - far[j])))), high = y.map((v, i) => Math.max(...y.map((q, j) => q - up * Math.abs(far[i] - far[j])))), v = y.map((q, i) => (low[i] + high[i]) / 2);
     for (let t = 0; t < 6; t++) for (let i = 1; i < n - 1; i++) v[i] = (v[i - 1] + 2 * v[i] + v[i + 1]) / 4;
     const ends = (i, e, to) => { const d = Math.abs(far[i] - far[e]); return Math.max(to - up * d, Math.min(to + up * d, v[i])); }; for (let i = 0; i < n; i++) { v[i] = ends(i, 0, a); v[i] = ends(i, n - 1, b); }
-    done.push(lines[key] = l.map((q, i) => [q[0], q[1], v[i]])); ways.push({ pts: lines[key], r: w / 2 + 0.4, soft: steep > 0.4 ? 3.5 : 6 });
+    done.push(lines[key] = l.map((q, i) => [q[0], q[1], v[i]])); ways.push({ pts: lines[key], r: w / 2 + 0.4, soft });
   }
   if (west) { ways.push({ pts: round(RIVER, 5).map(q => [...q, -1.15]), r: 2.6, soft: 5.4 }, { pts: round(STREAM, 4).map(q => [...q, 0.05]), r: 1.4, soft: 3.2 }); }
   if (west) ways.push({ pts: [[-85, 12, -2.55], [-93.6, 12, -0.74]], r: 2.6, soft: 2 }); // the bank goes down under the bridge from the grove
@@ -165,13 +165,13 @@ export function addWide(K, H, { south, west }) {
 // the hamlet behind the ridge: three houses with jade roofs, a pavilion, a mill, a pond and lights between them
 function hamlet(K, H) {
   const { top, thing, body, block, tree, grow, bamboo } = H, at = (x, z, yaw) => (a, b) => [x + a * Math.cos(yaw) + b * Math.sin(yaw), z - a * Math.sin(yaw) + b * Math.cos(yaw)];
-  { const x = -219, z = -106, y = top(x, z), k = 1.15; thing('pavilion', x, z, 0, k); block(x, y + 0.46, z, 3.45, 3.45, 0.46); for (const a of [-1, 1]) for (const b of [-1, 1]) body(x + a * 2.7, y + 4, z + b * 2.7, 0.24, 3.6); }
-  for (const [x, z, yaw] of [[-203, -110, -0.5], [-226, -91, 1.35], [-209, -118, 0.1]]) house(x, z, yaw);
+  { const x = -215.4, z = -107.4, y = top(x, z), k = 1.15; thing('pavilion', x, z, 0, k); block(x, y + 0.46, z, 3.45, 3.45, 0.46); for (const a of [-1, 1]) for (const b of [-1, 1]) body(x + a * 2.7, y + 4, z + b * 2.7, 0.24, 3.6); }
+  for (const [x, z, yaw] of [[-203, -110, -0.5], [-222, -119, 0.5], [-209, -118, 0.1]]) house(x, z, yaw);
   function house(x, z, yaw) { const y = top(x, z), q = at(x, z, yaw), k = 1.2, put = (name, a, b, r, s, up) => { const [u, v] = q(a, b); H.decor(name, u, up, v, yaw + r, s, { free: true }); };
     for (const s of [-1, 1]) { put('door', s * 1.8, 1.9, 0, k, y); put('door', s * 1.8, -1.9, 0, k, y); put('door', s * 3.6, 0, Math.PI / 2, k, y); } put('roof', 0, 0, 0, 1.42, y + 3.75); put('roof', 0, 0, 0, 0.8, y + 4.6); put('lantern_string', 0, 2.5, 0, 1, y + 3);
     K.box(x, y + 3.75, z, 4.2, 2.8, { look: 'none', h: 0.7, yaw, turns: true }); K.box(x, y + 3.2, z, 3.7, 2, { look: 'none', h: 3.4, yaw, turns: true }); }
-  thing('t_mill', -200, -92, -0.9, 1.5); body(-200, top(-200, -92) + 3.9, -92, 1.7, 3.9); thing('t_koi', -208, -101, 0, 1); body(-208, top(-208, -101) + 0.34, -101, 1.75, 0.34); thing('t_lanterntree', -214, -112, 0.4, 1.3); body(-214, top(-214, -112) + 2.6, -112, 0.45, 2.6);
-  tree('tree_maple', -231, -112, 1.7); tree('tree_gold', -197, -103, 1.6); tree('tree_maple', -219, -84, 1.5); for (const [x, z] of [[-227, -118], [-225, -120], [-229, -120]]) bamboo(x, z); grow('flowers', [[-205, -100, 1.2], [-215, -93, 1.2], [-222, -98, 1.1], [-211, -112, 1.1]]);
+  thing('t_mill', -200, -92, -0.9, 1.5); body(-200, top(-200, -92) + 3.9, -92, 1.7, 3.9); thing('t_koi', -208, -101, 0, 1); body(-208, top(-208, -101) + 0.34, -101, 1.75, 0.34); thing('t_lanterntree', -222, -110, 0.4, 1.3); body(-222, top(-222, -110) + 2.6, -110, 0.45, 2.6);
+  tree('tree_maple', -226, -106.6, 1.7); tree('tree_gold', -197, -103, 1.6); tree('tree_maple', -219, -84, 1.5); for (const [x, z] of [[-229, -112], [-230, -109], [-228, -115]]) bamboo(x, z); grow('flowers', [[-205, -100, 1.2], [-215, -93, 1.2], [-222, -98, 1.1], [-209, -112, 1.1]]);
 }
 
 // the great turtle swims round all of it: at least 20 m from the coast
