@@ -1,0 +1,1 @@
+await p.goto('http://127.0.0.1:8655/sky/play.html?lang=nl&tier=medium&me=new2&film=0&weather=clear&hour=0.42'); await p.waitForFunction(() => window.__sky && /play|film|turn/.test(window.__sky.state), null, { timeout: 50000 }); await p.waitForFunction(() => window.__sky.G.full, null, { timeout: 35000 }).catch(() => log('not full'));
