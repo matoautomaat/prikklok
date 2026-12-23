@@ -303,6 +303,7 @@ export const KEYS = Object.keys(S);
 export function texts(lang) {
   const i = Math.max(0, LANGS.indexOf(String(lang || '').slice(0, 2)));
   const t = (k, o) => { let s = S[k] ? S[k][i] : k; if (o) for (const q in o) s = s.replace('{' + q + '}', o[q]); return s; };
+  t.add = o => { for (const k in o || {}) S[k] = o[k]; }; // the words of a land (C.texts), as [Dutch, Chinese]
   t.has = k => !!S[k]; t.lang = LANGS[i];
   t.of = p => (Array.isArray(p) ? p[i] ?? p[0] : p ?? ''); // a [Dutch, Chinese] pair out of the rules or the world
   return t;

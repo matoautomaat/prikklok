@@ -1,0 +1,136 @@
+// WOLKENTUIN, the lands: what lives in the sky castle. The knight at the gate gives you the task; the doors on the floors open when you have
+// beaten who stands before them; the old suits of armour walk only while you do not look at them; the dragon lies before the tower; the princess
+// calls, lets down her braid when the dragon has given in, and up there she tells you how it really was. main.js calls this as echo/resto.js.
+//   const L = createCastle(X)   near, busy, view, update(dt, real), hands(r), pose(at, X), stop(), first(at), where(name), dispose()
+// What you did is kept in save.told: cs.task, cs.r1..5 (resting places), cs.g1, cs.g2 (doors), cs.dragon, cs.done, cs.friend (she may visit the camp).
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { createFolk } from './folk.js';
+
+const { sin, cos, abs, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
+const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, w) => a + (b - a) * (1 - Math.exp(-w * dt));
+const wrap = a => { a = (a + PI) % TAU; return a < 0 ? a + PI : a - PI; };
+export const CLIMB = 2.3, WAKE = 3.4, WALK = 1.5; // the braid, m/s; how near a suit of armour wakes; how fast it goes
+
+export function createCastle(X) {
+  const { C, w, cam, p, t, save, ui, lens } = X, Q = C.plan, { F0, F1, F2, F3 } = Q, told = k => save.told('cs.' + k), tell = k => save.tell('cs.' + k), camera = w.camera, V = new THREE.Vector3(), layer = ui.layer('cs-layer'), gone = { v: false };
+  const nap = s => new Promise(r => naps.push([s, r])), naps = []; C.late(); // seconds of the game, so a film stands still when the game does
+  const play = (n, o) => { if (X.sound) X.sound.play(n, o); else X.audio?.play?.(n, o); };
+  let F = null, near = null, busy = '', real = 0, view = null, film = null, room = 0;
+
+  // ------------------------------------------------------------ small text balloons
+  const talks = []; const css = document.createElement('style'); css.textContent = '.cs-b{position:absolute;left:0;top:0;max-width:min(62vw,300px);padding:8px 14px 9px;border-radius:18px;background:rgba(255,252,243,.95);color:#3b3344;font:500 16px/1.35 var(--serif,serif);text-align:center;box-shadow:0 3px 14px rgba(40,40,80,.22);opacity:0;transition:opacity .25s;will-change:transform;white-space:pre-line}.cs-b.is-on{opacity:1}.cs-b::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;margin-left:-7px;background:inherit;transform:rotate(45deg);border-radius:3px}.cs-b.is-far{font-size:19px;color:#b3365c}'; document.head.append(css);
+  function say(who, key, sec = 3, o = {}) { hush(who); const e = document.createElement('div'); e.className = 'cs-b' + (o.far ? ' is-far' : ''); e.textContent = o.text || t(key); layer.append(e); const b = { who, e, T: sec, far: o.far }; talks.push(b); return nap(sec); }
+  function hush(who) { for (const b of talks) if (!who || b.who === who) b.T = min(b.T, 0); }
+  function balloons(dt) { const W = innerWidth, H = innerHeight; for (let i = talks.length - 1; i >= 0; i--) { const b = talks[i]; b.T -= dt; if (b.T < -0.3) { b.e.remove(); talks.splice(i, 1); continue; } const q = b.who.at ? b.who.at('head') : b.who; V.set(q.x, q.y + 0.25, q.z).project(camera); const on = b.T > 0 && V.z < 1; b.e.classList.toggle('is-on', on); if (V.z >= 1) continue; const hw = b.e.offsetWidth / 2 + 8; b.e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, hw, W - hw).toFixed(1)}px,${clamp((1 - V.y) / 2 * H - 14, b.e.offsetHeight + 60, H - 190).toFixed(1)}px) translate(-50%,-100%)`; } }
+
+  // ------------------------------------------------------------ who is there
+  const A = {}, armour = [], guards = []; // figures by name
+  const doors = { g1: { x0: 9.5, x1: 12.1, z0: -25.8, z1: -25.4, y: F0 }, g2: { x0: -8.2, x1: -7.8, z0: -32.3, z1: -29.7, y: F1 } };
+  const shut = k => { const d = doors[k]; if (d.s || told(k)) return; d.s = C.more({ kind: 'box', look: 'none', wall: true, x: (d.x0 + d.x1) / 2, z: (d.z0 + d.z1) / 2, hx: (d.x1 - d.x0) / 2, hz: (d.z1 - d.z0) / 2, y: d.y + 3.2, h: 3.2 }); }, open = k => { const d = doors[k]; d.s?.away(); d.s = null; d.up = 0; };
+  function gates() { // the iron gates before the stairs: drawn here, because they go up
+    for (const k in doors) { const d = doors[k], g = new THREE.Group(), long = max(d.x1 - d.x0, d.z1 - d.z0), side = d.x1 - d.x0 > d.z1 - d.z0, parts = X.pieces.has('ck_grid') ? X.pieces.parts('ck_grid') : [{ geometry: new THREE.BoxGeometry(1, 3.1, 0.12).translate(0, 1.55, 0), material: w.look.toon({ kind: 'metal', color: '#7C8796' }) }]; for (const q of parts) { const m = new THREE.Mesh(q.geometry, q.material); m.castShadow = true; if (!X.pieces.has('ck_grid')) m.scale.x = long; g.add(m); } g.position.set((d.x0 + d.x1) / 2, d.y, (d.z0 + d.z1) / 2); g.rotation.y = side ? 0 : PI / 2; w.scene.add(g); d.g = g; d.k = told(k) ? 1 : 0; }
+  }
+  async function people() {
+    F = await createFolk({ w, look: w.look }); if (gone.v) return F.dispose(); const K = Q.knight; A.knight = F.make('knight', { variant: 0 }); A.knight.set(K.x, K.y, K.z, K.yaw); A.princess = F.make('princess'); A.dragon = F.make('dragon');
+    A.villagers = [[-9, 43, 1.2], [10.5, 39, -2], [-2.6, 49, 0.4]].map(([x, z, yaw], i) => { const a = F.make('visitor', { variant: i }); a.set(x, C.solids[0].top(x, z), z, yaw); return a; });
+    C.guards.forEach((g, i) => { if (g.id === 'cs_dragon') return; const a = F.make('knight', { variant: i + 1 }); a.set(g.x, g.y, g.z, g.yaw); guards.push({ g, a, key: i ? 'g2' : 'g1' }); });
+    for (const [x, y, z, yaw] of Q.armour) { const a = F.make('armour'); a.set(x, y, z, yaw); a.play('stand'); armour.push({ a, x, y, z, yaw, hx: x, hz: z, home: yaw, state: 'stand', t: 0 }); }
+    A.braid = F.braid({ x: Q.braid.x, y: Q.braid.y, z: Q.braid.z - 0.35, length: Q.braid.y - F2 - 0.5, out: [0, 0, 1] }); homes();
+  }
+  const D = { x: 0, y: F2, z: -33.5, yaw: 0 }; let drop = 0; // how far the braid is down
+  function homes() { // everybody where the story has them
+    A.dragon.set(D.x, D.y, D.z, D.yaw).play(told('dragon') ? 'sleep' : 'idle'); if (told('done')) A.princess.set(1.6, F3, Q.PT.z + 0.6, 0.6).play('idle'); else A.princess.set(0, F3, Q.PT.z + 3.45, 0).play('idle'); drop = told('dragon') ? 1 : 0; A.braid.down(drop);
+  }
+
+  // ------------------------------------------------------------ the suits of armour: they only walk while you do not see them
+  const sees = (x, y, z) => { V.set(x, y + 1, z).project(camera); return V.z < 1 && abs(V.x) < 1.02 && abs(V.y) < 1.1; };
+  function suits(dt, at) {
+    for (const s of armour) {
+      s.t += dt; const dx = at.x - s.x, dz = at.z - s.z, d = hypot(dx, dz), level = abs(at.y - s.y) < 1.6;
+      if (s.state === 'stand') { if (level && d < WAKE && !busy && !film) { s.state = 'wake'; s.t = 0; s.a.play('wake'); play('armour_shake', { at: [s.x, s.y, s.z] }); } }
+      else if (s.state === 'wake') { if (s.t > 0.9) { s.state = 'walk'; s.t = 0; } }
+      else if (s.state === 'walk') {
+        const seen = sees(s.x, s.y, s.z); if (seen !== s.seen) { s.seen = seen; s.a.play(seen ? 'stand' : 'walk'); }
+        if (!seen && level && d < 9) { const v = min(WALK * dt, max(0, d - 0.7)), nx = s.x + dx / d * v, nz = s.z + dz / d * v; if (free(nx, s.y, nz)) { s.x = nx; s.z = nz; } s.yaw = atan2(dx, dz); }
+        if (level && d < 1.05 && s.t > 1) { s.state = 'heap'; s.t = 0; s.a.play('fall', { once: true }); say(s.a, 'cs.boo', 1.4); play('armour_fall', { at: [s.x, s.y, s.z] }); w.fx.burst?.('dust', s.x, s.y + 0.4, s.z); p.vx += dx / d * 4; p.vz += dz / d * 4; X.input.tick?.(20); }
+        else if (!level || s.t > 26) { s.state = 'back'; s.t = 0; }
+      } else if (s.state === 'heap') { s.a.fade(1 - clamp((s.t - 1.2) / 0.8)); if (s.t > 14) { s.state = 'back'; s.t = 0; } }
+      else if (s.t > 2 && !(level && d < 8) && !sees(s.hx, s.y, s.hz)) { Object.assign(s, { state: 'stand', x: s.hx, z: s.hz, yaw: s.home, seen: null }); s.a.fade(1); s.a.play('stand'); }
+      s.a.set(s.x, s.y, s.z, s.yaw);
+    }
+  }
+  const free = (x, y, z) => { for (const q of C.near(x, z)) { if (q.gone || q.kind === 'land' || q.y < y + 0.3 || q.y - q.h > y + 1.6) continue; const d = q.kind === 'cyl' ? hypot(x - q.x, z - q.z) - q.r : max(abs(x - q.x) - q.hx, abs(z - q.z) - q.hz); if (d < 0.4) return false; } return true; };
+
+  // ------------------------------------------------------------ the film: a list of [seconds, from, to]; from and to: { e: [x, y, z], l: [x, y, z] }
+  const E = new THREE.Vector3(), L_ = new THREE.Vector3();
+  function shot(sec, a, b = a) { film = { t: 0, sec, a, b }; return nap(sec); }
+  function shoot(dt) { if (!film) return; film.t += dt; const k = ease(film.t / film.sec), { a, b } = film; E.set(...a.e.map((v, i) => mix(v, b.e[i], k))); L_.set(...a.l.map((v, i) => mix(v, b.l[i], k))); camera.position.copy(E); camera.fov = mix(a.f || 46, b.f || a.f || 46, k) * (camera.aspect < 0.85 ? 1.25 : 1); camera.updateProjectionMatrix(); camera.lookAt(L_); }
+
+  // ------------------------------------------------------------ the story
+  const scene = (f, sec) => X.show(async () => { try { return await f(); } finally { film = null; hush(); } }, sec);
+  const face = (a, yaw) => { a.yaw_ = yaw; };
+  const task = () => scene(async () => {
+    const k = A.knight, K = Q.knight; k.play('wave', { once: true }); shot(3.2, { e: [K.x + 3.4, 2.1, K.z + 5.6], l: [K.x, 1.4, K.z] }, { e: [K.x + 2.8, 1.8, K.z + 4.6], l: [K.x, 1.4, K.z] }); await say(k, 'cs.k1', 3.2);
+    shot(4.4, { e: [6, 3, 34], l: [0, 48, -30], f: 52 }, { e: [4, 6, 27], l: [0, 74, -40], f: 34 }); await nap(0.8); play('princess_call'); await say(A.princess, 'cs.help', 2.8, { far: true }); await nap(0.8);
+    k.play('talk'); shot(6.4, { e: [K.x + 2.8, 1.8, K.z + 4.6], l: [K.x, 1.4, K.z] }); await say(k, 'cs.k2', 3.1); await say(k, 'cs.k3', 3.2); k.play('idle'); tell('task');
+  }, 40).then(() => ui.say(t('cs.go'), { icon: 'grow', ms: 4200 }));
+  // a fight before a door. Who loses a few times gets an easier one: nobody stays outside for ever
+  const lost = {}; async function fight(o) {
+    const { g, a, key } = o, n = lost[key] || 0, r = await X.duel({ ...g, team: g.team.slice(0, max(1, g.team.length - (n > 1 ? 1 : 0))).map(([s, l]) => [s, max(3, l - n * 2)]) }); if (gone.v) return false; if (!r?.won) { lost[key] = n + 1; say(a, 'cs.lost', 3); return false; } tell(key); if (doors[key]) { open(key); play('gate_open'); say(a, 'cs.' + key + 'b', 3.4); } return true;
+  }
+  const dragon = async () => {
+    await scene(async () => { A.dragon.play('roar', { once: true }); play('dragon_roar'); shot(3, { e: [6, F2 + 2, -23], l: [0, F2 + 1.6, D.z] }, { e: [3.4, F2 + 1.4, -26], l: [0, F2 + 2, D.z] }); await say(A.dragon, 'cs.d1', 3); }, 20);
+    if (!await fight({ g: C.guards[2], a: A.dragon, key: 'dragon' })) return; await braidFilm();
+  };
+  const braidFilm = () => scene(async () => {
+    A.dragon.play('bow', { once: true, then: () => A.dragon.play('sleep') }); shot(3.2, { e: [4.6, F2 + 1.6, -25], l: [0, F2 + 1.1, D.z] }, { e: [4, F2 + 1.4, -26], l: [0, F2 + 0.8, D.z] }); await say(A.dragon, 'cs.d2', 3.2);
+    shot(3.6, { e: [2.4, F2 + 1.4, -29], l: [0, F2 + 5, -40] }, { e: [3.4, F3 + 1.2, -30.5], l: [0, F3 + 1.4, -38] }); await nap(0.9); A.princess.play('lean'); await say(A.princess, 'cs.p1', 2.7);
+    const b = Q.braid; shot(3.6, { e: [3.6, F3 + 0.6, -31], l: [0, F3 + 0.4, -38] }, { e: [6.6, F2 + 5, -26], l: [0, F2 + 6, -38], f: 56 }); play('braid_drop'); for (let k = 0; k < 1; k += 0.02) { drop = ease(k) + 0.05 * sin(k * 9) * (1 - k); A.braid.down(clamp(drop, 0, 1.03)); await nap(0.05); } drop = 1; A.braid.down(1); w.fx.burst?.('petals', b.x, F2 + 1, b.z); await nap(1);
+  }, 40).then(() => ui.say(t('cs.climb'), { icon: 'grow', ms: 4200 }));
+  const twist = () => scene(async () => {
+    const P = A.princess, z = Q.PT.z; set(0.9, F3, z + 1.6, PI * 1.15); P.set(-1, F3, z + 0.2, 0.9); P.play('wave', { once: true }); const a = { e: [3.4, F3 + 1.9, z + 5.2], l: [-0.2, F3 + 1.25, z + 0.8] }, b = { e: [-3.6, F3 + 2.2, z + 4.8], l: [0, F3 + 1.3, z + 0.8] };
+    shot(6.4, a, { e: [2.4, F3 + 1.7, z + 4.6], l: [-0.4, F3 + 1.3, z + 0.7] }); await say(P, 'cs.p2', 3.2); P.play('laugh'); await say(P, 'cs.p3', 3.2); shot(7, b, { e: [-3, F3 + 1.8, z + 4.4], l: [0, F3 + 1.35, z + 0.8] }); P.play('talk'); await say(P, 'cs.p4', 3.6); await say(P, 'cs.p5', 3.4);
+    shot(6.6, { e: [5.4, F3 + 3, z + 9], l: [0, F3 + 1.2, z] }, { e: [9, F3 + 6, z + 17], l: [0, F3 + 1, z], f: 52 }); play('happy'); P.play('wave'); w.fx.burst?.('hearts', -1, F3 + 1.9, z + 0.4); await say(P, 'cs.p6', 3.4); await nap(2.6); tell('done'); tell('friend'); homes(); X.audio?.play?.('finish');
+  }, 60).then(() => ui.say(t('cs.friend'), { icon: 'heart', ms: 4600 }));
+  const set = (x, y, z, yaw) => { p.x = x; p.y = y; p.z = z; p.vx = p.vy = p.vz = 0; p.ground = null; p.yaw = yaw; p.last = { x, y, z }; };
+
+  // ------------------------------------------------------------ the braid: up is up, down is down; the jump button goes up too
+  let climb = 0, moving = 0; const B = Q.braid;
+  function grab() { busy = 'braid'; climb = max(0.6, min(p.y - F2 + 0.3, 1.2)); view = { dist: 6.4, up: 1.6 }; moving = 0; X.input.reset?.(); }
+  function letGo(top) { busy = ''; view = null; if (top) { set(0, F3, Q.PT.z + 3.3, PI); if (!told('done')) twist(); } else set(B.x, F2, B.z + 0.9, p.yaw); }
+  const hands = r => { if (busy !== 'braid') return; const go = r.jump ? 1 : clamp(-r.z * 1.3, -1, 1); moving = calm(moving, abs(go) > 0.15 ? go : 0, 1 / 60, 7); climb += moving * CLIMB / 60 * (moving < 0 ? 1.7 : 1); const y = F2 + climb; if (y > F3 + 0.5) return letGo(true); if (climb < 0.2) return letGo(false); p.x = B.x; p.z = B.z + 0.28; p.y = y; p.vx = p.vy = p.vz = 0; p.yaw = PI; p.ground = null; p.climb = abs(moving) > 0.1 ? 0.2 : 0; p.last = { x: B.x, y: F2, z: B.z + 1.5 }; };
+
+  // ------------------------------------------------------------ the quiet button
+  const offer = (id, x, y, z, r, icon, key, use, name) => { const d = hypot(p.x - x, p.z - z); if (d > r || abs(p.y - y) > 2.2 || near && near.d < d) return; near = { id, d, x, z, icon, label: t(key), name, use }; };
+  const best = () => { for (let i = Q.rests.length - 1; i > 0; i--) if (told('r' + i)) return i; return 0; };
+  function offers() {
+    near = null; if (!F || busy || film || !p.ground) return; const K = Q.knight;
+    if (!told('task')) offer('knight', K.x, K.y, K.z, 4.2, 'person', 'cs.talk', task); else { const b = best(); offer('knight', K.x, K.y, K.z, 3, 'person', told('done') ? 'cs.up' : b ? 'cs.bell' : 'cs.talk', () => (told('done') ? X.hop({ x: 1.4, y: F3, z: Q.PT.z + 2.4, yaw: PI }) : b ? X.hop({ ...Q.rests[b], yaw: PI }) : say(A.knight, 'cs.k4', 3.6))); }
+    for (const o of guards) if (!told(o.key)) offer(o.key, o.g.x, o.g.y, o.g.z, 3.6, 'duel', 'do.duel', () => fight(o), t.of?.(o.g.name));
+    if (!told('dragon')) offer('dragon', D.x, D.y, D.z + 2, 6.5, 'duel', 'do.duel', dragon); else if (!told('done')) offer('braid', B.x, F2, B.z, 3, 'rope', 'cs.up1', grab); else { offer('braid', B.x, F2, B.z, 2.4, 'rope', 'cs.up1', grab); const a = A.princess.at('chest'); offer('princess', a.x, F3, a.z, 2.6, 'heart', 'cs.talk', chat); offer('down', 0, F3, Q.PT.z + 3.6, 1.9, 'glide', 'cs.down', () => X.hop({ x: 0, y: 0, z: 27, yaw: 0 })); }
+    if (told('done') || best() === 5) offer('down', 2.4, F0, 4, 1.8, 'glide', 'cs.down', () => X.hop({ x: 0, y: 0, z: 27, yaw: 0 }));
+  }
+  let said = 0; const chat = () => { A.princess.play('talk', { once: true }); say(A.princess, 'cs.c' + (1 + said++ % 4), 3.6); };
+
+  // ------------------------------------------------------------ every picture
+  let call = 6, cp = p.cp;
+  function indoors(at) { const { X: hx, Z0, Z1, V: v } = Q; if (at.y > F2 - 0.7) return at.y < F2 + 4 && max(abs(at.x - v.x), abs(at.z - v.z)) < 3.6 ? 1 : 0; return at.y > F0 - 1 && abs(at.x) < hx && at.z < Z0 - 0.2 && at.z > Z1 ? 1 : 0; }
+  function update(dt, now) {
+    real = now; C.tend(p); for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
+    const at = X.me; room = calm(room, indoors(at), dt, 5); if (room < 0.002) room = 0; cam.indoors = room; w.hush = room > 0.5 ? 1 : 0;
+    if (F) { suits(dt, at); F.update(dt); for (const a of [A.knight, A.princess, A.dragon, ...A.villagers, ...guards.map(o => o.a)]) if (hypot(a.at().x - at.x, a.at().y - at.y, a.at().z - at.z) < 7) a.look(at.x, at.y + 1.2, at.z); else a.look(null); }
+    for (const k in doors) { const d = doors[k]; if (d.up !== undefined && d.k < 1) d.k = min(1, d.k + dt / 1.6); if (d.g) { d.g.position.y = d.y + 3.05 * ease(d.k || 0); d.g.visible = d.k < 1 && abs(at.y - d.y) < 6 && hypot(at.x - d.g.position.x, at.z - d.g.position.z) < 34; } }
+    if (p.cp !== cp) { cp = p.cp; if (cp > 0 && !told('r' + cp)) { tell('r' + cp); const r = Q.rests[cp]; play('bell_rest', { at: [r.x, r.y, r.z] }); w.fx.burst?.('petals', r.x, r.y + 1.4, r.z); ui.say(t('cs.r' + cp), { icon: 'bell', ms: 3000 }); } }
+    if (F && told('task') && !told('dragon') && !film && !busy && (call -= dt) < 0) { call = 24 + Math.random() * 14; if (at.y < F0 - 2 || at.y > F2 - 1) { A.princess.play('call', { once: true }); say(A.princess, 'cs.help', 2.6, { far: true }); play('princess_call', { vol: 0.6 }); } }
+    offers(); balloons(dt); shoot(dt); if (busy === 'braid') cam.orbit?.({ x: 0.0018 * 60 * dt * 6, y: 0 }, dt);
+  }
+  // for the tests: ?at=name
+  const HERE = { gate: [0, 0, 27, PI], rim: [0, 0, 63, PI], village: [0, 0, 40, PI], bridge: [0, F0, 2.6, PI], hall: [0, F0, -20, PI], knights: [0, F0, -27.5, PI], kitchen: [-9, F0, -39, -PI / 2], armoury: [9, F0, -39, PI / 2], stairs: [10.8, F0, -27.5, 0], library: [5, F1, -22, -PI / 2], throne: [0, F1, -28, PI], landing: [-10.8, F1, -30, 0], terrace: [-6, F2, -22, PI], dragon: [2, F2, -26, PI], braid: [0.6, F2, -35.8, PI], top: [1.4, F3, -39.6, PI], ...Object.fromEntries(Q.rests.map((r, i) => ['r' + i, [r.x, r.y, r.z, PI]])) };
+  const where = n => { const [x, y, z, yaw] = HERE[n] || HERE.rim; return { x, y, z, yaw }; };
+  gates(); shut('g1'); shut('g2'); const ready = people().catch(e => console.warn('sky: the castle without people', e));
+  return {
+    get near() { return near; }, get busy() { return busy; }, get view() { return view; }, update, hands, where, first: () => ready, pose() {}, stop() { if (busy) letGo(false); },
+    get folk() { return F; }, A, armour, doors, say, scenes: { task, dragon, braidFilm, twist, grab, fight }, told, tell,
+    dispose() { gone.v = true; for (const [, r] of naps.splice(0)) r(); layer.remove(); css.remove(); for (const k in doors) doors[k].g?.removeFromParent(); F?.dispose(); },
+  };
+}

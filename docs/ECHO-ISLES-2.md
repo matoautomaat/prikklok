@@ -93,3 +93,17 @@ turtle 2, a street with stalls: throwing rings, shooting lanterns, food of the r
 
 **Order:** restaurant round two -> battles -> home turtle bigger + travelling -> castle (needs battles and parkour) -> haunted house (needs light and sound) -> fair. Each goes live on the owner's account as
 soon as it is tested, one by one.
+
+**Opening for everyone** (owner, 23 December 03:46 UTC: "put it live for everyone if youre finished"). Restaurant and battles go live on the owner's account first; when both are finished, checked and a brand-new
+player gets from the first screen to the first fight without trouble, `Sky.only` in web/app.js becomes `null`. Each new land follows for everyone when it is finished itself; nothing unfinished is ever shown.
+
+## More life (owner, 23 December, 03:58-04:10 UTC)
+His words: "generate more animals ... base it on what we have right now", "people running around, just sitting around the world ... not just animals", "petting an animal, it should be really like more natural. Something should
+happen", "dragons in the background". No outside service, everything made here. Branch feature/kin (joined from the battles and the new restaurant). Six animals that were drawn but never built (tea-bowl frog, lotus turtle, paper
+lion, drum badger, jade snail, fan owl), then a few of our own; people who live in the world; stroking with a hand that really touches and an animal that answers in its own way; dragons far away between the clouds.
+
+## The giants (owner, 23 December, 04:09 UTC)
+His words: "add more very scary big monsters, and these are harder to reach ... the top of the mountain or hidden somewhere deep in a cave ... harder to reach at the big level. They're harder to defeat."
+A fifth lion turtle, old and dark, asleep in a storm: **de Reuzenberg / 巨兽山**. One mountain of about 130 m with caves deep inside. Five giants (巨兽), 5 to 12 m high, each in its own lair at the end of a road that is an
+adventure itself; you hear and see signs of them long before you see them. They can be visited in any order, each is stronger than the one before; the last ones ask for a grown, well mixed team of six near the highest level.
+Losing costs nothing: you are carried outside and can try again. A beaten giant is not dead and cannot be caught: it bows, you may lay your hand on its head, and from then on it is on your side.

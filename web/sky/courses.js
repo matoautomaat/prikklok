@@ -9,6 +9,11 @@ export const PLACES = [
   { key: 'roofs', load: () => import('./places/roofs.js') },
   { key: 'sky', load: () => import('./places/sky.js') },
   { key: 'tree', load: () => import('./places/tree.js') },
+  // the lands on the other lion turtles; you fly there with the paper boat (echo/travel.js). Each brings its living part in C.live
+  { key: 'castle', load: () => import('./places/castle.js') },
+  { key: 'haunt', load: () => import('./places/haunt.js') },
+  { key: 'fair', load: () => import('./places/fair.js') },
 ];
+export const LANDS = ['isles', 'castle', 'haunt', 'fair']; // the four turtles
 export const placeOf = key => Math.max(0, PLACES.findIndex(p => p.key === key));
 export const openPlace = i => (PLACES[i] || PLACES[0]).load();
