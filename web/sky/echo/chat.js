@@ -1,7 +1,7 @@
 // WOLKENTUIN: talking with colleagues in your land. No robot: people type or tap something, and it stands in a small balloon above who says it, as with the characters of the game.
 // It belongs to "Samen spelen" (echo/friends.js makes it and brings the words over the line: together.js). Nothing is kept: the last lines are in the memory of this page and gone when you leave the land.
-//   const H = createChat({ w, me, X, ui, audio, t, root, quiet, figs, send, up })
-//      figs: Map id -> { P: { id, name }, x, y, z }, who is here     send({ q } | { m }) -> 0 said, more: ms to wait, less: nobody there     up(): the line is there     quiet(): a fight or a film
+//   const H = createChat({ w, me, X, ui, audio, t, root, quiet, menu, input, figs, send, up })
+//      figs: Map id -> { P: { id, name }, x, y, z }, who is here     send({ q } | { m }) -> 0 said, more: ms to wait, less: nobody there     up(): the line is there     quiet(): a fight or a film     menu(): a list of a part lies over the picture     input: the hands (input.js), let go when you begin to type
 //   H.heard(P, { q } | { m })     H.gone(P)     H.speaker -> { id, x, y, z } who speaks now, to look at     H.face(id) -> a face while he speaks     H.over(id): his balloon has his name, the tag can go     H.clear()     H.dispose()
 //
 // On the glass: a round button under the small map, only there while a colleague is here. It opens one low line: faces, ready phrases and a field to type in. The game goes on.
@@ -29,7 +29,7 @@ export function apart(L) { // two who stand together: the balloon of the one goe
   L.sort((a, b) => b.y - a.y); for (let i = 1; i < L.length; i++) for (let n = 0; n < i; n++) for (let j = 0; j < i; j++) { const a = L[i], b = L[j]; if (Math.abs(a.x - b.x) < (a.w + b.w) / 2 + 4 && a.y > b.y - b.h - 9 && a.y - a.h < b.y + 9) a.y = b.y - b.h - 10; } return L;
 }
 
-export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => false, figs, send, up = () => true }) {
+export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => false, menu = () => false, input = null, figs, send, up = () => true }) {
   const doc = root.ownerDocument, win = doc.defaultView, V = new THREE.Vector3(), mk = (tag, cls, text) => { const e = doc.createElement(tag); if (cls) e.className = cls; if (text) e.textContent = text; return e; };
   const layer = ui.layer('ch-layer'), sky = mk('div', 'ch-sky'), btn = mk('button', 'sky-round ch-btn'), box = mk('div', 'ch'), log = mk('div', 'ch-log'), quick = mk('div', 'ch-q'), phrases = mk('div', 'ch-w'), smiles = mk('div', 'ch-f'), line = mk('div', 'ch-line'), field = mk('input', 'ch-in'), go = mk('button', 'ch-go');
   for (const b of [btn, go]) b.type = 'button'; btn.innerHTML = TALK; btn.setAttribute('aria-label', t('chat')); btn.title = t('chat.key'); go.innerHTML = SEND; go.setAttribute('aria-label', t('chat.send')); log.setAttribute('role', 'log');
@@ -39,7 +39,7 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
   quick.append(smiles, phrases); line.append(field, go); box.append(log, quick, line); layer.append(sky, btn, box);
 
   let open = false, seen = false, hid = false, news = 0, lookT = 0, speaker = null, mine = false, note = '', noteT = null, waitT = null, dead = false; const lines = [], talks = new Map(), map = { x: 0, y: 0, on: false }, S = { W: 0, H: 0, top: 0, low: 0, map: null };
-  const still = P => muted.has(P.name) || [...muted.values()].some(q => q.has(P.id)), hidden = () => quiet() || root.classList.contains('is-quiet') || (root.dataset.view || 'play') !== 'play', words = v => (v.q ? t.has('chat.q.' + v.q) ? t('chat.q.' + v.q) : '' : v.m);
+  const still = P => muted.has(P.name) || [...muted.values()].some(q => q.has(P.id)), hidden = () => quiet() || menu() || root.classList.contains('is-quiet') || (root.dataset.view || 'play') !== 'play', words = v => (v.q ? t.has('chat.q.' + v.q) ? t('chat.q.' + v.q) : '' : v.m);
 
   // ---------------------------------------------------------------- saying and hearing
   function tell(v) {
@@ -102,7 +102,7 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
 
   // ---------------------------------------------------------------- hands and keys
   const off = [], on = (o, n, f, q) => { o?.addEventListener?.(n, f, q); off.push(() => o?.removeEventListener?.(n, f, q)); };
-  btn.onclick = () => (open ? fold() : unfold()); go.onclick = say; on(field, 'focus', typing); on(field, 'blur', typed);
+  btn.onclick = () => (open ? fold() : unfold()); go.onclick = say; on(field, 'focus', () => { input?.reset?.(); /* a key that was still down stops walking: from here on you type */ typing(); }); on(field, 'blur', typed);
   on(field, 'touchend', e => { if (doc.activeElement === field) return; e.preventDefault(); typing(); field.focus({ preventScroll: true }); }, { passive: false });
   on(field, 'input', e => { go.classList.toggle('is-on', !!field.value.trim()); if (!e.isComposing && [...field.value].length > LONG) field.value = [...field.value].slice(0, LONG).join(''); });
   on(box, 'mousedown', e => { if (e.target !== field) e.preventDefault(); }); // a tap on a phrase does not take the keyboard away

@@ -13,10 +13,10 @@ import { floorAt } from '../sim.js';
 const FAR = 85, BODIES = 5, LIGHT = 3.5, HELLO = 7, RACE = 40, BACK = 9000, NAMES = ['#fff3d6', '#dcefe2', '#f7dfd6', '#dfe6f5', '#f1e0f0']; // metres you see somebody at, figures at once, metres from where the light figure is enough, metres for a wave, metres to run along with somebody who just began, ms you can wave back
 const hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h >>> 0; };
 
-export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false, root = null }) {
+export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false, root = null, menu, input }) {
   const group = new THREE.Group(), figs = new Map(), greeted = new Set(), doc = w.renderer.domElement.ownerDocument, win = doc.defaultView, conf = win.STAFF_CONFIG || {}, talk = line || (conf.url && conf.key ? o => createLine({ url: conf.url, key: conf.key, ...o }) : null), can = !!(call && talk);
   let T = null, on = false, waving = 0, near = null, built = -9, real = 0, road = null, lastRun = null, said = null, gong = null, leave = null; const ears = new Set(), door = { send: m => T?.race(m), hear: f => { ears.add(f); return () => ears.delete(f); } }; /* race.js: join(mates) */ group.name = 'friends'; w.scene.add(group);
-  const chat = can && root && ui.layer ? createChat({ w, me, X, ui, audio, t, root, quiet, figs, send: v => T?.say(v) ?? -1, up: () => T?.state === 'on' }) : null;
+  const chat = can && root && ui.layer ? createChat({ w, me, X, ui, audio, t, root, quiet, menu, input, figs, send: v => T?.say(v) ?? -1, up: () => T?.state === 'on' }) : null;
 
   // ---------------------------------------------------------------- the name above somebody: small near by, and from afar still to be read, with a little point under it
   function tag(name, i) {

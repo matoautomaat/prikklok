@@ -11,7 +11,7 @@ import { DECK } from './ship.js';
 const { sin, cos, PI, max, atan2, hypot, abs } = Math, url = p => new URL(p, import.meta.url).href, wrap = a => a - 2 * PI * Math.round(a / (2 * PI));
 const ROOM = [1.78, 2.96, 4.14, -1.62, 2.37, 3.55, 4.73, -1.0], TEXT = { ship: ['Reisschip', '云上大船'], more: ['Naar andere landen', '去别的天空之地'] }; // where they stand along the quay; the second four in a row before it
 export const plates = (H, here) => LANDS.filter(k => k !== here).slice(0, 8).map((key, i) => { const s = sin(H.yaw), c = cos(H.yaw), a = ROOM[i], b = i < 4 ? 1.12 : -1.28; return { key, i, x: H.x + a * c + b * s, y: H.y, z: H.z + b * c - a * s, yaw: H.yaw + PI, fx: H.x + a * c + (b - 0.8) * s, fz: H.z + (b - 0.8) * c - a * s }; }); // fx, fz: where you stand to read it
-const floor = (C, x, z) => { let y = -1e9; for (const s of C.solids) if (s.kind === 'land' && abs(x - s.x) < s.hx + 1 && abs(z - s.z) < s.hz + 1 && !s.wall && s.sd(x, z) < 0) y = max(y, s.top(x, z)); return y > -1e8 ? y : 0; };
+export const floor = (C, x, z) => { let y = -1e9; for (const s of C.solids) if (s.kind === 'land' && abs(x - s.x) < s.hx + 1 && abs(z - s.z) < s.hz + 1 && !s.wall && s.sd(x, z) < 0) y = max(y, s.top(x, z)); return y > -1e8 ? y : 0; };
 export const posts = C => { const g = C.harbour.gate; return C.harbour.signs.map(s => { const y = floor(C, s.x, s.z), to = atan2(g.x - s.x, g.z - s.z); return { ...s, y, turn: wrap(s.yaw + PI - to) }; }); }; // turn: 0 = straight on for who reads it, above 0 = to the right, about PI = behind you
 
 export function harbourWood(C, here) {
