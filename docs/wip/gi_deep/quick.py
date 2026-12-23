@@ -13,7 +13,7 @@ P,N,C,E=[],[],[],[]; names=list(b.skins); base=np.array([b.skins[k]['base'] for 
 for nm,V,F,Q,sk in parts:
     a,c,d=(V[F[:,i]] for i in range(3)); nn=u(np.cross(c-a,d-a)); ar=np.linalg.norm(np.cross(c-a,d-a),axis=1)/2; k=np.maximum(1,np.ceil(ar/(.0032**2)*1.6)).astype(int); f=np.repeat(np.arange(len(F)),k); R=np.random.default_rng(1).random((len(f),2)); m=R.sum(1)>1; R[m]=1-R[m]; w=np.c_[1-R.sum(1),R]; p=(V[F[f]]*w[...,None]).sum(1); n=nn[f]; q=(Q[F[f]]*w[...,None]).sum(1) if Q is not None else np.zeros((len(p),2))
     if sk is None: _,K=b.field(p,True); col=K@base
-    elif sk=='eye': col=np.where((np.hypot(q[:,0]/.36,q[:,1])<.55)[:,None],[.1,.03,.03],[1,.65,.2]) if nm=='eye' else 0
+    elif sk=='eye': col=np.where((np.hypot(q[:,0]/.36,q[:,1])<.55)[:,None],[.1,.03,.03],[.5,1,.7] if 'krakel' in sys.argv[1] else [1,.65,.2]) if nm=='eye' else 0
     else: col=np.repeat(base[names.index(sk)][None],len(p),0)
     if sk!='eye':
         for op in b.ops:

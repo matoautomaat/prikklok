@@ -3,3 +3,8 @@
   run: EI_RAW=$S/gi_high/raw EI_OUT=$S/gi_high/out bash $S/slot_low.sh $S/blend/bin/python $S/gi_high/run.py donderwiek [look]
 - Design donderwiek: stands on two legs, wings hang round like a mantle (wf 1), opens them (wf 0) = 24 m; storm heart in the chest between the wings; saw-edged beak, light in the throat.
 - Design holle: emperor of empty armour rising from a coil of plates; helmet hangs loose above an empty collar, crown board with strings of beads, breast doors that open on moonlight, sword tail.
+
+## 10:17
+- donderwiek: pack built (185 kB, 13800/6496/2600 tris, 22 bones), donderwiek.js written, first game pictures shots/donderwiek_a.jpg (storm) + _b.jpg (dark). To be judged and tuned.
+- holle.py written (with art/sky/beasts/_high.py = shared tools of both), quick.py <id> shows the shape in 5 s without paint. No pack, no holle.js yet.
+- job.sh <id> = build + pictures in one queue turn (env A = storm cells, B = dark cells, SKIP=1 = pictures only).

@@ -10,91 +10,95 @@ def ring(b, name, at, rx, rz, y0, y1, flare, skin='jade', a0=-180, a1=180, nu=14
     def f(u, v): a = np.radians(a0+(a1-a0)*u); g = 1+flare*v**1.6; y = y0+(y1-y0)*v-point*v*max(0, np.cos(a))**6; x, z = np.sin(a)*rx*g, np.cos(a)*rz*g; return at+[x, y*c-z*s, z*c+y*s]
     plate(b, name, f, nu, nv, skin, lambda p: (p-at)*[1, .2, 1], inside=inside, **k)
 # the coil: it lies one and a half times round, goes up into the trunk at the back, and ends in a sword at its left
-R1, R2 = .40, .30
+U = .22; H = V(0, .935+U, .03); HAND = V(.408, .218+U, .250)
 def coil(t):
     """0..1: from where the tail leaves the ground to under the trunk."""
     a = np.radians(118-t*560); r = .43-.17*t; return V(np.sin(a)*r, .092+.155*smooth(t, .45, .85), np.cos(a)*r*.92)
 def body(b):
-    b.skin('jade', '#1D2B2C', deep='#060B10', light='#86B8AC', brush=.15, grain=15, edge=1); b.skin('jade2', '#27393A', deep='#0A1218', light='#9CCFC0', brush=.15, grain=15, edge=1); b.skin('rim', '#7E8E78', deep='#28342E', light='#F0E6BE', brush=.10, edge=1); b.skin('gold', '#A98C4E', deep='#3E2E22', light='#FFE9AE', brush=.12, edge=1)
+    b.skin('jade', '#1D2B2C', deep='#060B10', light='#86B8AC', brush=.15, grain=15, edge=1); b.skin('jade2', '#27393A', deep='#0A1218', light='#9CCFC0', brush=.15, grain=15, edge=1); b.skin('rim', '#7E8E78', deep='#28342E', light='#F0E6BE', brush=.10, edge=1); b.skin('gold', '#8A7446', deep='#30261E', light='#F2DFA0', brush=.14, edge=1); b.skin('horn', '#4E5A56', deep='#141C20', light='#D8E8D8', brush=.16, grain=20, edge=1); b.skin('tooth', '#C9D4C8', deep='#5A6A68', light='#FFFFFF', brush=.06, edge=1)
     b.skin('pale', '#7F97D6', deep='#2A3568', light='#DDE8FF', brush=.10, shade=.7); b.skin('moon', '#DCE8FF', deep='#9FB6F0', light='#FFFFFF', brush=.03, shade=.15); b.skin('light', '#E6EEFF', deep='#A9BDF0', light='#FFFFFF', brush=.02, shade=.1); b.skin('void', '#070A16', deep='#010207', light='#141B34', brush=.03, edge=.1); b.skin('bead', '#8FD0B4', deep='#356A5C', light='#EFFFF2', edge=1); b.skin('silk', '#3A1420', deep='#12060E', light='#9A4A52', brush=.16, grain=20)
     # ---- the coil: hoops over a core of light
-    N = 30; T = np.linspace(0, 1, N); C = np.array([coil(t) for t in T]); D = unit(np.gradient(C, axis=0)); core = [C[i] for i in range(0, N, 2)]; b.tube('core', core, [.055]*len(core), 'moon', 8, 1)
+    N = 30; T = np.linspace(0, 1, N); C = np.array([coil(t) for t in T]); D = unit(np.gradient(C, axis=0)); core = [C[i] for i in range(0, N, 2)]; b.tube('core', core, [.078]*len(core), 'moon', 9, 1)
     for i in range(N-1):
-        c, d, k = C[i], D[i], i/(N-1); side = unit(np.cross([0, 1, 0], d)); up = np.cross(d, side); r = .078+.030*np.sin(np.pi*min(1, k*1.1+.1)); l = np.linalg.norm(C[min(i+1, N-1)]-c)*1.32
+        c, d, k = C[i], D[i], i/(N-1); side = unit(np.cross([0, 1, 0], d)); up = np.cross(d, side); r = .078+.030*np.sin(np.pi*min(1, k*1.1+.1)); l = np.linalg.norm(C[min(i+1, N-1)]-C[max(0, min(i, N-2))])*.90
         def f(u, v): a = np.radians(-128+256*u); g = r*(1.0+.16*(1-v)); return c+d*(v-.35)*l+(side*np.sin(a)+up*np.cos(a))*g+up*(.012*(1-v))
         plate(b, f'c{min(3, int(k*4))}', f, 6, 1, 'jade' if i % 2 else 'jade2', lambda p: p-c, inside='pale', thick=.012)
-        if i % 2 == 0: q = c+up*r*1.12; spike(b, f'c{min(3, int(k*4))}', [q-d*.02, q+up*.045-d*.035, q+up*.075-d*.085], [.022, .013, .001], 'gold', 4, 1)
+        if i % 2 == 0: q = c+up*r*1.12; spike(b, f'c{min(3, int(k*4))}', [q-d*.02, q+up*.045-d*.035, q+up*.075-d*.085], [.022, .013, .001], 'horn', 4, 1)
     # ---- the tail: up again beside it, and at the end a sword
-    A = [V(*p) for p in ((.40, .10, -.20), (.58, .13, -.24), (.70, .27, -.25), (.745, .44, -.23), (.72, .60, -.19), (.655, .73, -.13))]; X, _, _ = path(A, 1, 2); Dx = unit(np.gradient(X, axis=0)); b.tube('tcore', [X[i] for i in range(0, len(X), 2)], [.036]*len(X[::2]), 'moon', 7, 1)
+    A = [V(*p) for p in ((.40, .10, -.20), (.58, .13, -.24), (.70, .27, -.25), (.745, .44, -.23), (.72, .60, -.19), (.655, .73, -.13))]; X, _, _ = path(A, 1, 2); Dx = unit(np.gradient(X, axis=0)); b.tube('tcore', [X[i] for i in range(0, len(X), 2)], [.046]*len(X[::2]), 'moon', 7, 1)
     for i in range(len(X)-1):
-        c, d = X[i], Dx[i]; side = unit(np.cross(d, [0, 0, 1])); up = np.cross(side, d); r = .070-.026*i/len(X); l = np.linalg.norm(X[i+1]-c)*1.3
+        c, d = X[i], Dx[i]; side = unit(np.cross(d, [0, 0, 1])); up = np.cross(side, d); r = .070-.026*i/len(X); l = np.linalg.norm(X[i+1]-c)*.92
         def f(u, v): a = u*2*np.pi; return c+d*(v-.3)*l+(side*np.sin(a)+up*np.cos(a))*r*(1+.24*(1-v))
         plate(b, f't{min(3, 1+i*3//(len(X)-1))}', f, 8, 1, 'jade' if i % 2 else 'jade2', lambda p: p-c, inside='pale', thick=.010)
     e, w = X[-1], unit(V(-.62, .74, .24)); blade(b, 'sword', e-w*.03, e+w*.44, .15, 'jade2', (.55, .30, .8), cup=.30, n=7, both=False, light=.010, grow=.34, thick=.030); blade(b, 'guard', e+w*.02, e+w*.10+[.13, .05, 0], .055, 'gold', (.55, .3, .8), n=3, both=False); blade(b, 'guard', e+w*.02, e+w*.07+[-.10, -.06, .04], .055, 'gold', (.55, .3, .8), n=3, both=False)
-    # ---- the trunk: five hoops, each a little wider, light between them; nothing inside
-    b.lathe('soul', [(.05, .30), (.085, .36), (.115, .46), (.150, .58), (.155, .66), (.12, .71), (.07, .73)], 'moon', n=14, more=1)
-    for i, (y, r) in enumerate(((.385, .150), (.455, .165), (.525, .185))): ring(b, 'waist', (0, y, 0), r, r*.80, .045, -.040, .14, 'jade' if i % 2 else 'jade2', nu=16, point=.02)
-    ring(b, 'waist', (0, .345, 0), .165, .14, .02, -.10, .42, 'silk', nu=18, nv=2, inside='silk')
-    # breast: back shell, and two doors in front with a face of clouds beaten into them
-    ring(b, 'back', (0, .645, 0), .205, .165, .085, -.085, -.10, 'jade', 92, 268, nu=12, nv=3)
+    # ---- the trunk: hoops, a slit of light between every two; nothing inside
+    b.lathe('soul', [(.05, .30), (.100, .36), (.112, .46), (.120, .58), (.140, .70), (.165, .80), (.165, .88), (.12, .93), (.07, .95)], 'moon', n=14, more=1)
+    for i in range(7): k = i/6; y = .395+.066*i; r = .138+.052*k**1.5; ring(b, 'waist', (0, y, .010*np.sin(k*3)), r, r*.82, .026, -.026, .11, 'jade' if i % 2 else 'jade2', nu=14, point=.016, thick=.014)
+    ring(b, 'waist', (0, .335, 0), .150, .13, .03, -.12, .55, 'silk', nu=18, nv=2, inside='silk')
+    # breast: a back shell, and two doors in front with ribs beaten into them
+    ring(b, 'back', (0, .645+U, 0), .215, .170, .085, -.090, -.12, 'jade', 92, 268, nu=12, nv=3)
     for s in (1, -1):
-        def f(u, v): a = np.radians(2+u*90)*s; g = 1-.10*v**1.5+.10*np.sin(np.pi*u)*np.sin(np.pi*v); y = .735-.175*v-.030*v*(1-u); return V(np.sin(a)*.212*g, y, np.cos(a)*.176*g+.012)
-        plate(b, 'door', f, 7, 5, 'jade2', lambda p: p-V(0, .64, 0), inside='moon', thick=.016)
-        q = f(.45, .42); n = unit(q-V(0, .62, -.05)); b.lathe('door', [(.052, -.006), (.056, .006), (.046, .016), (.034, .010), (.030, .016), (.014, .026), (0, .030)], 'gold', q, n, n=14, more=1); spike(b, 'door', [f(.08, .12), f(.08, .12)+[0, .004, .040]], [.014, .002], 'gold', 5, 1)
-        # shoulder shields: three leaves, the top one with a horn that curls up like the corner of a roof
+        def f(u, v): a = np.radians(2+u*90)*s; g = 1-.12*v**1.5+.08*np.sin(np.pi*u)*np.sin(np.pi*v); y = .735-.175*v-.034*v*(1-u); return V(np.sin(a)*.222*g, y+U, np.cos(a)*.180*g+.012)
+        plate(b, 'door', f, 7, 5, 'jade2', lambda p: p-V(0, .64+U, 0), inside='moon', thick=.016)
+        for j in range(4): v = .16+.215*j; q = [f(u, v+.10*u-.05*u*u) for u in (.03, .22, .45, .68, .90)]; q = [x+unit(x-V(0, x[1], 0))*.006 for x in q]; b.tube('door', q, [.010, .014, .013, .010, .003], 'rim', 5, 1)
+        # shoulder shields: three leaves; the top one ends like the corner of a roof
         for j in range(3):
-            def f(u, v): a = np.radians(-72+144*u); r = .118-.010*j; x = .205+(.135+.018*j)*np.sin(v*1.35)+.02*j; y = .765-.045*j-(.030+.135*(1-np.cos(v*1.35)))+.018*np.cos(a); return V(s*(x*(1-.10*np.sin(a)**2)), y+.05*np.cos(a)*(1-v)-.02, np.sin(a)*r*(1+.25*v))
+            def f(u, v): a = np.radians(-72+144*u); r = .122-.010*j; x = .205+(.150+.020*j)*np.sin(v*1.35)+.02*j; y = .775-.045*j-(.020+.120*(1-np.cos(v*1.35)))+.018*np.cos(a); return V(s*(x*(1-.10*np.sin(a)**2)), y+.05*np.cos(a)*(1-v)-.02+U, np.sin(a)*r*(1+.25*v))
             plate(b, 'shield', f, 7, 4, 'jade' if j % 2 else 'jade2', V(s*.6, .8, 0), inside='pale', thick=.012)
-        b.tube('shield', [(s*.29, .795, 0), (s*.375, .830, .0), (s*.440, .895, -.005), (s*.452, .985, -.02)], [.034, .030, .020, .002], 'gold', 8, 3)
+        b.tube('shield', [(s*.225, .772+U, 0), (s*.320, .790+U, .0), (s*.405, .850+U, -.01), (s*.440, .960+U, -.04)], [.030, .030, .020, .002], 'horn', 7, 3)
         # arms: a sleeve, a sleeve, a hand of knives, and air between them
-        for nm, a, c, r0, r1 in (('arm', V(.285, .665, .03), V(.345, .535, .055), .050, .062), ('fore', V(.362, .490, .075), V(.385, .330, .150), .046, .066)):
+        for nm, a, c, r0, r1 in (('arm', V(.290, .665+U, .03), V(.365, .505+U, .070), .048, .060), ('fore', V(.385, .455+U, .095), V(.400, .270+U, .215), .042, .066)):
             d = unit(c-a); x = unit(np.cross(d, [0, 0, 1])); y = np.cross(x, d)
             def f(u, v): w = u*2*np.pi; return (a+(c-a)*v+(x*np.sin(w)+y*np.cos(w))*(r0+(r1-r0)*v+.010*np.sin(v*np.pi*3)))*[s, 1, 1]
-            plate(b, nm, f, 9, 3, 'jade', lambda p: p-(a+c)/2*[s, 1, 1], inside='pale', thick=.012); b.tube(nm+'_core', [(a+d*.02)*[s, 1, 1], (c+d*.018)*[s, 1, 1]], [r0*.55, r1*.52], 'moon', 7, 1)
-            q = (a+c)/2*[s, 1, 1]+V(s*.055, .01, .01); spike(b, nm, [q, q+V(s*.05, .045, -.01), q+V(s*.075, .11, -.02)], [.022, .014, .001], 'gold', 5, 2)
-        h = V(.392, .285, .175); b.ball(h*[s, 1, 1], (.042, .040, .046), 'jade2', .01)
-        for a in range(4): t = (a-1.5)/1.5; p = h+V(t*.036, -.018, .020); spike(b, 'hand', [p*[s, 1, 1], (p+V(t*.03, -.045, .040))*[s, 1, 1], (p+V(t*.036, -.105, .040))*[s, 1, 1], (p+V(t*.026, -.165, .012))*[s, 1, 1]], [.021, .021, .015, .001], 'jade' if a % 2 else 'jade2', 6, 2)
-        spike(b, 'hand', [(h+V(-.034, 0, .01))*[s, 1, 1], (h+V(-.075, -.03, .035))*[s, 1, 1], (h+V(-.085, -.085, .04))*[s, 1, 1]], [.019, .016, .001], 'jade2', 6, 2)
+            plate(b, nm, f, 9, 3, 'jade', lambda p: p-(a+c)/2*[s, 1, 1], inside='pale', thick=.012); b.tube(nm+'_core', [(a-d*.022)*[s, 1, 1], (c+d*.024)*[s, 1, 1]], [r0*.62, r1*.55], 'moon', 7, 1)
+            q = (a*.4+c*.6)*[s, 1, 1]+V(s*.045, 0, -.01); spike(b, nm, [q, q+V(s*.035, .035, -.02), q+V(s*.050, .085, -.045)], [.020, .013, .001], 'horn', 5, 2)
+        h = HAND; b.ball(h*[s, 1, 1], (.044, .040, .048), 'jade2', .01)
+        for a in range(4): t = (a-1.5)/1.5; p = h+V(t*.036, -.014, .026); spike(b, 'hand', [p*[s, 1, 1], (p+V(t*.034, -.035, .055))*[s, 1, 1], (p+V(t*.046, -.105, .075))*[s, 1, 1], (p+V(t*.036, -.190, .045))*[s, 1, 1]], [.021, .021, .015, .001], 'jade' if a % 2 else 'jade2', 6, 2)
+        spike(b, 'hand', [(h+V(-.034, 0, .01))*[s, 1, 1], (h+V(-.075, -.03, .040))*[s, 1, 1], (h+V(-.085, -.105, .060))*[s, 1, 1]], [.019, .016, .001], 'jade2', 6, 2)
     # an empty collar: you look into it
-    b.lathe('collar', [(.158, .708), (.176, .735), (.158, .772), (.142, .802), (.128, .796), (.128, .765), (.10, .735)], 'gold', n=22, more=1); b.lathe('well', [(.126, .772), (.09, .750), (0, .742)], 'moon', n=16, more=1)
-    # ---- the helmet: a hood with nobody in it
-    H = V(0, .915, .02)
-    def hood(u, v): a = np.radians(-142+284*u); k = np.sin(np.pi*(.10+.62*v)); r = .108*k**.7; y = .098*np.cos(np.pi*(.06+.86*v)); back = max(0, -np.cos(a)); return H+V(np.sin(a+np.pi)*r*1.0*(1+.14*v), y-.035*back*v, np.cos(a+np.pi)*r*1.18-.012)
-    plate(b, 'helm', hood, 16, 7, 'jade', lambda p: p-H, inside='void', thick=.014)
-    b.lathe('dark', [(0, -.070), (.052, -.060), (.076, -.01), (.070, .045), (0, .078)], 'void', H-[0, .004, .012], n=14, more=1)
+    b.lathe('collar', [(.150, .708), (.176, .735), (.160, .768), (.146, .806), (.130, .800), (.128, .765), (.10, .735)], 'gold', (0, U, 0), n=22, more=1); b.lathe('well', [(.126, .772), (.09, .750), (0, .742)], 'moon', (0, U, 0), n=16, more=1)
+    # ---- the helmet: the head of a dragon with nobody in it
+    def hood(u, v): a = np.radians(-128+256*u); k = np.sin(np.pi*(.10+.62*v)); r = .108*k**.7; y = .098*np.cos(np.pi*(.06+.86*v)); back = max(0, -np.cos(a)); return H+V(np.sin(a+np.pi)*r*(1+.14*v), y-.035*back*v, np.cos(a+np.pi)*r*1.18-.012)
+    plate(b, 'helm', hood, 14, 7, 'jade', lambda p: p-H, inside='void', thick=.014); b.lathe('dark', [(0, -.070), (.052, -.060), (.076, -.01), (.070, .045), (0, .078)], 'void', H-[0, .004, .012], n=14, more=1)
+    def snout(u, v): a = np.radians(-104+208*u); w = .084-.034*v+.010*np.sin(np.pi*min(1, v*1.1))*0; t = .052-.012*v+.016*np.exp(-((v-.88)/.10)**2)*np.abs(np.sin(a)); return H+V(np.sin(a)*w, .012-.040*v+np.cos(a)*t, .055+.215*v-.020*(1-np.cos(a))*(v > .95))
+    plate(b, 'helm', snout, 10, 7, 'jade2', lambda p: p-(H*[0, 1, 0]+[0, 0, p[2]]), inside='pale', thick=.012); f = lambda t: snout(.5, 1)*(1-t)+(H+V(0, -.045, .245))*t; blade(b, 'helm', snout(.5, .97)+[0, .004, -.004], H+V(0, -.055, .262), .085, 'jade', (0, .2, 1), n=3, both=False, cup=.1)
+    def jaw(u, v): a = np.radians(-82+164*u); w = .070-.034*v; return H+V(np.sin(a)*w, -.078-.018*v-np.cos(a)*(.034-.010*v), .020+.215*v)
+    plate(b, 'jaw', jaw, 8, 5, 'jade', lambda p: p-(H+V(0, 0, p[2])), inside='pale', thick=.012); b.lathe('maw', [(.052, 0), (.030, .020), (0, .026)], 'moon', H+[0, -.046, .046], (0, -.1, 1), n=12, more=1)
     for s in (1, -1):
-        def cheek(u, v): return H+V(s*(.104-.052*v**1.4-.010*u), .022-.135*v+.018*u, .030+.062*u+.030*v)
-        plate(b, 'helm', cheek, 2, 4, 'jade2', V(s, 0, .5), inside='void', thick=.012)
-        spike(b, 'eyes', [H+V(s*.017, -.012, .072), H+V(s*.040, .004, .070), H+V(s*.066, .022, .050)], [.0085, .0125, .001], 'moon', 5, 2); b.tube('helm', [H+V(s*.008, .010, .103), H+V(s*.045, .036, .098), H+V(s*.090, .062, .055), H+V(s*.112, .085, -.02)], [.010, .016, .017, .004], 'gold', 6, 2)
-        b.tube('horn', [H+V(s*.078, .070, -.02), H+V(s*.150, .098, -.055), H+V(s*.205, .180, -.075), H+V(s*.196, .290, -.050), H+V(s*.150, .365, -.02)], [.030, .027, .021, .013, .001], 'gold', 8, 3); spike(b, 'horn', [H+V(s*.200, .165, -.073), H+V(s*.250, .195, -.06), H+V(s*.285, .260, -.04)], [.017, .011, .001], 'gold', 5, 2)
-        for i in range(3): blade(b, 'neckguard', H+V(s*(.035+.04*i), -.035, -.095+.02*i), H+V(s*(.07+.085*i), -.165+.03*i, -.150+.05*i), .085, 'jade' if i % 2 else 'jade2', (s*.4*i, .2, -1), n=3, both=False)
-    spike(b, 'horn', [H+V(0, .085, .075), H+V(0, .135, .085), H+V(0, .205, .050)], [.020, .014, .001], 'gold', 6, 2)
-    # the board of an emperor, and its strings of beads
-    def board(u, v): return H+V((u-.5)*.250, .128+.012*np.cos((u-.5)*3)+.012*(v-.5), .155-.29*v)
-    plate(b, 'crown', board, 4, 4, 'jade2', (0, 1, 0), inside='silk', thick=.016)
-    for i in range(9):
-        t = (i-4)/4; x, z = t*.112, .150-.004*abs(t)
-        for j in range(7+(i % 2)): y = .112-.0205*j-.0016*j*j*0; b.lathe('beads', [(.0045, -.0072), (.0078, 0), (.0045, .0072)], 'moon' if j == 6+(i % 2) else 'bead', H+V(x, y, z), n=5, more=1, fine=True)
-        b.piece('beads', [H+V(x-.0016, .118, z), H+V(x+.0016, .118, z), H+V(x+.0016, -.02, z), H+V(x-.0016, -.02, z)], [[0, 2, 1], [0, 3, 2]], np.zeros((4, 2)), 'bead', turn=False)
+        for j in range(6): v = .96-.155*j; p = snout(.5+s*.47, v); l = (.085, .038, .046, .034, .040, .028)[j]; spike(b, 'fang', [p, p+[-s*.002, -l*.55, .006], p+[-s*.007, -l, -.003]], [.0125 if j == 0 else .009, .008, .001], 'tooth', 5, 1)
+        for j in range(5): v = .97-.17*j; p = jaw(.5+s*.46, v); l = (.050, .026, .032, .024, .024)[j]; spike(b, 'jfang', [p, p+[0, l*.55, .004], p+[-s*.004, l, 0]], [.009, .006, .001], 'tooth', 4, 1)
+        spike(b, 'eyes', [H+V(s*.022, .030, .112), H+V(s*.052, .046, .096), H+V(s*.092, .070, .048)], [.0105, .0165, .001], 'moon', 6, 2); b.tube('helm', [H+V(s*.006, .052, .150), H+V(s*.040, .062, .118), H+V(s*.086, .088, .068), H+V(s*.125, .125, -.01)], [.009, .015, .016, .003], 'gold', 6, 2)
+        X = [H+V(s*.066, .078, -.03), H+V(s*.115, .150, -.085), H+V(s*.165, .245, -.115), H+V(s*.165, .350, -.095), H+V(s*.205, .450, -.055)]; b.tube('horn', X, [.028, .024, .019, .013, .001], 'horn', 7, 3)
+        for i, q in ((1, V(s*.07, .035, .055)), (2, V(s*.075, .035, .06)), (3, V(-s*.045, .055, .03))): spike(b, 'horn', [X[i], X[i]+q*.6, X[i]+q+[0, .05, 0]], [.016, .011, .001], 'horn', 5, 2)
+        spike(b, 'whisk', [H+V(s*.046, -.030, .250), H+V(s*.120, -.010, .300), H+V(s*.190, -.075, .290), H+V(s*.215, -.175, .250), H+V(s*.260, -.230, .245)], [.0085, .0075, .006, .004, .0006], 'gold', 4, 3)
+        for i in range(5): t = i/4; blade(b, 'mane', H+V(s*(.02+.085*np.sin(t*2.2)), .055-.13*t, -.100+.10*t), H+V(s*(.05+.21*np.sin(t*1.9)), .110-.30*t, -.290+.17*t), .080, 'jade' if i % 2 else 'jade2', (s*.5*t, .8-.8*t, -.4), n=4, both=False, cup=.3)
+    # the board of an emperor, and its strings of beads, parted by the snout
+    def board(u, v): return H+V((u-.5)*.270, .148+.012*np.cos((u-.5)*3)+.020*(v-.5), .190-.33*v)
+    plate(b, 'crown', board, 4, 4, 'jade2', (0, 1, 0), inside='silk', thick=.018)
+    for i in range(10):
+        t = (i-4.5)/4.5; x, z = t*.122, .182-.004*abs(t); n = 3+int(round(abs(t)**1.6*6))
+        for j in range(n): y = .130-.0215*(j+.5); b.lathe('beads', [(.0045, -.0080), (.0088, 0), (.0045, .0080)], 'moon' if j == n-1 else 'bead', H+V(x, y, z), n=5, more=1, fine=True)
+        b.piece('beads', [H+V(x-.002, .136, z), H+V(x+.002, .136, z), H+V(x+.002, .132-.0215*n, z), H+V(x-.002, .132-.0215*n, z)], [[0, 2, 1], [0, 3, 2]], np.zeros((4, 2)), 'bead', turn=False)
     # torn banners on its back
-    for s in (1, -1): blade(b, 'banner', (s*.10, .72, -.17), (s*.30, .33, -.33), .15, 'silk', (0, .3, -1), n=6, both=False, cup=.4, sag=-.05, grow=.7); blade(b, 'banner', (s*.03, .72, -.18), (s*.10, .26, -.36), .14, 'silk', (0, .3, -1), n=6, both=False, cup=.4, sag=-.05, grow=.7)
+    for s in (1, -1): blade(b, 'banner', (s*.10, .72+U, -.17), (s*.34, .30, -.40), .15, 'silk', (0, .3, -1), n=6, both=False, cup=.4, sag=-.05, grow=.7); blade(b, 'banner', (s*.03, .72+U, -.18), (s*.12, .20, -.46), .14, 'silk', (0, .3, -1), n=6, both=False, cup=.4, sag=-.05, grow=.7)
     # paint: worn edges, clouds beaten into the plates, cracks
-    J = ['c0', 'c1', 'c2', 'c3', 't1', 't2', 't3', 'waist', 'back', 'door', 'shield', 'arm', 'fore', 'helm', 'crown', 'sword', 'neckguard']; wave = lambda p: np.sin(p[:, 0]*52+3*np.sin(p[:, 1]*31))+np.sin(p[:, 1]*60+3*np.sin(p[:, 2]*27))
+    J = ['c0', 'c1', 'c2', 'c3', 't1', 't2', 't3', 'waist', 'back', 'door', 'shield', 'arm', 'fore', 'helm', 'jaw', 'crown', 'sword', 'mane']; wave = lambda p: np.sin(p[:, 0]*52+3*np.sin(p[:, 1]*31))+np.sin(p[:, 1]*60+3*np.sin(p[:, 2]*27))
     b.patch(lambda p, n, q: 1-smooth(np.abs(wave(p)), .06, .20), '#5C8C7C', on=J, much=.40); b.patch(lambda p, n, q: smooth(np.maximum(np.abs(q[:, 0]-.5), np.abs(q[:, 1]-.5))*2, .90, .98), '#A9A67C', on=J, much=.55)
-    b.patch(lambda p, n, q: smooth(np.abs(q[:, 1]-.5)*2+.25*np.sin(q[:, 0]*40), .7, 1.0), '#7A4048', on=['banner'], much=.7)
-raw('holle_b', body, size=1024, flesh=600, cell=.009); P = functools.partial(part, 'holle_b'); m = lambda *n: (lambda p, c: P(*n)(p, c) > 0); LIGHT = ('core', 'tcore', 'soul', 'well', 'eyes', 'quill')
+    b.patch(lambda p, n, q: smooth(q[:, 1], .55, 1), '#C4D6CC', on=['horn'], much=.7); b.patch(lambda p, n, q: smooth(np.abs(q[:, 1]-.5)*2+.25*np.sin(q[:, 0]*40), .7, 1.0), '#7A4048', on=['banner'], much=.7)
+raw('holle_b', body, size=1024, flesh=600, cell=.009); P = functools.partial(part, 'holle_b'); m = lambda *n: (lambda p, c: P(*n)(p, c) > 0)
 arms = {f'p{s}{i}': f(P(*n)) for s, f in (('l', left), ('r', right)) for i, n in ((1, ('arm', 'arm_in', 'arm_core')), (2, ('fore', 'fore_in', 'fore_core')), (3, ('hand', 'flesh')))}
-make('holle', b=dict(tall=11.2, near=13800, middle=6500, far=2600, quality=74, soft=12, glow=lambda p, c: 1.0*m('eyes', 'well', 'soul', 'quill')(p, c)+.85*m('core', 'tcore', 'arm_core', 'fore_core')(p, c)+.6*m('door_in')(p, c), shine=lambda p, c: .62*m('c0', 'c1', 'c2', 'c3', 't1', 't2', 't3', 'waist', 'back', 'door', 'shield', 'arm', 'fore', 'helm', 'crown', 'neckguard', 'hand', 'flesh')(p, c)+.9*m('sword', 'horn', 'collar', 'guard', 'beads')(p, c),
-  stiff={**{f'b{i+1}': P(f'c{i}', f'c{i}_in') for i in range(4)}, **{f'tail{i}': P(f't{i}', f't{i}_in') for i in (1, 2, 3)}, 'tail4': P('sword', 'guard', 'quill'), 'spine': P('waist', 'waist_in'), 'chest': P('back', 'back_in', 'collar', 'well', 'soul'), 'head': P('helm', 'helm_in', 'dark', 'eyes', 'horn', 'crown', 'crown_in', 'neckguard'), 'x_beads': P('beads'), 'x_ban': P('banner'),
+make('holle', b=dict(tall=11.6, near=13800, middle=6500, far=2600, quality=74, soft=12, glow=lambda p, c: 1.0*m('eyes', 'well', 'soul', 'quill', 'maw')(p, c)+.85*m('core', 'tcore', 'arm_core', 'fore_core')(p, c)+.6*m('door_in')(p, c), shine=lambda p, c: .62*m('c0', 'c1', 'c2', 'c3', 't1', 't2', 't3', 'waist', 'back', 'door', 'shield', 'arm', 'fore', 'helm', 'jaw', 'crown', 'mane', 'hand', 'flesh')(p, c)+.9*m('sword', 'horn', 'collar', 'guard', 'beads', 'whisk', 'fang', 'jfang')(p, c),
+  stiff={**{f'b{i+1}': P(f'c{i}', f'c{i}_in') for i in range(4)}, **{f'tail{i}': P(f't{i}', f't{i}_in') for i in (1, 2, 3)}, 'tail4': P('sword', 'guard', 'quill'), 'spine': P('waist', 'waist_in'), 'chest': P('back', 'back_in', 'collar', 'well', 'soul'), 'head': P('helm', 'helm_in', 'dark', 'eyes', 'horn', 'crown', 'crown_in', 'mane', 'maw', 'fang', 'whisk'), 'jaw': P('jaw', 'jaw_in', 'jfang'), 'x_beads': P('beads'), 'x_ban': P('banner'),
     'wl1': left(P('door', 'door_in')), 'wr1': right(P('door', 'door_in')), 'wl2': left(P('shield', 'shield_in')), 'wr2': right(P('shield', 'shield_in')), **arms},
   lift=0, light=1, vivid=1, bones='''
     hips  -      0 .30 0
-    spine hips   0 .42 0
-    chest spine  0 .60 0
-    neck  chest  0 .76 0
-    head  neck   0 .85 .01     > 0 1.0 .03
-    x_beads head 0 1.03 .17    > 0 .88 .17
-    x_ban chest  0 .72 -.17    > 0 .30 -.34
+    spine hips   0 .45 0
+    chest spine  0 .78 0
+    neck  chest  0 .98 0
+    head  neck   0 1.09 .01    > 0 1.12 .30
+    jaw   head   0 1.10 .03    > 0 1.06 .27
+    x_beads head 0 1.29 .21    > 0 1.16 .21
+    x_ban chest  0 .92 -.17    > 0 .25 -.42
     b1    -      .40 .10 -.18  > .1 .1 .4
     b2    -      -.1 .10 .38   > -.4 .1 -.1
     b3    -      -.3 .12 -.2   > .1 .2 -.3
@@ -103,8 +107,8 @@ make('holle', b=dict(tall=11.2, near=13800, middle=6500, far=2600, quality=74, s
     tail2 tail1  .66 .20 -.25
     tail3 tail2  .745 .42 -.23
     tail4 tail3  .665 .72 -.135 > .39 1.05 -.03
-    wl1 chest    .205 .65 .03
-    wl2 chest    .20 .77 0
-    pl1 chest    .275 .70 .025
-    pl2 pl1      .355 .51 .065
-    pl3 pl2      .388 .315 .16  > .39 .13 .20'''))
+    wl1 chest    .222 .86 .03
+    wl2 chest    .20 .98 0
+    pl1 chest    .280 .91 .025
+    pl2 pl1      .375 .700 .082
+    pl3 pl2      .404 .465 .232  > .41 .24 .30'''))
