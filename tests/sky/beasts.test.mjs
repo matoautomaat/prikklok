@@ -52,3 +52,14 @@ test('a wheel keeps turning: at its own pace, with every metre, faster when an a
 test('every bone that turns is there', async () => {
   for (const { id } of SPECIES) if (existsSync(packOf(id))) { const own = (await import(`../../web/sky/echo/beasts/${id}.js`)).default, forms = readPack(new Uint8Array(gunzipSync(readFileSync(packOf(id))))); ['young', 'grown'].forEach((g, k) => { for (const b in { ...own.turn, ...own[g]?.turn }) assert.ok(forms[k].bones.some(x => x[0] === b), `${id} ${g}: no bone ${b}`); }); }
 });
+
+test('a long list of kinds: only the ones used last stay in memory, and one that was let go comes back when it is asked for', async () => {
+  let t = 0; const beasts = await createBeasts(look, { hold: 4, now: () => t }), scene = new THREE.Scene(), cam = new THREE.PerspectiveCamera(50, 2, 0.1, 200), run = s => { for (let i = 0; i < s * 60; i++) { t += 1000 / 60; beasts.update(1 / 60, t / 1000, cam); } }, ids = SPECIES.slice(0, 9).map(s => s.id), freed = [];
+  for (const id of ids) { await beasts.load(id); t += 10; } const mine = beasts.make(ids[0], 0), other = beasts.make(ids[1], 1); scene.add(mine.root, other.root); beasts.free(other); assert.equal(beasts.held.length, 9); const g = mine.body.form; g.geometry.addEventListener('dispose', () => freed.push('mine')); g.picture.addEventListener('dispose', () => freed.push('mine'));
+  const near = ids[2]; for (let i = 0; i < 15; i++) { run(1); assert.ok(beasts.ready(near)); } assert.equal(beasts.held.length, 9, 'nothing goes while it was just needed');
+  for (let i = 0; i < 20; i++) { run(1); assert.ok(beasts.ready(near)); } assert.equal(beasts.held.length, 4); assert.ok(beasts.held.includes(ids[0]) && beasts.held.includes(near), 'who is about, and who is asked for, stays'); assert.deepEqual(freed, []); assert.ok(mine.body && mine.body.form === g);
+  const away = ids[3]; assert.ok(!beasts.held.includes(away)); assert.equal(beasts.real(away), existsSync(packOf(away)), 'known to have its own model, also when it is gone'); assert.equal(beasts.ready(away), false); await beasts.load(away); assert.ok(beasts.ready(away)); const b = beasts.make(away, 1); assert.ok(b.body); scene.add(b.root); run(1);
+  const late = beasts.make(ids[4], 0); assert.equal(late.body, null); await beasts.load(ids[4]); assert.ok(late.body, 'made while its kind was gone: it comes a moment later'); run(60); assert.equal(beasts.held.length, 4); assert.ok(late.body && b.body && mine.body);
+  for (const id of [...ids, ...ids]) { t += 1600; await beasts.load(id); assert.ok(beasts.held.length <= 7, 'fast through the whole book: ' + beasts.held.length); } assert.ok(late.body && b.body && mine.body);
+  const wait = beasts.load(ids[6]); beasts.dispose(); await wait; assert.deepEqual(beasts.held, []); assert.deepEqual(freed, ['mine', 'mine']);
+});

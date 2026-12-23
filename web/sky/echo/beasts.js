@@ -51,9 +51,12 @@ async function pictureOf(web) { // decoded beside the main thread, so nothing hi
 }
 function rowOf(paint) { const t = new THREE.DataTexture(paint, 32, 1); t.colorSpace = THREE.SRGBColorSpace; t.needsUpdate = true; return t; }
 
+// A kind costs a phone about five megabytes for as long as it is there. So only the HOLD used last stay; the others are let go when
+// nobody of that kind is about and nobody asked for it for REST milliseconds. It comes back by itself for who asks again.
+export const HOLD = 12, REST = 20000;
 const BIG = [1.35, 1.1]; // they are what you come for, and a phone is small: a little larger than species.js says
-export async function createBeasts(look) {
-  const skin = createSkin(look), kinds = new Map(), live = [], pool = new Map(), U = look.U || {}, wind = U.wind?.value, eye = new THREE.Vector3(), quat = new THREE.Quaternion(), turn = new THREE.Quaternion(), E3 = new THREE.Euler(0, 0, 0, 'YXZ'), piv = new THREE.Vector3(), pic = new THREE.Vector2(); let count = 0, frame = 0;
+export async function createBeasts(look, { hold = HOLD, now = () => performance.now() } = {}) {
+  const skin = createSkin(look), kinds = new Map(), gone = new Map(), live = [], pool = new Map(), U = look.U || {}, wind = U.wind?.value, eye = new THREE.Vector3(), quat = new THREE.Quaternion(), turn = new THREE.Quaternion(), E3 = new THREE.Euler(0, 0, 0, 'YXZ'), piv = new THREE.Vector3(), pic = new THREE.Vector2(); let count = 0, frame = 0;
 
   // ---------------------------------------------------------------- one form, ready to be made: shape, bones, actions
   function build(id, stage, f, own) {
@@ -65,14 +68,20 @@ export async function createBeasts(look) {
   }
   const stand = (id, stage) => { const s = BY_ID[id], st = s.stages[stage]; return build(id, stage, standIn(id, s.rig, stage, st.size, st.r), null); };
   function load(id) {
-    if (!BY_ID[id]) return Promise.reject(new Error(`beasts: no ${id}`)); let k = kinds.get(id); if (k && !k.lost) return k.wait;
-    k = { forms: null, lost: false, wait: null }; kinds.set(id, k);
+    if (!BY_ID[id]) return Promise.reject(new Error(`beasts: no ${id}`)); let k = kinds.get(id); if (k && !k.lost) { k.used = now(); return k.wait; }
+    k = { forms: null, lost: false, wait: null, used: now() }; kinds.set(id, k); gone.delete(id); while (kinds.size > hold * 1.5 && tidy(1500)); // leafing fast through the book: they do not pile up
     k.wait = (async () => { const [own, bytes] = await Promise.all([import(`./beasts/${id}.js`).then(m => m.default, () => null), fetchPack(here(`../assets/beasts/${id}.pack`)).catch(() => null)]); let forms = null;
-      if (bytes) try { const got = readPack(bytes); for (const f of got) if (f) { f.picture = await pictureOf(f.web); f.web = null; } forms = got.map((f, i) => f ? build(id, i, f, own) : stand(id, i)); } catch (e) { console.warn(`beasts: ${id}`, e); }
+      if (bytes) try { const got = readPack(bytes); for (const f of got) if (f) { f.picture = await pictureOf(f.web); f.web = null; } if (kinds.get(id) !== k) { for (const f of got) f?.picture.dispose(); return; } forms = got.map((f, i) => f ? build(id, i, f, own) : stand(id, i)); } catch (e) { console.warn(`beasts: ${id}`, e); }
       k.lost = !bytes; k.forms = forms || [stand(id, 0), stand(id, 1)]; for (const b of live) if (b.id === id && !b.body) b.dress(k.forms[b.stage]); })();
     return k.wait;
   }
-  const ready = id => !!kinds.get(id)?.forms, real = id => !!kinds.get(id)?.forms && !kinds.get(id).lost; // real: with its own model
+  const ask = id => { if (gone.has(id)) load(id).catch(() => {}); const k = kinds.get(id); if (k) k.used = now(); return k; }; // who asks for it needs it
+  const ready = id => !!ask(id)?.forms, real = id => (gone.has(id) ? gone.get(id) : !!ask(id)?.forms && !kinds.get(id).lost); // real: with its own model
+  const drop = o => { o.mat.dispose(); o.frame.dispose(); }, clear = k => { for (const f of k.forms || []) { for (const o of pool.get(f) || []) drop(o); pool.delete(f); f.geometry.dispose(); f.picture?.image?.close?.(); f.picture?.dispose(); } };
+  function tidy(rest = REST) { // one at a time, the one nobody needed for longest
+    if (kinds.size <= hold) return null; const t = now(); for (const b of live) { const k = kinds.get(b.id); if (k) k.used = t; } let old = null; for (const [id, k] of kinds) if (k.forms && t - k.used > rest && (!old || k.used < old[1].used)) old = [id, k];
+    if (!old) return null; kinds.delete(old[0]); gone.set(old[0], !old[1].lost); clear(old[1]); return old[0];
+  }
 
   // ---------------------------------------------------------------- what is drawn of one creature; used again when it leaves
   function bodyOf(form, hue) {
@@ -88,7 +97,7 @@ export async function createBeasts(look) {
       const st = BY_ID[id].stages[stage]; this.id = id; this.stage = stage; this.hue = hue; this.me = me; this.tall = BIG[stage] ?? 1; this.r = st.r * this.tall; this.h = st.size * this.tall; this.root = new THREE.Object3D(); this.root.scale.setScalar(this.tall); this.root.name = `beast-${id}`; this.root.rotation.order = 'YXZ'; this.body = null; this.root.userData.beast = this;
       this.speed = 0; this.now = null; this.time = 0; this.hold = false; this.then = this.at = null; this.soft = false; this.over = null; this.overTime = 0; this.feel = 'calm'; this.face = Float32Array.from(MOODS.calm); this.blink = 0; this.eyes = 1 + Math.random() * 3; this.bored = 4 + Math.random() * 8; this.seen = null; this.gl = 0; this.veil = 1; this.born = 1; this.size = this.tall; this.flash = 0; this.side = 0; this.white = 0; this.dark = false;
       this.px = this.py = this.pz = this.yaw = 0; this.fresh = true; this.rest = 0; this.skip = count; this.e = { dt: 0, told: 0, turn: 0, dx: 0, dz: 0, dyaw: 0, see: 1, q: new Float64Array(4), jump: true, simple: false, mx: 0, my: 0, mz: 0, wx: 1, wz: 0, wk: 1 };
-      const k = kinds.get(id); if (k?.forms) this.dress(k.forms[stage]); else { this.born = 0; load(id); }
+      const k = kinds.get(id); if (k?.forms) this.dress(k.forms[stage]); else { this.born = 0; load(id); } if (k) k.used = now();
     }
     dress(form) { this.body = bodyOf(form, this.hue); this.root.add(this.body.mesh); this.fresh = true; this.ink(); this.show(); }
     get busy() { return !!this.now && !this.hold && !this.soft; }
@@ -142,12 +151,12 @@ export async function createBeasts(look) {
   }
 
   function make(id, stage = 0, { hue = 'plain', me = false } = {}) { if (!BY_ID[id]) throw new Error(`beasts: no ${id}`); const b = new Beast(id, stage ? 1 : 0, hue, me); live.push(b); return b; }
-  function free(b) { const i = live.indexOf(b); if (i < 0) return; live.splice(i, 1); b.root.removeFromParent(); b.now = b.then = b.at = b.over = null; const o = b.body; b.body = null; if (!o) return; o.mesh.removeFromParent(); const l = pool.get(o.form) || pool.set(o.form, []).get(o.form); if (l.length < 3) l.push(o); else { o.mat.dispose(); o.frame.dispose(); } }
+  function free(b) { const i = live.indexOf(b); if (i < 0) return; live.splice(i, 1); b.root.removeFromParent(); b.now = b.then = b.at = b.over = null; const o = b.body; b.body = null; if (!o) return; o.mesh.removeFromParent(); const l = pool.get(o.form) || pool.set(o.form, []).get(o.form); if (l.length < 3) l.push(o); else drop(o); const k = kinds.get(b.id); if (k) k.used = now(); }
 
   // ---------------------------------------------------------------- everybody, once a picture. Far away: less often, simpler
   const order = [];
   function update(dt, t, camera) {
-    frame++; if (!(dt > 0)) return; dt = Math.min(dt, 0.1); const Q = look.Q || {}, half = (camera?.projectionMatrix.elements[5] || 1.7) / 2; if (camera) camera.getWorldPosition(eye); order.length = 0;
+    if (++frame % 60 === 0) tidy(); if (!(dt > 0)) return; dt = Math.min(dt, 0.1); const Q = look.Q || {}, half = (camera?.projectionMatrix.elements[5] || 1.7) / 2; if (camera) camera.getWorldPosition(eye); order.length = 0;
     for (let i = 0; i < live.length; i++) { const b = live[i]; if (!b.body || !b.root.parent) continue; const d = camera ? eye.distanceTo(b.root.position) : 5; b.big = b.h * b.size / b.tall / Math.max(0.3, d) * half; b.dist = d; order.push(b); }
     for (let i = 1; i < order.length; i++) { const b = order[i]; let j = i - 1; while (j >= 0 && order[j].big < b.big) { order[j + 1] = order[j]; j--; } order[j + 1] = b; }
     for (let i = 0; i < order.length; i++) {
@@ -155,8 +164,8 @@ export async function createBeasts(look) {
       b.rest += dt; const every = o.level < 2 ? 1 : b.big > 0.02 ? 2 : 3; if (every > 1 && (frame + b.skip) % every) continue; b.tick(Math.min(b.rest, 0.12), i === 0, o.level === 2 && b.big < 0.025); b.rest = 0;
     }
   }
-  function dispose() { for (const b of [...live]) free(b); for (const l of pool.values()) for (const o of l) { o.mat.dispose(); o.frame.dispose(); } pool.clear(); for (const k of kinds.values()) for (const f of k.forms || []) { f.geometry.dispose(); f.picture?.image?.close?.(); f.picture?.dispose(); }; kinds.clear(); }
+  function dispose() { for (const b of [...live]) free(b); for (const k of kinds.values()) clear(k); kinds.clear(); gone.clear(); for (const l of pool.values()) l.forEach(drop); pool.clear(); }
   // once, while nothing moves yet: the program all creatures share, so the first one that comes in costs no hiccup
   let kept = null; async function warm(scene) { if (kept || !look.compile) return; kept = bodyOf(stand('bambas', 0), 'plain'); kept.mesh.visible = false; scene.add(kept.mesh); try { await look.compile(); } finally { kept.mesh.removeFromParent(); } }
-  return { load, ready, real, make, free, update, warm, dispose, live, get count() { return live.length; } };
+  return { load, ready, real, make, free, update, tidy, warm, dispose, live, get held() { return [...kinds.keys()]; }, get count() { return live.length; } };
 }

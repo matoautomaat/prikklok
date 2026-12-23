@@ -13,7 +13,7 @@ const do_ = {
 export default {
   do: do_, idles: { peek, blow, hot, scratch: null },
   young: { acts: 'two', gait: { type: 'both', stride: 0.9, bob: 1.25 }, stance: { pitch: 4 }, face: { gaze: 0.1, line: 0.08 }, loose: tail,
-    do: {
+    do: { ...do_,
       // jumps in with bag and all, and swings round so that the tail hits
       attack: { dur: 1.15, at: 0.55, mood: 'keen', keys: [[0.26, { fwd: -0.16, sq: -0.13, pitch: 8 }, 'out'], [0.42, { fwd: 0.5, up: 0.45, sq: 0.08, spin: 70, pitch: -8, ap: 40, as: 24 }, 'out'], [0.55, { fwd: 0.9, up: 0.18, spin: 200, taily: 24, tail: -20 }, 'in'], [0.74, { fwd: 0.75, up: 0, spin: 330, sq: -0.09, taily: 0 }, 'out'], [1.15, { fwd: 0, spin: 360, sq: 0, pitch: 0, ap: 0, as: 0, tail: 0 }, 'io']] },
       happy: { dur: 1.5, at: 0.5, mood: 'happy', keys: [[0.16, { sq: -0.13 }, 'out'], [0.4, { up: 0.42, sq: 0.08, spin: 180, ap: 80, as: 34, tail: 18 }, 'out'], [0.66, { up: 0, sq: -0.12, spin: 360 }, 'in'], [0.92, { up: 0.26, sq: 0.06, ap: 90 }, 'out'], [1.16, { up: 0, sq: -0.09, ap: 30 }, 'in'], [1.5, { spin: 360, sq: 0, ap: 0, as: 0, tail: 0 }]] },
@@ -26,7 +26,7 @@ export default {
   // weight on one leg, his head tilted, lips ready to blow
   grown: { acts: 'two', gait: { type: 'two', stride: 0.85, bob: 1.1 }, stance: { lean: 3, hr: 7, hy: -3 }, face: { gaze: 0.1, line: 0.09 }, loose: { x_bow: { stiff: 3.4, drag: 0.14, g: 0, wind: 0.2, max: 9 }, tail2: { stiff: 3.4, max: 9 }, tail3: { stiff: 3, max: 10 }, tail4: { stiff: 2.4, max: 16 } },
     idles: { offer: { dur: 2.8, mood: 'happy', keys: [[0.5, { alp: 30, ale: -14, bend: 6, hr: -10 }, 'back'], [1.0, { alp: 34, hr: -6, np: 5 }], [1.5, { alp: 26, hr: -12 }], [2.8, { alp: 0, ale: 0, bend: 0, hr: 0, np: 0 }]] } },
-    do: {
+    do: { ...do_,
       // runs in and swings round: the tail does the work
       attack: { dur: 1.2, at: 0.58, mood: 'keen', keys: [[0.3, { fwd: -0.15, spin: -26, bend: 8, sq: -0.05, tailc: 10 }, 'out'], [0.58, { fwd: 0.85, up: 0.06, spin: 180, taily: 26, tail: 14, lean: 7 }, 'in'], [0.8, { fwd: 0.7, up: 0, spin: 330, taily: 8, lean: 0 }, 'out'], [1.2, { fwd: 0, spin: 360, taily: 0, tail: 0, tailc: 0, bend: 0, sq: 0 }, 'io']] },
       // tosses one up and looks after it
