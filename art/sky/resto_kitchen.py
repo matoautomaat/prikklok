@@ -137,9 +137,9 @@ wall(room, X1, Z1, X0, Z1, [[HERB[0], HERB[1], HERB[2], HERB[3]], [BACK[0], BACK
 quad(room, (X0, F, Z1), (X1-X0, 0, 0), (0, 0, Z0-Z1), 'floor', (15, 1)); quad(room, (X0, C, Z0), (X1-X0, 0, 0), (0, 0, Z1-Z0), 'plaster', nu=8, nv=6, s=(0, 1), t=(0, 1), tint=1.05)
 BEAMS = [X0+.16, -23.2, -20.65, -18.0, X1-.12]; L_ = (Z1-Z0)/2; MZ = (Z0+Z1)/2
 for x in BEAMS:
-    for k in range(3): rbox(room, (x, C-.13, Z0+(k+.5)*2*L_/3), (.13, .13, L_/3+.03), .025, 'beam', (SATIN, .3), 'YzZ')
+    rbox(room, (x, C-.13, MZ), (.13, .13, L_), .025, 'beam', (SATIN, .3), 'YzZ')
 for i, (a, b) in enumerate(zip(BEAMS[:-1], BEAMS[1:])):
-    for z in (-3.4, -2.1, -.9, .3): rbox(room, ((a+b)/2, C-.05, z), ((b-a)/2, .05, .05), .012, 'beam', (SATIN, .2), 'YxX')
+    for z in (-3.4, -2.1, -.9, .3): rbox(room, ((a+b)/2, C-.05, z), ((b-a)/2-.12, .05, .05), .012, 'beam', (SATIN, .2), 'YxX', tint=1.15)
 for x in BEAMS[1:-1]: # posts with a bracket under the beam
     rbox(room, (x, (F+C)/2, Z0+.055), (.09, (C-F)/2, .055), .02, 'beam', (SATIN, .4), 'yYz')
     for z, s in ((Z0+.11, 1),): room.add([(x-.05, C-.26, z), (x+.05, C-.26, z), (x+.05, C-.66, z), (x-.05, C-.66, z), (x-.05, C-.26, z+.4), (x+.05, C-.26, z+.4)], [(0, -.5, .8)]*6, uvs('beam', [.2, .8, .8, .2, .2, .8], [0, 0, .5, .5, .9, .9]), [[2, 3, 4], [2, 4, 5], [0, 3, 4][::-1], [1, 5, 2][::-1]], (SATIN, .3))
@@ -507,6 +507,18 @@ for g in light: a = light[g][nf:].reshape(GH, GW, 3); a = np.stack([gaussian_fil
 A = T.paint(lights); im = Image.fromarray((A*255+.5).astype('u1'), 'RGBA'); OUT = f'{WEB}/assets/resto_kitchen'; im.save(OUT+'.webp', quality=80, alpha_quality=70, method=6); im.resize((T.W//2, T.H//2), Image.LANCZOS).save(OUT+'_s.webp', quality=84, alpha_quality=70, method=6)
 key = np.round(np.c_[B*50, N*1.5]).astype(int); _, inv, cnt = np.unique(key[:nf], axis=0, return_inverse=True, return_counts=True); inv = inv.ravel()   # points at the same place, looking the same way, share their light
 for g in light: light[g][:nf] = np.stack([np.bincount(inv, light[g][:nf, c])/cnt for c in range(3)], 1)[inv]
+# a point that was measured inside something else (a post, a joint, behind the hood) knows nothing: it takes the light of its neighbours
+from scipy.spatial import cKDTree
+Vs, Us = np.concatenate([D[k]['V'] for k in SHAPES]), np.concatenate([D[k]['U'] for k in SHAPES]); Nu = N[:nf]/np.maximum(np.linalg.norm(N[:nf], axis=1, keepdims=True), 1e-9)
+lum = light['day'][:nf].mean(1)+light['night'][:nf].mean(1); tree = cKDTree(Vs); near = tree.query(Vs, 40)[1]; mid = np.median(lum[near], 1); blind = (lum < .05) | (lum < .22*mid); see = ~blind; good = cKDTree(Vs[see]); gi = np.flatnonzero(see); d_, j = good.query(Vs[blind], 24); j = gi[j]
+w = np.exp(-d_/.35)*(np.maximum((Nu[j]*Nu[blind][:, None]).sum(-1), 0)+.02); w /= w.sum(1, keepdims=True)
+for g in light: q = light[g][:nf]; q[blind] = (q[j]*w[..., None]).sum(1)*.9
+print('healed', int(blind.sum()), 'of', nf)
+# large plain faces (plaster, tiles, beams): no squares, the light goes on over the seams
+for name, sig in (('plaster', .42), ('tile', .28), ('beam', .5)):
+    x0, y0, x1, y1 = R[name]; m = np.flatnonzero((Us[:, 0]*T.W >= x0) & (Us[:, 0]*T.W <= x1) & (Us[:, 1]*T.H >= y0) & (Us[:, 1]*T.H <= y1) & (np.concatenate([np.full(len(D[k]['V']), k == 'room') for k in SHAPES]))); t = cKDTree(np.c_[Vs[m], Nu[m]*3]); new = {g: np.empty((len(m), 3)) for g in light}
+    for a, l in enumerate(t.query_ball_point(np.c_[Vs[m], Nu[m]*3], sig*2.4)): l = np.array(l); q = np.exp(-((Vs[m[l]]-Vs[m[a]])**2).sum(1)/(2*sig*sig)); q /= q.sum(); [new[g].__setitem__(a, q@light[g][m[l]]) for g in light]
+    for g in light: light[g][m] = new[g]
 parts, i = [], 0; BIG, OFF = 4., A3(-20, 0, 0)       # places are kept as small numbers round OFF (pack3d: at most 4)
 for k in SHAPES:
     d = D[k]; m = len(d['V']); l = {g: light[g][i:i+m].copy() for g in light}; i += m; t = d['T']

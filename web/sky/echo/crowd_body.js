@@ -11,14 +11,11 @@
 //   P.put('glass', 'R' | 'L' | [x, y, z, yaw] | ['on', 'tray', height] | null)      in the hand, on the table (site), on something else, away
 //   B.update(dt, eye, seen)      eye: the lens in metres of the site; seen(x, y, z, r): is it in the picture
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { loadPack } from '../look.js';
 import { loadCrowd } from './crowd_pack.js';
 import { picture, once, sheet } from '../fetch.js';
 import { things, HOLD } from './crowd_things.js';
-import { OLD } from './crowd_old.js';
 
 const { sin, cos, sqrt, min, max, abs, PI, hypot, floor, atan2, acos } = Math, TAU = PI * 2, here = p => new URL(p, import.meta.url).href, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - TAU * Math.round(a / TAU), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
-const KINDS = ['skin', 'hair', 'top', 'trim', 'legs', 'shoes', 'own', 'apron']; // the old figures (until crowd.pack is new): which colour a point takes
 // goals. hips: x y z, forward, turned, over; body: forward, turned, to the side; head: turned, down, over (seen from the feet, so it stays level when the body bends);
 // a hand: place, where the fingers point, where the palm looks, how far bent, 1 = the arm just hangs, elbow out; face: eyes open, happy arches, smile (width, height), laugh (width, height), brows; sit
 export const G = { hx: 0, hy: 1, hz: 2, hf: 3, ht: 4, ho: 5, lean: 6, twist: 7, side: 8, yaw: 9, down: 10, over: 11, R: 12, L: 25, eyes: 38, joy: 39, sx: 40, sy: 41, tx: 42, ty: 43, brow: 44, sit: 45 }, NG = 46;
@@ -31,7 +28,7 @@ const UP = (d, u, c, e = 0.1) => [...d, u[1] * d[2] - u[2] * d[1], u[2] * d[0] -
 export const GRIPS = {
   table: [0.42, -0.10, 0.90, 0.10, -0.99, -0.06, 0.32, 0.12], edge: [0.30, 0.10, 0.95, 0.14, -0.98, 0.12, 0.55, 0.1], lap: [0.52, -0.20, 0.83, 0, -0.98, -0.18, 0.30, 0.18], fold: [0.93, -0.30, 0.20, 0.06, -0.30, -0.95, 0.45, 0.2], under: [0.95, -0.22, 0.24, -0.02, 0.62, -0.78, 0.35, 0.2],
   sticks: [0.36, -0.14, 0.92, 0.46, -0.86, -0.22, 0.95, 0.18], bite: [0.80, 0.34, -0.50, -0.30, -0.50, -0.81, 0.95, 0.10], glass: UP([0.62, -0.06, 0.78], [0, 1, 0.02], 0.72), lift: UP([0.80, 0.02, 0.58], [0, 1, -0.08], 0.75, 0.10), sip: UP([0.86, 0.26, 0.10], [-0.05, 0.84, -0.54], 0.75, 0.14), toast: UP([0.70, 0.12, 0.70], [0, 0.96, 0.28], 0.72, 0.15),
-  palm: [0.62, 0.04, 0.78, -0.05, 1, 0.04, 0.42, 0.1], tray: [0.28, 0.02, 0.96, 0, 1, 0, 0.12, -0.05], give: [0.22, -0.06, 0.97, 0.10, 0.99, 0.05, 0.25, 0.05], wave: [0.05, 0.99, 0.10, 0.06, -0.10, 0.99, 0.08, 0.5], open: [0.36, 0.42, 0.83, 0.55, 0.72, -0.42, 0.22, 0.12], tell: [0.55, 0.28, 0.78, 0.40, 0.84, -0.36, 0.30, 0.15], chin: [0.42, 0.78, -0.46, -0.16, -0.42, -0.89, 0.95, 0.25], mouth: [0.72, 0.60, -0.34, -0.25, -0.20, -0.95, 0.25, 0.14], heart: [0.86, 0.30, -0.10, -0.05, -0.15, -0.98, 0.2, 0.3],
+  palm: [0.62, 0.04, 0.78, -0.05, 1, 0.04, 0.42, 0.1], tray: [0.28, 0.02, 0.96, 0, 1, 0, 0.12, -0.05], give: [0.22, -0.06, 0.97, 0.10, 0.99, 0.05, 0.25, 0.05], rim: [0.96, -0.03, 0.26, 0.02, 1, 0.02, 0.22, 0.30], wave: [0.05, 0.99, 0.10, 0.06, -0.10, 0.99, 0.08, 0.5], open: [0.36, 0.42, 0.83, 0.55, 0.72, -0.42, 0.22, 0.12], tell: [0.55, 0.28, 0.78, 0.40, 0.84, -0.36, 0.30, 0.15], chin: [0.42, 0.78, -0.46, -0.16, -0.42, -0.89, 0.95, 0.25], mouth: [0.72, 0.60, -0.34, -0.25, -0.20, -0.95, 0.25, 0.14], heart: [0.86, 0.30, -0.10, -0.05, -0.15, -0.98, 0.2, 0.3],
   fist: [0.22, -0.95, 0.20, 0.95, 0.22, -0.06, 1.15, 0.2], pan: [0.20, -0.93, 0.22, 0.96, 0.22, 0.02, 1.2, 0.25], stir: UP([0.75, 0.05, 0.65], [-0.10, 0.85, -0.45], 1.1, 0.3), cut: [0.30, -0.90, 0.30, 0.94, 0.32, 0.02, 1.1, 0.3], pinch: [0.45, -0.62, 0.64, 0.55, -0.50, -0.66, 0.75, 0.2], pot: UP([0.80, 0.02, 0.60], [0, 1, 0], 1.0, 0.35), pour: UP([0.72, -0.52, 0.46], [0.42, 0.85, 0.30], 1.0, 0.75), tilt: UP([0.10, 0.12, 0.98], [0.94, -0.26, 0.06], 0.8, 0.6), shake: UP([0.80, 0.15, 0.40], [0.25, 0.95, 0.05], 0.8, 0.5), rub: UP([0.90, 0.10, 0.30], [0.05, 0.92, 0.30], 0.8, 0.3), bat: [0.55, 0.10, 0.82, 0.80, 0.05, -0.60, 1.2, 0.2],
 };
 // uRoom, vRoom: how light it is indoors, and how far somebody is indoors (that travels in the last number of every bone, which is 1 + room).
@@ -56,12 +53,9 @@ const back = (o, a) => { o[0] = a[0]; o[1] = a[3]; o[2] = a[6]; o[3] = a[1]; o[4
 const T1 = mat(), T2 = mat(), T3 = mat(), HF = [mat(), mat()];
 const SLOTS = 7; // so many things somebody can have
 
-// the pack of the people (crowd_pack.js); for as long as the old one is there, that one
-async function load(url) { try { return await loadCrowd(url); } catch (e) { if (!/another kind/.test(e.message)) throw e; const g = await loadPack(url), parts = {}; g.scene.traverse(o => { if (o.isMesh) parts[o.name] = o.geometry; }); return { parts, extras: g.scene.userData }; } }
-
 export async function createBodies(look, recipes) {
-  const pic = sheet(here('../assets/crowd.webp'), look.tier), [pack, img] = await Promise.all([load(here('../assets/crowd.pack')), picture(pic.url)]);
-  const parts = pack.parts, extra = pack.extras, BONES = extra.bones, FIRST = BONES.length, NB = FIRST + SLOTS, I = Object.fromEntries(BONES.map((b, i) => [b[0], i])), WHO = extra.people || null, WHITE = extra.white || [0.9625, 0.9625], has = n => I[n] !== undefined;
+  const pic = sheet(here('../assets/crowd.webp'), look.tier), [pack, img] = await Promise.all([loadCrowd(here('../assets/crowd.pack')), picture(pic.url)]);
+  const parts = pack.parts, extra = pack.extras, BONES = extra.bones, FIRST = BONES.length, NB = FIRST + SLOTS, I = Object.fromEntries(BONES.map((b, i) => [b[0], i])), WHO = extra.people, WHITE = extra.white || [0.9625, 0.9625], has = n => I[n] !== undefined;
   const part = n => parts[n] || parts[n.replace('~', '')];
   const map = new THREE.Texture(img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; once(map);
 
@@ -69,26 +63,21 @@ export async function createBodies(look, recipes) {
   const N = recipes.length, all = [], list = []; let nv = 0, ni = 0;
   const take = (who, name) => { const g = part(name); if (!g) throw new Error('crowd: no part ' + name); const q = { who, g, name, v: nv, i: ni, n: g.index.count }; list.push(q); nv += g.attributes.position.count; ni += q.n; return q; };
   const thing = (who, name, slot, lo) => { const g = things(name, lo), q = { who, g, name, thing: true, slot, v: nv, i: ni, n: g.I.length }; list.push(q); nv += g.P.length / 3; ni += q.n; return [q.i, q.n]; };
-  if (!WHO) recipes = recipes.map(r => ({ ...OLD[r.id], ...r })); // until the new people are in the pack
   recipes.forEach((r, w) => {
-    const P = { r, i: w, full: null, light: null, things: {} }, wear = WHO && WHO[r.id] ? [r.id] : WHO ? [Object.keys(WHO)[w % Object.keys(WHO).length]] : r.wear; P.who = WHO?.[wear[0]] || null;
-    for (const e of ['', '~']) { const from = ni; for (const n of wear) take(w, n + e); P[e ? 'light' : 'full'] = [from, ni - from]; }
+    const P = { r, i: w, full: null, light: null, things: {} }, id = WHO[r.id] ? r.id : Object.keys(WHO)[w % Object.keys(WHO).length]; P.who = WHO[id];
+    for (const e of ['', '~']) { const from = ni; take(w, id + e); P[e ? 'light' : 'full'] = [from, ni - from]; }
     (r.with || []).forEach((t, k) => { if (k < SLOTS) P.things[t] = { slot: FIRST + k, full: thing(w, t, FIRST + k, false), light: thing(w, t, FIRST + k, true), at: null, name: t }; }); all.push(P);
   });
   const smooth = g => { if (g.even) return g.even; const p = g.attributes.position, n = g.attributes.normal, m = new Map(), k = i => p.getX(i) + ',' + p.getY(i) + ',' + p.getZ(i); for (let i = 0; i < p.count; i++) { const q = m.get(k(i)) || [0, 0, 0]; q[0] += n.getX(i); q[1] += n.getY(i); q[2] += n.getZ(i); m.set(k(i), q); } const o = new Int8Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = m.get(k(i)), l = hypot(...q) || 1; for (let j = 0; j < 3; j++) o[i * 3 + j] = q[j] / l * 127; } return (g.even = o); };
-  const pos = new Float32Array(nv * 3), even = new Int8Array(nv * 4), nor = new Int8Array(nv * 4), uv = new Uint16Array(nv * 2), col = new Uint16Array(nv * 4), sk = new Uint16Array(nv * 4), wt = new Uint8Array(nv * 4), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni), c = new THREE.Color();
+  const pos = new Float32Array(nv * 3), even = new Int8Array(nv * 4), nor = new Int8Array(nv * 4), uv = new Uint16Array(nv * 2), col = new Uint16Array(nv * 4), sk = new Uint16Array(nv * 4), wt = new Uint8Array(nv * 4), idx = new (nv > 65535 ? Uint32Array : Uint16Array)(ni);
   for (const q of list) {
     if (q.thing) { const g = q.g, n = g.P.length / 3; for (let i = 0; i < n; i++) { const v = q.v + i; for (let j = 0; j < 3; j++) { pos[v * 3 + j] = g.P[i * 3 + j]; nor[v * 4 + j] = even[v * 4 + j] = g.N[i * 3 + j] * 127; col[v * 4 + j] = min(1, g.C[i * 4 + j]) * 65535; } col[v * 4 + 3] = g.C[i * 4 + 3] * 65535; uv[v * 2] = WHITE[0] * 65535; uv[v * 2 + 1] = WHITE[1] * 65535; sk[v * 4] = q.who * NB + q.slot; wt[v * 4] = 255; } for (let i = 0; i < q.n; i++) idx[q.i + i] = g.I[i] + q.v; continue; }
-    const r = recipes[q.who], g = q.g, a = g.attributes, n = a.position.count, P = a.position, tone = WHO ? null : KINDS.map(k => { c.set(r.colors[k] || '#ffffff'); return [c.r, c.g, c.b]; }), belly = WHO ? 0 : r.belly || 0, E = smooth(g), face = q.name.startsWith('head_'), eyes = q.name.startsWith('look_');
+    const g = q.g, a = g.attributes, n = a.position.count, P = a.position, E = smooth(g);
     for (let i = 0; i < n; i++) {
-      const v = q.v + i, y = P.getY(i) / 8192; let x = P.getX(i) / 8192, z = P.getZ(i) / 8192, U = a.uv.getX(i), W = a.uv.getY(i);
+      const v = q.v + i;
       nor[v * 4] = a.normal.getX(i) * 127; nor[v * 4 + 1] = a.normal.getY(i) * 127; nor[v * 4 + 2] = a.normal.getZ(i) * 127; for (let j = 0; j < 3; j++) even[v * 4 + j] = E[i * 3 + j];
-      if (WHO) { col[v * 4] = a.color.getX(i) * 65535; col[v * 4 + 1] = a.color.getY(i) * 65535; col[v * 4 + 2] = a.color.getZ(i) * 65535; col[v * 4 + 3] = a.color.getW(i) * 65535; }
-      else {
-        const k = Math.round(a.color.getY(i) * 255), ao = a.color.getX(i), d = ao * ao, t = tone[k]; if (belly && (k === 2 || k === 3 || k === 4 || k === 7) && y > 0.74 && y < 1.16) { const b = sin(clamp((y - 0.74) / 0.42, 0, 1) * PI); if (abs(x) < 0.16) { z += (z > 0 ? 1 : 0.35) * b * belly; x *= 1 + b * belly * 2.2; } }
-        if (face && r.face) U += r.face * 0.25; if (eyes && k === 6 && U < 0.5) U += (r.eyes || 0) * 0.125; col[v * 4] = min(1, t[0] * (ao * 0.6 + d * 0.4)) * 65535; col[v * 4 + 1] = min(1, t[1] * d) * 65535; col[v * 4 + 2] = min(1, t[2] * d) * 65535; col[v * 4 + 3] = a.color.getW(i) * 65535;
-      }
-      pos[v * 3] = x; pos[v * 3 + 1] = y; pos[v * 3 + 2] = z; uv[v * 2] = U * 65535; uv[v * 2 + 1] = W * 65535;
+      col[v * 4] = a.color.getX(i) * 65535; col[v * 4 + 1] = a.color.getY(i) * 65535; col[v * 4 + 2] = a.color.getZ(i) * 65535; col[v * 4 + 3] = a.color.getW(i) * 65535;
+      pos[v * 3] = P.getX(i) / 8192; pos[v * 3 + 1] = P.getY(i) / 8192; pos[v * 3 + 2] = P.getZ(i) / 8192; uv[v * 2] = a.uv.getX(i) * 65535; uv[v * 2 + 1] = a.uv.getY(i) * 65535;
       for (let j = 0; j < 4; j++) { sk[v * 4 + j] = q.who * NB + a.skinIndex.getComponent(i, j); wt[v * 4 + j] = Math.round(a.skinWeight.getComponent(i, j) * 255); }
     }
     const f = g.index; for (let i = 0; i < q.n; i++) idx[q.i + i] = f.getX(i) + q.v;
@@ -196,7 +185,7 @@ export async function createBodies(look, recipes) {
       const l = P.limb[a], o = l.o, m = l.m, r = R[I.chest], q = X[I.chest], H = X[l.H], hang = clamp(k[o + HANG], 0, 1); let j = l.joint, x = k[o], y = k[o + 1], z = k[o + 2], jx = q[0] + r[0] * j[0] + r[3] * j[1] + r[6] * j[2], jy = q[1] + r[1] * j[0] + r[4] * j[1] + r[7] * j[2], jz = q[2] + r[2] * j[0] + r[5] * j[1] + r[8] * j[2];
       let d0 = k[o + 3], d1 = k[o + 4], d2 = k[o + 5], n0 = k[o + 6], n1 = k[o + 7], n2 = k[o + 8];
       if (hang > 0.001) { // the arm that just hangs: it swings against the leg of its own side, the elbow and the hand a little later
-        const own = cos(ph + (a ? 0 : PI) - 0.35), late = cos(ph + (a ? 0 : PI) - 0.85), sw = -0.34 * own * w * P.arms + 0.05 + 0.03 * idle, bend = 0.22 + (0.16 - 0.16 * late) * w * P.arms, out = 0.13 + 0.03 * w, yw = twist * 0.6, sy = sin(yw), cy = cos(yw), ux = sin(out) * m, uy = -cos(out) * cos(sw), uz = cos(out) * sin(sw), fx = sin(out) * m * 0.35 - 0.10 * m, fy = -cos(sw + bend), fz = sin(sw + bend), hx_ = ux * l.l1 + fx * l.l2, hz_ = uz * l.l1 + fz * l.l2, e = 1 - hang;
+        const own = cos(ph + (a ? 0 : PI) - 0.35), late = cos(ph + (a ? 0 : PI) - 0.85), sw = -0.34 * own * w * P.arms + 0.05 + 0.03 * idle, bend = 0.22 + (0.16 - 0.16 * late) * w * P.arms, out = 0.13 + 0.03 * w + (a && P.things.tray?.at === 'L' ? 0.13 : 0), yw = twist * 0.6, sy = sin(yw), cy = cos(yw), ux = sin(out) * m, uy = -cos(out) * cos(sw), uz = cos(out) * sin(sw), fx = sin(out) * m * 0.35 - 0.10 * m, fy = -cos(sw + bend), fz = sin(sw + bend), hx_ = ux * l.l1 + fx * l.l2, hz_ = uz * l.l1 + fz * l.l2, e = 1 - hang;
         x = x * e + (jx + hx_ * cy + hz_ * sy) * hang; y = y * e + (jy + uy * l.l1 + fy * l.l2) * hang; z = z * e + (jz - hx_ * sy + hz_ * cy) * hang; const b2 = sw + bend - 0.10 - 0.10 * late * w; d0 = d0 * e - 0.10 * m * hang; d1 = d1 * e - cos(b2) * hang; d2 = d2 * e + sin(b2) * hang; n0 = n0 * e - 0.97 * m * hang; n1 = n1 * e; n2 = n2 * e - 0.24 * hang;
       }
       // the shoulder goes along: up when the hand is high, forward when it is far
@@ -229,7 +218,7 @@ export async function createBodies(look, recipes) {
   const NEUTRAL = new Float64Array(NG); NEUTRAL[G.eyes] = NEUTRAL[G.sx] = NEUTRAL[G.sy] = 1; NEUTRAL[G.tx] = 0.8; for (const [o, m] of [[G.R, -1], [G.L, 1]]) { NEUTRAL[o] = 0.2 * m; NEUTRAL[o + 1] = 0.75; NEUTRAL[o + 2] = 0.12; NEUTRAL[o + ALONG + 1] = -1; NEUTRAL[o + PALM] = -m; NEUTRAL[o + CURL] = 0.3; NEUTRAL[o + HANG] = 1; NEUTRAL[o + ELBOW] = 0.1; }
   let dirty = true, key = '';
   all.forEach((P, i) => {
-    const r = P.r, F = () => new Float64Array(NG); Object.assign(P, { x: 0, y: 0, z: 0, yaw: 0, co: 1, si: 0, size: P.who?.size || r.size || 1, head: P.who ? 1 : r.head || 1, g: NEUTRAL.slice(), f: F(), w: F(), c: F(), v: F(), rise: [0, 0], arc: 1, quick: 1, calm: 1, pace: 0, ph: 0, beat: 1, step: 1 + ((i * 37) % 11 - 5) * 0.008, arms: 0.85 + (i * 29 % 7) * 0.05, breath: i * 1.7, blink: 1 + i * 0.37 % 3, knees: 0, toes: 0.30, slide: 0, wide: 0, tuck: 0, air: 0, legs: [0, 0], dangle: false, tilt: i % 2 ? 1 : -1, room: 0, lag: 0, weight: 0, spin: 0, vx: 0, vz: 0, ox: 0, oz: 0, oyaw: 0, lean0: 0, yaw0: 0, jig: new Float64Array(12), pinch: 1, on: true, mouth: [0, 1.26, 0.1], lips: P.who?.mouth || [0, 1.262, 0.112 * (r.head || 1)], ft: [0, 1].map(() => ({ x: 0, z: 0, yaw: 0, up: 0, h: 0, on: true, fx: 0, fz: 0, fy: 0, fu: 0, fh: 0, t: 0, T: 0.4 })), seen: false, age: i * 3.1, late: i * 0.013, own: Object.values(P.things) }); build(P); for (const e of P.own) e.k = 1;
+    const r = P.r, F = () => new Float64Array(NG); Object.assign(P, { x: 0, y: 0, z: 0, yaw: 0, co: 1, si: 0, size: P.who.size || r.size || 1, head: 1, g: NEUTRAL.slice(), f: F(), w: F(), c: F(), v: F(), rise: [0, 0], arc: 1, quick: 1, calm: 1, pace: 0, ph: 0, beat: 1, step: 1 + ((i * 37) % 11 - 5) * 0.008, arms: 0.85 + (i * 29 % 7) * 0.05, breath: i * 1.7, blink: 1 + i * 0.37 % 3, knees: 0, toes: 0.30, slide: 0, wide: 0, tuck: 0, air: 0, legs: [0, 0], dangle: false, tilt: i % 2 ? 1 : -1, room: 0, lag: 0, weight: 0, spin: 0, vx: 0, vz: 0, ox: 0, oz: 0, oyaw: 0, lean0: 0, yaw0: 0, jig: new Float64Array(12), pinch: 1, on: true, mouth: [0, 1.26, 0.1], lips: P.who.mouth || [0, 1.262, 0.112], ft: [0, 1].map(() => ({ x: 0, z: 0, yaw: 0, up: 0, h: 0, on: true, fx: 0, fz: 0, fy: 0, fu: 0, fh: 0, t: 0, T: 0.4 })), seen: false, age: i * 3.1, late: i * 0.013, own: Object.values(P.things) }); build(P); for (const e of P.own) e.k = 1;
     P.has = { has: t => !!P.things[t]?.at };
     P.hand = (side, x, y, z, grip, bent) => { const o = side === 'R' ? G.R : G.L, m = side === 'R' ? 1 : -1, q = GRIPS[grip] || GRIPS.table, g = P.g; g[o] = -x * m; g[o + 1] = y; g[o + 2] = z; for (let j = 0; j < 6; j++) g[o + ALONG + j] = q[j] * (j % 3 ? 1 : m); g[o + CURL] = bent ?? q[6]; g[o + ELBOW] = q[7]; g[o + HANG] = 0; }; // x: outwards is plus, for both
     P.hang = side => { P.g[(side === 'R' ? G.R : G.L) + HANG] = 1; P.g[(side === 'R' ? G.R : G.L) + SHRUG] = 0; };
@@ -243,7 +232,7 @@ export async function createBodies(look, recipes) {
   });
 
   // ---------------------------------------------------------------- once a picture: who is seen, who is near, and only then the sums
-  const NEAR = look.tier === 'high' ? 9 : look.tier === 'low' ? 3.5 : 6.5, MOST = look.tier === 'high' ? 6 : look.tier === 'low' ? 2 : 5, DARK = look.tier === 'low' ? 3 : 6, order = [...all]; // DARK: so many of the nearest throw a shadow
+  const NEAR = look.tier === 'high' ? 9 : look.tier === 'low' ? 3.5 : 6.5, MOST = look.tier === 'high' ? 5 : look.tier === 'low' ? 2 : 4, DARK = look.tier === 'low' ? 3 : 6, order = [...all]; // DARK: so many of the nearest throw a shadow
   function update(dt, eye, seen, cast = true) {
     let ns = 0; const D = spots.d.array;
     for (const P of all) {
@@ -266,5 +255,5 @@ export async function createBodies(look, recipes) {
   // a point of something somebody has (its own metres), where it is now in the site: the spout of the pot, the middle of the pan
   const spout = (P, name, x, y, z) => { const e = P.things[name]; if (!e?.at) return null; const o = (P.i * NB + e.slot) * 16; return [0, 1, 2].map(i => M[o + 12 + i] + M[o + i] * x + M[o + 4 + i] * y + M[o + 8 + i] * z); };
   const DAY = new THREE.Color(0.92, 0.89, 0.88), EVE = new THREE.Color(1.06, 0.80, 0.58), light = night => room.value.copy(DAY).lerp(EVE, night);
-  const B = { group, all, mesh, light, update, dispose, eyes, spout, skin, tris: 0, shade: 0, points: nv, fresh: !!WHO, plant }; return B;
+  const B = { group, all, mesh, light, update, dispose, eyes, spout, skin, tris: 0, shade: 0, points: nv, plant }; return B;
 }

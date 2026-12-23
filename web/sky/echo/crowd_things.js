@@ -11,7 +11,7 @@ export const HOLD = {
 };
 const made = new Map();
 function shape(lo) { // lo: seen from further off, fewer corners
-  const P = [], N = [], C = [], I = [], g = { P, N, C, I };
+  const P = [], N = [], C = [], I = [], g = { P, N, C, I, lo };
   // turned on a wheel: [r, y, colour, made of] from the bottom to the top; a colour twice at one place gives a sharp line
   g.lathe = (rows, n = 12, x = 0, y = 0, z = 0) => { n = lo ? Math.min(6, n) : n; const o = P.length / 3; rows.forEach(([r, h, c, a = 0.8, k = 1], j) => { const p = rows[max(0, j - 1)], q = rows[Math.min(rows.length - 1, j + 1)], dr = q[0] - p[0], dy = q[1] - p[1], l = hypot(dr, dy) || 1, rgb = hex(c); for (let i = 0; i <= n; i++) { const t = i / n * TAU; P.push(x + sin(t) * r, y + h, z + cos(t) * r); N.push(sin(t) * dy / l, -dr / l, cos(t) * dy / l); C.push(rgb[0] * k, rgb[1] * k, rgb[2] * k, a); } }); for (let j = 0; j < rows.length - 1; j++) for (let i = 0; i < n; i++) { const a = o + j * (n + 1) + i, b = a + n + 1; I.push(a, a + 1, b, a + 1, b + 1, b); } return g; };
   // a stick or an arm of a pot: from a to b, thick ra and rb
@@ -42,7 +42,8 @@ const MAKE = {
   bat: g => { g.rod([0, -0.045, 0], [0, 0.055, 0], 0.012, 0.014, '#B98452', 1, 6).box(0, 0.135, 0, 0.075, 0.080, 0.006, '#C2453A', 1); return g; },
   bite: g => g.ball(0, 0, 0, 0.013, '#E3A552', 1, 0.8, 6).ball(0.008, 0.006, 0.004, 0.008, '#7FA552', 1, 0.8, 5),
   strand: g => { for (const [x, z, l] of [[0, 0, 0.07], [0.007, 0.003, 0.055], [-0.006, 0.004, 0.062], [0.002, -0.006, 0.048]]) g.rod([x * 0.5, 0.006, z * 0.5], [x * 1.4, -l, z * 1.4], 0.0035, 0.003, '#F0CE80', 1, 4); return g; },
-  toss: g => { for (const [x, y, z, r, c] of [[0, 0, 0, 0.020, '#E0A04C'], [0.05, 0.018, 0.02, 0.016, '#7FAE55'], [-0.045, 0.010, 0.03, 0.017, '#D8583E'], [0.02, 0.03, -0.045, 0.018, '#EDC274'], [-0.03, 0.028, -0.04, 0.015, '#8DB863'], [0.065, -0.005, -0.03, 0.014, '#C97F3A'], [-0.07, -0.004, -0.008, 0.015, '#E8B65E']]) g.ball(x, y, z, r, c, 1, 0.75, 5); return g; },
+  toss: g => { for (const [x, y, z, r, c] of [[0.02, 0.010, 0.01, 0.022, '#E8A24C'], [0.075, 0.024, 0.035, 0.018, '#6FA64A'], [-0.070, 0.012, 0.045, 0.019, '#D8583E'], [0.03, 0.040, -0.070, 0.020, '#F0A77E'], [-0.045, 0.036, -0.055, 0.017, '#8DB863'], [0.095, -0.005, -0.040, 0.016, '#C97F3A'], [-0.10, 0.004, -0.012, 0.017, '#F0A77E'], [0.0, 0.050, 0.075, 0.016, '#6FA64A']].slice(0, g.lo ? 4 : 8)) g.ball(x, y, z, r, c, 1, 0.75, 5); return g; },
+  noodles: g => { for (let i = 0; i < 9; i++) { const a = i * 0.698, r = 0.035 + (i % 3) * 0.026, h = (i % 4) * 0.011, c = ['#F2C869', '#E3AC49', '#F7D88C'][i % 3]; let p = null; for (let k = 0; k <= (g.lo ? 2 : 4); k++) { const t = a + k * (g.lo ? 1.1 : 0.55), q = [Math.cos(t) * (r + 0.012 * Math.sin(k * 2 + i)), h + 0.012 * Math.sin(k * 1.9 + i * 1.3) + 0.008, Math.sin(t) * (r + 0.018 * Math.cos(k + i))]; if (p) g.rod(p, q, 0.0058, 0.0058, c, 1, 4); p = q; } } return g; },
   dough: g => g.lathe([[0.001, 0, '#F6EAD0', 1, 0.75], [0.024, 0.002, '#F6EAD0', 1, 0.85], [0.026, 0.012, '#FBF1DC', 1], [0.012, 0.024, '#FFF6E4', 1], [0.001, 0.028, '#F3E4C6', 1]], 8),
   tea: g => g.rod([0, 0, 0], [0, -1, 0], 0.0035, 0.0028, '#D9A648', 0.8, 5), // the stream out of the pot: 1 m long, made as long as it falls
   purse: g => g.box(0, 0.03, 0, 0.05, 0.03, 0.008, '#7A4A34', 1),

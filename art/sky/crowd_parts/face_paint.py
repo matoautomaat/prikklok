@@ -69,16 +69,16 @@ def nose(T, p, x=0., y=0.):
     T.oval((x + .6, y + 1.6), 2.4 * n, 2.8, mix(p['skin'], '#FFFFFF', .55), blur=1.3, k=.62)
 def lips(T, p, x, y, w):
     """lips that are painted or full"""
-    c, k = p['lips']; T.poly([(x - w, y + .6), (x - w * .45, y + 3.1), (x - w * .12, y + 3.7), (x, y + 3.0), (x + w * .12, y + 3.7), (x + w * .45, y + 3.1), (x + w, y + .8), (x + w * .5, y - 3.9), (x, y - 5.1), (x - w * .5, y - 3.9)], c, k=k, blur=.35); T.oval((x + w * .12, y - 2.6), w * .28, .9, mix(c, '#FFFFFF', .55), k=.55 * k, blur=.5)
+    c, k = p['lips']; k = min(1., k * 1.35 + .08); T.poly([(x - w, y + 1.0), (x - w * .45, y + 4.2), (x - w * .12, y + 5.1), (x, y + 4.2), (x + w * .12, y + 5.1), (x + w * .45, y + 4.2), (x + w, y + 1.3), (x + w * .5, y - 5.2), (x, y - 6.9), (x - w * .5, y - 5.2)], c, k=k, blur=.35); T.oval((x + w * .12, y - 3.7), w * .30, 1.2, mix(c, '#FFFFFF', .55), k=.55 * k, blur=.5)
 def smile(T, p, x=0., y=0.):
-    w = p['mouthw'] * 1.22; s = p.get('skew', 0.)
+    w = p['mouthw'] * 1.46; s = p.get('skew', 0.)
     if p.get('laugh'): # who always laughs: a broad smile with teeth
         a = curve([(x - w, y + 4.0), (x - w * .5, y + 1.6), (x, y + .9), (x + w * .5, y + 1.6), (x + w, y + 4.0)]); b = curve([(x + w, y + 4.0), (x + w * .66, y - 4.2), (x, y - 7.6), (x - w * .66, y - 4.2), (x - w, y + 4.0)]); m = T.poly(np.r_[a, b], '#7A2A2C'); T.oval((x, y - 6.6), w * .5, 3.2, '#E27A74', clip=m, blur=.4); T.line([(q[0], q[1] - 1.7) for q in a[::8]], [3.8] * 3, '#FFFDFA', clip=m); T.line(a[::6], [1.1, 1.6, 1.6, 1.1], p['line']); T.line(b[::6], [1., 1.4, 1.5, 1.4, 1.], p['line']); return
-    if p.get('lips'): lips(T, p, x, y, w * .86)
-    T.line([(x - w, y + 1.5 - s), (x - w * .52, y - .9 - s * .4), (x, y - 1.5), (x + w * .52, y - .8 + s * .5), (x + w, y + 1.9 + s)], [1., 2.1, 2.3, 2.1, 1.2], p['line']); [T.line([(x + q * w * .98, y + 1.6 + q * s), (x + q * w * 1.08, y + 2.8 + q * s)], [1.2, .3], p['line'], k=.8) for q in (-1, 1)]
+    if p.get('lips'): lips(T, p, x, y, w * .84)
+    T.line([(x - w, y + 2.2 - s), (x - w * .52, y - .9 - s * .4), (x, y - 1.7), (x + w * .52, y - .8 + s * .5), (x + w, y + 2.7 + s)], [1.1, 2.5, 2.8, 2.5, 1.4], mix(p['line'], '#000000', .16)); [T.line([(x + q * w * .98, y + 1.6 + q * s), (x + q * w * 1.08, y + 2.8 + q * s)], [1.2, .3], p['line'], k=.8) for q in (-1, 1)]
     if not p.get('lips'): T.oval((x, y - 7.2), w * .42, 1.5, p['shade'], blur=1.1, k=.8)
 def talk(T, p, x=0., y=0.):
-    w = p['mouthw'] * 1.10; a = curve([(x - w, y + 5.2), (x - w * .5, y + 2.6), (x, y + 1.8), (x + w * .5, y + 2.6), (x + w, y + 5.2)]); b = curve([(x + w, y + 5.2), (x + w * .74, y - 5.6), (x, y - 11.2), (x - w * .74, y - 5.6), (x - w, y + 5.2)]); m = T.poly(np.r_[a, b], '#6E2226'); T.oval((x, y - 9.2), w * .60, 5.0, '#E27A74', clip=m, blur=.4)
+    w = p['mouthw'] * 1.36; a = curve([(x - w, y + 5.2), (x - w * .5, y + 2.6), (x, y + 1.8), (x + w * .5, y + 2.6), (x + w, y + 5.2)]); b = curve([(x + w, y + 5.2), (x + w * .74, y - 5.6), (x, y - 11.2), (x - w * .74, y - 5.6), (x - w, y + 5.2)]); m = T.poly(np.r_[a, b], '#6E2226'); T.oval((x, y - 9.2), w * .60, 5.0, '#E27A74', clip=m, blur=.4)
     T.line([(q[0], q[1] - 1.5) for q in a[::8]], [3.6] * 3, '#FFFDFA', clip=m); c = p['lips'][0] if p.get('lips') and p['lips'][1] > .7 else p['line']; T.line(a[::6], [1.1, 1.7, 1.7, 1.1], c); T.line(b[::6], [1., 1.5, 1.6, 1.5, 1.], c); T.oval((x, y - 14.6), w * .42, 1.4, p['shade'], blur=1., k=.7)
 def beard_on(T, p):
     """a close beard: from the ear along the jaw, full on the chin, joined to the moustache; clean cheeks, skin under the lip"""
@@ -112,11 +112,15 @@ class Mirror:
 def noise(x, seed, n=64): r = np.random.default_rng(seed).random(n + 1); x = (x * n) % n; i = x.astype(int); f = x - i; f = f * f * (3 - 2 * f); return r[i] * (1 - f) + r[(i + 1) % n] * f
 def lock_tile(w, h, c, seed=1, wave=0., sheen=(.20, .34), dim=1., k=3):
     """one lock, as in the drawings: a calm colour, a few thin dark lines along it, one ragged light band, darker at the edges"""
-    X, Y = np.meshgrid(np.linspace(-1, 1, w * k), np.linspace(0, 1, h * k)); x = X * (1 + .10 * Y) + wave * np.sin(Y * 11 + seed) * .16; a = noise(x * .10 + .5, seed); b = noise(x * .36 + .5, seed + 7); t = .47 + .12 * (1 - X ** 2) - .06 * X + .13 * (a - .5) + .05 * (b - .5) - .13 * Y
-    s0, s1 = sheen; m = noise(x * .26 + .5, seed + 3); lo, hi = s0 + .07 * (m - .5), s1 + .20 * (m - .5); g = np.clip((Y - lo) / .02, 0, 1) * np.clip((hi - Y) / .03, 0, 1) * np.clip((m - .20) * 4, 0, 1) * np.clip((.86 - abs(X)) * 7, 0, 1); t = t + g * .27 * dim
+    X, Y = np.meshgrid(np.linspace(-1, 1, w * k), np.linspace(0, 1, h * k)); x = X * (1 + .10 * Y) + wave * np.sin(Y * 11 + seed) * .16; a = noise(x * .10 + .5, seed); b = noise(x * .36 + .5, seed + 7); t = .47 + .10 * (1 - X ** 2) - .05 * X + .10 * (a - .5) + .03 * (b - .5) - .10 * Y
+    s0, s1 = sheen; m = noise(x * .26 + .5, seed + 3); lo, hi = s0 + .07 * (m - .5), s1 + .20 * (m - .5); g = np.clip((Y - lo) / .02, 0, 1) * np.clip((hi - Y) / .03, 0, 1) * np.clip((m - .20) * 4, 0, 1) * np.clip((.86 - abs(X)) * 7, 0, 1); t = t + g * .22 * dim
     s2 = np.clip(1 - abs(x - .34 - .05 * np.sin(Y * 4)) / .05, 0, 1) * np.clip((Y - .36) * 6, 0, 1) * np.clip((.86 - Y) * 5, 0, 1); t = t + s2 * .16 * dim
-    for q, z, y0 in ((-.50, .9, .0), (-.12, .6, .42), (.12, .8, .05), (.58, .8, .3)): d = abs(x - q - .06 * np.sin(Y * 3 + seed + q * 9)); t = t - np.clip(1.25 - d / (.034 * (1.1 - .5 * Y)), 0, 1) * .25 * z * np.clip((Y - y0) * 5, 0, 1)
-    t = t - np.clip((abs(X) - .80) / .20, 0, 1) ** 1.6 * .42; return Image.fromarray(ramp(c, np.clip(t, 0, 1)).astype('u1')).resize((w, h), Image.LANCZOS)
+    for q, z, y0 in ((-.50, .9, .0), (-.12, .6, .42), (.12, .8, .05), (.58, .8, .3)): d = abs(x - q - .06 * np.sin(Y * 3 + seed + q * 9)); t = t - np.clip(1.25 - d / (.034 * (1.1 - .5 * Y)), 0, 1) * .13 * z * np.clip((Y - y0) * 5, 0, 1)
+    t = t - np.clip((abs(X) - .78) / .22, 0, 1) ** 1.6 * .27; return Image.fromarray(ramp(c, np.clip(t, 0, 1)).astype('u1')).resize((w, h), Image.LANCZOS)
+def curl_tile(w, h, c, seed=1, k=6):
+    """one big soft curl: strands that turn inwards like an S, dark between them, a light along each shoulder"""
+    Y, X = np.mgrid[-1:1:h * k * 1j, -1:1:w * k * 1j]; r = np.hypot(X, Y); a = np.arctan2(Y, X); q = (a + 2.6 * r + seed) / (2 * np.pi) * 3; f = q - np.floor(q); t = .40 + .26 * np.sin(np.pi * f) ** .8 - .20 * np.clip(1 - np.minimum(f, 1 - f) / .10, 0, 1) * np.clip(r * 3, 0, 1); t = t + .26 * np.clip(1 - np.abs(f - .36) / .13, 0, 1) * np.clip((r - .28) * 5, 0, 1) * np.clip((.92 - r) * 6, 0, 1) * np.clip(.75 - Y * .8 - X * .3, 0, 1); t = t - .22 * np.clip((r - .80) / .25, 0, 1) - .06 * Y
+    return Image.fromarray(ramp(c, np.clip(t, 0, 1)).astype('u1')).resize((w, h), Image.LANCZOS)
 def curls_tile(w, h, c, seed=1, n=4, k=6):
     """many small curls: every one a round lock with a dark edge, a strand that turns inwards and a light on its shoulder"""
     W, H_ = w * k, h * k; im = Image.new('RGB', (W, H_), tuple(int(v) for v in mix(c[0], c[1], .45))); D = ImageDraw.Draw(im); R = np.random.default_rng(seed); s = W / n; P = [((i + .5 + .5 * (j % 2) - .25 + (R.random() - .5) * .35) * s, (j + .5 + (R.random() - .5) * .35) * s, s * (.60 + .14 * R.random()), R.random() * 6.28, R.random()) for j in range(-1, n + 1) for i in range(-1, n + 1)]; P = [P[i] for i in R.permutation(len(P))]; col = lambda v: tuple(int(q) for q in v)
@@ -140,7 +144,7 @@ def paint(p, w=592, h=512):
     ex, ey, my, ny = p['eye'][0] * 1000, p['eye'][1] * 1000, p['mouth_y'], 1303.5 + p['nosey'] * 1000; on = lambda g, x, y: (lambda T: (base(T, p), g(T, p, x, y)))
     tile('eye', lambda T: (base(T, p), eye(T, p, p.get('open', 1.), ex, ey)), (ex, ey)); tile('joy', on(joy, ex, ey), (ex, ey)); tile('brow', on(brow, ex, ey + p['brown']), (ex, ey + p['brown'])); tile('nose', on(nose, 0, ny), (0, ny)); tile('smile', on(smile, 0, my), (0, my)); tile('talk', on(talk, 0, my), (0, my - 4.))
     tile('base', lambda T: base(T, p), (0, 1312.)); tile('light', lambda T: base(T, p, True), (0, 1312.))
-    c = p['hair']; hw = p.get('wavy', 0.); put('lock', lock_tile(64, 164, c, p['seed'], hw)); put('back', lock_tile(64, 164, [mix(q, c[0], .16) for q in c], p['seed'] + 11, hw, (.13, .25), .75)); put('curl', curls_tile(56, 56, c, p['seed'], 2)); put('curls', curls_tile(56, 56, c, p['seed'] + 1, p.get('fine', 3))); put('cloth', cloth_tile(56, 56, p.get('cloth', c), p['seed'])); put('beard', lock_tile(66, 42, p.get('beard', c), p['seed'] + 5, 0., (.2, .5), .5) if p['style'] not in ('fade', 'curls', 'chef', 'cap', 'short') else fade_tile(66, 42, c, p['skin'] if p['style'] == 'fade' else mix(c[1], c[2], .1), p['seed']))
+    c = p['hair']; hw = p.get('wavy', 0.); put('lock', lock_tile(64, 164, c, p['seed'], hw)); put('back', lock_tile(64, 164, [mix(q, c[0], .16) for q in c], p['seed'] + 11, hw, (.13, .25), .75)); put('curl', curl_tile(56, 56, c, p['seed'])); put('curls', curls_tile(56, 56, c, p['seed'] + 1, 2) if p['style'] == 'fade' else curl_tile(56, 56, c, p['seed'] + 1)); put('cloth', cloth_tile(56, 56, p.get('cloth', c), p['seed'])); put('beard', lock_tile(66, 42, p.get('beard', c), p['seed'] + 5, 0., (.2, .5), .5) if p['style'] not in ('fade', 'curls', 'chef', 'cap', 'short') else fade_tile(66, 42, c, p['skin'] if p['style'] == 'fade' else mix(c[1], c[2], .1), p['seed']))
     for n, (x, y) in SPOT.items():
         col = dict(skin=p['skin'], hair=c[2], dark=mix(c[0], c[1], .35), gold='#E3AE45', silver='#C9CED6', frame=p.get('frame', '#6B3A1C'), red='#D92E27', white='#FBF8F2', hat=p.get('hatc', '#34302F'), hat2=mix(p.get('hatc', '#34302F'), '#000000', .35), glass='#D9E6EA', lip='#C4564E', black='#211C1D', hair2=c[1], edge=p['shade'], pin='#F4E7C8')[n]
         D.rectangle(((x - 4) * f, (y - 4) * f, (x + 4) * f - 1, (y + 4) * f - 1), fill=tuple(int(v) for v in hexa(col)))

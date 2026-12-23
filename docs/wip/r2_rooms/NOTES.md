@@ -11,3 +11,4 @@ A small thing (u_*, chair, plate) may reach at most 1 m each way from its own mi
   `cd /home/user/prikklok-r2/art/sky && ROOMS_RAW=$W/raw.npz bash $S/slot.sh $S/blend/bin/python resto_in.py quick`. The last build of 00:30 was 'quick' (coarse light): the final one goes without quick.
 - resto, resto_in, resto_walk tests green (cart out of the passage). Old files of round one: r2_rooms/old.
 - Next: list of the lead (chairs, black slabs, ceiling cloth, walls, front room), then DIFF.md.
+- 03:50 FOUND: the light of all points (pbounce, psky ...) was read with its rows upside down: grey chairs, grey window frames, stains in the cloth. Repaired in finish().

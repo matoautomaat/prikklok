@@ -6,7 +6,7 @@ from head_shape import unit, step, quads, head_mesh
 from face_paint import uv, curve
 import hair_kit as K
 HAIR = K.HAIR
-SHAPE = [(1.40 + .134 * np.sin(np.radians(q)), .1230 * np.cos(np.radians(q)) ** .80, .166 * np.cos(np.radians(q)) ** .80, .136 * np.cos(np.radians(q)) ** .80) for q in (90, 87, 82, 74, 64, 52, 40, 28, 14, 0)] + [(1.350, .124, .164, .138)]
+SHAPE = [(1.40 + .142 * np.sin(np.radians(q)), .1235 * np.cos(np.radians(q)) ** .93, .166 * np.cos(np.radians(q)) ** .90, .138 * np.cos(np.radians(q)) ** .90) for q in (90, 87, 82, 74, 64, 52, 40, 28, 14, 0)] + [(1.350, .124, .164, .138)]
 @functools.lru_cache(None)
 def _q():
     d = tempfile.mkdtemp(); src = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'people_parts', 'qem.c'); subprocess.run(['cc', '-O3', '-shared', '-fPIC', '-o', d + '/q.so', src, '-lm'], check=True); return ctypes.CDLL(d + '/q.so')
@@ -103,7 +103,7 @@ class Vol(K.Hair):
         U = np.zeros((m, 3, 2)); S = np.ones((m, 3)); 
         for i, q in enumerate(s.m):
             d, ph, v, io = s._mass(q, *C.T); k = (d < best) if i == 0 else (d < best) ; best[k] = d[k]; who[k] = -2 - i; k = who == -2 - i
-            if k.any(): _, p, v, io = s._mass(q, *V[F[k]].reshape(-1, 3).T); f = np.floor(ph[k]).repeat(3); U[k] = uv(q['tile'], np.clip(p - f, .03, .97), np.clip(v, .02, .98)).reshape(-1, 3, 2); S[k] = q['shade'] * (1 if io is None else (1 - .42 * step(.012, .001, np.abs(io)) * step(.0, .02, .10 - V[F[k]].reshape(-1, 3)[:, 2])).reshape(-1, 3))
+            if k.any(): _, p, v, io = s._mass(q, *V[F[k]].reshape(-1, 3).T); f = np.floor(ph[k]).repeat(3); U[k] = uv(q['tile'], np.clip(p - f, .03, .97), np.clip(v, .02, .98)).reshape(-1, 3, 2); S[k] = q['shade'] * (1 if io is None or s.far else (1 - .42 * step(.012, .001, np.abs(io)) * step(.0, .02, .10 - V[F[k]].reshape(-1, 3)[:, 2])).reshape(-1, 3))
         for i, l in enumerate(s.L):
             k = who == i
             if not k.any(): continue
@@ -111,4 +111,4 @@ class Vol(K.Hair):
             if 'ball' in l: n = l['n']; e = unit(np.cross([0, 1, .01], n)); f = np.cross(n, e); r = (P - l['ball']) / (l['r'] * 1.12); a, b = r @ e, r @ f; c_, s_ = np.cos(l['spin']), np.sin(l['spin']); U[k] = uv(l['tile'], np.clip(.5 + .5 * (a * c_ - b * s_), 0, 1), np.clip(.5 + .5 * (a * s_ + b * c_), 0, 1)).reshape(-1, 3, 2)
             else: _, a, b = s._lock(l, P); U[k] = uv(l['tile'], np.clip(.5 + .46 * a, .03, .97), np.clip(b, .02, .98)).reshape(-1, 3, 2)
             S[k] *= l['shade']
-        key = np.c_[F.ravel(), np.repeat(who, 3)]; _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); P = V[F.ravel()[first]]; N = s.grad(P); G = inv.reshape(-1, 3); e = np.cross(P[G[:, 1]] - P[G[:, 0]], P[G[:, 2]] - P[G[:, 0]]); G = G if (e * N[G].mean(1)).sum() > 0 else G[:, ::-1]; s.add(P, N, G, U.reshape(-1, 2)[first], S.ravel()[first], s.made); s.done = True
+        key = np.c_[F.ravel(), np.repeat(who, 3)]; _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); P = V[F.ravel()[first]]; N = s.grad(P); G = inv.reshape(-1, 3); n = np.zeros((len(V), 3)); [np.add.at(n, F[:, i], np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])) for i in range(3)]; n = unit(n)[F.ravel()[first]]; n = n * np.sign((n * N).sum()); N = unit(n + N * (0. if s.far else 1.)); e = np.cross(P[G[:, 1]] - P[G[:, 0]], P[G[:, 2]] - P[G[:, 0]]); G = G if (e * N[G].mean(1)).sum() > 0 else G[:, ::-1]; s.add(P, N, G, U.reshape(-1, 2)[first], S.ravel()[first], s.made); s.done = True

@@ -6,8 +6,8 @@ from body_list import WHO as BODY
 from face_paint import mix, hexa
 def tones(mid, light, ink=.24): return [mix(mid, '#0A0508', 1 - ink), mix(mid, '#140A0C', .50), mid, mix(mid, light, .45), light]
 BROWN, DARKB, HAZEL, BLUE = ['#3A1E12', '#7A4522', '#C98A48'], ['#24140F', '#55301C', '#9A6236'], ['#2E2417', '#6E5830', '#B79A58'], ['#143A66', '#3A7FC0', '#9CD2F0']
-W_ = dict(wide=.97, jaw=.95, point=1.2, long=0., chin=.002, nose=.92, nosey=0., nosew=.95, cheek=.003, brow=0., eye=(.0455, 1.3440, .0272, .0185), ears=.94, iris=BROWN, lash='#2A1816', wing=1., browl=17., browt=3.4, brown=30.5, browtilt=.0, my=1.2640, mouthw=13.5, lips=('#D98478', .55), blush='#F08C74', blushk=.42, tilt=.10, round=.4)
-M_ = dict(wide=.985, jaw=1.10, point=.55, long=.005, chin=.004, nose=1.10, nosey=-.001, nosew=1.10, cheek=.0015, brow=.0035, eye=(.0462, 1.3500, .0262, .0142), ears=1., iris=BROWN, lash='#231614', wing=0., browl=19., browt=5.4, brown=23.5, browtilt=.35, skew=.7, my=1.2620, mouthw=15.5, lips=None, blush='#E08A6A', blushk=.22, tilt=.06, round=.2, bridge=1)
+W_ = dict(wide=.98, jaw=1.0, point=.95, long=-.004, chin=.002, nose=.86, nosey=0., nosew=.92, cheek=.005, brow=0., eye=(.0455, 1.3440, .0272, .0185), ears=.94, iris=BROWN, lash='#2A1816', wing=1., browl=17., browt=3.4, brown=30.5, browtilt=.0, my=1.2640, mouthw=13.5, lips=('#D98478', .55), blush='#F08C74', blushk=.42, tilt=.10, round=.4)
+M_ = dict(wide=.985, jaw=1.12, point=.55, long=.001, chin=.004, nose=1.10, nosey=-.001, nosew=1.10, cheek=.0015, brow=.0035, eye=(.0462, 1.3500, .0262, .0142), ears=1., iris=BROWN, lash='#231614', wing=0., browl=19., browt=5.4, brown=23.5, browtilt=.35, skew=.7, my=1.2620, mouthw=15.5, lips=None, blush='#E08A6A', blushk=.22, tilt=.06, round=.2, bridge=1)
 K_ = dict(W_, wide=1.02, jaw=1.03, point=.75, long=-.007, nose=.62, nosey=.004, cheek=.006, eye=(.0480, 1.3400, .0300, .0275), ears=.9, browl=14., browt=2.8, brown=38., my=1.2650, mouthw=12., lips=None, blushk=.62, round=1.)
 w = lambda **k: {**W_, **k}; m = lambda **k: {**M_, **k}
 INK = '#6A4A3C'
@@ -27,7 +27,7 @@ WHO = dict(
     g15=w(style='straight', hair=tones('#29201F', '#7E6A66'), gold=1, browt=3.6, tilt=.15, eye=(.0466, 1.3462, .0272, .0160), lips=('#CC6E62', .65)),
     g16=w(style='waves', hair=tones('#33261F', '#84644E'), gold=1, part=-.4, browt=3.8, mole=(76., 1316.), eye=(.0468, 1.3462, .0272, .0168), tilt=.14, lips=('#C87062', .6)),
     g17=w(style='waves', hair=tones('#35271F', '#86644C'), gold=1, part=.6, eye=(.0474, 1.3450, .0278, .0200), cheek=.004, lips=('#D9746A', .6), blushk=.5),
-    g18=m(style='messy', hair=tones('#37291F', '#80604A'), iris=HAZEL, eye=(.0462, 1.3495, .0262, .0128), mole=(66., 1314.), browt=4.6, jaw=1.02, point=.85, wide=.95, long=.009, open=.92),
+    g18=m(style='messy', hair=tones('#37291F', '#80604A'), iris=HAZEL, eye=(.0462, 1.3495, .0262, .0128), mole=(66., 1314.), browt=4.6, jaw=1.02, point=.85, wide=.95, long=.009, open=.95),
     g19=m(style='bucket', hair=tones('#33261F', '#6E503C'), iris=HAZEL, eye=(.0462, 1.3495, .0262, .0130), mole=(66., 1314.), browt=5.2, silver=1, jaw=1.06, point=.8, wide=.965, hatc='#3A3635'),
     s1=w(style='bun', hair=tones('#2B2120', '#75605A'), browt=3.4),
     s2=m(style='short', hair=tones('#2A2222', '#6C5A54'), browt=5.2),
@@ -35,6 +35,7 @@ WHO = dict(
     s4=m(style='cap', hair=tones('#3B2A20', '#7C5C46'), hatc='#35302F', browt=4.8, eye=(.0464, 1.3490, .0262, .0158), jaw=1.02, point=.8),
     s5=w(style='shortbob', hair=tones('#4A2E26', '#A06A50'), browt=3.4, lips=('#C4554C', .7)))
 for i, (k, p) in enumerate(WHO.items()):
+    e = p['eye']; p['eye'] = (e[0], e[1], e[2] * 1.03, e[3] * 1.08)
     b = BODY[k]; p['id'] = k; p['skin'] = b['skin']; p['neck'] = b['neck'] / b['head'] if b['head'] else .04; p['seed'] = 11 + i * 7; p['mouth_y'] = (p['my'] - p['long'] * .55) * 1000; s = hexa(b['skin']); dark = sum(s) < 420
     p['shade'] = tuple(a * f for a, f in zip(s, (.80, .70, .68) if dark else (.90, .765, .72))); p['line'] = tuple(a * f for a, f in zip(s, (.42, .32, .32) if dark else (.56, .36, .32))); p['brows'] = p.get('browc') or mix(p['hair'][2], p['hair'][0], .45)
     if dark: p['blush'] = mix(b['skin'], '#C8452C', .5)

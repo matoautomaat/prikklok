@@ -8,8 +8,8 @@ def acc(i):
     return r[:,:np.dtype(t).itemsize*w].copy().view(t).reshape(-1,w)
 for nd in J['nodes']:
     if nd.get('name')!='room': continue
-    p=J['meshes'][nd['mesh']]['primitives'][0]['attributes']; P=acc(p['POSITION'])*4/8192+[-20,0,0]; N=acc(p['NORMAL']); C=acc(p['COLOR_0']); U=acc(p['TEXCOORD_0'])/65535
-    print({k:J['accessors'][v]['count'] for k,v in p.items()}, C[:3], P.min(0),P.max(0))
+    p=J['meshes'][nd['mesh']]['primitives'][0]['attributes']; P=acc(p['POSITION']).astype(float)*4/8192+[-20,0,0]; N=acc(p['NORMAL']); C=acc(p['COLOR_0']); U=acc(p['TEXCOORD_0'])/65535
+    print([(k,J["accessors"][v],J["bufferViews"][J["accessors"][v]["bufferView"]]) for k,v in p.items()][:1], C[:3], C.max(0), P.min(0), P.max(0))
     m=(abs(P[:,0]+25)<.02)&(N[:,0]>120)&(P[:,1]>1.76); print(m.sum())
     q=collections.defaultdict(list)
     for a,c in zip(P[m],C[m]): q[(round(a[1],2),round(a[2],2))].append(tuple(c))

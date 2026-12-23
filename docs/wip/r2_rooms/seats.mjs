@@ -1,0 +1,3 @@
+import { readFileSync } from 'node:fs'; import { gunzipSync } from 'node:zlib';
+let b = gunzipSync(readFileSync('/home/user/prikklok-r2/web/sky/assets/resto_in.pack')); const s = b.toString('latin1'), i = s.indexOf('"seats":'); const j = s.indexOf(']]', i); const seats = JSON.parse(s.slice(i + 8, j + 2)); const { SEATS } = await import('/home/user/prikklok-r2/web/sky/places/resto_plan.js');
+SEATS.forEach((q, k) => { if (/^(f1|f2|s1|s2|v1|v4)/.test(q.id)) console.log(q.id, seats[k].slice(0, 3).join(' '), '| day E W S N up down', seats[k].slice(4, 10).join(' '), '| lamp', seats[k].slice(10).join(' ')); });

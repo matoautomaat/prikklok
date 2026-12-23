@@ -16,7 +16,7 @@ class Round:
     def at(s,th,ph): R=np.c_[s.R,s.R[:,:1]]; return nd.map_coordinates(R,[np.clip((ph+60)/3,0,50),np.mod(th+180,360)/3],order=1)*(1+.011*np.maximum(0,-50-ph))
 # half of his head: tip (angle from the front, height), where on the parting it begins, half its width in mm, how far it stands off (root, belly, tip) in mm, which painted strip, how its tip swings (mm, to the front +)
 MAIN=[(24,-3,27,15,(-7,7,2),0,6),(35,-15,36,19,(-6,6,1),0,5),(48,-22,45,20,(-5,4,-1),0,4),(63,-27,54,20,(-4,3,-2),0,2),(79,-19,63,21,(-3,3,1),1,-4),(97,-19,71,21,(-3,3,2),1,-6),(115,-33,78,21,(-3,3,0),1,-5),(133,-55,82,21,(-3,3,-1),1,-4),(152,-63,85,20,(-3,3,-1),1,-3),(170,-66,87,19,(-3,3,-1),1,-2)]
-OVER=[(41,8,40,19,(-3,10,6),0,5),(60,-3,52,21,(0,9,6),0,-4),(83,-5,64,22,(1,8,9),0,-8),(108,-12,75,22,(2,7,7),1,-8),(134,-20,82,22,(2,7,5),1,-6),(161,-24,86,21,(2,7,4),1,-3)]
+OVER=[(41,8,40,19,(-6,10,6),0,5),(60,-3,52,21,(-5,9,6),0,-4),(83,-5,64,22,(-5,8,9),0,-8),(108,-12,75,22,(-4,7,7),1,-8),(134,-20,82,22,(-4,7,5),1,-6),(161,-24,86,21,(-4,7,4),1,-3)]
 UNDER=[(66,-37,30,7,(-6,-5,-8),2,3),(120,-52,30,13,(-6,-5,-9),2,-3),(141,-64,20,13,(-6,-5,-9),2,-2),(164,-69,20,13,(-6,-5,-9),2,0)]
 THIN=[(17,-9,28,3.4,(3,10,3),0,8),(30,-18,38,3.8,(3,8,2),0,7),(43,-23,46,3.6,(3,7,1),0,5),(74,-12,60,5,(5,11,16),0,-9),(96,-16,72,5,(5,9,14),1,-10),(122,-25,80,5,(6,9,12),1,-9)]
 def bezier(a,m,b,t): t=t[:,None]; D=(1-t)**2*a+2*t*(1-t)*m+t*t*b; return D/np.linalg.norm(D,axis=1,keepdims=True)
@@ -24,7 +24,7 @@ def lock(vol,g,th,ph,root,w,off,kind,swing,rows,cols,seed):
     """one lock: a strip with a round back that lies on the head, wide in the middle, thin at its tip; under it one line of points closes it"""
     r=np.random.default_rng(seed); j=lambda s: r.uniform(-s,s); th,ph=th+j(1.8),ph+j(1.8); flat=root<=31 and th>=60; a=way(g*(1.6+j(.8)),root); m=way(g*th*.74,min(root+5+12*ss_((50-root)/24),84)) if not flat else way(g*th*.98,ph*.5+16); b=way(g*th,ph)
     if flat: a=way(g*th*.95,root)                                                                    # the short ones under the others begin beside his head
-    t=np.linspace(0,1,rows)**.92; D=bezier(a,m,b,t); o=np.interp(t,[0,.45,1],off)*.001; w=w*.001*(1+j(.10)); W=w*(1.22 if w>.010 else 1.)*(.46+.54*ss_(t/.38))*(1-np.clip((t-.56)/.44,0,1)**2.1); W[-1]=.0004; hgt=np.minimum(W*.42,.0052)
+    t=np.linspace(0,1,rows)**.96; D=bezier(a,m,b,t); o=np.interp(t,[0,.45,1],off)*.001; w=w*.001*(1+j(.10)); W=w*(1.22 if w>.010 else 1.)*(.20+.80*ss_((t+.03)/.36))*(1-np.clip((t-.56)/.44,0,1)**2.1); W[-1]=.0004; hgt=np.minimum(W*.42,.0052)
     P=H0+D*(vol(D)+o)[:,None]; T=np.gradient(P,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); A=np.cross(T,D); A/=np.linalg.norm(A,axis=1,keepdims=True); s=np.linspace(-1,1,cols); front=np.array([0,0,1.])-D*D[:,2:]; front-=T*(front*T).sum(1)[:,None]; front/=np.maximum(np.linalg.norm(front,axis=1,keepdims=True),.2); bow=front*(swing*.001*(2.2*t**3-1.2*t**1.5)*2.2)[:,None]; lean=-np.sign((A*front).sum(1).mean() or 1)*.0022
     V=[];S=[]
     for q in s:
@@ -38,8 +38,8 @@ def lock(vol,g,th,ph,root,w,off,kind,swing,rows,cols,seed):
 ss_=lambda x: np.clip(x,0,1)**2*(3-2*np.clip(x,0,1))
 def cap(vol,skull,seg,rows):
     """the dark cap close to his head: at its edge it lies on the skin, higher up just under the locks"""
-    th=np.arange(seg)/seg*360-180; edge=np.interp(np.abs(th),[0,20,40,58,72,90,104,116,130,180],[17,16.5,10,3,-13,-13,-18,-37,-53,-64]); t=np.linspace(0,1,rows)**1.25; V=[]
-    for q in t: ph=edge+(88-edge)*q; D=way(th,ph); a,b=skull(D)+.0015,vol(D)-(.0085 if rows<6 else .0055); k=ss_((ph-edge)/26); V.append(H0+D*(np.minimum(a,b)*(1-k)+b*k)[:,None])
+    th=np.arange(seg)/seg*360-180; edge=np.interp(np.abs(th),[0,20,40,58,72,90,104,116,130,180],[15,11.5,8,2,-13,-13,-18,-37,-53,-64]); t=np.linspace(0,1,rows)**1.25; V=[]
+    for q in t: ph=edge+(88-edge)*q; D=way(th,ph); a,b=skull(D)+np.where(np.abs(th)<62,-.0015,.0015),vol(D)-(.0085 if rows<6 else .0055); k=ss_((ph-edge)/26); V.append(H0+D*(np.minimum(a,b)*(1-k)+b*k)[:,None])
     V.append(H0+np.array([[0,vol.R[-1,0]-.005,0]])); V=np.concatenate(V); i=np.arange(seg); j=(i+1)%seg; F=[]
     for r in range(rows-1): F+=[np.c_[r*seg+i,r*seg+j,(r+1)*seg+j],np.c_[r*seg+i,(r+1)*seg+j,(r+1)*seg+i]]
     F.append(np.c_[(rows-1)*seg+i,(rows-1)*seg+j,np.full(seg,rows*seg)]); F=np.concatenate(F); return V,F
@@ -47,11 +47,11 @@ def make(hair,skin,lo=False):
     """hair, skin: (points, triangles) of the raw shape. Back: points, triangles, place on the strip, and how many of them are cap"""
     vol=Round(Tree(*hair),lambda th,ph: np.interp(ph,[-60,-20,10,30,60,90],[.128,.128,.140,.146,.136,.119])*np.where(th<50,1,.80),9.); skull=Round(Tree(*skin),lambda th,ph: .10,3.); th,ph=np.meshgrid(np.arange(-180,180,3.),np.arange(-60,91,3.)); a=np.abs(th)
     side=np.exp(-((a-88)/34)**2)*ss_((48-ph)/40); vol.R=vol.R*(1-.085*side)                                         # a little closer to his head beside the temples and over the ears
-    v,f=cap(vol,skull,18 if lo else 36,4 if lo else 8); L=[(v,f,np.c_[np.tile(DARK,(len(v),1)),np.zeros(len(v))])]; nc=len(f); rows,cols=(5,3) if lo else (9,4); k=0
+    v,f=cap(vol,skull,18 if lo else 28,4 if lo else 7); L=[(v,f,np.c_[np.tile(DARK,(len(v),1)),np.zeros(len(v))])]; nc=len(f); rows,cols=(5,3) if lo else (11,4); k=0
     for grp,(name,l) in enumerate((('main',MAIN),('over',OVER),('under',UNDER),('thin',THIN))):
         if lo and name in ('thin','under'): continue
         for q in l:
-            for g in (-1,1): k+=1; L.append(lock(vol,g,*q,rows if name in ('main','over') or lo else 7,cols if name!='thin' else 3,k))
+            for g in (-1,1): k+=1; L.append(lock(vol,g,*q,rows if name in ('main','over') or lo else 8,cols if name!='thin' else 3,k))
     if True: L.append(lock(vol,1,180,-67,87,18,(1,3,0),1,0,rows,cols,99)); L.append(lock(vol,1,182,-27,88,19,(5,8,5),1,0,rows,cols,98))
     n=np.cumsum([0]+[len(v) for v,_,_ in L]); return f4(np.concatenate([v for v,_,_ in L])),i4(np.concatenate([f+b for (_,f,_),b in zip(L,n)])),f4(np.concatenate([s for _,_,s in L])),nc
 def uv(S):

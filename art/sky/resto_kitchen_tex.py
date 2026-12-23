@@ -87,7 +87,7 @@ def floor_():                                                    # 1.6 m: warm c
         for j in range(4): c = srgb(cols[g.integers(6)])*g.uniform(.95, 1.05); a[i*128:(i+1)*128, j*128:(j+1)*128] = c
     a *= (.86+.28*noise(n, n, 6, seed=2))[..., None]; a = strokes(a, ['#E2BE90', '#A87650', '#D8B084', '#9C6A48'], 520, 4, (30, 70), (4, 12), .3, .5, (22, 60)); u, v = np.minimum(x % 128, 127-x % 128), np.minimum(y % 128, 127-y % 128); e = np.minimum(u, v); a *= (1+.12*ss(x % 128, 12, 3)+.12*ss(y % 128, 12, 3)-.18*ss(x % 128, 115, 126)-.18*ss(y % 128, 115, 126))[..., None]; a[e < 2] = srgb('#7A5642')
     c = u+v; m = c < 25; blue = np.ones((n, n, 3))*srgb('#3A5CA4')*(.9+.3*noise(n, n, 9, seed=6))[..., None]; a[m] = blue[m]; a[(c >= 25) & (c < 29)] = srgb('#6A4A3A'); a[c < 9] = srgb('#E9EEF2'); return a
-def plaster(): a = np.ones((256, 256, 3))*srgb('#EBD9B4'); a *= (.90+.18*noise(256, 256, 3, seed=11))[..., None]; return strokes(a, ['#F6E8CA', '#DDC496', '#F1E0BC', '#E4CDA2', '#D9BE94'], 420, 12, (30, 80), (8, 20), .5, .7, (28, 80))
+def plaster(): a = np.ones((256, 256, 3))*srgb('#EFDFBE'); a *= (.965+.06*noise(256, 256, 2, seed=11))[..., None]; return strokes(a, ['#F6E8CA', '#E6D2AA', '#F3E4C4', '#EAD8B2'], 300, 12, (50, 120), (14, 30), .35, .5, (12, 34))  # hand-smoothed: calm, no patches
 def grain(w, h, cols, seed, bands=12, light=None):               # the lines run from below to above
     a = noise(w, h, bands, 1.4, octaves=3, seed=seed); b = noise(w, h, bands*4, 2, octaves=2, seed=seed+1); a = ramp(ss(a*.65+b*.35, .25, .75), *cols); return strokes(a, list(cols)+[light or cols[-1]], 260, seed+2, (50, 150), (2, 6), np.pi/2, .04, (30, 90))
 DARK = ('#3A1F1A', '#4F2A20', '#663827', '#7C4830')
@@ -111,10 +111,10 @@ def top(w=640, h=256):                                           # the dumpling 
     return p.out()
 
 # ------------------------------------------------------------ copper, iron, the hearth
-def hood(w=640, h=256):                                          # beaten copper: u round it, v from the rim up; a rolled rim, a band of clouds, seams with rivets, streaks from the steam
-    y, x = np.mgrid[0:h, 0:w]; v = 1-y/h; a = ramp(.44+.30*noise(w, h, 5, 3, 3, seed=81)+.08*np.sin(v*7), '#7A3A24', '#A9552F', '#CC7440', '#E8955A', '#F6B982'); a = strokes(a, ['#F0A865', '#9A4C2C', '#FFCB90'], 160, 82, (30, 70), (10, 26), np.pi/2, .09, (26, 80)); g = np.random.default_rng(83)
-    from scipy.spatial import cKDTree; q = np.stack(np.meshgrid(np.arange(-1, w/13+2), np.arange(-1, h/13+2)), -1).reshape(-1, 2)*13+g.uniform(-4, 4, (int((np.ceil(w/13+3))*np.ceil(h/13+3)), 2)); _, i = cKDTree(q).query(np.stack([x, y], -1).reshape(-1, 2)); o = (np.stack([x, y], -1).reshape(-1, 2)-q[i])/8; a *= (1+.17*np.clip(o[:, 1]*.8+o[:, 0]*.45, -1, 1)*g.uniform(.4, 1.3, len(q))[i]).reshape(h, w)[..., None]   # the marks of the hammer: every one a small bowl, light below and dark above
-    dent = noise(w, h, 40, 16, 1, seed=84); a *= (.93+.16*dent)[..., None]; a *= (1-.34*ss(v, .80, 1.)+.10*ss(v, .5, .1))[..., None]; p = Pen(a, 3); y0 = h-58
+def hood(w=640, h=256):                                          # polished copper: u round it, v from the rim up; broad bands of light from the lamps and the window, a rolled rim, a band of clouds, seams with rivets, only a breath of hammer marks
+    y, x = np.mgrid[0:h, 0:w]; u, v = x/w, 1-y/h; t = .30+.05*np.sin(v*5)+.10*(noise(w, h, 4, 2, 3, seed=81)-.5)
+    for c, wd, a_ in ((.10, .050, .30), (.29, .070, .56), (.36, .016, .22), (.52, .055, .20), (.70, .060, .50), (.645, .014, .20), (.90, .055, .28)): t += a_*np.exp(-((u+.025*np.sin(v*3)-c)/wd)**2)
+    a = ramp(t, '#5E2414', '#8E3C1E', '#BE5E2E', '#E08848', '#F8B878', '#FFE2B4'); a = strokes(a, ['#F0A060', '#A04E2A', '#FFD09A'], 90, 82, (60, 130), (8, 20), np.pi/2, .05, (14, 40)); a *= (.965+.07*noise(w, h, 44, 18, 1, seed=84))[..., None]; a *= (1-.42*ss(v, .74, 1.)+.10*ss(v, .5, .1))[..., None]; p = Pen(a, 3); y0 = h-58
     for yy, c, wd in ((h-13, '#5E2A1A', 3), (h-17, '#FFD9A0', 2.4), (y0-20, '#5E2A1A', 2.6), (y0-23, '#F9BE80', 1.8), (y0+24, '#5E2A1A', 2.6), (y0+21, '#F9BE80', 1.8)): p.line([(0, yy), (w, yy)], c, wd)
     for i in range(10): # raised clouds: dark under, light above
         for o, c, wd in ((2.2, '#5A281A', 5), (0, '#F6B878', 3.4), (-1.2, '#FFE2B4', 1.2)):
