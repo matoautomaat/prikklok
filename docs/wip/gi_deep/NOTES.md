@@ -5,3 +5,4 @@
   diepbek = friendly paper lantern on a long stalk before a mouth as big as a gate, small lights swallowed inside its belly.
 - 10:20 nian.py second shape (bigger head, curls, furnace doors) seen in quick view: strong; pack build waits in the queue. nian.js written (all actions). krakel.py + krakel.js written, quick view seen: roof gate head, lamps, hooks, window on the breast.
 - Tools: q.sh <id> <tall> = quick look without queue (out/<id>_quick.jpg); build.sh <id> = pack; see.sh <id> <stand,face,acts,walk,phone> = pictures in the light of the game.
+- 10:28 diepbek.py + diepbek.js written, quick view seen (small mean eyes, lantern, needles). Builds of all three wait in the queue (background; logs krakel.log, diepbek.log). Next: look at packs with see.sh, adjust, size/r/glow in giants.js, tests, StructuredOutput.

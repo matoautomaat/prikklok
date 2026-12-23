@@ -21,7 +21,7 @@ const do_ = {
   roar: { dur: 2.1, at: 0.7, mood: 'keen', keys: [[0.45, { y: -0.03, pitch: 14, hp: 10, ap: 20, ae: 60 }, 'io'], [0.75, { y: 0.06, pitch: -12, np: 4, hp: 12, open: 1.6, jaw: 14, as: 70, ap: 26, ae: 30, wf: 0.5, tail: -14, glow: 1.7 }, 'out'], [0.88, { hr: 4 }], [0.98, { hr: -4 }], [1.08, { hr: 4 }], [1.18, { hr: -4 }], [1.28, { hr: 3 }], [1.5, { hr: 0, open: 1.4, glow: 1.4 }], [2.1, { y: 0, pitch: 0, np: 0, hp: 0, open: 0, jaw: 0, as: 0, ap: 0, ae: 0, wf: 0, tail: 0, glow: 0 }, 'io']] },
   hit: { dur: 0.7, mood: 'worried', keys: [[0.1, { pitch: -10, twist: 8, hr: 18, hp: -10, wf: 0.22, as: 16, glow: 0.7 }, 'snap'], [0.32, { hr: -10 }], [0.7, { pitch: 0, twist: 0, hr: 0, hp: 0, wf: 0, as: 0, glow: 0 }, 'out']] },
   // ---- it bends to the ground, hands flat, sword laid down, an empty helmet before you
-  bow: { dur: 3, hold: true, blend: 0.5, mood: 'calm', slow: 0.5, keys: [[0.9, { pitch: -4, as: 30, ap: 20, hp: 10 }, 'io'], [3, { pitch: 62, bend: 16, np: 12, hp: -6, fwd: 0.02, y: 0.02, ap: 78, as: 18, ae: 14, tail: 26, taily: 26, glow: -0.15 }, 'io']] },
+  bow: { dur: 3, hold: true, blend: 0.5, mood: 'calm', slow: 0.5, keys: [[0.9, { pitch: -4, as: 30, ap: 20, hp: 10 }, 'io'], [3, { pitch: 62, bend: 14, np: -22, hp: -26, fwd: 0.02, y: 0.02, ap: 78, as: 18, ae: 14, tail: 26, taily: 26, glow: -0.15 }, 'io']] },
   faint: { dur: 2.8, hold: true, blend: 0.5, mood: 'closed', slow: 0.3, keys: [[2.8, { pitch: 58, bend: 18, np: 20, hp: 14, hr: 20, ap: 20, as: 16, ae: 10, tail: 30, wf: 0.3, glow: -0.4 }, 'io']] },
   sleep: { dur: 2.4, hold: true, blend: 0.5, mood: 'closed', slow: 0.4, keys: [[2.4, { pitch: 14, bend: 8, np: 18, hp: 18, ap: 8, glow: -0.3 }]] },
   happy: { dur: 2.6, at: 0.8, mood: 'happy', keys: [[0.7, { hr: 16, np: 8, alp: 40, ale: 60 }], [1.3, { hr: -8, open: 0.4, glow: 0.5 }], [1.9, { hr: 4, alp: 20 }], [2.6, { hr: 0, np: 0, alp: 0, ale: 0, open: 0, glow: 0 }]] },
@@ -34,7 +34,7 @@ const do_ = {
 const look = { dur: 5, mood: 'keen', keys: [[0.25, { hy: 24, hr: 6 }, 'snap'], [2.2, { hy: 24 }], [2.45, { hy: -20, hr: -6 }, 'snap'], [4.3, { hy: -20 }], [5, { hy: 0, hr: 0 }]] };
 const hands = { dur: 3.4, keys: [[0.7, { alp: 58, ale: 46, als: 8, np: 10 }, 'io'], [1.8, { alp: 62, hr: 8 }], [3.4, { alp: 0, ale: 0, als: 0, np: 0, hr: 0 }]] };
 export default {
-  glow: 0.2, breath: 0.11, puff: 2.2, flicker: 0.05, do: do_, idles: { roll: null, dip: null, sniff: null, shake: null, scratch: null, stretch: null, look, hands },
+  glow: 0.3, breath: 0.11, puff: 2.2, flicker: 0.05, do: do_, idles: { roll: null, dip: null, sniff: null, shake: null, scratch: null, stretch: null, look, hands },
   fold: [[0, 104, 0], [0, 0, 30]],
   grown: {
     gait: { type: 'serpent', wave: 0.16 }, stance: { hp: 4 }, line: 1.4,
