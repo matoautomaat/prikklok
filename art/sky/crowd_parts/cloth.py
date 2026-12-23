@@ -86,7 +86,7 @@ def both(s, near, k=1):
     """the last k pieces are seen from the inside too, where near(points) says so"""
     for i in range(1, k + 1): f = s.F[-i]; V = s.V[-i]; g = f - f.min(); m = near(V[g].mean(1)); s.F[-i] = np.r_[f, f[m][:, ::-1]]
 def torso(s, rect, prof, y0, y1=1.200, gap=None, n=None, ys=None, off=0., W=None, lip=(.012, .010), half=False, tilt=None, wave=None, under=None):
-    s.torso = prof if off == 0 else (lambda y: (lambda q: np.concatenate([q[..., :3] + off, q[..., 3:]], -1))(prof(y))); n = n or dense(s.lo, 18, 8); base = [1.200, 1.178, 1.150, 1.110, 1.065, 1.02, .975, .93, .885, .835] if not s.lo else [1.200, 1.165, 1.10, .985, .87]
+    s.torso = prof if off == 0 else (lambda y: (lambda q: np.concatenate([q[..., :3] + off, q[..., 3:]], -1))(prof(y))); n = n or dense(s.lo, 18, 7); base = [1.200, 1.178, 1.150, 1.110, 1.065, 1.02, .975, .93, .885, .835] if not s.lo else [1.200, 1.165, 1.10, .985, .87]
     ys = np.array(ys if ys is not None else [y0] + [y for y in base[::-1] if y0 + .022 < y < y1 - .008] + [y1]); return s.wrap(ys, prof, rect, n, W or w_body(s), off, gap, half, lip=lip if not s.lo else (0, 0), tilt=tilt, wave=wave, under=under)
 def front(s, rect, prof, y0, y1, wide, off, W=None, n=None, dip=.0, lift=0.):
     """what you see of a shirt in an open jacket: a piece round the front, half the angle `wide`; dip: how deep the neck is cut"""
@@ -96,7 +96,7 @@ def front(s, rect, prof, y0, y1, wide, off, W=None, n=None, dip=.0, lift=0.):
 def sleeves(s, rect, T, n=None, lip=.007, made='cloth'):
     """T: rows (part of the arm 0..1, radius front/back, radius up/down)"""
     n = n or dense(s.lo, 10, 5); L = .426 * s.arm; T = [(q[0] * L, q[1], q[2] if len(q) > 2 else q[1], q[3] if len(q) > 3 else 0.) for q in T]
-    if s.lo: T = [T[0], T[2], *[q for q in T[3:-1] if abs(q[0] / L - .24) < .02], *[q for q in T[3:-1] if abs(q[0] / L - .53) < .02], T[-1]] if len(T) > 6 else [q for i, q in enumerate(T) if i in (1, len(T) - 1) or i % 3 == 0]
+    if s.lo: T = [T[0], T[2], *[q for q in T[3:-1] if abs(q[0] / L - .53) < .02], T[-1]] if len(T) > 6 else [q for i, q in enumerate(T) if i in (1, len(T) - 1) or i % 3 == 0]
     for side in 'lr': s.tube(side, T, rect, n, w_arm(s, side), made, lip if not s.lo else 0)
 def sleeve(r, end=1., wide=None, cuff=None, puff=.0, top=1.):
     """a table for sleeves(): r radius of the upper arm, wide radius at the elbow and lower, cuff radius at the end. The arm has a shape: round over the shoulder, narrower above the elbow, cloth pushed together in the bend and above the cuff"""
@@ -107,7 +107,7 @@ def sleeve(r, end=1., wide=None, cuff=None, puff=.0, top=1.):
 def legs(s, rect, T, n=None, made='cloth', lip=.01):
     """T: rows (y, middle x, half width, front, back)"""
     n = n or dense(s.lo, 10, 5)
-    if s.lo: T = [T[0], T[2], *[q for q in T[3:-1] if abs(q[0] - .46) < .045][-1:], *[q for q in T[3:-1] if abs(q[0] - .22) < .09][:1], T[-1]]
+    if s.lo: T = [T[0], T[2], *[q for q in T[3:-1] if abs(q[0] - .46) < .045][-1:], T[-1]]
     for side in 'lr': s.tube(side, T, rect, n, w_leg(side), made, lip if not s.lo else 0, 'leg')
 def leg(top=.066, knee=.052, hem=.045, end=.078, stack=0., x=0., deep=1., back=0.):
     """a table for legs(): half widths on the thigh, at the knee, at the hem; stack: how much the cloth piles up on the shoe. A thigh, a knee that stands out in front, a calf behind"""
