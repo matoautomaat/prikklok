@@ -25,3 +25,4 @@
 - 10:54 first strips of all five seen (DEEP's three real packs are in now): too bright dust, lights too big -> fixed; holle waits as a bent statue. New strips queued.
 
 - 11:00 ALL DONE. first_a/b/c.jpg = the five first sights as strips (after that only the camera moved a little closer behind you, not looked at again). Open: peak.js has to use createGiants (REQUESTS.md), copy.mjs after DEEP's numbers, not seen inside the real mountain.
+- 11:04 last actions looked at by day (d_day2, h_day2, h_dark2). Weak: holle's walk hardly shows the coil moving; in his bow a dark red opening shows under the breast; open doors are big pale panels by day.
