@@ -102,8 +102,8 @@ KD, KL = .60, 1.15
 def pale(a, k): g = (a*(.3, .55, .15)).sum(-1, keepdims=True); return g+(a-g)*k
 def finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG):
     at = out['at']; enc = lambda x: np.clip(x, 0, 1)**(1/2.2); s = size[0]/1024*(.55 if QUICK else 1)
-    of = lambda *n: {q['rc'] for s_ in shells.values() for q in s_.Q if q['r'] in [NR[k] for k in n]}; up, side_, tops = of('ceil'), of('plaster', 'woodwall', 'dado', 'stone')-of('ceil'), of('table', 'linen'); wide = np.array([3. if k in up else 1.5 if k in side_ else 1. for k in range(len(at))]); hue = np.ones(out['bounce'].shape[:2]+(1,), 'f4')*.5
-    for k, (x, y, w, h) in enumerate(at.astype(int)): hue[max(y-2, 0):y+h+2, max(x-2, 0):x+w+2] = .14 if k in up else .34 if k in side_ else .55   # white ceilings and walls hardly take the colour of the floor
+    D0 = 14 if QUICK else 26; of = lambda *n: {q['rc'] for s_ in shells.values() for q in s_.Q if q['r'] in [NR[k] for k in n]}; up, side_, tops = of('ceil'), of('plaster', 'woodwall', 'dado', 'stone')-of('ceil'), of('table', 'linen'); wide = np.array([3. if k in up else 1.5 if k in side_ else 1. for k in range(len(at))])*np.array([min((r[2] or D0)/D0, 1.6) for r in rects]); hue = np.ones(out['bounce'].shape[:2]+(1,), 'f4')*.5
+    for k, (x, y, w, h) in enumerate(at.astype(int)): hue[max(y-2, 0):y+h+2, max(x-2, 0):x+w+2] = .12 if k in up else .20 if k in side_ else .50   # white ceilings and walls hardly take the colour of the floor
     dayw = pale(soft(out['bounce'], at, 3.2*s, wide)+soft(out['sky'], at, 1.7*s, wide), hue+.25)+soft(out['sun'], at, .55)*1.15; dayw = pale(dayw, np.minimum(hue+.3, 1)); lampw = pale(soft(out['lamp'], at, 1.3*s, wide)+soft(out['glow'], at, 3.2*s, wide), hue+.12); L = np.concatenate([enc(curve(dayw, KD)), enc(curve(lampw, KL))], 1); im = Image.fromarray((L*255).round().astype('u1')); im.save(f'{DST}/resto_light.webp', 'WEBP', quality=86, method=6)
     g, i = [], 0
     for k in keys: g.append((i, i+len(parts[k]['V']))); i += len(parts[k]['V'])

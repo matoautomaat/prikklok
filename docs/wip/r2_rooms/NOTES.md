@@ -12,3 +12,5 @@ A small thing (u_*, chair, plate) may reach at most 1 m each way from its own mi
 - resto, resto_in, resto_walk tests green (cart out of the passage). Old files of round one: r2_rooms/old.
 - Next: list of the lead (chairs, black slabs, ceiling cloth, walls, front room), then DIFF.md.
 - 03:50 FOUND: the light of all points (pbounce, psky ...) was read with its rows upside down: grey chairs, grey window frames, stains in the cloth. Repaired in finish().
+- 03:55 In the build that runs now: padded chairs (cushion() in resto_in.py), calm ceiling cloth (paint 'cloth'), warm brown floor with flecks, greyer split stone, the painting without a frame, copied things with fewer triangles (all rooms with their copies 49.6k, was 57k), finer light on floors (22 dots a metre), coarser on ceilings (8).
+- Pictures: `bash std.sh vN.jpg [hour]` (six standard views), with a busy machine they take minutes: run in the background, look at vN.log.

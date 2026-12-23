@@ -45,8 +45,8 @@ def ar(i): return np.asarray(i.convert('RGB'), float)/255
 
 # ------------------------------------------------------------ surfaces
 def marble():                                                    # warm brown polished stone full of small golden flecks, wide clouds under it, thin joints every 0.6 m (the piece is 2.4 m)
-    n = 512; a = ramp(.5+.42*(noise(n, n, 5, seed=41)-.5)*2*.6+.10*(noise(n, n, 64, octaves=2, seed=42)-.5), '#64391F', '#754627', '#865432', '#97633C'); g = noise(n, n, 90, octaves=2, seed=43); h = noise(n, n, 70, octaves=2, seed=44); c = noise(n, n, 34, octaves=3, seed=45)
-    a = a*(1-ss(g, .66, .80)[..., None]*.22)+srgb('#E2B478')*ss(h, .60, .80)[..., None]*.30+srgb('#B98650')*ss(c, .56, .80)[..., None]*.16; y, x = np.mgrid[0:n, 0:n]; t = n//4
+    n = 512; a = ramp(.5+.42*(noise(n, n, 5, seed=41)-.5)*2*.6+.10*(noise(n, n, 64, octaves=2, seed=42)-.5), '#623B22', '#73482B', '#845636', '#946540'); soft = lambda q: nd.gaussian_filter(q, .8, mode='wrap'); g = soft(noise(n, n, 128, octaves=1, seed=43)); h = soft(noise(n, n, 128, octaves=1, seed=44)); c = noise(n, n, 34, octaves=3, seed=45)
+    a = a*(1-ss(g, .60, .74)[..., None]*.16)+srgb('#E2B478')*ss(h, .56, .74)[..., None]*.30+srgb('#B98650')*ss(c, .56, .80)[..., None]*.16; y, x = np.mgrid[0:n, 0:n]; t = n//4
     for i in range(4):
         for k in range(4): a[i*t:(i+1)*t, k*t:(k+1)*t] *= 1+.045*np.sin(i*5.1+k*3.7)
     d = np.minimum(np.minimum(x % t, t-1-x % t), np.minimum(y % t, t-1-y % t)); a *= (1-.24*np.exp(-(d/1.0)**2)-.04*np.exp(-(d/9)**2))[..., None]; return a

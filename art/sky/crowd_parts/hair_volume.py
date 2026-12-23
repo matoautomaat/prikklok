@@ -99,7 +99,7 @@ class Vol(K.Hair):
         return D, lo, h
     def skin(s):
         D, o, h = KEEP.get(s.p.get('id')) or s.field(); KEEP.clear(); KEEP[s.p.get('id')] = D, o, h; from scipy.ndimage import map_coordinates, gaussian_filter
-        if s.far: D = gaussian_filter(D, 1.6)[::2, ::2, ::2] - .0015; h = h * 2 # who stands far away: the big shape only
+        if s.far: D = gaussian_filter(D, 1.2)[::2, ::2, ::2] - .0045; h = h * 2 # who stands far away: the big shape only
         V, F = skin_of(D, o, h); g = np.gradient(D, h); s.grad = lambda P: unit(np.stack([map_coordinates(q, ((P - o) / h).T, order=1, mode='nearest') for q in g], 1)); from scipy.spatial import cKDTree
         A, N, f = head_mesh(s.p, False); w = np.random.default_rng(1).dirichlet((1, 1, 1), 24); Q = np.concatenate([(A[f] * c[None, :, None]).sum(1) for c in w]); M = np.concatenate([(N[f] * c[None, :, None]).sum(1) for c in w]); d, i = cKDTree(Q).query(V, distance_upper_bound=.2); i = np.minimum(i, len(Q) - 1); inside = ((V - Q[i]) * M[i]).sum(1) < -.004
         y = V[:, 1]; r = np.hypot(V[:, 0], V[:, 2] + .012); inside |= (y < 1.25) & (r < s.p['neck'] * .95); inside |= (y < 1.165) & ((V[:, 0] / np.interp(y, [1.0, 1.08, 1.165], [.092, .100, .075])) ** 2 + ((V[:, 2]) / np.interp(y, [1.0, 1.08, 1.165], [.066, .070, .052])) ** 2 < 1)    # skull, neck and breast fill it

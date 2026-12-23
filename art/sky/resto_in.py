@@ -79,8 +79,8 @@ for x in (-7.6, -10.4): radiator(fV, x, vz1-.07, 1.6, np.pi)
 radiator(fB, -11.9, bz+.06, .9, 0)
 
 # ------------------------------------------------------------------ floors and ceilings
-def floor(s, r, x0, z0_, x1, z1_, y=F, g=.98): flatp(s, (x0, y, z1_), (x1-x0, 0, 0), (0, 0, z0_-z1_), r, shiny(g))
-def ceil(s, x0, z0_, x1, z1_, y=C): flatp(s, (x0, y, z0_), (x1-x0, 0, 0), (0, 0, z1_-z0_), 'ceil')
+def floor(s, r, x0, z0_, x1, z1_, y=F, g=.98): flatp(s, (x0, y, z1_), (x1-x0, 0, 0), (0, 0, z0_-z1_), r, shiny(g), 22 if QUICK else 36)   # the light of a floor is finer (sun, shade under the tables), that of a ceiling coarser
+def ceil(s, x0, z0_, x1, z1_, y=C): flatp(s, (x0, y, z0_), (x1-x0, 0, 0), (0, 0, z1_-z0_), 'ceil', dens=8 if QUICK else 14)
 floor(sN, 'white', MX, z0, 0, eS); floor(sS, 'white', MX, eS, 0, z1); floor(sV, 'white', vx0, vz0, MX, vz1); floor(sB, 'marble', BX-.75, bz, MX, vz0); floor(sB, 'tile', D['kitchen'][0], sv[1], WW+.02, sv[3], F+.004, .7)
 def tray(s, x0, z0_, x1, z1_, w=.62, h=.13):                     # a lower edge round the ceiling with a moulding; the middle lies higher and gets light from behind the edge
     y = C-.001; a, b, c, d = x0+w, z0_+w, x1-w, z1_-w; ceil(s, x0, z0_, x1, b, y-h); ceil(s, x0, d, x1, z1_, y-h); ceil(s, x0, b, a, d, y-h); ceil(s, c, b, x1, d, y-h); ceil(s, a-.1, b-.1, c+.1, d+.1, y)
@@ -93,7 +93,7 @@ for x in np.linspace(vx0+.02, MX-.10, 8):
     for k, (u, n) in enumerate((((.10, 0, 0), None), ((0, 0, 0), 1), ((0, 0, 0), -1))):
         a, b = A3(x, slope(vz0)-.13, vz0+TH), A3(x, slope(vz1)-.13, vz1); l = b-a
         if k == 0: flatp(sV, a-A3(.05, 0, 0), (.10, 0, 0), l, 'ceil')
-        else: quad(fV, a+A3(.05*n, 0, 0) if n > 0 else b-A3(.05, 0, 0), l if n > 0 else -l, (0, .13, 0), 'white', 0, 6, 1); 
+        else: quad(fV, a-A3(.05, 0, 0) if n > 0 else b+A3(.05, 0, 0), l if n > 0 else -l, (0, .13, 0), 'white', 0, 6, 1); 
 box(fV, ((vx0+MX)/2, slope((vz0+vz1)/2)-.17, (vz0+vz1)/2), ((MX-vx0)/2, .05, .06), 'white', 0, faces='yzZ')
 HANG = []                                                        # where the cloth is held up: the small spots hang there
 def cloth(p, x0, z0_, x1, z1_, inn=2.0, long=4, short=2, yw=2.98, y=C-.05, ns=5, nt=7): # white cloth: from points in the middle of the ceiling every sail hangs down to the wall, hollow between two points
