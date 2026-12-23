@@ -2,16 +2,17 @@
 // below you, its rim far out, and beyond that a head that looks round and blinks, four paws that paddle very slowly, and a tail.
 //   const H = await createHomeShell({ T, look, pieces, at }) -> { group, face, update(dt, t, me), look(turn, nod, seconds), close(s), gaze, rise(k), dispose }
 // at: 1 = it is there, 0 = it comes up out of the clouds. T: createTurtles (turtles.js), for its paint. It carries the isles as they are: nothing of it can be stood on or bumped into, and all of it lies
-// deeper than the height where you are lost (-30) as far as you can fall. Three calls: the shell, one bending body, the eyes.
+// deeper than the height where you are lost (-30) as far as you can fall. Three calls: the shell, one bending body, the eyes; and one for the rock under each of the LANDS that is there.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
 const S = 8, mix = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = u => u * u * (3 - 2 * u), ramp = (a, b, x) => soft(clamp((x - a) / (b - a)));
 // the middle in the world, the way it looks (0 = +x), half its length and width: the same numbers as in homeshell.py
-export const PLACE = { x: 20, y: 0, z: -8, yaw: -Math.PI / 2 + 0.1, hl: 182, hw: 152 };
+export const PLACE = { x: -5, y: 0, z: 22, yaw: -Math.PI / 2 + 0.1, hl: 298, hw: 268 }, WIDE = 24, FACE = 372; // WIDE: metres in one of the shell; FACE: how far out its face is
 const EYE = [37.35, 10.85, 5.35], BACK = 1.05; // where the eyes are on the head, in metres of size 1; how far it can turn its face to you
-export const NECK = { x: 178, y: -50, z: 0, k: 2.1, bend: 17, lift: 0.36 }; // where the neck comes out, the size of the head, and where it bends
-export const LEGS = [[126, -60, 134, -0.98, 0.32, 2.4, 1], [126, -60, -134, 0.98, 0.32, 2.4, -1], [-132, -57, 130, -2.2, 0.28, 2.05, 1], [-132, -57, -130, 2.2, 0.28, 2.05, -1]]; // shoulder, yaw, roll, size, side
-const TAIL = [-178, -48, 0, 2.6];
+export const NECK = { x: 292, y: -58, z: 0, k: 3.1, bend: 17, lift: 0.36 }; // where the neck comes out, the size of the head, and where it bends
+export const LEGS = [[206, -66, 236, -0.98, 0.32, 3.7, 1], [206, -66, -236, 0.98, 0.32, 3.7, -1], [-216, -63, 229, -2.2, 0.28, 3.2, 1], [-216, -63, -229, 2.2, 0.28, 3.2, -1]]; // shoulder, yaw, roll, size, side
+const TAIL = [-292, -54, 0, 3.9];
+export const LANDS = { hs_west: ['fields', 'woods', 'range', 'vale', 'coast'], hs_east: ['ruins', 'wilds'] }; // rock that only stands there when one of these areas is in the world (look.land)
 
 // the seconds of a very slow stroke; the back paws come after the front ones, each paw a little later than its arm
 export function stroke(t, back, s) { const a = t * 0.34 + (back ? 2.1 : 0), b = Math.sin(a), c = Math.sin(a - 0.9); return { yaw: s * (0.27 * b + 0.04), roll: 0.16 * Math.sin(a + 1.5), px: s * 0.2 * c, py: s * (0.24 * c - 0.1), pz: -0.42 + 0.24 * Math.sin(a + 0.7) }; }
@@ -32,7 +33,8 @@ export async function createHomeShell({ T, look, pieces, at = 0 }) {
   await pieces.add('homeshell', {}, false); if (!pieces.has('hs_shell')) throw new Error('homeshell: empty');
   const group = new THREE.Group(); group.name = 'homeshell'; group.position.set(PLACE.x, PLACE.y, PLACE.z); group.rotation.y = PLACE.yaw;
   const hazeOf = { id: 'home', value: { value: new THREE.Vector4(60, 900, -21, -88) } }, M = Object.fromEntries(['shell', 'skin', 'eye'].map(k => [k, T.haze(T.M[k], hazeOf)]));
-  const shell = new THREE.Mesh(pieces.parts('hs_shell')[0].geometry, M.shell); shell.scale.setScalar(S * 2); shell.name = 'shell'; group.add(shell);
+  const shell = new THREE.Mesh(pieces.parts('hs_shell')[0].geometry, M.shell); shell.scale.setScalar(WIDE); shell.name = 'shell'; group.add(shell);
+  const here = new Set((look.land?.areas || []).map(a => a.key)); for (const k in LANDS) if (pieces.has(k) && LANDS[k].some(a => here.has(a))) { const m = new THREE.Mesh(pieces.parts(k)[0].geometry, M.shell); m.name = k; shell.add(m); }
 
   // the bones: 0 the shell, 1 neck, 2 head, 3-4 lids, 5-8 arms, 9-12 paws, 13-14 tail
   const bones = Array.from({ length: 15 }, () => { const b = new THREE.Bone(); b.rotation.order = 'YZX'; return b; }), [root, neck, head, l1, l2] = bones, lids = [l1, l2], arms = bones.slice(5, 9), paws = bones.slice(9, 13), [ta, tb] = bones.slice(13);
@@ -49,7 +51,7 @@ export async function createHomeShell({ T, look, pieces, at = 0 }) {
     neck.rotation.set(0.02 * Math.sin(t * 0.19), gaze[0] * 0.36, NECK.lift + gaze[1] * 0.4 + 0.02 * Math.sin(t * 0.34 + 0.8)); head.rotation.set(gaze[0] * 0.1, gaze[0] * 0.64, gaze[1] * 0.6 - NECK.lift * 0.9);
     const breath = Math.sin(t * 0.42); shell.position.y = root.position.y = 0.35 * breath; root.position.x = 1.2 * Math.sin(t * 0.34 + 1);
   }; pose(0);
-  const api = { group, shell, skin, eyes, bones, place: PLACE, face: { x: PLACE.x + Math.cos(PLACE.yaw) * 238, y: -14, z: PLACE.z - Math.sin(PLACE.yaw) * 238 }, get up() { return up; }, get gaze() { return [...gaze]; }, rise(k) { up = k; }, close(s = 2) { shut = Math.max(shut, s); },
+  const api = { group, shell, skin, eyes, bones, place: PLACE, face: { x: PLACE.x + Math.cos(PLACE.yaw) * FACE, y: -6, z: PLACE.z - Math.sin(PLACE.yaw) * FACE }, get up() { return up; }, get gaze() { return [...gaze]; }, rise(k) { up = k; }, close(s = 2) { shut = Math.max(shut, s); },
     look(a, b, s = 4) { from = [...gaze]; to = [clamp(a, -BACK, BACK), clamp(b, -0.2, 0.25)]; turn = 0; long = s; until = 9 + s; },
     update(dt, t, me) {
       if (up < 1) up = Math.min(1, up + dt / 9); const k0 = soft(up); if (k0 !== sunk) look.sink?.(sunk = k0); group.position.y = PLACE.y - 90 * (1 - up) ** 3; const f = look.U?.fogN?.value; if (f) { hazeOf.value.value.x = f.x * 1.4; hazeOf.value.value.y = f.y * 1.35; }
