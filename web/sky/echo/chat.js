@@ -74,10 +74,11 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
     for (const b of talks.values()) {
       const q = where(b.id); b.T -= dt; b.talk -= dt; if (!q || q.x == null || b.T < -0.3) { pop(b.id); continue; }
       V.set(q.x, q.y + 1.86, q.z).applyMatrix4(c.matrixWorldInverse); b.behind = V.z > -0.25; b.right = V.x; if (!b.behind) V.applyMatrix4(c.projectionMatrix); const px = b.behind ? 0 : (V.x + 1) / 2 * S.W, py = b.behind ? 0 : (1 - V.y) / 2 * S.H - 10; // the point of the balloon is just above the head
-      const o = spot({ x: px, y: py, behind: b.behind, side: b.right, w: b.w, h: b.h }, S, b.o ||= {}); b.X = o.x; b.y0 = o.y; L.push(b);
+      const o = spot({ x: px, y: py, behind: b.behind, side: b.right, w: b.w, h: b.h }, S, b.o ||= {}); b.X = o.x; b.y0 = o.y; b.px = px; L.push(b);
     }
     for (const b of L) { b.x = b.X; b.y = b.y0; } apart(L);
-    for (const b of L) { const up = b.y - b.y0; b.lift = b.lift == null ? up : b.lift + (up - b.lift) * Math.min(1, dt * 12); const side = b.o.side || (b.o.out || Math.abs(b.lift) > 4 ? 'n' : ''); if (side !== b.side) { b.side = side; b.e.dataset.side = side; } b.e.style.transform = `translate(${b.x.toFixed(1)}px,${(b.y0 + b.lift).toFixed(1)}px) translate(-50%,-100%)`; const on = b.T > 0; if (on !== b.on) { b.on = on; b.e.classList.toggle('is-on', on); } }
+    for (const b of L) { const up = b.y - b.y0; b.lift = b.lift == null ? up : b.lift + (up - b.lift) * Math.min(1, dt * 12); const side = b.o.side || (b.o.out || Math.abs(b.lift) > 90 ? 'n' : ''); if (side !== b.side) { b.side = side; b.e.dataset.side = side; } const tail = side ? 0 : Math.round(clamp(b.px - b.x, 20 - b.w / 2, b.w / 2 - 20)); if (tail !== b.tail) { b.tail = tail; b.e.style.setProperty('--tail', tail + 'px'); } // at the edge of the glass the point still stands above the head
+      b.e.style.transform = `translate(${b.x.toFixed(1)}px,${(b.y0 + b.lift).toFixed(1)}px) translate(-50%,-100%)`; const on = b.T > 0; if (on !== b.on) { b.on = on; b.e.classList.toggle('is-on', on); } }
   }
 
   // ---------------------------------------------------------------- the line
