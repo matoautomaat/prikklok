@@ -69,7 +69,7 @@ export function createTouch(o) {
   function update(dt, now) {
     if (!lastBody) { wonders.update(dt); return; } if (!T.on) { rest(dt); wonders.update(dt); return; }
     t += dt; pt += dt; all += dt; finger(dt); if (!T.on) return; const k = T.phase, temper = T.asleep ? 'calm' : who.temper || 'calm'; if (!B.body || !B.root.parent) return finish(true); B.bored = 5;
-    if (k === 'see') { way ||= ripen(B.body.form, G.side ||= side0(), B.tall, 7); if (way && pt > 0.12) { G.side = 0; if (!choose()) return finish(true); T.way = way; set('come'); if (!T.asleep) B.lookAt(p.x, p.y + 1.1, p.z); } }
+    if (k === 'see') { way ||= ripen(B.body.form, G.side ||= side0(), B.tall, 7); if (way && pt > 0.12) { G.side = 0; if (!choose()) return finish(true); T.way = way; wonders.build(); /* its things are ready for the graphics card long before you see them */ set('come'); if (!T.asleep) B.lookAt(p.x, p.y + 1.1, p.z); } }
     else if (k === 'come') come(dt, temper); else if (k === 'offer') offer(dt, temper); else if (k === 'stroke') stroke(dt, temper); else if (k === 'ask') plead(dt); else if (k === 'wonder') { wT -= dt; wonder?.step?.(dt); if (!wonder?.hand) S.reach = max(0, S.reach - dt * 2.2); if (wT <= 0) { if (wonder?.moves) { A.tx = A.x; A.tz = A.z; } S.look = nose; set('up'); } } else if (k === 'up') { S.reach = max(0, S.reach - dt * 3); if (pt > 0.25) { S.low = max(0, S.low - dt * 1.5); S.look = null; } S.on = S.low > 0 || pt < 0.6 ? 1 : 0; if (pt > (seat.low ? 0.85 : 0.5)) return end(); }
     if (!T.on) return; settle(dt); view(dt); wonders.update(dt);
   }

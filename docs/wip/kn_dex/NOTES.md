@@ -12,3 +12,7 @@ Next: tests/sky/dex.test.mjs, pictures (own server, port 8475), then corrections
 - Found an old fault: small faces were cut to the belly on an upright phone (faces.js measured on the full height, kept only the middle square). Repaired in faces.js.
 - Label "Onbekend" instead of "Niet ontmoet" in the filter: the two labels touched at 360.
 - Verzameling page: FINDS' file is there and is called.
+
+## 08:26 taken over by a new maker (machine was restarted at 08:22; server on 8475 started again)
+- letters in the grid at least 11 px (wish of LEAD). Test 14/14 ok.
+- running: tour.cjs job_e (rain, fight, cost), then b, c, d

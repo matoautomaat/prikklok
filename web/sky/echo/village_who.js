@@ -8,10 +8,10 @@ const kid = { age: 'kid', walk: 1.15, run: 3.3, gait: { bounce: 1.55, arms: 1.25
 const P = (base, things, more = {}) => ({ ...base, ...more, with: things, gait: { ...base.gait, ...more.gait } });
 export const PEOPLE = {
   v01: P(kid, ['stick', 'umbrella'], { run: 3.4 }), v02: P(kid, ['stick', 'umbrella'], { run: 3.5 }), v03: P(kid, ['stick', 'umbrella'], { run: 3.0, gait: { bounce: 1.8, step: 0.94 } }), v04: P(kid, ['kite', 'string', 'spool', 'umbrella']), v05: P(kid, ['net', 'butterfly', 'umbrella'], { run: 2.9 }),
-  v06: P(grown, ['mug'], { run: 3.05, walk: 1.35, gait: { bounce: 1.1, kick: 1.1 } }), v07: P(grown, ['mug', 'umbrella'], { gait: { arms: 0.9 } }), v08: P(grown, ['mug', 'umbrella'], { gait: { wide: 0.012 } }),
-  v09: P(old, ['umbrella']), v10: P(old, ['umbrella', 'mug'], { walk: 0.82 }), v11: P(grown, ['rod', 'string', 'float', 'lantern'], { walk: 1.05 }), v12: P(grown, ['brush', 'palette', 'lantern', 'umbrella']), v13: P(grown, ['book', 'umbrella', 'lantern']), v14: P(grown, ['hat', 'umbrella'], { walk: 1.1 }),
-  v15: P(old, ['piece', 'umbrella', 'lantern'], { walk: 0.85 }), v16: P(grown, ['piece', 'umbrella']), v17: P(old, ['umbrella'], { walk: 0.9, gait: { old: 0.6 } }), v18: P(grown, ['umbrella', 'lantern']), v19: P(grown, ['lantern', 'umbrella'], { walk: 1.05 }), v20: P(grown, ['grass', 'umbrella', 'mug'], { gait: { wide: 0.012 } }),
-  v21: P(grown, ['basket', 'umbrella', 'lantern'], { walk: 1.15 }), v22: P(grown, ['staff', 'umbrella', 'lantern'], { walk: 1.3 }), v23: P(grown, ['umbrella', 'lantern'], { walk: 0.98 }), v24: P(kid, ['umbrella'], { walk: 0.98, run: 2.7, gait: { bounce: 1.8, step: 0.92 } }),
+  v06: P(grown, ['mug'], { run: 3.05, walk: 1.35, gait: { bounce: 1.1, kick: 1.1 } }), v07: P(grown, ['mug', 'umbrella', 'lantern', 'box'], { gait: { arms: 0.9 } }), v08: P(grown, ['mug', 'umbrella', 'box'], { gait: { wide: 0.012 } }),
+  v09: P(old, ['umbrella', 'lantern', 'box']), v10: P(old, ['umbrella', 'mug'], { walk: 0.82 }), v11: P(grown, ['rod', 'string', 'float', 'lantern'], { walk: 1.05 }), v12: P(grown, ['brush', 'palette', 'lantern', 'umbrella']), v13: P(grown, ['book', 'umbrella', 'lantern']), v14: P(grown, ['hat', 'umbrella'], { walk: 1.1 }),
+  v15: P(old, ['piece', 'umbrella', 'lantern'], { walk: 0.85 }), v16: P(grown, ['piece', 'umbrella']), v17: P(old, ['umbrella', 'lantern', 'box'], { walk: 0.9, gait: { old: 0.6 } }), v18: P(grown, ['umbrella', 'lantern', 'box']), v19: P(grown, ['lantern', 'umbrella', 'box'], { walk: 1.05 }), v20: P(grown, ['grass', 'umbrella', 'mug'], { gait: { wide: 0.012 } }),
+  v21: P(grown, ['basket', 'umbrella', 'lantern', 'box'], { walk: 1.15 }), v22: P(grown, ['staff', 'umbrella', 'lantern', 'box'], { walk: 1.3 }), v23: P(grown, ['umbrella', 'lantern', 'box'], { walk: 0.98 }), v24: P(kid, ['umbrella'], { walk: 0.98, run: 2.7, gait: { bounce: 1.8, step: 0.92 } }),
 };
 export const IDS = Object.keys(PEOPLE);
 const { PI, sin, cos, hypot, atan2, max, min, round } = Math;
@@ -33,13 +33,19 @@ export const VIEWS = [[-3.5, -24, -20, -70], [12.5, 26.4, 30, 60], [34, -4, 60, 
 export const ROUND = [[0.6, 16], [-13, 4], [-36, 13], [-66, 9], [-62, -10], [-50, -36], [-43, -54], [-14, -59.6], [0, -54], [0.4, -26], [0.8, 0]];
 const DAY = { // morning, noon, dusk, night
   v01: ['tag tag', 'tag tag', 'tag tag', 'fire W0'], v02: ['tag tag', 'tag tag', 'tag tag', 'fire W1'], v03: ['tag tag', 'tag tag', 'tag tag', 'fire W2'], v04: ['kite kite', 'kite kite', 'kite kite', 'stars 0'], v05: ['moth moth', 'moth moth', 'moth moth', 'stars 1'],
-  v06: ['round', 'round', 'round', 'warm E1'], v07: ['roam', 'sit wall 0', 'sit wall 0', 'sit logN 0'], v08: ['with v07', 'sit wall 1', 'sit wall 1', 'sit logN 1'], v09: ['roam', 'sit bench 0', 'sit bench 0', 'sit logS 0'], v10: ['with v09', 'sit bench 1', 'sit bench 1', 'sit logS 1'],
-  v11: ['fish water', 'fish water', 'fish water', 'fish water'], v12: ['paint easel', 'paint easel', 'paint easel', 'roam'], v13: ['read tree', 'read tree', 'read tree', 'read tree'], v14: ['nap nap', 'nap nap', 'nap nap', 'nap nap'],
-  v15: ['chess 0', 'chess 0', 'chess 0', 'chess 0'], v16: ['chess 1', 'chess 1', 'chess 1', 'chess 1'], v17: ['slow 0', 'sit seat2 0', 'sit seat2 0', 'sit seat2 0'], v18: ['slow 1', 'sit seat2 1', 'sit seat2 1', 'sit seat2 1'],
-  v19: ['roam', 'sit bench3 0', 'roam', 'roam'], v20: ['feed', 'feed', 'feed', 'feed'], v21: ['roam', 'roam', 'roam', 'roam'], v22: ['roam', 'roam', 'roam', 'roam'], v23: ['roam', 'roam', 'roam', 'fire E0'], v24: ['with v23', 'with v23', 'with v23', 'fire E2'],
+  v06: ['round', 'round', 'round', 'warm E1'], v07: ['roam', 'eat wall 0', 'eat wall 0', 'sit logN 0'], v08: ['with v07', 'with v07', 'with v07', 'sit logN 1'], v09: ['roam', 'eat bench 0', 'sit bench 0', 'sit logS 0'], v10: ['with v09', 'with v09', 'sit bench 1', 'sit logS 1'],
+  v11: ['fish water', 'fish water', 'fish water', 'fish water'], v12: ['paint easel', 'paint easel', 'paint easel', 'eat view 5'], v13: ['read tree', 'read tree', 'read tree', 'read tree'], v14: ['nap nap', 'nap nap', 'nap nap', 'nap nap'],
+  v15: ['chess 0', 'chess 0', 'chess 0', 'chess 0'], v16: ['chess 1', 'chess 1', 'chess 1', 'chess 1'], v17: ['slow 0', 'sit seat2 0', 'eat seat2 0', 'eat seat2 0'], v18: ['slow 1', 'sit seat2 1', 'with v17', 'with v17'],
+  v19: ['roam', 'eat bench3 0', 'eat bench3 0', 'eat bench3 0'], v20: ['feed', 'feed', 'feed', 'feed'], v21: ['eat view 11', 'eat view 11', 'eat view 11', 'eat view 11'], v22: ['roam', 'eat view 4', 'eat view 4', 'eat view 4'], v23: ['eat view 7', 'eat view 7', 'eat view 7', 'fire E0'], v24: ['with v23', 'with v23', 'with v23', 'fire E2'],
 };
 const HARDY = new Set(['v06', 'v11', 'v09', 'v10', 'v07', 'v08', 'v19', 'v21', 'v22', 'v23', 'v24', 'v20', 'v17', 'v18', 'v12']); // who has an umbrella up, or does not mind: they stay where they are; the others look for a tree
 export function dayOf(id, phase, wet = false) { const l = DAY[id], a = l[['morning', 'noon', 'dusk', 'night'].indexOf(phase)] ?? l[1]; if (wet && !HARDY.has(id)) return ['dry']; if (wet && /^(slow|paint|round)/.test(a) && id !== 'v06') return ['dry']; return a.split(' '); }
+// ------------------------------------------------------------------ to the restaurant
+// 'eat <where from> <seat>': from where you live over the roads to the door, a look at the sign on the way, in, a while later out again, content, and home with what was left.
+// Metres of the site (resto_plan.js). look: where they stop to look at the sign; step: before the door; lane: who goes in keeps to the right, who comes out too
+export const EAT = { look: [15.2, -13.5], sign: [-0.3, 4.2, 1.6], step: [3.3, 1.5], lane: 0.42, door: [0, 0.5, 2.5], spots: [[-4.55, 2.35], [-3.75, 2.2], [-4.6, 1.45], [-2.75, 2.3]], glass: [[-9.69, -0.62, 1.05, 3.1], [3.1, 10.75, 1.05, 3.1], [0.5, 2.5, 0, 2.85]] };
+// does the wall of the front hide this point (site metres) from the lens? Only when the lens is outside on the street
+export function behindWall(e, p) { if (!(e[0] > 0.2 && p[0] < -0.3)) return false; const k = e[0] / (e[0] - p[0]), y = e[1] + (p[1] - e[1]) * k, z = e[2] + (p[2] - e[2]) * k; return !EAT.glass.some(([a, b, c, d]) => z > a - 0.45 && z < b + 0.45 && y > c - 0.9 && y < d + 0.9); }
 // the places round the fire on the grass: W left, E right
 export const FIRESIDE = { W0: 1.62, W1: 2.02, W2: 1.18, E0: -1.45, E2: -1.85, E1: -1.0 };
 
