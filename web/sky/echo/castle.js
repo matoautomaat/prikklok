@@ -115,8 +115,7 @@ export function createCastle(X) {
   const scene = (f, sec) => X.show(async () => { try { return await f(); } finally { film = null; hush(); } }, sec);
   // the first time you come: the whole castle, from the grass to the highest window
   const arrive = () => scene(async () => {
-    shot(4.4, { e: [15, 3, 74], l: [2, 26, -10], f: 54 }, { e: [11, 9, 66], l: [0, 57, -30], f: 54 }); await nap(4.4);
-    shot(5, { e: [40, 58, 26], l: [0, 62, -32], f: 50 }, { e: [15, 80, -8], l: [0, F3 + 1.6, -38.6], f: 38 }); await nap(1.7); A.princess.play('call', { once: true }); play('horn_far', { pitch: 1.6 }); await say(A.princess, 'cs.help', 3.2, { far: true }); tell('seen');
+    shot(3.6, { e: [40, 58, 26], l: [0, 62, -32], f: 50 }, { e: [15, 80, -8], l: [0, F3 + 1.6, -38.6], f: 38 }); await nap(0.3); A.princess.play('call', { once: true }); play('horn_far', { pitch: 1.6 }); await say(A.princess, 'cs.help', 3.2, { far: true }); tell('seen');
   }, 24);
   const task = () => scene(async () => {
     const k = A.knight, K = Q.knight; k.play('wave', { once: true }); shot(3.2, { e: [K.x + 3.4, 2.1, K.z + 5.6], l: [K.x, 1.4, K.z] }, { e: [K.x + 2.8, 1.8, K.z + 4.6], l: [K.x, 1.4, K.z] }); await talk(k, 'cs.k1', 3.2);

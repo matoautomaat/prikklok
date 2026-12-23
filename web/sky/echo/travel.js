@@ -16,7 +16,7 @@ import { LANDS, openPlace, placeOf } from '../courses.js';
 const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), mix = (a, b, k) => a + (b - a) * k, wrap = a => a - TAU * Math.round(a / TAU), soft = u => { u = clamp(u); return u * u * (3 - 2 * u); }, out = u => 1 - (1 - clamp(u)) ** 3, nap = ms => new Promise(r => setTimeout(r, ms));
 const url = p => new URL(p, import.meta.url).href;
 export const HOME = { x: 23, y: 0, z: 37.6, yaw: -0.2 };        // the jetty of the isles: over the bridge, south of the camp (its place file is changed on other branches, so it stands here)
-const LIE = 7.6, SEAT = [0, -0.02, 0.9], TRIP = 4.2, COME = 5.2; // where the boat lies beyond the first plank; where you stand in it; how long at least you see it fly; how long it comes in
+const LIE = 7.6, SEAT = [0, -0.02, 0.9], TRIP = 1.5; // where the boat lies beyond the first plank; where you stand in it; how long at least you see it fly
 // who hangs where in the sky, seen from the jetty (turn, height, how far): from every land the same round, so each has its own fixed neighbours
 const SLOTS = [{ a: 0.36, h: 66, d: 620 }, { a: 0.17, h: 132, d: 700, in: true }, { a: -0.42, h: 48, d: 680 }, { a: -2.2, h: 100, d: 660 }, { a: 1.5, h: 84, d: 690 }]; // two beside the sail when you look out over the rim, one high above the land in the very first view (in: counted from where you look when you start)
 export const FAN = (here, all = LANDS) => { const i = Math.max(0, all.indexOf(here)); return all.map((_, k) => all[(i + k) % all.length]).slice(1).map((key, k) => ({ key, ...SLOTS[k % SLOTS.length] })); };
@@ -115,23 +115,8 @@ export async function createTravel(o) {
   function home() { for (const f of far) { f.close = 1; f.low = 0; aim(f); } rider = null; trip = null; wind = 0; sound?.wind?.(0); boat.beat = 0.4; Object.assign(B, berth, { tilt: 0, bank: 0 }); put(); set(J.x - sx * 0.8, J.y, J.z - sz * 0.8, J.yaw + Math.PI); }
   const place = () => { put(); boat.group.updateMatrixWorld(true); seat.set(...SEAT); boat.hull.localToWorld(seat); }, ride = () => { place(); rider = { x: seat.x, y: seat.y, z: seat.z, yaw: B.yaw + Math.PI }; };
 
-  function land() { // the boat comes in from the clouds, past the head of the turtle, and you step on the jetty
-    if (gone || trip) return; const v0 = veil; trip = { t: 0, in: true }; const O = C.turtle, hx = own ? Math.cos(O.yaw || 0) : 0, hz = own ? -Math.sin(O.yaw || 0) : 0, side = own && hx * sz - hz * sx < -0.2 ? -1 : 1, spot = (o, r, h) => ({ x: berth.x + sx * o + sz * r * side, y: berth.y + h, z: berth.z + sz * o - sx * r * side }); // you come in on the side of its head
-    const S = own ? spot(225, 118, 36) : spot(150, 38, 30), M = own ? spot(66, 50, 14) : spot(74, 12, 13), face_ = own ? { x: O.x + hx * 92 * (O.size || 1), y: O.y - 4, z: O.z + hz * 92 * (O.size || 1) } : null, E = { x: berth.x + sx * 9, y: berth.y + 1.2, z: berth.z + sz * 9 }; let skip = false;
-    const at = (u, k) => { const a = 1 - u; return a * a * a * S[k] + 3 * a * a * u * M[k] + 3 * a * u * u * E[k] + u * u * u * berth[k]; };
-    show(async () => {
-      const off = listenTap(() => { skip = true; }); if (v0) v0.tap = () => { skip = true; }; clean.push(off); boat.beat = 1; wind = 1; sound?.wind?.(1); let u = 0, first = true, pace = 1; own?.look?.(-0.2, 0.05, 2);
-      try {
-        await run((dt, q) => {
-          q.t += dt; if (skip) pace = mix(pace, 4.5, 1 - Math.exp(-dt * 6)); u = Math.min(1, u + dt / COME * pace); const e = 1 - (1 - u) ** 1.8, d = Math.min(1, e + 0.02), a = { x: at(e, 'x'), y: at(e, 'y'), z: at(e, 'z') }, b = { x: at(d, 'x'), z: at(d, 'z') }, was = B.yaw; B.x = a.x; B.y = a.y; B.z = a.z;
-          const face = e > 0.97 ? B.yaw : Math.atan2(-(b.x - a.x), -(b.z - a.z)), turn = soft((u - 0.93) / 0.07); B.yaw = first ? face : B.yaw + wrap(face - B.yaw) * (1 - Math.exp(-dt * 5 * pace)); B.bank = mix(B.bank, clamp(wrap(B.yaw - was) / Math.max(dt, 0.004) * 0.45, -0.35, 0.35), 1 - Math.exp(-dt * 4)) * (first ? 0 : 1); B.tilt = -0.09 * (1 - u); wind = 1 - u; place(); rider = { x: seat.x, y: seat.y, z: seat.z, yaw: B.yaw + Math.PI };
-          lens(dt, { back: mix(11, 6.4, soft(u)), up: mix(4.4, 2.6, soft(u)), look: mix(30, 12, u), high: mix(-1, 1.2, u), k: 3.4 * pace, hard: first, to: face_, part: 0.5 * (1 - soft((u - 0.05) / 0.4)) }); if (first) { first = false; requestAnimationFrame(() => dropVeil(skip ? 350 : 800)); } return u >= 1;
-        });
-        boat.beat = 0.4; sound?.wind?.(0); const a = { ...rider }, b = { x: J.x - sx * 3, y: J.y, z: J.z - sz * 3 }; /* so far that the lens stands before the posts, not behind them */ o.audio?.play?.('jump'); let s = 0; // out, on the planks; the boat turns round for the way back
-        await run(dt => { s += dt / 0.6 * (skip ? 1.8 : 1); const k = soft(s), end = J.yaw + Math.PI; rider = { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) + Math.sin(Math.PI * clamp(s)) * 0.8, z: mix(a.z, b.z, k), yaw: a.yaw + wrap(end - a.yaw) * k, air: s < 1 }; lens(dt, { back: 5.4 - 4 * k, up: 2.5, look: 12, high: 1.2, k: 3 }); return s >= 1; });
-        const keep = camera.position.clone(); set(b.x, b.y, b.z, J.yaw + Math.PI); camera.position.copy(keep); sound?.play?.('dock'); rider = null;
-      } finally { off(); }
-    }, 30).finally(() => { if (gone) return; dropVeil(400); rider = null; trip = null; wind = 0; spin = 1; setTimeout(() => { if (!gone && !trip) stay?.(); }, 900); /* from now on you live here, also when the phone puts the game away */ });
+  function land() { // you stand on the jetty at once and the clouds open: no second film
+    if (gone || trip) return; home(); set(J.x - sx * 3, J.y, J.z - sz * 3, J.yaw + Math.PI); sound?.play?.('dock'); dropVeil(450); setTimeout(() => { if (!gone && !trip) stay?.(); }, 900); // from now on you live here, also when the phone puts the game away
   }
   let spin = 0, sound = null, hint = here === 'isles' && !from && !back && save.told && !save.told('boat') ? 6 : 0, first = here === 'isles'; if (from && !veil) spin = 0;
   if (back) { dropVeil(900); setTimeout(() => { if (!gone) ui.say(say('wind', lang), { icon: 'breeze' }); }, 1200); }

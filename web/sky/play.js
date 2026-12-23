@@ -3,7 +3,7 @@
 // ?lang=zh the other language, ?tier=low|medium|high a fixed picture quality, ?fresh=1 begin all over again,
 // ?place=lotus|clockwork|roofs|sky|tree one of the older gardens (only to walk in).
 // To try things out: ?at=resto|front|bar|south|veranda|terrace|lawn|... begin at the restaurant (HERE in echo/resto.js), &yaw=1.57 where you look, &who=xin,
-// &hour=0.4 (0..1) and &weather=clear an hour and a weather that stay, &film=0 no film of the place.
+// &hour=0.4 (0..1) and &weather=clear an hour and a weather that stay.
 import { start } from './main.js';
 import { texts } from './texts.js';
 
@@ -11,4 +11,4 @@ const q = new URLSearchParams(location.search), lang = q.get('lang') || (navigat
 document.documentElement.lang = t.lang; document.title = t('name');
 if (q.get('fresh')) for (const k of ['echo.world.', 'echo.state.', 'sky.save.']) try { localStorage.removeItem(k + id); } catch { /* private window */ }
 const back = () => { if (history.length > 1) history.back(); else location.href = '../'; };
-start({ root: document.body, lang: t.lang, me: { id }, onExit: back, opts: { place: q.get('place'), tier: ['low', 'medium', 'high'].includes(q.get('tier')) ? q.get('tier') : null, at: q.get('at'), yaw: num('yaw'), who: q.get('who'), film: q.get('film') !== '0', hour: num('hour'), weather: q.get('weather') } }).then(g => Object.defineProperty(window, '__sky', { configurable: true, get: () => g.debug })); // for the tests
+start({ root: document.body, lang: t.lang, me: { id }, onExit: back, opts: { place: q.get('place'), tier: ['low', 'medium', 'high'].includes(q.get('tier')) ? q.get('tier') : null, at: q.get('at'), yaw: num('yaw'), who: q.get('who'), hour: num('hour'), weather: q.get('weather') } }).then(g => Object.defineProperty(window, '__sky', { configurable: true, get: () => g.debug })); // for the tests
