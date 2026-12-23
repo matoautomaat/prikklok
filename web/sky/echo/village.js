@@ -8,7 +8,7 @@
 //   V.busy, V.hands(r), V.pose(at, X), V.view, V.stop()     while you sit next to somebody
 // Everybody has one story, a row of steps that goes on when a picture comes (function* below). `yield` waits for the next picture and gives its dt.
 // Q.fast: nobody sees it, so all steps up to the first real pose happen at once: that is how the world is already going when you arrive.
-import * as THREE from '../lib/three.module.min.js';
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createNav, wrap, clamp, dice } from './nav.js';
 import { createBodies, G } from './village_body.js';
 import { FURNITURE, furniture } from './village_things.js';
@@ -29,7 +29,7 @@ export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, s
   const scenery = (() => {
     const pos = [], nor = [], col = [], idx = []; for (const k in PLACES) { const q = PLACES[k], y = q.y ??= ground(q.x, q.z, k.startsWith('log') ? 2.3 : 12); spotOf[k] = q; if (!q.kind) continue; const g = furniture(q.kind), c = cos(q.yaw), s = sin(q.yaw), o = pos.length / 3; for (let i = 0; i < g.P.length; i += 3) { pos.push(q.x + g.P[i] * c + g.P[i + 2] * s, y + g.P[i + 1], q.z - g.P[i] * s + g.P[i + 2] * c); nor.push(g.N[i] * c + g.N[i + 2] * s, g.N[i + 1], -g.N[i] * s + g.N[i + 2] * c); } for (let i = 0; i < g.C.length; i += 4) col.push(g.C[i], g.C[i + 1], g.C[i + 2]); for (const i of g.I) idx.push(o + i);
       const [hx, hz, h] = FURNITURE[q.kind].body, n = max(1, Math.round(hx / max(0.25, hz))), r = max(hz, hx / n) * 0.98; for (let i = 0; i < n; i++) { const a = (i - (n - 1) / 2) * hx * 2 / n; C.more?.({ kind: 'cyl', x: q.x + a * c, y: y + max(0.5, h), z: q.z - a * s, r, h: max(0.5, h) + 0.3, look: 'none' }); } B.blobs.push([q.x, y, q.z, hx * 2.5, hz * 3.4, q.yaw, 0.55]); }
-    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(nor, 3)); g.setAttribute('color', new THREE.Float32BufferAttribute(col, 3)); g.setIndex(idx); const m = new THREE.Mesh(g, look.toon({ kind: 'wood', vertexColors: true })); m.name = 'village things'; m.frustumCulled = false; m.matrixAutoUpdate = false; return m;
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(pos), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Float32Array(nor), 3)); g.setAttribute('color', new THREE.BufferAttribute(new Float32Array(col), 3)); g.setIndex(new THREE.BufferAttribute(new Uint16Array(idx), 1)); const m = new THREE.Mesh(g, look.toon({ kind: 'wood', vertexColors: true })); m.name = 'village things'; m.frustumCulled = false; m.matrixAutoUpdate = false; return m;
   })(); B.group.add(scenery); w.scene.add(B.group);
 
   // ---------------------------------------------------------------- everybody

@@ -15,7 +15,7 @@ smin=lambda a,b,k: np.minimum(a,b)-np.maximum(k-np.abs(a-b),0)**2/(4*k)
 smax=lambda a,b,k: np.maximum(a,b)+np.maximum(k-np.abs(a-b),0)**2/(4*k)
 D=A(*rig.D); SH,EL,WR,KNU=(A(*q) for q in (rig.SHOULDER,rig.ELBOW,rig.WRIST,rig.KNUCKLE)); HP,KN,AN=(A(*q) for q in (rig.HIP,rig.KNEE,rig.ANKLE))
 RECT=dict(skirt=(.004,.004,.596,.410),bodice=(.004,.424,.596,.590),front=(.004,.604,.216,.760),back=(.226,.604,.438,.760),leg=(.448,.604,.596,.790),armf=(.004,.774,.438,.846),armb=(.004,.856,.438,.928),strap=(.004,.940,.200,.990),shoe=(.448,.804,.596,.930),
-    ear=(.210,.940,.270,.996),gold=(.290,.945,.330,.985),lining=(.345,.945,.385,.985),sole=(.400,.945,.438,.985),shell=(.610,.004,.996,.560),lock0=(.612,.572,.704,.996),lock1=(.716,.572,.808,.996),lock2=(.820,.572,.912,.996),dark=(.925,.60,.990,.70))
+    ear=(.210,.940,.270,.996),gold=(.290,.945,.330,.985),lining=(.345,.945,.385,.985),sole=(.400,.945,.438,.985),shell=(.610,.004,.996,.560),lock0=(.612,.572,.704,.996),lock1=(.716,.572,.808,.996),lock2=(.820,.572,.912,.996),dark=(.925,.60,.990,.70),face=(.716,.572,.996,.996))
 def put(r,u,v): x0,y0,x1,y1=RECT[r]; return np.stack([x0+(x1-x0)*np.clip(u,0,1),y0+(y1-y0)*np.clip(v,0,1)],-1)
 def spot(r,n): return np.broadcast_to(put(r,.5,.5),(n,2)).copy()
 def quads(h,w,wrap=False):

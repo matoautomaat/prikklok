@@ -1,29 +1,29 @@
-"""a quick drawing of wear.py's things on everybody, by scattering points: no browser, no graphics card"""
-import os, numpy as np
+"""a quick drawing of wear.py's things on everybody: no browser, no graphics card (needs a C compiler)"""
+import ctypes, os, subprocess, tempfile, numpy as np
 from PIL import Image, ImageDraw
+HERE = os.path.dirname(os.path.abspath(__file__)); f4 = lambda a: np.ascontiguousarray(a, '<f4'); ptr = lambda a: a.ctypes.data_as(ctypes.c_void_p)
+def lib(): p = os.path.join(tempfile.gettempdir(), 'wear_see.so'); s = HERE + '/wear_see.c'; (os.path.exists(p) and os.path.getmtime(p) > os.path.getmtime(s)) or subprocess.run([os.environ.get('CC', 'cc'), '-O3', '-shared', '-fPIC', '-o', p, s, '-lm'], check=True); return ctypes.CDLL(p)
+pic = lambda p: f4((np.asarray(p.convert('RGB')).astype('f4') / 255) ** 2.2)
 def draw(out, got, fits, W, rows=None, px=230, zoom=None, yaws=(0, 90, 180, 325), cols=None):
-    sheet = np.asarray(W.tex.sheet().convert('RGB')).astype(float) / 255; people = {}
+    L_ = lib(); sheet = pic(W.tex.sheet()); people = {}
     for who, f in W.PACKS.items():
-        if os.path.exists(W.A_ + f):
-            g, _ = W.read(W.A_ + f); d = W.A_ + 'people/'; big = next((d + f'{who}_0{s}.webp' for s in ('', 's') if os.path.exists(d + f'{who}_0{s}.webp')), None); face = np.asarray(Image.open(d + f'face_{who}.webp').convert('RGB')).astype(float) / 255; h, w = face.shape[:2]; people[who] = (g, np.asarray(Image.open(big).convert('RGB')).astype(float) / 255, face[:h // 2, :w // 4])
-    rows = rows or [(w, [k]) for k in W.HEAD + W.FACE + W.BACK for w in people]; cols = cols or len(people); T = Image.new('RGB', (px * len(yaws) * cols, px * -(-len(rows) // cols)), (120, 150, 170)); D = ImageDraw.Draw(T)
+        if os.path.exists(W.A_ + f) and (not rows or any(r[0] == who for r in rows)): g, _ = W.read(W.A_ + f); d = W.A_ + 'people/'; face = Image.open(d + f'face_{who}.webp'); w, h = face.size; people[who] = (g, pic(Image.open(d + f'{who}_0s.webp')), pic(face.crop((0, 0, w // 4, h // 2))))
+    rows = rows or [(w, [k]) for k in W.HEAD + W.FACE + W.BACK for w in people]; cols = cols or len(people); T = Image.new('RGB', (px * len(yaws) * cols, px * -(-len(rows) // cols)), (120, 150, 170)); D = ImageDraw.Draw(T); n2 = px * 2
     for n, (who, items) in enumerate(rows):
-        g, pic, face = people[who]; f = fits[who]; L = []; press = None
+        g, pic_, face = people[who]; f = fits[who]; L = []; hat = None
         for k in items:
-            o = got.get(k) or got[f'{k}_{who}']; V, N = o['V'], o['N']; M = lambda v: v
-            if k in W.HEAD: V, N = W.place_hat(k, V, N, f); press = k
+            if k == '-': continue
+            o = got.get(k) or got[f'{k}_{who}']; V, N = o['V'], o['N']
+            if k in W.HEAD: V, N = W.place_hat(k, V, N, f); hat = k
             elif k == 'shades': V = V + f['face']
-            elif k == 'fox': V = V + [0, W.EYE.get(who, 1.36), 0]
+            elif k == 'fox': V = V + [0, f['face'][1], 0]
             elif k in W.BACK: V, N = W.place_back(k, V, N, f); s = got['straps_' + who]; L.append((dict(s, C=s['C'] * W.lin('#8a5a3a')), sheet, s['V'], s['N']))
             L.append((o, sheet, V, N))
         for k in ('body', 'hair', 'head'):
-            o = g[f'{who}_{k}']; V = o['V']; 
-            if k == 'hair' and press: V = W.press(press, V, f)
-            L.append((dict(o, C=np.ones((len(V), 3))), face if k == 'head' else pic, V, o['N']))
+            o = g[f'{who}_{k}']; V = W.press(hat, o['V'], f) if k == 'hair' and hat else o['V']; L.append((dict(o, C=np.ones((len(V), 3))), face if k == 'head' else pic_, V, o['N']))
         for a, yaw in enumerate(yaws):
-            c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw)); R = np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]]); mid, size = zoom or ((1.45, .62) if not set(items) & set(W.BACK) else (1.18, 1.05)); buf = np.full((px * 2, px * 2, 3), (.62, .74, .80)); Z, X, Y, C = [], [], [], []
-            for o, p, V, N in L:
-                q = dict(o, V=V); area = np.linalg.norm(np.cross(V[o['F'][:, 1]] - V[o['F'][:, 0]], V[o['F'][:, 2]] - V[o['F'][:, 0]]), axis=1).sum() / 2; i, b = W.samples(q, min(420000, int(area / size ** 2 * (px * 2) ** 2 * 7) + 500)); t = o['F'][i]; m = lambda x: (x[t] * b[..., None]).sum(1); P = m(V) @ R.T; nn = W.unit(m(N)) @ R.T; ok = nn[:, 2] > -.1 if p is not sheet else np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]) @ R.T @ np.array([0, 0, 1.]) > 0; P, nn = P[ok], nn[ok]; uv = m(o['U'])[ok]; col = p[np.clip((uv[:, 1] * p.shape[0]).astype(int), 0, p.shape[0] - 1), np.clip((uv[:, 0] * p.shape[1]).astype(int), 0, p.shape[1] - 1)] ** 2.2 * m(o['C'])[ok]; l = .62 + .42 * np.clip((nn @ W.unit(np.array([-.5, .7, .6]))) * 4 + .3, 0, 1); C.append(np.clip(col * l[:, None], 0, 1) ** (1 / 2.2)); Z.append(P[:, 2]); X.append(P[:, 0]); Y.append(P[:, 1])
-            Z, X, Y, C = map(np.concatenate, (Z, X, Y, C)); x, y = ((X / size + .5) * px * 2).astype(int), ((.5 - (Y - mid) / size) * px * 2).astype(int); ok = (x >= 0) & (x < px * 2) & (y >= 0) & (y < px * 2); x, y, Z, C = x[ok], y[ok], Z[ok], C[ok]; k = np.argsort(Z); buf[y[k], x[k]] = C[k]; T.paste(Image.fromarray((buf * 255).astype('u1')).resize((px, px), Image.LANCZOS), ((n % cols * len(yaws) + a) * px, n // cols * px))
+            c, s = np.cos(np.radians(yaw)), np.sin(np.radians(yaw)); R = np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]]); mid, size = zoom or ((1.45, .62) if not set(items) & set(W.BACK) else (1.18, 1.05)); buf = np.empty((n2, n2, 3), '<f4'); buf[:] = np.array((.62, .74, .80)) ** 2.2; Z = np.full((n2, n2), -99., '<f4')
+            for o, p, V, N in L: q = V @ R.T; P = f4(np.c_[(q[:, 0] / size + .5) * n2, (.5 - (q[:, 1] - mid) / size) * n2, q[:, 2]]); F = np.ascontiguousarray(o['F'], '<i4'); NN, U, C = f4(N @ R.T), f4(o['U']), f4(o['C']); L_.tris(len(F), ptr(F), ptr(P), ptr(NN), ptr(U), ptr(C), ptr(p), p.shape[1], p.shape[0], int(p is sheet), n2, n2, ptr(Z), ptr(buf))
+            T.paste(Image.fromarray((np.clip(buf, 0, 1) ** (1 / 2.2) * 255).astype('u1')).resize((px, px), Image.LANCZOS), ((n % cols * len(yaws) + a) * px, n // cols * px))
         D.text((n % cols * len(yaws) * px + 4, n // cols * px + 3), who + ' ' + ' '.join(items), fill=(20, 20, 30))
     T.save(out)

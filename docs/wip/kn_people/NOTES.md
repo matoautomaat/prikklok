@@ -1,17 +1,12 @@
-# PEOPLE (maker of the people who live on the isles)
-
-Started 04:03 UTC. Stop about 05:45.
-
-## Decided
-- Own files: `art/sky/village.py` -> `web/sky/assets/village.pack|webp`, `web/sky/echo/village_body.js` (copy of crowd_body.js, made fit for open ground), `village_who.js` (who, where, when; no three.js), `village.js` (leads them), `village_things.js`. The files of the restaurant stay as they are.
-- 24 invented people v01..v24. Shapes with the brushes of crowd_parts, a small wardrobe instead of one function per person.
-- One system of people at a time: when the guests of the restaurant are there, these sleep.
-
-## How to run
-- `CROWD_OUT=<folder> bash $S/slot_low.sh $S/blend/bin/python art/sky/village.py [v01 ...]` (first time about 5 s per head and more)
-
+# PEOPLE (24 people who live on the isles) - notes of the maker
+Clock: started 04:03 UTC, stop about 05:45. Last update 04:36.
 ## Done
-- 04:15 village.py written, first three people being made.
-
+- art/sky/village.py -> assets/village.pack (510 kB), village.webp (268 kB), village_s.webp (138 kB). `CROWD_OUT=dir python art/sky/village.py [ids]` (9 min for all; through slot_low, in the background).
+- web/sky/echo/village_who.js (who, places, day, roads), village_things.js (kite, umbrella ...; furniture), village_body.js (bodies; made from crowd_body.js), village.js (stories, waving, sitting next to, tag).
+- hooks in main.js: FILES + close list ('village'), need_ gets { resto }, pose before people.pose, update after dragons, cam.view, step() when village.busy, look() offer 'village.*', stop with alive (2x).
+- texts.js: do.wave do.sitby do.up do.tag.
+## How to look without a browser (fast!)
+- `node sim.mjs`-users: t1 (where everybody is), t2 (sheet of poses k1.jpg). sim.mjs runs the whole village in node with a stub look and paints it in software.
+- In the game: server `cd web && python3 -m http.server 8341` (pid in http.pid), `PORT=8341 bash $S/slot_low.sh node shot.cjs "hour=0.4" out.png "$(cat j1.js)"`; debug: `__sky.parts.village` (folk, by, now(id, ['sit','wall','0'])).
 ## Next
-- bodies, who, leading, hooks in main.js, pictures.
+- gaits as film strips, poses, night and rain, buttons, budget, tests/sky/village.test.mjs, pictures in the game next to Lan and Bo.

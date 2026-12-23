@@ -264,5 +264,5 @@ export async function createBodies(look, recipes, { ground = (x, z, y) => y } = 
   // a point of something somebody has (its own metres), where it is now in the world: the tip of the rod
   const spout = (P, name, x, y, z) => { const e = P.things[name]; if (!e?.at) return null; const o = (P.i * NB + e.slot) * 16; return [0, 1, 2].map(i => M[o + 12 + i] + M[o + i] * x + M[o + 4 + i] * y + M[o + 8 + i] * z); };
   const DAY = new THREE.Color(0.92, 0.89, 0.88), EVE = new THREE.Color(1.06, 0.80, 0.58), light = night => room.value.copy(DAY).lerp(EVE, night);
-  const B = { group, all, mesh, light, update, dispose, eyes, spout, skin, blobs, quiet, tris: 0, shade: 0, points: nv, plant }; return B;
+  const B = { group, all, mesh, light, update, dispose, eyes, spout, skin, blobs, quiet, tris: 0, shade: 0, points: nv, plant, idx }; return B;
 }

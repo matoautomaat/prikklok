@@ -63,7 +63,7 @@ export function createTouch(o) {
 
   // ------------------------------------------------------------ one picture
   function steer(r) {
-    go.x = go.z = 0; if (r && hypot(r.x, r.z) > 0.6 && !thumb.on && T.phase !== 'see') leave(); if (!T.on || T.phase !== 'come' || !G.walk) return go; const dx = G.x - p.x, dz = G.z - p.z, l = hypot(dx, dz); if (l < 0.3) { G.walk = false; return go; } const k = clamp(l * 0.34, 0.16, 0.36); go.x = dx / l * k; go.z = dz / l * k; return go;
+    go.x = go.z = 0; if (r && hypot(r.x, r.z) > 0.6 && !thumb.on && T.phase !== 'see') leave(); if (!T.on || T.phase !== 'come' || !G.walk) return go; const dx = G.x - p.x, dz = G.z - p.z, l = hypot(dx, dz); if (l < 0.3) { G.walk = false; return go; } const k = clamp(l * 0.45, 0.16, 0.5); go.x = dx / l * k; go.z = dz / l * k; return go;
   }
   const near = (x, y, k, dt) => x + (y - x) * (1 - exp(-k * dt));
   function update(dt, now) {
@@ -87,7 +87,7 @@ export function createTouch(o) {
   }
   // along the way, over and over. u: 0..1 down with the hair, 1..2 back through the air
   function stroke(dt, temper) {
-    const n = seat.to - seat.from, long = max(0.08, (way.far[seat.to] - way.far[seat.from]) * B.size), v = (SPEED[temper] || 0.26) * (1 + 0.5 * thumb.rub), T1 = clamp(long / v, 0.95, 2.3), T2 = 0.5; T.u += T.u < 1 ? dt / T1 : dt / T2; f.away = f.sniff = 0;
+    const n = seat.to - seat.from, long = max(0.08, (way.far[seat.to] - way.far[seat.from]) * B.size), v = (SPEED[temper] || 0.26) * (1 + 0.5 * thumb.rub), T1 = clamp(long / v, 0.9, 1.9), T2 = 0.45; T.u += T.u < 1 ? dt / T1 : dt / T2; f.away = f.sniff = 0;
     const q = T.u; if (q < 1) { row = mix(seat.from, seat.to, smooth(q) * 0.45 + q * 0.55); const land = smooth(q / 0.11), off = smooth((q - 0.9) / 0.1); hover = 0.06 * (1 - land) + 0.045 * off; touch = min(land, 1 - off); } else { const w = smooth(q - 1); row = mix(seat.to, seat.from, w); hover = 0.045 + (0.05 + long * 0.12) * sin(PI * clamp(q - 1)) + 0.015 * w; touch = 0; }
     if (touch > 0.5 && !T.felt) { T.felt = true; o.input?.tick?.(6); if (T.strokes === 0) purr(true); o.audio?.play?.('brush', { vol: 0.09, pitch: 0.7 }); }
     const s = clamp((row - seat.from) / (n || 1)); f.head = near(f.head, touch * (1 - smooth(s * 2.2)), 7, dt); f.back = near(f.back, touch * smooth(s * 1.8 - 0.35), 6, dt); f.lean = near(f.lean, 0.35 + 0.65 * touch, 2.6, dt); f.joy = min(1, f.joy + dt * 0.3); f.lid = near(f.lid, touch > 0.3 ? 0.35 + 0.65 * f.joy : 0.35 * f.joy, 2.2, dt); f.purr = near(f.purr, 1, 1.5, dt);
@@ -152,9 +152,9 @@ export function createTouch(o) {
   // the skin round the hand, in the axes of the hand: x along the fingers, y to the thumb, z away from the skin
   const H = { lift: 0, bend: 0.2, tilt: 0, xs: new Float32Array(400), ys: new Float32Array(400), zs: new Float32Array(400) };
   function press(dt) {
-    const l = F.round(row), { xs, ys, zs } = H; b.crossVectors(N, D); let n = 0; for (let i = 0; i < l.length && n < 400; i++) { F.vertex(l[i], grid); const x = grid.x - P.x, y = grid.y - P.y, z = grid.z - P.z, h = x * N.x + y * N.y + z * N.z; if (h < -0.09 || h > 0.07) continue; const u = x * D.x + y * D.y + z * D.z, v = x * b.x + y * b.y + z * b.z; if (u < -0.1 || u > 0.12 || abs(v) > 0.045) continue; xs[n] = u; ys[n] = v; zs[n++] = h; }
+    const l = F.round(row), { xs, ys, zs } = H; b.crossVectors(N, D); let n = 0; for (let i = 0; i < l.length && n < 400; i++) { F.vertex(l[i], grid); const x = grid.x - P.x, y = grid.y - P.y, z = grid.z - P.z, h = x * N.x + y * N.y + z * N.z; if (h < -0.09 || h > 0.13) continue; const u = x * D.x + y * D.y + z * D.z, v = x * b.x + y * b.y + z * b.z; if (u < -0.1 || u > 0.12 || abs(v) > 0.045) continue; xs[n] = u; ys[n] = v; zs[n++] = h; }
     let fore = -0.04, aft = -0.04; for (let i = 0; i < n; i++) { if (xs[i] > 0.004 && xs[i] < 0.045) fore = max(fore, zs[i]); else if (xs[i] > -0.085 && xs[i] < -0.004) aft = max(aft, zs[i]); } const steep = clamp(Math.atan2(fore - aft, 0.062), -0.42, 0.42); H.tilt += (steep - H.tilt) * min(1, dt * 12); const ta = Math.tan(H.tilt);
-    let top = -0.012; for (let i = 0; i < n; i++) if (xs[i] > -0.085 && xs[i] < 0.045) top = max(top, zs[i] - ta * xs[i]); H.lift += (clamp(top, -0.012, 0.04) - H.lift) * min(1, dt * 16); let bend = 1.1; const thin = S.palm - 0.015 + 0.004; for (let i = 0; i < n; i++) if (xs[i] > 0.042) bend = min(bend, Math.atan2(thin - (zs[i] - ta * xs[i] - H.lift + PRESS), xs[i] - 0.023)); H.bend = clamp(bend, -0.5, 0.95);
+    let top = -0.012; for (let i = 0; i < n; i++) if (xs[i] > -0.085 && xs[i] < 0.045) top = max(top, zs[i] - ta * xs[i]); H.lift += (clamp(top, -0.012, 0.1) - H.lift) * min(1, dt * (top > H.lift ? 30 : 14)); let bend = 1.1; const thin = S.palm - 0.015 + 0.004; for (let i = 0; i < n; i++) if (xs[i] > 0.042) bend = min(bend, Math.atan2(thin - (zs[i] - ta * xs[i] - H.lift + PRESS), xs[i] - 0.023)); H.bend = clamp(bend, -0.5, 0.95);
     c.copy(D); D.addScaledVector(N, ta).normalize(); N.addScaledVector(c, -ta).normalize(); return H.lift;
   }
   let bl = 0; const blendIn = dt => { if (T.phase === 'stroke' || T.phase === 'ask') bl = min(1, bl + dt * 2.2); return T.strokes === 0 && T.phase === 'stroke' && bl < 1 ? smooth(bl) ** 2 : 1; };
@@ -178,5 +178,5 @@ export function createTouch(o) {
       const v = ctx.createGain(); v.gain.value = 0.65; br.connect(bg).connect(v.gain); const h = ctx.createGain(); h.gain.value = 0.3; o1.connect(low); o2.connect(h).connect(low); low.connect(tr).connect(v).connect(g).connect(sfx); g.gain.value = 0; g.gain.setTargetAtTime((kind === 'purr' ? 0.2 : 0.07) * clamp(tap.loud, 0, 1), now, 0.8); const list = [o1, o2, lf, br]; list.forEach(q => q.start()); sound = { ctx, g, all: list }; } catch { sound = null; }
   }
 
-  Object.defineProperties(T, { touch: { get: () => touch }, row: { get: () => row }, F: { get: () => F }, B: { get: () => B } }); return Object.assign(T, { play, update, late, steer, leave, stop: () => finish(true), dispose() { finish(true); charm?.dispose?.(); wonders.dispose(); }, f, nose, thumb });
+  Object.defineProperties(T, { touch: { get: () => touch }, row: { get: () => row }, F: { get: () => F }, B: { get: () => B } }); return Object.assign(T, { play, update, late, steer, leave, stop: () => finish(true), dispose() { finish(true); charm?.dispose?.(); wonders.dispose(); }, f, H, nose, thumb });
 }
