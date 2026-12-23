@@ -139,7 +139,12 @@ export function createTogether({ ask, line, me, here, on = {}, T = web }) {
       if (hello && now - greeted > 3000) { greeted = now; hello--; if (!people.size || hello === 0) greet(); if (people.size) hello = 0; }
       if (!people.size) { out.length = 0; held = last = null; return; }
       if (now - sampled < STEP - 4) return;
+      // At 30 Hz a fixed 250 ms schedule alternates 267 and 233 ms.
+      // The short gap misses the broadcast deadline and halves the send rate.
+      // Keep at most 4 ms of drift to catch up when every sample can be sent.
+      const period = pace(people.size + 1);
       sampled = now - sampled < STEP * 2 ? sampled + STEP : now;
+      if (period === STEP) sampled = Math.max(sampled, now - 4);
       // Clothing only needs checking at the movement sample rate.
       const w = JSON.stringify(cleanLook(me().look));
       if (w !== dress) greet(true);
@@ -153,7 +158,7 @@ export function createTogether({ ask, line, me, here, on = {}, T = web }) {
       }
       // A stop or landing may be queued when the previous send was recent.
       // Flush it even if the player is still standing there next time.
-      if (out.length && now - said >= pace(people.size + 1) - 8) flush();
+      if (out.length && now - said >= period - 8) flush();
     },
     wave() { return !!people.size && !!L?.send('w', { i: id }); }, run(r, t) { return !!people.size && !!L?.send('r', { i: id, r, t: Math.round(t * 100) / 100 }); }, race(m) { const c = raceWord(m); return !!c && !!people.size && !!L?.send('c', { i: id, c }); },
     close() { if (shut) return; L?.send('b', { i: id }); shut = true; T.clearTimeout(timer); L?.close(); L = null; forget(); },
