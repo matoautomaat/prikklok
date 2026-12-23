@@ -30,9 +30,10 @@ def clear(P,off):
 def strand(a,t,out=0.,wave=1.,ph=None,push=1.,long=0.,safe=.010):
     """points at t (0 root .. 1 tip) for one angle in degrees"""
     a=(a+180)%360-180; sd=0 if a<0 else 1; K=np.r_[_R(abs(a))[None],_P[sd](max(abs(a),16.)) *(A(-1,1,1) if a<0 else 1)]; f=Akima1DInterpolator(LEV,K); t=np.asarray(t,'f8'); P=f(np.clip(t,0,1)); 
+    P[:,1]=np.where(P[:,1]>1.42,1.42+(P[:,1]-1.42)*.90,P[:,1]); y=P[:,1]; full=ss(1.47,1.34,y)*ss(1.03,1.16,y); P[:,0]*=1+.13*full; P[:,2]-=.010*full*ss(70,120,abs(a))      # a low crown, full waves beside her neck
     if long: P=P+np.clip(t-.55,0,1)[:,None]**2*A(0,-1,0)*long*4.9
     mid=A(0,1.40,-.012); o=P-np.stack([0*t,np.where(P[:,1]>1.42,1.42,P[:,1]),0*t-.012],1); o=unit(o*A(1,1,1)); T=unit(np.gradient(P,axis=0)); s=unit(np.cross(T,o)); ph=a/34. if ph is None else ph
-    g=ss(.24,.62,t)*wave; k=2*np.pi*(2.35*t)+ph; P=P+s*(np.sin(k)*.0150*g)[:,None]+o*((np.cos(k+.5)*.0090*g)+out*ss(-.02,.16,t)*push)[:,None]; return clear(P,safe+max(out,0)*.5),o,s
+    g=ss(.20,.55,t)*wave; k=2*np.pi*(2.35*t)+ph; P=P+s*(np.sin(k)*.0215*g)[:,None]+o*((np.cos(k+.5)*.0130*g)+out*ss(-.02,.16,t)*push)[:,None]; return clear(P,safe+max(out,0)*.5),o,s
 def shell(lo=False):
     ang=np.r_[np.linspace(-180,-8,10),np.linspace(8,180,10)] if lo else np.r_[np.linspace(-180,-6,25),np.linspace(6,180,25)]; n=len(ang)//2; r=8 if lo else 20; t=np.r_[np.linspace(0,.22,3 if lo else 6)[:-1],np.linspace(.22,1,r-2 if lo else r-5)]; r=len(t); o=[]
     for h in (ang[:n],ang[n:]):

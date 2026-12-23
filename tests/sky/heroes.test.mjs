@@ -1,0 +1,55 @@
+// WOLKENTUIN: new people to play. Asami stands, walks, sits, waves and swings like the others, is not too heavy, and is nobody's
+// until you met her. Nothing here needs a screen.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import { fileURLToPath } from 'node:url';
+import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { texts } from '../../web/sky/texts.js';
+import { PERSON, meetSomebody } from '../../web/sky/echo/rules/treasures.js';
+import { share, LONG, createJoinFilm } from '../../web/sky/echo/joinfilm.js';
+
+const A = new URL('../../web/sky/assets/', import.meta.url), size = f => fs.statSync(new URL(f, A)).size, real = globalThis.fetch;
+globalThis.fetch = async u => (String(u).startsWith('file:') ? new Response(fs.readFileSync(fileURLToPath(String(u).split('?')[0]))) : real(u));
+globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} }); globalThis.self ??= globalThis;
+const { createPeople, PEOPLE, TWINS, twin } = await import('../../web/sky/people.js');
+const mat = () => { const m = new THREE.MeshBasicMaterial(), c = m.clone.bind(m); m.sk = { u: { skQ: { value: new THREE.Vector4() } } }; m.clone = () => { const q = c(); q.sk = { u: { skQ: { value: new THREE.Vector4() } } }; return q; }; return m; };
+const scene = new THREE.Scene(), P = await createPeople(scene, { toon: mat, tier: 'high', U: { wind: { value: new THREE.Vector3(1, 0, 0.3) } } });
+const runner = o => ({ x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, speed: 0, yaw: 0, ground: true, glide: false, dead: 0, ...o });
+async function stand(o = {}, sec = 1.5) {
+  const f = P.make('t', { who: o.who || 'asami', palette: 0, umbrella: 0 }, { me: true }); for (let k = 0; k < 3; k++) await Promise.all(f.pics.map(p => p.ready)); if (o.clip) P.play(f, o.clip, 0); P.detail(f, !!o.far);
+  for (let k = 0; k < sec * 30; k++) P.pose(f, runner(o.run || {}), 0, 0, 0, 0, 1 / 30, 1 + k / 30, {}); scene.updateMatrixWorld(true); return f;
+}
+function points(f, far) { const v = new THREE.Vector3(), out = []; for (const m of far ? [f.away] : [f.body, f.hair, f.head]) { m.skeleton.update(); for (let j = 0; j < m.geometry.attributes.position.count; j += 3) { m.getVertexPosition(j, v).applyMatrix4(m.matrixWorld); out.push([v.x, v.y, v.z]); } } return out; }
+
+test('Asami is light enough and complete: one pack, her own moves, a face and clothes in every colour', () => {
+  assert.ok(size('asami.pack') <= 260e3, `pack ${size('asami.pack')}`); assert.ok(size('people/asami_moves.pack') <= 40e3); assert.ok(size('people/face_asami.webp') <= 120e3);
+  for (let i = 0; i < 6; i++) for (const [k, most] of [['', 60e3], ['s', 32e3], ['f', 18e3]]) assert.ok(size(`people/asami_${i}${k}.webp`) <= most, `asami_${i}${k}`);
+});
+test('she stands on the ground, as tall as the others, near and far', async () => {
+  for (const far of [false, true]) { const f = await stand({ far }), Q = points(f, far), lo = Math.min(...Q.map(q => q[1])), hi = Math.max(...Q.map(q => q[1])); assert.ok(Math.abs(lo) < 0.03, `feet at ${lo}`); assert.ok(hi > 1.4 && hi < 1.75, `head at ${hi}`); }
+});
+test('every move, and nothing ever flies away: no broken number, no hair or cloth further than an arm', async () => {
+  for (const o of [{}, { run: { vz: 3, speed: 3 } }, { run: { vz: 7, speed: 7 } }, { run: { ground: null, vy: -9 } }, { run: { ground: null, vy: 6 } }, { run: { glide: true, ground: null, vy: -1, vz: 5, speed: 5 } }, { clip: 'sit' }, { clip: 'wave' }, { clip: 'idle_look' }, { clip: 'climb' }]) {
+    const f = await stand(o, 2.2), Q = points(f); for (const q of Q) assert.ok(q.every(Number.isFinite) && Math.hypot(q[0], q[1] - 0.8, q[2]) < 1.35, `${JSON.stringify(o)}: ${q}`);
+  }
+});
+test('her skirt stays decent: when she stands, walks and runs both knees are under the cloth', async () => {
+  for (const o of [{}, { run: { vz: 3, speed: 3 } }, { run: { vz: 7, speed: 7 } }]) { const f = await stand(o, 2.1), v = new THREE.Vector3(); let low = 9; const Q = points(f); for (const s of ['l', 'r']) { const b = f.bones[`shin_${s}`] || f.bones[`calf_${s}`] || f.bones[`leg2_${s}`]; if (!b) continue; b.getWorldPosition(v); low = Math.min(low, v.y); assert.ok(Q.some(q => q[2] > v.z + 0.02 && q[1] < v.y - 0.02 && Math.abs(q[0] - v.x) < 0.14), 'cloth before the knee'); } }
+});
+test('who you are is not there a second time', async () => {
+  await stand({ who: 'asami' }); assert.equal(twin.away, TWINS.asami); await stand({ who: 'lan' }); assert.equal(twin.away, '');
+  for (const f of ['crowd_body.js', 'village_body.js']) assert.ok(fs.readFileSync(new URL('../../web/sky/echo/' + f, import.meta.url), 'utf8').includes('twin.away'), f);
+});
+test('nobody has her before he met her, and then for ever', () => {
+  const s = { cats: [], treasures: [], owned: { wear: [], people: [] } }; assert.equal(PERSON.asami.live, true);
+  const no = meetSomebody(s, 'asami', 14), yes = meetSomebody(s, 'asami', 15); assert.equal(no.joined, false); assert.ok(!no.owned.people.includes('asami')); assert.equal(yes.joined, true); assert.ok(yes.owned.people.includes('asami'));
+  for (const l of ['nl', 'zh']) assert.ok(texts(l)('who.asami').length > 1);
+});
+test('every person in the game who has to be found has a figure as soon as he is live', () => { for (const k in PERSON) if (PERSON[k].live) assert.ok(PEOPLE[k], k); for (const k in PEOPLE) assert.ok(['lan', 'bo', 'xin'].includes(k) || PERSON[k], k); });
+test('the film when she joins: under five seconds, it starts and ends in the picture you had', () => {
+  assert.ok(LONG <= 5); assert.equal(share(0), 0); assert.equal(share(LONG), 0); assert.equal(share(LONG / 2), 1);
+  let f = null; const lens = { take(g) { f = g; }, release() { f = null; } }, F = createJoinFilm(lens), c = new THREE.PerspectiveCamera(50, 0.5), put = () => { c.position.set(0, 3, 8); c.lookAt(0, 1, 0); c.fov = 50; };
+  assert.equal(F.play({ x: 0, y: 0, z: 0 }, { x: 0, z: 2.4 }), true); let last = null, step = 0; for (let t = 0; t < 6 && f; t += 1 / 60) { put(); f(c, 1 / 60); if (last) step = Math.max(step, last.distanceTo(c.position)); last = c.position.clone(); assert.equal(c.fov, 50); }
+  assert.equal(F.playing, false); assert.ok(last.distanceTo(new THREE.Vector3(0, 3, 8)) < 0.02, 'back'); assert.ok(step < 0.35, `no jump: ${step}`); assert.equal(createJoinFilm(null).play({ x: 0, y: 0, z: 0 }, { x: 0, z: 1 }), false);
+});

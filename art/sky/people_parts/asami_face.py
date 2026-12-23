@@ -8,9 +8,9 @@ from own import line_at
 HS_,PIV=.97,np.array([0,1.240,-.004])                                                              # her head: the shared one, a little smaller
 P_=dict(wide=.955,jaw=.97,point=.60,long=.004,chin=.0030,cheek=.0045,nose=.86,nosew=.92,nosey=.0,brow=.0004,eye=(.0400,1.3490),my=1.2640,neck=.037,ears=.92)
 CELL=(-.110,1.208,.220,.258); fy=lambda y: PIV[1]+(y-PIV[1])*HS_
-EX,EY=P_['eye'][0]*HS_,fy(P_['eye'][1]); EW,EH=.0242,.0142; MY=fy(P_['my'])
-SKIN=(252,208,175); HAIR=(52,32,27)
-C=dict(ring=(36,19,16),iris=[(46,24,18),(92,52,34),(142,86,52),(196,132,82)],lash=(30,20,21),crease=(166,98,74),brow=(48,32,28),lip=(196,22,34),dark=(122,10,22),line=(150,76,56),shade=(236,172,136),deep=(212,140,108),blush=(246,146,122))
+EX,EY=P_['eye'][0]*HS_,fy(P_['eye'][1]); EW,EH=.0258,.0164; MY=fy(P_['my'])
+SKIN=(252,208,175); HAIR=(38,24,21)
+C=dict(ring=(36,19,16),iris=[(46,24,18),(92,52,34),(142,86,52),(196,132,82)],lash=(30,20,21),crease=(166,98,74),brow=(42,27,24),lip=(196,22,34),dark=(122,10,22),line=(150,76,56),shade=(236,172,136),deep=(212,140,108),blush=(246,146,122))
 K=S/CELL[2]; KY=S/CELL[3]
 class X(Face):
     def __init__(s): s.w='asami'; s.f=dict(cell=CELL,eye=(EX,EY),ew=EW,eh=EH); s.c=C; s.im=Image.new('RGB',(S,S),SKIN); s.clip=None
@@ -32,7 +32,7 @@ class X(Face):
         s.poly(s.P(*[(a,b-.006) for a,b in q]),s.c['shade'],blur=16,k=.8); s.poly(s.P(*q),HAIR,blur=6)
         r=np.random.default_rng(6)                                                                  # her hair goes up from the edge to the parting: drawn in strokes
         for a in np.linspace(-.100,.100,58):
-            b=np.interp(a,x,y); e=.030+(a-.030)*.62; c=((86,52,40),(112,70,52),(34,21,19),(74,45,35))[r.integers(4)]; s.line([(a,b+.002),((a+e)/2+(.004 if a>.03 else -.004),b+(1.4850-b)*.5),(e,1.4850)],(.0004,.0019,.0012),c,k=.62,blur=2)
+            b=np.interp(a,x,y); e=.030+(a-.030)*.62; c=((62,38,31),(86,53,40),(27,18,17),(54,33,28))[r.integers(4)]; s.line([(a,b+.002),((a+e)/2+(.004 if a>.03 else -.004),b+(1.4850-b)*.5),(e,1.4850)],(.0004,.0019,.0012),c,k=.62,blur=2)
         for a in np.linspace(-.072,.076,46): b=np.interp(a,x,y); d=.10 if a>.022 else -.12; s.line([(a,b+.004),(a+d*.02,b-.0035)],(.0011,.0002),HAIR,k=.7,blur=1)
     def eye(s,g,open_=1.,wide=1.,iris=1.,look=(0,0),tilt=0.,low=0.,wet=False):
         c=s.c; up=[(-1.0,-.46),(-.74,.16),(-.28,.66),(.24,.86),(.70,.68),(1.04,.30)]; dn=[(1.04,.30),(.78,-.28),(.28,-.74),(-.26,-.88),(-.72,-.76),(-1.0,-.46)]
@@ -54,7 +54,7 @@ class X(Face):
         H=EH*KY; a=np.linspace(.5,5.2*np.pi,90); r=np.linspace(.04,1,90)*H*1.15; x,y=s.e(g,0,0); s.stroke([(x+g*q*np.cos(t)*1.05,y+q*np.sin(t)) for q,t in zip(r[::4],a[::4])],[H*.10,H*.18,H*.20,H*.10],s.c['lash'])
     def brow(s,g,dy=0.,tilt=0.,bend=0.):
         """a soft beginning, a clear arch, a fine end"""
-        b0=EY+.0256; f=lambda t: tilt*(t-.5)*2+bend*(1-(2*t-1)**2)+dy; top=[(.0165,.0040),(.0280,.0070),(.0410,.0094),(.0530,.0088),(.0665,.0010)]; bot=[(.0665,.0010),(.0530,.0044),(.0405,.0040),(.0275,.0012),(.0160,-.0010)]; t=lambda x: (x-.015)/.052; L=lambda q: line_at(np.array([(*s.p(g*x,b0+y+f(t(x))),0) for x,y in q]),np.linspace(0,1,40))[:,:2]
+        b0=EY+.0268; f=lambda t: tilt*(t-.5)*2+bend*(1-(2*t-1)**2)+dy; top=[(.0165,.0046),(.0280,.0080),(.0410,.0106),(.0530,.0098),(.0675,.0012)]; bot=[(.0665,.0010),(.0530,.0044),(.0405,.0040),(.0275,.0012),(.0160,-.0010)]; t=lambda x: (x-.015)/.052; L=lambda q: line_at(np.array([(*s.p(g*x,b0+y+f(t(x))),0) for x,y in q]),np.linspace(0,1,40))[:,:2]
         s.poly(np.r_[L(top),L(bot)],s.c['brow'],blur=2.5)
         for x,y,dx,d2 in ((.0172,.0012,-.0004,.0040),(.0198,.0022,.0002,.0040),(.0240,.0034,.0010,.0040)): s.line([(g*x,b0+y+f(t(x))),(g*(x+dx),b0+y+d2+f(t(x)))],(.0014,.0003),s.c['brow'],blur=1)
     def mouth(s,kind):

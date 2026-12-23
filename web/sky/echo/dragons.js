@@ -15,6 +15,7 @@ import { floorAt } from '../sim.js';
 import { ROUND } from '../look.js';
 import { hash, rng } from './rules/rand.js';
 import { skyAt } from './rules/clock.js';
+import { giantWay } from './wonders.js';
 
 const { sin, cos, hypot, min, max, abs, floor, sqrt, PI, atan2 } = Math, TAU = PI * 2, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), smooth = (x, a, b) => { const t = clamp((x - a) / (b - a)); return t * t * (3 - 2 * t); }, mix = (a, b, k) => a + (b - a) * k;
 export const SEA = -27, DEEP = -66;            // the clouds, and so far under them that nothing shows
@@ -205,7 +206,7 @@ function voice(tap) {
 // ------------------------------------------------------------ all of them
 export async function createDragons(o) {
   const { w, C, look = w.look, fx = w.fx, me, store = null, quiet = () => false, photo = () => false } = o, S = await shapes(look), U = look.U, B = bodies(S, look, w.scene), F = soft(U, U.skyLow, w.scene), D = B.line.image.data, low = look.tier === 'low';
-  const plan = planner(C, C.giant?.way || null, true), found = [], list = [], line = [], pool = new Map(), hue = GLOW.map(h => new THREE.Color(h)), PEARL = new THREE.Color('#ffe9b8'), frame = new THREE.Frustum(), PV = new THREE.Matrix4(), ball = new THREE.Sphere(), q = { x: 0, y: 0, z: 0 }, q2 = { x: 0, y: 0, z: 0 }, look_ = new THREE.Vector3();
+  const plan = planner(C, giantWay(C), true), found = [], list = [], line = [], pool = new Map(), hue = GLOW.map(h => new THREE.Color(h)), PEARL = new THREE.Color('#ffe9b8'), frame = new THREE.Frustum(), PV = new THREE.Matrix4(), ball = new THREE.Sphere(), q = { x: 0, y: 0, z: 0 }, q2 = { x: 0, y: 0, z: 0 }, look_ = new THREE.Vector3();
   let T = 0, off = 0, was = 0, song = null, pick = 0; const api = { list, acts: found, ahead: 0, update, dispose, get now() { return T; }, plan }; const clock = () => (store?.now?.() ?? Date.now()) / 1000;
   T = clock();
   // the line of a body: from the head back along the way it came
