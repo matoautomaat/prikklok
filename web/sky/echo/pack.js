@@ -135,7 +135,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
   }
   // while you sing or fight: a step back when it is too close to what happens, and then it sits and looks
   function watch(o) {
-    const q = nav.song, b = o.b, x = q ? q.x : me.x, z = q ? q.z : me.z; const good = q?.good || ((px, pz) => Math.hypot(px - x, pz - z) > 2.65); /* a fight says itself where it is out of the way: beside you, out of the picture */ if (q && !good(b.x, b.z)) for (let i = 0; i < 10; i++) { const P = nav.find(me.x, me.y, me.z, b.r, 1, 2.6, R, b, 3); if (P && good(P.x, P.z)) { plan(o, 'go', P.x, b.walk * 1.8, P.z); break; } }
+    const q = nav.song, b = o.b, x = q ? q.x : me.x, z = q ? q.z : me.z; const good = q?.good || ((px, pz) => Math.hypot(px - x, pz - z) > 2.65); /* a fight says itself where it is out of the way: beside you, out of the picture */ if (q && !good(b.x, b.z)) for (let i = 0; i < 10; i++) { const P = nav.find(me.x, me.y, me.z, b.r, 1, 2.6, R, b, 3); if (P && good(P.x, P.z)) { if (o.pose) plan(o, 'turn', P.x, 0, P.z, 0.2); plan(o, 'go', P.x, b.walk * 1.8, P.z); break; } }
     if (o.pose && !o.q.length) return; plan(o, 'turn', x, 0, z, 0.7); plan(o, 'do', 'sit', 2);
   }
   // two of them meet and say hello
@@ -173,7 +173,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
       const p = o.B.root?.position; if (quiet && p && Math.abs(p.x - o.px) + Math.abs(p.y - o.py) + Math.abs(p.z - o.pz) > 0.02) { o.taken = true; b.off = true; drop(o); continue; } // somebody else moves it now
       const d = dist(o);
       if (o.puff) puff(o, dt);
-      else if (quiet) { if (!o.shh || nav.song && o.shh !== nav.song) { o.shh = nav.song || 1; quit(o); if (d < 7) watch(o); } } /* once more when the place of the fight is known: that comes a moment later */
+      else if (quiet) { if (!o.shh || nav.song && o.shh !== nav.song) { o.shh = nav.song || 1; quit(o); o.hush = 0.8; o.asked = 0; if (d < 7) watch(o); } else if (nav.song?.good && d < 9 && o.asked < 8 && idle(o) && !nav.song.good(b.x, b.z) && (o.hush -= dt) <= 0) { o.hush = 0.6; o.asked++; watch(o); } } /* once more when the place of the fight is known, and again until it is out of the picture: you walk to your own place first */
       else {
         o.shh = 0; if (d > LOST || o.lost > 2.4 || b.y < me.y - 14) { o.puff = 1; o.lost = 0; quit(o); nav.stop(b); w.fx?.burst('fireflies', b.x, b.y + b.h * 0.5, b.z, { n: 5 }); }
         else if (o.mode === 'point') point(o, dt);
