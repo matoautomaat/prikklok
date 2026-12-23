@@ -65,6 +65,7 @@ const S = {
   'wish.more1': ['Nog één vriend en de echosteen wordt wakker', '再交一个朋友，回声石就会醒来'],
 
   // a quiet line that goes away by itself
+  'star.turtle': ['Sterrenbeeld gevonden: de schildpad', '找到星座：海龟'], 'star.wok': ['Sterrenbeeld gevonden: de wok', '找到星座：炒锅'], 'star.dragon': ['Sterrenbeeld gevonden: de draak', '找到星座：龙'],
   'say.friend': ['{n} gaat met je mee', '{n}跟你走了'],
   'say.shy': ['Verlegen. Sta even stil, dan komt hij', '它有点害羞。站着别动，它会过来'],
   'say.away': ['Volgende keer vertrouwt hij je meer', '下次它会更信任你'],

@@ -10,7 +10,8 @@
 // For the picture (world.js): a solid with look 'none' is the body of a model in C.decor: draw nothing for it.
 // For the rules (echo/rules/homes.js): homes, finds, stones, wonders and spots as plain data; node tests/sky/isles.test.mjs --write makes that file.
 import { createKit } from '../kit.js';
-import { AT, SITE, HOUSE, FLOOR } from './resto_plan.js';
+import { AT, SITE, HOUSE, FLOOR, CEIL } from './resto_plan.js';
+import { RIDGE } from './resto_front.js';
 import { GROUND } from './resto_yard.js';
 
 export const WORLD = 1;        // raise this when anything in the world moves
@@ -247,16 +248,42 @@ export function makeCourse({ level = 2 } = {}) {
   { const high = (x, y, z, r, h = 3) => isle(y, [[x, z, r]], [], { h, flat: true, quiet: true, ragged: 0.2 }); // a rock in the air
     const cat = (x, z, yaw = 0, y = top(x, z)) => { const n = 'k' + area; count[n] = (count[n] || 0) + 1; C.cats.push({ id: `k_${area}${count[n]}`, area, x, y, z, yaw }); };
     const chest = (x, z, yaw = 0, y = top(x, z)) => { const n = 't' + area; count[n] = (count[n] || 0) + 1; block(x, y + 0.86, z, Math.abs(Math.sin(yaw)) > 0.7 ? 0.5 : 0.72, Math.abs(Math.sin(yaw)) > 0.7 ? 0.72 : 0.5, 0.96); C.treasures.push({ id: `t_${area}${count[n]}`, area, x, y, z, yaw }); };
+    const branch = (x, y, z) => { body(x, y, z, 1.15, 0.35); decor('nest', x, y - 0.1, z, x, 1.35, { free: true }); }; // a nest high in an old tree
     // look: drumskin, shroom_l (big mushroom), lily (lotus leaf), awning (cloth on four posts, drawn in echo/finds.js). to: where it brings you
     const pad = (look, x, z, v, to, y = null) => { let l = 1e9; for (let i = 0; i < 8; i++) l = Math.min(l, top(x + Math.cos(i * TAU / 8) * 1.7, z + Math.sin(i * TAU / 8) * 1.7));
       const g = top(x, z), Y = y ?? (look === 'drumskin' ? Math.max(l + 0.42, g + 0.08) : look === 'shroom_l' ? g + 1.5 : g + 0.3), o = { bounce: v }, q = look === 'awning' ? K.cyl(x, Y, z, 1.5, { look: 'none', h: 0.3, ...o }) : put(look, x, Y, z, o); C.pads.push({ id: q.id, look, area, x, y: Y, z, v, to }); };
 
-    area = 'camp'; body(-12.6, 6.4, -1.6, 0.8, 0.4); // the branch the old tree has for who climbs
-    cat(3.8, 9.4, -0.6); cat(-10.9, -12.4, 0.7, 2.66); cat(13.9, -11.2, -0.8); cat(-12.6, -1.6, 1.2, 6.4); pad('drumskin', -8.2, -6.4, 13.5, [-12.6, 6.4, -1.6]);
+    area = 'camp'; branch(-12.4, 6.2, -1.4);
+    for (const c of [[3.8, 9.4, -0.6], [-10.9, -12.4, 0.7, 2.66], [13.9, -11.2, -0.8], [-12.4, -1.4, 1.2, 6.3]]) cat(...c);
+    pad('drumskin', -8.2, -6.4, 14, [-12.4, 6.2, -1.4]);
 
-    area = 'meadow'; high(-31.6, 4.7, -11.6, 2.5); high(0, -4.2, -44.2, 5.2, 5);
-    cat(6.6, 28.6, -0.4); cat(-5.4, -38.2, 2.4); cat(0, -36.4, 0, C.solids.length && top(4, -36.4) - 0.05 + 5.85 * 1.35); cat(-38.9, 4.2, 1.4); cat(28.4, -34.6, 0.4); cat(39.4, 5.4, -1.2); cat(0.6, 59.6, 3); cat(-19.6, -31.8, 0.6); cat(-30.8, -10.4, 0.8);
-    chest(-32.4, -12.4, 0.8 * 0); pad('drumskin', -7.4, -30.4, 15, [-3.9, 5.8, -36.4]); pad('lily', -28, -5, 14, [-31.6, 4.7, -11.6], -0.12);
+    area = 'meadow'; high(29, 4.7, 16.4, 2.5); high(10.5, -4, 55.6, 4.8, 5); /* under the long bridge */ const moonTop = top(4, -36.4) - 0.05 + 5.85 * 1.35;
+    for (const c of [[6.6, 28.6, -0.4], [-5.4, -38.2, 2.4], [0, -36.4, 0, moonTop], [-38.9, 4.2, 1.4], [7.6, 56.6, 1, -4], [39.4, 5.4, -1.2], [0.6, 59.6, 3], [-19.6, -31.8, 0.6], [30.2, 17.4, -0.8]]) cat(...c);
+    chest(28.4, 15.8); pad('drumskin', 6.6, -30.8, 15, [3.9, 5.8, -36.4]); pad('lily', 21.4, 17.4, 14, [29, 4.7, 16.4], -0.14); pad('drumskin', 13.9, 55.6, 14.5, [10.5, 0.4, 57], -3.6);
+
+    area = 'grove'; high(-79.5, 2.8, 25.5, 2.6); branch(-61, 3.4, 23.2);
+    for (const c of [[-53.4, 15.6, 1.2], [-56.2, 31.8, 0.4], [-61, 23.2, -0.8, 3.5], [-72.6, 27.2, 0.6], [-84.6, 17.4, 1.6], [-75, 28.6, 2.6], [-43.4, -41.4, 0.4], [-56.8, -34.6, 0.8], [-80.4, 24.2, 0.9]]) cat(...c);
+    chest(-79.6, 26.2); pad('shroom_l', -65.4, 23.2, 14.5, [-61, 3.4, 23.2]); pad('shroom_l', -74, 18.4, 14.5, [-79.5, 2.8, 25.5]);
+
+    area = 'falls';
+    for (const c of [[3.6, -55.6, -0.3], [-5.4, -75.9, 0.2, -0.98], [36.4, -85, -0.6, 26], [-29.4, -70.2, 0.5], [-31.4, -82.2, 0.7], [0.6, -95.6, -0.2], [39.6, -37.4, -0.6], [-48.8, -56.4, 1], [15.8, -77, -0.7]]) cat(...c);
+    chest(-7.4, -95.4); pad('lily', -3.2, -68.6, 15, [-0.6, 5.2, -76], -0.68);
+
+    area = 'ember'; high(71.6, 12.2, 60.4, 2.8);
+    for (const c of [[51.4, 26.4, -0.5], [76.9, 17.4, 1.2], [63, 37.6, -0.6, top(63, 37.6) + 1.85], [71, 42, PI, top(71, 42) + 2.35], [54.2, 42.4, 0.6], [88.4, 51.6, -0.6], [59.6, 16.4, 0.9], [70.2, 61, 0.4]]) cat(...c);
+    chest(72, 61.2); pad('drumskin', 70.4, 49.2, 15, [71.6, 12.2, 60.4]);
+
+    area = 'crags'; high(46, 22.5, -90, 5.6, 8); // the tea terrace, where the wind of the lowest isle brings you
+    for (const c of [[54.2, -15.6, 0.4], [81.4, -41.8, -1], [60.4, -89.2, 0.5], [60.6, -68.2, 0.8], [29.8, -67.4, 0.9], [56.6, -58.4, 0.3], [69.6, -72.2, 0.7, 29], [74.6, -58.9, 0.4, 14.6]]) cat(...c);
+    chest(73.6, -83); chest(48.9, -66.6, 0, 24); pad('drumskin', 70.4, -52.8, 15, [75.6, 14.6, -57.6]);
+
+    area = 'moon'; high(108, -6.8, -105, 2.8);
+    for (const c of [[91.6, -99.4, 0.5], [94.2, -102.4, 0.6, -12.1], [87, -109.8, 0.4], [105, -103, -0.6, top(105, -103) + 2.9], [97.6, -107.4, 0.1], [109, -95, -1], [84.4, -104.6, 1], [106.8, -106.2, -0.4]]) cat(...c);
+    chest(108.6, -105.8); pad('lily', 102.2, -101.6, 14, [108, -6.8, -105], -12.1);
+
+    area = 'resto'; const site = (x, z) => [AT.x + x, AT.z + z], ROOF = AT.y + CEIL + 0.25;
+    for (const [x, z, yaw, y] of [[11.4, -20.4, 0.4], [-14.4, 21.8, 1], [RIDGE[0], 0.4, 1.57, AT.y + RIDGE[1]], [-40.4, 7.6, 0.8], [-4.2, 14, -0.6]]) cat(...site(x, z), yaw, y ?? AT.y);
+    chest(...site(-1.7, -10.2), PI / 2, ROOF); pad('awning', ...site(5.6, 8.4), 14, [AT.x - 1.4, ROOF, AT.z + 8.4], AT.y + 0.75);
   }
 
   // ---------------------------------------------------------- close the world

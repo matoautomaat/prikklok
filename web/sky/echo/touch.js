@@ -171,5 +171,5 @@ export function createTouch(o) {
       const v = ctx.createGain(); v.gain.value = 0.65; br.connect(bg).connect(v.gain); const h = ctx.createGain(); h.gain.value = 0.3; o1.connect(low); o2.connect(h).connect(low); low.connect(tr).connect(v).connect(g).connect(sfx); g.gain.value = 0; g.gain.setTargetAtTime((kind === 'purr' ? 0.2 : 0.07) * clamp(tap.loud, 0, 1), now, 0.8); const list = [o1, o2, lf, br]; list.forEach(q => q.start()); sound = { ctx, g, all: list }; } catch { sound = null; }
   }
 
-  Object.defineProperties(T, { touch: { get: () => touch }, row: { get: () => row }, F: { get: () => F }, B: { get: () => B } }); return Object.assign(T, { play, update, late, steer, leave, stop: () => finish(true), dispose() { finish(true); charm?.leave?.(); wonders.dispose(); }, f, nose, thumb });
+  Object.defineProperties(T, { touch: { get: () => touch }, row: { get: () => row }, F: { get: () => F }, B: { get: () => B } }); return Object.assign(T, { play, update, late, steer, leave, stop: () => finish(true), dispose() { finish(true); charm?.dispose?.(); wonders.dispose(); }, f, nose, thumb });
 }
