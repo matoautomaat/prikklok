@@ -158,6 +158,15 @@ function createStory(X) {
   }
   let said = 0; const chat = () => { A.princess.play('talk', { once: true }); talk(A.princess, 'cs.c' + (1 + said++ % 4), 3.6); };
 
+  // ------------------------------------------------------------ on the way up: stand still for a moment and the lens turns to what you jump to next. Your own thumb goes before it
+  const nextOf = new Map(), aimOf = i => { for (let k = i + 1; k < C.way.length; k++) { const q = C.way[k], s = [].concat(q.s)[0]; if (q.walls) return { x: (q.walls[0].x + q.walls[1].x) / 2, z: q.walls[0].z }; if (s && !q.stroll) return s; } return null; };
+  C.way.forEach((q, i) => { const a = aimOf(i); if (a) for (const s of [].concat(q.s)) if (s) nextOf.set(s, a); }); const L1 = Q.path, first_ = C.way.find(q => [].concat(q.s)[0]?.look === 'sk_step').s; let rested = 0, mine = 0, turning = 0;
+  function guide(dt) {
+    mine = cam.hands > 0 ? 3 : max(0, mine - dt); const g = p.ground, still = g && !busy && !film && !inside && !mine && hypot(p.vx, p.vz) < 1.5; rested = still ? rested + dt : 0; let a = still && nextOf.get(g);
+    if (still && !a && p.y > L1.y0 - 1.4 && p.y < L1.y1 + 0.8 && hypot(p.x - L1.x, p.z - L1.z) < L1.r1 + 1) { let u = atan2(p.x - L1.x, p.z - L1.z) * 180 / PI; while (u > L1.a0 + 40) u -= 360; while (u < L1.a0 - 320) u += 360; const v = (u - 42) * PI / 180; a = u < L1.a1 + 16 ? first_ : { x: L1.x + sin(v) * L1.r1, z: L1.z + cos(v) * L1.r1 }; } // round the first tower: along the path
+    const d = a && rested > 0.12 ? wrap(atan2(a.x - p.x, a.z - p.z) - cam.yaw) : 0; turning = calm(turning, clamp(d * 3.2, -2.4, 2.4), dt, 9); if (still && abs(turning) > 0.004) cam.yaw = wrap(cam.yaw + turning * dt);
+  }
+
   // ------------------------------------------------------------ every picture
   let call = 6, still = 0, look_ = 0, rung = null; const stone = new Map(); // which stones have already been heard this round
   const indoors = () => (inside ? 1 : 0);
@@ -179,7 +188,7 @@ function createStory(X) {
       up_ = max(0, up_ - dt); const dx = Q.RC[0] - at.x, dz = Q.RC[1] - at.z, a = abs(wrap(atan2(dx, dz) - cam.yaw)), l = hypot(dx, dz), low = clamp((5 - at.y) / 2), to = clamp((1.25 - a) / 0.6) * clamp((l - 34) / 16) * low, still_ = hypot(p.vx, p.vz) < 1.2 ? 1 : 0.8, hand = clamp((0.55 - cam.pitch) / 0.2);
       const rise = Math.atan2(F0 + 14 - at.y, l) * 0.58 - 0.06; cam.sky = room > 0.1 || busy || film ? 0 : p.breeze ? 0.14 : up_ > 0 ? cam.pitch + min(0.42, Math.atan2(F0 + 6 - at.y, l) * 0.72) : p.ground || p.y < 6 && p.vy > -12 ? max(0, cam.pitch + min(0.25, rise)) * to * still_ * hand : -0.3 * clamp((-p.vy - 13) / 9);
     }
-    offers(); balloons(dt); shoot(dt); if (busy === 'braid') cam.orbit?.({ x: 0.0018 * 60 * dt * 6, y: 0 }, dt);
+    guide(dt); offers(); balloons(dt); shoot(dt); if (busy === 'braid') cam.orbit?.({ x: 0.0018 * 60 * dt * 6, y: 0 }, dt);
   }
   // ------------------------------------------------------------ the lens stays in the room (lens.js, as in the haunted house); only when the camera follows you, so a fight or a film keeps its own picture
   const O = {}, sp = { back: 3, rise: 0.6 }, walls = [], N = new THREE.Vector3(), P0 = new THREE.Vector3(), G_ = new THREE.Vector3(), follow = cam.follow;
