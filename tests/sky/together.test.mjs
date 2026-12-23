@@ -176,3 +176,24 @@ test('changing clothes while waiting for the first reply reaches the other playe
   await play(T, [a, b], 2.8);
   assert.equal(a.T.people.get(b.T.id).look.palette, 5);
 });
+
+test('phone frame rates keep a pair near four movement broadcasts per second', async () => {
+  for (const hz of [15, 30, 60, 90, 120]) {
+    const T = clock(), H = hall(T, { delay: 0 }), a = phone(T, H, 'An'), b = phone(T, H, 'Bo');
+    await play(T, [a, b], 6);
+    H.log.length = 0;
+    for (let frame = 1; frame <= hz * 10; frame++) {
+      await T.go(1000 / hz);
+      a.at.x = 5 * frame / hz;
+      a.at.vx = 5;
+      a.T.update(a.at);
+      b.T.update(b.at);
+    }
+    const sends = H.log.filter(q => q.k === 's' && q.o.i === a.T.id);
+    assert.ok(sends.length >= 37 && sends.length <= 41, hz + ' Hz sent ' + sends.length + ' packets');
+    for (let i = 1; i < sends.length; i++) {
+      const ms = sends[i].at - sends[i - 1].at;
+      assert.ok(ms >= STEP - 8 && ms <= 280, hz + ' Hz gap ' + ms);
+    }
+  }
+});
