@@ -52,6 +52,7 @@ function createStory(X) {
     const d = room > 0.97; if (d !== deep) { deep = d; w.scene.traverse(o => { if (o.name === 'herd') o.layers.mask = d ? 0 : 1; }); } // the animals on the land below cannot be seen from a room
     const h = at.y > F0 - 3 && at.y < F2 - 1 && at.z > DZ - 26 && at.z < DZ + 14; if (h !== high || !head) { high = h; head ||= w.scene.getObjectByName('lt_head') || null; if (head) { head.visible = !h; head.parent.traverse(o => { if (o.isMesh && o.material.side === THREE.BackSide) o.visible = !h; }); } } // (and from up here its ink lines are too thin to see)
     const c = camera.position, v = high && c.z < DZ - 4 && c.y < F0 + 6; if (v !== far) { far = v; for (const o of w.scene.children) if (o.name === 'boat' || o.name === 'lt_jetty') o.visible = !v; } // the boat lies under the edge of this floor
+    for (const o of w.scene.children) if (o.name === 'boat' || o.name === 'lt_jetty') { const v = hypot(o.position.x - c.x, (o.name === 'boat' ? o.position.z : 74) - c.z) < 42; if (o.ink !== v) { o.ink = v; o.traverse(q => { if (q.name === 'line') q.visible = v; }); } } // the ink round them is too thin to see from far
     const l = shown.split(' '); for (const o of w.scene.children) { if (!o.name.startsWith('beast-')) continue; const q = o.position, k = roomAt(q.x, q.y + 0.4, q.z), off = !!k && !l.includes(k); if (off && o.visible) { o.visible = false; hid.add(o); } else if (!off && hid.delete(o)) o.visible = true; }
     for (const o of hid) if (!o.parent) hid.delete(o);
   }
@@ -182,7 +183,7 @@ function createStory(X) {
     { const fall = p.ground || inside ? 0 : clamp((-p.vy - 13) / 15); X.sound?.loop?.('cs_wind', (at.y > 14 || fall > 0) && !inside ? 'wind_high' : null, { vol: min(1, clamp((at.y - 14) / 40, 0, 1) * 0.5 + fall * 0.6) }); } // and it blows past your ears when you fall X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
     { // from the grass you see the castle; in a long fall the lens looks along with you
       up_ = max(0, up_ - dt); const dx = Q.RC[0] - at.x, dz = Q.RC[1] - at.z, a = abs(wrap(atan2(dx, dz) - cam.yaw)), l = hypot(dx, dz), low = clamp((5 - at.y) / 2), to = clamp((1.25 - a) / 0.6) * clamp((l - 34) / 16) * low, still_ = hypot(p.vx, p.vz) < 1.2 ? 1 : 0.8, hand = clamp((0.55 - cam.pitch) / 0.2);
-      const rise = Math.atan2(F0 + 14 - at.y, l) * 0.58 - 0.06; cam.sky = room > 0.1 || busy || film || p.breeze ? 0 : up_ > 0 ? cam.pitch + min(0.42, Math.atan2(F0 + 6 - at.y, l) * 0.72) : p.ground || p.y < 6 && p.vy > -12 ? max(0, cam.pitch + min(0.25, rise)) * to * still_ * hand : -0.3 * clamp((-p.vy - 13) / 9);
+      const rise = Math.atan2(F0 + 14 - at.y, l) * 0.58 - 0.06; cam.sky = room > 0.1 || busy || film ? 0 : p.breeze ? -0.5 : up_ > 0 ? cam.pitch + min(0.42, Math.atan2(F0 + 6 - at.y, l) * 0.72) : p.ground || p.y < 6 && p.vy > -12 ? max(0, cam.pitch + min(0.25, rise)) * to * still_ * hand : -0.3 * clamp((-p.vy - 13) / 9);
     }
     offers(); balloons(dt); shoot(dt); if (busy === 'braid') cam.orbit?.({ x: 0.0018 * 60 * dt * 6, y: 0 }, dt);
   }
