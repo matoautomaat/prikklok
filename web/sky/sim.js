@@ -150,7 +150,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     const g = p.ground, a = Math.atan2(mx, mz), off = mag > 0.9 ? Math.abs(wrap(a - p.rushA)) : 9; if (mag > 0.2) p.rushA = wrap(p.rushA + wrap(a - p.rushA) * 3 * DT);
     if (off > 0.7 || p.rushOff || W.steady.size || p.sticky > 0 || p.stun > 0 || p.rail || g && v0 < 5.5) { p.rushT = 0; p.rush = Math.max(0, p.rush - 2.5 * DT); return; }
     if (!g) return; // in the air it stays as it was
-    if (off < 0.35) p.rushT += DT; if (p.rushT < P.RUSH) return;
+    if (off < 0.35) p.rushT += DT; if (p.rushT < P.RUSH) { p.rush = Math.max(0, p.rush - 2.5 * DT); return; } // after a turn: first all of it off, then again
     const e = 0.5, up = g.kind === 'land' ? (g.top(p.x + mx / mag * e, p.z + mz / mag * e) - g.top(p.x, p.z)) / e : g.kind === 'ramp' ? (mx * rise(g).x + mz * rise(g).z) * (g.y1 - g.y0) / (2 * g.lhz) : 0, most = clamp(1 - (up - 0.15) / 0.35, 0, 1);
     p.rush = p.rush > most ? Math.max(most, p.rush - 1.5 * DT) : off < 0.35 ? Math.min(most, p.rush + DT / 0.9) : p.rush;
   }

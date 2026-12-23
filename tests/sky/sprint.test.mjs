@@ -45,3 +45,14 @@ test('on the isles: never within 15 m of a run, and faster on the road to the re
   const time = roam => { C.roam = roam; const r = play(C, 1, 2.2, 12), t = C.trails.find(q => q.from === 'camp' && q.to === 'resto'), way = [[1, 22], ...t.pts.map(q => [q[0], q[2]])]; let k = 0, s = 0; while (k < way.length && s < 60) { const dx = way[k][0] - r.p.x, dz = way[k][1] - r.p.z, l = Math.hypot(dx, dz); if (l < 1.2) { k++; continue; } r.go(DT, () => ({ x: dx / l, z: dz / l })); s += DT; assert.equal(r.p.falls, 0); } return s; };
   const a = time(false), b = time(true); assert.ok(b < a - 0.5 && b < 20, `${a.toFixed(1)} s, now ${b.toFixed(1)} s`);
 });
+test('the camera follows a sprint as calmly as a run: no jolt, you stay in the middle, a little wider', async () => {
+  const { createCamera } = await import('../../web/sky/camera.js'), THREE = await import('../../web/vendor/three-0.188.0/three-wok.min.js');
+  const film = (roam, aspect) => {
+    const r = field(roam), p = r.p, lens = new THREE.PerspectiveCamera(50, aspect, 0.1, 500), cam = createCamera(lens), v = new THREE.Vector3(), eye = []; r.C.open = true; cam.yaw = 0; cam.follow(p, DT, { C: r.C, snap: true }); const o = { jolt: 0, x: 0, swing: 0, fov: 0 };
+    for (const [s, a, b, jump] of [[4, 0, 1], [3, 0.5, 0.86], [1.5, -1, 0], [3, 0, 1], [1, 0, 1, true], [1.5, 0, 0]]) for (let n = 0; n < s / DT; n++) { // the stick as you hold it: against the picture
+      const c = Math.cos(cam.yaw), d = Math.sin(cam.yaw), was = cam.yaw; r.go(DT, () => ({ x: d * b - c * a, z: c * b + d * a, jump: jump && n < 15 })); cam.follow(p, DT, { C: r.C }); lens.updateMatrixWorld(true);
+      eye.push(lens.position.clone()); const m = eye.length; if (m > 3) o.jolt = Math.max(o.jolt, eye[m - 1].clone().add(eye[m - 3]).addScaledVector(eye[m - 2], -2).length() / DT / DT); o.swing = Math.max(o.swing, Math.abs(cam.yaw - was) / DT % 6.28); o.x = Math.max(o.x, Math.abs(v.set(p.x, p.y + 1, p.z).project(lens).x)); o.fov = Math.max(o.fov, lens.fov);
+    } return o;
+  };
+  for (const aspect of [0.46, 1.78]) { const a = film(false, aspect), b = film(true, aspect); assert.ok(b.jolt < a.jolt * 1.05, `${b.jolt} was ${a.jolt}`); assert.ok(b.x < Math.max(0.2, a.x + 0.03), `${b.x} was ${a.x}`); assert.ok(b.swing < 1); assert.ok(b.fov > a.fov + 1 && b.fov < a.fov + 4); }
+});
