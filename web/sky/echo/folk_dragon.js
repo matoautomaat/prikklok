@@ -70,7 +70,7 @@ export function createDragons({ D }) {
       for (const [n2, i] of [['fl', 4], ['fr', 4], ['bl', 12], ['br', 12]]) { const sd = n2[1] === 'l' ? 1 : -1, up = (J[i].y - ground) / size, swim = P.move === 'fly' ? sin(t * 2.2 - i * 0.5 + sd) * 0.35 + 0.5 : 0, c = P.legs[n2] ||= { f: NaN, w: 0 }; let want = P.round ? 0.75 : clamp(1 - (up - 0.34) / 0.62, 0, 1);
         const bend = fold => { hang(n2 + '1', 'b' + i, swim + fold * 0.15 + sin(t * 0.9 + i + sd) * 0.03, 0, sd * fold * 1.02); hang(n2 + '2', n2 + '1', swim * 0.8, 0, -sd * fold * 0.72); }, low = () => { const E = WORLD[I[n2 + '2']].elements; let y = 9; for (const [a, b, d] of soles(n2)) y = min(y, E[1] * a + E[5] * b + E[9] * d + E[13]); return y; };
         if (c.w > want + 0.1) want = c.w - 0.1; bend(want); if (!P.round && up < 1.4) for (let j = 0; j < 14 && low() < ground + 0.01; j++) bend(want += 0.05); c.w = want; // the foot stands on the ground, never in it: bend further until it does
-        c.f = c.f === c.f ? c.f + (want - c.f) * min(1, dt * 14) : want; bend(c.f); }
+        c.f = c.f === c.f ? c.f + (want - c.f) * min(1, dt * 14) : want; bend(c.f); if (!P.round && c.f < want && low() < ground - 0.03) bend(c.f = want); }
       const o = P.slot * ROW * 4 + DATA; M[o + 7] = k[GLOW] * P.glow_; { const shut = P.move === 'sleep' ? 1 : P.life % 5.3 < 0.16 ? 1 : 0; P.lid = (P.lid ?? shut) + (shut - (P.lid ?? shut)) * min(1, dt * (shut && P.move !== 'sleep' ? 40 : 9)); const l = P.lid, q = 0.62 * l; for (let i = 0; i < 3; i++) { const skin = M[o + 8 + i] * q; M[o + 4 + i] = skin + (1 - l) * EYE[i]; M[o + i] = skin + (1 - l) * 0.02; } M[o + 7] *= 1 - l; } // the lids: eye and pupil take the colour of the skin
     }
     Object.assign(P, {
