@@ -57,7 +57,7 @@ class Body:
         return s.add(V, F, np.asarray(uv, float).reshape(-1, 2), W, made)
     def ring(s, y, prof, n, off=0., gap=0., p=2.3, tilt=0., wave=None):
         """one ring at height y; gap: half the angle that stays open in front; tilt: how much lower in front"""
-        a = np.linspace(-math.pi, math.pi, n + 1) if gap <= 0 else np.r_[np.linspace(gap, math.pi, n // 2 + 1), np.linspace(-math.pi, -gap, n // 2 + 1)[1:]]
+        a = np.linspace(-math.pi, math.pi, n + 1) if gap <= 0 else np.r_[np.linspace(gap, math.pi, n // 2 + 1), np.linspace(-math.pi, -gap, n // 2 + 1)]
         w, f, b, *cz = prof(y); x, z = oval(a, w + off, f + off, b + off, p); q = 1 + (wave(a, y) if wave else 0); return np.stack([x * q, y - tilt * np.cos(a), z * q + (cz[0] if cz else 0)], -1), a
     def wrap(s, ys, prof, rect, n, W, off=0., gap=None, half=False, p=2.3, made='cloth', lip=(.012, .012), tilt=None, wave=None, vy=None, out=None, under=None):
         """cloth round the body from ys[0] (below) to ys[-1] (above). rect: its picture, front in the middle (half: front left, back right, the same on both sides)

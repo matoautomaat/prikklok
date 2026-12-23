@@ -1,0 +1,3 @@
+# at.sh <tag> <hour> "x,z,yaw;x,z,yaw;..."   the real game at these points of the site (yaw: where you look), with calls and triangles
+cd "$(dirname "$0")"; js=""; IFS=';'; for q in $3; do js="$js${js:+@@}{ const [x,z,yaw]=[$q], P=g.resto.at; g.cam.hands=0; g.set(P.x+x,P.y+(g.resto.site?0.2:0),P.z+z,yaw); g.cam.yaw=yaw; await nap(${NAP:-2200}); const i=g.w.renderer.info.render; return '$q calls '+i.calls+' tris '+i.triangles+' fade '+g.resto.fade.now.length+' room '+g.resto.room+' lens '+Math.hypot(g.w.camera.position.x-g.at.x,g.w.camera.position.z-g.at.z).toFixed(2)+' '+(g.w.camera.position.y-g.at.y).toFixed(2); }"; done
+bash run.sh "$1" "at=${AT:-bar}&hour=$2&who=xin" "$js"

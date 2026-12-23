@@ -8,6 +8,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 const MANY = 8, GHOST = 0.3, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const HEAD = `uniform vec4 fdA[${MANY}], fdB[${MANY}]; uniform float fdK[${MANY}]; uniform mat4 fdI; uniform int fdN; varying float vFade;\n`;
 const BODY = `\nvFade = 1.0; if (fdN > 0) { vec4 fp = fdI * gl_Position; vec3 fw = fp.xyz / fp.w; for (int i = 0; i < ${MANY}; i++) { if (i >= fdN) break; vec4 a = fdA[i], b = fdB[i]; vec2 d = fw.xz - a.xy; if (abs(d.x * a.w - d.y * a.z) < b.x && abs(d.x * a.z + d.y * a.w) < b.y && fw.y > b.z && fw.y < b.w) vFade = min(vFade, fdK[i]); } }\n`;
+const DOTS = '\nif (vFade < 0.99) { vec2 fc = floor(mod(gl_FragCoord.xy, 4.0)); float fo = fract(dot(fc, vec2(0.25, 0.5)) + 0.5 * mod(fc.x * floor(fc.y * 0.5) + fc.y * floor(fc.x * 0.5), 2.0) + 0.03125 + fract(fc.x * 0.5) * 0.375); if (vFade < fo) discard; }\n'; // no samples on this machine
 const last = (s, add) => { const i = s.lastIndexOf('}'); return s.slice(0, i) + add + s.slice(i); };
 
 // is something of this box between the lens and this point? m: a little wider than it is
@@ -22,7 +23,7 @@ export function createFade(w) {
   const U = { fdA: { value: A }, fdB: { value: B }, fdK: { value: K }, fdI: { value: inv }, fdN: N };
   function over(m) {
     if (!m || done.has(m) || m.userData?.whole) return m; done.add(m); const was = m.onBeforeCompile, key = m.customProgramCacheKey;
-    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); Object.assign(s.uniforms, U); s.vertexShader = HEAD + last(s.vertexShader, BODY); s.fragmentShader = 'varying float vFade;\n' + last(s.fragmentShader, '\nif (vFade < 0.02) discard; gl_FragColor.a *= vFade;\n'); };
+    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); Object.assign(s.uniforms, U); s.vertexShader = HEAD + last(s.vertexShader, BODY); s.fragmentShader = 'varying float vFade;\n' + last(s.fragmentShader, w.veiled === false && !m.transparent ? DOTS : '\nif (vFade < 0.02) discard; gl_FragColor.a *= vFade;\n'); };
     m.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|fade'; }; if (!m.transparent) m.alphaToCoverage = true; m.needsUpdate = true; return m;
   }
   // right before the picture is drawn: where everything is comes back out of its place on the screen

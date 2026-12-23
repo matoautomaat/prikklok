@@ -21,6 +21,9 @@ class Pile:
     def done(self): return dict(name=self.name, V=np.concatenate(self.V), N=np.concatenate(self.N), B=np.concatenate(self.B), U=np.concatenate(self.U), F=np.concatenate(self.F), A=np.concatenate(self.A))
 piles = {}
 def pile(name): return piles.setdefault(name, Pile(name))
+COPY = []                                                        # things that are there more than once lie in the pack one time; resto_in.js puts the copies in the rooms
+def proto(name, make): make(pile('u_'+name)) if 'u_'+name not in piles else None
+def copy(name, to, x, y, z, yaw=0., s=1., du=0): COPY.append((name, to, x, y, z, yaw, s, du))   # du: so many dots of the sheet further to the right
 shiny = lambda g: g*.49
 glow = lambda e: .51+e*.49
 def reg(r): return R[r] if r in R else flat(r)

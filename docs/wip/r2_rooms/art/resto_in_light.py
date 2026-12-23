@@ -18,7 +18,7 @@ def paint_mat(img):
     return m
 def bake(o, img, spp):
     s = bpy.context.scene; s.cycles.samples = spp; [q.select_set(False) for q in bpy.context.scene.objects]; o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=3, margin_type='EXTEND', use_clear=True); a = np.empty(img.size[0]*img.size[1]*4, 'f4'); img.pixels.foreach_get(a); return a.reshape(img.size[1], img.size[0], 4)[::-1, :, :3].copy()
-def write(seats, LAMPS, FADE, BIG, HATS):
+def write(seats, LAMPS, FADE, BIG):
     bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.max_bounces = 6; S.cycles.diffuse_bounces = 5; S.cycles.use_denoising = False; S.cycles.sample_clamp_indirect = 4.; S.render.threads_mode = 'FIXED'; S.render.threads = 4; S.render.bake.use_selected_to_active = False
     A = T.paint(); B_ = np.clip(A[..., :3], 0, 1); small = B_.reshape(T.N//8, 8, T.N//8, 8, 3).mean((1, 3)); lin = lambda c: np.where(c <= .04045, c/12.92, ((np.maximum(c, 0)+.055)/1.055)**2.4); small = lin(small)
     size, at, turned, dens = place(); LM = np.array(size); say('light sheet', size, len(rects), 'pieces'); sh = {k: shell_done(k, at, turned, dens, LM) for k in shells}; parts = {k: v.done() for k, v in piles.items()}
@@ -31,7 +31,10 @@ def write(seats, LAMPS, FADE, BIG, HATS):
     for q in sh.values(): put(q['V'], q['F'], lin(np.array([mean[names[round(r*255)]] for r in q['C'][q['F'][:, 0], 0]])))
     def pcol(q): u = q['U'][q['F']].mean(1); return small[np.clip((u[:, 1]*len(small)).astype(int), 0, len(small)-1), np.clip((u[:, 0]*len(small)).astype(int), 0, len(small)-1)]
     for k, q in parts.items():
-        if k.startswith('room_') or k == 'hang': ok = q['A'][q['F']].max(1) < .5; put(q['V'], q['F'][ok], pcol(q)[ok])
+        if k.startswith('room_'): ok = q['A'][q['F']].max(1) < .5; put(q['V'], q['F'][ok], pcol(q)[ok])
+    for name, to, x, y, z, yaw, s, du in COPY:
+        if to == 'glass': continue
+        q = parts['u_'+name]; ok = q['A'][q['F']].max(1) < .5; put(q['V']*s@turn(yaw).T+A3(x, y, z), q['F'][ok], pcol(q)[ok])
     for x, z, yaw, arm in seats: q = parts['armchair' if arm else 'chair']; put(q['V']@turn(yaw).T+A3(x, F, z), q['F'], pcol(q))
     world = mesh('world', np.concatenate(Vs), np.concatenate(Fs), col=np.clip(np.concatenate(Cs), .01, .86)); world.data.materials.append(paint_mat(None)); say('world', len(np.concatenate(Fs)), 'triangles')
     # the light sheet
@@ -39,8 +42,10 @@ def write(seats, LAMPS, FADE, BIG, HATS):
     for q in sh.values(): Vq.append(q['V']+q['N']*.0015); Fq.append(q['F']+k0); Uq.append(np.c_[q['U'][:, 0], 1-q['U'][:, 1]]); k0 += len(q['V'])
     shell = mesh('shell', np.concatenate(Vq), np.concatenate(Fq), np.concatenate(Uq), np.tile([.6, .6, .6], (sum(len(f) for f in Fq), 1))); shell.data.materials.append(paint_mat(img))
     # one small tile for every point of the other things, a little before it, and six for every chair
-    keys = [k for k in parts if k.startswith('room_') or k == 'hang']; PV = np.concatenate([parts[k]['B'] for k in keys]); PN = np.concatenate([parts[k]['N'] for k in keys]); PN[np.linalg.norm(PN, axis=1) < .5] = (0, 1, 0); np_ = len(PV); six = np.array([(1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0), (0, -1, 0)], float)
-    CV = np.array([A3(x, F+(.86 if k == 4 else .42 if k == 5 else .70), z)+six[k]*(.30 if k < 4 else 0) for x, z, *_ in seats for k in range(6)]); PV = np.r_[PV, CV]; PN = np.r_[PN, np.tile(six, (len(seats), 1))]; m = len(PV); side = int(np.ceil(np.sqrt(m))); up = np.where(np.abs(PN[:, 1:2]) < .9, A3(0, 1, 0)[None], A3(1, 0, 0)[None]); X = np.cross(up, PN); X /= np.linalg.norm(X, axis=1, keepdims=True); Y_ = np.cross(PN, X)
+    keys = [k for k in parts if k.startswith('room_')]; PV = np.concatenate([parts[k]['B'] for k in keys]); PN = np.concatenate([parts[k]['N'] for k in keys]); PN[np.linalg.norm(PN, axis=1) < .5] = (0, 1, 0); np_ = len(PV); six = np.array([(1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0), (0, -1, 0)], float)
+    reach = lambda n: np.abs(parts['u_'+n]['V']).max(0); CV = [A3(x, F+(.86 if k == 4 else .42 if k == 5 else .70), z)+six[k]*(.30 if k < 4 else 0) for x, z, *_ in seats for k in range(6)]
+    for name, to, x, y, z, yaw, s, du in COPY: v = parts['u_'+name]['V']; m_ = (v.min(0)+v.max(0))/2; h_ = (v.max(0)-v.min(0))/2*s; hr = max(h_[0], h_[2]) if name != 'hatlamp' else .2; CV += [A3(x, y+m_[1]*s, z)+six[k]*((hr if k < 4 else h_[1])+.01)+(A3(0, .02, 0) if k < 4 else 0) for k in range(6)]
+    CV = np.array(CV); PV = np.r_[PV, CV]; PN = np.r_[PN, np.tile(six, (len(seats)+len(COPY), 1))]; m = len(PV); side = int(np.ceil(np.sqrt(m))); up = np.where(np.abs(PN[:, 1:2]) < .9, A3(0, 1, 0)[None], A3(1, 0, 0)[None]); X = np.cross(up, PN); X /= np.linalg.norm(X, axis=1, keepdims=True); Y_ = np.cross(PN, X)
     o = PV+PN*.014; e = .006; quad4 = np.stack([o-X*e-Y_*e, o+X*e-Y_*e, o+X*e+Y_*e, o-X*e+Y_*e], 1).reshape(-1, 3); ix = np.arange(m); u0, v0 = ix % side, ix//side; uv = np.stack([np.stack([u0, v0], -1), np.stack([u0+1, v0], -1), np.stack([u0+1, v0+1], -1), np.stack([u0, v0+1], -1)], 1).reshape(-1, 2)/side; Fp = np.concatenate([np.stack([ix*4, ix*4+1, ix*4+2], -1), np.stack([ix*4, ix*4+2, ix*4+3], -1)])
     pimg = bpy.data.images.new('p', side, side, float_buffer=True, alpha=False); probe = mesh('probe', quad4, Fp, uv, np.tile([.6, .6, .6], (len(Fp), 1))); probe.data.materials.append(paint_mat(pimg))
     for q in (shell, probe): q.visible_diffuse = q.visible_glossy = q.visible_transmission = q.visible_shadow = q.visible_volume_scatter = False
@@ -74,22 +79,21 @@ def write(seats, LAMPS, FADE, BIG, HATS):
         for cx_, cz, sx_, sz in (((x0_+x1_)/2, z0_+.58, x1_-x0_-1.4, .04), ((x0_+x1_)/2, z1_-.58, x1_-x0_-1.4, .04), (x0_+.58, (z0_+z1_)/2, .04, z1_-z0_-1.4), (x1_-.58, (z0_+z1_)/2, .04, z1_-z0_-1.4)): q = light('AREA', (cx_, C-.06, cz), 3.4*max(sx_, sz), (1.0, .74, .42), shape='RECTANGLE', size=sx_, size_y=sz); q.rotation_euler = (np.pi, 0, 0)
     out['lamp'] = bake(shell, img, spp[1]); say('lamps on the walls'); out['plamp'] = bake(probe, pimg, spp[1]*2); say('lamps on the points')
     np.savez(os.environ.get('ROOMS_RAW', '/tmp/rooms_raw.npz'), **out); print({k: np.percentile(v.mean(-1)[v.sum(-1) > 0], [5, 25, 50, 75, 95, 99]).round(3).tolist() for k, v in out.items()})
-    finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG, HATS)
+    finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG)
 def curve(x, k): return 1-np.exp(-np.maximum(x, 0)*k)              # soft at the top, so a sunny spot keeps its colour
 KD, KL = 1.9, 1.15
-def finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG, HATS):
+def finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG):
     tone = lambda a, k: curve(a, k)
     def calm(a): # the grain of the light goes away, edges of the sun stay
         b = np.stack([nd.gaussian_filter(a[..., c], 1.0) for c in range(3)], -1); g = np.abs(nd.gaussian_filter(a.mean(-1), 1.0)-nd.gaussian_filter(a.mean(-1), 2.4))[..., None]; e = np.clip(g/(.25*b.mean(-1, keepdims=True)+.02), 0, 1); return a*e*.7+b*(1-e*.7)
     enc = lambda x: np.clip(x, 0, 1)**(1/2.2); L = np.concatenate([enc(tone(calm(out['day']), KD)), enc(tone(calm(out['lamp']), KL))], 1); im = Image.fromarray((L*255).round().astype('u1')); im.save(f'{DST}/resto_light.webp', 'WEBP', quality=84, method=6)
     pd, pl = out['pday'].reshape(-1, 3)[:m], out['plamp'].reshape(-1, 3)[:m]; pd, pl = tone(pd, KD).mean(-1), tone(pl, KL).mean(-1); i = 0
     for k in keys: q = parts[k]; n = len(q['V']); a, b = pd[i:i+n].copy(), pl[i:i+n].copy(); thin = np.isclose(q['A'], .001); a[thin] = .85; b[thin] = np.maximum(b[thin], .25); q['A'][thin] = 0; q['L'] = np.stack([np.ones(n), a, b], -1); i += n
-    hx_ = np.array(HATS); q = parts['hang']; near = np.argmin(((q['V'][:, None, [0, 2]]-hx_[None])**2).sum(-1), 1); q['L'][:, 0] = (near*.37) % 1
     sd, sl = pd[np_:].reshape(-1, 6), pl[np_:].reshape(-1, 6)
     for k, q in parts.items():
         if 'L' in q: continue
-        y_ = q['V'][:, 1]; b = np.ones(len(y_)) if k == 'glass' else np.clip(.72+.28*(y_-y_.min())/max(np.ptp(y_), .001)*1.4, 0, 1)
-        if k in ('chair', 'armchair'): H = P['SEAT_H']; b = np.clip(.30+.75*y_/H, .3, 1); at_seat = (y_ > H-.06); d = np.clip((q['V'][:, 2]+.22)/.12, 0, 1); b = np.where(at_seat & (y_ < H+.10), np.minimum(b, .62+.38*d), b)
+        y_ = q['V'][:, 1]; b = np.ones(len(y_)) if k == 'glass' else np.clip(.72+.28*(y_-y_.min())/max(np.ptp(y_), .001)*1.4, 0, 1) if k != 'u_hatlamp' else np.ones(len(y_))
+        if k.startswith(('chair', 'armchair')): H = P['SEAT_H']; b = np.clip(.30+.75*y_/H, .3, 1); at_seat = (y_ > H-.06); d = np.clip((q['V'][:, 2]+.22)/.12, 0, 1); b = np.where(at_seat & (y_ < H+.10), np.minimum(b, .62+.38*d), b)
         q['L'] = np.stack([b, np.ones_like(b), np.ones_like(b)], -1)
     im = Image.fromarray((np.clip(A, 0, 1)*255).astype('u1'), 'RGBA'); s2 = (SHEET[0]//2, SHEET[1]//2); sm = Image.merge('RGBA', [c.resize(s2, Image.LANCZOS) for c in im.split()])
     for pic, f, lim in ((im, 'resto_in', 292e3), (sm, 'resto_in_s', 146e3)):
@@ -101,8 +105,8 @@ def finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG, 
         f = q['F']; first = np.full(len(q['V']), len(f)*3); fl = f.ravel(); first[fl[::-1]] = np.arange(len(fl))[::-1]; o = np.argsort(first, kind='stable'); inv = np.empty_like(o); inv[o] = np.arange(len(o)); return {**q, **{a: q[a][o] for a in 'VNUAL'}, 'F': inv[f]}
     outp = []
     for k, q in sh.items(): outp.append(dict(name=k, V=np.round(q['V'], 4)/4, N=q['N'], U=q['U'], F=q['F'], C=q['C']))
-    for k, q in parts.items(): q = order(weld(q)); big = k.startswith('room_') or k in ('glass', 'hang'); outp.append(dict(name=k, V=(np.round(q['V'], 3) if k.startswith('room') else q['V'])/(4 if big else 1/4), N=q['N'], U=q['U'], F=q['F'], C=np.c_[np.round(q['L']*63)/63, q['A']]))
+    for k, q in parts.items(): q = order(weld(q)); big = k.startswith('room_') or k == 'glass'; outp.append(dict(name=k, V=(np.round(q['V'], 3) if k.startswith('room') else q['V'])/(4 if big else 1/4), N=q['N'], U=q['U'], F=q['F'], C=np.c_[np.round(q['L']*63)/63, q['A']]))
     rg = {'white': 'plaster', 'tile': 'plaster', 'ceil': 'plaster', 'leather': 'piece'}
-    pack(outp, dict(seats=[[*np.round(s[:3], 4).tolist(), int(s[3]), *np.round(np.r_[a, b], 3).tolist()] for s, a, b in zip(seats, sd, sl)], size=SHEET, light=list(map(int, size)), tiles=[[k, *map(int, R[rg.get(k, k)]), round(TILES[k][0], 4), round(TILES[k][1], 4), round(TILES[k][2], 4), *np.round(mean[k], 4).tolist()] for k in TILES], fades=[[round(float(v), 3) for v in f] for f in FADE], big=BIG, hats=[[round(float(v), 3) for v in h] for h in HATS]), f'{DST}/resto_in.pack')
-    c = {o['name']: len(o['F']) for o in outp}; print(c); print('rooms', sum(v for k, v in c.items() if k.startswith(('room', 'shell', 'hang'))), 'glass', c['glass'], 'chairs', sum(c['armchair' if s[3] else 'chair'] for s in seats), {k: os.path.getsize(f'{DST}/{k}')//1000 for k in ('resto_in.pack', 'resto_in.webp', 'resto_in_s.webp', 'resto_light.webp')}, 'kB'); say('done')
+    pack(outp, dict(seats=[[*np.round(s[:3], 4).tolist(), int(s[3]), *np.round(np.r_[a, b], 3).tolist()] for s, a, b in zip(seats, sd, sl)], names=(nm := sorted({c[0] for c in COPY})), copies=[[nm.index(c[0]), ['room_north', 'room_south', 'room_bar', 'room_veranda', 'glass', 'hang'].index(c[1]), *[round(float(v), 3) for v in c[2:7]], c[7], *np.round(np.r_[a, b]*99).astype(int).tolist()] for c, a, b in zip(COPY, sd[len(seats):], sl[len(seats):])], size=SHEET, light=list(map(int, size)), tiles=[[k, *map(int, R[rg.get(k, k)]), round(TILES[k][0], 4), round(TILES[k][1], 4), round(TILES[k][2], 4), *np.round(mean[k], 4).tolist()] for k in TILES], fades=[[round(float(v), 3) for v in f] for f in FADE], big=BIG), f'{DST}/resto_in.pack')
+    c = {o['name']: len(o['F']) for o in outp}; print(c); print('rooms', sum(v for k, v in c.items() if k.startswith(('room', 'shell'))), 'copies', sum(c['u_'+q[0]] for q in COPY), len(COPY), 'glass', c['glass'], 'chairs', sum(c['armchair' if s[3] else 'chair'] for s in seats), {k: os.path.getsize(f'{DST}/{k}')//1000 for k in ('resto_in.pack', 'resto_in.webp', 'resto_in_s.webp', 'resto_light.webp')}, 'kB'); say('done')
     if 'count' in sys.argv: [print(n, *k, open(f'{HERE}/{k[1]}').read().split('\n')[k[2]-1][:120]) for k, n in sorted(Pile.count.items(), key=lambda q: -q[1])[:45]]

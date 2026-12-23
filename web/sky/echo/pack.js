@@ -30,7 +30,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
   // the way you went: a ring of places where your feet were
   const cx = new Float64Array(CRUMBS), cy = new Float64Array(CRUMBS), cz = new Float64Array(CRUMBS); let cn = 0; // cn: how many ever, so the newest is cn - 1
   const at = i => i % CRUMBS, told = new Map(); // told: what they pointed at, and when
-  let T = 0, still = 0, speed = 0, face = 0, side = 1, quiet = false, air = 0, talk = 6, nose = 1, hello = 0;
+  let T = 0, still = 0, speed = 0, face = 0, side = 1, quiet = false, tight = false, air = 0, talk = 6, nose = 1, hello = 0;
   const sound = (o, kind, vol = 0.7) => tell(kind, { species: o.c.species, stage: o.c.stage || 0, x: o.b.x, y: o.b.y, z: o.b.z, vol });
   const dist = o => Math.hypot(o.b.x - me.x, o.b.z - me.z);
 
@@ -89,9 +89,9 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
   }
   // where it wants to be now, and how to get there
   function follow(o, grounded) {
-    const b = o.b, r = o.role, s = Math.sin(face), c = Math.cos(face), d = dist(o), ahead = r.ahead + r.more * speed; const k = o.side, pace = clamp(speed * 1.03 + (d - 2.2) * 0.9, b.walk, b.run);
+    const b = o.b, r = o.role, s = Math.sin(face), c = Math.cos(face), d = dist(o), ahead = tight ? 1.15 + speed * 0.14 + o.n * 0.3 : r.ahead + r.more * speed, wide = tight ? 0.75 : r.side; /* between the tables: before you, never between you and the lens */ const k = o.side, pace = clamp(speed * 1.03 + (d - 2.2) * 0.9, b.walk, b.run);
     if (Math.abs(b.y - me.y) < 1.6) for (let i = 0; i < 4; i++) { // its own place, the other side, or closer behind you
-      const f = i < 2 ? ahead : ahead * 0.3 - 0.8, g = (i === 1 ? -k : k) * r.side * (i < 2 ? 1 : 0.6), x = me.x + s * f + c * g + (me.vx || 0) * 0.3, z = me.z + c * f - s * g + (me.vz || 0) * 0.3;
+      const f = i < 2 ? ahead : tight ? 0.5 : ahead * 0.3 - 0.8, g = (i === 1 ? -k : k) * wide * (i < 2 ? 1 : 0.6), x = me.x + s * f + c * g + (me.vx || 0) * 0.3, z = me.z + c * f - s * g + (me.vz || 0) * 0.3;
       if (!nav.free(x, me.y + 0.3, z, b.r, b) || Math.abs(nav.F - me.y) > 1.3 || !nav.straight(b, x, z, 10)) continue;
       if (i === 1) o.side = -k; o.lost = 0; o.way = 'slot'; if (speed < 0.6 && Math.hypot(x - b.x, z - b.z) < 0.8) { nav.stop(b); return; }
       const lag = (x - b.x) * s + (z - b.z) * c; if (speed > 1 && lag < -0.4 && Math.hypot(x - b.x, z - b.z) < 5) { run(o, b.x + s * 3 + (x - b.x) * 0.5, b.z + c * 3 + (z - b.z) * 0.5, clamp(speed + lag * 1.2, 0.5, b.run)); return; } // it is ahead of its place: you come along
@@ -184,7 +184,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
       if (b.wing) { b.up = o.pose ? 0 : (d > 3 || speed > 2 ? 1.15 : 0.55) * (o.fly ||= BY_ID[o.c.species].rig === 'flyer' ? 1 : 0.4); if (!grounded && !quiet && me.y > b.base + 0.5) b.base += (me.y - 0.4 - b.base) * Math.min(1, dt * 1.6); } // who flies stays beside you in the air
       live(nav, o, dt, me); nav.move(b, dt, me); if (b.landed) w.fx?.burst('puff', b.x, b.y + 0.05, b.z, { n: 3, scale: 0.5 });
       // close to the camera it becomes thin, so it never hides anything
-      if (e) { const l = Math.hypot(b.x - e[12], b.y + b.h * 0.5 - e[13], b.z - e[14]); o.shy += (clamp((2.1 + b.r - l) / 0.9) - o.shy) * Math.min(1, dt * 8); if (o.shy < 0.01) o.shy = 0; }
+      if (e) { const l = Math.hypot(b.x - e[12], b.y + b.h * 0.5 - e[13], b.z - e[14]); const q = tight ? Math.hypot(me.x - e[12], me.z - e[14]) || 1 : 1, u = tight ? ((b.x - e[12]) * (me.x - e[12]) + (b.z - e[14]) * (me.z - e[14])) / q : 0, off = tight && u > 0 && u < q - 0.2 ? Math.abs((b.x - e[12]) * (me.z - e[14]) - (b.z - e[14]) * (me.x - e[12])) / q : 9; o.shy += (Math.max(clamp(((tight ? 1 : 2.1) + b.r - l) / 0.9), clamp((b.r + 0.6 - off) / 0.4) * 0.8) - o.shy) * Math.min(1, dt * 8); if (o.shy < 0.01) o.shy = 0; }
       show(o, dt); if (p) { o.px = p.x; o.py = p.y; o.pz = p.z; }
     }
     for (let i = gone.length - 1; i >= 0; i--) { const o = gone[i]; o.B.glow?.(1 - o.fade); show(o, dt); if (o.fade <= 0) { free(o); gone.splice(i, 1); } }
@@ -198,7 +198,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
       quiet = nav.quiet = !!on; if (on) return; still = 0;
       for (const o of pack) { o.shh = 0; if (!o.taken) continue; const p = o.B.root.position; o.taken = false; o.b.off = false; const yaw = o.B.root.rotation?.y ?? o.b.yaw; nav.put(o.b, p.x, p.y, p.z, yaw); o.shown = -1; o.fade = o.want = 1; o.pose = ''; o.mood = ''; feel(o, 'happy'); o.px = p.x; o.py = p.y; o.pz = p.z; } // back on its own feet
     },
-    at(id) { const o = pack.find(q => q.id === id); return o?.B || null; }, has: id => pack.some(o => o.id === id), get list() { return pack; }, nav,
+    at(id) { const o = pack.find(q => q.id === id); return o?.B || null; }, has: id => pack.some(o => o.id === id), get list() { return pack; }, nav, set tight(v) { tight = v; }, // tight: you are indoors
     dispose() { for (const o of pack) free(o); for (const o of gone) free(o); pack.length = gone.length = 0; charm.dispose(); },
   };
 }

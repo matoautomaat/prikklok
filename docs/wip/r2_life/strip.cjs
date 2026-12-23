@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
 (async () => {
   const [, , query, jobs, ...args] = process.argv, b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
-  const p = await b.newPage({ viewport: { width: 700, height: 500 }, deviceScaleFactor: 1 }); p.on('console', m => { const s = m.text(); if (!/GL Driver|KHR_par|GPU stall/.test(s)) console.log('[page]', m.type(), s.slice(0, 400)); }); p.on('pageerror', e => console.log('[error]', e.stack.slice(0, 700)));
+  const p = await b.newPage({ viewport: { width: 700, height: 500 }, deviceScaleFactor: 1 }); p.on('console', m => { const s = m.text(); if (!/GL Driver|KHR_par|GPU stall/.test(s)) console.log('[page]', m.type(), s.slice(0, 400)); }); p.on('pageerror', e => console.log('[error]', String(e.stack || e.message || e).slice(0, 900), e.name));
   await p.route('**/__stage*', r => r.fulfill({ contentType: 'text/html', body: '<!doctype html><style>body{margin:0;background:#000}canvas{display:block}</style><script type="module" src="/__s.js"></script>' }));
   await p.route('**/__s.js', r => r.fulfill({ contentType: 'text/javascript', body: fs.readFileSync(path.join(__dirname, 'stage.js')) }));
   await p.exposeFunction('save', (n, d) => fs.writeFileSync(path.join(__dirname, 'shots', n + '.jpg'), Buffer.from(d.split(',')[1], 'base64')));
