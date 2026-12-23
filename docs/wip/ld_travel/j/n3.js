@@ -1,0 +1,1 @@
+await bot(); await ev(() => VT.run(1.5)); log('stands', await ev(() => H.state())); await go('castle', 'n3'); await ev(() => __sky.p.ground); const a = await ev(() => BOT.at()); await ev(() => VT.run(1)); log('saved', await ev(() => JSON.parse(localStorage.getItem('sky.save.me')).at), a);

@@ -1,0 +1,2 @@
+log(await ev(async()=>{const t0=VT.R.now();let n=0;while(VT.R.now()-t0<70000){await VT.run(1);await new Promise(r=>VT.R.st(r,150));const g=window.__sky;n++;if(g&&g.state==='play'&&!g.scene&&!g.parts?.travel?.busy&&g.C?.areas?.[0]?.key!=='fair')break;}const g=window.__sky;return [n,g?.state,g?.C?.areas?.[0]?.key,!!g?.scene,g?.parts?.travel?.busy,((VT.R.now()-t0)/1000)|0,VT.errs.splice(0)];}));
+await shot('f1');
