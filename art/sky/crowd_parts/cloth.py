@@ -30,9 +30,15 @@ def w_arm(s, side):
 def w_leg(side):
     def f(V): y = V[:, 1]; h = step(.77, .88, y); k = step(.515, .400, y); a = step(.105, .055, y); return {'hips': h, 'th' + side: (1 - h) * (1 - k), 'sh' + side: k * (1 - a), 'ft' + side: k * a}
     return f
-def w_skirt(s, wide=.075):
-    """over both legs: what hangs below the knee goes with the shins, so a long skirt falls over the knees of who sits"""
-    def f(V): y = V[:, 1]; h = step(.755, .905, y); k = step(.52, .40, y); l = step(-wide, wide, V[:, 0]); return dict(hips=h, thl=(1 - h) * (1 - k) * l, thr=(1 - h) * (1 - k) * (1 - l), shl=(1 - h) * k * l, shr=(1 - h) * k * (1 - l))
+def w_skirt(s, wide=.075, hem=.30):
+    """over both legs. Who sits: the cloth in front lies down on the thighs (and does not stand off like a bell), what hangs below the knee goes with
+    the shins; hem above .48: the cloth behind lies on the seat"""
+    H, K = s.at['thl'][1], s.at['shl'][1]
+    def f(V):
+        y, z = V[:, 1], V[:, 2]; h = step(.755, .905, y); k = step(.52, .40, y); l = step(-wide, wide, V[:, 0]); d = np.maximum(H - y, 0); fr = step(-.09, .08, z)
+        w = np.clip((.068 + d) / (np.maximum(z, .02) + d + 1e-6), .45, 1); t = (1 - h) * (1 - k) * (1 - fr * (1 - w)); u = (1 - h) * k; g = 1 - t - u
+        if hem > .48: b = np.clip((d - .07) / (H - K), 0, .6) * (1 - h); u = u * fr + b * (1 - fr); t = t * fr; g = 1 - t - u
+        return dict(hips=g, thl=t * l, thr=t * (1 - l), shl=u * l, shr=u * (1 - l))
     return f
 
 # ------------------------------------------------------------------ hands
@@ -76,6 +82,9 @@ def shoes(s, kind, rect, k=1.):
 
 # ------------------------------------------------------------------ pieces
 def dense(lo, a, b): return b if lo else a
+def both(s, near, k=1):
+    """the last k pieces are seen from the inside too, where near(points) says so"""
+    for i in range(1, k + 1): f = s.F[-i]; V = s.V[-i]; g = f - f.min(); m = near(V[g].mean(1)); s.F[-i] = np.r_[f, f[m][:, ::-1]]
 def torso(s, rect, prof, y0, y1=1.200, gap=None, n=None, ys=None, off=0., W=None, lip=(.012, .010), half=False, tilt=None, wave=None, under=None):
     s.torso = prof if off == 0 else (lambda y: (lambda q: np.concatenate([q[..., :3] + off, q[..., 3:]], -1))(prof(y))); n = n or dense(s.lo, 14, 8); base = [1.200, 1.176, 1.145, 1.095, 1.03, .955, .875] if not s.lo else [1.200, 1.165, 1.10, .985, .87]
     ys = np.array(ys if ys is not None else [y0] + [y for y in base[::-1] if y0 + .022 < y < y1 - .008] + [y1]); return s.wrap(ys, prof, rect, n, W or w_body(s), off, gap, half, lip=lip if not s.lo else (0, 0), tilt=tilt, wave=wave, under=under)
@@ -112,7 +121,7 @@ def pelvis(s, rect, prof, y1=.985, y0=.772, off=.004, n=None):
     ys = [y0, .796, .855, .92, y1] if not s.lo else [y0, .81, .90, y1]; s.wrap(ys, T, rect, n, W, off, half=True, lip=(0, .008) if not s.lo else (0, 0)); a = np.linspace(-math.pi, math.pi, n + 1); w, f, b, cz = T(y0); x, z = oval(a, w + off, f + off, b + off); G = np.stack([np.stack([x, np.full(n + 1, y0), z], -1), np.tile(A(0, y0 - .004, 0), (n + 1, 1))]); s.grid(G, np.tile(A(rect[0] + rect[2] / 2, rect[1] + rect[3] - 1), (2, n + 1, 1)), W, out=A(0, 1, 0))
 def skirt(s, rect, T, n=None, half=True, wave=None, wide=.075, lip=.010, W=None, gap=None):
     """T: rows (y, half width, front, back, middle z) from the hem up"""
-    P = curve([q if len(q) > 4 else (*q, 0) for q in T]); ys = sorted(q[0] for q in T); ys = np.array(ys) if not s.lo else np.array([ys[0]] + ys[2:-1:2] + [ys[-1]]); return s.wrap(ys, P, rect, n or dense(s.lo, 18, 9), W or w_skirt(s, wide), 0, gap, half, 2.1, lip=(lip, 0) if not s.lo else (0, 0), wave=wave)
+    P = curve([q if len(q) > 4 else (*q, 0) for q in T]); ys = sorted(q[0] for q in T); ys = np.array(ys) if not s.lo else np.array([ys[0]] + ys[2:-1:2] + [ys[-1]]); r = s.wrap(ys, P, rect, n or dense(s.lo, 18, 9), W or w_skirt(s, wide, ys[0]), 0, gap, half, 2.1, lip=(lip, 0) if not s.lo else (0, 0), wave=wave); s.lo or both(s, lambda V: V[:, 1] < ys[0] + (.13 if ys[0] > .48 else .06)); return r
 def collar(s, rect, r=.054, h=.024, wide=.030, gap=.20, point=.034, y=1.197, n=None):
     """a shirt collar that is folded over: up along the neck, and down on the shoulders with two points in front"""
     n = n or dense(s.lo, 12, 8); a = np.r_[np.linspace(gap, math.pi, n // 2 + 1), np.linspace(-math.pi, -gap, n // 2 + 1)[1:]]; c = np.clip(np.cos(a), 0, 1) ** 2; k = np.exp(-((np.abs(a) - gap) / .36) ** 2); x0, y_, w_, h_ = rect; G = []

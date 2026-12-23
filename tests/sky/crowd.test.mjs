@@ -42,5 +42,9 @@ test('six minutes of life in the restaurant', async () => {
     for (const P of all) { if (P.on === false) continue; assert.ok([P.x, P.y, P.z, P.yaw, ...P.c].every(Number.isFinite), P.r.id + ': numbers'); const w = still.get(P); if (!P.walks || !w || Math.hypot(w[0] - P.x, w[1] - P.z) > 0.1) still.set(P, [P.x, P.z, f]); else if (f - w[2] > longest) { longest = f - w[2]; who = P.r.id; } }
     for (let i = 0; i < all.length; i++) for (let j = i + 1; j < all.length; j++) { const a = all[i], b = all[j]; if (a.on && b.on && !a.at && !b.at && !a.hidden && !b.hidden && Math.abs(a.y - b.y) < 1 && Math.hypot(a.x - b.x, a.z - b.z) < 0.24) through++; }
   }
+  // and you, in the way: they go round you and do not wait long
+  const ca = Math.cos(A.yaw), sa = Math.sin(A.yaw), X = -11.3, Z = 0.3; Object.assign(me, { x: A.x + X * ca + Z * sa, y: A.y + plan.FLOOR, z: A.z - X * sa + Z * ca }); still.clear(); let min = 9, wait = 0;
+  for (let f = 0; f < 2 * 3600; f++) { C.update(1 / 60, me, cam, 0); if (f < 120) continue; for (const P of all) { if (!P.on || P.at || P.hidden) continue; min = Math.min(min, Math.hypot(P.x - X, P.z - Z)); const w = still.get(P); if (!P.walks || !w || Math.hypot(w[0] - P.x, w[1] - P.z) > 0.12) still.set(P, [P.x, P.z, f]); else wait = Math.max(wait, f - w[2]); } }
+  assert.ok(min > 0.34, 'nobody walks through you: ' + min.toFixed(2)); assert.ok(wait < 12 * 60, 'nobody waits for you for long: ' + (wait / 60).toFixed(1));
   assert.ok(longest < 12 * 60, `${who} stands still for ${(longest / 60).toFixed(0)} s while walking`); assert.ok(through < 12, 'through each other: ' + through); assert.ok(gone && back, 'the first party pays, leaves and comes back'); C.dispose();
 });

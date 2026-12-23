@@ -61,7 +61,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
 
   // ---------------------------------------------------------------- things to do, one after the other. A step says true when it is done
   const run = (P, dt) => { let n = 0; while (P.todo.length && n++ < 4) { if (!P.todo[0](dt)) return true; P.todo.shift(); dt = 0.001; } return P.todo.length > 0; };
-  const calm = P => { P.goals(); P.quick = P.calm = 1; P.arc = 0; const g = P.g; if (P.at) { sit(P); } else g[G.lean] = P.r.old ? 0.07 : 0.015; };
+  const calm = P => { P.goals(); P.quick = P.calm = 1; P.arc = 0; const g = P.g; g[G.brow] = 0.5; if (P.at) { sit(P); } else g[G.lean] = P.r.old ? 0.07 : 0.015; };
   const carry = P => P.has.has('tray');
   const laden = P => P.things.dish?.at?.[0] === 'on' || P.things.plate?.at?.[0] === 'on', TRAY = [0.149, 1.046, 0.362]; // TRAY: where a plate stands on the tray, in his own metres
   function arms(P) { if (carry(P) && (P.load || laden(P))) P.hand('L', 0.17, 1.02, 0.29, 'tray'); else if (P.things.dish?.at === 'R') P.hand('R', 0.10, 1.03, 0.31, 'tray'); if (P.has.has('menu')) P.hand('L', 0.06, 1.0, 0.20, 'palm'); } // standing and walking: they hang by themselves
