@@ -366,7 +366,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       }
       if (!p.ground && p.vy <= 1 && q.top - p.y < 0.34 && !s.crush && !s.push && !s.climb && s.name !== 'high' && p.vx * q.nx + p.vz * q.nz < -0.5) { p.y = q.top; p.vy = 0; continue; } // you just missed the edge: we do not count that
       const nx = q.nx, nz = q.nz, out = q.inside ? P.R - q.pen : P.R - q.d, t = q.top;
-      if (C.roam && q.inside && out > 0.5 && !s.move && !s.push && !s.crush && oy + H <= bottom + 0.02) { p.x = ox; p.y = oy; p.z = oz; p.vx = p.vz = 0; continue; } // uphill under something that hangs over the slope: you stop there, you are not thrown out from under it
+      if (C.roam && q.inside && out > 0.5 && !s.move && !s.push && !s.crush && (oy + H <= bottom + 0.02 || s.kind === 'land' && s.sd(ox, oz) < 0 && oy >= s.top(ox, oz) - 0.16)) { p.x = ox; p.y = oy; p.z = oz; p.vx = p.vz = 0; continue; } // uphill under something that hangs over the slope: you stop there, you are not thrown out from under it, nor out of the slope beside it
       if (q.inside && s.crush) { p.x += nx * Math.min(out, 0.3); p.z += nz * Math.min(out, 0.3); } else { p.x += nx * out; p.z += nz * out; }
       const into = p.vx * nx + p.vz * nz;
       if (into < 0 && p.mantle <= 0) { p.vx -= nx * into; p.vz -= nz * into; }
