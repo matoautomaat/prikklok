@@ -38,7 +38,7 @@ def oval(a, w, f, b, p=2.3):
 class Body:
     def __init__(s, who, lo=False, sh=.132, arm=1., hip=.078, Z=2):
         s.id, s.lo, s.info = who, lo, WHO[who]; s.B = bones(sh, arm, hip); s.at = {n: q for n, _, q in s.B}; s.arm = arm; s.V, s.F, s.U, s.W, s.M, s.G, s.n = [], [], [], [], [], [], 0
-        s.Z = Z; s.c = np.ones((256 * Z, 384 * Z, 3)) * .5; s.rng = np.random.default_rng(int(who[1:]) + (100 if who[0] == 's' else 0)); s.torso = None; s.extra = {}; s.H = np.zeros((256 * Z, 384 * Z)); s.edges = {} # H: how high the folds lie, in dots of the cell
+        s.Z = Z; s.c = np.ones((256 * Z, 384 * Z, 3)) * .5; s.rng = np.random.default_rng(int(who[1:]) + (100 if who[0] == 's' else 0)); s.torso = None; s.extra = {}; s.calm = 0; s.H = np.zeros((256 * Z, 384 * Z)); s.edges = {} # H: how high the folds lie, in dots of the cell
     # ---------------------------------------------------------------- shapes
     def add(s, V, F, uv, W, made='cloth', group=None):
         """uv: in dots of the cell (384 x 256). W: function of the points, or the name of a bone"""
@@ -191,6 +191,6 @@ class Body:
         np.add.at(a, key, h); np.add.at(b, key, 1); return unit(n)[key] * (a / b)[key][:, None]
     def done(s, extra=()):
         """-> arrays V F U(0..1 in the cell) W M G, and the rest places of the bones. extra: the head, in the pose of rig.py"""
-        h = s.info['head']; ky = (1.56 - .335 * h) / 1.225; K = A(1, ky, 1); V, F, U, W, M, G = [np.concatenate(q) for q in (s.V, s.F, s.U, s.W, s.M, s.G)]; V = V + s.swell(V, F, U, M) if not s.lo and s.H.max() > .3 else V; V = V * K; rest = np.array([q for _, _, q in s.B]) * K; hb = HEADB * K
+        h = s.info['head']; ky = (1.56 - .335 * h) / 1.225; K = A(1, ky, 1); V, F, U, W, M, G = [np.concatenate(q) for q in (s.V, s.F, s.U, s.W, s.M, s.G)]; D_ = s.swell(V, F, U, M) if not s.lo and s.H.max() > .3 else V * 0; D_[:s.calm] = 0; V = V + D_; V = V * K; rest = np.array([q for _, _, q in s.B]) * K; hb = HEADB * K
         for i in (16, 17, 18, 19, 20, 23): rest[i] = hb + (s.B[i][2] - HEADB) * h
         return dict(V=V, F=F, U=U / A(384, 256), W=W / np.maximum(W.sum(1, keepdims=True), 1e-9), M=M, G=G, rest=rest, eye=hb + (A(0, EYE, .1) - HEADB) * h, mouth=hb + (A(0, MOUTH, .1) - HEADB) * h, h=h, ky=ky)

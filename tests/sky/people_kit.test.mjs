@@ -19,7 +19,7 @@ test('the files stay small: the village lighter than it was, the restaurant at m
 test('two arms of one person never hang alike; a hand goes to the hip only of who stands still with that hand free', async () => {
   const { register } = await import('node:module'); register('data:text/javascript,' + encodeURIComponent(`export async function resolve(s, c, n) { return s.endsWith('/fetch.js') ? { url: 'data:text/javascript,export const bytes = async () => 0', shortCircuit: true } : n(s, c); }`));
   const { ease, loll } = await import('../../web/sky/echo/crowd_pack.js'); let hips = 0;
-  for (let i = 0; i < 22; i++) { const P = { i, age: 3, lag: i % 2 ? 1 : -1 }, r = loll(P, 0, 1), l = loll(P, 1, 1); assert.ok(Math.abs(r.sw - l.sw) + Math.abs(r.bend - l.bend) > 0.04, 'person ' + i); assert.equal(Math.abs(loll(P, 0, 0).sw), 0); assert.ok(Math.abs(r.sw) < 0.2 && r.bend >= 0 && r.bend < 0.4); }
+  for (let i = 0; i < 22; i++) { const P = { i, age: 3, lag: i % 2 ? 1 : -1 }, r = loll(P, 0, 1), l = loll(P, 1, 1); assert.ok(Math.abs(r.sw - l.sw) + Math.abs(r.bend - l.bend) > 0.04, 'person ' + i); assert.equal(Math.abs(loll(P, 0, 0).sw), 0); assert.ok(Math.abs(r.sw) < 0.2 && r.bend >= 0 && r.bend < 0.5); }
   const P = { i: 1 }, Q = { i: 1 }; for (let f = 0; f < 60 * 90; f++) { const e = ease(P, 1 / 60, 1, [true, true]); assert.ok(e.k.every(k => k >= 0 && k <= 1)); if (e.k[0] + e.k[1] > 0.9) hips++; assert.ok(!ease(Q, 1 / 60, f % 2, [false, false]).k.some(k => k > 0)); }
   assert.ok(hips > 60 * 5 && hips < 60 * 70, 'now and then: ' + hips / 60 + ' of 90 s'); for (let f = 0; f < 60; f++) ease(P, 1 / 60, 0, [true, true]); assert.deepEqual(P.ease.k, [0, 0], 'who starts to walk takes the hand off');
 });

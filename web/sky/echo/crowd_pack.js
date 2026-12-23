@@ -39,4 +39,4 @@ export function ease(P, dt, idle, free) { // P.hip[a] 0..1: the hand is on the h
   for (let a = 0; a < 2; a++) { const to = e.side === a && idle > 0.9 && free[a] ? 1 : 0, was = e.k[a]; e.k[a] = was + Math.max(-dt * 2.6, Math.min(dt * 1.5, to - was)); }
   return e;
 }
-export const loll = (P, a, idle) => { const m = a ? 1 : -1, w = Math.max(-1, Math.min(1, -(P.lag || 0) * m)), own = Math.sin(P.i * 2.3 + a * 1.9); return { sw: idle * (0.07 * w + 0.05 * own + 0.012 * Math.sin((P.age || 0) * 0.7 + a * 2 + P.i)), bend: idle * (0.10 + 0.16 * Math.max(0, w) + 0.08 * own), out: idle * (0.015 * own - 0.02 * w) }; };
+export const loll = (P, a, idle) => { const m = a ? 1 : -1, w = Math.max(-1, Math.min(1, -(P.lag || 0) * m)), own = Math.sin(P.i * 2.3 + a * 1.9), one = ((P.i >> 1 & 1) === a ? 1 : -1) * (1 - Math.abs(w)); return { sw: idle * (0.06 * w + 0.03 * own + 0.05 * one + 0.012 * Math.sin((P.age || 0) * 0.7 + a * 2 + P.i)), bend: idle * (0.14 + 0.09 * w + 0.03 * own + 0.07 * one), out: idle * (0.02 * own - 0.03 * w) }; }; // w: 1 = the side of the resting leg; one: standing on both, one arm is still a little more bent

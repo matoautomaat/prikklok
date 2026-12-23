@@ -86,6 +86,7 @@ def both(s, near, k=1):
     """the last k pieces are seen from the inside too, where near(points) says so"""
     for i in range(1, k + 1): f = s.F[-i]; V = s.V[-i]; g = f - f.min(); m = near(V[g].mean(1)); s.F[-i] = np.r_[f, f[m][:, ::-1]]
 def torso(s, rect, prof, y0, y1=1.200, gap=None, n=None, ys=None, off=0., W=None, lip=(.012, .010), half=False, tilt=None, wave=None, under=None):
+    if under is not None: s.calm = s.n # what lies under this piece does not come through it with its folds
     s.torso = prof if off == 0 else (lambda y: (lambda q: np.concatenate([q[..., :3] + off, q[..., 3:]], -1))(prof(y))); n = n or dense(s.lo, 18, 7); base = [1.200, 1.178, 1.150, 1.110, 1.065, 1.02, .975, .93, .885, .835] if not s.lo else [1.200, 1.165, 1.10, .985, .87]
     ys = np.array(ys if ys is not None else [y0] + [y for y in base[::-1] if y0 + .022 < y < y1 - .008] + [y1]); return s.wrap(ys, prof, rect, n, W or w_body(s), off, gap, half, lip=lip if not s.lo else (0, 0), tilt=tilt, wave=wave, under=under)
 def front(s, rect, prof, y0, y1, wide, off, W=None, n=None, dip=.0, lift=0.):
