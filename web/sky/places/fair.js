@@ -74,9 +74,9 @@ export function makeCourse({ level = 2 } = {}) {
 
 // the words of the fair: [Dutch, Chinese]
 export const TEXTS = {
-  'area.fair': ['De kermis', '游乐园'], 'fair.in': ['Instappen', '上车'], 'fair.out': ['Uitstappen', '下来'], 'fair.sit': ['Meedoen', '坐上去'], 'fair.view': ['Kijken', '换视角'], 'fair.play': ['Spelen', '来玩'], 'fair.eat': ['Proeven', '尝一口'], 'fair.stop': ['Stoppen', '不玩了'], 'fair.again': ['Nog een keer', '再来一次'],
+  'area.fair': ['De kermis', '游乐园'], 'fair.in': ['Instappen', '坐上去'], 'fair.out': ['Uitstappen', '下来'], 'fair.sit': ['Meedoen', '坐上去'], 'fair.view': ['Kijken', '换视角'], 'fair.play': ['Spelen', '来玩'], 'fair.eat': ['Proeven', '尝一口'], 'fair.stop': ['Stoppen', '不玩了'], 'fair.again': ['Nog een keer', '再来一次'],
   'fair.wheel': ['Reuzenrad', '摩天轮'], 'fair.coaster': ['Achtbaan', '过山车'], 'fair.calm': ['Rustig', '慢速'], 'fair.fast': ['Snel', '快速'], 'fair.carousel': ['Draaimolen', '旋转木马'], 'fair.swing': ['Zweefmolen', '飞椅'], 'fair.boats': ['Botsbootjes', '碰碰船'], 'fair.ghost': ['Spooktrein', '幽灵小火车'], 'fair.tower': ['Vrije val', '跳楼机'],
-  'fair.rings': ['Ringen gooien', '套圈'], 'fair.lanterns': ['Lampionnen', '点灯笼'], 'fair.fish': ['Papieren vissen', '钓纸鱼'], 'fair.noodles': ['Noedels', '面条'], 'fair.buns': ['Dumplings', '饺子'], 'fair.gifts': ['Hoedjes en ballonnen', '帽子和气球'],
+  'fair.rings': ['Ringen gooien', '套圈'], 'fair.lanterns': ['Lampionnen', '点灯笼'], 'fair.fish': ['Papieren vissen', '捞纸鱼'], 'fair.noodles': ['Noedels', '面条'], 'fair.buns': ['Baozi', '包子'], 'fair.gifts': ['Hoedjes en ballonnen', '帽子和气球'],
   'fair.boo': ['Boe!', '哇!'], 'fair.comes': ['Hij komt eraan', '马上就来'], 'fair.won': ['Voor jou!', '送给你!'], 'fair.nice': ['Mooi!', '漂亮!'], 'fair.yum': ['Lekker!', '真好吃!'], 'fair.look': ['Kijk rond met je duim', '用拇指环顾四周'], 'fair.steer': ['Sturen met je duim', '用拇指控制方向'],
   'fair.t.rings': ['Tik als de ring boven een flesje hangt', '圆环对准瓶子时点一下'], 'fair.t.lanterns': ['Tik als het vlammetje een lampion raakt', '火苗碰到灯笼时点一下'], 'fair.t.fish': ['Tik als een vis bij je net is', '鱼靠近网时点一下'], 'fair.t.eat': ['Tik om te eten', '点一下吃一口'],
   'fair.t.gifts': ['Tik voor iets anders', '点一下换一个'], 'fair.try': ['Passen', '试一试'], 'fair.s.play': ['Kom je spelen?', '来玩吗?'], 'fair.s.eat': ['Vers gemaakt!', '刚做好的!'],

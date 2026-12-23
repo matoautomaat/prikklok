@@ -168,7 +168,7 @@ export function makeCourse({ level = 2 } = {}) {
     // who it is and with whom: echo/rules/guards.js. ring: the middle of the round and the direction you look in, so the eye stays in the room. once: he guards a door
     { id: 'cs_hall', x: 0, y: F0, z: -28.6, yaw: 0, name: ['Ridder Bram', '骑士布拉姆'], once: true, ring: { x: 0.6, y: F0, z: -30.9, a: -PI / 2 } },
     { id: 'cs_throne', x: -6.6, y: F1, z: -31, yaw: PI / 2, name: ['Ridder Roos', '骑士萝丝'], once: true, ring: { x: -2.2, y: F1, z: -31, a: -PI / 2 } },
-    { id: 'cs_dragon', x: 0, y: F2, z: -34.5, yaw: 0, name: ['De draak', '巨龙'], once: true, ring: { x: 0, y: F2, z: -28.6, a: PI } },
+    { id: 'cs_dragon', x: 0, y: F2, z: -34.5, yaw: 0, name: ['De draak', '巨龙'], once: true, ring: { x: 0, y: F2, z: -28.6, a: PI - 0.3 } },
   ];
   for (const [k, x, y, z] of [['x', -13.8, F0, -43.5], ['d', -8.6, F0, -36], ['c', 13, F0, -35], ['s', -5, F1, -18.6], ['x', 3.4, F1, -41], ['c', 11.4, F2, -43.4], ['d', -12.6, F2, -44], ['x', 22, top(22, -48), -48], ['s', -26, top(-26, -44), -44]]) find(k, x, y, z);
 

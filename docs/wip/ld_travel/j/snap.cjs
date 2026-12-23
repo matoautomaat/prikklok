@@ -1,0 +1,4 @@
+// node snap.cjs <browser> <expression that gives the old object's class path...> : who holds the old worlds? Path from the roots to every Scene that is not the live one
+const { chromium } = require('playwright'), fs = require('fs');
+(async () => { const br = await chromium.connectOverCDP('http://127.0.0.1:960' + process.argv[2]), p = br.contexts()[0].pages()[0], c = await br.contexts()[0].newCDPSession(p); const parts = []; c.on('HeapProfiler.addHeapSnapshotChunk', e => parts.push(e.chunk));
+ console.log(await p.evaluate(() => { gc(); window.LIVE_SCENE = window.__sky?.w?.scene; return window.OLDS ? OLDS.map(o => o.k + ':' + !!o.s.deref()).join(' ') : 'none'; })); await c.send('HeapProfiler.enable'); await c.send('HeapProfiler.collectGarbage'); await c.send('HeapProfiler.takeHeapSnapshot', { reportProgress: false }); fs.writeFileSync('heap.json', parts.join('')); console.log('MB', (parts.reduce((a, s) => a + s.length, 0) / 1e6) | 0); process.exit(0); })();

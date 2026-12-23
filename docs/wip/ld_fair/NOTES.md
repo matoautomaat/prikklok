@@ -46,3 +46,8 @@ Still open: buns counter 254k triangles and gifts 214k (limit 200k); the last to
 
 ## 11:08 third maker went on (joined version)
 Folder $S/ld_fair2 (harness of the checker copied: own server 8463, browser 9531; `bash run.sh 1 x.js`; pids in server.pid / browser.pid). Plan: play swing, tower, fast, six stalls (tapping and leaving early), numbers per spot, hour 0.4/0.9, Chinese, sound error.
+
+## 11:45
+PLAYED in the real game (hands on the buttons, 390x844): swing, tower, fast, rings, lanterns, fish, noodles, buns, gifts: each once with tapping to the prize, once leaving early; after each walking, camera and buttons fine, no errors.
+Repaired: finds.js crashed (C.pads), names of cats/chests, village people of the home island walked in every land (main.js skips them when C.live), rings/flame/fish fell outside the picture upright (`tall` in fair_stalls.js), no icon at the rings (icons.js `ring`), dumpling over her eyes, grey food (FOOD in fair_scene.js), balloon out of the picture.
+Numbers: buns 250k -> 208k/100 calls (hush 1.2 at a stall = no finest grass). Next: numbers per spot, hour 0.9, roof of the tower, Chinese, sound error, tests.
