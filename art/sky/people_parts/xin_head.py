@@ -10,9 +10,22 @@ back=lambda V: (np.asarray(V,'f8')-AT)/S+FROM
 up=lambda x,a,b: ramp(x,a,b)
 def fluff(V):
     """raw places in, raw places out: a round head of hair as on the sheet, fuller at the sides, behind and on top; the tips on his forehead, before his ears and in his neck stay where they are"""
-    V=np.asarray(V,'f8').copy(); x,y,z=V.T.copy(); V[:,0]=x*(1+.07*up(y,.918,.940)+.13*up(y,.940,.978)); 
+    V=np.asarray(V,'f8').copy(); x,y,z=V.T.copy(); V[:,0]=x*(1+.045*up(y,.918,.940)+.105*up(y,.940,.978)); 
     V[:,2]=np.where(z<-.041,-.041+(z+.041)*(1+.13*up(y,.900,.935)+.17*up(y,.945,.977)),-.041+(z+.041)*(1+.05*up(y,.935,.965)))
     t=np.clip((y-.948)/(.9905-.948),0,1.3); V[:,1]=y+t*t*(3-2*np.minimum(t,1))*(.014+.010*np.exp(-((z+.050)/.055)**2)); return V.astype('f4')
+def flow(V,N):
+    """which way his hair runs at a place: away from the parting, over the top, down; the tips in front turn back to his face"""
+    x,y,z=V.T; g=np.tanh(x/.006); f=np.stack([g*(1.05-1.5*up(-y,-1.475,-1.425)*up(z,.02,.07)),-np.full(len(V),1.)*(.35+.65*up(np.abs(x),.004,.035)),.30*up(z,-.02,.05)*up(y,1.47,1.53)-.35*up(-z,.02,.07)*up(y,1.48,1.54)],1); f-=(f*N).sum(1)[:,None]*N; return f/np.maximum(np.linalg.norm(f,axis=1,keepdims=True),1e-6)
+def along(V,F,X,it,fl,p=6):
+    """blur X over the shape, but only the way the hair runs"""
+    from scipy import sparse
+    E=edges(F); d=V[E[:,1]]-V[E[:,0]]; d/=np.maximum(np.linalg.norm(d,axis=1,keepdims=True),1e-9); m=fl[E[:,0]]+fl[E[:,1]]*np.sign((fl[E[:,0]]*fl[E[:,1]]).sum(1))[:,None]; m/=np.maximum(np.linalg.norm(m,axis=1,keepdims=True),1e-6); w=np.abs((d*m).sum(1))**p+1e-4; n=len(V)
+    A=sparse.coo_matrix((np.r_[w,w],(np.r_[E[:,0],E[:,1]],np.r_[E[:,1],E[:,0]])),shape=(n,n)).tocsr(); A=sparse.diags(1/np.maximum(np.asarray(A.sum(1)).ravel(),1e-9))@A; X=np.asarray(X,'f8')
+    for _ in range(it): X=X*.4+(A@X)*.6
+    return X
+def comb(V,F):
+    """the small dents across the locks go, the locks themselves stay; the tips keep their place"""
+    N=normals(blur(edges(F),V,30,.5),F); W=along(V,F,V,60,flow(V,N)); W=along(W.astype('f4'),F,W,40,flow(W,N)); k=up(V[:,1],1.425,1.455)*.9; k=blur(edges(F),k.astype('f4'),20,.5); return (V+(W-V)*k[:,None]).astype('f4')
 def smooth_back(V,F,it=260):
     """the raw shape has steps on the back of the head where its maker saw nothing: they flow away, the locks at the sides stay"""
     E=edges(F); x,y,z=V.T; k=up(-z,.062,.080)*up(y,.876,.888)*up(-np.abs(x),-.046,-.034); k=blur(E,k.astype('f4'),30,.5); W=blur(E,V,it,.6); return (V+(W-V)*k[:,None]).astype('f4')
@@ -23,7 +36,7 @@ def parts():
     lab_=np.where(h>.5,1,0); a=lab_[G].sum(1)>=2; out={}
     def cut(m,k):
         f=G[m]; g=comps(f,len(V)); n=np.bincount(g[f[:,0]],minlength=len(V)); f=f[n[g[f[:,0]]]>k]; j,i=np.unique(f,return_inverse=True); return j,i.reshape(-1,3).astype('i4')
-    j,f=cut(a,400); H=V[j]; H0=H; H=smooth_back(H,f); c=H[f].mean(1); m=~((c[:,1]>.991)); f=f[m]; f=f[np.isin(f[:,0],np.unique(f))]; g=comps(f,len(H)); n=np.bincount(g[f[:,0]],minlength=len(H)); f=f[n[g[f[:,0]]]>400]; i,f=np.unique(f,return_inverse=True); out['hair']=(H0[i],place(fluff(H[i])),f.reshape(-1,3).astype('i4'))      # the loose hair above his crown goes
+    j,f=cut(a,400); H=V[j]; H0=H; H=smooth_back(H,f); c=H[f].mean(1); m=~((c[:,1]>.991)); f=f[m]; f=f[np.isin(f[:,0],np.unique(f))]; g=comps(f,len(H)); n=np.bincount(g[f[:,0]],minlength=len(H)); f=f[n[g[f[:,0]]]>400]; i,f=np.unique(f,return_inverse=True); f=f.reshape(-1,3).astype('i4'); out['hair']=(H0[i],comb(place(fluff(H[i])).astype('f4'),f),f)      # the loose hair above his crown goes
     j,f=cut(~a&(V[G].mean(1)[:,1]>.849),200); out['skin']=(V[j],place(V[j]),f)
     c=V[G].mean(1); m=~a&(np.abs(c[:,0])>.0375)&(c[:,2]<-.026)&(c[:,2]>-.060)&(c[:,1]>.888)&(c[:,1]<.930); j,f=cut(m,200); out['ear']=(V[j],place(V[j]),f)
     print({k:len(v[2]) for k,v in out.items()}); np.savez('xin_headparts.npz',**{f'{k}_{s}':a for k,v in out.items() for s,a in zip('RVF',v)}); return out

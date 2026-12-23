@@ -334,7 +334,7 @@ with at(-15.62, F, 1.68): plump(room, (0, .20, 0), (.20, .22, .15), 'cream', (MA
 
 # ------------------------------------------------------------------ the dumpling table
 IX, IZ, IHX, IHZ = -19.6, -1.5, 1.30, .55
-slab(room, IX, IZ, IHX, IHZ, .16, TOP-.07, TOP, 'top', 'maple', (SATIN, .35), .018, 5, 1.2); rbox(room, (IX, F+.10, IZ), (IHX-.12, .025, IHZ-.10), .01, 'maple', (SATIN, .2), 'y'); rbox(room, (IX, TOP-.13, IZ), (IHX-.09, .055, IHZ-.08), .012, 'beam', (SATIN, .4), 'yY')
+slab(room, IX, IZ, IHX, IHZ, .16, TOP-.07, TOP, 'top', 'maple', (SATIN, .2), .018, 5, .82); rbox(room, (IX, F+.10, IZ), (IHX-.12, .025, IHZ-.10), .01, 'maple', (SATIN, .2), 'y'); rbox(room, (IX, TOP-.13, IZ), (IHX-.09, .055, IHZ-.08), .012, 'beam', (SATIN, .4), 'yY')
 for sx in (-1, 1):
     for sz in (-1, 1): lathe(room, [(.055, 0), (.06, .06), (.04, .12), (.055, .4), (.045, .66), (.065, TOP-F-.07)], 6, 'beam', (SATIN, .5), (IX+sx*(IHX-.17), F, IZ+sz*(IHZ-.15)))
 quad(room, (IX-IHX+.2, F+.12, IZ), (2*IHX-.4, 0, 0), (0, .66, 0), 'plank', (SATIN, .2), nu=3, nv=2, tint=1.15); quad(room, (IX+IHX-.2, F+.12, IZ), (-2*IHX+.4, 0, 0), (0, .66, 0), 'plank', (SATIN, .2), nu=3, nv=2, tint=1.15)

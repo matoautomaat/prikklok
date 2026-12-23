@@ -1,5 +1,5 @@
 import { make, THREE, plan } from './sim.mjs'; const MIN = +process.argv[2] || 4, C = await make(), A = plan.AT, cam = new THREE.PerspectiveCamera(170, 1, 0.1, 200); cam.position.set(A.x - 10, A.y + 9, A.z); cam.lookAt(A.x - 10, A.y, A.z + 0.01); cam.updateMatrixWorld();
-const all = [...new Set([...C.people, ...C.servers, ...C.cooks, ...C.bars])], me = { x: 99, y: 0, z: 99 }, M = C.bodies.mesh.skeleton.boneMatrices, dt = 1 / 60, nb = M.length / 16 / all.length, bad = {}, note = (k, s) => { (bad[k] ??= new Map()).set(s, (bad[k].get(s) || 0) + 1); };
+const all = [...new Set([...C.people, ...C.servers, ...C.cooks, ...C.bars])], me = { x: 99, y: 0, z: 99 }, M = C.bodies.mesh.skeleton.boneMatrices, dt = 1 / 60, nb = 36, bad = {}, note = (k, s) => { (bad[k] ??= new Map()).set(s, (bad[k].get(s) || 0) + 1); };
 const wp = (P, b) => { const o = (P.i * nb + b) * 16, r = P.rest[b]; return [0, 1, 2].map(i => M[o + 12 + i] + M[o + i] * r[0] + M[o + 4 + i] * r[1] + M[o + 8 + i] * r[2]); };
 const states = {}, slide = { n: 0, sum: 0, big: 0 }, last = new Map(), was = new Map(); let ms = 0, most = 0, nmax = 0;
 for (let f = 0; f < MIN * 3600; f++) {

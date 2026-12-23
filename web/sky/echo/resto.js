@@ -67,22 +67,23 @@ export function createResto(X) {
     if (!bodies.walls) { harden('walls', [...wallsOf(plan), ...roofsOf(plan)]); harden('house', STREET); harden('life', LIFE); }
     for (const q of PARTS) { if (closed || P[q[0]] || missing.has(q[0]) || wants > q[3]) continue; await bring(q); if (q[0] === 'inn' && !P.inn && !closed) { harden('inn', tablesOf(plan)); stand(plainIn(look, plan)); } }
   }
-  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.traverse(q => boxes.delete(q)); own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); soften('life'); w.lampsOf(); lights.length = 0; stand(null); missing.clear(); for (const n in faults) delete faults[n]; there = false; distant(true); shown = dim = false; k = 0; through.on = false; cam.walls = null; cam.indoors = w.veil = w.hush = 0; fade.clear(); folk.length = 0; w.nature.below = null; }
+  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.traverse(q => boxes.delete(q)); own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); soften('life'); w.lampsOf(); lights.length = 0; stand(null); missing.clear(); job = null; for (const n in faults) delete faults[n]; there = false; distant(true); shown = dim = false; k = 0; through.on = false; cam.walls = null; cam.indoors = w.veil = w.hush = 0; fade.clear(); folk.length = 0; w.nature.below = null; }
   const come = () => { if (!busy && !closed) busy = fetchAll().catch(e => console.error(e)).finally(() => { busy = null; }); return busy; };
 
   // Big parts: the ball around them is nearly always in the picture, the box around them is not. What you do not see is not drawn and throws no shadow.
   const cone = new THREE.Frustum(), PM = new THREE.Matrix4(), boxes = new Map();
-  function tiles(q) { // in squares of 8 m, each round the triangles that are really there: something long, or here and there, is rarely wholly outside
+  function* tiles(q) { // in squares of 8 m, each round the triangles that are really there: something long, or here and there, is rarely wholly outside. A bit in each picture
     const by = new Map(), at_ = (x, z) => { const i = Math.floor(x / 8) * 4096 + Math.floor(z / 8); let c = by.get(i); if (!c) by.set(i, c = new THREE.Box3()); return c; }, g = q.geometry, p = g.attributes.position; q.updateWorldMatrix(true, false);
-    if (q.isInstancedMesh) { if (!g.boundingBox) g.computeBoundingBox(); const m = new THREE.Matrix4(), b = new THREE.Box3(); for (let i = 0; i < q.count; i++) { q.getMatrixAt(i, m); b.copy(g.boundingBox).applyMatrix4(m.premultiply(q.matrixWorld)); at_((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2).union(b); } }
-    else if (p.array?.length) { const x = g.index?.array, n = x?.length || p.count, v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; for (let i = 0; i + 2 < n; i += 3) { for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, x?.length ? x[i + k] : i + k).applyMatrix4(q.matrixWorld); const c = at_((v[0].x + v[1].x + v[2].x) / 3, (v[0].z + v[1].z + v[2].z) / 3); for (const k of v) c.expandByPoint(k); } }
+    if (q.isInstancedMesh) { if (!g.boundingBox) g.computeBoundingBox(); const m = new THREE.Matrix4(), b = new THREE.Box3(); for (let i = 0; i < q.count; i++) { q.getMatrixAt(i, m); b.copy(g.boundingBox).applyMatrix4(m.premultiply(q.matrixWorld)); at_((b.min.x + b.max.x) / 2, (b.min.z + b.max.z) / 2).union(b); if (i % 100 === 99) yield; } }
+    else if (p.array?.length) { const x = g.index?.array, n = x?.length || p.count, v = [new THREE.Vector3(), new THREE.Vector3(), new THREE.Vector3()]; for (let i = 0; i + 2 < n; i += 3) { for (let k = 0; k < 3; k++) v[k].fromBufferAttribute(p, x?.length ? x[i + k] : i + k).applyMatrix4(q.matrixWorld); const c = at_((v[0].x + v[1].x + v[2].x) / 3, (v[0].z + v[1].z + v[2].z) / 3); for (const k of v) c.expandByPoint(k); if (i % 6000 === 5997) yield; } }
     else at_(0, 0).copy(g.boundingBox || (g.computeBoundingBox(), g.boundingBox)).applyMatrix4(q.matrixWorld);
     return [...by.values()].map(c => c.expandByScalar(1));
   }
+  let job = null;
   function look_(cam_) {
-    cone.setFromProjectionMatrix(PM.multiplyMatrices(cam_.projectionMatrix, cam_.matrixWorldInverse)); let more = 1; // one new one a picture: that is a few milliseconds
+    cone.setFromProjectionMatrix(PM.multiplyMatrices(cam_.projectionMatrix, cam_.matrixWorldInverse)); if (job) { const r = job.run.next(); if (r.done) { boxes.set(job.q, r.value); job = null; } }
     for (const n of ['house', 'inn', 'kitchen', 'garden']) own[n]?.traverse(q => {
-      if (!q.isMesh || !q.frustumCulled) return; let b = boxes.get(q); if (!b) { if (more-- <= 0) return; boxes.set(q, b = tiles(q)); }
+      if (!q.isMesh || !q.frustumCulled) return; const b = boxes.get(q); if (!b) { job ||= { q, run: tiles(q) }; return; }
       const on = b.some(c => cone.intersectsBox(c)), u = q.userData; if (!on && q.layers.mask) { u.mask = q.layers.mask; q.layers.mask = 0; } else if (on && u.mask) { q.layers.mask = u.mask; u.mask = 0; } // mask 0 of somebody else: look.js is still making its paint
     });
   }

@@ -14,11 +14,13 @@ def normals(V, F):
 
 # ring: height and depth in front (over the nose), height, half width and depth at the side, height and depth behind
 RINGS = np.array([(1.2360, .060, 1.258, .030, -.008, 1.290, -.055), (1.2225, .112, 1.2560, .0540, -.008, 1.290, -.074), (1.2290, .1345, 1.2660, .0640, -.008, 1.298, -.084), (1.2420, .1385, 1.279, .0735, -.006, 1.306, -.092),
-                  (1.2660, .1447, 1.299, .0862, -.004, 1.320, -.100), (1.2960, .1500, 1.321, .0965, -.002, 1.335, -.105), (1.3140, .1515, 1.334, .1005, .000, 1.344, -.107),
-                  (1.3310, .1500, 1.346, .1035, .002, 1.354, -.108), (1.3680, .1525, 1.372, .1055, .003, 1.376, -.107), (1.3890, .1565, 1.390, .1055, .003, 1.390, -.106),
-                  (1.4200, .1535, 1.420, .1040, .001, 1.420, -.102), (1.4650, .1330, 1.465, .0930, -.002, 1.465, -.090), (1.5000, .0960, 1.500, .0730, -.004, 1.500, -.073), (1.5220, .0500, 1.522, .040, -.006, 1.522, -.045)])
-FAR_RINGS = [1, 3, 4, 6, 8, 10, 11, 13]
-TURN = np.radians([0, 8, 18, 30, 44, 62, 88, 125, 180]); FAR_TURN = np.radians([0, 24, 52, 88, 130, 180])
+                  (1.2600, .1435, 1.293, .0830, -.005, 1.316, -.098), (1.2790, .1470, 1.308, .0905, -.003, 1.326, -.102), (1.2960, .1500, 1.321, .0965, -.002, 1.335, -.105), (1.3140, .1515, 1.334, .1005, .000, 1.344, -.107),
+                  (1.3310, .1500, 1.346, .1035, .002, 1.354, -.108), (1.3490, .1495, 1.358, .1050, .003, 1.364, -.108), (1.3680, .1525, 1.372, .1055, .003, 1.376, -.107), (1.3890, .1565, 1.390, .1055, .003, 1.390, -.106),
+                  (1.4200, .1535, 1.420, .1040, .001, 1.420, -.102), (1.4600, .1360, 1.460, .0950, -.002, 1.460, -.092), (1.4980, .0980, 1.498, .0740, -.004, 1.498, -.074), (1.5220, .0500, 1.522, .040, -.006, 1.522, -.045)])
+low_ = lambda y: np.where(y > 1.385, 1.385 + (y - 1.385) * .80, y)                      # a lower crown: the eyes are nearly half way
+for k_ in (0, 2, 5): RINGS[:, k_] = low_(RINGS[:, k_])
+FAR_RINGS = [1, 3, 5, 7, 9, 11, 13, 15]
+TURN = np.radians([0, 7, 15, 24, 35, 48, 63, 82, 104, 135, 180]); FAR_TURN = np.radians([0, 24, 52, 88, 130, 180])
 
 def surface(p, rings, turn):
     """points of the rings (rows) at these turns (columns, 0 = nose .. 180 = back), one half"""
@@ -39,12 +41,12 @@ def skull(p, far=False):
 def head_mesh(p, far=False, cover=None):
     """cover(points) -> True where hair or a hat lies over it: those triangles are left out"""
     G = skull(p, far); h, w = G.shape[:2]; V = G.reshape(-1, 3); F = quads(h, w)
-    top = np.r_[V, [[0, 1.531, -.004]]]; r = (h - 1) * w + np.arange(w - 1); F = np.r_[F, np.c_[r, r + 1, np.full(w - 1, len(V))]]; V = top
+    top = np.r_[V, [[0, 1.5025, -.004]]]; r = (h - 1) * w + np.arange(w - 1); F = np.r_[F, np.c_[r, r + 1, np.full(w - 1, len(V))]]; V = top
     n = normals(V, F); back = np.abs(np.arctan2(V[:, 0], V[:, 2])); N = n.copy(); N[[i * w for i in range(h)]] = N[[i * w + w - 1 for i in range(h)]] = unit(n[[i * w for i in range(h)]] + n[[i * w + w - 1 for i in range(h)]])
     if cover is not None: F = F[~cover(V)[F].all(1)]
     return V, N, F
 def neck_mesh(p, far=False):
-    k = 6 if far else 10; a = np.linspace(0, 2 * np.pi, k, endpoint=False) + (np.pi / k if far else 0); r = p['neck']; ys = [1.150, 1.215, 1.300]; f = [1.10, 1., .96]; z = [-.016, -.010, .000]
+    k = 6 if far else 12; a = np.linspace(0, 2 * np.pi, k, endpoint=False) + (np.pi / k if far else 0); r = p['neck']; ys = [1.150, 1.215, 1.300]; f = [1.10, 1., .96]; z = [-.016, -.010, .000]
     V = np.array([[np.sin(t) * r * q, y, np.cos(t) * r * 1.10 * q + d] for y, q, d in zip(ys, f, z) for t in a]); F = quads(len(ys), k, True); N = np.array([[np.sin(t), .05, np.cos(t)] for _ in ys for t in a]); return V, unit(N), F
 def ear(p, far=False):
     """a left ear: a rim, a hollow, an edge behind that goes into the head. The right one is its mirror"""
