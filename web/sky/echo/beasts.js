@@ -56,7 +56,7 @@ function rowOf(paint) { const t = new THREE.DataTexture(paint, 32, 1); t.colorSp
 export const HOLD = 12, REST = 20000;
 const BIG = [1.35, 1.1]; // they are what you come for, and a phone is small: a little larger than species.js says
 export async function createBeasts(look, { hold = HOLD, now = () => performance.now() } = {}) {
-  const skin = createSkin(look), kinds = new Map(), gone = new Map(), live = [], pool = new Map(), U = look.U || {}, wind = U.wind?.value, eye = new THREE.Vector3(), quat = new THREE.Quaternion(), turn = new THREE.Quaternion(), E3 = new THREE.Euler(0, 0, 0, 'YXZ'), piv = new THREE.Vector3(), pic = new THREE.Vector2(); let count = 0, frame = 0;
+  const skin = createSkin(look), kinds = new Map(), gone = new Map(), live = [], pool = new Map(), U = look.U || {}, wind = U.wind?.value, eye = new THREE.Vector3(), quat = new THREE.Quaternion(), turn = new THREE.Quaternion(), E3 = new THREE.Euler(0, 0, 0, 'YXZ'), piv = new THREE.Vector3(), pic = new THREE.Vector2(); let count = 0, frame = 0, swept = now();
 
   // ---------------------------------------------------------------- one form, ready to be made: shape, bones, actions
   function build(id, stage, f, own) {
@@ -156,7 +156,7 @@ export async function createBeasts(look, { hold = HOLD, now = () => performance.
   // ---------------------------------------------------------------- everybody, once a picture. Far away: less often, simpler
   const order = [];
   function update(dt, t, camera) {
-    if (++frame % 60 === 0) tidy(); if (!(dt > 0)) return; dt = Math.min(dt, 0.1); const Q = look.Q || {}, half = (camera?.projectionMatrix.elements[5] || 1.7) / 2; if (camera) camera.getWorldPosition(eye); order.length = 0;
+    frame++; if (now() - swept > 1000) { swept = now(); tidy(); } if (!(dt > 0)) return; dt = Math.min(dt, 0.1); const Q = look.Q || {}, half = (camera?.projectionMatrix.elements[5] || 1.7) / 2; if (camera) camera.getWorldPosition(eye); order.length = 0;
     for (let i = 0; i < live.length; i++) { const b = live[i]; if (!b.body || !b.root.parent) continue; const d = camera ? eye.distanceTo(b.root.position) : 5; b.big = b.h * b.size / b.tall / Math.max(0.3, d) * half; b.dist = d; order.push(b); }
     for (let i = 1; i < order.length; i++) { const b = order[i]; let j = i - 1; while (j >= 0 && order[j].big < b.big) { order[j + 1] = order[j]; j--; } order[j + 1] = b; }
     for (let i = 0; i < order.length; i++) {
