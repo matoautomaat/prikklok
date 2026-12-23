@@ -29,15 +29,15 @@ export function unpack(a) {
 
 // Where somebody is between two places we heard of. We look a little in the past, so there is always a next one to go to; how far follows from how often they come.
 export function createTrack() {
-  const L = []; let off = null, late = 400, seen = null, stop = 0;
+  const L = []; let off = null, late = 400, seen = null;
   return {
     get empty() { return !L.length; }, get late() { return late; },
     add(list, now) { // now: when it came in, on our own clock
       for (const q of list) { const l = L.at(-1); if (l && q.t <= l.t) continue; L.push(q); } while (L.length > 40) L.shift(); const l = L.at(-1); if (!l) return; const o = now - l.t; off = off == null ? o : o < off ? o : off + Math.min(o - off, 1500) * 0.02; /* their clock against ours: the quickest message tells it best */
-      const gap = seen == null ? 0 : now - seen; seen = now; const want = Math.min(1900, Math.max(320, (gap < 2600 ? gap : STEP) + 90 + (o - off) * 0.7)); late += (want - late) * (want > late ? 0.5 : 0.08); stop = 0;
+      const gap = seen == null ? 0 : now - seen; seen = now; const want = Math.min(4000, Math.max(320, (gap < KEEP - 800 ? gap : STEP) + 90 + (o - off) * 0.7)); late += (want - late) * (want > late ? 0.5 : 0.08);
     },
     at(now, o = {}) {
-      if (!L.length) return null; const t = now - off - late; let i = L.length - 1; while (i > 0 && L[i].t > t) i--; const a = L[i], b = L[i + 1]; let m = a;
+      if (!L.length) return null; const t = now - off - late; let i = L.length - 1; while (i > 0 && L[i].t > t) i--; const a = L[i], b = L[i + 1]; let m = a, stop = 0;
       Object.assign(o, { x: a.x, y: a.y, z: a.z, yaw: a.yaw, vx: a.vx, vy: a.vy, vz: a.vz });
       if (b && t > a.t) {
         const h = (b.t - a.t) / 1000, u = (t - a.t) / 1000 / h, far = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); if (u > 0.5) m = b;
@@ -46,7 +46,7 @@ export function createTrack() {
       } else if (t > a.t) { // nothing newer: a small step on, then stand
         const e = Math.min((t - a.t) / 1000, 0.25); stop = Math.min(1, Math.max(0, (t - a.t) / 1000 - 0.25) * 3); o.x += a.vx * e; o.z += a.vz * e; if (!(a.f & 1)) o.y += a.vy * e; for (const v of ['vx', 'vy', 'vz']) o[v] *= 1 - stop;
       }
-      MARKS.forEach((k, j) => { o[k] = !!(m.f >> j & 1); }); if (stop >= 1) { o.ground = true; for (const k of MARKS) if (k !== 'ground' && k !== 'lift') o[k] = false; } o.anim = DOES[m.does] || null; return o;
+      MARKS.forEach((k, j) => { o[k] = !!(m.f >> j & 1); }); if (stop >= 1 && Math.hypot(a.vx, a.vy, a.vz) > 0.5) { /* lost in the middle of a step: he just stands there */ o.ground = true; for (const k of MARKS) if (k !== 'ground' && k !== 'lift') o[k] = false; } o.anim = DOES[m.does] || null; return o;
     },
   };
 }
@@ -84,15 +84,15 @@ export function createLine({ url, key, topic, msg, up = () => {}, connect = u =>
 // me() -> { look }; here: the land; on: { come(P), go(P), wave(P), run(P, id, s), state(k) }     k: 'wait' | 'on' | 'none' (it does not work now)
 export function createTogether({ ask, line, me, here, on = {}, T = web }) {
   const people = new Map(), id = Array.from({ length: 10 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(T.random() * 36)]).join(''), t0 = T.now(), tell = (k, ...a) => { try { on[k]?.(...a); } catch (e) { console.error('together', e); } };
-  let L = null, name = '?', shut = false, timer = null, out = [], held = null, last = null, sampled = -1e9, said = -1e9, at = null, dress = '', hello = 0, misses = 0, state = 'wait', asked = 0;
+  let L = null, name = '?', shut = false, timer = null, out = [], held = null, last = null, sampled = -1e9, said = -1e9, at = null, dress = '', hello = 0, greeted = -1e9, misses = 0, state = 'wait', asked = 0;
   const later = (f, ms) => { T.clearTimeout(timer); timer = T.setTimeout(f, ms); }, set = k => { if (k !== state) { state = k; tell('state', k); } }, clock = () => T.now() - t0;
   async function begin() { // the name of today's channel. It changes every day; then we ask again
     const n = ++asked; let a = null; try { a = await ask(); } catch (e) { if (shut || n !== asked) return; set('none'); if (['network', 'slow', 'busy'].includes(e?.code) || misses < 1) later(begin, Math.min(300000, 15000 * 2 ** misses++)); return; } // an old server does not know the question: asked twice, then left alone
-    if (shut || n !== asked) return; const topic = topicOf(a?.room, here); if (!topic) return set('none'); misses = 0; name = cleanName(a.name); L?.close(); forget(); L = line({ topic, msg: hear, up: v => { if (shut) return; if (v) { set('on'); hello = 2; greet(); } else set('wait'); } });
+    if (shut || n !== asked) return; const topic = topicOf(a?.room, here); if (!topic) return set('none'); misses = 0; name = cleanName(a.name); L?.send('b', { i: id }); L?.close(); forget(); L = line({ topic, msg: hear, up: v => { if (shut) return; if (v) { set('on'); hello = 2; greet(); } else set('wait'); } });
     later(begin, Math.min(864e5, Math.max(60000, (num(a.until, 0, 1e14) ?? 0) - (num(a.now, 0, 1e14) ?? 0))) + 2000 + 20000 * T.random());
   }
   const forget = () => { for (const P of [...people.values()]) drop(P); }, drop = P => { if (people.delete(P.id)) tell('go', P); };
-  const greet = (back = false) => { if (at) L?.send('hi', { i: id, n: name, l: cleanLook(me().look), a: back ? 0 : 1, s: pack(at, clock()) }); };
+  const greet = (back = false) => { if (!at) return; greeted = T.now(); L?.send('hi', { i: id, n: name, l: cleanLook(me().look), a: back ? 0 : 1, s: pack(at, clock()) }); };
   function hear(k, m) {
     if (shut) return; const who = idOf(m.i); if (!who || who === id) return; let P = people.get(who); const now = T.now();
     if (k === 'b') { if (P) drop(P); return; }
@@ -113,10 +113,10 @@ export function createTogether({ ask, line, me, here, on = {}, T = web }) {
       if (shut) return; const now = T.now(), first = !at; at = where; if (!L?.up) { out = []; return; } if (first) greet();
       for (const P of people.values()) if (now - P.heard > LOST) drop(P);
       const w = JSON.stringify(cleanLook(me().look)); if (w !== dress) { if (dress && people.size) greet(true); dress = w; } // you put something else on
-      if (hello && now - said > 3000) { said = now; hello--; if (!people.size || hello === 0) greet(); if (people.size) hello = 0; } // the first hi can get lost: once more, and then it is quiet
+      if (hello && now - greeted > 3000) { greeted = now; hello--; if (!people.size || hello === 0) greet(); if (people.size) hello = 0; } // the first hi can get lost: once more, and then it is quiet
       if (!people.size) { out = []; held = last = null; return; } if (now - sampled < STEP - 4) return; sampled = now - sampled < STEP * 2 ? sampled + STEP : now; const s = pack(at, clock());
       if (same(last, s)) { held = s; if (now - said > KEEP) { out.push(last = s); held = null; flush(); } return; }
-      if (held && s[0] - held[0] < STEP * 2) out.push(held); held = null; out.push(last = s); if (now - said >= pace(people.size + 1) - 8) flush();
+      if (held && s[0] - held[0] < STEP * 2) out.push(held); held = null; out.push(last = s); if (out.length > 24) out.shift(); if (now - said >= pace(people.size + 1) - 8) flush();
     },
     wave() { return !!people.size && !!L?.send('w', { i: id }); }, run(r, t) { return !!people.size && !!L?.send('r', { i: id, r, t: Math.round(t * 100) / 100 }); },
     close() { if (shut) return; L?.send('b', { i: id }); shut = true; T.clearTimeout(timer); L?.close(); L = null; forget(); },

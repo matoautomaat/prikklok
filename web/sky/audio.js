@@ -4,12 +4,14 @@
 //   flow(p, dt, yaw)     every frame, the runner you play: footsteps, wind, umbrella, what is near, and how full the music is
 //   play(name, { vol, pan, pitch, dist })   by hand: a name of S, of TUNES (echo/music.js) or of a voice ('call' with { species, stage })
 //   music('walk' | 'battle' | 'win' | 'lose' | null | 'off')   null: back to the calm music of the place
+//   voice(who) whose voice you have   grunt('jump' | 'land' | 'climb' | 'push' | 'ouch' | 'oh' | 'glad' | 'yawn', { vol }) -> was it heard (echo/voices.js; when: echo/feel.js)
 //   zone(k, key) the place you are in   sky({ phase, weather }) the hour and the weather: crickets, birds, rain, and how it is played
 //   step(surface), wind(0..1)   only for who does not use flow()
 // Sounds and the notes of the instruments are baked once into small buffers, in a worker (this same file, see the
 // bottom); without a worker in small slices. Playing one is then only a buffer, a gain and a pan. The hall is a real
 // convolution with an echo that is also made here. Never more than 24 things sound at once.
 import { AREAS, createBand, TUNES, KINDS, sounds, penta } from './echo/music.js';
+import { voices } from './echo/voices.js';
 const SR = 32000, TAU = Math.PI * 2;
 const rnd = (a = 1, b) => (b === undefined ? Math.random() * a : a + Math.random() * (b - a));
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v), ramp = (x, a, b) => clamp((x - a) / (b - a), 0, 1);
@@ -68,15 +70,15 @@ const M = ({ t = 0, f = 440, r = [1], k = 0.3, g = 1, tilt = 0.7, damp = 0.6, a 
   for (let i = 0; i < n; i++) { const y = c1 * y1 - c2 * y2; y2 = y1; y1 = y; b[i0 + i] += i < at ? y * i / at : y; }
 });
 const VOW = { a: [800, 1250, 2700], e: [520, 1900, 2600], i: [320, 2300, 3000], o: [480, 850, 2600], u: [330, 700, 2400], w: [280, 600, 2200] };
-// V: a voice: pitch points f, vowels v (one after the other), breath br; n > 1 = more voices round that pitch
-const V = ({ t = 0, d = 0.3, f = [400], v = 'a', g = 1, br = 0.06, a = 0.02, c = 0.8, n: many = 1, spread = 0 }) => (b) => run(b, t, d, a, c, (n) => {
+// V: a voice: pitch points f, vowels v (one after the other), breath br, fs how small the throat is; n > 1 = more voices round that pitch
+const V = ({ t = 0, d = 0.3, f = [400], v = 'a', g = 1, br = 0.06, a = 0.02, c = 0.8, n: many = 1, spread = 0, fs = 1.12 }) => (b) => run(b, t, d, a, c, (n) => {
   const F = [svf(), svf(), svf()], ph = [], mul = [], ws = [], vb = [];
   for (let j = 0; j < many; j++) { ph.push(rnd()); mul.push(Math.pow(2, rnd(-spread, spread))); vb.push(rnd(4, 6.5)); ws.push(0); }
   const at = (l, x) => { const y = x * (l.length - 1), i = Math.min(l.length - 2, y | 0); return l.length < 2 ? l[0] : l[i] + (l[i + 1] - l[i]) * (y - i); };
   return (i) => {
     if (!(i & 31)) {
       const x = i / n, p = at(f, x), y = x * (v.length - 1), k = Math.min(v.length - 1, y | 0), A = VOW[v[k]], B = VOW[v[Math.min(v.length - 1, k + 1)]];
-      for (let j = 0; j < 3; j++) F[j].set((A[j] + (B[j] - A[j]) * (y - k)) * 1.12, 5 + j * 2);
+      for (let j = 0; j < 3; j++) F[j].set((A[j] + (B[j] - A[j]) * (y - k)) * fs, 5 + j * 2);
       for (let j = 0; j < many; j++) ws[j] = p * mul[j] * (1 + 0.012 * Math.sin(TAU * vb[j] * i / SR + j)) / SR;
     }
     let s = 0;
@@ -114,7 +116,7 @@ const S = {
   slide: [0.36, 0.4, () => [air({ d: 0.36, f: 900, f2: 2100, g: 1, a: 0.03 }), N({ d: 0.12, f: 420, q: 0.8, g: 0.8, c: 2 })], 2],
   wall: [0.46, 0.42, () => [thud(170, 1, 0.1), N({ d: 0.05, f: 1100, f2: 500, g: 0.9, c: 2.6 }), tick(6, 0, 0.12, 1600, 4200, 0.4), air({ t: 0.03, d: 0.34, f: 800, f2: 2600, p: 0.6, g: 0.65, a: 0.03 })], 3],
   touch: [0.24, 0.2, () => [N({ d: 0.05, f: 900, f2: 400, g: 1, c: 2.4 }), thud(160, 0.4, 0.07), air({ d: 0.16, f: 2200, f2: 1300, g: 0.35 })], 2],
-  mantle: [0.34, 0.42, () => [N({ d: 0.05, f: 700, g: 0.9, c: 2.8 }), N({ t: 0.09, d: 0.05, f: 820, g: 0.8, c: 2.8 }), air({ t: 0.1, d: 0.28, f: 600, f2: 1500, g: 0.6 }), V({ t: 0.1, d: 0.16, f: [330, 380, 340], v: 'uo', g: 0.22, br: 0.6, a: 0.04 })], 2],
+  mantle: [0.34, 0.42, () => [N({ d: 0.05, f: 700, g: 0.9, c: 2.8 }), N({ t: 0.09, d: 0.05, f: 820, g: 0.8, c: 2.8 }), air({ t: 0.1, d: 0.28, f: 600, f2: 1500, g: 0.6 }), air({ t: 0.1, d: 0.16, f: 1300, g: 0.16, a: 0.04 })], 2],
   glide: [0.5, 0.7, () => [N({ d: 0.13, f: 240, f2: 520, q: 0.8, g: 1.2, a: 0.02, c: 1.6 }), N({ t: 0.05, d: 0.06, f: 900, q: 0.9, g: 0.9, c: 2 }), M({ t: 0.02, f: 620, r: HOLLOW, k: 0.05, g: 0.35 }), M({ t: 0.09, f: 780, r: HOLLOW, k: 0.05, g: 0.3 }), many(3, (i) => N({ t: 0.16 + i * 0.1, d: 0.09, f: 520 - i * 60, q: 0.8, g: 0.4 - i * 0.1, a: 0.02 })), air({ t: 0.08, d: 0.55, f: 1100, f2: 2100, g: 0.4, a: 0.1 })], 2],
   fold: [0.32, 0.32, () => [N({ d: 0.12, f: 700, f2: 280, q: 0.8, g: 1, a: 0.02 }), M({ t: 0.07, f: 700, r: HOLLOW, k: 0.05, g: 0.45 }), air({ d: 0.2, f: 2000, f2: 900, g: 0.4 })], 2],
   lift: [0.56, 1.3, () => [air({ d: 1.15, f: 500, f2: 3000, p: 0.7, g: 1, a: 0.12, c: 1.4 }), N({ d: 1, f: 4200, f2: 5600, q: 0.6, g: 0.4, a: 0.06, c: 1.6, w: 9, wd: 0.3 }), thud(110, 0.8, 0.22), T({ d: 0.8, f: 170, f2: 420, g: 0.1, a: 0.2, h: [1, 0.3] })], 2, false, 0.15],
@@ -232,6 +234,7 @@ const HALL = () => many(2, (c) => {
 });
 
 Object.assign(S, sounds({ T, N, M, V, many, rnd, chime, bell, string, thud, air, tick, HOLLOW, CLAY, GLASS })); // voices, signs and small life
+Object.assign(S, voices({ V, N, air, rnd })); // the small voice of who you are: g_<who>_<kind>
 
 /* ---------- the bakery: a job is a list of small steps; the last one makes it equally loud and hands it over ---------- */
 const variants = (k) => S[k][3] || 1, all = Object.keys(S);
@@ -262,8 +265,8 @@ function bakery(done) {
   const addS = (k) => { for (let v = 0; v < variants(k); v++) sound(k + ':' + v, S[k]); }, notes = (l) => { for (const k of l) for (const m of INS[k][1]) add(k + m, () => [() => { const [ch, f] = INS[k][2](hz(m)); if (k !== 'st') ch.forEach(tail); store(k + m, ch, INS[k][0], f); }]); };
   all.filter((k) => k.startsWith('ui_')).forEach(addS); notes(['gz', 'st']); add('hall', () => [() => done('hall', HALL())]); all.filter((k) => /^(st_|jump|land|find|pick|boom|swell|bird)/.test(k)).forEach(addS);
   notes(['fl', 'bl', 'bs']); all.filter((k) => k.startsWith('d_')).forEach(addS); for (const k of ['leaves', 'falls', 'wind']) loop(k, LOOP[k]); all.filter((k) => k.startsWith('v_') && !k.endsWith('yawn')).forEach(addS); notes(['pp']);
-  all.filter((k) => !jobs.has(k + ':0')).forEach(addS); for (const k in LOOP) if (!jobs.has(k)) loop(k, LOOP[k]);
-  return { todo, jobs, step: stepJob };
+  all.filter((k) => !jobs.has(k + ':0') && !k.startsWith('g_')).forEach(addS); for (const k in LOOP) if (!jobs.has(k)) loop(k, LOOP[k]);
+  return { todo, jobs, step: stepJob, addS };
 }
 
 export function createAudio(testCtx) {
@@ -276,7 +279,7 @@ export function createAudio(testCtx) {
 
   /* ----- baking ----- */
   const got = (id, chans, f) => { if (dead || bufs.has(id)) return; bufs.set(id, { chans, f, buf: null }); jobs.delete(id); };
-  const { todo, jobs, step: stepJob } = bakery(got);
+  const { todo, jobs, step: stepJob, addS } = bakery(got);
   const slice = () => {
     bakeTimer = 0; const t = performance.now(), lim = M.on && !M.ready ? 8 : 4;
     while (todo.length && performance.now() - t < lim) { if (!jobs.has(todo[0].id) || stepJob(todo[0])) todo.shift(); }
@@ -342,9 +345,20 @@ export function createAudio(testCtx) {
     let r = clamp(num(pitch, 1), 0.25, 4) * (/^(gong|go|finish|gem|check|lantern|perfect|coin|ui|respawn|pick|power|find|chest|chime|sign|photo|pet)/.test(name) ? 1 : rnd(0.94, 1.06));
     if (name === 'coin') { coinN = t - coinT < 1.6 ? Math.min(coinN + 1, 10) : 0; coinT = t; r *= Math.pow(2, (penta(coinN) - 5) / 12); } // a row of coins climbs, after a pause it starts again
     if (name === 'perfect') { goodN = t - goodT < 6 ? Math.min(goodN + 1, 5) : 0; goodT = t; r *= Math.pow(2, penta(goodN) / 12); }
-    const v = start(name + ':' + ((rnd(variants(name))) | 0), level, r, num(pan, 0), d > 2 ? Math.max(500, 17000 * Math.exp(-d / 13)) : 2e4, 0, (S[name][5] || 0.04) * (1 + Math.min(1, d / 12)));
+    const v = start(name + ':' + (o?.nr ?? (rnd(variants(name))) | 0), level, r, num(pan, 0), d > 2 ? Math.max(500, 17000 * Math.exp(-d / 13)) : 2e4, 0, (S[name][5] || 0.04) * (1 + Math.min(1, d / 12)));
     if (v) v.key = key;
     if (/^(gong|go|finish|gem|check|lantern|chest)$/.test(name) && level > 0.3) { const p = G.duck.gain, l = name === 'finish' || name === 'chest'; p.cancelScheduledValues(t); p.setTargetAtTime(l ? 0.27 : 0.52, t, 0.05); p.setTargetAtTime(0.86, t + (l ? 2 : 0.7), 0.7); } // the music steps back
+  };
+
+  // the voice of who you are (echo/voices.js). Only that one is made, a small piece at a time; what is not there yet is not heard
+  const throat = { who: '', nr: {}, timer: 0 };
+  const voice = (who) => {
+    if (who === throat.who || dead || !Object.hasOwn(S, `g_${who}_jump`)) return; const mine = (k) => k.startsWith('g_'); for (const k of [...bufs.keys()]) if (mine(k)) bufs.delete(k); for (const k of [...jobs.keys()]) if (mine(k)) jobs.delete(k);
+    throat.who = who; const l = all.filter((k) => k.startsWith(`g_${who}_`)); l.forEach(addS); const ids = l.flatMap((k) => many(variants(k), (v) => k + ':' + v)); clearTimeout(throat.timer);
+    const next = () => { while (ids.length && !jobs.has(ids[0])) ids.shift(); if (!ids.length || dead || throat.who !== who) return; stepJob(jobs.get(ids[0])); throat.timer = setTimeout(next, 45); }; if (offline || testCtx) return; throat.timer = setTimeout(next, 1500);
+  };
+  const grunt = (kind, o) => { // true: it was heard. Never the same one twice in a row
+    const name = `g_${throat.who}_${kind}`; if (!Object.hasOwn(S, name) || !awake() || sfxV <= 0) return false; const n = variants(name); let nr = (rnd(n)) | 0; if (n > 1 && nr === throat.nr[kind]) nr = (nr + 1) % n; if (!testCtx && !bufs.has(name + ':' + nr)) return false; throat.nr[kind] = nr; fire('grunt', name, { ...o, nr }); return true;
   };
 
   /* ----- sounds that go on: hold(name, how loud, speed, cut); at 0 it fades and stops ----- */
@@ -442,7 +456,7 @@ export function createAudio(testCtx) {
       case 'jump': fire('jump', ev.k === 'long' || ev.k === 'spring' ? 'jump_long' : 'jump', at(1)); break;
       case 'land': { const v = -num(ev.v, -10), fl = ev.look && floorKind(ev.look) !== 'grass' ? floorKind(ev.look) : p ? floorAt(p, ev.look) : floorKind(ev.look || 'grass'); U.walk = 0.3; if (v < 4) { stepOn(fl, at(0.9)); break; } fire('land', 'land_' + fl, at(clamp(0.28 + v * 0.045, 0.35, 1.1))); if (v > 14.5) fire('big', 'land_big', at(clamp((v - 10) / 10, 0.4, 1))); break; }
       case 'smash': { const s = place.C?.solids?.[ev.s]; fire('smash', /jar|pot|vase/.test(s?.look || '') ? 'smash_jar' : 'smash', at(1)); break; }
-      case 'hit': fire('hit', 'hit', at(1)); fire('yelp', 'yelp', at(0.8)); break;
+      case 'hit': fire('hit', 'hit', at(1)); if (!grunt('ouch', at(1))) fire('yelp', 'yelp', at(0.8)); break;
       case 'echo': creature(ev.kind, ev, p); break;
       case 'emote': fire('emote', ev.k === 'laugh' ? 'laugh' : 'emote', at(1)); break;
       case 'swept': fire('splash', 'splash', at(1)); break; case 'shieldbreak': fire('smash', 'smash_jar', at(0.7)); break; case 'claim': break;
@@ -470,7 +484,7 @@ export function createAudio(testCtx) {
       if (name === 'finish' && ctx && ctx.currentTime - gladT < 10) return; // the joy was already heard
       const n = Object.hasOwn(S, name) ? name : Object.hasOwn(S, 'ui_' + name) ? 'ui_' + name : ''; if (n && !/^(d|st)_/.test(n)) fire(n, n, o);
     },
-    on, flow,
+    on, flow, voice, grunt,
     get tap() { return awake() ? { ctx, sfx: G.amb, wet: G.sfxWet, mus: G.mus, musWet: G.musWet, loud: sfxV, music: musV } : null; }, // for the sounds of one place (echo/resto_sound.js): where they go in; null while nothing may sound
     step(surface, o) { if (G) U.foot = ctx.currentTime; U.side = -U.side; stepOn(U.p ? floorAt(U.p, surface) : floorKind(surface), { pan: U.side * 0.07, ...o }); },
     quiet: false, // true: this place has a sound of its own, the calm music waits (echo/lands_sound.js); a battle still has its music
@@ -484,7 +498,7 @@ export function createAudio(testCtx) {
     wind(v) { if (!G) return; const w = clamp(num(v, 0), 0, 1); blow(w); if (!w) for (const k of ['flap', 'hum', 'scrape', 'swish', 'steam']) hold(k, 0); },
     suspend() { if (!ctx || offline || dead || sleepT) return; if (G) glide(G.out.gain, 0, 0.012); sleepT = setTimeout(() => { sleepT = 0; if (ctx) ctx.suspend().catch(() => {}); }, 60); },
     resume() { if (!ctx || dead) return; clearTimeout(sleepT); sleepT = 0; if (!offline && ctx.state !== 'running') ctx.resume().catch(() => {}); boot(); glide(G.out.gain, 1, 0.02); },
-    close() { dead = true; if (doc) for (const k of TOUCH) doc.removeEventListener(k, wake, { capture: true }); clearInterval(timer); if (worker) worker.terminate(); worker = null; clearTimeout(bakeTimer); clearTimeout(bakeTimer2); clearTimeout(sleepT); if (ctx && ctx.close && !offline) ctx.close().catch(() => {}); ctx = G = null; M.on = false; bufs.clear(); jobs.clear(); loops.clear(); todo.length = 0; },
+    close() { dead = true; if (doc) for (const k of TOUCH) doc.removeEventListener(k, wake, { capture: true }); clearInterval(timer); if (worker) worker.terminate(); worker = null; clearTimeout(bakeTimer); clearTimeout(bakeTimer2); clearTimeout(throat.timer); clearTimeout(sleepT); if (ctx && ctx.close && !offline) ctx.close().catch(() => {}); ctx = G = null; M.on = false; bufs.clear(); jobs.clear(); loops.clear(); todo.length = 0; },
   };
   if (testCtx) { ctx = testCtx; api.test = { pump(t) { hall(); pump(t); ambient(); calm(); }, names: all, voices, notes, loops, band, wish: WISH, live: () => live(ctx.currentTime, 0.001), near: () => [U.fall, U.brook], bake() { const r = {}; for (const j of [...todo]) { const t = performance.now(); need(j.id, true); r[j.id] = performance.now() - t; } todo.length = 0; return r; }, bytes: () => [...bufs.values()].reduce((n, b) => n + (b.buf ? b.buf.length * b.buf.numberOfChannels * 4 : (b.chans || []).reduce((m, c) => m + c.byteLength, 0)), 0), sizes: () => [...bufs].map(([k, b]) => [k, b.buf ? b.buf.length * b.buf.numberOfChannels * 4 : (b.chans || []).reduce((m, c) => m + c.byteLength, 0)]), left: () => jobs.size }; boot(); }
   if (offline) bakeHere(); else bakeAway();

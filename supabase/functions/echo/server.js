@@ -6,11 +6,22 @@ import { makeDb } from './db.js';
 export const MAX_BODY = 24000; // the longest thing anybody has to say is a fight of 400 choices
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 
-export function makeEcho({ sql, roll = dice }) {
+// Playing together (web/sky/echo/together.js): the name of today's channel, for who is signed in and asks for it. Nobody can work it out without the secret
+// of the server, and tomorrow it is another one. Nothing is written down: who asked, and when, is not kept anywhere, not in the log either.
+const DAY = 864e5, first = name => String(name ?? '').trim().split(/\s+/)[0] || '?';
+export async function togetherToday({ secret, name, now }) {
+  if (!secret) return { room: null, name: '', now, until: now + DAY };
+  const day = Math.floor(now / DAY), text = new TextEncoder(), key = await crypto.subtle.importKey('raw', text.encode(secret), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+  const mac = new Uint8Array(await crypto.subtle.sign('HMAC', key, text.encode(`wolkentuin/together/${day}`)));
+  return { room: 'sky-' + [...mac.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join(''), name: first(name), now, until: (day + 1) * DAY };
+}
+
+export function makeEcho({ sql, roll = dice, secret = '' }) {
   const core = createCore(makeDb(sql));
   return async function run({ token, action, args } = {}) {
     // the time of the database: one clock for everybody, whichever machine answers
-    const [me] = await sql`select s.id, (extract(epoch from clock_timestamp()) * 1000)::float8 as now from app_private.current_staff(${typeof token === 'string' ? token : ''}) s`;
+    const [me] = await sql`select s.id, s.name, (extract(epoch from clock_timestamp()) * 1000)::float8 as now from app_private.current_staff(${typeof token === 'string' ? token : ''}) s`;
+    if (action === 'together') return togetherToday({ secret, name: me.name, now: Math.floor(me.now) });
     return core.run({ staff: me.id, action, args: args ?? {}, now: Math.floor(me.now), roll });
   };
 }

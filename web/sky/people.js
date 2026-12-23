@@ -23,7 +23,11 @@ export const UMBRELLA_COLOURS = [['#C8402E', '#F3D79C'], ['#2E8E7C', '#F4ECCE'],
 
 const { Vector3, Quaternion, Matrix4 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const Q = 1 / 8192, RAD = Math.PI / 180, url = p => new URL(p, import.meta.url).href, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
-const FACES = { open: 0, half: 1, shut: 2, happy: 3, wow: 4, effort: 5, angry: 5, dizzy: 6, sad: 7 }; // their places on the sheet
+// their places on the sheet: the eyes of one drawing, and the mouth of the same or of another one. Eight drawings give all of these
+export const FACES = { open: [0, 0], half: [1, 1], shut: [2, 2], happy: [3, 3], wow: [4, 4], effort: [5, 5], angry: [5, 5], dizzy: [6, 6], sad: [7, 7], smile: [0, 3], firm: [5, 0], sleepy: [1, 0], yawn: [2, 4], squeeze: [2, 5], hup: [0, 4], puff: [1, 4] };
+// where the eyes are in one drawing (half the distance, how high, half as wide, half as high) and where the mouth begins; shares of the drawing, from the top. From FACE in art/sky/people_parts
+const EYES = { lan: [0.2595, 0.374, 0.143, 0.112, 0.655], bo: [0.238, 0.326, 0.138, 0.0786, 0.615], xin: [0.18, 0.418, 0.099, 0.0377, 0.684], asami: [0.1874, 0.4774, 0.1418, 0.0775, 0.71], masker: [0.1687, 0.4659, 0.117, 0.0625, 0.75] };
+const CLOSED = { lan: 0b1001100, bo: 0b1001100, xin: 0b1000100, asami: 0b1000100, masker: 0b1001100 }; // the drawings whose eyes look nowhere
 
 // ------------------------------------------------------------------ what swings
 // tip: from the bone to the end of what hangs there (chains find it themselves); stiff: how much it wants to be as it was
@@ -140,15 +144,22 @@ const COAL = ['  vec3 sun = skSunCol', '  shade = mix( shade, vec3( 1.12, 0.97, 
 SWAP.coal = [[], [...SWAP.worn[1], COAL, ['float lit = smoothstep(', 'h = mix( h, h * 0.72 + 0.29, skK );\n  float lit = smoothstep(']]]; // his arms, and his face from afar, are lit as softly as his face near by
 SWAP.tress = [SWAP.hair[0], [COAL, ['smoothstep( 0.982, 0.994, ring + st * 0.006 )', 'smoothstep( 0.950, 1.0, ring + st * 0.030 )']]];
 SWAP.lit = [[], [...SWAP.worn[1], ['col += alb * skP.w', 'col += alb * vec3( 1.2, 1.0, 0.8 ) * smoothstep( 0.52, 0.44, skA ) * ( 0.05 + 1.5 * skEve );\n  col += alb * skP.w']]]; // paper with stars or lanterns on it: they burn in the dark
-SWAP.calm = [[], [['float lit = smoothstep(', 'h = h * 0.72 + 0.29 + 0.05 * smoothstep( -0.005, 0.045, skO.y - skEye ) - 0.04 * smoothstep( -0.035, -0.09, skO.y - skEye );\n  float lit = smoothstep('], SWAP.face[1][1], ['vec3 sun = skSunCol', 'vec3 sun = mix( skSunCol, vec3( dot( skSunCol, vec3( 0.4, 0.5, 0.1 ) ) ), 0.55 )'], ['vec3( 1.0, 0.72, 0.5 ) * edge * 0.30', 'vec3( 1.0, 0.72, 0.5 ) * edge * 0.12'], ['smoothstep( 1.0, 0.45, lit ) * 0.16', 'smoothstep( 1.0, 0.45, lit ) * 0.07'], ['#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D( map, vMapUv, - 1.1 ); // sharp from afar too: his eyes are narrow\n#endif']]];
+// The eyes look aside and up and down: the picture slides a little under the lids, most in the middle of an eye, not at its corners. And the mouth may come from another drawing than the eyes
+const gaze = sharp => [['uniform vec4 skP;', 'uniform vec4 skP; uniform float skEye, skMouth; uniform vec4 skEyes, skCell; uniform vec2 skLook;'], ['#include <map_fragment>', `#ifdef USE_MAP
+ { vec2 fc = vMapUv * vec2( 4.0, 2.0 ) - skCell.xy, fa = abs( vec2( abs( fc.x - 0.5 ) - skEyes.x, fc.y - skEyes.y ) / skEyes.zw );
+ vec2 fu = vMapUv - skLook * skEyes.zw * vec2( ( 1.0 - smoothstep( 0.35, 1.05, fa.x ) ) * ( 1.0 - smoothstep( 0.9, 1.7, fa.y ) ), ( 1.0 - smoothstep( 0.3, 1.05, fa.x ) ) * ( 1.0 - smoothstep( 0.3, 1.0, fa.y ) ) );
+ diffuseColor *= mix( texture2D( map, fu, ${sharp} ), texture2D( map, vMapUv + skCell.zw, ${sharp} ), smoothstep( skMouth - 0.012, skMouth + 0.012, fc.y ) ); }
+#endif`]];
+SWAP.face[1].splice(1, 1, ...gaze('0.0'));
+SWAP.calm = [[], [['float lit = smoothstep(', 'h = h * 0.72 + 0.29 + 0.05 * smoothstep( -0.005, 0.045, skO.y - skEye ) - 0.04 * smoothstep( -0.035, -0.09, skO.y - skEye );\n  float lit = smoothstep('], ['vec3 sun = skSunCol', 'vec3 sun = mix( skSunCol, vec3( dot( skSunCol, vec3( 0.4, 0.5, 0.1 ) ) ), 0.55 )'], ['vec3( 1.0, 0.72, 0.5 ) * edge * 0.30', 'vec3( 1.0, 0.72, 0.5 ) * edge * 0.12'], ['smoothstep( 1.0, 0.45, lit ) * 0.16', 'smoothstep( 1.0, 0.45, lit ) * 0.07'], ...gaze('- 1.1')]]; // sharp from afar too: his eyes are narrow
 // what burns behind the mask: softly by day, clearly in the dark. The mask itself is lacquer and shines
 const EMBER = ['col += alb * skP.w', 'col += alb * vec3( 1.25, 0.95, 0.7 ) * smoothstep( 0.54, 0.46, skA ) * ( 0.26 + 0.85 * skEve );\n  col += alb * skP.w'];
 SWAP.armour = [[], [...SWAP.coal[1], EMBER]];
-SWAP.lacquer = [[], [...SWAP.worn[1].map(([x, y]) => [x, y.replace('skP.x + skG * 1.1', 'skP.x + 0.55 * ( 1.0 - skK ) + skG * 1.1').replace('skP.y + skG * 0.45', 'skP.y + 0.25 * ( 1.0 - skK ) + skG * 0.45')]), COAL, EMBER, SWAP.calm[1].at(-1)]];
+SWAP.lacquer = [[], [...SWAP.worn[1].map(([x, y]) => [x, y.replace('skP.x + skG * 1.1', 'skP.x + 0.55 * ( 1.0 - skK ) + skG * 1.1').replace('skP.y + skG * 0.45', 'skP.y + 0.25 * ( 1.0 - skK ) + skG * 0.45')]), COAL, EMBER, ...gaze('- 1.1')]];
 const KINDS = { masker: { worn: 'armour', hair: 'tress', face: 'lacquer' }, xin: { worn: 'coal', hair: 'tress', face: 'calm' }, asami: { worn: 'coal', hair: 'tress', face: 'calm' } }, kindOf = (who, k) => KINDS[who]?.[k] || k;
-function special(m, kind, eye) {
+function special(m, kind, eye, own) { // own: what only this face has (which drawing, where it looks)
   const base = Object.getPrototypeOf(m), [vs, fs] = SWAP[kind], swap = (t, l) => { for (const [x, y] of l) t = t.replace(x, y); return t; };
-  m.onBeforeCompile = function (p) { base.onBeforeCompile.call(this, p); if (vs.every(([x]) => p.vertexShader.includes(x)) && fs.every(([x]) => p.fragmentShader.includes(x))) { p.vertexShader = swap(p.vertexShader, vs); p.fragmentShader = swap(p.fragmentShader, fs); if (eye) p.uniforms.skEye = { value: eye }; } else console.warn('sky: people without', kind); };
+  m.onBeforeCompile = function (p) { base.onBeforeCompile.call(this, p); if (vs.every(([x]) => p.vertexShader.includes(x)) && fs.every(([x]) => p.fragmentShader.includes(x))) { p.vertexShader = swap(p.vertexShader, vs); p.fragmentShader = swap(p.fragmentShader, fs); if (eye) p.uniforms.skEye = { value: eye }; if (own) Object.assign(p.uniforms, own); } else console.warn('sky: people without', kind); };
   m.customProgramCacheKey = function () { return base.customProgramCacheKey.call(this) + kind; };
   return m;
 }
@@ -172,7 +183,8 @@ export async function createPeople(scene, look) {
   // everybody has their own window on the sheet of faces; it is one picture for the graphics chip
   function faceOf(who) { const t = free[who].pop() || base[who].clone(); t.repeat.set(0.25, 0.5); t.offset.set(0, 0); t.needsUpdate = t.version === 0; return t; }
   const worn = createWear(look, { info, geo });
-  const setFace = (c, k) => { if (c.cell === k) return; c.cell = k; c.face.offset.set((k & 3) * 0.25, k > 3 ? 0.5 : 0); };
+  const sight = who => ({ skEyes: { value: new THREE.Vector4(...EYES[who]) }, skMouth: { value: EYES[who][4] }, skCell: { value: new THREE.Vector4() }, skLook: { value: new THREE.Vector2() } });
+  const setFace = (c, k, m = k) => { if (c.cell === k && c.lips === m) return; c.cell = k; c.lips = m; c.face.offset.set((k & 3) * 0.25, k > 3 ? 0.5 : 0); c.sight.skCell.value.set(k & 3, k >> 2, ((m & 3) - (k & 3)) * 0.25, ((m >> 2) - (k >> 2)) * 0.5); };
 
   const strip = c => { worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
   const past = c => { const b = c.before; if (!b) return; c.before = null; c.umb.visible = true; b.model.removeFromParent(); b.skeleton.dispose(); b.head.userData.mine.dispose(); free[b.who].push(b.face); };
@@ -181,10 +193,10 @@ export async function createPeople(scene, look) {
     else if (c.model) { c.model.removeFromParent(); strip(c); }
     const model = c.model = new THREE.Group(), by = {}, all = info[who].bones;
     const bones = all.map(([k, p, x, y, z]) => { const q = by[k] = new THREE.Bone(); q.name = k; q.position.set(x, y, z); if (p < 0) model.add(q); else { q.position.sub(new Vector3(all[p][2], all[p][3], all[p][4])); by[all[p][0]].add(q); } return q; }); for (const k of LOOSE) { const q = by[k] = new THREE.Bone(); q.name = k; by[HOLD[k]].add(q); bones.push(q); }
-    model.updateMatrixWorld(true); c.skeleton = new THREE.Skeleton(bones); c.bones = by; c.who = who; c.face = faceOf(who); c.cell = 0; c.tilt.add(model);
+    model.updateMatrixWorld(true); c.skeleton = new THREE.Skeleton(bones); c.bones = by; c.who = who; c.face = faceOf(who); c.cell = c.lips = 0; c.tilt.add(model);
     const wear = (k, m, shadow) => { const q = new THREE.SkinnedMesh(geo[`${who}_${k}`], m); q.bind(c.skeleton, new Matrix4()); q.castShadow = shadow; q.receiveShadow = true; q.frustumCulled = false; q.name = k; model.add(q); return q; };
     const plain = look.toon({ kind: 'cloth' });
-    c.body = wear('body', plain, true); c.hair = wear('hair', plain, true); c.head = wear('head', special(look.toon({ kind: 'skin', map: c.face, face: true }).clone(), kindOf(who, 'face'), EYE[who]), false); c.away = wear('far', plain, true); c.away.visible = false; c.head.userData.mine = c.head.material; if (kindOf(who, 'face') === 'calm') c.head.material.sk.u.skQ.value.x = 0.26;
+    c.body = wear('body', plain, true); c.hair = wear('hair', plain, true); c.head = wear('head', special(look.toon({ kind: 'skin', map: c.face, face: true }).clone(), kindOf(who, 'face'), EYE[who], c.sight = sight(who)), false); c.away = wear('far', plain, true); c.away.visible = false; c.head.userData.mine = c.head.material; if (kindOf(who, 'face') === 'calm') c.head.material.sk.u.skQ.value.x = 0.26;
     c.umb = new THREE.Mesh(geo.umbrella, plain); c.umb.castShadow = true; c.umb.receiveShadow = true; c.umb.frustumCulled = false; c.umb.name = 'umbrella'; c.umb.morphTargetInfluences[0] = 0; model.add(c.umb);
     if (c.mist) for (const m of [c.away, c.umb]) { // a figure of mist: first only its depth, so that you never look through the face at the back of the head
       const v = m === c.umb ? new THREE.Mesh(m.geometry, veil) : new THREE.SkinnedMesh(m.geometry, veil); if (m === c.umb) { v.morphTargetInfluences = m.morphTargetInfluences; m.add(v); } else { v.bind(c.skeleton, new Matrix4()); model.add(v); }
@@ -286,16 +298,29 @@ export async function createPeople(scene, look) {
     g.position.copy(a); g.quaternion.copy(q1); g.morphTargetInfluences[0] = c.open;
   }
 
+  // the face. extra.face goes first, then a moment (extra.feel.now, echo/feel.js), what belongs to the movement, and a mood. No change is a jump: the lids half close on the way
+  const dice = c => (c.seed = (c.seed * 16807) % 2147483647) / 2147483647, SOFT = 0b10110001; // SOFT: the drawings with open eyes, they blink
   function mood(c, extra, dt) {
-    const f = extra.face || c.motion.face; c.blink -= dt; let k = f && FACES[f] !== undefined ? FACES[f] : 0;
-    if (k === 0) { if (c.blink < 0.16) k = c.blink < 0.04 || c.blink > 0.12 ? 1 : 2; } if (c.blink <= 0) c.blink = 1.6 + ((c.seed = (c.seed * 16807) % 2147483647) / 2147483647) * 3.6;
-    setFace(c, k);
+    const F = extra.feel, f = extra.face || F?.now || c.motion.face || F?.mood || 'open', [e0, m] = FACES[f] || FACES.open; let k = e0;
+    if (e0 !== c.eyes) { if (SOFT >> e0 & 1 && SOFT >> c.eyes & 1 && f !== 'wow' && f !== 'hup') c.lid2 = 0.06; c.eyes = e0; } c.lid2 -= dt;
+    c.blink -= dt; if (e0 === 1 && m === 0) { if (c.blink < 0.5) k = 2; } // heavy eyes fall shut for a while
+    else if (SOFT >> e0 & 1) { if (c.blink < 0.16) k = c.blink < 0.04 || c.blink > 0.12 ? (e0 ? k : 1) : 2; else if (c.lid2 > 0) k = 1; }
+    if (c.blink <= 0) c.blink = dice(c) < 0.14 ? 0.24 : 1.6 + dice(c) * 3.6; // sometimes twice
+    setFace(c, k, m); if (!c.isFar) sees(c, extra, dt, k);
+  }
+  // the eyes go first, the head follows (moves.js). With nothing to see they wander a little by themselves
+  function sees(c, extra, dt, k) {
+    const at = extra.look ? s1.fromArray(extra.look) : extra.feel?.at ? s1.copy(extra.feel.at) : null, E = c.gaze; let x = 0, y = 0;
+    if (at && Number.isFinite(at.x + at.y + at.z)) { c.bones.head.worldToLocal(at); at.y -= 0.09; at.z -= 0.07; const a = Math.atan2(at.x, at.z); if (Math.abs(a) < 1.9) { x = clamp(a / 0.62, -1, 1); y = clamp(-Math.atan2(at.y, Math.hypot(at.x, at.z)) / 0.55, -1, 1); } }
+    else { if ((E.t -= dt) < 0) { const off = dice(c) < 0.45; E.t = off ? 0.5 + dice(c) * 1.1 : 1.2 + dice(c) * 2.6; E.wx = off ? dice(c) * 1.3 - 0.65 : 0; E.wy = off ? dice(c) * 0.5 - 0.2 : 0; } x = E.wx; y = E.wy; }
+    if (Math.abs(x - E.x) > 0.75 && c.blink > 0.3 && k === 0 && dice(c) < 0.05) c.blink = 0.16;
+    const q = c.fresh ? 1 : 1 - Math.exp(-dt * 22); E.x += (x - E.x) * q; E.y += (y - E.y) * q; const on = CLOSED[c.who] >> k & 1 ? 0 : 1; c.sight.skLook.value.set(E.x * 0.26 * on / 4, E.y * 0.2 * on / 2); // shares of an eye, then of the whole sheet
   }
 
   // ---------------------------------------------------------------- the contract
   function make(id, l = {}, { label = null, me = false } = {}) {
     remove(id);
-    const c = { id, me, root: new THREE.Group(), tilt: new THREE.Group(), look: null, isFar: false, clip: null, fade: 0.2, squash: 0, squashV: 0, label: null, blink: 2, seed: 7 + list.size * 911, gone: false, mist: id === 'ghost' }; // 'ghost': your best run, drawn thin (main.js fades it); the light shape is enough
+    const c = { id, me, root: new THREE.Group(), tilt: new THREE.Group(), look: null, isFar: false, clip: null, fade: 0.2, squash: 0, squashV: 0, label: null, blink: 2, eyes: 0, lid2: 0, gaze: { x: 0, y: 0, wx: 0, wy: 0, t: 1 }, seed: 7 + list.size * 911, gone: false, mist: id === 'ghost' }; // 'ghost': your best run, drawn thin (main.js fades it); the light shape is enough
     c.root.userData.first = !!c.me; c.root.add(c.tilt); scene.add(c.root); dress(c, l); // first: look.js makes the paint of this one before any other
     if (label) { c.label = nameTag(label); c.root.add(c.label); }
     list.set(id, c); return c;
