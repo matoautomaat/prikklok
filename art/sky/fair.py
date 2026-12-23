@@ -267,6 +267,10 @@ def fair_wheel(p):
     with p.at(0, 0, 0, rx=PI / 2): p.lathe([(.9, 1.5), (.95, .8), (.7, 0), (.95, -1.6), (.9, -2.95)], 14, 'lacquer', b=0, soft=50)
 @piece(MOVE, reach=.7)
 def fair_gondola(p):
+    if p.lo:                                                                          # far away: a striped bowl, four poles, a roof
+        with paint('cloth'): [p.lathe([(1.28, -1.24), (1.24, -1.72), (.30, -2.26)], 1, 'plaster', a0=i / 8 * TAU, a1=(i + 1) / 8 * TAU, b=0, soft=70, tint=(RED, CREAM)[i % 2]) for i in range(8)]; p.lathe([(.3, -1.9), (1.14, -1.24)], 8, 'plaster', b=0, tint=.62)
+        for i in range(4): a = (i + .5) / 4 * TAU; p.tube([(1.18 * s_(a), -1.25, 1.18 * c_(a)), (1.24 * s_(a), .06, 1.24 * c_(a))], .05, 'gold', 3, cap=False)
+        tent(p, [(1.62, .02), (.10, .78)], 8, (TEAL, CREAM)); bulbs(p, ring(1.64, 6, .06), .08); lantern(p, 0, .22, -1.05, .15, .28, 5, False); return
     with paint('cloth'):
         for i in range(12): p.lathe([(1.14, -1.24), (1.28, -1.30), (1.24, -1.72), (.92, -2.10), (.30, -2.26)], 2, 'plaster', a0=i / 12 * TAU, a1=(i + 1) / 12 * TAU, b=0, soft=70, tint=(RED, CREAM)[i % 2])
         p.lathe([(0, -2.02), (.86, -2.0), (1.12, -1.70), (1.15, -1.24)][::-1], 14, 'plaster', b=0, tint=.62)

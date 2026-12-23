@@ -24,3 +24,8 @@ The picture queue is very long (25+ waiting), so most checks now run in plain no
 
 ## 09:16 (next maker went on)
 Seen: t1.jpg, t2.jpg (05:03, 05:16) are good; both test files green. To do: final bake (fair.pack is of 04:22, fair.py of 04:55), gondola view blocked by legs, carousel saddle view red, triangles > 200k in street/stalls/all, buns look.
+
+## 09:26
+node/view.mjs = a painter without browser (`cd node; node k2.mjs` -> shots/k2.jpg): use it for seats and lenses, no queue. node/cnt.mjs = triangles of the fair by model.
+Changed: wheel rings now both BEHIND the gondolas (free view), canopy higher, lighter far gondola, round dumplings, back legs at z -4.9 (fair.js body too), carousel seen from outside, noodle/bun lens behind the counter (w.playing off at a stall so nothing dissolves), rails lighter.
+Next: final bake `bash $S/slot_low.sh $S/blend/bin/python art/sky/fair.py $S/ld_fair/new.pack` (45 s) -> web/sky/assets/fair.pack, tour t5 (log t5.log), saddle of the mounts, triangles.

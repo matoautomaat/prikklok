@@ -14,5 +14,5 @@ export const HERD = {
   castle: { name: ['Hemelkasteel', '天空城堡'], at: [50, 27], veil: ['#3F86D8', '#A9D0F4', '#FBEAD8', '#FFFFFF'] },
   haunt: { name: ['Spookhuis', '幽灵古宅'], at: [77, 50], veil: ['#1C2547', '#465A7C', '#7E9A9E', '#A9BDC4'] },
   fair: { name: ['Kermis', '云上游乐园'], at: [23, 50], veil: ['#2B2F78', '#8A66B0', '#F4B090', '#FFDCC8'] },
-  peak: { name: ['Reuzenberg', '巨兽山'], at: [70, 81], veil: ['#232B3C', '#4A5668', '#8C97A2', '#AEB8C2'], note: ['Hier wonen reuzen. Neem je sterkste vrienden mee', '这里住着巨兽，带上最强的伙伴吧'] },
+  peak: { name: ['Reuzenberg', '巨兽山'], at: [77, 77], veil: ['#232B3C', '#4A5668', '#8C97A2', '#AEB8C2'], note: ['Hier wonen reuzen. Neem je sterkste vrienden mee', '这里住着巨兽，带上最强的伙伴吧'] },
 };

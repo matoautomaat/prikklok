@@ -105,3 +105,17 @@ test('inside: from the gate to every room, over the stairs, to the dragon', () =
 test('the quick way down: from the top to the gate in one hop, and you stay there', () => {
   place(0, F2, -28); for (let i = 0; i < 60; i++) step(); assert.ok(p.last?.y > 60); Object.assign(p, { x: 0, y: 0, z: 27, vx: 0, vy: 0, vz: 0, ground: null, last: null }); I.x = I.z = 0; for (let i = 0; i < 120; i++) { step(); assert.equal(p.dead > 0, false); } assert.ok(Math.abs(p.y) < 1 && Math.abs(p.z - 27) < 1);
 });
+
+test('the castle: monsters on every floor, stronger the higher you come; files small enough', async () => {
+  const { LEVELS } = await import('../../web/sky/echo/rules/wilds.js'), { statSync } = await import('node:fs'), C = makeCourse({ level: 1 }), at = y => C.homes.filter(h => Math.abs(h.y - y) < 0.5), low = y => Math.min(...at(y).map(h => LEVELS[h.area][0])), high = y => Math.max(...at(y).map(h => LEVELS[h.area][1])), { F0, F1, F2 } = C.plan;
+  for (const y of [F0, F1, F2]) assert.ok(at(y).length >= 2, 'monsters at ' + y);
+  assert.ok(high(F0) < low(F1) && high(F1) < low(F2)); assert.equal(C.guards.length, 3);
+  const size = f => statSync(new URL('../../web/sky/assets/' + f, import.meta.url)).size; assert.ok(size('castle.pack') <= 450e3, 'pack ' + size('castle.pack')); assert.ok(size('castle.webp') <= 300e3); assert.ok(size('castle_s.webp') <= 150e3);
+});
+
+test('the castle: in the rooms the lens is never in a wall', async () => {
+  const { lensAt, clearOf } = await import('../../web/sky/lens.js'), C = makeCourse({ level: 1 }), { F0, F1 } = C.plan, walls = C.solids.filter(s => s.wall); let bad = 0, n = 0;
+  for (const [x0, x1, z0, z1, y] of [[-7, 7, -26, -17, F0], [-5, 5, -33, -26, F0], [7, 14.7, -33, -25.6, F0], [-6, 6, -24, -18, F1], [-8, 8, -42, -26, F1], [-14.7, -8, -35, -26, F1]]) for (let x = x0 + 0.8; x < x1 - 0.7; x += 1.1) for (let z = z0 + 0.8; z < z1 - 0.7; z += 1.1) for (let a = 0; a < 12; a++) {
+    const near = walls.filter(s => Math.abs(s.cx - x) < (s.r || s.hx) + 5 && Math.abs(s.cz - z) < (s.r || s.hz) + 5), yaw = a * Math.PI / 6, o = lensAt(near, x, y + 1.32, z, yaw, 0.57, 3.35); n++; if (clearOf(near, x - Math.sin(yaw) * o.back, y + 1.32 + o.rise, z - Math.cos(yaw) * o.back) < -0.12) bad++; }
+  assert.ok(n > 1500 && bad / n < 0.01, bad + ' of ' + n);
+});

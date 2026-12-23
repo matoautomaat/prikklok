@@ -215,6 +215,7 @@ const TEXTS = {
   'cs.d1': ['Grrr. Wie maakt mij wakker?', '呼……谁把我吵醒了？'], 'cs.d2': ['Goed dan. Jij bent aardig.', '好吧，你人不错。'],
   'cs.p1': ['Je bent er! Hier, pak mijn haar!', '你来啦！抓住我的头发！'], 'cs.climb': ['Klim omhoog', '往上爬'],
   'cs.p2': ['Hoera! Er komt echt iemand!', '太好了！真的有人来了！'], 'cs.p3': ['Opgesloten? Ik? Nee hoor. De deur is open.', '被关着？没有呀，门开着呢。'], 'cs.p4': ['Ik verveelde me. Bij "kom spelen" kwam niemand.', '我好无聊。喊“来玩吧”，没人来。'], 'cs.p5': ['Bij "red mij" kwam jij wel!', '喊“救命”，你就来了！'], 'cs.p6': ['Mag ik een keer mee naar jouw kamp?', '我可以去你的营地玩吗？'],
+  'cs.w1': ['Praat met de ridder bij de poort', '去找城门口的骑士'], 'cs.w2': ['Versla de ridder in de zaal', '打败大厅里的骑士'], 'cs.w3': ['Zoek de ridder boven', '去楼上找骑士'], 'cs.w4': ['Ga naar de draak op het dak', '去屋顶找那条龙'], 'cs.w5': ['Klim langs het haar omhoog', '顺着头发爬上去'],
   'cs.friend': ['De prinses is je vriendin', '公主成了你的朋友'],
   'cs.c1': ['De draak snurkt. Hoor je het?', '龙在打呼噜，听见了吗？'], 'cs.c2': ['Van hier zie je alle schildpadden.', '从这里能看到所有的大龟。'], 'cs.c3': ['Mijn vlecht? Die is elf jaar oud.', '我的辫子？留了十一年了。'], 'cs.c4': ['Kom je snel weer?', '你很快会再来吗？'],
 };
