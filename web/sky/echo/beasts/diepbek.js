@@ -34,6 +34,6 @@ const lure = { dur: 5.0, keys: [[1.0, { hy: 9, hr: 4, open: -0.4 }], [2.0, { hy:
 const chew = { dur: 3.2, keys: [[0.7, { open: -0.95, hp: 3 }], [1.1, { open: -0.6 }], [1.5, { open: -1.0, glow: 0.4 }], [2.0, { open: -0.7 }], [3.2, { open: 0, hp: 0, glow: 0 }]] };
 const sink = { dur: 6.0, keys: [[2.0, { y: -0.2, open: -0.8, as: -10 }], [3.6, { y: -0.22 }], [5.0, { y: 0.03, open: 0.25, as: 6 }], [6.0, { y: 0, open: 0, as: 0 }]] };
 export default {
-  glow: 0.6, flicker: 0.08, breath: 0.13, puff: 3, stance: { y: -0.12 }, loose, fold: [[0, -78, 0]],
+  glow: 0.6, flicker: 0.08, breath: 0.13, puff: 3, stance: { y: -0.12 }, loose, fold: [[0, 74, 0]],
   grown: { gait: { type: 'float', beat: 0.55, flap: 0.18, bob: 0.35, wag: 0.8 }, acts: 'air', face: { gaze: 0.05, line: 0.045, dark: '#040A12' }, do: do_, idles: { sniff: null, shake: null, scratch: null, lure, chew, sink } },
 };

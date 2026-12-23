@@ -73,7 +73,7 @@ def grown(b):
 G = Crust(6, 50, (-.2, .1, -.3), (.2, .8, .3), lambda p: smooth(p[:, 2], .02, .08)*(1-smooth(p[:, 1], .70, .78))*(np.abs(p[:, 0]) < .2)*.9)
 raw('krakel_b', grown, size=2048, flesh=9000, face=1.8)
 CARE['krakel_b'] = (('eye', 'lamp'), 1500); S = lambda *n, k=1.0: part('krakel_b', *n, k=k); legs = {f'w{m}{i+1}': S(f'leg{i}_{m}') for i in range(KEEP) for m in 'lr'}
-def glow(p, c): return np.clip(S('lamp', 'eye')(p, c)+smooth(c[:, 1]-c[:, 0], .10, .24)*smooth(c[:, 1], .42, .68), 0, 1)
+def glow(p, c): return np.clip(S('lamp', 'eye')(p, c)+smooth(c[:, 1]-c[:, 0], .10, .24)*smooth(c[:, 1], .42, .68)*(1-S('shut_u', 'shut_d')(p, c))+.7*S('shut_u', 'shut_d')(p, c)+(1-S('shut_u', 'shut_d')(p, c))*(np.abs(p[:, 0]) < .078)*(np.abs(p[:, 1]-.60) < .13)*smooth(p[:, 2], .115, .135), 0, 1)
 h = lambda s: ' '.join(f'{x:.3f}' for x in _p(s)); B = np.linspace(at0[5]+.02, LONG-.16, 10)
 make('krakel', b=dict(tall=6.0*1.375, mid=.0, near=13500, middle=5600, far=2200, quality=56, glow=glow, shine=lambda p, c: .34*S('tile', 'roof', 'ridge', 'roofridge')(p, c)+.3*S('hook_l', 'hook_r')(p, c), eye=(0, 0, 0), lid='#2A2026', lift=0, light=1, vivid=1, fat={'chest': 1.2, 'hips': 1.2},
   stiff={**legs, 'head': S('roof', 'roofridge', 'lamp', 'fang'), 'ear_l': S('hook_l'), 'ear_r': S('hook_r'), 'pl1': S('shut_u'), 'pr1': S('shut_d')}, bones=f'''

@@ -18,7 +18,8 @@ def grown(b):
     b.limb([rim(a, True)+np.array([0, .050, -.012]) for a in np.linspace(-1, 1, 11)], [.055, .062, .066, .064, .062, .060, .062, .064, .066, .062, .055], 'back', .05)
     # the hole itself
     b.ball((0, .495, .36), (.275, .150, .285), 'throat', .02, cut=True); b.ball((0, .47, .16), (.20, .13, .22), 'throat', .02, cut=True)
-    b.limb([(.338, .540, .335), (.338, .520, .220), (.335, .500, .100)], [.050, .062, .070], 'wet', .03, both=True)          # the cheeks: they stretch when it opens
+    # the cheeks: a skin from lip to lip, that stretches when it opens
+    for m in (1, -1): b.sheet('cheek', lambda u, v, m=m: np.array([(.342+.012*np.sin(v*np.pi)-.02*u)*m, .625-.255*v, .335-.30*u-.075*np.sin(v*np.pi)*(1-u)]), 7, 8, .016, 'gum')
     b.limb([rim(a, True)+np.array([0, .008, -.022]) for a in np.linspace(-.96, .96, 11)], [.024]*11, 'gum', .012); b.limb([rim(a, False)+np.array([0, -.012, -.022]) for a in np.linspace(-.96, .96, 11)], [.026]*11, 'gum', .012); b.ball((0, .345, .34), (.17, .045, .20), 'gum', .02)
     # eyes: small, pale, far apart, blind to everything but light
     b.ball((.236, .812, .425), (.060, .046, .062), 'back', .04, both=True); b.eye((.262, .816, .470), .031, (.55, .02, 1), iris='#A8F0EE', white='#4C98A8', pupil='#050B12', ring='#1E4A5A', size=.98, dot=.74, slit=.30)
@@ -60,7 +61,7 @@ _q = lambda x, y, z: np.array([0, .12, .02])+(np.array([x, y, z])-[0, .12, .02])
 LINE = np.array([(np.interp(t, [0, .3, .6, 1], [.300, .372, .345, .090]), np.interp(t, [0, .3, .6, 1], [.62, .62, .46, .22]), np.interp(t, [0, .3, .6, 1], [.18, -.06, -.36, -.88])) for t in np.linspace(0, 1, 15)])
 def DOT(p): return np.min([np.hypot(p[:, 1]-y, p[:, 2]-z) for _, y, z in LINE], axis=0)+(np.abs(p[:, 0]) < .05)*1.
 raw('diepbek_b', grown, size=2048, flesh=13000, face=1.7)
-CARE['diepbek_b'] = (('eye',), 500); S = lambda *n, k=1.0: part('diepbek_b', *n, k=k)
+CARE['diepbek_b'] = (('eye', 'paper'), 1100); S = lambda *n, k=1.0: part('diepbek_b', *n, k=k)
 def glow(p, c):
     g = np.clip(S('paper')(p, c)+S('eye')(p, c)*.8, 0, 1)
     for x, y, z, r, _ in LAMPS: g = np.maximum(g, np.exp(-(np.linalg.norm(p-[x, y, z], axis=1)/(r*.9))**2))
@@ -76,7 +77,7 @@ make('diepbek', b=dict(tall=6.6*1.29, mid=-.02, near=13000, middle=5400, far=210
     x_s2  x_s1  0 1.16 .24     > 0 1.27 .53
     x_s3  x_s2  0 1.27 .53     > 0 1.06 .775
     x_lamp x_s3 0 1.04 .776    > 0 .84 .780
-    wl1   chest .350 .365 .030 > .350 .365 -.30
+    wl1   chest .352 .365 -.310 > .352 .365 .02
     pl1   hips  .300 .300 .160 > .560 .320 .160
     pl2   pl1   .560 .320 .160 > .820 .120 .160
     tail1 hips  0 .240 -.500

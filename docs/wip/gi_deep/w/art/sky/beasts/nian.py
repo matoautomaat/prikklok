@@ -2,7 +2,7 @@
 an oven, crescent horns of which one broke long ago, a mane of smoke that ends in curls, and in its chest two slabs of crust that can open."""
 from _deep import CARE, Crust, At, known, make, mirror, noise, np, part, raw, smooth, spiral
 body = lambda p: smooth(p[:, 1], .02, .2)*(1-smooth(p[:, 1]-.10*smooth(-p[:, 2], .1, .6), .60, .74))*(1-smooth(p[:, 2], .30, .42))
-C = Crust(4, 130, (-.5, 0, -.8), (.5, .9, .6), body); F = Crust(9, 40, (-.3, .3, .4), (.3, .95, 1.0), lambda p: smooth(p[:, 2], .46, .56)*(1-smooth(p[:, 1], .70, .80))*(1-smooth(p[:, 2], .74, .84)))
+C = Crust(4, 130, (-.5, 0, -.8), (.5, .9, .6), body); F = Crust(9, 40, (-.3, .3, .4), (.3, .95, 1.0), lambda p: smooth(p[:, 2], .46, .56)*smooth(p[:, 1], .46, .54)*(1-smooth(p[:, 1], .70, .80))*(1-smooth(p[:, 2], .74, .84)))
 PLUMES = [  # the mane: where a curl leaves the body, its bend, the middle of the curl, how large it winds, how thick at the root
     ((0, .84, .20), (0, 1.02, .20), (0, 1.075, .085), .078, .105), ((0, .88, -.02), (0, 1.07, -.06), (0, 1.09, -.20), .085, .115), ((0, .80, -.24), (0, .95, -.34), (0, .95, -.48), .075, .10), ((0, .70, -.42), (0, .79, -.55), (0, .78, -.66), .055, .075),
     ((.15, .80, .20), (.27, .97, .20), (.335, 1.00, .10), .066, .09), ((.18, .82, -.02), (.32, .97, -.07), (.38, .98, -.19), .072, .10), ((.18, .72, -.24), (.30, .83, -.34), (.33, .82, -.46), .062, .085),
@@ -52,7 +52,7 @@ HB = np.array([-.424*1.24, (.782-.60)*1.24+.685, (.722-.50)*1.24+.48]); D = Crus
 raw("nian_b", grown, size=2048, flesh=17000, face=1.7)
 fire = part('nian_b', 'eye')
 def glow(p, c):
-    hot = smooth(c[:, 0]-c[:, 2], .30, .62)*smooth(c[:, 0], .5, .8); return np.clip(np.maximum(hot, .85*C.glow(p, .022))+fire(p, c)+.8*F.glow(p, .015), 0, 1)
+    hot = smooth(c[:, 0]-c[:, 2], .30, .62)*smooth(c[:, 0], .5, .8); return np.clip(np.maximum(hot, .7*C.glow(p, .020)*smooth(c[:, 0]-c[:, 2], .02, .14))+fire(p, c)+.8*F.glow(p, .015), 0, 1)
 CARE['nian_b'] = (('eye',), 500); S = lambda *n: part('nian_b', *n)
 make('nian', b=dict(tall=6.5, mid=-.03, near=12500, middle=5200, far=2000, quality=62, glow=glow, shine=lambda p, c: .30*S('horn', 'claw')(p, c)+.25*S('tooth_l', 'tooth_u')(p, c), eye=(0, 0, 0), lid='#241B20', lift=0, light=1, vivid=1, fat={'spine': 1.3, 'head': 1.2, 'chest': 1.2},
   stiff={'wl1': S('door_l'), 'wr1': S('door_r'), 'head': S('horn', 'tooth_u'), 'jaw': S('tooth_l')}, bones='''
