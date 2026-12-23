@@ -70,7 +70,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   function step() {
     old.x = p.x; old.y = p.y; old.z = p.z; old.yaw = p.yaw;
     if (play() && parts.resto?.busy) { guard('resto', o => o.hands(input.read())); Object.assign(old, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); I.x = I.z = 0; I.jump = I.slide = false; } // you sit or swing: the hands are for that
-    else if (!play()) { I.x = I.z = 0; I.jump = I.slide = false; if (state === 'play') { const r = input.read(); if (parts.duel?.on) { const d = parts.duel.steer(r); I.x = d.x; I.z = d.z; } } } // in a fight you may walk round it else { const r = input.read(); steer(r); I.x = dir.x; I.z = dir.z; I.jump = r.jump; I.slide = r.act; G.push = Math.hypot(r.x, r.z); }
+    else if (!play()) { I.x = I.z = 0; I.jump = I.slide = false; if (state === 'play') { const r = input.read(); if (parts.duel?.on) { const d = parts.duel.steer(r); I.x = d.x; I.z = d.z; /* in a fight you may walk round it */ } } } else { const r = input.read(); steer(r); I.x = dir.x; I.z = dir.z; I.jump = r.jump; I.slide = r.act; G.push = Math.hypot(r.x, r.z); }
     W.step(hands); for (const e of W.ev) event(e); W.ev.length = 0; if (p.dead > 0 && !G.down) { G.down = 1; ui.cloud(true, true); }
   }
   function steer(r) { // the stick is read from the camera. Who keeps pulling it down runs on that way while the camera comes round, until the thumb does something else
