@@ -43,6 +43,12 @@ test('the wild ones: only a few at once, on their feet; a curious one comes when
   const born = wild.take(o.wild.id); assert.equal(born.species, o.wild.species); S.run(3); assert.equal(wild.at(o.wild.id), null); wild.dispose(); assert.equal(nav.bodies.length, 0);
 });
 
+test('the one you fight with never vanishes: not when its time is over, not when it was just leaving to make room', () => {
+  const S = stage(), { C, me } = S, wild = createWild({ ...S, sky: () => ({ phase: 'morning', weather: 'clear' }) }); S.parts.push(wild); const l = wildsAt(1.8e12, C.homes); wild.set(l); S.run(20);
+  for (const how of ['time', 'room', 'going']) { const o = [...wild.list.values()].find(q => q.B && !q.bye && !q.out); assert.ok(o); const B = o.B, id = o.wild.id; me.x = o.b.x + 2; me.z = o.b.z; me.y = o.b.y; if (how === 'room') o.out = true; if (how === 'going') wild.set(l.filter(q => q.id !== id)); wild.hold(id, true); if (how === 'time') wild.set(l.filter(q => q.id !== id)); S.run(45); assert.equal(wild.at(id), B, how + ': gone in the middle of the fight'); wild.hold(id, false); wild.set(l); }
+  wild.dispose();
+});
+
 test('a shy one: a run makes it go and says how to do it better, standing still brings it to you', () => {
   const S = stage(), told = [], { C, me } = S, wild = createWild({ ...S, sky: () => ({ phase: 'morning', weather: 'clear' }), help: k => told.push(k) }); S.parts.push(wild); const l = wildsAt(1.8e12, C.homes).map(q => ({ ...q, temper: 'shy' })); wild.set(l); S.run(10);
   const o = [...wild.list.values()].find(q => q.B && q.pose !== 'sleep' && !q.b.wing); assert.ok(o); const { x, z } = o.b; me.x = x + 10; me.z = z; me.y = o.b.y; S.run(1); S.walk(o.b.x + 4, o.b.z, 6); assert.ok(told.includes('say.shy'));
