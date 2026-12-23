@@ -31,6 +31,9 @@ export function createPeak(X) {
       if (on) { f.off = 0; f.o = GI.show(g.id); } else if (f.o?.B && playing !== g.id && ((f.off += dt) > 6 || d > 90)) { GI.show(g.id, false); f.o = null; }
       if (f.o?.B) f.o.B.root.visible = on || playing === g.id;
     }
+    for (const g of C.guards) { // nobody walks through a giant; when it has bowed its head lies further out
+      if (playing || busy || !figure[g.id]?.o?.B?.root.visible || abs(p.y - max(g.y, -44)) > 4) continue; const dx = p.x - g.x, dz = p.z - g.z, d = hypot(dx, dz) || 1, r = bowed(g.id) ? 8.6 : 5.2; if (d >= r) continue; const v = (p.vx * dx + p.vz * dz) / d, k = min(r - d, 6 * dt); p.x += dx / d * k; p.z += dz / d * k; if (v < 0) { p.vx -= dx / d * v; p.vz -= dz / d * v; }
+    }
     GI.update(dt, T);
   }
   const scene = (id, f, sec = 30) => { if (playing) return null; playing = id; const tap = () => GI.skip(), from = performance.now(), down = () => { if (performance.now() - from > 500) tap(); }; X.root?.addEventListener('pointerdown', down, true); // a tap and it is over
@@ -40,7 +43,7 @@ export function createPeak(X) {
     const id = g.id, at = GI.at(id), B = at?.B?.body ? at.B : null; try { await store?.do?.('lair', { id }); } catch (e) { return ui.say(t(e?.code === 'network' ? 'say.offline' : 'say.later'), { icon: e?.code === 'network' ? 'offline' : 'paw' }); }
     if (gone || playing) return; playing = id; if (at) at.state = 'away'; let r = null; try { r = X.giant ? await X.giant(id, { x: g.x, y: g.y, z: g.z, yaw: g.yaw, stands: true, B }) : null; } finally { playing = null; if (at) { at.state = 'idle'; GI.settle(id, !!r?.won); } }
     if (gone || !r) return;
-    if (r.won) { tell('b.' + id); tell('l.' + id); tell('f.' + id); await scene(id, () => GI.bow(id), 12); if (gone) return; X.audio?.music?.('walk'); ui.say(t('pk.yours', { n: t.of(g.name) }), { icon: 'heart', ms: 4200 }); if (r.people) later(4.6, () => ui.say(t('pk.five'), { icon: 'crown', ms: 6000 })); else if (r.first && FOUR.includes(id)) later(4.6, lights); }
+    if (r.won) { tell('b.' + id); tell('l.' + id); tell('f.' + id); await X.hop?.({ ...g.stand }); /* a few steps back: it lays its head where you stood */ if (gone) return; await scene(id, () => GI.bow(id), 12); if (gone) return; X.audio?.music?.('walk'); ui.say(t('pk.yours', { n: t.of(g.name) }), { icon: 'heart', ms: 4200 }); if (r.people) later(4.6, () => { ui.say(t('pk.five'), { icon: 'crown', ms: 4200 }); later(2.6, () => import('./king.js').then(m => gone || m.kingJoins({ w, C, me, fx: X.fx, audio: X.audio, ui, t, lens: X.lens, from: g, stopped: () => gone })).catch(e => console.warn('sky: the last secret without its scene', e))); }); else if (r.first && FOUR.includes(id)) later(4.6, lights); }
     else if (r.how !== 'left') { const c = Q.rests.find(q => q.key === BEFORE[id]); if (c) await ride({ x: c.x, y: c.y, z: c.z, yaw: c.yaw }); if (!gone && r.hint) ui.say(t.of(r.hint), { icon: 'lantern', ms: 6500 }); }
   }
   const later = (s, f) => nap(s).then(() => { if (!gone) f(); });
@@ -97,7 +100,7 @@ export function createPeak(X) {
   const offer = (id, x, y, z, r, icon, key, use, name) => { const d = hypot(p.x - x, p.z - z); if (d > r || abs(p.y - y) > 2.4 || near && near.d < d) return; near = { id, d, x, z, icon, label: t(key), name, use }; };
   function offers() {
     near = null; if (busy || film || playing || !p.ground) return; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
-    for (const g of C.guards) { if (bowed(g.id)) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, g.id === 'diepbek' ? 7 : 6.4, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
+    for (const g of C.guards) { if (bowed(g.id)) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, 10.5, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
     if (!Q.opened && room === 'heart') { const n = lit(); offer('door', Q.door.x, Q.door.y, Q.door.z + 2.2, 8, 'lantern', n < 4 ? 'pk.door' : 'pk.go', () => (n < 4 ? lights() : opening())); }
   }
   const pat = g => { const B = GI.at(g.id)?.B; if (B) B.do('happy', { then: () => { if (!gone && B.body) B.do('bow'); } }); play('breath', { vol: 0.8, at: [g.x, g.y + 2, g.z], reach: 14 }); w.fx.burst?.('hearts', mix(g.x, me.x, 0.4), me.y + 2.2, mix(g.z, me.z, 0.4)); };

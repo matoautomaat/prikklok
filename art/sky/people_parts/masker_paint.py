@@ -88,10 +88,10 @@ def compose(R,pal=0,far=False):
     return Image.fromarray(np.clip(o*A(1,1,1,255)+.5,0,255).astype('u1'),'RGBA')
 def save(p,name,size,q,dst):
     if p.size[0]!=size: p=Image.merge(p.mode,[c.resize((size,size*p.size[1]//p.size[0]),Image.LANCZOS) for c in p.split()])
-    p.save(f'{dst}{name}.webp',quality=q,method=6,exact=True,alpha_quality=40); print(name,os.path.getsize(f'{dst}{name}.webp')//1024,'KB')
+    p.save(f'{dst}{name}.webp',quality=q,method=6,exact=True,alpha_quality=8); print(name,os.path.getsize(f'{dst}{name}.webp')//1024,'KB')
 if __name__=='__main__':
     a=sys.argv[1]; dst=os.environ.get('PEOPLE_OUT',os.path.join(HERE,'..','..','..','web','sky','assets'))+'/people/'
     if a=='look': compose(2048,int(sys.argv[2]) if len(sys.argv)>2 else 0).save('masker_t.png')
     if a=='out':
-        if len(sys.argv)<3 or 'face' in sys.argv[2]: save(Image.open('face_masker.png'),'face_masker',2048,60,dst)
+        if len(sys.argv)<3 or 'face' in sys.argv[2]: save(Image.open('face_masker.png'),'face_masker',2048,42,dst)
         for p in ([int(x) for x in sys.argv[2].split(',') if x.isdigit()] if len(sys.argv)>2 else range(6)): im=compose(2048,p); save(im,f'masker_{p}',2048,48,dst); save(im,f'masker_{p}s',1024,60,dst); save(compose(1024,p,True),f'masker_{p}f',512,66,dst)

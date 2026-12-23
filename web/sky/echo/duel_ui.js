@@ -16,6 +16,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { BY_ID, FAMILIES } from './rules/species.js';
 import { STATUSES, STYLES } from './rules/field.js';
 import { MOVES } from './rules/moves.js';
+import { SIGNS as GREAT } from './rules/giants.js';
 import { LANTERNS } from './rules/catch.js';
 import { faceOf } from './faces.js';
 import { icon } from '../icons.js';
@@ -89,7 +90,7 @@ export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pi
     if (!F || !open) return; if (!p && !tray && style !== 'normal' && lead) p = F.preview(lead, style); if (F.need !== 'change') setRow(soon(p)); else if (p) setRow(p.order); ROW.classList.toggle('is-ask', !!p); lose(p);
   }
   function setStyle(k) { style = k; for (const b of el.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed', b.dataset.style === k); if (tray) show(null); else moves(); tip(k === 'normal' ? null : t.of(STYLES[k].text)); hint(); }
-  function ask(f, lamps) { F = f; bag = lamps; TALK.classList.remove('is-on'); open = true; style = 'normal'; for (const b of el.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed', false); const n = Object.values(lamps || {}).reduce((a, b) => a + b, 0), lb = $('[data-tray=lantern]'); lb.hidden = f.kind !== 'wild' || !lamps; lb.classList.toggle('is-none', !n); lb.querySelector('i').textContent = n || ''; $('[data-tray=change]').hidden = f.sides[0].length < 2; PAN.classList.toggle('must-change', f.need === 'change'); PAN.inert = false; PAN.classList.add('is-on'); show(f.need === 'change' ? 'change' : null); if (!f.log.length && f.need === 'choice' && f.me.level < 7) tip(t('duel.first', { name: nameOf(f.me) })); }
+  function ask(f, lamps) { F = f; bag = lamps; TALK.classList.remove('is-on'); open = true; style = 'normal'; for (const b of el.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed', false); const n = Object.values(lamps || {}).reduce((a, b) => a + b, 0), lb = $('[data-tray=lantern]'); lb.hidden = f.kind !== 'wild' || !lamps; lb.classList.toggle('is-none', !n); lb.querySelector('i').textContent = n || ''; $('[data-tray=change]').hidden = f.sides[0].length < 2; PAN.classList.toggle('must-change', f.need === 'change'); PAN.inert = false; PAN.classList.add('is-on'); show(f.need === 'change' ? 'change' : null); if (!f.log.length && f.need === 'choice' && f.me.level < 7) tip(t('duel.first', { name: nameOf(f.me) })); const g = f.sides[1].find(u => u.giant?.sign); if (g && f.need !== 'change') tip(t.of(GREAT[g.giant.sign.shape].text)); /* what helps against what comes, every time */ }
   function offer(f, lamps) { F = f; bag = lamps; open = true; style = 'normal'; PAN.classList.add('is-offer'); PAN.classList.remove('must-change'); lanterns(true); PAN.inert = false; PAN.classList.add('is-on'); tip(t('duel.once', { name: nameOf(f.foe) })); } // it is tired and stays for a moment: one lantern, or let it go
   function rest() { open = false; held = null; PAN.inert = true; PAN.classList.remove('is-on'); ROW.classList.remove('is-ask'); lose(null); tip(null); el.querySelector('.du-end')?.classList.remove('is-on'); }
   function no() { say('ui_tap', { vol: 0.3, pitch: 0.55 }); PAN.classList.remove('is-no'); PAN.offsetWidth; PAN.classList.add('is-no'); }

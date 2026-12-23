@@ -28,8 +28,8 @@ export function createGiantShow({ scene, beasts, S, hud, t }) { // S: what duel.
     if (marks[shape]) return marks[shape]; const l = [], ring = (r, w, n = 56) => l.push(new THREE.RingGeometry(r - w, r, n));
     if (shape === 'aim') { ring(1, 0.09); ring(0.66, 0.03); for (let i = 0; i < 4; i++) l.push(new THREE.CircleGeometry(0.2, 3).rotateZ(Math.PI).translate(1.17, 0, 0).rotateZ(i * Math.PI / 2 + Math.PI / 4)); }
     if (shape === 'wide') for (let i = 1; i < 7; i++) ring(i / 6, i === 6 ? 0.035 : 0.02, 72);
-    if (shape === 'heavy') { l.push(new THREE.CircleGeometry(0.93, 56)); ring(1, 0.035); }
-    const m = new THREE.Mesh(THREE.mergeGeometries(l).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: shape === 'heavy' ? '#0b0a18' : COLOR[shape], transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }));
+    if (shape === 'heavy') { l.push(new THREE.CircleGeometry(0.93, 56)); ring(1, 0.06); ring(0.62, 0.03); const c = [[0.02, 0.02, 0.05], [0.62, 0.5, 1], [0.4, 0.32, 0.75]]; l.forEach((g, i) => { const n = g.attributes.position.count, a = new Float32Array(n * 3); for (let j = 0; j < n; j++) a.set(c[i], j * 3); g.setAttribute('color', new THREE.BufferAttribute(a, 3)); }); } // a shadow with a bright edge: in a dark cave you see it too
+    const m = new THREE.Mesh(THREE.mergeGeometries(l).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: shape === 'heavy' ? '#ffffff' : COLOR[shape], vertexColors: shape === 'heavy', transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide, fog: false, polygonOffset: true, polygonOffsetFactor: -4, polygonOffsetUnits: -8 }));
     m.renderOrder = 3; m.name = 'sign_' + shape; m.frustumCulled = false; return (marks[shape] = m);
   }
   const has = (a, n) => !a.B.standIn && !!a.B.body?.form.acts?.[n];
@@ -58,7 +58,7 @@ export function createGiantShow({ scene, beasts, S, hud, t }) { // S: what duel.
     const G = list.find(a => a.giant); if (G?.open && (beat -= real) < 0) { beat = 0.4; P.dot(D.rise ?? D.mote, G.x + (Math.random() - 0.5) * G.r, G.y + G.h * (0.25 + Math.random() * 0.4), G.z + (Math.random() - 0.5) * G.r, 0, 0.8, 0, 1.4, 0, GIANT[G.f.species].glow); }
     if (!on) return; const { m, a, shape } = on, site = S.site, T = S.T - on.at, k = clamp(T / 0.8), e = 1 - (1 - k) ** 3, slow = 0.5 + 0.5 * Math.sin(T * 2.6); let x = site.x, z = site.z, s = 1;
     if (shape === 'aim') { const b = front0 || a; x = b.x; z = b.z; s = (b.r + 0.75) * (2.6 - 1.6 * e) * (1 + 0.05 * slow); m.rotation.y = T * 0.5; } else if (shape === 'wide') { x = a.hx; z = a.hz; s = (site.gap + 4.5) * e * (1 + 0.02 * slow); } else { const b = front0 || a; x = (b.hx + site.x) / 2; z = (b.hz + site.z) / 2; s = 1.6 + 3 * e; }
-    m.position.set(x, S.ground(x, z, site.y) + 0.07, z); m.scale.set(s, 1, s); m.material.opacity = e * ({ aim: 0.72, wide: 0.42, heavy: 0.56 }[shape] + 0.16 * slow); S.call(a, 'glow', 0.4 + 0.8 * e + 0.25 * slow);
+    m.position.set(x, S.ground(x, z, site.y) + 0.07, z); m.scale.set(s, 1, s); m.material.opacity = e * ({ aim: 0.72, wide: 0.55, heavy: 0.66 }[shape] + 0.16 * slow); S.call(a, 'glow', 0.4 + 0.8 * e + 0.25 * slow);
   }
   function dispose() { on = null; for (const k in marks) { marks[k].removeFromParent(); marks[k].geometry.dispose(); marks[k].material.dispose(); delete marks[k]; } }
   return { body, load, undress, pose, sign, clear, open, update, dispose, get shape() { return on?.shape || null; }, drop() { if (on) { on.m.removeFromParent(); on = null; } } };

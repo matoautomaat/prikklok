@@ -7,7 +7,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { P } from '../sim.js';
 import { PEOPLE } from '../people.js';
 import { CATS, PERSON, chestOf, found, catsOf, strongest, wearName } from './rules/treasures.js';
-import { WEAR_ID } from './rules/wear.js';
+import { WEAR_ID, LEFT_OUT } from './rules/wear.js';
 import { createJoinFilm } from './joinfilm.js';
 import { catShape, waving, awningShape, trimShape } from './finds_shapes.js';
 

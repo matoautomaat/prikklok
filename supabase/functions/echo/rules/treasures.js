@@ -21,7 +21,7 @@ export const MILESTONES = [{ n: 10, gives: 'panda' }, { n: 25, gives: 'c_wave' }
 // by 'giants': the last secret, when all the giants have bowed. live: false = nobody hears of them (secret: only ???)
 export const PEOPLE_FOUND = [
   { id: 'asami', by: 'meet', level: 15, gives: 'flowers', live: true, name: ['Asami', '朝美'] },
-  { id: 'masker', by: 'giants', secret: true, live: false, name: ['De Maskerkoning', '面具王'] },
+  { id: 'masker', by: 'giants', secret: true, live: true, name: ['De Maskerkoning', '面具王'] },
   { id: 'noor', by: 'chest', live: false, name: ['Noor', '努尔'] },
   { id: 'elias', by: 'chest', live: false, name: ['Elias', '伊莱亚斯'] },
 ];

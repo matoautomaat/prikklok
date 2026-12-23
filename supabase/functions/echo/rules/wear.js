@@ -27,7 +27,7 @@ export const WEAR = [
   { id: 'c_wave', slot: 'cloth', n: 6, name: ['Golvenstof', '海浪纹'] },
   { id: 'c_bloom', slot: 'cloth', n: 7, name: ['Bloesemstof', '梅花纹'] },
 ];
-export const WEAR_ID = Object.fromEntries(WEAR.map(q => [q.id, q])), SLOTS = ['head', 'face', 'back'], FREE = 6; // FREE: how many umbrellas and colours are everybody's
+export const WEAR_ID = Object.fromEntries(WEAR.map(q => [q.id, q])), SLOTS = ['head', 'face', 'back'], FREE = 6, LEFT_OUT = { masker: ['face', 'back'] }; // LEFT_OUT: he has a mask and a cloak of his own, so these stay off while you are him. FREE: how many umbrellas and colours are everybody's
 export const wearAt = (slot, n) => WEAR.find(q => q.slot === slot && q.n === n) || null;
 
 // what somebody may really wear: what is not theirs falls back to nothing, or to the first colour
