@@ -10,6 +10,7 @@ import os, sys, json, math, subprocess, numpy as np
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE)
 import bpy
+from scipy.spatial import cKDTree
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from mathutils.geometry import tessellate_polygon
@@ -370,7 +371,10 @@ def shade(parts, extra=(), rays=36, reach=2.6, low=.42):
                 h = tree_.ray_cast(Vector(s), Vector(d), reach)
                 if h[0] is not None: hit += 1-(h[3]/reach)**.8
             o[k] = 1-hit/rays
-        p['C'] = p['C']*(low+(1-low)*np.clip(o*1.12, 0, 1)**1.15)[inv.ravel()][:, None]
+        full = o[inv.ravel()]; ix = np.nonzero(np.abs(p['N'][:, 1]) < .3)[0]; way = np.round(p['N']*4).astype(int) # walls: pieces that meet get the same light where they meet, else you see squares
+        for key in {tuple(q) for q in way[ix]}:
+            w = ix[(way[ix] == key).all(1)]; q = p['V'][w]; at_ = np.c_[q, (q*p['N'][w]).sum(1)*30]; g = full[w]; full[w] = [np.average(g[l], weights=np.exp(-((q[l]-q[k])**2).sum(1)/.18)) for k, l in enumerate(cKDTree(at_).query_ball_point(at_, .9))]
+        p['C'] = p['C']*(low+(1-low)*np.clip(full*1.12, 0, 1)**1.15)[:, None]
 
 # ------------------------------------------------------------------ out
 def glass():

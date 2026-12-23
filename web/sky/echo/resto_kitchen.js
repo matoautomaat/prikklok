@@ -88,9 +88,9 @@ float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f);
 void main() {
   vec4 o; vec2 c = vC;
   if (vK < 0.5) { // a painted flame in four soft tones
-    float t = uT * 1.25 + vP * 17.0, y = c.y, x = (c.x - 0.5) * 2.0, up = max(0.0, (y - 0.24) / 0.76); x += (ns(vec2(vP * 9.0, y * 1.5 - t)) - 0.5) * 1.15 * y + sin(t * 2.1 + y * 3.0) * 0.10 * y;
-    float w = 0.70 * sqrt(clamp(y / 0.24, 0.0, 1.0)) * pow(max(0.0, 1.0 - pow(up, 1.5)), 0.72) + 0.001, n = ns(vec2(c.x * 2.6 + vP * 5.0, y * 2.2 - t * 1.6)), v = 1.0 - length(vec2(x / w, 0.0)) - (1.0 - n) * (0.10 + 0.55 * up); // a drop with a round top, that bends and lets go of small tongues
-    float a = smoothstep(0.0, 0.16, v); vec3 col = mix(vec3(0.90, 0.20, 0.04), vec3(1.0, 0.42, 0.07), smoothstep(0.06, 0.26, v)); col = mix(col, vec3(1.0, 0.68, 0.18), smoothstep(0.26, 0.50, v + 0.12 * (1.0 - up))); col = mix(col, vec3(1.0, 0.90, 0.56), smoothstep(0.52, 0.80, v + 0.10 * (1.0 - up)));
+    float t = uT * 1.25 + vP * 17.0, y = c.y, x = (c.x - 0.5) * 2.0 + (ns(vec2(vP * 9.0, y * 1.6 - t)) - 0.5) * 1.1 * y + sin(t * 2.1 + y * 3.0) * 0.12 * y, n = ns(vec2(c.x * 3.0 + vP * 5.0, y * 2.6 - t * 2.0)) * 0.65 + ns(vec2(c.x * 6.0 - vP * 3.0, y * 5.0 - t * 3.2)) * 0.35;
+    float w = 0.62 * sqrt(clamp(y / 0.2, 0.0, 1.0)) * sqrt(max(0.0, 1.0 - pow(max(0.0, y - 0.2) / 0.8, 1.3))) + 0.001, v = 1.0 - x * x / (w * w) - (1.0 - n) * (0.25 + 1.15 * y), a = smoothstep(0.0, 0.22, v) * (1.0 - 0.35 * y), h = v + 0.28 * (1.0 - y) - 0.1; // a drop, round below, that bends and lets go of small tongues
+    vec3 col = mix(vec3(0.80, 0.09, 0.01), vec3(1.0, 0.24, 0.02), smoothstep(0.02, 0.30, h)); col = mix(col, vec3(1.0, 0.50, 0.06), smoothstep(0.30, 0.62, h)); col = mix(col, vec3(1.0, 0.78, 0.28), smoothstep(0.66, 1.0, h));
     o = vec4(col, a * 0.92 * vA); }
   else if (vK < 1.5) { vec2 q = (c - 0.5) * 2.0; float r = length(q), n = ns(q * 1.7 + vP * 13.0 + vec2(0.0, -uT * 0.35)) * 0.6 + ns(q * 3.6 - vP * 7.0 + vec2(uT * 0.1, -uT * 0.5)) * 0.4, a = smoothstep(1.0, 0.25, r + (n - 0.5) * 0.9) * vA * 0.34; o = vec4(uSteam * (0.86 + 0.2 * n), a); }
   else { float r = length(c - 0.5) * 2.0, a = pow(max(0.0, 1.0 - r), 2.2) * vA * (vK < 2.5 ? 0.20 + 0.22 * uNight : 0.07 + 0.26 * uNight); gl_FragColor = vec4((vK < 2.5 ? vec3(1.0, 0.56, 0.24) : vec3(1.0, 0.78, 0.50)) * a, a * 0.75); return; } // glow: straight to the screen, and it takes away what it gives, so nothing burns out

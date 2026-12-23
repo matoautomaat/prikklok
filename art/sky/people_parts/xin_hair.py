@@ -49,7 +49,7 @@ def make(hair,skin,lo=False):
     """hair, skin: (points, triangles) of the raw shape. Back: points, triangles, place on the strip, and how many of them are cap"""
     vol=Round(Tree(*hair),lambda th,ph: np.interp(ph,[-60,-20,10,30,60,90],[.128,.128,.140,.146,.136,.119])*np.where(th<50,1,.80),9.); skull=Round(Tree(*skin),lambda th,ph: .10,3.); th,ph=np.meshgrid(np.arange(-180,180,3.),np.arange(-60,91,3.)); a=np.abs(th)
     side=np.exp(-((a-88)/34)**2)*ss_((48-ph)/40); vol.R=vol.R*(1-.085*side)                                         # a little closer to his head beside the temples and over the ears
-    v,f=cap(vol,skull,18 if lo else 28,4 if lo else 7); L=[(v,f,np.c_[np.tile(DARK,(len(v),1)),np.zeros(len(v))])]; nc=len(f); rows,cols=(5,3) if lo else (11,4); k=0
+    v,f=cap(vol,skull,18 if lo else 28,4 if lo else 7); L=[(v,f,np.c_[np.tile(DARK,(len(v),1)),np.where(np.arange(len(v))<(18 if lo else 28)*2,9,0)])]; nc=len(f); rows,cols=(5,3) if lo else (11,4); k=0
     for grp,(name,l) in enumerate((('main',MAIN),('over',OVER),('under',UNDER),('thin',THIN),('rise',RISE))):
         if lo and name in ('thin','under','rise'): continue
         for q in l:

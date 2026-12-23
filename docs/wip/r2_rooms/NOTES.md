@@ -14,3 +14,6 @@ A small thing (u_*, chair, plate) may reach at most 1 m each way from its own mi
 - 03:50 FOUND: the light of all points (pbounce, psky ...) was read with its rows upside down: grey chairs, grey window frames, stains in the cloth. Repaired in finish().
 - 03:55 In the build that runs now: padded chairs (cushion() in resto_in.py), calm ceiling cloth (paint 'cloth'), warm brown floor with flecks, greyer split stone, the painting without a frame, copied things with fewer triangles (all rooms with their copies 49.6k, was 57k), finer light on floors (22 dots a metre), coarser on ceilings (8).
 - Pictures: `bash std.sh vN.jpg [hour]` (six standard views), with a busy machine they take minutes: run in the background, look at vN.log.
+- 03:50 Tests resto 9/9, resto_in 2/2, resto_walk 2/2 green with the new pack (120985 steps, deepest 0.094 m). Views b1 b2 f1 s1 v1 now 185-220k triangles and 90-106 calls, b3 (long look through all rooms) 247k: over.
+- Building now: floor of the bar with small flecks, sides of the beams in the veranda turned the right way, less floor colour on the walls. A safe older state: good2/ (assets + js).
+- Next: evening, phone size, entrance and passage in pictures; then final tests; stop server 8141.

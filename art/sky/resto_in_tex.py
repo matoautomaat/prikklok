@@ -44,12 +44,12 @@ def im(a): return Image.fromarray((np.clip(a, 0, 1)*255).astype('u1'))
 def ar(i): return np.asarray(i.convert('RGB'), float)/255
 
 # ------------------------------------------------------------ surfaces
-def marble():                                                    # warm brown polished stone full of small golden flecks, wide clouds under it, thin joints every 0.6 m (the piece is 2.4 m)
-    n = 512; a = ramp(.5+.42*(noise(n, n, 5, seed=41)-.5)*2*.6+.10*(noise(n, n, 64, octaves=2, seed=42)-.5), '#623B22', '#73482B', '#845636', '#946540'); soft = lambda q: nd.gaussian_filter(q, .8, mode='wrap'); g = soft(noise(n, n, 128, octaves=1, seed=43)); h = soft(noise(n, n, 128, octaves=1, seed=44)); c = noise(n, n, 34, octaves=3, seed=45)
-    a = a*(1-ss(g, .60, .74)[..., None]*.16)+srgb('#E2B478')*ss(h, .56, .74)[..., None]*.30+srgb('#B98650')*ss(c, .56, .80)[..., None]*.16; y, x = np.mgrid[0:n, 0:n]; t = n//4
+def marble():                                                    # warm brown polished stone with small golden flecks and a few dark grains (never so many that it looks like a carpet), wide clouds, thin joints every 0.6 m (the piece is 2.4 m)
+    n = 512; g_ = np.random.default_rng(41); fine = lambda s: (lambda q: (q-q.mean())/q.std())(nd.gaussian_filter(g_.normal(size=(n, n)), s, mode='wrap'))
+    a = ramp(.5+.42*(noise(n, n, 5, seed=41)-.5)*2*.6, '#633A26', '#6F4329', '#7B4C30', '#885939'); a = a*(1-ss(fine(1.0), 1.1, 2.0)[..., None]*.13)+srgb('#E8BE86')*ss(fine(.9), 1.25, 2.2)[..., None]*.27+srgb('#B98650')*ss(fine(1.8), 1.2, 2.2)[..., None]*.10; y, x = np.mgrid[0:n, 0:n]; t = n//4
     for i in range(4):
-        for k in range(4): a[i*t:(i+1)*t, k*t:(k+1)*t] *= 1+.045*np.sin(i*5.1+k*3.7)
-    d = np.minimum(np.minimum(x % t, t-1-x % t), np.minimum(y % t, t-1-y % t)); a *= (1-.24*np.exp(-(d/1.0)**2)-.04*np.exp(-(d/9)**2))[..., None]; return a
+        for k in range(4): a[i*t:(i+1)*t, k*t:(k+1)*t] *= 1+.05*np.sin(i*5.1+k*3.7)
+    d = np.minimum(np.minimum(x % t, t-1-x % t), np.minimum(y % t, t-1-y % t)); a *= (1-.36*np.exp(-(d/1.1)**2)-.05*np.exp(-(d/9)**2))[..., None]; return a
 def stone(w=992, h=512):                                         # split stone in thin rows: sand, grey, rust, cream; every stone with a light top edge and a dark line under it
     out = np.zeros((h, w, 3)); y = 0; cols = ['#D6CFBF', '#CBC6B9', '#DED8CB', '#C8BEA8', '#BFBBB0', '#D2C6AF', '#E1DDD2', '#C5C2B9', '#CDBEA2', '#BAB8B0', '#DAD4C6', '#C9CBBE']; rough = noise(w, h, 40, 60, octaves=3, seed=7); long = noise(w, h, 9, 80, octaves=3, seed=8); lift = np.zeros((h, w))
     while y < h:

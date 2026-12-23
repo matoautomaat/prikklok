@@ -1,0 +1,5 @@
+for (const q of C.parties) { q.fun = q.cheer = q.tea = 999; q.stay = 9999; } let n; const c = by('s3'), j = by('s4'), s = by('s1'), P = by('g11');
+await at('kitchen', 900); await spot(-20.5, -3.0, -1.2, 900); n = 0; while (c.sn !== 8 && n++ < 400) sim(0.05); 
+await out('v_wok', { n: 12, dt: 0.082, first: true, fov: 30, cam: () => [c.x + 1.5, 2.15, c.z + 1.9, c.x - 0.25, 1.22, c.z] });
+n = 0; while (!(j.things.dish.at === 'R' && !j.walks && j.x > -17) && n++ < 1500) sim(0.1, 1 / 30); say(['junior', n, j.x, j.z, j.yaw]); await out('v_shelf', { n: 12, dt: 0.2, first: true, fov: 36, cam: () => [j.x - 0.6, 2.0, j.z + 2.0, -15.6, 1.15, j.z] });
+await at('bar', 900); by('s2').rest_ = 999; C.serve(P.at.id, 'soup'); n = 0; while (!(s.load) && n++ < 1200) sim(0.05); if (!s.load) say('other server'); const z = [s, by('s2')].find(p => p.load) || s; await spot(-11.5, 2.4, -2.2, 700); say([z.r.id, z.x, z.z, z.yaw]); await out('v_take', { n: 12, dt: 0.24, first: true, fov: 40, cam: () => [z.x + 0.9, 1.9, z.z + 1.6, z.x - 0.4, 1.1, z.z] });
