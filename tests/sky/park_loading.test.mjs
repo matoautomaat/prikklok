@@ -60,15 +60,20 @@ test('the boarding prompt waits for the visible dock and hull at the angled home
   };
   const saved = { fetch:globalThis.fetch, Image:globalThis.Image };
   let travel, pieces;
+  const requests = [];
   try {
-    globalThis.fetch = async url => new Response(await readFile(new URL(url)));
+    globalThis.fetch = async url => {
+      requests.push(String(url));
+      return new Response(await readFile(new URL(url)));
+    };
     globalThis.Image = class {
-      set src(v) { if (v) queueMicrotask(() => this.onload()); }
+      set src(v) { requests.push(String(v)); if (v) queueMicrotask(() => this.onload()); }
       async decode() {}
     };
-    pieces = await createPieces(look);
+    pieces = await createPieces(look, { preloadIsles: false });
     const me = { x:22, y:0, z:42, yaw:-0.2 };
     travel = await createTravel({ here:'park', C:{start:HOME, jetty:HOME}, w, me, X:{...me}, p:{}, root:{}, save:{}, ui:{}, look, pieces });
+    assert.equal(requests.some(url => /\/isles(?:_s)?\.(pack|webp)$/.test(url)), false);
     const dock = travel.dock.group, hull = travel.boat.group;
     assert.deepEqual([...pending], [dock, hull]);
     dock.updateMatrixWorld(true);

@@ -57,6 +57,7 @@ def check(page, url):
           const map=document.querySelector('.dp-page');
           if(map.scrollWidth>map.clientWidth||map.clientHeight>innerHeight)errors.push('map');
           book.close();
+          if(map.contains(document.activeElement))errors.push('hidden map retained focus');
           return errors;
         }""")
         assert not failures,(w,h,failures)

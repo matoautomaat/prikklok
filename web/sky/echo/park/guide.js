@@ -70,6 +70,10 @@ export function guide(X,actions){
   }
   function close(){
     if(panel.hidden)return;
+    // Release focus before hiding. Otherwise a just-closed dialog button
+    // can swallow the next boarding key until the browser paints again.
+    const focused=panel.ownerDocument.activeElement;
+    if(panel.contains(focused))focused.blur();
     panel.hidden=true;X.input?.surface();
   }
   panel.addEventListener('keydown',e=>{
