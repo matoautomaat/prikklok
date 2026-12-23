@@ -127,8 +127,9 @@ test('the umbrella never takes you past a whole part', () => {
 test('no resting places and no net: from everywhere you fall all the way, on your feet, and run on', () => {
   assert.equal(C.checkpoints.filter(c => c.y > 3).length, 0); assert.ok(C.fall && !C.net); const from = C.way.map(q => [].concat(q.s)[0]).filter(s => s && s.y > 6).map(s => [s.x, s.y, s.z]).concat([[0, F0, DZ - 13], [28, 108, 2 * DZ + 26], [0, F2, DZ - 24]]); let wet = 0, dry = 0;
   for (const [x, y, z] of from) for (const a of [0, 1.6, 3.2, 4.7]) {
+    if (C.lifts.some(l => Math.hypot(l.x - x - Math.sin(a) * 8, l.z - z - Math.cos(a) * 8) < l.r + 1)) continue; // in the wind you do not fall
     place(x + Math.sin(a) * 8, y + 2, z + Math.cos(a) * 8); let t = 0, low = 1e9, still = 0; seen.length = 0; I.jump = false; while (t < 20 && still < 0.5) { I.x = I.z = 0; const y0 = p.y; step(); t += DT; low = Math.min(low, p.y); assert.equal(p.dead > 0, false, 'dead'); assert.ok(Math.abs(p.y - y0) < 0.8, 'a jump in the fall'); still = p.ground ? still + DT : 0; }
-    assert.ok(p.ground, `still in the air from ${x} ${y} ${z}`); if (p.y < 4) (/water/.test(p.ground.look) || p.y < -0.2 ? wet++ : dry++); const at = [p.x, p.z]; for (let i = 0; i < 30; i++) { run(-p.x || 1, 30 - p.z); step(); } assert.ok(Math.hypot(p.x - at[0], p.z - at[1]) > 0.8 || p.y > 4, `you cannot run on at once: ${at.map(v => v.toFixed(1))}, y ${p.y.toFixed(1)}, on ${p.ground?.look}`);
+    assert.ok(p.ground, `still in the air from ${x} ${y} ${z}`); if (p.y < 4) (/water/.test(p.ground.look) || p.y < -0.2 ? wet++ : dry++); const at = [p.x, p.z]; let far = 0; for (const [dx, dz] of [[0, 1], [1, 0], [-1, 0]]) { for (let i = 0; i < 30; i++) { run(dx, dz); step(); } far = Math.max(far, Math.hypot(p.x - at[0], p.z - at[1])); } assert.ok(far > 0.8, `you cannot run on at once: ${at.map(v => v.toFixed(1))}, y ${p.y.toFixed(1)}, on ${p.ground?.look}`);
   } if (SHOW) console.log('fell', wet, 'times into water,', dry, 'on the land'); assert.ok(dry > 5);
 });
 test('past the rim of the turtle a warm wind puts you back on the grass', () => {

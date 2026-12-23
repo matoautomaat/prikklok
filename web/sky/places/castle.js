@@ -218,7 +218,7 @@ export function makeCourse({ level = 2 } = {}) {
     if (!p.breeze) { if (p.y > -7 || p.ground) return; let x = p.x, z = p.z; for (let i = 0; i < 80 && g.sd(x, z) > -7; i++) { const l = Math.hypot(x, z) || 1; x -= x / l * 2; z -= z / l * 2; } p.breeze = { x, z, over: false }; emit('lift', p); }
     if (p.ground && p.y > -2) { p.breeze = null; return; }
     const q = p.breeze, d = g.sd(p.x, p.z), dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1; if (p.y > 3.4) q.over = true; p.lift = null; p.jumps = 2;
-    if (q.over && d < -4) { p.vy = Math.max(p.vy, -5); return; } // over the grass it lets you down softly, and you steer again
+    if (q.soft ||= q.over && d < -4) { p.glide = false; p.vy = Math.max(p.vy, -5); if (d > -3) { p.vx += (dx / l * 5 - p.vx) * 0.2; p.vz += (dz / l * 5 - p.vz) * 0.2; } return; } // over the grass it lets you down softly, and you steer again
     const v = q.over ? 9 : d < 1.8 ? -8 : 0; p.glide = false; p.dive = p.stun = 0; p.vy = q.over ? (p.y > 5.5 ? -1 : 3) : Math.min(14, Math.max(p.vy, -26) + 75 * DT); p.vx += (dx / l * v - p.vx) * 0.2; p.vz += (dz / l * v - p.vz) * 0.2;
   };
   C.hints = [{ show: 'wall', x: bx, y: FL, z: bz + 1, r: 4, times: 3 }, { show: 'rope', x: B.x, y: B.y, z: B.z - 2, r: 4, times: 2 }];

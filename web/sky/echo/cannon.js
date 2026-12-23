@@ -129,7 +129,7 @@ export function createCannon(X) {
 
   const K = {
     get near() { return near; }, get busy() { return phase; }, get sailing() { return sail; }, get bow() { return bow; }, aim_: A, place: Q, enter, fire, leave,
-    get view() { return phase === 'in' || phase === 'fuse' ? { dist: 9, up: 1.6 } : phase === 'fly' ? { dist: 10.5, up: 1.3 } : sail ? { dist: 8.2, up: 1.3 } : null; }, hands,
+    get view() { return phase === 'in' || phase === 'fuse' ? { dist: 9, up: 1.6 } : phase === 'fly' ? { dist: w.camera?.aspect > 1 ? 13.5 : 11, up: 1.3 } : sail ? { dist: 8.2, up: 1.3 } : null; }, hands,
     aim(a, b) { turn = clamp(a, A.lo, A.hi); u = clamp(b); bow = A.at(turn, u); return bow; },
     pose(x) { if (phase === 'in' || phase === 'fuse') { x.anim = 'idle'; K.posed = true; } else if (K.posed) { x.anim = null; K.posed = false; } },
     update(dt) {
@@ -137,7 +137,7 @@ export function createCannon(X) {
       const d = hypot(p.x - Q.x, p.z - Q.z); near = phase === 'in' ? { id: 'fire', d: 0, icon: 'cannon', label: t('cn.fire'), at: null, use: fire } : !phase && p.ground && d < 3 && abs(p.y - Q.y) < 1.4 ? { id: 'cannon', d: max(0.3, d - 1), x: Q.x, z: Q.z, icon: 'cannon', label: t('cn.in'), name: t('cn.name'), use: enter } : null;
       const far = hypot(p.x - Q.x, p.z - Q.z); group.visible = far < 160; if (body) body.castShadow = far < 40; group.rotation.y = Q.yaw + wrap(bow.yaw - Q.yaw); kick = max(0, kick - dt * 1.7); barrel.rotation.x = -bow.pitch; const back = 0.42 * kick * kick; barrel.position.set(0, PIVOT - sin(bow.pitch) * back, -cos(bow.pitch) * back);
       const see = phase === 'in' || phase === 'fuse'; if (dots) dots.visible = ring.visible = see; if (see) trace(time); if (phase === 'fuse' && (sparks -= dt) < 0) { sparks = 0.09; w.fx?.burst?.('sparks', Q.x - sin(bow.yaw) * cos(bow.pitch) * 0.8, Q.y + PIVOT + 0.75, Q.z - cos(bow.yaw) * cos(bow.pitch) * 0.8, { n: 4 }); }
-      if (cam && (see || phase === 'fly') && !(cam.hands > 0)) { cam.yaw = wrap(cam.yaw + wrap(bow.yaw - cam.yaw) * (1 - exp(-4 * dt))); cam.pitch = calm(cam.pitch, see ? 1.06 : p.vy > 0 ? 0.3 : 0.55, dt, 2.4); }
+      if (cam && (see || phase === 'fly') && !(cam.hands > 0)) { cam.yaw = wrap(cam.yaw + wrap(bow.yaw - cam.yaw) * (1 - exp(-4 * dt))); cam.pitch = calm(cam.pitch, see ? 1.06 : p.vy > 0 ? 0.3 : 0.55, dt, phase === 'fly' && p.vy > 0 ? 6 : 2.4); }
     },
     stop() { if (phase === 'fly') free(); else leave(); }, where: beside,
     dispose() { p.sink = 0; p.slip = 0; stopEach?.(); root?.classList.remove('is-aiming'); layer.remove(); css.remove(); group.removeFromParent(); dots?.removeFromParent(); dots?.dispose?.(); ring?.removeFromParent(); for (const o of geos) o.dispose?.(); },
