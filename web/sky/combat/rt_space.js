@@ -10,6 +10,7 @@ export const disc = (p, range) => ({ x: p.x, y: p.y, z: p.z, kind: 'disc', range
 export const lane = (p, yaw, range, width) => ({ ...disc(p, range), kind: 'lane', yaw, width });
 export const cone = (p, yaw, range, angle) => ({ ...disc(p, range), kind: 'cone', yaw, angle });
 export function contains(s, p) {
+  if (!(s.range > 0)) return false;
   const x = p.x - s.x, z = p.z - s.z, d2 = x * x + z * z;
   if (s.kind === 'lane') {
     const u = Math.sin(s.yaw), v = Math.cos(s.yaw), along = x * u + z * v;

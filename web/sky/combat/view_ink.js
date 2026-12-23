@@ -5,7 +5,7 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 const { sin, cos, PI, max, min, random } = Math, TAU = 2 * PI, V = (...a) => new T.Vector3(...a);
 const a = V(), b = V(), c = V(), d = V(), n = V(), ax = V(), az = V(), q = V(), q1 = V(), q2 = V();
 const rgb = new Map(), cap = 18432;
-export const INK = { physical: 0xffe6a3, lightning: 0x4caeff, water: 0x49dcff, fire: 0xff6317, wind: 0x67ffdb, ice: 0xc3fdff, shadow: 0xb577ff, gravity: 0xf473ef, poison: 0xa5ee58 };
+export const INK = { physical: 0xffe6a3, lightning: 0x168fff, water: 0x49dcff, fire: 0xff6317, wind: 0x67ffdb, ice: 0xc3fdff, shadow: 0xb577ff, gravity: 0xf473ef, poison: 0xa5ee58 };
 export function createInk(scene, camera) {
   const geo = new T.BufferGeometry(), pos = new T.BufferAttribute(new Float32Array(cap * 3), 3).setUsage(T.DynamicDrawUsage);
   const rgba = new T.BufferAttribute(new Float32Array(cap * 4), 4).setUsage(T.DynamicDrawUsage);
@@ -55,12 +55,13 @@ export function createInk(scene, camera) {
         q1.x += sin(h * 2.5) * k; q1.y += cos(h * 10) * k; q1.z += cos(h * 3.7) * k;
         if (i % 3 === 1) {
           q2.copy(q1); q2.x += sin(h) * .49; q2.y += cos(h * 1.4) * .56; q2.z += sin(h * 1.9) * .69;
-          stroke(q1, q2, .053 * size, col, alpha, .05);
+          stroke(q1, q2, .112 * size, 0x1556dd, alpha, .05);
+          stroke(q1, q2, .071 * size, 0xd5fcff, alpha, .02);
         }
       }
-      stroke(q, q1, .237 * size, col, .23 * alpha);
-      stroke(q, q1, .111 * size, col, .95 * alpha);
-      stroke(q, q1, .043 * size, 0xf7ffff, alpha);
+      stroke(q, q1, .279 * size, 0x2c418d, .54 * alpha);
+      stroke(q, q1, .157 * size, col, .99 * alpha);
+      stroke(q, q1, .066 * size, 0xf7ffff, alpha);
       q.copy(q1);
     }
   }

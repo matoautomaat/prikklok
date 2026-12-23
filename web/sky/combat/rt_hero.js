@@ -128,6 +128,14 @@ function action(F, input) {
     }
   }
   p.yaw = a.yaw;
+  if (!id && a.t <= a.contact && p.ground && !ranged[F.stats.family] && F.target) {
+    // A soft step brings the blade just into reach. Do not follow a retreating target
+    // over a ledge or turn a missed swing into a teleport.
+    const d = dist(p, F.target), reach = preview(F, 0, a.yaw).range;
+    if (d > reach - .38 && d < reach + .82 && Math.abs(turn(yawTo(p, F.target) - a.yaw)) < .5) {
+      Object.assign(p, trace(F, p, a.yaw, Math.min(.13, d - reach + .38)));
+    }
+  }
   if (a.t + 1e-8 >= a.next) {
     const s = preview(F, id, a.yaw);
     a.next = Infinity; a.pulses++;
@@ -149,11 +157,12 @@ function action(F, input) {
   if (a.t >= a.duration - 1e-8) h.action = null;
 }
 
-function evade(F, input) {
+function evade(F) {
   const h = F.hero, p = F.player;
   h.action = h.pending = null; h.evade = 0; h.dodge = TIMING.dodge; h.dodgeCd = TIMING.dodgeCd;
   h.protection = TIMING.protection; h.perfect = false;
-  h.direction = Number.isFinite(input.move) ? input.move : F.aim + Math.PI;
+  h.escaped = F.warnings.filter(s => s.locked && !s.started && contains(s, p));
+  h.direction = h.evadeYaw;
   emit(F, 'dodge', p, { yaw: h.direction, element: 'wind' });
   if (F.stats.perk === 'storm') field(F, disc(p, 3), 'lightning', 0, .12, s => strikeArea(F, s, 7, 'lightning', 0), 2, .38);
 }
@@ -161,6 +170,7 @@ function evade(F, input) {
 export function playHero(F, input) {
   const h = F.hero, p = F.player;
   tick(h, timers);
+  if (!h.protection) h.escaped = null;
   for (const id of F.stats.skills) if (h.cd[id]) {
     const left = h.cd[id] - DT;
     h.cd[id] = left < 1e-8 ? 0 : left;
@@ -170,9 +180,12 @@ export function playHero(F, input) {
   h.speed = F.stats.speed * (h.overcharge ? 1.18 : 1) * (h.flight === 'glide' ? 1 + .55 * (1 - h.hover / 4) : 1);
   flight(F, input);
   if (input.attack || input.skill) h.pending = { key: input.skill || 0, aim: input.aim == null ? null : F.aim, until: F.t + TIMING.buffer };
-  if (input.dodge) h.evade = F.t + TIMING.buffer;
+  if (input.dodge) {
+    h.evade = F.t + TIMING.buffer;
+    h.evadeYaw = Number.isFinite(input.move) ? input.move : F.aim + Math.PI / 2;
+  }
   const a = h.action, cancel = !a || a.kind === 'channel' || a.t >= a.contact + (a.combo === 3 ? .085 : .016);
-  if (h.evade >= F.t && !h.dodgeCd && cancel && h.flight !== 'dive') evade(F, input);
+  if (h.evade >= F.t && !h.dodgeCd && cancel && h.flight !== 'dive') evade(F);
   if (h.dodge) {
     const travel = DT * (5.8 + 10 * h.dodge / TIMING.dodge);
     const ground = h.land ?? F.floor(p.x, p.z, p.y);
@@ -184,7 +197,7 @@ export function playHero(F, input) {
     p.yaw = h.direction; p.vx = p.vz = 0;
   }
   if (h.pending && h.pending.until < F.t - 1e-8) h.pending = null;
-  if (h.pending && !a && h.dodge <= .075 && h.flight !== 'dive') {
+  if (h.pending && !h.cd[h.pending.key] && !a && h.dodge <= .075 && h.flight !== 'dive') {
     start(F, h.pending.key, h.pending.aim ?? F.aim);
     h.pending = null;
   }

@@ -42,7 +42,7 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
 
   // without a server the rules run right here, and what happened is kept in this browser
   let local = null; if (!call) local = (async () => { const [{ createCore }, { memoryDb }, homes] = await Promise.all([import('./rules/core.js'), import('./rules/memory.js'), import('./rules/homes.js')]), KEEP = 'echo.world.' + id;
-    const db = memoryDb({ data: get(KEEP), demo: true, onChange: d => put(KEEP, d.dump()) }), world = C ? { HOMES: C.homes, FINDS: C.finds, STONES: C.stones, SPOTS: C.spots, WONDERS: C.wonders, TRIALS: C.trials } : homes, core = createCore(db, world, async () => ({ ...await import('../combat/profile_replay.js'), practice: true })); return (action, args) => core.run({ staff: id, name, action, args, now: now() }); })();
+    const db = memoryDb({ data: get(KEEP), demo: true, onChange: d => put(KEEP, d.dump()) }), world = C ? { HOMES: C.homes, FINDS: C.finds, STONES: C.stones, SPOTS: C.spots, WONDERS: C.wonders, TRIALS: C.trials } : homes, core = createCore(db, world, async () => (await import('../combat/profile_replay.js')).localEngine(C)); return (action, args) => core.run({ staff: id, name, action, args, now: now() }); })();
   const send = async (action, args) => { if (call) { const a = await call(action, args); if (a?.error) throw Object.assign(new Error(a.error.message || a.error), { code: a.error.code || a.code || a.error }); return a; } return (await local)(action, args); };
 
   const save = () => { if (call) put(KEY, { state: base, shift, queue: queue.filter(q => LATER[q.action]).map(({ action, args, at }) => ({ action, args, at })) }); };

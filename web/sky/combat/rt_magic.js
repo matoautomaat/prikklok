@@ -1,7 +1,7 @@
 // Skill contact logic for the remaining disciplines. Effects use active world-space marks,
 // each with a bounded lifetime. Moving marks collide with the same terrain as the avatar.
 import { SKILLS } from './rt_skills.js';
-import { emit, disc, lane, yawTo, spot, dist, contains, trace, clamp, turn } from './rt_space.js';
+import { DT, emit, disc, lane, yawTo, spot, dist, contains, trace, clamp, turn } from './rt_space.js';
 import { field, strikeArea, hit, heal, splashFrost, well } from './rt_hits.js';
 
 function dash(F, s, skill, element) {
@@ -10,21 +10,24 @@ function dash(F, s, skill, element) {
   if (!s.range) return;
   const crossed = F.enemies.filter(e => e.hp && !e.peaceful && contains(s, e) && F.visible(p, e));
   const origin = { x: p.x, y: p.y, z: p.z };
-  const n = 9;
-  for (let i = 1; i <= n; i++) {
-    // Smooth displacement in nine fixed steps. Recheck the segment on moving floors.
-    const dest = spot(origin, s.yaw, s.range * (1 - (1 - i / n) ** 2));
-    field(F, disc(dest, .3), element, skill, i / 60, () => {
+  // One visible lane throughout the dash, including its delayed contact. A pulse
+  // advances one of nine eased steps. Recheck moving floors and let dodge cancel it.
+  h.safe = Math.max(.15, h.safe);
+  let frame = 0, travelled = 0, cancelled = false;
+  field(F, s, element, skill, DT, mark => {
+    if (++frame <= 9 && !cancelled) {
+      cancelled = !!h.dodge;
+      if (cancelled) return;
+      const dest = spot(origin, s.yaw, s.range * (1 - (1 - frame / 9) ** 2));
       const q = trace(F, p, yawTo(p, dest), Math.min(1.3, dist(p, dest)), h.land ?? p.y);
       p.x = q.x; p.z = q.z; p.vx = p.vz = 0;
+      travelled = dist(origin, p);
       if (p.ground) p.y = q.y;
       emit(F, 'dodge', p, { element, skill, yaw: s.yaw });
-    });
-  }
-  h.safe = .15;
-  field(F, s, element, skill, .22, () => {
+    }
+    if (mark.remaining > 1e-8) return;
     for (const e of crossed) {
-      if (!e.hp || !F.visible(origin, e)) continue;
+      if (!e.hp || dist(origin, e) > travelled + .2 || !F.visible(origin, e)) continue;
       if (skill === 2) emit(F, 'arc', e, { from: origin, element, skill });
       hit(F, e, 27, element, skill, { stun: .32 });
       if (skill === 21 && !e.boss) {
@@ -32,7 +35,7 @@ function dash(F, s, skill, element) {
         Object.assign(e, trace(F, e, s.yaw + side * Math.PI / 2, 1.5));
       }
     }
-  });
+  }, 13 * DT, DT);
 }
 
 function blink(F, s, skill) {
@@ -43,7 +46,7 @@ function blink(F, s, skill) {
   emit(F, 'dodge', p, { element: 'shadow', skill });
   p.x = end.x; p.z = end.z;
   if (p.ground) p.y = end.y;
-  h.safe = .19;
+  h.safe = Math.max(.19, h.safe);
   if (skill === 15 && e && F.visible(p, e)) {
     p.yaw = yawTo(p, e);
     hit(F, e, 42, 'shadow', skill, { heavy: true });
@@ -95,12 +98,12 @@ function slam(F, s, skill) {
   for (const e of F.enemies) {
     if (!e.hp || e.peaceful || !contains(s, e) || !F.visible(s, e)) continue;
     e.gravity = 4;
-    if (!e.boss) { e.lift = 1.1; e.stun = Math.max(.77, e.stun); }
+    if (!e.boss) { e.liftTime = .62; e.stun = Math.max(.77, e.stun); }
   }
   field(F, s, 'gravity', skill, .61, q => {
     emit(F, 'impact', q, { shape: q, element: 'gravity', skill });
     strikeArea(F, q, 48, 'gravity', skill, { heavy: true });
-    for (const e of F.enemies) if (contains(q, e)) e.lift = 0;
+    for (const e of F.enemies) if (contains(q, e) && e.liftTime) e.lift = e.liftTime = 0;
   });
 }
 

@@ -142,6 +142,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
     for (const [id, o] of list) {
       const b = o.b, dx = (b ? b.x : o.home.x) - me.x, dz = (b ? b.z : o.home.z) - me.z, dy = (b ? b.y : o.home.y) - me.y, d = Math.sqrt(dx * dx + dz * dz + dy * dy); o.near2 = d; o.kind ||= BY_ID[o.wild.species].rig;
       if (!o.B) { if (o.bye) { list.delete(id); continue; } if (d < SOON && !beasts.ready(o.wild.species)) { if (!o.asked) { o.asked = true; Promise.resolve(beasts.load(o.wild.species)).catch(() => { o.asked = false; }); } } else if (d < wd && (o.wait -= dt) <= 0 && (d > FAR || !seen(o.home.x, o.home.y + 0.4, o.home.z, o.home.r + 1.5))) { wait = o; wd = d; } continue; }
+      if (o.inCombat) continue; // the field encounter owns this rig, including its capture animation
       if (d > ld) { ld = d; last = o; }
       o.dt += dt; if (d > 34 && (turn + b.id) % (d > 50 ? 3 : 2)) continue; const st = Math.min(0.1, o.dt); o.dt = 0; // far away: fewer steps
       if (o.gift) { gift(o, st); if (!o.B) list.delete(id); continue; }
@@ -163,7 +164,10 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function gift(o, dt) { const g = o.gift, b = o.b; o.gt += dt; if (g.used) { vanish(o); return; } if (o.gt < 0.5) { show(o, dt); return; } const u = clamp((o.gt - 0.5) / 1.1); o.B.glow?.(u); o.want = u < 0.5 ? 1 : 0; b.y += dt * u * 2.2; if ((o.sp = (o.sp || 0) - dt) <= 0) { o.sp = 0.08; w.fx?.burst('fireflies', b.x, b.y + b.h * 0.5, b.z, { n: 2 }); } show(o, dt); if (u >= 1 && o.fade <= 0) { if (nav.born === g) nav.born = null; vanish(o); } }
   function scare(id) { const o = list.get(id); if (!o || !o.B) return; o.held = false; o.told = 1; quit(o); const b = o.b, a = Math.atan2(b.x - me.x, b.z - me.z); let P = null; for (let i = 0; i < 7 && !P; i++) { const c = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.45, x = b.x + Math.sin(c) * 2, z = b.z + Math.cos(c) * 2; if (nav.free(x, b.y + 0.3, z, b.r, b) && nav.F > b.y - 0.6) P = { x, y: nav.F, z }; } if (P) plan(o, 'leap', P.x, P.y, P.z); plan(o, 'turn', me.x, 0, me.z, 0.9); plan(o, 'do', 'call', 0); feel(o, 'calm'); sound(o, 'call', 0.8); o.bye = true; o.byeT = -2.5; away(o); }
   return {
-    set, update, take, scare, get near() { return close ? Y : null; },
+    set, update, take, scare,
+    // Practice arrives beside an actual visitor. Bring it into view even if the camera is already on it.
+    async greet(id) { const o = list.get(id); if (!o) return; await beasts.load(o.wild.species); if (list.get(id) !== o) return; if (!o.B) appear(o); return o; },
+    get near() { return close ? Y : null; },
     hold(id, on = true) { const o = list.get(id); if (o?.B) { o.held = on; if (on) quit(o); } }, // while you sing to it nobody else moves it
     at(id) { return list.get(id)?.B || null; }, get list() { return list; }, nav,
     dispose() { for (const o of list.values()) vanish(o); list.clear(); charm.dispose(); },

@@ -37,13 +37,34 @@ const BASES = {
   book: ['Spreukenboek', '魔典', { cdr: 0.08, elemental: 0.04 }],
   offhand: ['Schild', '盾', { defence: 0.05 }],
   helmet: ['Helm', '盔', { hp: 8 }],
-  chest: ['Kurass', '铠', { defence: 0.035 }],
+  chest: ['Kuras', '铠', { defence: 0.035 }],
   gloves: ['Handschoenen', '手套', { attackSpeed: 0.04 }],
   boots: ['Laarzen', '靴', { speed: 0.04 }],
   necklace: ['Hanger', '坠', { resist: 0.04 }],
   ring: ['Ring', '戒', { critDamage: 0.09 }],
   artifact: ['Kompas', '罗盘', { staggerResist: 0.05 }],
   cloak: ['Vleugels', '羽翼', {}],
+};
+const HANDLING = {
+  sword: ['Blijf dichtbij en maak je reeks af met een zware derde slag.', '近身连续挥砍，以第三次重击收尾。'],
+  greatsword: ['Meer bereik en kracht. Wacht tot je tegenstander even stilstaat.', '招式较慢，趁对手停步时挥出强力远斩。'],
+  dual: ['Volg je eerste treffer meteen op. Elke slag op zich is lichter.', '出招更快，单次伤害较低。'],
+  katana: ['Kritieke treffers komen vaker en raken harder.', '更容易打出暴击，暴击伤害也更高。'],
+  spear: ['Houd afstand met de lange punt en loop sneller om een aanval heen.', '长枪可拉开距离，移速提升方便绕开攻击。'],
+  staff: ['Je gewone aanvallen schieten bliksem. Probeer het met een watervriend.', '普通攻击发射雷电。试试带上水系伙伴。'],
+  bow: ['Raak meerdere doelen op één lijn tot tien meter ver.', '箭矢可同时击中十米内同一直线上的目标。'],
+  hammer: ['Een zware klap van dichtbij. Een tegentreffer brengt je minder uit balans.', '近身重击，受击时不易失衡。'],
+  gauntlets: ['Vecht van dichtbij en win leven terug met snelle slagen.', '贴身快攻，命中时回复生命。'],
+  book: ['Vuur schaduwen af en gebruik je krachten sneller opnieuw.', '发射暗影，缩短技能冷却时间。'],
+  offhand: ['Begin met een schild. Ook nadat het breekt krijg je minder schade.', '开战时获得护盾，护盾破碎后仍能减伤。'],
+  helmet: ['Begin het gevecht met meer leven.', '提高生命上限。'],
+  chest: ['Iedere treffer kost je minder leven.', '每次受击损失的生命减少。'],
+  gloves: ['De tijd tussen je slagen wordt korter.', '缩短每次出招的间隔。'],
+  boots: ['Stap eerder uit een rode baan en sluit sneller aan.', '移动更快，便于躲开红色攻击范围或接近对手。'],
+  necklace: ['Beschermt je tegen schade van de elementen.', '减少受到的元素伤害。'],
+  ring: ['Je kritieke treffers raken harder. Je kunt twee verschillende ringen dragen.', '提高暴击伤害。可同时佩戴两枚不同的戒指。'],
+  artifact: ['Na een klap kom je sneller weer in balans.', '受击后更快恢复平衡。'],
+  cloak: ['Sierveren voor op je rug. Om te vliegen heb je een kracht nodig.', '装饰背部的羽翼。飞行仍需要技能。'],
 };
 export const ITEMS = {};
 for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
@@ -54,7 +75,7 @@ for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
       for (const [k, v] of Object.entries(base)) stats[k] = v < 0 ? v : Math.round(1000 * v * (1 + rarity * 0.1)) / 1000;
       stats[stat] = (stats[stat] || 0) + val;
     }
-    ITEMS[id] = { id, slot, family, name: [nl + ' · ' + forge, cn + zh], rarity, stats, tint, perk: null, info: ['', ''] };
+    ITEMS[id] = { id, slot, family, name: [nl + ' · ' + forge, cn + zh], rarity, stats, tint, perk: null, info: HANDLING[key] };
   });
 }
 function special(id, family, name, info, tint, rarity = 4, extra = {}) {
@@ -79,7 +100,7 @@ export const unlocked = (h, id) => Number.isInteger(id) && id > 0 && id <= 37 &&
 export const nextXP = level => level >= 60 ? 0 : 35 + 5 * level;
 export function heroOf(state) {
   if (state?.hero) return state.hero;
-  const bag = ['sword0', 'staff0', 'bow0', 'offhand0', 'boots0'];
+  const bag = ['sword0', 'staff0', 'bow0', 'offhand0', 'boots0', 'cloak0'];
   return {
     level: 1, xp: 0, next: nextXP(1), gear: { weapon: 'sword0' }, bag, found: bag.slice(), favorites: [],
     skills: [1, 7, 6, 19], sets: [[1, 7, 6, 19], [1, 7, 6, 23], [23, 1, 19, 6]], mastery: {}, uses: {},
@@ -92,6 +113,7 @@ export function statsOf(h) {
     level: h.level, hp: 100 + 3 * (h.level - 1), attack: 1 + 0.015 * (h.level - 1), defence: 0, crit: 0.05, critDamage: 1.5,
     attackSpeed: 1, speed: 1, cdr: 0, elemental: 0, resist: 0, leech: 0, staggerResist: 0,
     family: blade.family, perk: blade.perk, tint: blade.tint, shield: !!h.gear.offhand, wing: !!h.gear.cloak,
+    shieldTint: ITEMS[h.gear.offhand]?.tint ?? null, wingTint: ITEMS[h.gear.cloak]?.tint ?? null,
     form: h.form, mastery: { ...h.mastery }, skills: h.skills.slice(),
   };
   for (const bonus of [SPECS[h.spec].stats, ...Object.values(h.gear).map(id => ITEMS[id].stats)]) {

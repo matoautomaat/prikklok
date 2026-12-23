@@ -9,7 +9,8 @@ import { ITEMS, SPECS, SLOTS, heroOf, statsOf, unlocked, changeHero, reward, gai
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { makeCourse as peak } from '../../web/sky/places/peak.js';
 import { makeCourse as castle } from '../../web/sky/places/castle.js';
-import { newRunner } from '../../web/sky/sim.js';
+import { newRunner, createRace } from '../../web/sky/sim.js';
+import { createCombat } from '../../web/sky/combat/rules.js';
 import { beginCombat } from '../../web/sky/combat/profile_record.js';
 import * as engine from '../../web/sky/combat/profile_replay.js';
 
@@ -55,9 +56,11 @@ test('every piece equips in its own socket with finite stats and two ring slots 
   assert.ok(new Set(items.filter(i => i.slot === 'weapon' || i.slot === 'offhand').map(i => i.family)).size >= 11);
   h.bag = Object.keys(ITEMS);
   for (const i of items) {
-    assert.ok(SLOTS[i.slot] && i.name.every(Boolean));
+    assert.ok(SLOTS[i.slot] && i.name.every(Boolean) && i.info.every(Boolean));
     changeHero(h, { equip: i.id });
     assert.equal(h.gear[i.slot], i.id);
+    if (i.slot === 'cloak') assert.equal(statsOf(h).wingTint, i.tint);
+    if (i.slot === 'offhand') assert.equal(statsOf(h).shieldTint, i.tint);
     for (const v of Object.values(statsOf(h))) if (typeof v === 'number') assert.ok(Number.isFinite(v));
   }
   changeHero(h, { equip: 'ring2', slot: 'ring' }); changeHero(h, { equip: 'ring3', slot: 'ring2' });
@@ -111,6 +114,7 @@ test('a successful song consumes one crystal, gives an owned companion and canno
   assert.equal(a.hero.catches, 1); assert.equal(a.hero.wins, 0);
   const again = await store.do('huntEnd', { ...body, rid: 'duplicate', taps: undefined });
   assert.equal(again.creature.id, a.creature.id); assert.ok(!again.loot);
+  assert.ok(again.all && again.creatures.some(c => c.id === a.creature.id) && again.team.walk.includes(a.creature.id));
   assert.equal(store.state.creatures.length, 2); assert.equal(store.state.bag.crystals, 4);
   assert.ok(store.state.team.walk.includes(a.creature.id));
 });
@@ -124,7 +128,7 @@ test('failed capture, dropped answer and retry on the same fight use one crystal
   assert.equal(miss.ok, false); assert.equal(miss.bag.crystals, 2);
   assert.equal((await store.do('huntEnd', body)).bag.crystals, 2);
   await assert.rejects(store.do('huntEnd', { ...body, rid: 'another' }), code('old'));
-  store.roll = 0; duel.F.capture(false); duel.step({});
+  store.roll = 0; duel.F.capture(false); // retry immediately, before the next simulation frame
   const caught = await duel.finish([0, 0, 0], 'paper');
   assert.equal(caught.ok, true); assert.equal(caught.bag.crystals, 1); assert.equal(caught.bag.lanterns.paper, 4);
   assert.equal(store.state.creatures.length, 4);
@@ -178,5 +182,161 @@ test('actual map homes and lairs resolve on the same maps as the client', async 
         else assert.equal((await challenge()).F.primary.boss, g.id);
       }
     }
+  }
+});
+
+test('all catalog entries can actually be earned, salvaged pieces can be restored and all six disciplines affect play', () => {
+  const h = profile();
+  const win = (boss, dice = [], caught = false) => reward(h, { boss, caught, casts: [], reactions: [], level: 1 }, () => dice.shift() ?? .1);
+  // One of each grade at every forge, with no duplicates until a pool is exhausted.
+  for (const gradeRoll of [.99, .7, .45, .2, .08, .02, .005]) {
+    for (let i = 0; i < 18; i++) win(null, [.99, gradeRoll, .5]);
+  }
+  for (const n of [.1, .5, .9]) win(null, [.002, n]);
+  for (const boss of ['raijin', 'nian', 'krakel', 'diepbek', 'donderwiek', 'holle', 'sovereign']) win(boss);
+  win(null, [], true); gain(h, 50000);
+  assert.deepEqual(h.bag.slice().sort(), Object.keys(ITEMS).sort());
+  assert.equal(h.found.length, h.bag.length);
+  const dust = h.dust;
+  changeHero(h, { salvage: 'thunder', confirm: true });
+  assert.ok(h.found.includes('thunder') && !h.bag.includes('thunder'));
+  changeHero(h, { restore: 'thunder' });
+  assert.ok(h.bag.includes('thunder')); assert.equal(h.dust, dust);
+  const specs = SPECS.map((s, spec) => { changeHero(h, { spec }); return JSON.stringify(statsOf(h)); });
+  assert.equal(new Set(specs).size, SPECS.length);
+});
+
+test('each signature item carries its own effect into a real combat step', () => {
+  const check = (id, tweaks = {}) => {
+    const h = profile(); h.bag.push(id); changeHero(h, { equip: id });
+    const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, ground: true, vx: 0, vz: 0 }, stats: statsOf(h), enemies: [
+      { x: 0, y: 0, z: 2, id: 'target', species: 'vonkel', max: 2000 }, { x: .6, y: 0, z: 2, id: 'second', species: 'bambas', hp: tweaks.second || 2000, max: 2000 },
+    ] });
+    if (id === 'winter') F.rand = () => 0;
+    if (id === 'celestial') { F.player.air = 1; F.player.ground = null; }
+    if (id === 'blood') F.hero.hp -= 33;
+    if (id === 'phoenix') F.hero.hp = 1;
+    const events = [], fields = new Set();
+    for (let i = 0; i < (id === 'phoenix' ? 100 : 75); i++) {
+      F.step({ attack: !['storm', 'phoenix'].includes(id) && i % 4 === 0, dodge: id === 'storm' && !i });
+      events.push(...F.events);
+      for (const q of F.fields) fields.add(q.element);
+    }
+    return { F, fields, events };
+  };
+  assert.ok(check('infernal').fields.has('fire'));
+  assert.ok(check('thunder').events.some(e => e.type === 'arc' && e.element === 'lightning'));
+  assert.ok(check('winter').events.some(e => e.type === 'hit' && e.element === 'ice'));
+  assert.ok(check('void', { second: 1 }).fields.has('gravity'));
+  assert.ok(check('phoenix').F.hero.revived);
+  assert.ok(check('moon').fields.has('wind'));
+  assert.ok(check('storm').fields.has('lightning'));
+  assert.ok(check('blood').events.some(e => e.type === 'heal'));
+  assert.ok(check('celestial').fields.has('wind'));
+  assert.ok(check('echo').events.some(e => e.echo));
+});
+
+test('a retreat returns the visitor safely and a new phone still sees the same travellers after repeated captures', async () => {
+  const data = new Map(), box = { getItem: k => data.get(k), setItem: (k, v) => data.set(k, v) };
+  const time = { value: now };
+  const open = map => createStore({ id: 'traveller', store: box, C: map, clock: () => time.value });
+  let s = open(C); await s.do('start', { species: 'porsela' }); await s.do('hero', { enter: true });
+  const e = target(C), d = await beginCombat(s, { C, player: avatar(e), enemies: [e] });
+  for (let n = 0; n < 36; n++) d.step({ skill: n === 1 ? 1 : 0, held: 1 });
+  await d.retreat();
+  assert.ok(!s.state.hold && !s.state.gone.includes(e.id));
+  assert.equal(s.state.hero.wins, 0); assert.equal(s.state.creatures.length, 1);
+  for (const map of [C, castle(), peak(), C]) {
+    const was = structuredClone(s.state);
+    s.close(); s = open(map);
+    const saved = await s.do('hello');
+    for (const k of ['hero', 'party', 'team', 'creatures', 'bag']) assert.deepEqual(saved[k], was[k]);
+    if (saved.creatures.length < 3) {
+      const current = target(map, saved.gone);
+      const duel = await beginCombat(s, { C: map, land: map === C ? 'isles' : 'castle', player: avatar(current), enemies: [current] });
+      attack(duel, true); const result = await duel.finish([0, 0, 0]);
+      assert.ok(result.ok && !result.loot);
+    }
+    const ids = s.state.creatures.map(c => c.id);
+    for (const team of [s.state.party, s.state.team.walk, s.state.team.fight]) {
+      assert.equal(team.length, ids.length); assert.equal(new Set(team).size, team.length); assert.ok(team.every(id => ids.includes(id)));
+    }
+  }
+  assert.equal(s.state.creatures.length, 3); assert.equal(s.state.bag.crystals, 3);
+  assert.ok(data.get('echo.world.traveller').length < 50000, 'the recording is not stored in the save');
+  s.close();
+});
+
+test('all seven bosses on their own maps award the correct equipment and unlock the Sovereign only after the quest', async () => {
+  const P = peak(); P.late();
+  for (const [map, land] of [[C, 'isles'], [P, 'peak']]) {
+    const s = await account();
+    for (const choice of [{ equip: 'offhand0' }, { equip: 'bow0' }, { load: 1 }, { spec: 5 }]) await s.do('hero', choice);
+    const challengers = land === 'peak' ? map.guards.filter(g => g.giant) : ['raijin', 'sovereign'].map(id => ({ x: 54, y: 2.4, z: -20, yaw: 0, id }));
+    const battle = e => beginCombat(s, { C: map, land, player: avatar(e), enemies: [{ ...e, boss: e.id }] });
+    if (land === 'isles') await assert.rejects(battle(challengers[1]), code('locked'));
+    for (const g of challengers) {
+      if (land === 'peak') await s.do('lair', { id: g.id });
+      const duel = await battle(g);
+      for (let i = 1; i < 3000 && !duel.F.result; i++) {
+        const { player, primary, warnings, hero } = duel.F;
+        const dodge = !hero.dodgeCd && warnings.some(s => s.progress > .89 && !s.started);
+        const toward = Math.atan2(primary.x - player.x, primary.z - player.z);
+        const move = toward + Math.PI / 2;
+        if (!hero.dodge && Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2) {
+          player.x += Math.sin(toward) * .1; player.z += Math.cos(toward) * .1;
+        }
+        const skill = !hero.cd[23] ? 23 : !hero.cd[1] ? 1 : !hero.cd[7] ? 7 : 0;
+        const wait = warnings.some(s => s.progress > .67 && !s.started);
+        duel.step({ dodge, move, attack: !wait && !skill, skill: wait ? 0 : skill, held: 1 });
+      }
+      assert.equal(duel.F.result, 'win', g.id);
+      const out = await duel.finish();
+      assert.equal(out.hero.bosses[g.id], 1); assert.ok(ITEMS[out.loot].perk);
+      if (land === 'peak') assert.ok(out.giants[g.id].n === 1 && out.first && out.got.thing);
+    }
+    if (land === 'isles') {
+      assert.equal(s.state.hero.quest, 2); assert.ok(!s.state.hero.sovereign);
+      const e = wildsAt((await s.do('hello')).now, map.homes).find(w => BY_ID[w.species].rarity === 'common');
+      const home = map.homes.find(h => h.id === e.home);
+      const duel = await beginCombat(s, { C, player: avatar(home), enemies: [{ ...home, id: e.id }] });
+      attack(duel, true); const out = await duel.finish([0, 0, 0]);
+      assert.ok(out.hero.sovereign && out.hero.bag.includes('titan'));
+      await s.do('hero', { form: true }); await s.do('hero', { equip: 'titan' }); await s.do('hero', { skills: [27, 28, 29, 37] });
+      assert.deepEqual((await s.do('hello')).hero.skills, [27, 28, 29, 37]);
+    }
+  }
+});
+
+test('mismatched and incomplete responses cannot mount an impossible fight', async () => {
+  const calls = [], store = { do(action) { calls.push(action); return Promise.resolve({ hunt: 'f1', setup: { stats: {} } }); } };
+  const e = target(C);
+  await assert.rejects(beginCombat(store, { C, player: avatar(e), enemies: [e] }), code('old'));
+  assert.deepEqual(calls, ['hunt', 'huntEnd']);
+});
+
+test('actual movement steps, levitation, dodge and lightning replay into a successful song in all three inhabited lands', async () => {
+  for (const [land, map] of [['isles', C], ['peak', peak()], ['castle', castle()]]) {
+    map.late?.();
+    const s = createStore({ id: land, C: map, clock: () => now });
+    await s.do('start', { species: 'porsela' });
+    const e = target(map), p = newRunner('me'), W = createRace({ course: map, runners: [p], countdown: 0 });
+    Object.assign(p, { x: e.x, y: e.y, z: e.z + 1.6, yaw: Math.PI });
+    const I = { x: 0, z: 0, jump: false, slide: false }, hands = { me: I };
+    for (let i = 0; i < 30; i++) W.step(hands);
+    const d = await beginCombat(s, { C: map, land, player: p, enemies: [e] });
+    const events = new Set();
+    for (let i = 0; i < 900 && !d.F.primary.canCapture; i++) {
+      const current = d.F.primary, a = Math.atan2(current.x - p.x, current.z - p.z);
+      const moving = Math.hypot(current.x - p.x, current.z - p.z) > 2;
+      I.x = moving ? Math.sin(a) : 0; I.z = moving ? Math.cos(a) : 0; I.runScale = d.F.hero.speed;
+      W.step(hands);
+      d.step({ attack: i > 100 && i % 8 === 0, skill: i === 34 ? 19 : i === 98 ? 1 : 0, held: i > 98 && i < 168 ? 1 : 0, dodge: i === 79, move: a + Math.PI / 2 });
+      for (const q of d.F.events) events.add(q.type);
+    }
+    assert.ok(d.F.primary.canCapture && events.has('dodge') && events.has('arc'), land);
+    const result = await d.finish([0, 0, 0]);
+    assert.ok(result.ok && result.hero.uses[19] && result.hero.uses[1]);
+    s.close();
   }
 });

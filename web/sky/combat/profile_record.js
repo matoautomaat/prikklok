@@ -6,6 +6,10 @@ import { createCombat } from './rules.js';
 function spot(p) { return { id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, boss: p.boss || undefined }; }
 export async function beginCombat(store, { C, land = 'isles', enemies, player, nonlethal = true }) {
   const { hunt, setup } = await store.do('hunt', { land, enemies: enemies.map(spot), player: spot(player), nonlethal });
+  if (!hunt || !Array.isArray(setup?.enemies) || !setup.enemies.length || !setup.stats) {
+    if (hunt) await store.do('huntEnd', { hunt, retreat: true }).catch(() => {});
+    throw Object.assign(new Error('old'), { code: 'old' });
+  }
   const F = createCombat({ ...setup, player, ...combatGround(C) });
   const tape = [];
   let last = null, attempt = 0, pending = null;
@@ -30,5 +34,11 @@ export async function beginCombat(store, { C, land = 'isles', enemies, player, n
     }, error => { pending = null; throw error; });
     return pending;
   }
-  return { F, step, finish, hunt };
+  // A walk-away cannot grant rewards or change followers. Do not send an entire
+  // recording just to abandon the fight. Never race a song currently being settled.
+  async function retreat() {
+    if (pending) await pending;
+    if (!pending) return store.do('huntEnd', { hunt, retreat: true });
+  }
+  return { F, step, finish, retreat, hunt };
 }

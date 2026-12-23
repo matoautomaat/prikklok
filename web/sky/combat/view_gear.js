@@ -4,6 +4,7 @@ import { SHAFT } from '../moves.js';
 
 const { sin, cos, PI } = Math, V = (...a) => new T.Vector3(...a);
 const ink = 0x18223d, gold = 0xf0ac4e, glint = 0xffec98, dark = 0x293d66, white = 0xf6ffff;
+let enamel, users = 0;
 const Y = V(0, 1, 0), grip = V(...SHAFT.dir).normalize(), stow = V(.25, -.36, -.9).normalize();
 
 // Loft across elliptical sections [y,width,depth,dx,dz]. Lighting is painted per facet.
@@ -30,14 +31,21 @@ export function forge() {
     const g = new T.BufferGeometry();
     g.setAttribute('position', new T.Float32BufferAttribute(pos, 3));
     g.setAttribute('color', new T.Float32BufferAttribute(colors, 3));
-    const m = new T.Mesh(g, new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: T.DoubleSide }));
+    // A single material keeps look.meet() from compiling each plate separately.
+    enamel ||= new T.MeshBasicMaterial({ vertexColors: true, toneMapped: false, side: T.DoubleSide });
+    users++;
+    const m = new T.Mesh(g, enamel);
     m.name = name;
     return m;
   }
   return { tri, loft, gem, build };
 }
-export function disposeMesh(m) { m.removeFromParent(); m.geometry.dispose(); m.material.dispose(); }
-function weapon(kind, tint) {
+export function disposeMesh(m) {
+  m.removeFromParent(); m.geometry.dispose();
+  if (m.material !== enamel) m.material.dispose();
+  else if (!--users) { enamel.dispose(); enamel = null; }
+}
+export function weapon(kind, tint) {
   const { loft, tri, gem, build } = forge(), long = kind === 'spear' || kind === 'staff';
   let top = 1.03;
   if (kind === 'shield') {
@@ -106,9 +114,10 @@ export function armory(you) {
   function update(fight, options, time) {
     const stats = options.stats || {}, type = stats.family || options.weapon || 'sword', tint = stats.tint || '#45f7ec';
     const off = type === 'dual' || type === 'gauntlets' ? type : stats.shield || options.offhand === 'shield' ? 'shield' : '';
-    const key = type + off + tint;
+    const offTint = off === 'shield' ? stats.shieldTint || tint : tint;
+    const key = type + off + tint + offTint;
     if (key !== k) {
-      dispose(); k = key; main = weapon(type, tint); other = off && weapon(off, tint);
+      dispose(); k = key; main = weapon(type, tint); other = off && weapon(off, offTint);
     }
     const b = you.bones, used = !!fight && !(you.hand > .25);
     main.visible = !you.before;

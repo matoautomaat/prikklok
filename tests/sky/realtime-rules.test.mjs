@@ -48,7 +48,7 @@ test('a charge locks early, misses just outside, rewards a last-instant dodge an
     const yaw = s.yaw;
     if (what === 'move') F.player.x = s.width / 2 + .01;
     if (what === 'wall') wall = true;
-    const events = steps(F, 27, i => ({ dodge: !i && what === 'dodge', move: 0 }));
+    const events = steps(F, 27, i => ({ dodge: !i && what === 'dodge', move: Math.PI / 2 }));
     assert.equal(s.yaw, yaw);
     assert.equal(F.hero.hp === F.hero.max, what !== 'stand');
     assert.equal(events.some(e => e.type === 'perfect'), what === 'dodge');
@@ -107,4 +107,46 @@ test('same action trace at 30 and 60 pictures per second yields identical timing
     return log;
   };
   assert.deepEqual(trace(30), trace(60));
+});
+
+test('release a tap in the last six ticks of cooldown, never fire twice, and recover immediately from a dodge', () => {
+  const F = make();
+  F.hero.cd[7] = .083;
+  F.step({ skill: 7 });
+  const queued = steps(F, 20);
+  assert.equal(queued.filter(e => e.type === 'cast').length, 1);
+  assert.ok(F.hero.fire > 7);
+  F.step({ dodge: true });
+  const response = steps(F, 22, i => ({ skill: i === 9 ? 1 : 0 }));
+  assert.ok(response.some(e => e.type === 'arc'));
+});
+
+test('steering, explicit target cycling, visibility and peaceful bystanders', () => {
+  const enemies = [0, 1, 2, 3].map(i => ({ species: 'vonkel', id: i, x: i * 2, y: 0, z: 2, peaceful: i === 1 }));
+  let blocked = 3;
+  const F = make({ enemies, visible: (a, b) => b.id !== blocked });
+  F.step({ cycle: true });
+  assert.equal(F.target.id, 2);
+  assert.ok(F.locked);
+  F.step({ cycle: true }); assert.equal(F.target.id, 0);
+  F.step({ lock: true, aim: Math.atan2(4, 2) }); assert.equal(F.target.id, 2);
+  blocked = 2;
+  F.step(); assert.notEqual(F.target.id, 2);
+  const hp = F.enemies[1].hp;
+  steps(F, 120, i => ({ attack: [0, 20, 40].includes(i), skill: i === 75 ? 1 : 0 }));
+  assert.equal(F.enemies[1].hp, hp);
+});
+
+test('no ledge pull from a sprint, no crossing a hole via blink or a wall via dash', () => {
+  for (const id of [0, 2, 15, 21, 33]) for (const kind of ['hole', 'wall']) {
+    const F = make({
+      enemies: [{ species: 'vonkel', id: 'enemy', x: 0, y: 0, z: 3.2, yaw: Math.PI }],
+      stats: { skills: [id] },
+      floor: (x, z) => kind === 'hole' && z > .15 && z < .9 ? -Infinity : 0,
+      visible: (a, b) => kind !== 'wall' || (a.z > .15) === (b.z > .15),
+    });
+    F.player.vz = 6;
+    F.step({ attack: !id, skill: id }); steps(F, 22);
+    assert.ok(F.player.z <= .15 && Number.isFinite(F.player.y));
+  }
 });

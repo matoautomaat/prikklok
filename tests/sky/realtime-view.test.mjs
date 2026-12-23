@@ -93,7 +93,88 @@ for (const who of Object.keys(PEOPLE)) test(who + ' · sword stays in hand and b
     options.stats.family = families[i]; draw(F, 1/30);
     assert.ok(you.root.getObjectByName('combat-' + families[i]));
   }
+  Object.assign(options.stats, { family:'sword', wing:true, shield:true, wingTint:'#d83596', shieldTint:'#30e291' });
+  draw(F);
+  const colors = name => you.root.getObjectByName('combat-' + name).geometry.attributes.color.array;
+  const wing = colors('pinions'), shield = colors('shield'), blade = colors('sword');
+  Object.assign(options.stats, { wingTint:'#30e291', shieldTint:'#d83596' });
+  draw(F);
+  assert.notDeepEqual(wing, colors('pinions'));
+  assert.notDeepEqual(shield, colors('shield'));
+  assert.deepEqual(blade, colors('sword'));
   draw(null);
+  assert.ok(!X.body);
+  v.dispose(); beasts.free(B); actors.remove('me');
+  assert.equal(scene.children.length, 0);
+});
+
+test('all abilities at 30 Hz, with defensive swaps, delayed fields, reflections, cosmetic changes and confirmed loot', async () => {
+  const you = actors.make('me', { who: 'bo' }, { me: true });
+  await Promise.all(you.pics.map(q => q.ready));
+  await beasts.load('vonkel');
+  const B = beasts.make('vonkel', 1); scene.add(B.root);
+  const v = createCombatView({ w: { scene, camera }, you, beast: () => B, floor });
+  const X = {};
+  const dt = 1/30;
+  let t = 0;
+  for (const id of Object.keys(SKILLS).map(Number)) {
+    const F = createCombat({ player: { x:0, y:0, z:0, yaw:0, ground:true, vx:0, vy:0, vz:0 },
+      enemies: [{ species:'vonkel', x:0, z:2, y:.05, max:2500 }], floor,
+      stats: { skills:[id], wing: id === 2, form: id > 26 } });
+    const options = { stats:F.stats, low:id%2===0, reduced:id%3===0, aim:F.preview(id) };
+    let cast = false;
+    for (let tick = 0; tick < 60; tick++) {
+      const events = [];
+      for (let sub = 0; sub < 2; sub++) {
+        F.step({ skill:tick===0 && sub===0 ? id : 0, held:id });
+        events.push(...F.events);
+      }
+      if (events.some(e=>e.type === 'cast')) cast = true;
+      if (tick >= 5) options.aim = null;
+      const snap = [F.frame, F.player.x, F.player.y, F.player.z, F.hero.hp, F.primary.hp, F.fields.length, F.warnings.length];
+      v.pose(F, X, dt, options);
+      actors.pose(you, F.player, F.player.x, F.player.y, F.player.z, F.player.yaw, dt, t += dt, X);
+      B.place(F.primary.x, F.primary.y + (F.primary.lift || 0), F.primary.z, F.primary.yaw);
+      v.frame(F, dt, events, options);
+      beasts.update(dt, t, camera); scene.updateMatrixWorld(true);
+      scene.traverse(check);
+      assert.deepEqual([F.frame, F.player.x, F.player.y, F.player.z, F.hero.hp, F.primary.hp, F.fields.length, F.warnings.length], snap);
+    }
+    assert.ok(cast, 'skill ' + id + ' reached presentation');
+  }
+  v.drop(1, .05, 2, { slot:'weapon', family:'greatsword', tint:'#ef6310', rarity:4 });
+  for (let i=0;i<80;i++) {
+    v.frame(null, dt); scene.updateMatrixWorld(true); scene.traverse(check);
+    if (i===10) assert.ok(scene.getObjectByName('combat-greatsword'));
+  }
+  assert.ok(!scene.getObjectByName('combat-greatsword'));
+  v.dispose(); beasts.free(B); actors.remove('me');
+  assert.equal(scene.children.length, 0);
+});
+
+test('Raijin beam knockout never invokes a beast action on the player', async () => {
+  const you = actors.make('me', { who: 'lan' }, { me: true });
+  await Promise.all(you.pics.map(q => q.ready));
+  await beasts.load('inkra');
+  const B = beasts.make('inkra', 1); scene.add(B.root);
+  const F = createCombat({
+    player: { x:0, y:0, z:0, yaw:0, ground:true, vx:0, vy:0, vz:0 },
+    enemies: [{ id:'raijin', species:'inkra', boss:'raijin', x:0, z:3.3, y:.08 }], stats:{hp:1}, floor,
+  });
+  const v = createCombatView({ w: { scene, camera }, you, beast: e => e === F.primary ? B : null, floor });
+  const X = {};
+  for (let i=0; i<270 && !F.result; i++) {
+    F.step();
+    v.pose(F, X, 1/60);
+    actors.pose(you, F.player, 0, 0, 0, 0, 1/60, i/60, X);
+    B.place(F.primary.x, F.primary.y, F.primary.z, F.primary.yaw);
+    v.frame(F, 1/60, F.events);
+    beasts.update(1/60, i/60, camera); scene.updateMatrixWorld(true);
+  }
+  assert.equal(F.result, 'lose');
+  assert.ok(F.events.some(e => e.type === 'death' && e.to === F.player));
+  assert.notEqual(B.what, 'faint');
+  v.pose(null, X, 1/60); v.frame(null, 1/60);
   assert.ok(!X.body);
   v.dispose(); beasts.free(B); actors.remove('me');
   assert.equal(scene.children.length, 0);

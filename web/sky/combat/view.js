@@ -1,7 +1,10 @@
 // The presentation reads the fixed-step state and the events collected since the previous
 // picture. It never advances an attack, collision volume, movement or reward.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
+import { createDrop } from './view_drop.js';
+import { magicView } from './view_magic.js';
 import { createPose } from './view_pose.js';
+import { regalia } from './view_regalia.js';
 import { armory } from './view_gear.js';
 import { createInk, INK } from './view_ink.js';
 import { createMarks } from './view_marks.js';
@@ -15,7 +18,8 @@ const to = (out, p, y = 0) => out.set(p.x, (p.y || 0) + y, p.z);
 const heat = 0xff5415, ice = 0xa2e7ff, sun = 0xfff8ba;
 export function createCombatView({ w, you, audio, beast = () => null, floor = (x, z, y) => y }) {
   const ink = createInk(w.scene, w.camera), marks = createMarks(w.scene, floor);
-  const player = createPose(), gear = armory(you), music = sound(audio);
+  const player = createPose(), gear = armory(you), music = sound(audio), costume = regalia(w, you, beast);
+  const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
   const trail = Array.from({ length: 10 }, () => ({ top: V(), foot: V(), t: -1 }));
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
   let age = 0, prev = null, sample = 0, next = 0, lastStroke, extra, low, reduced;
@@ -26,17 +30,23 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
   const height = e => {
     if (!e || e === prev?.player) return .96;
     const B = beast(e);
-    return B?.h && B.tall ? B.h * B.size / B.tall * .71 : e.boss ? 1.65 : .57;
+    return (e.lift || 0) + (e.boss ? 1.61 : B?.h && B.tall ? B.h * B.size / B.tall * .81 : .57);
   };
+  function torso(v, e) {
+    const body = e && e !== prev.player ? beast(e)?.body : null;
+    const i = body?.form.rig.by.chest ?? body?.form.rig.by.hips;
+    if (i == null || !e.id || e.boss === 'sovereign') return to(v, e, height(e));
+    return body.mesh.localToWorld(v.fromArray(body.move.gp, i * 3));
+  }
   function spark(e, life) {
     const f = flashes[next++ % flashes.length];
     f.event = e; f.time = f.duration = life;
   }
   function cue(e) {
     music.cue(e);
-    const enemy = e.to && e.to !== prev.player && beast(e.to);
+    const enemy = e.to && e.to !== prev.player ? beast(e.to) : null;
     const col = INK[e.element] || sun;
-    to(a, e, height(e.to));
+    if (enemy) torso(a, e.to); else to(a, e, height(e.to));
     switch (e.type) {
       case 'hit':
         if (enemy) { enemy.do('hit'); if (reduced) enemy.flash = .19; }
@@ -45,27 +55,48 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
         spark(e, .134);
         break;
       case 'hurt': player.hurt(); ink.burst(a, 0xff613a, 12); break;
+      case 'swing': if (e.echo) spark(e, .213); break;
       case 'splash': ink.burst(a, INK.water, 17); break;
       case 'stagger': ink.burst(a, sun); break;
       case 'death': enemy?.do('faint'); ink.burst(a, col, 27, 1.32, 4); spark(e, .58); break;
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
       case 'shield': case 'heal': case 'perfect': case 'protected': ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
-      case 'arc': spark(e, .213); break;
+      case 'arc':
+        if (e.element === 'lightning') {
+          ink.burst(a, 0xcbf9ff, 11, 1.14, 2);
+          if (e.from === prev.player && you.bones) ink.burst(you.bones.hand_l.getWorldPosition(a), ice, 6, .59, 2);
+        }
+        spark(e, .213);
+        break;
       case 'impact':
         ink.burst(to(a, e, .09), col, 12);
         spark(e, .22);
         break;
     }
   }
+  function corona(v, energy, size) {
+    for (let i = 0; i < (low ? 5 : 8); i++) {
+      const t = i * 2.396 + age * 4, reach = (.38 + .29 * energy + .21 * cos(i * 35 + age * 28)) * size;
+      c.set(cos(t), sin(t), cos(t * 2.37)).multiplyScalar(reach).add(v);
+      ink.stroke(v, c, .167 * size, 0x126bff, .89, .04);
+      ink.stroke(v, c, .086 * size, 0xffffff, .98, .012);
+    }
+    ink.loop(v, .067, size * (.19 + energy * .41), .134, ice, .84, age * 6, 5.52, .12);
+  }
   function after(f, dt) {
     if (!f.event) return;
     const e = f.event, k = f.time / f.duration, u = 1 - k, col = INK[e.element] || sun;
+    magic.strike(e, age, k);
     switch (e.type) {
       case 'arc':
-        if (e.from === prev.player) you.bones.hand_l.getWorldPosition(start);
-        else to(start, e.from || prev.player, height(e.from));
-        to(end, e.to || e, height(e.to));
-        ink.bolt(start, end, age, col, max(.3, k), reduced ? .7 : 1);
+        if (e.from === prev.player && you.bones) you.bones.hand_l.getWorldPosition(start);
+        else torso(start, e.from || prev.player);
+        torso(end, e.to || e);
+        ink.bolt(start, end, age, col, .81 + .19 * k, reduced ? .98 : 1.29);
+        if (e.element === 'lightning') {
+          if (e.from === prev.player) corona(start, k, reduced ? .31 : .66);
+          corona(end, k, reduced ? .47 : 1.08);
+        }
         break;
       case 'hit': {
         const s = (e.heavy ? 1.15 : .64) * (reduced ? .31 : 1);
@@ -148,7 +179,7 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
   }
   function courier(F, m, options) {
     const h = F.hero, p = F.player, A = h.action;
-    sword(F, m, options.stats);
+    if (m) sword(F, m, options.stats);
     if (h.hover || h.dodge > 0 || h.overcharge) {
       const col = h.overcharge ? INK.lightning : INK.wind;
       ink.loop(p, .16, .68, .18, col, .78, age * 6, 4.77, .05);
@@ -168,7 +199,7 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
     }
     if (A?.skill) {
       const col = INK[SKILLS[A.skill]?.element] || sun;
-      you.bones.hand_l.getWorldPosition(a);
+      if (you.bones) you.bones.hand_l.getWorldPosition(a); else to(a, p, 1);
       ink.loop(a, .04, .173, .073, col, 1, age * 10, 4.5, .091);
       if (A.skill === 6 && A.kind === 'channel') breathe(F.preview(6, A.yaw), col, 1);
       if (A.skill === 1 || A.skill === 27) {
@@ -193,30 +224,35 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
     if (e.stun) ink.loop(e, height(e) * 1.83, .4, .116, sun, .89, age * 5, 4.61, .082);
   }
   function frame(F, dt, events = [], options = {}) {
+    if (!dt && F === prev && !events.length && !drop.active) return;
     age += dt; low = !!options.low; reduced = !!options.reduced;
-    const m = gear.update(F, options, age);
-    music.update(F);
+    const m = you.bones && gear.update(F, options, age);
+    music.update(F); costume.show(F, age, options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
       lastStroke = null; sample = 0; ink.clear(); prev = F;
     }
     marks.start();
+    if (F || drop.active) ink.start(low);
+    magic.show(F, age, dt, events, low, reduced);
     if (F) {
-      ink.start(low);
       for (const e of events) cue(e);
       for (const s of F.warnings) marks.paint(s, age);
-      for (const s of F.fields) marks.paint(s, age, 2, INK[s.element] || ice);
-      if (options.aim) marks.paint(options.aim, age, 1, 0x1af1dd);
+      for (const s of F.fields) if (s.range > .35) marks.paint(s, age, 2, INK[s.element] || ice);
+      if (options.aim && !(F.hero.action?.kind === 'channel' && F.hero.action.pulses)) marks.paint(options.aim, age, 1, 0x1af1dd);
       courier(F, m, options);
       for (const e of F.enemies) creature(F, e, dt);
       for (const f of flashes) after(f, dt);
-      ink.finish(dt);
+    }
+    if (F || drop.active) {
+      drop.draw(dt || (!F ? 1 / 60 : 0), ink); ink.finish(dt);
+      if (!F && !drop.active) ink.clear();
     }
     marks.finish();
   }
-  return { pose, frame, dispose() {
+  return { pose, frame, drop: drop.show, dispose() {
     if (extra?.body) player.pose(null, extra, 0, {});
-    gear.dispose(); marks.dispose(); ink.dispose(); music.update(null);
+    drop.clear(); magic.dispose(); gear.dispose(); costume.dispose(); marks.dispose(); ink.dispose(); music.update(null);
   } };
 }
 const UP = new T.Vector3(0, 1, 0);

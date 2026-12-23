@@ -121,7 +121,9 @@ export function createCore(db, world = WORLD, realtime = null) {
   // One action. x: { t (the transaction), p (the player), list (his creatures), now, roll, args, staff, part(...names), changed(creature) }
   const act = {
     hero(x) {
-      changeHero(x.p.hero ??= heroOf(x.p), x.args);
+      if (!realtime) no('locked');
+      const h = x.p.hero ??= heroOf(x.p);
+      if (x.args.enter !== true) changeHero(h, x.args);
       x.part('hero');
       return {};
     },
@@ -649,7 +651,7 @@ export function createCore(db, world = WORLD, realtime = null) {
       if (rid && action !== 'hello') p.done = [...p.done, { rid, out }].slice(-12);
       for (const c of touched.values()) if (!x.left.includes(c.id)) await t.saveCreature(c);
       await t.savePlayer(p);
-      return action === 'hello' ? answer(x, out, Object.keys(PARTS), list, true) : answer(x, out, [...parts], [...touched.values()], false);
+      return action === 'hello' || action === 'huntEnd' && out.again ? answer(x, out, Object.keys(PARTS), list, true) : answer(x, out, [...parts], [...touched.values()], false);
     });
   }
   const show = ({ petAt, ...c }) => c;

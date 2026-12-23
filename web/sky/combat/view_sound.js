@@ -53,6 +53,12 @@ export function sound(audio) {
   function cue(e) {
     const pitch = tone[e.element] || 358;
     switch (e.type) {
+      case 'drop':
+        for (const [i, n] of (e.bright ? [523, 784, 987, 1175, 1568] : [659, 987]).entries()) {
+          play(n, n, .7, .07, 'sine', i * .075);
+          play(n * 2, n * 2, .228, .019, 'triangle', i * .075);
+        }
+        break;
       case 'swing': play(3300, 240, e.combo === 3 ? .32 : .17, .22, 'wind'); break;
       case 'dodge': play(1100, 3100, .24, .229, 'wind'); break;
       case 'hit': case 'hurt': case 'impact':

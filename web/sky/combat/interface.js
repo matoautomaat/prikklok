@@ -1,0 +1,123 @@
+import { icon } from '../icons.js';
+import { nameOf } from '../echo/rules/grow.js';
+import { BY_ID, FAMILIES } from '../echo/rules/species.js';
+import { GIANT } from '../echo/rules/giants.js';
+import { heroOf } from './profile.js';
+import { REACTIONS, SKILLS } from './rt_skills.js';
+import { glyph, skillArt } from './glyph.js';
+
+const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
+const fill = (el, now, max) => { el.style.transform = 'scaleX(' + Math.max(0, Math.min(1, now / max)) + ')'; };
+const pct = n => Math.round(n * 100) + '%';
+const cooling = (b, left, period) => {
+  const label = left > 0 ? left < 1 ? left.toFixed(1) : String(Math.ceil(left)) : '';
+  if (b.dataset.time === label) return;
+  if (!label && b.dataset.time) b.animate?.([{ filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], 310);
+  b.dataset.time = label; b.style.setProperty('--cd', pct(left / period)); write(b.querySelector('i'), label);
+};
+export function createHud({ root, t, word, w, input, store, save, name: user, menu, back, start, spare }) {
+  const box = document.createElement('div'), label = (nl, zh) => word(nl, zh);
+  const buttons = (k, tag, image, title) => `<button data-rt-key="${k}" title="${title}" aria-label="${title}">${image}<i></i><small>${tag}</small></button>`;
+  box.className = 'rt';
+  box.innerHTML = `<div class="rt-journey" hidden>
+      <button class="rt-mini" title="${word('Uitrusting · I','装备 · I')}">${glyph('shield')}</button>
+      <button class="rt-hunt" hidden>${glyph('blade')}<span></span><kbd>J</kbd></button>
+    </div>
+    <div class="rt-field">
+      <div class="rt-player"><div class="rt-face">${glyph('profile')}<b></b></div><div class="rt-info"><strong></strong><div class="rt-life"><i></i><span></span></div><small></small></div></div>
+      <div class="rt-enemy"><strong></strong><div class="rt-life"><i></i><span></span></div><div class="rt-stun"><i></i></div><small></small></div>
+      <button class="rt-pause" aria-label="${label('Pauze','暂停')}">Ⅱ</button>
+      <button class="rt-hold"></button><div class="rt-note" aria-live="polite"></div>
+      <div class="rt-actions">
+        ${buttons('attack','J',glyph('blade'),word('Aanvallen','攻击'))}
+        ${buttons('dodge','⇧',icon('slide'),word('Ontwijken','闪避'))}
+        ${buttons('jump','␣',icon('jump'),word('Springen','跳跃'))}
+        ${buttons('capture','E',icon('crystal'),word('Vriend worden','结交'))}
+        ${[0,1,2,3].map(i => buttons('skill'+i,i+1,'','')).join('')}
+        <div class="rt-drag">${word('Verder slepen om te annuleren','向外拖动取消')}</div>
+      </div>
+    </div>`;
+  root.append(box);
+  const get = k => box.querySelector('.rt-' + k), key = k => box.querySelector('[data-rt-key="'+k+'"]');
+  const hp = get('player'), bar = get('enemy'), heroHP = hp.querySelector('i'), enemyHP = bar.querySelector('i');
+  const text = hp.querySelector('span'), status = hp.querySelector('small'), enemyText = bar.querySelector('span'), stagger = get('stun').firstChild;
+  const note = get('note'), spareButton = get('hold'), capture = key('capture'), dodge = key('dodge'), skills = [0,1,2,3].map(i => key('skill'+i));
+  const journey = get('journey'), enter = get('hunt'), field = get('field'), projection = w.camera.position.clone(), labels = new Map();
+  const mini = get('mini'), story = bar.querySelector('small');
+  mini.onclick = () => menu('gear'); enter.onclick = start; get('pause').onclick = back; spareButton.onclick = spare;
+  let timer, wild, prev, lastSafe, lastAnnounce;
+  function notice(s) {
+    clearTimeout(timer); note.textContent = s; note.classList.add('on');
+    timer = setTimeout(() => note.classList.remove('on'), 1500);
+  }
+  function name(e) {
+    if (e.boss === 'raijin') return word('Raijin · Oerstorm','雷神 · 远古风暴');
+    if (e.boss === 'sovereign') return word('IJzeren Vorst','钢铁君主');
+    if (GIANT[e.boss]) return t.of(GIANT[e.boss].name);
+    return BY_ID[e.species] ? nameOf({ ...e, stage: e.stage || 0 }, t.lang === 'zh') : '';
+  }
+  function begin(F, n) {
+    journey.hidden = true; wild = !!n.wild; lastSafe = lastAnnounce = undefined;
+    const h = heroOf(store.state); hp.querySelector('strong').textContent = user || t('who.' + save.look.who);
+    hp.querySelector('b').textContent = h.level;
+    const family = FAMILIES[F.primary.family || BY_ID[F.primary.species]?.family];
+    bar.classList.toggle('boss', !!F.primary.boss);
+    bar.querySelector('strong').textContent = name(F.primary) + '  ·  ' + F.primary.level + (family ? '   ' + t.of(family.name) : '');
+    spareButton.hidden = !wild;
+    skills.forEach((b, i) => {
+      const skill = SKILLS[h.skills[i]], title = t.lang === 'zh' ? skill.zh : skill.name;
+      b.querySelector('svg')?.remove(); b.insertAdjacentHTML('afterbegin', skillArt(skill));
+      b.title = title; b.setAttribute('aria-label', title); b.dataset.element = skill.element;
+    });
+    capture.hidden = true;
+  }
+  function explore(on, n) {
+    journey.hidden = !on;
+    if (!on) return;
+    enter.hidden = !n;
+    if (n && n !== prev) write(enter.querySelector('span'), word('Daag uit','挑战') + ' · ' + (n.boss?.name || name(n.wild)));
+    prev = n;
+  }
+  function update(F, events, models) {
+    const h = F.hero, e = F.primary;
+    fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100);
+    write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
+    write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
+    write(status, [h.fire > 0 && word('Vuur','烈焰'), h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo && '×' + h.combo, h.overcharge && word('Storm','风暴')].filter(Boolean).join('   ·   '));
+    write(story, e.stun > 0 ? word('Verdoofd','眩晕') : !wild ? word('Fase ','阶段 ') + e.phase : e.canCapture ? word('Vriend worden · E','结交 · E') : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
+    const safe = F.nonlethal;
+    if (safe !== lastSafe) {
+      spareButton.textContent = safe ? word('Levend vangen','留一生命') : word('Dodelijke jacht','狩猎');
+      spareButton.setAttribute('aria-pressed', String(safe)); lastSafe = safe;
+    }
+    capture.hidden = !wild || !e.canCapture || !!F.result;
+    if (!capture.hidden && !lastAnnounce) notice(word('Werp een kristal','投出水晶') + '  ·  ' + store.state.bag.crystals);
+    lastAnnounce = !capture.hidden;
+    cooling(dodge, h.dodgeCd, .82);
+    skills.forEach((b, i) => { const id = F.stats.skills[i]; cooling(b, h.cd[id] || 0, SKILLS[id].cd * (1 - F.stats.cdr)); });
+    const cw = root.clientWidth, ch = root.clientHeight;
+    for (const q of F.enemies) {
+      const B = models.get(q.id); if (!B) continue;
+      let el = labels.get(q.id);
+      if (!el) {
+        el = document.createElement('div'); el.className = 'rt-label';
+        el.innerHTML = '<strong></strong><div><i></i></div>'; field.append(el); labels.set(q.id, el);
+      }
+      const selected = q === F.target;
+      projection.copy(B.root.position); projection.y += Math.max(.85, B.h * B.size / B.tall) + .28; projection.project(w.camera);
+      el.hidden = q.hp <= 0 || projection.z > 1 || projection.z < -1 || projection.y > .83 || q.boss && !q.canCapture || !selected && F.enemies.length > 4;
+      if (el.hidden) continue;
+      el.style.transform = 'translate(-50%,-100%) translate(' + Math.round((projection.x + 1) * cw / 2) + 'px,' + Math.round((1 - projection.y) * ch / 2) + 'px)';
+      el.classList.toggle('picked', selected);
+      fill(el.lastChild.firstChild, q.hp, q.max);
+      const mark = q.canCapture && wild ? '◆ ' : selected ? F.locked ? '◎ ' : '▾ ' : '';
+      write(el.firstChild, mark + (q.elder || !['common','uncommon'].includes(BY_ID[q.species]?.rarity) ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
+    }
+    for (const ev of events) {
+      if (ev.type === 'perfect') notice(word('Perfect ontweken','完美闪避'));
+      if (ev.type === 'protected') notice(word('Beschermd · 1 HP','保护中 · 1 HP'));
+      if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
+    }
+  }
+  return { name, explore, begin, update, notice, end() { for (const el of labels.values()) el.remove(); labels.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { clearTimeout(timer); box.remove(); } };
+}

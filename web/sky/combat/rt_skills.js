@@ -20,7 +20,7 @@ const skills = [
   [16, 'shadow', 12, 0, 'Dubbelgangers', '影分身', 'Twee schimmen doen je slagen na.', '两道分身模仿你的攻击。'],
   [17, 'gravity', 10, 9, 'Zwart gat', '黑洞', 'Trek kleine wezens naar één plek en verpletter ze.', '将小型敌人聚在一起并压碎。'],
   [18, 'shadow', 6, 8, 'Leegtesnede', '虚空斩', 'De snede barst even later open.', '留下片刻后爆开的裂隙。'],
-  [19, 'wind', 12, 0, 'Zweven', '悬浮', 'Zweef 6 s. Spring om te stijgen, ontwijk om te dalen.', '悬浮六秒。跳跃上升，闪避下降。'],
+  [19, 'wind', 12, 0, 'Zweven', '悬浮', 'Zweef 6 s. Spring om te stijgen, houd C vast om te dalen.', '悬浮六秒。跳跃上升，按住 C 下降。'],
   [20, 'wind', 11, 0, 'Hemelvlucht', '天翔', 'Glijd steeds sneller. Val aan om te duiken.', '加速滑翔，攻击时俯冲。'],
   [21, 'wind', 5, 6, 'Windstoot', '疾风突进', 'Glijd vooruit en duw kleine vijanden opzij.', '滑行并撞开小型敌人。'],
   [22, 'gravity', 9, 5, 'Zwaarteklap', '重力猛击', 'Til vijanden op en sla ze tegen de grond.', '将敌人升到空中，再砸向地面。'],

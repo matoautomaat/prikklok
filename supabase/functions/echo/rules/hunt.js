@@ -41,7 +41,8 @@ export async function beginHunt(x, { wildFor, engine }) {
   }
   if (p.pace.d < 1) no('slow');
   p.pace.d--;
-  const { start, enemies: foes } = engine.spawn(x.args, target);
+  const { start, enemies: foes } = await engine.spawn(x.args, target);
+  if (!start || !Array.isArray(foes) || !foes.length) no('old');
   const seed = Math.floor(x.roll() * 4294967296) >>> 0;
   const companions = p.team.walk.map(i => x.mine(i)).map(c => ({ id: c.id, species: c.species, family: BY_ID[c.species].family, level: c.level }));
   const setup = { seed, enemies: foes, stats: statsOf(hero), companions, nonlethal };
@@ -82,13 +83,21 @@ export async function endHunt(x, { engine, chanceOf, fresh, giantResult }) {
   if (typeof hunt !== 'string' || hunt.length > 60) no('bad');
   const f = await x.t.fight(hunt);
   if (!f?.realtime || f.staff !== x.staff) no('gone');
-  if (f.result) { x.part('hero', 'gone', 'bag'); return { ...f.result, again: true }; }
+  if (f.result) return { ...f.result, again: true }; // the full state accompanies a retry on another device
   if (p.fight !== hunt || p.hunt?.id !== hunt || p.gone.includes(f.vs)) no('gone');
+  async function close(out) {
+    if (p.hold?.id === f.vs) { p.hold = null; x.part('hold'); }
+    p.fight = null; p.hunt = null;
+    await x.t.endFight(hunt, out, now);
+    return out;
+  }
+  if (x.args.retreat === true) return close({ hunt, won: false, how: 'left' });
+  if (!f.start || !f.setup?.enemies?.length || !f.setup.stats) no('old');
   if (now - f.at > 1800000 || attempt !== p.hunt.failed.length) no('old');
   const capture = taps !== undefined;
   const w = f.setup.enemies[0], boss = w.boss;
   if (capture && boss) no('bad');
-  const r = engine.replay(f, tape, p.hunt.failed, engine.practice ? Infinity : 60 + Math.floor((now - f.at) * 0.06));
+  const r = await engine.replay(f, tape, p.hunt.failed, engine.practice ? Infinity : 60 + Math.floor((now - f.at) * 0.06));
   const out = { hunt, wild: w.id, species: w.species, won: r.result === 'win', how: r.result };
   if (capture) {
     if (r.result || !r.canCapture) no('not_ready');
@@ -108,9 +117,6 @@ export async function endHunt(x, { engine, chanceOf, fresh, giantResult }) {
     }
     x.learn(out, f.setup.companions.map(c => ({ id: c.id, n: 8 + w.level * 2 })));
   }
-  if (boss && Object.hasOwn(GIANT, boss)) giantResult(x, boss, out, out.won, r.result === 'lose', 0);
-  if (p.hold?.id === w.id) { p.hold = null; x.part('hold'); }
-  p.fight = null; p.hunt = null; p.fought = now;
-  await x.t.endFight(hunt, out, now);
-  return out;
+  if (boss && Object.hasOwn(GIANT, boss)) giantResult(x, boss, out, out.won, r.result === 'lose', r.phase - 1);
+  return close(out);
 }

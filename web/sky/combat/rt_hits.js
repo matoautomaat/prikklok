@@ -118,7 +118,14 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     }
   }
   const floor = F.nonlethal && e === F.primary && e.capturable ? 1 : 0;
-  const dmg = Math.min(e.hp - floor, Math.max(1, Math.round(amount * scale)));
+  if (e.boss && !e.broken) scale *= .78;
+  const total = Math.max(1, Math.round(amount * scale)), blocked = Math.min(e.shield, total);
+  if (blocked) {
+    e.shield -= blocked;
+    emit(F, 'shield', e, { from, element, skill, combo, amount: blocked });
+  }
+  const barrier = e.boss && e.phase < 3 ? Math.floor(e.max * (e.phase === 1 ? .7 : .35)) : floor;
+  const dmg = Math.min(Math.max(0, e.hp - barrier), total - blocked);
   if (dmg > 0) {
     e.hp -= dmg;
     e.flinch = heavy ? .19 : .11;
@@ -129,9 +136,10 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       if (st.perk === 'void') well(F, e, 3, 0, 1.3);
       if (e === F.primary) F.result = 'win';
     } else if (!e.broken) {
-      e.stagger = Math.min(100, e.stagger + (secondary ? 1 : (heavy ? 26 : flags.stagger || 9)));
+      const force = secondary ? 1 : heavy ? 26 : flags.stagger || 9;
+      e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 : 1));
       if (e.stagger >= 100) {
-        e.stun = e.broken = e.boss ? 2.2 : 1.5; emit(F, 'stagger', e, { element });
+        e.stun = e.broken = e.boss ? 1.32 : 1.5; emit(F, 'stagger', e, { element });
       } else if (!e.boss && flags.stun) e.stun = Math.max(e.stun, flags.stun);
     }
   }
@@ -176,9 +184,11 @@ export function chain(F, first, skill, power) {
 
 export function hurt(F, s) {
   const h = F.hero, p = F.player, st = F.stats, e = s.source;
-  if (F.result || !e.hp || h.safe || !contains(s, p) || !F.visible(e, p)) return false;
-  const floor = F.floor(p.x, p.z, p.y);
-  if (s.low && p.y - floor > .65) return false;
+  if (F.result || !e.hp || h.safe || !F.visible(e, p)) return false;
+  // A sideways escape from the locked lane is still perfect if the invulnerable
+  // window overlaps contact. Running clear before the dodge earns no bonus.
+  if (!contains(s, p) && !(h.protection && h.escaped?.includes(s))) return false;
+  if (s.low && p.y - F.floor(p.x, p.z, p.y) > .65) return false;
   const meta = { from: e, element: s.element, shape: s };
   if (h.protection) {
     if (!h.perfect) {
@@ -211,9 +221,13 @@ export function hurt(F, s) {
   return true;
 }
 
-const timers = ['wet', 'stun', 'broken', 'burn', 'ember', 'flinch', 'vulnerable', 'shock', 'frost', 'slow', 'gravity', 'wind', 'shadow', 'lift', 'poison'];
+const timers = ['wet', 'stun', 'broken', 'burn', 'ember', 'flinch', 'vulnerable', 'shock', 'frost', 'slow', 'gravity', 'wind', 'shadow', 'poison'];
 export function tickStatuses(F, e) {
   const broken = e.broken;
+  if (e.liftTime > 0) {
+    e.liftTime -= DT;
+    e.lift = Math.min(1, Math.max(0, e.liftTime * 6), (.62 - e.liftTime) * 4.5) * 1.5;
+  }
   tick(e, timers);
   if (broken && !e.broken) e.stagger = 0;
   if (e.burn && !e.ember) {

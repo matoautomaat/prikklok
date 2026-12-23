@@ -66,7 +66,9 @@ function stamp(scene, n) {
 }
 
 export function createMarks(scene, floor) {
-  const stamps = [];
+  // The world compiles new materials gradually. Queue a full first volley while exploring.
+  const stamps = Array.from({ length: 3 }, () => stamp(scene, 14));
+  for (const k of stamps) k.mesh.visible = false;
   let count = 0;
   function paint(s, t, side = 0, color = 0xff1332, progress = s?.progress || 0) {
     if (!s || !(s.range > 0) || !Number.isFinite(s.x + s.z)) return;

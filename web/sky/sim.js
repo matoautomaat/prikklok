@@ -172,7 +172,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     }
 
     // one speed for everybody, a little less up a stair
-    let top = p.chili > 0 ? P.CHILI : p.glide ? P.WAFT : P.RUN;
+    let top = p.chili > 0 ? P.CHILI : p.glide ? P.WAFT : P.RUN * (inp.runScale ?? 1);
     if (g && g.kind === 'ramp') top *= 1 - 0.3 * clamp((mx * g.ux + mz * g.uz) * (g.y1 - g.y0) / (2 * g.lhz), 0, 1);
     if (p.sticky > 0) top *= 0.45;
 
