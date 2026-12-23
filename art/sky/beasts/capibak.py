@@ -19,7 +19,7 @@ def lay(b, pts, n=9):
     """A drawn line laid ON the skin: points between, each pushed to the surface, so a mouth never breaks off."""
     q = path(np.array(pts, float), 1, 8)[0]
     for _ in range(40): d = b.field(q); g = np.c_[tuple((b.field(q+e)-b.field(q-e))/.004 for e in np.eye(3)*.002)]; q = q-g*(d/np.maximum((g*g).sum(1), .5))[:, None]*.6
-    return q
+    return q[np.abs(b.field(q)) < .004]
 
 
 def brick(b, name, at, half, skin, turn=(0, 0, 0), r=.022, bev=.016, seed=0, m=2, hollow=0, fine=False, rough=.004, top=0, both=False, bottom=False):
