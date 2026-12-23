@@ -10,6 +10,7 @@
 // 3. There the boat comes in and you step out. A tap: straight on, as soon as the other side is ready.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createTurtles } from './turtles.js';
+import { createHomeShell } from './homeshell.js';
 import { HERD } from '../places/turtle.js';
 import { LANDS, openPlace, placeOf } from '../courses.js';
 
@@ -70,6 +71,7 @@ export const DECK = J => { const s = Math.sin(J.yaw), c = Math.cos(J.yaw), at = 
 export async function createTravel(o) {
   const { C, w, me, ui, look, pieces, root, t, lang, X, p, here, from, back, go, show, set, stay, save } = o, scene = w.scene, camera = w.camera, stage = root.parentElement || root, J = C.jetty || HOME, sx = Math.sin(J.yaw), sz = Math.cos(J.yaw);
   const T = await createTurtles({ look, pieces }), own = C.turtle ? T.near(C.turtle, J) : null, dock = T.jetty(), boat = T.boat(), far = [], clean = []; let gone = false, rider = null, trip = null, map = null, near = null, tap = null, now = 0, wind = 0;
+  let shell = null; if (here === 'isles') createHomeShell({ T, look, pieces, at: 0 }).then(H => { if (gone) H.dispose(); else { shell = T.add(H); scene.add(H.group); } }).catch(e => console.warn('sky: without the turtle under the isles', e?.message)); // the one under the home world: it comes up out of the clouds when all else is there, and nothing waits for it
   if (own) scene.add(own.group); dock.group.position.set(J.x, J.y, J.z); dock.group.rotation.y = J.yaw; scene.add(dock.group);
   const berth = { x: J.x + sx * LIE, y: J.y - 0.5, z: J.z + sz * LIE, yaw: J.yaw + Math.PI }, B = { ...berth, tilt: 0, bank: 0 }; scene.add(boat.group); // yaw: the bow is at -z
   const deck = DECK(J).map(q => C.more?.(q)), aboard = () => !!p.ground && deck.includes(p.ground); clean.push(() => deck.forEach(q => q?.away?.())); let on = 0; // the boat is a real boat: you step over the stern and stand in it
@@ -128,7 +130,7 @@ export async function createTravel(o) {
   import('./lands_sound.js').then(m => { if (!gone) sound = m.createLandSound(() => o.audio, { key: here, C, me }); }).catch(() => {});
 
   return {
-    get near() { return near; }, get sound() { return sound; }, get busy() { return !!trip; }, get turtle() { return own; }, far, boat, dock, fly, land, choose, home,
+    get near() { return near; }, get sound() { return sound; }, get busy() { return !!trip; }, get turtle() { return own; }, get shell() { return shell; }, far, boat, dock, fly, land, choose, home,
     update(dt, real) {
       now = real; const f = look.U?.fogN?.value; T.update(dt, real, me); trip?.step?.(dt); if (spin > 0) { spin = Math.max(0, spin - dt / 2.4); const k = 1 - soft(spin); B.yaw = berth.yaw - Math.PI * (1 - k) * 0 ; Object.assign(B, { x: berth.x, y: berth.y, z: berth.z, tilt: 0, bank: 0, yaw: berth.yaw + Math.PI * (1 - k) }); } put();
       if (rider) { me.x = rider.x; me.y = rider.y; me.z = rider.z; X.x = rider.x; X.y = rider.y; X.z = rider.z; X.yaw = me.yaw = rider.yaw; }

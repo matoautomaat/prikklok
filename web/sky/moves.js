@@ -8,7 +8,8 @@
 //   bones: the 25 bones of rig.py by name (an object, a Map, an array or a Skeleton)
 //   m.update(p, dt, t, extra)  p: a runner. extra, all of it optional: anim (this clip and nothing else), face, still (no feet on slopes: far away),
 //      gx gz (speed of what you stand on), x y z yaw (where p is drawn), look [x, y, z] (a point to look at), umbrella 0..1 (hold it up whatever you do), fade (s, how long the change to a new clip takes)
-//   m.name the clip, m.face null | happy | wow | angry | dizzy | sad, m.step 1 (left) or 2 (right) in the frame a foot comes down, m.t, m.kind
+//      feel.at { x, y, z } (what you look at by yourself, echo/feel.js; look goes before it)
+//   m.name the clip, m.face null | happy | wow | angry | firm | squeeze | dizzy | sad, m.step 1 (left) or 2 (right) in the frame a foot comes down, m.t, m.kind
 // SHAFT: how the stick of the umbrella runs through the right fist, in the axes of hand_r. While gliding it stands upright.
 export const BONES = ['hips', 'spine', 'chest', 'neck', 'head', ...['l', 'r'].flatMap(s => ['shoulder', 'upperarm', 'forearm', 'hand', 'fingers', 'thumb', 'thigh', 'shin', 'foot', 'toe'].map(n => `${n}_${s}`))];
 export const SHAFT = { bone: 'hand_r', at: [-0.045, -0.052, 0.012], dir: [-0.463, -0.551, 0.694] };
@@ -246,6 +247,7 @@ export function createMotion(bones, clips, { who = 'lan' } = {}) {
     // the head: where you go, a little before the body; or a point
     let hy = 0, hp = 0;
     if (extra.look) { const dx = extra.look[0] - X, dz = extra.look[2] - Z, d = hypot(dx, dz); hy = clamp(wrap(atan2(dx, dz) - yaw), -1.1, 1.1); hp = clamp(-atan2(extra.look[1] - y - 1.4, d), -0.5, 0.5); }
+    else if (extra.feel?.at && !forced && (m.kind === 'idle' || m.kind === 'loco' || m.kind === 'land_soft')) { const q = extra.feel.at, dx = q.x - X, dz = q.z - Z, w = v > 4 ? 0.55 : 0.72; hy = clamp(wrap(atan2(dx, dz) - yaw) * w, -0.95, 0.95); hp = clamp(-atan2(q.y - y - 1.4, hypot(dx, dz)) * w, -0.45, 0.4); } // the eyes do the rest
     else if (!forced && m.kind !== 'idle_look' && v > 1) hy = clamp(wrap(atan2(vx, vz) - yaw) * 0.6 + om * 0.07, -0.75, 0.75) * (m.kind === 'loco' || m.kind === 'air' || m.kind === 'glide' || m.kind === 'slide' ? 1 : 0);
     if (move) { S.hy += (hy - S.hy) * e8; S.hp += (hp - S.hp) * e8; }
     if (abs(S.hy) + abs(S.hp) > 1e-3) for (let i = 0; i < 3; i++) { const k = i === 0 ? 0.2 : 0.4; euler(S.hp * k, S.hy * k, 0); pre(P, i === 0 ? CHEST : i === 1 ? NECK : HEAD, Q[0], Q[1], Q[2], Q[3]); }
@@ -276,7 +278,7 @@ export function createMotion(bones, clips, { who = 'lan' } = {}) {
     for (let i = 0; i < N; i++) { const b = node[i]; if (b) b.quaternion.set(P[i * 4], P[i * 4 + 1], P[i * 4 + 2], P[i * 4 + 3]); }
     if (node[0]) node[0].position.set(P[N4], P[N4 + 1], P[N4 + 2]);
     // ---------- the face
-    const k = m.name; m.face = extra.face !== undefined ? extra.face : p.stun > 0 ? 'dizzy' : k === 'sad' ? 'sad' : k === 'fall_fast' || k === 'hit' ? 'wow' : k === 'sprint' || k === 'wall_kick' || k === 'mantle' || k === 'gong' || k === 'dive' ? 'angry' : k.startsWith('dance') || k === 'cheer' || k === 'laugh' || k === 'wave' || k === 'flip' || k === 'spring' || k.startsWith('glide') || k === 'rail' || k === 'hang' || k.startsWith('victory') ? 'happy' : null;
+    const k = m.name; m.face = extra.face !== undefined ? extra.face : p.stun > 0 ? 'dizzy' : k === 'sad' ? 'sad' : k === 'fall_fast' || k === 'hit' ? 'wow' : k === 'sprint' ? 'firm' : k === 'land_hard' ? 'squeeze' : k === 'wall_kick' || k === 'mantle' || k === 'gong' || k === 'dive' ? 'angry' : k.startsWith('dance') || k === 'cheer' || k === 'laugh' || k === 'wave' || k === 'flip' || k === 'spring' || k.startsWith('glide') || k === 'rail' || k === 'hang' || k.startsWith('victory') ? 'happy' : null;
     ground = !!g; S.vy0 = p.vy || 0; S.kick0 = p.kick || 0; S.climb0 = p.mantle || 0; S.belly0 = p.belly || 0;
   };
   return m;
