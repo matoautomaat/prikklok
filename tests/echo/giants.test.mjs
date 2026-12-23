@@ -89,6 +89,6 @@ test('losing costs nothing and gives a hint after a while; winning is for ever',
   const again = await P.beat('nian'); assert.equal(again.e.first, false); assert.deepEqual(again.e.got, {}, 'not twice on one day'); assert.equal(P.state.bag.stones.amber, was); P.now += AGAIN_AFTER; const later = await P.beat('nian'); assert.deepEqual(later.e.got.stones, { amber: 2, jade: 2 }); assert.equal((await P.do('fightEnd', { fight: later.a.fight, choices: later.F.log })).again, true, 'the same end twice does nothing');
 });
 test('all five: somebody comes to you, once; and an old save has none of it and works', async () => {
-  const P = await player(); for (const g of GIANTS) { const { e } = await P.beat(g.id); assert.equal(e.people, g.id === 'holle' ? ALL_FIVE.people : undefined); } assert.deepEqual(P.db.S.players.me.owned.people, [ALL_FIVE.people]); assert.equal((await P.beat('holle')).e.people, undefined);
+  const P = await player(); for (const g of GIANTS) { const { e } = await P.beat(g.id); assert.equal(e.people, g.id === 'holle' ? ALL_FIVE.people : undefined); } assert.deepEqual(P.db.S.players.me.owned.people, [ALL_FIVE.people]); assert.deepEqual(P.state.owned.people, [ALL_FIVE.people], 'and the phone hears it at once'); assert.equal((await P.beat('holle')).e.people, undefined);
   const Q = await player(); delete Q.db.S.players.me.giants; delete Q.db.S.players.me.lair; const h = await Q.do('hello'); assert.deepEqual(h.giants, {}); await Q.no('far', 'fight', { giant: 'nian' }); await Q.do('lair', { id: 'nian' }); assert.equal(Q.state.giants.nian.n, 0);
 });

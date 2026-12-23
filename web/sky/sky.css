@@ -175,7 +175,7 @@
 
 /* ---- you: clothes and settings */
 .sky-two { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; margin: -2px 0 10px; } .sky-two button { height: 44px; font: 500 20px/1 var(--serif) !important; color: var(--ink2) !important; border-bottom: 1px solid #e3d5b4 !important; } .sky-two button[aria-checked=true] { color: var(--ink) !important; border-bottom: 2px solid var(--gold) !important; }
-.sky-two .is-shut { color: #8d7c62 !important; } .sky-two .is-shut svg { width: 30px; height: 30px; opacity: .62; vertical-align: middle; } .sky-hid { margin: 0 0 12px; font: 500 15px/1.4 var(--sans); color: var(--ink2); }
+.sky-two:has(> :nth-child(5)) { grid-auto-columns: auto; column-gap: 7px; } .sky-two:has(> :nth-child(5)) button { font-size: 16px !important; } .sky-two .is-shut { color: #8d7c62 !important; } .sky-two .is-shut svg { width: 30px; height: 30px; opacity: .62; vertical-align: middle; } .sky-hid { margin: 0 0 12px; font: 500 15px/1.4 var(--sans); color: var(--ink2); }
 .sky-pick { margin-bottom: 8px; } .sky-pick h2 { margin-bottom: 2px; }
 .sky-dots { display: grid; grid-template-columns: repeat(7, 1fr); gap: 2px; margin: 0 -1px; }
 .sky-dot { height: 46px; display: grid; place-items: center; }

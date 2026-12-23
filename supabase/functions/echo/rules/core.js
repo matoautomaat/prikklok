@@ -396,7 +396,7 @@ export function createCore(db, world = WORLD) {
           out.got = x.give(out.first ? g.gives : now - q.at > AGAIN_AFTER ? AGAIN : {});
           if (out.first || now - q.at > AGAIN_AFTER) q.at = now;
           q.n++; q.lost = 0;
-          if (GIANTS.every(o => p.giants[o.id]?.n)) { p.owned ??= { wear: [], people: [] }; if (!p.owned.people.includes(ALL_FIVE.people)) { p.owned.people.push(ALL_FIVE.people); out.people = ALL_FIVE.people; } } // all five
+          if (GIANTS.every(o => p.giants[o.id]?.n)) { p.owned ??= { wear: [], people: [] }; if (!p.owned.people.includes(ALL_FIVE.people)) { p.owned.people.push(ALL_FIVE.people); out.people = ALL_FIVE.people; x.part('owned'); } } // all five
         } else {
           if (how === 'lost' && ++q.lost >= HINT_AFTER) out.hint = g.hints[r.result.part];
           x.well(x.list); // you are carried outside, and nothing is lost
