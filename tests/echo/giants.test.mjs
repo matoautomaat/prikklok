@@ -79,7 +79,7 @@ async function player(more = {}) {
 test('you have to be there, and the last one sleeps until the others have bowed', async () => {
   const P = await player(); P.team(GIANT.nian); assert.deepEqual(P.state.giants, {}); await P.no('far', 'fight', { giant: 'nian' }); await P.no('bad', 'fight', { giant: 'draak' }); await P.no('bad', 'fight', { giant: 'constructor' }); await P.no('bad', 'lair', { id: 'bambas' });
   assert.equal((await P.do('lair', { id: 'nian' })).first, true); assert.equal((await P.do('lair', { id: 'nian' })).first, false); await P.no('far', 'fight', { giant: 'krakel' }); const a = await P.do('fight', { giant: 'nian' }); assert.equal(a.vs, 'giant.nian'); assert.equal(a.kind, 'trainer', 'the table knows no other kind'); assert.deepEqual(a.theirs, giantTeam('nian'));
-  await P.do('lair', { id: 'nian' }); await P.no('far', 'fight', { giant: 'nian' }, NEAR + 60000); await P.do('lair', { id: 'holle' }); await P.no('locked', 'fight', { giant: 'holle' });
+  await P.do('lair', { id: 'nian' }); await P.no('far', 'fight', { giant: 'nian' }, NEAR + 60000); await P.do('lair', { id: 'holle' }); await P.no('asleep', 'fight', { giant: 'holle' });
 });
 test('losing costs nothing and gives a hint after a while; winning is for ever', async () => {
   const P = await player(); P.team(GIANT.nian, 20); const bag = JSON.stringify(P.db.S.players.me.bag);

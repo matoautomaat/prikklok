@@ -72,7 +72,7 @@ export async function createBeasts(look) {
       k.lost = !bytes; k.forms = forms || [stand(id, 0), stand(id, 1)]; for (const b of live) if (b.id === id && !b.body) b.dress(k.forms[b.stage]); })();
     return k.wait;
   }
-  const ready = id => !!kinds.get(id)?.forms;
+  const ready = id => !!kinds.get(id)?.forms, real = id => !!kinds.get(id)?.forms && !kinds.get(id).lost; // real: with its own model
 
   // ---------------------------------------------------------------- what is drawn of one creature; used again when it leaves
   function bodyOf(form, hue) {
@@ -155,5 +155,5 @@ export async function createBeasts(look) {
   function dispose() { for (const b of [...live]) free(b); for (const l of pool.values()) for (const o of l) { o.mat.dispose(); o.frame.dispose(); } pool.clear(); for (const k of kinds.values()) for (const f of k.forms || []) { f.geometry.dispose(); f.picture?.image?.close?.(); f.picture?.dispose(); }; kinds.clear(); }
   // once, while nothing moves yet: the program all creatures share, so the first one that comes in costs no hiccup
   let kept = null; async function warm(scene) { if (kept || !look.compile) return; kept = bodyOf(stand('bambas', 0), 'plain'); kept.mesh.visible = false; scene.add(kept.mesh); try { await look.compile(); } finally { kept.mesh.removeFromParent(); } }
-  return { load, ready, make, free, update, warm, dispose, live, get count() { return live.length; } };
+  return { load, ready, real, make, free, update, warm, dispose, live, get count() { return live.length; } };
 }

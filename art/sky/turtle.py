@@ -247,6 +247,14 @@ def isles():
     for x, y, z, r, c in ((-34, 20, -14, 8, hexc('#F0B23C')), (-20, 20, -10, 6, hexc('#7FAE4A')), (30, 34, -22, 9, hexc('#F0B23C')), (8, 1, 16, 8, hexc('#6FA048')), (-40, 1, 16, 7, hexc('#E58A6A')), (46, 1, 12, 7, hexc('#7FAE4A')), (0, 14, -36, 6, hexc('#7FAE4A')), (22, 1, 28, 5, hexc('#F0B23C'))): yield from tree(x, y, z, r, c)
     for y, r in ((1, 7), (8, 6), (14.5, 5)): yield 'skin', turn([(r, 0), (r, 4.6)], (-10, y, 6), RED * .95, 6); yield 'skin', turn([(r * 1.7, 4.4), (r * .9, 6.4), (0, 8.4)], (-10, y, 6), np.array([hexc('#2F6E6A'), hexc('#3F8A80'), hexc('#58A898')]), 6)
     yield 'glow', box((40, 1, -12), (41.5, 32, -7), A(.86, .97, 1)); yield 'glow', turn([(0, 0), (1.4, 1.2), (0, 3)], (-10, 24, 6), WARM, 5)
+def peak():
+    D, C_, S = hexc('#4C5462'), hexc('#8B96AC'), hexc('#39414E'); yield from lawn(hexc('#5A6650')); r = np.random.default_rng(3); ring = lambda k, n: 1 + k * (r.random(n) - .5)
+    prof = [(46, 0), (40, 14), (34, 30), (28, 50), (22, 70), (16, 92), (12.5, 108), (14, 118), (18, 126), (15, 127)]; V, N, C, T = turn(prof, (0, 0, 0), np.array([D * (.62 + .05 * i) for i in range(10)]), 13, squash=(1, 1)); q = V.copy(); a = np.arctan2(V[:, 2], V[:, 0]); k = 1 + .10 * np.sin(3 * a + V[:, 1] * .05) + .07 * np.sin(7 * a + V[:, 1] * .13); q[:, 0] *= k; q[:, 2] *= k; yield 'skin', (q, N, C, T)
+    yield 'skin', turn([(19, 0), (20, 30), (22, 50), (18, 59), (0, 48)], (30, 0, 22), np.array([S, D * .9, D, D * 1.15, S]), 9)
+    for i in range(9): a = i / 9 * TAU + .2; yield 'skin', turn([(2.6, 0), (1.6, 6), (0, 13 + 3 * (i % 3))], (math.cos(a) * 16, 124, math.sin(a) * 16), D * 1.2, 5)
+    for i in range(7): a = i * .92; yield 'mist', turn([(0, 0), (13, 2.5), (17, 6), (9, 10), (0, 11)], (math.cos(a) * 24, 80 + 5 * (i % 3), math.sin(a) * 24), C_, 7)
+    for x, y, z in ((36, 9, 21), (33, 9, 26)): yield 'glow', box((x, y, z), (x + 3, y + 2.4, z + 3), A(1, .42, .2))
+    yield 'glow', box((41, 1, -4), (43.5, 9, 0), A(.45, .85, 1)); yield 'glow', turn([(0, 0), (1.6, 1.4), (0, 3.4)], (58, 1, 10), WARM, 5)
 def stick(a, b, r, col, seg=4):
     a, b = A(*a), A(*b); d = unit(b - a); u = unit(np.cross(d, A(0, 0, 1) if abs(d[2]) < .9 else A(1, 0, 0))); v = np.cross(d, u); th = np.arange(seg) / seg * TAU; n = np.cos(th)[:, None] * u + np.sin(th)[:, None] * v; V = np.r_[a + n * r, b + n * r]; T = []
     for i in range(seg): j = (i + 1) % seg; T += [[i, j, seg + j], [i, seg + j, seg + i]]
@@ -288,5 +296,5 @@ def jetty():
     one('skin', stick((1.5, .9, 5.0), (1.5, 2.9, 5.0), .08, DARK, 6)); one('skin', stick((1.5, 2.85, 5.0), (.75, 3.0, 5.0), .05, DARK, 5)); one('glow', turn([(0, 2.1), (.2, 2.18), (.27, 2.42), (.2, 2.68), (0, 2.76)], (.8, .05, 5.0), A(1, .8, .42), 8)); one('skin', turn([(.12, 2.8), (.14, 2.85), (0, 2.95)], (.8, .05, 5.0), hexc('#B4483C'), 6))
 if __name__ == '__main__':
     dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]; shell(); head(); arm(); paw(); tail()
-    for k, tone, f in (('isles', hexc('#8FA45A'), isles), ('castle', hexc('#A9B4C8'), castle), ('haunt', hexc('#6C7488'), haunt), ('fair', hexc('#D49A7C'), fair)): far(k, tone, f)
+    for k, tone, f in (('isles', hexc('#8FA45A'), isles), ('castle', hexc('#A9B4C8'), castle), ('haunt', hexc('#6C7488'), haunt), ('fair', hexc('#D49A7C'), fair), ('peak', hexc('#525A6A'), peak)): far(k, tone, f)
     boat(); jetty(); write(dst)

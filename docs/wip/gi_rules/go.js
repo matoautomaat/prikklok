@@ -1,0 +1,4 @@
+const R = await import('/sky/echo/rules/giants.js'), F0 = await import('/sky/echo/rules/moves.js');
+window.GO = async (id, seed = 5, part = 0) => { const D0 = g.parts.duel; if (!D0) { await g.giant(id, g.at).catch(() => 0); } const D = g.parts.duel; if (!D) return 'no duel'; const ids = ['mosso','theepo','porsela','inkra','dakko','vliero'], L = R.GIANT[id].level; window.D = D;
+  const mine = ids.map(s => ({ id: s, species: s, stage: 1, level: L, temper: 'brave', hue: 'plain' })); D.play({ seed, mine, theirs: R.giantTeam(id), kind: 'trainer', skill: 'master', at: { x: g.at.x, y: g.at.y, z: g.at.z } }).then(r => { window.END = r; }); return 'on'; };
+window.UNTIL = async (f, ms = 40000) => { const t = Date.now(); while (Date.now() - t < ms) { if (f()) return true; await new Promise(r => setTimeout(r, 60)); } return false; };

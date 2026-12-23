@@ -13,4 +13,5 @@ export const HERD = {
   castle: { at: [-1, -1], top: 'castle', shell: '#8FA9C4', name: ['Hemelkasteel', '天空城堡'] },
   haunt: { at: [1, -1], top: 'haunt', shell: '#5E6F86', name: ['Spookhuis', '幽灵古宅'] },
   fair: { at: [0, -2], top: 'fair', shell: '#C98B78', name: ['Kermis', '云上游乐园'] },
+  peak: { at: [0, -1], top: 'peak', shell: '#4A5160', name: ['Reuzenberg', '巨兽山'] }, // old and dark, in the middle of the others
 };

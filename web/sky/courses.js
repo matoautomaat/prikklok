@@ -13,7 +13,8 @@ export const PLACES = [
   { key: 'castle', load: () => import('./places/castle.js') },
   { key: 'haunt', load: () => import('./places/haunt.js') },
   { key: 'fair', load: () => import('./places/fair.js') },
+  { key: 'peak', load: () => import('./places/peak.js') }, // the mountain of the giants
 ];
-export const LANDS = ['isles', 'castle', 'haunt', 'fair']; // the four turtles
+export const LANDS = ['isles', 'castle', 'haunt', 'fair', 'peak']; // the turtles
 export const placeOf = key => Math.max(0, PLACES.findIndex(p => p.key === key));
 export const openPlace = i => (PLACES[i] || PLACES[0]).load();

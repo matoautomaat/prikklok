@@ -25,7 +25,7 @@ import { AGAIN, AGAIN_AFTER, ALL_FIVE, FIRST_FOUR, GIANT, GIANTS, HINT_AFTER, NE
 import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_crystals', 'no_dumplings', 'spar_first', 'full', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
-export const REFUSALS_2 = ['no_lantern', 'no_stones', 'tired', 'far']; // those that came with the lanterns and the fights in the field
+export const REFUSALS_2 = ['no_lantern', 'no_stones', 'tired', 'far', 'asleep']; // those that came with the lanterns and the fights in the field
 export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2];
 export const STARTERS = ['bambas', 'vonkel', 'porsela'];
 export const MAX_CREATURES = 60, EVEN = 15; // EVEN: the level everybody has in a friendly battle
@@ -334,7 +334,7 @@ export function createCore(db, world = WORLD) {
         const g = isId(giant) && own(GIANT, giant);
         if (!g) no('bad');
         if (p.lair?.id !== g.id || now - p.lair.at > NEAR) no('far');
-        if (g === GIANTS[4] && FIRST_FOUR.some(id => !p.giants[id]?.n)) no('locked');
+        if (g === GIANTS[4] && FIRST_FOUR.some(id => !p.giants[id]?.n)) no('asleep');
         x.well(x.list); // before a giant everybody is well, so it is only about how you play
         f = { kind: 'trainer', vs: 'giant.' + g.id, skill: 'master', theirs: giantTeam(g.id), luck: null };
       } else if (trainer !== undefined) {
