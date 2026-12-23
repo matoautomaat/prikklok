@@ -54,7 +54,7 @@ def grown(b):
     b.patch(scales(-.46, .40, Y, .058, 17, .12), '#DE9A3C', on='flesh', much=.7); b.patch(lambda p, n, q: smooth(Y-.07-p[:, 1], 0, .12)*smooth(-n[:, 1], -.1, .6), '#FFCF70', on='flesh', much=.6)
     b.line([(.098, Y-.022, .655), (.056, Y-.058, .702), (0, Y-.070, .718), (-.056, Y-.058, .702), (-.098, Y-.022, .655)], .0095, '#6A2226'); b.line([(.026, Y+.010, .710), (.032, Y+.004, .712)], .008, '#8A3A30', both=True, fade=False); blush(b, (.132, Y-.040, .610), (.045, .032, .055))
     for z, y, r in ((.395, 0, .0115), (.170, 0, .0115), (-.055, .005, .0115), (-.262, .02, .0115), (-.445, .038, .014)): ring(b, z, Y+y, 'hoop', r, 'gold', 0, out=.001)
-    for z, y in ((.285, -.006), (.055, 0), (-.165, .012)): ring(b, z, Y+y, 'rib', .0055, 'bamboo', 0, out=0)
+    b.patch(lambda p, n, q: np.max([1-smooth(np.abs(p[:, 2]-z), .004, .009) for z in (.285, .055, -.165)], 0), '#C98F48', on='flesh', much=.8)   # thin ribs: painted
     fan(b, 'tail_up', (0, Y+.055, -.480), (0, .62, -1), (0, 1, .62), .50, 32, 6, pleat=.016, nu=30, long=lambda a: 1+.22*a); fan(b, 'tail_low', (0, Y+.030, -.480), (0, -.62, -1), (0, 1, -.62), .45, 30, 6, pleat=.016, nu=30, long=lambda a: 1-.22*a)
     fan(b, 'dorsal', (0, Y+.085, .02), (0, 1, -.50), (0, .50, 1), .385, 56, 9, pleat=.012, nu=40, long=lambda a: 1-.16*a-.10*a*a); fan(b, 'anal', (0, Y-.06, -.24), (0, -1, -.75), (0, -.75, 1), .22, 34, 4, pleat=.010, nu=16)
     for m, s in ((1, 'l'), (-1, 'r')):
@@ -63,7 +63,7 @@ def grown(b):
         b.tube('crown', [(.045*m, Y+.135, .555), (.070*m, Y+.215, .530), (.120*m, Y+.265, .475), (.125*m, Y+.325, .430)], [.020, .017, .012, .003], 'crown', 7, 3); b.tube('crown', [(.080*m, Y+.232, .515), (.075*m, Y+.285, .510), (.100*m, Y+.320, .505)], [.012, .010, .003], 'crown', 6, 2)
     b.lathe('crown', [(0, -.02), (.026, -.01), (.030, .015), (.018, .045), (0, .075)], 'crown', (0, Y+.155, .555), n=10, more=2)
     for z, y, h, r in ((.285, -.172, .17, .040), (-.055, -.150, .15, .034)):                       # small lanterns under him
-        t = Y+y; b.tube('lamp', [(0, t+.02, z), (0, t-.05, z)], [.006, .006], 'gold', 5, 1); b.lathe('lamp', [(0, -r*1.0), (r*.55, -r*.95), (r*1.12, -r*.45), (r*1.18, r*.1), (r*.95, r*.65), (r*.5, r*.95), (0, r*1.0)], 'lamp', (0, t-.05-r, z), n=14, more=2, wave=lambda w, k: 1+.04*np.cos(w*2*np.pi*7)); b.lathe('lamp', [(0, -.010), (r*.55, -.010), (r*.55, .010), (0, .010)], 'gold', (0, t-.05, z), n=9, more=1, soft=False); tassel(b, (0, t-.05-r*2+.004, z), h*.75, r*.55, 'lamp')
+        t = Y+y; b.tube('lamp', [(0, t+.02, z), (0, t-.05, z)], [.006, .006], 'gold', 5, 1); b.lathe('lamp', [(0, -r*1.0), (r*.55, -r*.95), (r*1.12, -r*.45), (r*1.18, r*.1), (r*.95, r*.65), (r*.5, r*.95), (0, r*1.0)], 'lamp', (0, t-.05-r, z), n=14, more=2, wave=lambda w, k: 1+.04*np.cos(w*2*np.pi*7)); tassel(b, (0, t-.05-r*2+.004, z), h*.75, r*.55, 'lamp')
 fins = ('fin_l', 'fin_r', 'tail_up', 'tail_low', 'dorsal')
 light = lambda name, y, z, r: lambda p, c: .62*part(name, 'flesh')(p, c)*np.exp(-(((p[:, 1]-y)/r)**2+((p[:, 2]-z)/(r*2.2))**2))+.22*part(name, 'flesh')(p, c)+.16*part(name, *fins)(p, c)
 if __name__ == '__main__':
@@ -80,7 +80,7 @@ if __name__ == '__main__':
         x_tas hips   0 .17 .10     > 0 0 .10
         wl1 chest    .18 .315 .115 > .36 .24 -.02
         x_wh_l head  .085 .35 .368 > .185 .235 .40'''),
-      b=dict(tall=1.55, mid=.0, near=6800, quality=80, glow=lambda p, c: light('lampio_b', .52, .08, .22)(p, c)+.9*part('lampio_b', 'lamp')(p, c)*(c[:, 0] > .75), stiff={'x_top': part('lampio_b', 'dorsal'), 'head': part('lampio_b', 'crown'), 'b5': part('lampio_b', 'tail_up', 'tail_low'), 'b3': part('lampio_b', 'anal')}, eye=(0, 0, 0), fat={'head': 1.4}, lift=0, light=1, vivid=1, bones='''
+      b=dict(tall=1.55, mid=.0, near=6800, far=1000, quality=80, glow=lambda p, c: light('lampio_b', .52, .08, .22)(p, c)+.9*part('lampio_b', 'lamp')(p, c)*(c[:, 0] > .75), stiff={'x_top': part('lampio_b', 'dorsal'), 'head': part('lampio_b', 'crown'), 'b5': part('lampio_b', 'tail_up', 'tail_low'), 'b3': part('lampio_b', 'anal')}, eye=(0, 0, 0), fat={'head': 1.4}, lift=0, light=1, vivid=1, bones='''
         hips  -      0 .56 .17
         chest hips   0 .56 .30
         head  chest  0 .56 .42     > 0 .56 .70

@@ -46,7 +46,7 @@ const LIST = {
   snippo: { day: [['paper ribbon', { silk: '#ff7a5c', petals: 1 }], ['lights', { lanterns: 5 }]], great: ['paper party', { silk: 'rainbow', lanterns: 12, petals: 3 }] },
   trommo: { day: [['a drum song', { notes: 1, bells: 1 }], ['storm cloud', { draw: 'cloud', color: '#ffe38a', glow: 1.2 }]], great: ['everybody drums', { notes: 1, bells: 2, call: 1, spiral: '#ffe38a' }] },
   zegella: { day: [['jade', { grow: 'crystal', n: 8, r: 1.1, tint: ['#7fd0a6', '#a6e6c4', '#5fb98d'], ring: 1 }], ['jade curl', { draw: 'curl', color: '#7fd0a6', glow: 1.2, chime: 1 }]], great: ['a jade garden', { grow: 'crystal', n: 24, r: 1.9, tint: ['#7fd0a6', '#a6e6c4', '#5fb98d', '#e6fff2'], ring: 1, draw: 'gate', color: '#a6e6c4' }] },
-  oeli: { day: [['the moon', { draw: 'moon', color: '#ffe9a8', stars: 9, glow: 1.2 }], ['round and onto your arm', { fly: 1 }]], great: ['the night sky', { stars: 34, fly: 1, trail: '#cfe0ff', glow: 1.6 }] },
+  oeli: { day: [['the moon', { draw: 'moon', color: '#ffe9a8', stars: 9, glow: 1.2 }], ['a round on open fans', { fly: 2 }]], great: ['the night sky', { stars: 34, fly: 1, trail: '#cfe0ff', glow: 1.6 }] },
 };
 const OF = { // the rule: by family, then by the way it moves
   ember: [['sparks', { spiral: '#ffb24a' }], ['lights', { lanterns: 4 }]], bloom: [['flowers', { grow: 'flower', n: 16, r: 1.2 }], ['a sprig', { draw: 'sprig', color: '#8fd46a', petals: 1 }]], stone: [['crystals', { grow: 'crystal', n: 7, r: 1.1, ring: 1 }], ['glimmer', { spiral: '#cdb4ff', glow: 1.2 }]],
