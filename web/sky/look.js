@@ -9,6 +9,7 @@
 //   walk, from the hour and from the weather. time(sky, at once) = what rules/clock.js says, now and then; it runs on by itself.
 //   tint(name | null, share) lays one light over it (a battle, a memory). air = what is in the air now, 0..1 (see AIR).
 //   U.cloud = the shadows of clouds that pass over the land: x, z how far they went, how much is free of them, how clear. Off in the dark.
+//   roof(1) = you are indoors: no shadow of a cloud goes over the people in a room; roof(0) = outside again.
 //   press(x, y, z, r) in every picture for whoever walks in the grass or wades: grass bends for them, water ripples.
 //   shine, rays(list) = places for shafts of light ({ x, y, z, w, h }), else they stand here and there by themselves.
 //   ready = the painted sky is there; before that it is only air and light. compile() = all programs, before the first picture.
@@ -622,7 +623,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   function mood(k = 0, amount = 1, instant = false) { if (open || typeof k === 'string') { if (!open && AREA[k]) blend(want, want, AREA[k], amount); if (instant && !open) { blend(now, want, want, 1); apply(); } return; } k = clamp(k, 0, MOODS.length - 1); let i = Math.floor(k), f = k - i; if (f === 0) { f = clamp(amount); i -= 1; if (i < 0) { i = 0; f = 0; } } blend(want, MOODS[i], MOODS[Math.min(MOODS.length - 1, i + 1)], f); if (instant || fresh) { blend(now, want, want, 1); fresh = false; apply(); } }
 
   // ---- the open world: the light of where you are, of the hour and of the weather, all at once and always softly
-  let open = null, land = null, here = () => null, clockH = 0.12, hour = plainHour(clockH), late = 0, said = null, flash = 0, gust = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
+  let open = null, land = null, here = () => null, clockH = 0.12, hour = plainHour(clockH), late = 0, said = null, flash = 0, gust = 0, inside = 0, under = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
   const day = lightLike(), share = Object.fromEntries(Object.keys(AREA).map(k => [k, 0])), air = Object.fromEntries(AIR.map(k => [k, 0]));
   const sunL = V(), moonL = V(); let moonAz = 40;
   // the sea of clouds goes down (k 0..1), with the haze under the isles, so that you see what lies below them: the great turtle of the home world (echo/homeshell.js)
@@ -661,7 +662,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     clockH += dt / 1440; if (late) { const d = clamp(late, -dt * 0.004, dt * 0.004); clockH += d; late -= d; if (Math.abs(late) < 1e-6) late = 0; } clockH -= Math.floor(clockH); hour = plainHour(clockH);
     storm += dt; if (wet.storm > 0.5 && storm > 15 + (Math.floor(hour * 997) % 11)) { storm = 0; } flash = wet.storm * (storm < 0.5 ? storm * 2 : Math.exp(-(storm - 0.5) * 2.4)) * (storm < 4 ? 1 : 0);
     // the shadows of the clouds go with the wind, more of them when it blows; and a strong wind comes in long gusts
-    { const t = U.time.value, q = U.cloud.value, v = (1.5 + 1.2 * U.wind.value.z) * dt; gust = Math.sin(t * 0.47) * 0.6 + Math.sin(t * 1.13 + 2) * 0.4; q.x = mod(q.x + U.wind.value.x * v, 1 / SPREAD); q.y = mod(q.y + U.wind.value.y * v, 1 / SPREAD); q.z = 0.24 - 0.10 * wet.breeze - 0.20 * Math.max(wet.storm, wet.rain); }
+    { const t = U.time.value, q = U.cloud.value, v = (1.5 + 1.2 * U.wind.value.z) * dt; inside = calm(inside, under, dt, 1.5); gust = Math.sin(t * 0.47) * 0.6 + Math.sin(t * 1.13 + 2) * 0.4; q.x = mod(q.x + U.wind.value.x * v, 1 / SPREAD); q.y = mod(q.y + U.wind.value.y * v, 1 / SPREAD); q.z = 0.24 - 0.10 * wet.breeze - 0.20 * Math.max(wet.storm, wet.rain); }
     if ((airT -= dt) < 0) { const m = U.me.value; if (Math.abs(m.x - ox.x) + Math.abs(m.z - ox.z) > 0.4) { ox.x = m.x; ox.z = m.z; walk(m.x, m.z); } air_(0.1 - Math.min(airT, 0), false); airT = 0.1; }
   }
   function tint(name, k = 0.6) { if (name && AREA[name]) { over = AREA[name]; overTo = k; } else overTo = 0; }
@@ -672,7 +673,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     const m = now; if (open) heavens(); else { dirOf(m.az, m.li, U.sunDir.value); dirOf(m.az, m.el, U.disc.value); }
     U.sunCol.value.copy(m.sun).multiplyScalar(m.pow); U.shade.value.copy(m.shade); U.up.value.copy(m.up); U.down.value.copy(m.down); U.rim.value.copy(m.rim);
     U.skyTop.value.copy(m.top); U.skyMid.value.copy(m.mid); U.skyLow.value.copy(m.low); U.fogCol.value.copy(m.fog); U.glow.value.copy(m.glow); U.fogNear.value = m.near; U.fogFar.value = m.far; U.fogN.value.x = m.near; U.fogN.value.y = m.far;
-    U.cloudLit.value.copy(m.cl); U.cloudMid.value.copy(m.cm); U.cloudShade.value.copy(m.cs); U.cloudEdge.value.copy(m.ce); U.seaLit.value.copy(m.sl); U.seaShade.value.copy(m.ss); U.rays.value = m.rays; U.stars.value = m.stars; U.moon.value = m.moon; U.sunny.value = m.disc; U.wind.value.z = m.wind * (open ? 1 + gust * 0.3 * clamp(m.wind - 0.9) : 1); U.mist.value.x = open ? m.haze : 0; U.cloud.value.w = open && !plain ? m.cloud * (1 - clamp(m.dark * 1.6)) ** 2 : 0; U.dark.value = m.dark; U.eve.value = clamp((m.dark - 0.10) / 0.5) * m.lamp / 1.2;
+    U.cloudLit.value.copy(m.cl); U.cloudMid.value.copy(m.cm); U.cloudShade.value.copy(m.cs); U.cloudEdge.value.copy(m.ce); U.seaLit.value.copy(m.sl); U.seaShade.value.copy(m.ss); U.rays.value = m.rays; U.stars.value = m.stars; U.moon.value = m.moon; U.sunny.value = m.disc; U.wind.value.z = m.wind * (open ? 1 + gust * 0.3 * clamp(m.wind - 0.9) : 1); U.mist.value.x = open ? m.haze : 0; U.cloud.value.w = open && !plain ? m.cloud * (1 - clamp(m.dark * 1.6)) ** 2 * (1 - inside) : 0; U.dark.value = m.dark; U.eve.value = clamp((m.dark - 0.10) / 0.5) * m.lamp / 1.2;
     scene.fog.color.copy(m.fog); scene.fog.near = m.near; scene.fog.far = m.far; renderer.toneMappingExposure = m.expo;
     sun.color.copy(m.sun); if (flash > 0.004) { const k = flash * 0.55; U.cloudLit.value.multiplyScalar(1 + k); U.cloudMid.value.multiplyScalar(1 + k * 1.4); U.seaLit.value.multiplyScalar(1 + k); U.skyMid.value.multiplyScalar(1 + k * 0.8); if (m.dark > 0.02) { const d = m.dark * flash; for (const [u, a] of [[U.cloudMid, 0.17], [U.cloudLit, 0.22], [U.seaLit, 0.10], [U.skyMid, 0.05], [U.up, 0.10]]) { u.value.r += d * a * 0.72; u.value.g += d * a * 0.82; u.value.b += d * a; } } } // lightning far away: the clouds glow from inside, slowly, and never a hard flash
     sun.intensity = m.pow * 2.2; hemi.color.copy(m.up); hemi.groundColor.copy(m.down); hemi.intensity = 1.5;
@@ -768,5 +769,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, get land() { return land; }, mood, daylight, sink, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, get waiting() { return waits.length; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, get land() { return land; }, roof(k) { under = clamp(+k || 0); }, mood, daylight, sink, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, get waiting() { return waits.length; }, get tier() { return T.name; }, get post() { return !!post; }, lean, get Q() { return T; } };
 }

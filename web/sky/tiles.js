@@ -48,7 +48,7 @@ export function createTiles({ size = SIZE, near = 46, keep = near + 32, make, ha
     let ax = vx * ahead, az = vz * ahead; const l = Math.sqrt(ax * ax + az * az), most = Math.min(16, (keep - near) / 2); if (l > most) { ax *= most / l; az *= most / l; } ax += x; az += z;
     if (hold && (--hold.left < 0 || hold.done && Math.hypot(x - hold.x, z - hold.z) < near)) hold = null; // you are there, or you never came
     for (let n = 0; n < list.length; n++) if (!kept(list[n])) { remove(n); break; }
-    for (const [k, b] of bad) if (b.now && off(b.i, b.j, x, z) > keep) { b.now = false; if (b.n >= 3) continue; bad.set(k, b); }
+    for (const b of bad.values()) if (b.now && off(b.i, b.j, x, z) > keep) b.now = false;
     if (work && !kept(work.tile)) cancel();
     if (!work) { let best = 1e9, bi = 0, bj = 0; const i1 = Math.floor((Math.max(x, ax) + near) / size), j1 = Math.floor((Math.max(z, az) + near) / size);
       for (let j = Math.floor((Math.min(z, az) - near) / size); j <= j1; j++) for (let i = Math.floor((Math.min(x, ax) - near) / size); i <= i1; i++) {
@@ -77,7 +77,7 @@ export function createTiles({ size = SIZE, near = 46, keep = near + 32, make, ha
 export const FINE = { high: { n: 64, grass: 11, flower: 1, wild: 1, blades: 1, far: 52 }, medium: { n: 40, grass: 7, flower: 0.5, wild: 0.7, blades: 1, far: 33 }, low: { n: 32, grass: 3.2, flower: 0.2, wild: 0.4, blades: 0, far: 22 } };
 const PLAIN = { tall: 1, rich: 0 }, HEADS = [[255, 252, 244, 255], [255, 214, 70, 255], [255, 252, 244, 255], [255, 158, 178, 255]];
 export const GRASS = 8, FLOWERS = 16; // a square of grass, a square of flowers: each is one thing to draw
-const FAR = { n: 16, root: 2, bend: 0.3, drop: 0.05 }; // the coarse land: squares of 4 m, of 2 m at the coast and where it bends, and a little lower than the real one
+export const FAR = { n: 16, root: 2, bend: 0.3, drop: 0.05 }; // the coarse land: squares of 4 m, of 2 m at the coast and where it bends, and a little lower than the real one
 
 // memory to work in, used again for every tile
 const spare = [];
@@ -158,37 +158,37 @@ export function createGround(C, o = {}) {
   }
 
   // ---------------------------------------------------------- what grows: rows of [x, y, z, size, turn, tone, slope x, slope z, colour], then put in order square by square
-  const WIDE = 9; let rows = new Float32Array(WIDE * 8192), nr = 0;
+  const WIDE = 9, bags = []; // a bag to collect them in, used again
   const soft = (x, z, f, p) => 0.5 + 0.25 * Math.sin(x * f + p + 1.7 * Math.sin(z * f * 0.7 + p)) + 0.25 * Math.sin(z * f * 1.3 - p + 1.3 * Math.sin(x * f * 0.9));
   // S: metres of a square. The order within a square is by chance: whoever draws only the first half thins it out evenly (instanceCount), and b.z tells the shader who goes first
-  function squares(rows, n, t, S, R, heads) {
+  function* squares(rows, n, t, S, R, heads) {
     const w = SIZE / S, count = new Int32Array(w * w + 1), of = new Uint8Array(n), order = new Uint32Array(n); for (let k = 0; k < n; k++) { const c = of[k] = clamp(Math.floor((rows[k * WIDE + 2] - t.z0) / S), 0, w - 1) * w + clamp(Math.floor((rows[k * WIDE] - t.x0) / S), 0, w - 1); count[c + 1]++; }
-    for (let c = 0; c < w * w; c++) count[c + 1] += count[c]; const at = count.slice(); for (let k = 0; k < n; k++) order[at[of[k]]++] = k;
+    for (let c = 0; c < w * w; c++) count[c + 1] += count[c]; const at = count.slice(); for (let k = 0; k < n; k++) order[at[of[k]]++] = k; yield;
     const a = new Float32Array(n * 4), b = new Uint8Array(n * 4), c = heads ? new Uint8Array(n * 4) : new Int8Array(n * 4), cells = [];
     for (let q = 0; q < w * w; q++) { const from = count[q], m = count[q + 1] - from; if (!m) continue; const e = { from, n: m, x0: 1e9, x1: -1e9, y0: 1e9, y1: -1e9, z0: 1e9, z1: -1e9 }; for (let k = m - 1; k > 0; k--) { const g = Math.floor(R() * (k + 1)), v = order[from + k]; order[from + k] = order[from + g]; order[from + g] = v; }
       for (let k = 0; k < m; k++) { const r = order[from + k] * WIDE, i = (from + k) * 4, x = rows[r], y = rows[r + 1], z = rows[r + 2]; a[i] = x; a[i + 1] = y; a[i + 2] = z; a[i + 3] = rows[r + 3]; b[i] = rows[r + 4] * 255; b[i + 1] = rows[r + 5] * 255; b[i + 2] = (k + 0.5) / m * 255; if (heads) c.set(heads[rows[r + 8]], i); else { c[i] = clamp(rows[r + 6] * 127, -127, 127); c[i + 1] = clamp(rows[r + 7] * 127, -127, 127); }
-        if (x < e.x0) e.x0 = x; if (x > e.x1) e.x1 = x; if (y < e.y0) e.y0 = y; if (y > e.y1) e.y1 = y; if (z < e.z0) e.z0 = z; if (z > e.z1) e.z1 = z; } cells.push(e); }
+        if (x < e.x0) e.x0 = x; if (x > e.x1) e.x1 = x; if (y < e.y0) e.y0 = y; if (y > e.y1) e.y1 = y; if (z < e.z0) e.z0 = z; if (z > e.z1) e.z1 = z; } cells.push(e); if (q % 4 === 3) yield; }
     return n ? { a, b, c, cells } : null;
   }
   // one land of a tile: near: its ground, for dist()
-  function* sow(t, s, near, M, out) {
+  function* sow(t, s, near, M, out, bag) {
     const R = dice(mixed(t.seed, s.id, 11)), { path, thing, wet } = M, { dist } = near, over = lands.filter(l => l !== s && l.x0 < t.x1 && l.x1 > t.x0 && l.z0 < t.z1 && l.z1 > t.z0), sands = beach.filter(([x, z, r]) => x + r > t.x0 && x - r < t.x1 && z + r > t.z0 && z - r < t.z1);
     const covered = (x, z, y) => { for (const l of over) if (x > l.x0 && x < l.x1 && z > l.z0 && z < l.z1 && l.sd(x, z) < 0.05) { const h = l.top(x, z); if (h > y && h - Math.max(l.h, 2) < y + 0.4) return true; } return false; };
     const sand = (x, z) => { let v = 0; for (const [a, b, r] of sands) v = Math.max(v, 1 - smooth(r - 4, r - 0.5, Math.hypot(x - a, z - b))); return v; };
     const kinds = []; for (let k = 0; k < 64; k++) kinds.push(field(t.x0 + (k % 8) * 4 + 2, t.z0 + (k >> 3) * 4 + 2) || PLAIN); const kin = (x, z) => kinds[clamp(Math.floor((z - t.z0) / 4 + (R() - 0.5) * 0.9), 0, 7) * 8 + clamp(Math.floor((x - t.x0) / 4 + (R() - 0.5) * 0.9), 0, 7)]; // asked every 4 m; two areas run into each other
     const head = h => { let k = out.heads.indexOf(h); if (k < 0) k = out.heads.push(h) - 1; return k; }, inside = (x, z) => x >= t.x0 && x < t.x1 && z >= t.z0 && z < t.z1;
-    const plant = (x, z, big, a, tone, h) => { const y = s.top(x, z), e = 0.2, nx = (y - s.top(x + e, z)) / e, nz = (y - s.top(x, z + e)) / e; if (nx * nx + nz * nz > 0.75 || over.length && covered(x, z, y)) return; if ((nr + 1) * WIDE > rows.length) { const l = new Float32Array(rows.length * 2); l.set(rows); rows = l; } const k = nr++ * WIDE; rows[k] = x; rows[k + 1] = y - 0.02; rows[k + 2] = z; rows[k + 3] = big; rows[k + 4] = a; rows[k + 5] = tone; rows[k + 6] = nx; rows[k + 7] = nz; rows[k + 8] = h; };
-    if (s.look && s.look !== 'grass') return; nr = out.n = 0;
+    const plant = (x, z, big, a, tone, h) => { const y = s.top(x, z), e = 0.2, nx = (y - s.top(x + e, z)) / e, nz = (y - s.top(x, z + e)) / e; if (nx * nx + nz * nz > 0.75 || over.length && covered(x, z, y)) return; if ((bag.n + 1) * WIDE > bag.rows.length) { const l = new Float32Array(bag.rows.length * 2); l.set(bag.rows); bag.rows = l; } const rows = bag.rows, k = bag.n++ * WIDE; rows[k] = x; rows[k + 1] = y - 0.02; rows[k + 2] = z; rows[k + 3] = big; rows[k + 4] = a; rows[k + 5] = tone; rows[k + 6] = nx; rows[k + 7] = nz; rows[k + 8] = h; };
+    if (s.look && s.look !== 'grass') return; bag.n = 0;
     { const g = Math.round(SIZE * Math.sqrt(T.grass)), step = SIZE / g; for (let b = 0; b < g; b++) { for (let a = 0; a < g; a++) { const x = t.x0 + (a + R()) * step, z = t.z0 + (b + R()) * step, d = dist(x, z); if (d > -0.03) continue; const p = path(x, z); if (p < -0.85) continue; const q = thing(x, z); if (q < 0.04 || wet(x, z) < 0.14) continue; if (p < 0.02 && (p < -0.25 ? R() > 0.5 || soft(x, z, 1.7, 3) < 0.62 : R() > 0.6)) continue; // a little short grass creeps onto the path
         const low = Math.min(smooth(-0.1, 0.7, p), smooth(-0.1, 0.5, q)); if (R() > 0.35 + 0.65 * low) continue; const f = kin(x, z); if (f.thin && R() < f.thin || sands.length && R() < sand(x, z)) continue; plant(x, z, (0.17 + 0.15 * soft(x, z, 0.31, 2)) * (0.62 + 0.38 * low) * (0.85 + R() * 0.3) * f.tall, R(), R(), 0);
         if (d > -0.55) for (let k = 0; k < 2; k++) { const w = R() * TAU, u = x + Math.cos(w) * 0.2, v = z + Math.sin(w) * 0.2; if (inside(u, v) && s.sd(u, v) < 0.02 && thing(u, v) > 0.04 && path(u, v) > -0.2 && wet(u, v) > 0.14) plant(u, v, 0.18 + R() * 0.13, R(), R(), 0); } } yield; } } // thicker along the coast
-    out.grass.push([rows.slice(0, nr * WIDE), nr]); nr = 0; yield;
+    out.grass.push([bag.rows.slice(0, bag.n * WIDE), bag.n]); bag.n = 0; yield;
     // flowers: at the water, in the fields, and where the world asks for them (decor 'flowers'). Those that belong to a pond or a bunch have the dice of that one, so two tiles never disagree
     for (const w of t.waters) if (w.land === s) for (let i = 0; i < w.l.length; i += 4) { const bx = w.l[i], bz = w.l[i + 1], r = w.l[i + 2], D = dice(mixed(seed + 71, w.n, w.l[i + 3])), n = Math.round(r * 9 * Math.max(0.4, T.flower)), l = field(bx, bz)?.heads || HEADS; for (let k = 0; k < n; k++) { const a = D() * TAU, m = r + 0.2 + D() * 0.9, x = bx + Math.cos(a) * m, z = bz + Math.sin(a) * m, h = l[Math.floor(D() * l.length)], big = 0.26 + D() * 0.18, turn = D(), tone = D(); if (!inside(x, z) || Math.sin(a * 2 + w.z) < 0.1 || dist(x, z) > -0.2) continue; const v = wet(x, z); if (v < 0.16 || v > 1.1 || thing(x, z) < 0.05 || path(x, z) < 0.1) continue; plant(x, z, big, turn, tone, head(h)); } yield; }
     { const g = Math.round(SIZE * Math.sqrt(3 * T.flower)), step = SIZE / g; for (let b = 0; b < g; b++) { for (let a = 0; a < g; a++) { const x = t.x0 + (a + R()) * step, z = t.z0 + (b + R()) * step; if (dist(x, z) > -0.25) continue; const k = soft(x, z, 0.42, 5.1) * 0.6 + soft(x, z, 1.1, 0.7) * 0.4, f = kin(x, z), l = f.heads || HEADS; if (k < 0.57 - f.rich || R() > (k - 0.5 + f.rich) * 4 || path(x, z) < 0.12 || thing(x, z) < 0.1 || wet(x, z) < 0.25 || sands.length && R() < sand(x, z)) continue;
         plant(x, z, (0.30 + R() * 0.16) * (f.heads ? 0.75 + 0.25 * f.tall : 1), R(), R(), head(l[Math.floor(soft(x, z, f.heads ? 0.33 : 0.17, 9) * (l.length - 0.4)) % l.length])); } if (b % 2) yield; } }
     for (const d of t.flowers) { if (landAt(d.x, d.z, d.y) !== s) continue; const D = dice(mixed(seed + 5, Math.round(d.x * 100), Math.round(d.z * 100))), n = Math.round(16 * (d.s || 1) * Math.max(0.5, T.flower)), l = field(d.x, d.z)?.heads || HEADS, hue = l[Math.floor(D() * l.length)]; for (let i = 0; i < n; i++) { const a = D() * TAU, r = Math.sqrt(D()) * 1.25 * (d.s || 1), x = d.x + Math.cos(a) * r, z = d.z + Math.sin(a) * r, h = D() < 0.8 ? hue : l[0], big = 0.28 + D() * 0.2, turn = D(), tone = D(); if (inside(x, z) && dist(x, z) < -0.15 && thing(x, z) > 0) plant(x, z, big, turn, tone, head(h)); } yield; }
-    out.flowers.push([rows.slice(0, nr * WIDE), nr]); nr = 0;
+    out.flowers.push([bag.rows.slice(0, bag.n * WIDE), bag.n]); bag.n = 0;
     // pebbles and reeds at the water, and now and then a stone beside the road or on a slope: few
     const put = (kind, x, y, z, yaw, a, b, c) => out.stones.push(kind, x, y, z, yaw, a, b, c), falling = (x, z) => falls.some(f => Math.hypot(f.x - x, f.z - z) < f.w * 0.6 + 0.4);
     for (const w of t.waters) if (w.land === s) for (let i = 0; i < w.l.length; i += 4) { const bx = w.l[i], bz = w.l[i + 1], r = w.l[i + 2], D = dice(mixed(seed + 17, w.n, w.l[i + 3])), n = Math.round(r * 5); for (let k = 0; k < n; k++) { const a = k / n * TAU + D() * 0.2, u = D(), v = D(), g = D(), h = D(), yaw = D() * TAU, reed = u >= 0.10; if (u >= 0.10 + 0.34 * T.wild || reed && Math.sin(a * 3 + bx) <= -0.2) continue; const c = Math.cos(a), q = Math.sin(a);
@@ -217,10 +217,10 @@ export function createGround(C, o = {}) {
   //   ground   { pos, nor, idx, edge, y0, y1 }           slabs, slabs_lo   { pos, nor, uv, col, idx } or null (slabs only where there are blades)
   //   grass, flowers   { a: [x, y, z, size], b: [turn, tone, order], c: slope or colour, cells: [{ from, n, x0..z1 }] } or null      stones   { kind: 0 pebble, 1 reeds; at: [x, y, z, yaw, wide, high, deep] } or null
   function* make({ i, j }) {
-    const t = tiles.get(key(i, j)); if (!t) return null; const grounds = [], M = about(t), out = { grass: [], flowers: [], stones: [], heads: [] }, st = { pos: [], nor: [], uv: [], col: [], idx: [], P: [], N: [], U: [], K: [], I: [] }, q = room(T.n + 4 * ROOT);
-    try { for (const s of t.lands) { const g = yield* grid(s, i, j, { n: T.n }, q); if (!g) continue; grounds.push(g); yield; yield* sow(t, s, g, M, out); yield* slabs(t, s, g, M, st); yield; } } finally { back(q); }
-    if (!grounds.length) return null; const one = l => { if (l.length < 2) return l[0] || [rows, 0]; const n = l.reduce((a, p) => a + p[1], 0), o = new Float32Array(n * WIDE); let at = 0; for (const [r] of l) { o.set(r, at); at += r.length; } return [o, n]; };
-    const g = joined(grounds), R = dice(mixed(t.seed, 3, 3)), ground = { pos: g.pos, nor: g.nor, idx: g.idx, edge: g.edge, y0: g.y0, y1: g.y1 }; yield; const grass = squares(...one(out.grass), t, GRASS, R, null); yield; const flowers = squares(...one(out.flowers), t, FLOWERS, R, out.heads); yield;
+    const t = tiles.get(key(i, j)); if (!t) return null; const grounds = [], M = about(t), out = { grass: [], flowers: [], stones: [], heads: [] }, st = { pos: [], nor: [], uv: [], col: [], idx: [], P: [], N: [], U: [], K: [], I: [] }, q = room(T.n + 4 * ROOT), bag = bags.pop() || { rows: new Float32Array(WIDE * 8192), n: 0 };
+    try { for (const s of t.lands) { const g = yield* grid(s, i, j, { n: T.n }, q); if (!g) continue; grounds.push(g); yield; yield* sow(t, s, g, M, out, bag); yield* slabs(t, s, g, M, st); yield; } } finally { back(q); bags.push(bag); }
+    if (!grounds.length) return null; const one = l => { if (l.length < 2) return l[0] || [bag.rows, 0]; const n = l.reduce((a, p) => a + p[1], 0), o = new Float32Array(n * WIDE); let at = 0; for (const [r] of l) { o.set(r, at); at += r.length; } return [o, n]; };
+    const g = joined(grounds), R = dice(mixed(t.seed, 3, 3)), ground = { pos: g.pos, nor: g.nor, idx: g.idx, edge: g.edge, y0: g.y0, y1: g.y1 }; yield; const grass = yield* squares(...one(out.grass), t, GRASS, R, null); yield; const flowers = yield* squares(...one(out.flowers), t, FLOWERS, R, out.heads); yield;
     const l = out.stones, m = l.length / 8, stones = m ? { kind: new Uint8Array(m), at: new Float32Array(m * 7) } : null; for (let k = 0; k < m; k++) { stones.kind[k] = l[k * 8]; for (let c = 0; c < 7; c++) stones.at[k * 7 + c] = l[k * 8 + 1 + c]; }
     const o = { i, j, x0: t.x0, x1: t.x1, z0: t.z0, z1: t.z1, ground, grass, flowers, slabs: T.blades ? cloth(st.pos, st.nor, st.uv, st.col, st.idx) : null, slabs_lo: cloth(st.P, st.N, st.U, st.K, st.I), stones, bytes: 0 }; o.bytes = weigh(o); return o;
   }
