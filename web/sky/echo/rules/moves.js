@@ -106,6 +106,7 @@ const LEARN = {
   lumi: ['duskpaw', 'cradlewind', 'lanternhop', 'fireflies', 'kilnbreath', 'moonsip', 'nightcoat', 'fallingstar'],
   inkra: ['duskpaw', 'inkcloud', 'inkstroke', 'spoutbeam', 'moonsip', 'cradlewind', 'echoback', 'fallingstar'],
   snippo: ['wicktap', 'coaltoss', 'wickdash', 'ribbonspin', 'lampoil', 'cinderrain', 'hearthglow', 'skyrocket'],
+  trommo: ['crackfluff', 'pebbleflick', 'skydrum', 'heavytread', 'featherflick', 'stormeye', 'hearthglow', 'ribbonspin'],
 };
 // A kind that is not in the list above learns what its family knows.
 const BY_FAMILY = {
