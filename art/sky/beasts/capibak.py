@@ -1,6 +1,6 @@
 """ECHO ISLES - Capibak, the capybara who is as square and as calm as a brick, and Capibarricade, a piece of old garden wall that walks:
 teeth along both sides, a path between them, moss, a pot with a plant and a worn place to sit. Made here from nothing (_raw.py)."""
-from _raw import make, np, part, raw, smooth, turned, unit, noise
+from _raw import make, np, part, path, raw, smooth, turned, unit, noise
 def block(b, at, half, r, skin, melt=.03, turn=(0, 0, 0), both=False, cut=False, taper=0):
     """A soft box: half sizes, r = how round the corners; taper > 0: narrower towards the top."""
     at, h = np.array(at, float), np.array(half, float); M = turned(turn); r = min(r, h.min()*.98); big = np.abs(M) @ (h*(1+abs(taper)))
@@ -17,7 +17,7 @@ def look(b, at, r, dir, skin, lid=36, wide=52, both=True, **paint):
     b.mass(free, at-r*2.4, at+r*2.4, skin, .004, True, both); b.eye(at, r, n2, **o)     # cheek or brow never lies over the rim
 def lay(b, pts, n=9):
     """A drawn line laid ON the skin: points between, each pushed to the surface, so a mouth never breaks off."""
-    p = np.array(pts, float); t = np.linspace(0, len(p)-1, (len(p)-1)*n+1); q = np.c_[tuple(np.interp(t, np.arange(len(p)), p[:, a]) for a in range(3))]
+    q = path(np.array(pts, float), 1, 8)[0]
     for _ in range(12): d = b.field(q); g = np.c_[tuple((b.field(q+e)-b.field(q-e))/.004 for e in np.eye(3)*.002)]; q = q-g*(d/np.maximum((g*g).sum(1), .2))[:, None]*.8
     return q
 
@@ -97,7 +97,7 @@ def grown(b):
     look(b, (.108, .490, .468), .058, (.62, .07, .78), 'fur', 24, 54, iris='#9C5A2A')
     b.ball((.108, .550, .320), (.040, .045, .026), 'fur', .012, (0, 25, -18), both=True); b.ball((.113, .551, .341), (.024, .028, .011), 'dark', .005, (0, 25, -18), both=True)
     for z, x in ((.115, .155), (-.480, .160)): b.limb([(x, .26, z), (x+.012, .15, z), (x+.012, .06, z+.01)], [.112, .094, .082], 'fur', .05, both=True); b.ball((x+.012, .043, z+.045), (.086, .046, .088), 'pale', .025, both=True); b.toes((x+.012, .038, z+.07), (x+.018, .027, z+.150), .025, 'pale>dark', 4, 34)
-    b.line([(0, .430, .65), (0, .338, .65)], .0055, '#6E4230', fade=False); b.line(lay(b, [(-.098, .362, .58), (-.072, .332, .605), (-.032, .325, .622), (0, .343, .622), (.032, .325, .622), (.072, .332, .605), (.098, .362, .58)]), .0075, '#5E3426'); b.spots('pale', 12, .005, '#A56C46', 4, lambda p, n: (p[:, 2] > .55) & (np.abs(p[:, 0]) > .045) & (p[:, 1] > .33), much=.7)
+    b.line([(0, .430, .65), (0, .338, .65)], .0055, '#6E4230', fade=False); b.line(lay(b, [(-.098, .362, .58), (-.072, .332, .605), (-.032, .325, .622), (0, .343, .622), (.032, .325, .622), (.072, .332, .605), (.098, .362, .58)]), .0085, '#5E3426'); b.spots('pale', 12, .005, '#A56C46', 4, lambda p, n: (p[:, 2] > .55) & (np.abs(p[:, 0]) > .045) & (p[:, 1] > .33), much=.7)
     # the wall: a core of old mortar in three pieces that slide into each other, and every brick of it on top
     SEG = ((-.590, -.345, .000), (-.375, -.085, -.006), (-.115, .145, .000)); H = .0680; Y = .335; top = Y+5*H; W = ['wall0', 'wall1', 'wall2']; seg = lambda z: 0 if z < -.355 else 1 if z < -.105 else 2; wide = lambda y: .212-.050*(y-Y)
     for i, (z0, z1, w) in enumerate(SEG):
