@@ -70,7 +70,7 @@ export function dropVeil(ms = 900) { const v = veil; if (!v) return; veil = null
 export async function createTravel(o) {
   const { C, w, me, ui, look, pieces, root, lang, X, p, here, from, back, go, show, set, stay, save } = o, scene = w.scene, camera = w.camera, stage = root.parentElement || root, tier = look.tier?.name || look.tier || 'medium';
   const H = C.harbour, L = lies(H), out_ = Math.sin(H.yaw), outz = Math.cos(H.yaw), J = { x: H.gate.x + Math.sin(H.gate.yaw) * 2.4, z: H.gate.z + Math.cos(H.gate.yaw) * 2.4, y: 0, yaw: H.gate.yaw }, SKY = here === 'isles' ? -0.2 : H.yaw; // J: where you stand when you arrive, before the gate, with your back to the ship; SKY: the way the others in the sky are counted from
-  const T = await createTurtles({ look, pieces }), own = C.turtle ? T.near(C.turtle, { ...H, x: L.x, z: H.z, wide: 15 }) : null, far = [], clean = []; let gone = false, rider = null, trip = null, map = null, near = null, now = 0, wind = 0, ship = null, port = null, captain = null, tries = 0, wait = 0;
+  const T = await createTurtles({ look, pieces }), own = C.turtle ? T.near(C.turtle, { ...H, x: L.x, z: H.z, wide: 15 }) : null, far = [], clean = []; let gone = false, rider = null, trip = null, map = null, near = null, now = 0, wind = 0, ship = null, port = null, captain = null, tries = 0, wait = 0.9;
   let shell = null; if (here === 'isles') createHomeShell({ T, look, pieces, at: 0 }).then(H => { if (gone) H.dispose(); else { shell = T.add(H); scene.add(H.group); } }).catch(e => console.warn('sky: without the turtle under the isles', e?.message)); // the one under the home world: it comes up out of the clouds when all else is there, and nothing waits for it
   if (own) scene.add(own.group);
   // the ship is a real ship: you walk up the gangway and stand on its deck, also while its picture still comes in. Nothing waits for it
@@ -83,6 +83,7 @@ export async function createTravel(o) {
       const m = await import('./captain.js'); if (gone) return; const k = await m.createCaptain({ look, ship: s, root, camera, lang, me }); if (gone) k.dispose(); else captain = k;
     } catch (e) { console.warn('sky: the ship', e?.message); wait = ship ? 1e9 : 6 * ++tries; if (tries > 3) wait = 1e9; }
   }
+  if (from) build(); // you come with the ship: it is there when the clouds open. Else it comes after the first picture
   // the others in the sky: they stay as far as they are, whichever way you walk, and have a haze of their own
   const hazed = { id: 1, value: { value: new THREE.Vector4(40, 2600, -400, -900) } }, seat = new THREE.Vector3();
   const aim = (f, a = f.slot.a) => { const q = SKY + a, { d, h, i } = f.slot; f.off = [Math.sin(q) * d, h, Math.cos(q) * d]; f.group.rotation.y = q + (i % 2 ? 0.45 : -0.35) + (i % 3 === 2 ? Math.PI : 0); }; // turned a little, so you see its side and its face
@@ -98,7 +99,7 @@ export async function createTravel(o) {
   }
 
   // ---------------------------------------------------------- flying
-  function put() { if (ship) { ship.group.position.set(B.x, B.y, B.z); ship.group.rotation.set(B.tilt, B.yaw, B.bank, 'YXZ'); } } build();
+  function put() { if (ship) { ship.group.position.set(B.x, B.y, B.z); ship.group.rotation.set(B.tilt, B.yaw, B.bank, 'YXZ'); } }
   const eye = { x: 0, y: 0, z: 0, tx: 0, ty: 0, tz: 0, k: 0 }, ahead = () => [-Math.sin(B.yaw), -Math.cos(B.yaw)];
   function lens(dt, { back: bk = 17, up = 7, look: lk = 14, side = -8, high = 3, k = 3, hard = false, to = null, part = 0 } = {}) { // behind the ship, to its open side, and it comes there softly
     let [fx, fz] = ahead(); if (to && part > 0) { const q = Math.atan2(fx, fz), a = q + wrap(Math.atan2(to.x - B.x, to.z - B.z) - q) * part; fx = Math.sin(a); fz = Math.cos(a); } /* half way between where the ship goes and what there is to see */ const x = B.x - fx * bk - fz * side, y = B.y + up, z = B.z - fz * bk + fx * side, a = hard ? 1 : 1 - Math.exp(-dt * k); eye.x = mix(eye.x, x, a); eye.y = mix(eye.y, y, a); eye.z = mix(eye.z, z, a); eye.tx = mix(eye.tx, B.x + fx * lk, a); eye.ty = mix(eye.ty, B.y + high, a); eye.tz = mix(eye.tz, B.z + fz * lk, a);

@@ -54,20 +54,20 @@ head_who.WHO.clear(); head_who.WHO.update(FACE)
 import cloth_who
 from cloth_who import *
 CO, SH, SO, BE, TR = (60, 136, 84, 62), (204, 178, 84, 60), (204, 240, 84, 14), (60, 200, 84, 12), (204, 178, 84, 60) # collar or hood, bare shins, sock, band
-def flower(s, r, u, v, q, col, heart='#F4D05A'):
+def flower(s, r, u, v, q, col, heart='#F4D05A', a_=1.):
     """five round leaves and a heart"""
     k = r[2] / r[3]
-    for i in range(5): a = TAU * i / 5 + u * 9; s.dot(r, u + math.cos(a) * q * 1.05 / r[2], v + math.sin(a) * q * 1.05 / r[3], q * .72, col)
-    s.dot(r, u, v, q * .55, heart)
-def paint(s, r, col, pat=None, f=None, k=.28, **o):
+    for i in range(5): a = TAU * i / 5 + u * 9; s.dot(r, u + math.cos(a) * q * a_ ** -.5 * 1.05 / r[2], v + math.sin(a) * q * a_ ** .5 * 1.05 / r[3], q * .72 * a_ ** -.5, col, ry=q * .72 * a_ ** .5)
+    s.dot(r, u, v, q * .55 * a_ ** -.5, heart, ry=q * .55 * a_ ** .5)
+def paint(s, r, col, pat=None, f=None, k=.28, a_=1., **o): # a_: how much wider than high a dot of the picture comes out on the cloth
     """a piece of cloth: colour, pattern, folds over it"""
     s.fill(r, col, .05, .13, .035)
     if pat:
-        n = pat[0]
+        n = pat[0]; c_ = round(pat[2] * a_ ** .4) if n in ('dots', 'flower') else 0; r_ = max(2, round(pat[3] / a_ ** .15)) if c_ else 0
         if n == 'stripe': [s.rectf(r, 0, v, 1, v + pat[3], pat[1]) for v in np.arange(pat[4] if len(pat) > 4 else .06, 1, 1 / pat[2])]
         if n == 'up': [s.rectf(r, u, 0, u + pat[3], 1, pat[1]) for u in np.arange(.02, 1, 1 / pat[2])]
-        if n == 'dots': [s.dot(r, (i + .5 + .5 * (j % 2)) / pat[2], (j + .6) / pat[3], pat[4], pat[1]) for i in range(-1, pat[2]) for j in range(pat[3])]
-        if n == 'flower': [flower(s, r, (i + .5 + .5 * (j % 2)) / pat[2], (j + .55) / pat[3], pat[4], pat[1]) for i in range(-1, pat[2]) for j in range(pat[3])]
+        if n == 'dots': [s.dot(r, (i + .5 + .5 * (j % 2)) / c_, (j + .6) / r_, pat[4] * a_ ** -.5, pat[1], ry=pat[4] * a_ ** .5) for i in range(-1, c_) for j in range(r_)]
+        if n == 'flower': [flower(s, r, (i + .5 + .5 * (j % 2)) / c_, (j + .55) / r_, pat[4], pat[1], a_=a_) for i in range(-1, c_) for j in range(r_)]
         if n == 'check': tartan(s, r, col, pat[1], pat[2])
         if n == 'block': s.rectf(r, 0, pat[2], 1, pat[3], pat[1]); [s.ink(r, [(0, v), (1, v)], 1., .4) for v in pat[2:4] if .02 < v < .98]
         if n == 'yoke': # a knitted band of little hearts of wool
@@ -105,7 +105,7 @@ def dress(who, sh, b=(1., 1., 1.), top=None, over=None, legs_=None, robe=None, s
         if robe:
             q = robe; h, wd, wv = q['hem'], q['wide'], q.get('waves', .035); y = np.array([h, h + (.94 - h) * .25, h + (.94 - h) * .5, h + (.94 - h) * .75, .87, .94]); at = np.linspace(0, 1, 4); base_ = [P(v) for v in (.80, .87, .94)]; hw = .150 if sx != 'k' else .140
             R = [(float(y[i]), wd + (hw - wd) * a, (wd + (hw - wd) * a) * .90, (wd + (hw - wd) * a) * .95, 0) for i, a in enumerate(at)]; R += [(.87, float(base_[1][0]) + .016, float(base_[1][1]) + .014, float(base_[1][2]) + .016, 0), (.94, float(base_[2][0]) + .009, float(base_[2][1]) + .009, float(base_[2][2]) + .009, .002)]
-            skirt(s, L, R, n=dense(s.lo, 20, 10), wave=lambda a, y_: wv * np.cos(a * q.get('n', 9)) * step(.86, h + .05, y_)); belt(s, BE, J, .922, .955, .004)
+            skirt(s, L, R, n=dense(s.lo, 20, 10), wave=lambda a, y_: wv * np.cos(a * q.get('n', 9)) * step(.86, h + .05, y_)); belt(s, BE, J, .920, .957, .013)
             if not l: shins(s, TR, min(.72, h + .16), .05, 1.02, *( ('cloth',) if q.get('tights') else ('skin',)), sock=(SO, q['sock'], .0335) if q.get('sock') else None)
         shoes(s, shoe[0], Q, sz); more = extra and extra(s, P, s.torso)
         if s.lo: return
@@ -122,7 +122,7 @@ def dress(who, sh, b=(1., 1., 1.), top=None, over=None, legs_=None, robe=None, s
             g = l['kind']
             if g == 'jeans': jeans(s, L, PE, l['col'], '#C79A62', .3)
             else: paint(s, L, l['col'], l.get('pat')); f_leg(s, L, .28 if g != 'tights' else .16, l.get('stack', 0.), loose=.5); pockets(s, PE, l['col'], None, l.get('belt'), fly=g != 'tights'); g == 'tights' and l.get('line') and [s.ink(L, [(.75 + d, 0), (.75 + d, 1)], 2.6, .95, l['line']) for d in (0,)]; g == 'shorts' and s.ink(L, [(0, .955), (1, .955)], 1., .45)
-        if robe: paint(s, L, robe['col'], robe.get('pat'), f_skirt, .32, n=robe.get('folds', 9), wide=8); robe.get('band') and s.rectf(L, 0, .90, 1, .955, robe['band']); hemline(s, L, .975); s.fill(BE, robe.get('belt', robe['col']), .05, .10); s.ink(BE, [(0, .05), (1, .05)], 1., .5); s.ink(BE, [(0, .95), (1, .95)], 1., .5)
+        if robe: paint(s, L, robe['col'], robe.get('pat'), f_skirt, .32, a_=(math.pi * (robe['wide'] + .15) / 2 / L[2]) / ((.94 - robe['hem']) / L[3]), n=robe.get('folds', 9), wide=8); robe.get('band') and s.rectf(L, 0, .90, 1, .955, robe['band']); hemline(s, L, .975); s.fill(BE, robe.get('belt', robe['col']), .05, .10); s.ink(BE, [(0, .05), (1, .05)], 1., .5); s.ink(BE, [(0, .95), (1, .95)], 1., .5)
         if (l and l['kind'] == 'shorts') or robe:
             tight = robe and robe.get('tights'); s.fill(TR, tight or s.info['skin'], .03, .06, .012); s.stroke(TR, [(.38, .30), (.50, .34), (.62, .30)], 6, .16); s.fill(SO, (l or robe).get('sockc', '#F6F1E8'), 0, .1); ribs(s, SO, 16, None, .15); (l or robe).get('sockl') and s.rectf(SO, 0, .16, 1, .34, (l or robe)['sockl'])
         k_, col, sole = shoe[:3]

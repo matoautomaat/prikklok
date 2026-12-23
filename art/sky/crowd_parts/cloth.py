@@ -60,8 +60,8 @@ def hands(s, uv, k=1., frm=None, r=(.030, .021)):
         s.grid(G * M, np.stack([x0 + w_ * .52 + u * w_ * .46, y_ + .5 + v * (h_ - 1)], -1), W, 'skin', np.array([o, o + D * .1]) * M)
         if not s.lo:
             for i, (z, l, r_) in enumerate(((.0255, .058, .0088), (.0088, .064, .0094), (-.0085, .060, .0090), (-.0250, .048, .0078))): # the fingers, a little bent
-                a = o + D * .070 + Zf * z * k + n0 * .003; P = np.array([a, a + D * l * .55 + n0 * .006, a + D * l + n0 * .021]); s.rod(P * M, A(1.05, 1.02, .66) * r_ * k, (x0 + w_ * .75, y_ + h_ * .8), W, 3, 'skin', cap=2, up=n0 * M)
-        a = o + D * .014 + Zf * .018 * k; P = np.array([a, a + D * .022 + Zf * .018 + n0 * .008, a + D * .046 + Zf * .023 + n0 * .017]); s.rod(P * M, A(.0125, .0115, .0070) * k, (x0 + w_ * .75, y_ + h_ * .7), 'ha' + side, 3, 'skin', cap=2, up=n0 * M)
+                a = o + D * .066 + Zf * z * k + n0 * .003; e = Zf * (z * .10 - .0012 * (i - 1)); P = np.array([a, a + D * l * .42 + n0 * .003 + e * .5, a + D * l * .76 + n0 * .012 + e * .7, a + D * l * 1.02 + n0 * .026 + e * .6]); s.rod(P * M, A(.98, 1.04, .92, .66) * r_ * k, (x0 + w_ * .75, y_ + h_ * .8), W, 4, 'skin', cap=2, up=n0 * M)
+        a = o + D * .014 + Zf * .018 * k; P = np.array([a, a + D * .018 + Zf * .015 + n0 * .006, a + D * .038 + Zf * .022 + n0 * .013, a + D * .056 + Zf * .023 + n0 * .021]); s.rod(P * M, A(.0140, .0122, .0105, .0072) * k, (x0 + w_ * .75, y_ + h_ * .7), 'ha' + side, 4, 'skin', cap=2, up=n0 * M)
 
 # ------------------------------------------------------------------ shoes: rings from the sole to the ankle
 SHOE = { # half width at the ball, length before and behind the ankle, sole, height of the toes, height of the edge, half width of the edge

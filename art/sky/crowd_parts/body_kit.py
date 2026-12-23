@@ -150,7 +150,7 @@ class Body:
             if H.size == 0 or b.size == 0: continue
             if H.max() > .3:
                 H = G(H, .55 * s.Z, mode='nearest'); gy, gx = np.gradient(H); t = (gy * .72 + gx * .70) / np.sqrt(1 + gx * gx + gy * gy); cav = np.clip((G(H, 5. * s.Z, mode='nearest') - H) / (2.6 * s.Z), 0, 1); steep = np.hypot(gx, gy)
-                dark = .16 * step(.05, .20, -t) + .30 * step(.30, .80, steep) * (.45 + .55 * step(-.3, .3, -t)) + .30 * cav + .10 * np.clip(-t, 0, 1); light = .17 * step(.06, .22, t) * (1 - step(.35, .7, steep)) + .10 * step(.30, .75, G(H, 1.2 * s.Z) / (3. * s.Z)) * step(0, .12, t); dark, light = dark[..., None] * k, light[..., None] * k
+                dark = .16 * step(.05, .20, -t) + .30 * step(.30, .80, steep) * (.45 + .55 * step(-.3, .3, -t)) + .30 * cav + .10 * np.clip(-t, 0, 1); light = .12 * step(.06, .24, t) * (1 - step(.35, .7, steep)) + .10 * step(.30, .75, G(H, 1.2 * s.Z) / (3. * s.Z)) * step(0, .12, t); dark, light = dark[..., None] * k, light[..., None] * k
                 m, M = b.min(-1, keepdims=True), b.max(-1, keepdims=True); sat = np.clip((M - m) / np.maximum(M, .05) * 2.2, 0, 1); d = 1 - dark * (A(.92, .84, .72) * (1 - sat) + A(.80, 1., 1.02) * sat) # white cloth gets a cool shadow, coloured cloth a deep warm one
                 b[:] = np.clip(b * d + (1 - b * d) * light * (.25 + .75 * M), 0, 1)
             if w > 40 * s.Z and h > 7 * s.Z: # the edge above and below
