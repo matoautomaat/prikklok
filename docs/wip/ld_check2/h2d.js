@@ -1,0 +1,3 @@
+await bot(); const b0 = await ev(() => K.pub());
+log(await ev(async () => { const g = __sky, l = []; g.set(-8.4, 0.6, -19, 0); await VT.run(1); l.push(g.offer?.label); g.act(); const r = await VT.run(40, () => g.parts.duel?.on && g.parts.duel.waits); l.push(r); const D = g.parts.duel; if (D) { D.pick(D.field.advice()); await VT.run(2.5); l.push(!!g.scene, D.on, D.phase); } return l; })); await shot('butler_mid');
+await open('lang=nl&film=0&weather=clear&hour=0.4&tier=medium', { empty: true }); await bot(); const b1 = await ev(() => K.pub()); log('kept', ['friends', 'bag', 'cats', 'guards'].map(k => k + ':' + (JSON.stringify(b0[k]) === JSON.stringify(b1[k]))).join(' '), await ev(() => [H.state().at, H.state().errs])); log(await ev(() => H.walkTest()));
