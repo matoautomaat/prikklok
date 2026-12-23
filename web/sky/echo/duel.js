@@ -22,6 +22,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt } from '../sim.js';
 import { clear, heading } from '../camera.js';
+import { lensAt } from '../lens.js';
 import { BY_ID, FAMILIES } from './rules/species.js';
 import { createField, STATUSES } from './rules/field.js';
 import { MOVES } from './rules/moves.js';
@@ -72,7 +73,7 @@ export function createDuel(o) {
     if (q.kind === 'sleeper') bulky.push([q.x, q.z, q.r]); for (const c of q.stones || []) bulky.push([c[0], c[2], 1]); for (const l of q.routes || []) for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.4); for (let j = 0; j <= n; j++) bulky.push([mix(a[0], b[0], j / n), mix(a[2], b[2], j / n), 0.35]); }
   }
   // how high the land lies in the way of the lens there (a terrace, the edge of a hill), -Infinity when the air is free
-  const hill = (x, y, z) => { let t = -Infinity; for (const s of C?.near?.(x, z) || []) if (s.kind === 'land' && !s.gone && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > y - 0.45 && h - s.h < y + 0.4) t = Math.max(t, h); } return t; };
+  const hill = (x, y, z) => { let t = -Infinity; for (const s of C?.near?.(x, z) || []) if (s.kind === 'land' && !s.storey && !s.gone && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > y - 0.45 && h - s.h < y + 0.4) t = Math.max(t, h); } return t; };
   // S: the middle, u from yours to the other, v to the back. The eye stands behind yours, a little to the right
   async function findSite(q, from, gap, big, far = [0, 1.4, 2.8, 4.6]) { // at most 8 ms in one picture
     if (q.a !== undefined) { const ux = Math.sin(q.a), uz = Math.cos(q.a); return { x: q.x, y: ground(q.x, q.z, q.y), z: q.z, ux, uz, vx: -uz, vz: ux, k: 1, stone: null, gap, a: q.a, cost: 0 }; } // the place has said it already
@@ -107,14 +108,14 @@ export function createDuel(o) {
   const whole = a => { a.B.root.visible = true; call(a, 'fade', 1); }; // it may have been half gone: just coming, or too near the camera
   const mid = (a, k = 0.55) => [a.x + a.kx, a.y + a.up + a.h * k, a.z + a.kz], pan = a => clamp(((a.x - site.x) * -Math.cos(V.yaw) + (a.z - site.z) * Math.sin(V.yaw)) / 4, -0.7, 0.7);
   function move(a, x, z, sec, { arc = 0, ease = 'smooth', run: feet = false, then = null, turn = true } = {}) {
-    a.mv = { at: T, sec: Math.max(0.02, sec), x0: a.x, y0: a.y, z0: a.z, u0: a.up, x1: x, y1: ground(x, z, a.hy || a.y), z1: z, arc, ease: EASE[ease] || smooth, feet, then }; if (turn && Math.hypot(x - a.x, z - a.z) > 0.2) a.want = Math.atan2(x - a.x, z - a.z);
+    a.mv = { at: T, sec: Math.max(0.02, sec), x0: a.x, y0: a.y, z0: a.z, u0: a.up, x1: x, y1: a.sole ?? ground(x, z, a.hy || a.y), z1: z, arc, ease: EASE[ease] || smooth, feet, then }; if (turn && Math.hypot(x - a.x, z - a.z) > 0.2) a.want = Math.atan2(x - a.x, z - a.z);
   }
   const face = (a, x, z) => { if (Math.hypot(x - a.x, z - a.z) > 0.05) a.want = Math.atan2(x - a.x, z - a.z); }, ahead = a => { a.want = Math.atan2(site.ux * (a.side ? -1 : 1), site.uz * (a.side ? -1 : 1)); };
   const home = (a, sec = 0.42, arc = 0.35) => move(a, a.hx, a.hz, sec, { arc, turn: false, then: () => ahead(a) }), dust = (a, n = 4, k = 1) => P.spray(D.puff, a.x, a.y + 0.05, a.z, n, 0.8 * k, 0.45, { scale: (0.5 + a.r * 0.6) * k, color: a.fam.dust });
   function poseAll(dt, real) {
     for (const a of list) {
       const m = a.mv; let v = 0;
-      if (m) { const k = Math.min(1, (T - m.at) / m.sec), e = m.ease(k), px = a.x, pz = a.z; a.x = mix(m.x0, m.x1, e); a.z = mix(m.z0, m.z1, e); a.y = m.feet ? ground(a.x, a.z, a.y) : mix(m.y0, m.y1, e); a.up = mix(m.u0, 0, e) + m.arc * 4 * k * (1 - k); if (m.feet && dt > 0) v = Math.hypot(a.x - px, a.z - pz) / dt; if (k >= 1) { a.mv = null; a.up = 0; m.then?.(); } }
+      if (m) { const k = Math.min(1, (T - m.at) / m.sec), e = m.ease(k), px = a.x, pz = a.z; a.x = mix(m.x0, m.x1, e); a.z = mix(m.z0, m.z1, e); a.y = m.feet ? a.sole ?? ground(a.x, a.z, a.y) : mix(m.y0, m.y1, e); a.up = mix(m.u0, 0, e) + m.arc * 4 * k * (1 - k); if (m.feet && dt > 0) v = Math.hypot(a.x - px, a.z - pz) / dt; if (k >= 1) { a.mv = null; a.up = 0; m.then?.(); } }
       if (dt > 0) { a.kvx += (-a.kx * 70 - a.kvx * 11) * dt; a.kvz += (-a.kz * 70 - a.kvz * 11) * dt; a.kx += a.kvx * dt; a.kz += a.kvz * dt; if (!(Math.abs(a.kx) < 2 && Math.abs(a.kz) < 2)) a.kx = a.kz = a.kvx = a.kvz = 0; a.yaw = wrap(a.yaw + wrap(a.want - a.yaw) * (1 - Math.exp(-9 * dt))); } // the push of a blow swings back
       if (!a.own && !a.hid && (!a.B.root.visible || a.B.veil < 1)) whole(a); call(a, 'place', a.x + a.kx, a.y + a.up, a.z + a.kz, a.yaw + a.spin, a.tip); call(a, 'walk', v); if (a.up < 0.5) look?.press?.(a.x, a.y, a.z, 0.15 + a.r * 0.75); a.seen += (a.left - a.seen) * (1 - Math.exp(-7 * real));
       if (a.status && !a.out && (a.tick -= dt) < 0) { a.tick = 0.55; ail(a); }
@@ -134,9 +135,9 @@ export function createDuel(o) {
   }
 
   // ------------------------------------------------------------ the camera: low, over the shoulder of yours; it leans to who does something
-  const V = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0.2, dist: 7, fov: 48, side: 0, up: 0, look: 0, shift: 0 }, L0 = { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, seeT: 0, sway: 0, open: 1, lift: 0, first: true, fx: 0, fy: 0, fz: 0, fd: 7 }, SHOT = { on: null, k: 0, zoom: 1, yaw: 0, pitch: 0 }, now = { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 };
+  const V = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0.2, dist: 7, fov: 48, side: 0, up: 0, look: 0, shift: 0 }, L0 = { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, seeT: 0, sway: 0, open: 1, lift: 0, room: 1, first: true, fx: 0, fy: 0, fz: 0, fd: 7 }, SHOT = { on: null, k: 0, zoom: 1, yaw: 0, pitch: 0 }, now = { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 };
   const shot = (on, k = 0, zoom = 1, yaw = 0, pitch = 0) => Object.assign(SHOT, { on, k, zoom, yaw, pitch });
-  const hero = { hx: 0, hy: 0, hz: 0, r: 0.3, h: 1.55 }; let bump = 0, bumpV = 0; const nod = v => { if (view?.shake !== false) bumpV -= v; };
+  const IN = {}, hero = { hx: 0, hy: 0, hz: 0, r: 0.3, h: 1.55 }; let bump = 0, bumpV = 0; const nod = v => { if (view?.shake !== false) bumpV -= v; };
   function camera(real, L) {
     const tall = (w.camera.aspect || 1.7) < 0.9, asp = w.camera.aspect || 1.7, fov = tall ? 50 : 38, tv = Math.tan(fov * Math.PI / 360), th = tv * asp, e = k => 1 - Math.exp(-k * real), A = front(0), B = front(1), big = !!B?.giant, eye = [A, big ? { hx: B.hx, hy: B.hy, hz: B.hz, r: B.r * 0.2, big, h: B.h * (phase === 'ask' ? 0.66 : 0.8) } : B].filter(Boolean); if (!eye.length) return; // a giant: most of it, and you look up at it
     if (L && (L.lookX || L.lookY)) { L0.yaw = clamp(L0.yaw - L.lookX * 0.0046, -1.5, 1.5); L0.pitch = clamp(L0.pitch + L.lookY * 0.003, -0.12, 0.6); L0.hands = 2.5; } else if ((L0.hands -= real) < 0 && phase !== 'ask') { L0.yaw *= 1 - e(0.7); L0.pitch *= 1 - e(0.7); }
@@ -150,7 +151,7 @@ export function createDuel(o) {
       const mx = (x0 + x1) / 2 - (Lf + Rt) / 2, my = (y0 + y1) / 2 - (U + Dn) / 2; x += -cy * mx * d * th + sy * sp * my * d * tv; y += cp * my * d * tv; z += sy * mx * d * th + cy * sp * my * d * tv; d = clamp(d * mix(1, Math.max((x1 - x0) / (Rt - Lf), (y1 - y0) / (U - Dn)), 0.85), tall ? (big ? 4.4 : 3.7) : big ? 4.2 : 3.6, big ? 17 : 15);
     }
     L0.fx = x; L0.fy = y; L0.fz = z; L0.fd = d; const s = SHOT.on; if (s) { const q = e(4); now.x += (s.x + s.kx - x - now.x) * q; now.y += (s.y + s.up * 0.7 + s.h * 0.55 - y - now.y) * q; now.z += (s.z + s.kz - z - now.z) * q; }
-    if ((L0.seeT -= real) < 0 && C?.near) { L0.seeT = 0.3; const m = [x, site.y + 1, z], c = clear(C, m[0], m[1], m[2], x - sy * cp * d, y + sp * d, z - cy * cp * d); L0.see = c; } L0.near += (clamp(L0.see ?? 1, 0.55, 1) - L0.near) * e(3);
+    if ((L0.seeT -= real) < 0 && C?.near) { L0.seeT = 0.3; const m = [x, site.y + 1, z], sk = clear.skip; clear.skip = !!view?.walls; const c = clear(C, m[0], m[1], m[2], x - sy * cp * d, y + sp * d, z - cy * cp * d); clear.skip = sk; L0.see = c; } L0.near += (clamp(L0.see ?? 1, 0.55, 1) - L0.near) * e(3);
     bumpV += (-bump * 420 - bumpV * 30) * real; bump += bumpV * real; if (!(Math.abs(bump) < 0.5)) bump = bumpV = 0;
     V.x = x + now.x * now.k; V.y = y + now.y * now.k + bump; V.z = z + now.z * now.k; V.yaw = yaw; V.pitch = pitch; V.dist = Math.max(2.6, d * now.zoom * L0.near); V.fov = fov;
     if (tall && phase !== 'end' && now.k > 0.01 && now.k < 0.6) { // leaning to one of them never pushes the other out of an upright picture (a close look at the lantern may)
@@ -158,6 +159,9 @@ export function createDuel(o) {
       V.x -= cy * s1; V.z += sy * s1;
     }
     const top = hill(V.x - sy * Math.cos(V.pitch) * V.dist, V.y + Math.sin(V.pitch) * V.dist, V.z - cy * Math.cos(V.pitch) * V.dist), up = top > -1e8 ? Math.asin(clamp((top + 0.6 - V.y) / V.dist, -1, 0.95)) - pitch : 0; L0.lift += (Math.max(0, up) - L0.lift) * e(up > L0.lift ? 8 : 1); V.pitch += L0.lift; // never under the grass
+    if (view?.walls) { // in a lair the lens stays in the room: nearer when it must, and then with a wider look, so that you see as much
+      const c = Math.cos(V.pitch) * V.dist, q = lensAt(view.walls, V.x, V.y, V.z, yaw, Math.sin(V.pitch) * V.dist, c, IN), k = Math.min(1, q.back / c); L0.room += (k - L0.room) * (L0.first ? 1 : e(k < L0.room ? 12 : 2)); const b = Math.min(q.back, c * L0.room), up = Math.min(q.cap, Math.sin(V.pitch) * V.dist), dd = Math.max(1.6, Math.hypot(b, up)); V.fov = Math.min(74, Math.atan(tv * Math.max(1, V.dist / dd)) * 360 / Math.PI); V.dist = dd; V.pitch = Math.atan2(up, b);
+    }
     if (view?.orbit) view.orbit(V, real, L0.first ? 60 : 9); else { const k = w.camera; k.position.set(V.x - sy * Math.cos(V.pitch) * V.dist, V.y + Math.sin(V.pitch) * V.dist, V.z - cy * Math.cos(V.pitch) * V.dist); k.lookAt(V.x, V.y, V.z); } w.camera.updateMatrixWorld(); /* the names hang on it now, not after the next picture (and a portrait may have borrowed the lens) */ L0.first = false;
   }
 
@@ -303,7 +307,7 @@ export function createDuel(o) {
   }
 
   // ------------------------------------------------------------ another one comes in
-  const place = (a, side) => { const d = side ? 1 : -1, k = site.gap / 2; a.hx = site.x + site.ux * d * k; a.hz = site.z + site.uz * d * k; a.hy = ground(a.hx, a.hz, site.y); };
+  const place = (a, side) => { const d = side ? 1 : -1, k = site.gap / 2; a.hx = site.x + site.ux * d * k; a.hz = site.z + site.uz * d * k; a.hy = a.sole ?? ground(a.hx, a.hz, site.y); };
   const bench = (s, n = 0) => { const d = s ? 1 : -1, k = site.gap / 2 + 1.5 + n * 0.5; return [site.x + site.ux * d * k - site.vx * (0.9 + n * 0.4) * d, site.z + site.uz * d * k - site.vz * (0.9 + n * 0.4) * d]; };
   async function swap(e) {
     const a = by(e.s, e.out), c = F.sides[e.s][e.i]; if (a) { const d = e.s ? 1 : -1, l = (a.r + 0.75) * d, q = [a.hx + site.ux * d * 1.9 + site.vx * l, a.hz + site.uz * d * 1.9 + site.vz * l]; /* the one that goes leaves behind you, the other one comes from the free side: they never stand in each other */ hud?.dropLife(a); if (a.out) act(a, 'wake'); move(a, q[0], q[1], 0.62, { run: true, then: () => { if (a.own) tween(0.35, k => call(a, 'fade', 1 - k), () => gone(a)); else gone(a); } }); }
@@ -388,11 +392,12 @@ export function createDuel(o) {
     await Promise.race([Promise.all(f.map(q => Promise.resolve(GIANT[q.species] ? show.load(q) : beasts.ready?.(q.species) ? null : beasts.load?.(q.species)).catch(() => {}))), new Promise(r => setTimeout(r, 7000))]); if (!on || my !== run) return end;
     (async () => {
       const A = actor(f[0], null, 0), h = me || { x: 0, y: 0, z: 0 }; let B; if (foe?.B) { B = actor.call(null, f[1], null, 1); if (B.own) { scene.remove(B.B.root); beasts.free?.(B.B); } B.B = foe.B; B.own = false; B.r = (foe.B.r || 0.4) * B.big; B.h = (foe.B.h || 0.7) * B.big; } else B = actor(f[1], null, 1); list = [A, B]; shown.clear(); [mine, theirs].forEach((l, s) => l.forEach((q, i) => shown.set(s + ':' + i, { left: q.left ?? 1, status: null }))); for (const a of list) asShown(a); for (const a of list) { if (a.big > 1 && a.own) size(a, 1); whole(a); }
-      const gap = B.giant ? clamp(3 + A.r + B.r, 5, 9) : clamp(2.3 + (A.r + B.r) * 1.2, 2.8, 6), q = at ? { ...at, mid: true } : foe || { x: h.x, y: h.y, z: h.z + 3 }; const S1 = await findSite(q, h, gap, B.r); if (!on || my !== run) return; site = S1; if (B.giant && Number.isFinite(at?.yaw)) { const ux = -Math.sin(at.yaw), uz = -Math.cos(at.yaw); site = { ...site, x: at.x, z: at.z, y: ground(at.x, at.z, at.y), ux, uz, vx: -uz, vz: ux, a: Math.atan2(ux, uz) }; } // it looks along at.yaw, you stand across from it
+      const gap = B.giant ? clamp(3 + A.r + B.r, 5, 9) : clamp(2.3 + (A.r + B.r) * 1.2, 2.8, 6), q = at ? { ...at, mid: true } : foe || { x: h.x, y: h.y, z: h.z + 3 }; let S1; if (B.giant && Number.isFinite(at?.yaw)) { const ux = -Math.sin(at.yaw), uz = -Math.cos(at.yaw), k = at.stands ? gap / 2 : 0, x = at.x - ux * k, z = at.z - uz * k; S1 = { x, z, y: ground(x, z, at.y), ux, uz, vx: -uz, vz: ux, k: 1, stone: null, gap, a: Math.atan2(ux, uz), cost: 0 }; if (at.stands) B.sole = at.y; } // it looks along at.yaw, you stand across from it. stands: at is its own feet, else the middle
+      else S1 = await findSite(q, h, gap, B.r); if (!on || my !== run) return; site = S1;
       place(A, 0); place(B, 1); site.yaw = site.a + SKEW;
       const pr = A.r + 0.62; site.px = hero.hx = A.hx - site.ux * 0.25 - site.vx * pr * SIDE; site.pz = hero.hz = A.hz - site.uz * 0.25 - site.vz * pr * SIDE; hero.hy = A.hy; /* beside yours, at the edge of the picture */ site.stand = Math.atan2(site.x - site.px, site.z - site.pz);
       for (const a of list) { const z = a.B.root.position; if (a.own) { const b = bench(a.side); a.x = a.side ? a.hx : b[0]; a.z = a.side ? a.hz : b[1]; a.y = ground(a.x, a.z, site.y); a.yaw = Math.atan2(a.hx - a.x, a.hz - a.z) || 0; a.fresh = true; } else { a.x = z.x; a.y = z.y; a.z = z.z; a.yaw = a.B.root.rotation?.y || 0; } a.want = a.yaw; }
-      const nav = pack()?.nav; if (nav) nav.song = { x: site.x, y: site.y, z: site.z, r: site.gap / 2 + 3.6, good: (x, z) => ((x - A.hx) * site.vx + (z - A.hz) * site.vz) * SIDE < -pr - 0.45 && Math.hypot(x - site.x, z - site.z) > 2 }; /* your other friends watch from beside you, not in front of the lens */ if (X) X.look = [site.x, site.y + 0.6, site.z]; signs.ready(list.flatMap(a => a.f.moves.map(m => m.id))); Object.assign(L0, { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, see: 1, seeT: 0, open: 1, lift: 0, first: true, fx: site.x, fy: site.y + 0.6, fz: site.z, fd: 7 }); Object.assign(now, { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 }); shot(null);
+      const nav = pack()?.nav; if (nav) nav.song = { x: site.x, y: site.y, z: site.z, r: site.gap / 2 + 3.6, good: (x, z) => ((x - A.hx) * site.vx + (z - A.hz) * site.vz) * SIDE < -pr - 0.45 && Math.hypot(x - site.x, z - site.z) > 2 }; /* your other friends watch from beside you, not in front of the lens */ if (X) X.look = [site.x, site.y + 0.6, site.z]; signs.ready(list.flatMap(a => a.f.moves.map(m => m.id))); Object.assign(L0, { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, see: 1, seeT: 0, open: 1, lift: 0, room: 1, first: true, fx: site.x, fy: site.y + 0.6, fz: site.z, fd: 7 }); Object.assign(now, { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 }); shot(null);
       hud = globalThis.document && root ? createDuelUi({ root, t, faces, camera: w.camera, say, pick, odds: odds && (k => odds(k, F)) }) : null; for (const a of list) hud?.life(a); ears(true);
       await intro(says); if (!on || my !== run) return; if (!await tell(F.opening || [])) return;
       while (!F.done) {

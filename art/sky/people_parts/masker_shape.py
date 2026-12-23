@@ -9,7 +9,7 @@ import asami_shape as AS
 from asami_shape import A, unit, ss, quads, outward, D, SH, EL, WR, KNU, PALM, arm_t, w_upper, w_leg, join, weld_normals, PchipInterpolator, simplify, f4, i4, np, os, sys, HERE, rig, body, capsule, hand
 RECT=dict(cloak=(.004,.004,.500,.600),robe=(.510,.004,.996,.300),apron=(.510,.310,.700,.600),plate=(.710,.310,.996,.390),chest=(.710,.400,.996,.590),lining=(.004,.612,.300,.700),collar=(.310,.612,.700,.690),sleeve=(.310,.700,.700,.800),roof=(.710,.600,.996,.720),
     handf=(.004,.712,.150,.830),handb=(.156,.712,.300,.830),boot=(.310,.810,.600,.930),shoe=(.610,.810,.800,.930),hair=(.004,.840,.300,.996),disc=(.856,.730,.996,.870),sash=(.310,.940,.560,.990),knot=(.570,.940,.700,.990),bronze=(.810,.810,.846,.846),dark=(.810,.860,.846,.896),neck=(.710,.940,.850,.990),ear=(.710,.730,.790,.800),face=(.004,.612,.300,.830))
-def put(r,u,v): x0,y0,x1,y1=RECT[r]; return np.stack([x0+(x1-x0)*np.clip(u,0,1),y0+(y1-y0)*np.clip(v,0,1)],-1)
+def put(r,u,v): x0,y0,x1,y1=RECT[r]; u,v=np.broadcast_arrays(u,v); return np.stack([x0+(x1-x0)*np.clip(u,0,1),y0+(y1-y0)*np.clip(v,0,1)],-1)
 def spot(r,n): return np.broadcast_to(put(r,.5,.5),(n,2)).copy()
 def part(k,V,F,U,W,**o): return dict(k=k,V=np.asarray(V,'f8'),F=F,U=U,W=W,**o)
 def bone(b): return lambda V: {b:np.ones(len(V))}
@@ -87,10 +87,11 @@ def roofs(lo=False):
     o=[]; R=[(-.052,.060,.0655,.075),(.016,.112,.0635,.074),(.070,.158,.0600,.068)]; m=6 if lo else 14
     for sd,g in (('l',1),('r',-1)):
         for i,(t0,t1,r0,r1) in enumerate(R):
-            a=np.linspace(-1.92,1.92,m+1); L=[(t0,r0-.004,0.),(.5*(t0+t1),(r0+r1)/2-.001,.5),(t1,r1,.95),(t1+.0006,r1-.0075,1.)]; L=[L[0],L[2]] if lo else L; P=[]
+            a=np.linspace(-1.80,1.80,m+1); L=[(t0,r0-.004,0.),(.5*(t0+t1),(r0+r1)/2-.001,.5),(t1,r1,.95),(t1+.0006,r1-.0075,1.)]; L=[L[0],L[2]] if lo else L; P=[]
             for t,r,v in L:
-                cor=ss(1.25,1.92,np.abs(a))*ss(0,1,v); up=cor*.016; tt=t+0*a+.007*np.cos(a*7)*0-up*.9; rr=r+up*.35+.004*(v>.4); P.append(SH+A(-.012,.006,0)+D*tt[:,None]+np.cos(a)[:,None]*OUT*rr[:,None]*.98+np.sin(a)[:,None]*FR*rr[:,None]*1.06)
+                cor=ss(1.10,1.80,np.abs(a))*ss(0,1,v); up=cor*.012; tt=t+0*a+.007*np.cos(a*7)*0-up*.9; rr=r+up*.35+.004*(v>.4); P.append(SH+A(-.012,.006,0)+D*tt[:,None]+np.cos(a)[:,None]*OUT*rr[:,None]*.98+np.sin(a)[:,None]*FR*rr[:,None]*1.06)
             P=np.stack(P)*A(g,1,1); U=np.stack([put('roof',.5+a/3.9,np.full(a.shape,v)) for *_,v in L]); k=[.62,.38,.14][i]; W=lambda V,k=k: {'shoulder_'+sd:np.full(len(V),k),'upperarm_'+sd:np.full(len(V),1-k)}; o.append(grid('roof',P,U,W,(SH+D*.05)*A(g,1,1)))
+            if not lo: k3=[0,3,6,9,12,14] if m==14 else range(m+1); Q=np.stack([P[0],P[2]])[:,list(k3)]; c=(SH+D*.05)*A(g,1,1); Q=Q-unit(Q-c)*.004; o.append(grid('roof',Q,spot('dark',Q[...,0].size),W,c,True))
         if not lo:                                                                                    # a bronze knob on top
             q=np.linspace(0,2*np.pi,9); c=SH+A(-.012,.006,0)+D*.004+OUT*.066; P=np.stack([c+OUT*h+(np.cos(q)[:,None]*D+np.sin(q)[:,None]*FR)*r for r,h in ((.014,-.004),(.0135,.004),(.008,.0085),(.0,.0100))])*A(g,1,1); o.append(grid('knob',P,spot('bronze',P[...,0].size),bone('shoulder_'+sd),(c-OUT*.03)*A(g,1,1)))
     return o
@@ -108,6 +109,7 @@ def boots(lo=False):
         P=np.stack([np.stack([(x+w*np.sin(a))*g,np.full(m+1,y),z+d*np.cos(a)],-1) for y,x,z,w,d in T]); U=np.stack([put('boot',.5+a/(2*np.pi),np.full(m+1,(.70-y)/.625)) for y,*_ in T]); o.append(grid('boot',P,U,lambda V,sd=sd: w_leg(V,sd),A(g*.085,.35,0)))
         X=[];U=[]
         for z,x,w,t,b in S: s,k=np.sin(a),np.cos(a); h=(t-b)/2; c=(t+b)/2; X.append(np.stack([(x+np.sign(s)*np.abs(s)**.80*w)*g,c+np.where(k>0,np.abs(k)**1.0*h,-np.abs(k)**.50*h),np.full(m+1,z)],-1)); U.append(put('shoe',(z+.072)/.230*np.ones(m+1),.5+a/(2*np.pi)))
+        X=[X[0]*0+X[0].mean(0)]+X+[X[-1]*0+X[-1].mean(0)]; U=[U[0]]+U+[U[-1]]
         o.append(grid('shoe',np.stack(X),np.stack(U),lambda V,sd=sd: w_leg(V,sd,True),A(g*.0895,.045,.03)))
     return o
 # ------------------------------------------------------------------ the cloak and its collar

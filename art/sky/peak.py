@@ -4,13 +4,14 @@
 x east, z south, y up, metres. The rock is a field of distances (inside the rock below zero) with a skin round it (surface nets); what you walk
 on is laid on top as pieces of its own, exactly where the rules have it. No pictures: the paint comes from the cliff and the rock of the isles.
 Colour of a point: red = how open it lies; green = light of crystals (cold), blue = light of mushrooms or embers (living), both baked;
+Mushrooms and crystals stand in the pack once each (g_...) and in `grow` where they stand; the game draws them as many as there are.
 alpha = what it is: 0 rock, .25 hewn stone, .5 wood, .75 bone and claw, 1 it gives light itself (then green : blue says which)."""
 import os, sys, json, subprocess, numpy as np
 from scipy import ndimage as nd
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0, HERE); WEB = f'{HERE}/../../web/sky'; QUICK = 'quick' in sys.argv
 from pack3d import pack
-JS = f"""import('{WEB}/places/peak.js').then(m => {{ const C = m.makeCourse({{ level: 1 }}); C.late(); const A = 180, Y = 80, r = []; for (let j = 0; j < Y; j++) for (let i = 0; i < A; i++) r.push(+m.R(i / A * m.TAU, -14 + j * 2).toFixed(3)); console.log(JSON.stringify({{ ...C.plan, R: r, A, Y, M: m.M }})); }})"""
+JS = f"""import('{WEB}/places/peak.js').then(m => {{ const C = m.makeCourse({{ level: 1 }}); C.late(); const A = 180, Y = 80, r = []; for (let j = 0; j < Y; j++) for (let i = 0; i < A; i++) r.push(+m.R(i / A * m.TAU, -14 + j * 2).toFixed(3)); console.log(JSON.stringify({{ ...C.plan, R: r, A, Y, M: m.M, go: C.roads.down.filter(q => q.walk).map(q => q.walk), guards: C.guards }})); }})"""
 P = json.loads(subprocess.check_output(['node', '-e', JS])); ROOM, WAYS, M = P['ROOM'], P['WAYS'], P['M']; TAU = np.pi*2; rng = np.random.default_rng(9)
 RT = np.array(P['R']).reshape(P['Y'], P['A']); RT = np.c_[RT, RT[:, :1]]
 def R(a, y): a, y = np.broadcast_arrays(a, y); return nd.map_coordinates(RT, [np.clip((y+14)/2, 0, P['Y']-1), (a % TAU)/TAU*P['A']], order=1, mode='nearest')
@@ -132,7 +133,14 @@ def strip(p, pts, w, C=ROCK, dy=0., edge=.12):                                  
     for i in range(4):
         for j in range(n-1): o = i*n+j; T += [[o, o+1, o+n], [o+1, o+n+1, o+n]]
     p.add(V, T, C)
-LIGHTS = {'cold': [], 'live': [], 'ember': []}
+LIGHTS = {'cold': [], 'live': [], 'ember': []}; GROW = {}
+def grow(name, x, y, z, s, yaw=None): GROW.setdefault(name, []).append([round(float(v), 2) for v in (x, y, z, s, rng.random()*TAU if yaw is None else yaw)])
+def crystals(x, y, z, s, up=True, lamp=True, kind='cold'):
+    grow(('g_cry' if up else 'g_drop')+str(int(rng.random()*3)), x, y, z, s)
+    if lamp: LIGHTS[kind].append((x, y+s*.7*(1 if up else -1), z, s))
+def shrooms(x, y, z, s, lamp=True):
+    k = int(rng.random()*3); grow('g_mush'+str(k), x, y, z, s)
+    if lamp: LIGHTS['live'].append((x, y+s*.92, z, s))
 def crystal(p, x, y, z, s, n=5, tip=None, kind='cold', lamp=True):
     for i in range(n):
         a, l, r = rng.random()*TAU, s*(.6+.9*rng.random())*(1.5 if i == 0 else 1), s*.17*(1+.5*rng.random()); lean = 0.05 if i == 0 else .35+.4*rng.random(); d = np.array([np.sin(a)*lean, 1, np.cos(a)*lean]); d /= np.linalg.norm(d); b = np.array([x+np.sin(a)*s*.25*(i > 0), y-.15, z+np.cos(a)*s*.25*(i > 0)]); d = d*(tip or 1)
@@ -147,7 +155,7 @@ def shroom(p, x, y, z, s, lamp=True):
 def heap(p, x, y, z, n, s, C=ROCK):                                             # blocks that fell
     for i in range(n): a, d = rng.random()*TAU, s*1.6*rng.random()**.6; k = s*(.25+.5*rng.random()); box(p, (x+np.sin(a)*d, y+k*.35, z+np.cos(a)*d), (k, k*.7, k*.8), C, rng.random()*3, k*.22)
 
-OUT = {}; H0, H1 = (6, 5) if 'dry' in sys.argv else (2.2, 1.8) if QUICK else (1.35, 1.15)   # dry: only to see whether this file runs; writes beside the pack
+OUT = {}; H0, H1 = (6, 5) if 'dry' in sys.argv else (2.2, 1.8) if QUICK else (1.6, 1.35)   # dry: only to see whether this file runs; writes beside the pack
 # ------------------------------------------------------------------ outside
 V, T, g = skin(rockface, [-62, 52, -4.5, 129, -62, 46], H0); o = openness(g, V, normals(V, T)); C = np.c_[o, np.zeros((len(V), 3))]; print('mountain', len(V), len(T))
 out = Pile(); out.add(V, T, C); walk = Pile(); rng = np.random.default_rng(4)
@@ -164,8 +172,16 @@ for s in P['shelves']:
     if not s['inn']: shelf(walk, s)
 for s in P['pads']:
     if not s['inn']: pad(walk, s, False)
-q = ROOM['quarry']; n = 40; a = np.arange(n)/n*TAU; walk.add(np.r_[[[q['x'], 46, q['z']]], np.c_[q['x']+(q['r']+1.6)*np.sin(a), np.full(n, 46.), q['z']+(q['r']+1.6)*np.cos(a)]], [[0, 1+j, 1+(j+1) % n] for j in range(n)], ROCK)
-q = P['nest']; walk.add(np.r_[[[q['x'], 126.01, q['z']]], np.c_[q['x']+(q['r']+1.1)*np.sin(a), np.full(n, 126.01), q['z']+(q['r']+1.1)*np.cos(a)]], [[0, 1+j, 1+(j+1) % n] for j in range(n)], ROCK)
+def floor(p, x, y, z, r, col, n=44, m=9):                                       # a round floor with rings, col(radius 0..1, angle) = its light
+    a = np.arange(n)/n*TAU; V, C = [[x, y, z]], [col(np.zeros(1), np.zeros(1))[0]]; T = [[0, 1+j, 1+(j+1) % n] for j in range(n)]
+    for i in range(1, m+1): k = i/m; V += list(np.c_[x+r*k*np.sin(a), np.full(n, y), z+r*k*np.cos(a)]); C += list(col(np.full(n, k), a))
+    for i in range(m-1):
+        for j in range(n): o, e, u, w = 1+i*n+j, 1+i*n+(j+1) % n, 1+(i+1)*n+j, 1+(i+1)*n+(j+1) % n; T += [[o, u, w], [o, w, e]]
+    p.add(V, T, np.array(C))
+q = ROOM['quarry']; floor(walk, q['x'], 46, q['z'], q['r']+1.6, lambda k, a: np.c_[.95-.45*ss(.42-k+.10*np.sin(a*5), 0, .3)-.3*ss(k, .8, 1), np.clip(1.1*np.exp(-(k/.24)**2)+.5*np.exp(-((k-.34)/.07)**2)*(np.sin(a*7+k*20) > .2), 0, 1), 0*k, 0*k])
+q = P['nest']; floor(walk, q['x'], 126.01, q['z'], q['r']+1.1, lambda k, a: np.c_[np.clip(1-.62*np.exp(-(k/.16)**2)-.55*(np.sin(a*9+3*np.sin(a*2)) > .55)*np.exp(-(k/.42)**2)-.35*ss(k, .78, 1), .1, 1), 0*k, 0*k, 0*k])
+for s in P['talus']:                                                            # what came down: great blocks at the foot
+    ring(walk, [(s['r']*.9, -s['h']-1.2), (s['r']*1.08, -s['h']*.5), (s['r']*1.0, -.35), (s['r']*.7, 0)], (s['x'], s['y'], s['z']), ROCK, 7, .16)
 for c in P['climbs']:                                                           # bars and ropes over the wall, so you see that you can climb there
     for y in np.arange(c['y0']+.5, c['y1']-.1, .62): box(walk, (c['x']+(rng.random()-.5)*.1, y, c['z']+.10), (c['w']*.82, .06, .07), WOOD, 0, .03)
     for s in (-1, 1): horn(walk, [[c['x']+s*c['w']*.72, c['y0']+.1, c['z']+.16], [c['x']+s*c['w']*.72, (c['y0']+c['y1'])/2, c['z']+.13], [c['x']+s*c['w']*.72, c['y1']+.05, c['z']+.10], [c['x']+s*c['w']*.66, c['y1']+.1, c['z']-.9]], .055, WOOD, 5)
@@ -212,9 +228,16 @@ OUT['quarry'] = qu.done('quarry'); OUT['rock'] = out.done('rock'); OUT['walk'] =
 def spots(k, V, N, n, lo, hi, away=1.2):                                        # places on floor or wall of a cave, near a wall, not in the way
     m = np.flatnonzero((N[:, 1] > lo) & (N[:, 1] < hi)); return m[rng.permutation(len(m))[:n]]
 def inroom(V, r, k=0.): q = ROOM[r]; return np.hypot(V[:, 0]-q['x'], V[:, 2]-q['z']) < q['r']+2.5+k
-hang = {}
+hang = {}; plants = {}; GOL = [np.array(l, float) for l in P['go']]+[np.array(w['p'], float) for w in WAYS.values()]; TREES = [(q['x'], q['y'], q['z'], q['r']) for q in P['teeth'] if q['y'] < 5]+[(q['x'], q['y'], q['z'], q['r']) for q in P['shelves']+P['pads'] if q['inn']]+[(q['x'], q['y'], q['z'], 1.) for q in P['lifts'].values()]
+ROUND = [(ROOM['krakel']['x'], ROOM['krakel']['z'], -20, 14.2), (ROOM['holle']['x'], ROOM['holle']['z'], -24, 14), (P['isle']['x'], P['isle']['z'], -44, 9.6), (37, 8, -44, 8), (ROOM['heart']['x'], ROOM['heart']['z'], -12, 7), (0, -47, -12, 6)]
+def free(v, m=2.0):                                                             # the giants need their floor, and you your way
+    if any(np.hypot(v[0]-x, v[2]-z) < r and abs(v[1]-y) < 4 for x, z, y, r in ROUND) or any(np.hypot(v[0]-x, v[2]-z) < r+.9 and abs(v[1]-y) < 4 for x, y, z, r in TREES): return False
+    for l in GOL:
+        d, h = way(np.array([v[0]], 'f4'), np.array([v[2]], 'f4'), l)
+        if d[0] < m and abs(h[0]-v[1]) < 3: return False
+    return True
 for key in CAVES:
-    LIGHTS = {'cold': [], 'live': [], 'ember': []}; rng = np.random.default_rng(ord(key)); V, T, g = skin(lambda x, y, z: cave(key, x, y, z), CAVES[key][0], H1); N = normals(V, T); T2 = T; print('cave', key, len(V), len(T)); p = Pile(); lamps = Pile(); hewn = Pile()
+    GROW = {}; LIGHTS = {'cold': [], 'live': [], 'ember': []}; rng = np.random.default_rng(ord(key)); V, T, g = skin(lambda x, y, z: cave(key, x, y, z), CAVES[key][0], H1); N = normals(V, T); T2 = T; print('cave', key, len(V), len(T)); p = Pile(); lamps = Pile(); hewn = Pile()
     edge = np.array([0, 0]);
     def near_wall(X, d0, d1): f = field(g, X+[0, .9, 0]); return (f > d0) & (f < d1)
     fl = np.flatnonzero((N[:, 1] > .85) & near_wall(V, .15, 1.7)); fl = fl[rng.permutation(len(fl))]; ce = np.flatnonzero(N[:, 1] < -.55); ce = ce[rng.permutation(len(ce))]; wa = np.flatnonzero(np.abs(N[:, 1]) < .4); wa = wa[rng.permutation(len(wa))]; used = []
@@ -226,15 +249,15 @@ for key in CAVES:
             if any((v[0]-u[0])**2+(v[1]-u[1])**2+(v[2]-u[2])**2 < gap*gap for u in used) or not ok(v): continue
             used.append(v); o.append(i)
         return o
-    dry = (lambda v: v[1] > -44.4) if key == 'c' else (lambda v: True); num = dict(a=(20, 11), b=(20, 8), h=(2, 9), c=(14, 12))[key]
+    dry = lambda v, m=2.0: (key != 'c' or v[1] > -44.4) and free(v, m); big = lambda v: dry(v, 3.0); num = dict(a=(20, 11), b=(20, 8), h=(2, 9), c=(14, 12))[key]
     for i in pick(fl, num[0], 4.6, dry):                                        # families of mushrooms at the foot of the wall
         v = V[i]
-        for j in range(int(3+rng.random()*4)): a = rng.random()*TAU; r = .35+.8*rng.random(); s = (.35+1.5*rng.random()**2.2)*(1.5 if j == 0 else 1); shroom(lamps, v[0]+np.sin(a)*r*(j > 0), v[1]-.02, v[2]+np.cos(a)*r*(j > 0), s, lamp=j == 0)
-    for i in pick(fl, num[1], 5.5, dry): crystal(lamps, *V[i], .9+1.2*rng.random(), 5)
-    for i in pick(ce, 14, 5): crystal(lamps, *V[i], .8+1.1*rng.random(), 3, tip=-1, lamp=rng.random() < .5)
+        for j in range(int(3+rng.random()*4)): a = rng.random()*TAU; r = .35+.8*rng.random(); s = (.35+1.5*rng.random()**2.2)*(1.5 if j == 0 else 1); shrooms(v[0]+np.sin(a)*r*(j > 0), v[1]-.02, v[2]+np.cos(a)*r*(j > 0), s, lamp=j == 0)
+    for i in pick(fl, num[1], 5.5, big): crystals(*V[i], .9+1.2*rng.random())
+    for i in pick(ce, 14, 5): crystals(*V[i], .8+1.1*rng.random(), up=False, lamp=rng.random() < .5)
     for i in pick(ce, 34, 2.4): v = V[i]; l = 1.2+3.2*rng.random()**2; horn(p, [v+[0, .6, 0], v+[.1, -l*.4, 0], v+[0, -l, .05]], [.55+.2*l*.3, .28, .03], [.7, 0, 0, 0], 7)
-    for i in pick(fl, 16, 2.2, dry): v = V[i]; (rng.random() < .5) and heap(p, v[0], v[1], v[2], 4, .8) or horn(p, [v-[0, .3, 0], v+[0, .9, 0], v+[.05, 1.9+rng.random(), 0]], [.5, .26, .04], [.8, 0, 0, 0], 7)
-    for i in pick(wa, 10, 7): v, n = V[i], N[i]; crystal(lamps, *(v+n*.1), .7+.5*rng.random(), 3, lamp=True)
+    for i in pick(fl, 16, 2.2, big): v = V[i]; (rng.random() < .5) and heap(p, v[0], v[1], v[2], 4, .8) or horn(p, [v-[0, .3, 0], v+[0, .9, 0], v+[.05, 1.9+rng.random(), 0]], [.5, .26, .04], [.8, 0, 0, 0], 7)
+    for i in pick(wa, 10, 7): v, n = V[i], N[i]; crystals(*(v+n*.1), .7+.5*rng.random())
     for s in P['shelves']:
         if s['inn'] and (s['y'] < -30) == (key == 'c') and key in 'ac': shelf(p, s)
     for s in P['pads']:
@@ -258,7 +281,7 @@ for key in CAVES:
         for i in range(10):                                                     # ten rows of empty armour stands along the wall: pillars with a cold crystal on top
             a = i/10*TAU+TAU/20; X, Z = q['x']+15.6*np.sin(a), q['z']+15.6*np.cos(a)
             if abs(X) < 4.6 and Z > q['z']: continue
-            ring(hewn, [(1.3, 0), (1.3, .6), (.8, .9), (.72, 7.4), (1.15, 8), (1.15, 8.5)], (X, q['y'], Z), HEWN, 10, .02); crystal(lamps, X, q['y']+8.5, Z, .8, 4)
+            ring(hewn, [(1.3, 0), (1.3, .6), (.8, .9), (.72, 7.4), (1.15, 8), (1.15, 8.5)], (X, q['y'], Z), HEWN, 10, .02); crystals(X, q['y']+8.5, Z, .8)
     if key == 'b':
         for w in P['maze']['walls']:                                            # walls of big blocks, the top broken
             lx, lz, n = w['hx'], w['hz'], 3 if max(w['hx'], w['hz']) > 1 else 1; longx = lx > lz
@@ -270,7 +293,7 @@ for key in CAVES:
     if key == 'c':
         for f in P['fins']: horn(p, [[f[0], f[1]-1, f[2]], [f[0]+.1, f[1]+.7, f[2]], [f[0], f[1]+1.9, f[2]+.1]], [.8, .55, .05], ROCK, 7)
         i = P['isle']
-        for j in range(7): a = j/7*TAU+.5; X, Z = i['x']+8*np.sin(a), i['z']+8*np.cos(a); (np.hypot(X-16, Z-8.5) > 4 and X < 30) and horn(hewn, [[X, -45, Z], [X, -43, Z], [X+.3, -41.6+2*rng.random(), Z]], [.7, .55, .1], ROCK, 7)
+        for j in range(7): a = j/7*TAU+.5; X, Z = i['x']+8*np.sin(a), i['z']+8*np.cos(a); (np.hypot(X-16, Z-8.5) > 4 and X < 30) and horn(hewn, [[X, -45, Z], [X, -43.6, Z], [X+.2, -43+.6*rng.random(), Z]], [.7, .5, .1], ROCK, 7)
     # the light of what shines, on everything
     B = Pile(); B.add(V, T, np.c_[openness(g, V, N), np.zeros((len(V), 3))])
     for q in (p, hewn):
@@ -280,7 +303,7 @@ for key in CAVES:
         L = np.array(LIGHTS[kind]) if LIGHTS[kind] else np.zeros((0, 4)); acc = np.zeros(len(V_))
         for x, y, z, s in L: d = np.array([x, y, z])-V_; r = np.linalg.norm(d, axis=1); hl = np.clip((d*N_).sum(1)/np.maximum(r, .01)*.6+.4, 0, 1); acc += s*hl/(1+.35*r*r)*ss(r, 13, 6)
         C_[:, ch] = np.maximum(C_[:, ch], (1-np.exp(-acc*.95))*(.35+.65*C_[:, 0]))
-    OUT['in_'+key] = (key, V_, N_, C_, T_); lamps.n and OUT.__setitem__('gl_'+key, lamps.done('')); hang[key] = {k: [[round(float(v), 2) for v in q] for q in LIGHTS[k]] for k in LIGHTS}
+    OUT['in_'+key] = (key, V_, N_, C_, T_); plants[key] = GROW; lamps.n and OUT.__setitem__('gl_'+key, lamps.done('')); hang[key] = {k: [[round(float(v), 2) for v in q] for q in LIGHTS[k]] for k in LIGHTS}
 # ------------------------------------------------------------------ loose pieces the living part moves
 def one(name, f): global rng; rng = np.random.default_rng(3); p = Pile(); f(p); OUT[name] = p.done(name)
 one('stone', lambda p: disc(p, 0, 0, 0, 1, 1.5)); one('plank', lambda p: [box(p, (x, -.05, 0), (.305, .05, 1), WOOD, 0, .02) for x in (-.96, -.32, .32, .96)])
@@ -290,8 +313,9 @@ def leaf(p):                                                                    
     for i in range(5):
         for j in range(3): ring(p, [(.17, 0), (.15, .1), (.05, .17)], (0, 0, 0), BONE, 7); V, N, C, F = p.V[-1], p.N[-1], p.C[-1], p.F[-1]; p.V[-1] = np.c_[V[:, 0], V[:, 2]*-1, V[:, 1]]+[.5+j*1.1, 1.45+i*1.55, .27]; p.N[-1] = np.c_[N[:, 0], -N[:, 2], N[:, 1]]
 one('leaf', leaf)
-def lampf(p): ring(p, [(.5, 0), (.6, .2), (.34, .4), (.28, 1.2), (.62, 1.5), (.7, 1.75)], (0, 0, 0), HEWN, 9); ring(p, [(.4, 1.7), (.34, 2.2), (.05, 2.9)], (0, 0, 0), [1, .5, .5, 1], 8)
-one('lamp', lampf)
+def lampf(p): ring(p, [(.5, 0), (.6, .2), (.34, .4), (.28, 1.2), (.62, 1.5), (.7, 1.75)], (0, 0, 0), HEWN, 9); 
+one('lamp', lampf); one('flame', lambda p: ring(p, [(.30, 1.7), (.42, 2.0), (.30, 2.5), (.04, 3.3)], (0, 0, 0), [1, .5, .5, 1], 8, .06))
+for k in range(3): one(f'g_mush{k}', lambda p: ([rng.random() for _ in range(5*k+1)], shroom(p, 0, 0, 0, 1, False))); one(f'g_cry{k}', lambda p: ([rng.random() for _ in range(3*k)], crystal(p, 0, 0, 0, 1, 4+k, lamp=False))); one(f'g_drop{k}', lambda p: ([rng.random() for _ in range(3*k)], crystal(p, 0, 0, 0, 1, 2+k, tip=-1, lamp=False)))
 def lift(p): [horn(p, [[s*.55, 0, .02], [s*.55, 3.6, 0]], .035, WOOD, 5) for s in (-1, 1)]; [box(p, (0, .3+i*.42, 0), (.56, .04, .05), WOOD, 0, .01) for i in range(8)]; [horn(p, [[s*.8, -.2, -.15], [s*.72, 3.9, -.1]], [.11, .09], WOOD, 6) for s in (-1, 1)]; box(p, (0, 3.75, -.1), (1.05, .10, .12), WOOD, 0, .02)
 one('lift', lift)
 
@@ -299,10 +323,11 @@ one('lift', lift)
 parts, place = [], {}
 def put(name, V, N, C, F):
     if len(V) > 65000: c = V[F].mean(1); ax = int(np.argmax(np.ptp(c, axis=0))); m = c[:, ax] < np.median(c[:, ax]); [put(name+s, *cut(V, N, C, F[q])) for s, q in (('_0', m), ('_1', ~m))]; return
-    lo, hi = V.min(0), V.max(0); mid = (lo+hi)/2; k = float(np.max(hi-lo)/2/3.98); parts.append(dict(name=name, V=(V-mid)/k, N=N, U=np.zeros((len(V), 2)), F=F, C=np.clip(C, 0, 1))); place[name] = [round(float(v), 3) for v in mid]+[round(k, 6)]
+    lo, hi = V.min(0), V.max(0); mid = (lo+hi)/2; k = float(np.max(hi-lo)/2/3.98); big = k > 2; st = max(1, 2**int(np.log2(max(1, .018*8192/k)))); q3 = lambda A, n: np.round(A*n)/n
+    parts.append(dict(name=name, V=np.round((V-mid)/k*8192/st)*st/8192 if big else (V-mid)/k, N=q3(N, 21) if big else N, U=np.zeros((len(V), 2)), F=F, C=np.c_[q3(np.clip(C[:, :3], 0, 1), 42), np.clip(C[:, 3], 0, 1)])); place[name] = [round(float(v), 3) for v in mid]+[round(k, 6)]
 def cut(V, N, C, F): u, i = np.unique(F, return_inverse=True); return V[u], N[u], C[u], i.reshape(-1, 3)
 def split(name, V, N, C, F, size):                                              # so that what lies outside the picture is not drawn
     c = V[F].mean(1); lo = c.min(0); key = ((c-lo)//size).astype(int); u, i = np.unique(key, axis=0, return_inverse=True); i = i.ravel(); [put(f'{name}_{j}', *cut(V, N, C, F[i == j])) for j in range(len(u))]
 for n, (_, V, N, C, F) in OUT.items(): V, N, C, F = V, N, C, F; (split(n, V, N, C, F, np.array([200, 46, 200])) if n == 'rock' else split(n, V, N, C, F, np.array([45, 90, 45])) if n.startswith('in_') and len(F) > 9000 else put(n, *cut(V, N, C, F)))
-pack(parts, {'place': place, 'lights': hang}, os.environ.get('OUT') or f'{WEB}/assets/peak.pack')
-print('triangles', sum(len(p['F']) for p in parts), {k: sum(len(p['F']) for p in parts if p['name'].startswith(k)) for k in ('rock', 'walk', 'in_a', 'in_b', 'in_h', 'in_c', 'gl_', 'nest', 'quarry')})
+pack(parts, {'place': place, 'lights': hang, 'grow': plants}, os.environ.get('OUT') or f'{WEB}/assets/peak.pack')
+print('triangles', sum(len(p['F']) for p in parts), {k: sum(len(p['F']) for p in parts if p['name'].startswith(k)) for k in ('rock', 'walk', 'in_a', 'in_b', 'in_h', 'in_c', 'gl_', 'g_', 'nest', 'quarry')}, 'grown', {k: sum(map(len, v.values())) for k, v in plants.items()})
