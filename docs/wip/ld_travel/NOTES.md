@@ -22,3 +22,5 @@
 
 ## Next
 1. look at the new turtle (mk.sh = build + four pictures a.png a2.png)  2. icons.sh (five pictures)  3. flights.cjs 10 = memory  4. trip.cjs isles haunt, and home again; saved place  5. failed load on purpose
+
+09:15 taken over by a second maker after the usage limit; a.png a2.png icons.png are of the last pack (05:09), pack in web/ is the same

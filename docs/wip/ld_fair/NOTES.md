@@ -21,3 +21,6 @@ Next: look at every ride and stall at 390x844, evening and noon; lens numbers wi
 ## 04:48
 The picture queue is very long (25+ waiting), so most checks now run in plain node: tests/sky/fair.test.mjs (29 green) and tests/sky/fair_play.test.mjs (22 green: lens numbers on every ride, in/out by the button, boat, every stall with who taps / never taps / walks off). Found and mended with it: kink of the lens at the loop, dumplings that never ended, eating that waited for ever, a walker through the gate post.
 `$S/ld_fair/tour.sh "query" name steps.txt cols width` = one visit, many pictures -> shots/name.jpg. t1 (rides) and t2 (stalls, street, people) are waiting in the queue; logs t1.log, t2.log.
+
+## 09:16 (next maker went on)
+Seen: t1.jpg, t2.jpg (05:03, 05:16) are good; both test files green. To do: final bake (fair.pack is of 04:22, fair.py of 04:55), gondola view blocked by legs, carousel saddle view red, triangles > 200k in street/stalls/all, buns look.

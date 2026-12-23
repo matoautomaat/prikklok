@@ -5,6 +5,7 @@
 // What you did is kept in save.told: cs.task, cs.r1..5 (resting places), cs.g1, cs.g2 (doors), cs.dragon, cs.done, cs.friend (she may visit the camp).
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createFolk } from './folk.js';
+import { lensAt } from '../lens.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, w) => a + (b - a) * (1 - Math.exp(-w * dt));
@@ -131,7 +132,7 @@ export function createCastle(X) {
   let climb = 0, moving = 0, half = false; const B = Q.braid;
   function grab() { busy = 'braid'; climb = max(0.6, min(p.y - F2 + 0.3, 1.2)); view = { dist: 6.4, up: 1.6 }; moving = 0; half = told('done'); X.input.reset?.(); }
   function letGo(top) { busy = ''; view = null; A.braid.pull?.(0); if (top) { set(0, F3, Q.PT.z + 3.3, PI); if (!told('done')) twist(); } else set(B.x, F2, B.z + 0.9, p.yaw); }
-  const hands = r => { if (busy !== 'braid') return; const go = r.jump ? 1 : clamp(-r.z * 1.3, -1, 1); moving = calm(moving, abs(go) > 0.15 ? go : 0, 1 / 60, 7); climb += moving * CLIMB / 60 * (moving < 0 ? 1.7 : 1); const y = F2 + climb; if (!half && climb > (F3 - F2) * 0.5) { half = true; talk(A.princess, 'cs.half', 3); } if (y > F3 + 0.5) return letGo(true); if (climb < 0.2) return letGo(false); const b = A.braid?.point ? A.braid.point(max(0, B.y - y - 1.2)) : B; p.x = b.x; p.z = b.z + 0.34; p.y = y; A.braid.pull?.(0.6); p.vx = p.vy = p.vz = 0; p.yaw = PI; p.ground = null; p.climb = abs(moving) > 0.1 ? 0.2 : 0; p.last = { x: B.x, y: F2, z: B.z + 1.5 }; };
+  const hands = r => { if (busy !== 'braid') return; const go = r.jump ? 1 : clamp(-r.z * 1.3, -1, 1); moving = calm(moving, abs(go) > 0.15 ? go : 0, 1 / 60, 7); climb += moving * CLIMB / 60 * (moving < 0 ? 1.7 : 1); const y = F2 + climb; if (!half && climb > (F3 - F2) * 0.5) { half = true; talk(A.princess, 'cs.half', 3); } if (y > F3 + 0.5) return letGo(true); if (climb < 0.2) return letGo(false); const b = A.braid?.point ? A.braid.point(max(0, B.y - y - 1.2)) : B; p.x = b.x; p.z = b.z + 0.34; p.y = y; A.braid.pull?.(0.6); p.vx = p.vy = p.vz = 0; p.yaw = PI; p.ground = null; p.climb = 0.2; p.last = { x: B.x, y: F2, z: B.z + 1.5 }; };
 
   // ------------------------------------------------------------ the quiet button
   const offer = (id, x, y, z, r, icon, key, use, name) => { const d = hypot(p.x - x, p.z - z); if (d > r || abs(p.y - y) > 2.2 || near && near.d < d) return; near = { id, d, x, z, icon, label: t(key), name, use }; };
@@ -159,6 +160,17 @@ export function createCastle(X) {
     X.sound?.loop?.('cs_wind', at.y > 14 && !inside ? 'wind_high' : null, { vol: clamp((at.y - 14) / 40, 0, 1) * 0.6 }); X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
     offers(); balloons(dt); shoot(dt); if (busy === 'braid') cam.orbit?.({ x: 0.0018 * 60 * dt * 6, y: 0 }, dt);
   }
+  // ------------------------------------------------------------ the lens stays in the room (lens.js, as in the haunted house); only when the camera follows you, so a fight or a film keeps its own picture
+  const O = {}, sp = { back: 3, rise: 0.6 }, walls = [], N = new THREE.Vector3(), P0 = new THREE.Vector3(), G_ = new THREE.Vector3(), follow = cam.follow;
+  function roomLens(dt, snap) {
+    const k = ease(room); if (k < 0.02) return; const n = cam.now, tall = camera.aspect < 0.85, hx = n.x, hz = n.z, hy = n.y + 1.32, yaw = n.yaw, e = clamp(n.pitch, 0.02, 0.9), dist = tall ? 3.4 : 3.1;
+    if (real - (walls.t ?? -9) > 0.25 || hypot(hx - walls.x, hz - walls.z) > 1) { walls.t = real; walls.length = 0; walls.x = hx; walls.z = hz; for (const s of C.solids) if ((s.wall || s.lens) && abs(s.cx - hx) < (s.r || s.hx) + 5 && abs(s.cz - hz) < (s.r || s.hz) + 5) walls.push(s); }
+    lensAt(walls, hx, hy, hz, yaw, clamp(sin(e) * dist, 0.2, 1.7), cos(e) * dist, O); if (snap) { sp.back = O.back; sp.rise = O.rise; } sp.back = O.back < sp.back ? max(O.back, calm(sp.back, O.back, dt, 22)) : calm(sp.back, O.back, dt, 3.5); if (sp.back > O.hard) sp.back = O.hard; sp.rise = min(O.cap, calm(sp.rise, O.rise, dt, 9));
+    N.set(hx - sin(yaw) * sp.back, hy + sp.rise, hz - cos(yaw) * sp.back); P0.copy(camera.position); camera.position.lerpVectors(P0, N, k); V.set(hx + sin(yaw) * 3, hy - sp.rise * 0.72 + 0.12 - Math.tan(min(0, n.pitch - 0.02)) * 5, hz + cos(yaw) * 3); if (k < 1) { camera.getWorldDirection(G_).multiplyScalar(5).add(P0); V.lerpVectors(G_, V, k); } camera.lookAt(V);
+  }
+  if (follow) cam.follow = (at, dt, L) => { const o = follow(at, dt, L); roomLens(dt, L?.snap); return o; };
+  // the hands go with the climbing: still when you hang still, backwards when you go down
+  const stopHands = X.ui.each?.(dt => { const m = X.you?.motion; if (busy === 'braid' && m?.kind === 'climb') { m.t += dt * (moving - 1); if (m.t < 0) m.t += 5.2; } });
   // for the tests: ?at=name
   const HERE = { gate: [0, 0, 27, PI], rim: [0, 0, 63, PI], village: [0, 0, 40, PI], bridge: [0, F0, 2.6, PI], hall: [0, F0, -20, PI], knights: [-2.6, F0, -26.8, PI * 0.93], kitchen: [-9, F0, -39, -PI / 2], armoury: [9, F0, -39, PI / 2], stairs: [10.8, F0, -27.5, 0], library: [5, F1, -22, -PI / 2], throne: [0, F1, -28, PI], landing: [-10.8, F1, -30, 0], terrace: [-6, F2, -22, PI], dragon: [2, F2, -26, PI], braid: [0.6, F2, -35.8, PI], top: [1.4, F3, -39.6, PI], ...Object.fromEntries(Q.rests.map((r, i) => ['r' + i, [r.x, r.y, r.z, PI]])) };
   const where = n => { const [x, y, z, yaw] = HERE[n] || HERE.rim; return { x, y, z, yaw }; };
@@ -166,6 +178,6 @@ export function createCastle(X) {
   return {
     get near() { return near; }, get busy() { return busy; }, get view() { return view; }, update, hands, where, first: () => ready, pose() {}, stop() { if (busy) letGo(false); },
     get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { arrive, task, dragon, braidFilm, twist, grab, fight }, told, tell,
-    dispose() { gone.v = true; for (const [, r] of naps.splice(0)) r(); layer.remove(); css.remove(); for (const k in doors) doors[k].g?.removeFromParent(); for (const k in rooms) rooms[k].removeFromParent(); w.lampsOf(); X.sound?.loop?.('cs_wind', null); X.sound?.loop?.('cs_snore', null); F?.dispose(); },
+    dispose() { gone.v = true; if (follow) cam.follow = follow; stopHands?.(); for (const [, r] of naps.splice(0)) r(); layer.remove(); css.remove(); for (const k in doors) doors[k].g?.removeFromParent(); for (const k in rooms) rooms[k].removeFromParent(); w.lampsOf(); X.sound?.loop?.('cs_wind', null); X.sound?.loop?.('cs_snore', null); F?.dispose(); },
   };
 }
