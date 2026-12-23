@@ -39,24 +39,31 @@ void main() { vec4 p = vec4(position, 1.0); vec3 n = normal; vL = aL; vU = uv;
   if (uBow > 0.001) { float k = length(modelMatrix[0].xyz); vec3 q = p.xyz * k; vec2 d = q.xz - uHero.xy; if (dot(d, d) < 0.17) { vec2 to = vec2(sin(uHero.z), cos(uHero.z)); float a = uBow * 0.75 * smoothstep(0.95, 1.3, q.y), f = dot(d, to), y = q.y - 1.05; d += to * (f * cos(a) + y * sin(a) - f); p.xyz = vec3(uHero.x + d.x, 1.05 + y * cos(a) - f * sin(a), uHero.y + d.y) / k; } } // the clay warrior bends at his belt
   p = modelMatrix * p; vW = p.xyz; vN = normalize(mat3(modelMatrix) * n); vS = (uSite * p).xyz; gl_Position = projectionMatrix * viewMatrix * p; }`.replace('void main', 'uniform mat4 uSite; uniform float uBow; uniform vec3 uHero;\nvoid main');
 const FRAG = pars => `${pars}
+#ifdef FLOOR
+  #define BASE 0.11
+#else
+  #define BASE 0.05
+#endif
 uniform sampler2D map; uniform vec3 uAmb, uDay, uLamp, uWin, uBulb; uniform vec2 uGlow; uniform vec4 uLight; uniform vec4 uRegL, uRegM; uniform mat4 uSite;
 varying vec4 vL; varying vec2 vU; varying vec3 vW, vN, vS;
 float sg(float x, float a, float b, float s) { return smoothstep(a - s, a + s, x) * smoothstep(b + s, b - s, x); }
 // what a polished thing at p mirrors in the direction r: the windows (if no wall stands between), the ceiling, the two big lamps
 vec3 mirror(vec3 p, vec3 r) {
   float win = 0.0, s; bool west = p.x < -4.2, back = p.z > 4.3;
-  if (r.x > 0.01) { float t = -p.x / r.x; s = 0.03 + 0.035 * t; vec3 q = p + r * t; float w = ${span('q.y', 1.06, 2.12)} * (${span('q.z', W.eastN[1], W.eastN[3])} + ${span('q.z', W.eastS[1], W.eastS[3])}) * (1.0 - 0.8 * smoothstep(0.47 - 0.02 * t, 0.5, abs(fract(q.z / 1.45) - 0.5)));
+  if (r.x > 0.01) { float t = -p.x / r.x; s = 0.03 + 0.035 * max(t, 0.0); vec3 q = p + r * t; float w = ${span('q.y', 1.06, 2.12)} * (${span('q.z', W.eastN[1], W.eastN[3])} + ${span('q.z', W.eastS[1], W.eastS[3])}) * (1.0 - 0.8 * smoothstep(0.47 - 0.02 * t, 0.5, abs(fract(q.z / 1.45) - 0.5)));
     if (west) { vec3 c = p + r * ((-4.2 - p.x) / r.x); w *= back ? ${span('c.z', D.archS[1], D.archS[3])} : max(${span('c.z', D.archN[1], D.archN[3])}, ${span('c.z', I.ledge[1], I.ledge[3])} * ${span('c.y', I.ledge[4], I.ledge[5])}); } win += w; }
-  if (r.z > 0.01) { float z = west ? ${n1(W.gardenE[1])} : ${n1(W.south[1])}, t = (z - p.z) / r.z; s = 0.03 + 0.035 * t; vec3 q = p + r * t; float w = ${span('q.y', 1.06, 2.1)} * (west ? ${span('q.x', W.gardenE[0], W.gardenE[2])} + ${span('q.x', D.garden[0], D.garden[2])} : ${span('q.x', W.south[0], W.south[2])}) * (1.0 - 0.8 * smoothstep(0.47, 0.5, abs(fract(q.x / 1.4) - 0.5)));
+  if (r.z > 0.01) { float z = west ? ${n1(W.gardenE[1])} : ${n1(W.south[1])}, t = (z - p.z) / r.z; s = 0.03 + 0.035 * max(t, 0.0); vec3 q = p + r * t; float w = ${span('q.y', 1.06, 2.1)} * (west ? ${span('q.x', W.gardenE[0], W.gardenE[2])} + ${span('q.x', D.garden[0], D.garden[2])} : ${span('q.x', W.south[0], W.south[2])}) * (1.0 - 0.8 * smoothstep(0.47, 0.5, abs(fract(q.x / 1.4) - 0.5)));
     if (west && !back) { vec3 c = p + r * ((4.3 - p.z) / r.z); w *= ${span('c.x', D.stone[0], D.stone[2])}; } win += w; }
-  if (r.z < -0.01 && !west) { float t = (${n1(W.north[1])} - p.z) / r.z; s = 0.03 + 0.035 * t; vec3 q = p + r * t; win += p.z < -0.4 ? ${span('q.y', 1.06, 2.12)} * ${span('q.x', W.north[0], W.north[2])} : 0.0; }
-  if (r.x < -0.01 && back) { float t = (${n1(W.west[0])} - p.x) / r.x; s = 0.03 + 0.035 * t; vec3 q = p + r * t; win += west ? ${span('q.y', 1.3, 2.05)} * ${span('q.z', W.west[1], W.west[3])} : 0.0; }
+  if (r.z < -0.01 && !west) { float t = (${n1(W.north[1])} - p.z) / r.z; s = 0.03 + 0.035 * max(t, 0.0); vec3 q = p + r * t; win += p.z < -0.4 ? ${span('q.y', 1.06, 2.12)} * ${span('q.x', W.north[0], W.north[2])} : 0.0; }
+  if (r.x < -0.01 && back) { float t = (${n1(W.west[0])} - p.x) / r.x; s = 0.03 + 0.035 * max(t, 0.0); vec3 q = p + r * t; win += west ? ${span('q.y', 1.3, 2.05)} * ${span('q.z', W.west[1], W.west[3])} : 0.0; }
   vec3 c = (uAmb * 0.75 + uLamp * 0.10) * mix(0.4, 1.0, smoothstep(-0.5, 0.35, r.y)) + uWin * min(win, 1.0);
+  #ifndef LEAN
   if (r.y > 0.05) { vec3 q = p + r * ((2.62 - p.y) / r.y); vec2 a = q.xz - vec2(-7.1, -2.5), b = q.xz - vec2(-7.1, 1.9); if (west && !back) c += uBulb * (exp(-dot(a, a) * 2.6) + exp(-dot(b, b) * 2.6)); vec2 h = vec2(q.x + 1.0, q.z); if (!west) for (int i = 0; i < 6; i++) { float z = i < 3 ? -1.75 - 2.42 * float(i) : 3.5 + 2.02 * float(i - 3); vec2 d = h - vec2(0.0, z); c += uBulb * 0.5 * exp(-dot(d, d) * 9.0); } }
+  #endif
   return c;
 }
 void main() {
-  vec3 E = normalize(cameraPosition - vW), N = normalize(vN), Ns = normalize(mat3(uSite) * N), Es = normalize(mat3(uSite) * E); float nv = clamp(dot(N, E), 0.0, 1.0), gloss = vL.a < 0.5 ? vL.a * 2.04 : 0.0, give = vL.a > 0.5 ? (vL.a - 0.51) * 2.04 : 0.0; vec3 L = vL.rgb;
+  vec3 E = normalize(cameraPosition - vW), N = normalize(vN + E * 1e-4), Ns = normalize(mat3(uSite) * N), Es = normalize(mat3(uSite) * E); float nv = clamp(dot(N, E), 0.0, 1.0), gloss = vL.a < 0.5 ? vL.a * 2.04 : 0.0, give = vL.a > 0.5 ? (vL.a - 0.51) * 2.04 : 0.0; vec3 L = vL.rgb;
   #ifdef FLOOR
     vec2 at = clamp((vS.xz - uLight.xy) / uLight.zw, 0.004, 0.996); L = texture2D(map, uRegL.xy + at * uRegL.zw).rgb; vec3 alb; give = 0.0;
     if (vL.a > 0.5) { vec2 m = vS.xz / 1.6; alb = textureGrad(map, uRegM.xy + (0.004 + 0.992 * fract(m)) * uRegM.zw, dFdx(m) * uRegM.zw, dFdy(m) * uRegM.zw).rgb; gloss = 0.85; }
@@ -71,9 +78,10 @@ void main() {
     if (tx.a < 0.97) { a = tx.a * (0.55 + 0.45 * fr); col = alb * (light * 0.55 + uWin * 0.22 + uGlow.y * give) + m * fr * 0.5; } else { a = clamp((0.10 + 0.75 * pow(1.0 - nv, 1.6)) * vL.a * 2.0 + dot(m, vec3(0.12)), 0.0, 0.9); col = mix(alb * light, m, 0.45) + m * 0.35; }
     gl_FragColor = vec4(skFog(col, vW), a);
   #else
-    if (gloss > 0.02) { vec3 m = mirror(vS, reflect(-Es, Ns)); col = gloss > 0.97 ? alb * (light * 0.42 + m * (0.45 + 1.1 * smoothstep(-0.05, 0.3, reflect(-Es, Ns).y) + 0.8 * smoothstep(0.55, 0.9, reflect(-Es, Ns).y))) + m * fr * 0.4 : mix(col, m, gloss * (0.05 + 0.80 * fr)) + m * m * gloss * 0.05; } // metal colours what it mirrors
+    if (gloss > 0.02) { vec3 m = mirror(vS, reflect(-Es, Ns)); col = gloss > 0.97 ? alb * (light * 0.42 + m * (0.45 + 1.1 * smoothstep(-0.05, 0.3, reflect(-Es, Ns).y) + 0.8 * smoothstep(0.55, 0.9, reflect(-Es, Ns).y))) + m * fr * 0.4 : mix(col, m, gloss * (BASE + 0.80 * fr)) + m * m * gloss * 0.05; } // metal colours what it mirrors
     col += alb * give * uGlow.x; gl_FragColor = vec4(skFog(col, vW), 1.0);
   #endif
+  gl_FragColor.rgb = min(max(gl_FragColor.rgb, 0.0), 1.6); // one wild dot would become a big flare in the bloom
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;
@@ -89,7 +97,7 @@ export async function createRestoIn({ w, look, garden = null }) {
   const { geo, map, info } = await shapes(look), group = new THREE.Group(), own = [], low = look.tier === 'low'; group.name = 'resto_in';
   const [SW, SH] = info.size, reg = r => new THREE.Vector4(r[0] / SW, r[1] / SH, (r[2] - r[0]) / SW, (r[3] - r[1]) / SH), v3 = () => ({ value: new THREE.Vector3() });
   const U = { map: { value: map }, uAmb: v3(), uDay: v3(), uLamp: v3(), uWin: v3(), uBulb: v3(), uGlow: { value: new THREE.Vector2() }, uBow: { value: 0 }, uHero: { value: new THREE.Vector3(...THINGS.warrior) }, uSite: { value: new THREE.Matrix4() }, uLight: { value: new THREE.Vector4(...info.light) }, uRegL: { value: reg(info.regions.light) }, uRegM: { value: reg(info.regions.marble) } };
-  const mat = (name, defines = {}, more = {}) => { const m = new THREE.ShaderMaterial({ name: 'resto:' + name, vertexShader: VERT, fragmentShader: FRAG(look.glsl.pars), uniforms: { ...look.glsl.uniforms, ...U }, defines, ...more }); own.push(m); return m; };
+  const mat = (name, defines = {}, more = {}) => { const m = new THREE.ShaderMaterial({ name: 'resto:' + name, vertexShader: VERT, fragmentShader: FRAG(look.glsl.pars), uniforms: { ...look.glsl.uniforms, ...U }, defines: low ? { ...defines, LEAN: 1 } : defines, ...more }); own.push(m); return m; };
   const wall = mat('room'), ground = mat('floor', { FLOOR: 1 }), glass = mat('glass', { GLASS: 1 }, { transparent: true, depthWrite: false }), dish = mat('dish'); ground.userData.whole = true;
   const BIG = 4 / 8192, SMALL = 0.25 / 8192, add = (n, m, k = BIG) => { const o = new THREE.Mesh(geo[n], m); o.name = n; o.scale.setScalar(k); o.matrixAutoUpdate = false; o.updateMatrix(); group.add(o); return o; };
   const rooms = Object.keys(geo).filter(n => /^(room_|ceil)/.test(n)).map(n => add(n, wall)); add('floor', ground); const wares = add('glass', glass); wares.renderOrder = 2;
@@ -102,14 +110,14 @@ export async function createRestoIn({ w, look, garden = null }) {
   }
 
   // ------------------------------------------------------------ what stands on the tables: one mesh, made again when something changes
-  const parts = {}; for (const n in geo) if (/^(plate_|food_|napkin)/.test(n)) { const g = geo[n], p = g.attributes.position, a = g.attributes.normal, u = g.attributes.uv, l = g.attributes.aL, q = parts[n] = { n: p.count, P: new Float32Array(p.count * 3), N: new Float32Array(p.count * 3), U: new Float32Array(p.count * 2), L: new Float32Array(p.count * 4), I: Uint16Array.from(g.index.array) }; for (let i = 0; i < p.count; i++) { q.P.set([p.getX(i) * SMALL, p.getY(i) * SMALL, p.getZ(i) * SMALL], i * 3); q.N.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3); q.U.set([u.getX(i), u.getY(i)], i * 2); q.L.set([l.getX(i), l.getY(i), l.getZ(i), l.getW(i)], i * 4); } }
+  const parts = {}; for (const n in geo) if (/^(plate_|food_|far_|napkin)/.test(n)) { const g = geo[n], p = g.attributes.position, a = g.attributes.normal, u = g.attributes.uv, l = g.attributes.aL, q = parts[n] = { n: p.count, P: new Float32Array(p.count * 3), N: new Float32Array(p.count * 3), U: new Float32Array(p.count * 2), L: new Float32Array(p.count * 4), I: Uint16Array.from(g.index.array) }; for (let i = 0; i < p.count; i++) { q.P.set([p.getX(i) * SMALL, p.getY(i) * SMALL, p.getZ(i) * SMALL], i * 3); q.N.set([a.getX(i), a.getY(i), a.getZ(i)], i * 3); q.U.set([u.getX(i), u.getY(i)], i * 2); q.L.set([l.getX(i), l.getY(i), l.getZ(i), l.getW(i)], i * 4); } }
   const spots = new Map(), served = new Map(); // where a plate stands: the middle of the place mat
   function spot(s, day = 1, lamp = 0.35) { const [t] = String(s.table || '').split('.'), T = TABLES.find(q => q[0] === t), K = T && KINDS[T[5]], d = K ? (K.r ? Math.hypot(s.x - T[2], s.z - T[3]) - K.r : 0.72 - K.hz) + 0.195 : 0.5; return { x: s.x + Math.sin(s.yaw) * d, y: s.y + TABLE_H + 0.006, z: s.z + Math.cos(s.yaw) * d, yaw: s.yaw + Math.PI, day, lamp, room: !!T }; }
   SEATS.forEach((s, i) => spots.set(s.id, spot(s, info.seats[i]?.[4], info.seats[i]?.[5])));
-  const table = new THREE.Mesh(new THREE.BufferGeometry(), dish); table.name = 'dishes'; table.frustumCulled = false; group.add(table); let stale = true, roomV = 0, roomI = 0;
+  const table = new THREE.Mesh(new THREE.BufferGeometry(), dish); table.name = 'dishes'; table.frustumCulled = false; group.add(table); let stale = true, roomV = 0, roomI = 0; const eye = new THREE.Vector3(), here = new THREE.Vector3();
   function lay() {
     stale = false; const list = []; let nv = 0, ni = 0; const put = (n, s, k = 1, a = 0) => { const q = parts[n]; if (q) { list.push([q, s, k, a]); nv += q.n; ni += q.I.length; } };
-    for (const [id, s] of spots) { const f = served.get(id); if (!f) { if (s.room) put('napkin', s, 1, 0.06); continue; } put('plate_' + f[0], s); if (f[1] > 0.03) put('food_' + f[0], s, 0.45 + 0.55 * f[1]); }
+    for (const [id, s] of spots) { const f = served.get(id); if (!f) { if (s.room) put('napkin', s, 1, 0.06); continue; } if (Math.hypot(s.x - eye.x, s.y - eye.y, s.z - eye.z) > 6.5) { put('far_' + f[0], s); continue; } put('plate_' + f[0], s); if (f[1] > 0.03) put('food_' + f[0], s, 0.45 + 0.55 * f[1]); }
     let g = table.geometry; if (nv > roomV || ni > roomI) { g.dispose(); g = table.geometry = new THREE.BufferGeometry(); roomV = Math.ceil(nv * 1.3); roomI = Math.ceil(ni * 1.3); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(roomV * 3), 3)); g.setAttribute('normal', new THREE.BufferAttribute(new Int8Array(roomV * 4), 4, true)); g.setAttribute('uv', new THREE.BufferAttribute(new Uint16Array(roomV * 2), 2, true)); g.setAttribute('aL', new THREE.BufferAttribute(new Uint8Array(roomV * 4), 4, true)); g.setIndex(new THREE.BufferAttribute(roomV > 65535 ? new Uint32Array(roomI) : new Uint16Array(roomI), 1)); }
     const { position: { array: A }, normal: { array: B }, uv: { array: C }, aL: { array: L } } = g.attributes, X = g.index.array; let v = 0, i = 0;
     for (const [q, s, k, a] of list) {
@@ -127,10 +135,11 @@ export async function createRestoIn({ w, look, garden = null }) {
   // ------------------------------------------------------------ day and evening
   let on = true, lit = -1, bowT = 0, glowT = 0, swell = 0; const mix = (o, a, b, k) => o.value.set(a[0] + (b[0] - a[0]) * k, a[1] + (b[1] - a[1]) * k, a[2] + (b[2] - a[2]) * k);
   function update(dt, cam, night = 0) {
-    if (!on) return; if (stale) lay(); if (bowT > 0) { bowT = Math.max(0, bowT - dt); U.uBow.value = Math.sin(Math.PI * bowT / 3.2) ** 0.8; }
+    if (!on) return; group.updateWorldMatrix(true, false); U.uSite.value.copy(group.matrixWorld).invert();
+    if (cam && served.size && here.copy(cam.position).applyMatrix4(U.uSite.value).distanceToSquared(eye) > 2) { eye.copy(here); stale = true; } // near dishes in full, further ones simple
+    if (stale) lay(); if (bowT > 0) { bowT = Math.max(0, bowT - dt); U.uBow.value = Math.sin(Math.PI * bowT / 3.2) ** 0.8; }
     const s = glowT > 0 ? Math.min(1, (60 - glowT) / 2, glowT / 6) : 0; glowT = Math.max(0, glowT - dt);
     if (Math.abs(night - lit) > 0.004 || Math.abs(s - swell) > 0.01) { lit = night; swell = s; mix(U.uAmb, [0.50, 0.49, 0.48], [0.15, 0.13, 0.15], night); mix(U.uDay, [0.88, 0.86, 0.80], [0.03, 0.04, 0.09], night); mix(U.uLamp, [0.54, 0.43, 0.27], [1.02, 0.74, 0.44], night); mix(U.uWin, [1.5, 1.6, 1.7], [0.05, 0.08, 0.16], night); mix(U.uBulb, [0.7, 0.52, 0.28], [1.7, 1.15, 0.55], night); U.uGlow.value.set(0.75 + 0.75 * night, 0.7 + 0.8 * night).multiplyScalar(1 + 0.5 * s); U.uLamp.value.multiplyScalar(1 + 0.7 * s); U.uBulb.value.multiplyScalar(1 + s); }
-    group.updateWorldMatrix(true, false); U.uSite.value.copy(group.matrixWorld).invert();
   }
   update(0, w?.camera, look.U?.night?.value || 0);
   return {

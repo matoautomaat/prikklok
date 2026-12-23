@@ -158,7 +158,7 @@ def hair(who, style, lo):
     return p
 STYLES = {
     'short': dict(front=1.04, side=1.42, back=1.92, thick=.018, zig=.17, sweep=.35, top=.008, clump=.5), # a man, combed to the side
-    'crop': dict(front=0.95, side=1.32, back=1.80, thick=.011, zig=.07, cols=22, rows=5, clump=.3),
+    'crop': dict(front=1.06, side=1.42, back=1.80, thick=.011, zig=.07, cols=22, rows=5, clump=.3),
     'messy': dict(front=1.24, side=1.5, back=2.02, thick=.026, zig=.28, sweep=-.25, clump=.8, top=.012),
     'grey': dict(front=0.92, side=1.42, back=1.90, thick=.013, zig=.08, sweep=.5, cols=22, rows=5, top=.006),
     'bald': dict(start=1.05, front=1.06, side=1.34, back=1.92, thick=.012, zig=.05, cols=20, rows=4, temple=.0),
@@ -231,7 +231,7 @@ def top(who, kind, lo):
     if kind == 'hood':
         torso(p, who, 'hood', lo, off=.016); sleeves(p, who, 'knit', lo, .405, off=.009); T = [(1.150, .098, .040, -.112), (1.185, .092, .052, -.128), (1.222, .082, .058, -.118), (1.215, .068, .044, -.092)]; V, F, u, v = loft(np.stack([ring((0, y, 0), w, f, b, 8 if lo else 14, 2.1) for y, w, f, b in T])); p.add(V, F, TILE['knit'](u, v), w_body, 'top')
     if kind == 'dress': torso(p, who, 'flower', lo, hem=.86, off=.007); sleeves(p, who, 'flower', lo, .115, off=.004); skirt(p, lo, 'flower', 'top', .55, .170)
-    if kind == 'chef': torso(p, who, 'chef', lo, off=.010, hem=.76); sleeves(p, who, 'knit', lo, .41, off=.005, cuff=.04); collar(p, who, True, 'top')
+    if kind == 'chef': torso(p, who, 'chef', lo, off=.010, hem=.76); sleeves(p, who, 'tee', lo, .41, off=.005, cuff=.04); collar(p, who, True, 'top')
     return p
 def skirt(p, lo, tile, kind, y1, wide):
     ys = np.linspace(y1, .90, 5 if lo else 7); f = (ys[-1] - ys) / (ys[-1] - y1); base = grow(TORSO['f'], np.maximum(ys, .86)); n = 10 if lo else 20; a = np.linspace(0, TAU, n + 1); R = np.stack([ring((0, y, 0), w + .012 + (wide - .125) * t ** .8, fr + .012 + (wide - .11) * t ** .8 * .35, b * (1 - .42 * t) - .008, n, 2.05) * (1 + .035 * t * np.cos(a * n / 2 * .5)[:, None] * A(1, 0, 1)) for y, t, (w, fr, b) in zip(ys, f, base)]); q = R[:1] * A(.94, 1, .94) + A(0, .02, 0); V, F, u, v = loft(np.concatenate([q, R])); p.add(V, F, TILE[tile](u, np.clip(1 - v, 0, 1)), w_skirt, kind)
@@ -261,7 +261,7 @@ def toque(lo):
 PALM = A(-.766, -.643, 0)
 THINGS = ('sticks', 'fork', 'glass', 'cup', 'bowl', 'tray', 'plate', 'bat', 'pan', 'towel')
 def thing(name, lo):
-    p = Part(); seg = 6 if lo else 12; bone = {'tray': 'pl', 'bowl': 'pl', 'glass': 'gl', 'cup': 'gl', 'plate': 'dish'}.get(name, 'pr'); at = BONES[B[bone]][2].copy(); X, Y, Z_ = np.eye(3)
+    p = Part(); seg = 6 if lo else 12; bone = {'tray': 'pl', 'bowl': 'pl', 'towel': 'pl', 'glass': 'gl', 'cup': 'gl', 'plate': 'dish'}.get(name, 'pr'); at = BONES[B[bone]][2].copy(); X, Y, Z_ = np.eye(3)
     if bone == 'gl': X, Y, Z_ = A(1, 0, 0), A(0, 0, 1), A(0, -1, 0); at = at + mir(PALM) * .042
     if bone == 'pl': Y = PALM; Z_ = A(0, 0, 1); X = np.cross(Y, Z_); at = at + PALM * .030
     turn = lambda V: at + V @ np.stack([X, Y, Z_])
@@ -279,7 +279,7 @@ def thing(name, lo):
     if name == 'plate': lathe([(0, .001), (0, .062), (.018, .118), (.0165, .108), (.007, .06), (.007, .001)], 'white'); lathe([(.008, .082), (.026, .060), (.038, .026), (.040, .001)], 'food')
     if name == 'bat': rod((0, 0, -.05), (0, 0, .055), .013, 'stick', n=5); V, F, u, v = loft(np.stack([ring((0, y, .125), .010 * 0 + r * .98, r, -r, seg, 2) for y, r in ((-.007, .001), (-.007, .078), (.007, .078), (.007, .001))])); V = np.c_[V[:, 1], V[:, 0], V[:, 2]] * A(1, 1, 1); q = mir(PALM); W = np.outer(V[:, 0], q) + np.outer(V[:, 1], np.cross(A(0, 0, 1), q)) + np.outer(V[:, 2], A(0, 0, 1)); F = F if (np.cross(W[F[:, 1]] - W[F[:, 0]], W[F[:, 2]] - W[F[:, 0]]) * (W[F].mean(1) - W.mean(0))).sum() > 0 else F[:, ::-1]; put(W, F, 'wood')
     if name == 'pan': rod((0, 0, -.06), (0, 0, .13), .012, 'stick', n=5); X, Y, Z_ = A(1, 0, 0), A(0, 1, 0), A(0, 0, 1); lathe([(-.045, .001), (-.045, .06), (.010, .150), (.030, .172), (.030, .165), (.008, .142), (-.030, .06), (-.030, .001)], 'dark', c=(0, .01, .29)); lathe([(-.012, .118), (.014, .08), (.024, .001)], 'food', c=(0, .01, .29))
-    if name == 'towel': V = np.array([(-.05, .01, -.05), (.05, .01, -.05), (-.05, -.12, -.03), (.05, -.14, -.03), (-.05, .01, .05), (.05, .01, .05), (-.05, -.13, .04), (.05, -.11, .04)]); put(V, [(0, 1, 2), (1, 3, 2), (4, 6, 5), (5, 6, 7), (0, 4, 1), (1, 4, 5), (0, 2, 4), (4, 2, 6), (1, 5, 3), (5, 7, 3)], 'white')
+    if name == 'towel': V = np.array([(-.052, .012, -.075), (.050, .014, -.085), (-.045, -.024, -.050), (.040, -.026, -.055), (-.040, .008, .045), (.046, .010, .040), (-.034, -.022, .034), (.036, -.020, .030)]); put(V, [(0, 1, 2), (1, 3, 2), (4, 6, 5), (5, 6, 7), (0, 4, 1), (1, 4, 5), (0, 2, 4), (4, 2, 6), (1, 5, 3), (5, 7, 3)], 'white')
     return p
 
 # ------------------------------------------------------------------ shade: how much of the sky a point sees, with the others on

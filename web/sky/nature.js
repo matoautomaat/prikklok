@@ -185,7 +185,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       vec3 e = abs(p - c) / box * 2.0; transformed = p + q * (1.0 - smoothstep(0.75, 1.0, max(e.x, max(e.y, e.z)))) * (nOpen > 0.5 ? step(fract(aB.x * 7.13 + aB.w * 0.25), nAir[1]) : 1.0); }` });
 
   // ---------------------------------------------------------------- the world being built
-  let parts = [], T = TIER.medium, cells = [], herds = [], bundles = [], s2b = new Map(), cam = null, live = '', far = 36, lod = 24, share = 1, fine = 1, group = null, hush = 0; /* hush: 0..1, everything further away takes its light form sooner (world.js) */
+  let parts = [], T = TIER.medium, cells = [], herds = [], bundles = [], s2b = new Map(), cam = null, live = '', far = 36, lod = 24, share = 1, fine = 1, group = null, hush = 0, below = null; /* hush: 0..1, everything further away takes its light form sooner (world.js) */
   const put = (geo, mat, o = {}) => { const m = new THREE.Mesh(own(geo), mat); m.receiveShadow = o.receive !== false; m.castShadow = !!o.cast; m.matrixAutoUpdate = false; if (o.order) m.renderOrder = o.order; if (o.depth) m.customDepthMaterial = o.depth; m.name = o.name || 'nature'; group.add(m); parts.push(m); return m; };
   const fours = nor => { const n = nor.length / 3, o = new Int8Array(n * 4); for (let i = 0; i < n; i++) for (let c = 0; c < 3; c++) o[i * 4 + c] = clamp(Math.round(nor[i * 3 + c] * 127), -127, 127); return new THREE.BufferAttribute(o, 4, true); }; // in fours: an iPhone copies whatever does not come in steps of four bytes
   const bytes = (a, T, k) => { const o = new T(a.length), m = T === Uint8Array ? 255 : 127, lo = T === Uint8Array ? 0 : -127; for (let i = 0; i < o.length; i++) o[i] = clamp(Math.round(a[i] * k * m), lo, m); return o; };
@@ -561,7 +561,8 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     },
     set hush(v) { hush = v; },
     // once a picture, with the lens as it is now: the squares you see
-    cull(planes, every) { for (const f of fields) f.cull(planes, every); },
+    cull(planes, every) { for (const f of fields) f.cull(planes, every, f.name === 'cliff' || f.name === 'fringe' ? below : null); },
+    set below(b) { below = b; }, // the rock of the island you stand on: you never see it from there
     // after this build() may be called again: only the world that was standing is gone, not the paint
     dispose() { clear(); },
   };

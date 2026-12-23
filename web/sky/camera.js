@@ -38,10 +38,11 @@ export function inside(s, x, y, z) { // is this point in something, or right at 
 }
 // How far you can go from a in the direction of b before you meet something: 0..1.
 export function clear(C, ax, ay, az, bx, by, bz) {
+  clear.wall = 0;
   const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.ceil(l / 0.3);
   for (let i = 1; i <= n; i++) {
     const u = i / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u, z = az + (bz - az) * u;
-    for (const s of C.near(x, z)) if ((!s.gone || s.lens) && !s.rail && !s.through?.on && big(s) && inside(s, x, y, z) && !inside(s, ax, ay, az)) return (i - 1) / n;
+    for (const s of C.near(x, z)) if ((!s.gone || s.lens) && !s.rail && !(s.through?.on && !s.wall) && big(s) && inside(s, x, y, z) && !inside(s, ax, ay, az)) { clear.wall = !s.through ? 0 : s.through.on ? 2 : 1; return (i - 1) / n; }
   }
   return 1;
 }
@@ -66,7 +67,7 @@ export const SHAPE = { // for a screen that lies down, and for one that stands u
   wide: { dist: 7.2, pitch: 0.22, fov: 50, up: 1.35, look: 0.7, room: 1.5 }, // room: so far above it your feet may go before it comes along
   tall: { dist: 8.4, pitch: 0.28, fov: 64, up: 1.3, look: 0.75, room: 2.0 },
 };
-export const ROOM = { wide: { dist: 4.6, pitch: 0.34, fov: 54, up: 1.15, look: 0.35, room: 1.5 }, tall: { dist: 5.4, pitch: 0.42, fov: 66, up: 1.1, look: 0.3, room: 1.5 } }; // between walls: closer, a little from above, and calmer
+export const ROOM = { wide: { dist: 3.3, pitch: 0.16, fov: 58, up: 1.2, look: 0.35, room: 1.5 }, tall: { dist: 3.6, pitch: 0.17, fov: 69, up: 1.2, look: 0.3, room: 1.5 } }; // between walls: close behind you and under the ceiling, so you look into the room and never over the walls
 export function createCamera(camera) {
   const S = { x: spring(0), y: spring(0), z: spring(0), ax: spring(0), az: spring(0), yaw: spring(AHEAD), pitch: spring(0.25), dist: spring(7), fov: spring(50), tilt: spring(0), lift: spring(0), sink: spring(0), side: spring(0), free: spring(9) };
   const now = { x: 0, y: 0, z: 0, yaw: AHEAD, pitch: 0.25, dist: 7, fov: 50, side: 0, up: 1.4 }, from = { ...now }; let part = 1, takes = 1; // gliding over from another view
@@ -136,11 +137,12 @@ export function createCamera(camera) {
       const lift = follow1(S.lift, clamp(need, 0, 5), need > S.lift.x ? 12 : 3, dt); if (lift > 0.01) pitch = Math.max(pitch, Math.asin(clamp((Math.sin(e) * want + lift) / Math.max(want, 1), -1, 0.95)));
       // Something between you and the lens: step aside a little when that is enough, otherwise come closer. Softly:
       // what is still in the way for a moment dissolves (world.js), so there is never a reason to jump.
-      const q = Math.max(0.03, pitch), ce = Math.cos(q) * want, up = hy + Math.sin(q) * want, ray = a => clear(C, p.x, hy, p.z, X - Math.sin(yw + a) * ce, up, Z - Math.cos(yw + a) * ce), step = 1.15 / want; let free = ray(0), side = 0;
+      const q = Math.max(0.03, pitch), ce = Math.cos(q) * want, up = hy + Math.sin(q) * want, ray = a => clear(C, p.x, hy, p.z, X - Math.sin(yw + a) * ce, up, Z - Math.cos(yw + a) * ce), step = 1.15 / want; let free = ray(0), side = 0; const wall = clear.wall; // the wall of a house: 1: there is no going through it, however near you stand. 2: you are indoors, the lens stays in the room as far as that gives a view; what is still before it opens (world.js)
       if (free < 1) { const l = ray(-step), r = ray(step); if (l === 1 || r === 1) { side = l < 1 || r === 1 && S.side.x >= 0 ? step : -step; free = 1; } else free = Math.max(free, l, r); }
-      follow1(S.side, side, side ? 6 : 1.8, dt); const close = Math.max(1.9, free * want); cam.hold = free < 1 ? 0.3 : cam.hold - dt;
+      follow1(S.side, side, side ? 6 : 1.8, dt); const close = Math.max(wall === 1 ? 0.9 : wall ? 1.7 : 1.9, free * want); cam.hold = free < 1 ? 0.3 : cam.hold - dt;
       if (snap) { put(S.free, close); put(S.side, side); } else if (free < 1 && close < S.free.x || cam.hold > 0) follow1(S.free, clamp(close, S.free.x - 1.2, S.free.x), 10, dt); /* the end of the spring is never far off: it cannot start with a jerk */ else follow1(S.free, want + 0.6, 2.2, dt);
       if (S.free.x > want + 0.6) put(S.free, want + 0.6); const soft = Math.max(0, 0.6 - Math.abs(want - S.free.x)); want = Math.min(want, S.free.x) - soft * soft / 2.4; /* the smaller of the two, with a round corner */ yw = turn(yw + S.side.x);
+      if (want < 2.4 && pitch < 0.6) { const p2 = mix(pitch, 0.6, clamp((2.4 - want) / 1.3, 0, 1)); want *= Math.cos(pitch) / Math.cos(p2); pitch = p2; } // a wall right behind you: up along it, so you still see where you are
     }
     // ---- a hard landing: a small dip, once
     cam.dipV += (-cam.dip * 260 - cam.dipV * 26) * dt; cam.dip += cam.dipV * dt; if (!(Math.abs(cam.dip) < 1)) cam.dip = cam.dipV = 0;

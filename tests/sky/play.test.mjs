@@ -118,7 +118,7 @@ test('what stays on this phone: only good values, per person, and it works witho
   const m = store(), a = createProfile('a', m); a.setLook({ who: 'bo', palette: 99 }); assert.deepEqual(a.look, { who: 'bo', palette: 5, umbrella: 0 }); a.set({ sfx: 7, quality: 'ultra', shake: false }); assert.equal(a.settings.sfx, 1); assert.equal(a.settings.quality, 'auto'); assert.equal(a.settings.shake, false);
   assert.equal(a.visit('camp'), true); assert.equal(a.visit('camp'), false); a.learn('jump'); a.tell('x'); a.stand('isles', { x: 1.234, y: 2, z: 3, yaw: 0.5 }, 9);
   const b = createProfile('a', m); assert.deepEqual(b.areas, ['camp']); assert.equal(b.knows('jump'), 1); assert.ok(b.told('x')); assert.equal(b.at.x, 1.23); assert.equal(b.look.who, 'bo'); assert.deepEqual(createProfile('b', m).areas, []); assert.ok([...m.m.keys()].every(k => k.startsWith('sky.')));
-  m.setItem('sky.save.c', '{"look":7,"best":"x","known":[],"areas":{"a":1},"at":{"x":"no"}}'); const c = createProfile('c', m); assert.equal(c.look.who, 'lan'); assert.equal(c.at, null); const none = createProfile('d', { getItem() { throw 1; }, setItem() { throw 1; } }); none.visit('camp'); assert.deepEqual(none.areas, ['camp']);
+  m.setItem('sky.save.c', '{"look":7,"best":"x","known":[],"areas":{"a":1},"at":{"x":"no"}}'); const c = createProfile('c', m); assert.equal(c.look.who, 'lan'); c.setLook({ who: 'xin' }); assert.equal(createProfile('c', m).look.who, 'xin'); c.setLook({ who: 'nobody' }); assert.equal(c.look.who, 'lan'); assert.equal(c.at, null); const none = createProfile('d', { getItem() { throw 1; }, setItem() { throw 1; } }); none.visit('camp'); assert.deepEqual(none.areas, ['camp']);
 });
 
 // ---- the isles: what you have, what you could do next

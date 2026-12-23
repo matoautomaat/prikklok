@@ -9,8 +9,7 @@
 //   crowd.near        somebody to wave at, for the button: { id, d, icon, label, use }
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createBodies, G } from './crowd_body.js';
-import { createWay } from './crowd_way.js';
-import { wallsOf, tablesOf } from './resto_solids.js';
+import { createWay, groundOf, GATE } from './crowd_way.js';
 
 const { sin, cos, max, min, abs, PI, hypot, atan2, floor } = Math, TAU = PI * 2, R = Math.random, some = l => l[floor(R() * l.length)], wrap = a => a - TAU * Math.round(a / TAU), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = k => k * k * (3 - 2 * k), rnd = (a, b) => a + R() * (b - a);
 const SKIN = { fair: '#F8DCCB', rose: '#F3CDB6', warm: '#EBC09C', tan: '#D39B74', brown: '#A56E4C', deep: '#7C4D37' };
@@ -43,11 +42,7 @@ const COOK = person('m', 'toque', 'chef', 'long', { skin: 'warm', hair: '#463836
 export async function createCrowd({ look, at, seats = [], food = () => {}, plan, yard = null, inn = null, garden = null, t = null }) {
   const out = seats.some(s => s.room === 'garden') ? [] : outSeats(plan, yard), chairs = [...seats, ...out].map(s => ({ ...s })), seat = new Map(chairs.map(s => [s.id, s])), { FLOOR, TABLE_H, SEAT_H, BAR, DOORS } = plan;
   const flat = PARTIES.flatMap(p => p.who), B = await createBodies(look, [...flat, ...SERVERS, ...HOSTS, COOK]), all = B.all, held = new Set(), used = new Map(); let i0 = 0;
-  const solid = [...(inn?.solids || [...wallsOf(plan), ...tablesOf(plan)]), ...(garden?.solids || [])]; for (const [, x, z, turn, kind] of garden?.solids ? [] : yard?.OUT_TABLES || []) { const k = plan.KINDS[kind]; solid.push({ kind: 'box', x, z, hx: k.hx, hz: k.hz, yaw: turn, y: TABLE_H, h: TABLE_H }); }
-  { const H = plan.HOUSE, wall = (a, b, c, d) => solid.push({ kind: 'box', x: (a + c) / 2, z: (b + d) / 2, hx: abs(c - a) / 2 + 0.1, hz: abs(d - b) / 2 + 0.1, y: 3, h: 3 }), S = DOORS.street, D = DOORS.garden, F = H.front, V = H.veranda; // the walls to the street and the garden
-    wall(F[2], F[1], F[2], S[1]); wall(F[2], S[3], F[2], F[3]); wall(V[2], F[3], F[2], F[3]); wall(V[0], V[3], D[0], V[3]); wall(D[2], V[3], V[2], V[3]); wall(V[2], F[3], V[2], V[3]); wall(F[0], F[1], F[2], F[1]); wall(V[0], V[1], V[0], V[3]);
-    if (!garden?.solids && yard) { const p = yard.POND.box, c = yard.PAVILION.counter; wall(p[0], p[1], p[2], p[1]); wall(p[0], p[3], p[2], p[3]); wall(p[0], p[1], p[0], p[3]); wall(p[2], p[1], p[2], p[3]); wall(c[0], c[1], c[2], c[3]); } }
-  const GATE = [13.4, 1.2], way = createWay({ solids: solid, seats: chairs, plan, box: [-34, -9, 15, 21], start: GATE });
+  const way = createWay({ solids: groundOf(plan, yard, inn, garden), seats: chairs, plan, box: [-34, -9, 15, 21], start: GATE });
 
   // ---------------------------------------------------------------- steam: soft puffs above what is hot
   const HOT = 8, PUFF = 3, steam = (() => {
@@ -73,7 +68,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
 
   // ---------------------------------------------------------------- things to do, one after the other. A step says true when it is done
   const run = (P, dt) => { if (P.todo.length && P.todo[0](dt)) P.todo.shift(); return P.todo.length > 0; };
-  const calm = P => { P.g[G.lean] = P.at ? 0.08 : 0.02; P.g[G.twist] = P.g[G.roll] = P.g[G.hr] = 0; P.g[G.joy] = P.g[G.talk] = P.g[G.brow] = 0; };
+  const calm = P => { P.g[G.lean] = P.at ? 0.08 : 0.02; P.g[G.twist] = P.g[G.roll] = P.g[G.hr] = 0; P.g[G.joy] = P.g[G.talk] = P.g[G.brow] = 0; P.quick = 1; };
   const carry = P => P.has.has('tray');
   function arms(P) { // standing and walking
     if (carry(P)) P.hand('L', 0.02, 0.98, 0.30, 'tray'); else P.hand('L', -0.205, 0.795, 0.02, 'hang'); P.swing[0] = 1; P.swing[1] = carry(P) ? 0 : 1; P.hand('R', -0.205, 0.795, 0.02, 'hang');
@@ -91,8 +86,6 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   const face = (P, yaw) => dt => { const d = wrap((typeof yaw === 'function' ? yaw() : yaw) - P.yaw); P.yaw += clamp(d, -dt * 6, dt * 6); if (abs(d) > 0.05) P.walk(0.35, dt), P.moving = true; return abs(d) < 0.03; };
   const during = (P, T, f) => { let q = 0; return dt => { q += dt; f?.(q, min(1, q / T), dt); return q >= T; }; };
   const call = f => () => { f(); return true; };
-  // beside a chair: where you stand before you sit down
-  function beside(s) { const f = [sin(s.yaw), cos(s.yaw)], r = [f[1], -f[0]]; for (const [a, b] of [[0.52, -0.1], [-0.52, -0.1], [0.45, -0.45], [-0.45, -0.45], [0, -0.66]]) { const x = s.x + r[0] * a + f[0] * b, z = s.z + r[1] * a + f[1] * b; if (way.free(x, z)) return [x, z]; } return way.near(s.x - f[0] * 0.6, s.z - f[1] * 0.6) || [s.x, s.z]; }
   const high = P => (P.r.kid ? 0.17 : 0.045); // a cushion for who is small
   function settle(P, s, now) { // on the chair, right away
     P.at = s; used.set(s.id, P); P.x = s.x; P.z = s.z; P.y = s.y; P.yaw = s.yaw; P.seat = (s.h ?? SEAT_H) + high(P); P.g[G.sit] = 1; P.dangle = !!P.r.kid; lay(P); if (now) { dine(P, 0); P.snap(); }
@@ -114,10 +107,10 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   }
   function dine(P, dt) {
     if (!P.act || P.t >= P.T) pick(P); P.t += dt; const g = P.g, q = P.t, T = P.T, s = P.size, party = P.party, ty = TABLE_H / s, tz = 0.32 / s, plate = P.at.far / s, m = P.mouth; calm(P); g[G.sit] = 1; P.quick = 1; P.grin = 0.5;
-    const other = P.eye && P.eye !== P && P.eye.at ? P.eye : party.who.find(o => o !== P && o.at), glance = () => { if (other) eyesOn(P, other); else { g[G.hy] = sin(P.breath * 0.3) * 0.7; g[G.hp] = 0; } }; P.hand('L', -0.12, ty + 0.035, tz + 0.02, 'table'); let hand = false; const kid = !!P.r.kid;
+    const other = P.eye && P.eye !== P && P.eye.at ? P.eye : party.who.find(o => o !== P && o.at), glance = () => { if (other) eyesOn(P, other); else { g[G.hy] = sin(P.breath * 0.3) * 0.7; g[G.hp] = 0; } }; P.hand('L', -0.12, ty + 0.035, tz + 0.02, 'table'); const kid = !!P.r.kid;
     if (P.greet > 0) { P.greet -= dt; wave(P, q, true); return; }
     if (party.laugh > 0 && P.act !== 'drink' && !(P.act === 'eat' && q < 2.4)) { party.laugh > 0.2 && (g[G.joy] = 1); g[G.talk] = 0.55 + 0.35 * sin(q * 17); g[G.lean] = -0.05 + 0.05 * sin(q * 15 + P.i); g[G.roll] = 0.05 * sin(q * 3 + P.i); g[G.brow] = 0.6; glance(); g[G.hp] -= 0.14; if (P.arm === 0) P.hand('R', 0.05, ty + 0.30, 0.16, 'chin'); else rest(); return; }
-    function rest() { hand = true; P.stand.pr ||= P.spotS; P.hand('R', -0.11, ty + 0.035, tz + 0.01, 'table'); }
+    function rest() { P.stand.pr ||= P.spotS; P.hand('R', -0.11, ty + 0.035, tz + 0.01, 'table'); }
     if (P.act === 'eat') {
       const grip = P.r.fork ? 'fork' : 'sticks', bx = P.rice ? 0.03 : 0; g[G.lean] = 0.15; let look = 0; if (P.rice) P.hand('L', 0.02, ty + 0.10, tz + 0.03, 'palm'); const px = P.rice ? 0.02 : 0, py = P.rice ? ty + 0.19 : ty + 0.045, pz = P.rice ? tz + 0.09 : plate;
       if (P.stand.pr && q < 0.4) { const [a, b, c] = local(P, ...P.spotS.slice(0, 3)); P.hand('R', -(-a), b + 0.045, c - 0.04, 'table'); P.quick = 1.8; P.g[G.R] = a; if (q > 0.3) P.stand.pr = null; look = 1; }
@@ -137,7 +130,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
       if (P.arm === 0) { P.hand('R', -0.13, ty + 0.17 + u, tz + 0.04 + w, 'open'); P.hand('L', -0.13, ty + 0.15 - w, tz + 0.03, 'open'); } else if (P.arm === 1) P.hand('R', -0.11, ty + 0.20 + u, tz + 0.05 + w, 'open'); else { P.hand('L', -0.12, ty + 0.18 + u, tz + 0.03 + w, 'open'); rest(); } return;
     }
     // looking round, chin in hand, listening
-    if (P.arm === 0 && !kid) { P.hand('R', 0.045, m[1] - 0.075, m[2] - 0.015, 'chin'); g[G.lean] = 0.16; } else rest(); if (P.free) { g[G.hy] = sin(P.breath * 0.35 + P.i) * 0.8; g[G.hp] = -0.04; } else { glance(); if (party.talker === other) g[G.hp] += max(0, sin(q * 5)) * 0.12; } void hand;
+    if (P.arm === 0 && !kid) { P.hand('R', 0.045, m[1] - 0.075, m[2] - 0.015, 'chin'); g[G.lean] = 0.16; } else rest(); if (P.free) { g[G.hy] = sin(P.breath * 0.35 + P.i) * 0.8; g[G.hp] = -0.04; } else { glance(); if (party.talker === other) g[G.hp] += max(0, sin(q * 5)) * 0.12; }
   }
   function wave(P, q, sits) { // to you
     const s = P.size, y = sits ? P.seat / s + 0.67 : 1.38; eyesAt(P, me.x, me.y + 1.25, me.z); P.g[G.hr] = 0.06 * sin(q * 4); P.g[G.brow] = 1; P.g[G.joy] = P.greet < 1.7 && P.greet > 0.7 ? 1 : 0; P.g[G.talk] = P.greet > 1.9 ? 0.6 : 0; P.grin = 1.4; if (sits) P.stand.pr ||= P.spotS; if (P.stand.gl === null && P.spotG) P.stand.gl = P.spotG; P.quick = 1.6;
@@ -147,9 +140,14 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   // ---------------------------------------------------------------- the parties
   const parties = PARTIES.map(p => { const q = { ...p, who: all.slice(i0, i0 += p.who.length), talker: null, T: rnd(0.5, 3), laugh: 0, stay: rnd(150, 420), state: 'here', next: 0 }; q.who.forEach((P, i) => { P.party = q; P.nr = i; P.todo = []; P.solo = q; P.rice = i % 3 === 1 && !P.r.kid; }); return q; });
   const servers = all.slice(i0, i0 += SERVERS.length), hosts = all.slice(i0, i0 += HOSTS.length), cook = all[i0]; for (const P of [...servers, ...hosts, cook]) { P.todo = []; P.speed = 0; P.greet = 0; P.cool = 0; } for (const P of all) { P.speed = 0; P.greet = 0; P.cool = rnd(0, 4); }
-  const isFree = id => seat.has(id) && !used.has(id) && !held.has(id);
-  function places(q) { // chairs for a party, across from each other
-    for (const t of [...q.tables, ...plan.TABLES.map(x => x[0]).sort(() => R() - 0.5)]) { const l = chairs.filter(s => s.table === t); if (l.length < q.who.length || !l.every(s => isFree(s.id))) continue; const o = l.length === 4 && q.who.length < 4 ? [0, 2, 1, 3] : l.length === 4 ? [0, 1, 2, 3] : l.map((_, i) => i); return o.slice(0, q.who.length).map(i => l[i].id); } return null;
+  const { beside, stand } = way, isFree = id => seat.has(id) && !used.has(id) && !held.has(id);
+  const hard = s => hypot(beside(s)[0] - s.x, beside(s)[1] - s.z); // how far you slide to get on this chair
+  function places(q) { // chairs for a party, across from each other, where you get in easily
+    const n = q.who.length, ways = [[0, 2, 1, 3], [1, 3, 0, 2], [0, 2, 3, 1], [1, 3, 2, 0]];
+    for (const t of [...q.tables, ...plan.TABLES.map(x => x[0]).sort(() => R() - 0.5)]) {
+      const l = chairs.filter(s => s.table === t); if (l.length < n || !l.every(s => isFree(s.id))) continue;
+      const best = (l.length === 4 ? (n === 4 ? [[0, 1, 2, 3]] : ways) : [l.map((_, i) => i)]).map(o => o.slice(0, n).map(i => l[i])).sort((a, b) => max(...a.map(hard)) - max(...b.map(hard)))[0]; if (max(...best.map(hard)) < 1.5) return best.map(s => s.id);
+    } return null;
   }
   function open(q, now) { const l = places(q); if (!l) return false; q.seats = l; q.who.forEach((P, i) => { P.on = true; if (now) { settle(P, seat.get(l[i]), true); P.todo = []; P.busy = false; dish(l[i], q.likes[(i + q.next) % q.likes.length], rnd(0.35, 1)); } else { used.set(l[i], P); P.busy = true; [P.x, P.z] = [GATE[0] + rnd(-0.4, 0.4), GATE[1] + (i - 1) * 0.6]; P.y = 0; P.yaw = -PI / 2; P.at = null; P.g[G.sit] = 0; P.snap(); P.todo = [during(P, i * 0.9), walk(P, () => beside(seat.get(l[i])), P.r.kid ? 1.35 : q.old ? 0.95 : 1.2), sitDown(P, l[i])]; } }); return true; }
   function leave(q) { q.state = 'going'; q.who.forEach((P, i) => { const id = q.seats[i]; P.busy = true; P.todo = [during(P, i * 0.8 + 0.2, () => dine(P, 0)), standUp(P), call(() => { const d = dishOf.get(id); if (d) jobs.push({ clear: true, id, age: 0 }); }), walk(P, GATE, q.old ? 0.9 : 1.15), during(P, 0.1), call(() => { P.on = false; })]; }); }
@@ -162,8 +160,9 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   // the children: to the trampoline and back
   const tramp = yard?.PLAY?.trampoline; let playT = rnd(25, 60);
   function toPlay(q, dt) {
-    if (!tramp || !q.family || q.state !== 'here' || (playT -= dt) > 0) return; playT = rnd(90, 170); const [tx, tz] = tramp.at, r = tramp.r; q.stay = max(q.stay, 70); q.who.filter(P => P.r.kid && P.at && !P.busy).forEach((P, i) => {
-      const id = P.at.id, edge = way.near(tx + r + 0.75, tz + (i ? 0.75 : -0.6), 3) || [tx + r + 0.7, tz], v = i ? 2.0 : 2.2, spot = [tx + (i ? -0.55 : 0.5), tz + (i ? 0.45 : -0.4)]; P.busy = true; const long = rnd(14, 22); let a = null;
+    if (!tramp || !q.family || q.state !== 'here' || (playT -= dt) > 0) return; const [tx, tz] = tramp.at, r = tramp.r; if (hypot(me.x - tx, me.z - tz) < r + 1.2) { playT = 15; return; } playT = rnd(90, 170); // you are on it yourself: they wait
+    q.stay = max(q.stay, 70); q.who.filter(P => P.r.kid && P.at && !P.busy).forEach((P, i) => {
+      const id = P.at.id, edge = way.near(tx + r + 0.75, tz + (i ? 0.75 : -0.6), 3) || [tx + r + 0.7, tz], v = i ? 2.0 : 2.2, spot = [tx + (i ? -0.85 : 0.8), tz + (i ? 0.6 : -0.6)]; P.busy = true; const long = rnd(14, 22); let a = null;
       const hop = (to, y) => { let b = null; return during(P, 0.7, (q_, k) => { b ||= [P.x, P.y, P.z]; const x = typeof to === 'function' ? to() : to; P.x = b[0] + (x[0] - b[0]) * k; P.z = b[2] + (x[1] - b[2]) * k; P.y = b[1] + (y - b[1]) * k + sin(k * PI) * 0.45; calm(P); P.hand('R', -0.34, 1.25, 0.05, 'wave'); P.hand('L', -0.34, 1.25, 0.05, 'wave'); }); };
       P.todo = [during(P, i * 0.5, () => dine(P, 0)), standUp(P), call(() => { used.set(id, P); P.keep = id; }), walk(P, edge, v), hop(spot, tramp.y), during(P, long, (q_, k, d) => { const f = (q_ * 1.05 + i * 0.4) % 1, h = 4 * f * (1 - f); a ||= P.yaw; P.y = tramp.y + h * 0.75 - (f < 0.08 || f > 0.92 ? 0.08 : 0); P.yaw = a + q_ * (i ? -0.7 : 0.5); calm(P); P.g[G.joy] = sin(q_ * 1.3 + i) > -0.2 ? 1 : 0; P.g[G.talk] = 0.7 * h; P.g[G.up] = f < 0.1 || f > 0.9 ? -0.10 : 0; P.hand('R', -0.33, 1.02 + h * 0.36, 0.04, 'wave'); P.hand('L', -0.33, 1.02 + h * 0.36, 0.04, 'wave'); P.quick = 2; P.tuck = h; }), call(() => { P.tuck = 0; P.quick = 1; P.g[G.up] = 0; }), hop(edge, 0), walk(P, () => beside(seat.get(id)), v * 0.85), sitDown(P, id)];
     });
@@ -171,10 +170,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
 
   // ---------------------------------------------------------------- the servers
   const PASS = way.near(BAR.box[2] + 0.45, (DOORS.service?.[1] ?? 0) + 0.45) || [-9.4, 0.4], jobs = [], posts = [[BAR.box[2] + 0.55, BAR.box[1] + 1.3, PI / 2], [plan.ROOMS.veranda.box[2] + 0.55, 6.6, -PI / 2 + 0.5], [-12.6, 10.6, 0.5]].map(([x, z, y]) => [...(way.near(x, z) || [x, z]), y]);
-  const order = { noodles: 0 }; void order; servers.forEach((P, i) => { [P.x, P.z, P.yaw] = posts[i]; P.y = way.height(P.x, P.z); P.post = posts[i]; P.rest = rnd(1, 6); });
-  function stand(s) { // where a server stands to reach the plate of this chair
-    const f = [sin(s.yaw), cos(s.yaw)], r = [f[1], -f[0]]; let best = null, c = 9; for (const [a, b] of [[0.62, 0.15], [-0.62, 0.15], [0.6, -0.15], [-0.6, -0.15], [0.55, -0.45], [-0.55, -0.45], [0, -0.75], [0.95, 0.1], [-0.95, 0.1]]) { const x = s.x + r[0] * a + f[0] * b, z = s.z + r[1] * a + f[1] * b, q = hypot(a, b - 0.45) + (chairs.some(o => o !== s && hypot(o.x - x, o.z - z) < 0.42) ? 0.8 : 0); if (way.free(x, z) && q < c) { c = q; best = [x, z]; } } return best || way.near(s.x - f[0] * 0.7, s.z - f[1] * 0.7, 2.2) || [s.x - f[0] * 0.7, s.z - f[1] * 0.7];
-  }
+  servers.forEach((P, i) => { [P.x, P.z, P.yaw] = posts[i]; P.y = way.height(P.x, P.z); P.post = posts[i]; P.rest = rnd(1, 6); });
   const nod = (P, T = 1.1) => during(P, T, q => { calm(P); arms(P); P.g[G.lean] = 0.22 * sin(min(1, q / T) * PI); P.g[G.hp] = 0.30 * sin(min(1, q / T) * PI); P.grin = 1.2; P.g[G.joy] = q > 0.25 && q < T - 0.2 ? 1 : 0; });
   // the right hand goes to the plate, and then it stands there (or it is gone)
   function give(P, s, does) { const p = plateAt(s); let did = false; return during(P, 1.5, (q, k) => { calm(P); arms(P); const [a, b, c] = local(P, p[0], p[1] + 0.05, p[2]), l = hypot(a, c) || 1, far = min(l, 0.52), u = sin(clamp(q / 0.75, 0, 1) * PI / 2) * (q > 0.95 ? max(0, 1 - (q - 0.95) / 0.5) : 1); P.g[G.lean] = 0.50 * u * clamp(l / 0.6, 0.6, 1.2); P.g[G.twist] = clamp(atan2(a, c), -0.6, 0.6) * u; P.quick = 1.5; if (u > 0.05) P.hand('R', a / l * far, b + 0.03, c / l * far, 'give'); eyesAt(P, ...p); if (q > 0.78 && !did) { did = true; does(); } }); }
@@ -200,17 +196,17 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   }
 
   // ---------------------------------------------------------------- behind the bars, and the cook
-  const Z = (BAR.behind[1] + BAR.behind[3]) / 2, bars = [[(BAR.behind[0] + BAR.behind[2]) / 2 + 0.06, Z, PI / 2, FLOOR, [BAR.behind[1] + 0.6, BAR.behind[3] - 0.7]]]; if (yard?.PAVILION) { const q = yard.PAVILION, b = q.behind; bars.push([q.counter[2] + 0.46, (q.counter[1] + q.counter[3]) / 2, -PI / 2, 0, [q.counter[1] + 0.5, q.counter[3] - 0.5]]); void b; }
+  const Z = (BAR.behind[1] + BAR.behind[3]) / 2, bars = [[(BAR.behind[0] + BAR.behind[2]) / 2 + 0.06, Z, PI / 2, FLOOR, [BAR.behind[1] + 0.6, BAR.behind[3] - 0.7]]]; if (yard?.PAVILION) { const q = yard.PAVILION; bars.push([q.counter[2] + 0.46, (q.counter[1] + q.counter[3]) / 2, -PI / 2, 0, [q.counter[1] + 0.5, q.counter[3] - 0.5]]); }
   hosts.forEach((P, i) => { const b = bars[i]; if (!b) { P.on = false; return; } [P.x, P.z, P.yaw, P.y] = b; P.home = b; P.act = 'polish'; P.t = rnd(0, 5); P.T = rnd(6, 10); P.show('glass'); P.show('towel'); P.snap(); });
   function host(P, dt) {
     if (!P.home) return; calm(P); P.t += dt; const q = P.t; if (P.greet > 0) { P.greet -= dt; P.show('glass', false); wave(P, q, false); return; } if (q > P.T) { P.t = 0; P.T = rnd(5, 10); P.act = P.act === 'polish' ? some(['wipe', 'step', 'look']) : 'polish'; if (P.act === 'step') P.goal = rnd(...P.home[4]); }
     const top = (BAR.h + 0.0) / P.size; P.show('glass', P.act === 'polish'); P.g[G.hy] = 0; P.g[G.hp] = 0.3; P.grin = 0.8; P.stand.pr = null;
-    if (P.act === 'polish') { P.grasp(0.02, 1.13, 0.27, 'glass'); P.stand.pr = null; P.hand('L', 0.03 + cos(q * 6) * 0.018, 1.165 + sin(q * 6) * 0.012, 0.31, 'chin'); P.g[G.lean] = 0.05; if (sin(q * 0.8) > 0.4) { P.g[G.hy] = 0.4 * sin(q * 0.31); P.g[G.hp] = 0.04; } }
+    if (P.act === 'polish') { P.grasp(0.02, 1.10, 0.27, 'glass'); P.hand('L', -0.075 + cos(q * 6) * 0.018, 1.115 + sin(q * 6) * 0.022, 0.325, 'fold'); P.g[G.lean] = 0.05; if (sin(q * 0.8) > 0.4) { P.g[G.hy] = 0.4 * sin(q * 0.31); P.g[G.hp] = 0.04; } }
     else if (P.act === 'wipe') { P.g[G.lean] = 0.2; P.hand('R', -0.05 + sin(q * 3.4) * 0.14, top + 0.05, 0.36, 'table'); P.hand('L', -0.2, top + 0.04, 0.28, 'table'); }
     else if (P.act === 'step') { const d = P.goal - P.z; if (abs(d) > 0.05) { const y = d > 0 ? 0 : PI; P.yaw += clamp(wrap(y - P.yaw), -dt * 6, dt * 6); P.z += clamp(d, -dt * 0.8, dt * 0.8); P.walk(0.8, dt); P.moving = true; arms(P); P.g[G.hp] = 0; return; } P.act = 'look'; } else { P.hand('L', -0.2, top + 0.04, 0.26, 'table'); P.hand('R', -0.2, top + 0.04, 0.26, 'table'); P.g[G.lean] = 0.10; P.g[G.hy] = 0.6 * sin(q * 0.5); P.g[G.hp] = 0.02; }
     P.yaw += clamp(wrap(P.home[2] - P.yaw), -dt * 5, dt * 5); if (me.near === P) eyesAt(P, me.x, me.y + 1.3, me.z);
   }
-  { const c = inn?.cook || [plan.WALL_W - 1.35, (DOORS.service?.[1] ?? 0) + 0.62, PI / 2 - 0.35]; [cook.x, cook.z, cook.yaw] = c; cook.y = FLOOR; cook.t = 0; cook.show('pan'); cook.snap(); }
+  { const c = inn?.cook || [plan.WALL_W - 0.76, (DOORS.service?.[1] ?? 0) + 0.56, PI / 2 - 0.2]; [cook.x, cook.z, cook.yaw] = c; cook.y = FLOOR; cook.t = 0; cook.show('pan'); cook.snap(); }
   function cooks(P, dt) { calm(P); P.t += dt; const q = P.t; if (P.greet > 0) { P.greet -= dt; P.g[G.joy] = P.greet > 0.5 ? 1 : 0; eyesAt(P, me.x, me.y + 1.3, me.z); P.hand('L', -0.25 + sin(q * 11) * 0.05, 1.4, 0.12, 'wave'); P.hand('R', -0.10, 0.98, 0.26, 'pan'); return; } const toss = q % 4 > 2.6 ? max(0, sin((q % 4 - 2.6) / 1.4 * PI * 3)) : 0; P.hand('R', -0.10, 0.97 + toss * 0.10, 0.27 + sin(q * 5) * 0.02 - toss * 0.04, 'pan'); P.hand('L', -0.05, 1.02 + sin(q * 5) * 0.02, 0.36, 'open'); P.g[G.hp] = 0.35 - toss * 0.2; P.g[G.hy] = -0.1; P.g[G.lean] = 0.08; P.quick = 1.6; }
 
   // ---------------------------------------------------------------- what the others ask

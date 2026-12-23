@@ -216,12 +216,12 @@ def signs():
             with at(0, 0, -.12): poly('lit', fl, .10, '#8E1F3A', uv=lambda p: pic('noodle', (p[:, 0]-cx)/1.08+.5, .5-(p[:, 1]-cy)/1.30-.0))
     with at(x-2.05, 0, z-1.5): tube('yard', [(0, 0, 0), (0, .05, 0), (0, .95, 0)], [.40, .37, .35], 16, '#FFFFFF', 'wood', False); tt = np.arange(16)/16*TAU; M.add('yard', np.r_[np.stack([np.cos(tt)*.35, np.full(16, .95), np.sin(tt)*.35], 1), [[0, .95, 0]]], [[16, (i+1) % 16, i] for i in range(16)], pic('ring', np.r_[np.cos(tt)*.48+.5, .5], np.r_[np.sin(tt)*.48+.5, .5]))
     for x, z, yaw in P['SIGNS']['boards']: # GROOT TERRAS EN SPEELTUIN
-        with at(x, 0, z, yaw): box('yard', (-1.0, .12, -.05), (1.0, 1.46, .0), '#4FA63C', picts=dict(Z='board')); [box('yard', (s*.8-.03, 0, -.09), (s*.8+.03, 1.3, -.05), '#7D848A') for s in (-1, 1)]
+        with at(x, 0, z, yaw): box('yard', (-1.0, .12, -.05), (1.0, 1.46, .0), '#4FA63C', picts=dict(Z='board', z='board')); [box('yard', (s*.8-.03, 0, -.09), (s*.8+.03, 1.3, -.05), '#7D848A') for s in (-1, 1)]
     # the old sign over the beech hedge
     x = P['SIGNS']['old'][0]-1.2; z = -22.8
     with at(x, 0, z, 0):
-        [tube('yard', [(s*.45, 0, -.06), (s*.45, 3.0, -.06)], .05, 6, '#8B8F92') for s in (-1, 1)]; box('lit', (-.78, 2.72, -.16), (.78, 4.55, .10), '#D4823C', faces='XxzYy'); box('lit', (-.80, 2.70, .10), (-.66, 4.6, .13), '#DB9146'); box('lit', (.66, 2.70, .10), (.80, 4.6, .13), '#DB9146'); card('lit', (-.66, 2.72, .112), (1.32, 0, 0), (0, 1.86, 0), 'old')
-        poly('lit', [(-1.02, 4.52), (1.02, 4.52), (.80, 5.26), (-.80, 5.26)], .30, '#B9483B'); [sheet('lit', (-.72+.02*i, 4.93-.34*i, .012), (1.44, 0, 0), (0, .28, 0), None, None, None, 9) or M.sec['lit']['U'].__setitem__(-1, pic('oldtop', [.05+.5*i, .45+.5*i, .05+.5*i, .45+.5*i] if not i else [.51, .99, .51, .99], [1, 1, 0, 0])) for i in (0, 1)]
+        [tube('yard', [(s*.45, 0, -.06), (s*.45, 3.0, -.06)], .05, 6, '#8B8F92') for s in (-1, 1)]; box('lit', (-.78, 2.72, -.16), (.78, 4.55, .10), '#D4823C', faces='XxzYy'); box('lit', (-.80, 2.70, .10), (-.66, 4.6, .13), '#DB9146'); box('lit', (.66, 2.70, .10), (.80, 4.6, .13), '#DB9146'); card('lit', (-.66, 2.72, .112), (1.32, 0, 0), (0, 1.86, 0), 'old'); card('lit', (.66, 2.72, -.165), (-1.32, 0, 0), (0, 1.80, 0), 'old') # both sides: you come over the bridge behind it
+        poly('lit', [(-1.02, 4.52), (1.02, 4.52), (.80, 5.26), (-.80, 5.26)], .30, '#B9483B'); [sheet('lit', (q*(-.72+.02*i), 4.93-.34*i, .012 if q > 0 else -.312), (q*1.44, 0, 0), (0, .28, 0), None, None, None, 9) or M.sec['lit']['U'].__setitem__(-1, pic('oldtop', [.05+.5*i, .45+.5*i, .05+.5*i, .45+.5*i] if not i else [.51, .99, .51, .99], [1, 1, 0, 0])) for q in (1, -1) for i in (0, 1)]
     T_ = P['CHARGER']
     with at(T_[0], 0, T_[1], 1.5708): box('yard', (-.13, 0, -.09), (.13, 1.36, .09), '#E9ECEC'); box('yard', (-.10, .98, .09), (.10, 1.26, .10), '#2E343B', faces='XxZYy'); box('lit', (-.13, 1.36, -.09), (.13, 1.40, .09), '#57D08A'); tube('yard', [(.15, .9, .0), (.24, .7, .05), (.24, .3, .06), (.17, .14, .05), (.14, .5, .06)], .016, 5, '#24272C')
 
@@ -290,7 +290,7 @@ def car(x, z, yaw, col, kind):
         for q in (-h+.84, h-.86): # wheels in dark arches
             for s in (-1, 1):
                 with at(s*(W-.095), .335, q, s*1.5708): t = np.arange(16)/16*TAU; o = np.stack([np.cos(t)*.335, np.sin(t)*.335], 1); M.add('shiny', np.r_[np.c_[o, np.full(16, .115)], [[0, 0, .085]]], [[16, i, (i+1) % 16] for i in range(16)], pic('wheel', np.r_[o[:, 0]/.68+.5, .5], np.r_[.5-o[:, 1]/.68, .5])); M.add('shiny', np.r_[np.c_[o, np.full(16, .115)], np.c_[o, np.full(16, -.12)]], [u for i in range(16) for u in ([i, 16+i, 16+(i+1) % 16], [i, 16+(i+1) % 16, (i+1) % 16])], None, rgb('#232428')); ar = np.linspace(-.16, math.pi+.16, 11); A = np.c_[np.cos(ar), np.sin(ar)]; M.add('shiny', np.r_[np.c_[A*.30, np.full(11, .1005)], np.c_[A*.425, np.full(11, .1005)]], [u for i in range(10) for u in ([i, 11+i, 12+i], [i, 12+i, i+1])], None, clad*.6)
-        for s in (-1, 1): box('shiny', (s*W*.95, bl-.02, f0-.50), (s*(W*.96+.19), bl+.13, f0-.38), col); box('shiny', (s*(W*.96+.02), bl+.0, f0-.505), (s*(W*.96+.17), bl+.11, f0-.50), '#7F949E', faces='z')
+        for s in (-1, 1): box('shiny', (s*W*.78, bl+.0, f0-.46), (s*W*.97, bl+.04, f0-.40), '#1B1D20'); box('shiny', (s*W*.95, bl-.02, f0-.50), (s*(W*.96+.19), bl+.13, f0-.38), col); box('shiny', (s*(W*.96+.02), bl+.0, f0-.505), (s*(W*.96+.17), bl+.11, f0-.50), '#7F949E', faces='z')
 
 # ------------------------------------------------------------------ the ground, hedges, tree, pole
 LINE = '#F4F4EF'
