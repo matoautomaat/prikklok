@@ -11,7 +11,7 @@ import { UNMET, MET, CAUGHT, FILTERS, stateOf, grownOf, countOf, through, noOf, 
 const LAMP = { [MET]: 'lamp0', [CAUGHT]: 'lamp1' }, SIGN = { all: 'paw', unmet: 'ask', met: 'lamp0', caught: 'lamp1' };
 
 export function createDex({ store, save, t, icon, faces, hooks, audio, again = () => {} }) {
-  const S = () => store.state, zh = t.lang === 'zh', nap = ms => new Promise(r => setTimeout(r, ms)); let view = 'grid', filter = 'all', kind = null, form = null, part = 'mon', turn = '', top = 0, news = null, fresh = new Set(), glow = new Set(), full = false, line = '', giants = [], rules = null, finds = null, asked = false, alive = 0, roll = null;
+  const S = () => store.state, zh = t.lang === 'zh', nap = ms => new Promise(r => setTimeout(r, ms)); let view = 'grid', filter = 'all', kind = null, form = null, part = 'mon', turn = '', top = 0, news = null, fresh = new Set(), glow = new Set(), full = false, line = '', giants = [], rules = null, finds = null, asked = false, alive = 0, roll = null, moved = true;
   const all = () => [...SPECIES, ...giants], G = id => giants.find(g => g.id === id), stateBy = id => G(id)?.state ?? stateOf(S(), id), nameBy = id => t.of(G(id)?.name || BY_ID[id].stages[0].name), dot = f => `<i class="sky-dot-f" style="--c:${FAMILIES[f].color}"></i>`;
   const been = a => (a === 'moon' && !save.areas.includes(a) ? t('hidden') : t.has('area.' + a) ? t('area.' + a) : t('hidden')), chip = (ic, x, now) => `<span class="${now ? 'is-now' : ''}">${icon(ic)}${esc(x)}</span>`;
   function ask() { // two parts that may be there: the giants (their rules hang in BY_ID) and the things to collect
@@ -66,13 +66,13 @@ export function createDex({ store, save, t, icon, faces, hooks, audio, again = (
       const n = countOf(s), it = turn; turn = ''; if (part === 'finds' && finds) return `${pages()}<div class="dx-in">${finds.html()}</div>`; if (view === 'page') return `<div class="dx-in ${it}">${page()}</div>`;
       return `${finds ? pages() : `<div class="dx-head"><h1>${esc(t('dex'))}</h1><span>${esc(t('dex.seen', { a: n.seen, b: n.all }))}</span></div>`}<div class="dx-in ${it}">${grid()}</div>`;
     },
-    after(sheet) { roll = sheet.querySelector('.sky-roll'); if (!roll) return; if (view === 'grid' && part === 'mon') { if (top) { roll.scrollTop = top; } roll.addEventListener('scroll', () => { top = roll.scrollTop; wake(); }, { passive: true }); } wake(); },
+    after(sheet) { roll = sheet.querySelector('.sky-roll'); if (!roll) return; if (moved) { roll.scrollTop = view === 'grid' ? top : 0; moved = false; } if (view === 'grid' && part === 'mon') { roll.addEventListener('scroll', () => { top = roll.scrollTop; wake(); }, { passive: true }); } wake(); },
     tap(d, e) { // -> true: draw again
-      const v = d.v; if (d.dex === 'kind') { kind = v; form = null; view = 'page'; turn = 'is-turn'; audio.play?.('fold'); } else if (d.dex === 'back') { view = 'grid'; turn = 'is-turn is-l'; audio.play?.('fold'); } else if (d.dex === 'step') { kind = nextOf(kind, +v, list()) || kind; form = null; turn = +v < 0 ? 'is-turn is-l' : 'is-turn'; audio.play?.('fold'); }
+      const v = d.v; if (d.dex && d.dex !== 'form') moved = true; if (d.dex === 'kind') { kind = v; form = null; view = 'page'; turn = 'is-turn'; audio.play?.('fold'); } else if (d.dex === 'back') { view = 'grid'; turn = 'is-turn is-l'; audio.play?.('fold'); } else if (d.dex === 'step') { kind = nextOf(kind, +v, list()) || kind; form = null; turn = +v < 0 ? 'is-turn is-l' : 'is-turn'; audio.play?.('fold'); }
       else if (d.dex === 'filter') { filter = v; top = 0; audio.play?.('tap'); } else if (d.dex === 'form') { form = +v; audio.play?.('tap'); } else if (d.dex === 'part') { part = v; view = 'grid'; audio.play?.('fold'); } else return !!finds?.tap?.(e); return true;
     },
     shown() { const id = kind; if (!id) return null; const g = G(id), state = stateBy(id), old = !g && grownOf(S(), id); return { id, stage: g ? 1 : view === 'page' && form != null ? form : old ? 1 : 0, dark: state === UNMET, key: `${id}.${state === UNMET ? '?' : view === 'page' && form != null ? form : old}` }; },
-    open(id) { view = 'grid'; part = 'mon'; news = null; line = ''; top = 0; fresh.clear(); glow.clear(); full = false; if (id && (BY_ID[id] || G(id))) { kind = id; view = 'page'; filter = 'all'; } }, leave() { alive++; },
+    open(id) { view = 'grid'; part = 'mon'; news = null; line = ''; top = 0; moved = true; fresh.clear(); glow.clear(); full = false; if (id && (BY_ID[id] || G(id))) { kind = id; view = 'page'; filter = 'all'; } }, leave() { alive++; },
     get view() { return view; }, get filter() { return filter; }, get kind() { return kind; }, get giants() { return giants; }, get fresh() { return [...fresh]; }, set rules(g) { rules = g; },
   };
   function pages() { return `<div class="dx-two" role="tablist">${[['mon', 'dex.mon'], ['finds', 'dex.finds']].map(([k, w]) => `<button type="button" role="tab" data-dex="part" data-v="${k}" aria-selected="${part === k}">${esc(t(w))}</button>`).join('')}</div>`; }

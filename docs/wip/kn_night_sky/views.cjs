@@ -2,7 +2,7 @@
 const { chromium } = require('playwright'), path = require('path');
 const AT = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'places.json')));
 (async () => {
-  const [, , pre, jobs] = process.argv, list = JSON.parse(jobs), port = process.env.PORT || 8171, t0 = Date.now(), first = AT[list[0].place];
+  const [, , pre, jobs] = process.argv, list = JSON.parse(jobs), port = process.env.PORT || 42041, t0 = Date.now(), first = AT[list[0].place];
   const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
   const c = await b.newContext({ viewport: { width: +(process.env.W || 390), height: +(process.env.H || 844) }, deviceScaleFactor: +(process.env.DPR || 1), hasTouch: true, isMobile: true }), p = await c.newPage(), seen = new Set(); let n = 0;
   p.on('console', m => { const s = m.type() + ' ' + m.text().slice(0, 1500); if (/GPU stall|ReadPixels/.test(s) || seen.has(s) || n++ > 10) return; seen.add(s); if (m.type() !== 'log') console.log('[page]', s); }); p.on('pageerror', e => console.log('[error]', (e.stack || e.message).slice(0, 700)));

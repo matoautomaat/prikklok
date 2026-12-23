@@ -6,10 +6,10 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 from facepaint import Face, S, NAMES
 from own import line_at
 HS_,PIV=.97,np.array([0,1.240,-.004])                                                              # her head: the shared one, a little smaller
-P_=dict(wide=.955,jaw=.90,point=.70,long=.004,chin=.0030,cheek=.0030,nose=.86,nosew=.92,nosey=.0,brow=.0004,eye=(.0400,1.3490),my=1.2640,neck=.037,ears=.92)
+P_=dict(wide=.955,jaw=.97,point=.60,long=.004,chin=.0030,cheek=.0045,nose=.86,nosew=.92,nosey=.0,brow=.0004,eye=(.0400,1.3490),my=1.2640,neck=.037,ears=.92)
 CELL=(-.110,1.208,.220,.258); fy=lambda y: PIV[1]+(y-PIV[1])*HS_
-EX,EY=P_['eye'][0]*HS_,fy(P_['eye'][1]); EW,EH=.0232,.0124; MY=fy(P_['my'])
-SKIN=(250,200,162); HAIR=(40,28,26)
+EX,EY=P_['eye'][0]*HS_,fy(P_['eye'][1]); EW,EH=.0242,.0142; MY=fy(P_['my'])
+SKIN=(250,200,162); HAIR=(52,32,27)
 C=dict(ring=(36,19,16),iris=[(46,24,18),(92,52,34),(142,86,52),(196,132,82)],lash=(30,20,21),crease=(166,98,74),brow=(48,32,28),lip=(196,22,34),dark=(122,10,22),line=(150,76,56),shade=(232,164,124),deep=(206,130,96),blush=(246,146,122))
 K=S/CELL[2]; KY=S/CELL[3]
 class X(Face):
@@ -51,9 +51,9 @@ class X(Face):
         H=EH*KY; a=np.linspace(.5,5.2*np.pi,90); r=np.linspace(.04,1,90)*H*1.15; x,y=s.e(g,0,0); s.stroke([(x+g*q*np.cos(t)*1.05,y+q*np.sin(t)) for q,t in zip(r[::4],a[::4])],[H*.10,H*.18,H*.20,H*.10],s.c['lash'])
     def brow(s,g,dy=0.,tilt=0.,bend=0.):
         """a soft beginning, a clear arch, a fine end"""
-        b0=EY+.0262; f=lambda t: tilt*(t-.5)*2+bend*(1-(2*t-1)**2)+dy; top=[(.0155,.0006),(.0280,.0052),(.0410,.0092),(.0530,.0098),(.0670,.0030)]; bot=[(.0670,.0030),(.0530,.0058),(.0405,.0046),(.0275,.0002),(.0150,-.0040)]; t=lambda x: (x-.015)/.052; L=lambda q: line_at(np.array([(*s.p(g*x,b0+y+f(t(x))),0) for x,y in q]),np.linspace(0,1,40))[:,:2]
+        b0=EY+.0256; f=lambda t: tilt*(t-.5)*2+bend*(1-(2*t-1)**2)+dy; top=[(.0165,.0040),(.0280,.0070),(.0410,.0094),(.0530,.0088),(.0665,.0010)]; bot=[(.0665,.0010),(.0530,.0052),(.0405,.0052),(.0275,.0026),(.0160,.0002)]; t=lambda x: (x-.015)/.052; L=lambda q: line_at(np.array([(*s.p(g*x,b0+y+f(t(x))),0) for x,y in q]),np.linspace(0,1,40))[:,:2]
         s.poly(np.r_[L(top),L(bot)],s.c['brow'],blur=2.5)
-        for x,y,dx,d2 in ((.0162,-.0024,-.0008,.0040),(.0190,-.0006,-.0002,.0042),(.0236,.0016,.0012,.0040)): s.line([(g*x,b0+y+f(t(x))),(g*(x+dx),b0+y+d2+f(t(x)))],(.0014,.0003),s.c['brow'],blur=1)
+        for x,y,dx,d2 in ((.0172,.0012,-.0004,.0040),(.0198,.0022,.0002,.0040),(.0240,.0034,.0010,.0040)): s.line([(g*x,b0+y+f(t(x))),(g*(x+dx),b0+y+d2+f(t(x)))],(.0014,.0003),s.c['brow'],blur=1)
     def mouth(s,kind):
         c=s.c; q=lambda *p: [s.p(a,MY+b) for a,b in p]; L=lambda *p: line_at(np.array([(*z,0) for z in q(*p)]),np.linspace(0,1,44))[:,:2]
         def lips(top,mid1,mid2,bot,teeth=0.):

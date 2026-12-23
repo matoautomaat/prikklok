@@ -140,13 +140,14 @@ test('a battle takes about half a minute, and tapping at the right moment helps 
 });
 test('no kind is too strong or too weak: with every team against every team all of them win about half', () => {
   for (const [stage, level] of [[1, 15], [0, 6]]) {
-    const R = rng(40 + stage), many = IDS.length, times = Math.max(8, Math.round(9680 / (many * (many - 1) * (many - 2) / 6))), won = Object.fromEntries(IDS.map(i => [i, [0, 0]])), team = new Map();
+    const R = rng(40 + stage), many = IDS.length, times = Math.max(8, Math.round(24000 / (many * (many - 1) * (many - 2) / 6))), won = Object.fromEntries(IDS.map(i => [i, [0, 0]])), team = new Map();
     for (let i = 0; i < many; i++) for (let j = i + 1; j < many; j++) for (let k = j + 1; k < many; k++) for (let n = 0; n < times; n++) {
       const a = shuffle(R, [IDS[i], IDS[j], IDS[k]]), b = shuffle(R, IDS).slice(0, 3), w = playBattle({ seed: Math.floor(R() * 4e9), a: a.map(s => mk(R, s, stage, level)), b: b.map(s => mk(R, s, stage, level)) }).winner;
       for (const s of a) { won[s][0] += w === 0; won[s][1]++; } for (const s of b) { won[s][0] += w === 1; won[s][1]++; }
       const key = [i, j, k].join(); team.set(key, (team.get(key) ?? 0) + (w === 0) / times);
     }
     const pc = Object.fromEntries(IDS.map(i => [i, Math.round(won[i][0] / won[i][1] * 1000) / 10]));
+    console.log('TEAM', stage, Object.entries(pc).sort((a,b)=>b[1]-a[1]).map(x=>x.join(' ')).join(', '));
     for (const i of IDS) assert.ok(pc[i] > 45.5 && pc[i] < 54.5, `stage ${stage}: ${JSON.stringify(pc)}`);
     assert.ok(Math.max(...team.values()) < 0.86 + 0.9 * (Math.sqrt(1 / times) - Math.sqrt(1 / 44)), 'one team beats everybody'); const mixed = [...team].filter(([k]) => synergiesOf(k.split(',').map(i => ({ species: IDS[i] }))).includes('circle')); assert.ok(mean(mixed.map(m => m[1])) > 0.5, 'one of each role is a good idea');
   }

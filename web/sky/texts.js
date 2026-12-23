@@ -80,6 +80,16 @@ const S = {
   'say.rested': ['Iedereen is weer fit', '大家都恢复了'],
   'say.tired': ['Je team is moe. In het kamp rusten ze uit.', '队伍都累了，回营地休息一下吧'],
 
+  // what you find once (echo/finds.js)
+  'find.cat': ['Gelukskatje {n} / {of}', '招财猫 {n} / {of}'],
+  'find.wear': ['Aandoen', '穿上'],
+  'find.joins': ['{name} speelt nu mee', '{name}加入了'],
+  'find.talk': ['Praten', '说话'],
+  'find.tea': ['De thee is nog warm. Ze komt als de zon zakt.', '茶还是热的。太阳落山时她会来。'],
+  'find.asami.no': ['Asami: "Wat fijn, bezoek! Kom terug met een vriend van niveau {n}, dan reis ik mee."', '朝美："有客人来，真好！带一位{n}级的伙伴来，我就跟你走。"'],
+  'find.asami.again': ['Asami: "Geen haast. Je sterkste vriend is niveau {best}, bij {n} ga ik mee."', '朝美："不着急。你最强的伙伴是{best}级，到{n}级我就去。"'],
+  'find.asami.yes': ['Asami: "Wat een sterke vriend heb jij! Ik ga met je mee."', '朝美："你的伙伴真厉害！我跟你一起走。"'],
+
   // the turn-based fight (echo/duel_ui.js); names of moves, styles and lanterns stand with their rules
   'duel.lv': ['niv. {n}', '{n}级'],
   'duel.strong': ['sterk', '克制'],

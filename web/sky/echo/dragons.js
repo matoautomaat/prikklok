@@ -28,18 +28,19 @@ const isles = ROUND.map(([x, y, z, wide, , , pw, ph]) => ({ x, z, y, w: wide, h:
 const high = q => q.y > 28 && q.y + q.h / 2 > 50, round2 = isles.filter(q => q.r < 300 && q.w >= 40 && high(q)), round1 = isles.filter(q => q.r > 350 && q.r < 530 && high(q)); // the ones that stand out above the clouds
 const wet = ms => { const w = skyAt(ms).weather; return w === 'rain' || w === 'storm'; };
 
+const begins = (lane, n) => { const L = LANES[lane]; return L.from + n * L.every + rng(hash('dragon', lane, n))() * L.late; };
 function make(lane, n, C, giant) {
   const L = LANES[lane], R = rng(hash('dragon', lane, n)), t0 = L.from + n * L.every + R() * L.late, near = wet(t0 * 1000), dir = R() < 0.5 ? 1 : -1, a = { lane, n, t0, last: L.last, near, dir, key: lane + n, seed: R() * 100, bodies: [] };
   if (lane === 'wave') { const long = 78 + R() * 30; Object.assign(a, { r: near ? 176 : 320, a0: R() * TAU, v: 9.6, beat: 44 + R() * 8, y: near ? 14 : 24, f: R() * TAU }); a.bodies.push({ kind: (n + 1) % 4, long, i: 0 }); }
   if (lane === 'round') { const l = near ? round2 : R() < 0.5 ? round2 : round1, m = l[floor(R() * l.length)], long = 58 + R() * 16; Object.assign(a, { m, rho: m.w * 0.55 + 13, v: 8.4, top: m.y + m.h * 0.5 + 7, f: R() * TAU }); a.bodies.push({ kind: (n * 3 + 2) % 4, long, i: 0 }); }
   if (lane === 'pair') { const k = floor(R() * 2); Object.assign(a, { r: near ? 178 : 318, a0: R() * TAU, y: near ? 40 : 54, f: R() * TAU, rho: near ? 24 : 29 }); a.bodies.push({ kind: k ? INK : JADE, long: 50, i: 0 }, { kind: k ? CLOUD : GOLD, long: 46, i: 1 }); a.pearl = true; }
-  if (lane === 'pass') { a.bodies.push({ kind: [GOLD, JADE, CLOUD, INK][((n % 4) + 4) % 4], long: 104 + R() * 14, i: 0 }); a.v = 17.5; way(a, R, C, giant); }
+  if (lane === 'pass') { a.bodies.push({ kind: [GOLD, JADE, CLOUD, INK][((n % 4) + 4) % 4], long: 104 + R() * 14, i: 0 }); a.v = 17.5; a.seek = seek(a, R, C, giant); }
   return a;
 }
 // the way of a great one: from under the clouds, low over the middle of the world, and away again. Of a number of ways the first that touches nothing
 const cube = (P, u, o) => { const n = P.length - 3, k = clamp(u, 0, 0.999999) * n, i = floor(k), t = k - i, a = (1 - t) ** 3 / 6, b = (3 * t ** 3 - 6 * t * t + 4) / 6, c = (-3 * t ** 3 + 3 * t * t + 3 * t + 1) / 6, d = t ** 3 / 6; for (let j = 0; j < 3; j++) o[j] = P[i][j] * a + P[i + 1][j] * b + P[i + 2][j] * c + P[i + 3][j] * d; return o; };
 const LOW = 31; // so high over the meadow it goes, m
-function way(a, R, C, giant) {
+function* seek(a, R, C, giant) { // one way at a time, so that no picture has to wait for it
   let best = null, good = -1e9; const o = [0, 0, 0], g = { x: 0, y: 0, z: 0 };
   for (let k = 0; k < 40 && good < 0; k++) {
     const h = R() * TAU, out = h + (R() - 0.5) * 1.5, cx = (R() - 0.5) * 34 + 4, cz = (R() - 0.5) * 34 - 2, X = sin(h), Z = -cos(h), X2 = sin(out), Z2 = -cos(out), sway = (R() < 0.5 ? 1 : -1) * 22;
@@ -50,16 +51,20 @@ function way(a, R, C, giant) {
       if (C && hypot(px, pz) < 150) for (const [ex, ez] of [[0, 0], [9, 0], [-9, 0], [0, 9], [0, -9]]) for (const s of C.near(px + ex, pz + ez)) if (!s.giant) room = min(room, py - (s.kind === 'land' ? s.top(px + ex, pz + ez) : s.cy ?? s.y) - 19);
       if (giant) { giant.at(a.t0 + all / a.v, g); room = min(room, max(hypot(px - g.x, pz - g.z) - 34, py - g.y - 24)); } }
     if (room > good) { good = room; best = { P, T, all }; }
+    yield;
   }
-  a.way = best; a.room = good; a.last = best.all / a.v + a.bodies[0].long / a.v; return a;
+  a.way = best; a.room = good; a.last = best.all / a.v + a.bodies[0].long / a.v;
 }
 
 export function planner(C = null, giant = null) { // it remembers the last few, so asking costs nothing
-  const had = new Map(); return (lane, n) => { const k = lane + n; let a = had.get(k); if (!a) { if (had.size > 40) had.clear(); had.set(k, a = make(lane, n, C, giant)); } return a; };
+  const had = new Map(), get = (lane, n) => { const k = lane + n; let a = had.get(k); if (!a) { if (had.size > 40) had.clear(); had.set(k, a = make(lane, n, C, giant)); } return a; };
+  const plan = (lane, n) => { const a = get(lane, n); while (a.seek) if (a.seek.next().done) a.seek = null; return a; };
+  plan.early = T => { const L = LANES.pass, a = get('pass', floor((T + 100 - L.from) / L.every)); if (a.seek && a.seek.next().done) a.seek = null; }; // a little work in every picture, long before it comes
+  return plan;
 }
 export function acts(ms, plan = planner(), out = []) {
   const T = ms / 1000; out.length = 0;
-  for (const k in LANES) { const L = LANES[k], n = floor((T - L.from) / L.every); for (let i = n - 1; i <= n; i++) { const a = plan(k, i); if (T >= a.t0 && T < a.t0 + a.last) out.push(a); } }
+  for (const k in LANES) { const L = LANES[k], n = floor((T - L.from) / L.every); for (let i = n - 1; i <= n; i++) { if (T < begins(k, i)) continue; const a = plan(k, i); if (T >= a.t0 && T < a.t0 + a.last) out.push(a); } }
   return out;
 }
 // where the head of body b is, t seconds after its act began (also before that and after: the tail is still on its way)
@@ -198,7 +203,7 @@ export async function createDragons(o) {
   }
   function update(dt, cam = w.camera) {
     const real = clock(); if (abs(real - T) > 3) T = real; else T += dt + clamp(real - T - dt, -dt * 0.2, dt * 0.2); // the clock of the server, without its little jumps
-    const now = T + api.ahead, hush = !!quiet(), shot = !!photo(), e = cam.position, night = U.night.value; acts(now * 1000, plan, found); cam.updateMatrixWorld(); frame.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); cam.getWorldDirection(look_); B.u.dot_.value = 2 * Math.tan(cam.fov * PI / 360) / (w.renderer.domElement.height || 1688);
+    const now = T + api.ahead, hush = !!quiet(), shot = !!photo(), e = cam.position, night = U.night.value; plan.early(now); acts(now * 1000, plan, found); cam.updateMatrixWorld(); frame.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); cam.getWorldDirection(look_); B.u.dot_.value = 2 * Math.tan(cam.fov * PI / 360) / (w.renderer.domElement.height || 1688);
     list.length = 0; F.clear(); let great = null, best = null, near = 0.988;
     for (const a of found) for (const body of a.bodies) {
       const key = a.key + body.i, t = now - a.t0; let b = pool.get(key); if (!b) pool.set(key, b = { key, act: a, body, P: new Float32Array(NP * 3), F: new THREE.Vector3(), H: new THREE.Vector3(0, 0, 1), show: a.lane === 'pass' && hush ? 0 : 1, eye: 0, look: 0, sang: false }); b.seen = now; lay(b, t); list.push(b);

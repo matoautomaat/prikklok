@@ -22,4 +22,4 @@ def ears(lo=False):
         v=fit(V)*A(g,1,1); f=F if g>0 else F[:,::-1]; z=(v[:,2]-v[:,2].min())/np.ptp(v[:,2]); y=(v[:,1].max()-v[:,1])/np.ptp(v[:,1]); o.append(dict(k='ear',V=v,F=i4(f),U=put('ear',z,y),W={'head':np.ones(len(v))}))
     return o
 def hoops():
-    V=HS.ear(P_)[0]; v=fit(V); c=v[v[:,1].argmin()]; return [torus((g*(abs(c[0])+.0045),c[1]-.0160,c[2]+.003),(g*.80,0,.60),(0,1,0),.0165,.0017,18,4,'head') for g in (1,-1)]
+    V=HS.ear(P_)[0]; v=fit(V); c=v[v[:,1].argmin()]; return [torus((g*(abs(c[0])+.0075),c[1]-.0190,c[2]+.007),(g*.55,0,.83),(0,1,0),.0200,.0019,18,4,'head') for g in (1,-1)]

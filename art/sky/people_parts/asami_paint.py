@@ -26,15 +26,15 @@ def top(U,V,C,low):
     for g in (-1,1): c=mix(c,low*.8,band(np.abs(a)-1.62,.010)*.5)
     n=neck_y(np.clip(a,-np.pi,np.pi)); c=mix(c,low*.85,band(y-n+.0050,.0009)*.75); c=mix(c,hi,band(y-n+.0022,.0014)*.35); c=mix(c,low,band(a-np.pi,.012)*.6+band(a+np.pi,.012)*.6); return mix(c,low,band(y-WAIST,.004)*.45)
 def lock(U,V,k):
-    H=HAIR; base,glow=(H['base'],H['glow']) if k<2 else (H['base']*.82,H['mid']); x=2*U-1; c=np.broadcast_to(base,(*U.shape,3)).copy(); q=x+.10*np.sin(V*9+k*2); c=mix(c,H['mid'],.55*(1-x*x)*ss(.10,.6,V)); c=mix(c,H['dark'],ss(.55,1.0,np.abs(x))*.70); c=mix(c,H['dark'],ss(.12,0,V)*.55); c=mix(c,(132,82,58),ss(.62,1,V)*.42*(1-np.abs(x)))
-    for p,e,at,z,g in ((-.34,.12,.20,.10,1.),(.10,.17,.17,.12,.9),(.48,.09,.24,.08,.7),(-.10,.14,.52,.09,.75),(.34,.10,.57,.08,.6),(-.40,.08,.80,.07,.55),(.12,.10,.84,.07,.5)): c=mix(c,glow,ss(1.8*e,.5*e,np.abs(q-p*(1-.25*V)))*band(V-at-.02*k,z)*g*.62)
-    for p,e,a,b,g in ((-.52,.030,.05,.95,.7),(-.16,.022,.18,.84,.5),(.30,.036,.03,.97,.75),(.60,.022,.25,.9,.5)): c=mix(c,H['dark'],ss(1.7*e,.7*e,np.abs(q-p*(1-.3*V)))*ss(a,a+.12,V)*ss(b,b-.18,V)*g*.75)
+    """one lock: dark sides, a broad warm shine on every wave, a few fine lines"""
+    H=HAIR; x=2*U-1; base=H['base'] if k<2 else H['base']*.86; c=np.broadcast_to(base,(*U.shape,3)).copy(); q=x+.12*np.sin(V*9+k*2); c=mix(c,H['mid'],.55*(1-x*x)*ss(.08,.5,V)); c=mix(c,H['dark'],ss(.50,1.0,np.abs(x))*.58); c=mix(c,H['dark'],ss(.10,0,V)*.45); c=mix(c,(136,84,58),ss(.60,1,V)*.40*(1-np.abs(x)))
+    for at,z,g in ((.20,.10,.62),(.52,.075,.46),(.82,.07,.40)): c=mix(c,H['glow'],np.exp(-((q+.18)/.42)**2)*band(V-at-.03*k-.03*np.sin(q*7),z)*g*(1 if k<2 else .6))
+    for p,e,a,b,g in ((-.46,.024,.05,.95,.42),(-.12,.016,.18,.84,.28),(.30,.028,.03,.97,.45),(.62,.018,.25,.9,.30)): c=mix(c,H['dark'],ss(1.7*e,.7*e,np.abs(q-p*(1-.3*V)))*ss(a,a+.14,V)*ss(b,b-.20,V)*g)
     return c
 def shell(U,V):
-    H=HAIR; c=np.broadcast_to(H['base'],(*U.shape,3)).copy(); r=np.random.default_rng(4); w=.012*np.sin(V*15+U*9); c=mix(c,H['mid'],.30+0*U)
-    for i in range(26): p=(i+.5+r.uniform(-.3,.3))/26; e=r.uniform(.003,.007); a,b=r.uniform(0,.2),r.uniform(.75,1.05); c=mix(c,H['dark'],ss(1.8*e,.5*e,np.abs(U+w-p))*ss(a,a+.1,V)*ss(b,b-.15,V)*r.uniform(.4,.8))
-    for at,z,g in ((.17,.055,.60),(.52,.06,.36),(.80,.05,.26)):
-        for i in range(22): p=(i+r.uniform(.2,.8))/22; e=r.uniform(.006,.016); c=mix(c,H['glow'],ss(1.7*e,.4*e,np.abs(U+w-p))*band(V-at-r.uniform(-.03,.03),z*r.uniform(.6,1.2))*g*r.uniform(.4,1))
+    H=HAIR; r=np.random.default_rng(4); w=.012*np.sin(V*15+U*9); c=np.broadcast_to(mix(H['base'],H['mid'],A(.25))[0] if False else H['base']*.75+H['mid']*.25,(*U.shape,3)).copy()
+    for i in range(20): p=(i+.5+r.uniform(-.3,.3))/20; e=r.uniform(.004,.008); a,b=r.uniform(0,.2),r.uniform(.75,1.05); c=mix(c,H['dark'],ss(1.8*e,.2*e,np.abs(U+w-p))*ss(a,a+.1,V)*ss(b,b-.15,V)*r.uniform(.3,.6))
+    for at,z,g in ((.17,.06,.50),(.52,.06,.36),(.80,.055,.30)): c=mix(c,H['glow'],band(V-at-.012*np.sin(U*60)-.01*np.sin(U*23+1),z)*g*(.55+.45*np.sin(U*88+3*np.sin(U*19))))
     return mix(c,H['dark'],ss(.05,0,V)*.75)
 def skin_face(P,front):
     """neck, breast and shoulders by their place"""
@@ -65,7 +65,7 @@ def compose(R,pal=0,far=False):
         a=(V-.5)*2*np.pi; z=U*.208-.066; c=np.broadcast_to(sho,(*U.shape,3)).copy(); c=mix(c,sho+(A(255,240,235)-sho)*.45,band(np.abs(a)-.9,.35)*band(z-.115,.018)*.8); c=mix(c,sho+(A(255,240,235)-sho)*.30,band(np.abs(a)-1.35,.18)*band(z+.02,.05)*.6); w=1.18*ss(-.062,-.034,z)*ss(.090,.045,z); k=ss(.06,-.02,np.abs(a)-w)*(w>.08); c=mix(c,sho*.6,band(np.abs(a)-w-.05,.05)*(w>.05)*.8); s=mix(np.broadcast_to(SK,(*U.shape,3)).copy(),A(226,152,116),ss(.03,.07,z)*.35+band(np.abs(a)-w,.16)*.4); return mix(c,s,k),1-.4*k-.12*(1-k)
     lay('shoe',shoe); lay('sole',one(sho*.7)); lay('lining',lambda U,V: mix(np.broadcast_to(low,(*U.shape,3)).copy(),low*.55,ss(.1,.9,V))); lay('gold',one((222,166,70)),.8)
     lay('strap',lambda U,V: mix(mix(np.broadcast_to(C,(*U.shape,3)).copy(),low*.85,band(np.abs(V-.5)-.36,.03)*.75),low,band(U-.5,.10)*0+ss(.12,0,U)*.3+ss(.88,1,U)*.3))
-    lay('ear',lambda U,V: mix(np.broadcast_to(SK,(*U.shape,3)).copy(),A(206,118,86),band(np.hypot((U-.55)/.8,(V-.42)),.24)*.62),.6); lay('shell',shell); lay('lock0',lambda U,V: lock(U,V,0)); lay('dark',one(HAIR['dark']*.9))
+    lay('ear',lambda U,V: mix(np.broadcast_to(SK,(*U.shape,3)).copy(),A(206,118,86),band(np.hypot((U-.55)/.8,(V-.42)),.24)*.62),.6); lay('shell',shell); lay('lock0',lambda U,V: lock(U,V,0)); lay('dark',one(HAIR['dark']*1.35))
     if far: im=np.asarray(Image.open('face_asami.png').convert('RGB').crop((0,0,512,512))).astype('f8'); s,U,V=area('face',R); o[s]=np.concatenate([im[(V*511).astype(int),(U*511).astype(int)],np.full((*U.shape,1),.6)],-1)
     else: lay('lock1',lambda U,V: lock(U,V,1)); lay('lock2',lambda U,V: lock(U,V,2))
     return Image.fromarray(np.clip(o*A(1,1,1,255)+.5,0,255).astype('u1'))

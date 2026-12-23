@@ -1,0 +1,6 @@
+// node st.cjs '[{"n":"a","lane":"wave","t":60,...}]' : pictures on the stage (server 8472 on /)
+const { chromium } = require('playwright'), path = require('path');
+(async () => { const list = JSON.parse(process.argv[2]), t0 = Date.now(), b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await (await b.newContext({ viewport: { width: +(process.env.W || 600), height: +(process.env.H || 400) } })).newPage(); let n = 0;
+  p.on('console', m => { const s = m.type() + ' ' + m.text().slice(0, 900); if (!/GPU stall|ReadPixels|parallel_shader/.test(s) && n++ < 12) console.log('[page]', s); }); p.on('pageerror', e => console.log('[error]', (e.stack || e.message).slice(0, 700)));
+  await p.goto(`http://127.0.0.1:8472${__dirname}/stage.html?tier=${process.env.TIER || 'medium'}&dpr=${process.env.DPR || 1}`); await p.waitForFunction(() => window.ok, null, { timeout: 60000 });
+  for (const s of list) { console.log(s.n, await p.evaluate(s => window.shot(s), s).catch(e => e.message.slice(0, 500))); await p.screenshot({ path: path.join(__dirname, 'shots', s.n + '.png') }); } console.log('all', Date.now() - t0); await b.close(); })().catch(e => { console.log('FAIL', e.message.slice(0, 500)); process.exit(1); });

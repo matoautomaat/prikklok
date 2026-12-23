@@ -20,7 +20,7 @@ const to = (x, z, a, b) => atan2(a - x, b - z); // the turn that looks from x, z
 export const PLACES = {
   bench: { kind: 'bench', x: 8.6, z: 12.4, yaw: -PI / 2 - 0.25, high: 0.44, seats: [-0.72, -0.10], mine: 0.66 },
   wall: { kind: 'wall', x: 8.6, z: -23.6, yaw: -PI / 2 + 0.2, high: 0.62, seats: [-0.80, -0.12], mine: 0.72 },
-  tag: { x: -7, z: -24.8, r: 5.2 }, kite: { x: -3.2, z: 29.5, r: 3.8 }, stars: { x: -2.5, z: 28.5, yaw: 0.5, r: 1 },
+  tag: { x: -7, z: -24.8, r: 5.2 }, kite: { x: -3.4, z: 32.6, r: 3.2 }, stars: { x: 0.4, z: 34.8, yaw: 0.5, r: 1 },
   tree: { x: -60.35, z: 19.75, yaw: to(-59, 21.6, -60.35, 19.75) }, nap: { x: -68.5, z: 17.5, yaw: 2.2 }, moth: { x: -74, z: 0.5, r: 4 },
   water: { kind: 'stool', x: -4.6, z: -62.75, yaw: to(-4.6, -62.75, -7.2, -68), high: 0.44, seats: [0], float: [-6.4, -66.4] }, bucket: { kind: 'bucket', x: -3.95, z: -63.1, yaw: 0.4 },
   easel: { kind: 'easel', x: 4.6, z: -60.6, yaw: 0.35 }, sun: { x: 63.6, z: -22.6, yaw: PI / 2 + 0.3 }, seat2: { kind: 'bench', x: 62.2, z: -26.2, yaw: 0.95, high: 0.44, seats: [-0.72, -0.10], mine: 0.66 },
