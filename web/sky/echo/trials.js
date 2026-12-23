@@ -159,6 +159,7 @@ export function createTrials({ w, C, cam, me, p, X = {}, fx, audio, ui, t, store
     get near() { return near; }, get on() { return !!G; }, steer, update, boards: B, runs, start, push: id => { const o = B.find(e => e.q.id === id); return o && !G ? push(o) : null; }, back, again, leave,
     get now() { return R ? Object.assign(NOW, { id: R.id, x: me.x, y: me.y, z: me.z, t: R.t }) : null; }, get last() { return last; }, get run() { return R ? { id: R.id, t: R.t, gate: R.gate } : null; }, races: runs.map(q => ({ id: q.id, area: q.area, start: q.start, flag: q.flag })),
     hear(k, f) { hear[k]?.add(f); return () => hear[k]?.delete(f); }, get count() { return { n: all.filter(q => mine(q.id)).length, of: all.length }; },
+    sights(l) { for (const o of B) if (!G && hypot(me.x - o.q.x, me.z - o.q.z) < 14) o.at.forEach((r, i) => { const c = cell(o.q, r.x, r.y); l.push({ k: o.q.id + i, x: c.x, y: o.q.y + 0.9, z: c.z, d: 0 }); }); }, // what your eyes go to (feel.js)
     stop() { if (G) leave(); end(); },
     dispose() { closed = true; if (G) { G.off?.(); G.el?.remove?.(); G = null; } R?.el?.remove?.(); R = null; for (const o of B) firm(o, false); group.removeFromParent(); for (const g of own) g.dispose(); rocks.dispose(); lamps.dispose(); },
   };

@@ -4,6 +4,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { createRace, newRunner, floorAt } from '../../web/sky/sim.js';
+import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { createTrials, clock } from '../../web/sky/echo/trials.js';
+import { heading } from '../../web/sky/camera.js';
+import { texts } from '../../web/sky/texts.js';
 import { TRIALS, pushBoard, pushStep, pushDone, pushSolved } from '../../web/sky/echo/rules/trials.js';
 
 const C = makeCourse({ level: 2 }), ZONES = ['meadow', 'grove', 'falls', 'ember', 'crags', 'moon'], runs = C.trials.filter(q => q.kind === 'run'), boards = C.trials.filter(q => q.kind === 'push'), at = q => `${q.x.toFixed(1)}, ${q.z.toFixed(1)}`;
@@ -40,9 +44,9 @@ test('from the zone to every trial, only walking', () => {
 });
 
 // Runs a road: straight to the middle of the next one, a jump at the edge, a second one when that is needed, the umbrella for the rest
-export function runRoad(q, slow = 0) {
-  const me = newRunner('me'), W = createRace({ course: C, runners: [me], level: 2, countdown: 0 }), road = [...q.pts, q.flag]; Object.assign(me, { x: q.start.x, y: q.start.y + 0.05, z: q.start.z, ground: null }); let jumps = 0, t0 = null; const passed = [];
-  const go = v => { W.step({ me: { x: 0, z: 0, ...v } }); for (const e of W.ev) if (/^jump/.test(e.type)) jumps++; W.ev = []; if (t0 == null && Math.hypot(me.x - q.start.x, me.z - q.start.z) > q.start.r) t0 = W.t; };
+export function runRoad(q, slow = 0, join = null) {
+  const me = newRunner('me'), W = createRace({ course: C, runners: [me], level: 2, countdown: 0 }), road = [...q.pts, q.flag]; Object.assign(me, { x: q.start.x, y: q.start.y + 0.05, z: q.start.z, ground: null }); let jumps = 0, t0 = null; const passed = [], also = join?.(me, W);
+  const go = v => { W.step({ me: { x: 0, z: 0, ...v } }); for (const e of W.ev) if (/^jump/.test(e.type)) jumps++; W.ev = []; also?.(1 / 60); if (t0 == null && Math.hypot(me.x - q.start.x, me.z - q.start.z) > q.start.r) t0 = W.t; };
   for (let i = 0; i < 20; i++) go({});
   road.forEach((e, i) => { const T = W.t, name = `${q.id} ${i + 1}/${road.length} (${at(e)}, ${e.y.toFixed(1)})`; let press = 0, wait = 0, up = false;
     for (;;) {
@@ -62,3 +66,50 @@ for (const q of runs) test(`the road ${q.id}: can be run, in more than ${q.least
 });
 
 for (const q of boards) test(`the board ${q.id}: has a way`, () => { const way = solve(q.rows); assert.ok(way); assert.ok(pushSolved(q.rows, way)); if (process.env.SHOW) console.log(q.id, way.length + ' steps', way); });
+
+// ---- the part that plays them (echo/trials.js), with the real world, the real rules and a make-believe screen
+const nap = ms => new Promise(r => setTimeout(r, ms));
+function play(p = {}, lang = 'nl') {
+  const said = [], sent = [], course = { ...C, more: s => { const o = { ...s, away() { bodies.delete(o); } }; bodies.add(o); return o; } }, bodies = new Set(), scene = new THREE.Scene(), t = texts(lang), store = { state: { trials: {} }, async do(k, a) { sent.push([k, a]); const q = TRIALS.find(e => e.id === a.id), was = store.state.trials[a.id]; if (q.kind === 'push') assert.ok(pushSolved(q.rows, a.steps), 'the server would say no'); else assert.ok(a.ms >= q.least * 1000);
+    store.state = { trials: { ...store.state.trials, [a.id]: { n: (was?.n || 0) + 1, best: a.ms ? Math.min(a.ms, was?.best ?? 1e9) : undefined } } }; return { id: a.id, first: !was, got: { stones: (was ? q.again : q.gives).stones } }; } };
+  Object.assign(p, { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: {}, ...p }); const X = {}, cam = new THREE.PerspectiveCamera(), view = { yaw: 0, orbit: o => { view.o = { ...o }; }, glide() {} }, each = new Set(), feels = [], w = { scene, look: { U: { fogNear: { value: 1 }, fogFar: { value: 9 } }, toon: () => new THREE.MeshBasicMaterial(), outline() {} }, renderer: { getDrawingBufferSize: v => v.set(390, 844) } }; let open = null;
+  const T = createTrials({ w, C: course, cam: view, me: p, p, X, W: null, fx: {}, audio: {}, ui: { say: s => said.push(s), each: f => { each.add(f); return () => each.delete(f); } }, t, store, feel: { react: k => feels.push(k) }, show: f => { open = Promise.resolve(f()).then(() => { open = null; }); return open; } });
+  return { T, p, X, said, sent, store, scene, bodies, view, feels, get open() { return open; }, tick(n = 1, r = { x: 0, z: 0 }) { for (let i = 0; i < n; i++) { if (T.on) T.steer(r); for (const f of each) f(1 / 60); T.update(1 / 60, cam, 0); } } };
+}
+// the way on the stick that means this side of the board, as the lens stands
+function lean(yaw, s) { const w = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }[s]; let best = null; for (const [x, z] of [[0, -1], [0, 1], [1, 0], [-1, 0]]) { const o = heading(yaw, x, z, { x: 0, z: 0 }), k = o.x * w[0] + o.z * w[1]; if (!best || k > best.k) best = { x, z, k }; } assert.ok(best.k > 0.99); return best; }
+
+test('a board from beside it to solved: every step with the stick, the figure on the squares, the stones, and the rocks solid again', async () => {
+  for (const q of boards) {
+    const g = play({ x: q.door.x, y: q.y, z: q.z }); Object.assign(g.p, { x: q.x + q.hx + 0.6, y: q.y, z: q.z }); g.tick(2); assert.equal(g.T.near?.id, q.id); assert.equal(g.bodies.size > 0, true); const rocks = g.bodies.size; g.T.near.use(); g.tick(1); assert.equal(g.T.on, true); assert.equal(g.T.near, null); assert.equal(g.bodies.size < rocks, true); g.tick(60);
+    const o = g.T.boards.find(e => e.q.id === q.id), way = solve(q.rows); let pushed = 0; for (const s of way) { const r = lean(g.view.o.yaw, s), n = o.way.length; let i = 0; while (o.way.length === n && i++ < 60) { g.tick(1, r); pushed = Math.max(pushed, g.X.push || 0); } assert.equal(o.way.at(-1), s, `${q.id} step ${n}`); for (let k = 0; k < 40; k++) { g.tick(1); pushed = Math.max(pushed, g.X.push || 0); } }
+    assert.equal(o.way, way, q.id); assert.equal(pushed, 1); assert.ok(pushDone(o.b)); assert.deepEqual(g.sent, [['trial', { id: q.id, steps: way }]]); assert.ok(g.feels.includes('happy')); assert.equal(g.X.push, 0); await nap(1950); assert.equal(g.T.on, false); assert.equal(g.open, null); assert.equal(g.said.length, 1); assert.match(g.said[0], /Gelukt/);
+    g.tick(100); assert.equal(g.bodies.size, rocks); g.T.near?.use(); g.T.leave(); g.T.push(q.id); assert.equal(o.way, '', 'a solved board begins again'); g.T.dispose(); assert.equal(g.scene.children.length, 0); assert.equal(g.bodies.size, 0);
+  }
+});
+test('one step back, everything back, stop and come back: nothing is lost and nothing gets stuck', () => {
+  const q = boards.find(b => b.area === 'meadow'), g = play(); g.T.push(q.id); g.tick(80); const o = g.T.boards.find(e => e.q.id === q.id), rnd = (s => () => (s = s * 16807 % 2147483647) / 2147483647)(7), dirs = [[0, -1], [0, 1], [1, 0], [-1, 0]];
+  for (let i = 0; i < 60; i++) { const [x, z] = dirs[Math.floor(rnd() * 4)]; g.tick(45, { x, z }); g.tick(5); } g.tick(60); const b = pushBoard(q.rows); for (const s of o.way) assert.ok(pushStep(b, s)); assert.deepEqual([b.x, b.y, b.rocks], [o.b.x, o.b.y, o.b.rocks]); // what it says is what happened
+  if (!pushDone(o.b)) { const n = o.way.length; assert.ok(n > 5); g.T.back(); assert.equal(o.way.length, n - 1); g.T.leave(); assert.equal(g.T.on, false); g.T.push(q.id); g.tick(80); assert.equal(o.way.length, n - 1, 'as you left it'); g.T.again(); assert.equal(o.way, ''); assert.deepEqual(o.b.rocks, pushBoard(q.rows).rocks); } g.T.stop(); assert.equal(g.T.on, false); g.T.dispose();
+});
+test('the whole board is in the picture, on a phone upright and on its side', () => {
+  const old = [globalThis.innerWidth, globalThis.innerHeight]; for (const [w, h] of [[390, 844], [844, 390], [320, 568], [820, 1180]]) { globalThis.innerWidth = w; globalThis.innerHeight = h; for (const q of boards) {
+    const g = play({ x: q.x, y: q.y, z: q.z }); g.T.push(q.id); g.tick(2); const o = g.view.o, c = new THREE.PerspectiveCamera(o.fov, w / h, 0.1, 500), f = Math.cos(o.pitch) * o.dist; c.position.set(q.x - Math.sin(o.yaw) * f, q.y + Math.sin(o.pitch) * o.dist, q.z - Math.cos(o.yaw) * f); c.lookAt(q.x, q.y, q.z); c.updateMatrixWorld(true);
+    for (const i of [-1, 1]) for (const j of [-1, 1]) { const v = new THREE.Vector3(q.x + i * q.hx, q.y, q.z + j * q.hz).project(c); v.y += 2 * o.shift; assert.ok(Math.abs(v.x) < 0.98 && v.y < 0.9 && v.y > -0.9, `${q.id} ${w}x${h}: ${v.x.toFixed(2)} ${v.y.toFixed(2)}`); } g.T.dispose(); } }
+  [globalThis.innerWidth, globalThis.innerHeight] = old;
+});
+for (const q of runs) test(`the clock of ${q.id}: starts when you go, every lantern in turn, the flag, and a better time later`, async () => {
+  let g = null; const heard = [], r = runRoad(q, 0, me => { g = play(me); for (const k of ['go', 'flag', 'stop']) g.T.hear(k, e => heard.push([k, e.id])); let first = true; return dt => { g.T.update(dt, new THREE.PerspectiveCamera(), 0); if (first && g.T.near) { first = false; assert.equal(g.T.near.id, q.id); g.T.near.use(); assert.equal(g.T.now.id, q.id); assert.equal(g.T.now.t, 0); } }; });
+  for (let i = 0; i < 40 && !g.T.last; i++) { g.p.ground = {}; g.T.update(1 / 60, new THREE.PerspectiveCamera(), 0); } assert.equal(g.T.last?.id, q.id); assert.ok(Math.abs(g.T.last.s - r.s) < 1.2, `${g.T.last.s} and ${r.s}`); await nap(5); assert.equal(g.sent.length, 1); assert.equal(g.T.now, null); assert.match(g.said[0], /^Je tijd: \d+,\d$/); assert.deepEqual(heard.map(e => e[0]), ['go', 'stop', 'flag']); g.T.dispose();
+});
+test('a fall brings you to the last lantern, far away ends it quietly, and there is no clock that ends it', () => {
+  const q = runs[0], g = play({ x: q.start.x, y: q.start.y, z: q.start.z }); g.tick(2); g.T.near.use(); g.tick(100); assert.equal(g.T.run.t, 0); const a = q.gates[0]; Object.assign(g.p, a); g.tick(2); assert.equal(g.T.run.gate, 1); g.p.y -= 9; g.p.fallsHere = 5; g.tick(1); assert.equal(g.p.dead, 0.3); assert.deepEqual(g.p.last, { x: a.x, y: a.y, z: a.z }); assert.equal(g.p.fallsHere, 0); g.p.dead = 0; Object.assign(g.p, a); g.tick(60 * 400); assert.ok(g.T.run.t > 400); assert.ok(Math.abs(g.p.yaw - Math.atan2(q.gates[1].x - a.x, q.gates[1].z - a.z)) < 0.01);
+  g.p.x += 200; g.tick(1); assert.equal(g.T.run, null); assert.equal(g.sent.length, 0); assert.equal(g.said.length, 0); g.T.dispose();
+});
+test('for who runs along: races, now, last, and start from beside a friend', () => {
+  const g = play(); assert.deepEqual(g.T.races.map(r => r.id).sort(), runs.map(r => r.id).sort()); const q = runs[1]; assert.equal(g.T.start(q.id), false); assert.equal(g.T.start('nothing'), false); Object.assign(g.p, { x: q.start.x, y: q.start.y, z: q.start.z }); assert.equal(g.T.start(q.id), true); assert.equal(g.T.now.id, q.id); g.T.dispose();
+});
+test('the words: short, in two languages, no exclamation marks', () => {
+  const nl = texts('nl'), zh = texts('zh'); for (const k of ['push', 'run', 'how', 'back', 'again', 'stop', 'done', 'mine', 'solved', 'got', 'stopped', 'time', 'best', 'time2', 'list', 'boards', 'runs']) { const a = nl('trial.' + k, { s: '1', b: '1' }), b = zh('trial.' + k, { s: '1', b: '1' }); assert.ok(!/^trial|!|\{/.test(a) && a.length < 56, a); assert.match(b, /[\u4e00-\u9fff]/); assert.ok(!/[!！]/.test(b)); }
+  assert.equal(clock(11.26), '11,3'); assert.equal(clock(61.02), '1:01,0'); assert.equal(clock(59.97, true), '1:00.0');
+});
