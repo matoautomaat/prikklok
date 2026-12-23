@@ -462,10 +462,10 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     if (s.move || s.push || s.crumble || s.blink || s.turns && (s.spin || !s.walkway)) return;
     let x, z;
     if (s.kind === 'land') { // inside the outline as it really is, not inside the square round it
-      let a = x, b = z, best = 1e9, k = 1; // a narrow tongue has no 1.2 m: the deepest place on the way in
+      let a = x = p.x, b = z = p.z, best = 1e9, k = 1; // a narrow tongue has no 1.2 m: the deepest place on the way in
       for (let i = 0; i < 5 && best > -1.2; i++) { probe(s, a, b); if (q.pen < best) { best = q.pen; x = a; z = b; } else { k *= 0.5; probe(s, x, z); } a = x - q.nx * (best + 1.2) * k; b = z - q.nz * (best + 1.2) * k; }
       if (best > -0.3) return;
-      if ((x !== p.x || z !== p.z) && full(s, x, z)) return; // something stands there: the place before this one
+      if ((C.roam || x !== p.x || z !== p.z) && full(s, x, z)) return; // something stands there: the place before this one
     }
     const l = p.last ||= { x: 0, y: 0, z: 0 };
     if (s.kind === 'land') { l.x = x; l.z = z; l.y = probe(s, x, z).top; return; }
@@ -481,8 +481,8 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
 
   // the height of the land there
   function hill(x, z) { let t = -1e9; for (const o of C.near(x, z)) if (o.kind === 'land' && !o.gone && o.sd(x, z) < 0) t = Math.max(t, o.top(x, z)); return t; }
-  // is there something in the way of a body that stands at (x, z) on s?
-  function full(s, x, z) { const y = probe(s, x, z).top; for (const o of C.near(x, z)) if (o !== s && !o.gone) { probe(o, x, z); if (q.d < P.R && q.top > y + P.STEP && q.top - o.h < y + P.H) return true; } return false; }
+  // is there something in the way of a body that comes back at (x, z) on s, from a bit above it?
+  function full(s, x, z) { const y = probe(s, x, z).top; for (const o of C.near(x, z)) if (o !== s && !o.gone) { probe(o, x, z); if (q.d < P.R && q.top > y + P.STEP && q.top - o.h < y + P.H + 1.2) return true; } return false; }
 
   // Old planks: they shake from the first step on them, fall, and come back later.
   // Every phone does this for itself, for the runners it sees.

@@ -137,7 +137,10 @@ export function addWide(K, H, { south, west }) {
 
     setArea('range');
     home('ledge', -152, -104, 3, 4); home('air', -101, -118, 2.8, 4); home('grass', -166, -124, 2.8, 4); find('x', -138, -113); find('c', -101, -131); find('d', -176, -134);
-    for (const [n, x, z, s] of [['rock_b', -128, -118, 2.4], ['rock_b', -148, -116, 2.2], ['rock_a', -168, -96, 2.4], ['rock_b', -112, -132, 2.1], ['rock_a', -118, -92, 2], ['rock_b', -186, -92, 2]]) rock(n, x, z, s, x);
+    // bare rock that sticks out of the slopes: round every top, never on a road or in a home
+    for (const [x, z, r, n] of [[-138, -113, 17, 13], [-101, -130, 12, 7], [-164, -88, 18, 8], [-183, -79, 14, 7], [-201, -81, 9, 4], [-218, -67, 10, 5], [-120, -86, 14, 4], [-158, -142, 15, 5], [-176, -122, 12, 3]]) for (let i = 0; i < n; i++) {
+      const a = i * 2.4 + x, d = r * (0.3 + 0.7 * ((i * 0.618) % 1)), u = x + Math.cos(a) * d, v = z + Math.sin(a) * d, s = 2 + 1.9 * ((i * 0.37 + 0.3) % 1), slope = Math.hypot(top(u + 0.7, v) - top(u - 0.7, v), top(u, v + 0.7) - top(u, v - 0.7)) / 1.4; if (g.sd(u, v) > -4 || slope < 0.42) continue;
+      if (Object.keys(lines).some(k => near(u, v, lines[k]) < s * 1.5 + 2.4) || [...C.homes, ...C.finds].some(h => Math.hypot(h.x - u, h.z - v) < (h.r || 1) + s * 1.5 + 0.6)) continue; rock(i % 3 ? 'rock_b' : 'rock_a', u, v, s, a, top(u, v) - 0.55 * s); }
     for (const [x, z] of [[-92, -138], [-146, -156], [-176, -108]]) { thing('spire', x, z, x, 1.1, top(x, z) - 0.3).far = true; body(x, top(x, z) + 6, z, 1.5, 6.4); body(x, top(x, z) + 12, z, 0.9, 6); }
     { const x = -134, z = -107; thing('banner', x, z, 0.6); body(x, top(x, z) + 3, z, 0.16, 3); }
     for (const [n, x, z, s] of [['tree_gold', -128, -70, 1.7], ['tree_round', -118, -66, 1.6], ['tree_gold', -160, -60, 1.6], ['tree_gold', -190, -128, 1.5], ['tree_gold', -108, -106, 1.4]]) lone(n, x, z, s);
@@ -168,7 +171,7 @@ function hamlet(K, H) {
   { const x = -215.4, z = -107.4, y = top(x, z), k = 1.15; thing('pavilion', x, z, 0, k); block(x, y + 0.46, z, 3.45, 3.45, 0.46); for (const a of [-1, 1]) for (const b of [-1, 1]) body(x + a * 2.7, y + 4, z + b * 2.7, 0.24, 3.6); }
   for (const [x, z, yaw] of [[-203, -110, -0.5], [-222, -119, 0.5], [-209, -118, 0.1]]) house(x, z, yaw);
   function house(x, z, yaw) { const y = top(x, z), q = at(x, z, yaw), k = 1.2, put = (name, a, b, r, s, up) => { const [u, v] = q(a, b); H.decor(name, u, up, v, yaw + r, s, { free: true }); };
-    for (const s of [-1, 1]) { put('door', s * 1.8, 1.9, 0, k, y); put('door', s * 1.8, -1.9, 0, k, y); put('door', s * 3.6, 0, Math.PI / 2, k, y); } put('roof', 0, 0, 0, 1.42, y + 3.75); put('roof', 0, 0, 0, 0.8, y + 4.6); put('lantern_string', 0, 2.5, 0, 1, y + 3);
+    for (const s of [-1, 1]) { for (const b of [-1.8, 1.8]) put('door', s * 1.8, b, 0, k, y + 2.6 * k); put('door', s * 3.6, 0, Math.PI / 2, k, y + 2.6 * k); } // the origin of a door is its upper edge put('roof', 0, 0, 0, 1.42, y + 3.75); put('roof', 0, 0, 0, 0.8, y + 4.6); put('lantern_string', 0, 2.5, 0, 1, y + 3);
     K.box(x, y + 3.75, z, 4.2, 2.8, { look: 'none', h: 0.7, yaw, turns: true }); K.box(x, y + 3.2, z, 3.7, 2, { look: 'none', h: 3.4, yaw, turns: true }); }
   thing('t_mill', -200, -92, -0.9, 1.5); body(-200, top(-200, -92) + 3.9, -92, 1.7, 3.9); thing('t_koi', -208, -101, 0, 1); body(-208, top(-208, -101) + 0.34, -101, 1.75, 0.34); thing('t_lanterntree', -222, -110, 0.4, 1.3); body(-222, top(-222, -110) + 2.6, -110, 0.45, 2.6);
   tree('tree_maple', -226, -106.6, 1.7); tree('tree_gold', -197, -103, 1.6); tree('tree_maple', -219, -84, 1.5); for (const [x, z] of [[-229, -112], [-230, -109], [-228, -115]]) bamboo(x, z); grow('flowers', [[-205, -100, 1.2], [-215, -93, 1.2], [-222, -98, 1.1], [-209, -112, 1.1]]);

@@ -91,3 +91,17 @@ test('uphill under a rock that hangs over the slope: you stop, you are not throw
     const x = p.x, z = p.z; for (let i = 0; i < 60; i++) W.step({ me: { x: -dx, z: -dz } }); assert.ok(Math.hypot(p.x - x, p.z - z) > 3, 'and you can walk back');
   }
 });
+
+test('all over the great new land: sprinting, jumping and falling off, never thrown aside, never back in the air', async () => {
+  const { makeCourse } = await import('../../web/sky/places/isles.js'), C = makeCourse({ level: 2, south: true, west: true }), g = C.solids.find(s => s.wide); let seed = 5, falls = 0, fast = 0; const R = () => (seed = seed * 16807 % 2147483647) / 2147483647;
+  for (let k = 0; k < 80; k++) {
+    let x, z; do { x = g.x0 + R() * (g.x1 - g.x0); z = g.z0 + R() * (g.z1 - g.z0); } while (g.sd(x, z) > -2 || floorAt(C, x, z, 1e6) > g.top(x, z) + 0.05);
+    const p = newRunner('me'), W = createRace({ course: C, level: 1, runners: [p], countdown: 0 }); W.clock = 0; Object.assign(p, { x, z, y: g.top(x, z) + 0.02 }); let a = R() * 6.28;
+    for (let i = 0; i < 1200; i++) {
+      if (i % 240 === 239) a += R() * 2 - 1; const ox = p.x, oz = p.z, f = p.falls, dead = p.dead > 0; W.step({ me: { x: Math.sin(a), z: Math.cos(a), jump: k % 2 > 0 && i % 90 < 12 } }); W.ev.length = 0; fast += p.rush > 0.9;
+      if (!dead && p.dead <= 0 && p.falls === f) { const s = Math.hypot(p.x - ox, p.z - oz); assert.ok(s < 0.6, `thrown ${s.toFixed(2)} m at ${ox.toFixed(1)}, ${oz.toFixed(1)}`); }
+      if (p.falls > f) { falls++; for (let m = 0; m < 100; m++) W.step({}); W.ev.length = 0; assert.ok(p.ground && p.falls === f + 1, `in the air again at ${p.x.toFixed(1)}, ${p.z.toFixed(1)}`); a += 2.5; }
+    }
+  }
+  assert.ok(falls > 30 && fast > 5000, `${falls} falls, ${fast} steps of sprint`);
+});
