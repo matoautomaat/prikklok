@@ -96,7 +96,7 @@ export function createStage(X) {
   function light(r, o = r.l) { for (const k of ['shade', 'up', 'down', 'rim']) L[k].set(o[k]); L.sunCol.set(o.sun).multiplyScalar(o.pow); L.fogCol.set('#20141a'); L.glow.set('#5a3226'); L.dir.set(...o.dir).normalize(); L.dark = o.dark; r.lamps.forEach((q, i) => L.lamps[i].set(O.x + q[0], O.y + q[1], O.z + q[2], q[3])); }
   let before = null, after = null, lit = false; const place_ = (o, v) => { o.position.copy(v); o.updateMatrixWorld(true); };
   function shine(r, s, c, t) {
-    before?.call(scene, r, s, c, t); if (c !== camera || lit) return; lit = true; KEYS.forEach((k, i) => { G.cols[i].copy(U[k].value); U[k].value.copy(L[k]); }); G.sunCol.copy(U.sunCol.value); U.sunCol.value.copy(L.sunCol); G.sunDir.copy(U.sunDir.value); U.sunDir.value.copy(L.dir); G.me.copy(U.me.value); U.me.value.set(O.x, O.y, O.z); G.fogN.copy(U.fogN.value); U.fogN.value.set(60, 300, -9999, -99999);
+    before?.call(scene, r, s, c, t); if (c !== camera || lit || c.layers.mask !== MASK) return; lit = true; KEYS.forEach((k, i) => { G.cols[i].copy(U[k].value); U[k].value.copy(L[k]); }); G.sunCol.copy(U.sunCol.value); U.sunCol.value.copy(L.sunCol); G.sunDir.copy(U.sunDir.value); U.sunDir.value.copy(L.dir); G.me.copy(U.me.value); U.me.value.set(O.x, O.y, O.z); G.fogN.copy(U.fogN.value); U.fogN.value.set(60, 300, -9999, -99999);
     G.dark = U.dark.value; U.dark.value = L.dark; G.eve = U.eve.value; U.eve.value = 0; G.expo = r.toneMappingExposure; r.toneMappingExposure = 1; const f = 1 + 0.05 * sin(real * 7.3) + 0.04 * sin(real * 12.7 + 1); L.lamps.forEach((v, i) => { G.lamps[i].copy(U.lamps.value[i]); U.lamps.value[i].copy(v); U.lamps.value[i].w *= f * (1 + L.flick); });
     G.sun.copy(look.sun.position); G.to.copy(look.sun.target.position); V.set(O.x, O.y + 1, O.z); place_(look.sun.target, V); V.addScaledVector(L.dir, 60); place_(look.sun, V);
   }
@@ -244,10 +244,11 @@ export function createStage(X) {
   }
   function begin() {
     S0.p = camera.position.clone(); S0.q = camera.quaternion.clone(); S0.fov = camera.fov; S0.near = camera.near; S0.mask = camera.layers.mask; S0.sun = look.sun.layers.mask; S0.hemi = look.hemi.layers.mask; before = scene.onBeforeRender; after = scene.onAfterRender; scene.onBeforeRender = shine; scene.onAfterRender = dim; look.sun.layers.enable(LAYER); look.hemi.layers.enable(LAYER); on = true; room('class'); X.sound?.quiet?.(true); stop_ = ui.each(update);
+    S0.faces = X.faces; if (S0.faces?.pump) { const f = S0.pump = S0.faces.pump; S0.faces.pump = function (...a) { camera.layers.mask = S0.mask; try { return f.apply(this, a); } finally { if (on) camera.layers.mask = MASK; } }; } // the round portraits are painted in the world outside, with this same camera
   }
   function leave() {
     if (gone) return; gone = true; const was = on; on = false; asked++; stop_?.(); veil?.remove(); veil = null; for (const r of [...waits]) r(); waits.clear(); jobs = []; tweens = [];
-    if (was) { if (lit) dim(renderer, scene, camera); scene.onBeforeRender = before; scene.onAfterRender = after; look.sun.layers.mask = S0.sun; look.hemi.layers.mask = S0.hemi; camera.layers.mask = S0.mask; camera.position.copy(S0.p); camera.quaternion.copy(S0.q); camera.fov = S0.fov; camera.near = S0.near; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); X.sound?.quiet?.(false); X.audio?.music?.(null); }
+    if (was) { if (S0.pump) S0.faces.pump = S0.pump; if (lit) dim(renderer, scene, camera); scene.onBeforeRender = before; scene.onAfterRender = after; look.sun.layers.mask = S0.sun; look.hemi.layers.mask = S0.hemi; camera.layers.mask = S0.mask; camera.position.copy(S0.p); camera.quaternion.copy(S0.q); camera.fov = S0.fov; camera.near = S0.near; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); X.sound?.quiet?.(false); X.audio?.music?.(null); }
     for (const a of all()) a.free?.(); me = pal = host = null; foes = []; F?.dispose(); F = null; P.clear(); for (const o of P.group || []) o.layers.mask = 1; P.dispose(); root.removeFromParent(); for (const o of made) o.dispose?.(); for (const g of rooms.values()) g.userData.free?.(); rooms.clear(); mark.clear(); for (const m of [hall_?.map, hall_, flagMap]) m?.dispose();
   }
   return {
