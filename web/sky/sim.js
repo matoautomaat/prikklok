@@ -23,7 +23,7 @@ export function newRunner(id, opt = {}) {
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: Math.PI, ground: null, air: 0, jumps: 0, buffer: 0, held: false, sprung: null,
     stun: 0, safe: 0, slide: 0, slideCd: 0, climb: 0, dead: 0,
     power: null, chili: 0, shield: 0, spring: 0, sticky: 0, whirl: 0, slip: 0,
-    dive: 0, dived: false, belly: 0, long: false, wall: null, wallT: 0, wnx: 0, wnz: 0, wasWall: -1, sinking: false, kick: 0, mantle: 0, act: 0, rail: false, vine: null, vineT: 0, roll: 0, glide: false, silk: P.GLIDE, down: 0,
+    dive: 0, dived: false, belly: 0, long: false, wall: null, wallT: 0, wnx: 0, wnz: 0, wasWall: -1, sinking: false, kick: 0, mantle: 0, act: 0, rail: false, vine: null, vineT: 0, roll: 0, glide: false, silk: P.GLIDE, sink: 0, down: 0,
     cp: 0, falls: 0, fallsHere: 0, lights: 0, gems: 0, coins: 0, done: 0, place: 0, node: 0, stuck: 0, best: 0, emote: null, emoteT: 0, hits: 0,
   };
 }
@@ -41,7 +41,7 @@ function pose(h, t) {
 // out (nx, nz), and the height of the top there.
 const q = { d: 0, nx: 0, nz: 0, top: 0, inside: false };
 function probe(s, x, z) {
-  const dx = x - s.cx, dz = z - s.cz;
+  let dx = x - s.cx, dz = z - s.cz;
   if (s.kind === 'land') { // an island: any outline, with hills on it
     const d = s.sd(x, z); q.inside = d < 0; q.d = Math.max(0, d); q.pen = d; q.top = s.top(x, z); q.nx = 1; q.nz = 0;
     if (d > -1.2 && d < 1.2) { const a = s.sd(x + 0.05, z) - s.sd(x - 0.05, z), b = s.sd(x, z + 0.05) - s.sd(x, z - 0.05), l = Math.hypot(a, b) || 1; q.nx = a / l; q.nz = b / l; }
@@ -52,6 +52,7 @@ function probe(s, x, z) {
     q.inside = l < s.r; q.d = Math.max(0, l - s.r); q.nx = l > 1e-4 ? dx / l : 1; q.nz = l > 1e-4 ? dz / l : 0; q.pen = l - s.r; q.top = s.cy;
     return q;
   }
+  const co = s.turns ? Math.cos(s.cyaw) : 1, si = s.turns ? Math.sin(s.cyaw) : 0; if (si) { const a = dx * co - dz * si; dz = dx * si + dz * co; dx = a; } // a beam that turns (s.turns): look at it from its own side
   const ex = Math.abs(dx) - s.hx, ez = Math.abs(dz) - s.hz;
   q.inside = ex < 0 && ez < 0;
   if (q.inside) {
@@ -61,6 +62,7 @@ function probe(s, x, z) {
     const ox = Math.max(0, ex) * Math.sign(dx), oz = Math.max(0, ez) * Math.sign(dz), l = Math.hypot(ox, oz);
     q.d = q.pen = l; q.nx = l ? ox / l : 1; q.nz = l ? oz / l : 0;
   }
+  if (si) { const a = q.nx * co + q.nz * si; q.nz = q.nz * co - q.nx * si; q.nx = a; }
   q.top = s.kind === 'ramp' ? s.y0 + (s.y1 - s.y0) * clamp((dx * s.ux + dz * s.uz) / (2 * s.lhz) + 0.5, 0, 1) : s.cy;
   return q;
 }
@@ -240,13 +242,13 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     if (g || p.stun > 0 || p.dive || p.climb > 0 || p.vine) p.glide = false;
     else if (p.glide) { p.silk -= dt; if (!inp.jump || p.silk <= 0) { p.glide = false; emit('fold', p); } }
     else if (inp.jump && !p.bot && p.jumps >= 2 && p.vy < 0.5 && p.silk > 0.15 && !p.dived && p.wallT <= 0 && (p.buffer <= 0 || floorAt(C, p.x, p.z, p.y) < p.y - 3)) { // close to the ground a press is the next jump
-      p.glide = true; p.buffer = 0; p.vy = Math.max(p.vy * 0.35, -P.FLOAT); emit('glide', p); }
+      p.glide = true; p.buffer = 0; p.vy = Math.max(p.vy * 0.35, -(p.sink || P.FLOAT)); emit('glide', p); }
 
     // fall and go
     const wasGround = !!p.ground, oy = p.y;
     let G = P.G; for (const l of C.air) if (p.z < l.z1 && p.z > l.z0) G *= l.g; // on the moon you weigh less
     p.vy = Math.max(-P.MAXFALL, p.vy - G * (p.cut && inp.jump && !p.bot && Math.abs(p.vy) < 2.2 ? P.HANG : 1) * dt); // you hang a little at the top while you hold the button
-    if (p.glide) { p.vy = Math.max(p.vy, -P.FLOAT); }
+    if (p.glide) { p.vy = Math.max(p.vy, -(p.sink || P.FLOAT)); /* sink: out of the cannon of the castle you come down a little faster (echo/cannon.js) */ }
     for (const l of C.lifts) if (p.x > l.x0 && p.x < l.x1 && p.z > l.z0 && p.z < l.z1 && p.y > l.y0 - 0.3 && p.y < l.y1 && (!l.on || l.on(W.t))) { if (p.lift !== l) { p.lift = l; emit('lift', p); } p.liftT = W.t; p.ground = null; p.vy = Math.min(l.v, Math.max(p.vy, -4) + 75 * dt); if (!p.glide) p.jumps = Math.min(p.jumps, 1); p.dive = 0; p.dived = p.cut = false; p.silk = P.GLIDE; }
     if (p.lift && W.t - p.liftT > 0.4) p.lift = null;
     p.x += p.vx * dt; p.z += p.vz * dt;
@@ -397,13 +399,13 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     const fin = C.finish;
     if (!p.done && p.y > fin.y - 0.5 && p.cp === C.checkpoints.length - 1 && (p.x - fin.x) * fin.fx + (p.z - fin.z) * fin.fz > 0) { p.done = W.clock + (p.penalty || 0); p.place = ++W.finished; emit('finish', p, { place: p.place }); }
     if (kind(p) && p.ground && p.stun <= 0) stood(p, p.ground);
-    { const wet = C.wet(p.x); if (p.y < C.level(p.z) + (wet ? STREAM + 0.2 : BANK)) { p.dead = 0.75; p.ground = null; p.vx = p.vz = 0; emit(wet ? 'splash' : 'swept', p, { zone: C.zoneAt(p.x, p.z) }); } }
+    if (C.fall) C.fall(p, emit); /* a land without a net */ else { const wet = C.wet(p.x); if (p.y < C.level(p.z) + (wet ? STREAM + 0.2 : BANK)) { p.dead = 0.75; p.ground = null; p.vx = p.vz = 0; emit(wet ? 'splash' : 'swept', p, { zone: C.zoneAt(p.x, p.z) }); } }
     p.s = C.progress(p);
   }
 
   // the last firm place somebody stood on, a step away from the edge
   function stood(p, s) {
-    if (s.move || s.push || s.crumble || s.blink) return;
+    if (s.move || s.push || s.crumble || s.blink || s.turns) return;
     let x, z; const l = p.last ||= { x: 0, y: 0, z: 0 };
     if (s.kind === 'cyl') { const dx = p.x - s.x, dz = p.z - s.z, k = Math.min(1, Math.max(0, s.r - 1.2) / (Math.hypot(dx, dz) || 1)); x = s.x + dx * k; z = s.z + dz * k; }
     else { const ex = Math.max(0, s.hx - 1.2), ez = Math.max(0, s.hz - 1.2); x = clamp(p.x, s.x - ex, s.x + ex); z = clamp(p.z, s.z - ez, s.z + ez); }

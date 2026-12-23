@@ -84,7 +84,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
     heading(cam.yaw, r.x, r.z, dir); if (!C.open || m < 0.5 || Math.abs(a) > 0.75 || cam.hands > 0 || !p.ground) { G.backT = 0; return; } if ((G.backT = (G.backT || 0) + DT) > 0.45) { G.back = { a, x: dir.x / m, z: dir.z / m }; G.backT = 0; cam.round = true; }
   }
   const buzz = ms => input.tick(ms);
-  async function hop(q) { if (G.leaving || scene) return; G.leaving = true; audio.play?.('glide'); ui.cloud(true, true); await nap(200); if (closed) return; set(q.x, q.y, q.z, q.yaw ?? p.yaw); if (parts.resto) await Promise.race([parts.resto.first(at), nap(2500)]); if (closed) return; ui.cloud(false, true); G.leaving = false; G.wishT = 0; } // a ride on a cloud: there at once
+  async function hop(q) { if (G.leaving || scene) return; if (q.quick) { set(q.x, q.y, q.z, q.yaw ?? p.yaw); audio.play?.('glide'); w.fx.burst?.('petals', q.x, q.y + 1, q.z); G.wishT = 0; return; } /* inside one house: there at once, without a cloud */ G.leaving = true; audio.play?.('glide'); ui.cloud(true, true); await nap(200); if (closed) return; set(q.x, q.y, q.z, q.yaw ?? p.yaw); if (parts.resto) await Promise.race([parts.resto.first(at), nap(2500)]); if (closed) return; ui.cloud(false, true); G.leaving = false; G.wishT = 0; } // a ride on a cloud: there at once
   function event(e) {
     const k = e.type; if (state === 'load' || k === 'finish') return; if (audio.on) audio.on(e, p, {}); w.fx.on(e, p, W); if (k === 'smash') w.smash(e, p);
     if (k === 'lantern') buzz(10); else if (k === 'smash' || k === 'hit') buzz(20); else if (k === 'land') { cam.kick(e.v); if (e.v > 14) buzz(12); } else if (k === 'respawn') { Object.assign(old, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); G.cut = true; G.down = 0; setTimeout(() => ui.cloud(false, true), 60); }
@@ -257,11 +257,11 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const back = () => { if (state === 'book') closeBook(); else if (state === 'photo') parts.photo.close(); else parts.stone?.cancel(); };
   Object.assign(ui.on, { tap() { audio.unlock(); }, act() { const o = offer; if (o && play()) { audio.play?.('tap'); o.do(); G.lookT2 = 0; } }, book: () => openBook(), close: back, exit: () => close(true) });
   input.onPause(() => { if (state === 'play' && !doc.hidden) openBook(); }); input.onTouch(() => { G.hint = null; });
-  input.onBack(() => { if (!play() || p.dead > 0) return; p.last = null; p.dead = 0.3; G.down = 1; ui.cloud(true, true); });
+  input.onBack(() => { if (!play() || p.dead > 0 || C.fall) return; p.last = null; p.dead = 0.3; G.down = 1; ui.cloud(true, true); });
   listen(win, 'keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code === 'Escape' && state !== 'play') { e.preventDefault(); back(); } else if ((e.code === 'KeyE' || e.code === 'Enter') && state === 'play' && ui.acting && !doc.activeElement?.closest?.('button')) { e.preventDefault(); ui.on.act(); } else if ((e.code === 'KeyB' || e.code === 'Tab') && play()) { e.preventDefault(); openBook(); } }, true);
 
   // ------------------------------------------------------------ every picture
-  const calm = !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches, KEEP = ['ground', 'rail', 'glide', 'vine', 'lift', 'climb', 'sinking', 'dive'], L = { lookX: 0, lookY: 0, C, still: false, snap: false };
+  const calm = !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches, KEEP = ['ground', 'rail', 'glide', 'vine', 'lift', 'climb', 'sinking', 'dive', 'breeze'], L = { lookX: 0, lookY: 0, C, still: false, snap: false };
   const pace = createPace({ from: forced ? 0 : lastStep(w.tier), keep: k => { if (!forced && state !== 'load') keepStep(w.tier, k); }, sharp: v => w.sharpness(v), hot: () => (forced ? false : G.warm = true), lower: () => { if (forced || w.tier === 'low') return false; return w.setTier(lowerTier(w.tier)); } });
   function draw(dt) {
     const a = acc / DT, g = p.ground, now = W.t - DT * (1 - a); at.x = mix(old.x, p.x, a); at.y = mix(old.y, p.y, a); at.z = mix(old.z, p.z, a); if (G.turn != null) { const d = wrap(G.turn - p.yaw); p.yaw = wrap(p.yaw + d * Math.min(1, dt * 9)); old.yaw = p.yaw; if (Math.abs(d) < 0.03 || !scene && G.push > 0.2) G.turn = null; } at.yaw = old.yaw + wrap(p.yaw - old.yaw) * a; at.vx = p.vx; at.vy = p.vy; at.vz = p.vz; for (const k of KEEP) at[k] = p[k]; at.moving = Math.hypot(p.vx, p.vz) > 0.6;
