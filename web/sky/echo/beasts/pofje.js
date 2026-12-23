@@ -23,4 +23,18 @@ export default {
       sit: { dur: 0.8, hold: true, blend: 0.3, keys: [[0.8, { sq: -0.04, np: -2, tail: 8 }, 'back']] },
       faint: { dur: 1.3, hold: true, blend: 0.3, mood: 'closed', slow: 0.6, keys: [[0.2, { np: -12, hp: -8, lean: 4 }, 'out'], [0.8, { np: 14, hp: 14, hr: -10, sq: -0.08, lean: -3, tail: -30 }], [1.3, { np: 16, sq: -0.07 }, 'back']] },
     } },
+  // weight on one leg, his head tilted, lips ready to blow
+  grown: { acts: 'two', gait: { type: 'two', stride: 0.85, bob: 1.1 }, stance: { lean: 3, hr: 7, hy: -3 }, face: { gaze: 0.1, line: 0.09 }, loose: { x_bow: { stiff: 3.4, drag: 0.14, g: 0, wind: 0.2, max: 9 }, tail2: { stiff: 3.4, max: 9 }, tail3: { stiff: 3, max: 10 }, tail4: { stiff: 2.4, max: 16 } },
+    idles: { offer: { dur: 2.8, mood: 'happy', keys: [[0.5, { alp: 30, ale: -14, bend: 6, hr: -10 }, 'back'], [1.0, { alp: 34, hr: -6, np: 5 }], [1.5, { alp: 26, hr: -12 }], [2.8, { alp: 0, ale: 0, bend: 0, hr: 0, np: 0 }]] } },
+    do: {
+      // runs in and swings round: the tail does the work
+      attack: { dur: 1.2, at: 0.58, mood: 'keen', keys: [[0.3, { fwd: -0.15, spin: -26, bend: 8, sq: -0.05, tailc: 10 }, 'out'], [0.58, { fwd: 0.85, up: 0.06, spin: 180, taily: 26, tail: 14, lean: 7 }, 'in'], [0.8, { fwd: 0.7, up: 0, spin: 330, taily: 8, lean: 0 }, 'out'], [1.2, { fwd: 0, spin: 360, taily: 0, tail: 0, tailc: 0, bend: 0, sq: 0 }, 'io']] },
+      // tosses one up and looks after it
+      happy: { dur: 1.9, at: 0.7, mood: 'happy', keys: [[0.25, { alp: -14, sq: -0.05, np: 4 }, 'out'], [0.5, { alp: 60, sq: 0.05, np: -16, hp: -10, up: 0.08 }, 'back'], [0.85, { alp: 46, up: 0, np: -18, hr: 6 }], [1.15, { alp: 20, sq: -0.05, np: 6, hp: 4 }, 'in'], [1.35, { alp: 34, sq: 0.03, np: 0 }, 'back'], [1.9, { alp: 0, sq: 0, np: 0, hp: 0, hr: 0 }]] },
+      special: { dur: 2.2, at: 1.25, mood: 'closed', keys: [[0.4, { np: 10, hp: 8, alp: 22, sq: 0.03 }], [0.7, { np: 13, sq: -0.03 }, 'out'], [0.95, { np: 9, sq: 0.03 }], [1.25, { np: -4, hp: 0, alp: 48, ale: -16, bend: 7, glow: 1 }, 'back'], [1.7, { alp: 44, hr: -8, glow: 0.7 }], [2.2, { np: 0, alp: 0, ale: 0, bend: 0, sq: 0, hr: 0, glow: 0 }]] },
+      // sits down in the bow of his own tail
+      sleep: { dur: 2.0, hold: true, blend: 0.5, mood: 'closed', slow: 0.45, keys: [[0.6, { np: -6, hp: -6, open: 0.5 }], [1.0, { open: 0 }], [2.0, { y: -0.10, hz: 0.12, hx: 0.02, hfp: -14, bend: 9, np: 12, hp: 12, hr: 12, lean: 6, sq: -0.05 }]] },
+      sit: { dur: 0.9, hold: true, blend: 0.3, keys: [[0.9, { y: -0.10, hz: 0.12, hx: 0.02, hfp: -14, sq: -0.02 }, 'back']] },
+      faint: { dur: 1.4, hold: true, blend: 0.3, mood: 'closed', slow: 0.6, keys: [[0.25, { np: -12, hp: -8, lean: 5, ap: 30 }, 'out'], [0.9, { y: -0.10, hz: 0.12, hx: 0.02, hfp: -14, bend: 14, np: 16, hp: 16, hr: -12, lean: -5, ap: 0 }], [1.4, { bend: 12, sq: -0.06 }, 'back']] },
+    } },
 };

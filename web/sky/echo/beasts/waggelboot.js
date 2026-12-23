@@ -11,14 +11,16 @@ const clap = { dur: 1.7, at: 0.3, mood: 'happy', keys: [[0.12, { y: -0.05, sq: -
 const ram = flat => ({ dur: 1.15, at: 0.55, mood: 'keen', keys: [[0.32, { fwd: -0.28, y: -0.03, pitch: -7, np: flat * 0.6, hp: -flat * 0.55, jaw: 16, w: 20, sq: -0.03, taily: 14 }, 'out'], [0.55, { fwd: 0.95, up: 0.04, pitch: -9, np: flat, hp: -flat * 0.8, jaw: 20, w: 34, sq: 0.05, taily: -10 }, 'in'], [0.68, { fwd: 0.88, up: 0, pitch: 7, w: 8, sq: -0.05 }, 'snap'], [0.86, { fwd: 0.62, pitch: -2, sq: 0.01, jaw: 4 }], [1.15, { fwd: 0, y: 0, pitch: 0, np: 0, hp: 0, jaw: 0, w: 0, sq: 0, taily: 0 }, 'io']] });
 // full sail: it rocks back on the wave, opens both halves of the roof to the wind and goes straight through
 const sail = flat => ({ dur: 1.9, at: 0.95, mood: 'keen', keys: [[0.25, { fwd: -0.2, lean: 6, w: 30, glow: 0.2 }], [0.5, { fwd: -0.45, y: -0.03, lean: -5, pitch: -12, np: flat * 0.4, hp: -flat * 0.3, w: 66, jaw: 10, tail: 14, glow: 0.5 }, 'out'], [0.68, { fwd: -0.5, lean: 3, w: 72 }], [0.95, { fwd: 1.5, up: 0.12, y: 0, lean: 0, pitch: -14, np: flat, hp: -flat * 0.8, jaw: 24, w: 54, sq: 0.07, glow: 0.8 }, 'in'], [1.12, { fwd: 1.55, up: 0, pitch: 9, sq: -0.07, w: 12 }, 'snap'], [1.35, { fwd: 1.2, pitch: 0, lean: 6, sq: 0.02, jaw: 6 }], [1.9, { fwd: 0, lean: 0, np: 0, hp: 0, jaw: 0, w: 0, sq: 0, tail: 0, glow: 0 }, 'io']] });
+// it runs aground: over on one side, the oar down, the head over the edge
+const aground = (y, down) => ({ dur: 1.4, hold: true, blend: 0.3, mood: 'closed', slow: 0.6, keys: [[0.18, { pitch: -7, hp: -12, w: 16, sq: 0.03 }, 'out'], [0.45, { lean: -9, pitch: 3, w: 4, hr: 8, taily: 20 }], [0.85, { y, lean: 13, pitch: 0, np: down, hp: 14, hr: 14, tail: -16, taily: -14, w: 0, hx: 0.05, sq: -0.04 }, 'in'], [1.05, { lean: 9, y: y + 0.015, sq: 0 }, 'out'], [1.4, { lean: 11, y, sq: -0.02 }]] });
 export default {
   idles: { shed, grumble, rock, sniff: null, ruffle: null },
   young: { gait: { stride: 1.0, bob: 2.2, lean: 0.3 }, face: { gaze: 0.09 }, loose: { tail1: { stiff: 3.4, drag: 0.2, g: 0, wind: 0.2, max: 14 } },
-    do: { call: honk(1), happy: clap, attack: ram(22), special: sail(20),
+    do: { call: honk(1), happy: clap, attack: ram(22), special: sail(20), faint: aground(-0.115, 20),
       sit: { dur: 0.7, hold: true, blend: 0.25, keys: [[0.7, { y: -0.13, hx: 0.05, np: -3, sq: -0.01 }, 'back']] },
       sleep: { dur: 1.8, hold: true, blend: 0.4, mood: 'closed', slow: 0.5, keys: [[0.6, { y: -0.08, hx: 0.04, np: -6, jaw: 14 }], [1.0, { jaw: 0 }], [1.8, { y: -0.14, hx: 0.07, np: 14, hp: 18, hr: 10, sq: -0.04, lean: 3 }]] } } },
   grown: { gait: { stride: 0.95, bob: 1.5, lean: 0.3 }, stance: { lid: 0.16 }, flicker: 0.4, face: { gaze: 0.07 }, loose: { tail1: { stiff: 3, drag: 0.18, g: 0.01, wind: 0.1, max: 16 } }, idles: { steer },
-    do: { call: honk(1.6), happy: clap, attack: ram(58), special: sail(50),
+    do: { call: honk(1.6), happy: clap, attack: ram(58), special: sail(50), faint: aground(-0.16, 46),
       sit: { dur: 0.8, hold: true, blend: 0.25, keys: [[0.8, { y: -0.18, hx: 0.05, np: -3 }, 'back']] },
       sleep: { dur: 2.2, hold: true, blend: 0.5, mood: 'closed', slow: 0.45, keys: [[0.7, { y: -0.12, hx: 0.04, np: 6, hp: 6, jaw: 12 }], [1.1, { jaw: 0 }], [2.2, { y: -0.2, hx: 0.08, np: -62, hy: 140, hp: 10, lean: 2 }]] } } },
 };
