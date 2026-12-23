@@ -27,7 +27,8 @@ export const PIECES = {
   cv_housea: none('house 5.2 x 4.4'), cv_houseb: none('house 6.2 x 5'), cv_gate: none('gate of the village, 5 wide'), cv_stall: none('market stall'), cv_bench: none('bench, 1.9 wide, the seat at 0.44; you sit looking to +z'),
 };
 
-export const RC = [0, -30], F0 = 48, F1 = 54.4, F2 = 63.2, F3 = 77, TAU = Math.PI * 2, PI = Math.PI;
+// F0 says how high the castle is, DZ how far it hangs behind the lake; everything in it and on it goes along. BEAT: the clock of the climb, in seconds.
+export const F0 = 78, F1 = F0 + 6.4, F2 = F0 + 15.2, F3 = F0 + 29, DZ = -45, LAKE = [0, -30], RC = [0, LAKE[1] + DZ], BEAT = 3.2, TAU = Math.PI * 2, PI = Math.PI;
 
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 11 + (0.5 - level) / 7919, level }), { C, decor, lantern } = K; C.seed = WORLD; C.open = true;
@@ -63,52 +64,55 @@ export function makeCourse({ level = 2 } = {}) {
   decor('cv_gate', 0, top(0, 21), 21, 0); for (const q of [-1, 1]) { body(q * 3.8, top(0, 21) + 8, 21, 1.3, 9); block(q * 4.8, 20.75, q * 8, 21.25, top(0, 21) + 2, 2.6); }
 
   // ---------------------------------------------------------- the way up. way: what the walker (and a guide) goes to, one after the other
-  const way = C.way = [], go = (s, o = {}) => { way.push({ s, ...o }); return s; };
-  // 1  the stones: single jumps, then the first that asks for two
-  const stones = [[0, 34, 1.2, 2], [9, 34, 2.6, 1.7], [19.5, 34.5, 4.1, 1.5], [31.5, 35, 5.3, 1.4], [43.5, 35, 6, 1.4], [54, 34.5, 8.7, 1.6]];
-  stones.forEach(([a, r, y, R], i) => { const [x, z] = at(a, r), s = put('sk_rock', x, y, z, { r: R, h: 2.6 * R / 1.6 }); if (i === 3) s.move = (t, o) => { o.y += 0.7 * Math.sin(t * 0.9); }; if (i === 4) s.move = (t, o) => { const k = 1.3 * Math.sin(t * 0.7); o.x += k * Math.cos(a * PI / 180); o.z -= k * Math.sin(a * PI / 180); }; go(s); if (i === 1 || i === 2) find('d', x, y, z); });
-  // the resting places get the real grass of the meadow on top
+  // Everything that moves goes by one clock and one BEAT: out, wait, in. It shakes a little just before. No nets, no places that keep you: who falls, falls.
+  const way = C.way = [], go = (s, o = {}) => { way.push({ s, ...o }); return s; }, wave = (t, n = 2, ph = 0) => Math.sin((t / (BEAT * n) + ph) * TAU);
+  const soft = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u)), beat = (t, ph) => (((t / BEAT + ph) % 1) + 1) % 1 * BEAT;
+  const slides = (s, dx, dz, ph, on, first) => { // it comes out of the wall over (dx, dz), stays `on` seconds and goes back. first: it warns before it comes (true) or before it goes (false)
+    s.move = (t, o) => { const u = beat(t, ph), k = soft(u / 0.34) - soft((u - on) / 0.34); o.x += dx * (k - 1); o.z += dz * (k - 1); };
+    s.tell = t => { const u = beat(t, ph) - (first ? BEAT : on) + 0.55; return u > 0 && u < 0.55 ? u / 0.55 : 0; }; C.beats.push({ s, ph, on, first }); return s; };
+  C.beats = [];
+  // 1  over the lake: easy stones, two that move, three boards that sink under you
+  const stones = [[0, 1.2, 4, 2], [5.8, 2.6, 2.5, 1.7], [12.5, 4.1, -1, 1.5], [19.6, 5.4, 3, 1.5], [28, 6.6, 6, 1.5]];
+  stones.forEach(([x, y, z, r], i) => { const s = put('sk_rock', x, y, z, { r, h: 2.6 * r / 1.6 }); if (i === 3) s.move = (t, o) => { o.y += 0.7 * wave(t, 2); }; if (i === 4) s.move = (t, o) => { o.z += 1.7 * wave(t, 2, 0.3); }; go(s); if (i === 1 || i === 2) find('d', x, y, z); });
+  for (const [x, y, z] of [[36.6, 8, 2.4], [41.4, 9.4, -5], [41, 10.8, -14]]) go(put('sk_seat', x, y, z, { crumble: { hold: 1.1, back: 2.4 } }));
+
+  // 2  the first tower. A path winds up round it, with stones that push out over it; then steps that slide in and out of the wall
+  const A = { x: 28, z: -19, r: 4.6, y: 32 }, B = { x: -28, z: -26, r: 4.6, y: 64 }, tower = q => { decor('ck_great', q.x, q.y - 19.6, q.z, q.x, 1); body(q.x, q.y, q.z, q.r, 40, { wall: true }); body(q.x, q.y + 0.02, q.z, 5, 0.5); };
+  tower(A); tower(B); const rad = a => a * PI / 180, ring = (q, a, r) => [q.x + r * Math.sin(rad(a)), q.z + r * Math.cos(rad(a))];
+  const L = { x: A.x, z: A.z, a0: 76, a1: -204, y0: 11.8, y1: 19.6, r0: 4.5, r1: 6.5 }; // from a0 (east) over the south side to a1
+  const RAMS = [20, -44, -108, -172]; RAMS.forEach((a, i) => { const [x, z] = ring(A, a, 5.72), d = 2.1, y = L.y0 + (L.y1 - L.y0) * (a - L.a0) / (L.a1 - L.a0); slides(K.cyl(x, y + 1.7, z, 0.95, { look: 'sk_ram', h: 2, push: true, yaw: rad(a) }), d * Math.sin(rad(a)), d * Math.cos(rad(a)), 0.27 * i, 1.35, true); });
+  go(null, { along: L, rams: RAMS });
+  const step = (q, a, y, ph) => { const [x, z] = ring(q, a, q.r + 1.3), s = K.cyl(x, y, z, 1.3, { look: 'sk_step', h: 0.5, yaw: rad(a) }); return slides(s, 2.75 * Math.sin(rad(a)), 2.75 * Math.cos(rad(a)), ph, 2.05, false); };
+  [-256, -320, -384, -448, -512].forEach((a, i) => go(step(A, a, 21.6 + 1.95 * i, -0.3 * i)));
+  const roofA = C.solids.find(s => s.x === A.x && s.r === 5 && s.z === A.z); go(roofA); rest('tower', A.x, A.y, A.z, 2.6);
+
+  // 3  a door that falls flat as a bridge, and a beam that turns
+  const door = { x: 12.4, y: 34.5, z: -17.6, L: 7.6, ph: 0.4, on: 2 }, D1 = block(door.x, door.z - 1.35, door.x + door.L, door.z + 1.35, door.y, 0.45, { blink: { period: BEAT, on: door.on, phase: door.ph * BEAT } });
+  decor('sk_door', door.x, door.y, door.z, 0, 1, { swing: { axis: 'z', ang: t => { const u = beat(t, door.ph); return PI / 2 * (u < door.on ? (u < 0.5 ? 0.05 * Math.exp(-u * 9) * Math.abs(Math.sin(u * 22)) : u > door.on - 0.5 ? 0.008 * (1 + Math.sin(u * 60)) : 0) : u < door.on + 0.55 ? soft((u - door.on) / 0.55) : u < BEAT - 0.3 ? 1 - 0.01 * Math.sin(u * 50) * soft((u - 2.5) * 5) : 1 - ((u - BEAT + 0.3) / 0.3) ** 2); } } }); C.beats.push({ s: D1, ph: door.ph, on: door.on, door: true });
+  go(D1); const p1 = go(put('sk_rock', 10.2, 34.6, -17.6, { r: 2.3, h: 3.4 })); find('c', p1.x, p1.y, p1.z);
+  const H = { x: -3.6, y: 35.4, z: -14, L: 7 }; K.cyl(H.x, H.y - 0.02, H.z, 1.2, { look: 'none', h: 2 }); const beam = K.box(H.x, H.y, H.z, H.L, 0.7, { look: 'sk_beam', h: 0.5, spin: TAU / (BEAT * 5), turns: true }); decor('sk_rock', H.x, H.y - 0.45, H.z, 1, 0.8);
+  go(beam, { ride: true });
+
+  // 4  floating stones: one goes round, one goes up and down, one goes from side to side
+  const s1 = put('sk_rock', -14.6, 37, -4.4, { r: 1.45, h: 2.4, move: (t, o) => { o.x += 2.8 * Math.cos(t / (BEAT * 2) * TAU); o.z += 2.8 * Math.sin(t / (BEAT * 2) * TAU); } }); go(s1, { off: true });
+  const s2 = put('sk_rock', -25.4, 40.8, 0.8, { r: 1.45, h: 2.4, move: (t, o) => { o.y += 2.9 * wave(t, 2, 0.1); } }); go(s2);
+  const s3 = put('sk_rock', -33, 44.6, -8.6, { r: 1.4, h: 2.3, move: (t, o) => { o.x += 3.4 * wave(t, 2, 0.45); } }); go(s3);
+
+  // 5  the second tower: the steps go faster here; then up between two walls
+  { const [x, z] = ring(B, -20, B.r + 1.1), s = K.cyl(x, 46.2, z, 1.35, { look: 'sk_ledge', h: 0.4, yaw: rad(-20) }); go(s); find('s', x, 46.2, z); rest('second', x, 46.2, z, 1.2); }
+  [-84, -148, -212, -274].forEach((a, i) => go(step(B, a, 48.2 + 1.95 * i, 0.1 - 0.36 * i)));
+  const bx = B.x + 3.1, bz = B.z + 6.7, FL = 55.4, floor5 = go(K.box(bx, FL, bz + 1.3, 2.4, 3.4, { look: 'sk_deck', h: 0.5 }), { aim: [bx, bz + 3.4] }); find('d', bx, FL, bz + 3.4);
+  const w1 = put('sk_butt', bx + 2.05, FL + 10.6, bz, { h: 11.5, wall: true }), w2 = put('sk_butt', bx - 2.05, FL + 7.6, bz, { h: 8.5, wall: true }); block(bx - 2.5, bz - 2.3, bx + 2.5, bz - 1.9, FL + 10.6, 11, { wall: true }); decor('ck_shaft', B.x, FL + 3.2, B.z, 0, 1); void floor5;
+  const bal = K.box(bx - 5, FL + 7.6, bz - 0.2, 2.5, 2.3, { look: 'sk_deck', h: 0.6 }); go(bal, { walls: [w2, w1] }); const roofB = C.solids.find(s => s.x === B.x && s.r === 5 && s.z === B.z); go(roofB); rest('high', B.x, B.y, B.z, 2.6); find('c', B.x, B.y, B.z);
+
+  // 6  a rope over the deep, stones that come and go, and the wind takes you up the last bit
+  decor('sk_rock', -24, 76 + 2.6, -38, 1, 1.05); K.vine(-24, 76, -38, 10.4, { amp: 0.62, w: TAU / (BEAT * 1.25), ph: 0, look: 'rope' }); go(C.vines[0], { vine: true, to: 1 });
+  const n1 = go(put('sk_rock', -20, 66, -52, { r: 2, h: 3.2 }), { off: true }); void n1;
+  [[-12.4, 68, -46.4], [-10, 70, -37.2], [-1.8, 72, -32]].forEach(([x, y, z], i) => go(put('sk_rock', x, y, z, { r: 1.5, h: 2.4, blink: { period: BEAT, on: 2.15, phase: -0.36 * i * BEAT } })));
+  const LW = K.lift(6.2, -34, 1.9, 70, 82, { v: 9, look: 'steam' }); go(LW, { lift: true });
+  // the real grass of the meadow on top
   const green = (s, o = {}) => { const l = K.land({ x: s.x, y: s.y + 0.05, z: s.z, h: 0.95, ragged: 0.1, blobs: [[0, 0, s.r - 0.45]] }); l.area = 'castle'; go([s, l], o); return s; };
-  const isle = (a, r, y, R = 3.6) => { const [x, z] = at(a, r), s = put('sk_isle', x, y, z, { r: R, h: 4.5 }); return s; };
-  const r1 = green(isle(68, 34, 9.8), { rest: 'mills' }); rest('mills', r1.x, r1.y, r1.z, 2.6);
-
-  // 2  the mills: a sail lifts you, a lying wheel carries you round
-  const M = { x: 34, y: 14.4, z: -26.6, r: 4.6, w: 0.32 }; const seats = [];
-  for (let k = 0; k < 4; k++) seats.push(put('sk_seat', M.x, M.y, M.z, { move: (t, o) => { const a = M.w * t + k * PI / 2; o.z = M.z + M.r * Math.cos(a); o.y = M.y + M.r * Math.sin(a); } }));
-  decor('sk_sails', M.x + 1.5, M.y, M.z, -PI / 2, 1, { turn: { w: M.w, axis: 'z', ph: 0 } }); decor('sk_mill', M.x + 2.2, M.y, M.z, -PI / 2, 1); body(M.x + 5, M.y + 7, M.z, 2.4, 15);
-  go(seats, { ride: true, up: true }); const m2 = go(put('sk_rock', 34, 17.4, -36.4, { r: 1.9, h: 3 }), { off: true }); find('c', 34, 17.4, -36.4);
-  const H = { x: 29.6, y: 18, z: -46, r: 4.4, w: 0.36 }, arms = [];
-  for (let k = 0; k < 4; k++) arms.push(put('sk_seat', H.x, H.y, H.z, { move: (t, o) => { const a = H.w * t + k * PI / 2; o.x = H.x + H.r * Math.cos(a); o.z = H.z - H.r * Math.sin(a); } }));
-  decor('sk_wheel', H.x, H.y, H.z, 0, 1, { turn: { w: H.w, axis: 'y', ph: 0 } }); body(H.x, H.y + 1.6, H.z, 0.7, 7);
-  go(arms, { ride: true }); const m3 = go(put('sk_rock', 24.6, 19, -53.8, { r: 1.7, h: 2.8 }), { off: true }); void m2; void m3;
-  const r2 = green(isle(151, 34, 20), { rest: 'chains' }); rest('chains', r2.x, r2.y, r2.z, 2.6);
-
-  // 3  the chains: under the castle. Platforms that swing, a chain to climb, a rope that swings you across
-  const hang = (x, y, z, amp, w, ph, o = {}) => { const L = 9, s = put('sk_plat', x, y, z, { move: (t, q) => { const a = amp * Math.sin(w * t + ph); q.x += L * Math.sin(a); q.y += L * (1 - Math.cos(a)); }, ...o }); decor('sk_hang', x, y + L, z, 0, 1, { swing: { amp, w, axis: 'z', ph } }); decor('sk_rock', x, y + L + 2.6, z, x, 1.05); return s; };
-  go(hang(10.2, 21, -60.6, 0.17, 1.3, 0)); go(hang(3.6, 22, -61.4, 0.2, 1.3, PI));
-  const ch = go(put('sk_chain', -2.4, 27, -61.4, { climb: true, h: 5.6 }), { climb: true }); void ch;
-  const c4 = go(put('sk_deck', -4.8, 27, -61.4, { })); find('s', -5.4, 27, -61.4); void c4;
-  decor('sk_rock', -9.6, 36.5 + 2.6, -58, 1, 1.05); decor('sk_isle', -4.8, 26.6, -61.4, 0.4, 0.62); K.vine(-9.6, 36.5, -58, 10, { amp: 0.62, w: 1.45, ph: 0, look: 'rope' });
-  go(C.vines[0], { vine: true, to: 1 });
-  const c5 = go(put('sk_rock', -10.4, 27, -49.4, { r: 2.1, h: 3.4 }), { off: true }); void c5;
-  go(hang(-17.6, 28, -49.4, 0.16, 1.25, 1));
-  const r3 = green(put('sk_isle', -26, 29, -50, { r: 3.6, h: 4.5 }), { rest: 'tower' }); rest('tower', r3.x, r3.y, r3.z, 2.6);
-
-  // 4  the great tower: ledges round the outside, then between two buttresses
-  const T = { x: -33, z: -38, r: 4.6, y0: 20, y1: 60 }; body(T.x, T.y1, T.z, T.r, T.y1 - T.y0, { wall: true });
-  [[160, 30.6], [208, 32.3], [256, 34], [300, 35.4], [300, 36.2]].forEach(([a, y], i) => { const q = i > 3 ? 0 : a * PI / 180, r = T.r + 1.0, x = i > 3 ? -41.6 : T.x + Math.sin(q) * r, z = i > 3 ? -28.4 : T.z + Math.cos(q) * r; const s = K.cyl(x, y, z, 1.15, { look: 'sk_ledge', h: 0.4, yaw: i > 3 ? 0.9 : q }); go(s); if (i === 2) find('d', x, y, z); });
-  const bx = -36.1, bz = -31.3; // the middle of the shaft
-  const floor4 = go(K.box(bx, 36.8, bz + 1.3, 2.4, 3.4, { look: 'sk_deck', h: 0.5 }), { aim: [bx, -27.9] }); void floor4;
-  const w1 = put('sk_butt', bx - 2.05, 47.4, bz, { h: 11.5, wall: true }), w2 = put('sk_butt', bx + 2.05, 44.4, bz, { h: 8.5, wall: true }); block(bx - 2.5, bz - 2.3, bx + 2.5, bz - 1.9, 47.4, 11, { wall: true });
-  const bal = K.box(bx + 5.0, 44.4, bz - 0.2, 2.5, 2.3, { look: 'sk_deck', h: 0.6 }); go(bal, { walls: [w1, w2], rest: 'roofs' }); rest('roofs', bal.x, bal.y, bal.z, 2);
-
-  // 5  the roofs: the wind lifts you from one to the next
-  const roof = (x, z, y, turned = false) => { const a = K.ramp(x, z + (turned ? 0 : 1.5), turned ? 1.5 : 2.6, turned ? 2.6 : 1.5, y - 1.3, y, { look: 'none', h: 0.5 }), b = K.ramp(x, z - (turned ? 0 : 1.5), turned ? 1.5 : 2.6, turned ? 2.6 : 1.5, y - 1.3, y, { look: 'none', h: 0.5 }); for (const [s, d] of [[a, 1], [b, -1]]) { s.lhx = 2.6; s.lhz = 1.5; s.ux = turned ? -d : 0; s.uz = turned ? 0 : -d; if (turned) s.x = s.cx = s.px = x + d * 1.5; s.yaw = s.cyaw = s.pyaw = Math.atan2(-s.ux, -s.uz); } return [a, b]; };
-  const ra = roof(-28.2, -23.4, 45.6); go(ra); C.roofs = [{ x: -28.2, y: 45.6, z: -23.4 }];
-  const L1 = K.lift(-26.4, -17.6, 1.9, 40, 53.5, { v: 9, look: 'steam' }); go(L1, { lift: true });
-  const rb = roof(-17.6, -7.6, 48.4); go(rb, { off: true }); C.roofs.push({ x: -17.6, y: 48.4, z: -7.6 }); for (const q of C.roofs) decor('sk_roof', q.x, q.y, q.z, 0, 1); find('c', -17.6, 48.5, -7.6);
-  const L2 = K.lift(-11.4, -3.4, 1.8, 44, 55, { v: 9, look: 'steam' }); go(L2, { lift: true });
-  const r5 = green(K.cyl(0, F0, 2.6, 4, { look: 'sk_isle', h: 5 }), { off: true, rest: 'gate' }); rest('gate', 0, F0, 2.6, 3);
+  green(K.cyl(0, F0, RC[1] + 32.6, 4, { look: 'sk_isle', h: 5 }), { off: true, rest: 'gate' }); rest('gate', 0, F0, RC[1] + 32.6, 3);
 
   // ---------------------------------------------------------- the rock and the castle on it
   body(0, F0, RC[1], 24, 5); body(0, F0 - 5, RC[1], 20, 7); body(0, F0 - 12, RC[1], 13, 8); body(0, F0 - 20, RC[1], 6, 9);

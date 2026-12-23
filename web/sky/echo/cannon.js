@@ -20,19 +20,23 @@ export function airTime(v, y, floor) { let t = 0; do { v = max(-P.MAXFALL, v - P
 // where it may send you. ground: the lawn (sd < 0 is on it, top = how high). For a few directions the longest row of places a bow can reach without
 // touching a wall is looked up once; between two directions the narrower of the two counts.
 export function createAim(C, Q) {
-  const g = C.solids[0], N = 25, STEP = 4, y0 = Q.y + PIVOT, rows = [], hit = (x, y, z) => { for (const s of C.near(x, z)) { if (s === g || s.gone || s.vis === false) continue; const top = s.kind === 'ramp' ? max(s.y0, s.y1) : s.cy ?? s.y, far = s.kind === 'cyl' ? hypot(x - s.cx, z - s.cz) - s.r : s.sd ? s.sd(x, z) : hypot(max(0, abs(x - s.cx) - s.hx), max(0, abs(z - s.cz) - s.hz)); if (far < 0.7 && y < top + 0.3 && y + 1.7 > top - s.h) return s; } return null; };
-  const lift = u => mix(UPS[0], UPS[1], u);
+  let loose = false; const g = C.solids[0], N = 25, STEP = 4, y0 = Q.y + PIVOT, hit = (x, y, z) => { for (const s of C.near(x, z)) { if (s === g || s.gone || s.vis === false || loose && !s.wall && max(s.r || 0, s.hx || 0, s.hz || 0) < 3.2) continue; const top = s.kind === 'ramp' ? max(s.y0, s.y1) : s.cy ?? s.y, far = s.kind === 'cyl' ? hypot(x - s.cx, z - s.cz) - s.r : s.sd ? s.sd(x, z) : hypot(max(0, abs(x - s.cx) - s.hx), max(0, abs(z - s.cz) - s.hz)); if (far < 0.7 && y < top + 0.3 && y + 1.7 > top - s.h) return s; } return null; };
+  const high = D => clamp((D - 20) / 110), lift = u => mix(UPS[0], UPS[1], u);
   // a bow: the speed that brings you from the mouth to D metres away
   function bow(yaw, D, u) { const x = Q.x + sin(yaw) * D, z = Q.z + cos(yaw) * D, y = g.top(x, z), up = lift(u); let v = 12, pitch = 0, m = null; for (let i = 0; i < 5; i++) { pitch = atan2(up, v); m = { x: Q.x + sin(yaw) * cos(pitch) * (LONG - DEEP), y: y0 + sin(pitch) * (LONG - DEEP), z: Q.z + cos(yaw) * cos(pitch) * (LONG - DEEP) }; v = max(2, (D - cos(pitch) * (LONG - DEEP)) / airTime(up, m.y, y)); } return { x, y, z, D, v, up, pitch, from: m, T: airTime(up, m.y, y) }; }
   function free(b, yaw) { let { x, y, z } = b.from, v = b.up, t = 0; const sx = sin(yaw) * b.v, sz = cos(yaw) * b.v; while (t < b.T - 0.05) { for (let i = 0; i < 3; i++) { v = max(-P.MAXFALL, v - P.G * DT); y += v * DT; t += DT; } x += sx * DT * 3; z += sz * DT * 3; if (t > 0.12 && hit(x, y, z)) return false; } return true; }
-  for (let i = 0; i < N; i++) { const yaw = Q.yaw + mix(-WIDE, WIDE, i / (N - 1)); let best = null, from = null, D = 9; for (; D < 260; D += STEP) { const x = Q.x + sin(yaw) * D, z = Q.z + cos(yaw) * D, ok = g.sd(x, z) < -RIM && free(bow(yaw, D, clamp((D - 20) / 110)), yaw); if (ok) from ??= D; if (!ok && from != null) { if (!best || D - STEP - from > best[1] - best[0]) best = [from, D - STEP]; from = null; } } rows.push(best && best[1] - best[0] >= 9 ? best : null); }
-  // what a direction may do is also right for both its neighbours; so everything in between is right as well, and nothing jumps when you turn
-  const both = rows.map((r, i) => { const l = [rows[i - 1] || r, r, rows[i + 1] || r]; if (!r) return null; const n = max(...l.map(q => q[0])), f = min(...l.map(q => q[1])); return f - n >= 4 ? [n, f] : null; });
-  const c = (N - 1) / 2; let a = c, b = c; while (both[a - 1]) a--; while (both[b + 1]) b++; const at = i => mix(-WIDE, WIDE, i / (N - 1)), ok = !!both[c];
+  const c = (N - 1) / 2, turnOf = i => mix(-WIDE, WIDE, i / (N - 1));
+  function scan() {
+    const rows = []; for (let i = 0; i < N; i++) { const yaw = Q.yaw + turnOf(i); let best = null, from = null; for (let D = 9; D < 260; D += STEP) { const x = Q.x + sin(yaw) * D, z = Q.z + cos(yaw) * D, ok = g.sd(x, z) < -RIM && free(bow(yaw, D, high(D)), yaw); if (ok) from ??= D; else if (from != null) { if (!best || D - STEP - from > best[1] - best[0]) best = [from, D - STEP]; from = null; } } rows.push(best); }
+    // what a direction may do is also right for both its neighbours; so everything in between is right as well, and nothing jumps when you turn
+    const l = rows.map((r, i) => { const q = [rows[i - 1] || r, r, rows[i + 1] || r]; if (!r) return null; const n = max(...q.map(v => v[0])), f = min(...q.map(v => v[1])); return f - n >= 4 ? [n, f] : null; }); let a = c, b = c; while (l[a - 1]) a--; while (l[b + 1]) b++; return { rows: l, a, b, ok: !!l[c] };
+  }
+  let S = scan(); if (!S.ok || S.b - S.a < 8 || S.rows[c][1] - S.rows[c][0] < 24) { loose = true; const L = scan(); if (L.ok) S = L; } // so many stepping stones in the way that hardly anything is left: then those do not count (you may come down on one, and jump on from there)
+  const { rows: both, a, b, ok } = S;
   return {
-    ok, rows: both, lo: at(a), hi: at(b), // turned by so much from the middle, rad
+    ok, loose, rows: both, lo: turnOf(a), hi: turnOf(b), // turned by so much from the middle, rad
     row(turn) { const f = clamp((turn + WIDE) / (2 * WIDE) * (N - 1), a, b), i = Math.floor(f), l = both[i], r = both[min(b, i + 1)]; return [mix(l[0], r[0], f - i), mix(l[1], r[1], f - i)]; },
-    at(turn, u) { turn = clamp(turn, at(a), at(b)); const [n, f] = this.row(turn), D = mix(n, f, clamp(u)); return Object.assign(bow(Q.yaw + turn, D, clamp((D - 20) / 110)), { turn, yaw: Q.yaw + turn }); },
+    at(turn, u) { turn = clamp(turn, turnOf(a), turnOf(b)); const [n, f] = this.row(turn), D = mix(n, f, clamp(u)); return Object.assign(bow(Q.yaw + turn, D, high(D)), { turn, yaw: Q.yaw + turn }); },
   };
 }
 export const placeOf = C => { const Q = C.plan; return C.cannon || { x: 5.2, y: Q.F2, z: -20, yaw: 0 }; }; // without one of its own: the terrace
