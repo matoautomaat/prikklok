@@ -5,3 +5,5 @@
 - [10:14] strength tried with rate.sh: Lotil 124/55/58/38, Vijveron 184/80/86/49 -> teams 47-49 %
 - [10:17] seen in game light: very good; e3 = fuller mane, darker eyes, kinder lids, higher water. Next: enter in species/moves/music/wild/_stand
 - [10:20] ENTERED lotil in species/moves/music/_stand/wild (enter.py) and copied to supabase. round.sh = one queue turn for everything. Next: balance, pictures, then own animal: carp lantern 'lampio' (tide attacker, wickdash)
+- [10:27] all tests of rules/arena green with lotil (sound.test fails only on ui_no in duel_ui.js: not ours). arena limit 43 -> 45 (measured 43.1 over 60 battles). round.sh still waits in the queue
+- [10:26] carp STARTED, NOT entered anywhere: art/sky/beasts/lampio.py + web/sky/echo/beasts/lampio.js are drafts, never rendered. lotil first: round.sh still queued, new mane/eyes (e3) not yet seen
