@@ -64,3 +64,8 @@ test('many lamps together stay a warm round, never a white hole', () => { // the
   const src = readFileSync(new URL('../../web/sky/look.js', import.meta.url), 'utf8'), m = src.match(/col \+= alb \* glim \* mix\( 1\.0, ([\d.]+) \* \( 1\.0 - exp\( - q \* ([\d.]+) \) \) \/ max\( q, 0\.001 \), skNight \)/); assert.ok(m, 'look.js presses the lamps together');
   const f = q => +m[1] * (1 - Math.exp(-q * +m[2])); assert.ok(f(0.3) > 0.24, 'one lantern keeps its light'); assert.ok(f(6) < 0.95); for (let q = 0; q < 6; q += 0.1) assert.ok(f(q + 0.1) > f(q));
 });
+test('in a fight at night your light hangs above the field, afterwards it comes back to you', () => {
+  const look = { dusk: 1, U: { time: { value: 0 }, dark: { value: 1 }, fogNear: { value: 20 }, fogFar: { value: 400 } }, glows() {}, torch(...a) { this.mine = a; }, toon: () => new THREE.MeshBasicMaterial() }, w = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), renderer: { domElement: { height: 844 } } }, D = { on: true, site: { x: 9, y: 1, z: -4 } }, root = new THREE.Group();
+  const N = createNight({ w, C: makeCourse({}), look, you: { root, bones: { hand_l: new THREE.Object3D() } }, duel: () => D, t: k => k }), go = () => { for (let i = 0; i < 60; i++) N.update(0.05); };
+  go(); assert.ok(Math.abs(look.mine[0] - 9) < 0.01 && Math.abs(look.mine[2] + 4) < 0.01 && look.mine[3] > 1.8); root.visible = false; go(); assert.ok(look.mine[3] > 1.8, 'also when you are not in the picture'); root.visible = true; D.on = false; D.site = null; go(); assert.ok(Math.abs(look.mine[0]) < 0.5 && look.mine[3] < 1.7); N.dispose();
+});

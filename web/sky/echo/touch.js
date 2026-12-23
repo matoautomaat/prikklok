@@ -115,7 +115,7 @@ export function createTouch(o) {
   // it stands (or hangs in the air) where it should: it turns on its feet, it comes when it is shy
   function settle(dt) {
     if (wonder?.moves && T.phase === 'wonder') return; if (who.still) return; const turn = wrap(A.tyaw - A.yaw), w = clamp(turn * 3.2, -2.4, 2.4) * (T.phase === 'see' ? 0 : 1); A.yaw = wrap(A.yaw + w * dt); let v = 0;
-    if (!aside || A.go) { const dx = A.tx - A.x, dz = A.tz - A.z, l = hypot(dx, dz); if (l > 0.004) { v = min(0.75, l * 3 + 0.05); const k = min(1, v * dt / l); A.x += dx * k; A.z += dz * k; } else A.go = false; } if (T.air) A.y = near(A.y, A.ty, 2.4, dt); else if (o.C) { const g = floorAt(o.C, A.x, A.z, A.y + 0.4); if (abs(g - A.y) < 0.6) A.y = near(A.y, g, 9, dt); } /* it stays on the slope */ if (T.asleep) return; const push = G.push ? 0 : 0.024; G.push = 1; B.place(A.x + push, A.y, A.z, A.yaw).walk(v > 0.08 ? v : 0, w);
+    if (!aside || A.go) { const dx = A.tx - A.x, dz = A.tz - A.z, l = hypot(dx, dz); if (l > 0.004) { v = min(0.75, l * 3 + 0.05); const k = min(1, v * dt / l); A.x += dx * k; A.z += dz * k; } else A.go = false; } A.y = T.air ? near(A.y, A.ty, 2.4, dt) : A.y; if (T.asleep) return; const push = G.push ? 0 : 0.024; G.push = 1; B.place(A.x + push, A.y, A.z, A.yaw).walk(v > 0.08 ? v : 0, w);
   }
 
   // ------------------------------------------------------------ what the animal does with its body: on top of whatever it does already (beasts.js calls it in every picture)

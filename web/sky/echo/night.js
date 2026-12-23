@@ -1,7 +1,7 @@
 // ECHO ISLES: light in the dark. At dusk the lamps go on one after another, in the morning they go out again; you carry a small paper
 // lantern; fire, mushrooms, crystals, kilns and the restaurant give their own light, and that of the restaurant is seen from far.
 //   createNight({ w, C, look, you, resto, save, ui, t }) -> { update(dt), lights, dispose() }
-//     you: the hero of people.js; resto(): the restaurant or null (inside it your lantern is put away)
+//     you: the hero of people.js; resto(): the restaurant or null (inside it your lantern is put away); duel(): in a fight your light hangs above the field
 // One call for all glows together, one for your lantern. No real lamps: what is lit, is lit by look.js (glows, torch).
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { AT, toWorld } from '../places/resto_plan.js';
@@ -18,7 +18,7 @@ const SHINE = {
 };
 export const turnOf = (i, n) => 0.16 + 0.50 * (((i * 0.61803) % 1) * 0.5 + (i / Math.max(1, n)) * 0.5); // how dark it must be for lamp i: one after another, a little out of order
 
-export function createNight({ w, C, look, you, resto = () => null, save, ui, t }) {
+export function createNight({ w, C, look, you, resto = () => null, duel = () => null, save, ui, t }) {
   const U = look.U, lights = [], dusk = { value: 0 }, group = new THREE.Group(); group.name = 'night';
   const add = (x, y, z, tone, glow, soft, turn, fire = 0) => lights.push({ x, y, z, tone, glow, soft, turn, fire });
   { let i = 0; const all = C.decor.filter(d => SHINE[d.name]); for (const d of all) { const [tone, h, glow, soft] = SHINE[d.name], s = d.s || 1, a = d.yaw || 0, out = /^kiln/.test(d.name) ? (d.name === 'kiln' ? 2.3 : 1.3) * s : 0; add(d.x + Math.sin(a) * out, d.y + h * s, d.z + Math.cos(a) * out, tone, glow.map((v, k) => (k ? v : v * s)), soft.map((v, k) => (k ? v : v * s)), 0.14 + 0.3 * ((i++ * 0.61803) % 1), tone === FIRE ? 1 : 0); } }
@@ -32,7 +32,7 @@ export function createNight({ w, C, look, you, resto = () => null, save, ui, t }
   const g = new THREE.BufferGeometry(), put = (k, n, f) => g.setAttribute(k, new THREE.Float32BufferAttribute(lights.flatMap(f), n)); put('position', 3, l => [l.x, l.y, l.z]); put('k', 4, (l, i) => [l.glow[0], l.glow[1], l.turn, l.fire ? -1 - i : i]); put('tone', 3, l => l.tone);
   const mat = new THREE.ShaderMaterial({ name: 'glows', transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, uniforms: { dusk, skTime: U.time, skNight: U.dark, fogNear: U.fogNear, fogFar: U.fogFar, px: { value: 800 } },
     vertexShader: `attribute vec4 k; attribute vec3 tone; uniform float dusk, skTime, skNight, fogNear, fogFar, px; varying vec3 c; void main() { vec4 m = modelViewMatrix * vec4( position, 1.0 ); float d = max( 0.1, - m.z ), on = smoothstep( k.z, k.z + 0.05, dusk ), f = k.w < 0.0 ? 0.86 + 0.09 * sin( skTime * 9.0 + k.w * 3.0 ) + 0.07 * sin( skTime * 14.7 + k.w ) : 0.94 + 0.06 * sin( skTime * 1.3 + k.w * 2.0 );
-      m.z += min( k.x * 0.22, 0.9 ); c = tone * ( on * f * k.y * skNight * smoothstep( 0.6, 3.0, d ) * ( 1.0 - 0.45 * smoothstep( fogNear, fogFar, d ) ) ); gl_Position = projectionMatrix * m; gl_PointSize = on * skNight > 0.004 ? max( 3.0, px * k.x / d ) : 0.0; }`,
+      m.z += min( k.x * 0.22, 0.9 ); c = tone * ( on * f * k.y * skNight * smoothstep( 0.8, 2.0 + k.x * 1.6, d ) * ( 1.0 - 0.45 * smoothstep( fogNear, fogFar, d ) ) ); gl_Position = projectionMatrix * m; gl_PointSize = on * skNight > 0.004 ? max( 3.0, px * k.x / d ) : 0.0; }`,
     fragmentShader: `varying vec3 c; void main() { float r = length( gl_PointCoord - 0.5 ) * 2.0; if ( r > 1.0 ) discard; float a = pow( 1.0 - r, 2.4 ) * 0.8 + pow( max( 0.0, 1.0 - r * 3.4 ), 2.0 ) * 0.7; gl_FragColor = vec4( c * a, 1.0 );\n#include <colorspace_fragment>\n}` });
   const glows = new THREE.Points(g, mat); glows.frustumCulled = false; glows.renderOrder = 4; glows.name = 'glows'; group.add(glows);
   look.glows?.(lights.filter(l => l.soft).map(l => ({ x: l.x, y: l.y, z: l.z, r: l.soft[0], power: l.soft[1], color: l.tone, get lit() { return dusk.value > l.turn; } })));
@@ -42,13 +42,13 @@ export function createNight({ w, C, look, you, resto = () => null, save, ui, t }
   LINES.forEach(([r, y, c, s], j) => { ring(r, y, c, s); if (j) for (let i = 0; i < 12; i++) { const a = (j - 1) * 13 + i, b = a + 13; I.push(a, a + 1, b, b, a + 1, b + 1); } });
   const lg = new THREE.BufferGeometry(); lg.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); lg.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); lg.setAttribute('color', new THREE.Float32BufferAttribute(K, 3)); lg.setIndex(I);
   const lamp = new THREE.Mesh(lg, look.toon({ kind: 'plain', vertexColors: true, glow: 0.95, side: THREE.DoubleSide })); lamp.name = 'lantern'; lamp.visible = false; lamp.frustumCulled = false; lamp.castShadow = false; group.add(lamp); w.scene.add(group);
-  const hand = new THREE.Vector3(), low = new THREE.Vector3(), was = new THREE.Vector3(), v = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), LONG = 0.3; let on = 0, held = false;
+  const hand = new THREE.Vector3(), low = new THREE.Vector3(), was = new THREE.Vector3(), v = new THREE.Vector3(), DOWN = new THREE.Vector3(0, -1, 0), LONG = 0.3, over = new THREE.Vector3(); let on = 0, held = false, field = 0;
   function carry(dt) {
-    const inside = resto()?.inside > 0, want = !inside && U.dark.value > (held ? 0.22 : 0.3) && you.root.visible; held = want; on += ((want ? 1 : 0) - on) * Math.min(1, dt * 4); if (on < 0.01) { on = 0; lamp.visible = false; look.torch?.(0, -999, 0, 0); return; }
+    const inside = resto()?.inside > 0, d = duel(), F = d?.on && d.site, want = !inside && U.dark.value > (held ? 0.22 : 0.3) && (you.root.visible || !!F); if (F) over.set(F.x, F.y + 2.1, F.z); field = Math.max(0, Math.min(1, field + (F ? dt : -dt) * 1.5)); held = want; on += ((want ? 1 : 0) - on) * Math.min(1, dt * 4); if (on < 0.01) { on = 0; lamp.visible = false; look.torch?.(0, -999, 0, 0); return; }
     const b = you.bones?.hand_l; if (!b) return; hand.setFromMatrixPosition(b.matrixWorld); const side = you.root.rotation.y; hand.x += Math.cos(side) * 0.05; hand.z -= Math.sin(side) * 0.05; hand.y -= 0.03;
     if (!lamp.visible || low.distanceToSquared(hand) > 4) { low.copy(hand).y -= LONG; was.copy(low); lamp.visible = true; }
     const h = Math.min(dt, 1 / 30); v.copy(low).sub(was).multiplyScalar(Math.exp(-h * 2.6)); was.copy(low); low.add(v); low.y -= 12 * h * h; v.copy(low).sub(hand); if (v.lengthSq() < 1e-6) v.copy(DOWN); v.normalize(); if (v.y > -0.25) { v.y = -0.25; v.normalize(); } low.copy(hand).addScaledVector(v, LONG); // a small weight on a thread
-    lamp.position.copy(hand); lamp.quaternion.setFromUnitVectors(DOWN, v); lamp.scale.setScalar(on * on * (3 - 2 * on)); const f = 0.96 + 0.04 * Math.sin(U.time.value * 5.1) * Math.sin(U.time.value * 2.3); look.torch?.(low.x, low.y + 0.25, low.z, 1.5 * on * f * Math.min(1, U.dark.value * 1.4)); // the light hangs a little higher than the flame, so it falls on you too
+    lamp.position.copy(hand); lamp.quaternion.setFromUnitVectors(DOWN, v); lamp.scale.setScalar(on * on * (3 - 2 * on)); const f = 0.96 + 0.04 * Math.sin(U.time.value * 5.1) * Math.sin(U.time.value * 2.3); const r = field * field * (3 - 2 * field); lamp.visible = you.root.visible; look.torch?.(low.x + (over.x - low.x) * r, low.y + 0.25 + (over.y - low.y - 0.25) * r, low.z + (over.z - low.z) * r, (1.5 + 0.9 * r) * on * f * Math.min(1, U.dark.value * 1.4)); // the light hangs a little higher than the flame, so it falls on you too
   }
   // ---- the lamps along the ways, one after another. By day the ones you lit yourself burn until the next morning
   const L = C.lanterns, T = L.map((_, i) => turnOf(i, L.length)); let step = 0, last = 0;
