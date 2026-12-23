@@ -39,7 +39,7 @@ export const temperable = run => run.deck.filter(c => c.plus < MOST).map(c => c.
 const attacks = l => l.filter(c => /hit|pal/.test(cardSigns(c.id)[0]?.s)).length, spare = (run, uids) => { const l = run.deck.filter(c => !uids.includes(c.uid)); return l.length >= 5 && attacks(l) >= 2; }; // never a deck that cannot win
 export function shopOf(run) { const s = run.shop; if (!s) return null; const g = run.gold;
   return { cards: s.cards.map(id => ({ id, price: PRICE.card, ok: g >= PRICE.card })), relic: s.relic ? { id: s.relic, price: PRICE.relic, ok: g >= PRICE.relic } : null, heal: { n: min(PRICE.healed, run.maxHp - run.hp), price: PRICE.heal, ok: g >= PRICE.heal && run.hp < run.maxHp }, cut: { price: PRICE.cut, ok: g >= PRICE.cut, uids: run.deck.filter(c => spare(run, [c.uid])).map(c => c.uid) } }; }
-const knows = run => ['tide', 'dusk'].includes(BY_ID[run.friend.species]?.family) || run.gold < PRICE.mat || run.deck.length === 7;
+const knows = run => ['tide', 'dusk'].includes(BY_ID[run.friend.species]?.family);
 export function eventOf(run) { const e = run.event && EVENTS[run.event.id]; if (!e) return null; const bad = { trade: () => run.event.cards.length < 3, meal: () => run.gold < PRICE.meal };
   return { id: run.event.id, title: e.title, text: e.text, cards: run.event.cards, choices: e.choices.map(c => { const ok = !bad[c.id]?.(); return { id: c.id, title: c.title, text: c.no && (!ok || c.id === 'try' && !knows(run)) ? c.no : c.text, ok }; }) }; }
 
@@ -51,7 +51,8 @@ function offer(run, n, less = []) { // n different cards for you, at least one o
   const take = q => { let x = roll(run) * q.reduce((s, c) => s + WEIGHT[c.rarity], 0); const c = q.find(o => (x -= WEIGHT[o.rarity]) < 0) || q[0]; if (c) { l.splice(l.indexOf(c), 1); out.push(c.id); } };
   take(l.filter(c => c.discipline)); while (out.length < n && l.length) take(l); return mix(run, out);
 }
-const relics = (run, n, less = []) => mix(run, RELICS.map(r => r.id).filter(id => !run.relics.includes(id) && !less.includes(id))).slice(0, n);
+const APART = { crown: 'heart', heart: 'crown' }, fits = (run, id) => !run.relics.includes(id) && !run.relics.includes(APART[id]); // together the tenth hit would count ten times: who has one never finds the other
+const relics = (run, n, less = []) => mix(run, RELICS.map(r => r.id).filter(id => fits(run, id) && !less.includes(id))).slice(0, n), SPEND = ['coin', 'mimic']; // those two only work when you can still spend something after it
 export function newRun({ seed = 1, discipline = 'ronin', friend = { species: 'lampio' }, known = [] } = {}) {
   const d = has(DISCIPLINE, discipline) ? DISCIPLINE[discipline] : DISCIPLINE.ronin, run = { v: VERSION, seed: seed >>> 0, rng: seed >>> 0, serial: 0, discipline: d.id, friend: { species: friend.species, stage: friend.stage ? 1 : 0, hue: friend.hue || 'plain' }, hp: d.hp, maxHp: d.hp, gold: PRICE.start, hits: 0,
     deck: [], relics: [], map: [], at: 'gate', phase: 'map', battle: null, note: NOTES.start, reward: null, shop: null, event: null, known: known.filter(id => has(RELIC, id)), stats: { rooms: 0, foes: 0, damage: 0, biggest: 0, turns: 0, cards: {} }, result: null };
@@ -82,8 +83,8 @@ DO.go = (run, a, ev) => {
   if (!openNodes(run).some(n => n.id === a.to)) return no('turn');
   const n = nodeAt(run, a.to); run.at = n.id; run.note = null;
   if (n.foes) fight(run, n.foes, ev);
-  else if (n.kind === 'library') { run.phase = 'reward'; run.reward = { kind: 'card', ids: offer(run, 3), gold: 0 }; note(run, 'books'); }
-  else if (n.kind === 'shop') { run.phase = 'shop'; run.shop = { cards: offer(run, 3), relic: relics(run, 1)[0] || null }; }
+  else if (n.kind === 'library') { run.phase = 'reward'; const l = run.relics.length ? [] : relics(run, 3, SPEND); run.reward = l.length ? { kind: 'relic', ids: l, gold: 0 } : { kind: 'card', ids: offer(run, 3), gold: 0 }; note(run, l.length ? 'shelf' : 'books'); }
+  else if (n.kind === 'shop') { run.phase = 'shop'; run.shop = { cards: offer(run, 3), relic: relics(run, 1, run.gold - PRICE.relic >= PRICE.cut ? [] : SPEND)[0] || null }; }
   else if (n.kind === 'event') { run.phase = 'event'; run.event = { id: n.event, cards: n.event === 'merchant' ? swap(run) : [] }; }
   else run.phase = n.kind;
 };
@@ -138,9 +139,9 @@ function table(run, ev, at) {
   }
   function end(how) { if (b.over) return; b.over = how; b.echo = null; }
   function fall() { if (wears('phoenix') && !run.feather) { run.feather = true; b.hp = min(b.maxHp, R.stand); say('relic', { id: 'phoenix' }); say('saved', { left: b.hp }); } else { b.hp = 0; say('down', { who: 'me' }); end('lost'); } }
-  function struck(i, n, k, of) { // an opponent hits you
-    if (b.mirror) { b.mirror = false; say('mirror', { on: false }); say('hit', { from: i, to: 'me', n, shut: n, hp: 0, left: b.hp, armour: b.armour, big: false, i: k, of }); strike(i, n, { from: 'mirror' }); return; }
-    const shut = min(b.armour, n), hp = min(b.hp, n - shut); b.armour -= shut; b.hp -= hp; say('hit', { from: i, to: 'me', n, shut, hp, left: b.hp, armour: b.armour, big: false, i: k, of }); if (b.hp <= 0) fall();
+  function struck(i, n, k, of, burn = 0) { // an opponent hits you
+    if (b.mirror) { b.mirror = false; say('mirror', { on: false }); say('hit', { from: i, to: 'me', n, shut: n, hp: 0, left: b.hp, armour: b.armour, big: false, i: k, of }); strike(i, n, { from: 'mirror', burn }); return; }
+    const shut = min(b.armour, n), hp = min(b.hp, n - shut); b.armour -= shut; b.hp -= hp; say('hit', { from: i, to: 'me', n, shut, hp, left: b.hp, armour: b.armour, big: false, i: k, of }); if (b.hp <= 0) fall(); if (burn && !b.over) { b.burn += burn; say('burn', { who: 'me', n: burn, now: b.burn }); }
   }
   const V = {
     hit(n, { times = 1, burn = 0, all = false, through = false } = {}) { const l = all ? alive() : [aim()]; for (const i of l) for (let k = 0; k < times; k++) strike(i, n, { burn, through, i: k, of: times }); },
@@ -155,8 +156,8 @@ function table(run, ev, at) {
     run.hp = b.hp; run.hits = b.hits; if (!b.over) return; run.stats.turns += b.turn; const kind = nodeAt(run).kind;
     if (b.over === 'lost') { run.phase = 'end'; run.result = 'lose'; note(run, 'lose'); say('lost', { gold: 0 }); return; }
     if (tal === 'moss') { const h = health(run, T.v.n); if (h) { b.hp = run.hp; say('talent', { id: tal }); say('heal', { who: 'me', n: h, left: b.hp }); } }
-    const gold = kind === 'boss' ? PRICE.boss : kind === 'elite' ? PRICE.elite : PRICE.fight; run.gold += gold; say('won', { gold });
-    if (kind === 'boss') { nodeAt(run).done = true; run.stats.rooms++; run.phase = 'end'; run.result = 'win'; note(run, 'win'); const l = mix(run, RELICS.map(r => r.id)); run.reward = { kind: 'relic', ids: [...l.filter(id => !run.known.includes(id)), ...l.filter(id => run.known.includes(id))].slice(0, 3), gold }; return; }
+    const gold = kind === 'boss' ? 0 : kind === 'elite' ? PRICE.elite : PRICE.fight; run.gold += gold; say('won', { gold });
+    if (kind === 'boss') { nodeAt(run).done = true; run.stats.rooms++; run.phase = 'end'; run.result = 'win'; note(run, 'win'); const l = mix(run, RELICS.map(r => r.id)); run.reward = { kind: 'relic', ids: [...l.filter(id => !run.known.includes(id)), ...l.filter(id => run.known.includes(id))].slice(0, 3), gold: 0 }; return; }
     run.phase = 'reward'; const l = kind === 'elite' ? relics(run, 3) : []; run.reward = l.length ? { kind: 'relic', ids: l, gold } : { kind: 'card', ids: offer(run, 3), gold }; note(run, l.length ? 'elite' : 'won', { n: gold });
   }
   function counted() { b.played++; if (wears('bell') && b.played % R.every === 0 && !b.over) { say('relic', { id: 'bell' }); for (const i of alive()) strike(i, R.bell, { from: 'bell' }); } }
@@ -174,7 +175,7 @@ function table(run, ev, at) {
     end() { // the others
       if (wears('pouch')) b.left = min(R.keep, b.energy); b.energy = 0; if (!wears('pocket') && b.hand.length) { say('away', { uids: b.hand.map(c => c.uid) }); b.discard.push(...b.hand); b.hand = []; }
       for (const i of alive()) { const f = b.foes[i], q = intent(b, i); if (b.over || f.hp <= 0) continue; f.armour = 0; say('act', { who: i, intent: q }); f.step++;
-        if (q.k === 'armour') { f.armour += q.n; say('armour', { who: i, n: q.n, now: f.armour }); } else for (let k = 0, m = q.times || 1; k < m && !b.over && f.hp > 0 && !(f.risen && f.step === 0); k++) struck(i, q.n, k, m); if (q.burn && !b.over && f.hp > 0) { b.burn += q.burn; say('burn', { who: 'me', n: q.burn, now: b.burn }); } }
+        if (q.k === 'armour') { f.armour += q.n; say('armour', { who: i, n: q.n, now: f.armour }); } else for (let k = 0, m = q.times || 1; k < m && !b.over && f.hp > 0 && !(f.risen && f.step === 0); k++) struck(i, q.n, k, m, q.burn); }
       for (const i of alive()) { const f = b.foes[i]; if (b.over || !f.burn) continue; const h = min(f.burn, f.hp); f.hp -= h; f.burn--; run.stats.damage += h; say('scorch', { who: i, n: h, left: f.hp, now: f.burn }); if (f.hp <= 0) out(i); }
       if (b.over) close(); else begin(); } };
 }
@@ -212,8 +213,8 @@ function mend(o) {
   if (run.hp < 1) run.hp = 1; if (n.kind === 'boss' && (n.done || phase !== 'battle')) return null;
   if (phase === 'map') { if (!n.done) on(run); return run; } if (n.done) { run.phase = 'map'; return run; }
   if (phase === 'battle' && right) { const b = battle(o.battle, run, cards, uids, false); if (b && b.foes.map(f => f.id).join() === right.join()) { run.battle = b; run.phase = 'battle'; run.hp = b.hp; } else fight(run, right, []); return run; }
-  if (phase === 'reward') { run.phase = 'reward'; run.reward = reward(o.reward, 'card'); if (!run.reward?.ids.length) on(run); else run.battle = battle(o.battle, run, cards, uids, true); return run; }
-  if (phase === 'shop' && n.kind === 'shop') { run.phase = 'shop'; run.shop = { cards: arr(obj(o.shop).cards).filter(id => has(CARD, id)).slice(0, 3), relic: things([obj(o.shop).relic]).filter(id => !run.relics.includes(id))[0] || null }; return run; }
+  if (phase === 'reward') { run.phase = 'reward'; run.reward = reward(o.reward, 'card'); if (run.reward.kind === 'relic') run.reward.ids = run.reward.ids.filter(id => fits(run, id)); if (!run.reward.ids.length) on(run); else run.battle = battle(o.battle, run, cards, uids, true); return run; }
+  if (phase === 'shop' && n.kind === 'shop') { run.phase = 'shop'; run.shop = { cards: arr(obj(o.shop).cards).filter(id => has(CARD, id)).slice(0, 3), relic: things([obj(o.shop).relic]).filter(id => fits(run, id))[0] || null }; return run; }
   if (phase === 'event' && n.kind === 'event') { const l = arr(obj(o.event).cards).filter(u => run.deck.some(c => c.uid === u)); run.phase = 'event'; run.event = { id: n.event, cards: l.length === 3 && new Set(l).size === 3 && spare(run, l) ? l : [] }; return run; }
   if ((phase === 'fire' || phase === 'smith') && n.kind === phase) { run.phase = phase; return run; }
   if (n.foes) fight(run, n.foes, []); else on(run); return run;

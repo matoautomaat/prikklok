@@ -117,7 +117,7 @@ export const KINDS = {
   fire: { name: ['Haard', '壁炉'], text: ['Rust uit, of maak één kaart sterker.', '休息一下，或强化一张牌。'] },
   event: { name: ['Verrassing', '奇遇'], text: ['Er is hier iets. Jij kiest wat je doet.', '这里有点什么，由你决定。'] },
   fight: { name: ['Gevecht', '战斗'], text: ['Een klein gevecht. Daarna kies je een kaart.', '一场小战斗，之后选一张牌。'] },
-  library: { name: ['Bibliotheek', '书房'], text: ['Kies één kaart uit de boeken.', '从书里选一张牌。'] },
+  library: { name: ['Bibliotheek', '书房'], text: ['Kies een kaart uit de boeken. Heb je nog geen voorwerp, dan ligt dat er voor je.', '从书里选一张牌。还没有宝物的话，这里有一件给你。'] },
   smith: { name: ['Smid', '铁匠'], text: ['Maak één kaart sterker, gratis.', '免费强化一张牌。'] },
   shop: { name: ['Handelaar', '商人'], text: ['Koop een kaart of een voorwerp met je goud.', '用金币买牌或宝物。'] },
   elite: { name: ['Sterke wachter', '强敌'], text: ['Een zwaar gevecht. Je wint er een voorwerp.', '一场硬仗，获胜可得宝物。'] },
@@ -125,7 +125,7 @@ export const KINDS = {
 };
 export const ROADS = [null, { name: ['De rustige weg', '安静的路'], text: ['Uitrusten en ontdekken.', '休息与探索。'] }, { name: ['De dappere weg', '勇敢的路'], text: ['Meer gevechten, meer goud.', '战斗更多，金币更多。'] }];
 
-export const PRICE = { start: 40, fight: 18, elite: 32, boss: 60, card: 40, relic: 70, cut: 30, heal: 25, healed: 20, rest: 0.5, meal: 12, fed: 16, snack: 12, steal: 35, woken: 15, find: 8, mat: 20, frame: 8 };
+export const PRICE = { start: 40, fight: 18, elite: 45, card: 40, relic: 70, cut: 30, heal: 25, healed: 20, rest: 0.5, meal: 12, fed: 16, snack: 12, steal: 35, woken: 15, find: 8, mat: 20, frame: 8 }; // 40 + 18 + 45 = 103: an object (70) and then still one card away (30) or a plate (25)
 const P = PRICE;
 // What you can meet. choices: id, title, text; what they do is in rules.js. {n} is filled in from PRICE
 export const EVENTS = {
@@ -145,7 +145,7 @@ export const EVENTS = {
   portrait: { title: ['Portret van jezelf', '自己的画像'], text: ['Op het schilderij sta jij, maar dan ouder. Je oudere ik steekt een kaart naar je uit.', '画里是年老的你，正把一张牌递给你。'], choices: [
     { id: 'take', title: ['Neem de kaart aan', '接过这张牌'], text: [`Je krijgt Slag van morgen, maar je maximum aan leven wordt ${P.frame} lager.`, `得到“明日之斩”，但生命上限减少${P.frame}点。`] },
     { id: 'leave', title: ['Knik en loop verder', '点点头，继续走'], text: ['Er gebeurt niets.', '什么也不会发生。'] }] },
-  door: { title: ['Deur met een raadsel', '谜语之门'], text: [`Op de deur staat: "Kom met een vriend van water of schemer, met minder dan ${P.mat} goud, of met precies 7 kaarten."`, `门上写着：“带一位水系或暮系的伙伴来，或金币少于${P.mat}，或正好带着7张牌。”`], choices: [
+  door: { title: ['Deur met een raadsel', '谜语之门'], text: ['Op de deur staat: "Wie een vriend van water of schemer bij zich heeft, mag naar binnen."', '门上写着：“带着水系或暮系伙伴的人，可以进来。”'], choices: [
     { id: 'try', title: ['Klop aan', '敲门'], text: ['De deur kent je. Er ligt een voorwerp voor je klaar.', '门认得你，里面有一件宝物等着你。'], no: [`De deur blijft dicht, maar onder de mat ligt ${P.mat} goud.`, `门没有开，但垫子下面有${P.mat}金币。`] },
     { id: 'leave', title: ['Loop door', '继续走'], text: ['Er gebeurt niets.', '什么也不会发生。'] }] },
 };
@@ -156,7 +156,7 @@ export const NO = { // why something cannot be done now
 };
 export const NOTES = { // one line about what just happened. {n}: a number, {a}: a name
   start: ['De trap is open. Kies je weg.', '楼梯开了，选一条路吧。'], rest: ['Je bent uitgerust: {n} leven erbij.', '休息好了，恢复{n}点生命。'], temper: ['{a} is sterker geworden.', '{a}变强了。'], won: ['Gewonnen! Je vindt {n} goud. Kies een kaart, of neem niets.', '赢了！找到{n}金币。选一张牌，也可以不选。'], elite: ['Gewonnen! Je vindt {n} goud. Kies een voorwerp.', '赢了！找到{n}金币。选一件宝物吧。'],
-  books: ['Welke kaart leer je?', '想学哪张牌？'], card: ['{a} zit nu bij je kaarten.', '{a}加入了你的牌组。'], relic: ['Je hebt nu: {a}.', '你得到了{a}。'], skip: ['Je loopt verder.', '你继续往前走。'], gold: ['Je vindt {n} goud.', '找到了{n}金币。'], heal: ['Je krijgt {n} leven terug.', '恢复了{n}点生命。'], woke: ['Oei, het draakje is wakker!', '糟糕，小龙醒了！'], cut: ['{a} is weg.', '{a}已移除。'], none: ['Het doosje is leeg. Je krijgt je kaarten terug.', '盒子是空的，牌还给你了。'],
+  books: ['Welke kaart leer je?', '想学哪张牌？'], shelf: ['Tussen de boeken ligt iets ouds. Wat neem je mee?', '书堆里有几件旧宝物，带走哪一件？'], card: ['{a} zit nu bij je kaarten.', '{a}加入了你的牌组。'], relic: ['Je hebt nu: {a}.', '你得到了{a}。'], skip: ['Je loopt verder.', '你继续往前走。'], gold: ['Je vindt {n} goud.', '找到了{n}金币。'], heal: ['Je krijgt {n} leven terug.', '恢复了{n}点生命。'], woke: ['Oei, het draakje is wakker!', '糟糕，小龙醒了！'], cut: ['{a} is weg.', '{a}已移除。'], none: ['Het doosje is leeg. Je krijgt je kaarten terug.', '盒子是空的，牌还给你了。'],
   win: ['De bevelhebber buigt. Het kasteel is weer stil.', '统帅向你鞠躬，城堡又安静了。'], lose: ['Je bent moe en gaat even zitten. Het kasteel wacht op je.', '你累了，先歇一会儿。城堡会等你。'],
 };
 export const fill = (pair, v) => pair.map((s, i) => s.replace(/\{(\w+)\}/g, (_, k) => (Array.isArray(v?.[k]) ? v[k][i] : v?.[k] ?? '')));
