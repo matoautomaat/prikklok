@@ -33,7 +33,7 @@ const lost = e => e?.code === 'network' || /\b5\d\d\b/.test(e?.message || '') ||
 
 export function createStore({ call = null, id = 'me', store: box = globalThis.localStorage, C = null, name = '', clock = Date.now, patience = WAIT } = {}) {
   const KEY = 'echo.state.' + id, win = globalThis.window, get = k => { try { return JSON.parse(box.getItem(k)); } catch { return null; } }, put = (k, v) => { try { box.setItem(k, JSON.stringify(v)); } catch { /* full or private: then only the server knows */ } };
-  const kept = call ? get(KEY) : null, listeners = new Set(); let base = kept?.state?.creatures ? { ...emptyState(), ...kept.state } : emptyState(), state = base, queue = [], busy = false, offline = false, shift = kept?.shift || 0, closed = false, serial = 0, known = !!kept;
+  const kept = call ? get(KEY) : null, listeners = new Set(); let base = emptyState(); if (kept?.state?.creatures) base = { ...base, ...kept.state, bag: { ...base.bag, ...kept.state.bag } }; let state = base, queue = [], busy = false, offline = false, shift = kept?.shift || 0, closed = false, serial = 0, known = !!kept;
   const rid = () => Date.now().toString(36) + '-' + (++serial).toString(36) + Math.random().toString(36).slice(2, 8), now = () => clock() + shift;
   if (Array.isArray(kept?.queue)) queue = kept.queue.filter(q => LATER[q.action]).map(q => ({ ...q, ok() {}, no() {} })); // what was not sent before the page went away
 
