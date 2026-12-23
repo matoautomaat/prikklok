@@ -5,3 +5,4 @@
 - 11:31 shape, head, face drawn (masker_shape/head/face.py work); next paint, skin, moves, people.js
 - 11:35 masker_paint/skin/moves written, packs made; next people.js
 - 11:49 wired in people/profile/texts/treasures/book/finds/peak, king.js scene, wear pack redone; fixing robe and face, next tests + browser
+- 12:01 seen in the game: day 3 sides, his scene at night (good). eyes softened. waiting: book, resto, fight, mountain, night

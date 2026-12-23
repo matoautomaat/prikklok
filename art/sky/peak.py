@@ -169,7 +169,7 @@ for t in P['teeth']:
 def shelf(p, s): ring(p, [(s['r']*1.3, -s['h']), (s['r']*.92, -s['h']*.6), (s['r']*.9, -.7), (s['r']*1.05, -.25), (s['r']*1.03, 0)], (s['x'], s['y'], s['z']), ROCK, 10, .05)
 def pad(p, s, lamp=True):                                                       # a fat mushroom you bounce on
     at = (s['x'], s['y'], s['z']); r = s['r']; ring(p, [(r*.42, -.75), (r*.34, -.3), (r*.5, -.2)], at, [.7, 0, .25, .75], 9); ring(p, [(r*1.02, -.26), (r*1.08, -.12), (r*.92, -.02), (r*.5, .03)], at, LIVE, 13, .02); ring(p, [(r*.2, -.22), (r*1.0, -.27)], at, [.5, 0, .7, 1], 11, 0, close=False)
-    if lamp: LIGHTS['live'].append((s['x'], s['y']+.4, s['z'], 1.6))
+    if lamp: LIGHTS['live'].append((s['x'], s['y']+.4, s['z'], .95))
 for s in P['shelves']:
     if not s['inn']: shelf(walk, s)
 for s in P['pads']:
@@ -301,7 +301,7 @@ for key in CAVES:
         for i in range(12): a = i/12*TAU+.3; X, Z = P['isle']['x']+8.7*np.sin(a), P['isle']['z']+8.7*np.cos(a); (np.hypot(X-16, Z-8.5) > 5) and shrooms(X, -44.05, Z, .22+.25*rng.random(), lamp=i % 2 == 0)
         for f in P['fins']: horn(p, [[f[0], f[1]-1, f[2]], [f[0]+.1, f[1]+.7, f[2]], [f[0], f[1]+1.9, f[2]+.1]], [.8, .55, .05], ROCK, 7)
         i = P['isle']
-        for j in range(7): a = j/7*TAU+.5; X, Z = i['x']+8*np.sin(a), i['z']+8*np.cos(a); (np.hypot(X-16, Z-8.5) > 4 and X < 30) and horn(hewn, [[X, -45, Z], [X, -43.6, Z], [X+.2, -43+.6*rng.random(), Z]], [.7, .5, .1], ROCK, 7)
+        for j in range(7): a = j/7*TAU+.5; X, Z = i['x']+8*np.sin(a), i['z']+8*np.cos(a); (np.hypot(X-16, Z-8.5) > 4 and np.hypot(X-24, Z) > 4.5 and X < 30) and horn(hewn, [[X, -45, Z], [X, -43.6, Z], [X+.2, -43+.6*rng.random(), Z]], [.7, .5, .1], ROCK, 7)
     # the light of what shines, on everything
     B = Pile(); B.add(V, T, np.c_[openness(g, V, N), np.zeros((len(V), 3))])
     for q in (p, hewn):

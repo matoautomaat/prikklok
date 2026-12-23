@@ -36,7 +36,7 @@ void main() {
     else if (kind < 0.62) { alb = fine * vec3(0.60, 0.40, 0.28); }
     else { alb = mix(vec3(dot(fine, vec3(0.33))), fine, 0.7) * vec3(1.02, 0.95, 0.80); }
     vec3 light; float ao = vL.r;
-    if (uIn > 0.5) { light = uAmb * (0.22 + 0.78 * ao) * (0.85 + 0.25 * N.y) + uCold * vL.g * 0.95 + uLive * vL.b * 0.95; }
+    if (uIn > 0.5) { light = uAmb * (0.22 + 0.78 * ao) * (0.85 + 0.25 * N.y) + uCold * vL.g * 0.95 + uLive * vL.b * 0.72; }
     else { float sun = dot(N, skSun), lit = smoothstep(-0.05, 0.12, sun) * 0.55 + smoothstep(0.35, 0.62, sun) * 0.45; light = mix(skDown, skUp, N.y * 0.5 + 0.5) * (0.30 + 0.62 * ao) + skSunCol * lit * (0.25 + 0.75 * ao) * 0.95 + skRim * pow(1.0 - max(dot(N, E), 0.0), 4.0) * 0.16 * ao + vec3(1.45, 0.40, 0.10) * vL.g * uPulse * (0.35 + 0.9 * smoothstep(0.45, 0.75, fine.g)); }
     vec3 d = uLan.xyz - vW; float r = length(d), hl = dot(N, d / r) * 0.5 + 0.5, fall = uLan.w / (1.0 + 0.10 * r + 0.13 * r * r) * smoothstep(17.0, 6.0, r);
     light += uLanC * fall * hl * hl * (0.45 + 0.55 * ao) + uFlash * (0.35 + 0.65 * max(N.y, 0.0)) * ao; vec3 c = alb * alb * 1.35 * light + alb * light * 0.25, f = skFog(c, vW); if (uIn < 0.5) f = mix(c * 1.25, f, 0.52) * mix(1.0, 0.86, smoothstep(40.0, 150.0, distance(cameraPosition, vW))); // seen from afar it stands dark against the sky, and keeps its blocks and its snow
