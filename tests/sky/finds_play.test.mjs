@@ -15,7 +15,7 @@ function play(state = {}) {
   const thing = () => ({ group: new THREE.Group(), h: 0.4, r: 0.3, dispose() {} }), store = { state: { ...found({}), ...state }, async do(k, a) { const s = store.state, was = s, r = k === 'cat' ? takeCat(s, a.id) : k === 'chest' ? openChest(s, a.id) : meetSomebody(s, a.id, 20); store.state = { ...s, cats: r.cats, treasures: r.treasures, owned: r.owned }; return { id: a.id, n: r.cats.length, of: CATS.length, joined: true, again: k === 'cat' && was.cats.includes(a.id) || undefined, fresh: r.fresh?.wear.length ? r.fresh : undefined }; } };
   const w = { scene, look: { U: { fogNear: { value: 1 }, fogFar: { value: 9 } }, toon: mat }, renderer: { getDrawingBufferSize: v => v.set(390, 844) }, pieces: { has: () => true, parts: () => [{ geometry: new THREE.BoxGeometry(), material: mat() }] }, people: { wear: async () => thing(), dress() {}, remove() {}, make: () => ({}), pose() {}, detail() {} } };
   const cam = new THREE.PerspectiveCamera(), F = createFinds({ w, C: course, me, p: { ground: {} }, ui: { say: s => said.push(s) }, fx: {}, audio: {}, t, lang: 'nl', store, save: { look: { who: 'lan' }, setLook: o => look.push(o) }, you: {}, sky: () => ({ hour: 0.7 }) });
-  return { F, me, store, said, look, scene, cam, run(s) { for (let i = 0; i < s * 30; i++) F.update(1 / 30, cam, 0); } };
+  return { F, w, me, store, said, look, scene, cam, run(s) { for (let i = 0; i < s * 30; i++) F.update(1 / 30, cam, 0); } };
 }
 test('walk up to a cat: it is yours once, and a line says how many', async () => {
   const g = play(); const c = g.F.cats[0]; Object.assign(g.me, { x: c.x + 3, y: c.y, z: c.z }); g.run(1); assert.equal(g.store.state.cats.length, 0); g.me.x = c.x + 0.6; g.run(0.1); await nap(5); g.run(2); await nap(5); g.run(1); assert.deepEqual(g.store.state.cats, [c.id]); assert.equal(g.said.length, 1); assert.match(g.said[0], /1.*60/); g.F.dispose(); assert.equal(g.scene.children.length, 0);
@@ -37,4 +37,9 @@ test('without a connection a chest still shows what is in it and a cat still cou
   const c = g.F.chests[0]; Object.assign(g.me, { x: c.x + 1.2, y: c.y, z: c.z }); g.run(0.2); g.F.near.use(); await nap(2350); g.run(1.5); assert.equal(g.F.near?.id, 'wear'); assert.ok(g.said.length === 1);
   const k = g.F.cats[0]; Object.assign(g.me, k); g.run(0.1); await nap(950); assert.match(g.said.at(-1), /1.*60/); g.F.dispose();
   const h = play(); let asked = 0; h.store.do = async () => { asked++; throw new Error('bad'); }; Object.assign(h.me, h.F.cats[0]); for (let i = 0; i < 10; i++) { h.run(0.5); await nap(1); } assert.equal(asked, 1); assert.deepEqual([h.said.length, h.store.state.cats.length], [0, 0]); h.F.dispose();
+});
+test('Asami is only there, and only speaks, when all of her can be seen: never an umbrella alone', async () => {
+  const g = play(), body = new THREE.Mesh(), root = new THREE.Group(); root.add(body); const c = { root, model: { visible: false }, look: null }, dead = []; g.w.people.make = () => c; g.w.people.play = () => {}; g.w.people.pose = (q, p) => dead.push(!!p.dead);
+  const o = course.tea; Object.assign(g.me, { x: o.x, y: o.y, z: o.z + 2 }); g.run(1); assert.ok(dead.at(-1)); assert.equal(g.F.near, null); c.model.visible = true; c.look = { who: 'asami' }; body.layers.mask = 0; g.run(1); assert.ok(dead.at(-1)); assert.equal(g.F.near, null);
+  body.layers.mask = 1; g.run(0.5); assert.equal(dead.at(-1), false); assert.equal(g.F.near?.id, 'asami'); g.F.dispose();
 });

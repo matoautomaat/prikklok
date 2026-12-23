@@ -12,3 +12,5 @@
 - 09:37 SLIM.asami .34 (her skirt no longer spreads like a table when she sits). Stage picture p/st.jpg.
 - 09:42 people.js: when you become somebody else the old figure stays until the new one is painted (c.before / past). Gold no longer grey in the shade. Waiting for g5 (game pictures).
 - 09:45 all hats and back things fit the new head (p/ws2.jpg). 9/9 heroes tests. Only g5 (pictures in the game) still waits in the queue.
+- 09:48 seen in the game: she shows, first pictures p/m5.jpg good; Lan stays until she is there.
+- 09:51 terrace seen (p/m6.jpg): fine, she says no below 15. g6.js = joining with level 16, film, book, night: running.

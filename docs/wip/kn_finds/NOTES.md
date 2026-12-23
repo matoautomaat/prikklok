@@ -8,3 +8,4 @@ Not ours: play 16 (WARDROBE), duel 6, sound 7 (battles), Asami's body (HEROES).
 09:30 fewer draw calls (chests, awning, cats behind you are not drawn; shadows only within 18 m; gold trim within 34 m); Asami is hidden until her pack is loaded (before: a loose umbrella in the air); the drum pads stand above the slope (isles.js pad()). Checking with jobs4.js and jobs5.js (jobs4.log, jobs5.log, shots f_*, h_*).
 09:39 waiting in the queue: jobs4 (day: cat, chest, milestone, pads -> f_*), jobs6 (Asami joins -> m_*), jobs7 (night, roof -> n_*). In jobs wait for the state of the game (till), not for seconds: 1-3 pictures a second here.
 09:48 what comes out rises only when its material is ready (look.js meet(): layers.mask 0 until then). jobs8 = p_* checks it at night.
+09:50 Asami waits until every mesh of hers can be drawn (whole()); jobs9 = q_* checks the join film again.

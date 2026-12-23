@@ -1,0 +1,7 @@
+const until = k => `for (let i = 0; i < 300 && g.offer?.key !== "${k}"; i++) await nap(100);`;
+const wait = id => `{ const t0 = performance.now(), f = () => g.w.people.list.get("${id}"); await nap(300); for (let i = 0; i < 500 && (!f() || !f().model?.visible || g.w.look.isWaiting(f().root) || f().before); i++) await nap(100); globalThis.took = Math.round(performance.now() - t0); }`;
+module.exports = [{ q: 'hour=0.66', shots: [
+  ['g6_near.png', 'for (const c of g.store.state.creatures) c.level = 16; const o = g.C.tea; g.set(o.x + Math.sin(o.yaw||0) * 2.2, o.y, o.z + Math.cos(o.yaw||0) * 2.2, (o.yaw||0) + Math.PI);' + wait('asami') + until('finds.asami') + 'return [took, g.offer?.key];'],
+  ['g6_film.png', 'g.offer?.do(); await nap(2600); return g.store.state.owned;', 0], ['g6_film2.png', 'await nap(1500);', 0], ['g6_after.png', 'await nap(7000); return [g.store.state.owned, !!g.w.people.list.get("asami")];', 0],
+  ['g6_book.png', 'await g.openBook("me"); await nap(1500);'], ['g6_book2.png', 'document.querySelector("[data-look=who][data-v=asami]")?.click();' + wait('me') + 'await nap(1500); return [g.save.look, took];'], ['g6_me.png', 'g.closeBook(); await nap(3000); return { calls: g.w.renderer.info.render.calls, tri: g.w.renderer.info.render.triangles };'],
+  ['g6_night.png', 'g.w.look.time?.(0.02, true); const p = g.at; g.G.lens = c => { c.position.set(p.x + Math.sin(p.yaw + .4) * 2.2, p.y + 1.3, p.z + Math.cos(p.yaw + .4) * 2.2); c.lookAt(p.x, p.y + 1.1, p.z); c.updateMatrixWorld(); }; await nap(1500);']] }];

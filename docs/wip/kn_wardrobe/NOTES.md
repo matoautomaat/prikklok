@@ -8,4 +8,4 @@ State 09:42: finished and in the game. All tests green but duel 6 and sound 7 (b
 - main.js, my line: import `allowed`; one line: `if (store.state.owned) save.setLook(allowed(...))`.
 - profile.js: palette 0..7, umbrella 0..11, head/face/back. net.js passes them by itself.
 - Look: `python see.py out.png "lan:straw bo:panda+shades" cols px yaws` (no browser), `st.sh jobs.json` (real light, all poses; jobs3 = sit, cheer, slide, sprint, glide, far; jobs4 = brim; jobs5 = Asami + night), `gm.sh steps.js` (real game, phone; g5 = book, jump, fight). Wait with `w.sh log`.
-- Open: Noor, Elias, masker need `wear.py` + `wear_cloth.py <who>` when their packs exist; pictures of pattern 6 are large (lan 287 kB, asami 258 kB, only fetched when worn).
+- Not checked: clothes at night (the studio stayed day). Noor, Elias, masker need `wear.py` + `wear_cloth.py <who>` when their packs exist; pictures of pattern 6 are large (lan 287 kB, asami 258 kB, only fetched when worn).
