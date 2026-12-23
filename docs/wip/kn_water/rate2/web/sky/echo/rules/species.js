@@ -122,8 +122,8 @@ export const SPECIES = [
   S('oeli', 'dusk', 'support', 'rare', 'bird', 'lanternhop',
     [st('Oeli', '扇鸮', 95, 54, 47, 67, 0.5, 0.3), st('Waaieroel', '月扇鸮', 140, 78, 65, 92, 1.15, 0.48)],
     { homes: { grove: 1.6, moon: 4, crags: 0.6 }, times: { night: 3.4, dusk: 2, morning: 0.2, noon: 0.1 }, grows: { level: 12, shards: 16 }, note: ['Klapt haar vleugels open, en het is nacht.', '翅膀一展开，夜色就来了。'] }),
-  S('lampio', 'tide', 'attacker', 'rare', 'serpent', 'fireflies',
-    [st('Lampio', '灯笼鲤', 85, 53, 44, 60, 0.55, 0.36), st('Karpion', '鱼灯鲤', 125, 77, 62, 80, 1.0, 0.8)],
+  S('lampio', 'tide', 'support', 'rare', 'serpent', 'lanternhop',
+    [st('Lampio', '灯笼鲤', 96, 54, 47, 65, 0.55, 0.36), st('Karpion', '鱼灯鲤', 141, 79, 67, 88, 1.0, 0.8)],
     { homes: { falls: 1.6, moon: 1, meadow: 0.5 }, times: { dusk: 2, night: 1.8, noon: 0.4 }, note: ['Hij zwemt door de lucht. Zijn lichtje gaat nooit uit.', '它在空中游来游去，肚子里的灯从不熄灭。'] }),
 ];
 

@@ -10,3 +10,4 @@
 10:45 rules.test.mjs changed by me (two checks depended on luck with more kinds: 'one team beats everybody' now replays the best 12 teams 200x <0.78; 'grown on day one' for 4 of 6 players). All 24 green with lotil+snippo; with trommo (over/) kinds 47.6-54.
 10:50 trommo lines ARE in the project now + copies; rules 24/24 green. Its beat poses measured (tt/tests/sky/paw.mjs). row.cjs = all beside Vonkel/Porsela/Kwaki + acts -> out/row.jpg. Left: look at row.jpg, run sky tests + touch, SHARED line, answer.
 10:56 trommo build 3: weights only (flank stays when arms go up). Safe copy of build 2: trommo_build2.py/.pack. Running: fix.sh -> fix.log, picture out/row.jpg
+11:00 trommo build 3 in the project, tests run; only the answer is left.
