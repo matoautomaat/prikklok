@@ -120,6 +120,9 @@ export function createMover(form, rig, seed) {
   // ------------------------------ in the air
   function fly(dt) {
     const v = M.v, k = M.going += ((v > 0.15 ? 1 : 0) - M.going) * Math.min(1, dt * 4), o = pose, a = G.flap ?? 1, t = M.t;
+    if (M.kind === 'slide') { // a slug: its sole (a second root bone, `foot`) stays flat on the ground; the body stretches, draws in and sways above it
+      M.flap = frac(M.flap + dt * (0.22 + 0.5 * Math.min(1.4, v / S * 0.7)) * (G.beat ?? 1)); const p = M.flap * TAU, b = (G.bob ?? 1) * k, a1 = Math.sin(p), a2 = Math.sin(p - 1.1); o[C.sq] += a1 * 0.035 * b; o[C.z] += a1 * 0.014 * b; o[C.pitch] += a2 * 1.6 * b; o[C.np] += (6 - a1 * 7) * b; o[C.hp] -= (5 - a1 * 5) * b; o[C.lean] += Math.sin(p * 0.5) * 1.6 * b; o[C.ear] += Math.sin(p - 0.6) * 7 * b; o[C.taily] += Math.sin(p * 0.5 + 1) * 9 * b; o[C.x] += Math.sin(t * 0.8) * 0.006 * (1 - k);
+      return; }
     if (M.kind === 'float') { const f = (0.42 + 0.34 * Math.min(1.5, v * 0.4)) * (G.beat ?? 1); M.flap = frac(M.flap + dt * f); const p = M.flap * TAU; wing(p, (15 + 9 * k) * a, 0.95, 5); o[C.y] += (-Math.cos(p - 0.5) * 0.05 + Math.sin(t * 0.9) * 0.05) * (G.bob ?? 1); o[C.pitch] += Math.sin(p) * 2.5 + 4 * k; o[C.hp] -= Math.sin(p) * 2; o[C.tail] += Math.sin(p - 1.2) * 9; o[C.taily] += Math.sin(t * 1.1) * 8; }
     else if (M.kind === 'flyer') { // beats, then glides
       const rest = k * soft(Math.sin(t * 0.8 + 2), 0.05, 0.4) * (G.glide ?? 1), f = mix(2.6, 1.9, k) * (G.beat ?? 1); M.flap = frac(M.flap + dt * f * (1 - 0.85 * rest)); const p = M.flap * TAU; wing(p, mix(38, 5, rest) * a, 0.7, mix(8, 0, rest)); o[C.w] += 8 * rest; o[C.y] += -Math.cos(p - 0.4) * 0.06 * (1 - rest) + Math.sin(t * 1.3) * 0.03; o[C.pitch] += mix(-24, 3, k) * (G.stand ?? 1); o[C.hp] += mix(20, -2, k) * (G.stand ?? 1); o[C.tail] += Math.sin(p + 1) * 4 * (1 - rest);
@@ -136,7 +139,7 @@ export function createMover(form, rig, seed) {
     const vx = gx / dt, vz = gz / dt, q = Math.min(1, dt * 12), was = M.v; M.vx += (vx - M.vx) * q; M.vz += (vz - M.vz) * q; M.v = Math.sqrt(M.vx * M.vx + M.vz * M.vz); if (M.v < 0.02) M.v = 0; M.turn += (clamp(e.dyaw / dt + e.turn * 0, -5, 5) - M.turn) * Math.min(1, dt * 7);
     M.push += (clamp((M.v - was) / dt, -12, 12) - M.push) * Math.min(1, dt * 6);
     if (legs.length) walk(dt, gx, gz, e.dyaw); else fly(dt);
-    o[C.pitch] += clamp(M.push * 0.7, -7, 7); o[C.lean] += clamp(-M.turn * M.v * (legs.length ? 2.2 : 7), -26, 26); o[C.hy] += clamp(M.turn * 9, -24, 24) * M.going; // it leans into what comes
+    o[C.pitch] += clamp(M.push * 0.7, -7, 7); o[C.lean] += clamp(-M.turn * M.v * (legs.length ? 2.2 : M.kind === 'slide' ? 1.5 : 7), -26, 26); o[C.hy] += clamp(M.turn * 9, -24, 24) * M.going; // it leans into what comes
     // it lives: breath, weight from one leg to the other, a small twitch of an ear
     const slow = M.calmness, br = Math.sin(t * TAU * (form.breath ?? clamp(0.55 / Math.sqrt(S), 0.3, 0.8)) * slow), idle = 1 - M.going; o[C.y] += br * 0.006; o[C.bend] -= br * 0.9; o[C.np] += br * 0.8; if (legs.length) { o[C.x] += Math.sin(t * 0.9) * 0.012 * idle; o[C.lean] += Math.sin(t * 0.9) * 1.1 * idle; } o[C.taily] += Math.sin(t * 1.3 + 1) * 7 * idle * (G.wag ?? 1); o[C.tail] += Math.sin(t * 0.7) * 3;
     // where it looks: first the eyes, then the head

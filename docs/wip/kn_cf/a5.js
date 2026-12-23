@@ -1,0 +1,3 @@
+const i = +process.env.L; const q = await run(`const q = P.finds.pads[${i}]; return {x:q.x,y:q.y,z:q.z,to:q.to,v:q.v}`); log(q);
+await run(`window.__tr = []; const o = g.step; const W = g.W; const s0 = W.step.bind(W); W.step = h => { s0(h); const p = g.p; __tr.push([W.t.toFixed(2), p.y.toFixed(2), p.vy.toFixed(1), Math.hypot(p.vx, p.vz).toFixed(1), Math.hypot(${q.to[0]} - p.x, ${q.to[2]} - p.z).toFixed(2), 'j' + p.jumps, h.me.jump ? 'J' : '', p.glide ? 'gl' : '', Math.hypot(h.me.x, h.me.z).toFixed(1), W.ev.map(e => e.type).join('/')].join(' ')); }; window.__un = () => { W.step = s0; };`);
+await padRun(i); log((await run('__un(); return __tr')).filter((v, k, a) => k > a.length - 130 && (k % 3 === 0 || / [a-z/]+\d?$/.test(v))).join('\n'));
