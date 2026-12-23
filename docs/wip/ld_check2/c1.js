@@ -1,0 +1,1 @@
+await bot(); log(await ev(async () => { const g = __sky, l = [BOT.info(), g.store.state.cats]; const r = await VT.run(60, () => !g.scene); l.push(r, BOT.info(), K.text(), [...document.querySelectorAll('.sky > *')].map(e => e.className).join(' ')); return l; })); await shot('stuck');
