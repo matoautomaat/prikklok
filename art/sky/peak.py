@@ -312,7 +312,7 @@ for key in CAVES:
         for x, y, z, s in L: d = np.array([x, y, z])-V_; r = np.linalg.norm(d, axis=1); hl = np.clip((d*N_).sum(1)/np.maximum(r, .01)*.6+.4, 0, 1); acc += s*hl/(1+.35*r*r)*ss(r, 13, 6)
         C_[:, ch] = np.maximum(C_[:, ch], (1-np.exp(-acc*.95))*(.35+.65*C_[:, 0]))
     if key == 'b':                                                              # cold light all round the round of the beast on the ceiling
-        for i in range(11): a = (i+.5)/11*TAU; q = ROOM['krakel']; X, Z = q['x']+(q['r']-1.1)*np.sin(a), q['z']+(q['r']-1.1)*np.cos(a); free([X, q['y'], Z], 3) and crystals(X, q['y']-.1, Z, 1.2+1.2*rng.random())
+        for i in range(11): a = (i+.5)/11*TAU; q = ROOM['krakel']; X, Z = q['x']+(q['r']-1.1)*np.sin(a), q['z']+(q['r']-1.1)*np.cos(a); free([X, q['y'], Z], 3) and crystals(X, q['y']-.1, Z, (2.1 if np.cos(a) < 0 else 1.2)+1.4*rng.random())
     OUT['in_'+key] = (key, V_, N_, C_, T_); plants[key] = GROW; lamps.n and OUT.__setitem__('gl_'+key, lamps.done('')); hang[key] = {k: [[round(float(v), 2) for v in q] for q in LIGHTS[k]] for k in LIGHTS}
 # ------------------------------------------------------------------ loose pieces the living part moves
 def one(name, f): global rng; rng = np.random.default_rng(3); p = Pile(); f(p); OUT[name] = p.done(name)

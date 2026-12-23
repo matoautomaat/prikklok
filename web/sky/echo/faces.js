@@ -60,7 +60,7 @@ export function createFaces({ w, C, crowd, sky }) { // crowd(): the creatures, a
     at, fill, look, get busy() { return want.length > 0 || !!held; },
     pump(restore = true) {
       while (want.length && (!want[0].root.isConnected || !known(want[0].k))) want.shift(); if (!want.length) { drop(); return false; } const q = want[0], grey = q.k.endsWith('.~'), k = grey ? q.k.slice(0, -2) : q.k; let pic = done.get(k);
-      if (!pic) { try { pic = paint(k); } catch (e) { console.warn('sky: no portrait of ' + q.k, e); drop(); want.shift(); return false; } if (restore && lit) w.look.time?.(sky(), true); lit = false; if (!pic) { if (!held) want.push(want.shift()); if (++tries > 900) { want.length = 0; tries = 0; drop(); } return false; } tries = 0; done.set(k, pic); }
+      if (!pic) { try { pic = paint(k); } catch (e) { console.warn('sky: no portrait of ' + q.k, e); w.look.daylight?.(false); drop(); want.shift(); return false; } if (restore && lit) w.look.time?.(sky(), true); lit = false; if (!pic) { if (!held) want.push(want.shift()); if (++tries > 900) { want.length = 0; tries = 0; drop(); } return false; } tries = 0; done.set(k, pic); }
       if (grey) { pic = greyed(pic); done.set(q.k, pic); }
       want.shift(); for (const e of q.root.querySelectorAll(`canvas[data-face="${q.k}"][hidden]`)) put(e, pic); return true;
     },
