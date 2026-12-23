@@ -147,7 +147,7 @@ test('stones: they lie at their places, come back, and a companion you send may 
 });
 test('a tired team is never stuck: after a few minutes it can go again, also without the camp', async () => {
   const P = await player({ seed: 23 }).begin(2); P.set((p, l) => { for (const c of l) c.left = 0; p.fought = P.now; }); await P.no('tired', 'fight', { wild: P.wild().id });
-  const f = await P.do('fight', { wild: P.wild().id }, 4 * MIN); assert.ok(f.mine.every(c => c.left === undefined)); assert.ok(P.state.creatures.every(c => c.left === undefined), 'the phone knows it too');
+  P.now += 4 * MIN; const f = await P.do('fight', { wild: P.wild().id }); assert.ok(f.mine.every(c => c.left === undefined)); assert.ok(P.state.creatures.every(c => c.left === undefined), 'the phone knows it too');
   const Q = await player({ seed: 24 }).begin(1), was = Q.now; await Q.play({ wild: Q.wild().id }, () => ({ leave: true })); assert.ok(Q.db.S.players.me.fought > was);
 });
 test('nobody is ever without a lantern: a crystal you find lights a new one, up to five; a chest has two', async () => {
