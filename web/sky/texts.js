@@ -142,7 +142,7 @@ const S = {
   'duel.i.up': ['Jouw {n} gaat omhoog, drie beurten lang.', '自己的{n}提高，持续三回合。'],
   'duel.i.down': ['{n} van de ander gaat omlaag, drie beurten lang.', '对手的{n}降低，持续三回合。'],
   'duel.i.breath': ['Je andere moves krijgen {n} adem terug.', '其他招式恢复{n}点气息。'],
-  'duel.i.combo': ['{k} keer zo hard bij: {n}.', '对手处于“{n}”时，威力是{k}倍。'],
+  'duel.i.combo': ['{k} keer zo hard bij: {n}.', '威力{k}倍，如果对手：{n}。'],
   'duel.i.last': ['Harder als de ander bijna moe is.', '对手快累倒时威力更大。'],
   'duel.i.pierce': ['Gaat dwars door schild en dekking.', '穿透护盾和防守。'],
   'duel.i.counter': ['Harder als je net geraakt bent.', '刚被打中时威力更大。'],

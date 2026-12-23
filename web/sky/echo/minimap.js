@@ -19,7 +19,7 @@ export function createMinimap({ C, me, ui, root, save, store, w, you, goal, frie
   e.type = 'button'; e.className = 'sky-mini'; e.hidden = true; e.dataset.do = 'map'; e.dataset.minimap = ''; e.setAttribute('aria-label', ui.t('tab.map'));
   e.innerHTML = '<span class="sky-mini-in"><i class="sky-mini-dark"></i></span><i class="sky-mini-me"><i class="sky-mini-way"></i><i class="sky-mini-face"></i></i>'; hud.append(e);
   const box = e.firstChild, dark = box.firstChild, mark = e.lastChild, way = mark.firstChild, face = mark.lastChild, pins = new Map();
-  let land = null, job = null, want = '', size = 0, m = 1, on = false, tick = 0, lx = 1e9, lz = 1e9, turn = 1e9, who = '', closed = false, thin = false;
+  let land = null, job = null, want = '', size = 0, m = 1, on = false, tick = 0, lx = 1e9, lz = 1e9, turn = 1e9, who = '', closed = false, thin = false, at = 0;
 
   // ---- the marks: small and quiet. Each is moved on its own; what is not on the map is not there at all
   function pin(key, cls, html, rim) { let q = pins.get(key); if (!q) { const i = doc.createElement('i'); i.className = 'sky-mini-pin ' + cls; i.innerHTML = html; e.insertBefore(i, mark); pins.set(key, q = { i, x: 0, z: 0, on: null, far: null, rim }); } q.keep = true; return q; }
@@ -39,9 +39,9 @@ export function createMinimap({ C, me, ui, root, save, store, w, you, goal, frie
   function show(v) { if (v === on) return; on = v; e.hidden = !v; lx = 1e9; turn = 1e9; room(); }
   // a friend who walks behind the map keeps his name readable: then the map is thin for a moment
   function under() { const L = friends?.(); if (!L?.size) return false; const V = new w.camera.position.constructor(), a = win.innerWidth, b = win.innerHeight, r = e.getBoundingClientRect(); for (const F of L.values()) { if (F.x == null) continue; V.set(F.x, (F.y ?? me.y) + 2, F.z).project(w.camera); if (V.z > 1) continue; const x = (V.x + 1) / 2 * a, y = (1 - V.y) / 2 * b; if (x > r.left - 40 && x < r.right + 20 && y > r.top - 14 && y < r.bottom + 14) return true; } return false; }
-  function paint() { // a new isle, or the first time: a little of it every picture
+  function paint() { // a new isle, or the first time: a little of it every picture, a tenth of the time however slow they come
     const k = save.areas.join(); if (k !== want) { want = k; job = M.art(save.areas.slice(), DOTS); }
-    if (!job) return; const t = win.performance.now(); do { const r = job.next(); if (r.done) { job = null; if (land) { land.remove(); land.width = land.height = 0; } land = r.value; land.className = 'sky-mini-land'; box.insertBefore(land, dark); scale(); lx = 1e9; return; } } while (win.performance.now() - t < 2.5);
+    const t = win.performance.now(), most = Math.min(40, Math.max(2.5, (t - at) * 0.1)); at = t; if (!job) return; do { const r = job.next(); if (r.done) { job = null; if (land) { land.remove(); land.width = land.height = 0; } land = r.value; land.className = 'sky-mini-land'; box.insertBefore(land, dark); scale(); lx = 1e9; return; } } while (win.performance.now() - t < most);
   }
 
   fit(); win.addEventListener('resize', fit);
