@@ -1,0 +1,1 @@
+import { L } from './view.mjs'; L.group.traverse(o => { if (o.geometry && o.name === 'track') { const g = o.geometry; g.computeBoundingSphere(); console.log(Math.round((g.index ? g.index.count : g.attributes.position.count) / 3), 'x', o.count || 1, 'r', Math.round(g.boundingSphere.radius)); } }); console.log(L.R.coaster('fast').L);

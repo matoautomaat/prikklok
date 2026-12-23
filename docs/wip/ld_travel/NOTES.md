@@ -25,3 +25,4 @@
 
 09:15 taken over by a second maker after the usage limit; a.png a2.png icons.png are of the last pack (05:09), pack in web/ is the same
 09:20 FOUND: after every flight the hero was invisible (people.js unpack() scaled the shared model a second time: 1/8192 of its size; the same would happen after a lost graphics card). Repairing. Also: veil edges, texts through the veil, far turtles not in sight (hidden behind the sail), map pictures small, flat yellow lantern. arr.cjs = arrival at true speed
+09:26 repaired: hero, veil edges, texts/turn-your-phone after a flight, map pictures (crop.py), lanterns (lamp() in turtle.py), far turtles in better places (SLOTS in travel.js). Pack baked 09:22. tour.cjs = everything in one run (y = castle to fair, z = isles to haunt, b = broken on purpose); logs y.log z.log b.log. ui_no added to audio.js

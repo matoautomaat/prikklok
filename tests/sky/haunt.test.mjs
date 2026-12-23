@@ -21,6 +21,10 @@ test('you can walk to every room, every candle and your chair', () => {
   for (const c of CANDLES) assert.ok(near(c.x, c.z, ROOMS[c.room].y0) < 1.35, `${c.id}: ${near(c.x, c.z, ROOMS[c.room].y0).toFixed(2)} m away`);
   assert.ok(near(SEATS[0].x, SEATS[0].z, SEATS[0].y) < 0.8, 'your chair'); assert.ok(near(POND.x, POND.z, -0.9) < 1, 'the pond');
 });
+test('the cellar can be reached down its own stairs: the hatch in the garden is locked at first', () => {
+  const f = [Math.round(0 / G), Math.round(-9.5 / G), ROOMS.hall.y0], s2 = new Map([[key(...f), f]]), q2 = [f]; while (q2.length) { const [i, j, y] = q2.pop(); for (const [a, b] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const n = [i + a, j + b], x = n[0] * G, z = n[1] * G; if (z > -8.3) continue; const fl = floorAt(C, x, z, y); if (!(fl > y - 0.5) || fl > y + 0.42 || why(x, z, fl).length) continue; n.push(fl); const k = key(...n); if (!s2.has(k)) { s2.set(k, n); q2.push(n); } } }
+  const c = CANDLES.find(q => q.id === 'vault'); assert.ok([...s2.values()].some(([i, j, y]) => Math.abs(y - ROOMS.vault.y0) < 0.6 && Math.hypot(i * G - c.x, j * G - c.z) < 1.4), 'no way to the candle in the cellar');
+});
 test('nobody falls out of the house: under every step there is a floor', () => { for (const p of all) assert.ok(p.y > -5, `at ${p.x}, ${p.z}: ${p.y}`); });
 test('every door is wide and high enough', () => { for (const d of DOORS) { assert.ok(d.w >= 1.6 && d.h >= 2.5, d.id); assert.equal(why(d.x, d.z, d.y).length, 0, d.id + ': ' + why(d.x, d.z, d.y).map(s => s.name || s.kind).join()); } });
 test('what stands there is in its room and not in a doorway', () => { for (const [n, x, z, hx, hz, y] of THINGS) for (const d of DOORS) assert.ok(Math.abs(y - d.y) > 1 || Math.abs(x - d.x) > hx + 0.5 || Math.abs(z - d.z) > hz + 0.5, `${n} before the door ${d.id}`); });

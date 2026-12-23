@@ -13,3 +13,5 @@ Next: pictures of cellar/attic/table, strips of hands/rocker/whisper/portrait/fo
 
 ## 09:22 (second maker goes on)
 Repaired: hard lines where mist met the lawn (haunt_house.js, SPOTV/SPOTF), hole in the attic roof (wrong normal of the valley planks), followers wait two steps behind you until you have seen them, the whisper ghost is only there when you turn, view at the table from the far end, lens goes under the gate, garden darker (look.js mood haunted). shot.cjs: start() with a list of numbers works now. Next: pictures d.jpg, tour numbers, final bake without quick.
+## 09:27
+Found by walking with real keys (walk.txt / walk2.txt): the foot of the cellar stairs was closed by an invisible wall (repaired in course, model and a new test); the lens went under the stairs when going down (stairAt in echo/haunt.js); hole beside the round window (AN in haunt.py); stair covers in the cellar. Numbers per room: 55-77 calls, 86-145k triangles, life 0.4 ms, no new programs while touring. Now: full bake (bake.sh ''), then walk2.txt and strips6.txt as pictures.

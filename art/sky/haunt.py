@@ -123,6 +123,7 @@ for name, r in ROOMS.items():
         for d in DOORS:
             if (d['ax'] == 'z') == ns and name in (d['a'], d['b']) and abs((d['z'] if ns else d['x'])-at) < d['deep']/2+.2:
                 m = along(r, s, d['x'] if ns else d['z']); q = [m-d['w']/2, m+d['w']/2, d['y']-y0, d['y']-y0+d['h']]; holes.append(q); dh.append(q)
+        if name == 'jars' and s == 'e': holes.append([0., 2., 0., H])         # the foot of the cellar stairs is open
         for w in WINDOWS:
             if w[0] == name and w[1] == s: m = along(r, s, w[2]); q = [m-w[3]/2, m+w[3]/2, w[4], w[5]]; holes.append(q); moonpane(p, o+u*q[0]+A3(0, y0, 0), u, n, w[3], w[4], w[5])
         o = o+A3(0, y0, 0); tw, th = PAPER[pap]; lo = 0
@@ -186,8 +187,8 @@ cover(p, (-6.3, F1, -18), NX, -NZ, 1.0, 2, 'boards', 2.7, 1.35, [], shiny(.3))
 p = pile('in_jars'); steps(p, STAIRS['cellar'], 'stoned'); p = pile('in_vault'); steps(p, STAIRS['out'], 'stoned')
 p = pile('in_back'); balusters(p, (3.1, -24), (-4.6, -24), G, G, 16); 
 for o, u, L in (((3.2, B, -26), None, 0),): pass
-cover(pile('in_jars'), (-4.6, -.0+.2, -24), NX, NY, 7.8, .4, 'stone', 3., 1.5); cover(pile('in_jars'), (3.2, .2, -26), -NX, NY, 7.8, .4, 'stone', 3., 1.5) if False else None
-cover(pile('in_jars'), (-4.6, .2, -26), NX, NY, 7.8, .4, 'stone', 3., 1.5)
+cover(pile('in_jars'), (3.2, .2, -24), -NX, NY, 7.8, .4, 'stone', 3., 1.5); cover(pile('in_jars'), (3.2, .2, -26), -NX, NY, 7.8, .4, 'stone', 3., 1.5) if False else None
+cover(pile('in_jars'), (-4.6, .2, -26), NX, NY, 7.8, .4, 'stone', 3., 1.5); cover(pile('in_jars'), (-4.6, .2, -24), -NZ, NY, 2., .4, 'stone', 3., 1.5)
 
 # ------------------------------------------------------------------ furniture. Each at its place of THINGS, made round 0, 0 with its face to +z
 class At: # puts everything that is made inside it at a place
@@ -347,8 +348,8 @@ nk = n_['knee']; nt = n_['y1']-AT; W = 3.4; sn = np.hypot(W, nt-nk)
 for s in (-1, 1): # the nook of the gable
     n = A3(-s, 0, 0); cover(p, (s*W, AT, -10.5 if s > 0 else -8.3), A3(0, 0, s), NY, 2.2, nk, 'wood', 1.6, 1.6); v = A3(-s*W/sn, (nt-nk)/sn, 0); nn_ = A3(-s*(nt-nk)/sn, -W/sn, 0); [patch(p, (s*x0, AT+hv(x0), -8.3), vy(s*x0), (s*x1, AT+hv(x1), -8.3), vy(s*x1), nn_) for x0, x1 in ((W, W*2/3), (W*2/3, W/3), (W/3, 0))]; p.add([(s*W, AT+kn, -10.5), (s*W, AT+nk, -10.5), (s*W, AT+nk, zv(nk))], np.tile(n, (3, 1)), uvs('woodd', [.1, .1, .5], [.1, .4, .4]), [[0, 1, 2]] if s < 0 else [[0, 2, 1]], 0.)
 RO = P['ROUND']; ry = RO['y']-AT; m = 24
-for i in range(m): # the wall with the round window
-    a0, a1 = i/m*TAU, (i+1)/m*TAU
+AN = sorted([i/m*TAU for i in range(m)]+[np.arctan2(y_, -x_) % TAU for x_, y_ in ((-W, -ry), (W, -ry), (-W, nk-ry), (W, nk-ry), (0., nt-ry))]); AN = [q for i, q in enumerate(AN) if i == 0 or q-AN[i-1] > 1e-4]+[TAU] # through the corners too, else a piece of the wall is missing there
+for a0, a1 in zip(AN[:-1], AN[1:]): # the wall with the round window
     def rim(a): # from the window outwards to the edge of the wall
         c, s = -np.cos(a), np.sin(a); t = 9.
         for nx_, ny_, d in ((1, 0, W), (-1, 0, W), (0, -1, ry), ((nt-nk)/sn, W/sn, (W*nt-W*ry)/sn), (-(nt-nk)/sn, W/sn, (W*nt-W*ry)/sn)):
