@@ -8,10 +8,14 @@ const keys = { KeyJ: 'attack', ShiftLeft: 'dodge', ShiftRight: 'dodge', KeyE: 'c
 const channel = id => [1, 6, 27].includes(id);
 export function createController({ root, input, cam, settings, skills, fight, available, menu, start, capture, back, paused }) {
   const win = root.ownerDocument.defaultView, off = [], pressed = new Map(), pending = [], pad = new Set();
-  const listen = (on, key, fn, options) => { on.addEventListener(key, fn, options); off.push(() => on.removeEventListener(key, fn, options)); };
+  const listen = (on, key, fn, capture = false) => {
+    const options = { capture };
+    on.addEventListener(key, fn, options);
+    off.push(() => on.removeEventListener(key, fn, options));
+  };
   const enabled = () => !paused() && fight() && !fight().capturing && !fight().result;
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
-  const queue = (key, aim) => { if (pending.length < 6) pending.push({ key, aim }); };
+  const queue = (key, aim, src) => { if (pending.length < 6) pending.push({ key, aim, src }); };
   const skillOf = k => k.startsWith('skill') ? skills()[+k.slice(-1)] : 0;
   function press(key, src, e) {
     if (pressed.has(src)) return;
@@ -22,11 +26,17 @@ export function createController({ root, input, cam, settings, skills, fight, av
     if (key === 'capture') { capture(); return; }
     const skill = skillOf(key), tap = { key, skill, x: e?.clientX, y: e?.clientY, aim: undefined, cancel: false, elapsed: 0 };
     pressed.set(src, tap);
-    if (!e || (!skill && key !== 'attack') || channel(skill)) { tap.sent = true; if (key !== 'down') queue(key); }
+    if (!e || (!skill && key !== 'attack') || channel(skill)) { tap.sent = true; if (key !== 'down') queue(key, undefined, src); }
   }
   function release(src, cancelled = false) {
     const tap = pressed.get(src); if (!tap) return;
     pressed.delete(src);
+    if (cancelled || tap.cancel) {
+      // The OS may cancel the touch before even the first update. Never consume a
+      // cooldown then. Preserve earlier, completed taps sharing this pointer ID.
+      const i = pending.findLastIndex(a => a.src === src);
+      if (tap.sent && i >= 0) pending.splice(i, 1);
+    }
     if (enabled() && !tap.sent && !tap.cancel && !cancelled) queue(tap.key, tap.aim);
   }
   function reset() { api.preview = null; pressed.clear(); pending.length = 0; pad.clear(); root.classList.remove('rt-aiming', 'rt-cancel'); }
@@ -60,7 +70,8 @@ export function createController({ root, input, cam, settings, skills, fight, av
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(win, k, e => release(e.pointerId, k !== 'pointerup'), true);
   listen(win, 'blur', reset);
   const poll = () => {
-    const g = Array.from(win.navigator.getGamepads?.() || []).find(p => p?.connected);
+    let g;
+    try { g = Array.from(win.navigator.getGamepads?.() || []).find(p => p?.connected); } catch { /* embedded page without Gamepad permission */ }
     if (!g && !pad.size) return;
     for (const [k, i] of Object.entries(settings.pad)) {
       const down = g?.buttons[i]?.pressed;

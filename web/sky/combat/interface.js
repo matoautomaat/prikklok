@@ -72,6 +72,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       a.el.hidden = projection.z > 1 || projection.z < -1;
       const x = (1 + projection.x) * cw / 2 + a.side * (34 + u * 14);
       const y = (1 - projection.y) * ch / 2 - (settings.reduced ? 12 : 39 * u);
+      if (note.classList.contains('on') && Math.abs(y - ch * .24 - 17) < 22 && Math.abs(x - cw / 2) < 105) a.el.hidden = true;
       a.el.style.transform = 'translate(-50%,-50%) translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
       a.el.style.opacity = Math.min(1, (1 - u) * 3);
     }
@@ -93,7 +94,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     const family = FAMILIES[F.primary.family || BY_ID[F.primary.species]?.family];
     bar.classList.toggle('boss', !!F.primary.boss);
     bar.querySelector('strong').textContent = name(F.primary) + '  ·  ' + F.primary.level + (family && wild ? '   ' + t.of(family.name) : '');
-    spareButton.hidden = !wild;
+    spareButton.hidden = !F.primary.capturable;
     skills.forEach((b, i) => {
       const skill = SKILLS[h.skills[i]], title = t.lang === 'zh' ? skill.zh : skill.name;
       b.querySelector('svg')?.remove(); b.insertAdjacentHTML('afterbegin', skillArt(skill));
@@ -115,13 +116,13 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
     write(status, [h.fire > 0 && word('Vuur','烈焰'), h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo && '×' + h.combo, h.overcharge && word('Storm','风暴')].filter(Boolean).join('   ·   '));
-    write(story, e.stun > 0 ? word('Verdoofd','眩晕') : !wild ? word('Fase ','阶段 ') + e.phase : e.canCapture ? word('Vriend worden · E','结交 · E') : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
+    write(story, e.canCapture ? word('Vriend worden · E','结交 · E') : e.stun > 0 ? word('Verdoofd','眩晕') : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
     const safe = F.nonlethal;
     if (safe !== lastSafe) {
       spareButton.textContent = safe ? word('Levend vangen','留一生命') : word('Dodelijke jacht','狩猎');
       spareButton.setAttribute('aria-pressed', String(safe)); lastSafe = safe;
     }
-    capture.hidden = !wild || !e.canCapture || !!F.result;
+    capture.hidden = !e.canCapture || !!F.result;
     if (!capture.hidden && !lastAnnounce) notice(word('Werp een kristal','投出水晶') + '  ·  ' + store.state.bag.crystals);
     lastAnnounce = !capture.hidden;
     cooling(dodge, h.dodgeCd, .82);
@@ -140,7 +141,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       el.style.transform = 'translate(-50%,-100%) translate(' + Math.round((projection.x + 1) * cw / 2) + 'px,' + Math.round((1 - projection.y) * ch / 2) + 'px)';
       el.classList.toggle('picked', selected);
       fill(el.lastChild.firstChild, q.hp, q.max);
-      const mark = q.canCapture && wild ? '◆ ' : selected ? F.locked ? '◎ ' : '▾ ' : '';
+      const mark = q.canCapture ? '◆ ' : selected ? F.locked ? '◎ ' : '▾ ' : '';
       write(el.firstChild, mark + (q.elder || !['common','uncommon'].includes(BY_ID[q.species]?.rarity) ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
     for (const ev of events) {

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createStore } from '../../web/sky/echo/store.js';
-import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js';
+import { createCore, applyAnswer, emptyState, bookBits } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { BY_ID } from '../../web/sky/echo/rules/species.js';
@@ -30,8 +30,8 @@ function attack(duel, spare) {
   }
   assert.ok(spare ? F.primary.canCapture : F.result === 'win', JSON.stringify([F.result, F.primary.hp, F.hero.hp]));
 }
-async function account() {
-  const db = memoryDb(), core = createCore(db, undefined, async () => engine);
+async function account(simulation = engine) {
+  const db = memoryDb(), core = createCore(db, undefined, async () => simulation);
   let t = now, serial = 0;
   const store = {
     state: emptyState(), roll: .1, db,
@@ -267,6 +267,74 @@ test('a retreat returns the visitor safely and a new phone still sees the same t
   s.close();
 });
 
+function fightBoss(duel, capture = false) {
+  for (let i = 1; i < 3000 && !duel.F.result && !(capture && duel.F.primary.canCapture); i++) {
+    const { player, primary, warnings, hero } = duel.F;
+    const dodge = !hero.dodgeCd && warnings.some(s => s.progress > .89 && !s.started);
+    const toward = Math.atan2(primary.x - player.x, primary.z - player.z);
+    const move = toward + Math.PI / 2;
+    if (!hero.dodge && Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2) {
+      player.x += Math.sin(toward) * .1; player.z += Math.cos(toward) * .1;
+    }
+    const skill = !hero.cd[23] ? 23 : !hero.cd[1] ? 1 : !hero.cd[7] ? 7 : 0;
+    const wait = warnings.some(s => s.progress > .67 && !s.started);
+    duel.step({ dodge, move, attack: !wait && !skill, skill: wait ? 0 : skill, held: 1 });
+  }
+}
+
+test('a generic stagger window is insufficient for the Raijin song', async () => {
+  const state = { canCapture: true }, s = await account({ ...engine, replay: () => state });
+  const e = { x: 54, y: 2.4, z: -20, yaw: 0, id: 'raijin', boss: 'raijin' };
+  const duel = await beginCombat(s, { C, player: avatar(e), enemies: [e] });
+  for (const [phase, left] of [[2, .1], [3, .31], [3, 0]]) {
+    Object.assign(state, { phase, left });
+    await assert.rejects(duel.finish([0, 0, 0]), code('not_ready'));
+  }
+  assert.equal((await s.do('hello')).bag.crystals, 5);
+  assert.ok(!s.state.hero.raijinCaught);
+});
+
+test('Raijin trades defeat loot for a single elder Inkra and remains available to challenge', async () => {
+  const s = await account(), boss = { x: 54, y: 2.4, z: -20, yaw: 0, id: 'raijin', boss: 'raijin' };
+  const challenge = () => beginCombat(s, { C, player: avatar(boss), enemies: [boss], nonlethal: true });
+  for (const choice of [{ equip: 'offhand0' }, { equip: 'bow0' }, { load: 1 }, { spec: 5 }]) await s.do('hero', choice);
+  const duel = await challenge(), { F } = duel, taps = [0, 0, 0];
+  assert.ok(F.primary.capturable && !F.nonlethal && !F.primary.canCapture);
+  duel.step();
+  await assert.rejects(duel.finish(taps), code('not_ready'));
+  assert.equal(s.state.bag.crystals, 5);
+  F.nonlethal = true;
+  fightBoss(duel, true);
+  assert.equal(F.primary.phase, 3);
+  assert.ok(F.primary.canCapture && F.primary.hp > 0 && F.primary.hp <= F.primary.max * .3);
+  s.roll = .9999;
+  const miss = await duel.finish(taps);
+  assert.ok(!miss.ok && !s.state.hero.raijinCaught && !s.state.gone.includes('raijin'));
+  assert.equal(s.state.bag.crystals, 4);
+  F.capture(false); s.roll = 0;
+  const out = await duel.finish(taps, 'paper'), c = out.creature, body = s.request;
+  assert.ok(out.ok && out.how === 'caught' && !out.loot && !out.got);
+  assert.equal(out.hero.catches, 1); assert.equal(out.hero.wins, 0); assert.equal(out.hero.quest, 0);
+  assert.ok(out.hero.raijinCaught && !out.hero.bosses.raijin && !out.hero.bag.includes('thunder'));
+  assert.deepEqual([c.species, c.stage, c.level, c.elder, c.hue, c.temper, c.from], ['inkra', 1, 12, true, 'moon', 'brave', 'crags']);
+  assert.ok(out.team.walk.includes(c.id) && out.team.fight.includes(c.id) && out.party.includes(c.id));
+  assert.equal(out.book.inkra, bookBits(c));
+  assert.ok(out.stars.some(s => s.species === 'inkra' && s.fresh.includes('caught')));
+  const again = await s.do('huntEnd', { ...body, taps: undefined, rid: 'claim-defeat' });
+  assert.ok(again.again && !again.loot && again.creature.id === c.id);
+  const state = await s.do('hello');
+  assert.equal(state.creatures.length, 2); assert.equal(state.bag.crystals, 3);
+  assert.equal(state.bag.lanterns.paper, 4); assert.deepEqual(state.hero, out.hero);
+  assert.ok(!state.gone.includes('raijin'));
+  const rematch = await challenge();
+  assert.ok(!rematch.F.primary.capturable && !rematch.F.nonlethal);
+  await assert.rejects(s.do('huntEnd', { ...body, hunt: rematch.hunt, rid: 'second-elder', attempt: 0 }), code('bad'));
+  fightBoss(rematch);
+  const win = await rematch.finish();
+  assert.equal(win.loot, 'thunder'); assert.equal(win.hero.quest, 1); assert.equal(win.hero.bosses.raijin, 1);
+  assert.equal(win.hero.catches, 1); assert.equal(s.state.creatures.length, 2); assert.equal(s.state.bag.crystals, 3);
+});
+
 test('all seven bosses on their own maps award the correct equipment and unlock the Sovereign only after the quest', async () => {
   const P = peak(); P.late();
   for (const [map, land] of [[C, 'isles'], [P, 'peak']]) {
@@ -278,18 +346,9 @@ test('all seven bosses on their own maps award the correct equipment and unlock 
     for (const g of challengers) {
       if (land === 'peak') await s.do('lair', { id: g.id });
       const duel = await battle(g);
-      for (let i = 1; i < 3000 && !duel.F.result; i++) {
-        const { player, primary, warnings, hero } = duel.F;
-        const dodge = !hero.dodgeCd && warnings.some(s => s.progress > .89 && !s.started);
-        const toward = Math.atan2(primary.x - player.x, primary.z - player.z);
-        const move = toward + Math.PI / 2;
-        if (!hero.dodge && Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2) {
-          player.x += Math.sin(toward) * .1; player.z += Math.cos(toward) * .1;
-        }
-        const skill = !hero.cd[23] ? 23 : !hero.cd[1] ? 1 : !hero.cd[7] ? 7 : 0;
-        const wait = warnings.some(s => s.progress > .67 && !s.started);
-        duel.step({ dodge, move, attack: !wait && !skill, skill: wait ? 0 : skill, held: 1 });
-      }
+      assert.equal(duel.F.primary.capturable, g.id === 'raijin');
+      assert.equal(duel.F.nonlethal, false);
+      fightBoss(duel);
       assert.equal(duel.F.result, 'win', g.id);
       const out = await duel.finish();
       assert.equal(out.hero.bosses[g.id], 1); assert.ok(ITEMS[out.loot].perk);

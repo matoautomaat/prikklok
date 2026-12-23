@@ -80,7 +80,8 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       runFields(F);
       foes(F);
       const e = F.primary;
-      e.canCapture = !!(e.capturable && !F.result && (e.hp <= .3 * e.max || e.broken) && dist(player, e) <= 10 && visible(player, e));
+      const ready = e.boss ? e.phase === 3 && e.hp <= .3 * e.max : e.hp <= .3 * e.max || e.broken;
+      e.canCapture = !!(e.capturable && !F.result && ready && dist(player, e) <= 10 && visible(player, e));
       if (F.result) F.warnings.length = F.fields.length = 0;
       return F.result;
     },

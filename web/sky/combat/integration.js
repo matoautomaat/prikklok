@@ -18,7 +18,7 @@ const locate = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const optionsKey = 'sky.combat.preferences';
 
 export function createHunt(context) {
-  const { root, C, w, p, me, parts, save, input, store, beasts, cam, ui, hunt, land, available, set, refused, t, audio } = context;
+  const { root, C, w, p, me, parts, input, store, beasts, cam, ui, hunt, land, available, set, refused, t, audio } = context;
   const zh = t.lang === 'zh', word = (nl, cn) => zh ? cn : nl;
   const hero = () => heroOf(store.state);
   const settings = { assist: 1, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, particles: 'auto', shake: true, spare: true, lantern: 'none', pad: { ...PAD } };
@@ -45,8 +45,9 @@ export function createHunt(context) {
   const journal = createJournal({ ...context, settings, saveSettings, word, back, fighting: () => !!F,
     leave: () => { back(); controller.escape(); } });
   const hud = createHud({ ...context, settings, word, menu, back, start, capture, spare() {
-    if (!F || !encounter.wild) return;
-    F.nonlethal = settings.spare = !F.nonlethal; saveSettings();
+    if (!F?.primary.capturable || journal.open || F.capturing || ending) return;
+    F.nonlethal = !F.nonlethal;
+    if (encounter.wild) { settings.spare = F.nonlethal; saveSettings(); }
   } });
   const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: () => F, available, menu, start, capture, back, paused: () => journal.open });
   const challenge = () => {
@@ -150,12 +151,13 @@ export function createHunt(context) {
     }
   }
   async function capture() {
-    if (!F?.primary.canCapture || !encounter.wild || F.capturing || ending || journal.open) return;
+    if (!F?.primary.canCapture || F.capturing || ending || journal.open) return;
     if (!store.state.bag.crystals) return hud.notice(word('Geen kristallen', '水晶不足'));
-    const battle = F;
+    const battle = F, subject = models.get(F.primary.id);
+    if (!subject || !parts.befriend) return;
     F.capturing = true; controller.reset(); input.reset(); root.classList.add('rt-casting');
     try {
-      const ans = await parts.befriend.play(encounter.wild, encounter.B, { taps: taps => duel.finish(taps, store.state.bag.lanterns?.[settings.lantern] ? settings.lantern : undefined) });
+      const ans = await parts.befriend.play(encounter.wild || F.primary, subject, { taps: taps => duel.finish(taps, store.state.bag.lanterns?.[settings.lantern] ? settings.lantern : undefined) });
       if (disposed || F !== battle) return;
       if (ans?.ok) {
         F.capture(true);
@@ -168,6 +170,7 @@ export function createHunt(context) {
     finally {
       if (battle === F && !disposed) {
         F.capturing = false;
+        if (F.primary.boss === 'raijin') subject.scale(1.75);
         input.reset(); root.classList.remove('rt-casting'); cam.glide(.45);
       }
     }
@@ -225,7 +228,7 @@ export function createHunt(context) {
     for (const event of F.events) {
       events.push(event);
       if (event.type === 'perfect' || event.type === 'hurt') input.tick(18);
-      if (event.type === 'splash' || event.type === 'heal') parts.pack?.greet?.();
+      if (event.type === 'splash' || event.type === 'heal' || event.type === 'reaction') parts.pack?.greet?.();
     }
     if (F.result) finish(F.result);
   }
@@ -234,10 +237,11 @@ export function createHunt(context) {
     intro += dt;
     if (L.lookX || L.lookY) quiet = 1.45; else quiet = Math.max(0, quiet - dt);
     if (!quiet) {
-      const delta = turn(locate(me, e) - cam.yaw), target = F.locked || intro < 1;
+      const delta = turn(locate(me, e) - cam.yaw), target = F.locked || intro < 1 || e.boss && d > 5;
       const adjust = target ? delta : Math.sign(delta) * Math.max(0, Math.abs(delta) - (w.camera.aspect < .85 ? .4 : .85));
-      if (d > 1.6) cam.yaw += Math.max(-2.2 * dt, Math.min(2.2 * dt, adjust * dt * 4));
-      cam.pitch += ((F.primary.boss ? .54 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
+      const limit = (e.boss && d > 6 ? 3 : 2.2) * dt;
+      if (d > 1.6) cam.yaw = turn(cam.yaw + Math.max(-limit, Math.min(limit, adjust * dt * 4)));
+      cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
     }
     cam.shake = previousShake && settings.shake;
     cam.view = { dist: (F.primary.boss ? 12 : 8) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0) };

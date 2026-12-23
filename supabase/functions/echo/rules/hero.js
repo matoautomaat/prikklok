@@ -104,7 +104,7 @@ export function heroOf(state) {
   return {
     level: 1, xp: 0, next: nextXP(1), gear: { weapon: 'sword0' }, bag, found: bag.slice(), favorites: [],
     skills: [1, 7, 6, 19], sets: [[1, 7, 6, 19], [1, 7, 6, 23], [23, 1, 19, 6]], mastery: {}, uses: {},
-    spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, bosses: {}, discoveries: [],
+    spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, raijinCaught: false, bosses: {}, discoveries: [],
   };
 }
 export function statsOf(h) {
@@ -202,6 +202,7 @@ export function reward(h, { boss, level, caught, casts, reactions }, roll) {
   for (const name of reactions) if (!h.discoveries.includes(name)) h.discoveries.push(name);
   if (caught) {
     h.catches++;
+    if (boss === 'raijin') h.raijinCaught = true;
     if (h.quest === 2) { h.quest = 3; h.sovereign = true; give(h, 'titan'); }
   } else {
     h.wins++;
