@@ -13,6 +13,7 @@ import { createKit } from '../kit.js';
 import { AT, SITE, HOUSE, FLOOR, CEIL } from './resto_plan.js';
 import { RIDGE } from './resto_front.js';
 import { GROUND } from './resto_yard.js';
+import { TRIALS } from '../echo/rules/trials.js';
 
 export const WORLD = 1;        // raise this when anything in the world moves
 export const PACK = 'isles';   // the models of this world: assets/isles.pack
@@ -287,6 +288,74 @@ export function makeCourse({ level = 2 } = {}) {
     for (const [x, z, yaw, y] of [[11.4, -20.4, 0.4], [-14.4, 21.8, 1], [RIDGE[0], 0.4, 1.57, AT.y + RIDGE[1]], [-40.4, 7.6, 0.8], [-4.2, 14, -0.6]]) cat(...site(x, z), yaw, y ?? AT.y);
     chest(...site(-1.7, -10.2), PI / 2, ROOF); pad('awning', ...site(5.6, 8.4), 14, [AT.x - 1.4, ROOF, AT.z + 8.4], AT.y + 0.75);
   }
+
+  // ========================================================== trials: in every zone a board with rocks to push and a road of jumps to a flag
+  // Made after everything above, in the free sky beside the edges. What they ask and give stands in echo/rules/trials.js; echo/trials.js plays them.
+  C.trials = [];
+  { const rule = (kind, area) => TRIALS.find(q => q.id === `${kind}_${area}`), CELL = 1.7;
+    const deck = (x, z, y, turned) => K.box(x, y + 0.07, z, turned ? 2 : 2.5, turned ? 2.5 : 2, { look: 'deck', h: 0.35, yaw: turned ? PI / 2 : 0 }); // over the seam between two islands
+    // (x, z): the middle; the outer row of the drawing is a low rim of half a square. dx, dz: the deck that ties it to its zone
+    const board = (key, x, y, z, dx, dz, turned) => {
+      area = key; const q = rule('push', key), w = q.rows[0].length, h = q.rows.length, a = (w - 1) * CELL / 2, b = (h - 1) * CELL / 2, r = 2.6;
+      isle(y, [[x, z, Math.min(a, b) + 0.6], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => [x + i * (a - r + 1.5), z + j * (b - r + 1.5), r])], [], { h: 3.4, flat: true, quiet: true, ragged: 0.25 }); deck(dx, dz, y, turned);
+      block(x, y + 0.08, z, a, b, 0.3); const at = (i, j) => [x + (i - (w - 1) / 2) * CELL, z + (j - (h - 1) / 2) * CELL];
+      q.rows.forEach((l, j) => [...l].forEach((c, i) => { if (c === '#' && i && j && i < w - 1 && j < h - 1) { const [u, v] = at(i, j); block(u, y + 0.86, v, CELL / 2 - 0.06, CELL / 2 - 0.06, 0.8); } }));
+      C.trials.push({ ...q, x, y: y + 0.08, z, w, h, cell: CELL, hx: a, hz: b, door: { x: dx, z: dz } });
+    };
+    // A loop round (x, z): from the start, a small island at the edge of the zone, along the list to the flag beside it. The gaps come out of what is left over.
+    // list: [model, height above the start, how wide its gap is against the others, metres outwards, options]; `gate`: here hangs a lantern you have to pass
+    const run = (key, x, y, z, a, b, from, way, far, dx, dz, turned, list) => {
+      area = key; const q = rule('run', key), N = 720, on = k => [x + Math.cos(k) * a, z + Math.sin(k) * b], l = [0]; for (let i = 1; i <= N; i++) { const [p1, q1] = on(from + way * TAU * (i - 1) / N), [p2, q2] = on(from + way * TAU * i / N); l.push(l[i - 1] + Math.hypot(p2 - p1, q2 - q1)); }
+      const turn = s => { let i = 1; while (i < N && l[i] < s) i++; return from + way * TAU * (i - 1 + (s - l[i - 1]) / (l[i] - l[i - 1])) / N; }, S = 3, F = 2.4, whole = l[N] - far;
+      const [sx, sz] = on(from), [fx, fz] = on(turn(whole)); isle(y, [[sx, sz, S], [(sx + dx) / 2, (sz + dz) / 2, 2.4]], [], { h: 3, flat: true, quiet: true, ragged: 0.2 }); deck(dx, dz, y, turned);
+      const last = list[list.length - 1], fy = y + last[1]; isle(fy, [[fx, fz, F]], [], { h: 2.8, flat: true, quiet: true, ragged: 0.15 });
+      const half = (n, k) => { const s = SIZE[n], tx = Math.abs(Math.sin(k) * a), tz = Math.abs(Math.cos(k) * b), m = Math.hypot(tx, tz); return s.length < 3 ? s[0] : Math.min(s[0] * m / Math.max(tx, 0.01), s[1] * m / Math.max(tz, 0.01), Math.hypot(s[0], s[1])); };
+      const road = list.slice(0, -1); let gap = 1, at = []; for (let n = 0; n < 12; n++) { let s = S; at = road.map(([m, , g]) => { s += g * gap; let r = half(m, turn(s + 1.6)); const c = s + r; r = half(m, turn(c)); s += r * 2; return c; }); s += last[2] * gap + F; gap += (whole - s) / list.reduce((v, e) => v + e[2], 0); } // the last few times only the corners still move
+      const pts = road.map(([m, up, , out, o = {}], i) => { const k = turn(at[i]), nx = Math.cos(k) * b, nz = Math.sin(k) * a, n = Math.hypot(nx, nz), X = x + Math.cos(k) * a + nx / n * out, Z = z + Math.sin(k) * b + nz / n * out, { gate, wind: air, ...rest } = o; put(m, X, y + up, Z, { yaw: SIZE[m].length < 3 ? k * 3 : 0, ...rest }); if (air) wind(X, Z, 1.5, y + up, y + up + air, 'steam', 9); return { x: X, y: y + up, z: Z, gate: !!gate, bounce: rest.bounce || 0, wind: air || 0 }; });
+      const yaw = Math.atan2(pts[0].x - sx, pts[0].z - sz), side = (r, k) => [sx + Math.sin(yaw + k) * r, sz + Math.cos(yaw + k) * r]; { const [u, v] = side(1.9, 1.75); decor('gong', u, y, v, yaw + PI / 2, 0.8); body(u, y + 1.7, v, 0.5, 1.7); }
+      { const u = fx + (fx - x) * 0.09, v = fz + (fz - z) * 0.09; decor('banner', u, fy, v, Math.atan2(sx - fx, sz - fz)); body(u, fy + 3, v, 0.16, 3); }
+      C.trials.push({ ...q, x: sx, y, z: sz, start: { x: sx, y, z: sz, yaw, r: S }, flag: { x: fx, y: fy, z: fz, r: F }, gates: pts.filter(e => e.gate).map(e => ({ x: e.x, y: e.y, z: e.z })), pts, gap });
+    };
+    const G = { gate: true };
+
+    board('meadow', 30, 0, 45.9, 30, 39.3, true); board('grove', -69, -2.4, 50.4, -66.6, 43, true); board('falls', -21, -0.6, -45.4, -17.5, -53.2, true);
+    board('ember', 43.4, 0.6, 50.6, 46.6, 41.5, true); board('crags', 54.6, 2.4, 0.4, 54.8, -8.2, true); board('moon', 120.4, -12, -95.6, 111.6, -94.4);
+
+    run('meadow', -38, 0, 52, 11, 8.5, -0.75, 1, 6.6, -28.6, 41.2, true, [
+      ['slab', 0.3, 0.9, 0], ['lily', 0.5, 1, 0.8], ['slab_l', 0.9, 1, 0, G], ['raft', 1.3, 1, -0.8], ['drumskin', 1.2, 0.9, 0, { bounce: 12.5 }], ['slab_l', 3.4, 0.9, 0, G],
+      ['raft', 3, 1.1, 0.8], ['lily', 2.4, 1.1, 0, G], ['slab', 1.8, 1.1, -0.8], ['raft', 1.2, 1.1, 0], ['', 0.6, 1]]);
+    run('grove', -76, -2.4, -33.5, 11.5, 10, 0.85, 1, 6.6, -67.6, -20.6, true, [
+      ['drum', -0.1, 1, 0, G], ['shroom_l', 0.4, 0.9, 0.6, { bounce: 11.5 }], ['ledge', 2.2, 1, 0], ['deck', 2.8, 1, 0, G], ['shroom_l', 2.4, 0.9, -0.6, { bounce: 12.5 }], ['drum', 4.8, 1, 0, G],
+      ['ledge', 4.2, 1.1, 0.9], ['ledge', 3.4, 1.1, -0.9], ['drum', 2.4, 1.1, 0, G], ['lily', 1.4, 1.1, 0.8], ['', 0.7, 1]]);
+    run('falls', -64, 0, -76, 12.5, 11, 0.8, -1, 6.6, -50.8, -62.6, false, [
+      ['lily', 0.2, 1, 0], ['lily', 0.6, 1, 0.9], ['raft', 1.1, 1, 0, G], ['lily', 1.4, 1, -0.9], ['vent', 1, 0.8, 0, { wind: 7 }], ['drum', 6, 1.1, 0, G], ['raft', 5.2, 1.4, 0.8],
+      ['lily', 4.2, 1.3, 0, G], ['lily', 3.2, 1.2, -0.8], ['raft', 2.2, 1.2, 0, G], ['lily', 1.4, 1, 0.8], ['', 0.6, 1]]);
+    run('ember', 94, 1.6, 20, 10, 13, 2.95, -1, 6.6, 80.9, 22.2, false, [
+      ['slab_l', 0.4, 0.9, 0], ['jar_big', 1.3, 1, 0], ['jar_big', 2.2, 1, 0.6], ['deck', 2.8, 1.1, 0, G], ['jar_big', 3.8, 1, -0.6], ['vent', 3.4, 0.9, 0, { wind: 6 }], ['slab_l', 7.6, 1.2, 0, G], ['slab', 7, 1.3, 0.9],
+      ['jar_big', 6.2, 1.2, 0], ['deck', 5, 1.2, 0, G], ['slab', 3.8, 1.2, -0.8], ['jar_big', 2.6, 1.1, 0], ['slab_l', 1.6, 1, 0, G], ['', 0.7, 1]]);
+    run('crags', 87.5, 2.4, -14, 11.5, 11.5, 3.05, 1, 6.6, 73.9, -13, false, [
+      ['ledge', 0.6, 1, 0], ['gem_step', 1.6, 1, 0.7], ['gem_step', 2.7, 1, -0.7], ['slab_l', 3.5, 1, 0, G], ['gem_step', 4.6, 1.1, 0], ['drumskin', 4.6, 0.9, 0, { bounce: 13.5 }], ['ledge', 7.5, 1, 0, G], ['gem_step', 8.3, 1.2, 0.8],
+      ['gem_step', 7.6, 1.3, -0.8], ['slab_l', 6.4, 1.3, 0, G], ['gem_step', 5, 1.3, 0.8], ['gem_step', 3.6, 1.3, -0.6], ['ledge', 2.2, 1.1, 0, G], ['', 0.8, 1]]);
+    run('moon', 71.5, -12, -113.5, 9.5, 11, 0.45, -1, 6.6, 82.6, -107, false, [
+      ['inkstone', 0.6, 1, 0], ['inkstone', 1.6, 1.1, 0.8], ['gem_step', 2.6, 1.1, -0.8], ['inkstone', 3.4, 1.2, 0, G], ['shroom_l', 3.2, 0.9, 0, { bounce: 13.5 }], ['gem_step', 6.2, 1, 0], ['inkstone', 7, 1.2, 0, G],
+      ['gem_step', 7.9, 1.3, 0.9], ['gem_step', 6.8, 1.4, -0.9], ['inkstone', 5.4, 1.4, 0, G], ['gem_step', 4.2, 1.3, 0], ['inkstone', 2.8, 1.2, 0.6, G], ['gem_step', 1.7, 1.1, 0], ['', 0.8, 1]]);
+  }
+  // ------ (end of the trials)
+
+  // ========================================================== the six temples of the home zones, each a short walk beside the road
+  // Only added, nothing moved. Who stands there and what they say: echo/rules/temples.js; the houses and the people: echo/temples.js.
+  // yaw: where the open front looks. stands: the easy one, the hard one (on the floor, in the doorway), the rare one. ring: open grass where you play.
+  C.temples = [];
+  { const temple = (id, x, z, yaw, w, d, posts, ring, stands = [[-1.75, 3.45], [0, 1.35], [1.75, 3.45]]) => { const y = top(x, z), s = Math.sin(yaw), c = Math.cos(yaw), at = (a, b, up = 0) => { const X = x + a * c + b * s, Z = z - a * s + b * c; return { x: X, z: Z, y: up ? y + up : top(X, Z), yaw }; };
+      if (d) block(x, y + 0.3, z, Math.abs(s) > 0.7 ? d : w, Math.abs(s) > 0.7 ? w : d, 0.5); else body(x, y + 0.3, z, w, 0.5); for (const [a, b, r = 0.16] of posts) { const q = at(a, b); body(q.x, y + 2.7, q.z, r, 2.5); }
+      const [e, h, q] = stands.map((k, i) => at(k[0], k[1], i === 1 ? 0.3 : 0)); body(e.x, e.y + 1.6, e.z, 0.24, 1.6); body(h.x, h.y + 1.6, h.z, 0.24, 1.6); C.temples.push({ id, area: id, x, y, z, yaw, stands: [e, h, q], ring: at(...ring) }); };
+    const four = (a, b, more = []) => [[-a, b], [a, b], [-a, -b], [a, -b], ...more], round = (r, n, ph) => Array.from({ length: n }, (_, i) => [Math.sin(ph + i * TAU / n) * r, Math.cos(ph + i * TAU / n) * r]), N = PI, W = -PI / 2;
+    temple('meadow', -20, 10, N, 2.5, 2.1, four(1.95, 1.55, [[0, -0.35, 0.55]]), [0, 7.2]);
+    temple('grove', -59, -2, W, 2.45, 0, round(1.95, 6, TAU / 12), [0, 6.6]);
+    temple('falls', -1, -79, PI / 4, 2.4, 0, [...round(1.92, 8, TAU / 16), [0, 0, 0.6]], [0, 6.8]);
+    temple('ember', 58, 35, N, 2.6, 0, [...round(2.3, 14, TAU / 28).filter(q => q[1] < 1.8), [0, 0, 0.7]], [0, 7]);
+    temple('crags', 74, 4, W, 2.15, 2.15, four(1.62, 1.62), [0, 5.8]);
+    area = 'moon'; isle(-12, [[86.4, -115.4, 5.5]], [], { h: 3, flat: true, quiet: true, ragged: 0.2 }); temple('moon', 85.4, -117, 0.56, 2.4, 0, [...round(1.95, 8, TAU / 16), [0, 0, 0.7]], [0, 6]); }
 
   // ---------------------------------------------------------- close the world
   C.areas = AREAS.map(([key, mood]) => { const l = discs.filter(d => d[0] === key), r = Math.max(...l.map(d => d[3])), [, x, z] = l.find(d => d[3] === r); return { key, x, z, r: Math.max(...l.map(d => Math.hypot(d[1] - x, d[2] - z) + d[3])), y: top(x, z), mood, name: 'area_' + key }; });

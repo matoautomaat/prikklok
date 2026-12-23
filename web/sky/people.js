@@ -183,7 +183,7 @@ export async function createPeople(scene, look) {
   // everybody has their own window on the sheet of faces; it is one picture for the graphics chip
   function faceOf(who) { const t = free[who].pop() || base[who].clone(); t.repeat.set(0.25, 0.5); t.offset.set(0, 0); t.needsUpdate = t.version === 0; return t; }
   const worn = createWear(look, { info, geo });
-  const sight = who => ({ skEyes: { value: new THREE.Vector4(...EYES[who]) }, skMouth: { value: EYES[who][4] }, skCell: { value: new THREE.Vector4() }, skLook: { value: new THREE.Vector2() } });
+  const sight = who => ({ skEyes: { value: new THREE.Vector4(...EYES[who]) }, skMouth: { value: EYES[who][4] }, skCell: { value: new THREE.Vector4(0, 0, 0, 0) }, skLook: { value: new THREE.Vector2() } });
   const setFace = (c, k, m = k) => { if (c.cell === k && c.lips === m) return; c.cell = k; c.lips = m; c.face.offset.set((k & 3) * 0.25, k > 3 ? 0.5 : 0); c.sight.skCell.value.set(k & 3, k >> 2, ((m & 3) - (k & 3)) * 0.25, ((m >> 2) - (k >> 2)) * 0.5); };
 
   const strip = c => { worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had

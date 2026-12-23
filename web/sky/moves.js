@@ -247,7 +247,7 @@ export function createMotion(bones, clips, { who = 'lan' } = {}) {
     // the head: where you go, a little before the body; or a point
     let hy = 0, hp = 0;
     if (extra.look) { const dx = extra.look[0] - X, dz = extra.look[2] - Z, d = hypot(dx, dz); hy = clamp(wrap(atan2(dx, dz) - yaw), -1.1, 1.1); hp = clamp(-atan2(extra.look[1] - y - 1.4, d), -0.5, 0.5); }
-    else if (extra.feel?.at && !forced && (m.kind === 'idle' || m.kind === 'loco' || m.kind === 'land_soft')) { const q = extra.feel.at, dx = q.x - X, dz = q.z - Z, w = v > 4 ? 0.6 : 0.85; hy = clamp(wrap(atan2(dx, dz) - yaw) * w, -0.95, 0.95); hp = clamp(-atan2(q.y - y - 1.4, hypot(dx, dz)) * w, -0.45, 0.4); } // the eyes do the rest
+    else if (extra.feel?.at && !forced && (m.kind === 'idle' || m.kind === 'loco' || m.kind === 'land_soft')) { const q = extra.feel.at, dx = q.x - X, dz = q.z - Z, w = v > 4 ? 0.55 : 0.72; hy = clamp(wrap(atan2(dx, dz) - yaw) * w, -0.95, 0.95); hp = clamp(-atan2(q.y - y - 1.4, hypot(dx, dz)) * w, -0.45, 0.4); } // the eyes do the rest
     else if (!forced && m.kind !== 'idle_look' && v > 1) hy = clamp(wrap(atan2(vx, vz) - yaw) * 0.6 + om * 0.07, -0.75, 0.75) * (m.kind === 'loco' || m.kind === 'air' || m.kind === 'glide' || m.kind === 'slide' ? 1 : 0);
     if (move) { S.hy += (hy - S.hy) * e8; S.hp += (hp - S.hp) * e8; }
     if (abs(S.hy) + abs(S.hp) > 1e-3) for (let i = 0; i < 3; i++) { const k = i === 0 ? 0.2 : 0.4; euler(S.hp * k, S.hy * k, 0); pre(P, i === 0 ? CHEST : i === 1 ? NECK : HEAD, Q[0], Q[1], Q[2], Q[3]); }
