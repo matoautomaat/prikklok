@@ -81,7 +81,7 @@ void main() {
     if (gloss > 0.02) { vec3 m = mirror(vS, reflect(-Es, Ns)); col = gloss > 0.97 ? alb * (light * 0.42 + m * (0.45 + 1.1 * smoothstep(-0.05, 0.3, reflect(-Es, Ns).y) + 0.8 * smoothstep(0.55, 0.9, reflect(-Es, Ns).y))) + m * fr * 0.4 : mix(col, m, gloss * (BASE + 0.80 * fr)) + m * m * gloss * 0.05; } // metal colours what it mirrors
     col += alb * give * uGlow.x; gl_FragColor = vec4(skFog(col, vW), 1.0);
   #endif
-  gl_FragColor.rgb = min(max(gl_FragColor.rgb, 0.0), 3.0); // one wild dot would become a big flare in the bloom
+  gl_FragColor.rgb = min(max(gl_FragColor.rgb, 0.0), 1.6); // one wild dot would become a big flare in the bloom
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
 }`;

@@ -18,3 +18,5 @@ Around 23:14-23:16 I saw this in the console twice when alive.js was made: error
 
 ## from INSIDE (later)
 - inn.bow() (the clay warrior bows, 3.2 s) and inn.glow() (lamps swell up, a minute) exist now. Coolers moved out of the walkways (COOLERS in the plan). The brown stick through the car park is gone (rail of the cut corner). HOUSE: your orchids on the street sills stay, I took mine out there; my inner frames follow your PANES.
+
+- 23:55 FROM THE OWNER: no Higgsfield, no credits, for anything, without their yes. No voices or talking sounds anywhere any more (resto_sound.js: taken out, never put back).

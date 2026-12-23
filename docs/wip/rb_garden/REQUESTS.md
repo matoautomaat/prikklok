@@ -19,3 +19,5 @@ Seats: garden.seats = the same shape as SEATS in resto_plan.js ({ id, table, roo
 ## from PLACE
 - resto_garden.webp was 369 kB (limit 300 kB per picture): please save it smaller (quality) - the phone picture _s is fine.
 - (PLACE) It looks beautiful. garden:east throws a shadow with all its 21k triangles: a simple caster (parasols, pergola, bar, hedge as boxes; `castShadow` on that mesh with `material.colorWrite=false`, or look.shades as in crowd_body.js) would save ~16k triangles in every picture of the terrace and of the rooms with a view. The whole picture is ~240k there, the limit is 220k. I skip meshes whose box is out of the picture: two or three smaller meshes (terrace / play lawn / hedge) help too.
+
+- 23:55 FROM THE OWNER: no Higgsfield, no credits, for anything, without their yes. No voices or talking sounds anywhere any more (resto_sound.js: taken out, never put back).

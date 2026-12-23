@@ -141,7 +141,8 @@ export function createCamera(camera) {
       if (free < 1) { const l = ray(-step), r = ray(step); if (l === 1 || r === 1) { side = l < 1 || r === 1 && S.side.x >= 0 ? step : -step; free = 1; } else free = Math.max(free, l, r); }
       follow1(S.side, side, side ? 6 : 1.8, dt); const close = Math.max(wall === 1 ? 0.9 : wall ? 3.1 : 1.9, free * want); cam.hold = free < 1 ? 0.3 : cam.hold - dt;
       if (snap) { put(S.free, close); put(S.side, side); } else if (free < 1 && close < S.free.x || cam.hold > 0) follow1(S.free, clamp(close, S.free.x - 1.2, S.free.x), 10, dt); /* the end of the spring is never far off: it cannot start with a jerk */ else follow1(S.free, want + 0.6, 2.2, dt);
-      if (S.free.x > want + 0.6) put(S.free, want + 0.6); const soft = Math.max(0, 0.6 - Math.abs(want - S.free.x)); want = Math.min(want, S.free.x) - soft * soft / 2.4; /* the smaller of the two, with a round corner */ yw = turn(yw + S.side.x); if (want < 2.6) pitch += (2.6 - want) * 0.16; // right behind you: look over your shoulder
+      if (S.free.x > want + 0.6) put(S.free, want + 0.6); const soft = Math.max(0, 0.6 - Math.abs(want - S.free.x)); want = Math.min(want, S.free.x) - soft * soft / 2.4; /* the smaller of the two, with a round corner */ yw = turn(yw + S.side.x);
+      if (want < 2.4 && pitch < 0.6) { const p2 = mix(pitch, 0.6, clamp((2.4 - want) / 1.3, 0, 1)); want *= Math.cos(pitch) / Math.cos(p2); pitch = p2; } // a wall right behind you: up along it, so you still see where you are
     }
     // ---- a hard landing: a small dip, once
     cam.dipV += (-cam.dip * 260 - cam.dipV * 26) * dt; cam.dip += cam.dipV * dt; if (!(Math.abs(cam.dip) < 1)) cam.dip = cam.dipV = 0;

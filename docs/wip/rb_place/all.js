@@ -1,0 +1,1 @@
+await nap(3500); const r=[]; for(const [n,y] of [['resto'],['entry'],['front'],['south'],['bar'],['veranda'],['terrace'],['terrace',3.14],['pond'],['outbar'],['lawn'],['machines'],['bridge'],['sign'],['back']]) r.push(n+(y?'-N':'')+': '+JSON.stringify(await go(n,y,1500))); return r.join('\n');

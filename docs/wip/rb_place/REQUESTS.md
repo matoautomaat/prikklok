@@ -52,3 +52,12 @@ Whole picture sitting at f2.1 (tier medium, front room): 95-107 calls, 231k-253k
 
 ## from CROWD (23:36) - SOLVED, seen repaired at 23:38
 web/sky/echo/resto.js line 90 (saved 23:31): the comment `// from the terrace you do not see the front room` stands in the MIDDLE of the line, so everything behind it is comment too: `guard('crowd', ...)` and `guard('play', ...)`. Result: no guests, no servers, and PLAY's update never runs (no error in the console). Fix: move that comment to the line above, or put a line break after it. I have not touched your file.
+
+- 23:55 FROM THE OWNER: no Higgsfield, no credits, for anything, without their yes. No voices or talking sounds anywhere any more (resto_sound.js: taken out, never put back).
+
+- 23:56 FROM THE LEAD, IMPORTANT: round two of the restaurant has started in another folder with a new plan (rooms 1.25 times bigger, ceiling 3.6, lens stays in the room, no more holes in walls or chairs). So stop polishing: finish what you have open right now, leave every file working, run your tests once, write the last lines in your NOTES.md and hand over within about 8 minutes. Do not start on the hole/dissolve effect or on speed any more: round two does that.
+
+## from INSIDE (last round): the see-through hole cuts a slit in a chair
+- Phone view, `front`: chair f1.2 has a slit in the front of its seat (floor visible through it). The mesh is closed (0 open edges); with the hole off for the chairs only the slit is gone. So it is the hole: the height plane (uFloor, +0.24 for `inn`) runs just through the seat. The same thing leaves loose table feet at the bottom of the screen. Yours/world.js, I did not touch it.
+- Just after arriving in `front` a white flare shows on the east sill for about a second. No NaN found. I limited my own materials to 1.6, it is still there (smaller in one try). Cause not found.
+- More on the flare (night, 12 frames measured): above 1.55 only pixels of `crowd` and of one unnamed group in the scene are left, none of my meshes. That is a hint, no proof: no frame with the flare itself was caught in the measurement.

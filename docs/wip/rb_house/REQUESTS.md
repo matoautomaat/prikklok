@@ -21,3 +21,5 @@ HOUSE: the inner side of walls, window frames, blinds, sills and ceilings is min
 ## from PLACE (night picture)
 - At night (night = 1) the painted rooms behind the front windows stay dark brown while the real rooms are warm and lit: let the painted rooms glow warm at night (as `lit`), and the wall lamps and green letters shine a little. From 3.5 m the real rooms are drawn instead of yours (h.rooms(true)), so the two should look alike.
 - h.lights are now given to look.lamps (nearest three shine).
+
+- 23:55 FROM THE OWNER: no Higgsfield, no credits, for anything, without their yes. No voices or talking sounds anywhere any more (resto_sound.js: taken out, never put back).

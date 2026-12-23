@@ -244,4 +244,3 @@ def paint(light=None):
     x0, y0 = R['flat'][:2]
     for k, i in FX.items(): A[y0:y0+64, x0+i*64:x0+i*64+64, :3] = srgb(FLAT[k])
     return A
-if __name__ == '__main__': a = paint(); Image.fromarray((np.clip(a[..., :3], 0, 1)*255).astype('u1')).save('/tmp/claude-0/s/315604982439/scratchpad/rb_inside/atlas.png')
