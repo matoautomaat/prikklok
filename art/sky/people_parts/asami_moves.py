@@ -1,5 +1,5 @@
 """Asami's own ways: she stands tall and at rest, pushes a lock behind her ear when she waits, walks calmly, sits with her knees to one side
-and her hands in her lap, and greets with two fingers. All the rest she does like Lan. The poses are numbers, as in ../moves.py, which solves
+and her hands in her lap, and greets with an open hand. All the rest she does like Lan. The poses are numbers, as in ../moves.py, which solves
 them; people.js asks for this pack when somebody wears her or meets her.
     python asami_moves.py [--check]      writes web/sky/assets/people/asami_moves.pack"""
 import os, sys
@@ -21,11 +21,11 @@ G=M.GAIT; G['walk']=dict(G['walk'],T=.94,tw=8,bob=-.010,sway=.018,drop=3.2,lean=
 G['jog']=dict(G['jog'],lean=5,spine=2,tw=15,arm=(26,-32,70,58),out=(12,15)); M.gait('jog')
 def sit(t):
     """on an edge .42 m high at z = 0: knees together to her left, ankles together, hands in her lap"""
-    b=s1(t/3.2); w=s1(t/3.2+.3); return dict(hip=(0,-.36,-.045),hrot=(-6,8,0),torso=(0-1.4*b,-6,1.5),head=(-1+b,8*w,3),iL=(.040,.655+.003*b,.150,1),iR=(-.060,.662+.003*b,.142,1),eL=(.75,-.25,-.6),eR=(-.75,-.25,-.6),pL=(.05,-.95,-.10,-.80,-.10,.55,1),pR=(-.05,-.95,-.10,.80,-.10,.55,1),aL=arm(22,14,40,60),aR=arm(22,14,40,60),c=(22,10),s=(1+b,-2),w=0.,lL=(82,0,70+3*w,4),lR=(82,-7,72+3*w,12),f=(10,0,0))
+    b=s1(t/3.2); w=s1(t/3.2+.3); return dict(hip=(0,-.36,-.045),hrot=(-6,8,0),torso=(0-1.4*b,-6,1.5),head=(-1+b,8*w,3),iL=(.040,.655+.003*b,.150,1),iR=(.060,.662+.003*b,.142,1),eL=(.75,-.25,-.6),eR=(.75,-.25,-.6),pL=(.05,-.95,-.10,-.80,-.10,.55,1),pR=(.05,-.95,-.10,-.80,-.10,.55,1),aL=arm(22,14,40,60),aR=arm(22,14,40,60),c=(22,10),s=(1+b,-2),w=0.,lL=(82,0,70+3*w,4),lR=(82,-7,72+3*w,12),f=(10,0,0))
 M.clip('sit',3.2,sit,True,15)
 def wave(t):
-    """two fingers from her temple, a small turn of the wrist, a tilt of the head"""
-    f=t/1.2; u=s1(f); l=s1(f-.10); q=rest(s1(f),0); q.update(head=(0,-2,-5+2.5*l),torso=(-3,2,-5-1.*u),iR=(-.300-.030*u,1.265+.006*u,.120+.010*u,1),eR=(-.62,-.75,-.20),pR=(*unit(A(.18,.05,.95)),*unit(A(.10-.55*l,.95,.05)),1),aR=arm(60,30,20,110),cR=(-4,20),s=(3,0)); return q
+    """(places of the right hand are written like the left: + is outwards) an open hand beside her face, a small turn of the wrist, a tilt of the head"""
+    f=t/1.2; u=s1(f); l=s1(f-.10); q=rest(s1(f),0); q.update(head=(0,-2,-5+2.5*l),torso=(-3,2,-5-1.*u),iR=(.255+.030*u,1.330+.006*u,.120+.010*u,1),eR=(.70,-.70,-.10),pR=(*unit(A(-.18,.05,.95)),*unit(A(-.10+.45*l,.95,.05)),1),aR=arm(60,30,20,110),cR=(-4,20),s=(3,0)); return q
 M.clip('wave',1.2,wave,True,24)
 if __name__=='__main__':
     B={n:M.bake(c) for n,c in M.CLIPS.items()}

@@ -15,3 +15,5 @@
 - 09:48 seen in the game: she shows, first pictures p/m5.jpg good; Lan stays until she is there.
 - 09:51 terrace seen (p/m6.jpg): fine, she says no below 15. g6.js = joining with level 16, film, book, night: running.
 - 09:59 level 16 in the page does not reach the local rules (own memory): g7.js lowers PERSON.asami.level to 1 in the page instead, to see the joining.
+- 10:02 STOP of the second run. Joining seen in the game (p/m8.jpg): talk, film, yes, wreath, choose her in the book, walk as her. Her wave went THROUGH HER NECK (right hand places are written like the left, + = outwards): repaired, also in `sit`; the two-finger greeting is now an open hand (two fingers looked rude from afar). finds.js: the Asami on the terrace leaves at once when you become her.
+  NEXT: see the new wave and sitting on a real bench in the game; night picture of her; the yellow tree beside the tea terrace can stand before her from one side; bone x_two in the pack is not used any more; then De Maskerkoning (stays live: false), Noor, Elias. Run: server with `python3 serve.py` (8237), `bash ../slot_low.sh timeout 300 node game.cjs g7.js`.
