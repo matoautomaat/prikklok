@@ -13,7 +13,7 @@ import { icon } from '../icons.js';
 import { pushBoard, pushDone, pushStep } from './rules/trials.js';
 import { boardShape, lanternShape, rockShape, TINT } from './trials_shapes.js';
 
-const SEE = 95, BODY = 40, STEP = 1 / 60, WALK = 0.27, PUSH = 0.46, LEAN = 0.13, GATE = 2.5, DROP = 6.5, LOST = 26, WAY = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] }, OTHER = { u: 'd', d: 'u', l: 'r', r: 'l' };
+const SEE = 95, BODY = 40, STEP = 1 / 60, WALK = 0.27, PUSH = 0.46, LEAN = 0.13, GATE = 2.5, DROP = 6.5, LOST = 26, WAY = { u: [0, -1], d: [0, 1], l: [-1, 0], r: [1, 0] };
 const { hypot, sin, cos, min, max, abs, atan2, PI } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), ease = k => k * k * (3 - 2 * k), wrap = a => { while (a > PI) a -= PI * 2; while (a < -PI) a += PI * 2; return a; };
 export const clock = (s, zh = false) => { const n = Math.round(s * 10) / 10, m = Math.floor(n / 60), r = (n - m * 60).toFixed(1).replace('.', zh ? '.' : ','); return m ? `${m}:${r.padStart(4, '0')}` : r; };
 
@@ -52,7 +52,7 @@ export function createTrials({ w, C, cam, me, p, X = {}, fx, audio, ui, t, store
   function push(o) {
     return show(() => new Promise(done => {
       const { q } = o; if (o.won) { fresh(o); settled(o); } firm(o, false); near = null; const c = home(o);
-      G = { o, T: 0, way: null, hold: 0, move: null, done: null, end: done, yaw: null, in: { x: p.x, y: p.y, z: p.z, k: 0, to: c, far: hypot(p.x - c.x, p.z - c.z) }, drag: null, want: null, once: null, el: null, off: null, idle: 0, leaned: 0 };
+      G = { o, T: 0, way: null, hold: 0, wait: 0, move: null, done: null, end: done, yaw: null, in: { x: p.x, y: p.y, z: p.z, k: 0, to: c, far: hypot(p.x - c.x, p.z - c.z) }, drag: null, want: null, once: null, el: null, off: null, leaned: 0 };
       frame(o); cam?.glide?.(1.1); G.off = ui.each?.(view); sheet(o); sound()?.play?.('pick');
     }), 600);
   }
@@ -81,12 +81,12 @@ export function createTrials({ w, C, cam, me, p, X = {}, fx, audio, ui, t, store
     if (G.move) {
       const m = G.move; m.k = min(1, m.k + STEP / m.dur); const [dx, dz] = WAY[m.way], a = cell(q, m.x, m.y), k = m.push ? ease(m.k) * 0.5 + m.k * 0.5 : m.k; p.x = a.x + dx * q.cell * k; p.z = a.z + dz * q.cell * k; p.yaw = atan2(dx, dz); const v = q.cell / m.dur; p.vx = dx * v; p.vz = dz * v; go.x = dx * v / 7; go.z = dz * v / 7;
       if (m.push) { X.push = 1; const s = o.at[m.i]; s.x = m.x + dx + dx * k; s.y = m.y + dz + dz * k; } if (m.k < 1) return go;
-      G.move = null; place(home(o)); if (m.push) { settled(o); const on = 'x*'.includes(q.rows[o.b.rocks[m.i][1]][o.b.rocks[m.i][0]]); sound()?.play?.('put'); if (on) { sound()?.play?.('note', { n: 7 + o.b.rocks.filter(([x, y]) => 'x*'.includes(q.rows[y][x])).length * 2, on: 'bl', vol: 0.9 }); const c = cell(q, ...o.b.rocks[m.i]); fx?.burst?.('sparkle', c.x, q.y + 1.2, c.z); } if (pushDone(o.b)) { solved(); return go; } }
+      G.move = null; G.wait = m.push ? 0 : LEAN; place(home(o)); if (m.push) { settled(o); const on = 'x*'.includes(q.rows[o.b.rocks[m.i][1]][o.b.rocks[m.i][0]]); sound()?.play?.('land_stone', { vol: 0.7 }); if (on) { sound()?.play?.('note', { n: 7 + o.b.rocks.filter(([x, y]) => 'x*'.includes(q.rows[y][x])).length * 2, on: 'bl', vol: 0.9 }); const c = cell(q, ...o.b.rocks[m.i]); fx?.burst?.('sparkle', c.x, q.y + 1.2, c.z); } if (pushDone(o.b)) { solved(); return go; } }
     }
-    const s = meant(r); G.once = null; if (!s) { G.hold = 0; G.way = null; return go; } let k = s.a, what = could(b, k); if (!what && s.b && could(b, s.b)) { k = s.b; what = could(b, k); } p.yaw = atan2(...WAY[k]); if (k !== G.way) { G.way = k; G.hold = 0; } G.hold += STEP;
-    if (!what) { const [dx, dz] = WAY[k]; if (b.rocks.some(c => c[0] === b.x + dx && c[1] === b.y + dz)) { X.push = 0.6; if (G.hold > 0.1 && T > G.leaned) { G.leaned = T + 1.2; sound()?.play?.('put', { vol: 0.25, pitch: 0.7 }); } } place(home(o)); return go; } // it does not give way
-    const rocky = what === 'push'; if (rocky && G.hold < LEAN && G.drag !== null && !G.quick) { X.push = 0.5; if (G.drag.told) G.quick = true; return go; } G.quick = false;
-    const i = rocky ? b.rocks.findIndex(c => c[0] === b.x + WAY[k][0] && c[1] === b.y + WAY[k][1]) : -1; G.move = { way: k, push: rocky, i, k: 0, dur: rocky ? PUSH : WALK, x: b.x, y: b.y }; pushStep(b, k); if (o.way.length < 1990) o.way += k; else { again(); return go; } if (rocky) sound()?.play?.('jar', { vol: 0.25, pitch: 0.6 }); bar(); return go;
+    const s = meant(r); G.once = null; if (!s) { G.hold = G.wait = 0; G.way = null; return go; } let k = s.a, what = could(b, k); if (!what && s.b && could(b, s.b)) { k = s.b; what = could(b, k); } p.yaw = atan2(...WAY[k]); if (k !== G.way) { G.way = k; G.hold = G.wait = 0; } G.hold += STEP;
+    if (!what) { const [dx, dz] = WAY[k]; if (b.rocks.some(c => c[0] === b.x + dx && c[1] === b.y + dz)) { X.push = 0.6; if (G.hold > 0.1 && T > G.leaned) { G.leaned = T + 1.2; sound()?.play?.('land_stone', { vol: 0.25, pitch: 0.7 }); } } place(home(o)); return go; } // it does not give way
+    const rocky = what === 'push'; if (rocky && G.wait > 0) { G.wait -= STEP; X.push = 0.5; return go; } // you came walking: first a moment against it, so that nobody pushes by accident
+    const i = rocky ? b.rocks.findIndex(c => c[0] === b.x + WAY[k][0] && c[1] === b.y + WAY[k][1]) : -1; G.move = { way: k, push: rocky, i, k: 0, dur: rocky ? PUSH : WALK, x: b.x, y: b.y }; pushStep(b, k); if (o.way.length < 1990) o.way += k; else { again(); return go; } if (rocky) sound()?.play?.('brush', { vol: 0.6, pitch: 0.6 }); bar(); return go;
   }
   async function solved() {
     const g = G, { o } = g, { q } = o; g.done = true; o.won = true; X.push = 0; feel?.react?.('happy', 2.6); if (X) X.anim = 'cheer'; sound()?.play?.('finish'); for (const [i, j] of o.b.rocks) { const c = cell(q, i, j); fx?.burst?.('petals', c.x, q.y + 1.3, c.z); }

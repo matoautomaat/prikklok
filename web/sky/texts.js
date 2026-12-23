@@ -390,6 +390,12 @@ const S = {
   // befriending, battles and growing up (written by the parts that show them)
   'tap.now': ['Tik als de ringen elkaar raken', '圆环相遇时点一下'],
   special: ['Speciaal', '绝招'],
+  // trials: rocks to push, roads of jumps (echo/trials.js)
+  'trial.push': ['Schuiven', '推石头'], 'trial.run': ['Rennen', '开跑'], 'trial.how': ['Veeg om te lopen. Duw elke steen op een gouden ring.', '滑动来走路，把每块石头推到金环上。'],
+  'trial.back': ['Eén stap terug', '退一步'], 'trial.again': ['Alles terugzetten', '全部还原'], 'trial.stop': ['Stoppen', '停下'], 'trial.done': ['Al eens gelukt', '已经完成过'], 'trial.mine': ['Beste tijd {s}', '最好成绩 {s}'],
+  'trial.solved': ['Opgelost', '解开了'], 'trial.got': ['Gelukt. Je krijgt {s}', '完成了，得到{s}'], 'trial.stopped': ['Gestopt', '停下了'], 'trial.time': ['Je tijd: {s}', '你的时间：{s}'], 'trial.best': ['Nieuwe beste tijd: {s}', '新的最好成绩：{s}'], 'trial.time2': ['{s}. Je beste is {b}', '{s}，最好成绩是{b}'],
+  'trial.list': ['Proeven', '试炼'], 'trial.boards': ['Schuifstenen', '推石头'], 'trial.runs': ['Springwegen', '跳跃之路'],
+  'stone.reed': ['riet', '芦苇'], 'stone.quartz': ['kwarts', '石英'], 'stone.jade': ['jade', '玉'], 'stone.amber': ['barnsteen', '琥珀'], 'stone.star': ['sterrensteen', '星石'],
   skip: ['Overslaan', '跳过'],
 };
 

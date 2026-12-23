@@ -9,9 +9,9 @@ const S = 8, mix = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Ma
 // the middle in the world, the way it looks (0 = +x), half its length and width: the same numbers as in homeshell.py
 export const PLACE = { x: 13, y: 0, z: 1, yaw: -Math.PI / 2 + 0.13, hl: 176, hw: 146 };
 const EYE = [37.35, 10.85, 5.35], BACK = 1.05; // where the eyes are on the head, in metres of size 1; how far it can turn its face to you
-export const NECK = { x: 168, y: -33, z: 0, k: 2.1, bend: 17 }; // where the neck comes out, the size of the head, and where it bends
-export const LEGS = [[106, -40, 112, -0.98, 0.12, 2.4, 1], [106, -40, -112, 0.98, 0.12, 2.4, -1], [-112, -41, 108, -2.2, 0.08, 2.05, 1], [-112, -41, -108, 2.2, 0.08, 2.05, -1]]; // shoulder, yaw, roll, size, side
-const TAIL = [-172, -40, 0, 2.4];
+export const NECK = { x: 172, y: -50, z: 0, k: 2.1, bend: 17, lift: 0.36 }; // where the neck comes out, the size of the head, and where it bends
+export const LEGS = [[108, -53, 113, -0.98, 0.27, 2.4, 1], [108, -53, -113, 0.98, 0.27, 2.4, -1], [-114, -52, 109, -2.2, 0.24, 2.05, 1], [-114, -52, -109, 2.2, 0.24, 2.05, -1]]; // shoulder, yaw, roll, size, side
+const TAIL = [-172, -48, 0, 2.6];
 
 // the seconds of a very slow stroke; the back paws come after the front ones, each paw a little later than its arm
 export function stroke(t, back, s) { const a = t * 0.34 + (back ? 2.1 : 0), b = Math.sin(a), c = Math.sin(a - 0.9); return { yaw: s * (0.27 * b + 0.04), roll: 0.16 * Math.sin(a + 1.5), px: s * 0.2 * c, py: s * (0.24 * c - 0.1), pz: -0.1 + 0.24 * Math.sin(a + 0.7) }; }
@@ -31,7 +31,7 @@ function body(pieces, kind, bones) {
 export async function createHomeShell({ T, look, pieces, at = 0 }) {
   await pieces.add('homeshell', {}, false); if (!pieces.has('hs_shell')) throw new Error('homeshell: empty');
   const group = new THREE.Group(); group.name = 'homeshell'; group.position.set(PLACE.x, PLACE.y, PLACE.z); group.rotation.y = PLACE.yaw;
-  const hazeOf = { id: 'home', value: { value: new THREE.Vector4(60, 900, -30, -104) } }, M = Object.fromEntries(['shell', 'skin', 'eye'].map(k => [k, T.haze(T.M[k], hazeOf)]));
+  const hazeOf = { id: 'home', value: { value: new THREE.Vector4(60, 900, -21, -88) } }, M = Object.fromEntries(['shell', 'skin', 'eye'].map(k => [k, T.haze(T.M[k], hazeOf)]));
   const shell = new THREE.Mesh(pieces.parts('hs_shell')[0].geometry, M.shell); shell.scale.setScalar(S * 2); shell.name = 'shell'; group.add(shell);
 
   // the bones: 0 the shell, 1 neck, 2 head, 3-4 lids, 5-8 arms, 9-12 paws, 13-14 tail
@@ -45,8 +45,8 @@ export async function createHomeShell({ T, look, pieces, at = 0 }) {
   let up = at ? 1 : 0, sunk = 0, until = 5, from = [0, 0], to = [0, 0], turn = 1, long = 3, blink = 2.5, shut = 0, gone = false; const gaze = [0, 0];
   const pose = t => {
     LEGS.forEach(([, , , yw, rl, , s], i) => { const q = stroke(t, i > 1, s); arms[i].rotation.set(0, yw + q.yaw, rl + q.roll); paws[i].rotation.set(q.px, q.py, q.pz); });
-    ta.rotation.set(0, 0.18 * Math.sin(t * 0.29), 0.1 + 0.08 * Math.sin(t * 0.23)); tb.rotation.set(0, 0.32 * Math.sin(t * 0.29 - 0.9), 0.14 + 0.12 * Math.sin(t * 0.23 - 0.8));
-    neck.rotation.set(0.02 * Math.sin(t * 0.19), gaze[0] * 0.36, 0.05 + gaze[1] * 0.4 + 0.02 * Math.sin(t * 0.34 + 0.8)); head.rotation.set(gaze[0] * 0.1, gaze[0] * 0.64, gaze[1] * 0.6);
+    ta.rotation.set(0, 0.18 * Math.sin(t * 0.29), -0.24 + 0.08 * Math.sin(t * 0.23)); tb.rotation.set(0, 0.32 * Math.sin(t * 0.29 - 0.9), -0.1 + 0.12 * Math.sin(t * 0.23 - 0.8));
+    neck.rotation.set(0.02 * Math.sin(t * 0.19), gaze[0] * 0.36, NECK.lift + gaze[1] * 0.4 + 0.02 * Math.sin(t * 0.34 + 0.8)); head.rotation.set(gaze[0] * 0.1, gaze[0] * 0.64, gaze[1] * 0.6 - NECK.lift * 0.9);
     const breath = Math.sin(t * 0.42); shell.position.y = root.position.y = 0.35 * breath; root.position.x = 1.2 * Math.sin(t * 0.34 + 1);
   }; pose(0);
   const api = { group, shell, skin, eyes, bones, place: PLACE, get up() { return up; }, get gaze() { return [...gaze]; }, rise(k) { up = k; }, close(s = 2) { shut = Math.max(shut, s); },
