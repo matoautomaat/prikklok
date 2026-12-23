@@ -34,9 +34,9 @@ export function createFeel({ audio = () => null, sights = null, R = Math.random 
     feel, react, get sleepy() { return sleepy; }, get near() { return near; },
     on(e, p) {
       const k = e.type, v = -(e.v ?? 0);
-      if (k === 'jump') { const far = e.k === 'long' || e.k === 'spring'; if (grunt(far ? 'leap' : 'jump', 'jump')) react('hup', 0.17); }
-      else if (k === 'jump2') { if (grunt('jump')) react('hup', 0.17); }
-      else if (k === 'wall') { if (grunt('leap', 'jump')) react([['effort', 0.12], ['hup', 0.16]]); }
+      if (k === 'jump') { const far = e.k === 'long' || e.k === 'spring'; if (grunt(far ? 'leap' : 'jump')) react('hup', 0.17); }
+      else if (k === 'jump2') { if (grunt('leap')) react('hup', 0.17); }
+      else if (k === 'wall') { if (grunt('leap')) react([['effort', 0.12], ['hup', 0.16]]); }
       else if (k === 'land') { if (v > HARD) { grunt('land'); react([['squeeze', 0.34], ['puff', 0.42]]); } else if (v > 6 && feel.now === 'hup') quiet(); }
       else if (k === 'mantle') { grunt('climb'); react('effort', 0.4); }
       else if (k === 'smash') { grunt('push', 'jump'); react([['effort', 0.3], ['happy', 0.7]]); }

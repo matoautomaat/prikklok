@@ -21,7 +21,7 @@ export function createInput(root, settings = () => ({})) {
   const button = () => ({ src: new Set(), q: [], last: false }), B = { jump: button(), act: button() };
   function set(k, src, down) { const b = B[k], was = b.src.size > 0; if (down) b.src.add(src); else b.src.delete(src); const now = b.src.size > 0; if (now !== was && b.q.length < 6) b.q.push(now); }
   const pull = b => (b.last = b.q.length ? b.q.shift() : b.src.size > 0);
-  const held = new Set(), any = l => l.some(k => held.has(k)); let lookX = 0, lookY = 0;
+  const held = new Set(), any = l => l.some(k => held.has(k)); let lookX = 0, lookY = 0, zoom = 0;
 
   // ------------------------------------------------------------ on the glass
   const pad = mk('div', 'sky-pad'), stick = mk('div', 'sky-stick', '<i></i>'), pads = mk('div', 'sky-btns');
@@ -109,7 +109,7 @@ export function createInput(root, settings = () => ({})) {
       out.x = x / l; out.z = z / l; out.jump = pull(B.jump); out.act = pull(B.act); return out;
     },
     // how far the view was turned since the last time, px
-    look(o) { o.lookX = lookX; o.lookY = lookY; lookX = lookY = 0; return o; },
+    look(o) { o.lookX = lookX; o.lookY = lookY; o.zoom = zoom; lookX = lookY = zoom = 0; return o; }, // zoom: clicks of the wheel, + is further away
     // what the buttons do now: names of pictures (icons.js); dim: it would do nothing
     show(jump, act, dim = false) {
       if (art.jump !== jump) { art.jump = jump; el.jump.firstChild.innerHTML = icon(jump); } if (art.act !== act) { art.act = act; el.act.firstChild.innerHTML = icon(act); }
@@ -118,7 +118,7 @@ export function createInput(root, settings = () => ({})) {
     where: k => el[k], get touch() { return touch; }, get running() { return on; }, tick,
     attach() { if (on) return; on = true; api.reset(); gp.start = true; root.classList.add('is-playing'); },
     detach() { if (!on) return; on = false; api.reset(); root.classList.remove('is-playing'); },
-    reset() { held.clear(); lookX = lookY = 0; for (const id of [...ptr.keys()]) release(id); stickEnd(); for (const k in B) { B[k].src.clear(); B[k].q.length = 0; B[k].last = false; el[k].classList.remove('is-down'); } },
+    reset() { held.clear(); lookX = lookY = zoom = 0; for (const id of [...ptr.keys()]) release(id); stickEnd(); for (const k in B) { B[k].src.clear(); B[k].q.length = 0; B[k].last = false; el[k].classList.remove('is-down'); } },
     onPause(f) { pauseCb = f; }, onBack(f) { backCb = f; }, onTouch(f) { touchCb = f; },
     destroy() { api.detach(); for (const f of off) f(); pad.remove(); pads.remove(); },
   };
@@ -130,6 +130,8 @@ export function createInput(root, settings = () => ({})) {
     listen(t, 'contextmenu', e => e.preventDefault());
     for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) listen(t, n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   }
+  // the wheel of the mouse, or two fingers on a trackpad: nearer and further. Only on the picture itself: a book or a list scrolls as always
+  for (const t of [pad, pads]) listen(t, 'wheel', e => { if (!on) return; e.preventDefault(); const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey ? 6 : 1); zoom += Math.max(-1.5, Math.min(1.5, px / 100)) || 0; }, { passive: false });
   listen(root, 'pointerdown', e => { if (e.pointerType !== 'mouse' && other(e) && root.classList.contains('is-quiet')) early = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; });
   listen(root, 'pointermove', e => { if (early?.id === e.pointerId) { early.x = e.clientX; early.y = e.clientY; } else if (ptr.has(e.pointerId) && other(e)) move(e); });
   for (const n of ['pointerup', 'pointercancel']) listen(root, n, e => { if (early?.id === e.pointerId) early = null; else if (other(e)) release(e.pointerId); });
