@@ -54,6 +54,12 @@ At tick 232, the original single sightline missed the blade. A combat-only exten
 
 ![Raijin and the player at the end of the third hit](open-medium-swing.jpg)
 
+### Fast taps and the first visible frame
+
+With both creature uploads held back, the browser held the fight at tick 0 and showed no floating bars for 16 frames. A touch attack during that wait began on tick 1. Both bars appeared when the creatures did.
+
+In the 844 × 390 Raijin replay the perfect dodge on tick 137 granted a short speed boost. Shorter gaps of 10 and 13 ticks between the three taps produced contacts at 177, 192 and 210. A dodge at 225 led into a lightning press at 227, a cast at 236 and a hit at 242. The plain 30/60/120 Hz simulation benchmark still matches the earlier event times. Tests also cover a light feint that dodges on the input tick, cancelling a drag and moving the camera with a second thumb while aiming.
+
 ## Timing
 
 - **System** — Cloud Linux, Xeon Platinum 8573C, four CPU equivalents, Chromium software WebGL. No physical phone measurements.

@@ -7,10 +7,10 @@ function setup() {
   root.ownerDocument = { defaultView: win };
   root.classList = { toggle() {}, remove() {} };
   const fight = { aim: Math.PI, preview: (id, aim) => ({ id, aim }) };
-  const settings = { assist: .5, pad: { ...PAD } };
+  const cam = { yaw: 0 }, settings = { assist: .5, pad: { ...PAD } };
   win.navigator = {};
   const c = createController({
-    root, settings, cam: { yaw: 0 }, skills: () => [1, 7, 6, 8], input: { tick() {} },
+    root, settings, cam, skills: () => [1, 7, 6, 8], input: { tick() {} },
     fight: () => state.active ? fight : null, available: () => !state.active,
     paused: () => state.paused, start() { state.active = true; }, capture() { state.taps++; },
     menu(k) { state.tab = k; }, back() { state.paused = !state.paused; },
@@ -22,7 +22,7 @@ function setup() {
     root.closest = () => ({ dataset: { rtKey: key } });
     fire(on, type, { pointerType: 'touch', pointerId: id, clientX: x, clientY: 0 });
   };
-  return { c, win, key, pointer, settings, state };
+  return { c, win, key, pointer, settings, state, cam };
 }
 
 test('two completed taps before one update survive as distinct strokes, with no keyboard auto-repeat', () => {
@@ -83,5 +83,50 @@ test('controller remaps follow assigned buttons, release when unplugged and tole
   key('Escape'); assert.equal(state.paused, false);
   state.active = false; key('KeyK'); assert.equal(state.tab, 'skills');
   key('KeyJ'); assert.ok(state.active); assert.ok(!c.read().attack);
+  c.dispose();
+});
+
+test('a held stick follows a second thumb turning the visible camera, then locks on release', () => {
+  const { c, pointer, cam } = setup();
+  pointer('pointerdown', 'attack'); pointer('pointermove', 'attack', 42);
+  assert.equal(c.read().aim, -Math.PI / 2);
+  // No new pointermove. The desired yaw and the visible smoothed yaw differ.
+  cam.yaw = Math.PI; cam.now = { yaw: Math.PI / 2 };
+  assert.ok(Math.abs(c.read().aim) < 1e-8);
+  assert.ok(Math.abs(c.preview.aim) < 1e-8);
+  cam.now.yaw = Math.PI;
+  pointer('pointerup', 'attack', 42);
+  cam.now.yaw = 0;
+  const shot = c.read();
+  assert.ok(shot.attack && Math.abs(shot.aim - Math.PI / 2) < 1e-8);
+  assert.equal(c.preview, null);
+  c.dispose();
+});
+
+test('a rapid double tap cannot block an evade or consume a second action in the same step', () => {
+  const { c, key } = setup();
+  for (const k of ['KeyJ', 'KeyJ', 'Digit2', 'ShiftLeft']) { key(k); key(k, false); }
+  const a = c.read(), b = c.read(), d = c.read();
+  assert.ok(a.dodge && a.attack && !a.skill);
+  assert.ok(b.attack && !b.skill);
+  assert.equal(d.skill, 7);
+  for (let i = 0; i < 10; i++) { key('KeyJ'); key('KeyJ', false); }
+  key('ShiftLeft'); assert.ok(c.read().dodge);
+  c.dispose();
+});
+
+test('dragging a channel off the edge before its first tick spends nothing, even on a reused pointer', () => {
+  const { c, pointer, state } = setup();
+  pointer('pointerdown', 'skill0'); pointer('pointerup', 'skill0');
+  pointer('pointerdown', 'skill0'); pointer('pointermove', 'skill0', 180);
+  assert.equal(c.read().skill, 1);
+  assert.ok(!c.read().skill);
+  pointer('pointerup', 'skill0', 180);
+  pointer('pointerdown', 'skill0'); pointer('pointermove', 'skill0', 172);
+  const none = c.read(); assert.ok(!none.skill && !none.held);
+  pointer('pointercancel', 'skill0');
+  pointer('pointerdown', 'attack'); pointer('pointerup', 'attack');
+  state.paused = true; assert.ok(!c.read().attack);
+  state.paused = false; assert.ok(!c.read().attack);
   c.dispose();
 });

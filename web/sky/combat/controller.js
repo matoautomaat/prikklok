@@ -15,7 +15,24 @@ export function createController({ root, input, cam, settings, skills, fight, av
   };
   const enabled = () => !paused() && fight() && !fight().capturing && !fight().result;
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
-  const queue = (key, aim, src) => { if (pending.length < 6) pending.push({ key, aim, src }); };
+  const queue = (key, aim, tap) => {
+    // Limit button spam without letting a backlog of attacks swallow an evade.
+    if (pending.length >= 6) {
+      if (key !== 'escape' && key !== 'dodge') return;
+      const i = pending.findLastIndex(a => a.key !== 'escape' && a.key !== 'dodge');
+      if (i < 0 && key !== 'escape') return;
+      pending.splice(i, 1);
+    }
+    pending.push({ key, aim, tap });
+  };
+  const direction = {};
+  function bearing(tap) {
+    // A held stick is relative to the visible camera even if another finger turned
+    // the view since the last pointermove. Freeze the world angle only at release.
+    if (!tap.drag) return undefined;
+    heading(cam.now?.yaw ?? cam.yaw, tap.dx, tap.dy, direction);
+    return Math.atan2(direction.x, direction.z);
+  }
   const skillOf = k => k.startsWith('skill') ? skills()[+k.slice(-1)] : 0;
   function press(key, src, e) {
     if (pressed.has(src)) return;
@@ -26,18 +43,19 @@ export function createController({ root, input, cam, settings, skills, fight, av
     if (key === 'capture') { capture(); return; }
     const skill = skillOf(key), tap = { key, skill, x: e?.clientX, y: e?.clientY, aim: undefined, cancel: false, elapsed: 0 };
     pressed.set(src, tap);
-    if (!e || (!skill && key !== 'attack') || channel(skill)) { tap.sent = true; if (key !== 'down') queue(key, undefined, src); }
+    if (!e || (!skill && key !== 'attack') || channel(skill)) { tap.sent = true; if (key !== 'down') queue(key, undefined, tap); }
   }
   function release(src, cancelled = false) {
     const tap = pressed.get(src); if (!tap) return;
     pressed.delete(src);
-    if (cancelled || tap.cancel) {
-      // The OS may cancel the touch before even the first update. Never consume a
-      // cooldown then. Preserve earlier, completed taps sharing this pointer ID.
-      const i = pending.findLastIndex(a => a.src === src);
-      if (tap.sent && i >= 0) pending.splice(i, 1);
+    const i = pending.findIndex(a => a.tap === tap);
+    if (cancelled || tap.cancel || !enabled()) {
+      // The same pointer ID can have an earlier completed tap still in the queue.
+      if (i >= 0) pending.splice(i, 1);
+      return;
     }
-    if (enabled() && !tap.sent && !tap.cancel && !cancelled) queue(tap.key, tap.aim);
+    if (!tap.sent) queue(tap.key, bearing(tap));
+    else if (i >= 0) pending[i].aim = bearing(tap);
   }
   function reset() { api.preview = null; pressed.clear(); pending.length = 0; pad.clear(); root.classList.remove('rt-aiming', 'rt-cancel'); }
   listen(win, 'keydown', e => {
@@ -62,10 +80,9 @@ export function createController({ root, input, cam, settings, skills, fight, av
   }, true);
   listen(root, 'pointermove', e => {
     const tap = pressed.get(e.pointerId); if (!tap || !tap.skill && tap.key !== 'attack') return;
-    const dx = e.clientX - tap.x, dy = e.clientY - tap.y, d = Math.hypot(dx, dy), a = {};
-    if (d > 9) { heading(cam.yaw, dx, dy, a); tap.aim = Math.atan2(a.x, a.z); }
-    else tap.aim = undefined;
-    tap.cancel = d > 128;
+    tap.dx = e.clientX - tap.x; tap.dy = e.clientY - tap.y;
+    const d = Math.hypot(tap.dx, tap.dy);
+    tap.drag = d > 9; tap.cancel = d > 128;
   }, true);
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(win, k, e => release(e.pointerId, k !== 'pointerup'), true);
   listen(win, 'blur', reset);
@@ -82,11 +99,13 @@ export function createController({ root, input, cam, settings, skills, fight, av
   function read() {
     poll();
     const out = { assist: settings.assist, held: 0 };
+    if (!enabled()) { reset(); return out; }
     let aiming = null;
     for (const t of pressed.values()) {
       t.elapsed += 1 / 60;
       if (t.key === 'jump' || t.key === 'down') out[t.key] = true;
       if (!t.skill && t.key !== 'attack') continue;
+      t.aim = bearing(t);
       if (t.x != null && (t.cancel || t.aim != null || !t.sent && t.elapsed > .14)) aiming = t;
       if (t.cancel) continue;
       if (channel(t.skill)) out.held = t.skill;
@@ -95,10 +114,13 @@ export function createController({ root, input, cam, settings, skills, fight, av
     root.classList.toggle('rt-aiming', !!aiming);
     root.classList.toggle('rt-cancel', !!aiming?.cancel);
     api.preview = aiming && !aiming.cancel ? fight()?.preview(aiming.skill, aiming.aim ?? fight().aim) : null;
-    while (pending.length) {
-      const { key, aim } = pending[0], skill = skillOf(key);
-      if (skill && out.skill || out[key] && key !== 'jump') break;
-      pending.shift();
+    // A strike and a skill share the hero's one action slot. Give each its own
+    // step while allowing jump, dodge and target changes to pass immediately.
+    for (let i = 0; i < pending.length;) {
+      const { key, aim, tap } = pending[i], skill = skillOf(key);
+      const busy = (key === 'attack' || skill) && (out.attack || out.skill);
+      if (tap?.cancel || busy || out[key] && key !== 'jump') { i++; continue; }
+      pending.splice(i, 1);
       if (skill) out.skill = skill;
       else out[key] = true;
       if (aim != null) out.aim = aim;

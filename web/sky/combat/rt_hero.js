@@ -4,10 +4,14 @@ import { SKILLS } from './rt_skills.js';
 import { magic } from './rt_magic.js';
 
 // All times are seconds. The clock advances in steps of DT, independently of drawing.
-export const TIMING = { buffer: .1, protection: .16, dodge: .275, dodgeCd: .82, combo: .88 };
+export const TIMING = {
+  buffer: .1, protection: .16, dodge: .275, dodgeCd: .82, combo: .88,
+  follow: .16, heavyCommit: .045, dodgeExit: .1,
+};
 const groundRange = { 3: 3.4, 5: 2, 8: 3.5, 9: 2.8, 13: 1.2, 14: 3, 15: 1.3, 17: 4, 25: 3, 30: 3, 36: 3, 37: 4 };
 const timers = ['dodgeCd', 'dodge', 'protection', 'safe', 'counter', 'fire', 'reflect', 'absorb', 'clones', 'overcharge', 'flinch', 'comboTime'];
 const channels = [1, 6, 27];
+const instant = [23, 24, 26, 35];
 const melee = { sword: 2.75, greatsword: 3.1, dual: 2.5, katana: 3, spear: 3.8, hammer: 2.75, gauntlets: 2.4 };
 const ranged = { bow: 10, staff: 8, book: 7 };
 const cdOf = (F, id) => SKILLS[id].cd * (1 - F.stats.cdr);
@@ -102,11 +106,10 @@ function strike(F, a) {
 
 function start(F, key, aim) {
   const h = F.hero, e = F.target, p = F.player, st = F.stats;
-  if (key && (!st.skills.includes(key) || !SKILLS[key] || h.cd[key])) return;
   if ([1, 27, 15, 13].includes(key) && (!e || dist(p, e) > SKILLS[key].range || Math.abs(turn(aim - yawTo(p, e))) > .72)) return;
   const channel = channels.includes(key), chain = !key ? h.comboTime ? h.combo % 3 + 1 : 1 : 0;
   const speed = st.attackSpeed * (h.overcharge ? 1.3 : 1);
-  const contact = key ? [24, 23, 26, 35].includes(key) ? DT : .11 : [0, .083, .1, .166][chain] / speed;
+  const contact = key ? instant.includes(key) ? DT : .11 : [0, .083, .1, .166][chain] / speed;
   const duration = key ? channel ? key === 6 ? 1.8 : 1.1 : .29 : [0, .32, .34, .48][chain] / speed;
   h.action = { kind: channel ? 'channel' : key ? 'cast' : 'swing', skill: key, t: 0, duration, contact, yaw: aim,
     combo: chain, next: contact, pulses: 0, air: !!(h.hover || p.ground === false || p.ground === null), sprint: Math.hypot(p.vx, p.vz) > 5 };
@@ -157,8 +160,43 @@ function action(F, input) {
   if (a.t >= a.duration - 1e-8) h.action = null;
 }
 
+// Keep only the next deliberate command. A double tap can be very close on a
+// touchscreen. Let it finish a light stroke, never queue an entire automatic combo.
+function buffer(F, input) {
+  const h = F.hero, a = h.action, key = input.skill || 0;
+  if (h.pending && h.pending.until < F.t - 1e-8) h.pending = null;
+  if (!input.attack && !key) return;
+  if (key && (!F.stats.skills.includes(key) || !SKILLS[key] || h.cd[key] > TIMING.buffer + 1e-8)) return;
+  if (!key && h.pending?.key) return;
+  let window = TIMING.buffer;
+  if (h.dodge > 0) window = Math.max(window, h.dodge - TIMING.dodgeExit + DT);
+  if (a?.kind === 'swing') {
+    window = !key && a.combo < 3 ? a.duration - a.t + DT : TIMING.follow;
+    if (key && a.combo === 3) window = Math.max(window, a.contact + TIMING.heavyCommit - a.t + DT);
+  } else if (a?.kind === 'cast') window = TIMING.follow;
+  h.pending = { key, aim: input.aim == null ? null : F.aim, until: F.t + Math.max(TIMING.buffer, window) };
+}
+
+function canFollow(a, key, held) {
+  if (!a) return true;
+  if (!a.pulses) return false;
+  if (a.kind === 'channel') return held !== a.skill || instant.includes(key);
+  // Preserve the rhythm of attack chains. Once the blade lands, a skill can
+  // replace recovery, and a timed block can take over at contact.
+  if (a.kind === 'swing') {
+    if (!key) return false;
+    const recovery = a.combo === 3 ? TIMING.heavyCommit : instant.includes(key) ? 0 : .016;
+    return a.t >= a.contact + recovery;
+  }
+  return ![2, 21].includes(a.skill) && a.t >= a.contact + .055;
+}
+
 function evade(F) {
   const h = F.hero, p = F.player;
+  // Cancelling a light wind-up must not grant a free combo stage.
+  if (h.action?.kind === 'swing' && !h.action.pulses) {
+    h.combo--; if (!h.combo) h.comboTime = 0;
+  }
   h.action = h.pending = null; h.evade = 0; h.dodge = TIMING.dodge; h.dodgeCd = TIMING.dodgeCd;
   h.protection = TIMING.protection; h.perfect = false;
   h.escaped = F.warnings.filter(s => s.locked && !s.started && contains(s, p));
@@ -179,13 +217,19 @@ export function playHero(F, input) {
   if (!h.comboTime) h.combo = 0;
   h.speed = F.stats.speed * (h.overcharge ? 1.18 : 1) * (h.flight === 'glide' ? 1 + .55 * (1 - h.hover / 4) : 1);
   flight(F, input);
-  if (input.attack || input.skill) h.pending = { key: input.skill || 0, aim: input.aim == null ? null : F.aim, until: F.t + TIMING.buffer };
+  const a = h.action;
   if (input.dodge) {
-    h.evade = F.t + TIMING.buffer;
+    const heavyWait = a?.combo === 3 ? a.contact + TIMING.heavyCommit - a.t + DT : 0;
+    h.evade = F.t + Math.max(TIMING.buffer, heavyWait);
     h.evadeYaw = Number.isFinite(input.move) ? input.move : F.aim + Math.PI / 2;
   }
-  const a = h.action, cancel = !a || a.kind === 'channel' || a.t >= a.contact + (a.combo === 3 ? .085 : .016);
-  if (h.evade >= F.t && !h.dodgeCd && cancel && h.flight !== 'dive') evade(F);
+  // Light swings can be abandoned immediately. Commit a heavy blow from the
+  // downswing until just after contact, retaining an early dodge and its direction.
+  const cancel = !a || a.kind === 'channel' || (a.kind === 'swing'
+    ? a.combo < 3 || a.t < .06 || a.t >= a.contact + TIMING.heavyCommit
+    : a.pulses > 0);
+  if (h.evade >= F.t - 1e-8 && !h.dodgeCd && cancel && h.flight !== 'dive') evade(F);
+  buffer(F, input);
   if (h.dodge) {
     const travel = DT * (5.8 + 10 * h.dodge / TIMING.dodge);
     const ground = h.land ?? F.floor(p.x, p.z, p.y);
@@ -196,8 +240,8 @@ export function playHero(F, input) {
     }
     p.yaw = h.direction; p.vx = p.vz = 0;
   }
-  if (h.pending && h.pending.until < F.t - 1e-8) h.pending = null;
-  if (h.pending && !h.cd[h.pending.key] && !a && h.dodge <= .075 && h.flight !== 'dive') {
+  if (h.pending && !h.cd[h.pending.key] && h.dodge <= TIMING.dodgeExit && h.flight !== 'dive' &&
+      canFollow(h.action, h.pending.key, input.held)) {
     start(F, h.pending.key, h.pending.aim ?? F.aim);
     h.pending = null;
   }
