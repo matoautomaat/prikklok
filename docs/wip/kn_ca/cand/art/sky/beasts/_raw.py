@@ -65,10 +65,10 @@ class Beast:
         """Toes from the ankle `at` towards `to` (the longest one), spread; round tips."""
         at, to = np.array(at, float), np.array(to, float); v = to-at
         for i in range(n): x = (i/(n-1)-.5)*2 if n > 1 else 0; a = np.radians(x*fan); l = long*(1-.16*abs(x)); d = np.array([v[0]*np.cos(a)+v[2]*np.sin(a), v[1], v[2]*np.cos(a)-v[0]*np.sin(a)])*l; s.limb([at+d*.25, at+d*.7+[0, r*.25, 0], at+d], [r*.95, r*.85, r*tip], skin, melt, both, flat=flat, n=3)
-    def eye(s, at, r, look, iris='#E9A92E', white='#FBF6E8', pupil='#2A1712', ring='#4A2A16', size=.80, dot=.50, slit=1, high=0, both=True, open=None):
+    def eye(s, at, r, look, iris='#E9A92E', white='#FBF6E8', pupil='#2A1712', ring='#4A2A16', size=.80, dot=.50, slit=1, high=0, both=True, open=None, lash=None):
         """size: the iris in the eye; dot: the pupil in the iris; slit > 1: a wide one; high: the iris sits so much higher (behind a lid)."""
         for m in (1, -1) if both else (1,):
-            f = np.array([m, 1, 1.]); at_, n = np.array(at, float)*f, unit(np.array(look, float)*f); side = unit(np.cross([0, 1, 0], n))*m; up = np.cross(n, side*m); s.eyes.append(dict(at=at_, r=r, n=n, side=side, up=up, open=open, paint=dict(iris=rgb(iris), white=rgb(white), pupil=rgb(pupil), ring=rgb(ring), size=size, dot=dot, slit=slit, high=high)))
+            f = np.array([m, 1, 1.]); at_, n = np.array(at, float)*f, unit(np.array(look, float)*f); side = unit(np.cross([0, 1, 0], n))*m; up = np.cross(n, side*m); s.eyes.append(dict(at=at_, r=r, n=n, side=side, up=up, open=open, paint=dict(iris=rgb(iris), white=rgb(white), pupil=rgb(pupil), ring=rgb(ring), size=size, dot=dot, slit=slit, high=high, lash=rgb(lash or pupil))))
     # hard things: V places, F triangles, Q where on it
     def piece(s, name, V, F, Q, skin, uv=1, fine=False, turn=True):
         V, F, Q = np.array(V, float), np.array(F, int), np.array(Q, float); c = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]])
@@ -241,7 +241,7 @@ def eyes_of(q, paint, which, sides):
         m = which == k; x, y, R = q[m, 0]*sd*e['fit'][0], q[m, 1]*e['fit'][1]-e.get('high', 0), r[m]; I = np.hypot(x, y)/e['size']; c = mixc(np.broadcast_to(e['white'], (m.sum(), 3)), e['white']*[.70, .66, .72], smooth(y, .15, .95)*.8); iris = mixc(np.broadcast_to(np.clip(e['iris']*1.18+.05, 0, 1), c.shape), e['iris']*[.72, .50, .42], smooth(y+.25*np.sin(np.arctan2(y, x)*9)*.25, -.35, .7)); iris = mixc(iris, e['ring'], smooth(I, .80, .97)); c = mixc(c, iris, 1-smooth(I, .97, 1.03))
         D = np.hypot(x/e['slit'], y)/(e['size']*e['dot']); c = mixc(c, e['pupil'], 1-smooth(D, .93, 1.06)); g = e['size']*.5
         for a, b, w in ((-.42*g, .52*g, .30*g), (.40*g, -.42*g, .13*g)): c = mixc(c, np.ones(3), 1-smooth(np.hypot(x-a, y-b)/w, .85, 1.1))
-        C[m] = mixc(mixc(c, e['pupil'], smooth(R, .90, .97)*.9), e['round'], smooth(R, 1.06, 1.16)) # past the lashes: the colour of the skin there
+        C[m] = mixc(mixc(c, e['lash'], smooth(R, .90, .97)*.9), e['round'], smooth(R, 1.06, 1.16)) # past the lashes: the colour of the skin there
     return C
 
 # ------------------------------------------------------------------ small tools for triangles
