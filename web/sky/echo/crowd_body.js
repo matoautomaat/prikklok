@@ -12,6 +12,7 @@
 //   B.update(dt, eye, seen)      eye: the lens in metres of the site; seen(x, y, z, r): is it in the picture
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack } from '../look.js';
+import { loadCrowd } from './crowd_pack.js';
 import { picture, once, sheet } from '../fetch.js';
 import { things, HOLD } from './crowd_things.js';
 import { OLD } from './crowd_old.js';
@@ -55,10 +56,13 @@ const back = (o, a) => { o[0] = a[0]; o[1] = a[3]; o[2] = a[6]; o[3] = a[1]; o[4
 const T1 = mat(), T2 = mat(), T3 = mat(), HF = [mat(), mat()];
 const SLOTS = 7; // so many things somebody can have
 
+// the pack of the people (crowd_pack.js); for as long as the old one is there, that one
+async function load(url) { try { return await loadCrowd(url); } catch (e) { if (!/another kind/.test(e.message)) throw e; const g = await loadPack(url), parts = {}; g.scene.traverse(o => { if (o.isMesh) parts[o.name] = o.geometry; }); return { parts, extras: g.scene.userData }; } }
+
 export async function createBodies(look, recipes) {
-  const pic = sheet(here('../assets/crowd.webp'), look.tier), [pack, img] = await Promise.all([loadPack(here('../assets/crowd.pack')), picture(pic.url)]);
-  const parts = {}, extra = pack.scene.userData, BONES = extra.bones, FIRST = BONES.length, NB = FIRST + SLOTS, I = Object.fromEntries(BONES.map((b, i) => [b[0], i])), WHO = extra.people || null, WHITE = extra.white || [0.9625, 0.9625], has = n => I[n] !== undefined;
-  pack.scene.traverse(o => { if (o.isMesh) parts[o.name] = o.geometry; }); const part = n => parts[n] || parts[n.replace('~', '')];
+  const pic = sheet(here('../assets/crowd.webp'), look.tier), [pack, img] = await Promise.all([load(here('../assets/crowd.pack')), picture(pic.url)]);
+  const parts = pack.parts, extra = pack.extras, BONES = extra.bones, FIRST = BONES.length, NB = FIRST + SLOTS, I = Object.fromEntries(BONES.map((b, i) => [b[0], i])), WHO = extra.people || null, WHITE = extra.white || [0.9625, 0.9625], has = n => I[n] !== undefined;
+  const part = n => parts[n] || parts[n.replace('~', '')];
   const map = new THREE.Texture(img); map.colorSpace = THREE.SRGBColorSpace; map.flipY = false; map.anisotropy = 4; map.needsUpdate = true; once(map);
 
   // ---------------------------------------------------------------- putting together: one long list of points; of every person where the full one, the light one and the things are

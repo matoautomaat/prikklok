@@ -76,7 +76,7 @@ def tube(sec, pts, r, seg=6, col='#888888', tile=None, caps=True):
 def card(sec, o, u, v, name, col=None, flip=False): sheet(sec, o, u, v, col, None, name, 9, flip)
 
 # ------------------------------------------------------------------ the house
-WHITEP, TRIM, PALE = '#F6F7F6', '#EDF0F1', '#E3E6E8'; H = P['HOUSE']; WIN = [(*q, *P['WINDOWS'][k][4:6]) for k, l in P['PANES'].items() for q in l]
+WHITEP, TRIM, PALE = '#E9EFF8', '#E0E7F0', '#D8DFE8'; H = P['HOUSE']; WIN = [(*q, *P['WINDOWS'][k][4:6]) for k, l in P['PANES'].items() for q in l]
 def wall(a, b, h, doors=(), blind=.46, pots=True):
     """an outer wall from a to b (seen from outside: from left to right) with the windows of the plan that lie in it"""
     a, b = np.asarray(a, float), np.asarray(b, float); L = np.linalg.norm(b-a); d = (b-a)/L; yaw = math.atan2(-d[1], d[0]); W = []
@@ -97,7 +97,7 @@ def wall(a, b, h, doors=(), blind=.46, pots=True):
             if e-s < .5 or D and e-s < 1.2 and s > .3: box('shell', (s, lo, -.09), (e, hi, .03), WHITEP, faces='XxZ'); e-s > .2 and box('shell', (s+.06, lo+.02, .03), (e-.06, hi, .045), TRIM, faces='XxZ')
             else: sheet('shell', (s, lo-.1, 0), (e-s, 0, 0), (0, hi-lo+.1, 0), None, 'plaster', step=1.2)
         for i, (s, e, *_) in enumerate(W):
-            for x0, x1, y0, y1, f in ((s, s+.05, lo, hi, 'XZ'), (e-.05, e, lo, hi, 'xZ'), (s, e, lo, lo+.05, 'YZ'), (s, e, hi-.05, hi, 'yZ')): box('shell', (x0, y0, -.07), (x1, y1, -.005), '#FBFCFB', faces=f)
+            for x0, x1, y0, y1, f in ((s, s+.05, lo, hi, 'XZ'), (e-.05, e, lo, hi, 'xZ'), (s, e, lo, lo+.05, 'YZ'), (s, e, hi-.05, hi, 'yZ')): box('shell', (x0, y0, -.07), (x1, y1, -.005), '#EEF3FB', faces=f)
             low = hi-blind*(hi-lo)/1.55-(.03 if i % 3 == 1 else 0); card('shell', (s+.03, low, -.085), (e-s-.06, 0, 0), (0, hi-low, 0), 'blind'); box('shell', (s+.03, low-.02, -.09), (e-.03, low+.005, -.075), '#CDBF9E', faces='Zy')
             sheet('glass', (s+.04, lo+.04, -.04), (e-s-.08, 0, 0), (0, hi-lo-.08, 0), step=9) # the pane: its light is made in glass()
             if pots and (i % 2 == 0 or i % 5 == 3): # orchids on the window board
@@ -249,11 +249,12 @@ def elephant():
     l = [(0, .46, -.06, .19, .20, .28), (0, .50, .10, .17, .18, .16), (0, .56, .27, .135, .15, .14), (0, .64, .27, .09, .07, .09), (0, .47, .38, .06, .08, .06), (0, .36, .41, .05, .09, .05), (0, .25, .41, .045, .08, .045), (0, .16, .39, .04, .06, .05)]
     for s in (-1, 1): l += [(s*.11, .22, .14, .072, .20, .075), (s*.11, .22, -.22, .075, .20, .08), (s*.11, .04, .15, .078, .05, .085), (s*.11, .04, -.21, .08, .05, .09), (s*.145, .53, .20, .035, .14, .10), (s*.13, .42, .17, .025, .06, .07)]
     V, F = balls(l, .030, 1300); return V, F
+EK = 1.32 # how much bigger they stand than they were carved
 def stones():
     V, F = elephant(); gx, gy, gw, gh = T.PICS['granite']; lo = V.min(0)
     for x, z, yaw in P['ELEPHANTS']:
-        box('yard', (x-.42, 0, z-.27), (x+.42, .50, z+.27), '#FFFFFF', 'stack', faces='XxZz', step=1); box('yard', (x-.45, .50, z-.30), (x+.45, .57, z+.30), '#C9C6BE')
-        with at(x, .565, z, yaw): W = V-[0, lo[1], 0]; W = W*[1, 1.0, 1]; U = np.stack([(gx+6+((W[:, 2]+.5)*88) % 88)/T.S, (gy+6+np.clip(W[:, 1]*.9+W[:, 0]*.4+.15, 0, 1)*(gh-12))/T.S], 1); M.add('yard', W, F, U, rgb('#E4ECF4')); [M.add('yard', np.array([(s*.075, .53, .35), (s*.115, .53, .40), (s*.095, .485, .385), (s*.07, .40, .52), (s*.09, .40, .53)])*[1, 1, 1], [[0, 2, 3], [2, 1, 4], [2, 4, 3], [1, 0, 3], [1, 3, 4]] if s < 0 else [[0, 3, 2], [2, 4, 1], [2, 3, 4], [1, 3, 0], [1, 4, 3]], None, rgb('#F2E9D6')) for s in (-1, 1)]
+        box('yard', (x-.50, 0, z-.32), (x+.50, .50, z+.32), '#FFFFFF', 'stack', faces='XxZz', step=1); box('yard', (x-.53, .50, z-.35), (x+.53, .57, z+.35), '#C4C6C6')
+        with at(x, .565, z, yaw): W = (V-[0, lo[1], 0])*EK; U = np.stack([(gx+6+np.clip(V[:, 2]+.5, 0, 1)*88)/T.S, (gy+6+np.clip(V[:, 1]*.9+V[:, 0]*.4+.15, 0, 1)*(gh-12))/T.S], 1); M.add('yard', W, F, U, rgb('#E4ECF4')); [M.add('yard', np.array([(s*.075, .53, .35), (s*.115, .53, .40), (s*.095, .485, .385), (s*.07, .40, .52), (s*.09, .40, .53)])*EK, [[0, 2, 3], [2, 1, 4], [2, 4, 3], [1, 0, 3], [1, 3, 4]] if s < 0 else [[0, 3, 2], [2, 4, 1], [2, 3, 4], [1, 3, 0], [1, 4, 3]], None, rgb('#F2E9D6')) for s in (-1, 1)]
     a, z0, b, z1 = P['RAMP']; f = P['FLOOR']; V = [(a, f, z1), (b, .015, z1), (b, .015, z0), (a, f, z0)]; M.add('yard', V, [[0, 1, 2], [0, 2, 3]], None, rgb('#B4B2AE')); M.add('yard', [(a, 0, z1), (b, 0, z1), (b, .015, z1), (a, f, z1)], [[0, 1, 2], [0, 2, 3]], None, rgb('#94928F')); M.add('yard', [(b, 0, z0), (a, 0, z0), (a, f, z0), (b, .015, z0)], [[0, 1, 2], [0, 2, 3]], None, rgb('#94928F'))
     for i in range(1, 6): t = i/6; x = a+(b-a)*t; y = f*(1-t)+.004; box('yard', (x-.012, y, z0+.02), (x+.012, y+.012, z1-.02), '#8F8D8A', faces='XxY')
     z = z1-.06; S_ = '#C4CACF'; tube('yard', [(1.95, .0, z), (1.95, .94, z)], .024, 7, S_); tube('yard', [(.16, .1, z), (.16, 1.05, z)], .024, 7, S_); tube('yard', [(.03, 1.12, z), (.16, 1.10, z), (1.95, .96, z), (2.12, .94, z), (2.14, .84, z)], .026, 7, '#D3D8DC')

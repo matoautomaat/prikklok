@@ -27,7 +27,7 @@ export const SOLIDS = [
   ...wall(M[0], M[1], M[0], W[1], M[4]), ...wall(M[0], W[3], M[0], M[3], M[4]), ...wall(M[0], M[3], V[0], M[3], M[4]),                                       // the outer walls of the back of the house; what you can walk in there (kitchen, passage) stays open: its own walls come from the plan
   ...wall(W[0], W[1], M[0], W[1], W[4]), ...wall(W[0], W[3], M[0], W[3], W[4], [[back[0], back[2]]]), solid([W[0], W[1], kitchen[0] - 0.12, W[3], W[4]]), solid(HOUSE.annex), // the stores: nobody comes there
   { kind: 'ramp', x: (RAMP[0] + RAMP[2]) / 2, y: 0.15, z: (RAMP[1] + RAMP[3]) / 2, hx: (RAMP[2] - RAMP[0]) / 2, hz: (RAMP[3] - RAMP[1]) / 2, h: 0.15, yaw: 0, y0: 0.15, y1: 0, along: 'x' }, // from the door (y0) down to the car park (y1)
-  ...ELEPHANTS.map(([x, z]) => box(x, 1.35, z, 0.42, 0.3, 1.35)),
+  ...ELEPHANTS.map(([x, z]) => box(x, 1.55, z, 0.5, 0.34, 1.55)),
   box(tx, 4.6, tz, 1.25, 0.25, 4.6), box(mx, 2.35, mz, 1.45, 0.55, 2.35), cyl(mx - 2.05, 0.95, mz - 1.5, 0.38, 0.95), cyl(LANTERN[0], 1.8, LANTERN[1], 0.32, 1.8), cyl(POLE2[0], 5, POLE2[1], 0.16, 5),
   ...SIGNS.boards.map(([x, z]) => box(x, 1.25, z, 1.05, 0.12, 1.25)),
   ...CARS.map(([x, z, yaw]) => box(x, 1.45, z, 0.9, 2.15, 1.45, yaw)),

@@ -84,7 +84,7 @@ def ceil(s, x0, z0_, x1, z1_, y=C): flatp(s, (x0, y, z0_), (x1-x0, 0, 0), (0, 0,
 floor(sN, 'white', MX, z0, 0, eS); floor(sS, 'white', MX, eS, 0, z1); floor(sV, 'white', vx0, vz0, MX, vz1); floor(sB, 'marble', BX-.75, bz, MX, vz0); floor(sB, 'tile', D['kitchen'][0], sv[1], WW+.02, sv[3], F+.004, .7)
 def tray(s, x0, z0_, x1, z1_, w=.62, h=.13):                     # a lower edge round the ceiling with a moulding; the middle lies higher and gets light from behind the edge
     y = C-.001; a, b, c, d = x0+w, z0_+w, x1-w, z1_-w; ceil(s, x0, z0_, x1, b, y-h); ceil(s, x0, d, x1, z1_, y-h); ceil(s, x0, b, a, d, y-h); ceil(s, c, b, x1, d, y-h); ceil(s, a-.1, b-.1, c+.1, d+.1, y)
-    for xa, za, xb, zb in ((a, d, c, d), (c, d, c, b), (c, b, a, b), (a, b, a, d)): # moulding: two steps, seen from the middle of the room
+    for xa, za, xb, zb in ((c, d, a, d), (c, b, c, d), (a, b, c, b), (a, d, a, b)): # moulding: two steps, seen from the middle of the room
         l = A3(xb-xa, 0, zb-za); n = np.cross(l, (0, 1, 0)); n /= -np.linalg.norm(n); r2 = rect(np.linalg.norm(l), .2); flatp(s, A3(xa, y-h, za)-n*.0, l, (0, .05, 0), 'ceil', rc=r2); flatp(s, A3(xa, y-h+.05, za), l, A3(0, .03, 0)-n*.03, 'ceil', rc=r2, at=(0, .06)); flatp(s, A3(xa, y-h+.08, za)-n*.03, l, (0, h-.08, 0), 'ceil', rc=r2, at=(0, .12))
 tray(sN, MX, z0, 0, eN); tray(sS, MX, eS, 0, z1); ceil(sN, MX, eN, 0, eS)
 slope = lambda z: 3.58-(z-vz0)/(vz1-vz0)*.46                       # the ceiling of the veranda leans to the garden, white with white beams
@@ -200,8 +200,9 @@ for x, z in P['COOLERS']: cooler((fN if z < 0 else fS) if x > MX else fV if z > 
 # ------------------------------------------------------------------ lamps
 FADE = []                                                        # boxes round every loose thing, so it can fade when it stands before the lens: x, z, hx, hz, yaw, from, to
 def hatlamp(x, z, y=1.86, top=C):                                # small hanging lamp with a bamboo hat, on a wooden rose
-    def make(p): lathe(p, [(0, -.045), (.10, -.032), (.11, -.002)], 10, (0, 0, 0), 'wood', shiny(.4)); lathe(p, [(.236, y+.158-C), (.225, y+.176-C), (.13, y+.245-C), (.040, y+.340-C), (0, y+.375-C)], 15, (0, 0, 0), 'hat', shiny(.25)); lathe(p, [(.03, y+.30-C), (.234, y+.158-C)], 12, (0, 0, 0), 'hat', [glow(.34), glow(.08)]); lathe(p, [(0, y-.004-C), (.062, y+.006-C), (.070, y+.10-C), (.066, y+.19-C)], 10, (0, 0, 0), 'shade', [glow(1), glow(1), glow(.92), glow(.62)], v=[0, .08, .55, 1]); tube(p, [(0, -.04, 0), (0, y+.35-C, 0)], .006, 3, 'dark')
-    proto('hatlamp', make); copy('hatlamp', 'hang', x, top, z, x*2+z); yy = y+top-C; LAMPS.append((x, yy+.08, z, .9, 'h')); FADE.append((x, z, .25, .25, 0, yy-.02, top))
+    def make(p):
+        m = C-.87; lathe(p, [(0, .825), (.10, .838), (.11, .868)], 10, (0, 0, 0), 'wood', shiny(.4)); lathe(p, [(.236, y+.158-m), (.225, y+.176-m), (.13, y+.245-m), (.040, y+.340-m), (0, y+.375-m)], 15, (0, 0, 0), 'hat', shiny(.25)); lathe(p, [(.03, y+.30-m), (.234, y+.158-m)], 12, (0, 0, 0), 'hat', [glow(.34), glow(.08)]); lathe(p, [(0, y-.004-m), (.062, y+.006-m), (.070, y+.10-m), (.066, y+.19-m)], 10, (0, 0, 0), 'shade', [glow(1), glow(1), glow(.92), glow(.62)], v=[0, .08, .55, 1]); tube(p, [(0, .83, 0), (0, y+.35-m, 0)], .006, 3, 'dark')
+    proto('hatlamp', make); copy('hatlamp', 'hang', x, top-.87, z, x*2+z); yy = y+top-C; LAMPS.append((x, yy+.08, z, .9, 'h')); FADE.append((x, z, .25, .25, 0, yy-.02, top))
 TB = {t[0]: t for t in P['TABLES']}
 for k in ('f1', 'f2', 'f3', 's1', 's2', 's3'): hatlamp(-1.05, TB[k][3])
 for k in ('v1', 'v2'): hatlamp(TB[k][2], TB[k][3], top=slope(TB[k][3]))
@@ -228,8 +229,8 @@ flatp(sB, (bx1, F, bz1), (0, 0, -L), (0, y-.40-F, 0), 'front', shiny(.6), 44); b
 box(fB, (bx1+.012, F+.05, mz), (.014, .05, L/2+.02), 'steel', shiny(.9), faces='XYzZ')
 for i in range(5): # frames of plaster: a large one with a small one in it
     a, b = bz0+.09+i*L/5, bz0-.09+(i+1)*L/5; m = (a+b)/2; q = .22
-    for yy, h, za, zb in ((F+.15, .016, a, b), (y-.46, .016, a, b), (F+.27, .010, m-q, m+q), (y-.58, .010, m-q, m+q)): box(fB, (bx1+.012, yy, (za+zb)/2), (.016, h, (zb-za)/2), 'marble', shiny(.5), faces='XyY')
-    for zz, ya, yb, h in ((a, F+.15, y-.46, .016), (b, F+.15, y-.46, .016), (m-q, F+.27, y-.58, .010), (m+q, F+.27, y-.58, .010)): box(fB, (bx1+.012, (ya+yb)/2, zz), (.016, (yb-ya)/2, h), 'marble', shiny(.5), faces='XzZ')
+    for yy, h, za, zb in ((F+.15, .016, a, b), (y-.46, .016, a, b), (F+.27, .010, m-q, m+q), (y-.58, .010, m-q, m+q)): box(fB, (bx1+.012, yy, (za+zb)/2), (.016, h, (zb-za)/2), 'white', shiny(.3), faces='XyY')
+    for zz, ya, yb, h in ((a, F+.15, y-.46, .016), (b, F+.15, y-.46, .016), (m-q, F+.27, y-.58, .010), (m+q, F+.27, y-.58, .010)): box(fB, (bx1+.012, (ya+yb)/2, zz), (.016, (yb-ya)/2, h), 'white', shiny(.3), faces='XzZ')
 tw_ = (bx1-bx0)/2+.13; flatp(sB, ((bx0+bx1)/2+.03-tw_, y, bz1+.07), (2*tw_, 0, 0), (0, 0, -L-.12), 'table', shiny(.95), 44); box(fB, ((bx0+bx1)/2+.03, y-.026, mz+.005), (tw_, .026, L/2+.065), 'rail', shiny(.8), faces='xXyzZ')
 box(fB, ((bx0+bx1)/2, (F+y)/2-.03, bz1), ((bx1-bx0)/2, (y-F)/2-.03, .01), 'front', shiny(.6), faces='Z'); quad(fB, (bx0, F, bz0), (0, 0, L), (0, y-F-.05, 0), 'wood', shiny(.3), 4, 1)
 flatp(sB, (BX, F, bz0-.06), (bx1+.12-BX, 0, 0), (0, 3.26-F, 0), 'woodwall', shiny(.4)) if False else None

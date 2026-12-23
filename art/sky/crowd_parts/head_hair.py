@@ -4,7 +4,10 @@ from head_shape import unit, step, gauss, quads, normals, surface, RINGS, TURN
 from hair_kit import SHAPE
 from face_paint import uv, curve
 L = np.linspace
-def moved(rows, top=0., side=0., back=0., front=0.): return [(y + top * step(1.40, 1.58, y), x + side * (x > 0), a + front * (a > 0), b + back * (b > 0)) for y, x, a, b in rows if y > 1.30]
+def moved(rows, top=0., side=0., back=0., front=0., full=1.):
+    """the big shape, a bit changed. full < 1: rounder shoulders of the hair"""
+    f = lambda y, v: v * (max(1 - ((y - 1.40) / .188) ** 2, 0) ** .5) ** (full - 1.) if y > 1.40 and v > 0 else v
+    return [(y + top * step(1.40, 1.58, y), f(y, x) + side * (x > 0), f(y, a) + front * (a > 0), f(y, b) + back * (b > 0)) for y, x, a, b in rows if y > 1.30]
 line = lambda b: 21. - 20. * (abs(b) / 62.) ** 2                                    # the hairline in front (turn within 62)
 def short_hem(b, low=-40., ear=-15., front=0.): b = abs(b); return float(np.interp(b, [0, 30, 58, 64, 74, 84, 104, 120, 132, 180], [21 + front, 16 + front, 6 + front, -6, -17, ear + 1, ear + 1, -26, low, low]))
 def sides(H, tile='back', low=-40., n=7, rows=3, depth=.004, out=-.006, **k): H.shell(66, 294, n, lambda b: short_hem(b, low), zig=.6, rows=rows, depth=depth, out=out, tuck=-.006, tile=tile, mid=0., **k)
@@ -48,7 +51,7 @@ def messy(H, p, hat=False):
         for a, b in ((-20, -70), (30, 84), (170, 120)): H.wisp(a, 74, b, 60, .034, lift=.034, t=.013, belly=.014, seg=3)
     for a, b, l, w in ((o + 4, o + 17, -6 - k, .036), (o + 10, o + 36, -4 - k, .042), (o + 24, o + 52, -9 - k, .040), (o - 4, o - 17, -8 - k, .038), (o - 10, o - 34, -6 - k, .044), (o - 24, o - 54, -10 - k, .042), (o, o + (3 if k else -5), 2 - k * 1.6, .026)): H.wisp(a * .8, 58 if not hat else 30, b, l + j(3), w, lift=.006, t=.016, belly=.017 if not hat else .004, seg=4, bend=(a - b) * .10, tile='lock', key=w > .037)
 def short(H, p, hat=False):
-    H.shape(moved(SHAPE, side=-.008, back=-.010, top=-.006, front=-.002) + [(1.290, .102, .14, .112), (1.240, .076, .12, .086), (1.190, .07, .1, .08)]); sides(H, n=7)
+    H.shape(moved(SHAPE, side=-.008, back=-.010, top=-.006, front=-.002) + [(1.290, .102, .14, .112), (1.240, .076, .12, .086), (1.190, .07, .1, .08)]); sides(H, 'fade', n=6, rows=2)
     if hat: H.shell(-64, 64, 5, lambda b: 9 - 8 * (b / 62) ** 2, zig=2.5, rows=2, depth=.008, root=lambda b: (b, 36), tile='lock', tuck=.0, sink=0., key=False)
     else:
         H.shell(-66, 66, 5, lambda b: 14 - 12 * (b / 62) ** 2, root=lambda b: (b * .6 - 12, 80), zig=3, rows=4, depth=.014, mid=.012, tile='lock', tuck=.002); r = H.rng
@@ -64,9 +67,9 @@ def silver(H, p):
     for i, a in enumerate((-60, -110, -160, 150, 100, 50)): f = 1 if a > 0 else -1; H.wisp(a - f * 40, 84, a + f * 18, 30 + j(8), .060, lift=.018, t=.020, belly=.012, seg=4, bend=f * 6, key=i % 2 == 0, tile='lock')
 def curls(H, p):
     """short brown curls, close at the sides"""
-    r = H.rng; H.shape(moved(SHAPE, top=.002, side=.000, back=-.004) + [(1.290, .102, .14, .112), (1.240, .078, .12, .088), (1.190, .07, .1, .08)]); sides(H, 'back', n=6, rows=3); H.fuzz(-180, 180, 12, lambda b: float(np.interp(abs(b), [0, 40, 62, 80, 120, 180], [19, 13, 4, 2, -2, -6])), rows=4, bump=.007, out=-.002)
-    R = [(-56, 7, 22), (-40, 17, 25), (-21, 22, 26), (-1, 20, 27), (18, 23, 26), (37, 17, 25), (54, 7, 23)] + [(a, 40, 30) for a in (-52, -16, 22, 58)] + [(a, 14, 29) for a in (80, 108, 138, 168, -162, -132, -102, -76)] + [(a, 44, 31) for a in (98, 142, -172, -126, -88)] + [(a, 70, 29) for a in (-40, 40, 130, -130)] + [(a, -4, 21) for a in (110, 150, -170, -130)]
-    for i, (a, l, z) in enumerate(R): H.curl(H.on(a + r.random() * 6 - 3, l + r.random() * 5 - 2, .000), (z + 3 * r.random()) / 1000, tile='curl' if i % 3 else 'curls', h=.80, turn=r.random() * 3, squash=1. + .25 * r.random(), key=i < 7 or i % 3 == 0)
+    r = H.rng; H.shape(moved(SHAPE, top=.000, side=.000, back=-.004, full=.72) + [(1.290, .102, .14, .112), (1.240, .078, .12, .088), (1.190, .07, .1, .08)]); sides(H, 'fade', n=6, rows=2); H.fuzz(-180, 180, 14, lambda b: float(np.interp(abs(b), [0, 40, 62, 80, 120, 180], [19, 13, 4, 2, -2, -6])), rows=5, bump=.010, out=.000)
+    R = [(-57, 6, 22), (-42, 16, 25), (-24, 22, 26), (-4, 21, 27), (15, 23, 26), (34, 18, 25), (53, 7, 23)] + [(f * a, l, z) for f in (1, -1) for a, l, z in ((78, 8, 26), (84, 34, 28), (70, 58, 28), (108, 2, 25), (122, 26, 28))] + [(156, 4, 26), (-158, 6, 26), (180, 26, 28), (-28, 74, 28), (150, 66, 28)]
+    for i, (a, l, z) in enumerate(R): H.curl(H.on(a + r.random() * 8 - 4, l + r.random() * 5 - 2, -.004), (z + 3 * r.random()) / 1000, tile='curl', h=.80, turn=r.random() * 3, squash=1. + .25 * r.random(), key=i < 7 or i % 3 == 0)
 def puffs(H, p):
     """soft waves to the jaw, swept from a side parting, big round curls below"""
     ap = 16.; r = H.rng; H.shape(moved(SHAPE, side=.008, top=.004, back=.008) + [(1.290, .142, .15, .148), (1.240, .134, .13, .136), (1.190, .10, .1, .10)])
@@ -75,7 +78,7 @@ def puffs(H, p):
     H.wisp(ap, 28, -50, 0, .058, lift=.010, t=.020, belly=.022, seg=5, bend=5, form=(.3, .9, 1., .8, 0.), tile='lock', key=True); H.wisp(ap, 44, -62, -8, .058, lift=.014, t=.020, belly=.020, seg=5, bend=4, form=(.3, .9, 1., .8, 0.), tile='lock', key=True); H.wisp(ap, 28, 56, 2, .046, lift=.012, t=.018, belly=.018, seg=4, form=(.3, .9, 1., 0.), tile='lock', key=True)
     for i, (a, l, z) in enumerate([(f * a, l, z) for f in (1, -1) for a, l, z in ((66, -22, .030), (62, -40, .026), (84, -34, .036), (110, -26, .036), (114, -46, .033), (142, -36, .040), (92, -8, .028), (166, -46, .034))] + [(180, -26, .038)]): H.curl(H.on(a, l + r.random() * 4, -.004), z, tile='curl', h=.72, turn=r.random() * 3, squash=1.12, key=i % 2 == 0)
 def fade(H, p):
-    r = H.rng; H.shape(moved(SHAPE, top=.006, side=-.006, back=-.012, front=-.002) + [(1.290, .100, .14, .112), (1.240, .076, .12, .086), (1.190, .07, .1, .08)]); sides(H, 'fade', low=-36., n=6, rows=3, depth=0., out=-.012); H.fuzz(-180, 180, 12, lambda b: float(np.interp(abs(b), [0, 45, 60, 80, 180], [18, 14, 10, 8, 6])), rows=4, bump=.005, out=.001, vs=1.)
+    r = H.rng; H.shape(moved(SHAPE, top=.004, side=-.006, back=-.010, front=-.002, full=.62) + [(1.290, .100, .14, .112), (1.240, .076, .12, .086), (1.190, .07, .1, .08)]); sides(H, 'fade', low=-36., n=6, rows=2, depth=0., out=-.012); H.fuzz(-180, 180, 12, lambda b: float(np.interp(abs(b), [0, 45, 60, 80, 180], [18, 14, 10, 8, 6])), rows=4, bump=.005, out=.001, vs=1.)
     R = [(a, 20 - 6 * (a / 56) ** 2) for a in L(-56, 56, 8)] + [(a, 14) for a in (76, 98, 122, 148, 174, -160, -134, -110, -86)] + [(a, 40) for a in (-36, 10, 50)] + [(a, 50) for a in (104, 156, -146, -92)] + [(0, 66), (120, 72), (-120, 72)]
     for i, (a, l) in enumerate(R): H.curl(H.on(a + r.random() * 6 - 3, l + r.random() * 3, .004), .0185 + .004 * r.random(), tile='curls', h=.95, turn=r.random() * 3, key=i % 3 == 0)
 def afro(H, p):

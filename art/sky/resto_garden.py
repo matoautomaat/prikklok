@@ -177,7 +177,7 @@ def parasol(p, x, z, s=1.62, h=2.95, seg=6):
     def cloth(t, v): # t along the edge, v from the top to the edge; between the ribs it hangs a little
         v = np.maximum(v, 0); k = np.maximum(v, .03); q = np.abs(np.sin(t*pi)); return np.stack([t*s*k, h-fall*v**.92-.055*q*v+.04*np.abs(t)**3*v*0, s*k-.03*q*v], -1)
     tg, vg = np.meshgrid(tt, vv, indexing='xy'); A = cloth(tg, vg); e = 1e-3; N = unit(np.cross(cloth(tg, np.minimum(vg+e, 1))-cloth(tg, vg-e), cloth(tg+e, vg)-cloth(tg-e, vg))); N[N[..., 1] < 0] *= -1; g = np.arange(tg.size).reshape(tg.shape); F = np.concatenate([np.stack([g[:-1, :-1], g[1:, :-1], g[1:, 1:]], -1).reshape(-1, 3), np.stack([g[:-1, :-1], g[1:, 1:], g[:-1, 1:]], -1).reshape(-1, 3)]); U = uv('plain', (tg+1)/2, vg).reshape(-1, 2)
-    rib = .82+.30*np.abs(np.sin(tg*pi))**.7; top = np.array(hexc('#57575c'))*(rib*(.86+.22*(1-vg)))[..., None]; under = np.array(hexc('#4a453f'))*(.75+.35*np.abs(np.sin(tg*pi)))[..., None]
+    rib = .82+.30*np.abs(np.sin(tg*pi))**.7; top = np.array(hexc('#4b4c52'))*(rib*(.86+.22*(1-vg)))[..., None]; under = np.array(hexc('#4a453f'))*(.75+.35*np.abs(np.sin(tg*pi)))[..., None]
     n = 15; u = np.linspace(-1, 1, n+1); f = np.abs(np.sin(u*pi*2.5+pi/2*0)); E = cloth(u, np.ones(n+1))+[0, .0, .012]; D = E.copy(); D[:, 1] = low-.15-.10*f; D[:, 2] += .012+.02*np.sin(u*8); D[:, 0] *= 1.004
     for q in range(4):
         with p.at(x, 0, z, ry=q*pi/2):
@@ -191,7 +191,7 @@ def bulbs(p, a, b, n, sag=.3, warm='#ffe2a4', r=.036, wire='#2a2a2c', first=.5):
     """a string with bulbs from a to b"""
     a, b = np.asarray(a, float), np.asarray(b, float); t = np.linspace(0, 1, max(4, n // 2 + 2)); X = a + (b - a) * t[:, None]; X[:, 1] -= sag * 4 * t * (1 - t); p.tube(X, .008, 3, col=wire)
     for i in range(n):
-        q = (i + first) / n; c = a + (b - a) * q; c[1] -= sag * 4 * q * (1 - q) + .05; p.lathe([[.012, .06], [r, -.012], [0, -.02 - r * 1.2]], 5, at=c, cols=['#3a3026', warm, warm], glow=np.repeat([.1, 1., 1.], 6))
+        q = (i + first) / n; c = a + (b - a) * q; c[1] -= sag * 4 * q * (1 - q) + .05; p.lathe([[.013, .058], [r, .004], [r * .74, -.032], [0, -.05]], 5, at=c, cols=['#3a3026', warm, warm, warm], glow=np.repeat([.1, 1., 1., 1.], 6))
 def lamp(p, x, z, q):
     """a black square post with two round spots, one high, one low"""
     with p.at(x, 0, z, ry=q * pi / 2):
@@ -310,7 +310,7 @@ def tree(p, lf, kind, x, z, h, lo=False):
         if not lo: [lf.card(x + math.sin(a) * q, y, z + math.cos(a) * q, .8 * k_, 1.0 * k_, 'needle' if kind == 'column' else 'twig', a, -.12, np.array([1, 1, .9] if kind == 'poplar' else [1, 1, 1]) * R.uniform(.72, 1), base=.35) for a, q, y, k_ in ((i * 2.4, w * (.95 - .65 * max(0, i / m - .5)), .5 + (h - 1.1) * i / m, 1 if kind == 'column' else 1.5) for i in range(m))]
     elif kind == 'big':                                                       # tall round ones behind the beech hedge
         p.tube([(x, 0, z), (x + .1, h * .3, z), (x, h * .6, z)], (.26, .2, .12), 7, 'oak', '#8a7a68')
-        for dx, dy, dz, q in ((0, .78, 0, .24), (.2, .62, .05, .22), (-.22, .6, -.05, .23), (.05, .48, .16, .21), (-.08, .5, -.16, .2), (.26, .42, -.04, .16), (-.27, .4, .06, .17)): crown(p, None if lo else lf, (x + dx * h, h * dy, z + dz * h), (q * h, q * h * .86, q * h), 8, 5, 20, size=1.5, col='#e6f0cc', core='#7d9a62') if not lo else p.ball((x + dx * h, h * dy, z + dz * h), (q * h, q * h * .85, q * h), 6, 4, tile='hedge', col='#a3ba86', rep=4)
+        for dx, dy, dz, q in ((0, .78, 0, .24), (.2, .62, .05, .22), (-.22, .6, -.05, .23), (.05, .48, .16, .21), (-.08, .5, -.16, .2), (.26, .42, -.04, .16), (-.27, .4, .06, .17)): crown(p, None if lo else lf, (x + dx * h, h * dy, z + dz * h), (q * h, q * h * .86, q * h), 7, 5, 18, size=1.6, col='#e6f0cc', core='#7d9a62') if not lo else p.ball((x + dx * h, h * dy, z + dz * h), (q * h, q * h * .85, q * h), 5, 3, tile='hedge', col='#a3ba86', rep=4)
     elif kind == 'conifer':                                                   # the big yew you see from the car park: broad, many tops straight up, low arms far out
         p.tube([(x, 0, z), (x, h * .35, z)], (.3, .2), 7, 'oak', '#7a6350'); T = [(0, 0, 1, .62)] + [(math.sin(a) * d, math.cos(a) * d * .8, k, w) for i in range(15) for a, d, k, w in [(i * 2.399963 + .4, .55 + 2.55 * ((i + .5) / 15) ** .62, .94 - .56 * ((i + .5) / 15) ** .8 + .07 * math.sin(i * 2.7), .56 - .008 * i)]]
         for i, (dx, dz, k, w) in enumerate(T[:7] if lo else T):

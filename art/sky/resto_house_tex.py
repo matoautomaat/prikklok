@@ -213,11 +213,11 @@ def chair(w, h): # the sign for wheelchairs on the ground
 
 def paint():
     im = np.zeros((S, S, 4)); im[..., 3] = 255
-    for k, a in dict(slate=slate, tar=tar, sheet=sheet, plaster=plaster, plinth=plinth, wood=wood, stack=stack, beech=lambda: leaves(256, '#3E2620', ['#5B2F2A', '#7A3B2E', '#97502F', '#A9683A', '#7C7434', '#5F7436', '#8B8A40'], 5200, 81), green=lambda: leaves(128, '#243B20', ['#35592B', '#447034', '#588440', '#6F9A4A', '#89AE58'], 2900, 91)).items(): y, h = ROWS[k]; im[y:y+h, :, :3] = a()
+    for k, a in dict(slate=slate, tar=tar, sheet=sheet, plaster=plaster, plinth=plinth, wood=wood, stack=stack, beech=lambda: leaves(256, '#38281F', ['#55332A', '#6B3D2E', '#7F4B32', '#8C5C3A', '#6E6A38', '#5A6E38', '#7D8045'], 5200, 81), green=lambda: leaves(128, '#243B20', ['#35592B', '#447034', '#588440', '#6F9A4A', '#89AE58'], 2900, 91)).items(): y, h = ROWS[k]; im[y:y+h, :, :3] = a()
     sheet_ = Image.fromarray(np.clip(im, 0, 255).astype('u1'), 'RGBA'); gr = noise(330, 100, 20, 7)*.18+noise(330, 100, 50, 8)*.22
     F = dict(tower=tower, pagoda=pagoda, auto=auto, noodle=noodle, mach1=lambda w, h: machine(w, h, True), mach2=lambda w, h: machine(w, h, False), board=terrace, old=old, knot=knot, orchid=lambda w, h: orchid(w, h, '#C77BD0', '#7A2A78', 1), orchid2=lambda w, h: orchid(w, h, '#FBF6F4', '#E3B64A', 2),
              tuft=lambda w, h: spray(w, h, ['#5C8A3C', '#79A34A', '#94B95C'], 120, 4, 'grass'), sprig=lambda w, h: spray(w, h, ['#5D8A40', '#7BA64E', '#9CBF60'], 90, 6, 'leaf'),
-             sprig2=lambda w, h: spray(w, h, ['#7A3B2E', '#97502F', '#A9683A', '#7C7434', '#8B8A40'], 80, 7, 'leaf'), oldtop=oldtop, wheel=wheel, shutter=slats, blind=blind, door=door, room=room, ring=ring, chair=chair, white=lambda w, h: Image.new('RGBA', (w, h), (255, 255, 255, 255)), granite=lambda w, h: Image.fromarray(np.clip(row('#D9CBB2', gr), 0, 255).astype('u1')).convert('RGBA'))
+             sprig2=lambda w, h: spray(w, h, ['#7A3B2E', '#97502F', '#A9683A', '#7C7434', '#8B8A40'], 80, 7, 'leaf'), oldtop=oldtop, wheel=wheel, shutter=slats, blind=blind, door=door, room=room, ring=ring, chair=chair, white=lambda w, h: Image.new('RGBA', (w, h), (255, 255, 255, 255)), granite=lambda w, h: Image.fromarray(np.clip(row('#CDC8BE', gr), 0, 255).astype('u1')).convert('RGBA'))
     for k, f in F.items():
         x, y, w, h = PICS[k]; p = f(w, h).convert('RGBA'); a = np.asarray(p).astype(float)
         if k in ('knot', 'orchid', 'orchid2', 'tuft', 'sprig', 'sprig2', 'chair'): # behind the holes the colour of the neighbour goes on: no dark or light seams

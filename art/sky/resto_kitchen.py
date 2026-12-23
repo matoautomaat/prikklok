@@ -115,7 +115,7 @@ def card(p, c, w, h, cell, yaw=0., lean=0., tint=1.):            # leaves on two
 RAIL, S_ = F+1.62, .62
 def wall(p, x0, z0, x1, z1, holes=(), tiled=True):               # walk round with the clock, the good side looks into the room; holes: [from, to, bottom, top] along x or z
     d = A3(x1-x0, 0, z1-z0); L = np.linalg.norm(d); d /= L; ax = 0 if abs(d[0]) > .5 else 2; b0 = (x0, 0, z0)[ax]; sg = np.sign(d[ax]); H = [(min((a-b0)*sg, (b-b0)*sg), max((a-b0)*sg, (b-b0)*sg), lo, hi) for a, b, lo, hi in holes]
-    xs = sorted({0., round(L, 4)} | {round(max(0, min(L, e)), 4) for h in H for e in h[:2]} | {round(e, 4) for e in np.arange(S_*0+.6, L-.05, .6)}); xs = [x for i, x in enumerate(xs) if i == 0 or x-xs[i-1] > .02]; ys = sorted({F, F+.12, F+.72, F+1.32, RAIL, RAIL+.09, RAIL+.55, 2.97, C} | {float(np.clip(q, F, C)) for h in H for q in h[2:]})
+    xs = sorted({0., round(L, 4)} | {round(max(0, min(L, e)), 4) for h in H for e in h[:2]} | {round(e, 4) for e in np.arange(S_*0+.6, L-.05, .6)}); xs = [x for i, x in enumerate(xs) if i == 0 or x-xs[i-1] > .02]; ys = sorted({F, F+.12, F+1.32, RAIL, RAIL+.09, RAIL+.55, 2.97, C} | {float(np.clip(q, F, C)) for h in H for q in h[2:]})
     for a, b in zip(xs[:-1], xs[1:]):
         for lo, hi in zip(ys[:-1], ys[1:]):
             m, q = (a+b)/2, (lo+hi)/2
@@ -146,7 +146,7 @@ for x in BEAMS[1:-1]: # posts with a bracket under the beam
 
 # ------------------------------------------------------------------ the hearths under two copper hoods
 SX, SZ0, SZ1 = -24.05, Z0+.02, .35; BAY = (SZ1+4.55)/4; WOKS = [(-24.30 if i == 0 else -24.50, -4.55+BAY*(i+.5)) for i in range(4)]; HT = F+.86
-def arch(z, w=.29, y0=F+.10, y1=F+.40, n=9):                     # the mouth of the fire: an arch in the brick, a deep dark hole with embers
+def arch(z, w=.29, y0=F+.10, y1=F+.40, n=8):                     # the mouth of the fire: an arch in the brick, a deep dark hole with embers
     a = np.linspace(np.pi, 0, n); P_ = np.r_[[[-w, y0]], np.c_[w*np.cos(a), y1+(w*.62)*np.sin(a)], [[w, y0]]]; m = len(P_); hb = BAY/2; out = np.array([[np.sign(x)*hb if abs(x) > w*.72 else x/w*hb, (y if abs(x) > w*.98 and y <= y1+.01 else HT-.07) if abs(x) > w*.72 else HT-.07] for x, y in P_]); out[0], out[-1] = (-hb, y0), (hb, y0); to = lambda q, x=SX: np.c_[np.full(len(q), x), q[:, 1], z-q[:, 0]]; u = lambda q: uvs('hearth', .5+q[:, 0]/BAY, (q[:, 1]-F)/(HT-F))
     room.add(np.r_[to(P_), to(out)], [(1, 0, 0)]*2*m, np.r_[u(P_), u(out)], [q for j in range(m-1) for q in ([j, j+1, m+j], [j+1, m+j+1, m+j])], (MATT, 0), 1., np.r_[to(P_), to(out)]*[1, 1, 1]+A3(.02, 0, 0))
     b = np.array([[-hb, F], [hb, F], [hb, y0], [-hb, y0]]); room.add(to(b), [(1, 0, 0)]*4, u(b), [[0, 1, 2], [0, 2, 3]], (MATT, 0), 1., to(b)+A3(.02, .03, 0))
@@ -174,13 +174,13 @@ for i, (x, z) in enumerate(WOKS):
     if i == 0: [tube(room, [(x+.25*np.cos(a), HT+.045, z+.25*np.sin(a)), (x, HT+.03, z), (x-.25*np.cos(a), HT+.045, z-.25*np.sin(a))], .012, 4, 'iron', (METAL, .4), tint=1.5) for a in (.4, 1.97)]
 bowl(room, (WOKS[1][0], HT+.045, WOKS[1][1])); heap(room, (WOKS[1][0], HT+.08, WOKS[1][1]), .31, .075, 'stir', 2)
 bowl(room, (WOKS[2][0], HT+.045, WOKS[2][1])); lathe(room, [(.35, 0), (0, .002)], 16, 'orange', (GLAZE, 1), (WOKS[2][0], HT+.155, WOKS[2][1]), plan=1.2, tint=(.95, .82, .62))
-for i in range(9): a = i*2.4; r = .08+.024*i; plump(room, (WOKS[2][0]+r*np.cos(a), HT+.158, WOKS[2][1]+r*np.sin(a)), (.045, .022, .032), ['dough', 'scal', 'carrot'][i % 3], (GLAZE, .6), turn(a), nx=6, ny=3)
+for i in range(9): a = i*2.4; r = .08+.024*i; plump(room, (WOKS[2][0]+r*np.cos(a), HT+.158, WOKS[2][1]+r*np.sin(a)), (.045, .022, .032), ['dough', 'scal', 'carrot'][i % 3], (GLAZE, .6), turn(a), nx=5, ny=2)
 tube(room, [(WOKS[2][0]+.10, HT+.13, WOKS[2][1]+.12), (WOKS[2][0]+.30, HT+.34, WOKS[2][1]+.20), (WOKS[2][0]+.44, HT+.50, WOKS[2][1]+.26)], [.016, .011, .014], 5, 'maple')
 with at(WOKS[3][0], HT+.045, WOKS[3][1]):
     with moves(0, .02, 0, -1): bowl(move, (0, 0, 0))             # the wok you throw with yourself
     with moves(0, .03, 0, -2): heap(move, (0, .035, 0), .31, .07, 'stir', 4)
 def hood(z, hz=1.16, hx=1.20):                                   # beaten copper: half a bell against the wall, a pipe that goes up
-    x = X0+.015; q = [(1., 1., 2.24), (1.02, 1.015, 2.31), (.98, .98, 2.34), (.97, .97, 2.45), (.88, .87, 2.53), (.68, .66, 2.71), (.47, .44, 2.94), (.32, .28, 3.22), (.27, .235, 3.62)]; m = 15; w = np.linspace(-.02, np.pi+.02, m); e = np.linspace(3.4, 2.1, len(q)); V, N_, U = [], [], []; yv = [0, .075, .1, .24, .31, .49, .70, .88, 1]
+    x = X0+.015; q = [(1., 1., 2.24), (1.02, 1.015, 2.31), (.97, .97, 2.35), (.88, .87, 2.53), (.68, .66, 2.71), (.47, .44, 2.94), (.32, .28, 3.22), (.27, .235, 3.62)]; m = 14; w = np.linspace(-.02, np.pi+.02, m); e = np.linspace(3.4, 2.1, len(q)); V, N_, U = [], [], []; yv = [0, .075, .1, .31, .49, .70, .88, 1]
     for i, (a, b, y) in enumerate(q):
         c_, s_ = np.cos(w), np.maximum(np.sin(w), 0); sp = lambda v: np.sign(v)*np.abs(v)**(2/e[i]); V.append(np.c_[x+hx*a*sp(s_), np.full(m, F+y-.15+.0), z+hz*b*sp(c_)]); U.append(uvs('hood', np.arange(m)/(m-1), np.full(m, yv[i])))
     G = np.array(V); du = np.gradient(G, axis=1); dv = np.gradient(G, axis=0); n = np.cross(dv, du); n *= np.sign((n*(G-A3(x, 0, z))*[1, 0, 1]).sum(-1, keepdims=True)+1e-9); idx = np.arange(len(q)*m).reshape(len(q), m); F_ = [t_ for i in range(len(q)-1) for j in range(m-1) for t_ in ([idx[i, j], idx[i, j+1], idx[i+1, j]], [idx[i, j+1], idx[i+1, j+1], idx[i+1, j]])]
@@ -198,9 +198,9 @@ def bottle(p, c, r, h, col, cap='brass'): lathe(p, [(r, 0), (r, h*.55), (r*.42, 
 z = -4.35
 while z < .15:
     k = g.integers(5); y = HT+.638
-    if k < 2: jar(room, (X0+.11, y, z), .062, .17, int(g.integers(4)), 7); z += .19
-    elif k < 4: bottle(room, (X0+.11, y, z), .034, .22, ['soy', 'redd', 'green', 'orange'][g.integers(4)]); z += .12
-    else: lathe(room, [(.05, 0), (.062, .10), (.058, .105)], 8, ['red', 'jade', 'cream'][g.integers(3)], (GLAZE, .8), (X0+.11, y, z)); z += .16
+    if k < 2: jar(room, (X0+.11, y, z), .062, .17, int(g.integers(4)), 7); z += .23
+    elif k < 4: bottle(room, (X0+.11, y, z), .034, .22, ['soy', 'redd', 'green', 'orange'][g.integers(4)]); z += .15
+    else: lathe(room, [(.05, 0), (.062, .10), (.058, .105)], 8, ['red', 'jade', 'cream'][g.integers(3)], (GLAZE, .8), (X0+.11, y, z)); z += .19
 
 # ------------------------------------------------------------------ what hangs and sways: ladles and pans, chillies and garlic
 def ladle(p, k, l=.44, M=None):                                  # hangs at 0, 0, 0
@@ -208,8 +208,8 @@ def ladle(p, k, l=.44, M=None):                                  # hangs at 0, 0
     if k % 3 == 2: lathe(p, [(.062, 0), (.066, .01), (0, .012)], 9, 'brass', (METAL, .9), (0, -l, .0), M=tiltx(1.3)); lathe(p, [(.062, 0), (0, -.012)], 9, 'brass', (METAL, .7), (0, -l, .0), M=tiltx(1.3), flip=True)
     else: r = .052; c = 'copper' if k % 3 else 'steel'; lathe(p, [(0, -.045), (r*.7, -.034), (r, 0)], 9, c, (METAL, .9), (0, -l, .03), M=tiltx(1.1)); lathe(p, [(r, 0), (r*.7, -.028), (0, -.038)], 9, c, (METAL, .7), (0, -l, .03), M=tiltx(1.1), tint=.8, flip=False)
 def pan(p, r, c, l=.24): tube(p, [(0, .02, 0), (0, -.05, .0), (0, -l, .012)], [.012, .014, .011], 5, 'iron' if c == 'iron' else 'brass', (METAL, .7), tint=1.3); M = tiltx(np.pi/2-.06); lathe(p, [(0, 0), (r*.82, .0), (r, .062)], 11, c, (METAL, .9), (0, -l-r+.01, -.02), plan=2*r if c == 'wok' else None, M=M, flip=False); lathe(p, [(r, .062), (r*.80, .014), (0, .010)], 11, 'wok' if c != 'steel' else 'steel', (METAL, .5), (0, -l-r+.01, -.02), plan=2*r, M=M)
-for i in range(8): # on the wall behind the fire
-    z = -4.1+i*.58
+for i in range(7): # on the wall behind the fire
+    z = -4.1+i*.66
     with at(X0+.05, HT+.56, z, np.pi/2):
         with moves(0, 0, 0, .05): ladle(move, i, .30+.05*(i % 3))
 RK = (-19.55, 2.98, -1.5)                                        # the rack over the table: an oval of iron on four chains
@@ -247,9 +247,9 @@ for x, z, r, n, s in ((-22.75, -4.76, .27, 5, 1), (-22.10, -4.72, .27, 3, 2), (-
     g = np.random.default_rng(s); y = TOP+.195
     for i in range(n): o = g.normal(0, .008, 2); basket(room, (x+o[0], y, z+o[1]), r, .118, 14, i % 2, .92+.2*g.random()); y += .118
     lid(room, (x, y, z), r); STEAM.append([x, round(y, 3), z])
-for i in range(4): # small baskets with dumplings to take along
-    x = -23.45+.0*i; y = TOP+i*.075; basket(room, (x, y, -4.74), .15, .075, 11, i % 2)
-    if i == 3: [plump(room, (x+.07*np.cos(a), y+.066, -4.74+.07*np.sin(a)), (.036, .026, .036), 'dough', (SATIN, .5), nx=6, ny=3) for a in np.arange(5)*1.257]
+for i in range(3): # small baskets with dumplings to take along
+    x = -23.45+.0*i; y = TOP+i*.09; basket(room, (x, y, -4.74), .15, .09, 9, i % 2)
+    if i == 2: [plump(room, (x+.07*np.cos(a), y+.08, -4.74+.07*np.sin(a)), (.036, .026, .036), 'dough', (SATIN, .5), nx=6, ny=3) for a in np.arange(5)*1.257]
 def shelf(p, x0, x1, y, z, d=.13, br=True):
     rbox(p, ((x0+x1)/2, y-.018, z+d), ((x1-x0)/2, .018, d), .008, 'maple', (SATIN, .35), 'z')
     if br: [p.add([(x-.015, y-.036, z), (x+.015, y-.036, z), (x+.015, y-.20, z), (x-.015, y-.20, z), (x-.015, y-.036, z+d*1.7), (x+.015, y-.036, z+d*1.7)], [(0, -.6, .8)]*6, uvs('beam', [.3, .6, .6, .3, .3, .6], [0, 0, .4, .4, .4, .4]), [[2, 3, 4], [2, 4, 5], [0, 4, 3], [1, 2, 5]], (SATIN, .3)) for x in (x0+.12, x1-.12)]
@@ -269,7 +269,7 @@ def roof(p, x0, x1, z0, z1, y, up=.16, h=.24):                   # a small swept
     n = 9; xs = np.linspace(0, 1, n); c = np.abs(xs*2-1)**3; X = x0-.12+xs*(x1-x0+.24); V, U, N_ = [], [], []
     for t in np.linspace(0, 1, 4): y_ = y+h*(1-t)**1.0*(1-.45*t)+c*up*t**1.5; V += list(np.c_[X*(1-.0*t), y_+.0, np.full(n, z0+(z1+.10-z0)*t)]); N_ += [(0, .8, .7)]*n; U += list(uvs('dgreen', xs*0+.5, xs*0+.5))
     i = np.arange(4*n).reshape(4, n); F_ = [q for a in range(3) for b in range(n-1) for q in ([i[a, b], i[a+1, b], i[a+1, b+1]], [i[a, b], i[a+1, b+1], i[a, b+1]])]; p.add(V, N_, U, F_, (GLAZE, .8), (1.1, 1.35, 1.15)); e = np.array(V[3*n:]); m = e-A3(0, .055, 0.004); p.add(np.r_[e, m], [(0, 0, 1)]*2*n, uvs('gold', [.5]*2*n, [.5]*2*n), [q for b in range(n-1) for q in ([b, n+b, n+b+1], [b, n+b+1, b+1])], (METAL, .8)); b_ = m*[1, 1, 0]+[0, .02, z0]; p.add(np.r_[m, b_], [(0, -1, .2)]*2*n, uvs('redd', [.5]*2*n, [.5]*2*n), [q for b in range(n-1) for q in ([b, n+b, n+b+1], [b, n+b+1, b+1])], (SATIN, .4))
-    for j in range(1, 12): x = x0-.12+j/12*(x1-x0+.24); q = abs(j/6-1)**3; tube(p, [(x, y+h+.012, z0+.02), (x, y+h*.60*.85+q*up*.35+.018, z0+(z1+.1-z0)*.5), (x, y+q*up+.014, z1+.115)], .021, 4, 'dgreen', (GLAZE, .8), tint=(1.25, 1.6, 1.3))
+    for j in range(1, 10): x = x0-.12+j/10*(x1-x0+.24); q = abs(j/5-1)**3; tube(p, [(x, y+h+.012, z0+.02), (x, y+h*.60*.85+q*up*.35+.018, z0+(z1+.1-z0)*.5), (x, y+q*up+.014, z1+.115)], .021, 4, 'dgreen', (GLAZE, .8), tint=(1.25, 1.6, 1.3))
 roof(room, DX0, DX1, Z0+.02, DZ+.03, DY)
 def duck(p, c, yaw, s=1.):
     with at(*c, 0, turn(yaw)*s):
@@ -290,8 +290,8 @@ g = np.random.default_rng(12)
 for i in range(6): x = QX0+.24+i*.375; jar(room, (x, YS[2], Z0+.16), .115 if i % 2 == 0 else .09, .31 if i % 2 == 0 else .24, [0, 2, 1, 3, 0, 2][i], 8)
 def tin(p, c, r, h, k, seg=9): lathe(p, [(r, 0), (r, h)], seg, part('tins', k/5, 0, (k+1)/5, 1), (SATIN, .9), c, start=np.pi); lathe(p, [(r*1.04, h-.005), (r*1.0, h+.022), (0, h+.028)], seg, 'gold', (METAL, .8), c)
 for i in range(10): x = QX0+.17+i*.223; tin(room, (x, YS[1], Z0+.16), .075, .19 if i % 3 else .23, int([0, 1, 2, 3, 4, 0, 3, 1, 4, 2][i]))
-for i in range(12): x = QX0+.14+i*.187; c = ['redd', 'orange', 'gold', 'green', 'soy', 'cream', 'red', 'mush', 'scal', 'carrot', 'copperd', 'dgreen'][i]; lathe(room, [(.05, 0), (.047, .125)], 6, c, (GLAZE, .9), (x, YS[0], Z0+.15), tint=[1.2]*3); lathe(room, [(.05, .12), (.04, .155), (0, .16)], 6, 'maple', (SATIN, .3), (x, YS[0], Z0+.15))
-bowls(room, (-17.45, TOP, -4.75), .12, 4, 1); bowls(room, (-17.12, TOP, -4.68), .10, 3, 0); jar(room, (-16.62, TOP, -4.78), .15, .34, 3, 12); jar(room, (-15.72, TOP, -4.78), .16, .36, 1, 12)
+for i in range(10): x = QX0+.17+i*.223; c = ['redd', 'orange', 'gold', 'green', 'soy', 'cream', 'red', 'mush', 'scal', 'carrot', 'copperd', 'dgreen'][i]; lathe(room, [(.05, 0), (.047, .125)], 6, c, (GLAZE, .9), (x, YS[0], Z0+.15), tint=[1.2]*3); lathe(room, [(.05, .12), (.04, .155), (0, .16)], 6, 'maple', (SATIN, .3), (x, YS[0], Z0+.15))
+bowls(room, (-17.42, TOP, -4.75), .13, 4, 1, 9); jar(room, (-16.62, TOP, -4.78), .15, .34, 3, 12); jar(room, (-15.72, TOP, -4.78), .16, .36, 1, 12)
 with at(-16.18, TOP, -4.76): # scales
     lathe(room, [(.10, 0), (.085, .03), (.03, .05), (.02, .28), (.035, .30), (0, .32)], 10, 'brass', (METAL, 1)); tube(room, [(-.17, .27, 0), (0, .29, 0), (.17, .31, 0)], .008, 4, 'brass', (METAL, 1))
     for q, y in ((-.17, .10), (.17, .14)): lathe(room, [(0, y), (.05, y+.008), (.078, y+.03)], 9, 'brass', (METAL, 1), (q, 0, 0)); lathe(room, [(.078, y+.03), (.045, y+.014), (0, y+.010)], 9, 'brassd', (METAL, .8), (q, 0, 0)); [tube(room, [(q+.06*np.cos(a), y+.03, .06*np.sin(a)), (q, y+.17, 0)], .003, 3, 'brass', (METAL, 1)) for a in (0, 2.1, 4.2)]
@@ -313,10 +313,10 @@ with at(-21.0, TOP, 1.56): # the sink
     for i, a in enumerate((.3, 2, 4)): plump(room, (.12*np.cos(a), .035, .09*np.sin(a)), (.075, .04, .05), 'scal' if i else 'red', (GLAZE, .7), turn(a), nx=7, ny=4)
 with at(-19.6, TOP, 1.52): # the chopping block
     lathe(room, [(.235, 0), (.245, .02), (.245, .055), (.235, .07)], 16, 'beam', (SATIN, .3), s=(0, 3), tint=[1.7]*3, v=[0, .2, .3, .4]); lathe(room, [(.235, .07), (.0, .072)], 16, 'maple', (SATIN, .3), plan=.52); rbox(room, (.05, .085, .03), (.10, .004, .045), .002, 'steel', (METAL, 1)); tube(room, [(.15, .087, .03), (.27, .092, .035)], [.012, .015], 5, 'woodd', (SATIN, .5))
-    for i in range(9): lathe(room, [(.017, 0), (.017, .012), (0, .013)], 6, 'carrot' if i < 5 else 'scal', (GLAZE, .5), (-.14+.032*(i % 5), .072, -.10+.05*(i//5)))
+    for i in range(7): lathe(room, [(.018, 0), (.017, .012), (0, .013)], 5, 'carrot' if i < 5 else 'scal', (GLAZE, .5), (-.14+.032*(i % 5), .072, -.10+.05*(i//5)))
     [tube(room, [(-.62+i*.035, .02+.012*(i % 2), .12), (-.60+i*.035, .025, -.05), (-.61+i*.04, .025, -.2)], [.016, .011, .008], 5, 'scal' if i % 2 else 'green', (GLAZE, .4), tint=1.2) for i in range(6)]
 with at(-18.55, TOP, 1.60): # bok choy, tomatoes, carrots in a flat basket
-    lathe(room, [(.19, 0), (.25, .07), (.26, .075), (.245, .07), (.18, .02), (0, .02)], 14, 'basket', (SATIN, .2), v=[0, .5, .95, .8, .5, .4])
+    lathe(room, [(.19, 0), (.26, .075), (.18, .02), (0, .02)], 11, 'basket', (SATIN, .2), v=[0, .9, .5, .4])
     for i in range(4): a = i*1.5; plump(room, (.10*np.cos(a), .08, .10*np.sin(a)), (.05, .05, .05), 'red' if i % 2 else 'orange', (GLAZE, .9), nx=7, ny=4)
     for i in range(3): tube(room, [(-.16+.09*i, .11, .14), (-.13+.09*i, .125, .0), (-.10+.09*i, .11, -.13)], [.024, .019, .004], 6, 'carrot', (GLAZE, .4))
 shelf(room, -18.75, -16.75, F+1.92, Z1-.28, .13, False)
@@ -365,13 +365,13 @@ for x, o in ((X1-.02, 'X'), (X1+.10, 'x')):
     [rbox(room, (x, (hy0+hy1)/2, z), (.04, (hy1-hy0)/2+.1, .06), .014, 'redd', (SATIN, .7), o, edge=1.5) for z in (hz0-.03, hz1+.03)]; rbox(room, (x, hy1+.05, mz), (.05, .075, hw_+.12), .016, 'redd', (SATIN, .7), o, edge=1.5)
 quad(room, (X1, hy0, hz0), (.12, 0, 0), (0, hy1-hy0, 0), 'white'); quad(room, (X1+.12, hy0, hz1), (-.12, 0, 0), (0, hy1-hy0, 0), 'white'); quad(room, (X1, hy1, hz0), (.12, 0, 0), (0, 0, hz1-hz0), 'white')
 for z in (hz0+.28, mz, hz1-.28): tube(room, [(X1-.10, hy1+.12, z), (X1-.14, hy1-.02, z), (X1-.16, hy1-.14, z)], .008, 4, 'copper', (METAL, .9)); lathe(room, [(.105, -.10), (.085, -.05), (.03, -.0), (0, .005)], 11, 'copper', (METAL, 1), (X1-.16, hy1-.12, z)); lathe(room, [(0, -.085), (.088, -.088), (.105, -.10)], 9, 'glow', (GIVE, 1), (X1-.16, hy1-.12, z))
-for i in range(5): lathe(room, [(.10, 0), (.137, .015), (.09, .012)], 10, 'porc', (GLAZE, 1), (X1-.13, hy0+i*.013, hz0+.24))
+for i in range(3): lathe(room, [(.10, 0), (.137, .015), (.09, .012)], 10, 'porc', (GLAZE, 1), (X1-.13, hy0+i*.013, hz0+.24))
 def dish(p, c, tex, s=1.): lathe(p, [(.075*s, 0), (.135*s, .018), (.138*s, .024), (.10*s, .014), (0, .012)], 14, part('jars', .5, .03, .75, .10) if s < 0 else 'porc', (GLAZE, 1), c); heap(p, A3(*c)+(0, .012, 0), .098*s, .042, tex, 5, 11, 2, .2)
 dish(room, (X1-.14, hy0, mz-.02), 'stir'); lathe(room, [(.055, 0), (.06, .01), (.05, .035), (.02, .055), (.008, .06), (.010, .075), (0, .08)], 11, 'brass', (METAL, 1), (X1-.16, hy0, hz1-.18))
 z_, y_, r_ = MOON
 for x, sg in ((X1, -1), (X1+.12, 1)): lathe(room, [(r_+.30, 0), (r_+.28, .05), (r_+.18, .055), (r_+.13, .08), (r_, .06), (r_-.005, -.01)], 24, 'redd', (SATIN, .8), (x, y_, z_), M=tiltz(np.pi/2 if sg < 0 else -np.pi/2), tint=(1.25, 1.2, 1.2))
 lathe(room, [(r_, -.13), (r_, .01)], 24, 'white', (MATT, 0), (X1, y_, z_), M=tiltz(np.pi/2), flip=True)
-t = np.linspace(0, TAU, 25); tube(room, np.c_[np.full(25, X1-.055), y_+(r_+.105)*np.sin(t), z_+(r_+.105)*np.cos(t)], .016, 4, 'gold', (METAL, .9))
+t = np.linspace(0, TAU, 25); tube(room, np.c_[np.full(25, X1-.055), y_+(r_+.105)*np.sin(t), z_+(r_+.105)*np.cos(t)], .013, 3, 'gold', (METAL, .9))
 lathe(glass, [(r_, 0), (0, .001)], 24, 'white', (GLAZE, 1), (X1+.06, y_, z_), M=tiltz(np.pi/2)); lathe(glass, [(r_, 0), (0, .001)], 24, 'white', (GLAZE, 1), (X1+.062, y_, z_), M=tiltz(-np.pi/2))
 dz0, dz1, dh = DOOR[1], DOOR[3], F+DOOR[4]; dm = (dz0+dz1)/2 # the swing door: two leaves that give way, over it a short curtain
 for x, o in ((X1-.02, 'X'), (X1+.12, 'x')): [rbox(room, (x, (F+dh)/2, z), (.05, (dh-F)/2, .05), .014, 'beam', (SATIN, .5), o+'yY', edge=1.5) for z in (dz0-.03, dz1+.03)]; rbox(room, (x, dh+.06, dm), (.06, .08, (dz1-dz0)/2+.12), .016, 'beam', (SATIN, .5), o, edge=1.5)
@@ -380,7 +380,7 @@ for q, z in ((0, dz0+.02), (1, dz1-.02)):
     with at(X1+.05, F, z):
         with moves(0, 0, 0, -3-q):
             rbox(move, (0, 1.02, s*w/2), (.024, .84, w/2), .012, 'door', (SATIN, .8), '', {k: 'redd' for k in 'yYzZ'}, edge=1.5); c = (0, 1.42, s*w/2)
-            for d in (-1, 1): lathe(move, [(.165, 0), (.16, .016), (.125, .018), (.12, .002)], 16, 'brass', (METAL, 1), (d*.024, *c[1:]), M=tiltz(-d*np.pi/2)); disc(move, .125, 'wall', (GIVE, .35), (d*.027, *c[1:]), tiltz(-d*np.pi/2), 14)
+            for d in (-1, 1): lathe(move, [(.165, 0), (.15, .02), (.12, .004)], 12, 'brass', (METAL, 1), (d*.024, *c[1:]), M=tiltz(-d*np.pi/2)); disc(move, .125, 'wall', (GIVE, .35), (d*.027, *c[1:]), tiltz(-d*np.pi/2), 12)
             for d in (-1, 1): tube(move, [(d*.03, .86, s*(w-.09)), (d*.06, .90, s*(w-.09)), (d*.06, 1.10, s*(w-.09)), (d*.03, 1.14, s*(w-.09))], .012, 5, 'brass', (METAL, 1))
 tube(room, [(X1+.05, dh-.03, dz0), (X1+.05, dh-.03, dz1)], .013, 5, 'brass', (METAL, .9))
 for i in range(4):
@@ -420,10 +420,10 @@ for x, z in ((-24.62, 6.55), (-23.7, 6.5), (-22.75, 6.55)): # beans on sticks
     [tube(herbs, [(x+.26*np.cos(a), 0, z+.26*np.sin(a)), (x, 1.75, z)], .014, 4, 'maple', tint=.8) for a in (0, 2.1, 4.2)]; [card(herbs, (x+(.2-.04*j)*np.cos(j*2.2), .12+j*.27, z+(.2-.04*j)*np.sin(j*2.2)), .44, .44, (3 if j % 2 else 0, 1 if j % 2 == 1 else 1), j*1.1) for j in range(5)]
 for i in range(13): x = -25.35; z = 2.65+i*.36; tube(herbs, [(x, 0, z), (x, 1.15+.06*(i % 3), z)], .026, 5, 'maple', (SATIN, .3), tint=(.85, 1.0, .6))
 [tube(herbs, [(-25.32, y, 2.55), (-25.32, y, 7.05)], .02, 4, 'maple', (SATIN, .3), tint=(.75, .9, .5)) for y in (.42, .92)]
-lathe(herbs, [(.24, 0), (.36, .10), (.42, .34), (.37, .50), (.40, .53), (.40, .57), (.35, .57), (.34, .50), (0, .50)], 16, 'blued', (GLAZE, .8), (-19.55, 0, 2.42), tint=[1.5]*3); lathe(herbs, [(.335, .515), (0, .516)], 14, 'water', (GLAZE, 1), (-19.55, 0, 2.42), tint=.6)
+lathe(herbs, [(.24, 0), (.36, .10), (.42, .34), (.38, .50), (.41, .56), (.35, .57), (.34, .50)], 13, 'blued', (GLAZE, .8), (-19.55, 0, 2.42), tint=[1.5]*3); lathe(herbs, [(.335, .515), (0, .516)], 14, 'water', (GLAZE, 1), (-19.55, 0, 2.42), tint=.6)
 for a in (.4, 2.2, 3.9): lathe(herbs, [(.10, .522), (0, .524)], 8, 'green', (LEAF, .5), (-19.55+.17*np.cos(a), 0, 2.42+.17*np.sin(a)))
 with at(-22.25, 0, 2.5, .6): # the watering can
-    lathe(herbs, [(.13, 0), (.14, .02), (.125, .22), (.11, .24), (0, .235)], 11, 'copper', (METAL, .7)); tube(herbs, [(.11, .06, 0), (.22, .18, 0), (.30, .28, 0), (.34, .30, 0)], [.025, .018, .016, .034], 6, 'copper', (METAL, .7)); tube(herbs, [(-.12, .06, 0), (-.21, .14, 0), (-.18, .28, 0), (-.05, .33, 0), (.06, .24, 0)], .011, 5, 'brass', (METAL, .7))
+    lathe(herbs, [(.13, 0), (.125, .22), (.11, .24), (0, .235)], 10, 'copper', (METAL, .7)); tube(herbs, [(.11, .06, 0), (.22, .18, 0), (.30, .28, 0), (.34, .30, 0)], [.025, .018, .016, .034], 6, 'copper', (METAL, .7)); tube(herbs, [(-.12, .06, 0), (-.21, .14, 0), (-.18, .28, 0), (-.05, .33, 0), (.06, .24, 0)], .011, 5, 'brass', (METAL, .7))
 with at(bx0+.02, F, Z1+.17, 0, turn(-3.03)): rbox(herbs, (.85, BACK[4]/2, .0), (.85, BACK[4]/2-.02, .03), .012, 'plank', (SATIN, .4), 'y', edge=1.4, tint=(1.6, .75, .65)); [rbox(herbs, (.85, y, d*.036), (.80, .045, .012), .006, 'iron', (METAL, .5), 'zZ'[0 if d > 0 else 1]) for y in (.45, 2.2) for d in (-1, 1)]; tube(herbs, [(1.55, 1.15, .035), (1.55, 1.13, .08), (1.55, 1.0, .08), (1.55, .98, .035)], .012, 5, 'brass', (METAL, .9))
 
 # ------------------------------------------------------------------ small parts in their own middle: what flies out of the wok, and the dumpling you fold
@@ -454,7 +454,7 @@ import bpy
 from scipy.ndimage import gaussian_filter, zoom
 D = {k: q.done() for k, q in piles.items()}; SHAPES = ['room', 'move', 'herbs', 'glass']; NAIVE = T.paint(); small = np.stack([gaussian_filter(NAIVE[..., i], 7) for i in range(3)], -1)
 if 'count' in sys.argv: # how many triangles each line makes, the most first
-    print({k: len(d['F']) for k, d in D.items()}, 'together', sum(len(D[k]['F']) for k in SHAPES)); src = open(__file__).read().split('\n'); [print(v, *k, src[k[1]-1].strip()[:90]) for k, v in sorted(Pile.count.items(), key=lambda q: -q[1])[:30]]; sys.exit()
+    print({k: len(d['F']) for k, d in D.items()}, 'together', sum(len(D[k]['F']) for k in SHAPES)); src = open(__file__).read().split('\n'); [print(v, *k, src[k[1]-1].strip()[:90]) for k, v in sorted(Pile.count.items(), key=lambda q: -q[1])[:80]]; sys.exit()
 albedo = lambda U: small[np.clip((U[:, 1]*T.H).astype(int), 0, T.H-1), np.clip((U[:, 0]*T.W).astype(int), 0, T.W-1)]**2.2*.85
 bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = 24 if QUICK else 160; cy.max_bounces = 5; cy.diffuse_bounces = 4; cy.glossy_bounces = 0; cy.transmission_bounces = 0; cy.sample_clamp_indirect = 4; cy.use_denoising = False; sc.render.threads_mode = 'FIXED'; sc.render.threads = 3
 up_ = lambda V: np.c_[V[:, 0], -V[:, 2], V[:, 1]]                 # y up -> z up

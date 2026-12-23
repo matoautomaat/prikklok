@@ -16,9 +16,10 @@ def paint_mat(img):
     m = bpy.data.materials.new('m'); m.use_nodes = True; n = m.node_tree; b = n.nodes.get('Principled BSDF') or n.nodes.new('ShaderNodeBsdfPrincipled'); a = n.nodes.new('ShaderNodeVertexColor'); a.layer_name = 'c'; n.links.new(a.outputs['Color'], b.inputs['Base Color']); b.inputs['Roughness'].default_value = 1.; b.inputs['Specular IOR Level'].default_value = 0.
     if img: t = n.nodes.new('ShaderNodeTexImage'); t.image = img; n.nodes.active = t; t.select = True
     return m
-def bake(o, img, spp):
-    s = bpy.context.scene; s.cycles.samples = spp; [q.select_set(False) for q in bpy.context.scene.objects]; o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, margin=3, margin_type='EXTEND', use_clear=True); a = np.empty(img.size[0]*img.size[1]*4, 'f4'); img.pixels.foreach_get(a); return a.reshape(img.size[1], img.size[0], 4)[::-1, :, :3].copy()
+def bake(o, img, spp, what=('DIRECT', 'INDIRECT')):
+    s = bpy.context.scene; s.cycles.samples = spp; [q.select_set(False) for q in bpy.context.scene.objects]; o.select_set(True); bpy.context.view_layer.objects.active = o; bpy.ops.object.bake(type='DIFFUSE', pass_filter=set(what), margin=3, margin_type='EXTEND', use_clear=True); a = np.empty(img.size[0]*img.size[1]*4, 'f4'); img.pixels.foreach_get(a); return a.reshape(img.size[1], img.size[0], 4)[::-1, :, :3].copy()
 def write(seats, LAMPS, FADE, BIG):
+    global REDO; REDO = 'light' in sys.argv    # light: the shapes did not move, take the light that was followed the last time
     bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.max_bounces = 6; S.cycles.diffuse_bounces = 5; S.cycles.use_denoising = False; S.cycles.sample_clamp_indirect = 4.; S.render.threads_mode = 'FIXED'; S.render.threads = 4; S.render.bake.use_selected_to_active = False
     A = T.paint(); B_ = np.clip(A[..., :3], 0, 1); small = B_.reshape(T.N//8, 8, T.N//8, 8, 3).mean((1, 3)); lin = lambda c: np.where(c <= .04045, c/12.92, ((np.maximum(c, 0)+.055)/1.055)**2.4); small = lin(small)
     size, at, turned, dens = place(); LM = np.array(size); say('light sheet', size, len(rects), 'pieces'); sh = {k: shell_done(k, at, turned, dens, LM) for k in shells}; parts = {k: v.done() for k, v in piles.items() if v.V}
@@ -37,6 +38,7 @@ def write(seats, LAMPS, FADE, BIG):
         q = parts['u_'+name]; ok = q['A'][q['F']].max(1) < .5; put(q['V']*s@turn(yaw).T+A3(x, y, z), q['F'][ok], pcol(q)[ok])
     for x, z, yaw, arm in seats: q = parts['armchair' if arm else 'chair']; put(q['V']@turn(yaw).T+A3(x, F, z), q['F'], pcol(q))
     world = mesh('world', np.concatenate(Vs), np.concatenate(Fs), col=np.clip(np.concatenate(Cs), .01, .86)); world.data.materials.append(paint_mat(None)); say('world', len(np.concatenate(Fs)), 'triangles')
+    if REDO: out = dict(np.load(os.environ.get('ROOMS_RAW', '/tmp/rooms_raw.npz'))); keys = [k for k in parts if k.startswith('room_')]; np_ = sum(len(parts[k]['V']) for k in keys); return finish(out, A, sh, parts, keys, np_, len(out['PV']), int(np.ceil(np.sqrt(len(out['PV'])))), size, mean, seats, FADE, BIG)
     # the light sheet
     img = bpy.data.images.new('l', int(LM[0]), int(LM[1]), float_buffer=True, alpha=False); Vq, Fq, Uq, k0 = [], [], [], 0
     for q in sh.values(): Vq.append(q['V']+q['N']*.0015); Fq.append(q['F']+k0); Uq.append(np.c_[q['U'][:, 0], 1-q['U'][:, 1]]); k0 += len(q['V'])
@@ -66,28 +68,40 @@ def write(seats, LAMPS, FADE, BIG):
     sun = light('SUN', (0, 10, 0), 15.0, (1.0, .86, .62), angle=.014); sd = A3(.70, .50, .51); sd /= np.linalg.norm(sd); sun.rotation_euler = Vector((-sd[0], sd[2], -sd[1])).to_track_quat('-Z', 'Y').to_euler(); day.append(sun)
     fire = [light('AREA', (-15.35, 1.9, -3.25), 26, (1.0, .52, .20), shape='DISK', size=1.3), light('AREA', (-15.35, 1.65, -1.3), 14, (1.0, .72, .42), shape='RECTANGLE', size=1.3, size_y=.9)]
     for q in fire: q.rotation_euler = Vector((1, 0, 0)).to_track_quat('-Z', 'Y').to_euler()
-    out['day'] = bake(shell, img, spp[0]); say('day on the walls'); out['pday'] = bake(probe, pimg, spp[0]*2); say('day on the points')
+    # apart: the sun (sharp), the sky (soft), what bounces (very soft), so each can be freed of its grain in its own way
+    n1, n2 = (16, 24) if QUICK else (64, 160); D1, I1 = ('DIRECT',), ('INDIRECT',)
+    out['bounce'] = bake(shell, img, n2, I1); out['pbounce'] = bake(probe, pimg, n2, I1); say('day bounce'); sun.data.energy = 0.; out['sky'] = bake(shell, img, n1, D1); out['psky'] = bake(probe, pimg, n1*2, D1); say('sky'); bg.inputs[1].default_value = 0.; sun.data.energy = 15.; [setattr(q.data, 'energy', 0.) for q in fire]; out['sun'] = bake(shell, img, 24, D1); out['psun'] = bake(probe, pimg, 48, D1); say('sun'); fire[0].data.energy, fire[1].data.energy = 26, 14
     for q in day: bpy.data.objects.remove(q)
     bg.inputs[1].default_value = .0
     for x, y, z, pw, k in LAMPS:
-        warm = (1.0, .70, .38)
-        if k == 's': q = light('SPOT', (x, y, z), 70*pw, (1.0, .78, .50), spot_size=1.75, spot_blend=.75, shadow_soft_size=.05)
+        warm = (1.0, .76, .50)
+        if k == 's': q = light('SPOT', (x, y, z), 70*pw, (1.0, .84, .64), spot_size=1.75, spot_blend=.75, shadow_soft_size=.05)
         elif k == 'h': light('POINT', (x, y, z), 20*pw, warm, shadow_soft_size=.06)
         elif k == 'r': light('POINT', (x, y, z), 26*pw, (1.0, .30, .22), shadow_soft_size=.15)
         else: light('POINT', (x, y, z), 26*pw, warm, shadow_soft_size=.07)
     for x0_, z0_, x1_, z1_ in (P['ROOMS']['front']['box'], P['ROOMS']['south']['box']): # the hidden light behind the edge of the ceiling
-        for cx_, cz, sx_, sz in (((x0_+x1_)/2, z0_+.58, x1_-x0_-1.4, .04), ((x0_+x1_)/2, z1_-.58, x1_-x0_-1.4, .04), (x0_+.58, (z0_+z1_)/2, .04, z1_-z0_-1.4), (x1_-.58, (z0_+z1_)/2, .04, z1_-z0_-1.4)): q = light('AREA', (cx_, C-.06, cz), 3.4*max(sx_, sz), (1.0, .74, .42), shape='RECTANGLE', size=sx_, size_y=sz); q.rotation_euler = (np.pi, 0, 0)
-    out['lamp'] = bake(shell, img, spp[1]); say('lamps on the walls'); out['plamp'] = bake(probe, pimg, spp[1]*2); say('lamps on the points')
+        for cx_, cz, sx_, sz in (((x0_+x1_)/2, z0_+.58, x1_-x0_-1.4, .04), ((x0_+x1_)/2, z1_-.58, x1_-x0_-1.4, .04), (x0_+.58, (z0_+z1_)/2, .04, z1_-z0_-1.4), (x1_-.58, (z0_+z1_)/2, .04, z1_-z0_-1.4)): q = light('AREA', (cx_, C-.06, cz), 2.2*max(sx_, sz), (1.0, .82, .60), shape='RECTANGLE', size=sx_, size_y=sz); q.rotation_euler = (np.pi, 0, 0)
+    out['lamp'] = bake(shell, img, n1, D1); out['plamp'] = bake(probe, pimg, n1*2, D1); say('lamps'); out['glow'] = bake(shell, img, n2, I1); out['pglow'] = bake(probe, pimg, n2, I1); say('lamp bounce')
+    out['at'] = np.array([(a[0], a[1], *((h, w) if tu else (w, h))) for a, tu, (w, h) in zip(at, turned, [(int(np.ceil(r[0]*d)), int(np.ceil(r[1]*d))) for r, d in zip(rects, dens)])]); out['PV'], out['PN'] = PV, PN
     np.savez(os.environ.get('ROOMS_RAW', '/tmp/rooms_raw.npz'), **out); print({k: np.percentile(v.mean(-1)[v.sum(-1) > 0], [5, 25, 50, 75, 95, 99]).round(3).tolist() for k, v in out.items()})
     finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG)
+def soft(a, at, s): # the grain of the light goes away, every piece on its own so nothing leaks from its neighbour on the sheet
+    out = a.copy()
+    for x, y, w, h in at.astype(int): c = a[max(y-2, 0):y+h+2, max(x-2, 0):x+w+2]; m = (c.sum(-1) > 0).astype(float); g = nd.gaussian_filter(m, s, mode='constant')+1e-6; b = np.stack([nd.gaussian_filter(c[..., k]*m, s, mode='constant')/g for k in range(3)], -1); out[max(y-2, 0):y+h+2, max(x-2, 0):x+w+2] = b
+    return out
+def friends(v, V, N, r, groups): # the same for points: the average of the points round it that look the same way
+    from scipy.spatial import cKDTree
+    out = v.copy()
+    for a, b in groups: T_ = cKDTree(V[a:b]); d, i = T_.query(V[a:b], k=min(14, b-a), distance_upper_bound=r); ok = np.isfinite(d); i = np.where(ok, i, 0); w = ok*np.clip((N[a:b][i]*N[a:b][:, None]).sum(-1)-.55, 0, 1)*np.exp(-(np.where(ok, d, 9)/r*1.6)**2); w[:, 0] += 1e-4; out[a:b] = (v[a:b][i]*w[..., None]).sum(1)/w.sum(1)[:, None]
+    return out
 def curve(x, k): return 1-np.exp(-np.maximum(x, 0)*k)              # soft at the top, so a sunny spot keeps its colour
 KD, KL = 1.9, 1.15
 def finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG):
-    tone = lambda a, k: curve(a, k)
-    def calm(a): # the grain of the light goes away, edges of the sun stay
-        b = np.stack([nd.gaussian_filter(a[..., c], 1.0) for c in range(3)], -1); g = np.abs(nd.gaussian_filter(a.mean(-1), 1.0)-nd.gaussian_filter(a.mean(-1), 2.4))[..., None]; e = np.clip(g/(.25*b.mean(-1, keepdims=True)+.02), 0, 1); return a*e*.7+b*(1-e*.7)
-    enc = lambda x: np.clip(x, 0, 1)**(1/2.2); L = np.concatenate([enc(tone(calm(out['day']), KD)), enc(tone(calm(out['lamp']), KL))], 1); im = Image.fromarray((L*255).round().astype('u1')); im.save(f'{DST}/resto_light.webp', 'WEBP', quality=84, method=6)
-    pd, pl = out['pday'].reshape(-1, 3)[:m], out['plamp'].reshape(-1, 3)[:m]; pd, pl = tone(pd, KD).mean(-1), tone(pl, KL).mean(-1); i = 0
+    at = out['at']; enc = lambda x: np.clip(x, 0, 1)**(1/2.2); s = size[0]/1024*(.55 if QUICK else 1)
+    dayw = soft(out['bounce'], at, 3.2*s)+soft(out['sky'], at, 1.7*s)+soft(out['sun'], at, .55); lampw = soft(out['lamp'], at, 1.3*s)+soft(out['glow'], at, 3.2*s); L = np.concatenate([enc(curve(dayw, KD)), enc(curve(lampw, KL))], 1); im = Image.fromarray((L*255).round().astype('u1')); im.save(f'{DST}/resto_light.webp', 'WEBP', quality=86, method=6)
+    g, i = [], 0
+    for k in keys: g.append((i, i+len(parts[k]['V']))); i += len(parts[k]['V'])
+    p = {k: out[k].reshape(-1, 3)[:m] for k in ('pbounce', 'psky', 'psun', 'plamp', 'pglow')}; f = lambda k, r: friends(p[k], out['PV'], out['PN'], r, g); pd, pl = curve(f('pbounce', .5)+f('psky', .3)+f('psun', .06), KD).mean(-1), curve(f('plamp', .16)+f('pglow', .5), KL).mean(-1); i = 0
     for k in keys: q = parts[k]; n = len(q['V']); a, b = pd[i:i+n].copy(), pl[i:i+n].copy(); thin = np.isclose(q['A'], .001); a[thin] = .85; b[thin] = np.maximum(b[thin], .25); q['A'][thin] = 0; q['L'] = np.stack([np.ones(n), a, b], -1); i += n
     sd, sl = pd[np_:].reshape(-1, 6), pl[np_:].reshape(-1, 6)
     for k, q in parts.items():

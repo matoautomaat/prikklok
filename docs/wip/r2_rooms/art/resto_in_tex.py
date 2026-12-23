@@ -44,13 +44,12 @@ def im(a): return Image.fromarray((np.clip(a, 0, 1)*255).astype('u1'))
 def ar(i): return np.asarray(i.convert('RGB'), float)/255
 
 # ------------------------------------------------------------ surfaces
-def marble():                                                    # dark red-brown polished stone with light and dark grains, joints every 0.4 m (the piece is 1.6 m)
-    n = 512; a = noise(n, n, 5, seed=1); b = noise(n, n, 26, octaves=3, seed=2); c = noise(n, n, 60, octaves=2, seed=3); t = .30*a+.45*b+.25*c
-    im_ = ramp(ss(t, .30, .72), '#452419', '#5B2F20', '#6E3B27', '#824B32'); v = ss(b, .60, .72)*ss(c, .45, .7); im_ = im_*(1-v[..., None]*.40)+srgb('#B98A68')*v[..., None]*.40; d = ss(c, .34, .24); im_ *= 1-.45*d[..., None]
+def marble():                                                    # red-brown polished stone: calm, with small light flecks and a few dark grains, wide clouds under it, joints every 0.6 m (the piece is 2.4 m)
+    n = 512; a = ramp(.5+.42*(noise(n, n, 5, seed=41)-.5)*2*.6+.10*(noise(n, n, 64, octaves=2, seed=42)-.5), '#6E3A28', '#7E4733', '#8E553F', '#9C6550'); g = noise(n, n, 90, octaves=2, seed=43); h = noise(n, n, 70, octaves=2, seed=44); c = noise(n, n, 34, octaves=3, seed=45)
+    a = a*(1-ss(g, .66, .80)[..., None]*.30)+srgb('#D3A48A')*ss(h, .66, .82)[..., None]*.34+srgb('#B98468')*ss(c, .60, .80)[..., None]*.16; y, x = np.mgrid[0:n, 0:n]; t = n//4
     for i in range(4):
-        for j in range(4): im_[j*128:(j+1)*128, i*128:(i+1)*128] *= 1+rng.uniform(-.09, .09)
-    for k in range(0, n, 128): im_[k:k+1] *= .55; im_[:, k:k+1] *= .55
-    return im_
+        for k in range(4): a[i*t:(i+1)*t, k*t:(k+1)*t] *= 1+.045*np.sin(i*5.1+k*3.7)
+    d = np.minimum(np.minimum(x % t, t-1-x % t), np.minimum(y % t, t-1-y % t)); a *= (1-.34*np.exp(-(d/1.1)**2)-.06*np.exp(-(d/9)**2))[..., None]; return a
 def stone(w=992, h=512):                                         # split stone in thin rows: sand, grey, rust, cream; every stone with a light top edge and a dark line under it
     out = np.zeros((h, w, 3)); y = 0; cols = ['#DDD3BF', '#CFC8B8', '#E6DFD0', '#CDBFA3', '#BDB8AC', '#D9C9AC', '#EAE5DA', '#C6C2B8', '#D6BF9C', '#B4B1A9', '#E2DACA', '#D3CCBD']; rough = noise(w, h, 40, 60, octaves=3, seed=7); long = noise(w, h, 9, 80, octaves=3, seed=8); lift = np.zeros((h, w))
     while y < h:
@@ -79,7 +78,7 @@ def woodwall(w=544, h=512):                                      # the wooden wa
 def plaster(n=256):                                              # white wall: broad strokes, warm and cool
     return brushed(n, n, ('#EFE8DC', '#E9E1D3', '#F4EEE4', '#E6E0DA', '#F1E7D6'), 520, (30, 90), (9, 26), 20, 31, 44, .8, .3)
 LEATHER = ('#D9CCB4', '#E3D8C3', '#CFC0A6', '#EAE1CF', '#D3C6AE')
-def leather(w, h, seed, ang=90): return brushed(w, h, LEATHER, w*h//90, (20, 70), (5, 16), ang, seed, 42, .5, .4)
+def leather(w, h, seed, ang=90): a = brushed(w, h, LEATHER, w*h//90, (20, 70), (8, 22), ang, seed, 30, .5, .4); return a*.55+srgb('#E0D5C0')*.45*(.98+.04*noise(w, h, 40, octaves=2, seed=seed))[..., None]
 def seam(a, pts, S=1):                                           # a stitched seam: dark groove, light lip
     h, w = a.shape[:2]; q = Image.new('L', (w*2, h*2), 0); d = ImageDraw.Draw(q); d.line([(x*2, y*2) for x, y in pts], fill=255, width=3, joint='curve'); m = np.asarray(q.filter(ImageFilter.GaussianBlur(1.2)).resize((w, h), Image.LANCZOS), float)/255; a *= (1-.42*m)[..., None]; l = np.roll(m, 2, 0)*.5+np.roll(m, 2, 1)*.5; a += (.10*l)[..., None]; return a
 def folds(a, n, seed, box_, l=(14, 40), k=.14):                  # soft creases: a dark and a light line that run together and fade out
@@ -88,7 +87,7 @@ def folds(a, n, seed, box_, l=(14, 40), k=.14):                  # soft creases:
     f = lambda q: np.asarray(q.filter(ImageFilter.GaussianBlur(3)).resize((w, h), Image.LANCZOS), float)[..., None]/255; return a*(1-k*f(D))*(1+k*.75*f(L_))
 def back(w=176, h=256):                                          # inside of the back: a seam round it, creases where you lean
     a = folds(leather(w, h, 201), 12, 202, (30, 120, w-30, 230)); y = np.arange(h)[:, None]; a = seam(a, [(9, h), (9, 9), (w-9, 9), (w-9, h)]); a *= (1.07-.20*(y/h)**2.2)[..., None]; return a
-def rear(w=176, h=256): a = folds(leather(w, h, 211), 5, 212, (20, 150, w-20, 240), k=.09); y = np.arange(h)[:, None]; a = seam(a, [(9, h), (9, 9), (w-9, 9), (w-9, h)]); a = seam(a, [(w/2, 12), (w/2, h)]); return a*(1.05-.17*(y/h)**1.7)[..., None]
+def rear(w=176, h=256): a = folds(leather(w, h, 211), 5, 212, (20, 150, w-20, 240), k=.09); y = np.arange(h)[:, None]; a = seam(a, [(7, h), (7, 0)]); a = seam(a, [(w-7, h), (w-7, 0)]); a = seam(a, [(0, 13), (w, 13)]); return a*(1.05-.15*(y/h)**1.7)[..., None]
 def seat(n=192): a = folds(leather(n, n, 221, 20), 16, 222, (34, 30, n-34, n-40)); a = seam(a, [(9, 9), (n-9, 9), (n-9, n-9), (9, n-9), (9, 9)]); y, x = np.mgrid[0:n, 0:n]; r = np.hypot((x-n/2)/(n*.42), (y-n*.52)/(n*.38)); return a*(1.03-.09*ss(1-r, 0, .8)+.05*np.exp(-((r-1)/.18)**2))[..., None]
 def side(w=192, h=64): a = folds(leather(w, h, 231, 0), 5, 232, (10, 10, w-10, h-10), (20, 60), .10); a = seam(a, [(0, 7), (w, 7)]); y = np.arange(h)[:, None]; return a*(1.02-.24*(y/h)**1.4)[..., None]
 def arm(w=256, h=192): a = folds(leather(w, h, 241), 8, 242, (20, 70, w-20, h-10), k=.10); a = seam(a, [(8, h), (8, 9), (w-8, 9), (w-8, h)]); y = np.arange(h)[:, None]; return a*(1.06-.22*(y/h)**1.6)[..., None]

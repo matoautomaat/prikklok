@@ -47,16 +47,12 @@ def neck_mesh(p, far=False):
     k = 6 if far else 12; a = np.linspace(0, 2 * np.pi, k, endpoint=False) + (np.pi / k if far else 0); r = p['neck']; ys = [1.150, 1.215, 1.300] if far else [1.150, 1.195, 1.245, 1.305]; f = [1.10, 1., .96] if far else [1.12, 1.01, .97, .98]; z = [-.016, -.010, .000] if far else [-.018, -.012, -.006, .002]
     V = np.array([[np.sin(t) * r * q, y, np.cos(t) * r * 1.10 * q + d] for y, q, d in zip(ys, f, z) for t in a]); F = quads(len(ys), k, True); N = np.array([[np.sin(t), .05, np.cos(t)] for _ in ys for t in a]); return V, unit(N), F
 def ear(p, far=False):
-    """a left ear: a rim, a hollow, an edge behind. The right one is its mirror"""
-    s = p['ears']; C = np.array([.1045 * p['wide'], 1.336, -.004]); a = np.radians([62, 112, 165, 218, 268, 318] if not far else [70, 160, 250, 330]); ry = np.array([.031 if np.sin(t) > 0 else .027 for t in a]) * s; k = len(a)
-    e = np.array([[0, np.sin(t) * r, -np.cos(t) * .0205 * s * -1 * (1 if np.cos(t) < 0 else .7)] for t, r in zip(a, ry)]); out = np.where(e[:, 2] < 0, .0165, .005) * s
-    if far: V = np.r_[C + e + np.c_[out, 0 * out, 0 * out], [C + (.007, 0, -.002)], C + e * .75 - (.012, 0, .006)]; F = np.r_[[(i, (i + 1) % k, k) for i in range(k)], [(i, k + 1 + i, (i + 1) % k) for i in range(k)], [((i + 1) % k, k + 1 + i, k + 1 + (i + 1) % k) for i in range(k)]]
-    else: V = np.r_[C + e + np.c_[out, 0 * out, 0 * out], C + e * .62 + np.c_[out * .55 + .001, 0 * out, .003 + 0 * out], C + e * .8 - (.012, 0, .008)]; F = np.r_[[(i, (i + 1) % k, k + (i + 1) % k) for i in range(k)], [(i, k + (i + 1) % k, k + i) for i in range(k)], [(k, k + i + 1, k + i + 2) for i in range(k - 2)], [(i, 2 * k + i, 2 * k + (i + 1) % k) for i in range(k)], [(i, 2 * k + (i + 1) % k, (i + 1) % k) for i in range(k)]]
-    F = np.array(F); n = normals(V, F)
-    if (n[:1] @ np.array([1, 0, 0]))[0] < 0: F = F[:, ::-1]; n = -n
-    # rim lighter, hollow darker
-    sh = np.r_[np.full(k, 1.), [.80], np.full(k, .8)] if far else np.r_[np.full(k, 1.), np.full(k, .76), np.full(k, .8)]
-    return V, n, F, sh
+    """a left ear: a rim, a hollow, an edge behind that goes into the head. The right one is its mirror"""
+    s = p['ears']; C = np.array([.1015 * p['wide'], 1.334, -.006]); a = np.radians([80, 40, 0, -40, -80, -130, 180, 130] if not far else [70, 0, -75, 180]); k = len(a)
+    ry = np.where(np.sin(a) > 0, .032, .029) * s; y = np.sin(a) * ry; z = np.where(np.cos(a) > 0, -.021, .0125) * np.abs(np.cos(a)) * s; out = np.interp(-z, [-.0125, 0, .021], [.006, .011, .0195]) * s; rim = C + np.c_[out, y, z]
+    if far: V = np.r_[rim, [C + (.009, 0, -.003)], C + np.c_[0 * a - .008, y * .8, z * .7]]; F = [(i, (i + 1) % k, k) for i in range(k)] + [t for i in range(k) for j in [(i + 1) % k] for t in ((i, k + 1 + i, j), (j, k + 1 + i, k + 1 + j))]; sh = np.r_[np.full(k, 1.), [.80], np.full(k, .8)]
+    else: V = np.r_[rim, C + np.c_[out * .55, y * .58 + .001, z * .58 + .001], C + np.c_[0 * a - .008, y * .80, z * .7]]; F = [t for i in range(k) for j in [(i + 1) % k] for t in ((i, j, k + i), (j, k + j, k + i), (i, 2 * k + i, j), (j, 2 * k + i, 2 * k + j))] + [(k, k + i, k + i + 1) for i in range(1, k - 1)]; sh = np.r_[np.full(k, 1.), np.full(k, .72), np.full(k, .8)]
+    F = np.array(F); e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); inner = (F < (k + (1 if far else k))).all(1); m = V[F].mean(1) - C - (.004, 0, -.003); want = np.where(inner[:, None], [[1., 0, 0]], m * [.3, 1, 1]); f = (e * want).sum(1) < 0; F[f] = F[f][:, ::-1]; return V, normals(V, F), F, sh
 def lay(V, F, xy, up=.0012):
     """places in the front view -> points on the face (just above it), with the direction of the face there"""
     A, B, C = (V[F[:, k]] for k in range(3)); n = np.cross(B - A, C - A); ok = n[:, 2] > 1e-9; A, B, C, T = A[ok], B[ok], C[ok], F[ok]; P = np.empty((len(xy), 3)); W = []
