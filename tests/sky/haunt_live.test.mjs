@@ -9,7 +9,7 @@ import * as RU from '../../web/sky/echo/haunt_rules.js';
 
 const fake = { 'haunt_house.js': 'export const SIGN = { x: 3.4, z: 26.2, yaw: 0.25 }; export const createHouse = o => globalThis.CARD.house(o);', 'folk.js': 'export const createFolk = o => globalThis.CARD.folk(o);' };
 registerHooks({ resolve(s, c, next) { const n = s.split('/').pop(); return c.parentURL?.endsWith('echo/haunt.js') && fake[n] ? { url: 'card:' + n, shortCircuit: true } : next(s, c); }, load(u, c, next) { return u.startsWith('card:') ? { format: 'module', source: fake[u.slice(5)], shortCircuit: true } : next(u, c); } });
-const el = () => { const e = { className: '', style: {}, dataset: {}, children: [], offsetWidth: 100, classList: { add() { }, remove() { }, toggle() { } }, append(...q) { e.children.push(...q); }, remove() { e.gone = true; }, addEventListener(n, f) { e['on' + n] = f; }, closest: () => null }; return e; };
+const el = () => { const e = { className: '', style: {}, dataset: {}, children: [], offsetWidth: 100, classList: { add() { }, remove() { }, toggle() { } }, append(...q) { e.children.push(...q); }, remove() { e.gone = true; }, addEventListener(n, f) { e['on' + n] = f; }, closest: () => null }; Object.defineProperty(e, 'innerHTML', { set(v) { for (let i = (v.match(/<i>/g) || []).length; i > 0; i--) e.children.push(el()); } }); return e; };
 globalThis.document = { createElement: el, head: el() }; globalThis.innerWidth = 390; globalThis.innerHeight = 844; const kept = {}; globalThis.localStorage = { getItem: k => kept[k] ?? null, setItem(k, v) { kept[k] = String(v); } };
 const said = [], figures = [];
 globalThis.CARD = {

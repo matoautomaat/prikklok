@@ -40,7 +40,7 @@ export function loadPack(name) {
   })().catch(e => { packs.delete(url); throw e; }));
   return packs.get(url);
 }
-export const forgetPacks = () => packs.clear(); // what was needed is made: the files themselves leave the memory. Who asks again gets them from the browser's own shelf
+export const forgetPacks = keep => { for (const u of [...packs.keys()]) if (!keep?.test(u)) packs.delete(u); }; // what was needed is made: the files themselves leave the memory. Who asks again gets them from the browser's own shelf
 
 // ------------------------------------------------------------------ the six kinds of light
 // az: where the sun is, degrees from the way (-z) to the right; el: how high its disc, li: how high the light that

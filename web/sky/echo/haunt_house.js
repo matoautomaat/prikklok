@@ -96,8 +96,9 @@ export async function createHouse({ w, look, C }) {
   function turnDoors(dt, me, sound) {
     let n = 0; books.visible = false;
     for (const d of doors) {
-      const along = d.ax === 'x' ? me.x - d.x : me.z - d.z, across = d.ax === 'x' ? me.z - d.z : me.x - d.x, level = abs(me.y - d.y) < 1.6, near = level && abs(along) < 2.1 && abs(across) < d.w / 2 + 0.7; if (d.shut > 0) d.shut -= dt; if (d.held > 0) d.held -= dt;
-      if (!d.lock) { if (d.shut > 0) d.want = 0; else if (d.held > 0 || d.stay) d.want = 1; else if (near && !d.secret) { if (!d.want) { d.dir = along > 0 ? -1 : 1; sound?.('creak', d); } d.want = 1; } else if (d.want && !d.secret && (abs(along) > 3.0 || !level || abs(across) > d.w)) { d.want = 0; sound?.('close', d); } }
+      const along = d.ax === 'x' ? me.x - d.x : me.z - d.z, across = d.ax === 'x' ? me.z - d.z : me.x - d.x, level = abs(me.y - d.y) < 1.6, by = level && abs(along) < 2.1 && abs(across) < d.w / 2 + 0.7, near = by && !(d.locked && along > 0); if (d.shut > 0) d.shut -= dt; if (d.held > 0) d.held -= dt;
+      if (by && d.locked) { if (near) d.locked = false; else sound?.('locked', d); } // the hatch of the cellar only opens from inside; after that it stays open for you
+      { if (d.shut > 0) d.want = 0; else if (d.held > 0 || d.stay) d.want = 1; else if (near && !d.secret) { if (!d.want) { d.dir = along > 0 ? -1 : 1; sound?.('creak', d); } d.want = 1; } else if (d.want && !d.secret && (abs(along) > 3.0 || !level || abs(across) > d.w)) { d.want = 0; sound?.('close', d); } }
       const was = d.open; d.open = d.want > d.open ? min(1, d.open + dt * 2.6) : max(0, d.open - dt * (d.shut > 0 ? 3.4 : 1.5)); d.solid.gone = d.open > 0.35; if (was > 0 && d.open === 0) sound?.('thud', d);
       const drawn = SEES.has(ZONE(d.a) === 'garden' ? 'out' : ZONE(d.a)) || SEES.has(d.b === 'garden' ? 'out' : ZONE(d.b)); if (!drawn) continue; const k = d.open * d.open * (3 - 2 * d.open);
       if (d.secret) { books.visible = true; const bk = info.place.bookleaf[3] / 8192; books.setMatrixAt(0, M.compose(P.set(d.x - k * (d.w + 0.05), d.y, d.z), Q.identity(), S.set(bk * (d.w + 0.24), bk * (d.h + 0.1), bk))); books.instanceMatrix.needsUpdate = true; continue; }

@@ -257,7 +257,7 @@ def things(p, name, room):
         [tube(p, [(s*.17, .10-.0, -.62), (s*.17, .02, -.3), (s*.17, 0, 0), (s*.17, .02, .3), (s*.17, .12, .62)], .03, 5, 'red', shiny(.4)) for s in (-1, 1)]; [tube(p, [(s*.17, .03, z), (s*.12, .5, z*.8)], .035, 5, 'ivory') for s in (-1, 1) for z in (-.32, .32)]; plump(p, (0, .58, 0), (.15, .15, .36), 'ivory', 0, e=2.6, nx=9); tube(p, [(0, .62, .25), (0, .85, .42), (0, .98, .44)], [.12, .09, .08], 7, 'ivory'); plump(p, (0, .98, .53), (.07, .08, .16), 'ivory', 0, tip('x', .5), e=2.4); [tube(p, [(s*.04, 1.05, .45), (s*.05, 1.14, .43)], [.022, .006], 4, 'ivory') for s in (-1, 1)]; sheet3(p, lambda i, j: (0, .72+.36*j, .16+.26*j-.10*i), 2, 4, 'redd', two=True); plump(p, (0, .74, -.03), (.13, .04, .16), 'blue', 0, e=3); tube(p, [(0, .6, -.34), (0, .5, -.5), (0, .3, -.52)], [.05, .04, .01], 5, 'redd')
     elif name == 'trunk': box(p, (0, .24, 0), (.65, .22, .42), 'chest', shiny(.25), faces='xXyzZ', rs={'y': 'woodd'}); quad(p, (-.60, .05 if False else .30, .38), (1.2, 0, 0), (0, 0, -.76), 'soot'); [quad(p, o, u, (0, .17, 0), 'woodd') for o, u in (((.62, .30, .39), (-1.24, 0, 0)), ((-.62, .30, -.39), (1.24, 0, 0)), ((-.62, .30, .39), (0, 0, -.78)), ((.62, .30, -.39), (0, 0, .78)))]
     elif name == 'mannequin': lathe(p, [(.22, 0), (.18, .04), (.03, .08), (.03, .72)], 8, (0, 0, 0), 'wood', shiny(.4)); lathe(p, [(.05, .7), (.19, .74), (.20, .92), (.14, 1.08), (.20, 1.30), (.17, 1.42), (.06, 1.48), (.055, 1.56), (0, 1.58)], 12, (0, 0, 0), 'cream', 0, squash=(1, .72)); sheet3(p, lambda i, j: (.24*np.sin((i-.5)*4.6), 1.40-.75*(1-j), .17*np.cos((i-.5)*4.6)+.06*(1-j)*np.cos(i*14)), 10, 3, 'plum', two=True)
-    elif name == 'mirror': box(p, (0, .98, 0), (.62, .95, .04), 'gold', shiny(.6), tip('x', -.08), faces='xXyYz'); M = tip('x', -.08); quad(p, M@A3(-.62, -.95, .041)+A3(0, .98, 0), M@A3(1.24, 0, 0), M@A3(0, 1.9, 0), 'gold', shiny(.6)); quad(p, M@A3(-.5, -.82, .05)+A3(0, .98, 0), M@A3(1.0, 0, 0), M@A3(0, 1.64, 0), 'moon', shiny(1.)*0+glow(.16), g=1)
+    elif name == 'mirror': box(p, (0, .98, 0), (.62, .95, .04), 'gold', shiny(.6), tip('x', -.08), faces='xXyYz'); M = tip('x', -.08); quad(p, M@A3(-.62, -.95, .041)+A3(0, .98, 0), M@A3(1.24, 0, 0), M@A3(0, 1.9, 0), 'gold', shiny(.6)); quad(p, M@A3(-.5, -.82, .05)+A3(0, .98, 0), M@A3(1.0, 0, 0), M@A3(0, 1.64, 0), 'moon', shiny(1.)*0+glow(.07), g=1)
     elif name == 'stool': lathe(p, [(.27, .52), (.30, .55), (.28, .58), (0, .585)], 12, (0, 0, 0), 'woodl', shiny(.4)); [tube(p, [(.2*np.cos(k*2.1), 0, .2*np.sin(k*2.1)), (.14*np.cos(k*2.1), .54, .14*np.sin(k*2.1))], .025, 5, 'wood') for k in range(3)]
     elif name == 'rack':
         w = 2.6 if room == 'jars' else 2.0; [box(p, (x, 1.1, 0), (.05, 1.1, .38), 'wood', shiny(.1)) for x in (-w+.05, 0, w-.05)]; [box(p, (0, y, 0), (w, .025, .38), 'woodl', shiny(.1), faces='xXyYZ') for y in (.35, 1.0, 1.65)]; q = np.random.default_rng(int(w*10)+len(p.V))
@@ -325,7 +325,15 @@ cover(p, (X0, AT, -10.5), NX, -NZ, X1-X0, 13, 'boards', 2.7, 1.35, [[hole[0], ho
 cover(p, (X0, AT, r['z0']), NX, NY, X1-X0, kn, 'wood', 1.6, 1.6); cover(p, (X1, AT, r['z1']), -NX, NY, X1-X0, kn, 'wood', 1.6, 1.6, [[X1-3.4, X1+3.4, 0, kn]])
 sl = np.hypot(6.5, top-kn); vN, vS = A3(0, (top-kn)/sl, 6.5/sl), A3(0, (top-kn)/sl, -6.5/sl); half = sl*2.5/6.5
 cover(p, (X0, AT+kn, r['z0']), NX, vN, X1-X0, sl, 'boards', 2.7, 1.35, step=1.5); nookcut = (n_['y1']-AT-kn)/((top-kn)/sl)
-cover(p, (X1, AT+kn, r['z1']), -NX, vS, X1-X0, sl, 'boards', 2.7, 1.35, [[X1-3.4, X1+3.4, 0, sl*.62]], step=1.5)
+def patch(p, a0, a1, b0, b1, n, name='boards', tw=2.7, th=1.35): # planks on any four corners: a0 -> a1 below, b0 -> b1 above
+    a0, a1, b0, b1 = map(A3v, (a0, a1, b0, b1)); lu, lv = max(np.linalg.norm(a1-a0), np.linalg.norm(b1-b0)), max(np.linalg.norm(b0-a0), np.linalg.norm(b1-a1)); nu, nv = max(1, int(np.ceil(lu/tw-.02))), max(1, int(np.ceil(lv/th-.02))); f = lambda u, v: (a0*(1-u)+a1*u)*(1-v)+(b0*(1-u)+b1*u)*v
+    for i in range(nu):
+        for j in range(nv):
+            V = np.array([f(i/nu, j/nv), f((i+1)/nu, j/nv), f((i+1)/nu, (j+1)/nv), f(i/nu, (j+1)/nv)]); F_ = [[0, 1, 2], [0, 2, 3]]; F_ = F_ if np.cross(V[2]-V[0], V[3]-V[1])@n > 0 else [q[::-1] for q in F_]; p.add(V, np.tile(n, (4, 1)), uvs(name, [0, lu/nu/tw, lu/nu/tw, 0], [0, 0, lv/nv/th, lv/nv/th]), F_, 0.)
+A3v = lambda q: np.asarray(q, float)
+W = 3.4; hv = lambda x: n_['y1']-AT-abs(x)/W*(n_['y1']-AT-n_['knee']); zv = lambda h: r['z1']-(h-kn)/(top-kn)*6.5; vy = lambda x: A3(x, AT+hv(x), zv(hv(x)))   # the valley: where the roof of the gable meets the big roof
+for x0, x1 in ((X0, -W), (W, X1)): cover(p, (x1, AT+kn, r['z1']), -NX, vS, x1-x0, sl, 'boards', 2.7, 1.35, step=1.5)
+for i in range(6): x0, x1 = -W+i*W/3, -W+(i+1)*W/3; patch(p, vy(x1), vy(x0), (x1, AT+top, -17), (x0, AT+top, -17), vS)
 for x, n in ((X0, NX), (X1, -NX)): # the ends: planks up to the ridge
     u = np.cross(NY, n); m = 10
     for i in range(m):
@@ -337,7 +345,7 @@ for x in np.linspace(X0+.3, X1-.3, 8): # beams
     box(p, (x, AT+top-1.35, -17), (.08, .10, 2.4), 'woodd', faces='xXyY')
 nk = n_['knee']; nt = n_['y1']-AT; W = 3.4; sn = np.hypot(W, nt-nk)
 for s in (-1, 1): # the nook of the gable
-    n = A3(-s, 0, 0); cover(p, (s*W, AT, -10.5 if s > 0 else -8.3), A3(0, 0, s), NY, 2.2, nk, 'wood', 1.6, 1.6); v = A3(-s*W/sn, (nt-nk)/sn, 0); L = 6.2; cover(p, (s*W, AT+nk, -8.3-L if s > 0 else -8.3), A3(0, 0, s), v, L, sn, 'boards', 2.7, 1.35, step=1.4)
+    n = A3(-s, 0, 0); cover(p, (s*W, AT, -10.5 if s > 0 else -8.3), A3(0, 0, s), NY, 2.2, nk, 'wood', 1.6, 1.6); v = A3(-s*W/sn, (nt-nk)/sn, 0); nn_ = A3(-s*(nt-nk)/sn, -W/sn, 0); [patch(p, (s*x0, AT+hv(x0), -8.3), vy(s*x0), (s*x1, AT+hv(x1), -8.3), vy(s*x1), nn_) for x0, x1 in ((W, W*2/3), (W*2/3, W/3), (W/3, 0))]; p.add([(s*W, AT+kn, -10.5), (s*W, AT+nk, -10.5), (s*W, AT+nk, zv(nk))], np.tile(n, (3, 1)), uvs('woodd', [.1, .1, .5], [.1, .4, .4]), [[0, 1, 2]] if s < 0 else [[0, 2, 1]], 0.)
 RO = P['ROUND']; ry = RO['y']-AT; m = 24
 for i in range(m): # the wall with the round window
     a0, a1 = i/m*TAU, (i+1)/m*TAU

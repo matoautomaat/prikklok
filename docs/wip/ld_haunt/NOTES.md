@@ -6,3 +6,7 @@ Pictures: server on port 8171 (`cd web && python3 -m http.server 8171`), then `b
 Kept on the phone: localStorage wolkentuin.haunt.1 = { soft, lit, done, seed }.
 ## 04:18
 Done: plan, model, sheet, life written; tests 11/11. Next: first pictures in the real game, then the walk from gate to table, frights as film strips, pack smaller (700 kB now, must be 450).
+## 04:45
+Works in the real game: all rooms, garden, frights wall/figure/face seen as film strips (very good), life tested in node with cardboard figures (tests/sky/haunt_live.test.mjs: every fright soft and scary from start to end, gate -> 5 candles -> chair). Pack 317 kB, sheet 236/119 kB.
+Added on wish of LEAD: C.cats (10), C.treasures (2), three big mushrooms (jump pads) to the roofs of porch and gate; attic fuller, valley of the attic roof closed.
+Next: pictures of cellar/attic/table, strips of hands/rocker/whisper/portrait/follow/door, numbers, walk with the real stick, final bake with 40 rays. The picture queue is long (10 min a turn): put more in one run.
