@@ -1,7 +1,7 @@
 // CHEN'S GARDEN: what stands between you and the lens fades as a whole: a chair, a lamp, a plant, a person. No holes and no dots: the
 // graphics card lets the thing cover only one of the four samples of a dot (alpha to coverage), so it is an even veil and nothing has to be sorted.
 //   const F = createFade(w)      F.over(material)          makes a material listen to it (any material, once)
-//   F.set('chairs', [{ x, z, hx, hz, yaw, y0, y1 }])       boxes round one loose thing each, in metres of the world; people: { x, z, y0, y1, r }, kept up to date by who gave them. Nothing of it stays: a quarter of a person is a ghost of glass
+//   F.set('chairs', [{ x, z, hx, hz, yaw, y0, y1 }])       boxes round one loose thing each, in metres of the world; people: { x, z, y0, y1, r }, kept up to date by who gave them; thin: a door or a counter, it fades also when you stand right against it. Nothing of it stays: a quarter of a person is a ghost of glass
 //   F.update(dt, me, eye, sit)   which of them are in the way now.  At most MANY at a time; the test is per corner of the model, so a wall behind a chair stays whole, and so does the floor under it (what lies low and looks up)
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
@@ -34,7 +34,7 @@ export function createFade(w) {
     list.length = 0; const reach = Math.hypot(e.x - me.x, e.z - me.z) + 1.2, mx = (e.x + me.x) / 2, mz = (e.z + me.z) / 2;
     if (k > 0) for (const l of sets.values()) for (const b of l) {
       const r = b.r ?? Math.max(b.hx, b.hz); if (b.off || Math.abs(b.x - mx) > reach / 2 + r || Math.abs(b.z - mz) > reach / 2 + r) continue;
-      const dx = me.x - b.x, dz = me.z - b.z, mine = Math.hypot(dx, dz) < Math.max(0.3, r) && b.y0 < me.y + 1.6; if (mine) continue; // your own chair, or what you stand under
+      const dx = me.x - b.x, dz = me.z - b.z, mine = !b.thin && Math.hypot(dx, dz) < Math.max(0.3, r) && b.y0 < me.y + 1.6; if (mine) continue; // your own chair, or what you stand under
       const o = b.y0 > me.y - 0.5, t = me.sit ? [0.75, 1.1, 1.25] : [0.6, 1.0, 1.35], near = Math.hypot(Math.max(0, Math.abs(e.x - b.x) - r), Math.max(0, Math.abs(e.z - b.z) - r), Math.max(0, b.y0 - e.y, e.y - b.y1)) < 0.3;
       if (near) { list.push([b, 0]); continue; } if (o) for (const h of t) if (between(b, e.x, e.y, e.z, me.x, me.y + h, me.z, 0.05)) { list.push([b, 0]); break; }
     }
