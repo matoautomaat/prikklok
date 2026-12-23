@@ -98,7 +98,7 @@ make('trommo',
     hl1 hips  .115 .20 -.01
     hl2 hl1   .125 .11 .005
     hl3 hl2   .127 .05 .015    > .135 .026 .14'''),
-  b=dict(tall=1.55, mid=0, near=7000, quality=76, shine=lambda p, c: .85*part('trommo_b', 'drum', 'stud', 'band')(p, c)+.15*part('trommo_b', 'hide')(p, c), stiff={'chest': lambda p, c: DR('trommo_b')(p, c)+part('trommo_b', 'strap')(p, c), 'hips': part('trommo_b', 'sash', 'rope', 'knot')}, fat={'chest': 1.2}, **K, bones='''
+  b=dict(tall=1.55, mid=0, near=7000, quality=76, shine=lambda p, c: .85*part('trommo_b', 'drum', 'stud', 'band')(p, c)+.15*part('trommo_b', 'hide')(p, c), stiff={'spine': lambda p, c: (np.abs(p[:, 0]) < .215) & (p[:, 1] > .42) & (p[:, 1] < .47), 'chest': lambda p, c: (DR('trommo_b')(p, c)+part('trommo_b', 'strap')(p, c) > .5) | (np.abs(p[:, 0]) < .20) & (p[:, 1] > .54) & (p[:, 1] < .70), 'hips': part('trommo_b', 'sash', 'rope', 'knot')}, fat={'chest': 1.3, 'spine': 1.3, 'pl1': .75, 'pr1': .75}, **K, bones='''
     hips  -      0 .34 -.02
     spine hips   0 .46 -.02
     chest spine  0 .60 -.03

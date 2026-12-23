@@ -8,7 +8,7 @@ function beat(list, { up, on, end, dur, mood = 'happy', at, bob = 0.03, more = {
   for (const [t, s] of list) { const o = s === 'l' ? ['al', 'ar'] : ['ar', 'al'], hit = {}, lift = {}; for (const k in on) { hit[o[0] + k[1]] = on[k]; lift[o[0] + k[1]] = up[k]; } keys.push([t, { ...hit, y: -bob, hr: s === 'l' ? 7 : -7 }, 'in'], [t + 0.09, { ...lift, y: bob * 0.4 }, 'out']); }
   keys.push([dur, { ap: 0, as: 0, ae: 0, y: 0, hr: 0, ...Object.fromEntries(Object.keys(more).map(k => [k, 0])), ...end }]); return { dur, mood, at, keys };
 }
-const belly = { up: { ap: 62, as: 6, ae: 40 }, on: { ap: 34, as: -20, ae: 34 } }, high = { up: { ap: 96, as: 34, ae: 96 }, on: { ap: 118, as: 12, ae: 128 } }; // young: his belly; grown: over his shoulders
+const belly = { up: { ap: 84, as: -6, ae: 26 }, on: { ap: 58, as: -30, ae: 2 } }, high = { up: { ap: 104, as: 84, ae: 48 }, on: { ap: 95, as: 62, ae: 82 } }; // young: over the edge of his belly drum; grown: arms wide, on the skins of the drums on his shoulders
 const run = (t, n, d) => Array.from({ length: n }, (_, i) => [t + i * d, i % 2 ? 'r' : 'l']);
 const listen = { dur: 2.4, keys: [[0.3, { hy: 26, hr: 14, np: 4, earl: 14, y: -0.02 }, 'snap'], [0.8, { hy: 28, hr: 16 }], [1.0, { hr: 6, y: -0.05 }], [1.15, { hr: 15, y: -0.02 }], [1.35, { hr: 6, y: -0.05 }], [1.5, { hr: 15, y: -0.02 }], [2.4, { hy: 0, hr: 0, np: 0, earl: 0, y: 0 }]] }; // hears a rhythm far away and nods along
 export default {

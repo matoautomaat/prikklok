@@ -108,7 +108,7 @@ if 'fold' in sys.argv:
     def fold(f, way, back, out, low, close):
         """way: where the pin goes from the shoulder; back: degrees the fan turns to the back; out: how far its lower side stands out; low: the lowest rib comes up so much; close: each next bone."""
         s, p = SH[f]; a, c = unit(p-s), unit(np.array(way, float)); A = Ro.align_vectors([c], [a])[0]; Q = Ro.from_euler('z', out, degrees=True)*Ro.from_euler('y', back, degrees=True)*Ro.from_euler('z', low, degrees=True); e = lambda r: [round(float(x), 1) for x in (lambda y, x, z: (x, y, z))(*r.as_euler('YXZ', degrees=True))]; print(f, 'pin at', np.round(s+c*np.linalg.norm(p-s), 3), 'fold:', [e(A), e(A.inv()*Q), [0, 0, -close], [0, 0, -close]])
-    fold('a', (.50, -.22, .84), 98, 4, 15, 27); fold('b', (.36, -.10, .93), 97, 1, 13, 37); sys.exit()
+    fold('a', (.50, -.22, .84), 98, 5, 24, 21); fold('b', (.36, -.10, .93), 97, 2, 24, 28); sys.exit()
 raw('oeli_a', young); raw('oeli_b', grown); shine = lambda f: (lambda p, c: .8*part(f, 'fan_pin_l', 'fan_pin_r', 'beak', 'under')(p, c)+.18*part(f, 'fan_l', 'fan_r')(p, c)); gleam = lambda f: (lambda p, c: part(f, 'fan_l', 'fan_r')(p, c)*np.clip((c[:, 0]-.62)*2.4, 0, 1)*np.clip((c[:, 0]-c[:, 2])*4, 0, 1)*.8)
 make('oeli',
   a=dict(tall=.56, mid=0, lid='#7A6C9C', near=6000, quality=78, eye=(0, 0, 0), lift=0, light=1, vivid=1, shine=shine('oeli_a'), glow=gleam('oeli_a'), fat={'head': 1.25}, stiff={'ear_l': part('oeli_a', 'crest_l', 'crest_rib_l', 'crest_pin_l'), 'ear_r': part('oeli_a', 'crest_r', 'crest_rib_r', 'crest_pin_r'), 'tail1': part('oeli_a', 'tail'), 'head': part('oeli_a', 'beak'), 'jaw': part('oeli_a', 'under')}, bones='''

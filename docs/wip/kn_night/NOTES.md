@@ -9,3 +9,4 @@
 - [10:43] queued: all.sh (oeli look+pack+sheets, touch probe zegella -> all.log) and game.cjs zegella (game.log). over/ = overlay with oeli's entry so sheets/game work before she is in species.js
 - [10:46] first sheets seen: fans fold and open well, zegella touch probe 100/100. Second round of oeli running (all2.sh -> all2.log): thin ribs, leaf() without rim, closer to the body.
 - [10:52] zegella + Pagodella seen in the real game (shots/z.jpg). oeli second round running.
+- [10:52] oeli ENTERED in species/LEARN/SAY/NIGHT/_stand + copy.mjs (backups of those files in old/). all3.sh runs sheets+touch+tests (all3.log), game.cjs oeli 0.95 (game2.log).

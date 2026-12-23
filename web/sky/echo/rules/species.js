@@ -119,6 +119,9 @@ export const SPECIES = [
   S('trommo', 'storm', 'attacker', 'uncommon', 'quad', 'skydrum',
     [st('Trommo', '鼓獾', 90, 53, 46, 55, 0.6, 0.3), st('Trommelgrom', '雷鼓獾', 134, 79, 67, 73, 1.4, 0.72)],
     { homes: { crags: 1.6, grove: 1, moon: 0.5 }, times: { dusk: 1.5, night: 1.3 }, weather: { storm: 2.4, rain: 1.3 }, note: ['Onweert het ver weg, dan trommelt hij terug.', '远处打雷时，他会敲鼓回应。'] }),
+  S('oeli', 'dusk', 'support', 'rare', 'bird', 'lanternhop',
+    [st('Oeli', '扇鸮', 95, 54, 47, 67, 0.5, 0.3), st('Waaieroel', '月扇鸮', 140, 78, 65, 92, 1.15, 0.48)],
+    { homes: { grove: 1.6, moon: 4, crags: 0.6 }, times: { night: 3.4, dusk: 2, morning: 0.2, noon: 0.1 }, grows: { level: 12, shards: 16 }, note: ['Klapt haar vleugels open, en het is nacht.', '翅膀一展开，夜色就来了。'] }),
 ];
 
 export const BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
