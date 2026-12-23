@@ -105,3 +105,11 @@ test('all over the great new land: sprinting, jumping and falling off, never thr
   }
   assert.ok(falls > 30 && fast > 5000, `${falls} falls, ${fast} steps of sprint`);
 });
+
+// lying still against a wall and then away from it with a jump: this once shot you off at 250 m/s
+test('out of a belly slide that came to a stop you never go faster than anybody can', () => {
+  for (const rest of [0, 0.001, 0.006, 0.05, 0.5, 6]) for (const [dx, dz] of WAYS) {
+    const { p, W } = hill(0, 0, 1); for (let i = 0; i < 10; i++) W.step({ me: { x: 0, z: 0 } }); Object.assign(p, { belly: 0.2, vx: 0, vz: rest }); let most = 0;
+    for (let i = 0; i < 60; i++) { W.step({ me: { x: dx, z: dz, jump: i < 10 } }); most = Math.max(most, Math.hypot(p.vx, p.vz)); } assert.ok(most < 11.9, `${most.toFixed(0)} m/s from ${rest}`);
+  }
+});

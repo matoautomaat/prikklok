@@ -260,7 +260,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       if (g || p.air < P.COYOTE && p.jumps === 0) {
         let k = 'jump', up = P.JUMP;
         if (p.belly > 0) { // out of the belly slide: everything you had stays, and a little more when you were right on time
-          const on = p.belly > P.BELLY - 0.1, v = Math.min(P.MOST, Math.max(v0, P.SLIDE) + (on ? 0.5 : 0)), l = v0 || 1; k = 'spring'; up = P.SPRING; p.long = true; p.vx *= v / l; p.vz *= v / l; if (on) emit('perfect', p);
+          const on = p.belly > P.BELLY - 0.1, v = Math.min(P.MOST, Math.max(v0, P.SLIDE) + (on ? 0.5 : 0)), l = Math.max(v0, Math.hypot(p.vx, p.vz)) || 1; k = 'spring'; up = P.SPRING; p.long = true; p.vx *= v / l; p.vz *= v / l; if (on) emit('perfect', p);
         } else if (p.slide > 0 && !p.low2 && v0 > P.RUN) { const v = Math.min(P.MOST, Math.max(v0, P.SLIDE)); k = 'long'; up = P.LONG; p.long = true; p.vx *= v / v0; p.vz *= v / v0; }
         p.vy = up * jf; p.ground = null; p.air = 1; p.jumps = 1; p.buffer = 0; p.slide = p.belly = p.act = 0; p.rail = false; p.cut = true; emit('jump', p, { k });
       }
