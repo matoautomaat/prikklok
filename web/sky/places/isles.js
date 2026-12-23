@@ -300,7 +300,7 @@ export function makeCourse({ level = 2 } = {}) {
       isle(y, [[x, z, Math.min(a, b) + 0.6], ...[[-1, -1], [1, -1], [-1, 1], [1, 1]].map(([i, j]) => [x + i * (a - r + 1.5), z + j * (b - r + 1.5), r])], [], { h: 3.4, flat: true, quiet: true, ragged: 0.25 }); deck(dx, dz, y, turned, l);
       block(x, y + 0.08, z, a, b, 0.3); const at = (i, j) => [x + (i - (w - 1) / 2) * CELL, z + (j - (h - 1) / 2) * CELL];
       q.rows.forEach((l, j) => [...l].forEach((c, i) => { if (c === '#' && i && j && i < w - 1 && j < h - 1) { const [u, v] = at(i, j); block(u, y + 0.86, v, CELL / 2 - 0.06, CELL / 2 - 0.06, 0.8); } }));
-      C.trials.push({ ...q, x, y: y + 0.08, z, w, h, cell: CELL, hx: a, hz: b, door: { x: dx, z: dz } });
+      C.trials.push({ ...q, x, y: y + 0.08, z, w, h, cell: CELL, hx: a, hz: b, door: { x: dx, z: dz }, far: area === 'grove' }); // far: trees stand on the land side, so there you look at the board from the sky
     };
     // A loop round (x, z): from the start, a small island at the edge of the zone, along the list to the flag beside it. The gaps come out of what is left over.
     // list: [model, height above the start, how wide its gap is against the others, metres outwards, options]; `gate`: here hangs a lantern you have to pass
@@ -341,6 +341,7 @@ export function makeCourse({ level = 2 } = {}) {
       ['gem_step', 6.4, 1.1, 0.9], ['gem_step', 5.6, 1.2, -0.9], ['inkstone', 4.6, 1.3, 0, G], ['gem_step', 3.4, 1.2, 0], ['inkstone', 2.2, 1.1, 0.6, G], ['', 0.8, 0.9]]);
   }
   // ------ (end of the trials)
+
 
 
 
