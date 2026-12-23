@@ -34,3 +34,4 @@ measure again, first film strips in the real game, slide of the feet, shorter, t
 - 08:43 tests 6 of 6 green (new: upright ones dance). Waiting in the queue for jobs4 (run3.log) and path.cjs (path.log)
 - 08:49 all animals looked at by day: good. Still to see: night (jobs5, run4.log), path.log
 - 08:50 night looked at: good. Only path.cjs still to see
+- 08:56 path.cjs: real button, stroke, lights, heart 1 -> 2, thumb held goes on, push ends it. main.js: your own friend beside you goes before 'Zwaaien' (the wave at people hid the stroke button). Last run checks that and walking on with the same thumb

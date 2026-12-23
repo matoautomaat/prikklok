@@ -28,3 +28,8 @@ Next: tests/sky/dex.test.mjs, pictures (own server, port 8475), then corrections
 - book_dex.js: who is new since the last look stands on the plate when the book opens. texts.js find.some zh repaired (for FINDS).
 - job_c (new player) fine: 13 unknown, then 12 + 1. job_d (full book + memory) running.
 - red tests that are not from here: play 16 (WARDROBE), sound 7, duel 6 (battles).
+
+## 08:56 done
+- job_f, job_g looked at: new player (Bambas on the plate) and full book, all faces painted; memory flat over 24 times opening and turning (644 shapes, 122-123 pictures).
+- open: server deploy by the lead (core.js scan); giants part only tested with stand-ins, their rules are on another branch; speed not measured on a real phone.
+- server on 8475 stopped. Run again: python3 -m http.server 8475 in web/, put job names in want_tour, bash ../slot_low.sh timeout 280 bash run.sh
