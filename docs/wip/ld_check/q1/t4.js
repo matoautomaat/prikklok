@@ -1,0 +1,3 @@
+await bot(); const { p: P } = get(); for (const to of 'isles'.split(' ')) { log(await ev(async () => { const g = __sky; if (!g.offer) { const J = g.C.jetty || { x: 23, y: 0, z: 37.6, yaw: -0.2 }; return [await BOT.go({ x: J.x, y: J.y, z: J.z }, { real: 9000 }), await H.press()]; } return H.press(/Meevaren/); })); await P.waitForTimeout(350);
+ const b = await P.locator('.sky-map button[data-k="' + to + '"]').boundingBox(); if (!b) { log('NO MAP'); await shot('nomap'); continue; } await ev(() => VT.pics(1)); if ('t4' === 't1') await shot('map'); await P.touchscreen.tap(b.x + b.width / 2, b.y + b.height / 2); await ev(() => { window.FL = H.fly(''); }); if ('t4' === 't1') { }
+ log(to, await ev(() => FL), await ev(() => H.mem())); await shot('land_t4_' + to); }
