@@ -220,6 +220,23 @@ T('the web address: index.ts itself, with the errors the app understands', async
     assert.deepEqual((({ status, body }) => ({ status, body }))(await post({ token: 'el', action: 'grow', args: { id: st.body.creature.id } })), { status: 400, body: { code: 'not_ready', message: 'not_ready' } });
     assert.equal((await post({ token: 'no', action: 'hello' })).status, 401); assert.equal((await post({ token: 'no', action: 'hello' })).body.code, '28000'); assert.equal((await post({ token: 'fa', action: 'hello' })).status, 403);
     assert.equal((await post('{ not json')).status, 400); assert.equal((await post('null')).status, 401); assert.equal((await post('"' + 'x'.repeat(MAX_BODY) + '"')).status, 413);
+    // Exercise both public actions on the entry point itself, using real
+    // request parsing, identity, PostgreSQL and the bundled course.
+    const { beginCombat } = await import('../../web/sky/combat/profile_record.js');
+    const { makeCourse } = await import('../../web/sky/places/isles.js');
+    const transport = { async do(action, args) {
+      const result = await post({ token: 'el', action, args });
+      assert.equal(result.status, 200, action + ' ' + JSON.stringify(result.body));
+      return result.body;
+    } };
+    const battle = await beginCombat(transport, { C: makeCourse(),
+      player: { x: 54, y: 2.4, z: -13.6, yaw: Math.PI },
+      enemies: [{ id: 'raijin', boss: 'raijin', x: 54, y: 2.4, z: -20, yaw: 0 }] });
+    battle.advance({ x: .6, z: -.8, dodge: true });
+    battle.advance({ escape: true });
+    const left = await battle.finish();
+    assert.equal(left.how, 'escape');
+    assert.equal(left.won, false);
     for (const args of [null, [], 'x', 5]) { const r = await post({ token: 'el', action: 'feed', args }); assert.equal(r.status, 400, JSON.stringify(r.body)); assert.ok(['bad', 'not_yours'].includes(r.body.code)); }
   } finally { for (const q of made) await q.end({ timeout: 1 }); delete globalThis.Deno; delete globalThis.__pg; }
   const log = []; // nothing from inside ever leaves the server
@@ -233,12 +250,13 @@ T('real-time ledger: concurrent capture or defeat claims, cross-player ownership
   const { makeCourse } = await import('../../web/sky/places/isles.js');
   const { BY_ID } = await import('../../web/sky/echo/rules/species.js');
   const C = makeCourse();
-  const { serverEngine } = await import('../../supabase/functions/echo/sky/combat/profile_server.js');
-  const game = makeEcho({ sql, roll: () => .1, realtime: () => serverEngine });
+  const game = makeEcho({ sql, roll: () => .1 });
   const G = { do: (action, args) => game({ token: 'hunter', action, args }) };
   await sql`insert into public.staff (name, token) values ('Tester', 'hunter')`;
   await G.do('start', { species: 'porsela' });
-  await assert.rejects(echo({ token: 'hunter', action: 'hunt' }), code('locked'));
+  const disabled = makeEcho({ sql, realtime: null });
+  await assert.rejects(disabled({ token: 'hunter', action: 'hunt' }), code('locked'));
+  await assert.rejects(echo({ token: 'hunter', action: 'hunt' }), code('bad'));
   for (const capture of [true, false]) {
     const { now, gone, bag, creatures } = await G.do('hello');
     const wild = wildsAt(now, C.homes).find(w => w.area === 'meadow' && BY_ID[w.species].rarity === 'common' && !gone.includes(w.id));

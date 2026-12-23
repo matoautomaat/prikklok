@@ -20,10 +20,11 @@ export async function togetherToday({ secret, name, now }) {
   return { room: 'sky-' + [...mac.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join(''), name: first(name), now, until: (day + 1) * DAY };
 }
 
-// index.ts supplies the server replay engine. Legacy callers without a provider
-// keep the turn-based actions and cannot settle a real-time encounter.
-/** @param {{sql: import('npm:postgres@3.4.5').Sql, roll?: typeof dice, secret?: string, realtime?: (() => typeof import('./sky/combat/profile_server.js').serverEngine) | null}} options */
-export function makeEcho({ sql, roll = dice, secret = '', realtime = null }) {
+// Ordinary staff and turn-based requests never need to load the replay graph.
+// An explicit null provider is the server rollback switch.
+export const verifiedHunts = async () => (await import('./sky/combat/profile_server.js')).serverEngine;
+/** @param {{sql: import('npm:postgres@3.4.5').Sql, roll?: typeof dice, secret?: string, realtime?: typeof verifiedHunts | null}} options */
+export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHunts }) {
   const core = createCore(makeDb(sql), undefined, realtime);
   return async function run({ token, action, args } = {}) {
     // the time of the database: one clock for everybody, whichever machine answers
