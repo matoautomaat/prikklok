@@ -197,6 +197,7 @@ p.sky-runs { margin: 0; color: #7a6f5a; font-size: 13px; } .sky-runs b { font-we
 .sky input[type=range] { appearance: none; -webkit-appearance: none; width: 54%; height: 44px; background: linear-gradient(90deg, var(--jade) var(--v), #ddceaa var(--v)) center / 100% 2px no-repeat; cursor: pointer; touch-action: none; }
 .sky input[type=range]::-webkit-slider-thumb { -webkit-appearance: none; width: 20px; height: 20px; border-radius: 50%; background: var(--paper); border: 2px solid var(--jade); box-shadow: 0 0 0 3px var(--paper); }
 .sky input[type=range]::-moz-range-thumb { width: 17px; height: 17px; border-radius: 50%; background: var(--paper); border: 2px solid var(--jade); }
+label.sky-line { position: relative; } /* the hidden checkbox stays in its own row: else a tap on it scrolls the paper away */
 .sky input[type=checkbox] { position: absolute; opacity: 0; pointer-events: none; }
 .sky-switch { width: 46px; height: 26px; border-radius: 13px; background: #dccfae; position: relative; transition: background .18s ease; flex: none; }
 .sky-switch::after { content: ""; position: absolute; left: 3px; top: 3px; width: 20px; height: 20px; border-radius: 50%; background: #fffdf5; transition: transform .2s cubic-bezier(.3, .8, .3, 1); }
