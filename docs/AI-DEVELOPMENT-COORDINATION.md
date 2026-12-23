@@ -18,7 +18,7 @@ One owner per part. Need a change in somebody else's part? A few lines are fine;
 |---|---|
 | Six worlds, boat between them, 43 kinds of creatures, turn fights, temples, giants, book, wear, race, playing together | **live** |
 | Disney Park | **live** (6c3354d up to a4a6819). Its rides keep progress on the phone only; no seats shared between players |
-| Real-time combat | **playable on the test page only** (`astra/realtime-combat`, e5d60e6): wild ones, giants and two own bosses, touch buttons, equipment page, catching song. **Not for staff yet**, see 5 |
+| Real-time combat | **Solo test page** on [astra/realtime-combat](awakening/README.md). Wild hunts, five giants, Raijin, Iron Sovereign, 37 abilities, equipment and song capture. [Playtests](awakening/playtests.md) include touch emulation and PostgreSQL. Staff and cooperative combat stay disabled pending §5, including transport, authority and physical phone tests. |
 | Castle of Echoes, real-time | **not started in this repository**. Grok's card version (turn by turn) exists in Grok's own preview; a build of it into the game (`web/sky/echo/cards/`) is almost done on `feature/cards`, not released |
 | In progress at Claude | 54 new kinds (`feature/beasts`); faster loading, fewer stones, small map, better background people, bigger ship with captain, chat with colleagues (`feature/polish`); 15 mini-games at the fair (`feature/games`) |
 | Three-player co-op, rankings, daily challenges, endless mode | **do not exist**, on no branch |

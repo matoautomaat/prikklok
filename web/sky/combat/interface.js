@@ -45,6 +45,13 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   const note = get('note'), spareButton = get('hold'), capture = key('capture'), dodge = key('dodge'), skills = [0,1,2,3].map(i => key('skill'+i));
   const journey = get('journey'), enter = get('hunt'), field = get('field'), projection = w.camera.position.clone(), labels = new Map();
   const mini = get('mini'), story = bar.querySelector('small');
+  // Read layout only on construction and resize. Damage feedback can then
+  // update transforms without forcing a layout pass after the world draws.
+  let cw = root.clientWidth, ch = root.clientHeight;
+  const observer = new ResizeObserver(([entry]) => {
+    cw = entry.contentRect.width; ch = entry.contentRect.height;
+  });
+  observer.observe(root);
   mini.onclick = () => menu('gear'); enter.onclick = start; get('pause').onclick = back; spareButton.onclick = spare;
   let timer, wild, prev, lastSafe, lastAnnounce;
   const down = key('down'), amounts = [];
@@ -110,7 +117,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     prev = n;
   }
   function update(F, events, models) {
-    const h = F.hero, e = F.primary, cw = root.clientWidth, ch = root.clientHeight;
+    const h = F.hero, e = F.primary;
     down.hidden = !h.hover;
     fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100);
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
@@ -152,5 +159,5 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     }
     numbers(F.frame, cw, ch);
   }
-  return { name, explore, begin, update, notice, end() { for (const el of labels.values()) el.remove(); labels.clear(); for (const a of amounts) { a.el.hidden = true; a.start = -100; } clearTimeout(timer); note.classList.remove('on'); }, dispose() { clearTimeout(timer); box.remove(); } };
+  return { name, explore, begin, update, notice, end() { for (const el of labels.values()) el.remove(); labels.clear(); for (const a of amounts) { a.el.hidden = true; a.start = -100; } clearTimeout(timer); note.classList.remove('on'); }, dispose() { observer.disconnect(); clearTimeout(timer); box.remove(); } };
 }

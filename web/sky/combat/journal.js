@@ -116,6 +116,7 @@ export function createJournal({ root, store, word, t, settings, saveSettings, ba
     if (pad) { draw(); box.querySelector('details').open = true; } else if (k === 'filter' || k === 'set') draw();
   };
   box.onclick = async e => {
+    if (e.target === box && !waiting) return back();
     const b = e.target.closest('[data-rt]');
     if (!b || waiting) return;
     const [k,v] = b.dataset.rt.split('-'), h = heroOf(store.state);

@@ -1,0 +1,74 @@
+# Combat playtests
+
+On 23 December 2026 the full Sky and Echo regression run passed all 721 tests with zero skips, including the disposable PostgreSQL service tests. The database run exercised competing claims, ownership and replay after reconnect.
+
+## Meadow encounter
+
+[Watch the continuous encounter](encounter.mp4) from exploration through capture and the return to walking. The clip shows the low preset at 800 × 450. Playwright drove the existing player and timed the notes. The game used its regular 60 Hz simulation, combat rules, creature, camera, shaders, collection and song. The recording harness manually advanced the loop, disabled the background catch-up timer and graphics watchdog, and saved one rendered frame every six ticks. The clip plays at 10 fps. The game sound cues were rendered separately against the event times with Web Audio. Use this clip to inspect timing and placement. Measure display performance separately.
+
+| Combat tick | Observed event |
+| --- | --- |
+| 3 | Porsela wets both targets. |
+| 32 | The charge warning appears on the turf. |
+| 77 | The blade connects for 16 damage. |
+| 85 | A diagonal dodge cancels the recovery. |
+| 90 | The charge resolves. The player retains 104 of 104 HP and receives the perfect-dodge reward. |
+| 103, 109 | Lightning begins and then hits both targets for 33 and 25. |
+| 145, 157 | The echo falls and the primary reaches 18 of 147 HP. |
+| 180 | The crystal opens the three-note song. The transaction changes five crystals to four and adds a second walking companion. |
+
+![A sword strike inside the warning lane](contact.jpg)
+![The successful song](caught.jpg)
+
+A separate 844 × 390 touch run equipped a bow, changed the fourth slot to the barrier, dodged, gained 36 shield, and caught a Mosso. The first handoff could place a charging creature back near its nest. The corrected run verified the new follower was visible at the same coordinates as the capture, with the fight and scene closed.
+
+### Small screens and low light
+
+A 390 × 844 phone viewport exposed combat controls drawn over the island’s orientation prompt. The corrected page hides exploration controls until the player chooses portrait or rotates. In a fight the prompt stays out of the way. We tested the equipment journal, skill tab, challenge, pause and resume, then resized to 1280 × 640. The arrows, outlined lanes and numbers remain visible in both lighting conditions.
+
+| Emulated touch | Day | Night |
+| --- | --- | --- |
+| Portrait, 390 × 844 | [Charge lane](phone-day.jpg) | [Charge lane](phone-night.jpg) |
+| Landscape, 1280 × 640 | [Charge lane](wide-day.jpg) | [Charge lane](wide-night.jpg) |
+
+## Temple encounter
+
+These are touch-emulated Chromium runs on Linux at 844 × 390, with the same actions at both presets. The table links to frame samples of each run.
+
+| Moment | Low | Medium | Result |
+| --- | --- | --- | --- |
+| Beam tell | [Low](low-tell.jpg) | [Medium](medium-tell.jpg) | Warning at tick 60, still inside the lane at 130 |
+| Sidestep | [Low](low-dodge.jpg) | [Medium](medium-dodge.jpg) | Dodge on 131, perfect at 137 |
+| Sword | [Low](low-swing.jpg) | [Medium](medium-swing.jpg) | Contact on 177, 196 and 219, dodge on 233 |
+| Flight | [Low](low-float.jpg) | [Medium](medium-float.jpg) | Levitation starts casting on 251 |
+| Landing | [Low](low-land.jpg) | [Medium](medium-land.jpg) | Grounded with zero hover time remaining at 635 |
+| Knockout and recovery | [Low](low-respawn.jpg) | [Medium](medium-respawn.jpg) | Knockout at 936, back at (54, 2.4, −13.6) with combat cleared |
+
+The first knockout revealed an animation call on a missing enemy. A dedicated regression now verifies a one-HP player taking the beam and clearing the rig. The initial landing frames show the beam but lose the boss near the edge. The camera now turns more decisively after a boss crosses the player and still lets the player look around by hand.
+
+The reruns show the result at [low quality](framed-low-land.jpg) and [medium quality](framed-medium-land.jpg). Raijin, the player and the next beam stay together at landing. The [flight frame](framed-low-float.jpg) shows the floor marker. Both reruns kept the dodge, hit and landing ticks above. Since movement follows camera heading, the tighter turn changed the last sidestep by about 44 cm. The sweep connected at tick 252, and the knockout moved to 814 on both presets. Both returned to the same checkpoint. A [close swing](framed-low-swing.jpg) can still overlap the edge of a foreground pillar. An experiment with the existing scenery fade did not reliably resolve that overlap and was left out.
+
+## Timing
+
+- **System** — Cloud Linux, Xeon Platinum 8573C, four CPU equivalents, Chromium software WebGL. No physical phone measurements.
+- **Live browser** — At 900 × 540 low, the original world had a median interval of about 2.9 seconds in 20 samples. The combat smoke test used the unmodified page, real animation callbacks, J, held lightning and pause/resume. Twelve intervals in milliseconds were `2883 3933 4250 2033 317 1983 1467 17 1317 1383 1383 1800`. Both enemies took damage. Reported JS heap was 166.7 MB versus 166.1 MB in the baseline. The runs had different concurrent workloads and cannot establish a speedup.
+- **Touch emulation** — JS heap at the end of the sampled temple run was 193.2 MB low and 223.2 MB medium. These are point samples. Screenshot timings include software rendering, multiple simulation steps and readback. They cannot establish sustained frame rates.
+- **Simulation only** — [Raw measurements](simulation.json) cover 30 runs on real Isles terrain with the race and combat steps, 24,540 measured ticks on Node 24.22.3. All 30/60/120 Hz schedules produced the same event timeline. The respective p95 step times were 0.055, 0.036 and 0.036 ms. Scheduling outliers reached 16.5 ms. The benchmark uses its own deterministic inputs, including lightning before levitation.
+- **Remaining checks** — Profile a physical mid-range phone and a hardware-accelerated desktop at 30 and 60 fps. Check crowded scenes, repeated travel, thermal behaviour, controller hardware, speaker mix, and costume clearance. Keep the online routes disabled until the [authority and transport work](saves.md#before-any-network-rollout) is verified.
+
+## Reproduce
+
+From the repository root, run the following with Node 24. See [SQL verification](saves.md#sql-verification) for the disposable database environment variables.
+
+```sh
+node --test --test-concurrency=3 tests/sky/*.test.mjs tests/echo/*.test.mjs
+node --expose-gc tests/sky/realtime-benchmark.mjs
+```
+
+For the live smoke test, serve the repository's `web` directory on port 3000. Use a separate terminal with Playwright and its Chromium browser available. Set `CHROME` to a system Chromium path if needed. Set `SOFTWARE=1` only to reproduce the software graphics path.
+
+```sh
+node tests/sky/realtime-browser.mjs
+```
+
+Run the timing-sensitive creature budget test without simultaneous graphics capture. It exceeded its budget while two software renderers and tests competed for the same CPUs. Its original 1.5 ms threshold is unchanged.

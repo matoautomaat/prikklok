@@ -36,10 +36,10 @@ export function createHunt(context) {
   const blocked = () => journal.open || !available() || active;
   const menu = (tab, id) => {
     if (active && tab !== 'settings' || !active && !available()) return;
-    input.reset(); controller.reset(); journal.show(tab, id);
+    input.surface('modal'); controller.reset(); journal.show(tab, id);
   };
   const back = () => {
-    if (journal.open) { journal.hide(); input.reset(); controller.reset(); return; }
+    if (journal.open) { journal.hide(); input.surface(null); controller.reset(); return; }
     if (F && !ending && !F.capturing) menu('settings');
   };
   const journal = createJournal({ ...context, settings, saveSettings, word, back, fighting: () => !!F,
@@ -133,9 +133,12 @@ export function createHunt(context) {
       if (!disposed && duel && !result?.won && result?.how !== 'caught' && result?.how !== 'lost') await duel.retreat().catch(() => {});
       if (visitor) {
         visitor.inCombat = false; parts.wild.hold(q.id, false);
+        // A charge can end metres from the nest. Hand the actual final spot
+        // back before take() records where the new walking companion appears.
+        const e = F?.primary;
+        if (visitor.b && valid(e?.y)) parts.wild.nav.put(visitor.b, e.x, e.y, e.z, e.yaw);
         if (result?.how === 'caught') parts.wild.take(q.id);
         else if (result?.won) parts.wild.scare(q.id);
-        else if (visitor.b && F && valid(F.primary.y)) parts.wild.nav.put(visitor.b, F.primary.x, F.primary.y, F.primary.z);
       }
       if (!disposed && n.B && result?.how !== 'caught') {
         n.B.fade(1).glow(0).walk(0).lookAt(null);
@@ -146,7 +149,7 @@ export function createHunt(context) {
       F = duel = encounter = resolve = null; ending = active = false; cooldown = .9; training = null;
       if (!disposed) {
         cam.view = null; cam.pitch = lastPitch; cam.shake = previousShake; cam.glide(.55);
-        root.classList.remove('rt-live', 'rt-casting'); hud.end(); journal.hide(); input.reset(); controller.reset(); refresh();
+        root.classList.remove('rt-live', 'rt-casting'); hud.end(); if (journal.open) back(); input.reset(); controller.reset(); refresh();
       }
     }
   }
@@ -232,20 +235,25 @@ export function createHunt(context) {
     }
     if (F.result) finish(F.result);
   }
+  const framing = { dist: 8 }, follow = { C, still: true, lookX: 0, lookY: 0 };
   function camera(dt, L) {
     const e = F.target || F.primary, d = distance(me, e);
     intro += dt;
     if (L.lookX || L.lookY) quiet = 1.45; else quiet = Math.max(0, quiet - dt);
     if (!quiet) {
       const delta = turn(locate(me, e) - cam.yaw), target = F.locked || intro < 1 || e.boss && d > 5;
-      const adjust = target ? delta : Math.sign(delta) * Math.max(0, Math.abs(delta) - (w.camera.aspect < .85 ? .4 : .85));
+      // Keep a close boss near our forward line. A wide dead zone can
+      // leave the lens behind the temple spire after a charge crosses us.
+      const slack = e.boss ? .22 : w.camera.aspect < .85 ? .4 : .85;
+      const adjust = target ? delta : Math.sign(delta) * Math.max(0, Math.abs(delta) - slack);
       const limit = (e.boss && d > 6 ? 3 : 2.2) * dt;
       if (d > 1.6) cam.yaw = turn(cam.yaw + Math.max(-limit, Math.min(limit, adjust * dt * 4)));
       cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
     }
     cam.shake = previousShake && settings.shake;
-    cam.view = { dist: (F.primary.boss ? 12 : 8) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0) };
-    cam.follow(me, dt, { C, still: true, lookX: L.lookX, lookY: L.lookY });
+    framing.dist = (F.primary.boss ? 12 : 8) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0);
+    cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY;
+    cam.follow(me, dt, follow);
   }
   function frame(dt, a, L) {
     cooldown = Math.max(0, cooldown - dt);

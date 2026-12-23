@@ -6,6 +6,10 @@
 .rt-art { width:68%; height:68%; filter:drop-shadow(0 1px 3px #06141c75) }
 .rt-field, .rt-live .rt-journey, .sky.rt-live.rt-casting .rt-field, .sky:not([data-view=play]) .rt { display:none }
 .sky.rt-live .rt-field { display:block }
+.sky.rt-live .sky-turn { display:none }
+@media (orientation:portrait) and (max-width:620px) {
+  .sky.is-touch:not(.is-upright):not(.rt-live) .rt { display:none }
+}
 .sky.rt-live:not(.rt-casting) .sky-pad { opacity:1; pointer-events:auto !important; visibility:visible }
 .rt-mini, .rt-pause { position:absolute; right:var(--r); top:calc(var(--t) + 46px); width:40px; height:40px }
 .sky .rt .rt-mini { opacity:.82; background:#18303bb0 }
@@ -75,11 +79,12 @@
   .rt-info { width:98px }
   .rt-info strong,.rt-enemy strong { font-size:13px }
   .rt-face { width:40px; height:40px }
-  .rt .rt-hold { top:calc(var(--t) + 64px) }
+  .sky .rt .rt-hold { top:calc(var(--t) + 59px) }
   .rt-enemy { left:auto; right:calc(52px + var(--r)); transform:none; width:min(41vw,200px) }
 }
 @media(max-width:440px) {
   .rt-enemy { left:50%; top:calc(var(--t) + 102px); transform:translateX(-50%); width:60vw }
+  .rt-note { top:max(26%,calc(var(--t) + 168px)); max-width:100%; white-space:normal; text-align:center; font-size:15px }
   .rt-actions { --u:clamp(44px,12.5vw,55px) }
 }
 /* A field journal over the paused island. */
