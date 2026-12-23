@@ -51,6 +51,7 @@ export const ABILITIES = {
   chimesong: { name: ['Klokkenlied', '风铃曲'], kind: 'haste_all', power: 0.34, note: ['Het hele team slaat een tijd sneller toe.', '全队攻击速度提升。'] },
   rooftile: { name: ['Dakpannen', '玉瓦阵'], kind: 'guard', power: 2.53, thorns: 0.35, note: ['Vangt klappen op en kaatst een deel terug.', '承受攻击并反弹部分伤害。'] },
   geoderam: { name: ['Kristalstoot', '晶角冲撞'], kind: 'strike', power: 1.33, stun: 1.6, note: ['Een zware stoot die even verdooft.', '沉重一撞，令对手短暂眩晕。'] },
+  skydrum: { name: ['Hemeltrom', '天鼓'], kind: 'strike', power: 1.45, stun: 1.2, note: ['Een roffel die steeds sneller gaat en even verdooft.', '鼓点越来越快，令对手短暂眩晕。'] },
   lanternhop: { name: ['Lantaarnlicht', '灯火'], kind: 'charge_all', power: 21, note: ['Laadt de kracht van het hele team op.', '为全队充能。'] },
   inkstroke: { name: ['Inktstreek', '墨痕'], kind: 'wave', power: 0.89, note: ['Eén penseelstreek die alle tegenstanders raakt.', '一笔挥出，击中所有对手。'] },
 };
@@ -115,6 +116,9 @@ export const SPECIES = [
   S('snippo', 'ember', 'attacker', 'uncommon', 'quad', 'wickdash',
     [st('Snippo', '纸狮', 82, 52, 43, 60, 0.5, 0.34), st('Snipperleeuw', '焰狮', 120, 76, 62, 81, 1.05, 0.62)],
     { homes: { ember: 1.6, meadow: 0.7, crags: 0.5 }, times: { dusk: 1.6, morning: 1.3 }, weather: { breeze: 1.4, rain: 0.3 }, note: ['Gevouwen uit rood papier. Bij de eerste trom begint hij te dansen.', '用红纸折成，鼓声一响就会跳舞。'] }),
+  S('trommo', 'storm', 'attacker', 'uncommon', 'quad', 'skydrum',
+    [st('Trommo', '鼓獾', 90, 53, 46, 55, 0.6, 0.3), st('Trommelgrom', '雷鼓獾', 134, 79, 67, 73, 1.4, 0.72)],
+    { homes: { crags: 1.6, grove: 1, moon: 0.5 }, times: { dusk: 1.5, night: 1.3 }, weather: { storm: 2.4, rain: 1.3 }, note: ['Onweert het ver weg, dan trommelt hij terug.', '远处打雷时，他会敲鼓回应。'] }),
   S('oeli', 'dusk', 'support', 'rare', 'bird', 'lanternhop',
     [st('Oeli', '扇鸮', 95, 54, 47, 67, 0.5, 0.3), st('Waaieroel', '月扇鸮', 140, 78, 65, 92, 1.15, 0.48)],
     { homes: { grove: 1.6, moon: 4, crags: 0.6 }, times: { night: 3.4, dusk: 2, morning: 0.2, noon: 0.1 }, grows: { level: 12, shards: 16 }, note: ['Klapt haar vleugels open, en het is nacht.', '翅膀一展开，夜色就来了。'] }),

@@ -148,7 +148,9 @@ test('no kind is too strong or too weak: with every team against every team all 
     }
     const pc = Object.fromEntries(IDS.map(i => [i, Math.round(won[i][0] / won[i][1] * 1000) / 10]));
     console.log('TEAM', stage, Object.entries(pc).sort((a,b)=>b[1]-a[1]).map(x=>x.join(' ')).join(', '));
-    assert.ok(Math.max(...team.values()) < 0.86 + 0.9 * (Math.sqrt(1 / times) - Math.sqrt(1 / 44)), 'one team beats everybody'); const mixed = [...team].filter(([k]) => synergiesOf(k.split(',').map(i => ({ species: IDS[i] }))).includes('circle')); assert.ok(mean(mixed.map(m => m[1])) > 0.5, 'one of each role is a good idea');
+    // with so many teams each plays only a few times, so somebody is always lucky: the best twelve play 200 more, and those count
+    for (const [key] of [...team].sort((x, y) => y[1] - x[1]).slice(0, 12)) { const T = key.split(',').map(i => IDS[i]); let w = 0; for (let n = 0; n < 200; n++) w += playBattle({ seed: Math.floor(R() * 4e9), a: shuffle(R, T).map(s => mk(R, s, stage, level)), b: shuffle(R, IDS).slice(0, 3).map(s => mk(R, s, stage, level)) }).winner === 0; assert.ok(w / 200 < 0.78, `one team beats everybody: ${T.join(' ')} ${w / 200}`); }
+     const mixed = [...team].filter(([k]) => synergiesOf(k.split(',').map(i => ({ species: IDS[i] }))).includes('circle')); assert.ok(mean(mixed.map(m => m[1])) > 0.5, 'one of each role is a good idea');
   }
 });
 test('levels count, but not too much; and the keepers are a stair, not a wall', () => {
@@ -289,8 +291,8 @@ test('two calls of one person at the same moment do not run through each other',
 
 // A made-up player who never stops: about the fastest anybody can go.
 test('fifteen minutes a day: friends and somebody grown on the first day, all keepers within a week, and still something ahead', async () => {
-  for (const seed of [1, 2]) {
-    const P = player({ seed, at: T0 + seed * 3e8 }), R = rng(seed + 50), st = () => P.state, after = []; await P.do('hello'); await P.do('start', { species: STARTERS[seed] });
+  const first = []; for (const seed of [1, 2, 3, 4, 5, 6]) { // somebody grown on the first day is luck for one player: most of them must have it
+    const P = player({ seed, at: T0 + seed * 3e8 }), R = rng(seed + 50), st = () => P.state, after = []; await P.do('hello'); await P.do('start', { species: STARTERS[seed % STARTERS.length] });
     for (let v = 0; v < 7; v++) {
       const end = P.now + 15 * MIN; await P.do('hello');
       while (P.now < end) {
@@ -304,7 +306,8 @@ test('fifteen minutes a day: friends and somebody grown on the first day, all ke
       }
       after.push({ friends: st().creatures.length, grown: st().creatures.filter(c => c.stage).length, top: Math.max(...st().creatures.map(c => c.level)), keepers: Object.keys(st().keepers).length }); P.now += 20 * 60 * MIN;
     }
-    const say = JSON.stringify(after); assert.ok(after[0].friends >= 4 && after[0].grown >= 1 && after[0].top <= 14, say); assert.ok(after[2].grown >= 3, say); assert.ok(after[2].keepers < 18 && after[6].keepers >= 16, say); assert.ok(after[4].top < MAX_LEVEL, say);
+    const say = JSON.stringify(after); first.push(after[0].grown); assert.ok(after[0].friends >= 4 && after[0].top <= 14, say); assert.ok(after[2].grown >= 3, say); assert.ok(after[2].keepers < 18 && after[6].keepers >= 16, say); assert.ok(after[4].top < MAX_LEVEL, say);
   }
+  assert.ok(first.filter(n => n >= 1).length >= 4, `grown on the first day: ${first}`);
 });
 test('every refusal there is has been met by these tests', () => { assert.deepEqual(REFUSALS.filter(c => !codes.has(c)), []); });

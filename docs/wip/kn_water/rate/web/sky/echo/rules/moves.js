@@ -96,7 +96,7 @@ const LEARN = {
   kwaki: ['spoutbeam', 'pearltoss', 'steambath', 'puddletap', 'rainveil', 'mirrorpond', 'dewsip', 'springtide'],
   zijdra: ['spoutbeam', 'pearltoss', 'silkrain', 'jadeseal', 'dewsip', 'quartzbeam', 'mirrorpond', 'springtide'],
   bambas: ['leafbrush', 'peachstone', 'bamboostorm', 'puddletap', 'knotroot', 'blossomfall', 'openwing', 'oldtrunk'],
-  lotil: ['leafbrush', 'pollenpuff', 'gardenwall', 'puddletap', 'blossomfall', 'mirrorpond', 'springsap', 'oldtrunk'],
+  lotil: ['leafbrush', 'pollenpuff', 'gardenwall', 'puddletap', 'springsap', 'mirrorpond', 'blossomfall', 'oldtrunk'],
   mosso: ['leafbrush', 'brambles', 'gardenwall', 'heavytread', 'knotroot', 'undertow', 'blossomfall', 'oldtrunk'],
   vliero: ['featherflick', 'cloudstep', 'kitedive', 'peachstone', 'crackfluff', 'ribbonspin', 'stormeye', 'skydrum'],
   tingel: ['stormeye', 'crackfluff', 'chimesong', 'leafbrush', 'featherflick', 'kitestring', 'springsap', 'skydrum'],
@@ -105,6 +105,8 @@ const LEARN = {
   geodor: ['pebbleflick', 'inkstone', 'geoderam', 'wicktap', 'quartzbeam', 'jadeseal', 'kilnbreath', 'templebell'],
   lumi: ['duskpaw', 'cradlewind', 'lanternhop', 'fireflies', 'kilnbreath', 'moonsip', 'nightcoat', 'fallingstar'],
   inkra: ['duskpaw', 'inkcloud', 'inkstroke', 'spoutbeam', 'moonsip', 'cradlewind', 'echoback', 'fallingstar'],
+  snippo: ['wicktap', 'coaltoss', 'wickdash', 'ribbonspin', 'lampoil', 'cinderrain', 'hearthglow', 'skyrocket'],
+  trommo: ['crackfluff', 'pebbleflick', 'skydrum', 'heavytread', 'featherflick', 'stormeye', 'hearthglow', 'ribbonspin'],
 };
 // A kind that is not in the list above learns what its family knows.
 const BY_FAMILY = {
