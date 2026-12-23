@@ -12,7 +12,7 @@ export function createMap(C) {
   function paint(areas) { // low isles first, so what floats higher lies over them with a soft shadow
     const e = document.createElement('canvas'), n = K / 2; e.width = Math.ceil(W * K); e.height = Math.ceil(H * K); const g = e.getContext('2d');
     for (const s of lands.slice().sort((a, b) => a.y - b.y)) {
-      const w = Math.ceil((s.x1 - s.x0) * n) + 2, h = Math.ceil((s.z1 - s.z0) * n) + 2, k = keyOf(s), been = areas.includes(k), a = hex(been ? TINT[k][0] : '#e9e2cc'), b = hex(been ? TINT[k][1] : '#ddd4ba'), q = document.createElement('canvas'), c = (q.width = w, q.height = h, q.getContext('2d')), im = c.createImageData(w, h), d = im.data;
+      const w = Math.ceil((s.x1 - s.x0) * n) + 2, h = Math.ceil((s.z1 - s.z0) * n) + 2, k = keyOf(s), been = areas.includes(k), a = hex(been ? (TINT[k] || TINT.meadow)[0] : '#e9e2cc'), b = hex(been ? (TINT[k] || TINT.meadow)[1] : '#ddd4ba'), q = document.createElement('canvas'), c = (q.width = w, q.height = h, q.getContext('2d')), im = c.createImageData(w, h), d = im.data;
       for (let j = 0, o = 0; j < h; j++) for (let i = 0; i < w; i++, o += 4) { const x = s.x0 + (i + 0.5) / n, z = s.z0 + (j + 0.5) / n, v = s.sd(x, z); if (v > 0.5) continue; const up = Math.min(1, Math.max(0, (s.top(x, z) - s.y) / 3)), m = Math.max(0, Math.min(1, 1 + v / 5)) * 0.75, f = m * (1 - up); for (let r = 0; r < 3; r++) d[o + r] = a[r] + (b[r] - a[r]) * f + up * 10; d[o + 3] = 255 * Math.min(1, 0.5 - v) ; }
       c.putImageData(im, 0, 0); g.save(); g.shadowColor = 'rgba(70,84,72,.42)'; g.shadowBlur = 5; g.shadowOffsetY = 3 + Math.max(0, s.y) * 0.5; g.imageSmoothingQuality = 'high'; g.drawImage(q, (s.x0 - X0) * K, (s.z0 - Z0) * K, w / n * K, h / n * K); g.restore();
     }

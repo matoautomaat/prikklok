@@ -1,0 +1,18 @@
+// node shot.cjs out.jpg "name|js" "name|js" ...   one browser, one picture per part, put together in one sheet. TIER, W, H, COLS, WAIT, SOFT
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+(async () => {
+  const [, , out, ...parts] = process.argv, port = process.env.PORT || 8171, W = +(process.env.W || 390), H = +(process.env.H || 844), t0 = Date.now();
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] });
+  const c = await b.newContext({ viewport: { width: W, height: H }, deviceScaleFactor: +(process.env.DPR || 1), hasTouch: true, isMobile: true }), p = await c.newPage(), seen = new Set(); let n = 0;
+  p.on('console', m => { const s = m.type() + ' ' + m.text().slice(0, 400); if (/GPU stall|ReadPixels/.test(s) || seen.has(s) || n++ > 25) return; seen.add(s); console.log('[page]', s); }); p.on('pageerror', e => console.log('[error]', (e.stack || e.message).slice(0, 900)));
+  await p.addInitScript(s => { if (s !== 'ask') localStorage.setItem('wolkentuin.haunt.1', JSON.stringify({ soft: s === 'soft', lit: [], done: 0, seed: 3 })); }, process.env.SOFT || 'scary');
+  await p.goto(`http://127.0.0.1:${port}/sky/play.html?lang=${process.env.LANG2 || 'nl'}&place=haunt&film=0&tier=${process.env.TIER || 'medium'}&hour=0.4&${process.env.Q || ''}`); await p.waitForFunction(() => window.__sky && window.__sky.state === 'play', null, { timeout: 55000 }).catch(e => console.log('not playing', e.message.slice(0, 200))); console.log('playing after', Date.now() - t0, 'ms');
+  await p.evaluate(() => { const g = window.__sky; window.L = g.resto; window.nap = ms => new Promise(r => setTimeout(r, ms)); window.frames = n => new Promise(r => { const f = () => (n-- > 0 ? requestAnimationFrame(f) : r()); f(); }); window.go = async (x, y, z, yaw, pitch) => { if (typeof x === 'string') { const q = L.HERE[x]; [x, y, z, yaw] = [...q.slice(0, 3), y ?? q[3]]; } const s = g.p; Object.assign(s, { x, y: y + 0.05, z, vx: 0, vy: 0, vz: 0, yaw }); Object.assign(g.at, { x, y, z, yaw }); g.cam.yaw = yaw; if (pitch !== undefined) g.cam.pitch = pitch; g.G.cut = true; await frames(3); g.cam.yaw = yaw; await nap(500); }; window.info = () => { const i = g.w.renderer.info.render; return `calls ${i.calls} tri ${i.triangles} ${[...L.house.sees].join()}`; }; }).catch(e => console.log(e.message));
+  const names = []; for (const q of parts) { const [name, js = ''] = q.split('|'); const r = await p.evaluate(`(async () => { const g = __sky; ${js} })()`).catch(e => 'JS: ' + e.message.slice(0, 400)); if (r !== undefined) console.log(name + ':', typeof r === 'string' ? r : JSON.stringify(r)); if (name[0] === '-') continue; await p.waitForTimeout(+(process.env.WAIT || 500)); const f = path.resolve(__dirname, 'shots', '_' + name + '.png'); await p.screenshot({ path: f }); names.push(f); }
+  await b.close(); const cols = +(process.env.COLS || 4), w = +(process.env.CW || 230); require('child_process').execFileSync('python3', ['-c', `
+import sys
+from PIL import Image
+fs=sys.argv[4:]; c=int(sys.argv[2]); w=int(sys.argv[3]); ims=[Image.open(f).convert('RGB') for f in fs]; ims=[i.resize((w,round(i.height*w/i.width)),Image.LANCZOS) for i in ims]; h=max([i.height for i in ims] or [1]); r=(len(ims)+c-1)//c; S=Image.new('RGB',(c*w+(c-1)*4,r*h+(r-1)*4),'white')
+for k,i in enumerate(ims): S.paste(i,((k%c)*(w+4),(k//c)*(h+4)))
+S.save(sys.argv[1],quality=88)`, path.resolve(__dirname, 'shots', out), String(cols), String(w), ...names]); console.log('all', Date.now() - t0, 'ms');
+})().catch(e => { console.log('FAIL', e.message.slice(0, 600)); process.exit(1); });

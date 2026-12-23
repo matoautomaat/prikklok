@@ -513,7 +513,7 @@ def ci_throne(p):
         p.box((0, .3, 0), (1.5, .6, 1.2), 'gold', b=.06); p.box((0, .66, .08), (1.2, .14, 1.0), 'cloth', b=.05, tint=RED); p.box((0, 1.7, -.5), (1.5, 2.6, .22), 'gold', b=.06); p.box((0, 1.6, -.37), (1.15, 1.9, .06), 'cloth', b=.02, tint=RED)
         for s in (-1, 1): p.box((s * .72, .85, .05), (.2, .2, 1.1), 'gold', b=.05); p.lathe([(0, 0)] * 2, 5) if False else None; [fruit(p, s * .72, 3.1, -.5, .15, C(1, .8, .4)) for _ in (0,)]
         pic(p, (0, 3.2, -.36), (1, 0, 0), (0, 1, 0), .9, .9, 'shield')
-    for s in (-1, 1): hangb(p, s * 2.6, 4.6, -14.7, 0, 1.8, 5.2, ('bannerb', 'bannerr')[s > 0]); win(p, s * 5.4, 4.6, -14.7, 0, 1.7, 4.6); [column(p, s * 5.2, z, h) for z in (-10.5, -5, .5)]; [win(p, s * 7.7, 4.4, z, -s * PI / 2, 1.6, 4.4) for z in ((-11, -6.5, -2) if s < 0 else (-11, -6.5, -2, 3))]; [torch(p, s * 5.2, 2.8, z + .36, 0) for z in (-10.5, -5, .5)]; [armourpost(p, s * 6.9, z, 0) for z in ((3, -6) if s < 0 else (-1, -6))]
+    for s in (-1, 1): hangb(p, s * 2.6, 4.6, -14.7, 0, 1.8, 5.2, ('bannerb', 'bannerr')[s > 0]); win(p, s * 5.4, 4.6, -14.7, 0, 1.7, 4.6); [column(p, s * 5.2, z, h) for z in (-11, -5.5, 0)]; [win(p, s * 7.7, 4.4, z, -s * PI / 2, 1.6, 4.4) for z in ((-11, -6.5, -2) if s < 0 else (-11, -6.5, -2, 3))]; [torch(p, s * 5.2, 2.8, z + .36, 0) for z in (-11, -5.5, 0)]; [armourpost(p, s * 6.9, z, 0) for z in ((3, -6) if s < 0 else (-1, -6))]
     pic(p, (0, 5.6, -14.66), (1, 0, 0), (0, 1, 0), 3, 3, 'rose'); wheelamp(p, 0, -8, h, 5.2, 1.5); wheelamp(p, 0, 0, h, 5.2, 1.5)
 @piece(lo=False)
 def ci_landing(p):
