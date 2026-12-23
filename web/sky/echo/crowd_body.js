@@ -14,6 +14,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack } from '../look.js';
 import { picture, once, sheet } from '../fetch.js';
 import { things, HOLD } from './crowd_things.js';
+import { OLD } from './crowd_old.js';
 
 const { sin, cos, sqrt, min, max, abs, PI, hypot, floor, atan2, acos } = Math, TAU = PI * 2, here = p => new URL(p, import.meta.url).href, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), wrap = a => a - TAU * Math.round(a / TAU), sm = (a, b, x) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); };
 const KINDS = ['skin', 'hair', 'top', 'trim', 'legs', 'shoes', 'own', 'apron']; // the old figures (until crowd.pack is new): which colour a point takes
@@ -30,7 +31,7 @@ export const GRIPS = {
   table: [0.42, -0.10, 0.90, 0.10, -0.99, -0.06, 0.32, 0.12], edge: [0.30, 0.10, 0.95, 0.14, -0.98, 0.12, 0.55, 0.1], lap: [0.52, -0.20, 0.83, 0, -0.98, -0.18, 0.30, 0.18], fold: [0.93, -0.30, 0.20, 0.06, -0.30, -0.95, 0.45, 0.2], under: [0.95, -0.22, 0.24, -0.02, 0.62, -0.78, 0.35, 0.2],
   sticks: [0.36, -0.14, 0.92, 0.46, -0.86, -0.22, 0.95, 0.18], bite: [0.80, 0.34, -0.50, -0.30, -0.50, -0.81, 0.95, 0.30], glass: UP([0.62, -0.06, 0.78], [0, 1, 0.02], 0.72), lift: UP([0.80, 0.02, 0.58], [0, 1, -0.08], 0.75, 0.2), sip: UP([0.86, 0.26, 0.10], [-0.05, 0.84, -0.54], 0.75, 0.42), toast: UP([0.70, 0.12, 0.70], [0, 0.96, 0.28], 0.72, 0.15),
   palm: [0.62, 0.04, 0.78, -0.05, 1, 0.04, 0.42, 0.1], tray: [0.28, 0.02, 0.96, 0, 1, 0, 0.12, -0.05], give: [0.22, -0.06, 0.97, 0.10, 0.99, 0.05, 0.25, 0.05], wave: [0.05, 0.99, 0.10, 0.06, -0.10, 0.99, 0.08, 0.5], open: [0.36, 0.42, 0.83, 0.55, 0.72, -0.42, 0.22, 0.12], tell: [0.55, 0.28, 0.78, 0.40, 0.84, -0.36, 0.30, 0.15], chin: [0.42, 0.78, -0.46, -0.16, -0.42, -0.89, 0.95, 0.25], mouth: [0.72, 0.60, -0.34, -0.25, -0.20, -0.95, 0.25, 0.35], heart: [0.86, 0.30, -0.10, -0.05, -0.15, -0.98, 0.2, 0.3],
-  fist: [0.22, -0.95, 0.20, 0.95, 0.22, -0.06, 1.15, 0.2], pan: [0.20, -0.93, 0.22, 0.96, 0.22, 0.02, 1.2, 0.25], stir: UP([0.75, 0.05, 0.65], [-0.10, 0.85, -0.45], 1.1, 0.3), cut: [0.30, -0.90, 0.30, 0.94, 0.32, 0.02, 1.1, 0.3], pinch: [0.45, -0.62, 0.64, 0.55, -0.50, -0.66, 0.75, 0.2], pour: UP([0.62, 0.02, 0.78], [0.86, 0.42, 0.10], 0.75, 0.55), shake: UP([0.80, 0.15, 0.40], [0.25, 0.95, 0.05], 0.8, 0.5), rub: UP([0.90, 0.10, 0.30], [0.05, 0.92, 0.30], 0.8, 0.3), bat: [0.55, 0.10, 0.82, 0.80, 0.05, -0.60, 1.2, 0.2],
+  fist: [0.22, -0.95, 0.20, 0.95, 0.22, -0.06, 1.15, 0.2], pan: [0.20, -0.93, 0.22, 0.96, 0.22, 0.02, 1.2, 0.25], stir: UP([0.75, 0.05, 0.65], [-0.10, 0.85, -0.45], 1.1, 0.3), cut: [0.30, -0.90, 0.30, 0.94, 0.32, 0.02, 1.1, 0.3], pinch: [0.45, -0.62, 0.64, 0.55, -0.50, -0.66, 0.75, 0.2], pot: UP([0.80, 0.02, 0.60], [0, 1, 0], 1.0, 0.35), pour: UP([0.72, -0.52, 0.46], [0.42, 0.85, 0.30], 1.0, 0.75), tilt: UP([0.10, 0.12, 0.98], [0.94, -0.26, 0.06], 0.8, 0.6), shake: UP([0.80, 0.15, 0.40], [0.25, 0.95, 0.05], 0.8, 0.5), rub: UP([0.90, 0.10, 0.30], [0.05, 0.92, 0.30], 0.8, 0.3), bat: [0.55, 0.10, 0.82, 0.80, 0.05, -0.60, 1.2, 0.2],
 };
 // uRoom, vRoom: how light it is indoors, and how far somebody is indoors (that travels in the last number of every bone, which is 1 + room).
 // one material for cloth, skin and hair: the fourth channel of the colour says which (as people.js does for Lan and Bo)
@@ -64,6 +65,7 @@ export async function createBodies(look, recipes) {
   const N = recipes.length, all = [], list = []; let nv = 0, ni = 0;
   const take = (who, name) => { const g = part(name); if (!g) throw new Error('crowd: no part ' + name); const q = { who, g, name, v: nv, i: ni, n: g.index.count }; list.push(q); nv += g.attributes.position.count; ni += q.n; return q; };
   const thing = (who, name, slot, lo) => { const g = things(name, lo), q = { who, g, name, thing: true, slot, v: nv, i: ni, n: g.I.length }; list.push(q); nv += g.P.length / 3; ni += q.n; return [q.i, q.n]; };
+  if (!WHO) recipes = recipes.map(r => ({ ...OLD[r.id], ...r })); // until the new people are in the pack
   recipes.forEach((r, w) => {
     const P = { r, i: w, full: null, light: null, things: {} }, wear = WHO && WHO[r.id] ? [r.id] : WHO ? [Object.keys(WHO)[w % Object.keys(WHO).length]] : r.wear; P.who = WHO?.[wear[0]] || null;
     for (const e of ['', '~']) { const from = ni; for (const n of wear) take(w, n + e); P[e ? 'light' : 'full'] = [from, ni - from]; }
@@ -120,7 +122,7 @@ export async function createBodies(look, recipes) {
     M[o] = s * (c0 * k0 + s0 * k2); M[o + 1] = s * k1; M[o + 2] = s * (-s0 * k0 + c0 * k2); M[o + 4] = s * (c0 * k3 + s0 * k5); M[o + 5] = s * k4; M[o + 6] = s * (-s0 * k3 + c0 * k5); M[o + 8] = s * (c0 * k6 + s0 * k8); M[o + 9] = s * k7; M[o + 10] = s * (-s0 * k6 + c0 * k8);
     M[o + 12] = P.x + s * (c0 * tx + s0 * tz); M[o + 13] = P.y + s * ty; M[o + 14] = P.z + s * (-s0 * tx + c0 * tz); M[o + 15] = 1 + P.room;
   }
-  function flat(P, slot, r, x, y, z, k = 1, kx = k) { const o = (P.i * NB + slot) * 16; for (let i = 0; i < 3; i++) { M[o + i] = r[i] * kx; M[o + 4 + i] = r[3 + i] * k; M[o + 8 + i] = r[6 + i] * k; } M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1 + P.room; } // in metres of the site
+  function flat(P, slot, r, x, y, z, k = 1, kx = k, ky = k) { const o = (P.i * NB + slot) * 16; for (let i = 0; i < 3; i++) { M[o + i] = r[i] * kx; M[o + 4 + i] = r[3 + i] * ky; M[o + 8 + i] = r[6 + i] * k; } M[o + 12] = x; M[o + 13] = y; M[o + 14] = z; M[o + 15] = 1 + P.room; } // in metres of the site
 
   // ---------------------------------------------------------------- the feet: they stand still where they are put, and are lifted one after the other when the body goes on
   // a foot: x z (site), yaw, up (heel up, radians; below 0 the toes are up), h (how high), on (it stands), and of the step: from where, how far
@@ -209,7 +211,7 @@ export async function createBodies(look, recipes) {
     const joy = k[G.joy], lid = clamp(k[G.eyes], 0.06, 1.15), r = R[I.head], hb = RS[I.head], on = (n, sx, sy, dy = 0) => { const b = I[n]; if (b === undefined) return; const a = RS[b], x = (a[0] - hb[0]) * HB, y = (a[1] - hb[1] + dy) * HB, z = (a[2] - hb[2]) * HB; for (let i = 0; i < 3; i++) O[i] = hx[i] + r[i] * x + r[3 + i] * y + r[6 + i] * z; write(P, b, r, O, HB * sx, HB * sy, HB * (sy ? 1 : 0)); };
     const arch = joy > 0.5, open = k[G.ty] > 0.14; on('eyes', arch ? 0 : 1, arch ? 0 : lid); on('joy', arch ? 1 : 0, arch ? clamp(joy, 0.6, 1) : 0); on('brow', 1, 1, k[G.brow] * 0.007); on('talk', open ? k[G.tx] : 0, open ? k[G.ty] : 0); on('smile', open ? 0 : k[G.sx], open ? 0 : k[G.sy]);
     // what is in the hands, or stands on the table
-    for (const e of P.own) { const at = e.at; if (!at) continue; if (at === 'R' || at === 'L') held(P, e, at === 'R' ? 0 : 1); else if (at[0] !== 'on') { turn(T3, at[3] || 0, at[4] || 0, at[5] || 0); flat(P, e.slot, T3, at[0], at[1], at[2], e.k); } } for (const e of P.own) if (e.at && e.at[0] === 'on') { const b = (P.i * NB + P.things[e.at[1]].slot) * 16, y = e.at[2] || 0, x = e.at[3] || 0, z = e.at[4] || 0, o = (P.i * NB + e.slot) * 16; for (let i = 0; i < 12; i++) M[o + i] = M[b + i] * (e.k || 1); for (let i = 0; i < 3; i++) M[o + 12 + i] = M[b + 12 + i] + M[b + i] * x + M[b + 4 + i] * y + M[b + 8 + i] * z; M[o + 15] = 1 + P.room; }
+    for (const e of P.own) { const at = e.at; if (!at) continue; if (at === 'R' || at === 'L') held(P, e, at === 'R' ? 0 : 1); else if (at[0] !== 'on') { turn(T3, at[3] || 0, at[4] || 0, at[5] || 0); flat(P, e.slot, T3, at[0], at[1], at[2], e.k, e.k, e.ky); } } for (const e of P.own) if (e.at && e.at[0] === 'on') { const b = (P.i * NB + P.things[e.at[1]].slot) * 16, y = e.at[2] || 0, x = e.at[3] || 0, z = e.at[4] || 0, o = (P.i * NB + e.slot) * 16; for (let i = 0; i < 12; i++) M[o + i] = M[b + i] * (e.k || 1); for (let i = 0; i < 3; i++) M[o + 12 + i] = M[b + 12 + i] + M[b + i] * x + M[b + 4 + i] * y + M[b + 8 + i] * z; M[o + 15] = 1 + P.room; }
     moved = true;
   }
   const FACE = ['eyes', 'joy', 'smile', 'talk', 'brow', 'tail', 'skf', 'bag', 'pr', 'pl', 'gl', 'dish'], DRAWN = BONES.map(b => !FACE.includes(b[0]));

@@ -6,7 +6,7 @@ from PIL import Image, ImageDraw, ImageFilter, ImageChops
 CELL = (296, 256)
 # name: (x, y, w, h) in dots of the final sheet, then how many millimetres that is
 BOX = dict(eye=((0, 0, 104, 80), 66.), talk=((104, 0, 80, 54), 60.), smile=((104, 54, 80, 30), 60.), joy=((184, 0, 80, 36), 66.), brow=((184, 36, 88, 26), 70.), nose=((184, 62, 48, 28), 36.),
-           base=((0, 84, 100, 116), 160.), light=((100, 84, 64, 74), 160.), lock=((168, 92, 64, 164), 1.), back=((232, 92, 64, 164), 1.), curl=((0, 200, 56, 56), 1.), curl2=((56, 200, 56, 56), 1.), cloth=((112, 200, 56, 56), 1.), beard=((100, 158, 66, 42), 1.))
+           base=((0, 84, 100, 116), 176.), light=((100, 84, 64, 74), 176.), lock=((168, 92, 64, 164), 1.), back=((232, 92, 64, 164), 1.), curl=((0, 200, 56, 56), 1.), curl2=((56, 200, 56, 56), 1.), cloth=((112, 200, 56, 56), 1.), beard=((100, 158, 66, 42), 1.))
 SPOT = {n: (268 + i % 4 * 7, 4 + i // 4 * 8) for i, n in enumerate(['skin', 'hair', 'dark', 'gold', 'silver', 'frame', 'red', 'white', 'hat', 'hat2', 'glass', 'lip', 'black', 'hair2', 'edge', 'pin'])}
 def uv(name, u, v, m=1.2):
     """a place in a box (0..1) -> a place in the cell (0..1)"""
@@ -62,25 +62,26 @@ def brow(T, p, x=0., y=0.):
     b = p['browl']; w = p['browt']; t = p.get('browtilt', 0.); q = [(-b, -2.2 + t * 3), (-b * .42, 1.2 + t * 1.2), (b * .28, 2.6), (b, -1.2 - t)]; T.line([(a + x, c + y) for a, c in q], [w * .72, w, w * .86, w * .16], p['brows'])
     if p['browt'] > 4.2: [T.line([(x + a - 1.5, y + 1.2 * np.cos(a / b) - 1 - w * .2), (x + a + 2.6, y + 1.4 * np.cos(a / b) - .6 + w * .36)], [.5, .8, .2], mix(p['brows'], p['skin'], .30), k=.6) for a in np.linspace(-b * .75, b * .45, 6)]
 def nose(T, p, x=0., y=0.):
-    n = p['nose']; w = 6.4 * n * p['nosew']; T.oval((x, y - 4.6), w * 1.25, 3.4, p['shade'], blur=1.6, k=.75); T.line([(x - w * .92, y - 4.0), (x - w * .3, y - 5.9), (x + w * .28, y - 5.8), (x + w * .92, y - 4.0)], [.3, 1.5, 1.4, .3], p['line'], k=.72)
-    for s in (-1, 1): T.line([(x + s * w * 1.25, y - 1.2), (x + s * w * 1.42, y - 3.4), (x + s * w * 1.05, y - 4.6)], [.3, 1.1, .3], p['line'], k=.42)
+    n = p['nose']; w = 6.4 * n * p['nosew']; T.oval((x, y - 4.8), w * 1.3, 3.8, p['shade'], blur=1.4, k=.95); T.line([(x - w * .92, y - 4.0), (x - w * .3, y - 5.9), (x + w * .28, y - 5.8), (x + w * .92, y - 4.0)], [.4, 1.8, 1.7, .4], p['line'], k=.85)
+    for s in (-1, 1): T.line([(x + s * w * 1.25, y - 1.2), (x + s * w * 1.42, y - 3.4), (x + s * w * 1.05, y - 4.6)], [.3, 1.3, .3], p['line'], k=.55)
     T.oval((x + .6, y + 1.6), 2.4 * n, 2.8, mix(p['skin'], '#FFFFFF', .55), blur=1.3, k=.62)
 def lips(T, p, x, y, w):
     """lips that are painted or full"""
     c, k = p['lips']; T.poly([(x - w, y + .6), (x - w * .45, y + 3.1), (x - w * .12, y + 3.7), (x, y + 3.0), (x + w * .12, y + 3.7), (x + w * .45, y + 3.1), (x + w, y + .8), (x + w * .5, y - 3.9), (x, y - 5.1), (x - w * .5, y - 3.9)], c, k=k, blur=.35); T.oval((x + w * .12, y - 2.6), w * .28, .9, mix(c, '#FFFFFF', .55), k=.55 * k, blur=.5)
 def smile(T, p, x=0., y=0.):
     w = p['mouthw']; s = p.get('skew', 0.)
+    if p.get('laugh'): # who always laughs: a broad smile with teeth
+        a = curve([(x - w, y + 4.0), (x - w * .5, y + 1.6), (x, y + .9), (x + w * .5, y + 1.6), (x + w, y + 4.0)]); b = curve([(x + w, y + 4.0), (x + w * .66, y - 4.2), (x, y - 7.6), (x - w * .66, y - 4.2), (x - w, y + 4.0)]); m = T.poly(np.r_[a, b], '#7A2A2C'); T.oval((x, y - 6.6), w * .5, 3.2, '#E27A74', clip=m, blur=.4); T.line([(q[0], q[1] - 1.7) for q in a[::8]], [3.8] * 3, '#FFFDFA', clip=m); T.line(a[::6], [1.1, 1.6, 1.6, 1.1], p['line']); T.line(b[::6], [1., 1.4, 1.5, 1.4, 1.], p['line']); return
     if p.get('lips'): lips(T, p, x, y, w * .86)
     T.line([(x - w, y + 1.5 - s), (x - w * .52, y - .9 - s * .4), (x, y - 1.5), (x + w * .52, y - .8 + s * .5), (x + w, y + 1.9 + s)], [.8, 1.7, 1.9, 1.7, 1.], p['line']); [T.line([(x + q * w * .98, y + 1.6 + q * s), (x + q * w * 1.08, y + 2.8 + q * s)], [1.2, .3], p['line'], k=.8) for q in (-1, 1)]
     if not p.get('lips'): T.oval((x, y - 7.2), w * .42, 1.5, p['shade'], blur=1.1, k=.8)
 def talk(T, p, x=0., y=0.):
     w = p['mouthw'] * 1.10; a = curve([(x - w, y + 5.2), (x - w * .5, y + 2.6), (x, y + 1.8), (x + w * .5, y + 2.6), (x + w, y + 5.2)]); b = curve([(x + w, y + 5.2), (x + w * .74, y - 5.6), (x, y - 11.2), (x - w * .74, y - 5.6), (x - w, y + 5.2)]); m = T.poly(np.r_[a, b], '#6E2226'); T.oval((x, y - 9.2), w * .60, 5.0, '#E27A74', clip=m, blur=.4)
     T.line([(q[0], q[1] - 1.5) for q in a[::8]], [3.6] * 3, '#FFFDFA', clip=m); c = p['lips'][0] if p.get('lips') and p['lips'][1] > .7 else p['line']; T.line(a[::6], [1.1, 1.7, 1.7, 1.1], c); T.line(b[::6], [1., 1.5, 1.6, 1.5, 1.], c); T.oval((x, y - 14.6), w * .42, 1.4, p['shade'], blur=1., k=.7)
-def beard_on(T, p, s=1., mouth=True):
-    """a close beard or stubble, painted on the skin (the shape itself is head_hair.py)"""
+def beard_on(T, p):
+    """a close beard: along the jaw from ear to ear, round the mouth, the cheeks clean. (Its thickness: head_hair.py)"""
     if not p.get('beardc'): return
-    c = p['beardc']; T.poly([(-88, 1332), (-80, 1296), (-60, 1281), (-34, 1284), (-23, 1291), (0, 1290.5), (23, 1291), (34, 1284), (60, 1281), (80, 1296), (88, 1332), (92, 1210), (-92, 1210)], c, k=.92, blur=1.2 * s)
-    if mouth: T.oval((0, 1266), 19, 8.6, p['skin'], blur=1.6, k=.96)
+    c = p['beardc']; my = p['mouth_y']; T.poly([(-112, 1345), (-80, 1335), (-73, 1306), (-60, 1286), (-42, my + 11), (-30, my + 16), (-17, my + 25), (-4, my + 24), (0, my + 22), (4, my + 24), (17, my + 25), (30, my + 16), (42, my + 11), (60, 1286), (73, 1306), (80, 1335), (112, 1345), (112, 1200), (-112, 1200)], c, k=.94, blur=.8); T.oval((0, my + .5), 20.5, 8.2, p['skin'], blur=1.2); T.poly([(-9, my - 9), (0, my - 7), (9, my - 9), (6, my - 14), (-6, my - 14)], c, k=.9, blur=.8)
 def base(T, p, full=False):
     """the skin of the front of the head. full: with everything on it, for who stands far away"""
     ex, ey = p['eye'][0] * 1000, p['eye'][1] * 1000; sh = p['shade']
@@ -91,11 +92,10 @@ def base(T, p, full=False):
     T.oval((0, 1246 - p['long'] * 600), 15, 4.5, sh, blur=3, k=.5); T.oval((-3, 1328), 4, 22, mix(p['skin'], '#FFFFFF', .5), blur=3, k=.42); T.oval((0, 1394), 40, 14, mix(p['skin'], '#FFFFFF', .5), blur=9, k=.32); beard_on(T, p)
     if p.get('mole'): x, y = p['mole']; T.oval((x, y), 1.7, 1.7, '#3A2320')
     if full:
-        my = p['my'] * 1000; T.line([(-.1, 0), (.1, 0)], [.1, .1], p['skin'])
+        my = p['mouth_y']; T.line([(-.1, 0), (.1, 0)], [.1, .1], p['skin'])
         for q in (-1, 1):
-            t = Tile(BOX['light'][0], 160., '#000000'); m = Image.new('L', (T.w, T.h), 255)
             S = Mirror(T, q, ex, ey); eye(S, dict(p, lashw=1.25)); brow(S, dict(p, browt=p['browt'] * 1.15), 1.5, p['brown'])
-        nose(T, p, 0, 1303.5 + p['nosey'] * 1000); beard_on(T, p, 1., False) if 0 else None; smile(T, dict(p, line=mix(p['line'], '#000000', .15)), 0, my)
+        nose(T, p, 0, 1303.5 + p['nosey'] * 1000); smile(T, dict(p, line=mix(p['line'], '#000000', .15)), 0, my)
 class Mirror:
     """draws in the big tile round the middle of one eye; -1 = the mirror"""
     def __init__(s, T, q, ex, ey): s.T, s.q, s.ex, s.ey = T, q, ex, ey; s.w, s.h, s.k, s.im = T.w, T.h, T.k, T.im
@@ -104,17 +104,17 @@ class Mirror:
 
 # ------------------------------------------------------------------ hair: painted with sums. across: x -1 .. 1, along: y 0 .. 1 (root to tip)
 def noise(x, seed, n=64): r = np.random.default_rng(seed).random(n + 1); x = (x * n) % n; i = x.astype(int); f = x - i; f = f * f * (3 - 2 * f); return r[i] * (1 - f) + r[(i + 1) % n] * f
-def lock_tile(w, h, c, seed=1, wave=0., sheen=(.20, .36), dim=1., k=3):
-    """one lock: dark ink at the edges, strands along it, a light band with ragged edges as in the drawings"""
-    X, Y = np.meshgrid(np.linspace(-1, 1, w * k), np.linspace(0, 1, h * k)); x = X + wave * np.sin(Y * 11 + seed) * .16; a = noise(x * .16 + .5, seed); b = noise(x * .42 + .5, seed + 7); t = .50 + .22 * (1 - X ** 2) + .24 * (a - .5) + .13 * (b - .5) - .16 * Y - .10 * (Y < .1) * (1 - Y * 10)
-    s0, s1 = sheen; m = noise(x * .30 + .5, seed + 3); lo, hi = s0 + .10 * (m - .5), s1 + .22 * (m - .5); g = np.clip((Y - lo) / .035, 0, 1) * np.clip((hi - Y) / .05, 0, 1) * np.clip((m - .22) * 5, 0, 1) * np.clip((.92 - abs(X)) * 6, 0, 1); t = t + g * .36 * dim
-    s2 = np.clip((Y - .60 - .1 * a) / .04, 0, 1) * np.clip((.74 + .12 * b - Y) / .05, 0, 1) * np.clip((b - .45) * 6, 0, 1) * np.clip((.85 - abs(X)) * 5, 0, 1); t = t + s2 * .15 * dim
-    for q, z in zip((-.52, .05, .50), (.9, .7, .9)): d = abs(x - q - .10 * np.sin(Y * 3 + seed + q * 9)); t = t - np.clip(1 - d / (.045 * (1.1 - .6 * Y)), 0, 1) * .30 * z * np.clip(Y * 6, 0, 1)
-    t = t - np.clip((abs(X) - .84) / .16, 0, 1) ** 1.4 * .55; return Image.fromarray(ramp(c, np.clip(t * .9 + .05, 0, 1)).astype('u1')).resize((w, h), Image.LANCZOS)
-def curl_tile(w, h, c, seed=1, turns=1.5, k=3):
-    """one round curl seen from outside: strands that turn inwards, light above, ink round it"""
-    X, Y = np.meshgrid(np.linspace(-1, 1, w * k), np.linspace(-1, 1, h * k)); r = np.hypot(X, Y * 1.0); a = np.arctan2(Y, X); q = (a / (2 * np.pi) + turns * np.sqrt(np.clip(r, .02, 1.5)) + seed * .37); s = .5 + .5 * np.cos(q * 2 * np.pi * 3); s2 = .5 + .5 * np.cos(q * 2 * np.pi)
-    t = .44 - .20 * Y - .10 * X + .17 * (s ** 1.3 - .5) + .14 * (s2 - .5); g = np.clip(1 - abs(r - .60) / .16, 0, 1) * np.clip(np.cos(a + 1.95) * 2.4 - 1.2, 0, 1); t = t + g * .52; t = t - np.clip((.20 - r) * 5, 0, 1) * .26 - np.clip((r - .80) / .20, 0, 1) * .42; return Image.fromarray(ramp(c, np.clip(t, 0, 1)).astype('u1')).resize((w, h), Image.LANCZOS)
+def lock_tile(w, h, c, seed=1, wave=0., sheen=(.20, .34), dim=1., k=3):
+    """one lock, as in the drawings: a calm colour, a few thin dark lines along it, one ragged light band, darker at the edges"""
+    X, Y = np.meshgrid(np.linspace(-1, 1, w * k), np.linspace(0, 1, h * k)); x = X * (1 + .10 * Y) + wave * np.sin(Y * 11 + seed) * .16; a = noise(x * .10 + .5, seed); b = noise(x * .36 + .5, seed + 7); t = .47 + .12 * (1 - X ** 2) - .06 * X + .13 * (a - .5) + .05 * (b - .5) - .13 * Y
+    s0, s1 = sheen; m = noise(x * .26 + .5, seed + 3); lo, hi = s0 + .07 * (m - .5), s1 + .20 * (m - .5); g = np.clip((Y - lo) / .02, 0, 1) * np.clip((hi - Y) / .03, 0, 1) * np.clip((m - .20) * 4, 0, 1) * np.clip((.86 - abs(X)) * 7, 0, 1); t = t + g * .27 * dim
+    s2 = np.clip(1 - abs(x - .34 - .05 * np.sin(Y * 4)) / .05, 0, 1) * np.clip((Y - .36) * 6, 0, 1) * np.clip((.86 - Y) * 5, 0, 1); t = t + s2 * .16 * dim
+    for q, z, y0 in ((-.50, .9, .0), (-.12, .6, .42), (.12, .8, .05), (.58, .8, .3)): d = abs(x - q - .06 * np.sin(Y * 3 + seed + q * 9)); t = t - np.clip(1.25 - d / (.034 * (1.1 - .5 * Y)), 0, 1) * .25 * z * np.clip((Y - y0) * 5, 0, 1)
+    t = t - np.clip((abs(X) - .80) / .20, 0, 1) ** 1.6 * .42; return Image.fromarray(ramp(c, np.clip(t, 0, 1)).astype('u1')).resize((w, h), Image.LANCZOS)
+def curl_tile(w, h, c, seed=1, turns=.42, k=4):
+    """a round curl seen from outside: two or three thick strands that bend round, thin dark lines between them, one light arch"""
+    X, Y = np.meshgrid(np.linspace(-1, 1, w * k), np.linspace(-1, 1, h * k)); r = np.hypot(X, Y); a = np.arctan2(Y - .12 * np.sign(turns), X + .1); q = a / (2 * np.pi) * 3 + turns * 3.4 * r + seed * .37; u = q - np.floor(q); line = np.clip(1 - np.minimum(u, 1 - u) / .085, 0, 1) * np.clip((r - .14) * 5, 0, 1)
+    t = .47 - .13 * Y - .05 * X + .13 * np.sin(np.pi * u) - .30 * line; g = np.clip(1 - abs(r - .52 - .05 * np.sin(q * 2 * np.pi)) / .10, 0, 1) * np.clip(np.cos(a + 1.95) * 3 - 1.7, 0, 1); t = t + g * .30; t = t - np.clip((r - .82) / .18, 0, 1) * .22 * (1 + .5 * Y); return Image.fromarray(ramp(c, np.clip(t, 0, 1)).astype('u1')).resize((w, h), Image.LANCZOS)
 def cloth_tile(w, h, c, seed=1, k=3, weave=.02, folds=3):
     X, Y = np.meshgrid(np.linspace(0, 1, w * k), np.linspace(0, 1, h * k)); f = noise(Y * .10 + .03 * np.sin(X * 5 + seed), seed); t = .55 + .34 * (f - .5) + weave * np.sin(X * w * 2.2) * np.sin(Y * h * 2.2)
     for i in range(folds): y0 = (i + .5) / folds + .05 * np.sin(X * 4 + i * 2 + seed); d = (Y - y0) * folds; t = t - .26 * np.clip(1 - abs(d) / .10, 0, 1) + .15 * np.clip(1 - abs(d - .22) / .16, 0, 1)
@@ -124,9 +124,8 @@ def paint(p, w=592, h=512):
     f = max(1, round(w / CELL[0])); K = 2 * f; o = Image.new('RGB', (CELL[0] * f, CELL[1] * f), tuple(int(c) for c in hexa(p['skin']))); D = ImageDraw.Draw(o)
     def put(name, im): x, y, a, b = (v * f for v in BOX[name][0]); o.paste(im.resize((a, b), Image.LANCZOS), (x, y))
     def tile(name, draw, at=(0., 0.), bg=None): T = Tile(BOX[name][0], BOX[name][1], bg or p['skin'], at, K); draw(T); put(name, T.im); return T
-    under = lambda T, x, y: None
-    tile('eye', lambda T: eye(T, p, p.get('open', 1.))); tile('joy', lambda T: joy(T, p)); tile('brow', lambda T: brow(T, p)); tile('nose', lambda T: nose(T, p))
-    mbg = p['skin']; tile('smile', lambda T: smile(T, p, 0, 0), (0, 0), mbg); tile('talk', lambda T: talk(T, p), (0, -4.), mbg)
+    ex, ey, my, ny = p['eye'][0] * 1000, p['eye'][1] * 1000, p['mouth_y'], 1303.5 + p['nosey'] * 1000; on = lambda g, x, y: (lambda T: (base(T, p), g(T, p, x, y)))
+    tile('eye', lambda T: (base(T, p), eye(T, p, p.get('open', 1.), ex, ey)), (ex, ey)); tile('joy', on(joy, ex, ey), (ex, ey)); tile('brow', on(brow, ex, ey + p['brown']), (ex, ey + p['brown'])); tile('nose', on(nose, 0, ny), (0, ny)); tile('smile', on(smile, 0, my), (0, my)); tile('talk', on(talk, 0, my), (0, my - 4.))
     tile('base', lambda T: base(T, p), (0, 1312.)); tile('light', lambda T: base(T, p, True), (0, 1312.))
     c = p['hair']; hw = p.get('wavy', 0.); put('lock', lock_tile(64, 164, c, p['seed'], hw)); put('back', lock_tile(64, 164, [mix(q, c[0], .16) for q in c], p['seed'] + 11, hw, (.13, .25), .75)); put('curl', curl_tile(56, 56, c, p['seed'])); put('curl2', curl_tile(56, 56, [mix(q, c[0], .15) for q in c], p['seed'] + 1, -1.3)); put('cloth', cloth_tile(56, 56, p.get('cloth', c), p['seed'])); put('beard', lock_tile(66, 42, p.get('beard', c), p['seed'] + 5, 0., (.2, .5), .5))
     for n, (x, y) in SPOT.items():

@@ -4,6 +4,7 @@ import sys, os, time
 from low import *; import xin_face, xin_head as XH
 from bake import fill, ss, Image
 from PIL import ImageFilter
+from scipy import ndimage as nd
 lum=np.array([.3,.59,.11]); SKIN=np.array(xin_face.SKIN,'f4')
 BASE=dict(hair=(46,36,34),skin=xin_face.SKIN,shirt=(74,63,59),vest=(50,42,40),pants=(62,53,50),shoe=(42,32,29),belt=(36,28,26),band=xin_face.SKIN)     # warm black, as on his sheet
 PAL=[{}, dict(shirt=(169,196,220),vest=(124,46,60),pants=(172,128,76),shoe=(78,48,38),belt=(70,44,36)), dict(shirt=(238,232,216),vest=(47,93,80),pants=(104,90,76),shoe=(70,48,38),belt=(64,42,34)),
@@ -27,6 +28,7 @@ def far_face(X):
     im=np.asarray(Image.open('face_xin.png').convert('RGB')).astype('f4')[:512,:512]; c=sample(im,XH.uv(X)); return np.where(((X[:,1]<1.300)&(X[:,2]<.03)|(X[:,1]<1.266))[:,None],SKIN*np.array((.93,.88,.84)),np.where((X[:,1]>1.462)[:,None],np.array(BASE['hair'],'f4'),c))
 def compose(d,pal):
     C={**BASE,**PAL[pal]}; names=[str(x) for x in d['names']]; keys=[str(x) for x in d['keys']]; k=d['k']; X=d['X']; N=d['N'].astype('f4'); mat=d['mat'].astype('f4'); ao=d['ao'].astype('f4'); cv=d['cv'].astype('f4'); st=d['st'].astype('f4'); Y=d['col'].astype('f4')@lum; med=d['med']; out=np.zeros((len(k),3),'f4'); body=k<2
+    hq=names.index('hair'); m=k==keys.index('hair'); mat[m]=0; mat[m,hq]=1; m=k==keys.index('body'); mat[m,hq]=0; mat[m&(X[:,1]>1.21)&(np.abs(X[:,0])<.12),names.index('band')]=0      # hair is hair to its last point
     w=mat**6; w/=np.maximum(w.sum(1,keepdims=True),1e-9); fold=np.clip(cv,-1,1)
     for q,n in enumerate(names):
         m=np.flatnonzero((w[:,q]>.004)&body)
@@ -42,7 +44,13 @@ def compose(d,pal):
         m=np.flatnonzero(k==i)
         if key=='band': t=st[m]; g=.5+.5*np.sin(t[:,0]*2*np.pi*22+np.sin(t[:,1]*2*np.pi)*1.6); out[m]=mix(np.tile(np.array((126,118,108),'f4'),(len(m),1)),(246,240,228),ss(.25,.85,g)); al[m]=.8
         if key in ('head','neck','ear'): out[m]=far_face(X[m]) if key=='head' else SKIN*(.97 if key=='neck' else .92); al[m]=.6
+    hair_lines(d,out,w[:,names.index('hair')]*body,Y,cv,X)
     im=np.zeros((int(d['R']),int(d['R']),4),'f4'); im[d['on']]=np.c_[np.clip(out,0,255),al*255]; return fill(im,d['on'])
+def hair_lines(d,out,w,Y,cv,X):
+    """his hair as it is drawn: one warm dark tone, thin darker lines between the locks, a few soft warm strands on top"""
+    R=int(d['R']); on=d['on']; A=np.zeros((R,R),'f4'); M=A.copy(); A[on]=Y*(w>.5); M[on]=w>.5; k=R/2048; g=lambda s: nd.gaussian_filter(A,s*k)/np.maximum(nd.gaussian_filter(M,s*k),.02); h=(g(1.2)-g(14))[on]; m=w>.02; sd=h[w>.5].std()+1e-6; h=np.clip(h/sd,-3,3)
+    ink=np.maximum(ss(.75,2.0,-h)*.75,ss(.35,1.0,cv)*.85); glow=ss(.8,2.2,h)*.55+ss(.15,.75,-cv)*.45; up=.35+.65*ss(1.36,1.52,X[:,1])
+    c=out[m]; c=c+(np.array((17,12,13),'f4')-c)*(ink[m]*.80)[:,None]; c=c+(np.array((112,82,68),'f4')-c)*(np.clip(glow*up*(1-ink),0,1)[m]*.42)[:,None]; out[m]=out[m]*(1-w[m])[:,None]+c*w[m][:,None]
 def save(im,name,size,q,dst):
     p=im if isinstance(im,Image.Image) else Image.fromarray(np.clip(im+.5,0,255).astype('u1')); 
     if p.size[0]!=size: p=Image.merge(p.mode,[c.resize((size,size*p.size[1]//p.size[0]),Image.LANCZOS) for c in p.split()])

@@ -5,10 +5,13 @@
 //   W.beside(seat), W.stand(seat) -> [x, z]      where you stand before you sit down, and where a server stands to serve
 import { wallsOf, tablesOf } from './resto_solids.js';
 
-export const GATE = [13.4, 1.2]; // guests come from here, at the street
+export const GATE = [13.4, 1.5]; // guests come from here, at the street
+export const BOX = [-34, -11, 15, 23.4]; // the part of the site where people walk
+// what stands in the kitchen as long as the kitchen does not say it itself: stoves, counters, the island
+const HOB = [[-25, -4.6, -24.05, 0.4], [-25, -5.1, -15.2, -4.45], [-21.8, 1.25, -16.6, 1.9], [-20.9, -2.05, -18.3, -0.95], [-15.9, -2.3, -15.2, -0.5]].map(([a, b, c, d]) => ({ kind: 'box', x: (a + c) / 2, z: (b + d) / 2, hx: (c - a) / 2, hz: (d - b) / 2, y: 1.07, h: 1 }));
 // what stands on the ground: the solids of the parts themselves, or those of the plan as long as a part is not there; and the walls to the street and the garden
-export function groundOf(plan, yard, inn, garden) {
-  const { abs } = Math, l = [...(inn?.solids || [...wallsOf(plan), ...tablesOf(plan)]), ...(garden?.solids || [])], wall = (a, b, c, d) => l.push({ kind: 'box', x: (a + c) / 2, z: (b + d) / 2, hx: abs(c - a) / 2 + 0.1, hz: abs(d - b) / 2 + 0.1, y: 3, h: 3 });
+export function groundOf(plan, yard, inn, garden, kitchen) {
+  const { abs } = Math, l = [...wallsOf(plan), ...(inn?.solids || tablesOf(plan)), ...(kitchen?.solids || kitchen?.SOLIDS || (plan.KITCHEN ? HOB : [])), ...(garden?.solids || [])], wall = (a, b, c, d) => l.push({ kind: 'box', x: (a + c) / 2, z: (b + d) / 2, hx: abs(c - a) / 2 + 0.1, hz: abs(d - b) / 2 + 0.1, y: 3, h: 3 });
   const S = plan.DOORS.street, D = plan.DOORS.garden, F = plan.HOUSE.front, V = plan.HOUSE.veranda;
   wall(F[2], F[1], F[2], S[1]); wall(F[2], S[3], F[2], F[3]); wall(V[2], F[3], F[2], F[3]); wall(V[0], V[3], D[0], V[3]); wall(D[2], V[3], V[2], V[3]); wall(V[2], F[3], V[2], V[3]); wall(F[0], F[1], F[2], F[1]); wall(V[0], V[1], V[0], V[3]);
   if (!garden?.solids && yard) { const p = yard.POND.box, c = yard.PAVILION.counter; wall(p[0], p[1], p[2], p[1]); wall(p[0], p[3], p[2], p[3]); wall(p[0], p[1], p[0], p[3]); wall(p[2], p[1], p[2], p[3]); wall(c[0], c[1], c[2], c[3]); for (const [, x, z, turn, kind] of yard.OUT_TABLES) { const k = plan.KINDS[kind]; l.push({ kind: 'box', x, z, hx: k.hx, hz: k.hz, yaw: turn, y: plan.TABLE_H, h: plan.TABLE_H }); } }
@@ -46,11 +49,12 @@ export function createWay({ solids, seats = [], plan, box, start, cell = 0.2, bo
   function spot(s, l) {
     const f = [sin(s.yaw), cos(s.yaw)], r = [f[1], -f[0]], same = (x, z) => plan.inRoom(x, z) === plan.inRoom(s.x, s.z); let best = null, c = 9;
     for (const [a, b, bad] of l) { const x = s.x + r[0] * a + f[0] * b, z = s.z + r[1] * a + f[1] * b, q = bad + (seats.some(o => o.id !== s.id && hypot(o.x - x, o.z - z) < 0.42) ? 0.8 : 0); if (q < c && free(x, z) && same(x, z)) { c = q; best = [x, z]; } }
-    return best || near(s.x - f[0] * 0.66, s.z - f[1] * 0.66, 2.4, same) || [s.x - f[0] * 0.66, s.z - f[1] * 0.66];
+    return best || near(s.x - f[0] * 0.3, s.z - f[1] * 0.3, 2.7, same) || [s.x - f[0] * 0.66, s.z - f[1] * 0.66];
   }
   const beside = s => (s.side ??= spot(s, [[0.52, -0.1, 0], [-0.52, -0.1, 0.01], [0.45, -0.45, 0.1], [-0.45, -0.45, 0.11], [0, -0.66, 0.2]]));
   const stand = s => (s.stand ??= spot(s, [[0.62, 0.15, 0.69], [-0.62, 0.15, 0.69], [0.6, -0.15, 0.85], [-0.6, -0.15, 0.85], [0.55, -0.45, 1.05], [-0.55, -0.45, 1.05], [0, -0.75, 1.2], [0.95, 0.1, 1.01], [-0.95, 0.1, 1.01]]));
-  // how high the floor is: inside, on the ramp before the door, outside
-  const height = (px, pz) => { if (plan.inRoom(px, pz, 0.1) || px < plan.WALL_W && px > -13 && pz > -5.5 && pz < 1.2) return plan.FLOOR; if (px >= 0 && px < 2.4 && pz > 0.2 && pz < 2.2) return plan.FLOOR * (1 - px / 2.4); const g = plan.DOORS.garden; if (g && px > g[0] && px < g[2] && pz > g[1] && pz < g[1] + 0.6) return plan.FLOOR * (1 - (pz - g[1]) / 0.6); return 0; };
+  // how high the floor is: inside, on the slopes before the doors, outside
+  const up = plan.FLOOR, DO = plan.DOORS, slope = (d, over, wide) => (d < 0 || d > over || !wide ? 0 : up * (1 - d / over));
+  const height = (px, pz) => { if (plan.inRoom(px, pz, 0.12)) return up; const b = plan.BAR.back; if (px > b[0] - 0.1 && px < plan.WALL_W + 0.1 && pz > b[1] - 0.1 && pz < 1.6) return up; const s = DO.street, g = DO.garden, k = DO.back; return slope(px - s[0], 2.4, pz > s[1] - 0.2 && pz < s[3] + 0.2) || slope(pz - g[1], 0.6, px > g[0] && px < g[2]) || (k ? slope(pz - k[1], 0.6, px > k[0] && px < k[2]) : 0); };
   return { way, free, near, beside, stand, height, w, h, shut, cost, cell, x0, z0 };
 }

@@ -39,7 +39,7 @@ def light_():
     p=XH.parts(); face,loft=XH.face(p),XH.loft(); far=XH.face(p,230); ear=p['ear']; H=P['hair']
     N=normals(b['V'],b['F']); T=Tree(b['V'],b['F']); ao=np.nan_to_num(T.open(b['V'],np.nan_to_num(N),24,.35,.002)); hands=b['W'][:,[IX[k+s] for k in ('hand','fingers','thumb') for s in ('_l','_r')]].sum(1); keep=np.clip(.12+1.1*ao,.05,1)*(1+6*hands)*np.where((b['V'][:,1]>1.12)&(np.abs(b['V'][:,0])<.11)&(b['V'][:,2]>0),2.5,1)
     cut=lambda p,n,w=None: simplify(p['V'],p['F'],n,w) if len(p['F'])>n else (p['V'],p['F'])
-    out['body'],out['hair'],out['neck'],out['ear']=cut(b,8400,keep),cut(H,5000),cut(P['neck'],300),simplify(ear[1],ear[2],500); out['face'],out['loft'],out['face_lo'],out['loft_lo'],out['ear_lo']=face,loft,far,XH.loft(True),simplify(ear[1],ear[2],50)
+    out['body'],out['hair'],out['neck'],out['ear']=cut(b,8400,keep),cut(H,4800),cut(P['neck'],300),simplify(ear[1],ear[2],500); hv,hf=out['hair']; sv,sf=XH.strands(); out['hair']=(f4(np.r_[hv,sv]),i4(np.r_[hf,sf+len(hv)])); out['face'],out['loft'],out['face_lo'],out['loft_lo'],out['ear_lo']=face,loft,far,XH.loft(True),simplify(ear[1],ear[2],50)
     out['body_lo'],out['hair_lo'],out['neck_lo']=cut(b,1550,keep),cut(H,700),cut(P['neck'],70); np.savez('xin_low.npz',**{f'{k}_{s}':a for k,x in out.items() for s,a in zip('VF',x)}); print({k:len(f) for k,(v,f) in out.items()})
 def maps(lo):
     z=np.load('xin_low.npz'); s='_lo' if lo else ''; o=[dict(k=k,V=z[f'{k}{s}_V'],F=z[f'{k}{s}_F'],S=None) for k in ('body','hair')]+[(lambda p: dict(k=k,V=f4(p['V']),F=i4(p['F']),S=p['S']))(f(lo)) for k,f in OWN.items()]

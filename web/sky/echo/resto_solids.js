@@ -6,7 +6,7 @@
 export function solidsOf(list, at) {
   let tag = {}; const out = [], c = Math.cos(at.yaw), s = Math.sin(at.yaw), put = (o, x, z) => out.push({ ...o, ...tag, x: at.x + x * c + z * s, z: at.z - x * s + z * c, y: at.y + o.y });
   for (const o of list) {
-    tag = { name: o.name, ...(o.soft ? { soft: true } : {}) }; const yaw = (o.yaw || 0) + at.yaw, q = Math.round(yaw / (Math.PI / 2)), straight = Math.abs(yaw - q * Math.PI / 2) < 0.06, turned = q % 2 !== 0, h = o.h ?? 1;
+    tag = { name: o.name, ...(o.soft ? { surf: 'soft' } : {}) }; const yaw = (o.yaw || 0) + at.yaw, q = Math.round(yaw / (Math.PI / 2)), straight = Math.abs(yaw - q * Math.PI / 2) < 0.06, turned = q % 2 !== 0, h = o.h ?? 1;
     if (o.kind === 'cyl') put({ kind: 'cyl', y: o.y, h, r: o.r }, o.x, o.z);
     else if (o.kind === 'ramp') { const w = o.along === 'x' ? Math.round((at.yaw + Math.PI / 2) / (Math.PI / 2)) : q, side = w % 2 !== 0, long = o.along === 'x' ? o.hx : o.hz, wide = o.along === 'x' ? o.hz : o.hx, y0 = o.y0 ?? o.y - h, y1 = o.y1 ?? o.y; put({ kind: 'ramp', y: Math.max(y0, y1), y0: at.y + y0, y1: at.y + y1, h: 0.5, hx: side ? long : wide, hz: side ? wide : long, lhx: wide, lhz: long, ux: Math.round(Math.sin(w * Math.PI / 2)), uz: Math.round(Math.cos(w * Math.PI / 2)) }, o.x, o.z); }
     else if (straight) put({ kind: 'box', y: o.y, h, hx: turned ? o.hz : o.hx, hz: turned ? o.hx : o.hz }, o.x, o.z);

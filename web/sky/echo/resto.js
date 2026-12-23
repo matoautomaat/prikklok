@@ -40,7 +40,7 @@ export function createResto(X) {
 
   // ------------------------------------------------------------ what you bump into: it is there before the picture is
   // wall: the lens never goes through it (lens.js): walls, ceilings, and what is higher than you and broader than a post
-  function harden(n, list) { soften(n); bodies[n] = solidsOf(n === 'house' ? openTo(plan, list) : list, at).map(o => C.more({ ...o, look: 'none', through })); const inside = n === 'inn' || n === 'kitchen'; for (const s of bodies[n]) s.wall = s.kind !== 'ramp' && (s.name === 'wall' || s.name === 'lid' || inside && s.h > 1.5 && !s.soft && (s.r ?? Math.max(s.hx, s.hz)) > 0.3 || n === 'house' && s.h > 3.2); near_ = 0; }
+  function harden(n, list) { soften(n); bodies[n] = solidsOf(n === 'house' ? openTo(plan, list) : list, at).map(o => C.more({ ...o, look: 'none', through })); const inside = n === 'inn' || n === 'kitchen'; for (const s of bodies[n]) s.wall = s.kind !== 'ramp' && (s.name === 'wall' || s.name === 'lid' || inside && s.h > 1.5 && s.surf !== 'soft' && (s.r ?? Math.max(s.hx, s.hz)) > 0.3 || n === 'house' && s.h > 3.2); near_ = 0; }
   function soften(n) { for (const s of bodies[n] || []) s.away(); delete bodies[n]; }
 
   // ------------------------------------------------------------ coming and going

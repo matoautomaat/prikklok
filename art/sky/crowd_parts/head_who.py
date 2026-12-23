@@ -35,6 +35,6 @@ WHO = dict(
     s4=m(style='cap', hair=tones('#3B2A20', '#7C5C46'), hatc='#35302F', browt=4.8, eye=(.0464, 1.3490, .0262, .0158), jaw=1.02, point=.8),
     s5=w(style='shortbob', hair=tones('#4A2E26', '#A06A50'), browt=3.4, lips=('#C4554C', .7)))
 for i, (k, p) in enumerate(WHO.items()):
-    b = BODY[k]; p['id'] = k; p['skin'] = b['skin']; p['neck'] = b['neck'] / b['head'] if b['head'] else .04; p['seed'] = 11 + i * 7; s = hexa(b['skin']); dark = sum(s) < 420
+    b = BODY[k]; p['id'] = k; p['skin'] = b['skin']; p['neck'] = b['neck'] / b['head'] if b['head'] else .04; p['seed'] = 11 + i * 7; p['mouth_y'] = (p['my'] - p['long'] * .55) * 1000; s = hexa(b['skin']); dark = sum(s) < 420
     p['shade'] = tuple(a * f for a, f in zip(s, (.80, .70, .68) if dark else (.90, .765, .72))); p['line'] = tuple(a * f for a, f in zip(s, (.42, .32, .32) if dark else (.56, .36, .32))); p['brows'] = p.get('browc') or mix(p['hair'][2], p['hair'][0], .45)
     if dark: p['blush'] = mix(b['skin'], '#C8452C', .5)

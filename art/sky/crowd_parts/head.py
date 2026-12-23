@@ -19,7 +19,7 @@ paint = lambda who, w=592, h=512: FP.paint(WHO[who], w, h)
 COVER = dict(hijab=(1.42, 62, 1.24), bucket=(1.47, 84, 1.30), afro=(1.50, 66, 1.27))
 def cover(p):
     y0, a0, y1 = COVER.get(p['style'], (1.478, 84, 1.295)); return lambda V: (V[:, 1] > y0) | ((np.degrees(np.abs(np.arctan2(V[:, 0], V[:, 2]))) > a0) & (V[:, 1] > y1 + .07 * (np.degrees(np.abs(np.arctan2(V[:, 0], V[:, 2]))) < 125)))
-def shine(V, F, N, reach=.09, k=26):
+def shine(V, F, N, reach=.09, k=22):
     """how much of the sky every point sees (0..1), by rays against all triangles"""
     i = np.arange(k) + .5; r = np.sqrt(i / k); a = i * 2.399963; d = np.c_[r * np.cos(a), r * np.sin(a), np.sqrt(1 - r * r)]; A, E1, E2 = V[F[:, 0]], V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]; o = np.empty(len(V)); T = unit(np.cross(N, np.where(np.abs(N[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]))); B = np.cross(N, T); mid = A + (E1 + E2) / 3; size = np.linalg.norm(E1, axis=1) + np.linalg.norm(E2, axis=1)
     for v in range(len(V)):
@@ -29,7 +29,7 @@ def shine(V, F, N, reach=.09, k=26):
 def _head(who, lo):
     p = WHO[who]; H = _hair(who, lo); V, N, F = head_mesh(p, lo); Fc = head_mesh(p, lo, cover(p))[2]; parts = []
     def part(V, N, F, U, S=1., M=.6, bone=None): V = np.asarray(V, float); parts.append((V, np.asarray(N, float), np.asarray(F, int), np.asarray(U, float), np.broadcast_to(np.asarray(S, float), (len(V),)).astype(float), np.broadcast_to(np.asarray(M, float), (len(V),)).astype(float), bone))
-    x, y, z = V.T; name = 'light' if lo else 'base'; f = step(.030, .070, z); u = .5 + x / .160 * f + (1 - f) * np.sign(x) * .47; U = uv(name, np.clip(u, .02, .98), np.clip(.5 - (y - 1.312) / .1856, .02, .98)); part(V, N, Fc, U)
+    x, y, z = V.T; name = 'light' if lo else 'base'; f = step(.030, .070, z); u = .5 + x / .176 * f + (1 - f) * np.sign(x) * .47; U = uv(name, np.clip(u, .02, .98), np.clip(.5 - (y - 1.312) / .2042, .02, .98)); part(V, N, Fc, U)
     a, b, c = neck_mesh(p, lo); part(a, b, c, np.broadcast_to(uv('skin', 0., 0.), (len(a), 2)))
     if p['style'] not in ('hijab',) and not (lo and p['style'] in ('waves', 'afro', 'bob', 'girl', 'straight', 'longcurls', 'puffs', 'shortbob')):
         a, b, c, s = ear(p, lo); q = np.broadcast_to(uv('skin', 0., 0.), (len(a), 2)); part(a, b, c, q, s); part(a * [-1, 1, 1], b * [-1, 1, 1], c[:, ::-1], q, s)
