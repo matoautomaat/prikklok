@@ -53,7 +53,7 @@ export function createTrials({ w, C, cam, me, p, X = {}, fx, audio, ui, t, store
     return show(() => new Promise(done => {
       const { q } = o; if (o.won) { fresh(o); settled(o); } firm(o, false); near = null; const c = home(o);
       G = { o, T: 0, way: null, hold: 0, wait: 0, move: null, done: null, end: done, yaw: null, in: { x: p.x, y: p.y, z: p.z, k: 0, to: c, far: hypot(p.x - c.x, p.z - c.z) }, drag: null, want: null, once: null, el: null, off: null, leaned: 0 };
-      frame(o); cam?.glide?.(1.1); G.off = ui.each?.(view); sheet(o); sound()?.play?.('pick');
+      frame(o); cam?.glide?.(0.7); G.off = ui.each?.(view); sheet(o); sound()?.play?.('pick');
     }), 600);
   }
   // your thumb anywhere on the picture: which way it goes is the way you walk, for as long as it stays there
@@ -91,7 +91,7 @@ export function createTrials({ w, C, cam, me, p, X = {}, fx, audio, ui, t, store
   async function solved() {
     const g = G, { o } = g, { q } = o; g.done = true; o.won = true; X.push = 0; feel?.react?.('happy', 2.6); if (X) X.anim = 'cheer'; sound()?.play?.('finish'); for (const [i, j] of o.b.rocks) { const c = cell(q, i, j); fx?.burst?.('petals', c.x, q.y + 1.3, c.z); }
     let r = null, bad = false; const sent = store.do('trial', { id: q.id, steps: o.way }); sent.catch(() => {}); try { r = await Promise.race([sent, new Promise(ok => setTimeout(ok, 2500))]); } catch (e) { bad = e?.code !== 'network'; }
-    if (closed || G !== g) return; setTimeout(() => { if (closed) return; if (G === g) leave(); setTimeout(() => { if (!closed) ui.say(bad ? t('say.later') : got(r) || t('trial.solved'), { icon: bad ? '' : 'crystal', ms: 4600 }); }, 350); }, 1500);
+    if (closed || G !== g) return; setTimeout(() => { if (closed) return; if (G === g) leave(); setTimeout(() => { if (!closed) ui.say(bad ? t('say.later') : got(r) || t('trial.solved'), { icon: bad ? '' : 'crystal', ms: 4600 }); }, 300); }, 900); // no film: a moment to see it, and you walk on
   }
   function got(r) { const s = r?.got?.stones; return s ? t('trial.got', { s: Object.entries(s).map(([k, n]) => `${n} ${t('stone.' + k)}`).join(zh ? '、' : ', ') }) : ''; }
   function leave() { const g = G; if (!g) return; G = null; X.push = 0; if (X.anim === 'cheer') X.anim = null; g.off?.(); g.el?.remove?.(); settled(g.o); if (g.in || g.move) place(home(g.o)); p.ground = null; firm(g.o, true); g.end(); }

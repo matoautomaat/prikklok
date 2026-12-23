@@ -108,7 +108,7 @@ test('a fall brings you to the last lantern, far away ends it quietly, and there
   g.p.x += 200; g.tick(1); assert.equal(g.T.run, null); assert.equal(g.sent.length, 0); assert.equal(g.said.length, 0); g.T.dispose();
 });
 test('for who runs along: races, now, last, and start from beside a friend', () => {
-  const g = play(); assert.deepEqual(g.T.races.map(r => r.id).sort(), runs.map(r => r.id).sort()); const q = runs[1]; assert.equal(g.T.start(q.id), false); assert.equal(g.T.start('nothing'), false); Object.assign(g.p, { x: q.start.x, y: q.start.y, z: q.start.z }); assert.equal(g.T.start(q.id), true); assert.equal(g.T.now.id, q.id); g.T.dispose();
+  const g = play(); assert.deepEqual(g.T.races.map(r => r.id).sort(), runs.map(r => r.id).sort()); const q = runs[1]; assert.equal(g.T.start(q.id), false); assert.equal(g.T.start('nothing'), false); Object.assign(g.p, { x: q.start.x, y: q.start.y, z: q.start.z }); assert.equal(g.T.start(q.id), true); assert.equal(g.T.now.id, q.id); g.T.stop(); assert.equal(g.T.now, null); g.tick(100); assert.equal(g.T.near?.id, q.id, 'after a stop you can go again'); g.T.dispose();
 });
 test('the words: short, in two languages, no exclamation marks', () => {
   const nl = texts('nl'), zh = texts('zh'); for (const k of ['push', 'run', 'how', 'back', 'again', 'stop', 'done', 'wait', 'mine', 'solved', 'got', 'stopped', 'time', 'best', 'time2', 'list', 'boards', 'runs']) { const a = nl('trial.' + k, { s: '1', b: '1' }), b = zh('trial.' + k, { s: '1', b: '1' }); assert.ok(!/^trial|!|\{/.test(a) && a.length < 56, a); assert.match(b, /[\u4e00-\u9fff]/); assert.ok(!/[!！]/.test(b)); }
