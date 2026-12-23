@@ -27,7 +27,9 @@ export function createAim(C, Q) {
   function free(b, yaw) { let { x, y, z } = b.from, v = b.up, t = 0; const sx = sin(yaw) * b.v, sz = cos(yaw) * b.v; while (t < b.T - 0.05) { for (let i = 0; i < 3; i++) { v = max(-P.MAXFALL, v - P.G * DT); y += v * DT; t += DT; } x += sx * DT * 3; z += sz * DT * 3; if (t > 0.12 && hit(x, y, z)) return false; } return true; }
   const c = (N - 1) / 2, turnOf = i => mix(-WIDE, WIDE, i / (N - 1));
   function scan() {
-    const rows = []; for (let i = 0; i < N; i++) { const yaw = Q.yaw + turnOf(i); let best = null, from = null; for (let D = 9; D < 260; D += STEP) { const x = Q.x + sin(yaw) * D, z = Q.z + cos(yaw) * D, ok = g.sd(x, z) < -RIM && free(bow(yaw, D, high(D)), yaw); if (ok) from ??= D; else if (from != null) { if (!best || D - STEP - from > best[1] - best[0]) best = [from, D - STEP]; from = null; } } rows.push(best); }
+    const all = []; for (let i = 0; i < N; i++) { const yaw = Q.yaw + turnOf(i), l = []; let from = null; for (let D = 9; D < 260; D += STEP) { const x = Q.x + sin(yaw) * D, z = Q.z + cos(yaw) * D, ok = g.sd(x, z) < -RIM && free(bow(yaw, D, high(D)), yaw); if (ok) from ??= D; else if (from != null) { l.push([from, D - STEP]); from = null; } } all.push(l); }
+    // from the middle outwards: every time the row that goes on best with the one before (a tower on the lawn cuts a direction in two)
+    const long = q => q[1] - q[0], pick = (l, was) => l.reduce((m, q) => { const v = was ? min(q[1], was[1]) - max(q[0], was[0]) + 0.1 * long(q) : long(q); return v > (m?.[2] ?? 0) ? [q[0], q[1], v] : m; }, null), rows = all.map(() => null); rows[c] = pick(all[c]); for (const s of [-1, 1]) for (let i = c + s; all[i] && rows[i - s]; i += s) rows[i] = pick(all[i], rows[i - s]);
     // what a direction may do is also right for both its neighbours; so everything in between is right as well, and nothing jumps when you turn
     const l = rows.map((r, i) => { const q = [rows[i - 1] || r, r, rows[i + 1] || r]; if (!r) return null; const n = max(...q.map(v => v[0])), f = min(...q.map(v => v[1])); return f - n >= 4 ? [n, f] : null; }); let a = c, b = c; while (l[a - 1]) a--; while (l[b + 1]) b++; return { rows: l, a, b, ok: !!l[c] };
   }
@@ -39,7 +41,8 @@ export function createAim(C, Q) {
     at(turn, u) { turn = clamp(turn, turnOf(a), turnOf(b)); const [n, f] = this.row(turn), D = mix(n, f, clamp(u)); return Object.assign(bow(Q.yaw + turn, D, high(D)), { turn, yaw: Q.yaw + turn }); },
   };
 }
-export const placeOf = C => { const Q = C.plan; return C.cannon || { x: 5.2, y: Q.F2, z: -20, yaw: 0 }; }; // without one of its own: the terrace
+// where it stands (places/castle.js). Its middle looks a little towards the middle of the lawn: there is most room to turn
+export const placeOf = C => { const Q = C.cannon || { x: 5.2, y: C.plan.F2, z: -20, yaw: 0 }; return { ...Q, yaw: Q.yaw + clamp(wrap(atan2(-Q.x, 10 - Q.z) - Q.yaw), -0.6, 0.6) }; };
 
 // ------------------------------------------------------------ the shape: red lacquer and gold, and the mouth is that of a dragon. [what stands still, what turns with it]
 function shapes() {

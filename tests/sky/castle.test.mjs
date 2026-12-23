@@ -25,6 +25,7 @@ function leap(goal, q) {
     if (t < q.wait) { I.x = I.z = 0; best = null; if (from?.turns) { const [x, , z] = mid(G[0]), e = tip(from, { x, z }); run(e[0] - p.x, e[2] - p.z, Math.min(1, Math.hypot(e[0] - p.x, e[2] - p.z))); } step(); t += DT; if (p.dead > 0) return false; floorY = p.y; continue; }
     best ||= pick(); const v = best.ang ? [0, (-Math.sin(best.ang(W.t + 0.05)) + Math.sin(best.ang(W.t))) * (best.L - 1) / 0.05] : best.v ? [0, 0] : [(best.cx - best.px) / DT, (best.cz - best.pz) / DT], left = up ? Math.max(0, 0.5 - up * 0.5) : 0.7; let [x, , z] = mid(best); if (goal.aim) [x, z] = goal.aim; x += v[0] * left; z += v[1] * left;
     let dx = x - p.x, dz = z - p.z; const d = Math.hypot(dx, dz), a = q.off, c = Math.cos(a), s = Math.sin(a); if (!up || up < 0.5) [dx, dz] = [dx * c + dz * s, dz * c - dx * s]; run(dx, dz, Math.min(1, up > 0.3 ? d / 0.7 : 1));
+    if (goal.stroll) { step(); if (!p.ground) return false; if (d < 0.5) return true; continue; }
     if (!up) { const l = d || 1, e = q.edge + 0.12, f = floorAt(C, p.x + dx / l * e, p.z + dz / l * e, p.y); const wide = best.r || (best.turns ? 0.7 : Math.min(best.hx, best.hz)) || 0; I.jump = !(f > p.y - 0.6) || !p.ground || best.cy > p.y + 0.4 && d - wide < 1.2 + q.edge; if (I.jump) up = DT; }
     else { up += DT; if (q.j2 && !pressed && up > q.j2) { if (I.jump) I.jump = false; else { I.jump = true; pressed = true; } } else if (pressed) I.jump = q.glide || up < q.j2 + 0.3; else I.jump = up < 0.3 && !(q.j2 && up > q.j2 - 0.05); }
     step(); t += DT; if (p.dead > 0 || p.y < floorY - 9) return false;
@@ -52,7 +53,7 @@ function fly(goal, q) {
     const [x, , z] = mid(G[0]), d = Math.hypot(x - p.x, z - p.z); let dx = x - p.x, dz = z - p.z; const c = Math.cos(q.off), s = Math.sin(q.off); if (up < 0.5) [dx, dz] = [dx * c + dz * s, dz * c - dx * s];
     if (!up) { if (p.vine) { run(dx, dz, 1); I.jump = W.t - t0 > q.wait; if (I.jump) up = DT; } else { const L = p.lift; if (L && p.y < L.y1 - q.edge) { run(L.x - p.x, L.z - p.z, Math.min(1, Math.hypot(L.x - p.x, L.z - p.z))); I.jump = false; } else { up = DT; run(dx, dz); } } }
     else { up += DT; run(dx, dz, Math.min(1, d / 0.8)); if (q.j2 && !pressed) { if (up > q.j2) { I.jump = true; pressed = true; } else I.jump = false; } else I.jump = pressed && q.glide && d > 1; }
-    step(); if (p.dead > 0 || p.y < floorY - 6) return false; if (up && p.ground) { if (!G.includes(p.ground)) return false; if (++on > 12) return true; }
+    step(); if (p.dead > 0 || p.y < floorY - 9) return false; if (up && p.ground) { if (!G.includes(p.ground)) return false; if (++on > 12) return true; }
   }
   return false;
 }
@@ -83,9 +84,9 @@ export function walk(WAY = C.way, from = null, late = 0) {
   const rows = []; W.t = late; if (from) place(...from); else place(0, 0, 63);
   // to the foot of the climb
   for (let i = 0; !from && i < 60 * 14 && p.z > 9; i++) { run(0 - p.x, 6 - p.z); step(); }
-  let S = keep(), was = null;
+  let S = keep(), was = null; if (process.env.FROM) { const g = WAY[+process.env.FROM - 1].s; place(g.x, g.y, g.z); S = keep(); WAY = WAY.slice(+process.env.FROM); }
   for (const [n, goal] of WAY.entries()) {
-    const s0 = [].concat(goal.s)[0], moving = [].concat(goal.s).some(s => s?.move || s?.blink || s?.spin) || p.ground?.move || p.ground?.blink || p.ground?.spin || goal.vine, waits = p.vine ? Array.from({ length: 60 }, (_, i) => i * 0.08) : p.lift ? [0] : moving ? Array.from({ length: 80 }, (_, i) => i * 0.25) : [0], hits = []; let tried = 0;
+    const s0 = [].concat(goal.s)[0], moving = [].concat(goal.s).some(s => s?.move || s?.blink || s?.spin) || p.ground?.move || p.ground?.blink || p.ground?.spin || goal.vine, waits = p.vine ? Array.from({ length: 60 }, (_, i) => i * 0.08) : p.lift ? [0] : p.ground?.blink || p.ground?.look === 'sk_step' ? Array.from({ length: 28 }, (_, i) => i * 0.09) : moving ? Array.from({ length: 80 }, (_, i) => i * 0.25) : [0], hits = []; let tried = 0;
     const play = q => { back(S); return goal.along ? along(goal, q) : goal.pad ? spring(goal, q) : goal.walls ? shaft(goal, q) : S.p.vine || S.p.lift ? fly(goal, q) : leap(goal, q); };
     const list = []; if (goal.pad) for (const steer of [0, 0.15, 0.3]) for (const j2 of [0, 0.3, 0.45, 0.6]) list.push({ steer, j2 }); else if (goal.along) list.push({ late: 0, off: 0 }); else if (goal.walls) for (const first of [0, 1]) for (const j2 of [0, 0.05, 0.1, 0.16]) list.push({ first, j2 });
     else for (const wait of waits) for (const j2 of S.p.vine ? [0, 0.3] : S.p.lift ? [0.05, 0.25] : [0, 0.32, 0.5]) for (const glide of j2 ? [false, true] : [false]) list.push({ wait, j2, glide, edge: S.p.lift ? 0.8 : 0.25, off: 0 });

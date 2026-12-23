@@ -98,6 +98,6 @@ export function createGong(X, { gaze } = {}) { // gaze(s): the land makes the le
 
 // where it begins and ends: C.race of places/castle.js. first: the first stone, to look at
 export function placeOf(C) {
-  const Q = C.plan, r = C.race || {}, first = r.first || (a => { const s = [].concat(C.way?.[0]?.s || [])[0]; return s ? { x: s.x, y: s.y, z: s.z } : a; })({ x: 0, y: 0, z: 0 }), g = Q.rests?.find(q => q.key === 'gate') || { x: 0, y: Q.F0, z: 2.6 };
+  const Q = C.plan, r = C.race || {}, first = r.first || (a => { const s = [].concat(C.way?.[0]?.s || [])[0]; return s ? { x: s.x, y: s.y, z: s.z } : a; })({ x: 0, y: 0, z: 0 }), g = { x: 0, y: Q.F0, z: 2.6 };
   const start = r.start || { x: -2.9, z: 13.2, y: C.solids[0].top(-2.9, 13.2), yaw: 0.5 }; return { start, finish: { r: 3, ...(r.finish || { x: g.x, y: g.y, z: g.z }) }, first };
 }
