@@ -1,0 +1,3 @@
+import * as R from '/home/user/prikklok-lands/web/sky/places/fair_rides.js'; const O=R.place(),F=R.coaster('fast'),G=R.ghost(); 
+function fr(t){for(let i=0;i<5;i++)for(let j=0;j<3;j++)R.car(F,i,5,t,j*2.35,O);for(let i=0;i<13;i++)R.car(F,i%5,5,t,2.35,O);for(let i=0;i<10;i++)R.car(G,i%6,6,t,0,O);for(let i=0;i<28;i++)R.wheel(i%16,t,O);for(let i=0;i<24;i++)R.chair(i%14,t,O);for(let g=0;g<7;g++)for(let i=0;i<6;i++){const q=(t+i*G.T/6)%G.T;R.along(G,Math.max(0,q-G.stay));}}
+for(let i=0;i<2000;i++)fr(i*.016); const h0=process.memoryUsage().heapUsed,a=performance.now();for(let i=0;i<5000;i++)fr(i*.016);console.log(((performance.now()-a)/5000).toFixed(4),'ms a picture');

@@ -9,7 +9,7 @@ import { createFolk } from './folk.js';
 const { sin, cos, abs, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, w) => a + (b - a) * (1 - Math.exp(-w * dt));
 const wrap = a => { a = (a + PI) % TAU; return a < 0 ? a + PI : a - PI; };
-export const CLIMB = 2.3, WAKE = 3.4, WALK = 1.5; // the braid, m/s; how near a suit of armour wakes; how fast it goes
+export const CLIMB = 1.8, WAKE = 3.4, WALK = 1.5; // the braid, m/s; how near a suit of armour wakes; how fast it goes
 
 export function createCastle(X) {
   const { C, w, cam, p, t, save, ui, lens } = X, Q = C.plan, { F0, F1, F2, F3 } = Q, told = k => save.told('cs.' + k), tell = k => save.tell('cs.' + k), camera = w.camera, V = new THREE.Vector3(), layer = ui.layer('cs-layer'), gone = { v: false };
@@ -128,10 +128,10 @@ export function createCastle(X) {
   const set = (x, y, z, yaw) => { p.x = x; p.y = y; p.z = z; p.vx = p.vy = p.vz = 0; p.ground = null; p.yaw = yaw; p.last = { x, y, z }; };
 
   // ------------------------------------------------------------ the braid: up is up, down is down; the jump button goes up too
-  let climb = 0, moving = 0; const B = Q.braid;
-  function grab() { busy = 'braid'; climb = max(0.6, min(p.y - F2 + 0.3, 1.2)); view = { dist: 6.4, up: 1.6 }; moving = 0; X.input.reset?.(); }
+  let climb = 0, moving = 0, half = false; const B = Q.braid;
+  function grab() { busy = 'braid'; climb = max(0.6, min(p.y - F2 + 0.3, 1.2)); view = { dist: 6.4, up: 1.6 }; moving = 0; half = told('done'); X.input.reset?.(); }
   function letGo(top) { busy = ''; view = null; A.braid.pull?.(0); if (top) { set(0, F3, Q.PT.z + 3.3, PI); if (!told('done')) twist(); } else set(B.x, F2, B.z + 0.9, p.yaw); }
-  const hands = r => { if (busy !== 'braid') return; const go = r.jump ? 1 : clamp(-r.z * 1.3, -1, 1); moving = calm(moving, abs(go) > 0.15 ? go : 0, 1 / 60, 7); climb += moving * CLIMB / 60 * (moving < 0 ? 1.7 : 1); const y = F2 + climb; if (y > F3 + 0.5) return letGo(true); if (climb < 0.2) return letGo(false); const b = A.braid?.point ? A.braid.point(max(0, B.y - y - 1.2)) : B; p.x = b.x; p.z = b.z + 0.34; p.y = y; A.braid.pull?.(0.6); p.vx = p.vy = p.vz = 0; p.yaw = PI; p.ground = null; p.climb = abs(moving) > 0.1 ? 0.2 : 0; p.last = { x: B.x, y: F2, z: B.z + 1.5 }; };
+  const hands = r => { if (busy !== 'braid') return; const go = r.jump ? 1 : clamp(-r.z * 1.3, -1, 1); moving = calm(moving, abs(go) > 0.15 ? go : 0, 1 / 60, 7); climb += moving * CLIMB / 60 * (moving < 0 ? 1.7 : 1); const y = F2 + climb; if (!half && climb > (F3 - F2) * 0.5) { half = true; talk(A.princess, 'cs.half', 3); } if (y > F3 + 0.5) return letGo(true); if (climb < 0.2) return letGo(false); const b = A.braid?.point ? A.braid.point(max(0, B.y - y - 1.2)) : B; p.x = b.x; p.z = b.z + 0.34; p.y = y; A.braid.pull?.(0.6); p.vx = p.vy = p.vz = 0; p.yaw = PI; p.ground = null; p.climb = abs(moving) > 0.1 ? 0.2 : 0; p.last = { x: B.x, y: F2, z: B.z + 1.5 }; };
 
   // ------------------------------------------------------------ the quiet button
   const offer = (id, x, y, z, r, icon, key, use, name) => { const d = hypot(p.x - x, p.z - z); if (d > r || abs(p.y - y) > 2.2 || near && near.d < d) return; near = { id, d, x, z, icon, label: t(key), name, use }; };
