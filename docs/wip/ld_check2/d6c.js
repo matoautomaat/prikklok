@@ -1,0 +1,1 @@
+await bot(); log(await ev(async () => { const g = __sky, l = []; for (const G of g.C.guards) for (const [dx, dz] of [[0, 1.5], [0, 2.5], [0, 3.5], [2, 0], [-2, 0], [3, 0]]) { g.set(G.x + dx, G.y + 0.1, G.z + dz, Math.PI); await VT.run(0.6); if (g.offer) l.push(G.id + ' ' + dx + ',' + dz + ':' + g.offer.label); } return l; }));

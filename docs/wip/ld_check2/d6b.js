@@ -1,0 +1,1 @@
+await open('lang=nl&film=0&weather=clear&hour=0.4&tier=medium', { empty: true }); await bot(); log(await ev(async () => { const g = __sky, l = []; const G = g.C.guards[0]; for (const dz of [1.2, 1.6, 2, 2.4, 3]) { g.set(G.x, G.y + 0.1, G.z + dz, Math.PI); await VT.run(0.8); l.push(dz + ':' + (g.offer?.label || '-') + '/' + (g.offer?.key || '')); } return l; }));

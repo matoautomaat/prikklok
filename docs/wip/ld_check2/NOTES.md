@@ -6,3 +6,4 @@
 - 12:24 HAUNT scary played by stick from the boat: choice, five candles, film, table, sit. To look at: walk to the porch took 76 s (face fright?)
 - 12:26 FAIR: flight haunt>fair, fast coaster 120 s, carousel, rings and buns to the prize ok. Next: breaking (reload in ride/duel/flight, quick taps), corners, home compare live, zh, pictures
 - 12:33 FOUND+FIXED: fair finish at z -30 froze the player for good (p.done); lands/fair/fair_play tests 63/63. Next: replay in browser, corners in 3 lands, reload in duel, home, zh, pictures
+- 12:37 corners castle/fair ok, chest t_fair1 opened, rides ok, home key is 'isles'. Castle guards: once only (design). Next: home, haunt butler + reload in duel, sign, zh, LIVE.md, pictures

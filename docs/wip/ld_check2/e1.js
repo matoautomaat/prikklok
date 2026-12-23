@@ -1,0 +1,1 @@
+await bot(); log(await ev(async () => { const g = __sky, l = []; let was = ''; l.push(BOT.at(), g.offer?.key); await VT.run(14, t => { const s = (g.offer?.key || '-') + '|' + (g.offer?.label || ''); if (s !== was) { was = s; l.push(t.toFixed(1) + ' ' + s + ' still ' + g.G.still.toFixed(1)); } return false; }); return l; }));

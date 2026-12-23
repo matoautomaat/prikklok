@@ -1,0 +1,1 @@
+await P.keyboard.press('Escape'); await bot(); log(await ev(async () => { for (const b of document.querySelectorAll('.sky-map')) b.click(); await VT.run(2); return [document.querySelectorAll('.sky-map').length, BOT.info()]; }));
