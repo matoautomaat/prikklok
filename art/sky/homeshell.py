@@ -68,7 +68,8 @@ def rim():
 # the stems: under which isle (x, z in the world), how wide its foot is and how low that hangs
 STEMS = [(2, 2, 17, -7), (26, 16, 8, -6), (-27, 16, 8, -6), (-67, -3, 11, -8), (-61, 11, 7, -8), (-5, -62, 9, -6), (10, -60, 7, -6), (-8, -80, 8, -.5), (57, -20, 8, -3), (60, 28, 10, -5), (74, 36, 6, -1), (98, -100, 7, -17), (-40, 91, 9, -8), (-19, 91, 9, -8), (2, 91, 9, -8)]
 # and of the great land: loose pieces, that are only drawn when that land is there (homeshell.js: LANDS)
-WEST = [(-148, 12, 19, -8), (-172, 44, 17, -8), (-190, 4, 17, -8), (-160, -26, 16, -8), (-206, 38, 13, -8), (-132, -108, 20, -8), (-168, -104, 19, -8), (-101, -124, 14, -8), (-152, -142, 15, -8), (-212, -100, 15, -8), (-122, 124, 22, -8), (-166, 120, 18, -8), (-88, 134, 17, -8), (-132, 166, 16, -8), (-190, 140, 14, -8), (-50, 174, 15, -8), (-8, 181, 14, -8), (30, 183, 14, -8), (70, 172, 14, -8), (99, 150, 13, -8), (60, 196, 11, -8)]
+WEST = [(-148, 12, 19, -8), (-172, 44, 17, -8), (-190, 4, 17, -8), (-160, -26, 16, -8), (-206, 38, 13, -8), (-132, -108, 20, -8), (-168, -104, 19, -8), (-101, -124, 14, -8), (-152, -142, 15, -8), (-212, -100, 15, -8)]
+SOUTH = [(-122, 124, 22, -8), (-166, 120, 18, -8), (-88, 134, 17, -8), (-132, 166, 16, -8), (-190, 140, 14, -8), (-50, 174, 15, -8), (-8, 181, 14, -8), (30, 183, 14, -8), (70, 172, 14, -8), (99, 150, 13, -8), (60, 196, 11, -8)]
 EAST = [(150, 20, 18, -4), (185, 0, 16, -4), (180, 45, 17, -4), (150, 60, 13, -4), (206, 25, 12, -4), (140, 95, 13, -4), (184, 85, 11, -4)]
 def stems(name, rows, seed):
     r = np.random.default_rng(seed)
@@ -86,4 +87,4 @@ def bodies():
     P, N, U, C, F = T.OUT['lt_head']['eye']; keep = np.arange(len(P)).reshape(2, 17, 19)[:, [0, 2, 4, 5, 7, 8, 9, 12]][:, :, ::2]; a, b, c, d = keep[:, :-1, :-1], keep[:, 1:, :-1], keep[:, 1:, 1:], keep[:, :-1, 1:]; G = np.concatenate([np.stack(q, -1).reshape(-1, 3) for q in ((a, b, c), (a, c, d))]); w = np.cross(P[G[:, 1]] - P[G[:, 0]], P[G[:, 2]] - P[G[:, 0]]); f = (w * N[G].sum(1)).sum(1) < 0; G[f] = G[f][:, ::-1]; T.OUT['lt_head']['eye'] = [P, N, U, C, G]      # the eyes: only the front, in rounder steps
     for k in ('head', 'lid', 'arm', 'paw', 'tail_a', 'tail_b'): T.OUT['hs_' + k] = T.OUT.pop('lt_' + k)
 if __name__ == '__main__':
-    dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]; plates(); rim(); stems('hs_shell', STEMS, 9); stems('hs_west', WEST, 12); stems('hs_east', EAST, 13); print('shell', sum(len(v[4]) for v in T.OUT['hs_shell'].values())); bodies(); write(dst)
+    dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]; plates(); rim(); stems('hs_shell', STEMS, 9); stems('hs_west', WEST, 12); stems('hs_south', SOUTH, 14); stems('hs_east', EAST, 13); print('shell', sum(len(v[4]) for v in T.OUT['hs_shell'].values())); bodies(); write(dst)

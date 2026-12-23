@@ -21,7 +21,7 @@ const pack = read(gunzipSync(readFileSync(web('assets/homeshell.pack')))), count
 const world = ([x, y, z], k = WIDE) => [PLACE.x + (x * c + z * s) * k, PLACE.y + y * k, PLACE.z + (-x * s + z * c) * k];
 
 test('light: one small pack, at most 14 thousand triangles, no picture of its own', () => {
-  assert.ok(statSync(web('assets/homeshell.pack')).size < 160e3); const all = count('hs_shell') + count('hs_head') + count('hs_west') + count('hs_east') + 2 * count('hs_lid') + 4 * (count('hs_arm') + count('hs_paw')) + count('hs_tail_a') + count('hs_tail_b'); assert.ok(all <= 14000, String(all));
+  assert.ok(statSync(web('assets/homeshell.pack')).size < 160e3); const all = count('hs_shell') + count('hs_head') + count('hs_west') + count('hs_south') + count('hs_east') + 2 * count('hs_lid') + 4 * (count('hs_arm') + count('hs_paw')) + count('hs_tail_a') + count('hs_tail_b'); assert.ok(all <= 14000, String(all));
 });
 test('the model and the game have the same place', () => {
   const m = art.match(/MID, YAW, HL, HW, POW = \((-?[\d.]+), (-?[\d.]+)\), -PI \/ 2 \+ ([\d.]+), ([\d.]+), ([\d.]+)/); assert.deepEqual([+m[1], +m[2], -Math.PI / 2 + +m[3], +m[4], +m[5]], [PLACE.x, PLACE.z, PLACE.yaw, PLACE.hl, PLACE.hw]); assert.equal(+art.match(/PLATES, RIM, WIDE = \d+, \d+, ([\d.]+)/)[1], WIDE);
@@ -34,16 +34,22 @@ test('under and beside the isles the shell lies deeper than where you are lost; 
 });
 // the outline of the great land (big/PLAN.md, chapter 2): [x, z, r]
 const LAND = {
-  hs_west: [[-108, 8, 13], [-112, -22, 13], [-112, 38, 13], [-124, 16, 12], [-126, 46, 12], [-150, 15, 30], [-150, -25, 28], [-172, 45, 30], [-185, 5, 32], [-205, 40, 24], [-180, -30, 24], [-150, 55, 24], [-130, -110, 34], [-170, -100, 34], [-100, -125, 26], [-150, -140, 30], [-125, -75, 20], [-155, -65, 20], [-212, -95, 24], [-215, -120, 20], [-205, -68, 18], [-120, 125, 40], [-165, 120, 36], [-85, 135, 34], [-130, 165, 32], [-190, 140, 26], [-90, 100, 22], [-160, 90, 20], [-50, 175, 28], [-10, 180, 26], [30, 182, 26], [70, 172, 26], [100, 150, 24], [60, 195, 22], [-20, 200, 20]],
+  hs_west: [[-108, 8, 13], [-112, -22, 13], [-112, 38, 13], [-124, 16, 12], [-126, 46, 12], [-150, 15, 30], [-150, -25, 28], [-172, 45, 30], [-185, 5, 32], [-205, 40, 24], [-180, -30, 24], [-150, 55, 24], [-130, -110, 34], [-170, -100, 34], [-100, -125, 26], [-150, -140, 30], [-125, -75, 20], [-155, -65, 20], [-212, -95, 24], [-215, -120, 20], [-205, -68, 18]],
+  hs_south: [[-120, 125, 40], [-165, 120, 36], [-85, 135, 34], [-130, 165, 32], [-190, 140, 26], [-90, 100, 22], [-160, 90, 20], [-50, 175, 28], [-10, 180, 26], [30, 182, 26], [70, 172, 26], [100, 150, 24], [60, 195, 22], [-20, 200, 20]],
   hs_east: [[150, 20, 32], [185, 0, 30], [180, 45, 32], [150, 60, 26], [205, 25, 24], [150, -20, 22], [140, 95, 24], [185, 85, 22]] };
-const ALL = [...LAND.hs_west, ...LAND.hs_east];
+const ALL = Object.values(LAND).flat();
 test('the whole great land lies on the shell: inside the rim, over deep plates, with a stem under every part of it', () => {
   const part = (x, z) => { const u = (x - PLACE.x) * c - (z - PLACE.z) * s, v = (x - PLACE.x) * s + (z - PLACE.z) * c; return (Math.abs(u / PLACE.hl) ** 2.7 + Math.abs(v / PLACE.hw) ** 2.7) ** (1 / 2.7); };
   for (const [x, z, r] of ALL) for (let a = 0; a < 6.28; a += 0.2) assert.ok(part(x + r * Math.cos(a), z + r * Math.sin(a)) < 0.93, `over the edge at ${x}, ${z}`);
   for (const p of pack.hs_shell[0].P.map(q => world(q))) if (p[1] > -30.4) assert.ok(!ALL.some(([x, z, r]) => Math.hypot(p[0] - x, p[2] - z) < r + 8) || stemsOf('STEMS').some(([x, z, w]) => Math.hypot(p[0] - x, p[2] - z) < w * 1.5 + 1), `free shell under the new land at ${p.map(Math.round)}`);
-  for (const [k, name] of [['hs_west', 'WEST'], ['hs_east', 'EAST']]) { const l = stemsOf(name); assert.ok(pack[k]?.[0].P.length > 100, k);
+  for (const [k, name] of [['hs_west', 'WEST'], ['hs_south', 'SOUTH'], ['hs_east', 'EAST']]) { const l = stemsOf(name); assert.ok(pack[k]?.[0].P.length > 100, k);
     for (const p of pack[k][0].P.map(q => world(q))) if (p[1] > -16) assert.ok(LAND[k].some(([x, z, r]) => Math.hypot(p[0] - x, p[2] - z) < r - 1), `${k} comes out beside the land at ${p.map(Math.round)}`);
     for (const [x, z, r] of LAND[k]) if (r >= 26) assert.ok(l.some(q => Math.hypot(q[0] - x, q[1] - z) < r), `nothing carries ${x}, ${z}`); }
+});
+test('and so does the land that is really built: every stem ends in its rock, only under the part that is there', () => {
+  for (const [o, names] of [[{ south: true }, ['SOUTH']], [{ west: true }, ['WEST']], [{ south: true, west: true }, ['SOUTH', 'WEST']]]) { const W = makeCourse({ level: 2, ...o }).solids.filter(q => q.wide); assert.ok(W.length);
+    for (const n of names) for (const [x, z, w, y] of stemsOf(n)) for (let a = 0; a < 6.2; a += 0.6) { const X = x + w * 1.1 * Math.cos(a), Z = z + w * 1.1 * Math.sin(a); assert.ok(W.some(q => q.sd(X, Z) < -2 && q.top(X, Z) > y + 4.5), `${n} ${x}, ${z}`); }
+    for (const q of W) for (let x = q.x0; x < q.x1; x += 6) for (let z = q.z0; z < q.z1; z += 6) if (q.sd(x, z) < 0) for (const [a, , b, wide] of ringOf({ tiled: true })) assert.ok(Math.hypot(a - x, b - z) > wide / 2 + 10); }
 });
 test('no painted isle hangs in the great land or in the face of the turtle; the smaller worlds keep their ring', () => {
   assert.equal(ringOf(null), ROUND); assert.equal(ringOf({}), ROUND); const l = ringOf({ tiled: true }), face = [PLACE.x + c * FACE, PLACE.z - s * FACE]; assert.equal(l.length, ROUND.length);
@@ -62,7 +68,7 @@ test('it is put together in three things to draw, comes up once, lets the sea of
   const M = Object.fromEntries(['shell', 'skin', 'eye'].map(k => [k, new THREE.MeshBasicMaterial()])), sunk = [], H = await createHomeShell({ T: { M, haze: m => m }, look: { sink: k => sunk.push(k) }, pieces: { add: async () => {}, has: n => !!parts[n], parts: n => parts[n] || [] } });
   let draw = 0; H.group.traverse(o => { if (o.isMesh) draw++; }); assert.equal(draw, 3, 'without the great land'); const g = H.skin.geometry, w = g.attributes.skinWeight; for (let i = 0; i < w.count; i += 7) assert.ok(Math.abs(w.getX(i) + w.getY(i) - 1) < 1e-6); for (const v of g.attributes.position.array) assert.ok(Number.isFinite(v));
   assert.equal(H.up, 0); const me = { x: 60, y: 2, z: 30 }; for (let i = 0, t = 0; i < 1500; i++) { t += 1 / 30; H.update(1 / 30, t, me); assert.ok(Math.abs(H.gaze[0]) <= 1.06 && H.group.position.y <= 0); } assert.equal(H.up, 1); assert.equal(H.group.position.y, 0); assert.ok(sunk.length > 20 && sunk.at(-1) === 1 && sunk.every((k, i) => !i || k >= sunk[i - 1])); const n = sunk.length; H.update(0.03, 60, me); assert.equal(sunk.length, n, 'then the sky is left alone');
-  const W = await createHomeShell({ T: { M, haze: m => m }, look: { land: { areas: [{ key: 'coast' }, { key: 'wilds' }] } }, pieces: { add: async () => {}, has: n => !!parts[n], parts: n => parts[n] || [] } }); assert.deepEqual(W.shell.children.map(m => m.name), Object.keys(LANDS)); W.dispose();
+  const W = await createHomeShell({ T: { M, haze: m => m }, look: { land: { areas: [{ key: 'coast' }, { key: 'vale' }, { key: 'wilds' }] } }, pieces: { add: async () => {}, has: n => !!parts[n], parts: n => parts[n] || [] } }); assert.deepEqual(W.shell.children.map(m => m.name), Object.keys(LANDS)); W.dispose();
   const face = H.face, v = new THREE.Vector3(37, 11, 0); H.group.updateMatrixWorld(true); H.look(0, 0, 0.01); for (let i = 0; i < 5; i++) H.update(0.1, 60, null); H.group.updateMatrixWorld(true); H.bones[2].localToWorld(v.set(15, 6, 0)); assert.ok(Math.hypot(v.x - face.x, v.z - face.z) < 45 && Math.abs(v.y - face.y) < 25, `${v.toArray().map(Math.round)}`);
   const scene = new THREE.Scene(); scene.add(H.group); H.dispose(); H.dispose(); assert.equal(scene.children.length, 0); assert.equal(sunk.at(-1), 0);
 });

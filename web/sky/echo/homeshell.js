@@ -12,7 +12,7 @@ const EYE = [37.35, 10.85, 5.35], BACK = 1.05; // where the eyes are on the head
 export const NECK = { x: 292, y: -58, z: 0, k: 3.1, bend: 17, lift: 0.36 }; // where the neck comes out, the size of the head, and where it bends
 export const LEGS = [[206, -66, 236, -0.98, 0.32, 3.7, 1], [206, -66, -236, 0.98, 0.32, 3.7, -1], [-216, -63, 229, -2.2, 0.28, 3.2, 1], [-216, -63, -229, 2.2, 0.28, 3.2, -1]]; // shoulder, yaw, roll, size, side
 const TAIL = [-292, -54, 0, 3.9];
-export const LANDS = { hs_west: ['fields', 'woods', 'range', 'vale', 'coast'], hs_east: ['ruins', 'wilds'] }; // rock that only stands there when one of these areas is in the world (look.land)
+export const LANDS = { hs_west: ['woods', 'range', 'vale'], hs_south: ['fields', 'coast'], hs_east: ['ruins', 'wilds'] }; // rock that only stands there when one of these areas is in the world (look.land)
 
 // the seconds of a very slow stroke; the back paws come after the front ones, each paw a little later than its arm
 export function stroke(t, back, s) { const a = t * 0.34 + (back ? 2.1 : 0), b = Math.sin(a), c = Math.sin(a - 0.9); return { yaw: s * (0.27 * b + 0.04), roll: 0.16 * Math.sin(a + 1.5), px: s * 0.2 * c, py: s * (0.24 * c - 0.1), pz: -0.42 + 0.24 * Math.sin(a + 0.7) }; }
