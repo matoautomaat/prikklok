@@ -5,6 +5,7 @@ import { CATS, TREASURES, PEOPLE_FOUND, PERSON, found, milestones, nextStone, we
 import { HINTS, CHEST, MEET, shapeOf, bustOf } from './finds_hints.js';
 import { TEMPLES, TRAINER } from './rules/temples.js';
 import { whoIs, whyNot, lit } from './temples.js';
+import { TRIALS } from './rules/trials.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const AREAS = [...new Set(CATS.map(c => c.area))];
@@ -17,6 +18,9 @@ export const countFinds = s => { const f = found(s); return { cats: CATS.filter(
 
 // the six temples that stand in the world, how many of their three you have played with, and whether the lanterns burn
 export function templeList(s, now) { return TEMPLES.filter(q => q.id !== 'crown').map(q => { const who = whoIs(s, now, q.id); return { id: q.id, name: q.name, who, n: who.filter(x => x.beaten).length, lit: lit(s, q.id) }; }); }
+
+// the trials that stand in the world (the crown waits): per zone the board and the road, how many you have done, and your best time in ms
+export function trialList(s) { const m = s?.trials || {}; return [...new Set(TRIALS.map(q => q.area))].filter(a => a !== 'crown').map(a => ({ area: a, push: !!m['push_' + a], run: !!m['run_' + a], best: m['run_' + a]?.best || 0 })); }
 
 export function createFinds({ store, t, icon, save }) {
   const S = () => store.state, of = p => (Array.isArray(p) ? t.of(p) : p ?? ''); let sel = null; // what is tapped: 'a.meadow', 'w.fox', 'p.asami'
@@ -33,11 +37,16 @@ export function createFinds({ store, t, icon, save }) {
     const see = !save?.areas || save.areas.includes(q.id) || q.n > 0, key = 'm.' + q.id;
     return `<button type="button" class="fd-row fd-tm ${q.n === 3 ? 'is-full' : ''}" data-fd="${key}" aria-expanded="${sel === key}"><b>${esc(see ? of(q.name) : t('hidden'))}</b><span class="fd-bar"><i style="width:${q.n / 3 * 100}%"></i></span><em>${q.n}/3</em><span class="fd-ch"><i class="${q.lit ? 'is-on' : ''}">${icon('lantern')}</i></span></button>${sel === key && see ? q.who.map(x => `<p class="fd-note">${icon(x.beaten ? 'check' : 'duel')}<span>${esc(say(x))}</span></p>`).join('') : ''}`;
   }
+  const time = ms => (ms / 1000).toFixed(1).replace('.', t.lang === 'zh' ? '.' : ',');
+  function trial(q) { // the hand is the board, the flag the road
+    const see = !save?.areas || save.areas.includes(q.area) || q.push || q.run, key = 't.' + q.area, n = q.push + q.run;
+    return `<button type="button" class="fd-row ${n === 2 ? 'is-full' : ''}" data-fd="${key}" aria-expanded="${sel === key}"><b>${esc(see ? t('area.' + q.area) : t('hidden'))}</b><span class="fd-bar"><i style="width:${n * 50}%"></i></span><em>${n}/2</em><span class="fd-ch"><i class="${q.push ? 'is-on' : ''}">${icon('hand')}</i><i class="${q.run ? 'is-on' : ''}">${icon('flag')}</i></span></button>${sel === key && see ? `<p class="fd-note">${icon(q.push ? 'check' : 'hand')}<span>${esc(t('trial.boards') + ': ' + t(q.push ? 'trial.done' : 'trial.wait'))}</span></p><p class="fd-note">${icon(q.run ? 'check' : 'flag')}<span>${esc(t('trial.runs') + ': ' + (q.best ? t('trial.mine', { s: time(q.best) }) : t('trial.wait')))}</span></p>` : ''}`;
+  }
   function wearNote(q) { return q.got ? t('find.mine') : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: of(PERSON[q.who].name) }) : t('find.in', { area: known(q.area, areaOf(S(), q.area)) ? t('area.' + q.area) : t('hidden') }); }
   return {
     count: () => countFinds(S()),
     html() {
-      const TM = templeList(S(), store.now?.() ?? Date.now()), s = S(), n = countFinds(s), next = nextStone(s), stones = milestones(), W = wearList(s), P = peopleList(s).filter(x => x.got || x.told), pick = sel?.slice(2);
+      const TM = templeList(S(), store.now?.() ?? Date.now()), TR = trialList(S()), s = S(), n = countFinds(s), next = nextStone(s), stones = milestones(), W = wearList(s), P = peopleList(s).filter(x => x.got || x.told), pick = sel?.slice(2);
       const w = sel?.[0] === 'w' && W.find(q => q.id === pick), q = sel?.[0] === 'p' && P.find(x => x.id === pick);
       return `<div class="sky-roll dx-roll fd"><div class="dx-head"><h1>${esc(t('find.cats'))}</h1><span>${esc(t('find.some', { a: n.cats, b: n.of }))}</span></div>
         <div class="fd-way" style="--k:${n.cats / n.of * 100}%"><i></i>${stones.map(m => `<span class="${n.cats >= m.n ? 'is-on' : ''}" style="left:${m.n / n.of * 100}%">${shapeOf(m.gives)}<small>${m.n}</small></span>`).join('')}</div>
@@ -45,7 +54,8 @@ export function createFinds({ store, t, icon, save }) {
         ${AREAS.map(row).join('')}
         <h2 class="dx-h">${esc(t('clothes'))}<small>${W.filter(x => x.got).length}/${W.length}</small></h2><div class="fd-grid">${W.map(x => cell('w.' + x.id, x.got, shapeOf(x.id), x.got ? of(wearName(x.id)) : '?')).join('')}</div>${w ? note((w.got ? of(wearName(w.id)) + '. ' : '') + wearNote(w), 'is-pick') : ''}
         ${P.length ? `<h2 class="dx-h">${esc(t('find.people'))}<small>${P.filter(x => x.got).length}/${P.length}</small></h2><div class="fd-grid">${P.map(x => cell('p.' + x.id, x.got, x.secret && !x.got ? '' : bustOf(x.id), x.got ? of(PERSON[x.id].name) : x.secret ? '???' : '?')).join('')}</div>${q ? note(q.got ? t('find.play', { name: of(PERSON[q.id].name) }) : q.secret ? '???' : of(MEET[q.id]) || of(CHEST[TREASURES.find(c => c.people === q.id)?.id]), 'is-pick') : ''}` : ''}
-        <h2 class="dx-h">${esc(t('temples'))}<small>${TM.filter(x => x.lit).length}/${TM.length}</small></h2>${TM.map(temple).join('')}</div>`;
+        <h2 class="dx-h">${esc(t('temples'))}<small>${TM.filter(x => x.lit).length}/${TM.length}</small></h2>${TM.map(temple).join('')}
+        <h2 class="dx-h">${esc(t('trial.list'))}<small>${TR.reduce((k, q) => k + q.push + q.run, 0)}/${TR.length * 2}</small></h2>${TR.map(trial).join('')}</div>`;
     },
     tap(e) { const k = (e?.target ?? e)?.closest?.('[data-fd]')?.dataset.fd ?? e?.fd; if (!k) return false; sel = sel === k ? null : k; return true; },
   };

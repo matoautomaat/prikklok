@@ -78,7 +78,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     if (tab === 'twelve') dex.after(sheet); faces.fill(el); if (tab === 'map') chart(); cast();
   }
   const mates = () => { const F = save.settings.together && hooks.friends?.(), n = F?.names || []; return !F ? t('together.what') : n.length ? t('together.with', { n: n.join(t.lang === 'zh' ? '、' : ', ') }) : t(F.state === 'on' ? 'together.alone' : F.state === 'none' ? 'together.none' : 'together.wait'); }; // friends: who is here now, or what the switch does
-  function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => stateOf(s, q.species) && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })).concat(hooks.friends?.()?.dots || []); map.draw(e, { areas: save.areas, me, goal: hooks.goal?.(), dots, temples: s.temples }); }
+  function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => stateOf(s, q.species) && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })).concat(hooks.friends?.()?.dots || []); map.draw(e, { areas: save.areas, me, goal: hooks.goal?.(), dots, temples: s.temples, trials: s.trials }); }
 
   // ------------------------------------------------------------ who stands on the left, under the sky
   const at = faces.at, floor = new THREE.Group(), now = { key: '', B: null, thing: null, h: 1, r: 0.5, turn: 0.35, spin: 0, up: 0, slot: '', near: 0, tall: 1.62, mid: 0.78, high: 0.11 }; let real = 0;
