@@ -2,8 +2,10 @@ import sys; sys.path.insert(0,'/home/user/prikklok-kin/art/sky/beasts'); sys.don
 import numpy as np, _raw, lotil, inspect
 K=[c for n,c in inspect.getmembers(_raw,inspect.isclass) if hasattr(c,'eyeball')][0]
 unit=_raw.unit
+MADE={}
 def openings(fn, at, r, look):
-    b=K('t') if len(inspect.signature(K.__init__).parameters)>1 else K(); fn(b); at=np.array(at,float); n=unit(np.array(look,float)); side=unit(np.cross([0,1,0],n)); up=np.cross(n,side); w=[]
+    if fn not in MADE: MADE[fn]=K('t') if len(inspect.signature(K.__init__).parameters)>1 else K(); fn(MADE[fn])
+    b=MADE[fn]; at=np.array(at,float); n=unit(np.array(look,float)); side=unit(np.cross([0,1,0],n)); up=np.cross(n,side); w=[]
     for ax in (side,up,-side,-up):
         t=np.radians(np.arange(4,140,2)); p=at+r*(np.cos(t)[:,None]*n+np.sin(t)[:,None]*ax); i=np.nonzero(b.field(p)<0)[0]; w.append(int(np.degrees(t[i[0]])) if len(i) else 999)
     return w
