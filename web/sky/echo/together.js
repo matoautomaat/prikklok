@@ -32,7 +32,7 @@ export function unpack(a) {
 
 // Where somebody is between two places we heard of. We look a little in the past, so there is always a next one to go to; how far follows from how often they come.
 export function createTrack() {
-  const L = []; let off = null, late = 350, played = 0, stamp = null;
+  const L = []; let off = null, late = 350, played = 0, stamp = null, predictedAt = -1, predictedY = 0;
   return {
     get empty() { return !L.length; }, get late() { return late; },
     add(list, now, period = STEP) {
@@ -62,9 +62,31 @@ export function createTrack() {
       if (b && t > a.t) {
         const h = (b.t - a.t) / 1000, u = (t - a.t) / 1000 / h, far = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); if (u > 0.5) m = b;
         if (far > 24 * h + 3) { if (u > 0.5) Object.assign(o, { x: b.x, y: b.y, z: b.z, yaw: b.yaw, vx: b.vx, vy: b.vy, vz: b.vz }); } // a cloud took them along: there at once
-        else { const u2 = u * u, u3 = u2 * u, k1 = 3 * u2 - 2 * u3, w = h > 0.6 ? 0 : h, m0 = (u3 - 2 * u2 + u) * w, m1 = (u3 - u2) * w; for (const [p, v] of AXES) { o[p] = w ? a[p] * (1 - k1) + b[p] * k1 + a[v] * m0 + b[v] * m1 : a[p] + (b[p] - a[p]) * u; o[v] = a[v] + (b[v] - a[v]) * u; } o.yaw = wrap(a.yaw + wrap(b.yaw - a.yaw) * u); }
+        else {
+          const u2 = u * u, u3 = u2 * u, k1 = 3 * u2 - 2 * u3;
+          // A slow frame advances physics less than the clock on the phone.
+          // Across a long gap, velocities would bow the path past both samples.
+          const w = h > 0.35 ? 0 : h, m0 = (u3 - 2 * u2 + u) * w, m1 = (u3 - u2) * w;
+          for (const [p, v] of AXES) {
+            o[p] = w ? a[p] * (1 - k1) + b[p] * k1 + a[v] * m0 + b[v] * m1 : a[p] + (b[p] - a[p]) * u;
+            o[v] = a[v] + (b[v] - a[v]) * u;
+          }
+          // A late sample can arrive after we have shown part of this jump.
+          // Join the landing from the last displayed height, without a snap.
+          if (predictedAt > a.t && predictedAt < b.t && t >= predictedAt) {
+            o.y = predictedY + (b.y - predictedY) * (t - predictedAt) / (b.t - predictedAt);
+          }
+          o.yaw = wrap(a.yaw + wrap(b.yaw - a.yaw) * u);
+        }
       } else if (t > a.t) { // nothing newer: a small step on, then stand
-        const e = Math.min((t - a.t) / 1000, 0.25); stop = Math.min(1, Math.max(0, (t - a.t) / 1000 - 0.25) * 3); o.x += a.vx * e; o.z += a.vz * e; if (!(a.f & 1)) o.y += a.vy * e; for (const v of ['vx', 'vy', 'vz']) o[v] *= 1 - stop;
+        const e = Math.min((t - a.t) / 1000, 0.25);
+        stop = Math.min(1, Math.max(0, (t - a.t) / 1000 - 0.25) * 3);
+        o.x += a.vx * e; o.z += a.vz * e;
+        // The next sample can be a landing. Ease out after a few centimetres
+        // instead of projecting a full quarter second at takeoff speed.
+        if (!(a.f & 1)) o.y += 0.10 * Math.tanh(a.vy * e / 0.10);
+        predictedAt = t; predictedY = o.y;
+        for (const v of ['vx', 'vy', 'vz']) o[v] *= 1 - stop;
       }
       MARKS.forEach((k, j) => { o[k] = !!(m.f >> j & 1); }); if (stop >= 1 && Math.hypot(a.vx, a.vy, a.vz) > 0.5) { /* lost in the middle of a step: he just stands there */ o.ground = true; for (const k of MARKS) if (k !== 'ground' && k !== 'lift') o[k] = false; } o.anim = DOES[m.does] || null; return o;
     },
@@ -133,7 +155,13 @@ export function createTogether({ ask, line, me, here, on = {}, T = web }) {
   return {
     people, id, get name() { return name; }, get state() { return state; },
     update(where) {
-      if (shut) return; const now = T.now(), first = !at; at = where; for (const P of people.values()) if (now - P.heard > LOST) drop(P); // also when it is our own line that is gone
+      if (shut) return; const now = T.now(), first = !at; at = where;
+      for (const P of people.values()) if (now - P.heard > LOST) {
+        drop(P);
+        // Both players can time out during the same long pause. Retry the
+        // usual two greetings, then go quiet. An explicit goodbye needs none.
+        if (!people.size) { hello = 2; greeted = now; }
+      }
       if (!L?.up) { out.length = 0; return; }
       if (first) greet();
       if (hello && now - greeted > 3000) { greeted = now; hello--; if (!people.size || hello === 0) greet(); if (people.size) hello = 0; }
