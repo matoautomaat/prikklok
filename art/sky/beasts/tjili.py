@@ -16,16 +16,25 @@ def hook(b, name, S, n=12):
     """A beak that bends down: rows of (y, z, half width, half height, how far the ring leans forward in degrees)."""
     S = np.array(S, float); P, _, _ = path(S[:, :3], 1, 3, calm=True); H, _, _ = path(np.c_[S[:, 3:], np.zeros(len(S))], 1, 3, calm=True); a = np.arange(n)/n*2*np.pi
     rings(b, name, [[(w*np.sin(t)*(1-.25*max(0, np.cos(t))), y+h*np.cos(t)*np.cos(np.radians(g)), z+h*np.cos(t)*np.sin(np.radians(g))) for t in a] for (y, z, w), (h, g, _) in zip(P, H)], 'beak')
+def halves(b):
+    """The last thing made, cut along its length in two pieces: a small closed tube has no seam of its own and would not lie flat on the sheet."""
+    p = b.parts.pop(); V, F, Q = np.array(p['V']), np.array(p['F']), np.array(p['Q']); m = Q[F, 0].mean(1) < .5
+    for k in (m, ~m): u, i = np.unique(F[k], return_inverse=True); b.parts.append({**p, 'V': V[u], 'F': i.reshape(-1, 3), 'Q': Q[u]})
 def chilli(b, name, at, to, r, bend=(0, 0, 0), skin='pod', cap=True, fine=False, n=8, more=2, fat=(.62, 1, .92, .62, .10)):
     """A pepper from its stem to its point; bend = how far the middle hangs out."""
     at, to, bend = (np.array(x, float) for x in (at, to, bend)); L = np.linalg.norm(to-at); d = unit(to-at); P = [at+(to-at)*t+bend*np.sin(t*np.pi)*L+unit(to-at+1e-9)*0 for t in (0, .22, .5, .78, 1)]
-    b.tube(name, P, [r*k for k in fat], skin, n, more, fine=fine)
-    if cap: e = unit(P[1]-P[0]); b.lathe(name+'_cap', [(0, -r*.95), (r*.20, -r*.90), (r*.24, -r*.45), (r*.80, -r*.20), (r*.92, r*.28), (r*.70, r*.30), (0, r*.10)], 'green', at, e, n=max(6, n-1), more=1, wave=lambda w, t: 1+.10*np.cos(w*2*np.pi*5), fine=True)
+    b.tube(name, P, [r*k for k in fat], skin, n, more, fine=fine); halves(b)
+    if cap: e = unit(P[1]-P[0]); b.lathe(name+'_cap', [(0, -r*.98), (r*.20, -r*.95), (r*.24, -r*.45), (r*.78, -r*.22), (r*1.0, r*.38)], 'green', at, e, n=max(6, n-1), more=1, wave=lambda w, t: 1+.10*np.cos(w*2*np.pi*5), close=False, fine=True)
 def peppers(b, *on): b.patch(lambda p, n, q: smooth(q[:, 1], .62, 1), '#8E1A1C', on=on, much=.55); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 1]-.34), .08, .24))*smooth(n[:, 1]+.35*n[:, 2], .45, .95), '#FFA070', on=on, much=.5)
-def blade(b, name, at, to, up, wide, skin, curl=0, cup=.25, thick=.013, nu=4, nv=6, tip=.62, fine=False, under=None, start=.25):
+def leaf(b, name, f, nu, nv, thick, skin, under=None, fine=False):
+    """A leaf as a lens: a front and a back that meet in a sharp edge. Two pieces, so that each lies flat on the sheet of paint. f(u, v) -> place."""
+    U, W = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1), indexing='ij'); P = np.array([[f(u, v) for v in W[0]] for u in U[:, 0]], float); n = unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1))); e = (np.minimum(1, 4*U*(1-U)*1.15)*np.minimum(1, 5*W+.0)*np.minimum(1, 4*(1-W)))[..., None]**.6; I = np.arange((nu+1)*(nv+1)).reshape(nu+1, nv+1); a, c, d, g = I[:-1, :-1].ravel(), I[1:, :-1].ravel(), I[1:, 1:].ravel(), I[:-1, 1:].ravel(); F = np.r_[np.c_[a, c, d], np.c_[a, d, g]]; Q = np.c_[U.ravel(), W.ravel()]
+    for k, sk in ((1, skin), (-1, under or skin)): b.piece(name, (P+n*thick*.5*e*k).reshape(-1, 3), F[:, ::k], Q, sk, fine=fine, turn=False)
+def blade(b, name, at, to, up, wide, skin, curl=0, cup=.25, thick=.020, nu=4, nv=6, tip=.62, fine=False, under=None, start=.25):
     """A leaf for a feather, from its root to its point; `up` is the side it shows."""
     at, to = np.array(at, float), np.array(to, float); L = np.linalg.norm(to-at); d = (to-at)/L; u_ = np.array(up, float); u_ = unit(u_-d*(u_ @ d)); s = np.cross(d, u_)
-    f = lambda u, v: at+d*L*v+u_*(curl*L*v*v-cup*wide*(2*u-1)**2)+s*(2*u-1)*wide*max(.13, np.sin(np.pi*min(1, start+(1-start)*v)**(1/tip*.62))**.75); b.sheet(name, f, nu, nv, thick, skin, fine=fine, under=under)
+    f = lambda u, v: at+d*L*v+u_*(curl*L*v*v-cup*wide*(2*u-1)**2)+s*(2*u-1)*wide*max(.10, np.sin(np.pi*min(1, start+(1-start)*v)**(1/tip*.62))**.75); m = np.cross(f(.6, .5)-f(.4, .5), f(.5, .6)-f(.5, .4)) @ u_
+    leaf(b, name, f if m > 0 else (lambda u, v: f(1-u, v)), nu, nv, thick, skin, under, fine)
 def veins(b, on, colour, edge=None, k=5):
     b.patch(lambda p, n, q: np.maximum(1-smooth(np.abs(q[:, 0]-.5), .025, .07), .75*(1-smooth(np.abs((q[:, 1]*k-np.abs(q[:, 0]-.5)*2.2) % 1-.5), .05, .13))*smooth(q[:, 1], .08, .2))*(1-smooth(q[:, 1], .84, .96)), colour, on=on, much=.65)
     if edge: b.patch(lambda p, n, q: smooth(q[:, 1], .60, .98), edge, on=on, much=.8)
@@ -51,8 +60,8 @@ def young(b):
     hook(b, 'beak', [(.735, .185, .052, .050, 0), (.738, .235, .050, .046, 18), (.716, .272, .038, .034, 48), (.682, .284, .021, .020, 80), (.655, .276, .006, .006, 95)]); hook(b, 'low', [(.680, .180, .036, .022, 0), (.676, .222, .030, .018, -10), (.680, .248, .014, .010, -25)])
     for i in range(6):                                                     # the green star of the stem: his collar
         w = (i+.5)/6*2*np.pi; o = np.array([np.sin(w), 0, np.cos(w)]); f = lambda u, v, o=o: (lambda r, h, x: np.array([0, h, 0])+o*r+np.cross([0, 1, 0], o)*x)(.125+.155*np.sin(v*1.35), .650+.030*np.sin(v*3)-.125*v**2.0, (2*u-1)*(.082*(1-v**1.6)+.006)*(1+.25*np.sin(v*np.pi)))
-        b.sheet('collar', f, 6, 7, .026, 'green')
-    b.lathe('collar', [(.10, -.02), (.150, -.012), (.158, .010), (.135, .026), (.10, .02)], 'green', (0, .648, .0), n=24, more=1, wave=lambda w, t: 1+.03*np.cos(w*12*np.pi)); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 0]-.5), .03, .09))*(1-smooth(q[:, 1], .8, .95)), '#A9D66A', on='collar', much=.6); b.patch(lambda p, n, q: smooth(q[:, 1], .75, 1), '#3F7A34', on='collar', much=.5)
+        leaf(b, 'collar', lambda u, v: f(1-u, v), 6, 6, .030, 'green')
+    b.lathe('collar', [(.136, -.030), (.156, -.010), (.158, .012), (.136, .028), (.112, .020)], 'green', (0, .648, .0), n=24, more=1, close=False, wave=lambda w, t: 1+.03*np.cos(w*12*np.pi)); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 0]-.5), .03, .09))*(1-smooth(q[:, 1], .8, .95)), '#A9D66A', on='collar', much=.6); b.patch(lambda p, n, q: smooth(q[:, 1], .75, 1), '#3F7A34', on='collar', much=.5)
     chilli(b, 'crest_m', (0, .950, .030), (0, 1.175, -.095), .046, (0, .06, .17), n=9); chilli(b, 'crest_l', (.082, .932, .000), (.215, 1.065, -.140), .042, (.05, .12, .10), n=9); chilli(b, 'crest_r', (-.082, .932, .000), (-.215, 1.065, -.140), .042, (-.05, .12, .10), n=9)
     for x, y, z in ((0, .800, -.160), (.075, .770, -.140), (-.075, .770, -.140), (.036, .725, -.150), (-.036, .725, -.150)): b.limb([(x*.9, y+.05, z+.05), (x, y, z+.012), (x*1.10, y-.040, z-.022)], [.050, .036, .012], 'cream', .012); peppers(b, 'crest_m', 'crest_l', 'crest_r')
     for s in (1, -1):
@@ -81,8 +90,8 @@ def grown(b):
         def feather(name, i, n, L, w, skin, out, y0, z0, a0, a1, **k): a = (a0+(a1-a0)*i/(n-1))*D; r = S+[out, y0-.012*i, z0-.022*i]; d = unit(np.array([.10, -np.cos(a), -np.sin(a)])); blade(b, nm(name), r*[s, 1, 1], (r+d*L)*[s, 1, 1], (s, .10, 0), w, skin, **k)
         for i in range(4):
             a = (10+15*i)*D; r = S+[.006, -.085-.010*i, .000-.024*i]; d = unit(np.array([.07, -np.cos(a), -np.sin(a)])); chilli(b, nm('long'), r*[s, 1, 1], (r+d*(.285-.018*(3-i)))*[s, 1, 1], .0235, (s*.05, -.02, .06), cap=False, n=7, more=2, fat=(.5, .95, 1, .75, .10))
-        for i in range(4): feather('mid', i, 4, .195, .036, 'orange', .024, -.045, .012, 6, 52, curl=.06, nu=3, nv=5, thick=.011, fine=i % 2 == 1)
-        for i in range(4): feather('top', i, 4, .115, .036, 'leaf', .034, .012, .022, 0, 58, curl=.10, nu=3, nv=5, thick=.011, fine=i % 2 == 1)
+        for i in range(4): feather('mid', i, 4, .195, .036, 'orange', .024, -.045, .012, 6, 52, curl=.06, nu=3, nv=5, thick=.017, fine=i % 2 == 1)
+        for i in range(4): feather('top', i, 4, .115, .036, 'leaf', .034, .012, .022, 0, 58, curl=.10, nu=3, nv=5, thick=.017, fine=i % 2 == 1)
         b.ball((.105*s, .560, .005), (.045, .045, .055), 'green', .02)
     peppers(b, 'long_l', 'long_r'); veins(b, ['mid_l', 'mid_r'], '#FFD27A', '#D8401F', 4); veins(b, ['top_l', 'top_r'], '#CFE39A', None, 4)
     P, _, T = path(CORD, 1, 8); b.tube('string', CORD, [.017, .015, .014, .013, .012, .011], 'straw', 7, 4)   # the tail: a string of dried chillies
@@ -90,11 +99,11 @@ def grown(b):
         j = int(3+i*(len(P)-8)/6.3); p = P[j]; d = unit(P[min(j+1, len(P)-1)]-P[j-1]); L = .150-.011*i; nrm = np.cross([1, 0, 0], d)
         for s in (1, -1): o = unit(np.array([s*.80, 0, 0])+d*.75-nrm*.10*(-1 if i % 2 else 1)); chilli(b, 'string', p+[s*.010, 0, 0], p+o*L, .0265-.0016*i, tuple(d*.16), 'dry', cap=True, n=7, more=1, fine=i % 2 == 1)
     e = P[-1]; b.lathe('string', [(0, -.018), (.020, -.012), (.022, .006), (.012, .018), (0, .018)], 'straw', e, unit(P[-1]-P[-2]), n=9, more=1)
-    for x in (-.035, 0, .035): blade(b, 'string', e, e+[x*1.3, -.022, -.105+abs(x)*.4], (0, 1, 0), .017, 'straw', nu=2, nv=3, thick=.009, fine=True)
+    for x in (-.035, 0, .035): blade(b, 'string', e, e+[x*1.3, -.022, -.105+abs(x)*.4], (0, 1, 0), .017, 'straw', nu=2, nv=3, thick=.014, fine=True)
     b.patch(lambda p, n, q: smooth(q[:, 1], .5, 1)*(p[:, 1] < .3), '#5A1018', on='string', much=.25)
     b.limb([(.062, .345, -.035), (.074, .265, -.012), (.078, .200, -.022)], [.056, .042, .022], 'red', .04, both=True); b.limb([(.078, .215, -.022), (.080, .115, -.030), (.082, .028, -.010)], [.018, .0145, .0155], 'foot', .008, both=True); claw(b, (.082, .022, -.010), .0145, .115)
     for s in (1, -1):
-        for i in range(6): w = i/6*2*np.pi; o = np.array([np.sin(w), 0, np.cos(w)]); c = np.array([s*.0785, .208, -.022]); blade(b, 'cuff_l' if s > 0 else 'cuff_r', c+o*.016+[0, .012, 0], c+o*.046+[0, -.036, 0], o+[0, .6, 0], .019, 'green', nu=2, nv=3, thick=.009, curl=-.2, fine=True)
+        for i in range(6): w = i/6*2*np.pi; o = np.array([np.sin(w), 0, np.cos(w)]); c = np.array([s*.0785, .208, -.022]); blade(b, 'cuff_l' if s > 0 else 'cuff_r', c+o*.016+[0, .012, 0], c+o*.046+[0, -.036, 0], o+[0, .6, 0], .019, 'green', nu=2, nv=3, thick=.014, curl=-.2, fine=True)
 raw('tjili_a', young, flesh=13000); raw('tjili_b', grown); P_ = lambda f, *w: part('tjili_'+f, *w); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); hang('tjili_b', 'string', ('tail1', .335), ('tail2', .235), ('tail3', .145), ('tail4', .06))
 _weights = kit.weights
 def weights(sh, B, *a, **k):

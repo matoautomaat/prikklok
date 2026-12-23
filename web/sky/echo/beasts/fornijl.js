@@ -18,6 +18,6 @@ const sit = { dur: 1.0, hold: true, blend: 0.3, keys: [[1.0, { y: -0.055, pitch:
 export default {
   young: { gait: { stride: 0.78, bob: 1.0, lift: 0.95, bound: false }, stance: { lid: 0.12 }, breath: 0.42, face: { gaze: 0.07, line: 0.08 }, loose: { ...ears, x_lid: lid, tail1: { stiff: 5, max: 7 } },
     do: { call, attack: shove(1), special: oven, happy: happy(0.12), eat, sleep: sleep(-0.075, 7), sit }, idles: { yawn, taste, stamp, sniff: null, shake: null, scratch: null } },
-  grown: { gait: { stride: 0.74, bob: 0.7, lift: 0.75, bound: false }, stance: { lid: 0.24 }, breath: 0.32, face: { gaze: 0.06, line: 0.08 }, loose: { ...ears, x_lid: { ...lid, max: 8 }, x_smoke: { stiff: 1.2, drag: 0.2, g: 0, wind: 0.8, max: 20 }, tail1: { stiff: 5.5, max: 5 } },
+  grown: { gait: { stride: 0.74, bob: 0.7, lift: 0.75, bound: false }, stance: { lid: 0.12 }, breath: 0.32, face: { gaze: 0.06, line: 0.08 }, loose: { ...ears, x_lid: { ...lid, max: 8 }, x_smoke: { stiff: 1.2, drag: 0.2, g: 0, wind: 0.8, max: 20 }, tail1: { stiff: 5.5, max: 5 } },
     do: { call, attack: shove(0.8), special: oven, happy: happy(0.08), eat: { ...eat }, sleep: sleep(-0.075, 8), sit: { ...sit, dur: 1.2 } }, idles: { yawn, taste, stamp, sniff: null, shake: null, scratch: null } },
 };

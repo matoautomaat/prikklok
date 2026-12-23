@@ -91,7 +91,7 @@ def bow(b, name, at, k):
     at = np.array(at, float)
     for m in (1, -1):
         def loop(u, v, m=m): t = v*TAU; r = np.sin(t/2)**.8; return at+np.array([m*(.020+.150*np.sin(t/2)**1.1), .028+.050*np.sin(t)*1.15+.030*np.sin(t/2), -.012-.020*np.sin(t/2)])*k+np.array([0, 0, 1])*(u-.5)*.070*k*(.55+.45*r)*-1+np.array([0, .25, 0])*(u-.5)*.07*k
-        b.sheet(name, loop, 3, 18, .014, 'cloth')
+        b.sheet(name, loop, 3, 18, .014, 'cloth', fine=True)
         def end(u, v, m=m): return at+np.array([m*(.012+.105*v+.02*np.sin(v*5)), -.02-.185*v, -.022-.050*v+.014*np.sin(v*6+m)])*k+np.array([.92, m*.35, 0])*(u-.5)*(.040+.052*v)*k*m
         b.sheet(name, end, 3, 8, .014, 'cloth')
     b.lathe(name, [(0, -.030*k), (.026*k, -.026*k), (.037*k, 0), (.026*k, .026*k), (0, .030*k)], 'cloth', at+[0, 0, -.022*k], (0, .2, 1), n=12, more=2)
@@ -108,12 +108,12 @@ def grown(b):
     for x, y in ((-.045, .055), (-.012, .078), (.026, .066)): b.limb([(-.300+x*.6, .670, .183), (-.300+x, .670+y, .196)], [.017, .016], 'dark', .012)
     from_, to = np.array([.216, .405, .318]), np.array([.222, .585, .345]); up = unit(to-from_); L = np.linalg.norm(to-from_)
     b.lathe('cone', [(0, 0), (.012, .004), (.034, L*.5), (.060, L*.96), (.066, L), (.060, L*1.02), (.052, L*.93), (0, L*.80)], 'paper', from_, up, n=20, more=2, wave=lambda t, u: 1+.05*np.sin(t*TAU*1+.6)*u); b.patch(lambda p, n, q: (1-smooth(np.abs((q[:, 0]*2 % 1)-.5-(q[:, 1]-.3)*.5), .02, .07))*(q[:, 1] < .6), '#96683A', on='cone', much=.7); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 1]-.42), .03, .05)), '#C7423A', on='cone', much=.85)
-    chestnut(b, to+[-.020, .006, .012], .036, (-.3, 1, .4), True, 'treat', 10); chestnut(b, to+[.024, .012, -.012], .035, (.35, 1, -.1), False, 'treat', 10)
+    chestnut(b, to+[-.020, .006, .012], .036, (-.3, 1, .4), True, 'treat', 10); b.parts[-1]['fine'] = True; chestnut(b, to+[.024, .012, -.012], .035, (.35, 1, -.1), False, 'treat', 10); b.parts[-1]['fine'] = True
     # one real round bag on his belly, the rim rolled over twice, full to the top
     Z = .212; B0 = (0, .200, Z); bag(b, 'bag', B0, .150, .275, .056, 48, 18); crease(b, B0, .150, .275, .056, 'bag', '#A5794C')
     dia = lambda p: np.abs(p[:, 0])/.054+np.abs(p[:, 1]-.258)/.050
     b.patch(lambda p, n, q: (1-smooth(dia(p), .92, 1.04))*(p[:, 2] > Z)*(q[:, 1] < .6), '#C7423A', on='bag')
-    for i, (w, r, h) in enumerate([(j*TAU/6+.2, .096, .468) for j in range(6)]+[(j*TAU/3+.5, .043, .512) for j in range(3)]): chestnut(b, (np.sin(w)*r, h, Z+np.cos(w)*r), .049, (np.sin(w)*.6, 1, np.cos(w)*.6), i in (0, 3, 7), n=9)
+    for i, (w, r, h) in enumerate([(j*TAU/6+.2, .096, .468) for j in range(6)]+[(j*TAU/3+.5, .043, .512) for j in range(3)]): chestnut(b, (np.sin(w)*r, h, Z+np.cos(w)*r), .049, (np.sin(w)*.6, 1, np.cos(w)*.6), i in (0, 3, 7), n=9); b.parts[-1]['fine'] = i in (1, 3, 5, 6)
     belt(b, 'band', .345, .062, .09); bow(b, 'bow', (0, .352, -.222), .98)
 raw('pofje_a', young, flesh=11000)
 raw('pofje_b', grown, flesh=10000)
@@ -134,7 +134,7 @@ if __name__ == '__main__':
         pl3 pl2   .262 .53 .19     > .252 .51 .26
         hl1 hips  .115 .13 .04
         hl2 hl1   .12 .06 .10      > .12 .035 .25'''),
-      b=dict(tall=1.20, near=6500, far=940, quality=76, shine=lambda p, c: .75*part('pofje_b', 'nut', 'treat')(p, c)+.12*part('pofje_b', 'bag', 'cone')(p, c), stiff={'hips': part('pofje_b', 'bag', 'band', 'nut'), 'x_bow': part('pofje_b', 'bow'), 'pl3': part('pofje_b', 'cone', 'treat')}, eye=(0, 0, 0), fat={'head': 1.2, 'hips': 1.3}, lift=0, light=1, vivid=1, bones='''
+      b=dict(tall=1.20, near=6500, far=1040, quality=76, shine=lambda p, c: .75*part('pofje_b', 'nut', 'treat')(p, c)+.12*part('pofje_b', 'bag', 'cone')(p, c), stiff={'hips': part('pofje_b', 'bag', 'band', 'nut'), 'x_bow': part('pofje_b', 'bow'), 'pl3': part('pofje_b', 'cone', 'treat')}, eye=(0, 0, 0), fat={'head': 1.2, 'hips': 1.3}, lift=0, light=1, vivid=1, bones='''
         hips  -      0 .27 -.01
         chest hips   0 .47 -.01
         neck  chest  0 .625 -.005

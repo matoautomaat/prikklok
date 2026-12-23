@@ -47,7 +47,7 @@ def skirt(b, low, col='#B0523A'): b.patch(lambda p, n, q: 1-smooth(p[:, 1]+.006*
 def head(b, y, z, k, w=1.):
     """Eyes on two bumps, ears, nostrils on top of the broad muzzle. (y, z) = the middle of the muzzle."""
     for s in (1,): b.ball((.118*k*w, y+.235*k, z-.150*k), (.080*k, .080*k, .080*k), 'plaster', .05, both=True)
-    b.eye((.124*k*w, y+.248*k, z-.118*k), .078*k, (.34, .08, .93), iris='#A2592A', ring='#4A2214', pupil='#26120E', size=.94, dot=.60, open=(54, 52))
+    b.eye((.124*k*w, y+.248*k, z-.118*k), .078*k, (.34, .08, .93), iris='#D9822E', ring='#5E2A16', pupil='#2A1410', size=.86, dot=.58, open=(54, 52))
     b.ball((.178*k*w, y+.305*k, z-.235*k), (.044*k, .046*k, .026*k), 'plaster', .014, (0, 22, -26), both=True); b.ball((.183*k*w, y+.308*k, z-.214*k), (.026*k, .028*k, .012*k), 'brick', .005, (0, 22, -26), both=True)
     b.ball((.098*k*w, y+.140*k, z+.055*k), (.055*k, .040*k, .055*k), 'plaster', .035, both=True); b.line([(.088*k*w, y+.168*k, z+.085*k), (.104*k*w, y+.158*k, z+.112*k), (.118*k*w, y+.160*k, z+.090*k)], .0125*k, '#7A4A3C', both=True, fade=False)
 def young(b):
