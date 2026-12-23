@@ -79,7 +79,8 @@ const LIT = new Set([7, 8]); // the umbrellas that give light
 const HEAD = V(0, 0.15, -0.01), STICKS = { asami: [{ end: BACK.asami.at.clone().addScaledVector(BACK.asami.dir, -0.1), dir: BACK.asami.dir, far: 0.26, r: 0.19 }], xin: [{ end: BACK.xin.at.clone().addScaledVector(BACK.xin.dir, -0.1), dir: BACK.xin.dir, far: 0.26, r: 0.19 }], lan: [{ end: BACK.lan.at.clone().addScaledVector(BACK.lan.dir, -0.1), dir: BACK.lan.dir, far: 0.26, r: 0.2 }], bo: [{ end: BACK.bo.at.clone().addScaledVector(BACK.bo.dir, -0.1), dir: BACK.bo.dir, far: 0.24, r: 0.18 }, { end: V(0.199, 0.314, -0.077), dir: V(-0.62, -0.78, -0.05).normalize(), far: 0.1, r: 0.15 }] };
 
 // the pack keeps places in steps of 1/8192 m: back to plain metres
-function unpack(g) {
+export function unpack(g) {
+  if (g.userData.plain) return g; g.userData.plain = true; // the pack stays in memory when the game is built again (another land, a lost graphics card): done once, not twice
   const real = a => { const o = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { o[i * 3] = a.getX(i) * Q; o[i * 3 + 1] = a.getY(i) * Q; o[i * 3 + 2] = a.getZ(i) * Q; } return new THREE.BufferAttribute(o, 3); };
   g.setAttribute('position', real(g.attributes.position));
   const m = g.morphAttributes; if (m.position) {
@@ -285,7 +286,7 @@ export async function createPeople(scene, look) {
   function play(c, clip, fade = 0.2) { c.clip = clip; c.fade = fade; c.X = clip ? { anim: clip, fade } : null; }
   // p: a runner (or somebody else's, with the same fields); x, y, z, yaw: where to draw
   function pose(c, p, x, y, z, yaw, dt, t, extra = {}) {
-    c.root.position.set(x, y, z); c.root.rotation.y = yaw; c.root.visible = !(p.dead > 0); if (!c.root.visible) { c.fresh = true; return; }
+    c.root.position.set(x, y, z); c.root.rotation.set(0, yaw, 0); /* all three: a ride of the fair tilts you (echo/fair.js), after it you stand upright again */ c.root.visible = !(p.dead > 0); if (!c.root.visible) { c.fresh = true; return; }
     if (c.before && (++c.before.n > 900 || (c.before.n > 3 && c.model.visible && !look.isWaiting(c.root)))) past(c);
     if (c.before) c.umb.visible = false; // one umbrella is enough
     if (c.X && !extra.anim) { extra = Object.assign(c.X, extra); extra.anim = c.clip; }

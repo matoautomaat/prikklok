@@ -148,6 +148,7 @@ const S = {
   // ---- buttons: small wood and a drop of glass
   ui_tap: [0.3, 0.2, () => [M({ f: 740, r: HOLLOW, k: 0.05, g: 0.7 }), M({ f: hz(86), r: GLASS, k: 0.14, g: 0.18, tilt: 0.3 }), thud(200, 0.2, 0.04)], 1],
   ui_back: [0.3, 0.22, () => [M({ f: 560, r: HOLLOW, k: 0.06, g: 0.8 }), M({ f: hz(79), r: GLASS, k: 0.14, g: 0.16, tilt: 0.3 })], 1],
+  ui_no: [0.3, 0.24, () => [M({ f: 330, r: HOLLOW, k: 0.06, g: 0.7 }), M({ t: 0.08, f: 277, r: HOLLOW, k: 0.07, g: 0.6 })], 1], // not now (echo/duel_ui.js): two soft knocks down
   ui_equip: [0.38, 0.6, () => [air({ d: 0.2, f: 700, f2: 2200, g: 0.6 }), M({ t: 0.08, f: 520, r: HOLLOW, k: 0.08, g: 0.6 }), chime(0.1, 81, 0.5, 0.25)], 1, false, 0.15],
   // ---- footsteps: soft shoes, a heel and a toe
   st_grass: [0.17, 0.2, () => [N({ d: 0.07, f: rnd(420, 560), f2: 240, q: 0.8, g: 0.9, a: 0.004, c: 2.4 }), air({ t: 0.008, d: 0.15, f: rnd(2600, 3600), f2: 1900, g: 0.5, a: 0.015 }), tick(4, 0.01, 0.12, 2800, 5200, 0.3), thud(105, 0.5, 0.06)], 6],
@@ -472,8 +473,9 @@ export function createAudio(testCtx) {
     on, flow,
     get tap() { return awake() ? { ctx, sfx: G.amb, wet: G.sfxWet, mus: G.mus, musWet: G.musWet, loud: sfxV, music: musV } : null; }, // for the sounds of one place (echo/resto_sound.js): where they go in; null while nothing may sound
     step(surface, o) { if (G) U.foot = ctx.currentTime; U.side = -U.side; stepOn(U.p ? floorAt(U.p, surface) : floorKind(surface), { pan: U.side * 0.07, ...o }); },
+    quiet: false, // true: this place has a sound of its own, the calm music waits (echo/lands_sound.js); a battle still has its music
     music(mode) {
-      if (mode === 'off') { M.on = false; WISH.mode = ''; if (G) hush(0.4); return; } if (mode == null && !M.on) return; const m = mode === 'battle' || mode === 'win' || mode === 'lose' ? mode : 'walk';
+      if (mode === 'off') { M.on = false; WISH.mode = ''; if (G) hush(0.4); return; } if (mode == null && !M.on) return; const m = mode === 'battle' || mode === 'win' || mode === 'lose' ? mode : 'walk'; if (m === 'walk' && this.quiet) return this.music('off');
       if (M.on && WISH.mode === m) return; const was = WISH.mode; WISH.mode = m; M.on = true; if (!G) return; if (m === 'win') gladT = ctx.currentTime;
       if (was) wait(m === 'walk' ? 1.6 : 0.08, m === 'walk' ? 0.7 : 0.18); beat(); // the last notes die away, then the other music starts from its first bar
     },

@@ -280,6 +280,7 @@ const S = {
   'resto.fold.how': ["Veeg met je duim langs de rand", "用拇指沿着边滑动"],
   'resto.fold.done': ["Vijf dumplings, lekker warm", "五个饺子，热腾腾"],
   'area.resto': ["Chen's Garden", '华丽宫酒楼'],
+  'area.castle': ['Hemelkasteel', '天空城堡'], 'area.haunt': ['Het spookhuis', '鬼屋'], 'area.fair': ['De kermis', '游乐园'], // the lands on the other turtles, for the book
 
   // things for the sanctuary
   't_swing': ['Schommel', '秋千'],
@@ -369,6 +370,7 @@ export const KEYS = Object.keys(S);
 export function texts(lang) {
   const i = Math.max(0, LANGS.indexOf(String(lang || '').slice(0, 2)));
   const lost = new Set(), t = (k, o) => { if (!S[k]) { if (!lost.has(k)) { lost.add(k); console.warn('sky: no text ' + k); } return ''; } let s = S[k][i]; if (o) for (const q in o) s = s.replace('{' + q + '}', o[q]); return s; };
+  t.add = o => { for (const k in o || {}) S[k] = o[k]; }; // the words of a land (C.texts), as [Dutch, Chinese]
   t.has = k => !!S[k]; t.lang = LANGS[i];
   t.of = p => (Array.isArray(p) ? p[i] ?? p[0] : p ?? ''); // a [Dutch, Chinese] pair out of the rules or the world
   return t;
