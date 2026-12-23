@@ -20,8 +20,10 @@ export async function togetherToday({ secret, name, now }) {
   return { room: 'sky-' + [...mac.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join(''), name: first(name), now, until: (day + 1) * DAY };
 }
 
-export function makeEcho({ sql, roll = dice, secret = '' }) {
-  const core = createCore(makeDb(sql));
+// The public entry point supplies no replay engine until runner movement can be verified
+// authoritatively. The SQL integration tests inject the exact module used by the browser.
+export function makeEcho({ sql, roll = dice, secret = '', realtime = null }) {
+  const core = createCore(makeDb(sql), undefined, realtime);
   return async function run({ token, action, args } = {}) {
     // the time of the database: one clock for everybody, whichever machine answers
     const [me] = await sql`select s.id, s.name, (extract(epoch from clock_timestamp()) * 1000)::float8 as now from app_private.current_staff(${typeof token === 'string' ? token : ''}) s`;

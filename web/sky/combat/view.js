@@ -1,0 +1,222 @@
+// The presentation reads the fixed-step state and the events collected since the previous
+// picture. It never advances an attack, collision volume, movement or reward.
+import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
+import { createPose } from './view_pose.js';
+import { armory } from './view_gear.js';
+import { createInk, INK } from './view_ink.js';
+import { createMarks } from './view_marks.js';
+import { sound } from './view_sound.js';
+import { express } from './view_beast.js';
+import { SKILLS } from './rt_skills.js';
+
+const { sin, cos, PI, min, max, random } = Math, TAU = PI * 2;
+const V = () => new T.Vector3(), a = V(), b = V(), c = V(), d = V(), end = V(), start = V();
+const to = (out, p, y = 0) => out.set(p.x, (p.y || 0) + y, p.z);
+const heat = 0xff5415, ice = 0xa2e7ff, sun = 0xfff8ba;
+export function createCombatView({ w, you, audio, beast = () => null, floor = (x, z, y) => y }) {
+  const ink = createInk(w.scene, w.camera), marks = createMarks(w.scene, floor);
+  const player = createPose(), gear = armory(you), music = sound(audio);
+  const trail = Array.from({ length: 10 }, () => ({ top: V(), foot: V(), t: -1 }));
+  const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
+  let age = 0, prev = null, sample = 0, next = 0, lastStroke, extra, low, reduced;
+  function pose(fight, X, dt, options = {}) {
+    extra = X;
+    player.pose(fight, X, dt, options);
+  }
+  const height = e => {
+    if (!e || e === prev?.player) return .96;
+    const B = beast(e);
+    return B?.h && B.tall ? B.h * B.size / B.tall * .71 : e.boss ? 1.65 : .57;
+  };
+  function spark(e, life) {
+    const f = flashes[next++ % flashes.length];
+    f.event = e; f.time = f.duration = life;
+  }
+  function cue(e) {
+    music.cue(e);
+    const enemy = e.to && e.to !== prev.player && beast(e.to);
+    const col = INK[e.element] || sun;
+    to(a, e, height(e.to));
+    switch (e.type) {
+      case 'hit':
+        if (enemy) { enemy.do('hit'); if (reduced) enemy.flash = .19; }
+        if (e.combo) player.hit();
+        ink.burst(a, col, e.heavy ? 21 : 8, e.heavy ? 1.44 : .81);
+        spark(e, .134);
+        break;
+      case 'hurt': player.hurt(); ink.burst(a, 0xff613a, 12); break;
+      case 'splash': ink.burst(a, INK.water, 17); break;
+      case 'stagger': ink.burst(a, sun); break;
+      case 'death': enemy?.do('faint'); ink.burst(a, col, 27, 1.32, 4); spark(e, .58); break;
+      case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
+      case 'shield': case 'heal': case 'perfect': case 'protected': ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
+      case 'arc': spark(e, .213); break;
+      case 'impact':
+        ink.burst(to(a, e, .09), col, 12);
+        spark(e, .22);
+        break;
+    }
+  }
+  function after(f, dt) {
+    if (!f.event) return;
+    const e = f.event, k = f.time / f.duration, u = 1 - k, col = INK[e.element] || sun;
+    switch (e.type) {
+      case 'arc':
+        if (e.from === prev.player) you.bones.hand_l.getWorldPosition(start);
+        else to(start, e.from || prev.player, height(e.from));
+        to(end, e.to || e, height(e.to));
+        ink.bolt(start, end, age, col, max(.3, k), reduced ? .7 : 1);
+        break;
+      case 'hit': {
+        const s = (e.heavy ? 1.15 : .64) * (reduced ? .31 : 1);
+        to(c, e, height(e.to));
+        for (let i = 0; i < 5; i++) {
+          const angle = i * TAU / 5 + .21;
+          a.set(sin(angle), cos(angle), cos(2 * angle)).multiplyScalar(s * (.23 + u)).add(c);
+          ink.stroke(c, a, .115 * k, col, k, .01);
+        }
+        if (e.element === 'lightning' && [3, 5, 36, 37].includes(e.skill)) ink.bolt(a.copy(c).addScaledVector(UP, 7), c, age, col, k);
+        break;
+      }
+      case 'impact':
+        if (e.shape) {
+          const s = e.shape;
+          marks.paint(s, age, 3, col, u);
+          if (s.kind === 'lane') {
+            to(start, s, .57); end.set(start.x + sin(s.yaw) * s.range, start.y, start.z + cos(s.yaw) * s.range);
+            if (s.move === 'beam' || s.move === 'bolt') ink.bolt(start, end, age, col, k, 1.75);
+            else ink.stroke(start, end, .18, col, k);
+          }
+          if (s.kind === 'cone') breathe(s, col, k);
+        }
+        break;
+      default:
+        ink.loop(e, e.type === 'shield' ? .92 : .16 + u * .35, .39 + u * 1.48, .055 + .23 * u, col, .96 * k);
+        break;
+    }
+    if ((f.time -= dt) <= 0) f.event = null;
+  }
+
+  function breathe(s, col, k) {
+    const count = low ? 5 : 10;
+    for (let i = 0; i < count; i++) {
+      const t = (age * 3.2 + i * .618) % 1;
+      const theta = s.yaw + s.angle * (.5 - i / (count - 1)), r = s.range * (.14 + t * .86);
+      a.set(s.x + r * sin(theta), s.y + .97 + sin(t * PI) * .19, s.z + r * cos(theta));
+      b.set(s.x + .55 * r * sin(theta), s.y + .88, s.z + .55 * r * cos(theta));
+      ink.stroke(b, a, .14 + t * .37, col, .76 * (1 - t) * k, .24);
+      if (i % 3 === 0) ink.speck(a, d.set(sin(theta), 2.4, cos(theta)), 0xffb028, .31, .12);
+    }
+  }
+  const hilt = V(), v0 = V(), v1 = V(), previous = V(), near = V(), far = V(), pivot = V();
+  function sword(F, m, stats) {
+    const H = F.hero, A = H.action, fire = H.fire > 0 || stats?.perk === 'infernal';
+    const swinging = A?.kind === 'swing', hue = fire ? heat : 0x7afff4;
+    m.updateWorldMatrix(true, false);
+    const len = m.userData.length;
+    a.set(0, .13, 0).applyMatrix4(m.matrixWorld);
+    b.set(0, len, 0).applyMatrix4(m.matrixWorld);
+    if (fire) {
+      ink.stroke(a, b, .16 + .038 * sin(age * 20), heat, .72);
+      ink.stroke(a, b, .05, sun);
+      ink.speck(c.lerpVectors(a, b, random()), d.set(random() - .5, 1.63, random() - .5), 0xffb827, .32, .114);
+    }
+    if (swinging && A.t > A.contact * .33 && A.t < A.contact + .094) {
+      if (lastStroke !== A) { lastStroke = A; sample = 0; }
+      const s = trail[sample++ % trail.length]; s.t = age;
+      s.foot.lerpVectors(a, b, .52); s.top.lerpVectors(a, b, 1.21);
+    }
+    if (H.dodge || sample < 2) { if (H.dodge) sample = 0; return; }
+    for (let j = 1; j < min(sample, trail.length); j++) {
+      const s = trail[(sample - j) % trail.length], p = trail[(sample - j - 1) % trail.length];
+      const k = 1 - (age - s.t) / .131;
+      if (k < 0) break;
+      // Subdivide angular travel at 30 Hz. A linear chord would cut through the hand.
+      pivot.copy(you.root.position); pivot.y += .97;
+      v0.copy(s.top).sub(pivot); v1.copy(p.top).sub(pivot);
+      const n = Math.min(9, Math.ceil(v0.angleTo(v1) / .16)), L = v0.length(), diff = v1.length() - L;
+      previous.copy(s.top); hilt.copy(s.foot);
+      for (let i = 1; i <= n; i++) {
+        const u = i / n, taper = k * (1 - .63 * (j + u - 1) / min(sample, trail.length));
+        far.lerpVectors(v0, v1, u).setLength(L + diff * u).add(pivot);
+        near.lerpVectors(s.foot, p.foot, u); near.lerp(far, 1 - taper);
+        ink.quad(previous, far, near, hilt, hue, taper * .73, 0);
+        ink.stroke(previous, far, .075 * taper, fire ? sun : 0xffffff, taper);
+        previous.copy(far); hilt.copy(near);
+      }
+    }
+  }
+  function courier(F, m, options) {
+    const h = F.hero, p = F.player, A = h.action;
+    sword(F, m, options.stats);
+    if (h.hover || h.dodge > 0 || h.overcharge) {
+      const col = h.overcharge ? INK.lightning : INK.wind;
+      ink.loop(p, .16, .68, .18, col, .78, age * 6, 4.77, .05);
+      ink.loop(p, .29, .72, .071, 0xe7fff9, .88, -age * 4, 3.72, .17);
+      if (h.hover) {
+        const ground = floor(p.x, p.z, p.y);
+        if (Number.isFinite(ground)) ink.loop(p, ground - p.y + .11, .65, .25, INK.wind, .98);
+      }
+    }
+    if (h.dodge) {
+      for (let j = 0; j < 5; j++) {
+        const u = (age * 8 + j * .236) % 1;
+        a.set(p.x + sin(j * 7) * .47, p.y + .11 + j * .217, p.z + cos(j * 7) * .47);
+        b.set(a.x - sin(h.direction ?? p.yaw) * 1.53, a.y + .06, a.z - cos(h.direction ?? p.yaw) * 1.53);
+        ink.stroke(a, b, .11 * (1 - u), j % 2 ? ice : 0xffffff, .83, 0);
+      }
+    }
+    if (A?.skill) {
+      const col = INK[SKILLS[A.skill]?.element] || sun;
+      you.bones.hand_l.getWorldPosition(a);
+      ink.loop(a, .04, .173, .073, col, 1, age * 10, 4.5, .091);
+      if (A.skill === 6 && A.kind === 'channel') breathe(F.preview(6, A.yaw), col, 1);
+      if (A.skill === 1 || A.skill === 27) {
+        b.set(a.x + .17 * sin(age * 11), a.y + .21, a.z + .13 * cos(age * 15));
+        ink.bolt(a, b, age, col, .91, .35);
+      }
+    }
+  }
+  function creature(F, e, dt) {
+    const B = beast(e);
+    if (!B || !e.hp) return;
+    express(B, e, F.warnings.find(s => s.source === e), dt);
+    if (F.target === e || e.canCapture) {
+      const color = e.canCapture ? INK.wind : 0xffef93, r = max(.56, min(2, (B.r || .5) * 1.26));
+      for (let i = 0; i < 3; i++) ink.loop(e, .091, r, .113, color, 1, i * TAU / 3 + age * .51, 1.66);
+    }
+    if (e.wet || e.burn || e.shock) {
+      const u = age * 5 + e.x;
+      a.set(e.x + sin(u) * .34, e.y + height(e), e.z + cos(u) * .34);
+      ink.speck(a, b.set(0, e.burn ? 1.72 : -1.22, 0), e.burn ? heat : e.shock ? ice : INK.water, .32, .076);
+    }
+    if (e.stun) ink.loop(e, height(e) * 1.83, .4, .116, sun, .89, age * 5, 4.61, .082);
+  }
+  function frame(F, dt, events = [], options = {}) {
+    age += dt; low = !!options.low; reduced = !!options.reduced;
+    const m = gear.update(F, options, age);
+    music.update(F);
+    if (prev !== F) {
+      for (const f of flashes) f.event = null;
+      lastStroke = null; sample = 0; ink.clear(); prev = F;
+    }
+    marks.start();
+    if (F) {
+      ink.start(low);
+      for (const e of events) cue(e);
+      for (const s of F.warnings) marks.paint(s, age);
+      for (const s of F.fields) marks.paint(s, age, 2, INK[s.element] || ice);
+      if (options.aim) marks.paint(options.aim, age, 1, 0x1af1dd);
+      courier(F, m, options);
+      for (const e of F.enemies) creature(F, e, dt);
+      for (const f of flashes) after(f, dt);
+      ink.finish(dt);
+    }
+    marks.finish();
+  }
+  return { pose, frame, dispose() {
+    if (extra?.body) player.pose(null, extra, 0, {});
+    gear.dispose(); marks.dispose(); ink.dispose(); music.update(null);
+  } };
+}
+const UP = new T.Vector3(0, 1, 0);

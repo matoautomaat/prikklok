@@ -1,0 +1,73 @@
+// Short, pre-enveloped notes on the game's own buses. No context or timer survives a visit.
+// The storm cadence, metal ostinato and motifs for the other guardians use the same pentatonic scale.
+const motifs = {
+  raijin: [0, 7, 12, 14, 7, 3, 5, 7, 0, 7, 12, 17, 15, 14, 12, 7],
+  sovereign: [0, 12, 0, 3, 7, 3, 7, 12, -5, 7, -5, 0, 5, 7, 5, 3],
+  donderwiek: [7, 3, 0, 3, 12, 7, 5, 3], nian: [0, 5, 7, 12, 14, 7, 5, 7],
+  holle: [-5, 0, -5, 3, 0, -5, 2, 0], krakel: [7, 12, 7, 3, 5, 0, 2, 3],
+  diepbek: [0, 5, 7, 3, 12, 7, 5, -5],
+};
+const tone = { lightning: 963, fire: 235, ice: 1237, physical: 194, wind: 521, shadow: 146, gravity: 82, water: 711, poison: 316 };
+export function sound(audio) {
+  let motif, beat = 0, next = 0, noise, busy = 0, start = 0;
+  let playing = false;
+  function play(from, to, dur, vol, wave = 'sine', lag = 0, music = false) {
+    const bus = audio?.tap;
+    if (!bus?.ctx || !(music ? bus.music : bus.loud)) return;
+    const c = bus.ctx, now = c.currentTime, t = now + lag;
+    if (now - start > .07) { busy = 0; start = now; }
+    if (!music && ++busy > 10) return;
+    const env = c.createGain(); env.connect(music ? bus.mus : bus.sfx);
+    env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(vol, t + .005); env.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    let voice;
+    if (wave === 'wind') {
+      if (!noise) {
+        noise = c.createBuffer(1, Math.ceil(c.sampleRate * .77), c.sampleRate);
+        const v = noise.getChannelData(0); for (let i = 0; i < v.length; i++) v[i] = Math.random() * 2 - 1;
+      }
+      voice = c.createBufferSource(); voice.buffer = noise;
+      const eq = c.createBiquadFilter(); eq.type = 'bandpass'; eq.Q.value = 1.5;
+      eq.frequency.setValueAtTime(from, t); eq.frequency.exponentialRampToValueAtTime(to, t + dur);
+      voice.connect(eq); eq.connect(env);
+    } else {
+      voice = c.createOscillator(); voice.type = wave; voice.frequency.setValueAtTime(from, t); voice.frequency.exponentialRampToValueAtTime(to, t + dur);
+      voice.connect(env);
+    }
+    voice.start(t); voice.stop(t + dur);
+  }
+  function update(f) {
+    const boss = f?.primary?.boss;
+    if (playing !== !!f || boss !== motif) {
+      playing = !!f; motif = boss; beat = next = 0;
+      audio?.music?.(!f ? 'walk' : boss ? 'off' : 'battle');
+    }
+    const now = audio?.tap?.ctx?.currentTime;
+    if (!boss || now == null || next > now + .04) return;
+    const song = motifs[boss] || motifs.raijin, lag = Math.max(0, next - now), note = 146.83 * 2 ** (song[beat % song.length] / 12);
+    play(note, note, .68, .06, 'triangle', lag, true);
+    play(note * 2, note * 2, .38, .027, 'sine', lag, true);
+    if (!(beat % 4)) play(120, 45, .73, .15, 'sine', lag, true);
+    if (!(beat % 2)) play(1600, 300, .185, .091, 'wind', lag, true);
+    next = now + lag + .269 - .015 * (f.primary.phase || 1); beat++;
+  }
+  function cue(e) {
+    const pitch = tone[e.element] || 358;
+    switch (e.type) {
+      case 'swing': play(3300, 240, e.combo === 3 ? .32 : .17, .22, 'wind'); break;
+      case 'dodge': play(1100, 3100, .24, .229, 'wind'); break;
+      case 'hit': case 'hurt': case 'impact':
+        play(e.heavy ? 123 : 201, 49, .21, e.heavy ? .165 : .119);
+        play(pitch * 3, pitch, .17, .22, 'wind');
+        if (e.combo) play(793 + e.combo * 145, 600, .23, .052, 'triangle');
+        break;
+      case 'cast': play(pitch * .39, pitch * 1.6, .29, .081, 'triangle'); break;
+      case 'warn': play(pitch * .43, pitch * .75, .48, .073, 'triangle'); play(100, 150, .41, .12); break;
+      case 'arc': play(4890, 260, .32, .24, 'wind'); play(291, 93, .155, .042, 'sawtooth'); break;
+      case 'shield': case 'perfect': case 'ready': case 'reaction': case 'heal': case 'protected':
+        for (let i = 0; i < 3; i++) { const n = (e.type === 'reaction' ? pitch + 175 : 586) * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .016 : .048, 'sine', .049 * i); }
+        break;
+      case 'stagger': case 'phase': case 'death': play(490, 73, .72, .12, 'triangle'); play(820, 73, .55, .28, 'wind'); break;
+    }
+  }
+  return { update, cue };
+}

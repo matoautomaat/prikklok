@@ -21,7 +21,7 @@ import { HOMES, FINDS, SPOTS } from '../../web/sky/echo/rules/homes.js';
 import { createField } from '../../web/sky/echo/rules/field.js';
 import { catchingOf } from '../../web/sky/echo/rules/catch.js';
 
-const LIB = '/usr/lib/postgresql', BIN = existsSync(LIB) ? join(LIB, readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : '';
+const LIB = '/usr/lib/postgresql', BIN = process.env.POSTGRES_BIN || (existsSync(LIB) ? join(LIB, readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : '');
 const js = process.env.POSTGRES_JS ? pathToFileURL(process.env.POSTGRES_JS).href : 'postgres', postgres = (await import(js).catch(() => null))?.default;
 const skip = !postgres ? 'the postgres package is not here (POSTGRES_JS)' : !BIN ? 'no Postgres here' : false;
 const SQL = readFileSync(new URL('../../supabase/echo.sql', import.meta.url), 'utf8');
@@ -226,4 +226,45 @@ T('the web address: index.ts itself, with the errors the app understands', async
   assert.deepEqual(sayNo(Object.assign(Error('column "secret" of 10.0.0.1'), { code: '42703' }), (...x) => log.push(x)), { status: 400, body: { code: 'refused', message: 'refused' } });
   for (const c of ['40P01', '55P03', '57014', '08006', 'ECONNREFUSED', 'CONNECTION_CLOSED', 'CONNECT_TIMEOUT']) assert.deepEqual(sayNo(Object.assign(Error('x'), { code: c }), () => {}), { status: 503, body: { code: 'busy' } }, c);
   assert.equal(log.length, 1);
+});
+
+T('real-time ledger: concurrent capture or defeat claims, cross-player ownership and reconnect', async () => {
+  const { beginCombat } = await import('../../web/sky/combat/profile_record.js');
+  const { makeCourse } = await import('../../web/sky/places/isles.js');
+  const { BY_ID } = await import('../../web/sky/echo/rules/species.js');
+  const C = makeCourse();
+  const game = makeEcho({ sql, roll: () => .1, realtime: () => import('../../web/sky/combat/profile_replay.js') });
+  const G = { do: (action, args) => game({ token: 'hunter', action, args }) };
+  await sql`insert into public.staff (name, token) values ('Tester', 'hunter')`;
+  await G.do('start', { species: 'porsela' });
+  await assert.rejects(echo({ token: 'hunter', action: 'hunt' }), code('locked'));
+  for (const capture of [true, false]) {
+    const { now, gone, bag, creatures } = await G.do('hello');
+    const wild = wildsAt(now, C.homes).find(w => w.area === 'meadow' && BY_ID[w.species].rarity === 'common' && !gone.includes(w.id));
+    const { x, y, z } = C.homes.find(h => h.id === wild.home);
+    const player = { x, y, z: z + 1.8, yaw: Math.PI, vx: 0, vy: 0, vz: 0, ground: true };
+    const enemies = [{ id: wild.id, x, y, z, yaw: 0 }];
+    let request;
+    const transport = { do(action, args) {
+      if (action === 'huntEnd') { request = JSON.parse(JSON.stringify(args)); return Promise.resolve({ ok: true }); }
+      return G.do(action, args);
+    } };
+    const duel = await beginCombat(transport, { C, player, enemies, nonlethal: capture });
+    for (let i = 0; i < 500 && !duel.F.result && !(capture && duel.F.primary.canCapture); i++) {
+      duel.step({ attack: i % 14 === 0, skill: i === 68 ? 1 : 0, held: i >= 68 && i < 132 ? 1 : 0 });
+    }
+    await duel.finish(capture ? [0, 0, 0] : undefined);
+    // The test loop advances instantly. Move only this fixture's start time to match.
+    await sql`update public.echo_fights set at = at - interval '10 seconds' where id = ${duel.hunt}`;
+    await assert.rejects(game({ token: 'an', action: 'huntEnd', args: request }), code('gone'));
+    const answers = await Promise.all(Array.from({ length: 5 }, (_, i) => G.do('huntEnd', { ...request, rid: duel.hunt + '-' + i })));
+    assert.equal(answers.filter(a => !a.again).length, 1);
+    const result = answers.find(a => !a.again), hello = await G.do('hello');
+    assert.equal(hello.bag.crystals, bag.crystals - Number(capture));
+    assert.equal(hello.creatures.length, creatures.length + Number(capture));
+    assert.equal(hello.hero.catches, 1); assert.equal(hello.hero.wins, Number(!capture));
+    assert.ok(answers.every(a => capture ? !a.loot && a.creature.id === result.creature.id : !a.creature && a.loot === result.loot));
+    assert.deepEqual(result.hero, hello.hero);
+    assert.ok(hello.gone.includes(wild.id));
+  }
 });

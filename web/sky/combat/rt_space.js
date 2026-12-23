@@ -1,0 +1,71 @@
+// Fixed 60 Hz. All yaw angles face +Z at zero. Feet, not bounding circles, decide hits:
+// if a player can stand outside the visible edge they are clear.
+export const DT = 1 / 60;
+export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
+export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
+export const yawTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+export const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
+export const spot = (p, yaw, n) => ({ x: p.x + Math.sin(yaw) * n, z: p.z + Math.cos(yaw) * n, y: p.y });
+export const disc = (p, range) => ({ x: p.x, y: p.y, z: p.z, kind: 'disc', range });
+export const lane = (p, yaw, range, width) => ({ ...disc(p, range), kind: 'lane', yaw, width });
+export const cone = (p, yaw, range, angle) => ({ ...disc(p, range), kind: 'cone', yaw, angle });
+export function contains(s, p) {
+  const x = p.x - s.x, z = p.z - s.z, d2 = x * x + z * z;
+  if (s.kind === 'lane') {
+    const u = Math.sin(s.yaw), v = Math.cos(s.yaw), along = x * u + z * v;
+    return along >= 0 && along <= s.range && Math.abs(x * v - z * u) <= s.width / 2;
+  }
+  if (d2 > s.range * s.range) return false;
+  if (s.kind === 'cone' && d2 > 0) return Math.abs(turn(Math.atan2(x, z) - s.yaw)) <= s.angle / 2;
+  return s.kind !== 'ring' || d2 >= s.inner * s.inner;
+}
+
+export function tick(o, keys) {
+  for (const k of keys) if (o[k] > 0) o[k] = o[k] - DT < 1e-8 ? 0 : o[k] - DT;
+}
+
+// Trace in short steps even for instant moves. Narrow holes, lips, steep changes in the
+// ground and walls stop movement. Never snap to a lower floor under a floating island.
+export function trace(F, p, yaw, length, ground = p.y) {
+  let prev = { x: p.x, y: ground, z: p.z };
+  const n = Math.ceil(length / .25);
+  for (let i = 1; i <= n; i++) {
+    const q = spot(p, yaw, length * i / n);
+    q.y = F.floor(q.x, q.z, prev.y);
+    if (!Number.isFinite(q.y) || Math.abs(q.y - prev.y) > .42 || !F.visible(prev, q)) break;
+    prev = q;
+  }
+  return prev;
+}
+
+export function emit(F, type, to, meta = {}) {
+  const { x, y, z } = to;
+  F.events.push({ type, x, y, z, from: F.player, to, skill: 0, combo: 0, element: 'physical', ...meta });
+}
+
+export function seek(F, input) {
+  const p = F.player, aim = input.aim, adjust = Number.isFinite(aim), old = F.target;
+  const valid = e => e && e.hp > 0 && !e.peaceful && dist(p, e) <= 18 && F.visible(p, e);
+  if (!valid(old)) { F.locked = false; F.target = null; }
+  if (input.cycle) {
+    const list = F.enemies.filter(valid);
+    F.target = list.length ? list[(list.indexOf(old) + 1) % list.length] : null;
+    F.locked = !!F.target;
+  } else {
+    if (input.lock) F.locked = !F.locked;
+    if (!F.target || (!F.locked && adjust && Math.abs(turn(aim - yawTo(p, F.target))) > .44)) {
+      let best = Infinity;
+      for (const e of F.enemies) {
+        if (!valid(e)) continue;
+        const d = dist(p, e), error = adjust ? Math.abs(turn(aim - yawTo(p, e))) : 0;
+        const score = d + 11 * error;
+        if (score < best) { best = score; F.target = e; }
+      }
+    }
+  }
+  F.aim = adjust ? aim : p.yaw;
+  if (!F.target) return;
+  const facing = yawTo(p, F.target), delta = turn(facing - F.aim);
+  if (F.locked || (!adjust && input.assist !== 0)) F.aim = facing;
+  else if (Math.abs(delta) < .7) F.aim += delta * clamp(input.assist ?? 1, 0, 1);
+}

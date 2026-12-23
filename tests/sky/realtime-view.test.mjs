@@ -1,0 +1,100 @@
+// Exercise the shipping Blender rigs, locomotion clips and enemy rig without a GPU.
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { createCombatView } from '../../web/sky/combat/view.js';
+import { createCombat, SKILLS } from '../../web/sky/combat/rules.js';
+import { createMarks } from '../../web/sky/combat/view_marks.js';
+import { SHAFT } from '../../web/sky/moves.js';
+
+globalThis.self ??= globalThis;
+globalThis.fetch = async uri => new Response(readFileSync(new URL(uri)));
+globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} });
+const { createPeople, PEOPLE } = await import('../../web/sky/people.js');
+const { createBeasts } = await import('../../web/sky/echo/beasts.js');
+function toon() {
+  const m = new T.MeshBasicMaterial();
+  m.sk = { u: { skQ: { value: new T.Vector4() } } };
+  m.clone = toon;
+  return m;
+}
+const scene = new T.Scene(), camera = new T.PerspectiveCamera(54, 1, .05, 700);
+const look = { toon, tier: 'high', U: { wind: { value: new T.Vector3(1, 0, .3) } } };
+const actors = await createPeople(scene, look), beasts = await createBeasts(look);
+camera.position.set(1, 4, -7); camera.lookAt(0, 1, 1); camera.updateMatrixWorld();
+const x = new T.Vector3(), p = new T.Vector3(), goal = new T.Vector3(...SHAFT.at);
+const check = o => { if (!o.visible) return;
+  assert.ok(o.matrixWorld.elements.every(Number.isFinite), o.name);
+  if (o.name === 'combat-ribbons') {
+    for (const attr of Object.values(o.geometry.attributes)) {
+      const n = o.geometry.drawRange.count * attr.itemSize;
+      assert.ok(attr.array.subarray(0, n).every(Number.isFinite), 'no invalid ribbon vertices');
+    }
+  }
+};
+const floor = (x, z) => .027 * z;
+const families = ['sword','greatsword','dual','katana','spear','staff','bow','hammer','gauntlets','book'];
+
+test('the terrain mesh follows the lane, ring, cone or disc and reuses fixed terrain', () => {
+  const s = new T.Scene();
+  let calls = 0;
+  const marks = createMarks(s, (x, z) => { calls++; return floor(x,z); });
+  const a = { x: 2, z: 1, y: 0, range: 6, yaw: .82, width: 1.65, angle: 3.7, inner: .4 };
+  for (const [mode, kind] of ['disc','lane','cone','ring'].entries()) {
+    a.kind = kind; marks.start(); marks.paint(a, .3); marks.finish();
+    const m = s.children[0], attr = m.geometry.attributes;
+    assert.equal(m.material.uniforms.shape.value, mode);
+    for (let i = 0; i < attr.position.count; i++) {
+      const x = attr.position.getX(i), z = attr.position.getZ(i), u = attr.uv.getX(i), v = attr.uv.getY(i);
+      assert.ok(Math.abs((x-a.x)*Math.cos(a.yaw)-(z-a.z)*Math.sin(a.yaw)-u) < 1e-5);
+      assert.ok(Math.abs((z-a.z)*Math.cos(a.yaw)+(x-a.x)*Math.sin(a.yaw)-v) < 1e-5);
+      assert.ok(Math.abs(attr.position.getY(i) - floor(x,z) - .073) < 1e-5);
+    }
+    const before = calls;
+    marks.start(); marks.paint(a, .6); marks.finish();
+    assert.equal(calls, before);
+  }
+  marks.dispose(); assert.equal(s.children.length, 0);
+});
+
+for (const who of Object.keys(PEOPLE)) test(who + ' · sword stays in hand and battlefield tears down cleanly', async () => {
+  const you = actors.make('me', { who }, { me: true });
+  for (let j = 0; j < 3; j++) await Promise.all(you.pics.map(q => q.ready));
+  assert.equal(you.who, who);
+  await beasts.load('inkra');
+  const B = beasts.make('inkra', 1); scene.add(B.root); B.scale(1.75);
+  const F = createCombat({ player: { x:0, y:0, z:0, yaw:0, ground:true, vx:0, vy:0, vz:0 },
+    enemies: [{ species:'inkra', boss:'raijin', x:0, z:2, y:.05 }], floor });
+  const v = createCombatView({ w: { scene, camera }, you, beast: () => B, floor });
+  const X = {}, options = { stats: F.stats };
+  let t = 0, count = 0;
+  const draw = (f, dt = 1/60) => {
+    v.pose(f, X, dt, options);
+    actors.pose(you, F.player, 0, F.player.y, 0, F.player.yaw, dt, t += dt, X);
+    B.place(F.primary.x, F.primary.y, F.primary.z, F.primary.yaw);
+    v.frame(f, dt, f?.events || [], options);
+    beasts.update(dt, t, camera); scene.updateMatrixWorld(true);
+    scene.traverse(check);
+  };
+  draw(null);
+  for (let tick = 0; tick < 194; tick++) {
+    F.step({ attack: [0,20,40].includes(tick), skill: tick === 70 ? 1 : tick === 150 ? 19 : 0, held: 1, dodge: tick === 132 });
+    count += F.events.filter(e => e.type === 'swing').length;
+    draw(F);
+    const blade = you.root.getObjectByName('combat-sword');
+    assert.equal(blade.parent, you.bones.hand_r);
+    blade.getWorldPosition(p); x.copy(goal).applyMatrix4(you.bones.hand_r.matrixWorld);
+    assert.ok(p.distanceTo(x) < 1e-6);
+  }
+  assert.equal(count, 3);
+  options.stats.form = true; F.primary.boss = 'sovereign'; F.hero.shield = F.hero.shieldMax = 37;
+  for (let i = 0; i < families.length; i++) {
+    options.stats.family = families[i]; draw(F, 1/30);
+    assert.ok(you.root.getObjectByName('combat-' + families[i]));
+  }
+  draw(null);
+  assert.ok(!X.body);
+  v.dispose(); beasts.free(B); actors.remove('me');
+  assert.equal(scene.children.length, 0);
+});

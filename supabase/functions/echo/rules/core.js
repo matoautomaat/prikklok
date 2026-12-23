@@ -25,6 +25,8 @@ import { AGAIN, AGAIN_AFTER, ALL_FIVE, FIRST_FOUR, GIANT, GIANTS, HINT_AFTER, HI
 import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strongest, catsOf, CATS } from './treasures.js';
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
+import { heroOf, changeHero, gain } from './hero.js';
+import { beginHunt, endHunt } from './hunt.js';
 import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_crystals', 'no_dumplings', 'spar_first', 'full', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
@@ -80,6 +82,7 @@ function renew(p, list) {
 }
 // what a phone gets to see of it
 const PARTS = {
+  hero: p => p.hero ?? null,
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
   keepers: p => p.keepers, things: p => p.things, spots: p => p.spots, wonders: p => p.wonders, share: p => p.share, started: p => p.started,
@@ -111,12 +114,19 @@ export function chanceOf({ rarity, trust = 0, taps = [], friends = 9 }) {
   return Math.min(1, c);
 }
 
-export function createCore(db, world = WORLD) {
+export function createCore(db, world = WORLD, realtime = null) {
   const HOMES = world.HOMES ?? [], lands = Object.values(world.LANDS ?? LANDS), PLACES = [HOMES, ...lands.map(l => l.HOMES)].filter(l => l.length), finds = new Map([...lands.flatMap(l => l.FINDS), ...(world.FINDS ?? []), ...LODES].map(f => [f.id, f])), trials = new Map((world.TRIALS ?? TRIALS).map(t => [t.id, t])), spots = new Map((world.SPOTS ?? []).map(s => [s.id, s])), wonders = new Map((world.WONDERS ?? []).map(w => [w.id, w]));
   const W = { backOf: id => { const f = finds.get(id); return !f ? 0 : f.area === 'camp' && f.kind !== 'chest' ? CAMP_BACK : MATERIALS[f.kind]?.back ?? BACK[f.kind] ?? BACK.crystal; } };
 
   // One action. x: { t (the transaction), p (the player), list (his creatures), now, roll, args, staff, part(...names), changed(creature) }
   const act = {
+    hero(x) {
+      changeHero(x.p.hero ??= heroOf(x.p), x.args);
+      x.part('hero');
+      return {};
+    },
+    async hunt(x) { return beginHunt(x, { wildFor, engine: await realtime?.() }); },
+    async huntEnd(x) { return endHunt(x, { engine: await realtime?.(), chanceOf, fresh, giantResult }); },
     async start(x) {
       const { p } = x, species = x.args.species;
       if (p.started) no('started');
@@ -377,7 +387,7 @@ export function createCore(db, world = WORLD) {
       if (!isId(fight) || !Array.isArray(choices) || choices.length > 400) no('bad');
       for (const c of choices) if (c?.lantern !== undefined) { if (!isId(c.lantern) || !own(LANTERNS, c.lantern)) no('bad'); thrown[c.lantern] = (thrown[c.lantern] | 0) + 1; }
       const f = await x.t.fight(fight);
-      if (!f || f.staff !== x.staff) no('gone');
+      if (!f || f.realtime || f.staff !== x.staff) no('gone');
       if (f.result) return { ...f.result, again: true }; // decided already: nothing twice
       if (p.fight !== f.id || (f.kind === 'wild' && p.gone.includes(f.vs))) no('gone'); // you began another one, or that animal has gone home or with you already
       if (now - f.at > (own(GUARD, f.vs) ? 7 * 24 : 3) * 60 * MIN) no('old'); // a guard's present comes once: a phone locked for a whole shift may still bring it
@@ -389,19 +399,7 @@ export function createCore(db, world = WORLD) {
       x.learn(out, r.result.xp);
       for (const s of new Set(r.strong ?? [])) x.star(s, 'strong');
       if (f.vs.startsWith('giant.')) {
-        const g = GIANT[f.vs.slice(6)], q = p.giants[g.id];
-        out.giant = g.id;
-        if (won) {
-          out.first = !q.n;
-          out.got = x.give(out.first ? g.gives : now - q.at > AGAIN_AFTER ? AGAIN : {});
-          if (out.first || now - q.at > AGAIN_AFTER) q.at = now;
-          q.n++; q.lost = 0;
-          if (GIANTS.every(o => p.giants[o.id]?.n)) { p.owned ??= { wear: [], people: [] }; if (!p.owned.people.includes(ALL_FIVE.people)) { p.owned.people.push(ALL_FIVE.people); out.people = ALL_FIVE.people; x.part('owned'); } } // all five
-        } else {
-          if (how === 'lost' && ++q.lost >= HINT_AFTER) out.hint = (q.lost - HINT_AFTER) % 2 ? HINT_ORDER : g.hints[r.result.part];
-          x.well(x.list); // you are carried outside, and nothing is lost
-        }
-        x.part('giants');
+        giantResult(x, f.vs.slice(6), out, won, how === 'lost', r.result.part);
       } else if (f.kind === 'trainer' && own(GUARD, f.vs)) {
         const was = p.guards[f.vs];
         if (won) {
@@ -517,6 +515,22 @@ export function createCore(db, world = WORLD) {
     },
   };
 
+  function giantResult(x, id, out, won, lost, part) {
+    const { p, now } = x, g = GIANT[id], q = p.giants[g.id];
+    out.giant = g.id;
+    if (won) {
+      out.first = !q.n;
+      out.got = x.give(out.first ? g.gives : now - q.at > AGAIN_AFTER ? AGAIN : {});
+      if (out.first || now - q.at > AGAIN_AFTER) q.at = now;
+      q.n++; q.lost = 0;
+      if (GIANTS.every(o => p.giants[o.id]?.n)) { p.owned ??= { wear: [], people: [] }; if (!p.owned.people.includes(ALL_FIVE.people)) { p.owned.people.push(ALL_FIVE.people); out.people = ALL_FIVE.people; x.part('owned'); } } // all five
+    } else {
+      if (lost && ++q.lost >= HINT_AFTER) out.hint = (q.lost - HINT_AFTER) % 2 ? HINT_ORDER : g.hints[part];
+      x.well(x.list); // you are carried outside, and nothing is lost
+    }
+    x.part('giants');
+  }
+
   function wants(x, ids = x.p.team.walk) { // the colour of a shard: of the first companion who still needs some to grow up, else of the one in front
     const l = [...ids, ...x.p.team.walk, ...x.p.team.fight, ...x.list.map(c => c.id)].map(id => x.list.find(c => c.id === id)).filter(Boolean), need = l.find(c => !c.stage && (x.p.bag.shards[BY_ID[c.species].family] | 0) < BY_ID[c.species].grows.shards);
     return BY_ID[(need ?? l[0] ?? x.list[0]).species].family;
@@ -620,6 +634,15 @@ export function createCore(db, world = WORLD) {
       } else {
         if (action !== 'start' && !p.started) no('not_started');
         out = await act[action](x);
+        // Only a traveller who opted in has this page. Derive XP from actual finds and
+        // new discoveries, never an amount supplied by the browser or a repeated claim.
+        if (p.hero && !['hunt', 'huntEnd'].includes(action)) {
+          const n = (action === 'gather' ? out.found.length * 3 : 0)
+            + (['wonder', 'trial'].includes(action) && out.first ? 25 : 0)
+            + x.stars.reduce((sum, s) => sum + s.fresh.length * 4, 0)
+            + (['cat', 'chest', 'meet'].includes(action) && !out.again ? 12 : 0);
+          if (n) { gain(p.hero, n); out.heroXP = n; x.part('hero'); }
+        }
       }
       if (x.stars.length) out.stars = x.stars;
       p.rev++;
