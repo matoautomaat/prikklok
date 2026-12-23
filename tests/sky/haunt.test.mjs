@@ -3,7 +3,9 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { makeCourse, ROOMS, DOORS, CANDLES, SEATS, STAIRS, THINGS, TEXTS, GHOSTS, WARMS, GATE, POND } from '../../web/sky/places/haunt.js';
-import { floorAt } from '../../web/sky/sim.js';
+import { HERE } from '../../web/sky/echo/haunt.js';
+import { houseDoors, stepDoor } from '../../web/sky/echo/haunt_house.js';
+import { createRace, DT, newRunner, floorAt } from '../../web/sky/sim.js';
 
 const C = makeCourse({ level: 2 }), G = 0.25, R = 0.42;
 function probe(s, x, z) {
@@ -44,3 +46,62 @@ test('which room you are in, and what you see from it', () => { for (const [n, r
 test('the candles: warm rooms, and what is kept is always whole', () => { assert.equal(RU.warmth('library', ['library']), 1); assert.equal(RU.warmth('dining', ['library', 'vault']), 0); assert.equal(RU.warmth('dining', CANDLES.map(c => c.id)), 1); for (const bad of [null, 5, 'x', { lit: 'no', soft: 'maybe', done: -4 }, { lit: ['library', 'oven'] }]) { const s = RU.tidy(bad); assert.ok(s.soft === null && Array.isArray(s.lit) && s.lit.every(i => CANDLES.some(c => c.id === i)) && s.done >= 0); } assert.equal(RU.GUESTS.length, SEATS.length - 1); });
 test('ten hidden cats and two chests stand where you can come', () => { assert.equal(C.cats.length, 10); assert.equal(C.treasures.length, 2); const roof = C.solids.filter(s => s.name === 'roof'); assert.equal(roof.length, 2);
   for (const q of [...C.cats, ...C.treasures]) { const f = floorAt(C, q.x, q.z, q.y + 0.2); assert.ok(Math.abs(f - q.y) < 0.35, `${q.id} hangs or sinks: ${f} ${q.y}`); if (Math.abs(q.z - GATE.z) < 0.1 || q.id === 't_haunt1') continue; assert.ok(near(q.x, q.z, q.y) < 1.1, `${q.id}: ${near(q.x, q.z, q.y).toFixed(2)} m`); } });
+
+function walkHouse() {
+  const C = makeCourse(), p = newRunner('me'), W = createRace({ course: C, runners: [p], countdown: 0 });
+  const doors = houseDoors(C);
+  function stand(x, y, z) {
+    Object.assign(p, newRunner('me'), { x, y: floorAt(C, x, z, y + 1), z });
+  }
+  function walk(n, x = 0, z = 0) {
+    for (let i = 0; i < n; i++) {
+      W.step({ me: { x, z } });
+      for (const d of doors) stepDoor(d, DT, p);
+    }
+  }
+  return { p, doors, stand, walk };
+}
+
+test('the pond landing clears the stone lamp and a slamming door never shoves the runner', () => {
+  const { p, doors, stand, walk } = walkHouse();
+  const library = doors.find(d => d.id === 'library'), bookcase = doors.find(d => d.secret);
+  stand(...HERE.pond); walk(30);
+  assert.equal(p.ground?.kind, 'land');
+  assert(Math.hypot(p.x - POND.x, p.z - POND.z) < POND.r + 2.6);
+  stand(library.x - 1.4, library.y, library.z);
+  walk(60);
+  assert.equal(library.open, 1);
+  walk(1);
+  assert.equal(library.open, 1);
+  stand(library.x, library.y, library.z);
+  library.shut = 5;
+  walk(30);
+  assert(Math.abs(p.x - library.x) < .02);
+  walk(36, 1);
+  assert(p.x > library.x + 1);
+  assert.equal(library.open, 0);
+  bookcase.stay = true;
+  walk(60);
+  assert(bookcase.solid.gone);
+  bookcase.stay = false; // play again
+  walk(60);
+  assert.equal(bookcase.open, 0);
+  assert(!bookcase.solid.gone);
+});
+
+test('every door admits the runner both ways after the bookcase and hatch are unlocked', () => {
+  const { p, doors, stand, walk } = walkHouse();
+  const hatch = doors.find(d => d.locked);
+  stand(hatch.x, hatch.y, hatch.z + 1.35);
+  walk(32, 0, -1);
+  assert(hatch.locked && p.z > hatch.z, 'the hatch stays locked from outside');
+  for (const d of doors) {
+    if (d.secret) d.stay = true;
+    for (const side of [1, -1]) for (const offset of [0, -.38, .38]) {
+      const x = d.ax === 'x' ? side : 0, z = d.ax === 'z' ? side : 0;
+      stand(d.x - x * 1.35 + z * offset, d.y, d.z - z * 1.35 + x * offset);
+      walk(32, x, z);
+      assert((p.x - d.x) * x + (p.z - d.z) * z > .8, d.id + ' blocked at ' + offset);
+    }
+  }
+});

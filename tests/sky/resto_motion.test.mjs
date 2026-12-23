@@ -105,3 +105,28 @@ test('each garden and restaurant activity can be used and left on a slow screen'
     }
   } finally { play.dispose(); }
 });
+
+test('a passing server cannot push you into the wall of the kitchen passage', async () => {
+  const { C, R, walker, stop } = await import('./resto_ground.mjs');
+  const [x0, z0] = plan.ROOMS.pass.box;
+  const w = { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), look: { U: { night: { value: 0 } }, toon: () => new THREE.MeshBasicMaterial() }, lampsOf() {}, nature: {} };
+  for (const fps of [15, 30, 60]) {
+    const walk = walker([x0 + 0.6, z0 + 0.55]), p = walk.p;
+    walk.push(0, 0, 10);
+    const me = { ...p }, server = { x: x0 + 1.15, y: plan.FLOOR, z: z0 + 1.01, walk: true };
+    const restaurant = createResto({ C, w, me, p, cam: { indoors: 0 } });
+    // The test course already has the real walls, tables and counters.
+    Object.assign(restaurant.P, { house: {}, inn: {}, garden: {}, kitchen: {}, play: {}, crowd: { folk: () => [server] } });
+    try {
+      assert.ok(stop(walk.at.x, walk.at.z).d >= R);
+      for (let frame = 0; frame < fps; frame++) {
+        walk.push(0, 0, 60 / fps);
+        Object.assign(me, p);
+        server.x -= 1.1 / fps;
+        restaurant.update(1 / fps);
+        assert.ok(stop(walk.at.x, walk.at.z).d >= R - 1e-6, 'clear of the wall at ' + fps);
+      }
+      assert.ok(walk.to(x0 - 1.2, z0 + 0.86, 0.25, 2), 'walk through to the kitchen');
+    } finally { restaurant.dispose(); }
+  }
+});
