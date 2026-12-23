@@ -1,0 +1,5 @@
+// node serve.cjs dir port : static files with the live headers, and gzip; keeps a list of what was asked
+const http=require('http'),fs=require('fs'),path=require('path'),zlib=require('zlib');const [,,dir,port]=process.argv;
+const T={js:'text/javascript',mjs:'text/javascript',html:'text/html',css:'text/css',webp:'image/webp',png:'image/png',svg:'image/svg+xml',json:'application/json'};
+const CSP=fs.readFileSync(path.join(dir,'_headers'),'utf8').match(/Content-Security-Policy: (.*)/)[1];
+http.createServer((q,r)=>{const f=path.join(dir,decodeURIComponent(q.url.split('?')[0]));fs.readFile(f,(e,b)=>{if(e){r.writeHead(404);return r.end();}const x=f.split('.').pop(),g=/^(js|mjs|html|css|svg|json)$/.test(x);const o=g?zlib.gzipSync(b):b;r.writeHead(200,{'Content-Type':T[x]||'application/octet-stream','Content-Security-Policy':CSP,'X-Content-Type-Options':'nosniff','Cache-Control':'no-store',...(g?{'Content-Encoding':'gzip'}:{}),'Content-Length':o.length});r.end(o);});}).listen(+port,'127.0.0.1');
