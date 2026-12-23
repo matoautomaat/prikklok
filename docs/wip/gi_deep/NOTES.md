@@ -3,3 +3,5 @@
 - Ideas (sketch.jpg): nian = low broad head, crescent horns (one broken), mane of smoke that ends in cloud curls, black crust with coal under it, chest = oven doors (wl1/wr1 with `wf`).
   krakel = its face is a temple gate: upturned eaves as horns, a row of lamps for eyes under the roof, doors for a jaw; the body reared up, the rest on the floor in a bow.
   diepbek = friendly paper lantern on a long stalk before a mouth as big as a gate, small lights swallowed inside its belly.
+- 10:20 nian.py second shape (bigger head, curls, furnace doors) seen in quick view: strong; pack build waits in the queue. nian.js written (all actions). krakel.py + krakel.js written, quick view seen: roof gate head, lamps, hooks, window on the breast.
+- Tools: q.sh <id> <tall> = quick look without queue (out/<id>_quick.jpg); build.sh <id> = pack; see.sh <id> <stand,face,acts,walk,phone> = pictures in the light of the game.

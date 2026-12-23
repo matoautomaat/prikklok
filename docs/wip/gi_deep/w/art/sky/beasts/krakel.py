@@ -32,10 +32,10 @@ def leg(b, i, m):
     b.tube(f'leg{i}_{"l" if m > 0 else "r"}' if up else 'legs', [a, k, e, f], [.027, .022, .016, .002], 'leg', 6, 3)
 def roof(b):
     """The gate it has for a head: a hollow roof, corners high, tiles in rows, and a beast at each end of the ridge."""
-    W, Z = .300, .185; mid = np.array([0, .985, .235])
+    W, Z = .325, .200; mid = np.array([0, .962, .225])
     def f(u, v):
         a, s = (u-.5)*2, (v-.5)*2; k = 1-abs(s); h = .165*k**1.45; c = abs(a)**3.2*abs(s)**1.6; g = .010*np.abs(np.cos(u*np.pi*12))*min(1, abs(s)*3); w = W*(1-.24*k**.7)
-        return mid+np.array([a*w*(1+.10*c), h+.105*c+g-.020*(1-abs(a)**2)*abs(s), s*Z*(1+.20*c)])
+        return mid+np.array([a*w*(1+.10*c), h+.120*c+g-.020*(1-abs(a)**2)*abs(s), s*Z*(1+.20*c)])
     b.sheet('roof', f, 38, 13, .026, 'slate', under='wood')
     b.tube('roofridge', [mid+[x, .172+.030*abs(x/.23)**2, 0] for x in (-.235, -.12, 0, .12, .235)], [.026, .024, .023, .024, .026], 'ridge', 8, 3)
     for m in (1, -1):                                                       # the two beasts on the ridge bite into it and throw their tails up
@@ -59,7 +59,7 @@ def grown(b):
     b.ball((0, .815, .335), (.070, .030, .050), 'light', .004); b.limb([(.075, .800, .300), (.050, .770, .365), (0, .760, .385)], [.030, .026, .024], 'dark', .015, both=True)
     mirror(lambda f, m: [b.tube('fang', [f(x, .845, z), f(x*.95, .815, z+.012), f(x*.8, .785-h, z+.006)], [.010, .008, .001], 'hook', 6, 2) for x, z, h in ((.020, .375, .0), (.050, .362, .012), (.078, .338, .0))])
     # the hooks: as long as a man, from the corners of the gate round to the middle
-    mirror(lambda f, m: (b.tube('hook_l' if m > 0 else 'hook_r', [f(.150, .865, .290), f(.225, .835, .350), f(.245, .735, .410), f(.180, .640, .440), f(.075, .610, .440)], [.044, .046, .038, .026, .002], 'hook', 10, 5), [b.tube('hook_l' if m > 0 else 'hook_r', [f(x, y, z), f(x-.035, y+.004, z+.008), f(x-.062, y-.012, z+.010)], [.016, .011, .001], 'hook', 6, 1) for x, y, z in ((.222, .745, .405), (.196, .672, .432))]))
+    mirror(lambda f, m: (b.tube('hook_l' if m > 0 else 'hook_r', [f(.140, .860, .290), f(.215, .850, .350), f(.255, .765, .415), f(.215, .655, .455), f(.110, .590, .465), f(.020, .585, .455)], [.034, .033, .029, .023, .015, .002], 'hook', 9, 4), [b.tube('hook_l' if m > 0 else 'hook_r', [f(x, y, z), f(x-.032, y+.014, z+.006), f(x-.058, y+.018, z+.008)], [.013, .008, .001], 'hook', 6, 1) for x, y, z in ((.236, .780, .405), (.226, .715, .435), (.190, .655, .452), (.140, .618, .460))]))
     roof(b); mirror(lambda f, m: b.tube('feeler_l' if m > 0 else 'feeler_r', [f(.095, 1.02, .39), f(.165, 1.18, .46), f(.300, 1.335, .44), f(.480, 1.375, .34), f(.660, 1.300, .24), f(.760, 1.170, .22)], [.017, .014, .011, .009, .006, .001], 'leg', 6, 4))
     # the shutters on its breast: a window of lattice, one half opens up, the other down; behind it a green light
     b.ball((0, .600, .135), (.076, .135, .034), 'light', .004)
