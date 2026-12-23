@@ -1,0 +1,2 @@
+S.me.x = 99; const C = S.crowd; for (const o of C.parties) { o.fun = o.cheer = o.tea = 999; o.stay = 9999; } for (const s of C.servers) s.rest_ = 9999;
+for (const id of ['g14', 'g04', 'g08']) { const P = S.by(id); S.cam(...S.on(P, 3, 0.4, 1.2, 0.9)()); S.run(0.6); C.now.wave(P); await out('x_' + id, S.strip({ n: 12, dt: 0.17, w: 260, h: 300, fov: 26, first: true, cam: S.on(P, 2.7, 0.35, 1.25, 0.85) })); }
