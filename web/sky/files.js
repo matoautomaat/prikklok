@@ -190,7 +190,7 @@ export const FILES = {
   'people/masker_7f.webp': '7007d050d0now',
   'people/masker_7s.webp': '3fab21537017zi',
   'people/masker_moves.pack': 'ec4e659e65qls',
-  'people/minimap.webp': 'af3b1177d98lo',
+  'people/minimap.webp': '631bfc51a78xs',
   'people/silk_0.webp': '0621d586541cb2',
   'people/silk_1.webp': '29f4edfac01c8y',
   'people/silk_10.webp': 'a50da9c30c1o7e',
