@@ -55,7 +55,7 @@ function* seek(a, R, C, giant) { // one way at a time, so that no picture has to
     if (room > good) { good = room; best = { P, T, all }; }
     yield;
   }
-  a.way = best; a.room = good; a.last = best.all / a.v + a.bodies[0].long / a.v;
+  a.way = best; a.room = good; a.last = best.all / a.v + a.bodies[0].long / a.v; if (C?.jetty && good < 0) a.last = 0; // a land with a castle or a big wheel where it would fly: this one stays away
 }
 
 export function planner(C = null, giant = null, soft = false) { // soft: never more than one try in a picture; until its way is found a great one simply is not there

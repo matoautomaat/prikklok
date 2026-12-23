@@ -1,0 +1,2 @@
+log(await ev(()=>[location.search,__sky.w.look.U.night.value]));
+const spots=[['start',0,0,42.4],['poort',0,0,30],['straat',0,0,20],['straat eind',0,0,10],['plein',6,0,2],['-14,26',-14,0,26],['achter kraam',13,0,20],['molen',-26,0,-6],['wiel',0,0,-22]]; const o=[]; for (const [n,x,,z] of spots) { const t=await ev(([n,x,z])=>{const y=__sky.C.solids[0].top(x,z); return H.look([[n,x,y+.05,z,Math.PI]],6);},[n,x,z]); log(t[0]); }

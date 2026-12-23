@@ -1,0 +1,1 @@
+await WHF(); for (const [n,x,,z,k] of [['start',0,0,42.4,1],['achter',13,0,20,2],['molen',-26,0,-6,4]]) { await ev(async([x,z,k])=>{const y=__sky.C.solids[0].top(x,z);__sky.set(x,y,z,Math.PI);await VT.run(.6);__sky.cam.yaw=Math.PI+k*Math.PI/3;await VT.pics(2);},[x,z,k]); log(n,await ev(()=>WH(40))); await shot('w_'+n); }
