@@ -10,14 +10,20 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
 export const COL = [-0.04, 0, 0.04, 0.08, 0.12], COLS = COL.length;
-const SOFT = /^(hips|spine|chest|neck|head|jaw|b\d|x_cap|x_mane|w[lr]1)/, BINS = 72, LOW = -100, HIGH = 120, D = Math.PI / 180, ROWS = 30;
+const SOFT = /^(hips|spine|chest|neck|head|jaw|b\d|x_cap|x_mane|w[lr]1)/, MORE = /^(hips|spine|chest|neck|head|jaw|b\d|w[lr]\d|x_(cap|mane|vase|cape|lid|sl|sr|fin))/, BINS = 72, LOW = -100, HIGH = 120, D = Math.PI / 180, ROWS = 40;
 const { sqrt, abs, min, max, atan2, cos, sin, hypot } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const ways = new WeakMap();
 
-export function pathOf(form, side, tall = 1) {
-  let l = ways.get(form); if (!l) ways.set(form, l = {}); return (l[side] ||= make(form, side, tall));
+// all at once, or a little in every picture: ripen() says when it is there
+export function pathOf(form, side, tall = 1) { let w; while (!(w = ripen(form, side, tall, 99))); return w; }
+export function ripen(form, side, tall = 1, rows = 3) {
+  let l = ways.get(form); if (!l) ways.set(form, l = {}); if (l[side]) return l[side]; const g = l['g' + side] ||= find(form, side, tall);
+  for (let i = 0; i < rows; i++) { const a = g.next(); if (a.done) { l['g' + side] = null; return (l[side] = a.value); } } return null;
 }
-function make(form, side, tall) {
+function* find(form, side, tall) { // first only what is really body; whoever is nearly all shell, silk or feather is stroked on that
+  let a = yield* make(form, side, tall, SOFT); if (a && a.len > 0.24 && a.worst < 3) return a; const b = yield* make(form, side, tall, MORE); return !a || b && (b.len > a.len + 0.05 || b.worst < a.worst - 1) ? b : a;
+}
+function* make(form, side, tall, SOFT) {
   const g = form.geometry, P = g.attributes.position.array, J = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, I = g.index.array, [from, count] = form.ranges[0], R = form.rig, k = 1 / tall;
   const bone = n => (R.by[n] === undefined ? null : [0, R.P[R.by[n] * 3 + 1], R.P[R.by[n] * 3 + 2]]), eyes = form.face?.eyes || [], head = bone('head') || bone('chest') || bone('hips');
   const E = eyes.length ? [0, (eyes[0].at[1] + eyes[eyes.length - 1].at[1]) / 2, (eyes[0].at[2] + eyes[eyes.length - 1].at[2]) / 2] : [0, head[1] + 0.05, head[2] + 0.1];
@@ -27,16 +33,19 @@ function make(form, side, tall) {
   const len = [0]; for (let i = 1; i < line.length; i++) len.push(len[i - 1] + hypot(line[i][1] - line[i - 1][1], line[i][2] - line[i - 1][2])); const all = len.at(-1), on = (s, o) => { s = clamp(s, 0, all); let i = 1; while (i < line.length - 1 && s > len[i]) i++; const u = (s - len[i - 1]) / (len[i] - len[i - 1] || 1); o[0] = line[i - 1][1] + (line[i][1] - line[i - 1][1]) * u; o[1] = line[i - 1][2] + (line[i][2] - line[i - 1][2]) * u; return o; };
   // which bones may be touched, and what is only in the way
   const n = P.length / 6, soft = new Uint8Array(n), names = R.names; for (let v = 0; v < n; v++) { let b = 0, w = -1; for (let e = 0; e < 4; e++) if (W[v * 4 + e] > w) { w = W[v * 4 + e]; b = J[v * 4 + e]; } soft[v] = SOFT.test(names[b]) ? 1 : 0; }
+  const d = new Float32Array(n), vi = [0, 0, 0], ends = new Float64Array(10), SI = Float64Array.from({ length: BINS }, (_, b) => sin((LOW + b * (HIGH - LOW) / BINS) * D)), CO = Float64Array.from({ length: BINS }, (_, b) => cos((LOW + b * (HIGH - LOW) / BINS) * D));
   const rows = [], a0 = [0, 0], a1 = [0, 0], c = [0, 0], s0 = 0.05 * k, s1 = all + 0.02 * k, dA = (HIGH - LOW) / BINS, reach = 0.75 * form.size + 0.15 * k;
   for (let q = 0; q < ROWS; q++) {
     const s = s0 + (s1 - s0) * q / (ROWS - 1), w = 0.06 * k; on(s, c); on(s - w, a0); on(s + w, a1); let ay = a1[0] - a0[0], az = a1[1] - a0[1]; const l = hypot(ay, az) || 1; ay /= l; az /= l; if (s > all) { c[0] += ay * (s - all); c[1] += az * (s - all); }
     const uy = -az, uz = ay, row = { c: [c[0], c[1]], u: [uy, uz], a: [ay, az], r: new Float32Array(BINS), o: new Float32Array(BINS), t: new Int32Array(BINS).fill(-1), w: new Float32Array(BINS * 3), th: 0 }; rows.push(row);
+    for (let v = 0; v < n; v++) d[v] = (P[v * 3 + 1] - c[0]) * ay + (P[v * 3 + 2] - c[1]) * az;
     for (let t = from; t < from + count; t += 3) {
-      const i0 = I[t], i1 = I[t + 1], i2 = I[t + 2], d0 = (P[i0 * 3 + 1] - c[0]) * ay + (P[i0 * 3 + 2] - c[1]) * az, d1 = (P[i1 * 3 + 1] - c[0]) * ay + (P[i1 * 3 + 2] - c[1]) * az, d2 = (P[i2 * 3 + 1] - c[0]) * ay + (P[i2 * 3 + 2] - c[1]) * az; if (d0 > 0 === d1 > 0 && d1 > 0 === d2 > 0) continue;
-      const v = [i0, i1, i2], d = [d0, d1, d2], ends = []; for (let e = 0; e < 3; e++) { const f = (e + 1) % 3; if (d[e] > 0 === d[f] > 0) continue; const m = d[e] / (d[e] - d[f]), w3 = [0, 0, 0]; w3[e] = 1 - m; w3[f] = m; const x = P[v[e] * 3] * (1 - m) + P[v[f] * 3] * m, y = P[v[e] * 3 + 1] * (1 - m) + P[v[f] * 3 + 1] * m, z = P[v[e] * 3 + 2] * (1 - m) + P[v[f] * 3 + 2] * m; ends.push([x * side, (y - c[0]) * uy + (z - c[1]) * uz, w3]); }
-      if (ends.length < 2) continue; const [A, B] = ends; let ta = atan2(A[0], A[1]) / D, tb = atan2(B[0], B[1]) / D; if (abs(ta - tb) > 180) continue; if (ta > tb) { [ta, tb] = [tb, ta]; ends.reverse(); } const F = ends[0], G = ends[1], touch = soft[i0] + soft[i1] + soft[i2] > 1;
-      for (let b = max(0, Math.ceil((ta - LOW) / dA)); b < BINS && LOW + b * dA <= tb; b++) { const h = (LOW + b * dA) * D, sx = sin(h), sy = cos(h), ex = G[0] - F[0], ey = G[1] - F[1], q2 = ex * sy - ey * sx; if (abs(q2) < 1e-9) continue; const m = clamp((F[1] * sx - F[0] * sy) / q2, 0, 1), r = (F[0] + ex * m) * sx + (F[1] + ey * m) * sy; if (r < 0 || r > reach) continue; if (!touch) { if (r > row.o[b]) row.o[b] = r; } else if (r > row.r[b]) { row.r[b] = r; row.t[b] = t; for (let e = 0; e < 3; e++) row.w[b * 3 + e] = F[2][e] * (1 - m) + G[2][e] * m; } }
+      const i0 = I[t], i1 = I[t + 1], i2 = I[t + 2], s0 = d[i0] > 0, s1 = d[i1] > 0, s2 = d[i2] > 0; if (s0 === s1 && s1 === s2) continue;
+      vi[0] = i0; vi[1] = i1; vi[2] = i2; let k2 = 0; for (let e = 0; e < 3; e++) { const f = (e + 1) % 3, i = vi[e], j = vi[f]; if (d[i] > 0 === d[j] > 0) continue; const m = d[i] / (d[i] - d[j]), o = k2++ * 5; ends[o] = (P[i * 3] * (1 - m) + P[j * 3] * m) * side; ends[o + 1] = (P[i * 3 + 1] * (1 - m) + P[j * 3 + 1] * m - c[0]) * uy + (P[i * 3 + 2] * (1 - m) + P[j * 3 + 2] * m - c[1]) * uz; ends[o + 2] = ends[o + 3] = ends[o + 4] = 0; ends[o + 2 + e] = 1 - m; ends[o + 2 + f] = m; }
+      if (k2 < 2) continue; let ta = atan2(ends[0], ends[1]) / D, tb = atan2(ends[5], ends[6]) / D, F = 0, G = 5; if (abs(ta - tb) > 180) continue; if (ta > tb) { const x = ta; ta = tb; tb = x; F = 5; G = 0; } const touch = soft[i0] + soft[i1] + soft[i2] > 1;
+      for (let b = max(0, Math.ceil((ta - LOW) / dA)); b < BINS && LOW + b * dA <= tb; b++) { const sx = SI[b], sy = CO[b], ex = ends[G] - ends[F], ey = ends[G + 1] - ends[F + 1], q2 = ex * sy - ey * sx; if (abs(q2) < 1e-9) continue; const m = clamp((ends[F + 1] * sx - ends[F] * sy) / q2, 0, 1), r = (ends[F] + ex * m) * sx + (ends[F + 1] + ey * m) * sy; if (r < 0 || r > reach) continue; if (!touch) { if (r > row.o[b]) row.o[b] = r; } else if (r > row.r[b]) { row.r[b] = r; row.t[b] = t; for (let e = 0; e < 3; e++) row.w[b * 3 + e] = ends[F + 2 + e] * (1 - m) + ends[G + 2 + e] * m; } }
     }
+    yield;
   }
   // the best way through all rows: smooth, free, turned to you
   const top = (bone('chest') || skull)[1] * tall, want = 28 + 40 * clamp((top - 0.55) / 0.5, 0, 1), ang = b => LOW + b * dA, cost = [], back = [], first = Math.ceil((-15 - LOW) / dA), last = Math.floor((95 - LOW) / dA), px = (row, b) => { const h = ang(b) * D, r = row.r[b]; return [sin(h) * r * side, row.c[0] + cos(h) * r * row.u[0], row.c[1] + cos(h) * r * row.u[1]]; };
@@ -48,7 +57,7 @@ function make(form, side, tall) {
   // every row: points at fixed distances along the skin, over the top
   const T = [], Wt = [], keep = [];
   for (let q = a; q <= z; q++) { const row = rows[q], b0 = pick[q]; if (row.t[b0] < 0) continue; keep.push(q); for (const off of COL) { let b = b0, l = 0; const go = off > 0 ? -1 : 1, far = abs(off) * k; while (l < far) { const e = b + go; if (e < 0 || e >= BINS || row.t[e] < 0) break; const r0 = row.r[b], r1 = row.r[e], x = sqrt(r0 * r0 + r1 * r1 - 2 * r0 * r1 * cos(dA * D)); if (x > 0.05 * k) break; l += x; b = e; } const t = row.t[b]; for (let e = 0; e < 3; e++) { T.push(I[t + e]); Wt.push(row.w[b * 3 + e]); } } }
-  const m = keep.length, way = { form, side, tall, n: m, tri: Int32Array.from(T), w: Float32Array.from(Wt), step: (s1 - s0) / (ROWS - 1), bad: keep.map(q => bad[q][pick[q]]), angle: keep.map(q => ang(pick[q])), sign: 1, len: 0 };
+  const m = keep.length; if (m < 4) return null; const way = { form, side, tall, n: m, tri: Int32Array.from(T), w: Float32Array.from(Wt), step: (s1 - s0) / (ROWS - 1), bad: keep.map(q => bad[q][pick[q]]), angle: keep.map(q => ang(pick[q])), sign: 1, len: 0, worst: 0 }; way.worst = max(...way.bad);
   way.rest = (i, col, o = [0, 0, 0]) => { const j = (i * COLS + col) * 3; o[0] = o[1] = o[2] = 0; for (let e = 0; e < 3; e++) { const v = way.tri[j + e] * 3, w = way.w[j + e]; o[0] += P[v] * w; o[1] += P[v + 1] * w; o[2] += P[v + 2] * w; } return o; };
   // rows are evened out: the same distance on the skin between them
   const mid = Array.from({ length: m }, (_, i) => way.rest(i, 1)), far = [0]; for (let i = 1; i < m; i++) far.push(far[i - 1] + hypot(mid[i][0] - mid[i - 1][0], mid[i][1] - mid[i - 1][1], mid[i][2] - mid[i - 1][2])); way.far = far; way.len = far[m - 1] * tall;
