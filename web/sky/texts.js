@@ -113,6 +113,8 @@ const S = {
   'temple.road': ['Kom terug als de lantaarns branden bij de {n}.', '等{n}的灯亮了再来吧。'],
   'temple.first': ['Speel eerst met {n}.', '先和{n}玩一局吧。'],
   'temple.rest': ['Mijn team rust nog even uit. Tot later.', '我的队伍还在休息，回头见。'],
+  'temple.now': ['speelt nu graag', '现在有空'],
+  'temple.later': ['rust nog even', '还在休息'],
   'temple.lit': ['De lantaarns branden. Bij de {n} willen ze ook spelen.', '灯亮了。{n}那边也想和你玩。'],
   'temple.all': ['De lantaarns van alle zes de tempels branden.', '六座亭庙的灯都亮了。'],
   // the turn-based fight (echo/duel_ui.js); names of moves, styles and lanterns stand with their rules

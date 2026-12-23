@@ -17,7 +17,7 @@ def oval(t, k=1.0): c, s = np.cos(t), np.sin(t); return np.stack([np.sign(c) * n
 def part(P): return (np.abs(P[..., 0] / HL) ** POW + np.abs(P[..., 1] / HW) ** POW) ** (1 / POW)
 def bowl(P):
     """how high the inside lies: nowhere above -32 where somebody could still be falling (you are lost at -30), up to the rim outside"""
-    r = part(P); return -36.5 - 7.5 * sm(.30, .74, r) + 17.5 * sm(.78, 1.0, r) ** 1.25
+    r = part(P); return -36.5 - 7.5 * sm(.30, .74, r) + 12.0 * sm(.80, 1.0, r) ** 1.25
 def clip(poly, n, d):
     """what of a round-cornered field lies on this side of a line"""
     o = []; v = poly @ n - d
@@ -47,23 +47,23 @@ def plates():
         for i in range(len(q)):
             a, b = q[i], q[(i + 1) % len(q)]; n = max(1, round(np.linalg.norm(b - a) / 17)); e += [a + (b - a) * j / n for j in range(n)]
         e = np.array(e); m = len(e); R = np.linalg.norm(e - s, axis=1)[:, None]; way = (e - s) / R; tone = r.uniform(-1, 1); rings = []
-        for inn, up, w in ((0, -2.8, .2), (1.6, -.2, .82), (5.0, 1.0, 1.06), (.46, 1.5, .84)):
+        for inn, up, w in ((0, -2.8, .2), (1.6, -.2, .82), (5.0, 1.0, 1.06), (.46, 1.5, .78)):
             p = s + way * (R - inn if inn == 0 or inn > 1 else R * (1 - inn)); y = bowl(p) + up; rings.append((np.stack([p[:, 0], y, p[:, 1]], 1), w))
         top = np.array([[s[0], bowl(s) + 3.0, s[1]]]); P = np.concatenate([p for p, _ in rings] + [top]); w = np.concatenate([np.full(m, k) for _, k in rings] + [[1.02]])[:, None]; t = []
         for g in range(3):
             for i in range(m): a, b = g * m + i, g * m + (i + 1) % m; t += [(a, a + m, b + m), (a, b + m, b)]
         t += [(3 * m + i, 4 * m, 3 * m + (i + 1) % m) for i in range(m)]; t = np.array(t); f = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]); t[f[:, 1] < 0] = t[f[:, 1] < 0][:, ::-1]; f = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]); n = np.zeros_like(P); [np.add.at(n, t[:, k], f) for k in range(3)]
-        n1, n2 = noise(P, .10, 21)[:, None], noise(P, .022, 22)[:, None]; base = mix(mix(STONE, hexc('#E4D8BC'), .4), JADE * 1.08, sm(-.5, .7, n2 + .55 * tone) * .72); c = mix(SLATE * .55, base, np.clip(w, 0, 1)) * mix(1, w, .5) * (1 + .07 * tone + .05 * n1)
+        n1, n2 = noise(P, .10, 21)[:, None], noise(P, .022, 22)[:, None]; base = mix(mix(STONE, hexc('#F0E4C6'), .68), JADE * 1.14, sm(-.9, .55, n2 + .6 * tone) * .8); c = mix(SLATE * .42, base, np.clip(w, 0, 1)) * mix(1, w, .5) * (1 + .07 * tone + .05 * n1)
         moss = sm(.25, .85, .5 * n1 + .55 * n2 + .75 * (w < .5)); c = mix(c, mix(MOSS, LIME, sm(-.8, .9, n1)), moss * .78); o = sum(len(x) for x in X); X.append(P); N.append(unit(n)); K.append(c); F.append(t + o)
     put('hs_shell', 'shell', np.concatenate(X), np.concatenate(N), np.concatenate(K), np.concatenate(F), tile=34, scale=WIDE)
 def rim():
     """the edge: great upright plates that bend outward, each with a keel, and the under side as far as somebody can see it"""
-    prof = A((-6, -1.5, .1), (-2.5, 3.2, .8), (1.5, 6.6, 1), (7, 6.2, 1), (12.5, 1.0, 1), (14, -7, .7), (6, -17, .1)).reshape(-1, 3); r = np.random.default_rng(7)
+    prof = A((-10, -5, 0), (-3, 2.2, .7), (1.5, 6.0, 1), (7, 5.8, 1), (12.5, 1.0, 1), (14, -7, .7), (6, -17, .1)).reshape(-1, 3); r = np.random.default_rng(7)
     u = np.concatenate([(np.arange(RIM)[:, None] + A(.0, .12, .5, .88)).ravel(), [RIM]]) / RIM; t0 = np.linspace(0, TAU, 1441); e0 = oval(t0, .97); s0 = np.r_[0, np.cumsum(np.linalg.norm(np.diff(e0, axis=0), axis=1))]; t = np.interp(u, s0 / s0[-1], t0); e = oval(t, .97); g = np.stack([np.interp(u + .002, s0 / s0[-1], e0[:, 0], period=1) - np.interp(u - .002, s0 / s0[-1], e0[:, 0], period=1), np.interp(u + .002, s0 / s0[-1], e0[:, 1], period=1) - np.interp(u - .002, s0 / s0[-1], e0[:, 1], period=1)], 1); g = unit(g); nn = np.stack([g[:, 1], -g[:, 0]], 1); nn *= np.sign((nn * e).sum(1, keepdims=True))
     x = u * RIM - np.floor(u * RIM + 1e-9); w = np.floor(u * RIM + 1e-9).astype(int) % RIM; cush = np.where(x < .02, 0, np.where((x < .15) | (x > .85), .8, 1.0)); hi = r.uniform(.78, 1.25, RIM)[w]; y0 = bowl(e); P = []
     for d, y, k in prof: P.append(np.stack([e[:, 0] + nn[:, 0] * (d + 2.4 * k * cush), y0 + (y * hi if y > 0 else y) - 1.6 * k * (1 - cush) + 1.2 * k * cush, e[:, 1] + nn[:, 1] * (d + 2.4 * k * cush)], 1))
     P = np.array(P); m, n = P.shape[:2]; X = P.reshape(-1, 3); I = np.arange(m * n).reshape(m, n); F = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); f = np.cross(X[F[:, 1]] - X[F[:, 0]], X[F[:, 2]] - X[F[:, 0]]); k0 = 2 * (n - 1); turned = f[k0:k0 + n - 1, 1].sum() < 0; F, f = (F[:, ::-1], -f) if turned else (F, f); N = np.zeros_like(X); [np.add.at(N, F[:, k], f) for k in range(3)]; N = N.reshape(m, n, 3); N[:, 0] += N[:, -1]; N[:, -1] = N[:, 0]; N = unit(N.reshape(-1, 3))
-    n1, n2 = noise(X, .10, 21)[:, None], noise(X, .03, 23)[:, None]; pc = r.uniform(-1, 1, (RIM, 1))[np.tile(w, m)]; k = np.tile(cush, m)[:, None]; row = np.repeat(np.arange(m), n)[:, None]; c = mix(SLATE * .6, mix(mix(STONE, hexc('#EADFC4'), .55), JADE * 1.05, sm(-.1, .8, n2 + .5 * pc) * .55), k) * (1 + .08 * pc + .05 * n1) * mix(.8, 1.06, sm(0, 3, row)); c = np.where(row >= 5, mix(mix(CREAM, SAND, .5), DEEP, .35), c)
+    n1, n2 = noise(X, .10, 21)[:, None], noise(X, .03, 23)[:, None]; pc = r.uniform(-1, 1, (RIM, 1))[np.tile(w, m)]; k = np.tile(cush, m)[:, None]; row = np.repeat(np.arange(m), n)[:, None]; c = mix(SLATE * .45, mix(mix(STONE, hexc('#F8EACB'), .8), JADE * 1.12, sm(-.4, .8, n2 + .5 * pc) * .5), k) * (1 + .08 * pc + .05 * n1) * mix(.8, 1.06, sm(0, 3, row)); c = np.where(row >= 5, mix(mix(CREAM, SAND, .5), DEEP, .35), c)
     moss = sm(.7, 1.15, N[:, 1:2] * .75 + .5 * n2 + .25 * n1 + .35 * (1 - k)); c = mix(c, mix(MOSS, LIME, sm(-.8, .9, n1)), moss * .8 * (row < 4)); put('hs_shell', 'shell', X, N, c, F, tile=30, scale=WIDE)
 # the stems: under which isle (x, z in the world), how wide its foot is and how low that hangs
 STEMS = [(2, 2, 17, -7), (26, 16, 8, -6), (-27, 16, 8, -6), (-67, -3, 11, -8), (-61, 11, 7, -8), (-5, -62, 9, -6), (10, -60, 7, -6), (-8, -80, 8, -.5), (57, -20, 8, -3), (60, 28, 10, -5), (74, 36, 6, -1), (98, -100, 7, -17), (-40, 91, 9, -8), (-19, 91, 9, -8), (2, 91, 9, -8)]
