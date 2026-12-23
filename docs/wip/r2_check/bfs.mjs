@@ -1,0 +1,4 @@
+const {stop}=await import('/home/user/prikklok-r2/tests/sky/resto_ground.mjs'); const [a,b,c,d]=process.argv.slice(2).map(Number); const S=.2,key=(i,j)=>i+','+j; const free=(x,z)=>stop(x,z).gap===undefined? !stop(x,z).o || (stop(x,z).d??1)>0.42 : stop(x,z).gap>.42;
+if (process.env.T) console.log(stop(a,b));
+const q=[[Math.round(a/S),Math.round(b/S)]], from=new Map([[key(...q[0]),null]]); let e=null; while(q.length){ const [i,j]=q.shift(); if(Math.hypot(i*S-c,j*S-d)<.4){e=[i,j];break;} for(const [u,v] of [[1,0],[-1,0],[0,1],[0,-1],[1,1],[1,-1],[-1,1],[-1,-1]]){ const n=[i+u,j+v],k=key(...n); if(from.has(k)||n[0]*S<-45||n[0]*S>12||n[1]*S<-15||n[1]*S>26||!free(n[0]*S,n[1]*S)) continue; from.set(k,[i,j]); q.push(n);} }
+if(!e) console.log('none',from.size); else { const l=[]; for(let n=e;n;n=from.get(key(...n))) l.unshift(n); console.log(l.filter((_,i)=>i%6===5||i===l.length-1).map(n=>n.map(v=>(v*S).toFixed(1)).join(',')).join(';')); }
