@@ -5,7 +5,7 @@ import { poseCourse, popping, solidAt, there, rng, STREAM, BANK, PACE } from './
 
 export const DT = 1 / 60;
 export const P = {
-  R: 0.42, FOOT: 0.34, H: 1.35, H_SLIDE: 0.7, G: 27, JUMP: 10.3, JUMP2: 9.4, RUN: PACE, CHILI: 10, SLIDE: 10.4, DASH: 15, STEP: 0.42,
+  R: 0.42, GIVE: 0.16, FOOT: 0.34, H: 1.35, H_SLIDE: 0.7, G: 27, JUMP: 10.3, JUMP2: 9.4, RUN: PACE, CHILI: 10, SLIDE: 10.4, DASH: 15, STEP: 0.42,
   STUN: 0.8, SAFE: 1.1, MAXFALL: 28, WIND: 0.22, // WIND: how much of a gust you feel, s
   // the moves for who is quick. Speed you got from one of them stays: it fades slowly and bends with the stick
   LONG: 8.7, DIVE: 11, DIVE_UP: 4.6, SPRING: 9.3, BELLY: 0.42, MOST: 11.8, // MOST: nobody goes faster than this by themselves
@@ -287,9 +287,14 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     } else { p.air += dt; p.rail = false; }
     p.y = ny;
 
+    // a chair gives way a little before it stops you, and the wall behind you always wins
+    for (const s of near) if (s.surf === 'soft' && !s.gone && s !== p.ground) {
+      probe(s, p.x, p.z); if (q.d >= P.R || p.y >= q.top - P.STEP || p.y + H <= q.top - s.h) continue; const out = q.inside ? P.R - q.pen : P.R - q.d, k = Math.max(out - P.GIVE, Math.min(out, 1.2 * dt)), into = p.vx * q.nx + p.vz * q.nz;
+      p.x += q.nx * k; p.z += q.nz * k; if (into < 0) { const e = into * Math.min(1, out / P.GIVE); p.vx -= q.nx * e; p.vz -= q.nz * e; }
+    }
     // walls, ceilings, things that push
     for (const s of near) {
-      if (s === p.ground || s.gone || s.rail) continue;
+      if (s === p.ground || s.gone || s.rail || s.surf === 'soft' && p.y < s.cy - P.STEP) continue;
       probe(s, p.x, p.z);
       const bottom = q.top - s.h;
       if (q.d >= P.R || p.y >= q.top - (p.ground ? P.STEP : 0.05) || p.y + H <= bottom) continue;

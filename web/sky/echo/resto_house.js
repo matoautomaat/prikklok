@@ -7,15 +7,22 @@
 //   h.inside(k)             0..1 how far you are indoors: roofs and letters go away, walls and car park stay
 //   h.rooms(on)             true = the real rooms are drawn: then the painted ones behind the glass are not
 //   h.lights                places for look.lamps: { x, y, z, power } in metres of the site
+//   h.fades                 boxes round one loose thing each (lamp post, sign, elephant): echo/fade.js lets them fade as a whole
+//   h.near(x, z, lx, lz)    you and the lens in metres of the site: what cannot be seen from there is not drawn (update does it by itself). The doors always stand open
 //   const f = createRestoFar({ w, look, at })       house and garden from far away: f.group, f.ready, f.update(dt, cam, night), f.dispose()
-// One mesh holds everything solid. Its triangles stand in the order rooms, top, shell, yard: what must not be seen is simply not drawn.
+// One mesh holds everything solid. Its triangles stand in the order rooms, top, shell, high, yard: what must not be seen is simply not drawn.
+// Behind them lie the boxes that throw the shadow (cast, castroof): they are only drawn into the shadow picture.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { LAMPS, SOLIDS } from '../places/resto_front.js';
+import { LAMPS, SOLIDS, POLE, POLE2, LANTERN } from '../places/resto_front.js';
 import { SIGNS } from '../places/resto_yard.js';
+import { DOORS } from '../places/resto_plan.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 export { SOLIDS };
 
 const LIGHTS = [{ x: SIGNS.machines[0], y: 1.5, z: SIGNS.machines[1] - 1.6, power: 1 }, { x: SIGNS.tower[0], y: 2.8, z: SIGNS.tower[1] - 1.4, power: 0.8 }, ...LAMPS.filter((_, i) => i % 2 === 0).map(([x, y, z]) => ({ x: x + 0.4, y, z, power: 0.7 }))];
+
+const FADES = [[...POLE, 0.35, 0.45, 0, 9], [...POLE2, 0.35, 0.45, 0, 8], [...LANTERN, 0.5, 0.5, 0, 1.95], [SIGNS.tower[0], SIGNS.tower[1], 1.9, 0.5, 0, 5.4], [SIGNS.old[0], SIGNS.old[1], 1.2, 0.5, 0, 5.5], ...SIGNS.boards.map(b => [b[0], b[1], 1.1, 0.2, 0, 1.6]),
+  [DOORS.street[0] - 0.805, DOORS.street[3] - 0.06, 0.76, 0.09, 0.1, 2.75, true], [DOORS.garden[0] + 0.06, DOORS.garden[1] - 0.58, 0.09, 0.53, 0.1, 2.75, true]].map(([x, z, hx, hz, y0, y1, thin]) => ({ x, z, hx, hz, yaw: 0, y0, y1, thin })); // the last two: the open leaves of the front door and of the terrace door
 
 // the shapes of a pack: places back in metres, the picture's U as often round as it was painted, colours as light
 async function shapes(name) {
@@ -30,23 +37,26 @@ async function paint(look) { const s = sheet(new URL('../assets/resto_house.webp
 const dusk = (night, by, most) => by + most * Math.max(0, Math.min(1, night)); // what shines at night
 
 export function createRestoHouse({ w, look, at }) {
-  const group = new THREE.Group(), O = {}, own = []; let gone = false, map = null, order = null, knots = 0, real = false, k = 0, lit = null; group.name = 'resto:house'; group.position.set(at.x, at.y, at.z); group.rotation.y = at.yaw;
+  const group = new THREE.Group(), O = {}, own = [], me = look.U.me.value; let gone = false, map = null, order = null, knots = 0, cars = 0, real = false, k = 0, lit = null, yard = true, far = true; group.name = 'resto:house'; group.position.set(at.x, at.y, at.z); group.rotation.y = at.yaw;
   const add = (name, g, m, shade, got = true) => { const o = O[name] = new THREE.Mesh(g, m); o.name = 'house:' + name; o.castShadow = shade; o.receiveShadow = got; o.matrixAutoUpdate = false; group.add(o); return o; };
   const ready = Promise.all([shapes('resto_house'), paint(look)]).then(([q, t]) => {
-    map = t; order = q.info.order; knots = q.info.knots; if (gone) { map.dispose(); for (const n in q.g) q.g[n].dispose(); return; }
+    map = t; order = q.info.order; knots = q.info.knots; cars = q.info.cars; if (gone) { map.dispose(); for (const n in q.g) q.g[n].dispose(); return; }
     const mine = (o, bare) => { const m = look.toon(o).clone(); if (!bare) m.map = map; own.push(m); return m; }; // our own copies: they go when the house goes
-    add('body', q.g.body, mine({ kind: 'stone', vertexColors: true, gloss: 1.2 }), true); add('shiny', q.g.shiny, mine({ kind: 'roof', vertexColors: true, gloss: 1.7 }), true);
-    lit = mine({ kind: 'plain', vertexColors: true, glow: 0.12 }); add('lit', q.g.lit, lit, true);
-    add('leaves', q.g.leaves, mine({ kind: 'leaf', vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42 }), false); O.leaves.material.userData.whole = true;
+    const b = add('body', q.g.body, mine({ kind: 'stone', vertexColors: true, gloss: 1.2 }), true), all = () => order.rooms + order.top + order.shell + order.high + order.yard; add('shiny', q.g.shiny, mine({ kind: 'roof', vertexColors: true, gloss: 1.7 }), false);
+    b.onBeforeShadow = () => b.geometry.setDrawRange(all(), order.cast + (k > 0.5 ? 0 : order.castroof)); b.onAfterShadow = see;
+    lit = mine({ kind: 'plain', vertexColors: true, glow: 0.12 }); add('lit', q.g.lit, lit, false);
+    add('leaves', q.g.leaves, mine({ kind: 'leaf', vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42 }), false);
     const pane = mine({ kind: 'roof', vertexColors: true, transparent: true, opacity: 0.20, side: THREE.DoubleSide, gloss: 2 }, true); pane.depthWrite = false; pane.userData.whole = true; add('glass', q.g.glass, pane, false, false).renderOrder = 3; see();
   });
-  // the first triangle that is drawn: outside everything, with real rooms without the painted ones, indoors without the roofs
-  function see() { if (!O.body) return; const a = k > 0.5 ? order.rooms + order.top : real ? order.rooms : 0; O.body.geometry.setDrawRange(a, Infinity); O.leaves.geometry.setDrawRange(k > 0.5 ? knots : 0, Infinity); }
+  // which triangles are drawn: outside everything, with real rooms without the painted ones, indoors without the roofs; behind the house nothing of the car park
+  function see() { if (!O.body) return; const a = k > 0.5 ? order.rooms + order.top : real ? order.rooms : 0; O.body.geometry.setDrawRange(a, order.rooms + order.top + order.shell + order.high + (yard ? order.yard : 0) - a); O.leaves.geometry.setDrawRange(k > 0.5 ? knots : 0, Infinity); O.leaves.visible = yard || k <= 0.5; O.shiny.visible = yard || far; O.shiny.geometry.setDrawRange(yard ? 0 : cars, Infinity); }
   return {
-    group, ready, solids: SOLIDS, lights: LIGHTS,
+    group, ready, solids: SOLIDS, lights: LIGHTS, fades: FADES,
     inside(v) { v = +v || 0; if (v > 0.5 !== k > 0.5) { k = v; see(); } else k = v; },
     rooms(on) { if (!!on !== real) { real = !!on; see(); } },
-    update(dt, cam, night = 0) { if (lit) lit.glow = dusk(night, 0.12, 0.85); },
+    // terrace and lawn: house and bar stand before the car park. Far west on the lawn you see round the house to the cars at the beech hedge
+    near(x, z, lx = x, lz = z) { const y = !(lx < -6.5 && x < -6.5 && lz > 14 && z > 13 || lx < -19 && lz > 3 && x < -17), f = !(lz > 3 && lx > -38); if (y !== yard || f !== far) { yard = y; far = f; see(); } },
+    update(dt, cam, night = 0) { const e = cam?.position || me, c = Math.cos(at.yaw), s = Math.sin(at.yaw), f = p => [(p.x - at.x) * c - (p.z - at.z) * s, (p.x - at.x) * s + (p.z - at.z) * c]; this.near(...f(me), ...f(e)); if (lit) lit.glow = dusk(night, 0.12, 0.85); },
     dispose() { gone = true; group.removeFromParent(); for (const n in O) O[n].geometry.dispose(); for (const m of own) m.dispose(); map?.dispose(); },
   };
 }

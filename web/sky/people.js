@@ -11,7 +11,7 @@ export const PEOPLE = {
   bo: { name: 'Bo', palettes: 6, colors: [['#3C5B78', '#CA3828'], ['#843432', '#ECB24A'], ['#36705E', '#E27834'], ['#5C4680', '#409E96'], ['#424450', '#CE3E2A'], ['#CEBEA0', '#3A6098']] },
   xin: { name: 'Xin', palettes: 6, colors: [['#2B2A2E', '#3A393F'], ['#7C2E3C', '#A9C4DC'], ['#2F5D50', '#F1EBDC'], ['#34466E', '#F4F1EA'], ['#B98A4A', '#3C3A44'], ['#6A5A86', '#D9D3E6']] },
 };
-const APART = { xin: './assets/xin.pack' }; // who has a pack of his own: it comes only when somebody wears him
+const APART = { xin: './assets/xin.pack' }, OWNMOVES = { xin: './assets/people/xin_moves.pack' }; // who has a pack of his own: it comes only when somebody wears him
 export const UMBRELLAS = 6;
 export const UMBRELLA_COLOURS = [['#C8402E', '#F3D79C'], ['#2E8E7C', '#F4ECCE'], ['#EDB23E', '#B4431F'], ['#2F559C', '#E2EDF7'], ['#E294A8', '#FFF4EE'], ['#574782', '#EBCF84']];
 
@@ -94,7 +94,7 @@ function release(p) { // two that nobody wears may stay for who changes their mi
 // The painted shading of look.js, with two additions. The clothes: the fourth channel of the picture says what a dot is
 // made of (1 cloth, .8 shining like brass, .6 skin), so hands, boots and the bell need no mesh of their own. The hair: its
 // own ragged shadow is left out, only that of the world falls on it.
-const EYE = { lan: 1.3455, bo: 1.3635, xin: 1.3600 }; // how high the eyes are
+const EYE = { lan: 1.3455, bo: 1.3635, xin: 1.3941 }; // how high the eyes are
 const SWAP = {
   worn: [[], [
     ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
@@ -110,6 +110,12 @@ const SWAP = {
   ]],
   hair: [[['#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * 0.36;\n#endif\n#include <shadowmap_vertex>']], []],
 };
+// Xin wears black: in the shade it stays a warm black instead of turning navy, his hair has one soft band of light, and his face is lit evenly and keeps its own tone in the evening sun
+const COAL = ['  vec3 sun = skSunCol', '  shade = mix( shade, vec3( 1.12, 0.97, 0.92 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ) * 1.30, 0.88 * smoothstep( 0.20, 0.06, dot( alb, vec3( 0.3, 0.6, 0.1 ) ) ) );\n  vec3 sun = skSunCol'];
+SWAP.coal = [[], [...SWAP.worn[1], COAL, ['float lit = smoothstep(', 'h = mix( h, h * 0.72 + 0.29, skK );\n  float lit = smoothstep(']]]; // his arms, and his face from afar, are lit as softly as his face near by
+SWAP.tress = [SWAP.hair[0], [COAL, ['smoothstep( 0.982, 0.994, ring + st * 0.006 )', 'smoothstep( 0.950, 1.0, ring + st * 0.030 )']]];
+SWAP.calm = [[], [['float lit = smoothstep(', 'h = h * 0.72 + 0.29 + 0.05 * smoothstep( -0.005, 0.045, skO.y - skEye ) - 0.04 * smoothstep( -0.035, -0.09, skO.y - skEye );\n  float lit = smoothstep('], SWAP.face[1][1], ['vec3 sun = skSunCol', 'vec3 sun = mix( skSunCol, vec3( dot( skSunCol, vec3( 0.4, 0.5, 0.1 ) ) ), 0.55 )'], ['vec3( 1.0, 0.72, 0.5 ) * edge * 0.30', 'vec3( 1.0, 0.72, 0.5 ) * edge * 0.12'], ['smoothstep( 1.0, 0.45, lit ) * 0.16', 'smoothstep( 1.0, 0.45, lit ) * 0.07'], ['#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D( map, vMapUv, - 1.1 ); // sharp from afar too: his eyes are narrow\n#endif']]];
+const KINDS = { xin: { worn: 'coal', hair: 'tress', face: 'calm' } }, kindOf = (who, k) => KINDS[who]?.[k] || k;
 function special(m, kind, eye) {
   const base = Object.getPrototypeOf(m), [vs, fs] = SWAP[kind], swap = (t, l) => { for (const [x, y] of l) t = t.replace(x, y); return t; };
   m.onBeforeCompile = function (p) { base.onBeforeCompile.call(this, p); if (vs.every(([x]) => p.vertexShader.includes(x)) && fs.every(([x]) => p.fragmentShader.includes(x))) { p.vertexShader = swap(p.vertexShader, vs); p.fragmentShader = swap(p.fragmentShader, fs); if (eye) p.uniforms.skEye = { value: eye }; } else console.warn('sky: people without', kind); };
@@ -127,7 +133,9 @@ export async function createPeople(scene, look) {
   const take = p => { p.scene.traverse(o => { if (o.isMesh) geo[o.name] = geo[o.name] || unpack(o.geometry); }); Object.assign(info, p.scene.userData); };
   take(pack);
   // who has a pack of his own is fetched the first time somebody wears him
-  const here = who => !!base[who], fetchPerson = who => coming[who] ||= Promise.all([loadPack(url(APART[who])), picture(`face_${who}`).ready]).then(([p, f]) => { f.users++; take(p); base[who] = f.t; }).catch(e => { coming[who] = null; throw e; });
+  const here = who => !!base[who], moves = {}, fetchPerson = who => coming[who] ||= Promise.all([loadPack(url(APART[who])), picture(`face_${who}`).ready, loadMoves(() => loadPack(url(OWNMOVES[who]))).catch(() => null)]).then(([p, f, own]) => { f.users++; take(p);
+    const q = moves[who] = { ...clips }; for (const k in clips) if (k.endsWith('_bo')) q[`${k.slice(0, -3)}_${who}`] = clips[k]; if (own) for (const k in own) { q[k] = own[k]; q[`${k}_${who}`] = own[k]; } // his own ways to stand and walk; the rest he does like Bo
+    base[who] = f.t; }).catch(e => { coming[who] = null; throw e; });
 
   const veil = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 
@@ -143,15 +151,15 @@ export async function createPeople(scene, look) {
     model.updateMatrixWorld(true); c.skeleton = new THREE.Skeleton(bones); c.bones = by; c.who = who; c.face = faceOf(who); c.cell = 0; c.tilt.add(model);
     const wear = (k, m, shadow) => { const q = new THREE.SkinnedMesh(geo[`${who}_${k}`], m); q.bind(c.skeleton, new Matrix4()); q.castShadow = shadow; q.receiveShadow = true; q.frustumCulled = false; q.name = k; model.add(q); return q; };
     const plain = look.toon({ kind: 'cloth' });
-    c.body = wear('body', plain, true); c.hair = wear('hair', plain, true); c.head = wear('head', special(look.toon({ kind: 'skin', map: c.face, face: true }).clone(), 'face', EYE[who]), false); c.away = wear('far', plain, true); c.away.visible = false; c.head.userData.mine = c.head.material;
+    c.body = wear('body', plain, true); c.hair = wear('hair', plain, true); c.head = wear('head', special(look.toon({ kind: 'skin', map: c.face, face: true }).clone(), kindOf(who, 'face'), EYE[who]), false); c.away = wear('far', plain, true); c.away.visible = false; c.head.userData.mine = c.head.material; if (who === 'xin') c.head.material.sk.u.skQ.value.x = 0.26;
     c.umb = new THREE.Mesh(geo.umbrella, plain); c.umb.castShadow = true; c.umb.receiveShadow = true; c.umb.frustumCulled = false; c.umb.name = 'umbrella'; c.umb.morphTargetInfluences[0] = 0; model.add(c.umb);
     if (c.mist) for (const m of [c.away, c.umb]) { // a figure of mist: first only its depth, so that you never look through the face at the back of the head
       const v = m === c.umb ? new THREE.Mesh(m.geometry, veil) : new THREE.SkinnedMesh(m.geometry, veil); if (m === c.umb) { v.morphTargetInfluences = m.morphTargetInfluences; m.add(v); } else { v.bind(c.skeleton, new Matrix4()); model.add(v); }
       v.frustumCulled = false; v.name = 'veil'; Object.defineProperty(v, 'renderOrder', { get: () => 4, set() {} }); // before the colours, whoever fades it
     }
-    c.near = [c.body, c.hair, c.head]; c.lines = null; swingOf(c, who); c.motion = createMotion(by, clips, { who: who === 'xin' ? 'bo' : who }); c.fresh = true; c.open = c.openV = c.hand = 0; c.slip = [0, 0]; c.lid = by.x_lid ? by.x_lid.position.clone() : null;
+    c.near = [c.body, c.hair, c.head]; c.lines = null; swingOf(c, who); c.motion = createMotion(by, moves[who] || clips, { who }); c.fresh = true; c.open = c.openV = c.hand = 0; c.slip = [0, 0]; c.lid = by.x_lid ? by.x_lid.position.clone() : null;
   }
-  function skin(kind, map, o) { const k = `${kind} ${map.uuid}`; let m = skins.get(k); if (!m) skins.set(k, m = special(look.toon({ kind: kind === 'hair' ? 'hair' : 'cloth', map, ...o }).clone(), kind)); return m; }
+  function skin(kind, map, o) { const k = `${kind} ${map.uuid}`; let m = skins.get(k); if (!m) skins.set(k, m = special(look.toon({ kind: kind === 'hair' || kind === 'tress' ? 'hair' : 'cloth', map, ...(kind === 'tress' ? { gloss: 0.6, rim: 0.4 } : kind === 'coal' ? { rim: 0.4 } : 0), ...o }).clone(), kind)); return m; }
   function put(m, mat) { // who gave this figure another skin (your ghost is thin as mist) keeps it, with the new picture
     if (!m.userData.mine || m.material === m.userData.mine) m.material = mat; else m.material.map = mat.map; m.userData.mine = mat;
     const l = m.userData.edge; if (l) { let k = lines.get(mat.map); if (!k) { k = l.material.clone(); k.map = mat.map; lines.set(mat.map, k); } l.material = k; }
@@ -169,7 +177,7 @@ export async function createPeople(scene, look) {
     const first = c.look?.who !== L.who; if (first) { build(c, L.who); c.lined = false; } c.look = L;
     const big = c.me && look.tier !== 'low' ? '' : 's', pics = [picture(`${L.who}_${L.palette}${big}`), picture(`${L.who}_${L.palette}f`), picture(`silk_${L.umbrella}`)], old = c.pics; pics.forEach(p => { p.users++; }); c.pics = pics;
     const on = () => {
-      const [p, f, u] = pics; put(c.body, skin('worn', p.t)); put(c.hair, skin('hair', p.t)); put(c.away, skin('worn', f.t)); put(c.umb, skin('worn', u.t, { rim: 0.7 }));
+      const [p, f, u] = pics; put(c.body, skin(kindOf(L.who, 'worn'), p.t)); put(c.hair, skin(kindOf(L.who, 'hair'), p.t)); put(c.away, skin(kindOf(L.who, 'worn'), f.t)); put(c.umb, skin('worn', u.t, { rim: 0.7 }));
     };
     const done = () => { old?.forEach(release); };
     if (pics.every(p => p.on)) { on(); done(); c.model.visible = true; }

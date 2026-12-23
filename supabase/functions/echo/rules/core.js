@@ -16,9 +16,16 @@ import { wildById, wildsAt, GRACE, WINDOW } from './wilds.js';
 import { playBattle } from './battle.js';
 import { KEEPER, teamOf } from './keepers.js';
 import { hash, rng, shuffle } from './rand.js';
+import { playField } from './field.js';
+import { learnsOf, learnt } from './moves.js';
+import { MATERIALS, LODES, LANTERNS, FULL, PAGE_GIFT, STARS, canMake, make, catchChance, catchingOf, elderById, hasStar, starsOf, withStars, meetingStars } from './catch.js';
+import { EASE, TEMPLE, TRAINER, givesAgain, roadsOf, trainerAt, trainerTeam } from './temples.js';
+import { TRIALS, pushSolved } from './trials.js';
 import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_crystals', 'no_dumplings', 'spar_first', 'full', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
+export const REFUSALS_2 = ['no_lantern', 'no_stones', 'tired']; // those that came with the lanterns and the fights in the field
+export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2];
 export const STARTERS = ['bambas', 'vonkel', 'porsela'];
 export const MAX_CREATURES = 60, EVEN = 15; // EVEN: the level everybody has in a friendly battle
 export const BACK = { crystal: 12 * MIN, dumpling: 12 * MIN, shard: 30 * MIN, chest: 5 * 60 * MIN }; // when a find is there again
@@ -26,10 +33,14 @@ export const CAMP_BACK = 4 * MIN; // at the camp much sooner: nobody is ever stu
 export const DUMPLING_XP = 26;
 export const THINGS = ['swing', 'fountain', 'lanterntree', 'mill', 'teatable', 'drum', 'crystallamp', 'tent', 'pinwheels', 'koi', 'moonlamp', 'kite']; // `t_` + name is the piece
 export const WONDER_GIFTS = { giant: 'pinwheels', sleeper: 'drum', upfall: 'fountain', under: 'crystallamp', star: 'moonlamp', choir: 'tent', trail: 'moonlamp' }; // no gift left: a crystal
-const LIMIT = { crystals: 99, dumplings: 299, shards: 199 };
+const LIMIT = { crystals: 99, dumplings: 299, shards: 199, stones: 299, lanterns: 99 };
 const TRY = { common: 0.4, uncommon: 0.3, rare: 0.25, mythic: 0.22 }; // how much more a kind trusts you after it hopped away
 const RESPECT = 0.5; // ... and after you won a sparring match with it
+export const PARTY = 6, SITS = 4 * MIN; // so many go with you; so long a beaten one sits beside you, for one lantern
+const AWAY = 10 * MIN; // away for so long, and everybody has slept
 const LOW = 3; // fewer crystals than this and the camp fills them up
+const NAP = 3 * MIN; // when everybody is tired they are well again by themselves after this
+const SPARE = 5; // fewer paper lanterns than this, and a crystal you find becomes the light of a new one too: nobody is ever without a lantern
 
 const no = (code, message) => { throw Object.assign(new Error(message || code), { code }); };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -41,16 +52,29 @@ export const bookBits = c => (c.stage ? BITS.young | BITS.grown : BITS.young) | 
 
 export const newPlayer = now => ({
   rev: 0, started: false, at: now,
-  bag: { crystals: 0, dumplings: 0, shards: Object.fromEntries(Object.keys(FAMILIES).map(f => [f, 0])) },
+  bag: { crystals: 0, dumplings: 0, shards: Object.fromEntries(Object.keys(FAMILIES).map(f => [f, 0])), stones: Object.fromEntries(Object.keys(MATERIALS).map(k => [k, 0])), lanterns: { paper: 5, jade: 0, gold: 0, sky: 0 } },
   team: { fight: [], walk: [] }, trust: {}, spar: {}, book: {}, got: {}, gone: [], hold: null,
   keepers: {}, lost: {}, things: [], spots: {}, wonders: {}, share: false, met: {},
+  v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [], fight: null, fought: 0, // fight: the one that is going on; only that one counts. fought: when the last one ended
   helped: 0, pace: { n: 60, d: 12, g: 30, at: now }, done: [],
 });
+// A save from before the lanterns and the temples: what it had stays as it was, the new things come beside it.
+function renew(p, list) {
+  if (p.v >= 2) return;
+  const n = newPlayer(p.at);
+  p.bag = { ...n.bag, ...p.bag };
+  for (const k of ['pages', 'temples', 'trials', 'beat', 'woke']) p[k] = n[k];
+  p.roads = roadsOf(p.keepers); // who beat somebody at the old stones has been there already
+  p.party = [...new Set([...p.team.fight.filter(id => list.some(c => c.id === id)), ...list.map(c => c.id)])].slice(0, PARTY);
+  p.v = 2;
+  if (p.started) p.present = { lanterns: { paper: n.bag.lanterns.paper } }; // the first hello tells it
+}
 // what a phone gets to see of it
 const PARTS = {
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
   keepers: p => p.keepers, things: p => p.things, spots: p => p.spots, wonders: p => p.wonders, share: p => p.share, started: p => p.started,
+  party: p => p.party, pages: p => p.pages, temples: p => p.temples, roads: p => p.roads, trials: p => p.trials, woke: p => p.woke, beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
 };
 export const emptyState = () => ({ rev: 0, creatures: [], ...Object.fromEntries(Object.keys(PARTS).map(k => [k, PARTS[k](newPlayer(0), { backOf: () => 0 })])) });
 // puts an answer in the state (a new state; the old one is not touched). `creatures` holds only who changed, `left` who went.
@@ -79,8 +103,8 @@ export function chanceOf({ rarity, trust = 0, taps = [], friends = 9 }) {
 }
 
 export function createCore(db, world = WORLD) {
-  const HOMES = world.HOMES ?? [], finds = new Map((world.FINDS ?? []).map(f => [f.id, f])), spots = new Map((world.SPOTS ?? []).map(s => [s.id, s])), wonders = new Map((world.WONDERS ?? []).map(w => [w.id, w]));
-  const W = { backOf: id => { const f = finds.get(id); return !f ? 0 : f.area === 'camp' && f.kind !== 'chest' ? CAMP_BACK : BACK[f.kind] ?? BACK.crystal; } };
+  const HOMES = world.HOMES ?? [], finds = new Map([...(world.FINDS ?? []), ...LODES].map(f => [f.id, f])), trials = new Map((world.TRIALS ?? TRIALS).map(t => [t.id, t])), spots = new Map((world.SPOTS ?? []).map(s => [s.id, s])), wonders = new Map((world.WONDERS ?? []).map(w => [w.id, w]));
+  const W = { backOf: id => { const f = finds.get(id); return !f ? 0 : f.area === 'camp' && f.kind !== 'chest' ? CAMP_BACK : MATERIALS[f.kind]?.back ?? BACK[f.kind] ?? BACK.crystal; } };
 
   // One action. x: { t (the transaction), p (the player), list (his creatures), now, roll, args, staff, part(...names), changed(creature) }
   const act = {
@@ -114,10 +138,11 @@ export function createCore(db, world = WORLD) {
         return { ok, wild: w.id, species: s.id, chance: round(chance), turns: r > (1 + chance) / 2 ? 1 : 2 }; // how often the crystal turns before it hops away
       }
       const c = await x.add({ species: s.id, level: w.level, temper: w.temper, hue: w.hue, from: w.area, hearts: 0 });
+      x.star(s.id, 'seen', 'caught', ...meetingStars(now));
       return { ok, wild: w.id, species: s.id, chance: round(chance), turns: 3, creature: c, xp: x.xp(p.team.walk.filter(id => id !== c.id), 14) };
     },
     gather(x) {
-      const { p, now } = x, ids = x.args.ids;
+      const { p, now } = x, ids = x.args.ids, by = x.args.by === undefined ? null : BY_ID[x.mine(x.args.by).species].family; // by: the companion you sent
       if (!Array.isArray(ids) || !ids.length || ids.length > 30 || !ids.every(isId)) no('bad');
       const found = [];
       for (const id of new Set(ids)) {
@@ -126,27 +151,44 @@ export function createCore(db, world = WORLD) {
         if (p.pace.g < 1) break; // nobody picks up so much in so little time
         p.pace.g--; p.got[id] = now;
         const fam = wants(x);
-        if (f.kind === 'chest') found.push({ id, kind: 'chest', ...x.give({ crystals: 3, dumplings: 4, shards: { [fam]: 4 } }) });
-        else found.push({ id, kind: f.kind, ...x.give(f.kind === 'crystal' ? { crystals: 1 } : f.kind === 'dumpling' ? { dumplings: 1 } : { shards: { [fam]: 2 } }) });
+        if (f.kind === 'chest') found.push({ id, kind: 'chest', ...x.give({ crystals: 3, dumplings: 4, shards: { [fam]: 4 }, lanterns: { paper: 2 } }) });
+        else if (MATERIALS[f.kind]) found.push({ id, kind: f.kind, ...x.give({ stones: { [f.kind]: MATERIALS[f.kind].n + (by === MATERIALS[f.kind].hand ? 1 : 0) } }) });
+        else found.push({ id, kind: f.kind, ...x.give(f.kind === 'crystal' ? { crystals: 1, ...((p.bag.lanterns.paper | 0) < SPARE ? { lanterns: { paper: 1 } } : {}) } : f.kind === 'dumpling' ? { dumplings: 1 } : { shards: { [fam]: 2 } }) });
       }
       if (found.length) x.part('back');
       return { found };
     },
-    team(x) {
-      const { p } = x, fight = x.args.fight ?? p.team.fight, walk = x.args.walk ?? p.team.walk, fine = l => Array.isArray(l) && l.length <= 3 && new Set(l).size === l.length && l.every(id => x.list.some(c => c.id === id));
-      if (!fine(fight) || !fine(walk)) no('bad');
+    team(x) { // party: up to six, the first one stands in front and the first three walk along; moves: { creature: [up to four it knows] }
+      const { p } = x, { party, moves } = x.args, mine = id => x.list.some(c => c.id === id), fine = (l, n) => Array.isArray(l) && l.length <= n && new Set(l).size === l.length && l.every(mine);
+      if (party !== undefined && (!fine(party, PARTY) || !party.length)) no('bad');
+      const fight = x.args.fight ?? (party?.length >= 3 ? party.slice(0, 3) : p.team.fight), walk = x.args.walk ?? (party ? party.slice(0, 3) : p.team.walk);
+      if (!fine(fight, 3) || !fine(walk, 3)) no('bad');
       if (fight.length < Math.min(3, x.list.length)) no('need_three');
+      if (moves !== undefined) {
+        if (!moves || typeof moves !== 'object' || Array.isArray(moves)) no('bad');
+        for (const id in moves) {
+          const c = x.mine(id), l = moves[id], may = learnt(c);
+          if (!Array.isArray(l) || !l.length || l.length > 4 || new Set(l).size !== l.length || !l.every(m => may.includes(m))) no('bad');
+          x.changed({ ...c, moves: l.slice() });
+        }
+      }
       p.team = { fight: fight.slice(), walk: walk.slice() };
-      x.part('team');
+      p.party = party ? party.slice() : [...new Set([...(x.args.fight ? fight : []), ...p.party])].slice(0, PARTY);
+      x.part('team', 'party');
       return {};
+    },
+    rest(x) { // at the camp: everybody is well and has breath again
+      return { well: x.well(x.list) };
     },
     feed(x) {
       const { p } = x, c = x.mine(x.args.id), n = x.args.n ?? 1;
       if (!Number.isInteger(n) || n < 1 || n > 50) no('bad');
       if (p.bag.dumplings < n) no('no_dumplings');
-      if (c.level >= MAX_LEVEL) no('not_ready');
+      if (c.level >= MAX_LEVEL && !isWorn(c)) no('not_ready');
       p.bag.dumplings -= n;
       x.part('bag');
+      x.well([c]); // food makes it well again
+      x.star(c.species, 'fed');
       return { id: c.id, xp: x.xp([c.id], n * DUMPLING_XP) };
     },
     grow(x) {
@@ -155,6 +197,7 @@ export function createCore(db, world = WORLD) {
       p.bag.shards[s.family] -= s.grows.shards;
       const g = x.changed(grown(c));
       p.book[s.id] = (p.book[s.id] ?? 0) | bookBits(g);
+      x.star(s.id, 'grown');
       x.part('bag', 'book');
       return { creature: g };
     },
@@ -162,7 +205,9 @@ export function createCore(db, world = WORLD) {
       const c = x.mine(x.args.id), rest = 3 * MIN; // a heart now and then, not by tapping fast
       const more = (c.hearts | 0) < 5 && x.now >= (c.petAt ?? -Infinity) + rest;
       if (more) x.changed({ ...c, hearts: (c.hearts | 0) + 1, petAt: x.now });
-      return { id: c.id, hearts: (c.hearts | 0) + (more ? 1 : 0), more };
+      const hearts = (c.hearts | 0) + (more ? 1 : 0);
+      if (hearts >= 5) x.star(c.species, 'friend');
+      return { id: c.id, hearts, more };
     },
     spar(x) {
       const { p, now } = x;
@@ -262,9 +307,131 @@ export function createCore(db, world = WORLD) {
       await x.t.removeCreature(c.id);
       x.list.splice(x.list.indexOf(c), 1); x.left.push(c.id);
       p.team = { fight: p.team.fight.filter(id => id !== c.id), walk: p.team.walk.filter(id => id !== c.id) };
+      p.party = p.party.filter(id => id !== c.id);
+      if (!p.party.length) p.party = p.team.fight.length ? p.team.fight.slice() : [x.list[0].id];
       for (const o of x.list) if (p.team.fight.length < 3 && !p.team.fight.includes(o.id)) p.team.fight.push(o.id);
-      x.part('team');
+      x.part('team', 'party');
       return { id: c.id, got: x.give({ shards: { [fam]: c.stage ? 10 : 3 + Math.floor(c.level / 5) } }) };
+    },
+    // ---- the field: fights turn by turn (field.js), lanterns, stones, study pages, temples and trials
+    async fight(x) { // { wild } or { trainer } -> what createField needs; it counts only when fightEnd has seen your choices
+      const { p, now } = x, { wild, trainer } = x.args;
+      let f;
+      if (trainer !== undefined) {
+        const t = isId(trainer) && own(TRAINER, trainer);
+        if (!t) no('bad');
+        const is = trainerAt(t, now, { won: p.temples, roads: p.roads });
+        if (!is.there) no(is.why === 'road' || is.why === 'first' ? 'locked' : 'not_now');
+        f = { kind: 'trainer', vs: t.id, skill: t.skill, theirs: trainerTeam(t, p.temples[t.id] ? 0 : Math.min(EASE, p.lost[t.id] ?? 0), x.list.length), luck: null };
+      } else {
+        if (!isId(wild)) no('bad');
+        const w = wildFor(p, wild, now);
+        if (!w || p.gone.includes(w.id)) no('gone');
+        p.hold = { id: w.id, until: Math.max(w.until, now + 10 * MIN) };
+        x.part('hold');
+        x.star(w.species, 'seen', ...meetingStars(now));
+        f = { kind: 'wild', vs: w.id, skill: w.elder ? 'hard' : 'easy', theirs: [{ id: w.id, ...small(w), area: w.area, ...(w.elder ? { elder: true } : {}) }], luck: x.luck(w.species) };
+      }
+      let mine = x.party();
+      if (mine.every(c => c.left === 0)) { if (now - (p.fought ?? 0) < NAP) no('tired'); x.well(x.list); mine = x.party(); } // all tired: the camp helps at once, a while on its own too, so nobody is ever stuck
+      if (p.pace.d < 1) no('slow');
+      p.pace.d--;
+      f = { ...f, seed: Math.floor(x.roll() * 4294967296) >>> 0, mine };
+      p.fight = await x.t.addFight({ ...f, at: now });
+      return { fight: p.fight, ...f };
+    },
+    async fightEnd(x) { // { fight, choices (F.log) } -> who won and everything that comes of it
+      const { p, now } = x, { fight, choices } = x.args, bag = p.bag.lanterns, thrown = {};
+      if (!isId(fight) || !Array.isArray(choices) || choices.length > 400) no('bad');
+      for (const c of choices) if (c?.lantern !== undefined) { if (!isId(c.lantern) || !own(LANTERNS, c.lantern)) no('bad'); thrown[c.lantern] = (thrown[c.lantern] | 0) + 1; }
+      const f = await x.t.fight(fight);
+      if (!f || f.staff !== x.staff) no('gone');
+      if (f.result) return { ...f.result, again: true }; // decided already: nothing twice
+      if (p.fight !== f.id || (f.kind === 'wild' && p.gone.includes(f.vs))) no('gone'); // you began another one, or that animal has gone home or with you already
+      if (now - f.at > 3 * 60 * MIN) no('old');
+      const r = playField({ seed: f.seed, mine: f.mine, theirs: f.theirs, kind: f.kind, skill: f.skill, choices, catching: f.luck && catchingOf(f.luck) });
+      if (!r.ok || !r.done) no('bad');
+      const { won, how, turns } = r.result, w = f.theirs[0], out = { fight: f.id, vs: f.vs, kind: f.kind, won, how, turns };
+      for (const k in thrown) { if (thrown[k] > (bag[k] | 0)) no('no_lantern'); bag[k] -= thrown[k]; x.part('bag'); }
+      for (const { id, left, used } of r.result.team) { const c = x.list.find(o => o.id === id); if (c) x.changed(worn(c, left, used)); }
+      x.learn(out, r.result.xp);
+      for (const s of new Set(r.strong ?? [])) x.star(s, 'strong');
+      if (f.kind === 'trainer') {
+        const t = TRAINER[f.vs], first = won && !p.temples[t.id];
+        if (won) {
+          p.temples[t.id] = { n: (p.temples[t.id]?.n ?? 0) + 1, at: now };
+          out.first = first;
+          out.got = x.give(first ? t.gives : givesAgain(t));
+          const next = first && t.rank === 'hard' ? TEMPLE[t.area].next : null;
+          if (next && !p.roads.includes(next)) { p.roads.push(next); out.road = next; }
+          x.part('temples', 'roads');
+        } else if (how === 'lost') p.lost[t.id] = (p.lost[t.id] ?? 0) + 1;
+      } else {
+        if (how === 'caught') { out.creature = await x.bring(w); if (p.hold?.id === w.id) p.hold = null; }
+        else if (how === 'beaten') { // it sits down beside you for a while: one lantern, with a better chance
+          x.star(w.species, 'beaten');
+          p.beat = { ...w, until: now + SITS };
+          p.gone = fresh([...p.gone, w.id], now);
+          out.got = x.give(w.elder ? { shards: { [wants(x)]: 4 }, stones: { star: 1 } } : { shards: { [wants(x)]: 1 } });
+          x.part('beat', 'gone');
+        }
+        if (how !== 'caught' && Object.keys(thrown).length) x.knows(w.species);
+        x.part('hold');
+      }
+      p.fight = null;
+      p.fought = now;
+      await x.t.endFight(f.id, out, now);
+      return out;
+    },
+    async catch(x) { // outside a fight: { wild, lantern, unseen } at one that walks about, or at the one you just beat
+      const { p, now } = x, { wild, lantern, unseen } = x.args;
+      if (!isId(wild) || !isId(lantern) || !own(LANTERNS, lantern)) no('bad');
+      const beaten = p.beat?.id === wild && now <= p.beat.until + GRACE, w = beaten ? p.beat : wildFor(p, wild, now);
+      if (!w || (!beaten && p.gone.includes(wild))) no('gone');
+      if (x.list.length >= MAX_CREATURES) no('full');
+      if ((p.bag.lanterns[lantern] | 0) < 1) no('no_lantern');
+      p.bag.lanterns[lantern]--;
+      const best = Math.max(...x.party().map(c => c.level)), { chance } = catchChance({ ...x.luck(w.species), species: w.species, level: w.level, elder: !!w.elder, left: beaten ? 0 : 1, beaten, unseen: unseen === true && !beaten && !p.woke.includes(wild), best, lantern });
+      const r = x.roll(), ok = r < chance, out = { ok, wild, species: w.species, lantern, chance, sways: ok ? 3 : clamp(1 + Math.floor(3 * chance / Math.max(r, 0.01)), 1, 3) };
+      x.part('bag', 'beat', 'gone', 'woke');
+      if (beaten) p.beat = null;
+      if (ok) { out.creature = await x.bring(w); x.learn(out, p.party.filter(id => id !== out.creature.id).map(id => ({ id, n: 8 + w.level * 2 }))); return out; }
+      x.knows(w.species);
+      out.stays = !beaten; // awake now: it has seen you, but you may play or try again. A beaten one goes home
+      if (!beaten && !p.woke.includes(wild)) p.woke = fresh([...p.woke, wild], now);
+      return out;
+    },
+    craft(x) { // { make: 'jade', n } at the camp fire or a workbench
+      const { p } = x, { make: kind, n = 1 } = x.args;
+      if (!isId(kind) || !own(LANTERNS, kind) || !Number.isInteger(n) || n < 1 || n > 20) no('bad');
+      if (canMake(kind, p.bag) < n) no('no_stones');
+      p.bag = make(kind, p.bag, n);
+      p.bag.lanterns[kind] = Math.min(LIMIT.lanterns, p.bag.lanterns[kind]);
+      x.part('bag');
+      return { made: kind, n };
+    },
+    scan(x) { // { wild } or { id } (one of your own): a look at it, for its study page
+      const { p, now } = x;
+      if (x.args.id !== undefined) {
+        const c = x.mine(x.args.id);
+        x.star(c.species, 'seen', 'caught', ...(c.stage ? ['grown'] : []), ...((c.hearts | 0) >= 5 ? ['friend'] : []));
+        return { species: c.species };
+      }
+      if (!isId(x.args.wild)) no('bad');
+      const w = wildFor(p, x.args.wild, now);
+      if (!w) no('gone');
+      x.star(w.species, 'seen', ...meetingStars(now));
+      return { species: w.species };
+    },
+    trial(x) { // { id, ms } for a run, { id, steps } for the rocks
+      const { p, now } = x, t = isId(x.args.id) ? trials.get(x.args.id) : null, { ms, steps } = x.args, day = Math.floor(now / DAY);
+      if (!t) no('bad');
+      if (t.kind === 'run' && !(Number.isFinite(ms) && ms >= t.least * 1000 && ms < 60 * MIN)) no('bad');
+      if (t.kind === 'push' && !(t.rows && pushSolved(t.rows, steps))) no('bad');
+      const was = p.trials[t.id], first = !was, best = t.kind === 'run' ? Math.min(Math.round(ms), was?.best ?? Infinity) : null;
+      p.trials[t.id] = { n: (was?.n ?? 0) + 1, day, ...(best === null ? {} : { best }) };
+      x.part('trials');
+      return { id: t.id, first, ...(best === null ? {} : { best, record: !first && best < was.best }), ...(first || was.day !== day ? { got: x.give(first ? t.gives : t.again) } : {}) };
     },
     share(x) {
       if (typeof x.args.on !== 'boolean') no('bad');
@@ -279,7 +446,9 @@ export function createCore(db, world = WORLD) {
     return BY_ID[(need ?? l[0] ?? x.list[0]).species].family;
   }
   const small = c => ({ species: c.species, stage: c.stage, level: c.level, temper: c.temper, hue: c.hue });
-  const wildFor = (p, id, now) => wildById(id, now, HOMES) ?? (p.hold?.id === id && now < p.hold.until ? heldWild(id, now) : null);
+  const isWorn = c => c.left !== undefined || c.used !== undefined;
+  const worn = ({ left: _, used: __, ...c }, left = 1, used = {}) => ({ ...c, ...(left < 1 ? { left: left > 0 ? Math.max(0.001, round(left)) : 0 } : {}), ...(Object.keys(used).length ? { used } : {}) }); // how it came out of a fight
+  const wildFor = (p, id, now) => wildById(id, now, HOMES) ?? elderById(id, now, HOMES) ?? (p.hold?.id === id && now < p.hold.until ? heldWild(id, now) : null);
   function heldWild(id, now) { // one that waited for you after sparring, though its window is over
     for (let k = 1; k <= 2; k++) { const w = wildsAt(now - k * 5 * MIN, HOMES).find(v => v.id === id); if (w) return w; }
     return null;
@@ -292,7 +461,8 @@ export function createCore(db, world = WORLD) {
     if (rid !== undefined && (typeof rid !== 'string' || rid.length < 4 || rid.length > 40)) no('bad');
     const dice = typeof roll === 'function' ? roll : () => roll;
     return db.tx(staff, async t => {
-      const p = await t.player() ?? newPlayer(now), list = await t.creatures(), x = { t, p, list, now, args, staff, roll: dice, left: [] };
+      const p = await t.player() ?? newPlayer(now), list = await t.creatures(), x = { t, p, list, now, args, staff, roll: dice, left: [], stars: [] };
+      renew(p, list);
       // the same call again: the same answer, with everything as it is now
       const before = rid && p.done.find(d => d.rid === rid);
       if (before) return answer(x, before.out, Object.keys(PARTS), list, true);
@@ -306,8 +476,35 @@ export function createCore(db, world = WORLD) {
         p.book[n.species] = (p.book[n.species] ?? 0) | bookBits(n);
         if (p.team.fight.length < 3) p.team.fight.push(n.id);
         if (p.team.walk.length < 3) p.team.walk.push(n.id);
-        x.part('book', 'team');
+        if (p.party.length < PARTY) p.party.push(n.id);
+        x.part('book', 'team', 'party');
         return n;
+      };
+      x.bring = async w => { // one that came along in a lantern
+        const c = await x.add({ species: w.species, stage: w.stage ? 1 : 0, level: w.level, temper: w.temper, hue: w.hue, from: w.area, hearts: 0, ...(w.elder ? { elder: true } : {}) });
+        p.gone = fresh([...p.gone, w.id], now);
+        x.part('gone');
+        x.star(w.species, 'caught');
+        return c;
+      };
+      x.party = () => p.party.map(id => list.find(c => c.id === id)).filter(Boolean).map(c => ({ id: c.id, ...small(c), ...(c.moves ? { moves: c.moves } : {}), ...(c.left !== undefined ? { left: c.left } : {}), ...(c.used ? { used: c.used } : {}) }));
+      x.luck = species => ({ page: (p.pages[species] | 0) === FULL, trust: p.trust[species] ?? 0, few: list.length < 3, full: list.length >= MAX_CREATURES }); // what counts when you throw a lantern, beside the animal itself
+      x.knows = species => { p.trust[species] = round(Math.min(1, (p.trust[species] ?? 0) + TRY[BY_ID[species].rarity])); x.part('trust'); }; // it got away, and next time its kind knows you a little
+      x.well = l => { const ids = []; for (const c of l) if (isWorn(c)) { x.changed(worn(list.find(o => o.id === c.id))); ids.push(c.id); } return ids; };
+      x.star = (species, ...stars) => { // stars on the study page of a kind; what is new goes with the answer
+        const was = p.pages[species] | 0, is = withStars(was, stars);
+        if (is === was) return;
+        p.pages[species] = is;
+        x.part('pages');
+        x.stars.push({ species, fresh: STARS.map(s => s[0]).filter(k => hasStar(is, k) && !hasStar(was, k)), n: starsOf(is), ...(is === FULL ? { full: true, got: x.give(PAGE_GIFT) } : {}) });
+      };
+      x.learn = (out, l) => { // [{ id, n }]: out.xp, and which moves are new
+        out.xp = []; out.learned = [];
+        for (const { id, n } of l) {
+          const c = list.find(o => o.id === id), was = c?.level;
+          out.xp.push(...x.xp([id], n));
+          if (c) for (const m of learnsOf(c.species)) if (m.level > was && m.level <= list.find(o => o.id === id).level) out.learned.push({ id, move: m.move });
+        }
       };
       x.xp = (ids, n) => { // -> [{ id, n, ups, level }]
         const out = [];
@@ -319,6 +516,7 @@ export function createCore(db, world = WORLD) {
         if (g.crystals) { b.crystals = Math.min(LIMIT.crystals, b.crystals + g.crystals); out.crystals = g.crystals; }
         if (g.dumplings) { b.dumplings = Math.min(LIMIT.dumplings, b.dumplings + g.dumplings); out.dumplings = g.dumplings; }
         if (g.shards) { out.shards = {}; for (const f in g.shards) { b.shards[f] = Math.min(LIMIT.shards, (b.shards[f] | 0) + g.shards[f]); out.shards[f] = g.shards[f]; } }
+        for (const bag of ['stones', 'lanterns']) if (g[bag]) { out[bag] = {}; for (const k in g[bag]) { b[bag][k] = Math.min(LIMIT[bag], (b[bag][k] | 0) + g[bag][k]); out[bag][k] = g[bag][k]; } }
         if (g.thing && !p.things.includes(g.thing)) { p.things.push(g.thing); out.thing = g.thing; x.part('things'); }
         x.part('bag');
         return out;
@@ -334,6 +532,8 @@ export function createCore(db, world = WORLD) {
       if (action === 'hello') {
         out = {};
         if (p.started && p.bag.crystals < LOW && now >= p.helped + 10 * MIN) { p.helped = now; out.gift = x.give({ crystals: LOW + 1 - p.bag.crystals }); }
+        if (p.present) { out.present = p.present; delete p.present; }
+        if (now - (p.seen ?? now) > AWAY) x.well(list);
         const seen = p.seen ?? now, n = p.share ? Math.min(5, await t.visits(staff, seen)) : 0; // colleagues who played with your team: only how many
         p.seen = now;
         if (n) out.visits = { n, got: x.give({ dumplings: n }) };
@@ -342,6 +542,7 @@ export function createCore(db, world = WORLD) {
         if (action !== 'start' && !p.started) no('not_started');
         out = await act[action](x);
       }
+      if (x.stars.length) out.stars = x.stars;
       p.rev++;
       if (rid && action !== 'hello') p.done = [...p.done, { rid, out }].slice(-12);
       for (const c of touched.values()) if (!x.left.includes(c.id)) await t.saveCreature(c);
@@ -369,6 +570,8 @@ export function createCore(db, world = WORLD) {
     for (const id in p.got) if (!finds.has(id) || now > p.got[id] + W.backOf(id)) delete p.got[id];
     p.gone = fresh(p.gone, now);
     if (p.hold && now > p.hold.until) p.hold = null;
+    p.woke = fresh(p.woke, now);
+    if (p.beat && now > p.beat.until + GRACE) p.beat = null;
     for (const k in p.spots) if (!spots.has(k)) delete p.spots[k];
   }
   return { run, skyAt };

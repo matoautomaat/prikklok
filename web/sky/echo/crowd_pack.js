@@ -1,0 +1,31 @@
+// CHEN'S GARDEN: reads crowd.pack, the shapes of everybody in the restaurant (art/sky/crowd_parts/tight.py wrote it: rows of small steps, low and
+// high bytes apart, so it is half the size of a GLB).
+//   const { extras, parts } = await loadCrowd(url)      parts[name] = BufferGeometry: position (whole numbers, 1/8192 m), normal, uv, color (shade; the
+//   fourth: cloth 1, shine .8, skin .6), skinIndex, skinWeight, index      extras: bones, people, white (see art/sky/crowd.py)
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { bytes } from '../fetch.js';
+
+export function read(b) { // b: the unpacked bytes
+  const text = (i, n) => new TextDecoder().decode(b.subarray(i, i + n)); if (text(0, 4) !== 'CRW1') throw new Error('crowd: another kind of file');
+  const n = new DataView(b.buffer, b.byteOffset).getUint32(4, true), { extras, parts: list } = JSON.parse(text(8, n)), nv = list.reduce((a, p) => a + p[1], 0), nf = list.reduce((a, p) => a + p[2], 0), parts = {}; let at = 8 + n;
+  const row = k => { const lo = b.subarray(at, at + k), hi = b.subarray(at + k, at + 2 * k); let i = 0; at += 2 * k; return () => { const z = lo[i] | hi[i++] << 8; return z & 1 ? -(z + 1) / 2 : z / 2; }; };
+  const index = row(nf * 3), rows = Array.from({ length: 11 }, () => row(nv)), joint = row(nv * 4), weight = row(nv * 4), sum = new Int32Array(11);
+  for (const [name, v, f] of list) {
+    const I = new Uint16Array(f * 3), P = new Int16Array(v * 3), N = new Int8Array(v * 4), U = new Uint16Array(v * 2), C = new Uint8Array(v * 4), J = new Uint8Array(v * 4), W = new Uint8Array(v * 4); let k = 0; sum.fill(0);
+    for (let i = 0; i < f * 3; i++) I[i] = k += index();
+    for (let i = 0; i < v; i++) {
+      for (let j = 0; j < 11; j++) sum[j] += rows[j]();
+      for (let j = 0; j < 3; j++) P[i * 3 + j] = sum[j] * 2; for (let j = 0; j < 2; j++) U[i * 2 + j] = Math.min(65535, sum[5 + j] * 16); for (let j = 0; j < 4; j++) C[i * 4 + j] = sum[7 + j] * 2.55 + 0.5;
+      let x = sum[3] / 63, y = sum[4] / 63; const z = 1 - Math.abs(x) - Math.abs(y); if (z < 0) { const a = (1 - Math.abs(y)) * (x < 0 ? -1 : 1); y = (1 - Math.abs(x)) * (y < 0 ? -1 : 1); x = a; } const l = 127 / (Math.hypot(x, y, z) || 1); N[i * 4] = Math.round(x * l); N[i * 4 + 1] = Math.round(y * l); N[i * 4 + 2] = Math.round(z * l);
+    }
+    for (const [o, r, most] of [[J, joint, 0], [W, weight, 63]]) for (let j = 0; j < 4; j++) { let s = 0; for (let i = 0; i < v; i++) { s += r(); o[i * 4 + j] = most ? Math.round(s * 255 / most) : s; } }
+    for (let i = 0; i < v; i++) { let s = 0, m = 0; for (let j = 0; j < 4; j++) { s += W[i * 4 + j]; if (W[i * 4 + j] > W[i * 4 + m]) m = j; } W[i * 4 + m] += 255 - s; } // together always exactly 1
+    const g = parts[name] = new THREE.BufferGeometry(), put = (a, d, s, norm) => g.setAttribute(a, new THREE.BufferAttribute(d, s, norm)); put('position', P, 3); put('normal', N, 4, true); put('uv', U, 2, true); put('color', C, 4, true); put('skinIndex', J, 4); put('skinWeight', W, 4, true); g.setIndex(new THREE.BufferAttribute(I, 1));
+  }
+  return { extras, parts };
+}
+export async function loadCrowd(url) {
+  let b = new Uint8Array(await bytes(url));
+  if (b[0] === 0x1f && b[1] === 0x8b) b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(b);
+  return read(b);
+}

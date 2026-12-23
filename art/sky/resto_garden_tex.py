@@ -113,7 +113,7 @@ tone = lambda r, t, cols=GREENS, j=.09: ramp(np.array([[np.clip(t + r.normal(0, 
 @paint
 def p_bamboo(h, w):                                                           # a spray of narrow leaves, stem at the bottom
     r = np.random.default_rng(171); im, d = ink(w, h); k = 4; d.line([(w * k * .5, h * k), (w * k * .52, h * k * .3)], fill=(116, 132, 58, 255), width=9)
-    for i in range(46): t = i / 46; y = h * k * (.92 - .70 * r.random()); x = w * k * (.5 + .04 * r.normal()); a = -math.pi / 2 + r.choice([-1, 1]) * r.uniform(.25, 1.75); blade(d, x, y, a, r.uniform(150, 330), r.uniform(26, 40), tone(r, .42 + .5 * t, ('#2c5a2a', '#4a8234', '#74a840', '#a2c958', '#cfe486')))
+    for i in range(46): t = i / 46; y = h * k * (.92 - .70 * r.random()); x = w * k * (.5 + .04 * r.normal()); a = -math.pi / 2 + r.choice([-1, 1]) * r.uniform(.25, 1.75); blade(d, x, y, a, r.uniform(150, 330), r.uniform(26, 40), tone(r, .42 + .5 * t, ('#24502a', '#3d7430', '#5f9438', '#8bb84c', '#bcd877')))
     return small(im, h, w)
 @paint
 def p_palm(h, w):                                                             # half a fan: many stiff fingers from the bottom middle

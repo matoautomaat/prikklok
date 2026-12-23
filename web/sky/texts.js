@@ -32,6 +32,7 @@ const S = {
   'do.pet': ['Aaien', '摸摸'],
   'do.feed': ['Voeren', '喂食'],
   'do.duel': ['Uitdagen', '挑战'],
+  'do.fight': ['Uitdagen', '挑战'],
   'do.open': ['Openen', '打开'],
   'do.choose': ['Kies {n}', '选择{n}'],
   'do.put': ['Neerzetten', '摆放'],
@@ -71,6 +72,40 @@ const S = {
   'say.online': ['Weer verbonden', '网络恢复了'],
   'say.gone': ['Die is net weggelopen', '它刚刚走开了'],
   'say.later': ['Dat lukt nu even niet', '现在暂时不行'],
+  'say.rested': ['Iedereen is weer fit', '大家都恢复了'],
+  'say.tired': ['Je team is moe. In het kamp rusten ze uit.', '队伍都累了，回营地休息一下吧'],
+
+  // the turn-based fight (echo/duel_ui.js); names of moves, styles and lanterns stand with their rules
+  'duel.first': ['Kies wat {name} doet. Houd vast om eerst te kijken.', '选{name}要做的动作，按住可以先看看'],
+  'duel.lv': ['niv. {n}', '{n}级'],
+  'duel.strong': ['sterk', '克制'],
+  'duel.weak': ['zwak', '不利'],
+  'duel.miss': ['Mis', '落空'],
+  'duel.power': ['Kracht', '威力'],
+  'duel.defense': ['Weerstand', '防御'],
+  'duel.speed': ['Snelheid', '速度'],
+  'duel.later': ['Later aan de beurt', '行动推后'],
+  'duel.skips': ['Zzz', '呼…'],
+  'duel.lantern': ['Lantaarn', '灯笼'],
+  'duel.change': ['Wisselen', '换伙伴'],
+  'duel.leave': ['Weggaan', '离开'],
+  'duel.throw': ['Welke lantaarn gooi je?', '用哪一盏灯笼？'],
+  'duel.who': ['Wie komt er naar voren?', '换谁上前？'],
+  'duel.next': ['Wie neemt het over?', '接下来谁上？'],
+  'duel.bye': ['Rustig afscheid nemen?', '就此道别吗？'],
+  'duel.stay': ['Blijven', '留下'],
+  'duel.go': ['Weggaan', '离开'],
+  'duel.nobreath': ['Hier is geen adem meer voor', '气息不够了'],
+  'duel.cannot': ['Dat kan nu niet', '现在不行'],
+  'duel.istired': ['Die rust uit', '它在休息'],
+  'duel.isfront': ['Die staat al vooraan', '它已经在前面了'],
+  'duel.isroot': ['Vast: wisselen kan nu niet', '被缠住了，暂时不能换'],
+  'duel.won': ['Mooi gedaan, {name}!', '{name}，真漂亮！'],
+  'duel.lost': ['Even samen uitrusten', '一起歇一会儿吧'],
+  'duel.caught': ['{name} gaat met je mee', '{name}跟你走了'],
+  'duel.once': ['{name} zit nog even bij je. Eén lantaarn?', '{name}还在你身边坐着。扔一盏灯笼吗？'],
+  'duel.letgo': ['Laat maar gaan', '让它回家吧'],
+  'duel.learns': ['{name} kent nu {move}', '{name}学会了{move}'],
   'say.need3': ['Hiervoor heb je drie vrienden nodig', '需要三位伙伴'],
   'say.noFood': ['Je dumplings zijn op', '饺子用完了'],
   'say.level': ['{n} is nu niveau {k}', '{n}升到{k}级'],
@@ -175,6 +210,12 @@ const S = {
   'resto.later': ["De volgende doos wordt nog warm gemaakt", "下一盒正在加热"],
   'resto.row': ["{n} op rij!", "连中{n}球！"],
   'resto.high': ["{n} keer hoog!", "连跳{n}次！"],
+  'resto.wok': ["Wokken", "颠锅"],
+  'resto.wok.how': ["Tik als het vuur hoog komt", "火旺时点一下"],
+  'resto.wok.done': ["Klaar! Het gaat naar een tafel", "出锅！马上端上桌"],
+  'resto.fold': ["Dumplings vouwen", "包饺子"],
+  'resto.fold.how': ["Veeg met je duim langs de rand", "用拇指沿着边滑动"],
+  'resto.fold.done': ["Vijf dumplings, lekker warm", "五个饺子，热腾腾"],
   'area.resto': ["Chen's Garden", '华丽宫酒楼'],
 
   // things for the sanctuary
@@ -260,9 +301,11 @@ const S = {
 };
 
 export const KEYS = Object.keys(S);
+// A game that was open while a new version came in can have old words and a newer part (parts are fetched when they are needed):
+// then that line stays empty, never the bare name of a text on the glass.
 export function texts(lang) {
   const i = Math.max(0, LANGS.indexOf(String(lang || '').slice(0, 2)));
-  const t = (k, o) => { let s = S[k] ? S[k][i] : k; if (o) for (const q in o) s = s.replace('{' + q + '}', o[q]); return s; };
+  const lost = new Set(), t = (k, o) => { if (!S[k]) { if (!lost.has(k)) { lost.add(k); console.warn('sky: no text ' + k); } return ''; } let s = S[k][i]; if (o) for (const q in o) s = s.replace('{' + q + '}', o[q]); return s; };
   t.has = k => !!S[k]; t.lang = LANGS[i];
   t.of = p => (Array.isArray(p) ? p[i] ?? p[0] : p ?? ''); // a [Dutch, Chinese] pair out of the rules or the world
   return t;
