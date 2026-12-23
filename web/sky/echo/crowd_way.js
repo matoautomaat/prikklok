@@ -1,7 +1,8 @@
 // CHEN'S GARDEN: where guests and servers can walk. The ground is cut in small squares; what stands on it (the same solids you bump
 // into) closes them, chairs and corners make them dear. way(from, to) looks for the cheapest walk and pulls it straight.
 //   const W = createWay({ solids, seats, plan, box: [x0, z0, x1, z1], start: [x, z] })      metres of the site, no three.js
-//   W.way(x, z, tx, tz) -> [x, z, x, z ...] or null      W.free(x, z)      W.near(x, z) -> [x, z] the nearest free place      W.height(x, z)
+//   W.way(x, z, tx, tz) -> [x, z, x, z ...] or null, at once      W.ask(x, z, tx, tz) -> { done, path }, worked out by W.step(ms), a little in every picture
+//       W.free(x, z)      W.near(x, z) -> [x, z] the nearest free place      W.height(x, z)
 //   W.beside(seat), W.stand(seat) -> [x, z]      where you stand before you sit down, and where a server stands to serve
 import { wallsOf, tablesOf } from './resto_solids.js';
 
@@ -31,20 +32,29 @@ export function createWay({ solids, seats = [], plan, box, start, cell = 0.2, bo
   function near(x, z, most = 1.6, ok = null) { if (free(x, z) && !ok) return [x, z]; let best = null, d = most; each(x, z, most, (i, dx, dz) => { const q = hypot(dx, dz) + (cost[i] - 1) * 0.03; if (!shut[i] && q < d && (!ok || ok(X(i), Z(i)))) { d = q; best = i; } }); return best === null ? null : [X(best), Z(best)]; }
   // what nobody can reach from the street (a hole between a table and the wall) is closed
   if (start) { const a = at(...(near(...start) || start)), seen = new Uint8Array(w * h), l = [a]; seen[a] = 1; while (l.length) { const i = l.pop(), x = i % w; for (const j of [x > 0 ? i - 1 : -1, x < w - 1 ? i + 1 : -1, i - w, i + w]) if (j >= 0 && j < w * h && !shut[j] && !seen[j]) { seen[j] = 1; l.push(j); } } for (let i = 0; i < w * h; i++) if (!seen[i]) shut[i] = 1; }
-  // the search: a heap of squares, the cheapest first
-  const G = new Float32Array(w * h), from = new Int32Array(w * h), mark = new Uint32Array(w * h), done = new Uint32Array(w * h); let turn = 0; const heap = [], F = [], put = (i, f) => { let n = heap.length; heap.push(i); F.push(f); while (n) { const p = (n - 1) >> 1; if (F[p] <= F[n]) break; [F[p], F[n]] = [F[n], F[p]]; [heap[p], heap[n]] = [heap[n], heap[p]]; n = p; } };
-  const pop = () => { const o = heap[0], i = heap.pop(), f = F.pop(); if (heap.length) { heap[0] = i; F[0] = f; for (let n = 0; ;) { let c = n * 2 + 1; if (c >= heap.length) break; if (c + 1 < heap.length && F[c + 1] < F[c]) c++; if (F[c] >= F[n]) break; [F[c], F[n]] = [F[n], F[c]]; [heap[c], heap[n]] = [heap[n], heap[c]]; n = c; } } return o; };
-  const NEXT = [[1, 0, 1], [-1, 0, 1], [0, 1, 1], [0, -1, 1], [1, 1, 1.414], [1, -1, 1.414], [-1, 1, 1.414], [-1, -1, 1.414]];
-  function straight(a, b) { const xa = X(a), za = Z(a), dx = X(b) - xa, dz = Z(b) - za, n = Math.ceil(hypot(dx, dz) / cell * 2); let c = 0; for (let k = 1; k < n; k++) { const i = at(xa + dx * k / n, za + dz * k / n); if (i < 0 || shut[i]) return false; c = max(c, cost[i]); } return c < 1.9; }
-  function way(x, z, tx, tz) {
-    const s = near(x, z), e = near(tx, tz); if (!s || !e) return null; const a = at(...s), b = at(...e), bx = b % w, bz = floor(b / w); turn++; heap.length = F.length = 0; G[a] = 0; mark[a] = turn; from[a] = -1; put(a, 0);
-    while (heap.length) {
-      const i = pop(); if (i === b) break; if (done[i] === turn) continue; done[i] = turn; const cx = i % w, cz = floor(i / w);
-      for (const [dx, dz, l] of NEXT) { const nx = cx + dx, nz = cz + dz; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (shut[j] || done[j] === turn || l > 1 && (shut[cz * w + nx] || shut[nz * w + cx])) continue; const g = G[i] + l * cost[j]; if (mark[j] !== turn || g < G[j]) { mark[j] = turn; G[j] = g; from[j] = i; const ax = abs(nx - bx), az = abs(nz - bz); put(j, g + max(ax, az) + 0.414 * min(ax, az)); } }
-    }
-    if (mark[b] !== turn) return null; const line = []; for (let i = b; i >= 0; i = from[i]) line.push(i); line.reverse();
-    const out = [x, z]; let k = 0; while (k < line.length - 1) { let j = min(line.length - 1, k + 40); while (j > k + 1 && !straight(line[k], line[j])) j--; k = j; out.push(X(line[k]), Z(line[k])); } if (out.length < 3) out.push(...e); if (free(tx, tz)) { out[out.length - 2] = tx; out[out.length - 1] = tz; } return out;
+  // the search: a heap of squares, the cheapest first. It works in slices (yield), so a long walk never costs a whole picture
+  const NEXT = [1, 0, 1, -1, 0, 1, 0, 1, 1, 0, -1, 1, 1, 1, 1.414, 1, -1, 1.414, -1, 1, 1.414, -1, -1, 1.414];
+  function straight(a, b) { const xa = X(a), za = Z(a), dx = X(b) - xa, dz = Z(b) - za, n = Math.ceil(hypot(dx, dz) / cell * 1.6); let c = 0; for (let k = 1; k < n; k++) { const i = at(xa + dx * k / n, za + dz * k / n); if (i < 0 || shut[i]) return false; if (cost[i] > c) c = cost[i]; if (c >= 1.9) return false; } return true; }
+  function engine() {
+    const G = new Float32Array(w * h), from = new Int32Array(w * h), mark = new Uint32Array(w * h), done = new Uint32Array(w * h), H = new Int32Array(w * h * 4), F = new Float32Array(w * h * 4); let turn = 0, n = 0;
+    const put = (i, f) => { let k = n++; while (k) { const p = (k - 1) >> 1; if (F[p] <= f) break; F[k] = F[p]; H[k] = H[p]; k = p; } F[k] = f; H[k] = i; };
+    const pop = () => { const o = H[0], i = H[--n], f = F[n]; let k = 0; for (;;) { let c = k * 2 + 1; if (c >= n) break; if (c + 1 < n && F[c + 1] < F[c]) c++; if (F[c] >= f) break; F[k] = F[c]; H[k] = H[c]; k = c; } F[k] = f; H[k] = i; return o; };
+    return function* (x, z, tx, tz) {
+      const s = near(x, z), e = near(tx, tz); if (!s || !e) return null; const a = at(...s), b = at(...e), bx = b % w, bz = floor(b / w), end = out => { if (out.length < 3) out.push(...e); if (free(tx, tz)) { out[out.length - 2] = tx; out[out.length - 1] = tz; } return out; };
+      if (straight(a, b)) return end([x, z, ...e]); turn++; n = 0; G[a] = 0; mark[a] = turn; from[a] = -1; put(a, 0); let work = 0;
+      while (n) {
+        const i = pop(); if (i === b) break; if (done[i] === turn) continue; done[i] = turn; if (++work % 220 === 0) yield; const cx = i % w, cz = (i - cx) / w;
+        for (let q = 0; q < 24; q += 3) { const nx = cx + NEXT[q], nz = cz + NEXT[q + 1], l = NEXT[q + 2]; if (nx < 0 || nz < 0 || nx >= w || nz >= h) continue; const j = nz * w + nx; if (shut[j] || done[j] === turn || l > 1 && (shut[cz * w + nx] || shut[nz * w + cx])) continue; const g = G[i] + l * cost[j]; if (mark[j] !== turn || g < G[j]) { mark[j] = turn; G[j] = g; from[j] = i; const ax = abs(nx - bx), az = abs(nz - bz); put(j, g + max(ax, az) + 0.414 * min(ax, az)); } }
+      }
+      if (mark[b] !== turn) return null; const line = []; for (let i = b; i >= 0; i = from[i]) line.push(i); line.reverse(); yield;
+      const out = [x, z]; let k = 0; while (k < line.length - 1) { let j = min(line.length - 1, k + 40); while (j > k + 1 && !straight(line[k], line[j])) j--; k = j; out.push(X(line[k]), Z(line[k])); yield; } return end(out);
+    };
   }
+  // way: at once (tests). ask: put in the row; step(ms) works on the row for so long; what you get: { done, path }
+  let now_ = null, slow = null, busy = null; const row = [];
+  const way = (...a) => { const g = (now_ ||= engine())(...a); for (;;) { const r = g.next(); if (r.done) return r.value; } };
+  const ask = (...a) => { const o = { a, done: false, path: null }; row.push(o); return o; };
+  const step = (ms = 0.4) => { if (!busy && !row.length) return; const t = performance.now(); do { if (!busy) { const o = row.shift(); if (!o) return; busy = { o, g: (slow ||= engine())(...o.a) }; } const r = busy.g.next(); if (r.done) { busy.o.path = r.value; busy.o.done = true; busy = null; } } while (performance.now() - t < ms); };
   // at a chair, always in its own room (the best free place can lie behind the wall). beside: to sit down; stand: to reach the plate. l: to the side, to the front, how much you dislike it
   function spot(s, l) {
     const f = [sin(s.yaw), cos(s.yaw)], r = [f[1], -f[0]], same = (x, z) => plan.inRoom(x, z) === plan.inRoom(s.x, s.z); let best = null, c = 9;
@@ -56,5 +66,5 @@ export function createWay({ solids, seats = [], plan, box, start, cell = 0.2, bo
   // how high the floor is: inside, on the slopes before the doors, outside
   const up = plan.FLOOR, DO = plan.DOORS, slope = (d, over, wide) => (d < 0 || d > over || !wide ? 0 : up * (1 - d / over));
   const height = (px, pz) => { if (plan.inRoom(px, pz, 0.12)) return up; const b = plan.BAR.back; if (px > b[0] - 0.1 && px < plan.WALL_W + 0.1 && pz > b[1] - 0.1 && pz < 1.6) return up; const s = DO.street, g = DO.garden, k = DO.back; return slope(px - s[0], 2.4, pz > s[1] - 0.2 && pz < s[3] + 0.2) || slope(pz - g[1], 0.6, px > g[0] && px < g[2]) || (k ? slope(pz - k[1], 0.6, px > k[0] && px < k[2]) : 0); };
-  return { way, free, near, beside, stand, height, w, h, shut, cost, cell, x0, z0 };
+  return { way, ask, step, free, near, beside, stand, height, w, h, shut, cost, cell, x0, z0 };
 }

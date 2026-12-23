@@ -79,12 +79,16 @@ def ear_uv(R,N,sg):
     """the outside of an ear takes the drawing, its back is plain skin"""
     a,b,w,h=EAR; u=np.clip((R[:,2]-a)/w,0,1); v=np.clip(1-(R[:,1]-b)/h,0,1); x,y,pw,ph=PATCH; return np.c_[x+u*pw,y+v*ph]
 def ear_picture(w,h):
-    """what the ear looks like from the side: flat skin, two steps of shade in the hollows, a thin line round them"""
-    p=np.load('xin_headparts.npz'); R,F=p['ear_R'],p['ear_F']; m=R[F][:,:,0].mean(1)>0; F=F[m]; s=6; W,H=w*s,h*s; a,b,ew,eh=EAR; P=np.c_[(R[:,2]-a)/ew*W,(1-(R[:,1]-b)/eh)*H,R[:,0]*1000]; id,u,v,_=raster(P,F[:,::-1],W,H); 
-    if (id>=0).mean()<.2: id,u,v,_=raster(P,F,W,H)
-    N=normals(R,F); ao=np.nan_to_num(Tree(R,F).open(R,f4(np.nan_to_num(N)),64,.018,.0004),nan=1.); ao=blur(edges(F),ao,3); g=at(ao,F,np.maximum(id,0),u,v); on=id>=0; g=np.where(on,g,1.); i=nd.distance_transform_edt(~on,return_distances=False,return_indices=True); g=g[i[0],i[1]]; g=nd.gaussian_filter(g,s*.55); E1,E2=np.quantile(g[on],(.40,.14)); st=lambda t,q: np.clip((t-g)/q+.5,0,1)[...,None]
-    sk,sh,dp=(np.array(c,'f4') for c in (xin_face.SKIN,(234,172,130),(212,142,104))); c=sk+(sh-sk)*st(E1,.05); c=c+(dp-c)*st(E2,.06)*.7; q=(np.abs(g-E1)<.016)[...,None]*.55; c=c*(1-q)+np.array((150,86,62))*q
-    return np.asarray(Image.fromarray(np.clip(c,0,255).astype('u1')).resize((w,h),Image.LANCZOS))
+    """what the ear looks like from the side, drawn: flat skin, a soft shade inside the rim, a deeper one in the hollow, two thin lines"""
+    from PIL import ImageDraw, ImageFilter; from own import line_at
+    k=4; im=Image.new('RGB',(w*k,h*k),xin_face.SKIN); L=lambda q: [tuple(x[:2]) for x in line_at(np.array([(u*w*k,v*h*k,0) for u,v in q]),np.linspace(0,1,80))]
+    def area(q,c,much,blur): m=Image.new('L',im.size); ImageDraw.Draw(m).polygon(L(q+q[:1]),fill=int(255*much)); im.paste(Image.new('RGB',im.size,c),(0,0),m.filter(ImageFilter.GaussianBlur(blur*k)))
+    def line(q,wd,c,much):
+        m=Image.new('L',im.size); d=ImageDraw.Draw(m); P=L(q); n=len(P)
+        for i,(x,y) in enumerate(P): r=wd*w*k*np.interp(i/n,[0,.3,.75,1],[.25,1,.9,.1])/2; d.ellipse((x-r,y-r,x+r,y+r),fill=int(255*much))
+        im.paste(Image.new('RGB',im.size,c),(0,0),m.filter(ImageFilter.GaussianBlur(.6*k)))
+    area([(.76,.42),(.70,.29),(.58,.22),(.44,.19),(.33,.25),(.28,.40),(.31,.54),(.42,.66),(.60,.72),(.74,.62)],(232,168,128),.75,2.); area([(.52,.42),(.48,.54),(.56,.66),(.68,.66),(.76,.54),(.72,.42),(.62,.38)],(206,134,98),.75,2.)
+    line([(.78,.44),(.71,.28),(.58,.20),(.44,.17),(.31,.23),(.25,.39),(.28,.54),(.38,.67)],.022,(142,80,58),.85); line([(.42,.35),(.50,.39),(.49,.50),(.50,.60),(.60,.69),(.72,.66)],.018,(150,86,62),.75); return np.asarray(im.resize((w,h),Image.LANCZOS))
 def loft(lo=False):
     """the neck, from inside the collar to inside the head: the sections of the raw one"""
     r=[(.790,.0350,.0330,-.047),(.830,.0300,.0305,-.050),(.852,.0288,.0300,-.0495),(.880,.0275,.0275,-.0490),(.905,.0265,.0255,-.0480)]; a=np.linspace(0,2*np.pi,8 if lo else 18,endpoint=False); k=1.70

@@ -69,14 +69,14 @@ def nose(T, p, x=0., y=0.):
     T.oval((x + .6, y + 1.6), 2.4 * n, 2.8, mix(p['skin'], '#FFFFFF', .55), blur=1.3, k=.62)
 def lips(T, p, x, y, w):
     """lips that are painted or full"""
-    c, k = p['lips']; k = min(1., k * 1.35 + .08); T.poly([(x - w, y + 1.0), (x - w * .45, y + 4.2), (x - w * .12, y + 5.1), (x, y + 4.2), (x + w * .12, y + 5.1), (x + w * .45, y + 4.2), (x + w, y + 1.3), (x + w * .5, y - 5.2), (x, y - 6.9), (x - w * .5, y - 5.2)], c, k=k, blur=.35); T.oval((x + w * .12, y - 3.7), w * .30, 1.2, mix(c, '#FFFFFF', .55), k=.55 * k, blur=.5)
+    c, k = p['lips']; k = min(1., k * 1.35 + .08); T.poly([(x - w, y + 1.0), (x - w * .45, y + 4.9), (x - w * .12, y + 6.0), (x, y + 4.9), (x + w * .12, y + 6.0), (x + w * .45, y + 4.9), (x + w, y + 1.3), (x + w * .5, y - 6.2), (x, y - 8.2), (x - w * .5, y - 6.2)], c, k=k, blur=.35); T.oval((x + w * .12, y - 3.7), w * .30, 1.2, mix(c, '#FFFFFF', .55), k=.55 * k, blur=.5)
 def smile(T, p, x=0., y=0.):
-    w = p['mouthw'] * 1.46; s = p.get('skew', 0.)
+    w = p['mouthw'] * 1.62; s = p.get('skew', 0.)
     if p.get('laugh'): # who always laughs: a broad smile with teeth
         a = curve([(x - w, y + 4.0), (x - w * .5, y + 1.6), (x, y + .9), (x + w * .5, y + 1.6), (x + w, y + 4.0)]); b = curve([(x + w, y + 4.0), (x + w * .66, y - 4.2), (x, y - 7.6), (x - w * .66, y - 4.2), (x - w, y + 4.0)]); m = T.poly(np.r_[a, b], '#7A2A2C'); T.oval((x, y - 6.6), w * .5, 3.2, '#E27A74', clip=m, blur=.4); T.line([(q[0], q[1] - 1.7) for q in a[::8]], [3.8] * 3, '#FFFDFA', clip=m); T.line(a[::6], [1.1, 1.6, 1.6, 1.1], p['line']); T.line(b[::6], [1., 1.4, 1.5, 1.4, 1.], p['line']); return
     if p.get('lips'): lips(T, p, x, y, w * .84)
     T.line([(x - w, y + 2.2 - s), (x - w * .52, y - .9 - s * .4), (x, y - 1.7), (x + w * .52, y - .8 + s * .5), (x + w, y + 2.7 + s)], [1.1, 2.5, 2.8, 2.5, 1.4], mix(p['line'], '#000000', .16)); [T.line([(x + q * w * .98, y + 1.6 + q * s), (x + q * w * 1.08, y + 2.8 + q * s)], [1.2, .3], p['line'], k=.8) for q in (-1, 1)]
-    if not p.get('lips'): T.oval((x, y - 7.2), w * .42, 1.5, p['shade'], blur=1.1, k=.8)
+    if not p.get('lips'): T.oval((x, y - 8.2), w * .42, 1.7, p['shade'], blur=1.1, k=.8)
 def talk(T, p, x=0., y=0.):
     w = p['mouthw'] * 1.36; a = curve([(x - w, y + 5.2), (x - w * .5, y + 2.6), (x, y + 1.8), (x + w * .5, y + 2.6), (x + w, y + 5.2)]); b = curve([(x + w, y + 5.2), (x + w * .74, y - 5.6), (x, y - 11.2), (x - w * .74, y - 5.6), (x - w, y + 5.2)]); m = T.poly(np.r_[a, b], '#6E2226'); T.oval((x, y - 9.2), w * .60, 5.0, '#E27A74', clip=m, blur=.4)
     T.line([(q[0], q[1] - 1.5) for q in a[::8]], [3.6] * 3, '#FFFDFA', clip=m); c = p['lips'][0] if p.get('lips') and p['lips'][1] > .7 else p['line']; T.line(a[::6], [1.1, 1.7, 1.7, 1.1], c); T.line(b[::6], [1., 1.5, 1.6, 1.5, 1.], c); T.oval((x, y - 14.6), w * .42, 1.4, p['shade'], blur=1., k=.7)
@@ -115,7 +115,7 @@ def lock_tile(w, h, c, seed=1, wave=0., sheen=(.20, .34), dim=1., k=3):
     X, Y = np.meshgrid(np.linspace(-1, 1, w * k), np.linspace(0, 1, h * k)); x = X * (1 + .10 * Y) + wave * np.sin(Y * 11 + seed) * .16; a = noise(x * .10 + .5, seed); b = noise(x * .36 + .5, seed + 7); t = .47 + .10 * (1 - X ** 2) - .05 * X + .10 * (a - .5) + .03 * (b - .5) - .10 * Y
     s0, s1 = sheen; m = noise(x * .26 + .5, seed + 3); lo, hi = s0 + .07 * (m - .5), s1 + .20 * (m - .5); g = np.clip((Y - lo) / .02, 0, 1) * np.clip((hi - Y) / .03, 0, 1) * np.clip((m - .20) * 4, 0, 1) * np.clip((.86 - abs(X)) * 7, 0, 1); t = t + g * .22 * dim
     s2 = np.clip(1 - abs(x - .34 - .05 * np.sin(Y * 4)) / .05, 0, 1) * np.clip((Y - .36) * 6, 0, 1) * np.clip((.86 - Y) * 5, 0, 1); t = t + s2 * .16 * dim
-    for q, z, y0 in ((-.50, .9, .0), (-.12, .6, .42), (.12, .8, .05), (.58, .8, .3)): d = abs(x - q - .06 * np.sin(Y * 3 + seed + q * 9)); t = t - np.clip(1.25 - d / (.034 * (1.1 - .5 * Y)), 0, 1) * .13 * z * np.clip((Y - y0) * 5, 0, 1)
+    for q, z, y0 in ((-.50, .9, .0), (-.12, .6, .42), (.12, .8, .05), (.58, .8, .3)): d = abs(x - q - .06 * np.sin(Y * 3 + seed + q * 9)); t = t - np.clip(1.25 - d / (.034 * (1.1 - .5 * Y)), 0, 1) * .08 * z * np.clip((Y - y0) * 5, 0, 1)
     t = t - np.clip((abs(X) - .78) / .22, 0, 1) ** 1.6 * .27; return Image.fromarray(ramp(c, np.clip(t, 0, 1)).astype('u1')).resize((w, h), Image.LANCZOS)
 def curl_tile(w, h, c, seed=1, k=6):
     """one big soft curl: strands that turn inwards like an S, dark between them, a light along each shoulder"""

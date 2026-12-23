@@ -77,7 +77,7 @@ const FV = `attribute vec4 aA, aB; uniform float uT; uniform vec4 uPow, uHot; va
 void main() {
   vK = floor(aA.w); vP = aB.z; vec2 c = position.xy; vec3 o = aA.xyz; float w = aB.x, h = aB.y, age = 0.0; vA = 1.0; int who = int(aB.w + 0.5); float pow_ = who == 0 ? uPow.x : who == 1 ? uPow.y : who == 2 ? uPow.z : who == 3 ? uPow.w : who == 4 ? uHot.x : 1.0;
   vec3 O = (modelMatrix * vec4(o, 1.0)).xyz, to = cameraPosition - O; vec3 side, up = vec3(0.0, 1.0, 0.0);
-  if (vK < 0.5) { h *= (0.72 + 0.28 * sin(uT * (7.0 + 3.0 * fract(vP * 3.7)) + vP * 9.0)) * pow_; w *= 0.8 + 0.2 * pow_; side = normalize(vec3(to.z, 0.0, -to.x)); vA = min(1.0, pow_ * 1.5); }
+  if (vK < 0.5) { h *= (0.80 + 0.20 * sin(uT * (4.2 + 2.0 * fract(vP * 3.7)) + vP * 9.0)) * pow_; w *= 0.8 + 0.2 * pow_; side = normalize(vec3(to.z, 0.0, -to.x)); vA = min(1.0, pow_ * 1.5); }
   else if (vK < 1.5) { age = fract(uT * (0.16 + 0.05 * fract(vP * 5.1)) + vP); O += vec3(0.10 * sin(vP * 40.0 + uT * 0.7) * age, age * h * 2.6, 0.10 * cos(vP * 31.0 + uT * 0.6) * age); w *= 0.45 + 1.2 * age; h = w; vA = smoothstep(0.0, 0.16, age) * (1.0 - age) * (1.0 - age) * 1.5 * pow_; side = normalize(vec3(to.z, 0.0, -to.x)); up = normalize(cross(to, side)); }
   else { side = normalize(vec3(to.z, 0.0, -to.x)); up = normalize(cross(to, side)); O += normalize(to) * 0.12; vA = pow_ * (0.92 + 0.08 * sin(uT * 9.0 + vP * 7.0) * (vK < 2.5 ? 1.0 : 0.0)); }
   vC = c; float lift = vK < 0.5 ? c.y : c.y - 0.5; vec3 P = O + side * (c.x - 0.5) * w + up * lift * h; vW = P; gl_Position = projectionMatrix * viewMatrix * vec4(P, 1.0); }`;
@@ -87,12 +87,13 @@ float hs(vec2 p) { return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5453); }
 float ns(vec2 p) { vec2 i = floor(p), f = fract(p); f = f * f * (3.0 - 2.0 * f); return mix(mix(hs(i), hs(i + vec2(1.0, 0.0)), f.x), mix(hs(i + vec2(0.0, 1.0)), hs(i + vec2(1.0, 1.0)), f.x), f.y); }
 void main() {
   vec4 o; vec2 c = vC;
-  if (vK < 0.5) { // a painted flame: tongues in four flat tones
-    float t = uT * 1.9 + vP * 17.0, x = (c.x - 0.5) * 2.0; x += (ns(vec2(c.x * 2.0 + vP * 9.0, c.y * 2.4 - t)) - 0.5) * 1.1 * c.y; float w = (1.0 - c.y) * (0.62 + 0.38 * sin(c.y * 3.1416)) * smoothstep(-0.05, 0.16, c.y) + 0.02, n = ns(vec2(c.x * 5.0 + vP * 5.0, c.y * 3.6 - t * 1.5)), v = 1.0 - abs(x) / w - (1.0 - n) * 0.62 * c.y - c.y * 0.12;
-    float a = smoothstep(0.0, 0.10, v); vec3 col = mix(vec3(0.86, 0.14, 0.03), vec3(1.0, 0.36, 0.05), smoothstep(0.10, 0.22, v)); col = mix(col, vec3(1.0, 0.66, 0.14), smoothstep(0.34, 0.46, v)); col = mix(col, vec3(1.0, 0.93, 0.58), smoothstep(0.62, 0.74, v)); col = mix(col, vec3(0.30, 0.50, 1.0), smoothstep(0.10, 0.0, c.y) * 0.5);
-    o = vec4(col * 1.12 * a, a * 0.86) * vA; }
+  if (vK < 0.5) { // a painted flame in four soft tones
+    float t = uT * 1.25 + vP * 17.0, y = c.y, x = (c.x - 0.5) * 2.0, up = max(0.0, (y - 0.24) / 0.76); x += (ns(vec2(vP * 9.0, y * 1.5 - t)) - 0.5) * 1.15 * y + sin(t * 2.1 + y * 3.0) * 0.10 * y;
+    float w = 0.70 * sqrt(clamp(y / 0.24, 0.0, 1.0)) * pow(max(0.0, 1.0 - pow(up, 1.5)), 0.72) + 0.001, n = ns(vec2(c.x * 2.6 + vP * 5.0, y * 2.2 - t * 1.6)), v = 1.0 - length(vec2(x / w, 0.0)) - (1.0 - n) * (0.10 + 0.55 * up); // a drop with a round top, that bends and lets go of small tongues
+    float a = smoothstep(0.0, 0.16, v); vec3 col = mix(vec3(0.90, 0.20, 0.04), vec3(1.0, 0.42, 0.07), smoothstep(0.06, 0.26, v)); col = mix(col, vec3(1.0, 0.68, 0.18), smoothstep(0.26, 0.50, v + 0.12 * (1.0 - up))); col = mix(col, vec3(1.0, 0.90, 0.56), smoothstep(0.52, 0.80, v + 0.10 * (1.0 - up)));
+    o = vec4(col * a, a * 0.82) * vA; }
   else if (vK < 1.5) { vec2 q = (c - 0.5) * 2.0; float r = length(q), n = ns(q * 1.7 + vP * 13.0 + vec2(0.0, -uT * 0.35)) * 0.6 + ns(q * 3.6 - vP * 7.0 + vec2(uT * 0.1, -uT * 0.5)) * 0.4, a = smoothstep(1.0, 0.25, r + (n - 0.5) * 0.9) * vA * 0.34; o = vec4(uSteam * (0.86 + 0.2 * n) * a, a); }
-  else { float r = length(c - 0.5) * 2.0, a = pow(max(0.0, 1.0 - r), 2.2) * vA; o = vec4((vK < 2.5 ? vec3(1.0, 0.46, 0.14) : vec3(1.0, 0.68, 0.34)) * a * (vK < 2.5 ? 0.20 + 0.22 * uNight : 0.06 + 0.28 * uNight), 0.0); o.a = o.r * 0.7; } // glow never burns out what is bright already
+  else { float r = length(c - 0.5) * 2.0, a = pow(max(0.0, 1.0 - r), 2.2) * vA; o = vec4((vK < 2.5 ? vec3(1.0, 0.46, 0.14) : vec3(1.0, 0.68, 0.34)) * a * (vK < 2.5 ? 0.13 + 0.22 * uNight : 0.05 + 0.26 * uNight), 0.0); o.a = o.r * 0.7; } // glow never burns out what is bright already
   gl_FragColor = o;
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
@@ -116,9 +117,9 @@ export async function createRestoKitchen(env) {
 
   // ------------------------------------------------------------ fire and steam
   const cards = [], card = (x, y, z, kind, wide, high, who = 9) => cards.push([x, y, z, kind, wide, high, (cards.length * 0.6180339) % 1, who]), WOK = info.woks, low = look.tier === 'low';
-  WOK.forEach(([x, y, z], i) => { const r = i ? 0.35 : 0.14, n = low ? 7 : 11; for (let j = 0; j < n; j++) { const a = j / n * PI * 2; card(x + cos(a) * r, y - 0.02, z + sin(a) * r, 0, i ? 0.24 : 0.16, i ? 0.34 + 0.10 * ((j * 0.618) % 1) : 0.22, i); } card(x + 0.12, y + 0.12, z, 2, 1.5, 1.2, i); });
-  info.mouths.forEach(([x, y, z], i) => { for (let j = 0; j < 3; j++) card(x - 0.16 + 0.05 * (j % 2), y - 0.01, z + (j - 1) * 0.15, 0, 0.26, 0.30 + 0.06 * (j === 1)); card(x + 0.06, y + 0.2, z, 2, 0.95, 0.85); });
-  { const [x, y, z] = WOK[3]; for (let j = 0; j < 5; j++) card(x + 0.02 * j, y + 0.06, z + (j - 2) * 0.15, 0, 0.42, 0.95, 4); card(x + 0.3, y + 0.5, z, 2, 2.4, 2.2, 4); } // the big flame when you toss
+  WOK.forEach(([x, y, z], i) => { const r = i ? 0.35 : 0.14, n = low ? 7 : 11; for (let j = 0; j < n; j++) { const a = j / n * PI * 2; card(x + cos(a) * r, y - 0.03, z + sin(a) * r, 0, i ? 0.27 : 0.17, i ? 0.27 + 0.09 * ((j * 0.618) % 1) : 0.19, i); } card(x + 0.12, y + 0.12, z, 2, 1.5, 1.2, i); });
+  info.mouths.forEach(([x, y, z], i) => { for (let j = 0; j < 3; j++) card(x - 0.16 + 0.05 * (j % 2), y - 0.01, z + (j - 1) * 0.15, 0, 0.30, 0.29 + 0.07 * (j === 1)); card(x + 0.06, y + 0.2, z, 2, 0.95, 0.85); });
+  { const [x, y, z] = WOK[3]; for (let j = 0; j < 5; j++) card(x + 0.02 * j, y + 0.04, z + (j - 2) * 0.14, 0, 0.50, 0.80 + 0.12 * ((j * 0.618) % 1), 4); card(x + 0.3, y + 0.5, z, 2, 2.4, 2.2, 4); } // the big flame when you toss
   for (const [i, n] of [[1, 5], [2, 6], [3, 4]]) for (let j = 0; j < (low ? 3 : n); j++) card(WOK[i][0] + 0.1 * cos(j * 2.4), WOK[i][1] + 0.2, WOK[i][2] + 0.1 * sin(j * 2.4), 1, 0.36, 0.36); // steam
   for (const [x, y, z] of info.steam) for (let j = 0; j < (low ? 3 : 5); j++) card(x + 0.13 * cos(j * 2.4), y + 0.02, z + 0.13 * sin(j * 2.4), 1, 0.34, 0.30);
   for (const [x, y, z] of LAMPS) card(x, y, z, 3, 1.5, 1.5); const COVER = cards.length; for (let j = 0; j < 4; j++) card(0, -9, 0, 1, 0.32, 0.3); // the last ones: over what you make yourself
