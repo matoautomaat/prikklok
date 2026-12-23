@@ -38,7 +38,7 @@ export function createHaunt(X) {
   const A = {}, L = {}, guests = [], homes = []; let ready;
   const show = (a, on) => { a.on = on; a.show(on); }, ghost = (k, kind, variant = 0, size = 1) => { const a = F.make(kind, { variant, size }); a.fade(1); show(a, false); A[k] = a; return a; };
   async function make() {
-    [H, F] = await Promise.all([createHouse({ w, look, C }), createFolk({ w, look })]); if (gone) { H.dispose(); F.dispose(); return; }
+    [H, F] = await Promise.all([createHouse({ w, look, C }), createFolk({ w, look, kinds: ['lantern', 'lady', 'imp', 'follower', 'butler'] })]); if (gone) { H.dispose(); F.dispose(); return; }
     ghost('lady', 'lady', 0); ghost('imp', 'imp', 0); ghost('follower', 'follower'); ghost('second', 'follower', 0, 0.94); ghost('lampion', 'lantern', 1); ghost('butler', 'butler'); F.light = lightAt;
     L.lamp = H.put('handlamp', 'out', { fixed: 1 }); L.lamp.scale.multiplyScalar(0.8); L.candles = CANDLES.map(c => { const o = H.put('candle', RU.ZONE(c.room), { fixed: 0.0 }); o.position.set(c.x, c.y, c.z); o.userData.on = true; const f = H.put('flame', RU.ZONE(c.room), { fixed: 1 }); f.position.set(c.x, c.y + 0.35, c.z); f.userData.on = S.lit.includes(c.id); return { c, o, f }; });
     const R0 = THINGS.find(q => q[0] === 'rocker'); L.rocker = H.put('rocker', 'child'); L.rocker.position.set(R0[1], R0[5], R0[2]); L.rocker.rotation.y = R0[7]; L.rocker.userData.on = true; L.ball = H.put('ball', 'child'); L.ball.position.set(11.6, F1 + 0.16, -13.6); L.ball.userData.on = true;

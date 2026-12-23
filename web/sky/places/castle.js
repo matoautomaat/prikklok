@@ -66,7 +66,7 @@ export function makeCourse({ level = 2 } = {}) {
   const way = C.way = [], go = (s, o = {}) => { way.push({ s, ...o }); return s; };
   // 1  the stones: single jumps, then the first that asks for two
   const stones = [[0, 34, 1.2, 2], [9, 34, 2.6, 1.7], [19.5, 34.5, 4.1, 1.5], [31.5, 35, 5.3, 1.4], [43.5, 35, 6, 1.4], [54, 34.5, 8.7, 1.6]];
-  stones.forEach(([a, r, y, R], i) => { const [x, z] = at(a, r), s = put('sk_rock', x, y, z, { r: R, h: 2.6 * R / 1.6 }); if (i === 3) s.move = (t, o) => { o.y += 0.7 * Math.sin(t * 0.9); }; go(s); if (i === 1 || i === 4) find('d', x, y, z); });
+  stones.forEach(([a, r, y, R], i) => { const [x, z] = at(a, r), s = put('sk_rock', x, y, z, { r: R, h: 2.6 * R / 1.6 }); if (i === 3) s.move = (t, o) => { o.y += 0.7 * Math.sin(t * 0.9); }; if (i === 4) s.move = (t, o) => { const k = 1.3 * Math.sin(t * 0.7); o.x += k * Math.cos(a * PI / 180); o.z -= k * Math.sin(a * PI / 180); }; go(s); if (i === 1 || i === 2) find('d', x, y, z); });
   const isle = (a, r, y, R = 3.6) => { const [x, z] = at(a, r), s = put('sk_isle', x, y, z, { r: R, h: 4.5 }); return s; };
   const r1 = go(isle(68, 34, 9.8), { rest: 'mills' }); rest('mills', r1.x, r1.y, r1.z, 2.6);
 
@@ -183,7 +183,7 @@ export function makeCourse({ level = 2 } = {}) {
   { decor('sk_rock', 11.6, top(11.6, -13.4) + 0.5, -13.4, 2, 0.62); body(11.6, top(11.6, -13.4) + 0.5, -13.4, 1.1, 0.8); cat(11.6, top(11.6, -13.4) + 0.5, -13.4, 0.8); } // behind the waterfall
   { const m = rests[3], a = small(m.x - 7, m.y + 1.4, m.z - 4.8, 1.4), b = small(m.x - 15.6, m.y + 2.6, m.z - 8.4, 1.6); C.side.push({ name: 'the far chest', from: [m.x, m.y, m.z], way: [{ s: a }, { s: b }] }); chest(b.x, b.y, b.z, 1.2); }
   { const b = small(-9.6, 50.6, 14.6, 1.7); C.side.push({ name: 'out of the wind', from: [-17.6, 48.4, -6.1], way: [{ s: L2, lift: true }, { s: b }] }); chest(b.x, b.y, b.z + 0.2, 0); }
-  for (const q of [-1, 1]) decor('cv_bench', q * 5.4, top(q * 5.4, 9.2), 9.2, PI - q * 0.12, 1); decor('cv_bench', -12.6, top(-12.6, 39.6), 39.6, 1.9, 1); decor('cv_bench', 5.6, top(5.6, 31.4), 31.4, -PI / 2, 1);
+  for (const q of [-1, 1]) decor('cv_bench', q * 5.4, top(q * 5.4, 9.2), 9.2, PI - q * 0.12, 1); decor('cv_bench', -17, top(-17, 39.4), 39.4, PI / 2, 1); decor('cv_bench', 5.6, top(5.6, 31.4), 31.4, -PI / 2, 1); block(4.45, 8.95, 6.35, 9.45, top(5.4, 9.2) + 0.42, 0.4); block(-6.35, 8.95, -4.45, 9.45, top(-5.4, 9.2) + 0.42, 0.4); block(-17.25, 38.45, -16.75, 40.35, top(-17, 39.4) + 0.42, 0.4); block(5.35, 30.45, 5.85, 32.35, top(5.6, 31.4) + 0.42, 0.4);
 
   for (const [i, dx, dz, yaw] of [[1, 1.4, -2, 0.6], [2, -1.6, -1.8, 0.2], [3, 1.6, -1.8, -0.4], [4, 1.9, 1.2, 0.8], [5, 2.6, -1.6, -0.5]]) decor('sk_bell', rests[i].x + dx, rests[i].y, rests[i].z + dz, yaw, 1);
   C.plan = { RC, F0, F1, F2, F3, C0, C1, E, V, T, PT, M, H, X, Z0, Z1, rests, bridge: [0, F0, 2.6], knight: { x: -3.2, y: 0, z: 23.4, yaw: 0.5 }, gate: { x: 0, z: 21 }, braid: { x: 0, y: F3 + 0.9, z: PT.z + 4.75, foot: F2 }, windows: null,
@@ -192,10 +192,10 @@ export function makeCourse({ level = 2 } = {}) {
   K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0;
 
   // ---------------------------------------------------------- the net: 8 m under where you last stood firmly, so nobody falls further back than that
-  let net = -30, px = 0; C.net = () => net; C.wet = x => { px = x; return true; }; C.level = () => net + 3.8; void px;
+  let who = null; const net = () => { const p = who, l = p?.last; return !p || C.free || !l || l.y < 1.5 && l.y > -2 && Math.hypot(p.x, p.z) < 80 && p.y > -3 ? -26 : l.y - 8; }; C.net = net; C.wet = () => true; C.level = () => net() + 3.8; // worked out when it is asked: after a hop to another place the old net is gone at once
   C.hints = [{ show: 'wall', x: -36.1, y: 36.8, z: -31.5, r: 4, times: 3 }, { show: 'rope', x: -5, y: 27, z: -61, r: 2, times: 2 }];
   C.free = false; // jumped off on purpose: then the lawn catches you
-  C.tend = p => { const l = p.last; if (p.ground && !p.ground.move) C.free = false; net = C.free || !l || l.y < 1.5 && l.y > -2 && Math.hypot(p.x, p.z) < 80 && p.y > -3 && !(l.y > 1.5) ? -26 : l.y - 8; };
+  C.tend = p => { who = p; if (p.ground && !p.ground.move) C.free = false; };
   return C;
 }
 
@@ -207,6 +207,7 @@ const TEXTS = {
   'cs.k2': ['Dat is de prinses. Ze roept al dagen.', '那是公主，喊了好几天了。'], 'cs.k3': ['Mijn harnas is te zwaar om te springen. Ga jij?', '我的盔甲太重，跳不动。你能去吗？'],
   'cs.k4': ['Bij elke bel mag je uitrusten.', '每个铃铛都可以休息。'], 'cs.go': ['Klim naar het kasteel', '爬到城堡去'],
   'cs.r1': ['De molens', '风车'], 'cs.r2': ['De kettingen', '铁链'], 'cs.r3': ['De grote toren', '大塔楼'], 'cs.r4': ['De daken', '屋顶'], 'cs.r5': ['Het kasteel!', '城堡到了！'],
+  'cs.v1': ['De prinses roept al de hele week.', '公主已经喊了一个星期了。'], 'cs.v2': ['Op dat rode kussen spring je heel hoog!', '踩上那个红垫子，能跳得好高！'], 'cs.v3': ['Tikkie! Jij bent hem!', '抓到啦！轮到你了！'], 'cs.v4': ['Hier kijk ik graag naar de waterval.', '我喜欢在这里看瀑布。'], 'cs.v5': ['Vers brood! Voor als je gaat klimmen.', '新鲜面包！爬之前吃一点吧。'],
   'cs.boo': ['Boe!', '哇！'], 'cs.lost': ['Goed gevecht. Nog een keer?', '打得不错，再来一次？'], 'cs.g1b': ['Knap! De trap is open.', '厉害！楼梯开了。'], 'cs.g2b': ['Ga maar. Pas op voor de draak.', '去吧，小心那条龙。'],
   'cs.d1': ['Grrr. Wie maakt mij wakker?', '呼……谁把我吵醒了？'], 'cs.d2': ['Goed dan. Jij bent aardig.', '好吧，你人不错。'],
   'cs.p1': ['Je bent er! Hier, pak mijn haar!', '你来啦！抓住我的头发！'], 'cs.climb': ['Klim omhoog', '往上爬'],

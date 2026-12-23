@@ -102,3 +102,6 @@ test('inside: from the gate to every room, over the stairs, to the dragon', () =
   const g = indoors({ x: 0, y: F0, z: 2 }, [{ name: 'hall', x: 0, y: F0, z: -29 }, { name: 'kitchen', x: -11, y: F0, z: -39 }, { name: 'armoury', x: 11, y: F0, z: -39 }, { name: 'library', x: 0, y: F1, z: -22 }, { name: 'throne', x: 0, y: F1, z: -42 }, { name: 'terrace', x: 0, y: F2, z: -30 }]);
   if (SHOW) console.log(g.map(q => `${q.name} ${q.d.toFixed(1)}`).join('  ')); for (const q of g) assert.ok(q.d < 1.2, q.name + ' ' + q.d);
 });
+test('the quick way down: from the top to the gate in one hop, and you stay there', () => {
+  place(0, F2, -28); for (let i = 0; i < 60; i++) step(); assert.ok(p.last?.y > 60); Object.assign(p, { x: 0, y: 0, z: 27, vx: 0, vy: 0, vz: 0, ground: null, last: null }); I.x = I.z = 0; for (let i = 0; i < 120; i++) { step(); assert.equal(p.dead > 0, false); } assert.ok(Math.abs(p.y) < 1 && Math.abs(p.z - 27) < 1);
+});

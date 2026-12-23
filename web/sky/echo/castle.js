@@ -41,9 +41,27 @@ export function createCastle(X) {
   // somebody who cannot be drawn (yet) is a still nobody, so the story goes on
   const nobody = () => { const P = { x: 0, y: 0, z: 0, yaw: 0, set(x, y, z, yaw) { Object.assign(P, { x, y, z }); if (yaw !== undefined) P.yaw = yaw; return P; }, at: () => ({ x: P.x, y: P.y + 2.6, z: P.z }) }; for (const k of ['look', 'fade', 'glow', 'mood', 'talk', 'show', 'remove']) P[k] = () => P; P.play = (m, o) => { if (o?.then) naps.push([1.5, o.then]); return P; }; return P; };
   const who = (kind, o) => { try { return F.make(kind, o); } catch (e) { console.warn('sky: castle without ' + kind, e.message); return nobody(); } };
+  // ------------------------------------------------------------ the village: children who play tag round the well, somebody with errands, people who sit and look
+  const lawn = (x, z) => C.solids[0].top(x, z), folk = []; // each: { a, tick(dt, now), key? = what he says when you come by }
+  function village() {
+    const add = (variant, x, z, yaw, move, o = {}) => { const a = F.make('visitor', { variant }); a.set(x, lawn(x, z), z, yaw); if (move) a.play(move); folk.push({ a, ...o }); return a; };
+    // tag: they run round the well, the last one tries to catch the first, and then it is the other way round
+    const kids = [2, 6, 10].map((v, i) => ({ a: F.make('visitor', { variant: v }), s: i * 2.6, v: 0 })), R0 = s => { const a = s / 5.2, r = 4.6 + 1.1 * sin(a * 2.3 + 1); return [-9.5 + r * cos(a), 38.2 + r * 0.86 * sin(a)]; }; let it = 0, rest = 0, dir = 1;
+    const tag = dt => { if ((rest -= dt) > 0) { for (const k of kids) { const [x, z] = R0(k.s); k.a.set(x, lawn(x, z), z); } return; } const c = kids[it], prey = kids[(it + (dir > 0 ? 1 : 2)) % 3]; for (const k of kids) { const want = k === c ? 3.7 : 3.1 + 0.5 * sin(real * 0.7 + k.s); k.v = calm(k.v, want, dt, 3); k.s += k.v * dt * dir; const [x, z] = R0(k.s), [x2, z2] = R0(k.s + 0.1 * dir); k.a.set(x, lawn(x, z), z, atan2(x2 - x, z2 - z)); } const gap = (((prey.s - c.s) * dir) % 32.7 + 32.7) % 32.7; if (gap < 0.9 && c.v > 3) { rest = 2.4; for (const k of kids) { k.v = 0; k.a.play(k === c ? 'cheer' : 'laugh', { once: true }); } it = kids.indexOf(prey); dir = -dir; } };
+    kids.forEach((k, i) => { const [x, z] = R0(k.s); k.a.set(x, lawn(x, z), z, 0); folk.push({ a: k.a, tick: i ? null : tag, key: i ? null : 'cs.v3' }); });
+    // errands: from the house to the stall, to the gate and home again
+    const W_ = [[20, 36.4], [14, 39.6], [10.6, 38.6], [2, 36.6], [1.5, 27], [1.4, 23.6], [1.4, 33], [5, 38.4], [12, 40.4]], stop = { 2: ['talk', 4], 5: ['wave', 3], 0: ['idle', 5] }, r = add(1, ...W_[0], 0, null, { key: 'cs.v1' }); let n = 1, wait = 2, x = W_[0][0], z = W_[0][1], v = 0;
+    folk.at(-1).tick = dt => { if ((wait -= dt) > 0) { v = 0; r.set(x, lawn(x, z), z); return; } const [tx, tz] = W_[n], dx = tx - x, dz = tz - z, d = hypot(dx, dz); v = calm(v, 2.6, dt, 3); if (d < 0.25) { if (stop[n]) { r.play(stop[n][0], stop[n][0] === 'idle' ? {} : { once: true }); wait = stop[n][1]; } n = (n + 1) % W_.length; return; } if (hypot(p.x - x, p.z - z) < 1.1 && abs(p.y - lawn(x, z)) < 2) { v = 0; r.set(x, lawn(x, z), z); return; } const k = min(d, v * dt); x += dx / d * k; z += dz / d * k; r.set(x, lawn(x, z), z, r.yaw + wrap(atan2(dx, dz) - r.yaw) * min(1, dt * 7)); };
+    // who sits: two at the lake, one alone, one who watches the children
+    const sit = (variant, bx, bz, yaw, dx, o) => add(variant, bx + dx * cos(yaw), bz - dx * sin(yaw), yaw, 'sit', o); sit(3, 5.4, 9.2, PI - 0.12, -0.42, { key: 'cs.v4' }); sit(4, 5.4, 9.2, PI - 0.12, 0.42); sit(5, -5.4, 9.2, PI + 0.12, 0.1); sit(7, -17, 39.4, PI / 2, 0.3, { key: 'cs.v2' });
+    add(8, 9.6, 35.3, -0.5, 'serve', { key: 'cs.v5' }); add(0, -2.8, 49, 0.9, 'talk'); add(9, -1.7, 49.8, 0.9 - PI, 'idle');
+    return folk.map(o => o.a);
+  }
+  const met = new Set(); let on_ = true;
+  function live(dt, at) { const on = at.y < 16; if (on !== on_) { on_ = on; for (const o of folk) o.a.show(on); } if (!on) return; for (const o of folk) { o.tick?.(dt); if (o.key && !film && !met.has(o.key) && hypot(o.a.x - at.x, o.a.z - at.z) < 3.2 && abs(o.a.y - at.y) < 2) { met.add(o.key); say(o.a, o.key, 3.4); } } }
   async function people() {
     F = await createFolk({ w, look: w.look, kinds: ['princess', 'knight', 'armour', 'visitor'] }); if (gone.v) return F.dispose(); const K = Q.knight; A.knight = F.make('knight', { variant: 0 }); A.knight.set(K.x, K.y, K.z, K.yaw); A.princess = F.make('princess'); A.dragon = who('dragon');
-    A.villagers = [[-9, 43, 1.2], [10.5, 39, -2], [-2.6, 49, 0.4]].map(([x, z, yaw], i) => { const a = F.make('visitor', { variant: i }); a.set(x, C.solids[0].top(x, z), z, yaw); return a; });
+    A.villagers = village();
     C.guards.forEach((g, i) => { if (g.id === 'cs_dragon') return; const a = F.make('knight', { variant: i + 1 }); a.set(g.x, g.y, g.z, g.yaw); guards.push({ g, a, key: i ? 'g2' : 'g1' }); });
     for (const [x, y, z, yaw] of Q.armour) { const a = F.make('armour'); a.set(x, y, z, yaw); a.play('stand'); armour.push({ a, x, y, z, yaw, hx: x, hz: z, home: yaw, state: 'stand', t: 0 }); }
     A.braid = F.braid({ x: Q.braid.x, y: Q.braid.y, z: Q.braid.z - 0.35, length: Q.braid.y - F2 - 0.5, out: [0, 0, 1] }); homes();
@@ -129,7 +147,7 @@ export function createCastle(X) {
   function update(dt, now) {
     real = now; C.tend(p); for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
     const at = X.me; open_(at); room = calm(room, indoors(), dt, 5); if (room < 0.002) room = 0; cam.indoors = room; w.hush = room > 0.5 ? 1 : 0;
-    if (F) { suits(dt, at); F.update(dt); for (const a of [A.knight, A.princess, A.dragon, ...A.villagers, ...guards.map(o => o.a)]) if (hypot(a.at().x - at.x, a.at().y - at.y, a.at().z - at.z) < 7) a.look(at.x, at.y + 1.2, at.z); else a.look(null); }
+    if (F) { suits(dt, at); live(dt, at); F.update(dt); for (const a of [A.knight, A.princess, A.dragon, ...(A.villagers || []), ...guards.map(o => o.a)]) if (hypot(a.at().x - at.x, a.at().y - at.y, a.at().z - at.z) < 7) a.look(at.x, at.y + 1.2, at.z); else a.look(null); }
     for (const k in doors) { const d = doors[k]; if (d.up !== undefined && d.k < 1) d.k = min(1, d.k + dt / 1.6); if (d.g) { d.g.position.y = d.y + 3.05 * ease(d.k || 0); d.g.visible = d.k < 1 && abs(at.y - d.y) < 6 && hypot(at.x - d.g.position.x, at.z - d.g.position.z) < 34; } }
     if (p.cp !== cp) { cp = p.cp; if (cp > 0 && !told('r' + cp)) { tell('r' + cp); const r = Q.rests[cp]; play('ding', { pitch: 0.8, at: [r.x, r.y, r.z] }); w.fx.burst?.('petals', r.x, r.y + 1.4, r.z); ui.say(t('cs.r' + cp), { icon: 'bell', ms: 3000 }); } }
     if (F && told('task') && !told('dragon') && !film && !busy && (call -= dt) < 0) { call = 24 + Math.random() * 14; if (at.y < F0 - 2 || at.y > F2 - 1) { A.princess.play('call', { once: true }); say(A.princess, 'cs.help', 2.6, { far: true }); play('horn_far', { pitch: 1.6, vol: 0.5 }); } }
