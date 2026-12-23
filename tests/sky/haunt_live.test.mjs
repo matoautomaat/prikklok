@@ -53,3 +53,28 @@ test('the followers are fair: who walks away gets away, who only looks away is c
   assert.equal((await run(0))[0], true, 'standing still, back turned'); assert.equal((await run(3))[0], false, 'a calm walk is enough'); 
   const W = await world(false), d = W.L.house.doors.secret; W.go(8, P.LEVEL.ground, -12.4, 1.5); W.tick(200); d.stay = true; assert.equal(W.L.fright('door'), true); W.L.dispose();
 });
+
+test('dinner camera moves continuously on sitting, standing, and changing your mind', async () => {
+  const W = await world(true), { camera, L } = W;
+  L.lit = P.CANDLES.map(c => c.id);
+  W.go(-5.9, P.LEVEL.ground, -12.7, -Math.PI / 2);
+  W.tick(50);
+  function move(id, frames) {
+    assert.equal(L.near?.id, id);
+    L.near.use();
+    for (let i = 0; i < frames; i++) {
+      const eye = camera.position.clone(), turn = camera.quaternion.clone();
+      W.tick();
+      assert.ok(eye.distanceTo(camera.position) < 0.8, id + ' travel per frame');
+      assert.ok(turn.angleTo(camera.quaternion) < 0.25, id + ' angle per frame');
+      assert.ok(camera.position.y < P.ROOMS.dining.y1, 'under the ceiling');
+    }
+  }
+  move('sit', 30);
+  assert.ok(Math.abs(camera.position.x + 12.9) < 0.01);
+  move('up', 30);
+  move('sit', 12);
+  move('up', 30);
+  assert.ok(!L.busy);
+  L.dispose();
+});

@@ -57,6 +57,9 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   let place, C; try {
     await new Promise(r => win.requestAnimationFrame(() => r()));
     if (brokeOff()) lostCard(); const world = createWorld(canvas, { tier, preloadIsles: key !== 'park', strict: !life.why, lean: Math.max(life.lean, leanOf()), onProgress: k => loading(0.08 + k * 0.7) }); place = key === 'isles' ? await import('./places/isles.js') : await openPlace(placeOf(key)); C = open(place.makeCourse({ level: 2 })); t.add(C.texts);
+    // Start the destination model alongside the garden. w.load joins this
+    // same cached promise and still handles failure and fallback.
+    if (place.PACK && place.PACK !== 'isles') import('./look.js').then(m => m.loadPack(place.PACK)).catch(() => {});
     store = createStore({ call, id, C: key === 'isles' || C.homes?.length ? C : null, name: me.name || '' }); [w] = await Promise.all([world, store.open()]); if (closed) { w.dispose(); return gone; }
     await w.load(place); if (closed) return gone; w.build(C); loading(0.9);
   } catch (e) { return broken(e); }

@@ -18,6 +18,7 @@ One owner per part. Need a change in somebody else's part? A few lines are fine;
 |---|---|
 | Six worlds, boat between them, 43 kinds of creatures, turn fights, temples, giants, book, wear, race, playing together | **live** |
 | Disney Park | **live** (6c3354d up to a4a6819). Its rides keep progress on the phone only; no seats shared between players |
+| Codex, island playability | Fair cameras and track clearance, Peak waypoints and lifts, Castle jump guide, mansion dinner, Home camp and garden controls. Overlapping model downloads and less shoreline work on startup. Checked all eight rides, six stalls and all six worlds in Chromium with local-only saves. Real phones and multiplayer still need testing. Combat untouched. |
 | Real-time combat | **playable on the test page only** (`astra/realtime-combat`, e5d60e6): wild ones, giants and two own bosses, touch buttons, equipment page, catching song. **Not for staff yet**, see 5 |
 | Castle of Echoes, real-time | **not started in this repository**. Grok's card version (turn by turn) exists in Grok's own preview; a build of it into the game (`web/sky/echo/cards/`) is almost done on `feature/cards`, not released |
 | In progress at Claude | 54 new kinds (`feature/beasts`); faster loading, fewer stones, small map, better background people, bigger ship with captain, chat with colleagues (`feature/polish`); 15 mini-games at the fair (`feature/games`) |

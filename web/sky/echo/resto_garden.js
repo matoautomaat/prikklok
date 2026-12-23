@@ -108,7 +108,7 @@ function school(mat, geo) {
 
 // ------------------------------------------------------------ all of it
 export function createRestoGarden({ w, look, at }) {
-  const group = new THREE.Group(), own = [], O = {}, U = { gLamp: { value: 0.5 } }, me = look.U.me.value, half = PLAY.swing.half, turn = [0, 0], M = new THREE.Matrix4(), T = PLAY.trampoline; let gone = false, map = null, koi = null, rest = null, depth = 0, indoors = 0, swung = true;
+  const group = new THREE.Group(), own = [], O = {}, U = { gLamp: { value: 0.5 } }, me = look.U.me.value, half = PLAY.swing.half, turn = [0, 0], M = new THREE.Matrix4(), tilt = new THREE.Matrix4(), T = PLAY.trampoline; let gone = false, map = null, koi = null, rest = null, depth = 0, indoors = 0, swung = true;
   group.name = 'resto:garden'; group.position.set(at.x, at.y, at.z); group.rotation.y = at.yaw; const add = (name, o, shade = 0) => { o.castShadow = shade > 0; o.receiveShadow = shade > -1; o.matrixAutoUpdate = false; o.updateMatrix(); group.add(O[name] = o); return o; };
   const cos = Math.cos(at.yaw), sin = Math.sin(at.yaw), site = { x: 0, y: 0, z: 0 }, [sx, sz, syaw] = PLAY.swing.at;
   const ready = shapes(look).then(q => {
@@ -119,7 +119,13 @@ export function createRestoGarden({ w, look, at }) {
     for (const n of ['east', 'west', 'far']) add(n, new THREE.Mesh(g[n], main), n === 'east' ? 1 : 0);
     { const e = g.east, { solid, all } = e.userData; O.east.onBeforeShadow = () => e.setDrawRange(solid, all - solid); O.east.onAfterShadow = () => e.setDrawRange(0, solid); } // the boxes throw the shadow of everything here
     add('leaves', new THREE.Mesh(g.leaves, leaves), 0);
-    const mat = add('mat', new THREE.Mesh(g.mat, main), 0); mat.position.set(T.at[0], T.y, T.at[1]); mat.updateMatrix(); rest = Float32Array.from(g.mat.attributes.position.array);
+    const mat = add('mat', new THREE.Mesh(g.mat, main), 0); mat.position.set(T.at[0], T.y, T.at[1]); mat.updateMatrix();
+    // Only the depth changes as you bounce. Keep the mat's radial weights with its resting heights.
+    const pos = g.mat.attributes.position; pos.setUsage(THREE.DynamicDrawUsage); rest = new Float32Array(pos.count * 2);
+    for (let i = 0; i < pos.count; i++) {
+      const r = Math.min(1, Math.hypot(pos.getX(i), pos.getZ(i)) / T.r);
+      rest[i * 2] = pos.getY(i); rest[i * 2 + 1] = (1 - r * r) * (1 - 0.35 * r);
+    }
     const seat = add('seat', new THREE.InstancedMesh(g.seat, main, 2), 1); seat.frustumCulled = false; koi = school(swim, g.koi); add('koi', koi.mesh, 0); const pool = add('water', water(look, U), -1); own.push(pool.material); own.push(...Object.values(g), pool.geometry, koi.mesh.geometry); for (const n in O) O[n].name = 'garden:' + n; api.koi.fish = koi.fish; swung = true; see();
   });
   // what is drawn: near everything, further away the simple shape; from indoors only what lies before the windows
@@ -128,12 +134,12 @@ export function createRestoGarden({ w, look, at }) {
     O.far.visible = !near; // from the car park house and bar stand before the lawn
     O.east.visible = O.leaves.visible = near; O.west.visible = lawn; O.mat.visible = O.seat.visible = lawn && toys; O.koi.visible = O.water.visible = near && pond;
   }
-  function hang() { if (!O.seat) return; swung = false; for (let i = 0; i < 2; i++) { const [x, z] = place(sx, sz, syaw, i ? half : -half, 0); M.makeRotationY(syaw).multiply(new THREE.Matrix4().makeRotationX(-turn[i])).setPosition(x, PLAY.swing.top - 0.05, z); O.seat.setMatrixAt(i, M); } O.seat.instanceMatrix.needsUpdate = true; }
+  function hang() { if (!O.seat) return; swung = false; for (let i = 0; i < 2; i++) { const [x, z] = place(sx, sz, syaw, i ? half : -half, 0); M.makeRotationY(syaw).multiply(tilt.makeRotationX(-turn[i])).setPosition(x, PLAY.swing.top - 0.05, z); O.seat.setMatrixAt(i, M); } O.seat.instanceMatrix.needsUpdate = true; }
   const fish = { fish: [], feed: (...a) => koi?.feed(...a), shy: (...a) => koi?.shy(...a) };
   const api = {
     group, ready, solids: SOLIDS, seats: SEATS, lights: LIGHTS, fades: FADES,
     swings: [0, 1].map(i => { const [x, z] = place(sx, sz, syaw, i ? half : -half, 0); return { at: { x, y: 0.48, z }, top: PLAY.swing.top - 0.05, yaw: syaw, get angle() { return turn[i]; }, set(a) { if (a !== turn[i]) { turn[i] = a; swung = true; } } }; }),
-    mat(m = 0) { if (!rest || Math.abs(m - depth) < 1e-4) return; depth = m; const p = O.mat.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.min(1, Math.hypot(rest[i * 3], rest[i * 3 + 2]) / T.r); p.array[i * 3 + 1] = rest[i * 3 + 1] - m * (1 - r * r) * (1 - 0.35 * r); } p.needsUpdate = true; },
+    mat(m = 0) { if (!rest || Math.abs(m - depth) < 1e-4) return; depth = m; const p = O.mat.geometry.attributes.position; for (let i = 0; i < p.count; i++) p.array[i * 3 + 1] = rest[i * 2] - m * rest[i * 2 + 1]; p.needsUpdate = true; },
     koi: fish, fish,
     inside(k) { indoors = +k || 0; },
     update(dt, cam, night = 0) {
