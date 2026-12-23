@@ -135,7 +135,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
   }
   // while you sing or fight: a step back when it is too close to what happens, and then it sits and looks
   function watch(o) {
-    const q = nav.song, b = o.b, x = q ? q.x : me.x, z = q ? q.z : me.z; if (q && Math.hypot(b.x - x, b.z - z) < 2.6) for (let i = 0; i < 10; i++) { const P = nav.find(me.x, me.y, me.z, b.r, 1, 2.6, R, b, 3); if (P && Math.hypot(P.x - x, P.z - z) > 2.7) { plan(o, 'go', P.x, b.walk * 1.8, P.z); break; } }
+    const q = nav.song, b = o.b, x = q ? q.x : me.x, z = q ? q.z : me.z; good = q?.good || ((px, pz) => Math.hypot(px - x, pz - z) > 2.65); /* a fight says itself where it is out of the way: beside you, out of the picture */ if (q && !good(b.x, b.z)) for (let i = 0; i < 10; i++) { const P = nav.find(me.x, me.y, me.z, b.r, 1, 2.6, R, b, 3); if (P && good(P.x, P.z)) { plan(o, 'go', P.x, b.walk * 1.8, P.z); break; } }
     if (o.pose && !o.q.length) return; plan(o, 'turn', x, 0, z, 0.7); plan(o, 'do', 'sit', 2);
   }
   // two of them meet and say hello

@@ -23,3 +23,6 @@ see at the bottom
 9. `if (parts.arena?.waits || parts.duel?.waits) sign();`
 10. `now_()`, last line: at the camp `store.do('rest')` + `say.rested` when somebody is worn.
 Texts: `duel.*`, `do.fight`, `say.tired`, `say.rested` in texts.js; sky.css: block "the turn-based fight".
+- 04:13 Repaired after the evening films: lens under a hill (hill() in duel.js: place chosen without land in the way, and the eye never lower than the grass); bars showed the state after the first blow already (`shown`: who comes in looks as you last saw it); other companions sat in front of the lens (pack.js `watch` asks `nav.song.good`, set by the fight); whole hero in the picture; line of the trainer goes when you choose; long names in the party tray.
+- Measured on the lake (medium, 390x844): 94 calls walking, 97 choosing, at most 112 in a fight.
+- Second browser: `CDP=9392 node live2.cjs "hour=0.79" &` = evening, also hands out `__fight` (the button's own function) for trainers; films with `CDP=9392 bash many.sh s6.js`.

@@ -68,9 +68,9 @@ export function createDuel(o) {
   // how high the land lies in the way of the lens there (a terrace, the edge of a hill), -Infinity when the air is free
   const hill = (x, y, z) => { let t = -Infinity; for (const s of C?.near?.(x, z) || []) if (s.kind === 'land' && !s.gone && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > y - 0.45 && h - s.h < y + 0.4) t = Math.max(t, h); } return t; };
   // S: the middle, u from yours to the other, v to the back. The eye stands behind yours, a little to the right
-  function findSite(q, from, gap, big) {
-    let best = null; const sun = look?.U?.sunDir?.value, way = Math.atan2(q.x - from.x, q.z - from.z), o2 = {};
-    for (let i = 0; i < 20; i++) for (const go of [0, 1.4, 2.8, 4.6]) {
+  function findSite(q, from, gap, big, far = [0, 1.4, 2.8, 4.6]) {
+    let best = null; const sun = look?.U?.sunDir?.value, way = Math.atan2(q.x - from.x, q.z - from.z);
+    for (let i = 0; i < 20; i++) for (const go of far) {
       const a = way + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 20, ux = Math.sin(a), uz = Math.cos(a), k = q.mid ? go : gap / 2 + go, S = { x: q.x - ux * k, z: q.z - uz * k, y: q.y, ux, uz, vx: -uz, vz: ux, k: 1, stone: null, gap, a };
       let cost = Math.abs(wrap(a - way)) * 0.9 + go * 0.35; S.y = ground(S.x, S.z, q.y); const eye = a + SKEW, ex = S.x - Math.sin(eye) * 7.5, ez = S.z - Math.cos(eye) * 7.5;
       if (C?.near) {
@@ -78,12 +78,14 @@ export function createDuel(o) {
         cost += (1 - clear(C, S.x, S.y + 1, S.z, ex, S.y + 2.4, ez)) * 10; if (C.deep?.(S.x, S.z, S.y) > 0) cost += 9; for (const f of [0.4, 0.6, 0.8, 1]) if (hill(mix(S.x, ex, f), S.y + 1 + f * 1.4, mix(S.z, ez, f)) > -1e8) cost += 5;
         for (const [x, z, b] of bulky) { const dx = x - S.x, dz = z - S.z; if (dx * dx + dz * dz > 120) continue; if (Math.hypot(dx, dz) < b + 2.6 + big) cost += 4; const u = clamp((dx * (ex - S.x) + dz * (ez - S.z)) / 56, 0, 1); if (Math.hypot(dx - (ex - S.x) * u, dz - (ez - S.z) * u) < b + 0.8) cost += 5; }
       }
-      if (sun) cost += Math.max(0, ux * sun.x + uz * sun.z) * 0.5; if (!best || cost < best.cost) best = Object.assign(o2, S, { cost }) && { ...S, cost };
+      if (sun) cost += Math.max(0, ux * sun.x + uz * sun.z) * 0.5; if (!best || cost < best.cost) best = { ...S, cost };
     }
-    return best;
+    if (best.cost > 6 && far[0] === 0) { const b = findSite(q, from, gap, big, [6.5, 8.5]); if (b.cost < best.cost) return b; } return best; // no good place here: a few steps further then
   }
 
   // ------------------------------------------------------------ who takes part
+  // The rules have worked out a whole turn before anybody has seen it: who comes in looks as you last saw it
+  const shown = new Map(), asShown = a => { const q = shown.get(a.side + ':' + a.f.i); if (q) { a.left = a.seen = q.left; a.status = q.status; a.u.shield = 0; } return a; };
   function actor(f, c, side) { // f: the fighter of the rules, c: the creature of the save
     const s = BY_ID[f.species], own = side ? null : pack()?.at?.(f.id), B = own || made(f), k = f.elder && !own ? ELDER.size : 1, fam = FAM[f.family];
     return { f, c, s, B, own: !own, side, i: f.i, r: (B.r || 0.4) * k, h: (B.h || 0.7) * k, big: k, fam, color: FAMILIES[f.family].color, u: { shield: f.shield || 0, max: f.max }, x: 0, y: 0, z: 0, hx: 0, hy: 0, hz: 0, yaw: 0, want: 0, up: 0, kx: 0, kz: 0, kvx: 0, kvz: 0, tip: 0, spin: 0, mv: null, left: f.left ?? f.hp / f.max, seen: f.left ?? 1, out: false, status: f.status?.id || null, tick: 0, born: T };
@@ -278,10 +280,10 @@ export function createDuel(o) {
   async function swap(e) {
     const a = by(e.s, e.out), c = F.sides[e.s][e.i]; if (a) { const q = bench(e.s, e.out % 3); if (a.out) act(a, 'wake'); move(a, q[0], q[1], 0.75, { run: true, then: () => { if (a.own) tween(0.35, k => call(a, 'fade', 1 - k), () => gone(a)); else gone(a); } }); }
     hud?.word(null); await Promise.race([Promise.resolve(beasts.ready?.(c.species) ? null : beasts.load?.(c.species)).catch(() => {}), new Promise(r => setTimeout(r, 5000))]); if (!on) return;
-    const b = actor(c, null, e.s), q = bench(e.s, 0); list.push(b); place(b, e.s); hud?.life(b); if (b.own) { b.x = q[0]; b.z = q[1]; b.y = ground(b.x, b.z, site.y); call(b, 'fade', 0); size(b, 1); tween(0.3, k => call(b, 'fade', k)); P.spray(D.rise, b.x, b.y + 0.1, b.z, 10, 0, 0, { color: b.fam.c2 }); P.dot(D.pool, b.x, b.y + 0.06, b.z, 0, 0, 0, 1 + b.r, 0, b.fam.c); } else { const z = b.B.root.position; b.x = z.x; b.y = z.y; b.z = z.z; }
+    const b = asShown(actor(c, null, e.s)), q = bench(e.s, 0); list.push(b); place(b, e.s); hud?.life(b); if (b.own) { b.x = q[0]; b.z = q[1]; b.y = ground(b.x, b.z, site.y); call(b, 'fade', 0); size(b, 1); tween(0.3, k => call(b, 'fade', k)); P.spray(D.rise, b.x, b.y + 0.1, b.z, 10, 0, 0, { color: b.fam.c2 }); P.dot(D.pool, b.x, b.y + 0.06, b.z, 0, 0, 0, 1 + b.r, 0, b.fam.c); } else { const z = b.B.root.position; b.x = z.x; b.y = z.y; b.z = z.z; }
     b.yaw = b.want = Math.atan2(b.hx - b.x, b.hz - b.z); if (!e.s) cheer('cheer', 0.8); say('go', { vol: 0.3 }); shot(b, 0.4, 0.86); move(b, b.hx, b.hz, 0.7, { run: true, ease: 'out', then: () => { ahead(b); act(b, 'call'); dust(b, 5); say('call', { vol: 0.45, pan: pan(b), species: c.species, stage: c.stage }); call(b, 'mood', 'keen'); } }); await wait(1.3); shot(null);
   }
-  function gone(a) { list = list.filter(q => q !== a); hud?.dropLife(a); if (a.own) { scene.remove(a.B.root); if (a.B.ghost) a.B.dispose(); else try { beasts.free?.(a.B); } catch { /* gone already */ } } else { call(a, 'mood', 'calm'); call(a, 'walk', 0); } }
+  function gone(a) { shown.set(a.side + ':' + a.f.i, { left: a.left, status: a.status }); list = list.filter(q => q !== a); hud?.dropLife(a); if (a.own) { scene.remove(a.B.root); if (a.B.ghost) a.B.dispose(); else try { beasts.free?.(a.B); } catch { /* gone already */ } } else { call(a, 'mood', 'calm'); call(a, 'walk', 0); } }
 
   // ------------------------------------------------------------ the lantern: a bow through the air, it opens, the animal goes in as light, and then it sways
   function lampOf(kind) { // two halves of paper with ribs and a rim, a tassel, 0.5 m
@@ -354,11 +356,11 @@ export function createDuel(o) {
     F = createField({ seed, mine, theirs, kind, skill, catching }); const f = [0, 1].map(s => F.sides[s][F.front[s]]);
     await Promise.race([Promise.all(f.map(q => Promise.resolve(beasts.ready?.(q.species) ? null : beasts.load?.(q.species)).catch(() => {}))), new Promise(r => setTimeout(r, 7000))]); if (!on || my !== run) return end;
     (async () => {
-      const A = actor(f[0], null, 0), h = me || { x: 0, y: 0, z: 0 }; let B; if (foe?.B) { B = actor.call(null, f[1], null, 1); if (B.own) { scene.remove(B.B.root); beasts.free?.(B.B); } B.B = foe.B; B.own = false; B.r = (foe.B.r || 0.4) * B.big; B.h = (foe.B.h || 0.7) * B.big; } else B = actor(f[1], null, 1); list = [A, B]; for (const a of list) { const q = (a.side ? theirs : mine)[a.f.i]; a.left = a.seen = q?.left ?? 1; a.status = null; a.u.shield = 0; } /* as they stand there now: the first blow may have been worked out already, but nobody has seen it */ for (const a of list) { if (a.big > 1 && a.own) size(a, 1); whole(a); }
+      const A = actor(f[0], null, 0), h = me || { x: 0, y: 0, z: 0 }; let B; if (foe?.B) { B = actor.call(null, f[1], null, 1); if (B.own) { scene.remove(B.B.root); beasts.free?.(B.B); } B.B = foe.B; B.own = false; B.r = (foe.B.r || 0.4) * B.big; B.h = (foe.B.h || 0.7) * B.big; } else B = actor(f[1], null, 1); list = [A, B]; shown.clear(); [mine, theirs].forEach((l, s) => l.forEach((q, i) => shown.set(s + ':' + i, { left: q.left ?? 1, status: null }))); for (const a of list) asShown(a); for (const a of list) { if (a.big > 1 && a.own) size(a, 1); whole(a); }
       const gap = clamp(2.6 + A.r + B.r, 3.2, 6), q = at ? { ...at, mid: true } : foe || { x: h.x, y: h.y, z: h.z + 3 }; site = findSite(q, h, gap, B.r); place(A, 0); place(B, 1); site.yaw = site.a + SKEW;
       const pr = A.r + 0.62; site.px = hero.hx = A.hx - site.ux * 0.25 - site.vx * pr * SIDE; site.pz = hero.hz = A.hz - site.uz * 0.25 - site.vz * pr * SIDE; hero.hy = A.hy; /* beside yours, at the edge of the picture */ site.stand = Math.atan2(site.x - site.px, site.z - site.pz);
       for (const a of list) { const z = a.B.root.position; if (a.own) { const b = bench(a.side); a.x = a.side ? a.hx : b[0]; a.z = a.side ? a.hz : b[1]; a.y = ground(a.x, a.z, site.y); a.yaw = Math.atan2(a.hx - a.x, a.hz - a.z) || 0; a.fresh = true; } else { a.x = z.x; a.y = z.y; a.z = z.z; a.yaw = a.B.root.rotation?.y || 0; } a.want = a.yaw; }
-      const nav = pack()?.nav; if (nav) nav.song = { x: site.x, y: site.y, z: site.z }; if (X) X.look = [site.x, site.y + 0.6, site.z]; signs.ready(list.flatMap(a => a.f.moves.map(m => m.id))); Object.assign(L0, { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, see: 1, seeT: 0, open: 1, lift: 0, first: true, fx: site.x, fy: site.y + 0.6, fz: site.z, fd: 7 }); Object.assign(now, { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 }); shot(null);
+      const nav = pack()?.nav; if (nav) nav.song = { x: site.x, y: site.y, z: site.z, good: (x, z) => ((x - A.hx) * site.vx + (z - A.hz) * site.vz) * SIDE < -pr - 0.45 && Math.hypot(x - site.x, z - site.z) > 2 }; /* your other friends watch from beside you, not in front of the lens */ if (X) X.look = [site.x, site.y + 0.6, site.z]; signs.ready(list.flatMap(a => a.f.moves.map(m => m.id))); Object.assign(L0, { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, see: 1, seeT: 0, open: 1, lift: 0, first: true, fx: site.x, fy: site.y + 0.6, fz: site.z, fd: 7 }); Object.assign(now, { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 }); shot(null);
       hud = globalThis.document && root ? createDuelUi({ root, t, faces, camera: w.camera, say, pick, odds: odds && (k => odds(k, F)) }) : null; for (const a of list) hud?.life(a); ears(true);
       await intro(says); if (!on || my !== run) return; if (!await tell(F.opening || [])) return;
       while (!F.done) {
