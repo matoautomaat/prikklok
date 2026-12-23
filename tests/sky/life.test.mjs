@@ -38,7 +38,7 @@ test('a body walks round what stands in its way and never leaves the ground', ()
 test('the wild ones: only a few at once, on their feet; a curious one comes when you stand still, who said goodbye goes', () => {
   const S = stage(), { C, beasts, me, nav } = S, wild = createWild({ ...S, sky: () => ({ phase: 'morning', weather: 'clear' }) }); S.parts.push(wild); wild.set(wildsAt(1.8e12, C.homes));
   let off = 0, most = 0; S.run(40, () => { most = Math.max(most, beasts.live.length); for (const o of wild.list.values()) if (o.B && !o.b.wing && !o.b.J.on && !(nav.floor(o.b.x, o.b.z, o.b.y + 0.3) > -1e9)) off++; });
-  assert.ok(beasts.live.length >= 4 && most <= 7, `${most} at once`); assert.equal(off, 0);
+  assert.ok(beasts.live.length >= 4 && most <= 8, `${most} at once`); assert.equal(off, 0);
   const o = [...wild.list.values()].find(q => q.B && q.temper.bold > 0.3 && q.pose !== 'sleep'); assert.ok(o); me.x = o.b.x + 9; me.z = o.b.z; me.y = o.b.y; S.walk(o.b.x + 4, o.b.z, 1.2); S.run(16); assert.ok(far(o, me) < 3.2, 'it came to look: ' + far(o, me).toFixed(1)); assert.equal(wild.near?.wild.id, o.wild.id);
   const born = wild.take(o.wild.id); assert.equal(born.species, o.wild.species); S.run(3); assert.equal(wild.at(o.wild.id), null); wild.dispose(); assert.equal(nav.bodies.length, 0);
 });

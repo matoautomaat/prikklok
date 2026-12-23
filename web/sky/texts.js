@@ -32,6 +32,7 @@ const S = {
   'do.pet': ['Aaien', '摸摸'],
   'do.feed': ['Voeren', '喂食'],
   'do.duel': ['Uitdagen', '挑战'],
+  'do.camp': ['Naar huis', '回家园岛'],
   'do.fight': ['Uitdagen', '挑战'],
   'do.open': ['Openen', '打开'],
   'do.choose': ['Kies {n}', '选择{n}'],

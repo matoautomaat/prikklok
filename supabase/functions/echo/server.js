@@ -6,11 +6,15 @@ import { makeDb } from './db.js';
 export const MAX_BODY = 24000; // the longest thing anybody has to say is a fight of 400 choices
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 
+// A phone tells that its picture went black (web/sky/echo/watch.js): a few numbers and short words for the log, never who it was
+export const troubleOf = a => JSON.stringify(Object.fromEntries(['why', 'ph', 'sec', 'land', 'tier', 'lean', 'px'].map(k => [k, a?.[k]]).filter(([, v]) => Number.isFinite(v) || typeof v === 'string' && /^[a-z]{1,12}$/.test(v))));
+
 export function makeEcho({ sql, roll = dice }) {
   const core = createCore(makeDb(sql));
   return async function run({ token, action, args } = {}) {
     // the time of the database: one clock for everybody, whichever machine answers
     const [me] = await sql`select s.id, (extract(epoch from clock_timestamp()) * 1000)::float8 as now from app_private.current_staff(${typeof token === 'string' ? token : ''}) s`;
+    if (action === 'trouble') { console.log('echo trouble', troubleOf(args)); return {}; }
     return core.run({ staff: me.id, action, args: args ?? {}, now: Math.floor(me.now), roll });
   };
 }
