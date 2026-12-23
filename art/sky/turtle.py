@@ -234,6 +234,12 @@ def haunt():
     for x, z, h in ((44, 14, 26), (-48, 6, 30), (-40, -20, 22), (50, -14, 20), (30, 30, 18)):
         for dx, dz, k in ((0, 0, 1), (6, 1, .8), (-5, 3, .72), (2, -6, .66)): yield 'skin', turn([(1.5 * k, 0), (1.0 * k, h * .45), (.1, h * k)], (x + dx * .45, 1, z + dz * .45), hexc('#4A4450'), 4)
     for i in range(9): a = i * .7; yield 'mist', turn([(0, 1.2), (12, 2.4), (15, 4.0), (0, 6.6)], (math.cos(a) * 52, 1, math.sin(a) * 36), hexc('#A9C6C4'), 7)
+def peak():
+    R, L, D = hexc('#5A6272'), hexc('#7C8492'), hexc('#3C4252'); yield from lawn(hexc('#59675A'))
+    for x, z, r, h, g, a in ((-4, -4, 38, 92, 7, .3), (22, 8, 24, 52, 6, .9), (-34, 10, 20, 44, 6, .1), (10, -26, 20, 60, 6, .5), (44, -12, 14, 26, 5, .2)):
+        yield 'skin', turn([(r * 1.05, 0), (r * .82, h * .16), (r * .74, h * .20), (r * .52, h * .46), (r * .45, h * .50), (r * .22, h * .80), (0, h)], (x, 0, z), np.array([D, R, L * .9, R, L, L * 1.12, hexc('#C6CCD6')]), g, a, a + TAU, squash=(1, .86))
+    for x, y, z, k in ((-6, 9, 31, 7), (20, 6, 27, 5), (-34, 5, 26.5, 5)): yield 'skin', turn([(k, 0), (k, k * .9), (k * .62, k * 1.5), (0, k * 1.8)], (x, 0, z), hexc('#1E2230'), 7, squash=(1, .34)); yield 'glow', box((x - k * .34, k * .55, z + k * .3), (x - k * .12, k * .75, z + k * .38), A(1, .62, .26)); yield 'glow', box((x + k * .12, k * .55, z + k * .3), (x + k * .34, k * .75, z + k * .38), A(1, .62, .26))
+    for i in range(8): a = i * .8; yield 'mist', turn([(0, -4), (13, -1.5), (15, 2), (0, 6)], (-4 + math.cos(a) * 30, 62 + 5 * math.sin(i * 2.1), -4 + math.sin(a) * 26), hexc('#6E7788'), 7)
 def fair():
     yield from lawn(hexc('#A8A268')); c = A(-10, 46, -14); n = 14
     for i in range(n):
@@ -291,5 +297,5 @@ def jetty():
     one('skin', stick((1.5, .9, 5.0), (1.5, 2.9, 5.0), .08, DARK, 6)); one('skin', stick((1.5, 2.85, 5.0), (.75, 3.0, 5.0), .05, DARK, 5)); one('glow', turn([(0, 2.1), (.2, 2.18), (.27, 2.42), (.2, 2.68), (0, 2.76)], (.8, .05, 5.0), A(1, .8, .42), 8)); one('skin', turn([(.12, 2.8), (.14, 2.85), (0, 2.95)], (.8, .05, 5.0), hexc('#B4483C'), 6))
 if __name__ == '__main__':
     dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]; shell(); head(); arm(); paw(); tail()
-    for k, tone, f in (('isles', hexc('#8FA45A'), isles), ('castle', hexc('#A9B4C8'), castle), ('haunt', hexc('#6C7488'), haunt), ('fair', hexc('#D49A7C'), fair)): far(k, tone, f)
+    for k, tone, f in (('isles', hexc('#8FA45A'), isles), ('castle', hexc('#A9B4C8'), castle), ('haunt', hexc('#6C7488'), haunt), ('fair', hexc('#D49A7C'), fair), ('peak', hexc('#5E6878'), peak)): far(k, tone, f)
     boat(); jetty(); write(dst)

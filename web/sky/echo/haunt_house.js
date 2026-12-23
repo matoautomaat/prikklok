@@ -30,7 +30,7 @@ void main() {
   vec3 d = uLan.xyz - vW; float r = length(d), hl = dot(N, d / r) * 0.5 + 0.5, fall = uLan.w / (1.0 + 0.10 * r + 0.16 * r * r) * smoothstep(13.0, 5.0, r);
   if (give > 0.0) { // it shines by itself: a window with the moon behind it, a flame, a paper lamp
     if (lamp && give > 0.93 && uWarm < 0.03) discard;
-    vec3 g = lamp ? uLamp * uWarm : mix(uPane, uLamp * 0.8, OUTSIDE * uWarm); vec3 c = alb * (uAmb * 0.8 + uLanC * fall * hl * hl) * (1.0 - give * uWarm) + alb * g * give; gl_FragColor = vec4(skFog(c, vW), 1.0);
+    vec3 g = lamp ? uLamp * uWarm : mix(uPane, uLamp * 0.8, OUTSIDE * uWarm); vec3 c = alb * (uAmb * 0.8 + uLanC * fall * hl * hl) * (1.0 - give * uWarm) * (lamp && give > 0.5 ? 0.42 : 1.0) + alb * g * give; gl_FragColor = vec4(skFog(c, vW), 1.0);
   } else {
     #ifdef OUT
       float moon = max(dot(N, uMoonDir), 0.0) * 0.85 + 0.15; vec3 light = uAmb * (0.25 + 0.75 * vL.r) * (0.8 + 0.2 * N.y) + uMoon * moon * vL.g + uLampC * uWarm * 0.10;
@@ -74,7 +74,7 @@ export async function createHouse({ w, look, C }) {
   const [pack, map] = await Promise.all([loadPack('haunt'), load()]), geo = {}; let info = null;
   pack.scene.traverse(o => { if (o.userData?.place) info = o.userData; if (!o.isMesh) return; const s = o.geometry, n = new THREE.BufferGeometry(); for (const [a, b] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['aL', 'color']]) n.setAttribute(a, s.attributes[b]); n.setIndex(s.index); geo[o.name] = n; });
   const group = new THREE.Group(), own = []; group.name = 'haunt'; w.scene.add(group); const col = (r, g, b) => ({ value: new THREE.Vector3(r, g, b) });
-  const U = { map: { value: map }, uAmb: col(0.115, 0.135, 0.235), uMoon: col(0.52, 0.66, 0.98), uMoonDir: { value: new THREE.Vector3(-0.45, 0.62, 0.64).normalize() }, uLampC: col(1.16, 0.80, 0.46), uLanC: col(1.75, 1.10, 0.52), uPane: col(0.62, 0.80, 1.12), uLamp: col(1.55, 1.02, 0.5), uLan: { value: new THREE.Vector4(0, -99, 0, 0) }, uWarm: { value: 0 }, uFade: { value: 1 } };
+  const U = { map: { value: map }, uAmb: col(0.085, 0.105, 0.195), uMoon: col(0.52, 0.66, 0.98), uMoonDir: { value: new THREE.Vector3(-0.45, 0.62, 0.64).normalize() }, uLampC: col(1.16, 0.80, 0.46), uLanC: col(1.75, 1.10, 0.52), uPane: col(0.62, 0.80, 1.12), uLamp: col(1.55, 1.02, 0.5), uLan: { value: new THREE.Vector4(0, -99, 0, 0) }, uWarm: { value: 0 }, uFade: { value: 1 } };
   const O = { ...U, uAmb: col(0.20, 0.25, 0.40), uMoon: col(0.50, 0.62, 0.86) }, uni = o => ({ ...look.glsl.uniforms, ...o });
   const mat = (name, uniforms, defines, more = {}, vs = VERT, fs = FRAG(look.glsl.pars)) => { const m = new THREE.ShaderMaterial({ name: 'haunt:' + name, vertexShader: vs, fragmentShader: fs, uniforms: uni(uniforms), defines, ...more }); own.push(m); return m; };
   const IN = mat('in', U, { OUTSIDE: '0.0' }), OUT = mat('out', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1 }), LOOSE = mat('loose', U, { OUTSIDE: '0.0', CUT: 1 }, { side: THREE.DoubleSide });

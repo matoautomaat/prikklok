@@ -40,7 +40,7 @@ export function createHaunt(X) {
   async function make() {
     [H, F] = await Promise.all([createHouse({ w, look, C }), createFolk({ w, look })]); if (gone) { H.dispose(); F.dispose(); return; }
     ghost('lady', 'lady', 0); ghost('imp', 'imp', 0); ghost('follower', 'follower'); ghost('second', 'follower', 0, 0.94); ghost('lampion', 'lantern', 1); ghost('butler', 'butler'); F.light = lightAt;
-    L.lamp = H.put('handlamp', 'out', { fixed: 1 }); L.candles = CANDLES.map(c => { const o = H.put('candle', RU.ZONE(c.room), { fixed: 0.0 }); o.position.set(c.x, c.y, c.z); o.userData.on = true; const f = H.put('flame', RU.ZONE(c.room), { fixed: 1 }); f.position.set(c.x, c.y + 0.35, c.z); f.userData.on = S.lit.includes(c.id); return { c, o, f }; });
+    L.lamp = H.put('handlamp', 'out', { fixed: 1 }); L.lamp.scale.multiplyScalar(0.8); L.candles = CANDLES.map(c => { const o = H.put('candle', RU.ZONE(c.room), { fixed: 0.0 }); o.position.set(c.x, c.y, c.z); o.userData.on = true; const f = H.put('flame', RU.ZONE(c.room), { fixed: 1 }); f.position.set(c.x, c.y + 0.35, c.z); f.userData.on = S.lit.includes(c.id); return { c, o, f }; });
     const R0 = THINGS.find(q => q[0] === 'rocker'); L.rocker = H.put('rocker', 'child'); L.rocker.position.set(R0[1], R0[5], R0[2]); L.rocker.rotation.y = R0[7]; L.rocker.userData.on = true; L.ball = H.put('ball', 'child'); L.ball.position.set(11.6, F1 + 0.16, -13.6); L.ball.userData.on = true;
     L.lids = THINGS.filter(q => q[0] === 'trunk').map(([, x, z, , , y, , yaw = 0]) => { const o = H.put('lid', 'attic'); o.rotation.order = 'YXZ'; o.rotation.y = yaw; o.position.set(x - sin(yaw) * 0.42, y + 0.46, z - cos(yaw) * 0.42); o.userData.on = true; return { o, x, z, y, yaw }; });
     const PX = -3.3, PY = F1 + 2.0, PZ = -19.93; for (const n of ['lady', 'ladyless', 'goldframe']) { const o = H.put(n, 'hall'); o.position.set(PX, PY, PZ + (n === 'goldframe' ? -0.03 : 0)); o.userData.on = n !== 'ladyless'; L['p_' + n] = o; } L.eyes = [-1, 1].map(s => { const o = H.put('eyeball', 'hall', { fixed: 0 }); o.position.set(PX + s * 0.066, PY + 0.29, PZ + 0.01); o.scale.multiplyScalar(0.026); o.userData.on = true; o.userData.x = PX + s * 0.066; return o; }); L.p = { x: PX, y: PY, z: PZ };
@@ -178,7 +178,7 @@ export function createHaunt(X) {
   let sitT = 0; function seated(dt) { sitT += dt; const a = clamp(sitT, 0, 1), sw = sin(T * 0.12) * 0.25; camera.position.set(-4.9 - 0.2 * a, G + 1.95, -12.7 + 1.0 + sw); camera.lookAt(-10.5, G + 0.75, -12.75); }
 
   return {
-    get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get act() { return act; }, get house() { return H; }, get folk() { return F; }, get state() { return S; }, fear, HERE,
+    get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get act() { return act; }, get time() { return T; }, get house() { return H; }, get folk() { return F; }, get state() { return S; }, fear, HERE,
     update(dt, r) { real = r; if (!H || !F || gone || !L.lamp) return; step(min(0.1, dt)); if (S.soft === null && !asked && !busy && !film && zone() === 'out' && me.z < 32 && me.z > 20) { asked = true; ask(); } },
     pose(at) { if (busy === 'sit') { const s = SEATS[0]; at.x = s.x; at.y = s.y; at.z = s.z; at.yaw = s.yaw; } }, hands() { }, stop() { if (busy === 'sit') up(); if (sheetOpen) { sheetOpen.remove(); sheetOpen = null; busy = ''; } }, first: () => ready, where: n => { const q = HERE[n] || HERE.gate; return { x: q[0], y: q[1], z: q[2], yaw: q[3] }; },
     // for the tests and the pictures

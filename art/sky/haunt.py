@@ -295,7 +295,10 @@ for room, x, z, y in (('library', 10, -12.5, 3.3), ('music', 10, -21.6, 3.2), ('
 for z in (-22, -13.2): LAMPS.append((-9.6, -1.2, z+1.6, 1.4)); lampion(pile('in_jars' if z < -18 else 'in_vault'), -8.4, -1.1, z+.6, .9, 1.3)
 LAMPS += [(-9, AT+2.2, -17, 2.2), (1, AT+2.3, -17, 2.2), (0, AT+1.6, -11, 1.4), (-10, 7.6, -19, 1.2), (10, 7.2, -19, 1.2)]
 # rugs, books on the floor, sheets over the chairs, webs
-def flat_(room, x, z, y, w, l, r, yaw=0., k=.012): M = rot(yaw); quad(pile(MESH(room)), A3(x, y+k, z)+M@A3(-w/2, 0, l/2), M@A3(w, 0, 0), M@A3(0, 0, -l), r, 0, 2, 2)
+def flat_(room, x, z, y, w, l, r, yaw=0., k=.012): # a round rug
+    M = rot(yaw); n = 28; q = np.arange(n)/n*TAU; V = np.concatenate([[(0, 0, 0)], np.stack([np.sin(q)*w/2, 0*q, np.cos(q)*l/2], -1), np.stack([np.sin(q)*w/4, 0*q, np.cos(q)*l/4], -1)]); F_ = []
+    for i in range(n): j = (i+1) % n; F_ += [[0, 1+n+i, 1+n+j], [1+n+i, 1+i, 1+j], [1+n+i, 1+j, 1+n+j]]
+    pile(MESH(room)).add(V@M.T+A3(x, y+k, z), np.tile(NY, (len(V), 1)), uvs(r, .5+V[:, 0]/w*.955, .5+V[:, 2]/l*.955), F_, 0.)
 flat_('library', 9.4, -12.2, G, 3.4, 3.4, 'rug', .4); flat_('music', 9.4, -21.6, G, 3.6, 3.6, 'rug', .2); flat_('child', 9.6, -12.4, F1, 3.0, 3.0, 'rug', .9); flat_('attic', -7.5, -14.6, AT, 2.6, 2.6, 'rug', .3)
 p = pile('in_hall'); [runner_(p, (.66, G+.012, -8.4-k*1.4), (-1.32, 0, 0), (0, 0, -1.4), k*1.4, 1.4) for k in range(2)]
 p = pile('in_run'); [runner_(p, (ROOMS[f'run{k+1}']['x0']+.02, F1+.012, -19-.52*(1-.13*k)), (0, 0, 1.04*(1-.13*k)), (2.38, 0, 0), 0, 2.4) for k in range(4)]
