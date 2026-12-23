@@ -162,8 +162,10 @@ export async function createPeople(scene, look) {
   const setFace = (c, k) => { if (c.cell === k) return; c.cell = k; c.face.offset.set((k & 3) * 0.25, k > 3 ? 0.5 : 0); };
 
   const strip = c => { worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
+  const past = c => { const b = c.before; if (!b) return; c.before = null; b.model.removeFromParent(); b.skeleton.dispose(); b.head.userData.mine.dispose(); free[b.who].push(b.face); };
   function build(c, who) {
-    if (c.model) { c.model.removeFromParent(); strip(c); }
+    if (c.model && c.me && c.model.visible && c.who !== who && look.isWaiting) { past(c); worn.off(c); c.wear = null; c.before = { model: c.model, skeleton: c.skeleton, head: c.head, face: c.face, who: c.who, n: 0 }; } // you: who you were stays until the paint of who you become is made (look.js), so you are never gone
+    else if (c.model) { c.model.removeFromParent(); strip(c); }
     const model = c.model = new THREE.Group(), by = {}, all = info[who].bones;
     const bones = all.map(([k, p, x, y, z]) => { const q = by[k] = new THREE.Bone(); q.name = k; q.position.set(x, y, z); if (p < 0) model.add(q); else { q.position.sub(new Vector3(all[p][2], all[p][3], all[p][4])); by[all[p][0]].add(q); } return q; }); for (const k of LOOSE) { const q = by[k] = new THREE.Bone(); q.name = k; by[HOLD[k]].add(q); bones.push(q); }
     model.updateMatrixWorld(true); c.skeleton = new THREE.Skeleton(bones); c.bones = by; c.who = who; c.face = faceOf(who); c.cell = 0; c.tilt.add(model);
@@ -284,6 +286,7 @@ export async function createPeople(scene, look) {
   // p: a runner (or somebody else's, with the same fields); x, y, z, yaw: where to draw
   function pose(c, p, x, y, z, yaw, dt, t, extra = {}) {
     c.root.position.set(x, y, z); c.root.rotation.y = yaw; c.root.visible = !(p.dead > 0); if (!c.root.visible) { c.fresh = true; return; }
+    if (c.before && (++c.before.n > 900 || (c.before.n > 3 && c.model.visible && !look.isWaiting(c.root)))) past(c);
     if (c.X && !extra.anim) { extra = Object.assign(c.X, extra); extra.anim = c.clip; }
     c.motion.update(p, dt, t, extra); extra?.body?.(c, dt); mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)
     const h = Math.min(dt, 1 / 30); c.squashV += (-c.squash * 260 - c.squashV * 18) * h; c.squash = clamp(c.squash + c.squashV * h, -1, 1); const q = 1 + c.squash * 0.3; c.tilt.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); // a jelly wobble for landing and jumping
@@ -302,7 +305,7 @@ export async function createPeople(scene, look) {
   }
   function detail(c, v) { v = !!v || c.mist; c.isFar = v; for (const m of c.near) m.visible = !v; c.away.visible = v; const l = c.umb.userData.edge; if (l && !l.userData.gone) l.visible = !v && look.tier !== 'low'; if (v) c.fresh = true; worn.far(c); }
   function remove(id) {
-    const c = list.get(id); if (!c) return; c.gone = true; scene.remove(c.root); strip(c); c.pics?.forEach(release); c.pics = null;
+    const c = list.get(id); if (!c) return; c.gone = true; scene.remove(c.root); past(c); strip(c); c.pics?.forEach(release); c.pics = null;
     if (c.label) { c.label.material.map.dispose(); c.label.material.dispose(); } list.delete(id);
   }
   // one thing by itself, for a chest that opens: { group, h, r, update(t), dispose() }, its foot on 0,0,0. null: it did not come

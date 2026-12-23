@@ -6,3 +6,4 @@ Line in book_dex.js (DEX): createFinds also gets `save` (hides the moon garden u
 Look: `bash ../slot_low.sh timeout 280 node batch.cjs jobs2.js` (server on 8177: `cd web && python3 -m http.server 8177`), pictures in shots/, `python sheet.py out.jpg 300 a.png b.png`.
 Not ours: play 16 (WARDROBE), duel 6, sound 7 (battles), Asami's body (HEROES).
 09:30 fewer draw calls (chests, awning, cats behind you are not drawn; shadows only within 18 m; gold trim within 34 m); Asami is hidden until her pack is loaded (before: a loose umbrella in the air); the drum pads stand above the slope (isles.js pad()). Checking with jobs4.js and jobs5.js (jobs4.log, jobs5.log, shots f_*, h_*).
+09:39 waiting in the queue: jobs4 (day: cat, chest, milestone, pads -> f_*), jobs6 (Asami joins -> m_*), jobs7 (night, roof -> n_*). In jobs wait for the state of the game (till), not for seconds: 1-3 pictures a second here.
