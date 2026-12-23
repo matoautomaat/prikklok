@@ -1,0 +1,2 @@
+log(await run(`window.__day = h => { const d = 1440000, now = g.store.now(), c = (now % d) / d; let x = (h - c) * d; if (x < 0) x += d; window.__shift = (window.__shift || 0) + x; g.w.look.time?.(g.store.now ? undefined : undefined) ; return x; }; return [g.store.now() % 1440000 / 1440000, g.G.full, g.store.state.creatures.length, g.w.tier, g.state, Object.keys(P).join(' ')]`));
+log(await text()); log(await run(`const a = __pn(); await go(10); return [__pn() - a, __cost.length]`)); await shot('a1'); log(await info());
