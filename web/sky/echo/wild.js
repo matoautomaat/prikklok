@@ -17,8 +17,8 @@ import { BY_ID, TEMPERS } from './rules/species.js';
 import { skyAt } from './rules/clock.js';
 
 const SOON = 86, COME = 60, GONE = 74, FAR = 30, MOST = { high: 9, medium: 7, low: 5 }; // metres: get the model, appear, disappear; how many at once
-const NIGHT = { lumi: 1, inkra: 1, vonkel: 0.5, dakko: 0.5 }, WETTISH = { porsela: 1, zijdra: 1, inkra: 1, dakko: 1 }; // who likes the night, who likes rain
-const PACE = { quad: [1, 4.6], hopper: [1.3, 5.4], bird: [0.85, 3.8], crab: [0.6, 2.7], float: [1, 4], flyer: [1.6, 6], serpent: [1.2, 5] }; // walk and run of a small one
+const NIGHT = { lampio: 1, oeli: 1, trommo: 0.5, lumi: 1, inkra: 1, vonkel: 0.5, dakko: 0.5 }, WETTISH = { lampio: 0.5, lotil: 1, zegella: 1, kwaki: 1, porsela: 1, zijdra: 1, inkra: 1, dakko: 1 }; // who likes the night, who likes rain
+const PACE = { quad: [1, 4.6], hopper: [1.3, 5.4], bird: [0.85, 3.8], crab: [0.6, 2.7], slide: [0.55, 2.3], float: [1, 4], flyer: [1.6, 6], serpent: [1.2, 5] }; // walk and run of a small one
 export const bodyOf = (id, stage = 0) => { const s = BY_ID[id], f = s?.stages[stage] || s?.stages[0] || { size: 0.5, r: 0.35 }, p = PACE[s?.rig] || PACE.quad, k = 0.75 + f.size * 0.45, wing = s?.rig === 'flyer' || s?.rig === 'float' || s?.rig === 'serpent'; return { r: f.r, h: f.size, walk: p[0] * k, run: p[1] * k, wing, wet: s?.rig === 'crab' || s?.rig === 'float' || s?.rig === 'serpent', draft: s?.rig === 'crab' ? 0.22 : -0.04 }; };
 export const voice = (W, say) => say || ((kind, o) => { W.ev?.push({ type: 'echo', kind, id: null, ...o }); });
 export const heaven = sky => { let s = null, t = -9; return at => { if (at - t > 1 || at < t) { t = at; s = (typeof sky === 'function' ? sky() : sky) || skyAt(Date.now()); } return s; }; };

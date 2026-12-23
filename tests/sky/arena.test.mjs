@@ -23,12 +23,12 @@ async function run(o, p, { fps = 30, most = 120, hand = null, w } = {}) { let r 
 test('three against three: what you see is what the rules say, in 20 to 45 seconds, and nothing stays behind', async () => {
   const times = [];
   for (let n = 0; n < 12; n++) {
-    const w = world(), arena = createArena({ w, beasts }), a = even([0, 1, 2].map(i => cr(names[(n * 5 + i * 3) % 12], i))), b = even([0, 1, 2].map(i => cr(names[(n * 7 + 1 + i * 4) % 12], 3 + i, { stage: i % 2 }))), was = w.scene.children.length, seen = new Set();
+    const w = world(), arena = createArena({ w, beasts }), a = even([0, 1, 2].map(i => cr(names[(n * 5 + i * 3) % names.length], i))), b = even([0, 1, 2].map(i => cr(names[(n * 7 + 1 + i * 4) % names.length], 3 + i, { stage: i % 2 }))), was = w.scene.children.length, seen = new Set();
     const { r, t } = await run(arena, arena.play({ stone: STONE, a, b, seed: 100 + n }), { w, hand: () => { for (const x of arena.actors) { seen.add(x.c.id); for (const v of [x.x, x.y, x.z, x.yaw, x.kx]) assert.ok(Number.isFinite(v), `${x.c.species} stands nowhere`); assert.ok(Math.hypot(x.x - STONE.x, x.z - STONE.z) < 16, `${x.c.species} ran off`); } } });
     assert.ok(r, `battle ${n} never ends`); times.push(t); const B = createBattle({ seed: 100 + n, a, b }); while (!B.over) B.step(); assert.equal(r.winner, B.winner); assert.equal(r.acts.length, 0); assert.equal(seen.size, 6);
     assert.equal(arena.on, false); arena.dispose(); assert.ok(w.scene.children.length <= was + 2, 'something stays behind'); assert.equal(w.scene.children.filter(c => c.name.startsWith('beast')).length, 0);
   }
-  times.sort((x, y) => x - y); console.log('seconds of a battle:', times.map(v => v.toFixed(0)).join(' ')); assert.ok(times[0] > 14 && times[6] < 41 && times[11] < 52, 'a battle takes too long or too short');
+  times.sort((x, y) => x - y); console.log('seconds of a battle:', times.map(v => v.toFixed(0)).join(' ')); assert.ok(times[0] > 14 && times[6] < 45/* 41 with twelve kinds; more guardians and healers in the draw: 43.1 over 60 battles with fifteen */ && times[11] < 52, 'a battle takes too long or too short');
 });
 
 test('your touch counts: the acts of the show give the same battle again on the server', async () => {

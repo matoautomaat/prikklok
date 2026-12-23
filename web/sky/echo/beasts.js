@@ -16,7 +16,7 @@ import { standIn } from './beasts/_stand.js';
 const here = p => new URL(p, import.meta.url).href, D = Math.PI / 180, TAU = Math.PI * 2, SPIN = [CH.indexOf('spin'), CH.indexOf('tip'), CH.indexOf('roll')], GLOW = CH.indexOf('glow'), OPEN = CH.indexOf('open');
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, k) => a + (b - a) * k, wrap = a => a - TAU * Math.round(a / TAU);
 // what a body does when its own file does not say it: [gait, actions] for the young and the grown form
-const RIG = { quad: [['quad', 'four'], ['quad', 'four']], hopper: [['hop', 'four'], ['two', 'two']], bird: [['two', 'bird'], ['two', 'bird']], crab: [['crab', 'crab'], ['crab', 'crab']], float: [['float', 'air'], ['float', 'air']], flyer: [['flyer', 'air'], ['flyer', 'air']], serpent: [['serpent', 'air'], ['serpent', 'air']] };
+const RIG = { quad: [['quad', 'four'], ['quad', 'four']], hopper: [['hop', 'four'], ['two', 'two']], bird: [['two', 'bird'], ['two', 'bird']], crab: [['crab', 'crab'], ['crab', 'crab']], float: [['float', 'air'], ['float', 'air']], flyer: [['flyer', 'air'], ['flyer', 'air']], serpent: [['serpent', 'air'], ['serpent', 'air']], slide: [['slide', 'four'], ['slide', 'four']] };
 
 // ------------------------------------------------------------------ moods: only lids, brows, eye and mouth. The upper lid is a line
 // (top, slant, bow), the lower one too (low, lift); brow = [up, slant]; smile; size of the iris; ears [forward, apart]
