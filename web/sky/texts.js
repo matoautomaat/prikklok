@@ -280,6 +280,7 @@ const S = {
   'resto.fold.how': ["Veeg met je duim langs de rand", "用拇指沿着边滑动"],
   'resto.fold.done': ["Vijf dumplings, lekker warm", "五个饺子，热腾腾"],
   'area.resto': ["Chen's Garden", '华丽宫酒楼'],
+  'area.castle': ['Hemelkasteel', '天空城堡'], 'area.haunt': ['Het spookhuis', '鬼屋'], 'area.fair': ['De kermis', '游乐园'], // the lands on the other turtles, for the book
 
   // things for the sanctuary
   't_swing': ['Schommel', '秋千'],

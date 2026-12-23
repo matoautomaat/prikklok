@@ -1,0 +1,2 @@
+const fs = process.getBuiltinModule("fs"); const { p: P } = get(); 
+log(await ev(async () => { const g = __sky, out = []; BOT.speed = 0.3; for (const [n, a, b] of [['front', [0, 0.6, -5.6, 3.14], [0, 0.6, -9.8]], ['library', [4, 0.6, -12.5, 1.57], [8, 0.6, -12.5]], ['back to hall', [7, 0.6, -12.5, -1.57], [3, 0.6, -12.5]]]) { g.set(...a); g.cam.yaw = a[3]; g.resto.fear.hush(1e5); await VT.run(1); out.push(await H.walk({ n: 'slow ' + n, x: b[0], y: b[1], z: b[2] }, { sec: 40, real: 9000 })); } BOT.speed = 1; g.resto.fear.hush(0); return out; }));

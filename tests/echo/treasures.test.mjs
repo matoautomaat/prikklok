@@ -30,7 +30,7 @@ test('a cat counts once, and what belongs to a number of them comes by itself', 
 });
 test('a chest holds the same for everybody and only once; a call that comes twice does nothing twice', async () => {
   const w = await world(); for (const c of T.TREASURES) { const a = await w.go('chest', { id: c.id }, 'rid-' + c.id), b = await w.go('chest', { id: c.id }, 'rid-' + c.id), d = await w.go('chest', { id: c.id }); assert.deepEqual(a.fresh.wear, [c.gives]); assert.deepEqual(b.fresh, a.fresh); assert.equal(d.again, true); assert.equal(d.fresh, undefined); }
-  assert.equal(w.s.treasures.length, T.TREASURES.length); assert.equal(new Set(w.s.owned.wear).size, w.s.owned.wear.length); await assert.rejects(w.go('chest', { id: 't_fair1' }), { code: 'bad' });
+  assert.equal(w.s.treasures.length, T.TREASURES.length); assert.equal(new Set(w.s.owned.wear).size, w.s.owned.wear.length); await assert.rejects(w.go('chest', { id: 't_temple1' }), { code: 'bad' });
 });
 test('somebody from a chest who is not there yet comes later, by itself, also when the chest is open already', () => {
   const c = T.TREASURES.find(q => q.people === 'noor'), had = T.openChest({}, c.id), was = T.PERSON.noor.live; T.PERSON.noor.live = false; assert.deepEqual(T.openChest({}, c.id).owned.people, []);

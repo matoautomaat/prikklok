@@ -1,0 +1,3 @@
+await open('lang=nl&place=fair&film=0&tier=medium&weather=clear&hour=0.9'); await ev(F2S); await WHF();
+const spots=[['start',0,0,42.4],['poort',0,0,30],['straat',0,0,20],['straat eind',0,0,10],['plein',6,0,2],['-14,26',-14,0,26],['achter kraam',13,0,20],['molen',-26,0,-6],['wiel',0,0,-22],['station',-36,0,14],['f8',-45,0,19],['zweef',30,0,8],['toren',38,0,20],['spook',34,0,-7],['boot',-19,0,-17],['noord',10,0,-40],['west',-60,0,6],['oost',58,0,4]];
+const o=[]; for (const [n,x,,z] of spots) { const t=await ev(([n,x,z])=>{const y=__sky.C.solids[0].top(x,z); return H.look([[n,x,y+.05,z,Math.PI]],8);},[n,x,z]); o.push(t[0]); } log(o);

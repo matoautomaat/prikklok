@@ -1,0 +1,2 @@
+const fs = process.getBuiltinModule("fs"); const { p: P } = get(); 
+log(await ev(async () => await H.candle('vault'))); await ev(() => VT.run(1.2)); await shot('s_film'); log(await ev(() => H.film(30))); await ev(() => VT.run(1)); await shot('s_table'); log(await ev(async () => { const l = [__sky.offer?.label]; __sky.act(); await VT.run(3); l.push(BOT.info().busy, __sky.offer?.label); return l; })); await shot('s_sit');

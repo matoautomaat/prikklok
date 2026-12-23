@@ -11,9 +11,9 @@ export const LANDS = [
     { id: 't_meadow1', area: 'meadow', gives: 'straw' }, { id: 't_grove1', area: 'grove', gives: 'fox' }, { id: 't_falls1', area: 'falls', gives: 'u_koi' }, { id: 't_ember1', area: 'ember', gives: 'lamp' },
     { id: 't_crags1', area: 'crags', gives: 'wings' }, { id: 't_crags2', area: 'crags', gives: 'u_crane', people: 'noor' }, { id: 't_moon1', area: 'moon', gives: 'u_stars', people: 'elias' }, { id: 't_resto1', area: 'resto', gives: 'cook' }] },
   { id: 'temple', live: false, cats: { temple: 10 }, chests: [{ id: 't_temple1', area: 'temple', gives: 'basket' }, { id: 't_temple2', area: 'temple', gives: 'u_lotus' }] },
-  { id: 'castle', live: false, cats: { castle: 10 }, chests: [{ id: 't_castle1', area: 'castle', gives: 'c_bloom' }, { id: 't_castle2', area: 'castle', gives: 'u_dragon' }] },
-  { id: 'haunt', live: false, cats: { haunt: 10 }, chests: [{ id: 't_haunt1', area: 'haunt', gives: 'winter' }, { id: 't_haunt2', area: 'haunt', gives: 'u_lantern' }] },
-  { id: 'fair', live: false, cats: { fair: 10 }, chests: [{ id: 't_fair1', area: 'fair', gives: 'shades' }, { id: 't_fair2', area: 'fair', gives: 'drum' }] },
+  { id: 'castle', live: true, cats: { castle: 10 }, chests: [{ id: 't_castle1', area: 'castle', gives: 'c_bloom' }, { id: 't_castle2', area: 'castle', gives: 'u_dragon' }] },
+  { id: 'haunt', live: true, cats: { haunt: 10 }, chests: [{ id: 't_haunt1', area: 'haunt', gives: 'winter' }, { id: 't_haunt2', area: 'haunt', gives: 'u_lantern' }] },
+  { id: 'fair', live: true, cats: { fair: 10 }, chests: [{ id: 't_fair1', area: 'fair', gives: 'shades' }, { id: 't_fair2', area: 'fair', gives: 'drum' }] },
 ];
 // so many cats, and this is yours: known beforehand
 export const MILESTONES = [{ n: 10, gives: 'panda' }, { n: 25, gives: 'c_wave' }, { n: 40, gives: 'kitten' }, { n: 60, gives: 'draco' }, { n: 100, gives: 'crown' }];

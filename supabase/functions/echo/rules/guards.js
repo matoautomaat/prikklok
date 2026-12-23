@@ -6,7 +6,7 @@ import { EASE, trainerTeam } from './temples.js';
 
 // team: [species, grown?, level, temper], in the order they come. gives: what the first time brings
 export const GUARDS = [
-  { id: 'cs_hall', land: 'castle', skill: 'easy', name: ['Ridder Bram', '骑士布拉姆'], team: [['bambas', 0, 8, 'calm'], ['dakko', 0, 9, 'proud']],
+  { id: 'cs_hall', land: 'castle', skill: 'easy', name: ['Ridder Bram', '骑士布拉姆'], team: [['vliero', 0, 8, 'calm'], ['dakko', 0, 9, 'proud']],
     before: ['Halt! Eerst een spelletje, dan de trap.', '站住！先玩一局，再上楼。'], after: ['Knap! Dat was lang geleden.', '厉害！好久没这么开心了。'], gives: { lanterns: { paper: 3 }, dumplings: 3 } },
   { id: 'cs_throne', land: 'castle', skill: 'hard', name: ['Ridder Roos', '骑士萝丝'], team: [['tingel', 0, 10, 'calm'], ['geodor', 0, 11, 'brave']],
     before: ['Bram liet jullie door? Dan wil ik het ook zien.', '布拉姆放你们过来了？那我也要看看。'], after: ['Jullie passen goed op elkaar.', '你们把彼此照顾得很好。'], gives: { lanterns: { jade: 1 }, dumplings: 3 } },

@@ -1,0 +1,1 @@
+const { chromium } = require('playwright'); (async () => { const br = await chromium.connectOverCDP('http://127.0.0.1:9611'), c = br.contexts()[0]; const old = c.pages(); await c.newPage(); for (const p of old) await p.close().catch(e => console.log(e.message)); console.log('pages', c.pages().length); process.exit(0); })();

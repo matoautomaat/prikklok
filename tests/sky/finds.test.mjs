@@ -21,7 +21,7 @@ function bounce(q, dir, { two = false, silk = false, k = 1, to = null, max = 12 
 }
 
 test('the world holds just what the rules know, each in its own area and never two at one place', () => {
-  assert.deepEqual(C.cats.map(c => [c.id, c.area]), CATS.filter(c => C.areas.some(a => a.key === c.area)).map(c => [c.id, c.area])); assert.deepEqual(C.treasures.map(c => [c.id, c.area]), TREASURES.map(c => [c.id, c.area]));
+  assert.deepEqual(C.cats.map(c => [c.id, c.area]), CATS.filter(c => C.areas.some(a => a.key === c.area)).map(c => [c.id, c.area])); assert.deepEqual(C.treasures.map(c => [c.id, c.area]), TREASURES.filter(c => C.areas.some(a => a.key === c.area)).map(c => [c.id, c.area]));
   for (const q of [...C.cats, ...C.treasures, ...C.pads]) if (!/^k_|^t_/.test(q.id + '') === false) assert.equal(C.areaAt(q.x, q.z).key, q.area, where(q));
   const all = [...C.cats, ...C.treasures]; for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) assert.ok(flat(all[i], all[j]) > 1.1 || Math.abs(all[i].y - all[j].y) > 2, where(all[i]));
   for (const q of all) for (const f of C.finds) assert.ok(flat(q, f) > 1.2 || Math.abs(q.y - f.y) > 2, `${where(q)} on top of ${f.id}`);
