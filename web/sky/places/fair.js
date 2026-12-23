@@ -16,7 +16,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.guards = [];
   C.live = ['./echo/fair.js', 'createFair']; C.organ = [CAROUSEL.x, 4, CAROUSEL.z]; C.texts = TEXTS;
   turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI }); // the head in the west: from the top of the coaster you look it in the eye
-  const [px, pz] = AT.pond, ground = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1), hills: [[px, pz, 13.6, -1.5], [-63, 12, 9, 1.3], [66, -8, 8, 1.1], [18, -46, 7, 0.9]], h: 8 }); ground.area = 'fair';
+  const [px, pz] = AT.pond, ground = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1), hills: [[px, pz, 14.6, -1.5], [-63, 12, 9, 1.3], [66, -8, 8, 1.1], [18, -46, 7, 0.9]], h: 8 }); ground.area = 'fair';
   const top = (x, z) => ground.top(x, z), body = (x, y, z, r, h) => K.cyl(x, y, z, r, { look: 'none', h }), block = (x, y, z, hx, hz, h, o = {}) => K.box(x, y, z, hx, hz, { look: 'none', h, ...o });
   const tree = (name, x, z, s = 1.4) => { const y = top(x, z); decor(name, x, y, z, x * 7 + z, s); body(x, y + 2.2 * s, z, 0.26 * s, 2.2 * s + 0.3); };
   const grow = (name, l) => { for (const [x, z, s = 1] of l) decor(name, x, top(x, z), z, x * 5 + z * 3, s); };
@@ -26,7 +26,8 @@ export function makeCourse({ level = 2 } = {}) {
   // ---------------------------------------------------------- the way in
   C.start = { x: 0, y: 0, z: 42.4, yaw: PI }; C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; const safe = (x, z, h = 3) => K.checkpoint({ x, y: top(x, z), z, hx: h, hz: h });
   safe(0, 42.4); safe(0, 6); safe(-18, -2); safe(17, -4); safe(-36, 14); safe(33, 12); safe(24, -8);
-  decor('fair_arch', AT.arch[0], 0, AT.arch[1]); for (const q of [-1, 1]) block(q * 4.6, 7, AT.arch[1], 1.15, 1.15, 7);
+  // The gate is drawn with the illuminated rides in fair_scene.js.
+  for (const q of [-1, 1]) block(q * 4.6, 7, AT.arch[1], 1.15, 1.15, 7);
   for (const [k, x, z] of STALLS) { const yaw = x < 0 ? PI / 2 : -PI / 2; decor('fair_stall_' + k, x, 0, z, yaw); block(x, 1.05, z, 1.15, 2.05, 1.05); block(x - Math.sign(-x) * 0.95, 3, z, 0.25, 2.05, 3); }
   K.path(6.4, [0, 47], [0, 34], [0, 10]); K.path(25, [-1, AT.square[1]], [1, AT.square[1]]);
   K.path(3.4, [-11, -1], [-20, 3]); K.path(3.4, [11, -1], [18.6, 3]); K.path(3.4, [-10, -9], [-19, -15.4]); K.path(3.4, [10, -9], [26, -10.4], [40, -10]); K.path(3.4, [0, -14], [0, -26]); K.path(3.2, [-20, 9], [-31, 13], [-40, 17]); K.path(3.2, [18, 9], [28, 15], [38, 16.4]);

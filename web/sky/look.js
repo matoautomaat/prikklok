@@ -39,7 +39,10 @@ export function loadPack(name) {
   if (!packs.has(url)) packs.set(url, (async () => {
     let b = new Uint8Array(await bytes(url));
     if (b[0] === 0x1f && b[1] === 0x8b) b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(b);
-    return new THREE.GLTFLoader().parseAsync(b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength), '');
+    // The usual case is a complete decompressed buffer. Avoid copying
+    // every model a second time on the way into the parser.
+    const data = b.byteLength === b.buffer.byteLength ? b.buffer : b.buffer.slice(b.byteOffset, b.byteOffset + b.byteLength);
+    return new THREE.GLTFLoader().parseAsync(data, '');
   })().catch(e => { packs.delete(url); throw e; }));
   return packs.get(url);
 }

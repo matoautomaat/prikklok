@@ -343,14 +343,30 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       for (const [a, b] of [[0, 0], [-0.8, 0], [0.8, 0], [0, -0.8], [0, 0.8]]) { const u = a * (s.r || s.hx), v = b * (s.r || s.hz), x = s.x + u * c + v * q, z = s.z - u * q + v * c; if ((l = landAt(x, z, s.y - s.h / 2))) { t = l.top(x, z); break; } }
       if (!l) continue; const low = (s.kind === 'ramp' ? Math.min(s.y0, s.y1) : s.y) - s.h; if (low < t + 0.45 && s.y > t - 0.3) stand(s.x, s.z, s.yaw || 0, s.hx, s.hz, s.kind === 'cyl' ? s.r : 0); }
     for (const d of C.decor) { const p = sizes[d.name], k = d.s || 1; if (p && !NATURE.includes(d.name)) { if (p.r || p.hx) stand(d.x, d.z, d.yaw || 0, (p.hx || 0) * k, (p.hz || 0) * k, p.hx ? 0 : p.r * k); } else if (FOOT[d.name]) stand(d.x, d.z, 0, 0, 0, FOOT[d.name] * k); }
-    for (const v of C.water) { let R = 0; for (const [bx, bz, r] of v.blobs) R = Math.max(R, Math.hypot(bx, bz) + r); R += 3; const l = landAt(v.x + v.blobs[0][0], v.z + v.blobs[0][1], v.y); v.land = l; each(v.x - R, v.x + R, v.z - R, v.z + R, (i, x, z) => { const d = -shoreOf(v, x, z); if (d < wet[i] && !(C.fall && lands.some(s => s !== l && s.y > v.y + 9 && s.sd(x, z) < 0.6))) wet[i] = d; }); } // (the castle: a lake far below makes no beach on the isle above it)
+    for (const v of C.water) {
+      // A river can run a long way from its origin. Cover its actual banks
+      // plus two metres of smooth blending and two of shoreline texture.
+      let left = Infinity, right = -Infinity, near = Infinity, far = -Infinity;
+      for (const [x, z, r] of v.blobs) {
+        left = Math.min(left, x - r); right = Math.max(right, x + r);
+        near = Math.min(near, z - r); far = Math.max(far, z + r);
+      }
+      const l = v.land = landAt(v.x + v.blobs[0][0], v.z + v.blobs[0][1], v.y);
+      each(v.x + left - 4, v.x + right + 4, v.z + near - 4, v.z + far + 4, (i, x, z) => {
+        // e8 saturates at 2 m. Terrain slope can only make this point drier.
+        const d = waterSd(v, x, z);
+        if (d >= 2 || d >= wet[i]) return;
+        const bank = -shoreOf(v, x, z, -d);
+        if (bank < wet[i] && !(C.fall && lands.some(s => s !== l && s.y > v.y + 9 && s.sd(x, z) < 0.6))) wet[i] = bank;
+      });
+    }
     const px = new Uint8Array(w * h * 4), e8 = v => clamp((v / 4 + 0.5) * 255, 0, 255); for (let i = 0; i < w * h; i++) { px[i * 4] = e8(path[i]); px[i * 4 + 1] = e8(thing[i]); px[i * 4 + 2] = clamp(edge[i] / 4 * 255, 0, 255); px[i * 4 + 3] = e8(wet[i]); }
     const t = own(new THREE.DataTexture(px, w, h)); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; N.nMap.value = t; N.nBox.value.set(x0, z0, q / w, q / h);
     const get = (a, x, z) => { const u = clamp((x - x0) * q - 0.5, 0, w - 1.01), v = clamp((z - z0) * q - 0.5, 0, h - 1.01), i = Math.floor(u), j = Math.floor(v), s = u - i, r = v - j, k = j * w + i; return (a[k] * (1 - s) + a[k + 1] * s) * (1 - r) + (a[k + w] * (1 - s) + a[k + w + 1] * s) * r; };
     return { path: (x, z) => get(path, x, z), thing: (x, z) => get(thing, x, z), wet: (x, z) => get(wet, x, z), edge: (x, z) => get(edge, x, z), landAt };
   }
   // metres from the shore into the water: where the blobs end, or where the hollow in the land comes up out of it
-  function shoreOf(v, x, z) { const a = -waterSd(v, x, z), l = v.land; if (!l) return a; const t = l.top(x, z), e = 0.2, g = Math.hypot(l.top(x + e, z) - l.top(x - e, z), l.top(x, z + e) - l.top(x, z - e)) / (2 * e), deep = v.y - t; return deep > -0.06 && g < 0.04 ? a : Math.min(a, deep / Math.max(0.16, g)); }
+  function shoreOf(v, x, z, a = -waterSd(v, x, z)) { const l = v.land; if (!l) return a; const t = l.top(x, z), e = 0.2, g = Math.hypot(l.top(x + e, z) - l.top(x - e, z), l.top(x, z + e) - l.top(x, z - e)) / (2 * e), deep = v.y - t; return deep > -0.06 && g < 0.04 ? a : Math.min(a, deep / Math.max(0.16, g)); }
 
   // ---------------------------------------------------------------- grass and flowers
   // A tuft: broad soft blades that lean outwards. y is 0 at the root and 1 at the longest tip.

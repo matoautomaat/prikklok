@@ -135,8 +135,21 @@ export function createHaunt(X) {
     film = { t: 0 }; try { await X.show(async () => { ui.say(t('haunt.n5'), { icon: 'lantern', ms: 5200 }); while (film && film.t < 5 && !gone) await new Promise(r => setTimeout(r, 60)); }, 14); } finally { film = null; } X.hop?.({ x: -5.9, y: G, z: -12.7, yaw: -PI / 2 }); }
   let film = null; const FILM = [[[-6.2, G + 2.5, -10.4], [-10, G + 1.3, -12.9]], [[-7.6, G + 1.9, -9.4], [-11, G + 1.0, -13.2]], [[-13.4, G + 2.4, -9.2], [-9, G + 0.9, -13.2]]];
   function filmCam(dt) { film.t += dt; const u = clamp(film.t / 5) * 2, i = min(1, Math.floor(u)), k = ease(u - i), a = FILM[i], b = FILM[i + 1], m = (p, q) => p.map((v, j) => lerp(v, q[j], k)); const p = m(a[0], b[0]), l = m(a[1], b[1]); camera.position.set(...p); camera.lookAt(...l); if (camera.fov !== 64) { camera.fov = 64; camera.updateProjectionMatrix(); } }
-  function sit() { const s = SEATS[0]; busy = 'sit'; S.sat = 1; keep(); X.audio?.play?.('fold'); H.puff(s.x, s.y + 0.8, s.z, 2); guests.forEach((a, i) => setTimeout(() => { if (!gone && busy === 'sit') { a.play(i % 2 ? 'wave' : 'laugh', { once: true, then: () => a.play('sit') }); say(a, ['haunt.b.eat', 'haunt.b.thanks', 'haunt.b.sock', 'haunt.b.soup', 'haunt.b.boo', 'haunt.b.fan', 'haunt.b.hello'][i], 2.4); } }, 700 + i * 2300)); }
-  function up() { busy = ''; const s = SEATS[0]; X.p.x = me.x = s.x + 0.75; X.p.z = me.z = s.z; }
+  // The seat faces back across the table. Start either move from the current
+  // picture, even when the player gets up halfway through sitting down.
+  const seatEye = new THREE.Vector3(), seatTurn = new THREE.Quaternion();
+  let seatMove = 1, sitT = 0, greeting = 0;
+  function changeSeat() { seatEye.copy(camera.position); seatTurn.copy(camera.quaternion); seatMove = 0; }
+  function frameSeat(dt) {
+    if (seatMove === 1) return;
+    seatMove = min(1, seatMove + dt / 0.85);
+    const k = ease(seatMove);
+    camera.position.lerp(seatEye, 1 - k);
+    camera.position.y += 0.55 * 4 * k * (1 - k) * clamp(-camera.position.x - 5.4);
+    camera.quaternion.slerp(seatTurn, 1 - k); camera.updateMatrixWorld();
+  }
+  function sit() { changeSeat(); greeting = sitT = 0; const s = SEATS[0]; busy = 'sit'; S.sat = 1; keep(); X.audio?.play?.('fold'); H.puff(s.x, s.y + 0.8, s.z, 2); }
+  function up() { changeSeat(); busy = ''; const s = SEATS[0]; X.p.x = me.x = s.x + 0.75; X.p.z = me.z = s.z; }
   const TUNE = [69, 72, 76, 74, 72, 69, 64, 67, 69]; let tune = -1, tuneT = 0, song = 0;
 
   function offers() { // the one quiet button
@@ -174,16 +187,25 @@ export function createHaunt(X) {
   }
 
   // ------------------------------------------------------------ the lens stays in the room
-  const O = {}, sp = { back: 3, rise: 0.6 }, walls = []; let wallsAt = -9; const N = new THREE.Vector3(), P0 = new THREE.Vector3();
+  const O = {}, sp = { back: 3, rise: 0.6 }, walls = []; let wallsAt = -9; const N = new THREE.Vector3(), P0 = new THREE.Vector3(), forward = new THREE.Vector3();
   const stopLens = ui.each(dt => {
     if (!H || gone) return; const U = look.U; if (U?.lamps) U.lamps.value[0].set(lan.x, lan.y + 0.1, lan.z, lan.power * 1.15 * (1 - 0.8 * (U.dark?.value || 0)));
-    if (film) { filmCam(dt); return; } const inn = inside(); kIn = clamp(kIn + (inn ? 1 : -1) * dt / 0.5); const k = ease(kIn); cam.indoors = k; w.veil = k; w.hush = k; if (!inn && abs(camera.position.x) < 3.6) { const u = ease((3.6 - abs(camera.position.z - GATE.z)) / 1.8), y = camera.position.y; if (u > 0 && y > 2) { camera.position.y = lerp(y, 2, u); camera.updateMatrixWorld(); } } /* the lens goes under the roof of the gate, not through it */ if (busy === 'sit') { seated(dt); return; } if (k <= 0 || fighting) return; // a fight keeps its own picture
+    if (film) { filmCam(dt); return; } const inn = inside(); kIn = clamp(kIn + (inn ? 1 : -1) * dt / 0.5); const k = ease(kIn); cam.indoors = k; w.veil = k; w.hush = k; if (!inn && abs(camera.position.x) < 3.6) { const u = ease((3.6 - abs(camera.position.z - GATE.z)) / 1.8), y = camera.position.y; if (u > 0 && y > 2) { camera.position.y = lerp(y, 2, u); camera.updateMatrixWorld(); } } /* the lens goes under the roof of the gate, not through it */ if (busy === 'sit') { seated(dt); return; } if (k <= 0 || fighting) { seatMove = 1; return; } // a fight keeps its own picture
     const n = cam.now, tall = camera.aspect < 0.85, hx = n.x, hz = n.z, hy = n.y + 1.32, yaw = n.yaw, e = clamp(n.pitch, 0.02, 0.9), D = cam.view?.dist ?? (tall ? 3.1 : 2.9); if (T - wallsAt > 0.25 || hypot(hx - (walls.x || 0), hz - (walls.z || 0)) > 1) { wallsAt = T; walls.length = 0; walls.x = hx; walls.z = hz; for (const s of C.solids) if ((s.wall || s.lens) && abs(s.cx - hx) < (s.r || s.hx) + 5 && abs(s.cz - hz) < (s.r || s.hz) + 5) walls.push(s); }
     lensAt(walls, hx, hy, hz, yaw, clamp(sin(e) * D, 0.2, 1.7), cos(e) * D, O); sp.back = O.back < sp.back ? max(O.back, calm(sp.back, O.back, dt, 22)) : calm(sp.back, O.back, dt, 3.5); if (sp.back > O.hard) sp.back = O.hard; sp.rise = min(O.cap, calm(sp.rise, O.rise, dt, 9));
-    N.set(hx - sin(yaw) * sp.back, hy + sp.rise, hz - cos(yaw) * sp.back); const more = max(0, stairAt(N.x, N.z, n.y) + 0.6 - N.y); N.y += more; /* going down: the stairs behind you are higher than you are */ P0.copy(camera.position); camera.position.lerpVectors(P0, N, k); const up = min(0, n.pitch - 0.02); V.set(hx + sin(yaw) * 3, hy - sp.rise * 0.72 - more * 0.9 + 0.12 - Math.tan(up) * 5, hz + cos(yaw) * 3); if (k < 1) { const f = new THREE.Vector3(); camera.getWorldDirection(f); f.multiplyScalar(5).add(P0); V.lerpVectors(f, V, k); } camera.lookAt(V);
+    N.set(hx - sin(yaw) * sp.back, hy + sp.rise, hz - cos(yaw) * sp.back); const more = max(0, stairAt(N.x, N.z, n.y) + 0.6 - N.y); N.y += more; /* going down: the stairs behind you are higher than you are */ P0.copy(camera.position); camera.position.lerpVectors(P0, N, k); const up = min(0, n.pitch - 0.02); V.set(hx + sin(yaw) * 3, hy - sp.rise * 0.72 - more * 0.9 + 0.12 - Math.tan(up) * 5, hz + cos(yaw) * 3); if (k < 1) { camera.getWorldDirection(forward); forward.multiplyScalar(5).add(P0); V.lerpVectors(forward, V, k); } camera.lookAt(V); frameSeat(dt);
   });
   function stairAt(x, z, y) { for (const { a, b, w: hw } of STAIRS) { const dx = b[0] - a[0], dz = b[1] - a[1], l2 = dx * dx + dz * dz, k = ((x - a[0]) * dx + (z - a[1]) * dz) / l2, off = abs((x - a[0]) * dz - (z - a[1]) * dx) / Math.sqrt(l2); if (k < 0 || k > 1 || off > hw + 0.1) continue; const h = lerp(a[2], b[2], k); if (h > y && h < y + 3) return h; } return -99; }
-  let sitT = 0; function seated(dt) { sitT += dt; const a = clamp(sitT, 0, 1), sw = sin(T * 0.12) * 0.25; camera.position.set(-12.9, G + 2.1 + 0.25 * a, -12.0 + sw * 0.6); camera.lookAt(-6.9, G + 0.85, -12.7); }
+  function seated(dt) {
+    sitT += dt;
+    if (greeting < guests.length && sitT >= 0.7 + greeting * 2.3) {
+      const i = greeting++, a = guests[i];
+      a.play(i % 2 ? 'wave' : 'laugh', { once: true, then: () => a.play('sit') });
+      say(a, ['haunt.b.eat', 'haunt.b.thanks', 'haunt.b.sock', 'haunt.b.soup', 'haunt.b.boo', 'haunt.b.fan', 'haunt.b.hello'][i], 2.4);
+    }
+    const a = ease(sitT), sw = sin(T * 0.12) * 0.25;
+    camera.position.set(-12.9, G + 2.1 + 0.25 * a, -12.0 + sw * 0.6); camera.lookAt(-6.9, G + 0.85, -12.7); frameSeat(dt);
+  }
 
   return {
     get wish() { if (S.soft === null || !H) return null; if (S.lit.length < RU.COUNT) return { key: 'ht.goal', text: ['haunt.five'], icon: 'lantern', soft: true }; return S.sat ? null : { key: 'ht.table', text: ['haunt.table'], icon: 'lantern', x: -5.9, y: G, z: -12.7 }; }, // the one line at the top

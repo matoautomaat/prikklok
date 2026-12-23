@@ -177,6 +177,11 @@ function unpack(info, bytes) {
 }
 
 export async function createPieces(look, { preloadIsles = true } = {}) {
+  // Start the two independent downloads together, but install the garden
+  // first: the Isles share its materials. Park visits still skip this pack.
+  const assets = (pack, sheeted) => Promise.all([import('./look.js').then(l => l.loadPack(pack)), sheeted ? picture(`./assets/${pack}.webp`, look).catch(() => null) : null]);
+  let isles = preloadIsles && assets('isles', true);
+  if (isles) isles.catch(() => {}); // add() handles the error after the garden is ready
   const [g, map] = await Promise.all([import('./look.js').then(m => m.loadPack('garden')), picture('./assets/garden/garden.webp', look)]);
   let root = null; g.scene.traverse(o => { if (o.userData?.pieces) root = o.userData; });
   const open = async (r, q) => unpack(r.pieces, await Promise.all([0, 1, 2, 3, 4].map(async i => new Uint8Array(await q.parser.getDependency('bufferView', i)))));
@@ -185,7 +190,7 @@ export async function createPieces(look, { preloadIsles = true } = {}) {
   // the models of one place, next to those of the garden: assets/<pack>.pack and assets/<pack>.webp (sheeted false: it has no picture, all is painted from the garden's sheet)
   const added = new Map();
   const add = (pack, sizes = {}, sheeted = true) => { if (!added.has(pack)) added.set(pack, (async () => {
-    const [q, m] = await Promise.all([import('./look.js').then(l => l.loadPack(pack)), sheeted ? picture(`./assets/${pack}.webp`, look).catch(() => null) : null]); let r = null; q.scene.traverse(o => { if (o.userData?.pieces) r = o.userData; });
+    const [q, m] = await (pack === 'isles' && isles ? isles : assets(pack, sheeted)); let r = null; q.scene.traverse(o => { if (o.userData?.pieces) r = o.userData; });
     const own = !Object.values(PAINT).some(p => p.sheet === pack); if (m) maps[pack] = m; for (const [n, l] of await open(r, q)) { models.set(n, l); if (m && own) from.set(n, pack); } // own: nothing of it comes from the garden's sheet
      Object.assign(root.at ||= {}, r.at); Object.assign(PIECES, sizes);
   })()); return added.get(pack); };
@@ -211,5 +216,6 @@ export async function createPieces(look, { preloadIsles = true } = {}) {
   // Procedural lands can use the garden and turtle models on their own.
   // Leave add() available if another destination later needs the Isles.
   if (preloadIsles) await add('isles').catch(e => console.warn('sky: isles', e.message));
+  isles = null; // release the parsed source when the pack cache is cleared
   return { parts, make, thing, has, add, map, get names() { return [...models.keys()]; }, dispose() { for (const l of models.values()) for (const p of l) p.geometry.dispose(); for (const m of Object.values(maps)) m.dispose(); models.clear(); sets.clear(); } };
 }

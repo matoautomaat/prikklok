@@ -28,12 +28,19 @@ export function bite(m) { if (m.left <= 0 || m.t - m.last < 0.32) return 0; m.la
 export const MAT = { G: 12, low: 0.4, high: 2.7, touch: 0.26, good: 0.24, best: 0.1 };
 export const newBounce = () => ({ y: 0, v: sqrt(2 * MAT.G * 0.6), h: 0.6, air: true, t: 0, c: 0, tap: -9, row: 0, end: false });
 export const tapBounce = b => { b.tap = b.t; };
+function fly(b, dt) { b.y += b.v * dt - MAT.G * dt * dt * 0.5; b.v -= MAT.G * dt; }
 export function stepBounce(b, dt) { // -> null | 'land' | 'soft' | 'good' | 'best' (you leave the mat again) | 'end'
-  b.t += dt;
-  if (b.air) { b.v -= MAT.G * dt; b.y += b.v * dt; if (b.y > 0 || b.v > 0) return null; b.y = 0; b.air = false; b.c = 0; return 'land'; }
-  b.c += dt; const deep = 0.1 + 0.07 * b.h; b.y = -deep * sin(min(1, b.c / MAT.touch) * PI); if (b.c < MAT.touch) return null;
-  const e = abs(b.t - b.tap - MAT.touch * 0.75), k = e <= MAT.best ? 'best' : e <= MAT.good ? 'good' : 'soft'; b.y = 0; b.tap = -9;
-  if (b.end) return 'end'; b.h = clamp(k === 'best' ? b.h + 0.5 : k === 'good' ? b.h + 0.22 : b.h * 0.78, MAT.low, MAT.high); b.row = k === 'soft' ? 0 : b.row + 1; b.v = sqrt(2 * MAT.G * b.h); b.air = true; return k;
+  // Keep the part of a frame after contact or take-off, even at low frame rates.
+  b.t += dt; const landing = b.air;
+  if (b.air) {
+    const until = toMat(b);
+    if (until > dt) { fly(b, dt); return null; }
+    b.air = false; b.c = dt - until; b.v = 0;
+  } else b.c += dt;
+  const deep = 0.1 + 0.07 * b.h; b.y = -deep * sin(min(1, b.c / MAT.touch) * PI);
+  if (b.c < MAT.touch) return landing ? 'land' : null;
+  const left = b.c - MAT.touch, e = abs(b.t - left - b.tap - MAT.touch * 0.75), k = e <= MAT.best ? 'best' : e <= MAT.good ? 'good' : 'soft'; b.y = 0; b.tap = -9;
+  if (b.end) return 'end'; b.h = clamp(k === 'best' ? b.h + 0.5 : k === 'good' ? b.h + 0.22 : b.h * 0.78, MAT.low, MAT.high); b.row = k === 'soft' ? 0 : b.row + 1; b.v = sqrt(2 * MAT.G * b.h); b.air = true; fly(b, left); return k;
 }
 export const toMat = b => (b.air ? (b.v + sqrt(max(0, b.v * b.v + 2 * MAT.G * b.y))) / MAT.G : 0); // seconds until you touch it
 
@@ -42,8 +49,12 @@ export const ROPE = { g: 9.8, most: 0.86 };
 export const newSwing = () => ({ a: 0.12, w: 0 });
 export function pushSwing(s) { const q = 1 - abs(s.a) / 0.5; if (q <= 0) return 0; s.w += (s.w < 0 ? -1 : 1) * (0.2 + 0.42 * q); return q > 0.6 ? 2 : 1; }
 export function stepSwing(s, dt, L, push = 0) {
-  const help = push && (sign(push) === sign(s.w) || abs(s.w) < 0.12) ? push * 0.75 : 0, over = max(0, abs(s.a) - ROPE.most);
-  s.w += (-ROPE.g / L * sin(s.a) - s.w * (0.05 + over * 14) + help) * dt; s.a += s.w * dt; return s;
+  const steps = max(1, Math.ceil(dt * 120)), h = dt / steps;
+  for (let i = 0; i < steps; i++) {
+    const help = push && (sign(push) === sign(s.w) || abs(s.w) < 0.12) ? push * 0.75 : 0, over = max(0, abs(s.a) - ROPE.most);
+    s.w += (-ROPE.g / L * sin(s.a) - s.w * (0.05 + over * 14) + help) * h; s.a += s.w * h;
+  }
+  return s;
 }
 export const letGo = (s, L) => ({ f: s.w * L * cos(s.a), up: max(1.5, s.w * L * sin(s.a) + 2.4) }); // how fast you fly on: forward and up, m/s
 
@@ -56,12 +67,12 @@ export function stepPong(g, dt, tap, roll = Math.random) { // a: you, b: the ser
   const point = mine => { g[mine ? 'a' : 'b']++; g.t = 0; g.phase = max(g.a, g.b) >= PONG.to ? 'end' : 'wait'; return g.phase === 'end' ? (mine ? 'won' : 'over') : mine ? 'point' : 'lost'; };
   g.u = g.t / g.T;
   if (g.phase === 'here') {
-    if (tap && !g.rest) { const e = abs(g.t - g.T); if (e <= PONG.win) { g.fast = e <= PONG.best; g.rally++; g.phase = 'there'; g.t = 0; g.T = g.fast ? 0.6 : 0.85; return g.fast ? 'smash' : 'hit'; } if (g.t > g.T * 0.45) { g.rest = 0.4; return 'air'; } }
+    if (tap && !g.rest) { const e = abs(g.t - g.T); if (e <= PONG.win) { g.fast = e <= PONG.best; g.rally++; g.phase = 'there'; g.u = g.t = 0; g.T = g.fast ? 0.6 : 0.85; return g.fast ? 'smash' : 'hit'; } if (g.t > g.T * 0.45) { g.rest = 0.4; return 'air'; } }
     return g.t > g.T + PONG.win ? point(false) : null;
   }
   if (g.t < g.T) return null;
   const back = 0.92 - (g.fast ? 0.36 : 0) - g.rally * 0.035 - max(0, g.b - g.a) * 0.09; if (roll() > back) return point(true); // who is behind gets it a little easier
-  g.phase = 'here'; g.t = 0; g.T = max(0.72, 1.12 - g.rally * 0.045); return 'back';
+  g.phase = 'here'; g.u = g.t = 0; g.T = max(0.72, 1.12 - g.rally * 0.045); return 'back';
 }
 
 // ---- basket: hold, the ring closes and opens again, let go at the right moment
@@ -150,10 +161,10 @@ export function createRestoPlay(env) {
   const F = { x: 0, y: 0, z: 0, yaw: 0, anim: null, face: undefined, tilt: 0, knee: 0, lean: 0, nod: 0, l: null, r: null, lk: 1, rk: 1, k: 0 }, bend = bendTo(F), L3 = [0, 0, 0], R3 = [0, 0, 0], O = { x: 0, y: 0, z: 0 };
   const left = (x, y, z, k = 1) => { L3[0] = x; L3[1] = y; L3[2] = z; F.l = L3; F.lk = k; }, right = (x, y, z, k = 1) => { R3[0] = x; R3[1] = y; R3[2] = z; F.r = R3; F.rk = k; };
   const hearts = (x, y, z) => { world(x, y, z, O); fx.burst?.('hearts', O.x, O.y, O.z); }, burst = (k, x, y, z, o) => { world(x, y, z, O); fx.burst?.(k, O.x, O.y, O.z, o); }, buzz = n => input?.tick?.(n);
-  const side = (v, pitch) => { if (!cam) return; cam.yaw = wrap(v + at.yaw); if (pitch != null) cam.pitch = pitch; cam.hands = 0.6; };
+  const side = (v, pitch) => { if (!cam) return; const yaw = wrap(v + at.yaw), turn = abs(wrap(yaw - cam.yaw)); if (turn > 0.45) cam.glide?.(0.26 + 0.36 * turn / PI); cam.yaw = yaw; if (pitch != null) cam.pitch = pitch; cam.hands = 0.6; };
 
   function go(s) {
-    if (A || !DO[s.kind]) return; A = { s, kind: s.kind, t: 0, k: 0, out: false, fromYaw: me.yaw }; Object.assign(F, { anim: null, face: undefined, tilt: 0, knee: 0, lean: 0, nod: 0, l: null, r: null, k: 0 }); H.tap = H.up = false; H.held = true;
+    if (A || !DO[s.kind]) return; A = { s, kind: s.kind, t: 0, k: 0, out: false, fromYaw: me.yaw }; Object.assign(F, { anim: null, face: undefined, tilt: 0, knee: 0, lean: 0, nod: 0, l: null, r: null, k: 0 }); H.tap = H.up = H.hold = false; H.held = true; H.x = H.z = 0;
     p.vx = p.vz = 0; DO[s.kind].go(A, s); input?.show?.(DO[s.kind].art || 'jump', 'back', true); near = null; exit();
   }
   // the way out, on the quiet button
@@ -191,10 +202,10 @@ export function createRestoPlay(env) {
       art: 'jump',
       go(a, s) { a.b = newBounce(); a.y0 = P.trampoline.y ?? 0.62; a.flip = 0; a.best = 0; S.play('hop', s); once('jump', 'jump'); side(me.yaw - at.yaw); },
       tick(a, dt) {
-        const b = a.b, [x, z] = P.trampoline.at; F.x = x; F.z = z; F.yaw = a.fromYaw - at.yaw; F.y = a.y0 + b.y; if (a.k < 1) { F.anim = 'rise'; F.y = a.y0 + 0.5 * a.k; b.v = sqrt(2 * MAT.G * b.h) * 0.3; b.y = 0.5 * a.k; return; }
+        const b = a.b, [x, z] = P.trampoline.at; F.x = x; F.z = z; F.yaw = a.fromYaw - at.yaw; if (a.k < 1) { F.anim = 'rise'; F.y = a.y0 + 0.5 * a.k; b.v = sqrt(2 * MAT.G * b.h) * 0.3; b.y = 0.5 * a.k; return; }
         if (H.tap) tapBounce(b); const e = stepBounce(b, dt); if (e === 'land') { S.play('spring', a.s, { pitch: 1.12 - b.h * 0.1, vol: 0.4 + b.h * 0.25 }); buzz(10); }
         else if (e === 'end') { S.play('mat', a.s); return out(); } else if (e) { a.flip = 0; if (e !== 'soft') { ringGlow = 1; if (e === 'best') { S.play('good', a.s, { n: b.row }); burst('stars', x, a.y0 + 0.2, z, { n: 6, scale: 0.7 }); } if (b.row && b.row % 5 === 0) word('high', { n: b.row }, 'jump'); } a.do = b.h > 1.7 && e === 'best' ? 1 : 0; }
-        sink(min(0, b.y)); const T = toMat(b);
+        F.y = a.y0 + b.y; sink(min(0, b.y)); const T = toMat(b);
         if (b.air) { if (a.do && b.v < 3.2) { a.do = 0; a.flip = 0.5; } if (a.flip > 0) a.flip -= dt; F.anim = a.flip > 0 ? 'flip' : b.v > 1.6 ? 'rise' : b.v > -1.6 ? 'apex' : 'fall'; F.face = b.h > 1.4 ? 'happy' : undefined; } else F.anim = 'land_soft';
         if (!b.end) cue(x, a.y0 + 0.06, z, 0.55, b.air ? T / 0.75 : 0, b.air ? 1 : 0.9);
       },
@@ -209,11 +220,15 @@ export function createRestoPlay(env) {
         if (a.k >= 1 && H.tap && !a.out) { const n = pushSwing(q); if (n) { S.play('push', a.s, { vol: 0.5 + n * 0.2 }); buzz(8); if (n > 1) ringGlow = 1; } } stepSwing(q, dt, a.L, a.out ? 0 : push); if (sign(was) !== sign(q.w) && abs(q.a) > 0.15) S.play('creak', a.s, { vol: min(1, abs(q.a) * 1.4), pitch: q.a > 0 ? 1.08 : 0.94 });
         const f = a.L * sin(q.a), tilt = -q.a; F.anim = 'sit'; F.yaw = y; F.tilt = tilt; F.x = a.s.sx + sin(y) * (f + sin(-tilt) * SIT * 1); F.z = a.s.sz + cos(y) * (f + sin(-tilt) * SIT * 1); F.y = a.h - a.L * cos(q.a) - cos(tilt) * SIT;
         F.knee = -0.95 * clamp(q.w * 0.5, -0.5, 1); F.lean = -0.3 * clamp(q.w * 0.5, -0.5, 1); left(0.24, 0.98, 0.03); right(-0.24, 0.98, 0.03); F.face = abs(q.a) > 0.55 ? 'happy' : undefined; hang(a.s.i, q.a);
-        const fast = q.w > 1.1 && q.a > -0.1, big = q.w * q.w * a.L / 19.6 + 1 - cos(q.a) > 0.12; a.big = big; exit(big ? 'tramp' : 'up'); // fast enough: letting go is a jump
-        if (a.k >= 1) cue(a.s.sx, a.h - a.L - 0.02, a.s.sz, 0.3, abs(q.a) / max(0.25, sqrt(q.a * q.a + q.w * q.w * a.L / 9.8)), 0.9); if (a.fly && !pend && (fast || !big)) DO.swing.fly(a);
+        const big = q.w * q.w * a.L / 19.6 + 1 - cos(q.a) > 0.12; a.big = big; exit(big ? 'tramp' : 'up'); // fast enough: letting go is a jump
+        if (a.k >= 1) cue(a.s.sx, a.h - a.L - 0.02, a.s.sz, 0.3, abs(q.a) / max(0.25, sqrt(q.a * q.a + q.w * q.w * a.L / 9.8)), 0.9);
       },
       fly(a) { const v = letGo(a.w, a.L), y = P.swing.at[2]; S.play('hop', a.s); stand(F.x, F.z, y, { y: F.y + 0.1, f: v.f, up: v.up }, () => { if (A === a) done(); }); },
-      leave(a) { if (!a.big) return undefined; a.fly = true; near = null; noCue(); return false; },
+      leave(a) { // Leave at the point of release, carrying the swing's actual momentum.
+        if (!a.big || a.k < 1) return;
+        if (!pend) DO.swing.fly(a);
+        near = null; noCue(); return false;
+      },
       end(a) { loose = { i: a.s.i, a: a.w.a, w: a.w.w * 0.8, L: a.L }; },
     },
     slide: {

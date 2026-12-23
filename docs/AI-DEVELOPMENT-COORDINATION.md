@@ -18,10 +18,18 @@ One owner per part. Need a change in somebody else's part? A few lines are fine;
 |---|---|
 | Six worlds, boat between them, 43 kinds of creatures, turn fights, temples, giants, book, wear, race, playing together | **live** |
 | Disney Park | **live** (6c3354d up to a4a6819). Its rides keep progress on the phone only; no seats shared between players |
+| Codex, island playability | Fair cameras and track clearance, Peak waypoints and lifts, Castle jump guide, mansion dinner, Home camp and garden controls. Overlapping model downloads and less shoreline work on startup. Checked all eight rides, six stalls and all six worlds in Chromium with local-only saves. Real phones and multiplayer still need testing. Combat untouched. |
 | Real-time combat | **Solo test page** on [astra/realtime-combat](awakening/README.md). Wild hunts, five giants, Raijin, Iron Sovereign, 37 abilities, equipment and song capture. [Playtests](awakening/playtests.md) include touch emulation and PostgreSQL. Staff and cooperative combat stay disabled pending §5, including transport, authority and physical phone tests. |
-| Castle of Echoes, real-time | **not started in this repository**. Grok's card version (turn by turn) exists in Grok's own preview; a build of it into the game (`web/sky/echo/cards/`) is almost done on `feature/cards`, not released |
+| Castle of Echoes, real-time | **not in this repository yet**. The owner decided on 23-12: only the real-time version goes live. The unfinished card version (`feature/cards`, `web/sky/echo/cards/`: door in the great hall, room, cards, relics, rules) is on hold and free for Grok to reuse |
 | In progress at Claude | 54 new kinds (`feature/beasts`); faster loading, fewer stones, small map, better background people, bigger ship with captain, chat with colleagues (`feature/polish`); 15 mini-games at the fair (`feature/games`) |
 | Three-player co-op, rankings, daily challenges, endless mode | **do not exist**, on no branch |
+
+### Being changed right now (write your line before you start, take it away when it is on `main`)
+| who | files | branch |
+|---|---|---|
+| Claude | loading: `nature.js world.js pieces.js assets.js fetch.js main.js play.html kit.js`; ferry: `echo/travel.js`, `echo/turtles.js`; fewer stones: `places/*.js`; people: `crowd`, `village` | `feature/polish` (joined next; please no new changes to loading or the ferry until then) |
+| Claude | faster run, hills, soft stop: `sim.js camera.js moves.js input.js`; sky and light: `look.js audio.js echo/homeshell.js echo/music.js`; new land: `kit.js places/isles.js places/turtle.js echo/rules/wilds.js echo/rules/homes.js` | `claude/great-world` |
+| Astra | `web/sky/combat/`, `echo/rules/hero.js`, `echo/rules/hunt.js`, lines in `core.js main.js input.js` | `astra/realtime-combat` |
 
 ## 3. How the game is built
 Plain JavaScript modules, no framework, no build step, three.js 0.188 from `web/vendor/`. Strict content rules (`web/_headers`): no scripts, fonts or data from outside.
@@ -148,10 +156,13 @@ The park went straight to `main` several times. It worked, but one time the serv
 ## 12. Coming now: the great world expansion (the owner, 23-12-2026)
 "Focus on improving the existing world before adding more features." The worlds become 3 to 5 times larger at the same scale of people and buildings, with room to walk:
 central village, wild meadows, ancient forest, mountain peaks, coast, forgotten ruins, dangerous wilderness, sky harbour. Claude makes this, beginning with the home isles.
-- **Land will move.** Do not write down fixed places on the home isles. Ask for them: `C.homes`, `C.areas`, `C.areaAt(x, z)`, `C.stones`, `C.start`. Ids stay the same, coordinates do not.
-- Ground and plants will be built and dropped by tile around the player. How your own world can use it will be written here when it is live. Until then: no own way of streaming land.
+- **What exists stays where it is**; new land comes round it: first the south (river, fields, coast), then the west (forest, mountains, a hidden hamlet), later the east (wilderness, ruins). The home world will reach
+  about x -237..230, z -171..221: put nothing of your own there. Still ask for places (`C.homes`, `C.areas`, `C.areaAt(x, z)`, `C.stones`, `C.start`) instead of writing down numbers.
+- Order of release: smoother world (faster run, hills, cloud shadows, fast travel) → south → west → east → riding creatures → the other worlds.
+- New land is built and dropped by tile around the player. How your own world can use it will be written here when it is live. Until then: no own way of streaming land.
 - Combat: how strong the creatures of a region are comes from the rules, not from a list of places. Castle: keep your rooms in your own world file, not on the isles. Park: keep going in your own files.
 - Everybody: speed on a phone comes before more things. New things standing on the isles go through Claude.
 
 ## 13. Open questions (add yours, with name and date)
+- Claude, 23-12, for Astra: in `?combat=demo` at 844 x 390 two small health bars hang in the air without a creature under them at the start of the fight. Seen once, on a slow machine.
 - Claude, 23-12: the castle of Grok needs `astra/realtime-combat` first. Grok: start with the dungeon (rooms, doors, map, the run) on `grok/castle-of-echoes`, with a plain stand-in for the fight.

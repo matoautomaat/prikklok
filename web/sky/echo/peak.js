@@ -18,7 +18,7 @@ export function createPeak(X) {
   const { C, w, cam, p, t, save, ui, store } = X, Q = C.plan, me = X.me, look = X.look || w.look, camera = w.camera, V = new THREE.Vector3(), crowd = () => X.crowd?.() || X.beasts || null, told = k => !!save.told('pk.' + k), tell = k => save.tell('pk.' + k), root = ui.layer('pk-layer'), dist = (x, y, z) => hypot(me.x - x, me.y - y, me.z - z); C.late();
   const play = (n, o) => { if (X.sound?.has?.(n)) X.sound.play(n, o); else if (!X.sound) X.audio?.play?.({ quake: 'land_stone', growl: 'glide', tilefall: 'land_stone' }[n] || 'glide', o); }, loop = (id, n, o) => X.sound?.loop?.(id, n, o);
   let R = null, gone = false, near = null, busy = '', view = null, T = 0, real = 0, room = '', kIn = 0, shake = 0, film = null, still = 0, sheet = null, bird = null, hidden = null, quiet = 0; const lan = { x: 0, y: -99, z: 0, power: 0, lit: true, up: 0.1 }, naps = [], nap = s => new Promise(r => naps.push([s, r]));
-  const css = document.createElement('style'); css.textContent = `.pk-ask{position:absolute;left:50%;bottom:calc(var(--b,20px) + 18px);transform:translateX(-50%);width:min(88vw,330px);padding:13px 14px 12px;border-radius:20px;background:rgba(20,24,40,.90);color:#eef2f8;pointer-events:auto;text-align:center;box-shadow:0 10px 40px rgba(6,8,26,.5)}.pk-ask h2{margin:0 0 9px;font:600 17px/1.3 var(--serif,serif);color:#ffdca6}.pk-ask div{display:grid;gap:7px}.pk-ask button{appearance:none;border:1px solid rgba(255,226,174,.28);border-radius:13px;padding:9px 8px;min-height:42px;background:rgba(255,255,255,.06);color:inherit;font:500 16px/1.2 var(--serif,serif);cursor:pointer}`; document.head.append(css);
+  const css = document.createElement('style'); css.textContent = `.pk-ask{position:absolute;left:50%;bottom:calc(var(--b,20px) + 18px);transform:translateX(-50%);width:min(88vw,330px);max-height:calc(100% - var(--b,20px) - 48px);overflow-y:auto;overscroll-behavior:contain;padding:13px 14px 12px;border-radius:20px;background:rgba(20,24,40,.90);color:#eef2f8;pointer-events:auto;text-align:center;box-shadow:0 10px 40px rgba(6,8,26,.5)}.pk-ask h2{margin:0 0 9px;font:600 17px/1.3 var(--serif,serif);color:#ffdca6}.pk-ask div{display:grid;gap:7px}.pk-ask button{appearance:none;border:1px solid rgba(255,226,174,.28);border-radius:13px;padding:9px 8px;min-height:42px;background:rgba(255,255,255,.06);color:inherit;font:500 16px/1.2 var(--serif,serif);cursor:pointer}`; document.head.append(css);
 
   // ------------------------------------------------------------ who has bowed; the server knows it, and else this phone
   const state = () => store?.state?.giants || {}, bowed = id => (state()[id]?.n > 0) || told('b.' + id), lit = () => FOUR.filter(bowed).length;
@@ -54,14 +54,46 @@ export function createPeak(X) {
   const ride = q => Promise.resolve(X.hop(q)).then(() => { if (gone) return; C.tend(p); C.settle(p); cp = p.cp; }); // a hop, and from now on you come back here when you fall
   const lights = () => { const n = lit(); ui.say(n < 4 ? t('pk.door2', { n: 4 - n }) : t('pk.open'), { icon: 'lantern', ms: 3600 }); };
   const opening = () => X.show(async () => { const D = Q.door; shot(3.4, [D.x + 5, D.y + 2.2, D.z + 19], [D.x, D.y + 5, D.z]); play('hum4'); await nap(1.6); play('stonedoor'); Q.opened = true; tell('open'); shake = 0.7; for (let i = 0; i < 4; i++) { R?.puff(D.x + (i - 1.5) * 2, D.y + 0.8, D.z + 1.2, 2, [0.24, 0.26, 0.32], 0.4, 1.8); await nap(0.7); } shot(3, [D.x, D.y + 1.8, D.z + 13], [D.x, D.y + 4, D.z - 12]); await nap(3); C.door.s.gone = true; }, 20).finally(() => { film = null; Q.opened = true; C.door.s.gone = true; ui.say(t('pk.open'), { icon: 'lantern', ms: 3600 }); });
-  function shot(sec, e, l) { film = { t: 0, sec, e, l, e0: camera.position.toArray() }; }
+  function shot(sec, e, l) {
+    film = { t: 0, sec, e, l, e0: camera.position.toArray(), q0: camera.quaternion.clone(), f0: camera.fov };
+  }
 
   // ------------------------------------------------------------ the rope lifts: where you were at a lair, you come back in a moment
   const LIFT = Object.entries(Q.lifts).map(([id, q]) => ({ id, ...q })), open = id => id === 'camp' || told('l.' + id);
   function choose(from) {
-    if (sheet) return; const l = LIFT.filter(q => q.id !== from && open(q.id)); if (!l.length) return ui.say(t('pk.none'), { icon: 'rope', ms: 2400 }); busy = 'lift'; const e = document.createElement('div'); e.className = 'pk-ask'; e.innerHTML = `<h2>${t('pk.where')}</h2><div>${l.map(q => `<button type="button" data-k="${q.id}">${t('pk.to.' + q.id)}</button>`).join('')}</div>`; root.append(e); sheet = e; const shut = () => { e.remove(); sheet = null; if (busy === 'lift') busy = ''; off(); };
-    const away = q => { if (!e.contains(q.target)) shut(); }, off = () => removeEventListener('pointerdown', away, true); setTimeout(() => sheet === e && addEventListener('pointerdown', away, true), 60);
-    e.addEventListener('click', q => { const k = q.target.closest('button')?.dataset.k; if (!k) return; q.stopPropagation(); shut(); X.audio?.play?.('ui_tap'); const to = LIFT.find(o => o.id === k); ride({ x: to.x + sin(to.yaw) * 1.3, y: to.y, z: to.z + cos(to.yaw) * 1.3, yaw: to.yaw }); });
+    if (sheet) return;
+    const l = LIFT.filter(q => q.id !== from && open(q.id));
+    if (!l.length) return ui.say(t('pk.none'), { icon: 'rope', ms: 2400 });
+    busy = 'lift';
+    const e = document.createElement('div'), previous = document.activeElement;
+    e.className = 'pk-ask';
+    e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', t('pk.where'));
+    e.innerHTML = `<h2>${t('pk.where')}</h2><div>${l.map(q => `<button type="button" data-k="${q.id}">${t('pk.to.' + q.id)}</button>`).join('')}<button type="button">${t('back')}</button></div>`;
+    X.input?.surface?.('modal'); root.append(e);
+    const buttons = e.querySelectorAll('button'), first = buttons[0], last = buttons[buttons.length - 1];
+    const away = q => { if (!e.contains(q.target)) shut(); };
+    const shut = () => {
+      if (sheet !== shut) return;
+      sheet = null; busy = ''; e.remove(); X.input?.surface?.();
+      removeEventListener('pointerdown', away, true);
+      if (!gone) previous?.focus?.({ preventScroll: true });
+    };
+    sheet = shut;
+    addEventListener('pointerdown', away, true);
+    e.addEventListener('keydown', q => {
+      if (q.key === 'Escape') { q.preventDefault(); q.stopPropagation(); shut(); }
+      else if (q.key === 'Tab' && q.target === (q.shiftKey ? first : last)) {
+        q.preventDefault(); (q.shiftKey ? last : first).focus();
+      }
+    });
+    e.addEventListener('click', q => {
+      const button = q.target.closest('button');
+      if (!button || sheet !== shut) return;
+      q.stopPropagation(); shut(); X.audio?.play?.('ui_tap');
+      const to = l.find(o => o.id === button.dataset.k);
+      if (to) ride({ x: to.x + sin(to.yaw) * 1.3, y: to.y, z: to.z + cos(to.yaw) * 1.3, yaw: to.yaw });
+    });
+    first.focus({ preventScroll: true });
   }
 
   // ------------------------------------------------------------ signs. at: where it begins; r: how near; every: seconds before it may come again; run(dt, t, s) until it says true
@@ -91,7 +123,28 @@ export function createPeak(X) {
     walls(); view = inn ? { dist: { heart: 7.4, holle: 7.4, krakel: 7, lake: 8, hall_a: 5.2, hall_b: 5.2 }[room] ?? (cam.indoors > 0.6 ? 3.6 : 4.6), up: 1.4 } : null;
     const far = me.y > 8 ? 0.5 : 0.35; lan.power = calm(lan.power, film ? 0.5 : inn ? 1 : far, dt, 1.6); const a = (cam.now?.yaw ?? me.yaw), tx = me.x + sin(a - 0.9) * 0.55 + sin(me.yaw) * 0.25, tz = me.z + cos(a - 0.9) * 0.55 + cos(me.yaw) * 0.25; const k = dist(lan.x, lan.y, lan.z) > 6 ? 1 : 1 - exp(-12 * dt); lan.x = mix(lan.x, tx, k); lan.z = mix(lan.z, tz, k); lan.y = mix(lan.y, me.y + 1.02 + 0.03 * sin(T * 3.1), k); lan.power *= 1;
   }
-  let wT = 0; const W_ = []; function walls() { if ((wT -= 1) > 0) return; wT = 6; W_.length = 0; const B = C.walls; if (room) { for (const k of STOREY[room] || []) { if (k === 'door') { if (!B.door.gone) W_.push(B.door); } else if (k === 'maze') { for (const s of B.maze) if (abs(s.cx - me.x) < 14 && abs(s.cz - me.z) < 14) W_.push(s); } else W_.push(B[k]); } } else { for (const s of B.rock) if (s.cy > me.y - 2 && s.cy - s.h < me.y + 9) W_.push(s); if (dist(ROOM.quarry.x, 46, ROOM.quarry.z) < 34) W_.push(B.ring); if (me.y > 122) for (const s of B.claws) W_.push(s); } cam.walls = W_; }
+  // A lift can cross several storeys in a single frame. Rebuild the nearby
+  // wall list on arrival, including on slow phones, before the next view.
+  const W_ = [];
+  let lastRoom, wx, wy, wz, doorGone;
+  function walls() {
+    const B = C.walls;
+    if (cam.walls === W_ && room === lastRoom && doorGone === B.door.gone && abs(wx - me.x) < 1 && abs(wz - me.z) < 1 && abs(wy - me.y) < 0.5) return;
+    lastRoom = room; wx = me.x; wy = me.y; wz = me.z; doorGone = B.door.gone;
+    W_.length = 0;
+    if (room) {
+      for (const k of STOREY[room] || []) {
+        if (k === 'door') { if (!B.door.gone) W_.push(B.door); }
+        else if (k === 'maze') { for (const s of B.maze) if (abs(s.cx - wx) < 14 && abs(s.cz - wz) < 14) W_.push(s); }
+        else W_.push(B[k]);
+      }
+    } else {
+      for (const s of B.rock) if (s.cy > wy - 2 && s.cy - s.h < wy + 9) W_.push(s);
+      if (dist(ROOM.quarry.x, 46, ROOM.quarry.z) < 34) W_.push(B.ring);
+      if (wy > 122) for (const s of B.claws) W_.push(s);
+    }
+    cam.walls = W_;
+  }
   const KEEP = new Set(); function hide(on) { // under the mountain nothing of outside is drawn: the lawn, the shell, the sky
     if (!on) { for (const o of hidden || []) o.visible = true; hidden = null; return; } if (hidden) return; hidden = []; for (const o of w.scene.children.flatMap(q => (q.isGroup && !q.name ? q.children : [q]))) { if (o === R?.group || KEEP.has(o) || !o.visible) continue; if (/^(nature|sky|turtle|sea|cloud|far|isles|course|pieces|grass|land|wonders)/i.test(o.name) || o.userData?.outside) { o.visible = false; hidden.push(o); } }
   }
@@ -123,8 +176,19 @@ export function createPeak(X) {
     if ((lampT -= dt) < 0) { lampT = 0.3; w.lampsOf([lan, ...(room ? [] : [{ x: Q.camp.x, y: Q.camp.y + 1, z: Q.camp.z, power: 1.2, lit: true }])]); if (lit() !== shown) shown = lit(); }
   }
   let lampT = 0; const L3 = new THREE.Vector3(), stopLens = ui.each?.(dt => { // after the camera: a film, and the ground that shakes softly
-    if (gone) return; if (film) { film.t += dt; const k = ease(film.t / film.sec); camera.position.set(...film.e.map((v, i) => mix(film.e0[i], v, min(1, 0.65 + 0.35 * k)))); camera.fov = camera.aspect < 0.85 ? 62 : 48; camera.updateProjectionMatrix(); camera.lookAt(L3.set(...film.l)); }
-    if (shake > 0.01) { const k = shake * shake * 0.07; camera.position.x += k * sin(T * 31); camera.position.y += k * sin(T * 37 + 1); camera.rotateZ(k * 0.06 * sin(T * 23)); }
+    if (gone) return;
+    if (film) {
+      // Ease into the existing long pan from the actual eye, orientation
+      // and field of view. A cut used to move 65% of the way in one frame.
+      film.t += dt;
+      const enter = ease(film.t / min(0.65, film.sec * 0.45));
+      const k = enter * (0.65 + 0.35 * ease(film.t / film.sec));
+      camera.position.set(...film.e.map((v, i) => mix(film.e0[i], v, k)));
+      camera.fov = mix(film.f0, camera.aspect < 0.85 ? 62 : 48, enter);
+      camera.updateProjectionMatrix(); camera.lookAt(L3.set(...film.l));
+      camera.quaternion.slerp(film.q0, 1 - enter);
+    }
+    if (cam.shake !== false && shake > 0.01) { const k = shake * shake * 0.07; camera.position.x += k * sin(T * 31); camera.position.y += k * sin(T * 37 + 1); camera.rotateZ(k * 0.06 * sin(T * 23)); }
   });
 
   // the name at the top (nametag.js) and the line that says what would be nice to do now
@@ -132,12 +196,14 @@ export function createPeak(X) {
   const wish = () => { if (quiet || playing) return null; const n = C.guards.filter(g => bowed(g.id)).length; return n >= 5 ? null : n === 4 ? { key: 'pk.w4', text: ['pk.w4'], icon: 'lantern', soft: true } : { key: 'pk.w' + n, text: ['pk.w', { n, m: 5 }], icon: 'lantern', soft: true }; };
 
   // for the tests: ?at=name
-  const HERE = { gate: null, door: [0, -12, -44, PI], maze: [-36, -19, -47, -PI / 2], quarry: [C.guards[0].stand.x, 46, C.guards[0].stand.z, C.guards[0].stand.yaw], face: null, isle: [18.4, -44, 8.6, PI / 2], slide: [-41, -19.2, -26.6, 0], stairs: [0, -12, -53, PI], foot: [30, 0, 34, -2.4], bridge: null, holle: [0, -24, -84, PI], ...Object.fromEntries(Q.rests.map(r => [r.key, [r.x, r.y, r.z, r.yaw]])) };
+  const bridge = Q.bridges[0];
+  const HERE = { door: [0, -12, -44, PI], quarry: [C.guards[0].stand.x, 46, C.guards[0].stand.z, C.guards[0].stand.yaw], isle: [18.4, -44, 8.6, PI / 2], slide: [-41, -19.2, -26.6, 0], stairs: [0, -12, -53, PI], foot: [30, 0, 34, -2.4], bridge: [bridge.x, bridge.y0, bridge.z0, PI], holle: [0, -24, -84, PI], ...Object.fromEntries(Q.rests.map(r => [r.key, [r.x, r.y, r.z, r.yaw]])) };
+  HERE.maze = HERE.tempel; // the east doorway, clear of the wall between the first two cells
   const where = n => { const q = HERE[n] || HERE.camp; return { x: q[0], y: q[1], z: q[2], yaw: q[3] }; };
   const ready = createRock({ w, look, C }).then(o => { if (gone) return o.dispose(); R = o; if (Q.opened) R.door = 1; for (const q of LIFT) if (open(q.id)) lift(q.id); if (room) { hide(false); hide(true); } }).catch(e => console.warn('sky: the mountain without its picture', e));
   return {
-    get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, GI, SIGNS, get giants() { return tags; }, get wish() { return wish(); }, get playing() { return playing; }, meet, sight, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], stop() { if (sheet) { sheet.remove(); sheet = null; busy = ''; } },
+    get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, GI, SIGNS, get giants() { return tags; }, get wish() { return wish(); }, get playing() { return playing; }, meet, sight, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], get menuOpen() { return !!sheet; }, stop() { sheet?.(); },
     sign(k) { const s = SIGNS.find(q => q.key === k); if (s) { s.t = 0; s.go = s.b = 0; } }, flash: () => R?.flash(1), get shake() { return shake; },
-    dispose() { gone = true; stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
+    dispose() { gone = true; sheet?.(); stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
   };
 }
