@@ -1,0 +1,3 @@
+# DOUBT: breaking the battles and repairing them (from 04:31 on 23 December)
+Run: `node forty.mjs [hours] [from] [to] [now]` = 40 players with habits; browser: `bash ../slot.sh bash open.sh "hour=0.4"` (port 8411, CDP 9411), then `bash ../slot.sh node many.cjs s1.js`, `bash sheet.sh name 6 200`.
+- 04:40 40 players x 5 h: no dead end, no refused choice, server and phone always the same, answers <= 6 KB. Found: first trainer with one friend 0 of 24 won. Repaired: `trainerTeam(t, ease, friends)`: a trainer never brings more than you have friends (core.js, temples.js). First try at the first trainer now 78%.

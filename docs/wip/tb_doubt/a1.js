@@ -1,0 +1,2 @@
+const L = require('./lib.js'), real = require('fs').readFileSync(__dirname + '/real2.js', 'utf8');
+module.exports = [{ name: 'a1', start: `const SP = 'vonkel', FOE = 'xx', LV = 0, ZONE = 'meadow', LVME = 0, WALK = 0; ${real}`, times: '0.7x2,-1.2,j0,0.1,j1,0.35x7,j2,0.1,j3,0.1,j2,-0.6,0.4x4,j2,-3,j2,-3,j4', js: [L.hold('[data-move]'), L.up, L.best, `return JSON.stringify(g.parts.duel.field?.log)`, L.state] }];
