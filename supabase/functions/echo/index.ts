@@ -1,6 +1,6 @@
 // Wolkentuin with creatures (docs/ECHO-ISLES.md): the app asks, the rules decide. Called by the app with
 // { token, action, args }; server.js does the work. The files in rules/ are copies of web/sky/echo/rules:
-// change them there and run `node tests/echo/copy.mjs`. Tables: supabase/echo.sql.
+// change them there and run `node tests/echo/copy.mjs`. Tables: supabase/echo.sql, echo2.sql.
 import postgres from 'npm:postgres@3.4.5';
 import { makeEcho, sayNo, MAX_BODY } from './server.js';
 

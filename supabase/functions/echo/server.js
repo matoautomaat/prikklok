@@ -1,9 +1,9 @@
 // ECHO ISLES on the server: who is asking, then the rules (rules/core.js) on the database (db.js).
 // index.ts puts this behind a web address; tests/echo/server.test.mjs runs it on a Postgres of its own.
-import { createCore, REFUSALS } from './rules/core.js';
+import { createCore, ALL_REFUSALS } from './rules/core.js';
 import { makeDb } from './db.js';
 
-export const MAX_BODY = 16000; // the longest thing anybody has to say is a battle of 80 taps
+export const MAX_BODY = 24000; // the longest thing anybody has to say is a fight of 400 choices
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 
 export function makeEcho({ sql, roll = dice }) {
@@ -22,7 +22,7 @@ export function sayNo(e, log = console.error) {
   const code = e?.code;
   if (code === '28000') return { status: 401, body: { code, message: e.message } };
   if (code === 'P0001') return { status: 403, body: { code, message: e.message } }; // an account that can only look
-  if (REFUSALS.includes(code)) return { status: 400, body: { code, message: code } };
+  if (ALL_REFUSALS.includes(code)) return { status: 400, body: { code, message: code } };
   log('echo', code ?? '', e?.stack ?? String(e));
   if (/^(08|40|53|55|57)...$|^CONNECT|^E(CONN|PIPE|TIMEDOUT|HOST|NOTFOUND)/.test(code ?? '')) return { status: 503, body: { code: 'busy' } };
   return { status: 400, body: { code: 'refused', message: 'refused' } };

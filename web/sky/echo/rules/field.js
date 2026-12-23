@@ -25,23 +25,26 @@ export const STATUSES = {
   sleepy: { name: ['Slaperig', '困倦'], text: ['Slaat één beurt over.', '跳过一回合。'], turns: 1, of: 'dusk' },
 };
 export const ROW = 6;                       // so many turns ahead are shown
-const HARD = 0.98;                          // how hard blows are, compared with health
+const HARD = 0.92;                          // how hard blows are, compared with health
 const STRONG = 1.4, WEAK = 0.72, OWN = 1.12; // family of the move against the other; a move of your own family
 const TEMPO = 22;                           // added to speed: twice as quick is not twice as often
 const UP = 1.3, DOWN = 0.77, LIFT = 3;      // lifted, lowered, for so many turns
-const BURN = 0.055, SOAK = 1.25, ROOT = 1.35, DAZZLE = 0.34, STIFF = 0.75, SAFE = 2; // the statuses; SAFE: turns without a new one after it
+const BURN = 0.055, SOAK = 1.3, ROOT = 1.35, DAZZLE = 0.34, STIFF = 0.7, SAFE = 2; // the statuses; SAFE: turns without a new one after it
 const LUCK = 0.06, LUCKY = 1.4, SPREAD = 0.12; // now and then a beautiful one; and a little more or less every time
-const LATE = 16, LATER = 1.05;              // after so many turns everything hits harder and harder: it always ends
+const LATE = 14, LATER = 1.06;              // after so many turns everything hits harder and harder: it always ends
+const DODGE = 0.68;                          // how surely a dodge makes the next blow miss
+const SOFTEN = 0.02;                        // a level more counts, but not twice: of every level between you this part is taken off again
+const WILD = 0.86;                          // a wild one plays, it does not train: its blows are lighter (not those of an elder)
 const SWAP = 80, STEP_IN = 45;              // the wait of who comes in: by choice, or because the front one is tired
 const ELDER = { health: 1.75, power: 1.12, defense: 1.1 };
 
 const against = (a, b) => (!a ? 0 : FAMILIES[a].beats === b ? 1 : FAMILIES[b].beats === a ? -1 : 0);
 // Some kinds simply have more in their four numbers. Out here every kind counts about the same: who has more is hit
 // a little harder. (Worked out from species.js, so a new kind is in balance by itself.)
-const EVEN = [[50, 92, 58], [72, 137, 78]].map(([q, health, speed]) => ({ q, all: health * 2 * q * q / 2 * (TEMPO + speed) }));
+const EVEN = [[50, 92, 58], [72, 137, 78]].map(([q, health, speed]) => ({ q, all: health * 2 * q * q / 2 * speed }));
 function evenOf(species, stage) {
   const b = BY_ID[species].stages[stage].base, { q, all } = EVEN[stage];
-  return b.health * (q + b.defense) * b.power * b.power / (b.power + q) * (TEMPO + b.speed) / all;
+  return b.health * (q + b.defense) * b.power * b.power / (b.power + q) * b.speed / all;
 }
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
@@ -81,6 +84,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     const y = STYLES[style], f = M.effect ?? {}, eff = against(M.family, x.family), P = u.power * lift(u, 'power');
     let k = HARD * x.even * M.power * y.power / 100 * P * P / (P + x.defense * lift(x, 'defense'));
     k *= (eff > 0 ? STRONG : eff < 0 ? WEAK : 1) * (M.family === u.family ? OWN : 1) * (x.status?.id === 'soak' ? SOAK : 1) * (u.status?.id === 'stone' ? STIFF : 1);
+    k *= clamp(1 + SOFTEN * (x.level - u.level), 0.7, 1.3) * (kind === 'wild' && u.s === 1 && !u.elder ? WILD : 1);
     if (f.combo && x.status?.id === f.combo[0]) k *= f.combo[1];
     if (f.last && x.left < 0.35) k *= f.last;
     if (f.counter && u.struck) k *= f.counter;
@@ -139,7 +143,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     if (f.healAll) for (const o of able(u.s)) if (o !== u) heal(o, f.healAll * y.power * o.max);
     if (w.shield) { u.shield = Math.max(u.shield, w.shield); say('shield', u, { n: w.shield }); }
     if (f.guard) { u.guard = { k: 1 - Math.min(0.75, (1 - f.guard) * y.power), thorns: (f.thorns ?? 0) * y.power }; say('guard', u); }
-    if (f.dodge) { u.dodge = Math.min(1, 0.92 * y.power); say('dodge', u); }
+    if (f.dodge) { u.dodge = Math.min(1, DODGE * y.power); say('dodge', u); }
     if (f.up) change(u, f.up, 1, w.turns + 1); // this turn counts too, so one more
     if (f.breath) { let n = 0; for (const o of u.moves) if (o !== m) { const b = Math.min(o.uses - o.left, f.breath); o.left += b; n += b; } if (n) say('breath', u, { n: f.breath }); }
     return w.wait;
@@ -233,7 +237,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
       if (w.shield) v += Math.max(0, Math.min(w.shield, his * turn * 2) - u.shield) / u.hp;
       const came = Math.min(1.5, (w.wait + now - Math.max(now, x.at)) / turn + 0.5); // so many blows before your next turn
       if (f.guard) v += came > 0 ? Math.min(0.75, (1 - f.guard) * y.power) * danger * turn * came + (f.thorns ?? 0) * y.power * f.guard * his * turn * came / hp : 0;
-      if (f.dodge && came > 0) v += Math.min(1, 0.92 * y.power) * danger * turn * Math.min(1, came);
+      if (f.dodge && came > 0) v += Math.min(1, DODGE * y.power) * danger * turn * Math.min(1, came);
       if (f.free && u.status) v += 0.08;
       if (f.breath && M.id !== 'breathe') v += 0.01;
     }
