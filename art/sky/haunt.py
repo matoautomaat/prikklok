@@ -34,9 +34,20 @@ def quad(p, o, u, v, r, a=0., nu=1, nv=1, s=(0, 1), t=(0, 1), g=-1., two=False):
     o, u, v = A3(*o), A3(*u), A3(*v); n = np.cross(u, v); n /= np.linalg.norm(n); i, j = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1)); i, j = i.ravel(), j.ravel(); V = o+i[:, None]*u+j[:, None]*v
     k = np.arange((nu+1)*(nv+1)).reshape(nv+1, nu+1); q = np.stack([k[:-1, :-1], k[:-1, 1:], k[1:, 1:], k[:-1, :-1], k[1:, 1:], k[1:, :-1]], -1).reshape(-1, 3); U = uvs(r, s[0]+i*(s[1]-s[0]), t[0]+j*(t[1]-t[0])); p.add(V, np.tile(n, (len(V), 1)), U, q, a, g)
     if two: p.add(V, np.tile(-n, (len(V), 1)), U, q[:, ::-1], a, g)
-def cover(p, o, u, v, L, H, r, tw, th, holes=(), a=0., step=1.6, u0=0., v0=0., turn=False):
+def cover(p, o, u, v, L, H, r, tw, th, holes=(), a=0., step=1.6, u0=0., v0=0., turn=False, whole=False):
     """a flat piece L x H from o along the unit directions u and v, covered with a piece of the sheet that repeats every tw x th metres; holes: [a0, a1, b0, b1]"""
     o, u, v = A3(*o), A3(*u), A3(*v); n = np.cross(u, v)
+    if len(holes) and not whole: # one strip per window or door, and the plain wall between them: far fewer points
+        sp = []
+        for a0, a1 in sorted((max(0., h[0]), min(L, h[1])) for h in holes if h[1] > 0 and h[0] < L):
+            if sp and a0 <= sp[-1][1]+.05: sp[-1][1] = max(sp[-1][1], a1)
+            else: sp.append([a0, a1])
+        x = 0.
+        for a0, a1 in sp+[[L, L]]:
+            if a0-x > 1e-3: cover(p, o+u*x, u, v, a0-x, H, r, tw, th, (), a, step, u0+x, v0, turn)
+            if a1-a0 > 1e-3: cover(p, o+u*a0, u, v, a1-a0, H, r, tw, th, [[h[0]-a0, h[1]-a0, h[2], h[3]] for h in holes if h[1] > a0 and h[0] < a1], a, step, u0+a0, v0, turn, True)
+            x = a1
+        return
     def cuts(L, t0, tt, hs): c = {0., L} | {np.clip(q, 0, L) for h in hs for q in h} | {k*tt-t0 for k in range(int(np.ceil((L+t0)/tt))+1) if 0 < k*tt-t0 < L}; c = sorted(c); c = [c[0]]+[q for i, q in enumerate(c[1:]) if q-c[i] > 1e-4]; out = []; [out.extend(np.linspace(x, y, max(1, int(np.ceil((y-x)/step-.15)))+1)[:-1]) for x, y in zip(c[:-1], c[1:])]; return out+[c[-1]]
     xs, ys = cuts(L, u0 % tw, tw, [h[:2] for h in holes]), cuts(H, v0 % th, th, [h[2:] for h in holes]); V, U, F_ = [], [], []
     for x0, x1 in zip(xs[:-1], xs[1:]):
@@ -365,7 +376,7 @@ def facade(o, u, L, H, n, wins, holes=(), base=True):
     for x, y, w, h, lit in wins:
         c = o+u*(x-w/2)+NY*y; quad(p, c-n*.16, u*w, NY*h, 'pane', glow(.26 if not lit else .30), g=1 if not lit else 0); [quad(p, c+u*e-n*(.16 if f else 0), n*(.16 if f else -.16), NY*h, 'stoned') for e, f in ((0, False), (w, True))]; box_(p, c+u*w/2-NY*.09+n*.05, u, NY, n, (w/2+.15, .09, .12), 'stone'); box_(p, c+u*w/2+NY*(h+.13)+n*.03, u, NY, n, (w/2+.2, .13, .08), 'stone')
         for s in (-1, 1): # shutters, one hangs crooked
-            k = ((x*7.3+y) % 1 < .3) and s > 0; e = c+u*(w/2+s*(w/2+w*.26+.05))+NY*(h/2-(.06 if k else 0))+n*.06; M = np.stack([u, NY, n], 1)@tip('z', .09 if k else 0); box(p, e, (w*.25, h/2, .03), 'greend', 0, M, faces='xXyYZ'); [quad(p, e+M@A3(-w*.19, h*(-.42+.29*j), .032), M@A3(w*.38, 0, 0), M@A3(0, h*.24, .012), 'green') for j in range(3)]
+            k = ((x*7.3+y) % 1 < .3) and s > 0; e = c+u*(w/2+s*(w/2+w*.26+.05))+NY*(h/2-(.06 if k else 0))+n*.06; M = np.stack([u, NY, n], 1)@tip('z', .09 if k else 0); box(p, e, (w*.25, h/2, .03), 'greend', 0, M, faces='xXZ'); [quad(p, e+M@A3(-w*.19, h*(-.42+.29*j), .032), M@A3(w*.38, 0, 0), M@A3(0, h*.24, .012), 'green') for j in range(3)]
     if base: cover(p, o-NY*.0+n*.06, u, NY, L, .62, 'stone', 3., 1.5, [[h[0], h[1], -1, h[3]] for h in holes], step=3.)
 fx = lambda x: x+X
 facade(A3(-X, 0, ZF), NX, 2*X, EH, NZ, [(fx(x), G+.9, 1.5, 2.4, i in (0, 3)) for i, x in enumerate((-12.6, -8, 8, 12.6))]+[(fx(x), F1+.8, 1.5, 2.1, i == 2) for i, x in enumerate((-12.6, -8, 8, 12.6))]+[(fx(x), G+1.0, 1.2, 2.3, False) for x in (-4.2, 4.2)]+[(fx(0), G+4.6, 3.4, 2.7, True)], [[fx(-1.15), fx(1.15), G, G+3.1]])
@@ -526,5 +537,10 @@ out, place = [], {}
 for k, q in parts.items():
     q = weld(q); lo, hi = q['V'].min(0), q['V'].max(0); o = np.round((lo+hi)/2, 2) if k.startswith(('in_', 'ext', 'fx_')) else np.zeros(3); s = 2.**np.ceil(np.log2(np.abs(q['V']-o).max()/3.99)); V = (q['V']-o)/s; step = s/8192; V = np.round(V*s/.004)*.004/s if k.startswith(('in_', 'ext')) else V
     place[k] = [*o.tolist(), float(s)]; out.append(dict(name=k, V=V, N=np.round(q['N']*24)/24, U=np.round(q['U']*8192)/8192, F=q['F'], C=np.c_[np.round(q['L']*32)/32, q['A']]))
-pack(out, dict(place=place, size=SHEET, regions={k: R[k] for k in ('halo', 'puff', 'shaft', 'pane', 'eye', 'face', 'web')}), f'{DST}/haunt.pack')
-c = {o['name']: len(o['F']) for o in out}; print('in', sum(v for k, v in c.items() if k.startswith('in_')), 'all', sum(c.values()), 'points', sum(len(o['V']) for o in out), {k: os.path.getsize(f'{DST}/haunt{k}')//1000 for k in ('.pack', '.webp', '_s.webp')}, 'kB', round(time.time()-t0), 's')
+def close(o): # points in the order in which they are first used, and the triangles as 'how far below the highest so far': gzip likes that three times better (echo/haunt_house.js turns it back)
+    F = o['F']; q = np.round(o['V'][F].mean(1)*2); f = F.ravel(); _, first = np.unique(f, return_index=True); order = f[np.sort(first)]; new = np.full(len(o['V']), -1); new[order] = np.arange(len(order)); f = new[f]; hi = np.maximum.accumulate(np.concatenate([[-1], f]))[:-1]+1
+    for a in 'VNUC': o[a] = o[a][order]
+    o['F'] = (hi-f).reshape(-1, 3); assert o['F'].min() >= 0; return o
+[close(o) for o in out]
+pack(out, dict(coded=1, place=place, size=SHEET, regions={k: R[k] for k in ('halo', 'puff', 'shaft', 'pane', 'eye', 'face', 'web')}), f'{DST}/haunt.pack')
+c = {o['name']: len(o['F']) for o in out}; print('in', sum(v for k, v in c.items() if k.startswith('in_')), 'all', sum(c.values()), 'points', sum(len(o['V']) for o in out), {o['name']: len(o['V']) for o in out if len(o['V']) > 900}, {k: os.path.getsize(f'{DST}/haunt{k}')//1000 for k in ('.pack', '.webp', '_s.webp')}, 'kB', round(time.time()-t0), 's')

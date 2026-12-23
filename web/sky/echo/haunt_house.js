@@ -71,8 +71,9 @@ void main() { float a = texture2D(map, vU).a * vT.a;
 
 export async function createHouse({ w, look, C }) {
   const load = async () => { const s = sheet(new URL('../assets/haunt.webp', import.meta.url).href, look.tier, look.lean), t = new THREE.Texture(squeeze(await picture(s.url), s.most)); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = look.tier === 'low' ? 1 : 4; once(t).needsUpdate = true; return t; };
+  const open = a => { const b = new Uint16Array(a.length); let hi = 0; for (let i = 0; i < a.length; i++) { b[i] = hi - a[i]; if (!a[i]) hi++; } return new THREE.BufferAttribute(b, 1); }; // the triangles are kept as 'how far below the highest so far' (art/sky/haunt.py, close)
   const [pack, map] = await Promise.all([loadPack('haunt'), load()]), geo = {}; let info = null;
-  pack.scene.traverse(o => { if (o.userData?.place) info = o.userData; if (!o.isMesh) return; const s = o.geometry, n = new THREE.BufferGeometry(); for (const [a, b] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['aL', 'color']]) n.setAttribute(a, s.attributes[b]); n.setIndex(s.index); geo[o.name] = n; });
+  pack.scene.traverse(o => { if (o.userData?.place) info = o.userData; if (!o.isMesh) return; const s = o.geometry, n = new THREE.BufferGeometry(); for (const [a, b] of [['position', 'position'], ['normal', 'normal'], ['uv', 'uv'], ['aL', 'color']]) n.setAttribute(a, s.attributes[b]); n.setIndex(info?.coded ? open(s.index.array) : s.index); geo[o.name] = n; });
   const group = new THREE.Group(), own = []; group.name = 'haunt'; w.scene.add(group); const col = (r, g, b) => ({ value: new THREE.Vector3(r, g, b) });
   const U = { map: { value: map }, uAmb: col(0.085, 0.105, 0.195), uMoon: col(0.52, 0.66, 0.98), uMoonDir: { value: new THREE.Vector3(-0.45, 0.62, 0.64).normalize() }, uLampC: col(1.16, 0.80, 0.46), uLanC: col(1.75, 1.10, 0.52), uPane: col(0.62, 0.80, 1.12), uLamp: col(1.55, 1.02, 0.5), uLan: { value: new THREE.Vector4(0, -99, 0, 0) }, uWarm: { value: 0 }, uFade: { value: 1 } };
   const O = { ...U, uAmb: col(0.20, 0.25, 0.40), uMoon: col(0.50, 0.62, 0.86) }, uni = o => ({ ...look.glsl.uniforms, ...o });

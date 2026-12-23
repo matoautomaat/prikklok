@@ -7,7 +7,7 @@ import { ROW, DATA } from './folk_draw.js';
 const { sin, cos, min, max, abs, PI, hypot, atan2, sqrt, exp } = Math, TAU = PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), near = a => ((a + PI) % TAU + TAU) % TAU - PI, S = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const K = (t, ...p) => { if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t < p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * S((t - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return p.at(-1)[1]; };
 const NS = 22, SEG = 0.52, FAT = i => { const s = i / (NS - 1), a = [[0, 0.25], [0.06, 0.275], [0.2, 0.355], [0.42, 0.345], [0.62, 0.27], [0.82, 0.17], [0.95, 0.095], [1, 0.06]]; for (let j = 1; j < a.length; j++) if (s <= a[j][0]) return a[j - 1][1] + (a[j][1] - a[j - 1][1]) * (s - a[j - 1][0]) / (a[j][0] - a[j - 1][0]); return 0.06; };
-const SETS = [['#FFFFFF', '#FFFFFF', '#3F9C8A', '#FFE9BC', '#FFC46A', '#D8605A', '#FFFFFF', '#FFF4DC'], ['#FFFFFF', '#FFFFFF', '#5A78C0', '#FFEBD0', '#F2A07A', '#D8605A', '#FFFFFF', '#FFF4DC']];
+const SETS = [['#FFFFFF', '#FFFFFF', '#3F9C8A', '#FFE9BC', '#FFE08A', '#D8605A', '#FFFFFF', '#FFF4DC'], ['#FFFFFF', '#FFFFFF', '#5A78C0', '#FFEBD0', '#FFC49A', '#D8605A', '#FFFFFF', '#FFF4DC']];
 const LONG = { roar: 2.6, bow: 3.4, rise: 2.4, wake: 2.6, talk: 2.4, nod: 1.6, wave: 2.6, laugh: 2.4, scared: 1.6, call: 2.6 };
 // goals: how high the head, how far ahead, its turn, nod, tilt, the jaw, light in the eyes, how much the body swims
 const H = 0, F = 1, HY = 2, HP = 3, HR = 4, JAW = 5, GLOW = 6, SWIM = 7, LOW = 8, NG = 9, FIRM = [9, 9, 16, 22, 16, 60, 10, 6, 6];

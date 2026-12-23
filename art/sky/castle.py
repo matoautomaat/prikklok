@@ -328,6 +328,15 @@ def ivybox(p, x, y, z):
     q = np.random.default_rng(int(x * 100) + 7)
     for i in range(9):
         with p.at(x - .45 + i * .11, y + q.uniform(0, .1), z + q.uniform(-.05, .1)): p.lathe([(0, .09), (.09, .03), (.06, -.05), (0, -.08)], 5, 'cloth' if i % 2 else 'grass', b=0, tint=(C(1, .45, .5), C(1, .85, .45), CREAM)[i % 3] if i % 2 else 1)
+@piece()
+def sk_puff(p): # a big velvet cushion: whoever lands on it goes up. top y = 0, r 1.5, 0.9 deep
+    p.lathe([(0, 0), (.25, -.05, 'cloth', {'tint': C(1, .82, .42)}), (.8, .0, 'cloth', {'tint': RED * 1.35}), (1.28, -.1, 'cloth', {'tint': RED * 1.35}), (1.5, -.34, 'cloth', {'tint': RED * 1.2}), (1.3, -.58, 'cloth', {'tint': RED * 1.05})], 16, 'cloth', b=0, soft=70)
+    a = np.arange(16) * TAU / 16; p.sweep([(1.5 * cos(q), -.34, 1.5 * sin(q)) for q in a], [(-.06, -.05), (.06, -.05), (.06, .05), (-.06, .05)], 'gold', closed=True); p.lathe([(1.2, -.52), (1.34, -.56, 'wood'), (1.34, -.9, 'wood')], 16, 'wood', b=0)
+    for q in np.arange(8) * TAU / 8 + .2: p.box((1.5 * cos(q), -.52, 1.5 * sin(q)), (.12, .26, .12), 'gold', b=.03, taper=(.5, .5))
+@piece(lo=False)
+def cv_bench(p): # you sit looking to +z, seat at .44
+    p.box((0, .4, 0), (1.9, .08, .5), 'wood', b=.02); p.box((0, .78, -.24), (1.9, .3, .06), 'wood', b=.02, tint=.95)
+    for s in (-1, 1): p.box((s * .78, .2, 0), (.1, .4, .46), 'wood', b=.02, tint=.8); p.box((s * .78, .6, -.25), (.09, .8, .08), 'wood', b=.02, tint=.8)
 @piece(ground=0)
 def cv_housea(p): house(p, 5.2, 4.4, 2.8, 'blue', 2.6)
 @piece(ground=0)

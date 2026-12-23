@@ -19,12 +19,12 @@ export const PIECES = {
   sk_wheel: none('lying wheel with four arms, r 4.6, turns about y; the hub hangs 5 m under it'),
   sk_plat: box(1.4, 1.4, 0.4, 'platform on chains'), sk_hang: none('four chains, from the hook at y = 0 down to the corners of a platform at y = -9'), sk_chain: box(0.3, 0.3, 5, 'a big chain you climb'),
   sk_deck: box(2, 2, 0.5, 'stone balcony'), sk_butt: box(0.45, 2.1, 9, 'buttress for wall jumps'), sk_ledge: cyl(1.15, 0.4, 'stone ledge on two brackets; the wall is at -z'),
-  sk_roof: none('little house in the air, 5 x 6; the ridge of its roof at y = 0 along x'), sk_bell: none('resting place: bell in a little frame'), sk_arm: none('beam that holds a chain'),
+  sk_roof: none('little house in the air, 5 x 6; the ridge of its roof at y = 0 along x'), sk_bell: none('resting place: bell in a little frame'), sk_arm: none('beam that holds a chain'), sk_puff: cyl(1.5, 0.9, 'big velvet cushion that bounces you up'),
   // the castle from outside, the village, and the room at the top. Rooms indoors (ci_...) are put up by echo/castle.js: only the ones you can see
   ck_rock: none('the rock, r 24.6, 27 deep, top y = 0'), ck_keep: none('the big house: outer walls, windows, terrace; origin in the middle of the ground floor'), ck_turret: none('corner tower; origin 10 m up'), ck_capb: none('its roof, blue; same origin'), ck_capr: none('red'),
   ck_spire: none('slender tower with a pointed foot'), ck_tipb: none('its roof, blue'), ck_tipr: none('red'), ck_gate: none('gate house, looks to +z'), ck_bridge: none('bridge along -z, 9 long'), ck_hut: none('house over a stair, door to +x'), ck_hutb: none('the same without a door, blue'),
   ck_ptower: none('tower of the princess; origin: the floor of her room'), ck_great: none('the great tower; origin: its middle'), ck_greatr: none('its roof'), ck_well: none('well'), ck_grid: none('gate of iron bars, 2.6 x 3.1; it goes up'), ci_top: none('her room'),
-  cv_housea: none('house 5.2 x 4.4'), cv_houseb: none('house 6.2 x 5'), cv_gate: none('gate of the village, 5 wide'), cv_stall: none('market stall'),
+  cv_housea: none('house 5.2 x 4.4'), cv_houseb: none('house 6.2 x 5'), cv_gate: none('gate of the village, 5 wide'), cv_stall: none('market stall'), cv_bench: none('bench, 1.9 wide, the seat at 0.44; you sit looking to +z'),
 };
 
 export const RC = [0, -30], F0 = 48, F1 = 54.4, F2 = 63.2, F3 = 77, TAU = Math.PI * 2, PI = Math.PI;
@@ -167,6 +167,23 @@ export function makeCourse({ level = 2 } = {}) {
     { id: 'cs_dragon', x: 0, y: F2, z: -34.5, yaw: 0, name: ['De draak', '巨龙'], team: [['vonkel', 12], ['geodor', 12], ['zijdra', 14]] },
   ];
   for (const [k, x, y, z] of [['x', -13.8, F0, -43.5], ['d', -8.6, F0, -36], ['c', 13, F0, -35], ['s', -5, F1, -18.6], ['x', 3.4, F1, -41], ['c', 11.4, F2, -43.4], ['d', -12.6, F2, -44], ['x', 22, top(22, -48), -48], ['s', -26, top(-26, -44), -44]]) find(k, x, y, z);
+
+  // ---------------------------------------------------------- beside the way: cushions that bounce you up, hidden cats and two chests at the end of something difficult
+  // C.side is for the walker of the test: { from, way: [goals] }
+  C.cats = []; C.treasures = []; C.side = []; const cat = (x, y, z, yaw = 0) => C.cats.push({ id: 'cat_castle_' + (C.cats.length + 1), area: 'castle', x, y, z, yaw }), chest = (x, y, z, yaw = 0) => C.treasures.push({ id: 'chest_castle_' + (C.treasures.length + 1), area: 'castle', x, y, z, yaw });
+  const puff = (x, y, z, v) => K.cyl(x, y + 0.75, z, 1.5, { look: 'sk_puff', h: 0.9, bounce: v }), small = (x, y, z, r = 1.5) => put('sk_rock', x, y, z, { r, h: 2.2 });
+  { const y = top(12, 53), a = puff(12, y, 53, 15), b = small(16.4, y + 4.7, 56.4, 1.6), c = small(23, y + 6, 58.6, 1.4); C.side.push({ name: 'village cushion', from: [8.5, y, 52], way: [{ pad: a, s: b }, { s: c }] }); cat(-11, top(-11, 39.8), 39.8, 2.4); cat(16.6, b.y, 57, 3.6); find('s', 23, c.y, 58.6); }
+  cat(6.4, top(6.4, 19.2), 19.2, 0.3);
+  { const y = top(-14, 9), a = puff(-14, y, 9, 15), b = small(-18.4, y + 4.7, 5, 1.6), c = small(-24.6, y + 6, 1.4, 1.4); C.side.push({ name: 'lake cushion', from: [-10, y, 11.5], way: [{ pad: a, s: b }, { s: c }] }); cat(-24.8, c.y, 1, 1.2); find('d', -18.4, b.y, 5); }
+  { const m = rests[1], a = small(m.x + 7.4, m.y + 1.7, m.z + 3.4, 1.3); C.side.push({ name: 'look-out by the mills', from: [m.x, m.y, m.z], way: [{ s: a }] }); cat(a.x + 0.3, a.y, a.z, -1.2); }
+  { const m = rests[2], a = small(m.x + 6.6, m.y - 2.6, m.z - 6, 1.4); C.side.push({ name: 'under the chains', from: [m.x, m.y, m.z], way: [{ s: a }] }); cat(a.x, a.y, a.z - 0.4, 0.4); }
+  cat(-13.9, F0, -38.6, 1.6);
+  { const a = puff(-11.6, F0, -11.4, 14), b = small(-16.4, F0 + 4.4, -7.4, 1.5); C.side.push({ name: 'cushion before the castle', from: [-7.6, F0, -11], way: [{ pad: a, s: b }] }); cat(-16.6, b.y, -7.2, 0.7); }
+  { const a = puff(11.4, F2, -30.4, 14), b = small(9.4, F2 + 4.4, -35.6, 1.5); C.side.push({ name: 'cushion on the terrace', from: [7.4, F2, -29], way: [{ pad: a, s: b }] }); cat(9.4, b.y, -35.9, 0.2); }
+  { decor('sk_rock', 11.6, top(11.6, -13.4) + 0.5, -13.4, 2, 0.62); body(11.6, top(11.6, -13.4) + 0.5, -13.4, 1.1, 0.8); cat(11.6, top(11.6, -13.4) + 0.5, -13.4, 0.8); } // behind the waterfall
+  { const m = rests[3], a = small(m.x - 7.6, m.y + 1.4, m.z - 5.4, 1.3), b = small(m.x - 17, m.y + 2.4, m.z - 8.4, 1.6); C.side.push({ name: 'the far chest', from: [m.x, m.y, m.z], way: [{ s: a }, { s: b }] }); chest(b.x, b.y, b.z, 1.2); }
+  { const b = small(-9.6, 50.6, 14.6, 1.7); C.side.push({ name: 'out of the wind', from: [-17.6, 48.4, -6.1], way: [{ s: L2, lift: true }, { s: b }] }); chest(b.x, b.y, b.z + 0.2, 0); }
+  for (const q of [-1, 1]) decor('cv_bench', q * 5.4, top(q * 5.4, 9.2), 9.2, PI - q * 0.12, 1); decor('cv_bench', -12.6, top(-12.6, 39.6), 39.6, 1.9, 1); decor('cv_bench', 5.6, top(5.6, 31.4), 31.4, -PI / 2, 1);
 
   for (const [i, dx, dz, yaw] of [[1, 1.4, -2, 0.6], [2, -1.6, -1.8, 0.2], [3, 1.6, -1.8, -0.4], [4, 1.9, 1.2, 0.8], [5, 2.6, -1.6, -0.5]]) decor('sk_bell', rests[i].x + dx, rests[i].y, rests[i].z + dz, yaw, 1);
   C.plan = { RC, F0, F1, F2, F3, C0, C1, E, V, T, PT, M, H, X, Z0, Z1, rests, bridge: [0, F0, 2.6], knight: { x: -3.2, y: 0, z: 23.4, yaw: 0.5 }, gate: { x: 0, z: 21 }, braid: { x: 0, y: F3 + 0.9, z: PT.z + 4.75, foot: F2 }, windows: null,

@@ -123,7 +123,7 @@ export const FACES = { princess: { cells: eight, n: 4, w: 320 / 2048, h: 320 / 2
 // ================================================================== colours. Eight for everybody: skin, hair, cloth, its trim, second cloth, shoes or leather, as painted, metal
 const W = '#FFFFFF';
 export const LOOKS = {
-  princess: { face: 'princess', tall: 1.72, sets: [['#F6CDB2', '#8A5630', '#D9607C', '#FFF1DC', '#3F9C96', '#B8475E', W, '#E2A93F']] },
+  princess: { face: 'princess', tall: 1.72, sets: [['#F6CDB2', '#BE7E48', '#D9607C', '#FFF1DC', '#3F9C96', '#B8475E', W, '#E2A93F']] },
   knight: { face: 'knight', tall: 1.66, right: true, bow: 0.05, heavy: 0.85, sets: [['#F0BE9C', '#A8662E', '#E8EEF4', '#C8402E', '#3C4A72', '#6A4630', W, '#DCE4EE'], ['#E2A87E', '#3A2A2A', '#E8EEF4', '#2F7F78', '#4A3A5C', '#54382A', W, '#D6DEE8'], ['#F4C8A8', '#C8BCB0', '#E8EEF4', '#D9822E', '#35506A', '#5A3E30', W, '#E2E6EE'], ['#C98B62', '#5A2E22', '#E8EEF4', '#7A3F86', '#3A4A58', '#4E3428', W, '#D2DAE6']] },
   armour: { tall: 1.95, right: true, glow: 1, breath: 0.2, heavy: 0.9, sets: [[W, W, '#4E6488', '#2E2C4C', '#4FB4FF', '#2A2A40', W, '#6A80A8'], [W, W, '#5A4E70', '#3A2434', '#7AE0D8', '#2A2434', W, '#7A6C92']] },
   lantern: { face: 'lantern', tall: 1.3, floats: 0.42, bob: 1.7, glow: 1, wind: 1, soul: [['#FFB04A', 0.90], ['#FF8E6A', 0.90], ['#FFD884', 0.90]], sets: [['#FFE2B8', W, '#FFD29A', '#FFB648', '#FF9A5A', W, W, W], ['#FFD8C4', W, '#FFB8A0', '#FF9A6A', '#F2705A', W, W, W], ['#FFF0C8', W, '#FFEBB0', '#FFD25A', '#F2B04A', W, W, W]] },
