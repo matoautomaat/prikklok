@@ -8,6 +8,18 @@ const motifs = {
   diepbek: [0, 5, 7, 3, 12, 7, 5, -5],
 };
 const tone = { lightning: 963, fire: 235, ice: 1237, physical: 194, wind: 521, shadow: 146, gravity: 82, water: 711, poison: 316 };
+// Enemy warnings have a recognisable rhythm even when several share an element.
+// Entries are the low note in Hz, the interval in semitones, then the repeat delay.
+const calls = {
+  charge:[110, 7, .093], dive:[329, -12, .23], breath:[147, 2, .19], beam:[220, 12, .137],
+  bolt:[392, 7, .066], tail:[196, -5, .091], slam:[98, -5, .171], blast:[247, 3, .104],
+  meteor:[440, -7, .152], pool:[174, -2, .265], wave:[130, 5, .224],
+};
+const chimes = {
+  vortex:[0, 7, 14], tempest:[12, 0, 7], pulse:[0, 12, 0], ignite:[-5, 0, 12],
+  steam:[0, 2, 5], slick:[14, 12, 7], dark:[3, 0, -5], fracture:[12, 7, 0],
+  eclipse:[0, -5, -12], shatter:[7, 12, 19], surge:[0, 12, 14], orbit:[7, 0, 7],
+};
 export function sound(audio) {
   let motif, beat = 0, next = 0, noise, busy = 0, start = 0;
   let playing = false;
@@ -16,7 +28,7 @@ export function sound(audio) {
     if (!bus?.ctx || !(music ? bus.music : bus.loud)) return;
     const c = bus.ctx, now = c.currentTime, t = now + lag;
     if (now - start > .07) { busy = 0; start = now; }
-    if (!music && ++busy > 10) return;
+    if (!music && ++busy > 10 && !warning) return;
     const env = c.createGain(); env.connect(music ? bus.mus : bus.sfx);
     env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(vol, t + .005); env.gain.exponentialRampToValueAtTime(.0001, t + dur);
     let voice;
@@ -50,6 +62,7 @@ export function sound(audio) {
     if (!(beat % 2)) play(1600, 300, .185, .091, 'wind', lag, true);
     next = now + lag + .269 - .015 * (f.primary.phase || 1); beat++;
   }
+  let warning = false;
   function cue(e) {
     const pitch = tone[e.element] || 358;
     switch (e.type) {
@@ -67,10 +80,32 @@ export function sound(audio) {
         if (e.combo) play(793 + e.combo * 145, 600, .23, .052, 'triangle');
         break;
       case 'cast': play(pitch * .39, pitch * 1.6, .29, .081, 'triangle'); break;
-      case 'warn': play(pitch * .43, pitch * .75, .48, .073, 'triangle'); play(100, 150, .41, .12); break;
-      case 'arc': play(4890, 260, .32, .24, 'wind'); play(291, 93, .155, .042, 'sawtooth'); break;
-      case 'shield': case 'perfect': case 'ready': case 'reaction': case 'heal': case 'protected':
-        for (let i = 0; i < 3; i++) { const n = (e.type === 'reaction' ? pitch + 175 : 586) * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .016 : .048, 'sine', .049 * i); }
+      case 'warn': {
+        const [root, step, lag] = calls[e.shape?.move] || calls.charge;
+        warning = true;
+        play(root, root * .86, lag + .22, .102, 'triangle');
+        play(root, root * 2 ** (step / 12), .39, .091, 'triangle', lag);
+        play(pitch * .84, pitch * 1.49, .43, .14, 'wind');
+        warning = false;
+        break;
+      }
+      case 'arc':
+        if (e.combo && e.element === 'physical') {
+          play(764, 277, .17, .086, 'triangle'); play(2200, 4150, .138, .167, 'wind');
+        } else {
+          play(4890, 260, .32, .24, 'wind'); play(291, 93, .155, .042, 'sawtooth');
+        }
+        break;
+      case 'reaction': {
+        const notes = chimes[e.name] || chimes.surge;
+        for (let i = 0; i < 3; i++) {
+          const n = (322 + pitch * .29) * 2 ** (notes[i] / 12);
+          play(n, n, .34, .051, 'sine', .055 * i);
+        }
+        break;
+      }
+      case 'shield': case 'perfect': case 'ready': case 'heal': case 'protected':
+        for (let i = 0; i < 3; i++) { const n = 586 * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .016 : .048, 'sine', .049 * i); }
         break;
       case 'stagger': case 'phase': case 'death': play(490, 73, .72, .12, 'triangle'); play(820, 73, .55, .28, 'wind'); break;
     }

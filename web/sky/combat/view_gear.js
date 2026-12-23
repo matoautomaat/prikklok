@@ -6,6 +6,7 @@ const { sin, cos, PI } = Math, V = (...a) => new T.Vector3(...a);
 const ink = 0x18223d, gold = 0xf0ac4e, glint = 0xffec98, dark = 0x293d66, white = 0xf6ffff;
 let enamel, users = 0;
 const Y = V(0, 1, 0), grip = V(...SHAFT.dir).normalize(), stow = V(.25, -.36, -.9).normalize();
+const handRotation = new T.Quaternion(), bowRotation = new T.Quaternion();
 
 // Loft across elliptical sections [y,width,depth,dx,dz]. Lighting is painted per facet.
 export function forge() {
@@ -124,12 +125,23 @@ export function armory(you) {
     if (other) other.visible = used;
     if (used) {
       fit(main, b.hand_r, grip, ...SHAFT.at, 1);
-      if (type === 'book') { fit(main, b.chest, Y, -.49, .15 + .05 * sin(time * 4), .31, .87); main.rotation.set(-.35, -.27, .11); }
+      if (type === 'bow') {
+        // The wrist positions the riser. Keep the string behind it as the elbow opens.
+        b.hand_r.getWorldQuaternion(handRotation);
+        you.root.getWorldQuaternion(bowRotation);
+        main.quaternion.copy(handRotation.invert()).multiply(bowRotation);
+        main.rotateZ(.18 + .07 * Math.sin(time * 3));
+      }
+      if (type === 'book') { fit(main, b.chest, Y, .58, .08 + .052 * sin(time * 4), .33, .87); main.rotation.set(.53, .41, .11); }
       if (other) fit(other, b.hand_l, leftGrip, -SHAFT.at[0], SHAFT.at[1], SHAFT.at[2], 1);
     } else {
       // Carry on the left hip, free of the umbrella on the back. Long polearms ride higher.
       const staff = type === 'spear' || type === 'staff';
       fit(main, b.hips, stow, .235, staff ? .137 : .008, -.037, staff ? .81 : .93);
+    }
+    if (type === 'bow') {
+      // The final three-sided loft is its resting string. In combat a ribbon pulls back to the fingers.
+      main.geometry.setDrawRange(0, main.geometry.attributes.position.count - (used ? 18 : 0));
     }
     if (previous !== used) { previous = used; main.updateWorldMatrix(true, false); }
     return main;

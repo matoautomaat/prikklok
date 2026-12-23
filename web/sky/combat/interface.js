@@ -15,8 +15,8 @@ const cooling = (b, left, period) => {
   if (!label && b.dataset.time) b.animate?.([{ filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], 310);
   b.dataset.time = label; b.style.setProperty('--cd', pct(left / period)); write(b.querySelector('i'), label);
 };
-export function createHud({ root, t, word, w, input, store, save, name: user, menu, back, start, spare }) {
-  const box = document.createElement('div'), label = (nl, zh) => word(nl, zh);
+export function createHud({ root, t, word, w, store, save, settings, name: user, menu, back, start, spare }) {
+  const box = document.createElement('div');
   const buttons = (k, tag, image, title) => `<button data-rt-key="${k}" title="${title}" aria-label="${title}">${image}<i></i><small>${tag}</small></button>`;
   box.className = 'rt';
   box.innerHTML = `<div class="rt-journey" hidden>
@@ -26,12 +26,13 @@ export function createHud({ root, t, word, w, input, store, save, name: user, me
     <div class="rt-field">
       <div class="rt-player"><div class="rt-face">${glyph('profile')}<b></b></div><div class="rt-info"><strong></strong><div class="rt-life"><i></i><span></span></div><small></small></div></div>
       <div class="rt-enemy"><strong></strong><div class="rt-life"><i></i><span></span></div><div class="rt-stun"><i></i></div><small></small></div>
-      <button class="rt-pause" aria-label="${label('Pauze','暂停')}">Ⅱ</button>
+      <button class="rt-pause" aria-label="${word('Pauze','暂停')}">Ⅱ</button>
       <button class="rt-hold"></button><div class="rt-note" aria-live="polite"></div>
       <div class="rt-actions">
         ${buttons('attack','J',glyph('blade'),word('Aanvallen','攻击'))}
         ${buttons('dodge','⇧',icon('slide'),word('Ontwijken','闪避'))}
         ${buttons('jump','␣',icon('jump'),word('Springen','跳跃'))}
+        ${buttons('down','C',icon('jump'),word('Dalen','下降'))}
         ${buttons('capture','E',icon('crystal'),word('Vriend worden','结交'))}
         ${[0,1,2,3].map(i => buttons('skill'+i,i+1,'','')).join('')}
         <div class="rt-drag">${word('Verder slepen om te annuleren','向外拖动取消')}</div>
@@ -46,6 +47,35 @@ export function createHud({ root, t, word, w, input, store, save, name: user, me
   const mini = get('mini'), story = bar.querySelector('small');
   mini.onclick = () => menu('gear'); enter.onclick = start; get('pause').onclick = back; spareButton.onclick = spare;
   let timer, wild, prev, lastSafe, lastAnnounce;
+  const down = key('down'), amounts = [];
+  let slot = 0;
+  // Eight floating labels, advanced on the same clock as impacts. Reuse the
+  // oldest slot under rapid channel damage and keep the target marker clear.
+  function damage(ev, frame) {
+    if (!ev.amount || !['hit','hurt','heal','shield'].includes(ev.type)) return;
+    let a = amounts[slot];
+    if (!a) {
+      const el = document.createElement('span');
+      field.append(el); amounts[slot] = a = { el };
+    }
+    const plus = ev.type === 'heal', crit = ev.crit || ev.heavy;
+    a.el.className = 'rt-number ' + ev.type + (crit ? ' heavy' : '');
+    a.el.textContent = (plus ? '+' : ev.type === 'shield' ? '◇' : '') + Math.ceil(ev.amount);
+    Object.assign(a, { start: frame, x: ev.x, y: ev.y + 1.15, z: ev.z, side: slot % 2 ? 1 : -1 });
+    slot = (slot + 1) % 8;
+  }
+  function numbers(frame, cw, ch) {
+    for (const a of amounts) {
+      const u = (frame - a.start) / 35;
+      if (u >= 1) { a.el.hidden = true; continue; }
+      projection.set(a.x,a.y,a.z).project(w.camera);
+      a.el.hidden = projection.z > 1 || projection.z < -1;
+      const x = (1 + projection.x) * cw / 2 + a.side * (34 + u * 14);
+      const y = (1 - projection.y) * ch / 2 - (settings.reduced ? 12 : 39 * u);
+      a.el.style.transform = 'translate(-50%,-50%) translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
+      a.el.style.opacity = Math.min(1, (1 - u) * 3);
+    }
+  }
   function notice(s) {
     clearTimeout(timer); note.textContent = s; note.classList.add('on');
     timer = setTimeout(() => note.classList.remove('on'), 1500);
@@ -62,14 +92,14 @@ export function createHud({ root, t, word, w, input, store, save, name: user, me
     hp.querySelector('b').textContent = h.level;
     const family = FAMILIES[F.primary.family || BY_ID[F.primary.species]?.family];
     bar.classList.toggle('boss', !!F.primary.boss);
-    bar.querySelector('strong').textContent = name(F.primary) + '  ·  ' + F.primary.level + (family ? '   ' + t.of(family.name) : '');
+    bar.querySelector('strong').textContent = name(F.primary) + '  ·  ' + F.primary.level + (family && wild ? '   ' + t.of(family.name) : '');
     spareButton.hidden = !wild;
     skills.forEach((b, i) => {
       const skill = SKILLS[h.skills[i]], title = t.lang === 'zh' ? skill.zh : skill.name;
       b.querySelector('svg')?.remove(); b.insertAdjacentHTML('afterbegin', skillArt(skill));
       b.title = title; b.setAttribute('aria-label', title); b.dataset.element = skill.element;
     });
-    capture.hidden = true;
+    down.hidden = capture.hidden = true;
   }
   function explore(on, n) {
     journey.hidden = !on;
@@ -79,7 +109,8 @@ export function createHud({ root, t, word, w, input, store, save, name: user, me
     prev = n;
   }
   function update(F, events, models) {
-    const h = F.hero, e = F.primary;
+    const h = F.hero, e = F.primary, cw = root.clientWidth, ch = root.clientHeight;
+    down.hidden = !h.hover;
     fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100);
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
@@ -95,7 +126,6 @@ export function createHud({ root, t, word, w, input, store, save, name: user, me
     lastAnnounce = !capture.hidden;
     cooling(dodge, h.dodgeCd, .82);
     skills.forEach((b, i) => { const id = F.stats.skills[i]; cooling(b, h.cd[id] || 0, SKILLS[id].cd * (1 - F.stats.cdr)); });
-    const cw = root.clientWidth, ch = root.clientHeight;
     for (const q of F.enemies) {
       const B = models.get(q.id); if (!B) continue;
       let el = labels.get(q.id);
@@ -114,10 +144,12 @@ export function createHud({ root, t, word, w, input, store, save, name: user, me
       write(el.firstChild, mark + (q.elder || !['common','uncommon'].includes(BY_ID[q.species]?.rarity) ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
     for (const ev of events) {
+      damage(ev, F.frame);
       if (ev.type === 'perfect') notice(word('Perfect ontweken','完美闪避'));
       if (ev.type === 'protected') notice(word('Beschermd · 1 HP','保护中 · 1 HP'));
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
+    numbers(F.frame, cw, ch);
   }
-  return { name, explore, begin, update, notice, end() { for (const el of labels.values()) el.remove(); labels.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { clearTimeout(timer); box.remove(); } };
+  return { name, explore, begin, update, notice, end() { for (const el of labels.values()) el.remove(); labels.clear(); for (const a of amounts) { a.el.hidden = true; a.start = -100; } clearTimeout(timer); note.classList.remove('on'); }, dispose() { clearTimeout(timer); box.remove(); } };
 }

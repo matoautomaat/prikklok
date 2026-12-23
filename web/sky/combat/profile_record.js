@@ -5,7 +5,7 @@ import { createCombat } from './rules.js';
 
 function spot(p) { return { id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, boss: p.boss || undefined }; }
 export async function beginCombat(store, { C, land = 'isles', enemies, player, nonlethal = true }) {
-  const { hunt, setup } = await store.do('hunt', { land, enemies: enemies.map(spot), player: spot(player), nonlethal });
+  const { hunt, setup } = await store.do('hunt', { land, enemies: enemies.map(spot), player: spot(player), nonlethal }) ?? {};
   if (!hunt || !Array.isArray(setup?.enemies) || !setup.enemies.length || !setup.stats) {
     if (hunt) await store.do('huntEnd', { hunt, retreat: true }).catch(() => {});
     throw Object.assign(new Error('old'), { code: 'old' });

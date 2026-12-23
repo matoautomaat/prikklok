@@ -97,7 +97,7 @@ export function createHunt(context) {
   }
   function second(q) {
     const yaw = locate(p, q);
-    for (const da of [1.32, -1.32, .35, -.35]) {
+    for (const da of [2.26, -2.26, 1.32, -1.32]) {
       const x = q.x + Math.sin(yaw + da) * 2.7, z = q.z + Math.cos(yaw + da) * 2.7, y = floor(x, z, q.y);
       if (valid(y) && Math.abs(y - q.y) < .7 && visible(q, { x, y, z })) return { x, y, z, yaw: q.yaw, id: 'echo', species: q.species };
     }
@@ -120,7 +120,7 @@ export function createHunt(context) {
       if (disposed) return;
       duel = await beginCombat(store, { player: p, enemies, nonlethal: settings.spare, land, C });
       if (disposed) return;
-      F = duel.F; intro = 0; ending = false; quiet = 0;
+      F = duel.F; next = null; intro = 0; ending = false; quiet = 0;
       for (const e of F.enemies) {
         const B = models.get(e.id) || createBody(e); B.root.visible = true; B.lookAt(null).walk(0).fade(1); B.do('idle');
       }
@@ -162,11 +162,12 @@ export function createHunt(context) {
         audio.play('finish'); ui.say(t('say.friend', { n: hud.name(F.primary) }), { icon: 'heart' });
         resolve({ ...ans, how: 'caught' }); return;
       }
+      if (!ans?.stopped && ans?.ok === false) F.capture(false);
       hud.notice(word('Ontsnapt · probeer opnieuw', '挣脱了，再试一次'));
     } catch (e) { refused(e); }
     finally {
       if (battle === F && !disposed) {
-        if (F.result !== 'capture') F.capture(false);
+        F.capturing = false;
         input.reset(); root.classList.remove('rt-casting'); cam.glide(.45);
       }
     }
@@ -192,7 +193,7 @@ export function createHunt(context) {
         if (disposed || battle !== F) return;
         restore(); ui.cloud(false, true); ui.say(t('lost'), { icon: 'heart' });
       } else {
-        if (item) showLoot = item.id;
+        if (item && encounter.wild) showLoot = item.id;
         audio.play('finish'); ui.say('+' + (a?.heroXP || 0) + ' XP' + (item ? '  ·  ' + t.of(item.name) : ''), { icon: 'grow' });
       }
       resolve({ ...a, won: !lost, how: lost ? 'lost' : 'won' });

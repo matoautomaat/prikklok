@@ -12,6 +12,8 @@ export { TIMING } from './rt_hero.js';
 export { contains } from './rt_space.js';
 export { STARTER, SKILLS, REACTIONS } from './rt_skills.js';
 
+export const MAX_STEPS = 5 * 60 * 60; // Five active minutes, matching the recording limit.
+
 const defaults = {
   hp: 100, level: 1, attack: 1, defence: 0, crit: .05, critDamage: 1.5, attackSpeed: 1, speed: 1, cdr: 0, elemental: 0,
   resist: 0, leech: 0, staggerResist: 0, family: 'sword', perk: null, shield: false, mastery: {}, skills: STARTER,
@@ -67,7 +69,11 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       F.events.length = 0;
       if (F.result || F.capturing) return F.result;
       F.t = ++F.frame * DT;
-      if (input.escape || dist(player, F.primary) > 24) { F.result = 'escape'; return F.result; }
+      if (input.escape || F.frame >= MAX_STEPS || dist(player, F.primary) > 24) {
+        F.warnings.length = F.fields.length = 0;
+        F.result = 'escape';
+        return F.result;
+      }
       seek(F, input);
       assist(F);
       playHero(F, input);

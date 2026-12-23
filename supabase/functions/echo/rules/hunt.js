@@ -41,7 +41,7 @@ export async function beginHunt(x, { wildFor, engine }) {
   }
   if (p.pace.d < 1) no('slow');
   p.pace.d--;
-  const { start, enemies: foes } = await engine.spawn(x.args, target);
+  const { start, enemies: foes } = await engine.spawn(x.args, target) ?? {};
   if (!start || !Array.isArray(foes) || !foes.length) no('old');
   const seed = Math.floor(x.roll() * 4294967296) >>> 0;
   const companions = p.team.walk.map(i => x.mine(i)).map(c => ({ id: c.id, species: c.species, family: BY_ID[c.species].family, level: c.level }));

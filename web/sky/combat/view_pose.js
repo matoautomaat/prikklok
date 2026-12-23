@@ -49,14 +49,17 @@ export function createPose() {
     const heavy = a?.combo === 3, reverse = a?.combo === 2, direction = reverse ? -1 : 1;
     const hit = max(.035, a?.contact || .12), t = impact > 0 ? hit : castTime;
     const rel = (t - hit) / hit, follow = a ? smooth((t - hit - .052) / max(.05, a.duration - hit - .052)) : 1;
+    const family = options.stats?.family, bow = family === 'bow', book = family === 'book', staff = family === 'staff';
+    const ranged = bow || book || staff;
     const sweep = smooth((rel + .62) / 1.20), speed = sin(sweep * PI);
     // Draw back, cut through, follow through. The reverse stroke starts where the first ends.
     const yaw = (sweep - .5) * (heavy ? 1.55 : 3.17) * direction;
-    const force = swing ? (1 - follow) * smooth(t / .042) : 0;
+    const shot = swing ? (1 - follow) * smooth(t / .042) : 0;
+    const force = ranged ? 0 : shot;
     thrust += (force * yaw - thrust) * (swing ? 1 : blend);
     tilt += (force * (heavy ? 1.52 - 2.22 * sweep : direction * (.49 - sweep * .91)) - tilt) * (swing ? 1 : blend);
     const lean = (.12 + (heavy ? .55 : .23) * force * sweep + .51 * dodge - .15 * hover - .31 * kick + (grab ? .45 : 0)) * w;
-    const twist = (thrust * .49 - .17 + aim * .42 - dodge * .63) * w;
+    const twist = (thrust * .49 - .17 + aim * .42 - dodge * .63 + (bow ? .35 * shot : 0)) * w;
     turn(B.spine, X, lean * .55); turn(B.chest, X, lean * .45);
     turn(B.spine, Y, twist * .46); turn(B.chest, Y, twist * .54);
     turn(B.neck, Y, -twist * .62); turn(B.neck, X, -lean * .62);
@@ -71,14 +74,28 @@ export function createPose() {
       turn(B['shin_' + side], X, knee * 1.92);
       turn(B['foot_' + side], X, -.83 * knee);
     }
-    const dual = ['dual', 'gauntlets'].includes(options.stats?.family), bow = options.stats?.family === 'bow';
+    const dual = family === 'dual' || family === 'gauntlets';
     const ignite = a?.skill === 7 ? aim : 0, h = force * speed, low = hover * (flying ? 1.1 : .68);
     const stance = -.62 * (1 - force) + thrust - dodge * 1.38 - low * .9;
-    arm(B, 'r', w, stance, -.68 * (1 - force) + tilt * .62 + .57 * ignite + .43 * dodge,
-      .26 + .72 * h, bow ? -.05 : -.51 * (1 - force) + thrust - 1.91 * dodge - low, bow ? 1.52 : .26 * (1 - force) + tilt + 1.11 * ignite, true);
+    if (ranged) {
+      const snap = shot * smooth((rel + .57) / .62);
+      arm(B, 'r', w, -.52 + .73 * shot - .71 * dodge, -.47 + .56 * shot + .31 * dodge,
+        .34 + .64 * (staff ? snap : shot), -.37 + .46 * shot, 1.24 - (staff ? .91 * snap : 0), !book);
+    } else {
+      arm(B, 'r', w, stance, -.68 * (1 - force) + tilt * .62 + .57 * ignite + .43 * dodge,
+        .26 + .72 * h, -.51 * (1 - force) + thrust - 1.91 * dodge - low, .26 * (1 - force) + tilt + 1.11 * ignite, true);
+    }
     const raise = aim * (chant ? .61 * lift - .04 + .041 * sin(time * 29) : .93 - .89 * smooth((castTime - .08) / .15));
     const guard = (H.counter > 0 ? 1 : 0);
-    arm(B, 'l', w, .4 + .68 * low + .78 * force - aim * .39 - guard * .69, -.61 * (1 - aim) + raise + .45 * low + .84 * guard, .16 + .76 * aim, .59 - thrust * .6, .32, dual || options.stats?.shield);
+    if (bow && swing) {
+      // Draw to the cheek, then let the hand carry on behind the string.
+      const draw = shot * smooth(t / hit);
+      arm(B, 'l', w, .4 - 1.11 * shot + draw * .18, -.61 + shot * .96, .16 + .54 * shot - .68 * draw, .13, 1.4, true);
+      align(B.upperarm_l, B.forearm_l.position, hand.set(.29, -.17, -.81), draw);
+      align(B.forearm_l, B.hand_l.position, hand.set(-.65, .49, .81), draw);
+    } else {
+      arm(B, 'l', w, .4 + .68 * low + .78 * force - aim * .39 - guard * .69, -.61 * (1 - aim) + raise + .45 * low + .84 * guard, .16 + .76 * aim, .59 - thrust * .6, .32, dual || options.stats?.shield);
+    }
     if (hover > .01) {
       // The robe comes up softly in the updraft. Hair and loose bones still run through people.swing.
       B.hips.position.y += .034 * sin(time * 4.7) * hover;

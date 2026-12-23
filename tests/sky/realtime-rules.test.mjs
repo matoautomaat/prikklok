@@ -95,18 +95,32 @@ test('nonlethal takes precedence over burns, delayed copies and support, capture
   assert.equal(G.result, 'win'); assert.equal(G.capture(true), false);
 });
 
-test('same action trace at 30 and 60 pictures per second yields identical timings', () => {
-  const trace = fps => {
+test('30, 60 and 120 Hz draws agree on input, lock, contact, defeat and restart ticks', () => {
+  const edges = new Map([[84, { dodge: true }], [110, { skill: 1 }], [180, { skill: 19 }]]);
+  function trace(hz) {
     const F = make(), log = [];
-    for (let frame = 0; frame < 5 * fps; frame++) for (let n = 0; n < 60 / fps; n++) {
-      const t = F.frame;
-      F.step({ skill: !t ? 7 : t === 119 ? 1 : 0, held: t >= 119 ? 1 : 0,
-        dodge: t === 87, move: Math.PI / 2, attack: [31, 51, 72].includes(t) });
-      for (const e of F.events) log.push([t, e.type, e.amount]);
+    let clock = 0, pending, locked = false;
+    for (let frame = 0; frame < hz * 60 && !F.result; frame++) {
+      // Preserve button edges on 120 Hz frames without a step. Consume each only once
+      // when two simulation ticks share a 30 Hz frame.
+      pending ||= edges.get(frame * 60 / hz);
+      clock += 60;
+      while (clock >= hz && !F.result) {
+        clock -= hz;
+        F.step({ ...pending, held: F.frame >= 110 && F.frame < 168 ? 1 : 0 });
+        pending = null;
+        if (!locked && F.warnings[0]?.locked) { log.push([F.frame, 'lock']); locked = true; }
+        for (const e of F.events) log.push([F.frame, e.type]);
+      }
     }
+    assert.equal(F.result, 'lose');
+    assert.equal(F.fields.length + F.warnings.length, 0);
     return log;
-  };
-  assert.deepEqual(trace(30), trace(60));
+  }
+  const baseline = trace(60);
+  assert.deepEqual(baseline.slice(0, 5), [[32, 'warn'], [54, 'lock'], [85, 'dodge'], [90, 'impact'], [90, 'perfect']]);
+  assert.ok(baseline.some(([tick, type]) => tick === 117 && type === 'arc'));
+  for (const hz of [30, 60, 120]) assert.deepEqual(trace(hz), baseline);
 });
 
 test('release a tap in the last six ticks of cooldown, never fire twice, and recover immediately from a dodge', () => {
@@ -149,4 +163,16 @@ test('no ledge pull from a sprint, no crossing a hole via blink or a wall via da
     F.step({ attack: !id, skill: id }); steps(F, 22);
     assert.ok(F.player.z <= .15 && Number.isFinite(F.player.y));
   }
+});
+
+test('five active minutes bound the recording without truncating a paused song', async () => {
+  const { MAX_STEPS } = await import('../../web/sky/combat/rules.js');
+  const F = make({ stats: { hp: 100000 } });
+  assert.equal(MAX_STEPS, 18000);
+  for (let i = 0; i < MAX_STEPS - 1; i++) F.step();
+  assert.equal(F.result, null);
+  F.capturing = true; F.step(); F.capturing = false;
+  assert.equal(F.result, null);
+  assert.equal(F.step(), 'escape');
+  assert.equal(F.warnings.length + F.fields.length, 0);
 });

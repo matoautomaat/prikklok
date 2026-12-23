@@ -22,14 +22,14 @@ export function createController({ root, input, cam, settings, skills, fight, av
     if (key === 'capture') { capture(); return; }
     const skill = skillOf(key), tap = { key, skill, x: e?.clientX, y: e?.clientY, aim: undefined, cancel: false, elapsed: 0 };
     pressed.set(src, tap);
-    if (!e || (!skill && key !== 'attack') || channel(skill)) { tap.sent = true; queue(key); }
+    if (!e || (!skill && key !== 'attack') || channel(skill)) { tap.sent = true; if (key !== 'down') queue(key); }
   }
   function release(src, cancelled = false) {
     const tap = pressed.get(src); if (!tap) return;
     pressed.delete(src);
     if (enabled() && !tap.sent && !tap.cancel && !cancelled) queue(tap.key, tap.aim);
   }
-  function reset() { pressed.clear(); pending.length = 0; pad.clear(); root.classList.remove('rt-aiming', 'rt-cancel'); }
+  function reset() { api.preview = null; pressed.clear(); pending.length = 0; pad.clear(); root.classList.remove('rt-aiming', 'rt-cancel'); }
   listen(win, 'keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
     if (paused()) {
@@ -76,7 +76,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
       t.elapsed += 1 / 60;
       if (t.key === 'jump' || t.key === 'down') out[t.key] = true;
       if (!t.skill && t.key !== 'attack') continue;
-      if (t.cancel || t.aim != null || t.elapsed > .14) aiming = t;
+      if (t.x != null && (t.cancel || t.aim != null || !t.sent && t.elapsed > .14)) aiming = t;
       if (t.cancel) continue;
       if (channel(t.skill)) out.held = t.skill;
       if (t.aim != null) out.aim = t.aim;
@@ -86,7 +86,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     api.preview = aiming && !aiming.cancel ? fight()?.preview(aiming.skill, aiming.aim ?? fight().aim) : null;
     while (pending.length) {
       const { key, aim } = pending[0], skill = skillOf(key);
-      if (skill && out.skill || out[key]) break;
+      if (skill && out.skill || out[key] && key !== 'jump') break;
       pending.shift();
       if (skill) out.skill = skill;
       else out[key] = true;

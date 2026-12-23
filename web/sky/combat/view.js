@@ -20,6 +20,7 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
   const ink = createInk(w.scene, w.camera), marks = createMarks(w.scene, floor);
   const player = createPose(), gear = armory(you), music = sound(audio), costume = regalia(w, you, beast);
   const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
+  const muzzle = V();
   const trail = Array.from({ length: 10 }, () => ({ top: V(), foot: V(), t: -1 }));
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
   let age = 0, prev = null, sample = 0, next = 0, lastStroke, extra, low, reduced;
@@ -64,9 +65,9 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
       case 'arc':
         if (e.element === 'lightning') {
           ink.burst(a, 0xcbf9ff, 11, 1.14, 2);
-          if (e.from === prev.player && you.bones) ink.burst(you.bones.hand_l.getWorldPosition(a), ice, 6, .59, 2);
+          if (!e.combo && e.from === prev.player && you.bones) ink.burst(you.bones.hand_l.getWorldPosition(a), ice, 6, .59, 2);
         }
-        spark(e, .213);
+        spark(e, e.combo ? .136 : .213);
         break;
       case 'impact':
         ink.burst(to(a, e, .09), col, 12);
@@ -89,9 +90,19 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
     magic.strike(e, age, k);
     switch (e.type) {
       case 'arc':
-        if (e.from === prev.player && you.bones) you.bones.hand_l.getWorldPosition(start);
+        if (e.combo && you.bones) start.copy(muzzle);
+        else if (e.from === prev.player && you.bones) you.bones.hand_l.getWorldPosition(start);
         else torso(start, e.from || prev.player);
         torso(end, e.to || e);
+        if (e.combo && e.element !== 'lightning') {
+          // A ranged basic attack resolves on its contact tick. Retract its trail toward that hit.
+          start.lerp(end, u * u);
+          ink.stroke(start, end, .052, e.element === 'physical' ? 0xb47324 : col, k, 1.72);
+          ink.stroke(start, end, .026, 0xfffce9, k, 1.62);
+          a.copy(start).lerp(end, .88);
+          ink.stroke(a, end, .149, col, k, .02);
+          break;
+        }
         ink.bolt(start, end, age, col, .81 + .19 * k, reduced ? .98 : 1.29);
         if (e.element === 'lightning') {
           if (e.from === prev.player) corona(start, k, reduced ? .31 : .66);
@@ -140,6 +151,33 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
     }
   }
   const hilt = V(), v0 = V(), v1 = V(), previous = V(), near = V(), far = V(), pivot = V();
+  function ranged(F, m, family) {
+    const A = F.hero.action, shooting = A?.kind === 'swing';
+    m.updateWorldMatrix(true, false);
+    muzzle.set(0, family === 'staff' ? 1.02 : 0, 0).applyMatrix4(m.matrixWorld);
+    if (family === 'bow') {
+      if (m.parent !== you.bones.hand_r) return;
+      c.set(0, 0, -.19).applyMatrix4(m.matrixWorld);
+      if (shooting) {
+        you.bones.hand_l.getWorldPosition(d);
+        const draw = min(1, A.t / A.contact * 1.51) * max(0, 1 - (A.t - A.contact) / .037);
+        c.lerp(d, min(1, draw));
+        if (A.t < A.contact) {
+          b.copy(muzzle).lerp(c, -.41);
+          ink.stroke(c, b, .033, 0xfff5ac);
+          ink.stroke(muzzle, b, .089, 0xf9fcff, 1, .02);
+        }
+      }
+      for (let side = -1; side <= 1; side += 2) {
+        a.set(0, .71 * side, -.19).applyMatrix4(m.matrixWorld);
+        ink.stroke(a, c, .014, 0xffecb5);
+      }
+    } else if (shooting) {
+      const hue = family === 'staff' ? ice : INK.shadow;
+      ink.loop(muzzle, .02, .25, .099, hue, 1, age * 10, 4.85, .09);
+      ink.loop(muzzle, .02, .31, .068, sun, .86, -age * 9, 3.61, -.08);
+    }
+  }
   function sword(F, m, stats) {
     const H = F.hero, A = H.action, fire = H.fire > 0 || stats?.perk === 'infernal';
     const swinging = A?.kind === 'swing', hue = fire ? heat : 0x7afff4;
@@ -179,7 +217,9 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
   }
   function courier(F, m, options) {
     const h = F.hero, p = F.player, A = h.action;
-    if (m) sword(F, m, options.stats);
+    const family = options.stats?.family;
+    if (m && (family === 'staff' || family === 'book' || family === 'bow')) ranged(F, m, family);
+    else if (m) sword(F, m, options.stats);
     if (h.hover || h.dodge > 0 || h.overcharge) {
       const col = h.overcharge ? INK.lightning : INK.wind;
       ink.loop(p, .16, .68, .18, col, .78, age * 6, 4.77, .05);

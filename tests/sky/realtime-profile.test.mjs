@@ -313,6 +313,7 @@ test('mismatched and incomplete responses cannot mount an impossible fight', asy
   const e = target(C);
   await assert.rejects(beginCombat(store, { C, player: avatar(e), enemies: [e] }), code('old'));
   assert.deepEqual(calls, ['hunt', 'huntEnd']);
+  await assert.rejects(beginCombat({ do: async () => undefined }, { C, player: avatar(e), enemies: [e] }), code('old'));
 });
 
 test('actual movement steps, levitation, dodge and lightning replay into a successful song in all three inhabited lands', async () => {

@@ -1,7 +1,8 @@
 // Solo review uses the live map instead of rebuilding it when the player starts a fight.
 // Service tests recreate the map from its ID, never from a browser-supplied geometry.
 import { combatGround } from './profile_ground.js';
-import { createCombat } from './rules.js';
+import { createCombat, MAX_STEPS } from './rules.js';
+export { MAX_STEPS };
 
 const maps = {
   isles: () => import('../places/isles.js'),
@@ -53,7 +54,6 @@ export async function spawn({ land, player, enemies }, target, local = null) {
   return { start, enemies: list };
 }
 
-export const MAX_STEPS = 18000; // five minutes of 60 Hz simulation, no menu or capture time
 export async function replay(f, tape, failed, maxSteps, local = null) {
   if (!Array.isArray(tape) || !tape.length || tape.length > MAX_STEPS) bad();
   const { floor, visible } = await terrain(f.land, local);

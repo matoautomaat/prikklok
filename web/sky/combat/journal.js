@@ -88,10 +88,11 @@ export function createJournal({ root, store, word, t, settings, saveSettings, ba
       <p>${word('Reacties','元素反应')} · ${h.discoveries.length}/${Object.keys(REACTIONS).length} · ${h.discoveries.map(k=>tpl(REACTIONS[k])).join(' · ')}</p>`;
     },
     settings() {
-      const setting = (k,n,l) => `<label>${n}<select data-field="${k}">${list(l,(key,v)=>option(key,v,key===String(settings[k])))}</select></label>`;
+      const setting = (k,n,l,pad=false) => `<label>${n}<select data-${pad ? 'pad' : 'field'}="${k}">${list(l,(key,v)=>option(key,v,key===String((pad ? settings.pad : settings)[k])))}</select></label>`;
       const yes = { true: word('Aan','开'), false: word('Uit','关') };
       const lanterns = store.state.bag.lanterns || {}, choice = { none: word('Alleen kristal','只用水晶') };
       for (const [k,v] of Object.entries(LANTERNS)) if (lanterns[k]) choice[k] = tpl(v.name)+' ×'+lanterns[k];
+      const buttons = Object.fromEntries(padNames.map((s,i)=>[i,s]).filter(([i])=>Object.values(PAD).includes(i)));
       const actions = { attack:word('Slag','攻击'), dodge:word('Ontwijken','闪避'), jump:word('Springen','跳跃'), capture:word('Vangen','捕捉'), lock:word('Doel volgen','锁定'), cycle:word('Wissel','切换') };
       return `<div class="rt-row">${btn('close',word('Verder','继续'),'active')}${fighting() ? btn('leave',word('Gevecht verlaten','离开战斗'),'danger') : ''}</div>
         <p>${word('WASD lopen · rechts slepen draait de camera · links of J slaat · Shift ontwijkt · Spatie springt · E vangt · Tab wisselt doel · Q vergrendelt.','WASD 移动 · 按住右键旋转视角 · 左键或 J 攻击 · Shift 闪避 · 空格跳跃 · E 捕捉 · Tab 切换目标 · Q 锁定。')}</p>
@@ -100,7 +101,7 @@ export function createJournal({ root, store, word, t, settings, saveSettings, ba
         ${setting('particles',word('Deeltjes','粒子'),{auto:'Auto',low:word('Weinig','少'),high:word('Veel','多')})}
         ${setting('reduced',word('Minder flitsen','减少闪光'),yes)}${setting('shake',word('Cameratrilling','镜头震动'),yes)}
         ${setting('lantern',word('Extra bij vangst','捕捉辅助'),choice)}</div>
-        <details><summary>Gamepad</summary><div class="rt-prefs">${list(PAD,k=>setting(k,actions[k] || word('Kracht ','技能 ')+(+k.slice(-1)+1),Object.fromEntries(padNames.map((s,i)=>[i,s]).filter(([i])=>Object.values(PAD).includes(i)))).replace('data-field','data-pad').replace(/ selected/g,'').replace('value="'+settings.pad[k]+'"','value="'+settings.pad[k]+'" selected'))}</div></details>`;
+        <details><summary>Gamepad</summary><div class="rt-prefs">${list(PAD,k=>setting(k,actions[k] || word('Kracht ','技能 ')+(+k.slice(-1)+1),buttons,true))}</div></details>`;
     },
   };
   box.onchange = e => {

@@ -6,6 +6,7 @@ import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createCombatView } from '../../web/sky/combat/view.js';
 import { createCombat, SKILLS } from '../../web/sky/combat/rules.js';
 import { createMarks } from '../../web/sky/combat/view_marks.js';
+import { sound } from '../../web/sky/combat/view_sound.js';
 import { SHAFT } from '../../web/sky/moves.js';
 
 globalThis.self ??= globalThis;
@@ -178,4 +179,63 @@ test('Raijin beam knockout never invokes a beast action on the player', async ()
   assert.ok(!X.body);
   v.dispose(); beasts.free(B); actors.remove('me');
   assert.equal(scene.children.length, 0);
+});
+
+test('ranged basics draw a streak from the active weapon on its contact tick', async () => {
+  const you = actors.make('me', { who: 'lan' }, { me: true });
+  await Promise.all(you.pics.map(q => q.ready));
+  const v = createCombatView({ w: { scene, camera }, you, floor });
+  const X = {};
+  for (const family of ['bow', 'book', 'staff']) {
+    const F = createCombat({
+      player: { x:0, y:0, z:0, yaw:0, ground:true, vx:0, vy:0, vz:0 },
+      enemies: [{ species:'vonkel', x:0, z:5, y:.14 }], stats:{family}, floor,
+    });
+    const options = { stats:F.stats };
+    let arcs = 0;
+    for (let i=0; i<10; i++) {
+      F.step({ attack: !i });
+      v.pose(F, X, 1/60, options);
+      actors.pose(you, F.player, 0, 0, 0, 0, 1/60, i/60, X);
+      v.frame(F, 1/60, F.events, options);
+      scene.updateMatrixWorld(true); scene.traverse(check);
+      if (!F.events.some(e => e.type === 'arc' && e.combo === 1)) continue;
+      arcs++;
+      const m = you.root.getObjectByName('combat-' + family);
+      const tip = new T.Vector3(0, family === 'staff' ? 1.02 : 0, 0).applyMatrix4(m.matrixWorld);
+      const g = scene.getObjectByName('combat-ribbons').geometry;
+      let found = false;
+      for (let j = 0; j < g.drawRange.count; j += 6) {
+        p.fromBufferAttribute(g.attributes.position, j);
+        x.fromBufferAttribute(g.attributes.position, j + 5);
+        if (p.lerp(x, .5).distanceTo(tip) < 1e-5) found = true;
+      }
+      assert.ok(found, family + ' effect is attached to weapon');
+    }
+    assert.equal(arcs, 1);
+  }
+  v.dispose(); actors.remove('me');
+  assert.equal(scene.children.length, 0);
+});
+
+test('enemy tells survive the sound budget, stay distinct and respect mute', () => {
+  const pitches = [];
+  const node = () => {
+    const param = { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime(v,t) { pitches.push([v,t]); } };
+    return { connect() {}, start() {}, stop() {}, Q:{}, gain:param, frequency:param };
+  };
+  const ctx = { currentTime:1, sampleRate:22050, createGain:node, createOscillator:node,
+    createBufferSource:node, createBiquadFilter:node, createBuffer:() => ({ getChannelData:() => [] }) };
+  const tap = { ctx, loud:1 }, s = sound({ tap });
+  for (let i = 0; i < 10; i++) s.cue({ type:'hit', element:'physical' });
+  function warning(move) {
+    pitches.length = 0;
+    s.cue({ type:'warn', shape:{move}, element:'physical' });
+    return pitches.slice();
+  }
+  const charge = warning('charge');
+  assert.ok(charge.length);
+  assert.notDeepEqual(charge, warning('tail'));
+  tap.loud = 0;
+  assert.deepEqual(warning('charge'), []);
 });
