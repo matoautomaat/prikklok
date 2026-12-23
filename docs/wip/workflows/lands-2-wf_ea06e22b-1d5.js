@@ -1,0 +1,21 @@
+export const meta = {
+  name: 'lands-2',
+  description: 'Finish travelling between turtles, the sky castle, the haunted house and the theme park from their notes, then one check',
+  phases: [{ title: 'Make', detail: 'four makers go on from their notes' }, { title: 'Check', detail: 'every land from arrival to the way home' }],
+}
+const S = '/tmp/claude-0/s/315604982439/scratchpad', D = '/home/user/prikklok-lands'
+const R = { type: 'object', required: ['done', 'checked', 'open'], properties: { done: { type: 'string' }, checked: { type: 'string', description: 'what you really tested or looked at, with numbers' }, open: { type: 'string', description: 'honestly: what is missing, weak or not checked' }, pictures: { type: 'array', items: { type: 'string' } } } }
+const go = (who, dir, what) => () => agent(`You go on with the work of maker ${who} of the game Wolkentuin, who was cut off by a usage limit at about 05:00 UTC. Read ${S}/ld/BRIEF.md completely (rules, folder ${D}, limits, the owner's words), then ${S}/${dir}/NOTES.md (where it stopped and how to run), then ${S}/ld/SHARED.md and ${S}/ld/REQUESTS.md. The figures of the lands (knights, princess, ghosts, visitors) by maker FOLK are ready to use: ${S}/ld_folk/NOTES.md. Other makers work in the same folder: shared files only in small edits, read again just before each edit. Do not ask questions. Do not start over. No paid or outside services. Heavy commands through bash ${S}/slot_low.sh, several pictures in one run; every command under a minute; only stop processes you started, by PID; a script commits and pushes, never do that yourself. NOTES.md every 10 minutes. At most about 45 minutes: finish what is there, make it work in the real game, look at it on phone size (390x844), repair the worst, do the final bake, tests green. What it is about: ${what}`, { label: dir.replace('ld_', ''), phase: 'Make', schema: R })
+phase('Make')
+const names = ['travel', 'castle', 'haunt', 'fair']
+const made = await parallel([
+  go('TRAVEL', 'ld_travel', 'the great flying turtles seen from afar, travelling from one to the other and home again, the map, the saved place, a land that fails to load.'),
+  go('CASTLE', 'ld_castle', 'the sky castle: parkour all the way up, knights, monsters to beat, the princess at the top who calls "save me" and drops her long hair.'),
+  go('HAUNT', 'ld_haunt', 'the haunted house: garden, rooms, cellar and attic, dark, ghosts that follow you, frights and creepy sounds; the soft setting stays.'),
+  go('FAIR', 'ld_fair', 'the theme park with rides you can really sit in, stalls and visitors.'),
+])
+const report = names.map((k, i) => `## ${k}\n${made[i] ? `done: ${made[i].done}\nchecked: ${made[i].checked}\nopen: ${made[i].open}` : 'cut off without a report: read the notes'}`).join('\n\n')
+if (!made.some(Boolean)) return { report, check: null }
+phase('Check')
+const check = await agent(`You are the independent checker of the new lands of the game Wolkentuin: travelling, sky castle, haunted house, theme park. Read ${S}/ld/BRIEF.md first (the owner's words, rules, folder ${D}, limits). The makers are finished and say:\n\n${report}\n\nDo not take their word for it. Play as the owner would on an iPhone (390x844, touch): from home to every land and back, twice, also with a saved place and a land that does not load. Castle from the bottom to the hair and the reward with the real stick; every fright of the haunted house in the soft and the scary setting; every ride and stall. No dead end, no fall without a way back, nobody stuck, lens calm, controls small, few words. Per land: first download, calls <= 120, triangles <= 220k, slowest picture, memory after ten journeys. List the fifteen worst faults, repair from the top, look again. All tests in tests/sky and tests/echo, each by itself. Two show pictures upright per land in ${S}/ld/show/. Write in ${S}/ld/LIVE.md which files and which lines in shared files belong to each land, so that every land can go live by itself. Notes in ${S}/ld/CHECK.md every 10 minutes. Heavy commands through bash ${S}/slot_low.sh; every command under a minute; never commit or push yourself. At most about 50 minutes. Report honestly per land: can go live or not yet, and why.`, { label: 'check:lands', phase: 'Check', schema: R })
+return { report, check }
