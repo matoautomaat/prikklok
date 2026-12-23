@@ -17,6 +17,8 @@ const OLD = { bounce: 0.8, step: 0.92, arms: 0.6, lift: 0.7, old: 0.7, wide: 0.0
 // what every trainer is doing now, for the map, the book and the button: { rank, id, is: trainerAt, beaten }
 export function whoIs(s, now, area) { return RANKS.map(rank => { const id = `${area}.${rank}`; return { rank, id, is: trainerAt(TRAINER[id], now, { won: s.temples || {}, roads: s.roads || ['meadow'] }), beaten: s.temples?.[id]?.n || 0 }; }); }
 export const lit = (s, area) => !!s?.temples?.[`${area}.hard`];
+// is this point really on the screen (`sight` is wider on purpose: that one says what has to be drawn)
+export function faced(c, x, y, z) { const e = c?.matrixWorld?.elements; if (!e) return true; const dx = x - e[12], dy = y - e[13], dz = z - e[14], f = -(dx * e[8] + dy * e[9] + dz * e[10]), k = f * Math.tan((c.fov || 50) * Math.PI / 360); return f > 0.5 && Math.abs(dx * e[0] + dy * e[1] + dz * e[2]) < k * (c.aspect || 1) && Math.abs(dx * e[4] + dy * e[5] + dz * e[6]) < k; }
 // the one line of somebody who does not play now
 export function whyNot(t, id, is) {
   const T = TRAINER[id], i = TEMPLES.findIndex(q => q.id === T.area);
@@ -78,7 +80,7 @@ export async function createTemples({ w, C, me, store, t, ui, audio = null, feel
     const calm = T > 6 || close < 14; // the start goes first: one temple stands close to where you begin
     if (calm && close < FETCH && !houses && tries < 4) build(); if (calm && close < FOLK && houses === 2 && !people && tries < 4) invite();
     const s = store.state; for (const o of list) if (o.hi) {
-      const to = lit(s, o.c.id) ? 1 : 0; if (o.k !== to && (o.d > 60 || !busy && seen(o.c.x, o.c.y + 2.6, o.c.z, 1))) { o.k = o.d > 60 ? to : o.k + clamp(to - o.k, -dt, dt * 0.55); shine(o); } // they come up slowly, and only while you look: after a fight you often stand with your back to them
+      const to = lit(s, o.c.id) ? 1 : 0; if (o.k !== to && (o.d > 60 || !busy && faced(w.camera, o.c.x, o.c.y + 2.2, o.c.z))) { o.k = o.d > 60 ? to : o.k + clamp(to - o.k, -dt, dt * 0.55); shine(o); } // they come up slowly, and only while you look: after a fight you often stand with your back to them
       const v = o.d < 6 || o.d < SEE && seen(o.c.x, o.c.y + 2.6, o.c.z, 4.2); o.near = o.d < FULL + (o.near ? 3 : 0); o.hi.visible = v && o.near; o.lo.visible = v && !o.near;
     }
     if (!B) return; const site = duel_(), now = store.now(), at = first.d < FOLK ? first.c : null; let any = false;

@@ -10,7 +10,8 @@ import { TEMPLES, TRAINERS, TRAINER, EASE, trainerTeam } from '../../web/sky/ech
 import { SPECIES, BY_ID } from '../../web/sky/echo/rules/species.js';
 import { createField } from '../../web/sky/echo/rules/field.js';
 import { DAY } from '../../web/sky/echo/rules/clock.js';
-import { createTemples, whoIs, whyNot, lit } from '../../web/sky/echo/temples.js';
+import * as THREE from 'three';
+import { createTemples, whoIs, whyNot, lit, faced } from '../../web/sky/echo/temples.js';
 import { templeList } from '../../web/sky/echo/book_finds.js';
 import { read } from '../../web/sky/echo/crowd_pack.js';
 import { texts, KEYS } from '../../web/sky/texts.js';
@@ -38,6 +39,10 @@ test('the houses and the people: everybody is in the packs, light enough, and no
   assert.equal(await createTemples({ w, C: { temples: [] }, me, store }), null);
 });
 
+test('the lanterns come up only while the temple is really on the screen', () => {
+  const c = new THREE.PerspectiveCamera(50, 390 / 844); const at = deg => { c.position.set(0, 2, 0); c.rotation.set(0, deg / 57.2958, 0); c.updateMatrixWorld(); return faced(c, 0, 2, -8); };
+  assert.equal(at(0), true); assert.equal(at(10), true); for (const d of [15, 45, 90, 180, -45]) assert.equal(at(d), false, d + ' degrees'); assert.equal(faced(null, 0, 0, 0), true);
+});
 test('who plays now, and one true line from who does not', () => {
   const s = { temples: {}, roads: ['meadow'] }, nl = texts('nl'), zh = texts('zh'), is = (area, now = T0) => Object.fromEntries(whoIs(s, now, area).map(q => [q.rank, q])), line = (q, t = nl) => whyNot(t, q.id, q.is);
   assert.equal(is('meadow').easy.is.there, true); assert.equal(line(is('meadow').hard), 'Speel eerst met Herder Timo.'); assert.equal(line(is('meadow').hard, zh), '先和牧人小田玩一局吧。'); assert.match(line(is('grove').easy), /Tempel van de Open Deur/); assert.match(line(is('grove').easy, zh), /开门亭/);
