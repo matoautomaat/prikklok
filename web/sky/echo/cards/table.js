@@ -122,11 +122,11 @@ export function createTable({ X, stage, leave = () => {} }) {
   on(HAND, 'pointerdown', e => { const c = e.target.closest('.cc-card'); if (!c || !mine() || drag) return; e.preventDefault(); drag = { id: e.pointerId, uid: c.dataset.uid, was: held === c.dataset.uid, x: e.clientX, y: e.clientY, up: false }; try { HAND.setPointerCapture(e.pointerId); } catch { /* it moves on without */ } lift(c.dataset.uid); });
   on(HAND, 'pointermove', e => {
     if (!drag || e.pointerId !== drag.id) return; const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
-    if (!drag.up && dy < -26 && held) { drag.up = true; BIG.classList.add('is-drag'); }
+    if (!drag.up && held && (dy < -26 || (Math.abs(dx) > 14 && inEcho(e, 0)))) { drag.up = true; if (dy >= -26 && held !== drag.uid) lift(drag.uid); BIG.classList.add('is-drag'); } // up, or straight to the lamp when it stands beside your hand: then it is the card you began with
     if (drag.up) { BIG.style.translate = `${dx * .9}px ${Math.min(0, dy + 26) * .8}px`; const i = stage.pick?.(e.clientX, e.clientY); if (i != null && i !== drag.at && B()?.foes[i]?.hp > 0) { drag.at = i; stage.aim?.(i); } ECHO.classList.toggle('is-over', inEcho(e)); BIG.classList.toggle('is-far', dy < -90 && !inEcho(e)); }
     else if (Math.abs(dx) > 14) { const c = doc.elementsFromPoint(e.clientX, e.clientY).find(q => q.closest?.('.cc-hand .cc-card'))?.closest('.cc-card'); if (c && c.dataset.uid !== held) { drag.was = false; lift(c.dataset.uid); } } // your thumb goes along the cards
   });
-  const inEcho = e => { const r = ECHO.getBoundingClientRect(); return e.clientX > r.left - 14 && e.clientX < r.right + 14 && e.clientY > r.top - 14 && e.clientY < r.bottom + 14; };
+  const inEcho = (e, m = 14) => { const r = ECHO.getBoundingClientRect(); return e.clientX > r.left - m && e.clientX < r.right + m && e.clientY > r.top - m && e.clientY < r.bottom + m; };
   const dropIt = e => { if (!drag || e.pointerId !== drag.id) return; const d = drag; drag = null; ECHO.classList.remove('is-over'); BIG.classList.remove('is-drag', 'is-far'); if (e.type === 'pointercancel') { BIG.style.translate = ''; return; } if (d.up && inEcho(e)) { BIG.style.translate = ''; return keepIt(); } if (d.up && d.y - e.clientY > 90) return playIt(d.at); BIG.style.translate = ''; if (!d.up && d.was) playIt(); };
   on(HAND, 'pointerup', dropIt); on(HAND, 'pointercancel', dropIt);
   on(HAND, 'click', e => { const c = e.target.closest('.cc-card'); if (!c || e.detail || !mine()) return; if (held === c.dataset.uid) playIt(); else lift(c.dataset.uid); }); // a keyboard or a reading voice has no finger
