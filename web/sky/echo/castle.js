@@ -213,7 +213,7 @@ export function createCastle(X) {
   });
   return Object.assign(L, {
     race: G, cannon: K,
-    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
+    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); }, pose(at, x) { S.pose(at, x); K.pose(x); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
     stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : S.where(n)), dispose() { G.dispose(); K.dispose(); S.dispose(); },
   });
 }
