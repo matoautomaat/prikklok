@@ -3,7 +3,7 @@ const { chromium } = require('playwright'), path = require('path'), fs = require
 (async () => {
   const list = require(path.resolve(process.argv[2])), t0 = Date.now(), b = await chromium.connectOverCDP('http://127.0.0.1:' + (process.env.CDP || 9391)), p = b.contexts()[0].pages()[0], cdp = await p.context().newCDPSession(p), stage = fs.readFileSync(__dirname + '/stage.js', 'utf8');
   await cdp.send('Animation.enable'); await cdp.send('Animation.setPlaybackRate', { playbackRate: 0.6 }); const out = r => r !== undefined && r !== null && console.log(typeof r === 'string' ? r : JSON.stringify(r));
-  const ev = s => p.evaluate(`(async () => { const g = __sky, nap = ms => new Promise(r => setTimeout(r, ms)), run = s => __go(s, false), D = g.parts.duel; ${s} })()`).catch(e => 'JS: ' + e.message.slice(0, 500));
+  const ev = s => p.evaluate(`(async () => { const g = __sky, nap = ms => new Promise(r => setTimeout(r, ms)), run = s => __go(s, false), D = g.parts.duel, ask = async () => { for (let i = 0; i < 200 && g.parts.duel.phase !== "ask"; i++) await run(0.1); }; ${s} })()`).catch(e => 'JS: ' + e.message.slice(0, 500));
   for (const q of list) {
     if (Date.now() - t0 > 46000) { console.log('no time for', q.name); break; } for (const f of fs.readdirSync(__dirname + '/shots')) if (new RegExp('^' + q.name + '_\\d+\\.png$').test(f)) fs.unlinkSync(__dirname + '/shots/' + f);
     out(q.name + ': ' + await ev(q.start || `const [X0, Y0, Z0, YAW] = ${JSON.stringify(q.at)}, MINE = ${JSON.stringify(q.mine)}, THEIRS = ${JSON.stringify(q.theirs)}, SEED = ${q.seed ?? 3}, F0 = ${q.f0 || '{}'}; ${stage}`)); let k = 0;

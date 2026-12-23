@@ -1,7 +1,7 @@
 // a fight of my own anywhere, through the button of the game: X0, Y0, Z0, YAW where I stand; MINE, THEIRS: [species, stage, level, more]; F0: more for the answer of 'fight'
 for (let i = 0; i < 80 && !g.parts.wild; i++) { await run(0.1); await nap(50); }
 if (D?.on) { D.stop(); await run(0.2); } for (let i = 0; i < 30 && g.scene; i++) { await run(0.1); await nap(20); }
-if (!g.store.state.started) { await g.store.do('start', { species: 'vonkel' }); g.sync(); g.around(); await run(0.5); }
+g.store.state.bag && (g.store.state.bag.lanterns = { paper: 5, jade: 2, gold: 1, sky: 3 }); if (!g.store.state.started) { await g.store.do('start', { species: 'vonkel' }); g.sync(); g.around(); await run(0.5); }
 if (D && globalThis.__o) await __again();
 const mk = (id, [species, stage = 0, level = 8, o = {}]) => ({ id, species, stage, level, xp: 0, temper: 'calm', hue: 'plain', ...o });
 const m = MINE.map((q, i) => mk('z' + i, q)), h = THEIRS.map((q, i) => mk('y' + i, q)); await Promise.all([...m, ...h].map(c => g.parts.beasts.load(c.species)));
