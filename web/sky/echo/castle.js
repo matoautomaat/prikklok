@@ -225,7 +225,7 @@ function createStory(X) {
 // ------------------------------------------------------------ the story above, and beside it the race (race.js, race_look.js) and the cannon on the roof (cannon.js).
 // Each has its own button; while one of them has your hands the others wait. L.race and L.cannon are for the tests and for Samen spelen.
 export function createCastle(X) {
-  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), D = createDoor(X, { F0, DZ, relight: S.relight }), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
+  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), D = createDoor(X, { F0: X.C.plan.F0, DZ: X.C.plan.DZ, relight: S.relight }), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
   get({
     busy: () => S.busy || K.busy || (G.busy ? 'race' : ''), view: () => K.view || S.view, wish: () => G.wish || S.wish,
     near: () => { if (S.busy || G.busy) return null; if (K.busy) return K.near; let b = null; for (const o of [S.near, G.near, K.near, D.near]) if (o && !(b && b.d <= o.d)) b = o; return b; },

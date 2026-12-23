@@ -32,7 +32,7 @@ const COUNT = n => (n ? '+'.repeat(n) : '');
 export function createTable({ X, stage, leave = () => {} }) {
   const { ui, t } = X, el = ui.layer('cc'), doc = el.ownerDocument, win = doc.defaultView, tx = p => t.of(p), G = R.openCards({ who: X.save?.who, box: safe(), creatures: X.store?.state?.creatures || [] });
   const calm = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches, touch = () => ui.root.classList.contains('is-touch'), lying = () => el.clientWidth > el.clientHeight, say = (k, o) => { try { X.audio?.play?.(k, o); } catch { /* it is only a sound */ } };
-  let over = false, done = null, busy = false, next = null, held = null, drag = null, shown = null, raf = 0, room = '', pops = 0, warmed = null; const undo = [], timers = new Set();
+  let over = false, done = null, busy = false, next = null, held = null, drag = null, shown = null, raf = null, room = '', pops = 0, warmed = null; const undo = [], timers = new Set();
   function safe() { try { return win.localStorage; } catch { return null; } }
   const on = (o, k, f, how) => { o.addEventListener(k, f, how); undo.push(() => o.removeEventListener(k, f, how)); }, later = (f, ms) => { const id = win.setTimeout(() => { timers.delete(id); if (!over) f(); }, ms); timers.add(id); return id; }, wait = ms => new Promise(r => later(r, ms));
   const make = (cls, html, to, tag = 'div') => { const e = doc.createElement(tag); e.className = cls; e.innerHTML = html; to?.append(e); return e; };
@@ -89,7 +89,7 @@ export function createTable({ X, stage, leave = () => {} }) {
     for (const q of l) {
       const no = R.canPlay(G.run, q.uid), now = G.look(q.uid, b.at), key = `${q.id}${q.plus}${signs(q.id, q.plus, now)}`; let e = old.get(q.uid); old.delete(q.uid);
       if (!e || e.dataset.key !== key) { const f = make('', card(q, { now }), null).firstChild; if (e) { f.className = e.className; e.replaceWith(f); } else { f.classList.add('is-new'); f.style.setProperty('--d', `${(fresh ? i : 0) * 55}ms`); } e = f; e.dataset.key = key; }
-      e.classList.toggle('is-dim', !!no); e.classList.toggle('is-held', q.uid === held); e.setAttribute('aria-pressed', q.uid === held); e.style.setProperty('--i', i - (l.length - 1) / 2); e.style.zIndex = i; if (HAND.children[i] !== e) HAND.insertBefore(e, HAND.children[i] || null); i++;
+      e.classList.toggle('is-dim', !!no); e.classList.remove('is-down'); e.classList.toggle('is-away', next?.uid === q.uid); e.classList.toggle('is-held', q.uid === held); e.setAttribute('aria-pressed', q.uid === held); e.style.setProperty('--i', i - (l.length - 1) / 2); e.style.zIndex = i; if (HAND.children[i] !== e) HAND.insertBefore(e, HAND.children[i] || null); i++;
     }
     for (const e of old.values()) e.remove(); if (held && !l.some(q => q.uid === held)) lift(null);
     const can = mine() && l.some(q => !R.canPlay(G.run, q.uid)); END.classList.toggle('is-ready', !!mine() && !can && !b.echo); END.disabled = !mine(); $('.cc-again').hidden = !(mine() && b.again && b.last); drawEcho();
@@ -147,7 +147,7 @@ export function createTable({ X, stage, leave = () => {} }) {
     for (let i = 0; i < l.length && !over; i++) {
       const e = l[i];
       if (e.t === 'card') { look = LOOK[e.id] || 'slash'; shown.me.energy = e.energy ?? shown.me.energy; drawMe(); if (e.mode !== 'play') { if (e.mode === 'echo') { ECHO.classList.remove('is-flash'); void ECHO.offsetWidth; ECHO.classList.add('is-flash'); } await see({ k: 'echo', on: e.mode === 'keep' }); } else if (e.uid) drawHandOnly(e.uid); }
-      else if (e.t === 'act') { const f = foes[e.who]; if (f) { f.el.classList.add('is-act'); f.busy = true; later(() => f.el.classList.remove('is-act'), 500); } await wait(calm ? 60 : 140); }
+      else if (e.t === 'act') { const f = foes[e.who]; if (f) { shown.foes[e.who].armour = 0; drawFoes(); f.el.classList.add('is-act'); f.busy = true; later(() => f.el.classList.remove('is-act'), 500); } await wait(calm ? 60 : 140); }
       else if (e.t === 'hit') { // blows of one move go as one
         const m = [e]; while (e.of > 1 && l[i + 1]?.t === 'hit' && l[i + 1].from === e.from && l[i + 1].to === e.to && m.length < e.of) m.push(l[++i]); const z = m[m.length - 1], w = of(e.to); let told = false;
         const land = () => { if (told || over) return; told = true; m.forEach((h, k) => later(() => { if (!shown) return; const o = of(h.to); o.hp = h.left; o.armour = h.armour ?? o.armour; if (h.to === 'me') drawMe(); else drawFoes(); if (h.shut) pop(h.to, `${SIGN.armour}${h.shut}`, 'shut'); if (h.hp || !h.shut) pop(h.to, h.hp, h.big ? 'big' : h.to === 'me' ? 'me' : 'hit'); }, k * 130)); };
