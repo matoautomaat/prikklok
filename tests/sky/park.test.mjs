@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import {makeCourse, gates, byId, stations, visits, walk, dist, TAU, ring} from '../../web/sky/places/park.js';
 import {rides,seat,landing,linear,track} from '../../web/sky/places/park_rides.js';
 import {createRace,DT,newRunner,floorAt} from '../../web/sky/sim.js';
-import {createCamera,heading,turn} from '../../web/sky/camera.js';
+import {createCamera,heading,turn,clear} from '../../web/sky/camera.js';
 import {LANDS,openPlace,placeOf} from '../../web/sky/courses.js';
 import {createProfile} from '../../web/sky/profile.js';
 
@@ -136,6 +136,7 @@ test('walk every marked spoke and district shortcut from end to end',()=>{
   for(const [i,{pts}] of C.park.routes.entries()){
     put(...pts[0]);
     for(const [x,z] of pts.slice(1))assert(go(x,z),'path '+i+' blocked at '+[p.x,p.z]);
+    for(const [x,z] of pts.slice(0,-1).reverse())assert(go(x,z),'return path '+i+' blocked at '+[p.x,p.z]);
     assert.equal(p.falls,0);
   }
 });
@@ -151,4 +152,47 @@ test('a running jump to either shop keeps the lens outside the awning',()=>{
     }
     assert(Math.abs(p.x)>9);assert.equal(p.z,295);
   }
+});
+
+test('both edges of the bridge are solid through every turn and the ramp stays flush',()=>{
+  const {C}=setup();
+  for(const [id,h] of [['wind',1.6],['canopy',1.8]]){
+    const g=byId[id],path=walk[id];
+    for(let i=1;i<path.length;i++){
+      const [x,z]=path[i-1],[u,v]=path[i];
+      for(const side of [-1.4,0,1.4])for(let n=0;n<=40;n++){
+        const a=g.x+x+(u-x)*n/40+(x===u?side:0);
+        const b=g.z+z+(v-z)*n/40+(z===v?side:0);
+        const want=i===1?h*Math.min(1,(g.z-b)/(-v-1.7)):h;
+        assert(Math.abs(floorAt(C,a,b,h,1e-5)-want)<1e-6,id+' deck mismatch at '+[a,b]);
+      }
+    }
+  }
+});
+test('the maze route stays clear of hedge corners and the overhead view never catches a hedge',()=>{
+  const {C,p,put,step}=setup(),g=byId.maze;
+  const eye={aspect:16/9,position:{set(x,y,z){Object.assign(this,{x,y,z});}},lookAt(){},updateProjectionMatrix(){}};
+  const cam=createCamera(eye);
+  put(g.x,g.z+2);cam.follow(p,DT,{C,snap:true});cam.hands=30;
+  for(const [a,b] of walk.maze){
+    for(let i=0;i<180;i++){
+      const dx=g.x+a-p.x,dz=g.z+b-p.z,d=Math.hypot(dx,dz);
+      if(d<.5)break;
+      const {x,y,z}=eye.position;
+      step(dx/d,dz/d);cam.follow(p,DT,{C});
+      assert(Math.hypot(x-eye.position.x,y-eye.position.y,z-eye.position.z)<.2);
+      assert(eye.position.y>5&&p.ground);
+      for(const wall of C.park.walls)if(wall.style==='hedge'){
+        const gap=Math.hypot(Math.max(0,Math.abs(wall.x-p.x)-wall.w/2),Math.max(0,Math.abs(wall.z-p.z)-wall.b/2));
+        assert(gap>1.1,'hedge pinches route at '+[p.x,p.z]);
+      }
+    }
+    assert(Math.hypot(g.x+a-p.x,g.z+b-p.z)<.5);
+  }
+});
+test('a turning beam blocks the camera along its current axis only',()=>{
+  const beam={kind:'box',cx:0,cy:3,cz:0,hx:7,hz:.7,h:.5,turns:true,cyaw:Math.PI/2};
+  const C={near:()=>[beam]};
+  assert(clear(C,-3,2.8,5,3,2.8,5)<1);
+  assert.equal(clear(C,5,2.8,-3,5,2.8,3),1);
 });

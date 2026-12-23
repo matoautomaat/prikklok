@@ -30,11 +30,11 @@ const say = (k, lang) => WORDS[k]?.[lang === 'zh' ? 1 : 0] || '';
 
 // everything of a land that comes over the line, before anything here is taken down. Fails: we stay
 export async function fetchLand(key, look) {
-  // The park and summit both use isles.pack. Load the actual pack before leaving
-  // the dock and keep it through teardown, even when its name differs from the land.
+  // PACK=false means the garden and procedural geometry suffice. A null
+  // pack still means that the live module provides its own named pack.
   const [m, q] = await Promise.all([key === 'isles' ? import('../places/isles.js') : openPlace(placeOf(key)), import('../look.js')]);
   const live = key !== 'isles' && import(`./${key}.js`).catch(() => { const C = m.makeCourse({ level: 2 }); return C.live && import('.' + C.live[0].slice(6)); });
-  await Promise.all([q.loadPack(m.PACK || key), live]);
+  await Promise.all([m.PACK !== false && q.loadPack(m.PACK || key), live]);
   return m;
 }
 
@@ -60,6 +60,7 @@ function cloth(doc) {
 .sky-veil .t{left:50%;top:33%;width:min(82vw,460px);aspect-ratio:26/19;background:center/contain no-repeat;animation:sky-near 9s cubic-bezier(.16,.6,.3,1) both}.sky-veil .b{left:50%;top:60%;width:min(27vw,150px);aspect-ratio:1/1.05;animation:sky-bob 1.9s ease-in-out infinite alternate}
 .sky-veil p{position:absolute;left:0;right:0;bottom:max(8%,calc(env(safe-area-inset-bottom) + 34px));margin:0;text-align:center;font:500 25px/1.3 "Iowan Old Style","Palatino Linotype",Palatino,Georgia,"Songti SC","Noto Serif SC",serif;letter-spacing:.04em;color:#fffaea}.sky-veil p span{display:inline-block;padding:5px 20px 7px;border-radius:22px;background:rgba(26,46,72,.5)}
 .sky-map{position:absolute;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;background:rgba(18,34,58,.34);opacity:0;transition:opacity .22s}.sky-map.on{opacity:1}
+.sky .sky-map>.sky-map-close{position:absolute;top:var(--t);right:var(--r);width:44px;height:44px;display:grid;place-items:center;transform:none;border-radius:50%;font:400 28px/1 var(--sans);color:var(--ivory);background:#173449e6}
 .sky-map>div{position:relative;width:min(88vw,400px);aspect-ratio:1/1.12;border-radius:26px;overflow:hidden;background:radial-gradient(120% 70% at 50% 108%,#fff4dc 0,#bfe0f6 46%,#5fa8e6 100%);box-shadow:0 14px 44px rgba(16,34,60,.34),inset 0 0 0 1.5px rgba(255,250,234,.7);transform:scale(.94);transition:transform .25s cubic-bezier(.2,1.3,.4,1)}.sky-map.on>div{transform:none}
 .sky-map h3{position:absolute;left:0;right:0;top:15px;margin:0;text-align:center;font:500 19px var(--serif);color:#fffaea;text-shadow:0 1px 6px rgba(20,50,90,.5)}
 .sky-map button{position:absolute;width:42%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:0}.sky-away .sky-load,.sky-away .sky-turn{visibility:hidden!important}.sky-map button b{display:block;width:100%;aspect-ratio:26/19;background:center/contain no-repeat}.sky-map button span{margin-top:-7px;padding:2px 11px 3px;border-radius:12px;background:rgba(255,250,234,.92);font:500 14px var(--serif);color:var(--ink);white-space:nowrap}
@@ -92,8 +93,40 @@ export function openVeil(root, key, lang, onTap) {
 export function dropVeil(ms = 900) { const v = veil; if (!v) return; veil = null; clearTimeout(v.guard); v.el.style.pointerEvents = 'none'; const bare = () => { if (!veil) v.el.parentNode?.classList.remove('sky-away'); v.el.remove(); }; if (!ms) { bare(); return; } v.el.style.transitionDuration = ms + 'ms'; v.el.classList.remove('on'); setTimeout(bare, ms + 60); }
 
 // what you feel of the boat when it lies at the jetty J (the shape: art/sky/turtle.py boat): floor, stern to step over with a step inside, bow, two sides, the mast, the post of the lamp. m: metres out along the jetty
-export const DECK = J => { const s = Math.sin(J.yaw), c = Math.cos(J.yaw), at = (kind, m, o, top, q) => ({ kind, x: J.x + s * m + c * o, y: J.y + top, z: J.z + c * m - s * o, yaw: J.yaw, look: 'none', ...q });
+export const DECK = J => { const s = Math.sin(J.yaw), c = Math.cos(J.yaw), at = (kind, m, o, top, q) => ({ kind, x: J.x + s * m + c * o, y: J.y + top, z: J.z + c * m - s * o, yaw: J.yaw, turns: kind === 'box' && !!J.yaw, look: 'none', ...q });
   return [at('box', LIE, 0, -0.52, { hx: 0.95, hz: 2.3, h: 0.5 }), at('box', LIE - 2.3, 0, 0.26, { hx: 0.8, hz: 0.42, h: 1 }), at('box', LIE - 1.65, 0, -0.13, { hx: 0.8, hz: 0.24, h: 0.6 }), at('box', LIE + 2.45, 0, 0.42, { hx: 0.75, hz: 0.5, h: 1.2 }), ...[-1, 1].map(q => at('box', LIE + 0.1, q * 1.03, 0.1, { hx: 0.12, hz: 1.9, h: 0.9 })), at('cyl', LIE - 0.1, 0, 2.4, { r: 0.12, h: 3 }), at('cyl', LIE - 2.6, 0, 1.6, { r: 0.08, h: 1.8 })]; };
+
+// Walking up to the pier can leave momentum in the runner for several frames.
+// Capture the controls here so the picker stays open until a deliberate choice.
+export function openFerryMap(root, here, lang, input, done) {
+  cloth(root.ownerDocument); const el = root.ownerDocument.createElement('div'), zh = lang === 'zh' ? 1 : 0, spot = k => (LANDS.length > 4 && HERD[k].at5) || HERD[k].at, ring = LANDS.map(spot).map(([x, y]) => [x, y * 1.12, Math.atan2(y - 52, x - 50)]).sort((a, b) => a[2] - b[2]), way = ring.map(([x, y], i) => { const [u, v] = ring[(i + 1) % ring.length], mx = (x + u) / 2, my = (y + v) / 2; return `M${x} ${y}Q${(mx + (mx - 50) * 0.3).toFixed(1)} ${(my + (my - 56) * 0.3).toFixed(1)} ${u} ${v}`; }).join(''); el.className = 'sky-map';
+  el.setAttribute('role','dialog'); el.setAttribute('aria-modal','true'); el.setAttribute('aria-label', say('where', lang));
+  el.innerHTML = `<div><svg viewBox="0 0 100 112" preserveAspectRatio="none"><g fill="none" stroke="#fffaea" stroke-width=".7" stroke-dasharray="1.6 2.2" stroke-linecap="round" opacity=".8"><path d="${way}"/></g></svg><h3>${say('where', lang)}</h3>${LANDS.map(k => `<button data-k="${k}" ${k === here ? 'disabled' : ''} style="left:${spot(k)[0]}%;top:${spot(k)[1]}%"><b style="background-image:url(${url(`../assets/lands/${k}.webp`)})"></b><span>${say(k === here ? 'here' : k, lang)}</span>${HERD[k].note && k !== here ? `<em>${HERD[k].note[zh]}</em>` : ''}</button>`).join('')}</div><button class="sky-map-close" type="button" aria-label="${zh ? '关闭' : 'Sluit'}">×</button>`;
+  let open = true;
+  function close(destination, dispose = false) {
+    if (!open) return;
+    open = false; input?.surface?.(); el.inert = true;
+    if (dispose) { el.remove(); return; }
+    el.classList.remove('on'); setTimeout(() => el.remove(), 240);
+    done(destination);
+  }
+  el.addEventListener('keydown', e => {
+    if (e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); }
+    else if (e.key === 'Tab') {
+      const buttons = el.querySelectorAll('button:enabled'), first = buttons[0], last = buttons[buttons.length-1];
+      if (e.target === (e.shiftKey ? first : last)) { e.preventDefault(); (e.shiftKey ? last : first).focus(); }
+    }
+  });
+  el.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === el) close(); });
+  el.addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (!open || !b || b.disabled) return;
+    input?.tick?.(8); close(b.dataset.k);
+  });
+  input?.surface?.('modal'); root.append(el); void el.offsetWidth; el.classList.add('on');
+  el.querySelector('.sky-map-close').focus({preventScroll:true});
+  return { dispose: () => close(undefined, true) };
+}
 
 // ------------------------------------------------------------ the part itself
 export async function createTravel(o) {
@@ -102,8 +135,14 @@ export async function createTravel(o) {
   let shell = null; if (here === 'isles') createHomeShell({ T, look, pieces, at: 0 }).then(H => { if (gone) H.dispose(); else { shell = T.add(H); scene.add(H.group); } }).catch(e => console.warn('sky: without the turtle under the isles', e?.message)); // the one under the home world: it comes up out of the clouds when all else is there, and nothing waits for it
   if (own) scene.add(own.group); dock.group.position.set(J.x, J.y, J.z); dock.group.rotation.y = J.yaw; scene.add(dock.group);
   const berth = { x: J.x + sx * LIE, y: J.y - 0.5, z: J.z + sz * LIE, yaw: J.yaw + Math.PI }, B = { ...berth, tilt: 0, bank: 0 }; scene.add(boat.group); // yaw: the bow is at -z
+  // The home ferry can stream in after the first frame. Queue both roots
+  // ahead of distant scenery before the player can board an invisible boat.
+  dock.group.userData.first = boat.group.userData.first = true;
+  look.meet?.();
+  let ready = false;
+  const boardingReady = () => ready ||= !look.isWaiting?.(dock.group) && !look.isWaiting?.(boat.group);
   const deck = DECK(J).map(q => C.more?.(q)), aboard = () => !!p.ground && deck.includes(p.ground); clean.push(() => deck.forEach(q => q?.away?.())); let on = 0; // the boat is a real boat: you step over the stern and stand in it
-  { const s = [['box', 2.2, 1.55, 2.9]].map(([, m, hx, hz]) => C.more?.({ kind: 'box', x: J.x + sx * m, y: J.y, z: J.z + sz * m, hx, hz, h: 0.3, yaw: J.yaw, look: 'none' })); clean.push(() => s.forEach(q => q?.away?.())); }
+  { const s = [['box', 2.2, 1.55, 2.9]].map(([, m, hx, hz]) => C.more?.({ kind: 'box', x: J.x + sx * m, y: J.y, z: J.z + sz * m, hx, hz, h: 0.3, yaw: J.yaw, turns: !!J.yaw, look: 'none' })); clean.push(() => s.forEach(q => q?.away?.())); }
   // the others in the sky: they stay as far as they are, whichever way you walk, and have a haze of their own
   const hazed = { id: 1, value: { value: new THREE.Vector4(40, 2600, -400, -900) } }, seat = new THREE.Vector3();
   const aim = (f, a = f.slot.a) => { const q = J.yaw + a, { d, h, i } = f.slot; f.off = [Math.sin(q) * d, h, Math.cos(q) * d]; f.group.rotation.y = q + (i % 2 ? 0.45 : -0.35) + (i % 3 === 2 ? Math.PI : 0); }; // turned a little, so you see its side and its face
@@ -112,10 +151,12 @@ export async function createTravel(o) {
 
   // ---------------------------------------------------------- the map
   function choose() {
-    if (map || trip) return; cloth(root.ownerDocument); const el = root.ownerDocument.createElement('div'), zh = lang === 'zh' ? 1 : 0, spot = k => (LANDS.length > 4 && HERD[k].at5) || HERD[k].at, ring = LANDS.map(spot).map(([x, y]) => [x, y * 1.12, Math.atan2(y - 52, x - 50)]).sort((a, b) => a[2] - b[2]), way = ring.map(([x, y], i) => { const [u, v] = ring[(i + 1) % ring.length], mx = (x + u) / 2, my = (y + v) / 2; return `M${x} ${y}Q${(mx + (mx - 50) * 0.3).toFixed(1)} ${(my + (my - 56) * 0.3).toFixed(1)} ${u} ${v}`; }).join(''); el.className = 'sky-map';
-    el.innerHTML = `<div role="dialog" aria-label="${say('where', lang)}"><svg viewBox="0 0 100 112" preserveAspectRatio="none"><g fill="none" stroke="#fffaea" stroke-width=".7" stroke-dasharray="1.6 2.2" stroke-linecap="round" opacity=".8"><path d="${way}"/></g></svg><h3>${say('where', lang)}</h3>${LANDS.map(k => `<button data-k="${k}" ${k === here ? 'disabled' : ''} style="left:${spot(k)[0]}%;top:${spot(k)[1]}%"><b style="background-image:url(${url(`../assets/lands/${k}.webp`)})"></b><span>${say(k === here ? 'here' : k, lang)}</span>${HERD[k].note && k !== here ? `<em>${HERD[k].note[zh]}</em>` : ''}</button>`).join('')}</div>`;
-    const shut = () => { if (!map) return; map = null; el.classList.remove('on'); setTimeout(() => el.remove(), 240); }; map = { el, shut }; root.append(el); void el.offsetWidth; el.classList.add('on'); sound?.play?.('sail', { vol: 0.7 });
-    el.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === el) shut(); }); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; o.input?.tick?.(8); shut(); fly(b.dataset.k); });
+    if (map || trip) return;
+    map = openFerryMap(root, here, lang, o.input, destination => {
+      map = null;
+      if (destination) fly(destination);
+    });
+    sound?.play?.('sail', { vol: 0.7 });
   }
 
   // ---------------------------------------------------------- flying
@@ -130,7 +171,7 @@ export async function createTravel(o) {
   const listenTap = f => { const g = e => { f(); }; root.addEventListener('pointerdown', g, true); return () => root.removeEventListener('pointerdown', g, true); };
 
   function fly(to) {
-    if (trip || gone) return; near = null; trip = { to, t: 0 }; let state = 'wait', pack = to; fetchLand(to, look).then(m => { pack = m.PACK || to; state = 'ready'; }, e => { console.warn('sky: that land does not come', e?.message); state = 'fail'; });
+    if (trip || gone) return; near = null; trip = { to, t: 0 }; let state = 'wait', pack = to; fetchLand(to, look).then(m => { pack = m.PACK === false ? 'isles' : m.PACK || to; state = 'ready'; }, e => { console.warn('sky: that land does not come', e?.message); state = 'fail'; });
     const image = new Image(); image.src = url(`../assets/lands/${to}.webp`);
     show(async () => {
       let skip = false; const off = listenTap(() => { if (trip?.t > 0.9) skip = true; }); clean.push(off);
@@ -158,17 +199,17 @@ export async function createTravel(o) {
   import('./lands_sound.js').then(m => { if (!gone) sound = m.createLandSound(() => o.audio, { key: here, C, me }); }).catch(() => {});
 
   return {
-    get near() { return near; }, get sound() { return sound; }, get busy() { return !!trip; }, get turtle() { return own; }, get shell() { return shell; }, far, boat, dock, fly, land, choose, home,
+    get menuOpen() { return !!map; }, get near() { return near; }, get sound() { return sound; }, get busy() { return !!trip; }, get turtle() { return own; }, get shell() { return shell; }, far, boat, dock, fly, land, choose, home,
     update(dt, real, elapsed = dt) {
       now = real; const f = look.U?.fogN?.value; T.update(dt, real, me); if (trip?.step) advanceFlight(trip, elapsed); if (spin > 0) { spin = Math.max(0, spin - dt / 2.4); const k = 1 - soft(spin); B.yaw = berth.yaw - Math.PI * (1 - k) * 0 ; Object.assign(B, { x: berth.x, y: berth.y, z: berth.z, tilt: 0, bank: 0, yaw: berth.yaw + Math.PI * (1 - k) }); } put();
       if (rider) { me.x = rider.x; me.y = rider.y; me.z = rider.z; X.x = rider.x; X.y = rider.y; X.z = rider.z; X.yaw = me.yaw = rider.yaw; }
       for (const q of far) { const k = q.close ?? 1; q.group.position.set(camera.position.x * 0.8 + q.off[0] * k, mix(q.off[1], camera.position.y + q.slot.d * k * 0.2, q.low || 0), camera.position.z * 0.8 + q.off[2] * k); } hazed.value.value.set(260, mist, -500, -1200);
       { const c = camera.position, dx = me.x - c.x, dz = me.z - c.z, l = Math.hypot(dx, dz) || 1, bx = berth.x - c.x, bz = berth.z - c.z, k = (bx * dx + bz * dz) / (l * l), r = boat.group.visible ? 0 : 0.4; on = mix(on, aboard() ? 1 : 0, 1 - Math.exp(-dt * 6)); boat.calm = on; const over = Math.hypot(bx, bz) < 5.6; for (const m of boat.hull.children) if (m.name === 'paper') m.visible = !(on > 0.4 && over); boat.group.visible = !!trip || !!rider || on > 0.05 || !(Math.hypot(bx, bz) < 4.4 + r || (k > 0 && k < 0.9 && Math.abs(bx * dz - bz * dx) / l < 2.6 + r)); } // with your back to it the lens hangs in its paper sail: then it is not drawn, so you see yourself
-      if (!trip && !map) { const d = Math.hypot(me.x - (J.x + sx * 4.2), me.z - (J.z + sz * 4.2)); near = (d < 3.4 || aboard()) && Math.abs(me.y - J.y) < 1.6 ? { id: 'boat', d: Math.max(0.3, d * 0.5), icon: 'glide', label: say('board', lang), x: berth.x, z: berth.z, use: choose } : null; } else near = null; if (map && Math.hypot(p.vx, p.vz) > 2.5) map.shut();
+      if (!trip && !map && boardingReady()) { const d = Math.hypot(me.x - (J.x + sx * 4.2), me.z - (J.z + sz * 4.2)); near = (d < 3.4 || aboard()) && Math.abs(me.y - J.y) < 1.6 ? { id: 'boat', d: Math.max(0.3, d * 0.5), icon: 'glide', label: say('board', lang), x: berth.x, z: berth.z, use: choose } : null; } else near = null;
       if (first && !trip && o.store?.state?.started === false && Math.hypot(me.x - J.x, me.z - J.z) < 5) { first = false; ui.say(say('friend', lang), { icon: 'friend', ms: 4200 }); } // no friend yet, so no button yet: say why
       if (hint && !trip && o.store?.state?.started !== false && (hint -= dt) < 0) { hint = 1; const d = Math.hypot(me.x - J.x, me.z - J.z); if (d < 24) { hint = 0; save.tell?.('boat'); ui.say(say('hint', lang), { icon: 'glide', ms: 4200 }); } } // once, the first time you come near
       sound?.update?.(dt, { me, wind, real });
     },
-    dispose() { gone = true; for (const f of clean) f(); map?.el.remove(); sound?.dispose?.(); T.dispose(); },
+    dispose() { gone = true; for (const f of clean) f(); map?.dispose(); sound?.dispose?.(); T.dispose(); },
   };
 }

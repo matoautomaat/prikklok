@@ -47,7 +47,7 @@ export function makeCourse({ level = 2 } = {}) {
   const road = (look, x0, y0, z0, x1, y1, z1, w = 2) => {
     if (y1 < y0) return road(look, x1, y1, z1, x0, y0, z0, w); // always from low to high
     const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, step = look === 'bridge_w', n = Math.max(1, Math.round(step ? L / 8 : (y1 - y0) / RISE)), l = L / n / 2, yaw = Math.atan2(-ux, -uz), turned = Math.abs(ux) > 0.5;
-    for (let i = 0; i < n; i++) { const m = (i + 0.5) / n, x = x0 + (x1 - x0) * m, z = z0 + (z1 - z0) * m, a = y0 + (y1 - y0) * i / n, b = y0 + (y1 - y0) * (i + 1) / n, o = { look, h: SIZE[look][2], yaw };
+    for (let i = 0; i < n; i++) { const m = (i + 0.5) / n, x = x0 + (x1 - x0) * m, z = z0 + (z1 - z0) * m, a = y0 + (y1 - y0) * i / n, b = y0 + (y1 - y0) * (i + 1) / n, o = { look, h: SIZE[look][2], yaw, walkway: true };
       const s = b - a > 0.01 ? K.ramp(x, z, turned ? l : w, turned ? w : l, a, b, o) : K.box(x, b, z, turned ? l : w, turned ? w : l, o); s.lhx = w; s.lhz = l; s.ux = ux; s.uz = uz; }
   };
   const lamp = (x, z, yaw = 0, y = top(x, z)) => lantern(x, y, z, { yaw });
@@ -236,7 +236,7 @@ export function makeCourse({ level = 2 } = {}) {
   trail('falls', 'crags', [0, -56], [8, -57], [18.4, -55], [26.4, -55], [33, -52], [37, -42], [42.6, -36], [50.6, -36], [54, -30], [57, -20]);
   trail('crags', 'ember', [57, -20], [66, -10], [66, -3], [69, 6], [69, 12.4], [66, 19], [56, 28]);
   trail('crags', 'crags', [57, -20], [64, -27], [64, -38.6], [63, -48], [57, -56], [45, -56], [40, -64], [45, -72], [56.4, -72], [65, -74]);
-  trail('ember', 'ember', [56, 28], [60, 21], [64.8, 21], [64.8, 32.6], [70, 32], [76, 30.4], [76, 39.4], [76, 46], [72, 52], [81, 52], [84, 53]);
+  trail('ember', 'ember', [56, 28], [60, 21], [64.8, 21], [64.8, 32.6], [70, 32], [76, 30.4], [76, 39.4], [76, 46], [71, 52], [81, 52], [84, 53]);
   trail('falls', 'falls', [8, -57], [13, -56], [13, -73.6], [11, -80], [19.6, -81], [22, -79]);
   trail('camp', 'resto', [4, 28], [7, 38], [10.3, 45.5], [10.5, 64], [10.5, 73], [5, 80], [2, 91.2]);
 

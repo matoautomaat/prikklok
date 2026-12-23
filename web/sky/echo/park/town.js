@@ -30,8 +30,11 @@ export function town(X,K){
       const a=i*TAU/64,x=355*sin(a),z=266*cos(a);
       if(Math.abs(x)<44)continue;
       const h=12+7*sin(17*a),c=x<0?(z>0?0xc37850:0x336a77):(z>0?0x656c9a:0xb26e86);
-      shape('fruit',c,x,1,z,17,h,14,a);
-      shape('fruit',c,x+8,1,z+6,11,h*.72,9);
+      // The western bend of Glowriver runs under the railway. Keep the
+      // shoreline rocks behind the cave, including the camera's outside arc.
+      const shore=x< -160&&x> -260&&z< -150?z-28:z;
+      shape('fruit',c,x,1,shore,17,h,14,a);
+      shape('fruit',c,x+8,1,shore+6,11,h*.72,9);
     }
     for(let i=0;i<85;i++){
       const x=269*sin(i*1.83),z=205*cos(i*2.7);
@@ -54,13 +57,14 @@ export function town(X,K){
       const u=x+s*11;
       box(wood,u,.53,z+9,3,.18,.72);box(wood,u,.92,z+9.32,3,.77,.13);
       for(const b of sides)box(navy,u+b,.23,z+9,.2,.46,.6);
-      const v=x+s*20;
-      band(0,()=>{
-        box(cream,v,1.6,z+12,5,3.2,4);shape('roof',c,v,3.82,z+12,4.1,1.8,3.4);
-      });
-      box(wood,v,1.57,z+14,4,1.9,.12);box(gold,v,.99,z+14.2,4.6,.18,.6);
-      sign(s>0?(zh?'点心':'Bonbons'):'WC',v,2.63,z+14.21,3.3);
     }
+  }
+  for(const {x,z,c,food} of plots.stands){
+    band(0,()=>{
+      box(cream,x,1.6,z,5,3.2,4);shape('roof',c,x,3.82,z,4.1,1.8,3.4);
+    });
+    box(wood,x,1.57,z+2,4,1.9,.12);box(gold,x,.99,z+2.2,4.6,.18,.6);
+    sign(food?(zh?'点心':'Bonbons'):'WC',x,2.63,z+2.21,3.3);
   }
   for(const [x,z,i,s] of street){
     const paint=shopPaint[(i+(s>0?2:0))%5],roof=tile[(i+1+(s>0?1:0))%4],h=6.9+i%3*.65;
@@ -94,7 +98,12 @@ export function town(X,K){
   // The crossing forms a deep arch without an overhead collision across the camera.
   for(const z of [304,246,94]){
     for(const s of sides){
-      tower(s*7.9,z,1.1,z===246?red:teal);
+      if(z===246){
+        // The railway crosses the arch at 10 m. Its piers end below the deck.
+        post(cream,s*7.9,4.4,z,2.2,8.8);
+        for(const y of [.4,6.1,8.6])post(gold,s*7.9,y,z,2.36,.32);
+        post(red,s*7.9,7.36,z,2.22,2.2);
+      }else tower(s*7.9,z,1.1,teal);
       for(let j=0;j<6;j++){
         const a=j*PI/12,b=a+PI/12;
         beam(j%2?gold:cream,[s*7*cos(a),4.4+4.4*sin(a),z],[s*7*cos(b),4.4+4.4*sin(b),z],.47);
@@ -108,10 +117,13 @@ export function town(X,K){
     const a=TAU*i/72;const [x,z]=ring(i/72,-32);
     if(i&&i!==36)tree(x,z,1.7+.83*sin(i*8),[0x4f9767,0x84b755,0xf29454][i%3]);
     const q=j=>[426*sin(j),1.2,304*cos(j)];
-    if(i&&i<71)beam(gold,q(a),q(a+TAU/72),.16);
+    // Only the ferry lane is open. The rails reach the same gap
+    // as the two end segments in the physical fence.
+    beam(gold,q(i?a:TAU/360),q(i===71?TAU-TAU/360:a+TAU/72),.16);
     if(i)post(wood,426*sin(a),.8,304*cos(a),.21,1.6);
   }
   });
+  for(const s of sides)post(wood,426*sin(s*TAU/360),.8,304*cos(TAU/360),.21,1.6);
   for(let i=0;i<144;i++){
     const q=i/144,[x,z]=ring(q),[u,v]=ring(q+1/144),a=Math.atan2(u-x,v-z);
     box(wood,(x+u)/2,9.42,(z+v)/2,2.84,.85,hypot(u-x,v-z)+.2,a);
@@ -131,10 +143,13 @@ export function town(X,K){
     post(wood,signX,.93,z,.13,1.86);post(gold,signX,.3,z,.29,.6);
     post(c,x,.055,z,1.54,.06);post(cream,x,.09,z,1.34,.04);
     shape('gem',c,x,.125,z,.8,.02,1.13);
-    if(d>0&&d<5&&g.id!=='rail')tree(x+7.8,z+4,1.3,d===3?pink:d===1?0xcc7740:0x4b9267);
+    if(d>0&&d<5&&g.id!=='rail'){
+      const offset=g.id==='wind'?-10:g.kind==='boat'||g.kind==='steer'?12:4;
+      tree(x+7.8,z+offset,1.3,d===3?pink:d===1?0xcc7740:0x4b9267);
+    }
   }
   for(const {x,z,h,w,b,style} of plots.walls){
-    if(style==='gate'||style==='shop')continue;
+    if(style==='stand'||style==='shop')continue;
     box(style==='hedge'?0x397459:style==='root'?0x355d68:cream,x,h/2,z,w,h,b);
     box(style==='hedge'?0x7ab854:gold,x,h,z,w+.14,.26,b+.14);
   }
@@ -147,9 +162,9 @@ export function town(X,K){
     }
   }
   for(const {x,z,hx,hz,h,slope} of plots.decks){
-    const len=slope?hypot(hz*2,h):2*hz+2;
-    box(wood,x,(slope?h/2:h)-.12,z,slope?hx*2:2*hx+2,.24,len,0,slope?Math.atan2(h,hz*2):0);
-    for(const s of sides)post(gold,x+s*hx,(slope?h/2:h)+.42,z,.09,.92);
+    const len=slope?hypot(hz*2,h):2*hz;
+    box(wood,x,(slope?h/2:h)-.12,z,2*hx,.24,len,0,slope?Math.atan2(h,hz*2):0);
+    if(slope||Math.max(hx,hz)>2)for(const s of sides)post(gold,x+(hx<hz?s*hx:0),(slope?h/2:h)+.42,z+(hx<hz?0:s*hz),.09,.92);
   }
   for(const [id,path] of Object.entries(walk)){
     const g=byId[id];

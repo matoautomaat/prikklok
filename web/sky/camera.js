@@ -31,12 +31,20 @@ export function follow1(s, to, w, dt) { const d = s.x - to, b = s.v + w * d, e =
 
 // ------------------------------------------------------------ what is in the way
 const PAD = 0.32; // so far the lens stays away from a wall
-const big = s => s.kind === 'land' || s.lens || (s.kind === 'cyl' ? s.r > 1.1 : Math.max(s.hx, s.hz) > 1.3) && (s.h > 0.7 || !!s.through); // posts and thin things fade instead (world.js)
+const big = s => s.kind === 'land' || s.lens || (s.kind === 'cyl' ? s.r > 1.1 : Math.max(s.hx, s.hz) > 1.3) && (s.h > 0.7 || !!s.through || !!s.turns); // posts and thin things fade instead (world.js)
 export function inside(s, x, y, z) { // is this point in something, or right at it?
   let top, d;
   if (s.kind === 'land') { if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) return false; d = s.sd(x, z); if (d > PAD) return false; top = s.top(x, z); }
   else if (s.kind === 'cyl') { d = Math.hypot(x - s.cx, z - s.cz) - s.r; top = s.cy; }
-  else { const dx = x - s.cx, dz = z - s.cz; d = Math.max(Math.abs(dx) - s.hx, Math.abs(dz) - s.hz); top = s.kind === 'ramp' ? s.y0 + (s.y1 - s.y0) * clamp((dx * s.ux + dz * s.uz) / (2 * s.lhz) + 0.5, 0, 1) : s.cy; }
+  else {
+    let dx = x - s.cx, dz = z - s.cz;
+    if (s.turns && s.cyaw) { // the castle's rotating beam and the park rim use local axes, as in sim.probe
+      const co = Math.cos(s.cyaw), si = Math.sin(s.cyaw), u = dx * co - dz * si;
+      dz = dx * si + dz * co; dx = u;
+    }
+    d = Math.max(Math.abs(dx) - s.hx, Math.abs(dz) - s.hz);
+    top = s.kind === 'ramp' ? s.y0 + (s.y1 - s.y0) * clamp((dx * s.ux + dz * s.uz) / (2 * s.lhz) + 0.5, 0, 1) : s.cy;
+  }
   return d < PAD && y < top + PAD && y > top - s.h - PAD;
 }
 // How far you can go from a in the direction of b before you meet something: 0..1.
@@ -121,7 +129,10 @@ export function createCamera(camera) {
       // Across the park, a sideways run should follow a straight line.
       // Fade the automatic turn as the stick moves sideways. Keep manual
       // look and the deliberate pull-back turnaround available.
-      if (C.park && !cam.round) q *= air ? 0 : smooth(clamp((Math.cos(d) - 0.12) / 0.65, 0, 1));
+      if (!cam.round) {
+        if (C.park) q *= air ? 0 : smooth(clamp((Math.cos(d) - 0.12) / 0.65, 0, 1));
+        else if (air && !p.glide && !p.breeze && !p.vine) q *= 0.25; // line up a landing without the camera steering the jump
+      }
       cam.swing += (q * on * (1 + 0.6 * cam.indoors) - cam.swing) * (1 - Math.exp(-3.5 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp(e * 1.2, -0.35, 0.35) * dt;
     } else if (friend && !still) { // not right behind you, where you would hide them, and never behind the lens
       const b = turn(Math.atan2(friend.x - p.x, friend.z - p.z) - cam.yaw), a = Math.abs(b), s = b < 0 ? -1 : 1, d = a < 0.75 ? (a - 0.75) * s : a > 1.5 ? (a - 1.5) * s : 0;
@@ -150,7 +161,15 @@ export function createCamera(camera) {
     const x = follow1(S.x, p.x + (p.vx || 0) * lag, w, dt), z = follow1(S.z, p.z + (p.vz || 0) * lag, w, dt), sink = follow1(S.sink, snap ? 0 : air ? clamp((cam.base - was) / dt, -14, 12) * (cam.base < was ? 0.2 : 0.15) : Math.min(0, clamp((cam.base - was) / dt, -12, 0) * 0.13), 9, dt), y = follow1(S.y, cam.base + sink, p.breeze || tight ? 16 : S.y.x > cam.base + 1.2 || S.y.x < cam.base - 1.2 ? 9 : 5.5, dt); // in a fall, in steam and off a drum it goes along sooner
     let yw = follow1(S.yaw, S.yaw.x + turn(cam.yaw - S.yaw.x), 26, dt); // the short way round
     const pi = follow1(S.pitch, cam.pitch, 22, dt), ti = follow1(S.tilt, tilt, 3.2, dt), fov = follow1(S.fov, F.fov + fast * 4, 2.6, dt); let want = follow1(S.dist, cam.view?.dist ?? F.dist * cam.zoom + fast * (1.1 - cam.indoors) - (friend ? 2 - cam.indoors * 1.4 : open ? 0.5 : 0) * Math.min(1, cam.zoom), friend ? 1.9 : 2.6, dt);
-    let pitch = pi - (cam.sky || S.sky.x ? follow1(S.sky, cam.sky || 0, 2.4, dt) : 0) + ti * (1 - clamp((pi - 0.5) / 0.4, 0, 1)); const ahead = C?.fall ? clamp((S.free.x - 1.8) / 4, 0, 1) : 1; let X = x + lx * ahead, Z = z + lz * ahead, gaze = 0; /* the sky castle: with a tower close behind the lens it does not look ahead of you, or you would be out of the picture */ const walls = cam.walls, indoors = cam.indoors;
+    let pitch = pi - (cam.sky || S.sky.x ? follow1(S.sky, cam.sky || 0, 2.4, dt) : 0) + ti * (1 - clamp((pi - 0.5) / 0.4, 0, 1)); const ahead = C?.fall ? clamp((S.free.x - 1.8) / 4, 0, 1) : 1; let X = x + lx * ahead, Z = z + lz * ahead, gaze = 0; /* the sky castle: with a tower close behind the lens it does not look ahead of you, or you would be out of the picture */ const park = !cam.view && C?.park;
+    const walls = cam.walls || park?.lens, indoors = cam.indoors;
+    if (park?.maze) {
+      // Rise gradually to see the next turn over the hedges. Dragging
+      // the camera still changes both axes throughout the maze.
+      const m = park.maze, edge = Math.max(Math.abs(p.x - m.x - 1) - 11, Math.abs(p.z - m.z + 11.5) - 11.5);
+      const k = smooth(clamp(1 - edge / 13, 0, 1));
+      pitch += k * (0.62 - (pitch - F.pitch) * 0.4);
+    }
     if (walls) { let dx = X - p.x, dz = Z - p.z, l = Math.hypot(dx, dz), m = mix(l, Math.min(l, 0.14), indoors); if (l > 0.01) { dx /= l; dz /= l; for (const s of walls) if (s.cy > p.y + 0.8 && s.cy - s.h < p.y + 1) m = Math.min(m, hit(s, p.x, p.z, dx, dz, m)); X = p.x + dx * m; Z = p.z + dz * m; } } // what it looks at never runs ahead of you into a wall
     // ---- never in the ground, never through a wall
     if (C) {

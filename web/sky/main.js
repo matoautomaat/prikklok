@@ -12,7 +12,7 @@ import { createInput } from './input.js';
 import { createUI } from './ui.js';
 import { texts } from './texts.js';
 import { createProfile } from './profile.js';
-import { deviceTier, lowerTier, createPace, lastStep, keepStep, lostCard, leanOf } from './device.js';
+import { deviceTier, lowerTier, createPace, frameMode, lastStep, keepStep, lostCard, leanOf } from './device.js';
 import { heading } from './camera.js';
 import { lasting } from './again.js';
 import { within } from './fetch.js';
@@ -58,7 +58,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
     await new Promise(r => win.requestAnimationFrame(() => r()));
     if (brokeOff()) lostCard(); const world = createWorld(canvas, { tier, strict: !life.why, lean: Math.max(life.lean, leanOf()), onProgress: k => loading(0.08 + k * 0.7) }); place = key === 'isles' ? await import('./places/isles.js') : await openPlace(placeOf(key)); C = open(place.makeCourse({ level: 2 })); t.add(C.texts);
     store = createStore({ call, id, C: key === 'isles' || C.homes?.length ? C : null, name: me.name || '' }); [w] = await Promise.all([world, store.open()]); if (closed) { w.dispose(); return gone; }
-    await w.load(place); if (closed) return gone; w.build(C); w.look.places?.(C); loading(0.9);
+    await w.load(place); if (closed) return gone; w.build(C); loading(0.9);
   } catch (e) { return broken(e); }
 
   // ------------------------------------------------------------ you, where you left off
@@ -118,10 +118,10 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
     if (!m) for (const h of spots) if (need(h.show, h.times || 2) && Math.hypot(h.x - p.x, h.z - p.z) < (h.r || 4) && Math.abs((h.y ?? p.y) - p.y) < 4) { m = h.show; break; }
     if (m || G.hintT > 1.1) tell(m); // it stays a moment, so it can be read
   }
-  function buttons() { // what the two buttons do right now; the second one is only there when it helps
+  function buttons(dt) { // what the two buttons do right now; the second one is only there when it helps
     if (parts.resto?.busy) return;
     const air = !p.ground && !p.rail, j = p.vine ? 'rope' : p.wallT > 0 && air ? 'wall' : p.glide || air && p.jumps >= 2 && p.silk > 0.15 && !p.dived ? 'glide' : air && p.air > P.COYOTE ? 'jump2' : 'jump', low = p.ground && (G.wall === 'low' || G.wall === 'crack'), v = Math.hypot(p.vx, p.vz);
-    if (low || air && p.air > 0.25 && v > 5 && !p.glide || p.slide > 0 || v > 5.5 && p.vy < -2.2 && p.ground) G.actT = 0.8; else G.actT = (G.actT || 0) - 0.016; const can = G.actT > 0; if (can !== G.can) { G.can = can; el.classList.toggle('can-act', can); } input.show(j, air && p.air > P.COYOTE ? 'dive' : 'slide', !!p.vine || p.rail || air && p.dived);
+    if (low || air && p.air > 0.25 && v > 5 && !p.glide || p.slide > 0 || v > 5.5 && p.vy < -2.2 && p.ground) G.actT = 0.8; else G.actT = (G.actT || 0) - dt; const can = G.actT > 0; if (can !== G.can) { G.can = can; el.classList.toggle('can-act', can); } input.show(j, air && p.air > P.COYOTE ? 'dive' : 'slide', !!p.vine || p.rail || air && p.dived);
   }
 
   // ------------------------------------------------------------ who is there
@@ -256,7 +256,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const lent = cam.take ? cam : { take(f) { G.lens = f; }, release() { G.lens = null; } }; // the film of a new zone: it gets the picture as it would be, and turns it into its own
   // a part that is only fetched when it is needed: parts[k] = m[make](what it needs)
   // (asked for twice while it is still on its way, a second click on a slow line: the same one, or a second book stays open over the game for good)
-  const coming = {}, need_ = (k, ...a) => (coming[k] ||= fetch_(k, ...a).finally(() => { delete coming[k]; })), fetch_ = async (k, file, make, more) => { if (parts[k]) return parts[k]; try { const m = await import(file); if (closed) return null; return (parts[k] = await m[make]({ W, C, w, cam, me: at, beasts: parts.beasts, ui, get audio() { return audio; }, fx: w.fx, look: w.look, pieces: w.pieces, store, root: el, lang: t.lang, t, save, input, you, p, X, faces: faces(), pack: () => parts.pack, sky: () => sky, nav: null, show, hop, play, feel, duel: guardFight, giant: giantFight, get sound() { return parts.travel?.sound || null; }, ...more })); } catch (e) { if (!/Failed to fetch|Importing|error loading/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + k); return null; } };
+  const coming = {}, need_ = (k, ...a) => (coming[k] ||= fetch_(k, ...a).finally(() => { delete coming[k]; })), fetch_ = async (k, file, make, more) => { if (parts[k]) return parts[k]; try { const m = await import(file); if (closed) return null; const part = await m[make]({ W, C, w, cam, me: at, beasts: parts.beasts, ui, get audio() { return audio; }, fx: w.fx, look: w.look, pieces: w.pieces, store, root: el, lang: t.lang, t, save, input, you, p, X, faces: faces(), pack: () => parts.pack, sky: () => sky, nav: null, show, hop, play, feel, duel: guardFight, giant: giantFight, get sound() { return parts.travel?.sound || null; }, ...more }); if (closed) { part?.dispose?.(); return null; } return (parts[k] = part); } catch (e) { if (!/Failed to fetch|Importing|error loading/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + k); return null; } };
   async function openBook(tab, focus) {
     if (state !== 'play' || scene || G.leaving) return; guard('resto', o => o.stop()); guard('alive', o => o.stop?.()); guard('village', o => o.stop()); audio.play?.('pick'); const B = await need_('book', './echo/book.js', 'createBook', { hooks: { close: closeBook, grow: c => { closeBook(); grow(c); }, photo: () => { closeBook(); photo(); }, goto: k => { goal = k; G.wishT = 0; closeBook(); }, leave: () => close(true), look: o => { save.setLook(o); w.people.dress(you, save.look); }, set: sets, runs: () => { const [fps, mb] = meter.words(); return t('runs.now', { fps, mb: String(mb).replace('.', lang === 'zh' ? '.' : ',') }); }, sky: () => sky, wilds: () => wilds, friends: () => parts.friends || null, together: canTalk, area: () => G.area?.key, goal: () => (wish && wish.x != null && !wish.soft ? wish : null) } }); if (!B || state !== 'play' || closed) return; go('book'); audio.wind?.(0); B.open(tab || (wish?.book ? 'friends' : null), focus || wish?.book);
   }
@@ -271,7 +271,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   Object.assign(ui.on, { tap() { audio.unlock(); }, act() { const o = offer; if (o && play()) { audio.play?.('tap'); o.do(); G.lookT2 = 0; } }, book: () => openBook(), close: back, exit: () => close(true) });
   input.onPause(() => { if (state === 'play' && !doc.hidden) openBook(); }); input.onTouch(() => { G.hint = null; });
   input.onBack(() => { if (!play() || p.dead > 0 || C.fall) return; p.last = null; p.dead = 0.3; G.down = 1; ui.cloud(true, true); });
-  listen(win, 'keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code === 'Escape' && state !== 'play') { e.preventDefault(); back(); } else if ((e.code === 'KeyE' || e.code === 'Enter') && state === 'play' && ui.acting && !doc.activeElement?.closest?.('button')) { e.preventDefault(); ui.on.act(); } else if ((e.code === 'KeyB' || e.code === 'Tab') && play()) { e.preventDefault(); openBook(); } }, true);
+  listen(win, 'keydown', e => { if (parts.resto?.menuOpen || parts.travel?.menuOpen || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code === 'Escape' && state !== 'play') { e.preventDefault(); back(); } else if ((e.code === 'KeyE' || e.code === 'Enter') && state === 'play' && ui.acting && !doc.activeElement?.closest?.('button')) { e.preventDefault(); ui.on.act(); } else if ((e.code === 'KeyB' || e.code === 'Tab') && play()) { e.preventDefault(); openBook(); } }, true);
 
   // ------------------------------------------------------------ every picture
   const calm = !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches, KEEP = ['ground', 'rail', 'glide', 'vine', 'lift', 'climb', 'sinking', 'dive', 'breeze'], L = { lookX: 0, lookY: 0, C, still: false, snap: false };
@@ -290,7 +290,10 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   let slowT = 0, lookT = 0, bad = 0;
   // how many pictures are enough: 2 the player wants to save the battery (or the phone is warm), 1 nothing moves that you would miss: you stand still, or a book is open. A finger on the glass and it is 60 again
   const meter = G.meter = createMeter({ about: () => ({ tier: w.tier, step: pace.step, mode: pace.mode, lean: w.look.lean || 0, w: win.innerWidth, h: win.innerHeight, dpr: Math.round((win.devicePixelRatio || 1) * 100) / 100, px: w.renderer.domElement.width }) }); meter.lost(life.why);
-  const ease = () => (save.settings.saver || G.warm ? 2 : state === 'book' || state === 'play' && !scene && G.still > 2 && !(G.push > 0.1) && real - (G.sign || 0) > 2 ? 1 : 0), doing = () => (state !== 'play' ? state : scene ? 'scene' : G.area?.key || 'play');
+  // During a ride the physical runner stays at the station. Its speed alone
+  // cannot tell us whether the camera, vehicle or controls are active.
+  const ease = () => frameMode(save.settings.saver || G.warm, state, scene || parts.resto?.busy || parts.village?.busy, G.still, G.push, real - (G.sign || 0));
+  const doing = () => (state !== 'play' ? state : scene ? 'scene' : G.area?.key || 'play');
   const tellHow = () => { const r = meter.report(); if (r && store?.can?.('perf')) store.do('perf', r).catch(() => {}); };
   function frame(ms) { // one picture that fails is no more than that; forty in a row is a screen that stands still, and then the game is built again
     raf = win.requestAnimationFrame(frame); eye.wake(); /* the phone still asks for pictures, also when a book lies over the world */ try { one(ms); bad = 0; } catch (e) { last = ms; if (bad++ < 3) console.error('sky: picture', e); if (bad > 40) { bad = 0; if (life.tired) { win.cancelAnimationFrame(raf); go('wrong'); } else life.again('fault'); } }
@@ -302,7 +305,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   function one(ms) {
     pace.calm(ease()); if (!pace.turn(ms)) return; G.frameSeconds = Math.max(0.001, (ms - last) / 1000 || 0.016); const dt = Math.min(0.1, G.frameSeconds); if (state !== 'load') meter.frame((ms - last) / 1000, doing(), pace.mode); last = ms; if (doc.hidden || G.lost) return; real += dt; if (scene && G.free) { if (parts.arena?.waits || parts.duel?.waits) sign(); if (real - G.sign > G.limit) G.free(); } w.resize(); if (state === 'load') return; if (state !== 'book' && parts.faces?.busy) { if (!parts.duel?.on) parts.faces.pump(); else if (parts.duel.phase === 'ask' && real > (G.faceT || 0)) { G.faceT = real + 0.35; parts.faces.pump(true, true); } } /* in a battle: only while you choose, three times a second */ if (state === 'book') { guard('friends', o => o.keep()); parts.book.frame(dt, real); return; } pace.frame(dt);
     acc += Math.min(dt, 0.066); let n = 0; while (acc >= DT && n++ < 4) { step(); acc -= DT; } if (acc > DT) acc = DT; G.still = Math.hypot(p.vx, p.vz) < 0.4 && p.ground ? G.still + dt : 0;
-    if (play()) { if (!parts.resto?.busy) help(dt); buttons(); if ((lookT -= dt) < 0) { lookT = 0.1; look(); pick(); } dream(dt); point(dt); if (bagged.length && (bagT -= dt) < 0) { gather(bagged); bagged = []; } } guard('nametag', o => o.update(dt, play() && !(parts.resto?.inside > 0) && !parts.resto?.busy)); audio.flow?.(p, dt, cam.yaw);
+    if (play()) { if (!parts.resto?.busy) help(dt); buttons(dt); if ((lookT -= dt) < 0) { lookT = 0.1; look(); pick(); } dream(dt); point(dt); if (bagged.length && (bagT -= dt) < 0) { gather(bagged); bagged = []; } } guard('nametag', o => o.update(dt, play() && !(parts.resto?.inside > 0) && !parts.resto?.busy)); audio.flow?.(p, dt, cam.yaw);
     if ((slowT -= dt) < 0) { slowT = 1.2; now_(); } draw(dt); eye.drawn(real, parts.duel?.on ? parts.duel.phase || 'load' : null);
   }
   function pick() { // what lies on your way is yours
@@ -331,9 +334,12 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   if (await worn(you) === false && !closed) { w.people.dress(you, { ...save.look, palette: 0, umbrella: 0 }); await worn(you); } // clothes that do not come: the first ones instead, never a black figure
   const living = o => { if (o) for (const [k, f] of Object.entries({ update() {}, stop() {}, hands() {}, pose() {}, dispose() {}, first: async () => {}, where: () => C.start })) if (!o[k]) o[k] = f; return o; }, sail = () => need_('travel', './echo/travel.js', 'createTravel', { cam: lent, here: key, from: opts.from, back: opts.back, set, stay: () => stand(true), go: (to, o) => { stand(true); life.go({ place: to, from: key, back: null, at: null, ...o }); } }); // the boat to the other turtles
   const rides = { go: hop, camp: { x: C.start.x + 6, y: C.start.y, z: C.start.z + 2 } }, inn = () => (C.areas.some(q => q.key === 'resto') ? need_('resto', './echo/resto.js', 'createResto', { hooks: rides, nav: null }) : C.live ? need_('resto', ...C.live, { hooks: rides, lens: lent, nav: null, travel: () => parts.travel, crowd: () => parts.beasts }).then(living) : null); // the restaurant: its parts come when you are near. A land brings a living part of its own, that is called in the same way
+  // Fetch the dock alongside the scenery. Starting at home never has to
+  // wait for the boat, even if its models are slow to arrive.
+  const ferry = sail();
   if (opts.at || C.live || C.areaAt?.(at.x, at.z)?.key === 'resto') { const R = await inn(); if (R) { if (opts.at) { const q = R.where(opts.at); set(q.x, q.y, q.z, opts.yaw ?? q.yaw); w.update(W, 0, 0.016, at); } loading(0.92); await Promise.race([R.first(at), nap(12000)]); loading(0.96); } }
   try {
-    if (C.live || opts.from || opts.back) await sail();
+    if (C.live || opts.from || opts.back) await ferry;
     if (closed) return gone;
     if (opts.from && !parts.travel) throw new Error('sky: missing arrival jetty');
     loading(0.98); warming = true; await w.warm();
@@ -342,7 +348,11 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   (async () => { // the living part, one after another so no picture has to wait
     if (opts.at && !store.state.started) await store.do('start', { species: STARTERS[0] }).catch(() => {}); await inn(); if (closed) return;
     try { const m = await import('./echo/beasts.js'); if (closed) return; parts.beasts = await m.createBeasts(w.look); await parts.beasts.warm?.(w.scene, w.camera); } catch (e) { console.warn('sky: without creatures', e?.message); } if (closed) return; if (!store.state.started) await choices(); else for (const c of store.state.creatures.filter(q => store.state.team.walk.includes(q.id))) await parts.beasts?.load(c.species).catch(() => {});
-    const FILES = [['pack', 'createPack'], ['wild', 'createWild'], ['wonders', 'createWonders'], ['home', 'createHome'], ['befriend', 'createBefriend'], ['arena', 'createArena'], ['rise', 'createRise'], ['touch', 'createTouch'], ['alive', 'createAlive'], ['nametag', 'createNametag'], ['village', 'createVillage'], ['dragons', 'createDragons'], ['night', 'createNight'], ['finds', 'createFinds'], ['trials', 'createTrials'], ['temples', 'createTemples']]; for (const [k, make] of FILES) { if (!parts.beasts && ['pack', 'wild', 'home', 'befriend', 'arena', 'rise', 'touch'].includes(k) || C.live && k === 'village' || k === 'temples' && !C.temples || k === 'trials' && !C.trials?.length) continue; await need_(k, `./echo/${k}.js`, make, k === 'wild' ? { help: hush } : k === 'touch' ? TOUCH : k === 'village' ? { resto: () => parts.resto } : k === 'nametag' ? { wilds: () => parts.wild, giants: () => parts.resto?.giants } : k === 'night' ? { resto: () => parts.resto, duel: () => parts.duel } : k === 'alive' ? { at: parts.resto?.at || null, resto: () => parts.resto, lens: lent } : k === 'temples' ? { play_: trainerFight, duel_: () => (parts.duel?.on && parts.duel.site) || null } : k === 'finds' ? { lens: lent } : k === 'dragons' ? { quiet: () => !!scene || !!parts.duel?.on || !!parts.arena?.on || parts.resto?.inside > 0, photo: () => state === 'photo' } : null); if (closed) return; sync(true); if (k === 'wild') around(); await nap(30); } await sail(); await mates(); G.full = true;
+    const FILES = [['pack', 'createPack'], ['wild', 'createWild'], ['wonders', 'createWonders'], ['home', 'createHome'], ['befriend', 'createBefriend'], ['arena', 'createArena'], ['rise', 'createRise'], ['touch', 'createTouch'], ['alive', 'createAlive'], ['nametag', 'createNametag'], ['village', 'createVillage'], ['dragons', 'createDragons'], ['night', 'createNight'], ['finds', 'createFinds'], ['trials', 'createTrials'], ['temples', 'createTemples']]; for (const [k, make] of FILES) {
+      // The park brings its own encounters. Companion care, names,
+      // ambient creatures and lighting still run here.
+      if (C.park && ['wild','wonders','home','befriend','arena','finds'].includes(k)) continue;
+      if (!parts.beasts && ['pack', 'wild', 'home', 'befriend', 'arena', 'rise', 'touch'].includes(k) || C.live && k === 'village' || k === 'temples' && !C.temples || k === 'trials' && !C.trials?.length) continue; await need_(k, `./echo/${k}.js`, make, k === 'wild' ? { help: hush } : k === 'touch' ? TOUCH : k === 'village' ? { resto: () => parts.resto } : k === 'nametag' ? { wilds: () => parts.wild, giants: () => parts.resto?.giants } : k === 'night' ? { resto: () => parts.resto, duel: () => parts.duel } : k === 'alive' ? { at: parts.resto?.at || null, resto: () => parts.resto, lens: lent } : k === 'temples' ? { play_: trainerFight, duel_: () => (parts.duel?.on && parts.duel.site) || null } : k === 'finds' ? { lens: lent } : k === 'dragons' ? { quiet: () => !!scene || !!parts.duel?.on || !!parts.arena?.on || parts.resto?.inside > 0, photo: () => state === 'photo' } : null); if (closed) return; sync(true); if (k === 'wild') around(); await nap(30); } if (!await ferry && !closed) await sail(); if (closed) return; await mates(); G.full = true;
   })().catch(e => console.error(e));
   return { close: () => close(false), pop: back, debug: { feel, w, C, cam, ui, input, save, store, parts, lights, way, G, W, p, at, t, get state() { return state; }, get scene() { return scene; }, get wish() { return wish; }, get offer() { return offer; }, get resto() { return parts.resto; }, get wilds() { return wilds; }, get starters() { return starters; }, set, step, go, openBook, closeBook, photo, act: () => ui.on.act(), look, choose, duel, giant: giantFight, grow, pet, sync, around, set goal(k) { goal = k; G.wishT = 0; } } };
 }

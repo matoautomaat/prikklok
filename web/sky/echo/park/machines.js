@@ -56,8 +56,10 @@ export function machines(X,K){
     if(kind==='spin'){
       post(c,x,.16,z-9,6.6,.38);post(cream,x,.37,z-9,6.13,.12);post(gold,x,3.8,z-9,.74,7.6);
       if(id!=='orbit'){
-        shape('roof',c,x,6.7,z-9,7.9,3.1,7.9);
-        shape('spike',gold,x,9.25,z-9,3.7,2.4,3.7);
+        // Keep the wide camera below the canopy even at the crest of a horse's bounce.
+        const h=id==='bloom'?8.1:7.25;
+        shape('roof',c,x,h,z-9,7.9,3.1,7.9);
+        shape('spike',gold,x,h+2.55,z-9,3.7,2.4,3.7);
       }else{
         shape('ball',teal,x,14,z-9,4);
         shape('hoop',gold,x,14,z-9,7,7,7,.2,1.3);
@@ -224,8 +226,9 @@ export function machines(X,K){
       align(group,a);
     }
     const island=byId.finch;
+    const steaming=dist(island,X.me)<80;
     stacks.forEach((smoke,i)=>{
-      smoke.visible=dist(island,X.me)<80;
+      smoke.visible=steaming;
       if(!smoke.visible)return;
       const k=(t*.24+i/stacks.length)%1;
       smoke.position.set(island.x+1.6+3*k,8.5+k*8,island.z+15+.6*sin(5*k));
@@ -237,13 +240,14 @@ export function machines(X,K){
     engine.position.set(x,10.06,z);engine.rotation.y=Math.atan2(nx-x,nz-z);
     engine.visible=crossing||hypot(X.me.x-x,X.me.z-z)<190;
     for(let i=0;i<steam.length;i++){
-      const o=steam[i],k=(t*.73+i/5)%1;o.visible=engine.visible;
+      const o=steam[i],k=(t*.73+i/5)%1;o.visible=engine.visible;if(!o.visible)continue;
       o.position.set(x-8*k*sin(engine.rotation.y),13+k*6,z-8*k*cos(engine.rotation.y));o.scale.setScalar(.32+k*.83);
     }
     const open=ease((riverTime-27)/3)*ease((37-riverTime)/3);
-    curtain.forEach((g,i)=>{g.position.x=-195+(i?1:-1)*open*4.14;g.position.z=-183-(i?1:-1)*open*2.18;g.rotation.y=.49;g.position.y=.12*sin(t*9);});
-    specks.forEach((g,i)=>{g.visible=dist(X.me,byId.glow)<120;g.position.set(-195+(i%2?1:-1)*(open*5+i%6*.72),.4+((i*3.2-t*6)%8+8)%8,-182);});
-    eyes.forEach((e,i)=>{e.lookAt(X.me.x,1.4,X.me.z);e.scale.setScalar(.18+ease((riverTime-i*.83-9)/1.6)*.82);e.position.y=1.36+.3*sin(t*2+i);});
+    const nearby=crossing||dist(X.me,byId.glow)<136;
+    curtain.forEach((g,i)=>{g.visible=nearby;if(!nearby)return;g.position.x=-195+(i?1:-1)*open*4.14;g.position.z=-183-(i?1:-1)*open*2.18;g.rotation.y=.49;g.position.y=.12*sin(t*9);});
+    specks.forEach((g,i)=>{g.visible=nearby;if(!nearby)return;g.position.set(-195+(i%2?1:-1)*(open*5+i%6*.72),.4+((i*3.2-t*6)%8+8)%8,-182);});
+    eyes.forEach((e,i)=>{e.visible=nearby;if(!nearby)return;e.lookAt(X.me.x,1.4,X.me.z);e.scale.setScalar(.18+ease((riverTime-i*.83-9)/1.6)*.82);e.position.y=1.36+.3*sin(t*2+i);});
     flags.forEach((o,i)=>o.rotation.x=.21*sin(t*3+i));
   }
   return {update,nest};

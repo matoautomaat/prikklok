@@ -156,3 +156,44 @@ test('a rooftop jump keeps the route visible and the takeoff immediate',()=>{
   for(let i=0;i<21;i++)tick();
   assert(me.y-floor>1.6);assert(camera.position.y-eye<.27);R.dispose();
 });
+
+test('the sightline to the ride stays clear at the cave, station, canopy and suspended rail', async () => {
+  const {kit}=await import('../../web/sky/echo/park/kit.js');
+  const {town}=await import('../../web/sky/echo/park/town.js');
+  const {machines}=await import('../../web/sky/echo/park/machines.js');
+  const mat=new T.MeshBasicMaterial(),scene=new T.Scene();
+  const X={C,lang:'nl',w:{tier:'low',scene,look:{toon:()=>mat}}},K=kit(X);
+  K.sign=()=>{};
+  town(X,K);machines(X,K);
+  const ray=new T.Raycaster(),direction=new T.Vector3();
+  for(const [id,times] of [['glow',[23.9,25.4]],['rail',[2.7,3.1]],['wing',[14.65]],['bloom',[11.7,16.3]]]){
+    const {R,board,tick,camera}=visit(),g=byId[id];
+    board(g);
+    if(id!=='rail')R.turn();
+    for(const seconds of times){
+      while(R.ride.elapsed+1e-5<seconds)tick(.05);
+      K.refresh(camera.position.x,camera.position.z,camera);
+      K.root.updateMatrixWorld(true);
+      const fixed=K.root.children.filter(o=>o.isInstancedMesh&&o.visible);
+      for(const m of fixed)m.computeBoundingSphere();
+      ray.set(camera.position,camera.getWorldDirection(direction));ray.far=3;
+      const hit=ray.intersectObjects(fixed,false);
+      assert.equal(hit.length,0,id+' at '+seconds+' s');
+    }
+    R.dispose();
+  }
+  K.dispose();mat.dispose();
+});
+
+test('both outer notes and the whole stage fit in a narrow portrait view',()=>{
+  for(const [id,half,y,depth] of [['guardian',3.13,1.55,4.2],['paper',4.4,2.4,6],['cove',4.4,2.4,6]]){
+    const {R,board,tick,camera}=visit(),g=byId[id];
+    camera.aspect=390/844;board(g);
+    for(let i=0;i<80;i++)tick(.05);
+    for(const side of [-1,1]){
+      const p=new T.Vector3(g.x+side*half,y,g.z-depth).project(camera);
+      assert(Math.abs(p.x)<1&&Math.abs(p.y)<1,id+' '+side);
+    }
+    R.dispose();
+  }
+});

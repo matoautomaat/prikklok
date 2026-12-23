@@ -689,7 +689,15 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     if (was !== low) { for (const m of mats.values()) m.needsUpdate = true; scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m instanceof Toon) m.needsUpdate = true; }); }
     resize(W, H, D);
   }
-  function resize(w, h, dpr = window.devicePixelRatio || 1) { W = Math.max(1, w); H = Math.max(1, h); D = dpr; renderer.setPixelRatio(Math.min(dpr, T.dpr)); renderer.setSize(W, H, false); if (T.post && !post) post = createPost(renderer, scene, camera, U); else if (!T.post && post) { post.dispose(); post = null; } post?.resize(); }
+  function resize(w, h, dpr = window.devicePixelRatio || 1) {
+    W = Math.max(1, w); H = Math.max(1, h); D = dpr;
+    // setPixelRatio also resizes the backing store. Change size and
+    // resolution together to avoid reallocating twice per pace change.
+    renderer.setDrawingBufferSize(W, H, Math.min(dpr, T.dpr));
+    if (T.post && !post) post = createPost(renderer, scene, camera, U);
+    else if (!T.post && post) { post.dispose(); post = null; }
+    post?.resize();
+  }
 
   function render(dt = 0.016) {
     U.time.value += dt; if (open) live(dt); for (let i = pressed; i < BODIES; i++) U.bodies.value[i].set(0, -999, 0, 0); pressed = 0; blend(now, now, want, 1 - Math.exp(-dt * 1.6)); apply();

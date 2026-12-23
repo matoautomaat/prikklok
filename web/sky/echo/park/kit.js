@@ -1,15 +1,16 @@
-// Fixed geometry uses one instance buffer per shape, per distance band. Refill
-// only after crossing a cell, so a phone never draws all the shop windows at once.
+// Fixed scenery shares an instance buffer per shape, material and distance band.
+// Phones also skip cells outside the camera view, including on seated rides.
 import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
 export const cream=0xffe6b8, navy=0x20345a, teal=0x087b84, red=0xdc4940, gold=0xf5b443, wood=0x703e37, glow=0xffeb93, pink=0xf38591;
 export const {PI,sin,cos,hypot}=Math;
 export const sides=[-1,1];
 export function kit(X){
+  const mobile=X.w.tier==='low';
   const root=new T.Group(), {w}=X, geo={
     box:new T.BoxGeometry(), post:new T.CylinderGeometry(1,1,1,9), pole:new T.CylinderGeometry(1,1,1,6),
     roof:new T.CylinderGeometry(.42,1,1,12), spike:new T.CylinderGeometry(.04,1,1,12),
-    fruit:new T.IcosahedronGeometry(1,0), ball:new T.SphereGeometry(1,10,6),
-    hoop:new T.TorusGeometry(1,.044,5,36), gem:new T.OctahedronGeometry(1)
+    fruit:new T.IcosahedronGeometry(1,0), ball:new T.SphereGeometry(1,mobile?8:10,mobile?5:6),
+    hoop:new T.TorusGeometry(1,.044,mobile?4:5,mobile?26:36), gem:new T.OctahedronGeometry(1)
   };
   root.name='Disney Park';w.scene.add(root);
   const marker=new T.Object3D(),up=new T.Vector3(0,1,0),dir=new T.Vector3(), buckets=new Map(), labels=[], materials=new Set(), textures=new Set();
@@ -47,8 +48,18 @@ export function kit(X){
     }
     const reach=(y>12||b>9||Math.max(a,d)>22||hypot(x,z)<29||y>8.9&&hypot(x,z)>211)?0:range;
     const key=type+'/'+reach+'/'+m.id;
-    if(!buckets.has(key))buckets.set(key,{type,range:reach,m,items:[]});
-    buckets.get(key).items.push({x,z,mat:marker.matrix.clone(),color:new T.Color(c)});
+    if(!buckets.has(key))buckets.set(key,{type,range:reach,m,cells:new Map(),size:0});
+    const bucket=buckets.get(key),cellId=Math.floor(x/32)*1024+Math.floor(z/32);
+    let cell=bucket.cells.get(cellId);
+    if(!cell){
+      cell={box:new T.Box3(),items:[],shown:false};
+      bucket.cells.set(cellId,cell);
+    }
+    // Transform the actual bounds, including long diagonals and rotated roofs.
+    const geometry=geo[type];
+    if(!geometry.boundingBox)geometry.computeBoundingBox();
+    cell.box.union(bounds.copy(geometry.boundingBox).applyMatrix4(marker.matrix));
+    cell.items.push({mat:marker.matrix.clone(),color:new T.Color(c)});bucket.size++;
   }
   const box=(...a)=>shape('box',...a),post=(c,x,y,z,r,h)=>shape('post',c,x,y,z,r,h,r);
   function beam(c,a,b,r=.1,width=0){
@@ -89,23 +100,47 @@ export function kit(X){
     shape('spike',c,x,12*s,z,1.28*s,3.5*s,1.28*s);
     post(gold,x,10.48*s,z,1.3*s,.18*s);shape('gem',glow,x,13.85*s,z,.32*s,.64*s,.32*s);
   }
-  let cx=Infinity,cz=Infinity;
-  function refresh(x,z){
-    if(hypot(cx-x,cz-z)<14)return;cx=x;cz=z;
+  // Classify small groups of nearby scenery against the final camera. Keep
+  // one draw per material/shape and upload only batches whose members changed.
+  const bounds=new T.Box3(),view=new T.Frustum(),projection=new T.Matrix4(),point=new T.Vector3();
+  const lastEye=new T.Vector3(),lastAngle=new T.Quaternion();
+  let cx=Infinity,cz=Infinity,prevFov=0,prevAspect=0;
+  function refresh(x,z,camera){
+    const c=w.tier==='low'?camera:null;
+    if((cx-x)**2+(cz-z)**2<4 && (!c?!prevFov:
+      prevFov===c.fov&&prevAspect===c.aspect&&lastEye.distanceToSquared(c.position)<1&&
+      Math.abs(c.quaternion.dot(lastAngle))>.99996))return;
+    cx=x;cz=z;point.set(x,0,z);
+    if(c){
+      c.updateMatrixWorld();view.setFromProjectionMatrix(projection.multiplyMatrices(c.projectionMatrix,c.matrixWorldInverse));
+      lastEye.copy(c.position);lastAngle.copy(c.quaternion);prevFov=c.fov;prevAspect=c.aspect;
+      // Guard band for sway and slight movement between classifications.
+      for(const plane of view.planes)plane.constant+=5;
+    }else prevFov=0;
     for(const b of buckets.values()){
-      if(b.mesh&&!b.range)continue;
+      let dirty=!b.mesh;
       if(!b.mesh){
-        b.mesh=new T.InstancedMesh(geo[b.type],b.m,b.items.length);
+        b.mesh=new T.InstancedMesh(geo[b.type],b.m,b.size);
         b.mesh.receiveShadow=true;b.mesh.castShadow=b.range>0&&b.range<130&&w.tier!=='low';
         root.add(b.mesh);b.mesh.frustumCulled=false;
       }
+      for(const cell of b.cells.values()){
+        const on=(!b.range||cell.box.distanceToPoint(point)<b.range)&&(!c||view.intersectsBox(cell.box));
+        if(on!==cell.shown){cell.shown=on;dirty=true;}
+      }
+      if(!dirty)continue;
       const m=b.mesh;let n=0;
-      for(const q of b.items)if(!b.range||(q.x-x)**2+(q.z-z)**2<b.range*b.range){
+      for(const cell of b.cells.values())if(cell.shown)for(const q of cell.items){
         m.setMatrixAt(n,q.mat);m.setColorAt(n++,q.color);
       }
-      m.count=n;m.visible=!!n;m.instanceMatrix.needsUpdate=true;if(m.instanceColor)m.instanceColor.needsUpdate=true;
+      m.count=n;m.visible=!!n;
+      if(n)for(const attr of [m.instanceMatrix,m.instanceColor]){
+        attr.clearUpdateRanges();attr.addUpdateRange(0,n*attr.itemSize);attr.needsUpdate=true;
+      }
     }
-    for(const o of labels)o.visible=hypot(o.position.x-x,o.position.z-z)<95;
+    // A sign immediately in front of the lens can cover the entire path.
+    for(const o of labels)o.visible=(o.position.x-x)**2+(o.position.z-z)**2<95*95&&
+      (!camera||o.position.distanceToSquared(camera.position)>12);
   }
   function dispose(){
     root.removeFromParent();for(const b of buckets.values())b.mesh?.dispose();
