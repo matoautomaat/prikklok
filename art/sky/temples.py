@@ -12,12 +12,13 @@ from isles import *
 from garden_kit import *
 from garden import PI, TAU, medal, curl, goldleaf, knob, tassel, lantern, hiproof, post, bracket, pavilion
 I.PIECES.clear(); PIECES = I.PIECES
-ALL = dict(metal='wood', gold='wood', inlay='glow')          # fewer materials: every one is a drawing more
+ALL = dict(metal='wood', gold='wood', stone='wood', roof='wood', inlay='glow', silk='earth', glaze='earth', crystal='earth')   # one material for each sheet: every one more is a drawing more
+RIVER = {**ALL, 'wood': 'stone', 'metal': 'stone', 'gold': 'stone', 'roof': 'stone'}; del RIVER['stone']                         # the one that is all of stone
 
-def dye(p, kinds, tint):
+def dye(p, kinds, tint, first=0):
     """what was built so far in these materials gets this colour over it"""
     for i, (k, P, N, U, C, T) in enumerate(p.f):
-        if k in kinds: p.f[i] = (k, P, N, U, np.clip(C * np.asarray(tint, float), 0, 1), T)
+        if i >= first and k in kinds: p.f[i] = (k, P, N, U, np.clip(C * np.asarray(tint, float), 0, 1), T)
 def ring(r, n, ph=0.): return [(r * math.sin(ph + i * TAU / n), r * math.cos(ph + i * TAU / n)) for i in range(n)]
 def crown(p, n, R, y0, y1, tile, lift=.35, pw=1.7, hole=.06, ph=0., rib='lacquer', tint=1., rows=3.2, belly=.0, us=1., under='wood', nu=6, nv=5):
     """a roof of n sides with corners that sweep up. y0: the eave, y1: the point; pw: how hollow; belly: a thick rim (thatch)"""
@@ -34,7 +35,7 @@ def steps_(p, z, w, n=2, tile='stone', y=.30):
 def lamps(p, l, r=.19):
     for x, y, z in l: lantern(p, x, y, z, r, r * 2, 12, True)
 def mat_(p, x, z, r=.34, y=.30, tint=1.): puff(p, x, y + .06, z, r, .075, r, 'silk', tint, seg=12, tufts=False)
-O = dict(ground=0, remap=ALL, reach=.8)
+O = dict(ground=0, remap=ALL, reach=.8); O2 = dict(O, remap=RIVER)
 
 @piece(**O)
 def t_meadow(p):
@@ -74,7 +75,7 @@ def t_grove(p):
     p.lathe([(0, .74), (.40, .74, 'rings', dict(flat=.84)), (.42, .72, 'bark'), (.36, .30, 'bark')], 12, 'bark', b=.015); shroom(p, .0, .74, 0, .13, .22, (.02, .01), 'capb', 2, 9, skirt=False); mat_(p, -.95, .1, tint=MINT); mat_(p, .95, .1, tint=HONEY)
     lamps(p, ((-1.10, 2.32, 2.05), (1.10, 2.32, 2.05)), .19)
 
-@piece(**O)
+@piece(**O2)
 def t_falls(p):
     """behind the water: eight sides of river stone, two small roofs, a basin that never runs dry"""
     n = 8; h = TAU / 16; p.prism(ring(2.62, n, h), .16, 0, 'mossy', b=.04); p.prism(ring(2.36, n, h), .31, .14, 'stone', b=.03); steps_(p, 2.2, 1.5)
@@ -139,7 +140,7 @@ def t_moon(p):
     for i in (3, 4, 5, 2, 6):
         with p.at(0, 0, 0, ry=i * TAU / 8): p.box((0, .80, 1.80), (1.30, .07, .09), 'lacquer', b=.01, grain=0); [p.box((x, .55, 1.80), (.05, .46, .05), 'lacquer', b=0, faces='xXzZ') for x in (-.4, 0, .4)]
     crown(p, 8, 2.85, 2.80, 4.30, 'rows', .22, 1.9, .06, 0, 'lacquer', 1., 2.6)
-    for i in range(k, len(p.f)): q = p.f[i]; p.f[i] = (*q[:4], np.clip(q[4] * np.array(D), 0, 1), q[5]) if q[0] in ('wood', 'roof') else q
+    dye(p, ('wood',), D, k)
     with p.at(0, 1.62, -1.62, rx=PI / 2): p.lathe([(0, .03), (.92, .03, 'moon', dict(flat=1.86))], 26, 'moon'); p.lathe([(.90, .06), (1.04, .05), (1.04, -.05), (.90, -.06)], 26, 'gold', b=.012); p.lathe([(.92, -.03), (0, -.03, 'moon', dict(flat=1.86))], 26, 'moon')
     p.lathe([(0, 4.86), (.10, 4.80), (.15, 4.68), (.10, 4.54), (.16, 4.46), (.20, 4.28)], 10, 'gold', b=.008, soft=50)
     p.lathe([(0, .385), (.62, .385, 'pool', dict(flat=1.3))], 16); p.lathe([(.62, .42), (.74, .42), (.78, .38), (.78, .30)], 18, 'stone', b=.015)

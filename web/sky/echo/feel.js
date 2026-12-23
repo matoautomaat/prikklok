@@ -75,7 +75,7 @@ export function createFeel({ audio = () => null, sights = null, R = Math.random 
       else if (near) { if (!best || rest <= 0) { near = null; rest = 0.6 + R() * (sp > 2 ? 3 : 1.2); } else if (!list.some(q => q.k === near.k && q.d)) near = null; }
       else if (best && rest <= 0) { near = best; rest = sp > 2 ? 0.9 + R() * 0.8 : 1.8 + R() * 2.8; }
     }
-    feel.at = near ? put(near, dt) : sleepy ? (eye.x = p.x + Math.sin(yaw) * 1.6, eye.y = p.y + 0.25, eye.z = p.z + Math.cos(yaw) * 1.6, eye) : null;
+    feel.at = near ? put(near, dt) : sleepy ? (eye.x = p.x + Math.sin(yaw) * 1.6, eye.y = p.y + 0.6, eye.z = p.z + Math.cos(yaw) * 1.6, eye) : null;
   }
   const put = q => { eye.x = q.x; eye.y = q.y; eye.z = q.z; return eye; };
   return F;

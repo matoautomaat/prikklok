@@ -7,7 +7,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createTogether, createLine } from './together.js';
 import { floorAt } from '../sim.js';
 
-const FAR = 85, BODIES = 5, LIGHT = 7, HELLO = 7, BACK = 9000, NAMES = ['#fff3d6', '#dcefe2', '#f7dfd6', '#dfe6f5', '#f1e0f0']; // metres you see somebody at, figures at once, metres from where the light figure is enough, metres for a wave, ms you can wave back
+const FAR = 85, BODIES = 5, LIGHT = 7, HELLO = 7, RACE = 40, BACK = 9000, NAMES = ['#fff3d6', '#dcefe2', '#f7dfd6', '#dfe6f5', '#f1e0f0']; // metres you see somebody at, figures at once, metres from where the light figure is enough, metres for a wave, metres to run along with somebody who just began, ms you can wave back
 const hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h >>> 0; };
 
 export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, quiet = () => false }) {
@@ -28,7 +28,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
   function go(P) { const F = figs.get(P.id); if (!F) return; figs.delete(P.id); bare(F); untag(F); if (near?.F === F) near = null; }
   function bare(F) { if (F.c) { w.people.remove(F.c.id); F.c = null; } }
   const roadOf = () => { const q = trials(); return q ? { now: q.now ?? q.run ?? null, last: q.last ?? null, start: q.start } : null; }; // echo/trials.js: the run you are on, the last one you finished, and how to begin one
-  const run = (P, id, s) => { const F = figs.get(P.id); if (!F) return; if (s > 0) { F.run = null; if (road?.id === id || lastRun?.id === id || F.d < 40) ui.say(t('together.time', { n: P.name, s: s.toFixed(1).replace('.', t.lang === 'zh' ? '.' : ',') }), { icon: 'flag', ms: 4200 }); } else { F.run = id; F.runT = 20; } };
+  const run = (P, id, s) => { const F = figs.get(P.id); if (!F) return; if (s > 0) { F.run = null; if (road?.id === id || lastRun?.id === id || F.d < 40) ui.say(t('together.time', { n: P.name, s: s.toFixed(1).replace('.', t.lang === 'zh' ? '.' : ',') }), { icon: 'flag', ms: 4200 }); } else { F.run = id; F.runT = 14; } };
   const wave = P => { const F = figs.get(P.id); if (!F) return; F.wave = 1.9; if (F.d < 30) audio.play?.('pick', { vol: 0.6 }); };
   const start = () => { if (T || !on || !can || doc.hidden) return; T = createTogether({ ask: () => call('together'), line: talk, me: () => ({ look: save.look }), here, on: { come, go, wave, run, look: P => { const F = figs.get(P.id); if (!F) return; if (F.c) w.people.dress(F.c, look(P)); } } }); }, stop = () => { T?.close(); T = null; for (const F of [...figs.values()]) go(F.P); near = null; };
   const seen = () => { if (doc.hidden) stop(); else start(); }, away = () => stop(); doc.addEventListener('visibilitychange', seen); win.addEventListener('pagehide', away); win.addEventListener('pageshow', seen);
@@ -54,9 +54,9 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
         const o = F.o, show = i < BODIES && F.d < (F.c ? FAR + 6 : FAR); if (!show) bare(F); else if (!F.c && real - built > 0.6) { built = real; F.c = w.people.make('mate:' + F.P.id, look(F.P)); F.c.lightAt = LIGHT; F.since = real; F.seen = false; }
         if (F.c) body(F, dt); else { F.x = o.x; F.y = o.y; F.z = o.z; }
         const s = F.tag, far = Math.hypot(cam.x - F.x, cam.y - F.y - 1.9, cam.z - F.z), k = Math.min(9, 0.12 + far * 0.026) * (F.d > 22 ? 0.86 : 1); if (F.c && !F.seen) F.seen = real - F.since > 9 || F.c.model?.visible !== false && !w.look.isWaiting?.(F.c.root); /* the name comes together with who it belongs to */ s.visible = far > 1.2 && (!F.c || F.seen); s.position.set(F.x, F.y + 1.86 + k * 0.45, F.z); s.scale.set(k * s.userData.wide, k, 1); s.material.opacity = F.d > 160 ? 0 : F.d > 22 ? 0.72 : 1;
-        if (!near && F.d < HELLO && Math.abs(o.y - me.y) < 3) {
-          const id = F.run, race = id && F.runT > 0 && !R?.now && R?.start ? id : null, back = T && win.performance.now() - F.P.waved < BACK && !(F.back > F.P.waved); near = race ? { F, id: 'run.' + F.P.id, d: Math.max(0.6, F.d - 2), x: F.x, y: F.y, z: F.z, icon: 'flag', label: t('do.runWith'), name: F.P.name, use() { F.runT = 0; R.start(race); } }
-            : waving > 0 || Math.hypot(me.vx, me.vz) > 3.5 ? null : { F, id: 'wave.' + F.P.id, d: Math.max(0.8, F.d - (back ? 3 : 0)), x: F.x, y: F.y, z: F.z, icon: 'hand', label: t(back ? 'do.waveBack' : 'do.wave'), name: F.P.name, use() { F.back = win.performance.now(); waving = 1.6; X.anim = 'wave'; T?.wave(); } };
+        const id = F.run, race = id && F.runT > 0 && !R?.now && R?.start && F.d < RACE ? id : null; if ((!near || race) && (race || F.d < HELLO && Math.abs(o.y - me.y) < 3)) {
+          const back = T && win.performance.now() - F.P.waved < BACK && !(F.back > F.P.waved); near = race ? { F, id: 'run.' + F.P.id, d: 2, x: F.x, y: F.y, z: F.z, icon: 'flag', label: t('do.runWith'), name: F.P.name, use() { F.runT = 0; R.start(race); } }
+            : waving > 0 || Math.hypot(me.vx, me.vz) > 3.5 ? null : { F, id: (back ? 'back.' : 'wave.') + F.P.id, d: back ? Math.max(0.8, F.d - 3) : F.d + 2.5 /* whatever else is near goes first */, x: F.x, y: F.y, z: F.z, icon: 'hand', label: t(back ? 'do.waveBack' : 'do.wave'), name: F.P.name, use() { F.back = win.performance.now(); waving = 1.6; X.anim = 'wave'; T?.wave(); } };
         }
       });
     },

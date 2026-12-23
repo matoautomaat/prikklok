@@ -10,8 +10,8 @@ import { createNav, wrap, clamp } from './nav.js';
 import { TEMPLE, TEMPLES, TRAINER, trainerAt } from './rules/temples.js';
 import { sight } from './wild.js';
 
-const FETCH = 78, FULL = 26, SEE = 95, FOLK = 50, HAND = 2.9, RANKS = ['easy', 'hard', 'rare'], CODE = { meadow: 1, grove: 2, falls: 3, ember: 4, crags: 5, moon: 6 }; // metres
-const FAR = new Set(['stone', 'wood', 'roof', 'earth', 'glow']), { sin, cos, atan2, hypot, abs, min, max } = Math; // from far only the big parts: each is a drawing more
+const FETCH = 78, FULL = 22, SEE = 95, FOLK = 50, HAND = 2.9, RANKS = ['easy', 'hard', 'rare'], CODE = { meadow: 1, grove: 2, falls: 3, ember: 4, crags: 5, moon: 6 }; // metres
+const { sin, cos, atan2, hypot, abs, min, max } = Math;
 const OLD = { bounce: 0.8, step: 0.92, arms: 0.6, lift: 0.7, old: 0.7, wide: 0.02 };
 
 // what every trainer is doing now, for the map, the book and the button: { rank, id, is: trainerAt, beaten }
@@ -32,9 +32,9 @@ export async function createTemples({ w, C, me, store, t, ui, audio = null, feel
   async function build() {
     houses = 1; try { await w.pieces.add('temples', {}, false); if (closed) return; } catch { houses = 0; tries++; return; } // later again, a few times
     for (const o of list) {
-      const { c } = o, hi = w.pieces.make('t_' + c.id), lo = w.pieces.make(`t_${c.id}_lo`); for (const m of [...lo.children]) if (!FAR.has(m.name)) lo.remove(m);
+      const { c } = o, hi = w.pieces.make('t_' + c.id), lo = w.pieces.make(`t_${c.id}_lo`);
       for (const g of [hi, lo]) { g.position.set(c.x, c.y, c.z); g.rotation.y = c.yaw; g.visible = false; for (const m of g.children) if (m.name === 'glow') { o.paper ||= m.material.clone(); m.material = o.paper; } g.traverse(m => { m.updateMatrix(); m.matrixAutoUpdate = false; }); w.scene.add(g); g.updateMatrixWorld(true); }
-      for (const m of lo.children) m.castShadow = false; for (const m of hi.children) m.castShadow &&= m.name === 'wood' || m.name === 'roof' || m.name === 'stone' || m.name === 'earth'; o.hi = hi; o.lo = lo; shine(o);
+      for (const m of lo.children) m.castShadow = false; for (const m of hi.children) m.castShadow &&= m.name !== 'earth' || c.id === 'grove' || c.id === 'ember'; o.hi = hi; o.lo = lo; shine(o);
     } houses = 2;
   }
   const shine = o => { if (o.paper) o.paper.glow = 0.05 + 1.15 * o.k; };
