@@ -10,7 +10,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
 export const COL = [-0.04, 0, 0.04, 0.08, 0.12], COLS = COL.length;
-const SOFT = /^(hips|spine|chest|neck|head|jaw|b\d|x_cap|w[lr]1)/, MORE = /^(hips|spine|chest|neck|head|jaw|b\d|w[lr]\d|ear|x_(?!flame|bell|whisk|glim|tree|paw|water|tail))/, BINS = 72, LOW = -100, HIGH = 120, D = Math.PI / 180, ROWS = 40;
+const SOFT = /^(hips|spine|chest|neck|head|jaw|b\d|x_cap|x_mane|w[lr]1)/, MORE = /^(hips|spine|chest|neck|head|jaw|b\d|w[lr]\d|ear|x_(?!flame|bell|whisk|glim|tree|paw|water|tail))/, BINS = 72, LOW = -100, HIGH = 120, D = Math.PI / 180, ROWS = 40;
 const { sqrt, abs, min, max, atan2, cos, sin, hypot } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const ways = new WeakMap();
 
@@ -24,6 +24,8 @@ function* find(form, side, tall) { // first only what is really body; whoever is
   let a = yield* make(form, side, tall, SOFT); if (a && a.len * tall > 0.34 && a.worst < 3) return a; const b = yield* make(form, side, tall, MORE); return !a || b && (b.len > a.len + 0.05 || b.worst < a.worst - 1) ? b : a;
 }
 function* make(form, side, tall, SOFT) {
+  if (process.env.EASE && !form.said) { form.said = 1; console.log('form', tall, form.size, form.rig.names.includes('x_ruff'), typeof form.rig.by); }
+  if (!form.eased && form.rig.by.x_ruff !== undefined && process.env.EASE && form.size < 0.9) { form.eased = 1; const K = +process.env.EASE, G = form.geometry.attributes, P = G.position.array, J = G.skinIndex.array, W = G.skinWeight.array; let n = 0; for (let v = 0; v < P.length / 3; v++) { let w = 0; for (let e = 0; e < 4; e++) if (form.rig.names[J[v*4+e]] === 'x_ruff') w += W[v*4+e]; const x = P[v*3], y = P[v*3+1] - .7, z = P[v*3+2], r = hypot(x, y); if (w > .5 && y < 0 && z < .16 && r > .22) { const q = 1 - K * clamp((r - .22) / .1, 0, 1); P[v*3] *= q; P[v*3+1] = .7 + y * q; n++; } } console.log('eased', n, form.size); }
   const g = form.geometry, P = g.attributes.position.array, J = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, I = g.index.array, [from, count] = form.ranges[0], R = form.rig, k = 1 / tall;
   const bone = n => (R.by[n] === undefined ? null : [0, R.P[R.by[n] * 3 + 1], R.P[R.by[n] * 3 + 2]]), eyes = form.face?.eyes || [], head = bone('head') || bone('chest') || bone('hips');
   const E = eyes.length ? [0, (eyes[0].at[1] + eyes[eyes.length - 1].at[1]) / 2, (eyes[0].at[2] + eyes[eyes.length - 1].at[2]) / 2] : [0, head[1] + 0.05, head[2] + 0.1];
@@ -85,11 +87,12 @@ function about(way, row) {
 }
 // how far something sticks out under the hand, for every place of the way as the creature stands
 function rough(way) {
-  const P = way.form.geometry.attributes.position.array, out = new Float32Array(way.n);
+  const P = way.form.geometry.attributes.position.array, out = new Float32Array(way.n); globalThis.SAY = [];
   for (let i = 0; i < way.n; i += 2) { const l = about(way, i), c = way.rest(i, 1), x = way.rest(max(0, i - 1), 1), y = way.rest(min(way.n - 1, i + 1), 1), u = way.rest(i, 0), v = way.rest(i, 2), t = [y[0] - x[0], y[1] - x[1], y[2] - x[2]], f = [v[0] - u[0], v[1] - u[1], v[2] - u[2]]; let n = [t[1] * f[2] - t[2] * f[1], t[2] * f[0] - t[0] * f[2], t[0] * f[1] - t[1] * f[0]]; const nl = (hypot(...n) || 1) * way.sign, fl = hypot(...f) || 1, tl = hypot(...t) || 1; let top = 0;
     for (let j = 0; j < l.n; j++) { const a = l.v[l.m[j * 3]] * 3, b = l.v[l.m[j * 3 + 1]] * 3, e = l.v[l.m[j * 3 + 2]] * 3, U = l.w[j * 2], V = l.w[j * 2 + 1], q = [0, 1, 2].map(z => P[a + z] * U + P[b + z] * V + P[e + z] * (1 - U - V) - c[z]), h = (q[0] * n[0] + q[1] * n[1] + q[2] * n[2]) / nl * way.tall, X = (q[0] * f[0] + q[1] * f[1] + q[2] * f[2]) / fl * way.tall, Y = (q[0] * t[0] + q[1] * t[1] + q[2] * t[2]) / tl * way.tall; if (X > -0.08 && X < 0.06 && abs(Y) < 0.045 && h < 0.13) top = max(top, h - abs(X) * 0.25); }
     // and what hangs over it: an ear, a wing, a cap
-    for (let j = 0; j < P.length / 2; j += 3) { const q0 = P[j] - c[0], q1 = P[j + 1] - c[1], q2 = P[j + 2] - c[2], h = (q0 * n[0] + q1 * n[1] + q2 * n[2]) / nl * way.tall; if (h < 0.05 || h > 0.3) continue; const X = (q0 * f[0] + q1 * f[1] + q2 * f[2]) / fl * way.tall, Y = (q0 * t[0] + q1 * t[1] + q2 * t[2]) / tl * way.tall; if (X > -0.08 && X < 0.1 && abs(Y) < 0.055) top = max(top, h); }
+    for (let j = 0; j < P.length / 2; j += 3) { const q0 = P[j] - c[0], q1 = P[j + 1] - c[1], q2 = P[j + 2] - c[2], h = (q0 * n[0] + q1 * n[1] + q2 * n[2]) / nl * way.tall; if (h < 0.05 || h > 0.3) continue; const X = (q0 * f[0] + q1 * f[1] + q2 * f[2]) / fl * way.tall, Y = (q0 * t[0] + q1 * t[1] + q2 * t[2]) / tl * way.tall; if (X > -0.08 && X < 0.1 && abs(Y) < 0.055) { top = max(top, h); if (globalThis.SAY && i < 40) { let bb = 0; const W = way.form.geometry.attributes.skinWeight.array, J = way.form.geometry.attributes.skinIndex.array, v = j / 3; for (let e = 1; e < 4; e++) if (W[v*4+e] > W[v*4+bb]) bb = e; (globalThis.SAY[i] ||= {}); const k = way.form.rig.names[J[v*4+bb]], z = globalThis.SAY[i][k] ||= [0, 0, []]; z[0]++; if (h > z[1]) { z[1] = h; z[2] = [P[j], P[j+1], P[j+2]].map(q => +q.toFixed(2)); } } } }
+    if (globalThis.SAY && i < 40) console.log('RO', way.side, i, 'at', c.map(q => q.toFixed(2)).join(' '), 'n', n.map(q => (q / nl).toFixed(2)).join(' '), 'top', top.toFixed(3), JSON.stringify(globalThis.SAY[i]));
     out[i] = top; if (i + 1 < way.n) out[i + 1] = top; }
   return out;
 }

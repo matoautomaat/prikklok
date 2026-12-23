@@ -1,0 +1,5 @@
+await run('for (const [c] of window.__four || []) for (const [k, v] of g.w.people.list) if (v === c) g.w.people.remove(k); g.w.camera.fov = 50;'); const N = 'await go(.034, true)';
+const pic = async f => { await run('await __calm(); ' + N + '; await __calm(); ' + N); await p.screenshot({ path: f }); };
+await run(`const c = P.finds.cats.find(c => c.id === 'k_meadow9'), h = P.finds.chests.find(c => c.id === 't_meadow1'); const a = Math.atan2(c.x - h.x, c.z - h.z); const s = await import('/sky/sim.js'); const x = c.x - 1.3 * Math.sin(a + 1.2), z = c.z - 1.3 * Math.cos(a + 1.2); await __put(x, s.floorAt(g.C, x, z, c.y + 1) + .05, z, a + 1.2); for (let i = 0; i < 20; i++) await go(.05, i % 5 === 4)`); await pic('shots/f1.png'); log(await pos(), await info());
+await run(`g.openBook('me')`); await go(1); for (let i = 0; i < 5; i++) { await go(.3); await p.waitForTimeout(300); } await pic('shots/f3.png');
+await tap('[data-tab=twelve]'); await go(.5); await tap('/Verzameling'); await go(.5); await pic('shots/f4.png'); await run('g.closeBook()'); await go(.4);

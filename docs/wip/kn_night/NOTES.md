@@ -5,3 +5,4 @@
 - [10:36] zegella entered in species/moves/music/wild/wilds/_stand; balanced (teams 49.6/49.6): 107/51/58/40, 164/76/85/51. `bash old/rate.sh zegella|oeli "a" "b"`. Now: tests + game pictures, then oeli.
 - [10:24 real clock] duel test 1 passes alone (was load). zegella game picture shows young; grown did not come within the wait. Now oeli.py
 - [10:31] art/sky/beasts/oeli.py written (both forms; fans with 3 bones on the pin, weights() override in the file itself; `oeli.py fold` prints the fold numbers), web/sky/echo/beasts/oeli.js written, touch_wonder.js: a bird that flies opens its fans. NOT seen yet: look picture waits in the queue. Next: look, pack, sheet, species/LEARN/SAY/NIGHT/_stand, tests, then TOUCH=probe for both.
+- [10:39] oeli balanced in a copy (teams 50.1/49.7, one on one 0.58): kn_night/oeli_add.py puts her in species + LEARN (only when finished). Blender look waits in the queue since 10:24.
