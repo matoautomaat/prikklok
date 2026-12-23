@@ -20,8 +20,8 @@ def grown(b):
     b.ball((0, .495, .36), (.275, .150, .285), 'throat', .02, cut=True); b.ball((0, .47, .16), (.20, .13, .22), 'throat', .02, cut=True)
     b.limb([rim(a, True)+np.array([0, .008, -.022]) for a in np.linspace(-.96, .96, 11)], [.024]*11, 'gum', .012); b.limb([rim(a, False)+np.array([0, -.012, -.022]) for a in np.linspace(-.96, .96, 11)], [.026]*11, 'gum', .012); b.ball((0, .345, .34), (.17, .045, .20), 'gum', .02)
     # eyes: small, pale, far apart, blind to everything but light
-    b.ball((.232, .835, .425), (.062, .056, .060), 'back', .035, both=True); b.eye((.250, .846, .462), .046, (.50, -.02, 1), iris='#CFF3F4', white='#8FB9C2', pupil='#0B1720', ring='#3E6A7A', size=.98, dot=.20)
-    b.limb([(.165, .872, .490), (.240, .902, .465), (.312, .872, .400)], [.016, .021, .018], 'back', .010, both=True)
+    b.ball((.236, .812, .425), (.060, .046, .062), 'back', .04, both=True); b.eye((.262, .816, .470), .031, (.55, .02, 1), iris='#DDF7F4', white='#9CC4CA', pupil='#0B1720', ring='#4E7E8C', size=.98, dot=.30)
+    b.limb([(.165, .835, .505), (.235, .850, .492), (.300, .846, .440), (.330, .815, .37)], [.020, .024, .023, .016], 'back', .014, both=True)
     for x, y, z, r in ((.085, .905, .250, .026), (.180, .870, .180, .034), (.250, .790, .080, .030), (.130, .940, .020, .032), (.300, .640, -.040, .036), (.230, .840, -.150, .030), (.330, .420, -.150, .036), (.285, .600, -.250, .030)): b.ball((x, y, z), (r, r, r), 'back', .025, both=True)
     # needles: long and short through each other, never straight
     R = np.random.default_rng(12)
