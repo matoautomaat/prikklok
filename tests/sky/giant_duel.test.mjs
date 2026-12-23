@@ -6,7 +6,8 @@ import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createBeasts } from '../../web/sky/echo/beasts.js';
 import { createDuel } from '../../web/sky/echo/duel.js';
 import { playField } from '../../web/sky/echo/rules/field.js';
-import { GIANTS, giantTeam } from '../../web/sky/echo/rules/giants.js';
+import { GIANT_THINGS, GIANTS, giantTeam } from '../../web/sky/echo/rules/giants.js';
+import { SIZES, gifts } from '../../web/sky/echo/giant_gifts.js';
 
 const warned = []; console.warn = (...a) => { if (!String(a[0]).startsWith('beasts:')) warned.push(a); };
 const look = { toon: () => { const m = new THREE.MeshLambertMaterial(); m.onBeforeCompile = () => {}; return m; }, U: {} }, beasts = await createBeasts(look), AT = { x: 4, y: 1, z: -3, yaw: 0.6 };
@@ -27,5 +28,9 @@ test('each of the five, from the roar to the bow', async () => {
 test('it is as large as it should be, dark, and looks where the lair wants', async () => {
   for (const g of GIANTS) { const w = { scene: new THREE.Scene(), look, tier: 'high', camera: new THREE.PerspectiveCamera(50, 390 / 844, 0.1, 400) }, d = createDuel({ w, beasts, t, p: { x: 0, y: 1, z: 0, vx: 0, vz: 0, yaw: 0 } }); d.play({ seed: 3, mine: team(g.level), theirs: giantTeam(g.id), kind: 'trainer', at: AT }); for (let i = 0; i < 150; i++) { d.update(1 / 30, i / 30); await pause(); }
     const G = d.actors.find(a => a.giant); assert.ok(G.h >= g.size * 0.9 && G.h < g.size * 1.6, `${g.id} ${G.h}`); assert.ok(Math.abs(d.site.ux + Math.sin(AT.yaw)) < 1e-6 && Math.abs(d.site.uz + Math.cos(AT.yaw)) < 1e-6); assert.ok(Math.hypot(G.hx - AT.x, G.hz - AT.z) < 5); d.dispose(); }
+});
+test('there is a thing for the camp from each of them, small and whole', () => {
+  const l = new Map(gifts(look)), names = GIANT_THINGS.map(k => 't_' + k); assert.equal(names.length, 5); assert.deepEqual([...l.keys()].sort(), names.sort()); assert.deepEqual(Object.keys(SIZES).sort(), names.sort());
+  for (const [n, parts] of l) { let tris = 0; assert.ok(parts.length <= 2); for (const p of parts) { assert.ok(p.geometry.attributes.normal && p.geometry.attributes.color, n); tris += p.geometry.attributes.position.count / 3; assert.ok([...p.geometry.attributes.position.array].every(Number.isFinite)); } assert.ok(tris < 3000, n + ' ' + tris); }
 });
 test('nothing stumbled on the way', () => assert.deepEqual(warned.map(a => a.map(String).join(' ').slice(0, 200)), []));

@@ -32,12 +32,13 @@ export function createPeak(X) {
   }
   async function meet(g) {
     store?.do?.('lair', { id: g.id })?.catch?.(() => {}); const o = G[g.id]; if (o) o.away = true; let r = null; try { r = X.giant ? await X.giant(g.id, { x: ROOM_AT[g.id][0], y: g.y < -44.5 ? -44 : g.y, z: ROOM_AT[g.id][1], yaw: g.yaw }) : await X.duel(g); } finally { if (o) o.away = false; }
-    if (gone || !r) return; if (r.won) { tell('b.' + g.id); if (o) o.state = ''; tell('l.' + g.id); if (FOUR.includes(g.id)) lights(); } else { const c = Q.rests.find(q => q.key === BEFORE[g.id]); if (c) X.hop({ x: c.x, y: c.y, z: c.z, yaw: c.yaw }); }
+    if (gone || !r) return; if (r.won) { tell('b.' + g.id); if (o) o.state = ''; tell('l.' + g.id); if (FOUR.includes(g.id)) lights(); } else { const c = Q.rests.find(q => q.key === BEFORE[g.id]); if (c) ride({ x: c.x, y: c.y, z: c.z, yaw: c.yaw }); }
   }
   const ROOM_AT = Object.fromEntries(C.guards.map(g => [g.id, g.id === 'diepbek' ? [Q.isle.x, Q.isle.z] : [(g.x + g.stand.x) / 2, (g.z + g.stand.z) / 2]]));
 
   // ------------------------------------------------------------ the great door
   Q.opened = told('open'); if (Q.opened) C.door.s.gone = true; let shown = lit();
+  const ride = q => Promise.resolve(X.hop(q)).then(() => { if (gone) return; C.tend(p); C.settle(p); cp = p.cp; }); // a hop, and from now on you come back here when you fall
   const lights = () => { const n = lit(); ui.say(n < 4 ? t('pk.door2', { n: 4 - n }) : t('pk.open'), { icon: 'lantern', ms: 3600 }); };
   const opening = () => X.show(async () => { const D = Q.door; shot(3.4, [D.x + 5, D.y + 2.2, D.z + 19], [D.x, D.y + 5, D.z]); play('hum4'); await nap(1.6); play('stonedoor'); Q.opened = true; tell('open'); shake = 0.7; for (let i = 0; i < 4; i++) { R?.puff(D.x + (i - 1.5) * 2, D.y + 0.8, D.z + 1.2, 2, [0.24, 0.26, 0.32], 0.4, 1.8); await nap(0.7); } shot(3, [D.x, D.y + 1.8, D.z + 13], [D.x, D.y + 4, D.z - 12]); await nap(3); C.door.s.gone = true; }, 20).finally(() => { film = null; Q.opened = true; C.door.s.gone = true; ui.say(t('pk.open'), { icon: 'lantern', ms: 3600 }); });
   function shot(sec, e, l) { film = { t: 0, sec, e, l, e0: camera.position.toArray() }; }
@@ -47,7 +48,7 @@ export function createPeak(X) {
   function choose(from) {
     if (sheet) return; const l = LIFT.filter(q => q.id !== from && open(q.id)); if (!l.length) return ui.say(t('pk.door'), { icon: 'rope', ms: 2400 }); busy = 'lift'; const e = document.createElement('div'); e.className = 'pk-ask'; e.innerHTML = `<h2>${t('pk.where')}</h2><div>${l.map(q => `<button type="button" data-k="${q.id}">${t('pk.to.' + q.id)}</button>`).join('')}</div>`; root.append(e); sheet = e; const shut = () => { e.remove(); sheet = null; if (busy === 'lift') busy = ''; off(); };
     const away = q => { if (!e.contains(q.target)) shut(); }, off = () => removeEventListener('pointerdown', away, true); setTimeout(() => sheet === e && addEventListener('pointerdown', away, true), 60);
-    e.addEventListener('click', q => { const k = q.target.closest('button')?.dataset.k; if (!k) return; q.stopPropagation(); shut(); X.audio?.play?.('ui_tap'); const to = LIFT.find(o => o.id === k); X.hop({ x: to.x + sin(to.yaw) * 1.3, y: to.y, z: to.z + cos(to.yaw) * 1.3, yaw: to.yaw }); });
+    e.addEventListener('click', q => { const k = q.target.closest('button')?.dataset.k; if (!k) return; q.stopPropagation(); shut(); X.audio?.play?.('ui_tap'); const to = LIFT.find(o => o.id === k); ride({ x: to.x + sin(to.yaw) * 1.3, y: to.y, z: to.z + cos(to.yaw) * 1.3, yaw: to.yaw }); });
   }
 
   // ------------------------------------------------------------ signs. at: where it begins; r: how near; every: seconds before it may come again; run(dt, t, s) until it says true
@@ -92,13 +93,13 @@ export function createPeak(X) {
   const pat = g => { const B = G[g.id]?.B; B?.do?.('happy'); play('breath', { vol: 0.8, at: [g.x, g.y + 2, g.z], reach: 14 }); w.fx.burst?.('hearts', mix(g.x, me.x, 0.4), me.y + 2.2, mix(g.z, me.z, 0.4)); };
 
   // ------------------------------------------------------------ every picture
-  let cp = p.cp, road = C.road; const here = {};
+  let cp = p.cp, road = C.road, begun = false; const here = {};
   function lairs() { // over the threshold: the lift goes from now on, everything falls silent, and the server hears that you are here
     for (const g of C.guards) { const r = ROOM_AT[g.id], y = g.y < -44.5 ? -44 : g.y, inn = hypot(me.x - r[0], me.z - r[1]) < (g.id === 'diepbek' ? 8.8 : g.r - 1.5) && abs(me.y - y) < 4; if (inn === !!here[g.id]) continue; here[g.id] = inn; if (!inn) { quiet = 0; continue; } store?.do?.('lair', { id: g.id })?.catch?.(() => {}); quiet = bowed(g.id) ? 0 : 1; if (!told('l.' + g.id)) { tell('l.' + g.id); ui.say(t('pk.lift'), { icon: 'rope', ms: 3600 }); lift(g.id); } else if (!bowed(g.id)) ui.say(t('pk.quiet'), { icon: 'night', ms: 2200 }); }
   }
   const lifts = {}; function lift(id) { if (!R || lifts[id]) return; const q = Q.lifts[id], o = R.put('lift', !!C.inside(q.x, q.y + 0.4, q.z)); o.position.set(q.x, q.y, q.z); o.rotation.y = q.yaw; lifts[id] = o; o.room = C.inside(q.x, q.y + 0.4, q.z) || ''; }
   function update(dt, now) {
-    if (gone) return; real = now; T += dt; C.tend(p); for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
+    if (gone) return; real = now; T += dt; C.tend(p); if (!begun && p.ground) { begun = true; C.settle(p); cp = p.cp; road = C.road; } for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
     inOut(dt); look2(dt); if (R) { R.update(dt, { me, eye: camera.position, lan, room, open: Q.opened ? 1 : 0, lit: lit(), t: X.W?.t ?? T }); eyes(EYES); signs(dt); R.end(); crawler(); for (const k in lifts) lifts[k].visible = (!!lifts[k].room) === !!room; } giants(dt); storm(dt); lairs(); offers();
     shake = max(0, shake - dt * 0.35); still = hypot(p.vx, p.vz) < 0.3 ? still + dt : 0; const hush = quiet ? 0.12 : 1; X.sound?.quiet?.(true); loop('air', room ? 'cave_air' : 'storm_air', { vol: (room ? 0.9 : 0.35 + clamp(me.y / 90) * 0.65) * hush }); loop('water', room === 'slide_a' || room === 'slide_b' || room === 'bowl' ? 'wind' : null, { vol: 0.5, cut: 1400 });
     if (p.cp !== cp || C.road !== road) { const same = C.road === road; road = C.road; cp = p.cp; const c = C.checkpoints[cp]; if (same && cp > 0 && c && !told('r.' + c.key)) { tell('r.' + c.key); X.audio?.play?.('checkpoint'); w.fx.burst?.('petals', c.x, c.y + 1.2, c.z); ui.say(t(c.key === 'gate' ? 'pk.up' : 'pk.rest'), { icon: 'lantern', ms: 2200 }); } }
