@@ -44,7 +44,9 @@ if __name__=='__main__':
         for i,k in enumerate(keys):
             f=F[K==i]
             if not len(f): continue
-            b=f.max()+1; v=V[a:b]; W[a:b]=weight(k,v,P,xin_body.OWN[k](lo)['W'] if k in xin_body.OWN else None); N[a:b]=smooth(k,v,f-a,P) if k in P else soft(v,f-a); a=b
+            b=f.max()+1; v=V[a:b]; W[a:b]=weight(k,v,P,xin_body.OWN[k](lo)['W'] if k in xin_body.OWN else None); N[a:b]=smooth(k,v,f-a,P) if k in P else soft(v,f-a)
+            if k=='hair': e=(z['S'][a:b][:,1]<0)&(v[:,1]<1.495)&(v[:,2]>.05); N[a:b][e]+=(0,-1.6,0); N[a:b]/=np.linalg.norm(N[a:b],axis=1,keepdims=True)      # the edge of the cap on his forehead looks down: no light on it
+            a=b
         he=np.isin(np.arange(len(V)),F[np.isin(K,[keys.index(k) for k in ('hair','head','ear') if k in keys])]); V=grow(V,he.astype('f8'))
         if lo: parts.append(dict(name='xin_far',**split(V,N,W,F,u)))
         else: h=K==keys.index('hair'); parts+=[dict(name='xin_body',**split(V,N,W,F[~h],u[~h])),dict(name='xin_hair',**split(V,N,W,F[h],u[h]))]
