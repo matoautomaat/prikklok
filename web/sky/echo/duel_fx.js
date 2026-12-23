@@ -192,5 +192,6 @@ export function createFx({ P, S, signs }) {
     for (let i = 0; i < lit.length; i++) { const l = lit[i], B = l.a.B, u = B?.body?.mat?.eb?.ebFlash?.value; l.t += dt; if (l.t < 0) continue; if (l.t > l.sec || !u || B.white || B.standIn) { if (u && !B.white && !B.standIn) u.set(1, 1, 1, u.w); lit.splice(i--, 1); continue; } const k = l.k * (1 - l.t / l.sec) ** 1.5; col.set('#ffffff').lerp(l.c, 0.8); if (k > B.flash * 0.9) { u.set(col.r, col.g, col.b, u.w); B.flash = Math.max(B.flash, Math.min(1, k)); } }
   }
   function clear() { for (const l of lit) { const B = l.a.B, u = B?.body?.mat?.eb?.ebFlash?.value; if (u && !B.white && !B.standIn) u.set(1, 1, 1, 0); } lit.length = 0; }
-  return { cast, land, shine, update, clear, names: Object.keys(FX), has: id => !!FX[id] };
+  function drop(a) { for (let i = 0; i < lit.length; i++) if (lit[i].a === a) { const B = a.B, u = B?.body?.mat?.eb?.ebFlash?.value; if (u && !B.white && !B.standIn) u.set(1, 1, 1, u.w); lit.splice(i--, 1); } } // somebody leaves
+  return { cast, land, shine, update, clear, drop, names: Object.keys(FX), has: id => !!FX[id] };
 }

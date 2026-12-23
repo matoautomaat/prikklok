@@ -10,9 +10,9 @@ import { fileURLToPath, pathToFileURL } from 'node:url';
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '../../web'), SKY = join(WEB, 'sky'), MARK = ['/* LIST */', '/* END */'];
 // what is loaded with import() before you see anything: the start of world.js and main.js. A new one there belongs here too (the test tells you)
-export const HOME = ['main.js', 'texts.js', 'pieces.js', 'look.js', 'nature.js', 'people.js', 'fx.js', 'audio.js', 'places/isles.js'];
+export const HOME = ['main.js', 'texts.js', 'pieces.js', 'look.js', 'nature.js', 'people.js', 'fx.js', 'audio.js', 'places/isles.js', 'echo/giant_gifts.js'];
 export const FIRST = ['main.js', 'world.js', 'pieces.js', 'look.js', 'nature.js', 'people.js', 'fx.js']; // in these every import() is looked at
-export const LATER = ['./courses.js', './echo/', './places/', './photo']; // import() of what comes when you need it
+export const LATER = ['./echo/', './places/']; // import() of what comes when you need it
 
 const text = f => readFileSync(f, 'utf8');
 export function closure(roots, seen = new Set()) { // everything that comes along with these files, each once, in the order the browser meets them
