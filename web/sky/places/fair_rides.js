@@ -8,7 +8,7 @@ const norm = a => { const l = hypot(a[0], a[1], a[2]) || 1; a[0] /= l; a[1] /= l
 
 // where everything stands (x east, z south), in metres of the land
 export const AT = {
-  arch: [0, 50], square: [0, 0], fountain: [0, 0, 4.2], wheel: [0, -50], carousel: [-27, 5], swing: [28, 6], pond: [-28, -24], ghost: [31, -23], tower: [29, 31], coaster: [-38, 28],
+  arch: [0, 31], square: [0, -3], fountain: [0, -3, 4.2], wheel: [0, -34], carousel: [-27, 5], swing: [27, 5], pond: [-31, -24], ghost: [36, -24], tower: [41, 19], coaster: [-46, 18],
 };
 
 // ------------------------------------------------------------------ the big wheel: 16 gondolas, once round in 96 s, always turning
@@ -94,16 +94,16 @@ export const here = (T, i, n, t) => mod(t + i * T.T / n, T.T) < T.stay; // it st
 const LOOP = (() => { // a loop that bends in and out softly: how strongly it bends goes as 1 - cos
   const L = 92, n = 900, q = []; let a = 0, z = 0, y = 0; for (let i = 0; i <= n; i++) { if (i % 50 === 0) q.push([3.4 * soft(i / n), y, z]); a += TAU / n * (1 - cos(TAU * (i + 0.5) / n)) ; z += cos(a) * L / n; y += sin(a) * L / n; } return q;
 })();
-const AX = 59, AZ = -34, AY = -0.6, END = LOOP[LOOP.length - 1][2];
+const AX = 58.6, AZ = -26, AY = 1.3, END = LOOP[LOOP.length - 1][2];
 export const RING = { x0: AX - 4, z: AZ + END / 2, y: AY + Math.max(...LOOP.map(q => q[1])) / 2, r: Math.max(...LOOP.map(q => q[1])) / 2, top: AY + Math.max(...LOOP.map(q => q[1])) };
-const HALL = [[-38, 1, 49], [-38, 1, 43], [-38, 1, 37], [-38, 1, 31], [-38, 1, 25], [-38.2, 1.1, 19]];
-const UP = [[-39.6, 2, 12.5], [-42.6, 4.9, 6], [-45.6, 8.7, -1], [-47.4, 12.7, -8.5], [-47.8, 16.7, -16], [-46.6, 20.5, -23.5], [-43.6, 23.6, -31], [-39.4, 25, -38], [-34.4, 24.8, -45]];
-const OVER = [[-28.6, 22, -52], [-22, 16, -59], [-14.6, 8.4, -66.5], [-6, 1.2, -74], [3.5, -4, -80], [14, -6.4, -82.6], [24.5, -6.4, -80.5], [34, -4.4, -74.5], [42.5, -1.6, -66.5], [50, 0.6, -57.5], [55.4, 0.4, -48.5], [58.2, -0.4, -40]];
-const BACK = [[AX + 3.4, -0.2, AZ + END + 8], [62.8, 2.6, AZ + END + 16.5], [60, 7, AZ + END + 24.5], [55.6, 11, 20], [50, 12.8, 27.6], [44, 11.2, 35], [38, 7.6, 42], [31, 5.4, 48.6], [22.4, 6.2, 53.8], [12.6, 8.4, 56.8], [2.6, 9.4, 58], [-7.4, 9, 58], [-17, 7, 58.4], [-26, 4, 58.6], [-33.6, 1.9, 57], [-37.2, 1.1, 53.6]];
+const HALL = [[-46, 1, 38], [-46, 1, 32], [-46, 1, 26], [-46, 1, 20], [-46, 1, 14], [-46.2, 1.1, 8]];
+const UP = [[-47.6, 2, 1.5], [-50.6, 4.9, -5], [-54.2, 8.7, -11.8], [-57, 12.7, -18.8], [-57.4, 16.7, -26.2], [-54.8, 20.5, -33], [-49.8, 23.6, -38.6], [-43.2, 25, -42.8], [-36, 24.8, -46]];
+const OVER = [[-28.6, 22, -49.4], [-21, 16, -53.4], [-13.2, 8.6, -57.8], [-5, 1.6, -62], [4, -3.2, -65], [13.6, -5, -66], [23.2, -4.2, -65], [32.2, -1.4, -62], [40.6, 2, -57], [48, 3.4, -50], [53.8, 2.6, -42], [57.2, 1.6, -34]];
+const BACK = [[AX + 3.4, AY + 0.2, AZ + END + 7], [60.6, 3.8, 28], [56.6, 7.4, 33.4], [50.2, 10.8, 37], [42.8, 11.8, 38.6], [35.2, 9.8, 38.4], [27.6, 6.8, 37.6], [19.8, 6.4, 37.2], [12, 7.9, 37.4], [4, 9, 37.8], [-4, 9, 38], [-12, 7.8, 38.4], [-20, 5.6, 39.6], [-28, 3.4, 41.6], [-35.4, 1.8, 43.2], [-41.6, 1.1, 43]];
 const loop = LOOP.map(q => [AX + q[0], AY + q[1], AZ + q[2]]), under = [0.2, 0.4, 0.6, 0.8, 1].map(k => [AX + 3.4 * k, AY + 0.15, AZ + (END + 2) * k]).slice(0, -1);
 const FAST = T => { const { p, N, ds } = T, v = new Float64Array(N); let top = 0; for (let i = 0; i < N; i++) if (p[i][1] > p[top][1]) top = i; let e = 0; for (let j = 0; j < N; j++) { const i = mod(top + j, N), y = p[i][1]; e = sqrt(max(30, 36 + 2 * 8.4 * (p[top][1] - y) - j * ds * 0.30)); const left = T.L - ds * mod(i - round(T.home / ds), N); v[i] = min(e, i > round(T.home / ds) && i <= top ? 6.2 : 99, left < 40 ? 4.6 + left * 0.32 : 99); } for (let i = round(T.home / ds); i <= top + 6; i++) v[i] = min(v[i], 6.2); return v; };
 const CALM = T => FAST(T).map(x => 4.4 + (x - 4.4) * 0.36);
-let made = {}; export const COASTER = { n: 6, cars: 3, gap: 2.35, home: 20, x: -38, z: 28.6 };
+let made = {}; export const COASTER = { n: 6, cars: 3, gap: 2.35, home: 20, x: -46, z: 18 };
 export const coaster = kind => made[kind] ||= makeTrack([...HALL, ...UP, ...OVER, ...(kind === 'fast' ? loop : [loop[0], ...under]), ...BACK], { speed: kind === 'fast' ? FAST : CALM, home: COASTER.home, stay: kind === 'fast' ? 4.6 : 2.6, bank: kind === 'fast' ? 0.72 : 0.42, loop: kind === 'fast' ? RING : null });
 
 // ------------------------------------------------------------------ the ghost train: past the front, in at the left, up and down between painted walls, out at the right
