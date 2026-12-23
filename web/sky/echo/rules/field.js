@@ -361,6 +361,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     },
   };
   for (const s of [0, 1]) me(s).at = span(me(s), 45 + 25 * R()); // the quick one begins, mostly
+  if (giants) me(1).at = Math.max(me(1).at, me(0).at + 1e-3); // a giant lets you begin: nobody goes down before you have done anything
   ev.push({ k: 'start', front: [...front], order: order() });
   run();
   F.opening = ev;

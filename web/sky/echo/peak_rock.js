@@ -39,7 +39,8 @@ void main() {
     if (uIn > 0.5) { light = uAmb * (0.22 + 0.78 * ao) * (0.85 + 0.25 * N.y) + uCold * vL.g * 0.95 + uLive * vL.b * 0.95; }
     else { float sun = dot(N, skSun), lit = smoothstep(-0.05, 0.12, sun) * 0.55 + smoothstep(0.35, 0.62, sun) * 0.45; light = mix(skDown, skUp, N.y * 0.5 + 0.5) * (0.30 + 0.62 * ao) + skSunCol * lit * (0.25 + 0.75 * ao) * 0.95 + skRim * pow(1.0 - max(dot(N, E), 0.0), 4.0) * 0.16 * ao + vec3(1.45, 0.40, 0.10) * vL.g * uPulse * (0.35 + 0.9 * smoothstep(0.45, 0.75, fine.g)); }
     vec3 d = uLan.xyz - vW; float r = length(d), hl = dot(N, d / r) * 0.5 + 0.5, fall = uLan.w / (1.0 + 0.10 * r + 0.13 * r * r) * smoothstep(17.0, 6.0, r);
-    light += uLanC * fall * hl * hl * (0.45 + 0.55 * ao) + uFlash * (0.35 + 0.65 * max(N.y, 0.0)) * ao; gl_FragColor = vec4(skFog(alb * alb * 1.35 * light + alb * light * 0.25, vW), 1.0);
+    light += uLanC * fall * hl * hl * (0.45 + 0.55 * ao) + uFlash * (0.35 + 0.65 * max(N.y, 0.0)) * ao; vec3 c = alb * alb * 1.35 * light + alb * light * 0.25, f = skFog(c, vW); if (uIn < 0.5) f = mix(c * 1.25, f, 0.52) * mix(1.0, 0.86, smoothstep(40.0, 150.0, distance(cameraPosition, vW))); // seen from afar it stands dark against the sky, and keeps its blocks and its snow
+    gl_FragColor = vec4(f, 1.0);
   }
   gl_FragColor.rgb = min(gl_FragColor.rgb, 1.6);
   #include <tonemapping_fragment>
@@ -66,7 +67,7 @@ const SPOTF = pars => `${pars}
 uniform sampler2D tRock; varying vec4 vT; varying vec2 vU; varying vec3 vW;
 void main() { float r = length(vU);
   #ifdef MIST
-    float n = texture2D(tRock, vU * 0.22 + vW.xz * 0.013 + skTime * 0.004).g; float a = smoothstep(1.0, 0.15, r + (n - 0.5) * 0.9) * vT.a; vec3 c = skFog(vT.rgb * (0.75 + 0.4 * vU.y), vW); gl_FragColor = vec4(c * a, a);
+    float n = texture2D(tRock, vU * 0.22 + vW.xz * 0.013 + skTime * 0.004).g; float a = smoothstep(1.0, 0.15, r + (n - 0.5) * 0.9) * vT.a; vec3 c = skFog(vT.rgb * (0.80 + 0.22 * vU.y), vW); gl_FragColor = vec4(c * a, a);
   #else
     float a = (exp(-r * r * 7.0) * 0.8 + exp(-r * r * 46.0) * 0.7) * smoothstep(1.0, 0.7, r) * vT.a; gl_FragColor = vec4(vT.rgb * a, 0.0);
   #endif
@@ -111,7 +112,7 @@ export async function createRock({ w, look, C }) {
   const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
   const quad = (n, mist) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), c = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); c.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAt', a); g.setAttribute('aTint', c); const o = new THREE.Mesh(g, mat(mist ? 'mist' : 'halo', { tRock: U.tRock }, mist ? { MIST: 1 } : {}, over, SPOTV, SPOTF(look.glsl.pars))); o.frustumCulled = false; o.renderOrder = mist ? 4 : 5; o.name = mist ? 'mist' : 'halo'; group.add(o); own.push(g); let i = 0;
     return { o, start() { i = 0; }, add(x, y, z, r, k, v) { if (i >= n || v < 0.004) return; a.setXYZW(i, x, y, z, r); c.setXYZW(i++, k[0], k[1], k[2], v); }, end() { g.instanceCount = i; o.visible = i > 0; a.needsUpdate = c.needsUpdate = true; } }; };
-  const halos = quad(56, false), mist = quad(46, true), clouds = Array.from({ length: 34 }, (_, i) => { const a = i * 2.399, r = 21 + (i * 7.7) % 15; return { a, r, y: Q.cloud[0] + 1 + (i * 3.9) % 15, s: 7 + (i * 2.3) % 6, v: 0.012 + (i % 5) * 0.004 }; }), puffs = [];
+  const halos = quad(56, false), mist = quad(46, true), clouds = Array.from({ length: 34 }, (_, i) => { const a = i * 2.399, r = 21 + (i * 7.7) % 15; return { a, r, y: Q.cloud[0] + 1 + (i * 3.9) % 15, s: 10 + (i * 2.3) % 8, v: 0.012 + (i % 5) * 0.004 }; }), puffs = [];
 
   // ------------------------------------------------------------ loose things
   function put(n, inside = false) { const o = new THREE.Mesh(geo[n], inside ? IN : OUT), g = new THREE.Group(), p = info.place[n]; o.position.set(p[0], p[1], p[2]); o.scale.setScalar(p[3]); g.add(o); group.add(g); g.body = o; return g; }
@@ -126,7 +127,7 @@ export async function createRock({ w, look, C }) {
     halos.start(); mist.start();
     if (lan.power > 0.05) halos.add(lan.x, lan.y, lan.z, 0.85, [1.0, 0.60, 0.24], 0.42 * lan.power);
     if (inn) { const L = info.lights[see[0]], c = [[0.18, 0.62, 0.80], [0.34, 0.55, 0.22]]; if (L) [L.cold, L.live].forEach((l, k) => { for (const [x, y, z, s] of l) { const d = hypot(x - eye.x, y - eye.y, z - eye.z); if (d < 34 && d > 1.2) halos.add(x, y, z, 0.9 + s * 0.9, c[k], 0.30 * clamp((34 - d) / 14) * clamp(d - 1.2)); } }); if (ins.a.visible) for (const q of flames) halos.add(q.x, q.y + 3.5, q.z, 2.6, [1.0, 0.72, 0.36], q.on * 0.7); if (r === 'lake') for (let i = 0; i < 8; i++) mist.add(Q.water.x + 24 * sin(i * 2.1 + T * 0.02), Q.water.y + 0.7, Q.water.z + 22 * cos(i * 1.7 - T * 0.017), 8, [0.07, 0.12, 0.16], 0.34); if (r === 'gap' || r === 'hall_a' || r === 'hall_b') mist.add(-4.7, -9.6, -5, 5, [0.04, 0.06, 0.09], 0.7); }
-    else for (const k of clouds) { const a = k.a + T * k.v, x = C.plan.ROOM.nest.x + k.r * sin(a), z = C.plan.ROOM.nest.z + k.r * cos(a), d = hypot(x - eye.x, k.y - eye.y, z - eye.z); mist.add(x, k.y, z, k.s, [0.30, 0.36, 0.50], (0.24 + 0.34 * clamp(d / 60)) * clamp((d - 3) / 9)); }
+    else for (const k of clouds) { const a = k.a + T * k.v, x = C.plan.ROOM.nest.x + k.r * sin(a), z = C.plan.ROOM.nest.z + k.r * cos(a), d = hypot(x - eye.x, k.y - eye.y, z - eye.z); mist.add(x, k.y, z, k.s, [0.30, 0.36, 0.50], (0.20 + 0.20 * clamp(d / 60)) * clamp((d - 4) / 12)); }
     for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; q.t += dt; if (q.t > q.life) { puffs.splice(i, 1); continue; } const u = q.t / q.life; mist.add(q.x + q.vx * q.t, q.y + q.vy * q.t, q.z + q.vz * q.t, q.r * (0.5 + 0.9 * u), q.c, q.a * sin(PI * min(1, u * 1.1 + 0.03))); }
     void V; void far; void UP;
   }
