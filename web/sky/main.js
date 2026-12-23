@@ -271,7 +271,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   Object.assign(ui.on, { tap() { audio.unlock(); }, act() { const o = offer; if (o && play()) { audio.play?.('tap'); o.do(); G.lookT2 = 0; } }, book: () => openBook(), close: back, exit: () => close(true) });
   input.onPause(() => { if (state === 'play' && !doc.hidden) openBook(); }); input.onTouch(() => { G.hint = null; });
   input.onBack(() => { if (!play() || p.dead > 0 || C.fall) return; p.last = null; p.dead = 0.3; G.down = 1; ui.cloud(true, true); });
-  listen(win, 'keydown', e => { if (parts.resto?.menuOpen || parts.travel?.menuOpen || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code === 'Escape' && state !== 'play') { e.preventDefault(); back(); } else if ((e.code === 'KeyE' || e.code === 'Enter') && state === 'play' && ui.acting && !doc.activeElement?.closest?.('button')) { e.preventDefault(); ui.on.act(); } else if ((e.code === 'KeyB' || e.code === 'Tab') && play()) { e.preventDefault(); openBook(); } }, true);
+  listen(win, 'keydown', e => { if (parts.resto?.menuOpen || parts.travel?.menuOpen || e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code === 'Escape' && state !== 'play') { e.preventDefault(); back(); } else if ((e.code === 'KeyE' || e.code === 'Enter') && state === 'play' && ui.acting && (e.code === 'KeyE' || !doc.activeElement?.closest?.('button'))) { e.preventDefault(); ui.on.act(); } else if ((e.code === 'KeyB' || e.code === 'Tab') && play()) { e.preventDefault(); openBook(); } }, true);
 
   // ------------------------------------------------------------ every picture
   const calm = !!win.matchMedia?.('(prefers-reduced-motion: reduce)').matches, KEEP = ['ground', 'rail', 'glide', 'vine', 'lift', 'climb', 'sinking', 'dive', 'breeze'], L = { lookX: 0, lookY: 0, C, still: false, snap: false };
@@ -296,6 +296,8 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const doing = () => (state !== 'play' ? state : scene ? 'scene' : G.area?.key || 'play');
   const tellHow = () => { const r = meter.report(); if (r && store?.can?.('perf')) store.do('perf', r).catch(() => {}); };
   function frame(ms) { // one picture that fails is no more than that; forty in a row is a screen that stands still, and then the game is built again
+    // A queued callback can outlive its world during a graphics restart.
+    if (closed) return;
     raf = win.requestAnimationFrame(frame); eye.wake(); /* the phone still asks for pictures, also when a book lies over the world */ try { one(ms); bad = 0; } catch (e) { last = ms; if (bad++ < 3) console.error('sky: picture', e); if (bad > 40) { bad = 0; if (life.tired) { win.cancelAnimationFrame(raf); go('wrong'); } else life.again('fault'); } }
   }
   // The guard of the picture (echo/watch.js): gone, black or standing still, then the game is built again, lighter. What it saw goes to the server in a few words, without a name
