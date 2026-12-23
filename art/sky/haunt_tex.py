@@ -1,15 +1,15 @@
-"""WOLKENTUIN, the haunted house: the painted sheet (2048 x 2048), everything painted here with numbers. R[name] = (x0, y0, x1, y1) in dots.
+"""WOLKENTUIN, the haunted house: the painted sheet (2048 x 1728), everything painted here with numbers. R[name] = (x0, y0, x1, y1) in dots.
 Half Flemish, half Chinese: wallpapers with clouds, cranes and moons, delft tiles, dark panels, painted people without a name."""
 import numpy as np
 from PIL import Image, ImageDraw, ImageFilter, ImageChops
-N = 2048
+N, NH = 2048, 1728
 R = dict(papG=(0, 0, 384, 384), papR=(384, 0, 768, 384), papB=(768, 0, 1152, 384), papP=(1152, 0, 1536, 384), books=(1536, 0, 2048, 256), panel=(1536, 256, 1792, 512), wood=(1792, 256, 2048, 512),
          runner=(0, 384, 512, 512), frieze=(512, 384, 1024, 512), keys=(1024, 384, 1280, 512), lattice=(1280, 384, 1536, 512),
          boards=(0, 512, 512, 768), checker=(512, 512, 768, 768), delft=(768, 512, 1024, 768), stone=(1024, 512, 1536, 768), flag=(1536, 512, 1792, 768), plaster=(1792, 512, 2048, 768),
          brick=(0, 768, 512, 1024), roof=(512, 768, 768, 1024), jade=(768, 768, 1024, 1024), rug=(1024, 768, 1280, 1024), bark=(1280, 768, 1408, 1024), twigs=(1408, 768, 1792, 1024), web=(1792, 768, 1920, 896), halo=(1920, 768, 2048, 896), puff=(1792, 896, 1920, 1024), shaft=(1920, 896, 2048, 1024),
          lady=(0, 1024, 256, 1408), empty=(256, 1024, 512, 1408), face=(512, 1024, 896, 1408), pane=(896, 1024, 1088, 1408), patch=(1088, 1024, 1280, 1408), pic1=(1280, 1024, 1472, 1216), pic2=(1280, 1216, 1472, 1408), pic3=(1472, 1024, 1664, 1216), clock=(1472, 1216, 1664, 1408), eye=(1664, 1024, 1792, 1152), doll=(1664, 1152, 1856, 1408), door=(1856, 1024, 2048, 1408), sign=(1792, 1024, 1856, 1152),
          jar=(0, 1408, 256, 1664), ivy=(256, 1408, 512, 1664), cloth=(512, 1408, 768, 1664), lacquer=(768, 1408, 896, 1664), gold=(896, 1408, 1152, 1536), chest=(896, 1536, 1152, 1664), quilt=(1152, 1408, 1408, 1664), table=(1408, 1408, 1920, 1536), round=(1408, 1536, 1536, 1664), paper=(1536, 1536, 1664, 1664), toys=(1664, 1536, 1920, 1664), crack=(1920, 1408, 2048, 1664),
-         flat=(0, 1984, 2048, 2048))
+         flat=(0, 1664, 2048, 1728))
 srgb = lambda h: np.array([int(h[i:i+2], 16) for i in (1, 3, 5)], float)/255
 FLAT = dict(white='#E9E4D8', ivory='#D9CDB0', cream='#C9B790', brass='#C69A48', brassd='#7E5B26', iron='#30343C', irond='#1D2027', ink='#15151C', wood='#5A3A28', woodd='#38241A', woodl='#80573A', red='#A8382C', redd='#6C221E', green='#4E7A62', greend='#2C4A40', blue='#4C6E9C', blued='#2A3E62', plum='#6A4668', pink='#C98C8C', wax='#F1E3C0', skin='#B9CDD0', skind='#7C979E', stone='#8E9094', stoned='#5F6268', soot='#26262C', bread='#B98048', leaf='#5C6B44', flame='#FFD28A', lamp='#FFB65C', moon='#CFE3F4', silver='#AEB8C0', rose='#8E3B4A')
 FX = {k: i for i, k in enumerate(FLAT)}
@@ -213,7 +213,7 @@ def picture(k, n=192):
         d.ellipse((-W*.2, W*.62, W*.9, W*1.5), fill=rgb('#3C4030')); d.polygon([(W*.27, W*.68), (W*.43, W*.68), (W*.39, W*.42), (W*.31, W*.42)], fill=rgb('#2A2422')); [d.line((W*.35, W*.44, W*.35+np.cos(t)*W*.22, W*.44+np.sin(t)*W*.22), fill=rgb('#2A2422'), width=16) for t in (.5, 2.07, 3.64, 5.21)]; [d.polygon([(W*.74-q, W*y), (W*.74+q, W*y), (W*.74+q*.5, W*(y-.06)), (W*.74-q*.5, W*(y-.06))], fill=rgb('#4A2622')) for q, y in ((90, .74), (76, .64), (60, .54), (44, .45))]; d.rectangle((W*.71, W*.44, W*.77, W*.8), fill=rgb('#3A221E'))
     if k == 1: d.ellipse((W*.55, W*.1, W*.85, W*.4), fill=rgb('#D8C49A')); [d.polygon([(W*(.1+q*.2), W*.8), (W*(.22+q*.2), W*.8), (W*(.16+q*.2), W*(.5+.05*(q % 2)))], fill=rgb('#1E1822')) for q in range(5)]; d.rectangle((0, W*.78, W, W), fill=rgb('#241C26'))
     if k == 2: d.ellipse((W*.2, W*.3, W*.8, W*.86), fill=rgb('#7C5A34')); flower(d, W*.38, W*.34, 70, rgb('#A84A40'), rgb('#D8B060')); flower(d, W*.6, W*.28, 64, rgb('#C8B090'), rgb('#8E5A34')); flower(d, W*.52, W*.46, 56, rgb('#6A4A70'), rgb('#D8B060')); d.rectangle((0, W*.84, W, W), fill=rgb('#2A221C'))
-    a = over(a, i, .93, .6)*(.8+.35*noise(n, n, 16, octaves=3, seed=241+k)[..., None]); e = edge(n, n, 0, 0, n-1, n-1); g = ss(e, 15, 12); gold = srgb('#A67C3A')*(.55+.75*np.abs(np.sin(e*.42)))[..., None]; return a*g[..., None]+gold*(1-g[..., None])
+    a = over(a, i, .93, .6)*(.8+.35*noise(n, n, 16, octaves=3, seed=241+k)[..., None]); e = edge(n, n, 0, 0, n-1, n-1); g = ss(e, 12, 15); gold = srgb('#A67C3A')*(.55+.75*np.abs(np.sin(e*.42)))[..., None]; return a*g[..., None]+gold*(1-g[..., None])
 def clock(n=192):
     i, d = layer(n, n, 4); W = n*4; c = W/2; d.ellipse((8, 8, W-8, W-8), fill=rgb('#7E5B26')); d.ellipse((38, 38, W-38, W-38), fill=rgb('#CFC4A4')); d.ellipse((150, 150, W-150, W-150), outline=rgb('#8A7A54'), width=6)
     for k in range(12): t = k*.5236; d.line((c+np.cos(t)*W*.36, c+np.sin(t)*W*.36, c+np.cos(t)*W*.43, c+np.sin(t)*W*.43), fill=rgb('#2A2420'), width=20 if k % 3 == 0 else 10)
@@ -265,7 +265,7 @@ def toys(w=256, h=128):
 def crack(w=128, h=256): return np.dstack([np.ones((h, w, 3))*srgb('#101018'), ss(noise(w, h, 5, 8, seed=371), .5, .75)])
 
 def paint():
-    A = np.zeros((N, N, 4)); A[..., :3] = .3; A[..., 3] = 1
+    A = np.zeros((NH, N, 4)); A[..., :3] = .3; A[..., 3] = 1
     def put(name, a): x0, y0, x1, y1 = R[name]; assert a.shape[:2] == (y1-y0, x1-x0), (name, a.shape); A[y0:y1, x0:x1, :a.shape[2]] = np.clip(a, 0, 1); A[y0:y1, x0:x1, 3] = np.clip(a[..., 3], 0, 1) if a.shape[2] == 4 else 1
     for k, f in dict(papG=papG, papR=papR, papB=papB, papP=papP, books=books, panel=panel, wood=wood, runner=runner, frieze=frieze, keys=keys, lattice=lattice, boards=boards, checker=checker, delft=delft, stone=stone, flag=flag, plaster=plaster, brick=brick, roof=roof, rug=rug, bark=bark, twigs=twigs, web=web, halo=halo, puff=puff, shaft=shaft, lady=person, face=face, pane=pane, patch=patch, clock=clock, eye=eye, doll=doll, door=doorleaf, sign=sign, jar=jar, ivy=leaves, cloth=cloth, lacquer=lacquer, gold=gold, chest=chest, quilt=quilt, table=tabletop, round=round_, paper=paperlamp, toys=toys, crack=crack).items(): put(k, f())
     put('jade', roof(cols=('#1F4A44', '#28605A', '#347468', '#4A8E7C'), seed=145)); put('empty', person(there=False)); [put(f'pic{k+1}', picture(k)) for k in range(3)]
@@ -273,4 +273,4 @@ def paint():
     for k, c in FLAT.items(): i = FX[k]; A[y0:y1, x0+i*64:x0+i*64+64, :3] = srgb(c)
     m = A[..., 3:4]; dark = np.array(srgb('#2A2A33')); see = m < .02; A[..., :3] = np.where(see, dark, A[..., :3]); return A                             # what is empty is dark, so no light edge comes along
 if __name__ == '__main__':
-    import sys, os; A = paint(); os.makedirs(os.path.dirname(sys.argv[1]) or '.', exist_ok=True); q = A[..., :3]*A[..., 3:4]+np.array([.35, .2, .4])*(1-A[..., 3:4]); im(q).resize((1024, 1024), Image.LANCZOS).save(sys.argv[1])
+    import sys, os; A = paint(); os.makedirs(os.path.dirname(sys.argv[1]) or '.', exist_ok=True); q = A[..., :3]*A[..., 3:4]+np.array([.35, .2, .4])*(1-A[..., 3:4]); im(q).resize((1024, NH//2), Image.LANCZOS).save(sys.argv[1])
