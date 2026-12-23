@@ -9,3 +9,4 @@
 - Look: `python see.py out.png "lan:straw bo:panda+shades" cols px yaws` (no browser), `st.sh jobs.json` (real light, all poses), `gm.sh steps.js` (real game, phone).
 - 09:15 second maker goes on. Everything was built; now: tests/play 16, sit/fight/swim looks, crown warmer, page 'me' tighter.
 - 09:26 done: page Ik 7 across, camera comes closer (book.js NEAR), umbrella opens in the book, gold warmer, 护耳帽, play.test 16. Doing: brim of the straw hat folds away for a raised arm (wear.js BRIM).
+- 09:31 brim done and seen (look/s_f1.jpg). Next: g3.js (umbrella from above, mask, walk), g5 = a real fight; then tests, done.

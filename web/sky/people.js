@@ -276,7 +276,7 @@ export async function createPeople(scene, look) {
   function make(id, l = {}, { label = null, me = false } = {}) {
     remove(id);
     const c = { id, me, root: new THREE.Group(), tilt: new THREE.Group(), look: null, isFar: false, clip: null, fade: 0.2, squash: 0, squashV: 0, label: null, blink: 2, seed: 7 + list.size * 911, gone: false, mist: id === 'ghost' }; // 'ghost': your best run, drawn thin (main.js fades it); the light shape is enough
-    c.root.add(c.tilt); scene.add(c.root); dress(c, l);
+    c.root.userData.first = !!c.me; c.root.add(c.tilt); scene.add(c.root); dress(c, l); // first: look.js makes the paint of this one before any other
     if (label) { c.label = nameTag(label); c.root.add(c.label); }
     list.set(id, c); return c;
   }

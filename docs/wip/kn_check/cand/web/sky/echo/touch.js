@@ -36,10 +36,10 @@ export function createTouch(o) {
   // ------------------------------------------------------------ the thumb
   const thumb = { on: false, id: null, x: 0, y: 0, x0: 0, y0: 0, t: 0, held: 0, rub: 0, push: 0, far: 0, turns: 0, lx: 0, sgn: 0 }, win = typeof window === 'undefined' ? null : window;
   const down = q => { if (!T.on || thumb.on) return; Object.assign(thumb, { on: true, id: q.pointerId, x: q.clientX, y: q.clientY, x0: q.clientX, y0: q.clientY, held: 0, push: 0, sgn: 0, lx: q.clientX }); };
-  const move = q => { if (!thumb.on || q.pointerId !== thumb.id) return; const dx = q.clientX - thumb.lx; if (abs(dx) > 9) { const s = Math.sign(dx); if (thumb.sgn && s !== thumb.sgn) { thumb.rub = min(1, thumb.rub + 0.35); thumb.push = 0; thumb.x0 = thumb.x; thumb.y0 = thumb.y; } thumb.sgn = s; thumb.lx = q.clientX; } thumb.x = q.clientX; thumb.y = q.clientY; };
+  const move = q => { if (!thumb.on || q.pointerId !== thumb.id) return; const dx = q.clientX - thumb.lx; if (abs(dx) > 9) { const s = Math.sign(dx); if (thumb.sgn && s !== thumb.sgn) { thumb.rub = min(1, thumb.rub + 0.35); thumb.push = 0; thumb.x0 = thumb.x; thumb.y0 = thumb.y; } thumb.sgn = s; thumb.lx = q.clientX; } if (hypot(q.clientX - thumb.x, q.clientY - thumb.y) > 2.5) thumb.push = 0; thumb.x = q.clientX; thumb.y = q.clientY; };
   const up = q => { if (q.pointerId === thumb.id) thumb.on = false; };
   function listen(on) { if (!win) return; const k = on ? 'addEventListener' : 'removeEventListener'; for (const [n, h] of [['pointerdown', down], ['pointermove', move], ['pointerup', up], ['pointercancel', up]]) win[k](n, h, { capture: true, passive: true }); }
-  function finger(dt) { thumb.rub = max(0, thumb.rub - dt * 0.5); if (!thumb.on) return; thumb.held += dt; const l = hypot(thumb.x - thumb.x0, thumb.y - thumb.y0); thumb.push = l > 44 ? thumb.push + dt : 0; if (thumb.push > 0.42) leave(); } // held out one way like a stick: you want to go
+  function finger(dt) { thumb.rub = max(0, thumb.rub - dt * 0.5); if (!thumb.on) return; thumb.held += dt; const l = hypot(thumb.x - thumb.x0, thumb.y - thumb.y0); thumb.push = l > 44 ? thumb.push + dt : 0; if (thumb.push > 0.5) leave(); } // held still far out like a stick: you want to go. A thumb that moves is stroking, however wide
   const more = () => thumb.on && thumb.held > 0.12;
 
   // ------------------------------------------------------------ the beginning

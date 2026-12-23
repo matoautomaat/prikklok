@@ -8,3 +8,4 @@
 - 09:20 found: heroes.test.mjs + joinfilm.js + TWINS are already done (8/8 green). In the old game pictures (g1, g2) Asami is INVISIBLE (only the umbrella): look for why. asami_face/hair/paint changed at 04:54 but the pack is still from 04:49: must be remade.
 - 09:19 face/hair/head reworked (eyes 20% larger, lower hairline, front locks over the forehead, fewer and wider waves, softer jaw); saved earlier forms in old/. g4.js = why invisible.
 - 09:28 pack, pictures, wear fits (wear.py) and cloth 6/7 (wear_cloth.py asami) remade with the new head and hair. Waiting for the queue: st.log (stagebig.sh, light stage in the browser), g4.log (diagnosis in the game).
+- 09:34 invisible = NOT a bug of hers: look.js shows new things only when their paint is made, in the slow test browser that takes long. look.js ready_() now does root.userData.first (people.js make(), you) first. g5.js waits for it (look.isWaiting). Next: look at g5 pictures.

@@ -1,0 +1,7 @@
+const near = (sp) => run(`const o = [...P.wild.list].map(q => q[1]).filter(o => o.B?.body && o.wild.species !== 'bambas').sort((a, b) => Math.hypot(a.b.x - g.p.x, a.b.z - g.p.z) - Math.hypot(b.b.x - g.p.x, b.b.z - g.p.z))[0]; const a = Math.atan2(g.p.x - o.b.x, g.p.z - o.b.z); await __put(o.b.x + Math.sin(a) * 1.6, o.b.y + .2, o.b.z + Math.cos(a) * 1.6, a + Math.PI); await go(1); return o.wild.species + ' ' + (g.offer?.key||'-')`);
+for (const [n, prep] of [['w', near], ['o', () => run(`await __put(1, 3, 12, 3.14); await go(6); return g.offer?.key || '-'`)]]) {
+  let ok = await prep(); for (let i = 0; i < 12 && !/pet|own/.test(ok); i++) { await go(1); ok = await run('return g.offer?.key || "-"'); if (i == 5) ok = await prep(); } log(n, ok, await text()); const r = await tap('.sky-do'); if (!r) continue;
+  for (let i = 0; i < 6; i++) { await go(i ? 1.1 : 1.0); await shot('t_' + n + i); const s = await run(`const T = P.touch; if (!T) return 'geen'; const o = T.test?.() || T.state || {}; return JSON.stringify([T.on, Object.keys(T).join(), g.state])`); if (!i) log(s, await text()); }
+  await T('touchStart', [{ x: 200, y: 470 }]); for (let k = 0; k < 24; k++) { await T('touchMove', [{ x: 200 + 45 * Math.sin(k * .8), y: 470 + 14 * Math.cos(k * .5) }]); await go(.12); if (k === 11 || k === 20) await shot('t_' + n + 'h' + k); } await T('touchEnd', []); await go(1); await shot('t_' + n + '9'); log(await text(), await info());
+  await stick(0, -45, 1.2); await go(3); log(await run('return P.touch?.on + " " + g.state'), await text());
+}

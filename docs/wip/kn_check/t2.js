@@ -1,0 +1,5 @@
+// own Bambas at night, thumb over it; then on a slope
+await run('await __day(.87)'); 
+let ok = ''; for (let i = 0; i < 25; i++) { ok = await run('return g.offer?.key || "-"'); if (/pet|mine|pack|own|stroke/.test(ok) && !/village/.test(ok)) break; if (i % 6 === 0) await run(`await __put(${[-8, 6, 1][(i / 6 | 0) % 3]}, 3, ${[14, 20, 14][(i / 6 | 0) % 3]}, 2)`); await go(1); } log(ok, await text()); await tap('.sky-do'); await go(3); await shot('u0'); log(await run('return P.touch.on + " " + JSON.stringify(P.touch.H).slice(0,300) + JSON.stringify(P.touch.thumb)'));
+await T('touchStart', [{ x: 195, y: 430 }]); for (let k = 0; k < 30; k++) { await T('touchMove', [{ x: 195 + 60 * Math.sin(k * .6), y: 430 + 20 * Math.cos(k * .5) }]); await go(.12); if (k === 8 || k === 14 || k === 22) { await shot('u' + k); log(await run('return JSON.stringify(P.touch.H).slice(0,400) + JSON.stringify(P.touch.thumb)')); } } await T('touchEnd', []); await go(1.5); await shot('u9');
+log(await info()); await stick(0, -45, 1.2); await go(2); log(await run('return P.touch.on + ""'));
