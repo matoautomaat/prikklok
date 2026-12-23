@@ -123,7 +123,7 @@ export function createStage(X) {
   }
   async function friend(q) {
     const n = ++asked, B_ = beasts(); if (pal?.key && q && pal.key === q.species + q.stage + q.hue) { pal.rest(); return; } if (!q || !B_) { pal?.free(); pal = null; return; } try { await B_.load(q.species); } catch { return; } if (n !== asked || gone) return; pal?.free();
-    const B = B_.make(q.species, q.stage || 0, { hue: q.hue || 'plain' }), big = max(B.h, B.r * 1.7), k = big > 1.35 ? 1.35 / big : 1; B.scale(k); mark.add(B.root); layers(); scene.add(B.root);
+    const B = B_.make(q.species, q.stage || 0, { hue: q.hue || 'plain' }), big = max(B.h, B.r * 1.7), k = big > 1.35 ? 1.35 / big : 1; B.scale(k); B.root.userData.first = true; mark.add(B.root); layers(); scene.add(B.root);
     pal = actor('friend', { key: q.species + q.stage + q.hue, B, h: B.h * k, r: B.r * k, put(x, y, z, yaw) { B.place(x, y, z, yaw); const e = foes.find(f => !f.out) || host; if (e) B.lookAt(...mid(e, 0.7)); else B.lookAt(null); }, act(a, sec, o) { B.do(a, o); }, hit() { B.do('hit'); }, rest() { this.out = false; B.stop(); B.mood('calm'); }, free() { mark.delete(B.root); B_.free(B); } }); arrange();
   }
   function flag() { // the old flag: cloth on a gilded pole that hops about on its foot
@@ -229,7 +229,7 @@ export function createStage(X) {
   // ---- every picture
   let puffT = 0; function update(dt) {
     if (!on) return; real += dt; const step = still > 0 ? dt * 0.06 : dt * (quick ? FAST : 1); still = max(0, still - dt); T += step; clock(); if (!on) return; let n = 0; const h = min(step, 1 / 30);
-    for (const a of all()) { a.kvx += (-a.kx * 95 - a.kvx * 13) * h; a.kvz += (-a.kz * 95 - a.kvz * 13) * h; a.kx += a.kvx * h; a.kz += a.kvz * h; const q = at(a); a.put(q.x, q.y, q.z, a.yaw + a.turn, step); if (n < 6) { const s = a.r * 2.9 * max(0.001, a.shown) * (1 - 0.3 * clamp(a.oy)); spots.setMatrixAt(n++, M4.makeScale(s, 1, s).setPosition(q.x - O.x, 0.02 + n * 0.001, q.z - O.z)); } }
+    for (const a of all()) { a.kvx += (-a.kx * 95 - a.kvx * 13) * h; a.kvz += (-a.kz * 95 - a.kvz * 13) * h; a.kx += a.kvx * h; a.kz += a.kvz * h; const q = at(a); a.put(q.x, q.y, q.z, a.yaw + a.turn, step); if (n < 6 && !(a.B && look.isWaiting?.(a.B.root))) { const s = a.r * 2.9 * max(0.001, a.shown) * (1 - 0.3 * clamp(a.oy)); spots.setMatrixAt(n++, M4.makeScale(s, 1, s).setPosition(q.x - O.x, 0.02 + n * 0.001, q.z - O.z)); } }
     spots.count = n; spots.instanceMatrix.needsUpdate = true; if (ring.visible) { const a = foes[chosen]; if (!a || a.out) ring.visible = false; else { const s = a.r * 3.1 * (1 + 0.04 * sin(real * 4)); ring.position.set(a.x, 0.035, a.z); ring.scale.set(s, 1, s); ring.rotation.y = real * 0.5; } }
     if (place?.hearth && (puffT -= dt) < 0) { puffT = 0.055; const q = place.hearth, u = R(0.55); P.dot(D.flame, O.x + q[0] + u, O.y + q[1] - 0.25, O.z + q[2] + R(0.12), -u * 0.5, 1.2 - abs(u) * 0.6, 0, 1.15); if (Math.random() < 0.25) P.dot(D.mote, O.x + q[0] + R(0.5), O.y + q[1] + 0.4, O.z + q[2] + 0.3, R(0.3), 0.9, 0.3, 1); }
     F?.update(step); layers(); lens(dt); P.update(still > 0 ? dt * 0.35 : step);
