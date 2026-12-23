@@ -345,6 +345,7 @@ input:focus-visible + .sky-switch { outline: 2px solid var(--gold); outline-offs
 @media (orientation: landscape) { .tr-bar { left: auto; right: calc(var(--r) + 6px); bottom: 50%; transform: translateY(50%); flex-direction: column; } }
 
 /* ---- the card castle (echo/cards/table.js): cards of warm paper under your thumb, the room itself stays in the picture */
+.sky.is-touch.is-cards:not(.is-upright) .sky-turn { display: none; } /* the card castle plays upright as well: whoever turns the phone in there keeps his cards and the room */
 .cc { --w: clamp(56px, calc((100vw - 38px) / 5), 84px); --room: calc(100vw - 24px); --glass: rgba(20, 42, 50, .62); --deep: 0 1px 3px rgba(14, 32, 38, .9), 0 0 10px rgba(14, 32, 38, .45); color: var(--ivory); font: 500 13px/1.25 var(--sans); overflow: hidden; }
 .cc button, .cc .cc-sheet.is-on { pointer-events: auto; } .cc [hidden] { display: none !important; } .cc img { display: block; pointer-events: none; }
 .cc-world { position: absolute; inset: 0; } .cc-fight.is-on .cc-me { pointer-events: auto; }
