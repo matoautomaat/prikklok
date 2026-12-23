@@ -197,7 +197,7 @@ export async function createRestoIn({ w, look, garden = null }) {
   }
   update(0, w?.camera, look.U?.night?.value || 0);
   return {
-    group, update, food, seats: SEATS, solids: SOLIDS, lights: LIGHTS, fades: info.fades.map(([x, z, hx, hz, yaw, y0, y1]) => ({ x, z, hx, hz, yaw, y0, y1 })), kinds: FOODS, get served() { return served; },
+    group, update, food, seats: SEATS, solids: SOLIDS, lights: LIGHTS, fades: [...info.fades.map(([x, z, hx, hz, yaw, y0, y1]) => ({ x, z, hx, hz, yaw, y0, y1 })), { x: -4.27, z: -1.51, hx: 0.13, hz: 0.89, yaw: 0, y0: 0.15, y1: 2.9, thin: true }], /* the last: the open glass door of the entrance */ kinds: FOODS, get served() { return served; },
     nudge(i, dx, dz) { const s = shift[i]; if (s && (s[0] !== dx || s[1] !== dz)) { s[0] = dx; s[1] = dz; shuffle = true; } },
     bow() { if (!bowT) bowT = 3.2; }, glow() { glowT = glowT > 0 ? Math.max(glowT, 58) : 60; },
     show(v) { on = !!v; group.visible = on; if (on) lit = -1; },
