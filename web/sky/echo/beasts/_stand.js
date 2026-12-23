@@ -10,6 +10,7 @@ const LOOKS = {
   zegella: ['#E58E78', '#F6E3BE', '#93CDB0', '#A84A50', ['#120A20', '#5A2C86']],
   lotil: ['#EFCB8E', '#F9E8BF', '#74B84A', '#5E4938', ['#2A1712', '#BC661E']],
   kwaki: ['#2E8F72', '#F6E7C4', '#C9683E', '#1E5C56', ['#3A2410', '#E9A92E']],
+  snippo: ['#CC3A2B', '#F7E8C6', '#EE6E2B', '#6B1F22', ['#3A1512', '#D9691F']],
 };
 export function standIn(id, rig, stage, size, r) {
   const [main, belly, second, dark, iris] = LOOKS[id] || LOOKS.bambas, s = size, P = [], N = [], UV = [], M = [], paints = [], J = [], W = [], I = [], bones = [], by = {}, k = stage ? 0.85 : 1; // grown: a smaller head

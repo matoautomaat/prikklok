@@ -112,6 +112,9 @@ export const SPECIES = [
   S('lotil', 'bloom', 'guardian', 'uncommon', 'quad', 'gardenwall',
     [st('Lotil', '荷叶龟', 124, 55, 58, 38, 0.55, 0.36), st('Vijveron', '荷塘龟', 184, 80, 86, 49, 0.95, 0.95)],
     { homes: { meadow: 1, falls: 1.6, grove: 1.2 }, times: { morning: 1.6, noon: 1.2 }, weather: { rain: 1.8 }, note: ['Bij regen blijft hij droog onder zijn eigen blad.', '下雨时，躲在自己的荷叶下就不会湿。'] }),
+  S('snippo', 'ember', 'attacker', 'uncommon', 'quad', 'wickdash',
+    [st('Snippo', '纸狮', 82, 52, 43, 60, 0.5, 0.34), st('Snipperleeuw', '焰狮', 120, 76, 62, 81, 1.05, 0.62)],
+    { homes: { ember: 1.6, meadow: 0.7, crags: 0.5 }, times: { dusk: 1.6, morning: 1.3 }, weather: { breeze: 1.4, rain: 0.3 }, note: ['Gevouwen uit rood papier. Bij de eerste trom begint hij te dansen.', '用红纸折成，鼓声一响就会跳舞。'] }),
 ];
 
 export const BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));

@@ -112,8 +112,11 @@ export const SPECIES = [
   S('lotil', 'bloom', 'guardian', 'uncommon', 'quad', 'gardenwall',
     [st('Lotil', '荷叶龟', 124, 55, 58, 38, 0.55, 0.36), st('Vijveron', '荷塘龟', 184, 80, 86, 49, 0.95, 0.95)],
     { homes: { meadow: 1, falls: 1.6, grove: 1.2 }, times: { morning: 1.6, noon: 1.2 }, weather: { rain: 1.8 }, note: ['Bij regen blijft hij droog onder zijn eigen blad.', '下雨时，躲在自己的荷叶下就不会湿。'] }),
+  S('snippo', 'ember', 'attacker', 'uncommon', 'quad', 'wickdash',
+    [st('Snippo', '纸狮', 82, 52, 43, 60, 0.5, 0.34), st('Snipperleeuw', '焰狮', 120, 76, 62, 81, 1.05, 0.62)],
+    { homes: { ember: 1.6, meadow: 0.7, crags: 0.5 }, times: { dusk: 1.6, morning: 1.3 }, weather: { breeze: 1.4, rain: 0.3 }, note: ['Gevouwen uit rood papier. Bij de eerste trom begint hij te dansen.', '用红纸折成，鼓声一响就会跳舞。'] }),
   S('oeli', 'dusk', 'support', 'rare', 'bird', 'lanternhop',
-    [st('Oeli', '扇鸮', 94, 52, 46, 64, 0.5, 0.3), st('Waaieroel', '月扇鸮', 139, 77, 65, 88, 1.15, 0.48)],
+    [st('Oeli', '扇鸮', 94, 53, 46, 66, 0.5, 0.3), st('Waaieroel', '月扇鸮', 140, 78, 65, 92, 1.15, 0.48)],
     { homes: { grove: 1.6, moon: 4, crags: 0.6 }, times: { night: 3.4, dusk: 2, morning: 0.2, noon: 0.1 }, grows: { level: 12, shards: 16 }, note: ['Klapt haar vleugels open, en het is nacht.', '翅膀一展开，夜色就来了。'] }),
 ];
 
