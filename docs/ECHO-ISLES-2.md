@@ -61,3 +61,35 @@ phones keep working. Live friends: positions a few times a second over a realtim
 ## Order of making
 RULES (field, moves, catching, trainers, party; tests) -> SCREEN (battle in the field, menu, turn row) + CATCH + TURTLE world + KINDS + FACES -> TEMPLES, STUDY,
 LIVE, TRIALS, VOICE -> server, tests on phone size -> live on the owner's account in more than one step.
+
+# More turtles (asked by the owner on 23 December, during the night)
+His words: "I want you to add another area ... this whole area is one lion turtle, and then explore to another lion turtle, and another lion turtle ... a haunted house. So you
+can go into the haunted house. It's kind of a scary house. You can go inside. And there's just like jump scares there. People follow you. There are ghosts there. Maybe some
+creepy sounds there. It's kind of dark. You go to the cellar. You can go to the attic." / "I want you also to add a castle, like with knights there, with the princess there, princess
+on top, like says save me, and it just drops her long hair. You can make also a big castle, and it's also filled with a lot of monsters that you have to beat." / "it's like a sky castle,
+like you have to go all the way up there, like you have to parkour all the way up" / "I also want the theme park somewhere, like with rides and stuff, somewhere on the map."
+
+So the world is a **herd of flying lion turtles**, each its own land, each its own pack that loads only when you fly there (first view stays <= 5 MB). You travel on the back of a
+grown companion or with a small flying boat from the edge of the shell: a short calm flight film (6-8 s, can be tapped away) hides the loading. All free of credits, Blender and Python.
+
+| Turtle | What | Heart of it |
+|---|---|---|
+| 1 Home | what there is now: meadow, zones, the restaurant | first steps, collecting |
+| 2 Night turtle | old Chinese-Belgian mansion in the mist, always dusk | hall, dining room, library, kitchen, **cellar**, **attic**; light only from your own lantern |
+| 3 Castle turtle | a **sky castle** high above the shell | parkour from rock to rock and up the towers, knights, monsters on every floor, the princess at the top |
+| 4 Fair turtle | theme park, evening lights, music | rides you really sit in |
+
+**Haunted house.** Ghosts that float through walls, figures that follow you and stand still when you look at them, portraits whose eyes move, doors that shut, steps above you, whispering
+without words, a clock. About ten frights, each once per visit and never twice in the same order; ghosts are creatures of their own family that can be fought and befriended. A goal: find five
+candles from cellar to attic and light the house again; then it becomes a friendly house. Before you go in: one choice, **scary** or **soft** (no sudden frights, less loud). Never fast flashing
+light, never louder than the set volume, nothing bloody. Being caught = you stand outside again, nothing lost.
+
+**Sky castle.** Way up in five stages with a resting place (you never fall further back than the last one): floating rocks, windmill sails, chains, the outside of the tower, roofs. Knights: friendly
+ones at the gate who give a task, bewitched suits of armour inside. Every floor has creatures and one trainer; the last is the dragon guard. The princess calls "Red mij!" / "救命!" from the highest window and
+lets down her long hair: you climb the last bit along it. Own face, own clothes, an old fairy tale and not a figure of any film. Twist: she becomes a friend who can come along to the camp.
+
+**Fair.** Big wheel (view over all turtles), roller coaster round the shell (lens on your seat, a calm and a fast one), carousel with creatures, swing ride, bumper boats, ghost train as a small foretaste of
+turtle 2, a street with stalls: throwing rings, shooting lanterns, food of the restaurant. Prizes are only looks and stones; no money, no chance games to pay for.
+
+**Order:** restaurant round two -> battles -> home turtle bigger + travelling -> castle (needs battles and parkour) -> haunted house (needs light and sound) -> fair. Each goes live on the owner's account as
+soon as it is tested, one by one.
