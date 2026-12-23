@@ -1,16 +1,18 @@
 // WOLKENTUIN, the mountain of the giants: what lives in it. Your lantern, the caves you walk into, the great door that waits for four lights, the rope
 // lifts, the giants in their rounds, and what you notice of them long before you see them. main.js calls this as echo/resto.js.
 //   const L = createPeak(X)   near, busy, view, update(dt, real), hands(r), pose(at, X), stop(), first(at), where(name), light(x, y, z), dispose()
-// Kept in save.told: pk.l.<id> (you were at this lair: its lift goes), pk.b.<id> (it bowed, when the store has nothing better), pk.open (the door).
+// Kept in save.told: pk.l.<id> (you were at this lair: its lift goes), pk.b.<id> (it bowed, when the store has nothing better), pk.open (the door),
+// pk.f.<id> (you have seen it for the first time: giants.js plays that once).
 // The signs (SIGNS): each is quiet, slow, once in a while, and goes away when you come nearer. Never a fast light, never a loud bang.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { ROOM, GIANTS } from '../places/peak.js';
+import { ROOM } from '../places/peak.js';
 import { createRock } from './peak_rock.js';
+import { createGiants } from './giants.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp, random } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
 const NARROW = { crack: 0.85, gap: 0.3, hall_a: 0.25, hall_b: 0.3, heart: 0, down_a: 0.7, descent: 0.7, stairs: 0.45, holle: 0, maze: 0.8, den: 0.7, krakel: 0, slide_a: 0.45, bowl: 0.4, slide_b: 0.45, lake: 0 }; // how close the lens is behind you
 const STOREY = { crack: ['A', 'A2'], gap: ['A'], hall_a: ['A', 'A2'], hall_b: ['A'], heart: ['A', 'B', 'door'], down_a: ['A'], descent: ['A', 'B'], stairs: ['A', 'B', 'door'], holle: ['B'], maze: ['B', 'maze'], den: ['B'], krakel: ['B'], slide_a: ['B', 'C'], bowl: ['C'], slide_b: ['C'], lake: ['C'] };
-const FOUR = ['nian', 'krakel', 'diepbek', 'donderwiek'], BEFORE = { nian: 'canyon', krakel: 'krakel', diepbek: 'eiland', donderwiek: 'nest', holle: 'hart' };
+const FOUR = ['nian', 'krakel', 'diepbek', 'donderwiek'], BEFORE = { nian: 'canyon', krakel: 'krakel', diepbek: 'oever', donderwiek: 'under', holle: 'hart' }; // where you stand again when it was too strong
 
 export function createPeak(X) {
   const { C, w, cam, p, t, save, ui, store } = X, Q = C.plan, me = X.me, look = X.look || w.look, camera = w.camera, V = new THREE.Vector3(), crowd = () => X.crowd?.() || X.beasts || null, told = k => !!save.told('pk.' + k), tell = k => save.tell('pk.' + k), root = ui.layer('pk-layer'), dist = (x, y, z) => hypot(me.x - x, me.y - y, me.z - z); C.late();
@@ -20,20 +22,28 @@ export function createPeak(X) {
 
   // ------------------------------------------------------------ who has bowed; the server knows it, and else this phone
   const state = () => store?.state?.giants || {}, bowed = id => (state()[id]?.n > 0) || told('b.' + id), lit = () => FOUR.filter(bowed).length;
-  const G = {}; // the giants themselves: one figure each, only near its lair
+  // the giants themselves (giants.js): a figure only near its lair, so its pack is fetched only then. seen: the first sight has been played
+  const seen = id => bowed(id) || told('f.' + id), GI = createGiants({ C, w, me, get sound() { return X.sound; }, crowd, bowed, met: seen, film: (sec, e, l) => shot(sec, e, l), shake: k => { shake = max(shake, k); }, from: g => (hypot(me.x - g.x, me.z - g.z) > 9 ? { x: me.x, y: me.y, z: me.z } : null) }), LAIR_OF = { krakel: 'krakel', diepbek: 'lake', holle: 'holle' }, HALL = { krakel: 'den', holle: 'stairs' };
+  const figure = {}, when = {}; let playing = null; // playing: the giant that has the picture now
   function giants(dt) {
     for (const g of C.guards) {
-      const d = dist(g.x, g.y, g.z), inn = !!room, own = { krakel: 'krakel', diepbek: 'lake', holle: 'holle' }[g.id], seen = own ? (room === own || g.id === 'krakel' && room === 'den' || g.id === 'holle' && room === 'stairs' && Q.opened) : !inn && d < 75, o = G[g.id] ||= { g, B: null, rise: 0, state: '' };
-      if (seen && !o.B && crowd() && !o.no) { try { crowd().load(g.id)?.catch?.(() => {}); o.B = crowd().make(g.id, 1, { hue: 'plain' }); w.scene.add(o.B.root); } catch { o.no = true; } }
-      if (!seen && o.B && d > 60) { crowd().free(o.B); o.B = null; o.state = ''; }
-      if (!o.B) continue; const B = o.B; B.root.visible = seen && !o.away; if (!seen) continue;
-      const low = g.id === 'diepbek' && !bowed(g.id) && !(d < 21); o.rise = calm(o.rise, low ? 0 : 1, dt, 0.8); B.place?.(g.x, g.y - (1 - o.rise) * 7, g.z, g.yaw); const s = bowed(g.id) ? 'bow' : 'idle'; if (s !== o.state) { o.state = s; if (s === 'bow') B.do?.('bow'); } if (d < 26 && s === 'idle') B.lookAt?.(me.x, me.y + 1.2, me.z);
+      const d = dist(g.x, g.y, g.z), own = LAIR_OF[g.id], on = own ? room === own || room === HALL[g.id] && (g.id !== 'holle' || Q.opened) : !room && d < 52, f = figure[g.id] ||= { off: 0 };
+      if (on) { f.off = 0; f.o = GI.show(g.id); } else if (f.o?.B && playing !== g.id && ((f.off += dt) > 6 || d > 90)) { GI.show(g.id, false); f.o = null; }
+      if (f.o?.B) f.o.B.root.visible = on || playing === g.id;
     }
+    GI.update(dt, T);
   }
+  const scene = (id, f, sec = 30) => { if (playing) return null; playing = id; const tap = () => GI.skip(), from = performance.now(), down = () => { if (performance.now() - from > 500) tap(); }; X.root?.addEventListener('pointerdown', down, true); // a tap and it is over
+    return Promise.resolve(X.show(async () => { const g = C.guards.find(q => q.id === id), p0 = atan2(g.x - me.x, g.z - me.z); p.yaw = p0; if (X.X) X.X.face = 'wow'; X.audio?.music?.('off'); await f(g); return true; }, sec)).finally(() => { X.root?.removeEventListener('pointerdown', down, true); film = null; playing = null; if (X.X) delete X.X.face; }); };
+  const sight = g => { const id = g.id; if (seen(id)) { when[id] = T; return scene(id, () => GI.again(id), 12); } return scene(id, async () => { if (await GI.first(id)) { tell('f.' + id); when[id] = T; } else when[id] = T; }); };
   async function meet(g) {
-    store?.do?.('lair', { id: g.id })?.catch?.(() => {}); const o = G[g.id]; if (o) o.away = true; let r = null; try { r = X.giant ? await X.giant(g.id, { x: ROOM_AT[g.id][0], y: g.y < -44.5 ? -44 : g.y, z: ROOM_AT[g.id][1], yaw: g.yaw }) : await X.duel(g); } finally { if (o) o.away = false; }
-    if (gone || !r) return; if (r.won) { tell('b.' + g.id); if (o) o.state = ''; tell('l.' + g.id); if (FOUR.includes(g.id)) lights(); } else { const c = Q.rests.find(q => q.key === BEFORE[g.id]); if (c) ride({ x: c.x, y: c.y, z: c.z, yaw: c.yaw }); }
+    const id = g.id, at = GI.at(id), B = at?.B?.body ? at.B : null; try { await store?.do?.('lair', { id }); } catch (e) { return ui.say(t(e?.code === 'network' ? 'say.offline' : 'say.later'), { icon: e?.code === 'network' ? 'offline' : 'paw' }); }
+    if (gone || playing) return; playing = id; if (at) at.state = 'away'; let r = null; try { r = X.giant ? await X.giant(id, { x: g.x, y: g.y, z: g.z, yaw: g.yaw, stands: true, B }) : null; } finally { playing = null; if (at) { at.state = 'idle'; GI.settle(id, !!r?.won); } }
+    if (gone || !r) return;
+    if (r.won) { tell('b.' + id); tell('l.' + id); tell('f.' + id); await scene(id, () => GI.bow(id), 12); if (gone) return; X.audio?.music?.('walk'); ui.say(t('pk.yours', { n: t.of(g.name) }), { icon: 'heart', ms: 4200 }); if (r.people) later(4.6, () => ui.say(t('pk.five'), { icon: 'crown', ms: 6000 })); else if (r.first && FOUR.includes(id)) later(4.6, lights); }
+    else if (r.how !== 'left') { const c = Q.rests.find(q => q.key === BEFORE[id]); if (c) await ride({ x: c.x, y: c.y, z: c.z, yaw: c.yaw }); if (!gone && r.hint) ui.say(t.of(r.hint), { icon: 'lantern', ms: 6500 }); }
   }
+  const later = (s, f) => nap(s).then(() => { if (!gone) f(); });
   const ROOM_AT = Object.fromEntries(C.guards.map(g => [g.id, g.id === 'diepbek' ? [Q.isle.x, Q.isle.z] : [(g.x + g.stand.x) / 2, (g.z + g.stand.z) / 2]]));
 
   // ------------------------------------------------------------ the great door
@@ -65,7 +75,7 @@ export function createPeak(X) {
     { key: 'lure', at: () => room === 'lake' && !bowed('diepbek') && dist(ROOM.lake.x, -44, ROOM.lake.z) < 40, every: 24, run: (dt, u, s) => { if (!s.go) { s.go = 1; play('deep', { vol: 0.9, at: [me.x + 12, -46, me.z + 8], reach: 20 }); s.x = min(me.x + 9, 30); s.z = me.z + (random() < 0.5 ? -11 : 11); } const k = sin(PI * clamp(u / 9)); const x = s.x + 7 * sin(u * 0.33), z = s.z + 4 * cos(u * 0.41); R?.halos.add(x, -44.3, z, 2.6 * k + 0.2, [0.34, 1.0, 0.86], 0.75 * k); R?.halos.add(x, -44.3, z, 0.7, [0.9, 1.0, 0.8], 0.7 * k); R?.ring(x, z, (u * 2.2) % 9, k * (1 - ((u * 2.2) % 9) / 9)); return u > 9; } },
     { key: 'drip', at: () => !!room, every: 5, run: (dt, u, s) => { if (!s.go) { s.go = 1; play('drip', { vol: 0.35 + random() * 0.5, pan: random() * 1.4 - 0.7, pitch: 0.7 + random() * 0.5 }); } return u > 0.5; } },
   ].map(s => ({ ...s, wait: 3 + random() * 6, t: -1 }));
-  function signs(dt) { for (const s of SIGNS) { if (s.t >= 0) { s.t += dt; if (s.run(dt, s.t, s)) { s.t = -1; s.go = s.b = 0; s.wait = s.every * (0.7 + random() * 0.7); } continue; } if (film || X.quietNow) continue; if (s.at()) { if ((s.wait -= dt) < 0) s.t = 0; } else s.wait = max(s.wait, 2.5); } }
+  function signs(dt) { for (const s of SIGNS) { if (s.t >= 0) { s.t += dt; if (s.run(dt, s.t, s)) { s.t = -1; s.go = s.b = 0; s.wait = s.every * (0.7 + random() * 0.7); } continue; } if (film || X.quietNow || quiet) continue; /* in a lair nothing else is heard */ if (s.at()) { if ((s.wait -= dt) < 0) s.t = 0; } else s.wait = max(s.wait, 2.5); } }
   function birdOf() { if (bird) return bird; bird = new THREE.Group(); const m = new THREE.ShaderMaterial({ side: THREE.DoubleSide, uniforms: { ...look.glsl.uniforms }, vertexShader: 'varying vec3 vW; void main() { vec4 q = modelMatrix * vec4(position, 1.0); vW = q.xyz; gl_Position = projectionMatrix * viewMatrix * q; }', fragmentShader: look.glsl.pars + ' varying vec3 vW; void main() { gl_FragColor = vec4(skFog(vec3(0.018, 0.022, 0.045), vW), 1.0);\n#include <colorspace_fragment>\n}' }); for (const s of [1, -1]) { const g = new THREE.BufferGeometry(), v = [0, 0, 4, 0, 0, -3.4, 5, 0.5, 3, 5, 0.4, -2.2, 9, 0.6, 1.2, 9.4, 0.3, -3, 12.4, 0.1, -2.6, 11, 0, -4.6, 0, 0, -7.5, 1.4, 0, -6.6, 0, 0.3, 6]; for (let i = 0; i < v.length; i += 3) v[i] *= s; g.setAttribute('position', new THREE.Float32BufferAttribute(v, 3)); g.setIndex([0, 1, 2, 2, 1, 3, 2, 3, 4, 4, 3, 5, 4, 5, 6, 6, 5, 7, 1, 8, 9, 10, 0, 2]); bird.add(new THREE.Mesh(g, m)); } bird.visible = false; w.scene.add(bird); return bird; }
   function crawler() { if (!R) return; if (!chain) { chain = new THREE.InstancedMesh(R.geo.tile, R.IN, SEG); chain.frustumCulled = false; w.scene.add(chain); } chain.visible = crawl.on && (room === 'maze' || room === 'den'); if (!chain.visible) return; const k = R.info.place.tile[3], M = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), P = new THREE.Vector3(), S = new THREE.Vector3(); for (let i = 0; i < SEG; i++) { const s = crawl.u * 7.4 - i * 1.15, x = me.x + crawl.d * (s - 16), z = crawl.z + 1.7 * sin(s * 0.42), y = -19 + 8.7 + 0.35 * sin(s * 0.9), sz = 1.25 * (1 - i / SEG * 0.62); q.setFromEuler(e.set(0.2 * sin(s * 3), atan2(cos(s * 0.42) * 0.7, 1) + PI / 2, 0.3 * sin(s * 2.2))); chain.setMatrixAt(i, M.compose(P.set(x, y, z), q, S.setScalar(k * sz))); } chain.instanceMatrix.needsUpdate = true; }
   let bolt = 9, roll = -1; const storm = dt => { if (roll > 0 && (roll -= dt) <= 0) play('thunder', { vol: 0.5 + random() * 0.4, pan: random() - 0.5, pitch: 0.85 + random() * 0.25 }); if (room || me.y < 12 || (bolt -= dt) > 0) return; bolt = 13 + random() * 20; R?.flash(1); roll = 1.4 + random() * 2.2; };
@@ -86,23 +96,26 @@ export function createPeak(X) {
   // ------------------------------------------------------------ the quiet button
   const offer = (id, x, y, z, r, icon, key, use, name) => { const d = hypot(p.x - x, p.z - z); if (d > r || abs(p.y - y) > 2.4 || near && near.d < d) return; near = { id, d, x, z, icon, label: t(key), name, use }; };
   function offers() {
-    near = null; if (busy || film || !p.ground) return; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
-    for (const g of C.guards) { if (bowed(g.id)) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, g.id === 'diepbek' ? 7 : 6.4, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
+    near = null; if (busy || film || playing || !p.ground) return; for (const q of LIFT) if (open(q.id)) offer('lift.' + q.id, q.x, q.y, q.z, 1.9, 'rope', 'pk.liftgo', () => choose(q.id));
+    for (const g of C.guards) { if (bowed(g.id)) { offer('g.' + g.id, g.x, g.y < -44.5 ? -44 : g.y, g.z, g.id === 'diepbek' ? 7 : 6.4, 'heart', 'do.pet', () => pat(g), t.of?.(g.name)); continue; } if (!seen(g.id) && when[g.id] === undefined) continue; /* first you see it */ offer('g.' + g.id, g.stand.x, g.stand.y, g.stand.z, 6.5, 'duel', 'do.duel', () => meet(g), t.of?.(g.name)); }
     if (!Q.opened && room === 'heart') { const n = lit(); offer('door', Q.door.x, Q.door.y, Q.door.z + 2.2, 8, 'lantern', n < 4 ? 'pk.door' : 'pk.go', () => (n < 4 ? lights() : opening())); }
   }
-  const pat = g => { const B = G[g.id]?.B; B?.do?.('happy'); play('breath', { vol: 0.8, at: [g.x, g.y + 2, g.z], reach: 14 }); w.fx.burst?.('hearts', mix(g.x, me.x, 0.4), me.y + 2.2, mix(g.z, me.z, 0.4)); };
+  const pat = g => { const B = GI.at(g.id)?.B; if (B) B.do('happy', { then: () => { if (!gone && B.body) B.do('bow'); } }); play('breath', { vol: 0.8, at: [g.x, g.y + 2, g.z], reach: 14 }); w.fx.burst?.('hearts', mix(g.x, me.x, 0.4), me.y + 2.2, mix(g.z, me.z, 0.4)); };
 
   // ------------------------------------------------------------ every picture
   let cp = p.cp, road = C.road, begun = false; const here = {};
   function lairs() { // over the threshold: the lift goes from now on, everything falls silent, and the server hears that you are here
-    for (const g of C.guards) { const r = ROOM_AT[g.id], y = g.y < -44.5 ? -44 : g.y, inn = hypot(me.x - r[0], me.z - r[1]) < (g.id === 'diepbek' ? 8.8 : g.r - 1.5) && abs(me.y - y) < 4; if (inn === !!here[g.id]) continue; here[g.id] = inn; if (!inn) { quiet = 0; continue; } store?.do?.('lair', { id: g.id })?.catch?.(() => {}); quiet = bowed(g.id) ? 0 : 1; if (!told('l.' + g.id)) { tell('l.' + g.id); ui.say(t('pk.lift'), { icon: 'rope', ms: 3600 }); lift(g.id); } else if (!bowed(g.id)) ui.say(t('pk.quiet'), { icon: 'night', ms: 2200 }); }
+    let hushed = 0; for (const g of C.guards) { const r = ROOM_AT[g.id], y = g.y < -44.5 ? -44 : g.y, inn = hypot(me.x - r[0], me.z - r[1]) < (g.id === 'diepbek' ? 8.8 : g.r - 1.5) && abs(me.y - y) < 4; if (inn && !bowed(g.id)) hushed = 1;
+      if (inn && !playing && !busy && p.ground && !bowed(g.id) && hypot(me.x - g.x, me.z - g.z) < hypot(g.stand.x - g.x, g.stand.z - g.z) + 1.2 && GI.at(g.id)?.B?.body && (!seen(g.id) || here[g.id] === 1)) { here[g.id] = 2; if (!(when[g.id] > T - 90)) sight(g); }
+      if (inn === !!here[g.id]) continue; here[g.id] = inn ? 1 : 0; if (!inn) continue; store?.do?.('lair', { id: g.id })?.catch?.(() => {}); if (!told('l.' + g.id)) { tell('l.' + g.id); ui.say(t('pk.lift'), { icon: 'rope', ms: 3600 }); lift(g.id); } else if (!bowed(g.id)) ui.say(t('pk.quiet'), { icon: 'night', ms: 2200 }); }
+    if (hushed !== quiet) { quiet = hushed; if (!playing) X.audio?.music?.(quiet ? 'off' : 'walk'); }
   }
   const lifts = {}; function lift(id) { if (!R || lifts[id]) return; const q = Q.lifts[id], o = R.put('lift', !!C.inside(q.x, q.y + 0.4, q.z)); o.position.set(q.x, q.y, q.z); o.rotation.y = q.yaw; lifts[id] = o; o.room = C.inside(q.x, q.y + 0.4, q.z) || ''; }
   function update(dt, now) {
     if (gone) return; real = now; T += dt; C.tend(p); if (!begun && p.ground) { begun = true; C.settle(p); cp = p.cp; road = C.road; } for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
     inOut(dt); look2(dt); if (R) { R.update(dt, { me, eye: camera.position, lan, room, open: Q.opened ? 1 : 0, lit: lit(), t: X.W?.t ?? T }); eyes(EYES); signs(dt); R.end(); crawler(); for (const k in lifts) lifts[k].visible = (!!lifts[k].room) === !!room; } giants(dt); storm(dt); lairs(); offers();
-    shake = max(0, shake - dt * 0.35); still = hypot(p.vx, p.vz) < 0.3 ? still + dt : 0; const hush = quiet ? 0.12 : 1; X.sound?.quiet?.(true); loop('air', room ? 'cave_air' : 'storm_air', { vol: (room ? 0.9 : 0.35 + clamp(me.y / 90) * 0.65) * hush }); loop('water', room === 'slide_a' || room === 'slide_b' || room === 'bowl' ? 'wind' : null, { vol: 0.5, cut: 1400 });
-    if (p.cp !== cp || C.road !== road) { const same = C.road === road; road = C.road; cp = p.cp; const c = C.checkpoints[cp]; if (same && cp > 0 && c && !told('r.' + c.key)) { tell('r.' + c.key); X.audio?.play?.('checkpoint'); w.fx.burst?.('petals', c.x, c.y + 1.2, c.z); ui.say(t(c.key === 'gate' ? 'pk.up' : 'pk.rest'), { icon: 'lantern', ms: 2200 }); } }
+    shake = max(0, shake - dt * 0.35); still = hypot(p.vx, p.vz) < 0.3 ? still + dt : 0; const hush = GI.hush ? 0.03 : quiet ? 0.12 : 1; X.sound?.quiet?.(true); loop('air', room ? 'cave_air' : 'storm_air', { vol: (room ? 0.9 : 0.35 + clamp(me.y / 90) * 0.65) * hush }); loop('water', room === 'slide_a' || room === 'slide_b' || room === 'bowl' ? 'wind' : null, { vol: 0.5, cut: 1400 });
+    if (p.cp !== cp || C.road !== road) { const same = C.road === road; road = C.road; cp = p.cp; const c = C.checkpoints[cp]; if (same && cp > 0 && c && !told('r.' + c.key)) { tell('r.' + c.key); X.audio?.play?.('lantern'); w.fx.burst?.('petals', c.x, c.y + 1.2, c.z); ui.say(t(c.key === 'gate' ? 'pk.up' : 'pk.rest'), { icon: 'lantern', ms: 2200 }); } }
     if ((lampT -= dt) < 0) { lampT = 0.3; w.lampsOf([lan, ...(room ? [] : [{ x: Q.camp.x, y: Q.camp.y + 1, z: Q.camp.z, power: 1.2, lit: true }])]); if (lit() !== shown) shown = lit(); }
   }
   let lampT = 0; const L3 = new THREE.Vector3(), stopLens = ui.each?.(dt => { // after the camera: a film, and the ground that shakes softly
@@ -110,13 +123,17 @@ export function createPeak(X) {
     if (shake > 0.01) { const k = shake * shake * 0.07; camera.position.x += k * sin(T * 31); camera.position.y += k * sin(T * 37 + 1); camera.rotateZ(k * 0.06 * sin(T * 23)); }
   });
 
+  // the name at the top (nametag.js) and the line that says what would be nice to do now
+  const tags = C.guards.map(g => ({ id: g.id, giant: true, get on() { const o = figure[g.id]?.o; return !!o?.B?.body && o.B.root.visible && o.state !== 'wait' && !playing; }, get have() { return bowed(g.id); }, b: { x: g.x, y: max(g.y, -44), z: g.z, get h() { return GI.at(g.id)?.B?.h || 6; } }, wild: { id: 'giant.' + g.id, species: g.id, level: g.team[0][1], stage: 1 } }));
+  const wish = () => { if (quiet || playing) return null; const n = C.guards.filter(g => bowed(g.id)).length; return n >= 5 ? null : n === 4 ? { key: 'pk.w4', text: ['pk.w4'], icon: 'lantern', soft: true } : { key: 'pk.w' + n, text: ['pk.w', { n, m: 5 }], icon: 'lantern', soft: true }; };
+
   // for the tests: ?at=name
   const HERE = { gate: null, door: [0, -12, -44, PI], maze: [-36, -19, -47, -PI / 2], quarry: [C.guards[0].stand.x, 46, C.guards[0].stand.z, C.guards[0].stand.yaw], face: null, isle: [18.4, -44, 8.6, PI / 2], slide: [-41, -19.2, -26.6, 0], stairs: [0, -12, -53, PI], foot: [30, 0, 34, -2.4], bridge: null, holle: [0, -24, -84, PI], ...Object.fromEntries(Q.rests.map(r => [r.key, [r.x, r.y, r.z, r.yaw]])) };
   const where = n => { const q = HERE[n] || HERE.camp; return { x: q[0], y: q[1], z: q[2], yaw: q[3] }; };
   const ready = createRock({ w, look, C }).then(o => { if (gone) return o.dispose(); R = o; if (Q.opened) R.door = 1; for (const q of LIFT) if (open(q.id)) lift(q.id); if (room) { hide(false); hide(true); } }).catch(e => console.warn('sky: the mountain without its picture', e));
   return {
-    get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, G, SIGNS, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], stop() { if (sheet) { sheet.remove(); sheet = null; busy = ''; } },
+    get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, GI, SIGNS, get list() { return tags; }, get wish() { return wish(); }, get playing() { return playing; }, meet, sight, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], stop() { if (sheet) { sheet.remove(); sheet = null; busy = ''; } },
     sign(k) { const s = SIGNS.find(q => q.key === k); if (s) { s.t = 0; s.go = s.b = 0; } }, flash: () => R?.flash(1), get shake() { return shake; },
-    dispose() { gone = true; stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } for (const k in G) if (G[k].B) crowd()?.free?.(G[k].B); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); void GIANTS; },
+    dispose() { gone = true; stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
   };
 }

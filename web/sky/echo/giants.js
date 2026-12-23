@@ -3,7 +3,8 @@
 //   const G = createGiants(X)      X: { C.guards, w.scene, look?, me, sound?, crowd() | beasts, bowed?(id), met?(id), film?(sec, eye, look), shake?(k) }
 //   G.show(id, on)                 its figure stands at its lair, or goes away (a giant you never met waits in its own way: under water, bent over like a statue ..)
 //   await G.first(id)              the whole scene, 10 to 14 s; true when it was played. G.hush (0..1): how silent the land has to be meanwhile
-//   await G.bow(id)                it lies down for you, and stays so
+//   await G.again(id)              you come back: a look, a growl and it is ready for you, 2.4 s      G.skip()  a tap: whatever is being played ends at once
+//   await G.bow(id)                it lies down for you, and stays so. Lies it already (after a fight), then only the dust settles
 //   G.at(id) -> { B, x, y, z, yaw, state }     G.update(dt, t)     G.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 const { PI, sin, cos, min, max, random, hypot } = Math, mix = (a, b, k) => a + (b - a) * k, soft = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); }, fall = k => min(1, max(0, k)) ** 2;
@@ -28,14 +29,14 @@ function motes(scene) {
 }
 
 export function createGiants(X) {
-  const { C, w } = X, scene = w.scene, me = X.me, crowd = () => X.crowd?.() || X.beasts || null, by = Object.fromEntries(C.guards.map(g => [g.id, g])), O = {}, M = motes(scene), naps = [], runs = new Set(); let gone = false, T = 0;
-  const play = (n, vol = 0.8, at = null, more = {}) => { if (X.sound?.has?.(n)) X.sound.play(n, { vol, ...(at ? { at, reach: 34 } : {}), ...more }); };
-  const nap = s => new Promise(r => { if (gone) r(); else naps.push([s, r]); }), over = (sec, f) => new Promise(r => { if (gone) return r(); runs.add({ t: 0, sec, f, r }); }); // f(0..1) at every picture, so long
-  const shake = k => X.shake?.(k), can = (B, a) => !!B?.body?.form.acts[a], act = (B, a, more) => { if (can(B, a)) B.do(a, more); return can(B, a); }, bowed = id => !!X.bowed?.(id), met = id => bowed(id) || !!X.met?.(id);
+  const { C, w } = X, scene = w.scene, me = X.me, crowd = () => X.crowd?.() || X.beasts || null, by = Object.fromEntries(C.guards.map(g => [g.id, g])), O = {}, M = motes(scene), naps = [], runs = new Set(); let gone = false, fast = false, T = 0;
+  const play = (n, vol = 0.8, at = null, more = {}) => { if (!fast && X.sound?.has?.(n)) X.sound.play(n, { vol, ...(at ? { at, reach: 34 } : {}), ...more }); };
+  const nap = s => new Promise(r => { if (gone || fast) r(); else naps.push([s, r]); }), over = (sec, f) => new Promise(r => { if (gone) return r(); if (fast) { f(1); return r(); } runs.add({ t: 0, sec, f, r }); }); // f(0..1) at every picture, so long
+  const shake = k => { if (!fast) X.shake?.(k); }, can = (B, a) => !!B?.body?.form.acts[a], act = (B, a, more) => { if (can(B, a)) B.do(a, more); return can(B, a); }, bowed = id => !!X.bowed?.(id), met = id => bowed(id) || !!X.met?.(id);
   // the place of a scene: where it stands, which way you are, how tall it is
-  function site(id) { const g = by[id], s = g.stand || { x: g.x + sin(g.yaw) * 13, y: g.y, z: g.z + cos(g.yaw) * 13 }, l = hypot(s.x - g.x, s.z - g.z) || 1, dx = (s.x - g.x) / l, dz = (s.z - g.z) / l; return { g, s, l, dx, dz, h: O[id]?.B?.h || 8, out: (a, up = 0, side = 0) => [g.x + dx * a - dz * side, g.y + up, g.z + dz * a + dx * side] }; }
+  function site(id) { const g = by[id], s = X.from?.(g) || g.stand || { x: g.x + sin(g.yaw) * 13, y: g.y, z: g.z + cos(g.yaw) * 13 }, l = hypot(s.x - g.x, s.z - g.z) || 1, dx = (s.x - g.x) / l, dz = (s.z - g.z) / l; return { g, s, l, dx, dz, h: O[id]?.B?.h || 8, out: (a, up = 0, side = 0) => [g.x + dx * a - dz * side, g.y + up, g.z + dz * a + dx * side] }; }
   // low behind your shoulder and looking up: that is what makes it big. `up`: how far up it looks, in heights of the giant
-  const film = (q, sec, up = 0.55, back = 3.6, more = 0) => X.film?.(sec, [q.s.x + q.dx * back - q.dz * 0.75, q.s.y + 1.15 + more, q.s.z + q.dz * back + q.dx * 0.75], q.out(0, q.h * up));
+  const film = (q, sec, up = 0.55, back = 3.6, more = 0) => !fast && X.film?.(sec, [q.s.x + q.dx * back - q.dz * 0.75, q.s.y + 1.15 + more, q.s.z + q.dz * back + q.dx * 0.75], q.out(0, q.h * up));
   const dust = (q, n, r, c = [0.040, 0.042, 0.055], a = 0.34) => { for (let i = 0; i < n; i++) { const w_ = i / n * PI * 2 + random() * 0.4, v = 5 + random() * 4; M.add(q.g.x + sin(w_) * r, q.g.y + 0.5 + random() * 0.6, q.g.z + cos(w_) * r, { vx: sin(w_) * v, vz: cos(w_) * v, vy: 0.7 + random(), size: 1 + random(), grow: 1.1, life: 1.8 + random(), a, c, fast: 9, drag: 1.6 }); } };
   const place = (o, x, y, z, yaw = o.g.yaw, tip = 0) => { o.x = x; o.y = y; o.z = z; o.yaw = yaw; if (o.B) { o.B.place(x, y, z, yaw); o.B.root.rotation.z = tip; } }, home = o => place(o, o.g.x, o.g.y, o.g.z);
 
@@ -61,7 +62,7 @@ export function createGiants(X) {
     // above you: small feet, one tile, and then you look up
     async krakel(o, q) {
       const B = o.B, top = (HEIGHT[q.g.id] || 15) - 0.6; B.fade(0); await nap(1.3); play('legs', 0.5, [q.s.x, q.s.y + 12, q.s.z]); await nap(1.7); play('legs', 0.8, q.out(3, 12)); await nap(1.1); const p = q.out(q.l - 2.4, top, 1.5); M.add(...p, { g: 9.8, vy: 0, size: 0.34, life: 1.7, a: 1, c: [0.09, 0.14, 0.12], fast: 40 }); await nap(1.65); play('tilefall', 0.9, [p[0], q.g.y, p[2]]);
-      film(q, 1.1, 1.2, 2.4, -0.4); X.film?.(4.6, [q.s.x + q.dx * 2.4, q.s.y + 0.9, q.s.z + q.dz * 2.4], q.out(1, top - q.h * 0.3)); B.glow(0.5); B.walk(1.6); await over(2.6, k => { B.fade(soft(k * 2)); place(o, ...q.out(mix(-4.5, 0.6, soft(k)), top), q.g.yaw, PI); }); B.walk(0); play('growl', 0.6, q.out(0, top)); await nap(1.1); // it hangs there and looks at you
+      film(q, 1.1, 1.2, 2.4, -0.4); if (!fast) X.film?.(4.6, [q.s.x + q.dx * 2.4, q.s.y + 0.9, q.s.z + q.dz * 2.4], q.out(1, top - q.h * 0.3)); B.glow(0.5); B.walk(1.6); await over(2.6, k => { B.fade(soft(k * 2)); place(o, ...q.out(mix(-4.5, 0.6, soft(k)), top), q.g.yaw, PI); }); B.walk(0); play('growl', 0.6, q.out(0, top)); await nap(1.1); // it hangs there and looks at you
       film(q, 3.4, 0.5); await over(0.85, k => place(o, ...q.out(0.6 * (1 - k), top * (1 - fall(k))), q.g.yaw, PI * (1 - soft(k * 1.15)))); home(o); play('quake', 1, q.out(0)); shake(1); dust(q, 18, 3); act(B, 'hit'); await nap(0.8); await roar(o, q);
     },
     // a small light on the water, so pretty that you go and look
@@ -71,7 +72,7 @@ export function createGiants(X) {
     },
     // the wind stops. Something as wide as the sky goes over you; nothing; and then it falls out of the clouds
     async donderwiek(o, q) {
-      const B = o.B, P = q.l + 26; B.fade(0); await nap(1.5); play('wings', 0.6); X.film?.(4.4, [q.s.x + q.dx * 2.6, q.s.y + 0.8, q.s.z + q.dz * 2.6], q.out(-6, 15)); act(B, 'fly'); await over(3.3, k => { B.fade(soft(k * 7) * soft((1 - k) * 5)); place(o, ...q.out(mix(P, -44, k), 15 + 13 * k * k, 2), q.g.yaw + PI); if (random() < 0.10) M.add(...q.out(q.l - 2 + random() * 6, 9, (random() - 0.5) * 8), { vy: -1.4, g: 0.15, sway: 1.6, size: 0.14, life: 6, a: 1, c: [0.015, 0.02, 0.035], fast: 9 }); }); // black feathers come down
+      const B = o.B, P = q.l + 26; B.fade(0); await nap(1.5); play('wings', 0.6); if (!fast) X.film?.(4.4, [q.s.x + q.dx * 2.6, q.s.y + 0.8, q.s.z + q.dz * 2.6], q.out(-6, 15)); act(B, 'fly'); await over(3.3, k => { B.fade(soft(k * 7) * soft((1 - k) * 5)); place(o, ...q.out(mix(P, -44, k), 15 + 13 * k * k, 2), q.g.yaw + PI); if (random() < 0.10) M.add(...q.out(q.l - 2 + random() * 6, 9, (random() - 0.5) * 8), { vy: -1.4, g: 0.15, sway: 1.6, size: 0.14, life: 6, a: 1, c: [0.015, 0.02, 0.035], fast: 9 }); }); // black feathers come down
       B.fade(0); await nap(1.5); film(q, 5.6, 0.5); act(B, 'dive'); play('wings', 0.9, q.out(0, 20)); await over(0.95, k => { B.fade(soft(k * 5)); place(o, ...q.out(-9 * (1 - k), 46 * (1 - fall(k)))); }); home(o); B.fade(1); act(B, 'land'); play('quake', 1, q.out(0)); shake(1); dust(q, 22, 3.5, [0.060, 0.064, 0.085], 0.34); await nap(2.6); // wrapped in its wings it looks at you
       play('thunder', 0.7); await roar(o, q, [0.055, 0.058, 0.078]);
     },
@@ -86,10 +87,14 @@ export function createGiants(X) {
     const o = show(id); if (!o?.B || !FIRST[id]) return false; if (o.busy) return o.busy; const q = site(id); o.busy = (async () => {
       o.state = 'first'; await Promise.race([Promise.resolve(crowd()?.load?.(id)).catch(() => {}), nap(5)]); if (gone) return false; for (let i = 0; i < 60 && !o.B.body && !gone; i++) await nap(0.05); q.h = o.B.h; o.B.lookAt(me.x, me.y + 1.3, me.z);
       try { await FIRST[id](o, q); } finally { o.seen = true; if (!gone && o.B) settle(o); } return !gone;
-    })(); try { return await o.busy; } finally { o.busy = null; }
+    })(); try { return await o.busy; } finally { o.busy = null; fast = false; }
+  }
+  function skip() { if (![...Object.values(O)].some(o => o.busy)) return false; fast = true; for (const [, r] of naps.splice(0)) r(); for (const r of [...runs]) { runs.delete(r); r.f(1); r.r(); } return true; }
+  async function again(id) { // it knows you: it lifts its head, and growls
+    const o = show(id); if (!o?.B?.body || o.busy || bowed(id)) return false; const q = site(id); q.h = o.B.h; o.busy = (async () => { o.B.lookAt(me.x, me.y + 1.3, me.z); film(q, 2.6, 0.55, 3.2); await nap(0.5); if (!act(o.B, 'roar')) act(o.B, 'call'); o.B.glow(0.5); await nap(0.6); play('growl', 0.8, q.out(1, q.h * 0.7)); shake(0.6); await nap(1.5); o.B.glow(0); return true; })(); try { return await o.busy; } finally { o.busy = null; fast = false; }
   }
   async function bow(id) { // it comes down slowly; its light grows soft, and dust settles
-    const o = show(id); if (!o?.B) return; await o.busy; const q = site(id), B = o.B; home(o); B.fade(1).lookAt(null); o.state = 'bow'; play('breath', 0.8, q.out(1, 2)); if (!act(B, 'bow')) act(B, 'sleep'); over(3, k => B.glow(-0.12 * soft(k))); await nap(1.9); dust(q, 9, 2.4, undefined, 0.22); shake(0.25); await nap(1.2);
+    const o = show(id); if (!o?.B) return; await o.busy; const q = site(id), B = o.B, lies = B.what === 'bow'; q.h = B.h; film(q, 3.6, 0.3, 2.4); home(o); B.fade(1).lookAt(null); o.state = 'bow'; o.busy = Promise.resolve(); play('breath', 0.8, q.out(1, 2)); if (!lies && !act(B, 'bow')) act(B, 'sleep'); over(3, k => B.glow(-0.12 * soft(k))); await nap(lies ? 0.6 : 1.9); dust(q, 9, 2.4, undefined, 0.22); shake(0.25); await nap(1.2); o.busy = null; fast = false;
   }
 
   function update(dt, t) {
@@ -97,6 +102,6 @@ export function createGiants(X) {
     for (const id in O) { const o = O[id]; if (!o.B || o.state !== 'idle') continue; const d = hypot(me.x - o.x, me.y - o.y, me.z - o.z); if (d < 30) o.B.lookAt(me.x, me.y + 1.2, me.z); else o.B.lookAt(null); if (d < 24 && (o.breath -= dt) < 0) { o.breath = 7 + random() * 5; play('breath', 0.5, [o.x, o.y + 2, o.z]); } }
     M.update(dt);
   }
-  return { ready: Promise.resolve(), show, first, bow, update, at: id => O[id] || null, get hush() { for (const id in O) if (O[id].busy) return 1; return 0; }, get busy() { return this.hush > 0; },
+  return { ready: Promise.resolve(), show, first, again, skip, bow, settle: (id, lies) => { const o = O[id]; if (o?.B && !o.busy && !lies) settle(o); }, update, at: id => O[id] || null, get hush() { for (const id in O) if (O[id].busy) return 1; return 0; }, get busy() { return this.hush > 0; },
     dispose() { gone = true; for (const [, r] of naps.splice(0)) r(); for (const r of runs) r.r(); runs.clear(); for (const id in O) if (O[id].B) crowd()?.free?.(O[id].B); M.dispose(); } };
 }
