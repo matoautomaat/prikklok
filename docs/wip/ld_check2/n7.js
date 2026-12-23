@@ -1,2 +1,3 @@
-await bot(); log(await ev(async () => { const l = [], g = __sky, r0 = VT.R.now(), G1 = g.C.guards[1]; l.push(await BOT.go({ x: G1.x + 1.2, y: G1.y, z: G1.z }, { real: 20000, near: 1.4 })); await VT.run(1); while (!g.resto.told('g2') && VT.R.now() - r0 < 24000) { l.push(await H.press(/Uitdagen/)); l.push(await K.fight(true, 16000)); l.push(await H.film(20)); await VT.run(1); } l.push(H.told(), BOT.info()); return l; })); await shot('throne');
-log(await ev(async () => { const l = [], g = __sky, D = g.C.guards[2]; l.push(await BOT.go({ x: 1, y: D.y, z: -27.5 }, { real: 15000, near: 1.2 })); await VT.run(1); l.push(BOT.info()); return l; })); await shot('terrace');
+await bot(); log(await ev(async () => { const l = [], g = __sky, D = g.C.guards[2]; l.push(await BOT.go({ x: 1, y: D.y, z: -27.5 }, { real: 25000, near: 1.2 })); await VT.run(1); l.push(BOT.info()); return l; })); await shot('terrace');
+log(await ev(async () => { const l = [], g = __sky; l.push(await H.press(/Uitdagen/)); await VT.run(6); return l; })); await shot('dragon_duel');
+log(await ev(async () => { const l = [], g = __sky; l.push((await K.fight(true, 22000)).slice(0, 3)); return l; }));
