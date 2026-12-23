@@ -1,6 +1,6 @@
 # Combat playtests
 
-On 23 December 2026 the full Sky and Echo regression run passed all 721 tests with zero skips, including the disposable PostgreSQL service tests. The database run exercised competing claims, ownership and replay after reconnect.
+On 23 December 2026 the original solo build passed 721 Sky and Echo tests. The animation pass then passed 782 tests with zero skips, including the disposable PostgreSQL service tests. The database run exercised competing claims, ownership and replay after reconnect.
 
 ## Meadow encounter
 
@@ -60,10 +60,19 @@ With both creature uploads held back, the browser held the fight at tick 0 and s
 
 In the 844 × 390 Raijin replay the perfect dodge on tick 137 granted a short speed boost. Shorter gaps of 10 and 13 ticks between the three taps produced contacts at 177, 192 and 210. A dodge at 225 led into a lightning press at 227, a cast at 236 and a hit at 242. The plain 30/60/120 Hz simulation benchmark still matches the earlier event times. Tests also cover a light feint that dodges on the input tick, cancelling a drag and moving the camera with a second thumb while aiming.
 
+### Watching a strike at full speed
+
+[Watch Raijin, 3.7 seconds at 60 fps](raijin.mp4). The first beam misses the player by a dodge. The hero closes in, lands three cuts and dodges into lightning. Raijin catches the hero with its tail as the cast ends.
+
+The 960 × 540 low-preset recording saves the game canvas every tick from 59 through 280, with a 1.38× lens zoom for review. The HUD is outside the canvas. A stepped clock drives the normal 60 Hz simulation. The recording skips prewarming and the watchdog. Sound uses the game's own Web Audio cues, replayed separately against the event log. This measures timing in the game and shows all 222 poses. It cannot measure hardware frame rates.
+
+The pose tests load all five player rigs. They check planted ankle height within 24 mm of the stance, transitions between cuts and the contact pose when the display clock trails the simulation. The weapon trail tapers by age across 30, 60, 120 and 240 Hz draws. Lightning shares vertices through the bends and keeps both ends fixed while the branches move. The attack guide uses the selected target and the angle of the upcoming swing.
+
 ## Timing
 
 - **System** — Cloud Linux, Xeon Platinum 8573C, four CPU equivalents, Chromium software WebGL. No physical phone measurements.
 - **Live browser** — At 900 × 540 low, the original world had a median interval of about 2.9 seconds in 20 samples. The combat smoke test used the unmodified page, real animation callbacks, J, held lightning and pause/resume. Twelve intervals in milliseconds were `2883 3933 4250 2033 317 1983 1467 17 1317 1383 1383 1800`. Both enemies took damage. Reported JS heap was 166.7 MB versus 166.1 MB in the baseline. The runs had different concurrent workloads and cannot establish a speedup.
+- **Live rerun after animation changes** — At 900 × 540 low, both Porsela took damage and pause and resume passed on the unmodified page. The sample reported 166.2 MB of JS heap. Twelve frame intervals in milliseconds were `3867 167 3017 3250 3133 3383 4950 5400 4433 3067 3950 3450`. The software renderer shared four CPUs with test and encoding jobs. This run checks controls and game logic only.
 - **Touch emulation** — JS heap at the end of the sampled temple run was 193.2 MB low and 223.2 MB medium. These are point samples. Screenshot timings include software rendering, multiple simulation steps and readback. They cannot establish sustained frame rates.
 - **Simulation only** — [Raw measurements](simulation.json) cover 30 runs on real Isles terrain with the race and combat steps, 24,540 measured ticks on Node 24.22.3. All 30/60/120 Hz schedules produced the same event timeline. The respective p95 step times were 0.055, 0.036 and 0.036 ms. Scheduling outliers reached 16.5 ms. The benchmark uses its own deterministic inputs, including lightning before levitation.
 - **Remaining checks** — Profile a physical mid-range phone and a hardware-accelerated desktop at 30 and 60 fps. Check crowded scenes, repeated travel, thermal behaviour, controller hardware, speaker mix, and costume clearance. Keep the online routes disabled until the [authority and transport work](saves.md#before-any-network-rollout) is verified.
@@ -81,6 +90,12 @@ For the live smoke test, serve the repository's `web` directory on port 3000. Us
 
 ```sh
 node tests/sky/realtime-browser.mjs
+```
+
+The stepped temple regression uses a fresh save and checks the perfect dodge, all three contacts and the dodge into lightning. A fresh fight can roll different critical damage. The normal-zoom rerun hit for 33 on the finisher versus 22 in the recording, both on tick 210. Set `TIER=medium` for the other graphics preset. Add `SHOTS=/tmp/raijin` to save key frames with an event log. Add `REEL=1 ZOOM=1.38` as well to save all 222 frames for close inspection. The hooks apply to the Playwright page only.
+
+```sh
+node tests/sky/realtime-temple.mjs
 ```
 
 Run the timing-sensitive creature budget test without simultaneous graphics capture. It exceeded its budget while two software renderers and tests competed for the same CPUs. Its original 1.5 ms threshold is unchanged.

@@ -1,6 +1,6 @@
 # Echo Isles · Awakening
 
-[Watch the 15.8-second encounter](encounter.mp4) · [Playtest evidence](playtests.md) · [Save, SQL and rollout notes](saves.md)
+[Watch the Raijin combo at 60 fps](raijin.mp4) · [Watch the meadow capture](encounter.mp4) · [Playtest evidence](playtests.md) · [Save, SQL and rollout notes](saves.md)
 
 ![A wet lightning chain from the player through two Mosso in the meadow](chain.jpg)
 
@@ -19,7 +19,7 @@ The two demonstrations use separate local identities and keep progress when relo
 
 ## First encounter
 
-Watch for the arrows in a charge lane. Move sideways and dodge as the charge commits. Close the gap and tap attack three times. The final slash has a longer follow-through. A well-timed dodge can interrupt recovery. The standard buffer lasts 100 ms and dodge protection lasts 160 ms. A second attack can queue through one light swing. Skills can replace recovery after contact, and a light wind-up can be abandoned on the dodge step. Follow-ups have a 160 ms buffer and the heavy finisher commits through 45 ms after contact. These values are editable in `TIMING` in `web/sky/combat/rt_hero.js`. Porsela splashes nearby enemies. Hold the first skill for lightning to jump between wet targets. Switch to a flaming blade, blow a cone of fire or fly above the field. The turquoise landing ring marks the safe ground below.
+Watch for the arrows in a charge lane. Move sideways and dodge as the charge commits. Close the gap and tap attack three times. The final slash has a longer follow-through. A well-timed dodge can interrupt recovery. The standard buffer lasts 100 ms and dodge protection lasts 160 ms. A second attack can queue through one light swing. Movement, aimed attacks and dodges follow the visible camera. The guide shows the next cut after aim assist or target lock. Skills can replace recovery after contact, and a light wind-up can be abandoned on the dodge step. Follow-ups have a 160 ms buffer and the heavy finisher commits through 45 ms after contact. These values are editable in `TIMING` in `web/sky/combat/rt_hero.js`. Porsela splashes nearby enemies. Hold the first skill for lightning to jump between wet targets. Switch to a flaming blade, blow a cone of fire or fly above the field. The turquoise landing ring marks the safe ground below.
 
 Wild hunts start with protection enabled. The target keeps its last point of health through fire, companion attacks and delayed hits. Switch the diamond toggle to lethal for a defeat reward. At 30% health or during a stagger, close to within ten metres and use the crystal. Tap as each of the three rings meets the creature. A failed throw spends a crystal and gives one second of protection. A successful throw uses the existing collection and skips defeat loot. Friends join the walking party when space permits.
 
@@ -48,7 +48,7 @@ Defeat Raijin, then the Iron Sovereign at the same spot. Complete a combat captu
 
 ## Integration map for Claude
 
-The worktree began at `6c3354d` on [astra/realtime-combat](https://github.com/matoautomaat/prikklok/tree/astra/realtime-combat). Updates through `a4a6819` bring in mobile loading, ride cameras, boarding fixes and the retired-frame guard. The [coordination guide](../AI-DEVELOPMENT-COORDINATION.md) at `7d0f041` assigns the planned Castle of Echoes dungeon to Grok, with the turn-based card work under `feature/cards`. Room logic can consume `createCombat` and `F.events` without copying the engine. Claude owns integration, `feature/beasts`, `feature/polish` and `feature/games`. Recheck those branches when joining them.
+The worktree began at `6c3354d` on [astra/realtime-combat](https://github.com/matoautomaat/prikklok/tree/astra/realtime-combat). The branch includes upstream through `f2627ed`, with updated island paths and movement. See the [coordination guide](../AI-DEVELOPMENT-COORDINATION.md) for the castle handoff. The card version is scheduled first. Room logic can consume `createCombat` and `F.events` without copying the engine. Claude owns integration, `feature/beasts`, `feature/polish` and `feature/games`. Recheck those branches when joining them.
 
 All paths in this table are under `web/sky/`.
 
@@ -56,9 +56,9 @@ All paths in this table are under `web/sky/`.
 | --- | --- |
 | Lifecycle | `play.js` selects the local flag. `main.js` lazily loads `combat/integration.js` for solo lands. Its `hunt` runs inside the existing scene guard. Keep controller disposal ahead of beast disposal on travel and graphics recovery. |
 | Field | `echo/wild.js` lends the visitor's body. `inCombat` suppresses ambient AI. The handoff puts the body back at its final coordinates before `take` or `scare`. An echo is a temporary second target with no independent reward. |
-| Camera and movement | `input.js` owns the stick, look and gamepad axes. `combat/controller.js` captures action edges. `sim.js` applies movement speed and ordinary collision. Run `move` before the race step and `step` after it. Use the existing camera spring and terrain checks. |
+| Camera and movement | `input.js` owns the stick, look and gamepad axes. `combat/controller.js` captures action edges. `sim.js` applies movement speed and ordinary collision. Run `move` before the race step and `step` after it. Use the existing camera spring and terrain checks. In combat, `framing.js` extends the foreground cutout in `world.js` and `herd.js` around weapon reach and the opponent. |
 | Timing and threats | `combat/rules.js` owns the 60 Hz clock. `rt_hero.js`, `rt_magic.js` and `rt_hits.js` resolve actions. `rt_threats.js` supplies 19 species rotations and seven bosses. The warnings and collision tests use the same `rt_space.js` shapes. |
-| Presentation | `view_pose.js` layers bone poses on the actual runner. `view_gear.js` uses hand sockets. `view_regalia.js` dresses the avatar and the two temple bosses. `view_marks.js` projects danger onto terrain. `view_sound.js` uses existing audio buses. Keep damage and cooldowns out of every view module. |
+| Presentation | `view_pose.js` blends the stance, planted feet and arm poses onto the runner. `view_beast.js` layers enemy wind-ups and impacts. `view_blade.js` sweeps the active hand socket and `view_ink.js` batches trails, lightning and sparks. `view_gear.js` uses hand sockets. `view_regalia.js` dresses the avatar and the two temple bosses. `view_marks.js` projects danger onto terrain. `view_sound.js` uses existing audio buses. Keep damage and cooldowns out of every view module. |
 | Collection | `echo/befriend.js` owns the song. `echo/rules/hunt.js` settles one outcome through the fight ledger. `hero.js` holds item data and progression. `profile_record.js` and `profile_replay.js` record inputs and recompute outcomes. |
 | Rollout | The signed-in app, temple trainer challenges, keeper battles and automatic arena replays retain the old routes. The solo preview uses browser storage. The production Edge entry point has no real-time provider. See [network prerequisites](saves.md#before-any-network-rollout). |
 
