@@ -73,7 +73,7 @@ export function createDuel(o) {
   const hill = (x, y, z) => { let t = -Infinity; for (const s of C?.near?.(x, z) || []) if (s.kind === 'land' && !s.gone && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > y - 0.45 && h - s.h < y + 0.4) t = Math.max(t, h); } return t; };
   // S: the middle, u from yours to the other, v to the back. The eye stands behind yours, a little to the right
   async function findSite(q, from, gap, big, far = [0, 1.4, 2.8, 4.6]) { // at most 8 ms in one picture
-    if (q.a !== undefined) { const ux = Math.sin(q.a), uz = Math.cos(q.a); return { x: q.x, y: ground(q.x, q.z, q.y), z: q.z, ux, uz, vx: -uz, vz: ux, k: 1, stone: null, gap, a: q.a, cost: 0 }; } // the place has said it already
+    if (q.a !== undefined) { const ux = Math.sin(q.a), uz = Math.cos(q.a); return { x: q.x, y: ground(q.x, q.z, q.y), z: q.z, ux, uz, vx: -uz, vz: ux, k: 1, stone: null, gap, a: q.a, cost: 0, inside: true }; } // the place has said it already
     let t0 = performance.now(); const my = run;
     let best = null; const sun = look?.U?.sunDir?.value, way = Math.atan2(q.x - from.x, q.z - from.z);
     for (let i = 0; i < 20; i++) for (const go of far) {
@@ -132,7 +132,7 @@ export function createDuel(o) {
   }
 
   // ------------------------------------------------------------ the camera: low, over the shoulder of yours; it leans to who does something
-  const V = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0.2, dist: 7, fov: 48, side: 0, up: 0, look: 0, shift: 0 }, L0 = { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, seeT: 0, sway: 0, open: 1, lift: 0, first: true, fx: 0, fy: 0, fz: 0, fd: 7 }, SHOT = { on: null, k: 0, zoom: 1, yaw: 0, pitch: 0 }, now = { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 };
+  const V = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0.2, dist: 7, fov: 48, side: 0, up: 0, look: 0, shift: 0 }, L0 = { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, seeT: 0, sway: 0, open: 1, lift: 0, first: true, wall: 99, fx: 0, fy: 0, fz: 0, fd: 7 }, SHOT = { on: null, k: 0, zoom: 1, yaw: 0, pitch: 0 }, now = { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 };
   const shot = (on, k = 0, zoom = 1, yaw = 0, pitch = 0) => Object.assign(SHOT, { on, k, zoom, yaw, pitch });
   const hero = { hx: 0, hy: 0, hz: 0, r: 0.3, h: 1.55 }; let bump = 0, bumpV = 0; const nod = v => { if (view?.shake !== false) bumpV -= v; };
   function camera(real, L) {
@@ -156,6 +156,7 @@ export function createDuel(o) {
       V.x -= cy * s1; V.z += sy * s1;
     }
     const top = hill(V.x - sy * Math.cos(V.pitch) * V.dist, V.y + Math.sin(V.pitch) * V.dist, V.z - cy * Math.cos(V.pitch) * V.dist), up = top > -1e8 ? Math.asin(clamp((top + 0.6 - V.y) / V.dist, -1, 0.95)) - pitch : 0; L0.lift += (Math.max(0, up) - L0.lift) * e(up > L0.lift ? 8 : 1); V.pitch += L0.lift; // never under the grass
+    if (site.inside && C?.near) { const c = Math.cos(V.pitch), D = V.dist + 0.6, q = clear(C, V.x, V.y, V.z, V.x - sy * c * D, V.y + Math.sin(V.pitch) * D, V.z - cy * c * D), most = q < 1 ? Math.max(2.4, q * D - 0.45) : V.dist; L0.wall = Math.min(most, L0.first ? 99 : L0.wall + real * 2, V.dist); V.dist = L0.wall; } // in a room: whatever it leans to, the lens never goes into a wall
     if (view?.orbit) view.orbit(V, real, L0.first ? 60 : 9); else { const k = w.camera; k.position.set(V.x - sy * Math.cos(V.pitch) * V.dist, V.y + Math.sin(V.pitch) * V.dist, V.z - cy * Math.cos(V.pitch) * V.dist); k.lookAt(V.x, V.y, V.z); } w.camera.updateMatrixWorld(); /* the names hang on it now, not after the next picture (and a portrait may have borrowed the lens) */ L0.first = false;
   }
 

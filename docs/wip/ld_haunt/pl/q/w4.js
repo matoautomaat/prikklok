@@ -1,0 +1,1 @@
+log(await ev(async () => { const g = __sky, l = []; l.push(await H.walk({ n: 'out', x: 0, y: 0, z: 47 }, { near: 0.8, sec: 90 })); await VT.run(5, () => { BOT.world(0, 1); return g.offer?.icon === 'glide'; }); BOT.stick(0, 0); await VT.run(0.5); l.push(g.offer?.label, BOT.info(), localStorage.getItem('wolkentuin.haunt.1')); return l; })); await shot('w_5');

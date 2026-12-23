@@ -1,0 +1,1 @@
+log(await ev(async () => { const g = __sky; const st = g.resto.state; g.resto.fear.hush(0); const l = [JSON.stringify(st)]; g.set(0, 0, 30, 3.14); g.cam.yaw = 3.14; await VT.run(0.5); l.push(await H.walk({ n: 'porch in', x: 0, y: 0.6, z: -9.8 }, { sec: 40 })); l.push(await H.candle('library')); l.push(await H.candle('music')); return l; })); await shot('w_1');
