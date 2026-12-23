@@ -10,7 +10,7 @@
 // one that was taken back, a list that was not made again) the server is asked, so nobody can stay on something old.
 import { FILES } from './files.js';
 export const LIMIT = 15000; // so long nothing at all, then it hangs
-export const got = { bytes: 0, files: 0, again: 0, failed: 0 };
+export const got = { bytes: 0, files: 0, again: 0, failed: 0, idle: [] }; // idle: asked for beforehand and not used: they do not belong in first() of early.js
 export const slow = what => Object.assign(new Error('slow: ' + what), { code: 'slow' });
 export const within = (p, ms, what = '') => new Promise((ok, no) => { const t = setTimeout(() => no(slow(what)), ms); Promise.resolve(p).then(v => { clearTimeout(t); ok(v); }, e => { clearTimeout(t); no(e); }); });
 
@@ -29,7 +29,7 @@ async function ask(url, ms, get, how) { // the clock starts again with every pie
 }
 const early = new Map(), way = { all: 0, in: 0 };
 export function ahead(urls) { for (const u of new Set(urls)) { if (early.has(u)) continue; const n = parseInt(version(u).slice(10), 36) || 0; let k = 0; way.all += n; const p = bytes(u, { more: { priority: 'low', tell: q => { q = Math.min(q, n - k); k += q; way.in += q; } } }); p.then(() => { way.in += n - k; k = n; }, () => {}); early.set(u, p); } } // low: the scripts go first
-export const share = () => (way.all ? way.in / way.all : -1), leave = () => { early.clear(); way.all = way.in = 0; }; // leave: the world stands, what nobody took leaves the memory
+export const share = () => (way.all ? way.in / way.all : -1), leave = () => { got.idle = [...early.keys()]; early.clear(); way.all = way.in = 0; }; // leave: the world stands, what nobody took leaves the memory
 export async function bytes(url, { ms = LIMIT, tries = 2, get = globalThis.fetch.bind(globalThis), more } = {}) {
   const was = early.get(url); if (was) { early.delete(url); try { return await was; } catch { /* then once more, now that somebody waits for it */ } }
   const v = version(url), at = v ? `${url}?v=${v}` : url, o = v ? { ...more, cache: 'force-cache' } : more;

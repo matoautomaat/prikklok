@@ -220,6 +220,7 @@ export function makeCourse({ level = 2 } = {}) {
     if (p.ground && p.y > -2) { p.breeze = null; return; }
     const q = p.breeze, d = g.sd(p.x, p.z), dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1; if (p.y > 3.4) q.over = true; p.lift = null; p.jumps = 2;
     if (q.soft ||= q.over && d < -4) { p.glide = false; p.vy = Math.max(p.vy, -5); if (d > -3) { p.vx += (dx / l * 5 - p.vx) * 0.2; p.vz += (dz / l * 5 - p.vz) * 0.2; } return; } // over the grass it lets you down softly, and you steer again
+    { const h = C.harbour.ship; if (!q.over && p.y < 2 && Math.abs(p.x - h.x) < 12.5 && Math.abs(p.z - h.z) < 4.6) { p.glide = false; p.dive = p.stun = 0; p.vy = p.y < -4 ? 6 : 0; p.vx *= 0.8; p.vz += (9 - p.vz) * 0.2; return; } } // ship: under the hull the wind first takes you out from under it
     const v = q.over ? 13 : d < 1.8 ? -8 : 0; p.glide = false; p.dive = p.stun = 0; p.vy = q.over ? (p.y > 5.5 ? -1 : 3) : Math.min(19, Math.max(p.vy, -24) + 120 * DT); p.vx += (dx / l * v - p.vx) * 0.2; p.vz += (dz / l * v - p.vz) * 0.2;
   };
   C.hints = [{ show: 'wall', x: bx, y: FL, z: bz + 1, r: 4, times: 3 }, { show: 'rope', x: B.x, y: B.y, z: B.z - 2, r: 4, times: 2 }];
