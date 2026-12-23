@@ -1,6 +1,8 @@
 # Combat playtests
 
-On 23 December 2026 the clean regression run at `0465c07` passed all 787 Sky and Echo tests with zero skips in 178.6 seconds, including the disposable PostgreSQL service tests. The database run exercised competing claims, ownership and replay after reconnect.
+On 23 December 2026 the recording and server regression run passed all 799 Sky and Echo tests with zero skips in 190.2 seconds. The 12 HTTP and PostgreSQL checks passed again after enabling on-demand loading. The database run exercised competing claims, ownership and replay after reconnect.
+
+The [two-minute fight and server checks](saves.md#two-minute-test) covered a 7,200-tick replay under the unchanged request limit and a separate wall-clock run in Deno. The browser temple test also passed with the compact recorder enabled.
 
 ## Meadow encounter
 

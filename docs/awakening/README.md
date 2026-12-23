@@ -48,7 +48,7 @@ Defeat Raijin, then the Iron Sovereign at the same spot. Complete a combat captu
 
 ## Integration map for Claude
 
-The worktree began at `6c3354d` on [astra/realtime-combat](https://github.com/matoautomaat/prikklok/tree/astra/realtime-combat). The branch includes upstream through `f2627ed`, with updated island paths and movement. See the [coordination guide](../AI-DEVELOPMENT-COORDINATION.md) for the castle handoff. The card version is scheduled first. Room logic can consume `createCombat` and `F.events` without copying the engine. Claude owns integration, `feature/beasts`, `feature/polish` and `feature/games`. Recheck those branches when joining them.
+The worktree began at `6c3354d` on [astra/realtime-combat](https://github.com/matoautomaat/prikklok/tree/astra/realtime-combat). The branch includes upstream through `0bee0d0`, with updated island paths and movement. See the [coordination guide](../AI-DEVELOPMENT-COORDINATION.md) for the castle handoff. The card version is scheduled first. Room logic can consume `createCombat` and `F.events` without copying the engine. Claude owns integration, `feature/beasts`, `feature/polish` and `feature/games`. Recheck those branches when joining them.
 
 All paths in this table are under `web/sky/`.
 
@@ -60,6 +60,6 @@ All paths in this table are under `web/sky/`.
 | Timing and threats | `combat/rules.js` owns the 60 Hz clock. `rt_hero.js`, `rt_magic.js` and `rt_hits.js` resolve actions. `rt_threats.js` supplies 19 species rotations and seven bosses. The warnings and collision tests use the same `rt_space.js` shapes. |
 | Presentation | `view_pose.js` blends the stance, planted feet and arm poses onto the runner. `view_beast.js` layers enemy wind-ups and impacts. `view_blade.js` sweeps the active hand socket and `view_ink.js` batches trails, lightning and sparks. `view_gear.js` uses hand sockets. `view_regalia.js` dresses the avatar and the two temple bosses. `view_marks.js` projects danger onto terrain. `view_sound.js` uses existing audio buses. Keep damage and cooldowns out of every view module. |
 | Collection | `echo/befriend.js` owns the song. `echo/rules/hunt.js` settles one outcome through the fight ledger. `hero.js` holds item data and progression. `profile_record.js` and `profile_replay.js` record inputs and recompute outcomes. |
-| Rollout | The signed-in app, temple trainer challenges, keeper battles and automatic arena replays retain the old routes. The solo preview uses browser storage. The production Edge entry point has no real-time provider. See [network prerequisites](saves.md#before-any-network-rollout). |
+| Rollout | The signed-in app, temple trainer challenges, keeper battles and automatic arena replays retain the old routes. The solo preview uses browser storage. The branch wires a server verifier into the Edge entry point. A [two-minute fight](saves.md#two-minute-test) fits one request. Claude owns deployment. See [network prerequisites](saves.md#before-any-network-rollout). |
 
 No reference media was imported. All demonstration frames are from the game. Production release and merging remain with the owner.
