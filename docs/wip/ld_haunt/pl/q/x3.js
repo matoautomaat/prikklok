@@ -1,0 +1,1 @@
+log(await ev(async () => { const l = [], roam = async s => { let was = __sky.resto.act; await VT.run(s, () => { const a = __sky.resto.act; if (a !== was) { l.push((a ? '+' : '-') + (a || was) + '@' + BOT.at()); was = a; } }); }; l.push(await H.candle('child')); await roam(14); l.push(await H.candle('attic')); await roam(12); return l; })); await shot('x_3');

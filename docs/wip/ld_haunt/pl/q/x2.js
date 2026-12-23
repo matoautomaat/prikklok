@@ -1,0 +1,1 @@
+log(await ev(async () => { const l = [], roam = async s => { let was = __sky.resto.act; await VT.run(s, () => { const a = __sky.resto.act; if (a !== was) { l.push((a ? '+' : '-') + (a || was) + '@' + BOT.at()); was = a; } }); }; await roam(14); l.push(await H.candle('music')); await roam(14); return l; }));

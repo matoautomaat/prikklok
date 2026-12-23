@@ -1,0 +1,3 @@
+const fs = process.getBuiltinModule('fs'); await ev(() => localStorage.setItem('wolkentuin.haunt.1', JSON.stringify({ soft: false, lit: [], done: 1, seed: 11 })));
+await open('lang=nl&film=0&hour=0.9&tier=medium&place=haunt'); await ev('(async () => {' + fs.readFileSync('plan.js', 'utf8') + '})()');
+log(await ev(async () => { const g = __sky, l = []; g.set(0, 0, 30, 3.14); g.cam.yaw = 3.14; window.FR = []; let was = null; const up = g.resto.update; window.OF = () => { const a = g.resto.act; if (a !== was) { FR.push([a, VT.now ? 0 : 0, BOT.at()]); was = a; } }; l.push(await H.walk({ n: 'hall', x: 0, y: 0.6, z: -9.8 }, { sec: 40 })); l.push(await H.candle('library')); return l; }));

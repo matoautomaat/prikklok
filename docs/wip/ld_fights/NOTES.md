@@ -4,3 +4,8 @@
 - 11:25 rules, server, screen of the guards done; seen in the browser (390x844): hall won (12 turns), button -> gate opens; throne won, gate 2 opens; dragon lost twice (levels 11-13, then 9-11, then 7-9), nothing lost, button back. Server 8671 / browser CDP 9671 (open.sh, go.sh).
 - Extra: own friend that is still on another floor comes at once at the start of a fight (duel.js).
 - To do: butler pictures, haunt; finds live; tests of guards + lands; copy.mjs after every rules change.
+
+## 11:33
+- Finds live (90 cats), hints, area names, tests/sky/lands.test.mjs extended (guards, balance, wild ones, finds).
+- Butler seen in the browser: won, gift, both animals in view after repair (haunt.js room lens overruled the fight; duel.js: in a fixed round the lens stays out of the walls).
+- To do: cats/chests in pictures, wild one in the castle, book, all tests.
