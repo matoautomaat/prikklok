@@ -119,11 +119,11 @@ export function createCamera(camera) {
       cam.swing += (clamp(d * 2.1, -1.5, 1.5) * on * Math.min(1, speed / 6) - cam.swing) * (1 - Math.exp(-6 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp(e * 1.2, -0.35, 0.35) * dt * Math.max(0.3, on);
     } else cam.swing *= Math.exp(-8 * dt);
     // ---- the height: of the ground you stood on, not of your feet
-    const was = cam.base;
+    const was = cam.base, tight = C?.fall && S.free.x < 4 && !cam.indoors, room = tight ? Math.min(F.room, 0.3 * S.free.x) : F.room; // the sky castle, a tower close behind the lens: then it goes up with you, or you would jump out of the picture
     if (!air) cam.base = cam.stood = p.y;
     else if (p.breeze) cam.base = p.y; // the wind of the sky castle's rim turns you round fast: the lens goes along
-    else if (p.vine || p.lift || p.glide || p.climb > 0 || p.sinking) { cam.base += (p.y - cam.base) * (1 - Math.exp(-3 * dt)); if (p.y - cam.base > F.room) cam.base = p.y - F.room; }
-    else { if (p.y - cam.base > F.room) cam.base = p.y - F.room; if (p.y < cam.base) cam.base = p.y; } // a double jump takes it along for the last bit, a fall all the way
+    else if (p.vine || p.lift || p.glide || p.climb > 0 || p.sinking) { cam.base += (p.y - cam.base) * (1 - Math.exp(-3 * dt)); if (p.y - cam.base > room) cam.base = p.y - room; }
+    else { if (p.y - cam.base > room) cam.base = p.y - room; if (p.y < cam.base) cam.base = p.y; } // a double jump takes it along for the last bit, a fall all the way
     // ---- high above the next ground: look down a little, so you see where you land
     let drop = 0;
     if (air && C) { const k = speed > 1 ? 1 / speed : 0; let g = -1e9; for (let i = 0; i < 4; i++) g = Math.max(g, floorAt(C, p.x + (p.vx || 0) * k * i * 2.6, p.z + (p.vz || 0) * k * i * 2.6, p.y)); drop = g < -1e8 ? 3 : p.y - g; if (g < -1e8 && p.y < cam.stood - 5 && !C.fall) cam.base = Math.max(cam.base, cam.stood - 5); }
@@ -133,7 +133,7 @@ export function createCamera(camera) {
     }
     // ---- the springs. A spring is always 2/w seconds behind: what you run is added, so you stay in the middle
     const lx = follow1(S.ax, (p.vx || 0) * 0.17, 3.2, dt), lz = follow1(S.az, (p.vz || 0) * 0.1, 3.2, dt), w = 13, lag = snap ? 0 : 2 / w * 0.75;
-    const x = follow1(S.x, p.x + (p.vx || 0) * lag, w, dt), z = follow1(S.z, p.z + (p.vz || 0) * lag, w, dt), sink = follow1(S.sink, snap ? 0 : air ? clamp((cam.base - was) / dt, -14, 12) * (cam.base < was ? 0.2 : 0.15) : Math.min(0, clamp((cam.base - was) / dt, -12, 0) * 0.13), 9, dt), y = follow1(S.y, cam.base + sink, p.breeze ? 16 : S.y.x > cam.base + 1.2 || S.y.x < cam.base - 1.2 ? 9 : 5.5, dt); // in a fall, in steam and off a drum it goes along sooner
+    const x = follow1(S.x, p.x + (p.vx || 0) * lag, w, dt), z = follow1(S.z, p.z + (p.vz || 0) * lag, w, dt), sink = follow1(S.sink, snap ? 0 : air ? clamp((cam.base - was) / dt, -14, 12) * (cam.base < was ? 0.2 : 0.15) : Math.min(0, clamp((cam.base - was) / dt, -12, 0) * 0.13), 9, dt), y = follow1(S.y, cam.base + sink, p.breeze || tight ? 16 : S.y.x > cam.base + 1.2 || S.y.x < cam.base - 1.2 ? 9 : 5.5, dt); // in a fall, in steam and off a drum it goes along sooner
     let yw = follow1(S.yaw, S.yaw.x + turn(cam.yaw - S.yaw.x), 26, dt); // the short way round
     const pi = follow1(S.pitch, cam.pitch, 22, dt), ti = follow1(S.tilt, tilt, 3.2, dt), fov = follow1(S.fov, F.fov + fast * 4, 2.6, dt); let want = follow1(S.dist, cam.view?.dist ?? F.dist + fast * (1.1 - cam.indoors) - (friend ? 2 - cam.indoors * 1.4 : open ? 0.5 : 0), friend ? 1.9 : 2.6, dt);
     let pitch = pi - (cam.sky || S.sky.x ? follow1(S.sky, cam.sky || 0, 2.4, dt) : 0) + ti * (1 - clamp((pi - 0.5) / 0.4, 0, 1)); const ahead = C?.fall ? clamp((S.free.x - 1.8) / 4, 0, 1) : 1; let X = x + lx * ahead, Z = z + lz * ahead, gaze = 0; /* the sky castle: with a tower close behind the lens it does not look ahead of you, or you would be out of the picture */ const walls = cam.walls, indoors = cam.indoors;
