@@ -985,12 +985,14 @@ const device = (() => {
   const app = (ua.match(/MicroMessenger|FBAN|FBAV|Instagram|Line\/|Snapchat|TikTok|musical_ly/) || [])[0];
   return {
     ios, android, phone: ios || android, samsung: /SamsungBrowser/.test(ua), iosOther: ios && /CriOS|FxiOS|EdgiOS/.test(ua),
+    safari: Number((ua.match(/Version\/(\d+)/) || [])[1]) || 0, // the share button moved in 26 and again in 27
     inApp: app ? ({ MicroMessenger: 'WeChat', FBAN: 'Facebook', FBAV: 'Facebook', 'Line/': 'LINE', musical_ly: 'TikTok' }[app] || app) : null,
   };
 })();
 const installed = () => (window.matchMedia && matchMedia('(display-mode: standalone)').matches) || navigator.standalone === true;
 let installPrompt = null; // Chrome on Android: its own install question, asked from the guide's button
-window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; });
+let installDraw = null; // the open guide: Android may offer its button a little later
+window.addEventListener('beforeinstallprompt', e => { e.preventDefault(); installPrompt = e; if (installDraw) installDraw(); });
 window.addEventListener('appinstalled', () => { installPrompt = null; store.set(INSTALL_KEY, 'done'); });
 if (installed()) store.set(INSTALL_KEY, 'done');
 
@@ -999,6 +1001,7 @@ const IK = {
   add: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="4" y="4" width="16" height="16" rx="4"/><path d="M12 8.5v7M8.5 12h7"/></svg>',
   dots: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="12" cy="19" r="2"/></svg>',
   more: '<svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>',
+  page: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="5" y="4" width="14" height="9" rx="2"/><path d="M5 17h14M5 21h9"/></svg>',
   menu: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>',
 };
 // The guide alone also exists in French: a manager can send it in French (Team → person).
@@ -1008,15 +1011,20 @@ const ikey = (icon, label = '') => `<span class="ikey">${icon}${label ? `<span>$
 
 // The steps for one kind of phone.
 function installSteps(kind) {
-  if (kind === 'ios') return [
-    device.iosOther
-      ? G(`Tik rechts in de adresbalk op ${ikey(IK.share)} <strong>Deel</strong>.`, `点地址栏右边的 ${ikey(IK.share)} <strong>共享</strong>（Deel）。`, `Koppints a címsor jobb oldalán a ${ikey(IK.share)} <strong>Megosztás</strong> gombra.`, `Touchez ${ikey(IK.share)} <strong>Partager</strong> à droite de la barre d'adresse.`)
-      : G(`Tik onderaan in Safari op ${ikey(IK.share)} <strong>Deel</strong>. Zie je die knop niet, tik dan eerst op ${ikey(IK.more)}.`,
-          `在 Safari 底部点 ${ikey(IK.share)} <strong>共享</strong>（Deel）。看不到这个按钮？先点 ${ikey(IK.more)}。`, `Koppints a Safari alján a ${ikey(IK.share)} <strong>Megosztás</strong> gombra. Ha nem látod, előbb koppints erre: ${ikey(IK.more)}.`, `Dans Safari, touchez ${ikey(IK.share)} <strong>Partager</strong> en bas. Vous ne voyez pas ce bouton ? Touchez d'abord ${ikey(IK.more)}.`),
-    G(`Scroll een beetje naar beneden en tik op ${ikey(IK.add, 'Zet op beginscherm')}.`, `往下滑一点，点 ${ikey(IK.add, '添加到主屏幕')}（Zet op beginscherm）。`, `Görgess kicsit lejjebb, és koppints erre: ${ikey(IK.add, 'Hozzáadás a Főképernyőhöz')}.`, `Faites défiler un peu vers le bas et touchez ${ikey(IK.add, "Sur l'écran d'accueil")}.`),
-    G('Tik rechtsboven op <strong>Voeg toe</strong>.', '点右上角的<strong>添加</strong>（Voeg toe）。', 'Koppints jobb fent a <strong>Hozzáadás</strong> gombra.', 'Touchez <strong>Ajouter</strong> en haut à droite.'),
-    G('Open Prikklok vanaf je beginscherm en meld je daar nog één keer aan.', '从主屏幕打开 Prikklok，再登录一次。', 'Nyisd meg a Prikklokot a főképernyőről, és ott jelentkezz be még egyszer.', "Ouvrez Prikklok depuis votre écran d'accueil et connectez-vous encore une fois."),
-  ];
+  if (kind === 'ios') { // three taps, each with a drawing of what to look for
+    const old = device.safari && device.safari < 26, bar = (l, m, r) => `<span class="ios-bar" aria-hidden="true">${l}<span class="ios-url">${esc(location.host.split('.')[0])}…</span>${m}${r}</span>`, hit = ic => `<b class="ios-hit">${ic}</b>`;
+    const share = ikey(IK.share, G('Deel', '共享', 'Megosztás', 'Partager'));
+    const first = device.iosOther ? [bar('', hit(IK.share), ''), G(`Tik in de adresbalk op ${share}.`, `点地址栏里的 ${share}。`, `Koppints a címsorban erre: ${share}.`, `Touchez ${share} dans la barre d'adresse.`)]
+      : old ? [`<span class="ios-bar" aria-hidden="true"><i>‹</i><i>›</i>${hit(IK.share)}<i>${IK.menu}</i></span>`, G(`Tik onderaan op ${share}.`, `点底部的 ${share}。`, `Koppints lent erre: ${share}.`, `Touchez ${share} en bas.`)]
+      : device.safari === 26 ? [bar('', '', hit(IK.more)), G(`Tik naast het adres op ${ikey(IK.more)} en dan op ${share}.`, `点地址旁边的 ${ikey(IK.more)}，再点 ${share}。`, `Koppints a cím mellett erre: ${ikey(IK.more)}, majd erre: ${share}.`, `Touchez ${ikey(IK.more)} à côté de l'adresse, puis ${share}.`)]
+      : [bar(hit(IK.page), '', ''), G(`Tik in de adresbalk op ${ikey(IK.page)} en dan op ${share}. Zie je ${ikey(IK.share)} meteen? Tik daar dan op.`, `点地址栏里的 ${ikey(IK.page)}，再点 ${share}。如果直接看到 ${ikey(IK.share)}，就点它。`, `Koppints a címsorban erre: ${ikey(IK.page)}, majd erre: ${share}. Ha rögtön látod ezt: ${ikey(IK.share)}, koppints arra.`, `Touchez ${ikey(IK.page)} dans la barre d'adresse, puis ${share}. Si vous voyez déjà ${ikey(IK.share)}, touchez-le.`)];
+    const home = G('Zet op beginscherm', '添加到主屏幕', 'Hozzáadás a Főképernyőhöz', "Sur l'écran d'accueil"), add = G('Voeg toe', '添加', 'Hozzáadás', 'Ajouter');
+    return [
+      first,
+      [`<span class="ios-row" aria-hidden="true">${home}${IK.add}</span>`, G(`Schuif omlaag en tik op <strong>${home}</strong>.`, `往下滑，点<strong>${home}</strong>（Zet op beginscherm）。`, `Görgess lejjebb, és koppints erre: <strong>${home}</strong>.`, `Faites défiler et touchez <strong>${home}</strong>.`)],
+      [`<span class="ios-add" aria-hidden="true">${add}</span>`, G(`Tik op <strong>${add}</strong>. Klaar!`, `点<strong>${add}</strong>（Voeg toe）。完成！`, `Koppints erre: <strong>${add}</strong>. Kész!`, `Touchez <strong>${add}</strong>. C'est fait !`)],
+    ].map(([pic, text]) => `${pic}<span>${text}</span>`);
+  }
   if (device.samsung) return [
     G(`Tik onderaan op ${ikey(IK.menu)}.`, `点底部的 ${ikey(IK.menu)}。`, `Koppints lent erre: ${ikey(IK.menu)}.`, `Touchez ${ikey(IK.menu)} en bas.`),
     G('Tik op <strong>Pagina toevoegen aan</strong> en dan op <strong>Startscherm</strong>.', '点<strong>添加页面到</strong>，再点<strong>主屏幕</strong>。', 'Koppints az <strong>Oldal hozzáadása</strong>, majd a <strong>Kezdőképernyő</strong> lehetőségre.', "Touchez <strong>Ajouter la page à</strong>, puis <strong>Écran d'accueil</strong>."),
@@ -1032,37 +1040,43 @@ function installSteps(kind) {
 function installGuide({ auto = false, lang = null } = {}) {
   guideLang = lang;
   let kind = device.android ? 'android' : 'ios';
+  const opened = Date.now();
   const app = device.inApp, browser = device.ios ? 'Safari' : 'Chrome';
   const link = location.origin + location.pathname;
   const d = modal.open(`
     <div class="install-head">
       <img class="install-icon" src="icon-180.png" alt="" width="60" height="60">
       <div><h2 id="modal-title">${G('Zet Prikklok op je telefoon', '把 Prikklok 添加到手机', 'Tedd fel a Prikklokot a telefonodra', 'Mettez Prikklok sur votre téléphone')}</h2>
-        <p class="muted small">${G('Dan open je hem met één tik vanaf je beginscherm, zonder adresbalk, net als een gewone app.', '以后在主屏幕上点一下就能打开，没有地址栏，跟普通 app 一样。', 'Így egy koppintással megnyithatod a kezdőképernyőről, címsor nélkül, mint egy rendes appot.', "Vous l'ouvrirez d'une seule touche depuis votre écran d'accueil, sans barre d'adresse, comme une vraie application.")}</p></div>
+        <p class="muted small">${G('Dan open je hem met één tik, net als een gewone app.', '以后点一下就能打开，跟普通 app 一样。', 'Így egy koppintással megnyithatod, mint egy rendes appot.', "Vous l'ouvrirez d'une seule touche, comme une vraie application.")}</p></div>
     </div>
     ${app ? `<div class="hint warn install-app">
       <p>${G(`Je opent Prikklok nu in <strong>${app}</strong>. Daar kan je hem niet op je telefoon zetten: open hem eerst in ${browser}.`,
         `你现在是在 <strong>${app}</strong> 里打开 Prikklok，这里没法添加到手机。请先用 ${browser} 打开。`, `A Prikklokot most a(z) <strong>${app}</strong> appban nyitottad meg. Innen nem teheted fel a telefonodra: előbb nyisd meg itt: ${browser}.`, `Vous ouvrez Prikklok dans <strong>${app}</strong>. De là, vous ne pouvez pas l'ajouter à votre téléphone : ouvrez-le d'abord dans ${browser}.`)}</p>
+      ${device.android ? `<a class="btn primary big-install" href="intent://${esc(location.host + location.pathname)}#Intent;scheme=https;package=com.android.chrome;end">${G('Openen in Chrome', '用 Chrome 打开', 'Megnyitás a Chrome-ban', 'Ouvrir dans Chrome')}</a>` : ''}
       <ol class="install-steps">
         <li><span>${G(`Tik rechtsboven op ${ikey(IK.more)}.`, `点右上角的 ${ikey(IK.more)}。`, `Koppints jobb fent erre: ${ikey(IK.more)}.`, `Touchez ${ikey(IK.more)} en haut à droite.`)}</span></li>
         <li><span>${G(`Kies <strong>Openen in ${browser}</strong> of <strong>Openen in browser</strong>.`, `选<strong>在浏览器打开</strong>（或“在 ${browser} 中打开”）。`, `Válaszd a <strong>Megnyitás itt: ${browser}</strong> vagy a <strong>Megnyitás böngészőben</strong> lehetőséget.`, `Choisissez <strong>Ouvrir dans ${browser}</strong> ou <strong>Ouvrir dans le navigateur</strong>.`)}</span></li>
       </ol>
       <div class="copybox"><code>${esc(link)}</code><button type="button" class="sm" id="ig-copy">${G('Kopieer', '复制', 'Másolás', 'Copier')}</button></div>
     </div>` : ''}
-    <div class="chips install-pick" role="group" aria-label="${G('Mijn telefoon', '我的手机', 'Az én telefonom', 'Mon téléphone')}">
+    ${device.phone ? '' : `<div class="chips install-pick" role="group" aria-label="${G('Mijn telefoon', '我的手机', 'Az én telefonom', 'Mon téléphone')}">
       <button type="button" class="chip" data-ig="ios">iPhone</button><button type="button" class="chip" data-ig="android">Android</button>
-    </div>
+    </div>`}
     <div id="ig-body"></div>
     <div class="form-actions">${auto
       ? `<button type="button" id="ig-never">${G('Staat er al op', '已经添加了', 'Már fent van', 'Déjà fait')}</button><button type="button" class="primary" data-close>${G('Later', '以后再说', 'Később', 'Plus tard')}</button>`
       : `<button type="button" class="primary" data-close>${G('Sluiten', '关闭', 'Bezárás', 'Fermer')}</button>`}</div>`, null, { sheet: true });
   const draw = () => {
+    if (!$('#ig-body', d)) return;
     $$('[data-ig]', d).forEach(b => { b.classList.toggle('is-on', b.dataset.ig === kind); b.setAttribute('aria-pressed', b.dataset.ig === kind); });
-    const oneTap = kind === 'android' && installPrompt && !app;
-    $('#ig-body', d).innerHTML = `
-      ${oneTap ? `<button type="button" class="primary big-install" id="ig-install">${IK.add}<span>${G('Zet op mijn telefoon', '添加到我的手机', 'Felteszem a telefonomra', 'Mettre sur mon téléphone')}</span></button>
-        <p class="muted small">${G('Of zelf, via het menu:', '或者自己从菜单添加：', 'Vagy magad, a menün keresztül:', 'Ou vous-même, via le menu :')}</p>` : ''}
-      <ol class="install-steps">${installSteps(kind).map(x => `<li><span>${x}</span></li>`).join('')}</ol>`;
+    if (app) return; // first out of this app: nothing else to read
+    const steps = `<ol class="install-steps${kind === 'ios' ? ' is-ios' : ''}">${installSteps(kind).map(x => `<li><div>${x}</div></li>`).join('')}</ol>`;
+    const wait = kind === 'android' && device.android && !installPrompt && Date.now() - opened < 6000;
+    if (wait) setTimeout(() => { if (d.open && installDraw === draw) draw(); }, 6100 - (Date.now() - opened));
+    $('#ig-body', d).innerHTML = kind === 'ios' ? `${steps}<p class="muted small install-note">${G('Open daarna Prikklok vanaf je beginscherm en meld je daar één keer aan.', '然后从主屏幕打开 Prikklok，登录一次就好。', 'Utána nyisd meg a Prikklokot a főképernyőről, és ott jelentkezz be egyszer.', "Ouvrez ensuite Prikklok depuis l'écran d'accueil et connectez-vous une fois.")}</p>`
+      : installPrompt ? `<button type="button" class="primary big-install" id="ig-install">${IK.add}<span>${G('Zet op mijn telefoon', '添加到我的手机', 'Felteszem a telefonomra', 'Mettre sur mon téléphone')}</span></button>
+        <details class="install-more"><summary>${G('Lukt het niet?', '不行吗？', 'Nem sikerül?', 'Ça ne marche pas ?')}</summary>${steps}</details>`
+      : wait ? `<button type="button" class="primary big-install" disabled>${G('Even klaarzetten…', '正在准备…', 'Előkészítés…', 'Préparation…')}</button>` : steps;
     const b = $('#ig-install', d);
     if (b) b.addEventListener('click', async () => {
       const p = installPrompt;
@@ -1081,8 +1095,12 @@ function installGuide({ auto = false, lang = null } = {}) {
     try { await navigator.clipboard.writeText(link); toast(G('Adres gekopieerd. Plak het in je browser.', '地址已复制，粘贴到浏览器里打开。', 'Cím kimásolva. Illeszd be a böngésződbe.', "Adresse copiée. Collez-la dans votre navigateur.")); }
     catch { toast(link); }
   });
+  installDraw = draw;
+  d.addEventListener('close', () => { if (installDraw === draw) installDraw = null; }, { once: true });
   draw();
 }
+// A link that opens the guide at once, to send to somebody: <address>#app
+const wantsApp = () => { if (location.hash !== '#app') return false; history.replaceState(null, '', location.pathname); return !installed(); };
 
 // After a page is drawn: the guide, once, on a phone that doesn't have the app yet.
 // A manager can ask for it again for someone (Team → person), whatever they said before.
@@ -1102,6 +1120,7 @@ function maybeInstallGuide() {
   if (v === 'done' || (v && Date.now() < Number(v))) return;
   S.installTimer = setTimeout(() => {
     S.installTimer = null;
+    if (device.android && !device.inApp && !installPrompt && performance.now() < 35000) { maybeInstallGuide(); return; } // Android gives its button after half a minute: then it is one tap
     if (!S.me || $('#modal').open || S.installAsked || playing()) return; // another overlay or a game first; a next page asks again
     S.installAsked = true;
     store.set(INSTALL_KEY, String(Date.now() + 3 * 86400000)); // "Later": ask again in three days
@@ -1178,6 +1197,7 @@ async function showSignIn(message) {
   bindLang($('#app'), () => showSignIn(message));
   const li = $('#login-install');
   if (li) li.addEventListener('click', () => installGuide());
+  if (wantsApp()) installGuide();
   const form = $('#login-form');
   form.addEventListener('submit', async ev => {
     ev.preventDefault();
@@ -1402,6 +1422,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 function route() {
+  if (wantsApp()) { S.installAsked = true; setTimeout(() => { if (!$('#modal').open) installGuide(); }, 300); }
   if (Updates.apply()) return;
   if (!S.me) return;
   if (location.hash === '#rush' && playsRush()) { openRush(); return; }
