@@ -50,11 +50,11 @@ def ear(b, c, k):
 # ---------------------------------------------------------------- young: in his bag up to the armpits, about to jump
 TAIL = [(0, .25, -.12), (0, .235, -.31), (.015, .27, -.44), (.03, .42, -.53), (.03, .60, -.54), (.015, .78, -.48), (-.01, .90, -.40)]
 def square(t, e=4.2): return (np.abs(np.cos(t*TAU))**e+np.abs(np.sin(t*TAU))**e)**(-1/e)           # seen from above a bag is a square with round corners
-def bag(b, name, at, R, y, cuff, n=64, teeth=22):
+def bag(b, name, at, R, y, cuff, n=64, teeth=22, e=4.2, uv=1.3):
     """A paper bag: a square with round corners, folded sides, the top turned down over itself, its edge cut in a zigzag. R = half a side."""
     zig = lambda x: 2*np.abs(x-np.floor(x+.5)); C = cuff; H = y; prof = [(0, 0), (R*.86, 0), (R*.95, .012), (R*.99, H*.2), (R*1.02, H*.45), (R*.99, H*.70), (R*.97, H-C*1.05), (R*.97, H-C*.96), (R*1.035, H-C), (R*1.055, H-C*.9), (R*1.05, H-C*.45), (R*1.035, H-.012), (R*1.0, H), (R*.95, H-.014), (R*.92, H-C), (R*.89, H*.62), (0, H*.60)]
     fold = lambda t, u: 1-.040*np.exp(-((((t*4+.5) % 1)-.5)/.075)**2)*(np.floor(t*4+.5) % 2 == 0)*smooth(u, .08, .2)*(1-smooth(u, .40, .46))+.012*np.sin(t*TAU*5+u*9)*smooth(u, .08, .2)*(1-smooth(u, .8, .9))
-    b.lathe(name, prof, 'paper', at, n=n, more=2, wave=lambda t, u: square(t)*fold(t, u)); q = b.parts[-1]; V, U = q['V'], np.array(q['uv'] if 'uv' in q else q['Q']); y0 = at[1]+H-C; w = np.arctan2(V[:, 0]-at[0], V[:, 2]-at[2])/TAU; edge = (1-smooth(np.abs(V[:, 1]-y0), .0, C*.16))*(np.maximum(np.abs(V[:, 0]-at[0]), np.abs(V[:, 2]-at[2])) > R*1.005); V[:, 1] += edge*(zig(w*teeth)-.5)*C*.42
+    b.lathe(name, prof, 'paper', at, n=n, more=2, uv=uv, wave=lambda t, u: square(t, e)*fold(t, u)); q = b.parts[-1]; V, U = q['V'], np.array(q['uv'] if 'uv' in q else q['Q']); y0 = at[1]+H-C; w = np.arctan2(V[:, 0]-at[0], V[:, 2]-at[2])/TAU; edge = (1-smooth(np.abs(V[:, 1]-y0), .0, C*.16))*(np.maximum(np.abs(V[:, 0]-at[0]), np.abs(V[:, 2]-at[2])) > R*1.005); V[:, 1] += edge*(zig(w*teeth)-.5)*C*.42
 def crease(b, at, R, y, cuff, on, fold):
     """What makes it paper: a sharp fold on every corner, one down the middle of the sides, crinkles that run every which way, a pale zigzag edge."""
     x = lambda p: (p-np.array(at))/[R, y, R]; low = lambda p, q: smooth(x(p)[:, 1], .03, .06)*(x(p)[:, 1] < 1-cuff/y*.95)*(q[:, 1] < .62)
@@ -83,7 +83,7 @@ TAIL2 = [(-.01, .235, -.15), (.02, .165, -.30), (.17, .115, -.40), (.345, .105, 
 def belt(b, name, y, h, cy, seed=0):
     """A cloth band round the hips and the bag together: the hull of both, seen from above."""
     from scipy.spatial import ConvexHull
-    a = np.linspace(0, TAU, 90, endpoint=False); P = np.r_[np.c_[.226*np.sin(a), .203*np.cos(a)-.012], np.c_[.157*np.sin(a)*square(a/TAU), .157*np.cos(a)*square(a/TAU)+.212]]; H = P[ConvexHull(P).vertices]-[0, cy]; w = np.arctan2(H[:, 0], H[:, 1]); o = np.argsort(w); w, R = w[o], np.linalg.norm(H[o], axis=1); w, R = np.r_[w-TAU, w, w+TAU], np.r_[R, R, R]
+    a = np.linspace(0, TAU, 90, endpoint=False); P = np.r_[np.c_[.226*np.sin(a), .203*np.cos(a)-.012], np.c_[.163*np.sin(a)*square(a/TAU, 2.75), .163*np.cos(a)*square(a/TAU, 2.75)+.212]]; H = P[ConvexHull(P).vertices]-[0, cy]; w = np.arctan2(H[:, 0], H[:, 1]); o = np.argsort(w); w, R = w[o], np.linalg.norm(H[o], axis=1); w, R = np.r_[w-TAU, w, w+TAU], np.r_[R, R, R]
     def rad(t): i = np.searchsorted(w, t)-1; p, q = R[i]*np.array([np.sin(w[i]), np.cos(w[i])]), R[i+1]*np.array([np.sin(w[i+1]), np.cos(w[i+1])]); d = np.array([np.sin(t), np.cos(t)]); n = np.array([q[1]-p[1], p[0]-q[0]]); return (p @ n)/(d @ n)
     f = lambda u, v: (lambda t: np.array([np.sin(t)*(rad(t)+.010+.006*np.sin(v*np.pi)), y+(v-.5)*h*(1+.10*np.sin(t*3+1))+.012*np.cos(t), np.cos(t)*(rad(t)+.010+.006*np.sin(v*np.pi))+cy]))((u-.5)*TAU*.99999)
     b.sheet(name, f, 40, 4, .018, 'cloth', round_=True); b.patch(lambda p, n, q: smooth(q[:, 1], .66, .72)*(1-smooth(q[:, 1], .88, .94)), '#C7423A', on=name, much=.95)
@@ -98,10 +98,10 @@ def bow(b, name, at, k):
     b.patch(lambda p, n, q: ((q[:, 0] > .66) & (q[:, 0] < .90))*1., '#C7423A', on=name, much=.95)
 def grown(b):
     clothes(b); c, k = (.0, .775, .015), .205
-    b.ball((0, .285, -.012), (.226, .222, .198), 'fur'); b.ball((0, .505, -.010), (.158, .170, .135), 'fur', .08); b.ball((0, .315, .060), (.170, .205, .152), 'dark', .05); b.ball((0, .55, .055), (.112, .11, .095), 'dark', .04)
+    b.ball((0, .285, -.012), (.226, .222, .198), 'fur'); b.ball((0, .505, -.010), (.158, .170, .135), 'fur', .08); b.ball((0, .315, .072), (.182, .215, .158), 'dark', .03); b.ball((0, .520, .052), (.128, .150, .104), 'dark', .04)
     # weight on his left leg, the other a step out
     b.limb([(.105, .20, .0), (.118, .10, .005), (.118, .045, .03)], [.092, .078, .064], 'dark', .05); b.ball((.120, .037, .085), (.064, .037, .108), 'dark', .03); b.limb([(-.110, .21, .0), (-.165, .11, .055), (-.182, .045, .085)], [.090, .076, .062], 'dark', .05); b.ball((-.194, .036, .140), (.062, .036, .104), 'dark', .03, turn=(0, -18, 0))
-    b.ball((0, .645, -.005), (.105, .08, .09), 'fur', .05); b.ball(c, (.222, .172, .186), 'fur', .05); face(b, c, k, .072, (.36, .02, 1)); ear(b, c, k)
+    b.ball((0, .645, -.005), (.105, .08, .09), 'fur', .05); b.ball(c, (.222, .172, .186), 'fur', .05); face(b, c, k, .084, (.36, .04, 1)); ear(b, c, k)
     ringed(b, TAIL2, [.055, .068, .084, .092, .092, .088, .066], 6, .12)
     # left hand holds a paper cone out to you, the right one is lifted: careful, hot
     b.limb([(.140, .555, .01), (.232, .475, .070), (.243, .455, .175), (.222, .480, .245)], [.060, .053, .046, .040], 'dark', .035); b.ball((.216, .490, .272), (.043, .036, .040), 'dark', .02); b.limb([(-.140, .555, .01), (-.255, .490, .060), (-.300, .560, .140), (-.300, .640, .175)], [.060, .053, .045, .038], 'dark', .035); b.ball((-.300, .655, .180), (.046, .040, .030), 'dark', .02)
@@ -110,9 +110,9 @@ def grown(b):
     b.lathe('cone', [(0, 0), (.012, .004), (.034, L*.5), (.060, L*.96), (.066, L), (.060, L*1.02), (.052, L*.93), (0, L*.80)], 'paper', from_, up, n=20, more=2, wave=lambda t, u: 1+.05*np.sin(t*TAU*1+.6)*u); b.patch(lambda p, n, q: (1-smooth(np.abs((q[:, 0]*2 % 1)-.5-(q[:, 1]-.3)*.5), .02, .07))*(q[:, 1] < .6), '#96683A', on='cone', much=.7); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 1]-.42), .03, .05)), '#C7423A', on='cone', much=.85)
     chestnut(b, to+[-.020, .006, .012], .036, (-.3, 1, .4), True, 'treat', 10); b.parts[-1]['fine'] = True; chestnut(b, to+[.024, .012, -.012], .035, (.35, 1, -.1), False, 'treat', 10); b.parts[-1]['fine'] = True
     # one real round bag on his belly, the rim rolled over twice, full to the top
-    Z = .212; B0 = (0, .200, Z); bag(b, 'bag', B0, .150, .275, .056, 48, 18); crease(b, B0, .150, .275, .056, 'bag', '#A5794C')
-    dia = lambda p: np.abs(p[:, 0])/.054+np.abs(p[:, 1]-.258)/.050
-    b.patch(lambda p, n, q: (1-smooth(dia(p), .92, 1.04))*(p[:, 2] > Z)*(q[:, 1] < .6), '#C7423A', on='bag')
+    Z = .212; B0 = (0, .200, Z); bag(b, 'bag', B0, .156, .275, .056, 48, 18, 2.75, 1.7); crease(b, B0, .156, .275, .056, 'bag', '#A5794C')
+    dia = lambda p: np.abs(p[:, 0])/.062+np.abs(p[:, 1]-.258)/.052
+    b.patch(lambda p, n, q: (1-smooth(dia(p), .94, 1.02))*(p[:, 2] > Z)*(q[:, 1] < .6), '#C7423A', on='bag'); b.patch(lambda p, n, q: smooth(dia(p), .50, .58)*(1-smooth(dia(p), .70, .78))*(p[:, 2] > Z)*(q[:, 1] < .6), '#FFE9BE', on='bag', much=.95)
     for i, (w, r, h) in enumerate([(j*TAU/6+.2, .096, .468) for j in range(6)]+[(j*TAU/3+.5, .043, .512) for j in range(3)]): chestnut(b, (np.sin(w)*r, h, Z+np.cos(w)*r), .049, (np.sin(w)*.6, 1, np.cos(w)*.6), i in (0, 3, 7), n=9); b.parts[-1]['fine'] = i in (1, 3, 5, 6)
     belt(b, 'band', .345, .062, .09); bow(b, 'bow', (0, .352, -.222), .98)
 raw('pofje_a', young, flesh=11000)

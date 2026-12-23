@@ -24,7 +24,7 @@ export default {
       faint: { dur: 1.3, hold: true, blend: 0.3, mood: 'closed', slow: 0.6, keys: [[0.2, { np: -12, hp: -8, lean: 4 }, 'out'], [0.8, { np: 14, hp: 14, hr: -10, sq: -0.08, lean: -3, tail: -30 }], [1.3, { np: 16, sq: -0.07 }, 'back']] },
     } },
   // weight on one leg, his head tilted, lips ready to blow
-  grown: { acts: 'two', gait: { type: 'two', stride: 0.85, bob: 1.1 }, stance: { lean: 3, hr: 7, hy: -3, lid: 0.08 }, face: { gaze: 0.1, line: 0.09 }, loose: { x_bow: { stiff: 3.4, drag: 0.14, g: 0, wind: 0.2, max: 9 }, tail2: { stiff: 3.4, max: 9 }, tail3: { stiff: 3, max: 10 }, tail4: { stiff: 2.4, max: 16 } },
+  grown: { acts: 'two', gait: { type: 'two', stride: 0.85, bob: 1.1 }, stance: { lean: 3, hr: 7, hy: -3 }, face: { gaze: 0.1, line: 0.09 }, loose: { x_bow: { stiff: 3.4, drag: 0.14, g: 0, wind: 0.2, max: 9 }, tail2: { stiff: 3.4, max: 9 }, tail3: { stiff: 3, max: 10 }, tail4: { stiff: 2.4, max: 16 } },
     idles: { offer: { dur: 2.8, mood: 'happy', keys: [[0.5, { alp: 30, ale: -14, bend: 6, hr: -10 }, 'back'], [1.0, { alp: 34, hr: -6, np: 5 }], [1.5, { alp: 26, hr: -12 }], [2.8, { alp: 0, ale: 0, bend: 0, hr: 0, np: 0 }]] } },
     do: { ...do_,
       // runs in and swings round: the tail does the work

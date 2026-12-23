@@ -56,18 +56,18 @@ def young(b):
     b.lathe('pepper', [(0, .035), (.045, .022), (.095, .0), (.150, .012), (.205, .070), (.248, .165), (.268, .275), (.262, .370), (.225, .440), (.160, .478), (.080, .490), (0, .485)], 'red', (0, Y, 0), n=60, more=3, wave=lobe)
     b.patch(lambda p, n, q: 1-smooth(np.abs(np.sin(6*np.pi*q[:, 0])), .06, .34), '#8E1A1C', on='pepper', much=.72); b.patch(lambda p, n, q: smooth(np.abs(np.sin(6*np.pi*q[:, 0])), .80, .98)*smooth(q[:, 1], .50, .66)*(1-smooth(q[:, 1], .74, .84)), '#FF9A68', on='pepper', much=.6); b.patch(lambda p, n, q: 1-smooth(p[:, 1], Y, Y+.14), '#A81F1C', on='pepper', much=.5)
     b.ball((0, .760, .025), (.200, .185, .190), 'cream'); b.ball((.085, .715, .105), (.112, .095, .100), 'cream', .05, both=True); b.limb([(0, .60, .0), (0, .70, .01)], [.13, .15], 'cream', .05)
-    b.eye((.096, .782, .126), .094, (.42, .05, 1), iris='#F0A62A', ring='#5A2A12', pupil='#22120E', size=.80, dot=.58); blush(b, (.150, .694, .160), (.045, .036, .060))
+    b.eye((.093, .782, .128), .086, (.38, .05, 1), iris='#F0A62A', ring='#8A4416', pupil='#22120E', size=.92, dot=.60, lash='#7A4A26'); blush(b, (.150, .694, .160), (.045, .036, .060))
     hook(b, 'beak', [(.735, .185, .052, .050, 0), (.738, .235, .050, .046, 18), (.716, .272, .038, .034, 48), (.682, .284, .021, .020, 80), (.655, .276, .006, .006, 95)]); hook(b, 'low', [(.680, .180, .036, .022, 0), (.676, .222, .030, .018, -10), (.680, .248, .014, .010, -25)])
     for i in range(6):                                                     # the green star of the stem: his collar
-        w = (i+.5)/6*2*np.pi; o = np.array([np.sin(w), 0, np.cos(w)]); f = lambda u, v, o=o: (lambda r, h, x: np.array([0, h, 0])+o*r+np.cross([0, 1, 0], o)*x)(.125+.155*np.sin(v*1.35), .650+.030*np.sin(v*3)-.125*v**2.0, (2*u-1)*(.082*(1-v**1.6)+.006)*(1+.25*np.sin(v*np.pi)))
+        w = (i+.5)/6*2*np.pi; o = np.array([np.sin(w), 0, np.cos(w)]); f = lambda u, v, o=o: (lambda r, h, x: np.array([0, h, 0])+o*r+np.cross([0, 1, 0], o)*x)(.122+.182*np.sin(v*1.35), .656+.034*np.sin(v*3)-.140*v**2.0, (2*u-1)*(.092*(1-v**1.6)+.006)*(1+.25*np.sin(v*np.pi)))
         leaf(b, 'collar', lambda u, v: f(1-u, v), 6, 6, .030, 'green')
     b.lathe('collar', [(.136, -.030), (.156, -.010), (.158, .012), (.136, .028), (.112, .020)], 'green', (0, .648, .0), n=24, more=1, close=False, wave=lambda w, t: 1+.03*np.cos(w*12*np.pi)); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 0]-.5), .03, .09))*(1-smooth(q[:, 1], .8, .95)), '#A9D66A', on='collar', much=.6); b.patch(lambda p, n, q: smooth(q[:, 1], .75, 1), '#3F7A34', on='collar', much=.5)
     chilli(b, 'crest_m', (0, .950, .030), (0, 1.175, -.095), .046, (0, .06, .17), n=9); chilli(b, 'crest_l', (.082, .932, .000), (.215, 1.065, -.140), .042, (.05, .12, .10), n=9); chilli(b, 'crest_r', (-.082, .932, .000), (-.215, 1.065, -.140), .042, (-.05, .12, .10), n=9)
-    for x, y, z in ((0, .800, -.160), (.075, .770, -.140), (-.075, .770, -.140), (.036, .725, -.150), (-.036, .725, -.150)): b.limb([(x*.9, y+.05, z+.05), (x, y, z+.012), (x*1.10, y-.040, z-.022)], [.050, .036, .012], 'cream', .012); peppers(b, 'crest_m', 'crest_l', 'crest_r')
+    scales(b, .044, .036, '#D9A878', '#FFFFF4', lambda p: smooth(p[:, 1], .66, .70)*(1-smooth(p[:, 1], .88, .94))*(1-smooth(p[:, 2]+.25*np.abs(p[:, 0]), .0, .06)), .5); peppers(b, 'crest_m', 'crest_l', 'crest_r')
     for s in (1, -1):
         nm = 'wing_l' if s > 0 else 'wing_r'
-        for row, L, z0, y0 in ((1, .230, .0, -.020), (0, .150, .0, .0)):
-            for i in range(3): a = (-14+i*25)*D; r = np.array([.243+.010*(1-row)+.004*i, .545+y0, .045-.045*i]); d = np.array([.30-.05*i, -np.cos(a), -np.sin(a)]); blade(b, nm, r*[s, 1, 1], (r+unit(d)*L)*[s, 1, 1], (s, .15, 0), .056 if row else .050, 'leaf', curl=.12, fine=row == 0, under='under')
+        for row, L, z0, y0 in ((1, .285, .0, -.020), (0, .190, .0, .0)):
+            for i in range(3): a = (-14+i*25)*D; r = np.array([.243+.010*(1-row)+.004*i, .545+y0, .045-.045*i]); d = np.array([.30-.05*i, -np.cos(a), -np.sin(a)]); blade(b, nm, r*[s, 1, 1], (r+unit(d)*L)*[s, 1, 1], (s, .15, 0), .070 if row else .062, 'leaf', curl=.12, fine=row == 0, under='under')
     veins(b, ['wing_l', 'wing_r'], '#CFE39A')
     for x in (.052, -.052): chilli(b, 'tail', (x, .245, -.205), (x*2.1, .150, -.430), .046, (x*.4, .16, -.05), n=9)
     peppers(b, 'tail')
@@ -76,23 +76,23 @@ def young(b):
 CORD = [(0, .345, -.120), (0, .315, -.205), (0, .245, -.270), (0, .160, -.315), (0, .085, -.355), (0, .045, -.400)]
 def grown(b):
     colours(b)
-    b.limb([(0, .325, -.085), (0, .41, -.035), (0, .49, .008), (0, .56, .020)], [.072, .106, .114, .088], 'red', .05); b.ball((0, .475, .050), (.088, .125, .088), 'cream', .03); b.limb([(0, .54, .032), (0, .62, .043), (0, .70, .055)], [.080, .060, .070], 'cream', .05); b.limb([(0, .335, -.08), (0, .322, -.15)], [.062, .032], 'red', .04)
-    front = lambda p: smooth(p[:, 2]-.55*np.abs(p[:, 0]), .045, .075); scales(b, .046, .034, '#8E1A1C', '#FF8A52', lambda p: smooth(p[:, 1], .27, .31)*(1-smooth(p[:, 1], .56, .60))*(1-front(p))*(np.abs(p[:, 0]) < .13)); scales(b, .040, .030, '#D9A878', '#FFFFF4', lambda p: smooth(p[:, 1], .36, .40)*(1-smooth(p[:, 1], .60, .64))*front(p), .35)
+    b.limb([(0, .315, -.125), (0, .375, -.060), (0, .465, .000), (0, .555, .022)], [.064, .108, .122, .090], 'red', .05); b.ball((0, .345, -.020), (.092, .070, .100), 'red', .05); b.ball((0, .428, .045), (.096, .155, .094), 'cream', .035); b.limb([(0, .54, .032), (0, .62, .043), (0, .70, .055)], [.080, .060, .070], 'cream', .05); b.limb([(0, .325, -.10), (0, .325, -.17)], [.058, .032], 'red', .04)
+    front = lambda p: smooth(p[:, 2]-.55*np.abs(p[:, 0]), .045, .075); scales(b, .046, .034, '#8E1A1C', '#FF8A52', lambda p: smooth(p[:, 1], .27, .31)*(1-smooth(p[:, 1], .56, .60))*(1-front(p))*(np.abs(p[:, 0]) < .13)); scales(b, .040, .030, '#D9A878', '#FFFFF4', lambda p: smooth(p[:, 1], .30, .34)*(1-smooth(p[:, 1], .60, .64))*front(p), .35)
     b.ball((0, .715, .060), (.103, .095, .105), 'cream', .05); b.ball((.045, .695, .105), (.055, .050, .055), 'cream', .03, both=True)
-    b.eye((.056, .732, .104), .060, (.58, .04, 1), iris='#F0A62A', ring='#5A2A12', pupil='#22120E', size=.82, dot=.55); blush(b, (.088, .678, .108), (.030, .025, .040))
+    b.eye((.056, .730, .108), .053, (.50, .04, 1), iris='#F0A62A', ring='#8A4416', pupil='#22120E', size=.93, dot=.56, lash='#7A4A26'); blush(b, (.088, .678, .108), (.030, .025, .040))
     hook(b, 'beak', [(.712, .140, .034, .034, 0), (.714, .180, .033, .032, 18), (.696, .214, .026, .025, 48), (.664, .226, .015, .015, 80), (.636, .218, .004, .004, 95)]); hook(b, 'low', [(.672, .135, .024, .016, 0), (.668, .172, .020, .013, -10), (.670, .194, .009, .007, -25)])
     for i, (a, L, r) in enumerate(((0, .275, .031), (20, .262, .029), (40, .232, .027), (60, .190, .025))):   # the fan
         for s in ((1, -1) if a else (1,)):
             nm = 'crest_m' if not a else 'crest_l' if s > 0 else 'crest_r'; g = a*D; k = i/3; at = np.array([s*.070*np.sin(g*1.25), .772+.028*np.cos(g*1.4), .075-.070*k]); d = unit(np.array([s*np.sin(g), np.cos(g), -.16-.55*k])); chilli(b, nm, at, at+d*L, r, (s*np.cos(g)*-.10, np.sin(g)*.14, .10), n=8, more=2)
     peppers(b, 'crest_m', 'crest_l', 'crest_r')
     for s in (1, -1):                                                      # wings: green, orange, red pods
-        nm = lambda k: k+('_l' if s > 0 else '_r'); S = np.array([.120, .560, .010])
-        def feather(name, i, n, L, w, skin, out, y0, z0, a0, a1, **k): a = (a0+(a1-a0)*i/(n-1))*D; r = S+[out, y0-.012*i, z0-.022*i]; d = unit(np.array([.10, -np.cos(a), -np.sin(a)])); blade(b, nm(name), r*[s, 1, 1], (r+d*L)*[s, 1, 1], (s, .10, 0), w, skin, **k)
+        nm = lambda k: k+('_l' if s > 0 else '_r'); S = np.array([.116, .545, -.004])
+        def feather(name, i, n, L, w, skin, out, y0, z0, a0, a1, **k): a = (a0+(a1-a0)*i/(n-1))*D; r = S+[out, y0-.012*i, z0-.022*i]; d = unit(np.array([.02, -np.cos(a), -np.sin(a)])); blade(b, nm(name), r*[s, 1, 1], (r+d*L)*[s, 1, 1], (s, .10, 0), w, skin, **k)
         for i in range(4):
-            a = (10+15*i)*D; r = S+[.006, -.085-.010*i, .000-.024*i]; d = unit(np.array([.07, -np.cos(a), -np.sin(a)])); chilli(b, nm('long'), r*[s, 1, 1], (r+d*(.285-.018*(3-i)))*[s, 1, 1], .0235, (s*.05, -.02, .06), cap=False, n=7, more=2, fat=(.5, .95, 1, .75, .10))
-        for i in range(4): feather('mid', i, 4, .195, .036, 'orange', .024, -.045, .012, 6, 52, curl=.06, nu=3, nv=5, thick=.017, fine=i % 2 == 1)
-        for i in range(4): feather('top', i, 4, .115, .036, 'leaf', .034, .012, .022, 0, 58, curl=.10, nu=3, nv=5, thick=.017, fine=i % 2 == 1)
-        b.ball((.105*s, .560, .005), (.045, .045, .055), 'green', .02)
+            a = (30+12*i)*D; r = S+[.004, -.075-.004*i, -.006-.026*i]; d = unit(np.array([-.02, -np.cos(a), -np.sin(a)])); chilli(b, nm('long'), r*[s, 1, 1], (r+d*(.310-.020*(3-i)))*[s, 1, 1], .0235, (s*.05, -.02, .06), cap=False, n=7, more=2, fat=(.5, .95, 1, .75, .10))
+        for i in range(4): feather('mid', i, 4, .195, .036, 'orange', .020, -.040, .012, 22, 62, curl=.06, nu=3, nv=5, thick=.017, fine=i % 2 == 1)
+        for i in range(4): feather('top', i, 4, .115, .036, 'leaf', .028, .012, .026, 14, 66, curl=.10, nu=3, nv=5, thick=.017, fine=i % 2 == 1)
+        b.ball((.100*s, .545, -.002), (.032, .042, .060), 'green', .03)
     peppers(b, 'long_l', 'long_r'); veins(b, ['mid_l', 'mid_r'], '#FFD27A', '#D8401F', 4); veins(b, ['top_l', 'top_r'], '#CFE39A', None, 4)
     P, _, T = path(CORD, 1, 8); b.tube('string', CORD, [.017, .015, .014, .013, .012, .011], 'straw', 7, 4)   # the tail: a string of dried chillies
     for i in range(7):
@@ -101,7 +101,7 @@ def grown(b):
     e = P[-1]; b.lathe('string', [(0, -.018), (.020, -.012), (.022, .006), (.012, .018), (0, .018)], 'straw', e, unit(P[-1]-P[-2]), n=9, more=1)
     for x in (-.035, 0, .035): blade(b, 'string', e, e+[x*1.3, -.022, -.105+abs(x)*.4], (0, 1, 0), .017, 'straw', nu=2, nv=3, thick=.014, fine=True)
     b.patch(lambda p, n, q: smooth(q[:, 1], .5, 1)*(p[:, 1] < .3), '#5A1018', on='string', much=.25)
-    b.limb([(.062, .345, -.035), (.074, .265, -.012), (.078, .200, -.022)], [.056, .042, .022], 'red', .04, both=True); b.limb([(.078, .215, -.022), (.080, .115, -.030), (.082, .028, -.010)], [.018, .0145, .0155], 'foot', .008, both=True); claw(b, (.082, .022, -.010), .0145, .115)
+    b.limb([(.052, .330, -.030), (.068, .262, -.010), (.076, .200, -.022)], [.066, .046, .021], 'red', .06, both=True); b.limb([(.078, .215, -.022), (.080, .115, -.030), (.082, .028, -.010)], [.018, .0145, .0155], 'foot', .008, both=True); claw(b, (.082, .022, -.010), .0145, .115)
     for s in (1, -1):
         for i in range(6): w = i/6*2*np.pi; o = np.array([np.sin(w), 0, np.cos(w)]); c = np.array([s*.0785, .208, -.022]); blade(b, 'cuff_l' if s > 0 else 'cuff_r', c+o*.016+[0, .012, 0], c+o*.046+[0, -.036, 0], o+[0, .6, 0], .019, 'green', nu=2, nv=3, thick=.014, curl=-.2, fine=True)
 raw('tjili_a', young, flesh=13000); raw('tjili_b', grown); P_ = lambda f, *w: part('tjili_'+f, *w); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); hang('tjili_b', 'string', ('tail1', .335), ('tail2', .235), ('tail3', .145), ('tail4', .06))
@@ -138,8 +138,8 @@ make('tjili',
     tail2 tail1  0 .285 -.240
     tail3 tail2  0 .185 -.300
     tail4 tail3  0 .100 -.345  > 0 .035 -.46
-    wl1 chest .112 .565 .008   > .15 .40 -.06
-    wl2 wl1   .122 .480 -.02   > .15 .25 -.14
-    hl1 hips  .062 .335 -.035
+    wl1 chest .106 .555 .000   > .13 .42 -.10
+    wl2 wl1   .118 .472 -.03   > .12 .27 -.24
+    hl1 hips  .056 .325 -.030
     hl2 hl1   .076 .210 -.012
     hl3 hl2   .082 .030 -.010  > .090 .010 .10'''))
