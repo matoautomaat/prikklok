@@ -1,0 +1,2 @@
+const n = {}; for (const d of g.C.decor) (n[d.name] ||= [0, 0, 0]), n[d.name][0]++, n[d.name][1] = Math.max(n[d.name][1], d.s || 1); const near = g.C.decor.filter(d => Math.hypot(d.x - g.p.x, d.z - g.p.z) < 9).map(d => [d.name, (d.x - g.p.x).toFixed(1), (d.z - g.p.z).toFixed(1), d.s, Object.keys(d).join()]);
+return JSON.stringify({ n, near, pk: Object.keys(g.w.pieces || {}), one: g.w.pieces?.get?.('tree') ? 1 : 0, S: g.parts.duel?.site, cam: g.w.camera.position.toArray() });

@@ -14,7 +14,7 @@ import { learnt, movesOf } from '../../web/sky/echo/rules/moves.js';
 import { createCore, applyAnswer, emptyState, REFUSALS, REFUSALS_2, THINGS, SITS, MAX_CREATURES } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import * as C from '../../web/sky/echo/rules/catch.js';
-import { TEMPLES, TRAINERS, TRAINER, ZONES, LOST, trainerAt, trainerTeam, givesAgain, roadsOf } from '../../web/sky/echo/rules/temples.js';
+import { EASE, TEMPLES, TRAINERS, TRAINER, ZONES, LOST, trainerAt, trainerTeam, givesAgain, roadsOf } from '../../web/sky/echo/rules/temples.js';
 import { TRIALS, pushBoard, pushStep, pushDone, pushSolved } from '../../web/sky/echo/rules/trials.js';
 
 const T0 = 1.76e12, HOUR = 60 * MIN;
@@ -93,6 +93,10 @@ test('the temples: seven, three people each, a stair of levels, and the last hou
   won['meadow.easy'] = { n: 1, at: T0 }; assert.equal(is('meadow.hard').there, true); assert.deepEqual(is('meadow.easy'), { there: false, why: 'rest', back: T0 + DAY }); assert.equal(is('meadow.easy', T0 + DAY).there, true);
   won['meadow.hard'] = { n: 1, at: T0 }; for (const m of [0, 7, 13, 18.5]) { const r = is('meadow.rare', T0 + m * MIN); if (r.there) assert.equal(skyAt(T0 + m * MIN).phase, 'dusk'); else { assert.equal(r.why, 'hour'); assert.ok(r.back - T0 - m * MIN < DAY && skyAt(r.back).phase === 'dusk'); } }
   assert.deepEqual(roadsOf({}), ['meadow']); assert.deepEqual(roadsOf({ meadow1: 2, falls1: 1 }), ['meadow', 'grove', 'falls']); assert.deepEqual(roadsOf({ moon3: 1 }).length, 6);
+});
+test('nobody is ever stuck at a temple: every time you lost it is easier, and with one friend it can be done too', () => {
+  for (const t of TRAINERS) { const n = t.team.length; assert.deepEqual([0, 1, 5, 6, EASE].map(e => trainerTeam(t, e).length), [n, n, n, Math.max(1, n - 1), Math.max(1, n - 2)]); assert.ok(trainerTeam(t, EASE).every(c => c.level >= 1 && c.level === Math.max(1, t.team[0][2] - EASE) || c.level > 1)); }
+  for (const [i, t] of TRAINERS.filter(t => t.rank === 'hard').entries()) { const level = [9, 13, 18, 23, 26, 28, 30][i]; let won = 0; for (let k = 0; k < 24; k++) { const F = createField({ seed: 77 * k + i, mine: [{ id: 'a', species: SPECIES[k % 12].id, stage: level >= 12 ? 1 : 0, level, temper: 'calm', hue: 'plain' }], theirs: trainerTeam(t, EASE), kind: 'trainer', skill: t.skill }); while (!F.done) F.act(F.advice()); won += F.result.won; } assert.ok(won >= 8, `${t.id} ${won} of 24`); }
 });
 test('trials: the rocks only count when they really lie on their marks', () => {
   assert.equal(TRIALS.length, 14); assert.equal(new Set(TRIALS.map(t => t.id)).size, 14); for (const t of TRIALS) for (const g of [t.gives, t.again]) for (const k in g.stones) assert.ok(C.MATERIALS[k] && g.stones[k] > 0);
