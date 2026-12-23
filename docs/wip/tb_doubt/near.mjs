@@ -1,0 +1,2 @@
+import * as I from '/home/user/prikklok-turtle/web/sky/places/isles.js'; const C=I.makeCourse({level:2}); const c={};for(const d of C.decor)c[d.name]=(c[d.name]||0)+1;console.log(JSON.stringify(c));console.log(Object.keys(C).join()); console.log(JSON.stringify(C.lanterns?.[0]),C.lanterns?.length);
+const h=C.homes.find(h=>h.id==='crags7');console.log(h);for(const [n,l] of Object.entries(C))if(Array.isArray(l))for(const q of l)if(q&&q.x!==undefined&&Math.hypot(q.x-h.x,q.z-h.z)<9)console.log(n,q.name||q.kind||q.id,q.x,q.z,q.s||'');

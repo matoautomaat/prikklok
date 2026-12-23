@@ -58,7 +58,7 @@ export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pi
     }
   }
   const lose = p => { for (const [a, l] of lifes) { const on = p && a.side === 1 && p.hi > 0 && !a.out, b = a.f.max; l.lose.style.width = on ? `${Math.min(a.left, (p.lo + p.hi) / 2 / b) * 100}%` : 0; l.lose.style.left = on ? `${Math.max(0, a.left - (p.lo + p.hi) / 2 / b) * 100}%` : 0; } }; // what a move would take, on their bar
-  let pops = 0; function pop(a, text, kind = '', lucky = false) { const q = at(a, -a.h * 0.25), e = kids('span', `du-pop ${kind ? 'is-' + kind : ''} ${lucky ? 'is-lucky' : ''}`, esc(text), W), n = pops++ % 3; e.style.left = `${Math.max(46, Math.min(box.w - 46, q.x + (n - 1) * 17))}px`; e.style.top = `${Math.max(120, q.y)}px`; setTimeout(() => e.remove(), 1300); }
+  let pops = 0; function pop(a, text, kind = '', lucky = false) { const q = at(a, -a.h * 0.25), e = kids('span', `du-pop ${kind ? 'is-' + kind : ''} ${lucky ? 'is-lucky' : ''}`, esc(text), W), n = pops++ % 3; e.style.left = `${Math.max(46, Math.min(box.w - 46, q.x + (n - 1) * 17))}px`; e.style.top = `${Math.max(120, q.y - n * 24)}px`; /* two at once never lie on each other */ setTimeout(() => e.remove(), 1300); }
   function word(name, color = '#ffe39a', how = 'normal') { if (!name) { WORD.classList.remove('is-on'); return; } WORD.innerHTML = `<b>${esc(name)}</b>${how !== 'normal' && STYLES[how] ? `<small>${t.of(STYLES[how].name)}</small>` : ''}`; WORD.style.setProperty('--c', color); WORD.classList.remove('is-on'); WORD.offsetWidth; WORD.classList.add('is-on'); }
 
   function talk(name, line) { TALK.innerHTML = `<small>${esc(name)}</small>${esc(line)}`; TALK.classList.remove('is-on'); TALK.offsetWidth; TALK.classList.add('is-on'); } // what a trainer says
