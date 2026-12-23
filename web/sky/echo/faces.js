@@ -34,7 +34,7 @@ function greyed(pic) { // the same painting, its colours gone to the mist: no se
 
 export function createFaces({ w, C, crowd, sky }) { // crowd(): the creatures, as soon as they are there
   let beasts = null;
-  const s = C.start, at = { x: s.x, y: s.y + 160, z: s.z }, done = new Map(), want = [], cam = w.camera, gl = w.renderer.domElement; let t = 0, tries = 0, held = null; // held: who is not ready to be drawn yet (look.js), it waits here unseen
+  const s = C.start, at = { x: s.x, y: s.y + 160, z: s.z }, done = new Map(), want = [], cam = w.camera, gl = w.renderer.domElement; let t = 0, tries = 0, lit = false, held = null; // held: who is not ready to be drawn yet (look.js), it waits here unseen
   const put = (e, pic) => { e.getContext('2d').drawImage(pic, 0, 0); e.hidden = false; e.previousElementSibling?.remove?.(); };
   function fill(root) { for (const e of root.querySelectorAll('canvas[data-face][hidden]')) { const k = e.dataset.face, pic = done.get(k); if (pic) put(e, pic); else if (!want.some(q => q.k === k && q.root === root)) want.push({ k, root }); } }
   const known = k => { beasts = crowd(); return k[1] === '_' ? w.pieces?.has?.(k) : beasts && BY_ID[k.split('.')[0]]; };
@@ -53,14 +53,14 @@ export function createFaces({ w, C, crowd, sky }) { // crowd(): the creatures, a
     if (!sit(k)) return null; const sq = Math.min(1, gl.width / gl.height); /* only the square in the middle is kept: on an upright phone that is less than half of the height */ const x = at.x, y = at.y + 30, z = at.z, { root, B } = held;
     if (!B) { root.position.set(x, y, z); root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(root), o = b.getSize(new THREE.Vector3()); look(x, y, z, o.y, Math.max(o.x, o.z) / 2, 0.84 * sq, 0.5); }
     else { const ghost = k.split('.')[3]; B.place(x, y, z, 0); B.shade(ghost === '?' ? 1 : 0); look(x, y, z, B.h * 1.12, B.r, 0.86 * sq, 0.42); beasts.update(0.02, t += 0.02, cam); const b = sizeOf(root, x, y, z); if (b) look(x, y + b.lo, z, b.hi - b.lo, b.r * 0.8, 0.88 * sq, 0.42); }
-    const was = w.look.open ? null : w.look.mooded; w.look.follow(x, y, z); w.look.time?.(DAY, true); if (was) w.look.mood('clear', 1, true); w.look.render(0); if (was) w.look.mood(was, 1, true); /* in a dark land a portrait gets daylight too */ if (w.look.isWaiting?.(root)) { root.visible = false; return null; } // the look saw it for the first time just now
+    w.look.follow(x, y, z); w.look.daylight?.(true); w.look.time?.(DAY, true); w.look.render(0); w.look.daylight?.(false); lit = true; /* in a dark land a portrait gets daylight too */ if (w.look.isWaiting?.(root)) { root.visible = false; return null; } // the look saw it for the first time just now
     const e = document.createElement('canvas'), n = Math.min(gl.width, gl.height); e.width = e.height = PX; const g = e.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(gl, (gl.width - n) / 2, (gl.height - n) / 2, n, n, 0, 0, PX, PX); drop(); return e;
   }
   return {
     at, fill, look, get busy() { return want.length > 0 || !!held; },
     pump(restore = true) {
       while (want.length && (!want[0].root.isConnected || !known(want[0].k))) want.shift(); if (!want.length) { drop(); return false; } const q = want[0], grey = q.k.endsWith('.~'), k = grey ? q.k.slice(0, -2) : q.k; let pic = done.get(k);
-      if (!pic) { try { pic = paint(k); } catch (e) { console.warn('sky: no portrait of ' + q.k, e); drop(); want.shift(); return false; } if (restore && pic) w.look.time?.(sky(), true); if (!pic) { if (!held) want.push(want.shift()); if (++tries > 900) { want.length = 0; tries = 0; drop(); } return false; } tries = 0; done.set(k, pic); }
+      if (!pic) { try { pic = paint(k); } catch (e) { console.warn('sky: no portrait of ' + q.k, e); drop(); want.shift(); return false; } if (restore && lit) w.look.time?.(sky(), true); lit = false; if (!pic) { if (!held) want.push(want.shift()); if (++tries > 900) { want.length = 0; tries = 0; drop(); } return false; } tries = 0; done.set(k, pic); }
       if (grey) { pic = greyed(pic); done.set(q.k, pic); }
       want.shift(); for (const e of q.root.querySelectorAll(`canvas[data-face="${q.k}"][hidden]`)) put(e, pic); return true;
     },
