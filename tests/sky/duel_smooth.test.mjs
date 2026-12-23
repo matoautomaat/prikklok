@@ -3,6 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createBeasts } from '../../web/sky/echo/beasts.js';
+import { makeCourse } from '../../web/sky/places/isles.js';
 import { createCamera } from '../../web/sky/camera.js';
 import { createDuel } from '../../web/sky/echo/duel.js';
 import { MOVES } from '../../web/sky/echo/rules/moves.js';
@@ -36,3 +37,11 @@ test('double speed is about twice as quick, and it can be changed halfway', asyn
 });
 
 test('every ability has a picture of its own', async () => { const w = world(), d = make(w), has = new Set([...d.fx.names]); const miss = Object.values(MOVES).filter(m => !has.has(m.id) && !SPECIES.some(s => s.ability === m.id)).map(m => m.id); assert.deepEqual(miss, [], 'only the general picture: ' + miss); d.dispose(); });
+
+test('beside the sleeping stone creature: its head is never between you and the fight', async () => {
+  const C = makeCourse({}), q = C.wonders.find(o => o.kind === 'sleeper'), h = [q.x + 7 * Math.sin(q.yaw), q.z + 7 * Math.cos(q.yaw)]; let r = 7, bad = 0; const R = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let k = 0; k < 24; k++) { const x = h[0] + 2 + R() * 7, z = h[1] - 3 + R() * 8, b = R() * 6.28, me = { x: x + Math.sin(b) * 2, y: 0, z: z + Math.cos(b) * 2, vx: 0, vy: 0, vz: 0, yaw: 0 }, w = world(); w.camera.aspect = 1.33; const cam = createCamera(w.camera), d = make(w, { C, cam, p: me }); cam.follow(me, 0.02, { snap: true }); d.play({ seed: 3, mine: [mine], theirs: [foe], foe: { x, y: 0, z } });
+    let s = 0; for (let i = 0; i < 260 && d.phase !== 'ask'; i++) { d.update(1 / 30, s += 1 / 30); if (d.site && s > 0.7) { me.x = d.site.px; me.z = d.site.pz; } await new Promise(g => setTimeout(g, 0)); } for (let i = 0; i < 60; i++) d.update(1 / 30, s += 1 / 30);
+    const c = w.camera.position, S = d.site; fine(w); if ([-0.5, 0, 0.5].some(e => { const tx = S.x + S.ux * S.gap * e - c.x, tz = S.z + S.uz * S.gap * e - c.z, u = Math.max(0, Math.min(1, ((h[0] - c.x) * tx + (h[1] - c.z) * tz) / (tx * tx + tz * tz))); return Math.hypot(h[0] - c.x - tx * u, h[1] - c.z - tz * u) < 1.5; })) bad++; d.stop(); d.dispose(); }
+  assert.equal(bad, 0, bad + ' of 24 fights behind its head');
+});
