@@ -16,7 +16,8 @@ const melee = { sword: 2.75, greatsword: 3.1, dual: 2.5, katana: 3, spear: 3.8, 
 const ranged = { bow: 10, staff: 8, book: 7 };
 const cdOf = (F, id) => SKILLS[id].cd * (1 - F.stats.cdr);
 
-export function preview(F, id, yaw = F.aim, combo = F.hero.combo) {
+const nextCombo = h => h.comboTime ? h.combo % 3 + 1 : 1;
+export function preview(F, id, yaw = F.aim, combo = nextCombo(F.hero)) {
   const p = F.player, e = F.target, reach = SKILLS[id]?.range, radius = groundRange[id], k = F.stats.family;
   if (!id) return ranged[k] ? lane(p, yaw, ranged[k], 1.3) : cone(p, yaw, (melee[k] || 2.75) + (e?.boss ? .95 : 0), combo === 3 ? 3.5 : 2.55);
   if (radius) {
@@ -107,7 +108,7 @@ function strike(F, a) {
 function start(F, key, aim) {
   const h = F.hero, e = F.target, p = F.player, st = F.stats;
   if ([1, 27, 15, 13].includes(key) && (!e || dist(p, e) > SKILLS[key].range || Math.abs(turn(aim - yawTo(p, e))) > .72)) return;
-  const channel = channels.includes(key), chain = !key ? h.comboTime ? h.combo % 3 + 1 : 1 : 0;
+  const channel = channels.includes(key), chain = key ? 0 : nextCombo(h);
   const speed = st.attackSpeed * (h.overcharge ? 1.3 : 1);
   const contact = key ? instant.includes(key) ? DT : .11 : [0, .083, .1, .166][chain] / speed;
   const duration = key ? channel ? key === 6 ? 1.8 : 1.1 : .29 : [0, .32, .34, .48][chain] / speed;

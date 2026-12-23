@@ -26,6 +26,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     pending.push({ key, aim, tap });
   };
   const direction = {};
+  let guide = null;
   function bearing(tap) {
     // A held stick is relative to the visible camera even if another finger turned
     // the view since the last pointermove. Freeze the world angle only at release.
@@ -57,7 +58,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     if (!tap.sent) queue(tap.key, bearing(tap));
     else if (i >= 0) pending[i].aim = bearing(tap);
   }
-  function reset() { api.preview = null; pressed.clear(); pending.length = 0; pad.clear(); root.classList.remove('rt-aiming', 'rt-cancel'); }
+  function reset() { guide = null; pressed.clear(); pending.length = 0; pad.clear(); root.classList.remove('rt-aiming', 'rt-cancel'); }
   listen(win, 'keydown', e => {
     if (e.metaKey || e.ctrlKey || e.altKey || e.defaultPrevented) return;
     if (paused()) {
@@ -113,7 +114,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     }
     root.classList.toggle('rt-aiming', !!aiming);
     root.classList.toggle('rt-cancel', !!aiming?.cancel);
-    api.preview = aiming && !aiming.cancel ? fight()?.preview(aiming.skill, aiming.aim ?? fight().aim) : null;
+    guide = aiming && !aiming.cancel ? aiming.skill : null;
     // A strike and a skill share the hero's one action slot. Give each its own
     // step while allowing jump, dodge and target changes to pass immediately.
     for (let i = 0; i < pending.length;) {
@@ -127,6 +128,14 @@ export function createController({ root, input, cam, settings, skills, fight, av
     }
     return out;
   }
-  const api = { read, reset, preview: null, escape: () => queue('escape'), dispose() { reset(); for (const f of off) f(); } };
+  // Target selection, lock and aim assist run after read(). Draw from the
+  // resolved direction, including the turn limit on an active channel.
+  function preview() {
+    const F = fight();
+    if (guide == null || !F) return null;
+    const a = F.hero.action;
+    return F.preview(guide, a?.kind === 'channel' && a.skill === guide ? a.yaw : F.aim);
+  }
+  const api = { read, reset, get preview() { return preview(); }, escape: () => queue('escape'), dispose() { reset(); for (const f of off) f(); } };
   return api;
 }

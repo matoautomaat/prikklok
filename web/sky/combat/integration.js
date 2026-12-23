@@ -218,7 +218,7 @@ export function createHunt(context) {
     I.runScale = 1; I.slide = I.jump = false; I.x = I.z = 0;
     if (!F || F.capturing || ending) return;
     next = controller.read();
-    heading(cam.yaw, r.x, r.z, direction);
+    heading(cam.now?.yaw ?? cam.yaw, r.x, r.z, direction);
     if (Math.hypot(direction.x, direction.z) > .08) next.move = Math.atan2(direction.x, direction.z);
     const h = F.hero;
     jump = r.jump || next.jump;

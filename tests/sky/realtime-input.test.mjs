@@ -2,11 +2,18 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createController, PAD } from '../../web/sky/combat/controller.js';
 
+import { createCombat } from '../../web/sky/combat/rules.js';
+
 function setup() {
   const root = new EventTarget(), win = new EventTarget(), state = { active: true, paused: false, taps: 0 };
   root.ownerDocument = { defaultView: win };
   root.classList = { toggle() {}, remove() {} };
-  const fight = { aim: Math.PI, preview: (id, aim) => ({ id, aim }) };
+  const fight = createCombat({
+    player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
+    enemies: [{ id: 'target', species: 'vonkel', x: 0, y: 0, z: 2, max: 1000 }],
+    stats: { skills: [1, 7, 6, 8] }, floor: () => 0,
+  });
+  fight.primary.rest = 10;
   const cam = { yaw: 0 }, settings = { assist: .5, pad: { ...PAD } };
   win.navigator = {};
   const c = createController({
@@ -22,7 +29,7 @@ function setup() {
     root.closest = () => ({ dataset: { rtKey: key } });
     fire(on, type, { pointerType: 'touch', pointerId: id, clientX: x, clientY: 0 });
   };
-  return { c, win, key, pointer, settings, state, cam };
+  return { c, win, key, pointer, settings, state, cam, fight };
 }
 
 test('two completed taps before one update survive as distinct strokes, with no keyboard auto-repeat', () => {
@@ -38,10 +45,12 @@ test('two completed taps before one update survive as distinct strokes, with no 
 });
 
 test('release aims in camera space, dragging out or losing capture spends nothing', () => {
-  const { c, pointer } = setup();
+  const { c, pointer, fight } = setup();
   pointer('pointerdown', 'skill3'); pointer('pointermove', 'skill3', 40);
-  assert.ok(!c.read().skill);
-  assert.deepEqual(c.preview, { id: 8, aim: -Math.PI / 2 });
+  const drag = c.read();
+  assert.ok(!drag.skill);
+  fight.step(drag);
+  assert.deepEqual(c.preview, fight.preview(8, -Math.PI / 2));
   pointer('pointerup', 'skill3', 40);
   const a = c.read(); assert.equal(a.skill, 8); assert.equal(a.aim, -Math.PI / 2);
   assert.equal(c.preview, null);
@@ -87,13 +96,15 @@ test('controller remaps follow assigned buttons, release when unplugged and tole
 });
 
 test('a held stick follows a second thumb turning the visible camera, then locks on release', () => {
-  const { c, pointer, cam } = setup();
+  const { c, pointer, cam, fight } = setup();
   pointer('pointerdown', 'attack'); pointer('pointermove', 'attack', 42);
   assert.equal(c.read().aim, -Math.PI / 2);
   // No new pointermove. The desired yaw and the visible smoothed yaw differ.
   cam.yaw = Math.PI; cam.now = { yaw: Math.PI / 2 };
-  assert.ok(Math.abs(c.read().aim) < 1e-8);
-  assert.ok(Math.abs(c.preview.aim) < 1e-8);
+  const drag = c.read();
+  assert.ok(Math.abs(drag.aim) < 1e-8);
+  fight.step(drag);
+  assert.ok(Math.abs(c.preview.yaw) < 1e-8);
   cam.now.yaw = Math.PI;
   pointer('pointerup', 'attack', 42);
   cam.now.yaw = 0;
@@ -129,4 +140,26 @@ test('dragging a channel off the edge before its first tick spends nothing, even
   state.paused = true; assert.ok(!c.read().attack);
   state.paused = false; assert.ok(!c.read().attack);
   c.dispose();
+});
+
+test('the guide agrees with the next contact through lock, assist, and the heavy finisher', () => {
+  for (const [lock, yaw, combo] of [[true, 0, 2], [false, 1.17, 3]]) {
+    const { c, pointer, cam, fight } = setup();
+    fight.locked = lock;
+    fight.hero.combo = combo; fight.hero.comboTime = .8;
+    cam.now = { yaw };
+    pointer('pointerdown', 'attack'); pointer('pointermove', 'attack', 42);
+    const input = c.read();
+    fight.step(input);
+    const guide = c.preview;
+    assert.notEqual(guide.yaw, input.aim);
+    assert.equal(guide.angle, combo === 2 ? 3.5 : 2.55);
+    pointer('pointerup', 'attack', 42);
+    fight.step(c.read());
+    for (let i = 0; i < 14 && !fight.hero.action.pulses; i++) fight.step(c.read());
+    const hit = fight.events.find(e => e.type === 'swing');
+    assert.equal(hit.shape.yaw, guide.yaw);
+    assert.equal(hit.shape.angle, guide.angle);
+    c.dispose();
+  }
 });
