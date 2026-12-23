@@ -30,10 +30,12 @@ test('they hang in free sky: nothing that was there is touched', () => {
 });
 
 test('from the zone to every trial, only walking', () => {
-  for (const q of C.trials) {
-    const g = C.areas.find(a => a.key === q.area), to = q.start || q, door = C.solids.filter(s => s.look === 'deck' && s.kind === 'box').sort((a, b) => flat(a, to) - flat(b, to)).filter(s => Math.abs(s.y - (q.y - (q.kind === 'push' ? 0.08 : 0))) < 0.1)[0]; assert.ok(door && flat(door, to) < 14, q.id);
-    const a = Math.atan2(door.x - to.x, door.z - to.z), far = door.hx > door.hz ? door.hx : door.hz, f = { x: door.x + Math.sin(a) * (far + 0.3), z: door.z + Math.cos(a) * (far + 0.3) }; f.y = floorAt(C, f.x, f.z, q.y + 1.5); assert.ok(Math.abs(f.y - q.y) < 0.9, `${q.id}: no ground of ${g.key} at the deck, ${at(f)} is ${f.y.toFixed(1)}`);
-    let y = f.y, n = 80; const end = q.kind === 'push' ? { x: to.x + Math.sin(a) * 4, z: to.z + Math.cos(a) * 4 } : to; for (let i = 1; i <= n; i++) { const x = f.x + (end.x - f.x) * i / n, z = f.z + (end.z - f.z) * i / n, v = floorAt(C, x, z, y); assert.ok(v > y - 0.6, `${q.id}: a hole at ${x.toFixed(1)}, ${z.toFixed(1)}`); y = v; }
+  const G = 0.4, older = C.solids.filter(s => s.kind === 'land' && !C.trials.some(q => flat(s, q) < 0.01 || q.flag && flat(s, q.flag) < 0.01)), fits = (x, z, y) => !C.near(x, z).some(s => { const d = s.kind === 'land' ? 9 : s.kind === 'cyl' ? Math.hypot(x - s.x, z - s.z) - s.r : Math.max(Math.abs(x - s.x) - s.hx, Math.abs(z - s.z) - s.hz); return d < 0.42 && s.y > y + 0.42 && s.y - s.h < y + 1.35; });
+  for (const q of C.trials) { // a flood over the ground, steps you can walk up, from the trial to somewhere well inside the old land of the zone
+    const a = q.kind === 'push' ? [q.door.x, q.door.z] : [q.start.x, q.start.z], first = [Math.round(a[0] / G), Math.round(a[1] / G), floorAt(C, a[0], a[1], q.y + 1)], seen = new Set([first[0] + ',' + first[1]]), row = [first]; let zone = false, board = q.kind === 'run';
+    for (let i = 0; i < row.length && !(zone && board); i++) { const [u, v, y] = row[i]; if (older.some(s => s.sd(u * G, v * G) < -2.5)) zone = true; if (!board && Math.abs(u * G - q.x) < q.hx - 0.5 && Math.abs(v * G - q.z) < q.hz - 0.5) board = true;
+      for (const [k, l] of [[1, 0], [-1, 0], [0, 1], [0, -1]]) { const x = (u + k) * G, z = (v + l) * G, f = floorAt(C, x, z, y), id = (u + k) + ',' + (v + l); if (seen.has(id) || f < y - 0.42 || Math.hypot(x - a[0], z - a[1]) > 16 || !fits(x, z, f)) continue; seen.add(id); row.push([u + k, v + l, f]); } }
+    assert.ok(zone, `${q.id}: no way to walk from ${q.area}`); assert.ok(board, `${q.id}: no way onto the board`);
   }
 });
 

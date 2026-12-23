@@ -312,14 +312,14 @@ export function makeCourse({ level = 2 } = {}) {
       const half = (n, k) => { const s = SIZE[n], tx = Math.abs(Math.sin(k) * a), tz = Math.abs(Math.cos(k) * b), m = Math.hypot(tx, tz); return s.length < 3 ? s[0] : Math.min(s[0] * m / Math.max(tx, 0.01), s[1] * m / Math.max(tz, 0.01), Math.hypot(s[0], s[1])); };
       const road = list.slice(0, -1); let gap = 1, at = []; for (let n = 0; n < 12; n++) { let s = S; at = road.map(([m, , g]) => { s += g * gap; let r = half(m, turn(s + 1.6)); const c = s + r; r = half(m, turn(c)); s += r * 2; return c; }); s += last[2] * gap + F; gap += (whole - s) / list.reduce((v, e) => v + e[2], 0); } // the last few times only the corners still move
       const pts = road.map(([m, up, , out, o = {}], i) => { const k = turn(at[i]), nx = Math.cos(k) * b, nz = Math.sin(k) * a, n = Math.hypot(nx, nz), X = x + Math.cos(k) * a + nx / n * out, Z = z + Math.sin(k) * b + nz / n * out, { gate, wind: air, ...rest } = o; put(m, X, y + up, Z, { yaw: SIZE[m].length < 3 ? k * 3 : 0, ...rest }); if (air) wind(X, Z, 1.5, y + up, y + up + air, 'steam', 9); return { x: X, y: y + up, z: Z, gate: !!gate, bounce: rest.bounce || 0, wind: air || 0 }; });
-      const yaw = Math.atan2(pts[0].x - sx, pts[0].z - sz), side = (r, k) => [sx + Math.sin(yaw + k) * r, sz + Math.cos(yaw + k) * r]; { const [u, v] = side(1.9, 1.75); decor('gong', u, y, v, yaw + PI / 2, 0.8); body(u, y + 1.7, v, 0.5, 1.7); }
+      const yaw = Math.atan2(pts[0].x - sx, pts[0].z - sz), side = (r, k) => [sx + Math.sin(yaw + k) * r, sz + Math.cos(yaw + k) * r]; { const [u, v] = [1.9, -1.9].map(k => side(2, k)).sort((e, g) => Math.hypot(g[0] - dx, g[1] - dz) - Math.hypot(e[0] - dx, e[1] - dz))[0]; decor('gong', u, y, v, yaw + PI / 2, 0.8); body(u, y + 1.7, v, 0.5, 1.7); }
       { const u = fx + (fx - x) * 0.09, v = fz + (fz - z) * 0.09; decor('banner', u, fy, v, Math.atan2(sx - fx, sz - fz)); body(u, fy + 3, v, 0.16, 3); }
       C.trials.push({ ...q, x: sx, y, z: sz, start: { x: sx, y, z: sz, yaw, r: S }, flag: { x: fx, y: fy, z: fz, r: F }, gates: pts.filter(e => e.gate).map(e => ({ x: e.x, y: e.y, z: e.z })), pts, gap });
     };
     const G = { gate: true };
 
     board('meadow', 30, 0, 45.9, 30, 39.3, true); board('grove', -69, -2.4, 50.4, -66.6, 43, true); board('falls', -21, -0.6, -45.4, -17.5, -53.2, true);
-    board('ember', 43.6, 0.6, 50.6, 47.8, 41.2, true, 3.1); board('crags', 54.6, 2.4, 0.4, 54.8, -8.2, true); board('moon', 120.4, -12, -95.6, 111.6, -94.4);
+    board('ember', 43.6, 0.6, 50.6, 47.8, 41.2, true, 3.1); board('crags', 54.6, 2.4, 0.4, 54.8, -8.2, true); board('moon', 120.4, -12, -95.6, 112.2, -94.4);
 
     run('meadow', -38, 0, 52, 11, 8.5, -0.75, 1, 6.6, -28.4, 37.9, true, [
       ['slab', 0.3, 0.9, 0], ['lily', 0.5, 1, 0.8], ['slab_l', 0.9, 1, 0, G], ['raft', 1.3, 1, -0.8], ['drumskin', 1.2, 0.9, 0, { bounce: 12.5 }], ['slab_l', 3.4, 0.9, 0, G],
@@ -327,20 +327,21 @@ export function makeCourse({ level = 2 } = {}) {
     run('grove', -76, -2.4, -33.5, 11.5, 10, 0.85, 1, 6.6, -67.6, -20.6, true, [
       ['drum', -0.1, 1, 0, G], ['shroom_l', 0.4, 0.9, 0.6, { bounce: 11.5 }], ['ledge', 2.2, 1, 0], ['deck', 2.8, 1, 0, G], ['shroom_l', 2.4, 0.9, -0.6, { bounce: 12.5 }], ['drum', 4.8, 1, 0, G],
       ['ledge', 4.2, 1.1, 0.9], ['ledge', 3.4, 1.1, -0.9], ['drum', 2.4, 1.1, 0, G], ['lily', 1.4, 1.1, 0.8], ['', 0.7, 1]]);
-    run('falls', -64, 0, -76, 12.5, 11, 0.8, -1, 6.6, -50.8, -62.6, false, [
+    run('falls', -64, 0, -76, 12.5, 11, 0.8, -1, 6.6, -50.6, -61.8, false, [
       ['lily', 0.2, 1, 0], ['lily', 0.6, 1, 0.9], ['raft', 1.1, 1, 0, G], ['lily', 1.4, 1, -0.9], ['vent', 1, 0.8, 0, { wind: 7 }], ['drum', 6, 1.1, 0, G], ['raft', 5.2, 1.4, 0.8],
       ['lily', 4.2, 1.3, 0, G], ['lily', 3.2, 1.2, -0.8], ['raft', 2.2, 1.2, 0, G], ['lily', 1.4, 1, 0.8], ['', 0.6, 1]]);
-    run('ember', 94, 1.6, 20, 10, 13, 2.95, -1, 6.6, 80.9, 22.2, false, [
+    run('ember', 94, 0.6, 20, 10, 13, 2.95, -1, 6.6, 81.2, 19.6, false, [
       ['slab_l', 0.4, 0.8, 0], ['jar_big', 1.3, 0.9, 0], ['jar_big', 2.3, 1, 0.6], ['deck', 2.8, 1.1, 0, G], ['vent', 2.6, 0.9, 0, { wind: 6 }], ['slab_l', 7, 1.2, 0, G], ['jar_big', 6.4, 1.2, 0.8],
       ['jar_big', 5.6, 1.1, -0.6], ['deck', 4.6, 1.2, 0, G], ['jar_big', 3.2, 1, 0], ['slab_l', 1.8, 1, 0, G], ['', 0.7, 0.8]]);
     run('crags', 87.5, 2.4, -14, 11.5, 11.5, 3.05, 1, 6.6, 73.9, -13, false, [
       ['ledge', 0.6, 0.6, 0], ['gem_step', 1.7, 0.9, 0.7], ['gem_step', 2.8, 0.9, -0.7], ['slab_l', 3.6, 0.9, 0, G], ['drumskin', 3.6, 0.8, 0, { bounce: 13.5 }], ['ledge', 6.4, 0.8, 0, G], ['gem_step', 7.2, 1.1, 0.8],
       ['gem_step', 6.4, 1.2, -0.8], ['slab_l', 5.2, 1.2, 0, G], ['gem_step', 3.9, 1.2, 0.6], ['ledge', 2.2, 1.1, 0, G], ['', 0.8, 0.8]]);
-    run('moon', 67.5, -12, -113.5, 9.5, 11, 0.45, -1, 6.6, 82.4, -106.6, false, [
+    run('moon', 67.5, -12, -113.5, 9.5, 11, 0.45, -1, 6.6, 82, -107.4, false, [
       ['inkstone', 0.6, 0.6, 0], ['gem_step', 1.7, 0.9, 0.8], ['inkstone', 2.6, 0.9, 0, G], ['shroom_l', 2.4, 0.8, 0, { bounce: 13.5 }], ['inkstone', 5.4, 0.8, 0, G],
       ['gem_step', 6.4, 1.1, 0.9], ['gem_step', 5.6, 1.2, -0.9], ['inkstone', 4.6, 1.3, 0, G], ['gem_step', 3.4, 1.2, 0], ['inkstone', 2.2, 1.1, 0.6, G], ['', 0.8, 0.9]]);
   }
   // ------ (end of the trials)
+
 
 
 
@@ -356,7 +357,7 @@ export function makeCourse({ level = 2 } = {}) {
     temple('meadow', -20, 10, N, 2.5, 2.1, four(1.95, 1.55, [[0, -0.35, 0.55]]), [0, 7.2]);
     temple('grove', -63, 18, N, 2.45, 0, round(1.95, 6, TAU / 12), [0, 6.4]);
     temple('falls', -1, -79, PI / 4, 2.4, 0, [...round(1.92, 8, TAU / 16), [0, 0, 0.6]], [0, 6.8]);
-    temple('ember', 69.5, 27, PI / 2, 2.6, 0, [...round(2.3, 14, TAU / 28).filter(q => q[1] < 1.8), [0, 0, 0.7]], [0, 7]);
+    temple('ember', 69, 54, -PI * 0.75, 2.6, 0, [...round(2.3, 14, TAU / 28).filter(q => q[1] < 1.8), [0, 0, 0.7]], [0, 5]);
     temple('crags', 74, 4, W, 2.15, 2.15, four(1.62, 1.62), [0, 5.8]);
     area = 'moon'; isle(-12, [[86.4, -115.4, 5.5]], [], { h: 3, flat: true, quiet: true, ragged: 0.2 }); temple('moon', 85.4, -117, 0.56, 2.4, 0, [...round(1.95, 8, TAU / 16), [0, 0, 0.7]], [0, 6]); }
 

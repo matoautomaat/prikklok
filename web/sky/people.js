@@ -147,7 +147,7 @@ SWAP.lit = [[], [...SWAP.worn[1], ['col += alb * skP.w', 'col += alb * vec3( 1.2
 // The eyes look aside and up and down: the picture slides a little under the lids, most in the middle of an eye, not at its corners. And the mouth may come from another drawing than the eyes
 const gaze = sharp => [['uniform vec4 skP;', 'uniform vec4 skP; uniform float skEye, skMouth; uniform vec4 skEyes, skCell; uniform vec2 skLook;'], ['#include <map_fragment>', `#ifdef USE_MAP
  { vec2 fc = vMapUv * vec2( 4.0, 2.0 ) - skCell.xy, fa = abs( vec2( abs( fc.x - 0.5 ) - skEyes.x, fc.y - skEyes.y ) / skEyes.zw );
- vec2 fu = vMapUv - skLook * skEyes.zw * vec2( ( 1.0 - smoothstep( 0.35, 1.05, fa.x ) ) * ( 1.0 - smoothstep( 0.9, 1.7, fa.y ) ), ( 1.0 - smoothstep( 0.3, 1.05, fa.x ) ) * ( 1.0 - smoothstep( 0.3, 1.0, fa.y ) ) );
+ vec2 fu = vMapUv - skLook * skEyes.zw * vec2( ( 1.0 - smoothstep( 0.3, 1.0, fa.x ) ) * ( 1.0 - smoothstep( 0.7, 1.25, fa.y ) ), ( 1.0 - smoothstep( 0.3, 1.05, fa.x ) ) * ( 1.0 - smoothstep( 0.3, 1.0, fa.y ) ) );
  diffuseColor *= mix( texture2D( map, fu, ${sharp} ), texture2D( map, vMapUv + skCell.zw, ${sharp} ), smoothstep( skMouth - 0.012, skMouth + 0.012, fc.y ) ); }
 #endif`]];
 SWAP.face[1].splice(1, 1, ...gaze('0.0'));
@@ -314,7 +314,7 @@ export async function createPeople(scene, look) {
     if (at && Number.isFinite(at.x + at.y + at.z)) { c.bones.head.worldToLocal(at); at.y -= 0.09; at.z -= 0.07; const a = Math.atan2(at.x, at.z); if (Math.abs(a) < 1.9) { x = clamp(a / 0.62, -1, 1); y = clamp(-Math.atan2(at.y, Math.hypot(at.x, at.z)) / 0.55, -1, 1); } }
     else { if ((E.t -= dt) < 0) { const off = dice(c) < 0.45; E.t = off ? 0.5 + dice(c) * 1.1 : 1.2 + dice(c) * 2.6; E.wx = off ? dice(c) * 1.3 - 0.65 : 0; E.wy = off ? dice(c) * 0.5 - 0.2 : 0; } x = E.wx; y = E.wy; }
     if (Math.abs(x - E.x) > 0.75 && c.blink > 0.3 && k === 0 && dice(c) < 0.05) c.blink = 0.16;
-    const q = c.fresh ? 1 : 1 - Math.exp(-dt * 22); E.x += (x - E.x) * q; E.y += (y - E.y) * q; const on = CLOSED[c.who] >> k & 1 ? 0 : 1; c.sight.skLook.value.set(E.x * 0.26 * on / 4, E.y * 0.2 * on / 2); // shares of an eye, then of the whole sheet
+    const q = c.fresh ? 1 : 1 - Math.exp(-dt * 22); E.x += (x - E.x) * q; E.y += (y - E.y) * q; const on = CLOSED[c.who] >> k & 1 ? 0 : 1; c.sight.skLook.value.set(E.x * 0.23 * on / 4, E.y * 0.2 * on / 2); // shares of an eye, then of the whole sheet
   }
 
   // ---------------------------------------------------------------- the contract
