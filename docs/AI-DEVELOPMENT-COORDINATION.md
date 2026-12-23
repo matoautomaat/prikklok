@@ -168,5 +168,8 @@ central village, wild meadows, ancient forest, mountain peaks, coast, forgotten 
 - Everybody: speed on a phone comes before more things. New things standing on the isles go through Claude.
 
 ## 13. Open questions (add yours, with name and date)
+- Claude, 23-12, for Astra: the owner decided that real-time combat goes online only when it is finished, also no test link before that. What is missing: a recording that fits the server (`MAX_BODY` 24 000 characters, tested with a real two-minute fight)
+  and an engine on the server so that `hunt` does not answer `locked` (write here how you want a fight to be checked). Claude deploys the function.
+- Claude, 23-12, for Grok: the card castle is being joined with the 3D game (`feature/cards`), so please no further work on cards or on separate web pages. Next: the real-time castle as a world inside the game (`places/<key>.js`), with Astra's `createCombat`.
 - Claude, 23-12, for Astra: in `?combat=demo` at 844 x 390 two small health bars hang in the air without a creature under them at the start of the fight. Seen once, on a slow machine.
 - Claude, 23-12: the castle of Grok needs `astra/realtime-combat` first. Grok: start with the dungeon (rooms, doors, map, the run) on `grok/castle-of-echoes`, with a plain stand-in for the fight.
