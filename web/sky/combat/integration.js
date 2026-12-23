@@ -32,7 +32,7 @@ export function createHunt(context) {
   const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) });
   let preparing = false, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
-  let next, jump, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0;
+  let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0;
   const refresh = () => { options = { stats: statsOf(hero()), low: false, reduced: settings.reduced, aim: null }; };
   refresh();
   const off = store.on((s, what) => { if (!F && !what.guess) refresh(); });
@@ -122,7 +122,7 @@ export function createHunt(context) {
     try {
       if (!n.B) await beasts.load(primary.species);
       if (disposed) return;
-      duel = await beginCombat(store, { player: p, enemies, nonlethal: settings.spare, land, C });
+      duel = await beginCombat(store, { W: context.W, player: p, enemies, nonlethal: settings.spare, land, C });
       if (disposed) return;
       // A downloaded model can still be masked while its shader compiles.
       // Queue taps but hold the fight clock until both actors have appeared.
@@ -219,14 +219,10 @@ export function createHunt(context) {
     if (!F || F.capturing || ending) return;
     next = controller.read();
     heading(cam.now?.yaw ?? cam.yaw, r.x, r.z, direction);
-    if (Math.hypot(direction.x, direction.z) > .08) next.move = Math.atan2(direction.x, direction.z);
-    const h = F.hero;
-    jump = r.jump || next.jump;
-    next.up = !!jump;
-    I.jump = !!jump && !(h.hover > 0);
-    if (h.dodge > 0) return;
-    I.runScale = h.speed || 1;
-    I.x = direction.x; I.z = direction.z;
+    const scale = Math.max(1, Math.hypot(direction.x, direction.z));
+    next.x = direction.x / scale; next.z = direction.z / scale;
+    next.up = !!(r.jump || next.jump);
+    duel.prepare(next, I);
   }
   function step() {
     if (!F || F.capturing || ending || !next) return;
@@ -235,7 +231,7 @@ export function createHunt(context) {
       let a = prev.get(e.id); if (!a) prev.set(e.id, a = {});
       a.x = e.x; a.y = e.y; a.z = e.z; a.yaw = e.yaw; a.lift = e.lift || 0;
     }
-    duel.step(next); next = null;
+    duel.step(); next = null;
     for (const event of F.events) {
       events.push(event);
       if (event.type === 'perfect' || event.type === 'hurt') input.tick(18);

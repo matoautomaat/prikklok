@@ -12,7 +12,9 @@ import { makeCourse as castle } from '../../web/sky/places/castle.js';
 import { newRunner, createRace } from '../../web/sky/sim.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 import { beginCombat } from '../../web/sky/combat/profile_record.js';
-import * as engine from '../../web/sky/combat/profile_replay.js';
+import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
+import { HUNT_VERSION } from '../../web/sky/combat/profile_path.js';
+import { createTape, decodeTape } from '../../web/sky/combat/profile_codec.js';
 
 const now = 1760000000000, C = makeCourse();
 const profile = () => heroOf({});
@@ -22,7 +24,9 @@ const target = (map, skip = []) => {
   const { x, y, z } = map.homes.find(h => h.id === wild.home);
   return { id: wild.id, x, y, z, yaw: 0 };
 };
-const avatar = e => Object.assign(newRunner('me'), { x: e.x, y: e.y, z: e.z + 1.8, ground: true });
+// The lake guardian floats over open water. The player starts on the bank.
+const avatar = e => Object.assign(newRunner('me'), { x: e.id === 'diepbek' ? 30.7 : e.x,
+  y: e.id === 'diepbek' ? -44 : e.y, z: e.id === 'diepbek' ? 8 : e.z + 1.8, ground: true });
 function attack(duel, spare) {
   const F = duel.F;
   for (let i = 0; i < 1500 && !F.result && !(spare && F.primary.canCapture); i++) {
@@ -128,6 +132,12 @@ test('failed capture, dropped answer and retry on the same fight use one crystal
   assert.equal(miss.ok, false); assert.equal(miss.bag.crystals, 2);
   assert.equal((await store.do('huntEnd', body)).bag.crystals, 2);
   await assert.rejects(store.do('huntEnd', { ...body, rid: 'another' }), code('old'));
+  // Editing even a harmless setting before a committed failed song cannot
+  // substitute another history, even if it would end with the same HP.
+  const rewritten = createTape();
+  for (const input of decodeTape(body.tape)) rewritten.push({ ...input, assist: .96 });
+  await assert.rejects(store.do('huntEnd', { ...body, attempt: 1, tape: rewritten.encode(), rid: 'rewritten-prefix' }), code('old'));
+  assert.equal(store.db.dump().players.me.bag.crystals, 2);
   store.roll = 0; duel.F.capture(false); // retry immediately, before the next simulation frame
   const caught = await duel.finish([0, 0, 0], 'paper');
   assert.equal(caught.ok, true); assert.equal(caught.bag.crystals, 1); assert.equal(caught.bag.lanterns.paper, 4);
@@ -137,19 +147,48 @@ test('failed capture, dropped answer and retry on the same fight use one crystal
 test('server ignores forged stats, rejects fabricated results, movements, casts and old fights', async () => {
   const store = await account(), e = target(C), p = avatar(e);
   const first = await beginCombat(store, { C, player: p, enemies: [e] });
-  const a = await store.do('hunt', { land: 'isles', player: p, enemies: [{ ...e, hp: 1, level: 60 }], nonlethal: true, stats: { attack: 200 } });
+  const envelope = { land: 'isles', player: p, enemies: [e], nonlethal: true };
+  await assert.rejects(store.do('hunt', envelope), code('old'));
+  await assert.rejects(store.do('hunt', { ...envelope, map: C.seed + 1, version: HUNT_VERSION }), code('old'));
+  const a = await store.do('hunt', { land: 'isles', version: HUNT_VERSION, map: C.seed, player: p, enemies: [{ ...e, hp: 1, level: 60 }], nonlethal: true, stats: { attack: 200 } });
   assert.equal(a.setup.stats.attack, statsOf(store.state.hero).attack);
   assert.equal(a.setup.enemies[0].hp, undefined);
   const row = [1, p.x, p.y, p.z, p.yaw, 0, 0, 0, 1, 0, 0, null, null, 1];
   const finish = (tape, args) => store.do('huntEnd', { hunt: a.hunt, attempt: 0, tape, ...args });
   await assert.rejects(finish([row], { hunt: first.hunt }), code('gone'));
-  await assert.rejects(finish([row], { taps: [0, 0, 0] }), code('not_ready'));
+  const tape = createTape(); tape.push({});
+  await assert.rejects(finish(tape.encode(), { taps: [0, 0, 0] }), code('not_ready'));
+  await assert.rejects(finish(tape.encode(), { result: 'win', loot: 'echo' }), code('bad'));
+  const forged = createTape(); forged.push({ skill: 37 });
+  await assert.rejects(finish(forged.encode()), code('bad'));
   await assert.rejects(finish([row], { result: 'win', loot: 'echo' }), code('bad'));
   for (const [k, v] of [[0, 999999], [1, 0], [4, null], [8, 1024], [9, 37], [10, 4], [13, 3]]) {
     const fake = row.slice(); fake[k] = v;
     await assert.rejects(finish([fake]), code('bad'));
   }
   assert.equal(store.state.bag.crystals, 5); assert.equal(store.state.hero.wins, 0);
+});
+
+test('server constrains the encounter to a real floor and rejects early, stale or trailing controls', async () => {
+  const store = await account(), e = target(C), player = avatar(e);
+  const request = { land: 'isles', player, enemies: [e], nonlethal: true, version: HUNT_VERSION, map: C.seed };
+  await assert.rejects(store.do('hunt', { ...request, player: { ...player, y: player.y + 4 } }), code('far'));
+  await assert.rejects(store.do('hunt', { ...request, player: { ...player, z: player.z + 13 } }), code('far'));
+  await assert.rejects(store.do('hunt', { ...request, land: 'castle' }), code('far'));
+  const { hunt } = await store.do('hunt', request);
+  const fight = store.db.dump().fights[hunt], tape = createTape();
+  for (let i = 0; i < 80; i++) tape.push({ x: .5, z: .1 });
+  tape.push({ escape:true });
+  await assert.rejects(engine.replay(fight, tape.encode(), [], 80), code('bad'));
+  assert.equal((await engine.replay(fight, tape.encode(), [], 81)).result, 'escape');
+  await assert.rejects(engine.replay({ ...fight, setup: { ...fight.setup, version: 'expired' } }, tape.encode(), [], 100), code('old'));
+  await assert.rejects(engine.replay({ ...fight, setup: { ...fight.setup, map: 99 } }, tape.encode(), [], 100), code('old'));
+  tape.push({ attack:true });
+  await assert.rejects(store.do('huntEnd', { hunt, attempt:0, tape:tape.encode() }), code('bad'));
+  assert.equal(store.db.dump().fights[hunt].result, null);
+  const left = await store.do('huntEnd', { hunt, retreat:true });
+  assert.equal(left.how, 'left');
+  assert.equal(store.state.hero.wins, 0);
 });
 
 test('Sovereign quest, all powers, level cap, mastery and secret armour', () => {
@@ -272,13 +311,11 @@ function fightBoss(duel, capture = false) {
     const { player, primary, warnings, hero } = duel.F;
     const dodge = !hero.dodgeCd && warnings.some(s => s.progress > .89 && !s.started);
     const toward = Math.atan2(primary.x - player.x, primary.z - player.z);
-    const move = toward + Math.PI / 2;
-    if (!hero.dodge && Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2) {
-      player.x += Math.sin(toward) * .1; player.z += Math.cos(toward) * .1;
-    }
+    const move = dodge ? toward + Math.PI / 2 : toward;
+    const run = dodge || Math.hypot(player.x - primary.x, player.z - primary.z) > 3.2;
     const skill = !hero.cd[23] ? 23 : !hero.cd[1] ? 1 : !hero.cd[7] ? 7 : 0;
     const wait = warnings.some(s => s.progress > .67 && !s.started);
-    duel.step({ dodge, move, attack: !wait && !skill, skill: wait ? 0 : skill, held: 1 });
+    duel.advance({ dodge, x: run ? Math.sin(move) : 0, z: run ? Math.cos(move) : 0, attack: !wait && !skill, skill: wait ? 0 : skill, held: 1 });
   }
 }
 
@@ -286,6 +323,7 @@ test('a generic stagger window is insufficient for the Raijin song', async () =>
   const state = { canCapture: true }, s = await account({ ...engine, replay: () => state });
   const e = { x: 54, y: 2.4, z: -20, yaw: 0, id: 'raijin', boss: 'raijin' };
   const duel = await beginCombat(s, { C, player: avatar(e), enemies: [e] });
+  duel.step();
   for (const [phase, left] of [[2, .1], [3, .31], [3, 0]]) {
     Object.assign(state, { phase, left });
     await assert.rejects(duel.finish([0, 0, 0]), code('not_ready'));
@@ -384,14 +422,17 @@ test('actual movement steps, levitation, dodge and lightning replay into a succe
     Object.assign(p, { x: e.x, y: e.y, z: e.z + 1.6, yaw: Math.PI });
     const I = { x: 0, z: 0, jump: false, slide: false }, hands = { me: I };
     for (let i = 0; i < 30; i++) W.step(hands);
-    const d = await beginCombat(s, { C: map, land, player: p, enemies: [e] });
+    const d = await beginCombat(s, { C: map, W, land, player: p, enemies: [e] });
     const events = new Set();
     for (let i = 0; i < 900 && !d.F.primary.canCapture; i++) {
       const current = d.F.primary, a = Math.atan2(current.x - p.x, current.z - p.z);
       const moving = Math.hypot(current.x - p.x, current.z - p.z) > 2;
-      I.x = moving ? Math.sin(a) : 0; I.z = moving ? Math.cos(a) : 0; I.runScale = d.F.hero.speed;
+      const dir = i === 79 ? a + Math.PI / 2 : a;
+      d.prepare({ x: moving || i === 79 ? Math.sin(dir) : 0, z: moving || i === 79 ? Math.cos(dir) : 0,
+        attack: i > 100 && i % 8 === 0, skill: i === 34 ? 19 : i === 98 ? 1 : 0,
+        held: i > 98 && i < 168 ? 1 : 0, dodge: i === 79 }, I);
       W.step(hands);
-      d.step({ attack: i > 100 && i % 8 === 0, skill: i === 34 ? 19 : i === 98 ? 1 : 0, held: i > 98 && i < 168 ? 1 : 0, dodge: i === 79, move: a + Math.PI / 2 });
+      d.step();
       for (const q of d.F.events) events.add(q.type);
     }
     assert.ok(d.F.primary.canCapture && events.has('dodge') && events.has('arc'), land);

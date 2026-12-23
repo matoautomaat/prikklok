@@ -233,7 +233,8 @@ T('real-time ledger: concurrent capture or defeat claims, cross-player ownership
   const { makeCourse } = await import('../../web/sky/places/isles.js');
   const { BY_ID } = await import('../../web/sky/echo/rules/species.js');
   const C = makeCourse();
-  const game = makeEcho({ sql, roll: () => .1, realtime: () => import('../../web/sky/combat/profile_replay.js') });
+  const { serverEngine } = await import('../../supabase/functions/echo/sky/combat/profile_server.js');
+  const game = makeEcho({ sql, roll: () => .1, realtime: () => serverEngine });
   const G = { do: (action, args) => game({ token: 'hunter', action, args }) };
   await sql`insert into public.staff (name, token) values ('Tester', 'hunter')`;
   await G.do('start', { species: 'porsela' });
@@ -254,6 +255,8 @@ T('real-time ledger: concurrent capture or defeat claims, cross-player ownership
       duel.step({ attack: i % 14 === 0, skill: i === 68 ? 1 : 0, held: i >= 68 && i < 132 ? 1 : 0 });
     }
     await duel.finish(capture ? [0, 0, 0] : undefined);
+    assert.equal(typeof request.tape, 'string');
+    assert.ok(JSON.stringify({ token: 'hunter', action: 'huntEnd', args: request }).length <= MAX_BODY);
     // The test loop advances instantly. Move only this fixture's start time to match.
     await sql`update public.echo_fights set at = at - interval '10 seconds' where id = ${duel.hunt}`;
     await assert.rejects(game({ token: 'an', action: 'huntEnd', args: request }), code('gone'));

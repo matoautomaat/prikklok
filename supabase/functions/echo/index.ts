@@ -1,12 +1,13 @@
 // Wolkentuin with creatures (docs/ECHO-ISLES.md): the app asks, the rules decide. Called by the app with
-// { token, action, args }; server.js does the work. The files in rules/ are copies of web/sky/echo/rules:
-// change them there and run `node tests/echo/copy.mjs`. Tables: supabase/echo.sql, echo2.sql.
+// { token, action, args }; server.js does the work. Edit rules/ and sky/ at their sources
+// in web/sky/ and run `node tests/echo/copy.mjs`. Tables: supabase/echo.sql, echo2.sql.
 import postgres from 'npm:postgres@3.4.5';
 import { makeEcho, sayNo, MAX_BODY } from './server.js';
+import { serverEngine } from './sky/combat/profile_server.js';
 
 const sql = postgres(Deno.env.get('SUPABASE_DB_URL')!, { prepare: false, max: 3 });
 // the secret is only used to make up the name of a channel (server.js: togetherToday). Without one, playing together is off and the rest works
-const echo = makeEcho({ sql, secret: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEYS') ?? '' });
+const echo = makeEcho({ sql, realtime: () => serverEngine, secret: Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? Deno.env.get('SUPABASE_SECRET_KEYS') ?? '' });
 
 const CORS = {
   'Access-Control-Allow-Origin': '*',

@@ -7,6 +7,9 @@ import { catchChance, LANTERNS, meetingStars } from './catch.js';
 import { heroOf, statsOf, reward } from './hero.js';
 
 const no = code => { throw Object.assign(new Error(code), { code }); };
+// Leave room for the auth token, action, hunt UUID, request ID and song.
+export const HUNT_PART = 21000;
+const MAX_TAPE = 240000;
 const VERSUS = {
   raijin: { species: 'inkra', family: 'storm', level: 12, hue: 'moon', area: 'crags' },
   sovereign: { species: 'inkra', family: 'stone', level: 25 },
@@ -41,11 +44,11 @@ export async function beginHunt(x, { wildFor, engine }) {
   }
   if (p.pace.d < 1) no('slow');
   p.pace.d--;
-  const { start, enemies: foes } = await engine.spawn(x.args, target) ?? {};
+  const { start, enemies: foes, version, map, clock } = await engine.spawn(x.args, target, now) ?? {};
   if (!start || !Array.isArray(foes) || !foes.length) no('old');
   const seed = Math.floor(x.roll() * 4294967296) >>> 0;
   const companions = p.team.walk.map(i => x.mine(i)).map(c => ({ id: c.id, species: c.species, family: BY_ID[c.species].family, level: c.level }));
-  const setup = { seed, enemies: foes, stats: statsOf(hero), companions, nonlethal: !boss && nonlethal };
+  const setup = { version, map, clock, start, seed, enemies: foes, stats: statsOf(hero), companions, nonlethal: !boss && nonlethal };
   p.fight = await x.t.addFight({ kind: boss ? 'trainer' : 'wild', vs: id, seed, at: now, realtime: true, setup, land, start });
   p.hunt = { id: p.fight, failed: [] };
   x.part('hero');
@@ -79,7 +82,7 @@ async function song(x, w, r, out, chanceOf) {
       hue: w.hue, from: w.area, hearts: 0, elder: true });
     x.star(w.species, 'seen', ...meetingStars(x.now), 'caught');
   } else if (ok) out.creature = await x.bring(w);
-  else { p.hunt.failed.push(r.tick); x.knows(w.species); }
+  else { p.hunt.failed.push(r.tick); p.hunt.prefix = r.prefix; x.knows(w.species); }
 }
 
 export async function endHunt(x, { engine, chanceOf, fresh, giantResult }) {
@@ -98,11 +101,26 @@ export async function endHunt(x, { engine, chanceOf, fresh, giantResult }) {
   }
   if (x.args.retreat === true) return close({ hunt, won: false, how: 'left' });
   if (!f.start || !f.setup?.enemies?.length || !f.setup.stats) no('old');
-  if (now - f.at > 1800000 || attempt !== p.hunt.failed.length) no('old');
+  if (now < f.at || now - f.at > 1800000 || attempt !== p.hunt.failed.length) no('old');
   const capture = taps !== undefined;
+  const { part = 0, more = false } = x.args;
+  const parts = p.hunt.parts || [];
+  if (!Number.isSafeInteger(part) || part < 0 || part > parts.length || typeof more !== 'boolean' ||
+      typeof tape !== 'string' || !tape.length || tape.length > HUNT_PART ||
+      part * HUNT_PART + tape.length > MAX_TAPE || !/^[A-Za-z0-9_-]+$/.test(tape)) no('bad');
+  if (more) {
+    if (capture || tape.length !== HUNT_PART || (part + 1) * HUNT_PART >= MAX_TAPE) no('bad');
+    if (part === parts.length) parts.push(tape);
+    else if (parts[part] !== tape) no('old');
+    p.hunt.parts = parts;
+    return { hunt, received: part + 1 };
+  }
+  if (part !== parts.length) no('old');
   const w = f.setup.enemies[0], boss = w.boss;
   if (capture && boss && (boss !== 'raijin' || !w.capturable || p.hero.raijinCaught)) no('bad');
-  const r = await engine.replay(f, tape, p.hunt.failed, engine.practice ? Infinity : 60 + Math.floor((now - f.at) * 0.06));
+  const limit = engine.practice ? Infinity : 60 + Math.floor((now - f.at) * .06);
+  const r = await engine.replay(f, parts.join('') + tape, p.hunt.failed, limit, p.hunt.prefix);
+  delete p.hunt.parts;
   const out = { hunt, wild: w.id, species: w.species, won: r.result === 'win', how: r.result };
   if (capture) {
     if (r.result || !r.canCapture || boss && (r.phase !== 3 || !(r.left > 0 && r.left <= .3))) no('not_ready');

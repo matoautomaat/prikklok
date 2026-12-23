@@ -1,44 +1,59 @@
-// The game service picks the seed and both sides. A recording only contains the runner
-// immediately before the combat step, and buttons. Identical frames share one row.
-import { combatGround } from './profile_ground.js';
-import { createCombat } from './rules.js';
+// The server supplies a checked starting point, clock, opponents, seed and stats.
+// Record the exact controls played, never the runner positions or combat outcome.
+import { createTape } from './profile_codec.js';
+import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
+import { HUNT_PART } from '../echo/rules/hunt.js';
 
 function spot(p) { return { id: p.id, x: p.x, y: p.y, z: p.z, yaw: p.yaw || 0, boss: p.boss || undefined }; }
-export async function beginCombat(store, { C, land = 'isles', enemies, player, nonlethal = true }) {
-  const { hunt, setup } = await store.do('hunt', { land, enemies: enemies.map(spot), player: spot(player), nonlethal }) ?? {};
-  if (!hunt || !Array.isArray(setup?.enemies) || !setup.enemies.length || !setup.stats) {
+export async function beginCombat(store, { C, W, land = 'isles', enemies, player, nonlethal = true }) {
+  const request = { land, version: HUNT_VERSION, map: C.seed, enemies: enemies.map(spot), player: spot(player), nonlethal };
+  const { hunt, setup } = await store.do('hunt', request) ?? {};
+  if (!hunt || setup?.version !== HUNT_VERSION || setup.map !== C.seed || !setup.start ||
+      !Array.isArray(setup.enemies) || !setup.enemies.length || !setup.stats) {
     if (hunt) await store.do('huntEnd', { hunt, retreat: true }).catch(() => {});
-    throw Object.assign(new Error('old'), { code: 'old' });
+    bad('old');
   }
-  const F = createCombat({ ...setup, player, ...combatGround(C) });
-  const tape = [];
-  let last = null, attempt = 0, pending = null;
+  const path = fightPath(C, setup, player, W), { F } = path, recording = createTape();
+  let attempt = 0, pending = null, staged = null;
+  const record = input => recording.push({ ...input, nonlethal: F.nonlethal });
+  // main.js already drives W.step. Stage canonical axes before it, then use
+  // the same buttons for combat. Headless callers advance both clocks at once.
+  function prepare(input, I) {
+    if (pending || F.capturing || F.result || staged) return;
+    staged = record(input);
+    path.steer(staged, I);
+  }
   function step(input = {}) {
     if (pending || F.capturing || F.result) return;
-    const p = F.player, a = input;
-    const flags = (p.ground ? 1 : 0) | (F.nonlethal ? 2 : 0) | (a.attack ? 4 : 0) | (a.dodge ? 8 : 0)
-      | (a.lock ? 16 : 0) | (a.cycle ? 32 : 0) | (a.up ? 64 : 0) | (a.down ? 128 : 0) | (a.escape ? 256 : 0) | (p.air ? 512 : 0);
-    const row = [1, p.x, p.y, p.z, p.yaw, p.vx || 0, p.vy || 0, p.vz || 0, flags, a.skill || 0, a.held || 0, a.aim ?? null, a.move ?? null, a.assist ?? 1];
-    let repeat = !!last;
-    for (let i = 1; repeat && i < row.length; i++) repeat = row[i] === last[i];
-    if (repeat) last[0]++;
-    else { last = row; tape.push(row); }
-    return F.step(input);
+    if (!staged) return path.advance(record(input));
+    const a = staged; staged = null;
+    return path.contact(a);
+  }
+  async function submit(capture, taps, lantern) {
+    const tape = recording.encode();
+    // Fast-changing analog controls over a long hunt can exceed one envelope.
+    // Send full, numbered parts only then. Only the last request may settle.
+    let part = 0;
+    for (; (part + 1) * HUNT_PART < tape.length; part++) {
+      const out = await store.do('huntEnd', { hunt, attempt, part, more: true,
+        tape: tape.slice(part * HUNT_PART, (part + 1) * HUNT_PART) });
+      if (out.again) return out;
+      if (out.received !== part + 1) bad('old');
+    }
+    return store.do('huntEnd', { hunt, attempt, part, tape: tape.slice(part * HUNT_PART), ...(capture ? { taps, lantern } : {}) });
   }
   function finish(taps, lantern) {
     if (pending) return pending;
     const capture = Array.isArray(taps);
-    pending = store.do('huntEnd', { hunt, attempt, tape, ...(capture ? { taps, lantern } : {}) }).then(out => {
-      if (capture && !out.ok) { attempt++; last = null; pending = null; }
+    pending = submit(capture, taps, lantern).then(out => {
+      if (capture && !out.ok) { attempt++; pending = null; }
       return out;
     }, error => { pending = null; throw error; });
     return pending;
   }
-  // A walk-away cannot grant rewards or change followers. Do not send an entire
-  // recording just to abandon the fight. Never race a song currently being settled.
   async function retreat() {
     if (pending) await pending;
     if (!pending) return store.do('huntEnd', { hunt, retreat: true });
   }
-  return { F, step, finish, retreat, hunt };
+  return { F, prepare, step, advance: step, finish, retreat, hunt };
 }
