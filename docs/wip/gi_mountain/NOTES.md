@@ -11,3 +11,4 @@
 - 12:03 baked 1.157 MB, lens never in rock at 143+75 places, both looking directions (cams.cjs + inrock.py). b6.jpg ok. Last: b7 (canyon, pads, chest, face, quarry, holle), 0.4; then tests, stop server 10657.
 - 12:10 first.cjs = first sight of each giant with my rock; nian ok. One odd picture: quarry right after a jump from the heart looked from below the floor; testing krakel,nian.
 - 12:16 quarry floor lowered + baked (1.156 MB). LIFT out of giant_duel.js. Last look b9 + tests, then stop server.
+- 12:18 DONE. Tests green (peak, world, travel, stars, finds, finds_play, giant_duel, treasures, rules). Server stopped. Open: once an odd picture of the quarry seen from below the floor right after a test jump from the heart (3 later tries fine); petals at resting places in the caves (LAIRS); echo function must be deployed for the new cats/chests; phone speed unknown.
