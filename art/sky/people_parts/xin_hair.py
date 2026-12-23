@@ -19,7 +19,7 @@ MAIN=[(24,-3,27,15,(-7,7,2),0,6),(35,-15,36,19,(-6,6,1),0,5),(48,-22,45,20,(-5,4
 OVER=[(41,8,40,19,(-6,10,6),0,5),(60,-3,52,21,(-5,9,6),0,-4),(83,-5,64,22,(-5,8,9),0,-8),(108,-12,75,22,(-4,7,7),1,-8),(134,-20,82,22,(-4,7,5),1,-6),(161,-24,86,21,(-4,7,4),1,-3)]
 UNDER=[(66,-37,30,7,(-6,-5,-8),2,3),(120,-52,30,13,(-6,-5,-9),2,-3),(141,-64,20,13,(-6,-5,-9),2,-2),(164,-69,20,13,(-6,-5,-9),2,0)]
 THIN=[(17,-9,28,3.4,(3,10,3),0,8),(30,-18,38,3.8,(3,8,2),0,7),(43,-23,46,3.6,(3,7,1),0,5),(74,-12,60,5,(5,11,16),0,-9),(96,-16,72,5,(5,9,14),1,-10),(122,-25,80,5,(6,9,12),1,-9)]
-RISE=[(3.5,14.0,40,8,(-6,-3,-3.5),2,0),(10,13.2,42,9,(-6,-3,-3.5),2,0),(17,12.0,44,9,(-6,-3,-3.5),2,0),(25,10.5,46,10,(-6,-3,-3.5),2,0)]                              # what rises from the edge of his forehead, under the parted locks
+RISE=[(3.5,12.6,40,8,(-6,-2,-2.5),2,0),(10,12.4,42,9,(-6,-2,-2.5),2,0),(17,11.0,44,9,(-6,-2,-2.5),2,0),(25,9.5,46,10,(-6,-2,-2.5),2,0)]                              # what rises from the edge of his forehead, under the parted locks
 def bezier(a,m,b,t): t=t[:,None]; D=(1-t)**2*a+2*t*(1-t)*m+t*t*b; return D/np.linalg.norm(D,axis=1,keepdims=True)
 def lock(vol,g,th,ph,root,w,off,kind,swing,rows,cols,seed,rise=False):
     """one lock: a strip with a round back that lies on the head, wide in the middle, thin at its tip; under it one line of points closes it"""
@@ -40,8 +40,8 @@ def lock(vol,g,th,ph,root,w,off,kind,swing,rows,cols,seed,rise=False):
 ss_=lambda x: np.clip(x,0,1)**2*(3-2*np.clip(x,0,1))
 def cap(vol,skull,seg,rows):
     """the dark cap close to his head: at its edge it lies on the skin, higher up just under the locks"""
-    th=np.arange(seg)/seg*360-180; edge=np.interp(np.abs(th),[0,20,40,58,72,90,104,116,130,180],[15,11.5,8,2,-13,-13,-18,-37,-53,-64]); t=np.linspace(0,1,rows)**1.25; V=[]
-    for q in t: ph=edge+(88-edge)*q; D=way(th,ph); a,b=skull(D)+np.where(np.abs(th)<62,-.0015,.0015),vol(D)-(.0085 if rows<6 else .0055); k=ss_((ph-edge)/26); V.append(H0+D*(np.minimum(a,b)*(1-k)+b*k)[:,None])
+    th=np.arange(seg)/seg*360-180; edge=np.interp(np.abs(th),[0,20,40,58,72,90,104,116,130,180],[13.3,10,7,1,-13,-13,-18,-37,-53,-64]); t=np.linspace(0,1,rows)**1.25; V=[]
+    for q in t: ph=edge+(88-edge)*q; D=way(th,ph); a,b=skull(D)+.0013,vol(D)-(.0085 if rows<6 else .0055); k=ss_((ph-edge)/26); V.append(H0+D*(np.minimum(a,b)*(1-k)+b*k)[:,None])
     V.append(H0+np.array([[0,vol.R[-1,0]-.005,0]])); V=np.concatenate(V); i=np.arange(seg); j=(i+1)%seg; F=[]
     for r in range(rows-1): F+=[np.c_[r*seg+i,r*seg+j,(r+1)*seg+j],np.c_[r*seg+i,(r+1)*seg+j,(r+1)*seg+i]]
     F.append(np.c_[(rows-1)*seg+i,(rows-1)*seg+j,np.full(seg,rows*seg)]); F=np.concatenate(F); return V,F

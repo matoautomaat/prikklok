@@ -38,7 +38,7 @@ def w_skirt(s, wide=.075):
 # ------------------------------------------------------------------ hands
 def hands(s, uv, k=1., frm=None, r=(.030, .021)):
     """hands with four fingers and a thumb; frm: from where the arm is bare (metres along the arm). uv: skin (x, y, w, h)"""
-    x0, y_, w_, h_ = uv; ARM = s.at['hal']; k = k * 1.08; n0 = PALM; Zf = A(0, 0, 1); L = .426 * s.arm
+    x0, y_, w_, h_ = uv; ARM = s.at['hal']; k = k * 1.13; n0 = PALM; Zf = A(0, 0, 1); L = .426 * s.arm
     for side, m in (('l', 1), ('r', -1)):
         M = A(m, 1, 1)
         if frm is not None:
@@ -91,7 +91,7 @@ def sleeves(s, rect, T, n=None, lip=.007, made='cloth'):
     for side in 'lr': s.tube(side, T, rect, n, w_arm(s, side), made, lip if not s.lo else 0)
 def sleeve(r, end=1., wide=None, cuff=None, puff=.0, top=1.):
     """a table for sleeves(): r radius of the upper arm, wide radius at the elbow and lower, cuff radius at the end"""
-    r = r * .90; wide = wide * .90 if wide else r * .88; cuff = cuff or wide * .8; o = [(-.095, r * .78, r * .52, r * .52 + .024), (.0, r * .95, r * .76, r * .76 + .001), (.135, r * 1.0, r * .90, r * .90 - .033 * top), (.27, r * 1.0, r * .97)]
+    r = r * .86; wide = wide * .82 if wide else r * .86; cuff = cuff or wide * .8; o = [(-.095, r * .78, r * .52, r * .52 + .024), (.0, r * .95, r * .76, r * .76 + .001), (.135, r * 1.0, r * .90, r * .90 - .033 * top), (.27, r * 1.0, r * .97)]
     if end > .45: o += [(.44, (r * .4 + wide * .6), (r * .4 + wide * .6)), (.60, wide * (1.01 + puff * .5), wide * (1 + puff * .4))]
     if end > .8: o += [(.79, wide * (.97 + puff), wide * (.97 + puff)), (end - .045, (wide + cuff) / 2 + puff * wide * .9, (wide + cuff) / 2 + puff * wide * .9)]
     return [q for q in o if q[0] < end - .02] + [(end, cuff, cuff)]

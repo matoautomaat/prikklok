@@ -60,7 +60,7 @@ void main() {
   #else
   if (kind == 5.0) { if (tx.a < 0.45) discard; if (dot(N, E) < 0.0) N = -N; } else if (dot(N, E) < 0.0) N = -N;
   vec3 Ns = normalize(mat3(uSite) * N), Es = normalize(mat3(uSite) * E); float nv = clamp(dot(N, E), 0.0, 1.0), fr = pow(1.0 - nv, 4.0);
-  vec3 light = day * uDay + eve * uEve + uFire * fire; float form = 0.90 + 0.12 * Ns.y + 0.07 * Ns.x; vec3 col = alb * light * form;
+  vec3 light = day * uDay + eve * uEve + uFire * fire; { float L = max(light.r, max(light.g, light.b)); if (L > 0.8) light *= (0.8 + 0.34 * (1.0 - exp((0.8 - L) / 0.34))) / L; } float form = 0.90 + 0.12 * Ns.y + 0.07 * Ns.x; /* the table under the window stays wood, not white */ vec3 col = alb * light * form;
   if (kind == 6.0) col = alb * alb * (0.6 + 2.6 * lev) * uBreath + col * 0.2; // embers
   else if (kind == 4.0) col = mix(col, alb * (0.55 + 0.75 * uGive), lev); // what gives light itself
   else if (kind == 3.0) { vec3 m = mirror(vS, reflect(-Es, Ns), 0.10 - 0.05 * lev); float b = dot(m, vec3(0.33)); m = m * (0.75 + 0.5 * smoothstep(0.35, 0.75, b)); vec3 flat_ = mix(alb, vec3(dot(alb, vec3(0.45, 0.40, 0.15))) * alb / (dot(alb, vec3(0.34)) + 0.02), 0.35); col = flat_ * (light * 0.42 + m * (0.60 + 0.95 * lev)) + m * (0.06 + 0.34 * fr) * lev; } // metal colours what it mirrors
@@ -91,12 +91,13 @@ void main() {
     float t = uT * 1.25 + vP * 17.0, y = c.y, x = (c.x - 0.5) * 2.0, up = max(0.0, (y - 0.24) / 0.76); x += (ns(vec2(vP * 9.0, y * 1.5 - t)) - 0.5) * 1.15 * y + sin(t * 2.1 + y * 3.0) * 0.10 * y;
     float w = 0.70 * sqrt(clamp(y / 0.24, 0.0, 1.0)) * pow(max(0.0, 1.0 - pow(up, 1.5)), 0.72) + 0.001, n = ns(vec2(c.x * 2.6 + vP * 5.0, y * 2.2 - t * 1.6)), v = 1.0 - length(vec2(x / w, 0.0)) - (1.0 - n) * (0.10 + 0.55 * up); // a drop with a round top, that bends and lets go of small tongues
     float a = smoothstep(0.0, 0.16, v); vec3 col = mix(vec3(0.90, 0.20, 0.04), vec3(1.0, 0.42, 0.07), smoothstep(0.06, 0.26, v)); col = mix(col, vec3(1.0, 0.68, 0.18), smoothstep(0.26, 0.50, v + 0.12 * (1.0 - up))); col = mix(col, vec3(1.0, 0.90, 0.56), smoothstep(0.52, 0.80, v + 0.10 * (1.0 - up)));
-    o = vec4(col * a, a * 0.82) * vA; }
-  else if (vK < 1.5) { vec2 q = (c - 0.5) * 2.0; float r = length(q), n = ns(q * 1.7 + vP * 13.0 + vec2(0.0, -uT * 0.35)) * 0.6 + ns(q * 3.6 - vP * 7.0 + vec2(uT * 0.1, -uT * 0.5)) * 0.4, a = smoothstep(1.0, 0.25, r + (n - 0.5) * 0.9) * vA * 0.34; o = vec4(uSteam * (0.86 + 0.2 * n) * a, a); }
-  else { float r = length(c - 0.5) * 2.0, a = pow(max(0.0, 1.0 - r), 2.2) * vA; o = vec4((vK < 2.5 ? vec3(1.0, 0.46, 0.14) : vec3(1.0, 0.68, 0.34)) * a * (vK < 2.5 ? 0.13 + 0.22 * uNight : 0.05 + 0.26 * uNight), 0.0); o.a = o.r * 0.7; } // glow never burns out what is bright already
+    o = vec4(col, a * 0.92 * vA); }
+  else if (vK < 1.5) { vec2 q = (c - 0.5) * 2.0; float r = length(q), n = ns(q * 1.7 + vP * 13.0 + vec2(0.0, -uT * 0.35)) * 0.6 + ns(q * 3.6 - vP * 7.0 + vec2(uT * 0.1, -uT * 0.5)) * 0.4, a = smoothstep(1.0, 0.25, r + (n - 0.5) * 0.9) * vA * 0.34; o = vec4(uSteam * (0.86 + 0.2 * n), a); }
+  else { float r = length(c - 0.5) * 2.0, a = pow(max(0.0, 1.0 - r), 2.2) * vA * (vK < 2.5 ? 0.20 + 0.22 * uNight : 0.07 + 0.26 * uNight); gl_FragColor = vec4((vK < 2.5 ? vec3(1.0, 0.56, 0.24) : vec3(1.0, 0.78, 0.50)) * a, a * 0.75); return; } // glow: straight to the screen, and it takes away what it gives, so nothing burns out
   gl_FragColor = o;
   #include <tonemapping_fragment>
   #include <colorspace_fragment>
+  gl_FragColor.rgb *= gl_FragColor.a; // only now: a colour made thin before it goes to the screen comes out far too bright
 }`;
 
 async function shapes(look) {
@@ -175,7 +176,7 @@ export async function createRestoKitchen(env) {
   // a finger anywhere on the picture counts too: a tap, and how far it slides (px)
   const finger = e => { if (!act.on || e.target?.closest?.('button')) return; if (e.type === 'pointerdown') { H.down = true; H.lx = e.clientX; H.ly = e.clientY; if (act.on.kind === 'wok') H.tap = true; } else if (e.type === 'pointermove') { if (H.down) { H.slide += hypot(e.clientX - H.lx, e.clientY - H.ly); H.lx = e.clientX; H.ly = e.clientY; } } else H.down = false; }, EV = ['pointerdown', 'pointermove', 'pointerup', 'pointercancel'], listen = v => { for (const k of EV) window[v ? 'addEventListener' : 'removeEventListener'](k, finger, { capture: true, passive: true }); };
   // a lens of its own while you work: beside the wok, or over the table with the fire behind you. It glides there from behind you and back
-  const VIEW = { wok: { dist: 2.4, from: [-22.62, F0 + 1.74, W4[2] + 1.26], to: [-24.02, F0 + 1.14, W4[2] - 0.04] }, fold: { dist: 1.9, from: [-19.68, F0 + 1.80, -1.45], to: [-20.82, F0 + 0.97, -1.45] } }, LM = new THREE.Matrix4(), LQ = new THREE.Quaternion(), LA = new THREE.Vector3(), LB = new THREE.Vector3(), follow = held?.follow;
+  const VIEW = { wok: { dist: 2.4, from: [-22.62, F0 + 1.74, W4[2] + 1.26], to: [-24.02, F0 + 1.14, W4[2] - 0.04] }, fold: { dist: 1.9, from: [-19.68, F0 + 1.80, -1.45], to: [-20.82, F0 + 0.88, -1.45] } }, LM = new THREE.Matrix4(), LQ = new THREE.Quaternion(), LA = new THREE.Vector3(), LB = new THREE.Vector3(), follow = held?.follow;
   if (follow) held.follow = function (...a) { const r = follow.apply(this, a), v = act.on && VIEW[act.on.kind], c = w.camera; if (v && F.k > 0) { world(...v.from, LA); world(...v.to, LB); LQ.setFromRotationMatrix(LM.lookAt(LA, LB, c.up)); c.position.lerp(LA, F.k); c.quaternion.slerp(LQ, F.k); c.updateMatrixWorld(); } return r; };
   const SPOTS = [{ kind: 'wok', x: -23.5, z: W4[2], r: 1.05, icon: 'bowl', yaw: -PI / 2 }, { kind: 'fold', x: -21.25, z: -1.5, r: 0.95, icon: 'dumpling', yaw: PI / 2 }];
   // a full plate goes to somebody who sits at a table; a server brings it
