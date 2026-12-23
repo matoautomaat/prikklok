@@ -25,10 +25,10 @@ def coals(b, at, r, n=3):
     for i, (x, y, z, k) in enumerate(((-1.0, 0, .1, .95), (1.0, .05, .05, .9), (.05, .95, -.25, 1.05), (.1, -.1, .75, .7))[:n+1]): b.lathe('coals', [(0, -r*k), (r*k*.75, -r*k*.72), (r*k, 0), (r*k*.78, r*k*.66), (0, r*k*.95)], 'coal', (at[0]+x*r, at[1]+y*r, at[2]+z*r), (x*.4+.1, 1, .3), n=9, more=1, wave=lambda w, t, i=i: 1+.10*np.sin(w*6*np.pi+i))
 def flap(b, sill, w, long, down, teeth, tr):
     """The lower jaw: an iron oven door that hangs open; its inside is his tongue, two teeth stand on it."""
-    a = np.radians(down); o, u = np.array([0, -np.sin(a), np.cos(a)]), np.array([0, np.cos(a), np.sin(a)]); sill = np.array(sill, float); wide = lambda v: np.where(v < .45, 1, np.sqrt(np.maximum(1-((v-.45)/.55)**2, .0))*.92+.08)
+    a = np.radians(down); o, u = np.array([0, -np.sin(a), np.cos(a)]), np.array([0, np.cos(a), np.sin(a)]); sill = np.array(sill, float); wide = lambda v: np.where(v < .4, 1, np.sqrt(1-(.80*(np.maximum(v, .4)-.4)/.6)**2))
     f = lambda k, h: (lambda uu, v: sill+o*long*v*k+u*(h-.012*np.sin(np.pi*uu)*(h > 0))+np.array([1, 0, 0])*(uu-.5)*2*w*wide(v)*k)
-    b.sheet('jaw', f(1, 0), 8, 7, .024, 'iron'); b.sheet('tongue', f(.88, .014), 6, 6, .016, 'mouth'); ring = [f(1, .004)(x, v) for x, v in [(0, .02), (0, .3), (0, .55), (0, .8), (.0, .94), (.25, 1), (.5, 1), (.75, 1), (1, .94), (1, .8), (1, .55), (1, .3), (1, .02)]]; b.tube('jaw', ring, .0135, 'iron', n=6, more=1)
-    for s in (1, -1): x, v = teeth; c = sill+o*long*v+[s*x, 0, 0]; b.lathe('teeth', [(0, -.01), (tr, -.005), (tr*1.02, tr*.9), (tr*.78, tr*1.55), (0, tr*1.8)], 'tooth', c+u*.008, u, n=12, more=2); b.lathe('jaw', [(0, 0), (w*.09, 0), (w*.09, .012), (0, .016)], 'iron', sill+o*long*.30+[s*w*.75, 0, 0]-u*.008, -u, n=8, more=1, fine=True)
+    b.sheet('jaw', f(1, 0), 8, 7, .024, 'iron'); b.sheet('tongue', f(.88, .030), 6, 6, .016, 'mouth'); ring = [f(1, .004)(x, v) for x, v in [(0, .02), (0, .3), (0, .55), (0, .78), (.02, .93), (.14, 1), (.5, 1.02), (.86, 1), (.98, .93), (1, .78), (1, .55), (1, .3), (1, .02)]]; b.tube('jaw', ring, .0135, 'iron', n=6, more=1)
+    for s in (1, -1): x, v = teeth; c = sill+o*long*v+[s*x, 0, 0]; b.lathe('teeth', [(0, -.01), (tr, -.005), (tr*1.02, tr*.9), (tr*.78, tr*1.55), (0, tr*1.8)], 'tooth', c+u*.014, u, n=12, more=2); b.lathe('jaw', [(0, 0), (w*.09, 0), (w*.09, .012), (0, .016)], 'iron', sill+o*long*.30+[s*w*.75, 0, 0]-u*.008, -u, n=8, more=1, fine=True)
 def wok(b, name, at, R, handles=True, turn=0):
     x, y, z = at; b.lathe(name, [(0, -R*.42), (R*.5, -R*.34), (R*.92, 0), (R*1.0, R*.10), (R*1.06, R*.115), (R*1.06, R*.15), (R*.97, R*.15), (R*.90, R*.02), (R*.62, -R*.16), (0, -R*.24)], 'iron', at, n=36, more=2)
     if handles:
@@ -92,7 +92,7 @@ def grown(b):
         for sz in (1, -1): b.tube('chimney', [(sx*.042, .905, C+sz*.038), (sx*.042, .955, C+sz*.038)], .012, 'brick', 6, 1)
         b.sheet('cap', lambda u, v, s=sx: np.array([s*(-.006+.112*v), .990-.050*v-.012*np.sin(np.pi*v), C+(u-.5)*.205]), 6, 4, .018, 'tile')
     b.tube('cap', [(0, .992, C-.105), (0, .996, C), (0, .992, C+.105)], .013, 'tile', 7, 1); b.patch(lambda p, n, q: 1-smooth(np.abs((p[:, 2]*24) % 1-.5), .08, .2), '#2E242C', on='cap', much=.55); b.lathe('chimney', [(0, .001), (.050, .001)][::-1], 'iron', (0, .919, C), n=8, more=1)
-    for x, y, z, r in ((.115, 1.015, C-.02, .046), (.165, 1.065, C-.03, .058), (.120, 1.095, C-.035, .040)): b.lathe('smoke', [(0, -r), (r*.75, -r*.7), (r, 0), (r*.75, r*.7), (0, r)], 'smoke', (x, y, z), n=12, more=2)
+    for x, y, z, r in ((.035, 1.035, C-.01, .040), (.075, 1.085, C-.02, .056), (.020, 1.115, C-.02, .044)): b.lathe('smoke', [(0, -r), (r*.75, -r*.7), (r, 0), (r*.75, r*.7), (0, r)], 'smoke', (x, y, z), n=12, more=2)
     # behind: the door for the wood, and the firewood he wears as a tail
     gate(b, (0, .118, -.40), .070, .060, .055, back=-1); bow(b, (0, .118), .070, .060, 7, .046, .022, lambda x, y: -.418); b.patch(lambda p, n, q: (p[:, 2] < -.30)*(p[:, 2] > -.425)*(np.hypot(p[:, 0], np.maximum(p[:, 1]-.178, 0)) < .076)*(p[:, 1] > .115)*(p[:, 1] < .256), '#5A1E1A', on='flesh', much=1); coals(b, (0, .136, -.385), .024, 2)
     for i, (x, y) in enumerate(((-.030, 0), (.030, .002), (0, .050))): log(b, 'tail', (x*.9, .385+y, -.40), (x*1.25, .465+y*1.15, -.565), .030, i)
@@ -124,7 +124,7 @@ if __name__ == '__main__':
         jaw   head   0 .256 .610   > 0 .205 .79
         ear_l head   .165 .66 .20  > .19 .74 .195
         x_lid spine  0 .625 .180   > 0 .69 .180
-        x_smoke spine .075 .965 -.36 > .16 1.09 -.38
+        x_smoke spine .02 .985 -.36 > .05 1.12 -.37
         tail1 hips   0 .40 -.41    > 0 .48 -.565
         fl1 chest .158 .24 .140
         fl2 fl1   .164 .15 .140

@@ -11,7 +11,7 @@ const do_ = {
   call: { dur: 1.3, at: 0.35, mood: 'happy', keys: [[0.18, { sq: -0.07, np: 6 }, 'out'], [0.36, { sq: 0.07, np: -10, hp: -8, open: 0.9, tail: 16 }, 'back'], [0.6, { sq: -0.02, open: 0.2 }], [0.78, { sq: 0.06, np: -11, open: 0.8 }, 'out'], [1.3, { sq: 0, np: 0, hp: 0, open: 0, tail: 0 }]] },
 };
 export default {
-  do: do_, idles: { peek, blow, hot, scratch: null },
+  idles: { peek, blow, hot, scratch: null },
   young: { acts: 'two', gait: { type: 'both', stride: 0.9, bob: 1.25 }, stance: { pitch: 4 }, face: { gaze: 0.1, line: 0.08 }, loose: tail,
     do: { ...do_,
       // jumps in with bag and all, and swings round so that the tail hits

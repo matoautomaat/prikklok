@@ -22,8 +22,8 @@ const do_ = {
   faint: { dur: 1.7, hold: true, blend: 0.35, mood: 'closed', slow: 0.6, keys: [[0.3, { up: 0.05, roll: -8 }], [1.3, { up: -0.40, roll: 24, pitch: 6, w: -20, tail: -18 }, 'in'], [1.7, { up: -0.39 }]] },
 };
 export default {
-  glow: 0.3, breath: 0.4, puff: 1.6, do: do_, idles: { spout, chew, drift, roll: null, dip: null },
-  young: { gait: { type: 'float', beat: 0.72, flap: 1.0, bob: 0.9 }, stance: { up: 0.45 }, face: { gaze: 0.1, line: 0.08 }, loose: { ...both('x_new', small), ...both('x_tl', leaf), ...both('x_tl2', small), wl2: leaf, wr2: leaf, tail2: { stiff: 2.2, max: 22 }, tail3: { stiff: 2, max: 22 } } },
+  glow: 0.3, breath: 0.4, puff: 1.6, idles: { spout, chew, drift, roll: null, dip: null },
+  young: { do: do_, gait: { type: 'float', beat: 0.72, flap: 1.0, bob: 0.9 }, stance: { up: 0.45 }, face: { gaze: 0.1, line: 0.08 }, loose: { ...both('x_new', small), ...both('x_tl', leaf), ...both('x_tl2', small), wl2: leaf, wr2: leaf, tail2: { stiff: 2.2, max: 22 }, tail3: { stiff: 2, max: 22 } } },
   grown: { gait: { type: 'float', beat: 0.6, flap: 0.35, bob: 0.8 }, stance: { up: 0.42, lid: 0.1, pitch: -9 }, face: { gaze: 0.08, line: 0.09 }, loose: { ...both('x_new', small), ...both('x_cl', { stiff: 2.6, drag: 0.16, g: 0, wind: 0.3, max: 9 }), x_cb: { stiff: 2.6, drag: 0.16, g: 0, wind: 0.3, max: 9 }, ...both('x_tl', { stiff: 2.4, drag: 0.16, g: 0, wind: 0.25, max: 12 }), ...both('x_tl2', { stiff: 2, drag: 0.14, g: 0, wind: 0.4, max: 16 }), wl2: { b: false }, wr2: { b: false } },
     do: { ...do_,
       happy: { dur: 2.2, at: 0.8, mood: 'happy', keys: [[0.3, { up: -0.06, sq: -0.05, w: -8 }, 'out'], [1.5, { up: 0.24, spin: 360, roll: 9, w: 22, sq: 0.03 }, 'io'], [2.2, { spin: 360, up: 0, roll: 0, w: 0, sq: 0 }]] },

@@ -9,7 +9,7 @@ def fewer(V, F, n):
 _raw.fewer = fewer
 def clothes(b):
     b.skin('fur', '#B8562C', deep='#6E2A1E', light='#F0A565', brush=.13, grain=22, shade=.62); b.skin('dark', '#46292F', deep='#22121E', light='#8A5A55', brush=.10, grain=20, shade=.5); b.skin('white', '#FFF1DC', deep='#D0A07E', light='#FFFFFF', brush=.06, shade=.5)
-    b.skin('paper', '#D2A468', deep='#8E5E34', light='#F6D9A4', brush=.07, grain=9, shade=.55, edge=.9); b.skin('nut', '#6E3020', deep='#38140F', light='#D98F5C', brush=.06, grain=18, shade=.55, edge=.8); b.skin('cloth', '#F6EBD2', deep='#C2A076', light='#FFFFFF', brush=.06, shade=.5); b.skin('nose', '#3A1E22', deep='#1E0E14', light='#9A7068', brush=.02)
+    b.skin('paper', '#D8B78A', deep='#8E6844', light='#F8E8C8', brush=.05, grain=9, shade=.55, edge=.9); b.skin('nut', '#6E3020', deep='#38140F', light='#D98F5C', brush=.06, grain=18, shade=.55, edge=.8); b.skin('cloth', '#F6EBD2', deep='#C2A076', light='#FFFFFF', brush=.06, shade=.5); b.skin('nose', '#3A1E22', deep='#1E0E14', light='#9A7068', brush=.02)
 side = lambda p: p*np.where(p[:, :1] < 0, [[-1, 1, 1]], [[1, 1, 1]])
 def along(P, n=120):
     """How far along the line P every point is, 0..1, and how far from it."""
@@ -26,14 +26,19 @@ def chestnut(b, at, r, up=(0, 1, 0), split=False, name='nut', n=11):
     b.patch(lambda p, m, q: own(p)*(1-smooth(h(p), -.50, -.36)), '#E3BE8E', on=name, much=.95); b.patch(lambda p, m, q: own(p)*(1-smooth(np.linalg.norm((p-at)/r-unit(up+np.array([-.35, .25, .75]))*.92, axis=1), .10, .34)), '#F3B884', on=name, much=.8)
     if split:
         s = unit(np.cross(up, [0, .3, 1])); w = np.cross(up, s); b.patch(lambda p, m, q: own(p)*smooth(h(p), .25, .5)*(1-smooth(np.minimum(np.abs((p-at) @ s), np.abs((p-at) @ w))/r, .10, .22)), '#FBE2A0', on=name, much=1)
-def crease(b, k, z, y0, y1, on, fold): b.patch(lambda p, n, q: (1-smooth(np.abs(((np.arctan2(p[:, 0], p[:, 2]-z)/TAU*k) % 1)-.5), .02, .10))*smooth(p[:, 1], y0, y0+.03)*(1-smooth(p[:, 1], y1-.03, y1)), fold, on=on, much=.6)
+def crease(b, k, z, y0, y1, on, fold):
+    """Folds of paper: a dark line in every valley, a light one on every edge, two that run across."""
+    a = lambda p: np.arctan2(p[:, 0], p[:, 2]-z)/TAU*k; ok = lambda p, q: smooth(p[:, 1], y0, y0+.03)*(1-smooth(p[:, 1], y1-.02, y1))*(q[:, 1] < .55)
+    b.patch(lambda p, n, q: (1-smooth(np.abs(a(p)-np.round(a(p))), .02, .07))*ok(p, q), fold, on=on, much=.75); b.patch(lambda p, n, q: (1-smooth(np.abs((a(p) % 1)-.5), .015, .05))*ok(p, q), '#FFF2D6', on=on, much=.8)
+    for h, t in ((.30, .05), (.68, -.04)): b.patch(lambda p, n, q, h=h, t=t: (1-smooth(np.abs(p[:, 1]-y0-(y1-y0)*(h+t*np.sin(a(p)/k*TAU*2+h*9))), .002, .006))*ok(p, q)*(np.sin(a(p)*2.2+h*20) > -.3), fold, on=on, much=.5)
 def face(b, c, k, eye, look):
     """The face of a red panda: white brows, white cheeks, a dark-red stripe from the eye to the mouth, lips that blow. c = middle of the head, k = its size."""
     c = np.array(c, float); P = lambda x, y, z: tuple(c+np.array([x, y, z])*k)
-    b.ball(P(.46, -.24, .50), (.34*k, .27*k, .32*k), 'white', .06*k, both=True); b.ball(P(0, -.24, .74), (.32*k, .25*k, .34*k), 'white', .07*k); b.eye(P(.40, .10, .60), eye, look, iris='#8A5224', size=.88, dot=.62, ring='#2A1418', lash='#2A1418')
+    b.ball(P(.46, -.24, .50), (.34*k, .27*k, .32*k), 'white', .06*k, both=True); b.ball(P(0, -.24, .74), (.32*k, .25*k, .34*k), 'white', .07*k); b.eye(P(.42, .08, .505), eye, look, iris='#9A5A22', white='#3A1A18', size=.90, dot=.60, ring='#2A1014', lash='#2A1014')
     b.patch(lambda p, n, q: (lambda d: (1-smooth(np.linalg.norm(d/[.17, .085, .5], axis=1), .7, 1.1)))((side(p)-c)/k @ np.array([[.94, .34, 0], [-.34, .94, 0], [0, 0, 1]])-np.array([.40*.94-.50*.34, .40*.34+.50*.94, .62])), '#FFF4E2', on='flesh', much=.95)
-    a, e = np.array([.44, -.10]), np.array([.30, -.52]); 
-    def tear(p, n, q): d = (side(p)-c)/k; t = np.clip(((d[:, :2]-a) @ (e-a))/((e-a) @ (e-a)), 0, 1); return (1-smooth(np.linalg.norm(d[:, :2]-a-t[:, None]*(e-a), axis=1), .045, .085))*(d[:, 2] > .2)*(d[:, 1] < -.05)
+    a, e = np.array([.50, -.12]), np.array([.36, -.60]); 
+    def tear(p, n, q): d = (side(p)-c)/k; t = np.clip(((d[:, :2]-a) @ (e-a))/((e-a) @ (e-a)), 0, 1); return (1-smooth(np.linalg.norm(d[:, :2]-a-t[:, None]*(e-a), axis=1), .030+.035*(1-t), .11))*(d[:, 2] > .2)*(d[:, 1] < -.05)
+    b.patch(lambda p, n, q: 1-smooth(np.linalg.norm(((side(p)-c)/k-[.70, -.27, .50])/[.34, .27, .55], axis=1), .72, 1.05), '#FFF0DC', on='flesh', much=.9)
     b.patch(tear, '#8E3420', on='flesh', much=.9)
     b.ball(P(0, -.10, 1.055), (.095*k, .068*k, .060*k), 'nose', .008*k)
     b.ball(P(0, -.335, 1.02), (.105*k, .085*k, .085*k), 'white', .035*k); b.patch(lambda p, n, q: (lambda d: (1-smooth(np.hypot(d[:, 0]/.062, (d[:, 1]+.340)/.054), .7, 1.1))*(d[:, 2] > .95))((p-c)/k), '#7A2C2A', on='flesh', much=1); b.line([P(0, -.17, 1.09), P(0, -.25, 1.085)], .010*k*2, '#5A2C2C', fade=False)
@@ -46,12 +51,13 @@ def ear(b, c, k):
 TAIL = [(0, .25, -.12), (0, .235, -.31), (.015, .27, -.44), (.03, .42, -.53), (.03, .60, -.54), (.015, .78, -.48), (-.01, .90, -.40)]
 def bag(b, name, at, R, y, folds, n=60, deep=.014, roll=.024):
     """A paper bag: (radius, height) of its wall, soft pleats, the rim rolled outward."""
-    w = lambda t, u: 1+deep/R*np.sin(t*TAU*folds)*smooth(u, .06, .2)*(1-smooth(u, .52, .70)); r = roll; H = y
+    tri = lambda x: 4*np.abs(x-np.floor(x+.5))-1; w = lambda t, u: 1+deep/R*(tri(t*folds)*smooth(u, .03, .16)*(1-smooth(u, .44, .56)*.55)+.45*tri(t*folds*2+.2)*smooth(u, .50, .60)); r = roll; H = y
     b.lathe(name, [(0, 0), (R*.80, 0), (R*.90, .014), (R*.98, H*.22), (R*1.03, H*.5), (R*.97, H*.80), (R*.94, H-r*1.2), (R*.95+r*.9, H-r*1.5), (R*.95+r*2.0, H-r*.6), (R*.95+r*1.9, H+r*.7), (R*.95+r*.6, H+r*1.3), (R*.95-r*.6, H+r*.6), (R*.90, H-r*2), (R*.88, H*.62), (0, H*.60)], 'paper', at, n=n, more=2, wave=w)
 def young(b):
     clothes(b); c, k = (0, .745, .020), .235
-    b.ball((0, .46, -.005), (.185, .20, .165), 'dark'); b.ball((0, .60, .0), (.135, .10, .12), 'fur', .05); b.ball(c, (.268, .205, .222), 'fur', .05); face(b, c, k, .072, (.34, .04, 1)); ear(b, c, k)
+    b.ball((0, .46, -.005), (.185, .20, .165), 'dark'); b.ball((0, .60, .0), (.135, .10, .12), 'fur', .05); b.ball(c, (.268, .205, .222), 'fur', .05); face(b, c, k, .100, (.36, .03, 1)); ear(b, c, k)
     ringed(b, TAIL, [.070, .078, .092, .108, .114, .106, .075], 4, .20)
+    b.patch(lambda p, n, q: 1-smooth(p[:, 1]+np.maximum(0, np.abs(p[:, 2])-.22), .60, .63), '#46292F', on='flesh', much=.0+.6)
     # arms over the rim, feet under the bag
     b.limb([(.150, .545, .03), (.245, .560, .085), (.262, .535, .185)], [.062, .054, .050], 'dark', .03, both=True); b.ball((.252, .512, .232), (.054, .048, .048), 'dark', .02, both=True)
     b.ball((.120, .044, .150), (.078, .046, .115), 'dark', .02, both=True); b.limb([(.115, .16, .03), (.120, .07, .09)], [.055, .058], 'dark', .02, both=True)
@@ -83,10 +89,11 @@ def grown(b):
     b.ball((0, .285, -.012), (.212, .220, .188), 'fur'); b.ball((0, .505, -.010), (.158, .170, .135), 'fur', .08); b.ball((0, .315, .060), (.170, .205, .152), 'dark', .05); b.ball((0, .55, .055), (.112, .11, .095), 'dark', .04)
     # weight on his left leg, the other a step out
     b.limb([(.105, .20, .0), (.118, .10, .005), (.118, .045, .03)], [.092, .078, .064], 'dark', .05); b.ball((.120, .037, .085), (.064, .037, .108), 'dark', .03); b.limb([(-.110, .21, .0), (-.165, .11, .055), (-.182, .045, .085)], [.090, .076, .062], 'dark', .05); b.ball((-.194, .036, .140), (.062, .036, .104), 'dark', .03, turn=(0, -18, 0))
-    b.ball((0, .645, -.005), (.105, .08, .09), 'fur', .05); b.ball(c, (.222, .172, .186), 'fur', .05); face(b, c, k, .066, (.34, .02, 1)); ear(b, c, k)
+    b.ball((0, .645, -.005), (.105, .08, .09), 'fur', .05); b.ball(c, (.222, .172, .186), 'fur', .05); face(b, c, k, .086, (.36, .02, 1)); ear(b, c, k)
     ringed(b, TAIL2, [.055, .068, .084, .092, .092, .088, .066], 6, .12)
     # left hand holds a paper cone out to you, the right one is lifted: careful, hot
-    b.limb([(.140, .555, .01), (.232, .475, .070), (.243, .455, .175), (.222, .480, .245)], [.060, .053, .046, .040], 'dark', .035); b.ball((.216, .490, .272), (.043, .036, .040), 'dark', .02); b.limb([(-.140, .555, .01), (-.255, .490, .060), (-.300, .560, .140), (-.300, .640, .175)], [.060, .053, .045, .038], 'dark', .035); b.toes((-.300, .640, .172), (-.300, .722, .200), .015, 'dark', 3, 30)
+    b.limb([(.140, .555, .01), (.232, .475, .070), (.243, .455, .175), (.222, .480, .245)], [.060, .053, .046, .040], 'dark', .035); b.ball((.216, .490, .272), (.043, .036, .040), 'dark', .02); b.limb([(-.140, .555, .01), (-.255, .490, .060), (-.300, .560, .140), (-.300, .640, .175)], [.060, .053, .045, .038], 'dark', .035); b.ball((-.300, .655, .180), (.046, .040, .030), 'dark', .02)
+    for x, y in ((-.045, .055), (-.012, .078), (.026, .066)): b.limb([(-.300+x*.6, .670, .183), (-.300+x, .670+y, .196)], [.017, .016], 'dark', .012)
     from_, to = np.array([.216, .405, .318]), np.array([.222, .585, .345]); up = unit(to-from_); L = np.linalg.norm(to-from_)
     b.lathe('cone', [(0, 0), (.012, .004), (.034, L*.5), (.060, L*.96), (.066, L), (.060, L*1.02), (.052, L*.93), (0, L*.80)], 'paper', from_, up, n=20, more=2, wave=lambda t, u: 1+.05*np.sin(t*TAU*1+.6)*u); b.patch(lambda p, n, q: (1-smooth(np.abs((q[:, 0]*2 % 1)-.5-(q[:, 1]-.3)*.5), .02, .07))*(q[:, 1] < .6), '#96683A', on='cone', much=.7); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 1]-.42), .03, .05)), '#C7423A', on='cone', much=.85)
     chestnut(b, to+[-.020, .006, .012], .036, (-.3, 1, .4), True, 'treat', 10); chestnut(b, to+[.024, .012, -.012], .035, (.35, 1, -.1), False, 'treat', 10)
@@ -101,7 +108,7 @@ raw('pofje_b', grown, flesh=10000)
 hang('pofje_a', 'nut', ('x_nuts', 1), ('x_nuts', 0))
 if __name__ == '__main__':
     make('pofje',
-      a=dict(tall=.60, mid=-.03, near=6300, shine=lambda p, c: .75*part('pofje_a', 'nut')(p, c)+.12*part('pofje_a', 'bag')(p, c), stiff={'hips': part('pofje_a', 'bag')}, eye=(0, 0, 0), fat={'head': 1.3, 'chest': 1.1}, lift=0, light=1, vivid=1, bones='''
+      a=dict(tall=.60, mid=-.03, near=6000, quality=78, shine=lambda p, c: .75*part('pofje_a', 'nut')(p, c)+.12*part('pofje_a', 'bag')(p, c), stiff={'hips': part('pofje_a', 'bag')}, eye=(0, 0, 0), fat={'head': 1.3, 'chest': 1.1}, lift=0, light=1, vivid=1, bones='''
         hips  -      0 .20 0
         chest hips   0 .42 0
         neck  chest  0 .59 0
@@ -115,7 +122,7 @@ if __name__ == '__main__':
         pl3 pl2   .262 .53 .19     > .252 .51 .26
         hl1 hips  .115 .13 .04
         hl2 hl1   .12 .06 .10      > .12 .035 .25'''),
-      b=dict(tall=1.20, near=6900, far=1100, quality=80, shine=lambda p, c: .75*part('pofje_b', 'nut', 'treat')(p, c)+.12*part('pofje_b', 'bag', 'cone')(p, c), stiff={'hips': part('pofje_b', 'bag', 'band', 'nut'), 'x_bow': part('pofje_b', 'bow'), 'pl3': part('pofje_b', 'cone', 'treat')}, eye=(0, 0, 0), fat={'head': 1.2, 'hips': 1.3}, lift=0, light=1, vivid=1, bones='''
+      b=dict(tall=1.20, near=6500, far=1060, quality=76, shine=lambda p, c: .75*part('pofje_b', 'nut', 'treat')(p, c)+.12*part('pofje_b', 'bag', 'cone')(p, c), stiff={'hips': part('pofje_b', 'bag', 'band', 'nut'), 'x_bow': part('pofje_b', 'bow'), 'pl3': part('pofje_b', 'cone', 'treat')}, eye=(0, 0, 0), fat={'head': 1.2, 'hips': 1.3}, lift=0, light=1, vivid=1, bones='''
         hips  -      0 .27 -.01
         chest hips   0 .47 -.01
         neck  chest  0 .625 -.005
