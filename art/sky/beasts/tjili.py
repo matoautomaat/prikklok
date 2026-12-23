@@ -1,6 +1,7 @@
 """ECHO ISLES - Tjili, a cockatoo chick in a fat lantern pepper with a crest of chillies, and Pepertoe, a slim dancer with a fan of seven
 chillies on his head and a string of dried ones for a tail. Made here from nothing, like kwaki.py: see _raw.py and kit.py."""
 from _raw import hang, kit, make, noise, np, part, path, raw, smooth, unit
+half = lambda p: np.c_[np.abs(p[:, 0]), p[:, 1:]]   # the same on both sides, never on the back
 def colours(b):
     b.skin('cream', '#FFF0D2', deep='#D9A878', light='#FFFFF4', brush=.06, grain=26, shade=.55); b.skin('red', '#DB3522', deep='#8E1A1C', light='#FF9A66', brush=.07, grain=16, shade=.7, edge=.9); b.skin('pod', '#C9201A', deep='#7A0F1A', light='#FF7A4E', brush=.05, grain=20, shade=.6, edge=1); b.skin('dry', '#A3231D', deep='#5A1018', light='#E8663F', brush=.12, grain=30, shade=.6, edge=1)
     b.skin('green', '#5E9A3C', deep='#2C5A2A', light='#B9E07A', brush=.10, grain=18, shade=.6, edge=.8); b.skin('leaf', '#69A646', deep='#2F6432', light='#CFE98E', brush=.08, grain=16, shade=.55); b.skin('under', '#8DBE5C', deep='#457A38', light='#DDF0A0', brush=.06, shade=.5); b.skin('orange', '#F08A35', deep='#B4431F', light='#FFD07E', brush=.08, shade=.55)
@@ -28,7 +29,7 @@ def chilli(b, name, at, to, r, bend=(0, 0, 0), skin='pod', cap=True, fine=False,
 def peppers(b, *on): b.patch(lambda p, n, q: smooth(q[:, 1], .62, 1), '#8E1A1C', on=on, much=.55); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 1]-.34), .08, .24))*smooth(n[:, 1]+.35*n[:, 2], .45, .95), '#FFA070', on=on, much=.5)
 def leaf(b, name, f, nu, nv, thick, skin, under=None, fine=False):
     """A leaf as a lens: a front and a back that meet in a sharp edge. Two pieces, so that each lies flat on the sheet of paint. f(u, v) -> place."""
-    U, W = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1), indexing='ij'); P = np.array([[f(u, v) for v in W[0]] for u in U[:, 0]], float); n = unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1))); e = (np.minimum(1, 4*U*(1-U)*1.15)*np.minimum(1, 5*W+.0)*np.minimum(1, 4*(1-W)))[..., None]**.6; I = np.arange((nu+1)*(nv+1)).reshape(nu+1, nv+1); a, c, d, g = I[:-1, :-1].ravel(), I[1:, :-1].ravel(), I[1:, 1:].ravel(), I[:-1, 1:].ravel(); F = np.r_[np.c_[a, c, d], np.c_[a, d, g]]; Q = np.c_[U.ravel(), W.ravel()]
+    U, W = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1), indexing='ij'); P = np.array([[f(u, v) for v in W[0]] for u in U[:, 0]], float); n = unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1))); e = (np.minimum(1, 4*U*(1-U)*1.15)*np.minimum(1, 5*W+.0)*np.minimum(1, 4*(1-W)))[..., None]**.6; e = np.maximum(e, .03); I = np.arange((nu+1)*(nv+1)).reshape(nu+1, nv+1); a, c, d, g = I[:-1, :-1].ravel(), I[1:, :-1].ravel(), I[1:, 1:].ravel(), I[:-1, 1:].ravel(); F = np.r_[np.c_[a, c, d], np.c_[a, d, g]]; Q = np.c_[U.ravel(), W.ravel()]
     for k, sk in ((1, skin), (-1, under or skin)): b.piece(name, (P+n*thick*.5*e*k).reshape(-1, 3), F[:, ::k], Q, sk, fine=fine, turn=False)
 def blade(b, name, at, to, up, wide, skin, curl=0, cup=.25, thick=.020, nu=4, nv=6, tip=.62, fine=False, under=None, start=.25):
     """A leaf for a feather, from its root to its point; `up` is the side it shows."""
@@ -48,7 +49,7 @@ def scales(b, row, wide, dark, light, where, much=.55):
     def shade(p, n, q): t, u = tip(p); t = np.where(t < 0, t+1, t); return smooth(t, .62, .98)*where(p)
     def edge(p, n, q): t, u = tip(p); return (1-smooth(np.abs(t-.03), .05, .13))*where(p)
     b.patch(shade, dark, on='flesh', much=much); b.patch(edge, light, on='flesh', much=much*.9)
-blush = lambda b, at, r, c='#F27A4A', k=.6: b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-np.array(at))/np.array(r), axis=1), .45, 1.1), c, on='flesh', much=k)
+blush = lambda b, at, r, c='#F27A4A', k=.6: b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((half(p)-np.array(at))/np.array(r), axis=1), .45, 1.1), c, on='flesh', much=k)
 D = np.pi/180
 # ---------------------------------------------------------------- young: a pepper with a head
 def young(b):
@@ -79,7 +80,7 @@ def grown(b):
     b.limb([(0, .315, -.125), (0, .375, -.060), (0, .465, .000), (0, .555, .022)], [.064, .108, .122, .090], 'red', .05); b.ball((0, .345, -.020), (.092, .070, .100), 'red', .05); b.ball((0, .428, .045), (.096, .155, .094), 'cream', .035); b.limb([(0, .54, .032), (0, .62, .043), (0, .70, .055)], [.080, .060, .070], 'cream', .05); b.limb([(0, .325, -.10), (0, .325, -.17)], [.058, .032], 'red', .04)
     front = lambda p: smooth(p[:, 2]-.55*np.abs(p[:, 0]), .045, .075); scales(b, .046, .034, '#8E1A1C', '#FF8A52', lambda p: smooth(p[:, 1], .27, .31)*(1-smooth(p[:, 1], .56, .60))*(1-front(p))*(np.abs(p[:, 0]) < .13)); scales(b, .040, .030, '#D9A878', '#FFFFF4', lambda p: smooth(p[:, 1], .30, .34)*(1-smooth(p[:, 1], .60, .64))*front(p), .35)
     b.ball((0, .715, .060), (.103, .095, .105), 'cream', .05); b.ball((.045, .695, .105), (.055, .050, .055), 'cream', .03, both=True)
-    b.eye((.056, .730, .108), .053, (.50, .04, 1), iris='#F0A62A', ring='#8A4416', pupil='#22120E', size=.93, dot=.56, lash='#7A4A26'); blush(b, (.088, .678, .108), (.030, .025, .040))
+    b.eye((.056, .730, .110), .053, (.36, .03, 1), iris='#F0A62A', ring='#8A4416', pupil='#22120E', size=.93, dot=.56, lash='#7A4A26'); blush(b, (.088, .678, .108), (.030, .025, .040))
     hook(b, 'beak', [(.712, .140, .034, .034, 0), (.714, .180, .033, .032, 18), (.696, .214, .026, .025, 48), (.664, .226, .015, .015, 80), (.636, .218, .004, .004, 95)]); hook(b, 'low', [(.672, .135, .024, .016, 0), (.668, .172, .020, .013, -10), (.670, .194, .009, .007, -25)])
     for i, (a, L, r) in enumerate(((0, .275, .031), (20, .262, .029), (40, .232, .027), (60, .190, .025))):   # the fan
         for s in ((1, -1) if a else (1,)):
