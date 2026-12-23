@@ -228,9 +228,9 @@ const S = {
   'tag.have': ['gevangen', '已收服'],
 
   // when and where somebody shows himself
-  'time.morning': ['ochtend', '清晨'],
-  'time.noon': ['middag', '正午'],
-  'time.dusk': ['schemering', '黄昏'],
+  'time.morning': ['overdag', '白天'],
+  'time.noon': ['overdag', '白天'],
+  'time.dusk': ['avond', '傍晚'],
   'time.night': ['nacht', '夜晚'],
   'weather.clear': ['helder', '晴'],
   'weather.breeze': ['wind', '微风'],
