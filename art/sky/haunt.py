@@ -333,7 +333,7 @@ def patch(p, a0, a1, b0, b1, n, name='boards', tw=2.7, th=1.35): # planks on any
 A3v = lambda q: np.asarray(q, float)
 W = 3.4; hv = lambda x: n_['y1']-AT-abs(x)/W*(n_['y1']-AT-n_['knee']); zv = lambda h: r['z1']-(h-kn)/(top-kn)*6.5; vy = lambda x: A3(x, AT+hv(x), zv(hv(x)))   # the valley: where the roof of the gable meets the big roof
 for x0, x1 in ((X0, -W), (W, X1)): cover(p, (x1, AT+kn, r['z1']), -NX, vS, x1-x0, sl, 'boards', 2.7, 1.35, step=1.5)
-for i in range(6): x0, x1 = -W+i*W/3, -W+(i+1)*W/3; patch(p, vy(x1), vy(x0), (x1, AT+top, -17), (x0, AT+top, -17), vS)
+for i in range(6): x0, x1 = -W+i*W/3, -W+(i+1)*W/3; patch(p, vy(x1), vy(x0), (x1, AT+top, -17), (x0, AT+top, -17), A3(0, -6.5/sl, (kn-top)/sl))
 for x, n in ((X0, NX), (X1, -NX)): # the ends: planks up to the ridge
     u = np.cross(NY, n); m = 10
     for i in range(m):

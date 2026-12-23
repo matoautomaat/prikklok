@@ -35,7 +35,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [x, z] of [[-3.9, 37], [3.9, 37], [-4.4, 20.4], [4.4, 20.4], [-4.4, 14], [4.4, 14], [-18, -13], [19, -9], [35, -8.6], [-33, 15.6], [31, 17.4], [-40.4, 27.4], [3.6, -25], [-3.6, -25]]) lamp(x, z, x < 0 ? 0 : PI);
 
   // ---------------------------------------------------------- the rides: what stands still
-  for (const q of [-1, 1]) for (const p of [-1, 1]) body(WHEEL.x + q * 7.6, 3, WHEEL.z + p * 3.6, 0.55, 3); block(WHEEL.x, 0.9, WHEEL.z + 3.5, 3.4, 2.1, 0.9); ramp(WHEEL.x, 0, WHEEL.z + 8.8, WHEEL.x, 0.9, WHEEL.z + 5.55, 1.7);
+  for (const q of [-1, 1]) for (const p of [-1, 1]) body(WHEEL.x + q * 7.6, 3, WHEEL.z + (p > 0 ? 3.6 : -4.9), 0.55, 3); block(WHEEL.x, 0.9, WHEEL.z + 3.5, 3.4, 2.1, 0.9); ramp(WHEEL.x, 0, WHEEL.z + 8.8, WHEEL.x, 0.9, WHEEL.z + 5.55, 1.7);
   decor('fair_carousel_floor', CAROUSEL.x, 0, CAROUSEL.z); body(CAROUSEL.x, 0.2, CAROUSEL.z, CAROUSEL.deck + 0.9, 0.2); K.cyl(CAROUSEL.x, CAROUSEL.floor, CAROUSEL.z, CAROUSEL.deck, { look: 'none', h: 0.45, spin: PI * 2 / CAROUSEL.T }); body(CAROUSEL.x, 5, CAROUSEL.z, 1.35, 5);
   decor('fair_swing_mast', SWING.x, 0, SWING.z); body(SWING.x, 0.5, SWING.z, 2.6, 0.5); body(SWING.x, 8, SWING.z, 1.05, 8);
   decor('fair_tower', TOWER.x, 0, TOWER.z); body(TOWER.x, 0.35, TOWER.z, 3.6, 0.35); body(TOWER.x, 30, TOWER.z, 1.15, 30);

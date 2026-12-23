@@ -68,7 +68,7 @@ export function makeCourse({ level = 2 } = {}) {
   const stones = [[0, 34, 1.2, 2], [9, 34, 2.6, 1.7], [19.5, 34.5, 4.1, 1.5], [31.5, 35, 5.3, 1.4], [43.5, 35, 6, 1.4], [54, 34.5, 8.7, 1.6]];
   stones.forEach(([a, r, y, R], i) => { const [x, z] = at(a, r), s = put('sk_rock', x, y, z, { r: R, h: 2.6 * R / 1.6 }); if (i === 3) s.move = (t, o) => { o.y += 0.7 * Math.sin(t * 0.9); }; if (i === 4) s.move = (t, o) => { const k = 1.3 * Math.sin(t * 0.7); o.x += k * Math.cos(a * PI / 180); o.z -= k * Math.sin(a * PI / 180); }; go(s); if (i === 1 || i === 2) find('d', x, y, z); });
   // the resting places get the real grass of the meadow on top
-  const green = (s, o = {}) => { const l = K.land({ x: s.x, y: s.y, z: s.z, h: 0.9, ragged: 0.1, blobs: [[0, 0, s.r - 0.45]] }); l.area = 'castle'; go([s, l], o); return s; };
+  const green = (s, o = {}) => { const l = K.land({ x: s.x, y: s.y + 0.05, z: s.z, h: 0.95, ragged: 0.1, blobs: [[0, 0, s.r - 0.45]] }); l.area = 'castle'; go([s, l], o); return s; };
   const isle = (a, r, y, R = 3.6) => { const [x, z] = at(a, r), s = put('sk_isle', x, y, z, { r: R, h: 4.5 }); return s; };
   const r1 = green(isle(68, 34, 9.8), { rest: 'mills' }); rest('mills', r1.x, r1.y, r1.z, 2.6);
 
@@ -162,7 +162,8 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---------------------------------------------------------- who lives there
   home('grass', 'meadow', -22, 26, top(-22, 26), 3, 3); home('grass', 'meadow', 24, 40, top(24, 40), 3, 2); home('grass', 'meadow', -30, -2, top(-30, -2), 3, 2); home('grass', 'falls', 27, 2, top(27, 2), 3, 2); home('water', 'falls', 0, -30, -0.4, 4, 2);
-  home('wood', 'crags', 4, -40, F0, 1.8, 2); home('wood', 'crags', -8.7, -42.5, F0, 1.2, 1); home('wood', 'crags', 11, -43, F0, 2, 2); home('wood', 'crags', -3.4, -20, F1, 1.8, 2); home('wood', 'crown', 4.5, -40, F1, 2.2, 2); home('ledge', 'crown', 10, -40, F2, 2.6, 2);
+// every floor has its own, a little stronger than the one below: ground floor 8-10, first floor 11-13, terrace 14-16 (rules/wilds.js LEVELS)
+  for (const [kind, area, x, z, y, r, n] of [['wood', 'falls', 4, -40, F0, 1.8, 2], ['wood', 'falls', -8.7, -42.5, F0, 1.2, 1], ['wood', 'falls', 11, -43, F0, 2, 2], ['wood', 'falls', -4, -21.5, F0, 1.4, 1], ['wood', 'ember', -3.4, -20, F1, 1.8, 2], ['wood', 'ember', 4.5, -40, F1, 2.2, 2], ['wood', 'ember', -12.4, -29.6, F1, 1.2, 1], ['ledge', 'crags', 10, -40, F2, 2.6, 2], ['ledge', 'crags', -11.4, -40, F2, 2.4, 2]]) home(kind, area, x, z, y, r, n);
   C.guards = [
     { id: 'cs_hall', x: 0, y: F0, z: -28.6, yaw: 0, name: ['Ridder Bram', '骑士布拉姆'], team: [['porsela', 8], ['dakko', 9]] },
     { id: 'cs_throne', x: -6.6, y: F1, z: -31, yaw: PI / 2, name: ['Ridder Roos', '骑士萝丝'], team: [['tingel', 10], ['geodor', 11]] },

@@ -248,22 +248,23 @@ def fair_fountain(p):
 # ================================================================ the big wheel
 @piece(MOVE, reach=.5)
 def fair_wheel(p):
-    R, z0 = 15.7, 1.74; m = 48 if p.lo else 96; hub = ring(R, m, 0, 0, 'x')
-    for z in (-z0, z0):
+    # both rings stand behind the gondolas (they hang in front of it on an axle), so nothing of the wheel turns through your view
+    R = 15.7; m = 48 if p.lo else 96; hub = ring(R, m, 0, 0, 'x')
+    for z in (-2.95, -1.95):
         for r, w, tl in ((R, .19, 'lacquer'), (R - 1.25, .13, 'lacquer'), (R * .52, .16, 'lacquer')): q = ring(r, m if r > 10 else m // 2, 0, 0, 'x', z); p.sweep(q, [(-w * .42, -w / 2), (w * .42, -w / 2), (w * .42, w / 2), (-w * .42, w / 2)], tl, up=(0, 0, 1), closed=True, us=.6)
         for i in range(16):
-            a = i / 16 * TAU; d = V3(s_(a), -c_(a), 0); beam(p, (*(d[:2] * .9), z * .62), (*(d[:2] * R), z), .20, 'lacquer', d=.14); b = a + TAU / 32; e = V3(s_(b), -c_(b), 0)
+            a = i / 16 * TAU; d = V3(s_(a), -c_(a), 0); beam(p, (*(d[:2] * .9), z + .35), (*(d[:2] * R), z), .20, 'lacquer', d=.14); b = a + TAU / 32; e = V3(s_(b), -c_(b), 0)
             if not p.lo: beam(p, (*(d[:2] * (R * .52)), z), (*(e[:2] * (R - 1.25)), z), .09, 'gold'); beam(p, (*(V3(s_(a + TAU / 16), -c_(a + TAU / 16), 0)[:2] * (R * .52)), z), (*(e[:2] * (R - 1.25)), z), .09, 'gold')
             for j in range(4): u = (i * 4 + j) / 64 * TAU; v = (i * 4 + j + 1) / 64 * TAU; 
             if not p.lo:
                 for j in range(4): u, v = [(i + (j + k) / 4) / 16 * TAU for k in (0, 1)]; A, B = (R, R - 1.25) if j % 2 else (R - 1.25, R); beam(p, (A * s_(u), A * c_(u), z), (B * s_(v), B * c_(v), z), .07, 'gold')
-        o = z + math.copysign(.20, z); bulbs(p, ring(R, 64 if p.lo else 96, 0, 0, 'x', o), .13); bulbs(p, ring(R * .52, 32, 0, .1, 'x', o), .11, ROSE)
-        for k in range(5): bulbs(p, ring(2.6 + k * 1.1, 16, 0, 0, 'x', o * (.62 + .38 * (2.6 + k * 1.1) / R) + math.copysign(.1, z)), .085, (WARM, MINT)[k % 2])
-        with p.at(0, 0, z * .85, ry=0 if z > 0 else PI):
+        o = -1.75 if z > -2 else -3.15; bulbs(p, ring(R, 64 if p.lo else 96, 0, 0, 'x', o), .13); bulbs(p, ring(R * .52, 32, 0, .1, 'x', o), .11, ROSE)
+        for k in range(5): bulbs(p, ring(2.6 + k * 1.1, 16, 0, 0, 'x', o + .35 * (1 - (2.6 + k * 1.1) / R) + .08), .085, (WARM, MINT)[k % 2])
+        with p.at(0, 0, 1.45 if z > -2 else -2.9, ry=0 if z > -2 else PI):
             disc(p, 0, 0, .12, 2.0, 'lacgold', .3, 28); moon(p, 0, 0, .36, 1.62, WARM); turtle(p, 0, -.1, .42, 1.05)
             for i in range(16): a = i / 16 * TAU; star(p, 2.35 * s_(a), 2.35 * c_(a), .12, .22, (ROSE, WARM)[i % 2])
-    for i in range(16): a = i / 16 * TAU; p.tube([(R * s_(a), -R * c_(a), -z0), (R * s_(a), -R * c_(a), z0)], .07, 'gold', 6)
-    with p.at(0, 0, 0, rx=PI / 2): p.lathe([(.9, 1.5), (.95, .8), (.7, 0), (.95, -.8), (.9, -1.5)], 14, 'lacquer', b=0, soft=50)
+    for i in range(16): a = i / 16 * TAU; p.tube([(R * s_(a), -R * c_(a), -3.0), (R * s_(a), -R * c_(a), .1)], .085, 'gold', 6); p.tube([((R - 1.25) * s_(a), -(R - 1.25) * c_(a), -1.95), (R * s_(a), -R * c_(a), -.75)], .055, 'gold', 5)
+    with p.at(0, 0, 0, rx=PI / 2): p.lathe([(.9, 1.5), (.95, .8), (.7, 0), (.95, -1.6), (.9, -2.95)], 14, 'lacquer', b=0, soft=50)
 @piece(MOVE, reach=.7)
 def fair_gondola(p):
     with paint('cloth'):
@@ -271,16 +272,16 @@ def fair_gondola(p):
         p.lathe([(0, -2.02), (.86, -2.0), (1.12, -1.70), (1.15, -1.24)][::-1], 14, 'plaster', b=0, tint=.62)
     p.lathe([(1.16, -1.20), (1.27, -1.18), (1.33, -1.25), (1.27, -1.33), (1.16, -1.31)], 18, 'gold', b=0, soft=60); p.lathe([(0, -1.66), (.45, -1.64), (.50, -1.70), (.50, -2.0)], 10, 'plank', b=0)
     p.box((0, -1.68, -.62), (1.7, .10, .60), 'plank', b=.02, grain=0); 
-    for i in range(6): a = (i + .5) / 6 * TAU; p.tube([(1.18 * s_(a), -1.25, 1.18 * c_(a)), (1.24 * s_(a), -.30, 1.24 * c_(a))], .038, 'gold', 5)
-    tent(p, [(1.62, -.30), (1.12, -.02), (.52, .20), (.10, .44)], 12, (TEAL, CREAM), drop=.18, wave=.04); bulbs(p, ring(1.64, 12, -.30), .06); knob(p, 0, .40, 0, .11, 'gold', 8); p.tube([(0, .2, 0), (0, -.02, 0)], .05, 'gold', 5); lantern(p, 0, -.14, -1.0, .15, .28, 9, False); tassel(p, 0, -2.25, 0, .5, .07)
+    for i in range(6): a = (i + .5) / 6 * TAU; p.tube([(1.18 * s_(a), -1.25, 1.18 * c_(a)), (1.24 * s_(a), .06, 1.24 * c_(a))], .038, 'gold', 5)
+    tent(p, [(1.62, .10), (1.12, .36), (.52, .56), (.10, .78)], 12, (TEAL, CREAM), drop=.18, wave=.04); bulbs(p, ring(1.64, 12, .10), .06); knob(p, 0, .76, 0, .11, 'gold', 8); lantern(p, 0, .22, -1.05, .15, .28, 9, False); tassel(p, 0, -2.25, 0, .5, .07)
 @piece(ground=0, reach=.6)
 def fair_wheel_legs(p):
-    H = 18.9
+    H = 18.9; Z = lambda z, t: 3.6 - 1.2 * t if z > 0 else -4.9 + 1.2 * t
     for z in (-1, 1):
-        for s in (-1, 1): beam(p, (s * 7.6, .4, z * 3.6), (s * .35, H, z * 2.4), .62, 'lacquer', d=.42); p.box((s * 7.6, .35, z * 3.6), (1.5, .7, 1.2), 'stone', b=.06); bulbs(p, [V3(s * 7.6, .4, z * 3.6) * (1 - t) + V3(s * .35, H, z * 2.4) * t + V3(0, 0, z * .30) for t in np.linspace(.05, .94, 20)], .10)
-        for t in (.30, .62): x = 7.6 * (1 - t) + .35 * t; y = .4 * (1 - t) + H * t; q = z * (3.6 * (1 - t) + 2.4 * t); beam(p, (-x, y, q), (x, y, q), .30, 'lacgold')
-        with p.at(0, H, z * 2.6, ry=0 if z > 0 else PI): disc(p, 0, 0, .1, .95, 'bronze', .3, 18)
-    with p.at(0, H, 0, rx=PI / 2): p.lathe([(.38, 2.7), (.38, -2.7)], 12, 'bronze', b=0)
+        for s in (-1, 1): beam(p, (s * 7.6, .4, Z(z, 0)), (s * .35, H, Z(z, 1)), .62, 'lacquer', d=.42); p.box((s * 7.6, .35, Z(z, 0)), (1.5, .7, 1.2), 'stone', b=.06); bulbs(p, [V3(s * 7.6, .4, Z(z, 0)) * (1 - t) + V3(s * .35, H, Z(z, 1)) * t + V3(0, 0, z * .30) for t in np.linspace(.05, .94, 20)], .10)
+        for t in (.30, .62): x = 7.6 * (1 - t) + .35 * t; y = .4 * (1 - t) + H * t; q = Z(z, t); beam(p, (-x, y, q), (x, y, q), .30, 'lacgold')
+        with p.at(0, H, Z(z, 1) + z * .2, ry=0 if z > 0 else PI): disc(p, 0, 0, .1, .95, 'bronze', .3, 18)
+    with p.at(0, H, 0, rx=PI / 2): p.lathe([(.38, 2.7), (.38, -4.0)], 12, 'bronze', b=0)
     with p.at(0, 0, 3.5):                                                             # the platform and the way up
         p.box((0, .83, 0), (6.8, .14, 4.2), 'plank', b=.02, grain=0); p.box((0, .40, 0), (6.5, .78, 3.9), 'stone', b=0)
         for x in np.linspace(-3.1, 3.1, 9): p.box((x, .42, 1.98), (.10, .72, .06), 'lacquer', b=0)
@@ -546,7 +547,10 @@ def fair_strand(p):
     with paint('cloth'): [pipe(p, [(-.03 + i * .012, .01, -.01), (-.032 + i * .014, -.08, -.02 + .01 * (i % 2)), (-.026 + i * .011, -.17, 0)], .008, 'plaster', 4, tint=CREAM) for i in range(6)]
 @piece(MOVE, lo=False)
 def fair_bun(p):
-    with paint('cloth'): dumpling(p, 0, 0, 0, .085); [p.box((.052 * s_(i * 1.05), .075, .052 * c_(i * 1.05)), (.012, .035, .03), 'plaster', b=0, tint=CREAM * .8) for i in range(6)]
+    r = .092                                                                          # round and full, the folds turn together at the top
+    with paint('cloth'):
+        p.lathe([(0, r * .84), (r * .16, r * .95), (r * .34, r * .86), (r * .70, r * .70), (r * .96, r * .44), (r, r * .24), (r * .82, 0)], 14, 'plaster', b=0, soft=80, tint=CREAM)
+        for i in range(8): a = i / 8 * TAU; pipe(p, [(r * q * s_(a + t), r * h, r * q * c_(a + t)) for q, h, t in ((.12, .96, .9), (.36, .88, .45), (.70, .73, .12), (.90, .56, 0))], .0085, 'plaster', 4, tint=CREAM * .90)
 @piece(MOVE, lo=False)
 def fair_tray(p): p.lathe([(.27, .13), (.30, .12), (.30, .01), (.27, 0)], 16, 'bamboo', b=0); p.lathe([(0, .05), (.27, .05)], 16, 'bamboo', b=0, tint=.85)
 @piece(MOVE, lo=False)

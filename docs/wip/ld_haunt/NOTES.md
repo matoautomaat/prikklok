@@ -10,3 +10,6 @@ Done: plan, model, sheet, life written; tests 11/11. Next: first pictures in the
 Works in the real game: all rooms, garden, frights wall/figure/face seen as film strips (very good), life tested in node with cardboard figures (tests/sky/haunt_live.test.mjs: every fright soft and scary from start to end, gate -> 5 candles -> chair). Pack 317 kB, sheet 236/119 kB.
 Added on wish of LEAD: C.cats (10), C.treasures (2), three big mushrooms (jump pads) to the roofs of porch and gate; attic fuller, valley of the attic roof closed.
 Next: pictures of cellar/attic/table, strips of hands/rocker/whisper/portrait/follow/door, numbers, walk with the real stick, final bake with 40 rays. The picture queue is long (10 min a turn): put more in one run.
+
+## 09:22 (second maker goes on)
+Repaired: hard lines where mist met the lawn (haunt_house.js, SPOTV/SPOTF), hole in the attic roof (wrong normal of the valley planks), followers wait two steps behind you until you have seen them, the whisper ghost is only there when you turn, view at the table from the far end, lens goes under the gate, garden darker (look.js mood haunted). shot.cjs: start() with a list of numbers works now. Next: pictures d.jpg, tour numbers, final bake without quick.

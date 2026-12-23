@@ -14,7 +14,7 @@ def piece(ground=None, lo=True, reach=1.4, dark=1.0):
     def d(f): PIECES[f.__name__] = (f, dict(ground=ground, reach=reach, dark=dark), lo); return f
     return d
 C = lambda *a: np.array(a, float)
-RED, BLUE, CREAM, GREEN, WINE, NAVY = C(.80, .24, .24), C(.27, .47, .76), C(1, .95, .84), C(.36, .58, .34), C(.62, .20, .28), C(.25, .36, .60)
+RUGB, RUGG = C(.42, .50, .64), C(.48, .62, .42); RED, BLUE, CREAM, GREEN, WINE, NAVY = C(.80, .24, .24), C(.27, .47, .76), C(1, .95, .84), C(.36, .58, .34), C(.62, .20, .28), C(.25, .36, .60)
 F01, F12, F23 = 6.4, 8.8, 13.8                                      # from floor to floor (places/castle.js: F0..F3)
 
 # ------------------------------------------------------------------ more tools
@@ -426,7 +426,7 @@ def ci_gate(p):
     wheelamp(p, 0, 10.5, h, 3.9, 1.1); [barrel(p, *q) for q in ((-6.1, 14), (-5.2, 14.2), (6.1, 7.1))]; crate(p, 6.0, 14.1, .9, 0, .2); crate(p, 5.1, 14.3, .6, 0, .5)
 @piece(lo=False)
 def ci_hall(p):
-    h = 5.6; room(p, -7, 7, -15, 6, h, [('s', 0, 1.5, 3.1), ('w', -7, 1.2, 3.1), ('e', -7, 1.2, 3.1)], beams=3); rug(p, 0, -4, 5.4, 17, BLUE * 1.15)
+    h = 5.6; room(p, -7, 7, -15, 6, h, [('s', 0, 1.5, 3.1), ('w', -7, 1.2, 3.1), ('e', -7, 1.2, 3.1)], beams=3); rug(p, 0, -4, 5.4, 17, RUGB)
     table(p, 0, -6.5, 1.7, 9.4); [bench(p, s * 1.45, -6.5, 8.8) for s in (-1, 1)]; q = np.random.default_rng(4)
     for i in range(7):
         for s in (-1, 1): plate(p, s * .52, .915, -10.6 + i * 1.35); cup(p, s * .3, .91, -10.2 + i * 1.35)
@@ -485,7 +485,7 @@ def rack(p, x, z, ry, k):
             else: p.box((u, 1.2, .2), (.1, 1.5, .03), 'iron', b=0); p.box((u, 1.98, .2), (.32, .06, .07), 'gold', b=0); p.box((u, 2.14, .2), (.05, .28, .05), 'wood', b=0)
 @piece(lo=False)
 def ci_suits(p):
-    h = 5.6; room(p, 7, 14.7, -1, 6.4, h, [('n', 10.8, 1.3, 3.1), ('s', 10.8, 1.3, 3.1)], wall=C(.92, .94, 1.0)); rug(p, 10.8, 2.7, 2.2, 6.6, NAVY * 1.6); [armourpost(p, x, z, 0) for x, z in ((8.4, 1.4), (13.2, 4), (8.4, 4), (13.2, 1.4))]; torch(p, 7.3, 2.6, 2.7, PI / 2); torch(p, 14.4, 2.6, 2.7, -PI / 2); pic(p, (14.38, 3.9, 2.7), (0, 0, 1), (0, 1, 0), 2.0, 1.2 if False else 1.6, 'sky'); hangb(p, 7.3, 3.4, 5.2, PI / 2, .9, 2.4, 'bannerb')
+    h = 5.6; room(p, 7, 14.7, -1, 6.4, h, [('n', 10.8, 1.3, 3.1), ('s', 10.8, 1.3, 3.1)], wall=C(.92, .94, 1.0)); rug(p, 10.8, 2.7, 2.2, 6.6, RUGB); [armourpost(p, x, z, 0) for x, z in ((8.4, 1.4), (13.2, 4), (8.4, 4), (13.2, 1.4))]; torch(p, 7.3, 2.6, 2.7, PI / 2); torch(p, 14.4, 2.6, 2.7, -PI / 2); pic(p, (14.38, 3.9, 2.7), (0, 0, 1), (0, 1, 0), 2.0, 1.2 if False else 1.6, 'sky'); hangb(p, 7.3, 3.4, 5.2, PI / 2, .9, 2.4, 'bannerb')
 def spiralstair(p, turns, d, rise, half=3.35, r0=.55):
     """steps in a square room round a post; d: the way it turns; it starts at -z (a = 0) like places/castle.js"""
     n = round(turns * 16); da = turns * TAU / n
@@ -504,7 +504,7 @@ def ci_stair(p): # the east stair: from the ground floor to the library
     slit(p, 14.4, 9.8, 10, -PI / 2, 1.2, 2.6, 'glass'); slit(p, 10.8, 10.4, 14.7, PI, 1.2, 2.6, 'glass')
 @piece(lo=False)
 def ci_library(p):
-    h = 8; room(p, -7, 7, 6, 15, h, [('e', 10, 1.2, 3.1), ('n', 0, 1.5, 3.1)], floor='wood', ft=.95, wall=C(1, .95, .9), along='y'); rug(p, 0, 10.2, 3.6, 7, GREEN * 1.6, 'x')
+    h = 8; room(p, -7, 7, 6, 15, h, [('e', 10, 1.2, 3.1), ('n', 0, 1.5, 3.1)], floor='wood', ft=.95, wall=C(1, .95, .9), along='y'); rug(p, 0, 10.2, 3.6, 7, RUGG, 'x')
     for x in (-4.4, 4.4): shelf(p, x, 6.3, 0, 4.2, 4.6, 9, x)
     for i, x in enumerate((-4.7, 0, 4.7)): shelf(p, x, 14.7, PI, 4.2, 4.6, 9, i)
     shelf(p, -6.7, 10.5, PI / 2, 6.8, 4.6, 9, 7); shelf(p, 6.7, 13, -PI / 2, 2.6, 4.6, 9, 9)
@@ -527,7 +527,7 @@ def ci_throne(p):
     pic(p, (0, 5.6, -14.66), (1, 0, 0), (0, 1, 0), 3, 3, 'rose'); wheelamp(p, 0, -8, h, 5.2, 1.5); wheelamp(p, 0, 0, h, 5.2, 1.5)
 @piece(lo=False)
 def ci_landing(p):
-    h = 8; room(p, -14.7, -8, -3, 6, h, [('e', 1, 1.3, 3.1), ('s', -10.8, 1.3, 3.1)], wall=C(.98, .95, .95)); rug(p, -10.9, 1.5, 2.2, 6, BLUE * 1.2); pic(p, (-14.38, 3.2, 1.5), (0, 0, -1), (0, 1, 0), 3.0, 2.4, 'sky'); pic(p, (-11.4, 3.2, -2.68), (1, 0, 0), (0, 1, 0), 2.6, 2.1, 'sky'); torch(p, -14.4, 2.6, 4, PI / 2); torch(p, -14.4, 2.6, -1.4, PI / 2); torch(p, -9, 2.6, -2.7, 0); p.box((-13.9, .4, -2.0), (1.1, .8, .9), 'wood', b=.05); win(p, -14.4, 6.2, 1.5, PI / 2, 1.4, 2.2); wheelamp(p, -11.3, 1.5, h, 4.6, 1.0)
+    h = 8; room(p, -14.7, -8, -3, 6, h, [('e', 1, 1.3, 3.1), ('s', -10.8, 1.3, 3.1)], wall=C(.98, .95, .95)); rug(p, -10.9, 1.5, 2.2, 6, RUGB); pic(p, (-14.38, 3.2, 1.5), (0, 0, -1), (0, 1, 0), 3.0, 2.4, 'sky'); pic(p, (-11.4, 3.2, -2.68), (1, 0, 0), (0, 1, 0), 2.6, 2.1, 'sky'); torch(p, -14.4, 2.6, 4, PI / 2); torch(p, -14.4, 2.6, -1.4, PI / 2); torch(p, -9, 2.6, -2.7, 0); p.box((-13.9, .4, -2.0), (1.1, .8, .9), 'wood', b=.05); win(p, -14.4, 6.2, 1.5, PI / 2, 1.4, 2.2); wheelamp(p, -11.3, 1.5, h, 4.6, 1.0)
 @piece(lo=False)
 def ci_stairb(p): # the west stair: from the first floor up to the terrace
     H = F12 + 4; room(p, -14.7, -7, 6, 15, H, [('n', -10.8, 1.3, 3.1)], ceil=True, noside='e'); D = F12
