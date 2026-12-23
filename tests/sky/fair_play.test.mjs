@@ -191,4 +191,26 @@ else {
     assert.equal(surface, null);
     tick(90);
   });
+
+  test('the tower can be boarded across the full width of its final approach', () => {
+    const path = C.paths.find(r => r.pts.at(-1)[0] === 38 && r.pts.at(-1)[1] === 16.4);
+    const [a, b] = path.pts.slice(-2), len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    const dx = (b[0] - a[0]) / len, dz = (b[1] - a[1]) / len;
+    for (const side of [-1, 0, 1]) {
+      const offset = side * (path.w / 2 - 0.35);
+      place(a[0] - offset * dz, 0, a[1] + offset * dx);
+      hand.x = dx;
+      hand.z = dz;
+      for (let i = 0; i < 180 && Math.hypot(p.x - a[0], p.z - a[1]) < len - 0.55; i++) tick();
+      hand.x = hand.z = 0;
+      tick(35);
+      assert.equal(L.near?.id, 'ride.tower');
+      L.near.use();
+      for (let i = 0; i < 330 && !L.busy; i++) tick();
+      assert.equal(L.busy, 'tower');
+      L.stop();
+      tick(90);
+      assert.ok(p.ground && !p.dead);
+    }
+  });
 }

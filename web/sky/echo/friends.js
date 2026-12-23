@@ -13,7 +13,8 @@ const hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charC
 
 export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false }) {
   const group = new THREE.Group(), figs = new Map(), greeted = new Set(), doc = w.renderer.domElement.ownerDocument, win = doc.defaultView, conf = win.STAFF_CONFIG || {}, talk = line || (conf.url && conf.key ? o => createLine({ url: conf.url, key: conf.key, ...o }) : null), can = !!(call && talk);
-  let T = null, on = false, waving = 0, near = null, built = -9, real = 0, road = null, lastRun = null, said = null, gong = null, leave = null; const ears = new Set(), door = { send: m => T?.race(m), hear: f => { ears.add(f); return () => ears.delete(f); } }; /* race.js: join(mates) */ group.name = 'friends'; w.scene.add(group);
+  const OUT = {}, nearby = [];
+  let T = null, on = false, waving = 0, near = null, built = -9, real = 0, road = null, lastRun = null, said = null, gong = null, leave = null; const ears = new Set(), door = { send: m => T?.race(m), hear: f => { ears.add(f); return () => ears.delete(f); } }; /* race.js: join(mates) */ group.name = 'friends'; group.userData.first = true; w.scene.add(group);
 
   // ---------------------------------------------------------------- the name above somebody: small near by, and from afar still to be read, with a little point under it
   function tag(name, i) {
@@ -31,7 +32,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
   const roadOf = () => { const q = trials(); return q ? { now: q.now ?? q.run ?? null, last: q.last ?? null, start: q.start } : null; }; // echo/trials.js: the run you are on, the last one you finished, and how to begin one
   const run = (P, id, s) => { const F = figs.get(P.id); if (!F) return; if (s > 0) { F.run = null; if (road?.id === id || lastRun?.id === id || F.d < 40) ui.say(t('together.time', { n: P.name, s: s.toFixed(1).replace('.', t.lang === 'zh' ? '.' : ',') }), { icon: 'flag', ms: 4200 }); } else { F.run = id; F.runT = 14; } };
   const wave = P => { const F = figs.get(P.id); if (!F) return; F.wave = 1.9; if (F.d < 30) audio.play?.('pick', { vol: 0.6 }); };
-  const start = () => { if (T || !on || !can || doc.hidden) return; T = createTogether({ ask: () => call('together'), line: talk, me: () => ({ look: save.look }), here, on: { come, go, wave, run, race: (P, m) => { for (const f of ears) f({ id: P.id, name: P.name }, m); }, look: P => { const F = figs.get(P.id); if (!F) return; if (F.c) w.people.dress(F.c, look(P)); } } }); }, unjoin = () => { leave?.(); leave = gong = null; }, stop = () => { unjoin(); T?.close(); T = null; for (const F of [...figs.values()]) go(F.P); near = null; };
+  const start = () => { if (T || !on || !can || doc.hidden) return; T = createTogether({ ask: () => call('together'), line: talk, me: () => ({ look: save.look }), here, on: { come, go, wave, run, race: (P, m) => { for (const f of ears) f({ id: P.id, name: P.name }, m); }, look: P => { const F = figs.get(P.id); if (!F) return; if (F.c) w.people.dress(F.c, look(P)); } } }); }, unjoin = () => { leave?.(); leave = gong = null; }, stop = () => { unjoin(); nearby.length = 0; built = -9; waving = 0; if (X.anim === 'wave') X.anim = null; T?.close(); T = null; for (const F of [...figs.values()]) go(F.P); near = null; };
   const seen = () => { if (doc.hidden) stop(); else start(); }, away = () => stop(); doc.addEventListener('visibilitychange', seen); win.addEventListener('pagehide', away); win.addEventListener('pageshow', seen);
 
   function body(F, dt) {
@@ -48,16 +49,28 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
     get state() { return !on ? 'off' : T?.state || 'wait'; }, get names() { return [...figs.values()].map(F => F.P.name); }, get dots() { return [...figs.values()].filter(F => F.o.x != null).map(F => ({ x: F.o.x, z: F.o.z, name: F.P.name, color: '#b5402f', r: 4.4 })); },
     set(v) { on = !!v; if (on) start(); else { stop(); greeted.clear(); } },
     update(dt, tm) {
-      real = tm; if (waving > 0 && ((waving -= dt) <= 0 || Math.hypot(me.vx, me.vz) > 1.5)) { waving = 0; if (X.anim === 'wave') X.anim = null; } if (!T) return; T.update(Object.assign(OUT, me, { x: X.x ?? me.x, y: X.y ?? me.y, z: X.z ?? me.z, yaw: X.yaw ?? me.yaw, slide: me.slide > 0, flip: me.flip > 0, climb: me.climb > 0, dive: me.dive > 0, vine: !!me.vine, ground: !!me.ground, anim: X.anim }));
+      real = tm; if (waving > 0 && ((waving -= dt) <= 0 || Math.hypot(me.vx, me.vz) > 1.5)) { waving = 0; if (X.anim === 'wave') X.anim = null; } if (!T) return;
+      // Copy just the transmitted pose. The runner also owns course, input
+      // and animation state that other players never need.
+      OUT.x = X.x ?? me.x; OUT.y = X.y ?? me.y; OUT.z = X.z ?? me.z; OUT.yaw = X.yaw ?? me.yaw;
+      OUT.vx = me.vx; OUT.vy = me.vy; OUT.vz = me.vz; OUT.anim = X.anim;
+      OUT.ground = !!me.ground; OUT.glide = me.glide; OUT.slide = me.slide > 0; OUT.vine = !!me.vine;
+      OUT.rail = me.rail; OUT.dive = me.dive > 0; OUT.climb = me.climb > 0; OUT.sinking = me.sinking; OUT.flip = me.flip > 0; OUT.lift = me.lift;
+      T.update(OUT);
       const g = climb(); if (g !== gong) { unjoin(); gong = g; leave = g?.join(door) || null; }
       const R = roadOf(); if (R?.now?.id !== road?.id) { road = R?.now || null; if (road) T.run(road.id, 0); } if (R?.last && R.last !== lastRun) { if (said) T.run(R.last.id, R.last.s); lastRun = R.last; } said ||= true;
-      near = null; if (!figs.size) return; if (quiet()) { for (const F of figs.values()) { if (F.c) F.c.root.visible = false; F.tag.visible = false; } return; } /* a fight or a film: nobody walks through it */ const cam = w.camera.position, dot = 2 * Math.tan((w.camera.fov || 50) * Math.PI / 360) / (w.renderer.domElement.clientHeight || 800) /* one dot of the screen, a metre away */, L = []; for (const F of figs.values()) { if (!F.P.at(F.o)) continue; F.d = Math.hypot(F.o.x - me.x, F.o.y - me.y, F.o.z - me.z); if (F.runT > 0) F.runT -= dt; L.push(F); } L.sort((a, b) => a.d - b.d);
+      near = null; nearby.length = 0; if (!figs.size) return; if (quiet()) { for (const F of figs.values()) { if (F.c) F.c.root.visible = false; F.tag.visible = false; } return; } /* a fight or a film: nobody walks through it */ const cam = w.camera.position, dot = 2 * Math.tan((w.camera.fov || 50) * Math.PI / 360) / (w.renderer.domElement.clientHeight || 800) /* one dot of the screen, a metre away */, L = nearby; for (const F of figs.values()) { if (!F.P.at(F.o)) continue; F.d = Math.hypot(F.o.x - me.x, F.o.y - me.y, F.o.z - me.z); if (F.runT > 0) F.runT -= dt; L.push(F); } L.sort((a, b) => a.d - b.d);
       L.forEach((F, i) => {
         const o = F.o, show = i < BODIES && F.d < (F.c ? FAR + 6 : FAR); if (!show) bare(F); else if (!F.c && real - built > 0.6) { built = real; F.c = w.people.make('mate:' + F.P.id, look(F.P)); F.c.lightAt = LIGHT; F.since = real; F.seen = false; F.n = 0; }
-        if (F.c && !F.seen) F.seen = ++F.n > 3 && F.c.model?.visible !== false && !w.look.isWaiting?.(F.c.root) || real - F.since > 20; // his paint is still being made: nothing of him yet, also not only his umbrella, and the name comes together with him
+        if (F.c && !F.seen) {
+          // A nearby friend should not wait behind distant scenery in the
+          // shader queue. Keep the name and wave prompt with their body.
+          F.seen = ++F.n > 3 && !w.look.isWaiting?.(F.c.root) && (F.c.model?.visible !== false || real - F.since > 20);
+          F.c.root.userData.first = !F.seen && F.d < 14;
+        }
         if (F.c) { body(F, dt); if (!F.seen) F.c.root.visible = false; } else { F.x = o.x; F.y = o.y; F.z = o.z; }
-        const s = F.tag, far = Math.hypot(cam.x - F.x, cam.y - F.y - 1.9, cam.z - F.z), k = far * dot * (F.d < 8 ? 33 : F.d < 22 ? 29 : 25); s.visible = far > 1.2 && (!F.c || F.seen); s.position.set(F.x, F.y + 1.84 + k * 0.5, F.z); s.scale.set(k * s.userData.wide, k, 1); s.material.opacity = F.d > 160 ? 0 : F.d > 22 ? 0.72 : 1;
-        const id = F.run, race = id && F.runT > 0 && !R?.now && R?.start && F.d < RACE ? id : null; if ((!near || race) && (race || F.d < HELLO && Math.abs(o.y - me.y) < 3)) {
+        const s = F.tag, far = Math.hypot(cam.x - F.x, cam.y - F.y - 1.9, cam.z - F.z), k = far * dot * (F.d < 8 ? 33 : F.d < 22 ? 29 : 25); s.visible = far > 1.2 && (F.c ? F.seen && F.c.root.visible : !show) && F.d <= 160; s.position.set(F.x, F.y + 1.84 + k * 0.5, F.z); s.scale.set(k * s.userData.wide, k, 1); s.material.opacity = F.d > 160 ? 0 : F.d > 22 ? 0.72 : 1;
+        const id = F.run, race = id && F.runT > 0 && !R?.now && R?.start && F.d < RACE ? id : null; if ((!near || race) && (race || F.c && F.seen && F.d < HELLO && Math.abs(o.y - me.y) < 3)) {
           const back = T && win.performance.now() - F.P.waved < BACK && !(F.back > F.P.waved); near = race ? { F, id: 'run.' + F.P.id, d: 2, x: F.x, y: F.y, z: F.z, icon: 'flag', label: t('do.runWith'), name: F.P.name, use() { F.runT = 0; R.start(race); } }
             : waving > 0 || Math.hypot(me.vx, me.vz) > 3.5 ? null : { F, id: (back ? 'back.' : 'wave.') + F.P.id, d: back ? Math.max(0.8, F.d - 3) : F.d + 2.5 /* whatever else is near goes first */, x: F.x, y: F.y, z: F.z, icon: 'hand', label: t(back ? 'do.waveBack' : 'do.wave'), name: F.P.name, use() { F.back = win.performance.now(); waving = 1.6; X.anim = 'wave'; T?.wave(); } };
         }
@@ -67,4 +80,3 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
     dispose() { on = false; stop(); doc.removeEventListener('visibilitychange', seen); win.removeEventListener('pagehide', away); win.removeEventListener('pageshow', seen); group.removeFromParent(); },
   };
 }
-const OUT = {};
