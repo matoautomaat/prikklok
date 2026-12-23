@@ -10,15 +10,15 @@ back=lambda V: (np.asarray(V,'f8')-AT)/S+FROM
 up=lambda x,a,b: ramp(x,a,b)
 def fluff(V):
     """raw places in, raw places out: a round head of hair as on the sheet, fuller at the sides, behind and on top; the tips on his forehead, before his ears and in his neck stay where they are"""
-    V=np.asarray(V,'f8').copy(); x,y,z=V.T.copy(); V[:,0]=x*(1+.07*up(y,.918,.940)+.13*up(y,.940,.978)); hz=up(y,.905,.945)
-    V[:,2]=np.where(z<-.041,-.041+(z+.041)*(1+.12*hz),-.041+(z+.041)*(1+.05*up(y,.935,.965)))
-    t=np.clip((y-.948)/(.9905-.948),0,1.3); V[:,1]=y+t*t*(3-2*np.minimum(t,1))*(.013+.013*np.exp(-((z+.048)/.045)**2)); return V.astype('f4')
+    V=np.asarray(V,'f8').copy(); x,y,z=V.T.copy(); V[:,0]=x*(1+.07*up(y,.918,.940)+.13*up(y,.940,.978)); 
+    V[:,2]=np.where(z<-.041,-.041+(z+.041)*(1+.13*up(y,.900,.935)+.17*up(y,.945,.977)),-.041+(z+.041)*(1+.05*up(y,.935,.965)))
+    t=np.clip((y-.948)/(.9905-.948),0,1.3); V[:,1]=y+t*t*(3-2*np.minimum(t,1))*(.014+.010*np.exp(-((z+.050)/.055)**2)); return V.astype('f4')
 def smooth_back(V,F,it=260):
     """the raw shape has steps on the back of the head where its maker saw nothing: they flow away, the locks at the sides stay"""
     E=edges(F); x,y,z=V.T; k=up(-z,.062,.080)*up(y,.876,.888)*up(-np.abs(x),-.046,-.034); k=blur(E,k.astype('f4'),30,.5); W=blur(E,V,it,.6); return (V+(W-V)*k[:,None]).astype('f4')
 def parts():
     """hair, skin and ears of the head, cut from the raw shape as fine as it is"""
-    r=np.load('xin_raw.npz'); q=np.load('xin_cls.npz'); V,G=r['V'],r['G']; names=[str(n) for n in q['names']]; ih=names.index('hair'); c=V[G].mean(1); G=G[(c[:,1]>.846)]; E=edges(G); h=blur(E,(q['L']==ih).astype('f4'),6,.6); x,y,z=np.abs(V[:,0]),V[:,1],V[:,2]
+    r=np.load('xin_raw.npz'); q=np.load('xin_cls.npz'); V,G=r['V'],r['G']; names=[str(n) for n in q['names']]; ih=names.index('hair'); c=V[G].mean(1); G=G[(c[:,1]>.846)]; E=edges(G); h=blur(E,(q['L']==ih).astype('f4'),6,.6); h=np.where(V[:,1]<.886,blur(E,h,60,.6),h); x,y,z=np.abs(V[:,0]),V[:,1],V[:,2]
     ear=(x>.0405)&(z<-.026)&(z>-.0585)&(y>.889)&(y<.9268)&(q['C'].max(1)>62); h=np.where(ear,0,h)
     lab_=np.where(h>.5,1,0); a=lab_[G].sum(1)>=2; out={}
     def cut(m,k):
@@ -39,6 +39,17 @@ def dense(skin_V,skin_F,no=None):
     for _ in range(1500): f=.25*(np.roll(x,1,1)+np.roll(x,-1,1)+np.r_[x[1:2],x[:-1]]+np.r_[x[1:],x[-2:-1]]); x=np.where(have,val,np.where(bk,e,f))
     r=smooth2(x,1.6); nose=np.exp(-((TH)/.20)**2-((PH+.30)/.22)**2); lip=np.exp(-(TH/.42)**4-((PH+.63)/.17)**4); r=r*(1-lip)+smooth2(x,3.2)*lip; r=r*(1-nose)+smooth2(x,.6)*nose; soft=smooth2(x,3.0); fl=np.clip(1-(np.abs(TH)/1.15)**4,0,1)*np.clip((.42-PH)/.12,0,1); r=r*fl+soft*(1-fl)
     V=C+D*r.reshape(-1,1); F=quads(np_,nt,True); keep=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)>1e-12; F=F[keep]; TT=Tree(V.astype('f4'),F.astype('i4')); c=V[F].mean(1); fl=(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])*(c-C)).sum(1).mean()<0; return V.astype('f4'),(F[:,::-1] if fl else F).astype('i4')
+EAR=(-.0605,.8865,.0340,.0425); PATCH=(.030,.60,.088,.110)                                # the ear from the side (raw places z, y, width, height) and where its drawing lies on the sheet, in parts of a cell
+def ear_uv(R,N,sg):
+    """the outside of an ear takes the drawing, its back is plain skin"""
+    a,b,w,h=EAR; u=np.clip((R[:,2]-a)/w,0,1); v=np.clip(1-(R[:,1]-b)/h,0,1); x,y,pw,ph=PATCH; return np.c_[x+u*pw,y+v*ph]
+def ear_picture(w,h):
+    """what the ear looks like from the side: flat skin, two steps of shade in the hollows, a thin line round them"""
+    p=np.load('xin_headparts.npz'); R,F=p['ear_R'],p['ear_F']; m=R[F][:,:,0].mean(1)>0; F=F[m]; s=6; W,H=w*s,h*s; a,b,ew,eh=EAR; P=np.c_[(R[:,2]-a)/ew*W,(1-(R[:,1]-b)/eh)*H,R[:,0]*1000]; id,u,v,_=raster(P,F[:,::-1],W,H); 
+    if (id>=0).mean()<.2: id,u,v,_=raster(P,F,W,H)
+    N=normals(R,F); ao=np.nan_to_num(Tree(R,F).open(R,f4(np.nan_to_num(N)),64,.018,.0004),nan=1.); ao=blur(edges(F),ao,3); g=at(ao,F,np.maximum(id,0),u,v); on=id>=0; g=np.where(on,g,1.); i=nd.distance_transform_edt(~on,return_distances=False,return_indices=True); g=g[i[0],i[1]]; g=nd.gaussian_filter(g,s*.55); st=lambda t,q: np.clip((t-g)/q+.5,0,1)[...,None]
+    sk,sh,dp=(np.array(c,'f4') for c in (xin_face.SKIN,(206,132,92),(150,84,58))); c=sk+(sh-sk)*st(.66,.05); c=c+(dp-c)*st(.40,.06)*.8; q=(np.abs(g-.66)<.016)[...,None]*.55; c=c*(1-q)+np.array((120,62,46))*q
+    return np.asarray(Image.fromarray(np.clip(c,0,255).astype('u1')).resize((w,h),Image.LANCZOS))
 def loft(lo=False):
     """the neck, from inside the collar to inside the head: the sections of the raw one"""
     r=[(.790,.0350,.0330,-.047),(.830,.0300,.0305,-.050),(.852,.0288,.0300,-.0495),(.880,.0275,.0275,-.0490),(.905,.0265,.0255,-.0480)]; a=np.linspace(0,2*np.pi,8 if lo else 18,endpoint=False); k=1.70
