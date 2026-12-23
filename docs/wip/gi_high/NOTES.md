@@ -18,3 +18,4 @@
 - holle: third build; pack 163 kB, 13184/6499/2599 tris, 26 bones, looks good (coil with thin seams of light, larger head, bead crown). Tail was invisible: a root bone may not be loose (NaN) -> tail1:false. Rebuild queued (less shine on the waist).
 - donderwiek second build still waits in the queue since 10:19.
 - 10:34 donderwiek 2nd build judged: very good; 3rd build queued (crest lower, mantle hangs, crack a bit higher). Then: first.cjs strip for all five, tests.
+- 10:36 holle: tail longer, sword stands over its left shoulder; 5th build queued (queue4.sh).

@@ -25,12 +25,12 @@ def body(b):
         plate(b, f'c{min(3, int(k*4))}', f, 6, 1, 'jade' if i % 2 else 'jade2', lambda p: p-c, inside='pale', thick=.012)
         if i % 2 == 0: q = c+up*r*1.12; spike(b, f'c{min(3, int(k*4))}', [q-d*.02, q+up*.045-d*.035, q+up*.075-d*.085], [.022, .013, .001], 'horn', 4, 1)
     # ---- the tail: up again beside it, and at the end a sword
-    A = [V(*p) for p in ((.40, .10, -.20), (.58, .13, -.24), (.70, .27, -.25), (.745, .44, -.23), (.72, .60, -.19), (.655, .73, -.13))]; X, _, _ = path(A, 1, 2); Dx = unit(np.gradient(X, axis=0)); b.tube('tcore', [X[i] for i in range(0, len(X), 2)], [.046]*len(X[::2]), 'moon', 7, 1)
+    A = [V(*p) for p in ((.40, .10, -.20), (.53, .14, -.29), (.61, .36, -.34), (.615, .62, -.33), (.57, .88, -.29), (.49, 1.08, -.23))]; X, _, _ = path(A, 1, 2); Dx = unit(np.gradient(X, axis=0)); b.tube('tcore', [X[i] for i in range(0, len(X), 2)], [.046]*len(X[::2]), 'moon', 7, 1)
     for i in range(len(X)-1):
         c, d = X[i], Dx[i]; side = unit(np.cross(d, [0, 0, 1])); up = np.cross(side, d); r = .070-.026*i/len(X); l = np.linalg.norm(X[i+1]-c)*1.12
         def f(u, v): a = u*2*np.pi; return c+d*(v-.3)*l+(side*np.sin(a)+up*np.cos(a))*r*(1+.24*(1-v))
         plate(b, f't{min(3, 1+i*3//(len(X)-1))}', f, 8, 1, 'jade' if i % 2 else 'jade2', lambda p: p-c, inside='pale', thick=.010)
-    e, w = X[-1], unit(V(-.62, .74, .24)); blade(b, 'sword', e-w*.03, e+w*.44, .15, 'jade2', (.55, .30, .8), cup=.30, n=7, both=False, light=.010, grow=.34, thick=.030); blade(b, 'guard', e+w*.02, e+w*.10+[.13, .05, 0], .055, 'gold', (.55, .3, .8), n=3, both=False); blade(b, 'guard', e+w*.02, e+w*.07+[-.10, -.06, .04], .055, 'gold', (.55, .3, .8), n=3, both=False)
+    e, w = X[-1], unit(V(-.30, .94, .10)); blade(b, 'sword', e-w*.03, e+w*.50, .16, 'jade2', (.30, .05, .95), cup=.30, n=7, both=False, light=.010, grow=.34, thick=.030); blade(b, 'guard', e+w*.02, e+w*.10+[.13, .03, 0], .055, 'gold', (.55, .3, .8), n=3, both=False); blade(b, 'guard', e+w*.02, e+w*.09+[-.12, -.02, .03], .055, 'gold', (.55, .3, .8), n=3, both=False)
     # ---- the trunk: hoops, a slit of light between every two; nothing inside
     b.lathe('soul', [(.05, .30), (.078, .36), (.082, .46), (.098, .58), (.130, .70), (.165, .80), (.165, .88), (.12, .93), (.07, .95)], 'moon', n=14, more=1)
     for i in range(7): k = i/6; y = .395+.066*i; r = .108+.088*k**1.35; ring(b, 'waist', (0, y, .010*np.sin(k*3)), r, r*.82, .026, -.026, .11, 'jade' if i % 2 else 'jade2', nu=14, point=.016, thick=.014)
@@ -106,9 +106,9 @@ make('holle', b=dict(tall=12.1, near=13800, middle=6500, far=2600, quality=74, s
     b3    -      -.3 .12 -.2   > .1 .2 -.3
     b4    -      .3 .2 .0      > 0 .25 .2
     tail1 -      .44 .10 -.21
-    tail2 tail1  .66 .20 -.25
-    tail3 tail2  .745 .42 -.23
-    tail4 tail3  .665 .72 -.135 > .39 1.05 -.03
+    tail2 tail1  .57 .25 -.32
+    tail3 tail2  .615 .62 -.33
+    tail4 tail3  .50 1.06 -.235  > .34 1.54 -.18
     wl1 chest    .222 .86 .03
     wl2 chest    .20 .98 0
     pl1 chest    .280 .91 .025

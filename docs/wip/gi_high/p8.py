@@ -1,0 +1,12 @@
+f='/home/user/prikklok-giants/art/sky/beasts/holle.py'; s=open(f).read()
+def r(a,b,n=1):
+    global s; assert a in s, a[:80]; s=s.replace(a,b)
+r("((.40, .10, -.20), (.58, .13, -.24), (.70, .27, -.25), (.745, .44, -.23), (.72, .60, -.19), (.655, .73, -.13))","((.40, .10, -.20), (.53, .14, -.29), (.61, .36, -.34), (.615, .62, -.33), (.57, .88, -.29), (.49, 1.08, -.23))")
+r("w = X[-1], unit(V(-.62, .74, .24))","w = X[-1], unit(V(-.30, .94, .10))"); r("e+w*.44, .15, 'jade2', (.55, .30, .8)","e+w*.50, .16, 'jade2', (.30, .05, .95)")
+r("e+w*.10+[.13, .05, 0]","e+w*.10+[.13, .03, 0]"); r("e+w*.07+[-.10, -.06, .04]","e+w*.09+[-.12, -.02, .03]")
+r("tail2 tail1  .66 .20 -.25","tail2 tail1  .57 .25 -.32"); r("tail3 tail2  .745 .42 -.23","tail3 tail2  .615 .62 -.33"); r("tail4 tail3  .665 .72 -.135 > .39 1.05 -.03","tail4 tail3  .50 1.06 -.235  > .34 1.54 -.18")
+open(f,'w').write(s)
+f='/home/user/prikklok-giants/web/sky/echo/beasts/holle.js'; s=open(f).read()
+r("tail: -34, taily: -30","tail: -9, taily: -14"); r("tail: -48, taily: -46","tail: -16, taily: -20"); r("tail: 22, taily: 40","tail: 48, taily: -16")
+r("tail: -14, glow: 1.7","tail: -7, glow: 1.7"); r("tail: 26, taily: 26, glow","tail: 46, taily: 6, glow")
+open(f,'w').write(s)
