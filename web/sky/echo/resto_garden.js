@@ -11,10 +11,11 @@
 //   g.mat(depth)            metres the middle of the trampoline sinks (minus: it bulges)
 //   g.koi (also g.fish)     .feed(x, z): they come to that place for a while; .shy(x, z): they dart away from it; .fish = [{ x, z, yaw }]
 //   g.lights                places for look.lamps: { x, y, z, power } in metres of the site
-// Roofs and parasols open in a round hole when they come between you and the lens.
+//   g.fades                 boxes round one loose thing each (parasol, crown, pot, lamp): echo/fade.js lets them fade as a whole when they are in the way
+// The shadow is thrown by a few boxes that lie at the end of the mesh `east`: they are only drawn into the shadow picture.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { KINDS } from '../places/resto_plan.js';
-import { HEDGES, PAVILION, POND, PLAY, OUT_TABLES, SOFAS, LAMPS, TREES } from '../places/resto_yard.js';
+import { HEDGES, PAVILION, POND, PLAY, OUT_TABLES, SOFAS, LAMPS, TREES, BUSHES, POTS } from '../places/resto_yard.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 
 const TAU = Math.PI * 2, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), wrap = a => a - TAU * Math.round(a / TAU);
@@ -36,7 +37,8 @@ export const SOLIDS = (() => {
   for (const [, x, z, turn, kind] of OUT_TABLES) out.push({ kind: 'box', x, z, hx: KINDS[kind].hx, hz: KINDS[kind].hz, yaw: turn, y: 0.76, h: 0.76 });
   for (const s of SEATS) if (!s.soft) out.push(cyl(s.x, s.z, 0.25, 0.46));
   for (const [x, z] of LAMPS) out.push(cyl(x, z, 0.1, 1));
-  for (const [kind, x, z, h] of TREES) out.push(cyl(x, z, { palm: 0.16, round: 0.2, column: 0.7, conifer: 0.9 }[kind], h * 0.6));
+  for (const [kind, x, z, h] of TREES) out.push(cyl(x, z, { palm: 0.16, round: 0.2, column: 0.7, conifer: 0.9, big: 0.3, poplar: 0.6 }[kind], h * 0.6));
+  for (const [x, z, r] of BUSHES) out.push(cyl(x, z, r * 0.7, r * 1.4)); for (const [x, z, , s] of POTS) out.push(cyl(x, z, 0.2 * s, 0.9 * s));
   { const [x, z] = T.at; out.push({ ...cyl(x, z, T.r + 0.3, T.y, 0.12), name: 'trampoline' }); }
   { const [x, z, yaw] = S.at, up = place(x, z, yaw, 0, -0.23), mid = place(x, z, yaw, 0, 1.2), out_ = place(x, z, yaw, 0, 2.37); out.push({ kind: 'box', x: up[0], z: up[1], hx: 0.3, hz: 0.26, yaw, y: S.h, h: S.h }, { kind: 'box', x: mid[0], z: mid[1], hx: 0.28, hz: 0.6, yaw, y: 0.7, h: 0.7 }, { kind: 'box', x: out_[0], z: out_[1], hx: 0.28, hz: 0.4, yaw, y: 0.3, h: 0.3 }); }
   { const [x, z, yaw] = PLAY.pingpong.at; out.push({ kind: 'box', x, z, hx: 1.37, hz: 0.76, yaw, y: 0.76, h: 0.76 }); }
@@ -44,7 +46,10 @@ export const SOLIDS = (() => {
   { const [x, z, yaw] = W.at; for (const s of [-1, 1]) for (const b of [-1, 1]) { const p = place(x, z, yaw, s * (W.half + 0.86), b * 0.85); out.push(cyl(p[0], p[1], 0.09, 1.2)); } }
   return out;
 })();
-const LIGHTS = [[PAVILION.bar[0] - 0.4, 2.3, 13.6, 1.5], [-3.4, 2.4, 17.4, 1.2], ...OUT_TABLES.filter(t => t[5]).map(t => [t[1], 2.2, t[2], 0.9]), ...LAMPS.map(l => [l[0], 1.1, l[1], 0.5])].map(([x, y, z, power]) => ({ x, y, z, power }));
+const LIGHTS = [[PAVILION.bar[0] - 0.4, 2.3, (PAVILION.bar[1] + PAVILION.bar[3]) / 2, 1.5], [(PAVILION.lounge[0] + PAVILION.lounge[2]) / 2, 2.4, (PAVILION.lounge[1] + PAVILION.lounge[3]) / 2, 1.2], ...OUT_TABLES.filter(t => t[5]).map(t => [t[1], 2.2, t[2], 0.9]), ...LAMPS.map(l => [l[0], 1.1, l[1], 0.5])].map(([x, y, z, power]) => ({ x, y, z, power }));
+// what may fade when it is between you and the lens: each box holds one loose thing
+export const FADES = [...OUT_TABLES.filter(t => t[5]).map(t => [t[1], t[2], 1.72, 1.72, 1.95, 3.05]), ...LAMPS.map(l => [l[0], l[1], 0.2, 0.2, 0, 1.3]), ...BUSHES.map(b => [b[0], b[1], b[2] * 1.15, b[2] * 1.15, 0, b[2] * 1.9]), ...POTS.map(p => [p[0], p[1], 0.55 * p[3], 0.55 * p[3], 0, 1.35 * p[3]]),
+  ...TREES.flatMap(([kind, x, z, h]) => (kind === 'conifer' ? [[x, z, 3.7, 3.4, 1.7, h + 0.4], [x, z, 2.6, 2.2, 0, 1.7]] : kind === 'palm' ? [[x, z, h * 0.5, h * 0.5, h * 0.3, h * 1.1]] : kind === 'column' || kind === 'poplar' ? [[x, z, h * 0.17 + 0.5, h * 0.17 + 0.5, 0, h + 0.4]] : [[x, z, h * 0.52, h * 0.52, h * 0.25, h * 1.05]]))].map(([x, z, hx, hz, y0, y1]) => ({ x, z, hx, hz, yaw: 0, y0, y1 }));
 
 // ------------------------------------------------------------ the shapes
 async function shapes(look) {
@@ -54,6 +59,7 @@ async function shapes(look) {
   g.scene.traverse(o => { if (!o.isMesh) return; const s = o.geometry.attributes, n = s.position.count, q = new THREE.BufferGeometry(), P = new Float32Array(n * 3), U = new Float32Array(n * 2), C = new Float32Array(n * 3), G = new Float32Array(n);
     for (let i = 0; i < n; i++) { P[i * 3] = s.position.getX(i) * k; P[i * 3 + 1] = s.position.getY(i) * k; P[i * 3 + 2] = s.position.getZ(i) * k; U[i * 2] = s.uv.getX(i) * info.turns; U[i * 2 + 1] = s.uv.getY(i); for (let c = 0; c < 3; c++) C[i * 3 + c] = Math.pow(s.color.getComponent(i, c), 2.2); G[i] = s.color.getW(i); }
     q.setAttribute('position', new THREE.BufferAttribute(P, 3)); q.setAttribute('normal', s.normal); q.setAttribute('uv', new THREE.BufferAttribute(U, 2)); q.setAttribute('color', new THREE.BufferAttribute(C, 3)); q.setAttribute('aG', new THREE.BufferAttribute(G, 1)); q.setIndex(o.geometry.index); q.computeBoundingSphere(); q.name = o.name; out[o.name] = q; });
+  out.east.userData = { solid: info.solid, all: out.east.index.count }; out.east.setDrawRange(0, info.solid);
   return { g: out, map };
 }
 // one more thing in a material of the look: what gives light by itself (aG), and whatever `more` adds
@@ -61,13 +67,9 @@ function patch(m0, name, U, { vert = '', head = '', frag = '' } = {}) {
   const m = m0.clone(), first = m0.onBeforeCompile, key = m0.customProgramCacheKey; m.name = 'garden:' + name;
   m.onBeforeCompile = function (s, r) { first.call(m, s, r); Object.assign(s.uniforms, U);
     s.vertexShader = s.vertexShader.replace('#include <common>', `#include <common>\nattribute float aG; varying float vG; ${head}`).replace('#include <begin_vertex>', `#include <begin_vertex>\nvG = aG; ${vert}`);
-    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vG; uniform float gLamp, gOpen; uniform vec3 gMe;').replace('#include <map_fragment>', `${frag}\n#include <map_fragment>`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vG * gLamp;'); };
+    s.fragmentShader = s.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vG; uniform float gLamp;').replace('#include <map_fragment>', `${frag}\n#include <map_fragment>`).replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance += diffuseColor.rgb * vG * gLamp;'); };
   m.customProgramCacheKey = () => key.call(m) + '|garden' + name; return m;
 }
-// What comes between the lens and you opens in a hole round that line: roofs and parasols wide (wider when you stand under the timber
-// roof), all else just enough to see you. And what hangs right before the lens goes thin. Never the ground: that lies too low for it.
-const hole = (r, under, near) => `{ vec3 a = cameraPosition, b = gMe + vec3(0.0, 1.0, 0.0) - a; float l = dot(b, b), t = dot(skW - a, b) / l; { float d = length(skW - a - b * t) / mix(${r}, ${under}, gOpen), hn = 1.0 / gl_FragCoord.w;
-  vec2 q = floor(mod(gl_FragCoord.xy, 4.0)); float o = fract(dot(q, vec2(0.25, 0.5)) + 0.5 * mod(q.x * floor(q.y * 0.5) + q.y * floor(q.x * 0.5), 2.0) + 0.03125 + fract(q.x * 0.5) * 0.375); if (t > 0.0 && t < 0.94 && smoothstep(0.72, 1.0, d) < 0.02 + 0.98 * o || smoothstep(${near}, hn) < o) discard; } }`;
 
 // ------------------------------------------------------------ the water of the pond: dark and green, the sky lies on it, rings where the water falls in
 function water(look, U) {
@@ -105,34 +107,35 @@ function school(mat, geo) {
 
 // ------------------------------------------------------------ all of it
 export function createRestoGarden({ w, look, at }) {
-  const group = new THREE.Group(), own = [], O = {}, U = { gLamp: { value: 0.5 }, gOpen: { value: 0 }, gMe: { value: new THREE.Vector3() } }, me = look.U.me.value, half = PLAY.swing.half, turn = [0, 0], M = new THREE.Matrix4(), T = PLAY.trampoline; let gone = false, map = null, koi = null, rest = null, depth = 0, indoors = 0, swung = true;
+  const group = new THREE.Group(), own = [], O = {}, U = { gLamp: { value: 0.5 } }, me = look.U.me.value, half = PLAY.swing.half, turn = [0, 0], M = new THREE.Matrix4(), T = PLAY.trampoline; let gone = false, map = null, koi = null, rest = null, depth = 0, indoors = 0, swung = true;
   group.name = 'resto:garden'; group.position.set(at.x, at.y, at.z); group.rotation.y = at.yaw; const add = (name, o, shade = 0) => { o.castShadow = shade > 0; o.receiveShadow = shade > -1; o.matrixAutoUpdate = false; o.updateMatrix(); group.add(O[name] = o); return o; };
   const cos = Math.cos(at.yaw), sin = Math.sin(at.yaw), site = { x: 0, y: 0, z: 0 }, [sx, sz, syaw] = PLAY.swing.at;
   const ready = shapes(look).then(q => {
     map = q.map; if (gone) { map.dispose(); return; } const g = q.g, soft = look.toon({ kind: 'stone', map, vertexColors: true, gloss: 0.7 }), leaf = look.toon({ kind: 'leaf', map, vertexColors: true, side: THREE.DoubleSide, alphaTest: 0.42 });
-    const main = patch(soft, 'main', U, { frag: hole('0.62', '0.62', '0.4, 1.2') }), cover = patch(soft, 'cover', U, { frag: hole('1.5', '3.4', '0.4, 1.2') }), leaves = patch(leaf, 'leaves', U, { frag: hole('0.8', '0.8', '1.2, 2.8') }), swim = patch(soft, 'koi', U, { head: 'attribute vec3 aK;', vert: `${WAG} vMapUv.y += aK.y * ${(96 / 1536).toFixed(5)};` }); own.push(main, cover, leaves, swim); main.userData.whole = cover.userData.whole = leaves.userData.whole = swim.userData.whole = true;
+    const main = patch(soft, 'main', U), leaves = patch(leaf, 'leaves', U), swim = patch(soft, 'koi', U, { head: 'attribute vec3 aK;', vert: `${WAG} vMapUv.y += aK.y * ${(96 / 1536).toFixed(5)};` }); own.push(main, leaves, swim); swim.userData.whole = true;
     leaves.onBeforeCompile = (f => function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nnormal = normalize(vNormal); // a card has the light of the bush it belongs to, on both sides'); })(leaves.onBeforeCompile);
-    for (const n of ['east', 'west']) add(n, new THREE.Mesh(g[n], main), 1); add('far', new THREE.Mesh(g.far, main), 0); add('cover', new THREE.Mesh(g.cover, cover), 1); add('leaves', new THREE.Mesh(g.leaves, leaves), 0);
+    for (const n of ['east', 'west', 'far']) add(n, new THREE.Mesh(g[n], main), n === 'east' ? 1 : 0);
+    { const e = g.east, { solid, all } = e.userData; O.east.onBeforeShadow = () => e.setDrawRange(solid, all - solid); O.east.onAfterShadow = () => e.setDrawRange(0, solid); } // the boxes throw the shadow of everything here
+    add('leaves', new THREE.Mesh(g.leaves, leaves), 0);
     const mat = add('mat', new THREE.Mesh(g.mat, main), 0); mat.position.set(T.at[0], T.y, T.at[1]); mat.updateMatrix(); rest = Float32Array.from(g.mat.attributes.position.array);
     const seat = add('seat', new THREE.InstancedMesh(g.seat, main, 2), 1); seat.frustumCulled = false; koi = school(swim, g.koi); add('koi', koi.mesh, 0); const pool = add('water', water(look, U), -1); own.push(pool.material); own.push(...Object.values(g), pool.geometry, koi.mesh.geometry); for (const n in O) O[n].name = 'garden:' + n; api.koi.fish = koi.fish; swung = true; see();
   });
   // what is drawn: near everything, further away the simple shape; from indoors only what lies before the windows
   function see() {
-    if (!O.east) return; const d = Math.hypot(site.x + 9, site.z - 13), near = d < FAR, lawn = near && (indoors < 0.5 || site.x < -9), pond = Math.hypot(site.x + 10, site.z - 16) < 26, toys = Math.hypot(site.x - T.at[0], site.z - T.at[1]) < 32;
-    O.far.visible = !near; O.west.castShadow = site.x < -4; O.east.castShadow = O.cover.castShadow = site.x > -36; // a shadow costs as much as the thing itself
-     O.east.visible = O.cover.visible = O.leaves.visible = near; O.west.visible = lawn; O.mat.visible = O.seat.visible = lawn && toys; O.koi.visible = O.water.visible = near && pond;
+    if (!O.east) return; const d = Math.hypot(site.x + 9, site.z - 15.5), near = d < FAR, lawn = near && (indoors < 0.5 ? !(site.x > 1.5 && site.z < 15) : site.x < -9), pond = Math.hypot(site.x + 10, site.z - 18.5) < 26, toys = Math.hypot(site.x - T.at[0], site.z - T.at[1]) < 32;
+    O.far.visible = !near; // from the car park house and bar stand before the lawn
+    O.east.visible = O.leaves.visible = near; O.west.visible = lawn; O.mat.visible = O.seat.visible = lawn && toys; O.koi.visible = O.water.visible = near && pond;
   }
   function hang() { if (!O.seat) return; swung = false; for (let i = 0; i < 2; i++) { const [x, z] = place(sx, sz, syaw, i ? half : -half, 0); M.makeRotationY(syaw).multiply(new THREE.Matrix4().makeRotationX(-turn[i])).setPosition(x, PLAY.swing.top - 0.05, z); O.seat.setMatrixAt(i, M); } O.seat.instanceMatrix.needsUpdate = true; }
   const fish = { fish: [], feed: (...a) => koi?.feed(...a), shy: (...a) => koi?.shy(...a) };
   const api = {
-    group, ready, solids: SOLIDS, seats: SEATS, lights: LIGHTS,
+    group, ready, solids: SOLIDS, seats: SEATS, lights: LIGHTS, fades: FADES,
     swings: [0, 1].map(i => { const [x, z] = place(sx, sz, syaw, i ? half : -half, 0); return { at: { x, y: 0.48, z }, top: PLAY.swing.top - 0.05, yaw: syaw, get angle() { return turn[i]; }, set(a) { if (a !== turn[i]) { turn[i] = a; swung = true; } } }; }),
     mat(m = 0) { if (!rest || Math.abs(m - depth) < 1e-4) return; depth = m; const p = O.mat.geometry.attributes.position; for (let i = 0; i < p.count; i++) { const r = Math.min(1, Math.hypot(rest[i * 3], rest[i * 3 + 2]) / T.r); p.array[i * 3 + 1] = rest[i * 3 + 1] - m * (1 - r * r) * (1 - 0.35 * r); } p.needsUpdate = true; },
     koi: fish, fish,
     inside(k) { indoors = +k || 0; },
     update(dt, cam, night = 0) {
-      const x = me.x - at.x, z = me.z - at.z; site.x = x * cos - z * sin; site.y = me.y - at.y; site.z = x * sin + z * cos; U.gMe.value.copy(me); U.gLamp.value = 0.42 + 1.0 * clamp(night);
-      const L = PAVILION.lounge, B = PAVILION.bar, under = site.y < 2.4 && site.x > L[0] - 0.3 && site.x < L[2] && site.z > B[1] - 0.2 && site.z < L[3] + 0.2 ? 1 : 0; U.gOpen.value += (under - U.gOpen.value) * Math.min(1, dt * 5);
+      const x = me.x - at.x, z = me.z - at.z; site.x = x * cos - z * sin; site.y = me.y - at.y; site.z = x * sin + z * cos; U.gLamp.value = 0.42 + 1.0 * clamp(night);
       see(); if (swung) hang(); if (O.koi?.visible) koi.update(dt);
     },
     dispose() { gone = true; group.removeFromParent(); for (const o of own) o.dispose(); O.seat?.dispose(); O.koi?.dispose(); map?.dispose(); },
