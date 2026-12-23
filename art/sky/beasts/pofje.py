@@ -34,7 +34,7 @@ def crease(b, k, z, y0, y1, on, fold):
 def face(b, c, k, eye, look):
     """The face of a red panda: white brows, white cheeks, a dark-red stripe from the eye to the mouth, lips that blow. c = middle of the head, k = its size."""
     c = np.array(c, float); P = lambda x, y, z: tuple(c+np.array([x, y, z])*k)
-    b.ball(P(.46, -.24, .50), (.34*k, .27*k, .32*k), 'white', .06*k, both=True); b.ball(P(0, -.24, .74), (.32*k, .25*k, .34*k), 'white', .07*k); b.eye(P(.42, .07, .53), eye, look, iris='#8E4E1E', white='#3A1A18', size=1.0, dot=.62, ring='#2A1014', lash='#2A1014')
+    b.ball(P(.46, -.24, .50), (.34*k, .27*k, .32*k), 'white', .06*k, both=True); b.ball(P(0, -.24, .74), (.32*k, .25*k, .34*k), 'white', .07*k); b.eye(P(.42, .07, .53), eye, look, iris='#8E4E1E', white='#3A1A18', size=1.0, dot=.72, ring='#2A1014', lash='#2A1014')
     b.patch(lambda p, n, q: (lambda d: (1-smooth(np.linalg.norm(d/[.17, .085, .5], axis=1), .7, 1.1)))((side(p)-c)/k @ np.array([[.94, .34, 0], [-.34, .94, 0], [0, 0, 1]])-np.array([.40*.94-.50*.34, .40*.34+.50*.94, .62])), '#FFF4E2', on='flesh', much=.95)
     a, e = np.array([.50, -.12]), np.array([.36, -.60]); 
     def tear(p, n, q): d = (side(p)-c)/k; t = np.clip(((d[:, :2]-a) @ (e-a))/((e-a) @ (e-a)), 0, 1); return (1-smooth(np.linalg.norm(d[:, :2]-a-t[:, None]*(e-a), axis=1), .030+.035*(1-t), .11))*(d[:, 2] > .2)*(d[:, 1] < -.05)
@@ -98,10 +98,10 @@ def bow(b, name, at, k):
     b.patch(lambda p, n, q: ((q[:, 0] > .66) & (q[:, 0] < .90))*1., '#C7423A', on=name, much=.95)
 def grown(b):
     clothes(b); c, k = (.0, .775, .015), .205
-    b.ball((0, .285, -.012), (.212, .220, .188), 'fur'); b.ball((0, .505, -.010), (.158, .170, .135), 'fur', .08); b.ball((0, .315, .060), (.170, .205, .152), 'dark', .05); b.ball((0, .55, .055), (.112, .11, .095), 'dark', .04)
+    b.ball((0, .285, -.012), (.226, .222, .198), 'fur'); b.ball((0, .505, -.010), (.158, .170, .135), 'fur', .08); b.ball((0, .315, .060), (.170, .205, .152), 'dark', .05); b.ball((0, .55, .055), (.112, .11, .095), 'dark', .04)
     # weight on his left leg, the other a step out
     b.limb([(.105, .20, .0), (.118, .10, .005), (.118, .045, .03)], [.092, .078, .064], 'dark', .05); b.ball((.120, .037, .085), (.064, .037, .108), 'dark', .03); b.limb([(-.110, .21, .0), (-.165, .11, .055), (-.182, .045, .085)], [.090, .076, .062], 'dark', .05); b.ball((-.194, .036, .140), (.062, .036, .104), 'dark', .03, turn=(0, -18, 0))
-    b.ball((0, .645, -.005), (.105, .08, .09), 'fur', .05); b.ball(c, (.222, .172, .186), 'fur', .05); face(b, c, k, .078, (.36, .02, 1)); ear(b, c, k)
+    b.ball((0, .645, -.005), (.105, .08, .09), 'fur', .05); b.ball(c, (.222, .172, .186), 'fur', .05); face(b, c, k, .072, (.36, .02, 1)); ear(b, c, k)
     ringed(b, TAIL2, [.055, .068, .084, .092, .092, .088, .066], 6, .12)
     # left hand holds a paper cone out to you, the right one is lifted: careful, hot
     b.limb([(.140, .555, .01), (.232, .475, .070), (.243, .455, .175), (.222, .480, .245)], [.060, .053, .046, .040], 'dark', .035); b.ball((.216, .490, .272), (.043, .036, .040), 'dark', .02); b.limb([(-.140, .555, .01), (-.255, .490, .060), (-.300, .560, .140), (-.300, .640, .175)], [.060, .053, .045, .038], 'dark', .035); b.ball((-.300, .655, .180), (.046, .040, .030), 'dark', .02)
