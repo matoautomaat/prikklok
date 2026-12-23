@@ -1,0 +1,9 @@
+import { readFileSync } from 'node:fs'; const R='/home/user/prikklok-giants/supabase/functions/echo/rules/';
+const {createCore}=await import(R+'core.js'),{memoryDb}=await import('/home/user/prikklok-giants/web/sky/echo/rules/memory.js'),{createField}=await import(R+'field.js'),{GIANTS}=await import(R+'giants.js');
+// the played world with every friend at one level; the real chain lair -> fight -> fightEnd is asked for the team, then many seeds
+const D0=JSON.parse(readFileSync(new URL('./w28.json',import.meta.url))),B=JSON.parse(readFileSync(new URL('./w30.json',import.meta.url)));
+const set=lv=>{const d=structuredClone(D0);const L=Array.isArray(d.creatures)?d.creatures:Object.values(d.creatures);for(const c of L)if(c.level>3)c.level=lv;d.players.gi.giants=structuredClone(B.players.gi.giants);delete d.players.gi.giants.holle;return d};
+const ids=['c2','c3','c4','c5','c6','c7'],perms=[];for(const a of ids)for(const b of ids)for(const c of ids)if(a!==b&&b!==c&&a!==c)perms.push([a,b,c]);
+console.log('--- the emperor and Donderwiek by level and by order of the team (default moves)');
+for(const id of ['donderwiek','holle'])for(const lv of [28,30,32,34,36,40]){const db=memoryDb({data:set(lv)}),core=createCore(db);let now=1798030000000;const go=(a,x)=>core.run({staff:'gi',name:'gi',action:a,args:x,now:now+=4000});await go('lair',{id});const f=await go('fight',{giant:id});const rate=(mine,N=60)=>{let w=0;for(let s=0;s<N;s++){const F=createField({...f,seed:1000+s*7,mine});while(!F.done)F.act(F.advice());w+=!!F.result.won}return Math.round(w/N*100)};
+ const r=[];const by=Object.fromEntries(f.mine.map(c=>[c.species,c]));const L=f.mine.map(c=>c.species);for(const a of L)r.push(a+' first '+rate([by[a],...f.mine.filter(c=>c.species!==a)])+'%');console.log(id,'your level',lv,'team of',f.mine.length,r.join(', '));if(id==='holle'&&(lv===30||lv===34))console.log('   moves',f.mine.map(c=>c.species+':'+c.moves).join(' | '))}
