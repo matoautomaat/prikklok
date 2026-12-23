@@ -58,8 +58,9 @@ export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, s
   }
   function lap(Q) { const n = Q.i % 3; if (n === 0) { H(Q, 'L', 0.09, 0.10, 0.20, 'lap'); H(Q, 'R', 0.09, 0.10, 0.20, 'lap'); } else if (n === 1) { H(Q, 'L', -0.02, 0.10, 0.17, 'fold'); H(Q, 'R', -0.035, 0.125, 0.19, 'fold'); } else { H(Q, 'L', 0.22, 0.03, 0.02, 'edge'); H(Q, 'R', 0.09, 0.10, 0.20, 'lap'); } }
   // what you have with you on the way: a lantern when it is dark, an umbrella when it rains
+  const roof = (x, z) => x < AT.x + 0.4 && x > AT.x - 9 && abs(z - AT.z) < 5; // through the door it goes down
   function carry(Q) {
-    const P = Q.P, g = P.g, brolly = Q.wet && Q.has.has('umbrella') && !Q.under, dark = night > 0.45 && Q.has.has('lantern') && Q.lamp !== 0, right = brolly ? (Q.id === 'v21' || Q.id === 'v22' ? 'L' : 'R') : null;
+    const P = Q.P, g = P.g, brolly = Q.wet && Q.has.has('umbrella') && !Q.under && !roof(P.x, P.z), dark = night > 0.45 && Q.has.has('lantern') && Q.lamp !== 0, right = brolly ? (Q.id === 'v21' || Q.id === 'v22' ? 'L' : 'R') : null;
     P.put('umbrella', right); P.put('lantern', dark ? (right === 'L' ? null : 'L') : null); P.glow += ((dark ? 1 : 0) - P.glow) * min(1, Q.dt * 2);
     if (brolly) { H(Q, right, 0.19, 0.29, 0.17, 'brolly'); if (right === 'R') Q.free = 'L'; } if (dark && right !== 'L') { H(Q, 'L', 0.16, 0.15 + 0.012 * sin(P.ph * TAU), 0.30, 'carry'); if (right === 'R') Q.free = null; }
     if (Q.box && Q.has.has('box')) { P.put('box', right === 'R' ? null : 'R'); if (right !== 'R') Q.free = right === 'L' || dark ? null : 'L'; } else if (Q.has.has('basket')) { P.put('basket', 'R'); Q.free = right === 'L' || dark ? null : 'L'; } else if (Q.has.has('staff')) { const k = P.pace, a = P.ph * PI; P.put('staff', 'R'); H(Q, 'R', 0.27, 0.10 + 0.05 * k * max(0, sin(a * 2)), 0.24 + 0.16 * k * cos(a * 2), 'pole'); Q.free = right === 'L' || dark ? null : 'L'; }
