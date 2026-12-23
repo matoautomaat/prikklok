@@ -1,7 +1,7 @@
 """Xin, step 2: head, hair, body and neck apart, in the pose of the skeleton, with weights; then the light shapes and their map.
     python xin_body.py            writes xin_rig.npz, xin_low.npz, xin_uv0.npz, xin_uv1.npz"""
 import sys, time
-import xin_face, xin_raw
+import xin_raw
 from low import *; import own, charts, xin_head as XH
 from parts import fix
 TOP=.835                                  # up to here the skin is neck and chest, above it a clean head takes over
@@ -22,45 +22,36 @@ def parts():
     V=wrists(V,F,edges(F))
     i,u,v,d=T.near(V); L=q['L'][T.F[i,np.array([1-u-v,u,v]).argmax(0)]].astype(int); big=len(F)>50000; L=fix(F,L,len(V),len(names),40 if big else 3); x,y,z=np.abs(V[:,0]),V[:,1],V[:,2]; c=lambda *n: np.isin(L,[names.index(k) for k in n])
     P=np.zeros(len(V),int); P[c('skin')&(y>.74)&(x<.095)]=3; P[c('skin')&(y>TOP)&(x<.095)]=1; P[(y>.88)&~c('hair')]=1; P[c('hair')&(y>.80)]=2; P[y>.9925]=9; P[P<9]=fix(F,np.minimum(P,3),len(V),4,60 if big else 3)[P<9]; a=P[F]; lab=np.where(a[:,1]==a[:,2],a[:,1],a[:,0]); out={}
-    for k,n in enumerate(('body','head','hair','neck')):
+    for k,n in ((0,'body'),(3,'neck')):
         f=F[lab==k]; g=comps(f,len(V)); m=np.bincount(g[f[:,0]],minlength=len(V)); f=f[m[g[f[:,0]]]>(150 if big else 4)]; j,h=np.unique(f,return_inverse=True); W0=V[j]; h=h.reshape(-1,3).astype('i4'); l=L[j]; print(n,len(h))
-        if n in ('body','neck'): W=weigh('xin',W0,h,l,names)
-        else: W=np.zeros((len(W0),len(NAMES)),'f4'); W[:,IX['head']]=1
-        if n=='hair': W0=XH.smooth_back(W0,h)
-        X=XH.place(XH.fluff(W0) if n=='hair' else W0) if n in ('head','hair') else carry('xin',W0,W)
+        W=weigh('xin',W0,h,l,names)
+        X=carry('xin',W0,W)
         if n=='body': W=thumb(W,X)
         out.update({n+'_R':W0,n+'_V':X,n+'_F':h,n+'_W':W,n+'_L':l})
+    p=XH.parts(); r_,x_,f_=p['hair']; W=np.zeros((len(r_),len(NAMES)),'f4'); W[:,IX['head']]=1; out.update(hair_R=r_,hair_V=x_,hair_F=f_,hair_W=W,hair_L=np.full(len(r_),names.index('hair')))
     np.savez('xin_rig.npz',names=names,**out); return out
 def light_():
     q=np.load('xin_rig.npz'); P={k:{s:q[f'{k}_{s}'] for s in 'VFRWL'} for k in ('body','hair','neck')}; out={}
     b=P['body']; k=1/(1+np.exp((b['V'][:,1]-.76)/.012))                                             # below the crotch a point belongs to its own leg only
     for sd,m in (('_r',b['V'][:,0]>0),('_l',b['V'][:,0]<0)):
         for n in ('thigh','shin','foot','toe'): j=IX[n+sd]; o=IX[n+('_l' if sd=='_r' else '_r')]; x=b['W'][:,j]*k*m; b['W'][:,o]+=x; b['W'][:,j]-=x
-    v,f,_,_=make('xin'); T=Tree(v,f); vn=normals(v,f); h=P['hair']; X=h['V']; m=np.flatnonzero((X[:,1]<1.425)&(X[:,1]>1.27)&(X[:,2]>-.02)&(X[:,2]<.10)&(np.abs(X[:,0])>.05))   # the hair before his ears lies on the clean head, not half in it
-    i,u,w,d=T.near(X[m]); o=at(v,f,i,u,w); n=at(vn,f,i,u,w); n/=np.linalg.norm(n,axis=1,keepdims=True); d=((X[m]-o)*n).sum(1); X[m]+=(n*np.where(d>-.022,np.clip(.0042-d,0,None)*np.clip((1.425-X[m][:,1])/.02,0,1),0)[:,None]).astype('f4')
-    c=X[h['F']].mean(1); h['F']=h['F'][~((c[:,1]<1.360)&(c[:,1]>1.27)&(c[:,2]>-.012)&(c[:,2]<.09)&(np.abs(c[:,0])>.05))]                                                           # no crumbs before his ears
     np.savez('xin_fine.npz',**{f'{k}_{s}':a for k,p in P.items() for s,a in p.items()})
-    e=dict(V=q['head_V'],F=q['head_F']); V=e['V']; C=np.array(xin_face.F['c']); m=(np.abs(V[:,0])>.078)&(V[:,2]<C[2]+.018)&(V[:,1]>1.28)&(V[:,1]<1.42); i,u,w,d=T.near(V); m&=((V-at(v,f,i,u,w))*at(vn,f,i,u,w)).sum(1)>-.0035; f=e['F'][m[e['F']].all(1)]; g=comps(f,len(V)); n=np.bincount(g[f[:,0]],minlength=len(V)); f=f[n[g[f[:,0]]]>(60 if len(V)>9000 else 3)]; j,g=np.unique(f,return_inverse=True); ear=(V[j],g.reshape(-1,3).astype('i4'))
+    p=XH.parts(); face,loft=XH.face(p),XH.loft(); far=XH.face(p,230); ear=p['ear']; H=P['hair']
     N=normals(b['V'],b['F']); T=Tree(b['V'],b['F']); ao=np.nan_to_num(T.open(b['V'],np.nan_to_num(N),24,.35,.002)); hands=b['W'][:,[IX[k+s] for k in ('hand','fingers','thumb') for s in ('_l','_r')]].sum(1); keep=np.clip(.12+1.1*ao,.05,1)*(1+6*hands)*np.where((b['V'][:,1]>1.12)&(np.abs(b['V'][:,0])<.11)&(b['V'][:,2]>0),2.5,1)
     cut=lambda p,n,w=None: simplify(p['V'],p['F'],n,w) if len(p['F'])>n else (p['V'],p['F'])
-    out['body'],out['hair'],out['neck'],out['ear']=cut(b,9400,keep),cut(P['hair'],3300),cut(P['neck'],360),simplify(*ear,200) if len(ear[1])>200 else ear
-    out['body_lo'],out['hair_lo'],out['neck_lo']=cut(b,1550,keep),cut(P['hair'],620),cut(P['neck'],70); np.savez('xin_low.npz',**{f'{k}_{s}':a for k,x in out.items() for s,a in zip('VF',x)}); print({k:len(f) for k,(v,f) in out.items()})
+    out['body'],out['hair'],out['neck'],out['ear']=cut(b,8400,keep),cut(H,5000),cut(P['neck'],300),simplify(ear[1],ear[2],500); out['face'],out['loft'],out['face_lo'],out['loft_lo'],out['ear_lo']=face,loft,far,XH.loft(True),simplify(ear[1],ear[2],50)
+    out['body_lo'],out['hair_lo'],out['neck_lo']=cut(b,1550,keep),cut(H,700),cut(P['neck'],70); np.savez('xin_low.npz',**{f'{k}_{s}':a for k,x in out.items() for s,a in zip('VF',x)}); print({k:len(f) for k,(v,f) in out.items()})
 def maps(lo):
     z=np.load('xin_low.npz'); s='_lo' if lo else ''; o=[dict(k=k,V=z[f'{k}{s}_V'],F=z[f'{k}{s}_F'],S=None) for k in ('body','hair')]+[(lambda p: dict(k=k,V=f4(p['V']),F=i4(p['F']),S=p['S']))(f(lo)) for k,f in OWN.items()]
-    if lo: v,f,n,fn=make('xin',True); o+=[dict(k='head',V=f4(np.r_[v,n]),F=i4(np.r_[f,fn]),S=None),dict(k='neck',V=z['neck_lo_V'],F=z['neck_lo_F'],S=None)]
+    if lo: v,f,n,fn=(z[k] for k in ('face_lo_V','face_lo_F','loft_lo_V','loft_lo_F')); o+=[dict(k='head',V=f4(np.r_[v,n]),F=i4(np.r_[f,fn+len(v)]),S=None),dict(k='ear',V=z['ear_lo_V'],F=z['ear_lo_F'],S=None),dict(k='neck',V=z['neck_lo_V'],F=z['neck_lo_F'],S=None)]
     V,F,K,S,n=[],[],[],[],0
     for i,p in enumerate(o): V.append(p['V']);F.append(p['F']+n);K.append(np.full(len(p['F']),i));S.append(p['S'] if p['S'] is not None else np.zeros((len(p['V']),2)));n+=len(p['V'])
     V,F,K,S=map(np.concatenate,(V,F,K,S)); C=V[F].mean(1); N=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-20); ao=Tree(V,F).open(C,N,32,.25,.002)
-    sc=np.clip(.30+.9*ao,.35,1.); sc[K==1]*=.80; sc*=np.where((K==0)&(C[:,1]>.88)&(C[:,2]>0),1.15,1)
+    sc=np.clip(.30+.9*ao,.35,1.); sc[K==1]*=1.05; sc*=np.where((K==0)&(C[:,1]>.88)&(C[:,2]>0),1.15,1)
     c=charts.segment(V,F,.42 if not lo else .3,14 if not lo else 6,K); u=charts.unwrap(V,F,c,sc,.0022 if not lo else .006); print('map',lo,len(F),'pieces',c.max()+1); np.savez(f'xin_uv{lo}.npz',V=V,F=F,K=K,S=S,u=u,c=c,keys=np.array([p['k'] for p in o]))
 def look_():
-    q=np.load('xin_rig.npz'); z=np.load('xin_low.npz'); v,f,n,fn=make('xin'); o=[]
-    for s in (0,1):
-        Vs,Fs,b=[],[],0
-        L=[(q[k+'_V'],q[k+'_F']) for k in ('body','hair','head','neck')] if s==0 else [(z[k+'_V'],z[k+'_F']) for k in ('body','hair','neck','ear')]+[(v,f),(n,fn-len(v))]+[(ring()['V'],ring()['F'])]
-        for a,g in L: Vs.append(a);Fs.append(g+b);b+=len(a)
-        V,G=np.concatenate(Vs),np.concatenate(Fs); print(len(G),V.min(0),V.max(0)); o+=[shot(V,G,yaw=y,mid=(0,.8,0),sz=1.7,W=560,H=900,clay=True,back=True) for y in (0,90,180)]+[shot(V,G,yaw=y,mid=(0,1.36,0),sz=.5,W=560,H=900,clay=True,back=True) for y in (0,35,90,150)]
-    sheet('xin_body.jpg',[o[i] for i in (7,8,9,3,4,5,6,10,11,12,13)],4)
+    z=np.load('xin_low.npz'); L=[(z[k+'_V'],z[k+'_F']) for k in ('body','hair','neck','ear','face','loft')]+[(ring()['V'],ring()['F'])]; n=np.cumsum([0]+[len(v) for v,_ in L]); V=np.concatenate([v for v,_ in L]); G=np.concatenate([f+k for (_,f),k in zip(L,n)]); print(len(G),V.min(0),V.max(0))
+    sheet('xin_body.jpg',[shot(V,G,yaw=y,mid=(0,.8,0),sz=1.7,W=560,H=900,clay=True,back=True) for y in (0,90,180)]+[shot(V,G,yaw=y,mid=(0,1.39,0),sz=.44,W=560,H=900,clay=True,back=True) for y in (0,35,90,150)],7)
 if __name__=='__main__':
     t=time.time(); a=sys.argv[1:] or ['parts','light','maps']
     if 'parts' in a: parts()

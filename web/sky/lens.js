@@ -2,7 +2,7 @@
 // cupboard, so nothing has to be cut open. Pure numbers, no three.js: tests/sky/lens.test.mjs walks through the whole house with it.
 //   const at = lensAt(walls, x, y, z, yaw, rise, back, out)
 // walls: solids of the course (kit.js) with .wall; x, y, z: what it looks at, about your head; yaw: where you look; back: how far behind you
-// it wants to be over the ground, rise: how much higher than that point. out: { back, rise, hard, lean } where it can be.
+// it wants to be over the ground, rise: how much higher than that point. out: { back, rise, hard, cap, lean } where it can be.
 // Coming round a corner a straight look back would jump from far to near. So it asks in a fan of directions: what is still a bit aside
 // already brings it closer, the sooner the nearer it is (SLOPE metres for every radian), and the way it goes has no steps in it.
 export const MARGIN = 0.25;
@@ -30,9 +30,9 @@ export function lensAt(walls, x, y, z, yaw, rise, back, out = {}) {
   const free = a => { const dx = -Math.sin(yaw + a), dz = -Math.cos(yaw + a); let d = back; for (const s of close) d = Math.min(d, hit(s, x, z, dx, dz, d)); return d; };
   const hard = free(0); let d = hard, left = back, right = back; for (let i = 1; i <= FAN; i++) { const a = i * STEP, q = SLOPE * a; if (q >= d && i > 8) break; const l = free(-a), r = free(a); if (i <= 8) { left = Math.min(left, l); right = Math.min(right, r); } d = Math.min(d, l + q, r + q); }
   // right behind you there is no room: then it goes up, and looks down over your shoulder
-  let up = Math.max(rise, Math.sqrt(Math.max(0, NEAREST * NEAREST - d * d))); const bx = x - Math.sin(yaw) * d, bz = z - Math.cos(yaw) * d;
-  for (const s of over) { const r = s.kind === 'cyl' ? s.r : 0; if (Math.min(x, bx) - MARGIN < s.cx + (r || s.hx) && Math.max(x, bx) + MARGIN > s.cx - (r || s.hx) && Math.min(z, bz) - MARGIN < s.cz + (r || s.hz) && Math.max(z, bz) + MARGIN > s.cz - (r || s.hz)) up = Math.min(up, s.cy - s.h - MARGIN - y); }
-  out.back = d; out.hard = hard; out.rise = up; out.lean = right - left; return out; // lean: on which side there is more room
+  let cap = 99; const up = Math.max(rise, Math.sqrt(Math.max(0, NEAREST * NEAREST - d * d))); const bx = x - Math.sin(yaw) * d, bz = z - Math.cos(yaw) * d;
+  for (const s of over) { const r = s.kind === 'cyl' ? s.r : 0; if (Math.min(x, bx) - MARGIN < s.cx + (r || s.hx) && Math.max(x, bx) + MARGIN > s.cx - (r || s.hx) && Math.min(z, bz) - MARGIN < s.cz + (r || s.hz) && Math.max(z, bz) + MARGIN > s.cz - (r || s.hz)) cap = Math.min(cap, s.cy - s.h - MARGIN - y); }
+  out.back = d; out.hard = hard; out.rise = Math.min(up, cap); out.cap = cap; out.lean = right - left; return out; // lean: on which side there is more room
 }
 
 // Is this point far enough from everything (for the tests)?

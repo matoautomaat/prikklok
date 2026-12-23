@@ -4,9 +4,9 @@
 // Every wall has a hole where a door of the plan is: they are right also when a part is missing.
 // No three.js in here: the tests walk through it.
 export function solidsOf(list, at) {
-  const out = [], c = Math.cos(at.yaw), s = Math.sin(at.yaw), put = (o, x, z) => out.push({ ...o, x: at.x + x * c + z * s, z: at.z - x * s + z * c, y: at.y + o.y });
+  let tag = {}; const out = [], c = Math.cos(at.yaw), s = Math.sin(at.yaw), put = (o, x, z) => out.push({ ...o, ...tag, x: at.x + x * c + z * s, z: at.z - x * s + z * c, y: at.y + o.y });
   for (const o of list) {
-    const yaw = (o.yaw || 0) + at.yaw, q = Math.round(yaw / (Math.PI / 2)), straight = Math.abs(yaw - q * Math.PI / 2) < 0.06, turned = q % 2 !== 0, h = o.h ?? 1;
+    tag = { name: o.name, ...(o.soft ? { soft: true } : {}) }; const yaw = (o.yaw || 0) + at.yaw, q = Math.round(yaw / (Math.PI / 2)), straight = Math.abs(yaw - q * Math.PI / 2) < 0.06, turned = q % 2 !== 0, h = o.h ?? 1;
     if (o.kind === 'cyl') put({ kind: 'cyl', y: o.y, h, r: o.r }, o.x, o.z);
     else if (o.kind === 'ramp') { const w = o.along === 'x' ? Math.round((at.yaw + Math.PI / 2) / (Math.PI / 2)) : q, side = w % 2 !== 0, long = o.along === 'x' ? o.hx : o.hz, wide = o.along === 'x' ? o.hz : o.hx, y0 = o.y0 ?? o.y - h, y1 = o.y1 ?? o.y; put({ kind: 'ramp', y: Math.max(y0, y1), y0: at.y + y0, y1: at.y + y1, h: 0.5, hx: side ? long : wide, hz: side ? wide : long, lhx: wide, lhz: long, ux: Math.round(Math.sin(w * Math.PI / 2)), uz: Math.round(Math.cos(w * Math.PI / 2)) }, o.x, o.z); }
     else if (straight) put({ kind: 'box', y: o.y, h, hx: turned ? o.hz : o.hx, hz: turned ? o.hx : o.hz }, o.x, o.z);
@@ -39,6 +39,7 @@ export function openTo({ ROOMS, DOORS }, list) {
 }
 // What of the inside you feel: a chair is slimmer than it looks and gives way a little (soft), so you brush past it and never stick
 export const feel = l => l.map(s => (/^seat/.test(s.name || '') ? { kind: 'cyl', x: s.x, z: s.z, y: s.y, h: s.h ?? 1, r: 0.15, name: s.name, soft: true } : /^cooler/.test(s.name || '') ? { ...s, kind: 'cyl', r: 0.12 } : s));
+export const stiff = feel; // its old name
 // what lies over your head: the ceiling, the flat roofs, and the two slopes of the big roof (who glides down on it stands on the slates)
 export function roofsOf({ HOUSE, CEIL, ROOMS }) {
   const lid = ([x0, z0, x1, z1], y, h) => ({ kind: 'box', x: (x0 + x1) / 2, z: (z0 + z1) / 2, y, h, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, name: 'lid' }), m = HOUSE.main, x = (m[0] + m[2]) / 2, over = 0.4, mid = (m[1] + m[3]) / 2, hz = (m[3] - m[1]) / 2 + over, top = m[4] + (m[2] - m[0]) / 2 * 0.93;

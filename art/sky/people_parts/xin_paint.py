@@ -1,10 +1,9 @@
 """Xin, step 3: his pictures. The materials and the drawn folds come from the raw shape, the colours are ours: palette 0 is the
 black of the drawing.   python xin_paint.py bake | look [palette] | out [palettes]"""
 import sys, os, time
-from low import *; import xin_face, head as H_
+from low import *; import xin_face, xin_head as XH
 from bake import fill, ss, Image
 from PIL import ImageFilter
-H_.FACE['xin']=xin_face.F
 lum=np.array([.3,.59,.11]); SKIN=np.array(xin_face.SKIN,'f4')
 BASE=dict(hair=(37,33,37),skin=xin_face.SKIN,shirt=(60,55,54),vest=(45,41,41),pants=(52,47,47),shoe=(38,32,31),belt=(32,27,26),band=xin_face.SKIN)
 PAL=[{}, dict(shirt=(169,196,220),vest=(124,46,60),pants=(172,128,76),shoe=(78,48,38),belt=(70,44,36)), dict(shirt=(238,232,216),vest=(47,93,80),pants=(104,90,76),shoe=(70,48,38),belt=(64,42,34)),
@@ -25,7 +24,7 @@ def bake(lo,S,ssn):
 mix=lambda a,b,k: a+(np.asarray(b,'f4')-a)*np.asarray(k)[...,None]
 line=lambda x,w: 1-ss(w*.5,w,np.abs(x))
 def far_face(X):
-    im=np.asarray(Image.open('face_xin.png').convert('RGB')).astype('f4')[:512,:512]; c=sample(im,uv('xin',X)); return np.where(((X[:,1]<1.235)&(X[:,2]<.07))[:,None],SKIN*.95,c)
+    im=np.asarray(Image.open('face_xin.png').convert('RGB')).astype('f4')[:512,:512]; c=sample(im,XH.uv(X)); return np.where(((X[:,1]<1.300)&(X[:,2]<.03)|(X[:,1]<1.266))[:,None],SKIN*np.array((.93,.88,.84)),np.where((X[:,1]>1.462)[:,None],np.array(BASE['hair'],'f4'),c))
 def compose(d,pal):
     C={**BASE,**PAL[pal]}; names=[str(x) for x in d['names']]; keys=[str(x) for x in d['keys']]; k=d['k']; X=d['X']; N=d['N'].astype('f4'); mat=d['mat'].astype('f4'); ao=d['ao'].astype('f4'); cv=d['cv'].astype('f4'); st=d['st'].astype('f4'); Y=d['col'].astype('f4')@lum; med=d['med']; out=np.zeros((len(k),3),'f4'); body=k<2
     w=mat**6; w/=np.maximum(w.sum(1,keepdims=True),1e-9); fold=np.clip(cv,-1,1)
@@ -42,7 +41,7 @@ def compose(d,pal):
     for i,key in enumerate(keys):
         m=np.flatnonzero(k==i)
         if key=='band': t=st[m]; g=.5+.5*np.sin(t[:,0]*2*np.pi*22+np.sin(t[:,1]*2*np.pi)*1.6); out[m]=mix(np.tile(np.array((126,118,108),'f4'),(len(m),1)),(246,240,228),ss(.25,.85,g)); al[m]=.8
-        if key in ('head','neck'): out[m]=far_face(X[m]) if key=='head' else SKIN*.97; al[m]=.6
+        if key in ('head','neck','ear'): out[m]=far_face(X[m]) if key=='head' else SKIN*(.97 if key=='neck' else .92); al[m]=.6
     im=np.zeros((int(d['R']),int(d['R']),4),'f4'); im[d['on']]=np.c_[np.clip(out,0,255),al*255]; return fill(im,d['on'])
 def save(im,name,size,q,dst):
     p=im if isinstance(im,Image.Image) else Image.fromarray(np.clip(im+.5,0,255).astype('u1')); 
