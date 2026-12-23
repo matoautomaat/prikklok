@@ -37,11 +37,11 @@ const ROOMS = { // gate: the open door you see, [x, z, which way it looks]; me, 
 const SAME = { class: 'library', map: 'event', treasure: 'elite' }, FIGHT = { battle: 1, elite: 1, boss: 1 };
 const HOST = { shop: ['butler', { move: 'serve' }], smith: ['knight', { variant: 2, move: 'base' }], library: null, event: ['imp', { variant: 1, move: 'peek' }] }; // who waits for you there
 
-// who they are: the figures of the castle, the haunted house and one flag of our own. far: strikes from where it stands, with something that flies
+// who they are: the figures of the castle, the haunted house and one flag of our own. far: strikes from where it stands, with something that flies. up: how high it floats (folk_moves.js, times its size)
 const FOES = {
   armour: { kind: 'armour', size: 0.92, c: '#8fd0ff', c2: '#eef8ff', r: 0.45 }, squire: { kind: 'armour', variant: 1, size: 1.14, c: '#7ae0d8', c2: '#e8fffb', r: 0.55 }, commander: { kind: 'armour', variant: 1, size: 1.34, c: '#ff8a5c', c2: '#ffe2b0', r: 0.65, crown: true },
   regular: { kind: 'knight', variant: 1, size: 1, c: '#cfe0f4', c2: '#ffffff', r: 0.4 }, banner: { kind: 'banner', c: '#ff7a4a', c2: '#ffe08a', r: 0.55, h: 2.05, fire: true },
-  shade: { kind: 'imp', size: 1.25, far: true, c: '#8af0d6', c2: '#efffff', r: 0.42, up: 0.2 }, sprite: { kind: 'lantern', size: 0.92, far: true, c: '#ffb84a', c2: '#fff0c0', r: 0.4, fire: true }, cook: { kind: 'butler', size: 0.82, far: true, c: '#ffd8a0', c2: '#fffbe8', r: 0.42 },
+  shade: { kind: 'imp', size: 1.25, far: true, c: '#8af0d6', c2: '#efffff', r: 0.42, up: 0.36 }, sprite: { kind: 'lantern', size: 0.92, far: true, c: '#ffb84a', c2: '#fff0c0', r: 0.4, up: 0.4, fire: true }, cook: { kind: 'butler', size: 0.82, far: true, c: '#ffd8a0', c2: '#fffbe8', r: 0.42, up: 0.1 },
   drake: { kind: 'dragon', variant: 0, size: 0.42, far: true, c: '#ffb03a', c2: '#fff0a8', r: 0.6, h: 1.45, fire: true },
 };
 // how a blow of yours looks
@@ -221,7 +221,7 @@ export function createStage(X) {
     const id = SAME[k] || (ROOMS[k] ? k : 'battle'), r = ROOMS[id]; kind = k; if (place === r) { if (!FIGHT[id]) foes_([]); hosts(id); arrange(); music(id); return; } place = r; for (const g of rooms.values()) g.visible = false; let g = rooms.get(id);
     if (!g) { g = X.pieces.has(r.p) ? hollow(X.pieces.make(r.p), r) : new THREE.Group(); rooms.set(id, g); root.add(g); } g.visible = true; light(r); foes_([]); hosts(id); me?.rest(); pal?.rest(); for (const a of [me, pal]) if (a) { a.ox = a.oy = a.oz = a.kx = a.kz = a.kvx = a.kvz = 0; } layers(); arrange(); snap = true; music(id);
   }
-  function hosts(id) { const h = HOST[id], key = h ? id : ''; if ((host?.key || '') === key) return; host?.free(); host = null; if (h && F) { host = somebody('host', { kind: h[0], variant: h[1].variant, size: 1, c: '#ffe0a0', c2: '#ffffff' }, h[1]); host.key = id; layers(); } }
+  function hosts(id) { const h = HOST[id], key = h ? id : ''; if ((host?.key || '') === key) return; host?.free(); host = null; if (h && F) { host = somebody('host', { kind: h[0], variant: h[1].variant, size: 1, c: '#ffe0a0', c2: '#ffffff', up: { imp: 0.3, butler: 0.1 }[h[0]] }, h[1]); host.key = id; layers(); } }
   const music = id => X.audio?.music?.(FIGHT[id] ? 'battle' : null);
   function foes_(l) { for (const a of foes) a.free(); aim(null); foes = (l || []).slice(0, 3).map((q, i) => { const d = FOES[q.id] || FOES.armour, a = somebody(i, d); a.shown = 0; a.id = q.id; if (q.out || q.hp === 0) a.out = true; else { tween('fade' + i, 0.45, k => { a.shown = k; a.oy = (1 - out(k)) * (d.far ? 0.5 : 0); }); if (d.kind === 'armour') a.act('wake', 0, { speed: 2.2 }); } if (q.risen) a.a?.glow(1.6); return a; }); if (foes.length) { host?.free(); host = null; } layers(); arrange(); }
   function aim(i) { chosen = i === undefined ? null : i; ring.visible = chosen !== null && !!foes[chosen] && !foes[chosen].out; }
