@@ -1,0 +1,2 @@
+for (const id of ['k_meadow3', 'k_meadow5', 'k_grove9', 'k_falls3', 'k_ember3', 'k_ember4', 'k_ember8', 'k_crags8', 'k_moon8', 'k_resto3']) { let ok = await catRun(id, 6); if (!ok) ok = await catRun(id, 2.6, 1); if (!ok) ok = await catRun(id, 1.8, 2); if (!ok) log('MISSED', id, await run(`const c = P.finds.cats.find(c => c.id === '${id}'); return [c.x, c.y, c.z]`)); }
+log(await run('return g.store.state.cats.length'));

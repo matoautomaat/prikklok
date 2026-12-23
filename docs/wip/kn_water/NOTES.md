@@ -7,3 +7,4 @@
 - [10:20] ENTERED lotil in species/moves/music/_stand/wild (enter.py) and copied to supabase. round.sh = one queue turn for everything. Next: balance, pictures, then own animal: carp lantern 'lampio' (tide attacker, wickdash)
 - [10:27] all tests of rules/arena green with lotil (sound.test fails only on ui_no in duel_ui.js: not ours). arena limit 43 -> 45 (measured 43.1 over 60 battles). round.sh still waits in the queue
 - [10:26] carp STARTED, NOT entered anywhere: art/sky/beasts/lampio.py + web/sky/echo/beasts/lampio.js are drafts, never rendered. lotil first: round.sh still queued, new mane/eyes (e3) not yet seen
+- [10:29] duel.test 'meet asks the server' fails, but it failed before lotil too (same error in commit 0627daa~1): not ours

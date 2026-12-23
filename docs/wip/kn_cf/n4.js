@@ -1,0 +1,3 @@
+await run('window.__C = g.C'); const near = async (id, d, n) => { await run(`const c = P.finds.chests.find(q => q.id === '${id}'); await __put(c.x + Math.sin(c.yaw) * ${d}, c.y + .2, c.z + Math.cos(c.yaw) * ${d}, c.yaw + Math.PI)`); await go(.1); await run('await __calm()'); await go(.1); await shot(n); log(n, await info()); };
+await near('t_meadow1', 21, 'n1'); await near('t_meadow1', 19, 'n2'); await run('await g.store.do("chest", { id: "t_meadow1" })'); await go(1.5); await near('t_meadow1', 20.7, 'n3');
+await run(`g.openBook('me')`); await go(1); await tap('[data-tab=twelve]'); await go(1); await shot('n4'); await tap('[data-tab=friends]'); await go(1); await shot('n5'); await run('g.closeBook()'); await go(.6); await shot('n6');
