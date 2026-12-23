@@ -35,7 +35,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
     const [N, Q, k] = await Promise.all([rocks, plan, kit]); let was = 0; if (!Q || !N.making) return step(0.15); const l = { C: Q.C, G: new THREE.Group() }; let t = performance.now();
     for (const v of N.making(Q.C, l.G, Q.C.open ? { sizes: { ...k.PIECES, ...Q.PIECES } } : undefined)) { step(0.15 * (v - was)); was = v; if (performance.now() - t > 24) { await breath(); t = performance.now(); } } step(0.15 * (1 - was)); laid = l;
   })().catch(e => console.warn('sky: ground ' + (e?.message || e)));
-  const [nature, pieces, people, fx] = await Promise.all([rocks, part('pieces', async () => (await kit).createPieces(look), plainPieces, 0.25),
+  const [nature, pieces, people, fx] = await Promise.all([rocks, part('pieces', async () => { const K = await kit, p = await K.createPieces(look), Q = await plan; await p.need(Q ? K.needs(Q.C) : []); return p; }, plainPieces, 0.25),
     part('people', async () => (await import('./people.js')).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await import('./fx.js')).createFx(scene, look), plainFx, 0.05), ground,
   ]);
   look.figures = people.list; for (const k of ['make', 'dress']) { const f = people[k]; if (f) people[k] = (...a) => { dressing = true; try { return f(...a); } finally { dressing = false; } }; }
@@ -146,7 +146,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
   const slope = s => Math.atan2(s.y1 - s.y0, 2 * s.lhz);
 
   // the models of a place, before you build it: its module, from courses.js
-  const load = async m => { if (m?.PACK) try { await pieces.add?.(m.PACK, m.PIECES, m.SHEET); } catch (e) { missing.push(m.PACK); console.warn('sky: no models for ' + m.PACK + ': ' + (e?.message || e)); } };
+  const load = async m => { if (m?.PACK && m.PACK !== 'isles') try { await pieces.add?.(m.PACK, m.PIECES, m.SHEET); } catch (e) { missing.push(m.PACK); console.warn('sky: no models for ' + m.PACK + ': ' + (e?.message || e)); } };
   function build(course) {
     clear(); C = course; const lies = laid?.C === course; G = lies ? laid.G : new THREE.Group(); laid = null; scene.add(G); H = createHerds(G, { dress, holed }); S = { live: [], turn: [], own: [], ropes: null, arms: [], bowls: [], balls: null, lamps: null };
     lampOn.fill(0); bellOn.fill(0);

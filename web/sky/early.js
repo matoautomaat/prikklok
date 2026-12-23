@@ -14,9 +14,9 @@ const HOME = 'isles', here = p => new URL(p, import.meta.url).href;
 
 // the files of assets/ before the first picture. all: whatever you see first; tier: which size of the pictures
 export function first({ place = HOME, look = {}, tier = null }) {
-  const s = tier === 'high' ? '' : '_s', { who = 'lan', palette = 0, umbrella = 0 } = look, all = ['people.pack', 'garden.pack', 'nature.pack', 'moves.pack', 'nature/grass.webp', 'nature/stone.webp', 'nature/rock.webp', 'look/sea.webp', 'look/wisps.webp', 'look/moon.webp', 'people/face_lan.webp', 'people/face_bo.webp', `people/${who}_${palette}f.webp`, `people/silk_${umbrella}.webp`];
+  const s = tier === 'high' ? '' : '_s', { who = 'lan', palette = 0, umbrella = 0 } = look, all = ['people.pack', 'base.pack', 'nature.pack', 'moves.pack', 'nature/grass.webp', 'nature/stone.webp', 'nature/rock.webp', 'look/sea.webp', 'look/wisps.webp', 'look/moon.webp', 'people/face_lan.webp', 'people/face_bo.webp', `people/${who}_${palette}f.webp`, `people/silk_${umbrella}.webp`];
   if (!['lan', 'bo'].includes(who)) all.push(`${who}.pack`, `people/face_${who}.webp`, `people/${who}_moves.pack`);
-  const land = { isles: ['isles.pack'], castle: ['castle.pack'], haunt: ['haunt.pack'], fair: ['fair.pack'], peak: ['isles.pack', 'peak.pack'] }[place] || [], sheets = { isles: ['isles'], castle: ['castle'], haunt: ['haunt'], peak: ['isles'] }[place] || [];
+  const land = { isles: ['home.pack'], castle: ['castle.pack'], haunt: ['haunt.pack'], fair: ['fair.pack'], peak: ['peak.pack'] }[place] || [], sheets = ['isles', ...({ castle: ['castle'], haunt: ['haunt'] }[place] || [])];
   all.splice(1, 0, ...land); if (!tier) return all;
   return [...['garden/garden', 'look/far', 'look/clouds', 'look/bank', 'look/hills', 'nature/leaves', 'nature/cliff', 'fx/fx', ...sheets].map(n => `${n}${s}.webp`), `people/${who}_${palette}${tier === 'high' ? '' : 's'}.webp`];
 }

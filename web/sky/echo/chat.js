@@ -94,9 +94,10 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
     if (!pinned) return; if (root.clientWidth !== pinned.w && win.innerWidth !== pinned.w) { free(); pin(); } // the phone was turned round
     const k = vv && vv.scale < 1.05 ? Math.round(root.clientHeight - vv.offsetTop - vv.height) : 0; if (k > 90) lift = known = k; else if (!pinned.wait) lift = 0; else return; box.style.setProperty('--kb', lift + 'px'); root.classList.toggle('is-keys', lift > 0); tall();
   }
-  function pin() { root.style.height = root.clientHeight + 'px'; root.style.bottom = 'auto'; pinned = { w: win.innerWidth, wait: true }; clearTimeout(checks); checks = setTimeout(() => { if (pinned) { pinned.wait = false; keyboard(); } }, 1100); } // no keyboard after a second: there is one on the table
+  function pin() { root.style.height = root.clientHeight + 'px'; root.style.bottom = 'auto'; pinned = { w: win.innerWidth, wait: true }; soon(); }
+  function soon() { clearTimeout(checks); checks = setTimeout(() => { if (pinned) { pinned.wait = false; keyboard(); } }, 1100); } // no keyboard after a second: there is one on the table
   function free() { pinned = null; clearTimeout(checks); root.style.height = root.style.bottom = ''; }
-  function typing() { if (!coarse()) return; if (pinned) { clearTimeout(checks); pinned.wait = true; } else { scroll = [win.scrollX, win.scrollY]; pin(); } lift = known && root.clientHeight > known + 120 ? known : Math.round(root.clientHeight * (root.clientHeight > root.clientWidth ? 0.42 : 0.55)); box.style.setProperty('--kb', lift + 'px'); root.classList.add('is-keys'); tall(); }
+  function typing() { if (!coarse()) return; if (pinned) { pinned.wait = true; soon(); } else { scroll = [win.scrollX, win.scrollY]; pin(); } lift = known && root.clientHeight > known + 120 ? known : Math.round(root.clientHeight * (root.clientHeight > root.clientWidth ? 0.42 : 0.55)); box.style.setProperty('--kb', lift + 'px'); root.classList.add('is-keys'); tall(); }
   function typed() { if (!pinned) return; lift = 0; box.style.setProperty('--kb', '0px'); root.classList.remove('is-keys'); tall(); clearTimeout(checks); let n = 0; const back = () => { if (doc.activeElement === field && open) return; if (scroll && (win.scrollX !== scroll[0] || win.scrollY !== scroll[1])) win.scrollTo(...scroll); if (vv && vv.height < root.clientHeight - 90 && n++ < 8) checks = setTimeout(back, 120); else free(); }; checks = setTimeout(back, 60); }
 
   // ---------------------------------------------------------------- hands and keys

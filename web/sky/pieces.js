@@ -162,28 +162,39 @@ async function picture(f, look) { // on a phone the small one; if that is not th
   const t = new THREE.Texture(squeeze(i, most)); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = THREE.RepeatWrapping; t.anisotropy = tier === 'low' ? 2 : 6; once(t).needsUpdate = true; return t;
 }
 // The pack holds steps between points, low and high bytes apart (see glb() in garden.py): add them up again.
-function unpack(info, bytes) {
+// most: after so many ms something else has its turn (what comes while you walk must not be felt)
+async function unpack(info, bytes, most) { let t0 = performance.now();
   const [P, N, U, C, I] = bytes, at = [0, 0, 0, 0, 0], out = new Map(), zz = v => (v >>> 1) ^ -(v & 1), hue = Float32Array.from({ length: 256 }, (_, i) => Math.pow(Math.min(48, i) / 48, 2.2));
   const twos = (b, o, n, k, d) => { const a = new Float32Array(n * k); for (let c = 0; c < k; c++) { let v = 0; const lo = o + c * 2 * n, hi = lo + n; for (let i = 0; i < n; i++) a[i * k + c] = (v += zz(b[lo + i] | b[hi + i] << 8)) / d[c]; } return a; };
-  for (const [name, l] of Object.entries(info)) out.set(name, l.map(([kind, n, m]) => {
+  for (const [name, l] of Object.entries(info)) { if (performance.now() - t0 > most) { await new Promise(ok => setTimeout(ok, 0)); t0 = performance.now(); } out.set(name, l.map(([kind, n, m]) => {
     const g = new THREE.BufferGeometry(), nor = new Float32Array(n * 3), col = new Float32Array(n * 3), idx = new Uint16Array(m); let hi = 0;
     for (let c = 0; c < 3; c++) { let v = 0; for (let i = 0, o = at[1] + c * n; i < n; i++) { v = (v + N[o + i]) << 24 >> 24; nor[i * 3 + c] = v / 127; } }
     for (let i = 0, o = at[3]; i < n * 3; i++) col[i] = hue[C[o + i]];
     for (let i = 0, o = at[4]; i < m; i++) { const q = I[o + i] | I[o + m + i] << 8; idx[i] = hi - q; if (!q) hi++; }
     g.setAttribute('position', new THREE.BufferAttribute(twos(P, at[0], n, 3, [1024, 1024, 1024]), 3)); g.setAttribute('normal', new THREE.BufferAttribute(nor, 3)); g.setAttribute('uv', new THREE.BufferAttribute(twos(U, at[2], n, 2, [2048, 4096]), 2)); g.setAttribute('color', new THREE.BufferAttribute(col, 3)); g.setIndex(new THREE.BufferAttribute(idx, 1)); g.computeBoundingSphere(); g.name = name;
     at[0] += n * 6; at[1] += n * 3; at[2] += n * 4; at[3] += n * 3; at[4] += m * 2; return { kind, geometry: g };
-  }));
+  })); }
   return out;
 }
 
+// The models come in three packs, made by art/sky/split.mjs out of garden.pack and isles.pack: base (what every land needs), home (what stands on the isles)
+// and more (toys, and what only the older gardens use), which comes after the first picture. LISTS in base.pack says what is in the other two.
+export const stem = n => n.replace(/_\d+$/, '').replace(/_lo$/, ''); // a model, its light form and its loose bits belong together
+export function needs(C) { // which models this course cannot do without
+  const l = new Set([...C.solids.map(s => s.look), ...C.decor.map(d => d.name)].filter(Boolean)); const also = (on, ...n) => { if (on) for (const k of n) l.add(k); };
+  also(C.lanterns.length, 'lantern_post'); also(l.has('rail'), 'rail_post'); also(C.vines.length, 'rope'); also(C.coins.length, 'coin'); also(C.gems.length, 'dumpling'); also(C.hazards.some(h => h.kind === 'bar'), 'sweeper'); also(C.hazards.some(h => h.kind === 'swing'), 'ladle'); also(!C.open, 'checkpoint', 'gong', 'gong_disc');
+  for (const s of C.cracks) also(true, s.look + '_bits'); for (const k of [...l]) for (const m of PIECES[k]?.moves || []) l.add(m.name); return l;
+}
 export async function createPieces(look) {
-  const [g, map] = await Promise.all([import('./look.js').then(m => m.loadPack('garden')), picture('./assets/garden/garden.webp', look)]);
-  let root = null; g.scene.traverse(o => { if (o.userData?.pieces) root = o.userData; });
-  const open = async (r, q) => unpack(r.pieces, await Promise.all([0, 1, 2, 3, 4].map(async i => new Uint8Array(await q.parser.getDependency('bufferView', i)))));
+  const [g, map] = await Promise.all([import('./look.js').then(m => m.loadPack('base')), picture('./assets/garden/garden.webp', look)]);
+  let root = null; g.scene.traverse(o => { if (o.userData?.pieces) root = o.userData; }); const LISTS = Object.fromEntries(Object.entries(root.rest).map(([k, l]) => [k, new Set(l)]));
+  const open = async (r, q, most = 30) => unpack(r.pieces, await Promise.all([0, 1, 2, 3, 4].map(async i => new Uint8Array(await q.parser.getDependency('bufferView', i)))), most);
   const models = await open(root, g), mats = {}, sets = new Map(), from = new Map(), maps = { '': map }; // from: which sheet a piece is painted from
   const mat = (k, s = '') => { const { sheet, ...o } = PAINT[k] || PAINT.wood, q = sheet && maps[sheet] ? sheet : s; return mats[q + k] ||= (m => k === 'leaves' ? cards(m) : m)(look.toon({ map: maps[q], vertexColors: true, ...o })); };
   // the models of one place, next to those of the garden: assets/<pack>.pack and assets/<pack>.webp (sheeted false: it has no picture, all is painted from the garden's sheet)
-  const added = new Map();
+  const added = new Map(); let sheet_ = null; const isles = () => (sheet_ ||= picture('./assets/isles.webp', look).then(m => { maps.isles = m; }).catch(e => { sheet_ = null; console.warn('sky: isles', e.message); }));
+  const fetchOne = (k, most) => { if (!added.has(k)) added.set(k, (async () => { const [q] = await Promise.all([import('./look.js').then(l => l.loadPack(k)), root.sheet[k] && isles()]); let r = null; q.scene.traverse(o => { if (o.userData?.pieces) r = o.userData; }); for (const [n, l] of await open(r, q, most)) models.set(n, l); Object.assign(root.at ||= {}, r.at); })().catch(e => { added.delete(k); throw e; })); return added.get(k); };
+  const need = async names => { const l = new Set(root.sheet.base ? [isles()] : []); for (const n of names) for (const k in LISTS) if (LISTS[k].has(stem(n))) l.add(fetchOne(k)); await Promise.all(l); }, rest = () => Promise.all(Object.keys(LISTS).map(k => fetchOne(k, 4).catch(e => console.warn('sky: ' + k, e.message))));
   const add = (pack, sizes = {}, sheeted = true) => { if (!added.has(pack)) added.set(pack, (async () => {
     const [q, m] = await Promise.all([import('./look.js').then(l => l.loadPack(pack)), sheeted ? picture(`./assets/${pack}.webp`, look).catch(() => null) : null]); let r = null; q.scene.traverse(o => { if (o.userData?.pieces) r = o.userData; });
     const own = !Object.values(PAINT).some(p => p.sheet === pack); if (m) maps[pack] = m; for (const [n, l] of await open(r, q)) { models.set(n, l); if (m && own) from.set(n, pack); } // own: nothing of it comes from the garden's sheet
@@ -194,7 +205,7 @@ export async function createPieces(look) {
     if (sets.has(name)) return sets.get(name);
     let l = models.get(name)?.map(p => ({ geometry: p.geometry, material: mat(p.kind, from.get(name)), name: p.kind }));
     if (!l) { l = []; for (let i = 0; models.has(`${name}_${i}`); i++) for (const p of models.get(`${name}_${i}`)) l.push({ geometry: p.geometry, material: mat(p.kind, from.get(`${name}_${i}`)), name: p.kind, at: root.at[`${name}_${i}`] || [0, 0, 0] }); }
-    sets.set(name, l); return l;
+    if (l.length) sets.set(name, l); else for (const k in LISTS) if (LISTS[k].has(stem(name))) console.warn(`sky: ${name} is still in ${k}.pack`); return l;
   }
   const has = name => models.has(name) || models.has(name + '_0');
   function make(name) {
@@ -208,6 +219,6 @@ export async function createPieces(look) {
     return { group: G, moves: l.length > 0, update(t) { for (const { o, m, y } of l) { o.rotation[m.axis || 'y'] = m.amp ? Math.sin(t * m.w) * m.amp : (t * (m.w || 0)) % (Math.PI * 2); if (m.bob) o.position.y = y + Math.sin(t * 1.4) * m.bob; } }, dispose() { G.removeFromParent(); } }; // shapes and materials are shared: they stay
   }
   try { const { gifts, SIZES } = await import('./echo/giant_gifts.js'); for (const [n, l] of gifts(look)) { models.set(n, l); sets.set(n, l); const [size, r, h] = SIZES[n]; PIECES[n] ||= none('from a giant', { size, solids: [post(0, 0, r, h)] }); } } catch (e) { console.warn('sky: gifts', e.message); }
-  await add('isles').catch(e => console.warn('sky: isles', e.message)); // the isles are the world now; without their pack the rest still stands
-  return { parts, make, thing, has, add, map, get names() { return [...models.keys()]; }, dispose() { for (const l of models.values()) for (const p of l) p.geometry.dispose(); for (const m of Object.values(maps)) m.dispose(); models.clear(); sets.clear(); } };
+  // need(names): the packs these models are in; rest(): all that is left
+  return { parts, make, thing, has, add, need, rest, map, get names() { return [...models.keys()]; }, dispose() { for (const l of models.values()) for (const p of l) p.geometry.dispose(); for (const m of Object.values(maps)) m.dispose(); models.clear(); sets.clear(); } };
 }

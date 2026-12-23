@@ -1,5 +1,6 @@
 // WOLKENTUIN: the list of what the game is made of, so a phone can ask for everything at once and keep what did not change.
 //   node art/sky/files.mjs            writes it again: after every change in web/sky/assets, and after a new import in the game
+//                                     (it also makes base.pack, home.pack and more.pack again: split.mjs)
 //   node art/sky/files.mjs --check    says whether it is still right (tests/sky/files.test.mjs does the same)
 // It writes web/sky/files.js (every file of web/sky/assets with the first ten signs of its sha256 and its size: the version in its address) and,
 // between the two marks in web/sky/early.js, which scripts are needed before the first picture, at home and for every land.
@@ -7,6 +8,8 @@ import { createHash } from 'node:crypto';
 import { readFileSync, readdirSync, writeFileSync, existsSync } from 'node:fs';
 import { dirname, join, relative, resolve } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
+import { gunzipSync } from 'node:zlib';
+import { packs } from './split.mjs';
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '../../web'), SKY = join(WEB, 'sky'), MARK = ['/* LIST */', '/* END */'];
 // what is loaded with import() before you see anything: the start of world.js and main.js. A new one there belongs here too (the test tells you)
@@ -36,5 +39,7 @@ export function files() {
   return [[join(SKY, 'files.js'), js], [e, early]];
 }
 if (import.meta.url === pathToFileURL(process.argv[1] || '').href) {
-  let wrong = 0; for (const [f, s] of files()) { if (existsSync(f) && text(f) === s) continue; wrong++; if (process.argv.includes('--check')) console.log('out of date:', relative(WEB, f), '- run: node art/sky/files.mjs'); else { writeFileSync(f, s); console.log('written:', relative(WEB, f)); } } if (!wrong) console.log('up to date'); else if (process.argv.includes('--check')) process.exitCode = 1;
+  let wrong = 0; const check = process.argv.includes('--check');
+  for (const [f, b] of await packs()) if (!existsSync(f) || !gunzipSync(readFileSync(f)).equals(gunzipSync(b))) { wrong++; if (check) console.log('out of date:', relative(WEB, f), '- run: node art/sky/files.mjs'); else { writeFileSync(f, b); console.log('written:', relative(WEB, f)); } }
+  for (const [f, s] of files()) { if (existsSync(f) && text(f) === s) continue; wrong++; if (check) console.log('out of date:', relative(WEB, f), '- run: node art/sky/files.mjs'); else { writeFileSync(f, s); console.log('written:', relative(WEB, f)); } } if (!wrong) console.log('up to date'); else if (check) process.exitCode = 1;
 }

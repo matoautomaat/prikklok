@@ -4,6 +4,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, existsSync } from 'node:fs';
 import { createHash } from 'node:crypto';
+import { gunzipSync } from 'node:zlib';
+import { packs } from '../../art/sky/split.mjs';
 import { files, scripts, HOME, FIRST, LATER } from '../../art/sky/files.mjs';
 import { FILES } from '../../web/sky/files.js';
 import { first } from '../../web/sky/early.js';
@@ -13,6 +15,13 @@ const SKY = new URL('../../web/sky/', import.meta.url), text = f => readFileSync
 
 test('the list is right: every file with what is in it, every script that is needed first', () => {
   for (const [f, s] of files()) assert.ok(readFileSync(f, 'utf8') === s, `${f} is out of date. Run: node art/sky/files.mjs`);
+});
+test('base, home and more hold every model of garden.pack and isles.pack once, and no land has to wait for the last', async () => {
+  const P = {}, info = b => { b = gunzipSync(b); return JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12))).nodes.find(n => n.extras?.pieces).extras; };
+  for (const [f, b] of await packs()) { assert.ok(existsSync(f) && gunzipSync(readFileSync(f)).equals(gunzipSync(b)), `${f} is out of date. Run: node art/sky/files.mjs`); P[f.split('/').pop()] = info(b); }
+  const all = Object.values(P).flatMap(p => Object.keys(p.pieces)), want = ['garden', 'isles'].flatMap(n => Object.keys(info(readFileSync(new URL(`assets/${n}.pack`, SKY))).pieces)); assert.deepEqual([...new Set(want)].sort(), [...all].sort());
+  const { needs, stem } = await import('../../web/sky/pieces.js'), { PLACES } = await import('../../web/sky/courses.js'), R = P['base.pack'].rest, has = (l, n) => l.includes(n) || l.includes(stem(n));
+  for (const n of needs((await import('../../web/sky/places/isles.js')).makeCourse({ level: 2 }))) assert.ok(!has(R.more, n), 'home needs ' + n); for (const p of PLACES.filter(q => q.land)) for (const n of needs((await p.load()).makeCourse({ level: 2 }))) assert.ok(!has(R.more, n) && !has(R.home, n), p.key + ' needs ' + n);
 });
 test('what is loaded with import() before the first picture is on the list too', () => {
   const have = new Set(HOME.map(f => new URL(f, SKY).href)); // what comes when you need it (echo/, places/) is not looked at: it may come later
