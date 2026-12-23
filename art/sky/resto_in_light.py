@@ -41,7 +41,7 @@ def write(seats, LAMPS, FADE, BIG):
     if REDO:                                                     # points that are new (or moved a little) take the light of the nearest old point that looks the same way
         from scipy.spatial import cKDTree; out = dict(np.load(os.environ.get('ROOMS_RAW', '/tmp/rooms_raw.npz'))); keys = [k for k in parts if k.startswith('room_')]; NV = np.concatenate([parts[k]['B'] for k in keys]); NN = np.concatenate([parts[k]['N'] for k in keys]); NN[np.linalg.norm(NN, axis=1) < .5] = (0, 1, 0); np_ = len(NV); oV, oN = out['PV'], out['PN']; nc = 6*(len(seats)+len(COPY)); no = len(oV)-nc
         ix = np.r_[cKDTree(np.c_[oV[:no], oN[:no]*.25]).query(np.c_[NV, NN*.25])[1], np.arange(no, len(oV))]; m = len(ix); side = int(np.ceil(np.sqrt(m))); say('old light for', m, 'points')
-        for k in ('pbounce', 'psky', 'psun', 'plamp', 'pglow'): v = out[k].reshape(-1, 3)[ix]; out[k] = np.r_[v, np.zeros((side*side-m, 3), v.dtype)].reshape(side, side, 3)
+        for k in ('pbounce', 'psky', 'psun', 'plamp', 'pglow'): v = out[k][::-1].reshape(-1, 3)[ix]; out[k] = np.r_[v, np.zeros((side*side-m, 3), v.dtype)].reshape(side, side, 3)[::-1]
         out['PV'], out['PN'] = np.r_[NV, oV[no:]], np.r_[NN, oN[no:]]; return finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG)
     # the light sheet
     img = bpy.data.images.new('l', int(LM[0]), int(LM[1]), float_buffer=True, alpha=False); Vq, Fq, Uq, k0 = [], [], [], 0
