@@ -134,7 +134,7 @@ def grown(b):
             b.sheet('fern', lambda u, v, o=o, t=t, c=c, k=k: c+o*k*v*.95+np.array([0, 1, 0])*k*(1.05*v-1.05*v*v)+t*(u-.5)*2*k*.23*np.sin(np.pi*min(1, .10+.9*v)**.7)*(1-.28*(np.sin(v*22) > 0)), 2, 9, .006, 'fern', fine=d != 6)
 if __name__ == '__main__':
     raw('capibak_a', young); raw('capibak_b', grown, flesh=12500); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); S = lambda f, *w: part('capibak_'+f, *w)
-    make('capibak', a=dict(tall=.42, mid=-.13, near=4600, stiff={**{f'x_t{i}': S('a', f'bed{i}', f'brick{i}', *(['pebble'] if i == 1 else [])) for i in range(3)}, 'x_leaf': S('a', 'sprout')}, **K, bones="""
+    make('capibak', a=dict(tall=.42, mid=-.13, near=4600, lid='#A9764B', stiff={**{f'x_t{i}': S('a', f'bed{i}', f'brick{i}', *(['pebble'] if i == 1 else [])) for i in range(3)}, 'x_leaf': S('a', 'sprout')}, **K, bones="""
         hips  -      0 .33 -.32
         spine hips   0 .34 -.14
         chest spine  0 .35 .03
@@ -151,7 +151,7 @@ if __name__ == '__main__':
         hl1 hips  .140 .28 -.365
         hl2 hl1   .148 .16 -.365
         hl3 hl2   .148 .06 -.355   > .152 .025 -.23"""),
-      b=dict(tall=.95, mid=-.18, near=6900, far=1150, shine=lambda p, c: .7*S('b', 'pot')(p, c), stiff={'hips': S('b', 'wall0', 'tooth0', 'moss'), 'spine': S('b', 'wall1', 'tooth1'), 'chest': S('b', 'wall2', 'tooth2', 'stair'), 'x_pot': S('b', 'pot', 'earth', 'plant')}, **K, bones="""
+      b=dict(lid='#8A5E43', tall=.95, mid=-.18, near=6900, far=1150, shine=lambda p, c: .7*S('b', 'pot')(p, c), stiff={'hips': S('b', 'wall0', 'tooth0', 'moss'), 'spine': S('b', 'wall1', 'tooth1'), 'chest': S('b', 'wall2', 'tooth2', 'stair'), 'x_pot': S('b', 'pot', 'earth', 'plant')}, **K, bones="""
         hips  -      0 .29 -.46
         spine hips   0 .30 -.22
         chest spine  0 .30 .03

@@ -12,9 +12,9 @@ def wheel(b, name, at, R, cols, n=4, deep=.21, back=-1, turn=20, fine=False, hub
         a1 = np.radians(turn+i*360/n); a0 = a1+2*np.pi/n
         def f(u, v, a1=a1, a0=a0):
             C, B, T = pol(R, a1, 0), pol(R*1.02, a1+(a0-a1)*.60, h*.95), pol(R*.10, a0, h); E = (1-u)**2*C+2*u*(1-u)*B+u*u*T; K = pol(R*.5, a1, 0)*(1-u)+pol(R*.80, a0-.12, h*.42)*u; O = pol(R*.05, a1, 0); return at+(1-v)**2*O+2*v*(1-v)*K+v*v*E
-        G = np.array([[f(u, v) for v in np.linspace(0, 1, 7)] for u in np.linspace(0, 1, 7)]); ny = unit(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)))[..., 1].mean(); c = cols[i % len(cols)]; two = (c, c+'2') if ny < -.1 else (c+'2', c)     # sheet() turns a thing that hangs upside down: then the colours change places
-        b.sheet(name, f, 4, 5, R*.05, two[0], uv=1.3, under=two[1])
-        V = b.parts[-1]['V']; m = len(V)//2; M, d = (V[:m]+V[m:])/2, unit(V[:m]-V[m:])*R*.024; b.parts[-1]['V'] = np.r_[M+d, M-d]     # paper as thick at the edge as in the middle: a clean edge and a clean ink line
+        for ua, ub in ((.004, .50), (.506, 1)):                                    # folded paper: two calm faces with a crease between them, so light never crumbles over it
+            g = lambda u, v, ua=ua, ub=ub: f(ua+(ub-ua)*u, v); G = np.array([[g(u, v) for v in np.linspace(0, 1, 6)] for u in (0, 1)]); ny = unit(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)))[..., 1].mean(); c = cols[i % len(cols)]; two = (c, c+'2') if ny < -.1 else (c+'2', c)     # sheet() turns a thing that hangs upside down: then the colours change places
+            b.sheet(name, g, 1, 5, R*.05, two[0], uv=1.3, under=two[1]); V = b.parts[-1]['V']; m = len(V)//2; M, d = (V[:m]+V[m:])/2, unit(V[:m]-V[m:])*R*.022; b.parts[-1]['V'] = np.r_[M+d, M-d]     # as thick at the edge as in the middle: a clean ink line
     r = R*hub; b.lathe(name, [(0, h+R*.10), (r*.6, h+R*.09), (r, h+R*.04), (r, h-R*.01), (r*.8, h-R*.04), (0, h-R*.04)], 'wood', at, (0, 0, back), n=14, more=1); b.lathe(name, [(0, h+R*.17), (r*.40, h+R*.145), (r*.42, h+R*.08), (0, h+R*.08)], 'yellow', at, (0, 0, back), n=10, more=1, fine=True)
 def ear(b, s, root0, root1, crest, tip, wide, name):
     """A small folded ear: up from the head, over and down to its tip."""
