@@ -1,8 +1,6 @@
 // CLOUD GARDEN: what stays on this phone. Your clothes, your settings, which moves
 // you already know, which places you have seen and where you stood last. Your
 // creatures are not here: those are kept by the server (echo/store.js).
-import { WEAR_ID, SLOTS } from './echo/rules/wear.js';
-
 const num = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 const bool = (v, d) => (typeof v === 'boolean' ? v : d);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
@@ -15,7 +13,7 @@ function clean(raw) {
   const r = obj(raw), s = obj(r.settings), l = obj(r.look), k = obj(r.known), a = obj(r.at);
   return {
     v: 2,
-    look: { who: one(l.who, ['lan', 'bo', 'xin', 'asami']), palette: Math.round(num(l.palette, 0, 7, 0)), umbrella: Math.round(num(l.umbrella, 0, 11, 0)), ...Object.fromEntries(SLOTS.map(k => [k, WEAR_ID[l[k]]?.slot === k ? l[k] : ''])) },
+    look: { who: one(l.who, ['lan', 'bo', 'xin']), palette: Math.round(num(l.palette, 0, 5, 0)), umbrella: Math.round(num(l.umbrella, 0, 5, 0)) },
     settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), sens: num(s.sens, 0.4, 2, 1) },
     known: Object.fromEntries(MOVES.map(m => [m, Math.round(num(k[m], 0, 9, 0))])),
     areas: names(r.areas), told: names(r.told), // places you have been, things the guide already said

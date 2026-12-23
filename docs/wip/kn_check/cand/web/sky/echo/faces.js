@@ -50,15 +50,9 @@ export function createFaces({ w, C, crowd, sky }) { // crowd(): the creatures, a
     return held.root.visible = !w.look.isWaiting?.(held.root);
   }
   function paint(k) {
-<<<<<<< feature/kin
     if (!sit(k)) return null; const sq = Math.min(1, gl.width / gl.height); /* only the square in the middle is kept: on an upright phone that is less than half of the height */ const x = at.x, y = at.y + 30, z = at.z, { root, B } = held;
     if (!B) { root.position.set(x, y, z); root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(root), o = b.getSize(new THREE.Vector3()); look(x, y, z, o.y, Math.max(o.x, o.z) / 2, 0.84 * sq, 0.5); }
     else { const ghost = k.split('.')[3]; B.place(x, y, z, 0); B.shade(ghost === '?' ? 1 : 0); look(x, y, z, B.h * 1.12, B.r, 0.86 * sq, 0.42); beasts.update(0.02, t += 0.02, cam); const b = sizeOf(root, x, y, z); if (b) look(x, y + b.lo, z, b.hi - b.lo, b.r * 0.8, 0.88 * sq, 0.42); }
-=======
-    if (!sit(k)) return null; const up = Math.min(1, gl.width / gl.height); /* upright only the middle square of the picture is kept: without this every head and foot fell off */ const x = at.x, y = at.y + 30, z = at.z, { root, B } = held;
-    if (!B) { root.position.set(x, y, z); root.updateMatrixWorld(true); const b = new THREE.Box3().setFromObject(root), o = b.getSize(new THREE.Vector3()); look(x, y, z, o.y, Math.max(o.x, o.z) / 2, 0.84 * up, 0.5); }
-    else { const ghost = k.split('.')[3]; B.place(x, y, z, 0); B.fade(ghost ? 0.3 : 1); look(x, y, z, B.h * 1.12, B.r, 0.86 * up, 0.42); beasts.update(0.02, t += 0.02, cam); const b = sizeOf(root, x, y, z); if (b) look(x, y + b.lo, z, b.hi - b.lo, b.r * 0.8, 0.84 * up, 0.42); }
->>>>>>> release/joined
     w.look.follow(x, y, z); w.look.time?.(DAY, true); w.look.render(0); if (w.look.isWaiting?.(root)) { root.visible = false; return null; } // the look saw it for the first time just now
     const e = document.createElement('canvas'), n = Math.min(gl.width, gl.height); e.width = e.height = PX; const g = e.getContext('2d'); g.imageSmoothingQuality = 'high'; g.drawImage(gl, (gl.width - n) / 2, (gl.height - n) / 2, n, n, 0, 0, PX, PX); drop(); return e;
   }

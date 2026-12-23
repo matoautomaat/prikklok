@@ -4,3 +4,4 @@
 - Look without the browser queue: posed.sh out.jpg "[figures]" yaws size midy cols W H palette (real bones and swing from people.js, own light).
 - people.js: PEOPLE.asami, TWINS, LIKE, SWING/BODY/BACK/STICKS/EYE/KINDS.asami, SLIM, `down` in swing(). profile.js, texts.js who.asami. book.js: not found yet = dark shape, tap = where to look (.sky-hid).
 - FINDS does the meeting (finds.js, treasures.js). Still mine: joining film, TWINS used in resto + village, wear fits for her, bone x_two (two fingers), tests, browser pictures.
+- 09:12 second HEROES run started (going on from here): face first.

@@ -11,7 +11,6 @@
 import { applyAnswer, emptyState } from './rules/core.js';
 import { addXp, canGrow, grown } from './rules/grow.js';
 import { BY_ID } from './rules/species.js';
-import { takeCat, openChest, meetSomebody, strongest } from './rules/treasures.js';
 import { LANTERNS, LODES, MATERIALS, canMake, make, meetingStars, withStars } from './rules/catch.js';
 
 // what can wait for a connection, and what it will look like when it is done
@@ -20,17 +19,15 @@ const LATER = {
   team: (s, a) => ({ ...s, party: a.party || s.party, team: { fight: a.fight || (a.party?.length >= 3 ? a.party.slice(0, 3) : s.team.fight), walk: a.walk || a.party?.slice(0, 3) || s.team.walk }, creatures: a.moves ? s.creatures.map(c => (a.moves[c.id] ? { ...c, moves: a.moves[c.id] } : c)) : s.creatures }),
   rest: s => ({ ...s, creatures: s.creatures.map(({ left, used, ...c }) => c) }),
   craft: (s, a) => (LANTERNS[a.make] && canMake(a.make, s.bag) >= (a.n || 1) ? { ...s, bag: make(a.make, s.bag, a.n || 1) } : s),
-  scan: (s, a, now) => (BY_ID[a.species] ? { ...s, pages: { ...s.pages, [a.species]: withStars(s.pages?.[a.species], ['seen', ...meetingStars(now)]) } } : s), trial: s => s, // met: it stands in the book at once
+  scan: (s, a, now) => (BY_ID[a.species] ? { ...s, pages: { ...s.pages, [a.species]: withStars(s.pages?.[a.species], ['seen', ...meetingStars(now)]) } } : s), trial: s => s,
   feed(s, a) { const n = Math.min(a.n || 1, s.bag.dumplings); return { ...s, bag: { ...s.bag, dumplings: s.bag.dumplings - n }, creatures: s.creatures.map(c => (c.id === a.id ? addXp(c, n * 26).creature : c)) }; },
   grow(s, a) { const c = s.creatures.find(q => q.id === a.id); if (!c || !canGrow(c, s.bag.shards)) return s; const k = BY_ID[c.species]; return { ...s, bag: { ...s.bag, shards: { ...s.bag.shards, [k.family]: s.bag.shards[k.family] - k.grows.shards } }, creatures: s.creatures.map(q => (q === c ? grown(c) : q)) }; },
   pet: s => s,
   place(s, a) { const spots = { ...s.spots }; for (const k in spots) if (k === a.spot || spots[k] === a.item) delete spots[k]; if (a.item) spots[a.spot] = a.item; return { ...s, spots }; },
   share: (s, a) => ({ ...s, share: a.on }),
   release: (s, a) => ({ ...s, creatures: s.creatures.filter(c => c.id !== a.id), team: { fight: s.team.fight.filter(i => i !== a.id), walk: s.team.walk.filter(i => i !== a.id) }, party: s.party.filter(i => i !== a.id) }),
-  cat: (s, a) => keep(s, takeCat(s, a.id)), chest: (s, a) => keep(s, openChest(s, a.id)), meet: (s, a) => { const r = meetSomebody(s, a.id, strongest(s.creatures)); return r ? keep(s, r) : s; }, // found is found, also without a connection
   duelEnd: s => s, fightEnd: s => s,
 };
-function keep(s, { cats, treasures, owned }) { return { ...s, cats, treasures, owned }; }
 const WAIT = [1200, 2500, 5000, 10000, 20000, 30000], sleep = (ms, win) => new Promise(r => { const t = setTimeout(done, ms); function done() { clearTimeout(t); win?.removeEventListener?.('online', done); r(); } win?.addEventListener?.('online', done); });
 const lost = e => e?.code === 'network' || /\b5\d\d\b/.test(e?.message || '') || e?.name === 'TypeError' && /fetch/i.test(e.message || '');
 

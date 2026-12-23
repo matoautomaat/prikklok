@@ -5,10 +5,6 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { esc, ring, hearts } from '../ui.js';
 import { PEOPLE, UMBRELLA_COLOURS } from '../people.js';
-import { PERSON, found } from './rules/treasures.js';
-import { MEET, CHEST, bustOf, shapeOf } from './finds_hints.js';
-import { wearList } from './book_finds.js';
-import { WEAR, WEAR_ID, FREE } from './rules/wear.js';
 import { BY_ID, FAMILIES, ROLES, TEMPERS, ABILITIES, HUES, MAX_LEVEL } from './rules/species.js';
 import { nameOf, statsOf, xpFor, canGrow } from './rules/grow.js';
 import { DUMPLING_XP } from './rules/core.js';
@@ -26,23 +22,11 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     <div class="sky-sheet"><section class="sky-paper"></section></div><button type="button" class="sky-round is-plain sky-shut" data-do="close" aria-label="${esc(t('close'))}">${icon('close')}</button>`);
   const $ = q => el.querySelector(q), stage = $('.sky-stage'), strip = $('.sky-strip'), box = $('.sky-sheet'), sheet = box.firstChild; let tab = 'friends', on = false, pick = null, spot = null, item = null, sure = null, map = null, dirty = false;
   const mine = id => S().creatures.find(c => c.id === id), list = () => { const s = S(), k = c => (s.team.walk.includes(c.id) ? 200 : 0) + (s.team.fight.includes(c.id) ? 100 : 0) + c.level; return s.creatures.slice().sort((a, b) => k(b) - k(a)); };
-  const mayBe = k => !PERSON[k] || found(S()).owned.people.includes(k); let shut = ''; // somebody you have not found yet is a dark shape; tap it and it says where to look
   const act = (q, args) => store.do(q, args).catch(() => {}), dex = createDex({ store, save, t, icon, faces, hooks, audio, again() { if (on && tab === 'twelve') dirty = true; } });
 
   // ------------------------------------------------------------ the five sheets
   const slots = (key, ic) => { const s = S(); return `<div><h2>${icon(ic)}${esc(t(key === 'fight' ? 'team' : 'walk'))}</h2><div>${[0, 1, 2].map(i => { const c = mine(s.team[key][i]); return `<button type="button" data-slot="${key}" data-i="${i}" class="${c?.id === pick ? 'is-me' : ''}" aria-label="${esc(c ? nameOf(c, zh) : t(key === 'fight' ? 'team' : 'walk'))}">${c ? faceOf(c) : `<span class="sky-face">${icon('plus')}</span>`}</button>`; }).join('')}</div></div>`; };
   const meal = c => { const have = S().bag.dumplings; return c.level >= MAX_LEVEL ? 0 : Math.min(have, Math.max(1, Math.ceil((xpFor(c.level) - c.xp) / DUMPLING_XP))); }; // one tap: to the next level, or as far as they go
-  // your clothes: a row for the head, the face, the back, the umbrella and the colour. One tap and it is on, again and it is off. What you did not find yet is a dark shape; tap it and it says where to look
-  let ask = ''; const has = id => found(S()).owned.wear.includes(id), wearing = q => (q.slot === 'cloth' ? save.look.palette === q.n : q.slot === 'umbrella' ? save.look.umbrella === q.n : save.look[q.slot] === q.id);
-  const where = id => { const q = wearList(S()).find(o => o.id === id); return !q ? t('wear.later') : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: t.of(PERSON[q.who].name) }) : CHEST[q.chest] ? t.of(CHEST[q.chest]) : t('find.in', { area: t('area.' + q.area) }); };
-  function wardrobe() {
-    const l = save.look, dots = (L, k, cls) => L.slice(0, FREE).map(([a, b], i) => `<button type="button" role="radio" class="sky-dot ${cls}" data-look="${k}" data-v="${i}" aria-checked="${l[k] === i}" aria-label="${esc(t(k === 'palette' ? 'colour' : 'umbrella'))} ${i + 1}" style="--a:${a};--b:${b}"><i></i></button>`).join('');
-    return [['head', 'wear.head'], ['face', 'wear.face'], ['back', 'wear.back'], ['umbrella', 'umbrella', () => dots(UMBRELLA_COLOURS, 'umbrella', 'is-silk')], ['cloth', 'colour', () => dots(PEOPLE[l.who].colors, 'palette', '')]].map(([slot, name, free]) => {
-      const W = WEAR.filter(q => q.slot === slot), on = W.find(wearing), no = W.find(q => q.id === ask && !has(q.id));
-      return `<div class="sky-pick"><h2>${esc(t(name))}${on ? `<small>${esc(t.of(on.name))}</small>` : ''}</h2><div class="sky-dots">${free ? free() : ''}${W.map(q => { const i = WEAR.indexOf(q); return has(q.id) ? `<button type="button" class="sky-wear" data-wear="${q.id}" aria-pressed="${q === on}" aria-label="${esc(t.of(q.name))}"><i style="background-position:${i % 6 * 20}% ${(i / 6 | 0) / 3 * 100}%"></i></button>` : `<button type="button" class="sky-wear is-shut" data-wear="${q.id}" aria-expanded="${q === no}" aria-label="?">${shapeOf(q.id)}</button>`; }).join('')}</div>${no ? `<p class="sky-hid">${esc(where(no.id))}</p>` : ''}</div>`;
-    }).join('');
-  }
-  function putOn(id) { const q = WEAR_ID[id]; if (!has(id)) { ask = ask === id ? '' : id; return; } ask = ''; const on = wearing(q), k = q.slot === 'cloth' ? 'palette' : q.slot; hooks.look({ [k]: q.n ? (on ? 0 : q.n) : on ? '' : q.id }); if (!on && q.slot !== 'umbrella' && q.slot !== 'cloth') { const to = q.slot === 'back' ? Math.PI + 0.5 : 0.35, d = ((to - now.turn) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; if (Math.abs(d) > 0.9) now.spin = d * 4; } } // it turns so that you see what you put on
   const PAGE = {
     friends() {
       const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], n = statsOf(c), a = ABILITIES[k.ability], m = meal(c), ready = canGrow(c, s.bag.shards), miss = k.grows.shards - (s.bag.shards[k.family] | 0);
@@ -61,9 +45,9 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
         <div class="sky-things sky-roll">${s.things.map(k => `<button type="button" data-thing="${k}" aria-pressed="${s.spots[spot] === k}">${thingOf(k)}${esc(t('t_' + k))}</button>`).join('')}</div>`;
     },
     me() {
-      const l = save.look, s = save.settings;
+      const l = save.look, s = save.settings, dots = (L, k, cls) => L.slice(0, 6).map(([a, b], i) => `<button type="button" role="radio" class="sky-dot ${cls}" data-look="${k}" data-v="${i}" aria-checked="${l[k] === i}" aria-label="${esc(t(k === 'palette' ? 'colour' : 'umbrella'))} ${i + 1}" style="--a:${a};--b:${b}"><i></i></button>`).join('');
       const slide = (k, a, b, v) => `<label class="sky-line"><span>${esc(t(k === 'sfx' ? 'sound' : k))}</span><input type="range" data-set="${k}" min="${a}" max="${b}" step="0.05" value="${v}" style="--v:${(v - a) / (b - a) * 100}%"></label>`, flip = (k, v) => `<label class="sky-line"><span>${esc(t(k))}</span><input type="checkbox" role="switch" data-set="${k}" ${v ? 'checked' : ''}><i class="sky-switch"></i></label>`;
-      return `<div class="sky-roll"><div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).filter(k => !PERSON[k] || PERSON[k].live).map(k => mayBe(k) ? `<button type="button" role="radio" data-look="who" data-v="${k}" aria-checked="${l.who === k}">${esc(t('who.' + k))}</button>` : `<button type="button" class="is-shut" data-shut="${k}" aria-expanded="${shut === k}" aria-label="?">${bustOf(k)}</button>`).join('')}</div>${shut && !mayBe(shut) && MEET[shut] ? `<p class="sky-hid">${esc(t.of ? t.of(MEET[shut]) : MEET[shut][t.lang === 'zh' ? 1 : 0])}</p>` : ''}${wardrobe()}
+      return `<div class="sky-roll"><div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).map(k => `<button type="button" role="radio" data-look="who" data-v="${k}" aria-checked="${l.who === k}">${esc(t('who.' + k))}</button>`).join('')}</div><div class="sky-pick"><h2>${esc(t('clothes'))}</h2><div class="sky-dots">${dots(PEOPLE[l.who].colors, 'palette', '')}</div></div><div class="sky-pick"><h2>${esc(t('umbrella'))}</h2><div class="sky-dots">${dots(UMBRELLA_COLOURS, 'umbrella', 'is-silk')}</div></div>
         ${slide('sfx', 0, 1, s.sfx)}${slide('music', 0, 1, s.music)}<div class="sky-line"><span>${esc(t('picture'))}</span><div class="sky-two sky-seg" role="radiogroup" style="grid-template-columns:repeat(4,1fr)">${['auto', 'low', 'medium', 'high'].map(q => `<button type="button" role="radio" data-quality="${q}" aria-checked="${s.quality === q}">${esc(t('picture.' + q))}</button>`).join('')}</div></div>${slide('sens', 0.4, 2, s.sens)}${flip('saver', s.saver)}${flip('shake', s.shake)}${flip('haptics', s.haptics)}<p class="sky-line sky-runs"><span>${esc(t('runs'))}</span><b>${esc(hooks.runs?.() || '')}</b></p>
         <button type="button" class="sky-link sky-leave" data-leave>${esc(t('leave'))}</button></div>`;
     },
@@ -109,8 +93,6 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do || !on) return; if ('tab' in d) { tab = d.tab; dex.open(); audio.play?.('tap'); draw(); } else if ('photo' in d) hooks.photo(); else if ('leave' in d) hooks.leave(); else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
     else if (d.slot) { const c = mine(S().team[d.slot][+d.i]); if (c && c.id !== pick && S().creatures.length <= 3) { pick = c.id; draw(); } else put(d.slot, +d.i); } else if ('feed' in d) { const c = mine(pick), n = c && meal(c); if (n) { act('feed', { id: c.id, n }); now.B?.do('eat', { then: () => now.B?.do('happy') }); audio.play?.('gem'); } } else if ('grow' in d) hooks.grow(mine(pick));
     else if (d.area) { audio.play?.('check'); hooks.goto(d.area); } else if (d.spot) { spot = d.spot; item = S().spots[spot] || item; audio.play?.('tap'); draw(); } else if (d.thing) { const s = S().spots, fits = q => q && BIG[SIZE[d.thing]] <= BIG[q.size]; if (!fits(C.spots.find(q => q.id === spot))) spot = (C.spots.find(q => fits(q) && s[q.id] === d.thing) || C.spots.find(q => fits(q) && !s[q.id]) || C.spots.find(fits)).id; /* too big for here: it finds a place where it does fit */ const off = s[spot] === d.thing; item = d.thing; act('place', { spot, item: off ? null : item }); audio.play?.(off ? 'tap' : 'check'); draw(); }
-    else if (d.shut) { shut = shut === d.shut ? '' : d.shut; audio.play?.('tap'); draw(); }
-    else if (d.wear) { putOn(d.wear); audio.play?.('tap'); draw(); }
     else if (d.look) { hooks.look({ [d.look]: d.look === 'who' ? d.v : +d.v }); audio.play?.('tap'); draw(); } else if (d.quality) { hooks.set({ quality: d.quality }); draw(); }
   });
   listen(el, 'input', e => { const i = e.target; if (!i.dataset.set) return; if (i.type === 'range') { i.style.setProperty('--v', `${(i.value - i.min) / (i.max - i.min) * 100}%`); hooks.set({ [i.dataset.set]: +i.value }); } else hooks.set({ [i.dataset.set]: i.checked }); });
