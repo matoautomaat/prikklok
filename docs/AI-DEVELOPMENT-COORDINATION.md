@@ -24,6 +24,13 @@ One owner per part. Need a change in somebody else's part? A few lines are fine;
 | In progress at Claude | 54 new kinds (`feature/beasts`); faster loading, fewer stones, small map, better background people, bigger ship with captain, chat with colleagues (`feature/polish`); 15 mini-games at the fair (`feature/games`) |
 | Three-player co-op, rankings, daily challenges, endless mode | **do not exist**, on no branch |
 
+### Being changed right now (write your line before you start, take it away when it is on `main`)
+| who | files | branch |
+|---|---|---|
+| Claude | loading: `nature.js world.js pieces.js assets.js fetch.js main.js play.html kit.js`; ferry: `echo/travel.js`, `echo/turtles.js`; fewer stones: `places/*.js`; people: `crowd`, `village` | `feature/polish` (joined next; please no new changes to loading or the ferry until then) |
+| Claude | faster run, hills, soft stop: `sim.js camera.js moves.js input.js`; sky and light: `look.js audio.js echo/homeshell.js echo/music.js`; new land: `kit.js places/isles.js places/turtle.js echo/rules/wilds.js echo/rules/homes.js` | `claude/great-world` |
+| Astra | `web/sky/combat/`, `echo/rules/hero.js`, `echo/rules/hunt.js`, lines in `core.js main.js input.js` | `astra/realtime-combat` |
+
 ## 3. How the game is built
 Plain JavaScript modules, no framework, no build step, three.js 0.188 from `web/vendor/`. Strict content rules (`web/_headers`): no scripts, fonts or data from outside.
 
