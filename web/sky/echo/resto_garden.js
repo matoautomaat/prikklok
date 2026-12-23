@@ -115,7 +115,8 @@ export function createRestoGarden({ w, look, at }) {
     const main = patch(soft, 'main', U), leaves = patch(leaf, 'leaves', U), swim = patch(soft, 'koi', U, { head: 'attribute vec3 aK;', vert: `${WAG} vMapUv.y += aK.y * ${(96 / 1536).toFixed(5)};` }); own.push(main, leaves, swim); swim.userData.whole = true;
     leaves.onBeforeCompile = (f => function (s, r) { f.call(this, s, r); s.fragmentShader = s.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\nnormal = normalize(vNormal); // a card has the light of the bush it belongs to, on both sides'); })(leaves.onBeforeCompile);
     for (const n of ['east', 'west', 'far']) add(n, new THREE.Mesh(g[n], main), n === 'east' ? 1 : 0);
-    { const e = g.east, { solid, all } = e.userData; O.east.onBeforeShadow = () => e.setDrawRange(solid, all - solid); O.east.onAfterShadow = () => e.setDrawRange(0, solid); } // the boxes throw the shadow of everything here add('leaves', new THREE.Mesh(g.leaves, leaves), 0);
+    { const e = g.east, { solid, all } = e.userData; O.east.onBeforeShadow = () => e.setDrawRange(solid, all - solid); O.east.onAfterShadow = () => e.setDrawRange(0, solid); } // the boxes throw the shadow of everything here
+    add('leaves', new THREE.Mesh(g.leaves, leaves), 0);
     const mat = add('mat', new THREE.Mesh(g.mat, main), 0); mat.position.set(T.at[0], T.y, T.at[1]); mat.updateMatrix(); rest = Float32Array.from(g.mat.attributes.position.array);
     const seat = add('seat', new THREE.InstancedMesh(g.seat, main, 2), 1); seat.frustumCulled = false; koi = school(swim, g.koi); add('koi', koi.mesh, 0); const pool = add('water', water(look, U), -1); own.push(pool.material); own.push(...Object.values(g), pool.geometry, koi.mesh.geometry); for (const n in O) O[n].name = 'garden:' + n; api.koi.fish = koi.fish; swung = true; see();
   });

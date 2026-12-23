@@ -503,13 +503,13 @@ for g in ('day', 'night', 'fire'):
 root = lambda x, top=2.: np.sqrt(np.clip(x/top, 0, 1)); lights = {}; nf = n-len(FL)
 for g in light: a = light[g][nf:].reshape(GH, GW, 3); a = np.stack([gaussian_filter(a[..., i], .8 if QUICK else .7) for i in range(3)], -1); x0, y0, x1, y1 = R[g]; lights[g] = root(np.clip(np.stack([zoom(a[..., i], ((y1-y0)/GH, (x1-x0)/GW), order=1) for i in range(3)], -1), 0, None))
 A = T.paint(lights); im = Image.fromarray((A*255+.5).astype('u1'), 'RGBA'); OUT = f'{WEB}/assets/resto_kitchen'; im.save(OUT+'.webp', quality=80, alpha_quality=70, method=6); im.resize((T.W//2, T.H//2), Image.LANCZOS).save(OUT+'_s.webp', quality=84, alpha_quality=70, method=6)
-parts, i = [], 0; BIG = 4.
+parts, i = [], 0; BIG, OFF = 4., A3(-20, 0, 0)       # places are kept as small numbers round OFF (pack3d: at most 4)
 for k in SHAPES:
     d = D[k]; m = len(d['V']); l = {g: light[g][i:i+m].copy() for g in light}; i += m; t = d['T']
     for g in ('day', 'night'): l[g] = l[g]*t
-    fire = l['fire'].mean(1)*t.mean(1); G = d['G']/255; parts.append(dict(name=k, V=d['V']/BIG, N=d['N'], U=d['U'], F=d['F'], C=np.c_[root(l['day']), root(fire)], J=np.c_[np.round(root(l['night'])*255), d['K']].astype('u1'), W=np.c_[G, 1-G, 0*G, 0*G]))
+    fire = l['fire'].mean(1)*t.mean(1); G = d['G']/255; parts.append(dict(name=k, V=(d['V']-OFF)/BIG, N=d['N'], U=d['U'], F=d['F'], C=np.c_[root(l['day']), root(fire)], J=np.c_[np.round(root(l['night'])*255), d['K']].astype('u1'), W=np.c_[G, 1-G, 0*G, 0*G]))
 for k in sorted(D):
     if k[:2] != 'p_': continue
     d = D[k]; m = len(d['V']); s = .75+.25*d['N'][:, 1:2]/np.maximum(np.linalg.norm(d['N'], axis=1, keepdims=True), 1e-9); parts.append(dict(name=k, V=d['V']*4, N=d['N'], U=d['U'], F=d['F'], C=np.c_[root(s*d['T']), root(s[:, 0]*.5)], J=np.c_[np.round(root(s*d['T'])*255), d['K']].astype('u1'), W=np.c_[np.zeros(m), np.ones(m), np.zeros((m, 2))]))
-pack(parts, dict(size=[T.W, T.H], regions={k: list(R[k]) for k in ('floor', 'day', 'night', 'fire')}, box=[X0, Z0, X1, Z1], pivots=PIV, woks=[[round(x, 3), round(HT, 3), round(z, 3)] for x, z in WOKS], mouths=[[SX, F+.12, round(z, 3)] for _, z in WOKS], steam=STEAM, lamps=[list(q) for q in LAMPS], rack=list(RK), way=way.tolist()), OUT+'.pack')
+pack(parts, dict(size=[T.W, T.H], regions={k: list(R[k]) for k in ('floor', 'day', 'night', 'fire')}, box=[X0, Z0, X1, Z1], off=OFF.tolist(), pivots=[[round(q[0]-OFF[0], 3), *q[1:]] for q in PIV], woks=[[round(x, 3), round(HT, 3), round(z, 3)] for x, z in WOKS], mouths=[[SX, F+.12, round(z, 3)] for _, z in WOKS], steam=STEAM, lamps=[list(q) for q in LAMPS], rack=list(RK), way=way.tolist()), OUT+'.pack')
 print({k: len(D[k]['F']) for k in D}, 'together', sum(len(D[k]['F']) for k in SHAPES), 'points', {k: len(D[k]['V']) for k in SHAPES}); print({e: os.path.getsize(OUT+e)//1024 for e in ('.pack', '.webp', '_s.webp')}, 'kB')

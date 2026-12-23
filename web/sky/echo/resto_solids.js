@@ -54,6 +54,6 @@ export function tablesOf({ TABLES, KINDS, BAR, TABLE_H, FLOOR }) {
 // Does the lens stop for this solid (lens.js)? Walls, ceilings, and indoors what is higher than you and broader than a post; from the street the whole house. n: which part it is of
 export const isWall = (n, s) => s.kind !== 'ramp' && (s.name === 'wall' || s.name === 'lid' || (n === 'inn' || n === 'kitchen') && s.h > 1.5 && s.surf !== 'soft' && (s.r ?? Math.max(s.hx, s.hz)) > 0.3 || n === 'house' && s.h > 3.2);
 // 0..1: how near you are to a door to the outside
-export function nearDoor({ DOORS }, x, z) { let k = 0; for (const n of ['street', 'garden', 'back']) { const [x0, z0, x1, z1] = DOORS[n]; k = Math.max(k, Math.min(1, (3.6 - Math.hypot(x - (x0 + x1) / 2, z - (z0 + z1) / 2)) / 2.6)); } return k * k * (3 - 2 * k); }
+export function nearDoor({ DOORS }, x, z) { let k = 0; for (const n of ['street', 'garden', 'back']) { const [x0, z0, x1, z1] = DOORS[n]; k = Math.max(k, Math.min(1, (6 - Math.hypot(x - (x0 + x1) / 2, z - (z0 + z1) / 2)) / 4.2)); } return k * k * (3 - 2 * k); }
 // how far the lens is indoors (cam.indoors), one step on: softly from what it was, never back to the start in a doorway
 export const inwards = (was, room, door, dt) => was + Math.max(-dt / 0.6, Math.min(dt / 0.4, (room ? 1 : door * 0.96) - was));

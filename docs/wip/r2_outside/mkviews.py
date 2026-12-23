@@ -6,7 +6,7 @@ V=dict()
 for n,(y,p,f) in B.items():
     r=f'{D}/ref/{n}.jpg'
     if not os.path.exists(r): subprocess.run(['python3','-I',f'{S}/resto/crop.py',f'{S}/resto/panoB.jpg',str(y),str(p),str(f),r])
-    a=math.radians(y)+.6894; q=math.radians(p); c=(9.909,1.7,-.579); d=(-math.cos(a)*math.cos(q),math.sin(q),-math.sin(a)*math.cos(q)); vf=2*math.degrees(math.atan(math.tan(math.radians(f/2))*900/1400))
+    a=math.radians(y)+.6894; q=math.radians(p); c=(12.4,2.05,-.72); d=(-math.cos(a)*math.cos(q),math.sin(q),-math.sin(a)*math.cos(q)); vf=2*math.degrees(math.atan(math.tan(math.radians(f/2))*900/1400))
     V[n]=[c,[c[i]+d[i]*10 for i in range(3)],vf]
 exec(open(D+'/more.py').read())
 json.dump(V,open(D+'/views.json','w'))

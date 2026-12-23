@@ -43,7 +43,7 @@ if __name__=='__main__':
     for v,f,t,k,n in L:
         if not len(f): continue
         if k in ('neck','loft'):                                                                       # below the edge of his open collar there is shirt, not skin
-            c=v[f].mean(1); low=(c[:,1]<1.163+np.abs(c[:,0])*1.0)&(c[:,2]>0); i0=np.unique(f[~low]); i1=np.unique(f[low]); r0=np.full(len(v),-1); r1=r0.copy(); r0[i0]=np.arange(len(i0)); r1[i1]=np.arange(len(i1))+len(i0); f=np.r_[r0[f[~low]],r1[f[low]]]; n=n if n is not None else (smooth('neck',v,L_F[k],P) if k=='neck' else soft(v,L_F[k])); t=np.r_[t[i0],np.full((len(i1),2),.018)]; n=n[np.r_[i0,i1]]; v=v[np.r_[i0,i1]]
+            c=v[f].mean(1); low=(c[:,1]<1.180+np.abs(c[:,0])*.95)&(c[:,2]>0); i0=np.unique(f[~low]); i1=np.unique(f[low]); r0=np.full(len(v),-1); r1=r0.copy(); r0[i0]=np.arange(len(i0)); r1[i1]=np.arange(len(i1))+len(i0); f=np.r_[r0[f[~low]],r1[f[low]]]; n=n if n is not None else (smooth('neck',v,L_F[k],P) if k=='neck' else soft(v,L_F[k])); t=np.r_[t[i0],np.full((len(i1),2),.018)]; n=n[np.r_[i0,i1]]; v=v[np.r_[i0,i1]]
         w=np.zeros((len(v),len(BX)))
         if k in ('head','ear'): w[:,ix['head']]=1
         elif k=='loft': g=sm(1.215,1.285,v[:,1]); w[:,ix['head']]=g; w[:,ix['neck']]=(1-g)*sm(1.165,1.21,v[:,1]); w[:,ix['chest']]=(1-g)*(1-sm(1.165,1.21,v[:,1]))

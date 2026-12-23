@@ -71,7 +71,7 @@ export const SHAPE = { // for a screen that lies down, and for one that stands u
   tall: { dist: 8.4, pitch: 0.28, fov: 64, up: 1.3, look: 0.75, room: 2.0 },
 };
 export const ROOM = { wide: { dist: 3.0, pitch: 0.2, fov: 58, up: 1.3, look: 0.3, room: 1.5 }, tall: { dist: 2.95, pitch: 0.2, fov: 68, up: 1.3, look: 0.3, room: 1.5 } }; // between walls: right behind you at the height of your eyes and a bit, with a wide view
-const LOW = 0.34, HIGH = 1.5; // indoors: so much above your head at least and at most (over the tables, under the ceiling)
+const LOW = 0.34, HIGH = 1.15; // indoors: so much above your head at least and at most (over the tables, under the beam of a door)
 export function createCamera(camera) {
   const S = { x: spring(0), y: spring(0), z: spring(0), ax: spring(0), az: spring(0), yaw: spring(AHEAD), pitch: spring(0.25), dist: spring(7), fov: spring(50), tilt: spring(0), lift: spring(0), sink: spring(0), side: spring(0), free: spring(9), db: spring(0), dr: spring(0) };
   const O = { back: 0, hard: 0, rise: 0, cap: 0, lean: 0 }, now = { x: 0, y: 0, z: 0, yaw: AHEAD, pitch: 0.25, dist: 7, fov: 50, side: 0, up: 1.4, gaze: 0.2, room: 0 }, O2 = { ...O }, from = { ...now }; let part = 1, takes = 1; // gliding over from another view
@@ -108,7 +108,7 @@ export function createCamera(camera) {
     else if (open && !still && speed > 1.5) { // round behind you: a quarter turn takes about two seconds
       const d = turn(Math.atan2(p.vx, p.vz) - cam.yaw), on = Math.min(1, speed / 6), l = 7 / speed, g = air ? p.y : floorAt(C, p.x + p.vx * l, p.z + p.vz * l, p.y + 2.5), e = F.pitch - (g < p.y - 9 ? 0 : clamp((g - p.y) * 0.05, -0.12, 0.12)) - cam.pitch;
       const q = cam.round ? clamp((Math.abs(d) > 2.8 && cam.swing * d < 0 ? -d : d) * 1.9, -1.75, 1.75) : clamp(Math.sin(d) * (Math.abs(d) > 1.571 ? 0.75 : 1) * 1.1, -0.92, 0.92);
-      cam.swing += (q * on * (1 - 0.4 * cam.indoors) - cam.swing) * (1 - Math.exp(-3.5 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp(e * 1.2, -0.35, 0.35) * dt;
+      cam.swing += (q * on * (1 + 0.6 * cam.indoors) - cam.swing) * (1 - Math.exp(-3.5 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp(e * 1.2, -0.35, 0.35) * dt;
     } else if (friend && !still) { // not right behind you, where you would hide them, and never behind the lens
       const b = turn(Math.atan2(friend.x - p.x, friend.z - p.z) - cam.yaw), a = Math.abs(b), s = b < 0 ? -1 : 1, d = a < 0.75 ? (a - 0.75) * s : a > 1.5 ? (a - 1.5) * s : 0;
       cam.swing += (clamp(d * 1.9, -0.8, 0.8) - cam.swing) * (1 - Math.exp(-4 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp((F.pitch - 0.03 - cam.pitch) * 1.2, -0.35, 0.35) * dt;
@@ -153,11 +153,11 @@ export function createCamera(camera) {
     // ---- between the walls (lens.js): how far back, and how high
     if (walls) {
       const e = Math.max(0.03, pitch), hy = y + F.up, r0 = Math.sin(e) * want, rise = mix(r0, clamp(r0, LOW, HIGH), indoors), back = Math.cos(e) * want; lensAt(walls, X, hy, Z, yw, rise, back, O);
-      if (speed > 0.5 && !snap) { const t = Math.min(0.15, 0.7 / speed), dx = p.vx / speed, dz = p.vz / speed; let m = speed * t; for (const s of walls) if (s.cy > p.y + 0.8 && s.cy - s.h < p.y + 1) m = Math.min(m, hit(s, X, Z, dx, dz, m)); lensAt(walls, X + dx * m, hy, Z + dz * m, yw + turn(cam.yaw - S.yaw.x), rise, back, O2); O.back = Math.min(O.back, O2.back); O.rise = Math.min(O.cap, Math.max(O.rise, O2.rise)); } // where you will be in a moment: a spring comes late, and at a door there is no time for that
-      const db = back - O.back, dr = O.rise - rise; if (snap) { put(S.db, db); put(S.dr, dr); } else { follow1(S.db, db, db > S.db.x ? 13 : 2.8, dt); follow1(S.dr, dr, 7, dt); }
-      const b = Math.max(0.02, Math.min(back - S.db.x, O.hard)), up = Math.min(rise + S.dr.x, O.cap); want = Math.hypot(b, up); pitch = Math.atan2(up, b); gaze = Math.atan2(up + 0.16, b + 1) + clamp(pi - Math.asin(clamp(rise / Math.max(back, 0.1), -1, 1)), -0.55, 0.3) * indoors;
-      if (!still && speed > 1.2 && !(cam.hands > 0) && O.back < back * 0.85) cam.yaw = turn(cam.yaw + clamp(O.lean * 0.3, -0.5, 0.5) * dt * indoors); // on the side with more room you see more
-    } else { put(S.db, 0); put(S.dr, 0); }
+      if (speed > 0.5 && !snap) { const t = Math.min(0.22, 0.9 / speed), dx = p.vx / speed, dz = p.vz / speed; let m = speed * t; for (const s of walls) if (s.cy > p.y + 0.8 && s.cy - s.h < p.y + 1) m = Math.min(m, hit(s, X, Z, dx, dz, m)); lensAt(walls, X + dx * m, hy, Z + dz * m, yw + turn(cam.yaw - S.yaw.x), rise, back, O2); O.back = Math.min(O.back, O2.back); O.rise = Math.min(O.cap, Math.max(O.rise, O2.rise)); } // where you will be in a moment: a spring comes late, and at a door there is no time for that
+      const dr = O.rise - rise; if (snap || !S.on) { put(S.db, snap ? O.back : back); put(S.dr, snap ? dr : 0); S.on = true; } if (!snap) { follow1(S.db, O.back, O.back < S.db.x ? 14 : 4, dt); follow1(S.dr, dr, 9, dt); }
+      const b = Math.max(0.02, Math.min(S.db.x, O.hard)), up = Math.min(rise + S.dr.x, O.cap); want = Math.hypot(b, up); pitch = Math.atan2(up, b); gaze = Math.atan2(up + 0.16, b + 1) + clamp(pi - Math.asin(clamp(rise / Math.max(back, 0.1), -1, 1)), -0.55, 0.3) * indoors;
+      if (!still && speed > 1.2 && !(cam.hands > 0) && O.back < back * 0.85) cam.yaw = turn(cam.yaw + clamp(O.lean * 0.5, -0.9, 0.9) * dt * indoors); // on the side with more room you see more
+    } else S.on = false;
     const thin = walls ? 0.1 : 0.2; if (camera.near !== undefined && camera.near !== thin) { camera.near = thin; camera.updateProjectionMatrix?.(); } // so close to a wall nothing is cut open
     // ---- a hard landing: a small dip, once
     cam.dipV += (-cam.dip * 260 - cam.dipV * 26) * dt; cam.dip += cam.dipV * dt; if (!(Math.abs(cam.dip) < 1)) cam.dip = cam.dipV = 0;

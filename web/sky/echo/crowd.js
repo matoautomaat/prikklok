@@ -119,7 +119,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   const RESTS = [['table', 'table'], ['edge', 'table'], ['lap', 'table'], ['fold', 'fold'], ['table', 'edge'], ['lap', 'lap']];
   function gaze(P, dt) { // whom he looks at when he does nothing special with his eyes
     P.gz -= dt; const q = P.party, talks = q.talker; if (P.gz < 0) { P.gz = rnd(1.3, 3.8); const o = q.who.filter(O => O !== P && O.at), r = R(); P.eye = talks && talks !== P && r < 0.78 ? talks : o.length && r < 0.72 ? some(o) : r < 0.85 ? 'dish' : 'round'; if (P.eye === 'round') P.wander = [rnd(-1, 1), rnd(-0.12, 0.1)]; if (me.close(P) < 3.2 && R() < 0.3 && abs(me.y - P.y) < 1.5) P.eye = 'you'; }
-    const e = P.eye; if (e === 'you') eyesMe(P); else if (e && e.at) eyesOn(P, e); else if (e === 'dish') { P.g[G.yaw] = 0; P.g[G.down] = 0.5; } else { P.g[G.yaw] = P.wander?.[0] || 0; P.g[G.down] = P.wander?.[1] || 0; P.g[G.twist] += P.g[G.yaw] * 0.2; }
+    const e = P.eye; if (e === 'you') eyesMe(P); else if (e?.seat) eyesOn(P, e); else if (e === 'dish') { P.g[G.yaw] = 0; P.g[G.down] = 0.5; } else { P.g[G.yaw] = P.wander?.[0] || 0; P.g[G.down] = P.wander?.[1] || 0; P.g[G.twist] += P.g[G.yaw] * 0.2; }
   }
   const smile = (P, k = 1) => { P.g[G.sx] = 1 + 0.25 * k; P.g[G.sy] = 1 + 0.1 * k; };
   const nodding = (P, w = 5) => { P.g[G.down] += max(0, sin(P.age * w + P.i)) * 0.13 * (sin(P.age * 0.8 + P.i * 2) > 0.1 ? 1 : 0); };
@@ -167,7 +167,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
     l.push([0.4, () => { home(P, 'L'); home(P, 'R'); gaze(P, 0); smile(P); }]); return l;
   }
   function rest(P) { // listening, looking round, chin in the hand, leaning back
-    const g = P.g, T = rnd(2.2, 4.8), how = P.r.kid ? some(['look', 'sway']) : some(['look', 'lean', 'chin', 'listen', 'listen', 'back', 'wipe']), lh = P.eye?.at ? 1 : 0; if (R() < 0.6) P.rests = some(RESTS);
+    const g = P.g, T = rnd(2.2, 4.8), how = P.r.kid ? some(['look', 'sway']) : some(['look', 'lean', 'chin', 'listen', 'listen', 'back', 'wipe']), if (R() < 0.6) P.rests = some(RESTS);
     if (how === 'chin' && !holds(P)) return [[T, () => { home(P, 'L'); const m = P.mouth; P.hand('R', 0.035, m[1] - 0.105, m[2] - 0.045, 'chin'); g[G.lean] = 0.19; g[G.side] = -0.05; gaze(P, 0.016); g[G.over] = -0.09; g[G.R + 12] = 0.8; nodding(P, 3.5); }]];
     if (how === 'wipe' && !holds(P)) return [[0.5, () => { home(P, 'L'); P.hand('R', -0.012, P.mouth[1] - 0.06, P.mouth[2] + 0.055, 'mouth'); g[G.down] = 0.25; }, 'R'], [0.6, q => { home(P, 'L'); P.hand('R', -0.012 + 0.02 * sin(q * 11), P.mouth[1] - 0.06, P.mouth[2] + 0.055, 'mouth'); g[G.down] = 0.25; P.quick = 1.4; }], [0.5, () => { home(P, 'L'); home(P, 'R'); gaze(P, 0.016); smile(P); }]];
     if (how === 'back') { P.rests = some([['lap', 'lap'], ['edge', 'edge'], ['lap', 'table']]); return [...downTool(P), [T, () => { home(P, 'L'); home(P, 'R'); g[G.lean] = -0.02; g[G.hf] = -0.09; gaze(P, 0.016); smile(P, 0.6); g[G.R + 12] = g[G.L + 12] = -0.4; }]]; }
