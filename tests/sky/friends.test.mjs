@@ -37,6 +37,12 @@ test('out of view is gone, in view is back; and nothing stays behind at the end'
   s.doc.hidden = false; s.fire('doc', 'visibilitychange'); await s.till(() => s.F.figs.size === 1, b); s.F.dispose(); b.T.close(); assert.equal(s.all.size, 0); assert.equal(s.w.scene.children.length, 0); assert.ok(Object.values(s.on).every(o => Object.values(o).every(q => q.size === 0)));
 });
 
+test('the page loaded again, or another land: you are the same made-up sign for the others, only in this tab and on this day', async t => {
+  const M = new Map(), box = { getItem: k => M.get(k) ?? null, setItem: (k, v) => M.set(k, v), removeItem: k => M.delete(k) }, s = setup(t); s.doc.defaultView.sessionStorage = box; s.F.set(true); await s.till(() => s.F.state === 'on'); const id = s.F.talk.id; assert.equal(M.size, 0, 'taken out while in use: a copy of the tab is somebody else');
+  s.doc.hidden = true; s.fire('doc', 'visibilitychange'); const o = JSON.parse(M.get('sky.mate')); assert.deepEqual([o.id, o.name], [id, 'An']); s.doc.hidden = false; s.fire('doc', 'visibilitychange'); await s.till(() => s.F.state === 'on'); assert.equal(s.F.talk.id, id); assert.equal(M.size, 0); s.F.dispose(); assert.equal(M.size, 1);
+  const n = setup(t); n.doc.defaultView.sessionStorage = box; n.F.set(true); await n.till(() => n.F.state === 'on'); assert.equal(n.F.talk.id, id, 'the page again'); n.F.dispose(); M.set('sky.mate', JSON.stringify({ ...o, d: 3 })); const z = setup(t); z.doc.defaultView.sessionStorage = box; z.F.set(true); await z.till(() => z.F.state === 'on'); assert.notEqual(z.F.talk.id, id, 'another day'); z.F.dispose();
+});
+
 test('you wave, and you can wave back', async t => {
   const s = setup(t); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.till(() => s.F.near && b.T.people.size, b); assert.match(s.F.near.id, /^wave\./); assert.equal(s.F.near.label, 'Zwaaien'); assert.equal(s.F.near.name, 'Bo'); s.F.near.use(); assert.equal(s.X.anim, 'wave'); await s.go(1, b); assert.equal(s.F.near, null, 'not twice at once'); for (let i = 0; i < 200 && !b.heard.length; i++) await nap(5); assert.deepEqual(b.heard, ['wave An']); await s.go(40, b); assert.equal(s.X.anim, null);
   b.T.wave(); await s.till(() => /^back\./.test(s.F.near?.id), b); assert.equal(s.F.near.label, 'Terugzwaaien'); assert.equal(s.people.posed.at(-1).anim, 'wave'); s.F.near.use(); s.me.vx = 5; await s.go(2, b); assert.equal(s.X.anim, null, 'walking on stops it'); s.F.dispose(); b.T.close();
