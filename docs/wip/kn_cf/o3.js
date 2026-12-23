@@ -1,0 +1,1 @@
+log(await run('return JSON.stringify([g.w.sky?.hour, g.sky?.hour, Object.keys(P.finds), g.store.now()/1440000%1, g.w.look.U.night.value, new URLSearchParams(location.search).get("hour")])'), await run('return [...g.w.people.list.values()].map(c => c.id + " " + c.look?.who + " " + c.root.position.toArray().map(v => v.toFixed(0)))')); await shot('s0');

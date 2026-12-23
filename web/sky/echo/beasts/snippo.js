@@ -16,7 +16,7 @@ export default {
       sit: { dur: 0.7, hold: true, blend: 0.2, keys: [[0.35, { y: -0.07, pitch: -14, np: 8, hp: 7, hz: 0.07 }, 'io'], [0.7, { y: -0.06, pitch: -16, np: 7, hp: 9, hz: 0.08, tail: 8 }, 'back']] },
       sleep: { dur: 1.7, hold: true, blend: 0.4, mood: 'closed', slow: 0.5, keys: [[0.6, { y: -0.09, np: 8, hp: 6, open: 0.5 }], [1.0, { open: 0 }], [1.7, { y: -0.17, bend: 5, np: 14, hp: 12, hy: 12, hr: 9, ear: -12, taily: 24, tail: -6, fz: 0.10, hz: 0.03, glow: -0.25, sq: -0.03 }]] } },
     idles: { dance, rustle, chase, shake: null } },
-  grown: { gait: { stride: 1.12, bob: 1.05, lift: 1.25 }, stance: { lid: 0.10 }, face: { gaze: 0.12, line: 0.09, mouth: { at: [0, 0.632, 0.475], w: 0.075, h: 0.055, deep: 0.1, up: 4, ...mouth } }, loose,
+  grown: { gait: { stride: 1.12, bob: 1.05, lift: 1.25 }, stance: { lid: 0.17 }, face: { gaze: 0.12, line: 0.09, mouth: { at: [0, 0.632, 0.475], w: 0.075, h: 0.055, deep: 0.1, up: 4, ...mouth } }, loose,
     do: { call: roar(1.15, 1), attack: pounce(0.95), special: blaze(1.05),
       sleep: { dur: 1.9, hold: true, blend: 0.5, mood: 'closed', slow: 0.45, keys: [[0.7, { y: -0.12, np: 9, hp: 7, open: 0.6 }], [1.1, { open: 0 }], [1.9, { y: -0.24, bend: 6, np: 16, hp: 14, hy: 14, hr: 8, ear: -12, taily: 26, tail: -8, fz: 0.12, hz: 0.04, glow: -0.25, sq: -0.03 }]] } },
     idles: { dance: { ...dance, dur: 3.2 }, rustle, shake: null, scratch: null } },

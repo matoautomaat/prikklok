@@ -79,7 +79,7 @@ export const SPECIES = [
     [st('Zijdra', '绸鳐', 93, 49, 46, 59, 0.35, 0.45), st('Zijdewaal', '云绸鳐', 137, 70, 65, 80, 0.7, 1)],
     { homes: { falls: 2, crags: 0.6, moon: 0.8 }, weather: { rain: 2, mist: 1.4 }, note: ['Zweeft mee met wie zacht zingt.', '会跟着轻声唱歌的人飘。'] }),
   S('bambas', 'bloom', 'attacker', 'common', 'hopper', 'bamboostorm',
-    [st('Bambas', '竹兔', 82, 51, 41, 68, 0.5, 0.28), st('Bambazar', '劲竹兔', 120, 74, 59, 95, 1.15, 0.45)],
+    [st('Bambas', '竹兔', 82, 51, 41, 68, 0.5, 0.28), st('Bambazar', '劲竹兔', 119, 73, 59, 95, 1.15, 0.45)],
     { homes: { meadow: 3, grove: 0.8 }, times: { morning: 1.5, noon: 1.2 }, note: ['Zijn oren ritselen als er iemand aankomt.', '有人靠近时，竹叶耳朵会沙沙响。'] }),
   S('mosso', 'bloom', 'guardian', 'common', 'quad', 'gardenwall',
     [st('Mosso', '苔熊', 123, 54, 57, 37, 0.55, 0.42), st('Mosberg', '山苔熊', 184, 78, 83, 48, 1.35, 0.95)],
