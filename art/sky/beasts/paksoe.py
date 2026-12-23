@@ -46,8 +46,40 @@ def young(b):
     for m, s in ((1, 'l'), (-1, 'r')):
         leaf(b, 'fin_'+s, [(.225*m, .315, .115), (.330*m, .275, .075), (.470*m, .255, .000), (.620*m, .290, -.075), (.735*m, .350, -.115)], (-.25*m, 0, 1), .150, cup=.30, ruff=.016, rib=.046, seed=1.2)
         leaf(b, 'tail_'+s, [(.030*m, .420, -.585), (.095*m, .425, -.690), (.200*m, .440, -.800), (.330*m, .475, -.880), (.440*m, .530, -.915)], (.62*m, 0, 1), .165, cup=.22, ruff=.018, rib=.050, seed=2.4)
+# ---------------------------------------------------------------- grown: hangs upright in the air, a pear of a belly in a robe of cabbage leaves
+def napa(b, name, way, foot, y0, mid, y1, top, curl, wide, seed, thick=.020, nu=8, nv=12):
+    """A leaf of cabbage that stands round him: a broad white rib below, a yellow-green blade above that curls outward to a frill."""
+    d = np.array([np.sin(way), 0, np.cos(way)]); t = np.array([np.cos(way), 0, -np.sin(way)]); C = np.array([.05, .0, -.045]); from scipy.interpolate import PchipInterpolator
+    R = PchipInterpolator([0, .3, .62, .84, 1], [foot, mid, top, top+curl*.55, top+curl]); Y = PchipInterpolator([0, .3, .62, .84, 1], [y0, y0+(y1-y0)*.38, y0+(y1-y0)*.80, y1, y1-curl*.45]); W = PchipInterpolator([0, .25, .6, .85, 1], [.42, .72, 1, .96, .55])
+    def f(u, v): x = (u-.5)*2; w = wide*float(W(v)); a = way+x*w; k = max(0, v-.45)/.55; r = float(R(v))+k**1.3*.020*np.sin(x*8.5+seed)*(.4+abs(x))-.012*x*x; return np.array([np.sin(a)*r, float(Y(v))+k**2*.018*np.sin(x*10+seed*1.7+1)-.035*k*x*x, np.cos(a)*r-.045+.045*(1-v)])
+    b.sheet(name, f, nu, nv, thick, 'napa', under='heart'); E = lambda q: np.abs(q[:, 0]-.5)*2
+    b.patch(lambda p, m, q: (1-smooth(E(q)*(1+q[:, 1]*1.6), .34, .72))*(1-smooth(q[:, 1], .55, .92)), '#FBFBF0', on=name, much=.92); b.patch(lambda p, m, q: smooth(np.maximum(E(q)*.92, q[:, 1]), .74, .96), '#4F9A3C', on=name, much=.75)
+    b.patch(lambda p, m, q: (1-smooth(np.abs((q[:, 1]*6-E(q)*2.0+.5) % 1-.5), .04, .12))*smooth(E(q), .10, .2)*(1-smooth(E(q), .8, .95))*smooth(q[:, 1], .15, .3), '#F2F6D2', on=name, much=.55)
+def grown(b):
+    clothes(b); b.skin('napa', '#A9CF62', deep='#4E8C3E', light='#EDF7B4', brush=.09, grain=14, shade=.5, edge=.7); b.skin('heart', '#F0EBAE', deep='#B4BE68', light='#FFFDE0', brush=.06, shade=.45); b.skin('dew', '#D2F0EE', deep='#6FB4C0', light='#FFFFFF', brush=.02, shade=.4, edge=.6)
+    # the pear: a broad belly below, one with the head
+    b.ball((0, .860, -.010), (.232, .250, .235), 'back'); b.ball((0, .640, -.010), (.265, .300, .255), 'stalk', .12)
+    groove = lambda p, w: (1-smooth(np.abs(w), 1.0, 1.4))*(1-smooth(p[:, 1], .775, .815))*smooth(p[:, 1], .28, .40)
+    ribbed(b, (0, .575, .020), (.296, .315, .272), 'stalk', 'y', 8, .013, groove, .05)
+    b.limb([(0, .40, -.02), (0, .27, -.015), (0, .175, .045), (0, .150, .125), (0, .165, .185)], [.200, .125, .092, .078, .066], 'stalk', .07)
+    b.patch(lambda p, n, q: smooth(p[:, 1], .84, .98)*smooth(n[:, 1]-n[:, 2]*.35, -.25, .45), '#A5C86A', on='flesh', much=.62)
+    # heavy eyelids, a long calm mouth
+    b.eye((.150, .905, .128), .080, (.62, .04, 1), iris='#5A3A1C', size=.90, dot=.60, high=.03, ring='#2A1A10', lash='#5A6A3C'); b.limb([(.088, .966, .176), (.152, .982, .168), (.214, .955, .105)], [.012, .021, .012], 'back', .014, both=True)
+    b.line([(.236, .868, .03), (.222, .838, .10), (.170, .818, .168), (.085, .806, .215), (0, .803, .225), (-.085, .806, .215), (-.170, .818, .168), (-.222, .838, .10), (-.236, .868, .03)], .0095, '#4C5A32'); blush(b, (.192, .850, .150), (.044, .030, .05)); b.line([(.024, .900, .222), (.032, .893, .220)], .007, '#7C9458', both=True, fade=False)
+    # the robe: an inner ring that wraps, an outer ring that opens in a frill; open in front
+    for i, w in enumerate((62, 180, -62)): napa(b, f'in{i}', np.radians(w), .150, .275, .300, .800, .285, .055, .80, i*2.1)
+    for i, w in enumerate((80, 130, 180, -130, -80)): napa(b, f'out{i}', np.radians(w), .190, .245, .345, .765+.045*(i == 2)+.02*(i in (1, 3)), .345, .150, .52, i*1.7+.6)
+    # three drops of dew on the collar
+    for i, (w, y, r) in enumerate(((58, .800, .030), (152, .845, .034), (-96, .810, .032))): w = np.radians(w); b.lathe('dew', [(0, -r), (r*.70, -r*.72), (r, 0), (r*.72, r*.68), (0, r)], 'dew', (np.sin(w)*.415, y, np.cos(w)*.415-.045), n=12, more=2)
+    # hands of leaf folded on the belly; two leaves as a tail, curled to the front
+    for m, s in ((1, 'l'), (-1, 'r')):
+        leaf(b, 'fin_'+s, [(.250*m, .690, .130), (.300*m, .610, .215), (.245*m, .535, .315), (.130*m, .500, .368), (.020*m, .512, .392)], (.1*m, 1, .1), .088, cup=.10, ruff=.010, rib=.034, seed=1.2, nu=8, nv=11)
+        leaf(b, 'tail_'+s, [(.022*m, .165, .165), (.085*m, .150, .245), (.185*m, .170, .315), (.290*m, .235, .345), (.360*m, .315, .325)], (.55*m, -.25, 1), .125, cup=.14, ruff=.014, rib=.040, seed=2.4, nu=8, nv=11)
 raw('paksoe_a', young, flesh=9000)
+raw('paksoe_b', grown, flesh=7000)
 fins = lambda *k: [x+y for x in k for y in ('', '_rib')]
+for i in range(3): hang('paksoe_b', f'in{i}', ('hips', .30), ('chest', .62), ('chest', .82))
+for n, k in (('out0', 'x_cl_l'), ('out1', 'x_cl_l'), ('out2', 'x_cb'), ('out3', 'x_cl_r'), ('out4', 'x_cl_r')): hang('paksoe_b', n, (k, .80), (k, .66), ('chest', .48), ('hips', .30))
 if __name__ == '__main__':
     make('paksoe',
       a=dict(tall=.68, mid=-.12, near=5400, shine=lambda p, c: .32*part('paksoe_a', 'flesh')(p, c)+.25*part('paksoe_a', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r', 'new_l', 'new_r'))(p, c), stiff={f'x_new_{s}': part('paksoe_a', *fins('new_'+s)) for s in 'lr'}, eye=(0, 0, 0), fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
@@ -61,4 +93,16 @@ if __name__ == '__main__':
         x_tl_l tail3 .06 .425 -.64 
         x_tl2_l x_tl_l .22 .445 -.81 > .42 .52 -.91
         wl1 chest    .235 .31 .11
-        wl2 wl1      .43 .26 .02   > .70 .33 -.10'''))
+        wl2 wl1      .43 .26 .02   > .70 .33 -.10'''),
+      b=dict(tall=1.02, near=6900, far=1080, quality=80, shine=lambda p, c: .30*part('paksoe_b', 'flesh')(p, c)+.22*part('paksoe_b', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r'), *[f'in{i}' for i in range(3)], *[f'out{i}' for i in range(5)])(p, c)+.95*part('paksoe_b', 'dew')(p, c), eye=(0, 0, 0), lift=0, light=1, vivid=1, bones='''
+        hips  -      0 .42 -.01
+        chest hips   0 .56 -.01
+        head  chest  0 .79 -.01     > 0 1.08 0
+        x_cl_l chest .24 .60 -.10   > .40 .79 -.14
+        x_cb   chest 0 .60 -.27     > 0 .80 -.42
+        tail1 hips   0 .33 -.02
+        tail2 tail1  0 .20 .02      > 0 .15 .13
+        x_tl_l tail2 .03 .16 .17
+        x_tl2_l x_tl_l .17 .165 .305 > .35 .30 .33
+        wl1 chest    .255 .68 .14
+        wl2 wl1      .27 .56 .28    > .03 .51 .39'''))
