@@ -102,9 +102,10 @@ export function trainerAt(t, now, { won = {}, roads = ['meadow'] } = {}) {
   return again > now ? { there: false, why: 'rest', back: again } : { there: true, why: null, back: null };
 }
 // his creatures for createField; ease: how often you lost to him. Each time all of them are a level gentler, and after six and
-// nine times one stays at home: so nobody is ever stuck, not even with one friend
+// nine times one stays at home: so nobody is ever stuck. friends: how many you have; he never brings more than that, so
+// somebody with one friend plays one against one (the first trainer used to be hopeless then: 0 of 24 beginners won)
 export const EASE = 9;
-export const trainerTeam = (t, ease = 0) => t.team.slice(0, Math.max(1, t.team.length - Math.max(0, Math.floor(ease / 3) - 1))).map(([species, stage, level, temper, elder], i) => ({ id: `${t.id}.${i}`, species, stage, level: Math.max(1, level - ease), temper, hue: 'plain', ...(elder ? { elder: true } : {}) }));
+export const trainerTeam = (t, ease = 0, friends = 60) => t.team.slice(0, Math.max(1, Math.min(friends, t.team.length - Math.max(0, Math.floor(ease / 3) - 1)))).map(([species, stage, level, temper, elder], i) => ({ id: `${t.id}.${i}`, species, stage, level: Math.max(1, level - ease), temper, hue: 'plain', ...(elder ? { elder: true } : {}) }));
 // what he gives when you beat him again: something small that lies in his own zone
 export function givesAgain(t) {
   const near = { meadow: 'quartz', grove: 'amber', falls: 'jade', ember: 'amber', crags: 'jade', moon: 'jade', crown: 'star' }[t.area];
