@@ -8,3 +8,4 @@
 - 12:33 FOUND+FIXED: fair finish at z -30 froze the player for good (p.done); lands/fair/fair_play tests 63/63. Next: replay in browser, corners in 3 lands, reload in duel, home, zh, pictures
 - 12:37 corners castle/fair ok, chest t_fair1 opened, rides ok, home key is 'isles'. Castle guards: once only (design). Next: home, haunt butler + reload in duel, sign, zh, LIVE.md, pictures
 - 12:42 butler won in game, reload mid-fight keeps all, no memory leak (422 fresh, 432 after 2 flights). Now new player fair/haunt, zh, live compare, pictures, LIVE.md
+- 12:58 DONE: 43 files 440 tests here, 447 on the joined copy; LIVE.md rewritten; show2 filled; server+browser stopped; private file off the tip (history remains).
