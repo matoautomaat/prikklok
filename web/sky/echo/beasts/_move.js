@@ -4,6 +4,7 @@
 // Bones (the pack gives name, parent, place at rest; all axes as the world: +z = nose, +y = up, +x = its left):
 //   hips spine chest neck head jaw · legs f/h (crab: a b c d) + l/r + 1 2 3 (upper, lower, foot), the foot last · arms and claws pl1 pl2 pl3
 //   ear_l ear_l2 .. · tail1 .. · wings wl1 wl2 wl3 · body of a serpent b1 .. · x_ = anything else that hangs loose
+//   what keeps turning (a pinwheel, a water wheel) says so: turn: { x_wheel: [axis, degrees a second, degrees a metre walked] }, axis = 'x' 'y' 'z' or [x, y, z]
 // A pose is a row of numbers (CH). Places in sizes of the creature, turns in degrees; + is forward, up, out:
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 
@@ -11,7 +12,8 @@ export const CH = ('up fwd side spin tip roll ' // the whole creature: up in the
   + 'y z x pitch yaw lean bend twist tilt ' // the trunk above its feet; bend twist tilt = the chest against the hips
   + 'np ny nr hp hy hr jaw open ear earo earl earr tail taily tailc sq ' // neck, head (down +), mouth, ears (forward +, apart +), tail (up +, aside, curl), squash
   + 'flx fly flz flp frx fry frz frp hlx hly hlz hlp hrx hry hrz hrp ' // feet against where they stand
-  + 'alp als ale arp ars are w wf wt glow lid wide').split(' '); // arms (forward, out, elbow), wings (up, folded, twisted), glow, lids shut, eyes wide
+  + 'alp als ale arp ars are w wf wt glow lid wide ' // arms (forward, out, elbow), wings (up, folded, twisted), glow, lids shut, eyes wide
+  + 'race').split(' '); // what keeps turning (`turn` of a form): so many rounds a second on top of its own pace
 const C = Object.fromEntries(CH.map((k, i) => [k, i])), N = CH.length, D = Math.PI / 180, TAU = Math.PI * 2;
 const PAIR = { fx: ['flx', 'frx', -1], fy: ['fly', 'fry', 1], fz: ['flz', 'frz', 1], fp: ['flp', 'frp', 1], hx: ['hlx', 'hrx', -1], hfy: ['hly', 'hry', 1], hz: ['hlz', 'hrz', 1], hfp: ['hlp', 'hrp', 1], ap: ['alp', 'arp', 1], as: ['als', 'ars', 1], ae: ['ale', 'are', 1] }; // both sides at once; x = apart
 const clamp = (x, a, b) => x < a ? a : x > b ? b : x, mix = (a, b, k) => a + (b - a) * k, soft = (x, a, b) => { x = clamp((x - a) / (b - a), 0, 1); return x * x * (3 - 2 * x); }, frac = x => x - Math.floor(x);
@@ -61,6 +63,7 @@ export function rigOf(form) {
   }
   const loose = []; // what swings, from the root of a chain to its end
   B.forEach(([k], i) => {
+    const w = form.turn?.[k]; if (w) { const [a, pace = 0, way = 0] = w, v = typeof a === 'string' ? ['x', 'y', 'z'].map(q => q === a ? 1 : 0) : a, l = len(v); loose.push({ i, axis: v.map(x => x / l), pace, way }); return; } // it stands in this row because it comes after what it hangs on
     const kind = k.startsWith('x_') ? 'x_' : /^ear/.test(k) ? 'ear' : /^tail/.test(k) ? 'tail' : /^b\d/.test(k) ? 'b' : /^w[lr][23]/.test(k) ? 'w' : null, o = form.loose?.[k]; if (o === false || !kind && !o) return;
     const [stiff, drag, g, wind, max] = LOOSE[kind || 'x_'], kid = B.findIndex(b => b[1] === i), tip = o?.tip || form.tips?.[k] || (kid >= 0 ? sub(at(kid), at(i)) : kind === 'ear' ? [0, 0.12, -0.02] : [L[i * 3] || 0, L[i * 3 + 1] || -0.05, L[i * 3 + 2] || 0]), l = len(tip) || 0.05;
     loose.push({ i, dir: tip.map(x => x / l), len: Math.max(0.04, l), stiff, drag, g, wind, felt: 0.4, ph: loose.length * 1.7, ...o, max: (o?.max ?? max) * D });
@@ -83,7 +86,7 @@ export function createMover(form, rig, seed) {
   const { n, by, par, P, L, legs, loose } = rig, G = form.gait || {}, S = form.size, gq = new Float64Array(n * 4), gp = new Float64Array(n * 3), lr = new Float64Array(n * 3), sc = new Float64Array(n).fill(1);
   const pose = new Float32Array(N), act = new Float32Array(N), carry = new Float32Array(N), feet = legs.map(() => ({ x: 0, y: 0, z: 0, p: 0, sx: 0, sz: 0, sw: -1 }));
   const wx = new Float64Array(4), wq = new Float64Array(4), tips = loose.map(() => new Float64Array(6)); let R = seed * 7919 + 11; const dice = () => (R = (R * 16807) % 2147483647) / 2147483647;
-  const M = { pose, act, carry, phase: dice(), v: 0, vx: 0, vz: 0, turn: 0, going: 0, lean: 0, push: 0, fresh: true, t: dice() * 20, kind: G.type || 'quad', gaze: { on: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, ex: 0, ey: 0, hold: 1 + dice() * 2 }, head: [0, form.h * 0.8, 0], twitch: 1 + dice() * 3, calmness: 1, flap: dice(), ox: 0, oy: 0, oz: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, wide: 0, lid: 0 };
+  const spun = new Float64Array(loose.length), M = { pose, act, carry, spun, phase: dice(), v: 0, vx: 0, vz: 0, turn: 0, going: 0, lean: 0, push: 0, fresh: true, t: dice() * 20, kind: G.type || 'quad', gaze: { on: false, x: 0, y: 0, z: 0, yaw: 0, pitch: 0, ex: 0, ey: 0, hold: 1 + dice() * 2 }, head: [0, form.h * 0.8, 0], twitch: 1 + dice() * 3, calmness: 1, flap: dice(), ox: 0, oy: 0, oz: 0, rx: 0, ry: 0, rz: 0, sx: 1, sy: 1, wide: 0, lid: 0 };
   const add = (k, x, y = 0, z = 0) => { const i = by[k]; if (i !== undefined) { lr[i * 3] += x; lr[i * 3 + 1] += y; lr[i * 3 + 2] += z; } };
 
   // ------------------------------ the feet: they stand on the ground that passes under the creature, and step in turn
@@ -183,11 +186,14 @@ export function createMover(form, rig, seed) {
     }
     gp[c * 3] = tx; gp[c * 3 + 1] = ty; gp[c * 3 + 2] = tz; gq.set(qb, c * 4);
   }
+  function wheel(l, s, i, p, dt) { // round and round: calmer when it sleeps, backwards when it walks backwards, and as fast as an action wants
+    const a = spun[s] = (spun[s] + (l.pace * M.calmness + pose[C.race] * 360 + l.way * M.v * (M.vz < 0 ? -1 : 1)) * dt) % 360, h = a * D / 2, k = Math.sin(h); euler(qa, lr[i * 3], lr[i * 3 + 1], lr[i * 3 + 2]); mul(wq, 0, gq, p * 4, qa, 0); qb[0] = l.axis[0] * k; qb[1] = l.axis[1] * k; qb[2] = l.axis[2] * k; qb[3] = Math.cos(h); mul(gq, i * 4, wq, 0, qb, 0);
+  }
   // ears, tails, ribbons: the end of each bone goes on when the bone stops, and is pulled back. In the axes of the world, so a turn is felt.
   function swing(dt, e) {
     const k60 = dt * 60, fresh = M.fresh || e.jump, w = e.q;
     for (let s = 0; s < loose.length; s++) {
-      const l = loose[s], i = l.i, p = par[i], T = tips[s]; hang(i, p); euler(qa, lr[i * 3], lr[i * 3 + 1], lr[i * 3 + 2]); mul(wq, 0, gq, p * 4, qa, 0); rot(va, wq, 0, l.dir[0], l.dir[1], l.dir[2]); rot(vb, w, 0, va[0], va[1], va[2]); // vb: where it wants to point, in the world
+      const l = loose[s], i = l.i, p = par[i], T = tips[s]; hang(i, p); if (l.axis) { wheel(l, s, i, p, dt); continue; } euler(qa, lr[i * 3], lr[i * 3 + 1], lr[i * 3 + 2]); mul(wq, 0, gq, p * 4, qa, 0); rot(va, wq, 0, l.dir[0], l.dir[1], l.dir[2]); rot(vb, w, 0, va[0], va[1], va[2]); // vb: where it wants to point, in the world
       if (e.simple) { gq.set(wq, i * 4); continue; }
       rot(vc, w, 0, gp[i * 3], gp[i * 3 + 1], gp[i * 3 + 2]); const ox = vc[0], oy = vc[1], oz = vc[2];
       if (fresh) { T[0] = T[3] = ox + vb[0] * l.len; T[1] = T[4] = oy + vb[1] * l.len; T[2] = T[5] = oz + vb[2] * l.len; }

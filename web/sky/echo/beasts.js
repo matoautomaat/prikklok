@@ -58,8 +58,8 @@ export async function createBeasts(look) {
   // ---------------------------------------------------------------- one form, ready to be made: shape, bones, actions
   function build(id, stage, f, own) {
     const s = BY_ID[id], st = s.stages[stage], [gait, set] = RIG[s.rig][stage], mine = merge(own || {}, own?.[stage ? 'grown' : 'young']);
-    if (f.stand) { delete mine.face; delete mine.loose; delete mine.pad; } const o = { ...f, id, stage, picture: f.stand ? rowOf(f.paint) : f.picture, size: st.size, r: st.r, h: f.h ?? st.size * 1.1, gait: { type: gait, ...f.gait, ...mine.gait }, face: merge(f.face, mine.face) };
-    for (const k of ['loose', 'breath', 'puff', 'stance', 'knee', 'pad', 'fold', 'glow', 'line', 'flicker', 'wag', 'soul', 'arm']) if (mine[k] !== undefined) o[k] = mine[k];
+    if (f.stand) { delete mine.face; delete mine.loose; delete mine.pad; delete mine.turn; } const o = { ...f, id, stage, picture: f.stand ? rowOf(f.paint) : f.picture, size: st.size, r: st.r, h: f.h ?? st.size * 1.1, gait: { type: gait, ...f.gait, ...mine.gait }, face: merge(f.face, mine.face) };
+    for (const k of ['loose', 'breath', 'puff', 'stance', 'knee', 'pad', 'fold', 'glow', 'line', 'flicker', 'wag', 'soul', 'arm', 'turn']) if (mine[k] !== undefined) o[k] = mine[k];
     if (mine.wag !== undefined) o.gait.wag = mine.wag; const base = ACTS[f.stand ? f.acts : mine.acts || set]; o.acts = { ...base, ...mine.do }; o.idles = Object.values({ ...base.idles, ...mine.idles }).filter(Boolean); for (const k in o.acts) if (k !== 'idles') compile(o.acts[k]); o.idles.forEach(compile);
     o.rig = rigOf(o); o.geometry = shapeOf({ ...o.geo, h: o.h, r: o.r }); o.ranges = o.geometry.userData.ranges; o.geo = null; return o;
   }
