@@ -254,7 +254,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const back = () => { if (state === 'book') closeBook(); else if (state === 'photo') parts.photo.close(); else parts.stone?.cancel(); };
   Object.assign(ui.on, { tap() { audio.unlock(); }, act() { const o = offer; if (o && play()) { audio.play?.('tap'); o.do(); G.lookT2 = 0; } }, book: () => openBook(), close: back, exit: () => close(true) });
   input.onPause(() => { if (state === 'play' && !doc.hidden) openBook(); }); input.onTouch(() => { G.hint = null; });
-  input.onBack(() => { if (!play() || p.dead > 0) return; p.last = null; p.dead = 0.3; G.down = 1; ui.cloud(true, true); });
+  input.onBack(() => { if (!play() || p.dead > 0 || C.fall) return; p.last = null; p.dead = 0.3; G.down = 1; ui.cloud(true, true); });
   listen(win, 'keydown', e => { if (e.repeat || e.metaKey || e.ctrlKey || e.altKey) return; if (e.code === 'Escape' && state !== 'play') { e.preventDefault(); back(); } else if ((e.code === 'KeyE' || e.code === 'Enter') && state === 'play' && ui.acting && !doc.activeElement?.closest?.('button')) { e.preventDefault(); ui.on.act(); } else if ((e.code === 'KeyB' || e.code === 'Tab') && play()) { e.preventDefault(); openBook(); } }, true);
 
   // ------------------------------------------------------------ every picture

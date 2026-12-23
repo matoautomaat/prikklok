@@ -41,7 +41,7 @@ function pose(h, t) {
 // out (nx, nz), and the height of the top there.
 const q = { d: 0, nx: 0, nz: 0, top: 0, inside: false };
 function probe(s, x, z) {
-  const dx = x - s.cx, dz = z - s.cz;
+  let dx = x - s.cx, dz = z - s.cz;
   if (s.kind === 'land') { // an island: any outline, with hills on it
     const d = s.sd(x, z); q.inside = d < 0; q.d = Math.max(0, d); q.pen = d; q.top = s.top(x, z); q.nx = 1; q.nz = 0;
     if (d > -1.2 && d < 1.2) { const a = s.sd(x + 0.05, z) - s.sd(x - 0.05, z), b = s.sd(x, z + 0.05) - s.sd(x, z - 0.05), l = Math.hypot(a, b) || 1; q.nx = a / l; q.nz = b / l; }
@@ -52,6 +52,7 @@ function probe(s, x, z) {
     q.inside = l < s.r; q.d = Math.max(0, l - s.r); q.nx = l > 1e-4 ? dx / l : 1; q.nz = l > 1e-4 ? dz / l : 0; q.pen = l - s.r; q.top = s.cy;
     return q;
   }
+  const co = s.turns ? Math.cos(s.cyaw) : 1, si = s.turns ? Math.sin(s.cyaw) : 0; if (si) { const a = dx * co - dz * si; dz = dx * si + dz * co; dx = a; } // a beam that turns (s.turns): look at it from its own side
   const ex = Math.abs(dx) - s.hx, ez = Math.abs(dz) - s.hz;
   q.inside = ex < 0 && ez < 0;
   if (q.inside) {
@@ -61,6 +62,7 @@ function probe(s, x, z) {
     const ox = Math.max(0, ex) * Math.sign(dx), oz = Math.max(0, ez) * Math.sign(dz), l = Math.hypot(ox, oz);
     q.d = q.pen = l; q.nx = l ? ox / l : 1; q.nz = l ? oz / l : 0;
   }
+  if (si) { const a = q.nx * co + q.nz * si; q.nz = q.nz * co - q.nx * si; q.nx = a; }
   q.top = s.kind === 'ramp' ? s.y0 + (s.y1 - s.y0) * clamp((dx * s.ux + dz * s.uz) / (2 * s.lhz) + 0.5, 0, 1) : s.cy;
   return q;
 }
@@ -397,13 +399,13 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     const fin = C.finish;
     if (!p.done && p.y > fin.y - 0.5 && p.cp === C.checkpoints.length - 1 && (p.x - fin.x) * fin.fx + (p.z - fin.z) * fin.fz > 0) { p.done = W.clock + (p.penalty || 0); p.place = ++W.finished; emit('finish', p, { place: p.place }); }
     if (kind(p) && p.ground && p.stun <= 0) stood(p, p.ground);
-    { const wet = C.wet(p.x); if (p.y < C.level(p.z) + (wet ? STREAM + 0.2 : BANK)) { p.dead = 0.75; p.ground = null; p.vx = p.vz = 0; emit(wet ? 'splash' : 'swept', p, { zone: C.zoneAt(p.x, p.z) }); } }
+    if (C.fall) C.fall(p, emit); /* a land without a net */ else { const wet = C.wet(p.x); if (p.y < C.level(p.z) + (wet ? STREAM + 0.2 : BANK)) { p.dead = 0.75; p.ground = null; p.vx = p.vz = 0; emit(wet ? 'splash' : 'swept', p, { zone: C.zoneAt(p.x, p.z) }); } }
     p.s = C.progress(p);
   }
 
   // the last firm place somebody stood on, a step away from the edge
   function stood(p, s) {
-    if (s.move || s.push || s.crumble || s.blink) return;
+    if (s.move || s.push || s.crumble || s.blink || s.turns) return;
     let x, z; const l = p.last ||= { x: 0, y: 0, z: 0 };
     if (s.kind === 'cyl') { const dx = p.x - s.x, dz = p.z - s.z, k = Math.min(1, Math.max(0, s.r - 1.2) / (Math.hypot(dx, dz) || 1)); x = s.x + dx * k; z = s.z + dz * k; }
     else { const ex = Math.max(0, s.hx - 1.2), ez = Math.max(0, s.hz - 1.2); x = clamp(p.x, s.x - ex, s.x + ex); z = clamp(p.z, s.z - ez, s.z + ez); }
