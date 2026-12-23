@@ -136,7 +136,7 @@ export function createDuel(o) {
     if (me && phase !== 'intro') L0.round += (clamp(wrap(Math.atan2(site.x - me.x, site.z - me.z) - site.stand), -1.25, 1.25) * 0.85 - L0.round) * e(2.2); // walk round them and the picture turns with you
     for (const k of ['k', 'zoom', 'yaw', 'pitch']) now[k] += (SHOT[k] - now[k]) * e(3.6); L0.sway += real; L0.open += ((phase === 'ask' ? 0 : 1) - L0.open) * e(phase === 'ask' ? 3.2 : 1.6); /* without the buttons there is more room below */
     if (me && site.px !== undefined) eye.push(hero); const yaw = site.a + (tall ? SKEW : SKEW * 1.5) + L0.yaw + L0.round + now.yaw + Math.sin(L0.sway * 0.31) * 0.03 + (phase === 'intro' ? 0.4 * (1 - smooth(clamp(T / 2.4))) : 0), pitch = clamp((tall ? 0.24 : 0.17) + L0.pitch + now.pitch + Math.sin(L0.sway * 0.43) * 0.01 + (1 - L0.near) * 0.5, 0.05, 1.1);
-    const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), Lf = tall ? -0.8 : -0.62, Rt = tall ? 0.84 : 0.6, U = tall ? mix(0.5, 0.36, L0.open) : 0.52, Dn = tall ? mix(-0.34, -0.5, L0.open) : -0.5; let x = L0.fx, y = L0.fy, z = L0.fz, d = L0.fd;
+    const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), Lf = tall ? -0.8 : mix(-0.86, -0.62, L0.open), Rt = tall ? 0.84 : mix(0.04, 0.6, L0.open), /* on its side your moves lie at the right: everybody stands left of them */ U = tall ? mix(0.5, 0.36, L0.open) : 0.52, Dn = tall ? mix(-0.34, -0.5, L0.open) : -0.5; let x = L0.fx, y = L0.fy, z = L0.fz, d = L0.fd;
     for (let n = 0; n < 5; n++) { // the smallest distance at which the two of them fit between the row of turns and your moves
       let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
       for (const a of eye) { const rad = a === hero ? (tall ? -mix(0.15, 0.03, clamp(((A?.h || 1) - 0.6) / 0.6)) * d * th : 0.35) : Math.max(a.r, a.h * 0.42) + 0.08, ex = a.hx - x, ey = a.hy + a.h * 0.5 - y, ez = a.hz - z, h = -cy * ex + sy * ez, v = sy * sp * ex + cp * ey + cy * sp * ez, q = Math.max(0.6, d + sy * cp * ex - sp * ey + cy * cp * ez), m = a.h * 0.5 + 0.06; x0 = Math.min(x0, (h - rad) / (q * th)); if (a !== hero) x1 = Math.max(x1, (h + rad) / (q * th)); y0 = Math.min(y0, (v - m) / (q * tv)); y1 = Math.max(y1, (v + m + (a === B ? 0.3 : 0)) / (q * tv)); }
@@ -348,7 +348,7 @@ export function createDuel(o) {
 
   // a wild one that has had enough stays with you for a moment: one lantern, with a better chance. throwing(kind) -> { ok, sways } of the server
   async function once(throwing) {
-    const b = front(1); if (!b) return false; shot(b, 0.5, 0.82); call(b, 'mood', 'calm'); call(b, 'lookAt', p?.x ?? 0, (p?.y ?? 0) + 1.2, p?.z ?? 0); await wait(0.5); if (!on) return false;
+    const b = front(1); if (!b) return false; if ((w.camera.aspect || 1.7) < 0.9) shot(b, 0.5, 0.82); else shot(null); call(b, 'mood', 'calm'); call(b, 'lookAt', p?.x ?? 0, (p?.y ?? 0) + 1.2, p?.z ?? 0); await wait(0.5); if (!on) return false;
     phase = 'ask'; speed = 1; fast = false; hud?.offer(F, bag); const c = await new Promise(r => { answer = r; }); if (!on) return false; phase = 'show'; hud?.rest(); call(b, 'lookAt', null);
     const r = c.lantern ? await throwing(c.lantern).catch(() => null) : null; if (!on) return false;
     if (r) { act(b, 'wake'); b.out = false; await toss({ lantern: c.lantern, sways: r.sways, caught: r.ok }); if (!on) return false; }
