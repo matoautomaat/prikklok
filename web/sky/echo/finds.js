@@ -45,7 +45,8 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   // ------------------------------------------------------------ the chests
   const chests = C.treasures.filter(c => chestOf(c.id)).map((c, i) => ({ ...c, i, open: 0, on: 0, busy: false })), part = n => (w.pieces.has?.(n) ? w.pieces.parts(n) : []), many = Math.max(1, chests.length);
   const tg = trimShape(), gold = look.toon({ vertexColors: true, kind: 'metal', glow: 0.1 }); own.push(tg);
-  const body = [...part('chest').map(q => crowd(q.geometry, q.material, many, true)), crowd(tg, gold, many, false)], lids = part('chest_lid').map(q => crowd(q.geometry, q.material, many, true)), all = [...body, ...lids]; body[body.length - 1].name = 'trim';
+  // only the wood throws a shadow: the bands and corners lie on it, and each shadow is a drawing more
+  const body = [...part('chest').map(q => crowd(q.geometry, q.material, many, q.name === 'wood')), crowd(tg, gold, many, false)], lids = part('chest_lid').map(q => crowd(q.geometry, q.material, many, q.name === 'wood')), all = [...body, ...lids]; body[body.length - 1].name = 'trim';
   // further away the whole chest is one drawing instead of seven, shut or open: all its parts that share one sheet of paint
   const NEAR = 20, paint = part('chest').at(-1)?.material, away = [0, 1].map(k => {
     const turn = new THREE.Matrix4().compose(new THREE.Vector3(...HINGE), new THREE.Quaternion().setFromEuler(new THREE.Euler(-1.9 * k, 0, 0)), new THREE.Vector3(1, 1, 1)), out = { position: [], normal: [], uv: [], color: [] }, v = new THREE.Vector3();
