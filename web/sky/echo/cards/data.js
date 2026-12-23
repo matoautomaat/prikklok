@@ -37,7 +37,7 @@ export const CARDS = [
   card('pack', ['Roep je vriend', '呼唤伙伴'], 1, 'skill', 'common', ['Je vriend doet {n} schade.', '伙伴造成{n}点伤害。'], { n: 9 }, { n: 3 }, (b, v) => b.pal(v.n), of('beast')),
   card('vine', ['Rankenschild', '藤盾'], 1, 'skill', 'common', ['{n} pantser. Krijg {h} leven terug.', '获得{n}点护甲，恢复{h}点生命。'], { n: 7, h: 2 }, { n: 2, h: 1 }, (b, v) => { b.armour(v.n); b.heal(v.h); }, { ...of('beast'), ...me }),
   card('fang', ['Samen sterk', '并肩作战'], 1, 'attack', 'uncommon', ['Jij doet {n} schade, je vriend {m}.', '你造成{n}点伤害，伙伴造成{m}点。'], { n: 6, m: 4 }, { n: 2, m: 1 }, (b, v) => { b.hit(v.n); b.pal(v.m); }, of('beast')),
-  card('evolve', ['Groeispurt', '猛长'], 1, 'skill', 'rare', ['Elke klap van je vriend doet dit gevecht {k} meer schade.', '本场战斗中，伙伴每次攻击多造成{k}点伤害。'], { k: 3 }, { k: 1 }, (b, v) => b.grow(v.k), { ...of('beast'), ...me, echo: false }),
+  card('evolve', ['Groeispurt', '茁壮成长'], 1, 'skill', 'rare', ['Elke klap van je vriend doet dit gevecht {k} meer schade.', '本场战斗中，伙伴每次攻击多造成{k}点伤害。'], { k: 3 }, { k: 1 }, (b, v) => b.grow(v.k), { ...of('beast'), ...me, echo: false }),
   // only from an event
   card('future', ['Slag van morgen', '明日之斩'], 1, 'attack', 'rare', DMG, { n: 14 }, { n: 4 }, (b, v) => b.hit(v.n), { found: true }),
   card('dumpling', ['Dumplingschild', '饺子盾'], 1, 'skill', 'common', WALL, { n: 13 }, { n: 4 }, (b, v) => b.armour(v.n), { ...me, found: true }),
@@ -72,10 +72,10 @@ export const RELIC = Object.fromEntries(RELICS.map(r => [r.id, r]));
 
 // Who you are. v: what happens when you play an Echo (rules.js)
 export const DISCIPLINES = [
-  { id: 'ronin', name: ['Zwaardvechter', '剑客'], text: ['Speel je een Echo die schade doet, dan sla je nog een keer: {n} schade.', '打出能造成伤害的回响时，再追加一击，造成{n}点伤害。'], v: { n: 4 }, hp: 70, deck: ['slash', 'slash', 'slash', 'guard', 'guard', 'guard', 'twin', 'moon', 'counter', 'draw'] },
+  { id: 'ronin', name: ['Zwaardvechter', '剑客'], text: ['Speel je een Echo die schade doet, dan sla je nog een keer: {n} schade.', '打出能造成伤害的回响时，再追加一击，造成{n}点伤害。'], v: { n: 4 }, hp: 72, deck: ['slash', 'slash', 'slash', 'guard', 'guard', 'guard', 'twin', 'moon', 'counter', 'draw'] },
   { id: 'pyro', name: ['Vuurmagiër', '火法师'], text: ['Speel je een Echo, dan krijgt elke tegenstander {n} brand.', '打出回响时，所有对手附加{n}层灼烧。'], v: { n: 4 }, hp: 78, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'ember', 'ember', 'solar', 'wild', 'draw'] },
   { id: 'heart', name: ['Hartridder', '赤心骑士'], text: ['Speel je een Echo, dan krijg je {n} leven terug.', '打出回响时，恢复{n}点生命。'], v: { n: 4 }, hp: 66, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'crimson', 'crimson', 'price', 'stand', 'offer'] },
-  { id: 'beast', name: ['Dierenvriend', '驯兽师'], text: ['Speel je een Echo, dan slaat je vriend mee: {n} schade.', '打出回响时，伙伴一起攻击，造成{n}点伤害。'], v: { n: 5 }, hp: 78, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'pack', 'pack', 'fang', 'vine', 'draw'] },
+  { id: 'beast', name: ['Dierenvriend', '驯兽师'], text: ['Speel je een Echo, dan slaat je vriend mee: {n} schade.', '打出回响时，伙伴一起攻击，造成{n}点伤害。'], v: { n: 7 }, hp: 80, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'pack', 'pack', 'fang', 'vine', 'draw'] },
 ];
 export const DISCIPLINE = Object.fromEntries(DISCIPLINES.map(d => [d.id, d]));
 
@@ -85,7 +85,7 @@ export const TALENTS = {
   glow: { name: ['Gloed', '余烬'], v: { n: 2 }, text: ['Je eerste klap van elke beurt geeft {n} brand.', '每回合你的第一次攻击附加{n}层灼烧。'] },
   leaf: { name: ['Blad', '荷叶'], v: { n: 2 }, text: ['Aan het begin van je beurt krijg je {n} pantser.', '你的回合开始时，获得{n}点护甲。'] },
   tea: { name: ['Warme thee', '热茶'], v: { n: 2 }, text: ['Aan het begin van je beurt krijg je {n} leven terug.', '你的回合开始时，恢复{n}点生命。'] },
-  ink: { name: ['Inkt', '墨迹'], v: { n: 2, a: 5 }, text: ['Bewaar je een Echo, dan trek je {n} kaarten en krijg je {a} pantser.', '存入回响时，抽{n}张牌，获得{a}点护甲。'] },
+  ink: { name: ['Inkt', '墨迹'], v: { n: 2, a: 7 }, text: ['Bewaar je een Echo, dan trek je {n} kaarten en krijg je {a} pantser.', '存入回响时，抽{n}张牌，获得{a}点护甲。'] },
   wind: { name: ['Wind mee', '顺风'], v: { n: 2 }, text: ['In je eerste beurt heb je {n} energie en {n} kaarten extra.', '第一回合多{n}点能量和{n}张牌。'] },
   drum: { name: ['Trom', '战鼓'], v: { n: 8, k: 3 }, text: ['Elke {k}e beurt doet je vriend {n} schade.', '每第{k}回合，伙伴造成{n}点伤害。'] },
   horn: { name: ['Horens', '犄角'], v: { n: 4 }, text: ['Je eerste klap van elke beurt doet {n} meer schade.', '每回合你的第一次攻击多造成{n}点伤害。'] },
@@ -117,7 +117,7 @@ export const KINDS = {
   fire: { name: ['Haard', '壁炉'], text: ['Rust uit, of maak één kaart sterker.', '休息一下，或强化一张牌。'] },
   event: { name: ['Verrassing', '奇遇'], text: ['Er is hier iets. Jij kiest wat je doet.', '这里有点什么，由你决定。'] },
   fight: { name: ['Gevecht', '战斗'], text: ['Een klein gevecht. Daarna kies je een kaart.', '一场小战斗，之后选一张牌。'] },
-  library: { name: ['Bibliotheek', '书房'], text: ['Kies een kaart uit de boeken. Heb je nog geen voorwerp, dan ligt dat er voor je.', '从书里选一张牌。还没有宝物的话，这里有一件给你。'] },
+  library: { name: ['Bibliotheek', '书房'], text: ['Kies een kaart uit de boeken. Heb je nog geen voorwerp, dan ligt er hier een voor je klaar.', '从书里选一张牌。还没有宝物的话，这里有一件给你。'] },
   smith: { name: ['Smid', '铁匠'], text: ['Maak één kaart sterker, gratis.', '免费强化一张牌。'] },
   shop: { name: ['Handelaar', '商人'], text: ['Koop een kaart of een voorwerp met je goud.', '用金币买牌或宝物。'] },
   elite: { name: ['Sterke wachter', '强敌'], text: ['Een zwaar gevecht. Je wint er een voorwerp.', '一场硬仗，获胜可得宝物。'] },

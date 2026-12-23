@@ -113,7 +113,6 @@ DO.take = (run, a) => {
   if (!['reward', 'end'].includes(run.phase) || !run.reward) return no('turn'); const { kind, ids } = run.reward, id = a.id ?? null; if (id !== null && !ids.includes(id)) return no('gone');
   if (run.phase === 'end') { run.trophy = id; run.reward = null; return; }
   if (id === null) note(run, 'skip'); else if (kind === 'card') { run.deck.push(own(run, id)); note(run, 'card', { a: CARD[id].name }); } else { gain(run, id); note(run, 'relic', { a: RELIC[id].name }); }
-  if (kind === 'relic' && nodeAt(run).kind === 'library') { run.reward = { kind: 'card', ids: offer(run, 3), gold: 0 }; note(run, 'books'); return; } // and then a card, like always
   on(run);
 };
 DO.done = run => { if (run.phase !== 'end') return no('turn'); run.closed = true; };
