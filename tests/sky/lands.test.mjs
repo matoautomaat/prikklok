@@ -39,6 +39,7 @@ test('the cats and chests of a land are those of the rules, on the ground, each 
   }
   assert.equal(CATS.length, 90); const old = { cats: CATS.slice(0, 60).map(c => c.id), treasures: ['t_meadow1'], owned: { wear: ['straw', ...MILESTONES.filter(m => m.n <= 60).map(m => m.gives)], people: ['asami'] } }, r = settle(old); assert.deepEqual(r.cats, old.cats); assert.deepEqual(r.treasures, old.treasures); assert.deepEqual(r.fresh.wear, ['flowers']); assert.deepEqual(found(old), old);
 });
+test('nothing that is hidden stands inside a wall or a building', () => { for (const [k, C] of Object.entries(LANDS)) for (const c of [...C.cats, ...C.treasures]) for (const s of C.near(c.x, c.z)) if (s.kind !== 'land' && s.hx && s.kind !== 'ramp' && !s.yaw) assert.ok(!(Math.abs(s.cx - c.x) < s.hx && Math.abs(s.cz - c.z) < s.hz && c.y + 0.4 < s.cy && c.y + 0.4 > s.cy - (s.h || 0)), `${k} ${c.id} in ${s.name || s.kind}`); });
 test('the haunted house: over the mushrooms to the roof of the porch and of the gate, to the cat and the chest there', () => {
   const C = LANDS.haunt, reach = (px, pz, q) => { // drops on a mushroom, a second jump at the top, and steers to q
     const s = C.solids.find(o => o.bounce && Math.hypot(o.x - px, o.z - pz) < 0.1), p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); W.online = true; Object.assign(p, { x: s.x, y: s.y + 0.9, z: s.z, vy: -1, ground: null }); let up = 0, two = 0, off = 0, jump = false, best = 99;
