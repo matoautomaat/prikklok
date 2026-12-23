@@ -1,4 +1,4 @@
-# TRAVEL: notes (last: 04:12)
+# TRAVEL: notes (last: 04:28)
 
 ## What is there
 - `web/sky/courses.js` keys castle haunt fair + LANDS. `web/sky/again.js` life.go({place, from}) = the game is taken down and built again elsewhere.
@@ -16,5 +16,9 @@
 - server: python3 -m http.server 8461 in web/ ; `bash ld_travel/shot.sh "place=castle&hour=0.4" a.png "js"` ; `node ld_travel/trip.cjs castle fair "900,3000" t` (NODE_PATH=$(npm root -g), through slot_low.sh) ; `node --test tests/sky/travel.test.mjs`
 - The machine is very full: a page takes 50 to 100 s to start.
 
+## Seen to work (in the game, 390x844)
+- 04:13 castle -> fair whole trip: map, take off, veil, rebuild, arrival, step out. isles -> fair up to the veil. fair -> castle while castle.pack was missing: the boat turned back.
+- all node tests 04:21: only sound.test fails (ui_no in echo/duel_ui.js, not from here).
+
 ## Next
-1. see a whole trip from home and back  2. ten flights: memory  3. turtle more beautiful (new shell and mane are being built)  4. all old tests
+1. look at the new turtle (mk.sh = build + four pictures a.png a2.png)  2. icons.sh (five pictures)  3. flights.cjs 10 = memory  4. trip.cjs isles haunt, and home again; saved place  5. failed load on purpose

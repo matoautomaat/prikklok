@@ -36,6 +36,8 @@ def hands(p, lo, tone=0, tris=120, big=1., made='skin', mist=None, long=1.):
 # ------------------------------------------------------------------ sleeves and legs. T: rows (metres along the arm from the shoulder, radius, how far the cloth hangs down)
 def arm(p, T, pic, tone, lo, seg=10, sleeve=0., made='cloth', uvs=None, mist=None, cap=True, inside=None):
     T = np.array(T, float); seg = 6 if lo else seg; T = T if not lo or len(T) < 5 else T[[0, len(T) // 2, -1]]; t = np.linspace(0, TAU, seg + 1); up = A(-D[1], D[0], 0) # over the arm
+    if T[0][0] < .02: # it begins at the shoulder: a round top, so that nothing sticks up when the arm hangs
+        r = T[T[:, 0] < .03].max(0)[1]; T = T[T[:, 0] > r * .5]; T = np.r_[[(-r * .80, r * .42, 0), (r * .05, r * .97, 0)] if lo else [(-r * .88, r * .30, 0), (-r * .60, r * .70, 0), (-r * .10, r * .97, 0)], T]
     R = []
     for a, r, h in T:
         c = S0 + D * a; b = min(1., a / .25); ax = up * (1 - .0 * b); y = np.cos(t); R.append(c + np.outer(np.where(y > 0, y * r, y * r), ax) + np.outer(np.where(y < 0, -y * h, 0), A(0, -1, 0)) + np.outer(np.sin(t) * r, A(0, 0, 1)))

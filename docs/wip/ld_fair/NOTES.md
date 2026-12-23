@@ -12,3 +12,8 @@ Done: places/fair.js (land), places/fair_rides.js (pure numbers), echo/fair.js (
 Works in the game: coaster fast seen from start to end (sheet_a), wheel/carousel/swing/ghost house/fountain look good (j1).
 Run: server on 8147 (cd web && python3 -m http.server 8147). `$S/ld_fair/shot.sh "place=fair&hour=0.72" "a.png,b.png" "js@@js"`, film strip `$S/ld_fair/strip.sh "place=fair&hour=0.72" name "fast:0,6|wheel:0,20"` -> shots/sheet_name.jpg (6-8 pictures at most, the machine is busy), models `bash $S/slot_low.sh $S/blend/bin/python art/sky/fair.py web/sky/assets/fair.pack`.
 Next: stalls (rings, lanterns, fish, noodles, buns, gifts), mounts of the carousel missing in picture, pop-up ghosts, visitors (FOLK), sounds, look at every ride, measure calls.
+
+## 04:27
+Done: all seven rides, six stalls (echo/fair_stalls.js), walkers/keepers/children/sitters (echo/fair_folk.js), riders + paper ghosts + own creatures on the carousel (fair_scene.js), sounds of the rides (way() in fair.js), prizes on hero (hat, balloon, windmill), jump drums + rafts, C.cats (10), C.treasures (2), benches, flags. tests/sky/fair.test.mjs: 29 tests green (numbers of the rides, trains apart, track free, all ways walked, all jumps done).
+How to run: `node tests/sky/fair.test.mjs --show`; pictures `$S/ld_fair/look.sh name 300 "place=fair&hour=0.72" "js@@js"` (g = __sky, g.resto = the fair: .enter(k) .settle() .seek(d) .eye=[x,y,z,ax,ay,az,fov] .probe(k, seconds) .stalls.begin(k)); strips strip.sh.
+Next: look at every ride and stall at 390x844, evening and noon; lens numbers with g.resto.probe; calls <= 120, triangles <= 200k; getting in/out by the button; memory.
