@@ -140,6 +140,7 @@ export async function createTravel(o) {
     get near() { return near; }, get sound() { return sound; }, get busy() { return !!trip; }, get turtle() { return own; }, far, boat, dock, fly, land, choose, home,
     update(dt, real) {
       now = real; const f = look.U?.fogN?.value; T.update(dt, real, me); trip?.step?.(dt); if (spin > 0) { spin = Math.max(0, spin - dt / 2.4); const k = 1 - soft(spin); B.yaw = berth.yaw - Math.PI * (1 - k) * 0 ; Object.assign(B, { x: berth.x, y: berth.y, z: berth.z, tilt: 0, bank: 0, yaw: berth.yaw + Math.PI * (1 - k) }); } put();
+      boat.group.visible = dock.group.visible = !!trip || Math.hypot(camera.position.x - J.x, camera.position.y - J.y, camera.position.z - J.z) < 75; // further off it is a dot
       if (rider) { me.x = rider.x; me.y = rider.y; me.z = rider.z; X.x = rider.x; X.y = rider.y; X.z = rider.z; X.yaw = me.yaw = rider.yaw; }
       for (const q of far) { const k = q.close ?? 1; q.group.position.set(camera.position.x * 0.8 + q.off[0] * k, mix(q.off[1], camera.position.y + q.slot.d * k * 0.2, q.low || 0), camera.position.z * 0.8 + q.off[2] * k); } hazed.value.value.set(260, mist, -500, -1200);
       if (!trip && !map) { const d = Math.hypot(me.x - (J.x + sx * 4.2), me.z - (J.z + sz * 4.2)); near = d < 3.4 && Math.abs(me.y - J.y) < 1.6 ? { id: 'boat', d: Math.max(0.3, d * 0.5), icon: 'glide', label: say('board', lang), x: berth.x, z: berth.z, use: choose } : null; } else near = null; if (map && Math.hypot(p.vx, p.vz) > 2.5) map.shut();

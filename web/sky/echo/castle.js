@@ -45,7 +45,7 @@ export function createCastle(X) {
   let away = false; const outside = () => { const e = camera.matrixWorld.elements, c = camera.position, blind = inside && room > 0.97 && c.z < -17.3 && c.z > -46.8 && abs(c.x) < 14.5 && !(inside === 'stairb' && c.y > F2 - 2.6) && (inside !== 'gate' && inside !== 'hall' || !door(c, e)); if (!!blind === away) return; away = !!blind; for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle' || o.name.startsWith('far_'))) o.visible = !away; };
   // before the gate and on the bridge the castle and its isle stand between you and the head of the turtle; and creatures behind a wall are not drawn
   let head = null, high = false; const hid = new Set(); function behind(at) {
-    const h = at.y > F0 - 3 && at.y < F2 - 1 && at.z > -26 && at.z < 14; if (h !== high || !head) { high = h; head ||= w.scene.getObjectByName('lt_head') || null; if (head) head.visible = !h; }
+    const h = at.y > F0 - 3 && at.y < F2 - 1 && at.z > -26 && at.z < 14; if (h !== high || !head) { high = h; head ||= w.scene.getObjectByName('lt_head') || null; if (head) { head.visible = !h; head.parent.traverse(o => { if (o.isMesh && o.material.side === THREE.BackSide) o.visible = !h; }); } } // (and from up here its ink lines are too thin to see)
     const l = shown.split(' '); for (const o of w.scene.children) { if (!o.name.startsWith('beast-')) continue; const q = o.position, k = roomAt(q.x, q.y + 0.4, q.z), off = !!k && !l.includes(k); if (off && o.visible) { o.visible = false; hid.add(o); } else if (!off && hid.delete(o)) o.visible = true; }
     for (const o of hid) if (!o.parent) hid.delete(o);
   }
