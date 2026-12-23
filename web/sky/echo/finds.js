@@ -85,7 +85,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   const evening = () => { const h = sky?.()?.hour ?? 0.6; return h >= 0.48 && h < 0.99; }, alone = () => tea && PEOPLE.asami && PERSON.asami.live && !mine.owned.people.includes('asami') && save.look.who !== 'asami';
   function asami(dt) {
     if (!tea) return; const d = Math.hypot(me.x - tea.x, me.z - tea.z), here = d < 64 && ((alone() && evening()) || (A.c && A.leave > 0));
-    if (A.leave > 0 && (A.leave -= dt) <= 0 && A.c) { fx.burst?.('petals', tea.x, tea.y + 1, tea.z); w.people.remove('asami'); A.c = null; return; }
+    if (A.leave > 0 && ((A.leave -= dt) <= 0 || save.look.who === 'asami') && A.c) { fx.burst?.('petals', tea.x, tea.y + 1, tea.z); w.people.remove('asami'); A.c = null; return; }
     if (!here) { if (A.c && d > 72) { w.people.remove('asami'); A.c = null; } if (!A.c && alone() && !evening() && d < 2.6 && Math.abs(me.y - tea.y) < 1.5) offer('tea', d, tea.x, tea.z, 'map', t('do.wonder'), '', () => ui.say(t('find.tea'), { icon: 'dusk', ms: 4200 })); if (!A.c) return; }
     if (!A.c) { A.c = w.people.make('asami', { who: 'asami' }); A.yaw = tea.yaw || 0; Object.assign(A, { whole: null, n: 0, w: 0, x: tea.x, y: tea.y, z: tea.z }); }
     if (!whole(dt)) return w.people.pose(A.c, unseen, A.x, A.y, A.z, A.yaw, dt, T, AX); // still loading: not her umbrella alone

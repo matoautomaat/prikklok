@@ -236,7 +236,7 @@ input:focus-visible + .sky-switch { outline: 2px solid var(--gold); outline-offs
 @media (orientation: portrait) {
   .sky-rail { left: 0; right: 0; top: auto; bottom: 0; flex-direction: row; padding: 6px 8px var(--b); background: linear-gradient(rgba(251, 245, 230, 0), rgba(251, 245, 230, .95) 30%); } .sky-rail hr { display: none; }
   .sky-stage { left: 0; right: 0; bottom: auto; height: 42%; } .sky-sheet, .sky-sheet.is-wide { left: 10px; right: 10px; width: auto; top: 42%; bottom: calc(var(--b) + 58px); } .sky-sheet.is-wide { top: calc(var(--t) + 50px); } .sky-mapbox { grid-template-columns: 1fr; grid-template-rows: 1fr auto; }
-  .sky-wish { max-width: 64%; } .sky-say { bottom: calc(var(--b) + 150px); max-width: 84%; } .sky-shots { top: auto; left: 0; right: 0; bottom: calc(var(--b) + 10px); flex-direction: row; }
+  .sky-bag { top: calc(var(--t) + 58px); } .sky-wish { max-width: 64%; } .sky-say { bottom: calc(var(--b) + 150px); max-width: 84%; } .sky-shots { top: auto; left: 0; right: 0; bottom: calc(var(--b) + 10px); flex-direction: row; }
 }
 @media (min-width: 1100px) and (min-height: 640px) { .sky-sheet { width: 400px; top: 9vh; bottom: 9vh; right: 9vw; } .sky-stage { right: calc(9vw + 400px); } .sky-sheet.is-wide { left: 12vw; } .sky-wish b { font-size: 18px; } .sky-mapbox { grid-template-columns: 1fr 230px; } }
 @media (prefers-reduced-motion: reduce) { .sky-swipe .sky-i, .sky-tb.is-hint::before { animation-duration: 3s; } .sky-turn .sky-i, .sky-do.is-in, .sky-print figure, .sky-bag .is-new { animation: none; } .sky-paper { transition: none; transform: none; } }
