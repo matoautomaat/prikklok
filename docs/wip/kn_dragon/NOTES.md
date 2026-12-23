@@ -17,3 +17,6 @@ Found: the painted clouds are cards that stand from 60 m on, so at its true dept
 08:54 S.png = game with everything on, all lanes well in the picture by day and night. Waiting: N.png (stage, new heads), then run5 = heads + cost in the game.
 08:57 N.png: heads are bright now, the one in the photo camera turns and looks at you. Waiting: run5 (t.log, T.png).
 09:03 T.png good; cost in the game 0.2 ms median. Photo: wider circle in which it notices you (0.97). Last check: run6 (u.log, U.png).
+09:05 FINISHED. Photo: it notices you after 1 s (was 1.8). dragons.test.mjs 7/7. Servers 8471 / 8472 stopped (dr.sh and st.sh start them again).
+Not done / weak: triangles with everything on 150-246k (dragons 3-19k of it); no real phone; sound never heard; a far dragon can pass in front of the great tree (NEARER). Old versions: dragons_before_lower.js, dragons_old.pack.
+How to look: st.sh = stage (seconds), dr.sh = real game (FAST=1 leaves out people and fights), then sheet.py out.png width names.

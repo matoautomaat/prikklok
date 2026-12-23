@@ -25,3 +25,4 @@
 - 08:45 still waiting for a door of the queue (since 08:31)
 - 08:54 all of tests/sky green except three of others: duel 6 (meet), play 16 (profile: head/face/back of WARDROBE, test not brought up to date), sound 7 (ui_no asked by duel_ui.js)
 - 08:58 seen on phone size: grove, camp, milky way, wild animal at night, good; halos in the grove smaller again. Running: job2.json -> shots/e_*.png (log_e.txt): moon, dusk steps, far, rain, falls, battle at night
+- 09:05 seen: battle at night somewhat dark (torch to the middle of the fight), big waterfall shines white at night, grove still milky (halos close to the lens fade out). Doing these three, then done
