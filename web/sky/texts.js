@@ -252,6 +252,7 @@ const S = {
   'dex.hint': ['Zoek eens hier:', '去这里找找：'],
   'dex.strong': ['Sterk tegen', '克制'],
   'dex.weak': ['Zwak tegen', '害怕'],
+  'dex.grown': ['Zo ziet {n} er later uit. Laat hem groeien.', '{n}长大后的样子。陪它一起长大吧。'],
   'dex.even': ['Tegen niemand sterk of zwak', '没有克制关系'],
   'dex.page': ['Studieblad', '研究页'],
   'dex.mine': ['Van jou', '你的伙伴'],

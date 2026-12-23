@@ -22,10 +22,10 @@ function play(o, player, R, each) { const F = createField(o); let n = 0; while (
 const wins = (n, make, player, R) => { const w = [], t = []; for (let k = 0; k < n; k++) { const F = play({ seed: seedOf(R), ...make(k) }, player, R); w.push(+F.result.won); t.push(F.log.length); } return { won: mean(w), turns: t }; };
 
 // ------------------------------------------------------------------------------------------------ the data
-test('sixty moves: ten of every family, complete in both languages, short enough for a button', () => {
-  assert.equal(ALL.length, 60);
+test('ten moves of every family and the own moves of later kinds, complete in both languages, short enough for a button', () => {
+  assert.ok(ALL.length >= 60); assert.equal(new Set(ALL.map(m => m.id)).size, ALL.length); // more than ten: only as somebody's own special move
   const LOOK = ['strike', 'dash', 'throw', 'beam', 'rain', 'wave', 'guard', 'heal', 'lift', 'song'], KNOWN = ['status', 'chance', 'hits', 'push', 'drain', 'heal', 'healAll', 'shield', 'free', 'guard', 'thorns', 'dodge', 'up', 'down', 'breath', 'combo', 'last', 'pierce', 'counter', 'swift'];
-  for (const f in FAMILIES) assert.equal(ALL.filter(m => m.family === f).length, 10, f);
+  for (const f in FAMILIES) { const l = ALL.filter(m => m.family === f); assert.ok(l.length >= 10, f); for (const m of l.slice(10)) assert.ok(SPECIES.some(s => s.ability === m.id && s.family === f), m.id); }
   for (const m of [...ALL, MOVES.breathe]) {
     both(m.name, m.id); both(m.text, m.id); assert.ok(m.name[0].length <= 20 && m.name[1].length <= 5 && m.text[0].length <= 70 && m.text[1].length <= 24, m.id);
     assert.ok(LOOK.includes(m.look), m.id); assert.ok(m.uses >= 3 && m.wait >= 40 && m.wait <= 160 && m.power >= 0 && m.power <= 100, m.id);
@@ -33,7 +33,7 @@ test('sixty moves: ten of every family, complete in both languages, short enough
     if (m.effect?.status) assert.ok(STATUSES[m.effect.status] && m.effect.chance > 0); if (m.effect?.combo) assert.ok(STATUSES[m.effect.combo[0]]);
     assert.ok(m.power || m.effect, m.id);
   }
-  assert.equal(new Set(ALL.map(m => m.name[0])).size, 60); assert.equal(new Set(ALL.map(m => m.name[1])).size, 60);
+  assert.equal(new Set(ALL.map(m => m.name[0])).size, ALL.length); assert.equal(new Set(ALL.map(m => m.name[1])).size, ALL.length);
   for (const l of [STATUSES, STYLES]) for (const k in l) { both(l[k].name, k); both(l[k].text, k); }
   assert.equal(Object.keys(STATUSES).length, 6); assert.deepEqual(new Set(Object.values(STATUSES).map(s => s.of)), new Set(Object.keys(FAMILIES)));
 });

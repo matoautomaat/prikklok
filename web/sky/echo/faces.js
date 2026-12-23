@@ -1,6 +1,6 @@
 // ECHO ISLES: small portraits. Every round picture of a creature or a thing in the book and at the
 // stone is the real one, painted once by the graphics card high above the isles in a soft morning
-// light, then kept for as long as you play. At most one in every picture, so nothing hiccups.
+// light, then kept (the last KEEP of them: a book of 151 must not hold them all). At most one in every picture, so nothing hiccups.
 //   faceOf(creature)                 the html of a round picture; the painting follows by itself
 //   const F = createFaces({ w, C, crowd, sky })
 //   F.fill(element)                  gives every round picture in there its painting, now or a little later
@@ -10,7 +10,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { BY_ID, FAMILIES } from './rules/species.js';
 import { icon } from '../icons.js';
 
-export const PX = 128; // of one portrait: sharp in a round of 52 points on a good phone
+export const KEEP = 96, PX = 128; // of one portrait: sharp in a round of 52 points on a good phone
 export const DAY = { phase: 'morning', k: 0.72, weather: 'clear', day: 1 };
 const round = (key, color, ic, cls = '') => `<span class="sky-face ${cls}" style="--c:${color}">${icon(ic)}<canvas width="${PX}" height="${PX}" data-face="${key}" hidden></canvas></span>`;
 export const faceOf = (c, cls) => round(`${c.species}.${c.stage ? 1 : 0}.${c.hue || 'plain'}`, FAMILIES[BY_ID[c.species].family].color, 'paw', cls);
@@ -37,7 +37,8 @@ export function createFaces({ w, C, crowd, sky }) { // crowd(): the creatures, a
   const s = C.start, at = { x: s.x, y: s.y + 160, z: s.z }, done = new Map(), want = [], cam = w.camera, gl = w.renderer.domElement; let t = 0, tries = 0, lit = false, held = null, soft = false; const big = 256; let desk = null; const table = () => { if (!desk) { const raw = document.createElement('canvas'); raw.width = raw.height = big; const rg = raw.getContext('2d', { willReadFrequently: true }); desk = { raw, rg, bytes: new Uint8Array(big * big * 4), pic: rg.createImageData(big, big) }; } return desk; }; // soft: in the middle of a battle, only who is there already. held: who is not ready to be drawn yet (look.js), it waits here unseen
   const BACK = new THREE.Color('#8fb0d2'), empty = g => { const d = g.getImageData(PX * 0.3 | 0, PX * 0.3 | 0, PX * 0.4 | 0, PX * 0.4 | 0).data; let lo = 255, hi = 0; for (let i = 0; i < d.length; i += 28) { const v = (d[i] + d[i + 1] + d[i + 2]) / 3; if (v < lo) lo = v; if (v > hi) hi = v; } return hi - lo < 8; };
   const put = (e, pic) => { e.getContext('2d').drawImage(pic, 0, 0); e.hidden = false; e.previousElementSibling?.remove?.(); };
-  function fill(root) { for (const e of root.querySelectorAll('canvas[data-face][hidden]')) { const k = e.dataset.face, pic = done.get(k); if (pic) put(e, pic); else if (!want.some(q => q.k === k && q.root === root)) want.push({ k, root }); } }
+  const have = k => { const p = done.get(k); if (p) { done.delete(k); done.set(k, p); } return p; }, keep = (k, p) => { done.set(k, p); while (done.size > KEEP) { const [o, q] = done.entries().next().value; done.delete(o); q.width = q.height = 0; } }; // the oldest gives its memory back
+  function fill(root) { for (const e of root.querySelectorAll('canvas[data-face][hidden]')) { const k = e.dataset.face, pic = have(k); if (pic) put(e, pic); else if (!want.some(q => q.k === k && q.root === root)) want.push({ k, root }); } }
   const known = k => { beasts = crowd(); return k[1] === '_' ? w.pieces?.has?.(k) : beasts && BY_ID[k.split('.')[0]]; };
   // the camera before somebody of height h and width r; u: how much of the picture's height he may fill
   function look(x, y, z, h, r, u, turn) { const f = 24, d = Math.max(h, r * 1.9) / u / (2 * Math.tan(f * Math.PI / 360)), m = y + Math.max(h * 0.52, r * 0.6); cam.fov = f; if (cam.view?.enabled) cam.clearViewOffset(); cam.position.set(x + Math.sin(turn) * d, m + d * 0.13, z + Math.cos(turn) * d); cam.lookAt(x, m, z); cam.updateProjectionMatrix(); cam.updateMatrixWorld(); }
@@ -66,9 +67,9 @@ export function createFaces({ w, C, crowd, sky }) { // crowd(): the creatures, a
   return {
     at, fill, look, get busy() { return want.length > 0 || !!held; },
     pump(restore = true, gentle = false) {
-      soft = gentle; while (want.length && (!want[0].root.isConnected || !known(want[0].k))) want.shift(); if (!want.length) { drop(); return false; } const q = want[0], grey = q.k.endsWith('.~'), k = grey ? q.k.slice(0, -2) : q.k; let pic = done.get(k);
-      if (!pic) { try { pic = paint(k); } catch (e) { console.warn('sky: no portrait of ' + q.k, e); w.look.daylight?.(false); drop(); want.shift(); return false; } if (restore && lit) w.look.time?.(sky(), true); lit = false; if (!pic) { if (!held) want.push(want.shift()); if (!gentle && ++tries > 900) { want.length = 0; tries = 0; drop(); } return false; } tries = 0; done.set(k, pic); }
-      if (grey) { pic = greyed(pic); done.set(q.k, pic); }
+      soft = gentle; while (want.length && (!want[0].root.isConnected || !known(want[0].k) || !want[0].root.querySelector(`canvas[data-face="${want[0].k}"][hidden]`))) want.shift(); if (!want.length) { drop(); return false; } const q = want[0], grey = q.k.endsWith('.~'), k = grey ? q.k.slice(0, -2) : q.k; let pic = have(k);
+      if (!pic) { try { pic = paint(k); } catch (e) { console.warn('sky: no portrait of ' + q.k, e); w.look.daylight?.(false); drop(); want.shift(); return false; } if (restore && lit) w.look.time?.(sky(), true); lit = false; if (!pic) { if (!held) want.push(want.shift()); if (!gentle && ++tries > 900) { want.length = 0; tries = 0; drop(); } return false; } tries = 0; keep(k, pic); }
+      if (grey) { pic = greyed(pic); keep(q.k, pic); }
       want.shift(); for (const e of q.root.querySelectorAll(`canvas[data-face="${q.k}"][hidden]`)) put(e, pic); return true;
     },
     dispose() { want.length = 0; drop(); done.clear(); },
