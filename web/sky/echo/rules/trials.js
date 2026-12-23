@@ -1,6 +1,6 @@
 // ECHO ISLES: the trials, two in every zone, for the rarer stones. `run`: a road of roofs, roots and rocks to a flag, against
 // nobody but yourself. `push`: rocks that slide one step when you lean on them, until each lies on its mark. No clock that
-// ends it, nothing lost when you stop. The map puts them somewhere (by id) and may give a push puzzle its `rows`.
+// ends it, nothing lost when you stop. The map puts them somewhere (by id); the rocks of `rows` lie on squares of about 2 m.
 import { ZONES } from './temples.js';
 
 const FIRST = {
@@ -9,9 +9,20 @@ const FIRST = {
   crags: [{ stones: { jade: 3, amber: 1 } }, { stones: { star: 1, jade: 2 } }], moon: [{ stones: { star: 1, jade: 2 } }, { stones: { star: 2 } }],
   crown: [{ stones: { star: 2 } }, { stones: { star: 2, amber: 2 } }],
 };
+// One for every zone, each a little harder; made and solved by a small program (fewest pushes behind each). A rock in a corner
+// is stuck: the screen always has a button that puts everything back as it was.
+const ROWS = {
+  meadow: ['#######', '#...x.#', '#.....#', '##o...#', '#.@...#', '#######'], // 4
+  grove: ['#######', '#...x.#', '##....#', '#.#oo##', '#.....#', '#x.@..#', '#######'], // 6
+  falls: ['########', '#.....x#', '#.oo...#', '#....###', '#..@#.##', '#....x.#', '########'], // 10
+  ember: ['########', '#..#..x#', '#..#.#.#', '#@.o...#', '#..o#..#', '#x..#..#', '########'], // 14
+  crags: ['########', '###@...#', '#.#oo..#', '#...o.x#', '#......#', '####...#', '#....xx#', '########'], // 14, three rocks
+  moon: ['#########', '#..xx...#', '#.#.##..#', '#..o..x.#', '#..#.@.##', '#.o..o###', '##......#', '#########'], // 21
+  crown: ['#########', '#x...#.##', '#x#..o..#', '#.@#..#.#', '#.#....x#', '#...oo..#', '#....#..#', '#########'], // 22
+};
 export const TRIALS = ZONES.flatMap(area => [
   { id: `run_${area}`, kind: 'run', area, least: 8, gives: FIRST[area][0], again: { stones: { quartz: 2 } } }, // least: nobody can do it in fewer seconds
-  { id: `push_${area}`, kind: 'push', area, gives: FIRST[area][1], again: { stones: { jade: 1 } } },
+  { id: `push_${area}`, kind: 'push', area, rows: ROWS[area], gives: FIRST[area][1], again: { stones: { jade: 1 } } },
 ]);
 
 // A push puzzle is a few lines of text: # wall, . floor, o rock, x mark, * rock on its mark, @ you. steps: 'urdl...'.
