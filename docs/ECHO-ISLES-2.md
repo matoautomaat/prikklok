@@ -108,3 +108,5 @@ name at the top when a monster is near: its name, its level, caught or not yet. 
 **Night and day** (owner, 04:15 UTC): nights really dark with a starry sky, days bright. **People** (04:14 UTC): from all over the world they walk to the restaurant to eat there.
 
 **Finds** (owner, 04:20 UTC): more jump pads, not too many; things to collect with a count, also in the book (lucky cats 招财猫); treasure chests with clothes and new characters (fixed contents, never by chance, nothing for sale); Asami as a character you have to find, later Noor and Elias.
+
+**Secret character** (owner, 04:27 UTC): a masked villain king of our own, De Maskerkoning / 面具王, joins when all five giants have bowed. No existing comic figure.

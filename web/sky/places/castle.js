@@ -23,7 +23,7 @@ export const PIECES = {
   // the castle from outside, the village, and the room at the top. Rooms indoors (ci_...) are put up by echo/castle.js: only the ones you can see
   ck_rock: none('the rock, r 24.6, 27 deep, top y = 0'), ck_keep: none('the big house: outer walls, windows, terrace; origin in the middle of the ground floor'), ck_turret: none('corner tower; origin 10 m up'), ck_capb: none('its roof, blue; same origin'), ck_capr: none('red'),
   ck_spire: none('slender tower with a pointed foot'), ck_tipb: none('its roof, blue'), ck_tipr: none('red'), ck_gate: none('gate house, looks to +z'), ck_bridge: none('bridge along -z, 9 long'), ck_hut: none('house over a stair, door to +x'), ck_hutb: none('the same without a door, blue'),
-  ck_ptower: none('tower of the princess; origin: the floor of her room'), ck_great: none('the great tower; origin: its middle'), ck_greatr: none('its roof'), ck_well: none('well'), ci_top: none('her room'),
+  ck_ptower: none('tower of the princess; origin: the floor of her room'), ck_great: none('the great tower; origin: its middle'), ck_greatr: none('its roof'), ck_well: none('well'), ck_grid: none('gate of iron bars, 2.6 x 3.1; it goes up'), ci_top: none('her room'),
   cv_housea: none('house 5.2 x 4.4'), cv_houseb: none('house 6.2 x 5'), cv_gate: none('gate of the village, 5 wide'), cv_stall: none('market stall'),
 };
 
@@ -110,6 +110,8 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---------------------------------------------------------- the rock and the castle on it
   body(0, F0, RC[1], 24, 5); body(0, F0 - 5, RC[1], 20, 7); body(0, F0 - 12, RC[1], 13, 8); body(0, F0 - 20, RC[1], 6, 9);
+  const court = K.land({ x: 0, y: F0, z: RC[1], h: 3, ragged: 0.12, blobs: [[0, 18.2, 5.2], ...[1, -1].flatMap(q => [[q * 6.5, 17.6, 4.6], [q * 12.5, 16.6, 3.8], [q * 17.5, 12.6, 3.4], [q * 19.4, 7, 3.9], [q * 19.7, 0, 4.2], [q * 19.4, -7, 3.9], [q * 18, -12.5, 2.8]])] }); court.area = 'castle'; K.path(3.6, [0, -6.6], [0, -16.6]);
+  for (const [x, z, k] of [[-7, -12.5, 1.1], [7.4, -11.8, 1], [-13.5, -12.6, 1.2], [19, -26, 1], [-19, -28, 1.1]]) decor('bush', x, F0, z, x, k); for (const [x, z] of [[-4.4, -10], [4.6, -10.4], [-10, -11.6], [10, -13.6], [-18.6, -20]]) decor('flowers', x, F0, z, x, 1.1);
   block(-2.2, -7, 2.2, 1.4, F0, 0.7);                                      // the bridge to the gate
   const CZ = -32; decor('ck_rock', 0, F0, RC[1], 0, 1); decor('ck_keep', 0, F0, CZ, 0, 1); decor('ck_bridge', 0, F0, 1.2, 0, 1); decor('ck_gate', 0, F0, -16.7, 0, 1); for (const q of [-1, 1]) { body(q * 3.9, F0 + 15, -16.2, 1.9, 16); block(q * 2.2, -7, q * 2.5, 1.4, F0 + 0.45, 1); }
   for (const [n, x, z, s, y] of [['ck_turret', -15, -16.9, 1, 10], ['ck_turretr', 15, -16.9, 1, 10], ['ck_turretr', -15, -47.2, 1.24, 12.4], ['ck_turret', 15, -47.2, 1.24, 12.4]]) { decor('ck_turret', x, F0 + y, z, x > 0 ? 0.6 : 0, s); decor(n === 'ck_turret' ? 'ck_capb' : 'ck_capr', x, F0 + y, z, x > 0 ? 0.6 : 0, s); body(x, F0 + 31 * s, z, 2.6 * s, 33 * s); }

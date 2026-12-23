@@ -34,7 +34,7 @@ def quad(p, o, u, v, r, a=0., nu=1, nv=1, s=(0, 1), t=(0, 1), g=-1., two=False):
     o, u, v = A3(*o), A3(*u), A3(*v); n = np.cross(u, v); n /= np.linalg.norm(n); i, j = np.meshgrid(np.linspace(0, 1, nu+1), np.linspace(0, 1, nv+1)); i, j = i.ravel(), j.ravel(); V = o+i[:, None]*u+j[:, None]*v
     k = np.arange((nu+1)*(nv+1)).reshape(nv+1, nu+1); q = np.stack([k[:-1, :-1], k[:-1, 1:], k[1:, 1:], k[:-1, :-1], k[1:, 1:], k[1:, :-1]], -1).reshape(-1, 3); U = uvs(r, s[0]+i*(s[1]-s[0]), t[0]+j*(t[1]-t[0])); p.add(V, np.tile(n, (len(V), 1)), U, q, a, g)
     if two: p.add(V, np.tile(-n, (len(V), 1)), U, q[:, ::-1], a, g)
-def cover(p, o, u, v, L, H, r, tw, th, holes=(), a=0., step=1.15, u0=0., v0=0., turn=False):
+def cover(p, o, u, v, L, H, r, tw, th, holes=(), a=0., step=1.6, u0=0., v0=0., turn=False):
     """a flat piece L x H from o along the unit directions u and v, covered with a piece of the sheet that repeats every tw x th metres; holes: [a0, a1, b0, b1]"""
     o, u, v = A3(*o), A3(*u), A3(*v); n = np.cross(u, v)
     def cuts(L, t0, tt, hs): c = {0., L} | {np.clip(q, 0, L) for h in hs for q in h} | {k*tt-t0 for k in range(int(np.ceil((L+t0)/tt))+1) if 0 < k*tt-t0 < L}; c = sorted(c); c = [c[0]]+[q for i, q in enumerate(c[1:]) if q-c[i] > 1e-4]; out = []; [out.extend(np.linspace(x, y, max(1, int(np.ceil((y-x)/step-.15)))+1)[:-1]) for x, y in zip(c[:-1], c[1:])]; return out+[c[-1]]
@@ -200,8 +200,8 @@ def things(p, name, room):
             lathe(p, [(.12, .785), (.10, .81), (.025, .84), (.035, .98), (.02, 1.1), (.028, 1.24), (.02, 1.26)], 8, (x, 0, 0), 'brass', shiny(.8)); lathe(p, [(.017, 1.25), (.016, 1.42), (0, 1.425)], 6, (x, 0, 0), 'wax', glow(.15), g=0); flame(p, x, 1.42, 0)
             for s in (-1, 1): tube(p, [(x, 1.0, 0), (x+s*.09, .98, 0), (x+s*.17, 1.03, 0), (x+s*.18, 1.14, 0)], .011, 5, 'brass', shiny(.8)); lathe(p, [(.03, 1.14), (.034, 1.16), (.017, 1.16), (.016, 1.30), (0, 1.305)], 6, (x+s*.18, 0, 0), 'wax', glow(.15), g=0); flame(p, x+s*.18, 1.30, 0)
         for s in P['SEATS']: # a plate, a bowl, a glass, sticks and a spoon
-            d = A3(np.sin(s['yaw']), 0, np.cos(s['yaw'])); e = A3(d[2], 0, -d[0]); c = A3(s['x']-P['TABLE']['x'], 0, s['z']-P['TABLE']['z']); q = (A3(np.sign(c[0])*2.80, 0, 0) if abs(d[0]) > .5 else A3(c[0], 0, np.sign(c[2])*.48)); lathe(p, [(.08, .787), (.145, .803), (.14, .806), (.09, .795), (0, .794)], 12, q, 'round', shiny(.6), plan=.29); lathe(p, [(.03, .797), (.065, .84), (.06, .842), (0, .815)], 9, q, 'round', shiny(.6), plan=.3)
-            g_ = q+d*.2+e*.17; lathe(p, [(.032, .787), (.006, .80), (.005, .87), (.034, .91), (.03, .97), (.026, .97), (.026, .92), (0, .885)], 7, g_, 'silver', shiny(1.)); [box(p, q-e*(.19+.018*k)+NY*.795, (.004, .004, .11), 'woodd', shiny(.5), rot(s['yaw'])) for k in (0, 1)]; box(p, q+e*.18+NY*.793, (.012, .003, .08), 'silver', shiny(1.), rot(s['yaw']))
+            d = A3(np.sin(s['yaw']), 0, np.cos(s['yaw'])); e = A3(d[2], 0, -d[0]); c = A3(s['x']-P['TABLE']['x'], 0, s['z']-P['TABLE']['z']); q = (A3(np.sign(c[0])*2.80, 0, 0) if abs(d[0]) > .5 else A3(c[0], 0, np.sign(c[2])*.48)); lathe(p, [(.08, .787), (.145, .803), (0, .796)], 10, q, 'round', shiny(.6), plan=.29); lathe(p, [(.03, .797), (.065, .84), (0, .815)], 8, q, 'round', shiny(.6), plan=.3)
+            g_ = q+d*.2+e*.17; lathe(p, [(.032, .787), (.006, .80), (.005, .87), (.034, .91), (.03, .97), (0, .885)], 6, g_, 'silver', shiny(1.)); [box(p, q-e*(.19+.022*k)+NY*.795, (.005, .004, .11), 'woodd', shiny(.5), rot(s['yaw']), faces='Y') for k in (0, 1)]; box(p, q+e*.18+NY*.793, (.012, .003, .08), 'silver', shiny(1.), rot(s['yaw']), faces='Y')
         for x, r_, h, c in ((-1.15, .17, .09, 'green'), (1.15, .17, .09, 'jar')): lathe(p, [(.07, .787), (.10, .80), (r_, .80+h), (r_*.95, .80+h), (.0, .83)], 12, (x, 0, 0), c, shiny(.7))
         [plump(p, (1.15+.07*np.cos(k*1.3), .90+.02*(k % 2), .07*np.sin(k*1.3)), (.05, .045, .05), ('red', 'leaf', 'brass')[k % 3], shiny(.4), e=2, nx=7, ny=4) for k in range(5)]; [plump(p, (-1.15+.06*np.cos(k*1.6), .90, .06*np.sin(k*1.6)), (.05, .035, .05), 'cream', shiny(.2), e=2.2, nx=7, ny=4) for k in range(5)]
     elif name == 'chair': chair(p, 'red')
@@ -254,7 +254,7 @@ def things(p, name, room):
             x = -w+.3
             while x < w-.25:
                 k = q.uniform(.75, 1.15); c = ('jar', 'green', 'brassd', 'jar', 'blued', 'stone')[q.integers(6)]; h = .42*k
-                if q.random() < .84 and abs(x) > .17: lathe(p, [(.10*k, 0), (.17*k, h*.35), (.16*k, h*.6), (.09*k, h*.85), (.11*k, h*.92), (.10*k, h*1.0), (0, h*1.03)], 8, (x, y, q.uniform(-.06, .12)), c, shiny(.6))
+                if q.random() < .84 and abs(x) > .17: lathe(p, [(.10*k, 0), (.17*k, h*.38), (.155*k, h*.64), (.08*k, h*.86), (.105*k, h*.95), (0, h*1.0)], 6, (x, y, q.uniform(-.06, .12)), c, shiny(.6))
                 x += .36*k+.05
     elif name == 'bigjar': lathe(p, [(.30, 0), (.52, .45), (.50, .75), (.30, 1.02), (.33, 1.10), (.28, 1.12), (.26, 1.14), (.36, 1.16), (.30, 1.24), (0, 1.28)], 14, (0, 0, 0), 'jar', shiny(.6))
     elif name == 'barrel': lathe(p, [(.38, 0), (.47, .3), (.48, .48), (.46, .68), (.40, .93), (.36, .93), (0, .90)], 12, (0, 0, 0), 'wood', shiny(.1)); [lathe(p, [(r_, y), (r_+.012, y+.03), (r_, y+.06)], 12, (0, 0, 0), 'iron', shiny(.4)) for r_, y in ((.425, .12), (.478, .33), (.475, .58), (.43, .80))]
@@ -263,10 +263,11 @@ def room_at(x, z, y):
     for n, r in ROOMS.items():
         if r['x0']-.2 <= x <= r['x1']+.2 and r['z0']-.2 <= z <= r['z1']+.2 and r['y0']-.4 < y < r['y0']+1: return n
     raise ValueError((x, z, y))
+COUNT = {}
 for t in P['THINGS']:
     n, x, z, hx, hz, y, h = t[:7]; yaw = t[7] if len(t) > 7 else 0.; room = room_at(x, z, y)
     if n == 'rocker': continue
-    with At(MESH(room), x, y, z, yaw) as p: things(p, n, room)
+    with At(MESH(room), x, y, z, yaw) as p: k0 = p.n; things(p, n, room); COUNT[n] = COUNT.get(n, 0)+p.n-k0
 for s in P['SEATS']: 
     with At('in_dining', s['x'], s['y'], s['z'], s['yaw']) as p: things(p, 'chair', 'dining')
 
@@ -361,7 +362,7 @@ def facade(o, u, L, H, n, wins, holes=(), base=True):
     for x, y, w, h, lit in wins:
         c = o+u*(x-w/2)+NY*y; quad(p, c-n*.16, u*w, NY*h, 'pane', glow(.26 if not lit else .30), g=1 if not lit else 0); [quad(p, c+u*e-n*(.16 if f else 0), n*(.16 if f else -.16), NY*h, 'stoned') for e, f in ((0, False), (w, True))]; box_(p, c+u*w/2-NY*.09+n*.05, u, NY, n, (w/2+.15, .09, .12), 'stone'); box_(p, c+u*w/2+NY*(h+.13)+n*.03, u, NY, n, (w/2+.2, .13, .08), 'stone')
         for s in (-1, 1): # shutters, one hangs crooked
-            k = ((x*7.3+y) % 1 < .3) and s > 0; e = c+u*(w/2+s*(w/2+w*.26+.05))+NY*(h/2-(.06 if k else 0))+n*.06; M = np.stack([u, NY, n], 1)@tip('z', .09 if k else 0); box(p, e, (w*.25, h/2, .03), 'greend', 0, M, faces='xXyYZ'); [box(p, e+M@A3(0, h*(-.34+.17*j), .035), (w*.19, h*.045, .012), 'green', 0, M, faces='yYZ') for j in range(5)]
+            k = ((x*7.3+y) % 1 < .3) and s > 0; e = c+u*(w/2+s*(w/2+w*.26+.05))+NY*(h/2-(.06 if k else 0))+n*.06; M = np.stack([u, NY, n], 1)@tip('z', .09 if k else 0); box(p, e, (w*.25, h/2, .03), 'greend', 0, M, faces='xXyYZ'); [quad(p, e+M@A3(-w*.19, h*(-.42+.29*j), .032), M@A3(w*.38, 0, 0), M@A3(0, h*.24, .012), 'green') for j in range(3)]
     if base: cover(p, o-NY*.0+n*.06, u, NY, L, .62, 'stone', 3., 1.5, [[h[0], h[1], -1, h[3]] for h in holes], step=3.)
 fx = lambda x: x+X
 facade(A3(-X, 0, ZF), NX, 2*X, EH, NZ, [(fx(x), G+.9, 1.5, 2.4, i in (0, 3)) for i, x in enumerate((-12.6, -8, 8, 12.6))]+[(fx(x), F1+.8, 1.5, 2.1, i == 2) for i, x in enumerate((-12.6, -8, 8, 12.6))]+[(fx(x), G+1.0, 1.2, 2.3, False) for x in (-4.2, 4.2)]+[(fx(0), G+4.6, 3.4, 2.7, True)], [[fx(-1.15), fx(1.15), G, G+3.1]])
@@ -475,6 +476,7 @@ p = pile('fan'); [quad(p, (0, 0, .001*k), (.16*np.cos(.5+k*.32), .16*np.sin(.5+k
 p = pile('duck'); plump(p, (0, .05, 0), (.10, .07, .14), 'brass', 0, e=2.2, nx=9); plump(p, (0, .16, .08), (.06, .06, .06), 'brass', 0, e=2, nx=8); plump(p, (0, .15, .16), (.03, .015, .04), 'red', 0, e=2, nx=6, ny=3)
 
 # ------------------------------------------------------------------ the light that lies in the points
+if 'count' in sys.argv: print({k: v.n for k, v in sorted(piles.items(), key=lambda q: -q[1].n)}, sum(v.n for v in piles.values())); print(COUNT); sys.exit()
 import bpy
 from mathutils.bvhtree import BVHTree
 from mathutils import Vector
@@ -516,10 +518,10 @@ print('light', round(time.time()-t0), 's')
 # ------------------------------------------------------------------ write it down
 DST = f'{WEB}/assets'; A = T.paint(); im = Image.fromarray((np.clip(A, 0, 1)*255).astype('u1'), 'RGBA')
 im.save(f'{DST}/haunt.webp', 'WEBP', quality=66, method=6, exact=True, alpha_quality=80); sm = Image.merge('RGBA', [c.resize((SHEET[0]//2, SHEET[1]//2), Image.LANCZOS) for c in im.split()]); sm.save(f'{DST}/haunt_s.webp', 'WEBP', quality=80, method=6, exact=True, alpha_quality=80)
-def weld(q): k = np.c_[np.round(q['V']*2000), np.round(q['N']*50), np.round(q['U']*9000), np.round(q['A']*250), np.round(q['L']*200)].astype(int); _, i, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); F_ = inv.ravel()[q['F']]; ok = (F_[:, 0] != F_[:, 1]) & (F_[:, 1] != F_[:, 2]) & (F_[:, 0] != F_[:, 2]); return {**{a: q[a][i] for a in 'VNUAL'}, 'F': F_[ok], 'name': q['name']}
+def weld(q): k = np.c_[np.round(q['V']*2000), np.round(q['N']*32), np.round(q['U']*9000), np.round(q['A']*250), np.round(q['L']*42)].astype(int); _, i, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); F_ = inv.ravel()[q['F']]; ok = (F_[:, 0] != F_[:, 1]) & (F_[:, 1] != F_[:, 2]) & (F_[:, 0] != F_[:, 2]); return {**{a: q[a][i] for a in 'VNUAL'}, 'F': F_[ok], 'name': q['name']}
 out, place = [], {}
 for k, q in parts.items():
-    q = weld(q); lo, hi = q['V'].min(0), q['V'].max(0); o = np.round((lo+hi)/2, 2) if k.startswith(('in_', 'ext', 'fx_')) else np.zeros(3); s = 2.**np.ceil(np.log2(np.abs(q['V']-o).max()/3.99)); V = (q['V']-o)/s; step = s/8192; V = np.round(V*(8192*s/max(step, .002)))/(8192*s/max(step, .002)) if step < .002 and k.startswith(('in_', 'ext')) else V
-    place[k] = [*o.tolist(), float(s)]; out.append(dict(name=k, V=V, N=q['N'], U=q['U'], F=q['F'], C=np.c_[q['L'], q['A']]))
+    q = weld(q); lo, hi = q['V'].min(0), q['V'].max(0); o = np.round((lo+hi)/2, 2) if k.startswith(('in_', 'ext', 'fx_')) else np.zeros(3); s = 2.**np.ceil(np.log2(np.abs(q['V']-o).max()/3.99)); V = (q['V']-o)/s; step = s/8192; V = np.round(V*s/.004)*.004/s if k.startswith(('in_', 'ext')) else V
+    place[k] = [*o.tolist(), float(s)]; out.append(dict(name=k, V=V, N=np.round(q['N']*32)/32, U=np.round(q['U']*8192)/8192, F=q['F'], C=np.c_[np.round(q['L']*42)/42, q['A']]))
 pack(out, dict(place=place, size=SHEET, regions={k: R[k] for k in ('halo', 'puff', 'shaft', 'pane', 'eye', 'face', 'web')}), f'{DST}/haunt.pack')
 c = {o['name']: len(o['F']) for o in out}; print('in', sum(v for k, v in c.items() if k.startswith('in_')), 'all', sum(c.values()), 'points', sum(len(o['V']) for o in out), {k: os.path.getsize(f'{DST}/haunt{k}')//1000 for k in ('.pack', '.webp', '_s.webp')}, 'kB', round(time.time()-t0), 's')

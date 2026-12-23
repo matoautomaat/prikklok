@@ -13,7 +13,7 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (
 
 export async function createFair(X) {
   const { w, C, cam, ui, me, you, p, input, t } = X, group = new THREE.Group(), O = R.place(), Q = R.place(); group.name = 'fair'; w.scene.add(group);
-  let T = X.W?.t || 0, shift = 0, night = 1, closed = false; // T: the clock of the world, but smooth
+  let eye = null, T = X.W?.t || 0, shift = 0, night = 1, closed = false; // T: the clock of the world, but smooth
   const S = await createScene(X, group), say = (k, icon, ms = 2400) => ui.say(t('fair.' + k), { icon, ms }), told = new Set(), once = (k, icon, ms) => { if (!told.has(k)) { told.add(k); say(k, icon, ms); } };
   const sound = (n, o) => (X.sound?.play ? X.sound.play(n, o) : null), play = n => X.audio?.play?.(n);
 
@@ -78,7 +78,7 @@ export async function createFair(X) {
 
   // the lens, after everybody else had their say (ui.frames): from your seat
   function look(dt) {
-    const c = w.camera, r = ride_.on; if (lens.k < 1) lens.k = min(1, lens.k + dt / lens.dur); if (!r) { if (St.busy) { const f = St.lens(lens.pos, D); lens.q.setFromRotationMatrix(M.lookAt(lens.pos, D, U.set(0, 1, 0))); glide(c, lens.pos, lens.q, c.aspect < 0.85 ? f : f - 14); if (St.hides) you.root.visible = false; } else if (lens.k < 1) glide(c, E3.copy(c.position), q1.copy(c.quaternion), c.fov); return; }
+    const c = w.camera, r = ride_.on; if (eye) { c.position.set(eye[0], eye[1], eye[2]); c.lookAt(eye[3], eye[4], eye[5]); c.fov = eye[6] || 50; c.updateProjectionMatrix(); c.updateMatrixWorld(); return; } if (lens.k < 1) lens.k = min(1, lens.k + dt / lens.dur); if (!r) { if (St.busy) { const f = St.lens(lens.pos, D); lens.q.setFromRotationMatrix(M.lookAt(lens.pos, D, U.set(0, 1, 0))); glide(c, lens.pos, lens.q, c.aspect < 0.85 ? f : f - 14); if (St.hides) you.root.visible = false; } else if (lens.k < 1) glide(c, E3.copy(c.position), q1.copy(c.quaternion), c.fov); return; }
     const L = ride_.look, dy = wrap(cam.yaw - camYaw), dp = cam.pitch - CP; cam.yaw = camYaw; cam.pitch = CP; if (abs(dy) + abs(dp) > 1e-5) { L.yaw = wrap(L.yaw + dy); L.pitch = clamp(L.pitch + dp, -1.25, 1.2); L.idle = 0; } else L.idle += dt;
     const def = r.def, turnBy = def.key === 'boats' ? 0 : 1; if (turnBy && hypot(stick.x, stick.z) > 0.2) { L.yaw = wrap(L.yaw - stick.x * 1.7 * dt); L.pitch = clamp(L.pitch + stick.z * 0.9 * dt, -1.25, 1.2); L.idle = 0; } if (def.back_ && L.idle > 2.2) { const k = exp(-dt * 1.3 * soft((L.idle - 2.2) / 1.2)); L.yaw *= k; L.pitch *= k; } if (def.far && L.idle > 1.2) L.yaw *= exp(-dt * 2);
     seatAt(O); const s = def.back, lp = O.loop || 0, flat = (def.flat ?? 1), f = D.set(O.f[0], O.f[1] * mix(flat, 1, lp), O.f[2]);
@@ -102,7 +102,7 @@ export async function createFair(X) {
   }
 
   return {
-    group, S, F, ride: ride_, seek(d) { shift += d; T += d; if (ride_.on) ride_.on.t += d; }, settle() { lens.k = 1; ride_.k = 1; }, // for looking at the rides in pictures
+    group, S, F, ride: ride_, seek(d) { shift += d; T += d; if (ride_.on) ride_.on.t += d; }, settle() { lens.k = 1; ride_.k = 1; }, set eye(v) { eye = v; }, // for looking at the rides in pictures
     R, get T() { return T; }, enter: k => { const r = { def: RIDES[k], i: 0, wait: 0, t: 0 }; if (r.def.train) r.i = standing(r.def.train, r.def.n).i; r.def.enter?.(r); sit(r); }, rides: RIDES, stalls: St, boat,
     get busy() { return ride_.on ? ride_.on.def.key : St.busy; }, get near() { return ride_.on ? OUT : St.busy ? St.out : near; }, get view() { return ride_.on ? { dist: 4, up: 1 } : St.view; },
     update(dt, real) {

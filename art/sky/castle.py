@@ -164,7 +164,7 @@ def sk_bell(p):
 # ------------------------------------------------------------------ the castle, seen from outside. origin: the middle of the ground floor (0, F0, -32)
 X, ZH, HT = 15., 15.3, F01 + F12
 @piece(reach=3, lo=True)
-def ck_rock(p): rock(p, 24.6, 27, 44, 11, 31, .13, k=2.2, belly=.62, lumps=9); rock(p, 7, 14, 12, 6, 33, .2, -13, -9, 8, None, 2); rock(p, 6, 12, 12, 6, 34, .2, 14, -8, -6, None, 2); rock(p, 5, 9, 10, 5, 35, .2, 6, -7, 15, None, 2)
+def ck_rock(p): rock(p, 24.6, 27, 44, 11, 31, .13, 0, -.12, 0, k=2.2, belly=.62, lumps=9); rock(p, 7, 14, 12, 6, 33, .2, -13, -9, 8, None, 2); rock(p, 6, 12, 12, 6, 34, .2, 14, -8, -6, None, 2); rock(p, 5, 9, 10, 5, 35, .2, 6, -7, 15, None, 2)
 @piece(reach=2.2)
 def ck_keep(p):
     G_ = 1.7; T = 1.0
@@ -213,6 +213,12 @@ def ck_spire(p): # a slender tower that grows out of a wall: from y = 0 up, a po
 def ck_tipb(p): cone(p, 0, 0, 1.75, 8.1, 6.2, 'blue', 10, flag=C(1, .8, .3), knob=.12)
 @piece()
 def ck_tipr(p): cone(p, 0, 0, 1.75, 8.1, 6.2, 'red', 10, flag=CREAM, knob=.12)
+@piece(lo=False)
+def ck_grid(p): # a gate of iron bars, 2.6 wide, 3.1 high; y = 0 at its foot
+    for i in range(7): p.tube([(-1.2 + i * .4, -.02, 0), (-1.2 + i * .4, 3.1, 0)], .045, 'iron', 6); p.lathe([(0, .02), (.06, .2, 'iron')], 5, 'iron', b=0) if i == 3 else None
+    for y in (.35, 1.2, 2.05, 2.9): p.box((0, y, 0), (2.6, .11, .13), 'iron', b=.02)
+    for i in range(7):
+        for y in (1.2, 2.05): p.box((-1.2 + i * .4, y, 0), (.12, .12, .17), 'gold', b=.02)
 @piece()
 def ck_gate(p): # the gate house. origin (0, F0, -16.7), looks to +z; the way in is 3.4 wide
     for s in (-1, 1):

@@ -120,14 +120,14 @@ def stall(p, A, B, icon, back=CREAM):
     """a stall 4.1 wide and 2.3 deep: a counter of 1.05 and a striped roof; the goods come after"""
     p.box((0, .50, .62), (4.0, .94, .16), 'plank', b=.02, grain=0, tint=.95)
     with paint('cloth'):
-        for i in range(7): p.box((-1.71 + i * .57, .52, .715), (.52, .74, .03), 'plaster', b=0, tint=(A, CREAM)[i % 2], faces='zxX')
+        for i in range(7): p.box((-1.71 + i * .57, .52, .715), (.52, .74, .03), 'plaster', b=0, tint=(A, CREAM)[i % 2], faces='ZxX')
     p.box((0, 1.0, .10), (4.24, .10, 1.45), 'plank', b=.02, grain=0); p.box((0, .5, -.98), (4.0, 1.0, .12), 'plank', b=0, grain=0, tint=.8); 
     for s in (-1, 1): p.box((s * 1.96, .5, -.16), (.10, .98, 1.5), 'plank', b=0, grain=2, tint=.85)
     with paint('cloth'): p.box((0, 2.0, -1.02), (3.9, 2.0, .08), 'plaster', b=0, tint=back * .86)
     for s in (-1, 1): p.tube([(s * 1.98, 0, .92), (s * 1.98, 2.86, .92)], .065, 'lacquer', 7); p.tube([(s * 1.98, 0, -1.0), (s * 1.98, 3.4, -1.0)], .065, 'lacquer', 7); knob(p, s * 1.98, 3.42, -1.0, .08, 'gold', 7)
     awning(p, 2.35, -1.22, 3.42, 1.72, 2.72, 10, (A, B), .30); bulbs(p, np.c_[np.linspace(-2.3, 2.3, 12), np.full(12, 2.70), np.full(12, 1.79)], .062); p.box((0, 2.80, 1.66), (4.6, .07, .07), 'lacquer', b=0)
     p.box((0, 3.62, .30), (1.9, .92, .10), 'lacquer', b=.03, grain=0); p.box((0, 3.62, .36), (1.70, .74, .04), 'lacgold', b=.01, grain=0)
-    with paint('cloth'): p.box((0, 3.62, .385), (1.56, .60, .02), 'plaster', b=0, tint=NAVY, faces='z')
+    with paint('cloth'): p.box((0, 3.62, .385), (1.56, .60, .02), 'plaster', b=0, tint=NAVY, faces='Z')
     for s in (-1, 1): p.box((s * .7, 3.10, .30), (.08, .30, .06), 'lacquer', b=0); lantern(p, s * 1.72, 2.62, 1.35, .17, .32, 9 if p.lo else 11, False)
     with p.at(0, 3.62, .42): icon(p)
 def cup(p, x, y, z, r, h, tint=CREAM, n=9): 
@@ -425,7 +425,7 @@ def fair_station(p):
     for ry, z in ((PI, -8.62), (PI / 2, 0),):
         with p.at(1.6 if ry == PI else 5.98, 5.35 if ry == PI else 5.2, z if ry == PI else -1.0, ry=ry):
             if ry != PI: p.box((0, 0, -.06), (3.2, 1.0, .12), 'lacgold', b=.03, grain=0)
-            with paint('cloth'): p.box((0, 0, .01), (2.8, .76, .04), 'plaster', b=0, tint=NAVY, faces='z'); 
+            with paint('cloth'): p.box((0, 0, .01), (2.8, .76, .04), 'plaster', b=0, tint=NAVY, faces='Z'); 
             q = np.linspace(-1.2, 1.2, 13); pipe(p, np.c_[q, .22 * np.sin(q * 3.4), np.full(13, .06)], .035, 'gold', 5); bulbs(p, np.c_[q, .22 * np.sin(q * 3.4) + .10, np.full(13, .08)][::2], .05); 
     # the hall it comes in through: a tunnel like a wave
     m = 7 if p.lo else 13; a = np.linspace(-PI / 2, PI / 2, m); N = 9
