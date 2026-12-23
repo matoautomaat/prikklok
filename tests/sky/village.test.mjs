@@ -32,5 +32,5 @@ test('a road from every home to the door, and the door is where the house has it
   for (const id of IDS) for (const p of PHASES) { const l = dayOf(id, p); if (l[0] !== 'eat') continue; const q = l[1] === 'view' ? { x: VIEWS[+l[2]][0], z: VIEWS[+l[2]][1] } : PLACES[l[1]], r = roads.route(q.x, q.z, dx, dz, floor(q.x, q.z), AT.y); assert.ok(r.length > 5, `${id} ${p}`); let d = 0, x = q.x, z = q.z; for (const a of r) { d = Math.max(d, Math.hypot(a[0] - x, a[2] - z)); x = a[0]; z = a[2]; } assert.ok(d < 16, `${id} ${p}: a jump of ${d.toFixed(0)} m`); }
 });
 test('gone only behind the wall: seen through the open door from the street, hidden from beside it', () => {
-  const p = [-4.55, 1.2, 2.35]; assert.equal(behindWall([9, 2, 1.2], p), false, 'right before the door'); assert.equal(behindWall([-2, 2, 1], p), false, 'you are inside'); assert.equal(behindWall([2, 6, 14], [-4.55, 0.3, 2.35]), true, 'from the side and above');
+  const p = [-3.35, 1.2, 0.75]; assert.equal(behindWall([9, 2, 1.8], p), false, 'right before the door'); assert.equal(behindWall([-2, 2, 1], p), false, 'you are inside'); assert.equal(behindWall([9, 2, 1.8], [-7, 1.2, 0]), true, 'behind the wall with the hero');
 });

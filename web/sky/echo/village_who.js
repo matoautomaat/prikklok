@@ -42,10 +42,10 @@ const HARDY = new Set(['v06', 'v11', 'v09', 'v10', 'v07', 'v08', 'v19', 'v21', '
 export function dayOf(id, phase, wet = false) { const l = DAY[id], a = l[['morning', 'noon', 'dusk', 'night'].indexOf(phase)] ?? l[1]; if (wet && !HARDY.has(id)) return ['dry']; if (wet && /^(slow|paint|round)/.test(a) && id !== 'v06') return ['dry']; return a.split(' '); }
 // ------------------------------------------------------------------ to the restaurant
 // 'eat <where from> <seat>': from where you live over the roads to the door, a look at the sign on the way, in, a while later out again, content, and home with what was left.
-// Metres of the site (resto_plan.js). look: where they stop to look at the sign; step: before the door; lane: who goes in keeps to the right, who comes out too
-export const EAT = { look: [15.2, -13.5], sign: [-0.3, 4.2, 1.6], step: [3.3, 1.5], lane: 0.42, door: [0, 0.5, 2.5], spots: [[-4.55, 2.35], [-3.75, 2.2], [-4.6, 1.45], [-2.75, 2.3]], glass: [[-9.69, -0.62, 1.05, 3.1], [3.1, 10.75, 1.05, 3.1], [0.5, 2.5, 0, 2.85]] };
+// Metres of the site (resto_plan.js). way: from the hall through the front room and the arch to the bar room; spots: behind the wall with the hero, where the street does not see you. look: where they stop to look at the sign; step: before the door; lane: who goes in keeps to the right, who comes out too
+export const EAT = { look: [15.2, -13.5], sign: [-0.3, 4.2, 1.6], step: [3.3, 1.5], lane: 0.42, door: [0, 0.5, 2.5], hall: [-3.35, 0.75], way: [[-3.4, -1.3], [-4.2, -3.3], [-6.6, -3.2]], spots: [[-7, -1], [-7, 0.05], [-7, 1.1], [-7.05, 2.1]], glass: [[-9.69, -0.62, 1.05, 3.1], [3.1, 10.75, 1.05, 3.1], [0.5, 2.5, 0, 2.85]] };
 // does the wall of the front hide this point (site metres) from the lens? Only when the lens is outside on the street
-export function behindWall(e, p) { if (!(e[0] > 0.2 && p[0] < -0.3)) return false; const k = e[0] / (e[0] - p[0]), y = e[1] + (p[1] - e[1]) * k, z = e[2] + (p[2] - e[2]) * k; return !EAT.glass.some(([a, b, c, d]) => z > a - 0.45 && z < b + 0.45 && y > c - 0.9 && y < d + 0.9); }
+export function behindWall(e, p) { if (!(e[0] > 0.2 && p[0] < -0.3)) return false; if (p[0] < -5.6) return true; const k = e[0] / (e[0] - p[0]), y = e[1] + (p[1] - e[1]) * k, z = e[2] + (p[2] - e[2]) * k; return !EAT.glass.some(([a, b, c, d]) => z > a - 0.45 && z < b + 0.45 && y > c - 0.9 && y < d + 0.9); }
 // the places round the fire on the grass: W left, E right
 export const FIRESIDE = { W0: 1.62, W1: 2.02, W2: 1.18, E0: -1.45, E2: -1.85, E1: -1.0 };
 

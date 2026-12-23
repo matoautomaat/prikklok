@@ -10,3 +10,4 @@ Found: the painted clouds are cards that stand from 60 m on, so at its true dept
 08:25 second maker goes on: tests 7/7 green; now pictures of the real game on phone size (dr.sh), then repairs.
 08:33 r1..r10 = real game, phone, all parts on: works; pair + round look very good by day. Loading alone takes 1-3 min in the queue, DONE at the end of r1.log.
 08:40 changed: brush line by pixels (heads had gone dark brown), glow at night 40% softer, one fine body while a great one is near.
+08:38 dark gold = copper instead of mud, white dragon glows lilac; waiting for stage pictures (n.log, N.png). Next: run3 in the real game with the photo camera, then all tests.

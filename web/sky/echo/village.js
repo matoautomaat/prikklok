@@ -195,13 +195,16 @@ export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, s
   // ---------------------------------------------------------------- in and out of the restaurant. Nobody goes up in smoke before your eyes: they are gone when the wall hides them, or when you look away
   const site = (x, z) => [AT.x + x, AT.z + z], full = new Set(), eye = w.camera.position, hid = Q => !Q.P.seen || Q.P.d > 26 || [0.4, 1.5].every(y => behindWall([eye.x - AT.x, eye.y - AT.y, eye.z - AT.z], [Q.b.x - AT.x, Q.b.y - AT.y + y, Q.b.z - AT.z]));
   function glad(Q, u) { smile(Q, 1.6); if (u < 0.55) laugh(Q, 0.7); if (Q.free && u < 0.8) H(Q, Q.free, 0.04, 0.12 + 0.02 * sin(T * 6), 0.20, 'fold'); Q.P.g[G.lean] -= 0.05; Q.P.g[G.down] = -0.05; } // a hand on the belly
-  function* inside(Q) {
-    const b = Q.b, i = EAT.spots.findIndex((_, k) => !full.has(k)), k = i < 0 ? 0 : i; full.add(k); Q.spot = k; bare(Q); const [ax, az] = site(-1.1, EAT.step[1] - EAT.lane), [x, z] = site(...EAT.spots[k]); let q = 0;
-    yield* walk(Q, ax, az, { near: 0.35, firm: true, route: false, y: b.y, pace: 1.1 }); yield* walk(Q, x, z, { near: 0.35, firm: true, route: false, y: b.y, pace: 1 }); while (!hid(Q)) { q += Q.dt; nav.stop(b); step(Q, Q.dt); calm(Q); if (q % 9 < 4) smile(Q); yield; } Q.P.on = false; b.off = true; Q.gone = true; full.delete(k);
+  const steps = function* (Q, l, pace = 1) { for (const [x, z] of l) { yield* walk(Q, ...site(x, z), { near: 0.45, firm: true, route: false, y: Q.b.y, pace }); if (Q.b.stuck > 2) return; } };
+  const room = () => { const i = EAT.spots.findIndex((_, k) => !full.has(k)), k = i < 0 ? floor(R() * EAT.spots.length) : i; full.add(k); return k; };
+  function* inside(Q) { // through the door into the hall; when you can see them there they walk on, to the room behind the wall
+    const b = Q.b, k = room(), go = () => { Q.P.on = false; b.off = true; Q.gone = true; full.delete(k); }; bare(Q); yield* steps(Q, [[-1.1, EAT.step[1] - EAT.lane], EAT.hall], 1.1); if (hid(Q)) return go();
+    yield* steps(Q, [...EAT.way, EAT.spots[k]]); let q = 0; while (!hid(Q)) { q += Q.dt; nav.stop(b); step(Q, Q.dt); calm(Q); if (q % 9 < 4) smile(Q); yield; } go();
   }
   function* outside(Q) {
-    const b = Q.b; let q = 0; while (full.size >= EAT.spots.length && q < 30) { q += Q.dt; yield; } const i = EAT.spots.findIndex((_, k) => !full.has(k)), k = i < 0 ? 0 : i, [x, z] = site(...EAT.spots[k]); full.add(k); nav.put(b, x, AT.y + 0.2, z, PI / 2); b.off = false; same(Q); while (!hid({ b, P: { seen: seen(x, b.y + 0.9, z, 1.2), d: hypot(x - eye.x, z - eye.z) } })) yield; Q.P.on = true; Q.gone = false; calm(Q); Q.P.snap(); yield; full.delete(k);
-    const [ax, az] = site(-1.1, EAT.step[1] + EAT.lane), [dx, dz] = site(EAT.step[0] + rnd(0.2, 1), EAT.step[1] + EAT.lane + 0.2); yield* walk(Q, ax, az, { near: 0.35, firm: true, route: false, y: b.y, pace: 1 }); yield* walk(Q, dx, dz, { near: 0.4, firm: true, route: false, y: b.y, pace: 1.05 });
+    const b = Q.b, k = room(), at = (x, z) => ({ b: { x, y: AT.y + 0.2, z }, P: { seen: seen(x, AT.y + 1.1, z, 1.2), d: hypot(x - eye.x, z - eye.z) } }), hall = site(...EAT.hall), deep = site(...EAT.spots[k]); let from = null; while (!from) { if (hid(at(...hall))) from = hall; else if (hid(at(...deep))) from = deep; else yield; }
+    nav.put(b, from[0], AT.y + 0.2, from[1], PI / 2); b.off = false; same(Q); Q.P.on = true; Q.gone = false; calm(Q); Q.P.snap(); yield; full.delete(k); if (from === deep) yield* steps(Q, [...EAT.way.slice().reverse(), EAT.hall]);
+    yield* steps(Q, [[-1.1, EAT.step[1] + EAT.lane], [EAT.step[0] + rnd(0.2, 1), EAT.step[1] + EAT.lane + 0.2]], 1.05);
   }
   function* along(Q, O) { // who came with somebody goes in after him, and comes out after him
     const b = Q.b, [dx, dz] = site(EAT.step[0] - 0.4, EAT.step[1] - EAT.lane); P0(Q); yield* walk(Q, dx, dz, { near: 0.5, firm: true, route: false, y: b.y }); yield* during(Q, 0.5); yield* inside(Q); while (O.in && !O.came) yield; yield* during(Q, 1.1); yield* outside(Q); Q.lamp = 1; let q = 0; while (O.in && q < 6) { q += Q.dt; nav.stop(b); step(Q, Q.dt); calm(Q); eyesOn(Q, O); smile(Q, 1.4); yield; } }

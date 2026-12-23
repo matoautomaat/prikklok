@@ -1,0 +1,3 @@
+cd /tmp/claude-0/s/315604982439/scratchpad/kn_dragon
+FAST=1 LIM=400 bash dr.sh '[{"n":"q1","lane":"round","k":0,"t":80,"photo":1,"drag":[0,-70]},{"n":"q2","lane":"pair","k":0,"t":95,"photo":1,"drag":[0,-70]},{"n":"q3","lane":"pass","k":0,"t":13,"hour":0.4},{"n":"q4","lane":"pass","k":0,"t":19,"hour":0.4},{"n":"q5","lane":"wave","k":1,"t":80,"hour":0.9},{"n":"q6","lane":"pass","k":1,"t":13,"hour":0.9},{"n":"q7","lane":"wave","k":2,"t":90,"hour":0.05},{"n":"q8","lane":"wave","k":3,"t":100,"hour":0.4,"weather":"rain"}]' > q.log 2>&1
+../blend/bin/python sheet.py Q.png 225 q1 q2 q3 q4 q5 q6 q7 q8 >> q.log 2>&1; echo DONE >> q.log
