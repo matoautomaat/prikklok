@@ -1,0 +1,3 @@
+cd /tmp/claude-0/s/315604982439/scratchpad/kn_dragon
+W=390 H=600 LIM=300 bash st.sh '[{"n":"n1","lane":"wave","k":2,"t":90,"near":[8,4,16],"mid":0,"fov":60},{"n":"n2","lane":"wave","k":1,"t":80,"near":[-6,3,-16],"mid":0,"fov":60},{"n":"n3","lane":"pair","k":1,"t":100,"hour":0.9},{"n":"n4","lane":"wave","k":1,"t":80,"hour":0.9},{"n":"n5","lane":"pass","k":3,"t":25,"photo":1,"mid":0},{"n":"n6","lane":"pass","k":3,"t":20,"hour":0.9},{"n":"n7","lane":"wave","k":3,"t":80},{"n":"n8","lane":"round","k":2,"t":70,"weather":"rain"}]' > n.log 2>&1
+../blend/bin/python sheet.py N.png 225 n1 n2 n3 n4 n5 n6 n7 n8 >> n.log 2>&1; echo DONE >> n.log

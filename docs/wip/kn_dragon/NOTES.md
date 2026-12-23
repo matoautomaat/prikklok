@@ -8,3 +8,5 @@ Three strokes: near bodies, far bodies, soft things (pearl, glow, cloud puffs).
 Found: the painted clouds are cards that stand from 60 m on, so at its true depth a far dragon was never seen: NEARER in dragons.js makes it count as nearer for what covers what.
 05:09 (first maker, last thing done): line of cranes by day (crane_patch.py is already in), last stage pictures st1.png / st2.png good. No real-game check with everything together yet.
 08:25 second maker goes on: tests 7/7 green; now pictures of the real game on phone size (dr.sh), then repairs.
+08:33 r1..r10 = real game, phone, all parts on: works; pair + round look very good by day. Loading alone takes 1-3 min in the queue, DONE at the end of r1.log.
+08:40 changed: brush line by pixels (heads had gone dark brown), glow at night 40% softer, one fine body while a great one is near.

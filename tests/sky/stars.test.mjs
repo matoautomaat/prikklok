@@ -2,6 +2,7 @@
 //   node --test tests/sky/stars.test.mjs
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { lightOf, lightLike } from '../../web/sky/look.js';
 import { catalogue, createStars, FIGURES, moonAge, moonLit, moonSun } from '../../web/sky/stars.js';
@@ -58,4 +59,8 @@ test('lamps go on one after another, and out in the morning; your own lantern in
   const l = [0.67, 0.69, 0.70, 0.712, 0.725, 0.74, 0.80].map(hour); for (let i = 1; i < l.length; i++) assert.ok(l[i] >= l[i - 1]); assert.ok(l[2] > moon && l[2] < n && l[3] > l[2], 'one after another: ' + l); assert.equal(l[6], n); assert.ok(look.mine > 0.8); assert.ok(look.soft.every(q => q.lit));
   sound.inside = 1; hour(0.87); assert.equal(look.mine, 0, 'indoors it is put away'); sound.inside = 0; hour(0.87); assert.ok(look.mine > 0.8); hour(0.97); assert.equal(hour(0.05), moon); assert.equal(C.lanterns[0].lit, false); assert.ok(look.soft.every(q => !q.lit)); assert.equal(look.mine, 0); N.dispose();
   const T = Array.from({ length: 48 }, (_, i) => turnOf(i, 48)); assert.equal(new Set(T.map(v => v.toFixed(4))).size, 48);
+});
+test('many lamps together stay a warm round, never a white hole', () => { // the same sum as in look.js: `glim`
+  const src = readFileSync(new URL('../../web/sky/look.js', import.meta.url), 'utf8'), m = src.match(/col \+= alb \* glim \* mix\( 1\.0, ([\d.]+) \* \( 1\.0 - exp\( - q \* ([\d.]+) \) \) \/ max\( q, 0\.001 \), skNight \)/); assert.ok(m, 'look.js presses the lamps together');
+  const f = q => +m[1] * (1 - Math.exp(-q * +m[2])); assert.ok(f(0.3) > 0.24, 'one lantern keeps its light'); assert.ok(f(6) < 0.95); for (let q = 0; q < 6; q += 0.1) assert.ok(f(q + 0.1) > f(q));
 });

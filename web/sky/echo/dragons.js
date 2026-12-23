@@ -151,10 +151,10 @@ const PAINT = `uniform sampler2D map; uniform vec3 skyLow, seaLit, skin[4], hair
     float h = dot(N, L) * 0.5 + 0.5, lit = smoothstep(0.47, 0.57, h + (l - 0.45) * 0.10), up = N.y * 0.5 + 0.5; vec3 amb = mix(skDown, skUp, smoothstep(0.12, 0.85, up)), shade = skShade * mix(vec3(1.0), amb * 1.55, 0.55) * mix(0.74, 1.0, smoothstep(0.16, 0.52, h)) * 1.32;
     float lum = dot(alb, vec3(0.2126, 0.7152, 0.0722)); vec3 deep = mix(alb * mix(vec3(1.0), alb / max(lum, 0.02), 0.16), skShade * lum * 1.55, 0.10), c = mix(deep * shade, alb * skSunCol * mix(0.93, 1.05, smoothstep(0.55, 1.0, h)), lit) + alb * skSunCol * vec3(1.0, 0.72, 0.5) * smoothstep(0.25, 0.75, lit) * smoothstep(1.0, 0.8, lit) * 0.30;
     float nh = max(dot(N, normalize(L + E)), 0.0); if (!leaf) { c += (alb * 0.6 + 0.35) * skSunCol * smoothstep(0.30, 0.62, pow(nh, 14.0) * (0.55 + 0.9 * glow + 0.6 * l)) * lit * 0.34; // the scales shine like silk
-      c += (alb * 0.6 + 0.25) * skRim * smoothstep(0.50, 0.85, 1.0 - nv) * smoothstep(0.25, 0.8, up) * 0.42; c = mix(c, c * vec3(0.34, 0.30, 0.40), near_ * smoothstep(0.34, 0.14, nv) * 0.75); } // the line of the brush round its body
+      c += (alb * 0.6 + 0.25) * skRim * smoothstep(0.50, 0.85, 1.0 - nv) * smoothstep(0.25, 0.8, up) * 0.42; c = mix(c, c * vec3(0.34, 0.30, 0.40), near_ * max(smoothstep(0.34, 0.14, nv) * 0.22, smoothstep(7.0, 2.5, nv / max(fwidth(nv), 1e-4)) * 0.75)); } // the line of the brush round its body: as wide as a brush, however flat what it draws is
     else c += alb * skSunCol * (pow(max(dot(-E, L), 0.0), 2.0) * 0.6 + 0.10); // the sun shines through the mane
     if (what > 3.5 && what < 4.5) c = max(c, alb * (0.55 + 0.6 * night)) + alb * dI.y * 0.8; // the eyes
-    c += shines[kind] * night * (glow * 1.7 + 0.10) * (0.80 + 0.20 * sin(dK.z * 0.35 - skTime * 1.1)) * dI.y; // at night: a faint light under the skin that runs along it
+    c += shines[kind] * night * (glow * 1.0 + 0.06) * (0.80 + 0.20 * sin(dK.z * 0.35 - skTime * 1.1)) * dI.y; // at night: a faint light under the skin that runs along it
     // the air: it belongs to the far isles, and melts into the clouds below
     vec3 d = -E; float s = pow(max(dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(skSun.x, 0.0, skSun.z))), 0.0), 4.0), hz = 0.62 * (1.0 - exp(-1.05 * far / skFogN.y)) * dI.z; c = mix(c, mix(skFogCol, skyLow, 0.35 + 0.5 * s), hz);
     c = mix(c, mix(seaLit, skFogCol, 0.45), smoothstep(-8.0, -26.0, dW.y) * 0.96); gl_FragColor = vec4(c, 1.0);`;
@@ -238,11 +238,11 @@ export async function createDragons(o) {
     // the photo camera rests on one of them for a while: it turns its head and looks at you
     for (const b of list) { const on = b === best; b.look = clamp(b.look + (on ? dt : -dt * 0.8), 0, 9); const to = on && b.look > 1.8 ? 1 : b.great && b.d < 90 ? 0.35 : 0; b.eye += clamp(to - b.eye, -dt * 0.7, dt * 0.55); if (on && b.look > 1.8 && !b.met) { b.met = true; const tap = o.audio?.tap; if (tap) sing(tap, 0.4); }
       b.H.copy(b.F); const k = b.eye * b.eye * (3 - 2 * b.eye); if (k > 0.001) { const P = b.P, x = e.x - P[0], y = e.y - P[1], z = e.z - P[2], l = hypot(x, y, z), c = (x * b.F.x + y * b.F.y + z * b.F.z) / l, m = k * smooth(c, -0.99, -0.5) * 0.92 + 0; b.H.set(mix(b.F.x, x / l, m), mix(b.F.y, y / l, m), mix(b.F.z, z / l, m)).normalize(); }
-      if (night > 0.3 && b.in && b.P[1] > SEA) for (let i = 0; i < 40; i += 9) F.light(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2], b.body.long * (0.15 - i * 0.0016), hue[b.body.kind], 0.17 * night * b.show); }
+      if (night > 0.3 && b.in && b.P[1] > SEA) for (let i = 0; i < 40; i += 9) F.light(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2], b.body.long * (0.15 - i * 0.0016), hue[b.body.kind], 0.14 * night * b.show); }
     // who gets the fine body: the two that you see best
     const order = list.filter(b => (b.in || b.great && b.d < 90) && b.show > 0.01).sort((a, b) => (a.d - (a === best ? 400 : 0)) - (b.d - (b === best ? 400 : 0))), nn = { near: 0, far: 0 }; let row = 0, dark = false;
     for (const b of order) {
-      if (row >= MOST) break; write(b, row); const k = !low && nn.near < 2 && (b.d < 190 || b === best) ? 'near' : 'far', g = B[k].geometry, i = nn[k]++ * 4, A = g.attributes.iA.array, I = g.attributes.iB.array; A[i] = row; A[i + 1] = b.body.long / LONG * (b.great ? 1.08 : 1.65); // far away they are a little stouter, or they become a thread
+      if (row >= MOST) break; write(b, row); const k = !low && nn.near < (great && great.d < 150 ? 1 : 2) && (b.d < 190 || b === best) ? 'near' : 'far', g = B[k].geometry, i = nn[k]++ * 4, A = g.attributes.iA.array, I = g.attributes.iB.array; A[i] = row; A[i + 1] = b.body.long / LONG * (b.great ? 1.08 : 1.65); // far away they are a little stouter, or they become a thread
       A[i + 2] = b.body.kind; A[i + 3] = b.show; I[i] = 1; I[i + 1] = 1; I[i + 2] = now % 3600 + b.body.i * 7; I[i + 3] = b.act.lane === 'round' ? 1 : 0; if (k === 'near' && b.great && b.d < 90 && b.show > 0.6) dark = true; row++;
     }
     for (const k of ['near', 'far']) { const g = B[k].geometry; g.instanceCount = nn[k]; B[k].visible = nn[k] > 0; if (nn[k]) g.attributes.iA.needsUpdate = g.attributes.iB.needsUpdate = true; } B.near.castShadow = dark; if (row) B.line.needsUpdate = true; F.done();
