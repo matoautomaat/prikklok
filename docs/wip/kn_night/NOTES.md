@@ -11,3 +11,4 @@
 - [10:52] zegella + Pagodella seen in the real game (shots/z.jpg). oeli second round running.
 - [10:52] oeli ENTERED in species/LEARN/SAY/NIGHT/_stand + copy.mjs (backups of those files in old/). all3.sh runs sheets+touch+tests (all3.log), game.cjs oeli 0.95 (game2.log).
 - [10:56] oeli tests green except duel 1 (pace 11.3 s in inkra x bambas, pairing shifts with every new animal), duel 6 + sound 7 known. all4.sh = row beside others + touch again.
+- [11:00] both seen in the game, row picture out/oeli_row.jpg good. last.sh = final tests (last.log), then the answer.

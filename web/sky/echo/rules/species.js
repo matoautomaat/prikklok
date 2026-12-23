@@ -86,7 +86,7 @@ export const SPECIES = [
     [st('Mosso', '苔熊', 123, 54, 57, 37, 0.55, 0.42), st('Mosberg', '山苔熊', 186, 79, 84, 48, 1.35, 0.95)],
     { homes: { meadow: 1.4, grove: 2.4 }, times: { noon: 1.4 }, note: ['Slaapt zo lang dat er bloemen op hem groeien.', '睡得太久，背上长出了花。'] }),
   S('vliero', 'storm', 'attacker', 'common', 'flyer', 'kitedive',
-    [st('Vliero', '鸢燕', 76, 50, 38, 74, 0.35, 0.4), st('Vliegaard', '雷鸢', 111, 72, 55, 101, 0.75, 0.95)],
+    [st('Vliero', '鸢燕', 75, 49, 38, 73, 0.35, 0.4), st('Vliegaard', '雷鸢', 111, 72, 55, 101, 0.75, 0.95)],
     { homes: { crags: 3, meadow: 0.8 }, weather: { breeze: 2, storm: 2.2 }, note: ['Vliegt hoger naarmate de wind harder zingt.', '风越大，飞得越高。'] }),
   S('tingel', 'storm', 'support', 'uncommon', 'quad', 'chimesong',
     [st('Tingel', '铃鹿', 104, 54, 48, 60, 0.75, 0.3), st('Tingelaar', '檐铃鹿', 154, 79, 69, 81, 1.45, 0.5)],
@@ -122,6 +122,9 @@ export const SPECIES = [
   S('oeli', 'dusk', 'support', 'rare', 'bird', 'lanternhop',
     [st('Oeli', '扇鸮', 95, 54, 47, 67, 0.5, 0.3), st('Waaieroel', '月扇鸮', 140, 78, 65, 92, 1.15, 0.48)],
     { homes: { grove: 1.6, moon: 4, crags: 0.6 }, times: { night: 3.4, dusk: 2, morning: 0.2, noon: 0.1 }, grows: { level: 12, shards: 16 }, note: ['Klapt haar vleugels open, en het is nacht.', '翅膀一展开，夜色就来了。'] }),
+  S('lampio', 'tide', 'support', 'rare', 'serpent', 'lanternhop',
+    [st('Lampio', '灯笼鲤', 96, 54, 47, 65, 0.55, 0.36), st('Karpion', '鱼灯鲤', 141, 79, 67, 88, 1.0, 0.8)],
+    { homes: { falls: 1.6, moon: 1, meadow: 0.5 }, times: { dusk: 2, night: 1.8, noon: 0.4 }, note: ['Hij zwemt door de lucht. Zijn lichtje gaat nooit uit.', '它在空中游来游去，肚子里的灯从不熄灭。'] }),
 ];
 
 export const BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
