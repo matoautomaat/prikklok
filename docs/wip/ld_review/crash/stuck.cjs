@@ -1,0 +1,9 @@
+require('./lib.cjs')('place=castle&at=braid&film=0&fresh=1&me=c6',async p=>{
+ await p.evaluate(()=>__sky.ui.on.stay());await p.waitForTimeout(3000);await p.evaluate(()=>{const L=__sky.resto;for(const k of ['seen','task','r1','r2','r3','r4','r5','g1','g2','dragon'])L.tell(k);});await p.waitForTimeout(1000);
+ const st=()=>p.evaluate(()=>JSON.stringify({p:[__sky.p.x,__sky.p.y,__sky.p.z].map(v=>+v.toFixed(1)),dead:__sky.p.dead>0,near:__sky.resto.near?.id,scene:!!__sky.scene,done:!!__sky.resto.told('done'),wish:__sky.resto.wish?.key}));
+ console.log('at the braid',await st());await p.evaluate(()=>__sky.act());await p.waitForTimeout(500);await p.keyboard.down('Space');for(let i=0;i<40;i++){await p.waitForTimeout(400);if(JSON.parse(await st()).scene)break;}await p.keyboard.up('Space');await p.waitForTimeout(8000);console.log('8 s in the film',await st());
+ await p.goto(p.url().replace('place=castle','').replace('&at=braid','').replace('&fresh=1',''));await p.waitForFunction(()=>window.__sky&&__sky.state==='play',null,{timeout:80000});await p.evaluate(()=>__sky.ui.on.stay());await p.waitForTimeout(4000);console.log('opened again, no place in the address',await st());
+ await p.evaluate(()=>{window.__log=new Set();setInterval(()=>{const q=__sky.p,o=__sky.resto.near?.id;if(o)__log.add('button '+o);if(q.ground&&q.dead<=0)__log.add('stood '+Math.round(q.y));if(q.dead>0)__log.add('net');window.__low=Math.min(window.__low??99,q.y);},30);});
+ for(let i=0;i<12;i++){await p.evaluate(a=>{__sky.cam.yaw=a;},i*Math.PI/6);await p.keyboard.down('w');for(let j=0;j<4;j++){await p.keyboard.press('Space');await p.waitForTimeout(400);}await p.keyboard.up('w');await p.waitForTimeout(3800);console.log('off at',i*30,'deg',await st());}
+ console.log(await p.evaluate(()=>JSON.stringify([[...__log],'lowest',__low])));
+},{max:230000});
