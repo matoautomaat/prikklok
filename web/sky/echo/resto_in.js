@@ -25,7 +25,7 @@ export const SOLIDS = [
   ...SEATS.map(s => ({ kind: 'cyl', name: 'seat ' + s.id, x: s.x - Math.sin(s.yaw) * 0.06, z: s.z - Math.cos(s.yaw) * 0.06, r: 0.2, y: FLOOR + 1.02, h: 1.02 })),
   mid('bar', [BAR.box[0] - 0.06, BAR.box[1], BAR.box[2] + 0.1, BAR.box[3]], FLOOR + BAR.h, BAR.h), mid('bar back', [BACK, BAR.box[1], BACK + 0.56, BAR.box[3]], FLOOR + 0.92, 0.92), mid('bar north', [ROOMS.bar.box[0], BAR.box[1] - 0.08, BAR.box[2] + 0.1, BAR.box[1]], 3.3, 3.3), mid('bar post', [BAR.box[0], service[1] - 0.09, WALL_W, service[1] + 0.02], 3, 3),
   mid('buffet', BUFFET.box, FLOOR + BUFFET.h, BUFFET.h), { kind: 'box', name: 'trolley', x: THINGS.trolley[0], z: THINGS.trolley[1], hx: 0.42, hz: 0.64, y: FLOOR + 1.42, h: 1.42 },
-  post('warrior', THINGS.warrior, 0.3, 1.85), post('menu table', THINGS.menutable, 0.3, 0.76), post('lamp stand', THINGS.wardrobe, 0.15, 1.8), mid('chest', [-2.0, ROOMS.entry.box[1], -0.7, ROOMS.entry.box[1] + 0.46], FLOOR + 0.8, 0.8), mid('cart', [-14.82, service[3] - 0.52, -14.08, service[3]], FLOOR + 1, 1),
+  post('warrior', THINGS.warrior, 0.3, 1.85), post('menu table', THINGS.menutable, 0.3, 0.76), post('lamp stand', THINGS.wardrobe, 0.15, 1.8), mid('chest', [-2.0, ROOMS.entry.box[1], -0.7, ROOMS.entry.box[1] + 0.46], FLOOR + 0.8, 0.8),
   mid('sill', [-0.36, WINDOWS.eastN[1], 0.1, ROOMS.front.box[3]], 1.05, 1.05), mid('sill', [-0.36, ROOMS.south.box[1], 0.1, SOUTH], 1.05, 1.05), // the wide sills
   ...COOLERS.map(p => post('cooler', p, 0.14, 0.88)),
 ];

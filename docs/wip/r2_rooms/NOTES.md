@@ -5,3 +5,9 @@ Build: `cd art && ROOMS_WEB=$W/web ROOMS_RAW=$W/raw.npz bash ../../slot.sh ../..
 `light` = shapes did not move, take the light of last time).
 Parts: resto_in_kit (kit), resto_in_tex (sheet), resto_in_cast (statues, dishes), resto_in (rooms), resto_in_light (light + writing down).
 A small thing (u_*, chair, plate) may reach at most 1 m each way from its own middle; a room thing 16 m.
+
+## 03:35 (second sitting)
+- The new rooms are IN the project (web/sky/echo/resto_in.js, assets resto_in.*, resto_light.webp, art/sky/resto_in*.py). My overlay is no longer needed: serve the project itself on 8141, build with
+  `cd /home/user/prikklok-r2/art/sky && ROOMS_RAW=$W/raw.npz bash $S/slot.sh $S/blend/bin/python resto_in.py quick`. The last build of 00:30 was 'quick' (coarse light): the final one goes without quick.
+- resto, resto_in, resto_walk tests green (cart out of the passage). Old files of round one: r2_rooms/old.
+- Next: list of the lead (chairs, black slabs, ceiling cloth, walls, front room), then DIFF.md.
