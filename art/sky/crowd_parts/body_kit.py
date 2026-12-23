@@ -132,13 +132,13 @@ class Body:
         x_, y_, w_, h_ = [int(round(q * s.Z)) for q in rect]; Hh = s.H[y_:y_ + h_, x_:x_ + w_]; h, w = Hh.shape; P0 = np.asarray(pts, float); n = 16; t = np.linspace(0, 1, len(P0)); q = np.linspace(0, 1, n); z = s.Z
         P0 = np.stack([PchipInterpolator(t, P0[:, i])(q) if len(P0) > 2 else np.interp(q, t, P0[:, i]) for i in (0, 1)], -1); e = np.minimum(1, np.minimum((q + .02) / max(tip[0], .02), (1.02 - q) / max(tip[1], .02))); e = e * e * (3 - 2 * e)
         for du in (-1, 0, 1):
-            P = (P0 + A(du, 0)) * A(w, h); m = wide * z * 2.4
+            P = (P0 + A(du, 0)) * A(w, h); m = wide * z * 3.4
             if P[:, 0].max() < -m or P[:, 0].min() > w + m: continue
             x0, y0 = np.maximum(np.floor(P.min(0) - m), 0).astype(int); x1, y1 = np.minimum(np.ceil(P.max(0) + m), (w, h)).astype(int)
             if x1 <= x0 or y1 <= y0: continue
             X, Y = np.meshgrid(np.arange(x0, x1) + .5, np.arange(y0, y1) + .5); best = np.full(X.shape, 1e9); sd = np.zeros(X.shape); k_ = np.zeros(X.shape)
             for i in range(n - 1): p, d = P[i], P[i + 1] - P[i]; l = max(1e-6, d @ d); k = np.clip(((X - p[0]) * d[0] + (Y - p[1]) * d[1]) / l, 0, 1); dx, dy = X - p[0] - k * d[0], Y - p[1] - k * d[1]; r = np.hypot(dx, dy); j = r < best; best[j] = r[j]; sd[j] = (np.sign(dx * d[1] - dy * d[0]) * r)[j]; k_[j] = (e[i] + (e[i + 1] - e[i]) * k)[j]
-            W = wide * z * (.45 + .55 * k_); Hh[y0:y1, x0:x1] += high * k_ * np.exp(-(best / np.where(sd > 0, W, W * lean)) ** 2)
+            W = wide * z * (.45 + .55 * k_); f = np.where(sd > 0, np.exp(-(best / (W * 1.55)) ** 1.35), np.exp(-(best / (W * lean * .8)) ** 2)); Hh[y0:y1, x0:x1] = np.maximum(Hh[y0:y1, x0:x1], high * k_ * f) + .35 * np.minimum(Hh[y0:y1, x0:x1], high * k_ * f) # a plane that comes up slowly and falls off at once: cloth, not a cord
     def drape(s, rect, high=1.2, size=24):
         """broad soft hills over a whole piece, longer than wide, so no part of it is one flat colour"""
         x, y, w, h = [int(round(q * s.Z)) for q in rect]; a = s.noise(h, w, size) + .5 * np.repeat(s.noise(1, w, size * .5), h, 0); u = np.clip(np.minimum(np.arange(w), w - 1 - np.arange(w)) / (10. * s.Z), 0, 1)[None]; s.H[y:y + h, x:x + w] += np.clip(a + .4, 0, 2)[:h, :w] * high * u # 0 at both ends, where the picture closes
@@ -149,7 +149,8 @@ class Body:
             x, y, w, h = [int(round(q * s.Z)) for q in (x, y, w, h)]; H = s.H[y:y + h, x:x + w] * s.Z; b = s.c[y:y + h, x:x + w]
             if H.size == 0 or b.size == 0: continue
             if H.max() > .3:
-                H = G(H, .8 * s.Z, mode='nearest'); gy, gx = np.gradient(H); t = (gy * .80 + gx * .60) / np.sqrt(1 + gx * gx + gy * gy); cav = np.clip((G(H, 4.5 * s.Z, mode='nearest') - H) / (3. * s.Z), 0, 1); dark = .17 * step(.10, .34, -t) + .30 * np.clip(-t * 1.25, 0, 1) + .26 * cav; light = .13 * step(.14, .42, t) + .10 * np.clip(t, 0, 1); dark, light = dark[..., None] * k, light[..., None] * k
+                H = G(H, .55 * s.Z, mode='nearest'); gy, gx = np.gradient(H); t = (gy * .72 + gx * .70) / np.sqrt(1 + gx * gx + gy * gy); cav = np.clip((G(H, 5. * s.Z, mode='nearest') - H) / (2.6 * s.Z), 0, 1); steep = np.hypot(gx, gy)
+                dark = .16 * step(.05, .20, -t) + .30 * step(.30, .80, steep) * (.45 + .55 * step(-.3, .3, -t)) + .30 * cav + .10 * np.clip(-t, 0, 1); light = .17 * step(.06, .22, t) * (1 - step(.35, .7, steep)) + .10 * step(.30, .75, G(H, 1.2 * s.Z) / (3. * s.Z)) * step(0, .12, t); dark, light = dark[..., None] * k, light[..., None] * k
                 m, M = b.min(-1, keepdims=True), b.max(-1, keepdims=True); sat = np.clip((M - m) / np.maximum(M, .05) * 2.2, 0, 1); d = 1 - dark * (A(.92, .84, .72) * (1 - sat) + A(.80, 1., 1.02) * sat) # white cloth gets a cool shadow, coloured cloth a deep warm one
                 b[:] = np.clip(b * d + (1 - b * d) * light * (.25 + .75 * M), 0, 1)
             if w > 40 * s.Z and h > 7 * s.Z: # the edge above and below
