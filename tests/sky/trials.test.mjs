@@ -8,6 +8,7 @@ import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createTrials, clock } from '../../web/sky/echo/trials.js';
 import { heading } from '../../web/sky/camera.js';
 import { texts } from '../../web/sky/texts.js';
+import { createFinds, trialList } from '../../web/sky/echo/book_finds.js';
 import { TRIALS, pushBoard, pushStep, pushDone, pushSolved } from '../../web/sky/echo/rules/trials.js';
 
 const C = makeCourse({ level: 2 }), ZONES = ['meadow', 'grove', 'falls', 'ember', 'crags', 'moon'], runs = C.trials.filter(q => q.kind === 'run'), boards = C.trials.filter(q => q.kind === 'push'), at = q => `${q.x.toFixed(1)}, ${q.z.toFixed(1)}`;
@@ -112,4 +113,8 @@ test('for who runs along: races, now, last, and start from beside a friend', () 
 test('the words: short, in two languages, no exclamation marks', () => {
   const nl = texts('nl'), zh = texts('zh'); for (const k of ['push', 'run', 'how', 'back', 'again', 'stop', 'done', 'wait', 'mine', 'solved', 'got', 'stopped', 'time', 'best', 'time2', 'list', 'boards', 'runs']) { const a = nl('trial.' + k, { s: '1', b: '1' }), b = zh('trial.' + k, { s: '1', b: '1' }); assert.ok(!/^trial|!|\{/.test(a) && a.length < 56, a); assert.match(b, /[\u4e00-\u9fff]/); assert.ok(!/[!！]/.test(b)); }
   assert.equal(clock(11.26), '11,3'); assert.equal(clock(61.02), '1:01,0'); assert.equal(clock(59.97, true), '1:00.0');
+});
+test('the book counts them: what is done and the best time', () => {
+  const l = trialList({ trials: { push_grove: { n: 1 }, run_grove: { n: 3, best: 11200 }, run_moon: { n: 1, best: 9000 } } }); assert.deepEqual(l.map(q => q.area), ZONES); assert.deepEqual(l[1], { area: 'grove', push: true, run: true, best: 11200 }); assert.deepEqual(l[5], { area: 'moon', push: false, run: true, best: 9000 }); assert.equal(trialList(null).length, 6);
+  const t = texts('nl'), P = createFinds({ store: { state: { trials: { run_grove: { n: 1, best: 11200 } } } }, t, icon: k => `<svg data-i="${k}"></svg>` }); P.tap({ fd: 't.grove' }); const html = P.html(); assert.match(html, /Proeven<small>1\/12/); assert.match(html, /Beste tijd 11,2/); assert.ok(!/trial\.|undefined/.test(html));
 });
