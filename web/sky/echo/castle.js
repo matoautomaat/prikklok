@@ -8,6 +8,7 @@ import { createFolk } from './folk.js';
 import { lensAt } from '../lens.js';
 import { createGong } from './race_look.js';
 import { createCannon } from './cannon.js';
+import { createDoor } from './cards/door.js'; // the card castle: only its door
 
 const { sin, cos, abs, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, w) => a + (b - a) * (1 - Math.exp(-w * dt));

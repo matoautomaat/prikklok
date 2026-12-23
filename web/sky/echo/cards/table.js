@@ -48,7 +48,7 @@ export function createTable({ X, stage, leave = () => {} }) {
   function signs(id, plus, now) {
     return R.cardSigns(id, plus).map(({ s, n, times }) => {
       let v = n, up = ''; if (now?.ok && s === 'hit' && now.hits?.length) { v = now.hits[0].n; up = v > n ? 'is-up' : v < n ? 'is-down' : ''; } else if (now?.ok && s === 'armour' && now.armour > n) { v = now.armour; up = 'is-up'; }
-      return `<i class="cc-sg is-${s} ${up}">${SIGN[s] || ''}${v == null ? '' : `<em>${v}${times > 1 ? `<s>×${times}</s>` : ''}</em>`}</i>`;
+      return `<i class="cc-sg is-${s} ${up}">${SIGN[s] || ''}${v == null || s === 'mirror' ? '' : `<em>${v}${times > 1 ? `<s>×${times}</s>` : ''}</em>`}</i>`;
     }).join('');
   }
   function card(q, { full = false, now = null, extra = '', cls = '', tag = 'button', cost = null } = {}) { // q: { id, plus, uid }
@@ -84,7 +84,7 @@ export function createTable({ X, stage, leave = () => {} }) {
     ME.classList.toggle('is-more', !!(q?.ok && q.armour > 0)); const lit = ME.querySelectorAll('.cc-en .is-on'); lit.forEach((e, i) => e.classList.toggle('is-ask', !!q?.ok && i >= lit.length - q.cost));
   }
   function drawHand(fresh) {
-    const b = B(), l = b && !b.over ? b.hand : []; HAND.style.setProperty('--n', l.length || 1); el.style.setProperty('--n', l.length || 1);
+    const b = B(), l = b && !b.over ? b.hand : []; HAND.style.setProperty('--n', Math.max(2, l.length));
     const old = new Map([...HAND.children].map(e => [e.dataset.uid, e])); let i = 0;
     for (const q of l) {
       const no = R.canPlay(G.run, q.uid), now = G.look(q.uid, b.at), key = `${q.id}${q.plus}${signs(q.id, q.plus, now)}`; let e = old.get(q.uid); old.delete(q.uid);
