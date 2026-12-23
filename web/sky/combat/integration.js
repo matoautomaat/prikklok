@@ -20,7 +20,7 @@ const locate = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const optionsKey = 'sky.combat.preferences';
 
 export function createHunt(context) {
-  const { root, C, w, p, me, parts, input, store, beasts, cam, ui, hunt, land, available, set, refused, t, audio } = context;
+  const { root, C, w, p, me, parts, input, store, beasts, cam, ui, hunt, land, bosses = true, available, set, refused, t, audio } = context;
   const zh = t.lang === 'zh', word = (nl, cn) => zh ? cn : nl;
   const hero = () => heroOf(store.state);
   const settings = { assist: 1, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, particles: 'auto', shake: true, spare: true, lantern: 'none', pad: { ...PAD } };
@@ -54,7 +54,7 @@ export function createHunt(context) {
   } });
   const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: () => F, available, menu, start, capture, back, paused: () => journal.open });
   const challenge = () => {
-    if (land !== 'isles' || blocked() || !p.ground || cooldown > 0) return null;
+    if (!bosses || land !== 'isles' || blocked() || !p.ground || cooldown > 0) return null;
     const x = 54, z = -20, y = floor(x, z, 2.4);
     if (Math.hypot(p.x - x, p.z - z) > 10 || Math.abs(y - p.y) > 2.5) return null;
     const iron = hero().quest === 1;
@@ -291,7 +291,7 @@ export function createHunt(context) {
     }
     preparing = false;
   }
-  return { meet, move, step, frame, presented, train, challenge, back, get on() { return active; }, get paused() { return preparing || journal.open || !!F?.capturing || ending; },
+  return { meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get paused() { return preparing || journal.open || !!F?.capturing || ending; },
     get fight() { return F; }, get settings() { return settings; },
     pose(X, dt, alpha) {
       options.alpha = alpha;

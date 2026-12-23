@@ -22,6 +22,7 @@ export async function beginHunt(x, { wildFor, engine }) {
   const hero = p.hero ??= heroOf(p);
   let target;
   if (boss !== undefined) {
+    if (engine.bosses === false) no('locked');
     if (boss !== id || enemies.length > 1) no('bad');
     if (Object.hasOwn(GIANT, boss)) {
       if (p.lair?.id !== id || now - p.lair.at > NEAR) no('far');

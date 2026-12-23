@@ -34,6 +34,7 @@ import { KEEPER } from './echo/rules/keepers.js';
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
 const mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
+const HUNTING = ['isles', 'peak', 'castle']; // the lands of profile_replay.js where animals live
 const COMMON = ['common', 'uncommon'], shy = w => !COMMON.includes(BY_ID[w.species].rarity);
 
 export const start = lasting(begin); // it gets up again by itself: again.js
@@ -201,7 +202,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const trainerFight = n => show(async () => { const D = await need_('duel', './echo/duel.js', 'createDuel', { wild: () => parts.wild }); return (await D?.meet(n)) || null; }, 60); // temples
   const guardFight = g => (g.once && store.state.guards?.[g.id] ? Promise.resolve({ won: true }) : show(async () => { face(g); const D = await need_('duel', './echo/duel.js', 'createDuel', { wild: () => parts.wild }), r = await D?.meet({ guard: g.id, ring: g.ring || g }); return { won: !!r?.won }; }, 60).then(r => r || { won: false }));
   // a giant of the dark mountain, from inside its lair: at = { x, y, z, yaw, B } the middle of the floor; the land has told the server that you are there (store.do('lair', { id }))
-  const giantFight = (id, at) => parts.combat ? hunt({ giant: id, ...at }) : show(async () => { const D = await need_('duel', './echo/duel.js', 'createDuel', { wild: () => parts.wild }); return D?.meet({ giant: id, ...at }); }, 90).then(r => r || null);
+  const giantFight = (id, at) => parts.combat?.bosses ? hunt({ giant: id, ...at }) : show(async () => { const D = await need_('duel', './echo/duel.js', 'createDuel', { wild: () => parts.wild }); return D?.meet({ giant: id, ...at }); }, 90).then(r => r || null);
   async function duel(stone) {
     if (store.state.creatures.length < 3) return ui.say(t('say.need3'), { icon: 'paw' }); const S = await need_('stone', './echo/stone.js', 'createStone', { hooks: { show: k => go(k), shut: () => { if (!closed && (state === 'duel' || state === 'result')) go('play'); } } }); if (!S || state !== 'play' || scene) return;
     face(stone); const vs = await S.ask(stone); if (!vs || closed) return; await show(async () => { face(stone); const a = await battle(await store.do('duel', { vs }), stone); if (a) { ui.quiet(false); await S.result(a); } }, 150); if (!closed) go('play');
@@ -373,9 +374,10 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
       // ambient creatures and lighting still run here.
       if (C.park && ['wild','wonders','home','befriend','arena','finds'].includes(k)) continue;
       if (!parts.beasts && ['pack', 'wild', 'home', 'befriend', 'arena', 'rise', 'touch'].includes(k) || C.live && k === 'village' || k === 'temples' && !C.temples || k === 'trials' && !C.trials?.length) continue; await need_(k, `./echo/${k}.js`, make, k === 'wild' ? { help: hush } : k === 'touch' ? TOUCH : k === 'village' ? { resto: () => parts.resto } : k === 'nametag' ? { wilds: () => parts.wild, giants: () => parts.resto?.giants } : k === 'night' ? { resto: () => parts.resto, duel: () => parts.duel } : k === 'alive' ? { at: parts.resto?.at || null, resto: () => parts.resto, lens: lent } : k === 'temples' ? { play_: trainerFight, duel_: () => (parts.duel?.on && parts.duel.site) || null } : k === 'finds' ? { lens: lent } : k === 'dragons' ? { quiet: () => !!scene || !!parts.duel?.on || !!parts.arena?.on || parts.resto?.inside > 0, photo: () => state === 'photo' } : null); if (closed) return; sync(true); if (k === 'wild') around(); await nap(30); } if (!await ferry && !closed) await sail(); if (closed) return; await mates();
-    if (opts.combat && !call && parts.beasts && LANDS.includes(key)) {
+    // 'wild': for the staff, only roaming animals and only where the server knows the ground
+    if (opts.combat && (!call || opts.combat === 'wild') && parts.beasts && (opts.combat === 'wild' ? HUNTING : LANDS).includes(key)) {
       const mode = await need_('combat', './combat/integration.js', 'createHunt', {
-        parts, land: key, set, hunt, name: me.name, refused,
+        parts, land: key, bosses: opts.combat !== 'wild', set, hunt, name: me.name, refused,
         available: () => play() && store.state.started && !G.leaving && !parts.resto?.menuOpen && !parts.travel?.menuOpen && !parts.resto?.busy && !parts.village?.busy && !parts.trials?.run && !(p.dead > 0),
         interact: () => ui.on.act(),
       });

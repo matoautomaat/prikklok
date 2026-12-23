@@ -197,10 +197,12 @@ function changePhase(F, e, phase) {
 }
 
 export function foes(F) {
-  const p = F.player;
+  const p = F.player, q = F.primary;
+  // Worn out and to be taken alive: nobody bites any more, there is all the time to make friends.
+  const spent = F.nonlethal && !q.boss && q.capturable && q.hp === 1;
   for (const e of F.enemies) {
     if (e.hp) tickStatuses(F, e);
-    if (!e.hp || e.peaceful || e.stun || F.result) {
+    if (!e.hp || e.peaceful || e.stun || spent || F.result) {
       if (e.cue) clear(F, e, e.cue);
       continue;
     }

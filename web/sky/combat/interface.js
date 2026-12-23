@@ -124,10 +124,10 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
     write(status, [h.fire > 0 && word('Vuur','烈焰'), h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo && '×' + h.combo, h.overcharge && word('Storm','风暴')].filter(Boolean).join('   ·   '));
-    write(story, e.canCapture ? word('Vriend worden · E','结交 · E') : e.stun > 0 ? word('Verdoofd','眩晕') : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
+    write(story, e.canCapture ? root.classList.contains('is-touch') ? word('Vriend worden','结交') : word('Vriend worden · E','结交 · E') : e.stun > 0 ? word('Verdoofd','眩晕') : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
     const safe = F.nonlethal;
     if (safe !== lastSafe) {
-      spareButton.textContent = safe ? word('Levend vangen','留一生命') : word('Dodelijke jacht','狩猎');
+      spareButton.textContent = safe ? word('Levend vangen','留一生命') : word('Verslaan','击败');
       spareButton.setAttribute('aria-pressed', String(safe)); lastSafe = safe;
     }
     capture.hidden = !e.canCapture || !!F.result;
@@ -138,7 +138,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     for (const ev of events) {
       damage(ev, F.frame);
       if (ev.type === 'perfect') notice(word('Perfect ontweken','完美闪避'));
-      if (ev.type === 'protected') notice(word('Beschermd · 1 HP','保护中 · 1 HP'));
+      if (ev.type === 'protected') notice(word('Uitgeput! Tik op het kristal om vrienden te worden','它累了！点水晶和它做朋友'));
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
     numbers(F.frame, cw, ch);

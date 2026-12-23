@@ -4029,7 +4029,7 @@ async function openSky() {
   try {
     await skyStyles();
     const mod = await import('./sky/main.js');
-    game = await mod.start({ root, lang: ui(), me: { id: S.me.id }, onExit: quit, call: echoCall });
+    game = await mod.start({ root, lang: ui(), me: { id: S.me.id }, onExit: quit, call: echoCall, opts: { combat: 'wild' } });
     if (!root.isConnected) game.close(); // went back while it was loading
   } catch (e) {
     console.error(e);

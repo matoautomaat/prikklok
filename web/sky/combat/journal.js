@@ -17,7 +17,7 @@ const btn = (key, text, state = '', disabled = false) => `<button type="button" 
 const option = (k, label, active) => `<option value="${k}" ${active ? 'selected' : ''}>${label}</option>`;
 const rune = i => `<span class="rt-rune r${i.rarity}" style="--jewel:${colors[i.rarity]}">${glyph(i.family,i.tint)}</span>`;
 
-export function createJournal({ root, store, word, t, settings, saveSettings, back, fighting, leave, refused }) {
+export function createJournal({ root, store, word, t, bosses = true, settings, saveSettings, back, fighting, leave, refused }) {
   const box = document.createElement('div'), tpl = t.of;
   box.className = 'rt-journal'; box.hidden = true; root.append(box);
   const title = { gear: word('Uitrusting','装备'), skills: word('Krachten','技能'), path: word('Mijn pad','修行'), settings: word('Bediening','控制') };
@@ -70,7 +70,7 @@ export function createJournal({ root, store, word, t, settings, saveSettings, ba
         ${btn('save-'+page,word('Bewaar','保存'))}${btn('load-'+page,word('Laad','载入'))}</div>
         <div class="rt-slots">${h.skills.map((id,i)=>btn('slot-'+i,skillArt(SKILLS[id]) + (i+1)+' · '+skillName(SKILLS[id]),slot===i?'chosen':'')).join('')}</div>
         <p>${word('Kies een plek en dan een kracht.','先选择技能栏，再选择技能。')}</p>
-        <div class="rt-catalog">${sorted.map(s => {
+        <div class="rt-catalog">${sorted.filter(s => bosses || s.id <= 26 || unlocked(h,s.id)).map(s => {
           const ok = unlocked(h,s.id), current = h.skills[slot] === s.id;
           const detail = ok ? s.cd + ' s · ' + (s.range ? s.range + ' m · ' : '') + '✦ ' + (h.mastery[s.id] || 0) + '/5'
             : s.id > 26 ? word('IJzeren Vorst','钢铁君主') : word('Niveau ','等级 ') + unlockAt(s.id);
@@ -83,7 +83,7 @@ export function createJournal({ root, store, word, t, settings, saveSettings, ba
       <p>${h.xp} / ${h.next} XP ${next ? ' · '+word('Volgende kracht','下一技能')+' · '+skillName(next)+' ('+unlockAt(next.id)+')' : ''}</p>
       <p>${word('Kies je specialisatie. Je vier krachten blijven hetzelfde.','选择专精，不会影响技能配置。')}</p>
       <div class="rt-catalog">${SPECS.map((s,i) => btn('spec-'+i,'<span><b>'+tpl(s.name)+'</b>'+effects(s.stats)+'</span>',h.spec===i?'chosen':'')).join('')}</div>
-      <p>${[word('Versla Raijin ten noordwesten van de kristaltempel.','击败水晶神殿西北的雷神。'),word('Daag de IJzeren Vorst uit op dezelfde plek.','在同一地点挑战钢铁君主。'),word('Sluit vriendschap tijdens een gevecht.','在战斗中结交一只灵兽。'),word('De IJzeren Vorst sluit zich bij je aan.','钢铁君主加入了你的队伍。')][h.quest]}</p>
+      ${bosses ? '<p>'+[word('Versla Raijin ten noordwesten van de kristaltempel.','击败水晶神殿西北的雷神。'),word('Daag de IJzeren Vorst uit op dezelfde plek.','在同一地点挑战钢铁君主。'),word('Sluit vriendschap tijdens een gevecht.','在战斗中结交一只灵兽。'),word('De IJzeren Vorst sluit zich bij je aan.','钢铁君主加入了你的队伍。')][h.quest]+'</p>' : ''}
       ${h.sovereign ? btn('form',h.form ? word('Terug naar reiziger','变回旅者') : word('Word de IJzeren Vorst','化身钢铁君主'),'active') : ''}
       <p>${word('Reacties','元素反应')} · ${h.discoveries.length}/${Object.keys(REACTIONS).length} · ${h.discoveries.map(k=>tpl(REACTIONS[k])).join(' · ')}</p>`;
     },

@@ -140,3 +140,9 @@
   .sky .rt-sheet .rt-card { padding:12px }
 }
 @media (prefers-reduced-motion: reduce) { .rt-rune.r5 { animation:none } }
+/* inside the staff app: its own look of labels, lists and buttons (styles.css) must not come through */
+.sky .rt-prefs label { color:var(--ivory); font:600 13px/1.35 var(--sans); margin:0 }
+.sky .rt-sheet select { color:var(--ivory); width:100% }
+.sky .rt-sheet select option { color:#f5efdc; background:#173341 }
+.sky .rt-sheet .rt-grid button { display:block }
+.sky .rt-catalog button { justify-content:flex-start }
