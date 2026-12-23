@@ -32,7 +32,7 @@ const room = (x, z, y, r = 0.42) => !C.near(x, z).some(s => { const [d, t] = pro
 const under = (x, z, y) => { const f = floorAt(C, x, z, y); return f; };
 
 // ------------------------------------------------------------ a map of steps, made from the ground itself
-const G = 0.8, nodes = [], cell = new Map(), ck = (i, j) => i * 100003 + j;
+const PI = Math.PI, G = 0.8, nodes = [], cell = new Map(), ck = (i, j) => i * 100003 + j;
 const node = (i, j, y) => { const l = cell.get(ck(i, j)) || cell.set(ck(i, j), []).get(ck(i, j)); let n = l.find(q => Math.abs(q.y - y) < 0.35); if (!n) { n = { id: nodes.length, i, j, x: i * G, z: j * G, y, out: [] }; nodes.push(n); l.push(n); } return n; };
 function step(x, y, z, x2, z2) { for (let k = 1; k <= 4; k++) { const a = x + (x2 - x) * k / 4, b = z + (z2 - z) * k / 4, f = under(a, b, y); if (f < y - 0.6 || !room(a, b, f)) return null; y = f; } return y; }
 const AROUND = [[1, 0], [0, 1], [-1, 0], [0, -1], [1, 1], [-1, 1], [-1, -1], [1, -1]], FAR = []; for (const d of [2, 3, 4, 5]) for (let a = 0; a < 12; a++) FAR.push([Math.round(Math.cos(a / 12 * Math.PI * 2) * d), Math.round(Math.sin(a / 12 * Math.PI * 2) * d), d * G]);
@@ -46,6 +46,9 @@ const FLIGHTS = [
   { from: [75, -83, 20.4], via: [[83, -87, 11]], to: [90, -102, -12.3] }, { from: [89, -101, -12.8], via: [[88, -98.4, 31]], to: [72, -81, 20.4] }, // to the moon isle, and back
   { from: [57, -31, 2.4], via: [[58, -39.6, 12]], to: [61, -47, 8.4] }, { from: [3, -84, 4.6], via: [[2.8, -86.6, 13]], to: [-3, -90, 10.4] }, { from: [80, 34, 3.1], via: [[82.4, 36.4, 11]], to: [79, 43, 6] },
   { from: [22, -80, 6], via: [[25, -82, 29.5]], to: [32, -87, 25.4] }, { from: [30, -86, 25.4], via: [], to: [12, -79, 4.7] }, { from: [64, -58, 8.8], via: [[64, -62, 23]], to: [75.6, -57.6, 14] }, { from: [64, -58, 8.8], via: [[64, -62, 24]], to: [81, -50, 17.4] }, // up the upside down fall; the rocks of the crags
+  // from the pads (C.pads) to where they bring you, and to the tea terrace and the needle in the open sky
+  ...C.pads.filter(p => p.area !== 'resto').map(p => { const a = Math.atan2(p.to[0] - p.x, p.to[2] - p.z); let from = null; for (const k of [PI, PI + 0.6, PI - 0.6, PI / 2, -PI / 2, 0]) for (const d of [3, 3.6, 2.6]) { const x = p.x + Math.sin(a + k) * d, z = p.z + Math.cos(a + k) * d, y = floorAt(C, x, z, p.y + 1.4); if (!from && y > p.y - 1.6 && room(x, z, y)) from = [x, z, y]; } return { from, via: [], pad: p, to: [p.to[0], p.to[2], p.to[1]] }; }),
+  { from: [60, -87.4, 4], via: [[56, -88, 24.4]], to: [50, -89.4, 22] }, { from: [71.4, -71, 28.4], via: [], to: [51, -66, 23.4] }, { from: [47, -88, 22], via: [], to: [40, -72, 16.6] }, { from: [49.6, -65, 23.4], via: [], to: [44, -60, 14.6] },
   { from: [66, -71, 20.4], via: [[67.4, -68.4, 31]], to: [71.4, -71, 28.4] }, { from: [59, -80, 20.4], via: [[56, -88, 8]], to: [62.4, -87, 4] }, { from: [60, -87.4, 4], via: [[56, -88, 24]], to: [62, -78, 20.4] }, // under the highest one, and back
 ];
 function map() {
@@ -76,6 +79,9 @@ function walker(x, y, z) {
   return { me, W, go, until,
     walk: (x, z, r = 0.7, why = `on the way to ${at(x, z).slice(3)}`) => until(() => by(me, x, z, r), () => full(me, x, z, flat(me, { x, z }) < 1.2 ? 0.5 : 1), why, 14),
     hop(x, z, two) { press(x, z); until(() => me.vy <= 1 || me.ground, () => ({ ...to(me, x, z), jump: true }), 'jump'); if (two && !me.ground) { go(to(me, x, z), 'jump'); press(x, z); } until(() => me.ground, () => ({ ...to(me, x, z), jump: me.vy > 1 }), 'jump'); },
+    pad({ pad, to: [X, Z] }) { // onto the pad; in the air towards the place, a second jump on top, the umbrella for the rest
+      press(pad.x, pad.z); until(() => me.sprung === pad.id, () => to(me, pad.x, pad.z), 'onto the pad', 3); until(() => me.vy < 1.5 || me.ground, () => to(me, X, Z), 'up'); if (!me.ground) press(X, Z);
+      until(() => me.ground, () => ({ ...to(me, X, Z), jump: me.vy > 1 || Math.hypot(X - me.x, Z - me.z) > 1.2 }), `from the pad to ${X}, ${Z}`, 9); },
     fly({ via, to: [X, Z] }) { // from column to column: up in the wind, then the umbrella
       for (const [x, z, y] of via) { const l = C.lifts.find(q => Math.hypot(q.x - x, q.z - z) < 1); if (me.ground && !by(me, x, z, l.r)) { if (by(me, x, z, 5) && l.y0 < me.y + 1) this.walk(x, z, 0.8); else press(x, z); }
         until(() => me.lift || me.y < l.y0 - 1, () => ({ ...to(me, x, z), jump: !me.ground && me.vy < 2 }), 'glide to the wind', 14); until(() => me.y > y, () => to(me, x, z), 'in the wind', 14); }
@@ -105,13 +111,13 @@ test('nothing floats and nothing is buried', () => {
 test('every road, both ways: only walking', () => {
   for (const t of C.trails) for (const pts of [t.pts, t.pts.slice().reverse()]) { const w = walker(...pts[0]); w.land(pts[0][0], pts[0][2], 'at the start'); for (const [x, , z] of pts.slice(1)) w.walk(x, z, 0.8, `on the road from ${t.from} to ${t.to}, to ${x}, ${z}`); assert.equal(w.W.jumps, 0); }
 });
-test('to every home, stone, spot, wonder and find, one after another', { timeout: 300000 }, () => {
-  const first = map(), goals = [...C.homes.map(h => [h.id, h, h.r]), ...C.stones.map(s => [s.id, { x: s.rx, y: s.y, z: s.rz }, 2]), ...C.spots.map(s => [s.id, s, 2.4]), ...C.checkpoints.map((k, i) => ['rest ' + i, k, 1.5]), ...C.finds.map(f => [f.id, f, 1.4]), ...C.wonders.filter(w => w.kind !== 'giant').map(w => [w.id, w.ledge ? { x: w.ledge[0], y: w.ledge[1], z: w.ledge[2] } : w, w.r + 1])];
+test('to every home, stone, spot, wonder, find, lucky cat and treasure, one after another', { timeout: 300000 }, () => {
+  const first = map(), goals = [...C.homes.map(h => [h.id, h, h.r]), ...C.stones.map(s => [s.id, { x: s.rx, y: s.y, z: s.rz }, 2]), ...C.spots.map(s => [s.id, s, 2.4]), ...C.checkpoints.map((k, i) => ['rest ' + i, k, 1.5]), ...C.finds.map(f => [f.id, f, 1.4]), ...[...C.cats, ...C.treasures.map(t => ({ ...t, x: t.x + Math.sin(t.yaw) * 1.3, z: t.z + Math.cos(t.yaw) * 1.3 }))].filter(q => floorAt(C, q.x, q.z, q.y + 0.3) > q.y - 0.8).map(q => [q.id, q, 1.6]), ...C.wonders.filter(w => w.kind !== 'giant').map(w => [w.id, w.ledge ? { x: w.ledge[0], y: w.ledge[1], z: w.ledge[2] } : w, w.r + 1])];
   const w = walker(C.start.x, C.start.y, C.start.z), { me } = w; w.land(C.start.x, C.start.z, 'start'); let here = first, left = goals.map(([id, q, r]) => ({ id, n: nearest([q.x, q.z, q.y], r), q })), why = [];
   assert.deepEqual(left.filter(g => !g.n).map(g => `${g.id} ${at(g.q.x, g.q.z)}`), [], 'no ground you can come to'); let tries = 0;
   while (left.length) {
     const R = reach(here); left.sort((a, b) => R.D[a.n.id] - R.D[b.n.id]); const g = left[0]; if (R.D[g.n.id] > 1e8) { why.push(`no way from ${at(here.x, here.z)}, ${here.y.toFixed(1)} high, to`, ...left.map(q => q.id + ' ' + at(q.n.x, q.n.z))); break; }
-    let e = null; try { const way = R.way(g.n); for (let i = 0; i < way.length; i++) { e = way[i]; const n = e[1]; if (e[0] === 'walk') { if (way[i + 1]?.[0] === 'walk' && i % 2) continue; w.walk(n.x, n.z, way[i + 1]?.[0] === 'walk' ? 0.6 : 0.3); } else { if (e[0] === 'fly') w.fly(e[3]); else w.hop(n.x, n.z, e[0] === 'two'); if (Math.abs(me.y - n.y) > 0.8 || !by(me, n.x, n.z, 2.5)) throw new Error(`${e[0]} to ${at(n.x, n.z)} ${n.y.toFixed(1)}: ended ${at(me.x, me.z)} ${me.y.toFixed(1)}`); } } left.shift(); here = g.n; }
+    let e = null; try { const way = R.way(g.n); for (let i = 0; i < way.length; i++) { e = way[i]; const n = e[1]; if (e[0] === 'walk') { if (way[i + 1]?.[0] === 'walk' && i % 2) continue; w.walk(n.x, n.z, way[i + 1]?.[0] === 'walk' ? 0.6 : 0.3); } else { if (e[3]?.pad) w.pad(e[3]); else if (e[0] === 'fly') w.fly(e[3]); else w.hop(n.x, n.z, e[0] === 'two'); if (Math.abs(me.y - n.y) > 0.8 || !by(me, n.x, n.z, 2.5)) throw new Error(`${e[0]} to ${at(n.x, n.z)} ${n.y.toFixed(1)}: ended ${at(me.x, me.z)} ${me.y.toFixed(1)}`); } } left.shift(); here = g.n; }
     catch (err) { e.bad = true; if (++tries > 60) { why.push(err.message); break; } here = nearest([me.x, me.z, me.y], 2.5) || first; if (me.dead > 0 || !me.ground) { Object.assign(me, { x: here.x, y: here.y + 0.1, z: here.z, vx: 0, vy: 0, vz: 0, dead: 0, ground: null }); w.land(here.x, here.z, 'again'); } if (process.env.SAY) console.log(err.message); }
   }
   assert.deepEqual(why, []); if (process.env.SAY) console.log(nodes.length, 'places,', w.W.t.toFixed(0), 's of walking,', tries, 'wrong steps');
