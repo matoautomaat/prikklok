@@ -24,11 +24,12 @@ export function createBerth({ C, w, me, look, pieces, root, lang, here, from, sa
     } catch (e) { console.warn('sky: the ship', e?.message); if (!ship && ++tries < 4) wait = 6 * tries; }
   }
   if (from) build(); // you came with it: it is there when the clouds open. Else it comes after the first picture
+  const drawn = g => { let ok = true; g.traverse(o => { if (o.material && !o.layers.mask) ok = false; }); return ok; }; // look.js takes the layers of what is still being made
   const aboard = () => { const [a, b] = onShip(L, me.x, me.z); return outline(a, b) < 0.3 && abs(me.y - L.y - floorOf(b)) < 1.6; };
   return {
     H, spot, sky: here === 'isles' ? -0.2 : H.yaw, notch: { yaw: H.yaw, x: L.x, z: H.z, wide: 15 }, berth: { x: L.x, y: L.y, z: L.z, yaw: L.yaw }, put, aboard,
     get group() { return ship?.group; }, get ship() { return ship; }, get captain() { return captain; }, get port() { return port; }, set beat(v) { if (ship) ship.beat = v; }, set open(v) { if (ship) ship.open = v; }, set calm(v) { still = v; },
-    ready: () => seen ||= !!port && !look.isWaiting?.(ship.group) && !look.isWaiting?.(port.group),
+    ready: () => seen ||= !!port && drawn(ship.group) && drawn(port.group),
     seat(v) { if (ship) v.copy(ship.at(SEAT)); }, steer(v) { if (ship) ship.steer = v; }, leave() { if (ship) ship.reach = 1e9; captain?.say('go'); },
     home() { still = 0; if (ship) { ship.beat = ship.open = ship.steer = 0; ship.reach = far; } },
     near() { // what the button does: before the sign of a land straight to it, anywhere else on the quay or on board the map with all of them
