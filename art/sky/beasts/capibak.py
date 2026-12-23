@@ -64,14 +64,14 @@ def young(b):
     def wall(p, n):
         # whole bricks or none: the wall ends in teeth, like where plaster fell off, never in a smear
         side = np.abs(n[:, 0]) > np.abs(n[:, 2])*1.05; u = np.where(side, p[:, 2]+.445, p[:, 0]+.09); j, k = joints(u, p[:, 1]-.032, .172, .092, .0085, wob=p); uu, v = u+.006*(noise(p, 9)-.5), p[:, 1]-.032+.008*(noise(p+3, 7)-.5); row = np.floor(v/.092); c = (np.floor(uu/.172+.5*(row % 2))+.5-.5*(row % 2))*.172
-        far = np.where(side, c-.445 < .17-.055*(row % 2), np.where(p[:, 2] > 0, np.abs(c-.09) > .115, True)); low = np.where(row >= 3, 1, np.where(row == 2, tint(k*1.7+side) > .42, 0)); return j, k, far*low*(n[:, 1] > -.55)*1.
+        far = np.where(side, c-.445 < np.where(row >= 4, .01, .17-.055*(row % 2)), np.where(p[:, 2] > 0, (np.abs(c-.09) > .115)*(row < 4), True))*(p[:, 2] < .25); low = np.where(row >= 3, 1, np.where(row == 2, tint(k*1.7+side) > .42, 0)); return j, k, far*low*(n[:, 1] > -.55)*1.
     b.patch(lambda p, n, q: wall(p, n)[2]*(1-smooth(p[:, 1], .605, .62)), '#B0593B', on='flesh', much=.92); b.patch(lambda p, n, q: (lambda w: w[2]*(tint(w[1]) > .66)*(p[:, 1] < .61))(wall(p, n)), '#C97048', on='flesh', much=.7); b.patch(lambda p, n, q: (lambda w: w[2]*(tint(w[1]) < .28)*(p[:, 1] < .61))(wall(p, n)), '#8E4436', on='flesh', much=.55)
     b.patch(lambda p, n, q: (lambda w: w[0]*w[2]*(p[:, 1] < .612))(wall(p, n)), '#EBDDC2', on='flesh', much=.95)
     # three bricks on his back, each in its own bed
     for i, (z, w, t) in enumerate(((-.350, .190, 2.5), (-.158, .196, -2), (.032, .186, 1.5))):
         brick(b, f'bed{i}', (0, .578, z), (w-.022, .024, .084), 'joint', (0, 0, 0), .03, .008, i+7, 1); brick(b, f'brick{i}', (0, .653, z), (w, .060, .087), 'brick', (0, t, 0), .026, .017, i, 3, hollow=.030 if i == 1 else 0)
     b.patch(lambda p, n, q: smooth(noise(p, 30), .62, .72)*.5, '#8E4436', on=['brick0', 'brick1', 'brick2'], much=.6)
-    b.patch(lambda p, n, q: smooth(noise(p+2, 13), .50, .74), '#7E3A30', on=['brick0', 'brick2'], much=.45); b.patch(lambda p, n, q: smooth(noise(p+7, 11), .52, .72), '#D98A60', on='brick1', much=.6); b.patch(lambda p, n, q: smooth(noise(p*[1, 1, 1], 75), .74, .80), '#F0D2A8', on=['brick0', 'brick1', 'brick2'], much=.55)
+    b.patch(lambda p, n, q: smooth(noise(p+2, 13), .50, .74), '#7E3A30', on=['brick0', 'brick2'], much=.45); b.patch(lambda p, n, q: smooth(noise(p+7, 11), .52, .72), '#D98A60', on='brick1', much=.6); b.patch(lambda p, n, q: smooth(noise(p*[1, 1, 1], 75), .74, .80), '#EDC49A', on=['brick0', 'brick1', 'brick2'], much=.38)
     b.patch(lambda p, n, q: smooth(noise(p+4, 80), .76, .82), '#5E2A28', on=['brick0', 'brick1', 'brick2'], much=.6)
     b.lathe('pebble', [(0, -.020), (.026, -.017), (.040, 0), (.030, .017), (0, .022)], 'stone', (.034, .707, -.158), (.1, 1, .05), n=12, more=2, wave=lambda w, t: 1+.12*np.cos(w*2*np.pi)+.05*np.cos(w*6*np.pi+1))
     sprout(b, 'sprout', (-.105, .675, -.254), .075, .072, 2, .8, -.012)

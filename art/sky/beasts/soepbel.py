@@ -50,7 +50,7 @@ def young(b):
     face = lambda p: (1-smooth(np.abs(np.arctan2(p[:, 0], p[:, 2])), .74, 1.10))*(1-smooth(p[:, 1], .612, .690))
     dome(b, Y, R, T, L, 13, .028, 2.0, face, e=2.5); b.patch(valleys(13, Y, T, 2.0, face), '#CE9A66', on='flesh', much=.62)
     twist(b, .800, .092, .034, 7, 42, .008); b.ball((0, .835, 0), (.074, .060, .074), '', .012, cut=True); b.lathe('drop', [(0, .760), (.080, .764), (.074, .800), (.045, .812), (0, .816)], 'drop', n=20, more=2); b.patch(lambda p, n, q: 1-smooth(np.hypot(p[:, 0]+.026, p[:, 2]-.022), .010, .020), '#FFF6D0', on='drop', much=.9)
-    b.eye((.192, .552, .372), .108, (.30, .02, 1), iris='#8A4A20', size=.80, dot=.62, ring='#3A2015', lash='#8A5A38')
+    b.eye((.196, .552, .386), .104, (.32, .02, 1), iris='#9A5626', size=.93, dot=.60, ring='#3A2015', lash='#4A2A1C')
     # a small round mouth, as if it blows on something hot
     a = np.linspace(0, TAU, 13); b.line([(.032*np.sin(t), .476+.030*np.cos(t), .48) for t in a], .0095, '#6E3420', fade=False); b.patch(lambda p, n, q: (1-smooth(np.hypot(p[:, 0]/.028, (p[:, 1]-.476)/.026), .75, 1.05))*(p[:, 2] > .3), '#A5402F', on='flesh'); blush(b, (.318, .462, .372), (.062, .042, .07))
     # its own broth, with spring onion
@@ -89,7 +89,7 @@ def grown(b):
     for i in range(6): a = i/6*TAU+.3; b.lathe('roe', [(0, -.041), (.029, -.029), (.041, 0), (.029, .029), (0, .041)], 'roe', (np.sin(a)*.066, 1.023, np.cos(a)*.066), n=11, more=2)
     b.lathe('roe', [(0, -.046), (.033, -.033), (.046, 0), (.033, .033), (0, .046)], 'roe', (0, 1.069, 0), n=12, more=2)
     # sleepy, friendly, a little proud
-    b.eye((.140, .650, .243), .092, (.42, .02, 1), iris='#8A4A20', size=.86, dot=.60, ring='#3A2015', lash='#B98A5C')
+    b.eye((.143, .650, .254), .089, (.42, .02, 1), iris='#9A5626', size=.93, dot=.60, ring='#3A2015', lash='#4A2A1C')
     b.line([(.066, .598, .33), (.038, .580, .34), (0, .574, .34), (-.038, .580, .34), (-.066, .598, .33)], .0095, '#6E3420'); b.line([(.066, .598, .33), (.078, .608, .32)], .008, '#6E3420', both=True, fade=False); blush(b, (.226, .592, .240), (.048, .032, .06))
     pool(b, .432, .322, .082, ((.0, .030, .18), (.72, .020, .16), (1.25, .036, .16), (2.0, .024, .16), (2.75, .036, .18), (-2.75, .020, .16), (-1.9, .036, .16), (-1.1, .024, .16)), n=48)
     for w, h, r in ((.52, .430, .036), (-1.55, .430, .040), (2.4, .430, .040)): o = np.array([np.sin(w), 0, np.cos(w)]); onion(b, o*.318+[0, h, 0], o+[0, .35, 0], r)
