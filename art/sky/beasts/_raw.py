@@ -65,10 +65,10 @@ class Beast:
         """Toes from the ankle `at` towards `to` (the longest one), spread; round tips."""
         at, to = np.array(at, float), np.array(to, float); v = to-at
         for i in range(n): x = (i/(n-1)-.5)*2 if n > 1 else 0; a = np.radians(x*fan); l = long*(1-.16*abs(x)); d = np.array([v[0]*np.cos(a)+v[2]*np.sin(a), v[1], v[2]*np.cos(a)-v[0]*np.sin(a)])*l; s.limb([at+d*.25, at+d*.7+[0, r*.25, 0], at+d], [r*.95, r*.85, r*tip], skin, melt, both, flat=flat, n=3)
-    def eye(s, at, r, look, iris='#E9A92E', white='#FBF6E8', pupil='#2A1712', ring='#4A2A16', size=.80, dot=.50, slit=1, both=True, open=None):
-        """size: the iris in the eye; dot: the pupil in the iris; slit > 1: a wide one."""
+    def eye(s, at, r, look, iris='#E9A92E', white='#FBF6E8', pupil='#2A1712', ring='#4A2A16', size=.80, dot=.50, slit=1, high=0, both=True, open=None):
+        """size: the iris in the eye; dot: the pupil in the iris; slit > 1: a wide one; high: the iris sits so much higher (behind a lid)."""
         for m in (1, -1) if both else (1,):
-            f = np.array([m, 1, 1.]); at_, n = np.array(at, float)*f, unit(np.array(look, float)*f); side = unit(np.cross([0, 1, 0], n))*m; up = np.cross(n, side*m); s.eyes.append(dict(at=at_, r=r, n=n, side=side, up=up, open=open, paint=dict(iris=rgb(iris), white=rgb(white), pupil=rgb(pupil), ring=rgb(ring), size=size, dot=dot, slit=slit)))
+            f = np.array([m, 1, 1.]); at_, n = np.array(at, float)*f, unit(np.array(look, float)*f); side = unit(np.cross([0, 1, 0], n))*m; up = np.cross(n, side*m); s.eyes.append(dict(at=at_, r=r, n=n, side=side, up=up, open=open, paint=dict(iris=rgb(iris), white=rgb(white), pupil=rgb(pupil), ring=rgb(ring), size=size, dot=dot, slit=slit, high=high)))
     # hard things: V places, F triangles, Q where on it
     def piece(s, name, V, F, Q, skin, uv=1, fine=False, turn=True):
         V, F, Q = np.array(V, float), np.array(F, int), np.array(Q, float); c = np.cross(V[F[:, 1]]-V[F[:, 0]], V[F[:, 2]]-V[F[:, 0]])
@@ -189,6 +189,7 @@ class Beast:
         put = {}; new_own = np.zeros(len(VI), int); new_own[FU.ravel()] = np.repeat(own, 3)
         for i, p in enumerate(parts): put.setdefault(p['name'], []).append(Vn[new_own == i])
         put = {k: np.concatenate(v).astype('f4') for k, v in put.items()}; put['_fine'] = np.concatenate([Vn[new_own == i] for i, p in enumerate(parts) if p['fine']] or [np.zeros((0, 3))]).astype('f4'); glb(f'{RAW}/{s.name}.glb', Vn, UV, FU, img)
+        g = 1/84; lo, hi = Vn.min(0), Vn.max(0); X = np.stack(np.meshgrid(*(np.arange(a, b, g) for a, b in zip(lo, hi)), indexing='ij'), -1).reshape(-1, 3); put['_in'] = X[s.field(X) < 0].astype('f4') if s.masses else np.zeros((0, 3), 'f4')
         eyes = [dict(at=(e['at']+e['n']*e['r']*.8).tolist(), n=e['n'].tolist(), side=e['side'].tolist(), up=e['up'].tolist(), w=float(e['w']), h=float(e['h'])) for e in s.eyes]; np.savez(f'{RAW}/{s.name}.npz', eyes=json.dumps(eyes), lo=Vn.min(0), hi=Vn.max(0), **put); img.save(f'{OUT}/{s.name}_sheet.png'); print(f'   {len(FU)} triangles, {len(Vn)} points, eyes {[(np.round(e["at"], 3).tolist(), round(e["w"], 3), round(e["h"], 3)) for e in eyes][:1]}')
     def sheet_of(s, S, UV, FU, VI, W, P, N, V, Q, light, bend, own, parts, at):
         """Every dot of the picture knows its place on the creature; the colour is worked out there, so no seam ever shows."""
@@ -227,16 +228,16 @@ class Beast:
             if len(i): D, j = cKDTree(L).query(p[i]); w = wd*(np.sin(np.pi*np.clip(j/(len(L)-1), .06, .94))**.5 if fade else 1); C[i] = mixc(C[i], col, (1-smooth(D/w, .65, 1.15))*much)
         m = who == 'eye'
         if m.any():
-            j = o[m]-(len(parts)-len(s.eyes)) if parts[-1]['name'] == 'eye' else None; first = next(i for i, x in enumerate(parts) if x['name'] == 'eye'); C[m] = eyes_of(q[m], [s.eyes[k]['paint'] for k in range(len(s.eyes))], o[m]-first, [np.sign(e['side'][0]) for e in s.eyes])
+            j = o[m]-(len(parts)-len(s.eyes)) if parts[-1]['name'] == 'eye' else None; first = next(i for i, x in enumerate(parts) if x['name'] == 'eye'); C[m] = eyes_of(q[m], [dict(e['paint'], fit=np.array([e['w'], e['h']])/max(e['w'], e['h'])) for e in s.eyes], o[m]-first, [np.sign(e['side'][0]) for e in s.eyes])
         out = np.zeros((S, S, 3)); out[ys, xs] = np.clip(C, 0, 1); near = nd.distance_transform_edt(T < 0, return_distances=False, return_indices=True); return Image.fromarray((out[tuple(near)]*255).astype('u1'))
 
 def eyes_of(q, paint, which, sides):
     r = np.hypot(q[:, 0], q[:, 1]); C = np.zeros((len(q), 3))
     for k, (e, sd) in enumerate(zip(paint, sides)):
-        m = which == k; x, y, R = q[m, 0]*sd, q[m, 1], r[m]; c = mixc(np.broadcast_to(e['white'], (m.sum(), 3)), e['white']*[.70, .66, .72], smooth(y, .15, .95)*.8); I = R/e['size']; iris = mixc(np.broadcast_to(np.clip(e['iris']*1.18+.05, 0, 1), c.shape), e['iris']*[.72, .50, .42], smooth(y+.25*np.sin(np.arctan2(y, x)*9)*.25, -.35, .7)); iris = mixc(iris, e['ring'], smooth(I, .80, .97)); c = mixc(c, iris, 1-smooth(I, .97, 1.03))
+        m = which == k; x, y, R = q[m, 0]*sd*e['fit'][0], q[m, 1]*e['fit'][1]-e.get('high', 0), r[m]; I = np.hypot(x, y)/e['size']; c = mixc(np.broadcast_to(e['white'], (m.sum(), 3)), e['white']*[.70, .66, .72], smooth(y, .15, .95)*.8); iris = mixc(np.broadcast_to(np.clip(e['iris']*1.18+.05, 0, 1), c.shape), e['iris']*[.72, .50, .42], smooth(y+.25*np.sin(np.arctan2(y, x)*9)*.25, -.35, .7)); iris = mixc(iris, e['ring'], smooth(I, .80, .97)); c = mixc(c, iris, 1-smooth(I, .97, 1.03))
         D = np.hypot(x/e['slit'], y)/(e['size']*e['dot']); c = mixc(c, e['pupil'], 1-smooth(D, .93, 1.06)); g = e['size']*.5
         for a, b, w in ((-.42*g, .52*g, .30*g), (.40*g, -.42*g, .13*g)): c = mixc(c, np.ones(3), 1-smooth(np.hypot(x-a, y-b)/w, .85, 1.1))
-        C[m] = mixc(c, e['pupil'], smooth(R, .93, 1.0)*.92)
+        C[m] = mixc(c, e['pupil'], smooth(R, .90, .97)*(1-smooth(R, 1.0, 1.1))*.9+smooth(R, 1.0, 1.1)*.35)
     return C
 
 # ------------------------------------------------------------------ small tools for triangles
@@ -352,7 +353,11 @@ def hang(name, piece, *way):
     """A thing that hangs between bones: way = (bone, height), .. from the top down; in between it goes over softly. For water, ribbons, tassels."""
     HANG.setdefault(name, []).append((piece, way))
 def weights(sh, B, *a, **k):
-    J, w, W = _weights(sh, B, *a, **k); by = {b[0]: i for i, b in enumerate(B)}
+    if sh.name not in MADE: return _weights(sh, B, *a, **k)
+    dots, inside = sh.dots, known(sh.name)['_in']; sh.dots = lambda step: (np.r_[dots(step)[0], inside],)
+    try: J, w, W = _weights(sh, B, *a, **k)
+    finally: del sh.dots
+    by = {b[0]: i for i, b in enumerate(B)}
     for piece, way in HANG.get(sh.name, []):
         m = part(sh.name, piece)(sh.P, None) > 0; y = sh.P[m, 1]; h = np.array([x[1] for x in way])[::-1]; X = np.zeros((m.sum(), len(B)))
         for i, (bone, _) in enumerate(way): X[:, by[bone]] += np.interp(y, h, np.eye(len(way))[i][::-1])

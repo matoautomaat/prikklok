@@ -8,7 +8,7 @@ def drops(p, z, low, wave, list_):
     for w, d, b in list_: e = e-d*np.exp(-np.abs((a-w+np.pi) % (2*np.pi)-np.pi)**3/b**3)
     return p[:, 1]-e
 def colours(b):
-    b.skin('green', '#3E9478', deep='#1C5560', light='#A6DDB0', brush=.12, grain=20, shade=.68); b.skin('lime', '#8DBB5C', deep='#4A7F50', light='#DDEB9C', brush=.08); b.skin('cream', '#F1E3BC', deep='#C79A72', light='#FFFBE6', brush=.05, shade=.6)
+    b.skin('green', '#3E9478', deep='#1E5C56', light='#A6DDB0', brush=.12, grain=20, shade=.68); b.skin('lime', '#8DBB5C', deep='#4A7F50', light='#DDEB9C', brush=.08); b.skin('cream', '#F1E3BC', deep='#C79A72', light='#FFFBE6', brush=.05, shade=.6)
     b.skin('clay', '#B8502F', deep='#6B2422', light='#F0A070', brush=.10, grain=16, edge=.8); b.skin('in', '#7E3626', deep='#421A1C', light='#C9764E'); b.skin('leaf', '#74B244', deep='#2F7440', light='#CDE880', brush=.10, grain=14, shade=.55); b.skin('under', '#4F8F45', deep='#24583A', light='#A5CF6A', brush=.08); b.skin('stalk', '#5E9A3C', light='#C5E07E')
 def leaf(b, at, R, tip, side, droop, ruff, seed=0):
     """The hat: a lotus leaf, a dome with a wavy edge. tip = nose side up, in degrees; q = (round, from the middle to the edge)."""
@@ -36,8 +36,8 @@ def grown(b):
     colours(b); b.skin('water', '#9ADCF0', deep='#5FB4DA', light='#F2FCFF', brush=.05, shade=.4, edge=.8); b.skin('petal', '#F2A3B8', deep='#C9587F', light='#FFF0EC', brush=.05, shade=.5); b.skin('heart', '#F0C24A', light='#FFF0A8')
     b.ball((0, .36, -.24), (.39, .34, .40), 'green'); b.ball((0, .60, -.05), (.31, .24, .28), 'green', .12); b.ball((0, .755, .08), (.325, .155, .27), 'green', .09); b.ball((0, .745, .26), (.27, .10, .13), 'green', .07); b.ball((0, .16, -.22), (.33, .14, .30), 'cream', .05)
     b.ball((0, .665, .20), (.285, .095, .20), 'cream', .04)
-    b.ball((.20, .815, .155), (.115, .10, .10), 'green', .05, both=True); b.eye((.212, .822, .20), .098, (.40, .02, 1), size=.92, dot=.50, slit=1.3, white='#F6E3B0')
-    b.limb([(.118, .852, .235), (.150, .884, .270), (.226, .893, .283), (.292, .868, .232), (.318, .828, .185)], [.020, .024, .025, .023, .018], 'green', .018, both=True)
+    b.ball((.20, .815, .155), (.115, .10, .10), 'green', .05, both=True); b.eye((.212, .815, .205), .098, (.40, .02, 1), size=.72, dot=.52, slit=1.25, high=.10, white='#F8EBC4')
+    b.limb([(.112, .872, .225), (.150, .888, .262), (.226, .882, .285), (.296, .845, .245), (.325, .800, .195)], [.018, .023, .025, .023, .018], 'green', .018, both=True)
     b.limb([(.30, .42, -.10), (.44, .33, .06), (.445, .16, .19), (.415, .055, .30)], [.13, .115, .082, .058], 'green', .06, both=True); b.toes((.415, .045, .285), (.43, .026, .52), .026, 'green>lime', 4, 34)
     b.ball((.375, .20, -.36), (.145, .175, .215), 'green', .05, both=True); b.limb([(.40, .10, -.46), (.47, .06, -.34), (.455, .045, -.17)], [.075, .065, .048], 'green', .04, both=True); b.toes((.455, .045, -.185), (.475, .026, .02), .025, 'green>lime', 4, 32)
     b.line([(.29, .70, .17), (.265, .735, .29), (.15, .712, .392), (0, .705, .425), (-.15, .712, .392), (-.265, .735, .29), (-.29, .70, .17)], .0105, '#1F4543'); b.line([(.040, .80, .35), (.050, .79, .365)], .009, '#1F4A48', both=True, fade=False)
@@ -48,7 +48,7 @@ def grown(b):
     b.patch(lambda p, n, q: smooth(p[:, 1]+.004*np.sin(ang(p, Z)*5), .372, .378)*(1-smooth(p[:, 1]+.004*np.sin(ang(p, Z)*3), .452, .458))*(q[:, 1] < .62), '#F0DDB4', on='pot'); b.patch(lambda p, n, q: (np.abs(p[:, 1]-.368) < .005)*(q[:, 1] < .62)+(np.abs(p[:, 1]-.462) < .005)*(q[:, 1] < .62), '#74291E', on='pot', much=.6)
     b.tube('spout', [(.33, .27, Z+.12), (.45, .30, Z+.19), (.525, .42, Z+.235), (.60, .515, Z+.28)], [.105, .072, .048, .043], 'clay', 14, 4, hollow=.07); b.lathe('spout', [(.030, -.008), (.052, -.008), (.057, .006), (.050, .018), (.030, .012)], 'clay', (.60, .515, Z+.28), (.62, .62, .30), n=14, more=2)
     b.tube('spout', [(-.37, .47, Z), (-.47, .50, Z), (-.525, .41, Z), (-.50, .30, Z), (-.40, .25, Z)], [.036, .034, .036, .034, .038], 'clay', 10, 4)
-    f = leaf(b, (0, .925, -.09), .47, 15, -4, .085, .032, 1); b.tube('stalk', [(.02, .905, -.09), (.024, .955, -.10), (.045, .985, -.125)], [.021, .018, .023], 'stalk', 8, 2, fine=True)
+    f = leaf(b, (0, .935, -.09), .47, 16, -1, .075, .030, 1); b.tube('stalk', [(.02, .915, -.09), (.024, .965, -.10), (.045, .995, -.125)], [.021, .018, .023], 'stalk', 8, 2, fine=True)
     u, v = .72, .56; at = f(u, v); b.petals('flower', at+[0, .012, 0], (-.16, 1, .06), .15, 'petal', ((8, 20, 1), (6, 48, .88), (4, 74, .62)), heart='heart'); b.patch(lambda p, n, q: smooth(q[:, 1], .55, 1), '#E8748F', on='flower', much=.65)
     e = f(.70, .97); b.tube('water', [e+[.13, .062, .012], e+[.035, .028, 0], e+[-.04, -.045, -.01], e+[-.055, -.22, -.02], e+[-.058, -.44, -.025], e+[-.06, -.60, -.03], e+[-.06, -.665, -.03]], [.030, .044, .038, .034, .036, .040, .012], 'water', 10, 4, flat=.62)
     for x, y, z, r in ((-.052, -.715, -.02, .017), (-.085, -.62, -.06, .013), (-.10, -.69, -.01, .011)): b.lathe('water', [(0, -r), (r*.8, -r*.6), (r, 0), (r*.55, r*.9), (0, r*1.9)], 'water', e+[x, y, z], n=8, more=1, fine=True)

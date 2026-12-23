@@ -74,7 +74,7 @@ export function createTouch(o) {
   // you walk up, it turns its good side to you
   function come(dt, temper) {
     X.face = 'happy'; const l = hypot(G.x - p.x, G.z - p.z), stuck = pt > 2.4; if (G.walk && !stuck) return; if (!G.sat) { G.sat = 1; o.turn?.(G.yaw); pt = 0; G.go = l > 0.03 || seat.low; G.px = p.x; G.pz = p.z; G.tx = l < 0.75 ? G.x : p.x; G.tz = l < 0.75 ? G.z : p.z; if (l >= 0.75) { /* something was in the way: then it comes to you */ A.tx += p.x - G.x; A.tz += p.z - G.z; } S.arm = seat.arm; }
-    if (pt < 0.28) return; if (!G.planted) { G.planted = 1; S.on = 1; S.plant(); S.look = nose; } S.on = 1; const T1 = seat.low ? 0.95 : 0.6, u = clamp((pt - 0.28) / T1); S.low = seat.low * u; S.step = u; S.lean = mix(0, seat.lean, smooth(u)); const m = smooth(u); p.x = mix(G.px, G.tx, m); p.z = mix(G.pz, G.tz, m); S.reach = clamp((u - 0.45) / 0.75) * 0.75; if (u >= 1) { S.planted = false; set('offer'); G.sat = G.planted = 0; o.audio?.play?.('land', { vol: 0.12, pitch: 0.8 }); }
+    if (pt < 0.28) return; if (!G.planted) { G.planted = 1; S.on = 1; S.kneels = !!seat.low; S.plant(); S.look = nose; } S.on = 1; const T1 = seat.low ? 0.95 : 0.6, u = clamp((pt - 0.28) / T1); S.low = seat.low * u; S.step = u; S.lean = mix(0, seat.lean, smooth(u)); const m = smooth(u); p.x = mix(G.px, G.tx, m); p.z = mix(G.pz, G.tz, m); S.reach = clamp((u - 0.45) / 0.75) * 0.75; if (u >= 1) { S.planted = false; set('offer'); G.sat = G.planted = 0; o.audio?.play?.('land', { vol: 0.12, pitch: 0.8 }); }
   }
   // the hand waits before its nose, open. It smells it; who is shy comes to it, who is proud lets you wait
   function offer(dt, temper) {
