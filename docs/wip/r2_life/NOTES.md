@@ -13,6 +13,8 @@ Tools in this folder: strip.cjs + stage.js (bare stage, film strips: `bash ../sl
 - YARD.boats in places/life.js inside the edge of the pond
 - test: six minutes of life (nobody stuck, nobody through somebody, first party pays, leaves, comes back) + two minutes with you in the way
 ## Not done
-- never measured on a real phone; toast only seen from behind in the real game (on the stage it is good)
+- never measured on a real phone
+- near people: 4 in full on every tier (2 on low); the helper every() in real.cjs counts the staff twice, use C.people
+- the last change (4 instead of 5 on high) was only checked by the tests and the simulation
 - pouring: camera of r5.js stood too near, only judged on the stage
 - light people stand still in their skirts; g14 and g16 can hinder each other for some seconds when they get up together
