@@ -8,3 +8,4 @@
 - 12:01 seen in the game: day 3 sides, his scene at night (good). eyes softened. waiting: book, resto, fight, mountain, night
 - 12:08 seen: hat, folded arms, pattern, book, scene. test of whole scene added. left: resto, fight, mountain scene again, night eyes, bow
 - 12:25 seen: night, resto sit, stroke, mountain scene. last: scene with hidden buttons (jd), fight through the real function (jg)
+- 12:28 DONE. Not tried: a whole run of five real wins on the mountain into his scene; hats other than straw; open umbrella in the game; speed on a phone; Chinese on screen.
