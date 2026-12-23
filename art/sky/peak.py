@@ -156,6 +156,14 @@ strip(walk, P['crackUp']['pts'], P['crackUp']['w']+.4, dy=.01); strip(walk, WAYS
 for s in P['slabs']: box(walk, ((s['x0']+s['x1'])/2, s['y']-.3, (s['z0']+s['z1'])/2), ((s['x1']-s['x0'])/2+.04, .3, (s['z1']-s['z0'])/2+.04), HEWN)
 for t in P['teeth']:
     if not t['live'] and t['y'] > 5: disc(walk, t['x'], t['y'], t['z'], t['r']+.06, 2.2)
+def shelf(p, s): ring(p, [(s['r']*1.3, -s['h']), (s['r']*.92, -s['h']*.6), (s['r']*.9, -.7), (s['r']*1.05, -.25), (s['r']*1.03, 0)], (s['x'], s['y'], s['z']), ROCK, 10, .05)
+def pad(p, s, lamp=True):                                                       # a fat mushroom you bounce on
+    at = (s['x'], s['y'], s['z']); r = s['r']; ring(p, [(r*.42, -.75), (r*.34, -.3), (r*.5, -.2)], at, [.7, 0, .25, .75], 9); ring(p, [(r*1.02, -.26), (r*1.08, -.12), (r*.92, -.02), (r*.5, .03)], at, LIVE, 13, .02); ring(p, [(r*.2, -.22), (r*1.0, -.27)], at, [.5, 0, .7, 1], 11, 0, close=False)
+    if lamp: LIGHTS['live'].append((s['x'], s['y']+.4, s['z'], 1.6))
+for s in P['shelves']:
+    if not s['inn']: shelf(walk, s)
+for s in P['pads']:
+    if not s['inn']: pad(walk, s, False)
 q = ROOM['quarry']; n = 40; a = np.arange(n)/n*TAU; walk.add(np.r_[[[q['x'], 46, q['z']]], np.c_[q['x']+(q['r']+1.6)*np.sin(a), np.full(n, 46.), q['z']+(q['r']+1.6)*np.cos(a)]], [[0, 1+j, 1+(j+1) % n] for j in range(n)], ROCK)
 q = P['nest']; walk.add(np.r_[[[q['x'], 126.01, q['z']]], np.c_[q['x']+(q['r']+1.1)*np.sin(a), np.full(n, 126.01), q['z']+(q['r']+1.1)*np.cos(a)]], [[0, 1+j, 1+(j+1) % n] for j in range(n)], ROCK)
 for c in P['climbs']:                                                           # bars and ropes over the wall, so you see that you can climb there
@@ -227,6 +235,10 @@ for key in CAVES:
     for i in pick(ce, 34, 2.4): v = V[i]; l = 1.2+3.2*rng.random()**2; horn(p, [v+[0, .6, 0], v+[.1, -l*.4, 0], v+[0, -l, .05]], [.55+.2*l*.3, .28, .03], [.7, 0, 0, 0], 7)
     for i in pick(fl, 16, 2.2, dry): v = V[i]; (rng.random() < .5) and heap(p, v[0], v[1], v[2], 4, .8) or horn(p, [v-[0, .3, 0], v+[0, .9, 0], v+[.05, 1.9+rng.random(), 0]], [.5, .26, .04], [.8, 0, 0, 0], 7)
     for i in pick(wa, 10, 7): v, n = V[i], N[i]; crystal(lamps, *(v+n*.1), .7+.5*rng.random(), 3, lamp=True)
+    for s in P['shelves']:
+        if s['inn'] and (s['y'] < -30) == (key == 'c') and key in 'ac': shelf(p, s)
+    for s in P['pads']:
+        if s['inn'] and key == 'a': pad(lamps, s)
     if key == 'a':
         for t in P['teeth']:
             if -11 < t['y'] < 0: ring(p, [(t['r']*1.25, -9), (t['r']*.86, -4), (t['r']*.9, -.8), (t['r']*1.06, -.25), (t['r']*1.03, 0)], (t['x'], t['y'], t['z']), ROCK, 10, .05)
