@@ -4,6 +4,8 @@
 //
 //   const duel = createDuel({ w, C, beasts, ui, audio, t, root, p, X, me, faces, pack, wild })
 //   duel.meet({ wild } | { trainer, x, y, z }) -> Promise<result | null>   from the button to the last line: asks the server, plays it, tells the server
+//   duel.meet({ guard, ring: { x, y, z, a } })   somebody who stands guard in a land (rules/guards.js): between walls the place says where the round is
+//       and which way you look (a, the direction from yours to his), because there is only one good place
 //   duel.play({ seed, mine, theirs, kind, skill, foe, at, catching, bag }) -> Promise<{ choices, result, F } | null>
 //       mine, theirs, kind, skill, catching: as createField wants them. foe: { id, B, x, y, z } the wild one that stands there already;
 //       at: { x, y, z } the middle of the round at a trainer. bag: { paper: 3, ... } your lanterns; odds(kind, F): how good one would be, in words
@@ -25,6 +27,7 @@ import { createField, STATUSES } from './rules/field.js';
 import { MOVES } from './rules/moves.js';
 import { ELDER, LANTERNS, catchChance, catchingOf, oddsIn } from './rules/catch.js';
 import { LOST, TRAINER } from './rules/temples.js';
+import { GUARD, GUARD_LOST } from './rules/guards.js';
 import { paintOf } from './paint.js';
 import { createSigns } from './signs.js';
 import { createDuelUi } from './duel_ui.js';
@@ -70,6 +73,7 @@ export function createDuel(o) {
   const hill = (x, y, z) => { let t = -Infinity; for (const s of C?.near?.(x, z) || []) if (s.kind === 'land' && !s.gone && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > y - 0.45 && h - s.h < y + 0.4) t = Math.max(t, h); } return t; };
   // S: the middle, u from yours to the other, v to the back. The eye stands behind yours, a little to the right
   async function findSite(q, from, gap, big, far = [0, 1.4, 2.8, 4.6]) { // at most 8 ms in one picture
+    if (q.a !== undefined) { const ux = Math.sin(q.a), uz = Math.cos(q.a); return { x: q.x, y: ground(q.x, q.z, q.y), z: q.z, ux, uz, vx: -uz, vz: ux, k: 1, stone: null, gap, a: q.a, cost: 0 }; } // the place has said it already
     let t0 = performance.now(); const my = run;
     let best = null; const sun = look?.U?.sunDir?.value, way = Math.atan2(q.x - from.x, q.z - from.z);
     for (let i = 0; i < 20; i++) for (const go of far) {
@@ -380,10 +384,10 @@ export function createDuel(o) {
   }
   // from the button to the last line. n: { wild: the animal as wilds.js knows it } or { trainer: 'meadow.easy', x, y, z }
   async function meet(n) {
-    const { store } = o, q = n.wild, all = o.wild?.(), f = await store.do('fight', q ? { wild: q.id } : { trainer: n.trainer }), B = q ? all?.at?.(q.id) : null, z = B?.root.position, luck = q ? f.luck || {} : null, lamps = q && !luck.full ? store.state.bag.lanterns : null; let a = null;
+    const { store } = o, q = n.wild, all = o.wild?.(), f = await store.do('fight', q ? { wild: q.id } : n.guard ? { guard: n.guard } : { trainer: n.trainer }), B = q ? all?.at?.(q.id) : null, z = B?.root.position, luck = q ? f.luck || {} : null, lamps = q && !luck.full ? store.state.bag.lanterns : null; let a = null;
     if (q) all?.hold?.(q.id, true);
     try {
-      const T = TRAINER[n.trainer]; a = await play({ ...f, says: T ? { name: t.of(T.name), before: t.of(T.before), after: t.of(T.after), lost: t.of(LOST) } : null, foe: q ? { id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : { x: n.x, y: n.y, z: n.z }, catching: lamps ? catchingOf(luck) : null, bag: lamps, odds: (k, F) => catchChance({ ...oddsIn(luck, { foe: F.done ? { ...F.foe, left: 0 } : F.foe, best: Math.max(...F.sides[0].map(u => u.level)), lantern: k }), ...(F.done ? { beaten: true } : {}) }), again: lamps ? lantern => store.do('catch', { wild: q.id, lantern }) : null, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) });
+      const T = GUARD[n.guard] || TRAINER[n.trainer]; a = await play({ ...f, says: T ? { name: t.of(T.name), before: t.of(T.before), after: t.of(T.after), lost: t.of(n.guard ? GUARD_LOST : LOST) } : null, foe: q ? { id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : n.ring || { x: n.x, y: n.y, z: n.z }, catching: lamps ? catchingOf(luck) : null, bag: lamps, odds: (k, F) => catchChance({ ...oddsIn(luck, { foe: F.done ? { ...F.foe, left: 0 } : F.foe, best: Math.max(...F.sides[0].map(u => u.level)), lantern: k }), ...(F.done ? { beaten: true } : {}) }), again: lamps ? lantern => store.do('catch', { wild: q.id, lantern }) : null, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) });
     } finally { if (q) { const w1 = all?.list?.get?.(q.id); if (a?.result.how === 'caught') all?.take?.(q.id); else if (w1?.b && B) all.nav?.put?.(w1.b, B.root.position.x, B.root.position.y, B.root.position.z, B.root.rotation?.y || 0); all?.hold?.(q.id, false); } }
     return a?.result || null;
   }

@@ -114,9 +114,9 @@ export function createCastle(X) {
     shot(4.4, { e: [6, 3, 34], l: [0, 48, -30], f: 52 }, { e: [4, 6, 27], l: [0, 74, -40], f: 34 }); await nap(0.8); play('horn_far', { pitch: 1.6 }); await say(A.princess, 'cs.help', 2.8, { far: true }); await nap(0.8);
     k.play('talk'); shot(6.4, { e: [K.x + 2.8, 1.8, K.z + 4.6], l: [K.x, 1.4, K.z] }); await talk(k, 'cs.k2', 3.1); await talk(k, 'cs.k3', 3.2); k.play('idle'); tell('task');
   }, 40).then(() => ui.say(t('cs.go'), { icon: 'grow', ms: 4200 }));
-  // a fight before a door. Who loses a few times gets an easier one: nobody stays outside for ever
-  const lost = {}; async function fight(o) {
-    const { g, a, key } = o, n = lost[key] || 0, r = await X.duel({ ...g, team: g.team.slice(0, max(1, g.team.length - (n > 1 ? 1 : 0))).map(([s, l]) => [s, max(3, l - n * 2)]) }); if (gone.v) return false; if (!r?.won) { lost[key] = n + 1; say(a, 'cs.lost', 3); return false; } tell(key); if (doors[key]) { open(key); play('gate'); say(a, 'cs.' + key + 'b', 3.4); } return true;
+  // a fight before a door. Who loses a few times gets an easier one (the server knows how often): nobody stays outside for ever
+  async function fight(o) {
+    const { g, a, key } = o, r = await X.duel(g); if (gone.v) return false; if (!r?.won) { say(a, 'cs.lost', 3); return false; } tell(key); if (doors[key]) { open(key); play('gate'); say(a, 'cs.' + key + 'b', 3.4); } return true;
   }
   const dragon = async () => {
     await scene(async () => { A.dragon.play('roar', { once: true }); play('horn', { pitch: 0.55 }); shot(3, { e: [6, F2 + 2, -23], l: [0, F2 + 1.6, D.z] }, { e: [3.4, F2 + 1.4, -26], l: [0, F2 + 2, D.z] }); await say(A.dragon, 'cs.d1', 3); }, 20);

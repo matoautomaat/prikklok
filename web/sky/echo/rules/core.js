@@ -326,6 +326,7 @@ export function createCore(db, world = WORLD) {
       if (guard !== undefined) { // somebody who stands guard in a land (guards.js): kept as a trainer's fight, with his id
         const g = isId(guard) && own(GUARD, guard);
         if (!g) no('bad');
+        x.well(x.list); // he lets everybody rest first, so you can always try again at once
         f = { kind: 'trainer', vs: g.id, skill: g.skill, theirs: guardTeam(g, p.lost[g.id] ?? 0, x.list.length), luck: null };
       } else if (trainer !== undefined) {
         const t = isId(trainer) && own(TRAINER, trainer);
@@ -374,6 +375,7 @@ export function createCore(db, world = WORLD) {
           p.guards[f.vs] = { n: (was?.n ?? 0) + 1, at: now };
           x.part('guards');
         } else if (how === 'lost') p.lost[f.vs] = (p.lost[f.vs] ?? 0) + 1;
+        x.well(x.list); // and afterwards again: it costs nothing
       } else if (f.kind === 'trainer') {
         const t = TRAINER[f.vs], first = won && !p.temples[t.id];
         if (won) {
