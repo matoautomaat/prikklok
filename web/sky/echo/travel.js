@@ -17,9 +17,9 @@ const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)
 const url = p => new URL(p, import.meta.url).href;
 export const HOME = { x: 23, y: 0, z: 37.6, yaw: -0.2 };        // the jetty of the isles: over the bridge, south of the camp (its place file is changed on other branches, so it stands here)
 const LIE = 7.6, SEAT = [0, -0.02, 0.9], TRIP = 4.2, COME = 4.6; // where the boat lies beyond the first plank; where you stand in it; how long at least you see it fly; how long it comes in
-export const FAN = { isles: ['castle', 'haunt', 'fair'], castle: ['haunt', 'isles', 'fair'], haunt: ['fair', 'isles', 'castle'], fair: ['castle', 'isles', 'haunt'] }, SKY = [[-0.62, 26, 860], [0.06, 8, 980], [0.70, 34, 820]]; // who hangs where, seen from the jetty: turn, height, how far
-const WORDS = { board: ['Meevaren', '乘船'], where: ['Waarheen?', '去哪里？'], here: ['Je bent hier', '你在这里'], wind: ['Te veel wind. Straks lukt het weer', '风太大了，等会儿再试'], tap: ['Tik om verder te gaan', '点一下继续'],
-  isles: HERD.isles.name, castle: HERD.castle.name, haunt: HERD.haunt.name, fair: HERD.fair.name };
+// who hangs where in the sky, seen from the jetty (turn, height, how far): from every land the same round, so each has its own fixed neighbours
+export const FAN = (here, all = LANDS) => { const i = Math.max(0, all.indexOf(here)), l = all.map((_, k) => all[(i + k) % all.length]).slice(1); return l.map((key, k) => ({ key, a: l.length < 2 ? 0 : -0.66 + 1.36 * k / (l.length - 1), h: [26, 8, 34, 14, 30][k % 5], d: [860, 980, 820, 940, 900][k % 5] })); };
+const WORDS = { board: ['Meevaren', '乘船'], where: ['Waarheen?', '去哪里？'], here: ['Je bent hier', '你在这里'], wind: ['Te veel wind. Straks lukt het weer', '风太大了，等会儿再试'], tap: ['Tik om verder te gaan', '点一下继续'], ...Object.fromEntries(Object.entries(HERD).map(([k, h]) => [k, h.name])) };
 const say = (k, lang) => WORDS[k]?.[lang === 'zh' ? 1 : 0] || '';
 
 // everything of a land that comes over the line, before anything here is taken down. Fails: we stay
@@ -29,7 +29,6 @@ export async function fetchLand(key, look) {
 }
 
 // ------------------------------------------------------------ the veil: clouds over the whole screen, moved by the browser alone, so it goes on while the game is built
-const TINT = { isles: ['#5FA8E6', '#BFE0F6', '#FFF4DC', '#FFFFFF'], castle: ['#3F86D8', '#A9D0F4', '#FBEAD8', '#FFFFFF'], haunt: ['#1C2547', '#465A7C', '#7E9A9E', '#A9BDC4'], fair: ['#2B2F78', '#8A66B0', '#F4B090', '#FFDCC8'] };
 let veil = null;
 function cloth(doc) {
   if (doc.getElementById('sky-veil-css')) return; const s = doc.createElement('style'); s.id = 'sky-veil-css';
@@ -42,14 +41,14 @@ function cloth(doc) {
 .sky-map>div{position:relative;width:min(88vw,400px);aspect-ratio:1/1.12;border-radius:26px;overflow:hidden;background:radial-gradient(120% 70% at 50% 108%,#fff4dc 0,#bfe0f6 46%,#5fa8e6 100%);box-shadow:0 14px 44px rgba(16,34,60,.34),inset 0 0 0 1.5px rgba(255,250,234,.7);transform:scale(.94);transition:transform .25s cubic-bezier(.2,1.3,.4,1)}.sky-map.on>div{transform:none}
 .sky-map h3{position:absolute;left:0;right:0;top:15px;margin:0;text-align:center;font:500 19px var(--serif);color:#fffaea;text-shadow:0 1px 6px rgba(20,50,90,.5)}
 .sky-map button{position:absolute;width:47%;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:0}.sky-map button b{display:block;width:100%;aspect-ratio:2/1;background:center/contain no-repeat}.sky-map button span{margin-top:-3px;padding:2px 11px 3px;border-radius:12px;background:rgba(255,250,234,.92);font:500 14px var(--serif);color:var(--ink);white-space:nowrap}
-.sky-map button:active b{transform:scale(1.06)}.sky-map button[disabled]{opacity:.82;cursor:default}.sky-map button[disabled] span{background:rgba(44,110,102,.92);color:#fffaea}.sky-map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+.sky-map button em{max-width:150px;margin-top:3px;font:400 11.5px/1.25 var(--sans,system-ui);color:#fffaea;text-shadow:0 1px 4px rgba(20,40,70,.7)}.sky-map button:active b{transform:scale(1.06)}.sky-map button[disabled]{opacity:.82;cursor:default}.sky-map button[disabled] span{background:rgba(44,110,102,.92);color:#fffaea}.sky-map svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 @media (prefers-reduced-motion:reduce){.sky-veil .c,.sky-veil .b{animation-duration:60s}}`; doc.head.append(s);
 }
 // soft round clouds as a picture that goes on for ever sideways
 function puffs(color, seed, w = 900, h = 300) { let r = seed; const d = () => (r = (r * 16807) % 2147483647) / 2147483647, l = []; for (let i = 0; i < 15; i++) { const x = d() * w, y = h * (0.62 + d() * 0.3), q = 46 + d() * 62; for (const o of [-w, 0, w]) l.push(`<circle cx="${(x + o).toFixed(0)}" cy="${y.toFixed(0)}" r="${q.toFixed(0)}"/>`); } return `url("data:image/svg+xml,${encodeURIComponent(`<svg xmlns="http://www.w3.org/2000/svg" width="${w}" height="${h}"><defs><linearGradient id="g" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${color}"/><stop offset="1" stop-color="${color}" stop-opacity=".75"/></linearGradient></defs><g fill="url(#g)">${l.join('')}<rect y="${h * 0.8}" width="${w}" height="${h * 0.2}"/></g></svg>`)}")`; }
 const SHIP = `<svg viewBox="0 0 100 105" width="100%" height="100%"><g stroke="#5a3a30" stroke-width="1.4" stroke-linejoin="round"><path d="M50 72 16 42A40 40 0 0 1 84 42Z" fill="#f6b79a"/><path d="M50 72 16 42A40 40 0 0 1 30 31ZM50 72 43 22A40 40 0 0 1 57 22ZM50 72 70 31A40 40 0 0 1 84 42Z" fill="#fff1d6"/><path d="M17 76C28 82 72 82 83 76 80 92 68 99 50 99S20 92 17 76Z" fill="#b87a4c"/><path d="M17 76C28 82 72 82 83 76L82 81C70 86 30 86 18 81Z" fill="#4fa6a0"/><path d="M50 72V80" fill="none" stroke-width="2.4"/></g><circle cx="50" cy="63" r="8" fill="#ffd98a" opacity=".55"/><circle cx="50" cy="63" r="3.4" fill="#ffe9b4"/></svg>`;
 export function openVeil(root, key, lang, onTap) {
-  const doc = root.ownerDocument; cloth(doc); dropVeil(0); const el = doc.createElement('div'), q = TINT[key] || TINT.isles, c = (top, color, seed, s, o) => `<i class="c" style="top:${top}%;opacity:${o};background-image:${puffs(color, seed).replace(/"/g, '&quot;')};background-size:auto 100%;animation-duration:${s}s"></i>`;
+  const doc = root.ownerDocument; cloth(doc); dropVeil(0); const el = doc.createElement('div'), q = (HERD[key] || HERD.isles).veil, c = (top, color, seed, s, o) => `<i class="c" style="top:${top}%;opacity:${o};background-image:${puffs(color, seed).replace(/"/g, '&quot;')};background-size:auto 100%;animation-duration:${s}s"></i>`;
   el.className = 'sky-veil'; el.setAttribute('aria-label', say(key, lang)); el.style.background = `linear-gradient(${q[0]},${q[1]} 52%,${q[2]} 86%,${q[2]})`;
   el.innerHTML = `${c(30, q[3], 11, 46, 0.55)}<i class="t" style="background-image:url(${url(`../assets/lands/${key}.webp`)})"></i>${c(48, q[3], 23, 24, 0.8)}<i class="b">${SHIP}</i>${c(66, q[3], 37, 11, 0.95)}<p>${say(key, lang)}</p>`; root.append(el); void el.offsetWidth; el.classList.add('on');
   const v = veil = { el, key, at: Date.now(), tap: null }; el.addEventListener('pointerdown', e => { e.stopPropagation(); v.tap?.(); }); v.guard = setTimeout(() => { if (veil === v) dropVeil(900); }, 24000); return v; // a veil never stays: after 24 seconds you see what is under it (the way in, with its button)
@@ -65,14 +64,14 @@ export async function createTravel(o) {
   { const s = [['box', 2.2, 1.55, 2.9]].map(([, m, hx, hz]) => C.more?.({ kind: 'box', x: J.x + sx * m, y: J.y, z: J.z + sz * m, hx, hz, h: 0.3, yaw: J.yaw, look: 'none' })); clean.push(() => s.forEach(q => q?.away?.())); }
   // the others in the sky: they stay as far as they are, whichever way you walk, and have a haze of their own
   const hazed = { id: 1, value: { value: new THREE.Vector4(40, 2600, -400, -900) } }, seat = new THREE.Vector3();
-  (FAN[here] || FAN.isles).forEach((k, i) => { const [a, h, d] = SKY[i], f = T.far(k, hazed), q = J.yaw + a; f.off = [Math.sin(q) * d, h, Math.cos(q) * d]; f.group.rotation.y = q + (i === 1 ? 0.5 : i ? 0.35 : -0.35) * 1 + (i === 2 ? Math.PI : 0); scene.add(f.group); far.push(f); });
+  FAN(here).forEach(({ key: k, a, h, d }, i) => { const f = T.far(k, hazed), q = J.yaw + a; f.off = [Math.sin(q) * d, h, Math.cos(q) * d]; f.group.rotation.y = q + (i === 1 ? 0.5 : i ? 0.35 : -0.35) * 1 + (i === 2 ? Math.PI : 0); scene.add(f.group); far.push(f); });
   const mist = here === 'haunt' ? 1500 : 2600;
 
   // ---------------------------------------------------------- the map
   function choose() {
-    if (map || trip) return; cloth(root.ownerDocument); const el = root.ownerDocument.createElement('div'), AT = { castle: [50, 27], haunt: [74, 51], fair: [26, 51], isles: [50, 77] }; el.className = 'sky-map';
-    el.innerHTML = `<div role="dialog" aria-label="${say('where', lang)}"><svg viewBox="0 0 100 112" preserveAspectRatio="none"><g fill="none" stroke="#fffaea" stroke-width=".7" stroke-dasharray="1.6 2.2" stroke-linecap="round" opacity=".8"><path d="M50 80Q30 72 27 58M27 50Q32 34 47 30M53 30Q70 34 74 50M74 58Q70 74 52 82M50 40V74"/></g></svg><h3>${say('where', lang)}</h3>${LANDS.map(k => `<button data-k="${k}" ${k === here ? 'disabled' : ''} style="left:${AT[k][0]}%;top:${AT[k][1]}%"><b style="background-image:url(${url(`../assets/lands/${k}.webp`)})"></b><span>${say(k === here ? 'here' : k, lang)}</span></button>`).join('')}</div>`;
-    const shut = () => { if (!map) return; map = null; el.classList.remove('on'); setTimeout(() => el.remove(), 240); }; map = { el, shut }; root.append(el); void el.offsetWidth; el.classList.add('on'); o.audio?.play?.('open');
+    if (map || trip) return; cloth(root.ownerDocument); const el = root.ownerDocument.createElement('div'), zh = lang === 'zh' ? 1 : 0, ring = LANDS.map(k => HERD[k].at).map(([x, y]) => [x, y * 1.12, Math.atan2(y - 52, x - 50)]).sort((a, b) => a[2] - b[2]), way = ring.map(([x, y], i) => { const [u, v] = ring[(i + 1) % ring.length], mx = (x + u) / 2, my = (y + v) / 2; return `M${x} ${y}Q${(mx + (mx - 50) * 0.3).toFixed(1)} ${(my + (my - 56) * 0.3).toFixed(1)} ${u} ${v}`; }).join(''); el.className = 'sky-map';
+    el.innerHTML = `<div role="dialog" aria-label="${say('where', lang)}"><svg viewBox="0 0 100 112" preserveAspectRatio="none"><g fill="none" stroke="#fffaea" stroke-width=".7" stroke-dasharray="1.6 2.2" stroke-linecap="round" opacity=".8"><path d="${way}"/></g></svg><h3>${say('where', lang)}</h3>${LANDS.map(k => `<button data-k="${k}" ${k === here ? 'disabled' : ''} style="left:${HERD[k].at[0]}%;top:${HERD[k].at[1]}%"><b style="background-image:url(${url(`../assets/lands/${k}.webp`)})"></b><span>${say(k === here ? 'here' : k, lang)}</span>${HERD[k].note && k !== here ? `<em>${HERD[k].note[zh]}</em>` : ''}</button>`).join('')}</div>`;
+    const shut = () => { if (!map) return; map = null; el.classList.remove('on'); setTimeout(() => el.remove(), 240); }; map = { el, shut }; root.append(el); void el.offsetWidth; el.classList.add('on'); sound?.play?.('sail', { vol: 0.7 });
     el.addEventListener('pointerdown', e => { e.stopPropagation(); if (e.target === el) shut(); }); el.addEventListener('click', e => { const b = e.target.closest('button'); if (!b || b.disabled) return; o.input?.tick?.(8); shut(); fly(b.dataset.k); });
   }
 
@@ -95,13 +94,13 @@ export async function createTravel(o) {
       try {
         from_(); const a = { x: me.x, y: me.y, z: me.z, yaw: X.yaw }; o.audio?.play?.('jump'); // you step in
         await run((dt, q) => { q.t += dt; const u = clamp(q.t / 0.62), k = soft(u); place(); rider = { x: mix(a.x, seat.x, k), y: mix(a.y, seat.y, k) + Math.sin(Math.PI * u) * 0.75, z: mix(a.z, seat.z, k), yaw: a.yaw + wrap(B.yaw + Math.PI - a.yaw) * k, air: u < 1 }; lens(dt, { back: 7, up: 2.9, k: 1.6 }); return u >= 1; });
-        o.audio?.play?.('glide'); sound?.wind?.(1); const goal = far.find(f => f.key === to), bear = goal ? Math.atan2(-goal.off[0], -goal.off[2]) : berth.yaw; let v = 0, yaw = berth.yaw; boat.beat = 1; trip.t = 0;
+        sound?.play?.('sail'); sound?.wind?.(1); const goal = far.find(f => f.key === to), bear = goal ? Math.atan2(-goal.off[0], -goal.off[2]) : berth.yaw; let v = 0, yaw = berth.yaw; boat.beat = 1; trip.t = 0;
         await run((dt, q) => { // away from the rim, up, and round to the other turtle
           q.t += dt; const u = q.t; v = Math.min(24, v + dt * (u < 1 ? 5 : 9)); const turn = soft((u - 1.2) / 2.8), was = yaw; yaw = berth.yaw + wrap(bear - berth.yaw) * turn; B.yaw = yaw; B.bank = mix(B.bank, clamp(wrap(yaw - was) / Math.max(dt, 0.004) * 0.5, -0.4, 0.4), 1 - Math.exp(-dt * 4)); B.tilt = mix(B.tilt, 0.05 + 0.16 * soft(u / 1.6), 1 - Math.exp(-dt * 3));
           const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += (1.4 + 3.4 * soft(u / 2)) * dt * soft(u / 0.9); wind = clamp(v / 24); ride(); const o_ = soft((u - 0.8) / 2.4); if (goal) goal.close = 0.36 + 0.64 * Math.exp(-Math.max(0, u - 1) / 3.4); lens(dt, { back: mix(9.2, 11.5, o_), up: mix(3.6, 6.4, o_), look: mix(16, 34, o_), high: mix(1.6, 3.2, o_), k: 2.2 + 1.2 * soft(u / 2) }); if (state === 'fail') return true; return state === 'ready' && (u > TRIP || skip && u > 0.5) || u > 26;
         });
         if (state !== 'ready') { ui.cloud(true, true); await nap(430); home(); ui.cloud(false, true); ui.say(say('wind', lang), { icon: 'breeze' }); return; } // nothing was taken down: you stand on the jetty again
-        openVeil(stage, to, lang); o.audio?.play?.('whoosh'); let s = 0; await run(dt => { s += dt; const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += 2 * dt; ride(); lens(dt, { back: mix(11.5, 7, soft(s)), up: mix(6.4, 4.6, soft(s)), look: 34, high: 3.2, k: 4 }); return s > 0.62; }); go(to);
+        openVeil(stage, to, lang); sound?.play?.('cloud'); let s = 0; await run(dt => { s += dt; const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += 2 * dt; ride(); lens(dt, { back: mix(11.5, 7, soft(s)), up: mix(6.4, 4.6, soft(s)), look: 34, high: 3.2, k: 4 }); return s > 0.62; }); go(to);
       } finally { off(); }
     }, 40).finally(() => { if (!gone && trip && !veil) home(); });
   }
@@ -121,7 +120,7 @@ export async function createTravel(o) {
         });
         boat.beat = 0.4; sound?.wind?.(0); const a = { ...rider }, b = { x: J.x - sx * 1.2, y: J.y, z: J.z - sz * 1.2 }; o.audio?.play?.('jump'); let s = 0; // out, on the planks; the boat turns round for the way back
         await run(dt => { s += dt / 0.6 * (skip ? 1.8 : 1); const k = soft(s), end = J.yaw + Math.PI; rider = { x: mix(a.x, b.x, k), y: mix(a.y, b.y, k) + Math.sin(Math.PI * clamp(s)) * 0.8, z: mix(a.z, b.z, k), yaw: a.yaw + wrap(end - a.yaw) * k, air: s < 1 }; lens(dt, { back: 5.4 - 4 * k, up: 2.5, look: 12, high: 1.2, k: 3 }); return s >= 1; });
-        const keep = camera.position.clone(); set(b.x, b.y, b.z, J.yaw + Math.PI); camera.position.copy(keep); o.audio?.play?.('land'); rider = null;
+        const keep = camera.position.clone(); set(b.x, b.y, b.z, J.yaw + Math.PI); camera.position.copy(keep); sound?.play?.('dock'); rider = null;
       } finally { off(); }
     }, 30).finally(() => { if (gone) return; dropVeil(400); rider = null; trip = null; wind = 0; spin = 1; });
   }

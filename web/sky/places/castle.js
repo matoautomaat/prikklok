@@ -166,7 +166,7 @@ export function makeCourse({ level = 2 } = {}) {
     { id: 'cs_throne', x: -6.6, y: F1, z: -31, yaw: PI / 2, name: ['Ridder Roos', '骑士萝丝'], team: [['tingel', 10], ['geodor', 11]] },
     { id: 'cs_dragon', x: 0, y: F2, z: -34.5, yaw: 0, name: ['De draak', '巨龙'], team: [['vonkel', 12], ['geodor', 12], ['zijdra', 14]] },
   ];
-  for (const [k, x, y, z] of [['x', -13.8, F0, -43.5], ['d', -8.6, F0, -36], ['c', 13, F0, -35], ['s', -5, F1, -18.6], ['x', 3.4, F1, -41], ['c', 12.6, F2, -45], ['d', -12.6, F2, -44], ['x', 22, top(22, -48), -48], ['s', -26, top(-26, -44), -44]]) find(k, x, y, z);
+  for (const [k, x, y, z] of [['x', -13.8, F0, -43.5], ['d', -8.6, F0, -36], ['c', 13, F0, -35], ['s', -5, F1, -18.6], ['x', 3.4, F1, -41], ['c', 11.4, F2, -43.4], ['d', -12.6, F2, -44], ['x', 22, top(22, -48), -48], ['s', -26, top(-26, -44), -44]]) find(k, x, y, z);
 
   for (const [i, dx, dz, yaw] of [[1, 1.4, -2, 0.6], [2, -1.6, -1.8, 0.2], [3, 1.6, -1.8, -0.4], [4, 1.9, 1.2, 0.8], [5, 2.6, -1.6, -0.5]]) decor('sk_bell', rests[i].x + dx, rests[i].y, rests[i].z + dz, yaw, 1);
   C.plan = { RC, F0, F1, F2, F3, C0, C1, E, V, T, PT, M, H, X, Z0, Z1, rests, bridge: [0, F0, 2.6], knight: { x: -3.2, y: 0, z: 23.4, yaw: 0.5 }, gate: { x: 0, z: 21 }, braid: { x: 0, y: F3 + 0.9, z: PT.z + 4.75, foot: F2 }, windows: null,

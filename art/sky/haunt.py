@@ -89,7 +89,7 @@ LOOK = { # wallpaper, how high the wood goes, floor, ceiling
     'hall': ('papG', 1.05, 'checker', 'plaster'), 'dining': ('papR', 1.05, 'boards', 'plaster'), 'kitchen': ('plaster', 0, 'flag', 'wood'), 'library': ('panel', 0, 'boards', 'wood'), 'music': ('papP', .9, 'boards', 'plaster'), 'back': ('papG', 1.05, 'flag', 'plaster'), 'west': ('papG', 0, None, None),
     'run1': ('papG', .95, 'boards', 'plaster'), 'run2': ('papG', .87, 'boards', 'plaster'), 'run3': ('papG', .79, 'boards', 'plaster'), 'run4': ('papG', .71, 'boards', 'plaster'), 'child': ('papB', .8, 'boards', 'plaster'), 'jars': ('stone', 0, 'flag', 'stone'), 'vault': ('stone', 0, 'flag', 'stone'), 'down': ('stone', 0, None, None), 'trench': ('stone', 0, None, None)}
 MESH = lambda n: 'in_run' if n.startswith('run') else 'in_attic' if n in ('attic', 'nook') else 'in_jars' if n == 'down' else 'in_vault' if n == 'trench' else 'in_'+n
-PAPER = dict(papG=(2., 2.), papR=(2., 2.), papB=(1.9, 1.9), papP=(2.2, 2.2), plaster=(2.4, 2.4), panel=(1.02, 1.0), stone=(3.0, 1.5), wood=(1.6, 1.6), boards=(2., 1.), checker=(2., 2.), flag=(1.7, 1.7), brick=(2.6, 1.3))
+PAPER = dict(papG=(2.3, 2.3), papR=(2.3, 2.3), papB=(2.1, 2.1), papP=(2.4, 2.4), plaster=(3., 3.), panel=(1.25, 1.2), stone=(3.2, 1.6), wood=(1.9, 1.9), boards=(2.7, 1.35), checker=(2.2, 2.2), flag=(2.1, 2.1), brick=(3.2, 1.6))
 panes = []                                                                    # the glass: what the light comes through
 def side(r, s):                                                               # start, direction to the right as seen from inside, normal into the room, length
     x0, x1, z0, z1 = r['x0'], r['x1'], r['z0'], r['z1']; return dict(n=(A3(x0, 0, z0), NX, NZ, x1-x0), s=(A3(x1, 0, z1), -NX, -NZ, x1-x0), e=(A3(x1, 0, z0), NZ, -NX, z1-z0), w=(A3(x0, 0, z1), -NZ, NX, z1-z0))[s]
@@ -115,7 +115,7 @@ for name, r in ROOMS.items():
         for w in WINDOWS:
             if w[0] == name and w[1] == s: m = along(r, s, w[2]); q = [m-w[3]/2, m+w[3]/2, w[4], w[5]]; holes.append(q); moonpane(p, o+u*q[0]+A3(0, y0, 0), u, n, w[3], w[4], w[5])
         o = o+A3(0, y0, 0); tw, th = PAPER[pap]; lo = 0
-        if dado: cover(p, o, u, NY, L, dado, 'panel', 1.02, dado, holes, shiny(.35)); lo = dado
+        if dado: cover(p, o, u, NY, L, dado, 'panel', 1.25, dado, holes, shiny(.35)); lo = dado
         band = .32 if pap.startswith('pap') else 0; hs = [[h[0], h[1], h[2]-lo, h[3]-lo] for h in holes]; low = r['y1'] if name != 'west' else LEV['attic']-.0
         cover(p, o+NY*lo, u, NY, L, H-lo-band, pap, tw, th, hs, shiny(.3) if pap == 'panel' else 0., v0=0 if pap != 'stone' else y0 % 1.5)
         if band: cover(p, o+NY*(H-band), u, NY, L, band, 'frieze', 1.3, band, [[h[0], h[1], h[2]-H+band, h[3]-H+band] for h in holes])
@@ -167,11 +167,11 @@ for s in (-1, 1): # the closed side of the big stairs, in panels
     balusters(p, (s*1.5, -11.3), (s*1.5, -17.9), G+.15, F1+.05, 16)
     balusters(p, (s*1.62, -18.0), (s*4.95, -18.0), F1, F1, 8)
 quad(p, (-1.5, G, -18), (0, 0, 0.001), (0, 4, 0), 'woodd') if False else None
-cover(p, (5, F1-.36, -20), -NX, NZ, 10, 2, 'plaster', 2.4, 2.4, ()) ; cover(p, (-5, F1, -18), NX, -NZ, 10, 2, 'boards', 2., 1., [], shiny(.3)); quad(p, (-5, F1-.36, -18), (10, 0, 0), (0, .37, 0), 'frieze', 0, 6, 1); box(p, (0, F1-1.6, -18.02), (1.5, 1.6, .02), 'panel', faces='z')
+cover(p, (5, F1-.36, -20), -NX, NZ, 10, 2, 'plaster', 2.4, 2.4, ()) ; cover(p, (-5, F1, -18), NX, -NZ, 10, 2, 'boards', 2.7, 1.35, [], shiny(.3)); quad(p, (-5, F1-.36, -18), (10, 0, 0), (0, .37, 0), 'frieze', 0, 6, 1); box(p, (0, F1-1.6, -18.02), (1.5, 1.6, .02), 'panel', faces='z')
 quad(p, (-4.9, F1+.012, -19.6), (9.8, 0, 0), (0, 0, -.0001), 'red') if False else None
 runner_(p, (4.9, F1+.012, -18.45), (0, 0, -1.1), (-2.6, 0, 0), 0, 2.6); runner_(p, (2.3, F1+.012, -18.45), (0, 0, -1.1), (-2.6, 0, 0), 0, 2.6); runner_(p, (-.3, F1+.012, -18.45), (0, 0, -1.1), (-2.6, 0, 0), 0, 2.6); runner_(p, (-2.9, F1+.012, -18.45), (0, 0, -1.1), (-2.1, 0, 0), 0, 2.1)
 p = pile('in_west'); a, d, w, L, rise, n = steps(p, STAIRS['attic'], 'wood', None)
-cover(p, (-6.3, F1, -18), NX, -NZ, 1.0, 2, 'boards', 2., 1., [], shiny(.3))
+cover(p, (-6.3, F1, -18), NX, -NZ, 1.0, 2, 'boards', 2.7, 1.35, [], shiny(.3))
 p = pile('in_jars'); steps(p, STAIRS['cellar'], 'stoned'); p = pile('in_vault'); steps(p, STAIRS['out'], 'stoned')
 p = pile('in_back'); balusters(p, (3.1, -24), (-4.6, -24), G, G, 16); 
 for o, u, L in (((3.2, B, -26), None, 0),): pass
@@ -187,7 +187,7 @@ class At: # puts everything that is made inside it at a place
 def legs(p, x, z, h, r=.035, c='wood', a=shiny(.4)): [lathe(p, [(r*.7, 0), (r, .06), (r*.7, h*.3), (r*1.2, h*.55), (r*.8, h*.8), (r*1.3, h)], 6, (sx*x, 0, sz*z), c, a) for sx in (-1, 1) for sz in (-1, 1)]
 def candlestick(p, x, y, z, k=1., lit=True, arms=0): # brass, with a stump of candle; it comes on with the room
     lathe(p, [(.06*k, 0), (.055*k, .012*k), (.014*k, .03*k), (.02*k, .10*k), (.012*k, .16*k), (.035*k, .2*k), (.03*k, .205*k)], 7, (x, y, z), 'brass', shiny(.8)); lathe(p, [(.017*k, .2*k), (.016*k, .32*k), (0, .325*k)], 6, (x, y, z), 'wax', glow(.15), g=0); flame(p, x, y+.32*k, z, k)
-def flame(p, x, y, z, k=1.): lathe(p, [(0, 0), (.013*k, .02*k), (.010*k, .045*k), (0, .085*k)], 5, (x, y, z), 'flame', glow(1.), g=0)
+def flame(p, x, y, z, k=1.): lathe(p, [(0, 0), (.014*k, .026*k), (0, .088*k)], 4, (x, y, z), 'flame', glow(1.), g=0)
 def chair(p, c='rose', arms=False, back=.62):
     for sx in (-1, 1): tube(p, [(sx*.2, 0, .2), (sx*.19, .2, .21), (sx*.2, .44, .19)], [.018, .022, .03], 5, 'woodd', shiny(.4)); tube(p, [(sx*.19, 0, -.24), (sx*.18, .25, -.19), (sx*.185, .46, -.2), (sx*.19, .46+back, -.27)], [.018, .022, .024, .02], 5, 'woodd', shiny(.4)); lathe(p, [(.028, 0), (.034, .03), (0, .07)], 6, (sx*.19, .46+back, -.27), 'woodl', shiny(.5))
     plump(p, (0, .47, 0), (.23, .045, .22), c, 0, e=5, nx=10, ny=3); box(p, (0, .43, 0), (.21, .03, .20), 'woodd', shiny(.4)); M = tip('x', -.11); plump(p, (0, .82, -.235), (.165, .19, .025), c, 0, M, e=5, nx=10, ny=3); box(p, (0, 1.05, -.262), (.19, .035, .018), 'woodl', shiny(.5), M); box(p, (0, .60, -.212), (.18, .02, .014), 'woodd', shiny(.5), M)
@@ -208,7 +208,7 @@ def things(p, name, room):
     elif name in ('sideboard', 'dresser'):
         w = 1.1; box(p, (0, .5, 0), (w, .46, .34), 'panel', shiny(.35), rs={'Z': part('chest', 0, 0, 1, 1) if False else 'panel'}); box(p, (0, .98, .01), (w+.04, .025, .38), 'woodl', shiny(.5)); [quad(p, (-w+.02+k*w*2/3, .08, .345), (w*2/3-.04, 0, 0), (0, .84, 0), 'panel', shiny(.35)) for k in range(3)]; [lathe(p, [(.022, 0), (.022, .02), (0, .03)], 6, (-w+w/3+k*w*2/3+.24, .52, .345), 'brass', shiny(.8), tip('x', 1.571)) for k in range(3)]
         if name == 'dresser':
-            for y in (1.35, 1.75, 2.15): box(p, (0, y, -.12), (w, .02, .18), 'woodl', shiny(.4)); [lathe(p, [(.10, 0), (.12, .015), (0, .02)], 10, (-w+.2+k*.36, y+.14, -.22), 'round', shiny(.6), tip('x', 1.25), plan=.25) for k in range(6)] if y < 2 else [lathe(p, [(.05, 0), (.09, .08), (.06, .16), (.03, .18)], 8, (-w+.25+k*.5, y+.02, -.12), 'jar', shiny(.6)) for k in range(5)]
+            for y in (1.35, 1.75, 2.15): box(p, (0, y, -.12), (w, .02, .18), 'woodl', shiny(.4)); [lathe(p, [(.12, .01), (0, .02)], 9, (-w+.2+k*.36, y+.14, -.22), 'round', shiny(.6), tip('x', 1.25), plan=.25) for k in range(6)] if y < 2 else [lathe(p, [(.05, 0), (.09, .08), (.06, .16), (.0, .18)], 6, (-w+.25+k*.5, y+.02, -.12), 'jar', shiny(.6)) for k in range(5)]
             [box(p, (s*w, 1.55, -.12), (.03, .62, .2), 'wood', shiny(.3)) for s in (-1, 1)]; quad(p, (-w, .98, -.30), (2*w, 0, 0), (0, 1.2, 0), 'woodd')
         else: candlestick(p, -.7, 1.0, 0, 1.2); candlestick(p, .7, 1.0, 0, 1.2); lathe(p, [(.08, 1.0), (.16, 1.1), (.13, 1.28), (.05, 1.36), (.07, 1.42)], 10, (0, 0, 0), 'jar', shiny(.7)); [tube(p, [(0, 1.4, 0), (.05*np.cos(k), 1.62, .05*np.sin(k)), (.16*np.cos(k), 1.8+.05*(k % 2), .12*np.sin(k))], [.006, .005, .003], 3, 'soot') for k in range(6)]
     elif name == 'hearth':
@@ -257,7 +257,7 @@ def things(p, name, room):
                 if q.random() < .84 and abs(x) > .17: lathe(p, [(.10*k, 0), (.17*k, h*.38), (.155*k, h*.64), (.08*k, h*.86), (.105*k, h*.95), (0, h*1.0)], 6, (x, y, q.uniform(-.06, .12)), c, shiny(.6))
                 x += .36*k+.05
     elif name == 'bigjar': lathe(p, [(.30, 0), (.52, .45), (.50, .75), (.30, 1.02), (.33, 1.10), (.28, 1.12), (.26, 1.14), (.36, 1.16), (.30, 1.24), (0, 1.28)], 14, (0, 0, 0), 'jar', shiny(.6))
-    elif name == 'barrel': lathe(p, [(.38, 0), (.47, .3), (.48, .48), (.46, .68), (.40, .93), (.36, .93), (0, .90)], 12, (0, 0, 0), 'wood', shiny(.1)); [lathe(p, [(r_, y), (r_+.012, y+.03), (r_, y+.06)], 12, (0, 0, 0), 'iron', shiny(.4)) for r_, y in ((.425, .12), (.478, .33), (.475, .58), (.43, .80))]
+    elif name == 'barrel': lathe(p, [(.38, 0), (.47, .3), (.48, .48), (.46, .68), (.40, .93), (0, .92)], 9, (0, 0, 0), 'wood', shiny(.1)); [lathe(p, [(r_+.012, y), (r_+.012, y+.06)], 9, (0, 0, 0), 'iron', shiny(.4)) for r_, y in ((.425, .12), (.478, .33), (.475, .58), (.43, .80))]
     elif name == 'pier': [quad(p, rot(k*1.571)@A3(-.42, 0, .42), rot(k*1.571)@A3(.84, 0, 0), (0, 3.8, 0), part('stone', .1+.2*(k % 2), 0, .4+.2*(k % 2), 1), 0, 1, 4) for k in range(4)]; box(p, (0, 3.5, 0), (.56, .3, .56), 'stone', faces='xXyzZ'); box(p, (0, .12, 0), (.52, .12, .52), 'stoned')
 def room_at(x, z, y):
     for n, r in ROOMS.items():
@@ -276,8 +276,8 @@ def hang(room, s, q, y, w, h, r, a=0., gap=.03, frm=True): # a picture on a wall
     R_ = ROOMS[room]; o, u, n, L = side(R_, s); p = pile(MESH(room)); c = o+u*along(R_, s, q)+NY*(R_['y0']+y)+n*gap; quad(p, c-u*w/2-NY*h/2+n*.03, u*w, NY*h, r, a)
     if frm: [box_(p, c+u*k*(w/2+.045), u, NY, n, (.05, h/2+.095, .045), 'gold', shiny(.6)) for k in (-1, 1)]; [box_(p, c+NY*k*(h/2+.045), u, NY, n, (w/2, .05, .045), 'gold', shiny(.6)) for k in (-1, 1)]
 def sconce(room, s, q, y=1.95): # two candles on the wall
-    R_ = ROOMS[room]; o, u, n, L = side(R_, s); p = pile(MESH(room)); c = o+u*along(R_, s, q)+NY*(R_['y0']+y); M = np.stack([u, NY, n], 1); lathe(p, [(.0, -.16), (.07, -.05), (.07, .08), (0, .18)], 8, c+n*.01, 'brass', shiny(.8), M, squash=(1, .3)); LAMPS.append((*(c+n*.24+NY*.2), .55))
-    for k in (-1, 1): tube(p, [c+n*.02, c+n*.1+u*k*.05-NY*.04, c+n*.15+u*k*.11, c+n*.15+u*k*.12+NY*.05], .011, 5, 'brass', shiny(.8)); e = c+n*.15+u*k*.12+NY*.05; lathe(p, [(.03, 0), (.034, .02), (.017, .02), (.016, .14), (0, .145)], 6, e, 'wax', glow(.15), g=0); flame(p, *(e+NY*.14), 1.)
+    R_ = ROOMS[room]; o, u, n, L = side(R_, s); p = pile(MESH(room)); c = o+u*along(R_, s, q)+NY*(R_['y0']+y); M = np.stack([u, NY, n], 1); lathe(p, [(.0, -.16), (.07, -.05), (.07, .08), (0, .18)], 6, c+n*.01, 'brass', shiny(.8), M, squash=(1, .3)); LAMPS.append((*(c+n*.24+NY*.2), .55))
+    for k in (-1, 1): tube(p, [c+n*.02, c+n*.1+u*k*.05-NY*.04, c+n*.15+u*k*.11, c+n*.15+u*k*.12+NY*.05], .011, 3, 'brass', shiny(.8)); e = c+n*.15+u*k*.12+NY*.05; lathe(p, [(.03, 0), (.018, .02), (.016, .14), (0, .145)], 5, e, 'wax', glow(.15), g=0); flame(p, *(e+NY*.14), 1.)
 LAMPS = []; hang('hall', 's', 0, 0, .1, .1, 'soot') if False else None
 def web(room, x, y, z, u, v, k=.9): p = pile('fx_'+MESH(room)[3:]); quad(p, A3(x, y, z), A3(*u)*k, A3(*v)*k, part('web', 0, 1, 1, 0), 0., two=True, g=.5)
 PORTRAITS = [['hall', -3.3, F1+2.05, -19.93, 0.]]                                        # the lady hangs on the landing: loose, because she can leave
@@ -288,7 +288,7 @@ hang('run4', 'e', -19, 1.42, .78, 1.75, 'soot', shiny(1.))
 for a in (('hall', 'w', -9.2 if False else -17.2), ('hall', 'e', -17.2), ('hall', 'w', -10.4 if False else -14.2, ), ('hall', 'e', -10.2), ('dining', 'w', -10.4), ('dining', 'w', -14.2 if False else -16.2), ('dining', 'e', -15.6), ('kitchen', 'e', -19.2), ('kitchen', 's', -7), ('library', 'w', -15.4 if False else -14.6), ('library', 'n', 10.2), ('music', 's', 7), ('music', 'n', 8.0), ('music', 'e', -19), ('back', 'w', -24.6 if False else -20.9), ('back', 'e', -20.9), ('child', 'w', -12.4), ('child', 'e', -14.4), ('run1', 'n', 5.9), ('run3', 'n', 10.6), ('run4', 's', 12.95), ('jars', 'n', -5.6), ('jars', 's', -13), ('vault', 'n', -7), ('vault', 's', -12.6), ('west', 'n', -6.6)): sconce(*a)
 def chandelier(room, x, z, y, r=.75, n=8, drop=1.):
     p = pile(MESH(room)); tube(p, [(x, y+drop, z), (x, y+.25, z)], .02, 4, 'iron'); lathe(p, [(0, y-.28), (.10, y-.18), (.06, y-.05), (.12, y+.1), (.05, y+.28)], 8, (x, 0, z), 'brass', shiny(.8)); LAMPS.append((x, y+.1, z, 2.2)); LAMPS.append((x, y-.9, z, 1.2))
-    for k in range(n): a = k/n*TAU; c, s = np.cos(a), np.sin(a); tube(p, [(x+.06*c, y, z+.06*s), (x+r*.5*c, y-.16, z+r*.5*s), (x+r*.9*c, y-.08, z+r*.9*s), (x+r*c, y+.06, z+r*s)], .015, 4, 'brass', shiny(.8)); lathe(p, [(.045, 0), (.05, .025), (.02, .025), (.019, .17), (0, .175)], 6, (x+r*c, y+.06, z+r*s), 'wax', glow(.15), g=0); flame(p, x+r*c, y+.23, z+r*s, 1.2); lathe(p, [(0, 0), (.018, .03), (0, .07)], 4, (x+r*.5*c, y-.27, z+r*.5*s), 'moon', shiny(1.))
+    for k in range(n): a = k/n*TAU; c, s = np.cos(a), np.sin(a); tube(p, [(x+.06*c, y, z+.06*s), (x+r*.5*c, y-.16, z+r*.5*s), (x+r*.9*c, y-.08, z+r*.9*s), (x+r*c, y+.06, z+r*s)], .015, 4, 'brass', shiny(.8)); lathe(p, [(.045, 0), (.022, .025), (.019, .17), (0, .175)], 5, (x+r*c, y+.06, z+r*s), 'wax', glow(.15), g=0); flame(p, x+r*c, y+.23, z+r*s, 1.2); lathe(p, [(0, 0), (.018, .03), (0, .07)], 4, (x+r*.5*c, y-.27, z+r*.5*s), 'moon', shiny(1.))
 chandelier('hall', 0, -11.5, 5.4, 1.0, 10, 3.4); chandelier('dining', -10.2, -12.7, 3.2, .8, 8, 1.4)
 def lampion(p, x, y, z, k=1., drop=.4, on=.75): tube(p, [(x, y+drop, z), (x, y+.2*k, z)], .008, 3, 'ink'); lathe(p, [(.07*k, -.24*k), (.09*k, -.21*k), (.20*k, -.10*k), (.23*k, 0), (.20*k, .10*k), (.09*k, .21*k), (.07*k, .24*k)], 10, (x, y, z), 'paper', glow(on), g=0); lathe(p, [(.075*k, -.27*k), (.08*k, -.22*k)], 8, (x, y, z), 'red'); lathe(p, [(.08*k, .21*k), (.075*k, .26*k)], 8, (x, y, z), 'red'); tube(p, [(x, y-.26*k, z), (x, y-.5*k, z)], [.012*k, .03*k], 4, 'red')
 for room, x, z, y in (('library', 10, -12.5, 3.3), ('music', 10, -21.6, 3.2), ('kitchen', -10, -21.4, 3.1), ('child', 10, -12.5, 7.6), ('back', 0, -22, 3.5)): lampion(pile(MESH(room)), x, y, z, 1.5, 1.2); LAMPS.append((x, y-.1, z, 2.6))
@@ -307,11 +307,11 @@ for a in (('hall', -5, 8.7, -19.9, NX, -NY, 1.3), ('hall', 5, 8.7, -8.1, -NX, -N
 
 # ------------------------------------------------------------------ the attic: under the roof
 p = pile('in_attic'); r = ROOMS['attic']; n_ = ROOMS['nook']; kn, top = r['knee'], r['y1']-AT; X0, X1 = r['x0'], r['x1']; hole = [-13.7-X0, -6.0-X0]
-cover(p, (X0, AT, -10.5), NX, -NZ, X1-X0, 13, 'boards', 2., 1., [[hole[0], hole[1], 7.5, 9.5]], shiny(.15), step=1.4); cover(p, (-3.4, AT, -8.3), NX, -NZ, 6.8, 2.2, 'boards', 2., 1., [], shiny(.15))
+cover(p, (X0, AT, -10.5), NX, -NZ, X1-X0, 13, 'boards', 2.7, 1.35, [[hole[0], hole[1], 7.5, 9.5]], shiny(.15), step=1.4); cover(p, (-3.4, AT, -8.3), NX, -NZ, 6.8, 2.2, 'boards', 2.7, 1.35, [], shiny(.15))
 cover(p, (X0, AT, r['z0']), NX, NY, X1-X0, kn, 'wood', 1.6, 1.6); cover(p, (X1, AT, r['z1']), -NX, NY, X1-X0, kn, 'wood', 1.6, 1.6, [[X1-3.4, X1+3.4, 0, kn]])
 sl = np.hypot(6.5, top-kn); vN, vS = A3(0, (top-kn)/sl, 6.5/sl), A3(0, (top-kn)/sl, -6.5/sl); half = sl*2.5/6.5
-cover(p, (X0, AT+kn, r['z0']), NX, vN, X1-X0, sl, 'boards', 2., 1., step=1.5); nookcut = (n_['y1']-AT-kn)/((top-kn)/sl)
-cover(p, (X1, AT+kn, r['z1']), -NX, vS, X1-X0, sl, 'boards', 2., 1., [[X1-3.4, X1+3.4, 0, sl*.62]], step=1.5)
+cover(p, (X0, AT+kn, r['z0']), NX, vN, X1-X0, sl, 'boards', 2.7, 1.35, step=1.5); nookcut = (n_['y1']-AT-kn)/((top-kn)/sl)
+cover(p, (X1, AT+kn, r['z1']), -NX, vS, X1-X0, sl, 'boards', 2.7, 1.35, [[X1-3.4, X1+3.4, 0, sl*.62]], step=1.5)
 for x, n in ((X0, NX), (X1, -NX)): # the ends: planks up to the ridge
     u = np.cross(NY, n); m = 10
     for i in range(m):
@@ -323,7 +323,7 @@ for x in np.linspace(X0+.3, X1-.3, 8): # beams
     box(p, (x, AT+top-1.35, -17), (.08, .10, 2.4), 'woodd', faces='xXyY')
 nk = n_['knee']; nt = n_['y1']-AT; W = 3.4; sn = np.hypot(W, nt-nk)
 for s in (-1, 1): # the nook of the gable
-    n = A3(-s, 0, 0); cover(p, (s*W, AT, -10.5 if s > 0 else -8.3), A3(0, 0, s), NY, 2.2, nk, 'wood', 1.6, 1.6); v = A3(-s*W/sn, (nt-nk)/sn, 0); L = 6.2; cover(p, (s*W, AT+nk, -8.3-L if s > 0 else -8.3), A3(0, 0, s), v, L, sn, 'boards', 2., 1., step=1.4)
+    n = A3(-s, 0, 0); cover(p, (s*W, AT, -10.5 if s > 0 else -8.3), A3(0, 0, s), NY, 2.2, nk, 'wood', 1.6, 1.6); v = A3(-s*W/sn, (nt-nk)/sn, 0); L = 6.2; cover(p, (s*W, AT+nk, -8.3-L if s > 0 else -8.3), A3(0, 0, s), v, L, sn, 'boards', 2.7, 1.35, step=1.4)
 RO = P['ROUND']; ry = RO['y']-AT; m = 24
 for i in range(m): # the wall with the round window
     a0, a1 = i/m*TAU, (i+1)/m*TAU
@@ -358,7 +358,7 @@ beam('nook', A3(1.0, RO['y']-1.0, -8.35), A3(-2.0, 0, 0), A3(0, 2.0, 0), A3(0, 0
 # ------------------------------------------------------------------ the house from outside
 p = pile('ext'); X, ZF, ZB, EH = 15.3, -7.7, -26.3, 8.9
 def facade(o, u, L, H, n, wins, holes=(), base=True):
-    hs = [list(h) for h in holes]+[[w[0]-w[2]/2, w[0]+w[2]/2, w[1], w[1]+w[3]] for w in wins]; cover(p, o, u, NY, L, H, 'brick', 2.6, 1.3, hs, step=2.6)
+    hs = [list(h) for h in holes]+[[w[0]-w[2]/2, w[0]+w[2]/2, w[1], w[1]+w[3]] for w in wins]; cover(p, o, u, NY, L, H, 'brick', 3.2, 1.6, hs, step=2.6)
     for x, y, w, h, lit in wins:
         c = o+u*(x-w/2)+NY*y; quad(p, c-n*.16, u*w, NY*h, 'pane', glow(.26 if not lit else .30), g=1 if not lit else 0); [quad(p, c+u*e-n*(.16 if f else 0), n*(.16 if f else -.16), NY*h, 'stoned') for e, f in ((0, False), (w, True))]; box_(p, c+u*w/2-NY*.09+n*.05, u, NY, n, (w/2+.15, .09, .12), 'stone'); box_(p, c+u*w/2+NY*(h+.13)+n*.03, u, NY, n, (w/2+.2, .13, .08), 'stone')
         for s in (-1, 1): # shutters, one hangs crooked
@@ -369,7 +369,7 @@ facade(A3(-X, 0, ZF), NX, 2*X, EH, NZ, [(fx(x), G+.9, 1.5, 2.4, i in (0, 3)) for
 facade(A3(X, 0, ZF), -NZ, ZF-ZB, EH, NX, [(4.8, G+.9, 1.5, 2.4, False), (13.9, G+.5, 2.4, 3.0, False), (4.8, F1+.8, 1.5, 2.1, False), (13.9, F1+.8, 1.5, 2.1, False)]); facade(A3(-X, 0, ZB), NZ, ZF-ZB, EH, -NX, [(4.8, G+1.1, 1.5, 1.9, False), (13.8, G+.9, 1.7, 2.4, False), (4.8, F1+.8, 1.5, 2.1, False), (13.8, F1+.8, 1.5, 2.1, False)]); facade(A3(X, 0, ZB), -NX, 2*X, EH, -NZ, [(5.3, G+.9, 1.5, 2.4, False), (15.3, G+1.4, 1.5, 2.0, False), (25.3, G+1.3, 1.5, 1.7, False), (5.3, F1+.8, 1.5, 2.1, False), (15.3, F1+.8, 1.5, 2.1, False), (25.3, F1+.8, 1.5, 2.1, False)])
 for sx in (-1, 1): # corner stones
     for z, sz in ((ZF, 1), (ZB, -1)):
-        for i in range(11): k = .34 if i % 2 else .22; box(p, (sx*(X-.0), .42+i*.8, z), (k*.5+.06, .36, (.56-k)*.5+.06), 'stone', faces='xXyYzZ')
+        for i in range(11): k = .34 if i % 2 else .22; box(p, (sx*(X-.0), .42+i*.8, z), (k*.5+.06, .36, (.56-k)*.5+.06), 'stone', faces=('X' if sx > 0 else 'x')+('Z' if sz > 0 else 'z'))
 ED, RY = 10.4, 15.9
 def roofy(x, t, e=X+1.3): return 9.0+(RY-9.0)*(.62*t+.38*t*t)+.95*abs(x/e)**7*(1-t)**2+.35*abs(x/e)**5*t
 for s in (-1, 1): sheet3(p, lambda i, j, s=s: (s*(-X-1.3+2*(X+1.3)*i), roofy(-X-1.3+2*(X+1.3)*i, j), -17+s*ED*(1-j)), 1, 1, 'roof') if False else None
@@ -386,12 +386,12 @@ for sx in (-1, 1): # gable ends, ridge ends that curl up
     for z in (-12.4, -21.4): h = 17.2 if z > -17 else 16.6; box(p, (sx*11.2, (12+h)/2, z), (.62, (h-12)/2, .5), part('brick', 0, 0, .5, 1), faces='xXzZ'); box(p, (sx*11.2, h, z), (.74, .12, .62), 'stone'); [lathe(p, [(.16, 0), (.13, .5), (.17, .55)], 7, (sx*11.2+k*.28, h+.1, z), 'redd') for k in (-1, 1)]
 # the stepped gable in the middle, with the round window: Flemish below, a jade cap on every step
 GZ, WID = -7.45, [(5.1, 8.9, 10.5), (4.25, 10.5, 12.0), (3.35, 12.0, 13.5), (2.4, 13.5, 15.0), (1.4, 15.0, 16.4)]
-cover(p, (-5.1, 0, GZ), NX, NY, 10.2, 8.9, 'brick', 2.6, 1.3, [[5.1-1.15, 5.1+1.15, 0, G+3.1], [5.1-1.7, 5.1+1.7, G+4.6, G+7.3], [5.1-4.8, 5.1-3.6, G+1.0, G+3.3], [5.1+3.6, 5.1+4.8, G+1.0, G+3.3]], step=2.6); [cover(p, (s*5.1, 0, GZ-.25 if s < 0 else GZ), A3(0, 0, 1 if s < 0 else -1), NY, .25, 8.9, 'brick', 2.6, 1.3) for s in (-1, 1)]
+cover(p, (-5.1, 0, GZ), NX, NY, 10.2, 8.9, 'brick', 3.2, 1.6, [[5.1-1.15, 5.1+1.15, 0, G+3.1], [5.1-1.7, 5.1+1.7, G+4.6, G+7.3], [5.1-4.8, 5.1-3.6, G+1.0, G+3.3], [5.1+3.6, 5.1+4.8, G+1.0, G+3.3]], step=2.6); [cover(p, (s*5.1, 0, GZ-.25 if s < 0 else GZ), A3(0, 0, 1 if s < 0 else -1), NY, .25, 8.9, 'brick', 2.6, 1.3) for s in (-1, 1)]
 for s, e in ((-4.2, 1), (4.2, 1)): [quad(p, (s+k*.6, G+1.0, GZ if k > 0 else GZ-.25), (0, 0, -.25 if k > 0 else .25), (0, 2.3, 0), 'stoned', two=True) for k in (-1, 1)]
 [quad(p, (k*1.7, G+4.6, GZ), (0, 0, -.25), (0, 2.7, 0), 'stoned', two=True) for k in (-1, 1)]
 for w, y0, y1 in WID:
     hol = []; q = RO['r']+.05; rr = [w-q, w+q, max(0, RO['y']-q-y0), min(y1-y0, RO['y']+q-y0)]; hol = [rr] if rr[3] > rr[2]+.01 else []
-    cover(p, (-w, y0, GZ), NX, NY, 2*w, y1-y0, 'brick', 2.6, 1.3, hol, step=2.6); cover(p, (w, y0, GZ-.5), -NX, NY, 2*w, y1-y0, 'brick', 2.6, 1.3, step=2.6)
+    cover(p, (-w, y0, GZ), NX, NY, 2*w, y1-y0, 'brick', 3.2, 1.6, hol, step=2.6); cover(p, (w, y0, GZ-.5), -NX, NY, 2*w, y1-y0, 'brick', 3.2, 1.6, step=2.6)
     for s in (-1, 1): quad(p, (s*w, y0, GZ if s > 0 else GZ-.5), (0, 0, -.5 if s > 0 else .5), (0, y1-y0, 0), part('brick', 0, 0, .2, 1)); nx_ = [q_[0] for q_ in WID if q_[0] < w]; i_ = nx_[0] if nx_ else 0; c = s*(w+i_)/2; hw = (w-i_)/2+.10; box(p, (c, y1+.06, GZ-.25), (hw, .07, .36), 'stone'); sheet3(p, lambda i, j: (c-hw-.1+(2*hw+.2)*i, y1+.13+.26*(1-abs(2*j-1))+.10*abs(2*i-1)**3, GZ-.25+.46*(1-2*j)), 4, 2, 'jade')
 sq = RO['r']+.05 # the corners between the square hole and the ring
 for i in range(24):
@@ -518,10 +518,10 @@ print('light', round(time.time()-t0), 's')
 # ------------------------------------------------------------------ write it down
 DST = f'{WEB}/assets'; A = T.paint(); im = Image.fromarray((np.clip(A, 0, 1)*255).astype('u1'), 'RGBA')
 im.save(f'{DST}/haunt.webp', 'WEBP', quality=66, method=6, exact=True, alpha_quality=80); sm = Image.merge('RGBA', [c.resize((SHEET[0]//2, SHEET[1]//2), Image.LANCZOS) for c in im.split()]); sm.save(f'{DST}/haunt_s.webp', 'WEBP', quality=80, method=6, exact=True, alpha_quality=80)
-def weld(q): k = np.c_[np.round(q['V']*2000), np.round(q['N']*32), np.round(q['U']*9000), np.round(q['A']*250), np.round(q['L']*42)].astype(int); _, i, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); F_ = inv.ravel()[q['F']]; ok = (F_[:, 0] != F_[:, 1]) & (F_[:, 1] != F_[:, 2]) & (F_[:, 0] != F_[:, 2]); return {**{a: q[a][i] for a in 'VNUAL'}, 'F': F_[ok], 'name': q['name']}
+def weld(q): k = np.c_[np.round(q['V']*2000), np.round(q['N']*24), np.round(q['U']*9000), np.round(q['A']*250), np.round(q['L']*32)].astype(int); _, i, inv = np.unique(k, axis=0, return_index=True, return_inverse=True); F_ = inv.ravel()[q['F']]; ok = (F_[:, 0] != F_[:, 1]) & (F_[:, 1] != F_[:, 2]) & (F_[:, 0] != F_[:, 2]); return {**{a: q[a][i] for a in 'VNUAL'}, 'F': F_[ok], 'name': q['name']}
 out, place = [], {}
 for k, q in parts.items():
     q = weld(q); lo, hi = q['V'].min(0), q['V'].max(0); o = np.round((lo+hi)/2, 2) if k.startswith(('in_', 'ext', 'fx_')) else np.zeros(3); s = 2.**np.ceil(np.log2(np.abs(q['V']-o).max()/3.99)); V = (q['V']-o)/s; step = s/8192; V = np.round(V*s/.004)*.004/s if k.startswith(('in_', 'ext')) else V
-    place[k] = [*o.tolist(), float(s)]; out.append(dict(name=k, V=V, N=np.round(q['N']*32)/32, U=np.round(q['U']*8192)/8192, F=q['F'], C=np.c_[np.round(q['L']*42)/42, q['A']]))
+    place[k] = [*o.tolist(), float(s)]; out.append(dict(name=k, V=V, N=np.round(q['N']*24)/24, U=np.round(q['U']*8192)/8192, F=q['F'], C=np.c_[np.round(q['L']*32)/32, q['A']]))
 pack(out, dict(place=place, size=SHEET, regions={k: R[k] for k in ('halo', 'puff', 'shaft', 'pane', 'eye', 'face', 'web')}), f'{DST}/haunt.pack')
 c = {o['name']: len(o['F']) for o in out}; print('in', sum(v for k, v in c.items() if k.startswith('in_')), 'all', sum(c.values()), 'points', sum(len(o['V']) for o in out), {k: os.path.getsize(f'{DST}/haunt{k}')//1000 for k in ('.pack', '.webp', '_s.webp')}, 'kB', round(time.time()-t0), 's')

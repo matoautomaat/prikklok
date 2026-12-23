@@ -47,7 +47,7 @@ export async function createTurtles({ look, pieces }) {
       } });
   }
   function far(key, v = null) {
-    const group = new THREE.Group(), body = make('lt_far_' + key, S); group.name = 'far_' + key; group.add(body); if (v) for (const m of body.children) m.material = haze(m.material, v); body.children.forEach(m => { m.frustumCulled = true; }); const ph = key.length * 1.7;
+    const group = new THREE.Group(), body = make(pieces.parts('lt_far_' + key)?.length ? 'lt_far_' + key : 'lt_far_isles', S); group.name = 'far_' + key; group.add(body); if (v) for (const m of body.children) m.material = haze(m.material, v); body.children.forEach(m => { m.frustumCulled = true; }); const ph = key.length * 1.7;
     return add({ group, key, body, update(dt, t) { body.position.y = 1.6 * Math.sin(t * 0.3 + ph); body.rotation.z = 0.02 * Math.sin(t * 0.23 + ph); body.rotation.x = 0.025 * Math.sin(t * 0.19 + ph * 2); } });
   }
   function boat() {

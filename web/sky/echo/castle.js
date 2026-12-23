@@ -137,7 +137,7 @@ export function createCastle(X) {
     offers(); balloons(dt); shoot(dt); if (busy === 'braid') cam.orbit?.({ x: 0.0018 * 60 * dt * 6, y: 0 }, dt);
   }
   // for the tests: ?at=name
-  const HERE = { gate: [0, 0, 27, PI], rim: [0, 0, 63, PI], village: [0, 0, 40, PI], bridge: [0, F0, 2.6, PI], hall: [0, F0, -20, PI], knights: [0, F0, -27.5, PI], kitchen: [-9, F0, -39, -PI / 2], armoury: [9, F0, -39, PI / 2], stairs: [10.8, F0, -27.5, 0], library: [5, F1, -22, -PI / 2], throne: [0, F1, -28, PI], landing: [-10.8, F1, -30, 0], terrace: [-6, F2, -22, PI], dragon: [2, F2, -26, PI], braid: [0.6, F2, -35.8, PI], top: [1.4, F3, -39.6, PI], ...Object.fromEntries(Q.rests.map((r, i) => ['r' + i, [r.x, r.y, r.z, PI]])) };
+  const HERE = { gate: [0, 0, 27, PI], rim: [0, 0, 63, PI], village: [0, 0, 40, PI], bridge: [0, F0, 2.6, PI], hall: [0, F0, -20, PI], knights: [-2.6, F0, -26.8, PI * 0.93], kitchen: [-9, F0, -39, -PI / 2], armoury: [9, F0, -39, PI / 2], stairs: [10.8, F0, -27.5, 0], library: [5, F1, -22, -PI / 2], throne: [0, F1, -28, PI], landing: [-10.8, F1, -30, 0], terrace: [-6, F2, -22, PI], dragon: [2, F2, -26, PI], braid: [0.6, F2, -35.8, PI], top: [1.4, F3, -39.6, PI], ...Object.fromEntries(Q.rests.map((r, i) => ['r' + i, [r.x, r.y, r.z, PI]])) };
   const where = n => { const [x, y, z, yaw] = HERE[n] || HERE.rim; return { x, y, z, yaw }; };
   build(); gates(); shut('g1'); shut('g2'); const ready = people().catch(e => console.warn('sky: the castle without people', e));
   return {

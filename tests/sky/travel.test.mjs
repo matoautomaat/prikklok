@@ -45,3 +45,10 @@ test('the sound of a land without any sound does nothing, and gives the music ba
   const calls = [], audio = { tap: null, music: m => calls.push(m) }, s = createLandSound(() => audio, { key: 'haunt', me: { x: 0, y: 0, z: 0 } }); assert.equal(s.play('boo'), false); s.loop('clock', 'clock', { at: [1, 0, 0] }); for (let i = 0; i < 5; i++) { s.update(0.016); await nap(1); } s.song('musicbox'); s.song(null); s.dispose(); s.update(0.016); assert.deepEqual(calls, ['off', 'walk']);
   assert.equal(createLandSound(() => null, { key: 'isles' }).has('horn'), true);
 });
+test('every sound a land asks for by name is there', () => {
+  const dir = new URL('../../web/sky/echo/', import.meta.url); let n = 0; for (const f of fs.readdirSync(dir).filter(f => /^(fair|haunt|castle|travel)\w*\.js$/.test(f))) { const s = fs.readFileSync(new URL(f, dir), 'utf8'); for (const m of s.matchAll(/(?:\bsound(?:\?\.play\?\.)?\('(\w+)'|sound\?\.play\?\.\('(\w+)'|loop\?\.\('[\w.]+', (?:[^,']*\? )?'(\w+)'|song\?\.\((?:[^,']*\? )?'(\w+)')/g)) { const k = m[1] || m[2] || m[3] || 'song_' + m[4]; assert.ok(NAMES.includes(k), `${f}: ${k}`); n++; } } assert.ok(n > 10, 'found ' + n);
+});
+test('one more land is only data: every turtle in the sky has a spot on the map, a sky and two names; from each land you see all the others once', () => {
+  for (const [k, h] of Object.entries(HERD)) { assert.equal(h.at.length, 2); assert.equal(h.veil.length, 4); assert.equal(h.name.length, 2); assert.ok(!h.note || h.note.length === 2, k); }
+  const L = Object.values(HERD).map(h => h.at); for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(L[i][0] - L[j][0], L[i][1] - L[j][1]) > 22, 'spots on the map lie apart');
+});

@@ -1,0 +1,2 @@
+import { read } from '/home/user/prikklok-lands/web/sky/echo/folk_draw.js'; import fs from 'fs'; import zlib from 'zlib';
+const { parts } = read(new Uint8Array(zlib.gunzipSync(fs.readFileSync('/home/user/prikklok-lands/web/sky/assets/folk.pack')))); const q = parts.princess; const bad=[]; for (let i = 0; i < q.v; i++) if (q.W[i*4]+q.W[i*4+1]+q.W[i*4+2]+q.W[i*4+3] !== 255) bad.push(i); console.log(bad); for (const i of [bad[0]-1,bad[0],bad[0]+1]) console.log(i,[...q.J.slice(i*4,i*4+4)],[...q.W.slice(i*4,i*4+4)]);

@@ -10,10 +10,10 @@ export const PLACES = [
   { key: 'sky', load: () => import('./places/sky.js') },
   { key: 'tree', load: () => import('./places/tree.js') },
   // the lands on the other lion turtles; you fly there with the paper boat (echo/travel.js). Each brings its living part in C.live
-  { key: 'castle', load: () => import('./places/castle.js') },
-  { key: 'haunt', load: () => import('./places/haunt.js') },
-  { key: 'fair', load: () => import('./places/fair.js') },
+  { key: 'castle', land: true, load: () => import('./places/castle.js') },
+  { key: 'haunt', land: true, load: () => import('./places/haunt.js') },
+  { key: 'fair', land: true, load: () => import('./places/fair.js') },
 ];
-export const LANDS = ['isles', 'castle', 'haunt', 'fair']; // the four turtles
+export const LANDS = ['isles', ...PLACES.filter(p => p.land).map(p => p.key)]; // the turtles you can fly to: a line above with land: true, and its words and spot on the map in HERD (places/turtle.js), is all another one needs
 export const placeOf = key => Math.max(0, PLACES.findIndex(p => p.key === key));
 export const openPlace = i => (PLACES[i] || PLACES[0]).load();
