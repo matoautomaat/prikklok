@@ -66,7 +66,7 @@ class Hair:
     def drape(s, ap, f, n, hem, e0=50., e1=188., l0=24., zig=8., crown=.62, ear=False, **k):
         """one half of hair with a parting at turn ap: from the parting to side f, the edge at the face ends at turn e0, the last lock at the back (e1)"""
         m = 2 * n; S = []; r = s.rng.random(m + 1)
-        for i in range(m + 1): t = i / m; b = e0 + (e1 - e0) * t ** .92; c = min(1., t / crown); S.append(((ap * (1 - .3 * c), l0 + (88. - l0) * c ** .9) + (((f * (66 + 42 * t), 1 + 20 * t),) if ear else ()), (f * b, hem(b) + (-zig * (.6 + .8 * r[i]) if i % 2 else zig * .5))))
+        for i in range(m + 1): t = i / m; b = e0 + (e1 - e0) * t ** .92; c = min(1., t / crown); S.append(((ap * (1 - .3 * c), l0 + (88. - l0) * c ** .9) + (((f * (60 + 110 * t), -7 + 90 * t),) if ear and t < .22 else ()), (f * b, hem(b) + (-zig * (.6 + .8 * r[i]) if i % 2 else zig * .5))))
         s.strands(S if f > 0 else S[::-1], **k)
     def wisp(s, a0, l0, a1, l1, w, lift=.012, t=.013, sink=-.007, belly=.007, seg=4, bend=0., form=(.45, 1., .9, 0.), shade=(.84, 1., 1.04), **k):
         """a loose lock over the others: it starts below them, lies on them, and its tip comes free (lift)"""

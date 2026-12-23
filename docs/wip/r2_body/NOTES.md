@@ -1,0 +1,6 @@
+# BODY, round two: the bodies and clothes of the 17 guests (g02..g19) and 5 who work there (s1..s5)
+Files: art/sky/crowd.py (writes everything), art/sky/crowd_parts/body_list.py (how tall), body_kit.py (rings and brush), cloth.py (what clothes are made of), cloth_who.py (who wears what), out.py (body + head, shade, leaves out what is never seen), tight.py (small file format), web/sky/echo/crowd_pack.js (reads it), web/sky/assets/crowd.pack, crowd.webp, crowd_s.webp.
+Make: `python art/sky/crowd.py` (all, 45 s, 4 processes) or `python art/sky/crowd.py g04 g05` (only these new). CROWD_OUT=folder writes somewhere else, CROWD_GLB=file also as a plain GLB.
+Tools in this folder: sheet.py (contact sheet next to the drawings: `sheet.py out.jpg g04,g05 0,45,180 stand 560 2`), view.py (poses rest stand sit walk reach), all.py (triangles), parts.py (where the triangles are), srv.py (the site with out/ over it, port 8461), stage.html/.js/.cjs (everybody on a lawn in the light of the game), shot.cjs (pictures in the game).
+State 00:31: all 22 in the real game with LIFE's movement and HEAD's heads. Pack 337 kB, picture 296 kB / 126 kB.
+Next: compare all 22 with the drawings once more, sitting and walking of the long skirts and coats, fewer triangles.

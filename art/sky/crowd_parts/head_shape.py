@@ -44,7 +44,7 @@ def head_mesh(p, far=False, cover=None):
     if cover is not None: F = F[~cover(V)[F].all(1)]
     return V, N, F
 def neck_mesh(p, far=False):
-    k = 6 if far else 12; a = np.linspace(0, 2 * np.pi, k, endpoint=False) + (np.pi / k if far else 0); r = p['neck']; ys = [1.150, 1.215, 1.300] if far else [1.150, 1.195, 1.245, 1.305]; f = [1.10, 1., .96] if far else [1.12, 1.01, .97, .98]; z = [-.016, -.010, .000] if far else [-.018, -.012, -.006, .002]
+    k = 6 if far else 10; a = np.linspace(0, 2 * np.pi, k, endpoint=False) + (np.pi / k if far else 0); r = p['neck']; ys = [1.150, 1.215, 1.300]; f = [1.10, 1., .96]; z = [-.016, -.010, .000]
     V = np.array([[np.sin(t) * r * q, y, np.cos(t) * r * 1.10 * q + d] for y, q, d in zip(ys, f, z) for t in a]); F = quads(len(ys), k, True); N = np.array([[np.sin(t), .05, np.cos(t)] for _ in ys for t in a]); return V, unit(N), F
 def ear(p, far=False):
     """a left ear: a rim, a hollow, an edge behind that goes into the head. The right one is its mirror"""

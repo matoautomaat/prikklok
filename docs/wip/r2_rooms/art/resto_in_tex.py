@@ -45,8 +45,8 @@ def ar(i): return np.asarray(i.convert('RGB'), float)/255
 
 # ------------------------------------------------------------ surfaces
 def marble():                                                    # red-brown polished stone: calm, with small light flecks and a few dark grains, wide clouds under it, joints every 0.6 m (the piece is 2.4 m)
-    n = 512; a = ramp(.5+.42*(noise(n, n, 5, seed=41)-.5)*2*.6+.10*(noise(n, n, 64, octaves=2, seed=42)-.5), '#6E3A28', '#7E4733', '#8E553F', '#9C6550'); g = noise(n, n, 90, octaves=2, seed=43); h = noise(n, n, 70, octaves=2, seed=44); c = noise(n, n, 34, octaves=3, seed=45)
-    a = a*(1-ss(g, .66, .80)[..., None]*.30)+srgb('#D3A48A')*ss(h, .66, .82)[..., None]*.34+srgb('#B98468')*ss(c, .60, .80)[..., None]*.16; y, x = np.mgrid[0:n, 0:n]; t = n//4
+    n = 512; a = ramp(.5+.42*(noise(n, n, 5, seed=41)-.5)*2*.6+.10*(noise(n, n, 64, octaves=2, seed=42)-.5), '#5C3022', '#6B3A2A', '#794634', '#875343'); g = noise(n, n, 90, octaves=2, seed=43); h = noise(n, n, 70, octaves=2, seed=44); c = noise(n, n, 34, octaves=3, seed=45)
+    a = a*(1-ss(g, .66, .80)[..., None]*.22)+srgb('#C99C82')*ss(h, .68, .84)[..., None]*.26+srgb('#A5745B')*ss(c, .60, .80)[..., None]*.13; y, x = np.mgrid[0:n, 0:n]; t = n//4
     for i in range(4):
         for k in range(4): a[i*t:(i+1)*t, k*t:(k+1)*t] *= 1+.045*np.sin(i*5.1+k*3.7)
     d = np.minimum(np.minimum(x % t, t-1-x % t), np.minimum(y % t, t-1-y % t)); a *= (1-.34*np.exp(-(d/1.1)**2)-.06*np.exp(-(d/9)**2))[..., None]; return a

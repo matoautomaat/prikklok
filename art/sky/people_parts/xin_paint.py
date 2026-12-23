@@ -6,7 +6,7 @@ from bake import fill, ss, Image
 from PIL import ImageFilter
 from scipy import ndimage as nd
 lum=np.array([.3,.59,.11]); SKIN=np.array(xin_face.SKIN,'f4')
-BASE=dict(hair=(43,33,32),skin=xin_face.SKIN,shirt=(74,63,59),vest=(50,42,40),pants=(62,53,50),shoe=(42,32,29),belt=(36,28,26),band=xin_face.SKIN)     # warm black, as on his sheet
+BASE=dict(hair=(36,28,28),skin=xin_face.SKIN,shirt=(68,59,57),vest=(46,39,38),pants=(56,49,48),shoe=(42,32,29),belt=(36,28,26),band=xin_face.SKIN)     # warm black, as on his sheet
 PAL=[{}, dict(shirt=(169,196,220),vest=(124,46,60),pants=(172,128,76),shoe=(78,48,38),belt=(70,44,36)), dict(shirt=(238,232,216),vest=(47,93,80),pants=(104,90,76),shoe=(70,48,38),belt=(64,42,34)),
      dict(shirt=(242,240,236),vest=(52,70,110),pants=(64,68,86),shoe=(58,42,38),belt=(50,38,36)), dict(shirt=(64,62,72),vest=(185,138,74),pants=(56,54,62),shoe=(66,42,34),belt=(56,38,32)), dict(shirt=(217,211,230),vest=(106,90,134),pants=(74,68,86),shoe=(50,40,48),belt=(46,38,44))]
 def bake(lo,S,ssn):
@@ -53,7 +53,7 @@ def hair_lines(d,out,w,Y,cv,X):
     g=np.where(x>=0,1.,-1.); fr=ss(.030,.075,z)*ss(.10,.45,N[:,2]); a=np.arctan2(x,z+.010)*.105+.010*np.sin(y*38+x*20); r=np.hypot((np.abs(x)-.040)*1.05,y-1.425)+.004*np.sin(z*70); s=np.where(fr>.5,r+g*3.,a+7.)            # across the locks: arcs from the parting in front, straight down elsewhere
     l=np.where(fr>.5,np.arctan2(np.abs(x)-.040,y-1.425)*.09,y)                                                                                                                                               # along them
     th=noise(s,210,1)*.65+noise(s,520,2)*.35; lon=noise(l+noise(s,60,3)*.8,16,4); ink=ss(.60,.80,th)*ss(.30,.62,lon); th=noise(s,170,5)*.6+noise(s,430,6)*.4; lon=noise(l+noise(s,60,7)*.8,13,8); glow=ss(.60,.86,th)*ss(.40,.75,lon)*(.25+.75*ss(1.38,1.50,y))
-    deep=ss(.10,.80,cv[m]); c=out[m]; k=w[m][:,None]; q=c+(np.array((92,64,53),'f4')-c)*(np.clip(glow*(1-deep)+.35*ss(.05,.6,-cv[m]),0,1)*.42)[:,None]; q=q+(np.array((18,12,13),'f4')-q)*(np.clip(ink*.55+deep*.55,0,.85))[:,None]; out[m]=c*(1-k)+q*k
+    deep=ss(.10,.80,cv[m]); c=out[m]; k=w[m][:,None]; q=c+(np.array((84,60,52),'f4')-c)*(np.clip(glow*(1-deep)+.35*ss(.05,.6,-cv[m]),0,1)*.30)[:,None]; q=q+(np.array((18,12,13),'f4')-q)*(np.clip(ink*.32+deep*.60,0,.85))[:,None]; out[m]=c*(1-k)+q*k
 def save(im,name,size,q,dst):
     p=im if isinstance(im,Image.Image) else Image.fromarray(np.clip(im+.5,0,255).astype('u1')); 
     if p.size[0]!=size: p=Image.merge(p.mode,[c.resize((size,size*p.size[1]//p.size[0]),Image.LANCZOS) for c in p.split()])

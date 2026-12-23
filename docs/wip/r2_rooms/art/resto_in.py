@@ -100,12 +100,12 @@ def cloth(p, x0, z0_, x1, z1_, inn=2.0, long=4, short=2, yw=2.92, y=C-.05, ns=6,
     ix0, ix1, iz0, iz1 = x0+inn, x1-inn, z0_+inn, z1_-inn; L = lambda a, b, n: [a+(b-a)*k/n for k in range(n+1)]; ring = lambda X0, Z0, X1, Z1: [(X1, z) for z in L(Z0, Z1, long)]+[(x, Z1) for x in L(X1, X0, short)[1:]]+[(X0, z) for z in L(Z1, Z0, long)[1:]]+[(x, Z0) for x in L(X0, X1, short)[1:-1]]
     I_, O = [np.array(q) for q in (ring(ix0, iz0, ix1, iz1), ring(x0, z0_, x1, z1_))]; n = len(I_); HANG.extend(map(tuple, I_)); s_, t_ = np.meshgrid(np.linspace(0, 1, ns+1), np.linspace(0, 1, nt+1)); q = 4*t_*(1-t_)
     for k in range(n):
-        a, b, c, d = I_[k], I_[(k+1) % n], O[k], O[(k+1) % n]; s2 = s_+(1-s_)*q*.34; P_ = ((a*(1-t_[..., None])+b*t_[..., None])*(1-s2[..., None])+(c*(1-t_[..., None])+d*t_[..., None])*s2[..., None]); fold = .012*np.sin(t_*TAU*4)*(1-s_)*np.sin(np.pi*t_); yy = y+(yw-y)*s_**1.15-q*(.03+.24*np.sin(np.pi*np.clip(s_, 0, 1))**.9*(1-.25*s_))+fold; V = np.stack([P_[..., 0], yy, P_[..., 1]], -1)
+        a, b, c, d = I_[k], I_[(k+1) % n], O[k], O[(k+1) % n]; s2 = s_+(1-s_)*q*.34; P_ = ((a*(1-t_[..., None])+b*t_[..., None])*(1-s2[..., None])+(c*(1-t_[..., None])+d*t_[..., None])*s2[..., None]); fold = .012*np.sin(t_*TAU*4)*(1-s_)*np.sin(np.pi*t_); yy = y+(yw-y)*s_**1.15-q*(.03+.20*np.sin(np.pi*np.clip(s_, 0, 1))**.9*(1-.25*s_))+fold; V = np.stack([P_[..., 0], yy, P_[..., 1]], -1)
         N_ = np.cross(np.gradient(V, axis=1), np.gradient(V, axis=0)); N_ /= np.linalg.norm(N_, axis=-1, keepdims=True); N_ *= -np.sign(N_[..., 1:2]+1e-9); g = np.arange((ns+1)*(nt+1)).reshape(nt+1, ns+1); F_ = np.stack([g[:-1, :-1], g[:-1, 1:], g[1:, 1:], g[:-1, :-1], g[1:, 1:], g[1:, :-1]], -1).reshape(-1, 3); W_ = V.reshape(-1, 3)
         if np.cross(W_[F_[0, 1]]-W_[F_[0, 0]], W_[F_[0, 2]]-W_[F_[0, 0]])[1] > 0: F_ = F_[:, ::-1]
         p.add(W_, N_.reshape(-1, 3), uvs('plaster', s_.ravel(), t_.ravel()), F_)
-CX = b0[0]+.12; cloth(fB, CX, bz+.02, MX-TH, vz0-TH-.01); ceil(sB, D['kitchen'][0], bz, MX, vz0)
-def spot(p, x, z, y=C): lathe(p, [(.045, y-.02), (.076, y-.002)], 9, (x, 0, z), 'frame', shiny(.6)); lathe(p, [(0, y-.016), (.046, y-.019)], 9, (x, 0, z), 'glow', glow(1)); LAMPS.append((x, y-.05, z, 1.0, 's'))
+CX = b0[0]+.12; cloth(pile('room_cloth'), CX, bz+.02, MX-TH, vz0-TH-.01); ceil(sB, D['kitchen'][0], bz, MX, vz0)
+def spot(p, x, z, y=C): lathe(p, [(.045, y-.02), (.076, y-.002)], 9, (x, 0, z), 'frame', shiny(.6)); lathe(p, [(0, y-.016), (.046, y-.019)], 9, (x, 0, z), 'glow', glow(1)); LAMPS.append((x, y-.05, z, .55, 's'))
 LAMPS = []                                                       # what gives light in the evening: x, y, z, how much, kind (p = ball, s = down)
 for p, l in ((fN, [(-1.7, -2.4), (-1.7, -5.2), (-1.7, -8.4), (-3.7, -3.8), (-3.7, -6.9), (-3.7, -9.3)]), (fS, [(-1.7, 4.6), (-1.7, 7.0), (-1.7, 9.3), (-3.7, 4.3), (-3.7, 6.4), (-3.7, 9.2)]), (fN, [(-1.3, .5), (-1.3, 2.0), (-3.6, .5), (-3.6, 2.0)])): [spot(p, x, z) for x, z in l]
 for x in (-6.9, -9.7, -12.6, -15.2):
@@ -218,14 +218,14 @@ def biglamp(x, z, k=1.22):                                       # carved beams 
         for q in (-.52, .52): tube(p, [(x+sx*.52*k, y+.36, z+q*k), (x+sx*.52*k, C, z+q*k)], .012, 4, 'dark', shiny(.4))
     lathe(p, [(.20, C-.05), (.22, C-.03), (.22, C)], 16, (x, 0, z), 'dark', shiny(.4)); lathe(p, [(0, C-.052), (.20, C-.05)], 16, (x, 0, z), 'dark'); ons = [1, .2, .9, .2, 1, .2, .2, 1, .2]
     for i, (dx, dz) in enumerate((a, b_) for a in (-.62, 0, .62) for b_ in (-.68, 0, .68)): yy = y-.02 if (dx or dz) else y-.10; drum(p, x+dx*k, yy, z+dz*k, ons[i], .105, .27); LAMPS.append((x+dx*k, yy+.08, z+dz*k, 1.25, 'p')) if ons[i] > .3 else None
-BL = [(-8.9, -3.5), (-8.9, 2.0)]; [biglamp(*q) for q in BL]; FADE += [(x, z, .95, 1.05, 0, C-.86, C) for x, z in BL]
+BL = [(-8.9, -3.5), (-8.9, 2.0)]; [biglamp(*q) for q in BL]; LAMPS += [(x, C-.62, z, 1.0, 'u') for x, z in BL]; FADE += [(x, z, .95, 1.05, 0, C-.86, C) for x, z in BL]
 lg = I['ledge']; lz0, lz1 = lg[1], lg[3]; lm = (lz0+lz1)/2; box(fB, (MX, lg[5]-.17, lm), (.03, .055, (lz1-lz0)/2-.04), 'beam', shiny(.4), faces='xXyYzZ')                                       # the ledge with its four yellow lamps on a carved beam
 for i in range(4): z = lz0+.28+i*(lz1-lz0-.56)/3; drum(fB, MX, 2.12, z, 1, .066, .21); tube(fB, [(MX, 2.36, z), (MX, lg[5]-.22, z)], .006, 4, 'dark'); LAMPS.append((MX, 2.2, z, .45, 'p'))
 for x, z in HANG: tube(fB, [(x, C-.03, z), (x, C-.30, z)], .007, 5, 'steel', shiny(1)); lathe(fB, [(.034, C-.385), (.030, C-.32), (.012, C-.29), (0, C-.288)], 9, (x, 0, z), 'steel', shiny(1)); lathe(fB, [(0, C-.378), (.033, C-.384)], 9, (x, 0, z), 'glow', glow(1)); LAMPS.append((x, C-.42, z, .8, 's'))
 
 # ------------------------------------------------------------------ the bar
 bx0, bz0, bx1, bz1 = b0; y = b1; L = bz1-bz0; mz = (bz0+bz1)/2
-flatp(sB, (bx1, F, bz1), (0, 0, -L), (0, y-.40-F, 0), 'front', shiny(.6), 44); box(fB, (bx1-.01, y-.215, mz), (.10, .165, L/2+.02), 'front', shiny(.7), faces='XzZ'); quad(fB, (bx1-.0, y-.382, bz1), (0, 0, -L), (.088, 0, 0), 'glow', glow(1), 5, 1); box(fB, (bx1+.075, y-.392, mz), (.014, .012, L/2+.02), 'front', shiny(.5), faces='XxyzZ')   # the light under the top
+flatp(sB, (bx1, F, bz1), (0, 0, -L), (0, y-.40-F, 0), 'front', shiny(.6), 44); flatp(sB, (bx1+.09, y-.38, bz1+.02), (0, 0, -L-.04), (0, .33, 0), 'front', shiny(.7), 44); box(fB, (bx1-.01, y-.215, mz), (.10, .165, L/2+.02), 'front', shiny(.7), faces='zZ'); quad(fB, (bx1-.0, y-.382, bz1), (0, 0, -L), (.088, 0, 0), 'glow', glow(1), 5, 1); box(fB, (bx1+.075, y-.392, mz), (.014, .012, L/2+.02), 'front', shiny(.5), faces='XxyzZ')   # the light under the top
 box(fB, (bx1+.012, F+.05, mz), (.014, .05, L/2+.02), 'steel', shiny(.9), faces='XYzZ')
 for i in range(5): # frames of plaster: a large one with a small one in it
     a, b = bz0+.09+i*L/5, bz0-.09+(i+1)*L/5; m = (a+b)/2; q = .22
@@ -355,7 +355,7 @@ for k, c in ((-.13, 0), (0, 4), (.13, 2)): bottle(fB, tx+.0, F+1.44, tz-.2+k, .3
 B = P['BUFFET']; bx, by, bw = (B['box'][0]+B['box'][2])/2, F+B['h'], (B['box'][3]-B['box'][1])/2; bm = (B['box'][1]+B['box'][3])/2; hw = (B['box'][2]-B['box'][0])/2   # the buffet: grey cloth in folds to the floor, a thick edge, steel pans with half a lid, food in it, plates with ladles before it
 def skirt():                                                     # the cloth hangs in folds, wider at the bottom, round the two free corners
     x0, x1, za, zb = B['box'][0]-.01, B['box'][2], B['box'][1]-.01, B['box'][3]+.01; path = [(x1, za), (x0, za), (x0, zb), (x1, zb)]; pts = []
-    for (ax_, az), (cx_, cz) in zip(path[:-1], path[1:]): L_ = np.hypot(cx_-ax_, cz-az); m = round(L_/.055); d = A3(cx_-ax_, 0, cz-az)/L_; o = A3(d[2]*-1, 0, d[0])*-1; pts += [(ax_+(cx_-ax_)*i/m, az+(cz-az)*i/m, o) for i in range(m)]
+    for (ax_, az), (cx_, cz) in zip(path[:-1], path[1:]): L_ = np.hypot(cx_-ax_, cz-az); m = round(L_/.055); d = A3(cx_-ax_, 0, cz-az)/L_; o = A3(-d[2], 0, d[0]); pts += [(ax_+(cx_-ax_)*i/m, az+(cz-az)*i/m, o) for i in range(m)]
     s_ = np.arange(len(pts))*.055; V, N_, U_ = [], [], []; rows = ((by-.012, 0.), (by-.05, .25), (F+.42, .8), (F+.012, 1.15))
     for yy, k in rows:
         for (x, z, o), a in zip(pts, s_): f = np.sin(a*TAU/.30+.8*np.sin(a*2.1)); f2 = np.cos(a*TAU/.30+.8*np.sin(a*2.1)); t = np.cross(o, (0, 1, 0)); V.append(A3(x, yy, z)+o*(.012+k*(.020+.026*f))); n = o+t*f2*.55*min(1, k*1.6); N_.append(n/np.linalg.norm(n)); U_.append((a/1.0 % 1, (yy-F)/(by-F)))

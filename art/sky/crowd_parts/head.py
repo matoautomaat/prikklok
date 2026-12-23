@@ -46,10 +46,12 @@ def hidden(V, F, reach=.16, k=48):
         if len(i): _, w = rays(V, F, A[i] + E1[i] * u + E2[i] * v + n[i] * .0012, n[i], k, reach, i, 2); out[i[w >= 2]] = False
     return out
 shine = lambda V, F, N, reach=.09, k=40: rays(V, F, V + N * .0035, N, k, reach)[0].astype(float)
+COUNT = []
 @functools.lru_cache(None)
 def _head(who, lo):
+    COUNT.clear()
     p = WHO[who]; H = _hair(who, lo); V, N, F = head_mesh(p, lo); Fc = head_mesh(p, lo, cover(p))[2]; parts = []
-    def part(V, N, F, U, S=1., M=.6, bone=None): V = np.asarray(V, float); parts.append((V, np.asarray(N, float), np.asarray(F, int), np.asarray(U, float), np.broadcast_to(np.asarray(S, float), (len(V),)).astype(float), np.broadcast_to(np.asarray(M, float), (len(V),)).astype(float), bone))
+    def part(V, N, F, U, S=1., M=.6, bone=None, name=''): COUNT.append((name, len(F))); V = np.asarray(V, float); parts.append((V, np.asarray(N, float), np.asarray(F, int), np.asarray(U, float), np.broadcast_to(np.asarray(S, float), (len(V),)).astype(float), np.broadcast_to(np.asarray(M, float), (len(V),)).astype(float), bone))
     x, y, z = V.T; name = 'light' if lo else 'base'; mm = FP.BOX[name][1] / 1000; hh = mm * FP.BOX[name][0][3] / FP.BOX[name][0][2]; f = step(.030, .070, z); u = (.5 + x / mm * f + (1 - f) * np.sign(x) * .47) if lo else .5 + np.sign(x) * (np.abs(x) + np.maximum(.060 - z, 0) * .25) / mm; U = uv(name, np.clip(u, .02, .98), np.clip(.5 - (y - 1.312) / hh, .02, .98)); part(V, N, Fc, U)
     a, b, c = neck_mesh(p, lo); part(a, b, c, np.broadcast_to(uv('skin', 0., 0.), (len(a), 2)))
     if p['style'] not in ('hijab',) and not (lo and p['style'] in ('waves', 'afro', 'bob', 'girl', 'straight', 'longcurls', 'puffs', 'shortbob')):

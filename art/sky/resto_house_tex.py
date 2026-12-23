@@ -30,10 +30,10 @@ def slate(): # small slates in rows that shift half a stone, blue-grey, each wit
 def tar():
     a = row('#7F848C', mixed(256, S, 11, [(5, .07), (14, .06), (90, .05)])); R = np.random.default_rng(12); g = R.normal(0, 1, (256, S)); g = np.asarray(Image.fromarray((np.clip(g*40+128, 0, 255)).astype('u1')).filter(ImageFilter.GaussianBlur(1.1)), float)-128; a += g[..., None]*.42
     im = Image.fromarray(np.clip(a, 0, 255).astype('u1')); d = ImageDraw.Draw(im)
-    for _ in range(7): # old cracks
+    for _ in range(3): # old cracks
         x, y = R.integers(80, S-400), R.integers(30, 220); p = [(x, y)]
         for _ in range(9): x += R.integers(18, 40); y = np.clip(y+R.integers(-12, 13), 6, 250); p.append((int(x), int(y)))
-        d.line(p, fill=rgb('#686C73'), width=2)
+        d.line(p, fill=rgb('#70747B'), width=2)
     return np.asarray(im.filter(ImageFilter.GaussianBlur(.6)), float)
 def sheet(): # corrugated sheets, seen from above: light, a wave every 128/6 dots
     w = np.sin(np.arange(S)/S*2*math.pi*48); return row('#CFC9BC', w[None]*.10+mixed(128, S, 21, [(12, .10), (60, .05)]))

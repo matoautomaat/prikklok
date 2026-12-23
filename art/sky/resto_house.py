@@ -315,7 +315,7 @@ def wear(x, z):
 def tarmac(x0, z0, x1, z1, y, k=1., step=2.0):
     tw, th = SIZE['tar']; yy, hh = T.ROWS['tar']; n = max(1, math.ceil((x1-x0)/step)); z = z1; i = 0
     while z > z0+1e-6:
-        e = max(z0, z-th); X = np.linspace(x0, x1, n+1); V = np.array([(x, y, q) for q in (z, e) for x in X]); u = X/tw+i*.37; u -= math.floor(u.min()); M.add('yard', V, grid(n, 1), np.stack([np.r_[u, u], np.r_[np.full(n+1, (yy+hh-1.5)/T.S), np.full(n+1, (yy+hh-1.5-(z-e)/th*(hh-3))/T.S)]], 1), np.array([wear(v[0], v[2])*k for v in V])); z = e; i += 1
+        e = max(z0, z-th); X = np.linspace(x0, x1, n+1); V = np.array([(x, y, q) for q in (z, e) for x in X]); u = X/tw; u -= math.floor(u.min()); va, vb = yy+hh-6, yy+hh-6-(z-e)/th*(hh-12); va, vb = (va, vb) if i % 2 else (2*yy+hh-va, 2*yy+hh-vb); M.add('yard', V, grid(n, 1), np.stack([np.r_[u, u], np.r_[np.full(n+1, va/T.S), np.full(n+1, vb/T.S)]], 1), np.array([wear(v[0], v[2])*k for v in V])); z = e; i += 1
 def ground():
     for q in P['GROUND']['tar']: tarmac(*q, .02)
     x0, z0, x1, z1 = P['GROUND']['road']; tarmac(x0+.25, z0, x1, z1, .03, .84); box('yard', (x0-.05, 0, z0), (x0+.25, .07, z1), '#C9C7C0', faces='XxY', step=2); [strip(x1-.55, z, x1-.55, z+1.6, .14, .045) for z in np.arange(z0+1, z1-1, 3.6)]

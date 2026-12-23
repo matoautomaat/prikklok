@@ -32,7 +32,7 @@ def write(seats, LAMPS, FADE, BIG):
     for q in sh.values(): put(q['V'], q['F'], lin(np.array([mean[names[round(r*255)]] for r in q['C'][q['F'][:, 0], 0]])))
     def pcol(q): u = q['U'][q['F']].mean(1); return small[np.clip((u[:, 1]*len(small)).astype(int), 0, len(small)-1), np.clip((u[:, 0]*len(small)).astype(int), 0, len(small)-1)]
     for k, q in parts.items():
-        if k.startswith('room_'): ok = q['A'][q['F']].max(1) < .5; put(q['V'], q['F'][ok], pcol(q)[ok])
+        if k.startswith('room_') and k != 'room_cloth': ok = q['A'][q['F']].max(1) < .5; put(q['V'], q['F'][ok], pcol(q)[ok])
     for name, to, x, y, z, yaw, s, du in COPY:
         if to == 'glass': continue
         q = parts['u_'+name]; ok = q['A'][q['F']].max(1) < .5; put(q['V']*s@turn(yaw).T+A3(x, y, z), q['F'][ok], pcol(q)[ok])
@@ -76,11 +76,12 @@ def write(seats, LAMPS, FADE, BIG):
     for x, y, z, pw, k in LAMPS:
         warm = (1.0, .76, .50)
         if k == 's': q = light('SPOT', (x, y, z), 70*pw, (1.0, .84, .64), spot_size=1.75, spot_blend=.75, shadow_soft_size=.05)
+        elif k == 'u': q = light('AREA', (x, y, z), 60*pw, (1.0, .84, .62), shape='DISK', size=1.9); q.rotation_euler = (np.pi, 0, 0)
         elif k == 'h': light('POINT', (x, y, z), 20*pw, warm, shadow_soft_size=.06)
         elif k == 'r': light('POINT', (x, y, z), 26*pw, (1.0, .30, .22), shadow_soft_size=.15)
         else: light('POINT', (x, y, z), 26*pw, warm, shadow_soft_size=.07)
     for x0_, z0_, x1_, z1_ in (P['ROOMS']['front']['box'], P['ROOMS']['south']['box']): # the hidden light behind the edge of the ceiling
-        for cx_, cz, sx_, sz in (((x0_+x1_)/2, z0_+.58, x1_-x0_-1.4, .04), ((x0_+x1_)/2, z1_-.58, x1_-x0_-1.4, .04), (x0_+.58, (z0_+z1_)/2, .04, z1_-z0_-1.4), (x1_-.58, (z0_+z1_)/2, .04, z1_-z0_-1.4)): q = light('AREA', (cx_, C-.06, cz), 2.2*max(sx_, sz), (1.0, .82, .60), shape='RECTANGLE', size=sx_, size_y=sz); q.rotation_euler = (np.pi, 0, 0)
+        for cx_, cz, sx_, sz in (((x0_+x1_)/2, z0_+.58, x1_-x0_-1.4, .04), ((x0_+x1_)/2, z1_-.58, x1_-x0_-1.4, .04), (x0_+.58, (z0_+z1_)/2, .04, z1_-z0_-1.4), (x1_-.58, (z0_+z1_)/2, .04, z1_-z0_-1.4)): q = light('AREA', (cx_, C-.06, cz), 1.0*max(sx_, sz), (1.0, .82, .60), shape='RECTANGLE', size=sx_, size_y=sz); q.rotation_euler = (np.pi, 0, 0)
     out['lamp'] = bake(shell, img, n1, D1); out['plamp'] = bake(probe, pimg, n1*2, D1); say('lamps'); out['glow'] = bake(shell, img, n2, I1); out['pglow'] = bake(probe, pimg, n2, I1); say('lamp bounce')
     out['at'] = np.array([(a[0], a[1], *((h, w) if tu else (w, h))) for a, tu, (w, h) in zip(at, turned, [(int(np.ceil(r[0]*d)), int(np.ceil(r[1]*d))) for r, d in zip(rects, dens)])]); out['PV'], out['PN'] = PV, PN
     np.savez(os.environ.get('ROOMS_RAW', '/tmp/rooms_raw.npz'), **out); print({k: np.percentile(v.mean(-1)[v.sum(-1) > 0], [5, 25, 50, 75, 95, 99]).round(3).tolist() for k, v in out.items()})
@@ -92,18 +93,19 @@ def soft(a, at, s): # the grain of the light goes away, every piece on its own s
 def friends(v, V, N, r, groups): # the same for points: the average of the points round it that look the same way
     from scipy.spatial import cKDTree
     out = v.copy()
-    for a, b in groups: T_ = cKDTree(V[a:b]); d, i = T_.query(V[a:b], k=min(14, b-a), distance_upper_bound=r); ok = np.isfinite(d); i = np.where(ok, i, 0); w = ok*np.clip((N[a:b][i]*N[a:b][:, None]).sum(-1)-.55, 0, 1)*np.exp(-(np.where(ok, d, 9)/r*1.6)**2); w[:, 0] += 1e-4; out[a:b] = (v[a:b][i]*w[..., None]).sum(1)/w.sum(1)[:, None]
+    for a, b, wide in groups: r_ = r*wide if r > .1 else r; T_ = cKDTree(V[a:b]); d, i = T_.query(V[a:b], k=min(14 if wide < 2 else 60, b-a), distance_upper_bound=r_); ok = np.isfinite(d); i = np.where(ok, i, 0); w = ok*np.clip((N[a:b][i]*N[a:b][:, None]).sum(-1)-.55, 0, 1)*np.exp(-(np.where(ok, d, 9)/r_*1.6)**2); w[:, 0] += 1e-4; out[a:b] = (v[a:b][i]*w[..., None]).sum(1)/w.sum(1)[:, None]
     return out
 def curve(x, k): return 1-np.exp(-np.maximum(x, 0)*k)              # soft at the top, so a sunny spot keeps its colour
-KD, KL = 1.9, 1.15
+KD, KL = 1.05, 1.25
+def pale(a, k): g = (a*(.3, .55, .15)).sum(-1, keepdims=True); return g+(a-g)*k
 def finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG):
     at = out['at']; enc = lambda x: np.clip(x, 0, 1)**(1/2.2); s = size[0]/1024*(.55 if QUICK else 1)
-    dayw = soft(out['bounce'], at, 3.2*s)+soft(out['sky'], at, 1.7*s)+soft(out['sun'], at, .55); lampw = soft(out['lamp'], at, 1.3*s)+soft(out['glow'], at, 3.2*s); L = np.concatenate([enc(curve(dayw, KD)), enc(curve(lampw, KL))], 1); im = Image.fromarray((L*255).round().astype('u1')); im.save(f'{DST}/resto_light.webp', 'WEBP', quality=86, method=6)
+    dayw = pale(soft(out['bounce'], at, 3.2*s), .55)+soft(out['sky'], at, 1.7*s)+soft(out['sun'], at, .55); lampw = pale(soft(out['lamp'], at, 1.3*s)+soft(out['glow'], at, 3.2*s), .6); L = np.concatenate([enc(curve(dayw, KD)), enc(curve(lampw, KL))], 1); im = Image.fromarray((L*255).round().astype('u1')); im.save(f'{DST}/resto_light.webp', 'WEBP', quality=86, method=6)
     g, i = [], 0
     for k in keys: g.append((i, i+len(parts[k]['V']))); i += len(parts[k]['V'])
-    p = {k: out[k].reshape(-1, 3)[:m] for k in ('pbounce', 'psky', 'psun', 'plamp', 'pglow')}; f = lambda k, r: friends(p[k], out['PV'], out['PN'], r, g); pd, pl = curve(f('pbounce', .5)+f('psky', .3)+f('psun', .06), KD).mean(-1), curve(f('plamp', .16)+f('pglow', .5), KL).mean(-1); i = 0
-    for k in keys: q = parts[k]; n = len(q['V']); a, b = pd[i:i+n].copy(), pl[i:i+n].copy(); thin = np.isclose(q['A'], .001); a[thin] = .85; b[thin] = np.maximum(b[thin], .25); q['A'][thin] = 0; q['L'] = np.stack([np.ones(n), a, b], -1); i += n
-    sd, sl = pd[np_:].reshape(-1, 6), pl[np_:].reshape(-1, 6)
+    p = {k: out[k].reshape(-1, 3)[:m] for k in ('pbounce', 'psky', 'psun', 'plamp', 'pglow')}; g = [(a, b, 3. if keys[j] == 'room_cloth' else 1.) for j, (a, b) in enumerate(g)]; f = lambda k, r: friends(p[k], out['PV'], out['PN'], r, g); pd, pl = curve(f('pbounce', .5)+f('psky', .3)+f('psun', .06), KD).mean(-1), curve(f('plamp', .16)+f('pglow', .5), KL).mean(-1); i = 0
+    for k in keys: q = parts[k]; n = len(q['V']); a, b = np.maximum(pd[i:i+n], .035), np.maximum(pl[i:i+n], .05); thin = np.isclose(q['A'], .001); a[thin] = .85; b[thin] = np.maximum(b[thin], .25); q['A'][thin] = 0; q['L'] = np.stack([np.ones(n), a, b], -1); i += n
+    sd, sl = pd[np_:].reshape(-1, 6), pl[np_:].reshape(-1, 6); even = lambda a: a*.55+.45*np.maximum(a.mean(1, keepdims=True), np.sort(a, 1)[:, 3:5].mean(1, keepdims=True)); sd, sl = even(sd), even(sl)
     for k, q in parts.items():
         if 'L' in q: continue
         y_ = q['V'][:, 1]; b = np.ones(len(y_)) if k == 'glass' else np.clip(.72+.28*(y_-y_.min())/max(np.ptp(y_), .001)*1.4, 0, 1) if k != 'u_hatlamp' else np.ones(len(y_))

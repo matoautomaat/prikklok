@@ -86,12 +86,14 @@ def fade(H, p):
     for i, (a, l) in enumerate(R): H.curl(H.on(a + r.random() * 6 - 3, l + r.random() * 3, .004), .0185 + .004 * r.random(), tile='curls', h=.95, turn=r.random() * 3, key=i % 3 == 0)
 def afro(H, p):
     r = H.rng; H.shape([(1.618, 0, 0, 0), (1.608, .06, .06, .07), (1.575, .118, .11, .126), (1.520, .160, .142, .164), (1.450, .184, .156, .188), (1.380, .192, .152, .196), (1.310, .186, .136, .188), (1.250, .166, .114, .166), (1.200, .130, .09, .13), (1.15, .08, .07, .08)]); hm = lambda b: float(np.interp(abs(b), [0, 26, 44, 52, 62, 180], [19, 16, 6, -20, -52, -56])); H.fuzz(-180, 180, 16, hm, rows=7, bump=.012, out=lambda b, l: -.006 - .046 * float(step(66, 50, abs(b)) * step(8, -12, l)))
+    H.inside(58, 302, -2, -46, cols=8, rows=1, out=-.050)
     R = [(-52, -4), (-42, 9), (-26, 17), (-8, 21), (11, 20), (28, 16), (43, 8), (52, -6)] + [(f * a, l) for f in (1, -1) for a, l in ((66, -20), (68, -44), (92, -54), (94, -24), (84, 6), (74, 32))] + [(-30, 60), (40, 62), (180, 66), (150, -50), (-150, -50)]
     for i, (a, l) in enumerate(R): H.curl(H.on(a + r.random() * 6 - 3, l + r.random() * 4 - 2, -.014 if i > 7 else -.008), (.040 if i > 7 else .025) + .006 * r.random(), tile='curls' if i > 7 else 'curl', h=.80, turn=r.random() * 3, k=6 if i > 7 else 5, key=i % 2 == 0)
 def longcurls(H, p):
     """long ringlets, the top pulled back into a small knot"""
     r = H.rng; H.shape(moved(SHAPE, side=.004, top=.006, back=.004) + [(1.290, .138, .15, .152), (1.200, .154, .13, .166), (1.10, .160, .116, .170), (1.00, .146, .100, .158), (.92, .10, .08, .13)]); hm = lambda b: float(np.interp(abs(b), [60, 80, 180], [-96, -112, -124])); H.fuzz(58, 302, 12, hm, rows=8, bump=.014, top=lambda b: float(np.interp(abs(b), [56, 90, 130, 180], [6, 14, 34, 44])), rag=8., out=lambda b, l: -.004 - .020 * float(step(74, 60, abs(b)) * step(-60, -30, l))); H.inside(76, 284, -14, -78, rows=2)
-    for f in (1, -1): T = [((f * a, 21. - 22. * (max(a, 0) / 70) ** 2), (f * 180, 48 - .10 * a)) for a in (-5, 10, 24, 38, 52, 66, 80)]; H.strands(T if f > 0 else T[::-1], rows=6, depth=.018, tuck=0., mid=.012, sink=-.006, tile='lock')
+    for f in (1, -1): T = [((f * a, 21. - 22. * (max(a, 0) / 70) ** 2), (f * 180, 48 - .10 * a)) for a in (-5, 10, 24, 38, 52, 66, 80)]; H.strands(T if f > 0 else T[::-1], rows=5, depth=.018, tuck=0., mid=.012, sink=-.006, tile='lock')
+    for i, (a, l) in enumerate(((-58, 6), (-40, 17), (-20, 24), (4, 22), (24, 25), (44, 15), (60, 4), (-30, 48), (18, 50), (-70, 34), (72, 32))): H.curl(H.on(a + r.random() * 6, l, .000), .027 + .006 * r.random(), tile='curl', h=.75, turn=r.random() * 3, squash=1.25, key=i < 7 and i % 2 == 0)
     for i, (a, l) in enumerate(((180, 50), (160, 42), (200, 42), (180, 34))): H.curl(H.on(a, l, .010), .032, h=1., turn=r.random(), key=i == 0)
     for f in (1, -1):
         a, l, u = H.way((f * 36, 17), (f * 54, -46), 8); H.lock([H.on(x + 5 * np.sin(t * 11 + f), y, .008 + .006 * np.cos(t * 11 + f)) for x, y, t in zip(a, l, u)], .018, .008, form=(.7, 1., .9, .8, 0.), seg=8, tile='lock', key=False)
@@ -128,7 +130,8 @@ def hijab(H, p):
     V, N, F = head_mesh(p, False); m = 14
     for f in (1, -1):
         t = np.pi - np.pi * L(-.02, 1.02, m + 1); X = np.sin(np.clip(t, 0, np.pi)) * .0865; Y = 1.343 + np.cos(t) * np.where(np.cos(t) > 0, .106, .127 + p['long']); q = np.clip(np.c_[X, np.maximum(Y, 1.2285)], -.0999, None); P = np.array([lay(V, F, [c])[0][0] for c in q]); P[:, 1] = Y; P = P * [f, 1, 1] + [0, 0, .006]; A = np.degrees(np.arctan2(P[:, 0], P[:, 2] + .004)); l = np.where(P[:, 1] > 1.40, np.degrees(np.arcsin(np.clip((P[:, 1] - 1.40) / .204, -1, 1))), (P[:, 1] - 1.40) / .0033)
-        S = [((a, b), (f * float(np.interp(i / m, [0, .25, .55, .8, 1], [-4, 34, 96, 150, 186])), -108 - 6 * np.sin(i * 1.7))) for i, (a, b) in enumerate(zip(A, l))]; H.strands(S if f > 0 else S[::-1], rows=9, depth=.011, tuck=0., mid=.004, sink=0., first=P if f > 0 else P[::-1], tile='cloth', made=1., soft=.35, shade=(.66, 1., 1., 1.), wave=(2., .003, 1.))
+        T = np.degrees(np.clip(t, 0, np.pi)); go = lambda q: () if q > 84 else ((f * float(np.interp(q, [0, 20, 45, 84], [14, 60, 86, 80])), float(np.interp(q, [0, 20, 45, 84], [86, 70, 44, 4]))),)
+        S = [((a, b) + go(T[i]), (f * float(np.interp(i / m, [0, .25, .55, .8, 1], [-4, 34, 96, 150, 186])), -108 - 6 * np.sin(i * 1.7))) for i, (a, b) in enumerate(zip(A, l))]; H.strands(S if f > 0 else S[::-1], rows=9, depth=.011, tuck=0., mid=.004, sink=0., first=P if f > 0 else P[::-1], tile='cloth', made=1., soft=.35, shade=(.66, 1., 1., 1.), wave=(2., .003, 1.))
     R = lambda Q, w, t: H.lock([H.on(a, b, c) for a, b, c in Q], w, t, tile='cloth', seg=9, form=(.5, .9, 1., 1., .9, .5), shade=(.8, 1.02, 1.04, 1.02, .8), key=True, made=1.)
     R([(-112, -50, .004), (-70, -57, .008), (-20, -62, .012), (30, -70, .016), (74, -82, .012), (108, -92, .000)], .062, .020); R([(108, -48, .002), (66, -58, .006), (20, -68, .010), (-26, -80, .014), (-66, -92, .008), (-96, -100, .0)], .056, .018)
 

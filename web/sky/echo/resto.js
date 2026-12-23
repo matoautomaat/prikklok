@@ -35,7 +35,7 @@ export function createResto(X) {
   const met = new WeakMap(), painted = g => { if (!g) return false; const n = (met.get(g) || 0) + 1; met.set(g, n); let r = g; while (r.parent && r.parent !== w.scene) r = r.parent; return n > 2 && !look.isWaiting(r); }; // the look notices a new mesh after a picture and then keeps it unseen until its paint is ready: what stood there stays that long
   let there = false; const distant = on => { if (far.parent && painted(away_?.group)) { far.removeFromParent(); far.geometry.dispose(); } far.visible = on; if (away_) away_.group.visible = on; };
   const site = p => { const x = p.x - at.x, z = p.z - at.z, c = Math.cos(at.yaw), s = Math.sin(at.yaw); return { x: x * c - z * s, y: p.y - at.y, z: x * s + z * c }; };
-  const away = p => { const q = site(p), a = HOUSE.wing[0], b = HOUSE.front[2], c = HOUSE.annex[1], d = 20; return Math.hypot(Math.max(a - q.x, 0, q.x - b), Math.max(c - q.z, 0, q.z - d)); }; // metres to the house and its terrace
+  const away = p => { const q = site(p), a = HOUSE.wing[0], b = HOUSE.front[2], c = HOUSE.annex[1], d = 22.5; return Math.hypot(Math.max(a - q.x, 0, q.x - b), Math.max(c - q.z, 0, q.z - d)); }; // metres to the house and its terrace
   function guard(n, f) { const o = P[n]; if (!o || faults[n] > 4) return; try { return f(o); } catch (e) { faults[n] = (faults[n] || 0) + 1; if (faults[n] < 3) console.error('sky: ' + n, e); if (faults[n] > 4) try { o.stop?.(); } catch { /* left out */ } } }
 
   // ------------------------------------------------------------ what you bump into: it is there before the picture is

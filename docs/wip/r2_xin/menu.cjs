@@ -1,7 +1,7 @@
 // node menu.cjs <name> [who,palette ...]: the looks menu of the real game, sharp (3 dots a point)
 const { chromium } = require('playwright');
 (async () => {
-  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: 2, hasTouch: true, isMobile: true }), p = await c.newPage(), seen = new Set();
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: { width: 390, height: 844 }, deviceScaleFactor: +(process.env.DPR || 1), hasTouch: true, isMobile: true }), p = await c.newPage(), seen = new Set();
   p.on('console', m => { const s = m.type() + ' ' + m.text().slice(0, 260); if (/GPU stall|ReadPixels|KHR_parallel/.test(s) || seen.has(s)) return; seen.add(s); if (m.type() !== 'log') console.log('[page]', s); }); p.on('pageerror', e => console.log('[ERR]', e.message.slice(0, 300)));
   await p.goto(`http://127.0.0.1:8157/sky/play.html?lang=nl&film=0&weather=clear&tier=medium&hour=0.4&at=lawn&who=${process.argv[4] || 'xin'}`); await p.waitForFunction(() => window.__sky && window.__sky.state === 'play', null, { timeout: 90000 }); await p.waitForTimeout(1500);
   await p.evaluate(() => { for (const b of document.querySelectorAll('button')) if (b.textContent.includes('Toch zo') && b.offsetParent) b.click(); }); for (let i = 0; i < 6; i++) { await p.keyboard.press('Escape'); await p.waitForTimeout(3000); if (await p.evaluate(() => { const t = document.querySelector('[data-tab=me]'); t?.click(); return !!t; })) break; } await p.waitForTimeout(2500);
