@@ -13,7 +13,7 @@ export const QUICK = ['hello', 'here', 'follow', 'race', 'help', 'well', 'thanks
 export const FACES = ['😄', '😂', '😍', '😮', '😢', '👍', '❤️', '🎉', '🥟'];
 export const KEPT = 12, SPEAK = 2.6, HEAR = 30; // lines to read back, seconds somebody is looked at at most, metres you turn your head for
 export const reads = s => Math.min(8, Math.max(5, 4 + [...s].reduce((n, c) => n + (/\p{Script=Han}/u.test(c) ? 0.12 : 0.055), 0))); // seconds a balloon stays
-const muted = { ids: new Set(), names: new Set() }; // for as long as this page is open, also in the next land. By name too: who goes and comes back has another id
+const muted = new Map(); // name -> the ids he had. For as long as this page is open, also in the next land. By name too: who goes and comes back has another id
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), svg = d => `<svg class="sky-i" viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
 const TALK = svg('<path d="M6 8.500h20a2 2 0 0 1 2 2v9.500a2 2 0 0 1-2 2H15l-5.500 5V22H6a2 2 0 0 1-2-2v-9.500a2 2 0 0 1 2-2Z"/><path d="M10.500 15.200h.01M16 15.200h.01M21.500 15.200h.01" stroke-width="3"/>'), SEND = svg('<path d="M16 25V8M9 14.500 16 7.500l7 7"/>'), SHUT = svg('<path d="M8 12.500l8 8 8-8"/>');
 
@@ -39,7 +39,7 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
   quick.append(smiles, phrases); line.append(field, go); box.append(log, quick, line); layer.append(sky, btn, box);
 
   let open = false, seen = false, hid = false, news = 0, lookT = 0, speaker = null, mine = false, note = '', noteT = null, waitT = null, dead = false; const lines = [], talks = new Map(), map = { x: 0, y: 0, on: false }, S = { W: 0, H: 0, top: 0, low: 0, map: null };
-  const still = P => muted.ids.has(P.id) || muted.names.has(P.name), hidden = () => quiet() || root.classList.contains('is-quiet') || (root.dataset.view || 'play') !== 'play', words = v => (v.q ? t.has('chat.q.' + v.q) ? t('chat.q.' + v.q) : '' : v.m);
+  const still = P => muted.has(P.name) || [...muted.values()].some(q => q.has(P.id)), hidden = () => quiet() || root.classList.contains('is-quiet') || (root.dataset.view || 'play') !== 'play', words = v => (v.q ? t.has('chat.q.' + v.q) ? t('chat.q.' + v.q) : '' : v.m);
 
   // ---------------------------------------------------------------- saying and hearing
   function tell(v) {
@@ -53,10 +53,10 @@ export function createChat({ w, me, X = {}, ui, audio, t, root, quiet = () => fa
   }
   function add(id, name, text) { lines.push({ id, name, text }); if (lines.length > KEPT) lines.shift(); if (open) write(); }
   function hint(text) { note = text; clearTimeout(noteT); noteT = setTimeout(() => { note = ''; if (open) write(); }, 3500); if (open) write(); }
-  function mute(id, name) { muted.ids.add(id); muted.names.add(name); pop(id); if (speaker?.id === id) speaker = null; hint(t('chat.muted', { n: name })); }
-  function unmute(name) { muted.names.delete(name); for (const F of figs.values()) if (F.P.name === name) muted.ids.delete(F.P.id); for (const l of lines) if (l.name === name) muted.ids.delete(l.id); write(); }
+  function mute(id, name) { muted.set(name, (muted.get(name) || new Set()).add(id)); pop(id); if (speaker?.id === id) speaker = null; hint(t('chat.muted', { n: name })); }
+  function unmute(name) { muted.delete(name); write(); }
   function write() { // the last lines, and who you do not hear now
-    const L = []; if (muted.names.size) { const r = mk('p', 'ch-still'); r.append(mk('span', '', t('chat.still'))); for (const n of muted.names) { const b = mk('button', 'ch-n is-still', n); b.type = 'button'; b.setAttribute('aria-label', t('chat.unmute', { n })); b.onclick = () => unmute(n); r.append(b); } L.push(r); }
+    const L = []; if (muted.size) { const r = mk('p', 'ch-still'); r.append(mk('span', '', t('chat.still'))); for (const n of muted.keys()) { const b = mk('button', 'ch-n is-still', n); b.type = 'button'; b.setAttribute('aria-label', t('chat.unmute', { n })); b.onclick = () => unmute(n); r.append(b); } L.push(r); }
     for (const l of lines) { if (l.name && still(l)) continue; const r = mk('p', 'ch-r'), b = mk(l.name ? 'button' : 'b', 'ch-n', l.name || t('chat.me')); if (l.name) { b.type = 'button'; b.title = t('chat.mute', { n: l.name }); b.setAttribute('aria-label', b.title); b.onclick = () => mute(l.id, l.name); } r.append(b, mk('span', '', l.text)); L.push(r); }
     if (note) L.push(mk('p', 'ch-note', note)); log.replaceChildren(...L); log.hidden = !L.length; log.scrollTop = log.scrollHeight; tall();
   }
