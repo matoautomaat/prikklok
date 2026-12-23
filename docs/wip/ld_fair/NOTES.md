@@ -32,3 +32,6 @@ Next: final bake `bash $S/slot_low.sh $S/blend/bin/python art/sky/fair.py $S/ld_
 
 ## 09:28
 Final pack is in (325927 bytes, made with fair.py as it is now). Mounts now have the right size and you sit ON their back (numbers in MOUNTS, measured with node/back.mjs), four visitors ride the carousel. Tour t6 in the queue (t6.log, shots/t6.jpg). Tests 29 + 22 green.
+
+## 09:42
+t6.jpg seen: wheel, carousel, swing, coaster good; street 203k, most views 130-200k, 72-111 calls. Since then: lens of buns/noodles, warmer dumplings, lighter creatures beyond 4.5 m, w.hush 0.8. Tour t7 in the queue checks these (t7.log, shots/t7.jpg). Tests 29 + 24 green.
