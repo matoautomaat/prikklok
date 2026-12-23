@@ -3,13 +3,9 @@
 // decides everything; this file shows what it says, one event after the other, and gives your choice back.
 //
 //   const duel = createDuel({ w, C, beasts, ui, audio, t, root, p, X, me, faces, pack, wild })
-<<<<<<< HEAD
 //   duel.meet({ wild } | { trainer, x, y, z } | { giant, x, y, z, yaw, B }) -> Promise<result | null>   from the button to the last line: asks the server, plays it, tells the server
-=======
-//   duel.meet({ wild } | { trainer, x, y, z }) -> Promise<result | null>   from the button to the last line: asks the server, plays it, tells the server
 //   duel.meet({ guard, ring: { x, y, z, a } })   somebody who stands guard in a land (rules/guards.js): between walls the place says where the round is
 //       and which way you look (a, the direction from yours to his), because there is only one good place
->>>>>>> origin/feature/lands
 //   duel.play({ seed, mine, theirs, kind, skill, foe, at, catching, bag }) -> Promise<{ choices, result, F } | null>
 //       mine, theirs, kind, skill, catching: as createField wants them. foe: { id, B, x, y, z } the wild one that stands there already;
 //       at: { x, y, z } the middle of the round at a trainer. bag: { paper: 3, ... } your lanterns; odds(kind, F): how good one would be, in words
@@ -31,11 +27,8 @@ import { createField, STATUSES } from './rules/field.js';
 import { MOVES } from './rules/moves.js';
 import { ELDER, LANTERNS, catchChance, catchingOf, oddsIn } from './rules/catch.js';
 import { LOST, TRAINER } from './rules/temples.js';
-<<<<<<< HEAD
 import { GIANT } from './rules/giants.js';
-=======
 import { GUARD, GUARD_LOST } from './rules/guards.js';
->>>>>>> origin/feature/lands
 import { paintOf } from './paint.js';
 import { createSigns } from './signs.js';
 import { createDuelUi } from './duel_ui.js';
@@ -411,17 +404,10 @@ export function createDuel(o) {
   }
   // from the button to the last line. n: { wild: the animal as wilds.js knows it } or { trainer: 'meadow.easy', x, y, z }
   async function meet(n) {
-<<<<<<< HEAD
-    const { store } = o, q = n.wild, all = o.wild?.(), f = await store.do('fight', q ? { wild: q.id } : n.giant ? { giant: n.giant } : { trainer: n.trainer }), B = q ? all?.at?.(q.id) : null, z = B?.root.position, luck = q ? f.luck || {} : null, lamps = q && !luck.full ? store.state.bag.lanterns : null; let a = null;
+    const { store } = o, q = n.wild, all = o.wild?.(), f = await store.do('fight', q ? { wild: q.id } : n.giant ? { giant: n.giant } : n.guard ? { guard: n.guard } : { trainer: n.trainer }), B = q ? all?.at?.(q.id) : null, z = B?.root.position, luck = q ? f.luck || {} : null, lamps = q && !luck.full ? store.state.bag.lanterns : null; let a = null;
     if (q) all?.hold?.(q.id, true);
     try {
-      const T = TRAINER[n.trainer], g = GIANT[n.giant]; a = await play({ ...f, says: T ? { name: t.of(T.name), before: t.of(T.before), after: t.of(T.after), lost: t.of(LOST) } : g ? { name: t.of(g.name), after: t.of(g.note), lost: t('duel.carried') } : null, foe: n.B ? { id: n.giant, B: n.B, x: n.x, y: n.y, z: n.z } : q ? { id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : { x: n.x, y: n.y, z: n.z, yaw: n.yaw }, catching: lamps ? catchingOf(luck) : null, bag: lamps, odds: (k, F) => catchChance({ ...oddsIn(luck, { foe: F.done ? { ...F.foe, left: 0 } : F.foe, best: Math.max(...F.sides[0].map(u => u.level)), lantern: k }), ...(F.done ? { beaten: true } : {}) }), again: lamps ? lantern => store.do('catch', { wild: q.id, lantern }) : null, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) });
-=======
-    const { store } = o, q = n.wild, all = o.wild?.(), f = await store.do('fight', q ? { wild: q.id } : n.guard ? { guard: n.guard } : { trainer: n.trainer }), B = q ? all?.at?.(q.id) : null, z = B?.root.position, luck = q ? f.luck || {} : null, lamps = q && !luck.full ? store.state.bag.lanterns : null; let a = null;
-    if (q) all?.hold?.(q.id, true);
-    try {
-      const T = GUARD[n.guard] || TRAINER[n.trainer]; a = await play({ ...f, says: T ? { name: t.of(T.name), before: t.of(T.before), after: t.of(T.after), lost: t.of(n.guard ? GUARD_LOST : LOST) } : null, foe: q ? { id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : n.ring || { x: n.x, y: n.y, z: n.z }, catching: lamps ? catchingOf(luck) : null, bag: lamps, odds: (k, F) => catchChance({ ...oddsIn(luck, { foe: F.done ? { ...F.foe, left: 0 } : F.foe, best: Math.max(...F.sides[0].map(u => u.level)), lantern: k }), ...(F.done ? { beaten: true } : {}) }), again: lamps ? lantern => store.do('catch', { wild: q.id, lantern }) : null, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) });
->>>>>>> origin/feature/lands
+      const T = GUARD[n.guard] || TRAINER[n.trainer], g = GIANT[n.giant]; a = await play({ ...f, says: T ? { name: t.of(T.name), before: t.of(T.before), after: t.of(T.after), lost: t.of(n.guard ? GUARD_LOST : LOST) } : g ? { name: t.of(g.name), after: t.of(g.note), lost: t('duel.carried') } : null, foe: n.B ? { id: n.giant, B: n.B, x: n.x, y: n.y, z: n.z } : q ? { id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : n.ring || { x: n.x, y: n.y, z: n.z, yaw: n.yaw }, catching: lamps ? catchingOf(luck) : null, bag: lamps, odds: (k, F) => catchChance({ ...oddsIn(luck, { foe: F.done ? { ...F.foe, left: 0 } : F.foe, best: Math.max(...F.sides[0].map(u => u.level)), lantern: k }), ...(F.done ? { beaten: true } : {}) }), again: lamps ? lantern => store.do('catch', { wild: q.id, lantern }) : null, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) });
     } finally { if (q) { const w1 = all?.list?.get?.(q.id); if (a?.result.how === 'caught') all?.take?.(q.id); else if (w1?.b && B) all.nav?.put?.(w1.b, B.root.position.x, B.root.position.y, B.root.position.z, B.root.rotation?.y || 0); all?.hold?.(q.id, false); } }
     return a ? (n.giant ? { ...a.result, first: !!a.told?.first, hint: a.told?.hint || null, people: a.told?.people || null } : a.result) : null;
   }

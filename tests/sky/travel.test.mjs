@@ -14,8 +14,8 @@ import { NAMES, bake, createLandSound } from '../../web/sky/echo/lands_sound.js'
 const A = p => new URL(`../../web/sky/assets/${p}`, import.meta.url), nap = ms => new Promise(r => setTimeout(r, ms));
 const made = new Map(); const land = async k => { if (!made.has(k)) made.set(k, openPlace(placeOf(k)).then(m => ({ m, C: m.makeCourse({ level: 2 }) }))); return made.get(k); };
 
-test('four lands: each key leads to a place, and each has a name in two languages', () => {
-  assert.deepEqual(LANDS, ['isles', 'castle', 'haunt', 'fair']); for (const k of LANDS) assert.equal(HERD[k].name.length, 2); for (const k of LANDS.slice(1)) assert.equal(PLACES[placeOf(k)].key, k); assert.equal(new Set(PLACES.map(p => p.key)).size, PLACES.length); assert.equal(placeOf('nowhere'), 0);
+test('five lands: each key leads to a place, and each has a name in two languages', () => {
+  assert.deepEqual(LANDS, ['isles', 'castle', 'haunt', 'fair', 'peak']); for (const k of LANDS) assert.equal(HERD[k].name.length, 2); for (const k of LANDS.slice(1)) assert.equal(PLACES[placeOf(k)].key, k); assert.equal(new Set(PLACES.map(p => p.key)).size, PLACES.length); assert.equal(placeOf('nowhere'), 0);
 });
 test('every new land: you stand on something, the boat has a jetty near it, a turtle carries it, and its words are there', async () => {
   for (const k of LANDS.slice(1)) {
