@@ -1,0 +1,3 @@
+log('boat', await ev(async () => { const g = __sky; g.set(0, 0, 47, 0); await VT.run(0.3); const l = []; const r = await VT.run(6, () => { BOT.world(0, 1); return g.offer?.icon === 'glide'; }); BOT.stick(0, 0); await VT.run(0.6); return [r, g.offer?.label, BOT.at()]; })); await shot('t_boat');
+log(await ev(async () => { const g = __sky; g.act(); await VT.run(1.5); return [g.state, document.querySelector('.sky-map,[class*=map]')?.innerText?.slice(0, 200)]; })); await shot('t_map');
+log(await ev(async () => { const D = __sky.parts.dragons, p = __sky.p; return D.list.map(d => [d.kind || d.name || Object.keys(d).join().slice(0, 80), JSON.stringify(d.pos || d.at || d.head || 0).slice(0, 80)]); }));

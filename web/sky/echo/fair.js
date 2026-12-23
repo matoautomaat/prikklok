@@ -51,7 +51,7 @@ export async function createFair(X) {
   }
 
   // ================================================================ sitting down, looking round, getting out
-  const ride_ = { on: null, k: 0, look: { yaw: 0, pitch: 0, idle: 9 }, eyes: true, gone: 0, wait: 0 }, from = { x: 0, y: 0, z: 0 }; let near = null, lookT = 0;
+  const ride_ = { on: null, k: 0, look: { yaw: 0, pitch: 0, idle: 9 }, eyes: true, gone: 0, wait: 0 }, from = { x: 0, y: 0, z: 0 }; let near = null, lookT = 0, big = null;
   const lens = { k: 1, dur: 1, pos: new V(), q: new THREE.Quaternion(), fov: 50, was: new V(), wasQ: new THREE.Quaternion(), wasF: 50 }, M = new THREE.Matrix4(), E = new V(), D = new V(), U = new V(), Z = new V(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), E3 = new V();
   const hold = dur => { lens.k = 0; lens.dur = dur; lens.was.copy(w.camera.position); lens.wasQ.copy(w.camera.quaternion); lens.wasF = w.camera.fov; };
   let camYaw = 0, whole = false; const CP = 0.25; // whole: at a stall nothing round you goes thin, else the counter under your bowl is gone
@@ -114,7 +114,7 @@ export async function createFair(X) {
       const goal = (X.W?.t ?? T + dt) + shift; T += dt; const d = goal - T; if (abs(d) > 0.6) T = goal; else T += d * min(1, dt * 0.6); night = w.look.U?.night?.value ?? 1;
       float(min(dt, 0.05)); const r = ride_.on; if (r) { r.t += dt; ride_.k = min(1, ride_.k + dt / (r.def.rise || 0.75)); }
       if (pending) { const q = pending.def, u = q.train ? standing(q.train, q.n) : null; if (hypot(me.x - q.at[0], me.z - q.at[2]) > q.r + 1.5) pending = null; else if (u ? u.wait < 0.2 : R.towerQ(pending.i, T) < R.TOWER.stay - 0.8) { if (u) pending.i = u.i; sit(pending); } }
-      if ((lookT -= dt) < 0) { lookT = 0.12; choose(); } S.update(dt, T, { others, boat, ride: r }); St.update(dt, T); F.update(dt, T, { busy: r ? r.def.key : St.busy }); way(r, dt);
+      if ((lookT -= dt) < 0) { lookT = 0.12; choose(); if (!big && w.tier !== 'high' && (big = w.scene.getObjectByName?.('turtle'))) big.traverse(o => { if (o.name === 'line') o.visible = false; }); } /* the ink round the great turtle is too thin to see from the fair */ S.update(dt, T, { others, boat, ride: r }); St.update(dt, T); F.update(dt, T, { busy: r ? r.def.key : St.busy }); way(r, dt);
     },
     pose(at, x) { const r = ride_.on; if (!r) { St.pose(at, x); return; } seatAt(O); const k = soft(ride_.k), yaw = atan2(O.f[0], O.f[2]), arc = sin(PI * k) * (0.35 + max(0, O.y - from.y) * 0.12); at.x = mix(from.x, O.x, k); at.y = mix(from.y, O.y - 0.42, k) + (k < 1 ? arc : 0); at.z = mix(from.z, O.z, k); at.yaw = wrap(from.yaw + wrap(yaw - from.yaw) * k); at.vx = at.vy = at.vz = 0; at.moving = false; x.x = at.x; x.y = at.y; x.z = at.z; x.yaw = at.yaw; x.anim = k > 0.35 ? 'sit' : 'rise'; },
     hands(r) { stick.x = r.x || 0; stick.z = r.z || 0; if (ride_.on) { if (r.jump && !held) { ride_.eyes = !ride_.eyes; play('tap'); } held = !!r.jump; } else St.hands(r); },
