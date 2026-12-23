@@ -44,25 +44,54 @@ export function createInk(scene, camera) {
       a.copy(b); d.copy(c);
     }
   }
+  // Share each bend across the adjacent quads. Blend between noise samples instead
+  // of replacing the whole silhouette every few frames.
+  const path = Array.from({ length: 31 }, () => ({ point: V(), edge: V() }));
   function bolt(start, end, t, col = INK.lightning, alpha = 1, size = 1) {
-    const steps = max(5, min(22, Math.ceil(start.distanceTo(end) * 2.8)));
-    const phase = Math.floor(t * 26) * 18.21;
-    q.copy(start);
+    const length = start.distanceTo(end);
+    if (length < 1e-5 || alpha <= 0 || size <= 0) return;
+    const steps = max(6, min(30, Math.ceil(length * 3.5)));
+    const phase = t * 17, tick = Math.floor(phase), f = phase - tick, mix = f * f * (3 - 2 * f);
+    const scale = min(size, length * .65);
+    for (let i = 0; i <= steps; i++) {
+      const p = path[i].point, u = i / steps;
+      p.lerpVectors(start, end, u);
+      if (!i || i === steps) continue;
+      const h = tick * 18.21 + i * 19.7, j = h + 18.21;
+      const k = scale * .16 * min(1, u * 6, (1 - u) * 6);
+      p.x += k * ((1 - mix) * sin(h * 2.5) + mix * sin(j * 2.5));
+      p.y += k * ((1 - mix) * cos(h * 10) + mix * cos(j * 10));
+      p.z += k * ((1 - mix) * cos(h * 3.7) + mix * cos(j * 3.7));
+    }
+    for (let i = 0; i <= steps; i++) {
+      const { point, edge } = path[i];
+      edge.subVectors(path[min(i + 1, steps)].point, path[max(0, i - 1)].point).cross(az);
+      if (edge.lengthSq() < 1e-8) edge.copy(ax);
+      if (i && edge.dot(path[i - 1].edge) < 0) edge.negate();
+      edge.setLength(scale * (.87 + .13 * sin(t * 37 + i * 1.8)) * (i && i < steps ? 1 : .72));
+      if (!i || i === steps || i % 5 !== 3) continue;
+      const h = i * 2.4 + t * 6;
+      q1.copy(point).addScaledVector(ax, scale * .34 * sin(h));
+      q1.y += scale * .28 * cos(h * 1.6);
+      q2.copy(q1).addScaledVector(ax, scale * .16 * sin(h));
+      q2.y += scale * .42 * cos(h * 1.6); q2.z += scale * .34 * sin(h * 1.3);
+      stroke(point, q1, .05 * scale, col, .72 * alpha, .6);
+      stroke(point, q1, .022 * scale, 0xeeffff, alpha, .6);
+      stroke(q1, q2, .03 * scale, 0xb7faff, alpha, .02);
+    }
+    band(steps, .166, col, .14 * alpha);
+    if (density === 1) band(steps, .08, col, .46 * alpha);
+    band(steps, .038, 0x62ddff, .94 * alpha);
+    band(steps, .016, 0xffffff, alpha);
+  }
+  function band(steps, width, col, alpha) {
     for (let i = 1; i <= steps; i++) {
-      q1.lerpVectors(start, end, i / steps);
-      if (i < steps) {
-        const h = phase + i * 19.7, k = size * .14;
-        q1.x += sin(h * 2.5) * k; q1.y += cos(h * 10) * k; q1.z += cos(h * 3.7) * k;
-        if (i % 3 === 1) {
-          q2.copy(q1); q2.x += sin(h) * .49; q2.y += cos(h * 1.4) * .56; q2.z += sin(h * 1.9) * .69;
-          stroke(q1, q2, .112 * size, 0x1556dd, alpha, .05);
-          stroke(q1, q2, .071 * size, 0xd5fcff, alpha, .02);
-        }
-      }
-      stroke(q, q1, .279 * size, 0x2c418d, .54 * alpha);
-      stroke(q, q1, .157 * size, col, .99 * alpha);
-      stroke(q, q1, .066 * size, 0xf7ffff, alpha);
-      q.copy(q1);
+      const left = path[i - 1], right = path[i];
+      a.copy(left.point).addScaledVector(left.edge, width);
+      b.copy(right.point).addScaledVector(right.edge, width);
+      c.copy(right.point).addScaledVector(right.edge, -width);
+      d.copy(left.point).addScaledVector(left.edge, -width);
+      quad(a, b, c, d, col, alpha);
     }
   }
   function speck(at, vel, color, duration, width, gravity = 2) {
