@@ -28,7 +28,7 @@ const ROOMS = { // gate: the open door you see, [x, z, which way it looks]; me, 
   battle: { p: 'ci_arms', c: [10.7, -9.7], l: WARM, gate: [-3.4, 2.7, PI / 2], no: SPEARS, lamps: [[-3.2, 2.6, -1.6, 1.1], [0, 3.6, -3.6, 0.9], [2.6, 2.4, 1.4, 0.7]] },
   elite: { p: 'ci_landing', c: [-11.3, 0.9], l: DUSK, gate: [3, 0.1, -PI / 2], lamps: [[-2.8, 2.6, -1.6, 1.0], [2.4, 2.6, -3, 1.0], [0, 4.4, 0.6, 0.8]] },
   boss: { p: 'ci_throne', c: [0, -7.2], l: RED, lamps: [[-4.8, 2.9, -3.4, 1.3], [4.8, 2.9, -3.4, 1.3], [0, 4.6, 0, 0.9]] },
-  fire: { p: 'ci_kitchen', c: [-10.8, -11.7], l: { ...RED, pow: 0.55 }, lamps: [[0, 0.8, -2.5, 2.0], [0, 1.6, -2.2, 0.8], [3.2, 2.6, 1.2, 0.5]], hearth: [0, 0.5, -2.75] },
+  fire: { p: 'ci_kitchen', c: [-10.8, -11.7], l: { ...RED, pow: 0.55 }, lamps: [[0, 0.8, -2.5, 2.0], [0, 1.6, -2.2, 0.8], [3.2, 2.6, 1.2, 0.5]], hearth: [0, 0.5, -2.75], no: (e, n) => n === 'glow' && e[4] < 1.9 /* painted flames: here they are real ones */ },
   shop: { p: 'ci_kitchen', c: [-9.9, -8], ry: -PI / 2, host: [0.95, -2.0], l: WARM, lamps: [[-1.8, 2.4, -1.2, 1.0], [1.8, 2.4, -1.2, 1.0], [0, 2.8, 1.8, 0.6]] },
   library: { p: 'ci_library', c: [-0.6, 10.9], ry: PI, l: DUSK, lamps: [[-2.2, 1.3, -1, 0.8], [1.8, 3.4, -2, 1.0], [0, 4.6, 1, 0.8]] },
   smith: { p: 'ci_arms', c: [9.7, -11.7], l: RED, lamps: [[-1.7, 1.2, -1.5, 1.5], [-1.8, 2.6, 2.1, 0.8], [1.8, 2.8, -2, 0.7]], anvil: [-1.7, 1.08, -1.7], me: [1.0, 0.2], pal: [2.0, 0.9], host: [-0.55, -1.75], tall: { me: [0.95, 1.3], pal: [-0.5, 1.6], host: [-0.55, -1.6] }, gate: [-2.4, 4.7, PI / 2], no: SPEARS },
@@ -64,7 +64,7 @@ const CUT = 2.25; function hollow(piece, r) {
     const keep = [], more = []; for (let i = 0; i < I.length; i += 3) {
       const t = [I[i], I[i + 1], I[i + 2]], e = E.get(root(t[0])), x = t.map(j => X_(p.getX(j), p.getZ(j))), z = t.map(j => Z_(p.getX(j), p.getZ(j))), y = max(...t.map(j => p.getY(j))), xm = (x[0] + x[1] + x[2]) / 3, zm = (z[0] + z[1] + z[2]) / 3, nx = n.getX(t[0]) * cs + n.getZ(t[0]) * sn, big = e[3] - e[2] > 5 || e[1] - e[0] > 5;
       const floor = y < 0.012 && n.getY(t[0]) > 0.9, wall = abs(nx) > 0.9 && (abs(xm - B[0]) < 0.02 || abs(xm - B[1]) < 0.02); if (wall || (floor && zm > B[2])) more.push(...t);
-      if (r.no?.(e) || (zm > B[3] && y < 0.07)) continue; if (floor || wall || e[4] < 0.07 || (big ? zm < CUT : e[3] < CUT) || (side(xm) && zm < B[3] - 0.6)) keep.push(...t);
+      if (r.no?.(e, m.name) || (zm > B[3] && y < 0.07)) continue; if (floor || wall || e[4] < 0.07 || (big ? zm < CUT : e[3] < CUT) || (side(xm) && zm < B[3] - 0.6)) keep.push(...t);
     }
     const put = (l, dz) => { if (!l.length) return; const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(l); h.boundingSphere = g.boundingSphere?.clone() || null; const o = new THREE.Mesh(h, m.material); o.name = m.name; o.castShadow = false; o.receiveShadow = true; o.position.set(-r.c[0] - sn * dz, 0, -r.c[1] + cs * dz); G.add(o); }; put(keep, 0); put(more, deep - 0.01);
   }
@@ -231,7 +231,7 @@ export function createStage(X) {
     if (!on) return; real += dt; const step = still > 0 ? dt * 0.06 : dt * (quick ? FAST : 1); still = max(0, still - dt); T += step; clock(); if (!on) return; let n = 0; const h = min(step, 1 / 30);
     for (const a of all()) { a.kvx += (-a.kx * 95 - a.kvx * 13) * h; a.kvz += (-a.kz * 95 - a.kvz * 13) * h; a.kx += a.kvx * h; a.kz += a.kvz * h; const q = at(a); a.put(q.x, q.y, q.z, a.yaw + a.turn, step); if (n < 6) { const s = a.r * 2.9 * max(0.001, a.shown) * (1 - 0.3 * clamp(a.oy)); spots.setMatrixAt(n++, M4.makeScale(s, 1, s).setPosition(q.x - O.x, 0.02 + n * 0.001, q.z - O.z)); } }
     spots.count = n; spots.instanceMatrix.needsUpdate = true; if (ring.visible) { const a = foes[chosen]; if (!a || a.out) ring.visible = false; else { const s = a.r * 3.1 * (1 + 0.04 * sin(real * 4)); ring.position.set(a.x, 0.035, a.z); ring.scale.set(s, 1, s); ring.rotation.y = real * 0.5; } }
-    if (place?.hearth && (puffT -= dt) < 0) { puffT = 0.11; const q = place.hearth; P.dot(D.flame, O.x + q[0] + R(0.35), O.y + q[1], O.z + q[2] + R(0.1), 0, 0.9, 0, 1.0); if (Math.random() < 0.25) P.dot(D.mote, O.x + q[0] + R(0.5), O.y + q[1] + 0.4, O.z + q[2] + 0.3, R(0.3), 0.9, 0.3, 1); }
+    if (place?.hearth && (puffT -= dt) < 0) { puffT = 0.055; const q = place.hearth, u = R(0.55); P.dot(D.flame, O.x + q[0] + u, O.y + q[1] - 0.25, O.z + q[2] + R(0.12), -u * 0.5, 1.2 - abs(u) * 0.6, 0, 1.15); if (Math.random() < 0.25) P.dot(D.mote, O.x + q[0] + R(0.5), O.y + q[1] + 0.4, O.z + q[2] + 0.3, R(0.3), 0.9, 0.3, 1); }
     F?.update(step); layers(); lens(dt); P.update(still > 0 ? dt * 0.35 : step);
   }
 
