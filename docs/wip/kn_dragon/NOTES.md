@@ -15,3 +15,4 @@ Found: the painted clouds are cards that stand from 60 m on, so at its true dept
 08:47 gold head was brown because dark teal was not seen as green: now by proportion. run2.sh = stage check, run4.sh = game check.
 08:50 FOUND: normals of the skull pointed inwards (dark flat heads, all kinds). head() in dragons.py: f[:, ::-1]; pack made again. norm.mjs checks it.
 08:54 S.png = game with everything on, all lanes well in the picture by day and night. Waiting: N.png (stage, new heads), then run5 = heads + cost in the game.
+08:57 N.png: heads are bright now, the one in the photo camera turns and looks at you. Waiting: run5 (t.log, T.png).

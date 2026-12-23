@@ -12,8 +12,8 @@ const WARM = [1, 0.56, 0.22], FIRE = [1, 0.46, 0.14], JADE = [0.20, 0.78, 0.62],
 // what shines in the dark: colour, how high (of size 1), round glow [size, power], light on the ground [radius, power]
 const SHINE = {
   campfire: [FIRE, 0.7, [5.2, 0.62], [9.5, 1.5]], kiln: [FIRE, 0.9, [3.4, 0.5], [6.5, 1.0]], kiln_s: [FIRE, 0.55, [2.2, 0.45], [4.5, 0.8]],
-  lantern_float: [WARM, 0, [2.2, 0.36], [5, 0.34]], lantern_stone: [WARM, 1.2, [2.2, 0.5], [5, 0.8]],
-  shroom_l: [JADE, 2.2, [5, 0.26], [6.5, 0.6]], shroom_m: [JADE, 1.2, [3.2, 0.26], [4.6, 0.5]], shroom_s: [JADE, 0.35, [1.3, 0.26], [2.4, 0.4]],
+  lantern_float: [WARM, 0, [2.0, 0.28], [5, 0.30]], lantern_stone: [WARM, 1.2, [2.2, 0.5], [5, 0.8]],
+  shroom_l: [JADE, 2.2, [4, 0.16], [6.5, 0.45]], shroom_m: [JADE, 1.2, [2.6, 0.18], [4.6, 0.4]], shroom_s: [JADE, 0.35, [1.3, 0.26], [2.4, 0.4]],
   gem_l: [CLEAR, 1.2, [3.4, 0.24], [4.8, 0.42]], gem_m: [CLEAR, 0.7, [2.2, 0.24], [3.4, 0.36]], gem_s: [CLEAR, 0.35, [1.2, 0.24], [2.2, 0.3]],
 };
 export const turnOf = (i, n) => 0.16 + 0.50 * (((i * 0.61803) % 1) * 0.5 + (i / Math.max(1, n)) * 0.5); // how dark it must be for lamp i: one after another, a little out of order
