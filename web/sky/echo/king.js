@@ -21,13 +21,13 @@ export function placeFor(C, me, from) {
 export async function kingJoins({ w, C, me, fx, audio, ui, t, lens, from = null, hold = () => false, stopped = () => false }) {
   const at = placeFor(C, me, from), rest = { vx: 0, vy: 0, vz: 0, dead: 0, stun: 0, ground: { look: 'stone' }, jumps: 0 }, say = () => { ui.say(t('find.masker'), { icon: 'crown', ms: 6500 }); };
   if (!at || !w.people?.make) { say(); return false; }
-  const c = w.people.make('masker', { who: 'masker' }), film = createJoinFilm(lens), K = { x: at.x, y: at.y, z: at.z, yaw: Math.atan2(me.x - at.x, me.z - at.z), gx: 0, gz: 0 }; let T = -1, clock = 0, wait = 0, bowed = false, done = null; const end = new Promise(r => { done = r; });
+  const c = w.people.make('masker', { who: 'masker' }), film = createJoinFilm(lens), K = { x: at.x, y: at.y, z: at.z, yaw: Math.atan2(me.x - at.x, me.z - at.z), gx: 0, gz: 0 }; let T = -1, clock = 0, wait = 0, bowed = false, quiet = false, done = null; const end = new Promise(r => { done = r; });
   const whole = () => { let all = !!(c.model?.visible && c.look?.who === 'masker'); if (all) c.root?.traverse(o => { if (o.isMesh && !o.layers.mask) all = false; }); return all; }; // look.js keeps a part unseen until the graphics card is ready for it
   const stop = ui.each(dt => {
     clock += dt; if (stopped()) return done(false); let off = 0;
-    if (T < 0) { off = 1; if (hold()) { wait = 0; clock = Math.min(clock, 8); } else if (whole() && ++wait > 3) { T = 0; film.play(K, me, { long: KING, way }); audio?.play?.('gong', { vol: 0.5, pitch: 0.55 }); } else if (clock > 9) return done(false); }
-    else { T += dt; if (!bowed && T > BOW) { bowed = true; w.people.play(c, 'wave', 0.35); audio?.play?.('finish'); say(); } if (T > BOW + 2.6) w.people.play(c, null); if (T > KING + 3) return done(true); }
+    if (T < 0) { off = 1; if (hold()) { wait = 0; clock = Math.min(clock, 8); } else if (whole() && ++wait > 3) { T = 0; film.play(K, me, { long: KING, way }); ui.quiet?.(quiet = true); audio?.play?.('gong', { vol: 0.5, pitch: 0.55 }); } else if (clock > 9) return done(false); }
+    else { T += dt; if (!bowed && T > BOW) { bowed = true; ui.quiet?.(quiet = false); /* his line is in the same layer as the buttons */ w.people.play(c, 'wave', 0.35); audio?.play?.('finish'); say(); } if (T > BOW + 2.6) w.people.play(c, null); if (T > KING + 3) return done(true); }
     w.people.pose(c, off ? { ...rest, dead: 1 } : rest, K.x, K.y, K.z, K.yaw, dt, clock, K);
   });
-  const ok = await end; stop(); film.stop(); if (T > 0) fx?.burst?.('puff', K.x, K.y + 0.9, K.z, { n: 12, scale: 1.4 }); w.people.remove('masker'); if (stopped()) return false; if (!bowed) say(); return ok;
+  const ok = await end; stop(); film.stop(); if (quiet) ui.quiet?.(false); if (T > 0) fx?.burst?.('puff', K.x, K.y + 0.9, K.z, { n: 12, scale: 1.4 }); w.people.remove('masker'); if (stopped()) return false; if (!bowed) say(); return ok;
 }

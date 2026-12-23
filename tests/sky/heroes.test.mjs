@@ -92,7 +92,7 @@ test('his scene: short, from and to the picture you had, without a jump, and on 
 
 async function sceneOf({ loads = true, holds = 0, leave = Infinity } = {}) {
   const L = { said: 0, plays: [], removed: 0, lens: null, taken: 0, bursts: 0 }; let f = null, T = 0; const c = { look: { who: 'masker' }, model: { visible: loads }, root: null };
-  const done = kingJoins({ w: { people: { make: () => c, play: (_, k) => L.plays.push(k), pose() {}, remove() { L.removed++; } } }, C: FLAT, me: LAIR, fx: { burst() { L.bursts++; } }, audio: null, t: k => k, lens: { take(g) { L.lens = g; L.taken++; }, release() { L.lens = null; } }, ui: { say() { L.said++; }, each(g) { f = g; return () => { f = null; }; } }, hold: () => T < holds, stopped: () => T > leave });
+  const done = kingJoins({ w: { people: { make: () => c, play: (_, k) => L.plays.push(k), pose() {}, remove() { L.removed++; } } }, C: FLAT, me: LAIR, fx: { burst() { L.bursts++; } }, audio: null, t: k => k, lens: { take(g) { L.lens = g; L.taken++; }, release() { L.lens = null; } }, ui: { say() { assert.ok(!L.quiet, 'his line can be read'); L.said++; }, quiet(v) { L.quiet = v; }, each(g) { f = g; return () => { f = null; }; } }, hold: () => T < holds, stopped: () => T > leave });
   const cam = new THREE.PerspectiveCamera(50, 0.5); cam.position.set(0, 3, 6); let from = null; for (let i = 0; i < 60 * 40 && f; i++) { T += 1 / 60; f(1 / 60); L.lens?.(cam, 1 / 60); if (L.taken && from === null) from = T; } const ok = await done; return { ...L, ok, from, T };
 }
 const FLAT = (await import('../../web/sky/places/peak.js')).makeCourse({ level: 1 }), LAIR = FLAT.guards.find(g => g.id === 'holle').stand;
@@ -103,5 +103,5 @@ test('the scene waits for the picture, bows once, says it once and cleans up; it
   let r = await sceneOf(); assert.deepEqual([r.ok, r.said, r.removed, r.lens, r.taken, r.plays.filter(k => k === 'wave').length > 0], [true, 1, 1, null, 1, true]);
   r = await sceneOf({ holds: 14 }); assert.ok(r.ok && r.from >= 14, `began at ${r.from}`); assert.equal(r.said, 1);
   r = await sceneOf({ loads: false }); assert.deepEqual([r.ok, r.said, r.removed, r.taken], [false, 1, 1, 0]);
-  r = await sceneOf({ leave: 3 }); assert.deepEqual([r.ok, r.said, r.removed, r.lens], [false, 0, 1, null]);
+  assert.ok(!r.quiet); r = await sceneOf({ leave: 3 }); assert.deepEqual([r.ok, r.said, r.removed, r.lens, r.quiet], [false, 0, 1, null, false], 'the buttons are back too');
 });
