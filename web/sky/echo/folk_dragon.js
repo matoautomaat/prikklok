@@ -7,6 +7,7 @@ import { ROW, DATA } from './folk_draw.js';
 const { sin, cos, min, max, abs, PI, hypot, atan2, sqrt, exp } = Math, TAU = PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), near = a => ((a + PI) % TAU + TAU) % TAU - PI, S = t => { t = clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 const K = (t, ...p) => { if (t <= p[0][0]) return p[0][1]; for (let i = 1; i < p.length; i++) if (t < p[i][0]) return p[i - 1][1] + (p[i][1] - p[i - 1][1]) * S((t - p[i - 1][0]) / (p[i][0] - p[i - 1][0])); return p.at(-1)[1]; };
 const NS = 22, SEG = 0.52, FAT = i => { const s = i / (NS - 1), a = [[0, 0.25], [0.06, 0.275], [0.2, 0.355], [0.42, 0.345], [0.62, 0.27], [0.82, 0.17], [0.95, 0.095], [1, 0.06]]; for (let j = 1; j < a.length; j++) if (s <= a[j][0]) return a[j - 1][1] + (a[j][1] - a[j - 1][1]) * (s - a[j - 1][0]) / (a[j][0] - a[j - 1][0]); return 0.06; };
+const EYE = [1.0, 0.78, 0.22];
 const SETS = [['#FFFFFF', '#FFFFFF', '#3F9C8A', '#FFE9BC', '#FFE08A', '#D8605A', '#FFFFFF', '#FFF4DC'], ['#FFFFFF', '#FFFFFF', '#5A78C0', '#FFEBD0', '#FFC49A', '#D8605A', '#FFFFFF', '#FFF4DC']];
 const LONG = { roar: 2.6, bow: 3.4, rise: 2.4, wake: 2.6, talk: 2.4, nod: 1.6, wave: 2.6, laugh: 2.4, scared: 1.6, call: 2.6 };
 // goals: how high the head, how far ahead, its turn, nod, tilt, the jaw, light in the eyes, how much the body swims
@@ -26,7 +27,7 @@ export function createDragons({ D }) {
   function make({ variant = 0, size = 1 } = {}) {
     D.lot('dragon'); const g = new Float64Array(NG), k = new Float64Array(NG), v = new Float64Array(NG), J = Array.from({ length: NS }, () => new V3()), JV = J.map(() => new V3()), T = J.map(() => new V3()), trail = [], way = { p: new Float64Array(12), v: new Float64Array(12) }; let ups = J.map(() => new V3(0, 1, 0));
     const P = { kind: 'dragon', kindKey: 'dragon', variant, size, slot: D.slot(), height: 3 * size, x: 0, y: 0, z: 0, yaw: 0, px: 0, pz: 0, vx: 0, vz: 0, on: true, seen: false, d: 0, shown: 1, reach: 2.2, wide: 8 * size, move: 'idle', was: 'idle', t: 0, end: 0, then: null, speed: 1, life: 0, eye: null, says: false, fresh: true, born: true, age: 0, round: null, glow_: 1 };
-    { const rows = D.rows, o = P.slot * ROW * 4; rows.fill(0, o, o + ROW * 4); SETS[variant % SETS.length].forEach((h, i) => { c3.set(h); rows.set([c3.r, c3.g, c3.b], o + DATA + i * 4); }); rows.set([1, 0.8, 0.5, 1], o + DATA + 36); }
+    { const rows = D.rows, o = P.slot * ROW * 4; rows.fill(0, o, o + ROW * 4); SETS[variant % SETS.length].forEach((h, i) => { c3.set(h); if (i === 4) c3.multiplyScalar(1.7); rows.set([c3.r, c3.g, c3.b], o + DATA + i * 4); }); rows.set([1, 0.8, 0.5, 1], o + DATA + 36); }
     // where joint i would like to be
     function goal(i, dt) {
       const s = i * SEG * size, t = P.life, sw = k[SWIM], hx = P.x + sin(P.yaw) * k[F] * size, hz = P.z + cos(P.yaw) * k[F] * size, hy = P.y + k[H] * size, o = T[i], thick = FAT(i) * size, w = P.round;
@@ -65,7 +66,7 @@ export function createDragons({ D }) {
       { const W = WORLD[I.head]; q.set(REST[I.head][0], REST[I.head][1], REST[I.head][2]).applyMatrix4(WORLD[0]); W.copy(HD); for (let c = 0; c < 11; c++) W.elements[c] *= size; W.setPosition(q); put(M, I.head, W); hang('jaw', 'head', k[JAW] * 0.62 + 0.02, 0, 0); }
       const turning = near(P.yaw + k[HY] - (P.hw ?? P.yaw)) / max(dt, 0.01); P.hw = P.yaw + k[HY]; for (const [s, i] of [['l', 0], ['r', 4]]) { const sd = s === 'l' ? 1 : -1; hang(`w${s}1`, 'head', swing(i, sin(t * 1.4 + sd) * 0.16 - k[JAW] * 0.2, 20, h * n), swing(i + 1, sin(t * 1.1 + sd * 0.7) * 0.14 - clamp(turning * 0.25, -0.6, 0.6), 18, h * n), 0); hang(`w${s}2`, `w${s}1`, swing(i + 2, sin(t * 1.4 + sd - 1) * 0.30, 14, h * n), swing(i + 3, sin(t * 1.1 + sd * 0.7 - 1) * 0.28 - clamp(turning * 0.35, -0.8, 0.8), 12, h * n), 0); }
       for (const [n2, i] of [['fl', 4], ['fr', 4], ['bl', 12], ['br', 12]]) { const sd = n2[1] === 'l' ? 1 : -1, up = (J[i].y - ground) / size, fold = P.round ? 0.75 : clamp(1 - (up - 0.34) / 0.62, 0, 1), swim = P.move === 'fly' ? sin(t * 2.2 - i * 0.5 + sd) * 0.35 + 0.5 : 0; hang(n2 + '1', 'b' + i, swim + fold * 0.15 + sin(t * 0.9 + i + sd) * 0.03, 0, sd * fold * 1.02); hang(n2 + '2', n2 + '1', swim * 0.8, 0, -sd * fold * 0.72); }
-      const o = P.slot * ROW * 4 + DATA; M[o + 7] = k[GLOW] * P.glow_;
+      const o = P.slot * ROW * 4 + DATA; M[o + 7] = k[GLOW] * P.glow_; { const shut = P.move === 'sleep' ? 1 : P.life % 5.3 < 0.16 ? 1 : 0; P.lid = (P.lid ?? shut) + (shut - (P.lid ?? shut)) * min(1, dt * (shut && P.move !== 'sleep' ? 40 : 9)); const l = P.lid, q = 0.62 * l; for (let i = 0; i < 3; i++) { const skin = M[o + 8 + i] * q; M[o + 4 + i] = skin + (1 - l) * EYE[i]; M[o + i] = skin + (1 - l) * 0.02; } M[o + 7] *= 1 - l; } // the lids: eye and pupil take the colour of the skin
     }
     Object.assign(P, {
       set(x, y, z, yaw) { if (P.born || hypot(x - P.x, y - P.y, z - P.z) > 4) P.fresh = true; P.born = false; P.x = x; P.y = y; P.z = z; if (yaw !== undefined) P.yaw = yaw; return P; }, wrap(o) { P.round = o; P.fresh = true; return P; },

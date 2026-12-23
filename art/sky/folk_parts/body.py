@@ -45,7 +45,7 @@ def arm(p, T, pic, tone, lo, seg=10, sleeve=0., made='cloth', uvs=None, mist=Non
     if cap: e = R[-1]; mid = e[:-1].mean(0); C = np.stack([e, mid + (e - mid) * .80 - D * min(.05, .5 * T[-1][1])]); V2, F2, u2, _ = loft(C, (False, True)); V2[-1] = V2[-1] - D * .02; W2 = w(np.r_[C[0], C[0], C[0][:-1].mean(0)[None]]); N2 = normals(V2, F2) # the dark inside
     def side(q, m):
         X = (V, F, N) if m > 0 else flip(V, F, N); p.add(X[0], X[1], UV(pic, u if m > 0 else 1 - u, v) if pic else WHITE(len(V)), re(W, q), tone, made, X[2], mist=mist)
-        if cap: X = (V2, F2, N2) if m > 0 else flip(V2, F2, N2); p.add(X[0], X[1], WHITE(len(V2)), re(W2, q), tone, made, X[2], mist=mist, ao=np.where(np.arange(len(V2)) < len(e), .55, .34))
+        if cap: X = (V2, F2, N2) if m > 0 else flip(V2, F2, N2); p.add(X[0], X[1], WHITE(len(V2)), re(W2, q), tone, made, X[2], mist=mist, ao=np.where(np.arange(len(V2)) < len(e), .80, .60))
     return p.both(side)
 def legs(p, T, pic, tone, lo, seg=10, made='cloth'): # T: rows (height, radius sideways, front, back) from low to high
     T = np.array(T, float); T = T if not lo or len(T) < 5 else T[[0, len(T) // 3, 2 * len(T) // 3, -1]]; c = lambda y: np.array([np.interp(y, [F0[1], K0[1], H0[1]], [F0[i], K0[i], H0[i]]) for i in range(3)]); R = np.stack([ring((c(y)[0], y, c(y)[2]), a, f, b, 6 if lo else seg, 2.1) for y, a, f, b in T]); V, F, u, v = loft(R); N = normals(V, F)

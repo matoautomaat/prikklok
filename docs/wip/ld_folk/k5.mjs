@@ -1,0 +1,3 @@
+export default { w: 1300, h: 420, fov: 20, far: true, shots: [
+ { name: 'l_a', set: S => S.set([['princess', 0, 1, -3.4, 0, .3], ['knight', 0, 1, -2.5, 0, .3], ['armour', 0, 1, -1.5, 0, .3], ['keeper', 0, 1, -.6, 0, .3], ['visitor', 0, 1, .2, 0, .3], ['visitor', 1, 1, 1, 0, .3], ['visitor', 2, 1, 1.7, 0, .3], ['visitor', 3, 1, 2.4, 0, .3], ['visitor', 2, 1, 3.2, 0, 2.6]]), steps: 40, cam: [0, 1.3, 7.2, 0, 1, 0] },
+ { name: 'l_b', set: S => S.set([['lantern', 0, 1, -3.0, 0, .3], ['lady', 0, 1, -2, 0, .3], ['imp', 0, 1, -1, 0, .3], ['butler', 0, 1, 0, 0, .3], ['follower', 0, 1, 1, 0, .3]]), steps: 40, cam: [0, 1.3, 7.2, 0, 1, 0] } ] };

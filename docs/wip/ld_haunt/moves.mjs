@@ -1,0 +1,3 @@
+import { MOVES, LOOKS } from '/home/user/prikklok-lands/web/sky/echo/folk_moves.js';
+const own = k => Object.keys(MOVES[k] || {}); for (const k of ['any', 'lantern', 'imp', 'lady', 'follower', 'butler']) console.log(k, own(k).join(' '));
+for (const [k, v] of Object.entries({ lady: ['float', 'boo', 'reach', 'hide', 'peek', 'scared', 'sit', 'laugh', 'wave'], imp: ['float', 'scared', 'hide', 'wave', 'laugh', 'boo', 'peek', 'sit'], lantern: ['float', 'peek', 'boo', 'hide', 'wave', 'sit', 'laugh'], follower: ['freeze', 'walk', 'reach', 'sink'], butler: ['serve', 'idle', 'bow', 'sit', 'wave', 'laugh'] })) console.log(k, 'missing:', v.filter(m => !MOVES[k][m] && !MOVES.any[m]).join(' '));

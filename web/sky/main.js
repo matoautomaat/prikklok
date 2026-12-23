@@ -213,7 +213,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const areaName = a => t('area.' + a.key), told = k => save.told(k);
   function dream(dt) {
     if ((G.wishT = (G.wishT ?? 1.5) - dt) > 0) return; G.wishT = 0.7; const s = store.state; if (goal && G.area?.key === goal) goal = null;
-    const n = wishOf(s, { at, now: store.now(), C, wilds, areas: save.areas, told, goal, area: areaName, zh, first: starters[1] || C.start });
+    const n = C.live ? guard('resto', o => o.wish) || null : wishOf(s, { at, now: store.now(), C, wilds, areas: save.areas, told, goal, area: areaName, zh, first: starters[1] || C.start });
     if (n?.key !== wish?.key) { wish = n; G.wishAt = real; if (n) ui.wish(t(...n.text), n.icon); else ui.wish(null); ui.news(!!n?.book); } else if (n) Object.assign(wish, n); if (wish && !wish.soft && wish.x != null) { way.next(at, wish, aim); lights.beam(Math.hypot(wish.x - at.x, wish.z - at.z) > 9, wish.x, wish.y, wish.z); } else lights.beam(false);
     if (wish?.key === 'area.resto' && real - G.wishAt > 90) save.tell('resto'); if (wish?.key.startsWith('rare.') && real - G.wishAt > 60) save.tell(wish.key); // seen, not taken: then it is quiet about it
   }

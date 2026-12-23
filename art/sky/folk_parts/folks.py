@@ -62,9 +62,9 @@ def rig_turn(a, b): # a: down to the side; so the thing looks out along the shou
 def halberd(p, lo): # in his right hand, upright when he holds the hand as a fist: along z in this pose
     c = mir(FIST) + mir(PALM) * .022; q = lambda z, x=0, y=0: c + A(0, 0, z) + mir(PALM) * x + mir(D) * y; V, F, u, v = loft(tube(np.array([q(-1.0), q(0), q(.98)]), .0165, 5 if lo else 7, A(0, 1, 0)), (True, True)); p.add(V, F, UV('wood', u, v), only('prr'), 6)
     X, Y = mir(PALM), mir(D)
-    def f(P): w = P - c; a, b, z = w @ X, w @ Y, w[:, 2]; s = np.stack([np.abs(a) if False else a, b, z], 1); d = rod(s, [(0, 0, 1.02), (0, 0, 1.34)], [.030, .002], ((0, 1, 0), 3.)); d = mix(d, ball(s, (.085, 0, 1.02), (.062, .010, .080)), .02); d = cut(d, ball(s, (.150, 0, 1.075), (.055, .05, .050)), .004); d = mix(d, ball(s, (-.045, 0, 1.03), (.030, .012, .030)), .015); return mix(d, ball(s, (0, 0, .985), (.026, .026, .022)), .01)
-    if lo: ribbon(p, [c + A(0, 0, .96), c + A(0, 0, 1.15), c + A(0, 0, 1.34)], [.05, .07, .005], 6, only('prr'), lo, 2, Y, 'steel'); ribbon(p, [c + X * .02 + A(0, 0, 1.03), c + X * .14 + A(0, 0, 1.03)], [.05, .15], 6, only('prr'), lo, 2, Y, 'steel')
-    else: lump(p, f, c - A(.16, .16, -.90), c + A(.16, .16, 1.38), 110, only('prr'), 6, 'shine', 60, flat('silver'))
+    moon = [(.095, .93), (.140, .965), (.172, 1.01), (.182, 1.06), (.172, 1.11), (.140, 1.155), (.095, 1.19), (.088, 1.125), (.012, 1.09), (.012, 1.03), (.088, .995)]; tip = [(-.018, 1.00), (.018, 1.00), (.034, 1.17), (0, 1.40), (-.034, 1.17)]; hook = [(-.010, 1.03), (-.010, 1.09), (-.060, 1.085), (-.100, 1.13), (-.090, 1.06), (-.050, 1.03)] # flat pieces with a sharp edge: a moon, a point and a small cloud
+    for out, mid, t in ((moon, (.118, 1.06), .011), (tip, (0, 1.16), .013), (hook, (-.052, 1.062), .010)):
+        for m in (1, -1): V = np.array([c + X * mid[0] + A(0, 0, mid[1]) + Y * t * m] + [c + X * a + A(0, 0, b) for a, b in out]); n = len(out); F = np.array([(0, 1 + k, 1 + (k + 1) % n) for k in range(n)]); w = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]) @ Y * m; F = np.where((w < 0)[:, None], F[:, ::-1], F); p.add(V, F, flat('silver'), only('prr'), 6, 'shine')
     lump(p, lambda P: (lambda w: both(ball(w, (0, 0, .955), .024), rod(w, [(0, 0, .95), tuple(X * -.05 + A(0, 0, .80))], [.012, .030])))(P - c), c + A(-.12, -.12, .74), c + A(.12, .12, 1.0), T8(lo, 60, 14), only('prr'), 3, 'cloth', 34)
 
 def armour(lo):
