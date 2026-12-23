@@ -173,7 +173,7 @@ export function createPack({ W, C, w, beasts, me, say = null }) {
       const p = o.B.root?.position; if (quiet && p && Math.abs(p.x - o.px) + Math.abs(p.y - o.py) + Math.abs(p.z - o.pz) > 0.02) { o.taken = true; b.off = true; drop(o); continue; } // somebody else moves it now
       const d = dist(o);
       if (o.puff) puff(o, dt);
-      else if (quiet) { if (!o.shh) { o.shh = 1; quit(o); if (d < 7) watch(o); } }
+      else if (quiet) { if (!o.shh || nav.song && o.shh !== nav.song) { o.shh = nav.song || 1; quit(o); if (d < 7) watch(o); } } /* once more when the place of the fight is known: that comes a moment later */
       else {
         o.shh = 0; if (d > LOST || o.lost > 2.4 || b.y < me.y - 14) { o.puff = 1; o.lost = 0; quit(o); nav.stop(b); w.fx?.burst('fireflies', b.x, b.y + b.h * 0.5, b.z, { n: 5 }); }
         else if (o.mode === 'point') point(o, dt);
