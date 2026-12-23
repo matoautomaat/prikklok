@@ -13,3 +13,4 @@
 - [10:56] oeli tests green except duel 1 (pace 11.3 s in inkra x bambas, pairing shifts with every new animal), duel 6 + sound 7 known. all4.sh = row beside others + touch again.
 - [11:00] both seen in the game, row picture out/oeli_row.jpg good. last.sh = final tests (last.log), then the answer.
 - [11:02] touch: oeli grown took 15.0 s (limit 14.6) -> day wonder now fly 2. last2.sh/last2.log = check.
+- [11:04] DONE. touch 6/0, rules+field+catch+beasts+arena 97/1 (the 1 = lampio pack budget, not ours). Open: duel 1 pace (inkra x bambas 11.3 s > 11), duel 6, sound 7 (ui_no in duel_ui.js).
