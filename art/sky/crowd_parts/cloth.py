@@ -36,7 +36,7 @@ def w_skirt(s, wide=.075, hem=.30):
     H, K = s.at['thl'][1], s.at['shl'][1]
     def f(V):
         y, z = V[:, 1], V[:, 2]; h = step(.755, .905, y); k = step(.52, .40, y); l = step(-wide, wide, V[:, 0]); d = np.maximum(H - y, 0); fr = step(-.09, .08, z)
-        w = np.clip((.068 + d) / (np.maximum(z, .02) + d + 1e-6), .45, 1); t = (1 - h) * (1 - k) * (1 - fr * (1 - w)); u = (1 - h) * k; g = 1 - t - u
+        w = np.clip((.076 + d) / (np.maximum(z, .02) + d + 1e-6), .45, 1); t = (1 - h) * (1 - k) * (1 - fr * (1 - w)); u = (1 - h) * k; g = 1 - t - u
         if hem > .48: b = np.clip((d - .07) / (H - K), 0, .6) * (1 - h); u = u * fr + b * (1 - fr); t = t * fr; g = 1 - t - u
         return dict(hips=g, thl=t * l, thr=t * (1 - l), shl=u * l, shr=u * (1 - l))
     return f

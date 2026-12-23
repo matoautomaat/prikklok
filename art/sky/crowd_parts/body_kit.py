@@ -70,7 +70,7 @@ class Body:
             g = gap(y) if gap else 0; q, a = s.ring(y, prof, n, o(y) - l, g, p, tilt(y) if tilt else 0., wave)
             if gap: # the edge turns in, down to what is worn below it
                 w1, f1, b1, *c1 = (under or prof)(y); e = A(-g - .10, g + .10); x, z = oval(e, w1 + .003, f1 + .003, b1 + .003, p); e = np.stack([x, A(y, y) - (tilt(y) if tilt else 0) * np.cos(e), z + (c1[0] if c1 else 0)], -1); e = e[::-1] if q[0, 0] > 0 else e; q = np.r_[e[:1], q, e[1:]]; a = np.r_[a[:1], a, a[-1:]]
-            u = np.abs(a) / math.pi if half else .5 + a / TAU; v = np.clip((y1 - y) / (y1 - y0), 0, 1); R.append(q); U.append(np.stack([x0 + .6 + u * (w_ - 1.2), np.full(len(a), y_ + .6 + v * (h_ - 1.2))], -1))
+            u = np.abs(a) / math.pi if half else .5 + a / TAU; v = np.clip((y1 - y) / (y1 - y0), 0, 1); R.append(q); i = 2.4 if half else .6; U.append(np.stack([x0 + i + u * (w_ - 2 * i), np.full(len(a), y_ + .6 + v * (h_ - 1.2))], -1)) # half: a little inside, or a line of the neighbour shows in front
         return s.grid(np.stack(R), np.stack(U), W, made, out)
     def tube(s, side, T, rect, n, W, made='cloth', lip=.007, frm='arm', flat=None):
         """a sleeve or a trouser leg. T for an arm: (metres along the arm, radius to the front/back, radius up/down); for a leg: (y, middle x, half width, front, back)"""

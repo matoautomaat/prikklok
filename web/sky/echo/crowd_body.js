@@ -232,7 +232,7 @@ export async function createBodies(look, recipes) {
   });
 
   // ---------------------------------------------------------------- once a picture: who is seen, who is near, and only then the sums
-  const NEAR = look.tier === 'high' ? 9 : look.tier === 'low' ? 3.5 : 6.5, MOST = look.tier === 'high' ? 5 : look.tier === 'low' ? 2 : 4, DARK = look.tier === 'low' ? 3 : 6, order = [...all]; // DARK: so many of the nearest throw a shadow
+  const NEAR = look.tier === 'high' ? 9 : look.tier === 'low' ? 3.5 : 6.5, MOST = look.tier === 'low' ? 2 : 4, DARK = look.tier === 'low' ? 3 : 6, order = [...all]; // DARK: so many of the nearest throw a shadow
   function update(dt, eye, seen, cast = true) {
     let ns = 0; const D = spots.d.array;
     for (const P of all) {
