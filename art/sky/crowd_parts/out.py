@@ -41,7 +41,7 @@ def trim(q):
 def finish(q):
     """normals and shade: how much of the sky every point sees"""
     from kit import Tree, f4, i4
-    q['N'] = normals(q['V'], q['F'])
+    q['N'] = normals(q['V'], q['F'][np.sort(np.unique(np.sort(q['F'], 1), axis=0, return_index=True)[1])]) # what is seen from both sides counts once
     if q['hN'] is not None: q['N'][q['nb']:] = q['hN']
     t = Tree(f4(q['V']), i4(q['F'])); o = np.nan_to_num(t.open(f4(q['V']), f4(q['N']), 40, .20, .004), nan=1.); o = np.clip(.46 + .62 * o, 0, 1); face = q['W'][:, 16:21].sum(1) > .5; o[face] = 1; head = (q['W'][:, IX['head']] > .5) & (q['M'] < .7); o[head] = np.maximum(o[head], .84); q['C'] = np.c_[q['tint'] * o[:, None] * np.stack([.6 + .4 * o, o * 0 + .5 + .5 * o, .5 + .5 * o], -1), q['M']]; return trim(q)
 def cell(q, w=680, h=256):

@@ -20,3 +20,4 @@
 - NUMBERS: calls 65..111 (limit 120). Triangles settled 116k..206k (limit 220k); in the first 2 s after a jump up to 264k (grass and guests still in their full form). Our own work per picture: middle 7..10 ms, most 45..52 ms with load 17..20 on 4 cores, so say nothing about a phone.
 - KITCHEN is built in QUICK light (24 samples): `python resto_kitchen.py` without quick gives the fine light, not run.
 - LEFT: garden:east (24k) still drawn when you look north from the front room (garden:north not split off); 68 white play house and 69 dark round tree not made; parasol close beside the lens on the terrace is a big dark plane; timing test in beasts.test.mjs fails when the machine is overloaded, green when run alone.
+- 04:15 all 171 tests in tests/sky green; server 8151 stopped (start: python3 -m http.server 8151 in web).
