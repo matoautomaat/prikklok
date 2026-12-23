@@ -22,6 +22,17 @@ else {
   for (const [k, sec, V, A, D, J, R] of [['wheel', 60, 1.5, 0.5, 0.1, 0.1, 2], ['carousel', 20, 2.5, 2, 0.6, 0.5, 2], ['swing', 36, 10, 12, 1.3, 1, 32], ['tower', 24, 17, 24, 0.1, 0.1, 1], ['calm', 56, 12, 10, 1.1, 0.1, 5], ['fast', 42, 24, 28, 1.8, 0.15, 36], ['ghost', 36, 3, 8, 2, 0.3, 1]])
     test(`the lens on ${k} is quiet`, () => { const o = L.probe(k, sec); say(k, JSON.stringify(o)); assert.ok(o.v < V && o.a < A && o.turn < D && o.jerk < J && o.roll < R, JSON.stringify(o)); });
 
+  // the look from further off: it follows quietly, never in the ground, and you are always in the middle of the picture
+  for (const [k, sec, V, A, D, J] of [['wheel', 60, 1.5, 0.5, 0.2, 0.1], ['carousel', 20, 5, 10, 0.8, 0.3], ['swing', 36, 16, 25, 1.3, 0.3], ['tower', 24, 17, 24, 0.2, 0.2], ['calm', 56, 16, 30, 1.6, 0.4], ['fast', 42, 30, 110, 3, 0.8], ['boats', 10, 1, 1, 0.5, 0.2]])
+    test(`from further off on ${k}: quiet, and above the ground`, () => { const o = L.probe(k, sec, 1 / 60, 'wide'); say('wide', k, JSON.stringify(o)); assert.ok(Object.values(o).every(Number.isFinite), JSON.stringify(o)); assert.ok(o.v < V && o.a < A && o.turn < D && o.jerk < J && o.roll < 1 && o.low > (/calm|fast/.test(k) ? -1.5 : 0.3), JSON.stringify(o)); });
+
+  test('the button goes from your eyes to further off to close by and back, you are there to see, and the next ride remembers it', () => {
+    const go = k => { const r = L.rides[k]; place(r.at[0] + ({ carousel: 6, swing: 3.4, tower: -3 }[k] || 0), r.at[1], r.at[2]); L.near.use(); let t = 0; while (!L.ride.on && t < 9) { tick(); t += DT; } tick(120); }, press = () => { hand.jump = true; tick(4); hand.jump = false; tick(90); }, q = new T3.Vector3(), off = () => camera.position.distanceTo(root.position), seen = () => { q.copy(root.position); q.y += 0.6; camera.updateMatrixWorld(); q.project(camera); return Math.abs(q.x) < 0.35 && Math.abs(q.y) < 0.5 && q.z < 1; };
+    go('wheel'); while (L.look !== 'eyes') press(); assert.equal(root.visible, false); press(); assert.equal(L.look, 'wide'); assert.ok(root.visible && off() > 6 && off() < 11 && seen(), `${off()}`); press(); assert.equal(L.look, 'near'); assert.ok(root.visible && off() < 6); press(); assert.equal(L.look, 'eyes'); assert.equal(root.visible, false); press(); L.near.use(); tick(90);
+    for (const k of ['swing', 'calm', 'carousel', 'tower', 'fast', 'boats']) { go(k); assert.equal(L.look, 'wide', k); for (let i = 0; i < 8; i++) { tick(60); assert.ok(root.visible && seen(), `${k}: you are out of the picture`); } L.near.use(); tick(90); }
+    go('ghost'); assert.equal(L.look, 'near', 'no room for further off in the ghost house'); press(); assert.equal(L.look, 'eyes'); press(); assert.equal(L.look, 'near'); while (L.look !== 'eyes') press(); L.near.use(); tick(90);
+  });
+
   for (const k of Object.keys(L.rides)) test(`${k}: in within 5.5 seconds, and out whenever you like`, () => {
     for (const wait of [1.5, 9, 23]) {
       const r = L.rides[k]; place(r.at[0] + ({ carousel: 6, swing: 3.4, tower: -3 }[k] || 0), r.at[1], r.at[2]); assert.ok(L.near, 'no button'); L.near.use(); let t = 0; while (!L.ride.on && t < 9) { tick(); t += DT; } assert.ok(L.ride.on && t < 5.5, `in after ${t}`);
