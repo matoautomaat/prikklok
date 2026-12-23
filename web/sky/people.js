@@ -162,7 +162,7 @@ export async function createPeople(scene, look) {
   const setFace = (c, k) => { if (c.cell === k) return; c.cell = k; c.face.offset.set((k & 3) * 0.25, k > 3 ? 0.5 : 0); };
 
   const strip = c => { worn.off(c); c.wear = null; c.skeleton.dispose(); c.head.userData.mine.dispose(); free[c.who].push(c.face); }; // what only this figure had
-  const past = c => { const b = c.before; if (!b) return; c.before = null; b.model.removeFromParent(); b.skeleton.dispose(); b.head.userData.mine.dispose(); free[b.who].push(b.face); };
+  const past = c => { const b = c.before; if (!b) return; c.before = null; c.umb.visible = true; b.model.removeFromParent(); b.skeleton.dispose(); b.head.userData.mine.dispose(); free[b.who].push(b.face); };
   function build(c, who) {
     if (c.model && c.me && c.model.visible && c.who !== who && look.isWaiting) { past(c); worn.off(c); c.wear = null; c.before = { model: c.model, skeleton: c.skeleton, head: c.head, face: c.face, who: c.who, n: 0 }; } // you: who you were stays until the paint of who you become is made (look.js), so you are never gone
     else if (c.model) { c.model.removeFromParent(); strip(c); }
@@ -287,6 +287,7 @@ export async function createPeople(scene, look) {
   function pose(c, p, x, y, z, yaw, dt, t, extra = {}) {
     c.root.position.set(x, y, z); c.root.rotation.y = yaw; c.root.visible = !(p.dead > 0); if (!c.root.visible) { c.fresh = true; return; }
     if (c.before && (++c.before.n > 900 || (c.before.n > 3 && c.model.visible && !look.isWaiting(c.root)))) past(c);
+    if (c.before) c.umb.visible = false; // one umbrella is enough
     if (c.X && !extra.anim) { extra = Object.assign(c.X, extra); extra.anim = c.clip; }
     c.motion.update(p, dt, t, extra); extra?.body?.(c, dt); mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)
     const h = Math.min(dt, 1 / 30); c.squashV += (-c.squash * 260 - c.squashV * 18) * h; c.squash = clamp(c.squash + c.squashV * h, -1, 1); const q = 1 + c.squash * 0.3; c.tilt.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); // a jelly wobble for landing and jumping

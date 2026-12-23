@@ -57,7 +57,10 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   async function reveal(o) {
     drop(); const g = G = { ...o, T: 0, out: 0, thing: null, name: of(wearName(o.id)) }; let thing = null; try { thing = await w.people.wear?.(o.id); } catch { /* it is yours all the same */ }
     if (closed || G !== g) { thing?.dispose?.(); return; } g.thing = thing || parcel(); g.size = clamp(0.95 / Math.max(g.thing.h || 0.5, (g.thing.r || 0.3) * 1.6), 0.5, 3.2); g.thing.group.visible = false; group.add(g.thing.group);
-    ui.say(g.name, { icon: 'chest', ms: 5200 }); for (const [i, id] of (o.people || []).entries()) setTimeout(() => { if (!closed) ui.say(t('find.joins', { name: of(PERSON[id]?.name) }), { icon: 'person', ms: 4200 }); }, 5600 + i * 4400);
+    g.mesh = []; g.thing.group.traverse(o => { if (o.isMesh) g.mesh.push(o); }); // look.js keeps something new unseen until the graphics card is ready for it: only then it rises
+  }
+  function risen(o) {
+    ui.say(o.name, { icon: 'chest', ms: 5200 }); for (const [i, id] of (o.people || []).entries()) setTimeout(() => { if (!closed) ui.say(t('find.joins', { name: of(PERSON[id]?.name) }), { icon: 'person', ms: 4200 }); }, 5600 + i * 4400);
   }
   function drop() { if (!G) return; G.thing?.group.removeFromParent(); G.thing?.dispose?.(); G = null; }
   function wear() { const q = WEAR_ID[G?.id]; if (!q) return; const s = q.slot === 'cloth' ? { palette: q.n } : q.slot === 'umbrella' ? { umbrella: q.n } : { [q.slot]: q.id }; save.setLook({ ...save.look, ...s }); w.people.dress(you, save.look); audio.play?.('finish'); fx.burst?.('sparkle', me.x, me.y + 1.5, me.z); G.out = Math.max(G.out, 0.001); }
@@ -120,7 +123,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
     } for (const m of all) done(m, n, close, m.name === 'trim' ? 34 : 99);
     // what came out
     if (G?.thing) {
-      const g = G, o = g.thing, far = Math.hypot(g.x - me.x, g.z - me.z); g.T += dt; if (!g.out && (g.T > SHOWN || far > 7)) g.out = 0.001; if (g.out) g.out += dt / 0.55; if (g.out >= 1) drop(); else {
+      const g = G, o = g.thing, far = Math.hypot(g.x - me.x, g.z - me.z); if (!g.on && ((g.n = (g.n || 0) + 1) > 2 && g.mesh.every(m => m.layers.mask) || (g.wait = (g.wait || 0) + dt) > 4)) { g.on = true; risen(g); } if (g.on) g.T += dt; if (!g.out && (g.T > SHOWN || far > 7)) g.out = 0.001; if (g.out) g.out += dt / 0.55; if (g.out >= 1) drop(); else {
         const k = clamp(g.T / 0.9), e = ease(g.out || 0), s = g.size * Math.max(0.01, back(k)) * (1 - e * 0.85), y = g.y + 0.95 * ease(k) + Math.sin(g.T * 1.8) * 0.04; o.group.visible = true; o.group.position.set(g.x + (me.x - g.x) * e, y + (me.y + 1.2 - y) * e, g.z + (me.z - g.z) * e); o.group.rotation.y = g.T * 1.25; o.group.scale.setScalar(s); o.update?.(T);
         const h = y + (o.h || 0.4) * s * 0.5; dot(g.x, h, g.z, WARM, 0.4 * k * (1 - e), 2.4); if (!g.out && g.T > 0.8 && WEAR_ID[g.id]) offer('wear', 0.3, g.x, g.z, 'check', t('find.wear'), '', wear); }
     }
