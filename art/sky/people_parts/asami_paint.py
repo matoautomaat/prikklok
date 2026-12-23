@@ -4,7 +4,7 @@ Alpha tells the light what it is: 1 cloth and hair, .8 shines like brass, .6 ski
 from asami_shape import *
 from PIL import Image, ImageFilter
 import asami_face as AF
-SK=A(*AF.SKIN)*1.; HAIR=dict(dark=A(24,16,16),base=A(50,31,27),mid=A(78,48,38),glow=A(160,98,66))
+SK=A(*AF.SKIN)*1.; HAIR=dict(dark=A(26,17,17),base=A(50,32,28),mid=A(72,46,38),glow=A(134,84,62))
 #  the dress; its lining; the shoes
 PAL=[(A(196,26,44),A(104,10,24),A(34,28,31)),(A(24,112,92),A(8,58,50),A(34,30,32)),(A(44,66,134),A(20,30,74),A(32,30,38)),(A(222,176,92),A(142,96,40),A(76,46,36)),(A(126,58,128),A(66,24,70),A(38,28,38)),(A(240,226,212),A(176,140,126),A(108,66,52))]
 mix=lambda c,b,k: c+(np.asarray(b,'f8')-c)*np.clip(k,0,1)[...,None]
@@ -27,8 +27,8 @@ def top(U,V,C,low):
     n=neck_y(np.clip(a,-np.pi,np.pi)); c=mix(c,low*.85,band(y-n+.0050,.0009)*.75); c=mix(c,hi,band(y-n+.0022,.0014)*.35); c=mix(c,low,band(a-np.pi,.012)*.6+band(a+np.pi,.012)*.6); return mix(c,low,band(y-WAIST,.004)*.45)
 def lock(U,V,k):
     """one lock: dark sides, a broad warm shine on every wave, a few fine lines"""
-    H=HAIR; x=2*U-1; base=H['base'] if k<2 else H['base']*.86; c=np.broadcast_to(base,(*U.shape,3)).copy(); q=x+.12*np.sin(V*9+k*2); c=mix(c,H['mid'],.55*(1-x*x)*ss(.08,.5,V)); c=mix(c,H['dark'],ss(.50,1.0,np.abs(x))*.58); c=mix(c,H['dark'],ss(.10,0,V)*.45); c=mix(c,(116,70,48),ss(.60,1,V)*.36*(1-np.abs(x)))
-    for at,z,g in ((.20,.10,.62),(.52,.075,.46),(.82,.07,.40)): c=mix(c,H['glow'],np.exp(-((q+.18)/.42)**2)*band(V-at-.03*k-.03*np.sin(q*7),z)*g*(1 if k<2 else .6))
+    H=HAIR; x=2*U-1; base=H['base'] if k<2 else H['base']*.86; c=np.broadcast_to(base,(*U.shape,3)).copy(); q=x+.12*np.sin(V*9+k*2); c=mix(c,H['mid'],.55*(1-x*x)*ss(.08,.5,V)); c=mix(c,H['dark'],ss(.60,1.0,np.abs(x))*.42); c=mix(c,H['dark'],ss(.10,0,V)*.45); c=mix(c,(98,60,44),ss(.60,1,V)*.30*(1-np.abs(x)))
+    for at,z,g in ((.20,.09,.62),(.50,.07,.40),(.80,.07,.34)): c=mix(c,H['glow'],np.exp(-((q+.18)/.42)**2)*band(V-at-.03*k-.03*np.sin(q*7),z)*g*(1 if k<2 else .6))
     for p,e,a,b,g in ((-.46,.024,.05,.95,.42),(-.12,.016,.18,.84,.28),(.30,.028,.03,.97,.45),(.62,.018,.25,.9,.30)): c=mix(c,H['dark'],ss(1.7*e,.7*e,np.abs(q-p*(1-.3*V)))*ss(a,a+.14,V)*ss(b,b-.20,V)*g)
     return c
 def shell(U,V):

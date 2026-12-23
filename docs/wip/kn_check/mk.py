@@ -2,7 +2,7 @@ import subprocess, os, re, shutil, sys
 K='/home/user/prikklok-kin'; S='/tmp/claude-0/s/315604982439/scratchpad/kn_check'; C=S+'/cand'; J='release/joined'; B='86c3743'
 def git(*a, inp=None): return subprocess.run(['git','-C',K,*a],capture_output=True,input=inp)
 shutil.rmtree(C,ignore_errors=True); os.makedirs(C)
-p=subprocess.run(f'git -C {K} archive {J} web tests supabase/functions/echo art/sky | tar x -C {C}',shell=True)
+p=subprocess.run(f'git -C {K} archive {J} web tests supabase art/sky | tar x -C {C}',shell=True)
 def j(f): return git('show',f'{J}:{f}').stdout.decode()
 def rd(f): return open(f'{K}/{f}',encoding='utf8').read()
 def b(f): return git('show',f'{B}:{f}').stdout.decode()
