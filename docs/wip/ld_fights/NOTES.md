@@ -9,3 +9,8 @@
 - Finds live (90 cats), hints, area names, tests/sky/lands.test.mjs extended (guards, balance, wild ones, finds).
 - Butler seen in the browser: won, gift, both animals in view after repair (haunt.js room lens overruled the fight; duel.js: in a fixed round the lens stays out of the walls).
 - To do: cats/chests in pictures, wild one in the castle, book, all tests.
+
+## 11:55
+- Castle seen: cat 3 taken (Gelukskatje 1 / 90), chest 2 opened (Drakenparasol), all other cats/chest photographed at their places. Petting a wild Porsela works, "Uitdagen" shows, name label shows.
+- Fair cat 6 was inside the solid ghost house: moved to (24,-30.5); test added. Hints corrected.
+- Open: fight with a wild one of the castle in the browser (server side is tested), book page, pictures of haunt/fair cats.

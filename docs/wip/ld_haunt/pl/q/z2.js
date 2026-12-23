@@ -1,0 +1,2 @@
+log(await ev(async () => { const g = __sky, G = g.C.guards[0], l = [G.id, G.x, G.z]; g.set(-4, 0.6, -18.5, -1.8); g.cam.yaw = -1.8; await VT.run(0.4); l.push(await H.walk({ n: 'butler', x: G.x + 1, y: 0.6, z: G.z + 1 }, { near: 1.2, sec: 15 })); await VT.run(0.6); l.push(g.offer?.label, g.offer?.name, g.store.state.creatures?.length); return l; })); await shot('z_b0');
+log(await ev(async () => { __sky.act(); await VT.run(2.5); return [BOT.info(), !!__sky.duel, __sky.offer?.label]; })); await shot('z_b1');
