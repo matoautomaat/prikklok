@@ -7,3 +7,4 @@
 - Tools: q.sh <id> <tall> = quick look without queue (out/<id>_quick.jpg); build.sh <id> = pack; see.sh <id> <stand,face,acts,walk,phone> = pictures in the light of the game.
 - 10:28 diepbek.py + diepbek.js written, quick view seen (small mean eyes, lantern, needles). Builds of all three wait in the queue (background; logs krakel.log, diepbek.log). Next: look at packs with see.sh, adjust, size/r/glow in giants.js, tests, StructuredOutput.
 - 10:33 krakel first pack seen in game light: moves and shape very good; improved paint (1536 picture, round eyes via CARE in _deep.py, rafters under the roof). all.sh <id:sets>.. builds + pictures in one place of the queue (all.log). nian and diepbek first build failed on a doubled triangle -> repaired in _deep.fewer.
+- 10:49 nian DONE in game light (stand, acts seen: strong, all actions read well): pack 221 kB, 12.5k triangles. Still to see: walk, phone. krakel (new paint) and diepbek build now.
