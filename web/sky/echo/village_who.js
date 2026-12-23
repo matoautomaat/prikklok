@@ -1,5 +1,5 @@
 // WOLKENTUIN: who lives on the isles, where everybody is at what time, and which way they walk there. Rules only, no picture: the tests ask it everything.
-// 24 people, spread over all the parts, so that wherever you are you see somebody and it never becomes busy. Nobody has a name.
+// 12 people, spread over all the parts, so that you meet somebody now and then and it is never busy. Nobody has a name.
 //   PEOPLE[id]      { age: 'kid' | 'grown' | 'old', walk, run (m/s), with: [things], gait }
 //   PLACES          what stands ready where (furniture and spots), all x, z, yaw in the world
 //   dayOf(id, phase, wet) -> [what, place]      phase: morning noon dusk night
@@ -13,7 +13,7 @@ export const PEOPLE = {
   v15: P(old, ['piece', 'umbrella', 'lantern'], { walk: 0.85 }), v16: P(grown, ['piece', 'umbrella']), v17: P(old, ['umbrella', 'lantern', 'box'], { walk: 0.9, gait: { old: 0.6 } }), v18: P(grown, ['umbrella', 'lantern', 'box']), v19: P(grown, ['lantern', 'umbrella', 'box'], { walk: 1.05 }), v20: P(grown, ['grass', 'umbrella', 'mug'], { gait: { wide: 0.012 } }),
   v21: P(grown, ['basket', 'umbrella', 'lantern', 'box'], { walk: 1.15 }), v22: P(grown, ['staff', 'umbrella', 'lantern', 'box'], { walk: 1.3 }), v23: P(grown, ['umbrella', 'lantern', 'box'], { walk: 0.98 }), v24: P(kid, ['umbrella'], { walk: 0.98, run: 2.7, gait: { bounce: 1.8, step: 0.92 } }),
 };
-export const IDS = Object.keys(PEOPLE);
+export const IDS = ['v04', 'v06', 'v07', 'v08', 'v09', 'v10', 'v11', 'v13', 'v17', 'v18', 'v19', 'v21']; // who is out there now: half of them, the owner found it too busy. The others are ready, only their names have to be put back here
 const { PI, sin, cos, hypot, atan2, max, min, round } = Math;
 const to = (x, z, a, b) => atan2(a - x, b - z); // the turn that looks from x, z at a, b
 // kind: a piece of furniture (village_things.js) or nothing. seats: how far aside of the middle, from left to right; the free one is yours
