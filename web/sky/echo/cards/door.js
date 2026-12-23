@@ -24,7 +24,7 @@ function card(g, x, y, w, a, back, sign) { // one card, drawn turned by a
   g.fillStyle = '#ffe2a0'; g.strokeStyle = '#ffe2a0'; g.lineWidth = w * 0.06; g.beginPath(); if (sign === 'star') for (let i = 0; i < 10; i++) { const r = i % 2 ? w * 0.11 : w * 0.26, q = i * PI / 5 - PI / 2; g.lineTo(cos(q) * r, sin(q) * r); } else if (sign === 'moon') { g.arc(0, 0, w * 0.24, 0.5, 5.2); g.arc(w * 0.12, -w * 0.03, w * 0.19, 5, 0.75, true); } else if (sign === 'flame') { g.moveTo(0, -w * 0.32); g.bezierCurveTo(w * 0.34, 0, w * 0.2, w * 0.3, 0, w * 0.3); g.bezierCurveTo(-w * 0.26, w * 0.3, -w * 0.24, 0, 0, -w * 0.32); } else { g.moveTo(0, w * 0.27); g.bezierCurveTo(-w * 0.5, -w * 0.05, -w * 0.2, -w * 0.38, 0, -w * 0.12); g.bezierCurveTo(w * 0.2, -w * 0.38, w * 0.5, -w * 0.05, 0, w * 0.27); } g.closePath(); g.fill(); g.restore();
 }
 function picture(words) {
-  const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = k.height = 512;
+  const k = document.createElement('canvas'), g = k.getContext?.('2d'); if (!g) return null; k.width = k.height = 512; // (a test has no canvas)
   { // a corridor full of evening light, with cards that float in it
     const W = 256, H = 448, q = g.createRadialGradient(128, 205, 8, 128, 215, 260); q.addColorStop(0, '#fffbe6'); q.addColorStop(0.22, '#ffe39a'); q.addColorStop(0.55, '#f29a4a'); q.addColorStop(1, '#8a3226'); g.fillStyle = q; g.fillRect(0, 0, W, H);
     g.save(); g.beginPath(); g.rect(0, 0, W, H); g.clip(); g.fillStyle = 'rgba(122,40,36,.42)'; for (const [a, b] of [[0, 46], [70, 88]]) { g.beginPath(); g.moveTo(a, H); g.lineTo(a, 60); g.lineTo(b, 118); g.lineTo(b, 300); g.closePath(); g.fill(); g.beginPath(); g.moveTo(W - a, H); g.lineTo(W - a, 60); g.lineTo(W - b, 118); g.lineTo(W - b, 300); g.closePath(); g.fill(); }
@@ -92,6 +92,6 @@ export function createDoor(X, { F0, DZ, relight = null }) {
   }
   return {
     get near() { return near; }, get busy() { return busy; }, get room() { return room; }, AT, update, go, leave, lamp: { x: AT[0].x, y: F0 + 2.4, z: AT[0].z + 1.1 },
-    dispose() { gone = true; leave(); for (const o of doors) { o.g.removeFromParent(); o.c.dispose(); } for (const k in S) S[k].dispose(); flat.dispose(); map.dispose(); wall?.away?.(); },
+    dispose() { gone = true; leave(); for (const o of doors) { o.g.removeFromParent(); o.c.dispose(); } for (const k in S) S[k].dispose(); flat.dispose(); map?.dispose(); wall?.away?.(); },
   };
 }
