@@ -47,7 +47,7 @@ const uvOf = (x, y, w, h) => [x / 512, 1 - (y + h) / 512, w / 512, h / 512];
 function arch(w, h, d, hole) { const s = new THREE.Shape(); const run = (q, r, top) => { q.moveTo(-r, 0); q.lineTo(-r, top); q.absarc(0, top, r, PI, 0, true); q.lineTo(r, 0); q.closePath(); }; run(s, w, h); if (hole) { const q = new THREE.Path(); q.moveTo(-hole, 0.001); q.lineTo(hole, 0.001); q.lineTo(hole, h); q.absarc(0, h, hole, 0, PI, false); q.closePath(); s.holes.push(q); } return new THREE.ExtrudeGeometry(s, { depth: d, bevelEnabled: true, bevelSize: 0.03, bevelThickness: 0.03, bevelSegments: 1, curveSegments: 12 }); }
 function cloth(side) { // a curtain that hangs from the arch and is held to the side at a third of its height
   const g = new THREE.PlaneGeometry(1, 1, 14, 16), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const u = p.getX(i) + 0.5, v = p.getY(i) + 0.5, tie = Math.exp(-(((v - 0.36) / 0.17) ** 2)), wide = (v > 0.36 ? 0.24 + 0.5 * ((v - 0.36) / 0.64) ** 1.5 : 0.24 + 0.12 * (0.36 - v) / 0.36) * (1 - 0.35 * tie), x = IN - u * wide, top = UP + Math.sqrt(Math.max(0, IN * IN - x * x)); p.setXYZ(i, side * x, 0.04 + v * (top - 0.04), 0.17 + sin(u * 17) * 0.035 * (1 - 0.4 * tie)); }
-  if (side < 0) { const q = g.index.array; for (let i = 0; i < q.length; i += 3) [q[i], q[i + 1]] = [q[i + 1], q[i]]; } g.computeVertexNormals(); return g;
+  if (side > 0) { const q = g.index.array; for (let i = 0; i < q.length; i += 3) [q[i], q[i + 1]] = [q[i + 1], q[i]]; } g.computeVertexNormals(); return g;
 }
 function shapes() {
   const stone = [[arch(1.13, UP, 0.24, IN), '#e6d3b0']], soft = [[cloth(1), '#b93a34'], [cloth(-1), '#b93a34']], light = [];
@@ -87,7 +87,7 @@ export function createDoor(X, { F0, DZ, relight = null }) {
     for (const o of doors) {
       const a = o.a, d = hypot(at.x - a.x, at.z - a.z), on = !room?.stage && d < (a.in ? 24 : 70) && abs(at.y - a.y) < (a.in ? 5 : 30); if (o.g.visible !== on) o.g.visible = on; if (!on) continue;
       if (d < 22) for (let i = 0; i < N; i++) { const k = i * 1.7, r = coming === a ? 1 : 0; e3.set(sin(now * 0.8 + k) * 0.25, now * (0.5 + 0.12 * i) + k, sin(now * 0.6 + k * 2) * 0.2); v3.set((i % 2 ? 1 : -1) * (1.12 + 0.12 * sin(k)) + 0.08 * sin(now * 0.7 + k), 1.35 + 0.42 * i + 0.1 * sin(now * 1.1 + k), 0.5 + 0.1 * cos(now * 0.9 + k) + r * 0.1); o.c.setMatrixAt(i, m4.compose(v3, q4.setFromEuler(e3), one)); } o.c.instanceMatrix.needsUpdate = true;
-      const x = a.x + sin(a.yaw) * 0.8, z = a.z + cos(a.yaw) * 0.8, q = hypot(p.x - x, p.z - z); if (!busy && p.ground && q < 2.5 && abs(p.y - a.y) < 1.6) near = { id: 'cards', d: q * 0.6, x: a.x, z: a.z, icon: 'cards', label: t('cc.door'), use: go };
+      const x = a.x + sin(a.yaw) * 0.8, z = a.z + cos(a.yaw) * 0.8, q = hypot(p.x - x, p.z - z); if (!busy && p.ground && q < 2.7 && abs(p.y - a.y) < 1.6) near = { id: 'cards', d: q * 0.6, x: a.x, z: a.z, icon: 'cards', label: t('cc.door'), use: go };
     }
   }
   return {
