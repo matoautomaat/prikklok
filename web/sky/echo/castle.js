@@ -6,13 +6,15 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createFolk } from './folk.js';
 import { lensAt } from '../lens.js';
+import { createGong } from './race_look.js';
+import { createCannon } from './cannon.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, w) => a + (b - a) * (1 - Math.exp(-w * dt));
 const wrap = a => { a = (a + PI) % TAU; return a < 0 ? a + PI : a - PI; };
 export const CLIMB = 1.8, WAKE = 3.4, WALK = 1.5; // the braid, m/s; how near a suit of armour wakes; how fast it goes
 
-export function createCastle(X) {
+function createStory(X) {
   const { C, w, cam, p, t, save, ui, lens } = X, Q = C.plan, { F0, F1, F2, F3 } = Q, told = k => save.told('cs.' + k), tell = k => save.tell('cs.' + k), camera = w.camera, V = new THREE.Vector3(), layer = ui.layer('cs-layer'), gone = { v: false };
   const nap = s => new Promise(r => naps.push([s, r])), naps = []; C.late(); // seconds of the game, so a film stands still when the game does
   const play = (n, o) => { if (X.sound) X.sound.play(n, o); else X.audio?.play?.(n, o); };
@@ -199,4 +201,19 @@ export function createCastle(X) {
     get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { arrive, task, dragon, braidFilm, twist, grab, fight }, told, tell,
     dispose() { gone.v = true; room = 0; inside = null; outside(); if (follow) cam.follow = follow; stopHands?.(); for (const [, r] of naps.splice(0)) r(); layer.remove(); css.remove(); for (const k in doors) doors[k].g?.removeFromParent(); for (const k in rooms) rooms[k].removeFromParent(); w.lampsOf(); X.sound?.loop?.('cs_wind', null); X.sound?.loop?.('cs_snore', null); F?.dispose(); },
   };
+}
+
+// ------------------------------------------------------------ the story above, and beside it the race (race.js, race_look.js) and the cannon on the roof (cannon.js).
+// Each has its own button; while one of them has your hands the others wait. L.race and L.cannon are for the tests and for Samen spelen.
+export function createCastle(X) {
+  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
+  get({
+    busy: () => S.busy || K.busy || (G.busy ? 'race' : ''), view: () => K.view || S.view, wish: () => G.wish || S.wish,
+    near: () => { if (S.busy || G.busy) return null; if (K.busy) return K.near; let b = null; for (const o of [S.near, G.near, K.near]) if (o && !(b && b.d <= o.d)) b = o; return b; },
+  });
+  return Object.assign(L, {
+    race: G, cannon: K,
+    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
+    stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : S.where(n)), dispose() { G.dispose(); K.dispose(); S.dispose(); },
+  });
 }
