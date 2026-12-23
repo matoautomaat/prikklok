@@ -64,6 +64,7 @@ test('the mountains hide the hamlet until you are in the pass', () => {
 });
 for (const { name, C } of worlds) test(`${name}: the great turtle swims round it`, () => {
   const way = giantWay(C), o = {}, W = C.solids.find(s => s.wide); let least = 1e9, p = null; for (let i = 0; i < 1440; i += 2) { way.at(i, o); const d = W.sd(o.x, o.z); if (d < least) { least = d; p = { ...o }; } } say(`  ${name}: ${way.length.toFixed(0)} m, never nearer than ${least.toFixed(1)} m ${at(p.x, p.z)}`); assert.ok(least > 14, `${least.toFixed(1)} m ${at(p.x, p.z)}`);
+  for (let i = 0; i < 1440; i += 2) { way.at(i, o); for (const l of C.lifts) assert.ok(o.y < l.y0 - 3 || o.y > l.y1 || Math.hypot(o.x - l.x, o.z - l.z) > l.r + 3.4, `the wind takes you off its back ${at(l.x, l.z)}`); }
 });
 test('who lives where: the old places keep the same visitors, the new ones have their own', () => {
   const old = makeCourse().homes, now = both.C.homes, t0 = Date.UTC(2026, 5, 3, 7), seen = {}; for (let i = 0; i < 160; i++) { const ms = t0 + i * 11 * 60000 + i * 977, a = wildsAt(ms, old), b = wildsAt(ms, now), was = b.filter(w => !both.keys.includes(w.area));
