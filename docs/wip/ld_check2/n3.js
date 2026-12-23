@@ -1,0 +1,3 @@
+await bot(); await ev(() => VT.run(2)); log('LANDED', await ev(() => H.state())); await shot('new_castle'); log('WALK', await ev(() => H.walkTest())); log(await ev(() => [K.pub(), K.text(), K.btns()]));
+log(await ev(async () => { const l = [], g = __sky; await H.film(30); const k = g.C.plan.knight; l.push(await BOT.go({ x: k.x + 1.5, y: k.y, z: k.z + 1.5 }, { real: 9000 })); l.push(await H.press(/Praten/), await H.film(40), H.told(), BOT.info()); return l; })); await shot('castle_task');
+log(await ev(async () => { const m = await import('/sky/_climb.js'); window.MK = m.maker(); const l = []; l.push(await m.climb(0, 32, { real: 26000 })); return l; })); await shot('climb_1');

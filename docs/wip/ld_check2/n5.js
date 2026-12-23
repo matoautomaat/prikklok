@@ -1,0 +1,2 @@
+await bot(); log(await ev(async () => { const l = [], g = __sky, G0 = g.C.guards[0]; l.push(await BOT.go({ x: G0.x, y: G0.y, z: G0.z + 1.6 }, { real: 12000, near: 1.2 })); await VT.run(0.6); l.push(await H.press(/Uitdagen/)); l.push(await VT.run(8, () => g.parts.duel.on && g.parts.duel.phase === 'ask')); return l; })); await shot('duel_1');
+log(await ev(() => K.fight(true, 14000))); log(await ev(async () => { await H.film(20); return [H.told(), BOT.info(), K.pub(), K.text()]; })); await shot('duel_after');

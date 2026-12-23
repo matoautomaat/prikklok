@@ -1,3 +1,4 @@
 # CHECKER 2: notes
 - 12:07 began. Own folder ld_check2, port 8533.
 - 12:11 all 43 test files green (439 tests, 0 fail, 0 skipped, server.test with postgres too). Owner's copy in node: 12 wild fights + 4 guards, nothing lost.
+- 12:20 new player seen: boat message, friend, flight, castle task, whole climb (32 steps, no fall). Next guards.

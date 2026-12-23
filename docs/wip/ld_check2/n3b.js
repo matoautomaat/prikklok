@@ -1,0 +1,1 @@
+await bot(); log(await ev(async () => { const g = __sky, l = []; l.push(await BOT.go({ x: 0, y: 0, z: 9 }, { real: 9000, sec: 30 })); const m = await import('/sky/_climb.js'); window.MK = m.maker(); l.push(await m.climb(0, 32, { real: 30000 })); return l; })); await shot('climb_1');

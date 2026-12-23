@@ -1,0 +1,1 @@
+await bot(); log(await ev(async () => { const m = await import('/sky/_climb.js'); return await m.climb(window.NX || 0, 32, { real: 44000 }); })); await shot('climb_2'); log(await ev(() => [H.told(), BOT.info()]));

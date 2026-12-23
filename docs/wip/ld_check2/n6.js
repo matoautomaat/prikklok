@@ -1,0 +1,1 @@
+await bot(); log(await ev(async () => { const l = [], g = __sky, r0 = VT.R.now(); while (!g.resto.told('g1') && VT.R.now() - r0 < 34000) { await VT.run(1); l.push(await H.press(/Uitdagen/)); l.push(await K.fight(true, 12000)); l.push(await H.film(20)); } l.push(H.told(), BOT.info(), K.pub(), K.text()); return l; })); await shot('duel_won');
