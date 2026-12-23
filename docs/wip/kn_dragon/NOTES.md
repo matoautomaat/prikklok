@@ -14,3 +14,4 @@ Found: the painted clouds are cards that stand from 60 m on, so at its true dept
 08:45 all lanes a little lower: a phone held upright sees only up to about 13 degrees above the horizon (ang.mjs counts it). Old: dragons_before_lower.js. Next: run4 with everything on, then done.
 08:47 gold head was brown because dark teal was not seen as green: now by proportion. run2.sh = stage check, run4.sh = game check.
 08:50 FOUND: normals of the skull pointed inwards (dark flat heads, all kinds). head() in dragons.py: f[:, ::-1]; pack made again. norm.mjs checks it.
+08:54 S.png = game with everything on, all lanes well in the picture by day and night. Waiting: N.png (stage, new heads), then run5 = heads + cost in the game.

@@ -1,0 +1,5 @@
+cd /tmp/claude-0/s/315604982439/scratchpad/kn_dragon
+J='const D=g.parts.dragons,c=[],u=D.update,R=g.w.renderer.info;let n=0;await new Promise(ok=>{D.update=(a,b)=>{const s=performance.now();u(a,b);c.push(performance.now()-s);if(c.length>=60)ok()};setTimeout(ok,25000)});D.update=u;c.sort((a,b)=>a-b);const v=[];g.w.scene.traverse(o=>{if(/^dragons/.test(o.name))v.push(o.name+(o.visible?1:0)+(o.castShadow?1:0))});return "frames "+c.length+" median ms "+c[c.length>>1].toFixed(2)+" worst "+c[c.length-1].toFixed(2)+" geo "+R.memory.geometries+" tex "+R.memory.textures+" "+v.join()'
+L=$(node -e 'const J=process.argv[1];console.log(JSON.stringify([{n:"t1",lane:"pass",k:0,t:13},{n:"t2",lane:"pass",k:3,t:12},{n:"t3",lane:"round",k:0,t:80,photo:1,drag:[0,-70],wait:2500},{n:"t4",lane:"pass",k:1,t:13,hour:0.9},{n:"t5",lane:"wave",k:3,t:90,hour:0.62},{n:"t6",lane:"pair",k:2,t:110},{n:"t7",lane:"pair",k:2,t:110,js:J},{n:"t8",lane:"pass",k:2,t:18,js:J}]))' "$J")
+LIM=560 bash dr.sh "$L" > t.log 2>&1
+../blend/bin/python sheet.py T.png 225 t1 t2 t3 t4 t5 t6 t7 t8 >> t.log 2>&1; echo DONE >> t.log

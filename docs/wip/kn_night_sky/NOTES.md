@@ -23,3 +23,4 @@
 - 08:30 found: straight edges in the night sky = the far glow of the moon stopped at a right angle to it (look.js, fades out now). Halos (night.js) screen instead of add, so they never burn out. Waiting for pictures d_* (job.json, probe.js, log_d.txt)
 - 08:36 world.js: ball of light of the lanterns screens too
 - 08:45 still waiting for a door of the queue (since 08:31)
+- 08:54 all of tests/sky green except three of others: duel 6 (meet), play 16 (profile: head/face/back of WARDROBE, test not brought up to date), sound 7 (ui_no asked by duel_ui.js)
