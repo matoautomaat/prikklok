@@ -1,0 +1,1 @@
+log(await btns()); log(await run('return g.starters.map(s => [s.x, s.z, s.species||s.k].join(" "))')); await walk(...(await run('const s = g.starters[0]; return [s.x ?? s.at?.x, s.z ?? s.at?.z]')), 1.6, 8); await go(1); log(await btns(), await pos()); await tap('.sky-do'); await go(3); log(await text(), await btns()); await shot('a_pick');

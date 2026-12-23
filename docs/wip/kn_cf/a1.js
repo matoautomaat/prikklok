@@ -1,0 +1,1 @@
+await shot('a_start'); log(await info()); log(await text()); log(await run('return [g.state, g.store.state.started, g.starters.length, Object.keys(P).join(), JSON.stringify(g.store.state.owned), localStorage.length, Object.keys(localStorage).join()]'));
