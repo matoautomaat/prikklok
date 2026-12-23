@@ -15,3 +15,8 @@ FILES ('village'), close list, need_ more ({ resto }), pose, update, cam.view, s
 ## Next
 - pictures in the game (waiting in the queue since 04:30), buttons, night, rain, budget, next to Lan and Bo.
 - 08:30 second maker took over; doing: part 6 (road to the restaurant) + TWINS, then pictures
+## 08:35-: second maker. Part 6 (to the restaurant) is in
+- village_who.js: DAY 'eat <home> <seat>', EAT (places at the house, metres of the site), behindWall(); village.js: DO.eat, inside(), outside(), along() (who came with somebody). village_things.js: 'box' (take-away box).
+- They are P.on=false / Q.gone while in the house; they only go or come when !hid is false: wall hides them, not in the picture, or > 26 m.
+- eat.mjs [hour]: the story of who goes in and out over 8 minutes, in node (30 s). patch1-3.py: what was changed.
+- TWINS: village_body.js already asks `twin.away`; nobody of the village is a character you can be.
