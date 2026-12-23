@@ -67,7 +67,7 @@ export function createSigns({ w, P }) {
   const { dots: D, strokes: K } = P, look = w.look, scene = w.scene, kinds = new Map(), M = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(), A = new THREE.Vector3(), B = new THREE.Vector3(); let T = 0;
   function kind(name) {
     let k = kinds.get(name); if (k) return k; const [geo, look1, o] = MAKE[name](), mesh = new THREE.InstancedMesh(geo, look.toon({ kind: look1, vertexColors: true, ...o }), MOST);
-    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; mesh.visible = false; mesh.name = `echo_${name}`; if (look.outline && w.look.Q?.outline !== false) look.outline(mesh, 0.8); scene.add(mesh); k = { mesh, geo, list: [], h: name === 'bamboo' ? 1.7 : 1.1 }; kinds.set(name, k); return k;
+    mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage); mesh.count = 0; mesh.frustumCulled = false; mesh.castShadow = true; mesh.visible = false; mesh.name = `echo_${name}`; mesh.userData.first = true; if (look.outline && w.look.Q?.outline !== false) look.outline(mesh, 0.8); scene.add(mesh); k = { mesh, geo, list: [], h: name === 'bamboo' ? 1.7 : 1.1 }; kinds.set(name, k); return k;
   }
   // one solid thing. how: 'rise' out of the ground, 'pop' from nothing, or a function (p, age) that moves it itself
   function put(name, x, y, z, { ry = 0, rx = 0, rz = 0, s = 1, delay = 0, stay = 1, how = 'pop', grow = 0.28, gone = 0.3, hold = null, sink = how === 'rise' } = {}) {
@@ -103,7 +103,7 @@ export function createSigns({ w, P }) {
           gl_FragColor = vec4(c, 1.0);
           #include <tonemapping_fragment>
           #include <colorspace_fragment>
-          gl_FragColor = vec4(gl_FragColor.rgb * a, a); }` })); m.name = 'echo_shell'; m.frustumCulled = false; m.renderOrder = 6; m.visible = false; scene.add(m); return (domes = { m, g, iP, iV });
+          gl_FragColor = vec4(gl_FragColor.rgb * a, a); }` })); m.name = 'echo_shell'; m.userData.first = true; m.frustumCulled = false; m.renderOrder = 6; m.visible = false; scene.add(m); return (domes = { m, g, iP, iV });
   }
   function shellDraw() {
     if (!domes) return; let n = 0; for (let i = 0; i < shells.length; i++) {
