@@ -1,0 +1,5 @@
+const fs = process.getBuiltinModule('fs'); await ev(() => localStorage.setItem('wolkentuin.haunt.1', JSON.stringify({ soft: false, lit: [], done: 0, seed: 5 })));
+await open('lang=nl&film=0&hour=0.9&tier=medium&place=haunt', {empty: true}); await ev('(async () => {' + fs.readFileSync('plan.js', 'utf8') + '})()'); await shot('n_start');
+log(await ev(() => [__sky.w.look.U.dark?.value, __sky.w.look.U.night?.value]));
+const at = async (n, x, y, z, yaw) => { await ev(async ([x, y, z, yaw]) => { const g = __sky; g.set(x, y, z, yaw); g.cam.yaw = yaw; g.resto.fear.hush(1e5); await VT.run(1.2); }, [x, y, z, yaw]); await shot('n_' + n); };
+await at('garden', 0, 0, 16, 3.14); await at('pond', 10, 0, 9, 1.9); await at('side', -9, 0, 4, 3.14); await at('hall', 0, .6, -9.6, 3.14); await at('landing', -2.4, 5, -18.9, 1.5); await at('run', 6.2, 5, -19, 1.57); await at('attic', -5, 9.2, -16.4, 1.5); await at('jars', -6.2, -3.6, -24.4, -1); await at('vault', -9, -3.6, -16.6, .2); await at('back', 3.4, .6, -21.4, -1.6);

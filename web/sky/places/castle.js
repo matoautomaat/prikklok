@@ -173,7 +173,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---------------------------------------------------------- beside the way: cushions that bounce you up, hidden cats and two chests at the end of something difficult
   // C.side is for the walker of the test: { from, way: [goals] }
-  C.cats = []; C.treasures = []; C.side = []; const cat = (x, y, z, yaw = 0) => C.cats.push({ id: 'cat_castle_' + (C.cats.length + 1), area: 'castle', x, y, z, yaw }), chest = (x, y, z, yaw = 0) => C.treasures.push({ id: 'chest_castle_' + (C.treasures.length + 1), area: 'castle', x, y, z, yaw });
+  C.cats = []; C.treasures = []; C.side = []; const cat = (x, y, z, yaw = 0) => C.cats.push({ id: 'k_castle' + (C.cats.length + 1), area: 'castle', x, y, z, yaw }), chest = (x, y, z, yaw = 0) => C.treasures.push({ id: 't_castle' + (C.treasures.length + 1), area: 'castle', x, y, z, yaw });
   const puff = (x, y, z, v) => K.cyl(x, y + 0.75, z, 1.5, { look: 'sk_puff', h: 0.9, bounce: v }), small = (x, y, z, r = 1.5) => put('sk_rock', x, y, z, { r, h: 2.2 });
   { const y = top(8, 53.5), a = puff(8, y, 53.5, 15), b = small(9.6, y + 4.7, 59.4, 1.6), c = small(16, y + 6, 63.6, 1.4); C.side.push({ name: 'village cushion', from: [7.6, y, 49.6], way: [{ pad: a, s: b }, { s: c }] }); cat(-11, top(-11, 39.8), 39.8, 2.4); cat(9.8, b.y, 59.9, 3.6); find('s', 16, c.y, 63.6); }
   cat(6.4, top(6.4, 19.2), 19.2, 0.3);

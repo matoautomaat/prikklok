@@ -1,0 +1,7 @@
+const fs = process.getBuiltinModule('fs'); await ev(() => localStorage.setItem('wolkentuin.haunt.1', JSON.stringify({ soft: false, lit: [], done: 0, seed: 5 })));
+await open('lang=nl&film=0&hour=0.4&tier=medium&place=haunt', {empty: true}); await ev('(async () => {' + fs.readFileSync('plan.js', 'utf8') + '})()');
+const at = async (n, x, y, z, yaw) => { await ev(async ([x, y, z, yaw]) => { const g = __sky; g.set(x, y, z, yaw); g.cam.yaw = yaw; g.resto.fear.hush(1e5); await VT.run(1.2); }, [x, y, z, yaw]); if (n) await shot('e_' + n); };
+await at('start', 0, 0, 38, 3.14); await at('garden', 0, 0, 16, 3.14); await at('pond', 10, 0, 9, 1.9); await at('hall', 0, .6, -9.6, 3.14);
+// the follower, attic: stand, look back, look away, walk
+await at('', -3, 9.2, -17, 1.57); log(await ev(async () => { const g = __sky, L = g.resto, F = L.folk; window.FL = () => { const o = []; g.w.scene.traverse(() => {}); return [L.act, BOT.at()]; }; return L.fright('follow'); }));
+await ev(() => VT.run(2.2)); await shot('e_f1'); await ev(() => VT.run(1.2, () => { __sky.cam.yaw += 0.045; })); await shot('e_f2'); await ev(() => VT.run(1.2)); await shot('e_f3'); await ev(() => VT.run(1.2, () => { __sky.cam.yaw += 0.045; })); await shot('e_f4'); await ev(() => VT.run(1.5)); await shot('e_f5'); await ev(() => VT.run(2)); await shot('e_f6'); log(await ev(async () => { const r = await VT.run(30, () => !__sky.resto.act); return [r, BOT.at()]; }));

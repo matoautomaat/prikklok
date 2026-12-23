@@ -1,0 +1,4 @@
+const k='buns'; await ev(async k=>{const s=__sky.resto.stalls.list.find(s=>s.key===k),x=s.x<0?-3:3;__sky.set(x,0,s.z+1.5,Math.PI);await VT.run(1);},k); log(await walk(k)); await shot(k+'0'); log(await press('Spelen|Proeven|Passen')); await run(1.4); const a=await shot(k+'1'); let n=0,best=0;
+for (;n<40;n++) { const busy=await ev(()=>__sky.resto.busy); if(!busy) break; await tap(195,420); const t=await ev(()=>VT.run(0.95).then(()=>__sky.resto.busy)); if(n===2||n===6) { const i=await shot(k+(n===2?'2':'3')); } if (k==='gifts'&&n===5) break; }
+log('taps',n,'mine',await ev(()=>({...__sky.resto.stalls.mine}))); if (k==='gifts') { log(await press('Stoppen')); } await run(.6); await shot(k+'4'); await after(k+' played'); 
+log(await walk(k)); log(await press('Spelen|Proeven|Passen')); await run(1.5); await tap(195,420); await run(.3); log(await press('Stoppen')); await after(k+' left early'); await shot(k+'5');

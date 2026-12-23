@@ -70,7 +70,7 @@ export function createHaunt(X) {
       case 'figure': return z === 'run' && me.x < 9 && sin(eye.yaw) > 0.8 ? { x: 14.0, y: F1, z: -19 } : null;
       case 'follow': return z === 'out' ? (me.z > 6 && me.z < 21 && slow ? { x: me.x - sin(eye.yaw) * 9, z: me.z - cos(eye.yaw) * 9, y: 0 } : null) : z === 'jars' || z === 'vault' || z === 'attic' ? { x: me.x - sin(eye.yaw) * 5, z: me.z - cos(eye.yaw) * 5, y: me.y, room: RU.roomAt(me.x, me.y, me.z) } : null;
       case 'portrait': return z === 'hall' && me.y > F1 - 1.4 ? { ...L.p } : null;
-      case 'door': return (z === 'library' || z === 'music') && !H.doors.secret.stay && dist(H.doors[z].x, H.doors[z].z) > 1.8 ? { z } : null; // not while you stand in the door itself
+      case 'door': return (z === 'library' || z === 'music') && !H.doors.secret.stay && dist(H.doors[z].x, H.doors[z].z) > 1.2 ? { z } : null; // not while you stand in the door itself
       case 'hands': return z === 'out' && hypot(me.x - POND.x, me.z - POND.z) < POND.r + 2.6 ? { x: POND.x, z: POND.z } : null;
       case 'rocker': return z === 'child' ? { x: L.rocker.position.x, z: L.rocker.position.z } : null;
       case 'whisper': return inside() && slow ? { x: me.x, z: me.z } : null;
@@ -132,7 +132,7 @@ export function createHaunt(X) {
   function light(c) { if (S.lit.includes(c.id)) return; S.lit.push(c.id); keep(); play('light', { at: [c.x, c.y, c.z] }); L.candles.find(q => q.c === c).f.userData.on = true; H.puff(c.x, c.y + 0.5, c.z, 4, [1, 0.86, 0.6], 0.25, 0.5); fear.hush(14); X.input?.tick?.(12); const n = S.lit.length; if (n < RU.COUNT) { ui.say(t('haunt.n' + n), { icon: 'lantern', ms: 3600 }); return; } finale(); }
   async function finale() { S.done++; keep(); try { X.save?.tell?.('ht.done'); } catch { /* not there */ } feast(true); if (!X.show) return ui.say(t('haunt.n5'), { ms: 5000 });
     film = { t: 0 }; try { await X.show(async () => { ui.say(t('haunt.n5'), { icon: 'lantern', ms: 5200 }); while (film && film.t < 9 && !gone) await new Promise(r => setTimeout(r, 60)); }, 14); } finally { film = null; } X.hop?.({ x: -5.9, y: G, z: -12.7, yaw: -PI / 2 }); }
-  let film = null; const FILM = [[[-4.4, G + 2.5, -11.0], [-9, G + 1.3, -12.9]], [[-7.6, G + 1.9, -9.4], [-11, G + 1.0, -13.2]], [[-13.4, G + 2.4, -9.2], [-9, G + 0.9, -13.2]]];
+  let film = null; const FILM = [[[-6.2, G + 2.5, -10.4], [-10, G + 1.3, -12.9]], [[-7.6, G + 1.9, -9.4], [-11, G + 1.0, -13.2]], [[-13.4, G + 2.4, -9.2], [-9, G + 0.9, -13.2]]];
   function filmCam(dt) { film.t += dt; const u = clamp(film.t / 9) * 2, i = min(1, Math.floor(u)), k = ease(u - i), a = FILM[i], b = FILM[i + 1], m = (p, q) => p.map((v, j) => lerp(v, q[j], k)); const p = m(a[0], b[0]), l = m(a[1], b[1]); camera.position.set(...p); camera.lookAt(...l); if (camera.fov !== 64) { camera.fov = 64; camera.updateProjectionMatrix(); } }
   function sit() { const s = SEATS[0]; busy = 'sit'; S.sat = 1; keep(); X.audio?.play?.('fold'); H.puff(s.x, s.y + 0.8, s.z, 2); guests.forEach((a, i) => setTimeout(() => { if (!gone && busy === 'sit') { a.play(i % 2 ? 'wave' : 'laugh', { once: true, then: () => a.play('sit') }); say(a, ['haunt.b.eat', 'haunt.b.thanks', 'haunt.b.sock', 'haunt.b.soup', 'haunt.b.boo', 'haunt.b.fan', 'haunt.b.hello'][i], 2.4); } }, 700 + i * 2300)); }
   function up() { busy = ''; const s = SEATS[0]; X.p.x = me.x = s.x + 0.75; X.p.z = me.z = s.z; }
