@@ -4,7 +4,7 @@ S=/tmp/claude-0/s/315604982439/scratchpad; cd $S; export NODE_PATH=$(npm root -g
 J="const m = await import('/sky/echo/turtles.js'); const t = await m.createTurtles({look,pieces}); look.sky.visible=false; look.sky.traverse(o=>{o.visible=false}); const H={value:new THREE.Vector4(1e5,2e5,-9e5,-10e5)}; const f={}; for (const k of ['isles','castle','haunt','fair','peak']) { f[k]=t.far(k,{id:9,value:H}); f[k].group.visible=false; f[k].group.rotation.y=-0.5; scene.add(f[k].group);} cam.fov=20; cam.aspect=2; cam.updateProjectionMatrix(); cam.position.set(90,130,560); cam.lookAt(6,26,0); return {f};"
 D=""; O=""
 for k in isles castle haunt fair peak; do for c in 000000 ffffff; do O="$O,i_${k}_$c.png"; D="$D @@ for (const q in G.f) G.f[q].group.visible = q==='$k'; scene.background = new THREE.Color('#$c');"; done; done
-bash slot_low.sh node ld_travel/stage.cjs "mood=${1:-high}&hour=.4" "${O:1}" "$J$D" 880 440
+${Q-bash slot_low.sh} node ld_travel/stage.cjs "mood=${1:-high}&hour=.4" "${O:1}" "$J$D" 880 440
 blend/bin/python - <<'P'
 import numpy as np, os
 from PIL import Image

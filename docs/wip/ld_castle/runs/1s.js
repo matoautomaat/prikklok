@@ -1,0 +1,2 @@
+// 390 844 place=castle&hour=0.4
+g.set(6,0.5,55,Math.PI*1.02); g.cam.pitch=-0.3; await nap(1800); return info()@@go('gate'); await nap(1500); return info()@@R.scenes.task(); await nap(2200)@@await nap(3000)@@await until(()=>R.told('task'),20000); await nap(900); return info()@@go('dragon'); await nap(1800); return info()@@R.scenes.braidFilm(); await nap(5200)@@await nap(2600)@@await until(()=>!g.scene,15000); return info()
