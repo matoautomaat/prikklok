@@ -1,0 +1,5 @@
+const { chromium } = require('playwright');
+module.exports=async(q,fn,o={})=>{const b=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--ignore-gpu-blocklist','--autoplay-policy=no-user-gesture-required']});const kill=setTimeout(()=>{console.log('HARD END');b.close().then(()=>process.exit(1));},o.max||150000);
+try{const c=await b.newContext({viewport:{width:390,height:844},deviceScaleFactor:1,hasTouch:true,isMobile:true}),p=await c.newPage();if(o.init)await p.addInitScript(o.init);
+p.on('console',m=>{if(['error','warning'].includes(m.type())&&!/GPU stall/.test(m.text()))console.log('[page]',m.text().slice(0,300));});p.on('pageerror',e=>console.log('[error]',e.stack.slice(0,500)));
+await p.goto('http://127.0.0.1:8647/sky/play.html?lang=nl&tier=low&hour=0.4&weather=clear&'+q);await p.waitForFunction(()=>window.__sky&&__sky.state==='play',null,{timeout:90000});await fn(p,c);}catch(e){console.log('FAIL',e.message.slice(0,400));}clearTimeout(kill);await b.close();};
