@@ -1,0 +1,2 @@
+#!/bin/bash
+S=/tmp/claude-0/s/315604982439/scratchpad; A='[["",0,"wide"],["",0,"far"],["",0,"side"],["",0,"back"],["sign_aim",1.2],["sign_wide",1.4],["sign_heavy",1.8],["great_aim",0.55],["great_wide",0.55],["great_heavy",0.55],["broken",0.5],["open",1],["land",0.45],["attack",0.62],["special",1.1],["hit",0.12],["fly",1.05,"wide"],["bow",3]]' B='[["",0,"far"],["",0,"near"],["",0,"face"],["open",1],["roar",0.9,"wide"],["bow",3]]' bash $S/slot_low.sh bash $S/gi_high/job.sh $1

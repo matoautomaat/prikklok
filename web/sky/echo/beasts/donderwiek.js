@@ -20,7 +20,7 @@ const do_ = {
   // ---- the weak place: the storm in its chest, between the wings
   open: { dur: 0.9, hold: true, blend: 0.2, mood: 'worried', slow: 1.6, keys: [[0.9, { wf: -1.1, w: -12, wt: -10, pitch: -18, np: 4, hp: 16, hr: 10, y: -0.04, open: 0.7, glow: 0.8 }, 'back']] },
   shut: { dur: 0.45, keys: [[0.0, {}], [0.2, { wf: 0.25, pitch: 6 }, 'out'], [0.45, { wf: 0, pitch: 0 }]] },
-  roar: { dur: 2.0, at: 0.7, mood: 'keen', keys: [[0.4, { y: -0.09, np: 16, hp: 6, pitch: 8, wf: 0.25 }, 'io'], [0.75, { y: 0.03, pitch: -14, np: 0, hp: 14, open: 1.5, jaw: 16, wf: -1.15, w: 24, glow: 1.6 }, 'out'], [0.9, { hr: 3 }], [1.0, { hr: -3 }], [1.1, { hr: 3 }], [1.2, { hr: -3 }], [1.3, { hr: 2 }], [1.45, { hr: 0, open: 1.4, wf: -1.1, w: 20, glow: 1.4, np: 0, hp: 14, pitch: -12, y: 0.03 }], [2.0, { y: 0, pitch: 0, np: 0, hp: 0, open: 0, jaw: 0, wf: 0, w: 0, glow: 0 }, 'io']] },
+  roar: { dur: 2.0, at: 0.7, mood: 'keen', keys: [[0.4, { y: -0.09, np: 16, hp: 6, pitch: 8, wf: 0.25 }, 'io'], [0.75, { y: 0.03, pitch: -16, np: -6, hp: 6, open: 1.6, jaw: 16, wf: -1.15, w: 24, glow: 1.6 }, 'out'], [0.9, { hr: 3 }], [1.0, { hr: -3 }], [1.1, { hr: 3 }], [1.2, { hr: -3 }], [1.3, { hr: 2 }], [1.45, { hr: 0, open: 1.4, wf: -1.1, w: 20, glow: 1.4, np: -4, hp: 6, pitch: -14, y: 0.03 }], [2.0, { y: 0, pitch: 0, np: 0, hp: 0, open: 0, jaw: 0, wf: 0, w: 0, glow: 0 }, 'io']] },
   hit: { dur: 0.7, mood: 'worried', keys: [[0.1, { fwd: -0.05, pitch: -9, hp: 12, hr: 12, wf: -0.3, glow: 0.7 }, 'snap'], [0.32, { fwd: -0.06, hr: -7 }], [0.7, { fwd: 0, pitch: 0, hp: 0, hr: 0, wf: 0, glow: 0 }, 'out']] },
   // ---- it lies down, wings on the ground, head low before you
   bow: { dur: 2.6, hold: true, blend: 0.5, mood: 'calm', slow: 0.6, keys: [[0.7, { wf: -0.6, w: 6, pitch: -4, np: -6 }, 'io'], [2.6, { y: -0.31, pitch: 20, np: 30, hp: -2, wf: -0.75, w: -26, wt: 10, tail: -6, lid: 0.42, glow: -0.1 }, 'io']] },
@@ -38,7 +38,7 @@ const tilt = { dur: 4.6, mood: 'keen', keys: [[1.2, { hr: 38, hp: 4 }, 'io'], [2
 const ruffle = { dur: 2.4, keys: [[0.5, { wf: -0.3, w: 8, sq: 0.02, glow: 0.5 }, 'io'], [0.65, { yaw: 3 }], [0.8, { yaw: -3 }], [0.95, { yaw: 3 }], [1.1, { yaw: -2 }], [1.3, { yaw: 0 }], [2.4, { wf: 0, w: 0, sq: 0, glow: 0 }]] };
 export default {
   acts: 'bird', glow: 0.12, breath: 0.17, puff: 2.6, flicker: 0.12, do: do_, idles: { roll: null, dip: null, sniff: null, scratch: null, tilt, ruffle },
-  fold: [[0, -8, -6], [0, -62, -8], [0, -58, -48], [0, -14, -26]],
+  fold: [[0, -8, -6], [0, -62, -8], [0, -24, -66], [0, 0, -30]],
   grown: {
     gait: { type: 'two', bob: 0.8, stride: 1.0, lift: 1.5, lean: 0.4, wag: 0.3 }, stance: { wf: 1, lid: 0.12, pitch: 4, np: 4 }, line: 1.5, face: { gaze: 0.1, line: 0.1 },
     loose: { wl2: wing(5, 7), wr2: wing(5, 7), wl3: wing(4, 9), wr3: wing(4, 9), x_crest: { stiff: 4, drag: 0.2, wind: 0.2, max: 12 }, tail1: { stiff: 5, drag: 0.22, wind: 0.05, max: 8 } },

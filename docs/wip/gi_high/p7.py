@@ -1,0 +1,11 @@
+f='/home/user/prikklok-giants/art/sky/beasts/donderwiek.py'; s=open(f).read()
+def r(a,b,n=1):
+    global s; assert a in s, a[:80]; s=s.replace(a,b)
+r("((0, 1.13, -.10, .040), (.055, 1.085, -.05, .034), (.115, 1.10, -.12, .038), (.165, 1.02, -.07, .034), (.215, 1.015, -.15, .038), (.235, .925, -.10, .034))","((0, 1.065, -.17, .040), (.055, 1.03, -.10, .032), (.12, 1.045, -.20, .038), (.165, .97, -.12, .032), (.225, .96, -.21, .038), (.23, .87, -.12, .032))")
+r("light=.0042 if i % 2 == 0 else 0, sag=-.06","light=.0042 if i in (0, 4) else 0, sag=-.05")
+r("[(x, y, .3) for x, y in pts], -.004)","[(x, y, .3) for x, y in pts], .003)")
+open(f,'w').write(s)
+f='/home/user/prikklok-giants/web/sky/echo/beasts/donderwiek.js'; s=open(f).read()
+r("[0, -58, -48], [0, -14, -26]","[0, -24, -66], [0, 0, -30]")
+r("pitch: -14, np: 0, hp: 14, open: 1.5","pitch: -16, np: -6, hp: 6, open: 1.6"); r("np: 0, hp: 14, pitch: -12, y: 0.03 }]","np: -4, hp: 6, pitch: -14, y: 0.03 }]")
+open(f,'w').write(s)
