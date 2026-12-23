@@ -17,8 +17,9 @@ D, S0, E0, W0 = A(*rig.D), A(*rig.SHOULDER), A(*rig.ELBOW), A(*rig.WRIST); H0, K
 HEADB = A(0, 1.225, -.006); FIST = W0 + D * .062
 HUMAN = [('hips', -1, A(0, .865, 0)), ('spine', 0, A(0, .955, 0)), ('chest', 1, A(0, 1.06, 0)), ('head', 2, HEADB), ('ual', 2, S0), ('fal', 4, E0), ('hal', 5, W0), ('fil', 6, W0 + D * .066), ('uar', 2, mir(S0)), ('far', 8, mir(E0)), ('har', 9, mir(W0)), ('fir', 10, mir(W0 + D * .066)),
          ('thl', 0, H0), ('shl', 12, K0), ('ftl', 13, F0), ('thr', 0, mir(H0)), ('shr', 15, mir(K0)), ('ftr', 16, mir(F0)), ('skf', 0, A(0, .90, .09)), ('skb', 0, A(0, .90, -.09)), ('skl', 0, A(.11, .90, 0)), ('skr', 0, A(-.11, .90, 0)),
-         ('sll', 5, W0 - D * .06), ('slr', 9, mir(W0 - D * .06)), ('h1', 3, A(0, 1.40, -.12)), ('h2', 24, A(0, 1.24, -.14)), ('h3', 25, A(0, 1.08, -.14)), ('h4', 26, A(0, .92, -.14)), ('vis', 3, A(0, 1.40, 0)), ('prr', 10, mir(FIST)), ('prl', 6, FIST), ('x1', 2, A(0, 1.16, -.10)), ('x2', 31, A(0, .95, -.13)), ('t1', 0, A(0, .80, 0)), ('t2', 33, A(0, .55, 0)), ('t3', 34, A(0, .30, 0))]
-NB = 36; NAMES = [b[0] for b in HUMAN]; B = {n: i for i, n in enumerate(NAMES)}; assert len(HUMAN) == NB
+         ('sll', 5, W0 - D * .06), ('slr', 9, mir(W0 - D * .06)), ('h1', 3, A(0, 1.40, -.12)), ('h2', 24, A(0, 1.24, -.14)), ('h3', 25, A(0, 1.08, -.14)), ('h4', 26, A(0, .92, -.14)), ('vis', 3, A(0, 1.40, 0)), ('prr', 10, mir(FIST)), ('prl', 6, FIST), ('x1', 2, A(0, 1.16, -.10)), ('x2', 31, A(0, .95, -.13)), ('t1', 0, A(0, .80, 0)), ('t2', 33, A(0, .55, 0)), ('t3', 34, A(0, .30, 0)),
+         ('eyes', 3, A(0, 1.348, .098)), ('joy', 3, A(0, 1.348, .098)), ('smile', 3, A(0, 1.262, .10)), ('talk', 3, A(0, 1.268, .10)), ('brow', 3, A(0, 1.397, .10))] # the last five: the moving pieces of a face (folk_people.py)
+NB = 41; NAMES = [b[0] for b in HUMAN]; B = {n: i for i, n in enumerate(NAMES)}; assert len(HUMAN) == NB
 
 # ------------------------------------------------------------------ sums: how far a point is from a shape (inside is less than 0)
 def ball(P, c, r): r = A(*np.broadcast_to(r, 3)); q = (P - A(*c)) / r; k = np.linalg.norm(q, axis=-1); return (k - 1) * np.minimum(np.linalg.norm(P - A(*c), axis=-1) / np.maximum(k, 1e-6), r.max()) 

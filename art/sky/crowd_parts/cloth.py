@@ -185,43 +185,49 @@ def button(s, a, y, r, uv, prof=None, off=.004, W=None):
     if s.lo: return
     c = s.on(a, y, off, prof); e = unit(s.on(a, y, off + .01, prof) - c); X = unit(np.cross(A(0, 1, 0), e)); Y = np.cross(e, X); t = np.linspace(0, TAU, 6); s.grid(np.stack([np.stack([c + X * r * math.cos(q) + Y * r * math.sin(q) for q in t]), np.tile(c + e * .005, (6, 1))]), np.tile(A(*uv), (2, 6, 1)), W or w_body(s), 'shine', out=c - e * .05)
 
-# ------------------------------------------------------------------ folds: a few broad wedges with one hard edge, as on the clothes of Lan and Bo
+# ------------------------------------------------------------------ folds: ridges with height (Body.fold), laid as cloth falls: from where it is pulled, crossing where it is pressed together
 def f_torso(s, r, k=.26, loose=.5, hem=.0, n=1.):
-    """front in the middle (u .5), armpits near u .27 and .73, v .28"""
-    R = s.rng; J = lambda a: R.uniform(-a, a)
+    """front in the middle (u .5), armpits near u .27 and .73, v .28; the back at u 0 and 1"""
+    R = s.rng; J = lambda a: R.uniform(-a, a); q = k / .26; H = 2.7 * q * (.75 + .5 * loose); W = 4.6 + 2.2 * loose; s.drape(r, 1.3 * q, 26)
     for m in (1, -1):
         U = lambda u: .5 + (u - .5) * m
-        s.stroke(r, [(U(.745), .24), (U(.70), .36 + J(.03)), (U(.625 + J(.02)), .44)], 9 + 4 * loose, k, (.03, .75)); s.stroke(r, [(U(.80), .26), (U(.845), .40), (U(.91 + J(.02)), .50)], 9, k * .85, (.03, .7))
-        s.stroke(r, [(U(.76), .50 + J(.05)), (U(.705), .66), (U(.60 + J(.03)), .76)], 9 + 5 * loose, k * .85, (.08, .7)); s.stroke(r, [(U(.78), .60 + J(.05)), (U(.84), .74), (U(.93), .82 + J(.03))], 9 + 4 * loose, k * .75, (.08, .7))
-        if loose > .6: s.stroke(r, [(U(.715 + J(.02)), .46), (U(.665), .72), (U(.665), .97)], 9, k * .65, (.5, .2))
-        s.stroke(r, [(U(.75), .18), (U(.755), .6), (U(.75), 1.)], 13, k * .45, (.2, .1), both=True)
+        for a, b, v in ((.735, .545, .50), (.745, .615, .74), (.75, .675, .98))[:3 if R.random() < .7 else 2]: b += J(.03); v += J(.06); s.fold(r, [(U(a), .21 + J(.02)), (U(a + (b - a) * .42 + .012), .22 + (v - .22) * .40 + J(.02)), (U(b), v)], W * R.uniform(.7, 1.1), H * R.uniform(.7, 1.1), (.10, .7)) # pulled from the armpit to the chest
+        for b, v in ((.93, .50), (.875, .80)): s.fold(r, [(U(.765), .24 + J(.02)), (U(.82), .33 + J(.03)), (U(b + J(.02)), v + J(.04))], W * .9, H * .8, (.10, .7)) # and to the back
+        y = .58 + J(.04)
+        for i in range(2 + (loose > .5)): d = 1 if i % 2 else -1; s.fold(r, [(U(.75 - d * (.12 + J(.04))), y - .05 + J(.02)), (U(.75 + d * .01), y + .035 + J(.01)), (U(.75 + d * (.21 + J(.05))), y + .02 + J(.07))], W * .78, H * .8, (.45, .6)); y += .125 + J(.02) # pressed together in the side of the waist
+        u = R.uniform(.56, .64); s.fold(r, [(U(u), .50 + J(.06)), (U(u + .015 + J(.02)), .74), (U(u + J(.04)), 1.02)], W * 1.25, H * .75, (.6, .08)) # hanging
+        u = R.uniform(.88, .95); s.fold(r, [(U(u), .38 + J(.05)), (U(u - .02), .66), (U(u + J(.03)), 1.02)], W * 1.3, H * .7, (.6, .08))
+    if loose > .55: u = .5 + J(.05); s.fold(r, [(u - .05, .60), (u, .80), (u + J(.05), 1.02)], W, H * .6, (.6, .08))
     if hem:
-        for i in range(int(13 * n)): u = (i + .5 + J(.4)) / (13 * n); s.stroke(r, [(u, 1.0), (u + J(.014), 1 - hem * R.uniform(.5, 1.))], 5, k * .7, (.02, .85))
+        for i in range(int(13 * n)): u = (i + .5 + J(.4)) / (13 * n); s.fold(r, [(u, 1.02), (u + J(.014), 1 - hem * R.uniform(.5, 1.))], 3.2, H * .8, (.02, .85))
 def f_sleeve(s, r, k=.28, cuff=.0, elbow=.52, loose=.5, end=1.):
-    R = s.rng; J = lambda a: R.uniform(-a, a)
-    s.stroke(r, [(.24, .05), (.37, .15), (.52, .19)], 7, k, (.03, .8)); s.stroke(r, [(.18, .10), (.08, .19), (.0, .26)], 7, k * .8, (.03, .75)); s.stroke(r, [(.25, 0), (.25, 1)], 10, k * .6, (.1, .1), both=True)
-    if end > .5:
-        s.stroke(r, [(.27, elbow - .02), (.40, elbow + .035), (.56 + J(.03), elbow + .05)], 7 + 3 * loose, k, (.04, .8)); s.stroke(r, [(.27, elbow - .10), (.42, elbow - .12), (.55, elbow - .20 + J(.02))], 6 + 3 * loose, k * .75, (.04, .8)); s.stroke(r, [(.22, elbow), (.12, elbow + .05), (.02, elbow + .06)], 7, k * .7, (.05, .75))
-        s.stroke(r, [(.70, .20), (.735, .34), (.72, elbow - .02)], 7 + 3 * loose, k * .5, (.35, .6)); s.stroke(r, [(.66, elbow + .10), (.60, elbow + .22), (.62, min(.97, elbow + .36))], 7 + 4 * loose, k * .6, (.25, .5)); s.stroke(r, [(.96, elbow - .02), (.90, elbow + .12), (.93, min(.97, elbow + .30))], 7, k * .5, (.2, .6))
+    R = s.rng; J = lambda a: R.uniform(-a, a); q = k / .28; H = 2.4 * q * (.8 + .4 * loose); W = 3.7 + 1.5 * loose; s.drape(r, 1. * q, 18)
+    s.fold(r, [(.22, .06), (.36, .15 + J(.02)), (.53, .17 + J(.03))], W, H, (.08, .7)); s.fold(r, [(.24, .13), (.38, .25 + J(.02)), (.50, .31 + J(.03))], W * .85, H * .75, (.08, .7)); s.fold(r, [(.26, .10), (.12, .18), (-.04, .22 + J(.03))], W, H * .8, (.08, .7))
+    if end > .5: # round the elbow: rings that meet inside, a long pull along the outside
+        for d, h in ((-.115, .7), (-.045, 1.), (.03, 1.05), (.10, .8)): a = J(.03); s.fold(r, [(.20 + a, elbow + d), (.36, elbow + d * 1.25 + J(.015)), (.60 + J(.05), elbow + d * 2.1 + .02)], W * .8, H * h, (.12, .6)); s.fold(r, [(.22 + a, elbow + d + .02), (.08, elbow + d * 1.3 + .02), (-.10 + J(.03), elbow + d * 1.9 + .03)], W * .7, H * h * .8, (.12, .6))
+        s.fold(r, [(.74, .16), (.78 + J(.02), .34), (.73, elbow - .02)], W * 1.2, H * .7, (.4, .5)); s.fold(r, [(.70, elbow + .06), (.62 + J(.02), elbow + .20), (.66, min(1., elbow + .40))], W * 1.1, H * .7, (.3, .4)); y = min(.97, end) - .05
+        for i in range(2 + (loose > .5)): a = R.uniform(0, 1); s.fold(r, [(a - .28, y - .02), (a, y + .012), (a + .26, y - .018)], W * .7, H * .8, (.35, .35)); y -= .06 + J(.01) # pushed up above the cuff
     if cuff:
-        for i in range(8): u = (i + .5 + J(.35)) / 8; s.stroke(r, [(u, 1.), (u + J(.03), 1 - cuff * R.uniform(.5, 1))], 4.6, k * .8, (.02, .85))
+        for i in range(8): u = (i + .5 + J(.35)) / 8; s.fold(r, [(u, 1.), (u + J(.03), 1 - cuff * R.uniform(.5, 1))], 3., H * .8, (.02, .85))
 def f_leg(s, r, k=.28, stack=0., knee=.50, crease=False, loose=.4):
     """inside u .25, front .5, outside .75"""
-    R = s.rng; J = lambda a: R.uniform(-a, a); s.stroke(r, [(.25, 0), (.25, 1)], 11, k * .6, (.05, .1), both=True)
-    for a, b, c in (((.26, .03), (.40, .09), (.62, .10)), ((.25, .06), (.36, .15), (.48, .24)), ((.24, .04), (.12, .10), (.0, .12)), ((.25, .08), (.16, .18), (.10, .28))): s.stroke(r, [a, b, c], 7, k, (.03, .75))
-    s.stroke(r, [(.70, .10), (.66, .24), (.60, .37 + J(.04))], 9 + 5 * loose, k * .45, (.4, .5))
-    for d, l in ((-.03, 1.), (.045, .9)): s.stroke(r, [(.27, knee + d - .015 + J(.01)), (.41, knee + d * 1.2 + .035), (.57 + J(.05), knee + d * 1.6 + .075)], 7 + 4 * loose, k * .75 * l, (.05, .75))
-    s.stroke(r, [(.80, knee - .10), (.72, knee - .03), (.62, knee + .015)], 6 + 3 * loose, k * .5, (.05, .75))
-    for d in (-.03, .04): s.stroke(r, [(.86, knee + d), (.99, knee + d + .016)], 7, k * .7, (.1, .5)); s.stroke(r, [(.14, knee + d), (.01, knee + d + .016)], 7, k * .7, (.1, .5))
-    s.stroke(r, [(.35, knee + .10), (.32, knee + .22), (.38, knee + .36)], 8 + 4 * loose, k * .5, (.2, .5)); s.stroke(r, [(.72, knee + .10), (.76, knee + .22), (.70, knee + .34)], 9 + 5 * loose, k * .5, (.2, .5))
-    if stack:
-        for i in range(int(3 + stack * 2)):
-            v = 1 - .025 - i * (.050 + .014 * R.uniform()); a = R.uniform(0, 1)
-            for b, g in ((a, 1.), (a - 1, 1.), (a + .5, .75), (a - .5, .75)): s.stroke(r, [(b - .26, v - .014), (b, v + .012), (b + .24, v - .012 + J(.01))], 6 + 3 * stack, k * g, (.15, .4))
+    R = s.rng; J = lambda a: R.uniform(-a, a); q = k / .28; H = 2.6 * q * (.8 + .5 * loose); W = 4.2 + 1.9 * loose; s.drape(r, 1.1 * q, 22)
+    for a, b, c in (((.24, .02), (.40, .065), (.64, .07)), ((.24, .05), (.39, .14), (.64, .20 + J(.02))), ((.25, .08), (.34, .22), (.47, .38 + J(.03))), ((.26, .03), (.12, .08), (-.06, .09)), ((.25, .07), (.15, .17), (.06, .26 + J(.03)))): s.fold(r, [a, b, c], W * R.uniform(.7, 1.), H * R.uniform(.75, 1.05), (.06, .7)) # from the crotch
+    s.fold(r, [(.72, .10), (.68 + J(.02), .25), (.60 + J(.03), .42)], W * 1.4, H * .6, (.4, .5))
+    for d, h in ((-.055, .8), (-.01, 1.), (.045, .95), (.095, .6)): a = J(.02); s.fold(r, [(.88 + a, knee + d * 1.1), (1.04, knee + d + J(.01)), (1.22 + J(.04), knee + d * 1.5 + .02)], W * .62, H * h, (.3, .5)); s.fold(r, [(.24, knee + d + J(.01)), (.37, knee + d * 1.6 + .012), (.50 + J(.05), knee + d * 2.3 + .035)], W * .72, H * h * .85, (.12, .7)) # behind the knee, and round to the front
+    s.fold(r, [(.78, knee - .07), (.68, knee - .015), (.57, knee + .02 + J(.01))], W * .7, H * .7, (.1, .7)); s.fold(r, [(.47 + J(.03), knee + .08), (.44, knee + .22), (.48 + J(.03), knee + .42)], W * 1.3, H * .65, (.4, .4)); s.fold(r, [(.80, knee + .10), (.84, knee + .24), (.78, knee + .42)], W * 1.3, H * .55, (.4, .4))
+    y = .955
+    for i in range(int(2 + stack * 4)): # what lies on the shoe
+        a = R.uniform(0, 1); g = 1 - i * .12
+        for b in (a, a + .5): s.fold(r, [(b - .25, y - .014 + J(.006)), (b, y + .012), (b + .24, y - .012 + J(.008))], W * (.60 + .3 * stack), H * g * (.55 + .6 * min(1, stack * 2)), (.3, .3))
+        y -= .040 + .012 * R.random()
     if crease: s.ink(r, [(.5, .03), (.5, .97)], 1., .30); s.ink(r, [(.52, .03), (.52, .97)], 1.2, .30, np.minimum(1, s.area(r).mean((0, 1)) * 1.3)); s.ink(r, [(.01, .05), (.01, .97)], 1., .3)
 def f_skirt(s, r, k=.28, n=7, start=.02, wide=7., sway=.02):
-    R = s.rng; J = lambda a: R.uniform(-a, a)
-    for i in range(n): u = (i + .5 + J(.22)) / n; e = R.uniform(.80, 1.05); s.stroke(r, [(u + J(.01), start + R.uniform(0, .10)), (u + J(sway), .45), (u + J(sway) * 1.5, e)], wide * R.uniform(.8, 1.5), k * R.uniform(.7, 1.05), (.6, .06))
+    """long folds from the waist, wider and higher to the hem, a shorter one between them here and there"""
+    R = s.rng; J = lambda a: R.uniform(-a, a); q = k / .28
+    for i in range(n):
+        u = (i + .5 + J(.20)) / n; s.fold(r, [(u + J(.008), start + R.uniform(0, .08)), (u + J(sway), .5), (u + J(sway) * 1.6, 1.06)], wide * R.uniform(.55, .85), 2.6 * q * R.uniform(.8, 1.2), (.75, .02), .35)
+        if R.random() < .6: v = R.uniform(.35, .6); s.fold(r, [(u + .5 / n, v), (u + .5 / n + J(.01), (v + 1) / 2), (u + .5 / n + J(sway), 1.05)], wide * .5, 1.8 * q, (.8, .02), .4)
 def hemline(s, r, v=.965, col=None, u0=0., u1=1., k=.42):
     s.ink(r, [(u0, v), (u1, v)], .9, k)
     if col is not None: s.stitch(r, [(u0, v - .018), (u1, v - .018)], col, 2.4, .7, .7)
