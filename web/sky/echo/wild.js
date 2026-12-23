@@ -36,7 +36,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
     for (const o of list.values()) o.here = false;
     for (const q of l) { const o = list.get(q.id); if (o) { o.here = true; o.wild = q; continue; } const home = homes.get(q.home); if (!home || !BY_ID[q.species]) continue;
       list.set(q.id, actor({ wild: q, home, here: true, B: null, b: null, R: dice(q.seed ^ 0x51ab), aware: 0, trust: 0, calm: 0, next: 0, mode: '', mt: 0, mate: null, bug: -1, run: 0, met: false, dt: 0, tick: 0, wait: 0, bye: false, told: 0, temper: TEMPERS[q.temper] || TEMPERS.calm })); }
-    for (const [id, o] of list) if (!o.here && !o.bye) { if (!o.B) list.delete(id); else leave(o); }
+    for (const [id, o] of list) if (!o.here && !o.bye && !o.held) { /* never out of a fight or a song: it goes at the next round, when you are done */ if (!o.B) list.delete(id); else leave(o); }
   }
   function appear(o) {
     const h = o.home, q = o.wild, B = beasts.make(q.species, q.stage || 0, { hue: q.hue || 'plain' }); if (!B) return; const f = bodyOf(q.species, q.stage); f.r = B.r || f.r; f.h = B.h || f.h;
@@ -154,7 +154,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
       }
       nav.move(b, st, me); if (b.landed) w.fx?.burst('puff', b.x, b.y + 0.05, b.z, { n: 3, scale: 0.5 }); show(o, st);
     }
-    if (wait && alive < max) appear(wait); else if (last && last !== close && !last.bye && !last.gift && (wait && ld > wd + 14 || alive > max && ld > 24)) last.out = true; // too many: the one farthest away makes room, softly
+    if (wait && alive < max) appear(wait); else if (last && last !== close && !last.bye && !last.gift && !last.held && (wait && ld > wd + 14 || alive > max && ld > 24)) last.out = true; // too many: the one farthest away makes room, softly
     if (best && close && best !== close && close.B && !(close.run > 0.3)) { const l = Math.hypot(close.b.x - me.x, close.b.z - me.z) - close.b.r; if (l < 4 && l < bd + 0.6) { best = close; bd = l; } } close = best; if (best) { Y.wild = best.wild; Y.B = best.B; Y.d = Math.max(0, bd); }
     charm.update(dt, cid);
   }
@@ -164,7 +164,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function scare(id) { const o = list.get(id); if (!o || !o.B) return; o.held = false; o.told = 1; quit(o); const b = o.b, a = Math.atan2(b.x - me.x, b.z - me.z); let P = null; for (let i = 0; i < 7 && !P; i++) { const c = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.45, x = b.x + Math.sin(c) * 2, z = b.z + Math.cos(c) * 2; if (nav.free(x, b.y + 0.3, z, b.r, b) && nav.F > b.y - 0.6) P = { x, y: nav.F, z }; } if (P) plan(o, 'leap', P.x, P.y, P.z); plan(o, 'turn', me.x, 0, me.z, 0.9); plan(o, 'do', 'call', 0); feel(o, 'calm'); sound(o, 'call', 0.8); o.bye = true; o.byeT = -2.5; away(o); }
   return {
     set, update, take, scare, get near() { return close ? Y : null; },
-    hold(id, on = true) { const o = list.get(id); if (o?.B) { o.held = on; if (on) quit(o); } }, // while you sing to it nobody else moves it
+    hold(id, on = true) { const o = list.get(id); if (o?.B) { o.held = on; if (on) { quit(o); o.bye = o.out = false; o.want = 1; } } }, // while you sing to it nobody else moves it
     at(id) { return list.get(id)?.B || null; }, get list() { return list; }, nav,
     dispose() { for (const o of list.values()) vanish(o); list.clear(); charm.dispose(); },
   };
