@@ -1,0 +1,20 @@
+const N='/home/user/prikklok-trial/web/sky/', O='/tmp/claude-0/s/315604982439/scratchpad/ld_review/saves/old/web/sky/';
+const nc=await import(N+'echo/rules/core.js'), oc=await import(O+'echo/rules/core.js'), {memoryDb}=await import(N+'echo/rules/memory.js'), {createField}=await import(N+'echo/rules/field.js'), {CATS,TREASURES}=await import(N+'echo/rules/treasures.js'),{createStore}=await import(N+'echo/store.js'),{createStore:oldStore}=await import(O+'echo/store.js'),{createProfile}=await import(N+'profile.js'),{wildsAt}=await import(N+'echo/rules/wilds.js'),{LANDS}=await import(N+'echo/rules/lands.js');
+const db=memoryDb(), newC=nc.createCore(db), oldC=oc.createCore(db); let now=1.76e12, n=0, seed=5; const roll=()=>{seed=(seed*16807)%2147483647;return seed/2147483647};
+const run=async(c,action,args={},wait=30000)=>{now+=wait;try{return await c.run({staff:'me',action,args:{rid:'r-'+(n++)+'xx',...args},now,roll})}catch(e){return {err:e.code||String(e)}}};
+await run(newC,'hello');await run(newC,'start',{species:'bambas'});
+const c0=Object.values(db.S.creatures)[0]; ['vonkel','porsela','tingel','mosso','dakko'].forEach((s,i)=>{db.S.creatures['x'+i]={...c0,id:'x'+i,species:s,level:16};db.S.players.me.party.push('x'+i)}); c0.level=16;
+const P=()=>db.S.players.me;
+const play=async(g,wait=60000)=>{const a=await run(newC,'fight',{guard:g});if(a.err)return a;const F=createField({seed:a.seed,mine:a.mine,theirs:a.theirs,kind:a.kind,skill:a.skill});while(!F.done)F.act(F.advice());return {won:F.result.won,choices:F.log,fight:a.fight,e:await run(newC,'fightEnd',{fight:a.fight,choices:F.log},wait)}};
+console.log('--- won, told after 4 hours'); let r=await play('cs_dragon',4*3600e3); console.log('phone says won',r.won,'server',r.e.err, 'guards',JSON.stringify(P().guards),'gold',P().bag.lanterns.gold);
+console.log('--- butler again and again, every 20 min of an isles day of 24'); for(let i=0;i<8;i++){r=await play('haunt_butler',60000);console.log(i,r.e.won,JSON.stringify(r.e.got));now+=18.5*60000}
+r=null;now+=25*60000;r=await play('haunt_butler');console.log('after a pause of 25 more',JSON.stringify(r.e.got));
+console.log('--- all cats and chests, then the old version');
+for(const c of CATS) {const a=await run(newC,'cat',{id:c.id},4000); if(a.err)console.log(c.id,a.err)} for(const c of TREASURES) {const a=await run(newC,'chest',{id:c.id},4000); if(a.err)console.log(c.id,a.err)}
+await run(newC,'gather',{ids:['cs_f_castle1','cs_f_castle3']}); const w=wildsAt(now+30000,LANDS.castle.HOMES)[0]; console.log('wild',w.id,(await run(newC,'fight',{wild:w.id})).err); 
+const keep=JSON.stringify([P().cats,P().treasures,P().owned,P().guards]); const g=await run(newC,'fight',{guard:'cs_throne'});
+let h=await run(oldC,'hello'); console.log('old hello',h.err,h.cats?.length,h.owned?.wear.length); const F=createField({seed:g.seed,mine:g.mine,theirs:g.theirs,kind:g.kind,skill:g.skill});while(!F.done)F.act(F.advice()); console.log('old server hears guard end',(await run(oldC,'fightEnd',{fight:g.fight,choices:F.log})).err);
+for(const [a,b] of [['cat',{id:'k_castle1'}],['cat',{id:'k_camp1'}],['chest',{id:'t_fair1'}],['gather',{ids:['cs_f_castle5']}],['fight',{guard:'cs_hall'}],['fight',{wild:w.id}],['pet',{id:c0.id}],['rest',{}]]) {const q=await run(oldC,a,b); console.log('old',a,JSON.stringify(b),q.err??JSON.stringify({n:q.n,of:q.of,found:q.found}))}
+console.log('nothing lost through the old one',keep===JSON.stringify([P().cats,P().treasures,P().owned,P().guards])); h=await run(newC,'hello'); console.log('new again',h.err,h.cats.length,Object.keys(h.guards), 'save bytes',JSON.stringify(P()).length);
+console.log('--- profile: told');
+const m={},box={getItem:k=>m[k]??null,setItem:(k,v)=>{m[k]=v}}; let p=createProfile('a',box); for(let i=0;i<200;i++)p.tell('rare.meadow'+(i%9)+'.0.'+(4900000+i)); for(const k of ['cs.task','cs.g1','cs.g2','cs.dragon','cs.done','boat'])p.tell(k); console.log('before leaving',p.told('cs.done')); p=createProfile('a',box); console.log('next start / next flight',['cs.task','cs.g1','cs.dragon','cs.done','boat'].map(k=>k+'='+p.told(k)).join(' '));
