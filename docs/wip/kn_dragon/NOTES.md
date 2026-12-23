@@ -11,3 +11,4 @@ Found: the painted clouds are cards that stand from 60 m on, so at its true dept
 08:33 r1..r10 = real game, phone, all parts on: works; pair + round look very good by day. Loading alone takes 1-3 min in the queue, DONE at the end of r1.log.
 08:40 changed: brush line by pixels (heads had gone dark brown), glow at night 40% softer, one fine body while a great one is near.
 08:38 dark gold = copper instead of mud, white dragon glows lilac; waiting for stage pictures (n.log, N.png). Next: run3 in the real game with the photo camera, then all tests.
+08:45 all lanes a little lower: a phone held upright sees only up to about 13 degrees above the horizon (ang.mjs counts it). Old: dragons_before_lower.js. Next: run4 with everything on, then done.

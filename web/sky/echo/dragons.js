@@ -24,6 +24,7 @@ const LONG = 36;                               // the length of the body in its 
 
 // ------------------------------------------------------------ what flies when
 // lane: every so many seconds one act, that begins `late` seconds later at most and takes `last` seconds with its whole tail
+// all of them low enough in the sky: whoever walks with a phone upright sees up to about 13 degrees above the horizon
 export const LANES = { wave: { every: 270, late: 30, last: 214, from: 40 }, round: { every: 330, late: 60, last: 190, from: 175 }, pair: { every: 500, late: 90, last: 226, from: 330 }, pass: { every: 450, late: 95, last: 84, from: 210 } };
 const isles = ROUND.map(([x, y, z, wide, , , pw, ph]) => ({ x, z, y, w: wide, h: wide * ph / pw, r: hypot(x, z), a: atan2(x, -z) }));
 const high = q => q.y > 28 && q.y + q.h / 2 > 50, round2 = isles.filter(q => q.r < 300 && q.w >= 40 && high(q)), round1 = isles.filter(q => q.r > 350 && q.r < 530 && high(q)); // the ones that stand out above the clouds
@@ -32,9 +33,9 @@ const wet = ms => { const w = skyAt(ms).weather; return w === 'rain' || w === 's
 const begins = (lane, n) => { const L = LANES[lane]; return L.from + n * L.every + rng(hash('dragon', lane, n))() * L.late; };
 function make(lane, n, C, giant) {
   const L = LANES[lane], R = rng(hash('dragon', lane, n)), t0 = L.from + n * L.every + R() * L.late, near = wet(t0 * 1000), dir = R() < 0.5 ? 1 : -1, a = { lane, n, t0, last: L.last, near, dir, key: lane + n, seed: R() * 100, bodies: [] };
-  if (lane === 'wave') { const long = near ? 84 : 104 + R() * 16; Object.assign(a, { r: near ? 176 : 316, a0: R() * TAU, v: 10.5, beat: 47 + R() * 8, y: near ? 24 : 42, f: R() * TAU }); a.bodies.push({ kind: (n + 1) % 4, long, i: 0 }); }
+  if (lane === 'wave') { const long = near ? 84 : 104 + R() * 16; Object.assign(a, { r: near ? 176 : 316, a0: R() * TAU, v: 10.5, beat: 47 + R() * 8, y: near ? 20 : 38, f: R() * TAU }); a.bodies.push({ kind: (n + 1) % 4, long, i: 0 }); }
   if (lane === 'round') { const l = near ? round2 : R() < 0.5 ? round2 : round1, m = l[floor(R() * l.length)], long = near ? 64 : 84 + R() * 16; Object.assign(a, { m, rho: m.w * 0.55 + 13, v: 8.4, top: m.y + m.h * 0.5 + 7, f: R() * TAU }); a.bodies.push({ kind: (n * 3 + 2) % 4, long, i: 0 }); }
-  if (lane === 'pair') { const k = floor(R() * 2); Object.assign(a, { r: near ? 178 : 318, a0: R() * TAU, y: near ? 40 : 66, f: R() * TAU, rho: near ? 25 : 36 }); a.bodies.push({ kind: k ? INK : JADE, long: near ? 50 : 70, i: 0 }, { kind: k ? CLOUD : GOLD, long: near ? 46 : 64, i: 1 }); a.pearl = true; }
+  if (lane === 'pair') { const k = floor(R() * 2); Object.assign(a, { r: near ? 178 : 318, a0: R() * TAU, y: near ? 33 : 56, f: R() * TAU, rho: near ? 25 : 36 }); a.bodies.push({ kind: k ? INK : JADE, long: near ? 50 : 70, i: 0 }, { kind: k ? CLOUD : GOLD, long: near ? 46 : 64, i: 1 }); a.pearl = true; }
   if (lane === 'pass') { a.bodies.push({ kind: [GOLD, JADE, CLOUD, INK][((n % 4) + 4) % 4], long: 104 + R() * 14, i: 0 }); a.v = 17.5; a.seek = seek(a, R, C, giant); }
   return a;
 }
@@ -45,7 +46,7 @@ function* seek(a, R, C, giant) { // one way at a time, so that no picture has to
   let best = null, good = -1e9; const o = [0, 0, 0], g = { x: 0, y: 0, z: 0 };
   for (let k = 0; k < 40 && good < 0; k++) {
     const h = R() * TAU, out = h + (R() - 0.5) * 1.5, cx = (R() - 0.5) * 34 + 4, cz = (R() - 0.5) * 34 - 2, X = sin(h), Z = -cos(h), X2 = sin(out), Z2 = -cos(out), sway = (R() < 0.5 ? 1 : -1) * 22;
-    const P = [[-430, -96], [-400, -92], [-355, -58], [-300, 6], [-240, 44], [-170, 50], [-95, 38, 1], [-30, LOW], [35, LOW, -1], [105, 40], [180, 60, 0.7], [250, 78], [315, 50], [372, -14], [418, -70], [470, -100], [520, -104]].map(([d, y, s = 0]) => { const f = d < 0; return [cx + (f ? X : X2) * d + (f ? -Z : -Z2) * s * sway, y, cz + (f ? Z : Z2) * d + (f ? X : X2) * s * sway]; });
+    const P = [[-430, -96], [-400, -92], [-355, -58], [-300, 2], [-240, 34], [-170, 40], [-95, 35, 1], [-30, LOW], [35, LOW, -1], [105, 36], [180, 48, 0.7], [250, 62], [315, 44], [372, -14], [418, -70], [470, -100], [520, -104]].map(([d, y, s = 0]) => { const f = d < 0; return [cx + (f ? X : X2) * d + (f ? -Z : -Z2) * s * sway, y, cz + (f ? Z : Z2) * d + (f ? X : X2) * s * sway]; });
     const T = [0]; let px = 0, py = 0, pz = 0, all = 0, room = 1e9; const N = 160; // the same speed everywhere
     for (let i = 0; i <= N; i++) { cube(P, i / N, o); if (i) { all += hypot(o[0] - px, o[1] - py, o[2] - pz); T.push(all); } [px, py, pz] = o;
       if (py < SEA) continue; for (const m of isles) { const e = hypot(px - m.x, pz - m.z); room = min(room, max(e - m.w * 0.5 - 13, py - m.y - m.h * 0.5 - 10)); }
@@ -75,7 +76,7 @@ export function place(a, b, t, o) {
   const wag = 0.075 * b.long, q = TAU / (0.62 * b.long); // it swims: a slow wave through the whole body, sideways, and a smaller one up and down
   if (a.lane === 'wave') {
     const end = a.last - b.long / a.v - 8, up = smooth(t, 0, 16) * (1 - smooth(t, end - 16, end)), h = a.a0 + a.dir * a.v * t / a.r, s = t * a.v, r = a.r + wag * sin(s * q), k = a.f + TAU * t / a.beat;
-    o.x = sin(h) * r; o.z = -cos(h) * r; o.y = mix(DEEP, a.y + (a.near ? 30 : 46) * sin(k) + (a.near ? 13 : 24) * sin(k * 0.5 + 1) + wag * 0.5 * sin(s * q * 0.77 + 1), up); return o;
+    o.x = sin(h) * r; o.z = -cos(h) * r; o.y = mix(DEEP, a.y + (a.near ? 22 : 33) * sin(k) + (a.near ? 11 : 18) * sin(k * 0.5 + 1) + wag * 0.5 * sin(s * q * 0.77 + 1), up); return o;
   }
   if (a.lane === 'round') {
     const end = a.last - b.long / a.v, k = smooth(t, 0, end * 0.46) * (1 - smooth(t, end * 0.62, end)), s = t * a.v, r = a.rho * (1 - 0.16 * smooth(k, 0.8, 1)) + wag * 0.6 * sin(s * q), h = a.f + a.dir * s / a.rho;

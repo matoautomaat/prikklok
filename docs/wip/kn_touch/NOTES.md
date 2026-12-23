@@ -31,3 +31,4 @@ measure again, first film strips in the real game, slide of the feet, shorter, t
 - 08:40 strips of four animals looked at in the real game: contact is good. Repaired: camera now across from both (T.cam), eyelids open or shut, thicker brush lines, upright animals dance instead of rolling over, wonders of kwaki and the five new kinds in LIST, things made ready at the start (wonders.build() in play)
 - strip.cjs waits until the animal and the wonders are drawn (look.isWaiting), otherwise they are invisible in the pictures
 - 08:36 second look (6 animals) good; path.cjs = the whole way of a player with the real button and the thumb; jobs4.txt = the other animals (sheet with mk.py)
+- 08:43 tests 6 of 6 green (new: upright ones dance). Waiting in the queue for jobs4 (run3.log) and path.cjs (path.log)
