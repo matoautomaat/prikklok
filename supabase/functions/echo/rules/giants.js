@@ -80,7 +80,7 @@ const G = (id, name, family, level, more) => ({ id, name, family, level, stage: 
 export const GIANTS = [
   G('nian', ['De Oude Nian', '老年兽'], 'ember', 20, {
     hint: ['Hij slaapt waar men vroeger steen hakte.', '它睡在从前采石的地方。'], note: ['Zo oud dat het rode papier naar hem is vernoemd, zegt hij zelf.', '它说，红纸是因它而来的。'],
-    rig: 'quad', like: 'mosso', size: 5.4, r: 2.6, glow: '#ff7a2c', life: 1.9, base: { health: 138, power: 236, defense: 68, speed: 62 },
+    rig: 'quad', like: 'mosso', size: 5.4, r: 2.6, glow: '#ff7a2c', life: 1.75, base: { health: 138, power: 272, defense: 68, speed: 62 },
     parts: [
       { family: 'ember', opens: { status: 'soak' }, open: 2, dance: ['g_claw', '!g_furnace', 'g_soot', 'g_claw', '!g_furnace'] },
       { family: 'stone', opens: { status: 'root' }, open: 2, dance: ['g_horn', '!g_pounce', 'g_claw'] },
@@ -100,7 +100,7 @@ export const GIANTS = [
     gives: { thing: 'tiledrum', stones: { jade: 8, star: 2 } } }),
   G('diepbek', ['Diepbek', '渊灯兽'], 'tide', 26, {
     hint: ['Een lampje, ver weg op zwart water.', '黑水上，远远一盏小灯。'], note: ['Hij verzamelt lichtjes, omdat hij het donker eng vindt.', '它收集灯光，因为它怕黑。'],
-    rig: 'float', like: 'zijdra', size: 6, r: 3.2, glow: '#9fe8ff', life: 1.6, base: { health: 146, power: 224, defense: 72, speed: 63 },
+    rig: 'float', like: 'zijdra', size: 6, r: 3.2, glow: '#9fe8ff', life: 1.5, base: { health: 146, power: 250, defense: 72, speed: 63 },
     parts: [
       { family: 'dusk', opens: { status: 'dazzle' }, open: 2, dance: ['g_lure', '!g_gulp', 'g_teeth'] },
       { family: 'tide', opens: { status: 'root' }, open: 2, dance: ['g_cold', '!g_flood', 'g_teeth'] },
@@ -110,7 +110,7 @@ export const GIANTS = [
     gives: { thing: 'deeplamp', stones: { jade: 6, star: 3 } } }),
   G('donderwiek', ['Donderwiek', '雷鹏'], 'storm', 28, {
     hint: ['Klim tot het weer onder je ligt.', '一直爬，爬到天气在你脚下。'], note: ['Waar hij slaapt is het altijd stil.', '它睡觉的地方，总是很安静。'],
-    rig: 'flyer', like: 'vliero', size: 8, r: 4, glow: '#ffe98a', life: 1.6, hide: 0.25, base: { health: 144, power: 186, defense: 70, speed: 70 },
+    rig: 'flyer', like: 'vliero', size: 8, r: 4, glow: '#ffe98a', life: 1.55, hide: 0.25, base: { health: 144, power: 184, defense: 70, speed: 70 },
     parts: [
       { family: 'storm', opens: { status: 'stone' }, open: 2, dance: ['g_talon', '!g_stoop', 'g_gale'] },
       { family: 'tide', opens: { status: 'root' }, open: 2, dance: ['g_hail', '!g_thunder', 'g_talon'] },
@@ -120,7 +120,7 @@ export const GIANTS = [
     gives: { thing: 'thundervane', stones: { amber: 6, star: 4 } } }),
   G('holle', ['De Holle Keizer', '空甲龙'], 'dusk', 30, {
     hint: ['Vier lichten, één deur.', '四盏灯，一扇门。'], note: ['Een harnas dat op zijn keizer wacht.', '一副等着皇帝归来的盔甲。'],
-    rig: 'serpent', like: 'inkra', size: 9, r: 3.6, glow: '#cfe0ff', life: 1.8, base: { health: 146, power: 206, defense: 78, speed: 68 },
+    rig: 'serpent', like: 'inkra', size: 9, r: 3.6, glow: '#cfe0ff', life: 1.75, base: { health: 146, power: 199, defense: 78, speed: 68 },
     parts: [
       { family: 'stone', opens: { pierce: true, down: true }, open: 2, dance: ['g_glaive', '!g_eclipse', 'g_empty', '!g_edict'] },
       { family: 'dusk', opens: { song: true }, open: 2, dance: ['g_moon', '!g_palace', 'g_glaive', '!g_eclipse'] },

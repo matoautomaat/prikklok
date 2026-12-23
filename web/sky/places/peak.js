@@ -187,10 +187,10 @@ export function makeCourse({ level = 2 } = {}) {
   C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { rock: prism.map(q => q.s), ring: plan.ring.s, A: C.rock.A.s, A2: C.rock.A2.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl') }; };
 
   // ---------------------------------------------------------- the net: 7 m under where you last stood, so nobody falls further back than that
-  let net = -30; C.net = () => net; C.wet = () => true; C.level = () => net + 3.8; C.windy = 0; C.hints = [{ show: 'wall', x: 0.6, y: 49.8, z: M[1] + R(0, 52) + 2, r: 3.4, times: 2 }];
+  let who = null; const net = () => { const p = who, l = p?.last; return !p ? -30 : !l ? p.y - 12 : l.y < -40 ? -44.65 : l.y > -1.5 && l.y < 1.5 && p.y > -4 ? -26 : l.y - 7; }; C.net = net; C.wet = () => true; C.level = () => net() + 3.8; C.windy = 0; C.hints = [{ show: 'wall', x: 0.6, y: 49.8, z: M[1] + R(0, 52) + 2, r: 3.4, times: 2 }];
   C.tend = p => {
-    const l = p.last, r = p.y < 6 && C.inside(p.x, p.y, p.z) ? 'down' : 'up'; if (r !== C.road && p.ground) { C.road = r; const list = C.cps[r]; C.checkpoints.length = 0; C.checkpoints.push(...list); let b = 0; list.forEach((k, i) => { if (hypot(k.x - p.x, k.y - p.y, k.z - p.z) < 14 && i) b = i; }); p.cp = b; p.fallsHere = 0; }
-    C.windy = p.y > 37 && p.y < 48 ? 1 : p.y > 94.2 && p.y < 116 ? 2 : 0; net = !l ? -30 : l.y < -40 ? -44.75 + 0.1 : l.y > -1.5 && l.y < 1.5 && p.y > -4 ? -26 : l.y - 7;
+    who = p; const r = p.y < 6 && C.inside(p.x, p.y, p.z) ? 'down' : 'up'; if (r !== C.road && p.ground) { C.road = r; const list = C.cps[r]; C.checkpoints.length = 0; C.checkpoints.push(...list); let b = 0; list.forEach((k, i) => { if (hypot(k.x - p.x, k.y - p.y, k.z - p.z) < 14 && i) b = i; }); p.cp = b; p.fallsHere = 0; }
+    C.windy = p.y > 37 && p.y < 48 ? 1 : p.y > 94.2 && p.y < 116 ? 2 : 0;
   };
   return C;
 }
