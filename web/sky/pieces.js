@@ -176,7 +176,7 @@ function unpack(info, bytes) {
   return out;
 }
 
-export async function createPieces(look) {
+export async function createPieces(look, { preloadIsles = true } = {}) {
   const [g, map] = await Promise.all([import('./look.js').then(m => m.loadPack('garden')), picture('./assets/garden/garden.webp', look)]);
   let root = null; g.scene.traverse(o => { if (o.userData?.pieces) root = o.userData; });
   const open = async (r, q) => unpack(r.pieces, await Promise.all([0, 1, 2, 3, 4].map(async i => new Uint8Array(await q.parser.getDependency('bufferView', i)))));
@@ -208,6 +208,8 @@ export async function createPieces(look) {
     return { group: G, moves: l.length > 0, update(t) { for (const { o, m, y } of l) { o.rotation[m.axis || 'y'] = m.amp ? Math.sin(t * m.w) * m.amp : (t * (m.w || 0)) % (Math.PI * 2); if (m.bob) o.position.y = y + Math.sin(t * 1.4) * m.bob; } }, dispose() { G.removeFromParent(); } }; // shapes and materials are shared: they stay
   }
   try { const { gifts, SIZES } = await import('./echo/giant_gifts.js'); for (const [n, l] of gifts(look)) { models.set(n, l); sets.set(n, l); const [size, r, h] = SIZES[n]; PIECES[n] ||= none('from a giant', { size, solids: [post(0, 0, r, h)] }); } } catch (e) { console.warn('sky: gifts', e.message); }
-  await add('isles').catch(e => console.warn('sky: isles', e.message)); // the isles are the world now; without their pack the rest still stands
+  // Procedural lands can use the garden and turtle models on their own.
+  // Leave add() available if another destination later needs the Isles.
+  if (preloadIsles) await add('isles').catch(e => console.warn('sky: isles', e.message));
   return { parts, make, thing, has, add, map, get names() { return [...models.keys()]; }, dispose() { for (const l of models.values()) for (const p of l) p.geometry.dispose(); for (const m of Object.values(maps)) m.dispose(); models.clear(); sets.clear(); } };
 }

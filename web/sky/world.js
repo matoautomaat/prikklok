@@ -28,7 +28,7 @@ export function renderRatio(tier, width, height, dpr, sharp = 1) {
 }
 
 // strict: a part that does not come over the line is an error (the game tries once more), not a stand-in. lean: how often this phone lost its graphics card
-export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = false, onProgress = () => {} } = {}) {
+export async function createWorld(canvas, { tier = 'medium', preloadIsles = true, lean = 0, strict = false, onProgress = () => {} } = {}) {
   let T = Q[tier] || Q.medium, name = tier, done = 0; const step = n => { done += n; onProgress(Math.min(1, done)); };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lean, /* the smooth edges are four pictures at once: a phone that lost its graphics card goes without */ powerPreference: 'high-performance' });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 1400), cam = createCamera(camera);
@@ -38,7 +38,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
   const look = await part('look', async () => (await import('./look.js')).createLook(renderer, scene, camera, { tier, lean }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
   let dressing = false; const dresser = Object.create(look, { tier: { get: () => (dressing && look.tier !== 'high' ? 'low' : look.tier) } }); // clothes: on a phone always the small picture, everything else as the tier says
   const [nature, pieces, people, fx] = await Promise.all([
-    part('nature', async () => (await import('./nature.js')).createNature(look), () => plainNature(look), 0.25), part('pieces', async () => (await kit).createPieces(look), plainPieces, 0.25),
+    part('nature', async () => (await import('./nature.js')).createNature(look), () => plainNature(look), 0.25), part('pieces', async () => (await kit).createPieces(look, { preloadIsles }), plainPieces, 0.25),
     part('people', async () => (await import('./people.js')).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await import('./fx.js')).createFx(scene, look), plainFx, 0.05),
   ]);
   look.figures = people.list; for (const k of ['make', 'dress']) { const f = people[k]; if (f) people[k] = (...a) => { dressing = true; try { return f(...a); } finally { dressing = false; } }; }
