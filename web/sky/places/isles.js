@@ -358,7 +358,7 @@ export function makeCourse({ level = 2 } = {}) {
     temple('meadow', -20, 10, N, 2.5, 2.1, four(1.95, 1.55, [[0, -0.35, 0.55]]), [0, 7.2]);
     temple('grove', -63, 18, N, 2.45, 0, round(1.95, 6, TAU / 12), [0, 6.4]);
     temple('falls', -1, -79, PI / 4, 2.4, 0, [...round(1.92, 8, TAU / 16), [0, 0, 0.6]], [0, 6.8]);
-    temple('ember', 72.5, 14.5, -PI * 0.375, 2.6, 0, [...round(2.3, 14, TAU / 28).filter(q => q[1] < 1.8), [0, 0, 0.7]], [0, 5]);
+    temple('ember', 68.5, 55.5, -PI * 0.75, 2.6, 0, [...round(2.3, 14, TAU / 28).filter(q => q[1] < 1.8), [0, 0, 0.7]], [0, 5]);
     temple('crags', 74, 4, W, 2.15, 2.15, four(1.62, 1.62), [0, 5.8]);
     area = 'moon'; isle(-12, [[86.4, -115.4, 5.5]], [], { h: 3, flat: true, quiet: true, ragged: 0.2 }); temple('moon', 85.4, -117, 0.56, 2.4, 0, [...round(1.95, 8, TAU / 16), [0, 0, 0.7]], [0, 6]); }
 
