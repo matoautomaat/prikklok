@@ -548,6 +548,7 @@ if __name__ == '__main__':
         for l in ((False, True) if lo else (False,)):
             d = build(name, l, rays); t = sum(len(v[4]) for v in d.values())
             if l and n[0] < 260: continue
+            assert all(np.abs(np.diff(v[0], axis=0)).max() < 31.9 for v in d.values()), name + ': a step of more than 32 m, the pack cannot hold that'
             n.append(t); items.append((name + ('_lo' if l else ''), d)); tot[l] += t
         q = items[-1 if len(n) == 1 else -2][1]; a, b = np.min([v[0].min(0) for v in q.values()], 0), np.max([v[0].max(0) for v in q.values()], 0); print(f'{name:12s} tris {n} {" ".join(sorted(q))}  x {a[0]:.1f} {b[0]:.1f} y {a[1]:.1f} {b[1]:.1f} z {a[2]:.1f} {b[2]:.1f}', flush=True)
     G.unit = lambda a: a; d = gzip.compress(G.glb(items, {}), 9, mtime=0); open(A[0], 'wb').write(d); print('total', tot, 'packed', len(d))
