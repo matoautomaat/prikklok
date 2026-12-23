@@ -12,7 +12,7 @@ export function nearest(list, p, ok = () => true) { let best = null, m = 1e18; f
 // -> { key, text: [key of texts.js, values], icon, x, y, z, soft } or null. key says when it is another wish.
 export function wishOf(s, o) {
   const { at, C } = o, n = s.creatures.length, there = f => !(s.back[f.id] > o.now), find = kind => nearest(C.finds || [], at, f => (!kind || f.kind === kind) && there(f));
-  const to = (key, text, icon, p, more) => ({ key, text, icon, x: p.x, y: p.y, z: p.z, ...more }), known = id => !!s.book[id], have = id => s.creatures.some(c => c.species === id);
+  const to = (key, text, icon, p, more) => ({ key, text, icon, x: p.x, y: p.y, z: p.z, ...more }), known = id => !!(s.book[id] || s.pages?.[id]), have = id => s.creatures.some(c => c.species === id);
   if (!n) return { key: 'choose', text: ['wish.choose'], icon: 'paw', ...(o.first || C.start) };
   if (o.goal) { const a = (C.areas || []).find(q => q.key === o.goal); if (a) return to('goal.' + a.key, ['wish.area', { n: o.area(a) }], 'map', a); }
   // the first three friends, step by step

@@ -23,7 +23,7 @@ export function palmOf(c) {
 }
 
 export function createStroker(c) {
-  const S = { on: 0, low: 0, lean: 0, dip: 0, turn: 0, arm: -1, reach: 0, p: V(), n: V(0, 1, 0), f: V(1, 0, 0), bend: 0.2, look: null, palm: 0.026, far: 0, wrist: V(), rest: 1 };
+  const S = { on: 0, low: 0, lean: 0, dip: 0, turn: 0, arm: -1, reach: 0, p: V(), n: V(0, 1, 0), f: V(1, 0, 0), bend: 0.2, look: null, palm: 0.026, far: 0, wrist: V(), rest: 1, air: [false, false] };
   const keep = {}, KEPT = ['forearm', 'upperarm', 'hand', 'fingers', 'thumb', 'shoulder'], hold = Object.fromEntries(['l', 'r'].flatMap(k => KEPT.map(x => [`${x}_${k}`, Qn()])));
   // where a bone is, in the axes of the figure
   const spin = (o, out) => { out.identity(); for (let k = o; k?.isBone; k = k.parent) out.premultiply(k.quaternion); return out; };
@@ -42,7 +42,7 @@ export function createStroker(c) {
   function legs() { // both feet stay where they stand until they step, one after the other, and the knees come down
     const B = c.bones, H = B.hips; if (S.planted) stood.copy(c.model.matrixWorld).invert(); ['r', 'l'].forEach((k, i) => {
       const u = smooth(((S.planted ? S.step : S.low) - i * 0.34) / 0.6), low = S.planted ? u * (S.kneels ? 1 : 0) : u, th = B[`thigh_${k}`], sh = B[`shin_${k}`], fo = B[`foot_${k}`], toe = B[`toe_${k}`], sd = i ? 1 : -1;
-      to.set(sd * 0.095, 0.138, -0.335); if (S.planted) { if (!S.kneels) to.copy(f0[i]); hip.copy(w0f[i]).applyMatrix4(stood); to.lerpVectors(hip, to, u); } else to.lerpVectors(f0[i], to, u); to.y += (u > 0 && u < 1 ? 0.05 * sin(PI * u) : 0); hip.copy(th.position).applyQuaternion(H.quaternion).add(H.position); pole.set(sd * 0.16, -0.75 * low, 0.7);
+      to.set(sd * 0.095, 0.138, -0.335); if (S.planted) { if (!S.kneels) to.copy(f0[i]); hip.copy(w0f[i]).applyMatrix4(stood); to.lerpVectors(hip, to, u); } else to.lerpVectors(f0[i], to, u); S.air[i] = u > 0 && u < 1; to.y += S.air[i] ? 0.05 * sin(PI * u) : 0; hip.copy(th.position).applyQuaternion(H.quaternion).add(H.position); pole.set(sd * 0.16, -0.75 * low, 0.7);
       two(th, sh, fo, hip, to, pole, H.quaternion); spin(sh, q); q2.setFromAxisAngle(X, 1.3 * low).multiply(q3.copy(g0[i]).slerp(Qi, low)); fo.quaternion.copy(q.invert()).multiply(q2); toe.quaternion.slerp(q3.setFromAxisAngle(X, -1.3), low);
     });
   }

@@ -74,7 +74,7 @@ export async function createNature(look) {
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (p.normal || '')).replace('#include <begin_vertex>', `#include <begin_vertex>\n${p.vertex || ''}\n${PLACE}`);
       s.fragmentShader = f.replace('#include <common>', `#include <common>\n${COMMON}${FRAGS}${p.fragHead || ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${p.see ? 'nClear();' : ''}\n${p.colour || ''}`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${p.set?.side === 2 || o.side === THREE.DoubleSide ? 'normal = normalize(vNormal); // a thin thing has the same light on both sides' : ''}\n${p.glow || ''}`);
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${p.set?.side === 2 || o.side === THREE.DoubleSide ? 'normal = normalize(vNormal); // a thin thing has the same light on both sides' : ''}\n${!p.glow ? '' : p.keep ? p.glow : `{ vec3 e0 = totalEmissiveRadiance; ${p.glow} totalEmissiveRadiance = e0 + ( totalEmissiveRadiance - e0 ) * ( 1.0 - 0.94 * skNight ); }`}`); // at night the light of the day that is painted in goes too
       first?.call(m, s, r);
     };
     m.customProgramCacheKey = () => k0.call(m) + '|nature|' + key; m.name = 'nature:' + key; made.set(as, m); return m;

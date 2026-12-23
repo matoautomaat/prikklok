@@ -14,6 +14,8 @@ import { STROKE } from './beasts/_acts.js';
 import { ripen, pathOf, feeler, seatOf } from './touch_skin.js';
 import { createStroker } from './touch_body.js';
 import { createWonders } from './touch_wonder.js';
+import { charms } from './befriend.js';
+import { floorAt } from '../sim.js';
 
 const { Vector3 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), TAU = Math.PI * 2;
 const { sin, cos, min, max, abs, atan2, hypot, exp, PI } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); }, wrap = a => { while (a > PI) a -= TAU; while (a < -PI) a += TAU; return a; };
@@ -24,7 +26,7 @@ const GAIT = { quad: 'four', hopper: 'four', bird: 'bird', crab: 'crab', float: 
 const PRESS = 0.007, DENT = 0.011; // m: how deep the palm goes into the fur, and how far the fur gives way
 
 export function createTouch(o) {
-  const { cam, you, X, p } = o, S = createStroker(you), wonders = createWonders(o), T = { on: false, phase: '', strokes: 0, S, seat: null, A: null, wonders };
+  const { cam, you, X, p } = o, S = createStroker(you), wonders = createWonders(Object.create(o, { floor: { value: (x, z, y) => (o.C ? floorAt(o.C, x, z, y) : y) } })), charm = charms(o.w, null), T = { on: false, phase: '', strokes: 0, S, seat: null, A: null, wonders };
   let B = null, who = null, way = null, F = null, seat = null, done = null, t = 0, pt = 0, all = 0, quiet = 0, row = 0, dir = 1, touch = 0, hover = 0.12, lastBody = null, answer = null, wonder = null, wT = 0, ask = 0, asked = false, broke = false, sound = null, go = { x: 0, z: 0 }, aside = 0;
   const A = { x: 0, y: 0, z: 0, yaw: 0, tx: 0, ty: 0, tz: 0, tyaw: 0, v: 0 }, G = { x: 0, z: 0, yaw: 0, sx: 0, sz: 0, walk: false }, P = V(), N = V(0, 1, 0), D = V(0, 0, -1), Q = V(), a = V(), b = V(), c = V(), d = V(), e = V(), Nn = V(0, 1, 0), nose = V(), eye = V();
   const f = { head: 0, back: 0, lean: 0, lid: 0, joy: 0, lift: 0, sniff: 0, away: 0, near: 0, purr: 0 }; // how much of every answer there is now
@@ -90,13 +92,13 @@ export function createTouch(o) {
     if (touch > 0.5 && !T.felt) { T.felt = true; o.input?.tick?.(6); if (T.strokes === 0) purr(true); o.audio?.play?.('brush', { vol: 0.09, pitch: 0.7 }); }
     const s = clamp((row - seat.from) / (n || 1)); f.head = near(f.head, touch * (1 - smooth(s * 2.2)), 7, dt); f.back = near(f.back, touch * smooth(s * 1.8 - 0.35), 6, dt); f.lean = near(f.lean, 0.35 + 0.65 * touch, 2.6, dt); f.joy = min(1, f.joy + dt * 0.3); f.lid = near(f.lid, touch > 0.3 ? 0.35 + 0.65 * f.joy : 0.35 * f.joy, 2.2, dt); f.purr = near(f.purr, 1, 1.5, dt);
     if (!T.asleep) { if (T.strokes === 0 && q < 0.5) B.mood('happy'); else B.mood(f.joy > 0.45 ? 'closed' : 'happy'); headOf(eye); B.lookAt(eye.x, eye.y - 0.25, eye.z); }
-    if (T.u >= 2 || T.u >= 1 && T.last) { T.felt = false; T.strokes++; T.u = 0; soft(); const held = more(), enough = held ? all > 45 : T.strokes >= (asked ? 3 : 2); if (T.last || held && !enough) { if (T.last) wonderNow(); return; } if (!asked && !held) { asked = true; set('ask'); return; } if (enough || !held) wonderNow(); }
+    if (T.u >= 2 || T.u >= 1 && T.last) { T.felt = false; T.strokes++; T.u = 0; soft(); const held = more(), enough = held ? all > 45 : T.strokes >= 2; if (T.last || held && !enough) { if (T.last) wonderNow(); return; } if (!asked && !held) { asked = true; set('ask'); return; } if (enough || !held) wonderNow(); }
   }
   // you stopped: it puts its head under your hand again
   function plead(dt) {
     touch = 0; const u = pt / 0.95; f.head = near(f.head, 0, 5, dt); f.back = near(f.back, 0, 5, dt); ask = sin(PI * clamp(u * 1.05)) * (0.75 + 0.25 * sin(u * 19)); row = seat.from; hover = 0.075 - 0.055 * smooth(u * 1.6); f.lid = near(f.lid, 0, 6, dt); if (!T.asleep) { B.mood('happy'); headOf(eye); B.lookAt(eye.x, eye.y - 0.1, eye.z); } if (u > 0.3 && !T.said) { T.said = true; o.audio?.play?.('happy', { vol: 0.28, species: who.id, stage: who.stage }); } if (u >= 1) { ask = 0; T.said = false; T.u = 0; T.felt = false; set('stroke'); }
   }
-  function soft() { if (T.strokes === 2 || T.strokes > 2 && T.strokes % 3 === 0) { palm(a); o.charms?.()?.hearts?.(a.x, a.y + 0.12, a.z, 1 + (T.strokes === 2 ? 1 : 0), 0.08, 0.055); } }
+  function soft() { if (T.strokes === 2 || T.strokes > 2 && T.strokes % 3 === 0) { palm(a); charm?.hearts?.(a.x, a.y + 0.12, a.z, 1 + (T.strokes === 2 ? 1 : 0), 0.08, 0.055); } }
   const palm = v => S.palmAt(v), headOf = v => { const h = you.bones.head; return v.setFromMatrixPosition(h.matrixWorld).add(a.set(0, 0.08, 0)); };
   function wonderNow() {
     touch = 0; ask = 0; const good = (who.hearts | 0) >= 4 && all > 11; wonder = wonders.start({ air: T.air, B, id: who.id, stage: who.stage | 0, A, S, seat, you, p, X, great: good, asleep: T.asleep, palm, head: headOf, lookAt: v => { S.look = v || nose; }, walk: null }); wT = wonder?.dur ?? 0.6; T.wonder = wonder?.name || ''; purr(false); f.purr = 0; if (!T.asleep) B.mood('happy'); set('wonder'); o.input?.tick?.(14);
@@ -169,5 +171,5 @@ export function createTouch(o) {
       const v = ctx.createGain(); v.gain.value = 0.65; br.connect(bg).connect(v.gain); const h = ctx.createGain(); h.gain.value = 0.3; o1.connect(low); o2.connect(h).connect(low); low.connect(tr).connect(v).connect(g).connect(sfx); g.gain.value = 0; g.gain.setTargetAtTime((kind === 'purr' ? 0.2 : 0.07) * clamp(tap.loud, 0, 1), now, 0.8); const list = [o1, o2, lf, br]; list.forEach(q => q.start()); sound = { ctx, g, all: list }; } catch { sound = null; }
   }
 
-  return Object.assign(T, { play, update, late, steer, leave, stop: () => finish(true), feel, dispose() { finish(true); wonders.dispose(); }, get waits() { return T.on; }, get touch() { return touch; }, get f() { return f; }, get row() { return row; }, get F() { return F; }, get B() { return B; }, nose, thumb });
+  Object.defineProperties(T, { touch: { get: () => touch }, row: { get: () => row }, F: { get: () => F }, B: { get: () => B } }); return Object.assign(T, { play, update, late, steer, leave, stop: () => finish(true), dispose() { finish(true); charm?.leave?.(); wonders.dispose(); }, f, nose, thumb });
 }

@@ -179,7 +179,7 @@ class Beast:
         if s.masses: V, F = s.surface(); V, F = fewer(V, F, flesh); parts.append(dict(name='flesh', V=V, F=F, Q=np.zeros((len(V), 2)), skin=None, uv=1, fine=False))
         for e in s.eyes: s.eyeball(e)
         parts += s.parts; at = np.cumsum([0]+[len(p['V']) for p in parts]); V = np.concatenate([p['V'] for p in parts]); F = np.concatenate([p['F']+a for p, a in zip(parts, at)]); Q = np.concatenate([p['Q'] for p in parts]); own = np.repeat(np.arange(len(parts)), [len(p['F']) for p in parts])
-        W, P, FW = same(V, F); ok = (FW[:, 0] != FW[:, 1]) & (FW[:, 1] != FW[:, 2]) & (FW[:, 0] != FW[:, 2]); F, FW, own = F[ok], FW[ok], own[ok]; N = normals(P, FW); A = net(len(P), FW); light, seen = sky(P, FW, N)
+        V[:, 1] = np.maximum(V[:, 1], 0); W, P, FW = same(V, F); ok = (FW[:, 0] != FW[:, 1]) & (FW[:, 1] != FW[:, 2]) & (FW[:, 0] != FW[:, 2]); F, FW, own = F[ok], FW[ok], own[ok]; N = normals(P, FW); A = net(len(P), FW); light, seen = sky(P, FW, N)
         see = seen > 0
         for _ in range(3): see = (A @ see.astype(float) > 0) | see                                  # what nobody can ever see goes
         ok = see[FW].any(1); print(f'{s.name}: {len(F)} triangles, {(~ok).sum()} hidden'); F, FW, own = F[ok], FW[ok], own[ok]; light = .5*light+.5*(A @ light); soft = P.copy()

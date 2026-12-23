@@ -34,8 +34,8 @@ test('the copies next to the Edge Function are the same (node tests/echo/copy.mj
 });
 
 // ------------------------------------------------------------------------------------------------ the data
-test('the twelve: complete, in both languages, two of every family, and nothing points to nowhere', () => {
-  assert.equal(SPECIES.length, 12);
+test('all kinds: complete, in both languages, two or more of every family, and nothing points to nowhere', () => {
+  assert.ok(SPECIES.length >= 12); assert.equal(new Set(IDS).size, IDS.length); assert.equal(new Set(SPECIES.flatMap(s => s.stages.flatMap(x => x.name))).size, SPECIES.length * 4, 'every name once');
   const areas = new Set(HOMES.map(h => h.area));
   for (const s of SPECIES) {
     assert.ok(FAMILIES[s.family] && ROLES[s.role] && RARITY[s.rarity] && ABILITIES[s.ability], s.id); both(s.note, s.id);
@@ -44,7 +44,7 @@ test('the twelve: complete, in both languages, two of every family, and nothing 
     assert.ok(s.stages[1].size > s.stages[0].size); assert.ok(s.grows.level <= 14);
     for (const a in s.homes) assert.ok(areas.has(a), `${s.id} lives in ${a}`);
   }
-  for (const f in FAMILIES) { assert.equal(SPECIES.filter(s => s.family === f).length, 2, f); both(FAMILIES[f].name, f); }
+  for (const f in FAMILIES) { assert.ok(SPECIES.filter(s => s.family === f).length >= 2, f); both(FAMILIES[f].name, f); }
   for (const r in ROLES) assert.ok(SPECIES.filter(s => s.role === r).length >= 3);
   for (const l of [ROLES, RARITY, TEMPERS, ABILITIES]) for (const k in l) both(l[k].name, k);
   let f = 'ember'; const round = []; do { round.push(f); assert.equal(against(f, FAMILIES[f].beats), 1); assert.equal(against(FAMILIES[f].beats, f), -1); f = FAMILIES[f].beats; } while (f !== 'ember'); assert.equal(round.length, 5);
@@ -138,17 +138,17 @@ test('a battle takes about half a minute, and tapping at the right moment helps 
   sec.sort((a, b) => a - b); assert.ok(sec[N >> 1] > 28 && sec[N >> 1] < 38, `half of them within ${sec[N >> 1]} s`); assert.ok(sec[N * 0.02 | 0] > 20 && sec.at(-1) <= 47);
   assert.ok(Math.abs(none / N - 0.5) < 0.05, `side 0 wins ${none / N}`); assert.ok((good - none) / N > 0.06 && (good - none) / N < 0.28, `tapping: ${(good - none) / N}`);
 });
-test('no kind is too strong or too weak: with every team against every team all twelve win about half', () => {
+test('no kind is too strong or too weak: with every team against every team all of them win about half', () => {
   for (const [stage, level] of [[1, 15], [0, 6]]) {
-    const R = rng(40 + stage), won = Object.fromEntries(IDS.map(i => [i, [0, 0]])), team = new Map();
-    for (let i = 0; i < 12; i++) for (let j = i + 1; j < 12; j++) for (let k = j + 1; k < 12; k++) for (let n = 0; n < 44; n++) {
+    const R = rng(40 + stage), many = IDS.length, times = Math.max(8, Math.round(9680 / (many * (many - 1) * (many - 2) / 6))), won = Object.fromEntries(IDS.map(i => [i, [0, 0]])), team = new Map();
+    for (let i = 0; i < many; i++) for (let j = i + 1; j < many; j++) for (let k = j + 1; k < many; k++) for (let n = 0; n < times; n++) {
       const a = shuffle(R, [IDS[i], IDS[j], IDS[k]]), b = shuffle(R, IDS).slice(0, 3), w = playBattle({ seed: Math.floor(R() * 4e9), a: a.map(s => mk(R, s, stage, level)), b: b.map(s => mk(R, s, stage, level)) }).winner;
       for (const s of a) { won[s][0] += w === 0; won[s][1]++; } for (const s of b) { won[s][0] += w === 1; won[s][1]++; }
-      const key = [i, j, k].join(); team.set(key, (team.get(key) ?? 0) + (w === 0) / 44);
+      const key = [i, j, k].join(); team.set(key, (team.get(key) ?? 0) + (w === 0) / times);
     }
     const pc = Object.fromEntries(IDS.map(i => [i, Math.round(won[i][0] / won[i][1] * 1000) / 10]));
     for (const i of IDS) assert.ok(pc[i] > 45.5 && pc[i] < 54.5, `stage ${stage}: ${JSON.stringify(pc)}`);
-    assert.ok(Math.max(...team.values()) < 0.86, 'one team beats everybody'); const mixed = [...team].filter(([k]) => synergiesOf(k.split(',').map(i => ({ species: IDS[i] }))).includes('circle')); assert.ok(mean(mixed.map(m => m[1])) > 0.5, 'one of each role is a good idea');
+    assert.ok(Math.max(...team.values()) < 0.86 + 0.9 * (Math.sqrt(1 / times) - Math.sqrt(1 / 44)), 'one team beats everybody'); const mixed = [...team].filter(([k]) => synergiesOf(k.split(',').map(i => ({ species: IDS[i] }))).includes('circle')); assert.ok(mean(mixed.map(m => m[1])) > 0.5, 'one of each role is a good idea');
   }
 });
 test('levels count, but not too much; and the keepers are a stair, not a wall', () => {

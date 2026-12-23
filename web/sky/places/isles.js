@@ -28,7 +28,7 @@ const AREAS = [['camp', 'morning'], ['meadow', 'clear'], ['grove', 'dusk'], ['fa
 
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: WORLD + (0.5 - level) / 7919, level }), { C, decor, lantern, falls } = K; C.seed = WORLD; C.open = true;
-  C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = [];
+  C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.cats = []; C.treasures = []; C.pads = [];
 
   // ---------------------------------------------------------- helpers
   let area = 'camp'; const lands = [], discs = [];
@@ -241,6 +241,23 @@ export function makeCourse({ level = 2 } = {}) {
   const star = [[-10, 38], [37, 17], [-33, -26], [33, -49], [66, -47]]; area = 'meadow'; wonder('star', star[0][0], top(...star[0]), star[0][1], 0, 2, { pts: star.map(([x, z]) => [x, top(x, z), z]) });
   wonder('trail', 8, top(8, 32), 32, 0, 1.5, { routes: [[[8, 32], [-6, 28], [-24, 12], [-37, 4]], [[0, -30], [-12, -24], [-28, -5]]].map(r => r.map(([x, z]) => [x, top(x, z), z])) });
   area = 'crags'; wonder('giant', 100, 13, -86, 0, 12, { period: 1440, pts: [[14, 0, 134], [72, 2, 98], [112, 5, 40], [112, 8, -20], [100, 13, -70], [94, 14, -104], [60, 13, -114], [20, 9, -116], [-14, 6, -114], [-60, 3, -98], [-98, 0, -50], [-108, -1, 10], [-98, -2, 76], [-46, -1, 134]] });
+
+  // ========================================================== found once and for ever: lucky cats, treasure chests, and the pads that throw you up to them
+  // Made last too. What a chest holds, and how many cats an area has, stands in echo/rules/treasures.js; ids as with the finds: a new one at the end of its area.
+  { const high = (x, y, z, r, h = 3) => isle(y, [[x, z, r]], [], { h, flat: true, quiet: true, ragged: 0.2 }); // a rock in the air
+    const cat = (x, z, yaw = 0, y = top(x, z)) => { const n = 'k' + area; count[n] = (count[n] || 0) + 1; C.cats.push({ id: `k_${area}${count[n]}`, area, x, y, z, yaw }); };
+    const chest = (x, z, yaw = 0, y = top(x, z)) => { const n = 't' + area; count[n] = (count[n] || 0) + 1; block(x, y + 0.86, z, Math.abs(Math.sin(yaw)) > 0.7 ? 0.5 : 0.72, Math.abs(Math.sin(yaw)) > 0.7 ? 0.72 : 0.5, 0.96); C.treasures.push({ id: `t_${area}${count[n]}`, area, x, y, z, yaw }); };
+    // look: drumskin, shroom_l (big mushroom), lily (lotus leaf), awning (cloth on four posts, drawn in echo/finds.js). to: where it brings you
+    const pad = (look, x, z, v, to, y = null) => { let l = 1e9; for (let i = 0; i < 8; i++) l = Math.min(l, top(x + Math.cos(i * TAU / 8) * 1.7, z + Math.sin(i * TAU / 8) * 1.7));
+      const g = top(x, z), Y = y ?? (look === 'drumskin' ? Math.max(l + 0.42, g + 0.08) : look === 'shroom_l' ? g + 1.5 : g + 0.3), o = { bounce: v }, q = look === 'awning' ? K.cyl(x, Y, z, 1.5, { look: 'none', h: 0.3, ...o }) : put(look, x, Y, z, o); C.pads.push({ id: q.id, look, area, x, y: Y, z, v, to }); };
+
+    area = 'camp'; body(-12.6, 6.4, -1.6, 0.8, 0.4); // the branch the old tree has for who climbs
+    cat(3.8, 9.4, -0.6); cat(-10.9, -12.4, 0.7, 2.66); cat(13.9, -11.2, -0.8); cat(-12.6, -1.6, 1.2, 6.4); pad('drumskin', -8.2, -6.4, 13.5, [-12.6, 6.4, -1.6]);
+
+    area = 'meadow'; high(-31.6, 4.7, -11.6, 2.5); high(0, -4.2, -44.2, 5.2, 5);
+    cat(6.6, 28.6, -0.4); cat(-5.4, -38.2, 2.4); cat(0, -36.4, 0, C.solids.length && top(4, -36.4) - 0.05 + 5.85 * 1.35); cat(-38.9, 4.2, 1.4); cat(28.4, -34.6, 0.4); cat(39.4, 5.4, -1.2); cat(0.6, 59.6, 3); cat(-19.6, -31.8, 0.6); cat(-30.8, -10.4, 0.8);
+    chest(-32.4, -12.4, 0.8 * 0); pad('drumskin', -7.4, -30.4, 15, [-3.9, 5.8, -36.4]); pad('lily', -28, -5, 14, [-31.6, 4.7, -11.6], -0.12);
+  }
 
   // ---------------------------------------------------------- close the world
   C.areas = AREAS.map(([key, mood]) => { const l = discs.filter(d => d[0] === key), r = Math.max(...l.map(d => d[3])), [, x, z] = l.find(d => d[3] === r); return { key, x, z, r: Math.max(...l.map(d => Math.hypot(d[1] - x, d[2] - z) + d[3])), y: top(x, z), mood, name: 'area_' + key }; });

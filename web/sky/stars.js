@@ -37,6 +37,7 @@ export function catalogue(n = 3600) {
     const m = R() ** 5.2, big = !milk && i % 97 === 0 ? 0.6 + R() * 0.4 : milk ? m * 0.45 : m; // very few are really bright
     pos.push(...v); a.push(1.45 + big * 5.8 + R() * 0.75, clamp(1 - big * 1.7 - R() * 0.22, 0.04, 1), R(), R() ** 1.6);
   }
+  const n1 = a.length / 4, by = Array.from({ length: n1 }, (_, i) => i).sort((i, j) => a[j * 4] - a[i * 4]); by.forEach((i, k) => { a[i * 4 + 1] = (k / n1) ** 0.42; }); // the brightest comes first, then more and more
   return { pos: new Float32Array(pos), a: new Float32Array(a) };
 }
 
