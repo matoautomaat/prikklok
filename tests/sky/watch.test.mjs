@@ -18,8 +18,10 @@ test('all black at the start of a battle: told once, within two seconds', () => 
 test('one black picture is no reason', () => { const m = make(); run(m, 0, 5, null); m.s.black = true; run(m, 5, 5.55, 'intro'); m.s.black = false; run(m, 5.55, 20, 'ask'); assert.deepEqual(m.said, []); });
 test('the card is gone without a word from the phone', () => { const m = make(); run(m, 0, 5, null); m.s.lost = true; m.W.tick(); assert.deepEqual(m.said, ['gone']); });
 test('no pictures for seven seconds, but not when the app is away', () => {
-  const m = make(); run(m, 0, 5, null); m.s.hidden = true; m.clock.t = 60000; m.W.tick(); assert.deepEqual(m.said, []); m.s.hidden = false; m.clock.t = 64000; m.W.tick(); assert.deepEqual(m.said, []); m.clock.t = 67500; m.W.tick(); assert.deepEqual(m.said, ['still']);
+  const m = make(); run(m, 0, 5, null); m.s.hidden = true; m.clock.t = 60000; m.W.tick(); assert.deepEqual(m.said, []); m.s.hidden = false; const at = m.clock.t;
+  for (const s of [1.5, 3, 4.5, 6]) { m.clock.t = at + s * 1000; m.W.tick(); } assert.deepEqual(m.said, []); m.clock.t = at + 7500; m.W.tick(); assert.deepEqual(m.said, ['still']);
 });
+test('one long hiccup is no reason to begin again', () => { const m = make(); run(m, 0, 5, null); m.clock.t = 25000; m.W.tick(); assert.deepEqual(m.said, []); m.W.drawn(25.1); m.clock.t = 40000; m.W.tick(); assert.deepEqual(m.said, []); });
 test('a battle that never got to your first choice is known the next time; one that did is not', () => {
   const box = boxOf(), m = make({}, box); m.W.note({ land: 'isles', tier: 'medium' }); run(m, 0, 2, 'load'); run(m, 2, 4, 'intro'); assert.equal(brokeOff(box), true); assert.equal(brokeOff(boxOf()), false); const n = make({}, box); assert.equal(n.W.before.ph, 'intro'); assert.equal(n.W.before.land, 'isles'); assert.ok(n.W.before.sec >= 1.9); assert.equal(make({}, box).W.before, null);
   const k = make({}, box); run(k, 0, 3, 'intro'); run(k, 3, 5, 'ask'); run(k, 5, 6, 'show'); run(k, 6, 9, 'ask'); assert.equal(make({}, box).W.before, null);
