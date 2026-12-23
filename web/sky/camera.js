@@ -81,10 +81,17 @@ export function createCamera(camera) {
   const put = (s, v) => { s.x = v; s.v = 0; }, both = {}, shape = () => { const k = camera.aspect < 0.85 ? 'tall' : 'wide', a = SHAPE[k], b = ROOM[k], i = cam.indoors; if (!i) return a; for (const q in a) both[q] = mix(a[q], b[q], i); return both; };
 
   // place the real camera from the handful of numbers
-  function shoot() {
+  function shoot(avenue = 0) {
     const e = Math.max(0.03, now.pitch), cp = Math.cos(e), sp = Math.sin(e), fx = Math.sin(now.yaw), fz = Math.cos(now.yaw), rx = -fz, rz = fx; // (rx, rz): to the right
     const hx = now.x + rx * now.side, hy = now.y + now.up, hz = now.z + rz * now.side, up = Math.min(0, now.pitch - e); // below that it only looks up
-    camera.position.set(hx - fx * cp * now.dist, hy + sp * now.dist + cam.dip, hz - fz * cp * now.dist);
+    let eyeX = hx - fx * cp * now.dist;
+    if (avenue) {
+      // The striped awnings project nearly two metres past the walls.
+      // Ease the eye toward the aisle without steering the player's heading.
+      const over = Math.max(0, Math.abs(eyeX) - 4.5);
+      eyeX -= Math.sign(eyeX) * avenue * (over - 1.65 * Math.tanh(over / 1.65));
+    }
+    camera.position.set(eyeX, hy + sp * now.dist + cam.dip, hz - fz * cp * now.dist);
     const far = now.dist * cp + 3, old = -sp / cp * 3 + (now.look || 0) - Math.tan(up) * far, fit = sp * now.dist - Math.tan(now.gaze || 0) * far; // between walls the lens may go up while it still looks ahead (gaze)
     camera.lookAt(hx + fx * 3, hy + mix(old, fit, now.room || 0) + cam.dip * 0.4, hz + fz * 3);
     // shift: the picture itself moves up (a part of its height), for when a card covers the lower half
@@ -110,7 +117,11 @@ export function createCamera(camera) {
     else if (cam.hands > 0) cam.hands -= dt;
     else if (open && !still && speed > 1.5) { // round behind you: a quarter turn takes about two seconds
       const d = turn(Math.atan2(p.vx, p.vz) - cam.yaw), on = Math.min(1, speed / 6), l = 7 / speed, g = air ? p.y : floorAt(C, p.x + p.vx * l, p.z + p.vz * l, p.y + 2.5), e = F.pitch - (g < p.y - 9 ? 0 : clamp((g - p.y) * 0.05, -0.12, 0.12)) - cam.pitch;
-      const q = cam.round ? clamp((Math.abs(d) > 2.8 && cam.swing * d < 0 ? -d : d) * 1.9, -1.75, 1.75) : clamp(Math.sin(d) * (Math.abs(d) > 1.571 ? 0.75 : 1) * 1.1, -0.92, 0.92);
+      let q = cam.round ? clamp((Math.abs(d) > 2.8 && cam.swing * d < 0 ? -d : d) * 1.9, -1.75, 1.75) : clamp(Math.sin(d) * (Math.abs(d) > 1.571 ? 0.75 : 1) * 1.1, -0.92, 0.92);
+      // Across the park, a sideways run should follow a straight line.
+      // Fade the automatic turn as the stick moves sideways. Keep manual
+      // look and the deliberate pull-back turnaround available.
+      if (C.park && !cam.round) q *= air ? 0 : smooth(clamp((Math.cos(d) - 0.12) / 0.65, 0, 1));
       cam.swing += (q * on * (1 + 0.6 * cam.indoors) - cam.swing) * (1 - Math.exp(-3.5 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp(e * 1.2, -0.35, 0.35) * dt;
     } else if (friend && !still) { // not right behind you, where you would hide them, and never behind the lens
       const b = turn(Math.atan2(friend.x - p.x, friend.z - p.z) - cam.yaw), a = Math.abs(b), s = b < 0 ? -1 : 1, d = a < 0.75 ? (a - 0.75) * s : a > 1.5 ? (a - 1.5) * s : 0;
@@ -121,7 +132,8 @@ export function createCamera(camera) {
       cam.swing += (clamp(d * 2.1, -1.5, 1.5) * on * Math.min(1, speed / 6) - cam.swing) * (1 - Math.exp(-6 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp(e * 1.2, -0.35, 0.35) * dt * Math.max(0.3, on);
     } else cam.swing *= Math.exp(-8 * dt);
     // ---- the height: of the ground you stood on, not of your feet
-    const was = cam.base, tight = C?.fall && S.free.x < 4 && !cam.indoors, room = tight ? Math.min(F.room, 0.3 * S.free.x) : F.room; // the sky castle, a tower close behind the lens: then it goes up with you, or you would jump out of the picture
+    // Keep an ordinary park jump inside one frame, including on wide screens.
+    const was = cam.base, tight = C?.fall && S.free.x < 4 && !cam.indoors, room = tight ? Math.min(F.room, 0.3 * S.free.x) : C?.park ? 2 : F.room; // the sky castle, a tower close behind the lens: then it goes up with you, or you would jump out of the picture
     if (!air) cam.base = cam.stood = p.y;
     else if (p.breeze) cam.base = p.y; // the wind of the sky castle's rim turns you round fast: the lens goes along
     else if (p.vine || p.lift || p.glide || p.climb > 0 || p.sinking) { cam.base += (p.y - cam.base) * (1 - Math.exp(-3 * dt)); if (p.y - cam.base > room) cam.base = p.y - room; }
@@ -164,9 +176,19 @@ export function createCamera(camera) {
     } else S.on = false;
     const thin = walls ? 0.1 : 0.2; if (camera.near !== undefined && camera.near !== thin) { camera.near = thin; camera.updateProjectionMatrix?.(); } // so close to a wall nothing is cut open
     // ---- a hard landing: a small dip, once
-    cam.dipV += (-cam.dip * 260 - cam.dipV * 26) * dt; cam.dip += cam.dipV * dt; if (!(Math.abs(cam.dip) < 1)) cam.dip = cam.dipV = 0;
+    if (cam.dip || cam.dipV) {
+      // Exact damped spring. Euler integration kicked the lens upwards on
+      // slow frames and could amplify the next few frames of a hard landing.
+      const e = Math.exp(-13 * dt), w = Math.sqrt(91), s = Math.sin(w * dt) / w, c = Math.cos(w * dt), d = cam.dip;
+      cam.dip = e * (d * c + (cam.dipV + 13 * d) * s);
+      cam.dipV = e * (cam.dipV * c - (13 * cam.dipV + 260 * d) * s);
+      if (Math.abs(cam.dip) + Math.abs(cam.dipV) < 1e-5) cam.dip = cam.dipV = 0;
+    }
     take(dt, X, y, Z, yw, pitch, want, fov, 0, F.up, F.look, 0, gaze, walls ? indoors : 0);
-    shoot();
+    const avenue = C?.park && !cam.view
+      ? smooth(clamp(Math.min(p.z - 93, 311 - p.z, 14 - Math.abs(p.x)) / 4, 0, 1))
+      : 0;
+    shoot(avenue);
   }
   // A view of its own: the pier at the start, the choice of clothes, the gong.
   function orbit(o, dt, ease = 3) {
