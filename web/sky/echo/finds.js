@@ -8,13 +8,14 @@ import { P } from '../sim.js';
 import { PEOPLE } from '../people.js';
 import { CATS, PERSON, chestOf, found, milestones, wearName } from './rules/treasures.js';
 import { WEAR_ID } from './rules/wear.js';
+import { createJoinFilm } from './joinfilm.js';
 import { catShape, waving, awningShape, trimShape } from './finds_shapes.js';
 
 const SEE = 44, BIG = 72, HAND = 1.15, SHOWN = 9, HINGE = [0, 0.44, -0.33], SIZE = 1.42, MOST = 14; // metres, seconds, how much bigger than a small chest, how many cats are drawn at once
 const TINTS = ['#ffffff', '#ffd878', '#ffffff', '#ffc9bd', '#ffffff', '#c9e8dc']; // porcelain, gold, a blush, celadon
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), ease = k => k * k * (3 - 2 * k), back = k => 1 + 2.4 * (k - 1) ** 3 + 1.4 * (k - 1) ** 2;
 
-export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, you, sky }) {
+export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, you, sky, lens = null }) {
   const group = new THREE.Group(), own = [], look = w.look, i18n = lang === 'zh' ? 1 : 0, of = q => (Array.isArray(q) ? q[i18n] ?? q[0] : q ?? ''); group.name = 'finds'; w.scene.add(group);
   const U = look.U, M = new THREE.Matrix4(), R = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(), F = new THREE.Vector3();
   const put = (x, y, z, yaw, s, rx = 0, sy = s, rz = 0) => M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, rz)), S.set(s, sy, s));
@@ -70,6 +71,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
 
   // ------------------------------------------------------------ Asami: she drinks tea high on the crags when the sun goes down
   const tea = C.tea, A = { c: null, x: 0, y: 0, z: 0, yaw: 0, k: 0, said: 0, seen: false, leave: 0 }, rest = { vx: 0, vy: 0, vz: 0, dead: 0, stun: 0, ground: { look: 'stone' }, jumps: 0 }, AX = { x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0, face: 'happy' };
+  const film = createJoinFilm(lens);
   const evening = () => { const h = sky?.()?.hour ?? 0.6; return h >= 0.48 && h < 0.99; }, alone = () => tea && PEOPLE.asami && PERSON.asami.live && !mine.owned.people.includes('asami') && save.look.who !== 'asami';
   function asami(dt) {
     if (!tea) return; const d = Math.hypot(me.x - tea.x, me.z - tea.z), here = d < 50 && ((alone() && evening()) || (A.c && A.leave > 0));
@@ -82,7 +84,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   }
   async function talk() {
     A.said = T + 4; audio.play?.('pick'); let r = null; try { r = await store.do('meet', { id: 'asami' }); } catch { return; } if (closed || !r) return; mine = has();
-    if (r.joined) { audio.play?.('finish'); fx.burst?.('petals', A.x, A.y + 1.4, A.z); ui.say(t('find.asami.yes'), { icon: 'person', ms: 5200 }); A.leave = 9; if (r.fresh?.wear?.length) setTimeout(() => { if (!closed) gift(r.fresh); }, 3200); }
+    if (r.joined) { w.people.play(A.c, 'wave'); film.play(A, me); audio.play?.('finish'); fx.burst?.('petals', A.x, A.y + 1.4, A.z); ui.say(t('find.asami.yes'), { icon: 'person', ms: 5200 }); A.leave = 9; if (r.fresh?.wear?.length) setTimeout(() => { if (!closed) gift(r.fresh); }, 3200); }
     else ui.say(t(A.seen ? 'find.asami.again' : 'find.asami.no', { n: r.need, best: r.best }), { icon: 'person', ms: 6500 }); A.seen = true;
   }
   function offer(id, d, x, z, icon, label, name, use) { if (!near || d < near.d) near = { id, d, x, z, icon, label, name, use }; }
@@ -125,6 +127,6 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   }
   return {
     get near() { return near; }, update, cats, chests, pads, get shown() { return G; }, reveal,
-    dispose() { closed = true; drop(); if (A.c) w.people.remove('asami'); w.scene.remove(group); for (const o of own) o.dispose?.(); },
+    dispose() { closed = true; film.stop(); drop(); if (A.c) w.people.remove('asami'); w.scene.remove(group); for (const o of own) o.dispose?.(); },
   };
 }

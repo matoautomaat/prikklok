@@ -65,6 +65,7 @@ const BACK = {
   xin: { at: V(-0.165, 0.17, -0.152), dir: V(0.64, -0.768, 0.01).normalize(), turn: 0.4 },
   asami: { at: V(-0.165, 0.13, -0.182), dir: V(0.62, -0.784, 0.02).normalize(), turn: 0.4 }, // outside her hair
 };
+const SLIM = { asami: 0.68 }; // a long skirt: the panels at the sides follow the legs forward more than outward
 const UP = V(0, 1, 0), HAND = { at: V(...SHAFT.at), q: new Quaternion().setFromUnitVectors(UP, V(...SHAFT.dir).normalize()) };
 for (const b of Object.values(BACK)) b.q = new Quaternion().setFromUnitVectors(UP, b.dir).multiply(new Quaternion().setFromAxisAngle(UP, b.turn));
 
@@ -207,7 +208,7 @@ export async function createPeople(scene, look) {
     c.solid = BODY[who].map(([k, p, x, q, y, r]) => ({ k, p: by[p], x: V(...x), q: by[q], y: V(...y), r, a: V(), b: V() }));
     for (const s of all) s.hit = c.solid.filter(x => s.off.includes(x.k));
     c.leg = Math.max(...BODY[who].filter(x => x[0] === 't').map(x => x[5])); // the skirt of the coat: six flaps round the hips, each with one hinge
-    c.flaps = []; for (let i = 0; i < 6; i++) { const q = by[`x_k${i}`]; if (!q) continue; const t = i * Math.PI / 3, out = V(Math.sin(t), 0, Math.cos(t)); const l = clamp(0.5 + out.x * 1.2, 0, 1), mid = by.thigh_r.position.clone().lerp(by.thigh_l.position, l); const far = (q.position.x - mid.x) * out.x + (q.position.z - mid.z) * out.z; c.flaps.push({ q, out, far, free: Math.max(0, c.leg + 0.012 - far), at: q.position.clone(), up: q.position.y - mid.y, axis: V(-out.z, 0, out.x), x: 0, v: 0, ph: i * 2.1, l }); }
+    c.flaps = []; for (let i = 0; i < 6; i++) { const q = by[`x_k${i}`]; if (!q) continue; const t = i * Math.PI / 3, out = V(Math.sin(t) * (SLIM[who] || 1), 0, Math.cos(t)).normalize(); const l = clamp(0.5 + Math.sin(t) * 1.2, 0, 1), mid = by.thigh_r.position.clone().lerp(by.thigh_l.position, l); const far = (q.position.x - mid.x) * out.x + (q.position.z - mid.z) * out.z; c.flaps.push({ q, out, far, free: Math.max(0, c.leg + 0.012 - far), at: q.position.clone(), up: q.position.y - mid.y, axis: V(-out.z, 0, out.x), x: 0, v: 0, ph: i * 2.1, l }); }
     c.at0 = V(); c.vel = V();
   }
   const leg = (bone, out) => { d.set(0, -1, 0.02).applyQuaternion(bone.quaternion); return Math.atan2(d.x * out.x + d.z * out.z, Math.max(0.12, -d.y)); };
@@ -278,6 +279,7 @@ export async function createPeople(scene, look) {
     if (c.X && !extra.anim) { extra = Object.assign(c.X, extra); extra.anim = c.clip; }
     c.motion.update(p, dt, t, extra); extra?.body?.(c, dt); mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)
     const h = Math.min(dt, 1 / 30); c.squashV += (-c.squash * 260 - c.squashV * 18) * h; c.squash = clamp(c.squash + c.squashV * h, -1, 1); const q = 1 + c.squash * 0.3; c.tilt.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); // a jelly wobble for landing and jumping
+    if (c.bones.x_two) { c.two = (c.two || 0) + ((c.motion.name === 'wave' ? 1.65 : 0) - (c.two || 0)) * Math.min(1, dt * 12); c.bones.x_two.rotation.z = c.two; } // she greets with two fingers: the other two fold away
     c.root.updateWorldMatrix(false, false); c.tilt.updateWorldMatrix(false, false); c.model.updateWorldMatrix(false, false);
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);
     c.bones.hips.updateMatrixWorld(true); duck(c, dt);

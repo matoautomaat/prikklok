@@ -5,3 +5,10 @@
 - book_finds.js (maker FINDS): second page "Verzameling" appears by itself when the file is there.
 - base before my work: 246 ok, 2 fail (duel meet, sound ui_no from other makers).
 Next: tests/sky/dex.test.mjs, pictures (own server, port 8475), then corrections.
+
+## 04:47
+- tests/sky/dex.test.mjs: 14 tests, all pass. copy.mjs run (core.js, wilds.js): the server needs a new deploy by the lead for "met" that is told late.
+- Book looked at with stand-in faces in all sizes (flat.cjs), real pictures through run.sh + want_tour / want_flat (the list is read when the door opens).
+- Found an old fault: small faces were cut to the belly on an upright phone (faces.js measured on the full height, kept only the middle square). Repaired in faces.js.
+- Label "Onbekend" instead of "Niet ontmoet" in the filter: the two labels touched at 360.
+- Verzameling page: FINDS' file is there and is called.

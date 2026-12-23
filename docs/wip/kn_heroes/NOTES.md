@@ -1,3 +1,6 @@
 # HEROES: notes (keep current)
-- 04:16 start. Work folder here; stage server port 8171 (in stage/ -> prikklok-kin/web), stage.cjs as in r2_xin.
-- Plan: Asami made wholly in code (no raw shape), new files art/sky/people_parts/asami_*.py; crowd_parts kit (guest g02 has the same sheet) looked at as a start.
+- 04:16 start. 8171 is somebody else's server: mine is 8237 (serve.py, server.pid).
+- 04:52 Asami whole and in the game files. art/sky/people_parts/asami_{shape,hair,head,face,paint,skin,moves}.py -> web/sky/assets/asami.pack, people/asami_*. Remake: `bash run.sh asami_face; asami_paint out; asami_skin; asami_moves` (in w/, needs qem.so, kit.so).
+- Look without the browser queue: posed.sh out.jpg "[figures]" yaws size midy cols W H palette (real bones and swing from people.js, own light).
+- people.js: PEOPLE.asami, TWINS, LIKE, SWING/BODY/BACK/STICKS/EYE/KINDS.asami, SLIM, `down` in swing(). profile.js, texts.js who.asami. book.js: not found yet = dark shape, tap = where to look (.sky-hid).
+- FINDS does the meeting (finds.js, treasures.js). Still mine: joining film, TWINS used in resto + village, wear fits for her, bone x_two (two fingers), tests, browser pictures.

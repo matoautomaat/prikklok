@@ -1,0 +1,2 @@
+(() => { const see=(id,a,d)=>`const P=V.by['${id}'].P,a=P.yaw+(${a}); g.set(P.x+Math.sin(a)*${d},P.y+.5,P.z+Math.cos(a)*${d},a+Math.PI); await nap(2300); return JSON.stringify({near:V.near?.id,key:V.by['${id}'].key,seen:V.folk.filter(q=>q.P.seen).length,tris:V.B.tris,d:P.d.toFixed(1)});`; return [
+['b1.png', see('v02',.9,4.2)],['b2.png', see('v09',.5,3)],['b3.png', see('v04',.9,2.6)],['b4.png', see('v21',.4,2.6)],['b5.png', see('v11',.8,2.6)],['b6.png', see('v15',.9,2.8)]]; })()
