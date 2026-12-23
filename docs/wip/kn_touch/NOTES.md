@@ -32,3 +32,4 @@ measure again, first film strips in the real game, slide of the feet, shorter, t
 - strip.cjs waits until the animal and the wonders are drawn (look.isWaiting), otherwise they are invisible in the pictures
 - 08:36 second look (6 animals) good; path.cjs = the whole way of a player with the real button and the thumb; jobs4.txt = the other animals (sheet with mk.py)
 - 08:43 tests 6 of 6 green (new: upright ones dance). Waiting in the queue for jobs4 (run3.log) and path.cjs (path.log)
+- 08:49 all animals looked at by day: good. Still to see: night (jobs5, run4.log), path.log

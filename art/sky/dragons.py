@@ -78,7 +78,7 @@ def head(G, rings, half):
     d = bump(1.42, .92, .30, .26, .15)+bump(1.60, 1.36, .24, .24, -.09)+bump(3.02, .95, .17, .34, .12)+bump(.75, 1.75, .40, .5, .10)+bump(2.55, 2.0, .7, .3, .04)
     n = np.stack([np.sin(a)*np.ones_like(Z), np.cos(a)*np.ones_like(Z)], -1); x = x+n[..., 0]*d; y = y+n[..., 1]*d; x[-1] *= .3; y[-1] *= .3
     p = np.stack([x, y-.02*Z*Z, Z], -1).reshape(-1, 3); uv = rect(HEAD, (np.clip((Z-SKULL[0, 0])/3.85, 0, 1)).ravel(), (np.repeat(t[None], len(z), 0)/np.pi*.98+.01).ravel()); f = grid(len(z), len(a))
-    m = np.zeros((len(p), 4)); m[:, 2] = 1; m[:, 3] = SCALE; G.add(p, 0, uv, m, f)
+    m = np.zeros((len(p), 4)); m[:, 2] = 1; m[:, 3] = SCALE; G.add(p, 0, uv, m, f[:, ::-1])
 
 
 def tube(G, line, r, seg, s, reg, kind, m0=0, headw=1, u=(0, 1), flat=1.0, cap=True):

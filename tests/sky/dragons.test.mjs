@@ -14,7 +14,8 @@ const some = (lane, n) => Array.from({ length: n }, (_, i) => plan(lane, Math.fl
 test('the pack: light, whole, and all of them together within 25 000 triangles', () => {
   const S = read(new Uint8Array(gunzipSync(readFileSync(file('dragons.pack'))))); assert.ok(statSync(file('dragons.pack')).size + statSync(file('dragons_s.webp')).size < 120e3, 'a phone fetches less than 120 kB'); assert.ok(statSync(file('dragons.webp')).size < 200e3);
   assert.ok(S.near.f <= 7000 && S.far.f <= 1700, `${S.near.f} ${S.far.f}`); assert.ok(2 * S.near.f + 4 * S.far.f <= 25000);
-  for (const k of ['near', 'far']) { const g = S[k]; assert.ok(Math.max(...g.I) === g.v - 1); for (let i = 0; i < g.v; i++) { const s = g.X[i * 4 + 3] / g.Q; assert.ok(s >= -1 && s <= S.S + 0.01, 'on the spine ' + s); assert.ok(Math.hypot(g.X[i * 4], g.X[i * 4 + 1]) / g.Q < 6); const l = Math.hypot(g.N[i * 3], g.N[i * 3 + 1], g.N[i * 3 + 2]); assert.ok(l > 118 && l < 134, 'normal ' + l); } }
+  for (const k of ['near', 'far']) { const g = S[k]; assert.ok(Math.max(...g.I) === g.v - 1); for (let i = 0; i < g.v; i++) { const s = g.X[i * 4 + 3] / g.Q; assert.ok(s >= -1 && s <= S.S + 0.01, 'on the spine ' + s); assert.ok(Math.hypot(g.X[i * 4], g.X[i * 4 + 1]) / g.Q < 6); const l = Math.hypot(g.N[i * 3], g.N[i * 3 + 1], g.N[i * 3 + 2]); assert.ok(l > 118 && l < 134, 'normal ' + l); }
+    let skull = 0, out = 0; for (let i = 0; i < g.v; i++) if (g.M[i * 4 + 3] === 0 && g.M[i * 4 + 2] > 200) { skull++; if (g.X[i * 4] * g.N[i * 3] + g.X[i * 4 + 1] * g.N[i * 3 + 1] > 0) out++; } assert.ok(skull > 40 && out / skull > 0.75, 'the head is lit from outside ' + out / skull); }
 });
 
 test('everybody sees the same: it only knows the clock', () => {

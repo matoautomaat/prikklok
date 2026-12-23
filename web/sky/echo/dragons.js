@@ -146,7 +146,7 @@ const PAINT = `uniform sampler2D map; uniform vec3 skyLow, seaLit, skin[4], hair
   void main() {
     if (dI.x < 0.995 && dI.x < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) || dW.y < -30.0) discard; // it goes as mist goes, and under the clouds there is nothing to see
     vec4 t = texture2D(map, dU); vec3 alb = t.rgb; float glow = clamp((t.a - 0.5) * 2.0, 0.0, 1.0); int kind = int(dK.x + 0.5); float what = dK.y;
-    float green = max(smoothstep(0.015, 0.09, alb.g - alb.r), smoothstep(0.25, 0.55, (alb.g - alb.r) / max(alb.g, 0.004))), red = smoothstep(0.10, 0.34, alb.r - alb.g) * step(1.5, what) * (1.0 - step(2.5, what) * step(what, 4.5)); // the sheet is jade and coral: the others get their own colours over it
+    float green = smoothstep(0.015, 0.09, alb.g - alb.r), red = smoothstep(0.10, 0.34, alb.r - alb.g) * step(1.5, what) * (1.0 - step(2.5, what) * step(what, 4.5)); // the sheet is jade and coral: the others get their own colours over it
     float l = dot(alb, vec3(0.25, 0.65, 0.10)); alb = mix(alb, skin[kind] * (kind == 1 ? pow(l / 0.46, 0.42) * mix(vec3(1.06, 0.60, 0.34), vec3(1.0), smoothstep(0.06, 0.42, l)) : vec3(pow(l / 0.46, 0.75))) + max(l - 0.52, 0.0) * 0.5, green * step(0.5, dK.x)); // dark gold is copper, not mud
     alb = mix(alb, hair[kind] * (0.30 + 2.1 * dot(alb, vec3(0.3, 0.6, 0.1))), red * step(0.5, dK.x));
     vec3 N = normalize(dN), E = cameraPosition - dW; float far = length(E); E /= far; bool leaf = what > 1.5 && what < 2.5 || what > 4.5 && what < 5.5; if (leaf && dot(N, E) < 0.0) N = -N; vec3 L = skSun; float nv = clamp(dot(N, E), 0.0, 1.0);
