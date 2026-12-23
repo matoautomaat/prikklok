@@ -99,6 +99,20 @@ for (const m of new Set([...MOODS, ...Object.values(AREA), ...HOURS.map(h => h[1
 // What the night does with a light of the day: every colour goes down as much as that of a clear day does. So a golden isle has a golden night, a dark one
 const DIM = Object.fromEntries(HUES.map(q => { const a = NIGHT[q], b = AREA.clear[q]; return [q, new Color(a.r / b.r, a.g / b.g, a.b / b.b)]; })), DIMPOW = NIGHT.pow / AREA.clear.pow;
 function nightly(m, k) { if (k <= 0) return m; for (const q of HUES) { const d = DIM[q]; m[q].r *= mix(1, d.r, k); m[q].g *= mix(1, d.g, k); m[q].b *= mix(1, d.b, k); } m.pow *= mix(1, DIMPOW, k); return m; }
+const blend = (o, a, b, k) => { for (const q in o) if (o[q].isColor) o[q].copy(a[q]).lerp(b[q], k); else o[q] = mix(a[q], b[q], k); };
+export const lightLike = () => { const m = {}; for (const q in MOODS[0]) m[q] = MOODS[0][q].isColor ? MOODS[0][q].clone() : MOODS[0][q]; return m; }; // an empty light, to be filled in
+const own_ = {}, tmp = {}; Object.assign(own_, lightLike()); Object.assign(tmp, lightLike());
+// The light of one moment, worked out without drawing anything: out = what you see, day = that of the hour alone. share: { area: 0..1 } together 1; wet: { rain, mist, storm, breeze } 0..1
+export function lightOf(out, day, hour, share, wet = {}, over = null, overK = 0) {
+  let i = 0; while (i < HOURS.length - 2 && hour >= HOURS[i + 1][0]) i++; const [h0, a] = HOURS[i], [h1, b] = HOURS[i + 1]; let f = clamp((hour - h0) / (h1 - h0)); f = f * f * (3 - 2 * f); blend(day, a, b, f); blend(out, day, day, 1);
+  let own = 0, n = 0; for (const k in share) if (share[k] > 0) { n += share[k]; blend(own_, n === share[k] ? AREA[k] : own_, AREA[k], share[k] / n); own += share[k] * mix(OWN[k][0], OWN[k][1], day.dark); }
+  const isle = n > 0 ? own_.dark * (share.moon || 0) : 0; // the isle of the moon has its own night, whatever the hour and the weather
+  if (n > 0) { if (day.dark > own_.dark) { nightly(own_, (day.dark - own_.dark) / (1 - own_.dark)); own_.dark = day.dark; } own_.stars = Math.max(own_.stars, day.stars); own_.moon = Math.max(own_.moon, day.moon); own_.disc = Math.min(own_.disc, day.disc); own_.lamp = Math.max(own_.lamp, day.lamp); blend(out, out, own_, own); } // the colours of the area, over those of the hour
+  const { rain = 0, mist = 0, storm = 0, breeze = 0 } = wet, dark = out.dark, veil = clamp(Math.max(mist * 0.9, rain, storm) * 1.25 * (1 - 0.5 * isle)); // no stars behind clouds, and of the moon only a glow
+  const lay = (m, w, keep) => { for (const q in tmp) if (tmp[q].isColor) tmp[q].copy(m[q]); else tmp[q] = m[q]; if (dark > tmp.dark) { nightly(tmp, (dark - tmp.dark) * keep); tmp.dark = dark; } tmp.stars = out.stars; tmp.moon = out.moon; tmp.lamp = Math.max(out.lamp, tmp.lamp); tmp.disc = Math.min(tmp.disc, out.disc); blend(out, out, tmp, w); };
+  for (const [k, v] of [['mist', mist], ['rain', rain], ['storm', storm]]) { const w = v * (k === 'mist' ? 0.72 : 0.68) * (1 - 0.5 * isle); if (w > 0.004) lay(WEATHER[k], w, 1); }
+  out.stars *= 1 - veil; out.moon *= 1 - veil * (0.88 - 0.38 * mist); out.wind = mix(out.wind, 1.45, breeze); if (over) lay(over, overK, 0.86); return out;
+}
 
 // ------------------------------------------------------------------ colours to the screen
 // Straight as painted up to a light tone, then a soft shoulder: anime colours stay bright and clear. This is three's
@@ -562,12 +576,11 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   // mood(k): it becomes this light, softly. mood(k, a): between the light before it (k - 1) and this one, for walking from place to place.
   const now = {}, want = {}; let fresh = true;
   for (const m of [now, want]) { for (const k in MOODS[0]) m[k] = MOODS[0][k].isColor ? MOODS[0][k].clone() : MOODS[0][k]; }
-  const blend = (o, a, b, k) => { for (const q in o) if (o[q].isColor) o[q].copy(a[q]).lerp(b[q], k); else if (q === 'az') { let d = b.az - a.az; o.az = a.az + d * k; } else o[q] = mix(a[q], b[q], k); };
   function mood(k = 0, amount = 1, instant = false) { if (open || typeof k === 'string') { if (!open && AREA[k]) blend(want, want, AREA[k], amount); if (instant && !open) { blend(now, want, want, 1); apply(); } return; } k = clamp(k, 0, MOODS.length - 1); let i = Math.floor(k), f = k - i; if (f === 0) { f = clamp(amount); i -= 1; if (i < 0) { i = 0; f = 0; } } blend(want, MOODS[i], MOODS[Math.min(MOODS.length - 1, i + 1)], f); if (instant || fresh) { blend(now, want, want, 1); fresh = false; apply(); } }
 
   // ---- the open world: the light of where you are, of the hour and of the weather, all at once and always softly
   let open = null, here = () => null, hour = 0.12, late = 0, said = null, flash = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
-  const day = {}, here_ = {}, tmp = {}, share = Object.fromEntries(Object.keys(AREA).map(k => [k, 0])), air = Object.fromEntries(AIR.map(k => [k, 0])); for (const m of [day, here_, tmp]) for (const k in now) m[k] = now[k].isColor ? now[k].clone() : now[k];
+  const day = lightLike(), share = Object.fromEntries(Object.keys(AREA).map(k => [k, 0])), air = Object.fromEntries(AIR.map(k => [k, 0]));
   const sunL = V(), moonL = V(); let moonAz = 40;
   // C.areas; nothing: the garden, with a light for every part of the way. up: how much higher the sea of clouds lies
   function places(C, up = 13) {
@@ -587,14 +600,8 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   const moodAt = (x, z) => { const a = here(x, z); return a ? moodOf(a) : 'clear'; }, moodOf = a => (AREA[a.mood] ? a.mood : BYKEY[a.key] || 'clear');
   const calm = (a, b, dt, s) => a + (b - a) * (1 - Math.exp(-dt / s));
   function air_(dt, instant) { // all of it together, ten times a second
-    let i = 0; while (i < HOURS.length - 2 && hour >= HOURS[i + 1][0]) i++; const [h0, a] = HOURS[i], [h1, b] = HOURS[i + 1]; let f = clamp((hour - h0) / (h1 - h0)); f = f * f * (3 - 2 * f); blend(day, a, b, f); blend(want, day, day, 1);
-    const night = day.moon; U.night.value = night; let own = 0, n = 0; for (const k in share) { share[k] = instant ? goal[k] : calm(share[k], goal[k], dt, 1.1); if (share[k] < 0.002 && !goal[k]) share[k] = 0; } for (const k in share) if (share[k] > 0) { n += share[k]; blend(here_, n === share[k] ? AREA[k] : here_, AREA[k], share[k] / n); own += share[k] * mix(OWN[k][0], OWN[k][1], night); }
-    const moonGlow = here_.moon * (share.moon || 0); if (n > 0 && day.dark > here_.dark) { nightly(here_, (day.dark - here_.dark) / (1 - here_.dark)); here_.dark = day.dark; here_.stars = Math.max(here_.stars, day.stars); here_.moon = Math.max(here_.moon, day.moon); here_.disc = Math.min(here_.disc, day.disc); here_.lamp = Math.max(here_.lamp, day.lamp); } blend(want, want, here_, own); // the colours of the area, over those of the hour
-    for (const k in wet) wet[k] = instant ? aim[k] : calm(wet[k], aim[k], dt, 7);
-    const dark = want.dark, veil = clamp(Math.max(wet.mist * 0.9, wet.rain, wet.storm) * 1.25 * (1 - 0.5 * moonGlow)); // no stars behind clouds, and of the moon only a glow
-    for (const k of ['mist', 'rain', 'storm']) { const w = wet[k] * (k === 'mist' ? 0.72 : 0.68) * (1 - 0.5 * moonGlow); if (w < 0.004) continue; const m = WEATHER[k]; for (const q in tmp) if (tmp[q].isColor) tmp[q].copy(m[q]); else tmp[q] = m[q]; nightly(tmp, dark); tmp.dark = dark; tmp.stars = want.stars; tmp.moon = want.moon; tmp.lamp = Math.max(want.lamp, 0.8); tmp.disc *= want.disc; blend(want, want, tmp, w); }
-    want.stars *= 1 - veil; want.moon *= 1 - veil * (0.88 - 0.38 * wet.mist);
-    want.wind = mix(want.wind, 1.45, wet.breeze); if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; else { for (const q in tmp) if (tmp[q].isColor) tmp[q].copy(over[q]); else tmp[q] = over[q]; if (dark > tmp.dark) { nightly(tmp, (dark - tmp.dark) * 0.86); tmp.dark = dark; tmp.stars = want.stars; tmp.moon = want.moon; tmp.lamp = Math.max(tmp.lamp, want.lamp); tmp.disc = Math.min(tmp.disc, want.disc); } blend(want, want, tmp, overK); } }
+    for (const k in share) { share[k] = instant ? goal[k] : calm(share[k], goal[k], dt, 1.1); if (share[k] < 0.002 && !goal[k]) share[k] = 0; } for (const k in wet) wet[k] = instant ? aim[k] : calm(wet[k], aim[k], dt, 7);
+    if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, share, wet, over, overK); const night = U.night.value = day.moon;
     U.rain.value = Math.max(wet.rain, wet.storm) * (1 - 0.6 * (share.moon || 0));
     for (let j = 0; j < AIR.length; j++) { let v = 0; for (const k in share) if (share[k] > 0) v += share[k] * mix(INAIR[k][0][j], INAIR[k][1][j], night); if (j < 3) v *= 1 - 0.8 * U.rain.value; if (j === 1 || j === 2) v *= 1 + 0.9 * wet.breeze; air[AIR[j]] = instant ? v : calm(air[AIR[j]], v, dt, 1.5); }
   }

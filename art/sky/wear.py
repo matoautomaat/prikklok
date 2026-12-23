@@ -20,6 +20,7 @@ EYE = {'lan': 1.3455, 'bo': 1.3635, 'xin': 1.3941} # how high the eyes are; unkn
 R0, H0 = .145, .125 # the head hats are made for: half as wide, and how high from the rim to the top of the skull
 lin = lambda h: np.array([(int(h[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)])
 A = lambda *v: np.array(v, float)
+def stack3(L, ax=-1): return np.stack(np.broadcast_arrays(*L), ax)
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 def rot(ax, a):
     c, s = math.cos(a), math.sin(a); return {'x': A([1, 0, 0], [0, c, -s], [0, s, c]), 'y': A([c, 0, s], [0, 1, 0], [-s, 0, c]), 'z': A([c, -s, 0], [s, c, 0], [0, 0, 1])}[ax]
@@ -62,7 +63,7 @@ class Thing:
         """a flat thing cut out of paper, felt or metal: front, back and rim. z(x, y): how it bends"""
         dense = lambda q: np.concatenate([np.linspace(a, b, max(2, int(np.ceil(np.linalg.norm(b - a) / step)) + 1))[:-1] for a, b in zip(q, np.roll(q, -1, 0))]); L = [dense(np.array(q, float)) for q in (poly, *holes)]; lo, hi = L[0].min(0), L[0].max(0)
         gx, gy = np.meshgrid(np.arange(lo[0], hi[0], step), np.arange(lo[1], hi[1], step)); G = np.c_[gx.ravel() + (np.round(gy.ravel() / step) % 2) * step / 2, gy.ravel()]; E = np.concatenate(L); G = G[inside(G, L[0]) & ~np.any([inside(G, h) for h in L[1:]] or [np.zeros(len(G), bool)], 0)]; G = G[cKDTree(E).query(G)[0] > step * .55]
-        Q = np.r_[E, G]; T = Delaunay(Q).simplices; c = Q[T].mean(1); T = T[inside(c, L[0]) & ~np.any([inside(c, h) for h in L[1:]] or [np.zeros(len(c), bool)], 0)]; cr = np.cross(Q[T[:, 1]] - Q[T[:, 0]], Q[T[:, 2]] - Q[T[:, 0]]); T[cr < 0] = T[cr < 0][:, ::-1]
+        Q = np.r_[E, G]; T = Delaunay(Q).simplices; c = Q[T].mean(1); T = T[inside(c, L[0]) & ~np.any([inside(c, h) for h in L[1:]] or [np.zeros(len(c), bool)], 0)]; ab, ac = Q[T[:, 1]] - Q[T[:, 0]], Q[T[:, 2]] - Q[T[:, 0]]; cr = ab[:, 0] * ac[:, 1] - ab[:, 1] * ac[:, 0]; T[cr < 0] = T[cr < 0][:, ::-1]
         f = z or (lambda x, y: x * 0); Z = f(Q[:, 0], Q[:, 1]); b0, b1 = box or (lo, hi); U = (Q - b0) / (np.array(b1) - b0); U[:, 1] = 1 - U[:, 1]; s.put(np.c_[Q, Z + thick / 2], T, U, tile, tint); s.put(np.c_[Q, Z - thick / 2], T[:, ::-1], U, tile if back is None else back[0], tint if back is None else back[1]); k = 0
         for j, l in enumerate(L):
             n = len(l); q = np.r_[np.arange(n), 0]; g = np.stack([np.c_[Q[k + q], Z[k + q] + thick / 2], np.c_[Q[k + q], Z[k + q] - thick / 2]]); area = ((l[:, 0] * np.roll(l[:, 1], -1)) - np.roll(l[:, 0], -1) * l[:, 1]).sum(); s.grid(g, 'felt', edge, flip=(area > 0) != (j > 0)); k += n
@@ -86,7 +87,7 @@ def drop(top, low, y0, y1): a, b = lin(top), lin(low); return lambda P: b + (a -
 # ================================================================ the hats. y = 0: the rim, z: forward
 def dome(H, n=9, r=1., k=2.3): t = np.linspace(0, 1, n); return [(R0 * r * (1 - q ** k) ** (1 / k), H * q) for q in t] # round shoulders, not a cone
 def straw():
-    t = Thing(); w = lambda P, a, pr: P + np.stack([0 * P[..., 0], np.clip((pr[:, :1] - .16) / .12, 0, 1) ** 1.3 * (.016 * sin(a * 2 + .7) + .008 * sin(a * 3)), 0 * P[..., 0]], -1)
+    t = Thing(); w = lambda P, a, pr: P + stack3([0 * P[..., 0], np.clip((pr[:, :1] - .16) / .12, 0, 1) ** 1.3 * (.016 * sin(a * 2 + .7) + .008 * sin(a * 3)), 0 * P[..., 0]], -1)
     top = [(0, .139), (.045, .137), (.085, .128), (.112, .110), (.128, .080), (.139, .040), (.149, .010), (.160, .000), (.195, -.007), (.232, -.016), (.268, -.027), (.273, -.031)]; low = [(.273, -.031), (.266, -.034), (.225, -.024), (.180, -.012), (.150, -.006), (.141, .010), (.128, .06), (.10, .105), (0, .128)]
     t.lathe(top, 36, 'straw', '#ffffff', wave=w, out=(0, -.3, 0)); t.lathe(low, 30, 'straw', '#c9a878', wave=w, flip=False, out=(0, .6, 0)); P = [(.1385, .046), (.1455, .043), (.1525, .014), (.1520, .008)]
     t.lathe(P, 30, 'felt', '#c23a2c', out=(0, 0, 0)); t.lathe([(.1395, .0475), (.1435, .0465), (.1450, .0425)], 30, 'gold', '#ffffff', out=(0, 0, 0))
@@ -96,15 +97,15 @@ def straw():
     b.ball((.013, .012, .009), 'felt', '#d9523f', 8, 6); f = t.at(.098, .030, .112, rot('y', .72)); bloom(f.at(0, 0, .008), .026, '#fff3e6', '#f0b23c'); bloom(f.at(-.036, -.006, .004, k=.72), .026, '#f7c9c4', '#f0b23c'); leaf(f.at(.030, -.004, .002, rot('z', -1.2)), .034); return t
 def bloom(t, r, c, heart, n=5, cup=.35):
     for i in range(n):
-        a = i / n * TAU; u, v = np.meshgrid(np.linspace(-1, 1, 4), np.linspace(0, 1, 4)); w = r * .62 * np.array([.16, .72, 1., .62])[:, None]; l = r * (.12 + 1.0 * v); x = u * w; l = l - r * .10 * (1 - u * u) * (v > .9); z = cup * r * v ** 1.5 + .16 * r * u * u; P = np.stack([x * cos(a) + l * sin(a), -x * sin(a) + l * cos(a), z], -1); t.grid(P, 'petal', c, flip=True); t.grid(P - [0, 0, .0012], 'petal', np.asarray(lin(c)) * .72 * np.ones((16, 1)))
+        a = i / n * TAU; u, v = np.meshgrid(np.linspace(-1, 1, 4), np.linspace(0, 1, 4)); w = r * .62 * np.array([.16, .72, 1., .62])[:, None]; l = r * (.12 + 1.0 * v); x = u * w; l = l - r * .10 * (1 - u * u) * (v > .9); z = cup * r * v ** 1.5 + .16 * r * u * u; P = stack3([x * cos(a) + l * sin(a), -x * sin(a) + l * cos(a), z], -1); t.grid(P, 'petal', c, flip=True); t.grid(P - [0, 0, .0012], 'petal', np.asarray(lin(c)) * .72 * np.ones((16, 1)))
     t.at(0, 0, r * .10).ball((r * .24, r * .24, r * .17), 'felt', heart, 7, 5)
 def leaf(t, l, c='#6f9f4e'):
-    u, v = np.meshgrid(np.linspace(-1, 1, 3), np.linspace(0, 1, 5)); w = l * .27 * sin(np.clip(v * 1.02, 0, 1) ** .8 * PI) ** .8; P = np.stack([u * w, l * v, .22 * l * v * (1 - v) * 2 + abs(u) * l * .07], -1); t.grid(P, 'leaf', c, flip=True); t.grid(P - [0, 0, .001], 'leaf', lin(c) * .7 * np.ones((15, 1)))
+    u, v = np.meshgrid(np.linspace(-1, 1, 3), np.linspace(0, 1, 5)); w = l * .27 * sin(np.clip(v * 1.02, 0, 1) ** .8 * PI) ** .8; P = stack3([u * w, l * v, .22 * l * v * (1 - v) * 2 + abs(u) * l * .07], -1); t.grid(P, 'leaf', c, flip=True); t.grid(P - [0, 0, .001], 'leaf', lin(c) * .7 * np.ones((15, 1)))
 def panda():
     t = Thing(); low = lambda a: -.020 - .034 * np.clip(-cos(a) * .4 + abs(sin(a)) ** 1.5 * .9, 0, 1) # lower at the sides and behind
-    def body(k, H, d=0.): a = np.linspace(0, TAU, 33); q = np.linspace(0, 1, 11)[:, None]; y0 = low(a); y = y0 + (H - y0) * q; h = np.clip(y / H, 0, 1); r = R0 * k * (1 - h ** 2.3) ** (1 / 2.3); r = np.where(y < 0, R0 * k * (1 + .25 * y), r); return np.stack([r * sin(a), y + d, r * cos(a)], -1)
-    P = body(1.115, .152); q = P.reshape(-1, 3); X = np.stack([.5 + P[..., 0] / .30, .60 - (P[..., 1] - .01) / .24], -1); fr = P[..., 2] > 0; i = np.arange(P.shape[0] * 33).reshape(-1, 33); t.grid(P[:, :], 'fur', '#f6f0e4', out=(0, 0, 0), uv=(0, 0, 1, 1)) # the white fur
-    t.grid(body(1.02, .136)[:, ::-1], 'felt', '#b9ad9c', out=(0, .5, 0)); a = np.linspace(0, TAU, 33); y0 = low(a); L = [(1.03, -.002), (1.11, -.010), (1.165, .001), (1.155, .016), (1.115, .024)]; t.grid(np.stack([np.stack([R0 * r * sin(a), y0 + d, R0 * r * cos(a)], -1) for r, d in L]), 'fur', '#efe6d6', out=None, flip=True)
+    def body(k, H, d=0.): a = np.linspace(0, TAU, 33); q = np.linspace(0, 1, 11)[:, None]; y0 = low(a); y = y0 + (H - y0) * q; h = np.clip(y / H, 0, 1); r = R0 * k * (1 - h ** 2.3) ** (1 / 2.3); r = np.where(y < 0, R0 * k * (1 + .25 * y), r); return stack3([r * sin(a), y + d, r * cos(a)], -1)
+    P = body(1.115, .152); q = P.reshape(-1, 3); X = stack3([.5 + P[..., 0] / .30, .60 - (P[..., 1] - .01) / .24], -1); fr = P[..., 2] > 0; i = np.arange(P.shape[0] * 33).reshape(-1, 33); t.grid(P[:, :], 'fur', '#f6f0e4', out=(0, 0, 0), uv=(0, 0, 1, 1)) # the white fur
+    t.grid(body(1.02, .136)[:, ::-1], 'felt', '#b9ad9c', out=(0, .5, 0)); a = np.linspace(0, TAU, 33); y0 = low(a); L = [(1.03, -.002), (1.11, -.010), (1.165, .001), (1.155, .016), (1.115, .024)]; t.grid(stack3([stack3([R0 * r * sin(a), y0 + d, R0 * r * cos(a)], -1) for r, d in L]), 'fur', '#efe6d6', out=None, flip=True)
     for s in (-1, 1): # ears, eyes in their patches
         e = t.at(s * .098, .133, -.006, rot('z', -s * .62) @ rot('x', -.1)); e.ball((.045, .043, .022), 'fur', '#38343a', 14, 8); e.at(0, -.002, .012).ball((.028, .027, .014), 'felt', '#6a5a5e', 12, 7)
         skin = lambda x, y: math.sqrt(max(0, (R0 * 1.115) ** 2 * (1 - max(0, y / .152) ** 2.3) ** (2 / 2.3) - x * x)); x, y = s * .050, .050; z = skin(x, y); g = t.at(x, y, z - .002, rot('y', s * .33) @ rot('x', -.32)); g.at(0, 0, 0, rot('z', s * .55)).ball((.021, .027, .010), 'fur', '#3a363c', 14, 8); g.at(-s * .002, .003, .007).ball((.0105, .0115, .0055), 'lens', '#5a4a48', 10, 7); g.at(-s * .005, .008, .0122).ball((.0032, .0034, .0015), 'felt', '#ffffff', 6, 4)
@@ -113,9 +114,9 @@ def panda():
     m = [(-.009, .0195), (-.0045, .0165), (0, .0205), (.0045, .0165), (.009, .0195)]; t.tube(spline([(x, y, z + .0110) for x, y in m], 9), .0013, 'felt', '#54444a', 4); return t
 def draco():
     t = Thing(); g1, g2 = '#4fa07c', '#2f7a63'; low = lambda a: -.012 - .040 * np.clip(abs(sin(a)) ** 1.4 - .1, 0, 1) - .030 * np.clip(-cos(a), 0, 1)
-    def body(k, H): a = np.linspace(0, TAU, 33); q = np.linspace(0, 1, 11)[:, None]; y0 = low(a); y = y0 + (H - y0) * q; h = np.clip(y / H, 0, 1); r = R0 * k * (1 - h ** 2.3) ** (1 / 2.3); r = np.where(y < 0, R0 * k * (1 + .2 * y), r); return np.stack([r * sin(a), y, r * cos(a)], -1)
+    def body(k, H): a = np.linspace(0, TAU, 33); q = np.linspace(0, 1, 11)[:, None]; y0 = low(a); y = y0 + (H - y0) * q; h = np.clip(y / H, 0, 1); r = R0 * k * (1 - h ** 2.3) ** (1 / 2.3); r = np.where(y < 0, R0 * k * (1 + .2 * y), r); return stack3([r * sin(a), y, r * cos(a)], -1)
     skin = lambda x, y, k=1.10, H=.150: math.sqrt(max(0, (R0 * k) ** 2 * (1 - max(0, y / H) ** 2.3) ** (2 / 2.3) - x * x)); P = body(1.10, .150); t.grid(P, 'scale', fuzz(g1, .10), out=(0, 0, 0)); t.grid(body(1.02, .136)[:, ::-1], 'felt', '#a8483a', out=(0, .5, 0))
-    a = np.linspace(0, TAU, 33); y0 = low(a); L = [(1.03, -.002), (1.10, -.010), (1.150, .000), (1.140, .012), (1.10, .019)]; t.grid(np.stack([np.stack([R0 * r * sin(a), y0 + d, R0 * r * cos(a)], -1) for r, d in L]), 'felt', '#e3b04a', flip=True)
+    a = np.linspace(0, TAU, 33); y0 = low(a); L = [(1.03, -.002), (1.10, -.010), (1.150, .000), (1.140, .012), (1.10, .019)]; t.grid(stack3([stack3([R0 * r * sin(a), y0 + d, R0 * r * cos(a)], -1) for r, d in L]), 'felt', '#e3b04a', flip=True)
     s_ = t.at(0, .036, skin(0, .036) + .012, rot('x', .10)); s_.ball((.056, .026, .042), 'scale', fuzz('#5fb08a', .08), 16, 9) # the snout over the forehead
     s_.at(0, -.012, .006).ball((.050, .016, .036), 'felt', '#f0dcae', 14, 7)
     for s in (-1, 1):
@@ -131,10 +132,10 @@ def draco():
     return t
 def cook():
     t = Thing(); w = '#fbf7ee'; t.lathe([(.140, -.012), (.149, -.014), (.1525, -.008), (.1535, .046), (.1500, .054), (.143, .052)], 32, 'felt', w, out=(0, 0, 0)); t.lathe([(.141, .05), (.139, -.012)], 32, 'felt', '#c9c0b4', out=(0, .02, .0), flip=False); q = t.p[-1]; q['F'] = q['F'][:, ::-1] if (q['N'] * q['V']).sum() > 0 else q['F']; q['N'] = -unit(q['V'] * A(1, 0, 1))
-    def puff(P, a, pr): u = np.clip((pr[:, 1:2] - .05) / .07, 0, 1); k = u * (1 - .55 * np.clip((pr[:, 1:2] - .16) / .06, 0, 1)); f = 1 + k * (.055 * sin(a * 11) + .035 * sin(a * 5 + 1) + .03 * sin(a * 2 + .4)); return P * np.stack([f, 1 + 0 * f, f], -1) + np.stack([.020 * u * u * np.ones(len(a)), .012 * u * sin(a * 3 + 1) + 0 * a - .012 * u * sin(a), -.020 * u * u * np.ones(len(a))], -1)
+    def puff(P, a, pr): u = np.clip((pr[:, 1:2] - .05) / .07, 0, 1); k = u * (1 - .55 * np.clip((pr[:, 1:2] - .16) / .06, 0, 1)); f = 1 + k * (.055 * sin(a * 11) + .035 * sin(a * 5 + 1) + .03 * sin(a * 2 + .4)); return P * stack3([f, 1 + 0 * f, f], -1) + stack3([.020 * u * u * np.ones(len(a)), .012 * u * sin(a * 3 + 1) + 0 * a - .012 * u * sin(a), -.020 * u * u * np.ones(len(a))], -1)
     t.lathe([(.1455, .046), (.150, .062), (.170, .092), (.190, .130), (.193, .165), (.172, .196), (.120, .214), (.055, .216), (0, .210)], 44, 'fold', w, wave=puff, out=(0, .1, 0)); t.lathe([(.1540, .012), (.1562, .015), (.1562, .024), (.1540, .027)], 32, 'felt', '#cc4433', out=(0, 0, 0)); return t
 def flowers():
-    t = Thing(); a = np.linspace(0, TAU, 41); y = lambda q: .004 + .010 * sin(q * 3); P = np.stack([R0 * 1.06 * sin(a), y(a), R0 * 1.06 * cos(a)], -1); t.tube(P, .0075, 'leaf', '#7a8f4a', 6, close=False); t.tube(P + np.stack([.006 * sin(a * 9), .007 * cos(a * 9), .006 * sin(a * 9 + 1)], -1), .0045, 'wood', '#a58a5a', 5, close=False); r = np.random.RandomState(5); C = ('#fff4ea', '#f3a8a4', '#ffd98a', '#f7cdd6', '#e8776a', '#fff4ea', '#b9a4dc', '#f3a8a4', '#ffe7b0'); n = 13
+    t = Thing(); a = np.linspace(0, TAU, 41); y = lambda q: .004 + .010 * sin(q * 3); P = stack3([R0 * 1.06 * sin(a), y(a), R0 * 1.06 * cos(a)], -1); t.tube(P, .0075, 'leaf', '#7a8f4a', 6, close=False); t.tube(P + stack3([.006 * sin(a * 9), .007 * cos(a * 9), .006 * sin(a * 9 + 1)], -1), .0045, 'wood', '#a58a5a', 5, close=False); r = np.random.RandomState(5); C = ('#fff4ea', '#f3a8a4', '#ffd98a', '#f7cdd6', '#e8776a', '#fff4ea', '#b9a4dc', '#f3a8a4', '#ffe7b0'); n = 13
     for i in range(n):
         q = (i + .5) / n * TAU + .06 * r.normal() + PI / n; big = .034 * (1, .72, .86, .62)[i % 4] * (1.12 if cos(q) > .3 else 1); f = t.at(R0 * 1.10 * sin(q), y(q) + .006, R0 * 1.10 * cos(q), rot('y', q) @ rot('x', -.38)); bloom(f.at(0, 0, .003, rot('z', r.rand() * 6)), big, C[i % 9], ('#f0b23c', '#c9702e')[i % 2]); leaf(f.at(.012, -.004, -.004, rot('z', -1.5 + .5 * r.normal())), .040, ('#6f9f4e', '#8ab35c')[i % 2]); leaf(f.at(-.012, .002, -.004, rot('z', 1.1 + .4 * r.normal())), .036, '#5d8c4a')
     for s in (-1, 1): t.tube(spline([(s * .010, 0, -R0 * 1.09), (s * .022, -.045, -R0 * 1.24), (s * .016, -.10, -R0 * 1.24), (s * .034, -.145, -R0 * 1.30)], 9), [.006, .008, .009, .0095, .0095, .0095, .0095, .009, .003], 'felt', '#ec9a90', 6, flat=.22, up=A(0, 1, .2)) # two ribbons behind
@@ -143,30 +144,30 @@ def winter():
     t = Thing(); c = '#48685c'; f = '#c79c6c'; t.lathe([(R0 * 1.09, -.022)] + [(r * 1.095, y) for r, y in dome(.150)], 34, 'quilt', fuzz(c, .06), out=(0, 0, 0)); t.lathe([(R0 * 1.02, -.02)] + [(r * 1.02, y) for r, y in dome(.137)], 24, 'fur', '#a07a50', out=(0, .5, 0)); q = t.p[-1]; q['F'] = q['F'][:, ::-1]; q['N'] = -q['N']
     def pad(a0, a1, y0, y1, k0, k1, tile, tint, d=.012, n=11, bend=None, rnd=.3): # a padded flap round the hat
         u, v = np.meshgrid(np.linspace(0, 1, n), np.linspace(0, 1, 6)); e = (1 - (2 * abs(u - .5)) ** 6); L = []
-        for sgn in (1, -1): th = d * sgn * np.clip(e, 0, 1) ** .5 * (1 - (2 * abs(v - .5)) ** 4 * .9) * .5; a = a0 + (a1 - a0) * u; sh = (2 * abs(u - .5)) ** 2.6 * rnd; yy = y0 + (y1 - y0) * (v * (1 - sh * (1 if bend is None else bend))); r = R0 * (k0 + (k1 - k0) * v) + th; L.append(np.stack([r * sin(a), yy, r * cos(a)], -1))
+        for sgn in (1, -1): th = d * sgn * np.clip(e, 0, 1) ** .5 * (1 - (2 * abs(v - .5)) ** 4 * .9) * .5; a = a0 + (a1 - a0) * u; sh = (2 * abs(u - .5)) ** 2.6 * rnd; yy = y0 + (y1 - y0) * (v * (1 - sh * (1 if bend is None else bend))); r = R0 * (k0 + (k1 - k0) * v) + th; L.append(stack3([r * sin(a), yy, r * cos(a)], -1))
         t.grid(L[0], tile[0], tint[0], out=(0, (y0 + y1) / 2, 0)); t.grid(L[1][:, ::-1], tile[1], tint[1]); q = t.p[-1]; o = q['V'] * A(1, 0, 1); 
         if (q['N'] * o).sum() > 0: q['F'] = q['F'][:, ::-1]; q['N'] = -q['N']
     pad(-1.02, 1.02, -.014, .066, 1.15, 1.23, ('fur', 'quilt'), (fuzz(f, .10), c), .026, 15, rnd=.35) # up at the front
     for s in (-1, 1):
         pad(s * PI / 2 - .56, s * PI / 2 + .56, -.012, -.142, 1.12, 1.05, ('quilt', 'fur'), (fuzz(c, .06), f), .020, 11, rnd=.42); a = s * PI / 2; t.tube(spline([(R0 * 1.12 * s, -.128, 0), (R0 * 1.10 * s, -.160, .012), (R0 * 1.02 * s, -.195, .020)], 7), .0045, 'felt', '#8a5a3a', 5); t.at(R0 * 1.02 * s, -.198, .020).ball(.0115, 'fur', f, 8, 6)
-        u, v = np.meshgrid(np.linspace(0, TAU, 9), np.linspace(0, 1, 13)); aa = (s * PI / 2 - .56) + 1.12 * v; sh = (2 * abs(v - .5)) ** 2.6 * .42; yy = -.012 - .130 * (1 - sh); r = R0 * 1.075; t.grid(np.stack([(r + .011 * cos(u)) * sin(aa), yy + .012 * sin(u), (r + .011 * cos(u)) * cos(aa)], -1), 'fur', fuzz(f, .10), out=None); q = t.p[-1]; m = np.stack([r * sin(aa), yy, r * cos(aa)], -1).reshape(-1, 3); 
+        u, v = np.meshgrid(np.linspace(0, TAU, 9), np.linspace(0, 1, 13)); aa = (s * PI / 2 - .56) + 1.12 * v; sh = (2 * abs(v - .5)) ** 2.6 * .42; yy = -.012 - .130 * (1 - sh); r = R0 * 1.075; t.grid(stack3([(r + .011 * cos(u)) * sin(aa), yy + .012 * sin(u), (r + .011 * cos(u)) * cos(aa)], -1), 'fur', fuzz(f, .10), out=None); q = t.p[-1]; m = stack3([r * sin(aa), yy, r * cos(aa)], -1).reshape(-1, 3); 
         if (q['N'] * (q['V'] - m)).sum() < 0: q['F'] = q['F'][:, ::-1]; q['N'] = -q['N']
     pad(PI - .98, PI + .98, -.010, -.070, 1.12, 1.10, ('quilt', 'fur'), (fuzz(c, .06), f), .018, 13, rnd=.3); t.at(0, .152, 0).ball((.013, .009, .013), 'felt', '#e0b050', 8, 5); return t
 def crown(): # stands on the hair (or round a knot of hair): a small one, for the very end
     t = Thing(); r = .058; a = np.linspace(0, TAU, 41); t.lathe([(r * .94, 0), (r * 1.06, .001), (r * 1.09, .008), (r * 1.03, .014), (r * .95, .013)], 30, 'gold', out=(0, .006, 0))
-    def ring(P, a_, pr): h = np.clip((pr[:, 1:2] - .010) / .03, 0, 1); f = .5 + .5 * cos(a_ * 5); y = P[..., 1] + h * (.036 * f ** 1.6 + .008 * f); k = 1 + h * .16 * f; return np.stack([P[..., 0] * k, y, P[..., 2] * k], -1)
+    def ring(P, a_, pr): h = np.clip((pr[:, 1:2] - .010) / .03, 0, 1); f = .5 + .5 * cos(a_ * 5); y = P[..., 1] + h * (.036 * f ** 1.6 + .008 * f); k = 1 + h * .16 * f; return stack3([P[..., 0] * k, y, P[..., 2] * k], -1)
     t.lathe([(r * 1.0, .010), (r * 1.02, .024), (r * 1.05, .040)], 50, 'gold', wave=ring, out=(0, 0, 0)); t.lathe([(r * 1.02, .040), (r * .985, .024), (r * .97, .010)], 50, 'gold', '#d8b98a', wave=ring); q = t.p[-1]
     if (q['N'] * q['V'] * A(1, 0, 1)).sum() > 0: q['F'] = q['F'][:, ::-1]; q['N'] = -q['N']
     for i in range(5): # a cloud curl in every point, a pearl on top, jade between them
         an = i / 5 * TAU; f = t.at(r * 1.10 * sin(an), 0, r * 1.10 * cos(an), rot('y', an)); th = np.linspace(0, 4.6, 14)
-        for s in (-1, 1): f.tube(np.stack([s * (.011 - (.010 * (1 - th / 5.6)) * cos(th)), .036 + (.0105 * (1 - th / 5.6)) * sin(th) * 1., .003 + 0 * th + .002], -1), .0024, 'gold', '#ffffff', 5)
+        for s in (-1, 1): f.tube(stack3([s * (.011 - (.010 * (1 - th / 5.6)) * cos(th)), .036 + (.0105 * (1 - th / 5.6)) * sin(th) * 1., .003 + 0 * th + .002], -1), .0024, 'gold', '#ffffff', 5)
         f.at(0, .095, .012).ball(.0088, 'lens', '#f3e9ff' if i else '#e8452e', 10, 7); f.at(0, .058, .009).ball((.0062, .0085, .004), 'lens', '#5fd0a4', 8, 6); t.at(r * 1.09 * sin(an + PI / 5), .012, r * 1.09 * cos(an + PI / 5)).ball(.0052, 'lens', '#e8452e', 7, 5)
     return t
 # ================================================================ for the face. 0,0,0: between the eyes, z forward
 def shades():
     t = Thing(); 
     for s in (-1, 1):
-        e = t.at(s * .0435, -.004, 0, rot('y', s * .16)); a = np.linspace(0, TAU, 25); e.tube(np.stack([.0355 * cos(a), .0335 * sin(a), 0 * a], -1), .0032, 'gold', seg=6, close=False); u = np.linspace(0, 1, 5)[:, None]; P = np.stack([.035 * u * sin(a), .033 * u * cos(a), .007 * (1 - u * u) * np.ones(25)], -1); q = P.reshape(-1, 3); F = np.arange(125).reshape(5, 25); f = np.r_[np.c_[F[:-1, :-1].ravel(), F[1:, :-1].ravel(), F[1:, 1:].ravel()], np.c_[F[:-1, :-1].ravel(), F[1:, 1:].ravel(), F[:-1, 1:].ravel()]]
+        e = t.at(s * .0435, -.004, 0, rot('y', s * .16)); a = np.linspace(0, TAU, 25); e.tube(stack3([.0355 * cos(a), .0335 * sin(a), 0 * a], -1), .0032, 'gold', seg=6, close=False); u = np.linspace(0, 1, 5)[:, None]; P = stack3([.035 * u * sin(a), .033 * u * cos(a), .007 * (1 - u * u) * np.ones(25)], -1); q = P.reshape(-1, 3); F = np.arange(125).reshape(5, 25); f = np.r_[np.c_[F[:-1, :-1].ravel(), F[1:, :-1].ravel(), F[1:, 1:].ravel()], np.c_[F[:-1, :-1].ravel(), F[1:, 1:].ravel(), F[:-1, 1:].ravel()]]
         e.put(q, f, np.c_[.5 + q[:, 0] / .074, .5 - q[:, 1] / .070], 'lens', '#ffffff', (0, 0, -1)); e.put(q - [0, 0, .003], f, np.c_[.5 + q[:, 0] / .074, .5 - q[:, 1] / .070], 'felt', '#3a2c2c', (0, 0, 1)); t.tube(spline([(s * .077, .006, -.006), (s * .104, .008, -.022), (s * .118, .006, -.060), (s * .117, .000, -.115)], 9), .0030, 'gold', seg=5)
     t.tube(spline([(-.0105, .003, .001), (0, .010, .005), (.0105, .003, .001)], 7), .0030, 'gold', seg=5); return t
 MASK = None
@@ -180,21 +181,21 @@ def fox(z=None): # half a mask: ears, forehead, eyes and the nose; the mouth sta
     return t
 # ================================================================ for the back. 0,0,0: on the back, z: away from you (turned round when it is put on), x to the left hand
 def basket():
-    t = Thing(); w = '#ffffff'; sq = lambda P, a, pr: P * np.stack([1 + .06 * abs(sin(2 * a)) ** 1, 1 + 0 * P[..., 0], 1 + .06 * abs(sin(2 * a))], -1); b = t.at(0, -.03, .088)
+    t = Thing(); w = '#ffffff'; sq = lambda P, a, pr: P * stack3([1 + .06 * abs(sin(2 * a)) ** 1, 1 + 0 * P[..., 0], 1 + .06 * abs(sin(2 * a))], -1); b = t.at(0, -.03, .088)
     b.lathe([(0, -.165), (.078, -.165), (.090, -.158), (.104, -.08), (.116, .02), (.121, .062)], 28, 'weave', w, wave=sq, sz=.80, out=(0, 0, 0)); b.lathe([(.115, .066), (.108, .02), (0, .016)], 24, 'weave', '#8a6a48', wave=sq, sz=.80, out=(0, .4, 0)); a = np.linspace(0, TAU, 33); k = 1 + .06 * abs(sin(2 * a))
-    for y, r, q, c in ((.064, .119, .0085, '#d9ab63'), (-.158, .089, .0070, '#c2924e')): b.tube(np.stack([r * k * sin(a), y + 0 * a, r * k * cos(a) * .80], -1), q, 'wood', c, 6, close=False)
-    a2 = np.linspace(0, TAU, 33); b.tube(np.stack([.1105 * k * sin(a2), -.050 + 0 * a2, .1105 * k * cos(a2) * .80], -1), .0045, 'felt', '#c23a2c', 5, close=False)
+    for y, r, q, c in ((.064, .119, .0085, '#d9ab63'), (-.158, .089, .0070, '#c2924e')): b.tube(stack3([r * k * sin(a), y + 0 * a, r * k * cos(a) * .80], -1), q, 'wood', c, 6, close=False)
+    a2 = np.linspace(0, TAU, 33); b.tube(stack3([.1105 * k * sin(a2), -.050 + 0 * a2, .1105 * k * cos(a2) * .80], -1), .0045, 'felt', '#c23a2c', 5, close=False)
     for x, z, y, s, q in ((-.052, .022, .066, 1., .3), (.050, .030, .068, 1.04, 2.1), (.004, -.038, .070, 1.0, 4.2), (-.004, .034, .098, .98, 5.0)): dumpling(b.at(x, y, z, rot('y', q), s))
     l = b.at(0, .035, .094); l.sheet([(-.022, -.026), (.022, -.026), (.022, .020), (0, .032), (-.022, .020)], 'felt', '#f6e6c4', thick=.004, step=.02, edge='#c23a2c'); l.at(0, -.002, .004).ball((.010, .010, .003), 'felt', '#c23a2c', 9, 5); return t
 def dumpling(t, r=.050):
-    a = np.linspace(0, TAU, 25); pr = np.array([(0, -.016), (.030, -.016), (.044, -.006), (.050, .008), (.045, .022), (.031, .034), (.015, .042), (.008, .050), (.0, .046)]); k = np.clip((pr[:, 1:2] - .0) / .035, 0, 1); f = 1 + .085 * k * sin(a * 9 + pr[:, 1:2] * 45); P = np.stack([pr[:, :1] * f * sin(a), pr[:, 1:2] * np.ones(25), pr[:, :1] * f * cos(a)], -1); t.grid(P, 'dump', out=(0, .01, 0))
+    a = np.linspace(0, TAU, 25); pr = np.array([(0, -.016), (.030, -.016), (.044, -.006), (.050, .008), (.045, .022), (.031, .034), (.015, .042), (.008, .050), (.0, .046)]); k = np.clip((pr[:, 1:2] - .0) / .035, 0, 1); f = 1 + .085 * k * sin(a * 9 + pr[:, 1:2] * 45); P = stack3([pr[:, :1] * f * sin(a), pr[:, 1:2] * np.ones(25), pr[:, :1] * f * cos(a)], -1); t.grid(P, 'dump', out=(0, .01, 0))
 def lamp(): # on a bent bamboo rod over the left shoulder
-    t = Thing(); P = spline([(.055, -.13, .028), (.085, .02, .040), (.140, .20, .066), (.205, .335, .096), (.268, .395, .112), (.318, .385, .116)], 17); t.tube(P, np.linspace(.0085, .0050, 17), 'wood', '#c9b06a', 7)
+    t = Thing(); P = spline([(-.055, -.13, .028), (-.085, .02, .040), (-.140, .20, .066), (-.205, .335, .096), (-.268, .395, .112), (-.318, .385, .116)], 17); t.tube(P, np.linspace(.0085, .0050, 17), 'wood', '#c9b06a', 7)
     for i in (4, 8, 12): t.tube(P[i - 1:i + 1] * 1., [.0098, .0098], 'wood', '#a88a4a', 7)
-    t.at(.070, -.05, .026).ball((.030, .040, .015), 'felt', '#8a5a3a', 10, 6); e = P[-1]; l = t.on(1).at(*e); l.tube([(0, .004, 0), (0, -.024, 0)], .0020, 'felt', '#c23a2c', 5); l.tube(np.stack([.006 * sin(np.linspace(0, TAU, 9)), .000 + .006 * cos(np.linspace(0, TAU, 9)), 0 * np.arange(9.)], -1), .0016, 'gold', seg=4, close=False)
+    t.at(-.070, -.05, .026).ball((.030, .040, .015), 'felt', '#8a5a3a', 10, 6); e = P[-1]; l = t.on(1).at(*e); l.tube([(0, .004, 0), (0, -.024, 0)], .0020, 'felt', '#c23a2c', 5); l.tube(stack3([.006 * sin(np.linspace(0, TAU, 9)), .000 + .006 * cos(np.linspace(0, TAU, 9)), 0 * np.arange(9.)], -1), .0016, 'gold', seg=4, close=False)
     l.lathe([(0, -.022), (.018, -.022), (.021, -.026), (.021, -.034), (.012, -.036)], 14, 'wood', '#7a4a34', out=(0, -.03, 0)); l.lathe([(.020, -.034), (.042, -.045), (.056, -.066), (.060, -.088), (.056, -.110), (.042, -.131), (.020, -.142)], 20, 'lant', out=(0, -.088, 0)); l.lathe([(.012, -.140), (.021, -.142), (.021, -.150), (.018, -.154), (0, -.154)], 14, 'wood', '#7a4a34', out=(0, -.14, 0))
     l.at(0, -.160, 0).ball(.0068, 'gold', seg=7, rows=5); l.lathe([(.003, -.164), (.007, -.172), (.0105, -.212), (0, -.213)], 9, 'fold', '#d2453a', out=(0, -.19, 0)); return t
-LAMP = (.318, .385, .116)
+LAMP = (-.318, .385, .116)
 def wings():
     t = Thing(); t.at(0, .02, .016).sheet([(-.030, -.060), (.030, -.060), (.036, 0), (.030, .060), (-.030, .060), (-.036, 0)], 'wood', '#b88a58', thick=.012, step=.03, edge='#8a5a3a'); up = [(0, .030), (.060, .105), (.140, .175), (.230, .215), (.300, .212), (.322, .185), (.300, .150), (.318, .110), (.290, .075), (.296, .034), (.262, .004), (.256, -.038), (.215, -.060), (.196, -.100), (.150, -.112), (.112, -.150), (.070, -.150), (.034, -.100), (.0, -.030)]
     for s, b in ((1, 1), (-1, 2)):
@@ -210,17 +211,17 @@ def wings():
 def drum():
     t = Thing(); d = t.at(.0, -.01, .012, rot('x', PI / 2)); d = d.at(0, 0, 0, rot('z', 0)) # its axis points away from you
     d.lathe([(.088, .000), (.103, .014), (.110, .038), (.110, .052), (.103, .076), (.088, .090)], 30, 'wood', '#c8392c', out=(0, .045, 0))
-    for y in (.0, .090): a = np.linspace(0, TAU, 31); d.tube(np.stack([.089 * sin(a), y + 0 * a, .089 * cos(a)], -1), .0055, 'gold', seg=6, close=False)
-    for y, f, k in ((.0925, 1, 'drumhead'), (-.0025, -1, 'felt')): a = np.linspace(0, TAU, 31); u = np.linspace(0, 1, 4)[:, None]; P = np.stack([.088 * u * sin(a), y + .004 * f * (1 - u * u) * np.ones(31), .088 * u * cos(a)], -1); q = P.reshape(-1, 3); F = np.arange(124).reshape(4, 31); g = np.r_[np.c_[F[:-1, :-1].ravel(), F[1:, :-1].ravel(), F[1:, 1:].ravel()], np.c_[F[:-1, :-1].ravel(), F[1:, 1:].ravel(), F[:-1, 1:].ravel()]]; d.put(q, g, np.c_[.5 + q[:, 0] / .18, .5 + q[:, 2] / .18], k, '#ffffff' if f > 0 else '#e8d8b4', (0, .045, 0))
+    for y in (.0, .090): a = np.linspace(0, TAU, 31); d.tube(stack3([.089 * sin(a), y + 0 * a, .089 * cos(a)], -1), .0055, 'gold', seg=6, close=False)
+    for y, f, k in ((.0925, 1, 'drumhead'), (-.0025, -1, 'felt')): a = np.linspace(0, TAU, 31); u = np.linspace(0, 1, 4)[:, None]; P = stack3([.088 * u * sin(a), y + .004 * f * (1 - u * u) * np.ones(31), .088 * u * cos(a)], -1); q = P.reshape(-1, 3); F = np.arange(124).reshape(4, 31); g = np.r_[np.c_[F[:-1, :-1].ravel(), F[1:, :-1].ravel(), F[1:, 1:].ravel()], np.c_[F[:-1, :-1].ravel(), F[1:, 1:].ravel(), F[:-1, 1:].ravel()]]; d.put(q, g, np.c_[.5 + q[:, 0] / .18, .5 + q[:, 2] / .18], k, '#ffffff' if f > 0 else '#e8d8b4', (0, .045, 0))
     for i in range(14): a = i / 14 * TAU; [d.at(r * sin(a), y, r * cos(a)).ball(.0052, 'gold', seg=6, rows=4) for r, y in ((.1015, .012), (.1015, .078))]
     for s in (-1, 1): q = t.at(s * .052, .062, .062, rot('z', -s * .62)); q.tube([(0, -.09, 0), (0, .02, 0), (0, .115, 0)], [.0055, .0052, .0045], 'wood', '#d9ab63', 6); q.at(0, .122, 0).ball((.0125, .015, .0125), 'felt', '#e2563c', 9, 6)
-    for s in (-1, 1): a = np.linspace(0, TAU, 13); t.at(s * .115, .005, .055).tube(np.stack([.010 * sin(a), .013 * cos(a), 0 * a], -1), .0024, 'gold', seg=5, close=False)
+    for s in (-1, 1): a = np.linspace(0, TAU, 13); t.at(s * .115, .005, .055).tube(stack3([.010 * sin(a), .013 * cos(a), 0 * a], -1), .0024, 'gold', seg=5, close=False)
     return t
 def kitten():
-    t = Thing(); c, c2 = '#56789c', '#3c5a7c'; b = t.at(0, -.055, .070); sq = lambda P, a, pr: P * np.stack([1.10 + .06 * abs(sin(2 * a)), 1 + 0 * P[..., 0], 1 + .05 * abs(sin(2 * a))], -1) + np.stack([0 * P[..., 0], np.clip((pr[:, 1:2] - .03) / .04, 0, 1) * (.008 * sin(a * 2 + .5) - .010 * cos(a)), 0 * P[..., 0]], -1)
+    t = Thing(); c, c2 = '#56789c', '#3c5a7c'; b = t.at(0, -.055, .070); sq = lambda P, a, pr: P * stack3([1.10 + .06 * abs(sin(2 * a)), 1 + 0 * P[..., 0], 1 + .05 * abs(sin(2 * a))], -1) + stack3([0 * P[..., 0], np.clip((pr[:, 1:2] - .03) / .04, 0, 1) * (.008 * sin(a * 2 + .5) - .010 * cos(a)), 0 * P[..., 0]], -1)
     b.lathe([(0, -.112), (.060, -.112), (.090, -.100), (.106, -.060), (.108, -.010), (.100, .040), (.0985, .066), (.105, .072), (.104, .080), (.094, .080)], 30, 'quilt', fuzz(c, .07), wave=sq, sz=.70, out=(0, 0, 0)); b.lathe([(.095, .080), (.090, .05), (0, .045)], 24, 'felt', c2, wave=sq, sz=.70, out=(0, .4, 0)); b.at(0, -.040, .074, rot('x', .06)).sheet([(-.046, -.040), (.046, -.040), (.050, .020), (.040, .030), (-.040, .030), (-.050, .020)], 'quilt', '#6f94b8', thick=.010, step=.03, edge='#e9d6a8'); bloom(b.at(0, -.040, .082), .017, '#fff3e6', '#f0b23c')
     o, w = '#eda45c', '#fff6ea'; k = b.on(1).at(.012, .096, .012, rot('z', -.24) @ rot('x', .22)) # the kitten, asleep with its chin on the rim
-    k.at(-.010, -.020, -.014).ball((.066, .040, .046), 'fur', fuzz(o, .10), 14, 8); h = k.at(0, .016, .032); a = np.linspace(0, TAU, 25); t_ = np.linspace(0, PI, 15)[:, None]; r = A(.0600, .0480, .0500); P = np.stack([sin(t_) * sin(a) * r[0], cos(t_) * np.ones(25) * r[1], sin(t_) * cos(a) * r[2]], -1); P[..., 0] *= 1 + .10 * np.clip(-P[..., 1] / .04, 0, 1) * (1 - np.clip(-P[..., 1] / .04 - .6, 0, 1)); q = P.reshape(-1, 3)
+    k.at(-.010, -.020, -.014).ball((.066, .040, .046), 'fur', fuzz(o, .10), 14, 8); h = k.at(0, .016, .032); a = np.linspace(0, TAU, 25); t_ = np.linspace(0, PI, 15)[:, None]; r = A(.0600, .0480, .0500); P = stack3([sin(t_) * sin(a) * r[0], cos(t_) * np.ones(25) * r[1], sin(t_) * cos(a) * r[2]], -1); P[..., 0] *= 1 + .10 * np.clip(-P[..., 1] / .04, 0, 1) * (1 - np.clip(-P[..., 1] / .04 - .6, 0, 1)); q = P.reshape(-1, 3)
     U = np.c_[.5 + q[:, 0] / .150, .5 - q[:, 1] / .125]; F = np.arange(375).reshape(15, 25); g = np.r_[np.c_[F[:-1, :-1].ravel(), F[:-1, 1:].ravel(), F[1:, 1:].ravel()], np.c_[F[:-1, :-1].ravel(), F[1:, 1:].ravel(), F[1:, :-1].ravel()]]; fr = q[g].mean(1)[:, 2] > -.012; h.put(q, g[fr], U, 'cat', '#ffffff', (0, 0, 0)); h.put(q, g[~fr], np.c_[.5 + q[:, 0] / .13, .5 - q[:, 1] / .11], 'fur', o, (0, 0, 0)); h.at(0, -.014, .045).ball((.0200, .0125, .0110), 'felt', w, 12, 7); h.at(0, -.0065, .0552).ball((.0046, .0034, .0030), 'felt', '#e88a86', 7, 5)
     for s in (-1, 1):
         h.at(s * .036, .040, .004, rot('z', -s * .42)).sheet([(-.020, -.008), (.020, -.008), (.004, .034), (-.002, .034)], 'fur', o, thick=.012, step=.02, edge=o); h.at(s * .036, .040, .0112, rot('z', -s * .42)).sheet([(-.011, -.003), (.012, -.003), (.002, .022)], 'felt', '#f5b8ac', thick=.002, step=.02, edge='#f5b8ac'); k.at(s * .044, -.022, .052, rot('x', .5)).ball((.0165, .0135, .0220), 'fur', w, 10, 7)
@@ -231,7 +232,7 @@ def kitten():
 HATS = {'straw': [(0, .97), (.04, .93), (.08, .84), (.11, .68), (.125, .3)], 'panda': [(-.05, .98), (0, 1.), (.05, .97), (.09, .85), (.12, .62), (.134, .3)], 'draco': [(-.05, .98), (0, 1.), (.05, .97), (.09, .85), (.12, .62), (.134, .3)], 'cook': [(0, .94), (.05, .94), (.10, .90), (.15, .8), (.18, .5)], 'winter': [(-.02, .99), (0, 1.), (.05, .97), (.09, .85), (.12, .62), (.134, .3)], 'flowers': [(-.012, 1.03), (.022, 1.03)], 'crown': None}
 HEAD, FACE, BACK = ('straw', 'panda', 'draco', 'cook', 'flowers', 'winter', 'crown'), ('shades', 'fox'), ('basket', 'lamp', 'wings', 'drum', 'kitten')
 # where a thing on the back sits (from the middle of the back: x, y, away), and where its loose part turns
-SEAT = {'basket': (.022, -.005, .008), 'lamp': (0, 0, .0), 'wings': (0, .03, .010), 'drum': (.022, -.015, .012), 'kitten': (.022, .0, .010)}
+SEAT = {'basket': (-.022, -.005, .008), 'lamp': (0, 0, .0), 'wings': (0, .03, .010), 'drum': (-.022, -.015, .012), 'kitten': (-.022, .0, .010)}
 HINGE = {'lamp': [LAMP], 'wings': [(.026, .02, .030), (-.026, .02, .030)], 'kitten': [(.012, -.02, .08)]}
 
 # ================================================================ who wears it
@@ -270,9 +271,23 @@ def straps(who, bd, back, names):
         for c in range(4): np.add.at(W, (np.arange(len(i)), bd['J'][i[:, k], c]), w[:, k] * bd['W'][i[:, k], c])
     j = np.argsort(-W, 1)[:, :4]; q = np.take_along_axis(W, j, 1); o['J'], o['W'] = j, q / q.sum(1, keepdims=True); return o
 
+# ---------------------------------------------------------------- how it is put on (web/sky/wear.js does the same)
+def place_hat(k, V, N, f):
+    if k == 'crown': x, y, z, s = f['crown']; r = rot('x', f['tilt']); return (V * s) @ r.T + [x, y, z], N @ r.T
+    x, y, z, sx, sy, sz = f['hat']; S = A(sx, sy, sz); r = rot('x', f['tilt']); return (V * S) @ r.T + [x, y, z], unit(N / S) @ r.T
+def place_back(k, V, N, f): return V + f['back'], N
+def press(k, V, f): # hair that would come through the hat is pressed flat under it; below the rim it slowly gets its own shape back
+    if not HATS[k]: return V
+    x, y, z, sx, sy, sz = f['hat']; r = rot('x', f['tilt']); S = A(sx, sy, sz); q = ((V - [x, y, z]) @ r) / S; h, w = np.array(HATS[k]).T; low = h[0]; m = np.interp(q[:, 1], h, w) * R0 * .965; d = np.hypot(q[:, 0], q[:, 2]); m = np.where(q[:, 1] < low, m + (low - q[:, 1]) * 1.1, m)
+    if k != 'flowers': top = h[-1] * .97; c = np.interp(np.minimum(d, m) / R0, w[::-1], h[::-1]) - .006; q[:, 1] = np.minimum(q[:, 1], np.minimum(c, top))
+    else: m = np.where(q[:, 1] > h[-1], m + (q[:, 1] - h[-1]) * 1.4, m)
+    m = np.where(q[:, 1] < low, m, np.interp(np.maximum(q[:, 1], low), h, w) * R0 * .965) if k != 'flowers' else m; t = np.minimum(1, m / np.maximum(d, 1e-6)); q[:, 0] *= t; q[:, 2] *= t; return (q * S) @ r.T + [x, y, z]
+
 def main():
     parts, fits = [], {}; make = globals(); got = {}
-    for k in HEAD + FACE[:1] + BACK: got[k] = make[k]().done()
+    for k in HEAD + FACE[:1] + BACK:
+        o = got[k] = make[k]().done()
+        if k in BACK: o['V'] = (o['V'] + SEAT[k]) * [-1, 1, -1]; o['N'] = o['N'] * [-1, 1, -1] # from now on in the axes of who wears it
     for who, f in PACKS.items():
         if not os.path.exists(A_ + f): continue
         g, x = read(A_ + f); b = x[who]['bones']; o, face, bd = fit(who, g, b); fits[who] = o; got['fox_' + who] = fox(face).done(); got['straps_' + who] = straps(who, bd, o['back'], [q[0] for q in b])
@@ -280,7 +295,7 @@ def main():
         q = dict(name=k, V=o['V'], N=o['N'], U=o['U'], F=o['F'], C=np.c_[np.clip(o['C'], 0, 1), o['B'] / 2.])
         if 'J' in o: q['J'], q['W'] = o['J'], o['W']
         parts.append(q)
-    info = dict(fits=fits, r=R0, h=H0, hats=HATS, seat=SEAT, hinge=HINGE); tex.write(A_); pack(parts, info, A_ + 'wear.pack'); return got, fits
+    info = dict(fits=fits, r=R0, h=H0, hats=HATS, hinge={k: [[round(float(-(a + c)), 4) if i != 1 else round(float(a + c), 4) for i, (a, c) in enumerate(zip(q, SEAT[k]))] for q in v] for k, v in HINGE.items()}); tex.write(A_); pack(parts, info, A_ + 'wear.pack'); return got, fits
 if __name__ == '__main__':
     got, fits = main(); print(json.dumps(fits))
     if '--see' in sys.argv: import wear_see; wear_see.draw(sys.argv[sys.argv.index('--see') + 1], got, fits, sys.modules[__name__])
