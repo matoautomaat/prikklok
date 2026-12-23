@@ -22,7 +22,7 @@ const chimes = {
 };
 export function sound(audio) {
   let motif, beat = 0, next = 0, noise, busy = 0, start = 0;
-  let playing = false;
+  let playing = false, stroke = null;
   function play(from, to, dur, vol, wave = 'sine', lag = 0, music = false) {
     const bus = audio?.tap;
     if (!bus?.ctx || !(music ? bus.music : bus.loud)) return;
@@ -48,6 +48,16 @@ export function sound(audio) {
     voice.start(t); voice.stop(t + dur);
   }
   function update(f) {
+    // A soft rush begins with the arm. It never schedules a hit in advance,
+    // so a dodge feint or a miss cannot sound like a successful connection.
+    const action = f?.hero?.action;
+    if (action !== stroke) {
+      stroke = action;
+      if (action?.kind === 'swing' && !action.pulses) {
+        const rise = action.combo === 2;
+        play(rise ? 780 : 530, rise ? 5200 : 3200, Math.max(.055, action.contact - action.t + .04), .142, 'wind');
+      }
+    }
     const boss = f?.primary?.boss;
     if (playing !== !!f || boss !== motif) {
       playing = !!f; motif = boss; beat = next = 0;
@@ -72,12 +82,21 @@ export function sound(audio) {
           play(n * 2, n * 2, .228, .019, 'triangle', i * .075);
         }
         break;
-      case 'swing': play(3300, 240, e.combo === 3 ? .32 : .17, .22, 'wind'); break;
+      case 'swing':
+        if (e.combo === 3) play(1970, 146, .31, .26, 'wind');
+        else if (e.combo === 2) play(4620, 590, .136, .208, 'wind');
+        else play(3120, 290, .174, .215, 'wind');
+        break;
       case 'dodge': play(1100, 3100, .24, .229, 'wind'); break;
       case 'hit': case 'hurt': case 'impact':
         play(e.heavy ? 123 : 201, 49, .21, e.heavy ? .165 : .119);
         play(pitch * 3, pitch, .17, .22, 'wind');
-        if (e.combo) play(793 + e.combo * 145, 600, .23, .052, 'triangle');
+        if (e.combo) {
+          play(793 + e.combo * 145, 600, .23, .052, 'triangle');
+          // The delayed low harmonic gives the final blow weight on a small
+          // speaker where the 49 Hz fundamental is hard to hear.
+          if (e.heavy) play(238, 109, .245, .089, 'triangle', .022);
+        }
         break;
       case 'cast': play(pitch * .39, pitch * 1.6, .29, .081, 'triangle'); break;
       case 'warn': {

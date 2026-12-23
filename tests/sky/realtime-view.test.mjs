@@ -239,3 +239,34 @@ test('enemy tells survive the sound budget, stay distinct and respect mute', () 
   tap.loud = 0;
   assert.deepEqual(warning('charge'), []);
 });
+
+test('wind-up plays once per stroke, the return cut sounds different and weight requires contact', () => {
+  const tones = [];
+  const node = () => {
+    const param = { setValueAtTime() {}, linearRampToValueAtTime() {}, exponentialRampToValueAtTime() {} };
+    return { connect() {}, start() {}, stop() {}, Q:{}, gain:param,
+      frequency:{ ...param, exponentialRampToValueAtTime(to) { tones.push(to); } } };
+  };
+  const ctx = { currentTime: 1, sampleRate: 22050, createGain:node, createOscillator:node,
+    createBufferSource:node, createBiquadFilter:node, createBuffer:() => ({ getChannelData:() => [] }) };
+  const tap = { ctx, loud:1 }, s = sound({ tap });
+  const f = { hero: { action: { kind:'swing', combo:1, contact:.083, t:.017, pulses:0 } } };
+  for (let i = 0; i < 6; i++) s.update(f);
+  f.hero.action = null; s.update(f);
+  assert.deepEqual(tones.splice(0), [3200]);
+  const cuts = [];
+  for (const combo of [1, 2, 3]) {
+    ctx.currentTime += .3;
+    s.cue({ type:'swing', combo });
+    cuts.push(tones.shift());
+    assert.equal(tones.length, 0);
+    s.cue({ type:'hit', element:'physical', combo, heavy:combo === 3 });
+    assert.equal(tones.includes(109), combo === 3);
+    tones.length = 0;
+  }
+  assert.equal(new Set(cuts).size, 3);
+  tap.loud = 0;
+  f.hero.action = { kind:'swing', combo:2, contact:.1, t:.017, pulses:0 };
+  s.update(f);
+  assert.deepEqual(tones, []);
+});
