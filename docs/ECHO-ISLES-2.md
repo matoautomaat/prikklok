@@ -93,3 +93,6 @@ turtle 2, a street with stalls: throwing rings, shooting lanterns, food of the r
 
 **Order:** restaurant round two -> battles -> home turtle bigger + travelling -> castle (needs battles and parkour) -> haunted house (needs light and sound) -> fair. Each goes live on the owner's account as
 soon as it is tested, one by one.
+
+**Opening for everyone** (owner, 23 December 03:46 UTC: "put it live for everyone if youre finished"). Restaurant and battles go live on the owner's account first; when both are finished, checked and a brand-new
+player gets from the first screen to the first fight without trouble, `Sky.only` in web/app.js becomes `null`. Each new land follows for everyone when it is finished itself; nothing unfinished is ever shown.
