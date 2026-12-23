@@ -23,3 +23,6 @@ FILES ('village'), close list, need_ more ({ resto }), pose, update, cam.view, s
 - 08:40 the way in goes on to the bar room (EAT.way) when the street can see the hall; e3.js = pictures of it (look(id, a, d, off) in there; ff(s, stop) runs the village quicker)
 - 08:50 seen in the game: in, inside, out, home (j1-j9.png, sheet r6.jpg). `V.now(id, [what, ...], [x, z, yaw])` puts somebody somewhere at the start of his story. Other red tests are not ours, see REQUESTS.md.
 - 09:02 lanterns did not shine: three sets diffuseColor.a to 1 for opaque things, now vColor.a (crowd_body is not affected); P.room = light of the lantern on who carries it. e6.js = night pictures
+## State 09:05: finished as far as time went
+Good: part 6 in the real game by day, dusk and night (r6.jpg, r7.jpg, r10.jpg). Server stopped (start again: cd web && python3 -m http.server 8341).
+Not done / weak: the guests at the tables (crowd.js) are other people than who walks in; nobody sits down to eat in there. People of the village do not know the guests: they can brush through each other in the arch. "Sitting next to", tag and waving were only seen with buttons through code, not with a thumb. Rain on the way to the restaurant only in node.
