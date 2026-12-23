@@ -133,7 +133,7 @@ def dress(who, sh, b=(1., 1., 1.), top=None, over=None, legs_=None, robe=None, s
 # ---- what else they wear
 def scarf(col, line=None, side=1):
     def f(s, P, J):
-        rib(s, (0, 222, 58, 14), .070, .066, 1.166, 1.214, fold=True, wob=.006); s.band(unwrap([(side * .62, 1.178), (side * .50, 1.12), (side * .42, 1.03), (side * .40, .95)][::(1 if not s.lo else 3)]), .062, (0, 238, 58, 16), w_body(s), .016, J)
+        rib(s, (0, 222, 58, 14), .070, .066, 1.166, 1.214, fold=True, wob=.006); s.band(unwrap([(side * .62, 1.178), (side * .50, 1.12), (side * .42, 1.03), (side * .40, .95)]), .062, (0, 238, 58, 16), w_body(s), .016, J)
         def p(): s.fill((0, 222, 58, 14), col, .05, .1); ribs(s, (0, 222, 58, 14), 12, None, .3); s.fill((0, 238, 58, 16), col, .05, .1); line and [s.rectf((0, 238, 58, 16), 0, v, 1, v + .08, line) for v in (.70, .84)]
         return p
     return f
@@ -160,7 +160,7 @@ def smock_paint(): # a painter's smock: a pocket with brushes, and spots of what
     return f
 def bag(col='#8A5A34'): # a strap over the shoulder and a flat bag on the hip
     def f(s, P, J):
-        s.band(unwrap([(-1.2, .90), (-.62, 1.0), (-.05, 1.08), (.55, 1.155), (1.1, 1.188), (2.0, 1.16), (2.7, 1.06), (3.6, .96), (4.6, .90)][::(1 if not s.lo else 4)]), .030, (144, 244, 58, 10), w_body(s), .012, J); at = s.on(-1.45, .845, .040, J); s.box(at, A(.022, 0, .062), A(0, .058, 0), A(-.030, 0, .006), (144, 202, 58, 40), 'hips', .25)
+        s.band(unwrap([(-1.2, .90), (-.62, 1.0), (-.05, 1.08), (.55, 1.155), (1.1, 1.188), (2.0, 1.16), (2.7, 1.06), (3.6, .96), (4.6, .90)][::(1 if not s.lo else 2)]), .030, (144, 244, 58, 10), w_body(s), .012, J); at = s.on(-1.45, .845, .040, J); s.box(at, A(.022, 0, .062), A(0, .058, 0), A(-.030, 0, .006), (144, 202, 58, 40), 'hips', .25)
         def p(): r = (144, 202, 58, 40); s.fill(r, col, .08, .10); s.ink(r, [(.02, .55), (.98, .55)], 1.6, .6); s.dot(r, .5, .60, 2.4, '#E2BE62', ring='#5A4420'); s.fill((144, 244, 58, 10), hexc(col) * .85, .05, .05)
         return p
     return f

@@ -92,13 +92,13 @@ class Body:
         prof = prof or s.torso; a, y = np.broadcast_arrays(np.asarray(a, float), np.asarray(y, float)); q = prof(y); x, z = oval(a, q[..., 0] + off, q[..., 1] + off, q[..., 2] + off, p); return np.stack([x, y, z + (q[..., 3] if q.shape[-1] > 3 else 0)], -1)
     def patch(s, G, rect, W, off=.008, prof=None, made='cloth', thick=.006, p=2.3):
         """a piece that lies on the clothes: G rows x columns x (angle, height); its edges bend down to the cloth. rect = its picture"""
-        G = np.asarray(G, float); r, m = G.shape[:2]; P = s.on(G[..., 0], G[..., 1], off, prof, p); x0, y_, w_, h_ = rect; u, v = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, r)); uv = np.stack([x0 + .5 + u * (w_ - 1), y_ + .5 + v * (h_ - 1)], -1)
+        G = np.asarray(G, float); r, m = G.shape[:2]; off += .010 * s.lo; P = s.on(G[..., 0], G[..., 1], off, prof, p); x0, y_, w_, h_ = rect; u, v = np.meshgrid(np.linspace(0, 1, m), np.linspace(0, 1, r)); uv = np.stack([x0 + .5 + u * (w_ - 1), y_ + .5 + v * (h_ - 1)], -1)
         if thick and not s.lo:
             c = P.reshape(-1, 3).mean(0); I = s.on(G[..., 0], G[..., 1], off - thick - .004, prof, p); P = np.concatenate([I[:1], P, I[-1:]]); uv = np.concatenate([uv[:1], uv, uv[-1:]]); P = np.concatenate([np.concatenate([I[:1, :1], I[:, :1], I[-1:, :1]]), P, np.concatenate([I[:1, -1:], I[:, -1:], I[-1:, -1:]])], 1); uv = np.concatenate([uv[:, :1], uv, uv[:, -1:]], 1)
         return s.grid(P, uv, W, made)
     def band(s, path, wide, rect, W, off=.009, prof=None, made='cloth', p=2.3):
         """a strap over the clothes: path of (angle, height) or of points in space"""
-        P = np.asarray(path, float); P = s.on(P[:, 0], P[:, 1], off, prof, p) if P.shape[1] == 2 else P; T = unit(np.gradient(P, axis=0)); N = unit(P * A(1, 0, 1) + A(0, 1e-6, 0)) if P.shape[1] == 3 else None; S = unit(np.cross(T, N)); n = len(P); t = np.linspace(0, 1, n); x0, y_, w_, h_ = rect
+        P = np.asarray(path, float); P = s.on(P[:, 0], P[:, 1], off + .010 * s.lo, prof, p) if P.shape[1] == 2 else P; T = unit(np.gradient(P, axis=0)); N = unit(P * A(1, 0, 1) + A(0, 1e-6, 0)) if P.shape[1] == 3 else None; S = unit(np.cross(T, N)); n = len(P); t = np.linspace(0, 1, n); x0, y_, w_, h_ = rect
         G = np.stack([P - S * wide / 2 - N * .004, P - S * wide / 2, P + S * wide / 2, P + S * wide / 2 - N * .004], 1) if not s.lo else np.stack([P - S * wide / 2, P + S * wide / 2], 1); q = [0, 0, 1, 1] if not s.lo else [0, 1]
         return s.grid(G, np.stack([np.tile(x0 + .5 + np.array(q) * (w_ - 1), (n, 1)), np.tile((y_ + .5 + t * (h_ - 1))[:, None], (1, len(q)))], -1), W, made)
     def rod(s, P, r, uv, W, n=5, made='cloth', flat=1., cap=True, up=A(0, 0, 1)):
@@ -188,7 +188,9 @@ class Body:
         """the cloth stands out where its folds are high; points that lie on each other move together, so nothing tears"""
         x, y = np.clip((U * s.Z).astype(int), 0, A(s.H.shape[1], s.H.shape[0]).astype(int) - 1).T; h = np.minimum(np.maximum(s.H[y, x], 0) * k, most) * (M > .95); key = np.unique(np.round(V * 20000).astype(int), axis=0, return_inverse=True)[1].ravel(); m = key.max() + 1; c = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n = np.zeros((m, 3)); a = np.zeros(m); b = np.zeros(m)
         for i in range(3): np.add.at(n, key[F[:, i]], c)
-        np.add.at(a, key, h); np.add.at(b, key, 1); return unit(n)[key] * (a / b)[key][:, None]
+        np.add.at(a, key, h); np.add.at(b, key, 1); h = a / b; E = key[np.concatenate([F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]])]; t = np.zeros(m); c = np.zeros(m) # one point alone never stands out: that gave a dark spot on white cloth
+        for i, j in ((0, 1), (1, 0)): np.add.at(t, E[:, i], h[E[:, j]]); np.add.at(c, E[:, i], 1)
+        return unit(n)[key] * (.4 * h + .6 * t / np.maximum(c, 1))[key][:, None]
     def done(s, extra=()):
         """-> arrays V F U(0..1 in the cell) W M G, and the rest places of the bones. extra: the head, in the pose of rig.py"""
         h = s.info['head']; ky = (1.56 - .335 * h) / 1.225; K = A(1, ky, 1); V, F, U, W, M, G = [np.concatenate(q) for q in (s.V, s.F, s.U, s.W, s.M, s.G)]; D_ = s.swell(V, F, U, M) if not s.lo and s.H.max() > .3 else V * 0; D_[:s.calm] = 0; V = V + D_; V = V * K; rest = np.array([q for _, _, q in s.B]) * K; hb = HEADB * K

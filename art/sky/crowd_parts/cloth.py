@@ -87,10 +87,11 @@ def both(s, near, k=1):
     for i in range(1, k + 1): f = s.F[-i]; V = s.V[-i]; g = f - f.min(); m = near(V[g].mean(1)); s.F[-i] = np.r_[f, f[m][:, ::-1]]
 def torso(s, rect, prof, y0, y1=1.200, gap=None, n=None, ys=None, off=0., W=None, lip=(.012, .010), half=False, tilt=None, wave=None, under=None):
     if under is not None: s.calm = s.n # what lies under this piece does not come through it with its folds
-    s.torso = prof if off == 0 else (lambda y: (lambda q: np.concatenate([q[..., :3] + off, q[..., 3:]], -1))(prof(y))); n = n or dense(s.lo, 18, 7); base = [1.200, 1.178, 1.150, 1.110, 1.065, 1.02, .975, .93, .885, .835] if not s.lo else [1.200, 1.165, 1.10, .985, .87]
-    ys = np.array(ys if ys is not None else [y0] + [y for y in base[::-1] if y0 + .022 < y < y1 - .008] + [y1]); return s.wrap(ys, prof, rect, n, W or w_body(s), off, gap, half, lip=lip if not s.lo else (0, 0), tilt=tilt, wave=wave, under=under)
+    s.torso = prof if off == 0 else (lambda y: (lambda q: np.concatenate([q[..., :3] + off, q[..., 3:]], -1))(prof(y))); n = n or dense(s.lo, 18, 8 if gap else 7); far_ = .008 if s.lo and under is not None else 0. ; base = [1.200, 1.178, 1.150, 1.110, 1.065, 1.02, .975, .93, .885, .835] if not s.lo else [1.200, 1.165, 1.10, .985, .87]
+    ys = np.array(ys if ys is not None else [y0] + [y for y in base[::-1] if y0 + .022 < y < y1 - .008] + [y1]); return s.wrap(ys, prof, rect, n, W or w_body(s), off + far_ if not callable(off) else off, gap, half, lip=lip if not s.lo else (0, 0), tilt=tilt, wave=wave, under=under)
 def front(s, rect, prof, y0, y1, wide, off, W=None, n=None, dip=.0, lift=0.):
     """what you see of a shirt in an open jacket: a piece round the front, half the angle `wide`; dip: how deep the neck is cut"""
+    off -= .012 * s.lo # few sides far away: the layers stay further apart, or the shirt comes through the jacket
     n = n or dense(s.lo, 4, 3); ys = np.array([y0, .875, .97, 1.075, 1.14, y1] if not s.lo else [y0, 1.0, 1.10, y1]); ys = np.unique(ys[(ys >= y0) & (ys <= y1)]); a = np.linspace(-wide, wide, n + 1); x0, y_, w_, h_ = rect; q = np.linspace(0, 1, len(ys)); G, U = [], []
     for y in ys: k = step(1.10, y1, y); yy = y - dip * k * np.cos(a / wide * math.pi / 2) ** 2; G.append(s.on(a, yy, off, prof)); U.append(np.stack([x0 + .5 + (a / wide * .5 + .5) * (w_ - 1), y_ + .5 + (y1 - yy) / (y1 - y0) * (h_ - 1)], -1))
     return s.grid(np.stack(G), np.stack(U), W or w_body(s), out=A(0, 1., -.4))
@@ -165,7 +166,7 @@ def apron(s, rect, T, wide=1.5, n=None, W=None):
     s.grid(np.stack(G), np.stack(U), W or w_skirt(s), out=A(0, .7, -.3)); f = s.F[-1]; low = P is not None and s.V[-1][:, 1][f - (s.n - len(s.V[-1]))].min(1) < .62; s.F[-1] = np.r_[f, f[low][:, ::-1]] if not s.lo else f
 def shins(s, rect, y1=.60, end=.05, k=1., made='skin', sock=None):
     """bare legs or tights. sock (rect, height, radius): a sock that comes out of the shoe"""
-    ys = [.80, .70, .58, .50, .458, .41, .34, .27, .18, .11, .05]; w = lambda y: np.interp(-y, [-.80, -.70, -.58, -.458, -.41, -.33, -.27, -.18, -.11, -.05], [.066, .062, .053, .0425, .040, .0425, .040, .031, .0265, .0265]) * k; ys = [y1] + [y for y in ys if y < y1 - .02 and y >= end] if not s.lo else [y for y in (y1, .458, .33, .12) if y <= y1 and y >= end]
+    ys = [.80, .70, .58, .50, .458, .41, .34, .27, .18, .11, .05]; w = lambda y: np.interp(-y, [-.80, -.70, -.58, -.458, -.41, -.33, -.27, -.18, -.11, -.05], [.066, .062, .053, .0425, .040, .0425, .040, .031, .0265, .0265]) * k; ys = [y1] + [y for y in ys if y < y1 - .02 and y >= end] if not s.lo else [y for y in (y1, .458, .33, .06) if y <= y1 and y >= end]
     T = [(y, np.interp(-y, [-.835, -.458, -.086], [H0[0] - .006, K0[0], F0[0]]), w(y), w(y) * 1.12, w(y) * (1.12 + .16 * math.exp(-((y - .34) / .08) ** 2)), np.interp(-y, [-.80, -.458, -.34, -.086], [0, .006, -.004, -.012])) for y in ys]
     for side in 'lr': s.tube(side, T, rect, dense(s.lo, 8, 5), w_leg(side), made, 0, 'leg')
     if sock: r, y, q = sock; [s.tube(side, [(y - .012, F0[0], q * .97, q * 1.10, q * 1.16, -.012), (y, F0[0], q * 1.06, q * 1.18, q * 1.24, -.012), (y - .02, F0[0], q * 1.02, q * 1.14, q * 1.2, -.012), (.06, F0[0], q, q * 1.1, q * 1.16, -.012)][s.lo:], r, dense(s.lo, 8, 5), w_leg(side), 'cloth', 0, 'leg') for side in 'lr']
