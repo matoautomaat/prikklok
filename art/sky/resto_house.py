@@ -165,6 +165,7 @@ def roofs():
     [sheet('top', (e, y0-.05, zz), (x0-e, 0, 0), (0, .06, 0), rgb('#8D8F93')) if zz < 0 else sheet('top', (x0, y0-.05, zz), (e-x0, 0, 0), (0, .06, 0), rgb('#8D8F93')) for zz in (z0-.12, z1+.12)]; [M.add('top', [(e, y0, zz), (x0, y0, zz), (x0, y1, zz)] if zz < 0 else [(x0, y0, zz), (e, y0, zz), (x0, y1, zz)], [[0, 1, 2]], None, rgb('#B9BCBE')) for zz in (z0-.12, z1+.12)]
     # the great slate roof; its ridge is a little shorter than its foot
     a, b, i = MA[1]-.22, MA[3]+.22, .42; rx, ry = RIDGE; bx = 2*rx-EAVE[0]
+    box('top', (bx-.03, MA[4]-.05, a), (bx+.03, EAVE[1]+.06, b), WHITEP, faces='xXyYzZ'); box('top', (bx, MA[4]-.02, a+.01), (MA[0]+.02, EAVE[1]-.01, b-.01), rgb('#D9DCDE'), faces='yzZ') # the back: a white board, closed below, else you see the sky under the roof
     for x, s in ((EAVE[0], 1), (bx, -1)): # strips, each a little shorter than the one below
         L = math.hypot(ry-EAVE[1], rx-EAVE[0]); th = SIZE['slate'][1]; n = math.ceil(L/th); yy, hh = T.ROWS['slate']
         for k in range(n):

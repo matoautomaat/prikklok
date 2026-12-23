@@ -16,4 +16,7 @@ xin_face (face sheet, 8 moods) > xin_body parts light maps (or only: hair) > xin
 `node game.cjs moves|menu`, `node menu.cjs <name> "xin,0/bo,0"` = the real game (pictures in g/). NODE_PATH=$(npm root -g), through ../slot.sh.
 
 ## State
-03:35 new hair in the game, hairline without teeth, ear drawn by hand. Next: look at it in the real game (day, evening, inside), six colours, tests, then walk through the restaurant for PLACE.
+- 03:35-03:50 DONE: new hair (separate locks, no teeth on the forehead), ear drawn by hand, neck softer, skin keeps its tone in the evening (people.js SWAP.calm / SWAP.coal: sun on his skin half without colour, less red at the border), arms and far face lit like the near face. All six colours, phone sheets and far sheets written.
+- Checked in the real game: looks menu (choose, colour, saved after starting again), run, jump, glide, sit, wave, noon / dusk .60 / dusk .70 / night, near and light version, inside (bar, front) and outside (lawn), ten places of the restaurant.
+- Tests 03:47: world, moves, play, crowd, resto: 67 of 67 green.
+- More tools: `bash day.sh <name> [at]` four times of day + light version; `bash trio.sh <name> <at> <hour>` moves from the front; `bash round.sh <name> <hour> <places>` ten places on one sheet; `bash walk.sh <name> <hour> <places>` WALKS from place to place with the real keys (pictures all in g/<name>.jpg).

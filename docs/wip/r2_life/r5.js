@@ -1,0 +1,6 @@
+for (const q of C.parties) { q.fun = q.cheer = q.tea = 999; q.stay = 9999; } let n;
+const fam = C.parties[1], P = by('g07'), c0 = [0, 0]; for (const p of fam.who) { c0[0] += p.x / fam.who.length; c0[1] += p.z / fam.who.length; }
+await spot(c0[0] + 2.2, c0[1] + 0.2, -1.57, 900); const mid = () => [c0[0] + 2.1, P.y + 1.75, c0[1] + 1.3, c0[0], P.y + 0.85, c0[1]];
+C.now.toast(fam); await out('w_toast', { n: 12, dt: 0.31, first: true, fov: 44, cam: mid });
+sim(2.5); const g = by('g12'); await spot(g.x + 1.6, g.z - 1.6, 0, 700); C.now.pour(g, by('g11')); await out('w_pour', { n: 12, dt: 0.36, first: true, fov: 34, cam: () => { const y = g.yaw + 0.75; return [g.x + Math.sin(y) * 2.1, g.y + 1.45, g.z + Math.cos(y) * 2.1, g.x + Math.sin(g.yaw) * 0.42, g.y + 0.82, g.z + Math.cos(g.yaw) * 0.42]; } });
+const b = by('g03'); await spot(b.x + 1.6, b.z + 1.2, 0, 700); sim(1.5); C.now.eat(b); await out('w_eat', { n: 12, dt: 0.34, first: true, fov: 30, cam: () => { const y = b.yaw + 0.8; return [b.x + Math.sin(y) * 1.9, b.y + 1.4, b.z + Math.cos(y) * 1.9, b.x + Math.sin(b.yaw) * 0.2, b.y + 0.85, b.z + Math.cos(b.yaw) * 0.2]; } }); say('g03 bowl ' + JSON.stringify(b.things.bowl?.at) + ' tool ' + b.tool);
