@@ -57,11 +57,11 @@ export function newRun({ seed = 1, discipline = 'ronin', friend = { species: 'la
     deck: [], relics: [], map: [], at: 'gate', phase: 'map', battle: null, note: NOTES.start, reward: null, shop: null, event: null, known: known.filter(id => has(RELIC, id)), stats: { rooms: 0, foes: 0, damage: 0, biggest: 0, turns: 0, cards: {} }, result: null };
   run.deck = d.deck.map(id => own(run, id)); run.map = roads(run); return run;
 }
-function roads(run) { // two roads to the same hall. `road` 1 left, 2 right
+function roads(run) { // two roads to the same hall; before the last door you may cross over, so gold is never for nothing. `road` 1 left, 2 right
   const N = (id, kind, road, step, next, more) => ({ id, kind, road, step, next, done: kind === 'gate', ...more }), [a, b] = mix(run, FIGHTS);
   return [N('gate', 'gate', 0, 0, ['event', 'hall']),
-    N('event', 'event', 1, 1, ['stairs'], { event: pick(run, Object.keys(EVENTS)) }), N('stairs', 'fight', 1, 2, ['fire'], { foes: a }), N('fire', 'fire', 1, 3, ['library']), N('library', 'library', 1, 4, ['boss']),
-    N('hall', 'fight', 2, 1, ['smith'], { foes: b }), N('smith', 'smith', 2, 2, ['elite']), N('elite', 'elite', 2, 3, ['shop'], { foes: ['squire'] }), N('shop', 'shop', 2, 4, ['boss']),
+    N('event', 'event', 1, 1, ['stairs'], { event: pick(run, Object.keys(EVENTS)) }), N('stairs', 'fight', 1, 2, ['fire'], { foes: a }), N('fire', 'fire', 1, 3, ['library', 'shop']), N('library', 'library', 1, 4, ['boss']),
+    N('hall', 'fight', 2, 1, ['smith'], { foes: b }), N('smith', 'smith', 2, 2, ['elite']), N('elite', 'elite', 2, 3, ['shop', 'library'], { foes: ['squire'] }), N('shop', 'shop', 2, 4, ['boss']),
     N('boss', 'boss', 0, 5, [], { foes: ['commander'] })];
 }
 

@@ -73,7 +73,7 @@ export const RELIC = Object.fromEntries(RELICS.map(r => [r.id, r]));
 // Who you are. v: what happens when you play an Echo (rules.js)
 export const DISCIPLINES = [
   { id: 'ronin', name: ['Zwaardvechter', '剑客'], text: ['Speel je een Echo die schade doet, dan sla je nog een keer: {n} schade.', '打出能造成伤害的回响时，再追加一击，造成{n}点伤害。'], v: { n: 4 }, hp: 70, deck: ['slash', 'slash', 'slash', 'guard', 'guard', 'guard', 'twin', 'moon', 'counter', 'draw'] },
-  { id: 'pyro', name: ['Vuurmagiër', '火法师'], text: ['Speel je een Echo, dan krijgt elke tegenstander {n} brand.', '打出回响时，所有对手附加{n}层灼烧。'], v: { n: 4 }, hp: 80, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'ember', 'ember', 'solar', 'wild', 'draw'] },
+  { id: 'pyro', name: ['Vuurmagiër', '火法师'], text: ['Speel je een Echo, dan krijgt elke tegenstander {n} brand.', '打出回响时，所有对手附加{n}层灼烧。'], v: { n: 4 }, hp: 76, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'ember', 'ember', 'solar', 'wild', 'draw'] },
   { id: 'heart', name: ['Hartridder', '赤心骑士'], text: ['Speel je een Echo, dan krijg je {n} leven terug.', '打出回响时，恢复{n}点生命。'], v: { n: 4 }, hp: 70, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'crimson', 'crimson', 'price', 'stand', 'offer'] },
   { id: 'beast', name: ['Dierenvriend', '驯兽师'], text: ['Speel je een Echo, dan slaat je vriend mee: {n} schade.', '打出回响时，伙伴一起攻击，造成{n}点伤害。'], v: { n: 5 }, hp: 72, deck: ['slash', 'slash', 'guard', 'guard', 'guard', 'pack', 'pack', 'fang', 'vine', 'draw'] },
 ];
@@ -83,9 +83,9 @@ export const DISCIPLINE = Object.fromEntries(DISCIPLINES.map(d => [d.id, d]));
 // so a new species has a talent without a line here.
 export const TALENTS = {
   glow: { name: ['Gloed', '余烬'], v: { n: 2 }, text: ['Je eerste klap van elke beurt geeft {n} brand.', '每回合你的第一次攻击附加{n}层灼烧。'] },
-  leaf: { name: ['Blad', '荷叶'], v: { n: 3 }, text: ['Aan het begin van je beurt krijg je {n} pantser.', '你的回合开始时，获得{n}点护甲。'] },
+  leaf: { name: ['Blad', '荷叶'], v: { n: 2 }, text: ['Aan het begin van je beurt krijg je {n} pantser.', '你的回合开始时，获得{n}点护甲。'] },
   tea: { name: ['Warme thee', '热茶'], v: { n: 2 }, text: ['Aan het begin van je beurt krijg je {n} leven terug.', '你的回合开始时，恢复{n}点生命。'] },
-  ink: { name: ['Inkt', '墨迹'], v: { n: 1 }, text: ['Bewaar je een Echo, dan trek je {n} kaart.', '存入回响时，抽{n}张牌。'] },
+  ink: { name: ['Inkt', '墨迹'], v: { n: 2 }, text: ['Bewaar je een Echo, dan trek je {n} kaarten.', '存入回响时，抽{n}张牌。'] },
   wind: { name: ['Wind mee', '顺风'], v: { n: 2 }, text: ['In je eerste beurt heb je {n} energie en {n} kaarten extra.', '第一回合多{n}点能量和{n}张牌。'] },
   drum: { name: ['Trom', '战鼓'], v: { n: 8, k: 3 }, text: ['Elke {k}e beurt doet je vriend {n} schade.', '每第{k}回合，伙伴造成{n}点伤害。'] },
   horn: { name: ['Horens', '犄角'], v: { n: 4 }, text: ['Je eerste klap van elke beurt doet {n} meer schade.', '每回合你的第一次攻击多造成{n}点伤害。'] },
@@ -105,8 +105,8 @@ export const FOES = [
   { id: 'sprite', name: ['Lampgeestje', '吊灯精灵'], look: 'lamp', hp: 24, way: [hit(4, 2), wall(8)] },
   { id: 'drake', name: ['Gouden draakje', '小金龙'], look: 'drake', hp: 48, way: [hit(13), hit(9)] },
   { id: 'cook', name: ['Keukengeest', '厨房小鬼'], look: 'cook', hp: 48, way: [hit(10), wall(10), hit(13)] },
-  { id: 'squire', name: ['Zwijgende schildknaap', '沉默的侍从'], look: 'squire', elite: true, hp: 90, way: [hit(17), wall(14), hit(9, 2)] },
-  { id: 'commander', name: ['Lege bevelhebber', '空甲统帅'], look: 'commander', boss: true, hp: 160, way: [hit(17), wall(14), hit(22)], rise: 0.4, then: [hit(11, 2), hit(23)] },
+  { id: 'squire', name: ['Zwijgende schildknaap', '沉默的侍从'], look: 'squire', elite: true, hp: 104, way: [hit(19), wall(14), hit(11, 2)] },
+  { id: 'commander', name: ['Lege bevelhebber', '空甲统帅'], look: 'commander', boss: true, hp: 160, way: [hit(18), wall(14), hit(23)], rise: 0.4, then: [hit(11, 2), hit(24)] },
 ];
 export const FOE = Object.fromEntries(FOES.map(f => [f.id, f]));
 export const FIGHTS = [['armour'], ['banner'], ['shade', 'sprite'], ['sprite', 'sprite']];

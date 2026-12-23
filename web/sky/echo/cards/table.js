@@ -62,7 +62,7 @@ export function createTable({ X, stage, leave = () => {} }) {
   const bar = (o, big) => `<i class="cc-bar ${o.hp / o.max < .3 ? 'is-low' : ''}"><u style="width:${Math.max(o.hp > 0 ? 3 : 0, o.hp / o.max * 100)}%"></u><s></s><em>${o.hp}${big ? `<small>/${o.max}</small>` : ''}</em></i>`;
   const chip = (s, n) => (n ? `<i class="cc-sg is-${s}">${SIGN[s]}<em>${n === true ? '' : n}</em></i>` : '');
   function drawMe() {
-    if (!shown) return; const m = shown.me, n = Math.max(3, m.energy), h = `<span class="cc-en" role="img" aria-label="${esc(t('cc.energy', { n: m.energy }))}">${Array.from({ length: n }, (_, i) => `<i class="${i < m.energy ? 'is-on' : ''}">${SIGN.energy}</i>`).join('')}</span><span class="cc-life">${SIGN.heal}${bar(m, true)}</span><span class="cc-has">${chip('armour', m.armour)}${chip('power', m.power)}${chip('burn', m.burn)}${chip('mirror', m.mirror)}</span>`;
+    if (!shown) return; const m = shown.me, n = Math.max(3, m.energy), h = `<span class="cc-en" role="img" aria-label="${esc(t('cc.energy', { n: m.energy }))}">${Array.from({ length: n }, (_, i) => `<i class="${i < m.energy ? 'is-on' : ''}">${SIGN.energy}</i>`).join('')}</span><span class="cc-has">${chip('armour', m.armour)}${chip('power', m.power)}${chip('burn', m.burn)}${chip('mirror', m.mirror)}</span><span class="cc-life">${SIGN.heal}${bar(m, true)}</span>`;
     if (ME.dataset.h !== h) { ME.dataset.h = h; ME.innerHTML = h; }
   }
   let foes = [];
@@ -71,7 +71,7 @@ export function createTable({ X, stage, leave = () => {} }) {
     while (foes.length > b.foes.length) foes.pop().el.remove(); while (foes.length < b.foes.length) { const e = make('cc-foe', '<button type="button" class="cc-next"></button><b></b><span class="cc-fb"></span>', WORLD); e.dataset.i = foes.length; e.querySelector('button').dataset.foe = foes.length; foes.push({ el: e }); }
     foes.forEach((o, i) => {
       const f = b.foes[i], s = shown.foes[i], hide = s.out || s.hp <= 0; o.el.classList.toggle('is-out', hide); o.el.classList.toggle('is-at', !hide && b.at === i && b.foes.filter(q => q.hp > 0).length > 1); o.el.classList.toggle('is-boss', !!f.boss); if (hide) return;
-      const it = o.busy ? null : R.intent(b, i), all = it?.k !== 'armour' ? (it?.n || 0) * (it?.times || 1) : 0, safe = all > 0 && (shown.me.armour >= all || shown.me.mirror && !(it.times > 1)), k = it ? `${it.k}.${it.n}.${it.times || 1}.${it.burn || 0}.${safe}` : '';
+      const it = o.busy ? null : R.intent(b, i), all = it?.k === 'hit' ? (it?.n || 0) * (it?.times || 1) : 0, safe = all > 0 && (shown.me.armour >= all || shown.me.mirror && !(it.times > 1)), k = it ? `${it.k}.${it.n}.${it.times || 1}.${it.burn || 0}.${safe}` : '';
       if (o.k !== k) { o.k = k; const e = o.el.firstChild; e.className = `cc-next ${it ? 'is-on is-' + it.k : ''} ${safe ? 'is-safe' : ''}`; if (it) { e.innerHTML = `${SIGN[it.k === 'armour' ? 'armour' : 'hit']}<em>${it.n}${it.times > 1 ? `<s>×${it.times}</s>` : ''}</em>${it.burn ? `${SIGN.burn}<em>${it.burn}</em>` : ''}`; e.setAttribute('aria-label', tx(R.intentText(it))); } }
       const n = tx(f.name); if (o.n !== n) o.el.children[1].textContent = o.n = n; const h = bar(s) + chip('armour', s.armour) + chip('burn', s.burn); if (o.h !== h) { o.h = h; o.el.lastChild.innerHTML = h; }
     });
