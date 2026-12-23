@@ -18,8 +18,8 @@ export const LANDS = {
     { id: 'cs_crags1', area: 'crags', x: 10, y: 93.2, z: -85, r: 2.6, slots: 2, kind: 'ledge' },
     { id: 'cs_crags2', area: 'crags', x: -11.4, y: 93.2, z: -85, r: 2.4, slots: 2, kind: 'ledge' },
   ], FINDS: [
-    { id: 'cs_f_castle1', area: 'castle', kind: 'dumpling', x: 5.8, y: 2.6, z: 2.5 },
-    { id: 'cs_f_castle2', area: 'castle', kind: 'dumpling', x: 12.5, y: 4.1, z: -1 },
+    { id: 'cs_f_castle1', area: 'castle', kind: 'dumpling', x: 6, y: 2.3, z: 2.4 },
+    { id: 'cs_f_castle2', area: 'castle', kind: 'dumpling', x: 12, y: 3.4, z: 0.4 },
     { id: 'cs_f_castle3', area: 'castle', kind: 'crystal', x: 10.2, y: 34.6, z: -17.6 },
     { id: 'cs_f_castle4', area: 'castle', kind: 'shard', x: -29.95, y: 46.2, z: -20.64 },
     { id: 'cs_f_castle5', area: 'castle', kind: 'dumpling', x: -24.9, y: 55.4, z: -15.9 },

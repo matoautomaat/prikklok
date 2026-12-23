@@ -170,7 +170,7 @@
 .sky-plan { position: relative; height: 128px; margin: 2px 0 8px; border-radius: 50% / 46%; background: radial-gradient(ellipse, #dfe5bf 30%, #e9e6c6 62%, rgba(241, 233, 207, 0) 71%); } .sky-plan button { position: absolute; width: 44px; height: 44px; margin: -22px; display: grid; place-items: center; } .sky-plan button i { display: grid; place-items: center; overflow: hidden; width: calc(20px + var(--s) * 7px); height: calc(20px + var(--s) * 7px); border-radius: 50%; background: #fbf5e6; box-shadow: 0 0 0 1.500px #b8a77a; font-size: 14px; color: #a9956a; } .sky-plan button[aria-checked=true] i { box-shadow: 0 0 0 3px var(--gold); } .sky-plan canvas { width: 100%; height: 100%; }
 .sky-things { display: flex; flex-wrap: wrap; gap: 6px; } .sky-things button { width: 66px; text-align: center; font-size: 12.500px !important; line-height: 1.15 !important; } .sky-things .sky-face { width: 56px; height: 56px; margin: 0 auto 3px; border-radius: 14px; } .sky-things .sky-face::after, .sky-things canvas { border-radius: 14px; }
 .sky-roll { overflow-y: auto; scrollbar-width: none; min-height: 0; touch-action: pan-y; margin: 0 -4px; padding: 0 4px; flex: 1; } .sky-roll::-webkit-scrollbar { display: none; }
-.sky-paper { touch-action: pan-y; }
+.sky-paper { touch-action: pan-y; } .sky-two .is-coming { animation: sky-wait 1s ease-in-out infinite; } @keyframes sky-wait { 50% { opacity: .35; } }
 .sky-empty { margin: auto !important; text-align: center; color: var(--ink2); font: 500 17px/1.45 var(--serif); padding: 12px; }
 
 /* ---- you: clothes and settings */
