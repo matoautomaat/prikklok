@@ -1,6 +1,7 @@
 // Bespoke body cues on the existing species rigs. Field displacement comes from the
 // simulation, so no clip is allowed to jump forward out of its own lane.
 import { compile } from '../echo/beasts/_move.js';
+import { DT } from './rt_space.js';
 
 const prepare = {
   charge: { sq: -.13, pitch: 16, np: 17, hp: -14, ear: -32, tail: 25, w: 17, fwd: -.12, y: -.1 },
@@ -12,24 +13,36 @@ const prepare = {
   slam: { up: .58, sq: .11, pitch: -16, ap: 133, w: 24, hfy: .13, hz: -.18, fy: .16, fz: .14 },
   wave: { y: -.12, sq: -.14, hp: 14, w: -23, wf: .24, ap: -20, ear: 14, fz: -.08 },
   blast: { sq: .14, up: .08, np: -18, hp: -21, w: 32, wf: -.71, ear: 16, as: 45 },
-  dive: { up: .76, w: 34, np: 16, pitch: 21, ear: -20, fy: .12, tail: -16 },
+  // The world simulation already lifts a diving body. Fold the legs up to it.
+  dive: { w: 34, wf: -.49, np: 16, pitch: 21, ear: -20, fy: .12, hfy: .11, tail: -16 },
   pool: { y: -.09, np: 32, hr: 18, hy: -11, jaw: 13, ear: 24, tail: 18 },
 };
 const strike = {
-  charge: { pitch: -7, np: 22, hp: -12, ear: -18, w: -17, open: .75 },
-  tail: { twist: -23, yaw: 39, taily: 60, lean: 13, tail: 17, fwd: .09 },
-  slam: { sq: -.16, y: -.1, pitch: 19, hp: 11, ear: 16, w: -14, fy: 0 },
-  dive: { y: -.1, sq: -.11, pitch: 28, w: -38, ear: 11, hp: -13 },
+  charge: { sq: .03, y: -.042, fwd: 0, pitch: 7, np: 22, hp: -12, ear: -18, w: -17, open: .75, tail: -4 },
+  tail: { twist: -23, yaw: 32, taily: 45, lean: 13, tail: 17, fwd: .06, hp: -9, hr: 12 },
+  slam: { up: 0, sq: -.16, y: -.1, pitch: 19, hp: 11, ear: 16, w: -14, fy: 0, hfy: 0, ap: 28, open: .81 },
+  dive: { y: -.1, sq: -.11, pitch: 28, w: -38, ear: 11, hp: -13, fy: 0, hfy: 0, tail: 23, wf: .05 },
+  beam: { y: 0, pitch: 8, np: 12, hp: -15, w: -18, wf: -.26, wt: 17, open: 1, ap: 41 },
+  breath: { sq: -.07, fwd: .07, pitch: 15, np: 19, hp: -21, open: 1, w: -16, ear: -29, tail: 19 },
+  bolt: { y: .016, lean: -5, twist: 22, hp: -8, ap: 92, ae: 9, ear: -23, open: .63 },
+  meteor: { up: 0, sq: -.075, pitch: 11, hp: 26, np: 12, open: .61, ear: -27, w: -38, tail: 14 },
+  wave: { y: .063, sq: .086, pitch: -9, hp: -12, w: 36, wf: -.53, ap: 83, ear: -21 },
+  blast: { up: 0, sq: -.082, np: 22, hp: -4, w: -21, wf: .08, ear: -23, as: 88, open: .89 },
+  pool: { y: .03, np: -16, hp: -13, hr: -8, hy: 8, jaw: 0, open: .82, ear: -17, tail: 8 },
 };
 const casts = {};
 for (const [move, cue] of Object.entries(prepare)) {
-  const peak = strike[move] || { fwd: .08, pitch: 14, np: 8, hp: -16, open: 1, glow: 1.3, w: -32, wt: 23, ap: 60, ear: -21 };
+  // The eyes lead the load. Shoulders and spine change direction before the
+  // ears, tail and wing tips. Return the body to neutral in the recovery opening.
+  const sweep = move === 'tail', air = move === 'slam' || move === 'dive';
   casts[move] = compile({ dur: 1.55, at: 1, mood: 'keen', keys: [
-    [.19, { y: -.05, np: 14, glow: .23, ear: 8 }, 'out'],
-    [.75, { ...cue, glow: .92 }, 'io'],
-    [.9, { ...cue, glow: 1.12 }, 'out'],
-    [1, peak, 'in'],
-    [1.19, { sq: -.05, hp: 12, glow: .28 }, 'out'],
+    [.16, { y: air ? -.09 : -.043, np: 9, glow: .23, ear: 11, wide: .36 }, 'out'],
+    [.42, { hp: (cue.hp || 0) * .76, np: (cue.np || 0) * .73, ear: (cue.ear || 0) * .83, wide: .12 }, 'io'],
+    [.78, { ...cue, glow: .92 }, 'io'],
+    [.86, { ...cue, glow: 1.12 }, 'out'],
+    [1, { ...strike[move], glow: 1.3, wide: .35 }, 'io'],
+    [1.08, { tail: sweep ? 7 : 19, taily: sweep ? 73 : 0, ear: -19, glow: .84 }, 'out'],
+    [1.25, { sq: .023, y: 0, np: 8, hp: 11, w: 5, glow: .17, open: .1, wide: 0 }, 'io'],
     [1.55, {}, 'io'],
   ] });
 }
@@ -41,17 +54,35 @@ const low = compile({ dur: .52, hold: true, mood: 'calm', keys: [
   [.52, { y: -.09, pitch: 7, hp: -15, hr: 11, np: 19, ear: -13, w: -11, glow: .3 }, 'io'],
 ] });
 
+function begin(B, clip, name) {
+  if (B.now === clip) return;
+  // A contact can arrive in the same picture that starts the tell. Move that
+  // hit to the rig's additive layer before the authored cue takes its place.
+  const hit = B.what === 'hit' && !B.time;
+  B.stop(); B.start(clip, name);
+  if (hit) B.do('hit');
+}
+
 export function express(B, e, shape, dt) {
   if (!B.body) return;
   const wind = e.windup || 0, move = shape?.move || e.move, now = casts[move];
-  B.glow(wind * .68 || (e.shock ? .42 : 0));
+  const duration = e.cue?.duration || 1;
+  const released = Math.max(0, (e.cue?.t || 0) - duration);
+  B.glow(Math.max(wind * .68 * Math.max(0, 1 - released * 3), e.shock ? .42 : 0));
   B.mood(e.stun ? 'worried' : e.canCapture ? 'calm' : 'keen');
-  if (wind && now && !e.stun) {
-    if (B.now !== now) { B.stop(); B.start(now, 'anticipate'); }
-    // The enemy system advances the clip once at the end of each picture.
-    B.time = Math.max(0, wind - dt);
-  } else if (e.broken || e.canCapture) {
-    const clip = e.broken ? knocked : low;
-    if (B.now !== clip) { B.stop(); B.start(clip, 'catch-breath'); }
-  } else if (B.what === 'catch-breath' || B.what === 'anticipate' && B.time < .8) B.do('idle');
+  if (wind > 0 && wind < 1 && now && !e.stun) {
+    begin(B, now, 'anticipate');
+    // Interpolate between fixed steps, corrected against the simulation clock
+    // each picture. beasts.tick adds dt once just before sampling the clip.
+    const next = Math.min(wind, Math.max(wind - DT / duration, B.time + dt / duration));
+    B.time = Math.max(0, next - dt);
+  } else if (e.broken || e.canCapture && !(B.what === 'anticipate' && B.time > .8 && B.time < 1.24)) {
+    begin(B, e.broken ? knocked : low, 'catch-breath');
+  } else if (B.what === 'catch-breath' || B.what === 'anticipate' && (e.stun || B.time < .8)) {
+    B.do('idle');
+  } else if (B.what === 'anticipate' && B.time < 1) {
+    // Waves and pools remain dangerous after the creature has finished casting.
+    // Land the strike on the impact frame, then let its own recovery clock run.
+    B.time = Math.max(B.time, 1 - dt);
+  }
 }
