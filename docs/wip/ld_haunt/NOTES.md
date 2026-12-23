@@ -19,3 +19,5 @@ Found by walking with real keys (walk.txt / walk2.txt): the foot of the cellar s
 Full bake is in (332 kB pack). Walked with real keys: gate -> child's candle, attic candle, cellar candle, out through the hatch, down the main stairs: all ok. Beams of light softer near the lens. Waiting for g.jpg (strips6), then last look.
 ## 09:45
 Warm house warmer (haunt_house.js), residents keep quiet during a fright. Last pictures: h.jpg (choice, Chinese), i.jpg (warm house).
+## 09:57 finished
+Tests 17/17 after the last change. Pictures: shots/f.jpg (walk), g.jpg (frights, table), h.jpg (Chinese, choice, night garden), i.jpg (warm house). Not looked at again after the last change: follower strip, beams from close by. Not measured on a real phone; sounds not listened to. Open: with an empty save the first friends also stand by the gate (request to TRAVEL).
