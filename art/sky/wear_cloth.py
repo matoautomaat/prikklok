@@ -16,7 +16,7 @@ C = {
            {6: dict(main='#EFE8D6', trim='#2C6E9E', legs='#46586E', ink='#2F74A6', ink2='#8FBFD6'), 7: dict(main='#43304A', trim='#EE93A4', legs='#A08C98', ink='#F7A9B5', ink2='#FFE3E0')}),
     'xin': (dict(main=[(46, 39, 38), (124, 46, 60), (47, 93, 80), (52, 70, 110), (185, 138, 74), (106, 90, 134)], trim=[(68, 59, 57), (169, 196, 220), (238, 232, 216), (242, 240, 236), (64, 62, 72), (217, 211, 230)], legs=[(56, 49, 48), (172, 128, 76), (104, 90, 76), (64, 68, 86), (56, 54, 62), (74, 68, 86)]),
             {6: dict(main='#20537A', trim='#EDF1EE', legs='#2C3C52', ink='#F2F8F6', ink2='#8CC3D6'), 7: dict(main='#7E2944', trim='#FBF0EA', legs='#41343C', ink='#F9B7C0', ink2='#FFE8E2')}),
-    'asami': (dict(main=[(196, 26, 44)], trim=[(104, 10, 24)]), {6: dict(main='#1B5C84', trim='#0F3550', ink='#F0D08A', ink2='#7FBBD2'), 7: dict(main='#FBE9E6', trim='#C8566E', ink='#E05C78', ink2='#F9C4CB')}),
+    'asami': (dict(main=[(196, 26, 44)], trim=[(104, 10, 24)]), {6: dict(main='#1B5C84', trim='#0F3550', ink='#F0D08A', ink2='#7FBBD2'), 7: dict(main='#FBE9E6', trim='#EFC3C8', ink='#E05C78', ink2='#F9C4CB')}),
 }
 PX = 2000 / TAU; FINE = 2 # the drawing: once round = 2000 dots, whatever the thickness
 def waves(circ, high, n): # rows of round waves, once round = n of them; two layers: [thick lines, thin lines]

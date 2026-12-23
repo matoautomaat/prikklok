@@ -70,7 +70,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   const dot = (x, y, z, c, a, s) => { if (nd >= N || a < 0.01) return; pos[nd * 3] = x; pos[nd * 3 + 1] = y; pos[nd * 3 + 2] = z; col[nd * 3] = c.r * a; col[nd * 3 + 1] = c.g * a; col[nd * 3 + 2] = c.b * a; siz[nd++] = s; };
 
   // ------------------------------------------------------------ Asami: she drinks tea high on the crags when the sun goes down
-  const tea = C.tea, A = { c: null, x: 0, y: 0, z: 0, yaw: 0, k: 0, said: 0, seen: false, leave: 0 }, rest = { vx: 0, vy: 0, vz: 0, dead: 0, stun: 0, ground: { look: 'stone' }, jumps: 0 }, AX = { x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0, face: 'happy' };
+  const tea = C.tea, A = { c: null, x: 0, y: 0, z: 0, yaw: 0, k: 0, said: 0, seen: false, leave: 0, wave: 0, met: false }, rest = { vx: 0, vy: 0, vz: 0, dead: 0, stun: 0, ground: { look: 'stone' }, jumps: 0 }, AX = { x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0, face: 'happy' };
   const film = createJoinFilm(lens);
   const evening = () => { const h = sky?.()?.hour ?? 0.6; return h >= 0.48 && h < 0.99; }, alone = () => tea && PEOPLE.asami && PERSON.asami.live && !mine.owned.people.includes('asami') && save.look.who !== 'asami';
   function asami(dt) {
@@ -79,12 +79,13 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
     if (!here) { if (A.c && d > 56) { w.people.remove('asami'); A.c = null; } if (!A.c && alone() && !evening() && d < 2.6 && Math.abs(me.y - tea.y) < 1.5) offer('tea', d, tea.x, tea.z, 'map', t('do.wonder'), '', () => ui.say(t('find.tea'), { icon: 'dusk', ms: 4200 })); if (!A.c) return; }
     if (!A.c) { A.c = w.people.make('asami', { who: 'asami' }); A.yaw = tea.yaw || 0; Object.assign(A, { x: tea.x, y: tea.y, z: tea.z }); }
     const want = d < 7 ? Math.atan2(me.x - A.x, me.z - A.z) : tea.yaw || 0; let q = want - A.yaw; while (q > Math.PI) q -= Math.PI * 2; while (q < -Math.PI) q += Math.PI * 2; A.yaw += q * Math.min(1, dt * 3);
+    if (!A.met && d < 7) { A.met = true; A.wave = 1.9; w.people.play(A.c, 'wave'); } if (d > 16) A.met = false; if (A.wave > 0 && (A.wave -= dt) <= 0) w.people.play(A.c, null); // she sees you and greets, once each time you come
     AX.x = A.x; AX.y = A.y; AX.z = A.z; AX.yaw = A.yaw; w.people.pose(A.c, rest, A.x, A.y, A.z, A.yaw, dt, T, AX); w.people.detail(A.c, d > 24);
     if (d < 2.8 && Math.abs(me.y - A.y) < 1.5 && T > A.said) offer('asami', d, A.x, A.z, 'person', t('find.talk'), 'Asami', talk);
   }
   async function talk() {
     A.said = T + 4; audio.play?.('pick'); let r = null; try { r = await store.do('meet', { id: 'asami' }); } catch { return; } if (closed || !r) return; mine = has();
-    if (r.joined) { w.people.play(A.c, 'wave'); film.play(A, me); audio.play?.('finish'); fx.burst?.('petals', A.x, A.y + 1.4, A.z); ui.say(t('find.asami.yes'), { icon: 'person', ms: 5200 }); A.leave = 9; if (r.fresh?.wear?.length) setTimeout(() => { if (!closed) gift(r.fresh); }, 3200); }
+    if (r.joined) { A.wave = 2.4; w.people.play(A.c, 'wave'); film.play(A, me); audio.play?.('finish'); fx.burst?.('petals', A.x, A.y + 1.4, A.z); ui.say(t('find.asami.yes'), { icon: 'person', ms: 5200 }); A.leave = 9; if (r.fresh?.wear?.length) setTimeout(() => { if (!closed) gift(r.fresh); }, 3200); }
     else ui.say(t(A.seen ? 'find.asami.again' : 'find.asami.no', { n: r.need, best: r.best }), { icon: 'person', ms: 6500 }); A.seen = true;
   }
   function offer(id, d, x, z, icon, label, name, use) { if (!near || d < near.d) near = { id, d, x, z, icon, label, name, use }; }

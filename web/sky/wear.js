@@ -7,7 +7,7 @@
 //   W.show(id)          Promise of { group, h, r, update(t), dispose() }: one thing by itself, for a chest that opens. Its foot is 0,0,0
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack, smoothNormals } from './look.js';
-import { once } from './fetch.js';
+import { once, bytes } from './fetch.js';
 import { WEAR_ID, SLOTS } from './echo/rules/wear.js';
 
 const { Vector3, Quaternion, Matrix4, Euler } = THREE, Q = 1 / 8192, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), url = p => new URL(p, import.meta.url).href;
@@ -26,7 +26,7 @@ export function createWear(look, { info, geo }) {
   const get = () => coming ||= Promise.all([loadPack(url('./assets/wear.pack')), picture('wear')]).then(([p, map]) => {
     const by = {}; p.scene.traverse(o => { if (o.isMesh) by[o.name] = whole(o.geometry); }); S = { by, map, ...p.scene.userData, mat: stuff(map) }; return S;
   }).catch(e => { coming = null; throw e; });
-  async function picture(name) { const r = await fetch(url(`./assets/${name}.webp`)); if (!r.ok) throw new Error('sky: wear ' + r.status); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.name = name; once(t).needsUpdate = true; return t; }
+  async function picture(name) { const t = new THREE.Texture(await createImageBitmap(new Blob([await bytes(url(`./assets/${name}.webp`))], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.name = name; once(t).needsUpdate = true; return t; }
   // one painted sheet; its fourth channel says what a dot is made of: .8 brass, .65 glass, .5 paper with a flame behind it in the dark
   function stuff(map) {
     const m = look.toon({ kind: 'cloth', map, vertexColors: true, rim: 0.7 }).clone(), base = Object.getPrototypeOf(m); m.name = 'wear';

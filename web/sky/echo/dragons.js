@@ -56,15 +56,16 @@ function* seek(a, R, C, giant) { // one way at a time, so that no picture has to
   a.way = best; a.room = good; a.last = best.all / a.v + a.bodies[0].long / a.v;
 }
 
-export function planner(C = null, giant = null) { // it remembers the last few, so asking costs nothing
+export function planner(C = null, giant = null, soft = false) { // soft: never more than one try in a picture; until its way is found a great one simply is not there
+  // it remembers the last few, so asking costs nothing
   const had = new Map(), get = (lane, n) => { const k = lane + n; let a = had.get(k); if (!a) { if (had.size > 40) had.clear(); had.set(k, a = make(lane, n, C, giant)); } return a; };
-  const plan = (lane, n) => { const a = get(lane, n); while (a.seek) if (a.seek.next().done) a.seek = null; return a; };
+  const plan = (lane, n) => { const a = get(lane, n); while (a.seek) { if (a.seek.next().done) a.seek = null; else if (soft) return null; } return a; };
   plan.early = T => { const L = LANES.pass, a = get('pass', floor((T + 100 - L.from) / L.every)); if (a.seek && a.seek.next().done) a.seek = null; }; // a little work in every picture, long before it comes
   return plan;
 }
 export function acts(ms, plan = planner(), out = []) {
   const T = ms / 1000; out.length = 0;
-  for (const k in LANES) { const L = LANES[k], n = floor((T - L.from) / L.every); for (let i = n - 1; i <= n; i++) { if (T < begins(k, i)) continue; const a = plan(k, i); if (T >= a.t0 && T < a.t0 + a.last) out.push(a); } }
+  for (const k in LANES) { const L = LANES[k], n = floor((T - L.from) / L.every); for (let i = n - 1; i <= n; i++) { const t0 = begins(k, i); if (T < t0 || T > t0 + L.last + 40) continue; const a = plan(k, i); if (a && T >= a.t0 && T < a.t0 + a.last) out.push(a); } }
   return out;
 }
 // where the head of body b is, t seconds after its act began (also before that and after: the tail is still on its way)
@@ -204,7 +205,7 @@ function voice(tap) {
 // ------------------------------------------------------------ all of them
 export async function createDragons(o) {
   const { w, C, look = w.look, fx = w.fx, me, store = null, quiet = () => false, photo = () => false } = o, S = await shapes(look), U = look.U, B = bodies(S, look, w.scene), F = soft(U, U.skyLow, w.scene), D = B.line.image.data, low = look.tier === 'low';
-  const plan = planner(C, C.giant?.way || null), found = [], list = [], line = [], pool = new Map(), hue = GLOW.map(h => new THREE.Color(h)), PEARL = new THREE.Color('#ffe9b8'), frame = new THREE.Frustum(), PV = new THREE.Matrix4(), ball = new THREE.Sphere(), q = { x: 0, y: 0, z: 0 }, q2 = { x: 0, y: 0, z: 0 }, look_ = new THREE.Vector3();
+  const plan = planner(C, C.giant?.way || null, true), found = [], list = [], line = [], pool = new Map(), hue = GLOW.map(h => new THREE.Color(h)), PEARL = new THREE.Color('#ffe9b8'), frame = new THREE.Frustum(), PV = new THREE.Matrix4(), ball = new THREE.Sphere(), q = { x: 0, y: 0, z: 0 }, q2 = { x: 0, y: 0, z: 0 }, look_ = new THREE.Vector3();
   let T = 0, off = 0, was = 0, song = null, pick = 0; const api = { list, acts: found, ahead: 0, update, dispose, get now() { return T; }, plan }; const clock = () => (store?.now?.() ?? Date.now()) / 1000;
   T = clock();
   // the line of a body: from the head back along the way it came

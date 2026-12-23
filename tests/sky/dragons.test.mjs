@@ -3,7 +3,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
-import { LANES, SEA, acts, place, planner, heart, read } from '../../web/sky/echo/dragons.js';
+import { LANES, SEA, acts, place, planner, heart, read, cranes } from '../../web/sky/echo/dragons.js';
 import { giantWay } from '../../web/sky/echo/wonders.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { ROUND } from '../../web/sky/look.js';
@@ -47,4 +47,8 @@ test('they touch no isle, no hill, no house, not the giant, and never come befor
 
 test('two that play stay round their pearl', () => {
   for (const a of some('pair', 10)) for (let t = 40; t < a.last - 50; t += 1) { const h = [...heart(a, t)]; place(a, a.bodies[0], t, p); place(a, a.bodies[1], t, q); assert.ok(Math.hypot(p.x - q.x, p.y - q.y, p.z - q.z) > 22, 'they keep apart'); assert.ok(Math.hypot(p.x - h[0], p.y - h[1], p.z - h[2]) < 45 && Math.hypot(p.x - h[0], p.y - h[1], p.z - h[2]) > 12); }
+});
+
+test('the cranes: by day and dry, the same for everybody, and never low', () => {
+  let n = 0, some = 0; for (let t = 0; t < 40000; t += 5) { const l = cranes((T0 + t) * 1000); n++; if (!l.length) continue; some++; assert.deepEqual(l, cranes((T0 + t) * 1000)); assert.ok(l.length <= 11); for (const c of l) assert.ok(c.y > 40 && Math.hypot(c.x, c.z) > 120 && c.show >= 0 && c.show <= 1 && Number.isFinite(c.beat)); } assert.ok(some / n > 0.1 && some / n < 0.6, 'there ' + some / n);
 });
