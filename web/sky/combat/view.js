@@ -3,6 +3,7 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createDrop } from './view_drop.js';
 import { magicView } from './view_magic.js';
+import { bladeTrail } from './view_blade.js';
 import { createPose } from './view_pose.js';
 import { regalia } from './view_regalia.js';
 import { armory } from './view_gear.js';
@@ -21,9 +22,9 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
   const player = createPose(), gear = armory(you), music = sound(audio), costume = regalia(w, you, beast);
   const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
   const muzzle = V();
-  const trail = Array.from({ length: 10 }, () => ({ top: V(), foot: V(), t: -1 }));
+  const trail = bladeTrail(ink);
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
-  let age = 0, prev = null, sample = 0, next = 0, lastStroke, extra, low, reduced;
+  let age = 0, prev = null, next = 0, extra, low, reduced;
   function pose(fight, X, dt, options = {}) {
     extra = X;
     player.pose(fight, X, dt, options);
@@ -42,6 +43,7 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
   function spark(e, life) {
     const f = flashes[next++ % flashes.length];
     f.event = e; f.time = f.duration = life;
+    if (e.type === 'hit' && e.from) f.yaw = Math.atan2(e.x - e.from.x, e.z - e.from.z);
   }
   function cue(e) {
     music.cue(e);
@@ -50,9 +52,25 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
     if (enemy) torso(a, e.to); else to(a, e, height(e.to));
     switch (e.type) {
       case 'hit':
-        if (enemy) { enemy.do('hit'); if (reduced) enemy.flash = .19; }
-        if (e.combo) player.hit();
-        ink.burst(a, col, e.heavy ? 21 : 8, e.heavy ? 1.44 : .81);
+        if (enemy) {
+          enemy.do('hit');
+          // Keep the creature's colour and facial details through a combo.
+          enemy.flash = reduced ? .18 : e.heavy ? .68 : .43;
+        }
+        if (e.combo) {
+          player.hit();
+          // Skating sparks follow the cutting edge. The finisher digs down
+          // and sends two shorter fans out to either side of the impact.
+          const yaw = e.from ? Math.atan2(e.x - e.from.x, e.z - e.from.z) : prev.player.yaw;
+          const side = e.combo === 2 ? -1 : 1;
+          for (let i = 0; i < (reduced ? 1 : low ? 4 : 7); i++) {
+            const z = yaw + (e.heavy && i % 2 ? -1 : side) * (1.18 + .77 * random());
+            const speed = 3.2 + random() * (e.heavy ? 6.2 : 3.6);
+            d.set(sin(z) * speed, (e.heavy ? 1.7 : -side * .97) + random() * 1.6, cos(z) * speed);
+            ink.speck(a, d, i % 3 ? col : 0xfffce5, .12 + .12 * random(), i % 3 ? .041 : .073, 11);
+          }
+        }
+        ink.burst(a, col, reduced ? 3 : e.heavy ? 12 : 6, e.heavy ? 1.36 : .81);
         spark(e, .134);
         break;
       case 'hurt': player.hurt(); ink.burst(a, 0xff613a, 12); break;
@@ -112,6 +130,20 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
       case 'hit': {
         const s = (e.heavy ? 1.15 : .64) * (reduced ? .31 : 1);
         to(c, e, height(e.to));
+        if (e.combo && e.from && !reduced) {
+          // A short bright cut on the contacted surface. Contract from the
+          // back edge so the mark reads in the direction of the stroke.
+          const yaw = f.yaw;
+          c.x -= sin(yaw) * .32; c.z -= cos(yaw) * .32;
+          const sign = e.combo === 2 ? -1 : 1;
+          const across = e.heavy ? .31 : sign * .85;
+          d.set(cos(yaw) * across, e.heavy ? -1.32 : sign * -.41, -sin(yaw) * across);
+          a.copy(c).addScaledVector(d, 1 - 1.85 * k);
+          b.copy(c).addScaledVector(d, 1 + .26 * u);
+          ink.stroke(a, b, k * .23, col, .62 * k, .015);
+          ink.stroke(a, b, k * .09, 0xfffff4, k, .04);
+          if (e.heavy) ink.loop(e, .083, .32 + 1.26 * (1 - k*k), .031 + k * .087, col, .7 * k, yaw - 1.8, 3.6);
+        }
         for (let i = 0; i < 5; i++) {
           const angle = i * TAU / 5 + .21;
           a.set(sin(angle), cos(angle), cos(2 * angle)).multiplyScalar(s * (.23 + u)).add(c);
@@ -150,7 +182,6 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
       if (i % 3 === 0) ink.speck(a, d.set(sin(theta), 2.4, cos(theta)), 0xffb028, .31, .12);
     }
   }
-  const hilt = V(), v0 = V(), v1 = V(), previous = V(), near = V(), far = V(), pivot = V();
   function ranged(F, m, family) {
     const A = F.hero.action, shooting = A?.kind === 'swing';
     m.updateWorldMatrix(true, false);
@@ -179,8 +210,7 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
     }
   }
   function sword(F, m, stats) {
-    const H = F.hero, A = H.action, fire = H.fire > 0 || stats?.perk === 'infernal';
-    const swinging = A?.kind === 'swing', hue = fire ? heat : 0x7afff4;
+    const H = F.hero, fire = H.fire > 0 || stats?.perk === 'infernal';
     m.updateWorldMatrix(true, false);
     const len = m.userData.length;
     a.set(0, .13, 0).applyMatrix4(m.matrixWorld);
@@ -190,30 +220,7 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
       ink.stroke(a, b, .05, sun);
       ink.speck(c.lerpVectors(a, b, random()), d.set(random() - .5, 1.63, random() - .5), 0xffb827, .32, .114);
     }
-    if (swinging && A.t > A.contact * .33 && A.t < A.contact + .094) {
-      if (lastStroke !== A) { lastStroke = A; sample = 0; }
-      const s = trail[sample++ % trail.length]; s.t = age;
-      s.foot.lerpVectors(a, b, .52); s.top.lerpVectors(a, b, 1.21);
-    }
-    if (H.dodge || sample < 2) { if (H.dodge) sample = 0; return; }
-    for (let j = 1; j < min(sample, trail.length); j++) {
-      const s = trail[(sample - j) % trail.length], p = trail[(sample - j - 1) % trail.length];
-      const k = 1 - (age - s.t) / .131;
-      if (k < 0) break;
-      // Subdivide angular travel at 30 Hz. A linear chord would cut through the hand.
-      pivot.copy(you.root.position); pivot.y += .97;
-      v0.copy(s.top).sub(pivot); v1.copy(p.top).sub(pivot);
-      const n = Math.min(9, Math.ceil(v0.angleTo(v1) / .16)), L = v0.length(), diff = v1.length() - L;
-      previous.copy(s.top); hilt.copy(s.foot);
-      for (let i = 1; i <= n; i++) {
-        const u = i / n, taper = k * (1 - .63 * (j + u - 1) / min(sample, trail.length));
-        far.lerpVectors(v0, v1, u).setLength(L + diff * u).add(pivot);
-        near.lerpVectors(s.foot, p.foot, u); near.lerp(far, 1 - taper);
-        ink.quad(previous, far, near, hilt, hue, taper * .73, 0);
-        ink.stroke(previous, far, .075 * taper, fire ? sun : 0xffffff, taper);
-        previous.copy(far); hilt.copy(near);
-      }
-    }
+    trail.draw(a, b, you.root.position, H, age, fire, reduced);
   }
   function courier(F, m, options) {
     const h = F.hero, p = F.player, A = h.action;
@@ -270,7 +277,7 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
     music.update(F); costume.show(F, age, options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
-      lastStroke = null; sample = 0; ink.clear(); prev = F;
+      trail.reset(); ink.clear(); prev = F;
     }
     marks.start();
     if (F || drop.active) ink.start(low);
