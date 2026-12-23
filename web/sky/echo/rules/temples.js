@@ -22,7 +22,7 @@ export const TRAINERS = [
     ['Mijn twee zitten de hele dag in het gras. Zullen we even bewegen?', '我这两个整天躺在草地上，要不要活动一下？'],
     ['Zo, nu slapen ze vannacht goed. Kom nog eens langs.', '好了，它们今晚会睡得很香。下次再来。'], { lanterns: { paper: 3 }, stones: { quartz: 3 } }),
   T('meadow', 'hard', ['Theeplukster Hanna', '采茶人阿禾'], [['porsela', 0, 6, 'calm'], ['vonkel', 0, 6, 'brave'], ['bambas', 0, 7, 'proud']],
-    ['De beste blaadjes pluk je rustig. Zo speel ik ook.', '好茶要慢慢采，我下棋打斗也是这样。'],
+    ['De beste blaadjes pluk je rustig. Zo speel ik ook.', '好茶要慢慢采，我玩起来也是这样。'],
     ['Dat smaakte naar meer. Ga maar, de brug is voor jullie.', '意犹未尽呢。去吧，桥是给你们的。'], { thing: 'swing', lanterns: { jade: 1 }, stones: { jade: 2 } }),
   T('meadow', 'rare', ['Oma Pien', '萍奶奶'], [['tingel', 0, 11, 'calm'], ['vliero', 1, 11, 'playful'], ['mosso', 1, 12, 'calm', 1]],
     ['Ik kom alleen als het licht zacht is. Mijn oude beer ook.', '光线柔和的时候我才出来，我的老熊也是。'],
@@ -76,7 +76,7 @@ export const TRAINERS = [
     ['En dat was het laatste couplet. Boven gaat een poort open.', '这就是最后一段。上面有一道门开了。'], { thing: 'mill', lanterns: { gold: 1 }, stones: { star: 2 } }),
   T('moon', 'rare', ['Slaapliedzinger Moos', '唱摇篮曲的阿莫'], [['mosso', 1, 27, 'calm'], ['lumi', 1, 27, 'shy'], ['zijdra', 1, 27, 'calm'], ['inkra', 1, 28, 'calm', 1]],
     ['Wie bij mijn derde lied nog wakker is, mag kiezen wat we spelen.', '听完第三首还醒着的人，可以选我们玩什么。'],
-    ['Nog wakker? Dan zing ik er morgen een voor jullie.', '还醒着？那我以后专门为你们唱一首。'], { lanterns: { sky: 1 }, stones: { star: 1 } }, 'night'),
+    ['Nog wakker? Dan krijgen jullie er een van jezelf.', '还醒着？那我给你们写一首自己的歌。'], { lanterns: { sky: 1 }, stones: { star: 1 } }, 'night'),
 
   T('crown', 'easy', ['Briefjesvouwer Saar', '折纸人小飒'], [['vliero', 1, 22, 'playful'], ['bambas', 1, 23, 'playful']],
     ['Ik vouw alles wat ik mooi vind, en laat het dan los.', '好看的东西我都折成纸，然后让它飞走。'],

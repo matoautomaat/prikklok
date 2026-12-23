@@ -144,7 +144,7 @@ export const STARS = [
   ['weather', ['Bij regen, mist of storm ontmoet', '在雨、雾或暴风中遇见过']],
   ['beaten', ['Een gevecht van gewonnen', '赢过它一次']],
   ['strong', ['Zijn sterke zet gezien', '看过它的沉稳招式']],
-  ['caught', ['Meegekomen in een lantaarn', '用灯笼结成伙伴']],
+  ['caught', ['Een vriend van je geworden', '成为你的伙伴']],
   ['fed', ['Een dumpling gegeven', '喂过它饺子']],
   ['friend', ['Vijf hartjes', '有五颗心']],
   ['grown', ['Bij jou groot geworden', '在你身边长大了']],

@@ -25,17 +25,24 @@ export const STATUSES = {
   sleepy: { name: ['Slaperig', '困倦'], text: ['Slaat één beurt over.', '跳过一回合。'], turns: 1, of: 'dusk' },
 };
 export const ROW = 6;                       // so many turns ahead are shown
-const HARD = 1.06;                          // how hard blows are, compared with health
-const STRONG = 1.45, WEAK = 0.7, OWN = 1.15; // family of the move against the other; a move of your own family
-const TEMPO = 45;                           // added to speed: twice as quick is not twice as often
+const HARD = 0.98;                          // how hard blows are, compared with health
+const STRONG = 1.4, WEAK = 0.72, OWN = 1.12; // family of the move against the other; a move of your own family
+const TEMPO = 22;                           // added to speed: twice as quick is not twice as often
 const UP = 1.3, DOWN = 0.77, LIFT = 3;      // lifted, lowered, for so many turns
 const BURN = 0.055, SOAK = 1.25, ROOT = 1.35, DAZZLE = 0.34, STIFF = 0.75, SAFE = 2; // the statuses; SAFE: turns without a new one after it
-const LUCK = 0.05, LUCKY = 1.35, SPREAD = 0.08; // now and then a beautiful one; and a little more or less every time
-const LATE = 26, LATER = 1.07;              // after so many turns everything hits harder and harder: it always ends
+const LUCK = 0.06, LUCKY = 1.4, SPREAD = 0.12; // now and then a beautiful one; and a little more or less every time
+const LATE = 16, LATER = 1.05;              // after so many turns everything hits harder and harder: it always ends
 const SWAP = 80, STEP_IN = 45;              // the wait of who comes in: by choice, or because the front one is tired
 const ELDER = { health: 1.75, power: 1.12, defense: 1.1 };
 
 const against = (a, b) => (!a ? 0 : FAMILIES[a].beats === b ? 1 : FAMILIES[b].beats === a ? -1 : 0);
+// Some kinds simply have more in their four numbers. Out here every kind counts about the same: who has more is hit
+// a little harder. (Worked out from species.js, so a new kind is in balance by itself.)
+const EVEN = [[50, 92, 58], [72, 137, 78]].map(([q, health, speed]) => ({ q, all: health * 2 * q * q / 2 * (TEMPO + speed) }));
+function evenOf(species, stage) {
+  const b = BY_ID[species].stages[stage].base, { q, all } = EVEN[stage];
+  return b.health * (q + b.defense) * b.power * b.power / (b.power + q) * (TEMPO + b.speed) / all;
+}
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // mine, theirs: one to six creatures { id, species, stage, level, temper, hue } + { moves, left (0..1), used: { move: n }, elder }
@@ -49,10 +56,10 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     const st = statsOf(c), e = c.elder ? ELDER : null, max = Math.round(st.health * (e ? e.health : 1)), left = clamp(c.left ?? 1, 0, 1), hp = left > 0 ? Math.max(1, Math.round(max * left)) : 0;
     return {
       s, i, id: c.id, species: c.species, stage: c.stage ? 1 : 0, level: c.level, hue: c.hue, temper: c.temper, elder: !!c.elder, family: BY_ID[c.species].family, rarity: BY_ID[c.species].rarity,
-      hp, max, power: st.power * (e ? e.power : 1), defense: st.defense * (e ? e.defense : 1), speed: st.speed,
+      hp, max, power: st.power * (e ? e.power : 1), defense: st.defense * (e ? e.defense : 1), speed: st.speed, even: evenOf(c.species, c.even || c.stage ? 1 : 0),
       moves: movesOf(c).map(id => ({ id, uses: MOVES[id].uses, left: clamp(MOVES[id].uses - (c.used?.[id] | 0), 0, MOVES[id].uses) })),
       status: null, safe: 0, shield: 0, guard: null, dodge: 0, struck: false, lifts: { power: 0, defense: 0, speed: 0 },
-      at: 0, tired: hp <= 0, turns: 0, gone: false,
+      at: 0, tired: hp <= 0, turns: 0, here: 0, gone: false,
       get left() { return this.hp / this.max; },
     };
   }));
@@ -72,7 +79,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   // ---- what a move would do: for the picture, for the clever ones, and for the move itself
   function foresee(u, x, M, style) {
     const y = STYLES[style], f = M.effect ?? {}, eff = against(M.family, x.family), P = u.power * lift(u, 'power');
-    let k = HARD * M.power * y.power / 100 * P * P / (P + x.defense * lift(x, 'defense'));
+    let k = HARD * x.even * M.power * y.power / 100 * P * P / (P + x.defense * lift(x, 'defense'));
     k *= (eff > 0 ? STRONG : eff < 0 ? WEAK : 1) * (M.family === u.family ? OWN : 1) * (x.status?.id === 'soak' ? SOAK : 1) * (u.status?.id === 'stone' ? STIFF : 1);
     if (f.combo && x.status?.id === f.combo[0]) k *= f.combo[1];
     if (f.last && x.left < 0.35) k *= f.last;
@@ -140,7 +147,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   function comeIn(s, i, forced) {
     const was = me(s), u = sides[s][i];
     was.shield = 0; was.guard = null; was.dodge = 0; was.struck = false; was.lifts = { power: 0, defense: 0, speed: 0 };
-    front[s] = i; u.at = now + span(u, forced ? STEP_IN : SWAP);
+    front[s] = i; u.here = 0; u.at = now + span(u, forced ? STEP_IN : SWAP);
     say('change', u, { out: was.i, forced });
   }
   function after(u) { // the end of its turn: what it has bites, and wears off
@@ -154,7 +161,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   }
   function doTurn(u, c) { // one turn of whoever is up
     const x = me(1 - u.s); let wait;
-    u.turns++; count++;
+    u.turns++; u.here++; count++;
     if (c.lantern) {
       const chance = clamp(+catching(info(c.lantern)) || 0, 0, 1), r = R(), caught = r < chance;
       ev.push({ k: 'lantern', s: x.s, i: x.i, lantern: c.lantern, chance, sways: caught ? 3 : clamp(1 + Math.floor(3 * chance / Math.max(r, 0.01)), 1, 3), caught });
@@ -169,7 +176,8 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   // ---- the row goes on until you have to choose
   function run() {
     for (;;) {
-      if (!able(1).length) return end(me(1).gone ? 'caught' : 'beaten'); // both at once: then it is yours
+      if (me(1).gone) return end('caught');
+      if (!able(1).length) return end('beaten'); // both at once: then it is yours
       if (!able(0).length) return end('lost');
       if (me(0).tired) { need = 'change'; return; }
       if (me(1).tired) { comeIn(1, nextFoe(), true); ev.push({ k: 'row', order: order() }); continue; }
@@ -246,7 +254,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
       const v = value(u, x, MOVES[m.id], style, own, his) + (how === 'master' ? 0 : 0.08 * R());
       if (v > top) { top = v; best = { move: m.id, style }; }
     }
-    if (how !== 'easy' && u.status?.id !== 'root' && !log.fresh?.[u.s]) { // is somebody else better here? Not twice in a row
+    if (how !== 'easy' && u.status?.id !== 'root' && (u.here > 1 || !count)) { // is somebody else better here? Not twice in a row
       const here = odds(u, x), cost = 0.12 + rate(x, u) * span(x, 100) / u.max; let go = null, gain = how === 'master' ? 0.3 : 0.5;
       for (const o of able(u.s)) if (o !== u && odds(o, x) - here - cost > gain) { gain = odds(o, x) - here - cost; go = o; }
       if (go && x.left > 0.3) return { change: go.i };
