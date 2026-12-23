@@ -14,7 +14,7 @@ def piece(ground=None, lo=True, reach=1.4, dark=1.0):
     def d(f): PIECES[f.__name__] = (f, dict(ground=ground, reach=reach, dark=dark), lo); return f
     return d
 C = lambda *a: np.array(a, float)
-RUGB, RUGG = C(.42, .50, .64), C(.48, .62, .42); RED, BLUE, CREAM, GREEN, WINE, NAVY = C(.80, .24, .24), C(.27, .47, .76), C(1, .95, .84), C(.36, .58, .34), C(.62, .20, .28), C(.25, .36, .60)
+RUGB, RUGG = C(.50, .50, .55), C(.48, .62, .42); RED, BLUE, CREAM, GREEN, WINE, NAVY = C(.80, .24, .24), C(.27, .47, .76), C(1, .95, .84), C(.36, .58, .34), C(.62, .20, .28), C(.25, .36, .60)
 F01, F12, F23 = 6.4, 8.8, 13.8                                      # from floor to floor (places/castle.js: F0..F3)
 
 # ------------------------------------------------------------------ more tools
@@ -539,7 +539,7 @@ def ci_stairb(p): # the west stair: from the first floor up to the terrace
 @piece(lo=False)
 def ci_top(p): # her room at the top of the tower. origin (0, F3, -42)
     with p.at(-1.9, 0, -2.3, ry=.7): p.box((0, .3, 0), (1.3, .4, 2.3), 'wood', b=.05, grain=2); p.box((0, .56, .1), (1.2, .22, 2.1), 'cloth', b=.09, tint=C(1, .72, .8)); p.box((0, .7, -.8), (.9, .18, .5), 'cloth', b=.08); p.box((0, .8, -1.15), (1.4, 1.2, .12), 'wood', b=.05); pic(p, (0, .95, -1.08), (1, 0, 0), (0, 1, 0), .7, .7, 'rose')
-    p.lathe([(0, .02), (1.5, .02, 'cloth', {'tint': C(.62, .78, 1)}), (1.7, .015, 'cloth', {'tint': C(1, .86, .5)})], 18, 'cloth', b=0)
+    p.lathe([(0, .02), (1.5, .02, 'cloth', {'tint': C(.80, .56, .56)}), (1.7, .015, 'cloth', {'tint': C(1, .86, .5)})], 18, 'cloth', b=0)
     with p.at(2.6, 0, -1.6): p.lathe([(0, .62), (.55, .62, 'wood', {'v': 0.}), (.55, .54, 'wood'), (.09, .5, 'wood'), (.09, .1, 'wood'), (.3, 0, 'wood')], 12, 'wood', b=.02); [cup(p, x, .62, z, 'plaster', .12) for x, z in ((-.25, .1), (.25, -.1))]; p.lathe([(.03, .92), (.1, .86, 'plaster'), (.16, .74, 'plaster'), (.1, .62, 'plaster')], 9, 'plaster', b=0, soft=80, tint=C(.7, .85, 1))
     for x, z in ((1.8, -2.4), (3.0, -.7)): # two seats: one for a guest
         with p.at(x, 0, z): p.lathe([(0, .3), (.3, .28, 'cloth'), (.34, .16, 'cloth'), (.28, 0, 'cloth')], 10, 'cloth', b=0, soft=70, tint=RED * 1.2)

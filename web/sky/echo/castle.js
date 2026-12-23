@@ -122,8 +122,8 @@ export function createCastle(X) {
     const b = Q.braid; shot(3.6, { e: [3.6, F3 + 0.6, -31], l: [0, F3 + 0.4, -38] }, { e: [6.6, F2 + 5, -26], l: [0, F2 + 6, -38], f: 56 }); play('braid'); A.braid.down(1); await nap(2.4); w.fx.burst?.('petals', b.x, F2 + 1, b.z); await nap(0.9);
   }, 40).then(() => ui.say(t('cs.climb'), { icon: 'grow', ms: 4200 }));
   const twist = () => scene(async () => {
-    const P = A.princess, z = Q.PT.z; set(0.9, F3, z + 1.6, PI * 1.15); P.set(-1, F3, z + 0.2, 0.9); P.play('wave', { once: true }); const a = { e: [3.4, F3 + 1.9, z + 5.2], l: [-0.2, F3 + 1.25, z + 0.8] }, b = { e: [-3.6, F3 + 2.2, z + 4.8], l: [0, F3 + 1.3, z + 0.8] };
-    shot(6.4, a, { e: [2.4, F3 + 1.7, z + 4.6], l: [-0.4, F3 + 1.3, z + 0.7] }); await talk(P, 'cs.p2', 3.2); P.play('laugh'); await talk(P, 'cs.p3', 3.2); shot(7, b, { e: [-3, F3 + 1.8, z + 4.4], l: [0, F3 + 1.35, z + 0.8] }); P.play('talk'); await talk(P, 'cs.p4', 3.6); await talk(P, 'cs.p5', 3.4);
+    const P = A.princess, z = Q.PT.z; set(0.9, F3, z + 1.6, PI * 1.15); P.set(-1, F3, z + 0.2, 0.9); P.play('wave', { once: true }); const a = { e: [3.4, F3 + 1.9, z + 5.2], l: [-0.2, F3 + 1.25, z + 0.8] }, b = { e: [-0.7, F3 + 2.2, z + 8.6], l: [0, F3 + 1.15, z + 0.9] };
+    shot(3.2, { e: [0.35, F3 + 1.6, z + 3], l: [-1, F3 + 1.35, z + 0.2], f: 40 }, { e: [0.2, F3 + 1.55, z + 2.7], l: [-1, F3 + 1.38, z + 0.2], f: 40 }); await talk(P, 'cs.p2', 3.2); shot(3.4, a, { e: [2.9, F3 + 1.8, z + 5], l: [-0.3, F3 + 1.3, z + 0.8] }); P.play('laugh'); await talk(P, 'cs.p3', 3.2); shot(7, b, { e: [-0.1, F3 + 1.9, z + 8], l: [0, F3 + 1.2, z + 0.9] }); P.play('talk'); await talk(P, 'cs.p4', 3.6); await talk(P, 'cs.p5', 3.4);
     shot(6.6, { e: [5.4, F3 + 3, z + 9], l: [0, F3 + 1.2, z] }, { e: [9, F3 + 6, z + 17], l: [0, F3 + 1, z], f: 52 }); play('fanfare'); P.play('wave'); w.fx.burst?.('hearts', -1, F3 + 1.9, z + 0.4); await talk(P, 'cs.p6', 3.4); await nap(2.6); tell('done'); tell('friend'); homes(); X.audio?.play?.('finish');
   }, 60).then(() => ui.say(t('cs.friend'), { icon: 'heart', ms: 4600 }));
   const set = (x, y, z, yaw) => { p.x = x; p.y = y; p.z = z; p.vx = p.vy = p.vz = 0; p.ground = null; p.yaw = yaw; p.last = { x, y, z }; };
@@ -135,6 +135,7 @@ export function createCastle(X) {
   const hands = r => { if (busy !== 'braid') return; const go = r.jump ? 1 : clamp(-r.z * 1.3, -1, 1); moving = calm(moving, abs(go) > 0.15 ? go : 0, 1 / 60, 7); climb += moving * CLIMB / 60 * (moving < 0 ? 1.7 : 1); const y = F2 + climb; if (!half && climb > (F3 - F2) * 0.5) { half = true; talk(A.princess, 'cs.half', 3); } if (y > F3 + 0.5) return letGo(true); if (climb < 0.2) return letGo(false); const b = A.braid?.point ? A.braid.point(max(0, B.y - y - 1.2)) : B; p.x = b.x; p.z = b.z + 0.34; p.y = y; A.braid.pull?.(0.6); p.vx = p.vy = p.vz = 0; p.yaw = PI; p.ground = null; p.climb = 0.2; p.last = { x: B.x, y: F2, z: B.z + 1.5 }; };
 
   // ------------------------------------------------------------ the quiet button
+  const TOP = { dist: 5, up: 1.5 }; // under her roof the lens stays close
   const offer = (id, x, y, z, r, icon, key, use, name) => { const d = hypot(p.x - x, p.z - z); if (d > r || abs(p.y - y) > 2.2 || near && near.d < d) return; near = { id, d, x, z, icon, label: t(key), name, use }; };
   const best = () => { for (let i = Q.rests.length - 1; i > 0; i--) if (told('r' + i)) return i; return 0; };
   function offers() {
@@ -176,7 +177,7 @@ export function createCastle(X) {
   const where = n => { const [x, y, z, yaw] = HERE[n] || HERE.rim; return { x, y, z, yaw }; };
   build(); gates(); shut('g1'); shut('g2'); const ready = people().catch(e => console.warn('sky: the castle without people', e));
   return {
-    get near() { return near; }, get busy() { return busy; }, get view() { return view; }, update, hands, where, first: () => ready, pose() {}, stop() { if (busy) letGo(false); },
+    get near() { return near; }, get busy() { return busy; }, get view() { return view || (p.y > F3 - 0.5 && hypot(p.x, p.z - Q.PT.z) < 4.6 ? TOP : null); }, update, hands, where, first: () => ready, pose() {}, stop() { if (busy) letGo(false); },
     get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { arrive, task, dragon, braidFilm, twist, grab, fight }, told, tell,
     dispose() { gone.v = true; if (follow) cam.follow = follow; stopHands?.(); for (const [, r] of naps.splice(0)) r(); layer.remove(); css.remove(); for (const k in doors) doors[k].g?.removeFromParent(); for (const k in rooms) rooms[k].removeFromParent(); w.lampsOf(); X.sound?.loop?.('cs_wind', null); X.sound?.loop?.('cs_snore', null); F?.dispose(); },
   };

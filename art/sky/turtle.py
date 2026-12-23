@@ -263,6 +263,10 @@ def stick(a, b, r, col, seg=4):
     T = np.array(T); w = np.cross(V[T[:, 1]] - V[T[:, 0]], V[T[:, 2]] - V[T[:, 0]]); N = np.r_[n, n]; T = np.where((np.einsum('ij,ij->i', w, N[T].sum(1)) < 0)[:, None], T[:, ::-1], T); return V, N, np.tile(np.asarray(col, float), (2 * seg, 1)), T
 
 # ------------------------------------------------------------------ the boat with the paper fan for a sail, and its jetty (real size)
+def lamp(one, r, lo, hi, at):
+    """a paper lantern: ribs, a warm heart, darker to above and below"""
+    k = 17; u = np.linspace(0, 1, k); c = np.sin(PI * u); one('glow', turn([(max(.0, r * (.34 + .66 * c[i] ** .7) - (.012 if i % 2 else 0)), lo + (hi - lo) * u[i]) for i in range(k)], at, [mix(hexc('#C85A2E'), hexc('#F2B04E'), c[i] ** 1.3) * (.93 if i % 2 else 1) for i in range(k)], 14))
+    for y, s in ((lo, -.05), (hi, .05)): one('skin', turn([(0, y), (r * .4, y), (r * .4, y + s), (0, y + s)], at, hexc('#7C4A34'), 10))
 def boat():
     WOOD, DARK, PAPER, CORAL, TEAL = hexc('#B87A4C'), hexc('#7C4A34'), hexc('#FFF1D6'), hexc('#F08A6C'), hexc('#4FA6A0'); one = lambda k, q, tile=2.2: put('lt_boat', k, *q, tile=tile, scale=1.0)
     L, n, m = 2.9, 15, 9; x = np.linspace(-1, 1, n); a = np.linspace(-PI / 2, PI / 2, m); w = 1.12 * (1 - np.abs(x) ** 2.6) ** .75; keel = -.62 + .95 * np.abs(x) ** 3.2; rim = .42 + .62 * np.abs(x) ** 2.6 + .5 * np.clip(x, 0, 1) ** 5      # bow at -z
@@ -281,7 +285,7 @@ def boat():
         X, N, C, T = net2(F, Cc); nz = N[:, 2:3]; N = N * np.where(nz * s < 0, -1, 1); g = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); T = np.where((g[:, 2] * s < 0)[:, None], T[:, ::-1], T); put('lt_boat', 'paper', X + N * .012, N, C, T, tile=2.2, scale=1.0)
     for i in range(0, k, 2): one('skin', stick(F[0, i], F[-1, i] * [1.03, 1.02, 1], .03, DARK, 4))
     for s in (-1, 1): one('skin', stick((s * .1, .9, .1), (s * 1.0, .62, 1.0), .02, DARK, 3))
-    one('skin', stick((0, .9, L - .35), (0, 2.05, L - .1), .05, DARK, 5)); one('skin', stick((0, 2.05, L - .1), (0, 2.05, L + .35), .04, DARK, 5)); one('glow', turn([(0, 1.35), (.19, 1.42), (.24, 1.62), (.19, 1.82), (0, 1.9)], (0, .05, L + .32), A(1, .82, .46), 8)); one('skin', turn([(.1, 1.93), (.12, 1.97), (0, 2.03)], (0, .05, L + .32), DARK, 6))
+    one('skin', stick((0, .9, L - .35), (0, 2.05, L - .1), .05, DARK, 5)); one('skin', stick((0, 2.05, L - .1), (0, 2.05, L + .35), .04, DARK, 5)); lamp(one, .24, 1.35, 1.92, (0, .05, L + .32)); one('skin', turn([(.1, 1.93), (.12, 1.97), (0, 2.03)], (0, .05, L + .32), DARK, 6))
     # a wing for each side (it beats slowly): origin at the side of the boat, it goes out along +x
     th = np.linspace(-.15, 1.15, 7); W = np.array([[A(math.cos(t * .9) * r, .05 * (i % 2) * r, math.sin(t * .9) * r * .9) for i, t in enumerate(th)] for r in np.linspace(.25, 2.0, 5)]); Cw = np.array([[mix(TEAL, PAPER, sm(0, .5, j / 4)) * (1 if i % 2 else .93) for i in range(7)] for j in range(5)])
     for s in (1, -1): X, N, C, T = net2(W, Cw); N = N * np.where(N[:, 1:2] * s < 0, -1, 1); g = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); T = np.where((g[:, 1] * s < 0)[:, None], T[:, ::-1], T); put('lt_wing', 'paper', X + N * .01, N, C, T, tile=2.2, scale=1.0)
@@ -295,7 +299,7 @@ def jetty():
         for z in (.4, 2.7, 5.0): one('skin', stick((s * 1.5, -.7, z), (s * 1.5, .95, z), .1, DARK, 6)); one('skin', turn([(.13, 0), (.15, .07), (0, .16)], (s * 1.5, .95, z), GOLD, 6))
         for a, b in ((.4, 2.7), (2.7, 5.0)):
             pts = [A(s * 1.5, .78 - .22 * math.sin(PI * u), a + (b - a) * u) for u in np.linspace(0, 1, 6)]; [one('skin', stick(p, q, .035, hexc('#D8B888'), 4)) for p, q in zip(pts, pts[1:])]
-    one('skin', stick((1.5, .9, 5.0), (1.5, 2.9, 5.0), .08, DARK, 6)); one('skin', stick((1.5, 2.85, 5.0), (.75, 3.0, 5.0), .05, DARK, 5)); one('glow', turn([(0, 2.1), (.2, 2.18), (.27, 2.42), (.2, 2.68), (0, 2.76)], (.8, .05, 5.0), A(1, .8, .42), 8)); one('skin', turn([(.12, 2.8), (.14, 2.85), (0, 2.95)], (.8, .05, 5.0), hexc('#B4483C'), 6))
+    one('skin', stick((1.5, .9, 5.0), (1.5, 2.9, 5.0), .08, DARK, 6)); one('skin', stick((1.5, 2.85, 5.0), (.75, 3.0, 5.0), .05, DARK, 5)); lamp(one, .28, 2.1, 2.8, (.8, .05, 5.0)); one('skin', turn([(.12, 2.8), (.14, 2.85), (0, 2.95)], (.8, .05, 5.0), hexc('#B4483C'), 6))
 if __name__ == '__main__':
     dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]; shell(); head(); arm(); paw(); tail()
     for k, tone, f in (('isles', hexc('#8FA45A'), isles), ('castle', hexc('#A9B4C8'), castle), ('haunt', hexc('#6C7488'), haunt), ('fair', hexc('#D49A7C'), fair), ('peak', hexc('#5E6878'), peak)): far(k, tone, f)

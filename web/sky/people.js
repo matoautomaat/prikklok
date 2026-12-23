@@ -64,6 +64,7 @@ const HEAD = V(0, 0.15, -0.01), STICKS = { xin: [{ end: BACK.xin.at.clone().addS
 
 // the pack keeps places in steps of 1/8192 m: back to plain metres
 function unpack(g) {
+  if (g.userData.plain) return g; g.userData.plain = true; // the pack stays in memory when the game is built again (another land, a lost graphics card): done once, not twice
   const real = a => { const o = new Float32Array(a.count * 3); for (let i = 0; i < a.count; i++) { o[i * 3] = a.getX(i) * Q; o[i * 3 + 1] = a.getY(i) * Q; o[i * 3 + 2] = a.getZ(i) * Q; } return new THREE.BufferAttribute(o, 3); };
   g.setAttribute('position', real(g.attributes.position));
   const m = g.morphAttributes; if (m.position) {

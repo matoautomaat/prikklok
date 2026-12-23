@@ -43,7 +43,7 @@ export function inSight(from, open, sees, out = new Set(), deep = 3) { out.add(f
 // ------------------------------------------------------------ the candles
 export const warmth = (zone, lit) => { if (lit.length >= COUNT) return 1; if (zone === 'dining') return 0; if (zone === 'out') return lit.length / COUNT; return CANDLES.some(c => lit.includes(c.id) && WARMS[c.id].some(r => ZONE(r) === zone)) ? 1 : 0; };
 // what is kept: soft null = not chosen yet
-export const fresh = () => ({ soft: null, lit: [], done: 0, seed: 1 });
-export function tidy(o) { const s = fresh(); if (!o || typeof o !== 'object') return s; if (typeof o.soft === 'boolean') s.soft = o.soft; if (Array.isArray(o.lit)) s.lit = CANDLES.map(c => c.id).filter(id => o.lit.includes(id)); s.done = Math.max(0, o.done | 0); s.seed = Math.max(1, o.seed | 0); return s; }
+export const fresh = () => ({ soft: null, lit: [], done: 0, sat: 0, seed: 1 });
+export function tidy(o) { const s = fresh(); if (!o || typeof o !== 'object') return s; if (typeof o.soft === 'boolean') s.soft = o.soft; if (Array.isArray(o.lit)) s.lit = CANDLES.map(c => c.id).filter(id => o.lit.includes(id)); s.done = Math.max(0, o.done | 0); s.sat = o.sat ? 1 : 0; s.seed = Math.max(1, o.seed | 0); return s; }
 // who sits where when it is over: [kind, variant] for every chair of the table but yours
 export const GUESTS = [['lady', 0], ['lantern', 0], ['imp', 0], ['lady', 1], ['lantern', 1], ['imp', 1], ['lantern', 2]].slice(0, SEATS.length - 1);

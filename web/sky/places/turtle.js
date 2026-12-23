@@ -8,11 +8,11 @@ export const TOP = { hx: 75, hz: 55 };                      // half the size of 
 export const lawn = (size = 1) => [[0, 0, 54], [-22, 0, 50], [22, 0, 50], [-41, 0, 35], [41, 0, 35]].map(b => b.map(v => v * size));
 export function turtle(C, { x = 0, y = 0, z = 0, size = 1, yaw = 0 } = {}) { C.turtle = { x, y, z, size, yaw }; return C.turtle; }
 // every turtle in the sky, for the map, the veil and the far view. Its far look is `lt_far_<key>` in assets/turtle.pack (art/sky/turtle.py), its
-// picture assets/lands/<key>.webp. at: the middle of its picture on the map in %; veil: the sky while you fly there (top, middle, low, clouds); note: a soft line under the name
+// picture assets/lands/<key>.webp. at: the middle of its picture on the map in % (at5: with five or more); veil: the sky while you fly there (top, middle, low, clouds); note: a soft line under the name
 export const HERD = {
-  isles: { name: ['Wolkeneilanden', '云上群岛'], at: [50, 80], veil: ['#5FA8E6', '#BFE0F6', '#FFF4DC', '#FFFFFF'] },
-  castle: { name: ['Hemelkasteel', '天空城堡'], at: [50, 25], veil: ['#3F86D8', '#A9D0F4', '#FBEAD8', '#FFFFFF'] },
-  haunt: { name: ['Spookhuis', '幽灵古宅'], at: [76, 47], veil: ['#1C2547', '#465A7C', '#7E9A9E', '#A9BDC4'] },
-  fair: { name: ['Kermis', '云上游乐园'], at: [24, 47], veil: ['#2B2F78', '#8A66B0', '#F4B090', '#FFDCC8'] },
-  peak: { name: ['Reuzenberg', '巨兽山'], at: [77, 72], veil: ['#232B3C', '#4A5668', '#8C97A2', '#AEB8C2'], note: ['Hier wonen reuzen. Neem je sterkste vrienden mee', '这里住着巨兽，带上最强的伙伴吧'] },
+  isles: { name: ['Wolkeneilanden', '云上群岛'], at: [50, 80], at5: [27, 80], veil: ['#5FA8E6', '#BFE0F6', '#FFF4DC', '#FFFFFF'] },
+  castle: { name: ['Hemelkasteel', '天空城堡'], at: [50, 27], veil: ['#3F86D8', '#A9D0F4', '#FBEAD8', '#FFFFFF'] },
+  haunt: { name: ['Spookhuis', '幽灵古宅'], at: [77, 50], veil: ['#1C2547', '#465A7C', '#7E9A9E', '#A9BDC4'] },
+  fair: { name: ['Kermis', '云上游乐园'], at: [23, 50], veil: ['#2B2F78', '#8A66B0', '#F4B090', '#FFDCC8'] },
+  peak: { name: ['Reuzenberg', '巨兽山'], at: [70, 81], veil: ['#232B3C', '#4A5668', '#8C97A2', '#AEB8C2'], note: ['Hier wonen reuzen. Neem je sterkste vrienden mee', '这里住着巨兽，带上最强的伙伴吧'] },
 };
