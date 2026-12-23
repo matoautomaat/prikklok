@@ -1,4 +1,4 @@
-# TRAVEL: notes (last: 04:28)
+# TRAVEL: notes (last: 09:55, second maker)
 
 ## What is there
 - `web/sky/courses.js` keys castle haunt fair + LANDS. `web/sky/again.js` life.go({place, from}) = the game is taken down and built again elsewhere.
@@ -12,20 +12,19 @@
 - main.js: LANDS import, key = saved land, broken() goes back to opts.from, t.add(C.texts), guardFight/X.duel, living(), sail(), C.live as the living part, travel in update/look/dispose, land() instead of the camp film when opts.from.
 - look.js: lights high, haunted, evening. texts.js: t.add. again.js: life.go. echo/map.js: a colour for unknown places (TINT.meadow).
 
+- NEW 09:20: people.js unpack() works only once per model (hero was invisible after EVERY flight; the same after a lost graphics card): bring this to the live branch too. main.js: `ui.on.stay()` after a flight or restart (else 'turn your phone' comes back each time), `stay: () => stand(true)` in sail(). audio.js: ui_no.
+
 ## How to run
-- server: python3 -m http.server 8461 in web/ ; `bash ld_travel/shot.sh "place=castle&hour=0.4" a.png "js"` ; `node ld_travel/trip.cjs castle fair "900,3000" t` (NODE_PATH=$(npm root -g), through slot_low.sh) ; `node --test tests/sky/travel.test.mjs`
-- The machine is very full: a page takes 50 to 100 s to start.
+- server: python3 -m http.server 8461 -d web ; everything through slot_low.sh, NODE_PATH=$(npm root -g)
+- `node tour.cjs <from> <to> <prefix>` = one whole trip on phone size with pictures in shots/ (SHORT=1, AGAIN=1 opens the game again, EMPTY=1 no first friend, LANG2=zh, BREAK=castle.pack LEFT=99 never comes, THROW=haunt cannot be built)
+- `node flights.cjs 6 castle fair,haunt,...` = memory; `node veil.cjs veil.png` = all veils; `bash go1.sh` = bake + copy turtle.pack; `bash icons.sh` then `python crop.py` = pictures of the map (always crop.py last)
+- `node --test tests/sky/*.test.mjs` takes more than a minute: file by file (tests.log)
 
-## Seen to work (in the game, 390x844)
-- 04:13 castle -> fair whole trip: map, take off, veil, rebuild, arrival, step out. isles -> fair up to the veil. fair -> castle while castle.pack was missing: the boat turned back.
-- all node tests 04:21: only sound.test fails (ui_no in echo/duel_ui.js, not from here).
+## Seen (09:30 to 09:55, real game, 390x844)
+castle-fair, isles-haunt, haunt-isles, isles-castle, fair-castle, castle-isles (zh): map, far turtle above the sail, veil, arrival past the turtle, hero there; saved place right after landing and after opening again (castle, isles). All 25 test files green 09:46.
 
-## Next
-1. look at the new turtle (mk.sh = build + four pictures a.png a2.png)  2. icons.sh (five pictures)  3. flights.cjs 10 = memory  4. trip.cjs isles haunt, and home again; saved place  5. failed load on purpose
-
-09:15 taken over by a second maker after the usage limit; a.png a2.png icons.png are of the last pack (05:09), pack in web/ is the same
-09:20 FOUND: after every flight the hero was invisible (people.js unpack() scaled the shared model a second time: 1/8192 of its size; the same would happen after a lost graphics card). Repairing. Also: veil edges, texts through the veil, far turtles not in sight (hidden behind the sail), map pictures small, flat yellow lantern. arr.cjs = arrival at true speed
-09:26 repaired: hero, veil edges, texts/turn-your-phone after a flight, map pictures (crop.py), lanterns (lamp() in turtle.py), far turtles in better places (SLOTS in travel.js). Pack baked 09:22. tour.cjs = everything in one run (y = castle to fair, z = isles to haunt, b = broken on purpose); logs y.log z.log b.log. ui_no added to audio.js
-09:35 hero is back after a flight (seen isles to haunt, z.log). Far turtles nearer and clearer (SLOTS, close, haze), veil clouds with volume (puffs; look: veil.cjs). y (castle to fair) and b (broken on purpose) still in the queue
-09:39 arrival now comes in on the side of the head of the turtle, the lens looks half at it (land() in travel.js, spot/face_). In the queue: b (castle.pack broken), w (haunt home + opened again), u (isles to castle + opened again)
-09:41 seen on phone size: castle-fair, isles-haunt, haunt-isles, isles-castle, fair-castle: hero, far turtles above the sail, veil, arrival all good; opened again = same land (castle, isles). One failed download is tried again by itself. In the queue: go1 (lamp of the jetty to the outside), b2 (castle.pack never comes), c (land that will not build)
+## Open
+- memory: castle 118 MB at the start, 147 MB after 4 flights; one old world (Scene) stays alive until the next flight. Graphics side is steady.
+- fair.webp / fair_s.webp do not exist: two 404 at every visit to the fair (pieces.add asks for a picture of each pack)
+- fair at the arrival spot 217k triangles (limit 200k): maker FAIR
+- the home world without a first friend: no button at the boat there; 'turn your phone' at every opening in portrait (old rule of the game)
