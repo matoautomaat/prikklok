@@ -12,7 +12,8 @@ Everything is ours: numbers in, <raw>/<id>_a.glb and _b.glb out, in the form kit
              b.petals(name, at, up, ...)             profile = [(radius, height), ..] from the inside or bottom to the top
  5. PAINT    b.spots('green', 40, .02, '#2F6F5A')  b.patch(lambda p, n, q: 0..1, colour, on='bowl')  b.line(points, width, colour)
              q = where on a hard thing: lathe (turn 0..1, along 0..1), tube (round, along), sheet (u, v)
- 6. from _raw import raw, part, make: raw('x_a', young) builds it (only when something changed), part('x_a', 'bowl') is for stiff / shine / glow.
+ 6. from _raw import raw, part, make, hang: raw('x_a', young) builds it (only when something changed), part('x_a', 'bowl') is for stiff / shine / glow,
+    hang('x_a', 'water', ('x_hat', .8), ('x_water', .4)) lets a thing hang softly between bones.
     P <id>.py look   -> <id>_look.jpg, big, with the grid.   P <id>.py -> the pack."""
 import os, sys, io, json, struct, inspect, hashlib, numpy as np
 from PIL import Image, ImageDraw
@@ -24,10 +25,10 @@ rgb = lambda h: np.array([int(h[i:i+2], 16) for i in (1, 3, 5)], float)/255 if i
 FLIP = np.array([-1., 1, 1]); mixc = lambda a, b, k: a+(b-a)*np.asarray(k)[..., None]
 def turned(t):
     x, y, z = np.radians(t); c, s = np.cos, np.sin; X = np.array([[1, 0, 0], [0, c(x), -s(x)], [0, s(x), c(x)]]); Y = np.array([[c(y), 0, s(y)], [0, 1, 0], [-s(y), 0, c(y)]]); Z = np.array([[c(z), -s(z), 0], [s(z), c(z), 0], [0, 0, 1]]); return Y @ X @ Z
-def path(pts, rad, n=5):
-    """More points on a soft line through these."""
+def path(pts, rad, n=5, calm=False):
+    """More points on a soft line through these; calm = it never swings outside them."""
     from scipy.interpolate import PchipInterpolator, CubicSpline
-    p = np.array(pts, float); r = np.broadcast_to(np.array(rad, float), (len(p),)); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; t = np.unique(np.concatenate([np.linspace(a, b, n+1) for a, b in zip(s[:-1], s[1:])])); return (CubicSpline(s, p)(t) if len(p) > 2 else np.array([np.interp(t, s, p[:, i]) for i in range(3)]).T), PchipInterpolator(s, r)(t), t/s[-1]
+    p = np.array(pts, float); r = np.broadcast_to(np.array(rad, float), (len(p),)); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(p, axis=0), axis=1))]; t = np.unique(np.concatenate([np.linspace(a, b, n+1) for a, b in zip(s[:-1], s[1:])])); return (PchipInterpolator(s, p)(t) if calm else CubicSpline(s, p)(t) if len(p) > 2 else np.array([np.interp(t, s, p[:, i]) for i in range(3)]).T), PchipInterpolator(s, r)(t), t/s[-1]
 _R = np.random.default_rng(5).random((48, 48, 48))
 def noise(p, f):
     """Soft noise in space, 0..1; f = how many a unit (one number or three)."""
@@ -76,7 +77,7 @@ class Beast:
     def lathe(s, name, profile, skin, at=(0, 0, 0), up=(0, 1, 0), n=40, more=4, wave=None, close=True, uv=1, fine=False, soft=True):
         """Turned round an axis. The profile goes from the axis along the outside (bottom first) and, for something open, back inside.
         wave(turn, along) -> times the radius. soft=False keeps the corners."""
-        p = np.array(profile, float); up = unit(np.array(up, float)); a = unit(np.cross(up, [0.02, 0.05, 1])); b = np.cross(a, up); P3 = np.c_[p, np.zeros(len(p))]; P, _, T = path(P3, 1, more) if soft else (P3, 0, np.linspace(0, 1, len(p))); P[:, 0] = np.maximum(P[:, 0], 0); m = len(P); V, F, Q = [], [], []
+        p = np.array(profile, float); up = unit(np.array(up, float)); a = unit(np.cross(up, [0.02, 0.05, 1])); b = np.cross(a, up); P3 = np.c_[p, np.zeros(len(p))]; P, _, T = path(P3, 1, more, calm=True) if soft else (P3, 0, np.linspace(0, 1, len(p))); P[:, 0] = np.maximum(P[:, 0], 0); m = len(P); V, F, Q = [], [], []
         for (r, h, _), t in zip(P, T):
             for i in range(n+1): w = i/n; k = 1 if wave is None else wave(w, t); V.append(np.array(at)+up*h+(a*np.cos(w*2*np.pi)+b*np.sin(w*2*np.pi))*r*k); Q.append((w, t))
         for j in range(m-1):
@@ -346,7 +347,18 @@ def levels(sh, targets):
     import copy; L = _levels(sh, targets[:2]); fine = known(sh.name)['_fine']; far = np.zeros(len(sh.V), bool)
     if len(fine): far = cKDTree(fine).query(sh.V)[0] < 2e-4
     s = copy.copy(sh); f = L[-1].reshape(-1, 3); s.F = f[~far[f[:, 0]]]; return L+_levels(s, targets[2:])
-kit.find_eyes, kit.levels = find_eyes, levels
+kit.find_eyes, kit.levels = find_eyes, levels; _weights = kit.weights; HANG = {}
+def hang(name, piece, *way):
+    """A thing that hangs between bones: way = (bone, height), .. from the top down; in between it goes over softly. For water, ribbons, tassels."""
+    HANG.setdefault(name, []).append((piece, way))
+def weights(sh, B, *a, **k):
+    J, w, W = _weights(sh, B, *a, **k); by = {b[0]: i for i, b in enumerate(B)}
+    for piece, way in HANG.get(sh.name, []):
+        m = part(sh.name, piece)(sh.P, None) > 0; y = sh.P[m, 1]; h = np.array([x[1] for x in way])[::-1]; X = np.zeros((m.sum(), len(B)))
+        for i, (bone, _) in enumerate(way): X[:, by[bone]] += np.interp(y, h, np.eye(len(way))[i][::-1])
+        W[m] = X
+    J = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, J, 1); w[w < .03] = 0; w /= w.sum(1, keepdims=True); J[w == 0] = 0; return J, w, W
+kit.weights = weights
 def make(id, **forms):
     """P <id>.py look = only the pictures with the grid; else the pack."""
     if 'look' in sys.argv:

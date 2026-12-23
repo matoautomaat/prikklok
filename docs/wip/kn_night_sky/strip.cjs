@@ -1,5 +1,5 @@
 // one place, many hours: node strip.cjs <place> <prefix> <hours,comma> [weather] [js]   env: TIER, W, H, DPR, WAIT
-const { chromium } = require('/home/user/prikklok-kin/node_modules/playwright'), path = require('path');
+const { chromium } = require('playwright'), path = require('path');
 const AT = JSON.parse(require('fs').readFileSync(path.join(__dirname, 'places.json')));
 (async () => {
   const [, , place, pre, hours, weather = 'clear', js = ''] = process.argv, port = process.env.PORT || 8171, t0 = Date.now(), P = AT[place];
