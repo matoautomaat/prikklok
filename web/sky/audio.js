@@ -409,15 +409,16 @@ export function createAudio(testCtx) {
   const beat = () => { if (!ctx || ctx.state !== 'running') return; hall(); pump(ctx.currentTime + 0.5); ambient(); calm(); };
 
   /* ----- the place you are in ----- */
-  // [birds, crickets, leaves, fire] of each place; water is heard where it is
-  const LIFE = { camp: [0.8, 0.8, 0.5, 0], resto: [0.7, 0.5, 0.3, 0], meadow: [1, 1, 0.7, 0], grove: [1, 0.9, 1, 0], falls: [0.6, 0.5, 0.4, 0], ember: [0.35, 0.6, 0.4, 0.6], crags: [0.25, 0.15, 1, 0], moon: [0.1, 0.7, 0.35, 0] };
-  const AIR = { clear: 0.5, breeze: 1, rain: 0.5, storm: 1.4, mist: 0.25 }; let birdT = 0, nightT = 0, stormT = 0, skyK = 0;
+  // [birds, crickets, leaves, fire, sea] of each place; water is heard where it is
+  const LIFE = { camp: [0.8, 0.8, 0.5, 0], resto: [0.7, 0.5, 0.3, 0], meadow: [1, 1, 0.7, 0], grove: [1, 0.9, 1, 0], falls: [0.6, 0.5, 0.4, 0], ember: [0.35, 0.6, 0.4, 0.6], crags: [0.25, 0.15, 1, 0], moon: [0.1, 0.7, 0.35, 0], fields: [0.9, 1, 0.8, 0], woods: [0.9, 0.8, 1, 0], range: [0.25, 0.1, 1, 0], vale: [0.6, 0.7, 0.4, 0.25], coast: [0.45, 0.35, 0.35, 0, 0.42], ruins: [0.3, 0.8, 0.6, 0], wilds: [0.2, 0.5, 1, 0.1] };
+  const AIR = { clear: 0.5, breeze: 1, rain: 0.5, storm: 1.4, mist: 0.25 }; let birdT = 0, nightT = 0, stormT = 0, skyK = 0, seaK = 0;
   const ambient = () => {
-    const [birds, bugs, leaves, fire0] = LIFE[WISH.area], ph = WISH.phase, night = ph === 'night' ? 1 : ph === 'dusk' ? 0.15 + 0.7 * skyK : ph === 'morning' ? Math.max(0, 0.35 - 1.4 * skyK) : 0, wet = WISH.weather === 'rain' ? 0.7 : WISH.weather === 'storm' ? 1 : 0, t = ctx.currentTime, q = band.mode === 'battle' ? 0.45 : 1;
+    const [birds, bugs, leaves, fire0, sea = 0] = LIFE[WISH.area], ph = WISH.phase, night = ph === 'night' ? 1 : ph === 'dusk' ? 0.15 + 0.7 * skyK : ph === 'morning' ? Math.max(0, 0.35 - 1.4 * skyK) : 0, wet = WISH.weather === 'rain' ? 0.7 : WISH.weather === 'storm' ? 1 : 0, t = ctx.currentTime, q = band.mode === 'battle' ? 0.45 : 1;
     hold('crickets', bugs * night * (1 - wet) * q, 1, 0, 1.5); hold('leaves', leaves * (AIR[WISH.weather] || 0.5) * q, 0.9 + 0.12 * (AIR[WISH.weather] || 0.5), 0, 1.5); hold('rain', wet * q, 1, 0, 2); hold('fire', fire0 * q, 1, 0, 1.5);
-    hold('falls', U.fall * q, 1, 700 + 9000 * U.fall, 0.5); hold('brook', U.brook * q, 1, 0, 0.5); if (!WISH.mode || q < 1) return;
+    // the sea is the great fall far away: slow and dark, a wave every eight seconds or so. Beside a real fall you hear the fall
+    seaK += (sea - seaK) * 0.03; const wave = seaK * (0.5 + 0.32 * Math.sin(t * 0.78) + 0.18 * Math.sin(t * 0.47 + 1)); if (wave > U.fall) hold('falls', wave * q, 0.62, 420 + 2600 * wave, 0.8); else hold('falls', U.fall * q, 1, 700 + 9000 * U.fall, 0.5); hold('brook', U.brook * q, 1, 0, 0.5); if (!WISH.mode || q < 1) return;
     if (t > birdT) { const b = birds * (1 - night) * (1 - wet * 0.85) * (ph === 'morning' ? 1.5 : 1); if (birdT && b > 0.06) fire('bird', 'bird', { vol: rnd(0.5, 1), pan: rnd(-0.8, 0.8), dist: rnd(2, 14), pitch: rnd(0.9, 1.1) }); birdT = t + rnd(2, 7) / Math.max(0.3, b); }
-    if (t > nightT) { if (nightT && night > 0.6 && !wet) { if (U.brook > 0.1 && rnd() < 0.6) fire('frog', 'frog', { vol: rnd(0.5, 1), pan: rnd(-0.6, 0.6), dist: rnd(3, 10) }); else if (WISH.area === 'grove' || rnd() < 0.3) fire('owl', 'owl', { vol: rnd(0.5, 0.9), pan: rnd(-0.7, 0.7), dist: rnd(4, 14) }); } nightT = t + rnd(6, 16); }
+    if (t > nightT) { if (nightT && night > 0.6 && !wet) { if (U.brook > 0.1 && rnd() < 0.6) fire('frog', 'frog', { vol: rnd(0.5, 1), pan: rnd(-0.6, 0.6), dist: rnd(3, 10) }); else if (WISH.area === 'grove' || WISH.area === 'woods' || rnd() < 0.3) fire('owl', 'owl', { vol: rnd(0.5, 0.9), pan: rnd(-0.7, 0.7), dist: rnd(4, 14) }); } nightT = t + rnd(6, 16); }
     if (t > stormT) { if (stormT && WISH.weather === 'storm') fire('thunder', 'thunder', { vol: rnd(0.45, 0.9), pan: rnd(-0.5, 0.5), dist: rnd(2, 8), pitch: rnd(0.8, 1.1) }); stormT = t + rnd(16, 34); }
   };
   const boot = () => { if (G || dead) return; build(); timer = offline ? 0 : setInterval(beat, 60); beat(); };
