@@ -1,0 +1,2 @@
+await bot(); log(await ev(() => [H.state().at, H.told()])); for (const [n, x, y, z] of [['court', 0, 0, 9], ['ledge', 2.5, 48, -29.5]]) log(n, await ev(async ([x, y, z]) => { __sky.set(x, y, z, 0); await VT.run(0.5); return K.bump(25, 11); }, [x, y, z]));
+log(await ev(async () => { const g = __sky, l = []; for (const q of g.C.guards) l.push(q.id + ' ' + [q.x, q.y, q.z].map(v => +v.toFixed(1))); const G = g.C.guards[0]; g.set(G.x, G.y + 0.1, G.z + 2, Math.PI); await VT.run(1.5); l.push(g.offer?.label, K.btns().join()); return l; })); await shot('knight_after');

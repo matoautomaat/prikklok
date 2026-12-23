@@ -1,0 +1,1 @@
+await ev(() => { __sky.set(0, 0, 69, 0); }); await bot(); await ev(() => VT.run(2)); await go('camp', 'castle_home'); log(await ev(() => [K.pub().friends, K.pub().cats, __sky.store.state.treasures.join()]));
