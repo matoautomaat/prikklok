@@ -81,7 +81,7 @@ export async function createTemples({ w, C, me, store, t, ui, audio = null, feel
     }
     if (!B) return; const site = duel_(), now = store.now(), at = first.d < FOLK ? first.c : null; let any = false;
     for (const q of folk) {
-      const mine = q.c === at, P = q.P; if (q.rank !== 'rare') q.here = mine; else if (!mine) q.here = false; else if (!busy) { const is = trainerAt(TRAINER[q.id], now, { won: s.temples, roads: s.roads }).there; if (is !== q.here && (P.d > 22 || !seen(q.s.x, q.s.y + 1, q.s.z, 1.2))) q.here = is; } // it comes and goes when nobody looks
+      const mine = q.c === at, P = q.P; if (q.rank !== 'rare') q.here = mine; else if (!mine) q.here = false; else if (!busy) { const is = trainerAt(TRAINER[q.id], now, { won: s.temples, roads: s.roads }).there; if (is !== q.here && (hypot(q.s.x - eye.x, q.s.z - eye.z) > 24 || !seen(q.s.x, q.s.y + 1, q.s.z, 1.2))) q.here = is; } // it comes and goes when nobody looks
       P.on = q.here; P.hidden = !q.here; if (!q.here) continue; any = true; q.away = false; pose(q, dt, site && hypot(site.x - P.x, site.z - P.z) < 16 ? site : null);
     }
     B.group.visible = any; if (any) { B.light(night); B.update(dt, eye, seen, true); } if ((tick -= dt) < 0) { tick = 0.1; near = any ? offer() : null; }
