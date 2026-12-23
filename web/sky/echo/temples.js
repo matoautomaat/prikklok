@@ -40,10 +40,11 @@ export async function createTemples({ w, C, me, store, t, ui, audio = null, feel
   const shine = o => { if (o.paper) o.paper.glow = 0.05 + 1.15 * o.k; };
 
   // ---------------------------------------------------------------- the people
+  let worked = 0; const breath = async () => { const t = performance.now(); if (!worked) worked = t; if (t - worked < 5) return; await new Promise(r => setTimeout(r, 12)); worked = performance.now(); }; // at most a few ms of putting together in one picture
   async function invite() {
     people = 1; try {
       const V = await import('./village_body.js'); if (closed) return; G = V.G; const who = C.temples.flatMap(c => RANKS.map((rank, r) => ({ c, r, rank, id: `${c.id}.${rank}`, body: `t${CODE[c.id]}${r + 1}` })));
-      const b = await V.createBodies(w.look, who.map(q => ({ id: q.body, with: [], gait: /[13]3|21/.test(q.body) ? OLD : {} })), { pack: 'trainers', ground: (x, z, y) => { const f = nav.floor(x, z, y); return f > -1e8 ? f : y; } }); if (closed) return b.dispose();
+      const b = await V.createBodies(w.look, who.map(q => ({ id: q.body, with: [], gait: /[13]3|21/.test(q.body) ? OLD : {} })), { pack: 'trainers', breath, ground: (x, z, y) => { const f = nav.floor(x, z, y); return f > -1e8 ? f : y; } }); if (closed) return b.dispose();
       B = b; who.forEach((q, i) => { const s = q.c.stands[q.r], P = B.all[i]; P.x = s.x; P.y = s.y; P.z = s.z; P.yaw = s.yaw; P.on = false; P.hidden = true; P.goals(); P.snap(); folk.push({ ...q, P, s, i, look: 0, lx: 0, ld: 0, wave: 0, met: 0, glad: 0, talk: 0, here: false }); }); w.scene.add(B.group); people = 2;
     } catch (e) { console.warn('sky: trainers', e?.message); people = 0; tries++; }
   }

@@ -5,7 +5,8 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { bytes } from '../fetch.js';
 
-export function read(b) { // b: the unpacked bytes
+export function read(b) { const w = steps(b); let r = w.next(); while (!r.done) r = w.next(); return r.value; } // b: the unpacked bytes
+function* steps(b) { // one shape at a time, so that somebody who walks on meanwhile does not notice
   const text = (i, n) => new TextDecoder().decode(b.subarray(i, i + n)); if (text(0, 4) !== 'CRW1') throw new Error('crowd: another kind of file');
   const n = new DataView(b.buffer, b.byteOffset).getUint32(4, true), { extras, parts: list } = JSON.parse(text(8, n)), nv = list.reduce((a, p) => a + p[1], 0), nf = list.reduce((a, p) => a + p[2], 0), parts = {}; let at = 8 + n;
   const row = k => { const lo = b.subarray(at, at + k), hi = b.subarray(at + k, at + 2 * k); let i = 0; at += 2 * k; return () => { const z = lo[i] | hi[i++] << 8; return z & 1 ? -(z + 1) / 2 : z / 2; }; };
@@ -20,12 +21,12 @@ export function read(b) { // b: the unpacked bytes
     }
     for (const [o, r, most] of [[J, joint, 0], [W, weight, 63]]) for (let j = 0; j < 4; j++) { let s = 0; for (let i = 0; i < v; i++) { s += r(); o[i * 4 + j] = most ? Math.round(s * 255 / most) : s; } }
     for (let i = 0; i < v; i++) { let s = 0, m = 0; for (let j = 0; j < 4; j++) { s += W[i * 4 + j]; if (W[i * 4 + j] > W[i * 4 + m]) m = j; } W[i * 4 + m] += 255 - s; } // together always exactly 1
-    const g = parts[name] = new THREE.BufferGeometry(), put = (a, d, s, norm) => g.setAttribute(a, new THREE.BufferAttribute(d, s, norm)); put('position', P, 3); put('normal', N, 4, true); put('uv', U, 2, true); put('color', C, 4, true); put('skinIndex', J, 4); put('skinWeight', W, 4, true); g.setIndex(new THREE.BufferAttribute(I, 1));
+    const g = parts[name] = new THREE.BufferGeometry(), put = (a, d, s, norm) => g.setAttribute(a, new THREE.BufferAttribute(d, s, norm)); put('position', P, 3); put('normal', N, 4, true); put('uv', U, 2, true); put('color', C, 4, true); put('skinIndex', J, 4); put('skinWeight', W, 4, true); g.setIndex(new THREE.BufferAttribute(I, 1)); yield;
   }
   return { extras, parts };
 }
-export async function loadCrowd(url) {
+export async function loadCrowd(url, breath = null) { // breath: () => a promise now and then, between two shapes
   let b = new Uint8Array(await bytes(url));
   if (b[0] === 0x1f && b[1] === 0x8b) b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(b);
-  return read(b);
+  if (!breath) return read(b); const w = steps(b); let r = w.next(); while (!r.done) { await breath(); r = w.next(); } return r.value;
 }
