@@ -148,17 +148,17 @@ def scales(P, N, C, f=.42, col=JADE, dark=DEEP, on=1.0):
     a = np.arctan2(P[:, 2], P[:, 1]) * 5.2; r = P[:, 0] * f; row = np.floor(r); q = r - row; x = a + (row % 2) * .5; x = x - np.floor(x) - .5; edge = sm(.10, .34, 1 - q - .55 * (1 - 4 * x * x) + .12)[:, None]; return mix(C, mix(dark, col, mix(.25, 1.1, edge)), on)
 def arm():
     b = Body(); b.add(cone((-6, 2, 0), (10, .5, 0), 8.6, 7.2), 2, 'arm').add(cone((10, .5, 0), (25, -1.5, 0), 7.2, 5.6), 3, 'arm'); r = np.random.default_rng(8)
-    for i in range(5): a = -.9 + i * .45; p = A(6 + i * 2.6, 1 - i * .2, -6.2); b.add(lock([p, p + A(-1.5, .5 + a, -4.2), p + A(-5.5, .8 + a * 2, -7.6), p + A(-9.5, 1.5 + a * 2.6, -8.4)], (2.8, .4)), 1.0, 'tuft')
-    P, T = net(b, (-9, -12, -20), (33, 13, 11), 1.0 if FAST else .62); T = T[P[T].mean(1)[:, 0] > -4]; P, T = thin(P, T, 1500); N = grad(b, P); o = soft(b, P, N); n1 = noise(P, .5, 5)[:, None]; n2 = noise(P, .18, 6)[:, None]; C = np.tile(SAND, (len(P), 1)) * (1 + .05 * n1)
-    top = sm(-.25, .35, N[:, 1] + .2 * n2[:, 0])[:, None]; C = mix(C, scales(P, N, C), top * .85); C = mix(C, mix(GOLD, LIME, sm(-8, -14, P[:, 2:3])), sm(.5, 0, b.near(P, 'tuft'))[:, None]); C = mix(C, mix(MOSS, LIME, .4 + .4 * n1), sm(.55, .95, N[:, 1] + .3 * n2[:, 0])[:, None] * .55); put('lt_arm', 'skin', P, N, C * mix(.55, 1.05, o)[:, None], T)
+    for i in range(5): a = -.9 + i * .45; p = A(6 + i * 2.6, 1 - i * .2, 6.2); b.add(lock([p, p + A(-1.5, .5 + a, 4.2), p + A(-5.5, .8 + a * 2, 7.6), p + A(-9.5, 1.5 + a * 2.6, 8.4)], (2.8, .4)), 1.0, 'tuft')
+    P, T = net(b, (-9, -12, -11), (33, 13, 20), 1.0 if FAST else .62); T = T[P[T].mean(1)[:, 0] > -4]; P, T = thin(P, T, 1500); N = grad(b, P); o = soft(b, P, N); n1 = noise(P, .5, 5)[:, None]; n2 = noise(P, .18, 6)[:, None]; C = np.tile(SAND, (len(P), 1)) * (1 + .05 * n1)
+    top = sm(-.25, .35, N[:, 1] + .2 * n2[:, 0])[:, None]; C = mix(C, scales(P, N, C), top * .85); C = mix(C, mix(GOLD, LIME, sm(8, 14, P[:, 2:3])), sm(.5, 0, b.near(P, 'tuft'))[:, None]); C = mix(C, mix(MOSS, LIME, .4 + .4 * n1), sm(.55, .95, N[:, 1] + .3 * n2[:, 0])[:, None] * .55); put('lt_arm', 'skin', P, N, C * mix(.55, 1.05, o)[:, None], T)
 def paw():
     b = Body(); b.add(cone((-1, 0, 0), (5, -.6, 0), 5.9, 5.6), 2, 'arm').add(ell((8.5, -1.2, 0), (9.2, 4.5, 8.4)), 3, 'pad')
     for i, z in enumerate((-6.3, -2.2, 2.2, 6.3)):
         x = 15.2 - abs(z) * .32; b.add(ell((x, -.9, z), (5.0, 3.7, 2.75)), .55, 'toe'); b.add(cone((x + 4.2, -.6, z), (x + 7.6, -2.6, z * 1.03), 1.15, .25), .25, 'claw')
         b.add(ell((x - .4, -4.3, z * .92), (2.7, 1.5, 1.8)), .4, 'bean')
     b.add(ell((6.5, -5.0, 0), (4.4, 1.8, 4.8)), .5, 'bean')
-    for i in range(3): p = A(1 + i * 2.0, 1.4 - i, -5.4); b.add(lock([p, p + A(-1.5, .6, -3.6), p + A(-5, 1.0, -5.6), p + A(-8.6, 1.6, -5.8)], (2.2, .35)), .9, 'tuft')
-    P, T = net(b, (-9, -9, -15), (25, 7, 12), .9 if FAST else .5); T = T[P[T].mean(1)[:, 0] > -5]; P, T = thin(P, T, 2300); N = grad(b, P); o = soft(b, P, N, (1, 2, 4)); n1 = noise(P, .6, 9)[:, None]; n2 = noise(P, .2, 10)[:, None]; C = np.tile(mix(SAND, CREAM, .12), (len(P), 1)) * (1 + .05 * n1)
+    for i in range(3): p = A(1 + i * 2.0, 1.4 - i, 5.4); b.add(lock([p, p + A(-1.5, .6, 3.6), p + A(-5, 1.0, 5.6), p + A(-8.6, 1.6, 5.8)], (2.2, .35)), .9, 'tuft')
+    P, T = net(b, (-9, -9, -12), (25, 7, 15), .9 if FAST else .5); T = T[P[T].mean(1)[:, 0] > -5]; P, T = thin(P, T, 2300); N = grad(b, P); o = soft(b, P, N, (1, 2, 4)); n1 = noise(P, .6, 9)[:, None]; n2 = noise(P, .2, 10)[:, None]; C = np.tile(mix(SAND, CREAM, .12), (len(P), 1)) * (1 + .05 * n1)
     C = mix(C, scales(P, N, C), sm(9, 0, P[:, 0:1] + 2.5 * n2) * sm(-.2, .4, N[:, 1:2]) * .85); C = mix(C, CREAM, sm(9, 16, P[:, 0:1]) * .7); C = mix(C, hexc('#D08874'), sm(.25, -.1, b.near(P, 'bean'))[:, None] * .9); C = mix(C, HORN, sm(.2, -.05, b.near(P, 'claw'))[:, None]); C = mix(C, mix(GOLD, LIME, .5), sm(.4, 0, b.near(P, 'tuft'))[:, None]); put('lt_paw', 'skin', P, N, C * mix(.5, 1.06, o)[:, None], T)
 def tail():
     b = Body(); b.add(cone((6, 0, 0), (-12, -1, 0), 6.0, 4.2), 1, 'arm').add(cone((-12, -1, 0), (-22, -.6, 0), 4.2, 3.3), 2, 'arm'); P, T = net(b, (-27, -8, -8), (12, 8, 8), .9 if FAST else .6); T = T[P[T].mean(1)[:, 0] < 4]; P, T = thin(P, T, 700); N = grad(b, P); n2 = noise(P, .2, 12)[:, None]; C = np.tile(SAND, (len(P), 1)); C = mix(C, scales(P * [-1, 1, 1], N, C), sm(-.3, .3, N[:, 1:2] + .2 * n2) * .85); put('lt_tail_a', 'skin', P, N, C * mix(.7, 1.04, sm(-1, .6, N[:, 1:2])), T)
@@ -202,7 +202,7 @@ def far_body(tone):
     def place(name, many, at, yaw=0, roll=0, k=1.0, side=1):
         P, N, U, C, T = OUT[name]['skin']; X = np.round(P * 1e4).astype(int); _, f, inv = np.unique(X, axis=0, return_index=True, return_inverse=True); V, F = thin(P[f] * SCALE, inv.reshape(-1)[T], many); from scipy.spatial import cKDTree; i = cKDTree(P * SCALE).query(V)[1]; Nn, Cc = N[i], C[i]
         if side < 0: V, Nn, F = V * [1, 1, -1], Nn * [1, 1, -1], F[:, ::-1]
-        co, si = math.cos(yaw), math.sin(yaw); cr, sr = math.cos(roll), math.sin(roll); R = A((co, 0, si), (0, 1, 0), (-si, 0, co)).reshape(3, 3) @ A((cr, sr, 0), (-sr, cr, 0), (0, 0, 1)).reshape(3, 3); parts.append([(V * k @ R.T + A(*at)) / SCALE, Nn @ R.T, np.zeros((len(V), 2)), Cc, F])
+        co, si = math.cos(yaw), math.sin(yaw); cr, sr = math.cos(roll), math.sin(roll); R = A((co, 0, si), (0, 1, 0), (-si, 0, co)).reshape(3, 3) @ A((cr, -sr, 0), (sr, cr, 0), (0, 0, 1)).reshape(3, 3); parts.append([(V * k @ R.T + A(*at)) / SCALE, Nn @ R.T, np.zeros((len(V), 2)), Cc, F])
     place('lt_head', 800, HEAD[0]); [place('lt_arm', 90, a, y, r_, k, s) or place('lt_paw', 130, wrist(a, y, r_, k), y + .25 * s * (1 if a[0] > 0 else -1), r_ - .1, k, s) for a, y, r_, k, s in LEGS]; place('lt_tail_a', 60, TAIL[0], 0, 0); place('lt_tail_b', 150, A(*TAIL[0]) + A(-21, -.6, 0), 0, 0)
     P = np.concatenate([p[0] for p in parts]); off = np.cumsum([0] + [len(p[0]) for p in parts]); r = [P] + [np.concatenate([p[i] for p in parts]) for i in (1, 2, 3)] + [np.concatenate([p[4] + o for p, o in zip(parts, off)])]; OUT.pop(n); r[2] = r[0][:, [0, 1]] * SCALE / 40; r[2] = r[2] - np.floor(r[2].min(0)); return r
 # where the parts hang on the shell (travel.js has the same numbers): shoulders [at, yaw, roll, size, side]
