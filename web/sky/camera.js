@@ -154,7 +154,7 @@ export function createCamera(camera) {
     if (walls) {
       const e = Math.max(0.03, pitch), hy = y + F.up, r0 = Math.sin(e) * want, rise = mix(r0, clamp(r0, LOW, HIGH), indoors), back = Math.cos(e) * want; lensAt(walls, X, hy, Z, yw, rise, back, O);
       if (speed > 0.5 && !snap) { const t = Math.min(0.22, 0.9 / speed), dx = p.vx / speed, dz = p.vz / speed; let m = speed * t; for (const s of walls) if (s.cy > p.y + 0.8 && s.cy - s.h < p.y + 1) m = Math.min(m, hit(s, X, Z, dx, dz, m)); lensAt(walls, X + dx * m, hy, Z + dz * m, yw + turn(cam.yaw - S.yaw.x), rise, back, O2); O.back = Math.min(O.back, O2.back); O.rise = Math.min(O.cap, Math.max(O.rise, O2.rise)); } // where you will be in a moment: a spring comes late, and at a door there is no time for that
-      const dr = O.rise - rise; if (snap || !S.on) { put(S.db, snap ? O.back : back); put(S.dr, snap ? dr : 0); S.on = true; } if (!snap) { follow1(S.db, O.back, O.back < S.db.x ? 14 : 4, dt); follow1(S.dr, dr, 9, dt); }
+      const dr = O.rise - rise; if (snap || !S.on) { put(S.db, snap ? O.back : back); put(S.dr, snap ? dr : 0); S.on = true; } if (!snap) { follow1(S.db, O.back, O.back < S.db.x ? 14 + 4 * clamp((indoors - 0.96) * 25, 0, 1) : 4, dt); follow1(S.dr, dr, 9, dt); }
       const b = Math.max(0.02, Math.min(S.db.x, O.hard)), up = Math.min(rise + S.dr.x, O.cap); want = Math.hypot(b, up); pitch = Math.atan2(up, b); gaze = Math.atan2(up + 0.16, b + 1) + clamp(pi - Math.asin(clamp(rise / Math.max(back, 0.1), -1, 1)), -0.55, 0.3) * indoors;
       if (!still && speed > 1.2 && !(cam.hands > 0) && O.back < back * 0.85) cam.yaw = turn(cam.yaw + clamp(O.lean * 0.5, -0.9, 0.9) * dt * indoors); // on the side with more room you see more
     } else S.on = false;

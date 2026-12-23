@@ -18,7 +18,7 @@ hexc = lambda h: np.array([int(h[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
 D = A(*rig.D); H0, K0, F0 = A(*rig.HIP), A(*rig.KNEE), A(*rig.ANKLE); EYE, MOUTH = 1.352, 1.262; HEADB = A(0, 1.225, -.006); PALM = A(-.766, -.643, 0)
 mir = lambda p: A(-p[0], p[1], p[2])
 def bones(sh=.132, arm=1., hip=.078):
-    S = A(sh, 1.160, -.010); E = S + D * .222 * arm; W = E + D * .204 * arm; h, k, f = A(hip, *H0[1:]), A(hip + .006, *K0[1:]), A(hip + .010, *F0[1:])
+    S = A(sh * .94, 1.150, -.010); E = S + D * .222 * arm; W = E + D * .204 * arm; h, k, f = A(hip, *H0[1:]), A(hip + .006, *K0[1:]), A(hip + .010, *F0[1:])
     return [('hips', -1, A(0, .865, 0)), ('spine', 0, A(0, .955, 0)), ('chest', 1, A(0, 1.06, 0)), ('head', 2, HEADB), ('ual', 2, S), ('fal', 4, E), ('hal', 5, W), ('uar', 2, mir(S)), ('far', 7, mir(E)), ('har', 8, mir(W)),
             ('thl', 0, h), ('shl', 10, k), ('ftl', 11, f), ('thr', 0, mir(h)), ('shr', 13, mir(k)), ('ftr', 14, mir(f)), ('eyes', 3, A(0, EYE - .004, .098)), ('joy', 3, A(0, EYE - .004, .098)), ('smile', 3, A(0, MOUTH, .1)),
             ('talk', 3, A(0, MOUTH + .006, .1)), ('brow', 3, A(0, EYE + .045, .1)), ('pr', 9, mir(W + D * .078)), ('pl', 6, W + D * .078), ('tail', 3, A(0, 1.47, -.118)), ('gl', 9, mir(W + D * .078)), ('dish', -1, A(0, 0, 0)),

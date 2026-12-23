@@ -1,0 +1,1 @@
+const t = []; let q = 0; for (let f = 0; f < 6000; f++) { const a = performance.now(); for (let i = 0; i < 60000; i++) q += Math.sin(i); t.push(performance.now() - a); } t.sort((a, b) => a - b); console.log('plain loop median', t[3000].toFixed(3), '99%', t[5940].toFixed(2), 'most', t.at(-1).toFixed(2), q);

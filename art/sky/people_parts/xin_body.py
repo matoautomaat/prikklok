@@ -41,20 +41,28 @@ def light_():
     cut=lambda p,n,w=None: simplify(p['V'],p['F'],n,w) if len(p['F'])>n else (p['V'],p['F'])
     out['body'],out['hair'],out['neck'],out['ear']=cut(b,8400,keep),p['locks'][:3],cut(P['neck'],300),simplify(ear[1],ear[2],500); hv,hf,hs=out['hair']; sv,sf=XH.strands(H['V'],H['F']); out['hair']=(f4(np.r_[hv,sv]),i4(np.r_[hf,sf+len(hv)]),f4(np.r_[hs,np.tile((*xin_hair.DARK,0),(len(sv),1))])); out['face'],out['loft'],out['face_lo'],out['loft_lo'],out['ear_lo']=face,loft,far,XH.loft(True),simplify(ear[1],ear[2],50)
     out['body_lo'],out['hair_lo'],out['neck_lo']=cut(b,1550,keep),xin_hair.make(p['raw_hair'],p['skin'][1:],True)[:3],cut(P['neck'],70); np.savez('xin_low.npz',**{f'{k}_{s}':a for k,x in out.items() for s,a in zip('VFS',x)}); print({k:len(x[1]) for k,x in out.items()})
-def maps(lo):
+def maps(lo,keep=False):
     z=np.load('xin_low.npz'); s='_lo' if lo else ''; o=[dict(k=k,V=z[f'{k}{s}_V'],F=z[f'{k}{s}_F'],S=z['hair'+s+'_S'] if k=='hair' else None) for k in ('body','hair')]+[(lambda p: dict(k=k,V=f4(p['V']),F=i4(p['F']),S=p['S']))(f(lo)) for k,f in OWN.items()]
     if lo: v,f,n,fn=(z[k] for k in ('face_lo_V','face_lo_F','loft_lo_V','loft_lo_F')); o+=[dict(k='head',V=f4(np.r_[v,n]),F=i4(np.r_[f,fn+len(v)]),S=None),dict(k='ear',V=z['ear_lo_V'],F=z['ear_lo_F'],S=None),dict(k='neck',V=z['neck_lo_V'],F=z['neck_lo_F'],S=None)]
     V,F,K,S,n=[],[],[],[],0
     for i,p in enumerate(o): V.append(p['V']);F.append(p['F']+n);K.append(np.full(len(p['F']),i));S.append(np.c_[p['S'],np.zeros((len(p['V']),3-p['S'].shape[1]))] if p['S'] is not None else np.zeros((len(p['V']),3)));n+=len(p['V'])
     V,F,K,S=map(np.concatenate,(V,F,K,S)); C=V[F].mean(1); N=np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]); N/=np.maximum(np.linalg.norm(N,axis=1,keepdims=True),1e-20); ao=Tree(V,F).open(C,N,32,.25,.002)
     sc=np.clip(.30+.9*ao,.35,1.); sc[K==1]*=1.05; sc*=np.where((K==0)&(C[:,1]>.88)&(C[:,2]>0),1.15,1)
-    m=np.flatnonzero(K!=1); c=charts.segment(V,F[m],.42 if not lo else .3,14 if not lo else 6,K[m]); q=charts.unwrap(V,F[m],c,sc[m],.0022 if not lo else .006); u=np.asarray(xin_hair.uv(S)[F],'f4'); q[...,0]*=1-xin_hair.STRIP; u[m]=q; print('map',lo,len(F),'pieces',c.max()+1)      # the locks lie on their own strip
+    m=np.flatnonzero(K!=1); u=np.asarray(xin_hair.uv(S)[F],'f4')
+    if keep: q=np.load(f'xin_uv{lo}.npz'); q=q['u'][q['K']!=1]
+    else: c=charts.segment(V,F[m],.42 if not lo else .3,14 if not lo else 6,K[m]); q=charts.unwrap(V,F[m],c,sc[m],.0022 if not lo else .006); q[...,0]*=1-xin_hair.STRIP
+    u[m]=q; print('map',lo,len(F))      # the locks lie on their own strip
     np.savez(f'xin_uv{lo}.npz',V=V,F=F,K=K,S=S,u=u,keys=np.array([p['k'] for p in o]))
+def hair_():
+    """only the hair, the skin of the head and the ears again: the body keeps its shape, its weights, its map and its baked picture"""
+    p=XH.parts(); r_,x_,f_=p['hair']; n=len(r_); a={k:v for k,v in np.load('xin_fine.npz').items()}; W=np.zeros((n,len(NAMES)),'f4'); W[:,IX['head']]=1; a.update(hair_R=r_,hair_V=x_,hair_F=f_,hair_W=W,hair_L=np.full(n,a['hair_L'][0])); np.savez('xin_fine.npz',**a)
+    v,f,s=p['locks'][:3]; sv,sf=XH.strands(v,f); z={k:q for k,q in np.load('xin_low.npz').items()}; lo=xin_hair.make(p['raw_hair'],p['skin'][1:],True)[:3]; face=XH.face(p); z.update(hair_V=f4(np.r_[v,sv]),hair_F=i4(np.r_[f,sf+len(v)]),hair_S=f4(np.r_[s,np.tile((*xin_hair.DARK,0),(len(sv),1))]),hair_lo_V=lo[0],hair_lo_F=lo[1],hair_lo_S=lo[2],face_V=face[0],face_F=face[1]); np.savez('xin_low.npz',**z); print('hair',len(z['hair_F']),'far',len(lo[1])); maps(0,True); maps(1,True)
 def look_():
     z=np.load('xin_low.npz'); L=[(z[k+'_V'],z[k+'_F']) for k in ('body','hair','neck','ear','face','loft')]+[(ring()['V'],ring()['F'])]; n=np.cumsum([0]+[len(v) for v,_ in L]); V=np.concatenate([v for v,_ in L]); G=np.concatenate([f+k for (_,f),k in zip(L,n)]); print(len(G),V.min(0),V.max(0))
     sheet('xin_body.jpg',[shot(V,G,yaw=y,mid=(0,.8,0),sz=1.7,W=560,H=900,clay=True,back=True) for y in (0,90,180)]+[shot(V,G,yaw=y,mid=(0,1.39,0),sz=.44,W=560,H=900,clay=True,back=True) for y in (0,35,90,150)],7)
 if __name__=='__main__':
     t=time.time(); a=sys.argv[1:] or ['parts','light','maps']
+    if 'hair' in a: hair_()
     if 'parts' in a: parts()
     if 'light' in a: light_(); look_()
     if 'maps' in a: maps(0); maps(1)
