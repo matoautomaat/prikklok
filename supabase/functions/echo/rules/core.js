@@ -322,7 +322,7 @@ export function createCore(db, world = WORLD) {
         if (!t) no('bad');
         const is = trainerAt(t, now, { won: p.temples, roads: p.roads });
         if (!is.there) no(is.why === 'road' || is.why === 'first' ? 'locked' : 'not_now');
-        f = { kind: 'trainer', vs: t.id, skill: t.skill, theirs: trainerTeam(t, p.temples[t.id] ? 0 : Math.min(EASE, p.lost[t.id] ?? 0)), luck: null };
+        f = { kind: 'trainer', vs: t.id, skill: t.skill, theirs: trainerTeam(t, p.temples[t.id] ? 0 : Math.min(EASE, p.lost[t.id] ?? 0), x.list.length), luck: null };
       } else {
         if (!isId(wild)) no('bad');
         const w = wildFor(p, wild, now);

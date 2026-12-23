@@ -76,6 +76,7 @@ const S = {
   'say.tired': ['Je team is moe. In het kamp rusten ze uit.', '队伍都累了，回营地休息一下吧'],
 
   // the turn-based fight (echo/duel_ui.js); names of moves, styles and lanterns stand with their rules
+  'duel.first': ['Kies wat {name} doet. Houd vast om eerst te kijken.', '选{name}要做的动作，按住可以先看看'],
   'duel.lv': ['niv. {n}', '{n}级'],
   'duel.strong': ['sterk', '克制'],
   'duel.weak': ['zwak', '不利'],
