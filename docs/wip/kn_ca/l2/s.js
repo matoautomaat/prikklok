@@ -1,0 +1,1 @@
+log(await run(`return JSON.stringify(g.G?.pets || null) + ' ' + g.offer?.key + ' ' + g.state`)); await go(2); log(await run(`return JSON.stringify(g.G?.pets || null) + ' ' + g.offer?.key`), await text());
