@@ -5,6 +5,7 @@ import { GIANT } from '../echo/rules/giants.js';
 import { heroOf } from './profile.js';
 import { REACTIONS, SKILLS } from './rt_skills.js';
 import { glyph, skillArt } from './glyph.js';
+import { ready } from './view_ready.js';
 
 const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 const fill = (el, now, max) => { el.style.transform = 'scaleX(' + Math.max(0, Math.min(1, now / max)) + ')'; };
@@ -116,7 +117,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     if (n && n !== prev) write(enter.querySelector('span'), word('Daag uit','挑战') + ' · ' + (n.boss?.name || name(n.wild)));
     prev = n;
   }
-  function update(F, events, models) {
+  function update(F, events) {
     const h = F.hero, e = F.primary;
     down.hidden = !h.hover;
     fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100);
@@ -134,23 +135,6 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     lastAnnounce = !capture.hidden;
     cooling(dodge, h.dodgeCd, .82);
     skills.forEach((b, i) => { const id = F.stats.skills[i]; cooling(b, h.cd[id] || 0, SKILLS[id].cd * (1 - F.stats.cdr)); });
-    for (const q of F.enemies) {
-      const B = models.get(q.id); if (!B) continue;
-      let el = labels.get(q.id);
-      if (!el) {
-        el = document.createElement('div'); el.className = 'rt-label';
-        el.innerHTML = '<strong></strong><div><i></i></div>'; field.append(el); labels.set(q.id, el);
-      }
-      const selected = q === F.target;
-      projection.copy(B.root.position); projection.y += Math.max(.85, B.h * B.size / B.tall) + .28; projection.project(w.camera);
-      el.hidden = q.hp <= 0 || projection.z > 1 || projection.z < -1 || projection.y > .83 || q.boss && !q.canCapture || !selected && F.enemies.length > 4;
-      if (el.hidden) continue;
-      el.style.transform = 'translate(-50%,-100%) translate(' + Math.round((projection.x + 1) * cw / 2) + 'px,' + Math.round((1 - projection.y) * ch / 2) + 'px)';
-      el.classList.toggle('picked', selected);
-      fill(el.lastChild.firstChild, q.hp, q.max);
-      const mark = q.canCapture ? '◆ ' : selected ? F.locked ? '◎ ' : '▾ ' : '';
-      write(el.firstChild, mark + (q.elder || !['common','uncommon'].includes(BY_ID[q.species]?.rarity) ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
-    }
     for (const ev of events) {
       damage(ev, F.frame);
       if (ev.type === 'perfect') notice(word('Perfect ontweken','完美闪避'));
@@ -159,5 +143,39 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     }
     numbers(F.frame, cw, ch);
   }
-  return { name, explore, begin, update, notice, end() { for (const el of labels.values()) el.remove(); labels.clear(); for (const a of amounts) { a.el.hidden = true; a.start = -100; } clearTimeout(timer); note.classList.remove('on'); }, dispose() { observer.disconnect(); clearTimeout(timer); box.remove(); } };
+  // The renderer has now updated the camera and resolved this frame's mesh visibility.
+  function projectLabel(B) {
+    if (!ready(B, w)) return false;
+    const height = B.h * B.size / B.tall;
+    projection.setFromMatrixPosition(B.root.matrixWorld);
+    projection.y += height * .5;
+    projection.project(w.camera);
+    if (Math.abs(projection.z) > 1 || Math.abs(projection.x) > 1 || Math.abs(projection.y) > 1) return false;
+    projection.setFromMatrixPosition(B.root.matrixWorld);
+    projection.y += Math.max(.85, height) + .28;
+    projection.project(w.camera);
+    return projection.y <= .83 && Math.abs(projection.z) <= 1;
+  }
+  function project(F, models) {
+    for (let i = 0; i < F.enemies.length; i++) {
+      const q = F.enemies[i], selected = q === F.target;
+      let el = labels.get(q.id);
+      if (q.hp <= 0 || q.boss && !q.canCapture || !selected && F.enemies.length > 4 || !projectLabel(models.get(q.id))) {
+        if (el) el.hidden = true;
+        continue;
+      }
+      if (!el) {
+        el = document.createElement('div'); el.className = 'rt-label';
+        el.innerHTML = '<strong></strong><div><i></i></div>'; field.append(el); labels.set(q.id, el);
+      }
+      el.hidden = false;
+      el.style.transform = 'translate(-50%,-100%) translate(' + Math.round((projection.x + 1) * cw / 2) + 'px,' + Math.round((1 - projection.y) * ch / 2) + 'px)';
+      el.classList.toggle('picked', selected);
+      fill(el.lastChild.firstChild, q.hp, q.max);
+      const mark = q.canCapture ? '◆ ' : selected ? F.locked ? '◎ ' : '▾ ' : '';
+      const rarity = BY_ID[q.species]?.rarity;
+      write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
+    }
+  }
+  return { name, explore, begin, update, project, notice, end() { for (const el of labels.values()) el.remove(); labels.clear(); for (const a of amounts) { a.el.hidden = true; a.start = -100; } clearTimeout(timer); note.classList.remove('on'); }, dispose() { observer.disconnect(); clearTimeout(timer); box.remove(); } };
 }

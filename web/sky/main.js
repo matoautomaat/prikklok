@@ -301,6 +301,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
     input.look(L); parts.combat?.frame(dt, a, L); guard('duel', o => o.update(dt, now, L)); G.looked += Math.abs(L.lookX) + Math.abs(L.lookY);
     if (state === 'photo') parts.photo.frame(dt, L); else if (!scene) { cam.near = parts.resto?.busy ? null : offer?.at || null; cam.view = parts.resto?.view || parts.village?.view || null; L.snap = G.cut; G.cut = false; cam.follow(at, dt, L); G.lens?.(w.camera, dt); } for (const f of ui.frames) f(dt, now); guard('beasts', o => o.update(dt * (parts.arena?.on ? parts.arena.pace ?? 1 : parts.duel?.on ? parts.duel.pace : 1), now, w.camera)); guard('touch', o => o.late(dt));
     if (p.vx || p.vz || p.vy) w.fx.trail(you, p, dt); w.shadow(0, at.x, at.y, at.z, !(p.dead > 0)); w.look.press?.(at.x, at.y, at.z, 0.45); w.update(W, a, dt, at); w.render(dt);
+    parts.combat?.presented();
   }
   function feels(dt) { felt.p = p; felt.who = you.who || save.look.who; felt.still = G.still; felt.idle = real - (G.sign || 0); felt.night = w.look.U.night.value; felt.busy = !!scene || !!parts.resto?.busy || !!parts.village?.busy || !!parts.touch?.on; felt.lens = state === 'photo' ? w.camera.position : null; feel.update(dt, felt, X); } // feel
   let slowT = 0, lookT = 0, bad = 0;

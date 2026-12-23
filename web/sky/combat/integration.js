@@ -7,6 +7,7 @@ import { heroOf, statsOf, ITEMS } from './profile.js';
 import { beginCombat } from './profile_record.js';
 import { createCombatView } from './view.js';
 import { createController, PAD } from './controller.js';
+import { ready } from './view_ready.js';
 import { combatFraming } from './framing.js';
 import { createHud } from './interface.js';
 import { createJournal } from './journal.js';
@@ -29,6 +30,7 @@ export function createHunt(context) {
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
   const models = new Map(), prev = new Map(), events = [], owned = new Set();
   const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) });
+  let preparing = false, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
   let next, jump, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0;
   const refresh = () => { options = { stats: statsOf(hero()), low: false, reduced: settings.reduced, aim: null }; };
@@ -122,9 +124,12 @@ export function createHunt(context) {
       if (disposed) return;
       duel = await beginCombat(store, { player: p, enemies, nonlethal: settings.spare, land, C });
       if (disposed) return;
+      // A downloaded model can still be masked while its shader compiles.
+      // Queue taps but hold the fight clock until both actors have appeared.
+      preparing = true; previousPriority = n.B?.root.userData.first;
       F = duel.F; next = null; intro = 0; ending = false; quiet = 0;
       for (const e of F.enemies) {
-        const B = models.get(e.id) || createBody(e); B.root.visible = true; B.lookAt(null).walk(0).fade(1); B.do('idle');
+        const B = models.get(e.id) || createBody(e); B.root.userData.first = true; B.root.visible = true; B.lookAt(null).walk(0).fade(1); B.do('idle');
       }
       input.reset(); controller.reset(); hud.begin(F, n); root.classList.add('rt-live');
       p.slide = p.act = p.stun = p.buffer = 0;
@@ -132,6 +137,8 @@ export function createHunt(context) {
       return result;
     } finally {
       if (!disposed && duel && !result?.won && result?.how !== 'caught' && result?.how !== 'lost') await duel.retreat().catch(() => {});
+      if (n.B && F) n.B.root.userData.first = previousPriority;
+      preparing = false;
       if (visitor) {
         visitor.inCombat = false; parts.wild.hold(q.id, false);
         // A charge can end metres from the nest. Hand the actual final spot
@@ -270,14 +277,25 @@ export function createHunt(context) {
         B.place(mix(b.x, e.x, a), mix(b.y, e.y, a) + (e.lift || 0), mix(b.z, e.z, a), b.yaw + turn(e.yaw - b.yaw) * a);
         B.fade(e.hp <= 0 ? Math.max(0, B.veil - dt * 1.8) : e.id === 'echo' ? .74 : 1);
       }
-      camera(dt, L); hud.update(F, events, models);
+      camera(dt, L); hud.update(F, events);
     }
     options.low = settings.particles === 'low' || settings.particles === 'auto' && w.tier === 'low';
     options.reduced = settings.reduced; options.aim = F && !F.capturing ? controller.preview : null;
     view.frame(F?.capturing ? null : F, journal.open ? 0 : dt, events, options);
     events.length = 0;
   }
-  return { meet, move, step, frame, train, challenge, back, get on() { return active; }, get paused() { return journal.open || !!F?.capturing || ending; },
+  // Called after the renderer has updated both projection and layer masks.
+  function presented() {
+    if (!F || F.capturing) return;
+    hud.project(F, models);
+    if (!preparing) return;
+    for (const e of F.enemies) if (!ready(models.get(e.id), w)) {
+      if (intro > 8 && !ending) { ending = true; refused(); resolve({ how: 'left' }); }
+      return;
+    }
+    preparing = false;
+  }
+  return { meet, move, step, frame, presented, train, challenge, back, get on() { return active; }, get paused() { return preparing || journal.open || !!F?.capturing || ending; },
     get fight() { return F; }, get settings() { return settings; },
     pose(X, dt) { view.pose(F?.capturing ? null : F, X, dt, options); },
     stop() { if (F?.capturing) parts.befriend?.stop(); resolve?.({ how: 'left' }); },
