@@ -68,7 +68,7 @@ export const SEATS = [ // yaw: where you look. The first one is for you, the oth
 ].map(s => ({ ...s, y: G }));
 // what stands in the rooms and stops you: x z half sizes, bottom, height; yaw only for the picture. The model has the same name in the pack
 export const THINGS = [
-  ['table', TABLE.x, TABLE.z, 3.1, 0.72, G, 0.8], ['sideboard', -14.55, -9.6, 0.4, 1.1, G, 1.0, 1.571], ['hearth', -10.2, -16.7, 1.35, 0.32, G, 2.4],
+  ['table', TABLE.x, TABLE.z, 3.1, 0.72, G, 0.8], ['sideboard', -14.55, -9.6, 0.4, 1.1, G, 1.0, 1.571], ['hearth', -8.9, -16.7, 1.35, 0.32, G, 2.4],
   ['clock', -4.6, -9.6, 0.36, 0.42, G, 2.5, 1.571], ['armour', 4.5, -9.4, 0.4, 0.4, G, 1.9, -1.571],
   ['shelf', 14.7, -10, 0.3, 1.5, G, 3.0, -1.571], ['shelf', 14.7, -14.6, 0.3, 1.5, G, 3.0, -1.571], ['shelf', 7.4, -16.7, 1.5, 0.3, G, 3.0], ['shelf', 5.65, -9.6, 0.3, 1.5, G, 3.0, 1.571], ['desk', 11.2, -13.4, 0.95, 0.5, G, 0.8], ['armchair', 8.1, -11, 0.45, 0.45, G, 0.9, 0.7], ['globe', 13.2, -9, 0.42, 0.42, G, 1.1],
   ['stove', -10.2, -25.6, 1.3, 0.4, G, 2.0], ['worktop', -9.6, -21.4, 1.3, 0.6, G, 0.9], ['dresser', -14.6, -24.6, 0.35, 1.1, G, 2.2, 1.571], ['sink', -14.6, -19.2, 0.35, 0.8, G, 0.9, 1.571],

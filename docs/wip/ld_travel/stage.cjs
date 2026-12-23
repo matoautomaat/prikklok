@@ -1,0 +1,8 @@
+// node stage.cjs "mood=high&hour=.4" out.png "js (S = {THREE, scene, cam, look, pieces})" [w h]: one light stage in the real look; several pictures with @@
+const { chromium } = require('playwright'), fs = require('fs'), path = require('path');
+(async () => { const [, , q, out, js, w = '800', h = '600'] = process.argv, b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), p = await b.newPage({ viewport: { width: +w, height: +h } });
+  p.on('console', m => { const s = m.text(); if (!/GPU stall|ReadPixels|parallel_shader/.test(s)) console.log('[page]', s.slice(0, 500)); }); p.on('pageerror', e => console.log('[error]', (e.stack || e.message).slice(0, 600)));
+  await p.route('**/sky/_stage.html*', r => r.fulfill({ contentType: 'text/html', body: fs.readFileSync(path.join(__dirname, 'stage.html'), 'utf8') })); await p.goto(`http://127.0.0.1:8461/sky/_stage.html?${q}`); await p.waitForFunction('window.up', null, { timeout: 50000 });
+  const l = out.split(','), jj = js.split('@@'); await p.evaluate(`(async()=>{const {THREE,scene,cam,look,pieces}=S;window.G=await (async()=>{${jj[0]}})();})()`).catch(e => console.log('JS', e.message.slice(0, 400)));
+  for (let i = 0; i < l.length; i++) { const r = await p.evaluate(`(async()=>{const {THREE,scene,cam,look,pieces}=S;const v=await (async()=>{${jj[i + 1] || ''}})();cam.updateMatrixWorld();for(let i=0;i<3;i++)look.render(.016);return v;})()`).catch(e => 'JS ' + e.message.slice(0, 400)); if (r !== undefined) console.log(JSON.stringify(r)); await p.screenshot({ path: path.join(__dirname, 'shots', l[i]) }); }
+  await b.close(); })().catch(e => { console.log('FAIL', e.message.slice(0, 500)); process.exit(1); });

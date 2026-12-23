@@ -1,0 +1,2 @@
+import { makeCourse, F0 } from '/home/user/prikklok-lands/web/sky/places/castle.js'; import { createRace, newRunner, floorAt } from '/home/user/prikklok-lands/web/sky/sim.js';
+const C = makeCourse({level:1}); C.late(); const p=newRunner('me'),W=createRace({runners:[p],countdown:0,course:C,level:1}); p.x=0;p.y=F0+.02;p.z=2;p.last={x:0,y:F0,z:2}; for(let i=0;i<20;i++){W.step({me:{x:0,z:-1}});C.tend(p);console.log(p.x.toFixed(2),p.y.toFixed(2),p.z.toFixed(2),p.ground?.id,p.dead.toFixed(2),C.net())}

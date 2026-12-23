@@ -56,10 +56,10 @@ export function makeCourse({ level = 2 } = {}) {
   // ---------------------------------------------------------- the way up. way: what the walker (and a guide) goes to, one after the other
   const way = C.way = [], go = (s, o = {}) => { way.push({ s, ...o }); return s; };
   // 1  the stones: single jumps, then the first that asks for two
-  const stones = [[0, 34, 1.2, 2], [9, 34, 2.6, 1.7], [19, 34.5, 4, 1.6], [30, 35, 5.2, 1.5], [42, 35, 6, 1.5], [53, 34.5, 8.4, 1.7]];
+  const stones = [[0, 34, 1.2, 2], [9, 34, 2.6, 1.7], [19.5, 34.5, 4.1, 1.5], [31.5, 35, 5.3, 1.4], [43.5, 35, 6, 1.4], [54, 34.5, 8.7, 1.6]];
   stones.forEach(([a, r, y, R], i) => { const [x, z] = at(a, r), s = put('sk_rock', x, y, z, { r: R, h: 2.6 * R / 1.6 }); if (i === 3) s.move = (t, o) => { o.y += 0.7 * Math.sin(t * 0.9); }; go(s); if (i === 1 || i === 4) find('d', x, y, z); });
   const isle = (a, r, y, R = 3.6) => { const [x, z] = at(a, r), s = put('sk_isle', x, y, z, { r: R, h: 4.5 }); return s; };
-  const r1 = go(isle(66, 34, 9.2), { rest: 'mills' }); rest('mills', r1.x, r1.y, r1.z, 2.6);
+  const r1 = go(isle(68, 34, 9.8), { rest: 'mills' }); rest('mills', r1.x, r1.y, r1.z, 2.6);
 
   // 2  the mills: a sail lifts you, a lying wheel carries you round
   const M = { x: 34, y: 14.4, z: -26.6, r: 4.6, w: 0.32 }; const seats = [];
@@ -85,9 +85,9 @@ export function makeCourse({ level = 2 } = {}) {
 
   // 4  the great tower: ledges round the outside, then between two buttresses
   const T = { x: -33, z: -38, r: 4.6, y0: 20, y1: 60 }; body(T.x, T.y1, T.z, T.r, T.y1 - T.y0, { wall: true });
-  [[162, 30.4], [205, 32], [250, 33.6], [298, 35.2]].forEach(([a, y], i) => { const q = a * PI / 180, r = T.r + 1.0, x = T.x + Math.sin(q) * r, z = T.z + Math.cos(q) * r; const s = K.cyl(x, y, z, 1.15, { look: 'sk_ledge', h: 0.4, yaw: q }); go(s); if (i === 2) find('d', x, y, z); });
+  [[160, 30.6], [208, 32.3], [256, 34], [300, 35.4], [300, 36.2]].forEach(([a, y], i) => { const q = i > 3 ? 0 : a * PI / 180, r = T.r + 1.0, x = i > 3 ? -41.6 : T.x + Math.sin(q) * r, z = i > 3 ? -28.4 : T.z + Math.cos(q) * r; const s = K.cyl(x, y, z, 1.15, { look: 'sk_ledge', h: 0.4, yaw: q }); go(s); if (i === 2) find('d', x, y, z); });
   const bx = -36.1, bz = -31.3; // the middle of the shaft
-  const floor4 = go(K.box(bx, 36.4, bz, 2.4, 2.1, { look: 'sk_deck', h: 0.5 })); void floor4;
+  const floor4 = go(K.box(bx, 36.8, bz + 1.3, 2.4, 3.4, { look: 'sk_deck', h: 0.5 }), { aim: [bx, -27.9] }); void floor4;
   const w1 = put('sk_butt', bx - 2.05, 47.4, bz, { h: 11.5, wall: true }), w2 = put('sk_butt', bx + 2.05, 44.4, bz, { h: 8.5, wall: true }); block(bx - 2.5, bz - 2.3, bx + 2.5, bz - 1.9, 47.4, 11, { wall: true });
   const bal = K.box(bx + 5.0, 44.4, bz - 0.2, 2.5, 2.3, { look: 'sk_deck', h: 0.6 }); go(bal, { walls: [w1, w2], rest: 'roofs' }); rest('roofs', bal.x, bal.y, bal.z, 2);
 
