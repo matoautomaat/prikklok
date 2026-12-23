@@ -6,10 +6,10 @@ HERE=os.path.dirname(os.path.abspath(__file__)); sys.path.insert(0,os.path.join(
 import moves as M
 from moves import np, A, E, HD, RX, arm, unit, sm, mix, s1, c1
 M.CLIPS.clear()
-POCKET=A(.146,.868,.028)                                                              # his left wrist when the hand is in the pocket, in the pose of the skeleton
+POCKET=A(.112,.884,.010)                                                              # his left wrist when the hand is in the pocket, in the pose of the skeleton
 def pocket(q):
     """the left hand goes with the hips: it is in the pocket"""
-    R=E(np.asarray(q.get('hrot',(0,0,0)),float)); P=HD['hips']+np.asarray(q.get('hip',(0,0,0)),float)+R@(POCKET-HD['hips']); n,d=R@A(-1,-.10,-.25),R@A(-.30,-.94,.20)
+    R=E(np.asarray(q.get('hrot',(0,0,0)),float)); P=HD['hips']+np.asarray(q.get('hip',(0,0,0)),float)+R@(POCKET-HD['hips']); n,d=R@A(-1,.06,-.10),R@A(-.10,-.99,.06)
     return {**q,'iL':(*P,1),'eL':(.80,-.10,-.75),'pL':(*n,*d,1),'cL':(12,-10)}
 def ease(b=0,w=0):
     """at ease: the weight on his right leg, the other foot a little out, shoulders low"""
@@ -19,7 +19,7 @@ M.clip('idle',5.2,lambda t: ease(s1(t/2.6),s1(t/5.2-.1)),True,15)
 def folded(b=0,h=0):
     """arms folded, chin up a little"""
     q=ease(b,0); q.update(torso=(-4.5-1.1*b,-3,4.4),head=(1+.6*b-h*.05,h,-1),s=(1.5+1.1*b,4),
-        iL=(-.052,1.052+.004*b,.150,1),eL=(.62,-.70,-.10),pL=(-.10,.10,-1,-.93,.32,-.10,1),cL=(20,8),iR=(-.034,1.086+.004*b,.128,1),eR=(.66,-.70,-.06),pR=(-.15,-.45,-.90,-.95,.02,-.10,1),cR=(16,6),aL=arm(24,18,60,100),aR=arm(24,18,60,100)); return q
+        iL=(-.062,1.040+.004*b,.140,1),eL=(.50,-.84,.00),pL=(-.25,-.25,-1,-.86,.26,-.44,1),cL=(30,8),iR=(-.066,1.072+.004*b,.108,1),eR=(.52,-.82,.00),pR=(-.40,-.10,-.90,-.86,-.04,-.52,1),cR=(30,10),aL=arm(24,18,60,100),aR=arm(24,18,60,100)); return q
 def wait(t):
     """hand out of the pocket, arms folded, a calm look to both sides, and back"""
     T=6.6; k=sm(.15,.95,t)*(1-sm(5.55,6.4,t)); b=s1(t/2.6); a,z=M.full(ease(b,0)),M.full(folded(b,26*sm(1.3,1.9,t)*(1-sm(2.7,3.3,t))-24*sm(3.3,3.9,t)*(1-sm(4.8,5.4,t)))); q={}

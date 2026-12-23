@@ -29,15 +29,14 @@ def shine(V, F, N, reach=.09, k=22):
 def _head(who, lo):
     p = WHO[who]; H = _hair(who, lo); V, N, F = head_mesh(p, lo); Fc = head_mesh(p, lo, cover(p))[2]; parts = []
     def part(V, N, F, U, S=1., M=.6, bone=None): V = np.asarray(V, float); parts.append((V, np.asarray(N, float), np.asarray(F, int), np.asarray(U, float), np.broadcast_to(np.asarray(S, float), (len(V),)).astype(float), np.broadcast_to(np.asarray(M, float), (len(V),)).astype(float), bone))
-    x, y, z = V.T; name = 'light' if lo else 'base'; f = step(.030, .070, z); u = .5 + x / .176 * f + (1 - f) * np.sign(x) * .47; U = uv(name, np.clip(u, .02, .98), np.clip(.5 - (y - 1.312) / .2042, .02, .98)); part(V, N, Fc, U)
+    x, y, z = V.T; name = 'light' if lo else 'base'; f = step(.030, .070, z); u = .5 + x / .176 * f + (1 - f) * np.sign(x) * .47; U = uv(name, np.clip(u, .02, .98), np.clip(.5 - (y - 1.312) / .2042, .02, .98)); back = (V[Fc, 2] < -.004).all(1) if p.get('beardc') else np.zeros(len(Fc), bool); part(V, N, Fc[~back], U); back.any() and part(V, N, Fc[back], np.broadcast_to(uv('skin', 0., 0.), (len(V), 2)))
     a, b, c = neck_mesh(p, lo); part(a, b, c, np.broadcast_to(uv('skin', 0., 0.), (len(a), 2)))
     if p['style'] not in ('hijab',) and not (lo and p['style'] in ('waves', 'afro', 'bob', 'girl', 'straight', 'longcurls', 'puffs', 'shortbob')):
         a, b, c, s = ear(p, lo); q = np.broadcast_to(uv('skin', 0., 0.), (len(a), 2)); part(a, b, c, q, s); part(a * [-1, 1, 1], b * [-1, 1, 1], c[:, ::-1], q, s)
     if p.get('glasses'): HH.glasses(H, p)
     if p.get('gold'): HH.hoops(H, p, 'gold')
     if p.get('silver'): HH.hoops(H, p, 'silver')
-    if p.get('beard') and not p.get('stache'): HH.beard(H, p, V, F, lo)
-    if p.get('beard'): HH.moustache(H, p)
+    if p.get('stache') or p.get('old'): HH.moustache(H, p)
     for q in H.q: part(q['V'], q['N'], q['F'], q['U'], q['S'], q['M'], q['B'])
     if not lo: # the moving pieces of the face
         ex, ey = p['eye'][:2]; my = info(who)['mouth'][1]

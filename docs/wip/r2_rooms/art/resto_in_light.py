@@ -21,7 +21,7 @@ def bake(o, img, spp):
 def write(seats, LAMPS, FADE, BIG):
     bpy.ops.wm.read_factory_settings(use_empty=True); S = bpy.context.scene; S.render.engine = 'CYCLES'; S.cycles.device = 'CPU'; S.cycles.max_bounces = 6; S.cycles.diffuse_bounces = 5; S.cycles.use_denoising = False; S.cycles.sample_clamp_indirect = 4.; S.render.threads_mode = 'FIXED'; S.render.threads = 4; S.render.bake.use_selected_to_active = False
     A = T.paint(); B_ = np.clip(A[..., :3], 0, 1); small = B_.reshape(T.N//8, 8, T.N//8, 8, 3).mean((1, 3)); lin = lambda c: np.where(c <= .04045, c/12.92, ((np.maximum(c, 0)+.055)/1.055)**2.4); small = lin(small)
-    size, at, turned, dens = place(); LM = np.array(size); say('light sheet', size, len(rects), 'pieces'); sh = {k: shell_done(k, at, turned, dens, LM) for k in shells}; parts = {k: v.done() for k, v in piles.items()}
+    size, at, turned, dens = place(); LM = np.array(size); say('light sheet', size, len(rects), 'pieces'); sh = {k: shell_done(k, at, turned, dens, LM) for k in shells}; parts = {k: v.done() for k, v in piles.items() if v.V}
     mean = {}
     for k in TILES: r = R.get({'white': 'plaster', 'tile': 'plaster', 'ceil': 'plaster', 'leather': 'piece'}.get(k, k)); mean[k] = B_[r[1]:r[3], r[0]:r[2]].reshape(-1, 3).mean(0)
     mean['white'] = np.array([.86, .835, .79]); mean['tile'] = np.array([.72, .70, .66]); mean['ceil'] = np.array([.93, .92, .90]); names = list(TILES)

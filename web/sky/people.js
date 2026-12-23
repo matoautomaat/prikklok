@@ -11,7 +11,7 @@ export const PEOPLE = {
   bo: { name: 'Bo', palettes: 6, colors: [['#3C5B78', '#CA3828'], ['#843432', '#ECB24A'], ['#36705E', '#E27834'], ['#5C4680', '#409E96'], ['#424450', '#CE3E2A'], ['#CEBEA0', '#3A6098']] },
   xin: { name: 'Xin', palettes: 6, colors: [['#2B2A2E', '#3A393F'], ['#7C2E3C', '#A9C4DC'], ['#2F5D50', '#F1EBDC'], ['#34466E', '#F4F1EA'], ['#B98A4A', '#3C3A44'], ['#6A5A86', '#D9D3E6']] },
 };
-const APART = { xin: './assets/xin.pack' }; // who has a pack of his own: it comes only when somebody wears him
+const APART = { xin: './assets/xin.pack' }, OWNMOVES = { xin: './assets/people/xin_moves.pack' }; // who has a pack of his own: it comes only when somebody wears him
 export const UMBRELLAS = 6;
 export const UMBRELLA_COLOURS = [['#C8402E', '#F3D79C'], ['#2E8E7C', '#F4ECCE'], ['#EDB23E', '#B4431F'], ['#2F559C', '#E2EDF7'], ['#E294A8', '#FFF4EE'], ['#574782', '#EBCF84']];
 
@@ -133,7 +133,9 @@ export async function createPeople(scene, look) {
   const take = p => { p.scene.traverse(o => { if (o.isMesh) geo[o.name] = geo[o.name] || unpack(o.geometry); }); Object.assign(info, p.scene.userData); };
   take(pack);
   // who has a pack of his own is fetched the first time somebody wears him
-  const here = who => !!base[who], fetchPerson = who => coming[who] ||= Promise.all([loadPack(url(APART[who])), picture(`face_${who}`).ready]).then(([p, f]) => { f.users++; take(p); base[who] = f.t; }).catch(e => { coming[who] = null; throw e; });
+  const here = who => !!base[who], moves = {}, fetchPerson = who => coming[who] ||= Promise.all([loadPack(url(APART[who])), picture(`face_${who}`).ready, loadMoves(() => loadPack(url(OWNMOVES[who]))).catch(() => null)]).then(([p, f, own]) => { f.users++; take(p);
+    const q = moves[who] = { ...clips }; for (const k in clips) if (k.endsWith('_bo')) q[`${k.slice(0, -3)}_${who}`] = clips[k]; if (own) for (const k in own) { q[k] = own[k]; q[`${k}_${who}`] = own[k]; } // his own ways to stand and walk; the rest he does like Bo
+    base[who] = f.t; }).catch(e => { coming[who] = null; throw e; });
 
   const veil = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 
@@ -155,7 +157,7 @@ export async function createPeople(scene, look) {
       const v = m === c.umb ? new THREE.Mesh(m.geometry, veil) : new THREE.SkinnedMesh(m.geometry, veil); if (m === c.umb) { v.morphTargetInfluences = m.morphTargetInfluences; m.add(v); } else { v.bind(c.skeleton, new Matrix4()); model.add(v); }
       v.frustumCulled = false; v.name = 'veil'; Object.defineProperty(v, 'renderOrder', { get: () => 4, set() {} }); // before the colours, whoever fades it
     }
-    c.near = [c.body, c.hair, c.head]; c.lines = null; swingOf(c, who); c.motion = createMotion(by, clips, { who: who === 'xin' ? 'bo' : who }); c.fresh = true; c.open = c.openV = c.hand = 0; c.slip = [0, 0]; c.lid = by.x_lid ? by.x_lid.position.clone() : null;
+    c.near = [c.body, c.hair, c.head]; c.lines = null; swingOf(c, who); c.motion = createMotion(by, moves[who] || clips, { who }); c.fresh = true; c.open = c.openV = c.hand = 0; c.slip = [0, 0]; c.lid = by.x_lid ? by.x_lid.position.clone() : null;
   }
   function skin(kind, map, o) { const k = `${kind} ${map.uuid}`; let m = skins.get(k); if (!m) skins.set(k, m = special(look.toon({ kind: kind === 'hair' || kind === 'tress' ? 'hair' : 'cloth', map, ...(kind === 'tress' ? { gloss: 0.6, rim: 0.4 } : kind === 'coal' ? { rim: 0.4 } : 0), ...o }).clone(), kind)); return m; }
   function put(m, mat) { // who gave this figure another skin (your ghost is thin as mist) keeps it, with the new picture

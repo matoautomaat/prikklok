@@ -1,0 +1,6 @@
+# who.sh <tag> <hour> "x,z,yaw;..."   who draws how many triangles there: one line per part, s: = in the shadow map
+cd "$(dirname "$0")"; js=""; IFS=';'; for q in $3; do js="$js${js:+@@}{ const [x,z,yaw]=[$q], P=g.resto.at, r=g.w.renderer; g.cam.hands=0; g.set(P.x+x,P.y+0.2,P.z+z,yaw); g.cam.yaw=yaw; await nap(${NAP:-2200});
+ const M={}, was=r.renderBufferDirect; let main=g.w.camera; r.renderBufferDirect=function(c,s,G,m,o,gr){ const a=r.info.render.triangles; was.call(this,c,s,G,m,o,gr); const d=r.info.render.triangles-a; let q=o,p=[]; while(q&&q!==g.w.scene){ if(q.name)p.unshift(q.name); q=q.parent; } const k=(c===main?'':c.isOrthographicCamera?'s:':'?:')+p.slice(0,3).join('/').slice(0,60); const e=M[k]||=[0,0]; e[0]+=d; e[1]++; };
+ await new Promise(R=>requestAnimationFrame(()=>requestAnimationFrame(R))); for(const k in M){M[k][0]=0;M[k][1]=0;} const T0=performance.now(); let n=0; while(n<4){ await new Promise(R=>requestAnimationFrame(R)); n++; } r.renderBufferDirect=was;
+ const l=Object.entries(M).sort((a,b)=>b[1][0]-a[1][0]).slice(0,${TOP:-22}).map(([k,[t,c]])=>Math.round(t/4)+' ('+(c/4).toFixed(1)+') '+k), i=r.info.render; return '== $q calls '+i.calls+' tris '+i.triangles+'\\n'+l.join('\\n'); }"; done
+bash run.sh "$1" "at=${AT:-bar}&hour=$2&who=xin" "$js"

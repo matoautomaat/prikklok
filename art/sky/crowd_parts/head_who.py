@@ -6,7 +6,7 @@ from body_list import WHO as BODY
 from face_paint import mix, hexa
 def tones(mid, light, ink=.24): return [mix(mid, '#0A0508', 1 - ink), mix(mid, '#140A0C', .50), mid, mix(mid, light, .45), light]
 BROWN, DARKB, HAZEL, BLUE = ['#3A1E12', '#7A4522', '#C98A48'], ['#24140F', '#55301C', '#9A6236'], ['#2E2417', '#6E5830', '#B79A58'], ['#143A66', '#3A7FC0', '#9CD2F0']
-W_ = dict(wide=.97, jaw=.95, point=1.2, long=0., chin=.002, nose=.92, nosey=0., nosew=.95, cheek=.003, brow=0., eye=(.0470, 1.3460, .0272, .0185), ears=.94, iris=BROWN, lash='#2A1816', wing=1., browl=17., browt=3.4, brown=30.5, browtilt=.0, my=1.2640, mouthw=13.5, lips=('#D98478', .55), blush='#F08C74', blushk=.42, tilt=.10, round=.4)
+W_ = dict(wide=.97, jaw=.95, point=1.2, long=0., chin=.002, nose=.92, nosey=0., nosew=.95, cheek=.003, brow=0., eye=(.0455, 1.3440, .0272, .0185), ears=.94, iris=BROWN, lash='#2A1816', wing=1., browl=17., browt=3.4, brown=30.5, browtilt=.0, my=1.2640, mouthw=13.5, lips=('#D98478', .55), blush='#F08C74', blushk=.42, tilt=.10, round=.4)
 M_ = dict(wide=.985, jaw=1.10, point=.55, long=.005, chin=.004, nose=1.10, nosey=-.001, nosew=1.10, cheek=.0015, brow=.0035, eye=(.0462, 1.3500, .0262, .0142), ears=1., iris=BROWN, lash='#231614', wing=0., browl=19., browt=5.4, brown=26., browtilt=.35, my=1.2620, mouthw=15.5, lips=None, blush='#E08A6A', blushk=.22, tilt=.06, round=.2)
 K_ = dict(W_, wide=1.02, jaw=1.03, point=.75, long=-.007, nose=.62, nosey=.004, cheek=.006, eye=(.0480, 1.3400, .0300, .0275), ears=.9, browl=14., browt=2.8, brown=38., my=1.2650, mouthw=12., lips=None, blushk=.62, round=1.)
 w = lambda **k: {**W_, **k}; m = lambda **k: {**M_, **k}

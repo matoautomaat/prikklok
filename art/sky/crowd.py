@@ -17,7 +17,7 @@ def one(who):
 def main(only):
     from body_list import IDS, WHO, SHEET, SLOT, slot
     from body_kit import bones, NAMES
-    from pack3d import pack
+    from tight import write
     from PIL import Image
     keep = os.path.join(tempfile.gettempdir(), 'crowd_kit', 'made.npy'); R = {}
     if only and os.path.exists(keep): R = np.load(keep, allow_pickle=True).item()
@@ -29,7 +29,8 @@ def main(only):
         for e, q in zip(('', '~'), R[who]):
             W = q['W']; i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); w[w < .02] = 0; o = np.lexsort((np.arange(len(W)),)); parts.append(dict(name=who + e, V=q['V'], N=q['N'], U=(q['U'] * SLOT + (x, y)) / SHEET, F=q['F'], J=i * (w > 0), W=w, C=np.clip(q['C'], 0, 1)))
         q = R[who][0]; I = WHO[who]; people[who] = dict(size=I['size'], cm=I['cm'], rest=np.round(q['rest'], 4).tolist(), eye=np.round(q['eye'], 4).tolist(), mouth=np.round(q['mouth'], 4).tolist(), lap=round(float(q['rest'][10][1]), 4), sit=.10, **({'skirt': True} if who in ('g02', 'g05', 'g08', 'g14', 'g15', 'g17', 's1') else {}))
-    sheet[WHITE[1] - 6:, WHITE[0] - 6:] = 1; pack(parts, dict(bones=[[n, p, *np.round(q, 4).tolist()] for n, p, q in bones()], people=people, white=[WHITE[0] / SHEET, WHITE[1] / SHEET]), f'{DST}/crowd.pack')
+    sheet[WHITE[1] - 6:, WHITE[0] - 6:] = 1; extras = dict(bones=[[n, p, *np.round(q, 4).tolist()] for n, p, q in bones()], people=people, white=[WHITE[0] / SHEET, WHITE[1] / SHEET]); write(parts, extras, f'{DST}/crowd.pack')
+    if os.environ.get('CROWD_GLB'): from pack3d import pack; pack(parts, extras, os.environ['CROWD_GLB']) # the same as a plain GLB, to look at in another program
     im = Image.fromarray((np.clip(sheet, 0, 1) * 255 + .5).astype('u1'))
     for n, size, most in (('crowd', SHEET, 300), ('crowd_s', SHEET // 2, 150)):
         for quality in (88, 84, 80, 76, 72, 68, 64, 58, 50):

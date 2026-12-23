@@ -53,9 +53,9 @@ class X(Face):
         H=EH*K; a=np.linspace(.5,5.2*np.pi,90); r=np.linspace(.04,1,90)*H*1.5; x,y=s.e(g,0,0); s.stroke([(x+g*q*np.cos(t)*1.05,y+q*np.sin(t)) for q,t in zip(r[::4],a[::4])],[H*.14,H*.24,H*.26,H*.14],s.c['lash'])
     def brow(s,g,dy=0.,tilt=0.,bend=0.):
         """straight and thick, a square beginning, thin at the temple"""
-        f=lambda t: tilt*(t-.5)*2+bend*(1-(2*t-1)**2)+dy; top=[(.0170,1.4058),(.0300,1.4098),(.0440,1.4128),(.0560,1.4122),(.0670,1.4080)]; bot=[(.0670,1.4080),(.0555,1.4064),(.0430,1.4042),(.0290,1.4002),(.0160,1.3966)]; t=lambda x: (x-.0163)/.05
+        f=lambda t: tilt*(t-.5)*2+bend*(1-(2*t-1)**2)+dy; top=[(.0170,1.4066),(.0300,1.4098),(.0440,1.4120),(.0560,1.4112),(.0670,1.4066)]; bot=[(.0670,1.4066),(.0555,1.4060),(.0430,1.4046),(.0290,1.4014),(.0160,1.3984)]; t=lambda x: (x-.0163)/.05
         a=line_at(np.array([(*s.p(g*x,y+f(t(x))),0) for x,y in top]),np.linspace(0,1,40))[:,:2]; b=line_at(np.array([(*s.p(g*x,y+f(t(x))),0) for x,y in bot]),np.linspace(0,1,40))[:,:2]; s.poly(np.r_[a,b],s.c['brow'],blur=2.5)
-        for x,y,dx,dy2 in ((.0170,1.3990,-.0012,.0040),(.0190,1.4030,-.0010,.0040),(.0240,1.4058,.0004,.0038)): s.line([(g*x,y+f(t(x))),(g*(x+dx),y+dy2+f(t(x)))],(.0016,.0003),s.c['brow'],blur=1)     # some hairs at the beginning
+        for x,y,dx,dy2 in ((.0170,1.4004,-.0012,.0036),(.0190,1.4040,-.0010,.0036),(.0240,1.4064,.0004,.0032)): s.line([(g*x,y+f(t(x))),(g*(x+dx),y+dy2+f(t(x)))],(.0016,.0003),s.c['brow'],blur=1)     # some hairs at the beginning
     # ---------------------------------------------------------------- mouth
     def mouth(s,kind):
         c=s.c; y0=1.3150; q=lambda *p: [s.p(a,y0+b) for a,b in p]; L=lambda *p: line_at(np.array([(*z,0) for z in q(*p)]),np.linspace(0,1,40))[:,:2]

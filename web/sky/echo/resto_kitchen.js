@@ -20,7 +20,7 @@ export const SOLIDS = [
   box('sink', -21.82, 1.23, -16.6, Z1, F0 + 0.9, 0.9), box('table', -20.9, -2.05, -18.3, -0.95, F0 + 0.9, 0.9), cyl('jar', -16.18, 1.55, 0.27, F0 + 0.8), box('hatch', X1 - 0.3, -2.16, X1, -0.5, 1.15, 0.12),
   box('bed', -21.94, 2.71, -19.16, 3.79, 0.42), box('bed', -25.04, 2.56, -24.21, 5.94, 0.42), box('bed', -22.04, 5.31, -19.86, 6.19, 0.42), cyl('jar', -19.55, 2.42, 0.42, 0.57), box('fence', -25.42, 2.6, -25.28, 7.1, 1.2), ...[-24.62, -23.7, -22.75].map((x, i) => cyl('beans', x, i === 1 ? 6.5 : 6.55, 0.22, 1.6)),
 ];
-const LAMPS = [[-22.0, 2.62, 0.45], [-17.0, 2.62, 0.3], [-16.75, 2.62, -3.25], [-22.1, 2.62, -3.15]];
+const LAMPS = [[-21.9, 2.78, 1.02], [-17.3, 2.78, 1.02], [-16.6, 2.78, -3.95], [-21.6, 2.78, -3.75]];
 export const LIGHTS = [...LAMPS.map(([x, y, z]) => ({ x, y, z, power: 1.1 })), { x: -23.9, y: 1.4, z: -3.3, power: 1.1 }, { x: -23.9, y: 1.4, z: -0.8, power: 1.1 }];
 export const FADES = [...LAMPS.map(([x, y, z]) => ({ x, z, hx: 0.3, hz: 0.3, yaw: 0, y0: y - 0.5, y1: y + 0.8 })), { x: -19.55, z: -1.5, hx: 1.12, hz: 0.52, yaw: 0, y0: 2.2, y1: 3.4 }];
 const HERBS = [[-21.7, 1.2, -19.1, 2.75], [-24.1, F0, -22.3, 2.85]]; // the window over the herb garden and the back door, for what mirrors: x0, y0, x1, y1
@@ -49,7 +49,7 @@ vec3 mirror(vec3 p, vec3 r, float s) {
   c += uWin * sg(h.z, ${n1(Z1 - 0.1)}, 9.0, 0.05) * (sg(h.x, ${n1(HERBS[0][0])}, ${n1(HERBS[0][2])}, s) * sg(h.y, ${n1(HERBS[0][1])}, ${n1(HERBS[0][3])}, s) + sg(h.x, ${n1(HERBS[1][0])}, ${n1(HERBS[1][2])}, s) * sg(h.y, 0.6, 2.85, s));
   c += uWin * 0.35 * sg(h.x, ${n1(X1 - 0.1)}, 9.0, 0.05) * sg(h.z, -4.0, 1.4, s + 0.2) * sg(h.y, 1.1, 2.5, s);
   c += uFire * 2.2 * sg(h.x, -99.0, ${n1(X0 + 0.1)}, 0.05) * sg(h.z, -4.9, 0.6, 0.25 + s) * exp(-3.5 * (h.y - 1.15) * (h.y - 1.15)) * (0.6 + 0.4 * sin(h.z * 5.2 + 1.1));
-  if (r.y > 0.02) { vec3 q = p + r * ((2.62 - p.y) / r.y); float b = 0.0; ${LAMPS.map(([x, , z]) => `{ vec2 e = q.xz - vec2(${n1(x)}, ${n1(z)}); b += exp(-dot(e, e) * 5.0); }`).join(' ')} c += uBulb * b * step(p.y, 2.62); }
+  if (r.y > 0.02) { vec3 q = p + r * ((2.78 - p.y) / r.y); float b = 0.0; ${LAMPS.map(([x, , z]) => `{ vec2 e = q.xz - vec2(${n1(x)}, ${n1(z)}); b += exp(-dot(e, e) * 5.0); }`).join(' ')} c += uBulb * b * step(p.y, 2.78); }
   return c;
 }
 void main() {
@@ -137,7 +137,7 @@ export async function createRestoKitchen(env) {
     const f = 0.9 + 0.07 * sin(time * 7.3) + 0.05 * sin(time * 12.7 + 1) + 0.04 * sin(time * 23.1), b = U.uHot.value.x; U.uBreath.value = f + b * 0.3; set(U.uFire, [0.62, 0.30, 0.10], [1.05, 0.50, 0.17], night); U.uFire.value.multiplyScalar(f + b * 0.8);
   }
   function tone(night) {
-    if (abs(night - lit) < 0.004) return; lit = night; U.uNight.value = night; set(U.uDay, [0.98, 0.95, 0.90], [0.05, 0.06, 0.13], night); set(U.uEve, [0.34, 0.30, 0.24], [1.02, 0.86, 0.66], night); set(U.uWin, [1.35, 1.5, 1.55], [0.05, 0.08, 0.18], night); set(U.uBulb, [1.0, 0.72, 0.38], [2.0, 1.35, 0.62], night); set(U.uSteam, [0.98, 0.95, 0.90], [0.86, 0.66, 0.46], night); U.uGive.value = 0.75 + 0.45 * night;
+    if (abs(night - lit) < 0.004) return; lit = night; U.uNight.value = night; set(U.uDay, [1.12, 1.09, 1.03], [0.05, 0.06, 0.13], night); set(U.uEve, [0.34, 0.30, 0.24], [1.02, 0.86, 0.66], night); set(U.uWin, [1.35, 1.5, 1.55], [0.05, 0.08, 0.18], night); set(U.uBulb, [1.0, 0.72, 0.38], [2.0, 1.35, 0.62], night); set(U.uSteam, [0.98, 0.95, 0.90], [0.86, 0.66, 0.46], night); U.uGive.value = 0.75 + 0.45 * night;
   }
 
   const act = { on: null }, api = { group, update, near, solids: SOLIDS, lights: LIGHTS, fades: FADES, stations: KITCHEN.stations, crowd: null, show(v) { on = !!v; group.visible = on; if (on) lit = -1; }, get action() { return null; }, get busy() { return ''; }, get view() { return null; }, hands() {}, pose() { return false; }, stop() {}, dispose() { group.removeFromParent(); garden.removeFromParent(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose(); map.dispose(); } };

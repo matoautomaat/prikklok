@@ -133,7 +133,7 @@ export async function createBodies(look, recipes) {
   function feet(P, dt) {
     const s = P.size, dx = P.x - P.ox, dz = P.z - P.oz; if (dt > 0.15 || hypot(dx, dz) > 0.9) { plant(P); P.pace = 0; return; }
     const e = min(1, dt * 14); P.vx += (dx / dt - P.vx) * e; P.vz += (dz / dt - P.vz) * e; P.spin += (wrap(P.yaw - P.oyaw) / dt - P.spin) * e; P.ox = P.x; P.oz = P.z; P.oyaw = P.yaw;
-    const v = hypot(P.vx, P.vz) / s, go = v > (P.going ? 0.10 : 0.16) && P.g[G.sit] < 0.5, w = go ? min(1, v / 1.15) : 0; P.pace += (w - P.pace) * min(1, dt * 7); P.v = v; const st = 0.61;
+    const v = hypot(P.vx, P.vz) / s, go = v > (P.going ? 0.10 : 0.16) && P.g[G.sit] < 0.5, w = go ? min(1, v / 1.15) : 0; P.pace += (w - P.pace) * min(1, dt * 7); P.speed = v; const st = 0.61;
     if (go) {
       const T = clamp(0.90 * sqrt(1.45 / max(v, 0.2)), 0.60, 1.30) * P.step; if (!P.going) { // the foot that lies behind goes first
         P.going = true; const back = a => (P.ft[a].x - P.x) * P.vx + (P.ft[a].z - P.z) * P.vz, a = back(0) < back(1) ? 0 : 1; P.ph = st - a * 0.5; for (const f of P.ft) f.on = true; }
@@ -159,7 +159,8 @@ export async function createBodies(look, recipes) {
   function pose(P, dt) {
     const g = P.g, k = P.c, v = P.v, f1 = P.f, v1 = P.w, n = min(5, Math.ceil(dt / 0.02)), h = dt / n; RS = P.rest;
     for (const o of [G.R, G.L]) { const d = hypot(g[o] - k[o], g[o + 2] - k[o + 2]); P.rise[o === G.R ? 0 : 1] = P.arc * min(0.10, d * 0.42); } // from one place on the table to another: a little over it, not through it
-    for (let j = 0; j < n; j++) for (let i = 0; i < NG; i++) { const arm = i >= G.R && i < G.eyes, q = arm ? P.quick : i < G.R ? P.calm : 1, a = F1[i] * q, b = F2[i] * q; let to = g[i]; if (i === G.R + 1) to += P.rise[0]; else if (i === G.L + 1) to += P.rise[1]; v1[i] += ((to - f1[i]) * a * a - 2 * a * v1[i]) * h; f1[i] += v1[i] * h; v[i] += ((f1[i] - k[i]) * b * b - 2 * D2[i] * b * v[i]) * h; k[i] += v[i] * h; }
+    if (dt > 0.12) { const e = min(1, dt * 5); for (let i = 0; i < NG; i++) { f1[i] = k[i] += (g[i] - k[i]) * e; v1[i] = v[i] = 0; } } // nobody sees it: straight to where it goes
+    else for (let j = 0, top = 0.62 / h; j < n; j++) for (let i = 0; i < NG; i++) { const arm = i >= G.R && i < G.eyes, q = arm ? P.quick : i < G.R ? P.calm : 1, a = min(top, F1[i] * q), b = min(top, F2[i] * q); let to = g[i]; if (i === G.R + 1) to += P.rise[0]; else if (i === G.L + 1) to += P.rise[1]; v1[i] += ((to - f1[i]) * a * a - 2 * a * v1[i]) * h; f1[i] += v1[i] * h; v[i] += ((f1[i] - k[i]) * b * b - 2 * D2[i] * b * v[i]) * h; k[i] += v[i] * h; }
     P.co = cos(P.yaw); P.si = sin(P.yaw); if (P.air > 0 || dt <= 0) plant(P); else feet(P, dt);
     const sit = clamp(k[G.sit], 0, 1), st = 1 - sit, s = P.size, w = P.pace, t = P.age, ph = P.ph * TAU, i7 = P.i * 1.7, C = cos(ph - 0.30), C2 = cos(2 * ph - 1.8), S2 = sin(2 * ph - 1.8), br = sin(P.breath), idle = (1 - w) * st;
     // standing still nobody stands on two legs alike: the weight goes from one to the other now and then
