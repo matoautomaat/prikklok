@@ -1,0 +1,2 @@
+log(await tap('/Openen'));  await go(1.6); await shot('c1'); await go(1.5); await run('for (let i=0;i<60 && !P.finds.shown?.on;i++) { await go(.1); await nap(20); }'); await go(1); await shot('c2'); await go(1); log(await btns(), await text(), await saveNow(), await info()); await tap('/Aandoen'); await go(1.2); await run('await __calm()'); await go(1); await shot('c3'); log(await text(), await run('return JSON.stringify(g.save.look)'));
+await catRun('k_meadow9', 2); await go(3); await shot('c4');

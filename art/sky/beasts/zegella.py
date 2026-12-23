@@ -80,9 +80,9 @@ def grown(b):
     roof(b, 'roof1', o, UPB, .118, HALF[0], .300, EAVE[0]-.012, .034, .017, 'jade'); roof(b, 'roof2', o, UPB, .096, HALF[1], .436, EAVE[1]-.012, .032, .016, 'jade'); roof(b, 'roof3', o, UPB, .016, HALF[2], .632, EAVE[2]-.012, .034, .016, 'jade'); veins(b, ['tower', 'floor2', 'floor3'])
     b.lathe('top', [(0, .615), (.034, .615), (.040, .630), (.030, .640), (.026, .648), (.040, .668), (.036, .688), (.017, .698), (.016, .702), (.024, .716), (.018, .732), (.008, .740), (0, .752)], 'gold', o, UPB, n=16, more=1)
     for i, (j, sx, sz) in enumerate(BELLS): c = corner_at(j, sx, sz); k = .88 if j else 1; b.lathe(f'bell{i}', [(0, .004), (.0045, .002), (.0045, -.014), (.010, -.017), (.0165, -.028), (.0195, -.045), (.0275, -.058), (.0265, -.062), (0, -.056)], 'gold', c-np.array([0, .018, 0]), (0, 1, 0), n=10, more=1, fine=True) if k else 0
-raw('zegella_a', young); raw('zegella_b', grown); hang('zegella_a', 'cord', ('x_shell', .72), ('x_cord', .60), ('x_cord', 0)); eye = lambda s, x, y: (lambda p, c: (p[:, 1] > y) & (p[:, 0]*s > x)); jade = lambda form, *w: (lambda p, c: .55*part(form, *w)(p, c)+.20*part(form, 'flesh')(p, c))
+raw('zegella_a', young); raw('zegella_b', grown); hang('zegella_a', 'cord', ('x_shell', .72), ('x_cord', .60), ('x_cord', 0)); eye = lambda s, x, y: (lambda p, c: (p[:, 1] > y) & (p[:, 0]*s > x) & (p[:, 2] > .09)); jade = lambda form, *w: (lambda p, c: .55*part(form, *w)(p, c)+.20*part(form, 'flesh')(p, c))
 make('zegella',
-  a=dict(tall=.68, mid=-.06, near=5400, quality=80, shine=jade('zegella_a', 'seal', 'knob', 'base'), stiff={'x_shell': part('zegella_a', 'seal', 'knob', 'base'), 'x_cord': part('zegella_a', 'tassel'), 'ear_l2': eye(1, 0, .60), 'ear_r2': eye(-1, 0, .60)}, eye=(0, 0, 0), fat={'foot': .8, 'head': 1.2}, lift=0, light=1, vivid=1, bones='''
+  a=dict(tall=.68, mid=-.06, lid='#DE8A74', near=5400, quality=80, shine=jade('zegella_a', 'seal', 'knob', 'base'), stiff={'x_shell': part('zegella_a', 'seal', 'knob', 'base'), 'x_cord': part('zegella_a', 'tassel'), 'ear_l2': eye(1, 0, .60), 'ear_r2': eye(-1, 0, .60)}, eye=(0, 0, 0), fat={'foot': .8, 'head': 1.2}, lift=0, light=1, vivid=1, bones='''
     hips  -      0 .13 -.12
     foot  -      0 .015 -.40    > 0 .015 .28
     chest hips   0 .17 .13
@@ -94,7 +94,7 @@ make('zegella',
     tail2 tail1  0 .025 -.52   > 0 .02 -.62
     x_shell hips 0 .19 -.165   > 0 .66 -.225
     x_cord x_shell 0 .625 -.44 > 0 .36 -.48'''),
-  b=dict(tall=1.55, mid=-.10, near=6900, quality=74, shine=lambda p, c: jade('zegella_b', 'tower', 'floor2', 'floor3', 'roof1', 'roof2', 'roof3', 'base')(p, c)+.7*part('zegella_b', 'top', *[f'bell{i}' for i in range(12)])(p, c), stiff={'x_shell': part('zegella_b', 'tower', 'floor2', 'floor3', 'roof1', 'roof2', 'roof3', 'base', 'band', 'top'), 'ear_l2': eye(1, 0, .625), 'ear_r2': eye(-1, 0, .625)} | {f'x_bell{i}': part('zegella_b', f'bell{i}') for i in range(12)}, eye=(0, 0, 0), fat={'foot': .8, 'head': 1.2}, lift=0, light=1, vivid=1, bones='''
+  b=dict(tall=1.55, mid=-.10, lid='#7B6992', near=6900, quality=74, shine=lambda p, c: jade('zegella_b', 'tower', 'floor2', 'floor3', 'roof1', 'roof2', 'roof3', 'base')(p, c)+.7*part('zegella_b', 'top', *[f'bell{i}' for i in range(12)])(p, c), stiff={'x_shell': part('zegella_b', 'tower', 'floor2', 'floor3', 'roof1', 'roof2', 'roof3', 'base', 'band', 'top'), 'ear_l2': eye(1, 0, .625), 'ear_r2': eye(-1, 0, .625)} | {f'x_bell{i}': part('zegella_b', f'bell{i}') for i in range(12)}, eye=(0, 0, 0), fat={'foot': .8, 'head': 1.2}, lift=0, light=1, vivid=1, bones='''
     hips  -      0 .13 -.14
     foot  -      0 .015 -.42    > 0 .015 .25
     chest hips   0 .18 .10

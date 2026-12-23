@@ -1,0 +1,1 @@
+let ok = 0, no = []; const seen = {}; for (const id of process.env.L.split(',')) { const r = await catRun(id, 7); r ? ok++ : no.push(id); const m = await text(); log('   ', m.slice(0, 120)); if (/cat10/.test(id)) await shot('d'); } log('taken', ok, 'not', no, await saveNow());

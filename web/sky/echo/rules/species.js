@@ -58,7 +58,7 @@ export const ABILITIES = {
 // Each species:
 //   stages  young and grown: name, base numbers (what they are at level 1 grows with the level),
 //           size: how high the back or the body is, in metres; r: how wide it is on the ground
-//   rig     which skeleton and gait beasts.js gives it: 'quad' | 'hopper' | 'bird' | 'crab' | 'float' | 'flyer' | 'serpent'
+//   rig     which skeleton and gait beasts.js gives it: 'quad' | 'hopper' | 'bird' | 'crab' | 'float' | 'flyer' | 'serpent' | 'slide'
 //   homes   where it lives (areas of the world) and how gladly; times and weather in which it shows itself more
 //   sure    when and where one of them is there for certain (rarity is knowing where and when, never bad luck)
 //   grows   at which level it can become the grown form, and how many shards of its family that takes
