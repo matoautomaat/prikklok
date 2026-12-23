@@ -286,7 +286,7 @@ export async function createPeople(scene, look) {
   function play(c, clip, fade = 0.2) { c.clip = clip; c.fade = fade; c.X = clip ? { anim: clip, fade } : null; }
   // p: a runner (or somebody else's, with the same fields); x, y, z, yaw: where to draw
   function pose(c, p, x, y, z, yaw, dt, t, extra = {}) {
-    c.root.position.set(x, y, z); c.root.rotation.y = yaw; c.root.visible = !(p.dead > 0); if (!c.root.visible) { c.fresh = true; return; }
+    c.root.position.set(x, y, z); c.root.rotation.set(0, yaw, 0); /* all three: a ride of the fair tilts you (echo/fair.js), after it you stand upright again */ c.root.visible = !(p.dead > 0); if (!c.root.visible) { c.fresh = true; return; }
     if (c.before && (++c.before.n > 900 || (c.before.n > 3 && c.model.visible && !look.isWaiting(c.root)))) past(c);
     if (c.before) c.umb.visible = false; // one umbrella is enough
     if (c.X && !extra.anim) { extra = Object.assign(c.X, extra); extra.anim = c.clip; }

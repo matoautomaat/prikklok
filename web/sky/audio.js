@@ -473,8 +473,9 @@ export function createAudio(testCtx) {
     on, flow,
     get tap() { return awake() ? { ctx, sfx: G.amb, wet: G.sfxWet, mus: G.mus, musWet: G.musWet, loud: sfxV, music: musV } : null; }, // for the sounds of one place (echo/resto_sound.js): where they go in; null while nothing may sound
     step(surface, o) { if (G) U.foot = ctx.currentTime; U.side = -U.side; stepOn(U.p ? floorAt(U.p, surface) : floorKind(surface), { pan: U.side * 0.07, ...o }); },
+    quiet: false, // true: this place has a sound of its own, the calm music waits (echo/lands_sound.js); a battle still has its music
     music(mode) {
-      if (mode === 'off') { M.on = false; WISH.mode = ''; if (G) hush(0.4); return; } if (mode == null && !M.on) return; const m = mode === 'battle' || mode === 'win' || mode === 'lose' ? mode : 'walk';
+      if (mode === 'off') { M.on = false; WISH.mode = ''; if (G) hush(0.4); return; } if (mode == null && !M.on) return; const m = mode === 'battle' || mode === 'win' || mode === 'lose' ? mode : 'walk'; if (m === 'walk' && this.quiet) return this.music('off');
       if (M.on && WISH.mode === m) return; const was = WISH.mode; WISH.mode = m; M.on = true; if (!G) return; if (m === 'win') gladT = ctx.currentTime;
       if (was) wait(m === 'walk' ? 1.6 : 0.08, m === 'walk' ? 0.7 : 0.18); beat(); // the last notes die away, then the other music starts from its first bar
     },

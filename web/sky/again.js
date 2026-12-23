@@ -14,7 +14,7 @@ export const lasting = (begin, { most = 3, span = 6e5, clock = Date.now } = {}) 
     let g; try { g = await begin({ ...o, onExit: exit, life }); } catch (e) { if (mine === turn) down(e); return; } if (mine !== turn || shut) { g?.close?.(); if (shut) up(); return; } game = g; up();
   }
   function again(why) {
-    if (shut) return Promise.resolve(); const t = clock(); while (when.length && when[0] < t - span) when.shift(); if (why === 'asked') when.length = 0; else if (why) when.push(t); if (why === 'lost') lean++;
+    if (shut) return Promise.resolve(); const t = clock(); while (when.length && when[0] < t - span) when.shift(); if (why === 'asked') when.length = 0; else if (why) when.push(t); if (why === 'lost') lean++; if (why) o.opts = { ...o.opts, from: null, back: null, at: null }; // you arrived long ago: back to where you stood, without the flight
     const was = game; game = null; turn++; try { was?.close?.(); } catch (e) { console.warn('sky: closing', e?.message); } return build(why);
   }
   build(''); await there;

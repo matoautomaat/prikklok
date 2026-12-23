@@ -22,7 +22,10 @@ const T1 = mat(), T2 = mat(), T3 = mat();
 const LAP = [-1.25, 0.12, -0.55, 0.82, 0.82, 0.82]; // how a skirt lies when somebody sits: the turn of its front, back and sides, and how much of its length is left
 const STD = { x: 0.132, y: 1.16, z: -0.01, arm: 0.426, leg: 0.759, hip: 0.865 }; // the body for which the moves are written
 
-export async function createFolk({ w, look = w.look, kinds = KINDS }) {
+export async function createFolk(o) { // without them there is no story in a land, so a bad connection gets a few more chances
+  for (let i = 0; ; i++) try { return await folk_(o); } catch (e) { if (i > 4) throw e; await new Promise(r => setTimeout(r, 1500 * (i + 1))); }
+}
+async function folk_({ w, look = w.look, kinds = KINDS }) {
   const keys = [...new Set(kinds.flatMap(k => (k === 'visitor' ? [0, 1, 2, 3].map(i => 'visitor' + i) : [k])))], D = await createDrawing({ w, look, kinds: keys }), group = D.group, all = []; w.scene.add(group);
   const NAMES = D.extras.bones.human.map(b => b[0]), UP = D.extras.bones.human.map(b => b[1]), I = Object.fromEntries(NAMES.map((n, i) => [n, i])), c3 = new THREE.Color();
   // what is measured once for every kind

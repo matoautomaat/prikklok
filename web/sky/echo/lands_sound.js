@@ -88,7 +88,7 @@ export function* bake(name) {
 const FIRST = { castle: ['wind_high', 'horn_far', 'flag', 'horn', 'braid', 'armour'], haunt: ['haunt_air', 'creak', 'whisper', 'steps_up', 'boo', 'clock', 'song_musicbox', 'door', 'ghost'], fair: ['song_fair', 'song_carousel', 'pop', 'ding', 'prize', 'ring', 'chain', 'rush'], isles: [] };
 
 export function createLandSound(audio, { key = 'isles', C = null, me = { x: 0, y: 0, z: 0 } } = {}) {
-  const bufs = new Map(), wait = [], loops = new Map(), live = new Set(); let G = null, dead = false, job = null, many = 0, blow = 0, song = null, still = false, muted = false, next = 9; const quiet_ = v => { if (v === muted) return; muted = v; audio()?.music?.(v ? 'off' : 'walk'); };
+  const bufs = new Map(), wait = [], loops = new Map(), live = new Set(); let G = null, dead = false, job = null, many = 0, blow = 0, song = null, still = false, muted = false, next = 9; const quiet_ = v => { if (v === muted) return; muted = v; const a = audio(); if (a) { a.quiet = v; a.music?.(v ? 'off' : 'walk'); } };
   const need = (n, soon) => { if (!R[n] || bufs.has(n) || job?.name === n) return; const i = wait.indexOf(n); if (i >= 0) { if (!soon) return; wait.splice(i, 1); } soon ? wait.unshift(n) : wait.push(n); };
   for (const n of ['wind', 'cloud', 'dock', ...(FIRST[key] || [])]) need(n);
   function graph() { // where it goes in: the volumes of the game. null as long as nothing may sound
@@ -107,7 +107,7 @@ export function createLandSound(audio, { key = 'isles', C = null, me = { x: 0, y
   const end = l => { if (l.s) { const { s, g } = l; try { g.gain.setTargetAtTime(0, G.ctx.currentTime, 0.3); s.stop(G.ctx.currentTime + 1.6); s.onended = () => g.disconnect(); } catch { /* it is over already */ } l.s = null; } };
   const api = {
     play, loop, has: n => !!R[n], get ready() { return !wait.length && !job; }, wind(v) { blow = v; }, quiet(on = true) { still = !!on; },
-    song(name, o = {}) { if (!name) { if (song) { loop('song', null); song = null; quiet_(key === 'haunt'); } return; } song = name; quiet_(true); loop('song', 'song_' + name, { bus: 'mus', reach: 40, ...o }); },
+    song(name, o = {}) { if (!name) { if (song) { loop('song', null); song = null; quiet_(key === 'haunt'); } return; } song = name; quiet_(true); loop('song', 'song_' + name, { bus: 'mus', reach: 40, ...(name === 'fair' ? { vol: 0.8, at: C?.organ || null, reach: 46 } : {}), ...o }); },
     update(dt) {
       if (dead) return; work(); if (!graph()) return; loop('boat', blow > 0.02 ? 'wind' : null, { vol: blow, cut: 900 + 2400 * blow });
       if (!still) { // the land by itself: air, and now and then something far away
@@ -115,9 +115,9 @@ export function createLandSound(audio, { key = 'isles', C = null, me = { x: 0, y
       } else loop('air', null);
       for (const [id, l] of loops) { if (!l.want) { if (l.s) end(l); loops.delete(id); continue; } const q = from(l.want.at, l.want.reach), v = R[l.name] ? R[l.name].vol * l.want.vol * q.v : 0; if (!l.s) { if (v < 0.004) continue; const b = buf(l.name); if (!b) continue; const s = G.ctx.createBufferSource(), f = G.ctx.createBiquadFilter(), g = G.gain(0, G[l.bus] || G.out); f.type = 'lowpass'; s.buffer = b; s.loop = true; s.connect(f); f.connect(g); f.frequency.value = l.want.cut || 9000; s.start(0, l.bus === 'mus' ? 0 : Math.random() * b.duration); Object.assign(l, { s, f, g }); } glide(l.g.gain, v); l.s.playbackRate.value = l.want.pitch || 1; if (l.want.cut) glide(l.f.frequency, l.want.cut); }
     },
-    dispose() { if (dead) return; dead = true; hand?.terminate(); for (const l of loops.values()) if (l.s) try { l.s.stop(); } catch { /* over */ } for (const s of live) try { s.stop(); } catch { /* over */ } if (muted) audio()?.music?.('walk'); for (const g of G?.list || []) g.disconnect(); loops.clear(); bufs.clear(); },
+    dispose() { if (dead) return; dead = true; hand?.terminate(); for (const l of loops.values()) if (l.s) try { l.s.stop(); } catch { /* over */ } for (const s of live) try { s.stop(); } catch { /* over */ } quiet_(false); for (const g of G?.list || []) g.disconnect(); loops.clear(); bufs.clear(); },
   };
-  if (key === 'haunt') quiet_(true); if (key === 'fair') api.song('fair', { vol: 0.8, at: C?.organ || null, reach: 46 }); return api;
+  if (key === 'haunt') quiet_(true); if (key === 'fair') api.song('fair'); return api;
 }
 
 if (typeof WorkerGlobalScope !== 'undefined' && globalThis instanceof WorkerGlobalScope) onmessage = e => { const it = bake(e.data); let r; while (!(r = it.next()).done); const b = r.value.slice(); postMessage({ name: e.data, b }, [b.buffer]); };

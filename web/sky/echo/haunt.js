@@ -38,7 +38,7 @@ export function createHaunt(X) {
   }
 
   // ------------------------------------------------------------ who and what is there
-  const A = {}, L = {}, guests = [], homes = []; let ready;
+  const A = {}, L = {}, guests = [], homes = []; let ready, onChair = null; // onChair: how you are drawn, while you sit at the table
   const show = (a, on) => { a.on = on; a.show(on); }, ghost = (k, kind, variant = 0, size = 1) => { const a = F.make(kind, { variant, size }); a.fade(1); show(a, false); A[k] = a; return a; };
   async function make() {
     [H, F] = await Promise.all([createHouse({ w, look, C }), createFolk({ w, look, kinds: ['lantern', 'lady', 'imp', 'follower', 'butler'] })]); if (gone) { H.dispose(); F.dispose(); return; }
@@ -190,9 +190,9 @@ export function createHaunt(X) {
     get inside() { return 0.01; }, // you carry the lantern of this house everywhere, also in the garden: so no second one (echo/night.js), no name label and no great dragon low over the roof. Hardly more than 0: you walk as fast as outside
     get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get act() { return act; }, get time() { return T; }, get house() { return H; }, get folk() { return F; }, get state() { return S; }, fear, HERE,
     update(dt, r) { real = r; if (!H || !F || gone || !L.lamp) return; step(min(0.1, dt)); if (S.soft === null && !asked && !busy && !film && zone() === 'out' && me.z < 32 && me.z > 20) { asked = true; ask(); } },
-    pose(at) { if (busy === 'sit') { const s = SEATS[0]; at.x = s.x; at.y = s.y; at.z = s.z; at.yaw = s.yaw; } }, hands() { }, stop() { if (busy === 'sit') up(); if (sheetOpen) { sheetOpen.remove(); sheetOpen = null; busy = ''; } }, first: () => ready, where: n => { const q = HERE[n] || HERE.gate; return { x: q[0], y: q[1], z: q[2], yaw: q[3] }; },
+    pose(at, x) { if (busy === 'sit') { const s = SEATS[0]; at.x = s.x; at.y = s.y + 0.03; at.z = s.z; at.yaw = s.yaw; at.vx = at.vy = at.vz = 0; at.moving = false; if (x) Object.assign(x, { x: at.x, y: at.y, z: at.z, yaw: at.yaw, anim: 'sit' }); onChair = x; } else if (onChair) { onChair.anim = null; onChair = null; } }, hands() { }, stop() { if (busy === 'sit') up(); if (sheetOpen) { sheetOpen.remove(); sheetOpen = null; busy = ''; } }, first: () => ready, where: n => { const q = HERE[n] || HERE.gate; return { x: q[0], y: q[1], z: q[2], yaw: q[3] }; },
     // for the tests and the pictures
     fright(id, p) { end(); if (id === 'door') H.doors.secret.stay = false; const q = p || can(id); if (!q) return false; start(id, q); return true; }, light(id) { const c = CANDLES.find(q => q.id === id); if (c) light(c); }, set soft(v) { S.soft = v; keep(); }, sit, ask, set lit(l) { S.lit = l.slice(); keep(); feast(l.length >= RU.COUNT); },
-    dispose() { gone = true; stopLens?.(); cam.indoors = 0; w.veil = 0; w.hush = 0; w.lampsOf(); css.remove(); root.remove(); H?.dispose(); F?.dispose(); },
+    dispose() { gone = true; if (onChair) onChair.anim = null; stopLens?.(); cam.indoors = 0; w.veil = 0; w.hush = 0; w.lampsOf(); css.remove(); root.remove(); H?.dispose(); F?.dispose(); },
   };
 }

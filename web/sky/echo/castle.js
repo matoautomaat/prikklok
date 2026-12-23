@@ -137,9 +137,10 @@ export function createCastle(X) {
     const b = Q.braid; shot(3.6, { e: [3.6, F3 + 0.6, -31], l: [0, F3 + 0.4, -38] }, { e: [6.6, F2 + 5, -26], l: [0, F2 + 6, -38], f: 56 }); play('braid'); A.braid.down(1); await nap(2.4); w.fx.burst?.('petals', b.x, F2 + 1, b.z); await nap(0.9);
   }, 40).then(() => ui.say(t('cs.climb'), { icon: 'grow', ms: 4200 }));
   const twist = () => scene(async () => {
+    tell('done'); tell('friend'); // before the film: who leaves in the middle of it may never be stuck up here (the braid is on the other side of the rail)
     const P = A.princess, z = Q.PT.z; set(0.9, F3, z + 1.6, PI * 1.15); P.set(-1, F3, z + 0.2, 0.9); P.play('wave', { once: true }); const a = { e: [3.4, F3 + 1.9, z + 5.2], l: [-0.2, F3 + 1.25, z + 0.8] }, b = { e: [-0.7, F3 + 2.2, z + 8.6], l: [0, F3 + 1.15, z + 0.9] };
     shot(3.2, { e: [0.35, F3 + 1.6, z + 3], l: [-1, F3 + 1.35, z + 0.2], f: 40 }, { e: [0.2, F3 + 1.55, z + 2.7], l: [-1, F3 + 1.38, z + 0.2], f: 40 }); await talk(P, 'cs.p2', 3.2); shot(3.4, a, { e: [2.9, F3 + 1.8, z + 5], l: [-0.3, F3 + 1.3, z + 0.8] }); P.play('laugh'); await talk(P, 'cs.p3', 3.2); shot(7, b, { e: [-0.1, F3 + 1.9, z + 8], l: [0, F3 + 1.2, z + 0.9] }); P.play('talk'); await talk(P, 'cs.p4', 3.6); await talk(P, 'cs.p5', 3.4);
-    shot(6.6, { e: [5.4, F3 + 3, z + 9], l: [0, F3 + 1.2, z] }, { e: [9, F3 + 6, z + 17], l: [0, F3 + 1, z], f: 52 }); play('fanfare'); P.play('wave'); w.fx.burst?.('hearts', -1, F3 + 1.9, z + 0.4); await talk(P, 'cs.p6', 3.4); await nap(2.6); tell('done'); tell('friend'); homes(); X.audio?.play?.('finish');
+    shot(6.6, { e: [5.4, F3 + 3, z + 9], l: [0, F3 + 1.2, z] }, { e: [9, F3 + 6, z + 17], l: [0, F3 + 1, z], f: 52 }); play('fanfare'); P.play('wave'); w.fx.burst?.('hearts', -1, F3 + 1.9, z + 0.4); await talk(P, 'cs.p6', 3.4); await nap(2.6); homes(); X.audio?.play?.('finish');
   }, 60).then(() => ui.say(t('cs.friend'), { icon: 'heart', ms: 4600 }));
   const set = (x, y, z, yaw) => { p.x = x; p.y = y; p.z = z; p.vx = p.vy = p.vz = 0; p.ground = null; p.yaw = yaw; p.last = { x, y, z }; };
 
@@ -157,7 +158,7 @@ export function createCastle(X) {
     near = null; if (!F || busy || film || !p.ground) return; const K = Q.knight;
     if (!told('task') && !told('done')) offer('knight', K.x, K.y, K.z, 4.2, 'person', 'cs.talk', task); else { const b = best(); offer('knight', K.x, K.y, K.z, 3, 'person', told('done') ? 'cs.up' : b ? 'cs.bell' : 'cs.talk', () => (told('done') ? X.hop({ x: 1.4, y: F3, z: Q.PT.z + 2.4, yaw: PI }) : b ? X.hop({ ...Q.rests[b], yaw: PI }) : say(A.knight, 'cs.k4', 3.6))); }
     for (const o of guards) if (!told(o.key)) offer(o.key, o.g.x, o.g.y, o.g.z, 3.6, 'duel', 'do.duel', () => fight(o), t.of?.(o.g.name));
-    if (!told('dragon')) offer('dragon', D.x, D.y, D.z + 2, 6.5, 'duel', 'do.duel', dragon); else if (!told('done')) offer('braid', B.x, F2, B.z, 3, 'rope', 'cs.up1', grab); else { offer('braid', B.x, F2, B.z, 2.4, 'rope', 'cs.up1', grab); const a = A.princess.at('chest'); offer('princess', a.x, F3, a.z, 2.6, 'heart', 'cs.talk', chat); offer('down', 0, F3, Q.PT.z + 3.6, 1.9, 'glide', 'cs.down', () => X.hop({ x: 0, y: 0, z: 34, yaw: 0 })); }
+    if (!told('dragon')) offer('dragon', D.x, D.y, D.z + 2, 6.5, 'duel', 'do.duel', dragon); else if (!told('done')) offer('braid', B.x, F2, B.z, 3, 'rope', 'cs.up1', grab); if (told('done') || p.y > F3 - 0.5) { offer('braid', B.x, F2, B.z, 2.4, 'rope', 'cs.up1', grab); const a = A.princess.at('chest'); offer('princess', a.x, F3, a.z, 2.6, 'heart', 'cs.talk', chat); offer('down', 0, F3, Q.PT.z + 3.6, 1.9, 'glide', 'cs.down', () => X.hop({ x: 0, y: 0, z: 34, yaw: 0 })); }
     if (told('done') || best() === 5) offer('down', 2.4, F0, 4, 1.8, 'glide', 'cs.down', () => X.hop({ x: 0, y: 0, z: 34, yaw: 0 }));
   }
   let said = 0; const chat = () => { A.princess.play('talk', { once: true }); talk(A.princess, 'cs.c' + (1 + said++ % 4), 3.6); };

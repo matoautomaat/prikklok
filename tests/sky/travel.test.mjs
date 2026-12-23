@@ -33,6 +33,9 @@ test('going somewhere else builds the game again with other opts, and does not c
   for (const k of ['castle', 'haunt', 'fair', 'isles', 'castle']) { const old = L; await old.go({ place: k, from: seen.at(-1).place }); await old.go({ place: 'nowhere' }); } // the old game cannot send anybody any more
   assert.deepEqual(seen.map(s => s.place), ['isles', 'castle', 'haunt', 'fair', 'isles', 'castle']); assert.equal(seen[3].from, 'haunt'); assert.ok(seen.every(s => s.why === '' && !s.tired)); assert.equal(shut, 5); assert.equal(first.place, 'isles'); g.close(); assert.equal(shut, 6);
 });
+test('built again by itself, long after a flight: where you stood, not the flight once more', async () => {
+  const seen = []; let L = null; const g = await lasting(async o => { seen.push([o.opts.place, o.opts.from ?? null, o.opts.at ?? null, o.life.why].join()); L = o.life; return { close() {} }; })({ opts: { place: 'isles' } }); await L.go({ place: 'castle', from: 'isles' }); await L.again('lost'); await L.again('fault'); assert.deepEqual(seen, ['isles,,,', 'castle,isles,,', 'castle,,,lost', 'castle,,,fault']); g.close();
+});
 test('the words of a land come with it', () => { const nl = texts('nl'), zh = texts('zh'); nl.add({ 'area.test1': ['Proef', '试'] }); nl.add(undefined); assert.equal(nl('area.test1'), 'Proef'); assert.equal(zh('area.test1'), '试'); });
 test('the models: every piece is there and a turtle stays light, near and far', () => {
   const b = zlib.gunzipSync(fs.readFileSync(A('turtle.pack'))), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), P = j.nodes[0].extras.pieces, tris = n => P[n].reduce((s, q) => s + q[2] / 3, 0);
@@ -43,7 +46,7 @@ test('the sounds: all of them clean, never too loud, and those that go round hav
   for (const n of NAMES) { const it = bake(n); let r; while (!(r = it.next()).done); const b = r.value; let top = 0, sum = 0; for (const v of b) { assert.ok(Number.isFinite(v), n); top = Math.max(top, Math.abs(v)); sum += v * v; } assert.ok(top <= 0.901 && top > 0.5, `${n} ${top}`); assert.ok(sum / b.length > 1e-4, `${n} is there`); const jump = Math.abs(b[0] - b[b.length - 1]); assert.ok(jump < 0.3, `${n}: a click of ${jump.toFixed(2)}`); }
 });
 test('the sound of a land without any sound does nothing, and gives the music back when you leave', async () => {
-  const calls = [], audio = { tap: null, music: m => calls.push(m) }, s = createLandSound(() => audio, { key: 'haunt', me: { x: 0, y: 0, z: 0 } }); assert.equal(s.play('boo'), false); s.loop('clock', 'clock', { at: [1, 0, 0] }); for (let i = 0; i < 5; i++) { s.update(0.016); await nap(1); } s.song('musicbox'); s.song(null); s.dispose(); s.update(0.016); assert.deepEqual(calls, ['off', 'walk']);
+  const calls = [], audio = { tap: null, music: m => calls.push(m) }, s = createLandSound(() => audio, { key: 'haunt', me: { x: 0, y: 0, z: 0 } }); assert.equal(s.play('boo'), false); s.loop('clock', 'clock', { at: [1, 0, 0] }); for (let i = 0; i < 5; i++) { s.update(0.016); await nap(1); } s.song('musicbox'); s.song(null); assert.equal(audio.quiet, true); s.dispose(); s.update(0.016); assert.deepEqual(calls, ['off', 'walk']); assert.equal(audio.quiet, false);
   assert.equal(createLandSound(() => null, { key: 'isles' }).has('horn'), true);
 });
 test('every sound a land asks for by name is there', () => {
