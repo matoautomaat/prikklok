@@ -24,5 +24,7 @@ Goal: stroking an animal is the loveliest thing in the game. Come together, the 
 - 04:30 whole scene runs in node for 13 species, both stages, both sides
 - 04:42 found: the way of the hand ran back in the hollow of the neck, so "outward" flipped and the hand went into the body. Loops cut out, outward taken from the skin's own normals
 
+## Restarted 08:23 by the second TOUCH maker
+
 ## Next
 measure again, first film strips in the real game, slide of the feet, shorter, the cat, real tests

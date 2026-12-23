@@ -35,7 +35,7 @@ export function catalogue(n = 3600) {
     let v; const milk = R() < 0.46;
     for (let t = 0; t < 60; t++) { const y = R() * 1.06 - 0.06, w = R() * Math.PI * 2, c = Math.sqrt(1 - y * y); v = [Math.sin(w) * c, y, Math.cos(w) * c]; if (!milk) break; const d = v[0] * BAND[0] + v[1] * BAND[1] + v[2] * BAND[2]; if (Math.abs(d) < Math.abs(bell()) * 0.34) break; }
     const m = R() ** 5.2, big = !milk && i % 97 === 0 ? 0.6 + R() * 0.4 : milk ? m * 0.45 : m; // very few are really bright
-    pos.push(...v); a.push(1.45 + big * 5.8 + R() * 0.75, clamp(1 - big * 1.7 - R() * 0.22, 0.04, 1), R(), R() ** 1.6);
+    pos.push(...v); a.push(1.75 + big * 6.0 + R() * 0.75, clamp(1 - big * 1.7 - R() * 0.22, 0.04, 1), R(), R() ** 1.6);
   }
   const n1 = a.length / 4, by = Array.from({ length: n1 }, (_, i) => i).sort((i, j) => a[j * 4] - a[i * 4]); by.forEach((i, k) => { a[i * 4 + 1] = (k / n1) ** 0.42; }); // the brightest comes first, then more and more
   return { pos: new Float32Array(pos), a: new Float32Array(a) };
@@ -60,7 +60,7 @@ const VERT = `attribute vec4 a; uniform float stars, skTime, spin, px, moon; uni
 void main() { float s = sin( spin ), k = cos( spin ); vec3 p = vec3( position.x * k - position.z * s, position.y, position.x * s + position.z * k ); float y = p.y;
   float on = smoothstep( a.y * 0.84, a.y * 0.84 + 0.14, stars ), slow = 1.1 + fract( a.z * 7.31 ) * 2.6, t = sin( skTime * slow + a.z * 91.0 ) * 0.6 + sin( skTime * slow * 1.73 + a.z * 37.0 ) * 0.4;
   float twinkle = 1.0 + t * ( 0.10 + 0.26 * ( 1.0 - y ) * ( 1.0 - y ) ), low = smoothstep( -0.05, 0.17, y ), m = acos( clamp( dot( p, moonAt ), -1.0, 1.0 ) ); m = mix( 1.0, smoothstep( 0.150, 0.158, m ) * ( 1.0 - 0.62 * moonSun.y * exp( - ( m - 0.15 ) * 5.5 ) ), moon ); // by the moon you see fewer
-  float z = clamp( ( a.x - 1.4 ) / 5.5, 0.0, 1.0 ), v = on * twinkle * low * m * ( 0.50 + 0.62 * z );
+  float z = clamp( ( a.x - 1.4 ) / 5.5, 0.0, 1.0 ), v = on * twinkle * low * m * ( 0.62 + 0.55 * z );
   c = vec4( mix( mix( vec3( 0.70, 0.82, 1.0 ), vec3( 1.0, 0.98, 0.94 ), smoothstep( 0.0, 0.45, a.w ) ), vec3( 1.0, 0.72, 0.46 ), smoothstep( 0.55, 1.0, a.w ) ) * v, 1.0 ); big = z;
   gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * p, 1.0 ); gl_Position.z = gl_Position.w * 0.99999; gl_PointSize = v < 0.004 ? 0.0 : max( 1.6, a.x * px * ( 1.0 + 0.9 * z ) ); }`;
 const FRAG = `varying vec4 c; varying float big; void main() { vec2 q = gl_PointCoord * 2.0 - 1.0; float r = length( q ); if ( r > 1.0 ) discard;

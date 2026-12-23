@@ -12,7 +12,7 @@ const WARM = [1, 0.56, 0.22], FIRE = [1, 0.46, 0.14], JADE = [0.20, 0.78, 0.62],
 // what shines in the dark: colour, how high (of size 1), round glow [size, power], light on the ground [radius, power]
 const SHINE = {
   campfire: [FIRE, 0.7, [5.2, 0.62], [9.5, 1.5]], kiln: [FIRE, 0.9, [3.4, 0.5], [6.5, 1.0]], kiln_s: [FIRE, 0.55, [2.2, 0.45], [4.5, 0.8]],
-  lantern_float: [WARM, 0, [2.6, 0.55], [5, 0.45]], lantern_stone: [WARM, 1.2, [2.2, 0.5], [5, 0.8]],
+  lantern_float: [WARM, 0, [2.2, 0.36], [5, 0.34]], lantern_stone: [WARM, 1.2, [2.2, 0.5], [5, 0.8]],
   shroom_l: [JADE, 2.2, [5, 0.26], [6.5, 0.6]], shroom_m: [JADE, 1.2, [3.2, 0.26], [4.6, 0.5]], shroom_s: [JADE, 0.35, [1.3, 0.26], [2.4, 0.4]],
   gem_l: [CLEAR, 1.2, [3.4, 0.24], [4.8, 0.42]], gem_m: [CLEAR, 0.7, [2.2, 0.24], [3.4, 0.36]], gem_s: [CLEAR, 0.35, [1.2, 0.24], [2.2, 0.3]],
 };
@@ -25,8 +25,8 @@ export function createNight({ w, C, look, you, resto = () => null, save, ui, t }
   if (C.areas.some(a => a.key === 'resto')) { // the house: its lamps, its windows, its name, and one wide warm glow that you see from the other isles
     const at = (x, y, z) => { const q = toWorld(x, y, z, AT); return [q.x, q.y, q.z]; };
     LAMPS.forEach(([x, y, z], i) => add(...at(x + 0.25, y, z), WARM, [1.7, 0.5], i % 2 ? null : [5.2, 0.7], 0.12 + 0.012 * i));
-    Object.entries(PANES).forEach(([, l], j) => { const n = l.length, m = l.reduce((s, p) => [s[0] + (p[0] + p[2]) / 2 / n, s[1] + (p[1] + p[3]) / 2 / n], [0, 0]); if (m.some(v => !Number.isFinite(v))) return; add(...at(m[0], 1.7, m[1]), ROOM, [5.5, 0.17], [6.5, 0.45], 0.10 + 0.02 * j); });
-    add(...at(SIGNS.letters[0] + 0.5, SIGNS.letters[1], SIGNS.letters[2]), WARM, [6, 0.34], null, 0.18); add(...at(SIGNS.tower[0], 2.4, SIGNS.tower[1]), WARM, [3.2, 0.3], [5, 0.6], 0.16); add(...at(-1, 3.4, 1.6), ROOM, [19, 0.17], null, 0.2);
+    Object.entries(PANES).forEach(([, l], j) => { const n = l.length, m = l.reduce((s, p) => [s[0] + (p[0] + p[2]) / 2 / n, s[1] + (p[1] + p[3]) / 2 / n], [0, 0]); if (m.some(v => !Number.isFinite(v))) return; add(...at(m[0], 1.7, m[1]), ROOM, [5.5, 0.12], [6.5, 0.36], 0.10 + 0.02 * j); });
+    add(...at(SIGNS.letters[0] + 0.5, SIGNS.letters[1], SIGNS.letters[2]), WARM, [6, 0.14], null, 0.18); add(...at(SIGNS.tower[0], 2.4, SIGNS.tower[1]), WARM, [3.2, 0.3], [5, 0.6], 0.16); add(...at(-1, 3.4, 1.6), ROOM, [19, 0.17], null, 0.2);
   }
   // ---- the glows
   const g = new THREE.BufferGeometry(), put = (k, n, f) => g.setAttribute(k, new THREE.Float32BufferAttribute(lights.flatMap(f), n)); put('position', 3, l => [l.x, l.y, l.z]); put('k', 4, (l, i) => [l.glow[0], l.glow[1], l.turn, l.fire ? -1 - i : i]); put('tone', 3, l => l.tone);

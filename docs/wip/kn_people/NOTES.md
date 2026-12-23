@@ -14,3 +14,4 @@ Clock: started 04:03 UTC, stop about 05:45. Last update 04:36.
 FILES ('village'), close list, need_ more ({ resto }), pose, update, cam.view, step(): `else if (play() && parts.village?.busy)`, look(): V / by_ / busy, 2x stop next to alive.stop.
 ## Next
 - pictures in the game (waiting in the queue since 04:30), buttons, night, rain, budget, next to Lan and Bo.
+- 08:30 second maker took over; doing: part 6 (road to the restaurant) + TWINS, then pictures

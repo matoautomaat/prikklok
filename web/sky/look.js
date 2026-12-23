@@ -266,12 +266,14 @@ const FRAG = `
     float r = smoothstep( 0.58, 0.82, 1.0 - nv ) * smoothstep( 0.25, 0.8, up ) * ( 0.45 + 0.55 * smoothstep( -0.4, 0.5, dot( N, L ) ) );
     col += ( alb * 0.65 + 0.20 ) * skRim * r * skP.z * ( 0.55 + 0.45 * sh ); }
   if ( skNight > 0.004 ) { float l = dot( col, vec3( 0.24, 0.58, 0.18 ) ); col = mix( col, l * vec3( 0.74, 0.94, 1.36 ), skNight * 0.58 ); } // in the dark the colours go
+  vec3 glim = vec3( 0.0 ); // all warm light together, before it falls on the colour
   #ifndef SK_LOW // the warm light of the nearest lanterns
-  for ( int i = 0; i < 3; i ++ ) { vec3 d = skLamps[ i ].xyz - skW; float q = dot( d, d ), a = skLamps[ i ].w / ( 1.0 + q * 0.55 ) * smoothstep( 90.0, 20.0, q ); col += alb * vec3( 1.0, 0.56, 0.22 ) * a * ( 0.45 + 0.55 * max( dot( N, d * inversesqrt( q + 0.01 ) ), 0.0 ) ); }
+  for ( int i = 0; i < 3; i ++ ) { vec3 d = skLamps[ i ].xyz - skW; float q = dot( d, d ), a = skLamps[ i ].w / ( 1.0 + q * 0.55 ) * smoothstep( 90.0, 20.0, q ); glim += vec3( 1.0, 0.56, 0.22 ) * a * ( 0.45 + 0.55 * max( dot( N, d * inversesqrt( q + 0.01 ) ), 0.0 ) ); }
   #endif
   if ( skEve > 0.004 ) { // every other light in the world, from one small map (look.js, glows): round, soft, only near its own height
-    vec4 g = texture2D( skGlows, ( skW.xz - skGlowBox.xy ) * skGlowBox.zw ); float up2 = skW.y - g.a * 96.0 + 40.0; col += alb * g.rgb * g.rgb * 2.4 * skEve * smoothstep( 7.0, 2.2, abs( up2 - 0.8 ) ) * ( 0.72 + 0.28 * N.y );
-    vec3 d = skMine.xyz - skW; float q = length( d ), a = smoothstep( 6.6, 0.0, q ); a *= a * skMine.w; col += alb * vec3( 1.0, 0.60, 0.27 ) * a * ( 0.42 + 0.58 * max( dot( N, d / max( q, 0.05 ) ), 0.0 ) ); } // and the lantern in your hand: a round of six metres
+    vec4 g = texture2D( skGlows, ( skW.xz - skGlowBox.xy ) * skGlowBox.zw ); float up2 = skW.y - g.a * 96.0 + 40.0; glim += g.rgb * g.rgb * 2.4 * skEve * smoothstep( 7.0, 2.2, abs( up2 - 0.8 ) ) * ( 0.72 + 0.28 * N.y );
+    vec3 d = skMine.xyz - skW; float q = length( d ), a = smoothstep( 6.6, 0.0, q ); a *= a * skMine.w; glim += vec3( 1.0, 0.60, 0.27 ) * a * ( 0.42 + 0.58 * max( dot( N, d / max( q, 0.05 ) ), 0.0 ) ); } // and the lantern in your hand: a round of six metres
+  { float q = max( glim.r, max( glim.g, glim.b ) ); col += alb * glim * mix( 1.0, 0.92 * ( 1.0 - exp( - q * 1.09 ) ) / max( q, 0.001 ), skNight ); } // many lamps together never burn out: a warm round, not a white one
   col += alb * skP.w * mix( 1.0, smoothstep( 0.06, 0.55, skP.w ) * 1.2, skNight ) + totalEmissiveRadiance; // what only shines a little to be seen by day is dark at night; paper with a flame behind it is not
   vec3 outgoingLight = skFog( col, skW );
   #include <opaque_fragment>
