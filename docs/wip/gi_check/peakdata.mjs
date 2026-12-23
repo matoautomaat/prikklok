@@ -1,0 +1,2 @@
+import { makeCourse } from '/home/user/prikklok-giants/web/sky/places/peak.js'; const C=makeCourse({level:3});
+for(const k of ['homes','finds','stones','spots','wonders','trials','cats','treasures','checkpoints','guards','areas'])console.log(k,C[k]?.length); console.log(C.homes?.map(h=>h.id+' '+h.area).join(' | ')); console.log(C.finds?.map(h=>h.id+' '+h.kind).join(' | ')); console.log(JSON.stringify(C.cats)); console.log(JSON.stringify(C.plan.rests.map(r=>[r.key,r.x|0,r.y|0,r.z|0])));
