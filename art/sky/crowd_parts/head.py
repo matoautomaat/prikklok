@@ -33,7 +33,7 @@ void rays(int nt, const float *A, const float *E1, const float *E2, const float 
     free_[p] = s / k; away[p] = w; } }"""
 @functools.lru_cache(None)
 def _c():
-    import ctypes, subprocess, tempfile; d = tempfile.mkdtemp(); open(d + '/r.c', 'w').write(RAYS); subprocess.run(['cc', '-O3', '-ffast-math', '-shared', '-fPIC', '-o', d + '/r.so', d + '/r.c', '-lm'], check=True); return ctypes.CDLL(d + '/r.so')
+    from hair_volume import built; return built(RAYS, '-ffast-math')
 def rays(V, F, O, N, k, reach, skip=None, stop=0):
     """how much of the sky the points O see (0..1), against all triangles; and how many of k rays get away"""
     import ctypes; i = np.arange(k) + .5; r = np.sqrt(i / k); a = i * 2.399963; D = np.c_[r * np.cos(a), r * np.sin(a), np.sqrt(1 - r * r)]; A, E1, E2 = V[F[:, 0]], V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]; M = A + (E1 + E2) / 3; R = np.linalg.norm(V[F] - M[:, None], axis=2).max(1); f = [np.ascontiguousarray(x, 'f4') for x in (A, E1, E2, M, R, O, N, D)]; p = lambda x: x.ctypes.data_as(ctypes.c_void_p); n = len(O); skip = np.full(n, -1, 'i4') if skip is None else np.ascontiguousarray(skip, 'i4'); s, w = np.empty(n, 'f4'), np.empty(n, 'i4')
@@ -49,6 +49,12 @@ shine = lambda V, F, N, reach=.09, k=40: rays(V, F, V + N * .0035, N, k, reach)[
 COUNT = []
 @functools.lru_cache(None)
 def _head(who, lo):
+    """a head that was made before with the same numbers and the same code is taken from the temporary folder"""
+    import hashlib, inspect, tempfile, hair_volume, hair_kit, head_shape; me = os.path.join(tempfile.gettempdir(), 'crowd_heads'); os.makedirs(me, exist_ok=True); p = WHO[who]; f = HH.STYLE[p['style']]; other = set(HH.STYLE.values()) - {f, HH.messy, HH.short, HH.bob}
+    text = inspect.getsource(f) + repr(sorted(p.items(), key=str)) + repr(FP.BOX) + ''.join(inspect.getsource(m) for m in (hair_volume, hair_kit, head_shape)) + inspect.getsource(sys.modules[__name__]) + ''.join(inspect.getsource(g) for n, g in sorted(vars(HH).items()) if inspect.isfunction(g) and g.__module__ == HH.__name__ and g not in other and g.__name__ != '<lambda>'); f = f"{me}/{who}{'~' if lo else ''}_{hashlib.sha1(text.encode()).hexdigest()[:16]}.npy"
+    if not os.path.exists(f): q = _make(who, lo); np.save(f'{f}.{os.getpid()}.npy', q, allow_pickle=True); os.replace(f'{f}.{os.getpid()}.npy', f)
+    return np.load(f, allow_pickle=True).item()
+def _make(who, lo):
     COUNT.clear()
     p = WHO[who]; H = _hair(who, lo); V, N, F = head_mesh(p, lo); Fc = F; parts = []
     def part(V, N, F, U, S=1., M=.6, bone=None, name=''): COUNT.append((name, len(F))); V = np.asarray(V, float); parts.append((V, np.asarray(N, float), np.asarray(F, int), np.asarray(U, float), np.broadcast_to(np.asarray(S, float), (len(V),)).astype(float), np.broadcast_to(np.asarray(M, float), (len(V),)).astype(float), bone))

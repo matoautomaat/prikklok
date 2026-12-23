@@ -51,7 +51,7 @@ if __name__=='__main__':
     # the head: face, neck, the skin in the open collar, ears. All of it takes its colour from the sheet with the faces
     q=np.load('xin_low.npz'); V,F,N1,F1=(q[k] for k in ('face_V','face_F','loft_V','loft_F')); N0=soft(V,F); c=V[F].mean(1); d=c-XH.C; d/=np.linalg.norm(d,axis=1,keepdims=True); hit=P['hair']['T'].rays(c,d,.10)[1]>=0; top=(V[F][:,:,1].min(1)>1.470)|(hit&(c[:,2]<.035)&(c[:,1]>1.34))   # what the hair covers is dark
     a,ia=np.unique(F[~top],return_inverse=True); b_,ib=np.unique(F[top],return_inverse=True); V,N0,F,U0=np.r_[V[a],V[b_]],np.r_[N0[a],N0[b_]],np.r_[ia.reshape(-1,3),ib.reshape(-1,3)+len(a)].astype('i4'),np.r_[XH.uv(V[a]),np.full((len(b_),2),.018)]
-    dusk=lambda v: np.c_[np.full(len(v),.978),np.interp(v[:,1],[1.17,1.225,1.268,1.29],[.004,.006,.026,.036])]                                  # the neck: light in the collar, dark under his jaw
+    dusk=lambda v: np.c_[np.full(len(v),.978),np.interp(v[:,1],[1.17,1.225,1.268,1.29],[.003,.005,.017,.023])]                                  # the neck: light in the collar, dark under his jaw
     L=[(V,F,U0,'head',N0),(N1,F1,dusk(N1),'loft',None),(q['ear_V'],q['ear_F'],XH.ear_uv(XH.back(q['ear_V']),None,1),'ear',None),(q['neck_V'],q['neck_F'],dusk(q['neck_V']),'neck',None)]; X=[];G=[];U=[];W=[];N=[];b=0
     for v,f,t,k,n in L:
         if not len(f): continue

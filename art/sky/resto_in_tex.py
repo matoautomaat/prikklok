@@ -44,23 +44,23 @@ def im(a): return Image.fromarray((np.clip(a, 0, 1)*255).astype('u1'))
 def ar(i): return np.asarray(i.convert('RGB'), float)/255
 
 # ------------------------------------------------------------ surfaces
-def marble():                                                    # red-brown polished stone: calm, with small light flecks and a few dark grains, wide clouds under it, joints every 0.6 m (the piece is 2.4 m)
-    n = 512; a = ramp(.5+.42*(noise(n, n, 5, seed=41)-.5)*2*.6+.10*(noise(n, n, 64, octaves=2, seed=42)-.5), '#5C3022', '#6B3A2A', '#794634', '#875343'); g = noise(n, n, 90, octaves=2, seed=43); h = noise(n, n, 70, octaves=2, seed=44); c = noise(n, n, 34, octaves=3, seed=45)
-    a = a*(1-ss(g, .66, .80)[..., None]*.22)+srgb('#C99C82')*ss(h, .68, .84)[..., None]*.26+srgb('#A5745B')*ss(c, .60, .80)[..., None]*.13; y, x = np.mgrid[0:n, 0:n]; t = n//4
+def marble():                                                    # warm brown polished stone full of small golden flecks, wide clouds under it, thin joints every 0.6 m (the piece is 2.4 m)
+    n = 512; a = ramp(.5+.42*(noise(n, n, 5, seed=41)-.5)*2*.6+.10*(noise(n, n, 64, octaves=2, seed=42)-.5), '#64391F', '#754627', '#865432', '#97633C'); g = noise(n, n, 90, octaves=2, seed=43); h = noise(n, n, 70, octaves=2, seed=44); c = noise(n, n, 34, octaves=3, seed=45)
+    a = a*(1-ss(g, .66, .80)[..., None]*.22)+srgb('#E2B478')*ss(h, .60, .80)[..., None]*.30+srgb('#B98650')*ss(c, .56, .80)[..., None]*.16; y, x = np.mgrid[0:n, 0:n]; t = n//4
     for i in range(4):
         for k in range(4): a[i*t:(i+1)*t, k*t:(k+1)*t] *= 1+.045*np.sin(i*5.1+k*3.7)
-    d = np.minimum(np.minimum(x % t, t-1-x % t), np.minimum(y % t, t-1-y % t)); a *= (1-.34*np.exp(-(d/1.1)**2)-.06*np.exp(-(d/9)**2))[..., None]; return a
+    d = np.minimum(np.minimum(x % t, t-1-x % t), np.minimum(y % t, t-1-y % t)); a *= (1-.24*np.exp(-(d/1.0)**2)-.04*np.exp(-(d/9)**2))[..., None]; return a
 def stone(w=992, h=512):                                         # split stone in thin rows: sand, grey, rust, cream; every stone with a light top edge and a dark line under it
-    out = np.zeros((h, w, 3)); y = 0; cols = ['#DDD3BF', '#CFC8B8', '#E6DFD0', '#CDBFA3', '#BDB8AC', '#D9C9AC', '#EAE5DA', '#C6C2B8', '#D6BF9C', '#B4B1A9', '#E2DACA', '#D3CCBD']; rough = noise(w, h, 40, 60, octaves=3, seed=7); long = noise(w, h, 9, 80, octaves=3, seed=8); lift = np.zeros((h, w))
+    out = np.zeros((h, w, 3)); y = 0; cols = ['#D6CFBF', '#CBC6B9', '#DED8CB', '#C8BEA8', '#BFBBB0', '#D2C6AF', '#E1DDD2', '#C5C2B9', '#CDBEA2', '#BAB8B0', '#DAD4C6', '#C9CBBE']; rough = noise(w, h, 40, 60, octaves=3, seed=7); long = noise(w, h, 9, 80, octaves=3, seed=8); lift = np.zeros((h, w))
     while y < h:
-        q = min(int(rng.choice([9, 11, 12, 13, 15])), h-y); q = h-y if h-y-q < 6 else q; x = -int(rng.integers(0, 60)); 
+        q = min(int(rng.choice([13, 15, 16, 18, 20])), h-y); q = h-y if h-y-q < 6 else q; x = -int(rng.integers(0, 60)); 
         while x < w:
-            l = int(rng.choice([26, 38, 52, 70, 96])); c = srgb(cols[rng.integers(len(cols))])*rng.uniform(.88, 1.06); a, b = max(0, x), min(w, x+l)
+            l = int(rng.choice([44, 62, 84, 108, 140])); c = srgb(cols[rng.integers(len(cols))])*rng.uniform(.93, 1.04); a, b = max(0, x), min(w, x+l)
             if b > a:
-                out[y:y+q, a:b] = c; u = np.linspace(0, 1, q)[:, None]; out[y:y+q, a:b] *= (1.10-.22*u)[..., None]; out[y+q-1:y+q, a:b] *= .50; out[y+q-2:y+q-1, a:b] *= .84; out[y:y+1, a:b] *= 1.12; out[y:y+q, max(a, b-1):b] *= .62; lift[y:y+q, a:b] = rng.uniform(-1, 1)
+                out[y:y+q, a:b] = c; u = np.linspace(0, 1, q)[:, None]; out[y:y+q, a:b] *= (1.05-.11*u)[..., None]; out[y+q-1:y+q, a:b] *= .60; out[y:y+1, a:b] *= 1.07; out[y:y+q, max(a, b-1):b] *= .72; lift[y:y+q, a:b] = rng.uniform(-1, 1)
             x += l
         y += q
-    out *= (.80+.42*rough*.6+.30*long*.6)[..., None]; warm = ss(noise(w, h, 7, 5, seed=9), .55, .75)[..., None]; out = out*(1-warm*.12)+out*srgb('#F0C88E')*warm*.15; return out*(1+.07*lift[..., None])
+    out *= (.84+.22*rough+.14*long)[..., None]; warm = ss(noise(w, h, 7, 5, seed=9), .55, .75)[..., None]; out = out*(1-warm*.12)+out*srgb('#F0C88E')*warm*.15; return out*(1+.07*lift[..., None])
 def grain(w, h, cols, seed, bands=22, fine=.35):                 # wood: the lines run from below to above
     a = noise(w, h, bands, 1.6, octaves=3, seed=seed); b = noise(w, h, bands*4, 3, octaves=2, seed=seed+1); t = a*(1-fine)+b*fine; pores = ss(noise(w, h, w//2, 14, octaves=1, seed=seed+2), .78, .95); return ramp(ss(t, .25, .75), *cols)*(1-.28*pores[..., None])
 CH = ('#7C3A28', '#96492F', '#A6573A', '#B4674A', '#8A4029')     # cherry wood, satin: warm red-brown, not black in the grain
@@ -168,10 +168,12 @@ def etch2(w=512, h=256):                                         # clear glass w
             a = k*1.0472+.3; x, y = cx+r*.52*np.cos(a), cy+r*.52*np.sin(a); d.ellipse((x-r*.42, y-r*.42, x+r*.42, y+r*.42), fill=120, outline=250, width=4)
         d.ellipse((cx-r*.2, cy-r*.2, cx+r*.2, cy+r*.2), fill=230)
     m = np.asarray(q.resize((w, h), Image.LANCZOS), float)/255; return np.dstack([ramp(m, '#D5E6EA', '#FFFFFF'), .10+.7*m])
-def painting(w=352, h=160):                                      # the abstract one: rays of ochre, wine and grey round a light middle, two small figures
-    y, x = np.mgrid[0:h, 0:w]; dx, dy = (x-w*.60)/h, (y-h*.44)/h*1.25; ang = np.arctan2(dy, dx); r = np.hypot(dx, dy); g = np.random.default_rng(12); cut = np.sort(g.uniform(-np.pi, np.pi, 17)); i = np.searchsorted(cut, ang) % 17; cols = np.array([srgb(c) for c in ('#EFE6D4', '#C99A2C', '#6B2B26', '#B9AFA2', '#F6F1E6', '#8E6A3C', '#D8B24A', '#4C3A38', '#E8DCCB', '#A3543C', '#CFC6BA', '#F2E7C6', '#7B4A3A', '#DAB65A', '#F7F2EA', '#93877E', '#C2A05A')])
-    a = cols[i]; a = a*(1-ss(r, .42, .12)[..., None])+srgb('#FBF6EA')*ss(r, .42, .12)[..., None]; a *= (.86+.28*noise(w, h, 14, 7, seed=31))[..., None]; k = ss(np.abs(dy-.35-.25*np.sin(dx*2.4+1)), .13, .03)[..., None]*(x < w*.75)[..., None]; a = a*(1-k)+srgb('#F8F1E0')*k; q = im(a).filter(ImageFilter.GaussianBlur(1)); d = ImageDraw.Draw(q)
-    for u in (.585, .625): X = w*u; d.ellipse((X-3, h*.36, X+3, h*.42), fill=(110, 48, 36)); d.line([(X, h*.42), (X, h*.55)], fill=(110, 48, 36), width=5); d.line([(X, h*.55), (X-3, h*.66)], fill=(110, 48, 36), width=2); d.line([(X, h*.55), (X+3, h*.66)], fill=(110, 48, 36), width=2)
+def painting(w=352, h=160):                                      # the abstract one: rays of cream, ochre, rust, plum and charcoal that run to a light middle, a white bow, two small figures
+    y, x = np.mgrid[0:h, 0:w]; dx, dy = (x-w*.63)/h, (y-h*.40)/h; r = np.hypot(dx, dy); ang = (np.degrees(np.arctan2(dy, dx))+9*(noise(w, h, 26, 12, seed=33)-.5)) % 360
+    S_ = [(0, '#EADCC6'), (8, '#8A7074'), (22, '#4C4148'), (42, '#5E483C'), (52, '#CFC2AE'), (62, '#F1E9DA'), (104, '#F1E9DA'), (110, '#9A7470'), (121, '#4B3C3B'), (131, '#B99526'), (152, '#CBA935'), (160, '#CDC6A8'), (170, '#E9E2D2'), (181, '#B58E92'), (190, '#8C6470'), (199, '#E3CDB0'), (212, '#EEDFC0'), (224, '#D9C7AE'), (232, '#6B4A45'), (247, '#8A5A48'), (252, '#BC7136'), (264, '#C98444'), (270, '#EDE5D4'), (298, '#EDE5D4'), (302, '#C6922B'), (322, '#B98426'), (328, '#6A4642'), (346, '#7C5850'), (352, '#E6D4BC'), (360, '#EADCC6')]
+    at = np.array([s[0] for s in S_], float); C_ = np.array([srgb(s[1]) for s in S_]); a = np.stack([np.interp(ang, at, C_[:, k]) for k in range(3)], -1); far = ss(r, .75, 1.5)[..., None]*ss(np.abs(ang-172), 26, 8)[..., None]; a = a*(1-.75*far)+srgb('#4F4C4C')*.75*far; hot = ss(r, .40, .10)[..., None]; a = a*(1-hot)+srgb('#F7F1E4')*hot
+    a *= (.88+.24*noise(w, h, 9, 22, seed=31))[..., None]; bow = ss(np.abs(np.hypot((x-w*.60)/(h*1.02), (y-h*.98)/(h*.62))-1), .10, .02)[..., None]*(x < w*.62)[..., None]*(y < h*.9)[..., None]*.85; a = a*(1-bow)+srgb('#F6EFE1')*bow; q = im(a).filter(ImageFilter.GaussianBlur(.8)); d = ImageDraw.Draw(q)
+    for u, v in ((.622, .40), (.655, .36)): X, Y = w*u, h*v; d.ellipse((X-2.5, Y-3, X+2.5, Y+3), fill=(120, 62, 48)); d.line([(X, Y+3), (X+.5, Y+20)], fill=(128, 66, 50), width=4); d.line([(X, Y+20), (X-2.5, Y+36)], fill=(128, 66, 50), width=2); d.line([(X+.5, Y+20), (X+3, Y+35)], fill=(128, 66, 50), width=2)
     return ar(q)
 def shade(n=128):                                                # the drum of a lamp: warm parchment with a border of flowers and fine fretwork
     y, x = np.mgrid[0:n, 0:n]; a = np.ones((n, n, 3))*srgb('#F6E3AE'); k = ((np.sin(x*np.pi/8)*np.sin(y*np.pi/8)) > .25)*1.; k = k*((y > 24) & (y < 104)); a = a*(1-.20*k[..., None])+srgb('#C99A4A')*.20*k[..., None]

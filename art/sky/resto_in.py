@@ -96,7 +96,7 @@ for x in np.linspace(vx0+.02, MX-.10, 8):
         else: quad(fV, a+A3(.05*n, 0, 0) if n > 0 else b-A3(.05, 0, 0), l if n > 0 else -l, (0, .13, 0), 'white', 0, 6, 1); 
 box(fV, ((vx0+MX)/2, slope((vz0+vz1)/2)-.17, (vz0+vz1)/2), ((MX-vx0)/2, .05, .06), 'white', 0, faces='yzZ')
 HANG = []                                                        # where the cloth is held up: the small spots hang there
-def cloth(p, x0, z0_, x1, z1_, inn=2.0, long=4, short=2, yw=2.98, y=C-.05, ns=6, nt=8): # white cloth: from points in the middle of the ceiling every sail hangs down to the wall, hollow between two points
+def cloth(p, x0, z0_, x1, z1_, inn=2.0, long=4, short=2, yw=2.98, y=C-.05, ns=5, nt=7): # white cloth: from points in the middle of the ceiling every sail hangs down to the wall, hollow between two points
     ix0, ix1, iz0, iz1 = x0+inn, x1-inn, z0_+inn, z1_-inn; L = lambda a, b, n: [a+(b-a)*k/n for k in range(n+1)]; ring = lambda X0, Z0, X1, Z1: [(X1, z) for z in L(Z0, Z1, long)]+[(x, Z1) for x in L(X1, X0, short)[1:]]+[(X0, z) for z in L(Z1, Z0, long)[1:]]+[(x, Z0) for x in L(X0, X1, short)[1:-1]]
     I_, O = [np.array(q) for q in (ring(ix0, iz0, ix1, iz1), ring(x0, z0_, x1, z1_))]; n = len(I_); HANG.extend(map(tuple, I_)); s_, t_ = np.meshgrid(np.linspace(0, 1, ns+1), np.linspace(0, 1, nt+1)); q = 4*t_*(1-t_)
     for k in range(n):
@@ -124,11 +124,11 @@ def edge_ring(p, c, M, w, h, y0, y1, r=.035, reg='rail'):        # the round edg
     for j in range(len(prof)-1):
         for i in range(n): o, e = j*n+i, j*n+(i+1) % n; F_ += [[o, e, e+n], [o, e+n, o+n]]
     U = np.array(U); p.add(V, N_, uvs(reg, U[:, 0], U[:, 1]), F_, shiny(.7)); return [(a+np.sin(q)*-.012, b+np.cos(q)*-.012) for a, b, q in pts]
-def feet(p, at, M, reach, rad, n=4, seg=7):                      # a turned column on curved feet, as in the photographs: a vase in the middle, feet that curl up at their ends
+def feet(p, at, M, reach, rad, n=4, seg=6):                      # a turned column on curved feet, as in the photographs: a vase in the middle, feet that curl up at their ends
     name = f'foot{n}_{round(reach*100)}'
     def make(q_):
-        lathe(q_, [(rad*1.75, .17), (rad*1.1, .235), (rad*.72, .30), (rad*1.4, .45), (rad*.75, .58), (rad*1.15, .62), (rad*2.1, TOP-F-.045)], seg, (0, 0, 0), 'cherryd', shiny(.7))
-        for i in range(n): a = (i+.5)*TAU/4 if n == 4 else (0 if i else np.pi); d = A3(np.sin(a), 0, np.cos(a)); q = lambda r, y: (d[0]*r, y, d[2]*r); tube(q_, [q(rad*.5, .20), q(reach*.55, .165), q(reach*.85, .045), q(reach*1.10, .030), q(reach*1.13, .058)], [.042, .036, .027, .022, .006], 4, 'cherryd', shiny(.65))
+        lathe(q_, [(rad*1.75, .17), (rad*.80, .27), (rad*1.4, .45), (rad*.75, .58), (rad*2.1, TOP-F-.045)], seg, (0, 0, 0), 'cherryd', shiny(.7))
+        for i in range(n): a = (i+.5)*TAU/4 if n == 4 else (0 if i else np.pi); d = A3(np.sin(a), 0, np.cos(a)); q = lambda r, y: (d[0]*r, y, d[2]*r); tube(q_, [q(rad*.5, .20), q(reach*.55, .160), q(reach*.88, .040), q(reach*1.13, .034)], [.042, .036, .026, .016], 4, 'cherryd', shiny(.65))
     proto(name, make); copy(name, p.name, at[0], F, at[2], float(np.arctan2(M[0, 2], M[0, 0])))
 def table(p, s, kind, x, z, yaw):
     K = P['KINDS'][kind]; M = turn(yaw); at = A3(x, 0, z); y = TOP
@@ -178,12 +178,12 @@ def chair(p, arms, far=False):                                   # cream leather
 chair(pile('chair'), 0); chair(pile('armchair'), 1); chair(pile('chair_s'), 0, True); chair(pile('armchair_s'), 1, True); n0 = pile('napkin')
 for y, s, r in ((.0, 1., 0), (.0075, .93, .03), (.015, .86, .0)): box(n0, (r*.1, y+.0045, r*.05), (.052*s, .0042, .100*s), 'white', 0, r, 'xXYzZ', rs={'Y': 'napkin'})
 def wineglass(x, y, z): # thin, stands in the glass mesh
-    proto('wine', lambda p: (lathe(p, [(.033, .003), (.004, .014), (.004, .105)], 5, (0, 0, 0), 'glass', [.22, .3, .45]), lathe(p, [(.004, .105), (.041, .150), (.031, .23)], 8, (0, 0, 0), 'glass', [.5, .34, .85]))); copy('wine', 'glass', x, y, z)
+    proto('wine', lambda p: (lathe(p, [(.033, .003), (.004, .014), (.004, .105)], 4, (0, 0, 0), 'glass', [.22, .3, .45]), lathe(p, [(.004, .105), (.041, .150), (.031, .23)], 7, (0, 0, 0), 'glass', [.5, .34, .85]))); copy('wine', 'glass', x, y, z)
 def cruet(p, x, z, yaw, y=TOP):                                  # blue and white: a scalloped dish with oil, vinegar, salt and pepper, and a small glass with green
     def make(p):
-        q = lambda a, b: (a, 0, b); lathe(p, [(.05, .002), (.088, .017), (0, .009)], 11, q(0, 0), 'porcelain', shiny(.7), squash=(1.25, .8)); lathe(p, [(.0885, .016), (.083, .0185)], 11, q(0, 0), 'blue', shiny(.7), squash=(1.25, .8))
-        for a, h, c in ((-.045, .085, 'porcelain'), (.0, .098, 'porcelain'), (.045, .08, 'blue')): lathe(p, [(.017, .012), (.023, .034), (.012, h*.72), (0, h)], 6, q(a, 0), 'porcelain', shiny(.7)); lathe(p, [(.0238, .025), (.0238, .043)], 6, q(a, 0), 'blue', shiny(.7)); lathe(p, [(.014, h*.70), (.0, h*1.03)], 5, q(a, 0), c, shiny(.7))
-        lathe(p, [(.026, .002), (.030, .055), (.024, .056)], 7, q(.125, .02), 'ice', shiny(.9)); g_ = A3(*q(.125, .02))
+        q = lambda a, b: (a, 0, b); lathe(p, [(.05, .002), (.088, .017), (0, .009)], 9, q(0, 0), 'porcelain', shiny(.7), squash=(1.25, .8)); lathe(p, [(.0885, .016), (.083, .0185)], 9, q(0, 0), 'blue', shiny(.7), squash=(1.25, .8))
+        for a, h, c in ((-.045, .085, 'porcelain'), (.0, .098, 'porcelain'), (.045, .08, 'blue')): lathe(p, [(.021, .012), (.022, .034), (.012, h*.72)], 5, q(a, 0), 'porcelain', shiny(.7)); lathe(p, [(.0238, .025), (.0238, .043)], 5, q(a, 0), 'blue', shiny(.7)); lathe(p, [(.014, h*.70), (.0, h*1.03)], 5, q(a, 0), c, shiny(.7))
+        lathe(p, [(.026, .002), (.030, .055)], 6, q(.125, .02), 'ice', shiny(.9)); g_ = A3(*q(.125, .02))
         for i in range(5): e = A3(np.cos(i*1.35), 0, np.sin(i*1.35)); w = A3(-e[2], 0, e[0])*.017; a_, b_, t_ = g_+A3(0, .05, 0)-w, g_+A3(0, .05, 0)+w, g_+e*.050+A3(0, .11+.025*(i % 2), 0); p.add([a_+e*.012, b_+e*.012, t_], [(e[0], .6, e[2])]*3, uvs('leaf', [0, 0, 1], [0, 1, .5]), [[0, 1, 2], [1, 0, 2]], 0)
     proto('cruet', make); copy('cruet', p.name, x, y, z, yaw)
 ARMS = {'round', 'round4'}; seats, SPOT = [], {}
@@ -219,7 +219,7 @@ for k in ('f1', 'f2', 'f3', 's1', 's2', 's3'): hatlamp(-1.05, TB[k][3])
 for k in ('v1', 'v2'): hatlamp(TB[k][2], TB[k][3], top=slope(TB[k][3]))
 for z in (6.35, 7.75): hatlamp(TB['v3'][2], z, top=slope(z))
 hatlamp(TB['v5'][2], TB['v5'][3], top=slope(TB['v5'][3]))
-def drum(p, x, y, z, on, r=.088, h=.24, e=.8): lathe(p, [(0, y), (r*.96, y+.006), (r, y+h*.5), (r*.97, y+h)], 10, (x, 0, z), 'shade', [glow(on*e), glow(on*e), glow(on*e*.95), glow(on*e*.7)] if on > .3 else [glow(.16)]*4, v=[0, .06, .5, 1]); lathe(p, [(r*1.05, y+h-.03), (r*1.24, y+h-.01), (r*1.1, y+h+.04), (0, y+h+.05)], 10, (x, 0, z), 'dark', shiny(.4))
+def drum(p, x, y, z, on, r=.088, h=.24, e=.8): lathe(p, [(0, y), (r*.96, y+.006), (r, y+h*.5), (r*.97, y+h)], 9, (x, 0, z), 'shade', [glow(on*e), glow(on*e), glow(on*e*.95), glow(on*e*.7)] if on > .3 else [glow(.16)]*4, v=[0, .06, .5, 1]); lathe(p, [(r*1.05, y+h-.03), (r*1.24, y+h-.01), (0, y+h+.05)], 9, (x, 0, z), 'dark', shiny(.4))
 def biglamp(x, z, k=1.22):                                       # carved beams with nine drums and four carved boxes
     p = fB; y = C-.72; b = lambda cx, cz, hx_, hz_, yy=y+.33, hy=.034: box(p, (x+cx*k, yy, z+cz*k), (hx_*k, hy, hz_*k), 'beam', shiny(.4), faces='xXyYzZ')
     for q in (-.62, 0, .62): b(q, 0, .030, .82); b(0, q*1.1, .74, .030, y+.36)
@@ -232,7 +232,7 @@ def biglamp(x, z, k=1.22):                                       # carved beams 
 BL = [(-8.9, -3.5), (-8.9, 2.0)]; [biglamp(*q) for q in BL]; LAMPS += [(x, C-.62, z, 1.0, 'u') for x, z in BL]; FADE += [(x, z, .95, 1.05, 0, C-.86, C) for x, z in BL]
 lg = I['ledge']; lz0, lz1 = lg[1], lg[3]; lm = (lz0+lz1)/2; box(fB, (MX, lg[5]-.17, lm), (.03, .055, (lz1-lz0)/2-.04), 'beam', shiny(.4), faces='xXyYzZ')                                       # the ledge with its four yellow lamps on a carved beam
 for i in range(4): z = lz0+.28+i*(lz1-lz0-.56)/3; drum(fB, MX, 2.12, z, 1, .066, .21); tube(fB, [(MX, 2.36, z), (MX, lg[5]-.22, z)], .006, 4, 'dark'); LAMPS.append((MX, 2.2, z, .45, 'p'))
-for x, z in HANG: tube(fB, [(x, C-.03, z), (x, C-.30, z)], .007, 5, 'steel', shiny(1)); lathe(fB, [(.034, C-.385), (.030, C-.32), (.012, C-.29), (0, C-.288)], 9, (x, 0, z), 'steel', shiny(1)); lathe(fB, [(0, C-.378), (.033, C-.384)], 9, (x, 0, z), 'glow', glow(1)); LAMPS.append((x, C-.42, z, .8, 's'))
+for x, z in HANG: tube(fB, [(x, C-.03, z), (x, C-.30, z)], .007, 3, 'steel', shiny(1)); lathe(fB, [(.034, C-.385), (.030, C-.32), (0, C-.288)], 7, (x, 0, z), 'steel', shiny(1)); lathe(fB, [(0, C-.378), (.033, C-.384)], 7, (x, 0, z), 'glow', glow(1)); LAMPS.append((x, C-.42, z, .8, 's'))
 
 # ------------------------------------------------------------------ the bar
 bx0, bz0, bx1, bz1 = b0; y = b1; L = bz1-bz0; mz = (bz0+bz1)/2
@@ -292,11 +292,11 @@ pg = A3(ax, y+.078, bz1-.46); plump(fB, pg, (.075, .062, .09), 'porcelain', shin
 for a in range(14): t = a/14*1.7-.85; d = A3(np.sin(a*2.4)*np.sqrt(1-t*t), t, np.cos(a*2.4)*np.sqrt(1-t*t)); plump(fB, pg+d*A3(.071, .059, .085), (.011, .011, .011), ['red', 'blue', 'green', 'orange', 'pink'][a % 5], shiny(.6), e=2, nx=5, ny=2)
 lathe(fB, [(.032, y), (.036, y+.10), (.033, y+.10), (.030, y+.02)], 12, (ax+.02, 0, bz1-.68), 'steel', shiny(1)); [tube(fB, [(ax+.02+.012*np.sin(i*2.4), y+.02, bz1-.68+.012*np.cos(i*2.4)), (ax+.02+.03*np.sin(i*2.4), y+.21, bz1-.68+.03*np.cos(i*2.4))], .0028, 3, 'cream') for i in range(9)]
 lathe(fB, [(.19, y+.002), (.20, y+.022), (.192, y+.022), (.186, y+.010), (0, y+.010)], 22, (ax-.04, 0, bz1-1.05), 'steel', shiny(1)); [bottle(fB, ax-.04+.115*np.sin(a), y+.012, bz1-1.05+.115*np.cos(a), h, .037, k, 9) for a, k, h in ((0, 0, .29), (1.25, 2, .26), (2.5, 4, .31), (3.75, 6, .28), (5.0, 7, .25))]
-for i in range(5): zz = bz1-1.48-i*.235; xx = ax-.02-.07*(i % 2); lathe(fB, [(.05, y), (.10, y+.058), (.106, y+.064), (.094, y+.056), (.05, y+.018), (0, y+.016)], 14, (xx, 0, zz), 'yellow', shiny(.55)); [plump(fB, (xx+.018*np.sin(k*2.1+i), y+.060+.013*k, zz+.018*np.cos(k*2.1+i)), (.066-.008*k, .010, .060-.008*k), 'white', 0, turn(k*.5+i), e=5, nx=8, ny=3) for k in range(3)]
+for i in range(5): zz = bz1-1.48-i*.235; xx = ax-.02-.07*(i % 2); lathe(fB, [(.05, y), (.10, y+.058), (.106, y+.064), (.094, y+.056), (0, y+.018)], 11, (xx, 0, zz), 'yellow', shiny(.55)); [plump(fB, (xx+.018*np.sin(k*2.1+i), y+.060+.013*k, zz+.018*np.cos(k*2.1+i)), (.066-.008*k, .010, .060-.008*k), 'white', 0, turn(k*.5+i), e=5, nx=6, ny=2) for k in range(3)]
 for i in range(7): lathe(fB, [(.075, y+i*.012), (.125, y+.013+i*.012)], 15, (ax-.04, 0, bz0+1.72), 'black' if i % 2 else 'steeld', shiny(.7)); 
 lathe(fB, [(0, y+.095), (.118, y+.098)], 18, (ax-.04, 0, bz0+1.72), 'black', shiny(.7))
 for k in range(16): a = k*TAU/16; tube(fB, [(ax-.02+.07*np.sin(a), y+.004, bz0+1.34+.07*np.cos(a)), (ax-.02+.125*np.sin(a), y+.10, bz0+1.34+.125*np.cos(a))], .003, 3, 'steel', shiny(1))
-tube(fB, [(ax-.02+.126*np.sin(a), y+.10, bz0+1.34+.126*np.cos(a)) for a in np.linspace(0, TAU, 19)], .0055, 4, 'steel', shiny(1)); [plump(fB, (ax-.02+.055*np.sqrt(i)*np.sin(i*2.4)*.9, y+.045+.034*(i < 4), bz0+1.34+.055*np.sqrt(i)*np.cos(i*2.4)*.9), (.036, .028, .028), 'gold', shiny(.55), turn(i*1.7), e=2.1, nx=8, ny=5) for i in range(8)]
+tube(fB, [(ax-.02+.126*np.sin(a), y+.10, bz0+1.34+.126*np.cos(a)) for a in np.linspace(0, TAU, 19)], .0055, 4, 'steel', shiny(1)); [plump(fB, (ax-.02+.055*np.sqrt(i)*np.sin(i*2.4)*.9, y+.045+.034*(i < 4), bz0+1.34+.055*np.sqrt(i)*np.cos(i*2.4)*.9), (.036, .028, .028), 'gold', shiny(.55), turn(i*1.7), e=2.1, nx=6, ny=4) for i in range(8)]
 for i, (h, k) in enumerate(((.42, 1), (.50, 5), (.40, 3))): bottle(fB, bx0+.24, y, bz0+.95-.13*i, h, .054, k, 11)
 for i in range(3): box(fB, (bx0+.30, y+.055+.112*i, bz0+.32+.02*(i % 2)), (.17, .054, .20-.012*i), 'wood', shiny(.25), .04*(i-1), rs={'Y': 'yellow', 'X': 'yellow', 'Z': 'yellow'})
 for zz in (bz0+2.25, bz0+2.45): # beer taps: a brass column with a handle
@@ -311,7 +311,7 @@ for b in (F+1.03, F+2.02): box(fB, (xm, b, bz-.04), (.28, .018, .012), 'rail', s
 box(fB, (NB[1]-.09, F+1.04, bz-.01), (.055, .010, .012), 'brass', shiny(1), faces='XxYyZ')
 def doorframe(p, a, b, hi, zz, r='rail'): [box(p, (q, (F+hi)/2+.04, zz+.02), (.05, (hi-F)/2+.04, .022), r, shiny(.5), faces='xXZ') for q in (a-.05, b+.05)]; box(p, ((a+b)/2, hi+.05, zz+.02), ((b-a)/2+.10, .05, .024), r, shiny(.5), faces='xXyYZ')
 doorframe(fB, NB[0], NB[1], NB[3], bz); doorframe(fB, NW[0], NW[1], NW[3], bz); quad(fB, (NW[0], F, bz-.10), (NW[1]-NW[0], 0, 0), (0, NW[3]-F, 0), 'panelwood', shiny(.5)); jamb(fB, 'z', bz-.05, *NW, .05, 'cherryd', dado=False)
-px, pw, ph_ = -9.6, .95, .46; quad(fB, (px-pw, F+1.42, bz+.045), (2*pw, 0, 0), (0, 2*ph_, 0), 'paint', shiny(.1)); [box(fB, (px+a, F+1.42+ph_+b, bz+.03), (c, d, .03), 'frame', shiny(.3), faces='xXyYZ') for a, b, c, d in ((-pw-.03, 0, .035, ph_+.065), (pw+.03, 0, .035, ph_+.065), (0, ph_+.03, pw, .035), (0, -ph_-.03, pw, .035))]; box(fB, (-8.1, F+1.62, bz+.012), (.055, .055, .006), 'white', .0, 0, 'Z')
+px, pw, ph_ = -9.6, .95, .46; quad(fB, (px-pw, F+1.42, bz+.044), (2*pw, 0, 0), (0, 2*ph_, 0), 'paint', shiny(.06), 3, 2); box(fB, (px, F+1.42+ph_, bz+.022), (pw, ph_, .022), 'white', 0, faces='xXyY'); box(fB, (-8.1, F+1.62, bz+.012), (.055, .055, .006), 'white', .0, 0, 'Z')
 def sliding(z_, w, x): quad(fB, (x, F+.02, z_+w), (0, 0, -w), (0, 2.31, 0), 'panelwood', shiny(.7)); quad(fB, (x+.006, F+.16, z_+w-.09), (0, 0, -w+.18), (0, 1.95, 0), 'ice', shiny(.8), 2, 3); [box(fB, (x+.012, F+.16+1.95*k/3, z_+w/2), (.008, .010, w/2-.09), 'dark', shiny(.6), faces='XyY') for k in (1, 2)]; box(fB, (x+.012, F+1.13, z_+w/2), (.008, .97, .010), 'dark', shiny(.6), faces='XzZ')
 sliding(SD[0], .78, WW-.09); sliding(SD[0]+.74, .76, WW-.05); jamb(fB, 'x', WW-.06, SD[0], SD[1], F, F+2.35, .07, 'dark', dado=False); box(fB, (WW+.02, F+2.41, sum(SD)/2), (.035, .07, (SD[1]-SD[0])/2+.10), 'panelwood', shiny(.6), faces='XyYzZ'); [box(fB, (WW+.02, (F+F+2.35)/2, q), (.03, 1.175, .05), 'panelwood', shiny(.6), faces='XzZ') for q in (SD[0]-.05, SD[1]+.05)]; [box(fB, (WW-.03, F+1.05, q), (.012, .17, .012), 'brass', shiny(1), faces='XzZ') for q in (SD[0]+.68, SD[0]+.84)]
 bx_ = MX-TH
@@ -346,7 +346,7 @@ def orchid_(p, x, y, z, yaw=0.):
         for i in range(5): # every flower: five petals round a yellow heart
             q = A3(*d(s*2.6, .05+.050*i, .44+.03*np.sin(i*1.1)-.012*i)); a = i*1.9+yaw+s; f = A3(np.sin(a), .25, np.cos(a)); f /= np.linalg.norm(f); u = np.cross((0, 1, 0), f); u /= np.linalg.norm(u); v = np.cross(f, u); V, N_, U_ = [q+f*.006], [f], [(.5, .5)]
             for k in range(10): t = k*TAU/10; r = .036 if k % 2 else .017; V.append(q+(u*np.sin(t)+v*np.cos(t))*r-f*.006*(k % 2)); N_.append(f); U_.append((.5+.5*np.sin(t)*(1 if k % 2 else .4), .5+.5*np.cos(t)*(1 if k % 2 else .4)))
-            F_ = [[0, 1+k, 1+(k+1) % 10] for k in range(10)]; U_ = np.array(U_); p.add(V, N_, uvs('petal', U_[:, 0], U_[:, 1]), F_+[g[::-1] for g in F_], glow(.05)); plump(p, q+f*.008, (.006, .006, .006), 'gold', 0, e=2, nx=3, ny=2)
+            F_ = [[0, 1+k, 1+(k+1) % 10] for k in range(10)]; U_ = np.array(U_); p.add(V, N_, uvs('petal', U_[:, 0], U_[:, 1]), F_+[g[::-1] for g in F_], glow(.05)); u, v = u*.0075, v*.0075; p.add([q+f*.011-u-v, q+f*.011+u-v, q+f*.011+v*1.3], [f]*3, uvs('gold', [.5]*3, [.5]*3), [[0, 1, 2], [2, 1, 0]], glow(.1))
 for x in (gE[0]+1.0, -9.62, gE[2]-.75): orchid(fV, x, SY, vz1-.16, x)
 orchid(fN, -2.0, SY, z0+.13, .5); orchid(fS, -3.6, SY, z1-.13, 2.)
 def vase(p, x, y, z, s=1., r='porcelain', b='blue'):
@@ -386,7 +386,7 @@ for i in range(B['pans']):
     for s in (0, 1): c_ = [A3(xc+.055, by+.227, zc+(-.255, .255)[s])]+[A3(*cap[2*k+s]) for k in range(9)]; f_ = [[0, k, k+1] for k in range(1, 9)]; fB.add(c_, [(0, 0, (-1, 1)[s])]*10, uvs('steel', [.5]*10, [.5]*10), f_+[q[::-1] for q in f_], shiny(1))
     tube(fB, [(xc+.025, by+.387, zc-.06), (xc+.0, by+.432, zc-.05), (xc+.0, by+.432, zc+.05), (xc+.025, by+.387, zc+.06)], .009, 5, 'steel', shiny(1)); lathe(fB, [(.05, by+.004), (.09, by+.016), (.085, by+.014), (0, by+.008)], 14, (bx-.27, 0, zc), 'plate', shiny(.7), plan=.18); plump(fB, (bx-.27, by+.022, zc+.03), (.034, .010, .030), 'steel', shiny(1), e=2.2, nx=8, ny=3); tube(fB, [(bx-.27, by+.026, zc+.01), (bx-.30, by+.05, zc-.08), (bx-.31, by+.055, zc-.15)], [.006, .005, .008], 5, 'steel', shiny(1))
 mt = P['THINGS']['menutable']; lathe(fB, [(.24, F), (.235, F+.02), (.10, F+.05), (.05, F+.09), (.045, F+.30), (.075, F+.42), (.045, F+.54), (.06, F+.66), (.16, F+.705), (.30, F+.715), (.312, F+.728), (.305, F+.745)], 18, (mt[0], 0, mt[1]), 'table', shiny(.85)); disc(sB, mt[0], F+.745, mt[1], .305, 'table', shiny(.94), 20, 44); lathe(fB, [(.06, F+.747), (.12, F+.785), (.112, F+.782), (.05, F+.755), (0, F+.755)], 16, (mt[0]-.05, 0, mt[1]-.08), 'porcelain', shiny(.8))
-for i in range(20): a = i*2.4; r = .022*np.sqrt(i); plump(fB, (mt[0]-.05+r*np.sin(a), F+.780+.014*(i < 8), mt[1]-.08+r*np.cos(a)), (.017, .010, .012), ['red', 'blue', 'green', 'gold', 'pink', 'orange', 'white'][i % 7], shiny(.6), turn(a), e=2.4, nx=6, ny=3)
+for i in range(16): a = i*2.4; r = .024*np.sqrt(i); plump(fB, (mt[0]-.05+r*np.sin(a), F+.780+.014*(i < 8), mt[1]-.08+r*np.cos(a)), (.017, .010, .012), ['red', 'blue', 'green', 'gold', 'pink', 'orange', 'white'][i % 7], shiny(.6), turn(a), e=2.4, nx=5, ny=2)
 for i, c in enumerate(('red', 'cream', 'blue')): box(fB, (mt[0]+.04+i*.035, F+.85, mt[1]+.15), (.004, .105, .075), c, .1, .3, faces='xXYzZ')
 lathe(fB, [(.028, F+.745), (.030, F+.86), (.012, F+.875), (.010, F+.90), (0, F+.905)], 9, (mt[0]-.17, 0, mt[1]+.12), 'ice', shiny(.8)); tube(fB, [(mt[0]-.17, F+.90, mt[1]+.12), (mt[0]-.13, F+.905, mt[1]+.12)], .005, 4, 'blue')
 ws = P['THINGS']['wardrobe']; q = A3(ws[0], 0, ws[1])                                                                             # the carved lamp stand: a bent post with fretwork and a lantern

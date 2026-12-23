@@ -26,7 +26,7 @@ export function createWay({ solids, seats = [], plan, box, start, cell = 0.2, bo
     const c = cos(s.yaw || 0), n = sin(s.yaw || 0), hx = s.kind === 'cyl' ? 0 : s.hx, hz = s.kind === 'cyl' ? 0 : s.hz, r = s.kind === 'cyl' ? s.r : 0;
     each(s.x, s.z, hypot(hx, hz) + r + body + 0.35, (i, dx, dz) => { const a = max(0, abs(dx * c - dz * n) - hx), b = max(0, abs(dx * n + dz * c) - hz), d = hypot(a, b) - r; if (d < body) shut[i] = 1; else if (d < body + 0.3) cost[i] += (body + 0.3 - d) * 4; });
   }
-  for (const s of seats) each(s.x, s.z, 0.5, (i, dx, dz) => { const d = hypot(dx, dz); if (d < 0.26) shut[i] = 1; else if (d < 0.5) cost[i] += 2.5; });
+  for (const s of seats) each(s.x, s.z, 0.66, (i, dx, dz) => { const d = hypot(dx, dz); if (d < 0.36) shut[i] = 1; else if (d < 0.66) cost[i] += 1 + (0.66 - d) * 8; });
   const at = (x, z) => { const i = floor((x - x0) / cell), j = floor((z - z0) / cell); return i < 0 || j < 0 || i >= w || j >= h ? -1 : j * w + i; }, X = i => x0 + (i % w + 0.5) * cell, Z = i => z0 + (floor(i / w) + 0.5) * cell;
   const free = (x, z) => { const i = at(x, z); return i >= 0 && !shut[i]; };
   function near(x, z, most = 1.6, ok = null) { if (free(x, z) && !ok) return [x, z]; let best = null, d = most; each(x, z, most, (i, dx, dz) => { const q = hypot(dx, dz) + (cost[i] - 1) * 0.03; if (!shut[i] && q < d && (!ok || ok(X(i), Z(i)))) { d = q; best = i; } }); return best === null ? null : [X(best), Z(best)]; }

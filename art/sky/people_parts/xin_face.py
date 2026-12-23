@@ -91,7 +91,7 @@ def draw(kind):
     if kind=='effort': e(open_=.74,tilt=.16,low=.10); b(dy=-.0036,tilt=.0032); f.mouth('teeth'); [f.line([(g*.0055,1.4100),(g*.0045,1.4010)],(.0004,.0011),f.c['crease'],k=.8) for g in (-1,1)]
     if kind=='dizzy': [f.swirl(g) for g in (-1,1)]; f.brow(-1,dy=.0045,tilt=-.002); f.brow(1,dy=.001,tilt=-.002); f.mouth('wave')
     if kind=='sad': e(open_=.80,tilt=-.12,look=(0,-.05),wet=True); b(dy=.0016,tilt=-.0036); f.mouth('frown')
-    f.hairline(); q=np.array(f.im); n=int(S*.045); q[:n,:n]=HAIR; q[:n,-n:]=(np.array(SKIN)+(np.array((176,106,74))-np.array(SKIN))*np.linspace(0,1,n)[:,None,None]).astype('u1')
+    f.hairline(); q=np.array(f.im); n=int(S*.045); q[:n,:n]=HAIR; q[:n,-n:]=(np.array(SKIN)+(np.array((186,116,88))-np.array(SKIN))*np.linspace(0,1,n)[:,None,None]).astype('u1')
     import xin_head as XH; x,y,w,h=XH.PATCH; a=[int(v*S) for v in (x-.006,y-.006,w+.012,h+.012)]; pic=np.asarray(Image.fromarray(s_ear()).resize((a[2],a[3]),Image.LANCZOS)); q[a[1]:a[1]+a[3],a[0]:a[0]+a[2]]=pic
     e_=int(S*.02); q[int(S*.12):,:e_]=SKIN; q[int(S*.12):,-e_:]=SKIN; return Image.fromarray(q)       # corners: the dark between his locks; from the light to the dark of an ear. The edges are plain skin: they colour the sides of his head
 def sheet(cell=512,kinds=NAMES):

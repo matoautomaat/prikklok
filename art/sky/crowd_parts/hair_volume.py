@@ -9,7 +9,7 @@ HAIR = K.HAIR
 SHAPE = [(1.40 + .142 * np.sin(np.radians(q)), .1235 * np.cos(np.radians(q)) ** .93, .166 * np.cos(np.radians(q)) ** .90, .138 * np.cos(np.radians(q)) ** .90) for q in (90, 87, 82, 74, 64, 52, 40, 28, 14, 0)] + [(1.350, .124, .164, .138)]
 @functools.lru_cache(None)
 def _q():
-    d = tempfile.mkdtemp(); src = os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'people_parts', 'qem.c'); subprocess.run(['cc', '-O3', '-shared', '-fPIC', '-o', d + '/q.so', src, '-lm'], check=True); return ctypes.CDLL(d + '/q.so')
+    return built(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), '..', 'people_parts', 'qem.c')).read())
 def fewer(V, F, n, w=None, rim=1.):
     p = lambda a: a.ctypes.data_as(ctypes.c_void_p); V = np.ascontiguousarray(V, 'f8').copy(); F = np.ascontiguousarray(F, '<i4').copy(); w = np.ones(len(V), 'f4') if w is None else np.ascontiguousarray(w, 'f4').copy()
     m = _q().simplify(p(V), len(V), p(F), len(F), p(w), int(n), ctypes.c_double(1e-5), ctypes.c_double(rim), None); F = F[:m]; j, g = np.unique(F, return_inverse=True); return V[j], g.reshape(-1, 3)
@@ -29,7 +29,12 @@ void lock(float *D, const int *N, const float *lo, float h, int n, const float *
   free(Q); }"""
 @functools.lru_cache(None)
 def _l():
-    d = tempfile.mkdtemp(); open(d + '/l.c', 'w').write(LOCK); subprocess.run(['cc', '-O3', '-ffast-math', '-shared', '-fPIC', '-o', d + '/l.so', d + '/l.c', '-lm'], check=True); return ctypes.CDLL(d + '/l.so')
+    return built(LOCK, '-ffast-math')
+def built(text, *more):
+    """C text -> the finished library, kept in the temporary folder"""
+    import hashlib; d = os.path.join(tempfile.gettempdir(), 'crowd_c'); os.makedirs(d, exist_ok=True); so = f"{d}/{hashlib.sha1(text.encode()).hexdigest()[:16]}.so"
+    if not os.path.exists(so): c = f'{d}/{os.getpid()}.c'; open(c, 'w').write(text); subprocess.run(['cc', '-O3', *more, '-shared', '-fPIC', '-o', c + '.so', c, '-lm'], check=True); os.replace(c + '.so', so)
+    return ctypes.CDLL(so)
 smin = lambda a, b, k: np.minimum(a, b) - np.maximum(k - np.abs(a - b), 0) ** 2 / (4 * k)
 smax = lambda a, b, k: np.maximum(a, b) + np.maximum(k - np.abs(a - b), 0) ** 2 / (4 * k)
 def skin_of(D, o, h):
@@ -43,6 +48,7 @@ def skin_of(D, o, h):
         for du, dv in ((-1, -1), (0, -1), (0, 0), (-1, 0)): y = x.copy(); y[:, u] += du; y[:, v] += dv; ok = ((y >= 0) & (y < np.array(c.shape))).all(1); z = np.where(ok[:, None], y, 0); r = np.ravel_multi_index(z.T, c.shape); np.add.at(P.reshape(-1, 3), r[ok], p[ok]); np.add.at(W.ravel(), r[ok], 1); ring.append(np.where(ok, r, -1))
         R = np.stack(ring, 1); f = (a < 0) ^ (ax == 1); R = np.where(f[:, None], R, R[:, ::-1]); Q.append(R[(R >= 0).all(1)])
     Q = np.concatenate(Q); j, g = np.unique(Q, return_inverse=True); g = g.reshape(-1, 4); V = P.reshape(-1, 3)[j] / W.ravel()[j][:, None] * h + o; return V, np.r_[g[:, [0, 1, 2]], g[:, [0, 2, 3]]]
+KEEP = {} # near and light version come from the same sums
 class Vol(K.Hair):
     CELL = .0036
     def __init__(s, p, far=False): super().__init__(p, far, SHAPE); s.m = []; s.L = []; s.n = (1000, 185); s.done = None; s.low = 1.2; s.made = HAIR
@@ -83,7 +89,8 @@ class Vol(K.Hair):
     def field(s):
         h = s.CELL; lo = np.array([-.215, max(s.low, .78), -.215]); hi = np.array([.215, 1.62, .235])
         n = ((hi - lo) / h).astype(int) + 1; ax = [lo[k] + np.arange(n[k]) * h for k in range(3)]; X, Y, Z = np.meshgrid(*[a.astype('f4') for a in ax], indexing='ij'); D = np.full(X.shape, .05, 'f4')
-        for m in s.m: D = smin(D, s._mass(m, X, Y, Z)[0], .006)
+        for m in s.m: # only where it can be
+            W, A, B = (np.interp(ax[1], s.y, s.t[:, k]).astype('f4')[None, :, None] + abs(m['out']) + m['depth'] + abs(m['wave'][1]) + .012 for k in range(3)); k = (np.abs(X) < W) & (Z < A) & (Z > -B) & (Y < s.top + .02); D[k] = smin(D[k], s._mass(m, X[k], Y[k], Z[k])[0], .006)
         for l in s.L:
             if 'P' in l:
                 K_ = [np.ascontiguousarray(l[k], 'f4') for k in ('P', 'B', 'O', 'T', 'w', 't')]; N_ = np.array(D.shape, 'i4'); lo_ = np.array(lo, 'f4'); _l().lock(D.ctypes.data_as(ctypes.c_void_p), N_.ctypes.data_as(ctypes.c_void_p), lo_.ctypes.data_as(ctypes.c_void_p), ctypes.c_float(h), len(l['P']), *[q.ctypes.data_as(ctypes.c_void_p) for q in K_], ctypes.c_float(l['k'])); continue
@@ -91,7 +98,7 @@ class Vol(K.Hair):
             D[sl] = smin(D[sl], d.reshape(sh).astype('f4'), l['k'])
         return D, lo, h
     def skin(s):
-        D, o, h = s.field(); from scipy.ndimage import map_coordinates, gaussian_filter
+        D, o, h = KEEP.get(s.p.get('id')) or s.field(); KEEP.clear(); KEEP[s.p.get('id')] = D, o, h; from scipy.ndimage import map_coordinates, gaussian_filter
         if s.far: D = gaussian_filter(D, 1.6)[::2, ::2, ::2] - .0015; h = h * 2 # who stands far away: the big shape only
         V, F = skin_of(D, o, h); g = np.gradient(D, h); s.grad = lambda P: unit(np.stack([map_coordinates(q, ((P - o) / h).T, order=1, mode='nearest') for q in g], 1)); from scipy.spatial import cKDTree
         A, N, f = head_mesh(s.p, False); w = np.random.default_rng(1).dirichlet((1, 1, 1), 24); Q = np.concatenate([(A[f] * c[None, :, None]).sum(1) for c in w]); M = np.concatenate([(N[f] * c[None, :, None]).sum(1) for c in w]); d, i = cKDTree(Q).query(V, distance_upper_bound=.2); i = np.minimum(i, len(Q) - 1); inside = ((V - Q[i]) * M[i]).sum(1) < -.004
