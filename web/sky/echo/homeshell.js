@@ -7,11 +7,11 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
 const S = 8, mix = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = u => u * u * (3 - 2 * u), ramp = (a, b, x) => soft(clamp((x - a) / (b - a)));
 // the middle in the world, the way it looks (0 = +x), half its length and width: the same numbers as in homeshell.py
-export const PLACE = { x: 13, y: 0, z: 1, yaw: -Math.PI / 2 + 0.13, hl: 176, hw: 146 };
+export const PLACE = { x: 20, y: 0, z: -8, yaw: -Math.PI / 2 + 0.1, hl: 182, hw: 152 };
 const EYE = [37.35, 10.85, 5.35], BACK = 1.05; // where the eyes are on the head, in metres of size 1; how far it can turn its face to you
-export const NECK = { x: 172, y: -50, z: 0, k: 2.1, bend: 17, lift: 0.36 }; // where the neck comes out, the size of the head, and where it bends
-export const LEGS = [[115, -60, 122, -0.98, 0.32, 2.4, 1], [115, -60, -122, 0.98, 0.32, 2.4, -1], [-120, -57, 118, -2.2, 0.28, 2.05, 1], [-120, -57, -118, 2.2, 0.28, 2.05, -1]]; // shoulder, yaw, roll, size, side
-const TAIL = [-172, -48, 0, 2.6];
+export const NECK = { x: 178, y: -50, z: 0, k: 2.1, bend: 17, lift: 0.36 }; // where the neck comes out, the size of the head, and where it bends
+export const LEGS = [[126, -60, 134, -0.98, 0.32, 2.4, 1], [126, -60, -134, 0.98, 0.32, 2.4, -1], [-132, -57, 130, -2.2, 0.28, 2.05, 1], [-132, -57, -130, 2.2, 0.28, 2.05, -1]]; // shoulder, yaw, roll, size, side
+const TAIL = [-178, -48, 0, 2.6];
 
 // the seconds of a very slow stroke; the back paws come after the front ones, each paw a little later than its arm
 export function stroke(t, back, s) { const a = t * 0.34 + (back ? 2.1 : 0), b = Math.sin(a), c = Math.sin(a - 0.9); return { yaw: s * (0.27 * b + 0.04), roll: 0.16 * Math.sin(a + 1.5), px: s * 0.2 * c, py: s * (0.24 * c - 0.1), pz: -0.42 + 0.24 * Math.sin(a + 0.7) }; }
@@ -49,7 +49,7 @@ export async function createHomeShell({ T, look, pieces, at = 0 }) {
     neck.rotation.set(0.02 * Math.sin(t * 0.19), gaze[0] * 0.36, NECK.lift + gaze[1] * 0.4 + 0.02 * Math.sin(t * 0.34 + 0.8)); head.rotation.set(gaze[0] * 0.1, gaze[0] * 0.64, gaze[1] * 0.6 - NECK.lift * 0.9);
     const breath = Math.sin(t * 0.42); shell.position.y = root.position.y = 0.35 * breath; root.position.x = 1.2 * Math.sin(t * 0.34 + 1);
   }; pose(0);
-  const api = { group, shell, skin, eyes, bones, place: PLACE, face: { x: PLACE.x + Math.cos(PLACE.yaw) * 232, y: -14, z: PLACE.z - Math.sin(PLACE.yaw) * 232 }, get up() { return up; }, get gaze() { return [...gaze]; }, rise(k) { up = k; }, close(s = 2) { shut = Math.max(shut, s); },
+  const api = { group, shell, skin, eyes, bones, place: PLACE, face: { x: PLACE.x + Math.cos(PLACE.yaw) * 238, y: -14, z: PLACE.z - Math.sin(PLACE.yaw) * 238 }, get up() { return up; }, get gaze() { return [...gaze]; }, rise(k) { up = k; }, close(s = 2) { shut = Math.max(shut, s); },
     look(a, b, s = 4) { from = [...gaze]; to = [clamp(a, -BACK, BACK), clamp(b, -0.2, 0.25)]; turn = 0; long = s; until = 9 + s; },
     update(dt, t, me) {
       if (up < 1) up = Math.min(1, up + dt / 9); const k0 = soft(up); if (k0 !== sunk) look.sink?.(sunk = k0); group.position.y = PLACE.y - 90 * (1 - up) ** 3; const f = look.U?.fogN?.value; if (f) { hazeOf.value.value.x = f.x * 1.4; hazeOf.value.value.y = f.y * 1.35; }

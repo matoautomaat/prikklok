@@ -10,7 +10,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import turtle as T
 from turtle import A, PI, TAU, unit, sm, mix, noise, hexc, put, write, STONE, SLATE, JADE, DEEP, MOSS, LIME, CREAM, SAND
 # PLACE: the middle in the world, the way it looks, half the length and half the width of the shell, how square its oval is
-MID, YAW, HL, HW, POW = (13.0, 1.0), -PI / 2 + .13, 176.0, 146.0, 2.45
+MID, YAW, HL, HW, POW = (20.0, -8.0), -PI / 2 + .1, 182.0, 152.0, 2.7
 PLATES, RIM, WIDE = 66, 32, 16.0
 def local(x, z): x, z = x - MID[0], z - MID[1]; c, s = math.cos(YAW), math.sin(YAW); return x * c - z * s, x * s + z * c
 def oval(t, k=1.0): c, s = np.cos(t), np.sin(t); return np.stack([np.sign(c) * np.abs(c) ** (2 / POW) * HL * k, np.sign(s) * np.abs(s) ** (2 / POW) * HW * k], -1)
