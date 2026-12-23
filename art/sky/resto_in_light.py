@@ -104,7 +104,11 @@ def finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG):
     at = out['at']; enc = lambda x: np.clip(x, 0, 1)**(1/2.2); s = size[0]/1024*(.55 if QUICK else 1)
     D0 = 14 if QUICK else 26; of = lambda *n: {q['rc'] for s_ in shells.values() for q in s_.Q if q['r'] in [NR[k] for k in n]}; up, side_, tops = of('ceil'), of('plaster', 'woodwall', 'dado', 'stone')-of('ceil'), of('table', 'linen'); wide = np.array([3. if k in up else 1.5 if k in side_ else 1. for k in range(len(at))])*np.array([min((r[2] or D0)/D0, 1.6) for r in rects]); hue = np.ones(out['bounce'].shape[:2]+(1,), 'f4')*.5
     for k, (x, y, w, h) in enumerate(at.astype(int)): hue[max(y-2, 0):y+h+2, max(x-2, 0):x+w+2] = .12 if k in up else .20 if k in side_ else .50   # white ceilings and walls hardly take the colour of the floor
-    dayw = pale(soft(out['bounce'], at, 3.2*s, wide)+soft(out['sky'], at, 1.7*s, wide), hue+.25)+soft(out['sun'], at, .55)*1.15; dayw = pale(dayw, np.minimum(hue+.3, 1)); lampw = pale(soft(out['lamp'], at, 1.3*s, wide)+soft(out['glow'], at, 3.2*s, wide), hue+.12); L = np.concatenate([enc(curve(dayw, KD)), enc(curve(lampw, KL))], 1); im = Image.fromarray((L*255).round().astype('u1')); im.save(f'{DST}/resto_light.webp', 'WEBP', quality=86, method=6)
+    dayw = pale(soft(out['bounce'], at, 3.2*s, wide)+soft(out['sky'], at, 1.7*s, wide), hue+.25)+soft(out['sun'], at, .55)*1.15; dayw = pale(dayw, np.minimum(hue+.3, 1))
+    for k in up:                                                    # a white ceiling stays a calm white one by day, also deep in the house: hardly any clouds of shade in it
+        x, y, w, h = at[k].astype(int); c = dayw[y:y+h, x:x+w]
+        if c.size: q = np.percentile(c.reshape(-1, 3), 85, axis=0); q = q*max(1, .95/max((q*(.3, .55, .15)).sum(), .05)); a_ = slice(max(y-2, 0), y+h+2), slice(max(x-2, 0), x+w+2); on = dayw[a_].sum(-1, keepdims=True) > 0; dayw[a_] = np.where(on, dayw[a_]*.35+q*.65, 0)
+    lampw = pale(soft(out['lamp'], at, 1.3*s, wide)+soft(out['glow'], at, 3.2*s, wide), hue+.12); L = np.concatenate([enc(curve(dayw, KD)), enc(curve(lampw, KL))], 1); im = Image.fromarray((L*255).round().astype('u1')); im.save(f'{DST}/resto_light.webp', 'WEBP', quality=86, method=6)
     g, i = [], 0
     for k in keys: g.append((i, i+len(parts[k]['V']))); i += len(parts[k]['V'])
     p = {k: out[k][::-1].reshape(-1, 3)[:m] for k in   # the first points lie in the lowest row of their picture

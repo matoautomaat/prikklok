@@ -1,0 +1,3 @@
+for (const q of C.parties) { q.fun = q.cheer = q.tea = 999; q.stay = 9999; } const from = (P, d, a, h, f, t) => () => { const y = P.yaw + a; return [P.x + Math.sin(y) * d, P.y + h, P.z + Math.cos(y) * d, P.x + Math.sin(P.yaw) * f, P.y + t, P.z + Math.cos(P.yaw) * f]; };
+for (const id of ['g14', 'g04']) { const P = by(id); await spot(P.x + 1.3, P.z + 1.1, 0, 600); sim(0.6); C.now.wave(P); await out('x_' + id, { n: 12, dt: 0.17, first: true, fov: 30, cam: from(P, 2.0, 0.35, 1.25, 0.1, 0.92) }); }
+const q = C.parties[3], P = q.who[0]; await spot(P.x + 1.4, P.z + 1.4, 0, 600); C.now.toast(q); await out('x_toast', { n: 12, dt: 0.31, first: true, fov: 46, cam: from(P, 1.7, 1.15, 1.7, 0.45, 0.8) });
