@@ -16,7 +16,6 @@ export const CHEST = {
   t_crags1: ['Bij de kristallen, helemaal achteraan', '水晶旁，最里面'], t_crags2: ['Boven aan de losse treden', '浮空台阶的尽头'], t_moon1: ['Op de zwevende rots in de maantuin', '月亮花园里浮空的石头上'], t_resto1: ['Op het dak. Het zeil voor het huis veert.', '屋顶上。门前的布篷会弹起来'],
 };
 export const MEET = { asami: ['Ze drinkt thee, hoog bij de rotsen, als de zon zakt. Een vriend van niveau 15 opent haar hart.', '太阳落山时，她在高高的岩石上喝茶。带一位15级的伙伴去见她。'] };
-export const FIFTH = ['Vijf reuzen bewaren dit geheim.', '五位巨兽守着这个秘密。'];
 
 // the shapes, 32 x 32, filled with one colour
 const S = d => `<svg class="fd-s" viewBox="0 0 32 32" fill="currentColor" aria-hidden="true">${d}</svg>`, p = (d, o = '') => `<path d="${d}"${o}/>`;

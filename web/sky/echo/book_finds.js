@@ -2,7 +2,7 @@
 // chests, clothes and people. All numbers are counted from the save every time; what is missing is a dark shape with one hint.
 //   createFinds({ store, t, icon, faces, save? }) -> { html(), tap(e), count() }     tap: true = draw again
 import { CATS, TREASURES, PEOPLE_FOUND, PERSON, found, milestones, nextStone, wearName } from './rules/treasures.js';
-import { HINTS, CHEST, MEET, FIFTH, shapeOf, bustOf } from './finds_hints.js';
+import { HINTS, CHEST, MEET, shapeOf, bustOf } from './finds_hints.js';
 
 const esc = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
 export const AREAS = [...new Set(CATS.map(c => c.area))];
@@ -27,14 +27,14 @@ export function createFinds({ store, t, icon, save }) {
   return {
     count: () => countFinds(S()),
     html() {
-      const s = S(), n = countFinds(s), next = nextStone(s), stones = milestones(), W = wearList(s), P = peopleList(s), pick = sel?.slice(2);
+      const s = S(), n = countFinds(s), next = nextStone(s), stones = milestones(), W = wearList(s), P = peopleList(s).filter(x => x.got || x.told), pick = sel?.slice(2);
       const w = sel?.[0] === 'w' && W.find(q => q.id === pick), q = sel?.[0] === 'p' && P.find(x => x.id === pick);
       return `<div class="sky-roll dx-roll fd"><div class="dx-head"><h1>${esc(t('find.cats'))}</h1><span>${esc(t('find.some', { a: n.cats, b: n.of }))}</span></div>
         <div class="fd-way" style="--k:${n.cats / n.of * 100}%"><i></i>${stones.map(m => `<span class="${n.cats >= m.n ? 'is-on' : ''}" style="left:${m.n / n.of * 100}%">${shapeOf(m.gives)}<small>${m.n}</small></span>`).join('')}</div>
         <p class="fd-next">${esc(next ? t('find.next', { n: next.n - n.cats, name: of(wearName(next.gives)) }) : t('find.all'))}</p>
         ${AREAS.map(row).join('')}
         <h2 class="dx-h">${esc(t('clothes'))}<small>${W.filter(x => x.got).length}/${W.length}</small></h2><div class="fd-grid">${W.map(x => cell('w.' + x.id, x.got, shapeOf(x.id), x.got ? of(wearName(x.id)) : '?')).join('')}</div>${w ? note((w.got ? of(wearName(w.id)) + '. ' : '') + wearNote(w), 'is-pick') : ''}
-        ${P.length ? `<h2 class="dx-h">${esc(t('find.people'))}<small>${P.filter(x => x.got).length}/${P.length}</small></h2><div class="fd-grid">${P.map(x => cell('p.' + x.id, x.got, bustOf(x.id), x.got ? of(PERSON[x.id].name) : x.secret ? '???' : '?')).join('')}</div>${q ? note(q.got ? t('find.play', { name: of(PERSON[q.id].name) }) : q.secret ? (q.told ? of(FIFTH) : '???') : of(MEET[q.id]) || of(CHEST[TREASURES.find(c => c.people === q.id)?.id]), 'is-pick') : ''}` : ''}</div>`;
+        ${P.length ? `<h2 class="dx-h">${esc(t('find.people'))}<small>${P.filter(x => x.got).length}/${P.length}</small></h2><div class="fd-grid">${P.map(x => cell('p.' + x.id, x.got, x.secret && !x.got ? '' : bustOf(x.id), x.got ? of(PERSON[x.id].name) : x.secret ? '???' : '?')).join('')}</div>${q ? note(q.got ? t('find.play', { name: of(PERSON[q.id].name) }) : q.secret ? '???' : of(MEET[q.id]) || of(CHEST[TREASURES.find(c => c.people === q.id)?.id]), 'is-pick') : ''}` : ''}</div>`;
     },
     tap(e) { const k = (e?.target ?? e)?.closest?.('[data-fd]')?.dataset.fd ?? e?.fd; if (!k) return false; sel = sel === k ? null : k; return true; },
   };

@@ -103,6 +103,7 @@ const S = {
   'find.tea': ['De thee is nog warm. Ze komt als de zon zakt.', '茶还是热的。太阳落山时她会来。'],
   'find.asami.no': ['Asami: "Wat fijn, bezoek! Kom terug met een vriend van niveau {n}, dan reis ik mee."', '朝美："有客人来，真好！带一位{n}级的伙伴来，我就跟你走。"'],
   'find.asami.again': ['Asami: "Geen haast. Je sterkste vriend is niveau {best}, bij {n} ga ik mee."', '朝美："不着急。你最强的伙伴是{best}级，到{n}级我就去。"'],
+  'find.masker': ['De Maskerkoning: "Vijf reuzen bogen voor jou. Nu buig ik ook."', '面具王：“五只巨兽向你低头，如今我也一样。”'],
   'find.asami.yes': ['Asami: "Wat een sterke vriend heb jij! Ik ga met je mee."', '朝美："你的伙伴真厉害！我跟你一起走。"'],
 
   // the turn-based fight (echo/duel_ui.js); names of moves, styles and lanterns stand with their rules
@@ -324,7 +325,7 @@ const S = {
   colour: ['Kleur', '颜色'],
   'who.lan': ['Lan', '兰'],
   'who.bo': ['Bo', '波'],
-  'who.xin': ['Xin', 'Xin'], 'who.asami': ['Asami', '朝美'],
+  'who.xin': ['Xin', 'Xin'], 'who.asami': ['Asami', '朝美'], 'who.masker': ['Maskerkoning', '面具王'],
   sound: ['Geluid', '音效'],
   music: ['Muziek', '音乐'],
   picture: ['Beeld', '画面'],

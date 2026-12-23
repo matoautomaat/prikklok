@@ -58,7 +58,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
 
   // ------------------------------------------------------------ you, where you left off
   if (store.state.owned) save.setLook(allowed(save.look, store.state.owned.wear)); // only clothes you found
-  if (store.state.owned && PERSON[save.look.who] && !store.state.owned.people?.includes(save.look.who)) save.setLook({ who: 'lan' }); // and only people who came along
+  if (PERSON[save.look.who] && !store.state.owned?.people?.includes(save.look.who)) save.setLook({ who: 'lan' }); // and only people who came along
   const cam = w.cam, you = w.people.make('me', save.look, { me: true }), was = save.at, fits = was?.place === key && store.state.started && Math.abs(floorAt(C, was.x, was.z, was.y + 0.6) - was.y) < 1.2, from = opts.from && C.jetty ? { x: C.start.x, y: C.start.y, z: C.start.z, yaw: C.start.yaw } : fits ? was : C.start;
   if (opts.who && opts.who !== save.look.who) { save.setLook({ who: opts.who }); w.people.dress(you, save.look); }
   const p = newRunner('me', { look: save.look }), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); W.clock = 0; W.t = store.now() % 1440000 / 1000; // the time of the isles: what flies round is in the same place for everybody
