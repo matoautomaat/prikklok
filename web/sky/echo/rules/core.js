@@ -39,6 +39,7 @@ const RESPECT = 0.5; // ... and after you won a sparring match with it
 export const PARTY = 6, SITS = 4 * MIN; // so many go with you; so long a beaten one sits beside you, for one lantern
 const AWAY = 10 * MIN; // away for so long, and everybody has slept
 const LOW = 3; // fewer crystals than this and the camp fills them up
+const NAP = 3 * MIN; // when everybody is tired they are well again by themselves after this
 const SPARE = 5; // fewer paper lanterns than this, and a crystal you find becomes the light of a new one too: nobody is ever without a lantern
 
 const no = (code, message) => { throw Object.assign(new Error(message || code), { code }); };
@@ -54,7 +55,7 @@ export const newPlayer = now => ({
   bag: { crystals: 0, dumplings: 0, shards: Object.fromEntries(Object.keys(FAMILIES).map(f => [f, 0])), stones: Object.fromEntries(Object.keys(MATERIALS).map(k => [k, 0])), lanterns: { paper: 5, jade: 0, gold: 0, sky: 0 } },
   team: { fight: [], walk: [] }, trust: {}, spar: {}, book: {}, got: {}, gone: [], hold: null,
   keepers: {}, lost: {}, things: [], spots: {}, wonders: {}, share: false, met: {},
-  v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [], fight: null, // fight: the one that is going on; only that one counts
+  v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [], fight: null, fought: 0, // fight: the one that is going on; only that one counts. fought: when the last one ended
   helped: 0, pace: { n: 60, d: 12, g: 30, at: now }, done: [],
 });
 // A save from before the lanterns and the temples: what it had stays as it was, the new things come beside it.
@@ -331,8 +332,8 @@ export function createCore(db, world = WORLD) {
         x.star(w.species, 'seen', ...meetingStars(now));
         f = { kind: 'wild', vs: w.id, skill: w.elder ? 'hard' : 'easy', theirs: [{ id: w.id, ...small(w), area: w.area, ...(w.elder ? { elder: true } : {}) }], luck: x.luck(w.species) };
       }
-      const mine = x.party();
-      if (mine.every(c => c.left === 0)) no('tired');
+      let mine = x.party();
+      if (mine.every(c => c.left === 0)) { if (now - (p.fought ?? 0) < NAP) no('tired'); x.well(x.list); mine = x.party(); } // all tired: the camp helps at once, a while on its own too, so nobody is ever stuck
       if (p.pace.d < 1) no('slow');
       p.pace.d--;
       f = { ...f, seed: Math.floor(x.roll() * 4294967296) >>> 0, mine };
@@ -378,6 +379,7 @@ export function createCore(db, world = WORLD) {
         x.part('hold');
       }
       p.fight = null;
+      p.fought = now;
       await x.t.endFight(f.id, out, now);
       return out;
     },
