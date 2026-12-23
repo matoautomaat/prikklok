@@ -86,4 +86,8 @@ const air = {
   idles: { roll: { dur: 1.5, mood: 'happy', keys: [[0.3, { roll: -14 }, 'out'], [1.1, { roll: 360 }], [1.5, { roll: 360 }]] }, dip: { dur: 1.6, keys: [[0.5, { up: -0.12, pitch: 14 }], [1.0, { up: 0.12, pitch: -12, w: 12 }], [1.6, { up: 0, pitch: 0, w: 0 }]] } },
 };
 export const ACTS = { four, two, bird, crab, air };
+// How it takes a stroke (touch.js): degrees and metres on top of what it does already. lean x: towards you; arch: the back comes up under your hand; up push: the
+// head against it; roll: the cheek; tail wag; wing: how far they open; voice: purr, coo, ring or hum (made in touch.js)
+const more = { lean: 6, x: 0.03, sink: -0.012, rise: 0.02, arch: 4, roll: 11, up: -8, push: -4, nod: 1, tail: 16, wag: 10, wing: 0, voice: 'purr' };
+export const STROKE = { four: more, two: { ...more, lean: 5, x: 0.025, arch: 2, up: -5, roll: 13, tail: 9, wag: 6 }, bird: { ...more, lean: 5, sink: -0.02, arch: 3, up: -6, tail: 10, wag: 5, wing: 5, voice: 'coo' }, crab: { ...more, lean: 5, x: 0.02, sink: -0.02, arch: 2, up: -3, tail: 0, wag: 0, voice: 'ring' }, air: { ...more, lean: 5, x: 0.03, sink: 0, rise: 0.015, arch: 3, tail: 8, wag: 8, wing: 7, voice: 'coo' } };
 export const NAMES = ['hop', 'call', 'happy', 'eat', 'sleep', 'sit', 'look', 'play', 'attack', 'special', 'hit', 'faint', 'wake', 'grow'];

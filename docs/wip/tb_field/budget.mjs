@@ -1,2 +1,0 @@
-import { SPECIES } from '/home/user/prikklok-turtle/web/sky/echo/rules/species.js';
-for (const T of [20, 45]) for (const st of [0, 1]) { const l = SPECIES.map(s => { const b = s.stages[st].base, q = st ? 73 : 50; return [s.id, b.health * (q + b.defense) * b.power * b.power / (b.power + q) * (T + b.speed)]; }), m = l.reduce((a, x) => a + x[1], 0) / 12; console.log(T, st, l.map(([i, v]) => `${i} ${(v / m).toFixed(2)}`).join('  ')); }

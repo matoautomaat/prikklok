@@ -1,21 +1,25 @@
 // CLOUD GARDEN: what stays on this phone. Your clothes, your settings, which moves
 // you already know, which places you have seen and where you stood last. Your
 // creatures are not here: those are kept by the server (echo/store.js).
+import { WEAR_ID, SLOTS } from './echo/rules/wear.js';
+
 const num = (v, a, b, d) => (typeof v === 'number' && isFinite(v) ? Math.min(b, Math.max(a, v)) : d);
 const bool = (v, d) => (typeof v === 'boolean' ? v : d);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const one = (v, l) => (l.includes(v) ? v : l[0]);
 const names = v => (Array.isArray(v) ? [...new Set(v.filter(s => typeof s === 'string' && s.length < 40))].slice(0, 200) : []);
+const marks = v => { const o = obj(v); return o.kinds ? { kinds: Object.fromEntries(Object.entries(obj(o.kinds)).filter(([k, n]) => k.length < 40 && (n === 1 || n === 2)).slice(0, 300)), families: names(o.families), all: Math.round(num(o.all, 0, 999, 0)) } : null; };
 export const MOVES = ['move', 'look', 'jump', 'jump2', 'glide', 'slide', 'dive', 'smash', 'wall', 'rope', 'long']; // what the small pictures teach
 
 function clean(raw) {
   const r = obj(raw), s = obj(r.settings), l = obj(r.look), k = obj(r.known), a = obj(r.at);
   return {
     v: 2,
-    look: { who: one(l.who, ['lan', 'bo', 'xin']), palette: Math.round(num(l.palette, 0, 5, 0)), umbrella: Math.round(num(l.umbrella, 0, 5, 0)) },
+    look: { who: one(l.who, ['lan', 'bo', 'xin', 'asami']), palette: Math.round(num(l.palette, 0, 7, 0)), umbrella: Math.round(num(l.umbrella, 0, 11, 0)), ...Object.fromEntries(SLOTS.map(k => [k, WEAR_ID[l[k]]?.slot === k ? l[k] : ''])) },
     settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), sens: num(s.sens, 0.4, 2, 1) },
     known: Object.fromEntries(MOVES.map(m => [m, Math.round(num(k[m], 0, 9, 0))])),
     areas: names(r.areas), told: names(r.told), // places you have been, things the guide already said
+    dex: marks(r.dex), // what the monster book has shown you already
     at: [a.x, a.y, a.z, a.yaw].every(Number.isFinite) && typeof a.place === 'string' ? { place: a.place, x: a.x, y: a.y, z: a.z, yaw: a.yaw, t: num(a.t, 0, 1e15, 0) } : null,
   };
 }
@@ -34,6 +38,7 @@ export function createProfile(who = 'me', store = globalThis.localStorage) {
     knows: m => d.known[m] || 0,
     learn(m) { if (d.known[m] < 9) { d.known[m]++; if (d.known[m] < 4) save(); } },
     forget() { for (const m of MOVES) d.known[m] = 0; d.told.length = 0; save(); },
+    get dex() { return d.dex; }, setDex(o) { d.dex = marks(o); save(); },
     visit: k => add(d.areas, k), told: k => d.told.includes(k), tell: k => add(d.told, k),
     stand(place, p, t) { d.at = { place, x: Math.round(p.x * 100) / 100, y: Math.round(p.y * 100) / 100, z: Math.round(p.z * 100) / 100, yaw: Math.round(p.yaw * 100) / 100, t }; save(); }, // where you go on after a reload
   };

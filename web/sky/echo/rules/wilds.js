@@ -122,3 +122,10 @@ export function wildById(id, ms, homes) {
   if (typeof id !== 'string' || id.length > 60) return null;
   return wildsAt(ms, homes).find(w => w.id === id) ?? wildsAt(ms - GRACE, homes).find(w => w.id === id) ?? null;
 }
+
+// Somebody you met while there was no connection: who that was, up to three days later. Only for the study page, never to catch it.
+export const LATE = 3 * 24 * 60 * MIN;
+export function wildThen(id, ms, homes) {
+  const [, home, k, n] = (typeof id === 'string' && id.length <= 60 && id.match(/^(.+)\.(\d+)\.(\d+)$/)) || [], A = home && areasOf(homes).find(a => a.slots.some(s => s.home.id === home && s.k === +k)); if (!A) return null;
+  const at = +n * WINDOW + A.slots.find(s => s.home.id === home && s.k === +k).off + 1; return at <= ms && at > ms - LATE ? wildsAt(at, homes).find(w => w.id === id) ?? null : null;
+}

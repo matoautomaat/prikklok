@@ -7,6 +7,8 @@
 //   duel.play({ seed, mine, theirs, kind, skill, foe, at, catching, bag }) -> Promise<{ choices, result, F } | null>
 //       mine, theirs, kind, skill, catching: as createField wants them. foe: { id, B, x, y, z } the wild one that stands there already;
 //       at: { x, y, z } the middle of the round at a trainer. bag: { paper: 3, ... } your lanterns; odds(kind, F): how good one would be, in words
+//       again(kind) -> { ok, sways }: one lantern for a wild one that has had enough
+//       says: { name, before, after, lost } what a trainer says
 //       settle(choices, result) -> what the server made of it ({ xp, learned }), shown under the last picture
 //   duel.update(dt, now, L)   once a picture, instead of cam.follow; L: { lookX, lookY } what your thumb turned
 //   duel.steer(stick) -> { x, z }   you may walk round while they fight: where your feet go, in the world
@@ -22,6 +24,7 @@ import { BY_ID, FAMILIES } from './rules/species.js';
 import { createField, STATUSES } from './rules/field.js';
 import { MOVES } from './rules/moves.js';
 import { ELDER, LANTERNS, catchChance, catchingOf, oddsIn } from './rules/catch.js';
+import { LOST, TRAINER } from './rules/temples.js';
 import { paintOf } from './paint.js';
 import { createSigns } from './signs.js';
 import { createDuelUi } from './duel_ui.js';
@@ -57,28 +60,36 @@ export function createDuel(o) {
 
   // ------------------------------------------------------------ the place: flat, open, and rather the way you came
   const ground = (x, z, y) => { if (!C?.near) return y; const g = floorAt(C, x, z, y + 1.6, 0); return g > y - 3 ? g : y; };
-  const BULK = { shroom_s: 0.5, shroom_m: 1.3, tree: 0.9, elder: 2.4, rock: 1.3, bush: 1.1, reeds: 0.8, spire: 1.6, gem_m: 0.8, gem_l: 1.3, moongate: 3, pavilion: 4, bamboo: 1.4, root: 3, kiln: 1.8, inkgate: 2.5, jars: 0.9, nest: 0.8 }, bulky = [];
+  const BULK = { shroom_s: 0.5, shroom_m: 1.3, tree: 0.9, elder: 2.4, rock: 1.3, bush: 1.1, reeds: 0.8, spire: 1.6, gem_m: 0.8, gem_l: 1.3, moongate: 3, pavilion: 4, bamboo: 1.4, root: 3, kiln: 1.8, inkgate: 2.5, jars: 0.9, nest: 0.8, gem_s: 0.7, windvane: 0.8, campfire: 1 }, bulky = [];
   for (const d of C?.decor || []) { const n = d.name || '', b = BULK[n] ?? BULK[n.split('_')[0]]; if (b) bulky.push([d.x, d.z, b * (d.s || 1)]); }
+  for (const q of C?.lanterns || []) bulky.push([q.x, q.z, 0.5]); // the lamp posts along the way
   for (const q of C?.wonders || []) { // the sleeping giant, the singing stones, the bells along the way: not in the picture either
     if (q.kind === 'sleeper') bulky.push([q.x, q.z, q.r]); for (const c of q.stones || []) bulky.push([c[0], c[2], 1]); for (const l of q.routes || []) for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.4); for (let j = 0; j <= n; j++) bulky.push([mix(a[0], b[0], j / n), mix(a[2], b[2], j / n), 0.35]); }
   }
+  // how high the land lies in the way of the lens there (a terrace, the edge of a hill), -Infinity when the air is free
+  const hill = (x, y, z) => { let t = -Infinity; for (const s of C?.near?.(x, z) || []) if (s.kind === 'land' && !s.gone && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > y - 0.45 && h - s.h < y + 0.4) t = Math.max(t, h); } return t; };
   // S: the middle, u from yours to the other, v to the back. The eye stands behind yours, a little to the right
-  function findSite(q, from, gap, big) {
-    let best = null; const sun = look?.U?.sunDir?.value, way = Math.atan2(q.x - from.x, q.z - from.z), o2 = {};
-    for (let i = 0; i < 20; i++) for (const go of q.mid ? [0] : [0, 1.4, 2.8]) {
-      const a = way + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 20, ux = Math.sin(a), uz = Math.cos(a), k = q.mid ? 0 : gap / 2 + go, S = { x: q.x - ux * k, z: q.z - uz * k, y: q.y, ux, uz, vx: -uz, vz: ux, k: 1, stone: null, gap, a };
-      let cost = Math.abs(wrap(a - way)) * 0.9 + go * 0.35; S.y = ground(S.x, S.z, q.y); const eye = a + SKEW, ex = S.x - Math.sin(eye) * 7.5, ez = S.z - Math.cos(eye) * 7.5;
+  async function findSite(q, from, gap, big, far = [0, 1.4, 2.8, 4.6]) { // at most 8 ms in one picture
+    let t0 = performance.now(); const my = run;
+    let best = null; const sun = look?.U?.sunDir?.value, way = Math.atan2(q.x - from.x, q.z - from.z);
+    for (let i = 0; i < 20; i++) for (const go of far) {
+      if (performance.now() - t0 > 8) { await new Promise(r => setTimeout(r)); t0 = performance.now(); if (my !== run) return best; }
+      const a = way + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 20, ux = Math.sin(a), uz = Math.cos(a), k = q.mid ? go : gap / 2 + go, S = { x: q.x - ux * k, z: q.z - uz * k, y: q.y, ux, uz, vx: -uz, vz: ux, k: 1, stone: null, gap, a };
+      let cost = Math.abs(wrap(a - way)) * 0.9 + go * 0.35; if (best && cost >= best.cost) continue; /* it only gets worse: saves nine tenths of the work */ S.y = ground(S.x, S.z, q.y); const eye = a + SKEW, ex = S.x - Math.sin(eye) * 7.5, ez = S.z - Math.cos(eye) * 7.5;
       if (C?.near) {
         for (let j = 0; j < 15; j++) { const r = j < 5 ? 0 : 1, l = j < 5 ? (j - 2) * gap / 4 : 0, b = r ? (j - 5) / 10 * TAU : 0, x = S.x + ux * l + Math.sin(b) * 3.4 * r, z = S.z + uz * l + Math.cos(b) * 3.4 * r, d = Math.abs(floorAt(C, x, z, S.y + 1.6, 0) - S.y); cost += d > 1.1 ? (r ? 2 : 14) : d * (r ? 0.5 : 2); for (const s of C.near(x, z)) if (s.kind !== 'land' && !s.gone && s.cy > S.y + 0.4 && s.cy - s.h < S.y + 1 && Math.hypot(s.cx - x, s.cz - z) < (s.r || Math.max(s.hx, s.hz)) + 0.5) cost += r ? 1.2 : 7; }
-        cost += (1 - clear(C, S.x, S.y + 1, S.z, ex, S.y + 2.4, ez)) * 10; if (C.deep?.(S.x, S.z, S.y) > 0) cost += 9;
-        for (const [x, z, b] of bulky) { const dx = x - S.x, dz = z - S.z; if (dx * dx + dz * dz > 120) continue; if (Math.hypot(dx, dz) < b + 2.6 + big) cost += 4; const u = clamp((dx * (ex - S.x) + dz * (ez - S.z)) / 56, 0, 1); if (Math.hypot(dx - (ex - S.x) * u, dz - (ez - S.z) * u) < b + 0.8) cost += 5; }
+        const hx = S.x - ux * (gap / 2 + 0.25) + uz * 1.15 * SIDE, hz = S.z - uz * (gap / 2 + 0.25) - ux * 1.15 * SIDE; if (Math.abs(floorAt(C, hx, hz, S.y + 1.6, 0) - S.y) > 0.8 || clear(C, S.x, S.y + 1, S.z, hx, S.y + 1, hz) < 1) cost += 4; // room for yourself
+        const bx = S.x + ux * gap / 2, bz = S.z + uz * gap / 2; cost += (1 - clear(C, S.x, S.y + 1, S.z, ex, S.y + 2.4, ez)) * 10 + (1 - clear(C, bx, S.y + 1, bz, ex, S.y + 2.4, ez)) * 8; if (C.deep?.(S.x, S.z, S.y) > 0) cost += 9; for (const f of [0.4, 0.6, 0.8, 1]) if (hill(mix(S.x, ex, f), S.y + 1 + f * 1.4, mix(S.z, ez, f)) > -1e8) cost += 5;
+        for (const [x, z, b] of bulky) { const dx = x - S.x, dz = z - S.z; if (dx * dx + dz * dz > 120) continue; if (Math.hypot(dx, dz) < b + 2.6 + big) cost += 4; const u = clamp((dx * (ex - S.x) + dz * (ez - S.z)) / 56, 0, 1); if (Math.hypot(dx - (ex - S.x) * u, dz - (ez - S.z) * u) < b + 0.8) cost += 5; const w = clamp(((x - bx) * (ex - bx) + (z - bz) * (ez - bz)) / ((ex - bx) ** 2 + (ez - bz) ** 2), 0, 1); if (Math.hypot(x - bx - (ex - bx) * w, z - bz - (ez - bz) * w) < b + 0.5) cost += 4; }
       }
-      if (sun) cost += Math.max(0, ux * sun.x + uz * sun.z) * 0.5; if (!best || cost < best.cost) best = Object.assign(o2, S, { cost }) && { ...S, cost };
+      if (sun) cost += Math.max(0, ux * sun.x + uz * sun.z) * 0.5; if (!best || cost < best.cost) best = { ...S, cost };
     }
-    return best;
+    if (best.cost > 6 && far[0] === 0) { const b = await findSite(q, from, gap, big, [6.5, 8.5]); if (b.cost < best.cost) return b; } return best; // no good place here: a few steps further then
   }
 
   // ------------------------------------------------------------ who takes part
+  // The rules have worked out a whole turn before anybody has seen it: who comes in looks as you last saw it
+  const shown = new Map(), asShown = a => { const q = shown.get(a.side + ':' + a.f.i); if (q) { a.left = a.seen = q.left; a.status = q.status; a.u.shield = 0; } return a; };
   function actor(f, c, side) { // f: the fighter of the rules, c: the creature of the save
     const s = BY_ID[f.species], own = side ? null : pack()?.at?.(f.id), B = own || made(f), k = f.elder && !own ? ELDER.size : 1, fam = FAM[f.family];
     return { f, c, s, B, own: !own, side, i: f.i, r: (B.r || 0.4) * k, h: (B.h || 0.7) * k, big: k, fam, color: FAMILIES[f.family].color, u: { shield: f.shield || 0, max: f.max }, x: 0, y: 0, z: 0, hx: 0, hy: 0, hz: 0, yaw: 0, want: 0, up: 0, kx: 0, kz: 0, kvx: 0, kvz: 0, tip: 0, spin: 0, mv: null, left: f.left ?? f.hp / f.max, seen: f.left ?? 1, out: false, status: f.status?.id || null, tick: 0, born: T };
@@ -99,7 +110,7 @@ export function createDuel(o) {
       const m = a.mv; let v = 0;
       if (m) { const k = Math.min(1, (T - m.at) / m.sec), e = m.ease(k), px = a.x, pz = a.z; a.x = mix(m.x0, m.x1, e); a.z = mix(m.z0, m.z1, e); a.y = m.feet ? ground(a.x, a.z, a.y) : mix(m.y0, m.y1, e); a.up = mix(m.u0, 0, e) + m.arc * 4 * k * (1 - k); if (m.feet && dt > 0) v = Math.hypot(a.x - px, a.z - pz) / dt; if (k >= 1) { a.mv = null; a.up = 0; m.then?.(); } }
       if (dt > 0) { a.kvx += (-a.kx * 70 - a.kvx * 11) * dt; a.kvz += (-a.kz * 70 - a.kvz * 11) * dt; a.kx += a.kvx * dt; a.kz += a.kvz * dt; if (!(Math.abs(a.kx) < 2 && Math.abs(a.kz) < 2)) a.kx = a.kz = a.kvx = a.kvz = 0; a.yaw = wrap(a.yaw + wrap(a.want - a.yaw) * (1 - Math.exp(-9 * dt))); } // the push of a blow swings back
-      if (!a.own && !a.hid && (!a.B.root.visible || a.B.veil < 1)) whole(a); call(a, 'place', a.x + a.kx, a.y + a.up, a.z + a.kz, a.yaw + a.spin, a.tip); call(a, 'walk', v); if (a.up < 0.5) look?.press?.(a.x, a.y, a.z, 0.35 + a.r * 1.1); a.seen += (a.left - a.seen) * (1 - Math.exp(-7 * real));
+      if (!a.own && !a.hid && (!a.B.root.visible || a.B.veil < 1)) whole(a); call(a, 'place', a.x + a.kx, a.y + a.up, a.z + a.kz, a.yaw + a.spin, a.tip); call(a, 'walk', v); if (a.up < 0.5) look?.press?.(a.x, a.y, a.z, 0.15 + a.r * 0.75); a.seen += (a.left - a.seen) * (1 - Math.exp(-7 * real));
       if (a.status && !a.out && (a.tick -= dt) < 0) { a.tick = 0.55; ail(a); }
     }
   }
@@ -117,26 +128,31 @@ export function createDuel(o) {
   }
 
   // ------------------------------------------------------------ the camera: low, over the shoulder of yours; it leans to who does something
-  const V = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0.2, dist: 7, fov: 48, side: 0, up: 0, look: 0, shift: 0 }, L0 = { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, seeT: 0, sway: 0, first: true, fx: 0, fy: 0, fz: 0, fd: 7 }, SHOT = { on: null, k: 0, zoom: 1, yaw: 0, pitch: 0 }, now = { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 };
+  const V = { x: 0, y: 0, z: 0, yaw: 0, pitch: 0.2, dist: 7, fov: 48, side: 0, up: 0, look: 0, shift: 0 }, L0 = { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, seeT: 0, sway: 0, open: 1, lift: 0, first: true, fx: 0, fy: 0, fz: 0, fd: 7 }, SHOT = { on: null, k: 0, zoom: 1, yaw: 0, pitch: 0 }, now = { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 };
   const shot = (on, k = 0, zoom = 1, yaw = 0, pitch = 0) => Object.assign(SHOT, { on, k, zoom, yaw, pitch });
   const hero = { hx: 0, hy: 0, hz: 0, r: 0.3, h: 1.55 }; let bump = 0, bumpV = 0; const nod = v => { if (view?.shake !== false) bumpV -= v; };
   function camera(real, L) {
     const tall = (w.camera.aspect || 1.7) < 0.9, asp = w.camera.aspect || 1.7, fov = tall ? 50 : 38, tv = Math.tan(fov * Math.PI / 360), th = tv * asp, e = k => 1 - Math.exp(-k * real), A = front(0), B = front(1), eye = [A, B].filter(Boolean); if (!eye.length) return;
     if (L && (L.lookX || L.lookY)) { L0.yaw = clamp(L0.yaw - L.lookX * 0.0046, -1.5, 1.5); L0.pitch = clamp(L0.pitch + L.lookY * 0.003, -0.12, 0.6); L0.hands = 2.5; } else if ((L0.hands -= real) < 0 && phase !== 'ask') { L0.yaw *= 1 - e(0.7); L0.pitch *= 1 - e(0.7); }
     if (me && phase !== 'intro') L0.round += (clamp(wrap(Math.atan2(site.x - me.x, site.z - me.z) - site.stand), -1.25, 1.25) * 0.85 - L0.round) * e(2.2); // walk round them and the picture turns with you
-    for (const k of ['k', 'zoom', 'yaw', 'pitch']) now[k] += (SHOT[k] - now[k]) * e(3.6); L0.sway += real;
+    for (const k of ['k', 'zoom', 'yaw', 'pitch']) now[k] += (SHOT[k] - now[k]) * e(3.6); L0.sway += real; L0.open += ((phase === 'ask' ? 0 : 1) - L0.open) * e(phase === 'ask' ? 3.2 : 1.6); /* without the buttons there is more room below */
     if (me && site.px !== undefined) eye.push(hero); const yaw = site.a + (tall ? SKEW : SKEW * 1.5) + L0.yaw + L0.round + now.yaw + Math.sin(L0.sway * 0.31) * 0.03 + (phase === 'intro' ? 0.4 * (1 - smooth(clamp(T / 2.4))) : 0), pitch = clamp((tall ? 0.24 : 0.17) + L0.pitch + now.pitch + Math.sin(L0.sway * 0.43) * 0.01 + (1 - L0.near) * 0.5, 0.05, 1.1);
-    const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), Lf = tall ? -0.8 : -0.62, Rt = tall ? 0.84 : 0.6, U = tall ? 0.5 : 0.52, Dn = tall ? -0.36 : -0.5; let x = L0.fx, y = L0.fy, z = L0.fz, d = L0.fd;
+    const sy = Math.sin(yaw), cy = Math.cos(yaw), sp = Math.sin(pitch), cp = Math.cos(pitch), Lf = tall ? -0.8 : mix(-0.86, -0.62, L0.open), Rt = tall ? 0.84 : mix(0.04, 0.6, L0.open), /* on its side your moves lie at the right: everybody stands left of them */ U = tall ? mix(0.5, 0.36, L0.open) : 0.52, Dn = tall ? mix(-0.34, -0.5, L0.open) : -0.5; let x = L0.fx, y = L0.fy, z = L0.fz, d = L0.fd;
     for (let n = 0; n < 5; n++) { // the smallest distance at which the two of them fit between the row of turns and your moves
       let x0 = 9, x1 = -9, y0 = 9, y1 = -9;
-      for (const a of eye) { const rad = a === hero ? (tall ? -0.12 * d * th : 0.35) : Math.max(a.r, a.h * 0.42) + 0.08, ex = a.hx - x, ey = a.hy + a.h * 0.5 - y, ez = a.hz - z, h = -cy * ex + sy * ez, v = sy * sp * ex + cp * ey + cy * sp * ez, q = Math.max(0.6, d + sy * cp * ex - sp * ey + cy * cp * ez), m = a.h * 0.5 + 0.06; x0 = Math.min(x0, (h - rad) / (q * th)); if (a !== hero) x1 = Math.max(x1, (h + rad) / (q * th)); y0 = Math.min(y0, (v - m) / (q * tv)); y1 = Math.max(y1, (v + m + (a === B ? 0.3 : 0)) / (q * tv)); }
-      const mx = (x0 + x1) / 2 - (Lf + Rt) / 2, my = (y0 + y1) / 2 - (U + Dn) / 2; x += -cy * mx * d * th + sy * sp * my * d * tv; y += cp * my * d * tv; z += sy * mx * d * th + cy * sp * my * d * tv; d = clamp(d * mix(1, Math.max((x1 - x0) / (Rt - Lf), (y1 - y0) / (U - Dn)), 0.85), tall ? 4.4 : 4.2, 15);
+      for (const a of eye) { const rad = a === hero ? (tall ? -mix(0.15, 0.03, clamp(((A?.h || 1) - 0.6) / 0.6)) * d * th : 0.35) : Math.max(a.r, a.h * 0.42) + 0.08, ex = a.hx - x, ey = a.hy + a.h * 0.5 - y, ez = a.hz - z, h = -cy * ex + sy * ez, v = sy * sp * ex + cp * ey + cy * sp * ez, q = Math.max(0.6, d + sy * cp * ex - sp * ey + cy * cp * ez), m = a.h * 0.5 + 0.06; x0 = Math.min(x0, (h - rad) / (q * th)); if (a !== hero) x1 = Math.max(x1, (h + rad) / (q * th)); y0 = Math.min(y0, (v - m) / (q * tv)); y1 = Math.max(y1, (v + m + (a === B ? 0.3 : 0)) / (q * tv)); }
+      const mx = (x0 + x1) / 2 - (Lf + Rt) / 2, my = (y0 + y1) / 2 - (U + Dn) / 2; x += -cy * mx * d * th + sy * sp * my * d * tv; y += cp * my * d * tv; z += sy * mx * d * th + cy * sp * my * d * tv; d = clamp(d * mix(1, Math.max((x1 - x0) / (Rt - Lf), (y1 - y0) / (U - Dn)), 0.85), tall ? 3.7 : 3.6, 15);
     }
     L0.fx = x; L0.fy = y; L0.fz = z; L0.fd = d; const s = SHOT.on; if (s) { const q = e(4); now.x += (s.x + s.kx - x - now.x) * q; now.y += (s.y + s.up * 0.7 + s.h * 0.55 - y - now.y) * q; now.z += (s.z + s.kz - z - now.z) * q; }
     if ((L0.seeT -= real) < 0 && C?.near) { L0.seeT = 0.3; const m = [x, site.y + 1, z], c = clear(C, m[0], m[1], m[2], x - sy * cp * d, y + sp * d, z - cy * cp * d); L0.see = c; } L0.near += (clamp(L0.see ?? 1, 0.55, 1) - L0.near) * e(3);
     bumpV += (-bump * 420 - bumpV * 30) * real; bump += bumpV * real; if (!(Math.abs(bump) < 0.5)) bump = bumpV = 0;
     V.x = x + now.x * now.k; V.y = y + now.y * now.k + bump; V.z = z + now.z * now.k; V.yaw = yaw; V.pitch = pitch; V.dist = Math.max(2.6, d * now.zoom * L0.near); V.fov = fov;
-    if (view?.orbit) view.orbit(V, real, L0.first ? 60 : 9); else { const k = w.camera; k.position.set(V.x - sy * cp * V.dist, V.y + sp * V.dist, V.z - cy * cp * V.dist); k.lookAt(V.x, V.y, V.z); } L0.first = false;
+    if (tall && phase !== 'end' && now.k > 0.01 && now.k < 0.6) { // leaning to one of them never pushes the other out of an upright picture (a close look at the lantern may)
+      const lat = a => -cy * (a.hx - V.x) + sy * (a.hz - V.z), room = a => 0.74 * th * Math.max(1, V.dist + sy * cp * (a.hx - V.x) + cy * cp * (a.hz - V.z)) - a.r; let s1 = 0; const last = s === B || s?.side ? B : A; for (const a of last === A ? [B, A] : [A, B]) if (a && !a.hid) s1 = clamp(s1, lat(a) - room(a), lat(a) + room(a)); // who it is about counts most
+      V.x -= cy * s1; V.z += sy * s1;
+    }
+    const top = hill(V.x - sy * Math.cos(V.pitch) * V.dist, V.y + Math.sin(V.pitch) * V.dist, V.z - cy * Math.cos(V.pitch) * V.dist), up = top > -1e8 ? Math.asin(clamp((top + 0.6 - V.y) / V.dist, -1, 0.95)) - pitch : 0; L0.lift += (Math.max(0, up) - L0.lift) * e(up > L0.lift ? 8 : 1); V.pitch += L0.lift; // never under the grass
+    if (view?.orbit) view.orbit(V, real, L0.first ? 60 : 9); else { const k = w.camera; k.position.set(V.x - sy * Math.cos(V.pitch) * V.dist, V.y + Math.sin(V.pitch) * V.dist, V.z - cy * Math.cos(V.pitch) * V.dist); k.lookAt(V.x, V.y, V.z); } w.camera.updateMatrixWorld(); /* the names hang on it now, not after the next picture (and a portrait may have borrowed the lens) */ L0.first = false;
   }
 
   // ------------------------------------------------------------ brush strokes from one to the other, and round somebody
@@ -205,7 +221,7 @@ export function createDuel(o) {
     if (e.blocked) { b.u.shield = Math.max(0, b.u.shield - e.blocked); P.dot(D.ring, x, m[1], z, 0, 0, 0, 0.7 * k, 0, '#cfe9ff'); P.spray(D.shard, x, m[1], z, 7, 1.7, 2, { color: '#eef6ff', scale: 0.7 }); say('lantern', { vol: 0.4, pan: pan(b), pitch: 1.25 }); if (b.u.shield <= 0) signs.crack(b); }
     if (e.back) { P.spray(D.spark, x, m[1], z, 6, 1.8, 1.4, { color: f.c }); P.dot(D.star, x, m[1], z, 0, 0, 0, 0.6, 0, f.c2); }
     else {
-      P.dot(D.star, x, m[1], z, 0, 0, 0, (big ? 1.45 : 1) * k, 0, '#fffdf2'); P.dot(D.glow, x, m[1], z, 0, 0, 0, (big ? 1.5 : 0.95) * k, 0, f.c); P.dot(D.ring, x, m[1], z, 0, 0, 0, (big ? 1 : 0.65) * k, 0, f.c2); P.spray(D.spark, x, m[1], z, big ? 14 : 8, big ? 3.4 : 2.4, 2.4, { color: f.c2, vx: d.x * 1.8, vz: d.z * 1.8 }); bits(f, x, m[1], z, big ? 8 : 4, big ? 1.15 : 0.9, { vx: d.x, vz: d.z });
+      P.dot(D.star, x, m[1], z, 0, 0, 0, (big ? 1.05 : 0.68) * k, 0, '#fffbe8'); P.dot(D.star, x, m[1], z, 0, 0, 0, (big ? 1.5 : 1) * k, 0.03, f.c); P.dot(D.glow, x, m[1], z, 0, 0, 0, (big ? 1.5 : 0.95) * k, 0, f.c); P.dot(D.ring, x, m[1], z, 0, 0, 0, (big ? 0.85 : 0.5) * k, 0, f.c2); P.spray(D.spark, x, m[1], z, big ? 16 : 10, big ? 3.4 : 2.4, 2.4, { color: f.c2, vx: d.x * 1.8, vz: d.z * 1.8 }); bits(f, x, m[1], z, big ? 8 : 4, big ? 1.15 : 0.9, { vx: d.x, vz: d.z });
       P.spray(D.puff, b.x, b.y + 0.05, b.z, big ? 7 : 4, big ? 1.3 : 0.9, 0.5, { scale: 0.55 + b.r * 0.6, color: f.dust, vx: d.x, vz: d.z }); if (big) P.dot(D.wave, b.x, b.y + 0.06, b.z, 0, 0, 0, 0.9 + b.r * 0.6, 0.02, f.c2);
       say('hit', { vol: big ? 0.6 : 0.42, pan: pan(b), pitch: (big ? 0.72 : 0.86) + (0.8 - b.h) * 0.16 }); if (big) say('bounce', { vol: 0.35, pan: pan(b), pitch: 0.5 });
     }
@@ -223,7 +239,7 @@ export function createDuel(o) {
     // the gathering: light runs together in it, its paws press the ground
     P.dot(D.pool, a.x, a.y + 0.06, a.z, 0, 0, 0, 0.8 + a.r, 0, f.c); P.spray(D.gather, ...mid(a, 0.5), style === 'strong' ? 18 : style === 'quick' ? 5 : 10, 0.7 + a.r, 0.4, { color: f.c2 });
     if (sign) { shot(a, 0.55, 0.74, a.side ? -0.12 : 0.3, -0.1); say(`sign_${e.move}`, { vol: 0.6, pan: pan(a) }); say('power', { vol: 0.34, pan: pan(a), pitch: 0.95 }); await wait(0.42); if (!on) return; act(a, 'special'); signs.cast(e.move, S, a, e.move === 'bamboostorm' ? Array(n).fill(to) : [to], W, 0.9, true); later(W * 0.6, () => shot(to, 0.3, 0.9, 0.1)); }
-    else { shot(a, 0.3, 0.93, a.side ? -0.06 : 0.1); if (e.move === 'breathe') LOOK.heal(a, a, W, a.fam); else (LOOK[e.look || M.look] || LOOK.strike)(a, to, W, f, k, n, gap); later(W * 0.7, () => shot(to, to === a ? 0.35 : 0.34, 0.88, to.side ? 0.08 : -0.06)); }
+    else { shot(a, 0.3, 0.93, a.side ? -0.06 : 0.1); if (e.move === 'breathe') LOOK.heal(a, a, W, a.fam); else (LOOK[e.look || M.look] || LOOK.strike)(a, to, W, f, k, n, gap); later(W * 0.7, () => shot(to, to === a ? 0.35 : 0.42, 0.8, to.side ? 0.1 : -0.08)); }
     blows.forEach((q, i) => later(W + gap * i, () => { land(q, a, M, sign || M.power >= 80 || style === 'strong'); if (sign) signs.hit(e.move, S, a, by(q.s, q.i), i); }));
     let at = W + gap * (n - 1) + (blows.length ? 0.4 : 0.05); for (const q of rest) { later(at, () => effect(q, a)); at += q.k === 'tired' ? 0.9 : q.k === 'breath' || q.k === 'push' ? 0.1 : 0.34; }
     await wait(Math.max(at + 0.25, W + gap * (n - 1) + (sign ? 1.25 : 0.95))); if (!on) return; shot(null); if (!first) for (const q of list) if (!q.out && !q.mv) ahead(q);
@@ -270,12 +286,12 @@ export function createDuel(o) {
   const place = (a, side) => { const d = side ? 1 : -1, k = site.gap / 2; a.hx = site.x + site.ux * d * k; a.hz = site.z + site.uz * d * k; a.hy = ground(a.hx, a.hz, site.y); };
   const bench = (s, n = 0) => { const d = s ? 1 : -1, k = site.gap / 2 + 1.5 + n * 0.5; return [site.x + site.ux * d * k - site.vx * (0.9 + n * 0.4) * d, site.z + site.uz * d * k - site.vz * (0.9 + n * 0.4) * d]; };
   async function swap(e) {
-    const a = by(e.s, e.out), c = F.sides[e.s][e.i]; if (a) { const q = bench(e.s, e.out % 3); if (a.out) act(a, 'wake'); move(a, q[0], q[1], 0.75, { run: true, then: () => { if (a.own) tween(0.35, k => call(a, 'fade', 1 - k), () => gone(a)); else gone(a); } }); }
-    hud?.word(null); await Promise.race([Promise.resolve(beasts.ready?.(c.species) ? null : beasts.load?.(c.species)).catch(() => {}), new Promise(r => setTimeout(r, 5000))]); if (!on) return;
-    const b = actor(c, null, e.s), q = bench(e.s, 0); list.push(b); place(b, e.s); hud?.life(b); if (b.own) { b.x = q[0]; b.z = q[1]; b.y = ground(b.x, b.z, site.y); call(b, 'fade', 0); size(b, 1); tween(0.3, k => call(b, 'fade', k)); P.spray(D.rise, b.x, b.y + 0.1, b.z, 10, 0, 0, { color: b.fam.c2 }); P.dot(D.pool, b.x, b.y + 0.06, b.z, 0, 0, 0, 1 + b.r, 0, b.fam.c); } else { const z = b.B.root.position; b.x = z.x; b.y = z.y; b.z = z.z; }
+    const a = by(e.s, e.out), c = F.sides[e.s][e.i]; if (a) { const d = e.s ? 1 : -1, l = (a.r + 0.75) * d, q = [a.hx + site.ux * d * 1.9 + site.vx * l, a.hz + site.uz * d * 1.9 + site.vz * l]; /* the one that goes leaves behind you, the other one comes from the free side: they never stand in each other */ hud?.dropLife(a); if (a.out) act(a, 'wake'); move(a, q[0], q[1], 0.62, { run: true, then: () => { if (a.own) tween(0.35, k => call(a, 'fade', 1 - k), () => gone(a)); else gone(a); } }); }
+    hud?.word(null); await Promise.race([Promise.resolve(beasts.ready?.(c.species) ? null : beasts.load?.(c.species)).catch(() => {}), new Promise(r => setTimeout(r, 5000))]); if (!on) return; if (a) await wait(0.34); if (!on) return;
+    const b = asShown(actor(c, null, e.s)), q = bench(e.s, 0); list.push(b); place(b, e.s); hud?.life(b); if (b.own) { b.x = q[0]; b.z = q[1]; b.y = ground(b.x, b.z, site.y); call(b, 'fade', 0); size(b, 1); tween(0.3, k => call(b, 'fade', k)); P.spray(D.rise, b.x, b.y + 0.1, b.z, 10, 0, 0, { color: b.fam.c2 }); P.dot(D.pool, b.x, b.y + 0.06, b.z, 0, 0, 0, 1 + b.r, 0, b.fam.c); } else { const z = b.B.root.position; b.x = z.x; b.y = z.y; b.z = z.z; }
     b.yaw = b.want = Math.atan2(b.hx - b.x, b.hz - b.z); if (!e.s) cheer('cheer', 0.8); say('go', { vol: 0.3 }); shot(b, 0.4, 0.86); move(b, b.hx, b.hz, 0.7, { run: true, ease: 'out', then: () => { ahead(b); act(b, 'call'); dust(b, 5); say('call', { vol: 0.45, pan: pan(b), species: c.species, stage: c.stage }); call(b, 'mood', 'keen'); } }); await wait(1.3); shot(null);
   }
-  function gone(a) { list = list.filter(q => q !== a); hud?.dropLife(a); if (a.own) { scene.remove(a.B.root); if (a.B.ghost) a.B.dispose(); else try { beasts.free?.(a.B); } catch { /* gone already */ } } else { call(a, 'mood', 'calm'); call(a, 'walk', 0); } }
+  function gone(a) { shown.set(a.side + ':' + a.f.i, { left: a.left, status: a.status }); list = list.filter(q => q !== a); hud?.dropLife(a); if (a.own) { scene.remove(a.B.root); if (a.B.ghost) a.B.dispose(); else try { beasts.free?.(a.B); } catch { /* gone already */ } } else { call(a, 'mood', 'calm'); call(a, 'walk', 0); } }
 
   // ------------------------------------------------------------ the lantern: a bow through the air, it opens, the animal goes in as light, and then it sways
   function lampOf(kind) { // two halves of paper with ribs and a rim, a tassel, 0.5 m
@@ -314,40 +330,51 @@ export function createDuel(o) {
 
   // ------------------------------------------------------------ coming together, and the end
   const greet = a => { act(a, 'call'); call(a, 'mood', 'keen'); const m = mid(a, 1.05); P.dot(D.ring, m[0], m[1], m[2], 0, 0, 0, 0.45, 0.05, a.fam.c2); say('call', { vol: 0.5, pan: pan(a), species: a.f.species, stage: a.f.stage }); };
-  async function intro() {
+  async function intro(told1) { // told1: { name, before, after, lost } of a trainer
     phase = 'intro'; say('gong', { vol: 0.3 }); o.audio?.music?.('battle'); view?.glide?.(1.5);
     for (const a of list) { ahead(a); const far = Math.hypot(a.hx - a.x, a.hz - a.z); if (a.fresh) { call(a, 'fade', 0); tween(0.35, k => call(a, 'fade', k)); P.spray(D.rise, a.x, a.y + 0.1, a.z, 10, 0, 0, { color: a.fam.c2 }); } if (far > 0.25) move(a, a.hx, a.hz, clamp(far / 3.6, 0.45, 1.5), { run: true, then: () => { ahead(a); dust(a, 3); } }); }
-    P.dot(D.wave, site.x, site.y + 0.06, site.z, 0, 0, 0, 3, 0.7, '#fff3d2'); await wait(1.25); if (!on) return; const [a, b] = [front(0), front(1)]; if (b) greet(b); await wait(0.45); if (a && on) greet(a); await wait(0.55); if (!on) return; hud?.start(F); phase = 'show';
+    P.dot(D.wave, site.x, site.y + 0.06, site.z, 0, 0, 0, 3, 0.7, '#fff3d2'); await wait(1.25); if (!on) return; const [a, b] = [front(0), front(1)]; if (b) greet(b); await wait(0.45); if (a && on) greet(a); await wait(0.55); if (!on) return; if (me) site.stand = Math.atan2(site.x - me.x, site.z - me.z); /* from here on the picture turns with you, also when a wall kept you from your place */ hud?.start(F); if (told1) { hud?.talk(told1.name, told1.before); await wait(2.6); if (!on) return; } phase = 'show';
   }
-  async function ending(told) {
-    const r = F.result, a = front(0), b = front(1), win = r.how === 'beaten' || r.how === 'caught'; phase = 'end'; hud?.end(); const learnt = async () => { const q = await told; if (on) hud?.learnt({ ...r, ...(q?.xp ? { xp: q.xp, learned: q.learned } : {}) }, F); }; // what the server says about it is better, when it is there in time
+  async function stow() { await wait(1.9); const L = lamp; if (L) { say('crystal_fly', { vol: 0.4 }); const q = L.g.position.clone(), h = me || a; tween(0.7, k => { L.g.position.set(mix(q.x, h.x, smooth(k)), mix(q.y, h.y + 1.2, k) + 1.2 * 4 * k * (1 - k), mix(q.z, h.z, smooth(k))); L.g.scale.setScalar(mix(1.15, 0.1, into(k))); }); } await wait(0.75); } // the lantern with your new friend flies to you
+  async function ending(told, says) {
+    const r = F.result, a = front(0), b = front(1), win = r.how === 'beaten' || r.how === 'caught'; phase = 'end'; hud?.end(); const learnt = async () => { const q = await told; if (on) hud?.learnt({ ...r, ...(q?.xp ? { xp: q.xp, learned: q.learned } : {}) }, F); if (on && says && r.how !== 'left') hud?.talk(says.name, win ? says.after : says.lost); }; // what the server says about it is better, when it is there in time
     signs.end(); o.audio?.music?.(win ? 'win' : null);
     if (r.how === 'beaten' && a) { // proud
-      shot(a, 0.8, 0.72, 0.5, -0.06); cheer('cheer', 2.6, 'happy'); ahead(a); await wait(0.35); if (!on) return; act(a, 'happy'); call(a, 'mood', 'happy'); say('confetti', { vol: 0.3 }); P.spray(D.petal, a.x, a.y + a.h, a.z, 16, 1.4, 3, { color: ['#ffc9d6', '#fff0d8', '#ffdf9a'] }); P.spray(D.rise, a.x, a.y + 0.05, a.z, 12, 0, 0, { color: a.fam.c2 }); learnt(); await wait(1.2); if (!on) return; greet(a); await wait(1.5);
-    } else if (r.how === 'caught') { shot(a, 0.4, 0.86); if (a) act(a, 'happy'); learnt(); await wait(1.9); const L = lamp; if (L) { say('crystal_fly', { vol: 0.4 }); const q = L.g.position.clone(), h = me || a; tween(0.7, k => { L.g.position.set(mix(q.x, h.x, smooth(k)), mix(q.y, h.y + 1.2, k) + 1.2 * 4 * k * (1 - k), mix(q.z, h.z, smooth(k))); L.g.scale.setScalar(mix(1.15, 0.1, into(k))); }); } await wait(0.75); }
+      shot(a, 0.8, 0.72, 0.5, -0.06); cheer('cheer', 2.6, 'happy'); ahead(a); await wait(0.35); if (!on) return; act(a, 'happy'); call(a, 'mood', 'happy'); say('confetti', { vol: 0.3 }); P.spray(D.petal, a.x, a.y + a.h, a.z, 16, 1.4, 3, { color: ['#ffc9d6', '#fff0d8', '#ffdf9a'] }); P.spray(D.rise, a.x, a.y + 0.05, a.z, 12, 0, 0, { color: a.fam.c2 }); learnt(); await wait(1.2); if (!on) return; greet(a); await wait(says ? 2.8 : 1.5);
+    } else if (r.how === 'caught') { shot(a, 0.4, 0.86); if (a) act(a, 'happy'); learnt(); await stow(); }
     else if (r.how === 'lost') { // no shame: you sit down together, and the other one comes to look
-      shot(a || b, 0.6, 0.8); cheer('sit', 3.4, 'half'); if (b) { call(b, 'mood', 'calm'); const d = line(b, a || b); later(0.5, () => move(b, b.hx + d.x * Math.max(0, d.l - b.r - (a?.r || 0) - 0.45), b.hz + d.z * Math.max(0, d.l - b.r - (a?.r || 0) - 0.45), 1.3, { run: true, then: () => { act(b, 'happy'); if (a) { act(a, 'wake'); call(a, 'mood', 'calm'); P.spray(D.twinkle, ...mid(a), 8, 0.5, 0.8, { spread: a.r, color: '#d8ffd8' }); } } })); } learnt(); await wait(3.4);
+      const s = a || b; shot(me ? { ...s, x: (s.x + me.x) / 2, z: (s.z + me.z) / 2 } : s, 0.6, 0.84); cheer('sit', 3.4, 'half'); if (b) { call(b, 'mood', 'calm'); const d = line(b, a || b); later(0.5, () => move(b, b.hx + d.x * Math.max(0, d.l - b.r - (a?.r || 0) - 0.45), b.hz + d.z * Math.max(0, d.l - b.r - (a?.r || 0) - 0.45), 1.3, { run: true, then: () => { act(b, 'happy'); if (a) { act(a, 'wake'); call(a, 'mood', 'calm'); P.spray(D.twinkle, ...mid(a), 8, 0.5, 0.8, { spread: a.r, color: '#d8ffd8' }); } } })); } learnt(); await wait(3.4);
     } else { if (b) act(b, 'hop'); await wait(0.5); }
+  }
+
+  // a wild one that has had enough stays with you for a moment: one lantern, with a better chance. throwing(kind) -> { ok, sways } of the server
+  async function once(throwing) {
+    const b = front(1); if (!b) return false; if ((w.camera.aspect || 1.7) < 0.9) shot(b, 0.5, 0.82); else shot(null); call(b, 'mood', 'calm'); call(b, 'lookAt', p?.x ?? 0, (p?.y ?? 0) + 1.2, p?.z ?? 0); await wait(0.5); if (!on) return false;
+    phase = 'ask'; speed = 1; fast = false; hud?.offer(F, bag); const c = await new Promise(r => { answer = r; }); if (!on) return false; phase = 'show'; hud?.rest(); call(b, 'lookAt', null);
+    const r = c.lantern ? await throwing(c.lantern).catch(() => null) : null; if (!on) return false;
+    if (r) { act(b, 'wake'); b.out = false; await toss({ lantern: c.lantern, sways: r.sways, caught: r.ok }); if (!on) return false; }
+    if (r?.ok) { hud?.learnt({ how: 'caught', xp: [] }, F); await stow(); return true; }
+    b.out = false; act(b, 'wake'); call(b, 'mood', 'happy'); await wait(0.35); if (!on) return false; greet(b); act(b, 'hop'); await wait(1.1); return false; // it says goodbye and goes home
   }
 
   // ------------------------------------------------------------ the whole fight
   const S = { P, D, K, later, tween, move, home, front: ahead, face, mid, team: s => list.filter(a => a.side === s), ground, act, call, push: () => {}, nod, say, pan, get T() { return T; }, get site() { return site; }, get list() { return list; }, freeze: s => { still = Math.max(still, s); } }; // what the signature moves may use
-  async function play({ seed = 1, mine, theirs, kind = 'wild', skill, foe = null, at = null, catching = null, bag: lamps = null, odds = null, settle = null }) {
+  async function play({ seed = 1, mine, theirs, kind = 'wild', skill, foe = null, at = null, catching = null, bag: lamps = null, odds = null, settle = null, says = null, again = null }) {
     if (on) stop(); const my = ++run; on = true; phase = 'load'; T = 0; queue = []; tweens = []; still = 0; slow = speed = 1; fast = false; list = []; bag = lamps ? { ...lamps } : null; bump = bumpV = 0; const end = new Promise(r => { done = r; });
     F = createField({ seed, mine, theirs, kind, skill, catching }); const f = [0, 1].map(s => F.sides[s][F.front[s]]);
     await Promise.race([Promise.all(f.map(q => Promise.resolve(beasts.ready?.(q.species) ? null : beasts.load?.(q.species)).catch(() => {}))), new Promise(r => setTimeout(r, 7000))]); if (!on || my !== run) return end;
     (async () => {
-      const A = actor(f[0], null, 0), h = me || { x: 0, y: 0, z: 0 }; let B; if (foe?.B) { B = actor.call(null, f[1], null, 1); if (B.own) { scene.remove(B.B.root); beasts.free?.(B.B); } B.B = foe.B; B.own = false; B.r = (foe.B.r || 0.4) * B.big; B.h = (foe.B.h || 0.7) * B.big; } else B = actor(f[1], null, 1); list = [A, B]; for (const a of list) { if (a.big > 1 && a.own) size(a, 1); whole(a); }
-      const gap = clamp(2.6 + A.r + B.r, 3.2, 6), q = at ? { ...at, mid: true } : foe || { x: h.x, y: h.y, z: h.z + 3 }; site = findSite(q, h, gap, B.r); place(A, 0); place(B, 1); site.yaw = site.a + SKEW;
-      const pr = A.r + 0.62; site.px = hero.hx = A.hx - site.ux * 0.25 - site.vx * pr * SIDE; site.pz = hero.hz = A.hz - site.uz * 0.25 - site.vz * pr * SIDE; hero.hy = A.hy; // beside yours, on the side of the lens site.stand = Math.atan2(site.x - site.px, site.z - site.pz);
+      const A = actor(f[0], null, 0), h = me || { x: 0, y: 0, z: 0 }; let B; if (foe?.B) { B = actor.call(null, f[1], null, 1); if (B.own) { scene.remove(B.B.root); beasts.free?.(B.B); } B.B = foe.B; B.own = false; B.r = (foe.B.r || 0.4) * B.big; B.h = (foe.B.h || 0.7) * B.big; } else B = actor(f[1], null, 1); list = [A, B]; shown.clear(); [mine, theirs].forEach((l, s) => l.forEach((q, i) => shown.set(s + ':' + i, { left: q.left ?? 1, status: null }))); for (const a of list) asShown(a); for (const a of list) { if (a.big > 1 && a.own) size(a, 1); whole(a); }
+      const gap = clamp(2.3 + (A.r + B.r) * 1.2, 2.8, 6), q = at ? { ...at, mid: true } : foe || { x: h.x, y: h.y, z: h.z + 3 }; const S1 = await findSite(q, h, gap, B.r); if (!on || my !== run) return; site = S1; place(A, 0); place(B, 1); site.yaw = site.a + SKEW;
+      const pr = A.r + 0.62; site.px = hero.hx = A.hx - site.ux * 0.25 - site.vx * pr * SIDE; site.pz = hero.hz = A.hz - site.uz * 0.25 - site.vz * pr * SIDE; hero.hy = A.hy; /* beside yours, at the edge of the picture */ site.stand = Math.atan2(site.x - site.px, site.z - site.pz);
       for (const a of list) { const z = a.B.root.position; if (a.own) { const b = bench(a.side); a.x = a.side ? a.hx : b[0]; a.z = a.side ? a.hz : b[1]; a.y = ground(a.x, a.z, site.y); a.yaw = Math.atan2(a.hx - a.x, a.hz - a.z) || 0; a.fresh = true; } else { a.x = z.x; a.y = z.y; a.z = z.z; a.yaw = a.B.root.rotation?.y || 0; } a.want = a.yaw; }
-      const nav = pack()?.nav; if (nav) nav.song = { x: site.x, y: site.y, z: site.z }; if (X) X.look = [site.x, site.y + 0.6, site.z]; signs.ready(list.flatMap(a => a.f.moves.map(m => m.id))); Object.assign(L0, { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, see: 1, seeT: 0, first: true, fx: site.x, fy: site.y + 0.6, fz: site.z, fd: 7 }); Object.assign(now, { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 }); shot(null);
+      const nav = pack()?.nav; if (nav) nav.song = { x: site.x, y: site.y, z: site.z, r: site.gap / 2 + 3.6, good: (x, z) => ((x - A.hx) * site.vx + (z - A.hz) * site.vz) * SIDE < -pr - 0.45 && Math.hypot(x - site.x, z - site.z) > 2 }; /* your other friends watch from beside you, not in front of the lens */ if (X) X.look = [site.x, site.y + 0.6, site.z]; signs.ready(list.flatMap(a => a.f.moves.map(m => m.id))); Object.assign(L0, { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, see: 1, seeT: 0, open: 1, lift: 0, first: true, fx: site.x, fy: site.y + 0.6, fz: site.z, fd: 7 }); Object.assign(now, { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 }); shot(null);
       hud = globalThis.document && root ? createDuelUi({ root, t, faces, camera: w.camera, say, pick, odds: odds && (k => odds(k, F)) }) : null; for (const a of list) hud?.life(a); ears(true);
-      await intro(); if (!on || my !== run) return; if (!await tell(F.opening || [])) return;
+      await intro(says); if (!on || my !== run) return; if (!await tell(F.opening || [])) return;
       while (!F.done) {
         phase = 'ask'; speed = 1; fast = false; shot(null); if (F.need === 'change' && front(0) && !front(0).out) tire(front(0)); hud?.ask(F, bag); const c = await new Promise(r => { answer = r; }); if (!on || my !== run) return; phase = 'show'; const l = F.act(c); if (!l) { hud?.no(); continue; } hud?.rest(); if (!await tell(l)) return;
       }
-      speed = 1; const told = settle ? Promise.race([Promise.resolve(settle(F.log, F.result)).catch(() => null), new Promise(r => setTimeout(r, 2500))]) : null; await ending(told); if (!on || my !== run) return; finish({ choices: F.log, result: F.result, F });
+      speed = 1; const told = settle ? Promise.race([Promise.resolve(settle(F.log, F.result)).catch(() => null), new Promise(r => setTimeout(r, 2500))]) : null; await ending(told, says); if (!on || my !== run) return; const got = again && F.result.how === 'beaten' && Object.values(bag || {}).some(n => n > 0) && await told ? await once(again) : false; if (!on || my !== run) return; finish({ choices: F.log, result: got ? { ...F.result, how: 'caught' } : F.result, F });
     })().catch(e => { console.error(e); if (on && my === run) finish(null); });
     return end;
   }
@@ -356,7 +383,7 @@ export function createDuel(o) {
     const { store } = o, q = n.wild, all = o.wild?.(), f = await store.do('fight', q ? { wild: q.id } : { trainer: n.trainer }), B = q ? all?.at?.(q.id) : null, z = B?.root.position, luck = q ? f.luck || {} : null, lamps = q && !luck.full ? store.state.bag.lanterns : null; let a = null;
     if (q) all?.hold?.(q.id, true);
     try {
-      a = await play({ ...f, foe: q ? { id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : { x: n.x, y: n.y, z: n.z }, catching: lamps ? catchingOf(luck) : null, bag: lamps, odds: (k, F) => catchChance(oddsIn(luck, { foe: F.foe, best: Math.max(...F.sides[0].map(u => u.level)), lantern: k })), settle: choices => store.do('fightEnd', { fight: f.fight, choices }) });
+      const T = TRAINER[n.trainer]; a = await play({ ...f, says: T ? { name: t.of(T.name), before: t.of(T.before), after: t.of(T.after), lost: t.of(LOST) } : null, foe: q ? { id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : { x: n.x, y: n.y, z: n.z }, catching: lamps ? catchingOf(luck) : null, bag: lamps, odds: (k, F) => catchChance({ ...oddsIn(luck, { foe: F.done ? { ...F.foe, left: 0 } : F.foe, best: Math.max(...F.sides[0].map(u => u.level)), lantern: k }), ...(F.done ? { beaten: true } : {}) }), again: lamps ? lantern => store.do('catch', { wild: q.id, lantern }) : null, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) });
     } finally { if (q) { const w1 = all?.list?.get?.(q.id); if (a?.result.how === 'caught') all?.take?.(q.id); else if (w1?.b && B) all.nav?.put?.(w1.b, B.root.position.x, B.root.position.y, B.root.position.z, B.root.rotation?.y || 0); all?.hold?.(q.id, false); } }
     return a?.result || null;
   }

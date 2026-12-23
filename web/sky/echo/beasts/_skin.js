@@ -48,7 +48,7 @@ vec3 ebSkin( out float clear ) {
 }`;
 
 // ------------------------------------------------------------------ the material: look.js' own shading, with our points and face in it
-const VERT_PARS = 'attribute vec4 mat; varying vec4 ebM; varying vec3 ebO; varying vec2 ebUv; uniform float ebWide, ebOwn;';
+const VERT_PARS = 'attribute vec4 mat; varying vec4 ebM; varying vec3 ebO; varying vec2 ebUv; uniform float ebWide, ebOwn; uniform vec4 ebHand;';
 const HULL = `#include <project_vertex>
   if ( mat.z > 0.5 ) { float l = length( mvPosition.xyz ), w = ebWide * 0.00235 * l / projectionMatrix[ 1 ][ 1 ] * clamp( pow( 5.0 / l, 0.55 ), 0.0, 1.5 ) * smoothstep( 60.0, 30.0, l ); vec4 q = mvPosition; q.xyz += normalize( transformedNormal ) * w; gl_Position = projectionMatrix * q; gl_Position.z += 0.00025 * gl_Position.w; }`;
 const FRAG_PARS = `varying vec4 ebM; varying vec3 ebO; varying vec2 ebUv; uniform sampler2D ebMap; uniform vec4 ebTint; uniform float ebFade, ebGlow; uniform vec4 ebFlash;${FACE_PARS}`;
@@ -77,7 +77,7 @@ export function createSkin(look) {
   function make(form, hue = 'plain') {
     const m = base.clone(), F = form.face || {}, E = F.eyes, two = f => [0, 1].map(i => E?.[i] ? f(E[i], i) : v3([0, 0, 0])), side = (e, i) => new Vector3().crossVectors(v3(e.up), v3(e.n)).multiplyScalar(i ? -1 : 1), O = F.mouth;
     const U = m.eb = {
-      ebMap: { value: form.picture }, ebWide: { value: form.line ?? 1 }, ebOwn: { value: form.h * 0.8 + 0.25 }, ebTint: { value: v4(HUE[hue] || HUE.plain) }, ebFade: { value: 1 }, ebGlow: { value: form.glow ?? 0.5 }, ebFlash: { value: v4([1, 1, 1, 0]) },
+      ebMap: { value: form.picture }, ebWide: { value: form.line ?? 1 }, ebOwn: { value: form.h * 0.8 + 0.25 }, ebTint: { value: v4(HUE[hue] || HUE.plain) }, ebFade: { value: 1 }, ebGlow: { value: form.glow ?? 0.5 }, ebFlash: { value: v4([1, 1, 1, 0]) }, ebHand: { value: v4([0, 0, 0, 0]) }, // where a hand lies on the fur, and how far that gives way (touch.js)
       ebEc: { value: [0, 1].map(i => v3(E?.[i]?.at || [0, 1e3, 0])) }, ebEr: { value: two((e, i) => side(e, i).divideScalar(e.w)) }, ebEu: { value: two(e => v3(e.up).divideScalar(e.h)) }, ebEn: { value: E ? two(e => v3(e.n).divideScalar(Math.max(e.w, e.h) * 1.3)) : [v3([0, 1, 0]), v3([0, 1, 0])] }, // x of an eye = to its outer side
       ebEq: { value: v4([1.4, 0, -1.4, 0]) }, ebEm: { value: v4([0, 0, 0, 0]) }, ebEg: { value: v4([0, 0, F.line ?? 0.1, E?.[1] ? (E[0].at[0] + E[1].at[0]) / 2 : 0]) }, ebLid: { value: col(F.lid || '#888') }, ebK: { value: col(F.dark || '#2A1A20') },
       ebMc: { value: v3([0, 1e3, 0]) }, ebMr: { value: v3([1, 0, 0]) }, ebMu: { value: v3([0, 1, 0]) }, ebMn: { value: v3([0, 0, 1]) }, ebMi: { value: col(O?.color || '#5A1C24') }, ebMt: { value: col(O?.tongue || '#E8837A') },
@@ -85,7 +85,7 @@ export function createSkin(look) {
     if (O) { const a = (O.up ?? 0) * Math.PI / 180, w = O.w; U.ebMc.value.set(...O.at); U.ebMr.value.set(1 / w, 0, 0); U.ebMu.value.set(0, Math.cos(a), -Math.sin(a)).divideScalar(O.h ?? w); U.ebMn.value.set(0, Math.sin(a), Math.cos(a)).divideScalar(O.deep ?? w * 1.5); }
     m.onBeforeCompile = function (p) {
       base.onBeforeCompile.call(this, p); Object.assign(p.uniforms, U); const full = p.fragmentShader.includes(COMPOSE);
-      p.vertexShader = p.vertexShader.replace('#include <common>', `#include <common>\n${VERT_PARS}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n ebO = position; ebUv = uv; ebM = mat;').replace('#include <project_vertex>', HULL);
+      p.vertexShader = p.vertexShader.replace('#include <common>', `#include <common>\n${VERT_PARS}`).replace('#include <begin_vertex>', '#include <begin_vertex>\n ebO = position; ebUv = uv; ebM = mat;').replace('#include <skinning_vertex>', '#include <skinning_vertex>\n if ( ebHand.w > 0.0 ) { vec3 kh = transformed - ebHand.xyz; transformed -= normalize( objectNormal ) * ebHand.w * exp( - dot( kh, kh ) * 260.0 ); }').replace('#include <project_vertex>', HULL);
       if (full) p.vertexShader = p.vertexShader.replace('#include <shadowmap_vertex>', '#ifdef USE_SHADOWMAP\n worldPosition.xyz += skSun * ebOwn; // its own ragged shadow is left out, only that of the world falls on it\n#endif\n#include <shadowmap_vertex>');
       p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\n${FRAG_PARS}`).replace('#include <color_fragment>', PAINT);
       p.fragmentShader = full ? p.fragmentShader.replace(COMPOSE, `${AFTER}\n  ${COMPOSE}`) : p.fragmentShader.replace('#include <opaque_fragment>', 'if ( ebLine ) outgoingLight = diffuseColor.rgb * 0.3; else outgoingLight = mix( outgoingLight, diffuseColor.rgb, max( ebClear * 0.8, ebM.x ) );\n #include <opaque_fragment>');

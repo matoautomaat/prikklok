@@ -3979,8 +3979,8 @@ async function openRush() {
 // The adventure game (web/sky): walk through a world of floating islands and
 // make friends with its creatures. Full screen at #sky. What you collect is kept
 // per person by the edge function 'echo'; it knows nothing about work or hours.
-// First only the owner sees it, to try it on a real phone. Set only to null to open it for everyone.
-const Sky = { quit: null, only: ['76d13866-a446-41ed-b76b-08636fb9df7b'] };
+// Open for all staff since 23-12-2026 (owner's wish). Put staff ids in only to show it to just those people.
+const Sky = { quit: null, only: null };
 const playsSky = () => playsRush() && (!Sky.only || Sky.only.includes(S.me.id));
 function skyButton() {
   if (!playsSky()) return '';

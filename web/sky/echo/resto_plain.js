@@ -1,6 +1,7 @@
 // CHEN'S GARDEN from far away: a simple shape made from the plan, one mesh, nothing to fetch. It is what you see from the meadow, and
 // what stands there while the real house comes over the line. plainIn: tables and walls for as long as there is no inside.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { RIDGE, EAVE } from '../places/resto_front.js';
 
 // triangles with a colour each, in metres of the site
 function bricks() {
@@ -14,8 +15,8 @@ export function plainFar(look, { HOUSE, FLOOR }, { GROUND, PAVILION, POND, HEDGE
   const B = bricks(), { box, face } = B, flat = ([a, b, c, d], y, color) => face(color, [a, y, d], [c, y, d], [c, y, b], [a, y, b]);
   for (const q of GROUND.tar) flat(q, 0.02, '#8A8C90'); flat(GROUND.road, 0.03, '#6E7176'); flat(GROUND.terrace, 0.02, '#B9B2A6');
   const f = HOUSE.front; box(f[0], f[1], f[2], f[3], 0, f[4], '#5C6E78', '#D9D6CC'); box(f[2] - 0.1, f[1], f[2] + 0.25, f[3], f[4] - 0.5, f[4] + 0.35, '#F1EDE2'); // the glass front with its white edge
-  const m = HOUSE.main, x = -9.4, y = 8.6; box(m[0], m[1], m[2], m[3], 0, m[4], '#B2674C'); face('#4C535E', [m[2] + 0.4, m[4] - 0.2, m[3] + 0.4], [m[2] + 0.4, m[4] - 0.2, m[1] - 0.4], [x, y, m[1] - 0.4], [x, y, m[3] + 0.4]); face('#4C535E', [m[0] - 0.4, m[4] - 0.2, m[1] - 0.4], [m[0] - 0.4, m[4] - 0.2, m[3] + 0.4], [x, y, m[3] + 0.4], [x, y, m[1] - 0.4]); face('#B2674C', [m[0], m[4], m[3]], [m[2], m[4], m[3]], [x, y - 0.3, m[3]]); face('#B2674C', [m[2], m[4], m[1]], [m[0], m[4], m[1]], [x, y - 0.3, m[1]]);
-  for (const z of [-5.6, -2.2, 1.2]) for (const s of [-1, 1]) box(x + s * 2.2 - 0.9, z - 0.8, x + s * 2.2 + 0.9, z + 0.8, 5, 7.1, '#E9E4D8', '#4C535E'); // dormers
+  const m = HOUSE.main, [x, y] = RIDGE, [ex, ey] = EAVE, wx = 2 * x - ex, z0 = m[1] - 0.4, z1 = m[3] + 0.4; box(m[0], m[1], m[2], m[3], 0, m[4], '#B2674C'); face('#4C535E', [ex, ey, z1], [ex, ey, z0], [x, y, z0], [x, y, z1]); face('#4C535E', [wx, ey, z0], [wx, ey, z1], [x, y, z1], [x, y, z0]); face('#B2674C', [m[0], m[4], m[3]], [m[2], m[4], m[3]], [x, y - 0.3, m[3]]); face('#B2674C', [m[2], m[4], m[1]], [m[0], m[4], m[1]], [x, y - 0.3, m[1]]);
+  for (const k of [0.24, 0.5, 0.76]) for (const s of [-1, 1]) { const z = m[1] + (m[3] - m[1]) * k, q = (ex - x) * 0.45 * s + x; box(q - 1.1, z - 1, q + 1.1, z + 1, ey + (y - ey) * 0.4, ey + (y - ey) * 0.72, '#E9E4D8', '#4C535E'); } // dormers
   const v = HOUSE.veranda; box(v[0], v[1], v[2], v[3], 0, v[4], '#DDE4E4', '#A9C1C9'); box(...HOUSE.wing.slice(0, 4), 0, HOUSE.wing[4], '#B2674C', '#5A5D63'); box(...HOUSE.annex.slice(0, 4), 0, HOUSE.annex[4], '#EDE9DF', '#E6E3DA');
   box(...PAVILION.bar.slice(0, 4), PAVILION.bar[4] - 0.25, PAVILION.bar[4], '#8A6A48', '#5B4A3A'); box(...PAVILION.lounge.slice(0, 4), PAVILION.lounge[4] - 0.25, PAVILION.lounge[4], '#8A6A48', '#5B4A3A'); flat(POND.box, 0.3, '#4D8A8F');
   for (const [a, b, c, d, h, leaf] of HEDGES) box(a, b, c, d, 0, h, leaf === 'red' ? '#8E4A34' : '#4F7C3C', leaf === 'red' ? '#A55A3C' : '#5F9147');
