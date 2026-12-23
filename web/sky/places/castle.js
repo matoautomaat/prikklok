@@ -215,11 +215,11 @@ export function makeCourse({ level = 2 } = {}) {
   // ---------------------------------------------------------- no net: who falls, falls all the way, comes down on their feet on the lawn or in the lake and runs on.
   // Past the rim of the turtle a warm wind takes you up again and puts you on the grass. sim.js calls this after every step in place of its own water; nobody is ever `dead` here.
   C.fall = (p, emit) => {
-    if (!p.breeze) { if (p.y > -7 || p.ground) return; const l = Math.hypot(p.x, p.z) || 1, k = Math.max(0, l - 40) / l; let x = p.x * k, z = p.z * k; x = p.x; z = p.z; for (let i = 0; i < 60 && g.sd(x, z) > -7; i++) { x -= x / l * 2; z -= z / l * 2; } p.breeze = { x, z }; emit('lift', p); }
-    const q = p.breeze, d = g.sd(p.x, p.z), dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1, up = p.y > 3.2, on = d < 1.6 && !up ? -1 : up ? 1 : 0, v = on > 0 ? Math.min(10, l * 2.2) : 6;
+    if (!p.breeze) { if (p.y > -7 || p.ground) return; let x = p.x, z = p.z; for (let i = 0; i < 80 && g.sd(x, z) > -7; i++) { const l = Math.hypot(x, z) || 1; x -= x / l * 2; z -= z / l * 2; } p.breeze = { x, z, over: false }; emit('lift', p); }
     if (p.ground && p.y > -2) { p.breeze = null; return; }
-    if (on > 0 && d < -4) { p.vx = dx / l * v; p.vz = dz / l * v; p.vy = Math.max(p.vy, -5); return; } // over the grass: it lets you down softly
-    p.glide = false; p.dive = p.stun = 0; p.vy = Math.min(up ? 5 : 14, Math.max(p.vy, -26) + (up && p.vy > 5 ? -40 : 70) * DT); p.vx += (on * dx / l * v - p.vx) * 0.12; p.vz += (on * dz / l * v - p.vz) * 0.12; p.jumps = 2; p.lift = null;
+    const q = p.breeze, d = g.sd(p.x, p.z), dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1; if (p.y > 3.4) q.over = true; p.lift = null; p.jumps = 2;
+    if (q.over && d < -4) { p.vy = Math.max(p.vy, -5); return; } // over the grass it lets you down softly, and you steer again
+    const v = q.over ? 9 : d < 1.8 ? -8 : 0; p.glide = false; p.dive = p.stun = 0; p.vy = q.over ? (p.y > 5.5 ? -1 : 3) : Math.min(14, Math.max(p.vy, -26) + 75 * DT); p.vx += (dx / l * v - p.vx) * 0.2; p.vz += (dz / l * v - p.vz) * 0.2;
   };
   C.hints = [{ show: 'wall', x: bx, y: FL, z: bz + 1, r: 4, times: 3 }, { show: 'rope', x: B.x, y: B.y, z: B.z - 2, r: 4, times: 2 }];
   return C;

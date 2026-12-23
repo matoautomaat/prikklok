@@ -120,7 +120,7 @@ export function createCannon(X) {
   } catch (e) { console.warn('sky: the cannon without a picture', e?.message); }
   function trace(time) { // the dots walk along the bow; far away they are bigger, so you see them as well
     if (!dots) return; const c = w.camera?.position, k = (time * 0.55) % 1; let v = bow.up, y = bow.from.y, i = 0, s = 0; const n = Math.round(bow.T / DT); for (let j = 0; j < DOTS; j++) { const to = (j + k) / DOTS * n; while (i < to - 1) { v = max(-P.MAXFALL, v - P.G * DT); y += v * DT; i++; } s = i * DT; const x = bow.from.x + sin(bow.yaw) * bow.v * s, z = bow.from.z + cos(bow.yaw) * bow.v * s, r = s < 0.1 ? 0.001 : clamp((c ? V.set(x, y + 0.9, z).distanceTo(c) : 20) * 0.0062, 0.07, 1.1); dots.setMatrixAt(j, M.makeScale(r, r, r).setPosition(x, y + 0.9, z)); }
-    dots.instanceMatrix.needsUpdate = true; const r = 2.6 + 0.25 * sin(time * 3.4); ring.position.set(bow.x, bow.y + 0.35, bow.z); ring.scale.set(r, 1, r);
+    dots.instanceMatrix.needsUpdate = true; const r = max(2.6, (c ? V.set(bow.x, bow.y, bow.z).distanceTo(c) : 0) * 0.034) * (1 + 0.08 * sin(time * 3.4)); ring.position.set(bow.x, bow.y + 0.35, bow.z); ring.scale.set(r, 1, r);
   }
   // (from high up behind you: only then you see yourself in the mouth and the ground where you come down)
   let time = 0; const stopEach = ui.each?.(() => { // you stand in the barrel: along it, not upright
@@ -129,7 +129,7 @@ export function createCannon(X) {
 
   const K = {
     get near() { return near; }, get busy() { return phase; }, get sailing() { return sail; }, get bow() { return bow; }, aim_: A, place: Q, enter, fire, leave,
-    get view() { return phase === 'in' || phase === 'fuse' ? { dist: 9, up: 1.6 } : phase === 'fly' || sail ? { dist: 7.6, up: 1.3 } : null; }, hands,
+    get view() { return phase === 'in' || phase === 'fuse' ? { dist: 9, up: 1.6 } : phase === 'fly' ? { dist: 10.5, up: 1.3 } : sail ? { dist: 8.2, up: 1.3 } : null; }, hands,
     aim(a, b) { turn = clamp(a, A.lo, A.hi); u = clamp(b); bow = A.at(turn, u); return bow; },
     pose(x) { if (phase === 'in' || phase === 'fuse') { x.anim = 'idle'; K.posed = true; } else if (K.posed) { x.anim = null; K.posed = false; } },
     update(dt) {
