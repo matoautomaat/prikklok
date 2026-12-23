@@ -7,7 +7,7 @@ export const FILES = {
   'asami.pack': '5d97425fda4904',
   'base.pack': 'd83a42f19120sj',
   'beasts/bambas.pack': '77c523734b47un',
-  'beasts/capibak.pack': 'b89c46a9723pka',
+  'beasts/capibak.pack': '1c10825cd23pkx',
   'beasts/dakko.pack': '2ea55b9c094952',
   'beasts/diepbek.pack': '2a529dbb2d449x',
   'beasts/donderwiek.pack': '456dd1343a49n9',
