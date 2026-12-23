@@ -68,19 +68,21 @@ export function createDuel(o) {
   // how high the land lies in the way of the lens there (a terrace, the edge of a hill), -Infinity when the air is free
   const hill = (x, y, z) => { let t = -Infinity; for (const s of C?.near?.(x, z) || []) if (s.kind === 'land' && !s.gone && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > y - 0.45 && h - s.h < y + 0.4) t = Math.max(t, h); } return t; };
   // S: the middle, u from yours to the other, v to the back. The eye stands behind yours, a little to the right
-  function findSite(q, from, gap, big, far = [0, 1.4, 2.8, 4.6]) {
+  async function findSite(q, from, gap, big, far = [0, 1.4, 2.8, 4.6]) { // at most 8 ms in one picture
+    let t0 = performance.now(); const my = run;
     let best = null; const sun = look?.U?.sunDir?.value, way = Math.atan2(q.x - from.x, q.z - from.z);
     for (let i = 0; i < 20; i++) for (const go of far) {
+      if (performance.now() - t0 > 8) { await new Promise(r => setTimeout(r)); t0 = performance.now(); if (my !== run) return best; }
       const a = way + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * TAU / 20, ux = Math.sin(a), uz = Math.cos(a), k = q.mid ? go : gap / 2 + go, S = { x: q.x - ux * k, z: q.z - uz * k, y: q.y, ux, uz, vx: -uz, vz: ux, k: 1, stone: null, gap, a };
-      let cost = Math.abs(wrap(a - way)) * 0.9 + go * 0.35; S.y = ground(S.x, S.z, q.y); const eye = a + SKEW, ex = S.x - Math.sin(eye) * 7.5, ez = S.z - Math.cos(eye) * 7.5;
+      let cost = Math.abs(wrap(a - way)) * 0.9 + go * 0.35; if (best && cost >= best.cost) continue; /* it only gets worse: saves nine tenths of the work */ S.y = ground(S.x, S.z, q.y); const eye = a + SKEW, ex = S.x - Math.sin(eye) * 7.5, ez = S.z - Math.cos(eye) * 7.5;
       if (C?.near) {
         for (let j = 0; j < 15; j++) { const r = j < 5 ? 0 : 1, l = j < 5 ? (j - 2) * gap / 4 : 0, b = r ? (j - 5) / 10 * TAU : 0, x = S.x + ux * l + Math.sin(b) * 3.4 * r, z = S.z + uz * l + Math.cos(b) * 3.4 * r, d = Math.abs(floorAt(C, x, z, S.y + 1.6, 0) - S.y); cost += d > 1.1 ? (r ? 2 : 14) : d * (r ? 0.5 : 2); for (const s of C.near(x, z)) if (s.kind !== 'land' && !s.gone && s.cy > S.y + 0.4 && s.cy - s.h < S.y + 1 && Math.hypot(s.cx - x, s.cz - z) < (s.r || Math.max(s.hx, s.hz)) + 0.5) cost += r ? 1.2 : 7; }
-        cost += (1 - clear(C, S.x, S.y + 1, S.z, ex, S.y + 2.4, ez)) * 10; if (C.deep?.(S.x, S.z, S.y) > 0) cost += 9; for (const f of [0.4, 0.6, 0.8, 1]) if (hill(mix(S.x, ex, f), S.y + 1 + f * 1.4, mix(S.z, ez, f)) > -1e8) cost += 5;
-        for (const [x, z, b] of bulky) { const dx = x - S.x, dz = z - S.z; if (dx * dx + dz * dz > 120) continue; if (Math.hypot(dx, dz) < b + 2.6 + big) cost += 4; const u = clamp((dx * (ex - S.x) + dz * (ez - S.z)) / 56, 0, 1); if (Math.hypot(dx - (ex - S.x) * u, dz - (ez - S.z) * u) < b + 0.8) cost += 5; }
+        const bx = S.x + ux * gap / 2, bz = S.z + uz * gap / 2; cost += (1 - clear(C, S.x, S.y + 1, S.z, ex, S.y + 2.4, ez)) * 10 + (1 - clear(C, bx, S.y + 1, bz, ex, S.y + 2.4, ez)) * 8; if (C.deep?.(S.x, S.z, S.y) > 0) cost += 9; for (const f of [0.4, 0.6, 0.8, 1]) if (hill(mix(S.x, ex, f), S.y + 1 + f * 1.4, mix(S.z, ez, f)) > -1e8) cost += 5;
+        for (const [x, z, b] of bulky) { const dx = x - S.x, dz = z - S.z; if (dx * dx + dz * dz > 120) continue; if (Math.hypot(dx, dz) < b + 2.6 + big) cost += 4; const u = clamp((dx * (ex - S.x) + dz * (ez - S.z)) / 56, 0, 1); if (Math.hypot(dx - (ex - S.x) * u, dz - (ez - S.z) * u) < b + 0.8) cost += 5; const w = clamp(((x - bx) * (ex - bx) + (z - bz) * (ez - bz)) / ((ex - bx) ** 2 + (ez - bz) ** 2), 0, 1); if (Math.hypot(x - bx - (ex - bx) * w, z - bz - (ez - bz) * w) < b + 0.5) cost += 4; }
       }
       if (sun) cost += Math.max(0, ux * sun.x + uz * sun.z) * 0.5; if (!best || cost < best.cost) best = { ...S, cost };
     }
-    if (best.cost > 6 && far[0] === 0) { const b = findSite(q, from, gap, big, [6.5, 8.5]); if (b.cost < best.cost) return b; } return best; // no good place here: a few steps further then
+    if (best.cost > 6 && far[0] === 0) { const b = await findSite(q, from, gap, big, [6.5, 8.5]); if (b.cost < best.cost) return b; } return best; // no good place here: a few steps further then
   }
 
   // ------------------------------------------------------------ who takes part
@@ -357,7 +359,7 @@ export function createDuel(o) {
     await Promise.race([Promise.all(f.map(q => Promise.resolve(beasts.ready?.(q.species) ? null : beasts.load?.(q.species)).catch(() => {}))), new Promise(r => setTimeout(r, 7000))]); if (!on || my !== run) return end;
     (async () => {
       const A = actor(f[0], null, 0), h = me || { x: 0, y: 0, z: 0 }; let B; if (foe?.B) { B = actor.call(null, f[1], null, 1); if (B.own) { scene.remove(B.B.root); beasts.free?.(B.B); } B.B = foe.B; B.own = false; B.r = (foe.B.r || 0.4) * B.big; B.h = (foe.B.h || 0.7) * B.big; } else B = actor(f[1], null, 1); list = [A, B]; shown.clear(); [mine, theirs].forEach((l, s) => l.forEach((q, i) => shown.set(s + ':' + i, { left: q.left ?? 1, status: null }))); for (const a of list) asShown(a); for (const a of list) { if (a.big > 1 && a.own) size(a, 1); whole(a); }
-      const gap = clamp(2.6 + A.r + B.r, 3.2, 6), q = at ? { ...at, mid: true } : foe || { x: h.x, y: h.y, z: h.z + 3 }; site = findSite(q, h, gap, B.r); place(A, 0); place(B, 1); site.yaw = site.a + SKEW;
+      const gap = clamp(2.6 + A.r + B.r, 3.2, 6), q = at ? { ...at, mid: true } : foe || { x: h.x, y: h.y, z: h.z + 3 }; const S1 = await findSite(q, h, gap, B.r); if (!on || my !== run) return; site = S1; place(A, 0); place(B, 1); site.yaw = site.a + SKEW;
       const pr = A.r + 0.62; site.px = hero.hx = A.hx - site.ux * 0.25 - site.vx * pr * SIDE; site.pz = hero.hz = A.hz - site.uz * 0.25 - site.vz * pr * SIDE; hero.hy = A.hy; /* beside yours, at the edge of the picture */ site.stand = Math.atan2(site.x - site.px, site.z - site.pz);
       for (const a of list) { const z = a.B.root.position; if (a.own) { const b = bench(a.side); a.x = a.side ? a.hx : b[0]; a.z = a.side ? a.hz : b[1]; a.y = ground(a.x, a.z, site.y); a.yaw = Math.atan2(a.hx - a.x, a.hz - a.z) || 0; a.fresh = true; } else { a.x = z.x; a.y = z.y; a.z = z.z; a.yaw = a.B.root.rotation?.y || 0; } a.want = a.yaw; }
       const nav = pack()?.nav; if (nav) nav.song = { x: site.x, y: site.y, z: site.z, good: (x, z) => ((x - A.hx) * site.vx + (z - A.hz) * site.vz) * SIDE < -pr - 0.45 && Math.hypot(x - site.x, z - site.z) > 2 }; /* your other friends watch from beside you, not in front of the lens */ if (X) X.look = [site.x, site.y + 0.6, site.z]; signs.ready(list.flatMap(a => a.f.moves.map(m => m.id))); Object.assign(L0, { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, see: 1, seeT: 0, open: 1, lift: 0, first: true, fx: site.x, fy: site.y + 0.6, fz: site.z, fd: 7 }); Object.assign(now, { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 }); shot(null);
