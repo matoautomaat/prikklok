@@ -15,11 +15,11 @@ const sail = flat => ({ dur: 1.9, at: 0.95, mood: 'keen', keys: [[0.25, { fwd: -
 const aground = (y, down) => ({ dur: 1.4, hold: true, blend: 0.3, mood: 'closed', slow: 0.6, keys: [[0.18, { pitch: -7, hp: -12, w: 16, sq: 0.03 }, 'out'], [0.45, { lean: -9, pitch: 3, w: 4, hr: 8, taily: 20 }], [0.85, { y, lean: 13, pitch: 0, np: down, hp: 14, hr: 14, tail: -16, taily: -14, w: 0, hx: 0.05, sq: -0.04 }, 'in'], [1.05, { lean: 9, y: y + 0.015, sq: 0 }, 'out'], [1.4, { lean: 11, y, sq: -0.02 }]] });
 export default {
   idles: { shed, grumble, rock, sniff: null, ruffle: null },
-  young: { gait: { stride: 1.0, bob: 2.2, lean: 0.3 }, face: { gaze: 0.09 }, loose: { tail1: { stiff: 3.4, drag: 0.2, g: 0, wind: 0.2, max: 14 } },
+  young: { gait: { stride: 1.0, bob: 2.2, lean: 0.3 }, face: { gaze: 0.09, line: 0.08, dark: '#5A3A1E' }, loose: { tail1: { stiff: 3.4, drag: 0.2, g: 0, wind: 0.2, max: 14 } },
     do: { call: honk(1), happy: clap, attack: ram(22), special: sail(20), faint: aground(-0.115, 20),
       sit: { dur: 0.7, hold: true, blend: 0.25, keys: [[0.7, { y: -0.13, hx: 0.05, np: -3, sq: -0.01 }, 'back']] },
       sleep: { dur: 1.8, hold: true, blend: 0.4, mood: 'closed', slow: 0.5, keys: [[0.6, { y: -0.08, hx: 0.04, np: -6, jaw: 14 }], [1.0, { jaw: 0 }], [1.8, { y: -0.14, hx: 0.07, np: 14, hp: 18, hr: 10, sq: -0.04, lean: 3 }]] } } },
-  grown: { gait: { stride: 0.95, bob: 1.5, lean: 0.3 }, stance: { lid: 0.16 }, flicker: 0.4, face: { gaze: 0.07 }, loose: { tail1: { stiff: 3, drag: 0.18, g: 0.01, wind: 0.1, max: 16 } }, idles: { steer },
+  grown: { gait: { stride: 0.95, bob: 1.5, lean: 0.3 }, stance: { lid: 0.16 }, flicker: 0.4, face: { gaze: 0.07, line: 0.08, dark: '#4E4A60' }, loose: { tail1: { stiff: 3, drag: 0.18, g: 0.01, wind: 0.1, max: 16 } }, idles: { steer },
     do: { call: honk(1.6), happy: clap, attack: ram(58), special: sail(50), faint: aground(-0.16, 46),
       sit: { dur: 0.8, hold: true, blend: 0.25, keys: [[0.8, { y: -0.18, hx: 0.05, np: -3 }, 'back']] },
       sleep: { dur: 2.2, hold: true, blend: 0.5, mood: 'closed', slow: 0.45, keys: [[0.7, { y: -0.12, hx: 0.04, np: 6, hp: 6, jaw: 12 }], [1.1, { jaw: 0 }], [2.2, { y: -0.2, hx: 0.08, np: -24, hp: 64, hr: 5, lean: 2 }]] } } },

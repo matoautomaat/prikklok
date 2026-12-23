@@ -97,9 +97,10 @@ def grown(b):
 if __name__ == '__main__':
     raw('ijskoe_a', young); raw('ijskoe_b', grown); red = lambda p, c: ((c[:, 0] > .30) & (c[:, 0] > 1.75*c[:, 1]) & (p[:, 1] > .30))*1.
     icy = lambda f, y: lambda p, c: part('ijskoe_'+f, 'flesh')(p, c)*(p[:, 1] > y)
+    B = part('ijskoe_b', 'beans', 'dish'); ices = lambda p, c: np.maximum(B(p, c), (p[:, 1] > .372)*(np.abs(p[:, 0]) < .235)*(np.abs((p[:, 2]+.105)/.34) < 1)*(part('ijskoe_b', 'flesh')(p, c) > 0)*((c.min(1) > .60) | ((c[:, 0] > 1.7*c[:, 1]) & (c[:, 2] < c[:, 0]*.75))))
     make('ijskoe', a=dict(tall=.60, mid=-.05, near=6300, shine=lambda p, c: .8*red(p, c)+.7*part('ijskoe_a', 'beans')(p, c), stiff={'x_ice3': part('ijskoe_a', 'beans')}, eye=(0, 0, 0), lift=0, light=1, vivid=1, fat={'foot': .8, 'head': 1.2}, bones='''
+        hips  -      0 .17 -.12
         foot  -      0 .012 -.30   > 0 .012 .30
-        hips  foot   0 .17 -.12
         chest hips   0 .18 .06
         head  chest  0 .19 .22     > 0 .17 .46
         pl1   chest  .165 .105 .170 > .345 .04 .31
@@ -107,4 +108,16 @@ if __name__ == '__main__':
         tail2 tail1  0 .045 -.55   > 0 .035 -.85
         x_ice1 hips  .0 .33 -.06
         x_ice2 x_ice1 .015 .45 -.06
-        x_ice3 x_ice2 .035 .57 -.06 > .05 .70 -.06'''))
+        x_ice3 x_ice2 .035 .57 -.06 > .05 .70 -.06'''),
+      b=dict(tall=1.25, mid=-.02, near=6900, quality=78, shine=lambda p, c: .8*red(p, c)+.7*part('ijskoe_b', 'beans', 'dish')(p, c), stiff={'x_dish': ices}, eye=(0, 0, 0), lift=0, light=1, vivid=1, fat={'foot': .8, 'head': 1.2}, bones='''
+        hips  -      0 .19 -.10
+        foot  -      0 .012 -.30   > 0 .012 .25
+        chest hips   0 .27 .20
+        neck  chest  0 .42 .37
+        head  neck   0 .56 .47     > 0 .56 .68
+        pl1   chest  .165 .230 .330
+        pl2   pl1    .245 .110 .430 > .270 .030 .600
+        tail1 foot   0 .17 -.40
+        tail2 tail1  0 .21 -.54
+        tail3 tail2  0 .40 -.605   > 0 .78 -.65
+        x_dish hips  0 .36 -.105   > 0 .60 -.105'''))

@@ -43,12 +43,12 @@ def claw(b, at, r, long, back=.6, fan=30):
     """A thin foot: three toes to the front and one behind."""
     x, y, z = at; b.toes((x, y+.004, z), (x+.010, y-.006, z+long), r, 'foot', n=3, fan=fan, tip=1.1, flat=.9); b.limb([(x, y+.004, z), (x-.004, y-.006, z-long*back)], [r, r*.95], 'foot', .01, both=True, flat=.9)
 def scales(b, row, wide, dark, light, where, much=.55):
-    """Small feathers painted on the body: rows of round tips that lie over each other."""
+    """Small feathers painted on the body: rows of round tips that lie over each other, a thin shade under every tip and light on it."""
     def tip(p):
-        v = p[:, 1]/row; j = np.floor(v); a = np.arctan2(p[:, 0], p[:, 2]+.02)*.12/wide+.5*(j % 2); u = (a-np.floor(a))*2-1; return v-j-.42*u**2*1.6+.0*u, u
-    def shade(p, n, q): t, u = tip(p); t = np.where(t < 0, t+1, t); return smooth(t, .62, .98)*where(p)
-    def edge(p, n, q): t, u = tip(p); return (1-smooth(np.abs(t-.03), .05, .13))*where(p)
-    b.patch(shade, dark, on='flesh', much=much); b.patch(edge, light, on='flesh', much=much*.9)
+        v = p[:, 1]/row; a = np.arctan2(p[:, 0], p[:, 2]+.02)*.12/wide; best = np.full(len(p), 9.)
+        for o in (-1, 0, 1): j = np.floor(v)+o; w = a+.5*(j % 2); u = (w-np.floor(w))*2-1; d = v-j-.95*(1-np.sqrt(np.clip(1-u*u, 0, 1))); best = np.where(np.abs(d) < np.abs(best), d, best)
+        return best                                                         # > 0 on the feather, < 0 just under its tip
+    b.patch(lambda p, n, q: smooth(tip(p), -.34, -.05)*(tip(p) < .02)*where(p), dark, on='flesh', much=much); b.patch(lambda p, n, q: (1-smooth(np.abs(tip(p)-.10), .04, .13))*where(p), light, on='flesh', much=much*.8)
 blush = lambda b, at, r, c='#F27A4A', k=.6: b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((half(p)-np.array(at))/np.array(r), axis=1), .45, 1.1), c, on='flesh', much=k)
 D = np.pi/180
 # ---------------------------------------------------------------- young: a pepper with a head
