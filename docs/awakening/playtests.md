@@ -1,6 +1,6 @@
 # Combat playtests
 
-On 23 December 2026 the original solo build passed 721 Sky and Echo tests. The animation pass then passed 782 tests with zero skips, including the disposable PostgreSQL service tests. The database run exercised competing claims, ownership and replay after reconnect.
+On 23 December 2026 the clean regression run at `0465c07` passed all 787 Sky and Echo tests with zero skips in 178.6 seconds, including the disposable PostgreSQL service tests. The database run exercised competing claims, ownership and replay after reconnect.
 
 ## Meadow encounter
 
@@ -98,4 +98,4 @@ The stepped temple regression uses a fresh save and checks the perfect dodge, al
 node tests/sky/realtime-temple.mjs
 ```
 
-Run the timing-sensitive creature budget test without simultaneous graphics capture. It exceeded its budget while two software renderers and tests competed for the same CPUs. Its original 1.5 ms threshold is unchanged.
+Run the timing-sensitive creature budget test without simultaneous graphics capture. It took 1.90 ms per update during a concurrent software rendering run, over its 1.5 ms budget. It passed in isolation and in the final clean suite. The threshold is unchanged.
