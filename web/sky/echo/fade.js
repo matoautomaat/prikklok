@@ -2,12 +2,12 @@
 // graphics card lets the thing cover only one of the four samples of a dot (alpha to coverage), so it is an even veil and nothing has to be sorted.
 //   const F = createFade(w)      F.over(material)          makes a material listen to it (any material, once)
 //   F.set('chairs', [{ x, z, hx, hz, yaw, y0, y1 }])       boxes round one loose thing each, in metres of the world; people: { x, z, y0, y1, r }, kept up to date by who gave them. Nothing of it stays: a quarter of a person is a ghost of glass
-//   F.update(dt, me, eye, sit)   which of them are in the way now.  At most MANY at a time; the test is per corner of the model, so a wall behind a chair stays whole
+//   F.update(dt, me, eye, sit)   which of them are in the way now.  At most MANY at a time; the test is per corner of the model, so a wall behind a chair stays whole, and so does the floor under it (what lies low and looks up)
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
 const MANY = 12, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const HEAD = `uniform vec4 fdA[${MANY}], fdB[${MANY}]; uniform float fdK[${MANY}]; uniform mat4 fdI; uniform int fdN; varying float vFade;\n`;
-const BODY = `\nvFade = 1.0; if (fdN > 0) { vec4 fp = fdI * gl_Position; vec3 fw = fp.xyz / fp.w; for (int i = 0; i < ${MANY}; i++) { if (i >= fdN) break; vec4 a = fdA[i], b = fdB[i]; vec2 d = fw.xz - a.xy; if (abs(d.x * a.w - d.y * a.z) < b.x && abs(d.x * a.z + d.y * a.w) < b.y && fw.y > b.z && fw.y < b.w) vFade = min(vFade, fdK[i]); } }\n`;
+const BODY = `\nvFade = 1.0; if (fdN > 0) { vec4 fp = fdI * gl_Position; vec3 fw = fp.xyz / fp.w; bool fdUp = normal.y > 0.8 * length(normal); for (int i = 0; i < ${MANY}; i++) { if (i >= fdN) break; vec4 a = fdA[i], b = fdB[i]; vec2 d = fw.xz - a.xy; if (abs(d.x * a.w - d.y * a.z) < b.x && abs(d.x * a.z + d.y * a.w) < b.y && fw.y > b.z - 0.04 && fw.y < b.w && !(fw.y < b.z + 0.08 && fdUp)) vFade = min(vFade, fdK[i]); } }\n`;
 const DOTS = '\nif (vFade < 0.99) { vec2 fc = floor(mod(gl_FragCoord.xy, 4.0)); float fo = fract(dot(fc, vec2(0.25, 0.5)) + 0.5 * mod(fc.x * floor(fc.y * 0.5) + fc.y * floor(fc.x * 0.5), 2.0) + 0.03125 + fract(fc.x * 0.5) * 0.375); if (vFade < fo) discard; }\n'; // no samples on this machine
 const last = (s, add) => { const i = s.lastIndexOf('}'); return s.slice(0, i) + add + s.slice(i); };
 

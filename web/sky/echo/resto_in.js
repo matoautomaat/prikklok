@@ -99,7 +99,7 @@ void main() {
   #else
     if (gloss > 0.02) { vec3 r = reflect(-Es, Ns), m2 = mirror(vS, r);
       #ifndef SHELL
-        if (gloss > 0.97) col = alb * (light * 0.45 + m2 * (0.45 + 1.1 * smoothstep(-0.05, 0.3, r.y) + 0.8 * smoothstep(0.55, 0.9, r.y))) + m2 * fr * 0.4; else // metal colours what it mirrors
+        if (gloss > 0.97) { float st = 0.5 + 0.5 * sin(atan(r.z, r.x) * 2.0 + r.y * 2.6 + 0.8); st = smoothstep(0.12, 0.88, st); col = alb * mix(vec3(0.34, 0.26, 0.24), vec3(1.0), st) * (light * 0.4 + m2 * (0.45 + 0.9 * smoothstep(-0.05, 0.3, r.y) + 0.7 * smoothstep(0.55, 0.9, r.y))) + m2 * (fr * 0.35 + 0.22 * pow(st, 8.0)); } else // metal colours what it mirrors, in light and dark bands: in a white room it would be one flat colour
       #endif
       col = mix(col, m2, gloss * (BASE + 0.80 * fr)) + m2 * m2 * gloss * 0.05; }
     col += alb * give * uGlow.x; gl_FragColor = vec4(skFog(col, vW), 1.0);

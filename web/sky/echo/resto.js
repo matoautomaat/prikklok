@@ -57,7 +57,7 @@ export function createResto(X) {
     if (o?.lights?.length) { for (const l of o.lights) lights.push({ ...plan.toWorld(l.x, l.y, l.z), power: l.power }); w.lampsOf(lights); } // three of them, the nearest, shine on what is round them (look.js)
     const g = o?.group; if (!g) return; if (!g.parent) w.scene.add(g); if (g.parent === w.scene && !g.position.lengthSq()) { g.position.copy(group.position); g.rotation.y = at.yaw; } own[n] = g;
     g.traverse(q => { for (const m of [].concat(q.material || [])) fade.over(m); }); const box = b => { const c = plan.toWorld(b.x, 0, b.z); return { ...b, x: c.x, z: c.z, yaw: (b.yaw || 0) + at.yaw, y0: b.y0 + at.y, y1: b.y1 + at.y }; }; if (o.fades) fade.set(n, o.fades.map(box));
-    if (n === 'inn') fade.set('chairs', chairs = (o.seats || plan.SEATS).map(q => box({ x: q.x - Math.sin(q.yaw) * 0.06, z: q.z - Math.cos(q.yaw) * 0.06, yaw: q.yaw, hx: /^(v4|b6)/.test(q.id) ? 0.34 : 0.31, hz: 0.34, y0: q.y + 0.03, y1: q.y + 1.2 }))); if (n === 'kitchen') { if (o.solids) harden(n, o.solids); o.show?.(shown); g.visible = shown; }
+    if (n === 'inn') fade.set('chairs', chairs = (o.seats || plan.SEATS).map(q => box({ x: q.x - Math.sin(q.yaw) * 0.06, z: q.z - Math.cos(q.yaw) * 0.06, yaw: q.yaw, hx: /^(v4|b6)/.test(q.id) ? 0.36 : 0.32, hz: 0.38, y0: q.y, y1: q.y + 1.2 }))); if (n === 'kitchen') { if (o.solids) harden(n, o.solids); o.show?.(shown); g.visible = shown; }
     if (n === 'crowd' && P.kitchen) P.kitchen.crowd = o; if (n === 'kitchen') o.crowd = P.crowd || null; // a server takes away what you made
     if (n === 'inn') { stand(null); o.show?.(shown); g.visible = shown; P.house?.rooms?.(shown); } if (n === 'house') o.rooms?.(shown && !!P.inn);
   }
