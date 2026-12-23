@@ -5,10 +5,11 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy import ndimage as nd
 N = 2048
-R = dict(light=(0, 0, 544, 752), marble=(544, 0, 1056, 512), stone=(1056, 0, 2048, 512), wains=(544, 512, 800, 768), wood=(800, 512, 1056, 768), table=(1056, 512, 1312, 768), mat=(1312, 512, 1632, 752), front=(1632, 512, 2048, 768),
+R = dict(dado=(0, 0, 544, 256), woodwall=(0, 256, 544, 768), marble=(544, 0, 1056, 512), stone=(1056, 0, 2048, 512), plaster=(544, 512, 800, 768), wood=(800, 512, 1056, 768), table=(1056, 512, 1312, 768), mat=(1312, 512, 1632, 752), front=(1632, 512, 2048, 768),
          warrior=(0, 768, 512, 1280), hero=(512, 768, 1024, 1280), etch=(1024, 768, 1536, 1024), paint=(1536, 768, 1888, 928), shade=(1536, 928, 1664, 1056), hat=(1664, 928, 1792, 1056), carve=(1792, 928, 2048, 1184), panel=(1888, 768, 1952, 928), blind=(1952, 768, 2048, 928),
          noodle=(1024, 1024, 1280, 1280), rice=(1280, 1024, 1536, 1280), curry=(0, 1280, 256, 1536), babi=(256, 1280, 512, 1536), wok=(512, 1280, 768, 1536), broth=(768, 1280, 1024, 1536), duck=(1024, 1280, 1280, 1536), crisp=(1280, 1280, 1536, 1536), plate=(1536, 1056, 1792, 1312), bottle=(1536, 1312, 2048, 1440), petal=(1536, 1440, 1664, 1536), leaf=(1664, 1440, 1792, 1536), napkin=(1792, 1184, 1920, 1312), yellow=(1920, 1184, 2048, 1312), door=(1792, 1440, 2048, 1536),
-         flat=(0, 1536, 2048, 1600), etch2=(0, 1600, 512, 1856), panelwood=(512, 1600, 768, 1856))
+         flat=(0, 1536, 2048, 1600), etch2=(0, 1600, 512, 1856), panelwood=(512, 1600, 768, 1856),
+         back=(768, 1600, 944, 1856), rear=(944, 1600, 1120, 1856), seat=(1120, 1600, 1312, 1792), side=(1120, 1792, 1312, 1856), arm=(768, 1856, 1024, 2048), piece=(1024, 1856, 1152, 2048), linen=(1312, 1600, 1568, 1856), drawers=(1568, 1600, 1824, 1728), exit=(1824, 1600, 1952, 1664), gift=(1312, 1856, 1568, 2048), sky=(1952, 1600, 2048, 1728), frame=(1568, 1728, 1824, 1792), rail=(1152, 1856, 1312, 1920), beam=(0, 1856, 512, 1984))
 rng = np.random.default_rng(5)
 srgb = lambda h: np.array([int(h[i:i+2], 16) for i in (1, 3, 5)], float)/255
 # plain colours: steps of 64 dots in the row 'flat'
@@ -25,25 +26,36 @@ def noise(w, h, cx, cy=None, octaves=4, wrap=True, seed=0):
     return out/s
 def ramp(t, *cols):
     c = np.array([srgb(q) for q in cols]); t = np.clip(t, 0, 1)*(len(c)-1); i = np.minimum(t.astype(int), len(c)-2); f = (t-i)[..., None]; return c[i]*(1-f)+c[i+1]*f
-def lin(*p): return p
+def brushed(w, h, cols, n, long, wide, ang=90, seed=0, alpha=46, wob=.12, bend=.15, base=None): # the hand of a painter: many half open strokes over each other; the piece fits to itself on all sides
+    g = np.random.default_rng(seed); S = 2; q = Image.new('RGB', (w*S, h*S), tuple(int(v*255) for v in np.mean([srgb(c) for c in cols], 0))) if base is None else im(base).resize((w*S, h*S)); d = ImageDraw.Draw(q, 'RGBA')
+    for k in range(n):
+        x, y, a, l, b = g.uniform(0, w*S), g.uniform(0, h*S), np.radians(ang)+g.normal(0, wob), g.uniform(*long)*S, g.normal(0, bend); c = tuple(int(v*255) for v in srgb(cols[g.integers(len(cols))])); P = [(x+l*(u-.5)*np.cos(a)-b*l*(u-.5)**2*np.sin(a), y+l*(u-.5)*np.sin(a)+b*l*(u-.5)**2*np.cos(a)) for u in np.linspace(0, 1, 6)]; wd = int(g.uniform(*wide)*S)
+        for ox in (-w*S, 0, w*S):
+            for oy in (-h*S, 0, h*S):
+                if -l < x+ox < w*S+l and -l < y+oy < h*S+l: d.line([(X+ox, Y+oy) for X, Y in P], fill=c+(alpha,), width=wd, joint='curve')
+    return ar(q.filter(ImageFilter.GaussianBlur(1.1)).resize((w, h), Image.LANCZOS))
+def edge(a, x0, y0, x1, y1, w=5, light=.30, dark=.38, lit=None): # a painted moulding: light along the top and left, dark below and right, with a thin line of old gold on its back
+    h_, w_ = a.shape[:2]; y, x = np.mgrid[0:h_, 0:w_]; d = np.minimum(np.minimum(x-x0, x1-x), np.minimum(y-y0, y1-y)); band = (d >= 0) & (d < w); s = np.where(np.minimum(y-y0, x-x0) == d, 1, -1); k = np.sin(np.clip(d/w, 0, 1)*np.pi)
+    a *= np.where(band, 1+np.where(s > 0, light, -dark*.55)*k, 1)[..., None]; a *= (1-.42*np.exp(-((d+1.5)/1.6)**2))[..., None]; a *= (1-.30*np.exp(-((d-w-1.2)/1.8)**2)*(s > 0))[..., None]
+    if lit is not None: q = np.exp(-((d-w*.5)/1.15)**2)[..., None]*np.where(s > 0, .85, .55)[..., None]; a[:] = a*(1-q)+srgb(lit)*q
+    return a
 def ss(x, a, b): t = np.clip((x-a)/(b-a), 0, 1); return t*t*(3-2*t)
 def im(a): return Image.fromarray((np.clip(a, 0, 1)*255).astype('u1'))
 def ar(i): return np.asarray(i.convert('RGB'), float)/255
 
 # ------------------------------------------------------------ surfaces
-def marble():                                                    # dark red-brown polished stone with light and dark grains, joints every 0.4 m (the piece is 1.6 m)
-    n = 512; a = noise(n, n, 5, seed=1); b = noise(n, n, 26, octaves=3, seed=2); c = noise(n, n, 60, octaves=2, seed=3); t = .30*a+.45*b+.25*c
-    im_ = ramp(ss(t, .30, .72), '#452419', '#5B2F20', '#6E3B27', '#824B32'); v = ss(b, .60, .72)*ss(c, .45, .7); im_ = im_*(1-v[..., None]*.40)+srgb('#B98A68')*v[..., None]*.40; d = ss(c, .34, .24); im_ *= 1-.45*d[..., None]
+def marble():                                                    # red-brown polished stone: calm, with small light flecks and a few dark grains, wide clouds under it, joints every 0.6 m (the piece is 2.4 m)
+    n = 512; a = ramp(.5+.42*(noise(n, n, 5, seed=41)-.5)*2*.6+.10*(noise(n, n, 64, octaves=2, seed=42)-.5), '#5C3022', '#6B3A2A', '#794634', '#875343'); g = noise(n, n, 90, octaves=2, seed=43); h = noise(n, n, 70, octaves=2, seed=44); c = noise(n, n, 34, octaves=3, seed=45)
+    a = a*(1-ss(g, .66, .80)[..., None]*.22)+srgb('#C99C82')*ss(h, .68, .84)[..., None]*.26+srgb('#A5745B')*ss(c, .60, .80)[..., None]*.13; y, x = np.mgrid[0:n, 0:n]; t = n//4
     for i in range(4):
-        for j in range(4): im_[j*128:(j+1)*128, i*128:(i+1)*128] *= 1+rng.uniform(-.09, .09)
-    for k in range(0, n, 128): im_[k:k+1] *= .55; im_[:, k:k+1] *= .55
-    return im_
+        for k in range(4): a[i*t:(i+1)*t, k*t:(k+1)*t] *= 1+.045*np.sin(i*5.1+k*3.7)
+    d = np.minimum(np.minimum(x % t, t-1-x % t), np.minimum(y % t, t-1-y % t)); a *= (1-.34*np.exp(-(d/1.1)**2)-.06*np.exp(-(d/9)**2))[..., None]; return a
 def stone(w=992, h=512):                                         # split stone in thin rows: sand, grey, rust, cream; every stone with a light top edge and a dark line under it
     out = np.zeros((h, w, 3)); y = 0; cols = ['#DDD3BF', '#CFC8B8', '#E6DFD0', '#CDBFA3', '#BDB8AC', '#D9C9AC', '#EAE5DA', '#C6C2B8', '#D6BF9C', '#B4B1A9', '#E2DACA', '#D3CCBD']; rough = noise(w, h, 40, 60, octaves=3, seed=7); long = noise(w, h, 9, 80, octaves=3, seed=8); lift = np.zeros((h, w))
     while y < h:
-        q = min(int(rng.choice([7, 8, 10, 11, 13])), h-y); q = h-y if h-y-q < 6 else q; x = -int(rng.integers(0, 60)); 
+        q = min(int(rng.choice([9, 11, 12, 13, 15])), h-y); q = h-y if h-y-q < 6 else q; x = -int(rng.integers(0, 60)); 
         while x < w:
-            l = int(rng.choice([34, 50, 70, 95, 130])); c = srgb(cols[rng.integers(len(cols))])*rng.uniform(.88, 1.06); a, b = max(0, x), min(w, x+l)
+            l = int(rng.choice([26, 38, 52, 70, 96])); c = srgb(cols[rng.integers(len(cols))])*rng.uniform(.88, 1.06); a, b = max(0, x), min(w, x+l)
             if b > a:
                 out[y:y+q, a:b] = c; u = np.linspace(0, 1, q)[:, None]; out[y:y+q, a:b] *= (1.10-.22*u)[..., None]; out[y+q-1:y+q, a:b] *= .50; out[y+q-2:y+q-1, a:b] *= .84; out[y:y+1, a:b] *= 1.12; out[y:y+q, max(a, b-1):b] *= .62; lift[y:y+q, a:b] = rng.uniform(-1, 1)
             x += l
@@ -51,11 +63,61 @@ def stone(w=992, h=512):                                         # split stone i
     out *= (.80+.42*rough*.6+.30*long*.6)[..., None]; warm = ss(noise(w, h, 7, 5, seed=9), .55, .75)[..., None]; out = out*(1-warm*.12)+out*srgb('#F0C88E')*warm*.15; return out*(1+.07*lift[..., None])
 def grain(w, h, cols, seed, bands=22, fine=.35):                 # wood: the lines run from below to above
     a = noise(w, h, bands, 1.6, octaves=3, seed=seed); b = noise(w, h, bands*4, 3, octaves=2, seed=seed+1); t = a*(1-fine)+b*fine; pores = ss(noise(w, h, w//2, 14, octaves=1, seed=seed+2), .78, .95); return ramp(ss(t, .25, .75), *cols)*(1-.28*pores[..., None])
-CH = ('#6B2415', '#8A3520', '#A24528', '#B25733')
-def wains():                                                     # one piece of the wooden dado: a frame, a thin light line, a panel
-    a = grain(256, 256, CH, 11); d = ImageDraw.Draw(q := im(a)); d.rectangle((26, 34, 229, 226), outline=(222, 164, 92), width=3); d.rectangle((30, 38, 225, 222), outline=(74, 24, 14), width=2); a = ar(q); y = np.arange(256)[:, None]; a *= (1+.20*np.exp(-((y-8)/7.)**2)-.35*np.exp(-((y-22)/2.5)**2)-.35*ss(y, 236, 250))[..., None]; a[:, :2] *= .6; return a
+CH = ('#7C3A28', '#96492F', '#A6573A', '#B4674A', '#8A4029')     # cherry wood, satin: warm red-brown, not black in the grain
+def cherry(w, h, seed, n=420, long=(60, 190), wide=(2, 9)):      # wide soft bands, thin lines of the grain, a glow that runs over the boards
+    a = brushed(w, h, CH, n, long, wide, 90, seed, 40, .018, .03, base=grain(w, h, CH[:4], seed, bands=max(4, w//34), fine=.25)); b = brushed(w, h, ('#6A2E1E', '#C27A56', '#7A3826'), n//2, (long[0]*.6, long[1]), (.6, 1.6), 90, seed+1, 34, .012, .03, base=a); return b*(.94+.12*noise(w, h, 3, 2, octaves=2, seed=seed+2))[..., None]
+def dado(w=544, h=256):                                          # two pieces of the wooden dado, each 1.08 m: stiles, a routed frame with a thin light line, a panel; soft light from above
+    a = cherry(w, h, 11); y = np.arange(h)[:, None]
+    for k in range(2):
+        x0 = k*272; p = a[:, x0:x0+272]; edge(p, 34, 44, 237, 214, 7, .34, .40, '#D79A62'); g_ = np.zeros((h, 272)); yy, xx = np.mgrid[0:h, 0:272]; inn = (xx > 42) & (xx < 230) & (yy > 52) & (yy < 206); p *= np.where(inn, 1.07-.14*(yy-52)/154., 1)[..., None]; p[:, :2] *= .55; p[:, 2:4] *= 1.14
+    a *= (1.05-.20*(y/h)**1.6)[..., None]; a *= (1-.45*np.exp(-(y/5.)**2)-.35*ss(y, h-14, h))[..., None]; return a
+def woodwall(w=544, h=512):                                      # the wooden walls of the entrance: boards of 0.9 m with a fine joint, 2.7 m wide and 2.6 m high
+    a = cherry(w, h, 23, 760, (90, 300), (3, 12)); 
+    for k in range(3): x = k*181; a[:, x:x+2] *= .50; a[:, x+2:x+4] *= 1.16
+    return a
+def plaster(n=256):                                              # white wall: broad strokes, warm and cool
+    return brushed(n, n, ('#EFE8DC', '#E9E1D3', '#F4EEE4', '#E6E0DA', '#F1E7D6'), 520, (30, 90), (9, 26), 20, 31, 44, .8, .3)
+LEATHER = ('#D9CCB4', '#E3D8C3', '#CFC0A6', '#EAE1CF', '#D3C6AE')
+def leather(w, h, seed, ang=90): a = brushed(w, h, LEATHER, w*h//90, (20, 70), (8, 22), ang, seed, 30, .5, .4); return a*.55+srgb('#E0D5C0')*.45*(.98+.04*noise(w, h, 40, octaves=2, seed=seed))[..., None]
+def seam(a, pts, S=1):                                           # a stitched seam: dark groove, light lip
+    h, w = a.shape[:2]; q = Image.new('L', (w*2, h*2), 0); d = ImageDraw.Draw(q); d.line([(x*2, y*2) for x, y in pts], fill=255, width=3, joint='curve'); m = np.asarray(q.filter(ImageFilter.GaussianBlur(1.2)).resize((w, h), Image.LANCZOS), float)/255; a *= (1-.42*m)[..., None]; l = np.roll(m, 2, 0)*.5+np.roll(m, 2, 1)*.5; a += (.10*l)[..., None]; return a
+def folds(a, n, seed, box_, l=(14, 40), k=.14):                  # soft creases: a dark and a light line that run together and fade out
+    g = np.random.default_rng(seed); h, w = a.shape[:2]; D, L_ = Image.new('L', (w*2, h*2), 0), Image.new('L', (w*2, h*2), 0); d, e = ImageDraw.Draw(D), ImageDraw.Draw(L_)
+    for i in range(n): x, y, t, r, b = g.uniform(box_[0], box_[2]), g.uniform(box_[1], box_[3]), g.normal(0, .5)+(0 if i % 3 else 1.3), g.uniform(*l), g.uniform(-.5, .5); P = [(2*(x+r*(u-.5)*np.cos(t)-b*r*(u-.5)**2*np.sin(t)), 2*(y+r*(u-.5)*np.sin(t)+b*r*(u-.5)**2*np.cos(t))) for u in np.linspace(0, 1, 7)]; d.line(P[1:-1], fill=200, width=4); d.line(P, fill=90, width=2); e.line([(X, Y+5) for X, Y in P[1:-1]], fill=190, width=4)
+    f = lambda q: np.asarray(q.filter(ImageFilter.GaussianBlur(3)).resize((w, h), Image.LANCZOS), float)[..., None]/255; return a*(1-k*f(D))*(1+k*.75*f(L_))
+def back(w=176, h=256):                                          # inside of the back: a seam round it, creases where you lean
+    a = folds(leather(w, h, 201), 12, 202, (30, 120, w-30, 230)); y = np.arange(h)[:, None]; a = seam(a, [(9, h), (9, 9), (w-9, 9), (w-9, h)]); a *= (1.07-.20*(y/h)**2.2)[..., None]; return a
+def rear(w=176, h=256): a = folds(leather(w, h, 211), 5, 212, (20, 150, w-20, 240), k=.09); y = np.arange(h)[:, None]; a = seam(a, [(7, h), (7, 0)]); a = seam(a, [(w-7, h), (w-7, 0)]); a = seam(a, [(0, 13), (w, 13)]); return a*(1.05-.15*(y/h)**1.7)[..., None]
+def seat(n=192): a = folds(leather(n, n, 221, 20), 16, 222, (34, 30, n-34, n-40)); a = seam(a, [(9, 9), (n-9, 9), (n-9, n-9), (9, n-9), (9, 9)]); y, x = np.mgrid[0:n, 0:n]; r = np.hypot((x-n/2)/(n*.42), (y-n*.52)/(n*.38)); return a*(1.03-.09*ss(1-r, 0, .8)+.05*np.exp(-((r-1)/.18)**2))[..., None]
+def side(w=192, h=64): a = folds(leather(w, h, 231, 0), 5, 232, (10, 10, w-10, h-10), (20, 60), .10); a = seam(a, [(0, 7), (w, 7)]); y = np.arange(h)[:, None]; return a*(1.02-.24*(y/h)**1.4)[..., None]
+def arm(w=256, h=192): a = folds(leather(w, h, 241), 8, 242, (20, 70, w-20, h-10), k=.10); a = seam(a, [(8, h), (8, 9), (w-8, 9), (w-8, h)]); y = np.arange(h)[:, None]; return a*(1.06-.22*(y/h)**1.6)[..., None]
+def linen(n=256):                                                # grey table linen that hangs in folds, a hem below
+    x = np.arange(n)/n*TAU_; y, X = np.mgrid[0:n, 0:n]; a = brushed(n, n, ('#8F8B82', '#9C978D', '#A8A398', '#858178'), 700, (20, 70), (3, 9), 90, 251, 40, .12); f = np.sin(X/n*TAU_*5+.6*np.sin(X/n*TAU_*2)); f = f*(.45+.55*y/n); a *= (1+.17*f-.10*(f < -.6))[..., None]; a *= (1+.03*((X+y) % 3 == 0))[..., None]; a[-12:-10] *= .80; return a
+TAU_ = 6.283185
+def drawers(w=256, h=128):                                       # the old dark sideboard under the hero: three drawers with brass
+    a = brushed(w, h, ('#3A2016', '#4A2A1C', '#5A3422', '#2E1912'), 260, (30, 120), (2, 7), 0, 261, 60, .03)
+    for k in range(3): x0 = 8+k*82; edge(a, x0, 12, x0+75, 60, 5, .5, .5, '#8A5A34'); edge(a, x0, 68, x0+75, 118, 5, .5, .5, '#8A5A34')
+    q = im(a); d = ImageDraw.Draw(q)
+    for k in range(3):
+        for y in (36, 92): x = 45+k*82; d.ellipse((x-5, y-4, x+5, y+4), fill=(196, 150, 70)); d.arc((x-9, y-3, x+9, y+11), 0, 180, fill=(214, 170, 90), width=2)
+    return ar(q)
+def exit_(w=128, h=64):                                          # the green light: an arrow and a door, no words
+    q = Image.new('RGB', (w*4, h*4), (232, 236, 230)); d = ImageDraw.Draw(q); d.rectangle((150, 36, 362, 220), fill=(22, 146, 92)); d.line([(190, 128), (300, 128)], fill='white', width=22); d.polygon([(284, 78), (340, 128), (284, 178)], fill='white'); d.rectangle((8, 8, w*4-9, h*4-9), outline=(190, 196, 190), width=8); return ar(q.resize((w, h), Image.LANCZOS))
+def gift(w=256, h=192):                                          # four boxes with fine bottles for the cupboard above the bar: black, paper, gold, lamp-yellow (made up)
+    a = np.zeros((h, w, 3)); y, x = np.mgrid[0:h, 0:64]
+    for k, (b, c, l) in enumerate((('#17171C', '#3A3A44', '#C8A24A'), ('#CDBB98', '#B8A47E', '#6E5A3A'), ('#E8C24A', '#F6DE86', '#8A5A1A'), ('#C8382C', '#E8705A', '#F2D27A'))):
+        p = np.ones((h, 64, 3))*srgb(b); r = np.hypot((x-32)/17., (y-112)/34.); p = np.where((r < 1)[..., None], srgb(c)*(1.15-.4*r[..., None]), p); p[(np.abs(x-32) < 5) & (y > 48) & (y < 84)] = srgb(c); p[(np.abs(x-32) < 6) & (y > 40) & (y < 52)] = srgb(l); p[(np.abs(x-32) < 12) & (y > 108) & (y < 126)] = srgb(l); p[y > 158] = srgb(l)*.8; p *= (1.08-.22*np.abs(x/32.-1))[..., None]; p[:, :2] *= 1.5; p[:, -2:] *= .5; a[:, k*64:k*64+64] = p
+    return a
+def sky(w=96, h=128): y = np.linspace(0, 1, h)[:, None]*np.ones((1, w)); a = ramp(y, '#DDEFFA', '#EAF6FB', '#CFE6C0', '#9CC77E'); return a
+def rail(w=160, h=64): a = brushed(w, h, ('#B4674A', '#C07850', '#A9593C', '#CC8A60'), 120, (40, 140), (2, 6), 0, 271, 60, .02); y = np.arange(h)[:, None]; return a*(1.16-.5*ss(y, 24, 60)-.3*np.exp(-((y-30)/3.)**2))[..., None]
+def beam(w=512, h=128):                                          # the dark carved beams of the big lamps
+    a = brushed(w, h, ('#3A2214', '#4E2F1B', '#5F3B22', '#2C190E'), 420, (60, 200), (2, 7), 0, 281, 60, .02); y = np.arange(h)[:, None]; a *= (1.12-.3*(y/h))[..., None]; edge(a, 6, 14, w-7, h-15, 6, .6, .5, '#A8763C'); q = im(a); d = ImageDraw.Draw(q)
+    for x in range(30, w-30, 46):
+        for o, c in ((3, (20, 10, 5)), (0, (158, 108, 56))): d.line([(x+o, 44+o), (x+30+o, 44+o), (x+30+o, 82+o), (x+8+o, 82+o), (x+8+o, 60+o), (x+20+o, 60+o)], fill=c, width=5, joint='curve')
+    return ar(q)
+def framew(w=256, h=64): a = np.ones((h, w, 3))*srgb('#F4F2EC'); a *= (.97+.05*noise(w, h, 6, 2, seed=291))[..., None]; y = np.arange(h)[:, None]; return a*(1.03-.12*ss(y, 40, 64))[..., None]
 def table():                                                     # deep polished cherry
-    return grain(256, 256, ('#4E1810', '#6C2415', '#86321C', '#9A4224'), 15, bands=12)
+    a = brushed(256, 256, ('#6E2C1B', '#87402A', '#9A4C31', '#7A3420', '#A85C3C'), 420, (80, 260), (2, 9), 90, 15, 46, .02, .03, base=grain(256, 256, ('#6A2A1A', '#83392A', '#96482E'), 15, bands=7)); return a
 def mat(w=320, h=240):                                           # beige woven place mat 0.42 x 0.30 with fork and spoon left, two knives right; the middle stays free for napkin or plate
     y, x = np.mgrid[0:h, 0:w]; a = np.ones((h, w, 3))*srgb('#CFC4AA'); sq = ((x//40+y//40) % 2); a *= (.965+.05*sq)[..., None]; a *= (1+.07*np.sin(x*np.pi/2)*np.sin(y*np.pi/2)+.05*np.sin(x*1.1+sq*1.6))[..., None]; e = np.minimum(np.minimum(x, w-1-x), np.minimum(y, h-1-y)); a *= (1-.30*ss(e, 5, 0))[..., None]
     big = im(a).resize((w*3, h*3), Image.BICUBIC); sh = Image.new('L', big.size, 0); d2 = ImageDraw.Draw(sh); d = ImageDraw.Draw(big); S = (226, 228, 230); D = (120, 122, 126)
@@ -236,11 +298,12 @@ def napkin(n=128): y, x = np.mgrid[0:n, 0:n]; a = np.ones((n, n, 3))*srgb('#F3EB
 def yellow(n=128): return grain(n, n, ('#C98F34', '#E0AC4C', '#EEC268'), 171, bands=8)
 def door(w=256, h=96): y, x = np.mgrid[0:h, 0:w]; a = np.ones((h, w, 3))*srgb('#EFEDE8'); a[(x < 3) | (x > w-4)] *= .7; return a
 
-def paint(light=None):
+def paint():
     A = np.ones((N, N, 4)); A[..., :3] = srgb('#8A6A50')
     def put(k, a): x0, y0, x1, y1 = R[k]; h, w = min(a.shape[0], y1-y0), min(a.shape[1], x1-x0); A[y0:y0+h, x0:x0+w, :a.shape[2]] = a[:h, :w]
-    if light is not None: put('light', np.asarray(Image.fromarray((np.clip(light, 0, 1)*255).astype('u1')).resize((544, 752), Image.BICUBIC), float)/255)
-    for k, f in dict(marble=marble, stone=stone, wains=wains, wood=lambda: grain(256, 256, CH, 11), table=table, mat=mat, front=front, etch=etch, paint=painting, shade=shade, hat=hat, carve=carve, panel=panel, blind=blind, warrior=warrior, hero=hero, noodle=noodle, rice=rice, curry=curry, babi=babi, wok=wok, broth=broth, duck=duck, crisp=crisp, plate=plate, bottle=bottle, petal=petal, leaf=leaf, napkin=napkin, yellow=yellow, door=door, etch2=etch2, panelwood=lambda: grain(256, 256, ('#241510', '#34201A', '#452C22'), 181, bands=10)).items(): put(k, f())
+    for k, f in dict(dado=dado, woodwall=woodwall, plaster=plaster, marble=marble, stone=stone, wood=lambda: cherry(256, 256, 13), table=table, mat=mat, front=front, etch=etch, paint=painting, shade=shade, hat=hat, carve=carve, panel=panel, blind=blind, warrior=warrior, hero=hero, noodle=noodle, rice=rice, curry=curry, babi=babi, wok=wok, broth=broth, duck=duck, crisp=crisp, plate=plate, bottle=bottle, petal=petal, leaf=leaf, napkin=napkin, yellow=yellow, door=door, etch2=etch2, panelwood=lambda: brushed(256, 256, ('#2A1913', '#3A241B', '#4A3024', '#221410'), 420, (60, 200), (2, 9), 90, 181, 50, .02),
+                     back=back, rear=rear, seat=seat, side=side, arm=arm, piece=lambda: leather(128, 192, 245), linen=linen, drawers=drawers, exit=exit_, gift=gift, sky=sky, frame=framew, rail=rail, beam=beam).items(): put(k, f())
     x0, y0 = R['flat'][:2]
     for k, i in FX.items(): A[y0:y0+64, x0+i*64:x0+i*64+64, :3] = srgb(FLAT[k])
     return A
+if __name__ == '__main__': import sys; a = paint(); Image.fromarray((np.clip(a[..., :3], 0, 1)*255).astype('u1')).save(sys.argv[1])
