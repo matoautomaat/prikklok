@@ -34,12 +34,12 @@ export function createFinds({ store, t, icon, save }) {
   }
   const say = x => { const T = TRAINER[x.id], n = t.of(T.name); return n + ': ' + (x.is.there ? t('temple.now') : x.is.why === 'hour' ? t('time.' + T.hour) : x.is.why === 'rest' ? t('temple.later') : whyNot(t, x.id, x.is)); };
   function temple(q) {
-    const see = !save?.areas || save.areas.includes(q.id) || q.n > 0, key = 'm.' + q.id;
+    const see = q.id !== 'moon' || !save?.areas || save.areas.includes(q.id) || q.n > 0, key = 'm.' + q.id;
     return `<button type="button" class="fd-row fd-tm ${q.n === 3 ? 'is-full' : ''}" data-fd="${key}" aria-expanded="${sel === key}"><b>${esc(see ? of(q.name) : t('hidden'))}</b><em>${q.n}/3</em><span class="fd-ch"><i class="${q.lit ? 'is-on' : ''}">${icon('lantern')}</i></span></button>${sel === key && see ? q.who.map(x => `<p class="fd-note">${icon(x.beaten ? 'check' : 'duel')}<span>${esc(say(x))}</span></p>`).join('') : ''}`;
   }
   const time = ms => (ms / 1000).toFixed(1).replace('.', t.lang === 'zh' ? '.' : ',');
   function trial(q) { // the hand is the board, the flag the road
-    const see = !save?.areas || save.areas.includes(q.area) || q.push || q.run, key = 't.' + q.area, n = q.push + q.run;
+    const see = q.area !== 'moon' || !save?.areas || save.areas.includes(q.area) || q.push || q.run, key = 't.' + q.area, n = q.push + q.run;
     return `<button type="button" class="fd-row ${n === 2 ? 'is-full' : ''}" data-fd="${key}" aria-expanded="${sel === key}"><b>${esc(see ? t('area.' + q.area) : t('hidden'))}</b><span class="fd-bar"><i style="width:${n * 50}%"></i></span><em>${n}/2</em><span class="fd-ch"><i class="${q.push ? 'is-on' : ''}">${icon('hand')}</i><i class="${q.run ? 'is-on' : ''}">${icon('flag')}</i></span></button>${sel === key && see ? `<p class="fd-note">${icon(q.push ? 'check' : 'hand')}<span>${esc(t('trial.boards') + ': ' + t(q.push ? 'trial.done' : 'trial.wait'))}</span></p><p class="fd-note">${icon(q.run ? 'check' : 'flag')}<span>${esc(t('trial.runs') + ': ' + (q.best ? t('trial.mine', { s: time(q.best) }) : t('trial.wait')))}</span></p>` : ''}`;
   }
   function wearNote(q) { return q.got ? t('find.mine') : q.cats ? t('find.at', { n: q.cats }) : q.who ? t('find.of', { name: of(PERSON[q.who].name) }) : t('find.in', { area: known(q.area, areaOf(S(), q.area)) ? t('area.' + q.area) : t('hidden') }); }
