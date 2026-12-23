@@ -39,6 +39,9 @@ test('the cats and chests of a land are those of the rules, on the ground, each 
   }
   assert.equal(CATS.length, 90); const old = { cats: CATS.slice(0, 60).map(c => c.id), treasures: ['t_meadow1'], owned: { wear: ['straw', ...MILESTONES.filter(m => m.n <= 60).map(m => m.gives)], people: ['asami'] } }, r = settle(old); assert.deepEqual(r.cats, old.cats); assert.deepEqual(r.treasures, old.treasures); assert.deepEqual(r.fresh.wear, ['flowers']); assert.deepEqual(found(old), old);
 });
+test('no place in a land counts as the end of a race: that would hold you still for good', () => { // the fair had its finish at z -30: who took the cat behind the ghost house could not walk any more
+  for (const [k, C] of Object.entries(LANDS)) for (const q of [...C.cats, ...C.treasures, ...C.finds, ...C.homes]) { const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); W.online = true; Object.assign(p, { x: q.x, y: q.y + 0.1, z: q.z, cp: C.checkpoints.length - 1 }); for (let i = 0; i < 6; i++) W.step({ me: { x: 0, z: 0 } }); assert.ok(!p.done, k + ' ' + (q.id || '')); }
+});
 test('nothing that is hidden stands inside a wall or a building', () => { for (const [k, C] of Object.entries(LANDS)) for (const c of [...C.cats, ...C.treasures]) for (const s of C.near(c.x, c.z)) if (s.kind !== 'land' && s.hx && s.kind !== 'ramp' && !s.yaw) assert.ok(!(Math.abs(s.cx - c.x) < s.hx && Math.abs(s.cz - c.z) < s.hz && c.y + 0.4 < s.cy && c.y + 0.4 > s.cy - (s.h || 0)), `${k} ${c.id} in ${s.name || s.kind}`); });
 test('the haunted house: over the mushrooms to the roof of the porch and of the gate, to the cat and the chest there', () => {
   const C = LANDS.haunt, reach = (px, pz, q) => { // drops on a mushroom, a second jump at the top, and steers to q

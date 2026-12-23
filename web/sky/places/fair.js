@@ -68,7 +68,7 @@ export function makeCourse({ level = 2 } = {}) {
   trail([0, 42], [0, 24], [0, 8]); trail([0, 8], [-8, 0], [-19, 4]); trail([0, 8], [8, 0], [19, 3]); trail([-8, 0], [-10, -9], [-20, -16]); trail([8, 0], [10, -9], [26, -10], [40, -10]); trail([-10, -9], [0, -14], [0, -26]); trail([-19, 4], [-20, 9], [-31, 13], [-40, 17]); trail([19, 3], [18, 9], [28, 15], [38, 16]);
 
   C.areas = [{ key: 'fair', x: 0, y: 0, z: 0, r: 100, mood: 'evening' }]; C.areaAt = () => C.areas[0];
-  K.seal({ finish: { x: 0, y: 0, z: -30 }, sea: () => -45, wide: 200, zones: [{ key: 'fair', z1: 200, z0: -200 }] });
+  K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'fair', z1: 200, z0: -200 }] });
   return C;
 }
 
