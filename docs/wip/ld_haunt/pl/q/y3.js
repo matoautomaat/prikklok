@@ -1,1 +1,2 @@
-log(await ev(async () => { const g = __sky, G = g.C.guards[0], l = [G.id, G.x, G.z]; l.push(await H.walk({ n: 'butler', x: G.x + 1, y: 0.6, z: G.z + 1 }, { near: 1.2, sec: 30 })); await VT.run(1); l.push(g.offer?.label, g.offer?.name, g.store.state.creatures?.length); return l; })); await shot('y_b0');
+const fs = process.getBuiltinModule('fs'); await ev(() => localStorage.setItem('wolkentuin.haunt.1', JSON.stringify({ soft: true, lit: ['library'], done: 1, seed: 11 }))).catch(e => log(e.message));
+await open('lang=nl&film=0&hour=0.9&tier=medium&place=haunt'); await ev('(async () => {' + fs.readFileSync('plan.js', 'utf8') + '})()'); log('ready');

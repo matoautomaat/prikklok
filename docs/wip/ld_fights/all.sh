@@ -1,0 +1,1 @@
+cd /home/user/prikklok-lands; for f in tests/echo/*.test.mjs tests/sky/*.test.mjs; do echo "$(timeout 200 nice node --test $f 2>&1 | grep -E '^# (pass|fail|skipped)|^ *not ok|rror:' | tr '\n' ' ') $f"; done; echo ALLDONE
