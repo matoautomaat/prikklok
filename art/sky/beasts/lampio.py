@@ -45,7 +45,7 @@ def young(b):
     for m in (1, -1): b.tube('whisk', [(.085*m, Y-.050, .368), (.135*m, Y-.085, .395), (.165*m, Y-.140, .385), (.185*m, Y-.165, .40)], [.0115, .010, .008, .003], 'gold', 6, 3)
 # ---------------------------------------------------------------- grown: a festival lantern of four parts, sails and small lanterns
 def grown(b):
-    paper(b); b.skin('crown', '#F0B63C', deep='#A5601F', light='#FFF4B4', brush=.10, shade=.5, edge=1); b.skin('lamp', '#FF9A4A', deep='#D9482E', light='#FFE9A8', brush=.06, shade=.3); Y = .56
+    paper(b); b.skin('crown', '#F0B63C', deep='#A5601F', light='#FFF4B4', brush=.10, shade=.5, edge=1); b.skin('lamp', '#FF9A4A', deep='#D9482E', light='#FFE9A8', brush=.06, shade=.3); Y = .475
     b.ball((0, Y, .50), (.158, .162, .190), 'paper'); b.ball((0, Y-.015, .615), (.112, .100, .110), 'paper', .07)
     for z, y, r, l in ((.285, -.006, .186, .152), (.055, .0, .190, .158), (-.165, .012, .158, .145), (-.355, .028, .112, .125)): b.ball((0, Y+y, z), (r*.94, r, l), 'paper', .030)
     b.limb([(0, Y, .45), (0, Y, .05), (0, Y+.02, -.25), (0, Y+.045, -.50)], [.125, .135, .095, .046], 'paper', .03)
@@ -80,18 +80,18 @@ if __name__ == '__main__':
         x_tas hips   0 .17 .10     > 0 0 .10
         wl1 chest    .18 .315 .115 > .36 .24 -.02
         x_wh_l head  .085 .35 .368 > .185 .235 .40'''),
-      b=dict(tall=1.55, mid=.0, near=6800, far=1000, quality=80, glow=lambda p, c: light('lampio_b', .52, .08, .22)(p, c)+.9*part('lampio_b', 'lamp')(p, c)*(c[:, 0] > .75), stiff={'x_top': part('lampio_b', 'dorsal'), 'head': part('lampio_b', 'crown'), 'b5': part('lampio_b', 'tail_up', 'tail_low'), 'b3': part('lampio_b', 'anal')}, eye=(0, 0, 0), fat={'head': 1.4}, lift=0, light=1, vivid=1, bones='''
-        hips  -      0 .56 .17
-        chest hips   0 .56 .30
-        head  chest  0 .56 .42     > 0 .56 .70
-        b1 hips      0 .56 .05
-        b2 b1        0 .565 -.06
-        b3 b2        0 .575 -.17
-        b4 b3        0 .585 -.32
-        b5 b4        0 .60 -.47    > 0 .60 -.95
-        x_top hips   0 .74 .02     > 0 1.0 -.14
-        x_l1 hips    0 .39 .285    > 0 .15 .285
-        x_l2 b2      0 .41 -.055   > 0 .20 -.055
-        wl1 chest    .145 .485 .300 > .32 .45 .20
-        wl2 wl1      .32 .45 .20   > .52 .42 .05
-        x_wh_l head  .09 .51 .655  > .30 .50 .65'''))
+      b=dict(tall=1.45, mid=.0, near=6800, far=1000, quality=80, glow=lambda p, c: light('lampio_b', .435, .08, .22)(p, c)+.9*part('lampio_b', 'lamp')(p, c)*(c[:, 0] > .75), stiff={'x_top': part('lampio_b', 'dorsal'), 'head': part('lampio_b', 'crown'), 'b5': part('lampio_b', 'tail_up', 'tail_low'), 'b3': part('lampio_b', 'anal')}, eye=(0, 0, 0), fat={'head': 1.4}, lift=0, light=1, vivid=1, bones='''
+        hips  -      0 0.475 .17
+        chest hips   0 0.475 .30
+        head  chest  0 0.475 .42    > 0 0.475 .70
+        b1 hips      0 0.475 .05
+        b2 b1        0 0.480 -.06
+        b3 b2        0 0.490 -.17
+        b4 b3        0 0.500 -.32
+        b5 b4        0 0.515 -.47    > 0 0.515 -.95
+        x_top hips   0 0.655 .02    > 0 0.915 -.14
+        x_l1 hips    0 0.305 .285    > 0 0.065 .285
+        x_l2 b2      0 0.325 -.055    > 0 0.115 -.055
+        wl1 chest    .145 0.400 .300    > .32 0.365 .20
+        wl2 wl1      .32 0.365 .20    > .52 0.335 .05
+        x_wh_l head  .09 0.425 .655    > .30 0.415 .65'''))

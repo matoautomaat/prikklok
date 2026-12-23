@@ -19,3 +19,4 @@
 - [10:58] lampio entry in over2.py (NOT in game): tide support, lanternhop; numbers tuned with rate2.sh; round6 = pack + sheet waits
 - [11:03] lampio ENTERED (enter2.py; 'python3 enter2.py undo' takes it out). round7 = mouths up + near + real game at dusk. Tests next
 - [11:04] Vliero young 76/50/38/74 -> 75/49/38/73 (was 55 %, limit 54.5). lampio grown far shape 1303 > 1233: ribs painted, round8 rebuilds
+- [11:07] game at dusk seen: Karpion flies + smiles, good. Lowered the grown shape .085 (test: must reach the ground), glow 1. round9 = rebuild + near. If the test is still red at 11:13: enter2.py undo

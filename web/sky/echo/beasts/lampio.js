@@ -16,7 +16,7 @@ const do_ = {
   sleep: { dur: 1.8, hold: true, blend: 0.5, mood: 'closed', slow: 0.45, keys: [[1.8, { up: -0.2, pitch: 7, roll: 5, w: -20, hr: 4 }]] },
 };
 export default {
-  glow: 0.6, do: do_, idles: { shine, round, roll: null },
+  glow: 1, do: do_, idles: { shine, round, roll: null },
   young: { gait: { type: 'serpent', wave: 0.7 }, stance: { up: 0.45 }, loose: { b1: seg(3.6, 10), b2: seg(3, 14), b3: seg(2.2, 24), x_top: top, x_tas: hang, ...both('x_wh', whisk) } },
-  grown: { gait: { type: 'serpent', wave: 0.6 }, stance: { up: 0.5 }, loose: { b1: seg(3.6, 10), b2: seg(3.2, 12), b3: seg(2.8, 14), b4: seg(2.4, 18), b5: seg(1.9, 24), x_top: top, x_l1: hang, x_l2: hang, wl2: seg(2.4, 20), wr2: seg(2.4, 20), ...both('x_wh', whisk) } },
+  grown: { gait: { type: 'serpent', wave: 0.6 }, stance: { up: 0.6 }, loose: { b1: seg(3.6, 10), b2: seg(3.2, 12), b3: seg(2.8, 14), b4: seg(2.4, 18), b5: seg(1.9, 24), x_top: top, x_l1: hang, x_l2: hang, wl2: seg(2.4, 20), wr2: seg(2.4, 20), ...both('x_wh', whisk) } },
 };
