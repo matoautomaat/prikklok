@@ -1,0 +1,1 @@
+for (const f of process.argv.slice(2)) { const j = require('./' + f + '.js'); for (const s of j[0].shots) new Function('g', 'F', 'nap', 'return (async()=>{' + s[1] + '})'); console.log(f, j[0].shots.length); }

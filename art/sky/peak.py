@@ -38,7 +38,7 @@ SLA, SLB = dict(WAYS['slide_a']), dict(WAYS['slide_b'])
 def lake(x, y, z):                                                              # the black lake: the floor goes down under the water
     q = dict(ROOM['lake']); d = np.hypot(x-q['x'], z-q['z']); f = room(x, y, z, {**q, 'y': q['y']-6, 'h': q['h']+6}, amp=3.0, k=3); s = P['shore']; i = P['isle']; land = lambda c, r: np.maximum(np.hypot(x-c['x'], z-c['z'])-r-(q['y']-y)*.55, y-q['y']); return np.maximum(np.maximum(f, -land(s, s['r']+.25)), -land(i, i['r']+.25))
 CAVES = {
-    'a': ([-34, 48, -20, 11, -54, 24], lambda x, y, z: [tube(x, y, z, WAYS['crack'], amp=.6), room(x, y, z, ROOM['hall_a']), tube(x, y, z, WAYS['gap']), room(x, y, z, ROOM['hall_b'], k=2), tube(x, y, z, WAYS['down_a']), room(x, y, z, ROOM['heart'], amp=2.4), gapfloor(x, y, z), tube(x, y, z, WAYS['descent']), np.maximum(np.maximum(np.abs(x)-3.35, z+48), np.maximum(-12-y, y+2.7))]),
+    'a': ([-34, 48, -20, 11, -54, 24], lambda x, y, z: [*[np.sqrt((x-a)**2+(y-b)**2+(z-d)**2)-e for a, b, d, e in EYES_IN], tube(x, y, z, WAYS['crack'], amp=.6), room(x, y, z, ROOM['hall_a']), tube(x, y, z, WAYS['gap']), room(x, y, z, ROOM['hall_b'], k=2), tube(x, y, z, WAYS['down_a']), room(x, y, z, ROOM['heart'], amp=2.4), gapfloor(x, y, z), tube(x, y, z, WAYS['descent']), np.maximum(np.maximum(np.abs(x)-3.35, z+48), np.maximum(-12-y, y+2.7))]),
     'b': ([-80, -10, -25, -4, -114, -20.4], lambda x, y, z: [tube(x, y, z, WAYS['descent']), hall(x, y, z, ROOM['maze']), tube(x, y, z, WAYS['den']), room(x, y, z, ROOM['krakel'], amp=2), tube(x, y, z, WAYS['slide_0']), tube(x, y, z, SLA)]),
     'h': ([-24, 24, -28, -1, -118, -49], lambda x, y, z: [tube(x, y, z, WAYS['stairs'], out=.2, amp=.5), room(x, y, z, ROOM['holle'], amp=2)]),
     'c': ([-52, 60, -54, -12, -32, 48], lambda x, y, z: [tube(x, y, z, SLA), room(x, y, z, ROOM['bowl']), tube(x, y, z, SLB), lake(x, y, z)]),
@@ -51,9 +51,11 @@ def cave(k, x, y, z):
 
 # ------------------------------------------------------------------ the mountain
 RIB = [r for r in P['ribbons'] if not r['inside']]
+EYES = [(-20.5, 48.4, 6.0, 1.0), (-15.8, 53.8, 13.7, 1.6), (-5.7, 117.8, -.4, 1.2)]; EYES_IN = [(-17.3, -13.3, -40.4, 1.1)] # here the lens stood in the rock (measured in the browser): a hollow of its own
 def clear(x, y, z):                                                             # above every path, stone, bridge and climb there is air: below zero = keep free
     c = np.full(np.broadcast(x, y, z).shape, 1e3, 'f4')
     for r in RIB: d, f = way(x, z, r['pts']); c = np.minimum(c, np.maximum((((d/(r['w']+.35))**3+(np.maximum(y-f, 0)/5.2)**3)**(1/3)-1)*r['w'], f-.05-y))
+    for a, b, d, e in EYES: c = np.minimum(c, np.sqrt((x-a)**2+(y-b)**2+(z-d)**2)-e)
     for t in P['teeth']:
         if t['y'] > 5: c = np.minimum(c, np.maximum(np.hypot(x-t['x'], z-t['z'])-t['r']-.7, np.maximum(t['y']-1.9-y, y-t['y']-5)))
     for b in P['bridges']: c = np.minimum(c, np.maximum(np.maximum(np.abs(x-b['x'])-b['w']-1.1, np.abs(z-(b['z0']+b['z1'])/2)-abs(b['z1']-b['z0'])/2), np.maximum(b['y0']-3-y, y-b['y1']-5)))
@@ -309,6 +311,8 @@ for key in CAVES:
         L = np.array(LIGHTS[kind]) if LIGHTS[kind] else np.zeros((0, 4)); acc = np.zeros(len(V_))
         for x, y, z, s in L: d = np.array([x, y, z])-V_; r = np.linalg.norm(d, axis=1); hl = np.clip((d*N_).sum(1)/np.maximum(r, .01)*.6+.4, 0, 1); acc += s*hl/(1+.35*r*r)*ss(r, 13, 6)
         C_[:, ch] = np.maximum(C_[:, ch], (1-np.exp(-acc*.95))*(.35+.65*C_[:, 0]))
+    if key == 'b':                                                              # cold light all round the round of the beast on the ceiling
+        for i in range(11): a = (i+.5)/11*TAU; q = ROOM['krakel']; X, Z = q['x']+(q['r']-1.1)*np.sin(a), q['z']+(q['r']-1.1)*np.cos(a); free([X, q['y'], Z], 3) and crystals(X, q['y']-.1, Z, 1.2+1.2*rng.random())
     OUT['in_'+key] = (key, V_, N_, C_, T_); plants[key] = GROW; lamps.n and OUT.__setitem__('gl_'+key, lamps.done('')); hang[key] = {k: [[round(float(v), 2) for v in q] for q in LIGHTS[k]] for k in LIGHTS}
 # ------------------------------------------------------------------ loose pieces the living part moves
 def one(name, f): global rng; rng = np.random.default_rng(3); p = Pile(); f(p); OUT[name] = p.done(name)
