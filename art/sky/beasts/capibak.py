@@ -107,7 +107,7 @@ def grown(b):
             t0 = np.radians(a+d); o = np.array([np.sin(t0), 0, np.cos(t0)]); t = np.array([o[2], 0, -o[0]]); c = np.array([x, y, z]); k = l*(1 if d == 6 else .8)
             b.sheet('fern', lambda u, v, o=o, t=t, c=c, k=k: c+o*k*v*.95+np.array([0, 1, 0])*k*(1.05*v-1.05*v*v)+t*(u-.5)*2*k*.23*np.sin(np.pi*min(1, .10+.9*v)**.7)*(1-.28*(np.sin(v*22) > 0)), 2, 9, .006, 'fern', fine=d != 6)
 if __name__ == '__main__':
-    raw('capibak_a', young); raw('capibak_b', grown); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); S = lambda f, *w: part('capibak_'+f, *w)
+    raw('capibak_a', young); raw('capibak_b', grown, flesh=12500); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); S = lambda f, *w: part('capibak_'+f, *w)
     make('capibak', a=dict(tall=.42, mid=-.13, near=4600, stiff={**{f'x_t{i}': S('a', f'bed{i}', f'brick{i}', *(['pebble'] if i == 1 else [])) for i in range(3)}, 'x_leaf': S('a', 'sprout')}, **K, bones="""
         hips  -      0 .33 -.32
         spine hips   0 .34 -.14

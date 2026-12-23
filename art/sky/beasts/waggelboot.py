@@ -5,7 +5,7 @@ from _raw import make, noise, np, part, raw, smooth, unit, path
 def colours(b, down, deep, light):
     b.skin('down', down, deep=deep, light=light, brush=.10, grain=30, shade=.6, edge=.8); b.skin('beak', '#F08A2C', deep='#B4501E', light='#FFD07A', brush=.05, grain=18, shade=.6, edge=.8); b.skin('mouth', '#A8402E', deep='#5E1C20')
     b.skin('wood', '#A05F34', deep='#54291A', light='#E3A565', brush=.16, grain=15, shade=.7, edge=.8); b.skin('rim', '#CB8A4E', deep='#7A4526', light='#FFDDA0', brush=.10, grain=16, shade=.6, edge=1); b.skin('deck', '#8E5630', deep='#4A2718', light='#C98A52', brush=.10, shade=.8)
-    b.skin('roof', '#3B4149', deep='#1D2028', light='#8C98A6', brush=.10, grain=24, shade=.6, edge=.7); b.skin('mat', '#A97C46', deep='#54351F', light='#D9AE6C', brush=.12, shade=.8); b.skin('rib', '#6D737C', deep='#3A3E48', light='#BFC8D0', brush=.08, edge=1); b.skin('red', '#C93A34', deep='#7A1D28', light='#FF9A78', brush=.05); b.skin('pole', '#C99A55', deep='#7E5328', light='#FFE2A0', brush=.10, edge=.9)
+    b.skin('roof', '#343A42', deep='#1A1D25', light='#7C8896', brush=.10, grain=24, shade=.6, edge=.7); b.skin('mat', '#A97C46', deep='#54351F', light='#D9AE6C', brush=.12, shade=.8); b.skin('rib', '#6D737C', deep='#3A3E48', light='#BFC8D0', brush=.08, edge=1); b.skin('red', '#C93A34', deep='#7A1D28', light='#FF9A78', brush=.05); b.skin('pole', '#C99A55', deep='#7E5328', light='#FFE2A0', brush=.10, edge=.9)
 def rings(b, name, L, skin, fine=False, **k):
     """Closed rings of points, one after the other, with both ends shut."""
     L = np.array(L, float); m, n = L.shape[:2]; V = [*L.reshape(-1, 3)]; Q = [(i/n, j/(m-1)) for j in range(m) for i in range(n)]; F = []
@@ -40,7 +40,6 @@ def awning(b, name, Y, z0, z1, half, high, thick, ribs, both=(1, -1), nu=11, nv=
         s = name+('_l' if m > 0 else '_r'); at = lambda u, z, o=0: (m*(half+o)*np.sin(u*np.pi/2)**.86, Y+(high+o)*np.cos(u*np.pi/2)**.78 if u < .999 else Y, z+lean*(1-u)*(1 if z > (z0+z1)/2 else -1))
         b.sheet(s, lambda u, v: at(u, z0+(z1-z0)*v), nu, nv, thick, 'roof', under='mat'); w = 14/max(half, .01)*.2
         b.patch(lambda p, n_, q: (np.floor(q[:, 0]*16) % 2 == np.floor(q[:, 1]*(z1-z0)/.022) % 2)*1., '#4D555F', on=s, much=.40); b.patch(lambda p, n_, q: smooth(q[:, 0], .86, .97), '#20242B', on=s, much=.6)
-        b.patch(lambda p, n_, q: 1-smooth(np.min([np.abs(q[:, 1]-k) for k in (.25, .5, .75)], 0), .020, .045), '#7C858F', on=s, much=.75)
         for k in ribs: b.tube(s, [at(u, z0+(z1-z0)*k, .004) for u in np.linspace(0, 1, 9)], r, 'rib', 6, 1)
 def webfoot(b, s, at, long, wide, thick):
     """Three toes with skin between them."""
@@ -60,7 +59,7 @@ def young(b):
     b.patch(lambda p, n, q: (1-smooth(np.linalg.norm((np.abs(p)-[.026, .752, .388])/[.009, .02, .017], axis=1), .7, 1.1)), '#8A3A16', on='beak'); blush(b, (.165, .722, .270), (.048, .034, .06))
     boat(b, [(-.450, .175, .440, .245), (-.350, .235, .400, .170), (-.180, .285, .372, .140), (.02, .295, .365, .135), (.200, .262, .385, .150), (.330, .180, .430, .205), (.425, .080, .490, .320), (.480, .016, .540, .450)], .026, .335)
     b.lathe('cushion', [(0, -.035), (.12, -.032), (.150, -.012), (.150, .012), (.12, .034), (0, .040)], 'red', (0, .405, -.265), n=24, more=2); b.patch(lambda p, n, q: 1-smooth(np.abs(q[:, 1]-.5), .03, .06), '#F2C04E', on='cushion')
-    awning(b, 'roof', .375, -.365, .055, .312, .285, .026, (.035, .5, .965), nu=12, nv=6, lean=.018); b.tube('ridge', [(0, .668, -.405), (0, .672, -.15), (0, .668, .095)], [.017, .020, .017], 'pole', 8, 2)
+    awning(b, 'roof', .375, -.365, .055, .312, .285, .026, (.035, .27, .5, .73, .965), nu=12, nv=6, lean=.018); b.tube('ridge', [(0, .668, -.405), (0, .672, -.15), (0, .668, .095)], [.017, .020, .017], 'pole', 8, 2)
     for z in (-.30, -.15, 0): b.tube('ridge', [(.026, .662, z), (0, .698, z), (-.026, .662, z)], .009, 'red', 5, 2, fine=True)
     b.limb([(.125, .215, -.005), (.130, .11, -.012), (.132, .045, .0)], [.050, .034, .028], 'beak', .02, both=True)
     for s in (1, -1): webfoot(b, s, (.132, .020, .0), .215, .105, .030)
@@ -77,8 +76,8 @@ def grown(b):
     b.patch(lambda p, n, q: (1-smooth(np.linalg.norm((np.abs(p)-[.022, .912, .478])/[.012, .014, .020], axis=1), .7, 1.1)), '#8A3A16', on='beak'); blush(b, (.085, .885, .355), (.03, .024, .04), '#F2B08A', .5)
     boat(b, [(-.560, .070, .520, .420), (-.470, .125, .455, .290), (-.300, .185, .395, .200), (-.08, .205, .372, .180), (.140, .195, .378, .185), (.320, .140, .420, .235), (.450, .068, .490, .350), (.555, .014, .575, .490)], .022, .345, m=26)
     b.patch(lambda p, n, q: (q[:, 0] < 1.02)*(1-smooth(np.abs(1-np.abs(2*q[:, 0]-1)-.135), .085, .100)), '#3479A6', on='hull', much=.9)
-    awning(b, 'front', .380, -.055, .125, .195, .165, .020, (.04, .96), nu=10, nv=4, r=.0095); awning(b, 'back', .385, -.430, -.200, .190, .165, .020, (.04, .96), nu=10, nv=4, r=.0095)
-    awning(b, 'roof', .385, -.275, .010, .222, .235, .022, (.035, .5, .965), nu=12, nv=5, lean=.014, r=.0105); b.tube('ridge', [(0, .626, -.305), (0, .629, -.13), (0, .626, .040)], [.014, .016, .014], 'pole', 8, 2)
+    awning(b, 'front', .380, -.055, .125, .195, .165, .020, (.04, .5, .96), nu=10, nv=4, r=.0095); awning(b, 'back', .385, -.430, -.200, .190, .165, .020, (.04, .5, .96), nu=10, nv=4, r=.0095)
+    awning(b, 'roof', .385, -.275, .010, .222, .235, .022, (.035, .27, .5, .73, .965), nu=12, nv=5, lean=.014, r=.0105); b.tube('ridge', [(0, .626, -.305), (0, .629, -.13), (0, .626, .040)], [.014, .016, .014], 'pole', 8, 2)
     for z in (-.235, -.13, -.025): b.tube('ridge', [(.020, .622, z), (0, .651, z), (-.020, .622, z)], .0075, 'red', 5, 2, fine=True)
     A, B = np.array([0, .47, -.455]), np.array([0, .770, -.590]); d = unit(B-A); C = B+d*.225; side = unit(np.array([.94, .20, .27])); b.tube('oar', [A-d*.05, A+(B-A)*.5, B+d*.03], [.0165, .0165, .0150], 'pole', 8, 3); b.sheet('oar', lambda u, v: B+(C-B)*v+side*(u-.5)*2*.066*np.sin(np.pi*min(1, .22+.66*v))**.7*(1 if v < .97 else .8), 6, 7, .024, 'rim'); b.patch(lambda p, n, q: (p[:, 1] > .8)*(1-smooth(np.abs(p[:, 1]-.925), .012, .02)), '#3E86B0', on='oar', much=.9); b.lathe('knot', [(.018, -.022), (.031, -.018), (.031, .018), (.018, .022)], 'red', A+(B-A)*.95, d, n=10, more=1)
     b.limb([(.088, .245, -.03), (.098, .135, -.045), (.100, .045, -.01)], [.056, .034, .026], 'beak', .02, both=True)
