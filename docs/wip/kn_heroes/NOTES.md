@@ -5,3 +5,4 @@
 - people.js: PEOPLE.asami, TWINS, LIKE, SWING/BODY/BACK/STICKS/EYE/KINDS.asami, SLIM, `down` in swing(). profile.js, texts.js who.asami. book.js: not found yet = dark shape, tap = where to look (.sky-hid).
 - FINDS does the meeting (finds.js, treasures.js). Still mine: joining film, TWINS used in resto + village, wear fits for her, bone x_two (two fingers), tests, browser pictures.
 - 09:12 second HEROES run started (going on from here): face first.
+- 09:20 found: heroes.test.mjs + joinfilm.js + TWINS are already done (8/8 green). In the old game pictures (g1, g2) Asami is INVISIBLE (only the umbrella): look for why. asami_face/hair/paint changed at 04:54 but the pack is still from 04:49: must be remade.

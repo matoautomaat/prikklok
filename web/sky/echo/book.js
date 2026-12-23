@@ -20,6 +20,8 @@ import { createMap } from './map.js';
 const TABS = [['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['home', 'home'], ['me', 'person']], BIG = { s: 0, m: 1, l: 2 }, FULL = { power: 190, defense: 200, speed: 130 };
 const SIZE = { swing: 'm', fountain: 'l', lanterntree: 'l', mill: 'l', teatable: 'm', drum: 'm', crystallamp: 's', tent: 'l', pinwheels: 'm', koi: 'l', moonlamp: 's', kite: 's' };
 
+const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.25, 1.08] }; // how much of you is in the picture just after you put something on: height, middle
+
 export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t, faces, hooks }) {
   const icon = ui.icon, zh = t.lang === 'zh', S = () => store.state, el = ui.view('book', 'sky-book', `<div class="sky-stage"><div class="sky-strip"></div></div>
     <nav class="sky-rail" role="tablist">${TABS.map(([k, ic]) => `<button type="button" role="tab" data-tab="${k}" aria-label="${esc(t('tab.' + k))}">${icon(ic)}</button>`).join('')}<hr><button type="button" data-photo aria-label="${esc(t('photo'))}">${icon('camera')}</button></nav>
@@ -42,7 +44,8 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
       return `<div class="sky-pick"><h2>${esc(t(name))}${on ? `<small>${esc(t.of(on.name))}</small>` : ''}</h2><div class="sky-dots">${free ? free() : ''}${W.map(q => { const i = WEAR.indexOf(q); return has(q.id) ? `<button type="button" class="sky-wear" data-wear="${q.id}" aria-pressed="${q === on}" aria-label="${esc(t.of(q.name))}"><i style="background-position:${i % 6 * 20}% ${(i / 6 | 0) / 3 * 100}%"></i></button>` : `<button type="button" class="sky-wear is-shut" data-wear="${q.id}" aria-expanded="${q === no}" aria-label="?">${shapeOf(q.id)}</button>`; }).join('')}</div>${no ? `<p class="sky-hid">${esc(where(no.id))}</p>` : ''}</div>`;
     }).join('');
   }
-  function putOn(id) { const q = WEAR_ID[id]; if (!has(id)) { ask = ask === id ? '' : id; return; } ask = ''; const on = wearing(q), k = q.slot === 'cloth' ? 'palette' : q.slot; hooks.look({ [k]: q.n ? (on ? 0 : q.n) : on ? '' : q.id }); if (!on && q.slot !== 'umbrella' && q.slot !== 'cloth') { const to = q.slot === 'back' ? Math.PI + 0.5 : 0.35, d = ((to - now.turn) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; if (Math.abs(d) > 0.9) now.spin = d * 4; } } // it turns so that you see what you put on
+  function putOn(id) { const q = WEAR_ID[id]; if (!has(id)) { ask = ask === id ? '' : id; return; } ask = ''; const on = wearing(q), k = q.slot === 'cloth' ? 'palette' : q.slot; hooks.look({ [k]: q.n ? (on ? 0 : q.n) : on ? '' : q.id }); if (!on && q.slot !== 'umbrella' && q.slot !== 'cloth') { const to = q.slot === 'back' ? Math.PI + 0.5 : 0.35, d = ((to - now.turn) % (2 * Math.PI) + 3 * Math.PI) % (2 * Math.PI) - Math.PI; if (Math.abs(d) > 0.9) now.spin = d * 4; } if (on) now.near = 0; else nearer(q.slot); } // it turns so that you see what you put on
+  const nearer = slot => { now.slot = slot; now.near = NEAR[slot] ? real + 4 : 0; }; // and comes closer for a moment; an umbrella opens
   const PAGE = {
     friends() {
       const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], n = statsOf(c), a = ABILITIES[k.ability], m = meal(c), ready = canGrow(c, s.bag.shards), miss = k.grows.shards - (s.bag.shards[k.family] | 0);
@@ -76,7 +79,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
   function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => stateOf(s, q.species) && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })); map.draw(e, { areas: save.areas, me, goal: hooks.goal?.(), dots }); }
 
   // ------------------------------------------------------------ who stands on the left, under the sky
-  const at = faces.at, floor = new THREE.Group(), now = { key: '', B: null, thing: null, h: 1, r: 0.5, turn: 0.35, spin: 0, up: 0 }; let real = 0;
+  const at = faces.at, floor = new THREE.Group(), now = { key: '', B: null, thing: null, h: 1, r: 0.5, turn: 0.35, spin: 0, up: 0, slot: '', near: 0, tall: 1.62, mid: 0.78 }; let real = 0;
   { const add = (r0, r1, h, y, color) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 64), w.look.toon({ color })); m.position.y = y; m.receiveShadow = true; floor.add(m); }; add(1, 1, 0.06, -0.03, 0xf3ead2); add(1.05, 1.02, 0.045, -0.062, 0x3f9484); add(1, 0.72, 0.16, -0.16, 0xe6d9b8); floor.visible = false; w.scene.add(floor); } // a low round stone with a jade edge
   function clear() { if (now.B) { beasts.free(now.B); now.B = null; } if (now.thing) { now.thing.dispose(); now.thing = null; } now.key = ''; }
   function cast() { // the one the sheet is about
@@ -87,10 +90,11 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     else if (key[1] === '_' && w.pieces.thing && w.pieces.has?.(key)) { const T = now.thing = w.pieces.thing(key); T.group.position.set(at.x, at.y, at.z); w.scene.add(T.group); T.group.updateMatrixWorld(true); const q = new THREE.Box3().setFromObject(T.group).getSize(new THREE.Vector3()); now.h = q.y; now.r = Math.max(q.x, q.z) / 2; } else { now.h = 1.62; now.r = 0.62; }
     floor.position.set(at.x, at.y, at.z); { const r = now.r * 1.12 + 0.1; floor.scale.set(r, Math.min(1, r * 0.8 + 0.2), r); floor.visible = on && (!!now.B || !!now.thing || tab === 'me'); }
   }
+  const see = () => (tab === 'me' && now.near > real && NEAR[now.slot]) || [now.h, now.h * 0.48];
   const cam = w.camera, X = { x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0, face: 'happy' }, rest = { vx: 0, vy: 0, vz: 0, dead: 0, stun: 0, ground: { look: 'grass' }, jumps: 0 }, still = Object.assign(Object.create(p || null), rest);
   function aim() { // he stands in the middle of the free part of the picture, whatever its shape
-    const W = w.renderer.domElement.clientWidth, H = w.renderer.domElement.clientHeight, r = stage.getBoundingClientRect(), f = 26, tan = Math.tan(f * Math.PI / 360), keep = tab === 'friends' && strip.childElementCount ? 58 : 0, rh = Math.max(80, r.height - keep), d = Math.max((now.h * 1.02 + 0.12) / (rh * 0.6 / H), now.r * 2.5 / (r.width / H)) / (2 * tan) + now.r * 0.5;
-    const px = (r.left + r.width / 2 - W / 2) / H * 2 * tan * d, py = (r.top + rh * 0.53 - H / 2) / H * 2 * tan * d, m = at.y + now.h * 0.48; if (cam.view?.enabled) cam.clearViewOffset(); cam.fov = f; cam.updateProjectionMatrix(); cam.position.set(at.x - px, m + py + d * 0.11, at.z + d); cam.lookAt(at.x - px, m + py, at.z);
+    const W = w.renderer.domElement.clientWidth, H = w.renderer.domElement.clientHeight, r = stage.getBoundingClientRect(), f = 26, tan = Math.tan(f * Math.PI / 360), keep = tab === 'friends' && strip.childElementCount ? 58 : 0, rh = Math.max(80, r.height - keep), d = Math.max((now.tall * 1.02 + 0.12) / (rh * (tab === 'me' ? 0.7 : 0.6) / H), Math.min(now.r, now.tall) * 2.5 / (r.width / H)) / (2 * tan) + now.r * 0.5;
+    const px = (r.left + r.width / 2 - W / 2) / H * 2 * tan * d, py = (r.top + rh * 0.53 - H / 2) / H * 2 * tan * d, m = at.y + now.mid; if (cam.view?.enabled) cam.clearViewOffset(); cam.fov = f; cam.updateProjectionMatrix(); cam.position.set(at.x - px, m + py + d * 0.11, at.z + d); cam.lookAt(at.x - px, m + py, at.z);
   }
 
   // ------------------------------------------------------------ fingers
@@ -111,7 +115,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     else if (d.area) { audio.play?.('check'); hooks.goto(d.area); } else if (d.spot) { spot = d.spot; item = S().spots[spot] || item; audio.play?.('tap'); draw(); } else if (d.thing) { const s = S().spots, fits = q => q && BIG[SIZE[d.thing]] <= BIG[q.size]; if (!fits(C.spots.find(q => q.id === spot))) spot = (C.spots.find(q => fits(q) && s[q.id] === d.thing) || C.spots.find(q => fits(q) && !s[q.id]) || C.spots.find(fits)).id; /* too big for here: it finds a place where it does fit */ const off = s[spot] === d.thing; item = d.thing; act('place', { spot, item: off ? null : item }); audio.play?.(off ? 'tap' : 'check'); draw(); }
     else if (d.shut) { shut = shut === d.shut ? '' : d.shut; audio.play?.('tap'); draw(); }
     else if (d.wear) { putOn(d.wear); audio.play?.('tap'); draw(); }
-    else if (d.look) { hooks.look({ [d.look]: d.look === 'who' ? d.v : +d.v }); audio.play?.('tap'); draw(); } else if (d.quality) { hooks.set({ quality: d.quality }); draw(); }
+    else if (d.look) { hooks.look({ [d.look]: d.look === 'who' ? d.v : +d.v }); if (d.look === 'umbrella') nearer('umbrella'); else now.near = 0; audio.play?.('tap'); draw(); } else if (d.quality) { hooks.set({ quality: d.quality }); draw(); }
   });
   listen(el, 'input', e => { const i = e.target; if (!i.dataset.set) return; if (i.type === 'range') { i.style.setProperty('--v', `${(i.value - i.min) / (i.max - i.min) * 100}%`); hooks.set({ [i.dataset.set]: +i.value }); } else hooks.set({ [i.dataset.set]: i.checked }); });
   listen(sheet, 'pointerup', e => { if (tab !== 'map' || e.target.tagName !== 'CANVAS' || !map) return; const q = map.at(e.target, e.clientX, e.clientY), a = C.areaAt(q.x, q.z); if (a && (a.key !== 'moon' || save.areas.includes('moon'))) { audio.play?.('check'); hooks.goto(a.key); } });
@@ -123,9 +127,9 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     changed() { if (on) dirty = true; },
     frame(dt, tm) {
       real = tm; if (dirty) draw(false); faces.pump(false); w.look.follow(at.x, at.y, at.z); if (!drag) { now.turn += now.spin * dt; now.spin *= Math.exp(-dt * 4); }
-      if (tab === 'me' && you) { X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = now.turn; w.people.pose(you, still, at.x, at.y, at.z, now.turn, dt, tm, X); } else if (now.B) { now.B.place(at.x, at.y, at.z, now.turn); now.B.lookAt?.(cam.position.x, cam.position.y - 0.2, cam.position.z); } now.thing?.update(tm); if (now.thing) now.thing.group.rotation.y = now.turn;
+      if (tab === 'me' && you) { X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = now.turn; X.umbrella = now.slot === 'umbrella' && now.near > real ? 1 : 0; w.people.pose(you, still, at.x, at.y, at.z, now.turn, dt, tm, X); } else if (now.B) { now.B.place(at.x, at.y, at.z, now.turn); now.B.lookAt?.(cam.position.x, cam.position.y - 0.2, cam.position.z); } now.thing?.update(tm); if (now.thing) now.thing.group.rotation.y = now.turn;
       if (now.B && !now.sized && beasts.ready(now.B.id)) { now.sized = true; beasts.update(0.02, tm, cam); const b = sizeOf(now.B.root, at.x, at.y, at.z); if (b) { now.h = b.hi; now.r = Math.max(b.r * 0.85, b.hi * 0.36); } }
-      aim(); cam.updateMatrixWorld(); beasts?.update(dt, tm, cam); w.look.render(dt);
+      { const [h, m] = see(), k = tab === 'me' ? 1 - Math.exp(-dt * 5) : 1; now.tall += (h - now.tall) * k; now.mid += (m - now.mid) * k; } aim(); cam.updateMatrixWorld(); beasts?.update(dt, tm, cam); w.look.render(dt);
     },
     dispose() { clear(); for (const f of on_) f(); floor.removeFromParent(); el.remove(); }, debug: { get tab() { return tab; }, get pick() { return pick; }, now, dex },
   };

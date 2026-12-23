@@ -32,7 +32,7 @@ export function createWear(look, { info, geo }) {
     const m = look.toon({ kind: 'cloth', map, vertexColors: true, rim: 0.7 }).clone(), base = Object.getPrototypeOf(m); m.name = 'wear';
     m.onBeforeCompile = function (p) {
       base.onBeforeCompile.call(this, p); let f = p.fragmentShader; const swap = (a, b) => { f = f.replace(a, b); };
-      swap('#include <color_fragment>', '#include <color_fragment>\n float wA = diffuseColor.a, wG = smoothstep( 0.92, 0.84, wA ) * smoothstep( 0.56, 0.62, wA ); totalEmissiveRadiance += diffuseColor.rgb * vec3( 1.25, 0.86, 0.55 ) * smoothstep( 0.62, 0.54, wA ) * ( 0.10 + 1.5 * skEve ); diffuseColor.a = 1.0;');
+      swap('#include <color_fragment>', '#include <color_fragment>\n float wA = diffuseColor.a, wG = smoothstep( 0.92, 0.84, wA ) * smoothstep( 0.56, 0.62, wA ); totalEmissiveRadiance += diffuseColor.rgb * vec3( 1.25, 0.86, 0.55 ) * smoothstep( 0.62, 0.54, wA ) * ( 0.10 + 1.5 * skEve ); totalEmissiveRadiance += diffuseColor.rgb * vec3( 1.10, 0.80, 0.40 ) * wG * smoothstep( 0.02, 0.2, diffuseColor.r - diffuseColor.b ) * 0.42 * ( 1.0 - 0.9 * skNight ); diffuseColor.a = 1.0;');
       swap('* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + wG * 1.1 )'); swap('skP.y * ( pow( nh, 5.0 )', '( skP.y + wG * 0.45 ) * ( pow( nh, 5.0 )'); if (!/uniform[^;]*skEve/.test(f)) f = f.replace(/skEve/g, '0.0'); p.fragmentShader = f;
     };
     m.customProgramCacheKey = function () { return base.customProgramCacheKey.call(this) + 'wear'; }; return m;

@@ -1,0 +1,3 @@
+const own = 'g.store.state.owned ||= { wear: [], people: [] }; g.store.state.owned.people = ["asami"]; g.save.setLook({ who: "asami", palette: 0 }); g.w.people.dress(g.w.people.list?.get("me"), g.save.look); ';
+const inf = 'const f = g.w.people.list?.get("me"); return { who: f?.who, keys: Object.keys(f||{}).join(), body: f?.body?.visible, bg: f?.body?.geometry?.attributes?.position?.count, away: f?.away?.visible, mat: f?.body?.material?.type, vis: f?.root?.visible ?? f?.group?.visible, map: !!f?.body?.material?.map, ready: f?.pics?.length };';
+module.exports = [{ q: 'hour=0.4', shots: [['g3_a.png', own + 'await nap(2500); ' + inf], ['g3_b.png', 'await nap(8000); ' + inf]] }];

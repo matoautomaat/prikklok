@@ -17,7 +17,7 @@ export function createFinds({ store, t, icon, save }) {
   const S = () => store.state, of = p => (Array.isArray(p) ? t.of(p) : p ?? ''); let sel = null; // what is tapped: 'a.meadow', 'w.fox', 'p.asami'
   const known = (a, o) => a !== 'moon' || o.n > 0 || o.chests.some(c => c.got) || !save?.areas || save.areas.includes('moon');
   const cell = (key, on, shape, name, cls = '') => `<button type="button" class="fd-c ${on ? 'is-on' : ''} ${cls}" data-fd="${key}" aria-pressed="${sel === key}"><i>${shape}</i><b>${esc(name)}</b></button>`;
-  const note = text => `<p class="fd-note">${esc(text)}</p>`;
+  const note = (text, cls = '') => `<p class="fd-note ${cls}">${esc(text)}</p>`;
   function row(a) {
     const o = areaOf(S(), a), see = known(a, o), key = 'a.' + a, full = o.n === o.of && o.chests.every(c => c.got), left = o.chests.find(c => !c.got);
     return `<button type="button" class="fd-row ${full ? 'is-full' : ''}" data-fd="${key}" aria-expanded="${sel === key}"><b>${esc(see ? t('area.' + a) : t('hidden'))}</b><span class="fd-bar"><i style="width:${o.n / o.of * 100}%"></i></span><em>${o.n}/${o.of}</em><span class="fd-ch">${o.chests.map(c => `<i class="${c.got ? 'is-on' : ''}">${icon('chest')}</i>`).join('')}</span></button>`
@@ -33,8 +33,8 @@ export function createFinds({ store, t, icon, save }) {
         <div class="fd-way" style="--k:${n.cats / n.of * 100}%"><i></i>${stones.map(m => `<span class="${n.cats >= m.n ? 'is-on' : ''}" style="left:${m.n / n.of * 100}%">${shapeOf(m.gives)}<small>${m.n}</small></span>`).join('')}</div>
         <p class="fd-next">${esc(next ? t('find.next', { n: next.n - n.cats, name: of(wearName(next.gives)) }) : t('find.all'))}</p>
         ${AREAS.map(row).join('')}
-        <h2 class="dx-h">${esc(t('clothes'))}<small>${W.filter(x => x.got).length}/${W.length}</small></h2><div class="fd-grid">${W.map(x => cell('w.' + x.id, x.got, shapeOf(x.id), x.got ? of(wearName(x.id)) : '?')).join('')}</div>${w ? note((w.got ? of(wearName(w.id)) + '. ' : '') + wearNote(w)) : ''}
-        ${P.length ? `<h2 class="dx-h">${esc(t('find.people'))}<small>${P.filter(x => x.got).length}/${P.length}</small></h2><div class="fd-grid">${P.map(x => cell('p.' + x.id, x.got, bustOf(x.id), x.got ? of(PERSON[x.id].name) : x.secret ? '???' : '?')).join('')}</div>${q ? note(q.got ? t('find.play', { name: of(PERSON[q.id].name) }) : q.secret ? (q.told ? of(FIFTH) : '???') : of(MEET[q.id]) || of(CHEST[TREASURES.find(c => c.people === q.id)?.id])) : ''}` : ''}</div>`;
+        <h2 class="dx-h">${esc(t('clothes'))}<small>${W.filter(x => x.got).length}/${W.length}</small></h2><div class="fd-grid">${W.map(x => cell('w.' + x.id, x.got, shapeOf(x.id), x.got ? of(wearName(x.id)) : '?')).join('')}</div>${w ? note((w.got ? of(wearName(w.id)) + '. ' : '') + wearNote(w), 'is-pick') : ''}
+        ${P.length ? `<h2 class="dx-h">${esc(t('find.people'))}<small>${P.filter(x => x.got).length}/${P.length}</small></h2><div class="fd-grid">${P.map(x => cell('p.' + x.id, x.got, bustOf(x.id), x.got ? of(PERSON[x.id].name) : x.secret ? '???' : '?')).join('')}</div>${q ? note(q.got ? t('find.play', { name: of(PERSON[q.id].name) }) : q.secret ? (q.told ? of(FIFTH) : '???') : of(MEET[q.id]) || of(CHEST[TREASURES.find(c => c.people === q.id)?.id]), 'is-pick') : ''}` : ''}</div>`;
     },
     tap(e) { const k = (e?.target ?? e)?.closest?.('[data-fd]')?.dataset.fd ?? e?.fd; if (!k) return false; sel = sel === k ? null : k; return true; },
   };

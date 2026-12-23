@@ -32,3 +32,9 @@ test('the book: every cat and chest has a hint, everything to wear a shape, and 
   const shapes = WEAR.map(q => shapeOf(q.id)); assert.equal(new Set(shapes).size, WEAR.length); const t = texts('nl'), P = createPage({ store: { state: takeCat(found({}), CATS[0].id) }, t, icon: k => `<svg data-i="${k}"></svg>` }), html = P.html(); assert.deepEqual([P.count().cats, P.count().of], [1, 60]); assert.match(html, /1 van 60/); assert.ok(!/Masker|undefined|find\.|area\./.test(html), 'nothing unsaid and no secret');
   assert.equal(P.tap({ fd: 'a.meadow' }), true); assert.match(P.html(), /vlinders/); assert.equal(MILESTONES.length, 5);
 });
+test('without a connection a chest still shows what is in it and a cat still counts; after a real no the cat sits there again and waits', async () => {
+  const g = play(), real = g.store.do.bind(g.store); g.store.do = (k, a) => { real(k, a); return new Promise(() => {}); }; // the store has it, the answer never comes
+  const c = g.F.chests[0]; Object.assign(g.me, { x: c.x + 1.2, y: c.y, z: c.z }); g.run(0.2); g.F.near.use(); await nap(2350); g.run(1.5); assert.equal(g.F.near?.id, 'wear'); assert.ok(g.said.length === 1);
+  const k = g.F.cats[0]; Object.assign(g.me, k); g.run(0.1); await nap(950); assert.match(g.said.at(-1), /1.*60/); g.F.dispose();
+  const h = play(); let asked = 0; h.store.do = async () => { asked++; throw new Error('bad'); }; Object.assign(h.me, h.F.cats[0]); for (let i = 0; i < 10; i++) { h.run(0.5); await nap(1); } assert.equal(asked, 1); assert.deepEqual([h.said.length, h.store.state.cats.length], [0, 0]); h.F.dispose();
+});

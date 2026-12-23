@@ -6,7 +6,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { P } from '../sim.js';
 import { PEOPLE } from '../people.js';
-import { CATS, PERSON, chestOf, found, milestones, wearName } from './rules/treasures.js';
+import { CATS, PERSON, chestOf, found, catsOf, strongest, wearName } from './rules/treasures.js';
 import { WEAR_ID } from './rules/wear.js';
 import { createJoinFilm } from './joinfilm.js';
 import { catShape, waving, awningShape, trimShape } from './finds_shapes.js';
@@ -23,33 +23,39 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   const done = (m, n) => { m.count = n; m.visible = n > 0; if (n) m.instanceMatrix.needsUpdate = true; };
   const has = () => found(store.state); let mine = has(), T = 0, near = null, tick = 0, closed = false, quiet = 0;
 
+  // Tells the server and says what is new. Without a connection we do not wait: the store already knows it is yours and sends it later. Only a real no throws
+  async function tell(what, id) {
+    const was = has(), sent = store.do(what, { id }); sent.catch(() => {}); let bell; try { await Promise.race([sent, new Promise(ok => { bell = setTimeout(ok, 900); })]); } finally { clearTimeout(bell); }
+    mine = has(); const plus = k => mine.owned[k].filter(q => !was.owned[k].includes(q)); return { again: what === 'cat' && was.cats.includes(id), wear: plus('wear'), people: plus('people') };
+  }
+
   // ------------------------------------------------------------ the cats
   const known = new Set(CATS.map(c => c.id)), cats = C.cats.filter(c => known.has(c.id)).map((c, i) => ({ ...c, i, took: 0, vis: 0, tint: new THREE.Color(TINTS[i % TINTS.length]), rung: 0 }));
   const cg = catShape(), cm = waving(look.toon({ vertexColors: true, kind: 'plain', glow: 0.16, gloss: 6 })), catM = crowd(cg, cm, MOST, true); own.push(cg, cm); catM.name = 'cats';
   for (const c of cats) { if (c.yaw == null) { const a = (C.areas || []).find(q => q.key === c.area); c.yaw = a ? Math.atan2(a.x - c.x, a.z - c.z) : 0; } }
   async function take(c) {
     c.took = 0.001; audio.play?.('find'); audio.play?.('note', { n: 7, on: 'bl', vol: 0.8 }); fx.burst?.('sparkle', c.x, c.y + 0.5, c.z);
-    try { const r = await store.do('cat', { id: c.id }); mine = has(); if (r && !r.again) { ui.say(t('find.cat', { n: r.n, of: r.of }), { icon: 'luck', ms: 2600 }); if (r.fresh) setTimeout(() => { if (!closed) gift(r.fresh, r.n); }, 1500); } }
-    catch { if (!has().cats.includes(c.id)) c.took = 0; } // it sits there again
+    try { const r = await tell('cat', c.id); if (closed || r.again) return; ui.say(t('find.cat', { n: catsOf(store.state), of: CATS.length }), { icon: 'luck', ms: 2600 }); if (r.wear.length) setTimeout(() => { if (!closed) gift(r); }, 1500); }
+    catch { mine = has(); if (!mine.cats.includes(c.id)) { c.took = 0; c.wait = T + 12; } } // it sits there again, and waits a moment
   }
   // so many cats, and this is yours: it turns in the air before you, and one button puts it on
-  function gift(fresh, n) { const id = fresh.wear?.[0]; if (!id) return; const a = me.yaw; reveal({ x: me.x + Math.sin(a) * 1.5, y: me.y + 0.5, z: me.z + Math.cos(a) * 1.5, id, n }); }
+  function gift(r) { const id = r.wear[0], a = me.yaw; if (id) reveal({ x: me.x + Math.sin(a) * 1.6, y: me.y + 0.7, z: me.z + Math.cos(a) * 1.6, id }); }
 
   // ------------------------------------------------------------ the chests
   const chests = C.treasures.filter(c => chestOf(c.id)).map((c, i) => ({ ...c, i, open: 0, on: 0, busy: false })), part = n => (w.pieces.has?.(n) ? w.pieces.parts(n) : []), many = Math.max(1, chests.length);
   const tg = trimShape(), gold = look.toon({ vertexColors: true, kind: 'metal', glow: 0.1 }); own.push(tg);
   const body = [...part('chest').map(q => crowd(q.geometry, q.material, many, true)), crowd(tg, gold, many, false)], lids = part('chest_lid').map(q => crowd(q.geometry, q.material, many, true));
   async function open(c) {
-    if (c.busy) return; c.busy = true; audio.play?.('chest'); let r = null; try { r = await store.do('chest', { id: c.id }); } catch { c.busy = false; return; }
-    if (closed) return; mine = has(); const q = chestOf(c.id); c.on = T; fx.burst?.('sparkle', c.x, c.y + 1, c.z);
-    setTimeout(() => { if (closed) return; audio.play?.('gem'); reveal({ x: c.x, y: c.y + 0.75, z: c.z, id: q.gives, chest: c, people: r?.fresh?.people || [] }); }, 1300); c.busy = false;
+    if (c.busy) return; c.busy = true; audio.play?.('chest'); let r = null; try { r = await tell('chest', c.id); } catch { c.busy = false; return; }
+    if (closed) return; const q = chestOf(c.id); c.on = T; fx.burst?.('sparkle', c.x, c.y + 1, c.z);
+    setTimeout(() => { if (closed) return; audio.play?.('gem'); reveal({ x: c.x, y: c.y + 0.75, z: c.z, id: q.gives, chest: c, people: r.people }); }, 1300); c.busy = false;
   }
 
   // ------------------------------------------------------------ something comes out: it rises, turns, says its name
   let G = null; const parcel = () => { const g = new THREE.Group(), a = new THREE.BoxGeometry(0.42, 0.3, 0.42).translate(0, 0.15, 0), b = new THREE.BoxGeometry(0.44, 0.31, 0.09).translate(0, 0.155, 0); own.push(a, b); g.add(new THREE.Mesh(a, look.toon({ kind: 'cloth', color: '#c8402f' })), new THREE.Mesh(b, look.toon({ kind: 'metal', color: '#f2b63c' }))); return { group: g, h: 0.32, r: 0.3, dispose() { g.removeFromParent(); } }; };
   async function reveal(o) {
     drop(); const g = G = { ...o, T: 0, out: 0, thing: null, name: of(wearName(o.id)) }; let thing = null; try { thing = await w.people.wear?.(o.id); } catch { /* it is yours all the same */ }
-    if (closed || G !== g) { thing?.dispose?.(); return; } g.thing = thing || parcel(); g.size = clamp(0.62 / Math.max(g.thing.h || 0.5, (g.thing.r || 0.3) * 1.6), 0.5, 2.4); g.thing.group.visible = false; group.add(g.thing.group);
+    if (closed || G !== g) { thing?.dispose?.(); return; } g.thing = thing || parcel(); g.size = clamp(0.95 / Math.max(g.thing.h || 0.5, (g.thing.r || 0.3) * 1.6), 0.5, 3.2); g.thing.group.visible = false; group.add(g.thing.group);
     ui.say(g.name, { icon: 'chest', ms: 5200 }); for (const [i, id] of (o.people || []).entries()) setTimeout(() => { if (!closed) ui.say(t('find.joins', { name: of(PERSON[id]?.name) }), { icon: 'person', ms: 4200 }); }, 5600 + i * 4400);
   }
   function drop() { if (!G) return; G.thing?.group.removeFromParent(); G.thing?.dispose?.(); G = null; }
@@ -84,9 +90,9 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
     if (d < 2.8 && Math.abs(me.y - A.y) < 1.5 && T > A.said) offer('asami', d, A.x, A.z, 'person', t('find.talk'), 'Asami', talk);
   }
   async function talk() {
-    A.said = T + 4; audio.play?.('pick'); let r = null; try { r = await store.do('meet', { id: 'asami' }); } catch { return; } if (closed || !r) return; mine = has();
-    if (r.joined) { A.wave = 2.4; w.people.play(A.c, 'wave'); film.play(A, me); audio.play?.('finish'); fx.burst?.('petals', A.x, A.y + 1.4, A.z); ui.say(t('find.asami.yes'), { icon: 'person', ms: 5200 }); A.leave = 9; if (r.fresh?.wear?.length) setTimeout(() => { if (!closed) gift(r.fresh); }, 3200); }
-    else ui.say(t(A.seen ? 'find.asami.again' : 'find.asami.no', { n: r.need, best: r.best }), { icon: 'person', ms: 6500 }); A.seen = true;
+    A.said = T + 4; audio.play?.('pick'); let r = null; try { r = await tell('meet', 'asami'); } catch { return; } if (closed) return;
+    if (mine.owned.people.includes('asami')) { A.wave = 2.4; w.people.play(A.c, 'wave'); film.play(A, me); audio.play?.('finish'); fx.burst?.('petals', A.x, A.y + 1.4, A.z); ui.say(t('find.asami.yes'), { icon: 'person', ms: 5200 }); A.leave = 9; if (r.wear.length) setTimeout(() => { if (!closed) gift(r); }, 5200); }
+    else ui.say(t(A.seen ? 'find.asami.again' : 'find.asami.no', { n: PERSON.asami.level, best: strongest(store.state.creatures) }), { icon: 'person', ms: 6500 }); A.seen = true;
   }
   function offer(id, d, x, z, icon, label, name, use) { if (!near || d < near.d) near = { id, d, x, z, icon, label, name, use }; }
 
@@ -96,7 +102,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
     const flash = 0.55 + 0.45 * night, ground = !!p.ground; cam.getWorldDirection(F); const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
     let n = 0; for (const c of cats) {
       const dx = c.x - me.x, dz = c.z - me.z, dy = c.y - me.y, d = Math.hypot(dx, dz); if (d > SEE || (!c.took && mine.cats.includes(c.id))) { c.vis = 0; continue; }
-      if (c.took) { c.took += dt; if (c.took > 1.15) { c.vis = 0; if (mine.cats.includes(c.id)) c.took = 0; continue; } } else if (d < HAND && Math.abs(dy) < 1.5) take(c);
+      if (c.took) { c.took += dt; if (c.took > 1.15) { c.vis = 0; if (mine.cats.includes(c.id)) c.took = 0; continue; } } else if (d < HAND && Math.abs(dy) < 1.5 && !(T < c.wait)) take(c);
       c.vis = Math.min(1, c.vis + dt * 2.5); const j = c.took ? clamp(c.took / 0.42) : 0, f = c.took ? ease(clamp((c.took - 0.42) / 0.6)) : 0, s = c.vis * clamp((SEE - d) / 6) * (1 - f * 0.82);
       const x = c.x + (me.x - c.x) * f, z = c.z + (me.z - c.z) * f, y = c.y + Math.sin(j * Math.PI * 0.5) * 0.75 * (1 - f) + (me.y + 1.05 - c.y) * f, look2 = d < 9 && !c.took ? Math.atan2(-dx, -dz) : c.yaw; let q = look2 - (c.a ??= c.yaw); while (q > Math.PI) q -= Math.PI * 2; while (q < -Math.PI) q += Math.PI * 2; c.a += q * Math.min(1, dt * 2.4); if (c.took) c.a += dt * 9;
       const gl = Math.max(0, Math.sin(T * 1.3 + c.i * 2.4)) ** 8; dot(x + 0.1, y + 0.34, z, PALE, (0.12 + 0.55 * gl) * flash * s, 0.5 + gl * 0.35); dot(x, y + 0.35, z, WARM, (0.13 + 0.22 * night) * s, 1.7);
@@ -113,14 +119,14 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
     // what came out
     if (G?.thing) {
       const g = G, o = g.thing, far = Math.hypot(g.x - me.x, g.z - me.z); g.T += dt; if (!g.out && (g.T > SHOWN || far > 7)) g.out = 0.001; if (g.out) g.out += dt / 0.55; if (g.out >= 1) drop(); else {
-        const k = clamp(g.T / 0.9), e = ease(g.out || 0), s = g.size * Math.max(0.01, back(k)) * (1 - e * 0.85), y = g.y + (g.chest ? 0.95 : 0.55) * ease(k) + Math.sin(g.T * 1.8) * 0.04; o.group.visible = true; o.group.position.set(g.x + (me.x - g.x) * e, y + (me.y + 1.2 - y) * e, g.z + (me.z - g.z) * e); o.group.rotation.y = g.T * 1.25; o.group.scale.setScalar(s); o.update?.(T);
-        const h = y + (o.h || 0.4) * s * 0.5; dot(g.x, h, g.z, WARM, 0.4 * k * (1 - e), 2.4); if (!g.out && g.T > 0.8 && WEAR_ID[g.id]) offer('wear', 0.3, g.x, g.z, 'check', t('find.wear'), g.name, wear); }
+        const k = clamp(g.T / 0.9), e = ease(g.out || 0), s = g.size * Math.max(0.01, back(k)) * (1 - e * 0.85), y = g.y + 0.95 * ease(k) + Math.sin(g.T * 1.8) * 0.04; o.group.visible = true; o.group.position.set(g.x + (me.x - g.x) * e, y + (me.y + 1.2 - y) * e, g.z + (me.z - g.z) * e); o.group.rotation.y = g.T * 1.25; o.group.scale.setScalar(s); o.update?.(T);
+        const h = y + (o.h || 0.4) * s * 0.5; dot(g.x, h, g.z, WARM, 0.4 * k * (1 - e), 2.4); if (!g.out && g.T > 0.8 && WEAR_ID[g.id]) offer('wear', 0.3, g.x, g.z, 'check', t('find.wear'), '', wear); }
     }
     // the pads: when you come near you see where they bring you
     for (const q of pads) {
       const d = Math.hypot(q.x - me.x, q.z - me.z), on = d < 8 && me.y > q.y - 3.5 && me.y < q.y + 1.2 && ground; q.k += ((on ? 1 : 0) - q.k) * Math.min(1, dt * (on ? 3 : 5)); if (q.k < 0.02) continue;
-      const [x, y, z] = q.to, top = Math.max(q.y + q.up, y + 0.5), a = Math.sqrt(top - q.y), b = Math.sqrt(top - y), T0 = a / (a + b); for (let i = 0; i < 13; i++) { const k = (i + (T * 1.1) % 1) / 13, u = k < T0 ? 1 - k / T0 : (k - T0) / (1 - T0), h = k < T0 ? top - (top - q.y) * u * u : top - (top - y) * u * u; dot(q.x + (x - q.x) * k, h + 0.25, q.z + (z - q.z) * k, MINT, q.k * Math.sin(Math.min(1, k * 1.15) * Math.PI) ** 0.5 * 0.75, 0.3); }
-      for (let i = 0; i < 6; i++) { const b = i * 1.047 + T * 0.7; dot(x + Math.sin(b) * 0.7, y + 0.15, z + Math.cos(b) * 0.7, MINT, q.k * 0.7, 0.32); }
+      const [x, y, z] = q.to, top = Math.max(q.y + q.up, y + 0.5), a = Math.sqrt(top - q.y), b = Math.sqrt(top - y), T0 = a / (a + b); for (let i = 0; i < 13; i++) { const k = (i + (T * 1.1) % 1) / 13, u = k < T0 ? 1 - k / T0 : (k - T0) / (1 - T0), h = k < T0 ? top - (top - q.y) * u * u : top - (top - y) * u * u; dot(q.x + (x - q.x) * k, h + 0.25, q.z + (z - q.z) * k, MINT, q.k * Math.sin(Math.min(1, k * 1.15) * Math.PI) ** 0.5, 0.46); }
+      for (let i = 0; i < 6; i++) { const b = i * 1.047 + T * 0.7; dot(x + Math.sin(b) * 0.7, y + 0.15, z + Math.cos(b) * 0.7, MINT, q.k * 0.9, 0.46); }
     }
     if (awn) { awn.visible = Math.hypot(cloth.x - me.x, cloth.z - me.z) < BIG; if (cloth.s && cloth.s.hitT !== hit) { hit = cloth.s.hitT; hitAt = T; } const q = T - hitAt; awn.position.y = cloth.y - (q < 1.2 ? Math.cos(q * 17) * Math.exp(-q * 5) * 0.3 : 0); }
     asami(dt);

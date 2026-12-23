@@ -7,3 +7,4 @@
 - profile.js: palette 0..7, umbrella 0..11, head/face/back. net.js passes them by itself.
 - Tests: tests/sky/wear.test.mjs.
 - Look: `python see.py out.png "lan:straw bo:panda+shades" cols px yaws` (no browser), `st.sh jobs.json` (real light, all poses), `gm.sh steps.js` (real game, phone).
+- 09:15 second maker goes on. Everything was built; now: tests/play 16, sit/fight/swim looks, crown warmer, page 'me' tighter.

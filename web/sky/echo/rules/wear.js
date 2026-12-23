@@ -9,7 +9,7 @@ export const WEAR = [
   { id: 'draco', slot: 'head', name: ['Drakenmuts', '小龙帽'] },
   { id: 'cook', slot: 'head', name: ['Koksmuts', '厨师帽'] },
   { id: 'flowers', slot: 'head', name: ['Bloemenkrans', '花环'] },
-  { id: 'winter', slot: 'head', name: ['Wintermuts', '雷锋帽'] },
+  { id: 'winter', slot: 'head', name: ['Wintermuts', '护耳帽'] },
   { id: 'crown', slot: 'head', name: ['Wolkenkroon', '云冠'] },
   { id: 'shades', slot: 'face', name: ['Zonnebril', '墨镜'] },
   { id: 'fox', slot: 'face', name: ['Vossenmasker', '狐狸面具'] },
