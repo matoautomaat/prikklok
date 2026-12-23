@@ -1,0 +1,131 @@
+// WOLKENTUIN, the mountain of the giants: its picture. The rock, the caves, the paths, bridges, the great door, water, clouds, and the light on it.
+//   const R = await createRock({ w, look, C })
+//   R.update(dt, { me, eye, lan, room, doors, lit })   room: '' outside or the name of the room (places/peak.js C.inside); lan: { x, y, z, power }
+//   R.light(x, y, z)   -> how light it is there, for figures;  R.put(name) -> a loose thing;  R.halos / R.mist: spots that turn to you;  R.flash(k)
+// No lamps: how open a spot lies and how much light crystals and mushrooms give there lie baked in the points (art/sky/peak.py); your lantern is one
+// point in the shader. The paint is that of the isles (assets/nature/cliff, rock), laid on from three sides. Outside is not drawn while you are inside.
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { picture, once, sheet, squeeze } from '../fetch.js';
+import { loadPack } from '../look.js';
+
+const { min, max, abs, hypot, sin, cos, PI, exp } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
+const VERT = `attribute vec4 aL; varying vec4 vL; varying vec3 vW, vN; varying float vI;
+void main() { vec4 p = vec4(position, 1.0); vec3 n = normal; vL = aL; vI = 0.0;
+  #ifdef USE_INSTANCING
+    p = instanceMatrix * p; n = normalize(mat3(instanceMatrix) * n); vI = instanceMatrix[3].x + instanceMatrix[3].z;
+  #endif
+  p = modelMatrix * p; vW = p.xyz; vN = normalize(mat3(modelMatrix) * n); gl_Position = projectionMatrix * viewMatrix * p; }`;
+const FRAG = pars => `${pars}
+uniform sampler2D tRock, tCliff; uniform vec3 uAmb, uCold, uLive, uLanC, uFlash; uniform vec4 uLan; uniform float uIn, uPulse; varying vec4 vL; varying vec3 vW, vN; varying float vI;
+void main() {
+  vec3 N = normalize(vN), E = normalize(cameraPosition - vW); vec3 a = abs(N), w = a * a * a; w /= w.x + w.y + w.z; float kind = vL.a;
+  if (kind > 0.9) { // it gives light itself: crystal and mushroom
+    float g = vL.g / (vL.g + vL.b + 0.001), rim = 1.0 - max(dot(N, E), 0.0), q = 0.80 + 0.20 * sin(skTime * 0.9 + vW.x * 0.6 + vW.z * 0.4); vec3 c = mix(uLive, uCold, g);
+    if (abs(g - 0.5) < 0.12) c = vec3(1.5, 0.44, 0.14); c = c * (0.18 + 0.72 * vL.r * vL.r + 0.50 * rim * rim) * q * uPulse; c += vec3(0.75, 0.85, 1.0) * pow(max(dot(reflect(-E, N), normalize(vec3(0.3, 0.9, 0.2))), 0.0), 14.0) * 0.28;
+    gl_FragColor = vec4(skFog(c, vW), 1.0);
+  } else {
+    // paint: blocks on what stands, worn stone on what lies
+    vec2 s = vec2(0.055, 0.074); vec3 up = texture2D(tRock, vW.xz * 0.16 + vI).rgb, side = texture2D(tCliff, vec2(vW.z, vW.y) * s + 0.31).rgb * w.x + texture2D(tCliff, vec2(vW.x, vW.y) * s).rgb * w.z; float st = w.x + w.z;
+    vec3 alb = mix(up * 1.05, side / max(st, 0.001), smoothstep(0.25, 0.75, st)), fine = texture2D(tRock, vec2(vW.x + vW.z, vW.y) * 0.31).rgb; float l = dot(alb, vec3(0.3, 0.55, 0.15));
+    if (kind < 0.12) { alb = mix(vec3(l), alb, 0.34) * mix(vec3(0.56, 0.62, 0.78), vec3(0.74, 0.76, 0.82), smoothstep(0.2, 0.7, l)); alb *= 0.80 + 0.45 * fine.g; }
+    else if (kind < 0.37) { alb = mix(vec3(dot(fine, vec3(0.33))), fine, 0.4) * vec3(0.72, 0.78, 0.80) * 0.95; }
+    else if (kind < 0.62) { alb = fine * vec3(0.60, 0.40, 0.28); }
+    else { alb = mix(vec3(dot(fine, vec3(0.33))), fine, 0.7) * vec3(1.02, 0.95, 0.80); }
+    vec3 light; float ao = vL.r;
+    if (uIn > 0.5) { light = uAmb * (0.22 + 0.78 * ao) * (0.85 + 0.25 * N.y) + uCold * vL.g * 0.95 + uLive * vL.b * 0.95; }
+    else { float sun = dot(N, skSun), lit = smoothstep(-0.05, 0.12, sun) * 0.55 + smoothstep(0.35, 0.62, sun) * 0.45; light = mix(skDown, skUp, N.y * 0.5 + 0.5) * (0.30 + 0.62 * ao) + skSunCol * lit * (0.25 + 0.75 * ao) * 0.95 + skRim * pow(1.0 - max(dot(N, E), 0.0), 4.0) * 0.16 * ao; }
+    vec3 d = uLan.xyz - vW; float r = length(d), hl = dot(N, d / r) * 0.5 + 0.5, fall = uLan.w / (1.0 + 0.10 * r + 0.13 * r * r) * smoothstep(17.0, 6.0, r);
+    light += uLanC * fall * hl * hl * (0.45 + 0.55 * ao) + uFlash * (0.35 + 0.65 * max(N.y, 0.0)) * ao; gl_FragColor = vec4(skFog(alb * alb * 1.35 * light + alb * light * 0.25, vW), 1.0);
+  }
+  gl_FragColor.rgb = min(gl_FragColor.rgb, 1.6);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+// the black lake and the water on the slide: still, dark, with what shines above it in it; rings where a stone went under
+const WATER = pars => `${pars}
+uniform sampler2D tRock; uniform vec3 uAmb, uCold, uLive, uLanC; uniform vec4 uLan, uRing; uniform float uFlow; varying vec3 vW; varying vec4 vL;
+void main() { vec3 E = normalize(cameraPosition - vW); float t = skTime; vec2 q = vW.xz; float a = texture2D(tRock, q * 0.07 + vec2(t * 0.006, t * 0.004)).g, b = texture2D(tRock, q * 0.19 - vec2(t * 0.012, t * 0.009)).g;
+  vec3 N = normalize(vec3((a - 0.5) * 0.35 + (b - 0.5) * 0.25, 1.0, (b - 0.5) * 0.35)); float fres = pow(1.0 - max(dot(N, E), 0.0), 3.0); vec3 c = vec3(0.006, 0.014, 0.022) + uAmb * 0.10 + (uCold * vL.g + uLive * vL.b) * (0.10 + 0.55 * fres);
+  vec3 d = uLan.xyz - vW; float r = length(d); vec3 R = reflect(-E, N); c += uLanC * uLan.w * (0.02 / (1.0 + 0.08 * r * r) + 0.55 * pow(max(dot(R, d / r), 0.0), 40.0) * smoothstep(20.0, 4.0, r)); float e = distance(q, uRing.xy); c += uCold * 0.35 * uRing.w * smoothstep(0.35, 0.0, abs(e - uRing.z));
+  if (uFlow > 0.5) { float f = texture2D(tRock, vec2(vL.r * 0.55, vL.a * 0.10 - t * 0.55)).g, g = texture2D(tRock, vec2(vL.r * 1.3 + 0.4, vL.a * 0.22 - t * 0.9)).r; c = mix(vec3(0.02, 0.10, 0.14), vec3(0.42, 0.80, 0.88), smoothstep(0.52, 0.78, f * 0.6 + g * 0.5)) * (0.35 + uLan.w * 1.1 / (1.0 + 0.05 * r * r)); }
+  gl_FragColor = vec4(skFog(c, vW), 1.0);
+  #include <tonemapping_fragment>
+  #include <colorspace_fragment>
+}`;
+const SPOTV = `attribute vec4 aAt, aTint; varying vec4 vT; varying vec2 vU; varying vec3 vW;
+void main() { vec4 c = viewMatrix * vec4(aAt.xyz, 1.0); vU = position.xy; vT = aTint; vec2 s = position.xy * aAt.w;
+  #ifdef MIST
+    s.y *= 0.46; vT.a *= smoothstep(1.5, 9.0, -c.z);
+  #endif
+  c.xy += s; vW = aAt.xyz; gl_Position = projectionMatrix * c; }`;
+const SPOTF = pars => `${pars}
+uniform sampler2D tRock; varying vec4 vT; varying vec2 vU; varying vec3 vW;
+void main() { float r = length(vU);
+  #ifdef MIST
+    float n = texture2D(tRock, vU * 0.22 + vW.xz * 0.013 + skTime * 0.004).g; float a = smoothstep(1.0, 0.15, r + (n - 0.5) * 0.9) * vT.a; vec3 c = skFog(vT.rgb * (0.75 + 0.4 * vU.y), vW); gl_FragColor = vec4(c * a, a);
+  #else
+    float a = (exp(-r * r * 7.0) * 0.8 + exp(-r * r * 46.0) * 0.7) * smoothstep(1.0, 0.7, r) * vT.a; gl_FragColor = vec4(vT.rgb * a, 0.0);
+  #endif
+  #include <colorspace_fragment>
+}`;
+// which parts are drawn from which room: what you can see of the others from there
+const SEE = { crack: ['a'], hall_a: ['a'], gap: ['a'], hall_b: ['a'], down_a: ['a'], heart: ['a', 'b', 'h'], stairs: ['h', 'a'], holle: ['h'], descent: ['a', 'b'], maze: ['b'], den: ['b'], krakel: ['b'], slide_a: ['c', 'b'], bowl: ['c'], slide_b: ['c'], lake: ['c'] };
+
+export async function createRock({ w, look, C }) {
+  const Q = C.plan, load = async (n, small) => { const s = sheet(new URL(`../assets/nature/${n}.webp`, import.meta.url).href, small ? look.tier : 'high', look.lean), t = new THREE.Texture(squeeze(await picture(s.url), s.most)); t.colorSpace = THREE.SRGBColorSpace; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.generateMipmaps = true; t.minFilter = THREE.LinearMipmapLinearFilter; t.anisotropy = look.tier === 'low' ? 1 : 4; once(t).needsUpdate = true; return t; };
+  const [pack, tRock, tCliff] = await Promise.all([loadPack('peak'), load('rock'), load('cliff', true)]), geo = {}; let info = null;
+  pack.scene.traverse(o => { if (o.userData?.place) info = o.userData; if (!o.isMesh) return; const s = o.geometry, n = new THREE.BufferGeometry(); for (const [a, b] of [['position', 'position'], ['normal', 'normal'], ['aL', 'color']]) n.setAttribute(a, s.attributes[b]); n.setIndex(s.index); geo[o.name] = n; });
+  const group = new THREE.Group(), out = new THREE.Group(), ins = {}, own = []; group.name = 'peak'; w.scene.add(group); group.add(out); const col = (r, g, b) => ({ value: new THREE.Vector3(r, g, b) });
+  const U = { tRock: { value: tRock }, tCliff: { value: tCliff }, uAmb: col(0.060, 0.078, 0.135), uCold: col(0.26, 0.86, 1.10), uLive: col(0.52, 0.80, 0.42), uLanC: col(1.95, 1.18, 0.55), uFlash: col(0, 0, 0), uLan: { value: new THREE.Vector4(0, -99, 0, 0) }, uPulse: { value: 1 }, uRing: { value: new THREE.Vector4(0, 0, 0, 0) } };
+  const mat = (name, uniforms, defines = {}, more = {}, vs = VERT, fs = FRAG(look.glsl.pars)) => { const m = new THREE.ShaderMaterial({ name: 'peak:' + name, vertexShader: vs, fragmentShader: fs, uniforms: { ...look.glsl.uniforms, ...uniforms }, defines, ...more }); own.push(m); return m; };
+  const OUT = mat('out', { ...U, uIn: { value: 0 } }), IN = mat('in', { ...U, uIn: { value: 1 } }), two = { side: THREE.DoubleSide }, OUT2 = mat('out2', { ...U, uIn: { value: 0 } }, {}, two), IN2 = mat('in2', { ...U, uIn: { value: 1 } }, {}, two);
+  const mesh = (n, m, to) => { const o = new THREE.Mesh(geo[n], m), p = info.place[n]; o.name = n; o.position.set(p[0], p[1], p[2]); o.scale.setScalar(p[3]); o.updateMatrix(); o.matrixAutoUpdate = false; to.add(o); return o; };
+  const POS = 1 / 8192; for (const n in geo) if (!info.place[n]) delete geo[n]; void POS;
+  for (const n in geo) { if (/^(rock|walk|nest|quarry|mark)/.test(n)) { const o = mesh(n, n === 'mark' ? OUT2 : OUT, out); if (/^(rock|walk|nest)/.test(n)) { o.receiveShadow = false; } } const k = /^(?:in|gl)_(\w)/.exec(n)?.[1]; if (k) { ins[k] ||= new THREE.Group(); mesh(n, IN, ins[k]); } }
+  for (const k in ins) group.add(ins[k]);
+
+  // ------------------------------------------------------------ what moves with the rules: planks, stones, tiles, doors
+  const M4 = new THREE.Matrix4(), q0 = new THREE.Quaternion(), P0 = new THREE.Vector3(), S0 = new THREE.Vector3(), UP = new THREE.Vector3(0, 1, 0), EU = new THREE.Euler(), size = n => info.place[n][3], shift = n => info.place[n];
+  function many(n, m, l, to) { const o = new THREE.InstancedMesh(geo[n], m, max(1, l.length)); o.frustumCulled = false; o.name = n; o.count = l.length; to.add(o); own.push(o); return o; }
+  const at = (o, i, n, x, y, z, yaw, sx, sy, sz, rx = 0, rz = 0) => { const p = shift(n), k = p[3]; q0.setFromEuler(EU.set(rx, yaw, rz, 'YXZ')); P0.set(p[0] * sx, p[1] * sy, p[2] * sz).applyQuaternion(q0).add(S0.set(x, y, z)); o.setMatrixAt(i, M4.compose(P0, q0, S0.set(k * sx, k * sy, k * sz))); };
+  const byId = new Map(C.solids.map(s => [s.id, s])), planks = Q.bridges.flatMap(b => b.planks.map(i => ({ s: byId.get(i), b }))), stones = Q.teeth.filter(t => t.live && !t.wet).map(t => ({ s: byId.get(t.i), t })), sink = Q.teeth.filter(t => t.wet).map(t => ({ s: byId.get(t.i), t })), tiles = Q.drops.map(d => ({ s: byId.get(d.i), d }));
+  const PL = many('plank', OUT, planks, out), ST = many('stone', OUT, stones, out), SI = many('stone', IN, sink, ins.c), TI = many('tile', IN, tiles, ins.b), LEAF = many('leaf', IN, [0, 1], ins.a), LAMP = many('lamp', IN, [0, 1, 2, 3], ins.a); LEAF.count = 2;
+  const show = s => (s.gone ? 0 : 1), slip = s => (s.crumble && s.trod > 0 ? 1 : 0);
+  let kDoor = 0; const flames = [[-9.2, -45.2], [-6.9, -47.2], [6.9, -47.2], [9.2, -45.2]].map(([x, z]) => ({ x, y: -12, z, on: 0 }));
+  // the ropes of the bridges: they hang from post to post and swing with the planks
+  const ropes = Q.bridges.map(b => { const n = 16, l = 2, g = new THREE.BufferGeometry(), pos = new Float32Array(n * 3 * l * 2), id = [], c = new Float32Array(n * 4 * l * 2).fill(0), nn = new Float32Array(n * 3 * l * 2); for (let k = 0; k < l; k++) for (let i = 0; i < n; i++) for (let e = 0; e < 2; e++) { const v = k * n * 2 + i * 2 + e; c.set([0.85, 0, 0, 0.5], v * 4); nn.set([0, 1, 0], v * 3); if (i < n - 1 && !e) id.push(v, v + 1, v + 2, v + 1, v + 3, v + 2); } g.setAttribute('position', new THREE.BufferAttribute(pos, 3).setUsage(THREE.DynamicDrawUsage)); g.setAttribute('normal', new THREE.BufferAttribute(nn, 3)); g.setAttribute('aL', new THREE.BufferAttribute(c, 4)); g.setIndex(id); const o = new THREE.Mesh(g, OUT2); o.frustumCulled = false; out.add(o); own.push(g); return { b, n, o, pos }; });
+  function hang(t) { for (const { b, n, o, pos } of ropes) { for (let k = 0; k < 2; k++) for (let i = 0; i < n; i++) { const u = i / (n - 1), e = sin(PI * u), sway = b.sway * e * sin(t * 0.95 + u * 1.1), x = b.x + (k ? 1 : -1) * (b.w + 0.3 + 0.06 * abs(2 * u - 1)) + sway, y = b.y0 + (b.y1 - b.y0) * u - b.sag * e * 1.4 + 1.45, z = b.z0 + (b.z1 - b.z0) * u; for (let q = 0; q < 2; q++) { const v = (k * n * 2 + i * 2 + q) * 3; pos[v] = x; pos[v + 1] = y + (q ? 0.05 : -0.05); pos[v + 2] = z; } } o.geometry.attributes.position.needsUpdate = true; } }
+
+  // ------------------------------------------------------------ water
+  const glowAt = (key, x, y, z) => { const L = info.lights[key]; if (!L) return [0, 0]; const s = l => { let a = 0; for (const [lx, ly, lz, k] of l) { const d2 = (lx - x) ** 2 + (ly - y) ** 2 + (lz - z) ** 2; if (d2 < 170) a += k * 0.62 / (1 + 0.35 * d2) * clamp((13 - Math.sqrt(d2)) / 7); } return 1 - exp(-a * 0.95); }; return [s(L.cold), s(L.live)]; };
+  const WV = 'attribute vec4 aL; varying vec4 vL; varying vec3 vW; void main() { vL = aL; vec4 p = modelMatrix * vec4(position, 1.0); vW = p.xyz; gl_Position = projectionMatrix * viewMatrix * p; }';
+  { const L = Q.water, n = 30, m = 7, V = [], c = [], id = []; for (let j = 0; j <= m; j++) for (let i = 0; i < n; i++) { const a = i / n * PI * 2, r = (L.r + 4) * j / m, x = L.x + r * sin(a), z = L.z + r * cos(a), g = glowAt('c', x, L.y, z); V.push(x, L.y, z); c.push(0, g[0], g[1], 0); if (j < m) { const o = j * n + i, k = j * n + (i + 1) % n; id.push(o, o + n, k, k, o + n, k + n); } } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('aL', new THREE.Float32BufferAttribute(c, 4)); g.setIndex(id); const o = new THREE.Mesh(g, mat('water', { ...U, uFlow: { value: 0 } }, {}, two, WV, WATER(look.glsl.pars))); o.name = 'water'; ins.c.add(o); own.push(g); }
+  { const V = [], c = [], id = []; let n0 = 0; for (const k of ['slide_a', 'slide_b']) { const [a, b] = Q.WAYS[k].p, dx = b[0] - a[0], dz = b[2] - a[2], l = hypot(dx, dz), sx = dz / l, sz = -dx / l, n = 14, wd = Q.WAYS[k].w * 0.86; for (let i = 0; i <= n; i++) { const u = i / n; for (let j = 0; j < 5; j++) { const s = (j / 2 - 1) * wd; V.push(a[0] + dx * u + sx * s, a[1] + (b[1] - a[1]) * u + 0.05 + 0.10 * abs(j / 2 - 1), a[2] + dz * u + sz * s); c.push(j / 2, 0, 0, u * l); if (i < n && j < 4) { const o = n0 + i * 5 + j; id.push(o, o + 1, o + 5, o + 1, o + 6, o + 5); } } } n0 += (n + 1) * 5; } const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(V, 3)); g.setAttribute('aL', new THREE.Float32BufferAttribute(c, 4)); g.setIndex(id); const o = new THREE.Mesh(g, mat('slide', { ...U, uFlow: { value: 1 } }, {}, two, WV, WATER(look.glsl.pars))); o.name = 'slide'; o.frustumCulled = false; ins.c.add(o); own.push(g); }
+
+  // ------------------------------------------------------------ halos and clouds
+  const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor };
+  const quad = (n, mist) => { const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Float32Array([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0]), 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const a = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4), c = new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4); a.setUsage(THREE.DynamicDrawUsage); c.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aAt', a); g.setAttribute('aTint', c); const o = new THREE.Mesh(g, mat(mist ? 'mist' : 'halo', { tRock: U.tRock }, mist ? { MIST: 1 } : {}, over, SPOTV, SPOTF(look.glsl.pars))); o.frustumCulled = false; o.renderOrder = mist ? 4 : 5; o.name = mist ? 'mist' : 'halo'; group.add(o); own.push(g); let i = 0;
+    return { o, start() { i = 0; }, add(x, y, z, r, k, v) { if (i >= n || v < 0.004) return; a.setXYZW(i, x, y, z, r); c.setXYZW(i++, k[0], k[1], k[2], v); }, end() { g.instanceCount = i; o.visible = i > 0; a.needsUpdate = c.needsUpdate = true; } }; };
+  const halos = quad(56, false), mist = quad(46, true), clouds = Array.from({ length: 34 }, (_, i) => { const a = i * 2.399, r = 21 + (i * 7.7) % 15; return { a, r, y: Q.cloud[0] + 1 + (i * 3.9) % 15, s: 7 + (i * 2.3) % 6, v: 0.012 + (i % 5) * 0.004 }; }), puffs = [];
+
+  // ------------------------------------------------------------ loose things
+  function put(n, inside = false) { const o = new THREE.Mesh(geo[n], inside ? IN : OUT), g = new THREE.Group(), p = info.place[n]; o.position.set(p[0], p[1], p[2]); o.scale.setScalar(p[3]); g.add(o); group.add(g); g.body = o; return g; }
+  let T = 0, room = '', far = ''; const V = new THREE.Vector3(), flash = { v: 0 };
+  function light(x, y, z) { const d2 = (x - U.uLan.value.x) ** 2 + (y - U.uLan.value.y) ** 2 + (z - U.uLan.value.z) ** 2, d = Math.sqrt(d2), k = U.uLan.value.w / (1 + 0.1 * d + 0.13 * d2), key = SEE[room]?.[0], g = key ? glowAt(key, x, y, z) : [0, 0]; return [0.10 + 1.7 * k + 0.26 * g[0] + 0.5 * g[1], 0.13 + 1.05 * k + 0.86 * g[0] + 0.8 * g[1], 0.22 + 0.5 * k + 1.1 * g[0] + 0.42 * g[1], room ? 1 : 0.4]; }
+  function update(dt, { me, eye, lan, room: r, open = 0, lit = 0, t = 0 }) {
+    T += dt; room = r; const inn = !!r, see = SEE[r] || []; out.visible = !inn; for (const k in ins) ins[k].visible = inn ? see.includes(k) : false; U.uLan.value.set(lan.x, lan.y, lan.z, lan.power); flash.v = max(0, flash.v - dt * 0.9); const f = sin(PI * clamp(flash.v)) * 0.55; U.uFlash.value.set(f * 0.8, f * 0.9, f * 1.15); U.uPulse.value = 0.92 + 0.08 * sin(T * 0.7);
+    if (out.visible) { planks.forEach(({ s, b }, i) => { const k = show(s), sh = slip(s) * 0.05 * sin(T * 40); at(PL, i, 'plank', s.cx + sh, s.cy, s.cz, 0, b.w * k, k, s.hz * k || 0.0001, 0, 0.05 * sin(T * 0.95 + i)); }); PL.instanceMatrix.needsUpdate = true; stones.forEach(({ s, t: q }, i) => { const k = show(s), sh = slip(s) * 0.05 * sin(T * 40); at(ST, i, 'stone', s.cx + sh, s.cy, s.cz, i * 1.3, q.r * k, max(k, 0.0001), q.r * k); }); ST.instanceMatrix.needsUpdate = true; hang(t); }
+    if (ins.c.visible) { sink.forEach(({ s, t: q }, i) => { const low = s.gone ? 1.4 : slip(s) * clamp((s.trod_ = (s.trod_ || 0) + dt) / 0.95) * 0.35; if (!s.trod || s.gone) s.trod_ = 0; at(SI, i, 'stone', s.cx, s.cy - low, s.cz, i * 1.9, q.r, 0.55, q.r); }); SI.instanceMatrix.needsUpdate = true; }
+    if (ins.b.visible) { tiles.forEach(({ s, d }, i) => at(TI, i, 'tile', d.x, (s.cy ?? s.y) - 0.35, d.z, i * 1.1, 1.35, 1, 1.35)); TI.instanceMatrix.needsUpdate = true; }
+    if (ins.a.visible) { kDoor = calm(kDoor, open, dt, 0.55); const a = kDoor * 1.35, D = Q.door; at(LEAF, 0, 'leaf', D.x - 3.4, D.y, D.z + 0.4, a, 1.06, 1.05, 1); at(LEAF, 1, 'leaf', D.x + 3.4, D.y, D.z + 0.4, -a, -1.06, 1.05, 1); LEAF.instanceMatrix.needsUpdate = true; flames.forEach((q, i) => { q.on = calm(q.on, i < lit ? 1 : 0, dt, 1.4); at(LAMP, i, 'lamp', q.x, q.y, q.z, 0, 1.5, 1.5, 1.5); }); LAMP.instanceMatrix.needsUpdate = true; }
+    halos.start(); mist.start();
+    if (lan.power > 0.05) halos.add(lan.x, lan.y, lan.z, 0.85, [1.0, 0.60, 0.24], 0.42 * lan.power);
+    if (inn) { const L = info.lights[see[0]], c = [[0.18, 0.62, 0.80], [0.34, 0.55, 0.22]]; if (L) [L.cold, L.live].forEach((l, k) => { for (const [x, y, z, s] of l) { const d = hypot(x - eye.x, y - eye.y, z - eye.z); if (d < 34 && d > 1.2) halos.add(x, y, z, 0.9 + s * 0.9, c[k], 0.30 * clamp((34 - d) / 14) * clamp(d - 1.2)); } }); if (ins.a.visible) for (const q of flames) halos.add(q.x, q.y + 3.5, q.z, 2.6, [1.0, 0.72, 0.36], q.on * 0.7); if (r === 'lake') for (let i = 0; i < 8; i++) mist.add(Q.water.x + 24 * sin(i * 2.1 + T * 0.02), Q.water.y + 0.7, Q.water.z + 22 * cos(i * 1.7 - T * 0.017), 8, [0.07, 0.12, 0.16], 0.34); if (r === 'gap' || r === 'hall_a' || r === 'hall_b') mist.add(-4.7, -9.6, -5, 5, [0.04, 0.06, 0.09], 0.7); }
+    else for (const k of clouds) { const a = k.a + T * k.v, x = C.plan.ROOM.nest.x + k.r * sin(a), z = C.plan.ROOM.nest.z + k.r * cos(a), d = hypot(x - eye.x, k.y - eye.y, z - eye.z); mist.add(x, k.y, z, k.s, [0.30, 0.36, 0.50], (0.24 + 0.34 * clamp(d / 60)) * clamp((d - 3) / 9)); }
+    for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; q.t += dt; if (q.t > q.life) { puffs.splice(i, 1); continue; } const u = q.t / q.life; mist.add(q.x + q.vx * q.t, q.y + q.vy * q.t, q.z + q.vz * q.t, q.r * (0.5 + 0.9 * u), q.c, q.a * sin(PI * min(1, u * 1.1 + 0.03))); }
+    void V; void far; void UP;
+  }
+  return { group, geo, info, U, OUT, IN, OUT2, IN2, out, ins, put, halos, mist, flames, light, flash(k = 1) { flash.v = k; }, get door() { return kDoor; }, set door(v) { kDoor = v; }, update, end() { halos.end(); mist.end(); },
+    ring(x, z, r, k) { U.uRing.value.set(x, z, r, k); }, puff(x, y, z, n = 5, c = [0.30, 0.32, 0.38], a = 0.4, r = 1.2) { for (let i = 0; i < n && puffs.length < 16; i++) puffs.push({ x, y, z, vx: (Math.random() - 0.5) * 1.6, vy: 0.2 + Math.random() * 0.7, vz: (Math.random() - 0.5) * 1.6, r: r * (0.7 + Math.random() * 0.6), a, c, t: 0, life: 1.4 + Math.random() }); },
+    dispose() { group.removeFromParent(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); tRock.dispose(); tCliff.dispose(); } };
+}
