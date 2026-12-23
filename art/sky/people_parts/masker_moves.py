@@ -17,7 +17,7 @@ def fold(t):
     T=8.2; b=s1(t/2.7); q=rest(b,0); k=sm(.10,1.0,t)*(1-sm(6.7,7.7,t)); look=sm(1.4,2.6,t)*(1-sm(3.4,5.0,t))-sm(3.4,5.0,t)*(1-sm(6.2,7.2,t)); up=np.sin(np.pi*k)
     p0=A(.158,.960,.105); L=mix(p0,A(-.070,1.030,.182),k); q['iL']=(L[0],L[1]+.0,L[2]+.065*up,1); q['eL']=tuple(mix(A(.92,-.22,-.32),A(.72,-.66,.18),k)); n=unit(mix(A(-.70,-.35,-.62),A(-.10,-.18,-.98),k)); d=unit(mix(A(-.75,-.12,.64),A(-.96,.26,.06),k)); q['pL']=(*n,*d,.9)
     q['iR']=(mix(.26,-.062,k),mix(.80,1.076,k),mix(.05,.232,k)+.05*up,sm(0,.35,k)); q['eR']=(.72,-.66,.18); q['pR']=(*unit(A(-.10,-.22,-.96)),*unit(A(-.95,.30,.05)),k)
-    q['cL']=(34-14*k,16-8*k); q['cR']=(30-10*k,16-8*k); q['torso']=(-4-1.1*b-1.5*k,3-3*k-4*look,0); q['head']=(-.5+1.5*k,1-24*look,1.5*look); return q
+    q['cL']=(34+4*k,16+4*k); q['cR']=(30+2*k,16+2*k); q['torso']=(-4-1.1*b-1.5*k,3-3*k-4*look,0); q['head']=(-.5+1.5*k,1-24*look,1.5*look); return q
 M.clip('idle_look',8.2,fold,False,20)
 G=M.GAIT; G['walk']=dict(G['walk'],T=1.04,tw=6,bob=-.008,sway=.012,drop=2.2,lean=-.8,spine=-2.,arm=(13,-15,12,8),out=(17,18)); M.gait('walk'); M.CLIPS['walk']['fps']=36
 G['jog']=dict(G['jog'],lean=4,spine=1,tw=11,arm=(24,-30,58,48),out=(17,19)); M.gait('jog')

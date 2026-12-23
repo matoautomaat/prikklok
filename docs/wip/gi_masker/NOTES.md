@@ -4,3 +4,4 @@
   Mask = own shell on the head, painted on the sheet of faces (only the EYES change); alpha .5 in the eyes = glows (as 'lit' paper). Cloak: 3x3 swinging bones, goes short when he sits or rides.
 - 11:31 shape, head, face drawn (masker_shape/head/face.py work); next paint, skin, moves, people.js
 - 11:35 masker_paint/skin/moves written, packs made; next people.js
+- 11:49 wired in people/profile/texts/treasures/book/finds/peak, king.js scene, wear pack redone; fixing robe and face, next tests + browser
