@@ -8,7 +8,7 @@ save() { # folder branch prefix-of-makers
   for d in $S/$3_*/; do [ -d "$d" ] || continue; k=$(basename $d); mkdir -p $N/$k
     (cd $d && find . -type f -not -path '*/__pycache__/*' -not -path '*/node_modules/*' -regex '.*\.\(md\|py\|js\|cjs\|mjs\|sh\|c\)' -size -300k -exec cp --parents -pu {} $N/$k/ \;); done
   cp $S/*.sh $N/tools/ 2>/dev/null; cp $W/*.js $N/workflows/ 2>/dev/null; [ "$3" = rb ] && { mkdir -p $N/resto; cp $S/resto/*.md $S/resto/*.cjs $S/resto/*.py $N/resto/ 2>/dev/null; }
-  X=$(grep -rlE 'eyJ[A-Za-z0-9_-]{30,}|service_role|sb_secret|sk-[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|[A-Za-z0-9._-]+@(gmail|hotmail|outlook)\.' $N 2>/dev/null | grep -v "safe3.sh\|safe_lands.sh\|safe_kin.sh"); [ -n "$X" ] && { echo "$(date +%H:%M) LEFT OUT, looks private: $X"; rm -f $X; }
+  X=$(find $N -name 'mine*' -type f; grep -rlE '14bc5e91|956184c2|0b5163ed|54114e44|1f1f2cc7|eyJ[A-Za-z0-9_-]{30,}|service_role|sb_secret|sk-[A-Za-z0-9]{20,}|gh[pousr]_[A-Za-z0-9]{20,}|[A-Za-z0-9._-]+@(gmail|hotmail|outlook)\.' $N 2>/dev/null | grep -v "safe3.sh\|safe_lands.sh\|safe_kin.sh"); [ -n "$X" ] && { echo "$(date +%H:%M) LEFT OUT, looks private: $X"; rm -f $X; }
   git add -A web art tests docs supabase 2>/dev/null; git reset -q -- '*__pycache__*' 2>/dev/null
   git diff --cached --quiet || git commit -qm "Wolkentuin: work in progress (automatic save)" -m "Co-Authored-By: Claude Opus 5.6 <noreply@anthropic.com>
 Claude-Session: https://claude.ai/code/session_0193HdD2J2Drx5ULjZhBAZf8"
