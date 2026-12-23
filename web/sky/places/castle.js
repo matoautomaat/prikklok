@@ -82,8 +82,8 @@ export function makeCourse({ level = 2 } = {}) {
   const L = { x: A.x, z: A.z, a0: 76, a1: -204, y0: 11.8, y1: 19.6, r0: 4.5, r1: 6.5 }; // from a0 (east) over the south side to a1
   const RAMS = [20, -44, -108, -172]; RAMS.forEach((a, i) => { const [x, z] = ring(A, a, 5.72), d = 2.1, y = L.y0 + (L.y1 - L.y0) * (a - L.a0) / (L.a1 - L.a0); slides(K.cyl(x, y + 1.7, z, 0.95, { look: 'sk_ram', h: 2, push: true, yaw: rad(a) }), d * Math.sin(rad(a)), d * Math.cos(rad(a)), 0.27 * i, 1.35, true); });
   go(null, { path: true, aim: ring(A, L.a0 - 10, 5.6) }); go(null, { path: true, along: L, rams: RAMS }); decor('sk_spiral', A.x, L.y0, A.z, 0, 1);
-  const step = (q, a, y, ph) => { const [x, z] = ring(q, a, q.r + 1.3), s = K.cyl(x, y, z, 1.3, { look: 'sk_step', h: 0.5, yaw: rad(a) }); return slides(s, 2.75 * Math.sin(rad(a)), 2.75 * Math.cos(rad(a)), ph, 2.05, false); };
-  [-256, -320, -384, -448, -512].forEach((a, i) => go(step(A, a, 21.6 + 1.95 * i, -0.3 * i)));
+  const step = (q, a, y, ph, on = 2.05) => { const [x, z] = ring(q, a, q.r + 1.3), s = K.cyl(x, y, z, 1.3, { look: 'sk_step', h: 0.5, yaw: rad(a) }); return slides(s, 2.75 * Math.sin(rad(a)), 2.75 * Math.cos(rad(a)), ph, on, false); };
+  [-256, -320, -384, -448, -512].forEach((a, i) => go(step(A, a, 21.6 + 2 * i, -0.3 * i, 2.25)));
   const roofA = C.solids.find(s => s.x === A.x && s.r === 5 && s.z === A.z); go(roofA); rest('tower', A.x, A.y, A.z, 2.6);
 
   // 3  a door that falls flat as a bridge, and a beam that turns
