@@ -10,7 +10,7 @@ import { TEMPLES, TRAINERS, TRAINER, EASE, trainerTeam } from '../../web/sky/ech
 import { SPECIES, BY_ID } from '../../web/sky/echo/rules/species.js';
 import { createField } from '../../web/sky/echo/rules/field.js';
 import { DAY } from '../../web/sky/echo/rules/clock.js';
-import * as THREE from 'three';
+import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createTemples, whoIs, whyNot, lit, faced } from '../../web/sky/echo/temples.js';
 import { templeList } from '../../web/sky/echo/book_finds.js';
 import { read } from '../../web/sky/echo/crowd_pack.js';
