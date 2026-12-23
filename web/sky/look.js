@@ -585,7 +585,8 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   // mood(k): it becomes this light, softly. mood(k, a): between the light before it (k - 1) and this one, for walking from place to place.
   const now = {}, want = {}; let fresh = true;
   for (const m of [now, want]) { for (const k in MOODS[0]) m[k] = MOODS[0][k].isColor ? MOODS[0][k].clone() : MOODS[0][k]; }
-  function mood(k = 0, amount = 1, instant = false) { if (open || typeof k === 'string') { if (!open && AREA[k]) blend(want, want, AREA[k], amount); if (instant && !open) { blend(now, want, want, 1); apply(); } return; } k = clamp(k, 0, MOODS.length - 1); let i = Math.floor(k), f = k - i; if (f === 0) { f = clamp(amount); i -= 1; if (i < 0) { i = 0; f = 0; } } blend(want, MOODS[i], MOODS[Math.min(MOODS.length - 1, i + 1)], f); if (instant || fresh) { blend(now, want, want, 1); fresh = false; apply(); } }
+  let mooded = null; // the last light by name, so that who borrows the lens (echo/faces.js) can put it back
+  function mood(k = 0, amount = 1, instant = false) { if (open || typeof k === 'string') { if (!open && AREA[k]) mooded = k; if (!open && AREA[k]) blend(want, want, AREA[k], amount); if (instant && !open) { blend(now, want, want, 1); apply(); } return; } k = clamp(k, 0, MOODS.length - 1); let i = Math.floor(k), f = k - i; if (f === 0) { f = clamp(amount); i -= 1; if (i < 0) { i = 0; f = 0; } } blend(want, MOODS[i], MOODS[Math.min(MOODS.length - 1, i + 1)], f); if (instant || fresh) { blend(now, want, want, 1); fresh = false; apply(); } }
 
   // ---- the open world: the light of where you are, of the hour and of the weather, all at once and always softly
   let open = null, here = () => null, hour = 0.12, late = 0, said = null, flash = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
@@ -721,5 +722,5 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, get waiting() { return waits.length; }, get tier() { return T.name; }, lean, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, get mooded() { return mooded; }, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, get waiting() { return waits.length; }, get tier() { return T.name; }, lean, get Q() { return T; } };
 }
