@@ -47,7 +47,7 @@ export async function createShip({ look, pieces, tier = 'medium', far = 78 }) {
     const a = sin(t * (1.1 + beat * 2.1)), k = open * open * (3 - 2 * open); wings.forEach((w, i) => { const s = i ? -1 : 1; w.rotation.y = s * mix(-1.36, -0.12, k); w.rotation.z = s * (mix(0, 0.30 + (0.10 + beat * 0.34) * a, k)); w.rotation.x = mix(1.0, 0, k); w.scale.y = 1; }); wheel.rotation.z = turn;
   };
   pose(0); return {
-    group, near, body, sails, wheel, wings, make, M, rock, get turn() { return turn; }, get far() { return low.visible; },
+    group, near, body, sails, wheel, wings, make, M, rock, parts: n => pieces.parts(n), get turn() { return turn; }, get far() { return low.visible; },
     set calm(v) { still = v; }, set beat(v) { beat = v; }, set open(v) { open = v; }, get open() { return open; }, set steer(v) { want = v; }, set night(v) { if (abs(v - light) > 0.01) { light = v; M.glow.glow = 0.62 + 0.75 * v; } }, set reach(v) { off = v; },
     at([x, y, z]) { near.updateWorldMatrix(true, false); return near.localToWorld(seat.set(x, y, z)); }, // a place on board, in the world
     update(dt, t, c) { turn += clamp(want - turn, -1.6 * dt, 1.6 * dt); pose(t); if (c) { group.getWorldPosition(eye); const d = hypot(eye.x - c.x, eye.z - c.z), v = d > off + (low.visible ? 0 : 6); low.visible = v; near.visible = !v; } },

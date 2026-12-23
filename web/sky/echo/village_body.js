@@ -14,7 +14,7 @@
 //   B.update(dt, eye, seen)      eye: the lens; seen(x, y, z, r): is it in the picture
 import { twin } from '../people.js'; // who you are is not there a second time
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { loadCrowd } from './crowd_pack.js';
+import { loadCrowd, ease, loll } from './crowd_pack.js';
 import { picture, once, sheet } from '../fetch.js';
 import { things, HOLD, FAR } from './village_things.js';
 
@@ -23,6 +23,7 @@ const { sin, cos, sqrt, min, max, abs, PI, hypot, floor, atan2, acos } = Math, T
 // a hand: place, where the fingers point, where the palm looks, how far bent, 1 = the arm just hangs, elbow out; face: eyes open, happy arches, smile (width, height), laugh (width, height), brows; sit
 export const G = { hx: 0, hy: 1, hz: 2, hf: 3, ht: 4, ho: 5, lean: 6, twist: 7, side: 8, yaw: 9, down: 10, over: 11, R: 12, L: 25, eyes: 38, joy: 39, sx: 40, sy: 41, tx: 42, ty: 43, brow: 44, sit: 45 }, NG = 46;
 const PLACE = 0, ALONG = 3, PALM = 6, CURL = 9, HANG = 10, ELBOW = 11, SHRUG = 12;
+const FREE = [false, false], held = (P, side) => { for (const n in P.things) if (P.things[n].at === side) return true; return false; };
 // how fast each follows (first filter, second filter), and how much the second one swings through (1 = not at all)
 const F1 = new Float64Array(NG), F2 = new Float64Array(NG), D2 = new Float64Array(NG).fill(0.9);
 { const set = (a, n, p, q, d = 0.9) => { for (let i = a; i < a + n; i++) { F1[i] = p; F2[i] = q; D2[i] = d; } }; set(0, 3, 8, 12); set(3, 3, 8, 11, 0.8); set(6, 3, 7.5, 10, 0.78); set(9, 3, 8.5, 11, 0.82); for (const h of [G.R, G.L]) { set(h, 3, 11, 19, 0.92); set(h + 3, 6, 9, 15, 0.8); set(h + 9, 1, 14, 22, 0.9); set(h + 10, 1, 8, 13, 1); set(h + 11, 2, 7, 11, 0.9); } set(38, 1, 40, 60, 1); set(39, 6, 16, 26, 0.9); set(45, 1, 8, 12, 1); }
@@ -189,16 +190,21 @@ export async function createBodies(look, recipes, { ground = (x, z, y) => y, pac
       reach(l.T, l.S, X[l.F], l.up, l.low, l.l1, l.l2, x, y, z, kx, ky, kz); turn(R[l.F], ya, up, 0); if (l.B !== undefined) { child(l.B, l.F); mul(R[l.B], R[l.F], turn(T2, 0, -clamp(up, 0, 1.0) * 0.95, 0)); }
     }
     // arms
+    FREE[0] = k[G.R + HANG] > 0.98 && !held(P, 'R'); FREE[1] = k[G.L + HANG] > 0.98 && !held(P, 'L'); const rest = ease(P, dt, idle, FREE);
     for (let a = 0; a < 2; a++) {
       const l = P.limb[a], o = l.o, m = l.m, r = R[I.chest], q = X[I.chest], H = X[l.H], hang = clamp(k[o + HANG], 0, 1); let j = l.joint, x = k[o], y = k[o + 1], z = k[o + 2], jx = q[0] + r[0] * j[0] + r[3] * j[1] + r[6] * j[2], jy = q[1] + r[1] * j[0] + r[4] * j[1] + r[7] * j[2], jz = q[2] + r[2] * j[0] + r[5] * j[1] + r[8] * j[2];
       let d0 = k[o + 3], d1 = k[o + 4], d2 = k[o + 5], n0 = k[o + 6], n1 = k[o + 7], n2 = k[o + 8];
       if (hang > 0.001) { // the arm that just hangs: it swings against the leg of its own side, the elbow and the hand a little later
-        const own = cos(ph + (a ? 0 : PI) - 0.35), late = cos(ph + (a ? 0 : PI) - 0.85), sw = -(0.34 + 0.42 * rn) * own * w * P.arms * W.arms + 0.05 + 0.03 * idle - 0.18 * rn, bend = 0.22 + (0.16 - 0.16 * late) * w * P.arms + rn * (1.22 - 0.22 * late), out = 0.13 + 0.03 * w + W.fly * rn, yw = twist * 0.6, sy = sin(yw), cy = cos(yw), ux = sin(out) * m, uy = -cos(out) * cos(sw), uz = cos(out) * sin(sw), fx = sin(out) * m * 0.35 - 0.10 * m, fy = -cos(sw + bend), fz = sin(sw + bend), hx_ = ux * l.l1 + fx * l.l2, hz_ = uz * l.l1 + fz * l.l2, e = 1 - hang;
+        const lo = loll(P, a, idle), own = cos(ph + (a ? 0 : PI) - 0.35), late = cos(ph + (a ? 0 : PI) - 0.85), sw = -(0.34 + 0.42 * rn) * own * w * P.arms * W.arms + 0.05 + lo.sw - 0.18 * rn, bend = 0.22 + lo.bend + (0.16 - 0.16 * late) * w * P.arms + rn * (1.22 - 0.22 * late), out = 0.13 + lo.out + 0.03 * w + W.fly * rn, yw = twist * 0.6, sy = sin(yw), cy = cos(yw), ux = sin(out) * m, uy = -cos(out) * cos(sw), uz = cos(out) * sin(sw), fx = sin(out) * m * 0.35 - 0.10 * m, fy = -cos(sw + bend), fz = sin(sw + bend), hx_ = ux * l.l1 + fx * l.l2, hz_ = uz * l.l1 + fz * l.l2, e = 1 - hang;
         x = x * e + (jx + hx_ * cy + hz_ * sy) * hang; y = y * e + (jy + uy * l.l1 + fy * l.l2) * hang; z = z * e + (jz - hx_ * sy + hz_ * cy) * hang; const b2 = sw + bend - 0.10 - 0.10 * late * w; d0 = d0 * e - 0.10 * m * hang; d1 = d1 * e - cos(b2) * hang; d2 = d2 * e + sin(b2) * hang; n0 = n0 * e - 0.97 * m * hang; n1 = n1 * e; n2 = n2 * e - 0.24 * hang;
+      }
+      const hip = sm(0, 1, rest.k[a]) * hang; if (hip > 0.001) { // the back of the hand on the hip, the elbow out
+        const h = X[I.hips], g = R[I.hips], e = 1 - hip, w_ = P.who.skirt ? 0.158 : 0.150, hy = 0.075, hz = 0.018, up = 0.035 * sin(hip * PI); x = x * e + (h[0] + g[0] * m * w_ + g[3] * hy + g[6] * hz + m * up) * hip; y = y * e + (h[1] + g[1] * m * w_ + g[4] * hy + g[7] * hz) * hip; z = z * e + (h[2] + g[2] * m * w_ + g[5] * hy + g[8] * hz) * hip + up;
+        d0 = d0 * e - 0.42 * m * hip; d1 = d1 * e - 0.62 * hip; d2 = d2 * e + 0.66 * hip; n0 = n0 * e - 0.80 * m * hip; n1 = n1 * e + 0.10 * hip; n2 = n2 * e - 0.50 * hip;
       }
       // the shoulder goes along: up when the hand is high, forward when it is far
       let tx = x - jx, ty = y - jy, tz = z - jz; const tl = hypot(tx, ty, tz) || 1, hi = sm(-0.35, 0.9, ty / tl) * 0.055 + k[o + SHRUG] * 0.04 + 0.0025 * br, fw = clamp(tz / tl, -0.3, 1) * 0.022 + max(0, tl - (l.l1 + l.l2) * 0.90) * 0.55; if (l.S !== undefined) { child(l.S, I.chest); mul(R[l.S], r, turn(T2, -m * fw * 6, 0, m * hi * 6)); child(l.U, l.S); jx = X[l.U][0]; jy = X[l.U][1]; jz = X[l.U][2]; } else { jx += r[3] * hi + r[6] * min(fw, 0.06); jy += r[4] * hi + r[7] * min(fw, 0.06); jz += r[5] * hi + r[8] * min(fw, 0.06); const u = X[l.U]; u[0] = jx; u[1] = jy; u[2] = jz; }
-      const out = k[o + ELBOW] * (1 - hang) + 0.10 * hang; reach(l.U, l.E, H, l.up, l.low, l.l1, l.l2, x, y, z, m * (0.30 + out * 1.6), -0.80 + out * 0.5, -0.62); const F = frame(HF[a], d0, d1, d2, n0, n1, n2); mul(R[l.H], F, l.hand);
+      const out = k[o + ELBOW] * (1 - hang) + (0.10 + 0.55 * hip) * hang; reach(l.U, l.E, H, l.up, l.low, l.l1, l.l2, x, y, z, m * (0.30 + out * 1.6), -0.80 + out * 0.5, -0.62); const F = frame(HF[a], d0, d1, d2, n0, n1, n2); mul(R[l.H], F, l.hand);
       { // most of a turned hand is turned in the forearm
         const e = X[l.E], ax = H[0] - e[0], ay = H[1] - e[1], az = H[2] - e[2], L = hypot(ax, ay, az) || 1, b = R[l.E], p0 = -0.766 * m, p1 = -0.643, c0 = b[0] * p0 + b[3] * p1, c1 = b[1] * p0 + b[4] * p1, c2 = b[2] * p0 + b[5] * p1, i0 = ax / L, i1 = ay / L, i2 = az / L, sn = i0 * (c1 * F[5] - c2 * F[4]) + i1 * (c2 * F[3] - c0 * F[5]) + i2 * (c0 * F[4] - c1 * F[3]), kd = c0 * F[3] + c1 * F[4] + c2 * F[5], ci = c0 * i0 + c1 * i1 + c2 * i2, fi = F[3] * i0 + F[4] * i1 + F[5] * i2; let an = atan2(sn, kd - ci * fi) * 0.55; const c_ = cos(an), s_ = sin(an), v_ = 1 - c_;
         T2[0] = c_ + i0 * i0 * v_; T2[1] = i1 * i0 * v_ + i2 * s_; T2[2] = i2 * i0 * v_ - i1 * s_; T2[3] = i0 * i1 * v_ - i2 * s_; T2[4] = c_ + i1 * i1 * v_; T2[5] = i2 * i1 * v_ + i0 * s_; T2[6] = i0 * i2 * v_ + i1 * s_; T2[7] = i1 * i2 * v_ - i0 * s_; T2[8] = c_ + i2 * i2 * v_; T3.set(b); mul(b, T2, T3); }
