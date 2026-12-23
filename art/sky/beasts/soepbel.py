@@ -108,8 +108,25 @@ for i, (n1, n2) in enumerate((('x_nf_*', 'x_nf2_*'), ('w*1', 'w*2'), ('w*1', 'w*
 for i in range(4):
     for s in 'lr': n = [f'w{s}{j}' for j in (1, 2, 3)] if i < 2 else [f'x_nb{j}_{s}' for j in ('', 2, 3)]; hang('soepbel_b', f'n{i}{s}', ('head', .412), (n[0], .360), (n[0], .315), (n[1], .235), (n[1], .18), (n[2], .08), (n[2], 0))
 for s in 'lr': hang('soepbel_b', 'hold'+s, ('head', .42), ('x_spoon', .35), ('x_spoon', 0))
+def ground(id, **forms):
+    """The lowest point on y = 0: a floater is modelled a little too high. Shape, eyes, bones and hanging ways go down together."""
+    for f, way in forms.items():
+        n = f'{id}_{f}'; at = f'{_raw.RAW}/{n}.npz'; d = dict(np.load(at)); down = float(d['down']) if 'down' in d else 0.
+        if not down:
+            down = float(d['lo'][1]); E = _raw.json.loads(str(d['eyes']))
+            for e in E: e['at'][1] -= down
+            for k, v in d.items():
+                if v.dtype.kind == 'f' and v.ndim and v.shape[-1] == 3: v = d[k] = v.copy(); v[..., 1] -= down
+            np.savez(at, **{**d, 'eyes': _raw.json.dumps(E), 'down': down})
+        def low(line):
+            w = line.split()
+            for i in (3, 7):
+                if len(w) > i: w[i] = f'{float(w[i])-down:.4f}'
+            return ' '.join(w)
+        way['bones'] = '\n'.join(low(l) for l in way['bones'].splitlines()); _raw.HANG[n] = [(p, [(b, h-down) for b, h in q]) for p, q in _raw.HANG.get(n, [])]
+    make(id, **forms)
 if __name__ == '__main__':
-    make('soepbel',
+    ground('soepbel',
       a=dict(tall=.62, near=6700, shine=lambda p, c: .85*part('soepbel_a', 'broth', 'drop')(p, c)+.30*part('soepbel_a', 'flesh')(p, c)+.25*part('soepbel_a', 'onion')(p, c), glow=part('soepbel_a', 'drop', k=.35), stiff={'head': part('soepbel_a', 'broth', 'onion'), 'chest': part('soepbel_a', 'flesh', 'drop')}, eye=(0, 0, 0), eyebone='chest', lift=0, light=1, vivid=1, bones='''
         hips  -      0 .42 0
         head  hips   0 .44 0

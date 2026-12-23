@@ -40,8 +40,11 @@ def young(b):
     b.eye((.196, .462, .292), .090, (.52, .05, .95), iris='#5A3A1C', size=.92, dot=.62, ring='#2A1A10', lash='#3A2A1C')
     b.line([(.292, .468, .055), (.283, .412, .150), (.250, .366, .270), (.170, .338, .395), (.075, .330, .462), (0, .334, .480), (-.075, .330, .462), (-.170, .338, .395), (-.250, .366, .270), (-.283, .412, .150), (-.292, .468, .055)], .0105, '#4C5A32'); blush(b, (.232, .395, .305), (.052, .036, .06))
     b.line([(.030, .470, .455), (.038, .463, .452)], .008, '#7C9458', both=True, fade=False)
-    # small new leaves where a whale blows
-    for m, s in ((1, 'l'), (-1, 'r')): leaf(b, 'new_'+s, [(.010*m, .690, .10), (.030*m, .760, .095), (.075*m, .830, .07), (.150*m, .872, .03)], (0, .35, 1), .062, HEART, cup=.35, ruff=.004, rib=.013, skin='young', under='young', nu=6, nv=8, thick=.014, seed=m)
+    # the heart of the cabbage where a whale blows: a small tight bud, short leaves round it that curl away
+    for i in range(7):
+        a = (i*TAU/3+.5) if i < 3 else (i*TAU/4+.25); d = np.array([np.sin(a), 0, np.cos(a)]); t = np.array([np.cos(a), 0, -np.sin(a)]); at = lambda o, y, d=d: tuple(np.array([0, y, .10])+d*o)
+        if i < 3: leaf(b, f'new{i}', [at(.012, .680), at(.046, .738), at(.050, .800), at(.022, .846)], t, .058, HEART, cup=-.30, ruff=.004, rib=.013, skin='young', under='young', nu=4, nv=7, thick=.013, seed=i)
+        else: leaf(b, f'new{i}', [at(.030, .672), at(.072, .720), at(.112, .764), at(.168, .770)], t, .066, HEART, cup=.25, ruff=.006, rib=.015, nu=4, nv=7, thick=.013, seed=i)
     # flippers and tail: leaves of bok choy
     for m, s in ((1, 'l'), (-1, 'r')):
         leaf(b, 'fin_'+s, [(.225*m, .315, .115), (.330*m, .275, .075), (.470*m, .255, .000), (.620*m, .290, -.075), (.735*m, .350, -.115)], (-.25*m, 0, 1), .150, cup=.30, ruff=.016, rib=.046, seed=1.2)
@@ -58,14 +61,16 @@ def napa(b, name, way, foot, y0, mid, y1, top, curl, wide, seed, thick=.020, nu=
 def grown(b):
     clothes(b); b.skin('napa', '#A9CF62', deep='#4E8C3E', light='#EDF7B4', brush=.09, grain=14, shade=.5, edge=.7); b.skin('heart', '#F0EBAE', deep='#B4BE68', light='#FFFDE0', brush=.06, shade=.45); b.skin('dew', '#D2F0EE', deep='#6FB4C0', light='#FFFFFF', brush=.02, shade=.4, edge=.6)
     # the pear: a broad belly below, one with the head
-    b.ball((0, .880, -.030), (.262, .232, .250), 'back'); b.ball((0, .850, .070), (.268, .130, .200), 'back', .06); b.ball((0, .620, -.010), (.262, .300, .250), 'stalk', .12)
+    b.ball((0, .885, -.030), (.262, .222, .250), 'back'); b.ball((0, .885, .140), (.258, .142, .300), 'back', .10); b.ball((0, .620, -.010), (.262, .300, .250), 'stalk', .12)
     groove = lambda p, w: (1-smooth(np.abs(w), 1.0, 1.4))*(1-smooth(p[:, 1], .775, .800))*smooth(p[:, 1], .30, .42)
     ribbed(b, (0, .600, .035), (.292, .310, .272), 'stalk', 'y', 8, .016, groove, .05)
-    b.limb([(0, .40, -.02), (0, .27, -.015), (0, .175, .045), (0, .150, .125), (0, .165, .185)], [.200, .125, .092, .078, .066], 'stalk', .07)
+    chin = lambda p, w: (1-smooth(np.abs(w), 1.10, 1.45))*smooth(p[:, 2], -.02, .10)*(1-smooth(p[:, 2], .34, .43))
+    ribbed(b, (0, .845, .125), (.246, .165, .300), 'stalk', 'z', 8.5, .015, chin, .05)
+    b.limb([(0, .40, -.02), (0, .27, -.04), (0, .175, -.12), (0, .135, -.225), (0, .150, -.335)], [.200, .130, .096, .080, .068], 'stalk', .07)
     b.patch(lambda p, n, q: smooth(p[:, 1], .90, 1.06)*smooth(n[:, 1]-n[:, 2]*.35, -.15, .55), '#A3CC62', on='flesh', much=.60)
     # heavy eyelids, a long calm mouth
-    b.eye((.186, .905, .128), .088, (.62, .03, .95), iris='#5A3A1C', size=.88, dot=.62, ring='#2A1A10', lash='#8A9A5C')
-    b.line([(.284, .925, -.03), (.275, .872, .07), (.235, .832, .165), (.140, .806, .235), (0, .798, .262), (-.140, .806, .235), (-.235, .832, .165), (-.275, .872, .07), (-.284, .925, -.03)], .0105, '#4C5A32'); blush(b, (.232, .858, .180), (.046, .030, .06)); b.line([(.026, .905, .262), (.034, .897, .260)], .007, '#7C9458', both=True, fade=False)
+    b.eye((.212, .905, .165), .084, (.80, .03, .80), iris='#5A3A1C', size=.90, dot=.62, ring='#2A1A10', lash='#8A9A5C')
+    b.line([(.272, .925, .000), (.264, .868, .085), (.246, .835, .180), (.200, .818, .290), (.110, .810, .390), (0, .808, .428), (-.110, .810, .390), (-.200, .818, .290), (-.246, .835, .180), (-.264, .868, .085), (-.272, .925, .000)], .0105, '#4C5A32'); blush(b, (.236, .858, .215), (.034, .026, .05)); b.line([(.028, .945, .405), (.036, .938, .403)], .008, '#7C9458', both=True, fade=False)
     # the two leaves on his head have grown and lie back
     for m, s in ((1, 'l'), (-1, 'r')): leaf(b, 'new_'+s, [(.012*m, 1.085, -.02), (.040*m, 1.170, -.045), (.095*m, 1.235, -.120), (.150*m, 1.235, -.225), (.180*m, 1.170, -.310)], (1, .25*m, .1), .092, HEART, cup=.20, ruff=.010, rib=.020, skin='young', under='young', nu=8, nv=10, thick=.016, seed=m)
     # the robe: an inner ring that wraps, an outer ring that opens in a frill; open in front
@@ -73,22 +78,40 @@ def grown(b):
     for i, w in enumerate((80, 130, 180, -130, -80)): napa(b, f'out{i}', np.radians(w), .190, .245, .350, .735+.060*(i == 2)+.03*(i in (1, 3)), .360, .165, .52, i*1.7+.6)
     # three drops of dew on the collar
     for i, (w, y, r) in enumerate(((66, .772, .032), (152, .828, .036), (-100, .790, .034))): w = np.radians(w); b.lathe('dew', [(0, -r), (r*.70, -r*.72), (r, 0), (r*.72, r*.68), (0, r)], 'dew', (np.sin(w)*.432, y, np.cos(w)*.432-.045), n=12, more=2)
-    # hands of leaf folded on the belly; two leaves as a tail, curled to the front
+    # hands of leaf folded on the belly; the tail of a whale behind him: two leaves spread and lifted
     for m, s in ((1, 'l'), (-1, 'r')):
         leaf(b, 'fin_'+s, [(.250*m, .680, .130), (.325*m, .600, .215), (.285*m, .510, .325), (.160*m, .465, .392), (.030*m, .490, .420)], (.1*m, 1, .1), .108, cup=.10, ruff=.010, rib=.034, seed=1.2, nu=8, nv=11)
-        leaf(b, 'tail_'+s, [(.022*m, .165, .165), (.095*m, .140, .250), (.215*m, .150, .335), (.345*m, .220, .365), (.430*m, .320, .335)], (.55*m, -.25, 1), .160, cup=.14, ruff=.014, rib=.040, seed=2.4, nu=8, nv=11)
+        leaf(b, 'tail_'+s, [(.022*m, .152, -.325), (.100*m, .180, -.420), (.225*m, .255, -.500), (.360*m, .365, -.530), (.450*m, .480, -.500)], (.35*m, -.5, .8), .165, cup=.14, ruff=.014, rib=.040, seed=2.4, nu=8, nv=11)
 raw('paksoe_a', young, flesh=9000)
 raw('paksoe_b', grown, flesh=7000)
 fins = lambda *k: [x+y for x in k for y in ('', '_rib')]
 for i in range(3): hang('paksoe_b', f'in{i}', ('hips', .30), ('chest', .62), ('chest', .82))
 for n, k in (('out0', 'x_cl_l'), ('out1', 'x_cl_l'), ('out2', 'x_cb'), ('out3', 'x_cl_r'), ('out4', 'x_cl_r')): hang('paksoe_b', n, (k, .80), (k, .66), ('chest', .48), ('hips', .30))
+NEW = fins(*[f'new{i}' for i in range(7)])
+def ground(id, **forms):
+    """The lowest point on y = 0: a floater is modelled a little too high. Shape, eyes, bones and hanging ways go down together."""
+    for f, way in forms.items():
+        n = f'{id}_{f}'; at = f'{_raw.RAW}/{n}.npz'; d = dict(np.load(at)); down = float(d['down']) if 'down' in d else 0.
+        if not down:
+            down = float(d['lo'][1]); E = _raw.json.loads(str(d['eyes']))
+            for e in E: e['at'][1] -= down
+            for k, v in d.items():
+                if v.dtype.kind == 'f' and v.ndim and v.shape[-1] == 3: v = d[k] = v.copy(); v[..., 1] -= down
+            np.savez(at, **{**d, 'eyes': _raw.json.dumps(E), 'down': down})
+        def low(line):
+            w = line.split()
+            for i in (3, 7):
+                if len(w) > i: w[i] = f'{float(w[i])-down:.4f}'
+            return ' '.join(w)
+        way['bones'] = '\n'.join(low(l) for l in way['bones'].splitlines()); _raw.HANG[n] = [(p, [(b, h-down) for b, h in q]) for p, q in _raw.HANG.get(n, [])]
+    make(id, **forms)
 if __name__ == '__main__':
-    make('paksoe',
-      a=dict(tall=.68, mid=-.12, near=6700, shine=lambda p, c: .32*part('paksoe_a', 'flesh')(p, c)+.25*part('paksoe_a', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r', 'new_l', 'new_r'))(p, c), stiff={f'x_new_{s}': part('paksoe_a', *fins('new_'+s)) for s in 'lr'}, eye=(0, 0, 0), fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
+    ground('paksoe',
+      a=dict(tall=.68, mid=-.12, near=6700, shine=lambda p, c: .32*part('paksoe_a', 'flesh')(p, c)+.25*part('paksoe_a', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r'), *NEW)(p, c), stiff={'x_new': part('paksoe_a', *NEW)}, eye=(0, 0, 0), fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
         hips  -      0 .40 -.10
         chest hips   0 .41 .05
         head  chest  0 .43 .14     > 0 .44 .44
-        x_new_l head .01 .69 .10   > .13 .86 .04
+        x_new head   0 .685 .10     > 0 .84 .10
         tail1 hips   0 .395 -.28
         tail2 tail1  0 .405 -.44
         tail3 tail2  0 .42 -.57    > 0 .43 -.66
@@ -104,8 +127,8 @@ if __name__ == '__main__':
         x_cl_l chest .24 .60 -.10   > .40 .79 -.14
         x_cb   chest 0 .60 -.27     > 0 .80 -.42
         tail1 hips   0 .33 -.02
-        tail2 tail1  0 .20 .02      > 0 .15 .13
-        x_tl_l tail2 .03 .16 .17
-        x_tl2_l x_tl_l .17 .165 .305 > .35 .30 .33
+        tail2 tail1  0 .19 -.10     > 0 .14 -.32
+        x_tl_l tail2 .03 .152 -.32
+        x_tl2_l x_tl_l .20 .24 -.485 > .43 .45 -.51
         wl1 chest    .255 .68 .14
         wl2 wl1      .27 .56 .28    > .03 .51 .39'''))

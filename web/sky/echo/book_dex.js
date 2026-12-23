@@ -62,7 +62,9 @@ export function createDex({ store, save, t, icon, faces, hooks, audio, again = (
   }
   function look() {
     watch?.disconnect(); watch = null; if (!roll) return; const cells = roll.querySelectorAll('.dx-c'); if (!cells.length) { faces.fill(roll); return; } const R = roll;
-    watch = new IntersectionObserver(l => { if (R !== roll) return; const s = l.filter(q => !wake(q.target, q.isIntersecting) ? false : true).map(q => q.target); for (const known of [true, false]) for (const e of s) if (e.classList.contains('s0') !== known) faces.fill(e); }, { root: roll, rootMargin: '90px 0px' }); for (const e of cells) watch.observe(e);
+    const paint = l => { for (const known of [true, false]) for (const e of l) if (e.classList.contains('s0') !== known) faces.fill(e); }, r = R.getBoundingClientRect(); // what is in the picture now at once, or a page that is drawn again would blink
+    paint([...cells].filter(e => { const b = e.getBoundingClientRect(); return b.bottom > r.top && b.top < r.bottom && wake(e, true); }));
+    watch = new IntersectionObserver(l => { if (R === roll) paint(l.filter(q => wake(q.target, q.isIntersecting)).map(q => q.target)); }, { root: R, rootMargin: '90px 0px' }); for (const e of cells) watch.observe(e);
   }
   async function moment() { // a soft moment for what came in since you last looked: one after another, never more than three sounds
     const my = ++alive; news = newsOf(S(), save.dex); save.setDex?.(news.mark); fresh = new Set(news.fresh.map(q => q.key)); glow = new Set(news.families); full = news.all; line = full ? t('dex.all') : news.families.length ? t('dex.fam', { n: t.of(FAMILIES[news.families[0]].name) }) : ''; if (!fresh.size) return; if (view === 'grid') { kind = news.fresh[0].id; form = news.fresh[0].stage; } // who is new stands on the plate
@@ -77,7 +79,7 @@ export function createDex({ store, save, t, icon, faces, hooks, audio, again = (
     },
     after(sheet) { roll = sheet.querySelector('.sky-roll'); if (!roll) return; if (moved) { roll.scrollTop = view === 'grid' ? top : 0; moved = false; } if (view === 'grid' && part === 'mon') { roll.addEventListener('scroll', e => { top = e.target.scrollTop; }, { passive: true }); } look(); },
     tap(d, e) { // -> true: draw again
-      const v = d.v; if (d.dex && d.dex !== 'form') moved = true; if (d.dex === 'kind') { kind = v; form = G(v) ? null : +(d.s || 0); view = 'page'; turn = 'is-turn'; audio.play?.('fold'); } else if (d.dex === 'back') { view = 'grid'; turn = 'is-turn is-l'; audio.play?.('fold'); } else if (d.dex === 'step') { kind = nextOf(kind, +v, list()) || kind; form = null; turn = +v < 0 ? 'is-turn is-l' : 'is-turn'; audio.play?.('fold'); }
+      const v = d.v; if (d.dex && d.dex !== 'form') moved = true; if (d.dex === 'kind') { kind = v; form = G(v) ? null : +(d.s || 0); view = 'page'; turn = 'is-turn'; audio.play?.('fold'); } else if (d.dex === 'back') { view = 'grid'; turn = 'is-turn is-l'; audio.play?.('fold'); } else if (d.dex === 'step') { const l = list(); kind = nextOf(kind, +v, l) || kind; form = filter === 'all' || G(kind) ? null : l.find(q => q.id === kind)?.stage ?? null; /* the one this filter is about */ turn = +v < 0 ? 'is-turn is-l' : 'is-turn'; audio.play?.('fold'); }
       else if (d.dex === 'filter') { filter = v; top = 0; audio.play?.('tap'); } else if (d.dex === 'form') { form = +v; audio.play?.('tap'); } else if (d.dex === 'part') { part = v; view = 'grid'; audio.play?.('fold'); } else return !!finds?.tap?.(e); return true;
     },
     shown() { const id = kind; if (!id) return null; const g = G(id), stage = g ? 1 : form ?? (formOf(S(), id, 1) ? 1 : 0), dark = (g ? g.state : formOf(S(), id, stage)) === UNMET; return { id, stage, dark, key: `${id}.${stage}${dark ? '?' : ''}` }; },

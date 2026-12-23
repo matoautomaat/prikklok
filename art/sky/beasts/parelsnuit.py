@@ -63,18 +63,19 @@ def young(b):
     b.limb([(0, .28, -.20), (0, .34, -.345), (0, .48, -.450), (0, .66, -.485), (0, .82, -.450), (0, .905, -.355), (0, .865, -.270), (0, .795, -.300)], [.070, .088, .112, .115, .098, .074, .050, .026], 'foam', .04); b.ball((.050, .50, -.480), (.075, .080, .070), 'foam', .03, both=True); b.ball((0, .60, -.550), (.075, .085, .055), 'foam', .03)
     b.patch(lambda p, n, q: (1-smooth(np.abs(((np.hypot(p[:, 1]-.80, p[:, 2]+.36)*9+np.arctan2(p[:, 1]-.80, p[:, 2]+.36)/6.283) % 1)-.5), .05, .14))*(p[:, 1] > .62)*(p[:, 2] < -.22)*(np.abs(p[:, 0]) < .2), '#D9AE7E', on='flesh', much=.55)
 # ---------------------------------------------------------------- grown
-R = .165; LOOP = [(0, .545, .455), (0, .505, .520)]+[(.032-.064*t/360, .665-R*np.cos(np.radians(t)), .640+R*np.sin(np.radians(t))) for t in range(0, 361, 30)]+[(-.030, .490, .745), (-.020, .405, .845), (-.008, .270, .900), (0, .110, .940)]
+R, YAW = .160, np.radians(54)   # the loop stands askew: a ring from the side and from the front, with the face to be seen through it
+LOOP = [(0, .545, .455), (.004, .512, .530)]+[(R*np.sin(t)*np.sin(YAW)+d*np.cos(YAW), .670-R*np.cos(t), .635+R*np.sin(t)*np.cos(YAW)-d*np.sin(YAW)) for t, d in zip(np.radians(np.arange(0, 361, 30)), np.linspace(.040, -.040, 13))]+[(.030, .480, .750), (.030, .390, .835), (.012, .260, .890), (0, .110, .930)]
 def grown(b):
     colours(b, '#BC8455', '#68402C', '#EDC493', '#D9B286', '#8E5E3E', '#2F938D'); B, X, H = np.array([0, .275, -.020]), unit(np.array([0, .995, -.10])), .46; rad = lambda h: np.interp(h, [0, .05, H], [.168, .196, .240])
     b.lathe('cup', [(0, -.005), (.10, -.005), (.160, .0), (.186, .020), (.197, .055), (.218, .26), (.240, H), (.16, H+.005), (0, H+.005)], 'cup', B, X, n=40, more=2); tea(b, B, X, H, '#5A3322', '#F6DDB6'); pearls(b, 'pearls', B, X, rad, ((.060, 12, 0), (.118, 12, .5), (.176, 12, 0)), .029)
-    T = B+X*H; b.lathe('lid', [(0, -.01), (.235, -.014), (.262, -.004), (.268, .014), (.260, .032), (.228, .038), (.218, .050), (.205, .085), (.172, .125), (.120, .152), (.070, .160), (.064, .150), (0, .148)], 'lid', T, X, n=40, more=2)
+    T = B+X*H; b.lathe('lid', [(0, -.01), (.235, -.014), (.270, -.004), (.278, .014), (.268, .032), (.228, .038), (.218, .050), (.205, .085), (.172, .125), (.120, .152), (.070, .160), (.064, .150), (0, .148)], 'lid', T, X, n=40, more=2)
     b.lathe('swirl', [(0, .13), (.062, .140), (.072, .160), (.058, .178), (.048, .182), (.050, .196), (.036, .210), (.026, .214), (.020, .234), (0, .250)], 'foam', T, X, n=16, more=2); b.patch(lambda p, n, q: (1-smooth(np.abs((q[:, 0]*2+((p-T) @ X)*14) % 1-.5), .06, .16))*smooth((p-T) @ X, .055, .07)*(1-smooth((p-T) @ X, .14, .155)), '#D9AE78', on='lid', much=.6)
-    band(b, 'foam', B, X, rad, H-.004, .125, .034, 5)
+    band(b, 'foam', B, X, rad, H-.004, .125, .024, 5)
     b.limb([(0, .52, .12), (0, .560, .270), (0, .565, .330)], [.118, .098, .092], 'fur', .05); b.ball((0, .575, .345), (.108, .098, .118), 'fur', .05); b.ball((.054, .548, .375), (.056, .050, .062), 'fur', .04, both=True); b.limb([(0, .562, .42), (0, .548, .475)], [.066, .044], 'fur', .04)
-    b.eye((.070, .598, .392), .050, (.70, .08, .85), iris='#8A4E28', ring='#3E2116', pupil='#1E100E', size=.86, dot=.60); blush(b, (.096, .545, .385), (.03, .022, .045))
+    b.eye((.066, .602, .392), .060, (.62, .08, .9), iris='#8A4E28', ring='#3E2116', pupil='#1E100E', size=.86, dot=.60); blush(b, (.096, .545, .385), (.03, .022, .045))
     b.limb([(.070, .650, .300), (.100, .694, .285)], [.036, .032], 'fur', .015, both=True); b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-[.106, .692, .318])/[.022, .026, .030], axis=1), .6, 1.05), '#D98A66', on='flesh', much=.8)
     b.patch(lambda p, n, q: np.maximum((1-smooth(np.abs(p[:, 0]), .016, .042))*smooth(p[:, 1], .60, .65), (1-smooth(np.abs(p[:, 1]-.500-.30*(p[:, 2]-.20)), .020, .034))*smooth(np.abs(p[:, 0]), .03, .06))*smooth(p[:, 2], .06, .16)*(1-smooth(p[:, 2], .36, .44)), '#7C4C30', on='flesh', much=.75)
-    straw(b, LOOP, .034, 7.5, steps=2, n=9); b.lathe('collar', [(.026, -.018), (.046, -.015), (.050, 0), (.046, .015), (.026, .018)], 'lid', (0, .528, .488), unit(np.array([0, -.50, .85])), n=14, more=1); b.lathe('luck', [(0, -.034), (.026, -.022), (.035, 0), (.026, .024), (0, .036)], 'pearl', (0, .665+R+.060, .640), (0, 1, 0), n=12, more=2); b.patch(lambda p, n, q: 1-smooth(np.linalg.norm(p-[.015, .92, .655], axis=1), .008, .016), '#E8D0C0', on='luck', much=.9)
+    straw(b, LOOP, .034, 7.5, steps=2, n=9); b.lathe('collar', [(.026, -.018), (.046, -.015), (.050, 0), (.046, .015), (.026, .018)], 'lid', (0, .528, .488), unit(np.array([0, -.50, .85])), n=14, more=1); b.lathe('luck', [(0, -.034), (.026, -.022), (.035, 0), (.026, .024), (0, .036)], 'pearl', (0, .670+R+.056, .635), (0, 1, 0), n=12, more=2); b.patch(lambda p, n, q: 1-smooth(np.linalg.norm(p-[.015, .913, .655], axis=1), .008, .016), '#E8D0C0', on='luck', much=.9)
     for z, x, k in ((.120, .125, 1.0), (-.150, .130, 1.06)): b.limb([(x, .37, z*.85), (x+.012, .22, z+(.012 if z > 0 else -.022)), (x+.012, .065, z+.006)], [.088*k, .068*k, .062], 'fur', .035, both=True); b.ball((x+.012, .048, z+.020), (.066, .048, .072), 'fur', .03, both=True)
     b.patch(lambda p, n, q: (1-smooth(np.abs(p[:, 1]-.135), .018, .032))*(p[:, 1] < .25)*(np.abs(p[:, 0]) > .05), '#7C4C30', on='flesh', much=.7)
     claws(b, (.134, .042, .185), (.108, .016, .262), .027); b.toes((.142, .030, -.080), (.144, .022, -.045), .022, 'claw', n=3, fan=34, tip=.8, flat=.9)
@@ -105,13 +106,13 @@ make('parelsnuit',
     hl1 hips  .160 .26 -.135
     hl2 hl1   .172 .155 -.150
     hl3 hl2   .174 .055 -.138  > .175 .02 -.05'''),
-  b=dict(tall=1.55, mid=.0, near=6900, quality=76, shine=lambda p, c: .7*P_('b', 'cup', 'pearls', 'luck')(p, c)+.4*P_('b', 'lid', 'straw', 'collar')(p, c)+.45*P_('b', 'claw_l', 'claw_r')(p, c), stiff={'chest': P_('b', 'cup', 'pearls', 'lid', 'swirl', 'foam'), 'head': P_('b', 'collar', 'luck'), 'fl3': P_('b', 'claw_l'), 'fr3': P_('b', 'claw_r')}, fat={'head': 1.2}, **K, bones='''
+  b=dict(tall=1.55, mid=.0, near=6900, quality=76, shine=lambda p, c: .7*P_('b', 'cup', 'pearls', 'luck')(p, c)+.4*P_('b', 'lid', 'straw', 'collar')(p, c)+.45*P_('b', 'claw_l', 'claw_r')(p, c), stiff={'chest': P_('b', 'cup', 'pearls', 'lid', 'swirl', 'foam'), 'head': lambda p, c: np.maximum(P_('b', 'collar', 'luck')(p, c), P_('b', 'straw')(p, c)*smooth(p[:, 1]-.35*(p[:, 2]-.60), .40, .46)), 'fl3': P_('b', 'claw_l'), 'fr3': P_('b', 'claw_r')}, fat={'head': 1.2}, **K, bones='''
     hips  -      0 .38 -.14
     chest hips   0 .42 .04
     neck  chest  0 .535 .18
     head  neck   0 .56 .29     > 0 .575 .42
-    x_straw1 head -.022 .43 .82
-    x_straw2 x_straw1 -.010 .29 .893 > 0 .11 .94
+    x_straw1 head .030 .42 .81
+    x_straw2 x_straw1 .014 .27 .886 > 0 .11 .93
     ear_l head   .070 .648 .30 > .105 .70 .285
     tail1 hips   0 .56 -.27
     tail2 tail1  0 .60 -.42
