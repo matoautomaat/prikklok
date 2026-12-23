@@ -60,7 +60,7 @@ class Beast:
                 v = (b-a)*g; q = (p-a)*g; t = np.clip(q @ v/max(v @ v, 1e-9), 0, 1); e = (np.linalg.norm(q-t[:, None]*v, axis=1)-(ra+(rb-ra)*t))*(flat if flat < 1 else 1); m = e < d; d[m] = e[m]; w[m] = (ta+(tb-ta)*t)[m]
             return d, w
         s.mass(f, (P-R[:, None]).min(0), (P+R[:, None]).max(0), skin, melt, cut, both)
-    def toes(s, at, to, r, skin, n=4, fan=24, long=1, melt=.012, both=True, flat=.8, tip=1.25):
+    def toes(s, at, to, r, skin, n=4, fan=24, long=1, melt=.008, both=True, flat=.85, tip=1.45):
         """Toes from the ankle `at` towards `to` (the longest one), spread; round tips."""
         at, to = np.array(at, float), np.array(to, float); v = to-at
         for i in range(n): x = (i/(n-1)-.5)*2 if n > 1 else 0; a = np.radians(x*fan); l = long*(1-.16*abs(x)); d = np.array([v[0]*np.cos(a)+v[2]*np.sin(a), v[1], v[2]*np.cos(a)-v[0]*np.sin(a)])*l; s.limb([at+d*.25, at+d*.7+[0, r*.25, 0], at+d], [r*.95, r*.85, r*tip], skin, melt, both, flat=flat, n=3)
@@ -165,7 +165,7 @@ class Beast:
             t = np.radians(np.arange(4, 100, 2)); p = e['at']+e['r']*(np.cos(t)[:, None]*e['n']+np.sin(t)[:, None]*ax); i = np.nonzero(s.field(p) < 0)[0]; w.append(t[i[0]] if len(i) else np.radians(96))
         x, y = e['open'] or ((w[0]+w[2])/2, (w[1]+w[3])/2); dx, dy = (w[0]-w[2])/2, (w[1]-w[3])/2
         if e['open']: x, y, dx, dy = np.radians(x), np.radians(y), 0, 0
-        n = unit(e['n']+e['side']*np.tan(dx*.8)+e['up']*np.tan(dy*.8)); m = np.sign(e['side'][0]) or 1; e['side'] = unit(np.cross([0, 1, 0], n))*m; e['up'] = np.cross(n, e['side']*m); e['n'] = n; e['w'], e['h'] = e['r']*np.sin(min(x, 1.45)), e['r']*np.sin(min(y, 1.45)); nr, k = 22, 36; V, Q, F = [], [], []; far = min(np.pi*.8, max(x, y)+.5)
+        n = unit(e['n']+e['side']*np.tan(dx*.8)+e['up']*np.tan(dy*.8)); m = np.sign(e['side'][0]) or 1; e['side'] = unit(np.cross([0, 1, 0], n))*m; e['up'] = np.cross(n, e['side']*m); e['n'] = n; e['w'], e['h'] = e['r']*np.sin(min(x, 1.45)), e['r']*np.sin(min(y, 1.45)); nr, k = 22, 36; V, Q, F = [], [], []; far = min(np.pi*.8, max(x, y)+.3)
         for j in range(nr+1):
             for i in range(k): a = j/nr*far; q = i/k*2*np.pi; d = np.sin(a)*np.cos(q)*e['side']+np.sin(a)*np.sin(q)*e['up']; V.append(e['at']+e['r']*(np.cos(a)*n+d)); Q.append((e['r']*np.sin(a)*np.cos(q)/e['w'] if a < 1.5 else 3*np.cos(q), e['r']*np.sin(a)*np.sin(q)/e['h'] if a < 1.5 else 3*np.sin(q)))
         for j in range(nr):
@@ -221,6 +221,7 @@ class Beast:
         C = C*(1+(e*brush)[:, None]*np.array([1.05, 1, .9])); dark = np.clip(smooth(1-li, .22, .92)*.75+np.clip(-be-.15, 0, 1)*.45+smooth(-n[:, 1], .15, .95)*.25, 0, 1)*shade; C = mixc(C, deep, dark)
         C = mixc(C, lit, np.clip(smooth(be, .35, 1.25)*edge*(.35+.65*li)+smooth(n[:, 1]*li, .45, 1)*edge*.42, 0, 1)); C += (np.clip(n @ unit(np.array([.45, .55, .7])), 0, 1)**2*.05*edge)[:, None]*np.array([1, .85, .5])
         for L, wd, col, much, fade in s.lines:
+            for _ in range(5): L = L-s.slope(L)*s.field(L)[:, None] if s.masses else L
             i = np.nonzero((who != 'eye') & (p > L.min(0)-4*wd).all(1) & (p < L.max(0)+4*wd).all(1))[0]
             if len(i): D, j = cKDTree(L).query(p[i]); w = wd*(np.sin(np.pi*np.clip(j/(len(L)-1), .06, .94))**.5 if fade else 1); C[i] = mixc(C[i], col, (1-smooth(D/w, .65, 1.15))*much)
         m = who == 'eye'
@@ -270,7 +271,18 @@ def unwrap(P, FW, V, F, own, scale, face_at, face):
         if not j.any(): break
         for x, y in zip(np.r_[a[j], b[j]], np.r_[b[j], a[j]]):
             if small[x] and size[isl[y]] > size[isl[x]]: lab[isl == isl[x]] = lab[y]; small[isl == isl[x]] = False
-    k, isl = islands(); bpy.ops.wm.read_factory_settings(use_empty=True); me = bpy.data.meshes.new('m'); C0 = F.ravel(); me.from_pydata(V.tolist(), [], F.tolist()); me.validate(); assert len(me.polygons) == n, 'a triangle was lost'; me.update(); ob = bpy.data.objects.new('m', me); bpy.context.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
+    for turn in range(4):
+        k, isl = islands(); got = flat(P, FW, V, F, own, scale, face_at, face, isl, k, fi); bad = folded(*got[:2], S=1024); print(f'   {k} islands, {got[3]:.0f}% of the sheet, {bad.sum()} triangles fold')
+        if bad.sum() < 12 or turn == 3: return got[:3]
+        bad &= ~eye; bad |= (G @ bad.astype(float) > 0) & ~eye; lab = np.where(bad, 20+turn*10+(s @ unit(ax).T).argmax(1), lab)
+def folded(UV, FU, S):
+    """Which triangles lie on top of another one in the picture."""
+    im = Image.new('I', (S, S)); d = ImageDraw.Draw(im); X = UV*S
+    for i, t in enumerate(FU): d.polygon([tuple(X[j]) for j in t], fill=i+1)
+    c = X[FU].mean(1); T = np.asarray(im)[np.clip(c[:, 1].astype(int), 0, S-1), np.clip(c[:, 0].astype(int), 0, S-1)]-1; ok = T >= 0; a, b, e = (X[FU[np.maximum(T, 0), i]] for i in range(3)); x = lambda p, q, r: (q[:, 0]-p[:, 0])*(r[:, 1]-p[:, 1])-(r[:, 0]-p[:, 0])*(q[:, 1]-p[:, 1]); full = x(a, b, e); full = np.where(np.abs(full) < 1e-9, 1e-9, full); w = np.stack([x(b, e, c), x(e, a, c), x(a, b, c)])/full; return ok & (T != np.arange(len(FU))) & (w.min(0) > .04)
+def flat(P, FW, V, F, own, scale, face_at, face, isl, k, fi):
+    import bpy
+    n = len(F); bpy.ops.wm.read_factory_settings(use_empty=True); me = bpy.data.meshes.new('m'); me.from_pydata(V.tolist(), [], F.tolist()); me.validate(); assert len(me.polygons) == n, 'a triangle was lost'; me.update(); ob = bpy.data.objects.new('m', me); bpy.context.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
     ev = np.zeros(len(me.edges)*2, int); me.edges.foreach_get('vertices', ev); ev = ev.reshape(-1, 2); ek = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); kk = ek[:, 0].astype(np.int64)*len(V)+ek[:, 1]; lo = {}; seam = set()
     for x, i in zip(kk.tolist(), fi.tolist()):
         if x in lo:
@@ -279,7 +291,7 @@ def unwrap(P, FW, V, F, own, scale, face_at, face):
     ekey = np.sort(ev, 1); ekey = ekey[:, 0].astype(np.int64)*len(V)+ekey[:, 1]; me.edges.foreach_set('use_seam', np.array([x in seam for x in ekey.tolist()])); me.uv_layers.new(name='uv'); bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.unwrap(method='ANGLE_BASED', margin=.002); bpy.ops.uv.average_islands_scale(); bpy.ops.object.mode_set(mode='OBJECT')
     uv = np.zeros(n*6); me.uv_layers['uv'].data.foreach_get('uv', uv); uv = uv.reshape(n, 3, 2); area = lambda u: np.abs((u[:, 1, 0]-u[:, 0, 0])*(u[:, 2, 1]-u[:, 0, 1])-(u[:, 2, 0]-u[:, 0, 0])*(u[:, 1, 1]-u[:, 0, 1])); real = np.linalg.norm(np.cross(P[FW[:, 1]]-P[FW[:, 0]], P[FW[:, 2]]-P[FW[:, 0]]), axis=1); ua = np.bincount(isl, area(uv)); ra = np.bincount(isl, real); mid = np.stack([np.bincount(isl, P[FW].mean(1)[:, i]*real) for i in range(3)], 1)/np.maximum(ra, 1e-12)[:, None]; k2 = np.sqrt(ra/np.maximum(ua, 1e-12)); k2 *= np.array([np.array(scale)[own[np.argmax(isl == i)]] for i in range(k)])
     if face_at is not None and len(np.shape(face_at)): k2 *= 1+(face-1)*np.exp(-(np.linalg.norm(mid-face_at, axis=1)/.22)**2)*(ra < ra.sum()*.4)
-    UV, FU, VI = pack(uv*k2[isl][:, None, None], F, isl, k); return UV, FU, VI
+    return pack(uv*k2[isl][:, None, None], F, isl, k)
 def pack(uv, F, isl, k, gap=.006):
     """Every island in its smallest box, tall ones first, side by side on shelves; then as large as the sheet lets them."""
     box = []
@@ -295,13 +307,13 @@ def pack(uv, F, isl, k, gap=.006):
         for i in order:
             w, h = box[i]*sc+g; n = int(np.ceil(w*W))
             if n > W: return None
-            t = nd.maximum_filter1d(top, n, origin=-(n//2) if n % 2 else -(n//2)+0, mode='nearest')[:W-n+1] if n > 1 else top; t = np.array([top[x:x+n].max() for x in range(0, W-n+1, 2)]); x = int(t.argmin())*2; y = t.min()
+            t = np.array([top[x:x+n].max() for x in range(0, W-n+1, 2)]); x = int(t.argmin())*2; y = t.min()
             if y+h > 1: return None
             at[i] = x/W, y; top[x:x+n] = y+h
         return at
     lo, hi = .01, 4/np.sqrt((box[:, 0]*box[:, 1]).sum())
     for _ in range(18): m = (lo+hi)/2; lo, hi = (m, hi) if lay(m) is not None else (lo, m)
-    at = lay(lo); uv = uv*lo+at[isl][:, None]+gap/2; flat = np.c_[F.ravel(), np.round(uv.reshape(-1, 2)*65536).astype(int)]; _, first, inv = np.unique(flat, axis=0, return_index=True, return_inverse=True); print(f'   {k} islands, {100*(box[:, 0]*box[:, 1]).sum()*lo*lo:.0f}% of the sheet'); return uv.reshape(-1, 2)[first], inv.reshape(-1, 3), F.ravel()[first]
+    at = lay(lo); uv = uv*lo+at[isl][:, None]+gap/2; flat = np.c_[F.ravel(), np.round(uv.reshape(-1, 2)*65536).astype(int)]; _, first, inv = np.unique(flat, axis=0, return_index=True, return_inverse=True); return uv.reshape(-1, 2)[first], inv.reshape(-1, 3), F.ravel()[first], 100*(box[:, 0]*box[:, 1]).sum()*lo*lo
 def glb(file, V, U, F, img):
     b = io.BytesIO(); img.save(b, 'PNG'); parts = [V.astype('<f4').tobytes(), U.astype('<f4').tobytes(), F.astype('<u4').tobytes(), b.getvalue()]; views, B = [], b''
     for x in parts: views.append({'buffer': 0, 'byteOffset': len(B), 'byteLength': len(x)}); B += x+b'\0'*(-len(x) % 4)
@@ -339,6 +351,6 @@ def make(id, **forms):
     """P <id>.py look = only the pictures with the grid; else the pack."""
     if 'look' in sys.argv:
         only = [a for a in sys.argv[1:] if a in 'ab']; ims = []
-        for f in only or [k for k in 'ab' if f'{id}_{k}' in MADE]: sh = kit.Shape(f'{id}_{f}'); P, N, C, *_ = sh.dots(.0028); lo, hi = P.min(0), P.max(0); w = max(np.ptp(P, axis=0).max()*1.06, .5); box = lambda a, b: ((lo[a]+hi[a])/2-w/2, (lo[a]+hi[a])/2+w/2, (lo[b]+hi[b])/2-w/2, (lo[b]+hi[b])/2+w/2); ims.append(kit.row([kit.picture(P, N, C, v, 560, box(a, b)) for v, a, b in (('front', 0, 1), ('side', 2, 1), ('top', 0, 2))]))
+        for f in only or [k for k in 'ab' if f'{id}_{k}' in MADE]: sh = kit.Shape(f'{id}_{f}'); P, N, C, *_ = sh.dots(.0019); lo, hi = P.min(0), P.max(0); w = max(np.ptp(P, axis=0).max()*1.06, .5); box = lambda a, b: ((lo[a]+hi[a])/2-w/2, (lo[a]+hi[a])/2+w/2, (lo[b]+hi[b])/2-w/2, (lo[b]+hi[b])/2+w/2); ims.append(kit.row([kit.picture(P, N, C, v, 560, box(a, b)) for v, a, b in (('front', 0, 1), ('side', 2, 1), ('top', 0, 2))]))
         kit.column(ims).save(f'{OUT}/{id}_look.jpg', quality=86); print(f'{OUT}/{id}_look.jpg'); return
     kit.make(id, **forms)
