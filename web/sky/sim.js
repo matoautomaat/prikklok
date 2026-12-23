@@ -11,6 +11,7 @@ export const P = {
   LONG: 8.7, DIVE: 11, DIVE_UP: 4.6, SPRING: 9.3, BELLY: 0.42, MOST: 11.8, // MOST: nobody goes faster than this by themselves
   WALL: 9.9, WALL2: 5.6, KICK: 6.5, SINK: 3, HANG: 0.55, RAIL: 11, // WALL2: the same wall again; HANG: how heavy you are at the top of a long press
   GLIDE: 2.6, FLOAT: 2.1, WAFT: 8.2, // the paper umbrella: how long it carries you (s), how fast you sink, how fast you go
+  FAST: 9.6, RUSH: 1, // the sprint of an open world (C.roam): how fast, and after how long straight on, s
   COYOTE: 0.14, EARLY: 0.18, // a jump just after the edge, a press just before the landing
 };
 export const POWERS = ['soy', 'shield', 'chili', 'bounce', 'rice', 'whirl', 'dash', 'cookie'];
@@ -23,7 +24,7 @@ export function newRunner(id, opt = {}) {
     x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: Math.PI, ground: null, air: 0, jumps: 0, buffer: 0, held: false, sprung: null,
     stun: 0, safe: 0, slide: 0, slideCd: 0, climb: 0, dead: 0,
     power: null, chili: 0, shield: 0, spring: 0, sticky: 0, whirl: 0, slip: 0,
-    dive: 0, dived: false, belly: 0, long: false, wall: null, wallT: 0, wnx: 0, wnz: 0, wasWall: -1, sinking: false, kick: 0, mantle: 0, act: 0, rail: false, vine: null, vineT: 0, roll: 0, glide: false, silk: P.GLIDE, sink: 0, down: 0,
+    dive: 0, dived: false, belly: 0, long: false, wall: null, wallT: 0, wnx: 0, wnz: 0, wasWall: -1, sinking: false, kick: 0, mantle: 0, act: 0, rail: false, vine: null, vineT: 0, roll: 0, rush: 0, rushT: 0, rushA: 0, rushN: 0, rushOff: false, glide: false, silk: P.GLIDE, sink: 0, down: 0,
     cp: 0, falls: 0, fallsHere: 0, lights: 0, gems: 0, coins: 0, done: 0, place: 0, node: 0, stuck: 0, best: 0, emote: null, emoteT: 0, hits: 0,
   };
 }
@@ -138,6 +139,22 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     }
   }
 
+  // ------------------------------------------------------------ the sprint: only in an open world with C.roam
+  // Run straight on for a second and you go faster by yourself, bit by bit; p.rush is how much of it (0..1). A bend
+  // keeps it, a turn, a stop or a steep hill takes it away again. Never near the runs of the trials: they are made for
+  // P.RUN. Whoever wants no sprint for a while (a trial, a fight) puts its name in W.steady and takes it out after.
+  W.steady = new Set();
+  const runs = C.roam ? (C.trials || []).filter(q => q.kind === 'run').flatMap(q => [q.start, ...q.pts, q.flag]) : [], CALM = 15;
+  function rush(p, mx, mz, mag, v0) {
+    if (--p.rushN < 0) { p.rushN = 6; p.rushOff = runs.some(q => (q.x - p.x) ** 2 + (q.z - p.z) ** 2 < CALM * CALM); }
+    const g = p.ground, a = Math.atan2(mx, mz), off = mag > 0.9 ? Math.abs(wrap(a - p.rushA)) : 9; if (mag > 0.2) p.rushA = wrap(p.rushA + wrap(a - p.rushA) * 3 * DT);
+    if (off > 0.7 || p.rushOff || W.steady.size || p.sticky > 0 || p.stun > 0 || p.rail || g && v0 < 5.5) { p.rushT = 0; p.rush = Math.max(0, p.rush - 2.5 * DT); return; }
+    if (!g) return; // in the air it stays as it was
+    if (off < 0.35) p.rushT += DT; if (p.rushT < P.RUSH) return;
+    const e = 0.5, up = g.kind === 'land' ? (g.top(p.x + mx / mag * e, p.z + mz / mag * e) - g.top(p.x, p.z)) / e : g.kind === 'ramp' ? (mx * rise(g).x + mz * rise(g).z) * (g.y1 - g.y0) / (2 * g.lhz) : 0, most = clamp(1 - (up - 0.15) / 0.35, 0, 1);
+    p.rush = p.rush > most ? Math.max(most, p.rush - 1.5 * DT) : off < 0.35 ? Math.min(most, p.rush + DT / 0.9) : p.rush;
+  }
+
   // ------------------------------------------------------------ one runner
   const idle = { x: 0, z: 0, jump: false, slide: false, use: false };
   const less = v => (v > DT ? v - DT : 0);
@@ -181,7 +198,9 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     if (p.sticky > 0) top *= 0.45;
 
     // the action button. On the ground: a slide, low enough for the high bars. In the air: a dive.
-    const v0 = Math.hypot(p.vx, p.vz), aim = mag > 0.2, fx = aim ? mx / mag : Math.sin(p.yaw), fz = aim ? mz / mag : Math.cos(p.yaw), firm = g || p.air < P.COYOTE && p.jumps === 0;
+    const v0 = Math.hypot(p.vx, p.vz), soft = (C.park || C.roam) && !p.bot; // soft: how a stop and a short tap feel
+    if (C.roam && !p.bot) { rush(p, mx, mz, mag, v0); if (p.rush > 0 && p.chili <= 0 && !p.glide) top *= 1 + (P.FAST / P.RUN - 1) * p.rush * p.rush * (3 - 2 * p.rush); }
+    const aim = mag > 0.2, fx = aim ? mx / mag : Math.sin(p.yaw), fz = aim ? mz / mag : Math.cos(p.yaw), firm = g || p.air < P.COYOTE && p.jumps === 0;
     if (p.act > 0 && p.stun <= 0 && !p.rail) {
       if (firm && p.slideCd <= 0 && p.belly <= 0) {
         const v = Math.min(P.MOST, Math.max(v0, P.SLIDE)); p.act = 0; p.slide = 0.6; p.slideCd = 0.95; p.vx = fx * v; p.vz = fz * v; emit('slide', p);
@@ -204,14 +223,14 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       const a = Math.atan2(p.vx, p.vz) + (aim ? clamp(wrap(Math.atan2(mx, mz) - Math.atan2(p.vx, p.vz)), -rate, rate) : 0);
       p.vx = Math.sin(a) * sp; p.vz = Math.cos(a) * sp; p.x += blow * dt;
     } else {
-      let acc = g ? (surf === 'ice' ? 11 : surf === 'slide' ? 10 : oil ? 7 : mag < 0.1 ? 72 : along < -0.1 ? 92 : 58) : p.glide ? 15 : 31;
+      let acc = g ? (surf === 'ice' ? 11 : surf === 'slide' ? 10 : oil ? 7 : mag < 0.1 ? (C.roam && !p.bot ? 54 : 72) : along < -0.1 ? 92 : 58) : p.glide ? 15 : 31;
       if (p.slide > 0 || p.slip > 0) acc = 9;
       if (p.kick > 0 && along < 0.7) acc = p.kick > 0.3 || mag < 0.1 ? 4 : 13; // just off a wall: first you fly
       if (p.stun > 0) acc = g ? 14 : 1.5; else if (p.nudge > 0) { p.nudge -= dt; if (!p.glide) acc = 7; } // just pushed: first you fly a little
       let dvx = mx * top + blow - p.vx, dvz = mz * top - p.vz;
       const dl = Math.hypot(dvx, dvz);
       let lim = acc * dt;
-      if (C.park && !slick && !p.slide && !p.kick && !p.glide && !p.bot) {
+      if (soft && !slick && !p.slide && !p.kick && !p.glide) {
         // Ease the last few centimetres of a stop or reversal. Finish at
         // exactly zero so small stick corrections never turn into drift.
         if (dl > 0.1) lim = Math.min(lim, dl * 0.55);
@@ -253,9 +272,9 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       }
       else if (p.jumps < 2) { p.vy = P.JUMP2 * jf; p.jumps = 2; p.buffer = 0; p.flip = 0.5; p.long = false; p.cut = false; emit('jump2', p); }
     }
-    // Let go for a short hop. In the park spread the cut across up to
+    // Let go for a short hop. In an open world spread the cut across up to
     // three ticks, so the first frame after a quick tap still rises freely.
-    if (C.park && !p.bot) {
+    if (soft) {
       if (!inp.jump && p.cut && p.vy > 5) p.vy = Math.max(5, p.vy - 108 * dt);
     } else if (release && p.cut && p.vy > 5) p.vy = 5;
     if (p.vy <= -2.2) p.cut = false;

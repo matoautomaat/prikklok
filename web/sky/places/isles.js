@@ -14,6 +14,7 @@ import { AT, SITE, HOUSE, FLOOR, CEIL } from './resto_plan.js';
 import { RIDGE } from './resto_front.js';
 import { GROUND } from './resto_yard.js';
 import { TRIALS } from '../echo/rules/trials.js';
+import { WIDE, WIDE_AREAS, GATES, GIANT, lifeOf, addWide } from './isles_wide.js';
 
 export const WORLD = 1;        // raise this when anything in the world moves
 export const PACK = 'isles';   // the models of this world: assets/isles.pack
@@ -28,7 +29,8 @@ const ROCK = { rock_a: [1.5, 1.2, 1.35], rock_b: [1, 0.9, 1.9], rock_c: [0.8, 0.
 // the areas, and the light of each (look.js, AREA)
 const AREAS = [['camp', 'morning'], ['meadow', 'clear'], ['grove', 'dusk'], ['falls', 'mist'], ['ember', 'golden'], ['crags', 'windy'], ['moon', 'moon'], ['resto', 'clear']];
 
-export function makeCourse({ level = 2 } = {}) {
+// south, west: the great land round it (isles_wide.js); the world of today has neither
+export function makeCourse({ level = 2, south = WIDE.south, west = WIDE.west } = {}) {
   const K = createKit({ seed: WORLD + (0.5 - level) / 7919, level }), { C, decor, lantern, falls } = K; C.seed = WORLD; C.open = true;
   C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.cats = []; C.treasures = []; C.pads = [];
 
@@ -362,12 +364,19 @@ export function makeCourse({ level = 2 } = {}) {
     temple('crags', 74, 4, W, 2.15, 2.15, four(1.62, 1.62), [0, 5.8]);
     area = 'moon'; isle(-12, [[86.4, -115.4, 5.5]], [], { h: 3, flat: true, quiet: true, ragged: 0.2 }); temple('moon', 85.4, -117, 0.56, 2.4, 0, [...round(1.95, 8, TAU / 16), [0, 0, 0.7]], [0, 6]); }
 
+  // ========================================================== the great land in the west and the south, last of all: whatever stood here before keeps its place and its id
+  const wide = south || west; if (wide) {
+    addWide(K, { land: isle, setArea: k => { area = k; }, join: (g, list) => { g.area = list[0][0]; lands.push(g); discs.push(...list); }, top, road, lamp, body, block, thing, grow, rock, tree, elder, bamboo, home, find, safe, trail, pool, decor }, { south, west });
+    C.wonders.find(w => w.kind === 'giant').pts = GIANT; C.roam = true; C.life = lifeOf({ south, west });
+  }
+
   // ---------------------------------------------------------- close the world
-  C.areas = AREAS.map(([key, mood]) => { const l = discs.filter(d => d[0] === key), r = Math.max(...l.map(d => d[3])), [, x, z] = l.find(d => d[3] === r); return { key, x, z, r: Math.max(...l.map(d => Math.hypot(d[1] - x, d[2] - z) + d[3])), y: top(x, z), mood, name: 'area_' + key }; });
+  C.areas = [...AREAS, ...(south ? WIDE_AREAS.south : []), ...(west ? WIDE_AREAS.west : [])].map(([key, mood]) => { const l = discs.filter(d => d[0] === key), r = Math.max(...l.map(d => d[3])), [, x, z] = l.find(d => d[3] === r); return { key, x, z, r: Math.max(...l.map(d => Math.hypot(d[1] - x, d[2] - z) + d[3])), y: top(x, z), mood, name: 'area_' + key }; });
   Object.assign(C.areas.find(a => a.key === 'resto'), { view: { lx: AT.x - 3, ly: AT.y + 4, lz: AT.z } }); // the film looks at the front
   const areaOf = Object.fromEntries(C.areas.map(a => [a.key, a]));
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -30, wide: 200, zones: [] });
   C.areaAt = (x, z) => { if (A.sd(x, z) < 1) return areaOf.camp; let best = areaOf.meadow, v = 1e9; for (const d of discs) { if (d[0] === 'camp') continue; const e = Math.hypot(x - d[1], z - d[2]) - d[3]; if (e < v) { v = e; best = areaOf[d[0]]; } } return best; };
+  if (wide) C.gates = C.areas.map(({ key }) => { const [x, z, yaw] = GATES[key]; return { area: key, x, y: top(x, z), z, yaw }; });
   C.zones = C.areas; C.zoneAt = (x, z) => C.areas.indexOf(C.areaAt(x, z));
   return C;
 }

@@ -52,7 +52,7 @@ test('who runs off an edge comes back on firm ground beside it, never in the air
     const x = g.x + bx, z = g.z + bz, y = g.top(x, z) + 0.02; if (g.sd(x, z) > -2 || floorAt(C, x, z, 1e6) > y) continue;
     const p = newRunner('me'), W = createRace({ course: C, level: 1, runners: [p], countdown: 0 }); W.clock = 0; Object.assign(p, { x, z, y }); let off = null;
     for (let i = 0; i < 12 / DT && !p.falls; i++) { W.step({ me: { x: dx, z: dz } }); W.ev.length = 0; if (p.ground) off = [p.x, p.z, p.ground]; }
-    if (!p.falls || C.lifts.some(l => Math.hypot(p.last.x - l.x, p.last.z - l.z) < l.r * 1.42)) continue; // came against something, onto another land, or a wind takes you up again
+    if (!p.falls || !p.last || C.lifts.some(l => Math.hypot(p.last.x - l.x, p.last.z - l.z) < l.r * 1.42)) continue; // came against something, onto another land, or a wind takes you up again
     for (let i = 0; i < 1.2 / DT; i++) W.step({ me: { x: 0, z: 0 } });
     const what = `${g.area} ${x.toFixed(0)}, ${z.toFixed(0)} way ${dx.toFixed(1)}, ${dz.toFixed(1)}`; assert.ok(p.ground && p.falls === 1, 'in the air again: ' + what);
     if (off[2].kind === 'land' && p.ground === off[2]) { assert.ok(p.ground.sd(p.x, p.z) < -0.25, `on the brink (${p.ground.sd(p.x, p.z).toFixed(2)}): ` + what); if (p.ground.sd(p.x, p.z) < -0.9) deep++; worst = Math.max(worst, Math.hypot(p.x - off[0], p.z - off[1])); } n++;

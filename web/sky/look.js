@@ -301,7 +301,7 @@ const FRAG = `
     col += ( alb * 0.65 + 0.20 ) * skRim * r * skP.z * ( 0.55 + 0.45 * sh ); }
   if ( skCloudN.w > 0.02 ) { // the shadow of a cloud that passes: one look in one small picture. Soft, a little blue, and less where it is shade already
     float k = texture2D( skClouds, ( skW.xz - skSun.xz * ( skW.y / max( skSun.y, 0.35 ) ) - skCloudN.xy ) * ${SPREAD} ).r;
-    col *= 1.0 - vec3( 0.42, 0.37, 0.23 ) * skCloudN.w * smoothstep( skCloudN.z, skCloudN.z + 0.72, k ) * mix( 0.40, 1.0, lit ); }
+    col *= 1.0 - vec3( 0.50, 0.44, 0.28 ) * skCloudN.w * smoothstep( skCloudN.z, skCloudN.z + 0.62, k ) * mix( 0.40, 1.0, lit ); }
   if ( skNight > 0.004 ) { float l = dot( col, vec3( 0.24, 0.58, 0.18 ) ); col = mix( col, l * vec3( 0.74, 0.94, 1.36 ), skNight * 0.58 ); } // in the dark the colours go
   vec3 glim = vec3( 0.0 ); // all warm light together, before it falls on the colour
   #ifndef SK_LOW // the warm light of the nearest lanterns
