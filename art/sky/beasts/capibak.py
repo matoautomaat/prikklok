@@ -6,6 +6,11 @@ def block(b, at, half, r, skin, melt=.03, turn=(0, 0, 0), both=False, cut=False,
     at, h = np.array(at, float), np.array(half, float); M = turned(turn); r = min(r, h.min()*.98); big = np.abs(M) @ (h*(1+abs(taper)))
     def f(p): q = (p-at) @ M; k = 1-taper*np.clip(q[:, 1]/h[1], -1, 1); q = np.abs(q/np.c_[k, np.ones(len(q)), k])-(h-r); return np.linalg.norm(np.maximum(q, 0), axis=1)+np.minimum(q.max(1), 0)-r, np.zeros(len(p))
     b.mass(f, at-big, at+big, skin, melt, cut, both)
+def look(b, at, r, dir, skin, lid=36, wide=52, both=True, **paint):
+    """An eye that lies IN the head: a soft bump of flesh round it and a calm upper lid over it. lid, wide: how far it is open above and round, in degrees."""
+    at, n = np.array(at, float), unit(np.array(dir, float)); up = np.cross(n, unit(np.cross([0, 1, 0], n))); B = 1.30; k = (B*B-1-.42**2)/.84; k += np.cos(np.radians(wide))-k; R = np.sqrt(1+.84*k+.42**2)
+    b.ball(at-n*r*.42, r*R, skin, .018, both=both); t = np.tan(np.radians(lid)); L = np.sqrt(1+.30**2+(.30*t)**2); b.ball(at+up*r*.30-n*r*.30*t, r*L*1.004, skin, .010, both=both)
+    b.eye(at, r, dir, **{**dict(size=.95, dot=.68, lash='#5E3826', ring='#4A2418', pupil='#22120E'), **paint})
 def brick(b, name, at, half, skin, turn=(0, 0, 0), r=.022, bev=.016, seed=0, m=2, hollow=0, fine=False, rough=.004, top=0, both=False, bottom=False):
     """A real brick with worn edges. hollow: a shallow dish in its top, that deep. top: how much smaller the top is."""
     if both: brick(b, name, np.array(at)*[-1, 1, 1], half, skin, np.array(turn)*[1, -1, -1], r, bev, seed+50, m, hollow, fine, rough, top)

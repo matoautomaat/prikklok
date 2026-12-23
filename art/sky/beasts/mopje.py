@@ -1,9 +1,10 @@
 """ECHO ISLES - Mopje, the pug whose curly tail is a paper pinwheel, and Mopsmolen, a broad old gentleman with three of them on a red
 pole, like the stick of a pinwheel seller at the new-year fair. Made here from nothing (_raw.py)."""
 from _raw import make, np, part, raw, smooth, unit, noise
+from capibak import look
 def colours(b, fur='#E3BC86', belly='#F6E4C2', dark='#4F3743'):
     b.skin('fur', fur, deep='#9C6248', light='#FFE9BE', brush=.10, grain=22, shade=.62); b.skin('belly', belly, deep='#C99A74', light='#FFFBEC', brush=.05, shade=.5); b.skin('dark', dark, deep='#271A28', light='#8D6A74', brush=.09, shade=.55, edge=.45); b.skin('nose', '#2B1D26', deep='#140C14', light='#8A7484', brush=.02)
-    b.skin('tongue', '#EF8F8A', deep='#B8545C', light='#FFD0C4', brush=.03); b.skin('red', '#E04A38', deep='#96262C', light='#FF9C78', brush=.05, shade=.45, edge=.5); b.skin('yellow', '#F4C043', deep='#C77E2C', light='#FFEB9C', brush=.05, shade=.4, edge=.5); b.skin('green', '#4BA477', deep='#24604E', light='#A2DDAE', brush=.05, shade=.45, edge=.5); b.skin('red2', '#FFCDB4', deep='#D98A74', light='#FFF3E6', brush=.04, shade=.4, edge=.4); b.skin('yellow2', '#FFEDB4', deep='#DDB068', light='#FFFBE6', brush=.04, shade=.4, edge=.4); b.skin('green2', '#C9EBCB', deep='#7FB79A', light='#F2FFF0', brush=.04, shade=.4, edge=.4); b.skin('wood', '#8A5530', deep='#4C2A1E', light='#D29A62', brush=.12, grain=30)
+    b.skin('tongue', '#EF8F8A', deep='#B8545C', light='#FFD0C4', brush=.03); b.skin('red', '#E04A38', deep='#96262C', light='#FF9C78', brush=.05, shade=.45, edge=.5); b.skin('yellow', '#F4C043', deep='#C77E2C', light='#FFEB9C', brush=.05, shade=.4, edge=.5); b.skin('green', '#4BA477', deep='#24604E', light='#A2DDAE', brush=.05, shade=.45, edge=.5); b.skin('red2', '#F79A6E', deep='#C9583E', light='#FFD9B8', brush=.04, shade=.4, edge=.4); b.skin('yellow2', '#FFDD7A', deep='#D99C3E', light='#FFF6CC', brush=.04, shade=.4, edge=.4); b.skin('green2', '#9BD6A0', deep='#4F9874', light='#E0F8D8', brush=.04, shade=.4, edge=.4); b.skin('wood', '#8A5530', deep='#4C2A1E', light='#D29A62', brush=.12, grain=30)
 def wheel(b, name, at, R, cols, n=4, deep=.21, back=-1, turn=20, fine=False, hub=.15):
     """A pinwheel of paper: every sail lies flat along one edge, curls round and has its other corner pinned on the axle. It looks to -z."""
     at = np.array(at, float); h = R*deep; pol = lambda r, a, z: np.array([r*np.sin(a), r*np.cos(a), back*z])
@@ -12,7 +13,7 @@ def wheel(b, name, at, R, cols, n=4, deep=.21, back=-1, turn=20, fine=False, hub
         def f(u, v, a1=a1, a0=a0):
             C, B, T = pol(R, a1, 0), pol(R*1.02, a1+(a0-a1)*.60, h*.95), pol(R*.10, a0, h); E = (1-u)**2*C+2*u*(1-u)*B+u*u*T; K = pol(R*.5, a1, 0)*(1-u)+pol(R*.80, a0-.12, h*.42)*u; O = pol(R*.05, a1, 0); return at+(1-v)**2*O+2*v*(1-v)*K+v*v*E
         G = np.array([[f(u, v) for v in np.linspace(0, 1, 7)] for u in np.linspace(0, 1, 7)]); ny = unit(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)))[..., 1].mean(); c = cols[i % len(cols)]; two = (c, c+'2') if ny < -.1 else (c+'2', c)     # sheet() turns a thing that hangs upside down: then the colours change places
-        b.sheet(name, f, 6, 6, R*.035, two[0], uv=1.3, under=two[1])
+        b.sheet(name, f, 6, 6, R*.055, two[0], uv=1.3, under=two[1])
     r = R*hub; b.lathe(name, [(0, h+R*.10), (r*.6, h+R*.09), (r, h+R*.04), (r, h-R*.01), (r*.8, h-R*.04), (0, h-R*.04)], 'wood', at, (0, 0, back), n=14, more=1); b.lathe(name, [(0, h+R*.17), (r*.40, h+R*.145), (r*.42, h+R*.08), (0, h+R*.08)], 'yellow', at, (0, 0, back), n=10, more=1, fine=True)
 def ear(b, s, root0, root1, crest, tip, wide, name):
     """A small folded ear: up from the head, over and down to its tip."""
@@ -29,17 +30,23 @@ def face(b, y, z, k, old=0):
 def paws(b, x, z, r, both=True):
     b.ball((x, r*.80, z+r*.5), (r*1.12, r*.80, r*1.25), 'fur>fur', .02, both=True); b.toes((x, r*.62, z+r*.75), (x*1.02, r*.42, z+r*1.95), r*.40, 'belly', 3, 28)
     for dx in (-.36, .36): b.line([(x+dx*r, r*.95, z+r*1.75), (x+dx*r, r*.30, z+r*2.05)], r*.055, '#8A5A48', both=True)
+def coat(b, y0, y1, zf, zb):
+    """A real coat: dark saddle over the back that thins out down the flanks, pale inside of the legs, pale rump and throat, warm shoulders."""
+    s = lambda p: (p[:, 1]-y0)/(y1-y0)+.55*(noise(p*[1, 1, .55], 15)-.5)+.25*(noise(p, 40)-.5); on = lambda p: smooth(zf-p[:, 2], -.02, .10)
+    b.patch(lambda p, n, q: smooth(s(p), .52, .95)*on(p), '#C08A54', on='flesh', much=.75); b.patch(lambda p, n, q: smooth(s(p), .92, 1.22)*on(p), '#8F5E3A', on='flesh', much=.75)
+    b.patch(lambda p, n, q: 1-smooth(s(p), -.25, .22), '#F6E2BC', on='flesh', much=.6)
+    b.patch(lambda p, n, q: smooth(-n[:, 2], .35, .8)*(p[:, 2] < zb)*(1-smooth(s(p), .35, .75))*(np.abs(p[:, 0]) < .12), '#F8E9C8', on='flesh', much=.8)
 def young(b):
     colours(b)
     b.ball((0, .315, -.045), (.165, .150, .215), 'fur'); b.ball((0, .330, .085), (.160, .165, .125), 'fur', .06); b.ball((0, .325, -.185), (.158, .150, .125), 'fur', .06); b.ball((0, .225, -.03), (.125, .090, .185), 'belly', .04); b.ball((0, .300, .150), (.118, .135, .085), 'belly', .04)
     b.ball((0, .605, .165), (.208, .178, .175), 'fur', .07); b.ball((.108, .545, .205), (.100, .088, .100), 'fur', .05, both=True); b.ball((0, .690, .13), (.150, .100, .130), 'fur', .05)
-    face(b, .605, .165, 1.); b.eye((.116, .612, .270), .086, (.44, .06, .90), iris='#B8672C', ring='#4A2418', pupil='#22120E', size=.86, dot=.62, open=(50, 48))
-    b.limb([(.060, .712, .290), (.112, .716, .272), (.172, .676, .215)], [.013, .018, .012], 'fur', .014, both=True); b.ball((.026, .478, .335), (.024, .030, .011), 'tongue', .003, (18, 0, 0)); b.line([(.026, .498, .36), (.026, .462, .36)], .004, '#C25F66', fade=False)
+    face(b, .605, .165, 1.); look(b, (.112, .606, .268), .070, (.40, .05, .90), 'fur', 34, 54, iris='#A65A28')
+    b.ball((.026, .478, .335), (.024, .030, .011), 'tongue', .003, (18, 0, 0)); b.line([(.026, .498, .36), (.026, .462, .36)], .004, '#C25F66', fade=False)
     for s, k in ((1, 'l'), (-1, 'r')): ear(b, s, (.090, .765, .125), (.195, .690, .105), (.185, .815, .165), (.205, .640, .235), .055, 'ear_'+k)
     b.limb([(.086, .27, .095), (.090, .16, .100), (.090, .055, .105)], [.070, .054, .048], 'fur', .035, both=True); paws(b, .090, .105, .050)
     b.ball((.108, .245, -.195), (.078, .110, .100), 'fur', .04, both=True); b.limb([(.112, .18, -.215), (.106, .055, -.215)], [.058, .048], 'fur', .03, both=True); paws(b, .106, -.215, .050)
     b.limb([(0, .400, -.250), (0, .470, -.318), (0, .580, -.352), (0, .700, -.345)], [.052, .042, .034, .031], 'fur', .05)
-    b.patch(lambda p, n, q: (1-smooth(np.abs(p[:, 0])+.03*(noise(p, 12)-.5), .022, .060))*(n[:, 1] > -.2)*smooth(.10-p[:, 2], 0, .12)*(p[:, 1] > .36)*(1-smooth(p[:, 1], .52, .62)), '#B07F50', on='flesh', much=.75)
+    coat(b, .16, .455, .16, -.20)
     b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-[.170, .545, .255])/[.05, .035, .05], axis=1), .3, 1.15), '#F09A7C', on='flesh', much=.4)
     b.lathe('axle', [(0, -.040), (.018, -.040), (.018, .050), (0, .050)], 'wood', (0, .722, -.385), (0, 0, -1), n=10, more=1); wheel(b, 'wheel', (0, .722, -.425), .272, ('red', 'yellow'))
 def grown(b):
@@ -47,12 +54,12 @@ def grown(b):
     b.ball((0, .415, .100), (.190, .190, .165), 'fur'); b.ball((0, .410, -.07), (.146, .140, .180), 'fur', .06); b.ball((0, .400, -.215), (.158, .145, .115), 'fur', .05); b.ball((0, .315, -.05), (.105, .070, .17), 'belly', .04); b.ball((0, .380, .190), (.135, .150, .085), 'belly', .045)
     b.limb([(0, .47, .13), (0, .56, .205)], [.142, .122], 'fur', .05); b.ball((0, .635, .245), (.158, .142, .140), 'fur', .05); b.ball((.086, .580, .275), (.080, .080, .082), 'fur', .04, both=True); b.ball((0, .705, .220), (.118, .080, .105), 'fur', .04)
     face(b, .632, .243, .80, 1); b.ball((.046, .562, .372), (.046, .026, .030), 'lips', .016, both=True); b.ball((0, .538, .348), (.040, .026, .032), 'lips', .016)
-    b.limb([(.020, .575, .405), (.060, .560, .400), (.098, .530, .365)], [.014, .017, .008], 'lips', .008, both=True)
-    b.eye((.090, .640, .325), .068, (.42, .04, .90), iris='#B8672C', ring='#4A2418', pupil='#22120E', size=.86, dot=.62, open=(50, 46)); b.limb([(.040, .722, .348), (.090, .726, .330), (.140, .690, .285)], [.013, .019, .011], 'lips', .010, both=True); b.limb([(.060, .592, .372), (.105, .585, .345), (.140, .600, .30)], [.006, .011, .006], 'fur', .010, both=True)
+    b.limb([(.018, .574, .405), (.060, .556, .400), (.106, .566, .360)], [.013, .016, .007], 'lips', .008, both=True)
+    look(b, (.086, .640, .322), .056, (.38, .03, .90), 'fur', 22, 52, iris='#A65A28'); b.limb([(.038, .716, .345), (.082, .718, .335), (.128, .690, .295)], [.008, .013, .007], 'lips', .008, both=True)
     for s, k in ((1, 'l'), (-1, 'r')): ear(b, s, (.070, .765, .205), (.152, .705, .190), (.150, .800, .235), (.162, .650, .290), .045, 'ear_'+k)
     b.limb([(.112, .37, .115), (.120, .20, .125), (.120, .055, .130)], [.092, .066, .056], 'fur', .04, both=True); paws(b, .120, .130, .056)
     b.ball((.108, .330, -.215), (.080, .125, .105), 'fur', .04, both=True); b.limb([(.114, .24, -.200), (.118, .160, -.255), (.118, .055, -.240)], [.070, .056, .052], 'fur', .03, both=True); paws(b, .118, -.240, .054)
-    b.patch(lambda p, n, q: (1-smooth(np.abs(p[:, 0])+.03*(noise(p, 12)-.5), .030, .072))*(n[:, 1] > -.2)*smooth(.16-p[:, 2], 0, .10)*(p[:, 1] > .43), '#A8743F', on='flesh', much=.8)
+    coat(b, .20, .545, .22, -.22)
     # the cord with its button, the pole with its yoke
     T = np.linspace(0, 2*np.pi, 29); c, n_ = np.array([0, .492, .150]), unit(np.array([0, .80, .62])); e = np.cross([1, 0, 0], n_); ring = []
     for t in T: d = np.array([1, 0, 0])*np.sin(t)+e*-np.cos(t); q = np.linspace(.05, .3, 120); g = b.field(c+q[:, None]*d); i = np.nonzero(g < 0)[0]; ring.append(c+d*((q[i[-1]] if len(i) else .1)+.012))

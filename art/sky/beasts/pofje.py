@@ -31,11 +31,11 @@ def crease(b, k, z, y0, y1, on, fold):
     a = lambda p: np.arctan2(p[:, 0], p[:, 2]-z)/TAU*k; ok = lambda p, q: smooth(p[:, 1], y0, y0+.03)*(1-smooth(p[:, 1], y1-.02, y1))*(q[:, 1] < .55)
     b.patch(lambda p, n, q: (1-smooth(np.abs(a(p)-np.round(a(p))), .02, .07))*ok(p, q), fold, on=on, much=.75); b.patch(lambda p, n, q: (1-smooth(np.abs((a(p) % 1)-.5), .015, .05))*ok(p, q), '#FFF2D6', on=on, much=.8)
     for h, t in ((.30, .05), (.68, -.04)): b.patch(lambda p, n, q, h=h, t=t: (1-smooth(np.abs(p[:, 1]-y0-(y1-y0)*(h+t*np.sin(a(p)/k*TAU*2+h*9))), .002, .006))*ok(p, q)*(np.sin(a(p)*2.2+h*20) > -.3), fold, on=on, much=.5)
-def face(b, c, k, eye, look):
+def face(b, c, k, eye, look, brow=0):
     """The face of a red panda: white brows, white cheeks, a dark-red stripe from the eye to the mouth, lips that blow. c = middle of the head, k = its size."""
     c = np.array(c, float); P = lambda x, y, z: tuple(c+np.array([x, y, z])*k)
     b.ball(P(.46, -.24, .50), (.34*k, .27*k, .32*k), 'white', .06*k, both=True); b.ball(P(0, -.24, .74), (.32*k, .25*k, .34*k), 'white', .07*k); b.eye(P(.42, .07, .53), eye, look, iris='#8E4E1E', white='#3A1A18', size=1.0, dot=.72, ring='#2A1014', lash='#2A1014')
-    b.patch(lambda p, n, q: (lambda d: (1-smooth(np.linalg.norm(d/[.17, .085, .5], axis=1), .7, 1.1)))((side(p)-c)/k @ np.array([[.94, .34, 0], [-.34, .94, 0], [0, 0, 1]])-np.array([.40*.94-.50*.34, .40*.34+.50*.94, .62])), '#FFF4E2', on='flesh', much=.95)
+    b.patch(lambda p, n, q: (lambda d: (1-smooth(np.linalg.norm(d/[.17, .085, .5], axis=1), .7, 1.1)))((side(p)-c)/k @ np.array([[.94, .34, 0], [-.34, .94, 0], [0, 0, 1]])-np.array([.40*.94-.50*.34, .40*.34+.50*.94+brow, .62])), '#FFF4E2', on='flesh', much=.95)
     a, e = np.array([.50, -.12]), np.array([.36, -.60]); 
     def tear(p, n, q): d = (side(p)-c)/k; t = np.clip(((d[:, :2]-a) @ (e-a))/((e-a) @ (e-a)), 0, 1); return (1-smooth(np.linalg.norm(d[:, :2]-a-t[:, None]*(e-a), axis=1), .030+.035*(1-t), .11))*(d[:, 2] > .2)*(d[:, 1] < -.05)
     b.patch(lambda p, n, q: 1-smooth(np.linalg.norm(((side(p)-c)/k-[.70, -.27, .50])/[.34, .27, .55], axis=1), .72, 1.05), '#FFF0DC', on='flesh', much=.9)
@@ -101,7 +101,7 @@ def grown(b):
     b.ball((0, .285, -.012), (.226, .222, .198), 'fur'); b.ball((0, .505, -.010), (.158, .170, .135), 'fur', .08); b.ball((0, .315, .072), (.182, .215, .158), 'dark', .03); b.ball((0, .520, .052), (.128, .150, .104), 'dark', .04)
     # weight on his left leg, the other a step out
     b.limb([(.105, .20, .0), (.118, .10, .005), (.118, .045, .03)], [.092, .078, .064], 'dark', .05); b.ball((.120, .037, .085), (.064, .037, .108), 'dark', .03); b.limb([(-.110, .21, .0), (-.165, .11, .055), (-.182, .045, .085)], [.090, .076, .062], 'dark', .05); b.ball((-.194, .036, .140), (.062, .036, .104), 'dark', .03, turn=(0, -18, 0))
-    b.ball((0, .645, -.005), (.105, .08, .09), 'fur', .05); b.ball(c, (.222, .172, .186), 'fur', .05); face(b, c, k, .084, (.36, .04, 1)); ear(b, c, k)
+    b.ball((0, .645, -.005), (.105, .08, .09), 'fur', .05); b.ball(c, (.222, .172, .186), 'fur', .05); face(b, c, k, .079, (.36, .04, 1), .055); ear(b, c, k)
     ringed(b, TAIL2, [.055, .068, .084, .092, .092, .088, .066], 6, .12)
     # left hand holds a paper cone out to you, the right one is lifted: careful, hot
     b.limb([(.140, .555, .01), (.232, .475, .070), (.243, .455, .175), (.222, .480, .245)], [.060, .053, .046, .040], 'dark', .035); b.ball((.216, .490, .272), (.043, .036, .040), 'dark', .02); b.limb([(-.140, .555, .01), (-.255, .490, .060), (-.300, .560, .140), (-.300, .640, .175)], [.060, .053, .045, .038], 'dark', .035); b.ball((-.300, .655, .180), (.046, .040, .030), 'dark', .02)

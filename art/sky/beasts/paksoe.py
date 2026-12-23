@@ -22,12 +22,15 @@ def leaf(b, name, P, side, wide, shape=SPOON, cup=.10, ruff=.012, waves=3.2, rib
     vein = lambda p, m, q: (1-smooth(np.abs((q[:, 1]*7-np.abs(q[:, 0]-.5)*5.0+.5) % 1-.5), .035, .10))*smooth(np.abs(q[:, 0]-.5), .03, .07)*(1-smooth(np.abs(q[:, 0]-.5), .36, .46))*smooth(q[:, 1], .2, .35)*(1-smooth(q[:, 1], .82, .95))
     b.patch(vein, '#C2E08C', on=name, much=.6); b.patch(lambda p, m, q: 1-smooth(np.minimum(np.minimum(q[:, 0], 1-q[:, 0])*2.2, 1-q[:, 1]), .02, .11), '#B2DB70', on=name, much=.7); b.patch(lambda p, m, q: (1-smooth(np.abs(q[:, 0]-.5)*(1+q[:, 1]*2.2), .05, .16)), '#E4F0BE', on=name, much=.75)
 def blush(b, at, r, much=.7): b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((p*np.where(p[:, :1] < 0, [[-1, 1, 1]], [[1, 1, 1]])-np.array(at))/np.array(r), axis=1), .3, 1.15), '#EE9C86', on='flesh', much=much)
-def ribbed(b, at, r, skin, axis, k, deep, where, melt=.03):
+def ribbed(b, at, r, skin, axis, k, deep, where, melt=.03, tip=0):
     """An egg with soft ridges along it, round the line from tail to nose: the grooves of a whale's throat = the ribs of a stalk."""
     at, r = np.array(at, float), np.array(r, float)
-    def f(p): q = p-at; a = np.linalg.norm(q/r, axis=1); g = np.maximum(np.linalg.norm(q/r**2, axis=1), 1e-6); w = np.arctan2(q[:, 0], -q[:, 1] if axis == 'z' else q[:, 2]); return a*(a-1)/g-deep*(np.abs(np.cos(w*k))**.7-.6)*where(p, w), np.zeros(len(p))
-    b.mass(f, at-r-.03, at+r+.03, skin, melt, False, False)
-    b.patch(lambda p, n, q: (lambda w: (1-smooth(np.abs(np.cos(w*k)), .10, .36))*where(p, w))(np.arctan2(p[:, 0]-at[0], -(p[:, 1]-at[1]) if axis == 'z' else p[:, 2]-at[2])), '#9DB878', on='flesh', much=.75)
+    def f(p): q = p-at; q = q+np.c_[q[:, 0]*0, q[:, 2]*tip, q[:, 0]*0]; a = np.linalg.norm(q/r, axis=1); g = np.maximum(np.linalg.norm(q/r**2, axis=1), 1e-6); w = np.arctan2(q[:, 0], -q[:, 1] if axis == 'z' else q[:, 2]); return a*(a-1)/g-deep*(np.abs(np.cos(w*k))**.7-.6)*where(p, w), np.zeros(len(p))
+    b.mass(f, at-r-[.03, .03+abs(tip)*r[2], .03], at+r+[.03, .03+abs(tip)*r[2], .03], skin, melt, False, False)
+    b.patch(lambda p, n, q: (lambda w: (1-smooth(np.abs(np.cos(w*k)), .10, .42))*where(p, w))(np.arctan2(p[:, 0]-at[0], -(p[:, 1]-at[1]+(p[:, 2]-at[2])*tip) if axis == 'z' else p[:, 2]-at[2])), '#A9C284', on='flesh', much=.70)
+def veins(b, k, where, much=.55):
+    """The fine pale veins of a stalk run over his back from the tail to the head."""
+    b.patch(lambda p, n, q: (lambda w: (1-smooth(np.abs((w*k/TAU) % 1-.5), .035, .13))*where(p))(np.arctan2(p[:, 0], p[:, 1]-.36)), '#DDF0AE', on='flesh', much=much)
 def crease(b, up, low, reach, y0, y1, n=15, lift=.05, end=.03):
     """The mouth of a whale lies where the lower jaw meets the head: found on the shape itself. Rises softly at its corners."""
     P = []
@@ -38,7 +41,7 @@ def crease(b, up, low, reach, y0, y1, n=15, lift=.05, end=.03):
     return P
 def groove(b, at, r, k, where, colour='#A3BC7C', much=.8):
     b.patch(lambda p, n, q: (lambda w: (1-smooth(np.abs(np.cos(w*k)), .12, .40))*where(p, w))(np.arctan2(p[:, 0]-at[0], -(p[:, 1]-at[1]))), colour, on='flesh', much=much)
-def frill(b, name, way, cy, z0, z1, off, flare, wide, seed, swap=False, nu=10, nv=13, thick=.020, back=.05):
+def frill(b, name, way, cy, z0, z1, off, flare, wide, seed, swap=False, fine=False, nu=10, nv=13, thick=.020, back=.05):
     """A leaf of cabbage that lies on him from the tail to the head: a broad raised white rib, a yellow-green blade, and in front it opens in a frill."""
     from scipy.interpolate import PchipInterpolator; W = PchipInterpolator([0, .2, .5, .82, 1], [.50, .82, 1, 1.02, .52]); rr = np.arange(.04, .62, .004); memo = {}
     def skin(a, z):
@@ -48,20 +51,22 @@ def frill(b, name, way, cy, z0, z1, off, flare, wide, seed, swap=False, nu=10, n
     def f(u, v):
         x = (u-.5)*2; a = way+x*wide*float(W(v)); k = max(0, v-.52)/.48; z = z0+(z1-z0)*v-back*k**3-.055*x*x*k; r = skin(a, min(z, z1-.10))-.014+(off+.014)*float(smooth(np.array(v), 0, .13))+.052*np.sin(np.pi*min(1, v*1.12))**1.2+.020*(1-smooth(np.array(abs(x)), .16, .46))*(1-.8*k)+flare*k**1.7*(1-.12*x*x)+k**1.2*.020*np.sin(x*8.6+seed)*(.35+abs(x))-.008*abs(x)*(1-k)
         return np.array([np.sin(a)*r, cy(z)+np.cos(a)*r, z+k**1.5*.016*np.sin(x*9+seed*1.7+1)])
-    b.sheet(name, f, nu, nv, thick, *(('heart', 1, False, False, 'napa') if swap else ('napa', 1, False, False, 'heart'))); E = lambda q: np.abs(q[:, 0]-.5)*2
+    f.up = lambda u, v: float(np.linalg.norm(f(u, v)*[1, 1, 0]-[0, cy(f(u, v)[2]), 0]))
+    b.sheet(name, f, nu, nv, thick, *(('heart', 1, fine, False, 'napa') if swap else ('napa', 1, fine, False, 'heart'))); E = lambda q: np.abs(q[:, 0]-.5)*2
     b.patch(lambda p, m, q: (1-smooth(E(q)*(1+q[:, 1]*1.7), .34, .66))*(1-smooth(q[:, 1], .42, .80)), '#FDFCF2', on=name, much=.95); b.patch(lambda p, m, q: (1-smooth(q[:, 1], .02, .30))*.9, '#F7F6E2', on=name, much=.9); b.patch(lambda p, m, q: smooth(np.maximum(E(q)*.90, q[:, 1]), .72, .97), '#58A340', on=name, much=.9)
     b.patch(lambda p, m, q: (1-smooth(np.abs((q[:, 1]*6-E(q)*2.0+.5) % 1-.5), .04, .12))*smooth(E(q), .16, .3)*(1-smooth(E(q), .78, .95))*smooth(q[:, 1], .2, .35), '#F4F8D6', on=name, much=.6)
+    return f
 # ---------------------------------------------------------------- young: a small fat whale, a bok choy with a heart on its head
 def young(b):
     clothes(b)
     b.ball((0, .470, .080), (.262, .250, .400), 'back'); b.ball((0, .515, .185), (.252, .228, .285), 'back', .09); up = b.masses[-1]
     b.limb([(0, .435, -.14), (0, .420, -.34), (0, .450, -.52), (0, .525, -.68)], [.232, .148, .098, .076], 'back>stalk', .08)
-    throat = lambda p, w: (1-smooth(np.abs(w), 1.15, 1.45))*smooth(p[:, 2], -.36, -.16)*(1-smooth(p[:, 2], .38, .50))
-    J, R = (0, .375, .110), (.308, .232, .425); ribbed(b, J, R, 'stalk', 'z', 8.5, .016, throat, .016); low = b.masses[-1]
+    throat = lambda p, w: (1-smooth(np.abs(w), 1.10, 1.45))*smooth(p[:, 2], -.36, -.16)*(1-smooth(p[:, 2], .30, .50))
+    J, R = (0, .375, .110), (.308, .232, .425); ribbed(b, J, R, 'stalk', 'z', 7.5, .019, throat, .014, .17); low = b.masses[-1]
     b.patch(lambda p, n, q: smooth(p[:, 1]-.52+(p[:, 2]+.2)*.05, 0, .16)*smooth(n[:, 1], .05, .65)*(1-smooth(p[:, 2], .28, .46)*.7)*smooth(p[:, 2], -.62, -.25), '#9AC858', on='flesh', much=.70)
     b.patch(lambda p, n, q: (1-smooth(p[:, 2], -.70, -.54))*.8, '#CBE09A', on='flesh', much=.7)
-    b.eye((.198, .510, .300), .088, (.56, .04, .92), iris='#5A3A1C', size=.92, dot=.62, ring='#2A1A10', lash='#3A2A1C')
-    M = crease(b, up, (low, 0, .11), 104, .36, .52); b.line(M, .0125, '#4C5A32'); blush(b, (.245, .452, .295), (.050, .032, .06))
+    b.eye((.192, .545, .290), .092, (.56, .02, .92), iris='#5A3A1C', size=.92, dot=.62, ring='#2A1A10', lash='#3A2A1C')
+    M = crease(b, up, (low, 0, .11), 74, .34, .56, end=.030); b.line(M, .0135, '#4C5A32'); blush(b, (.262, .455, .255), (.050, .034, .06)); veins(b, 22, lambda p: smooth(p[:, 1], .52, .62)*smooth(p[:, 2], -.55, -.30)*(1-smooth(p[:, 2], .10, .36)))
     b.line([(.028, .560, .455), (.037, .552, .452)], .009, '#6E8A4A', both=True, fade=False)
     # the heart of the cabbage where a whale blows: a small tight bud, short leaves round it that curl away
     b.lathe('bud', [(0, -.03), (.050, -.02), (.066, .030), (.058, .085), (.030, .128), (0, .142)], 'young', (0, .735, .090), (0, 1, -.08), n=16, more=3, wave=lambda w, t: 1+.07*np.sin(w*TAU*3+t*4.5))
@@ -78,21 +83,22 @@ def grown(b):
     # a long broad head, a lower jaw that is wider than it, a body that runs out into a lifted tail
     b.ball((0, .530, .060), (.305, .285, .460), 'back'); b.ball((0, .585, .370), (.268, .205, .345), 'back', .10); up = b.masses[-1]
     b.limb([(0, .520, -.12), (0, .505, -.38), (0, .530, -.62), (0, .610, -.82), (0, .725, -.965)], [.275, .212, .138, .096, .080], 'back>stalk', .08)
-    throat = lambda p, w: (1-smooth(np.abs(w), 1.18, 1.46))*smooth(p[:, 2], -.42, -.20)*(1-smooth(p[:, 2], .60, .74))
-    J, R = (0, .435, .270), (.338, .238, .500); ribbed(b, J, R, 'stalk', 'z', 9.5, .018, throat, .016); low = b.masses[-1]
+    throat = lambda p, w: (1-smooth(np.abs(w), 1.12, 1.46))*smooth(p[:, 2], -.42, -.20)*(1-smooth(p[:, 2], .44, .72))
+    J, R = (0, .435, .270), (.338, .238, .500); ribbed(b, J, R, 'stalk', 'z', 7.5, .024, throat, .014, .15); low = b.masses[-1]
     b.patch(lambda p, n, q: smooth(p[:, 1]-.60, 0, .17)*smooth(n[:, 1], .05, .65)*(1-smooth(p[:, 2], .46, .70)*.6), '#98C656', on='flesh', much=.72); b.patch(lambda p, n, q: (1-smooth(p[:, 2], -.98, -.80))*.8, '#CBE09A', on='flesh', much=.7)
-    b.eye((.232, .565, .420), .082, (.80, .02, .62), iris='#5A3A1C', size=.92, dot=.62, ring='#2A1A10', lash='#3A2A1C')
-    M = crease(b, up, (low, 0, .27), 112, .42, .60, n=19); b.line(M, .0125, '#4C5A32'); blush(b, (.285, .505, .430), (.050, .032, .07))
+    b.eye((.218, .612, .420), .100, (.72, .0, .74), iris='#5A3A1C', size=.92, dot=.62, ring='#2A1A10', lash='#3A2A1C')
+    M = crease(b, up, (low, 0, .27), 66, .38, .64, n=17, end=.034); b.line(M, .0145, '#4C5A32'); blush(b, (.300, .520, .385), (.055, .036, .07)); veins(b, 24, lambda p: smooth(p[:, 1], .62, .72)*(1-smooth(p[:, 2], .26, .52)), .45)
     b.line([(.030, .655, .640), (.040, .647, .636)], .009, '#6E8A4A', both=True, fade=False)
     # the blow of the whale: a fountain of young leaves
     for i in range(5):
         a = i*TAU/5+.63; d = np.array([np.sin(a), 0, np.cos(a)]); t = np.array([np.cos(a), 0, -np.sin(a)]); at = lambda o, y, d=d: tuple(np.array([0, y, .270])+d*o); leaf(b, f'new{i}', [at(.006, .760), at(.024, .865), at(.075, .955), at(.150, .975), at(.200, .920)], t, .062, HEART, cup=.22, ruff=.006, rib=.018, skin='young', under='young', nu=5, nv=9, thick=.014, seed=i)
     # the cloak: leaves like roof tiles from the tail to the head, that open round it in a frill
     cy = lambda z: float(np.interp(z, [-.96, -.82, -.62, -.38, -.12, .5], [.72, .61, .53, .505, .52, .53]))
-    for i, w in enumerate((46, -46, 118, -118)): frill(b, f'in{i}', np.radians(w), cy, -.66, .13, .012, .085, .56, i*2.1, swap=abs(w) > 100, nu=9)
-    for i, w in enumerate((0, 86, -86)): frill(b, f'out{i}', np.radians(w), cy, -.60, .20, .036, .125, .60, i*1.7+.6)
+    for i, w in enumerate((46, -46, 118, -118)): frill(b, f'in{i}', np.radians(w), cy, -.66, .13, .012, .085, .56, i*2.1, swap=abs(w) > 100, fine=abs(w) > 100, nu=9)
+    L = [frill(b, f'out{i}', np.radians(w), cy, -.60, .20, .050, .125, .60, i*1.7+.6) for i, w in enumerate((0, 86, -86))]
     # three drops of dew on the frill
-    for i, (w, z, R, r) in enumerate(((22, .13, .435, .030), (-62, .10, .445, .034), (72, .12, .452, .027))): w = np.radians(w); b.lathe('dew', [(0, -r), (r*.70, -r*.72), (r, 0), (r*.72, r*.68), (0, r)], 'dew', (np.sin(w)*R, .53+np.cos(w)*R, z), n=12, more=2)
+    for i, (k, u, v, r) in enumerate(((0, .80, .84, .036), (1, .34, .86, .034), (2, .30, .80, .040))):
+        p = L[k](u, v); e = np.array([p[0], p[1]-cy(p[2]), 0]); at = p+unit(e)*r*.75; b.lathe('dew', [(0, -r), (r*.70, -r*.72), (r, 0), (r*.72, r*.68), (0, r)], 'dew', at, n=12, more=2, fine=True)
     # long flippers of leaf, and the tail of a whale: two leaves spread and lifted
     for m, s in ((1, 'l'), (-1, 'r')):
         leaf(b, 'fin_'+s, [(.210*m, .370, .300), (.360*m, .275, .270), (.520*m, .205, .180), (.680*m, .190, .060), (.790*m, .225, -.030)], (-.30*m, 0, 1), .150, cup=.26, ruff=.016, rib=.052, seed=1.2, nu=8, nv=12)
@@ -132,7 +138,7 @@ def ground(id, **forms):
     make(id, **forms)
 if __name__ == '__main__':
     ground('paksoe',
-      a=dict(tall=.68, mid=-.05, near=6300, far=1080, quality=76, shine=lambda p, c: .32*part('paksoe_a', 'flesh')(p, c)+.25*part('paksoe_a', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r'), *NEW)(p, c), stiff={'x_new': part('paksoe_a', *NEW)}, eye=(0, 0, 0), fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
+      a=dict(tall=.58, mid=-.05, near=6300, far=1080, quality=76, shine=lambda p, c: .32*part('paksoe_a', 'flesh')(p, c)+.25*part('paksoe_a', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r'), *NEW)(p, c), stiff={'x_new': part('paksoe_a', *NEW)}, eye=(0, 0, 0), fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
         hips  -      0 .43 -.08
         chest hips   0 .44 .05
         head  chest  0 .46 .14     > 0 .47 .46
@@ -144,7 +150,7 @@ if __name__ == '__main__':
         x_tl2_l x_tl_l .20 .625 -.80 > .42 .76 -.865
         wl1 chest    .235 .32 .09
         wl2 wl1      .43 .255 .01  > .69 .29 -.13'''),
-      b=dict(tall=1.0, mid=-.10, near=6700, far=1080, quality=76, shine=lambda p, c: .30*part('paksoe_b', 'flesh')(p, c)+.22*part('paksoe_b', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r'), *BLOW, *[f'in{i}' for i in range(4)], *[f'out{i}' for i in range(3)])(p, c)+.95*part('paksoe_b', 'dew')(p, c), stiff={'x_new': part('paksoe_b', *BLOW)}, eye=(0, 0, 0), fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
+      b=dict(tall=.92, mid=-.10, near=6700, far=1080, quality=76, shine=lambda p, c: .30*part('paksoe_b', 'flesh')(p, c)+.22*part('paksoe_b', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r'), *BLOW, *[f'in{i}' for i in range(4)], *[f'out{i}' for i in range(3)])(p, c)+.95*part('paksoe_b', 'dew')(p, c), stiff={'x_new': part('paksoe_b', *BLOW)}, eye=(0, 0, 0), fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
         hips  -      0 .51 -.15
         chest hips   0 .52 .02
         head  chest  0 .53 .20     > 0 .54 .68
