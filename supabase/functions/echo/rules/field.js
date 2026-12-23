@@ -35,7 +35,7 @@ const LATE = 14, LATER = 1.08;              // when the same two have been at it
 const DODGE = 0.68;                          // how surely a dodge makes the next blow miss
 const SOFTEN = 0.02;                        // a level more counts, but not twice: of every level between you this part is taken off again
 const GROWN = 0.58;                         // a grown one against a young one: so much is left of its blows, and it is hit so much harder. Growing up is worth about five levels, not twenty
-const WILD = 0.86;                          // a wild one plays, it does not train: its blows are lighter (not those of an elder)
+const WILD = 0.86;                          // a wild one plays, it does not train: its blows are lighter and yours come harder (not so with an elder)
 const SWAP = 80, STEP_IN = 45;              // the wait of who comes in: by choice, or because the front one is tired
 const ELDER = { health: 1.75, power: 1.12, defense: 1.1 };
 
@@ -85,7 +85,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     const y = STYLES[style], f = M.effect ?? {}, eff = against(M.family, x.family), P = u.power * lift(u, 'power');
     let k = HARD * x.even * M.power * y.power / 100 * P * P / (P + x.defense * lift(x, 'defense'));
     k *= (eff > 0 ? STRONG : eff < 0 ? WEAK : 1) * (M.family === u.family ? OWN : 1) * (x.status?.id === 'soak' ? SOAK : 1) * (u.status?.id === 'stone' ? STIFF : 1);
-    k *= clamp(1 + SOFTEN * (x.level - u.level), 0.7, 1.3) * (u.grown > x.grown ? GROWN : u.grown < x.grown ? 1 / GROWN : 1) * (kind === 'wild' && u.s === 1 && !u.elder ? WILD : 1);
+    k *= clamp(1 + SOFTEN * (x.level - u.level), 0.7, 1.3) * (u.grown > x.grown ? GROWN : u.grown < x.grown ? 1 / GROWN : 1) * (kind !== 'wild' || u.elder || x.elder ? 1 : u.s ? WILD : 1 / WILD);
     if (f.combo && x.status?.id === f.combo[0]) k *= f.combo[1];
     if (f.last && x.left < 0.35) k *= f.last;
     if (f.counter && u.struck) k *= f.counter;

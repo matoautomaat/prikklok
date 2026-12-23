@@ -39,6 +39,7 @@ const RESPECT = 0.5; // ... and after you won a sparring match with it
 export const PARTY = 6, SITS = 4 * MIN; // so many go with you; so long a beaten one sits beside you, for one lantern
 const AWAY = 10 * MIN; // away for so long, and everybody has slept
 const LOW = 3; // fewer crystals than this and the camp fills them up
+const SPARE = 5; // fewer paper lanterns than this, and a crystal you find becomes the light of a new one too: nobody is ever without a lantern
 
 const no = (code, message) => { throw Object.assign(new Error(message || code), { code }); };
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
@@ -149,9 +150,9 @@ export function createCore(db, world = WORLD) {
         if (p.pace.g < 1) break; // nobody picks up so much in so little time
         p.pace.g--; p.got[id] = now;
         const fam = wants(x);
-        if (f.kind === 'chest') found.push({ id, kind: 'chest', ...x.give({ crystals: 3, dumplings: 4, shards: { [fam]: 4 } }) });
+        if (f.kind === 'chest') found.push({ id, kind: 'chest', ...x.give({ crystals: 3, dumplings: 4, shards: { [fam]: 4 }, lanterns: { paper: 2 } }) });
         else if (MATERIALS[f.kind]) found.push({ id, kind: f.kind, ...x.give({ stones: { [f.kind]: MATERIALS[f.kind].n + (by === MATERIALS[f.kind].hand ? 1 : 0) } }) });
-        else found.push({ id, kind: f.kind, ...x.give(f.kind === 'crystal' ? { crystals: 1 } : f.kind === 'dumpling' ? { dumplings: 1 } : { shards: { [fam]: 2 } }) });
+        else found.push({ id, kind: f.kind, ...x.give(f.kind === 'crystal' ? { crystals: 1, ...((p.bag.lanterns.paper | 0) < SPARE ? { lanterns: { paper: 1 } } : {}) } : f.kind === 'dumpling' ? { dumplings: 1 } : { shards: { [fam]: 2 } }) });
       }
       if (found.length) x.part('back');
       return { found };

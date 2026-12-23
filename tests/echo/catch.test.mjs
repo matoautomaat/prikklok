@@ -145,6 +145,10 @@ test('stones: they lie at their places, come back, and a companion you send may 
   assert.deepEqual((await P.do('gather', { ids: all })).found, []); assert.equal(P.state.back[all[0]], P.now - 4000 + C.MATERIALS.reed.back); g = await P.do('gather', { ids: all }, 7 * MIN); assert.equal(g.found.length, all.length);
   const bloom = P.state.creatures.find(c => BY_ID[c.species].family === 'bloom'), was = b().reed; await P.do('gather', { ids: ['s_grove_reed1'], by: bloom.id }); assert.equal(b().reed, was + 3); await P.no('not_yours', 'gather', { ids: ['s_grove_reed2'], by: 'c999' }); P.set(p => { p.bag.stones.reed = 298; }); await P.do('gather', { ids: ['s_grove_reed2', 's_grove_reed3'] }); assert.equal(b().reed, 299);
 });
+test('nobody is ever without a lantern: a crystal you find lights a new one, up to five; a chest has two', async () => {
+  const P = await player({ seed: 19 }).begin(3), of = k => FINDS.filter(f => f.kind === k).map(f => f.id); P.set(p => { p.bag.lanterns.paper = 3; }); const g = await P.do('gather', { ids: of('crystal').slice(0, 4) });
+  assert.deepEqual(g.found.map(f => f.lanterns?.paper | 0), [1, 1, 0, 0]); assert.equal(P.state.bag.lanterns.paper, 5); await P.do('gather', { ids: of('chest').slice(0, 1) }); assert.equal(P.state.bag.lanterns.paper, 7);
+});
 test('craft: only with the right stones, and the bag never goes below nothing', async () => {
   const P = await player({ seed: 5 }).begin(1); P.set(p => { p.bag.stones = { reed: 20, quartz: 6, jade: 4, amber: 2, star: 2 }; p.bag.lanterns.paper = 0; });
   await P.do('craft', { make: 'paper', n: 6 }); assert.deepEqual([P.state.bag.lanterns.paper, P.state.bag.stones.reed, P.state.bag.stones.quartz], [6, 8, 0]); await P.no('no_stones', 'craft', { make: 'paper' }); await P.do('craft', { make: 'jade', n: 2 }); await P.do('craft', { make: 'gold' }); await P.do('craft', { make: 'sky' });
