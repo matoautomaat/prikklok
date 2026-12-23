@@ -90,6 +90,9 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     if (p.safe > 0 || p.dead > 0 || p.done) return false;
     if (p.remote) { p.safe = 0.5; emit('shove', p, { vx, vy, vz, by, from }); return true; } // their own phone decides what happens
     if (p.shield > 0) { p.shield = 0; p.safe = 0.9; emit('shieldbreak', p); return false; }
+    if (kind(p)) { // you are pushed, no more: you keep the stick, a jump in the air and your umbrella
+      const k = 6.5 / Math.max(6.5, Math.hypot(vx, vz)); p.vx = vx * k; p.vy = Math.min(vy, 4.5); p.vz = vz * k; p.nudge = 0.3; p.safe = 1.1; p.ground = null; p.slide = 0; p.climb = 0; p.hits++; loose(p); p.jumps = 1; p.air = 1; emit('hit', p, { by }); return true;
+    }
     p.vx = vx; p.vy = vy; p.vz = vz; p.stun = P.STUN; p.safe = P.STUN + P.SAFE; p.ground = null; p.slide = 0; p.climb = 0; p.hits++; loose(p);
     emit('hit', p, { by });
     return true;
@@ -200,7 +203,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       let acc = g ? (surf === 'ice' ? 11 : surf === 'slide' ? 10 : oil ? 7 : mag < 0.1 ? 72 : along < -0.1 ? 92 : 58) : p.glide ? 15 : 31;
       if (p.slide > 0 || p.slip > 0) acc = 9;
       if (p.kick > 0 && along < 0.7) acc = p.kick > 0.3 || mag < 0.1 ? 4 : 13; // just off a wall: first you fly
-      if (p.stun > 0) acc = g ? 14 : 1.5;
+      if (p.stun > 0) acc = g ? 14 : 1.5; else if (p.nudge > 0) { p.nudge -= dt; if (!p.glide) acc = 7; } // just pushed: first you fly a little
       let dvx = mx * top + blow - p.vx, dvz = mz * top - p.vz;
       const dl = Math.hypot(dvx, dvz), lim = acc * dt;
       if (dl > lim) { dvx *= lim / dl; dvz *= lim / dl; }

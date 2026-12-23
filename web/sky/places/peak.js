@@ -6,7 +6,7 @@
 // 0 = south, PI/2 = east, PI = north, 3/2 PI = west; R(a, y) = how far the rock is from the middle there. The caves lie by x, z in three
 // storeys (A, B, C); a storey is one solid of rock with rooms cut out: sd() = how far you are from the nearest wall.
 //   C.late()        after the picture is built: puts in everything nature.js would take for an island
-//   C.tend(p)       once a step: the net under you, and which of the two roads you are on (its resting places are C.checkpoints)
+//   C.tend(p)       once a step: which of the two roads you are on (its resting places are C.checkpoints)
 //   C.inside(x,y,z) '' outside, or the room you are in: crack hall_a hall_b heart stairs holle descent maze krakel slide_a bowl slide_b lake
 //   C.plan          everything the picture (art/sky/peak.py) and echo/peak.js need;  C.roads.up / .down  the two ways, for tests/sky/peak.test.mjs
 import { createKit } from '../kit.js';
@@ -14,6 +14,7 @@ import { turtle, lawn } from './turtle.js';
 
 export const WORLD = 1, PACK = 'isles', TAU = Math.PI * 2, PI = Math.PI;
 const { sin, cos, min, max, abs, hypot, atan2 } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
+const LAKE = -44.65; // under this you are lost
 export const M = [0, -12], GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle'];
 
 // ------------------------------------------------------------ the shape of the mountain
@@ -188,11 +189,11 @@ export function makeCourse({ level = 2 } = {}) {
   C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';
   C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { rock: prism.map(q => q.s), ring: plan.ring.s, A: C.rock.A.s, A2: C.rock.A2.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl') }; };
 
-  // ---------------------------------------------------------- the net: 7 m under where you last stood, so nobody falls further back than that
-  let who = null; const net = () => { const p = who, l = p?.last; return !p ? -30 : !l ? p.y - 12 : l.y < -40 ? -44.65 : l.y > -1.5 && l.y < 1.5 && p.y > -4 ? -26 : l.y - 7; }; C.net = net; C.wet = () => true; C.level = () => net() + 3.8; C.windy = 0; C.hints = [{ show: 'wall', x: 0.6, y: 49.8, z: M[1] + R(0, 52) + 2, r: 3.4, times: 2 }];
+  // ---------------------------------------------------------- no net: from every edge you fall as far as there is air, land on your feet and walk on. Only the black lake and the clouds under the turtle put you back
+  C.wet = () => true; C.level = () => LAKE + 3.8; C.windy = 0; C.hints = [{ show: 'wall', x: 0.6, y: 49.8, z: M[1] + R(0, 52) + 2, r: 3.4, times: 2 }];
   C.settle = p => { let b = 0, bd = 1e9; C.checkpoints.forEach((k, i) => { const d = hypot(k.x - p.x, (k.y - p.y) * 1.5, k.z - p.z); if (d < bd) { bd = d; b = i; } }); p.cp = b; }; // where you come back: the nearest resting place of this road (after a lift, or when you come back to the game)
   C.tend = p => {
-    who = p; const r = p.y < 6 && C.inside(p.x, p.y, p.z) ? 'down' : 'up'; if (r !== C.road && p.ground) { C.road = r; const list = C.cps[r]; C.checkpoints.length = 0; C.checkpoints.push(...list); C.settle(p); p.fallsHere = 0; }
+    const r = p.y < 6 && C.inside(p.x, p.y, p.z) ? 'down' : 'up'; if (r !== C.road && p.ground) { C.road = r; const list = C.cps[r]; C.checkpoints.length = 0; C.checkpoints.push(...list); C.settle(p); p.fallsHere = 0; }
     C.windy = p.y > 37 && p.y < 48 ? 1 : p.y > 94.2 && p.y < 116 ? 2 : 0;
   };
   return C;
