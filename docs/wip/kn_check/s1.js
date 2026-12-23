@@ -1,0 +1,1 @@
+const d = await p.evaluate(() => JSON.stringify(Object.fromEntries(Object.keys(localStorage).map(k => [k, localStorage.getItem(k)])))); require('fs').writeFileSync("/tmp/claude-0/s/315604982439/scratchpad/kn_check" + '/save.json', d); log(d.slice(0, 1800));

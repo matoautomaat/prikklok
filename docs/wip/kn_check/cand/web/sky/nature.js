@@ -67,7 +67,7 @@ export async function createNature(look) {
     if (made.has(as)) return made.get(as);
     const base = look.toon(o), m = base.clone(), first = base.onBeforeCompile, k0 = base.customProgramCacheKey;
     if (p.shade && m.sk) { m.sk.u.skTint.value.set(...p.shade); m.sk.u.skQ.value.w = 0.04; }
-    if (p.clear) { m.transparent = true; m.depthWrite = false; } if (p.set) Object.assign(m, p.set);
+    if (p.clear) { m.transparent = true; m.depthWrite = false; m.forceSinglePass = true; /* falling water once, not its back and its front apart */ } if (p.set) Object.assign(m, p.set);
     m.onBeforeCompile = (s, r) => {
       Object.assign(s.uniforms, N); const v = s.vertexShader, f = s.fragmentShader;
       s.vertexShader = v.replace('#include <batching_vertex>', '#ifdef USE_BATCHING\n mat4 batchingMatrix = mat4(1.0); // a field lies where it was made\n#endif').replace('#include <common>', `#include <common>\n${COMMON} varying vec3 nV, nM; varying vec3 nP, nN;\n${p.head || ''}`)
