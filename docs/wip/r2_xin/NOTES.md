@@ -18,5 +18,8 @@ xin_face (face sheet, 8 moods) > xin_body parts light maps (or only: hair) > xin
 ## State
 - 03:35-03:50 DONE: new hair (separate locks, no teeth on the forehead), ear drawn by hand, neck softer, skin keeps its tone in the evening (people.js SWAP.calm / SWAP.coal: sun on his skin half without colour, less red at the border), arms and far face lit like the near face. All six colours, phone sheets and far sheets written.
 - Checked in the real game: looks menu (choose, colour, saved after starting again), run, jump, glide, sit, wave, noon / dusk .60 / dusk .70 / night, near and light version, inside (bar, front) and outside (lawn), ten places of the restaurant.
-- Tests 03:47: world, moves, play, crowd, resto: 67 of 67 green.
+- Tests 04:07, each file apart: world, moves, play, crowd, resto, resto_in, resto_walk, lens, isles: 88 of 88 green. (One run of all files together was stopped by my own time limit.)
 - More tools: `bash day.sh <name> [at]` four times of day + light version; `bash trio.sh <name> <at> <hour>` moves from the front; `bash round.sh <name> <hour> <places>` ten places on one sheet; `bash walk.sh <name> <hour> <places>` WALKS from place to place with the real keys (pictures all in g/<name>.jpg).
+- 04:10 faults of the restaurant written in r2/REQUESTS_PLACE.md. walk.sh does not work well here: too slow in this browser, it broke off at the kitchen.
+- LEFT, small: near by a thin lighter line can show where the cap begins on his forehead; the ear stands a little wide in the light version; in the looks menu he is small (book.js, the same for Lan and Bo); menu.cjs shows an empty plate because its Escape shuts the book again, use real.cjs with g.openBook('me').
+- Servers 8157 (game) and 8158 (stage) are stopped.
