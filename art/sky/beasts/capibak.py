@@ -15,6 +15,13 @@ def look(b, at, r, dir, skin, lid=36, wide=52, both=True, **paint):
     side = unit(np.cross([0, 1, 0], n2)); u2 = np.cross(n2, side); rx, ry = (r*np.sin(np.radians(a+3.5)) for a in o['open'])
     def free(p): q = p-at; x, y, z = q @ side, q @ u2, q @ n2; return np.maximum((np.hypot(x/rx, y/ry)-1)*min(rx, ry), np.maximum(-z, z-r*2.2)), np.zeros(len(p))
     b.mass(free, at-r*2.4, at+r*2.4, skin, .004, True, both); b.eye(at, r, n2, **o)     # cheek or brow never lies over the rim
+def lay(b, pts, n=9):
+    """A drawn line laid ON the skin: points between, each pushed to the surface, so a mouth never breaks off."""
+    p = np.array(pts, float); t = np.linspace(0, len(p)-1, (len(p)-1)*n+1); q = np.c_[tuple(np.interp(t, np.arange(len(p)), p[:, a]) for a in range(3))]
+    for _ in range(12): d = b.field(q); g = np.c_[tuple((b.field(q+e)-b.field(q-e))/.004 for e in np.eye(3)*.002)]; q = q-g*(d/np.maximum((g*g).sum(1), .2))[:, None]*.8
+    return q
+
+
 def brick(b, name, at, half, skin, turn=(0, 0, 0), r=.022, bev=.016, seed=0, m=2, hollow=0, fine=False, rough=.004, top=0, both=False, bottom=False):
     """A real brick with worn edges. hollow: a shallow dish in its top, that deep. top: how much smaller the top is."""
     if both: brick(b, name, np.array(at)*[-1, 1, 1], half, skin, np.array(turn)*[1, -1, -1], r, bev, seed+50, m, hollow, fine, rough, top)
@@ -60,14 +67,14 @@ def young(b):
     look(b, (.132, .612, .335), .060, (.68, .10, .73), 'fur', 26, 55, iris='#9C5A2A')
     b.ball((.122, .678, .150), (.050, .054, .030), 'fur', .015, (0, 25, -14), both=True); b.ball((.128, .679, .175), (.030, .033, .014), 'dark', .005, (0, 25, -14), both=True)
     for z, x in ((.085, .135), (-.365, .140)): b.limb([(x, .27, z), (x+.008, .15, z), (x+.008, .06, z+.01)], [.088, .076, .066], 'fur', .04, both=True); b.ball((x+.008, .040, z+.040), (.070, .042, .078), 'dark', .02, both=True); b.toes((x+.008, .036, z+.065), (x+.012, .024, z+.135), .021, 'dark', 3, 30)
-    b.line([(.034, .592, .53), (.044, .572, .535)], .0100, '#1E0F0E', both=True, fade=False); b.line([(0, .535, .53), (0, .432, .53)], .0065, '#7A4630', fade=False); b.line([(-.112, .462, .49), (-.080, .424, .51), (-.035, .413, .53), (0, .434, .53), (.035, .413, .53), (.080, .424, .51), (.112, .462, .49)], .0085, '#6A3826')
+    b.line([(.034, .592, .53), (.044, .572, .535)], .0100, '#1E0F0E', both=True, fade=False); b.line([(0, .535, .53), (0, .432, .53)], .0065, '#7A4630', fade=False); b.line(lay(b, [(-.112, .462, .49), (-.080, .424, .51), (-.035, .413, .53), (0, .434, .53), (.035, .413, .53), (.080, .424, .51), (.112, .462, .49)]), .0085, '#6A3826')
     b.spots('pale', 12, .0055, '#B07A50', 4, lambda p, n: (p[:, 2] > .43) & (np.abs(p[:, 0]) > .05) & (p[:, 1] > .43), much=.7)
     b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-[.135, .47, .33])/[.05, .032, .05], axis=1), .3, 1.15), '#E08A62', on='flesh', much=.5)
     # the wall on his sides and behind
     def wall(p, n):
         # whole bricks or none: the wall ends in teeth, like where plaster fell off, never in a smear
         side = np.abs(n[:, 0]) > np.abs(n[:, 2])*1.05; u = np.where(side, p[:, 2]+.445, p[:, 0]+.09); j, k = joints(u, p[:, 1]-.032, .172, .092, .0085, wob=p); uu, v = u+.006*(noise(p, 9)-.5), p[:, 1]-.032+.008*(noise(p+3, 7)-.5); row = np.floor(v/.092); c = (np.floor(uu/.172+.5*(row % 2))+.5-.5*(row % 2))*.172
-        far = np.where(side, c-.445 < np.where(row >= 4, .01, .17-.055*(row % 2)), np.where(p[:, 2] > 0, (np.abs(c-.09) > .115)*(row < 4), True))*(p[:, 2] < .25); low = np.where(row >= 3, 1, np.where(row == 2, tint(k*1.7+side) > .42, 0)); return j, k, far*low*(n[:, 1] > -.55)*1.
+        far = np.where(side, c-.445 < np.where(row >= 4, .01, .17-.055*(row % 2)), np.where(p[:, 2] > 0, (np.abs(c-.09) > .115)*(row < 3), True))*(p[:, 2] < .25); low = np.where(row >= 3, 1, np.where(row == 2, tint(k*1.7+side) > .42, 0)); return j, k, far*low*(n[:, 1] > -.55)*1.
     b.patch(lambda p, n, q: wall(p, n)[2]*(1-smooth(p[:, 1], .605, .62)), '#B0593B', on='flesh', much=.92); b.patch(lambda p, n, q: (lambda w: w[2]*(tint(w[1]) > .66)*(p[:, 1] < .61))(wall(p, n)), '#C97048', on='flesh', much=.7); b.patch(lambda p, n, q: (lambda w: w[2]*(tint(w[1]) < .28)*(p[:, 1] < .61))(wall(p, n)), '#8E4436', on='flesh', much=.55)
     b.patch(lambda p, n, q: (lambda w: w[0]*w[2]*(p[:, 1] < .612))(wall(p, n)), '#EBDDC2', on='flesh', much=.95)
     # three bricks on his back, each in its own bed
@@ -90,7 +97,7 @@ def grown(b):
     look(b, (.108, .490, .468), .058, (.62, .07, .78), 'fur', 24, 54, iris='#9C5A2A')
     b.ball((.108, .550, .320), (.040, .045, .026), 'fur', .012, (0, 25, -18), both=True); b.ball((.113, .551, .341), (.024, .028, .011), 'dark', .005, (0, 25, -18), both=True)
     for z, x in ((.115, .155), (-.480, .160)): b.limb([(x, .26, z), (x+.012, .15, z), (x+.012, .06, z+.01)], [.112, .094, .082], 'fur', .05, both=True); b.ball((x+.012, .043, z+.045), (.086, .046, .088), 'pale', .025, both=True); b.toes((x+.012, .038, z+.07), (x+.018, .027, z+.150), .025, 'pale>dark', 4, 34)
-    b.line([(0, .430, .65), (0, .338, .65)], .0055, '#6E4230', fade=False); b.line([(-.098, .362, .58), (-.072, .332, .605), (-.032, .325, .622), (0, .343, .622), (.032, .325, .622), (.072, .332, .605), (.098, .362, .58)], .0075, '#5E3426'); b.spots('pale', 12, .005, '#A56C46', 4, lambda p, n: (p[:, 2] > .55) & (np.abs(p[:, 0]) > .045) & (p[:, 1] > .33), much=.7)
+    b.line([(0, .430, .65), (0, .338, .65)], .0055, '#6E4230', fade=False); b.line(lay(b, [(-.098, .362, .58), (-.072, .332, .605), (-.032, .325, .622), (0, .343, .622), (.032, .325, .622), (.072, .332, .605), (.098, .362, .58)]), .0075, '#5E3426'); b.spots('pale', 12, .005, '#A56C46', 4, lambda p, n: (p[:, 2] > .55) & (np.abs(p[:, 0]) > .045) & (p[:, 1] > .33), much=.7)
     # the wall: a core of old mortar in three pieces that slide into each other, and every brick of it on top
     SEG = ((-.590, -.345, .000), (-.375, -.085, -.006), (-.115, .145, .000)); H = .0680; Y = .335; top = Y+5*H; W = ['wall0', 'wall1', 'wall2']; seg = lambda z: 0 if z < -.355 else 1 if z < -.105 else 2; wide = lambda y: .212-.050*(y-Y)
     for i, (z0, z1, w) in enumerate(SEG):
