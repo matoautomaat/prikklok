@@ -1,0 +1,1 @@
+log(await ev(async () => { if (__sky.resto.busy) { __sky.act(); await VT.run(1); } __sky.resto.fear.hush(1e5); return await H.look([["hall", 0, 0.6, -10, 3.14], ["library", 8, 0.6, -12.4, 0], ["music", 12, 0.6, -21, 0], ["dining", -6, 0.6, -12.7, 0], ["back", -7, 0.6, -20, 0]]); }));

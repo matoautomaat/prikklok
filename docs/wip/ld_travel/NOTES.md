@@ -36,3 +36,5 @@ castle-fair, isles-haunt, haunt-isles, isles-castle, fair-castle, castle-isles (
 - castle: grass far below was drawn (52k): nature.js counts height too now. castle.js behind(): head of the turtle, ink lines, creatures in rooms you cannot see are off; boat further than 75 m off. r5 121/214k > 104/149k, gate 143/244k > 123/175k, hall 155/233k > 126/179k (before the boat and the ink lines).
 - castle.js cats/chests renamed k_castleN, t_castleN.
 - next: which reference keeps one old world alive (heap snapshot), new player without friend, failed land, home download size, castle fall/light/wish line, tests.
+- 11:40: memory: 9 flights in a row on a small screen: only the castle stayed behind, held by the getter `out` of the braid (echo/folk.js): made a plain number; being checked again (log/mem11.log, snap.cjs + who.cjs = who holds a scene). Tests travel 12, castle 6, castle_story 1, world 16, stars 10, dragons 7: all pass.
+- castle.js: thrown back "after a fall" no longer while the map is open; herds below not drawn from inside; dragons.js: great dragon stays away where it has no free way (castle). sky.css: wish and monster name no longer over each other.
