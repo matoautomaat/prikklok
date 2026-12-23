@@ -1,0 +1,5 @@
+require('./lib.cjs')('place=fair&at=buns&film=0&fresh=1&me=c4',async p=>{
+ await p.evaluate(()=>__sky.ui.on.stay());await p.waitForTimeout(2500);
+ const st=()=>p.evaluate(()=>{const c=__sky.w.people.list.get('me'),r=c.root.rotation;return JSON.stringify({busy:__sky.resto?.busy,rot:[r.x,r.y,r.z].map(v=>+v.toFixed(2)),up:+(1-2*(c.root.quaternion.x**2+c.root.quaternion.z**2)).toFixed(3),kind:c.motion.kind,vis:c.root.visible,cp:__sky.p.dead});});
+ for(const k of ['carousel','swing','fast','calm','boats','wheel']){await p.evaluate(k=>{const L=__sky.resto,r=L.rides[k];__sky.set(r.at[0],r.at[1],r.at[2],0);L.enter(k);},k);await p.waitForTimeout(k==='fast'?14000:7000);const a=await st();await p.evaluate(()=>{const L=__sky.resto;if(L.hands)L.hands({x:0,z:0,jump:true});});await p.waitForTimeout(1800);const b=await st();if(k==='swing')await p.screenshot({path:'swing.png'});await p.evaluate(()=>__sky.resto.near.use());await p.waitForTimeout(2500);const c=await st();console.log(k,'\n  ride',a,'\n  look at self',b,'\n  out',c);await p.screenshot({path:'out_'+k+'.png'});}
+},{max:220000});
