@@ -18,7 +18,7 @@ export const PEOPLE = {
 export const TWINS = { asami: 'g02' }, twin = { away: '' }; // away: who stays away now, because it is you
 const APART = { xin: './assets/xin.pack', asami: './assets/asami.pack' }, OWNMOVES = { xin: './assets/people/xin_moves.pack', asami: './assets/people/asami_moves.pack' }, LIKE = { xin: '_bo' }; // who has a pack of his own: it comes only when somebody wears him
 export const UMBRELLAS = 12, PALETTES = 8; // the first six of both are everybody's; the others are found (echo/rules/wear.js)
-export const UMBRELLA_COLOURS = [['#C8402E', '#F3D79C'], ['#2E8E7C', '#F4ECCE'], ['#EDB23E', '#B4431F'], ['#2F559C', '#E2EDF7'], ['#E294A8', '#FFF4EE'], ['#574782', '#EBCF84'], ['#BFE3E4', '#E4572E'], ['#C4522E', '#FFD37A'], ['#1F2C5E', '#F6EBB8'], ['#F6F1E6', '#C8322B'], ['#F0A7BC', '#7FB08A'], ['#2F8F6B', '#E9BE4E']];
+export const UMBRELLA_COLOURS = [['#C8402E', '#F3D79C'], ['#2E8E7C', '#F4ECCE'], ['#EDB23E', '#B4431F'], ['#2F559C', '#E2EDF7'], ['#E294A8', '#FFF4EE'], ['#574782', '#EBCF84'], ['#BFE3E4', '#E4572E'], ['#6B3F52', '#FFB45A'], ['#1F2C5E', '#F6EBB8'], ['#F6F1E6', '#C8322B'], ['#F0A7BC', '#7FB08A'], ['#2F8F6B', '#E9BE4E']];
 
 const { Vector3, Quaternion, Matrix4 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const Q = 1 / 8192, RAD = Math.PI / 180, url = p => new URL(p, import.meta.url).href, clamp = (x, a, b) => x < a ? a : x > b ? b : x;

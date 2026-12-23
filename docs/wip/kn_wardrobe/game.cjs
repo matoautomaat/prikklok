@@ -1,0 +1,12 @@
+// node game.cjs steps.js : the real game at phone size. steps.js = module.exports = [[name, 'js run in the page (g, nap)', shot?]]
+const { chromium } = require('playwright'), http = require('http'), fs = require('fs'), path = require('path');
+const WEB = '/home/user/prikklok-kin/web', MIME = { '.js': 'text/javascript', '.html': 'text/html', '.webp': 'image/webp', '.png': 'image/png', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml' };
+const srv = http.createServer((q, r) => { const u = decodeURIComponent(q.url.split('?')[0]); fs.readFile(path.join(WEB, u), (e, b) => { if (e) { r.writeHead(404); r.end(); } else { r.writeHead(200, { 'content-type': MIME[path.extname(u)] || 'application/octet-stream' }); r.end(b); } }); });
+(async () => {
+  await new Promise(r => srv.listen(0, '127.0.0.1', r)); const t0 = Date.now(), J = require(path.resolve(process.argv[2])), port = srv.address().port;
+  const b = await chromium.launch({ args: ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }), c = await b.newContext({ viewport: J.view || { width: 390, height: 844 }, deviceScaleFactor: J.dpr || 1.5, hasTouch: true, isMobile: true }), p = await c.newPage(), seen = new Set();
+  p.setDefaultTimeout(60000); p.on('console', m => { const s = m.type() + ' ' + m.text().slice(0, 300); if (/GPU stall|ReadPixels/.test(s) || seen.has(s)) return; seen.add(s); console.log('[page]', s); }); p.on('pageerror', e => console.log('[error]', (e.stack || e.message).slice(0, 700))); p.on('response', r => { if (r.status() > 399) console.log('[404]', r.url()); });
+  await p.goto(`http://127.0.0.1:${port}/sky/play.html?lang=${J.lang || 'nl'}&film=0&weather=clear&tier=medium&hour=${J.hour || 0.4}${J.more || ''}`); await p.waitForFunction(() => window.__sky && window.__sky.state === 'play', null, { timeout: 150000 }); console.log('playing', Date.now() - t0);
+  for (const [name, js, shot] of J.steps) { try { const r = await p.evaluate(`(async () => { const g = __sky, nap = ms => new Promise(r => setTimeout(r, ms)); ${js} })()`); if (shot !== 0) await p.screenshot({ path: `${__dirname}/look/${name}.png`, timeout: 60000 }); console.log(name, JSON.stringify(r)?.slice(0, 900), Date.now() - t0); } catch (e) { console.log('FAIL', name, e.message.slice(0, 400), Date.now() - t0); } }
+  await b.close(); srv.close();
+})().catch(e => { console.log('FAIL', e.message.slice(0, 900)); process.exit(1); });

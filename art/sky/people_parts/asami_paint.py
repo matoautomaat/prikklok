@@ -38,7 +38,7 @@ def shell(U,V):
     return mix(c,H['dark'],ss(.05,0,V)*.75)
 def skin_face(P,front):
     """neck, breast and shoulders by their place"""
-    x,y=P; c=np.broadcast_to(SK,(*x.shape,3)).copy(); sh=A(226,152,116); ax=np.abs(x)
+    x,y=P; c=np.broadcast_to(SK,(*x.shape,3)).copy(); sh=A(232,164,130); ax=np.abs(x)
     c=mix(c,sh,ss(1.250,1.212,-y+2.462*0+0*y)*0); c=mix(c,sh*.94,ss(1.205,1.240,y)*band(x,.05)*.62*(1 if front else .5))                          # her chin shades her neck
     if front:
         for g in (-1,1): t=np.clip((g*x-.012)/.085,0,1); l=1.166+.010*t; c=mix(c,sh,(g*x>.012)*ss(.10,.06,g*x*.9)*band(y-l+.0035,.0035)*.55); c=mix(c,(255,226,200),(g*x>.012)*ss(.10,.06,g*x*.9)*band(y-l-.003,.0030)*.5); c=mix(c,sh,band(g*x-.030-(y-1.18)*.35,.0045)*ss(1.176,1.20,y)*ss(1.25,1.22,y)*.35)
@@ -49,7 +49,7 @@ def skin_face(P,front):
     if front: q=np.hypot(x/.8,y-1.1448); m=ss(.0046,.0036,q); c=mix(c,(228,172,74),m); c=mix(c,(255,236,180),band(np.hypot(x+.0012,y-1.1462),.0012)*.9); a=np.maximum(a,.6+.2*m)
     return c,a
 def arm(U,V,front):
-    t=U*.64-.03; q=(V-.5)*.106; c=np.broadcast_to(SK,(*U.shape,3)).copy(); sh=A(226,152,116); c=mix(c,sh,ss(.016,.034,np.abs(q))*.30*(t<.42)); c=mix(c,sh,band(t-.222,.012)*band(q,.02)*(.34 if front else .5)); c=mix(c,sh,band(t-.430,.005)*band(q,.02)*.22)
+    t=U*.64-.03; q=(V-.5)*.106; c=np.broadcast_to(SK,(*U.shape,3)).copy(); sh=A(232,164,130); c=mix(c,sh,ss(.016,.034,np.abs(q))*.30*(t<.42)); c=mix(c,sh,band(t-.222,.012)*band(q,.02)*(.34 if front else .5)); c=mix(c,sh,band(t-.430,.005)*band(q,.02)*.22)
     c=mix(c,(240,160,128),ss(.50,.57,t)*.35); return c
 def compose(R,pal=0,far=False):
     C,low,sho=PAL[pal]; o=np.zeros((R,R,4)); o[...,:3]=HAIR['base']; o[...,3]=1
@@ -59,10 +59,10 @@ def compose(R,pal=0,far=False):
     for n,f in (('front',True),('back',False)): lay(n,lambda U,V: skin_face(((U-.5)*.36,1.305-V*.265),f))
     lay('armf',lambda U,V: arm(U,V,True),.6); lay('armb',lambda U,V: arm(U,V,False),.6)
     def leg(U,V):
-        y=.72-.66*V; c=np.broadcast_to(SK,(*U.shape,3)).copy(); sh=A(226,152,116); c=mix(c,sh,band(U-.5,.12)*band(y-.30,.10)*.25); c=mix(c,sh*.9,ss(.27,.36,y)*.75); k=ss(.385,.395,y); return mix(c,low,k),.6+.4*k
+        y=.72-.66*V; c=np.broadcast_to(SK,(*U.shape,3)).copy(); sh=A(232,164,130); c=mix(c,sh,band(U-.5,.12)*band(y-.30,.10)*.25); c=mix(c,sh*.9,ss(.27,.36,y)*.75); k=ss(.385,.395,y); return mix(c,low,k),.6+.4*k
     lay('leg',leg)
     def shoe(U,V):
-        a=(V-.5)*2*np.pi; z=U*.208-.066; c=np.broadcast_to(sho,(*U.shape,3)).copy(); c=mix(c,sho+(A(255,240,235)-sho)*.45,band(np.abs(a)-.9,.35)*band(z-.115,.018)*.8); c=mix(c,sho+(A(255,240,235)-sho)*.30,band(np.abs(a)-1.35,.18)*band(z+.02,.05)*.6); w=1.18*ss(-.062,-.034,z)*ss(.090,.045,z); k=ss(.06,-.02,np.abs(a)-w)*(w>.08); c=mix(c,sho*.6,band(np.abs(a)-w-.05,.05)*(w>.05)*.8); s=mix(np.broadcast_to(SK,(*U.shape,3)).copy(),A(226,152,116),ss(.03,.07,z)*.35+band(np.abs(a)-w,.16)*.4); return mix(c,s,k),1-.4*k-.12*(1-k)
+        a=(V-.5)*2*np.pi; z=U*.208-.066; c=np.broadcast_to(sho,(*U.shape,3)).copy(); c=mix(c,sho+(A(255,240,235)-sho)*.45,band(np.abs(a)-.9,.35)*band(z-.115,.018)*.8); c=mix(c,sho+(A(255,240,235)-sho)*.30,band(np.abs(a)-1.35,.18)*band(z+.02,.05)*.6); w=1.18*ss(-.062,-.034,z)*ss(.090,.045,z); k=ss(.06,-.02,np.abs(a)-w)*(w>.08); c=mix(c,sho*.6,band(np.abs(a)-w-.05,.05)*(w>.05)*.8); s=mix(np.broadcast_to(SK,(*U.shape,3)).copy(),A(232,164,130),ss(.03,.07,z)*.35+band(np.abs(a)-w,.16)*.4); return mix(c,s,k),1-.4*k-.12*(1-k)
     lay('shoe',shoe); lay('sole',one(sho*.7)); lay('lining',lambda U,V: mix(np.broadcast_to(low,(*U.shape,3)).copy(),low*.55,ss(.1,.9,V))); lay('gold',one((222,166,70)),.8)
     lay('strap',lambda U,V: mix(mix(np.broadcast_to(C,(*U.shape,3)).copy(),low*.85,band(np.abs(V-.5)-.36,.03)*.75),low,band(U-.5,.10)*0+ss(.12,0,U)*.3+ss(.88,1,U)*.3))
     lay('ear',lambda U,V: mix(np.broadcast_to(SK,(*U.shape,3)).copy(),A(206,118,86),band(np.hypot((U-.55)/.8,(V-.42)),.24)*.62),.6); lay('shell',shell); lay('lock0',lambda U,V: lock(U,V,0)); lay('dark',one(HAIR['dark']*1.35))

@@ -1,0 +1,10 @@
+const tap = q => `document.querySelector('${q}').click();`;
+module.exports = { steps: [
+ ['g_boot', `for (const b of document.querySelectorAll('button')) if (b.textContent.includes('Toch zo') && b.offsetParent) b.click(); const O = { wear: ['straw','panda','draco','cook','flowers','winter','crown','shades','fox','basket','lamp','wings','drum','kitten','u_koi','u_stars','u_crane','c_wave'], people: ['asami'] }; g.store.state.owned = O; if (!g.store.state.started) { try { await g.store.do('start', { species: g.starters?.[0]?.species || 'bambas' }); } catch (e) { console.log('start', e.message); } } g.store.state.owned = O; window.O = O; return { started: g.store.state.started, look: g.save.look };`, 0],
+ ['g_me0', `await g.openBook('me'); await nap(2500); g.parts.book.debug.now.spin = 0; return { state: g.state, rows: document.querySelectorAll('.sky-pick').length, wear: document.querySelectorAll('[data-wear]').length };`],
+ ['g_me1', tap('[data-wear=straw]') + tap('[data-wear=fox]') + tap('[data-wear=u_stars]') + tap('[data-wear=c_wave]') + `await nap(3500); return g.save.look;`],
+ ['g_me2', tap('[data-wear=basket]') + `await nap(3500); ` + tap('[data-wear=u_dragon]') + `await nap(1200); return [g.save.look, document.querySelector('.sky-hid')?.textContent];`],
+ ['g_me3', tap('[data-wear=basket]') + tap('[data-wear=fox]') + `await nap(1500); return g.save.look;`],
+ ['g_walk', tap('[data-wear=wings]') + `await nap(1200); g.closeBook(); await nap(2500); return { state: g.state, calls: g.w.renderer?.info?.render };`],
+ ['g_show', `const r = await g.w.people.wear('draco'), a = g.at; r.group.position.set(a.x + Math.sin(a.yaw) * 1.4, a.y + 1, a.z + Math.cos(a.yaw) * 1.4); r.group.scale.setScalar(2); g.w.scene.add(r.group); const q = await g.w.people.wear('c_bloom'); q.group.position.set(a.x + 1.2, a.y + 1, a.z + 0.4); q.group.scale.setScalar(2); g.w.scene.add(q.group); const u = await g.w.people.wear('u_koi'); u.group.position.set(a.x - 1.2, a.y + 1, a.z + 0.4); g.w.scene.add(u.group); await nap(1800); return [r.h, r.r, q.h, u.h, u.r];`],
+] };

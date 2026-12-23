@@ -188,12 +188,16 @@ function soft(U, low, scene) {
 }
 
 // ------------------------------------------------------------ the sound of a great one: deep, soft, and only as long as it is near
+function sing({ ctx, sfx, wet }, loud = 1) { // one long low tone, like a horn far away; the upper tones are what a phone can play
+  const c = ctx.currentTime + 0.05, a = ctx.createGain(), low = ctx.createBiquadFilter(); low.type = 'lowpass'; low.frequency.value = 520; a.gain.setValueAtTime(0, c); a.gain.linearRampToValueAtTime(0.17 * loud, c + 1.1); a.gain.setTargetAtTime(0, c + 2.2, 0.75); a.connect(low); low.connect(sfx); if (wet) low.connect(wet); let last;
+  for (const [f, g] of [[1, 1], [2, 0.55], [3, 0.30], [4, 0.14]]) { const o = ctx.createOscillator(), q = ctx.createGain(); q.gain.value = g; o.frequency.setValueAtTime(62 * f, c); o.frequency.exponentialRampToValueAtTime(98 * f, c + 1.3); o.frequency.exponentialRampToValueAtTime(70 * f, c + 4.4); o.connect(q); q.connect(a); o.start(c); o.stop(c + 5.5); last = o; }
+  last.onended = () => low.disconnect();
+}
 function voice(tap) {
   const { ctx, sfx, wet } = tap, out = ctx.createGain(), low = ctx.createBiquadFilter(), pan = ctx.createStereoPanner?.(), stop = [], t = ctx.currentTime; out.gain.value = 0; low.type = 'lowpass'; low.frequency.value = 420; low.connect(out); if (pan) { out.connect(pan); pan.connect(sfx); if (wet) pan.connect(wet); } else out.connect(sfx);
   const n = ctx.createBuffer(1, ctx.sampleRate * 3, ctx.sampleRate), d = n.getChannelData(0); let b = 0; for (let i = 0; i < d.length; i++) { b = b * 0.985 + (Math.random() * 2 - 1) * 0.12; d[i] = b * min(1, i / 9000, (d.length - i) / 9000 + 0.25); } const s = ctx.createBufferSource(); s.buffer = n; s.loop = true; const air = ctx.createGain(); air.gain.value = 0.9; s.connect(air); air.connect(low); s.start(); stop.push(s); // the air it moves
   const hum = ctx.createGain(); hum.gain.value = 0.10; hum.connect(low); for (const [f, g] of [[73.4, 1], [110.2, 0.55], [146.6, 0.4], [220.6, 0.16]]) { const o = ctx.createOscillator(), a = ctx.createGain(), v = ctx.createOscillator(), w = ctx.createGain(); o.frequency.value = f; a.gain.value = g; v.frequency.value = 0.13 + f * 0.0006; w.gain.value = f * 0.006; v.connect(w); w.connect(o.frequency); o.connect(a); a.connect(hum); o.start(); v.start(); stop.push(o, v); }
   return { set(k, side) { const c = ctx.currentTime; out.gain.setTargetAtTime(k, c, 0.5); pan?.pan.setTargetAtTime(side, c, 0.3); },
-    sing() { const c = ctx.currentTime + 0.05, a = ctx.createGain(); a.gain.setValueAtTime(0, c); a.gain.linearRampToValueAtTime(0.34, c + 1.1); a.gain.setTargetAtTime(0, c + 2.2, 0.75); a.connect(low); for (const [f, g] of [[1, 1], [2, 0.5], [3, 0.24], [4, 0.10]]) { const o = ctx.createOscillator(), q = ctx.createGain(); q.gain.value = g; o.frequency.setValueAtTime(62 * f, c); o.frequency.exponentialRampToValueAtTime(98 * f, c + 1.3); o.frequency.exponentialRampToValueAtTime(70 * f, c + 4.4); o.connect(q); q.connect(a); o.start(c); o.stop(c + 5.5); } }, // one long low tone, like a horn far away
     stop() { out.gain.setTargetAtTime(0, ctx.currentTime, 0.5); setTimeout(() => { for (const q of stop) try { q.stop(); } catch { /* it had stopped */ } out.disconnect(); pan?.disconnect(); }, 2600); } };
 }
 
@@ -230,7 +234,7 @@ export async function createDragons(o) {
     const ex = cam.matrixWorld.elements; for (const c of cranes(now * 1000, line)) { const v = c.dx * ex[0] + c.dz * ex[2]; F.crane(c.x, c.y, c.z, 4.6, sin(c.beat) * 0.85 + 0.15, (v < 0 ? -1 : 1) / max(0.4, abs(v)), c.show); }
     for (const [k, b] of pool) if (b.seen !== now) pool.delete(k);
     // the photo camera rests on one of them for a while: it turns its head and looks at you
-    for (const b of list) { const on = b === best; b.look = clamp(b.look + (on ? dt : -dt * 0.8), 0, 9); const to = on && b.look > 1.8 ? 1 : b.great && b.d < 90 ? 0.35 : 0; b.eye += clamp(to - b.eye, -dt * 0.7, dt * 0.55); if (on && b.look > 1.8 && !b.met) { b.met = true; o.audio?.play?.('note', { n: 2, on: 'bl', vol: 0.35 }); }
+    for (const b of list) { const on = b === best; b.look = clamp(b.look + (on ? dt : -dt * 0.8), 0, 9); const to = on && b.look > 1.8 ? 1 : b.great && b.d < 90 ? 0.35 : 0; b.eye += clamp(to - b.eye, -dt * 0.7, dt * 0.55); if (on && b.look > 1.8 && !b.met) { b.met = true; const tap = o.audio?.tap; if (tap) sing(tap, 0.4); }
       b.H.copy(b.F); const k = b.eye * b.eye * (3 - 2 * b.eye); if (k > 0.001) { const P = b.P, x = e.x - P[0], y = e.y - P[1], z = e.z - P[2], l = hypot(x, y, z), c = (x * b.F.x + y * b.F.y + z * b.F.z) / l, m = k * smooth(c, -0.99, -0.5) * 0.92 + 0; b.H.set(mix(b.F.x, x / l, m), mix(b.F.y, y / l, m), mix(b.F.z, z / l, m)).normalize(); }
       if (night > 0.3 && b.in && b.P[1] > SEA) for (let i = 0; i < 40; i += 9) F.light(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2], b.body.long * (0.15 - i * 0.0016), hue[b.body.kind], 0.17 * night * b.show); }
     // who gets the fine body: the two that you see best
@@ -246,7 +250,7 @@ export async function createDragons(o) {
   function wind(b, dt, now) {
     const P = b.P, sun = U.sunDir.value; let bx = 0, bz = 0, bd = 1e9; for (let i = 0; i < NP * 0.7; i++) { const j = i * 3, h = max(0, P[j + 1] - me.y) / max(0.35, sun.y), x = P[j] - sun.x * h * 0.5, z = P[j + 2] - sun.z * h * 0.5, d = hypot(x - me.x, z - me.z); if (d < bd) { bd = d; bx = x; bz = z; } }
     if (b.show > 0.5 && bd < 26) { for (let k = 0; k < 2; k++) { const x = bx + sin(now * 2.1 + k * 3) * 3, z = bz + cos(now * 1.7 + k * 3) * 3, y = floorAt(C, x, z, me.y + 6); if (y > -50) look.press?.(x, y, z, 2.6 + k); } if ((pick -= dt) < 0) { pick = 0.28; const x = mix(bx, me.x, 0.5) + (Math.random() - 0.5) * 9, z = mix(bz, me.z, 0.5) + (Math.random() - 0.5) * 9, y = floorAt(C, x, z, me.y + 6); if (y > -50) fx?.burst?.('petals', x, y + 0.4, z, { n: 3 }); } }
-    const tap = o.audio?.tap, loud = b.show * smooth(b.d, 185, 34) ** 1.6; if (tap && loud > 0.01) { song ||= voice(tap); const dx = P[0] - cam_.x, dz = P[2] - cam_.z, l = hypot(dx, dz) || 1; song.set(loud * 0.5, clamp((dx * -look_.z + dz * look_.x) / l * 0.6, -0.6, 0.6)); if (!b.sang && b.d < 105) { b.sang = true; song.sing(); } } else if (song && loud <= 0.01) { song.stop(); song = null; }
+    const tap = o.audio?.tap, loud = b.show * smooth(b.d, 185, 34) ** 1.6; if (tap && loud > 0.01) { song ||= voice(tap); const dx = P[0] - cam_.x, dz = P[2] - cam_.z, l = hypot(dx, dz) || 1; song.set(loud * 0.5, clamp((dx * -look_.z + dz * look_.x) / l * 0.6, -0.6, 0.6)); if (!b.sang && b.d < 105) { b.sang = true; sing(tap); } } else if (song && loud <= 0.01) { song.stop(); song = null; }
   }
   const cam_ = w.camera.position;
   function dispose() { song?.stop(); B.dispose(); F.dispose(); pool.clear(); list.length = 0; }

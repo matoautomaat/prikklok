@@ -15,7 +15,7 @@ M.clip('idle',5.4,lambda t: rest(s1(t/2.7),s1(t/5.4-.1)),True,15)
 def lock(t):
     """her left hand comes up, pushes a lock behind her ear, and she looks aside with a small smile"""
     T=4.6; b=s1(t/2.7); q=rest(b,0); k=sm(.25,.95,t)*(1-sm(2.35,3.15,t)); back=sm(1.0,1.75,t); look=sm(.5,1.2,t)*(1-sm(3.2,4.2,t)); q['head']=(3+3*look,3-20*look,2.2+7*look); q['torso']=(-3.5-1.2*b,5-5*look,-4.6+2*look)
-    x,y,z=mix(A(.176,1.262,.150),A(.196,1.276,.062),back); way=np.sin(np.pi*min(k,1)); q['iL']=(x+.05*way*(1-k),y,z+.05*way*(1-k),k); q['eL']=(.80,-.58,.10); n=unit(mix(A(-.85,.0,-.5),A(-.97,.05,.12),back)); d=unit(mix(A(-.40,.88,-.05),A(-.44,.86,-.26),back)); q['pL']=(*n,*d,k); q['cL']=(24-10*k,12-4*k); q['aL']=arm(-2+50*k,14+20*k,16,12+90*k); return q
+    x,y,z=mix(A(.160,1.258,.150),A(.172,1.262,.058),back); way=np.sin(np.pi*min(k,1)); q['iL']=(x+.05*way*(1-k),y,z+.05*way*(1-k),k); q['eL']=(.80,-.58,.10); n=unit(mix(A(-.85,.0,-.5),A(-.97,.05,.12),back)); d=unit(mix(A(-.40,.88,-.05),A(-.24,.93,-.28),back)); q['pL']=(*n,*d,k); q['cL']=(24-10*k,12-4*k); q['aL']=arm(-2+50*k,14+20*k,16,12+90*k); return q
 M.clip('idle_look',4.6,lock,False,24)
 G=M.GAIT; G['walk']=dict(G['walk'],T=.94,tw=8,bob=-.010,sway=.018,drop=3.2,lean=.6,spine=-1.,wide=-.040,arm=(15,-17,14,8),out=(8,9)); M.gait('walk'); w=M.CLIPS['walk']; w['fps']=40
 G['jog']=dict(G['jog'],lean=5,spine=2,tw=15,arm=(26,-32,70,58),out=(12,15)); M.gait('jog')

@@ -182,6 +182,9 @@
 .sky-dot i { width: 34px; height: 34px; border-radius: 50%; background: linear-gradient(135deg, var(--a) 50%, var(--b) 50.500%); box-shadow: 0 0 0 2px var(--paper), 0 0 0 3px #d8c79f; transition: box-shadow .16s ease, transform .16s ease; }
 .sky-dot.is-silk i { background: repeating-conic-gradient(from 22.500deg, transparent 0 44deg, rgba(255, 255, 255, .28) 44deg 45deg), radial-gradient(circle, var(--b) 0 3px, var(--a) 3.500px 11px, var(--b) 11.500px 12.500px, var(--a) 13px); }
 .sky-dot[aria-checked=true] i { box-shadow: 0 0 0 2px var(--paper), 0 0 0 4.500px var(--gold); transform: scale(1.06); }
+.sky-pick h2 small { margin-left: 9px; font: 500 14px/1 var(--sans); color: var(--ink2); opacity: .85; }
+.sky-wear { height: 46px; display: grid; place-items: center; } .sky-wear i { width: 42px; height: 42px; background: url(assets/wear_icons.webp) 0 0 / 600% 400%; border-radius: 12px; transition: box-shadow .16s ease, transform .16s ease; }
+.sky-wear[aria-pressed=true] i { box-shadow: 0 0 0 2.500px var(--gold); background-color: rgba(242, 190, 80, .2); transform: scale(1.04); } .sky-wear.is-shut { color: #5d5044; --fd-cut: var(--paper); opacity: .5; } .sky-wear.is-shut svg { width: 32px; height: 32px; } .sky-wear.is-shut[aria-expanded=true] { opacity: .85; } .sky-pick .sky-hid { margin: 2px 0 8px; }
 
 .sky-line { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; border-bottom: 1px solid #ebdfc3; font-size: 15px; }
 .sky-line:last-child { border-bottom: 0; }

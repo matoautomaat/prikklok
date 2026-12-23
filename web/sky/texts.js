@@ -91,6 +91,7 @@ const S = {
   'find.mine': ['Van jou. Doe het aan bij Ik.', '是你的了，在“我”那里穿上。'],
   'find.at': ['Bij {n} gelukskatjes', '找到{n}只招财猫'],
   'find.in': ['In een kist: {area}', '在宝箱里：{area}'],
+  'wear.head': ['Hoofd', '头'], 'wear.face': ['Gezicht', '脸'], 'wear.back': ['Rug', '背'], 'wear.later': ['Ligt op een eiland dat nog moet komen.', '在一座还没飘来的岛上。'],
   'find.of': ['Een cadeau van {name}', '{name}的礼物'],
   'find.people': ['Nieuwe personages', '新角色'],
   'find.play': ['Speel als {name}: kies bij Ik.', '在“我”那里选{name}。'],

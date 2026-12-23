@@ -82,7 +82,7 @@ export function createTouch(o) {
   function offer(dt, temper) {
     S.reach = min(1, S.reach + dt * 1.6); const w = T.asleep ? 0.25 : WAIT[temper] ?? 0.7, come = aside > 0 && !who.still; let u = pt / w; f.sniff = 0; f.away = 0;
     if (temper === 'proud' && !T.asleep) { f.away = u < 0.62 ? 1 : 0; if (u > 0.62) f.sniff = 1; } else if (come) { if (u > 0.55) { A.go = true; f.sniff = 1; } } else f.sniff = u > 0.2 ? 1 : 0;
-    if (!T.asleep) { if (f.away) B.lookAt(A.x + sin(A.yaw - S.arm * 1.2) * 3, A.y + 0.8, A.z + cos(A.yaw - S.arm * 1.2) * 3); else B.lookAt(S.p.x, S.p.y, S.p.z); B.mood(f.sniff ? 'happy' : temper === 'shy' ? 'worried' : 'calm'); } if (f.sniff && !T.smelt) { T.smelt = true; o.audio?.play?.('notice', { vol: 0.35, species: who.id, stage: who.stage }); }
+    if (!T.asleep) { if (f.away) B.lookAt(A.x + sin(A.yaw - S.arm * 1.2) * 3, A.y + 0.8, A.z + cos(A.yaw - S.arm * 1.2) * 3); else gaze(S.p, 0, dt); B.mood(f.sniff ? 'happy' : temper === 'shy' ? 'worried' : 'calm'); } if (f.sniff && !T.smelt) { T.smelt = true; o.audio?.play?.('notice', { vol: 0.35, species: who.id, stage: who.stage }); }
     const arrived = hypot(A.x - A.tx, A.z - A.tz) < 0.04 && abs(wrap(A.yaw - A.tyaw)) < 0.07; if (u >= 1 && arrived || pt > w + 2.2) { T.smelt = false; row = seat.from; hover = 0.1; dir = 1; touch = 0; T.u = 0; set('stroke'); }
   }
   // along the way, over and over. u: 0..1 down with the hair, 1..2 back through the air
@@ -91,12 +91,14 @@ export function createTouch(o) {
     const q = T.u; if (q < 1) { row = mix(seat.from, seat.to, smooth(q) * 0.45 + q * 0.55); const land = smooth(q / 0.11), off = smooth((q - 0.9) / 0.1); hover = 0.06 * (1 - land) + 0.045 * off; touch = min(land, 1 - off); } else { const w = smooth(q - 1); row = mix(seat.to, seat.from, w); hover = 0.045 + (0.05 + long * 0.12) * sin(PI * clamp(q - 1)) + 0.015 * w; touch = 0; }
     if (touch > 0.5 && !T.felt) { T.felt = true; o.input?.tick?.(6); if (T.strokes === 0) purr(true); o.audio?.play?.('brush', { vol: 0.09, pitch: 0.7 }); }
     const s = clamp((row - seat.from) / (n || 1)); f.head = near(f.head, touch * (1 - smooth(s * 2.2)), 7, dt); f.back = near(f.back, touch * smooth(s * 1.8 - 0.35), 6, dt); f.lean = near(f.lean, 0.35 + 0.65 * touch, 2.6, dt); f.joy = min(1, f.joy + dt * 0.3); f.lid = near(f.lid, touch > 0.3 ? 0.35 + 0.65 * f.joy : 0.35 * f.joy, 2.2, dt); f.purr = near(f.purr, 1, 1.5, dt);
-    if (!T.asleep) { if (T.strokes === 0 && q < 0.5) B.mood('happy'); else B.mood(f.joy > 0.45 ? 'closed' : 'happy'); headOf(eye); B.lookAt(eye.x, eye.y - 0.25, eye.z); }
+    if (!T.asleep) { if (T.strokes === 0 && q < 0.5) B.mood('happy'); else B.mood(f.joy > 0.45 ? 'closed' : 'happy'); headOf(eye); gaze(eye, -0.25, dt); }
     if (T.u >= 2 || T.u >= 1 && T.last) { T.felt = false; T.strokes++; T.u = 0; soft(); const held = more(), enough = held ? all > 45 : T.strokes >= 2; if (T.last || held && !enough) { if (T.last) wonderNow(); return; } if (!asked && !held) { asked = true; set('ask'); return; } if (enough || !held) wonderNow(); }
   }
+  // it looks at you, but a big head stays out of your face: the nearer its nose, the more it looks past you
+  let room = 1; const gaze = (v, up, dt) => { const h = you.bones.head.matrixWorld.elements, l = hypot(nose.x - h[12], nose.y - h[13] - 0.05, nose.z - h[14]), want = clamp((l - 0.24) / 0.16); room = near(room, want, want < room ? 7 : 1.2, dt); const k = room * clamp(0.75 / B.tall, 0.45, 1); B.lookAt(mix(A.x + sin(A.yaw) * 2, v.x, k), mix(A.y + B.tall * 0.8, v.y + up, k), mix(A.z + cos(A.yaw) * 2, v.z, k)); };
   // you stopped: it puts its head under your hand again
   function plead(dt) {
-    touch = 0; const u = pt / 0.8; f.head = near(f.head, 0, 5, dt); f.back = near(f.back, 0, 5, dt); ask = sin(PI * clamp(u * 1.05)) * (0.75 + 0.25 * sin(u * 19)); row = seat.from; hover = 0.075 - 0.055 * smooth(u * 1.6); f.lid = near(f.lid, 0, 6, dt); if (!T.asleep) { B.mood('happy'); headOf(eye); B.lookAt(eye.x, eye.y - 0.1, eye.z); } if (u > 0.3 && !T.said) { T.said = true; o.audio?.play?.('happy', { vol: 0.28, species: who.id, stage: who.stage }); } if (u >= 1) { ask = 0; T.said = false; T.u = 0; T.felt = false; set('stroke'); }
+    touch = 0; const u = pt / 0.8; f.head = near(f.head, 0, 5, dt); f.back = near(f.back, 0, 5, dt); ask = sin(PI * clamp(u * 1.05)) * (0.75 + 0.25 * sin(u * 19)); row = seat.from; hover = 0.075 - 0.055 * smooth(u * 1.6); f.lid = near(f.lid, 0, 6, dt); if (!T.asleep) { B.mood('happy'); headOf(eye); gaze(eye, -0.1, dt); } if (u > 0.3 && !T.said) { T.said = true; o.audio?.play?.('happy', { vol: 0.28, species: who.id, stage: who.stage }); } if (u >= 1) { ask = 0; T.said = false; T.u = 0; T.felt = false; set('stroke'); }
   }
   function soft() { if (T.strokes === 2 || T.strokes > 2 && T.strokes % 3 === 0) { palm(a); charm?.hearts?.(a.x, a.y + 0.12, a.z, 1 + (T.strokes === 2 ? 1 : 0), 0.08, 0.055); } }
   const palm = v => S.palmAt(v), headOf = v => { const h = you.bones.head; return v.setFromMatrixPosition(h.matrixWorld).add(a.set(0, 0.08, 0)); };
