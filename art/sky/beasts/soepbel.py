@@ -137,7 +137,7 @@ if __name__ == '__main__':
         x_nf2_l x_nf_l .21 .15 .32  > .22 .01 .34
         x_nb_l  head   .19 .32 -.29
         x_nb2_l x_nb_l .21 .15 -.32 > .22 .01 -.34'''),
-      b=dict(tall=1.32, near=6900, far=1050, quality=80, shine=lambda p, c: .85*part('soepbel_b', 'broth', 'roe', 'spoon', 'grip', 'sip')(p, c)+.28*part('soepbel_b', 'flesh', 'hem', 'mid', 'top')(p, c), glow=part('soepbel_b', 'roe', k=.25), stiff={'head': part('soepbel_b', 'broth'), 'chest': part('soepbel_b', 'flesh', 'hem'), 'x_mid': part('soepbel_b', 'mid'), 'x_top': part('soepbel_b', 'top', 'roe'), 'x_spoon': part('soepbel_b', 'spoon', 'grip', 'sip')}, eye=(0, 0, 0), eyebone='chest', lift=0, light=1, vivid=1, bones='''
+      b=dict(tall=1.32, near=6900, far=1050, quality=80, lid='#F8E6C4', shine=lambda p, c: .85*part('soepbel_b', 'broth', 'roe', 'spoon', 'grip', 'sip')(p, c)+.28*part('soepbel_b', 'flesh', 'hem', 'mid', 'top')(p, c), glow=part('soepbel_b', 'roe', k=.25), stiff={'head': part('soepbel_b', 'broth'), 'chest': part('soepbel_b', 'flesh', 'hem'), 'x_mid': part('soepbel_b', 'mid'), 'x_top': part('soepbel_b', 'top', 'roe'), 'x_spoon': part('soepbel_b', 'spoon', 'grip', 'sip')}, eye=(0, 0, 0), eyebone='chest', lift=0, light=1, vivid=1, bones='''
         hips  -      0 .48 0
         head  hips   0 .50 0
         chest head   0 .54 0       > 0 .78 0
