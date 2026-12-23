@@ -39,6 +39,6 @@ export function createBerth({ C, w, me, look, pieces, root, lang, here, from, sa
       if ((wait -= dt) < 0) build(); if (!ship) return; on += ((!sailing && aboard() ? 1 : 0) - on) * (1 - exp(-dt * 5)); ship.calm = sailing ? still : on; if (!sailing) ship.steer = 0.35 * sin(t * 0.33) + 0.12 * sin(t * 0.9); ship.night = look.U?.night?.value || 0; ship.update(dt, t, camera.position); captain?.update(dt, t, sailing);
       const c = camera.position, [x, z] = onShip(B, c.x, c.z), y = c.y - B.y; ship.sails.visible = sailing || on < 0.3 || !SAILS.some(([m, wide, long, y0, y1]) => abs(z - m) < long && abs(x) < wide && y > y0 && y < y1); // the lens hangs in a sail: then you see yourself, not the cloth
     },
-    dispose() { gone = true; wood.forEach(q => q?.away?.()); captain?.dispose(); port?.dispose(); ship?.dispose(); import('../look.js').then(m => m.forgetPacks?.(/\/ship\.pack/)).catch(() => {}); },
+    dispose() { gone = true; wood.forEach(q => q?.away?.()); captain?.dispose(); port?.dispose(); ship?.dispose(); import('../look.js').then(m => m.forgetPacks?.(/^(?!.*\/ship\.pack)/)).catch(() => {}); },
   };
 }
