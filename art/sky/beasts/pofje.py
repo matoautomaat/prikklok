@@ -79,7 +79,7 @@ def young(b):
     b.patch(lambda p, n, q: (1-smooth(np.hypot(p[:, 0]/.105, (p[:, 1]-.24)/.105), .92, 1.06))*(p[:, 2] < -.1)*(q[:, 1] < .6), '#5A3420', on='bag'); sq = lambda p: np.maximum(np.abs(p[:, 0]-.19), np.abs(p[:, 1]-.29)); b.patch(lambda p, n, q: (1-smooth(sq(p), .046, .052))*(p[:, 2] < -.1)*(q[:, 1] < .6), '#C7423A', on='bag', much=.9); b.patch(lambda p, n, q: (np.abs(sq(p)-.060) < .006)*(np.sin((p[:, 0]+p[:, 1])*180) > -.2)*(p[:, 2] < -.1)*(q[:, 1] < .6), '#FFF1DC', on='bag', much=.9)
     for i, w in enumerate((12, -30, 64, -72, 108, -112, 152, -152)): w = np.radians(w); chestnut(b, (np.sin(w)*.208, .505+.012*(i % 2), np.cos(w)*.205), .058, (np.sin(w)*.45, 1, np.cos(w)*.45), n=10)
 # ---------------------------------------------------------------- grown: upright on one leg, the bag tied to his belly, a cone held out
-TAIL2 = [(-.01, .235, -.15), (.02, .165, -.30), (.17, .115, -.40), (.345, .105, -.30), (.425, .115, -.10), (.405, .150, .095), (.335, .235, .185)]
+TAIL2 = [(-.01, .245, -.15), (.02, .185, -.30), (.17, .140, -.40), (.345, .128, -.30), (.425, .135, -.10), (.405, .175, .095), (.335, .265, .180)]
 def belt(b, name, y, h, cy, seed=0):
     """A cloth band round the hips and the bag together: the hull of both, seen from above."""
     from scipy.spatial import ConvexHull

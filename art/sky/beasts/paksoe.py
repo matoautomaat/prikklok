@@ -27,7 +27,7 @@ def ribbed(b, at, r, skin, axis, k, deep, where, melt=.03, tip=0):
     at, r = np.array(at, float), np.array(r, float)
     def f(p): q = p-at; q = q+np.c_[q[:, 0]*0, q[:, 2]*tip, q[:, 0]*0]; a = np.linalg.norm(q/r, axis=1); g = np.maximum(np.linalg.norm(q/r**2, axis=1), 1e-6); w = np.arctan2(q[:, 0], -q[:, 1] if axis == 'z' else q[:, 2]); return a*(a-1)/g-deep*(np.abs(np.cos(w*k))**.7-.6)*where(p, w), np.zeros(len(p))
     b.mass(f, at-r-[.03, .03+abs(tip)*r[2], .03], at+r+[.03, .03+abs(tip)*r[2], .03], skin, melt, False, False)
-    b.patch(lambda p, n, q: (lambda w: (1-smooth(np.abs(np.cos(w*k)), .10, .42))*where(p, w))(np.arctan2(p[:, 0]-at[0], -(p[:, 1]-at[1]+(p[:, 2]-at[2])*tip) if axis == 'z' else p[:, 2]-at[2])), '#A9C284', on='flesh', much=.70)
+    b.patch(lambda p, n, q: (lambda w: (1-smooth(np.abs(np.cos(w*k)), .10, .42))*where(p, w))(np.arctan2(p[:, 0]-at[0], -(p[:, 1]-at[1]+(p[:, 2]-at[2])*tip) if axis == 'z' else p[:, 2]-at[2])), '#93B06C', on='flesh', much=.80)
 def veins(b, k, where, much=.55):
     """The fine pale veins of a stalk run over his back from the tail to the head."""
     b.patch(lambda p, n, q: (lambda w: (1-smooth(np.abs((w*k/TAU) % 1-.5), .035, .13))*where(p))(np.arctan2(p[:, 0], p[:, 1]-.36)), '#DDF0AE', on='flesh', much=much)
@@ -61,12 +61,12 @@ def young(b):
     clothes(b)
     b.ball((0, .470, .080), (.262, .250, .400), 'back'); b.ball((0, .515, .185), (.252, .228, .285), 'back', .09); up = b.masses[-1]
     b.limb([(0, .435, -.14), (0, .420, -.34), (0, .450, -.52), (0, .525, -.68)], [.232, .148, .098, .076], 'back>stalk', .08)
-    throat = lambda p, w: (1-smooth(np.abs(w), 1.10, 1.45))*smooth(p[:, 2], -.36, -.16)*(1-smooth(p[:, 2], .30, .50))
-    J, R = (0, .375, .110), (.308, .232, .425); ribbed(b, J, R, 'stalk', 'z', 7.5, .019, throat, .014, .17); low = b.masses[-1]
+    throat = lambda p, w: (1-smooth(np.abs(w), 1.22, 1.50))*smooth(p[:, 2], -.36, -.16)*(1-smooth(p[:, 2], .43, .535))
+    J, R = (0, .375, .110), (.308, .232, .425); ribbed(b, J, R, 'stalk', 'z', 8, .021, throat, .014, .17); low = b.masses[-1]
     b.patch(lambda p, n, q: smooth(p[:, 1]-.52+(p[:, 2]+.2)*.05, 0, .16)*smooth(n[:, 1], .05, .65)*(1-smooth(p[:, 2], .28, .46)*.7)*smooth(p[:, 2], -.62, -.25), '#9AC858', on='flesh', much=.70)
     b.patch(lambda p, n, q: (1-smooth(p[:, 2], -.70, -.54))*.8, '#CBE09A', on='flesh', much=.7)
     b.eye((.192, .545, .290), .092, (.56, .02, .92), iris='#5A3A1C', size=.92, dot=.62, ring='#2A1A10', lash='#3A2A1C')
-    M = crease(b, up, (low, 0, .11), 74, .34, .56, end=.030); b.line(M, .0135, '#4C5A32'); blush(b, (.262, .455, .255), (.050, .034, .06)); veins(b, 22, lambda p: smooth(p[:, 1], .52, .62)*smooth(p[:, 2], -.55, -.30)*(1-smooth(p[:, 2], .10, .36)))
+    M = crease(b, up, (low, 0, .11), 60, .32, .56, end=.028); b.line(M, .0150, '#4C5A32'); blush(b, (.262, .455, .255), (.050, .034, .06)); veins(b, 22, lambda p: smooth(p[:, 1], .52, .62)*smooth(p[:, 2], -.55, -.30)*(1-smooth(p[:, 2], .10, .36)))
     b.line([(.028, .560, .455), (.037, .552, .452)], .009, '#6E8A4A', both=True, fade=False)
     # the heart of the cabbage where a whale blows: a small tight bud, short leaves round it that curl away
     b.lathe('bud', [(0, -.03), (.050, -.02), (.066, .030), (.058, .085), (.030, .128), (0, .142)], 'young', (0, .735, .090), (0, 1, -.08), n=16, more=3, wave=lambda w, t: 1+.07*np.sin(w*TAU*3+t*4.5))
@@ -79,15 +79,15 @@ def young(b):
         leaf(b, 'tail_'+s, [(.010*m, .505, -.640), (.085*m, .565, -.730), (.200*m, .625, -.800), (.330*m, .690, -.850), (.430*m, .770, -.865)], (.45*m, -.55, .75), .172, cup=.20, ruff=.018, rib=.052, seed=2.4)
 # ---------------------------------------------------------------- grown: a real whale, and the whole cabbage is his cloak
 def grown(b):
-    clothes(b); b.skin('napa', '#A9CF62', deep='#4E8C3E', light='#EDF7B4', brush=.09, grain=14, shade=.5, edge=.7); b.skin('heart', '#F0EBAE', deep='#B4BE68', light='#FFFDE0', brush=.06, shade=.45); b.skin('dew', '#D2F0EE', deep='#6FB4C0', light='#FFFFFF', brush=.02, shade=.4, edge=.6)
+    clothes(b); b.skin('napa', '#A9CF62', deep='#4E8C3E', light='#EDF7B4', brush=.09, grain=14, shade=.5, edge=.7); b.skin('heart', '#F4F0B8', deep='#DDE394', light='#FFFDE0', brush=.06, shade=.25); b.skin('dew', '#D2F0EE', deep='#6FB4C0', light='#FFFFFF', brush=.02, shade=.4, edge=.6)
     # a long broad head, a lower jaw that is wider than it, a body that runs out into a lifted tail
     b.ball((0, .530, .060), (.305, .285, .460), 'back'); b.ball((0, .585, .370), (.268, .205, .345), 'back', .10); up = b.masses[-1]
     b.limb([(0, .520, -.12), (0, .505, -.38), (0, .530, -.62), (0, .610, -.82), (0, .725, -.965)], [.275, .212, .138, .096, .080], 'back>stalk', .08)
-    throat = lambda p, w: (1-smooth(np.abs(w), 1.12, 1.46))*smooth(p[:, 2], -.42, -.20)*(1-smooth(p[:, 2], .44, .72))
-    J, R = (0, .435, .270), (.338, .238, .500); ribbed(b, J, R, 'stalk', 'z', 7.5, .024, throat, .014, .15); low = b.masses[-1]
+    throat = lambda p, w: (1-smooth(np.abs(w), 1.24, 1.52))*smooth(p[:, 2], -.42, -.20)*(1-smooth(p[:, 2], .64, .765))
+    J, R = (0, .435, .270), (.338, .238, .500); ribbed(b, J, R, 'stalk', 'z', 8, .025, throat, .014, .21); low = b.masses[-1]
     b.patch(lambda p, n, q: smooth(p[:, 1]-.60, 0, .17)*smooth(n[:, 1], .05, .65)*(1-smooth(p[:, 2], .46, .70)*.6), '#98C656', on='flesh', much=.72); b.patch(lambda p, n, q: (1-smooth(p[:, 2], -.98, -.80))*.8, '#CBE09A', on='flesh', much=.7)
     b.eye((.218, .612, .420), .100, (.72, .0, .74), iris='#5A3A1C', size=.92, dot=.62, ring='#2A1A10', lash='#3A2A1C')
-    M = crease(b, up, (low, 0, .27), 66, .38, .64, n=17, end=.034); b.line(M, .0145, '#4C5A32'); blush(b, (.300, .520, .385), (.055, .036, .07)); veins(b, 24, lambda p: smooth(p[:, 1], .62, .72)*(1-smooth(p[:, 2], .26, .52)), .45)
+    M = crease(b, up, (low, 0, .27), 58, .34, .64, n=17, end=.040); b.line(M, .0165, '#4C5A32'); blush(b, (.300, .520, .385), (.055, .036, .07)); veins(b, 24, lambda p: smooth(p[:, 1], .62, .72)*(1-smooth(p[:, 2], .26, .52)), .45)
     b.line([(.030, .655, .640), (.040, .647, .636)], .009, '#6E8A4A', both=True, fade=False)
     # the blow of the whale: a fountain of young leaves
     for i in range(5):

@@ -24,9 +24,16 @@ export default {
       faint: { dur: 1.3, hold: true, blend: 0.3, mood: 'closed', slow: 0.6, keys: [[0.2, { np: -12, hp: -8, lean: 4 }, 'out'], [0.8, { np: 14, hp: 14, hr: -10, sq: -0.08, lean: -3, tail: -30 }], [1.3, { np: 16, sq: -0.07 }, 'back']] },
     } },
   // weight on one leg, his head tilted, lips ready to blow
-  grown: { acts: 'two', gait: { type: 'two', stride: 0.85, bob: 1.1 }, stance: { lean: 3, hr: 7, hy: -3 }, face: { gaze: 0.1, line: 0.09 }, loose: { x_bow: { stiff: 3.4, drag: 0.14, g: 0, wind: 0.2, max: 9 }, tail2: { stiff: 3.4, max: 9 }, tail3: { stiff: 3, max: 10 }, tail4: { stiff: 2.4, max: 16 } },
+  grown: { acts: 'two', gait: { type: 'two', stride: 0.85, bob: 1.1, arms: 0.35 }, stance: { lean: 3, hr: 7, hy: -3 }, face: { gaze: 0.1, line: 0.09 }, loose: { x_bow: { stiff: 3.4, drag: 0.14, g: 0, wind: 0.2, max: 9 }, tail2: { stiff: 3.4, max: 9 }, tail3: { stiff: 3, max: 10 }, tail4: { stiff: 2.4, max: 16 } },
     idles: { offer: { dur: 2.8, mood: 'happy', keys: [[0.5, { alp: 30, ale: -14, bend: 6, hr: -10 }, 'back'], [1.0, { alp: 34, hr: -6, np: 5 }], [1.5, { alp: 26, hr: -12 }], [2.8, { alp: 0, ale: 0, bend: 0, hr: 0, np: 0 }]] } },
     do: { ...do_,
+      // his tail lies on the ground: it stays there when he calls or gets a push
+      call: { dur: 1.3, at: 0.35, mood: 'happy', keys: [[0.18, { sq: -0.05, np: 6 }, 'out'], [0.36, { sq: 0.05, np: -10, hp: -8, open: 0.9, alp: 22 }, 'back'], [0.6, { sq: -0.02, open: 0.2 }], [0.78, { sq: 0.04, np: -11, open: 0.8, alp: 30 }, 'out'], [1.3, { sq: 0, np: 0, hp: 0, open: 0, alp: 0 }]] },
+      hit: { dur: 0.5, mood: 'worried', keys: [[0.07, { fwd: -0.10, bend: -9, hp: 14, hr: 9, sq: -0.05, arp: 14 }, 'snap'], [0.22, { fwd: -0.11, bend: -3, hp: 5 }], [0.5, { fwd: 0, bend: 0, hp: 0, hr: 0, sq: 0, arp: 0 }, 'out']] },
+      // brings the cone to his mouth and blows before every bite
+      eat: { dur: 2.4, at: 0.55, mood: 'closed', keys: [[0.5, { alp: 30, ale: 26, als: -8, np: 8, hp: 8, hy: 12 }], [0.75, { hp: 14, open: 0.5 }], [0.95, { hp: 9, open: 0 }], [1.2, { hp: 14, open: 0.5 }], [1.4, { hp: 9, open: 0 }], [1.8, { hr: -7, alp: 26 }], [2.4, { alp: 0, ale: 0, als: 0, np: 0, hp: 0, hy: 0, hr: 0 }]] },
+      // rocks from one leg to the other and holds the cone high
+      play: { dur: 2.2, at: 1, mood: 'happy', keys: [[0.2, { y: -0.05, sq: -0.05 }, 'out'], [0.45, { up: 0.12, alp: 42, arp: 18, hr: 8, lean: 6, sq: 0.03, y: 0 }, 'out'], [0.7, { up: 0, sq: -0.05, lean: 0 }, 'in'], [1.0, { up: 0.12, hr: -10, lean: -6, sq: 0.03, alp: 52 }, 'out'], [1.25, { up: 0, sq: -0.05, lean: 0 }, 'in'], [1.6, { sq: 0.02, hr: 6, open: 0.6 }, 'back'], [2.2, { alp: 0, arp: 0, hr: 0, sq: 0, open: 0 }]] },
       // runs in and swings round: the tail does the work
       attack: { dur: 1.2, at: 0.58, mood: 'keen', keys: [[0.3, { fwd: -0.15, spin: -26, bend: 8, sq: -0.05, tailc: 10 }, 'out'], [0.58, { fwd: 0.85, up: 0.06, spin: 180, taily: 26, tail: 14, lean: 7 }, 'in'], [0.8, { fwd: 0.7, up: 0, spin: 330, taily: 8, lean: 0 }, 'out'], [1.2, { fwd: 0, spin: 360, taily: 0, tail: 0, tailc: 0, bend: 0, sq: 0 }, 'io']] },
       // tosses one up and looks after it
