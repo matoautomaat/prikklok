@@ -1,0 +1,5 @@
+// query: place=meadow&hour=0.4
+if (!await ready()) return 'no duel';
+if (!await fight('nian', 5)) return 'no giant'; await secs(1.6); await shoot('a1_roar'); await run(asks); await shoot('a2_ask'); tell({ gap: D.site.gap, h: G().h, r: G().r, n: calls() });
+const done = {}; for (let i = 0; i < 26 && !over; i++) { if (!await upTo(() => true)) break; const s = G().f.giant.sign?.shape; if (s && !done[s]) { done[s] = 1; await shoot('a3_' + s); pick(); await run(() => D.phase !== 'ask'); await secs(2.2); await shoot('a4_' + s); } else { if (G().open && !done.open) { done.open = 1; await shoot('a5_open'); } const part = G().f.giant.part; pick(); await run(() => D.phase !== 'ask' || over, 2); if (!done.hit) { done.hit = 1; await secs(1.1); await shoot('a6_hit'); } await run(() => asks() || (G() && G().f.giant.part !== part && G().fam)); if (!over && G() && G().f.giant.part !== part && !done.part) { done.part = 1; await shoot('a7_part'); } } }
+await run(() => over || D.phase === 'end'); await secs(1.4); await shoot('a8_end'); D.stop(); return Object.keys(done);

@@ -25,8 +25,9 @@ import { AGAIN, AGAIN_AFTER, ALL_FIVE, FIRST_FOUR, GIANT, GIANTS, HINT_AFTER, NE
 import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_crystals', 'no_dumplings', 'spar_first', 'full', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
-export const REFUSALS_2 = ['no_lantern', 'no_stones', 'tired', 'far', 'asleep']; // those that came with the lanterns and the fights in the field
-export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2];
+export const REFUSALS_2 = ['no_lantern', 'no_stones', 'tired']; // those that came with the lanterns and the fights in the field
+export const REFUSALS_3 = ['far', 'asleep']; // those that came with the giants: you are not in its lair; it only wakes when the other four have bowed
+export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2, ...REFUSALS_3];
 export const STARTERS = ['bambas', 'vonkel', 'porsela'];
 export const MAX_CREATURES = 60, EVEN = 15; // EVEN: the level everybody has in a friendly battle
 export const BACK = { crystal: 12 * MIN, dumpling: 12 * MIN, shard: 30 * MIN, chest: 5 * 60 * MIN }; // when a find is there again

@@ -6,3 +6,8 @@ How to run: see bottom.
 ## Done
 - 04:20 read everything, nothing written in the game yet.
 - 04:30 places/peak.js (whole shape, both roads) + tests/sky/peak.test.mjs (walker plays both roads with sim.js: `node tests/sky/peak.test.mjs --show`). Next: echo/peak.js (living part) + courses/HERD/travel, then the picture (art/sky/peak.py).
+## 04:47
+- echo/peak_rock.js (picture, own shader) and echo/peak.js (living part) written, not seen in a browser yet: waiting for art/sky/peak.py quick (queue) -> web/sky/assets/peak.pack.
+- hooks done: courses.js line {key:'peak', land:true}, main.js passes crowd() to C.live, lens.js knows kind 'land', look.js moods storm + cave, lands_sound.js 13 sounds. travel/turtle/map: NOT here, TRAVEL makes those on prikklok-lands (HERD.peak, lt_far_peak, lands/peak.webp).
+- places/peak.js: 4 springs + shelves (C.roads.pads), C.cats 10, C.treasures 2; tests/sky/peak.test.mjs 8 tests.
+- next: draw plan.pads and plan.shelves in peak.py; first pictures; then the real bake.
