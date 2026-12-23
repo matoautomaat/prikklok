@@ -78,8 +78,8 @@ def ship():
     # the stern: a rounded wall with three round windows, a carved shell above them
     y = np.linspace(0, 1, 9); wS = width(STERN); k = 13; u = np.linspace(-1, 1, k); kS = keel(STERN); rS = rim(STERN); Y = rS + (kS - rS) * y; wd = wS * girth(y) * (1 + .03 * (1 - y)); P = np.stack([u[None] * wd[:, None], Y[:, None] * np.ones((1, k)), STERN + .42 * (1 - u[None] ** 2) * np.cos(y[:, None] * 1.3)], -1); put(n, 'wood', net2(P, np.where((P[..., 1:2] > -.16), TEAL, WOOD * .92), to=A(0, 0, 0)))
     for i in range(-1, 2):
-        c = A(i * .92, -.98 + .10 * abs(i), STERN + .40 - .20 * abs(i)); put(n, 'glow', disc(c, .27, hexc('#F9C468'), 12)); put(n, 'paint', ring(c + A(0, 0, .02), .31, .07, GOLD, 14))
-    for i in range(7): a = (i - 3) / 3 * 1.15; put(n, 'paint', tube(spline([(0, .28, STERN + .40), (math.sin(a) * .62, .30 + math.cos(a) * .62, STERN + .42), (math.sin(a) * 1.05, .28 + math.cos(a) * 1.02, STERN + .30)], 6), np.linspace(.07, .15, 6), [mix(GOLD, CREAM, j / 5) for j in range(6)], 6, .55, (0, 0, 1)))
+        c = A(i * .80, -.42 + .06 * abs(i), STERN + .43 - .07 * abs(i)); put(n, 'glow', disc(c, .22, hexc('#F9C468'), 12)); put(n, 'paint', ring(c + A(0, 0, .02), .26, .06, GOLD, 14))
+    for i in range(7): a = (i - 3) / 3 * 1.15; put(n, 'paint', tube(spline([(0, .34, STERN + .40), (math.sin(a) * .58, .36 + math.cos(a) * .58, STERN + .42), (math.sin(a) * 1.0, .34 + math.cos(a) * .98, STERN + .28)], 6), np.linspace(.07, .15, 6), [mix(GOLD, CREAM, j / 5) for j in range(6)], 6, .55, (0, 0, 1)))
     # two belts along the hull, and a line of carved clouds between them
     for y0, r, c in ((-.18, .075, GOLD), (-1.72, .085, DARK), (.02, .0, None)):
         if c is None: continue
@@ -147,7 +147,7 @@ def sails():
     for q in SAILS: sail('ship_sails', **q, fine=(5, 2) if FAST else (8, 3))
 def wing(name='ship_wing', m=7, fine=3):
     """one paper wing, folded out: from its hinge at the origin it goes along +x (away from the hull) and back; ship.js folds it against the hull"""
-    rows, k = 9 if fine > 2 else 5, m * fine // 3 * 2; th = np.linspace(-.10, 1.12, k + 1); r = np.linspace(.35, 1, rows); R = 5.2 * (1 - .30 * np.linspace(0, 1, k + 1) ** 1.5); P = np.array([[A(math.cos(t) * R[i] * q, .16 * (1 if i % 2 else -1) * q + .5 * q * q * math.cos(t), math.sin(t) * R[i] * q) for i, t in enumerate(th)] for q in r]); x, y, x1, y1 = AREA['wing']; U = np.stack([np.broadcast_to(x + .01 + (x1 - x - .02) * np.linspace(0, 1, k + 1), (rows, k + 1)), np.broadcast_to((y1 - .01 - (y1 - y - .02) * np.linspace(0, 1, rows))[:, None], (rows, k + 1))], -1).reshape(-1, 2)
+    rows, k = 9 if fine > 2 else 5, m * fine // 3 * 2; th = np.linspace(-.10, 1.12, k + 1); r = np.linspace(.35, 1, rows); R = 6.2 * (1 - .30 * np.linspace(0, 1, k + 1) ** 1.5); P = np.array([[A(math.cos(t) * R[i] * q, .16 * (1 if i % 2 else -1) * q + .5 * q * q * math.cos(t), math.sin(t) * R[i] * q) for i, t in enumerate(th)] for q in r]); x, y, x1, y1 = AREA['wing']; U = np.stack([np.broadcast_to(x + .01 + (x1 - x - .02) * np.linspace(0, 1, k + 1), (rows, k + 1)), np.broadcast_to((y1 - .01 - (y1 - y - .02) * np.linspace(0, 1, rows))[:, None], (rows, k + 1))], -1).reshape(-1, 2)
     for q in (1, -1): X, N, C, T = net2(P, WHITE, to=P - A(0, q, 0)); put(name, 'sail', (X + N * .012, N, C, T), uv=U)
     for i in (0, k): put(name, 'rib', tube(np.r_[[A(0, 0, 0)], P[:, i]][::2], np.linspace(.07, .03, len(P[::2]) + (rows % 2 == 0)), DARK, 5))
 def wheel():
@@ -194,7 +194,7 @@ def posts():
     n = 'ship_plate'; put(n, 'wood', stick((0, -.12, 0), (0, 1.0, 0), .06, DARK, 6)); put(n, 'wood', box((-.50, .86, -.045), (.50, 1.72, .025), DARK)); P = np.array([[A(x, 1.74 + .10 * abs(x / .62) ** 2 + d, z) for d, z in ((0, .13), (.09, .10), (.14, 0), (.09, -.10), (0, -.13), (0, .13))] for x in np.linspace(-.62, .62, 7)]); put(n, 'paint', net2(P, TEAL, to=P.mean(1, keepdims=True).repeat(6, 1)))
 # ------------------------------------------------------------------ soft shade where things meet
 def shade(names, rays=20, reach=3.0):
-    from mathutils.bvhtree import BVHTree
+    import bpy; from mathutils.bvhtree import BVHTree
     r = np.random.default_rng(3); D = unit(r.normal(size=(rays, 3)))
     for n in names:
         o = OUT[n]; V = np.concatenate([o[k][0] for k in o]); of = np.cumsum([0] + [len(o[k][0]) for k in o]); T = np.concatenate([o[k][4] + of[i] for i, k in enumerate(o)]); tree = BVHTree.FromPolygons(V.tolist(), T.tolist()); seen = {}
