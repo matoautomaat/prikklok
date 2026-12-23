@@ -78,7 +78,7 @@ export async function createTemples({ w, C, me, store, t, ui, audio = null, feel
     const calm = T > 6 || close < 14; // the start goes first: one temple stands close to where you begin
     if (calm && close < FETCH && !houses && tries < 4) build(); if (calm && close < FOLK && houses === 2 && !people && tries < 4) invite();
     const s = store.state; for (const o of list) if (o.hi) {
-      const to = lit(s, o.c.id) ? 1 : 0; if (o.k !== to) { o.k = o.d > 60 ? to : o.k + clamp(to - o.k, -dt, dt * 0.55); shine(o); } // they come up slowly, one evening colour
+      const to = lit(s, o.c.id) ? 1 : 0; if (o.k !== to && (o.d > 60 || !busy && seen(o.c.x, o.c.y + 2.6, o.c.z, 1))) { o.k = o.d > 60 ? to : o.k + clamp(to - o.k, -dt, dt * 0.55); shine(o); } // they come up slowly, and only while you look: after a fight you often stand with your back to them
       const v = o.d < 6 || o.d < SEE && seen(o.c.x, o.c.y + 2.6, o.c.z, 4.2); o.near = o.d < FULL + (o.near ? 3 : 0); o.hi.visible = v && o.near; o.lo.visible = v && !o.near;
     }
     if (!B) return; const site = duel_(), now = store.now(), at = first.d < FOLK ? first.c : null; let any = false;
