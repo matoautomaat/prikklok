@@ -33,7 +33,7 @@ test('the houses and the people: everybody is in the packs, light enough, and no
   for (const n of ['temples.pack', 'trainers.pack', 'trainers.webp']) assert.ok(statSync(asset(n)).size < 400000, n);
   const { extras, parts } = read(new Uint8Array(gunzipSync(readFileSync(asset('trainers.pack'))))); assert.ok(Object.keys(parts).length); for (let z = 1; z < 7; z++) for (let r = 1; r < 4; r++) assert.ok(extras.people[`t${z}${r}`], `t${z}${r}`);
   let asked = 0; const me = { x: 1, y: 0, z: 12 }, w = { camera: { matrixWorld: { elements: new Array(16).fill(0) } }, scene: { add() {} }, look: {}, pieces: { add: async () => { asked++; throw new Error('offline'); } } }, store = { state: { temples: {}, roads: ['meadow'] }, now: () => T0 };
-  const M = await createTemples({ w, C, me, store, t: texts('nl'), ui: {}, play_: () => null }); const nap = () => new Promise(r => setTimeout(r, 1)); M.update(0.1, { x: 1, y: 3, z: 200 }); await nap(); assert.equal(asked, 0);
+  const M = await createTemples({ w, C, me, store, t: texts('nl'), ui: {}, play_: () => null }); const nap = () => new Promise(r => setTimeout(r, 1)); M.update(0.1, { x: 1, y: 3, z: 200 }); await nap(); assert.equal(asked, 0); for (let i = 0; i < 20; i++) M.update(0.1, { x: 1, y: 3, z: 12 }); await nap(); assert.equal(asked, 0, 'not in the first seconds at the start');
   for (let i = 0; i < 20; i++) { M.update(0.1, { x: -20, y: 3, z: 0 }); await nap(); } assert.ok(asked > 1 && asked <= 4, 'without a connection it tries a few times and then leaves you in peace'); assert.equal(M.near, null); M.dispose();
   assert.equal(await createTemples({ w, C: { temples: [] }, me, store }), null);
 });
