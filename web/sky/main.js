@@ -134,7 +134,8 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   // The first friend: three wait for you on the lawn. You walk up to one.
   async function choices() {
     const B = parts.beasts; if (!B || store.state.started || starters.length) return; const s = C.start, n = STARTERS.length; await Promise.all(STARTERS.map(k => B.load(k).catch(() => {}))); if (closed || store.state.started) return;
-    STARTERS.forEach((k, i) => { const a = s.yaw + (i - (n - 1) / 2) * -0.62, x = s.x + Math.sin(a) * 6.2, z = s.z + Math.cos(a) * 6.2, y = floorAt(C, x, z, s.y + 2), b = B.make(k, 0); w.scene.add(b.root); b.place(x, y, z, a + Math.PI); b.glow?.(0.2); starters.push({ species: k, B: b, x, y, z, t: 1 + i * 1.3, a: a + Math.PI }); });
+    const tall = win.innerHeight > win.innerWidth; /* upright: nearer together, and the middle one further on, or it stands behind you and the other two outside the picture */
+    STARTERS.forEach((k, i) => { const m = i - (n - 1) / 2, a = s.yaw + m * (tall ? -0.36 : -0.62), r = tall ? (m ? 6.4 : 8.6) : 6.2, x = s.x + Math.sin(a) * r, z = s.z + Math.cos(a) * r, y = floorAt(C, x, z, s.y + 2), b = B.make(k, 0); w.scene.add(b.root); b.place(x, y, z, a + Math.PI); b.glow?.(0.2); starters.push({ species: k, B: b, x, y, z, t: 1 + i * 1.3, a: a + Math.PI }); });
   }
   function wait(dt) { // they are curious: they look at you and call, one after another
     for (const o of starters) { const d = Math.hypot(o.x - at.x, o.z - at.z); if (o.off != null) { o.off += dt; if (o.off > 0.9 && o.take) continue; if (!o.take) { o.B.fade?.(Math.max(0, 1 - Math.max(0, o.off - 0.5) / 0.7)); if (o.off > 1.3) { w.scene.remove(o.B.root); parts.beasts.free(o.B); o.dead = true; } } continue; }
@@ -143,7 +144,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   }
   async function choose(o) {
     if (G.leaving) return; G.leaving = true; ui.act(null); face(o); o.B.do('happy'); audio.play?.('check'); buzz(18); w.fx.burst?.('sparkle', o.x, o.y + 0.5, o.z);
-    try { await store.do('start', { species: o.species }); } catch (e) { G.leaving = false; return refused(e); }
+    try { await store.do('start', { species: o.species }); } catch (e) { G.leaving = false; return refused(e); } around();
     for (const q of starters) if (q !== o) { q.off = 0; q.B.do('hop'); } ui.say(t('say.friend', { n: nameOf({ species: o.species, stage: 0 }, zh) }), { icon: 'heart' }); await nap(1100); o.take = true; w.scene.remove(o.B.root); parts.beasts.free(o.B); o.dead = true; G.leaving = false; sync(true); guard('pack', k => k.greet?.()); around();
   }
 

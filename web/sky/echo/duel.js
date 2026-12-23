@@ -60,8 +60,9 @@ export function createDuel(o) {
 
   // ------------------------------------------------------------ the place: flat, open, and rather the way you came
   const ground = (x, z, y) => { if (!C?.near) return y; const g = floorAt(C, x, z, y + 1.6, 0); return g > y - 3 ? g : y; };
-  const BULK = { shroom_s: 0.5, shroom_m: 1.3, tree: 0.9, elder: 2.4, rock: 1.3, bush: 1.1, reeds: 0.8, spire: 1.6, gem_m: 0.8, gem_l: 1.3, moongate: 3, pavilion: 4, bamboo: 1.4, root: 3, kiln: 1.8, inkgate: 2.5, jars: 0.9, nest: 0.8 }, bulky = [];
+  const BULK = { shroom_s: 0.5, shroom_m: 1.3, tree: 0.9, elder: 2.4, rock: 1.3, bush: 1.1, reeds: 0.8, spire: 1.6, gem_m: 0.8, gem_l: 1.3, moongate: 3, pavilion: 4, bamboo: 1.4, root: 3, kiln: 1.8, inkgate: 2.5, jars: 0.9, nest: 0.8, gem_s: 0.7, windvane: 0.8, campfire: 1 }, bulky = [];
   for (const d of C?.decor || []) { const n = d.name || '', b = BULK[n] ?? BULK[n.split('_')[0]]; if (b) bulky.push([d.x, d.z, b * (d.s || 1)]); }
+  for (const q of C?.lanterns || []) bulky.push([q.x, q.z, 0.5]); // the lamp posts along the way
   for (const q of C?.wonders || []) { // the sleeping giant, the singing stones, the bells along the way: not in the picture either
     if (q.kind === 'sleeper') bulky.push([q.x, q.z, q.r]); for (const c of q.stones || []) bulky.push([c[0], c[2], 1]); for (const l of q.routes || []) for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.4); for (let j = 0; j <= n; j++) bulky.push([mix(a[0], b[0], j / n), mix(a[2], b[2], j / n), 0.35]); }
   }
@@ -285,8 +286,8 @@ export function createDuel(o) {
   const place = (a, side) => { const d = side ? 1 : -1, k = site.gap / 2; a.hx = site.x + site.ux * d * k; a.hz = site.z + site.uz * d * k; a.hy = ground(a.hx, a.hz, site.y); };
   const bench = (s, n = 0) => { const d = s ? 1 : -1, k = site.gap / 2 + 1.5 + n * 0.5; return [site.x + site.ux * d * k - site.vx * (0.9 + n * 0.4) * d, site.z + site.uz * d * k - site.vz * (0.9 + n * 0.4) * d]; };
   async function swap(e) {
-    const a = by(e.s, e.out), c = F.sides[e.s][e.i]; if (a) { const q = bench(e.s, e.out % 3); if (a.out) act(a, 'wake'); move(a, q[0], q[1], 0.75, { run: true, then: () => { if (a.own) tween(0.35, k => call(a, 'fade', 1 - k), () => gone(a)); else gone(a); } }); }
-    hud?.word(null); await Promise.race([Promise.resolve(beasts.ready?.(c.species) ? null : beasts.load?.(c.species)).catch(() => {}), new Promise(r => setTimeout(r, 5000))]); if (!on) return;
+    const a = by(e.s, e.out), c = F.sides[e.s][e.i]; if (a) { const d = e.s ? 1 : -1, l = (a.r + 0.75) * d, q = [a.hx + site.ux * d * 1.9 + site.vx * l, a.hz + site.uz * d * 1.9 + site.vz * l]; /* the one that goes leaves behind you, the other one comes from the free side: they never stand in each other */ hud?.dropLife(a); if (a.out) act(a, 'wake'); move(a, q[0], q[1], 0.62, { run: true, then: () => { if (a.own) tween(0.35, k => call(a, 'fade', 1 - k), () => gone(a)); else gone(a); } }); }
+    hud?.word(null); await Promise.race([Promise.resolve(beasts.ready?.(c.species) ? null : beasts.load?.(c.species)).catch(() => {}), new Promise(r => setTimeout(r, 5000))]); if (!on) return; if (a) await wait(0.34); if (!on) return;
     const b = asShown(actor(c, null, e.s)), q = bench(e.s, 0); list.push(b); place(b, e.s); hud?.life(b); if (b.own) { b.x = q[0]; b.z = q[1]; b.y = ground(b.x, b.z, site.y); call(b, 'fade', 0); size(b, 1); tween(0.3, k => call(b, 'fade', k)); P.spray(D.rise, b.x, b.y + 0.1, b.z, 10, 0, 0, { color: b.fam.c2 }); P.dot(D.pool, b.x, b.y + 0.06, b.z, 0, 0, 0, 1 + b.r, 0, b.fam.c); } else { const z = b.B.root.position; b.x = z.x; b.y = z.y; b.z = z.z; }
     b.yaw = b.want = Math.atan2(b.hx - b.x, b.hz - b.z); if (!e.s) cheer('cheer', 0.8); say('go', { vol: 0.3 }); shot(b, 0.4, 0.86); move(b, b.hx, b.hz, 0.7, { run: true, ease: 'out', then: () => { ahead(b); act(b, 'call'); dust(b, 5); say('call', { vol: 0.45, pan: pan(b), species: c.species, stage: c.stage }); call(b, 'mood', 'keen'); } }); await wait(1.3); shot(null);
   }

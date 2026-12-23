@@ -45,7 +45,9 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
   const save = () => { if (call) put(KEY, { state: base, shift, queue: queue.filter(q => LATER[q.action]).map(({ action, args, at }) => ({ action, args, at })) }); };
   const tell = what => { for (const f of [...listeners]) try { f(state, what); } catch (e) { console.error(e); } };
   const think = what => { state = queue.reduce((s, q) => { try { return LATER[q.action]?.(s, q.args, q.at, C) ?? s; } catch { return s; } }, base); tell(what); };
-  const line = v => { if (offline === v) return; offline = v; tell({ offline: v }); };
+  const line = v => { if (offline === v) return; offline = v; tell({ offline: v }); if (v) watch(); else clearTimeout(knock); };
+  // without a line we keep knocking, also when nothing waits to be sent: else "no connection" stayed until you happened to pick something up
+  let knock = null; const probe = () => { if (closed || !offline) return; if (!queue.length) queue.push(item('hello', {})); work(); }, watch = () => { clearTimeout(knock); knock = setTimeout(() => { if (closed || !offline) return; probe(); watch(); }, Math.min(8000, patience[patience.length - 1])); knock.unref?.(); }; win?.addEventListener?.('online', probe);
 
   async function work() { // one after another, in the order you did them
     if (busy) return; busy = true;
@@ -68,14 +70,14 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
     get state() { return state; }, get offline() { return offline; }, get known() { return known; }, get waiting() { return queue.length; }, now,
     on(f) { listeners.add(f); return () => listeners.delete(f); },
     do(action, args = {}) {
-      if (!LATER[action] && action !== 'hello' && offline) { sleep(0).then(work); return Promise.reject(Object.assign(new Error('network'), { code: 'network' })); } // it needs an answer now, and there is nobody
+      if (!LATER[action] && action !== 'hello' && offline) { sleep(0).then(probe); return Promise.reject(Object.assign(new Error('network'), { code: 'network' })); } // it needs an answer now, and there is nobody
       const last = queue[queue.length - 1], a = action === 'hello' ? args : { ...args, rid: args.rid || rid() };
       if (last && last.action === action && (action === 'team' || action === 'share') && queue.length > 1) { last.args = { ...last.args, ...args, ...(last.args.moves && args.moves ? { moves: { ...last.args.moves, ...args.moves } } : {}) }; think({ action, guess: true }); save(); return last.p; } // only the last wish counts
       const q = item(action, a); queue.push(q); if (LATER[action]) { think({ action, args, guess: true }); save(); } work(); return q.p;
     },
     // the first hello; when nobody answers, what we remember from last time is good enough to walk around with
     async open(ms = 6000) { const h = api.do('hello'); if (queue.length > 1) think({ guess: true }); await Promise.race([h.catch(() => {}), new Promise(r => setTimeout(r, known ? Math.min(ms, 1200) : ms))]); return state; },
-    close() { closed = true; save(); listeners.clear(); },
+    close() { closed = true; clearTimeout(knock); win?.removeEventListener?.('online', probe); save(); listeners.clear(); },
   };
   return api;
 }
