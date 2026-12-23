@@ -264,7 +264,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       p.glide = true; p.buffer = 0; p.vy = Math.max(p.vy * 0.35, -(p.sink || P.FLOAT)); emit('glide', p); }
 
     // fall and go
-    const wasGround = !!p.ground, oy = p.y;
+    const wasGround = !!p.ground, ox = p.x, oy = p.y, oz = p.z;
     let G = P.G; for (const l of C.air) if (p.z < l.z1 && p.z > l.z0) G *= l.g; // on the moon you weigh less
     p.vy = Math.max(-P.MAXFALL, p.vy - G * (p.cut && inp.jump && !p.bot && Math.abs(p.vy) < 2.2 ? P.HANG : 1) * dt); // you hang a little at the top while you hold the button
     if (p.glide) { p.vy = Math.max(p.vy, -(p.sink || P.FLOAT)); /* sink: out of the cannon of the castle you come down a little faster (echo/cannon.js) */ }
@@ -280,9 +280,16 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     const H = p.low ? P.H_SLIDE : P.H;
     // the floor
     let floor = null, ft = -Infinity;
-    if (p.vy <= 0.01) for (const s of near) {
-      if (s.gone) continue;
+    for (const s of near) {
+      if (s.gone || p.vy > 0.01 && s.kind !== 'land') continue;
       probe(s, p.x, p.z);
+      // A hill that rises faster than you do is ground, never a wall. Right
+      // after a jump you go up along it, later you come down on it.
+      if (q.inside && s.kind === 'land' && ny < q.top && oy >= s.top(ox, oz) - (p.vy > 0.01 ? 0.02 : 0.16)) {
+        if (p.vy > 4) ny = q.top; else if (q.top > ft) { ft = q.top; floor = s; }
+        continue;
+      }
+      if (p.vy > 0.01) continue;
       if (q.d > (s.rail ? 0.75 : P.FOOT)) continue;
       const rise = s.cy - s.py;
       const reach = wasGround ? P.STEP : 0.16;
@@ -293,7 +300,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     }
     p.ground = null;
     if (floor) {
-      const v = p.vy;
+      const v = p.vy > 0.01 ? 0 : p.vy;
       ny = ft; p.vy = 0;
       if (floor.bounce && p.stun <= 0) { p.vy = floor.bounce; p.jumps = 1; p.air = 1; p.cut = false; p.sprung = floor.id; floor.hitT = W.t; emit('bounce', p, { s: floor.id }); }
       else if (floor.pop && popping(floor, W.t)) { p.vy = floor.pop; p.jumps = 1; p.air = 1; p.cut = false; p.sprung = floor.id; emit('pop', p, { s: floor.id }); }

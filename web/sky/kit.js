@@ -38,7 +38,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   const blank = () => ({
     id: 0, kind: 'box', x: 0.1, y: 0.1, z: 0.1, yaw: 0, h: 1, surf: 'normal', look: 'wood', zone: 0, r: undefined, hx: undefined, hz: undefined, lhx: undefined, lhz: undefined, y0: undefined, y1: undefined, ux: undefined, uz: undefined,
     cx: 0.1, cy: 0.1, cz: 0.1, cyaw: 0.1, px: 0.1, py: 0.1, pz: 0.1, pyaw: 0.1, show: undefined, warn: undefined, gone: false, trod: null, hitT: undefined, far: undefined, near: undefined,
-    move: undefined, spin: undefined, conv: undefined, bounce: undefined, pop: undefined, period: undefined, phase: undefined, climb: undefined, push: undefined, crush: undefined, floor: undefined, tell: undefined, vis: undefined, blink: undefined, crumble: undefined, name: undefined, sd: undefined, top: undefined, blobs: undefined, hills: undefined, ragged: 0, x0: undefined, x1: undefined, z0: undefined, z1: undefined, rail: undefined, crack: undefined, broke: undefined, through: undefined, lens: undefined, wall: false, away: undefined,
+    move: undefined, spin: undefined, conv: undefined, bounce: undefined, pop: undefined, period: undefined, phase: undefined, climb: undefined, push: undefined, crush: undefined, floor: undefined, tell: undefined, vis: undefined, blink: undefined, crumble: undefined, name: undefined, sd: undefined, top: undefined, blobs: undefined, hills: undefined, ragged: 0, x0: undefined, x1: undefined, z0: undefined, z1: undefined, wide: false, area: undefined, rail: undefined, crack: undefined, broke: undefined, through: undefined, lens: undefined, wall: false, away: undefined,
   });
   const add = o => {
     const s = Object.assign(blank(), { id: C.solids.length, zone: K.zone }, o);
@@ -62,6 +62,58 @@ export function createKit({ seed = 1, level = 1 } = {}) {
     const top = (px, pz) => { let v = y; for (const [bx, bz, r, up] of hills) { const u = 1 - ((px - x - bx) ** 2 + (pz - z - bz) ** 2) / (r * r); if (u > 0) v += up * u * u * (3 - 2 * u); } return v; };
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [bx, bz, r] of blobs) { x0 = Math.min(x0, bx - r); x1 = Math.max(x1, bx + r); z0 = Math.min(z0, bz - r); z1 = Math.max(z1, bz + r); }
     const m = ragged * 1.5 + 0.5, s = add({ kind: 'land', x, y, z, h, look, hx: Math.max(-x0, x1) + m, hz: Math.max(-z0, z1) + m, ...o }); Object.assign(s, { sd, top, blobs, hills, ragged, x0: x + x0 - m, x1: x + x1 + m, z0: z + z0 - m, z1: z + z1 + m }); return s;
+  };
+  // A large land of many blobs, for a tiled world (tiles.js draws it piece by piece near you). The same solid as land(): sd, top, x0 x1 z0 z1, and s.wide.
+  // It throws no dice, but it takes a number: call it after everything that was there before. blobs, hills: as in land().
+  // ways: [{ pts: [[dx, dz, up], ...], r, soft }] a line where the ground lies at that height (up: above y): a road, a river bed; one point: a flat place.
+  // The last one wins. bays: how far the coast wanders in and out, m; roll: soft waves in the ground, m. Inside, every 32 m square knows only what counts there.
+  const wides = [], SQ = 32, SIN = Float64Array.from({ length: 1026 }, (_, i) => Math.sin(i / 1024 * TAU)), sin = a => { const v = a * 162.97466172610083 + 1048576, i = Math.floor(v), k = i & 1023; return SIN[k] + (SIN[k + 1] - SIN[k]) * (v - i); }, cos = a => sin(a + 1.5707963267948966); // from a table: five times as quick, and close enough for a coast
+  const wide = ({ x, y, z, blobs, hills = [], ways = [], h = 9, k: melt = 8, ragged = 0.6, bays = 0, roll = 0, look = 'grass', ph = 7.3, ...o }) => {
+    let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [bx, bz, r] of blobs) { x0 = Math.min(x0, bx - r); x1 = Math.max(x1, bx + r); z0 = Math.min(z0, bz - r); z1 = Math.max(z1, bz + r); }
+    const m = ragged * 1.5 + bays * 1.6 + 0.5, gx = x0 - m - SQ / 2, gz = z0 - m - SQ / 2, W = Math.ceil((x1 - x0 + 2 * m + SQ) / SQ), H = Math.ceil((z1 - z0 + 2 * m + SQ) / SQ);
+    const flat = l => Float64Array.from(l.flat()), all = flat(blobs.map(b => b.slice(0, 3)));
+    const legs = ways.map(({ pts, r, soft }) => ({ r, soft, l: (pts.length > 1 ? pts.slice(1).map((b, i) => [pts[i], b]) : [[pts[0], pts[0]]]).map(([a, b]) => { const u = b[0] - a[0], v = b[1] - a[1]; return [a[0], a[1], u, v, 1 / (u * u + v * v || 1), a[2] || 0, (b[2] || 0) - (a[2] || 0)]; }) }));
+    // what counts in a square: a: its blobs, b: its hills, c: its ways
+    const cell = (i, j) => { const u0 = gx + i * SQ, v0 = gz + j * SQ, u1 = u0 + SQ, v1 = v0 + SQ, near = (bx, bz) => Math.hypot(Math.max(u0 - bx, 0, bx - u1), Math.max(v0 - bz, 0, bz - v1));
+      const own = new Set(); for (let q = 0; q < 81; q++) { const px = u0 + (q % 9) * SQ / 8, pz = v0 + Math.floor(q / 9) * SQ / 8; let e = 1e9; for (const [bx, bz, r] of blobs) e = Math.min(e, Math.hypot(px - bx, pz - bz) - r); blobs.forEach(([bx, bz, r], k) => { if (Math.hypot(px - bx, pz - bz) - r < e + melt * 2 + SQ / 5) own.add(k); }); } // felt at 81 places: which circles can still matter between them
+      return { a: flat(blobs.filter((b, k) => own.has(k)).map(b => b.slice(0, 3))), b: flat(hills.filter(([bx, bz, r]) => near(bx, bz) < r).map(([bx, bz, r, up]) => [bx, bz, 1 / (r * r), up])),
+        c: legs.map(({ r, soft, l }) => ({ r, soft, most: (r + soft) ** 2, l: flat(l.filter(([a, b, u, v]) => Math.max(u0 - Math.max(a, a + u), Math.min(a, a + u) - u1) < r + soft && Math.max(v0 - Math.max(b, b + v), Math.min(b, b + v) - v1) < r + soft)) })).filter(q => q.l.length) }; };
+    const cells = []; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) cells.push(cell(i, j));
+    const rest = { a: all, b: new Float64Array(0), c: [] }, at = (ax, az) => { const i = Math.floor((ax - gx) / SQ), j = Math.floor((az - gz) / SQ); return i < 0 || j < 0 || i >= W || j >= H ? rest : cells[j * W + i]; };
+    const sd = (px, pz) => {
+      const ax = px - x, az = pz - z, l = at(ax, az).a; let d = 1e9;
+      for (let i = 0; i < l.length; i += 3) { const u = ax - l[i], v = az - l[i + 1], e = Math.sqrt(u * u + v * v) - l[i + 2], q = e - d; if (q >= melt) continue; if (q <= -melt) { d = e; continue; } const w = 1 - Math.abs(q) / melt; d = (q < 0 ? e : d) - w * w * melt * 0.25; }
+      if (d > 16 || d < -16) return d; let v = 0, w = 1 - d * d / 256; w *= w; // the coast itself is only worked out near the coast
+      if (bays) v += bays * (sin(px * 0.105 + ph + 1.4 * sin(pz * 0.052)) * cos(pz * 0.088 - ph) + 0.5 * sin(px * 0.21 - pz * 0.24 + ph * 3));
+      if (ragged) v += ragged * (sin(px * 0.9 + ph) * cos(pz * 0.7 - ph) + 0.5 * sin(px * 2.1 - pz * 1.7 + ph * 2));
+      return d + v * w;
+    };
+    const top = (px, pz) => {
+      const ax = px - x, az = pz - z, { b, c } = at(ax, az); let v = y;
+      if (roll) v += roll * (sin(px * 0.13 + pz * 0.05 + ph) * sin(pz * 0.11 - px * 0.03) + 0.45 * sin(px * 0.24 - pz * 0.19 + ph));
+      for (let i = 0; i < b.length; i += 4) { const u = ax - b[i], w = az - b[i + 1], q = 1 - (u * u + w * w) * b[i + 2]; if (q > 0) v += b[i + 3] * q * q * (3 - 2 * q); }
+      for (let n = 0; n < c.length; n++) { const { r, soft, most, l } = c[n]; let d = most, up = 0; // the nearest place on the line, and how high it is there
+        for (let i = 0; i < l.length; i += 7) { const u = ax - l[i], w = az - l[i + 1]; let t = (u * l[i + 2] + w * l[i + 3]) * l[i + 4]; t = t < 0 ? 0 : t > 1 ? 1 : t; const e = u - l[i + 2] * t, f = w - l[i + 3] * t, q = e * e + f * f; if (q < d) { d = q; up = l[i + 5] + l[i + 6] * t; } }
+        if (d < most) { d = Math.sqrt(d); if (d <= r) v = y + up; else { const t = 1 - (d - r) / soft; v += (y + up - v) * t * t * (3 - 2 * t); } } }
+      return v;
+    };
+    const s = add({ kind: 'land', x, y, z, h, look, hx: Math.max(-x0, x1) + m, hz: Math.max(-z0, z1) + m, ...o }); Object.assign(s, { sd, top, blobs, hills, ragged, wide: true, x0: x + x0 - m, x1: x + x1 + m, z0: z + z0 - m, z1: z + z1 + m });
+    wides.push(s); C.tiled = true; return s;
+  };
+  // Trees on the wide lands, with the body of their trunk: in a round place, about one every `every` metres, older and closer together towards the middle.
+  // kinds: names; what stands together is often the same kind. keep: [[x, z, r]] stays open; roads (C.paths) and water stay open too. Own dice: nothing else changes.
+  const TRUNK = { tree_round: [0.26, 2.2, 0.3], tree_gold: [0.26, 2.2, 0.3], tree_maple: [0.26, 2.2, 0.3], bamboo: [0.45, 2.4, 0.3], elder_a: [1.55, 8, 0], elder_b: [1.15, 6, 0], bush: null }; // half width, height, how deep in the ground; at size 1
+  const wood = (x, z, r, { kinds = ['tree_round'], every = 7, keep = [], seed = Math.round(x * 31 + z * 17 + 5000), size = [1.2, 1.9], steep = 0.5, edge = 2.4, road = 2.2 } = {}) => {
+    const D = rng(seed), out = [], n = Math.ceil(r / every), high = (a, b) => { let v = null; for (const s of wides) if (s.sd(a, b) < -edge) { const t = s.top(a, b); if (v == null || t > v) v = t; } return v; };
+    const free = (a, b) => { for (const [kx, kz, kr] of keep) if ((a - kx) ** 2 + (b - kz) ** 2 < kr * kr) return false;
+      for (const w of C.water) for (const [bx, bz, br] of w.blobs) if ((a - w.x - bx) ** 2 + (b - w.z - bz) ** 2 < (br + 1.2) ** 2) return false;
+      for (const { pts, w } of C.paths) for (let i = 1; i < pts.length; i++) { const [px, pz] = pts[i - 1], u = pts[i][0] - px, v = pts[i][1] - pz, t = Math.max(0, Math.min(1, ((a - px) * u + (b - pz) * v) / (u * u + v * v || 1))); if ((a - px - u * t) ** 2 + (b - pz - v * t) ** 2 < (w / 2 + road) ** 2) return false; }
+      return true; };
+    for (let j = -n; j <= n; j++) for (let i = -n; i <= n; i++) { const a = x + (i + (j & 1) * 0.5 + (D() - 0.5) * 0.85) * every, b = z + (j * 0.9 + (D() - 0.5) * 0.85) * every, q = Math.hypot(a - x, b - z) / r, luck = D(), kin = D(), s = D(), yaw = D() * TAU;
+      if (q > 1 || luck < (q - 0.55) * 1.1 || !free(a, b)) continue; const y = high(a, b); if (y == null) continue; const e = 0.7, g = high(a + e, b), g2 = high(a - e, b), g3 = high(a, b + e), g4 = high(a, b - e); if (g == null || g2 == null || g3 == null || g4 == null || Math.hypot(g - g2, g3 - g4) / (2 * e) > steep) continue;
+      const wave = 0.5 + 0.5 * Math.sin(a * 0.071 + seed) * Math.cos(b * 0.083 - seed), name = kinds[Math.min(kinds.length - 1, Math.floor((kin * 0.55 + wave * 0.45) * kinds.length))], k = size[0] + (size[1] - size[0]) * (s * 0.6 + (1 - q) * 0.4), t = TRUNK[name];
+      const elder = name.startsWith('elder'), K_ = elder ? 0.7 + 0.25 * s : k, d = decor(name, a, y - (elder ? 0.12 : 0.04), b, yaw, K_, { wood: true }); if (t) cyl(a, y + t[1] * K_, b, t[0] * K_, { look: 'none', h: t[1] * K_ + t[2] }); out.push(d); }
+    return out;
   };
   // from height y0 at the near end to y1 at the far end
   const ramp = (x, z, hx, hz, y0, y1, o = {}) => add({ kind: 'ramp', x, y: Math.max(y0, y1), z, hx, hz, y0, y1, ...o });
@@ -169,7 +221,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   const B = 6, grid = new Map(), gk = (i, j) => i * 4096 + j;
   for (const s of C.solids) {
     const m = s.turns ? Math.max(s.hx, s.hz) : 0, ex = (s.kind === 'cyl' ? s.r : m || s.hx) + (s.move ? 5 : 2), ez = (s.kind === 'cyl' ? s.r : m || s.hz) + (s.move ? 5 : 2); // turns: a beam that turns takes the room of its whole round
-    for (let i = Math.floor((s.x - ex) / B); i <= Math.floor((s.x + ex) / B); i++) for (let j = Math.floor((s.z - ez) / B); j <= Math.floor((s.z + ez) / B); j++) (grid.get(gk(i, j)) || grid.set(gk(i, j), []).get(gk(i, j))).push(s);
+    for (let i = Math.floor((s.x - ex) / B); i <= Math.floor((s.x + ex) / B); i++) for (let j = Math.floor((s.z - ez) / B); j <= Math.floor((s.z + ez) / B); j++) if (!s.wide || s.sd((i + 0.5) * B, (j + 0.5) * B) < 10) (grid.get(gk(i, j)) || grid.set(gk(i, j), []).get(gk(i, j))).push(s);
   }
   let more = 0; // something that only comes when you get near (the walls and tables of the restaurant), and goes away again
   C.more = o => { const s = add(o), l = []; s.id = 80000 + more++; if (o.kind === 'ramp') Object.assign(s, { ux: o.ux, uz: o.uz, lhx: o.lhx, lhz: o.lhz }); const ex = (s.kind === 'cyl' ? s.r : s.hx) + 2, ez = (s.kind === 'cyl' ? s.r : s.hz) + 2;
@@ -188,7 +240,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   C.hazardsAt = z => byZ.get(Math.floor(z / B)) || none;
     return C;
   }
-  return Object.assign(K, { C, R, d, lv, rand, pick, mix, TEMPO, add, box, cyl, land, ramp, haz, osc, node, onto, fork, coin, line, lantern, gem, decor, water, falls, path, items, rollers, sweeper, hub, swing, wind, dropper, log, checkpoint, rail, vine, lift, moonAir, seal });
+  return Object.assign(K, { C, R, d, lv, rand, pick, mix, TEMPO, add, box, cyl, land, wide, wood, ramp, haz, osc, node, onto, fork, coin, line, lantern, gem, decor, water, falls, path, items, rollers, sweeper, hub, swing, wind, dropper, log, checkpoint, rail, vine, lift, moonAir, seal });
 }
 
 // Put everything that moves where it is at time t.
