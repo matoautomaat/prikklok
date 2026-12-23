@@ -86,6 +86,8 @@ export async function createTemples({ w, C, me, store, t, ui, audio = null, feel
     }
     B.group.visible = any; if (any) { B.light(night); B.update(dt, eye, seen, true); } if ((tick -= dt) < 0) { tick = 0.1; near = any ? offer() : null; }
   }
+  // what your own eyes find here (echo/feel.js): the faces, and the first time the house itself
+  function sights(l) { for (const q of folk) if (q.here) l.push({ k: 'trainer.' + q.id, x: q.P.x, y: q.P.y + 1.35, z: q.P.z, like: true }); for (const o of list) if (o.hi && o.d < 24) l.push({ k: 'temple.' + o.c.id, x: o.c.x, y: o.c.y + 3.4, z: o.c.z, wow: true }); }
   function dispose() { closed = true; for (const o of list) { o.hi?.removeFromParent(); o.lo?.removeFromParent(); o.paper?.dispose(); } B?.dispose(); B = null; }
-  return { update, dispose, get near() { return near; }, get list() { return list; }, get folk() { return folk; }, get bodies() { return B; }, get ready() { return houses === 2 && people === 2; }, use };
+  return { update, sights, dispose, get near() { return near; }, get list() { return list; }, get folk() { return folk; }, get bodies() { return B; }, get ready() { return houses === 2 && people === 2; }, use };
 }

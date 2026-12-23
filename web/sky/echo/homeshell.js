@@ -14,7 +14,7 @@ export const LEGS = [[115, -60, 122, -0.98, 0.32, 2.4, 1], [115, -60, -122, 0.98
 const TAIL = [-172, -48, 0, 2.6];
 
 // the seconds of a very slow stroke; the back paws come after the front ones, each paw a little later than its arm
-export function stroke(t, back, s) { const a = t * 0.34 + (back ? 2.1 : 0), b = Math.sin(a), c = Math.sin(a - 0.9); return { yaw: s * (0.27 * b + 0.04), roll: 0.16 * Math.sin(a + 1.5), px: s * 0.2 * c, py: s * (0.24 * c - 0.1), pz: -0.1 + 0.24 * Math.sin(a + 0.7) }; }
+export function stroke(t, back, s) { const a = t * 0.34 + (back ? 2.1 : 0), b = Math.sin(a), c = Math.sin(a - 0.9); return { yaw: s * (0.27 * b + 0.04), roll: 0.16 * Math.sin(a + 1.5), px: s * 0.2 * c, py: s * (0.24 * c - 0.1), pz: -0.42 + 0.24 * Math.sin(a + 0.7) }; }
 // which way its face goes to see somebody there: they are always behind it, so it looks over the shoulder on their side
 export function glance(me, p = PLACE) { const dx = me.x - p.x, dz = me.z - p.z, c = Math.cos(p.yaw), s = Math.sin(p.yaw), x = dx * c - dz * s - NECK.x, z = dx * s + dz * c, a = Math.atan2(-z, x); return clamp(a, -BACK, BACK); }
 

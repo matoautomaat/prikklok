@@ -8,7 +8,8 @@ import { createProfile } from '../../web/sky/profile.js';
 import { texts } from '../../web/sky/texts.js';
 
 const ROOM = 'sky-0123456789abcdef', nap = ms => new Promise(r => setTimeout(r, ms));
-function setup(name) {
+function setup(t_) {
+  const made = [];
   const all = new Set(), log = [], line = ({ topic, msg, up }) => { const q = { topic, msg }; all.add(q); setTimeout(() => all.has(q) && up(true), 1); return { get up() { return all.has(q); }, send(k, o) { if (!all.has(q)) return false; const text = JSON.stringify(o); log.push(k); for (const e of all) if (e !== q && e.topic === topic) setTimeout(() => e.msg(k, JSON.parse(text)), 1); return true; }, close() { all.delete(q); } }; };
   const on = { doc: {}, win: {} }, listen = k => ({ addEventListener: (n, f) => { (on[k][n] ||= new Set()).add(f); }, removeEventListener: (n, f) => on[k][n]?.delete(f) }), fire = (k, n) => on[k][n]?.forEach(f => f());
   const g = new Proxy({}, { get: (o, k) => (k === 'measureText' ? s => ({ width: s.length * 20 }) : o[k] ?? (() => {})), set: (o, k, v) => { o[k] = v; return true; } });
@@ -16,35 +17,37 @@ function setup(name) {
   const people = { list: new Map(), posed: [], make(id, look) { const c = { id, look, root: new THREE.Group(), model: { visible: true } }; this.list.set(id, c); return c; }, dress(c, l) { c.look = l; }, remove(id) { this.list.delete(id); }, pose(c, p, x, y, z, yaw, dt, t, X) { this.posed.push({ id: c.id, x, y, z, anim: X.anim }); c.root.position.set(x, y, z); c.root.visible = true; } };
   const camera = new THREE.PerspectiveCamera(); camera.position.set(0, 4, 8); const w = { renderer: { domElement: { ownerDocument: doc } }, scene: new THREE.Scene(), camera, people, look: {} }, said = [], asked = [], P = { calm: false, trials: null, started: [] }, me = { x: 0, y: 1, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: {} }, X = { anim: null };
   const F = createFriends({ w, C: { near: () => [] }, me, X, ui: { say: s => said.push(s) }, audio: {}, save: { look: { who: 'lan' } }, t: texts('nl'), call: async a => { asked.push(a); return { room: ROOM, name: 'An', now: 0, until: 864e5 }; }, here: 'isles', line, trials: () => P.trials, quiet: () => P.calm });
-  const mate = (n, at) => { const o = { at, heard: [] }; o.T = createTogether({ ask: async () => ({ room: ROOM, name: n, now: 0, until: 864e5 }), line, me: () => ({ look: { who: 'bo' } }), here: 'isles', on: { wave: q => o.heard.push('wave ' + q.name), run: (q, id, s) => o.heard.push(`${q.name} ${id} ${s}`) } }); return o; };
+  const mate = (n, at) => { const o = { at, heard: [] }; o.T = createTogether({ ask: async () => ({ room: ROOM, name: n, now: 0, until: 864e5 }), line, me: () => ({ look: { who: 'bo' } }), here: 'isles', on: { wave: q => o.heard.push('wave ' + q.name), run: (q, id, s) => o.heard.push(`${q.name} ${id} ${s}`) } }); made.push(o); return o; };
   let tm = 0; const go = async (n, ...mates) => { for (let i = 0; i < n; i++) { F.update(0.05, tm += 0.05); for (const m of mates) m.T.update({ vx: 0, vy: 0, vz: 0, yaw: 0, ground: true, ...m.at }); await nap(5); } };
-  return { F, w, people, all, log, said, asked, P, me, X, doc, on, fire, mate, go };
+  const till = async (f, ...mates) => { for (let i = 0; i < 1500 && !f(); i++) await go(1, ...mates); assert.ok(f(), String(f)); }; // a real clock: it takes as long as it takes, also on a busy machine
+  t_?.after(() => { F.dispose(); for (const m of made) m.T.close(); });
+  return { till, F, w, people, all, log, said, asked, P, me, X, doc, on, fire, mate, go };
 }
 
-test('off until you turn it on, and off again at once', async () => {
+test('off until you turn it on, and off again at once', async t => {
   assert.equal(createProfile('x', { getItem: () => null, setItem() {} }).settings.together, false); assert.equal(createProfile('x', { getItem: () => JSON.stringify({ settings: { together: 'yes' } }), setItem() {} }).settings.together, false);
-  const s = setup(); await s.go(5); assert.deepEqual([s.asked.length, s.all.size, s.log.length, s.F.state], [0, 0, 0, 'off']); s.F.set(true); await s.go(5); assert.deepEqual(s.asked, ['together']); assert.equal(s.all.size, 1); assert.equal(s.F.state, 'on');
-  const b = s.mate('Bo Peeters', { x: 2, y: 1, z: -3 }); await s.go(60, b); assert.deepEqual(s.F.names, ['Bo']); assert.deepEqual(s.said, ['Bo is er ook']); assert.equal(s.people.list.size, 1); assert.equal(s.F.dots.length, 1);
-  s.F.set(false); assert.equal(s.all.size, 1, 'only the other one is still there'); assert.equal(s.people.list.size, 0); assert.equal(s.F.near, null); assert.equal(s.log.at(-1), 'b'); await nap(10); assert.equal(b.T.people.size, 0, 'and he sees you no more'); const n = s.log.length; await s.go(10); assert.equal(s.log.length, n); b.T.close(); s.F.dispose();
+  const s = setup(t); await s.go(5); assert.deepEqual([s.asked.length, s.all.size, s.log.length, s.F.state], [0, 0, 0, 'off']); s.F.set(true); await s.till(() => s.F.state === 'on'); assert.deepEqual(s.asked, ['together']); assert.equal(s.all.size, 1); assert.equal(s.F.state, 'on');
+  const b = s.mate('Bo Peeters', { x: 2, y: 1, z: -3 }); await s.till(() => s.people.list.size && b.T.people.size, b); assert.deepEqual(s.F.names, ['Bo']); assert.deepEqual(s.said, ['Bo is er ook']); assert.equal(s.people.list.size, 1); assert.equal(s.F.dots.length, 1);
+  s.F.set(false); assert.equal(s.all.size, 1, 'only the other one is still there'); assert.equal(s.people.list.size, 0); assert.equal(s.F.near, null); assert.equal(s.log.at(-1), 'b'); for (let i = 0; i < 200 && b.T.people.size; i++) await nap(5); assert.equal(b.T.people.size, 0, 'and he sees you no more'); const n = s.log.length; await s.go(10); assert.equal(s.log.length, n); b.T.close(); s.F.dispose();
 });
 
-test('out of view is gone, in view is back; and nothing stays behind at the end', async () => {
-  const s = setup(); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.go(40, b); assert.equal(s.F.figs.size, 1); s.doc.hidden = true; s.fire('doc', 'visibilitychange'); assert.equal(s.F.figs.size, 0); assert.equal(s.all.size, 1); await nap(10); assert.equal(b.T.people.size, 0); s.F.set(true); assert.equal(s.all.size, 1, 'not while it is hidden');
-  s.doc.hidden = false; s.fire('doc', 'visibilitychange'); await s.go(40, b); assert.equal(s.F.figs.size, 1); s.F.dispose(); b.T.close(); assert.equal(s.all.size, 0); assert.equal(s.w.scene.children.length, 0); assert.ok(Object.values(s.on).every(o => Object.values(o).every(q => q.size === 0)));
+test('out of view is gone, in view is back; and nothing stays behind at the end', async t => {
+  const s = setup(t); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.till(() => s.F.figs.size === 1 && b.T.people.size, b); s.doc.hidden = true; s.fire('doc', 'visibilitychange'); assert.equal(s.F.figs.size, 0); assert.equal(s.all.size, 1); for (let i = 0; i < 200 && b.T.people.size; i++) await nap(5); assert.equal(b.T.people.size, 0); s.F.set(true); assert.equal(s.all.size, 1, 'not while it is hidden');
+  s.doc.hidden = false; s.fire('doc', 'visibilitychange'); await s.till(() => s.F.figs.size === 1, b); s.F.dispose(); b.T.close(); assert.equal(s.all.size, 0); assert.equal(s.w.scene.children.length, 0); assert.ok(Object.values(s.on).every(o => Object.values(o).every(q => q.size === 0)));
 });
 
-test('you wave, and you can wave back', async () => {
-  const s = setup(); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.go(60, b); assert.match(s.F.near.id, /^wave\./); assert.equal(s.F.near.label, 'Zwaaien'); assert.equal(s.F.near.name, 'Bo'); s.F.near.use(); assert.equal(s.X.anim, 'wave'); await s.go(3, b); assert.deepEqual(b.heard, ['wave An']); assert.equal(s.F.near, null, 'not twice at once'); await s.go(40, b); assert.equal(s.X.anim, null);
-  b.T.wave(); await s.go(3, b); assert.match(s.F.near.id, /^back\./); assert.equal(s.F.near.label, 'Terugzwaaien'); assert.equal(s.people.posed.at(-1).anim, 'wave'); s.F.near.use(); s.me.vx = 5; await s.go(2, b); assert.equal(s.X.anim, null, 'walking on stops it'); s.F.dispose(); b.T.close();
+test('you wave, and you can wave back', async t => {
+  const s = setup(t); s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -3 }); await s.till(() => s.F.near && b.T.people.size, b); assert.match(s.F.near.id, /^wave\./); assert.equal(s.F.near.label, 'Zwaaien'); assert.equal(s.F.near.name, 'Bo'); s.F.near.use(); assert.equal(s.X.anim, 'wave'); await s.go(1, b); assert.equal(s.F.near, null, 'not twice at once'); for (let i = 0; i < 200 && !b.heard.length; i++) await nap(5); assert.deepEqual(b.heard, ['wave An']); await s.go(40, b); assert.equal(s.X.anim, null);
+  b.T.wave(); await s.till(() => /^back\./.test(s.F.near?.id), b); assert.equal(s.F.near.label, 'Terugzwaaien'); assert.equal(s.people.posed.at(-1).anim, 'wave'); s.F.near.use(); s.me.vx = 5; await s.go(2, b); assert.equal(s.X.anim, null, 'walking on stops it'); s.F.dispose(); b.T.close();
 });
 
-test('run along with who just began, and hear each other’s time', async () => {
-  const s = setup(); s.P.trials = { now: null, last: { id: 'run_grove', s: 50 }, start: id => { s.P.started.push(id); return true; } }; s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -12 }); await s.go(60, b); assert.equal(s.F.near, null, 'too far to wave'); assert.deepEqual(b.heard, [], 'an old time is not told');
-  b.T.run('run_meadow', 0); await s.go(3, b); assert.equal(s.F.near.label, 'Loop mee'); s.F.near.use(); assert.deepEqual(s.P.started, ['run_meadow']); s.P.trials.now = { id: 'run_meadow', t: 0 }; await s.go(5, b); assert.equal(s.F.near, null); assert.deepEqual(b.heard, ['An run_meadow 0']);
-  b.T.run('run_meadow', 41.27); await s.go(3, b); assert.equal(s.said.at(-1), 'Bo: 41,3 s'); s.P.trials.now = null; s.P.trials.last = { id: 'run_meadow', s: 44.5 }; await s.go(3, b); assert.equal(b.heard.at(-1), 'An run_meadow 44.5'); s.F.dispose(); b.T.close();
+test('run along with who just began, and hear each other’s time', async t => {
+  const s = setup(t); s.P.trials = { now: null, last: { id: 'run_grove', s: 50 }, start: id => { s.P.started.push(id); return true; } }; s.F.set(true); const b = s.mate('Bo', { x: 2, y: 1, z: -12 }); await s.till(() => s.F.figs.size && b.T.people.size, b); await s.go(5, b); assert.equal(s.F.near, null, 'too far to wave'); assert.deepEqual(b.heard, [], 'an old time is not told');
+  b.T.run('run_meadow', 0); await s.till(() => s.F.near, b); assert.equal(s.F.near.label, 'Loop mee'); s.F.near.use(); assert.deepEqual(s.P.started, ['run_meadow']); s.P.trials.now = { id: 'run_meadow', t: 0 }; await s.till(() => b.heard.length, b); assert.equal(s.F.near, null); assert.deepEqual(b.heard, ['An run_meadow 0']);
+  b.T.run('run_meadow', 41.27); await s.till(() => s.said.length > 1, b); assert.equal(s.said.at(-1), 'Bo: 41,3 s'); s.P.trials.now = null; s.P.trials.last = { id: 'run_meadow', s: 44.5 }; await s.till(() => b.heard.length > 1, b); assert.equal(b.heard.at(-1), 'An run_meadow 44.5'); s.F.dispose(); b.T.close();
 });
 
-test('a fight or a film is yours alone, never more than five figures, and nobody stands inside you', async () => {
-  const s = setup(); s.F.set(true); const L = Array.from({ length: 8 }, (_, i) => s.mate('P' + i, { x: i * 3, y: 1, z: 0 })); await s.go(110, ...L); assert.equal(s.F.figs.size, 8); assert.equal(s.people.list.size, 5); const q = s.people.posed.filter(o => Math.abs(o.z) < 1.5 && Math.abs(o.x) < 1.5); assert.ok(q.length); assert.ok(q.every(o => Math.hypot(o.x, o.z) > 0.7));
+test('a fight or a film is yours alone, never more than five figures, and nobody stands inside you', async t => {
+  const s = setup(t); s.F.set(true); const L = Array.from({ length: 8 }, (_, i) => s.mate('P' + i, { x: i * 3, y: 1, z: 0 })); await s.till(() => s.F.figs.size === 8 && s.people.list.size >= 5, ...L); await s.go(20, ...L); assert.equal(s.people.list.size, 5); const q = s.people.posed.filter(o => Math.abs(o.z) < 1.5 && Math.abs(o.x) < 1.5); assert.ok(q.length); assert.ok(q.every(o => Math.hypot(o.x, o.z) > 0.7));
   s.P.calm = true; await s.go(2, ...L); assert.equal(s.F.near, null); assert.ok([...s.F.figs.values()].every(f => !f.tag.visible && !(f.c?.root.visible))); s.F.dispose(); for (const m of L) m.T.close();
 });

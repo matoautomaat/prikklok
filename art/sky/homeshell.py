@@ -47,8 +47,8 @@ def plates():
         for i in range(len(q)):
             a, b = q[i], q[(i + 1) % len(q)]; n = max(1, round(np.linalg.norm(b - a) / 17)); e += [a + (b - a) * j / n for j in range(n)]
         e = np.array(e); m = len(e); R = np.linalg.norm(e - s, axis=1)[:, None]; way = (e - s) / R; tone = r.uniform(-1, 1); rings = []
-        for inn, up, w in ((0, -2.8, .2), (1.6, -.2, .82), (5.0, 1.0, 1.06), (.46, 1.5, .78)):
-            p = s + way * (R - inn if inn == 0 or inn > 1 else R * (1 - inn)); y = bowl(p) + up; rings.append((np.stack([p[:, 0], y, p[:, 1]], 1), w))
+        for inn, up, w in ((-1.2, -3.0, .2), (1.6, -.2, .82), (5.0, 1.0, 1.06), (.46, 1.5, .78)):
+            p = s + way * (R - inn if inn < 0 or inn > 1 else R * (1 - inn)); y = bowl(p) + up; rings.append((np.stack([p[:, 0], y, p[:, 1]], 1), w))
         top = np.array([[s[0], bowl(s) + 3.0, s[1]]]); P = np.concatenate([p for p, _ in rings] + [top]); w = np.concatenate([np.full(m, k) for _, k in rings] + [[1.02]])[:, None]; t = []
         for g in range(3):
             for i in range(m): a, b = g * m + i, g * m + (i + 1) % m; t += [(a, a + m, b + m), (a, b + m, b)]
