@@ -55,3 +55,7 @@ Numbers: buns 250k -> 208k/100 calls (hush 1.2 at a stall = no finest grass). Ne
 ## 11:33
 Tests fair 29, fair_play 24, travel 12, world 16 green (before the last small edits). All 18 spots at hour 0.9, six ways round: 94-124 calls, 173k-239k (was 126 / 245k); most under 120 / 220k. Old 527k spot = NaN height of a test script. Tower roof is solid (r0-r2). Chinese words mended (包子, 捞纸鱼, 坐上去, full-width marks).
 Next: pictures at 0.9, a flight from the fair with sound, last tests.
+
+## 11:47
+Hour 0.9 looked at (street, square, carousel, two stalls, coaster, ghost house): cosy. Mended: floating lantern, black ghost house (`light()` in echo/fair.js). Tests green after all edits: fair 29, fair_play 24, travel 12, world 16, finds 6, finds_play 6, sound 11, village 9, lens 9, lands 8, pace 8, play 25, castle 6, haunt 13, haunt_live 5, life 11, stars 10, isles 8 (slow machine: over 60 s).
+Left: a flight home with sound (f3.js), then stop server 14314 / browser 14316.
