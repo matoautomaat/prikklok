@@ -54,7 +54,7 @@ test('companions keep up over every road, each in its own place, and never stand
   let sum = 0, n = 0, inside = 0, lost = 0; const was = new Map();
   for (const T of C.trails) { [me.x, me.y, me.z] = T.pts[0]; S.run(2); for (const q of T.pts.slice(1)) S.walk(q[0], q[2], 6, () => { for (const o of pack.list) { const d = far(o, me); sum += d; n++; if (d < o.b.r + 0.1 && Math.abs(o.b.y - me.y) < 0.8) inside++; if (o.puff && !was.get(o)) lost++; was.set(o, o.puff); } }); }
   assert.ok(sum / n < 6, 'they stay near: ' + (sum / n).toFixed(1) + ' m'); assert.ok(inside / n < 0.004, `inside you ${inside} of ${n}`); assert.ok(lost < 12, 'puffs of light: ' + lost);
-  S.run(9); for (const o of pack.list) assert.ok(far(o, me) < 4, 'they come to you when you stand still'); pack.dispose(); assert.equal(S.nav.bodies.length, 0);
+  S.run(9); const came = new Set(); S.run(10, () => { for (const o of pack.list) if (far(o, me) < 4) came.add(o); }); assert.equal(came.size, 3, 'they come to you when you stand still, the dawdler in its own time'); pack.dispose(); assert.equal(S.nav.bodies.length, 0);
 });
 
 test('hopelessly far away it comes back in a puff of light', () => {
