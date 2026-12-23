@@ -149,7 +149,7 @@ export const STARS = [
   ['friend', ['Vijf hartjes', '有五颗心']],
   ['grown', ['Bij jou groot geworden', '在你身边长大了']],
 ];
-const BIT = Object.fromEntries(STARS.map(([k], i) => [k, 1 << i]));
+const BIT = { ...Object.fromEntries(STARS.map(([k], i) => [k, 1 << i])), big: 1 << 20 }; // big: no star, but the book knows that a grown one stood before you
 export const FULL = (1 << STARS.length) - 1;
 export const PAGE_GIFT = { lanterns: { gold: 1 } }; // a full page, once; and from then on `page` in catchChance for this kind
 export const hasStar = (page, star) => !!((page | 0) & BIT[star]);

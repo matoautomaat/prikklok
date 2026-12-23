@@ -77,7 +77,7 @@ def spoon(b, at, tip):
     b.lathe('spoon', [(0, 0), (.052, 0), (.085, .022), (.104, .060), (.108, .074), (.100, .076), (.090, .060), (.066, .030), (0, .022)], 'china', n=30, more=2); b.parts[-1]['V'] = put(b.parts[-1]['V'], .86, 1.16)
     b.lathe('sip', [(0, .050), (.084, .052), (.080, .058), (0, .060)], 'broth', n=22, more=1); b.parts[-1]['V'] = put(b.parts[-1]['V'], .86, 1.16)
     f = lambda u, v: (lambda x: np.array([x*(.036+.012*v+.018*(1-v)**4), .060+.020*(1-v)+.115*v**1.5+.016*x*x, -.095-.185*v]))((u-.5)*2); b.sheet('grip', f, 6, 8, .022, 'china'); b.parts[-1]['V'] = put(b.parts[-1]['V'], 1, 1)
-    b.patch(lambda p, n, q: 1-smooth(np.abs(q[:, 1]-.62), .035, .06), '#3E7FB5', on='spoon', much=.9); b.patch(lambda p, n, q: 1-smooth(np.minimum(np.minimum(q[:, 0], 1-q[:, 0]), 1-q[:, 1]), .05, .13), '#3E7FB5', on='grip', much=.85); return lambda p: put(np.atleast_2d(np.array(p, float)), 1, 1)[0]
+    b.patch(lambda p, n, q: 1-smooth(np.abs(q[:, 1]-.53), .05, .08), '#3E7FB5', on='spoon', much=.9); b.patch(lambda p, n, q: 1-smooth(np.minimum(np.minimum(q[:, 0], 1-q[:, 0]), 1-q[:, 1]), .05, .13), '#3E7FB5', on='grip', much=.85); return lambda p: put(np.atleast_2d(np.array(p, float)), 1, 1)[0]
 def grown(b):
     clothes(b); b.skin('roe', '#F2702C', deep='#B83A1C', light='#FFC98A', brush=.05, grain=14, shade=.5, edge=1); b.skin('china', '#F8F6EE', deep='#A9B4C6', light='#FFFFFF', brush=.03, shade=.5, edge=.6)
     Y, R, T, L = .655, .335, .225, .155; face = lambda p: (1-smooth(np.abs(np.arctan2(p[:, 0], p[:, 2])), 1.0, 1.35))
@@ -89,7 +89,7 @@ def grown(b):
     for i in range(6): a = i/6*TAU+.3; b.lathe('roe', [(0, -.041), (.029, -.029), (.041, 0), (.029, .029), (0, .041)], 'roe', (np.sin(a)*.066, 1.023, np.cos(a)*.066), n=11, more=2)
     b.lathe('roe', [(0, -.046), (.033, -.033), (.046, 0), (.033, .033), (0, .046)], 'roe', (0, 1.069, 0), n=12, more=2)
     # sleepy, friendly, a little proud
-    b.eye((.140, .662, .245), .094, (.42, .02, 1), iris='#8A4A20', size=.86, dot=.60, high=.04, ring='#3A2015', lash='#B98A5C')
+    b.eye((.140, .650, .243), .092, (.42, .02, 1), iris='#8A4A20', size=.86, dot=.60, ring='#3A2015', lash='#B98A5C')
     b.line([(.066, .598, .33), (.038, .580, .34), (0, .574, .34), (-.038, .580, .34), (-.066, .598, .33)], .0095, '#6E3420'); b.line([(.066, .598, .33), (.078, .608, .32)], .008, '#6E3420', both=True, fade=False); blush(b, (.226, .592, .240), (.048, .032, .06))
     pool(b, .432, .322, .082, ((.0, .030, .18), (.72, .020, .16), (1.25, .036, .16), (2.0, .024, .16), (2.75, .036, .18), (-2.75, .020, .16), (-1.9, .036, .16), (-1.1, .024, .16)), n=48)
     for w, h, r in ((.52, .430, .036), (-1.55, .430, .040), (2.4, .430, .040)): o = np.array([np.sin(w), 0, np.cos(w)]); onion(b, o*.318+[0, h, 0], o+[0, .35, 0], r)

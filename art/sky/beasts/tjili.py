@@ -1,6 +1,6 @@
 """ECHO ISLES - Tjili, a cockatoo chick in a fat lantern pepper with a crest of chillies, and Pepertoe, a slim dancer with a fan of seven
 chillies on his head and a string of dried ones for a tail. Made here from nothing, like kwaki.py: see _raw.py and kit.py."""
-from _raw import hang, make, noise, np, part, path, raw, smooth, unit
+from _raw import hang, kit, make, noise, np, part, path, raw, smooth, unit
 def colours(b):
     b.skin('cream', '#FFF0D2', deep='#D9A878', light='#FFFFF4', brush=.06, grain=26, shade=.55); b.skin('red', '#DB3522', deep='#8E1A1C', light='#FF9A66', brush=.07, grain=16, shade=.7, edge=.9); b.skin('pod', '#D62E1E', deep='#8A161B', light='#FF8A5A', brush=.05, grain=20, shade=.6, edge=1); b.skin('dry', '#A3231D', deep='#5A1018', light='#E8663F', brush=.12, grain=30, shade=.6, edge=1)
     b.skin('green', '#5E9A3C', deep='#2C5A2A', light='#B9E07A', brush=.10, grain=18, shade=.6, edge=.8); b.skin('leaf', '#69A646', deep='#2F6432', light='#CFE98E', brush=.08, grain=16, shade=.55); b.skin('under', '#8DBE5C', deep='#457A38', light='#DDF0A0', brush=.06, shade=.5); b.skin('orange', '#F08A35', deep='#B4431F', light='#FFD07E', brush=.08, shade=.55)
@@ -86,8 +86,16 @@ def grown(b):
     b.limb([(.062, .345, -.035), (.074, .265, -.012), (.078, .200, -.022)], [.066, .044, .024], 'red', .04, both=True); b.limb([(.078, .215, -.022), (.080, .115, -.030), (.082, .028, -.010)], [.018, .0145, .0155], 'foot', .008, both=True); claw(b, (.082, .022, -.010), .0145, .115)
     for s in (1, -1):
         for i in range(6): w = i/6*2*np.pi; o = np.array([np.sin(w), 0, np.cos(w)]); c = np.array([s*.0785, .208, -.022]); blade(b, 'cuff_l' if s > 0 else 'cuff_r', c+o*.016+[0, .012, 0], c+o*.046+[0, -.036, 0], o+[0, .6, 0], .019, 'green', nu=2, nv=3, thick=.009, curl=-.2)
-raw('tjili_a', young); raw('tjili_b', grown); P_ = lambda f, *w: part('tjili_'+f, *w); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); hang('tjili_b', 'string', ('tail1', .335), ('tail2', .235), ('tail3', .145), ('tail4', .06))
-crest = lambda f: {'ear_l': P_(f, 'crest_l', 'crest_l_cap'), 'ear_r': P_(f, 'crest_r', 'crest_r_cap'), 'x_mid': P_(f, 'crest_m', 'crest_m_cap'), 'head': P_(f, 'beak'), 'jaw': P_(f, 'low')}
+raw('tjili_a', young, flesh=13000); raw('tjili_b', grown); P_ = lambda f, *w: part('tjili_'+f, *w); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); hang('tjili_b', 'string', ('tail1', .335), ('tail2', .235), ('tail3', .145), ('tail4', .06))
+_weights = kit.weights
+def weights(sh, B, *a, **k):
+    """The middle chilli of the crest goes with both ears, half and half: so it comes up with the others."""
+    J, w, W = _weights(sh, B, *a, **k)
+    if not sh.name.startswith('tjili'): return J, w, W
+    by = {b[0]: i for i, b in enumerate(B)}; m = part(sh.name, 'crest_m', 'crest_m_cap')(sh.P, None) > 0; X = np.zeros((m.sum(), len(B))); X[:, by['ear_l']] = X[:, by['ear_r']] = .5; W[m] = X
+    J = np.argsort(-W, 1)[:, :3]; w = np.take_along_axis(W, J, 1); w[w < .03] = 0; w /= w.sum(1, keepdims=True); J[w == 0] = 0; return J, w, W
+kit.weights = weights
+crest = lambda f: {'ear_l': P_(f, 'crest_l', 'crest_l_cap'), 'ear_r': P_(f, 'crest_r', 'crest_r_cap'), 'head': P_(f, 'beak'), 'jaw': P_(f, 'low')}
 make('tjili',
   a=dict(tall=.55, mid=-.02, near=6000, shine=lambda p, c: .85*P_('a', 'pepper', 'crest_l', 'crest_r', 'crest_m', 'tail')(p, c)+.5*P_('a', 'beak', 'low')(p, c)+.2*P_('a', 'collar', 'wing_l', 'wing_r')(p, c), stiff={**crest('a'), 'chest': P_('a', 'pepper', 'collar'), 'tail1': P_('a', 'tail', 'tail_cap'), 'wl1': P_('a', 'wing_l'), 'wr1': P_('a', 'wing_r')}, fat={'head': 1.4}, **K, bones='''
     hips  -      0 .30 .0
@@ -96,7 +104,6 @@ make('tjili',
     head  neck   0 .69 .010    > 0 .76 .16
     jaw   head   0 .690 .175   > 0 .678 .245
     ear_l head   .075 .905 .008 > .200 1.02 -.115
-    x_mid head   0 .915 .030   > 0 1.12 -.06
     tail1 hips   0 .265 -.190  > 0 .17 -.42
     wl1 chest .235 .560 .015   > .30 .33 -.05
     hl1 hips  .085 .205 -.005
@@ -109,7 +116,6 @@ make('tjili',
     head  neck   0 .665 .048   > 0 .72 .15
     jaw   head   0 .680 .130   > 0 .669 .19
     ear_l head   .048 .775 .045 > .155 .93 -.02
-    x_mid head   0 .785 .075   > 0 1.05 .04
     tail1 hips   0 .340 -.125
     tail2 tail1  0 .285 -.240
     tail3 tail2  0 .185 -.300

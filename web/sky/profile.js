@@ -9,7 +9,7 @@ const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const one = (v, l) => (l.includes(v) ? v : l[0]);
 const names = v => (Array.isArray(v) ? [...new Set(v.filter(s => typeof s === 'string' && s.length < 40))].slice(0, 200) : []);
 const RARE = /^rare\./, toldOf = v => { const l = Array.isArray(v) ? [...new Set(v.filter(s => typeof s === 'string' && s.length < 60))] : [], old = new Set(l.filter(s => RARE.test(s)).slice(0, -40)); return l.filter(s => !old.has(s)).slice(0, 600); }; // rare animals pass by without end: only the last forty are kept, never at the cost of a story
-const marks = v => { const o = obj(v); return o.kinds ? { kinds: Object.fromEntries(Object.entries(obj(o.kinds)).filter(([k, n]) => k.length < 40 && (n === 1 || n === 2)).slice(0, 300)), families: names(o.families), all: Math.round(num(o.all, 0, 999, 0)) } : null; };
+const marks = v => { const o = obj(v); return o.kinds ? { kinds: Object.fromEntries(Object.entries(obj(o.kinds)).filter(([k, n]) => k.length < 40 && (n === 1 || n === 2)).slice(0, 300)), families: names(o.families), all: Math.round(num(o.all, 0, 999, 0)), ...(o.forms === true ? { forms: true } : {}) } : null; };
 export const MOVES = ['move', 'look', 'jump', 'jump2', 'glide', 'slide', 'dive', 'smash', 'wall', 'rope', 'long']; // what the small pictures teach
 
 function clean(raw) {

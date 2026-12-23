@@ -1,6 +1,7 @@
 """ECHO ISLES - Waggelboot, a gosling in his own small river boat, and Admigans, the long white goose with three black awnings and an
 oar for a tail. The boats with black roofs (wupeng) of the canals round Shaoxing. Made here from nothing, like kwaki.py: see _raw.py and kit.py.
 The two halves of the (middle) awning are the wings: they hinge at the ridge and clap."""
+import _raw
 from _raw import make, noise, np, part, raw, smooth, unit, path
 def colours(b, down, deep, light):
     b.skin('down', down, deep=deep, light=light, brush=.10, grain=30, shade=.6, edge=.8); b.skin('beak', '#F08A2C', deep='#B4501E', light='#FFD07A', brush=.05, grain=18, shade=.6, edge=.8); b.skin('mouth', '#A8402E', deep='#5E1C20')
@@ -48,15 +49,17 @@ def webfoot(b, s, at, long, wide, thick):
 blush = lambda b, at, r, c='#F59A6A', k=.55: b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-np.array(at))/np.array(r), axis=1), .3, 1.15), c, on='flesh', much=k)
 # ---------------------------------------------------------------- young
 def young(b):
-    colours(b, '#FAD75C', '#D98C34', '#FFF6B8')
-    b.ball((0, .45, .150), (.215, .205, .200), 'down'); b.ball((0, .430, -.07), (.200, .125, .185), 'down', .08); b.limb([(0, .47, .13), (0, .66, .155)], [.165, .150], 'down', .06)
-    b.ball((0, .775, .170), (.225, .205, .205), 'down', .07); b.ball((.105, .715, .235), (.112, .092, .100), 'down', .05, both=True)
-    for x, z, h, l in ((0, .15, .085, .0), (.045, .12, .055, .04), (-.045, .12, .055, -.04)): b.limb([(x, .945, z), (x*1.3, .985+h*.3, z-.02), (x*1.6+l*.4, .985+h, z-.070)], [.034, .026, .010], 'down', .02)
+    colours(b, '#E3CE86', '#9C7C44', '#FFF6CC'); b.skin('bill', '#4E4D4D', deep='#232329', light='#A9ABB0', brush=.05, grain=18, shade=.6, edge=.9); b.skin('cap', '#8E8A5C', deep='#4E4A34', light='#C4C08C', brush=.10, grain=26, shade=.55, edge=.8)
+    b.ball((0, .45, .135), (.205, .195, .195), 'down'); b.ball((0, .430, -.07), (.200, .125, .185), 'down', .08); b.limb([(0, .46, .13), (0, .60, .165), (0, .73, .165)], [.150, .108, .104], 'down', .07)
+    b.ball((0, .865, .180), (.180, .158, .182), 'down', .06); b.ball((.084, .822, .235), (.088, .074, .084), 'down', .05, both=True)
+    for x, z, h, l in ((0, .10, .06, .0), (.040, .075, .040, .04), (-.040, .075, .040, -.04)): b.limb([(x, .995, z+.03), (x*1.3, 1.015+h*.3, z-.02), (x*1.6+l*.4, 1.005+h, z-.080)], [.032, .024, .009], 'down', .02)
+    b.patch(lambda p, n, q: np.maximum(smooth(p[:, 1]+.42*(.20-p[:, 2])-.9*np.maximum(np.abs(p[:, 0])-.05, 0), .915, .955), smooth(.125-p[:, 2]-.55*np.abs(p[:, 0]), -.012, .03)*smooth(p[:, 1], .55, .66))*(p[:, 1] > .5), '#8E8A5C', on='flesh', much=.95)
+    b.patch(lambda p, n, q: (1-smooth(np.abs(p[:, 1]-.80-.45*(.26-p[:, 2])), .010, .026))*smooth(p[:, 2], .24, .30)*smooth(np.abs(p[:, 0]), .03, .06)*(p[:, 1] > .7)*(p[:, 1] < .87), '#8E8A5C', on='flesh', much=.0)
     for x in (0, .062, -.062): b.limb([(x*.8, .455, -.19), (x, .515, -.265), (x*1.35, .600-abs(x)*.6, -.300)], [.060, .046, .014], 'down', .02)
-    b.eye((.116, .797, .272), .092, (.44, .0, 1), iris='#9A5B22', ring='#4A2412', pupil='#24120E', size=.86, dot=.66)
-    bill(b, 'beak', [(.722, .315, .070, .048, .020), (.718, .385, .085, .040, .016), (.710, .450, .092, .024, .014), (.706, .500, .074, .018, .012), (.704, .524, .036, .010, .008)], 'beak')
-    bill(b, 'under', [(.697, .315, .060, .010, .022), (.690, .400, .074, .010, .022), (.686, .455, .074, .008, .016), (.686, .492, .044, .006, .008)], 'beak'); b.patch(lambda p, n, q: smooth(n[:, 1], .5, .8), '#8E2F2C', on='under', much=.9)
-    b.patch(lambda p, n, q: (1-smooth(np.linalg.norm((np.abs(p)-[.026, .750, .392])/[.0095, .022, .018], axis=1), .7, 1.1)), '#8A3A16', on='beak'); blush(b, (.165, .722, .270), (.048, .034, .06))
+    b.eye((.098, .888, .272), .076, (.52, .0, 1), iris='#A5662A', ring='#4A2A16', pupil='#24120E', size=.86, dot=.66)
+    bill(b, 'beak', [(.852, .315, .048, .068, .022), (.838, .385, .052, .050, .018), (.820, .460, .054, .030, .014), (.808, .525, .050, .019, .012), (.802, .572, .036, .013, .010), (.800, .592, .018, .008, .006)], 'bill')
+    bill(b, 'under', [(.822, .315, .040, .010, .022), (.808, .400, .043, .009, .022), (.792, .480, .042, .008, .016), (.786, .545, .024, .005, .008)], 'bill'); b.patch(lambda p, n, q: smooth(n[:, 1], .5, .8), '#B4584C', on='under', much=.9)
+    b.patch(lambda p, n, q: smooth(p[:, 2], .535, .560), '#E8D6B4', on='beak', much=.95); b.patch(lambda p, n, q: (1-smooth(np.linalg.norm((np.abs(p)-[.030, .848, .430])/[.012, .016, .024], axis=1), .7, 1.1)), '#1C1C22', on='beak'); blush(b, (.128, .826, .275), (.040, .028, .05), '#EE9A5E', .5)
     boat(b, [(-.450, .175, .440, .245), (-.350, .235, .400, .170), (-.180, .285, .372, .140), (.02, .295, .365, .135), (.200, .262, .385, .150), (.330, .180, .430, .205), (.425, .080, .490, .320), (.480, .016, .540, .450)], .026, .335)
     b.lathe('cushion', [(0, -.035), (.12, -.032), (.150, -.012), (.150, .012), (.12, .034), (0, .040)], 'red', (0, .405, -.265), n=24, more=2); b.patch(lambda p, n, q: 1-smooth(np.abs(q[:, 1]-.5), .03, .06), '#F2C04E', on='cushion')
     awning(b, 'roof', .375, -.365, .055, .312, .285, .026, (.035, .27, .5, .73, .965), nu=12, nv=6, lean=.018); b.tube('ridge', [(0, .668, -.405), (0, .672, -.15), (0, .668, .095)], [.017, .020, .017], 'pole', 8, 2)
@@ -76,16 +79,21 @@ def grown(b):
     b.patch(lambda p, n, q: (1-smooth(np.linalg.norm((np.abs(p)-[.022, .912, .478])/[.012, .014, .020], axis=1), .7, 1.1)), '#8A3A16', on='beak'); blush(b, (.085, .885, .355), (.03, .024, .04), '#F2B08A', .5)
     boat(b, [(-.560, .070, .520, .420), (-.470, .125, .455, .290), (-.300, .185, .395, .200), (-.08, .205, .372, .180), (.140, .195, .378, .185), (.320, .140, .420, .235), (.450, .068, .490, .350), (.555, .014, .575, .490)], .022, .345, m=26)
     b.patch(lambda p, n, q: (q[:, 0] < 1.02)*(1-smooth(np.abs(1-np.abs(2*q[:, 0]-1)-.135), .085, .100)), '#3479A6', on='hull', much=.9)
-    awning(b, 'front', .380, -.055, .125, .195, .165, .020, (.04, .5, .96), nu=10, nv=4, r=.0095); awning(b, 'back', .385, -.430, -.200, .190, .165, .020, (.04, .5, .96), nu=10, nv=4, r=.0095)
+    awning(b, 'front', .380, -.030, .125, .195, .165, .020, (.04, .5, .96), nu=10, nv=4, r=.0095); awning(b, 'back', .385, -.430, -.245, .190, .165, .020, (.04, .5, .96), nu=10, nv=4, r=.0095)
     awning(b, 'roof', .385, -.275, .010, .222, .235, .022, (.035, .27, .5, .73, .965), nu=12, nv=5, lean=.014, r=.0105); b.tube('ridge', [(0, .626, -.305), (0, .629, -.13), (0, .626, .040)], [.014, .016, .014], 'pole', 8, 2)
     for z in (-.235, -.13, -.025): b.tube('ridge', [(.020, .622, z), (0, .651, z), (-.020, .622, z)], .0075, 'red', 5, 2, fine=True)
     A, B = np.array([0, .47, -.455]), np.array([0, .770, -.590]); d = unit(B-A); C = B+d*.225; side = unit(np.array([.94, .20, .27])); b.tube('oar', [A-d*.05, A+(B-A)*.5, B+d*.03], [.0165, .0165, .0150], 'pole', 8, 3); b.sheet('oar', lambda u, v: B+(C-B)*v+side*(u-.5)*2*.066*np.sin(np.pi*min(1, .22+.66*v))**.7*(1 if v < .97 else .8), 6, 7, .024, 'rim'); b.patch(lambda p, n, q: (p[:, 1] > .8)*(1-smooth(np.abs(p[:, 1]-.925), .012, .02)), '#3E86B0', on='oar', much=.9); b.lathe('knot', [(.018, -.022), (.031, -.018), (.031, .018), (.018, .022)], 'red', A+(B-A)*.95, d, n=10, more=1)
     b.limb([(.088, .245, -.03), (.098, .135, -.045), (.100, .045, -.01)], [.056, .034, .026], 'beak', .02, both=True)
     for s in (1, -1): webfoot(b, s, (.100, .018, -.01), .190, .090, .025)
+_sky = _raw.sky
+def sky(P, *a, **k):
+    """What lies under the roof comes to light when it claps open: so nothing there is thrown away as never seen."""
+    light, seen = _sky(P, *a, **k); seen[(P[:, 1] > .37) & (P[:, 1] < .66) & (np.abs(P[:, 0]) < .23) & (P[:, 2] > -.40) & (P[:, 2] < .10)] = 1; return light, seen
+_raw.sky = sky
 raw('waggelboot_a', young); raw('waggelboot_b', grown); P = lambda f, *w: part('waggelboot_'+f, *w); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1)
 shine = lambda f: lambda p, c: .40*P(f, 'roof_l', 'roof_r', *(('front_l', 'front_r', 'back_l', 'back_r') if f == 'b' else ()))(p, c)+.5*P(f, 'beak', 'under')(p, c)+.22*P(f, 'hull', 'rim')(p, c)
 make('waggelboot',
-  a=dict(tall=.62, mid=.0, near=5600, shine=shine('a'), stiff={'chest': P('a', 'hull', 'rim', 'cushion', 'ridge'), 'wl1': P('a', 'roof_l'), 'wr1': P('a', 'roof_r'), 'head': P('a', 'beak'), 'jaw': P('a', 'under'), 'hl3': P('a', 'foot_l'), 'hr3': P('a', 'foot_r')}, fat={'head': 1.3, 'chest': 1.3}, **K, bones='''
+  a=dict(tall=.62, mid=.0, near=5600, shine=shine('a'), stiff={'chest': P('a', 'hull', 'stern', 'rim', 'cushion', 'ridge'), 'wl1': P('a', 'roof_l'), 'wr1': P('a', 'roof_r'), 'head': P('a', 'beak'), 'jaw': P('a', 'under'), 'hl3': P('a', 'foot_l'), 'hr3': P('a', 'foot_r')}, fat={'head': 1.3, 'chest': 1.3}, **K, bones='''
     hips  -      0 .27 -.02
     chest hips   0 .38 -.02
     neck  chest  0 .55 .14
@@ -96,7 +104,7 @@ make('waggelboot',
     hl1 hips  .125 .215 -.005
     hl2 hl1   .130 .125 -.004
     hl3 hl2   .132 .045 .0     > .134 .012 .17'''),
-  b=dict(tall=1.42, mid=-.02, near=6900, quality=78, shine=shine('b'), stiff={'chest': P('b', 'hull', 'rim', 'ridge', 'front_l', 'front_r', 'back_l', 'back_r'), 'wl1': P('b', 'roof_l'), 'wr1': P('b', 'roof_r'), 'tail1': P('b', 'oar', 'knot'), 'head': P('b', 'beak'), 'jaw': P('b', 'under'), 'hl3': P('b', 'foot_l'), 'hr3': P('b', 'foot_r')}, fat={'chest': 1.2}, **K, bones='''
+  b=dict(tall=1.42, mid=-.02, near=6900, quality=78, shine=shine('b'), stiff={'chest': P('b', 'hull', 'stern', 'rim', 'ridge', 'front_l', 'front_r', 'back_l', 'back_r'), 'wl1': P('b', 'roof_l'), 'wr1': P('b', 'roof_r'), 'tail1': P('b', 'oar', 'knot'), 'head': P('b', 'beak'), 'jaw': P('b', 'under'), 'hl3': P('b', 'foot_l'), 'hr3': P('b', 'foot_r')}, fat={'chest': 1.2}, **K, bones='''
     hips  -      0 .29 -.03
     chest hips   0 .40 -.03
     neck  chest  0 .535 .33
