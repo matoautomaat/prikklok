@@ -51,7 +51,7 @@ export const TAG = { far: 12, keep: 13.5, stay: 1.2, after: 2, better: 0.72 }; /
 export function chooseTag(L, m, now, first = null) {
   const cost = q => q.d * (1 + q.side * 0.9) * (q.id === first ? 0.35 : 1), ok = L.filter(q => q.seen && q.d <= (q.id === m.id ? TAG.keep : TAG.far)); let top = null; for (const q of ok) if (!top || cost(q) < cost(top)) top = q;
   const cur = ok.find(q => q.id === m.id); if (cur) { m.last = now; if (top === cur || now - m.at < TAG.stay || cost(top) > cost(cur) * TAG.better) return cur; m.id = top.id; m.at = now; return top; }
-  if (m.id != null) { const gone = L.find(q => q.id === m.id); if (now - m.last < (top ? 0.5 : TAG.after) && (gone || !top)) return gone || { id: m.id, d: 99, away: true }; m.id = null; }
+  if (m.id != null) { const gone = L.find(q => q.id === m.id); if (now - m.last < (top ? 0.5 : TAG.after)) return gone || { id: m.id, d: 99, away: true }; m.id = null; }
   if (top) { m.id = top.id; m.at = m.last = now; } return top;
 }
 // which looks are worth telling the book about: the first one ever, and later only for a star of meeting that is still missing

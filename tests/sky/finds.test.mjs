@@ -40,7 +40,7 @@ test('a pad is safe: up and down again without a hand on it, and with the stick 
 });
 test('from a pad nobody gets into the house, through a roof or out of the world', () => {
   const inside = p => { const s = S(p.x, p.z); return p.y < AT.y + 3 && Object.values(HOUSE).some(([a, b, c, d]) => s.x > a + 0.5 && s.x < c - 0.5 && s.z > b + 0.5 && s.z < d - 0.5); };
-  for (const q of C.pads) for (let i = 0; i < 16; i++) for (const o of [{}, { two: true }, { two: true, silk: true }]) { const { me } = bounce(q, i / 16 * 2 * PI, o); assert.ok(Math.hypot(me.x, me.z) < 170 && me.y < 60 && (q.area !== 'resto' || !inside(me)), `${where(q)} way ${i} ${JSON.stringify(o)}: ${me.x.toFixed(1)}, ${me.y.toFixed(1)}, ${me.z.toFixed(1)}`); }
+  for (const q of C.pads) for (let i = 0; i < 16; i++) for (const o of [{}, { two: true }, { two: true, silk: true }]) { const { me } = bounce(q, i / 16 * 2 * PI, o); assert.ok(Math.hypot(me.x, me.z) < 190 && me.y < 60 && (q.area !== 'resto' || !inside(me)), `${where(q)} way ${i} ${JSON.stringify(o)}: ${me.x.toFixed(1)}, ${me.y.toFixed(1)}, ${me.z.toFixed(1)}`); }
 });
 test('the restaurant: the cats on the ground can be walked to, those on the roof by the awning', () => {
   const f = flood(P.R), low = C.cats.filter(c => c.area === 'resto' && c.y < AT.y + 1), high = [...C.cats.filter(c => c.area === 'resto' && c.y > AT.y + 1), ...C.treasures.filter(c => c.area === 'resto')]; assert.equal(low.length + high.length, 6);

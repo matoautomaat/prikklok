@@ -1,7 +1,9 @@
-import sys; sys.path.insert(0,sys.path[0]); from glb import read; import numpy as np
-A='/home/user/prikklok-kin/web/sky/assets/'
-for f in ('people.pack','xin.pack'):
-    g,x=read(A+f); print(f,list(x))
-    for k,q in g.items(): print(k,len(q['V']),len(q['F']),q['V'].min(0).round(3),q['V'].max(0).round(3))
-    for who in x:
-        if isinstance(x[who],dict) and 'bones' in x[who]: print(who,[(b[0],b[1],b[2:]) for b in x[who]['bones'] if b[0] in('head','neck','chest','spine','hips') or b[0].startswith('x_')])
+# see.py out.png "lan:straw bo:panda+shades" [cols] [px] [yaws]
+import sys, os; os.environ.setdefault('OMP_NUM_THREADS','2'); sys.path.insert(0,'/home/user/prikklok-kin/art/sky'); sys.dont_write_bytecode=True
+import wear, wear_see
+T=set(k for r in sys.argv[2].split() for k in r.split(':')[1].split('+')); 
+wear.HEAD_,wear.BACK_=wear.HEAD,wear.BACK
+got,fits=wear.build(T)
+rows=[(r.split(':')[0],r.split(':')[1].split('+')) for r in sys.argv[2].split()]
+yaws=tuple(int(x) for x in (sys.argv[5] if len(sys.argv)>5 else '0,90,180,325').split(','))
+wear_see.draw(sys.argv[1],got,fits,wear,rows,int(sys.argv[4]) if len(sys.argv)>4 else 230,None,yaws,int(sys.argv[3]) if len(sys.argv)>3 else 1)

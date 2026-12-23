@@ -47,6 +47,10 @@ const S = {
   'do.choir': ['Zing mee', '一起唱'],
   'do.trail': ['Volg het spoor', '跟着足迹'],
   'do.sleep': ['Slaapt', '睡着了'],
+  'do.wave': ['Zwaaien', '挥挥手'],
+  'do.sitby': ['Erbij zitten', '坐下来'],
+  'do.up': ['Opstaan', '站起来'],
+  'do.tag': ['Meespelen', '一起玩'],
 
   // the one small wish at the edge
   'wish.choose': ['Kies je eerste vriend', '选择第一位朋友'],

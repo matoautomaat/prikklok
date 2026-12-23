@@ -20,7 +20,7 @@ EYE = {'lan': 1.3455, 'bo': 1.3635, 'xin': 1.3941} # how high the eyes are; unkn
 R0, H0 = .145, .125 # the head hats are made for: half as wide, and how high from the rim to the top of the skull
 lin = lambda h: np.array([(int(h[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5)])
 A = lambda *v: np.array(v, float)
-def stack3(L, ax=-1): return np.stack(np.broadcast_arrays(*L), ax)
+def stack3(L, ax=0): return np.stack(np.broadcast_arrays(*L), ax)
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 def rot(ax, a):
     c, s = math.cos(a), math.sin(a); return {'x': A([1, 0, 0], [0, c, -s], [0, s, c]), 'y': A([c, 0, s], [0, 1, 0], [-s, 0, c]), 'z': A([c, -s, 0], [s, c, 0], [0, 0, 1])}[ax]
@@ -248,7 +248,7 @@ def fit(who, g, bones):
     names = [b[0] for b in bones]; at = {b[0]: A(*b[2:5]) for b in bones}; skull, hair, body = (dense(g[f'{who}_{k}']) for k in ('head', 'hair', 'body')); eye = EYE.get(who, at['head'][1] + .108); y = eye + (.070 if skull[:, 1].max() < 1.53 else .060); z0 = .02
     def far(P, y, a, b, q=99): r = np.hypot(P[:, 0], P[:, 2] - z0); t = np.degrees(np.arctan2(abs(P[:, 0]), P[:, 2] - z0)); m = (abs(P[:, 1] - y) < .012) & (t >= a) & (t <= b); return np.percentile(r[m], q) if m.sum() > 5 else 0
     def wide(a, b): s, h = far(skull, y, a, b), far(hair, y, a, b, 92); return min(max((s + h) / 2, s + .030), s + .050)
-    side, front, back = wide(65, 115), wide(0, 30), wide(150, 180); b = (front + back) / 2; H = skull[:, 1].max() + .024 - y; top = hair[(abs(hair[:, 0]) < .05) & (abs(hair[:, 2] - z0) < .06)][:, 1]; o = {'hat': [round(float(v), 4) for v in (0, y, z0 + (front - back) / 2, side / R0, max(.92, H / H0), b / R0)], 'tilt': -.10}
+    side, front, back = wide(65, 115), wide(0, 30), wide(150, 180); b = (front + back) / 2; side = max(side, b * .90); H = skull[:, 1].max() + .024 - y; top = hair[(abs(hair[:, 0]) < .05) & (abs(hair[:, 2] - z0) < .06)][:, 1]; o = {'hat': [round(float(v), 4) for v in (0, y, z0 + (front - back) / 2, side / R0, max(.92, H / H0), b / R0)], 'tilt': -.10}
     s = lambda x, y_, d=.014: skull[(abs(skull[:, 0] - x) < d) & (abs(skull[:, 1] - y_) < d)][:, 2].max(); zf = max(s(.043, eye - .02), s(.043, eye + .022), s(0, eye) - .004); o['face'] = [0., round(eye + .002, 4), round(float(zf) + .010, 4)]; bun = 'x_bun' in names; k = hair[:, 1].max()
     o['crown'] = [0., round(float(at['x_bun'][1] - .004), 4), round(float(at['x_bun'][2]), 4), 1.06] if bun else [.012, round(float(np.percentile(top, 97)) - .018, 4), -.004, 1.]; m = (abs(body[:, 0]) < .055) & (body[:, 1] > 1.06) & (body[:, 1] < 1.22); w = np.array([g[f'{who}_body']['J'][i][g[f'{who}_body']['W'][i].argmax()] for i in range(len(g[f'{who}_body']['V']))]) # the body without what hangs on it
     loose = [i for i, q in enumerate(names) if q == 'x_lid']; keep = ~np.isin(w[g[f'{who}_body']['F']], loose).any(1); bd = {**g[f'{who}_body'], 'F': g[f'{who}_body']['F'][keep]}; body = dense(bd); m = (abs(body[:, 0]) < .06) & (body[:, 1] > 1.05) & (body[:, 1] < 1.20) & (body[:, 2] < 0); o['back'] = [0., 1.115, round(float(np.percentile(body[m, 2], 3)), 4)]
@@ -283,14 +283,18 @@ def press(k, V, f): # hair that would come through the hat is pressed flat under
     else: m = np.where(q[:, 1] > h[-1], m + (q[:, 1] - h[-1]) * 1.4, m)
     m = np.where(q[:, 1] < low, m, np.interp(np.maximum(q[:, 1], low), h, w) * R0 * .965) if k != 'flowers' else m; t = np.minimum(1, m / np.maximum(d, 1e-6)); q[:, 0] *= t; q[:, 2] *= t; return (q * S) @ r.T + [x, y, z]
 
-def main():
-    parts, fits = [], {}; make = globals(); got = {}
+def build(only=None):
+    fits = {}; make = globals(); got = {}
     for k in HEAD + FACE[:1] + BACK:
+        if only and k not in only: continue
         o = got[k] = make[k]().done()
         if k in BACK: o['V'] = (o['V'] + SEAT[k]) * [-1, 1, -1]; o['N'] = o['N'] * [-1, 1, -1] # from now on in the axes of who wears it
     for who, f in PACKS.items():
         if not os.path.exists(A_ + f): continue
         g, x = read(A_ + f); b = x[who]['bones']; o, face, bd = fit(who, g, b); fits[who] = o; got['fox_' + who] = fox(face).done(); got['straps_' + who] = straps(who, bd, o['back'], [q[0] for q in b])
+    return got, fits
+def main():
+    got, fits = build(); parts = []
     for k, o in got.items():
         q = dict(name=k, V=o['V'], N=o['N'], U=o['U'], F=o['F'], C=np.c_[np.clip(o['C'], 0, 1), o['B'] / 2.])
         if 'J' in o: q['J'], q['W'] = o['J'], o['W']

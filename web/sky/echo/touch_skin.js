@@ -10,7 +10,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
 export const COL = [-0.04, 0, 0.04, 0.08, 0.12], COLS = COL.length;
-const SOFT = /^(hips|spine|chest|neck|head|jaw|b\d|x_cap|x_mane|w[lr]1)/, MORE = /^(hips|spine|chest|neck|head|jaw|b\d|w[lr]\d|x_(cap|mane|vase|cape|lid|sl|sr|fin))/, BINS = 72, LOW = -100, HIGH = 120, D = Math.PI / 180, ROWS = 40;
+const SOFT = /^(hips|spine|chest|neck|head|jaw|b\d|x_cap|x_mane|w[lr]1)/, MORE = /^(hips|spine|chest|neck|head|jaw|b\d|w[lr]\d|ear|x_(?!flame|bell|whisk|glim|tree|paw|water|tail))/, BINS = 72, LOW = -100, HIGH = 120, D = Math.PI / 180, ROWS = 40;
 const { sqrt, abs, min, max, atan2, cos, sin, hypot } = Math, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const ways = new WeakMap();
 
@@ -21,7 +21,7 @@ export function ripen(form, side, tall = 1, rows = 3) {
   for (let i = 0; i < rows; i++) { const a = g.next(); if (a.done) { l['g' + side] = null; return (l[side] = a.value); } } return null;
 }
 function* find(form, side, tall) { // first only what is really body; whoever is nearly all shell, silk or feather is stroked on that
-  let a = yield* make(form, side, tall, SOFT); if (a && a.len > 0.24 && a.worst < 3) return a; const b = yield* make(form, side, tall, MORE); return !a || b && (b.len > a.len + 0.05 || b.worst < a.worst - 1) ? b : a;
+  let a = yield* make(form, side, tall, SOFT); if (a && a.len * tall > 0.34 && a.worst < 3) return a; const b = yield* make(form, side, tall, MORE); return !a || b && (b.len > a.len + 0.05 || b.worst < a.worst - 1) ? b : a;
 }
 function* make(form, side, tall, SOFT) {
   const g = form.geometry, P = g.attributes.position.array, J = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, I = g.index.array, [from, count] = form.ranges[0], R = form.rig, k = 1 / tall;
@@ -77,7 +77,8 @@ export function feeler(way) {
       for (let e = 0; e < 3; e++) { const v = way.tri[q * 3 + e], w = way.w[q * 3 + e]; if (!w) continue; const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; for (let b = 0; b < 4; b++) { const u = W[v * 4 + b] / 255 * w; if (!u) continue; const j = J[v * 4 + b] * 16; X += (bones[j] * x + bones[j + 4] * y + bones[j + 8] * z + bones[j + 12]) * u; Y += (bones[j + 1] * x + bones[j + 5] * y + bones[j + 9] * z + bones[j + 13]) * u; Z += (bones[j + 2] * x + bones[j + 6] * y + bones[j + 10] * z + bones[j + 14]) * u; } }
       memo[q * 3] = m[0] * X + m[4] * Y + m[8] * Z + m[12]; memo[q * 3 + 1] = m[1] * X + m[5] * Y + m[9] * Z + m[13]; memo[q * 3 + 2] = m[2] * X + m[6] * Y + m[10] * Z + m[14]; return q * 3;
     },
-    vertex(v, out) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; let X = 0, Y = 0, Z = 0; for (let b = 0; b < 4; b++) { const u = W[v * 4 + b] / 255; if (!u) continue; const j = J[v * 4 + b] * 16; X += (bones[j] * x + bones[j + 4] * y + bones[j + 8] * z + bones[j + 12]) * u; Y += (bones[j + 1] * x + bones[j + 5] * y + bones[j + 9] * z + bones[j + 13]) * u; Z += (bones[j + 2] * x + bones[j + 6] * y + bones[j + 10] * z + bones[j + 14]) * u; } out.x = m[0] * X + m[4] * Y + m[8] * Z + m[12]; out.y = m[1] * X + m[5] * Y + m[9] * Z + m[13]; out.z = m[2] * X + m[6] * Y + m[10] * Z + m[14]; return out; }, points: P.length / 6,
+    vertex(v, out) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; let X = 0, Y = 0, Z = 0; for (let b = 0; b < 4; b++) { const u = W[v * 4 + b] / 255; if (!u) continue; const j = J[v * 4 + b] * 16; X += (bones[j] * x + bones[j + 4] * y + bones[j + 8] * z + bones[j + 12]) * u; Y += (bones[j + 1] * x + bones[j + 5] * y + bones[j + 9] * z + bones[j + 13]) * u; Z += (bones[j + 2] * x + bones[j + 6] * y + bones[j + 10] * z + bones[j + 14]) * u; } out.x = m[0] * X + m[4] * Y + m[8] * Z + m[12]; out.y = m[1] * X + m[5] * Y + m[9] * Z + m[13]; out.z = m[2] * X + m[6] * Y + m[10] * Z + m[14]; return out; }, points: P.length / 6, // vertex numbers round one place of the way, for the hand that lies there
+    round(row) { const i = Math.max(0, Math.min(way.n - 1, Math.round(row / 2) * 2)), l = (way.about ||= []); if (l[i]) return l[i]; const c = way.rest(i, 1), r = (0.14 / way.tall) ** 2, o = []; for (let v = 0; v < P.length / 6; v++) if ((P[v * 3] - c[0]) ** 2 + (P[v * 3 + 1] - c[1]) ** 2 + (P[v * 3 + 2] - c[2]) ** 2 < r) o.push(v); return (l[i] = Uint16Array.from(o)); },
     at(row, col, out) { // between the points: row and col may be broken numbers
       row = clamp(row, 0, way.n - 1); col = clamp(col, 0, COLS - 1); const i = min(way.n - 2, Math.floor(row)), c = min(COLS - 2, Math.floor(col)), u = row - i, v = col - c, a = F.spot(i, c), b = F.spot(i + 1, c), d = F.spot(i, c + 1), e = F.spot(i + 1, c + 1), ka = (1 - u) * (1 - v), kb = u * (1 - v), kd = (1 - u) * v, ke = u * v;
       out.x = memo[a] * ka + memo[b] * kb + memo[d] * kd + memo[e] * ke; out.y = memo[a + 1] * ka + memo[b + 1] * kb + memo[d + 1] * kd + memo[e + 1] * ke; out.z = memo[a + 2] * ka + memo[b + 2] * kb + memo[d + 2] * kd + memo[e + 2] * ke; return out;
@@ -87,8 +88,9 @@ export function feeler(way) {
 
 // Where you sit or stand for that way: beside it, so near that the arm gets there and so far that nobody is inside the other.
 // Everything counted from the creature (its nose is +z), `up`: how much higher it is than your feet. -> { x, z, yaw, arm, low, lean, turn, from, to, score }
-const HIP = [0.445, 0.865], TORSO = 0.295, LONG = 0.405;
-export function seatOf(F, B, up, { sit = null } = {}) {
+const HIP = [0.445, 0.865], TORSO = 0.295;
+export function seatOf(F, B, up, { sit = null } = {}) { return seat_(F, B, up, sit, 0.405, 0.35) || seat_(F, B, up, null, 0.47, 0.5) || seat_(F, B, up, null, 0.58, 0.9); }
+function seat_(F, B, up, sit, LONG, tight) {
   const way = F.way, side = way.side, r = B.root, c = cos(r.rotation.y), s = sin(r.rotation.y), o = { x: 0, y: 0, z: 0 }, home = q => { const x = q.x - r.position.x, z = q.z - r.position.z; return [x * c - z * s, q.y - r.position.y + up, x * s + z * c]; }, pts = [], nor = [], mid = [0, 0, 0], step = max(1, Math.floor(way.n / 12)); F.read(B);
   for (let i = 0; i < way.n; i += step) { const p = home(F.at(i, 1, o)), a = home(F.at(i, 0, o)), b = home(F.at(i, 2, o)), e = home(F.at(max(0, i - 1), 1, o)), f = home(F.at(min(way.n - 1, i + 1), 1, o)), t = [f[0] - e[0], f[1] - e[1], f[2] - e[2]], u = [b[0] - a[0], b[1] - a[1], b[2] - a[2]], n = [t[1] * u[2] - t[2] * u[1], t[2] * u[0] - t[0] * u[2], t[0] * u[1] - t[1] * u[0]], l = (hypot(...n) || 1) * way.sign; pts.push(p); nor.push([n[0] / l, n[1] / l, n[2] / l]); if (pts.length <= 8) for (let k = 0; k < 3; k++) mid[k] += p[k]; }
   const cnt = min(8, pts.length); for (let k = 0; k < 3; k++) mid[k] /= cnt; const skin = []; for (let v = 0; v < F.points; v += 3) skin.push(home(F.vertex(v, o)));
@@ -97,7 +99,7 @@ export function seatOf(F, B, up, { sit = null } = {}) {
     for (const over of [-0.1, 0.02, 0.14]) { const mx = mid[0] + lx * over, mz = mid[2] + lz * over; e.fill(-9); for (const q of skin) { const x = q[0] - mx, z = q[2] - mz, a = x * lx + z * lz; if (abs(a) > 0.2) continue; const y = Math.floor(q[1] * 10); if (y >= 0 && y < 18) e[y] = max(e[y], x * hx + z * hz); }
       for (const low of sit === null ? [1, 0] : [sit]) for (const lean of [0, 0.15, 0.3, 0.45, 0.6]) { const H = HIP[1 - low], sl = sin(lean), cl = cos(lean), arm = -side, sy = H + TORSO * cl + 0.02, sf = TORSO * sl - 0.03 * low - sl * 0.1 + 0.035;
         for (let d = 0.16; d < 0.95; d += 0.04) {
-          let hit = 0; for (let y = 0; y < 18; y++) { if (e[y] < -8) continue; const h = y * 0.1 + 0.05, front = h < H ? (low ? 0.13 : 0.12) : h < H + 0.62 ? 0.12 + (h - H) * sl / cl * (h < H + TORSO ? 1 : 0.9) - sl * 0.1 : -9; hit += max(0, e[y] + 0.015 + front - d); } if (hit > 0.35) continue;
+          let hit = 0; for (let y = 0; y < 18; y++) { if (e[y] < -8) continue; const h = y * 0.1 + 0.05, front = h < H ? (low ? 0.13 : 0.12) : h < H + 0.62 ? 0.12 + (h - H) * sl / cl * (h < H + TORSO ? 1 : 0.9) - sl * 0.1 : -9; hit += max(0, e[y] + 0.015 + front - d); } if (hit > tight) continue;
           let sum = 0, run = 0, from = 0, a0 = -1, a1 = -1; for (let i = 0; i < pts.length; i++) { const p = pts[i], n = nor[i], wx = p[0] + n[0] * 0.03 - mx, wy = p[1] + n[1] * 0.03, wz = p[2] + n[2] * 0.03 - mz, df = d - (wx * hx + wz * hz) - sf, dl = wx * lx + wz * lz - arm * 0.12, dy = wy - sy, far = hypot(df, dl, dy), look = ((hx * df + lx * -dl) * n[0] - dy * n[1] + (hz * df + lz * -dl) * n[2]) / (far || 1); const ok = far < LONG && far > 0.15 && df > 0.02; if (ok) { if (!run) from = i; run++; const w = run * (from < 3 ? 1.35 : 1) + clamp(look, -0.5, 0.6) * 0.8 - abs(far - 0.32) * 0.5; if (w > sum) { sum = w; a0 = from; a1 = i; } } else run = 0; }
           const score = sum - hit * 22 - lean * 1.1 - abs(over - 0.02) * 3 - abs(psi) * 0.012 + (low && mid[1] < 0.72 ? 0.5 : 0) + (!low && mid[1] > 0.95 ? 0.7 : 0); if (a1 > a0 && (!best || score > best.score)) best = { x: mx + hx * d, z: mz + hz * d, yaw: atan2(-hx, -hz), arm, low, lean, from: a0 * step, to: min(way.n - 1, a1 * step), score, hit, side, psi, d };
         } } } }

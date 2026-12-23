@@ -138,18 +138,25 @@ export function createTouch(o) {
         N.crossVectors(T0, U).multiplyScalar(way.sign).normalize(); at(row, 1, P);
         // the fingers: over the top and away from you, the way the arm comes
         a.setFromMatrixPosition(you.bones[S.arm > 0 ? 'forearm_l' : 'forearm_r'].matrixWorld); W.copy(P).sub(a); W.addScaledVector(N, -W.dot(N)).normalize(); D.copy(U).multiplyScalar(0.75).addScaledVector(W, 0.8); D.addScaledVector(N, -D.dot(N)).normalize();
-        // on a bump the hand lies on the top of it
-        let lift = -0.02; const fl = r => { for (let i = 0; i < 5; i++) { const x = DOTS[i][0], y = DOTS[i][1]; e.copy(D).multiplyScalar(x).addScaledVector(b.crossVectors(N, D), y); const dr = e.dot(T0) / (way.len / (way.n - 1)), dc = e.dot(U) / 0.04; at(r + dr, 1 + dc, grid); lift = max(lift, grid.sub(P).dot(N) - (i ? 0.003 : 0)); } }; fl(row); lift = clamp(lift, 0, 0.03);
-        const k = T.phase === 'stroke' && T.u < 0.02 && T.strokes === 0 ? 1 - exp(-dt * 9) : 1; Q.copy(P).addScaledVector(N, lift * 0.8 - PRESS * touch + hover); S.p.lerp(Q, blendIn(dt)); Nn.copy(N); S.n.lerp(Nn, min(1, blendIn(dt))).normalize(); S.f.lerp(D, min(1, blendIn(dt))).normalize();
+        // what lies under the palm and under the fingers now: the hand rests on the highest of it, tips over with the slope, and the fingers bend down behind it
+        const lift = press(touch > 0.02 ? dt : 1);
+        const k = T.phase === 'stroke' && T.u < 0.02 && T.strokes === 0 ? 1 - exp(-dt * 9) : 1; Q.copy(P).addScaledVector(N, lift - PRESS * touch + hover); S.p.lerp(Q, blendIn(dt)); Nn.copy(N); S.n.lerp(Nn, min(1, blendIn(dt))).normalize(); S.f.lerp(D, min(1, blendIn(dt))).normalize();
         // and the fingers bend after the form
-        e.copy(D).multiplyScalar(0.125); at(row + e.dot(T0) / (way.len / (way.n - 1)), 1 + e.dot(U) / 0.04, grid); const drop = lift * 0.8 - grid.sub(P).dot(N), want = clamp(Math.atan2(drop, 0.062) + 0.12, -0.25, 1.15) * (0.35 + 0.65 * touch) + 0.06; S.bend += (want - S.bend) * min(1, dt * 14);
+        const want = mix(0.22, H.bend, 0.3 + 0.7 * touch); S.bend += (want - S.bend) * min(1, dt * 16);
         touchDent(touch);
       } else { touchDent(0); if (T.phase === 'wonder') wonder?.hand?.(dt, S, nose, headOf); }
       const miss = T.phase === 'stroke' || T.phase === 'offer' ? S.far - 0.4 : -1; S.more = clamp((S.more || 0) + (miss > 0 ? miss * 5 : -0.25) * dt * 2, 0, 0.45); if (T.phase === 'offer' || T.phase === 'stroke' || T.phase === 'ask') S.lean = near(S.lean, seat.lean + S.more, 9, dt); else if (T.phase !== 'come' && !wonder?.hand) S.lean = near(S.lean, 0.02, 3.5, dt);
     } else touchDent(0);
     S.late();
   }
-  const DOTS = [[0, 0], [0.032, 0.012], [-0.034, 0.01], [0, 0.03], [0, -0.03]];
+  // the skin round the hand, in the axes of the hand: x along the fingers, y to the thumb, z away from the skin
+  const H = { lift: 0, bend: 0.2, tilt: 0, xs: new Float32Array(400), ys: new Float32Array(400), zs: new Float32Array(400) };
+  function press(dt) {
+    const l = F.round(row), { xs, ys, zs } = H; b.crossVectors(N, D); let n = 0; for (let i = 0; i < l.length && n < 400; i++) { F.vertex(l[i], grid); const x = grid.x - P.x, y = grid.y - P.y, z = grid.z - P.z, h = x * N.x + y * N.y + z * N.z; if (h < -0.09 || h > 0.07) continue; const u = x * D.x + y * D.y + z * D.z, v = x * b.x + y * b.y + z * b.z; if (u < -0.1 || u > 0.12 || abs(v) > 0.045) continue; xs[n] = u; ys[n] = v; zs[n++] = h; }
+    let fore = -0.04, aft = -0.04; for (let i = 0; i < n; i++) { if (xs[i] > 0.004 && xs[i] < 0.045) fore = max(fore, zs[i]); else if (xs[i] > -0.085 && xs[i] < -0.004) aft = max(aft, zs[i]); } const steep = clamp(Math.atan2(fore - aft, 0.062), -0.42, 0.42); H.tilt += (steep - H.tilt) * min(1, dt * 12); const ta = Math.tan(H.tilt);
+    let top = -0.012; for (let i = 0; i < n; i++) if (xs[i] > -0.085 && xs[i] < 0.045) top = max(top, zs[i] - ta * xs[i]); H.lift += (clamp(top, -0.012, 0.04) - H.lift) * min(1, dt * 16); let bend = 1.1; const thin = S.palm - 0.015 + 0.004; for (let i = 0; i < n; i++) if (xs[i] > 0.042) bend = min(bend, Math.atan2(thin - (zs[i] - ta * xs[i] - H.lift + PRESS), xs[i] - 0.023)); H.bend = clamp(bend, -0.5, 0.95);
+    c.copy(D); D.addScaledVector(N, ta).normalize(); N.addScaledVector(c, -ta).normalize(); return H.lift;
+  }
   let bl = 0; const blendIn = dt => { if (T.phase === 'stroke' || T.phase === 'ask') bl = min(1, bl + dt * 2.2); return T.strokes === 0 && T.phase === 'stroke' && bl < 1 ? smooth(bl) ** 2 : 1; };
   const noseOf = v => { const M = B.body.move, g = B.body.form, E = g.face?.eyes; F.read(B); const z = E?.length ? (E[0].at[2] + 0.07 / B.tall) : g.r, y = E?.length ? E[0].at[1] - 0.05 / B.tall : g.h * 0.7; if (M.gp && g.rig.by.head !== undefined) { const i = g.rig.by.head, bm = B.body.frame.boneMatrices, j = i * 16; v.set(bm[j + 4] * y + bm[j + 8] * z + bm[j + 12], bm[j + 5] * y + bm[j + 9] * z + bm[j + 13], bm[j + 6] * y + bm[j + 10] * z + bm[j + 14]); const m = F.m; v.set(m[0] * v.x + m[4] * v.y + m[8] * v.z + m[12], m[1] * v.x + m[5] * v.y + m[9] * v.z + m[13], m[2] * v.x + m[6] * v.y + m[10] * v.z + m[14]); } return v; };
   const inv = new THREE.Matrix4(), mm = new THREE.Matrix4();
