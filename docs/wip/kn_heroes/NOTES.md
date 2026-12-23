@@ -14,3 +14,4 @@
 - 09:45 all hats and back things fit the new head (p/ws2.jpg). 9/9 heroes tests. Only g5 (pictures in the game) still waits in the queue.
 - 09:48 seen in the game: she shows, first pictures p/m5.jpg good; Lan stays until she is there.
 - 09:51 terrace seen (p/m6.jpg): fine, she says no below 15. g6.js = joining with level 16, film, book, night: running.
+- 09:59 level 16 in the page does not reach the local rules (own memory): g7.js lowers PERSON.asami.level to 1 in the page instead, to see the joining.
