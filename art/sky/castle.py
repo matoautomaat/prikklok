@@ -125,7 +125,7 @@ def chain(p, a, b, r=.05, link=.42):
 @piece()
 def sk_hang(p):
     for x in (-1, 1):
-        for z in (-1, 1): chain(p, (0, 0, 0), (x * 1.3, -9, z * 1.3))
+        for z in (-1, 1): chain(p, (0, 0, 0), (x * 1.3, -9, z * 1.3), .05, .62)
     p.lathe([(0, .3), (.2, .25), (.24, 0), (.12, -.2), (0, -.25)], 8, 'iron', b=0, soft=70)
 @piece()
 def sk_arm(p): # a beam that sticks out of the rock and holds a chain at its end (0, 0, 0); it comes from -z
@@ -177,7 +177,7 @@ def ck_keep(p):
     V0, V1, W0, W1 = -14.4, -7.2, 6.4, 13.6
     for a, b, c, d in ((-X, X, -ZH, W0), (-X, V0, W0, W1), (V1, X, W0, W1), (-X, X, W1, ZH)): rect(p, (a, HT, d), (1, 0, 0), (0, 0, -1), b - a, d - c, 'slab', (0, 1, 0), 1.0, 4)
     for s in (-1, 1): p.box((s * X, HT + .5, 0), (.7, 1.1, 2 * ZH + .7), 'stone', b=.05, n=(1, 1, 5), tint=1.03); p.box((0, HT + .5, s * ZH), (2 * X, 1.1, .7), 'stone', b=.05, n=(5, 1, 1), tint=1.03)
-    merlons(p, [(-X, -ZH), (X, -ZH), (X, ZH), (-X, ZH)], HT + 1.0, 1.0, .75, .7, 1.0)
+    merlons(p, [(-X, -ZH), (X, -ZH), (X, ZH), (-X, ZH)], HT + 1.0, 1.05, .8, .7, .95)
     # windows: high coloured ones above, warm small ones below, a rose over the gate
     for s in (-1, 1):
         for z in (-11, -6.5, -2, 9.8): win(p, s * X, F01 + 3.6, z, s * PI / 2, 1.7, 4.4)

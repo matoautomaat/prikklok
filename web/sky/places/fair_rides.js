@@ -103,7 +103,7 @@ const BACK = [[AX + 3.4, AY + 0.2, AZ + END + 7], [60.6, 3.8, 28], [56.6, 7.4, 3
 const loop = LOOP.map(q => [AX + q[0], AY + q[1], AZ + q[2]]), under = [0.2, 0.4, 0.6, 0.8, 1].map(k => [AX + 3.4 * k, AY + 0.15, AZ + (END + 2) * k]).slice(0, -1);
 const FAST = T => { const { p, N, ds } = T, v = new Float64Array(N); let top = 0; for (let i = 0; i < N; i++) if (p[i][1] > p[top][1]) top = i; let e = 0; for (let j = 0; j < N; j++) { const i = mod(top + j, N), y = p[i][1]; e = sqrt(max(30, 36 + 2 * 8.4 * (p[top][1] - y) - j * ds * 0.30)); const left = T.L - ds * mod(i - round(T.home / ds), N); v[i] = min(e, i > round(T.home / ds) && i <= top ? 6.2 : 99, left < 40 ? 4.6 + left * 0.32 : 99); } for (let i = round(T.home / ds); i <= top + 6; i++) v[i] = min(v[i], 6.2); return v; };
 const CALM = T => FAST(T).map(x => 4.4 + (x - 4.4) * 0.36);
-let made = {}; export const COASTER = { n: 6, cars: 3, gap: 2.35, home: 20, x: -46, z: 18 };
+let made = {}; export const COASTER = { n: 5, cars: 3, gap: 2.35, home: 20, x: -46, z: 18 };
 export const coaster = kind => made[kind] ||= makeTrack([...HALL, ...UP, ...OVER, ...(kind === 'fast' ? loop : [loop[0], ...under]), ...BACK], { speed: kind === 'fast' ? FAST : CALM, home: COASTER.home, stay: kind === 'fast' ? 4.6 : 2.6, bank: kind === 'fast' ? 0.72 : 0.42, loop: kind === 'fast' ? RING : null });
 
 // ------------------------------------------------------------------ the ghost train: past the front, in at the left, up and down between painted walls, out at the right
