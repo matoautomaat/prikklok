@@ -13,12 +13,12 @@ class Round:
         th,ph=np.arange(-180,180,3.),np.arange(-60,91,3.); TH,PH=np.meshgrid(th,ph); D=way(TH,PH).reshape(-1,3); d,h=T.rays(f4(H0+D*.4),f4(-D),.4); R=np.where(h>=0,.4-d,np.nan).reshape(TH.shape); m=lambda a: np.roll(a[:,::-1],1,1); n=np.isfinite(R)*1+np.isfinite(m(R)); ok=n>0; R=(np.nan_to_num(R)+np.nan_to_num(m(R)))/np.maximum(n,1); f=fill(np.abs(TH),PH); R=np.where(ok,R,f)
         s.R=nd.gaussian_filter(R,soft/3,mode=('nearest','wrap')); s.R[-1]=s.R[-1].mean()
     def __call__(s,D): return s.at(*angles(D))
-    def at(s,th,ph): R=np.c_[s.R,s.R[:,:1]]; return nd.map_coordinates(R,[np.clip((ph+60)/3,0,50),np.mod(th+180,360)/3],order=1)
+    def at(s,th,ph): R=np.c_[s.R,s.R[:,:1]]; return nd.map_coordinates(R,[np.clip((ph+60)/3,0,50),np.mod(th+180,360)/3],order=1)*(1+.011*np.maximum(0,-50-ph))
 # half of his head: tip (angle from the front, height), where on the parting it begins, half its width in mm, how far it stands off (root, belly, tip) in mm, which painted strip, how its tip swings (mm, to the front +)
-MAIN=[(24,-3,27,15,(-7,7,2),0,6),(35,-15,36,19,(-6,6,1),0,5),(48,-22,45,20,(-5,4,-1),0,4),(63,-27,54,20,(-4,3,-2),0,2),(79,-19,63,21,(-3,3,1),1,-4),(97,-19,71,21,(-3,3,2),1,-6),(115,-33,78,21,(-3,3,0),1,-5),(133,-47,82,21,(-3,3,-1),1,-4),(152,-54,85,20,(-3,3,-1),1,-3),(170,-57,87,19,(-3,3,-1),1,-2)]
+MAIN=[(24,-3,27,15,(-7,7,2),0,6),(35,-15,36,19,(-6,6,1),0,5),(48,-22,45,20,(-5,4,-1),0,4),(63,-27,54,20,(-4,3,-2),0,2),(79,-19,63,21,(-3,3,1),1,-4),(97,-19,71,21,(-3,3,2),1,-6),(115,-33,78,21,(-3,3,0),1,-5),(133,-55,82,21,(-3,3,-1),1,-4),(152,-63,85,20,(-3,3,-1),1,-3),(170,-66,87,19,(-3,3,-1),1,-2)]
 OVER=[(41,8,40,19,(-3,10,6),0,5),(60,-3,52,21,(0,9,6),0,-4),(83,-5,64,22,(1,8,9),0,-8),(108,-12,75,22,(2,7,7),1,-8),(134,-20,82,22,(2,7,5),1,-6),(161,-24,86,21,(2,7,4),1,-3)]
-UNDER=[(66,-37,30,7,(-6,-5,-8),2,3),(120,-53,30,13,(-6,-5,-9),2,-3),(141,-60,30,13,(-6,-5,-9),2,-2),(164,-63,30,13,(-6,-5,-9),2,0)]
-THIN=[(17,-13,28,3.4,(3,10,3),0,8),(30,-26,38,3.8,(3,8,2),0,7),(43,-31,46,3.6,(3,7,1),0,5),(74,-12,60,5,(5,11,16),0,-9),(96,-16,72,5,(5,9,14),1,-10),(122,-25,80,5,(6,9,12),1,-9)]
+UNDER=[(66,-37,30,7,(-6,-5,-8),2,3),(120,-52,30,13,(-6,-5,-9),2,-3),(141,-64,20,13,(-6,-5,-9),2,-2),(164,-69,20,13,(-6,-5,-9),2,0)]
+THIN=[(17,-9,28,3.4,(3,10,3),0,8),(30,-18,38,3.8,(3,8,2),0,7),(43,-23,46,3.6,(3,7,1),0,5),(74,-12,60,5,(5,11,16),0,-9),(96,-16,72,5,(5,9,14),1,-10),(122,-25,80,5,(6,9,12),1,-9)]
 def bezier(a,m,b,t): t=t[:,None]; D=(1-t)**2*a+2*t*(1-t)*m+t*t*b; return D/np.linalg.norm(D,axis=1,keepdims=True)
 def lock(vol,g,th,ph,root,w,off,kind,swing,rows,cols,seed):
     """one lock: a strip with a round back that lies on the head, wide in the middle, thin at its tip; under it one line of points closes it"""
@@ -38,7 +38,7 @@ def lock(vol,g,th,ph,root,w,off,kind,swing,rows,cols,seed):
 ss_=lambda x: np.clip(x,0,1)**2*(3-2*np.clip(x,0,1))
 def cap(vol,skull,seg,rows):
     """the dark cap close to his head: at its edge it lies on the skin, higher up just under the locks"""
-    th=np.arange(seg)/seg*360-180; edge=np.interp(np.abs(th),[0,20,40,58,72,90,104,116,130,180],[17,16.5,10,3,-13,-13,-18,-36,-50,-59]); t=np.linspace(0,1,rows)**1.25; V=[]
+    th=np.arange(seg)/seg*360-180; edge=np.interp(np.abs(th),[0,20,40,58,72,90,104,116,130,180],[17,16.5,10,3,-13,-13,-18,-37,-53,-64]); t=np.linspace(0,1,rows)**1.25; V=[]
     for q in t: ph=edge+(88-edge)*q; D=way(th,ph); a,b=skull(D)+.0015,vol(D)-(.0085 if rows<6 else .0055); k=ss_((ph-edge)/26); V.append(H0+D*(np.minimum(a,b)*(1-k)+b*k)[:,None])
     V.append(H0+np.array([[0,vol.R[-1,0]-.005,0]])); V=np.concatenate(V); i=np.arange(seg); j=(i+1)%seg; F=[]
     for r in range(rows-1): F+=[np.c_[r*seg+i,r*seg+j,(r+1)*seg+j],np.c_[r*seg+i,(r+1)*seg+j,(r+1)*seg+i]]
@@ -52,7 +52,7 @@ def make(hair,skin,lo=False):
         if lo and name in ('thin','under'): continue
         for q in l:
             for g in (-1,1): k+=1; L.append(lock(vol,g,*q,rows if name in ('main','over') or lo else 7,cols if name!='thin' else 3,k))
-    if True: L.append(lock(vol,1,180,-58,87,18,(1,3,0),1,0,rows,cols,99)); L.append(lock(vol,1,182,-27,88,19,(5,8,5),1,0,rows,cols,98))
+    if True: L.append(lock(vol,1,180,-67,87,18,(1,3,0),1,0,rows,cols,99)); L.append(lock(vol,1,182,-27,88,19,(5,8,5),1,0,rows,cols,98))
     n=np.cumsum([0]+[len(v) for v,_,_ in L]); return f4(np.concatenate([v for v,_,_ in L])),i4(np.concatenate([f+b for (_,f,_),b in zip(L,n)])),f4(np.concatenate([s for _,_,s in L])),nc
 def uv(S):
     """from the place on a lock to the place on the sheet"""
@@ -60,15 +60,15 @@ def uv(S):
 def picture(w,h):
     """the painted strips, one under another: front, side and back, under"""
     o=np.zeros((h,w,3),'f4'); o[:]=(23,17,18)
-    for k,(base,glow,at,much) in enumerate((((40,30,30),(126,90,74),.36,.62),((36,27,28),(108,78,66),.30,.50),((26,19,20),(60,44,40),.4,.2))):
+    for k,(base,glow,at,much) in enumerate((((42,33,32),(112,84,72),.36,.60),((39,30,30),(100,75,65),.30,.50),((27,20,21),(60,44,40),.4,.2))):
         n=int(h*.31); y0=int(k*h*.31); u=(np.arange(w)+.5)/w; t=(np.arange(n)+.5)/n; U,T=np.meshgrid(np.clip((u-.06)/.88,0,1),np.clip((t-.03)/.94,0,1)); r=np.random.default_rng(3+k); c=np.tile(np.array(base,'f4'),(n,w,1)); mix=lambda c,b,q: c+(np.array(b,'f4')-c)*np.clip(q,0,1)[...,None]
         x=2*U-1; wave=.05*np.sin(T*5+k); q=x+wave
         c=mix(c,(14,9,11),ss_((np.abs(x)-.70)/.28)*.80); c=mix(c,(18,12,13),ss_((.22-T)/.22)*.75); c=mix(c,(74,52,46),ss_((T-.62)/.38)*.40*(1-np.abs(x)))                                        # dark sides and root, a warmer tip
         hair=np.zeros((n,w),'f4')
-        for i,p in enumerate(np.linspace(-.62,.62,7 if k<2 else 5)): p=p+r.uniform(-.05,.05); a,b=r.uniform(.05,.3),r.uniform(.7,1.); d=np.abs(q-p*(1-.25*T)); e=r.uniform(.020,.045); hair=np.maximum(hair,ss_((e*1.7-d)/e)*ss_((T-a)/.12)*ss_((b-T)/.15)*r.uniform(.45,.95))
+        for i,p in enumerate((-.46,-.12,.30) if k<2 else (-.3,.25)): a,b=(.10,.28,.05)[i],(.93,.80,.97)[i]; d=np.abs(q-p*(1-.30*T)); e=(.034,.024,.040)[i]; hair=np.maximum(hair,ss_((e*1.7-d)/e)*ss_((T-a)/.16)*ss_((b-T)/.20)*(.8,.55,.9)[i])                 # three drawn lines
         lum=np.zeros((n,w),'f4')
-        for i in range(9): p=r.uniform(-.55,.55); d=np.abs(q-p*(1-.25*T)); e=r.uniform(.04,.10); m=at+r.uniform(-.05,.05)-.10*(p*p); z=r.uniform(.07,.15); lum=np.maximum(lum,ss_((e*1.5-d)/e)*np.exp(-((T-m)/z)**2)*r.uniform(.5,1))
-        c=mix(c,glow,(lum*.8+.35*np.exp(-((T-at)/.13)**2)*(1-x*x))*much); c=mix(c,(15,10,12),hair*.62); o[y0:y0+n]=c
+        for p,e,m,z,g in ((-.30,.10,.02,.13,1.),(.08,.13,-.03,.15,.85),(.50,.07,.05,.10,.7),(-.62,.05,.07,.08,.5)): d=np.abs(q-p*(1-.30*T)); lum=np.maximum(lum,ss_((e*1.8-d)/e)*np.exp(-((T-at-m)/z)**2)*g)
+        c=mix(c,glow,(lum*.75+.30*np.exp(-((T-at)/.16)**2)*(1-x*x))*much); c=mix(c,(15,10,12),hair*.55); o[y0:y0+n]=c
     return o
 if __name__=='__main__':
     import time, xin_head as XH; t=time.time(); p=XH.parts(); e=p['ear']; V,F,S,nc=p['locks']; f,ff=XH.face(p); lo=make(p['raw_hair'],p['skin'][1:],True); print('locks',len(F),'far',len(lo[1]),'top',V[:,1].max(),'wide',np.abs(V[:,0]).max(),time.time()-t); im=picture(512,2048); im2=np.zeros((2048,2048,3),'f4')+np.array((250,196,154)); a=int(2048*(1-STRIP)); from bake import Image; im2[:,a:]=np.asarray(Image.fromarray(im.astype('u1')).resize((2048-a,2048)))

@@ -1,0 +1,4 @@
+import { make, plan } from './sim.mjs'; const C = await make(), W = C.way, H = plan.INNER?.hatch; console.log('hatch', H, 'service', plan.DOORS.service, 'bar', plan.BAR.box, plan.BAR.back, plan.BAR.behind, 'kitchen', JSON.stringify(plan.KITCHEN));
+if (H) { const z = H[3] - .45; for (let zz = H[1]; zz <= H[3] + .5; zz += .2) { let s = ''; for (let x = H[0] - 1; x < H[0] + 2.2; x += .2) s += W.free(x, zz) ? '.' : '#'; console.log(zz.toFixed(2), s); } }
+for (const id of ['v4','v5','s4']) console.log(id, plan.SEATS.filter(s => s.table === id).map(s => [s.id, s.x.toFixed(2), s.z.toFixed(2)].join(' ')).join(' | '));
+console.log(C.parties.map(q => q.name + ':' + q.seats).join('  ')); console.log('tris now', C.bodies.tris); for (const P of C.people) console.log(P.r.id, 'full', P.full[1] / 3, 'light', P.light[1] / 3, 'things', Object.values(P.things).map(t => t.name + ' ' + t.full[1] / 3 + '/' + t.light[1] / 3).join(', ')); process.exit(0)

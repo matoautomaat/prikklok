@@ -6,7 +6,7 @@ sys.path[:0] = [os.path.dirname(os.path.abspath(__file__))]
 from head_shape import head_mesh, neck_mesh, ear, lay, unit, step, gauss, quads, normals
 import face_paint as FP
 from face_paint import uv
-from hair_kit import Hair
+from hair_volume import Vol
 from head_who import WHO
 import head_hair as HH
 IDS = list(WHO)
@@ -14,7 +14,7 @@ def info(who): p = WHO[who]; z = .150; return dict(eye=[0, p['eye'][1], z - .012
 @functools.lru_cache(None)
 def _top(who): return max(q['V'][:, 1].max() for q in _hair(who, True).q)
 @functools.lru_cache(None)
-def _hair(who, lo): p = WHO[who]; H = Hair(p, lo); HH.STYLE[p['style']](H, p); return H
+def _hair(who, lo): p = WHO[who]; H = Vol(p, lo); HH.STYLE[p['style']](H, p); H.finish(); return H
 paint = lambda who, w=592, h=512: FP.paint(WHO[who], w, h)
 COVER = dict(hijab=(1.42, 62, 1.24), bucket=(1.47, 84, 1.30), afro=(1.50, 66, 1.27))
 def cover(p):
