@@ -1,0 +1,2 @@
+// 390 844 place=castle&hour=0.4
+await until(()=>g.scene,9000); await nap(2600); return info()@@await nap(2600)@@await nap(3200)@@await until(()=>!g.scene,20000); return info()+JSON.stringify({seen:R.told('seen'), wilds:(g.wilds||[]).length, w:(g.wilds||[]).slice(0,30).map(q=>[q.species,q.home,q.level,Math.round(q.x),Math.round(q.y),Math.round(q.z)].join(' '))})@@go('hall'); await nap(2500); return info()@@go('r5'); await nap(1500); return info()@@go('throne'); await nap(2500); return info()

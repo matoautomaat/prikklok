@@ -18,7 +18,7 @@ export function createHaunt(X) {
   let S = RU.fresh(); try { S = RU.tidy(JSON.parse(localStorage.getItem(KEY))); } catch { /* a private window */ } S.seed++; const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* full */ } }; keep();
   let H = null, F = null, gone = false, near = null, busy = '', view = null, T = 0, real = 0, kIn = 0, quietT = 0, sheetOpen = null, act = null, still = 0, asked = false, lookYaw = 0; const eye = { x: 0, y: 2, z: 44, yaw: PI }, lan = { x: 0, y: 1, z: 40, power: 0, up: 0, lit: true }, was = { x: 0, z: 0 };
   const soft = () => S.soft !== false, zone = () => (H ? H.zone : 'out'), inside = () => zone() !== 'out', fear = RU.createFear({ seed: S.seed * 7919 + (Date.now() % 9973) });
-  const NAMES = { close: 'creak', thud: 'door', chair: 'creak', breath: 'ghost', light: 'lamp', knock: 'strike', steps: 'steps_up', splash: 'drip', laugh: 'rattle' };
+  const NAMES = { close: 'creak', chair: 'creak', light: 'lamp', steps: 'steps_up', splash: 'drip', laugh: 'giggle' };
   const play = (n, o) => { if (n === 'note') X.audio?.play?.('gem', o); else if (X.sound) X.sound.play(NAMES[n] || n, o); }; // the sounds of the land come from its own maker (echo/lands_sound.js); nothing is ever louder than the set volume
   const doorSound = (n, d) => play(n, { at: [d.x, d.y + 1, d.z], vol: n === 'creak' ? 0.7 : 0.5 });
 
@@ -159,7 +159,7 @@ export function createHaunt(X) {
     residents(dt); if (tune >= 0 && (tuneT -= dt) <= 0) { if (tune >= TUNE.length) tune = -1; else { play('note', { pitch: 2 ** ((TUNE[tune] - 69) / 12), vol: 0.5 }); tune++; tuneT = tune % 3 ? 0.34 : 0.62; } }
     if (!busy && !film && S.soft !== null) { const e = fear.update(dt, can); if (e?.step === 'warn') WARNS[e.id]?.(e.place); else if (e?.step === 'now') { start(e.id, e.place); } } run(dt); if (S.lit.length >= RU.COUNT && !act) fear.hush(20);
     if (song > 0) { song -= dt; X.sound?.song?.(song > 0 ? 'musicbox' : null, { at: [12, F1 + 0.6, -16.2] }); }
-    X.sound?.loop?.('ht.air', 'haunt_air', { vol: fed ? 0.15 : inside() ? 0.55 : 0.4 }); X.sound?.loop?.('ht.clock', zone() === 'hall' ? 'clock' : null, { at: [-4.6, G + 1.6, -9.6], reach: 5 });
+    X.sound?.loop?.('ht.clock', zone() === 'hall' ? 'clock' : null, { at: [-4.6, G + 1.6, -9.6], reach: 5 });
     F.update(dt); balloons(dt); offers();
   }
   // the ones that live here: shy, and curious when you stand still

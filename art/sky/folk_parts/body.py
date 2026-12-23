@@ -58,11 +58,11 @@ def shoes(p, lo, tone=5, big=1., high=.0, tris=110, sole=6, made='shine', curl=0
     def side(q, m): X = (V, F, N) if m > 0 else flip(V, F, N); p.add(X[0], X[1], WHITE(len(V)), W(q), tone, made, X[2], ao=np.where(y < .014, .55, 1.))
     return p.both(side)
 # ------------------------------------------------------------------ the trunk and what hangs from it. T: rows (height, half width, front, back)
-def trunk(p, T, pic, tone, lo, seg=16, W=None, made='cloth', cap=(False, False), pow_=2.3, flute=None, mist=None, flag=0.):
+def trunk(p, T, pic, tone, lo, seg=16, W=None, made='cloth', cap=(False, False), pow_=2.3, flute=None, mist=None, flag=0., fold=1):
     T = np.array(T, float); seg = 8 if lo else seg; T = T if not lo or len(T) < 6 else T[np.unique(np.linspace(0, len(T) - 1, max(3, (len(T) + 1) // 2)).round().astype(int))]; R = around(T, seg, pow_)
     if flute: # folds: how many, how deep, from which height down
         n, dp, y0 = flute; a = np.linspace(0, TAU, seg + 1); y = R[..., 1]; k = np.clip((y0 - y) / max(1e-3, y0 - T[0][0]), 0, 1); g = 1 + dp * k * np.cos(a * n); R[..., 0] *= g; R[..., 2] *= g
-    V, F, u, v = loft(R, cap); h = (V[:, 1] - T[0][0]) / (T[-1][0] - T[0][0]); p.add(V, F, UV(pic, u, 1 - h) if pic else WHITE(len(V)), W or w_body, tone, made, mist=mist, flag=flag); return p
+    V, F, u, v = loft(R, cap); h = (V[:, 1] - T[0][0]) / (T[-1][0] - T[0][0]); u = np.abs((u * fold) % 2 - 1) if fold > 1 else u; p.add(V, F, UV(pic, u, 1 - h) if pic else WHITE(len(V)), W or w_body, tone, made, mist=mist, flag=flag); return p
 def lump(p, f, lob, hib, tris, W, tone, made='cloth', n=40, uv=None, flag=0., mist=None, sides=False, sym=False, own=None):
     """any shape made of sums; sides: also on the other side, W then gets 'l' or 'r'"""
     V, F, N = sculpt(f, lob, hib, tris, n, sym=sym); U = WHITE(len(V)) if uv is None else uv(V) if callable(uv) else np.tile(uv, (len(V), 1)); T = tone(V) if callable(tone) else tone; a = own(V) if own else 1.

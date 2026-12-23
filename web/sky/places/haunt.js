@@ -76,6 +76,7 @@ export const THINGS = [
   ['piano', 12.6, -23.9, 1.15, 0.95, G, 1.0], ['harp', 7.0, -25, 0.4, 0.55, G, 1.7], ['sofa', 9.5, -18.0, 1.1, 0.42, G, 0.9],
   ['bed', 13.6, -15.3, 1.05, 0.7, F, 0.7], ['dollhouse', 14.3, -12.6, 0.5, 0.7, F, 0.92, -1.571], ['rocker', 7.2, -9.6, 0.4, 0.5, F, 0.9, 0.6], ['toybox', 6.0, -14.6, 0.4, 0.6, F, 0.55, 1.571], ['horse', 10.4, -10.2, 0.3, 0.6, F, 0.8, 0.9],
   ['trunk', -3.6, -21.6, 0.65, 0.42, A, 0.6], ['trunk', 3.6, -21.9, 0.65, 0.42, A, 0.6], ['trunk', 4.9, -14.2, 0.42, 0.65, A, 0.6, -1.571], ['trunk', -4.4, -11.6, 0.65, 0.42, A, 0.6, 3.1416], ['mannequin', -2.2, -22.4, 0.3, 0.3, A, 1.6], ['mirror', 5.5, -18.2, 0.2, 0.6, A, 1.9, -1.571], ['stool', 1.9, -9.2, 0.3, 0.3, A, 0.6],
+  ['armchair', -8.4, -21.9, 0.45, 0.45, A, 0.9, 0.5], ['mannequin', -9.8, -12.2, 0.3, 0.3, A, 1.6], ['mannequin', -11.2, -11.7, 0.3, 0.3, A, 1.6], ['trunk', -12.6, -21.8, 0.65, 0.42, A, 0.6, 0.12], ['globe', -7.6, -11.8, 0.42, 0.42, A, 1.1], ['harp', -14.2, -20.8, 0.4, 0.55, A, 1.7, 0.9], ['barrel', 2.4, -11.6, 0.5, 0.5, A, 0.95], ['horse', 0.6, -22.2, 0.3, 0.6, A, 0.8, 0.5],
   ['rack', -14.6, -21.6, 0.4, 2.6, B, 2.2, 1.571], ['rack', -9.8, -25.65, 2.6, 0.4, B, 2.2], ['bigjar', -6.0, -19.4, 0.55, 0.55, B, 1.3], ['bigjar', -7.3, -19.2, 0.5, 0.5, B, 1.2], ['bigjar', -5.6, -20.8, 0.5, 0.5, B, 1.2],
   ['barrel', -13.6, -10.2, 0.5, 0.5, B, 0.95], ['barrel', -14.4, -11.6, 0.5, 0.5, B, 0.95], ['barrel', -5.3, -9.5, 0.5, 0.5, B, 0.95], ['barrel', -5.3, -10.7, 0.5, 0.5, B, 0.95], ['rack', -14.6, -15, 0.4, 2.0, B, 2.2, 1.571], ['pier', -9.8, -13.2, 0.42, 0.42, B, 3.8], ['pier', -9.8, -22, 0.42, 0.42, B, 3.8],
 ];
@@ -147,6 +148,12 @@ export function makeCourse({ level = 2 } = {}) {
   // ---- the garden: gate, fence, trees, lanterns
   for (const s of [-1, 1]) K.box(GATE.x + s * 2.35, 3.2, GATE.z, 0.5, 0.5, { ...none, h: 3.4, name: 'gate' }); for (const f of FENCE) K.box(f.x, 1.7, f.z, 1.2, 0.12, { ...none, h: 1.9, name: 'fence' });
   for (const [, x, z, , s] of GROVE) K.cyl(x, g.top(x, z) + 3, z, 0.34 * s, { ...none, h: 3.4, name: 'tree' }); for (const [x, z] of STONES) K.cyl(x, g.top(x, z) + 1.5, z, 0.32, { ...none, h: 1.6, name: 'stone' });
+  // the roofs of the porch and of the gate carry you; big mushrooms throw you up there. And places for ten small lucky cats and two chests (only the places: echo/finds.js, when it is there)
+  K.ramp(0, -5.9, 4.1, 1.65, 4.5, 5.86, { ...none, h: 0.3, name: 'roof' }); K.box(GATE.x, 3.95, GATE.z, 3.3, 0.55, { ...none, h: 0.4, name: 'roof' });
+  for (const [x, z, v] of [[6.7, -4.2, 15], [-5.4, 20.6, 14], [-33, 16.5, 15]]) K.cyl(x, g.top(x, z) + 1.1, z, 1.5, { look: 'shroom_l', h: 1.1, bounce: v });
+  C.cats = []; C.treasures = []; const hide = (l, k, x, y, z, yaw = 0) => l.push({ id: `${k}_haunt_${l.length + 1}`, area: 'haunt', x, y, z, yaw }), low = (x, z) => [x, g.top(x, z), z];
+  for (const q of [[2.3, G, -7.0, 0.3], [...low(-3.4, 24.2), 0.4], [-13.9, G, -16.2, 0.8], [13.6, G, -16.2, -0.8], [5.9, G, -18.0, 0.9], [14.2, F, -9.2, -2.2], [-12.9, B, -24.4, 0.6], [-14.2, A, -12.0, 1.9], [1.2, 3.95, GATE.z, 2.8], [...low(24.5, 6.2), -1.9]]) hide(C.cats, 'cat', ...q);
+  hide(C.treasures, 'chest', -2.6, 4.9, -5.2, 0); hide(C.treasures, 'chest', -14.0, A, -17.6, 1.571);
   C.start = { x: 0, y: 0, z: 40, yaw: Math.PI }; K.checkpoint({ x: 0, y: 0, z: 40, hx: 3, hz: 3 }); K.checkpoint({ x: 0, y: G, z: -9.6, hx: 2, hz: 1 });
   C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: 0 });
   C.areas = [{ key: 'haunt', x: 0, y: 0, z: 0, r: 60, mood: 'haunted', name: 'area_haunt' }]; C.areaAt = () => C.areas[0];
