@@ -1,0 +1,1 @@
+log(await ev(async () => { const m = await import('/sky/places/haunt.js'); window.HP = m; const out = []; for (const id of ['library', 'music', 'child']) { const c = m.CANDLES.find(q => q.id === id); out.push(await H.candle({ ...c, fy: m.ROOMS[c.room].y0 })); } return out; })); await shot('haunt_c3');

@@ -1,4 +1,5 @@
 // virtual clock: the game can run faster than real time without drawing; real when VT.on is false
+performance.setResourceTimingBufferSize(3000);
 (() => { const R = { raf: requestAnimationFrame.bind(window), caf: cancelAnimationFrame.bind(window), now: performance.now.bind(performance), st: setTimeout.bind(window), ct: clearTimeout.bind(window) };
  const V = window.VT = { on: false, off: 0, v: 0, q: new Map(), tm: new Map(), id: 1e6, R, hold: false, errs: [], slow: [] };
  performance.now = () => V.on ? V.v : R.now() + V.off;
