@@ -190,6 +190,7 @@
 
 .sky-line { display: flex; align-items: center; justify-content: space-between; gap: 14px; min-height: 48px; border-bottom: 1px solid #ebdfc3; font-size: 15px; }
 .sky-line:last-child { border-bottom: 0; }
+.sky-line:has(+ .sky-mates) { border-bottom: 0; }
 p.sky-mates { margin: -7px 0 0; padding: 0 0 11px; min-height: 0; color: #7a6f5a; font-size: 13px; line-height: 1.4; }
 p.sky-runs { margin: 0; color: #7a6f5a; font-size: 13px; } .sky-runs b { font-weight: 600; text-align: right; }
 .sky-lines { margin: -4px 0 12px; }

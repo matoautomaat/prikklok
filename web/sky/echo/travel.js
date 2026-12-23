@@ -10,6 +10,7 @@
 // 3. There the boat comes in and you step out. A tap: straight on, as soon as the other side is ready.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createTurtles } from './turtles.js';
+import { createHomeShell } from './homeshell.js';
 import { HERD } from '../places/turtle.js';
 import { LANDS, openPlace, placeOf } from '../courses.js';
 
@@ -66,6 +67,7 @@ export function dropVeil(ms = 900) { const v = veil; if (!v) return; veil = null
 export async function createTravel(o) {
   const { C, w, me, ui, look, pieces, root, t, lang, X, p, here, from, back, go, show, set, stay, save } = o, scene = w.scene, camera = w.camera, stage = root.parentElement || root, J = C.jetty || HOME, sx = Math.sin(J.yaw), sz = Math.cos(J.yaw);
   const T = await createTurtles({ look, pieces }), own = C.turtle ? T.near(C.turtle, J) : null, dock = T.jetty(), boat = T.boat(), far = [], clean = []; let gone = false, rider = null, trip = null, map = null, near = null, tap = null, now = 0, wind = 0;
+  let shell = null; const under = here === 'isles' ? createHomeShell({ T, look, pieces, at: from || back ? 1 : 0 }).then(H => { if (gone) H.dispose(); else { shell = T.add(H); scene.add(H.group); } }).catch(e => console.warn('sky: without the turtle under the isles', e?.message)) : null; if (from) await Promise.race([under, nap(5000)]); // the one under the home world: it comes up out of the clouds when all else is there; who comes by boat sees it at once
   if (own) scene.add(own.group); dock.group.position.set(J.x, J.y, J.z); dock.group.rotation.y = J.yaw; scene.add(dock.group);
   const berth = { x: J.x + sx * LIE, y: J.y - 0.5, z: J.z + sz * LIE, yaw: J.yaw + Math.PI }, B = { ...berth, tilt: 0, bank: 0 }; scene.add(boat.group); // yaw: the bow is at -z
   { const s = [['box', 2.2, 1.55, 2.9]].map(([, m, hx, hz]) => C.more?.({ kind: 'box', x: J.x + sx * m, y: J.y, z: J.z + sz * m, hx, hz, h: 0.3, yaw: J.yaw, look: 'none' })); clean.push(() => s.forEach(q => q?.away?.())); }
@@ -116,11 +118,11 @@ export async function createTravel(o) {
   const place = () => { put(); boat.group.updateMatrixWorld(true); seat.set(...SEAT); boat.hull.localToWorld(seat); }, ride = () => { place(); rider = { x: seat.x, y: seat.y, z: seat.z, yaw: B.yaw + Math.PI }; };
 
   function land() { // the boat comes in from the clouds, past the head of the turtle, and you step on the jetty
-    if (gone || trip) return; const v0 = veil; trip = { t: 0, in: true }; const O = C.turtle, hx = own ? Math.cos(O.yaw || 0) : 0, hz = own ? -Math.sin(O.yaw || 0) : 0, side = own && hx * sz - hz * sx < -0.2 ? -1 : 1, spot = (o, r, h) => ({ x: berth.x + sx * o + sz * r * side, y: berth.y + h, z: berth.z + sz * o - sx * r * side }); // you come in on the side of its head
-    const S = own ? spot(225, 118, 36) : spot(150, 38, 30), M = own ? spot(66, 50, 14) : spot(74, 12, 13), face_ = own ? { x: O.x + hx * 92 * (O.size || 1), y: O.y - 4, z: O.z + hz * 92 * (O.size || 1) } : null, E = { x: berth.x + sx * 9, y: berth.y + 1.2, z: berth.z + sz * 9 }; let skip = false;
+    if (gone || trip) return; const v0 = veil; trip = { t: 0, in: true }; const H = shell?.place, O = C.turtle, hx = own ? Math.cos(O.yaw || 0) : 0, hz = own ? -Math.sin(O.yaw || 0) : 0, side = own && hx * sz - hz * sx < -0.2 ? -1 : 1, spot = (o, r, h) => ({ x: berth.x + sx * o + sz * r * side, y: berth.y + h, z: berth.z + sz * o - sx * r * side }); // you come in on the side of its head
+    const S = own ? spot(225, 118, 36) : H ? spot(225, 150, 34) : spot(150, 38, 30), M = own ? spot(66, 50, 14) : H ? spot(66, 72, 13) : spot(74, 12, 13), face_ = H ? shell.face : own ? { x: O.x + hx * 92 * (O.size || 1), y: O.y - 4, z: O.z + hz * 92 * (O.size || 1) } : null, E = { x: berth.x + sx * 9, y: berth.y + 1.2, z: berth.z + sz * 9 }; let skip = false;
     const at = (u, k) => { const a = 1 - u; return a * a * a * S[k] + 3 * a * a * u * M[k] + 3 * a * u * u * E[k] + u * u * u * berth[k]; };
     show(async () => {
-      const off = listenTap(() => { skip = true; }); if (v0) v0.tap = () => { skip = true; }; clean.push(off); boat.beat = 1; wind = 1; sound?.wind?.(1); let u = 0, first = true, pace = 1; own?.look?.(-0.2, 0.05, 2);
+      const off = listenTap(() => { skip = true; }); if (v0) v0.tap = () => { skip = true; }; clean.push(off); boat.beat = 1; wind = 1; sound?.wind?.(1); let u = 0, first = true, pace = 1; own?.look?.(-0.2, 0.05, 2); shell?.look(0.75, 0.05, 2.4);
       try {
         await run((dt, q) => {
           q.t += dt; if (skip) pace = mix(pace, 4.5, 1 - Math.exp(-dt * 6)); u = Math.min(1, u + dt / COME * pace); const e = 1 - (1 - u) ** 1.8, d = Math.min(1, e + 0.02), a = { x: at(e, 'x'), y: at(e, 'y'), z: at(e, 'z') }, b = { x: at(d, 'x'), z: at(d, 'z') }, was = B.yaw; B.x = a.x; B.y = a.y; B.z = a.z;
@@ -138,7 +140,7 @@ export async function createTravel(o) {
   import('./lands_sound.js').then(m => { if (!gone) sound = m.createLandSound(() => o.audio, { key: here, C, me }); }).catch(() => {});
 
   return {
-    get near() { return near; }, get sound() { return sound; }, get busy() { return !!trip; }, get turtle() { return own; }, far, boat, dock, fly, land, choose, home,
+    get near() { return near; }, get sound() { return sound; }, get busy() { return !!trip; }, get turtle() { return own; }, get shell() { return shell; }, far, boat, dock, fly, land, choose, home,
     update(dt, real) {
       now = real; const f = look.U?.fogN?.value; T.update(dt, real, me); trip?.step?.(dt); if (spin > 0) { spin = Math.max(0, spin - dt / 2.4); const k = 1 - soft(spin); B.yaw = berth.yaw - Math.PI * (1 - k) * 0 ; Object.assign(B, { x: berth.x, y: berth.y, z: berth.z, tilt: 0, bank: 0, yaw: berth.yaw + Math.PI * (1 - k) }); } put();
       if (rider) { me.x = rider.x; me.y = rider.y; me.z = rider.z; X.x = rider.x; X.y = rider.y; X.z = rider.z; X.yaw = me.yaw = rider.yaw; }
