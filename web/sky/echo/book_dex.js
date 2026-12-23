@@ -5,6 +5,8 @@
 import { esc } from '../ui.js';
 import { SPECIES, BY_ID, FAMILIES, ROLES, RARITY } from './rules/species.js';
 import { nameOf } from './rules/grow.js';
+import { learnsOf } from './rules/moves.js';
+import { chipsOf } from './duel_info.js'; // battle: what an ability does
 import { faceOf, ghostOf, greyOf } from './faces.js';
 import { UNMET, MET, CAUGHT, FILTERS, stateOf, grownOf, countOf, through, noOf, nextOf, againstOf, livesOf, hintOf, starList, starsOf, newsOf, giantsOf } from './dex.js';
 
@@ -48,6 +50,7 @@ export function createDex({ store, save, t, icon, faces, hooks, audio, again = (
       <div class="sky-chips">${out ? chip('paw', t('now') + ' · ' + been(out.area), true) : l.areas.map(a => chip('map', been(a))).join('')}${[...new Set(l.times.map(q => (q === 'morning' ? 'noon' : q)))].map(q => chip(q, t('time.' + q), sky.phase === q || q === 'noon' && sky.phase === 'morning')).join('')}${l.weather.map(q => chip(q, t('weather.' + q), sky.weather === q)).join('')}</div>
       <div class="dx-vs">${ag.strong ? `<span>${esc(t('dex.strong'))} ${fam(ag.strong)}</span><span>${esc(t('dex.weak'))} ${fam(ag.weak)}</span>` : `<span>${esc(t('dex.even'))}</span>`}</div>
       <div class="dx-forms">${face(0, true)}${icon('next')}${face(1, old)}</div>
+      <h2 class="dx-h">${esc(t('duel.i.learns'))}</h2>${chipsOf(learnsOf(id).map(q => ({ id: q.move, level: q.level > 1 ? q.level : 0 })), t)}
       <h2 class="dx-h">${esc(t('dex.page'))}<small>${n}/${stars.length}</small></h2><ul class="dx-stars">${stars.map(q => `<li class="${q.on ? 'is-on' : ''}">${icon('shard')}${esc(t.of(q.text))}</li>`).join('')}</ul>
       ${own.length ? `<h2 class="dx-h">${esc(t('dex.mine'))}</h2><div class="dx-own">${own.map(c => `<button type="button" data-c="${c.id}" aria-label="${esc(nameOf(c, zh))}">${faceOf(c)}<small>${c.level}</small></button>`).join('')}</div>` : ''}</div>`;
   }

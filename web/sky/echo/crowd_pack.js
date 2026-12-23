@@ -30,3 +30,13 @@ export async function loadCrowd(url, breath = null) { // breath: () => a promise
   if (b[0] === 0x1f && b[1] === 0x8b) b = typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([b]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(b);
   if (!breath) return read(b); const w = steps(b); let r = w.next(); while (!r.done) { await breath(); r = w.next(); } return r.value;
 }
+
+// HOW SOMEBODY STANDS WHO DOES NOTHING (village_body.js and crowd_body.js, both): nobody's two arms hang alike. The arm on the side of the resting leg
+// comes a little forward and bends, the other hangs near the leg; now and then a hand goes to the hip. a: 0 right, 1 left; free: may that hand go there?
+export function ease(P, dt, idle, free) { // P.hip[a] 0..1: the hand is on the hip
+  const e = P.ease || (P.ease = { t: 2 + (P.i * 2.7) % 6, n: P.i * 5, side: -1, k: [0, 0] });
+  if ((e.t -= dt) < 0) { e.n++; const q = (e.n * 7 + P.i * 3) % 10; e.side = q < 3 ? 0 : q < 5 ? 1 : -1; e.t = e.side < 0 ? 5 + q * 0.8 : 7 + q; }
+  for (let a = 0; a < 2; a++) { const to = e.side === a && idle > 0.9 && free[a] ? 1 : 0, was = e.k[a]; e.k[a] = was + Math.max(-dt * 2.6, Math.min(dt * 1.5, to - was)); }
+  return e;
+}
+export const loll = (P, a, idle) => { const m = a ? 1 : -1, w = Math.max(-1, Math.min(1, -(P.lag || 0) * m)), own = Math.sin(P.i * 2.3 + a * 1.9), one = ((P.i >> 1 & 1) === a ? 1 : -1) * (1 - Math.abs(w)); return { sw: idle * (0.06 * w + 0.03 * own + 0.05 * one + 0.012 * Math.sin((P.age || 0) * 0.7 + a * 2 + P.i)), bend: idle * (0.14 + 0.09 * w + 0.03 * own + 0.07 * one), out: idle * (0.02 * own - 0.03 * w) }; }; // w: 1 = the side of the resting leg; one: standing on both, one arm is still a little more bent

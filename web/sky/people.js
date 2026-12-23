@@ -3,6 +3,7 @@
 // the face changes and the paper umbrella goes from the back to the hand.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack } from './look.js';
+import { bytes } from './fetch.js';
 import { loadMoves, createMotion, SHAFT } from './moves.js';
 import { createWear, LOOSE, HOLD } from './wear.js';
 import { WEAR_ID } from './echo/rules/wear.js';
@@ -106,7 +107,7 @@ export function unpack(g) {
 // ------------------------------------------------------------------ pictures: only what somebody wears is loaded
 const shelf = new Map(); // address -> { t, on, users, ready }
 async function fetchPicture(u) {
-  if (typeof createImageBitmap === 'function') { const r = await fetch(u); if (!r.ok) throw new Error(`sky: ${u} ${r.status}`); return createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); } // unpacked beside the game, not in it
+  if (typeof createImageBitmap === 'function') return createImageBitmap(new Blob([await bytes(u)], { type: 'image/webp' }), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' }); // unpacked beside the game, not in it
   return new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = u; });
 }
 function picture(name) {

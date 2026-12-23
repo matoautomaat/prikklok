@@ -15,7 +15,7 @@ import { createCamera } from './camera.js';
 import { createHerds } from './herd.js';
 import { plainLook, plainNature, plainPeople, plainFx, plainPieces } from './plain.js';
 
-const TAU = Math.PI * 2;
+const TAU = Math.PI * 2, breath = () => new Promise(r => { const c = new MessageChannel(); c.port1.onmessage = () => { c.port1.close(); r(); }; c.port2.postMessage(0); }); // back at once, but whatever waits goes first
 // what I add myself per tier; light, shadows and effects are in look.js. tiny: how small a thing may be before it is left out, near: metres of shadow around you
 const Q = { high: { dpr: 2, tiny: 0.006, far: 0.045, near: 30, sees: 260 }, medium: { dpr: 2.1, tiny: 0.012, far: 0.25, near: 16, sees: 200 }, low: { dpr: 1.6, tiny: 0.022, far: 0.8, near: 0, sees: 150 } };
 
@@ -28,7 +28,8 @@ export function renderRatio(tier, width, height, dpr, sharp = 1) {
 }
 
 // strict: a part that does not come over the line is an error (the game tries once more), not a stand-in. lean: how often this phone lost its graphics card
-export async function createWorld(canvas, { tier = 'medium', preloadIsles = true, lean = 0, strict = false, onProgress = () => {} } = {}) {
+// plan: a promise of { C, PIECES }, the course you will build: its ground is laid as soon as the rocks and the grass are there, while the rest still comes in
+export async function createWorld(canvas, { tier = 'medium', preloadIsles = true, lean = 0, strict = false, plan = null, onProgress = () => {} } = {}) {
   let T = Q[tier] || Q.medium, name = tier, done = 0; const step = n => { done += n; onProgress(Math.min(1, done)); };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lean, /* the smooth edges are four pictures at once: a phone that lost its graphics card goes without */ powerPreference: 'high-performance' });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 1400), cam = createCamera(camera);
@@ -37,9 +38,13 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   const kit = import('./pieces.js').catch(() => ({ PIECES: {} }));
   const look = await part('look', async () => (await import('./look.js')).createLook(renderer, scene, camera, { tier, lean }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
   let dressing = false; const dresser = Object.create(look, { tier: { get: () => (dressing && look.tier !== 'high' ? 'low' : look.tier) } }); // clothes: on a phone always the small picture, everything else as the tier says
-  const [nature, pieces, people, fx] = await Promise.all([
-    part('nature', async () => (await import('./nature.js')).createNature(look), () => plainNature(look), 0.25), part('pieces', async () => (await kit).createPieces(look, { preloadIsles }), plainPieces, 0.25),
-    part('people', async () => (await import('./people.js')).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await import('./fx.js')).createFx(scene, look), plainFx, 0.05),
+  let laid = null; const rocks = part('nature', async () => (await import('./nature.js')).createNature(look), () => plainNature(look), 0.1);
+  const ground = (async () => { // a piece at a time, so what comes in meanwhile is not kept waiting and the bar goes on. If it goes wrong build() does it once more
+    const [N, Q, k] = await Promise.all([rocks, plan, kit]); let was = 0; if (!Q || !N.making) return step(0.15); const l = { C: Q.C, G: new THREE.Group() }; let t = performance.now();
+    for (const v of N.making(Q.C, l.G, Q.C.open ? { sizes: { ...k.PIECES, ...Q.PIECES } } : undefined)) { step(0.15 * (v - was)); was = v; if (performance.now() - t > 24) { await breath(); t = performance.now(); } } step(0.15 * (1 - was)); laid = l;
+  })().catch(e => console.warn('sky: ground ' + (e?.message || e)));
+  const [nature, pieces, people, fx] = await Promise.all([rocks, part('pieces', async () => { const K = await kit, p = await K.createPieces(look, { preloadIsles }), Q = await plan; await p.need(Q ? K.needs(Q.C) : []); return p; }, plainPieces, 0.25),
+    part('people', async () => (await import('./people.js')).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await import('./fx.js')).createFx(scene, look), plainFx, 0.05), ground,
   ]);
   look.figures = people.list; for (const k of ['make', 'dress']) { const f = people[k]; if (f) people[k] = (...a) => { dressing = true; try { return f(...a); } finally { dressing = false; } }; }
   const PIECES = (await kit).PIECES || {}, wild = new Set(missing.includes('nature') ? [] : (await import('./nature.js')).NATURE); // rocks and trees are drawn by nature.js, also when you can stand on them
@@ -149,11 +154,11 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   const slope = s => Math.atan2(s.y1 - s.y0, 2 * s.lhz);
 
   // the models of a place, before you build it: its module, from courses.js
-  const load = async m => { if (m?.PACK) try { await pieces.add?.(m.PACK, m.PIECES, m.SHEET); } catch (e) { missing.push(m.PACK); console.warn('sky: no models for ' + m.PACK + ': ' + (e?.message || e)); } };
+  const load = async m => { if (m?.PACK && m.PACK !== 'isles') try { await pieces.add?.(m.PACK, m.PIECES, m.SHEET); } catch (e) { missing.push(m.PACK); console.warn('sky: no models for ' + m.PACK + ': ' + (e?.message || e)); } };
   function build(course) {
-    clear(); C = course; G = new THREE.Group(); scene.add(G); H = createHerds(G, { dress, holed }); S = { live: [], turn: [], own: [], ropes: null, arms: [], bowls: [], balls: null, lamps: null };
+    clear(); C = course; const lies = laid?.C === course; G = lies ? laid.G : new THREE.Group(); laid = null; scene.add(G); H = createHerds(G, { dress, holed }); S = { live: [], turn: [], own: [], ropes: null, arms: [], bowls: [], balls: null, lamps: null };
     lampOn.fill(0); bellOn.fill(0);
-    nature.build(C, G, C.open ? { sizes: PIECES } : undefined); look.places?.(C); G.traverse(o => { if (o.material && /nature:(fall|mist)/.test(o.material.name) && !thinned.has(o.material)) thin(dissolve(o.material), '0.8', '3.4'); if (o.material && /nature:(leaf|bark|wood|trunk|rock)/.test(o.material.name)) thin(o.material, '2.2', '4.6'); });
+    if (!lies) nature.build(C, G, C.open ? { sizes: PIECES } : undefined); look.places?.(C); G.traverse(o => { if (o.material && /nature:(fall|mist)/.test(o.material.name) && !thinned.has(o.material)) thin(dissolve(o.material), '0.8', '3.4'); if (o.material && /nature:(leaf|bark|wood|trunk|rock)/.test(o.material.name)) thin(o.material, '2.2', '4.6'); });
     if (nature.update) try { nature.update(0, 0, U.me.value); } catch { /* it wants more than that */ }
 
     // ---- what you stand on, by model
@@ -224,17 +229,17 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   }
 
   // Prepare every material, model and picture now, so the first look at something new never stutters.
-  async function warm() {
+  async function warm() { // drawn very small: it is about what the card has to know, nobody sees this picture
     // Compile variants as usual, but a phone has no shadow pass. Warm the
     // landing view without forcing every distant tree and cliff into one
     // uncullable draw or allocating the shadow-only stand-ins.
     const all = name !== 'low';
     CULL.every = all; cull(); try { await (look.compile ? look.compile() : renderer.compileAsync?.(scene, camera)); } catch { renderer.compile(scene, camera); } await Promise.race([look.ready, new Promise(r => setTimeout(r, 6000))]); // the painted sky, but never wait for ever
-    if (!all) { cull(); look.render(0); look.meet?.(true); return; }
+    if (!all) { cull(); look.resize(W0, H0, 0.1); look.render(0); resize(true); look.meet?.(true); return; }
     // and the shadows of every kind of mesh, also the kinds that only come later (many of one thing, with or without a colour of their own)
     const g = keep(new THREE.BoxGeometry(0.01, 0.01, 0.01)), mt = look.toon({ kind: 'plain' }), spare2 = [new THREE.Mesh(g, mt), new THREE.InstancedMesh(g, mt, 1), new THREE.InstancedMesh(g, mt, 1)]; spare2[2].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); for (const m of spare2) { m.castShadow = m.receiveShadow = true; m.position.set(now.x, now.y - 3, now.z); scene.add(m); }
     const was = []; CULL.every = all;
-    scene.traverse(o => { if (o.isMesh || o.isPoints) { was.push([o, o.frustumCulled]); o.frustumCulled = false; } }); cull(); look.render(0); CULL.every = false; for (const [o, v] of was) o.frustumCulled = v; for (const m of spare2) m.removeFromParent(); look.meet?.(true); // from now on nothing new is drawn before it is ready
+    scene.traverse(o => { if (o.isMesh || o.isPoints) { was.push([o, o.frustumCulled]); o.frustumCulled = false; } }); cull(); look.resize(W0, H0, 0.1); look.render(0); resize(true); CULL.every = false; for (const [o, v] of was) o.frustumCulled = v; for (const m of spare2) m.removeFromParent(); look.meet?.(true); // from now on nothing new is drawn before it is ready
   }
 
   // ------------------------------------------------------------ every picture

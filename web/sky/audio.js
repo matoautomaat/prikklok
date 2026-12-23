@@ -297,7 +297,7 @@ export function createAudio(testCtx) {
     } catch { bakeHere(); }
   };
   // not baked yet? small sounds are made on the spot, the long ones are skipped until they are there
-  const heavy = (id) => Object.hasOwn(LOOP, id) || /^(hall|gong|finish|gem|check|lantern|respawn|st\d|v_|sign_|boom|thunder|chest)/.test(id);
+  const heavy = (id) => Object.hasOwn(LOOP, id) || /^(hall|gong|finish|gem|check|lantern|respawn|st\d|v_|sign_|fx_|boom|thunder|chest)/.test(id);
   const need = (id, force) => { const j = jobs.get(id); if (j && (force || !heavy(id))) while (!stepJob(j)); return bufs.get(id); };
   const buffer = (id) => { const e = need(id); if (!e) return null; if (!e.buf) { e.buf = ctx.createBuffer(e.chans.length, e.chans[0].length, SR); e.chans.forEach((c, i) => { const d = e.buf.getChannelData(i); for (let q = 0; q < c.length; q++) d[q] = c[q] / 32767; }); e.chans = null; } return e; };
 

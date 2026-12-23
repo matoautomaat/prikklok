@@ -14,6 +14,7 @@ import { AT, SITE, HOUSE, FLOOR, CEIL } from './resto_plan.js';
 import { RIDGE } from './resto_front.js';
 import { GROUND } from './resto_yard.js';
 import { TRIALS } from '../echo/rules/trials.js';
+import { harbour } from './harbour.js'; // ship
 
 export const WORLD = 1;        // raise this when anything in the world moves
 export const PACK = 'isles';   // the models of this world: assets/isles.pack
@@ -139,12 +140,12 @@ export function makeCourse({ level = 2 } = {}) {
   tree('tree_gold', -36, -29, 2.3); tree('tree_round', -37, -12, 1.6); tree('tree_round', 38, -8, 1.6); tree('tree_gold', 11, 40, 1.7); tree('tree_round', -8.6, -36, 1.4); tree('tree_round', 35.4, 31.4, 1.6); tree('tree_round', -14, 32, 1.5); tree('tree_round', 33, 33, 1.3); tree('tree_round', -20, 30, 1.7);
   for (const [x, z] of [[-39, 2], [-40.4, 4.6], [-38.4, 6.8], [-36.6, 1], [-34, -1.6]]) bamboo(x, z);
   grow('bush', [[-20, -31], [9, -38], [39, 2], [33, 36], [-8, 43], [-28, 33], [14, -20]]); grow('flowers', [[-12, -20], [10, -24], [35, 8], [34, 14], [8, 30], [-6, 28], [-24, 12], [-32, 14], [-22, 4], [22, 34], [30, -20], [-32, -17]]); grow('reeds', [[24, -16], [30, -8], [24, 6], [17.6, 22], [-31, -7]]);
-  rock('rock_b', -11.4, -32.4, 1.2); rock('rock_a', 14, -24.4, 1.2); rock('rock_b', 36, -23, 1.3); rock('rock_a', 11, 24, 1.1); rock('rock_c', 31, 12, 1.3); rock('rock_a', -28, 15, 1.1); rock('rock_a', -2.6, 46, 1.2);
+  rock('rock_a', 36, -23, 0.9); rock('rock_a', -2.6, 46, 0.9); grow('flowers', [[-11.4, -32.4], [14, -24.4], [11, 24], [-28, 15]]); // two boulders for the whole meadow, flowers where the others were
   for (const [x, z] of [[-3, -23], [4.4, -40], [21.6, -5], [33, -6], [-22, -7.6], [-35, 14.6], [-2.6, 28], [16, 24], [27, 30]]) lamp(x, z);
   home('grass', 8, 32, 3, 4); home('grass', -12, 26, 3, 4); home('grass', 35, 17, 3, 4); home('grass', -6, -29, 3, 4); home('wood', -34.4, 6.4, 2.6, 4); home('water', -28, -5, 3, 4); home('water', 27.4, -12, 2.6, 4); home('ledge', 17.6, -32, 2.6, 4); home('air', 34, -13, 3, 4); home('ledge', -34, 26, 2.6, 2);
   for (const [k, x, z] of [['c', -38.6, -26.6], ['c', 25.6, -34], ['c', 36.6, 24], ['c', -10, 40], ['c', -40, 1], ['c', 12, -28], ['d', -23, 23], ['d', 14, -35], ['d', 37, -21], ['s', -38, 21], ['x', 28, -31], ['x', -2, 57]]) find(k, x, z, k === 'd' && x === -23 ? 2.8 : undefined);
   safe(0, -30); safe(34, 3); safe(-26, 3); safe(4, 31);
-  K.path(3, [0, -16], [0, -28], [0, -41]); K.path(3, [17, -4], [23, -2], [32, -2], [37, -10], [41, -18]); K.path(3, [-17, -4], [-24, 3], [-36, 13]); K.path(3, [1, 22], [4, 28], [16, 26.4], [26, 26.4], [41, 28]);
+  K.path(3, [0, -16], [0, -28], [0, -41]); harbour(C, 'isles'); K.path(2.6, [0.2, -26.5], [2.8, -31.8], [7, -34.2], [10, -35.8]); /* to the ship */ K.path(3, [17, -4], [23, -2], [32, -2], [37, -10], [41, -18]); K.path(3, [-17, -4], [-24, 3], [-36, 13]); K.path(3, [1, 22], [4, 28], [16, 26.4], [26, 26.4], [41, 28]);
 
   // ========================================================== the grove
   area = 'grove'; road('bridge_w', -48, -0.12, 13, -40, 0.18, 13);
@@ -170,7 +171,7 @@ export function makeCourse({ level = 2 } = {}) {
   road('steps', 13, -0.55, -56.6, 13, 5.2, -73.6); cut(F2, 13, -60, 13, -73.6); road('bridge_w', 11.6, 5.2, -81, 19.6, 6.6, -81);
   pool(6.36, [25, -82, 4]); falls(28, 6.4, -76.6, 2.6, 14, 0.5); falls(-10, -0.6, -50, 2, 14, 0.2);
   stone(-8.6, -54, 0.9, 1.6, -58); tree('tree_round', -23, -58.6, 1.5); tree('tree_round', 19, -63.4, 1.4); tree('tree_round', -20, -84, 1.5); tree('tree_round', 38, -56, 1.5); tree('tree_round', -14.6, -93, 1.6); tree('tree_gold', 0, -94, 1.5); tree('tree_round', -40, -64, 1.5); tree('tree_round', 21, -86.6, 1.1); tree('tree_round', 35, -90, 1.1);
-  rock('rock_b', -13, -69.4, 1.5, 0.4); rock('rock_b', -1, -69.8, 1.4, 2); rock('rock_a', 8.2, -69.6, 1.1); rock('rock_a', -22, -72.4, 1.2); rock('rock_a', -5, -86, 1.2); grow('bush', [[-14, -73], [3, -88], [16, -68], [-37, -64.6], [40, -39], [8, -87]]); grow('flowers', [[-20, -62], [8, -52], [-14, -81], [30, -50], [-6, -90]]);
+  rock('rock_a', -13, -69.4, 0.9, 0.4); grow('bush', [[-1, -69.8, 1.2], [8.2, -69.6], [-14, -73], [3, -88], [16, -68], [-37, -64.6], [40, -39], [8, -87]]); grow('flowers', [[-20, -62], [8, -52], [-14, -81], [30, -50], [-6, -90]]);
   for (const [x, z] of [[-2.4, -52], [9.6, -64], [15.4, -58], [9.6, -76], [-36, -57], [31, -58], [35, -40], [-15, -76]]) lamp(x, z);
   home('water', -7, -66, 2.8, 4); home('water', -10.4, -79.6, 2.2, 4); home('grass', -20, -61, 2.8, 4); home('ledge', 4, -84, 2.6, 4); home('water', -31.6, -74.4, 2, 2); home('grass', 34, -49, 3, 4); home('air', -10, -92, 2.8, 2); home('ledge', -41, -58, 2.8, 2);
   for (const [k, x, z, y] of [['c', -25, -61], ['c', 17, -66], ['c', 10, -86], ['c', -28, -82], ['d', -16, -94], ['d', 42, -46], ['s', -7, -75, -0.98], ['x', 33, -89], ['x', -46, -60], ['c', 29, -86], ['d', -30.6, -76]]) find(k, x, z, y);
@@ -188,7 +189,7 @@ export function makeCourse({ level = 2 } = {}) {
   stone(79.4, -41.6, -1.2, 69.6, -47.6); for (const [n, x, z] of [['gem_m', 48.6, -32], ['gem_l', 58.8, -47], ['gem_m', 70.8, -58.6], ['gem_l', 30.6, -66], ['gem_m', 35, -57.6], ['gem_l', 58, -80], ['gem_l', 74.6, -77], ['gem_m', 61, -11.4], ['gem_m', 47.4, -20.6]]) { const l = n === 'gem_l'; thing(n, x, z, x, 1); body(x, top(x, z) + (l ? 3.6 : 1.6), z, l ? 1.1 : 0.55, l ? 3.6 : 1.6); }
   for (const [x, z, y] of [[50.6, -14, 0], [83.2, -44.4, 0], [30, -73, 0]]) { thing('spire', x, z, x, 1, top(x, z) + y); body(x, top(x, z) + 6, z, 1.35, 6); body(x, top(x, z) + 11, z, 0.8, 5); }
   for (const [x, z] of [[49.6, -20], [61.4, -24], [61.6, -42], [56.6, -51], [43, -53.6], [44, -68.6], [58, -69.6], [66, -2]]) lamp(x, z);
-  thing('windvane', 60, -67, 1); rock('rock_a', 57.6, -35, 1.2); rock('rock_b', 27.6, -70, 1.3); rock('rock_a', 76, -84, 1.1); grow('bush', [[60, -29], [72, -40], [30, -62], [70, -66], [70.4, -9.6]]);
+  thing('windvane', 60, -67, 1); grow('bush', [[57.6, -35], [27.6, -70], [60, -29], [72, -40], [30, -62], [70, -66], [70.4, -9.6]]);
   home('ledge', 57, -13, 2.6, 4); home('grass', 53, -26, 2.6, 4); home('ledge', 74, -44, 2.6, 4); home('air', 67.6, -56.4, 2.4, 4); home('grass', 38, -63, 2.6, 4); home('air', 71, -80, 2.6, 4); home('ledge', 63, -74, 2.6, 2);
   for (const [k, x, z] of [['c', 71, -14], ['c', 50, -30], ['c', 63.4, -58.6], ['c', 58, -45], ['c', 31, -76], ['d', 60, -82], ['d', 30, -60], ['s', 82.2, -49.6], ['x', 71.4, -71], ['x', 75.6, -57.6], ['d', 67.6, -14.4], ['c', 63, -88.4]]) find(k, x, z);
   wind(58, -39.6, 1.9, -2, 13); wind(64, -62, 1.9, 5, 25); wind(67.4, -68.4, 1.5, 20.8, 32); wind(83, -87, 2.4, -9, 13); wind(56, -88, 2, 0, 25); wonder('under', 65, 10, -75, 0, 6, { ledge: [62.6, 4.5, -86.6] }); safe(56, -20); safe(66, -47); safe(38, -62); safe(65, -75); safe(70, 1);
@@ -213,7 +214,7 @@ export function makeCourse({ level = 2 } = {}) {
   // ========================================================== the moon isle
   area = 'moon'; pool(-12.24, [98, -100, 5.4]); thing('inkgate', 91, -108, 0.6);
   for (const [x, z] of [[94.2, -102.4], [101.8, -97.6]]) put('inkstone', x, -12.1, z);
-  for (const [n, x, z, s] of [['rock_a', 93, -95, 1.2], ['rock_b', 105, -103, 1.7], ['rock_a', 102.4, -106.6, 1.4], ['rock_c', 86.4, -101, 1.4], ['rock_a', 106.6, -90, 1.2], ['rock_c', 99, -93.4, 1.3]]) rock(n, x, z, s, x); grow('reeds', [[93, -98, 1.3], [102, -95, 1.4], [97, -106, 1.3], [88, -101, 1.2]]);
+  for (const [n, x, z, s] of [['rock_b', 105, -103, 1.7], ['rock_a', 102.4, -106.6, 1.4]]) rock(n, x, z, s, x); grow('reeds', [[93, -98, 1.3], [102, -95, 1.4], [97, -106, 1.3], [88, -101, 1.2]]);
   home('water', 98, -100, 2.6, 4); home('grass', 91, -103, 2.6, 2); for (const [k, x, z] of [['s', 89, -109], ['x', 106, -97], ['d', 105, -91], ['c', 86, -104], ['c', 96, -108]]) find(k, x, z);
   wind(88, -98.4, 1.8, -12.2, 33, 'ink', 9); safe(93, -104);
 
@@ -367,7 +368,8 @@ export function makeCourse({ level = 2 } = {}) {
   Object.assign(C.areas.find(a => a.key === 'resto'), { view: { lx: AT.x - 3, ly: AT.y + 4, lz: AT.z } }); // the film looks at the front
   const areaOf = Object.fromEntries(C.areas.map(a => [a.key, a]));
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -30, wide: 200, zones: [] });
-  C.areaAt = (x, z) => { if (A.sd(x, z) < 1) return areaOf.camp; let best = areaOf.meadow, v = 1e9; for (const d of discs) { if (d[0] === 'camp') continue; const e = Math.hypot(x - d[1], z - d[2]) - d[3]; if (e < v) { v = e; best = areaOf[d[0]]; } } return best; };
+  const near = discs.filter(d => d[0] !== 'camp').map(d => ({ x: d[1], z: d[2], r: d[3], a: areaOf[d[0]] })); // every blade of grass asks this
+  C.areaAt = (x, z) => { if (A.sd(x, z) < 1) return areaOf.camp; let best = areaOf.meadow, v = 1e9; for (let i = 0; i < near.length; i++) { const d = near[i], e = Math.sqrt((x - d.x) * (x - d.x) + (z - d.z) * (z - d.z)) - d.r; if (e < v) { v = e; best = d.a; } } return best; };
   C.zones = C.areas; C.zoneAt = (x, z) => C.areas.indexOf(C.areaAt(x, z));
   return C;
 }

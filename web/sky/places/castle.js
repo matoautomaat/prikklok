@@ -10,6 +10,7 @@
 //   C.plan      where everything is, for echo/castle.js;  C.way  the way up, for the walker in tests/sky/castle.test.mjs
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
+import { harbour } from './harbour.js'; // ship
 
 const DT = 1 / 60;
 export const WORLD = 1, PACK = 'castle';
@@ -51,8 +52,8 @@ export function makeCourse({ level = 2 } = {}) {
   const bells = [], rest = (key, x, y, z, r = 2.4) => bells.push({ key, x, y, z, r }); // bells ring when you pass, that is all they do
 
   // ---------------------------------------------------------- the rim and the village
-  C.jetty = { x: 0, y: 0, z: 72, yaw: 0 }; C.start = { x: 0, y: 0, z: 63, yaw: PI }; K.checkpoint({ x: 0, y: 0, z: 63, hx: 3, hz: 3 }); rest('rim', 0, 0, 63, 3);
-  K.path(4, [0, 71], [0, 60], [1.5, 50], [-1, 40], [0, 30], [0, 22], [0, 10]); K.path(2.4, [-1, 42], [-14, 41], [-20, 36]); K.path(2.4, [0, 38], [13, 40], [19, 36]);
+  C.jetty = { x: 0, y: 0, z: 72, yaw: 0 }; harbour(C, 'castle'); C.start = { x: 0, y: 0, z: 63, yaw: PI }; K.checkpoint({ x: 0, y: 0, z: 63, hx: 3, hz: 3 }); rest('rim', 0, 0, 63, 3);
+  K.path(4, [0, 73], [0, 60], [1.5, 50], [-1, 40], [0, 30], [0, 22], [0, 10]); K.path(2.4, [-1, 42], [-14, 41], [-20, 36]); K.path(2.4, [0, 38], [13, 40], [19, 36]);
   K.water(0, -0.35, LAKE[1], [[0, 0, 13], [8, 6, 8], [-7, 5, 8], [0, 12, 7], [13, 18, 6]]); K.water(14.6, -0.3, DZ - 9, [[0, 0, 4.4], [4, 2.4, 3], [-4, 1.6, 2.6]]);
   for (const [x, z] of [[-3, 56], [3, 56], [-3.4, 46], [3.4, 45], [-3, 34], [3, 34], [-3.4, 25], [3.4, 25], [-14, 43.4], [13, 42.4]]) lantern(x, top(x, z), z, { yaw: x > 0 ? PI : 0 });
   for (const [n, x, z, s] of [['tree_round', -12, 58, 1.5], ['tree_gold', 14, 55, 1.6], ['tree_round', 25, 50, 1.7], ['tree_maple', -26, 50, 1.6], ['tree_round', -34, 40, 1.8], ['tree_round', 35, 38, 1.7], ['tree_gold', -30, 22, 1.5], ['tree_round', 31, 18, 1.6], ['tree_maple', 45, 14, 1.7], ['tree_round', -43, 4, 1.7], ['tree_round', -40, -26, 1.8], ['tree_gold', 41, -32, 1.7], ['tree_round', -20, -56, 1.6], ['tree_round', 22, -58, 1.6], ['tree_round', -14, 20, 1.3], ['tree_round', 15, 19, 1.3]]) tree(n, x, z, s);
@@ -219,6 +220,7 @@ export function makeCourse({ level = 2 } = {}) {
     if (p.ground && p.y > -2) { p.breeze = null; return; }
     const q = p.breeze, d = g.sd(p.x, p.z), dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1; if (p.y > 3.4) q.over = true; p.lift = null; p.jumps = 2;
     if (q.soft ||= q.over && d < -4) { p.glide = false; p.vy = Math.max(p.vy, -5); if (d > -3) { p.vx += (dx / l * 5 - p.vx) * 0.2; p.vz += (dz / l * 5 - p.vz) * 0.2; } return; } // over the grass it lets you down softly, and you steer again
+    { const h = C.harbour.ship; if (!q.over && p.y < 2 && Math.abs(p.x - h.x) < 12.5 && Math.abs(p.z - h.z) < 4.6) { p.glide = false; p.dive = p.stun = 0; p.vy = p.y < -4 ? 6 : 0; p.vx *= 0.8; p.vz += (9 - p.vz) * 0.2; return; } } // ship: under the hull the wind first takes you out from under it
     const v = q.over ? 13 : d < 1.8 ? -8 : 0; p.glide = false; p.dive = p.stun = 0; p.vy = q.over ? (p.y > 5.5 ? -1 : 3) : Math.min(19, Math.max(p.vy, -24) + 120 * DT); p.vx += (dx / l * v - p.vx) * 0.2; p.vz += (dz / l * v - p.vz) * 0.2;
   };
   C.hints = [{ show: 'wall', x: bx, y: FL, z: bz + 1, r: 4, times: 3 }, { show: 'rope', x: B.x, y: B.y, z: B.z - 2, r: 4, times: 2 }];

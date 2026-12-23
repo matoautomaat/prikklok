@@ -14,6 +14,8 @@ import { nameOf, statsOf, xpFor, canGrow } from './rules/grow.js';
 import { DUMPLING_XP } from './rules/core.js';
 import { faceOf, thingOf, sizeOf, DAY } from './faces.js';
 import { createDex } from './book_dex.js';
+import { chipsOf, createInfo } from './duel_info.js'; // battle: what an ability does
+import { movesOf } from './rules/moves.js';
 import { stateOf } from './dex.js';
 import { createMap } from './map.js';
 
@@ -53,7 +55,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
       const more = c.stage ? '' : ready ? `<button type="button" class="sky-bar is-main" data-grow><span>${esc(t('grow'))}</span></button>` : `<p class="sky-soon">${icon('grow')}${esc(c.level < k.grows.level ? t('growAt', { k: k.grows.level }) : t('growNeed', { k: miss }))}</p>`;
       return `<div class="sky-name"><h1>${esc(nameOf(c, zh))}</h1>${ring(c.level, c.level >= MAX_LEVEL ? 1 : c.xp / xpFor(c.level), f.color, t('level', { k: c.level }))}</div><p class="sky-sub"><i class="sky-dot-f" style="--c:${f.color}"></i>${esc([t.of(f.name), t.of(ROLES[k.role].name), t.of(TEMPERS[c.temper]?.name), c.hue !== 'plain' && t.of(HUES[c.hue]?.name)].filter(Boolean).join(' · '))}${hearts(c.hearts | 0)}</p>
         <p class="sky-skill"><b>${esc(t.of(a.name))}.</b> ${esc(t.of(a.note))}</p>${['power', 'defense', 'speed'].map(q => `<div class="sky-stat"><span>${esc(t('bar.' + q))}</span><i style="--v:${Math.min(1, n[q] / FULL[q])};--c:${f.color}"></i></div>`).join('')}
-        <div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div><div class="sky-slots">${slots('fight', 'duel')}${slots('walk', 'paw')}</div>`;
+        <div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div><div class="sky-slots">${slots('fight', 'duel')}${slots('walk', 'paw')}</div><h2 class="dx-h">${esc(t('duel.i.can'))}</h2>${chipsOf(movesOf(c).map(id => ({ id })), t)}`;
     },
     twelve: () => dex.html(),
     map() {
@@ -68,7 +70,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
       const l = save.look, s = save.settings;
       const slide = (k, a, b, v) => `<label class="sky-line"><span>${esc(t(k === 'sfx' ? 'sound' : k))}</span><input type="range" data-set="${k}" min="${a}" max="${b}" step="0.05" value="${v}" style="--v:${(v - a) / (b - a) * 100}%"></label>`, flip = (k, v) => `<label class="sky-line"><span>${esc(t(k))}</span><input type="checkbox" role="switch" data-set="${k}" ${v ? 'checked' : ''}><i class="sky-switch"></i></label>`;
       return `<div class="sky-roll"><div class="sky-two" role="radiogroup">${Object.keys(PEOPLE).filter(k => !PERSON[k] || (PERSON[k].live && heardOf(k))).map(k => mayBe(k) ? `<button type="button" role="radio" data-look="who" data-v="${k}" class="${now.who === k ? 'is-coming' : ''}" aria-checked="${l.who === k}">${esc(t('who.' + k))}</button>` : `<button type="button" class="is-shut" data-shut="${k}" aria-expanded="${shut === k}" aria-label="?">${PERSON[k].secret ? '<b>???</b>' : bustOf(k)}</button>`).join('')}</div>${shut && !mayBe(shut) && MEET[shut] ? `<p class="sky-hid">${esc(t.of ? t.of(MEET[shut]) : MEET[shut][t.lang === 'zh' ? 1 : 0])}</p>` : ''}${wardrobe()}
-        ${hooks.together ? `${flip('together', s.together)}<p class="sky-line sky-mates" data-mates>${esc(mates())}</p>` : ''}${slide('sfx', 0, 1, s.sfx)}${slide('music', 0, 1, s.music)}<div class="sky-line"><span>${esc(t('picture'))}</span><div class="sky-two sky-seg" role="radiogroup" style="grid-template-columns:repeat(4,1fr)">${['auto', 'low', 'medium', 'high'].map(q => `<button type="button" role="radio" data-quality="${q}" aria-checked="${s.quality === q}">${esc(t('picture.' + q))}</button>`).join('')}</div></div>${slide('sens', 0.4, 2, s.sens)}${flip('saver', s.saver)}${flip('shake', s.shake)}${flip('haptics', s.haptics)}<p class="sky-line sky-runs"><span>${esc(t('runs'))}</span><b>${esc(hooks.runs?.() || '')}</b></p>
+        ${hooks.together ? `${flip('together', s.together)}<p class="sky-line sky-mates" data-mates>${esc(mates())}</p>` : ''}${slide('sfx', 0, 1, s.sfx)}${slide('music', 0, 1, s.music)}<div class="sky-line"><span>${esc(t('picture'))}</span><div class="sky-two sky-seg" role="radiogroup" style="grid-template-columns:repeat(4,1fr)">${['auto', 'low', 'medium', 'high'].map(q => `<button type="button" role="radio" data-quality="${q}" aria-checked="${s.quality === q}">${esc(t('picture.' + q))}</button>`).join('')}</div></div>${slide('sens', 0.4, 2, s.sens)}${flip('minimap', s.minimap !== false)}${flip('saver', s.saver)}${flip('shake', s.shake)}${flip('haptics', s.haptics)}<p class="sky-line sky-runs"><span>${esc(t('runs'))}</span><b>${esc(hooks.runs?.() || '')}</b></p>
         <button type="button" class="sky-link sky-leave" data-leave>${esc(t('leave'))}</button></div>`;
     },
   };
@@ -114,6 +116,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     const s = S(), l = s.team[key].slice(), was = l.indexOf(pick); if (was === i) { if (key === 'fight') return; l.splice(i, 1); } else if (was >= 0) { if (l[i]) l[was] = l[i]; else l.splice(was, 1); if (i < l.length) l[i] = pick; else l.push(pick); } else if (i < l.length) l[i] = pick; else l.push(pick);
     act('team', { [key]: [...new Set(l)].slice(0, 3) }); audio.play?.('tap'); now.B?.do('hop');
   }
+  const info = createInfo({ host: el, t, say: () => audio.play?.('tap') }); on_.push(info.listen()); // battle
   listen(el, 'click', e => {
     const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do || !on) return; if ('tab' in d) { tab = d.tab; dex.open(); audio.play?.('tap'); draw(); } else if ('photo' in d) hooks.photo(); else if ('leave' in d) hooks.leave(); else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
     else if (d.slot) { const c = mine(S().team[d.slot][+d.i]); if (c && c.id !== pick && S().creatures.length <= 3) { pick = c.id; draw(); } else put(d.slot, +d.i); } else if ('feed' in d) { const c = mine(pick), n = c && meal(c); if (n) { act('feed', { id: c.id, n }); now.B?.do('eat', { then: () => now.B?.do('happy') }); audio.play?.('gem'); } } else if ('grow' in d) hooks.grow(mine(pick));

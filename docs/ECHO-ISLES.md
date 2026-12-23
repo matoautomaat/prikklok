@@ -70,6 +70,11 @@ beautiful with a thin line under it, and it settles behind you again. About 5 s 
 **As smooth as a computer** (the owner, same day: "look at ways to make it just as smooth as playing on a computer... as smooth, as high quality"): even times between pictures come first
 (60, and 120 where the phone can), then sharpness, then richness. Nothing may hiccup: not a new zone, not a creature that comes in, not a battle, not a cutscene.
 
+## Fewer stones, and the small map (23-12-2026)
+- **Stones**: the owner found them too many. Paths are warm trodden earth with grass, and here and there one flat stepping stone (`nature.js` `paving()`, `flag()`: never two together, long pieces without any). Boulders in the meadows only where they carry something (perches, climbing, choir, a pad that needs one to land against). Round water reeds and flowers, few pebbles. Cliffs and hanging islands: moss, grass over the rim, hanging plants (`nMoss` in the cliff shader). A new land: put bushes and flowers, not boulders, to fill a corner.
+- **Small map** (`echo/minimap.js`, css part "map" at the end of `sky.css`): the painting of the big map (`echo/map.js`, `M.art()`), made once at 2.5 dots per metre, a tenth of the time of every picture until it is ready, and then only moved by the browser (transform). North up. 92 points on a phone, 150 on a PC or tablet, 76 on the smallest phone. Tap: the big map. Off and on in the book (`settings.minimap`). Away indoors, on rides, in fights, films, photos. `--mini` on `.sky`: the room it takes under the book.
+- **Buildings and colours of a land on both maps**: `LAND[key]` in `echo/map.js` (`tint`, `hole`, `on`). A new land gets a line there. The five faces: `assets/people/minimap.webp`.
+
 ## Files and owners (nobody edits another's file; wishes go in the report)
 | who | files |
 |---|---|

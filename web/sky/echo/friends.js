@@ -3,18 +3,21 @@
 // The talking is in together.js. Without a connection, or when the picture is not in view, nobody is there and the game is as it always was.
 //   const F = createFriends({ w, C, me, X, ui, audio, save, t, call, here, line, trials, climb })     line, call: how to talk (play.js brings pretend ones)
 //   climb() -> the race to the sky castle (race.js) or null: who strikes the gong takes along who stands near it
+//   Talking to each other (the balloons, the button and the line to type in) is chat.js; it is made here.
 //   F.set(on)      F.update(dt, real)      F.near  somebody to wave to, for the button      F.dots  for the map      F.names, F.state  for the book
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createTogether, createLine } from './together.js';
+import { createChat, HEAR } from './chat.js';
 import { floorAt } from '../sim.js';
 
 const FAR = 85, BODIES = 5, LIGHT = 3.5, HELLO = 7, RACE = 40, BACK = 9000, NAMES = ['#fff3d6', '#dcefe2', '#f7dfd6', '#dfe6f5', '#f1e0f0']; // metres you see somebody at, figures at once, metres from where the light figure is enough, metres for a wave, metres to run along with somebody who just began, ms you can wave back
 const hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h >>> 0; };
 
-export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false }) {
+export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false, root = null, menu, input }) {
   const group = new THREE.Group(), figs = new Map(), greeted = new Set(), doc = w.renderer.domElement.ownerDocument, win = doc.defaultView, conf = win.STAFF_CONFIG || {}, talk = line || (conf.url && conf.key ? o => createLine({ url: conf.url, key: conf.key, ...o }) : null), can = !!(call && talk);
   const OUT = {}, nearby = [];
   let T = null, on = false, waving = 0, near = null, built = -9, real = 0, road = null, lastRun = null, said = null, gong = null, leave = null; const ears = new Set(), door = { send: m => T?.race(m), hear: f => { ears.add(f); return () => ears.delete(f); } }; /* race.js: join(mates) */ group.name = 'friends'; group.userData.first = true; w.scene.add(group);
+  const chat = can && root && ui.layer ? createChat({ w, me, X, ui, audio, t, root, quiet, menu, input, figs, send: v => T?.say(v) ?? -1, up: () => T?.state === 'on' }) : null;
 
   // ---------------------------------------------------------------- the name above somebody: small near by, and from afar still to be read, with a little point under it
   function tag(name, i) {
@@ -27,27 +30,27 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
   // ---------------------------------------------------------------- they come and go
   const look = P => ({ ...P.look, who: P.look.who });
   function come(P) { const F = { P, c: null, p: { ground: null, jumps: undefined, dead: 0, stun: 0 }, o: {}, X: {}, tag: null, d: 1e3, wave: 0, face: 0, run: null, runT: 0 }; F.tag = tag(P.name, hash(P.id)); figs.set(P.id, F); if (!greeted.has(P.name)) { greeted.add(P.name); ui.say(t('together.here', { n: P.name }), { icon: 'person' }); audio.play?.('pick', { vol: 0.5 }); } }
-  function go(P) { const F = figs.get(P.id); if (!F) return; figs.delete(P.id); bare(F); untag(F); if (near?.F === F) near = null; }
+  function go(P) { const F = figs.get(P.id); if (!F) return; chat?.gone(P); figs.delete(P.id); bare(F); untag(F); if (near?.F === F) near = null; }
   function bare(F) { if (F.c) { w.people.remove(F.c.id); F.c = null; } }
   const roadOf = () => { const q = trials(); return q ? { now: q.now ?? q.run ?? null, last: q.last ?? null, start: q.start } : null; }; // echo/trials.js: the run you are on, the last one you finished, and how to begin one
   const run = (P, id, s) => { const F = figs.get(P.id); if (!F) return; if (s > 0) { F.run = null; if (road?.id === id || lastRun?.id === id || F.d < 40) ui.say(t('together.time', { n: P.name, s: s.toFixed(1).replace('.', t.lang === 'zh' ? '.' : ',') }), { icon: 'flag', ms: 4200 }); } else { F.run = id; F.runT = 14; } };
   const wave = P => { const F = figs.get(P.id); if (!F) return; F.wave = 1.9; if (F.d < 30) audio.play?.('pick', { vol: 0.6 }); };
-  const start = () => { if (T || !on || !can || doc.hidden) return; T = createTogether({ ask: () => call('together'), line: talk, me: () => ({ look: save.look }), here, on: { come, go, wave, run, race: (P, m) => { for (const f of ears) f({ id: P.id, name: P.name }, m); }, look: P => { const F = figs.get(P.id); if (!F) return; if (F.c) w.people.dress(F.c, look(P)); } } }); }, unjoin = () => { leave?.(); leave = gong = null; }, stop = () => { unjoin(); nearby.length = 0; built = -9; waving = 0; if (X.anim === 'wave') X.anim = null; T?.close(); T = null; for (const F of [...figs.values()]) go(F.P); near = null; };
+  const start = () => { if (T || !on || !can || doc.hidden) return; T = createTogether({ ask: () => call('together'), line: talk, me: () => ({ look: save.look }), here, on: { come, go, wave, run, word: (P, v) => chat?.heard(P, v), race: (P, m) => { for (const f of ears) f({ id: P.id, name: P.name }, m); }, look: P => { const F = figs.get(P.id); if (!F) return; if (F.c) w.people.dress(F.c, look(P)); } } }); }, unjoin = () => { leave?.(); leave = gong = null; }, stop = () => { unjoin(); nearby.length = 0; built = -9; waving = 0; if (X.anim === 'wave') X.anim = null; T?.close(); T = null; for (const F of [...figs.values()]) go(F.P); near = null; };
   const seen = () => { if (doc.hidden) stop(); else start(); }, away = () => stop(); doc.addEventListener('visibilitychange', seen); win.addEventListener('pagehide', away); win.addEventListener('pageshow', seen);
 
   function body(F, dt) {
     const { o, p, c } = F, floor = floorAt(C, o.x, o.z, o.y + 0.7); let { x, y, z } = o; if (floor > -1e8 && (o.ground && Math.abs(floor - y) < 0.6 || y < floor)) y = floor; // on the ground he follows it, whatever we heard
     const dx = x - me.x, dz = z - me.z, d = Math.hypot(dx, dz); if (d < 0.75 && Math.abs(y - me.y) < 1.4) { const a = d > 0.05 ? Math.atan2(dx, dz) : hash(F.P.id) % 628 / 100, k = 0.75; F.out = a; x = me.x + Math.sin(a) * k; z = me.z + Math.cos(a) * k; } // nobody stands inside you
     for (const k of ['vx', 'vy', 'vz', 'glide', 'rail', 'sinking', 'lift']) p[k] = o[k]; p.x = x; p.y = y; p.z = z; p.yaw = o.yaw; p.ground = o.ground ? GROUND : null; p.air = o.ground ? 0 : (p.air || 0) + dt; p.slide = o.slide ? 0.3 : 0; p.dive = o.dive ? 1 : 0; p.climb = o.climb ? 0.3 : 0; p.flip = o.flip ? 0.3 : 0; p.vine = o.vine ? VINE : null;
-    const V = F.X; V.x = x; V.y = y; V.z = z; V.yaw = o.yaw; V.still = true; F.wave = Math.max(0, F.wave - dt); V.anim = F.wave > 0 && Math.hypot(o.vx, o.vz) < 1.5 ? 'wave' : o.anim; V.face = F.wave > 0 ? 'happy' : undefined; if (F.wave > 0 || d < 4) V.look = [me.x, me.y + 1.35, me.z]; else V.look = undefined;
+    const V = F.X; V.x = x; V.y = y; V.z = z; V.yaw = o.yaw; V.still = true; F.wave = Math.max(0, F.wave - dt); V.anim = F.wave > 0 && Math.hypot(o.vx, o.vz) < 1.5 ? 'wave' : o.anim; V.face = F.wave > 0 ? 'happy' : undefined; if (F.wave > 0 || d < 4) V.look = [me.x, me.y + 1.35, me.z]; else V.look = undefined; const S = F.wave > 0 ? null : chat?.speaker; if (S && S.id !== F.P.id && Math.hypot(S.x - x, S.z - z) < HEAR) V.look = [S.x, S.y, S.z]; /* everybody looks at who speaks */ const lips = chat?.face(F.P.id); if (lips) V.face = lips;
     const e = w.camera.position; w.people.pose(c, p, x, y, z, o.yaw, dt, real, V); if (Math.hypot(e.x - x, e.y - y - 1, e.z - z) < 0.9) c.root.visible = false; F.y = y; F.x = x; F.z = z;
   }
   const GROUND = { look: 'grass' }, VINE = {};
 
   return {
-    can, get on() { return on; }, get near() { return near; }, figs, get talk() { return T; },
+    can, get on() { return on; }, get near() { return near; }, figs, get talk() { return T; }, chat,
     get state() { return !on ? 'off' : T?.state || 'wait'; }, get names() { return [...figs.values()].map(F => F.P.name); }, get dots() { return [...figs.values()].filter(F => F.o.x != null).map(F => ({ x: F.o.x, z: F.o.z, name: F.P.name, color: '#b5402f', r: 4.4 })); },
-    set(v) { on = !!v; if (on) start(); else { stop(); greeted.clear(); } },
+    set(v) { on = !!v; if (on) start(); else { stop(); greeted.clear(); chat?.clear(); } },
     update(dt, tm) {
       real = tm; if (waving > 0 && ((waving -= dt) <= 0 || Math.hypot(me.vx, me.vz) > 1.5)) { waving = 0; if (X.anim === 'wave') X.anim = null; } if (!T) return;
       // Copy just the transmitted pose. The runner also owns course, input
@@ -69,7 +72,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
           F.c.root.userData.first = !F.seen && F.d < 14;
         }
         if (F.c) { body(F, dt); if (!F.seen) F.c.root.visible = false; } else { F.x = o.x; F.y = o.y; F.z = o.z; }
-        const s = F.tag, far = Math.hypot(cam.x - F.x, cam.y - F.y - 1.9, cam.z - F.z), k = far * dot * (F.d < 8 ? 33 : F.d < 22 ? 29 : 25); s.visible = far > 1.2 && (F.c ? F.seen && F.c.root.visible : !show) && F.d <= 160; s.position.set(F.x, F.y + 1.84 + k * 0.5, F.z); s.scale.set(k * s.userData.wide, k, 1); s.material.opacity = F.d > 160 ? 0 : F.d > 22 ? 0.72 : 1;
+        const s = F.tag, far = Math.hypot(cam.x - F.x, cam.y - F.y - 1.9, cam.z - F.z), k = far * dot * (F.d < 8 ? 33 : F.d < 22 ? 29 : 25); s.visible = far > 1.2 && (F.c ? F.seen && F.c.root.visible : !show) && F.d <= 160 && !chat?.over(F.P.id) /* then his name is in the balloon */; s.position.set(F.x, F.y + 1.84 + k * 0.5, F.z); s.scale.set(k * s.userData.wide, k, 1); s.material.opacity = F.d > 160 ? 0 : F.d > 22 ? 0.72 : 1;
         const id = F.run, race = id && F.runT > 0 && !R?.now && R?.start && F.d < RACE ? id : null; if ((!near || race) && (race || F.c && F.seen && F.d < HELLO && Math.abs(o.y - me.y) < 3)) {
           const back = T && win.performance.now() - F.P.waved < BACK && !(F.back > F.P.waved); near = race ? { F, id: 'run.' + F.P.id, d: 2, x: F.x, y: F.y, z: F.z, icon: 'flag', label: t('do.runWith'), name: F.P.name, use() { F.runT = 0; R.start(race); } }
             : waving > 0 || Math.hypot(me.vx, me.vz) > 3.5 ? null : { F, id: (back ? 'back.' : 'wave.') + F.P.id, d: back ? Math.max(0.8, F.d - 3) : F.d + 2.5 /* whatever else is near goes first */, x: F.x, y: F.y, z: F.z, icon: 'hand', label: t(back ? 'do.waveBack' : 'do.wave'), name: F.P.name, use() { F.back = win.performance.now(); waving = 1.6; X.anim = 'wave'; T?.wave(); } };
@@ -77,6 +80,6 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
       });
     },
     keep() { if (T && OUT.x != null) T.update(Object.assign(OUT, { vx: 0, vy: 0, vz: 0, anim: null })); }, // a book is open: you stand where you stood, and hear who comes and goes
-    dispose() { on = false; stop(); doc.removeEventListener('visibilitychange', seen); win.removeEventListener('pagehide', away); win.removeEventListener('pageshow', seen); group.removeFromParent(); },
+    dispose() { on = false; stop(); chat?.dispose(); doc.removeEventListener('visibilitychange', seen); win.removeEventListener('pagehide', away); win.removeEventListener('pageshow', seen); group.removeFromParent(); },
   };
 }
