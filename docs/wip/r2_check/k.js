@@ -1,1 +1,1 @@
-const P=by('g15'); say([P.x,P.y,P.z,P.yaw,[...P.mouth],P.size]);
+say(R.names||Object.keys(R)); for (const n of ['pond','pavilion','terrace','veranda','south','front','entry','bar','kitchen','garden']) { const q=R.where(n); if(q) say([n,(q.x-A.x).toFixed(1),(q.z-A.z).toFixed(1),(q.yaw||0).toFixed(2)]); }
