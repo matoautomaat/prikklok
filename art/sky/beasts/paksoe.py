@@ -8,10 +8,10 @@ def fewer(V, F, n):
     V, F = _few(V, F, n); _, i, c = np.unique(np.sort(F, 1), axis=0, return_inverse=True, return_counts=True); return V, F[c[i.ravel()] == 1]
 _raw.fewer = fewer
 def clothes(b):
-    b.skin('back', '#C3DA8E', deep='#5F8A52', light='#F0F7C8', brush=.08, grain=16, shade=.62, edge=.6); b.skin('stalk', '#F7F6E6', deep='#A9BC84', light='#FFFFF8', brush=.05, grain=18, shade=.6, edge=.5); b.skin('leaf', '#4F9F40', deep='#1F5C38', light='#B4DD74', brush=.11, grain=13, shade=.55, edge=.7)
+    b.skin('back', '#E9EFCB', deep='#8FAE6C', light='#FDFFEA', brush=.08, grain=16, shade=.62, edge=.6); b.skin('stalk', '#F7F6E6', deep='#A9BC84', light='#FFFFF8', brush=.05, grain=18, shade=.6, edge=.5); b.skin('leaf', '#4F9F40', deep='#1F5C38', light='#B4DD74', brush=.11, grain=13, shade=.55, edge=.7)
     b.skin('under', '#79B955', deep='#2F7040', light='#CBE88E', brush=.08, grain=14, shade=.5); b.skin('rib', '#FAFAEE', deep='#B3C592', light='#FFFFFF', brush=.04, shade=.5, edge=.6); b.skin('young', '#9ACB4C', deep='#4C8B3A', light='#E2F49A', brush=.08, shade=.45)
 SPOON = ((0, .16), (.18, .15), (.32, .42), (.52, .92), (.70, 1), (.86, .80), (.95, .48), (1, .06)); HEART = ((0, .30), (.15, .42), (.40, .85), (.65, 1), (.85, .82), (.95, .5), (1, .08))
-def leaf(b, name, P, side, wide, shape=SPOON, cup=.10, ruff=.012, waves=5, rib=.034, seed=0, skin='leaf', under='under', nu=10, nv=14, thick=.018, ribend=.80, flat=.75):
+def leaf(b, name, P, side, wide, shape=SPOON, cup=.10, ruff=.012, waves=3.2, rib=.034, seed=0, skin='leaf', under='under', nu=10, nv=14, thick=.018, ribend=.80, flat=.75):
     """A bok choy leaf along the line P: a thick white rib in the middle, a green blade that is cupped up and waves at its edge. side = which way it is wide."""
     C, _, T = path(P, 1, 6); n = len(C)-1; xs, ys = np.array(shape).T; from scipy.interpolate import PchipInterpolator; form = PchipInterpolator(xs, ys); side = np.array(side, float)
     def at(v): t = v*n; i = min(int(t), n-1); k = t-i; p = C[i]*(1-k)+C[i+1]*k; d = unit(C[min(i+1, n)]-C[max(i-1, 0)]+(C[min(i+2, n)]-C[i])*.5); s = unit(side-d*(side @ d)); return p, d, s, np.cross(d, s)
@@ -32,12 +32,12 @@ def ribbed(b, at, r, skin, axis, k, deep, where, melt=.03):
 def young(b):
     clothes(b)
     b.ball((0, .420, .060), (.300, .285, .390), 'back'); b.ball((0, .490, .190), (.262, .232, .262), 'back', .09)
-    throat = lambda p, w: (1-smooth(np.abs(w), 1.05, 1.45))*smooth(p[:, 2], -.42, -.24)*(1-smooth(p[:, 2], .34, .44))
-    ribbed(b, (0, .365, .075), (.290, .262, .412), 'stalk', 'z', 7.5, .014, throat)
+    throat = lambda p, w: (1-smooth(np.abs(w), 1.22, 1.52))*smooth(p[:, 2], -.42, -.24)*(1-smooth(p[:, 2], .34, .44))
+    ribbed(b, (0, .365, .075), (.290, .262, .412), 'stalk', 'z', 8.5, .018, throat)
     b.limb([(0, .400, -.12), (0, .395, -.32), (0, .405, -.47), (0, .420, -.60)], [.235, .150, .100, .082], 'stalk', .07)
-    b.patch(lambda p, n, q: smooth(p[:, 1]-.40+(p[:, 2]+.2)*.10, 0, .16)*smooth(n[:, 1], -.1, .5)*(1-smooth(p[:, 2], .28, .46)*.75)*smooth(p[:, 2], -.50, -.15), '#A9CC6E', on='flesh', much=.65)
+    b.patch(lambda p, n, q: smooth(p[:, 1]-.50+(p[:, 2]+.2)*.06, 0, .17)*smooth(n[:, 1], .1, .7)*(1-smooth(p[:, 2], .28, .46)*.75)*smooth(p[:, 2], -.50, -.15), '#A3CC62', on='flesh', much=.62)
     b.patch(lambda p, n, q: (1-smooth(p[:, 2], -.62, -.48))*.8, '#CBE09A', on='flesh', much=.7)
-    b.eye((.212, .452, .262), .086, (.74, .06, .85), iris='#5A3A1C', size=.92, dot=.62, ring='#2A1A10', lash='#3A2A1C')
+    b.eye((.196, .462, .292), .090, (.52, .05, .95), iris='#5A3A1C', size=.92, dot=.62, ring='#2A1A10', lash='#3A2A1C')
     b.line([(.292, .468, .055), (.283, .412, .150), (.250, .366, .270), (.170, .338, .395), (.075, .330, .462), (0, .334, .480), (-.075, .330, .462), (-.170, .338, .395), (-.250, .366, .270), (-.283, .412, .150), (-.292, .468, .055)], .0105, '#4C5A32'); blush(b, (.232, .395, .305), (.052, .036, .06))
     b.line([(.030, .470, .455), (.038, .463, .452)], .008, '#7C9458', both=True, fade=False)
     # small new leaves where a whale blows
@@ -62,7 +62,7 @@ def grown(b):
     groove = lambda p, w: (1-smooth(np.abs(w), 1.0, 1.4))*(1-smooth(p[:, 1], .775, .815))*smooth(p[:, 1], .28, .40)
     ribbed(b, (0, .575, .020), (.296, .315, .272), 'stalk', 'y', 8, .013, groove, .05)
     b.limb([(0, .40, -.02), (0, .27, -.015), (0, .175, .045), (0, .150, .125), (0, .165, .185)], [.200, .125, .092, .078, .066], 'stalk', .07)
-    b.patch(lambda p, n, q: smooth(p[:, 1], .84, .98)*smooth(n[:, 1]-n[:, 2]*.35, -.25, .45), '#A5C86A', on='flesh', much=.62)
+    b.patch(lambda p, n, q: smooth(p[:, 1], .90, 1.06)*smooth(n[:, 1]-n[:, 2]*.35, -.15, .55), '#A3CC62', on='flesh', much=.60)
     # heavy eyelids, a long calm mouth
     b.eye((.150, .905, .128), .080, (.62, .04, 1), iris='#5A3A1C', size=.90, dot=.60, high=.03, ring='#2A1A10', lash='#5A6A3C'); b.limb([(.088, .966, .176), (.152, .982, .168), (.214, .955, .105)], [.012, .021, .012], 'back', .014, both=True)
     b.line([(.236, .868, .03), (.222, .838, .10), (.170, .818, .168), (.085, .806, .215), (0, .803, .225), (-.085, .806, .215), (-.170, .818, .168), (-.222, .838, .10), (-.236, .868, .03)], .0095, '#4C5A32'); blush(b, (.192, .850, .150), (.044, .030, .05)); b.line([(.024, .900, .222), (.032, .893, .220)], .007, '#7C9458', both=True, fade=False)
@@ -82,7 +82,7 @@ for i in range(3): hang('paksoe_b', f'in{i}', ('hips', .30), ('chest', .62), ('c
 for n, k in (('out0', 'x_cl_l'), ('out1', 'x_cl_l'), ('out2', 'x_cb'), ('out3', 'x_cl_r'), ('out4', 'x_cl_r')): hang('paksoe_b', n, (k, .80), (k, .66), ('chest', .48), ('hips', .30))
 if __name__ == '__main__':
     make('paksoe',
-      a=dict(tall=.68, mid=-.12, near=5400, shine=lambda p, c: .32*part('paksoe_a', 'flesh')(p, c)+.25*part('paksoe_a', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r', 'new_l', 'new_r'))(p, c), stiff={f'x_new_{s}': part('paksoe_a', *fins('new_'+s)) for s in 'lr'}, eye=(0, 0, 0), fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
+      a=dict(tall=.68, mid=-.12, near=6700, shine=lambda p, c: .32*part('paksoe_a', 'flesh')(p, c)+.25*part('paksoe_a', *fins('fin_l', 'fin_r', 'tail_l', 'tail_r', 'new_l', 'new_r'))(p, c), stiff={f'x_new_{s}': part('paksoe_a', *fins('new_'+s)) for s in 'lr'}, eye=(0, 0, 0), fat={'head': 1.5, 'chest': 1.2}, lift=0, light=1, vivid=1, bones='''
         hips  -      0 .40 -.10
         chest hips   0 .41 .05
         head  chest  0 .43 .14     > 0 .44 .44

@@ -37,7 +37,7 @@ export function createNametag({ C, w, me, ui, audio, store, save, root, t, wilds
   function off() { if (shown) { shown = null; el.classList.remove('is-on'); root.classList.remove('is-near', 'is-near-it'); } button = null; }
   function tell(q) { // the book: the first time from where you see it, later only from close by and only for a star that is still open
     const x = q.wild, s = store.state, st = stateOf(s, x.species), stars = ['seen', ...meetingStars(store.now?.() ?? Date.now()), ...(x.stage === 1 ? ['big'] : [])]; if (!s.started || st !== UNMET && (q.d > CLOSE || !worthScan(s.pages?.[x.species], stars))) return;
-    const k = x.species + (st === UNMET ? '' : '.' + stars.join('.')), n = told.get(k) || 0; if (n < 0 || n >= TRIES) return; told.set(k, -1); store.do('scan', { wild: x.id, species: x.species }).then(() => {}, () => told.set(k, n + 1));
+    const k = x.species + (st === UNMET ? '' : '.' + stars.join('.')), n = told.get(k) || 0; if (n < 0 || n >= TRIES) return; told.set(k, -1); store.do('scan', { wild: x.id, species: x.species, ...(x.stage === 1 ? { big: true } : {}) }).then(() => {}, () => told.set(k, n + 1));
   }
   return {
     get now() { return shown; }, list: L,

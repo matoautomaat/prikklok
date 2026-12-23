@@ -361,7 +361,7 @@ export function createCore(db, world = WORLD) {
         if (!w || p.gone.includes(w.id)) no('gone');
         p.hold = { id: w.id, until: Math.max(w.until, now + 10 * MIN) };
         x.part('hold');
-        x.star(w.species, 'seen', ...meetingStars(now));
+        x.star(w.species, 'seen', ...meetingStars(now), ...(w.stage ? ['big'] : []));
         f = { kind: 'wild', vs: w.id, skill: w.elder ? 'hard' : 'easy', theirs: [{ id: w.id, ...small(w), area: w.area, ...(w.elder ? { elder: true } : {}) }], luck: x.luck(w.species) };
       }
       let mine = x.party();
@@ -475,7 +475,7 @@ export function createCore(db, world = WORLD) {
       if (!isId(x.args.wild)) no('bad');
       const w = wildFor(p, x.args.wild, now), was = w ? null : among(l => wildThen(x.args.wild, now, l)); // was: met without a connection, told later
       if (!w && !was) no('gone');
-      x.star((w ?? was).species, 'seen', ...meetingStars(w ? now : was.since));
+      x.star((w ?? was).species, 'seen', ...meetingStars(w ? now : was.since), ...((w ?? was).stage ? ['big'] : []));
       return { species: (w ?? was).species };
     },
     trial(x) { // { id, ms } for a run, { id, steps } for the rocks
@@ -565,7 +565,7 @@ export function createCore(db, world = WORLD) {
         return c;
       };
       x.party = () => p.party.map(id => list.find(c => c.id === id)).filter(Boolean).map(c => ({ id: c.id, ...small(c), ...(c.moves ? { moves: c.moves } : {}), ...(c.left !== undefined ? { left: c.left } : {}), ...(c.used ? { used: c.used } : {}) }));
-      x.luck = species => ({ page: (p.pages[species] | 0) === FULL, trust: p.trust[species] ?? 0, few: list.length < 3, full: list.length >= MAX_CREATURES }); // what counts when you throw a lantern, beside the animal itself
+      x.luck = species => ({ page: (p.pages[species] & FULL) === FULL, trust: p.trust[species] ?? 0, few: list.length < 3, full: list.length >= MAX_CREATURES }); // what counts when you throw a lantern, beside the animal itself
       x.knows = species => { p.trust[species] = round(Math.min(1, (p.trust[species] ?? 0) + TRY[BY_ID[species].rarity])); x.part('trust'); }; // it got away, and next time its kind knows you a little
       x.well = l => { const ids = []; for (const c of l) if (isWorn(c)) { x.changed(worn(list.find(o => o.id === c.id))); ids.push(c.id); } return ids; };
       x.star = (species, ...stars) => { // stars on the study page of a kind; what is new goes with the answer
@@ -573,7 +573,7 @@ export function createCore(db, world = WORLD) {
         if (is === was) return;
         p.pages[species] = is;
         x.part('pages');
-        x.stars.push({ species, fresh: STARS.map(s => s[0]).filter(k => hasStar(is, k) && !hasStar(was, k)), n: starsOf(is), ...(is === FULL ? { full: true, got: x.give(PAGE_GIFT) } : {}) });
+        const full = v => (v & FULL) === FULL; if ((is & FULL) !== (was & FULL)) x.stars.push({ species, fresh: STARS.map(s => s[0]).filter(k => hasStar(is, k) && !hasStar(was, k)), n: starsOf(is), ...(full(is) && !full(was) ? { full: true, got: x.give(PAGE_GIFT) } : {}) });
       };
       x.learn = (out, l) => { // [{ id, n }]: out.xp, and which moves are new
         out.xp = []; out.learned = [];

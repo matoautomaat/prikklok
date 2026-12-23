@@ -1,0 +1,26 @@
+// ECHO ISLES: Pofje, a red panda in a paper bag of hot chestnuts; grown up Pofpanda, who wears the bag on his belly and blows on every
+// chestnut before you get it. What is special about it; all numbers: _move.js (channels), _acts.js (what everybody can do). Its shape: art/sky/beasts/pofje.py
+const tail = { tail2: { stiff: 2.6, max: 26 }, tail3: { stiff: 2.2, max: 30 }, x_nuts: { stiff: 4, drag: 0.12, g: 0, wind: 0, max: 5 } };
+// looks into the bag: is there one left?
+const peek = { dur: 2.6, keys: [[0.4, { np: 16, hp: 16, bend: 5 }], [0.9, { np: 20, hp: 20, hr: 8 }], [1.4, { np: 20, hp: 18, hr: -8, tail: 10 }], [1.9, { np: -8, hp: -8, hr: 0, sq: 0.05, tail: 20 }, 'back'], [2.6, { np: 0, hp: 0, bend: 0, sq: 0, tail: 0 }]] };
+// blows on a hot chestnut, three times
+const blow = { dur: 2.8, mood: 'closed', keys: [[0.4, { np: 8, hp: 8, alp: 26, sq: 0.03 }], [0.7, { sq: -0.03, np: 12 }, 'out'], [1.0, { sq: 0.03, np: 8 }], [1.3, { sq: -0.03, np: 12 }, 'out'], [1.6, { sq: 0.03, np: 8 }], [1.95, { sq: -0.03, np: 13 }, 'out'], [2.8, { np: 0, hp: 0, alp: 0, sq: 0 }]] };
+// both arms up: hot, hot, hot!
+const hot = { dur: 1.9, mood: 'worried', keys: [[0.12, { ap: 90, as: 30, up: 0.12, np: -10 }, 'snap'], [0.35, { ap: 100, as: 38, up: 0, lean: 6 }], [0.55, { ap: 85, lean: -6, as: 28 }], [0.75, { ap: 100, lean: 6, as: 38 }], [0.95, { ap: 85, lean: -5 }], [1.9, { ap: 0, as: 0, lean: 0, np: 0 }]] };
+const do_ = {
+  call: { dur: 1.3, at: 0.35, mood: 'happy', keys: [[0.18, { sq: -0.07, np: 6 }, 'out'], [0.36, { sq: 0.07, np: -10, hp: -8, open: 0.9, tail: 16 }, 'back'], [0.6, { sq: -0.02, open: 0.2 }], [0.78, { sq: 0.06, np: -11, open: 0.8 }, 'out'], [1.3, { sq: 0, np: 0, hp: 0, open: 0, tail: 0 }]] },
+};
+export default {
+  do: do_, idles: { peek, blow, hot, scratch: null },
+  young: { acts: 'two', gait: { type: 'both', stride: 0.9, bob: 1.25 }, stance: { pitch: 4 }, face: { gaze: 0.1, line: 0.08 }, loose: tail,
+    do: {
+      // jumps in with bag and all, and swings round so that the tail hits
+      attack: { dur: 1.15, at: 0.55, mood: 'keen', keys: [[0.26, { fwd: -0.16, sq: -0.13, pitch: 8 }, 'out'], [0.42, { fwd: 0.5, up: 0.45, sq: 0.08, spin: 70, pitch: -8, ap: 40, as: 24 }, 'out'], [0.55, { fwd: 0.9, up: 0.18, spin: 200, taily: 24, tail: -20 }, 'in'], [0.74, { fwd: 0.75, up: 0, spin: 330, sq: -0.09, taily: 0 }, 'out'], [1.15, { fwd: 0, spin: 360, sq: 0, pitch: 0, ap: 0, as: 0, tail: 0 }, 'io']] },
+      happy: { dur: 1.5, at: 0.5, mood: 'happy', keys: [[0.16, { sq: -0.13 }, 'out'], [0.4, { up: 0.42, sq: 0.08, spin: 180, ap: 80, as: 34, tail: 18 }, 'out'], [0.66, { up: 0, sq: -0.12, spin: 360 }, 'in'], [0.92, { up: 0.26, sq: 0.06, ap: 90 }, 'out'], [1.16, { up: 0, sq: -0.09, ap: 30 }, 'in'], [1.5, { spin: 360, sq: 0, ap: 0, as: 0, tail: 0 }]] },
+      special: { dur: 2.0, at: 1.1, mood: 'happy', keys: [[0.5, { np: 16, hp: 14, bend: 5, sq: -0.04 }], [0.8, { np: 12, sq: 0.03 }], [1.1, { np: -8, hp: -6, ap: 76, as: 10, sq: 0.05, glow: 0.8 }, 'back'], [1.5, { ap: 66, hr: 6 }], [2.0, { np: 0, hp: 0, ap: 0, as: 0, bend: 0, sq: 0, hr: 0, glow: 0 }]] },
+      // sinks into the bag till only the ears and the tail show
+      sleep: { dur: 1.8, hold: true, blend: 0.45, mood: 'closed', slow: 0.5, keys: [[0.5, { np: -6, hp: -6, open: 0.5 }], [0.9, { open: 0 }], [1.8, { np: 9, hp: 9, hr: 7, sq: -0.09, y: -0.012, tail: 24 }]] },
+      sit: { dur: 0.8, hold: true, blend: 0.3, keys: [[0.8, { sq: -0.04, np: -2, tail: 8 }, 'back']] },
+      faint: { dur: 1.3, hold: true, blend: 0.3, mood: 'closed', slow: 0.6, keys: [[0.2, { np: -12, hp: -8, lean: 4 }, 'out'], [0.8, { np: 14, hp: 14, hr: -10, sq: -0.08, lean: -3, tail: -30 }], [1.3, { np: 16, sq: -0.07 }, 'back']] },
+    } },
+};

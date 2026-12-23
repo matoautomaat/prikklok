@@ -159,8 +159,8 @@ test('the way to every part of the isles: each next point is near, and you get t
 });
 
 test('portraits asked for before the creatures are there are made when they come', () => {
-  let crowd = null, asked = 0; const F = createFaces({ w: { camera: {}, renderer: { domElement: {} } }, C: ISLES, crowd: () => { asked++; return crowd; }, sky: () => null }), q = { dataset: { face: 'vonkel.0.plain' } }, root = { isConnected: true, querySelectorAll: () => [q] };
-  F.fill(root); assert.equal(F.busy, true); assert.equal(asked, 0); crowd = { ready: () => false, load: async () => {} }; F.pump(false); assert.ok(asked > 0); assert.equal(F.busy, true, 'he waits until the creature is loaded');
+  let crowd = null, asked = 0; const F = createFaces({ w: { camera: {}, renderer: { domElement: {} } }, C: ISLES, crowd: () => { asked++; return crowd; }, sky: () => null }), q = { dataset: { face: 'vonkel.0.plain' } }, root = { isConnected: true, on: true, querySelectorAll: () => [q], querySelector() { return this.on ? q : null; } };
+  F.fill(root); assert.equal(F.busy, true); assert.equal(asked, 0); crowd = { ready: () => false, load: async () => {} }; F.pump(false); assert.ok(asked > 0); assert.equal(F.busy, true, 'he waits until the creature is loaded'); root.on = false; F.pump(false); assert.equal(F.busy, false, 'scrolled away before he was painted: nobody is loaded for it');
 });
 
 test('the keepers of a stone: one after the other', () => {

@@ -21,7 +21,7 @@ const do_ = {
   sleep: { dur: 2.0, hold: true, blend: 0.5, mood: 'closed', slow: 0.45, keys: [[2.0, { up: -0.72, w: 58, sq: -0.09, lean: 5, hr: 3 }]] },
   sit: { dur: 1.0, hold: true, blend: 0.3, keys: [[1.0, { up: -0.40, w: 30, sq: -0.03 }]] },
   hit: { dur: 0.6, mood: 'worried', keys: [[0.08, { fwd: -0.2, sq: -0.2, pitch: -14, roll: 8, w: 24 }, 'snap'], [0.2, { sq: 0.12, roll: -6 }, 'out'], [0.34, { sq: -0.06 }], [0.6, { fwd: 0, sq: 0, pitch: 0, roll: 0, w: 0 }, 'out']] },
-  faint: { dur: 1.5, hold: true, blend: 0.3, mood: 'closed', slow: 0.6, keys: [[0.3, { up: 0.06, roll: 12, sq: 0.06 }], [1.1, { up: -0.74, roll: 11, w: 62, sq: -0.17 }, 'in'], [1.5, { sq: -0.14 }, 'out']] },
+  faint: { dur: 1.5, hold: true, blend: 0.3, mood: 'closed', slow: 0.6, keys: [[0.3, { up: 0.06, roll: 12, sq: 0.06 }], [1.1, { up: -0.74, roll: 11, w: 46, sq: -0.17 }, 'in'], [1.5, { sq: -0.14 }, 'out']] },
 };
 export default {
   glow: 0.6, breath: 0.62, puff: 2.6, do: do_, idles: { blow, whirl, rattle, roll: null, dip: null },
