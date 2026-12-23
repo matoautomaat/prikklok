@@ -20,7 +20,7 @@ const make = (w, o = {}) => createDuel({ w, beasts, t, p: { x: 0, y: 1, z: 0, vx
 // play it at 30 pictures a second; hand(F, duel) -> the choice when it is your turn
 async function run(d, w, promise, hand, most = 600) {
   let r, over = false, s = 0, asks = 0, slow = 0; promise.then(v => { r = v; over = true; }); await pause();
-  while (!over && s < most) { s += 1 / 30; d.update(1 / 30, s); beasts.update(d.pace / 30, s, w.camera); if (d.phase === 'ask') { asks++; slow = 0; assert.ok(d.pick(hand(d.field, d)), 'the choice is not taken'); } else slow += 1 / 30; assert.ok(slow < 25, 'it hangs in ' + d.phase); for (const a of d.actors) for (const k of ['x', 'y', 'z', 'yaw', 'kx', 'tip']) assert.ok(Number.isFinite(a[k]), `${a.s.id} ${k}`); await pause(); }
+  while (!over && s < most) { s += 1 / 30; d.update(1 / 30, s); beasts.update(d.pace / 30, s, w.camera); if (d.phase === 'ask') { asks++; slow = 0; assert.ok(d.pick(hand(d.field, d)), 'the choice is not taken'); } else slow += 1 / 30; assert.ok(slow < 25, 'it hangs in ' + d.phase); for (const a of d.actors) for (const k of ['x', 'y', 'z', 'yaw', 'kx', 'tip']) assert.ok(Number.isFinite(a[k]), `${a.s.id} ${k}`); for (const v of w.camera.position.toArray()) assert.ok(Number.isFinite(v), 'the camera is nowhere'); await pause(); }
   assert.ok(over, 'the fight never ends'); return { r, s, asks };
 }
 const same = (F, seen) => { for (const a of seen) assert.equal(Math.round(a.left * 100), Math.round(a.f.hp / a.f.max * 100), 'the bar tells something else'); };
