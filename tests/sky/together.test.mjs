@@ -197,3 +197,40 @@ test('phone frame rates keep a pair near four movement broadcasts per second', a
     }
   }
 });
+
+test('a slow phone does not throw a jumping friend upwards and then pull them back', () => {
+  const track = createTrack();
+  const frames = [[0, 0, 0], [300, 0, 0], [800, 0.61, 8.1], [1500, 1.1, 6.5],
+    [2000, 1.36, 3.2], [2400, 1.5, 1], [3000, 1.52, -0.5], [3600, 1.42, -2.3],
+    [4300, 0.61, -8.1], [4800, 0, 0]];
+  let last = 0, high = 0;
+  for (let t = 0; t <= 5500; t += 10) {
+    if (t === frames[0]?.[0]) {
+      const [, y, vy] = frames.shift();
+      track.add([unpack(pack({ y, vy, ground: !y }, t))], t);
+    }
+    const { y } = track.at(t);
+    assert.ok(y >= -0.01 && y <= 1.6, 'jump height ' + y + ' at ' + t);
+    assert.ok(Math.abs(y - last) < 0.18, 'correction ' + (y - last) + ' at ' + t);
+    high = Math.max(y, high); last = y;
+  }
+  assert.ok(high >= 1.5);
+  assert.equal(last, 0);
+});
+
+test('two players who both lose contact can rediscover each other after a stall', async () => {
+  const T = clock(), H = hall(T), a = phone(T, H, 'An'), b = phone(T, H, 'Bo');
+  await play(T, [a, b], 8);
+  assert.equal(a.T.people.size + b.T.people.size, 2);
+  H.down = true;
+  await play(T, [a, b], LOST / 1000 + 1);
+  assert.equal(a.T.people.size + b.T.people.size, 0);
+  H.down = false;
+  await play(T, [a, b], 5);
+  assert.ok(a.T.people.has(b.T.id) && b.T.people.has(a.T.id));
+  b.on = false; b.line.me.on = false;
+  await play(T, [a], LOST / 1000 + 8);
+  H.log.length = 0;
+  await play(T, [a], 20);
+  assert.equal(H.log.length, 0, 'discovery stops if no one responds');
+});
