@@ -3,6 +3,7 @@
 // it here, the picture from the same numbers in art/sky/haunt.py, and echo/haunt.js brings it to life.
 // x east, z south (the gate), y up. The front door looks to +z.
 import { createKit } from '../kit.js';
+import { turtle, lawn } from './turtle.js';
 
 export const WORLD = 1, PACK = null, PIECES = {}; // the house has a pack of its own, assets/haunt.pack: echo/haunt.js loads it when you come
 
@@ -55,7 +56,7 @@ export const STAIRS = [ // from the foot to the head: x z y, x z y, half the wid
   { id: 'cellar', a: [-4.6, -25, B], b: [3.2, -25, G], w: 1.0 }, { id: 'out', a: [-9, -8.1, B], b: [-9, -0.6, 0], w: 1.0 }, { id: 'porch', a: [0, -3.4, 0], b: [0, -4.9, G], w: 2.6 },
 ];
 export const PORCH = { x0: -3.4, x1: 3.4, z0: -7.7, z1: -4.9, y: G }, ROUND = { x: 0, y: 11.75, z: -8.3, r: 1.35 }; // the window in the gable
-export const LAND = [[0, 10, 37], [-25, -8, 27], [25, -8, 27], [0, -22, 25]], POND = { x: 17, z: 5, r: 5.6, y: -0.28 }, GATE = { x: 0, z: 23, w: 3.4 };
+export const LAND = lawn(1), POND = { x: 17, z: 5, r: 5.6, y: -0.28 }, GATE = { x: 0, z: 23, w: 3.4 };
 // the five candles, from the cellar to the attic: where the candle stands (y: its foot) and where you stand to light it
 export const CANDLES = [
   { id: 'vault', room: 'vault', x: -13.6, y: B + 0.95, z: -10.2 }, { id: 'library', room: 'library', x: 11.2, y: G + 0.82, z: -13.4 }, { id: 'music', room: 'music', x: 12.6, y: G + 1.02, z: -23.6 },
@@ -147,7 +148,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const s of [-1, 1]) K.box(GATE.x + s * 2.35, 3.2, GATE.z, 0.5, 0.5, { ...none, h: 3.4, name: 'gate' }); for (const f of FENCE) K.box(f.x, 1.7, f.z, 1.2, 0.12, { ...none, h: 1.9, name: 'fence' });
   for (const [, x, z, , s] of GROVE) K.cyl(x, g.top(x, z) + 3, z, 0.34 * s, { ...none, h: 3.4, name: 'tree' }); for (const [x, z] of STONES) K.cyl(x, g.top(x, z) + 1.5, z, 0.32, { ...none, h: 1.6, name: 'stone' });
   C.start = { x: 0, y: 0, z: 40, yaw: Math.PI }; K.checkpoint({ x: 0, y: 0, z: 40, hx: 3, hz: 3 }); K.checkpoint({ x: 0, y: G, z: -9.6, hx: 2, hz: 1 });
-  C.jetty = { x: 0, y: 0, z: 46, yaw: 0 };
+  C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: 0 });
   C.areas = [{ key: 'haunt', x: 0, y: 0, z: 0, r: 60, mood: 'haunted', name: 'area_haunt' }]; C.areaAt = () => C.areas[0];
   C.guards.push({ id: 'haunt_butler', x: -7.0, y: G, z: -19.6, yaw: 0.6, kind: 'butler', name: ['Meneer Zilver', '银管家'], team: [['lumi', 7], ['inkra', 8]], before: ['Eerst een spelletje?', '先来一局？'], after: ['Heel netjes!', '打得真好！'] });
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'haunt', z1: 200, z0: -200 }] });

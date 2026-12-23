@@ -1,7 +1,7 @@
 """WOLKENTUIN - the figures of the new lands (castle, haunted house, fair), for web/sky/echo/folk.js. All of it is made by sums here.
 
     <python with numpy, scipy, pillow and bpy> folk.py [who,who]     writes web/sky/assets/folk.pack (shapes) and folk.webp, folk_s.webp (the sheet; the small one for phones)
-    with names: only these are made again, the others come from the last time (a folder in the temporary place). 'sheet' = the pictures again
+    with names: only these are made again, the others come from the last time (a folder in the temporary place). 'sheet' = the pictures again, 'pack' = only put together
 folk_parts/: kit (sums, bones, weights), paint (brush, faces), cells (cloth, steel, paper), body (heads, hair, hands), folks (people), spooks (ghosts, follower, dragon).
 The pack: small rows of steps, gzipped (as the crowd's: art/sky/crowd_parts/tight.py on the branch of the restaurant). Every figure twice: full and light (~).
 Extras: bones = { human: [[name, parent]], dragon: ... }, folk = { knight: { rig, rest: [[x y z]], ghost } }
@@ -24,11 +24,12 @@ def whole(w): w = np.round(w / w.sum(1, keepdims=True) * 63).astype(int); w[np.a
 def tidy(q): # the four strongest bones; points in the order in which the triangles use them
     W = q['W']; i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); w[w < .02] = 0; F = q['F']; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
     u, first = np.unique(F.ravel(), return_index=True); order = u[np.argsort(first)]; new = np.full(len(W), -1); new[order] = np.arange(len(order)); return dict(V=q['V'][order], N=q['N'][order], U=q['U'][order], C=np.clip(q['C'][order], 0, 1), J=(i * (w > 0))[order], W=w[order], F=new[F])
+scale = lambda p: 1024 if np.abs(p['V']).max() > 6 else 4096
 def write(parts, extras, dst):
-    head = json.dumps(dict(extras=extras, parts=[[p['name'], len(p['V']), len(p['F'])] for p in parts]), separators=(',', ':')).encode(); rows = [[] for _ in range(14)]
+    head = json.dumps(dict(extras=extras, parts=[[p['name'], len(p['V']), len(p['F']), scale(p)] for p in parts]), separators=(',', ':')).encode(); rows = [[] for _ in range(14)]
     for p in parts:
         w = whole(p['W']); j = np.where(w > 0, p['J'], 0); C = np.round(p['C'] * 100).astype(int)
-        for k, a in enumerate((delta(p['F'].ravel().astype(int)), *delta(np.round(p['V'] * 4096).astype(int)).T, *delta(octa(p['N'])).T, *delta(np.round(p['U'] * 4096).astype(int)).T, *delta(C).T)): rows[k].append(a)
+        for k, a in enumerate((delta(p['F'].ravel().astype(int)), *delta(np.round(p['V'] * scale(p)).astype(int)).T, *delta(octa(p['N'])).T, *delta(np.round(p['U'] * 4096).astype(int)).T, *delta(C).T)): rows[k].append(a)
         rows[12].append(delta(j).T.ravel()); rows[13].append(delta(w).T.ravel())
     body = b''
     for r in rows: lo, hi = split(np.concatenate(r)); body += lo + hi
@@ -45,7 +46,7 @@ def pictures(only):
 def main(a):
     from kit import HUMAN
     only = a[0].split(',') if a else None; who = [w for w in WHO if not only or w in only or any(w.startswith(o) for o in only)]
-    if who and only != ['sheet']:
+    if who and only != ['sheet'] and not (only and only[0] == 'pack'):
         with ProcessPoolExecutor(3) as pool:
             for w, n, m in pool.map(one, who): print(w, n, 'light', m, flush=True)
     import spooks; parts, folk = [], {}

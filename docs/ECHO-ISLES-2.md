@@ -96,3 +96,8 @@ soon as it is tested, one by one.
 
 **Opening for everyone** (owner, 23 December 03:46 UTC: "put it live for everyone if youre finished"). Restaurant and battles go live on the owner's account first; when both are finished, checked and a brand-new
 player gets from the first screen to the first fight without trouble, `Sky.only` in web/app.js becomes `null`. Each new land follows for everyone when it is finished itself; nothing unfinished is ever shown.
+
+## More life (owner, 23 December, 03:58-04:10 UTC)
+His words: "generate more animals ... base it on what we have right now", "people running around, just sitting around the world ... not just animals", "petting an animal, it should be really like more natural. Something should
+happen", "dragons in the background". No outside service, everything made here. Branch feature/kin (joined from the battles and the new restaurant). Six animals that were drawn but never built (tea-bowl frog, lotus turtle, paper
+lion, drum badger, jade snail, fan owl), then a few of our own; people who live in the world; stroking with a hand that really touches and an animal that answers in its own way; dragons far away between the clouds.
