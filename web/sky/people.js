@@ -5,6 +5,7 @@ import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack } from './look.js';
 import { loadMoves, createMotion, SHAFT } from './moves.js';
 import { createWear, LOOSE } from './wear.js';
+import { WEAR_ID } from './echo/rules/wear.js';
 
 // the six colours of everybody: [the main cloth, what goes with it], for the dots in the menu
 export const PEOPLE = {
@@ -14,7 +15,7 @@ export const PEOPLE = {
   asami: { name: 'Asami', palettes: 6, colors: [['#C41A2C', '#DEA646'], ['#18705C', '#DEA646'], ['#2C4286', '#DEA646'], ['#DEB05C', '#7A4A34'], ['#7E3A80', '#DEA646'], ['#F0E2D4', '#B08C7E']] },
 };
 // who you can be and who also walks about in the restaurant and the village: the same person is never there twice
-export const TWINS = { asami: 'g02' };
+export const TWINS = { asami: 'g02' }, twin = { away: '' }; // away: who stays away now, because it is you
 const APART = { xin: './assets/xin.pack', asami: './assets/asami.pack' }, OWNMOVES = { xin: './assets/people/xin_moves.pack', asami: './assets/people/asami_moves.pack' }, LIKE = { xin: '_bo' }; // who has a pack of his own: it comes only when somebody wears him
 export const UMBRELLAS = 12, PALETTES = 8; // the first six of both are everybody's; the others are found (echo/rules/wear.js)
 export const UMBRELLA_COLOURS = [['#C8402E', '#F3D79C'], ['#2E8E7C', '#F4ECCE'], ['#EDB23E', '#B4431F'], ['#2F559C', '#E2EDF7'], ['#E294A8', '#FFF4EE'], ['#574782', '#EBCF84'], ['#BFE3E4', '#E4572E'], ['#C4522E', '#FFD37A'], ['#1F2C5E', '#F6EBB8'], ['#F6F1E6', '#C8322B'], ['#F0A7BC', '#7FB08A'], ['#2F8F6B', '#E9BE4E']];
@@ -68,6 +69,10 @@ const BACK = {
 const SLIM = { asami: 0.68 }; // a long skirt: the panels at the sides follow the legs forward more than outward
 const UP = V(0, 1, 0), HAND = { at: V(...SHAFT.at), q: new Quaternion().setFromUnitVectors(UP, V(...SHAFT.dir).normalize()) };
 for (const b of Object.values(BACK)) b.q = new Quaternion().setFromUnitVectors(UP, b.dir).multiply(new Quaternion().setFromAxisAngle(UP, b.turn));
+
+// with something else on the back it hangs beside it, straight down
+const SIDE = {}; for (const k in BACK) { const s = SIDE[k] = { at: V(-0.165, 0.2, BACK[k].at.z - 0.012), dir: V(0.06, -0.997, 0.03).normalize() }; s.q = new Quaternion().setFromUnitVectors(UP, s.dir); s.stick = [{ end: s.at.clone().addScaledVector(s.dir, -0.1), dir: s.dir, far: 0.2, r: 0.18 }]; }
+const LIT = new Set([7, 8]); // the umbrellas that give light
 
 // a head thrown back would meet what sticks up from the back: then it slides down along itself. In the axes of the chest:
 // the end of the stick, which way it can go, how far, how near the head may come
@@ -125,6 +130,7 @@ const SWAP = {
 const COAL = ['  vec3 sun = skSunCol', '  shade = mix( shade, vec3( 1.12, 0.97, 0.92 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ) * 1.30, 0.88 * smoothstep( 0.20, 0.06, dot( alb, vec3( 0.3, 0.6, 0.1 ) ) ) );\n  vec3 sun = skSunCol'];
 SWAP.coal = [[], [...SWAP.worn[1], COAL, ['float lit = smoothstep(', 'h = mix( h, h * 0.72 + 0.29, skK );\n  float lit = smoothstep(']]]; // his arms, and his face from afar, are lit as softly as his face near by
 SWAP.tress = [SWAP.hair[0], [COAL, ['smoothstep( 0.982, 0.994, ring + st * 0.006 )', 'smoothstep( 0.950, 1.0, ring + st * 0.030 )']]];
+SWAP.lit = [[], [...SWAP.worn[1], ['col += alb * skP.w', 'col += alb * vec3( 1.2, 1.0, 0.8 ) * smoothstep( 0.52, 0.44, skA ) * ( 0.05 + 1.5 * skEve );\n  col += alb * skP.w']]]; // paper with stars or lanterns on it: they burn in the dark
 SWAP.calm = [[], [['float lit = smoothstep(', 'h = h * 0.72 + 0.29 + 0.05 * smoothstep( -0.005, 0.045, skO.y - skEye ) - 0.04 * smoothstep( -0.035, -0.09, skO.y - skEye );\n  float lit = smoothstep('], SWAP.face[1][1], ['vec3 sun = skSunCol', 'vec3 sun = mix( skSunCol, vec3( dot( skSunCol, vec3( 0.4, 0.5, 0.1 ) ) ), 0.55 )'], ['vec3( 1.0, 0.72, 0.5 ) * edge * 0.30', 'vec3( 1.0, 0.72, 0.5 ) * edge * 0.12'], ['smoothstep( 1.0, 0.45, lit ) * 0.16', 'smoothstep( 1.0, 0.45, lit ) * 0.07'], ['#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D( map, vMapUv, - 1.1 ); // sharp from afar too: his eyes are narrow\n#endif']]];
 const KINDS = { xin: { worn: 'coal', hair: 'tress', face: 'calm' }, asami: { worn: 'coal', hair: 'tress', face: 'calm' } }, kindOf = (who, k) => KINDS[who]?.[k] || k;
 function special(m, kind, eye) {
@@ -172,6 +178,7 @@ export async function createPeople(scene, look) {
     c.near = [c.body, c.hair, c.head]; c.lines = null; swingOf(c, who); c.motion = createMotion(by, moves[who] || clips, { who }); c.fresh = true; c.open = c.openV = c.hand = 0; c.slip = [0, 0]; c.lid = by.x_lid ? by.x_lid.position.clone() : null;
   }
   function skin(kind, map, o) { const k = `${kind} ${map.uuid}`; let m = skins.get(k); if (!m) skins.set(k, m = special(look.toon({ kind: kind === 'hair' || kind === 'tress' ? 'hair' : 'cloth', map, ...(kind === 'tress' ? { gloss: 0.6, rim: 0.4 } : kind === 'coal' ? { rim: 0.4 } : 0), ...o }).clone(), kind)); return m; }
+  const silk = (i, map) => skin(LIT.has(i) ? 'lit' : 'worn', map, { rim: 0.7 });
   function put(m, mat) { // who gave this figure another skin (your ghost is thin as mist) keeps it, with the new picture
     if (!m.userData.mine || m.material === m.userData.mine) m.material = mat; else m.material.map = mat.map; m.userData.mine = mat;
     const l = m.userData.edge; if (l) { let k = lines.get(mat.map); if (!k) { k = l.material.clone(); k.map = mat.map; lines.set(mat.map, k); } l.material = k; }
@@ -181,6 +188,7 @@ export async function createPeople(scene, look) {
   // ---------------------------------------------------------------- clothes
   function dress(c, l = {}) {
     const L = { who: 'lan', palette: 0, umbrella: 0, ...l }; if (!PEOPLE[L.who]) L.who = 'lan'; L.palette = clamp(L.palette | 0, 0, PALETTES - 1); L.umbrella = clamp(L.umbrella | 0, 0, UMBRELLAS - 1);
+    if (c.me) twin.away = TWINS[L.who] || '';
     c.want = L; if (!here(L.who)) { // the old clothes stay on, somebody new is not seen yet, until he is there. If he does not come, it is Lan
       if (!c.model) { build(c, 'lan'); c.model.visible = false; }
       const old = c.pics; c.pics = [...(old || []), { users: 1, ready: fetchPerson(L.who).then(() => L, () => ({ ...L, who: 'lan' })).then(l2 => { if (c.gone || c.want !== L) return; c.pics = old; dress(c, l2); return Promise.all(c.pics.map(p => p.ready)); }) }]; return;
@@ -189,7 +197,7 @@ export async function createPeople(scene, look) {
     const first = c.look?.who !== L.who; if (first) { build(c, L.who); c.lined = false; } c.look = L;
     const big = c.me && look.tier !== 'low' ? '' : 's', pics = [picture(`${L.who}_${L.palette}${big}`), picture(`${L.who}_${L.palette}f`), picture(`silk_${L.umbrella}`)], old = c.pics; pics.forEach(p => { p.users++; }); c.pics = pics;
     const on = () => {
-      const [p, f, u] = pics; put(c.body, skin(kindOf(L.who, 'worn'), p.t)); put(c.hair, skin(kindOf(L.who, 'hair'), p.t)); put(c.away, skin(kindOf(L.who, 'worn'), f.t)); put(c.umb, skin('worn', u.t, { rim: 0.7 }));
+      const [p, f, u] = pics; put(c.body, skin(kindOf(L.who, 'worn'), p.t)); put(c.hair, skin(kindOf(L.who, 'hair'), p.t)); put(c.away, skin(kindOf(L.who, 'worn'), f.t)); put(c.umb, silk(L.umbrella, u.t));
     };
     const done = () => { old?.forEach(release); };
     if (pics.every(p => p.on)) { on(); done(); c.model.visible = true; }
@@ -243,13 +251,13 @@ export async function createPeople(scene, look) {
 
   // ---------------------------------------------------------------- the umbrella: on the back, or open in the right hand
   function duck(c, dt) {
-    c.bones.chest.worldToLocal(a.copy(HEAD).applyMatrix4(c.bones.head.matrixWorld)); const w = STICKS[c.who], k = c.fresh ? 1 : Math.min(1, dt * 16);
+    c.bones.chest.worldToLocal(a.copy(HEAD).applyMatrix4(c.bones.head.matrixWorld)); const w = c.aside ? SIDE[c.who].stick : STICKS[c.who], k = c.fresh ? 1 : Math.min(1, dt * 16);
     for (let i = 0; i < w.length; i++) { const s = w[i], u = b.copy(s.end).sub(a).dot(s.dir), v = u * u - b.lengthSq() + s.r * s.r, t = v > 0 ? clamp(Math.sqrt(v) - u, 0, s.far) : 0; c.slip[i] += (t - c.slip[i]) * k; }
   }
   function umbrella(c, up, dt) {
     const h = Math.min(dt, 1 / 30), want = up ? 1 : 0;
     if (up && c.hand < 0.35) c.openV = 0; else { c.openV += ((want - c.open) * (up ? 330 : 420) - c.openV * (up ? 17 : 34)) * h; c.open = clamp(c.open + c.openV * h, 0, 1.12); } // it pops open once it is in the hand
-    c.hand = clamp(c.hand + (up || c.open > 0.25 ? 10 : -6) * dt, 0, 1); const k = c.hand * c.hand * (3 - 2 * c.hand), g = c.umb, B = BACK[c.who];
+    c.hand = clamp(c.hand + (up || c.open > 0.25 ? 10 : -6) * dt, 0, 1); const k = c.hand * c.hand * (3 - 2 * c.hand), g = c.umb, B = c.aside ? SIDE[c.who] : BACK[c.who];
     M2.copy(c.model.matrixWorld).invert(); M3.multiplyMatrices(M2, c.bones.chest.matrixWorld); a.copy(B.at).addScaledVector(B.dir, c.slip[0]).applyMatrix4(M3); q1.setFromRotationMatrix(M.extractRotation(M3));
     // a back bent hollow (flat on the belly, a dive): the lower end is lifted over the coat
     d.copy(B.dir).applyQuaternion(q1); q1.multiply(B.q); M3.multiplyMatrices(M2, c.bones.hips.matrixWorld); n.setFromMatrixColumn(M3, 2).normalize().negate(); e.setFromMatrixPosition(M3);
@@ -297,5 +305,11 @@ export async function createPeople(scene, look) {
     const c = list.get(id); if (!c) return; c.gone = true; scene.remove(c.root); strip(c); c.pics?.forEach(release); c.pics = null;
     if (c.label) { c.label.material.map.dispose(); c.label.material.dispose(); } list.delete(id);
   }
-  return { list, make, dress, play, pose, detail, remove, clear() { [...list.keys()].forEach(remove); } };
+  // one thing by itself, for a chest that opens: { group, h, r, update(t), dispose() }, its foot on 0,0,0. null: it did not come
+  async function show(id) {
+    const k = WEAR_ID[id]; if (!k) return null; if (k.slot !== 'umbrella') return worn.show(id);
+    const p = picture(`silk_${k.n}`); p.users++; await p.ready; const m = new THREE.Mesh(geo.umbrella, silk(k.n, p.t)), group = new THREE.Group(), g = geo.umbrella, q = g.morphAttributes.position[0], b = { x: 0, lo: 9, hi: -9 }; for (let i = 0; i < q.count; i++) { b.x = Math.max(b.x, Math.abs(g.attributes.position.getX(i) + q.getX(i))); const y = g.attributes.position.getY(i) + q.getY(i); b.lo = Math.min(b.lo, y); b.hi = Math.max(b.hi, y); }
+    m.morphTargetInfluences[0] = 1; m.castShadow = true; m.position.y = -b.lo; group.add(m); look.outline?.(m, 0.8); return { group, h: b.hi - b.lo, r: b.x, update(t) { m.rotation.y = t * 0.3; }, dispose() { group.removeFromParent(); release(p); } };
+  }
+  return { list, make, dress, play, pose, detail, remove, wear: show, clear() { [...list.keys()].forEach(remove); } };
 }

@@ -8,3 +8,5 @@
 - the SERVER (Edge Function echo) must be deployed again before kwaki can live in the real accounts (not by us).
 - [04:37] kwaki plays in the real game (first picture shots/kwaki_g1.jpg). Tests repaired so they fit any number of kinds: tests/echo/rules.test.mjs, tests/echo/field.test.mjs (both fell at once; counting error), tests/sky/arena.test.mjs. art/sky/beasts/sheet.cjs got a fourth word `near` (three big ones). His own call (hat stays on), steambath as ability.
 - measured: teams 48.6 % -> between; one against one 37 % (geodor 38 %): his moves heal, that is his job.
+- [04:48] balanced: Kwaki 95/50/47/50, Kwakketel 141/74/68/66, strong moves first: teams 49.5 / 49.8 %. arena.test: median limit 41 -> 43 s (a healer makes a battle ~3 s longer: 43.4 against 40.3 over 39 pairings). sound.test fails on ui_no (duel_ui.js) and land (touch.js): not ours.
+- back of the eyeball gets the skin colour (around() in _raw.py). Waiting in the queue for the game pictures (game.cjs), they are the last thing to look at.

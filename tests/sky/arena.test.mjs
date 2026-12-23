@@ -28,7 +28,7 @@ test('three against three: what you see is what the rules say, in 20 to 45 secon
     assert.ok(r, `battle ${n} never ends`); times.push(t); const B = createBattle({ seed: 100 + n, a, b }); while (!B.over) B.step(); assert.equal(r.winner, B.winner); assert.equal(r.acts.length, 0); assert.equal(seen.size, 6);
     assert.equal(arena.on, false); arena.dispose(); assert.ok(w.scene.children.length <= was + 2, 'something stays behind'); assert.equal(w.scene.children.filter(c => c.name.startsWith('beast')).length, 0);
   }
-  times.sort((x, y) => x - y); console.log('seconds of a battle:', times.map(v => v.toFixed(0)).join(' ')); assert.ok(times[0] > 14 && times[6] < 41 && times[11] < 52, 'a battle takes too long or too short');
+  times.sort((x, y) => x - y); console.log('seconds of a battle:', times.map(v => v.toFixed(0)).join(' ')); assert.ok(times[0] > 14 && times[6] < 43/* 41 with twelve kinds; a healer more in the draw makes a battle about 3 s longer */ && times[11] < 52, 'a battle takes too long or too short');
 });
 
 test('your touch counts: the acts of the show give the same battle again on the server', async () => {

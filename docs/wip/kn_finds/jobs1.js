@@ -1,5 +1,5 @@
 const by = (o, d, side = 0) => `const o = ${o}, a = (o.yaw || 0) + ${side}; g.set(o.x + Math.sin(a) * ${d}, o.y, o.z + Math.cos(a) * ${d}, a + Math.PI);`;
-module.exports = [{ q: 'hour=0.35', shots: [
+module.exports = [{ svg: 'sil.svg', w: 880, h: 440 }, { q: 'hour=0.35', shots: [
   ['c_cat.png', by('F.cats[1]', 2.6) + ' await nap(600); return { calls: g.w.renderer.info.render.calls, tri: g.w.renderer.info.render.triangles, started: g.store.state.started, near: F.near?.id };'],
   ['c_take.png', 'const o = F.cats[1]; g.set(o.x + 0.8, o.y, o.z, 0); await nap(1500); return { cats: g.store.state.cats };', 0],
   ['c_chest.png', by('F.chests[0]', 2.3, 0.2) + ' await nap(700); return { offer: g.offer?.key, label: g.offer?.label };'],

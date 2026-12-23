@@ -1,0 +1,2 @@
+import fs from 'node:fs'; import { catShape, awningShape, trimShape } from '/home/user/prikklok-kin/web/sky/echo/finds_shapes.js';
+for (const [n, f] of [['cat', catShape], ['awning', awningShape], ['trim', trimShape]]) { const g = f(), a = g.attributes; fs.writeFileSync(n + '.json', JSON.stringify({ p: [...a.position.array], n: [...a.normal.array], c: [...a.color.array], i: [...g.index.array] })); }

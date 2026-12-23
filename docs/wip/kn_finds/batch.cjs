@@ -6,6 +6,7 @@ const { chromium } = require('playwright'), path = require('path');
     const c = await b.newContext({ viewport: { width: J.w || 390, height: J.h || 844 }, deviceScaleFactor: J.dpr || 1, hasTouch: true, isMobile: true }), p = await c.newPage(), seen = new Set(); let n = 0;
     p.on('console', m => { const s = m.type() + ' ' + m.text().slice(0, 400); if (/GPU stall|ReadPixels/.test(s) || seen.has(s) || n++ > 25) return; seen.add(s); console.log('[page]', s); }); p.on('pageerror', e => console.log('[error]', (e.stack || e.message).slice(0, 700)));
     try {
+      if (J.svg) { await p.goto('file://' + path.resolve(__dirname, J.svg)); await p.screenshot({ path: path.resolve(__dirname, 'shots', J.svg.replace('.svg', '.png')) }); await c.close(); continue; }
       await p.goto(`http://127.0.0.1:8177/sky/play.html?lang=${J.lang || 'nl'}&film=0&weather=clear&tier=${J.tier || 'medium'}&${J.q}`); await p.waitForFunction(() => window.__sky && window.__sky.state === 'play', null, { timeout: 90000 }); console.log(J.q, 'playing after', Date.now() - t0, 'ms');
       for (let i = 0; i < 2; i++) { await p.waitForTimeout(300); await p.evaluate(() => { for (const b of document.querySelectorAll('button')) if (b.textContent.includes('Toch zo') && b.offsetParent) b.click(); }); }
       await p.evaluate(`(async () => { const g = __sky; if (!g.store.state.started) await g.store.do('start', { species: 'bambas' }).catch(() => {}); for (let i = 0; i < 700 && !g.parts.finds; i++) await new Promise(r => setTimeout(r, 100)); })()`); console.log('finds there', Date.now() - t0);

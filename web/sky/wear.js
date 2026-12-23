@@ -23,10 +23,10 @@ function whole(g) {
 
 export function createWear(look, { info, geo }) {
   let coming = null, S = null; const kept = new Map(), flat = new Map(), v = V(), n = V(), q = new Quaternion(), M = new Matrix4(), E = new Euler();
-  const get = () => coming ||= Promise.all([loadPack(url('./assets/wear.pack')), picture()]).then(([p, map]) => {
+  const get = () => coming ||= Promise.all([loadPack(url('./assets/wear.pack')), picture('wear')]).then(([p, map]) => {
     const by = {}; p.scene.traverse(o => { if (o.isMesh) by[o.name] = whole(o.geometry); }); S = { by, map, ...p.scene.userData, mat: stuff(map) }; return S;
   }).catch(e => { coming = null; throw e; });
-  async function picture() { const r = await fetch(url('./assets/wear.webp')); if (!r.ok) throw new Error('sky: wear ' + r.status); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.name = 'wear'; once(t).needsUpdate = true; return t; }
+  async function picture(name) { const r = await fetch(url(`./assets/${name}.webp`)); if (!r.ok) throw new Error('sky: wear ' + r.status); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.name = name; once(t).needsUpdate = true; return t; }
   // one painted sheet; its fourth channel says what a dot is made of: .8 brass, .65 glass, .5 paper with a flame behind it in the dark
   function stuff(map) {
     const m = look.toon({ kind: 'cloth', map, vertexColors: true, rim: 0.7 }).clone(), base = Object.getPrototypeOf(m); m.name = 'wear';
@@ -115,8 +115,15 @@ export function createWear(look, { info, geo }) {
   }
   // ---------------------------------------------------------------- by itself, turning in the light of a chest
   async function show(id) {
-    if (!WEAR_ID[id] || !['head', 'face', 'back'].includes(WEAR_ID[id].slot)) return null; await get(); const who = 'lan', g = build(who, [id], true), group = new THREE.Group(), turn = new THREE.Group(), h = S.hinge[id] || []; g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); g.computeBoundingBox(); const b = g.boundingBox, m = new THREE.Mesh(g, S.mat); m.castShadow = true; m.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); turn.add(m); group.add(turn); if (WEAR_ID[id].slot === 'back') turn.rotation.y = Math.PI; if (look.outline) look.outline(m, 0.85); void h;
+    const k = WEAR_ID[id]; if (k?.slot === 'cloth') return roll(k); if (!k || !SLOTS.includes(k.slot)) return null; await get(); const g = build('lan', [id], true), group = new THREE.Group(); g.deleteAttribute('skinIndex'); g.deleteAttribute('skinWeight'); g.computeBoundingBox(); const b = g.boundingBox, m = new THREE.Mesh(g, S.mat), turn = new THREE.Group(); m.castShadow = true;
+    m.position.set(-(b.min.x + b.max.x) / 2, -b.min.y, -(b.min.z + b.max.z) / 2); turn.add(m); group.add(turn); if (k.slot === 'back') turn.rotation.y = Math.PI; look.outline?.(m, 0.85); // the side that is worth seeing to the front
     return { group, h: b.max.y - b.min.y, r: Math.hypot(b.max.x - b.min.x, b.max.z - b.min.z) / 2, update() {}, dispose() { group.removeFromParent(); g.dispose(); } };
+  }
+  async function roll(k) { // a roll of the cloth, its end hanging down
+    const map = await picture('wear_cloth'), left = k.n === 6 ? 0 : 0.5, P = [], U = [], I = [], add = (L, w) => { const o = P.length / 3; L.forEach(([y, z, u], i) => { for (const s of [-1, 1]) { P.push(s * w, y, z); U.push(left + 0.004 + (s + 1) / 2 * 0.492, u); } if (i) { const a = o + i * 2; I.push(a - 2, a - 1, a, a - 1, a + 1, a); } }); }, r = 0.075, L = [];
+    for (let i = 0; i <= 40; i++) { const a = i / 40 * Math.PI * 4 - Math.PI / 2, q = r * (0.55 + 0.45 * i / 40); L.push([0.36 + Math.cos(a) * q, Math.sin(a) * q, i / 40 * 0.5]); } for (let i = 1; i <= 10; i++) L.push([0.36 + r * Math.cos(-Math.PI / 2) - i * 0.035, -r - 0.012 * Math.sin(i * 0.7), 0.5 + i * 0.05]); add(L, 0.2);
+    const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setIndex(I); g.computeVertexNormals(); const m = new THREE.Mesh(g, look.toon({ kind: 'cloth', map, side: THREE.DoubleSide })), rod = new THREE.Mesh(new THREE.CylinderGeometry(0.022, 0.022, 0.48, 12).rotateZ(Math.PI / 2), look.toon({ kind: 'wood', color: '#9a6a3c' })), group = new THREE.Group(), turn = new THREE.Group(); rod.position.y = 0.36; turn.rotation.y = Math.PI; m.castShadow = rod.castShadow = true; turn.add(m, rod); group.add(turn); look.outline?.(rod, 0.8);
+    return { group, h: 0.45, r: 0.25, update() {}, dispose() { group.removeFromParent(); g.dispose(); rod.geometry.dispose(); map.dispose(); } };
   }
   return { dress, move, far, show, off, get, get sheet() { return S; }, dispose() { for (const k of kept.values()) k.g.dispose(); for (const g of flat.values()) g.dispose(); S?.mat.dispose(); S?.map.dispose(); } };
 }

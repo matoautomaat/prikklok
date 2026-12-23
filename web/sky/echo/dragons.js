@@ -92,6 +92,16 @@ export function heart(a, t) { // the middle between two that play: there is the 
   const end = a.last - 8, up = smooth(t, 0, 30) * (1 - smooth(t, end - 30, end)), h = a.a0 + a.dir * t * (a.near ? 0.011 : 0.007); H4[0] = sin(h) * a.r; H4[2] = -cos(h) * a.r; H4[1] = mix(DEEP - 18, a.y, up) + 5 * sin(t * 0.17); H4[3] = smooth(t, 14, 46) * (1 - smooth(t, end - 46, end - 14)); return H4;
 }
 
+// ------------------------------------------------------------ and a line of cranes, high up, by day and when it is dry
+export const LINE = { every: 215, last: 118 };
+export function cranes(ms, out = []) { // -> [{ x, y, z, dx, dz, beat (their wings), show }]
+  out.length = 0; const T = ms / 1000, n = floor(T / LINE.every), R = rng(hash('cranes', n)), t = T - n * LINE.every - R() * 70, k = t / LINE.last; if (k < 0 || k > 1) return out;
+  const s = skyAt((n * LINE.every + 80) * 1000); if (s.weather === 'rain' || s.weather === 'storm' || s.hour > 0.74) return out;
+  const h = R() * TAU, X = sin(h), Z = cos(h), off = (R() < 0.5 ? 1 : -1) * (165 + R() * 50), y = 50 + R() * 22, all = 7 + floor(R() * 5), side = R() < 0.5 ? 1 : -1, d = (k - 0.5) * 880, show = smooth(k, 0, 0.12) * (1 - smooth(k, 0.88, 1));
+  for (let i = 0; i < all; i++) { const b = d - i * 8 + sin(t * 0.4 + i) * 1.2, l = off + side * i * 4.6 + sin(t * 0.31 + i * 0.5) * 1.6; out.push({ x: X * b + Z * l, z: Z * b - X * l, y: y + sin(b * 0.021) * 4 + sin(t * 0.7 + i * 0.9) * 0.7, dx: X, dz: Z, beat: t * 4.6 - i * 0.55, show }); }
+  return out;
+}
+
 // ------------------------------------------------------------ the body
 const NP = 44, WIDE = NP + 1, MOST = 8; // points of the line; the last place of each row is for the head
 export function read(b) { // the unpacked pack: see dragons.py
@@ -156,21 +166,24 @@ function bodies(S, look, scene) {
   }
   return { ...out, line, u, dispose() { for (const k of ['near', 'far']) { scene.remove(out[k]); out[k].geometry.dispose(); out[k].material.dispose(); } dark.dispose(); line.dispose(); S.map.dispose(); } };
 }
-// everything soft, in one stroke. kind 0: a cloud, 1: light, 2: the pearl
+// everything soft, in one stroke. kind 0: a cloud, 1: light, 2: the pearl, 3: a crane
 const SOFT = 64;
 function soft(U, low, scene) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 1, 2, 0, 2, 3]); const at = new Float32Array(SOFT * 4), col = new Float32Array(SOFT * 4), A = [['iP', at], ['iC', col]].map(([k, a]) => { const b = new THREE.InstancedBufferAttribute(a, 4); b.setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; });
   const m = new THREE.ShaderMaterial({ transparent: true, premultipliedAlpha: true, depthWrite: false, uniforms: { t: U.time, lit: U.seaLit, mid: U.cloudMid, fog: U.fogCol, low, ff: U.fogFar },
-    vertexShader: NEARER + 'attribute vec4 iP, iC; varying vec2 p; varying vec4 c; varying float d; void main() { p = position.xy; c = iC; vec4 m = viewMatrix * vec4(iP.xyz, 1.0); m.xy += p * vec2(1.0, c.a < 1.5 ? 0.62 : 1.0) * iP.w; d = -m.z; gl_Position = nearer(m, 0.0); }',
-    fragmentShader: `uniform float t, ff; uniform vec3 lit, mid, fog, low; varying vec2 p; varying vec4 c; varying float d; float h(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5); } float n(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
+    vertexShader: NEARER + 'attribute vec4 iP, iC; varying vec2 p; varying vec4 c; varying float d; void main() { p = position.xy; c = iC; vec4 m = viewMatrix * vec4(iP.xyz, 1.0); m.xy += p * vec2(1.0, c.a < 1.5 ? 0.62 : 1.0) * iP.w; if (c.a > 5.0) p.x *= c.g; d = -m.z; gl_Position = nearer(m, 0.0); }',
+    fragmentShader: `float seg(vec2 q, vec2 a, vec2 b, float r0, float r1) { vec2 e = b - a; float h = clamp(dot(q - a, e) / dot(e, e), 0.0, 1.0); return length(q - a - e * h) - mix(r0, r1, h); } uniform float t, ff; uniform vec3 lit, mid, fog, low; varying vec2 p; varying vec4 c; varying float d; float h(vec2 q) { return fract(sin(dot(q, vec2(127.1, 311.7))) * 43758.5); } float n(vec2 q) { vec2 i = floor(q), f = fract(q); f = f * f * (3.0 - 2.0 * f); return mix(mix(h(i), h(i + vec2(1, 0)), f.x), mix(h(i + vec2(0, 1)), h(i + vec2(1, 1)), f.x), f.y); }
       void main() { float r = length(p), a, cover = 1.0; vec3 o; float hz = 1.0 - exp(-1.3 * d / ff);
         if (c.a < 1.5) { float q = n(p * 2.1 + c.r * 37.0 + t * 0.05) * 0.65 + n(p * 5.0 + c.r * 11.0 - t * 0.06) * 0.35; a = smoothstep(1.0, 0.35, r + (q - 0.5) * 0.85) * c.a; o = mix(mix(mid, lit, 0.35 + 0.65 * smoothstep(-0.5, 0.6, p.y + (q - 0.5) * 0.9)), mix(fog, low, 0.5), hz * 0.8); }
         else if (c.a < 3.0) { a = pow(max(0.0, 1.0 - r), 2.3) * (c.a - 2.0); o = c.rgb; cover = 0.0; }
+        else if (c.a > 5.0) { float f = c.r, k = max(fwidth(p.y), 0.02), body = min(seg(p, vec2(-0.20, 0.0), vec2(0.16, 0.02), 0.05, 0.075), min(seg(p, vec2(0.16, 0.03), vec2(0.60, 0.13), 0.045, 0.022), seg(p, vec2(-0.20, 0.0), vec2(-0.66, -0.05), 0.03, 0.012)));
+          vec2 e = vec2(0.05, 0.34 * f + 0.10), tip = vec2(-0.22, 0.86 * f), e2 = vec2(0.14, 0.27 * f + 0.10), tip2 = vec2(-0.02, 0.70 * f); float wing = min(seg(p, vec2(0.0, 0.04), e, 0.13, 0.12), seg(p, e, tip, 0.12, 0.02)), back = min(seg(p, vec2(0.05, 0.04), e2, 0.10, 0.09), seg(p, e2, tip2, 0.09, 0.02)); float q = min(min(body, wing), back); a = smoothstep(k, -k, q) * c.b;
+          float black = max(smoothstep(0.52, 0.72, abs(p.y)), smoothstep(-0.18, -0.34, p.x) * 0.7); o = mix(lit * 1.04, mid * 0.72, back < min(body, wing) ? 0.75 : smoothstep(0.02, -0.06, p.y) * 0.5); o = mix(o, mid * 0.22, black * 0.8); o = mix(o, vec3(0.75, 0.10, 0.06) * lit, smoothstep(0.10, 0.04, length(p - vec2(0.58, 0.16)))); o = mix(o, mix(fog, low, 0.5), hz * 0.42); }
         else { float s = smoothstep(1.0, 0.94, r); a = s; vec3 k = vec3(p, sqrt(max(0.0, 1.0 - r * r))); o = mix(c.rgb, vec3(1.0), 0.45 + 0.5 * smoothstep(0.2, 1.0, dot(k, normalize(vec3(-0.4, 0.6, 0.7))))); }
         if (a < 0.004) discard; gl_FragColor = vec4(o, 1.0);\n#include <colorspace_fragment>\n gl_FragColor = vec4(gl_FragColor.rgb * a, a * cover); }` });
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.matrixAutoUpdate = false; o.renderOrder = 2; o.name = 'dragons:soft'; scene.add(o); let n = 0;
   const put = (x, y, z, s, r, g_, b, a) => { if (n >= SOFT) return; const i = n++ * 4; at[i] = x; at[i + 1] = y; at[i + 2] = z; at[i + 3] = s; col[i] = r; col[i + 1] = g_; col[i + 2] = b; col[i + 3] = a; };
-  return { mesh: o, clear() { n = 0; }, cloud: (x, y, z, s, seed, a) => a > 0.01 && put(x, y, z, s, seed, 0, 0, min(a, 1)), light: (x, y, z, s, c, a) => a > 0.01 && put(x, y, z, s, c.r, c.g, c.b, 2 + min(a, 0.99)), pearl: (x, y, z, s, c) => put(x, y, z, s, c.r, c.g, c.b, 4),
+  return { mesh: o, clear() { n = 0; }, cloud: (x, y, z, s, seed, a) => a > 0.01 && put(x, y, z, s, seed, 0, 0, min(a, 1)), light: (x, y, z, s, c, a) => a > 0.01 && put(x, y, z, s, c.r, c.g, c.b, 2 + min(a, 0.99)), pearl: (x, y, z, s, c) => put(x, y, z, s, c.r, c.g, c.b, 4), crane: (x, y, z, s, wing, way, a) => put(x, y, z, s, wing, way, a, 6),
     done() { g.instanceCount = n; o.visible = n > 0; if (n) for (const b of A) b.needsUpdate = true; }, dispose() { scene.remove(o); g.dispose(); m.dispose(); } };
 }
 
@@ -187,7 +200,7 @@ function voice(tap) {
 // ------------------------------------------------------------ all of them
 export async function createDragons(o) {
   const { w, C, look = w.look, fx = w.fx, me, store = null, quiet = () => false, photo = () => false } = o, S = await shapes(look), U = look.U, B = bodies(S, look, w.scene), F = soft(U, U.skyLow, w.scene), D = B.line.image.data, low = look.tier === 'low';
-  const plan = planner(C, C.giant?.way || null), found = [], list = [], pool = new Map(), hue = GLOW.map(h => new THREE.Color(h)), PEARL = new THREE.Color('#ffe9b8'), frame = new THREE.Frustum(), PV = new THREE.Matrix4(), ball = new THREE.Sphere(), q = { x: 0, y: 0, z: 0 }, q2 = { x: 0, y: 0, z: 0 }, look_ = new THREE.Vector3();
+  const plan = planner(C, C.giant?.way || null), found = [], list = [], line = [], pool = new Map(), hue = GLOW.map(h => new THREE.Color(h)), PEARL = new THREE.Color('#ffe9b8'), frame = new THREE.Frustum(), PV = new THREE.Matrix4(), ball = new THREE.Sphere(), q = { x: 0, y: 0, z: 0 }, q2 = { x: 0, y: 0, z: 0 }, look_ = new THREE.Vector3();
   let T = 0, off = 0, was = 0, song = null, pick = 0; const api = { list, acts: found, ahead: 0, update, dispose, get now() { return T; }, plan }; const clock = () => (store?.now?.() ?? Date.now()) / 1000;
   T = clock();
   // the line of a body: from the head back along the way it came
@@ -214,6 +227,7 @@ export async function createDragons(o) {
       for (let i = 1; i < NP; i++) { const j = i * 3, y0 = P[j - 2] - SEA - 5, y1 = P[j + 1] - SEA - 5; if ((y0 > 0) === (y1 > 0) || !b.in) continue; const k = y0 / (y0 - y1), x = mix(P[j - 3], P[j], k), z = mix(P[j - 1], P[j + 2], k), g = body.long / LONG * (i > NP * 0.8 ? 0.6 : 1); for (let n = 0; n < 3; n++) F.cloud(x + (n - 1) * g * 2.6 * cos(now * 0.1 + n), SEA + 1 + g * (n === 1 ? 1.4 : 0.3), z + (n - 1) * g * 2.2, g * (5.5 + n % 2 * 2), (a.seed + n * 0.37 + i * 0.01) % 1, 0.85 * smooth(min(i, NP - i), 0, 3)); }
       if (a.pearl && body.i === 0) { const h = heart(a, t), s = a.near ? 1.7 : 2.4, x = h[0] + sin(t * 0.53) * 5, y = h[1] + sin(t * 0.71 + 1) * 4, z = h[2] + cos(t * 0.47) * 5, k = 0.45 + 0.4 * night; if (y > SEA + 2) { F.light(x, y, z, s * 7, PEARL, k); F.light(x, y, z, s * 3, PEARL, 0.5); F.pearl(x, y, z, s, PEARL); } }
     }
+    const ex = cam.matrixWorld.elements; for (const c of cranes(now * 1000, line)) { const v = c.dx * ex[0] + c.dz * ex[2]; F.crane(c.x, c.y, c.z, 4.6, sin(c.beat) * 0.85 + 0.15, (v < 0 ? -1 : 1) / max(0.4, abs(v)), c.show); }
     for (const [k, b] of pool) if (b.seen !== now) pool.delete(k);
     // the photo camera rests on one of them for a while: it turns its head and looks at you
     for (const b of list) { const on = b === best; b.look = clamp(b.look + (on ? dt : -dt * 0.8), 0, 9); const to = on && b.look > 1.8 ? 1 : b.great && b.d < 90 ? 0.35 : 0; b.eye += clamp(to - b.eye, -dt * 0.7, dt * 0.55); if (on && b.look > 1.8 && !b.met) { b.met = true; o.audio?.play?.('note', { n: 2, on: 'bl', vol: 0.35 }); }

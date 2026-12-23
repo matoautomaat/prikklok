@@ -37,12 +37,12 @@ export function createStroker(c) {
   }
   const f0 = [V(), V()], g0 = [Qn(), Qn()], to = V(), hip = V(), pole = V();
   const w0f = [V(), V()], stood = new Matrix4(); // where the feet stood in the world when you began
-  S.plant = () => { c.model.updateWorldMatrix(true, false); ['r', 'l'].forEach((k, i) => { spot(c.bones[`foot_${k}`], w0f[i]).applyMatrix4(c.model.matrixWorld); }); S.planted = true; S.step = 0; };
+  S.ahead = { x: 0, z: 0 }; S.plant = () => { c.model.updateWorldMatrix(true, false); ['r', 'l'].forEach((k, i) => { spot(c.bones[`foot_${k}`], w0f[i]).applyMatrix4(c.model.matrixWorld); }); S.planted = true; S.step = 0; };
   S.feet = (i, out) => spot(c.bones[i ? 'foot_l' : 'foot_r'], out).applyMatrix4(c.model.matrixWorld);
   function legs() { // both feet stay where they stand until they step, one after the other, and the knees come down
     const B = c.bones, H = B.hips; if (S.planted) stood.copy(c.model.matrixWorld).invert(); ['r', 'l'].forEach((k, i) => {
       const u = smooth(((S.planted ? S.step : S.low) - i * 0.34) / 0.6), low = S.planted ? u * (S.kneels ? 1 : 0) : u, th = B[`thigh_${k}`], sh = B[`shin_${k}`], fo = B[`foot_${k}`], toe = B[`toe_${k}`], sd = i ? 1 : -1;
-      to.set(sd * 0.095, 0.138, -0.335); if (S.planted) { if (!S.kneels) to.copy(f0[i]); hip.copy(w0f[i]).applyMatrix4(stood); to.lerpVectors(hip, to, u); } else to.lerpVectors(f0[i], to, u); S.air[i] = u > 0 && u < 1; to.y += S.air[i] ? 0.05 * sin(PI * u) : 0; hip.copy(th.position).applyQuaternion(H.quaternion).add(H.position); pole.set(sd * 0.16, -0.75 * low, 0.7);
+      to.set(sd * 0.095, 0.138, -0.335); if (S.planted) { if (!S.kneels) to.copy(f0[i]); /* the foot comes down where the body will be, not where it is now */ to.applyMatrix4(c.model.matrixWorld); to.x += S.ahead.x; to.z += S.ahead.z; to.applyMatrix4(stood); hip.copy(w0f[i]).applyMatrix4(stood); to.lerpVectors(hip, to, u); } else to.lerpVectors(f0[i], to, u); S.air[i] = u > 0 && u < 1; to.y += S.air[i] ? 0.05 * sin(PI * u) : 0; hip.copy(th.position).applyQuaternion(H.quaternion).add(H.position); pole.set(sd * 0.16, -0.75 * low, 0.7);
       two(th, sh, fo, hip, to, pole, H.quaternion); spin(sh, q); q2.setFromAxisAngle(X, 1.3 * low).multiply(q3.copy(g0[i]).slerp(Qi, low)); fo.quaternion.copy(q.invert()).multiply(q2); toe.quaternion.slerp(q3.setFromAxisAngle(X, -1.3), low);
     });
   }
