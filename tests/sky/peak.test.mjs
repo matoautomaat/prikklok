@@ -64,3 +64,17 @@ const up = play(C.roads.up, [0, 0, 52]), down = play(C.roads.down, [0, 0, 52]); 
 test('the road up, from the camp to the nest, with the real rules', () => fair(up));
 test('the road down, from the camp to the black lake', () => fair(down));
 test('the hidden crack leads to the quarry', () => { const [x, y, z] = C.roads.nian[0].walk[0]; place(x, y + 0.3, z); assert.equal(walk(C.roads.nian[0].walk), 'ok'); });
+test('each spring brings you onto its shelf, by hand and with room to spare', () => {
+  for (const [i, q] of C.roads.pads.entries()) { let ok = 0; for (const off of [-0.25, 0, 0.25]) for (const late of [0.1, 0.3, 0.5]) { place(q.from[0], q.from[1] + 0.4, q.from[2]); let t = 0; while (t < 5 && !(p.ground === q.q)) { const dx = q.to[0] - p.x, dz = q.to[2] - p.z, c = cos(off), n = sin(off); if (t > late && p.y > q.to[1] - 1.5) run(dx * c + dz * n, dz * c - dx * n, min(1, hypot(dx, dz) / 1.2)); else I.x = I.z = 0; step(); t += DT; } if (p.ground === q.q) ok++; } assert.ok(ok >= 6, `spring ${i}: ${ok} of 9`); }
+});
+test('homes, finds, cats and chests lie on the ground, not in a wall', () => {
+  const all = [...C.homes.map(q => [q.id, q]), ...C.finds.map(q => [q.id, q]), ...C.cats.map(q => [q.id, q]), ...C.treasures.map(q => [q.id, q]), ...C.guards.map(q => [q.id + '.stand', q.stand])]; assert.equal(C.cats.length, 10); assert.equal(C.treasures.length, 2);
+  for (const [k, q] of all) { place(q.x, q.y + 0.4, q.z); const f = floorAt(C, q.x, q.z, q.y + 1); assert.ok(abs(f - q.y) < 0.75, `${k}: floor ${f.toFixed(2)} for ${q.y.toFixed(2)}`); assert.ok(hypot(p.x - q.x, p.z - q.z) < 0.35 && p.ground, `${k}: pushed to ${[p.x, p.y, p.z].map(v => v.toFixed(1))} from ${[q.x, q.y, q.z].map(v => v.toFixed(1))}`); }
+});
+test('the last stones to the chest in the lake can be jumped', () => { place(24, -43.6, 0.5); const l = C.plan.teeth.slice(-3).map(t => C.solids.find(s => s.id === t.i)); for (const s of l) { let ok = false; const S = keep(); for (const j2 of [0, 0.32, 0.5]) { back(S); if (leap({ s }, { wait: 0, edge: 0.25, j2, glide: false, off: 0 })) { ok = true; break; } } assert.ok(ok, 'stone at ' + s.cz); } });
+test('indoors the lens stays in the room: from every place where you stand it finds room behind you', () => {
+  const B = C.walls, W_ = { heart: [B.A, B.B, B.door], hall_a: [B.A, B.A2], hall_b: [B.A], holle: [B.B], krakel: [B.B], maze: [B.B, ...B.maze], bowl: [B.C], lake: [B.C], crack: [B.A, B.A2], descent: [B.A, B.B], stairs: [B.A, B.B] }; let n = 0, tight = 0;
+  for (const c of [...C.cps.down.slice(1), ...C.guards.filter(g => g.y < 0).map(g => g.stand)]) { const r = C.inside(c.x, c.y + 0.3, c.z), w = W_[r]; assert.ok(w, 'room at ' + [c.x, c.y, c.z]); for (let a = 0; a < 8; a++) { n++; const L = lensAt(w, c.x, c.y, c.z, a * PI / 4, 1.7, 4.2, {}); if (hypot(L.x - c.x, L.z - c.z) < 1.1) tight++; for (const s of w) if (s.kind === 'land' && !(s.cy < L.y || s.cy - s.h > L.y)) assert.ok(s.sd(L.x, L.z) > -0.02, `${r}: the lens in the rock ${s.sd(L.x, L.z).toFixed(2)} from ${[c.x, c.z]} dir ${a} at ${[L.x, L.y, L.z].map(v => v.toFixed(1))}`); } }
+  assert.ok(tight / n < 0.25, `${tight} of ${n} too close`);
+});
+test('every area has its word in two languages and every giant its place', () => { for (const a of C.areas) assert.equal(C.texts['area.' + a.key].length, 2); assert.deepEqual(C.guards.map(g => g.id), GIANTS); for (const g of C.guards) { assert.ok(g.r >= 15.5, g.id); assert.ok(C.plan.lifts[g.id]); } for (const r of Object.keys(ROOM)) assert.ok(ROOM[r]); });

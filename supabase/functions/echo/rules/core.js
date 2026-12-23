@@ -21,10 +21,11 @@ import { learnsOf, learnt } from './moves.js';
 import { MATERIALS, LODES, LANTERNS, FULL, PAGE_GIFT, STARS, canMake, make, catchChance, catchingOf, elderById, hasStar, starsOf, withStars, meetingStars } from './catch.js';
 import { EASE, TEMPLE, TRAINER, givesAgain, roadsOf, trainerAt, trainerTeam } from './temples.js';
 import { TRIALS, pushSolved } from './trials.js';
+import { AGAIN, AGAIN_AFTER, ALL_FIVE, FIRST_FOUR, GIANT, GIANTS, HINT_AFTER, NEAR, giantTeam } from './giants.js';
 import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_crystals', 'no_dumplings', 'spar_first', 'full', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
-export const REFUSALS_2 = ['no_lantern', 'no_stones', 'tired']; // those that came with the lanterns and the fights in the field
+export const REFUSALS_2 = ['no_lantern', 'no_stones', 'tired', 'far', 'asleep']; // those that came with the lanterns and the fights in the field
 export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2];
 export const STARTERS = ['bambas', 'vonkel', 'porsela'];
 export const MAX_CREATURES = 60, EVEN = 15; // EVEN: the level everybody has in a friendly battle
@@ -55,7 +56,8 @@ export const newPlayer = now => ({
   bag: { crystals: 0, dumplings: 0, shards: Object.fromEntries(Object.keys(FAMILIES).map(f => [f, 0])), stones: Object.fromEntries(Object.keys(MATERIALS).map(k => [k, 0])), lanterns: { paper: 5, jade: 0, gold: 0, sky: 0 } },
   team: { fight: [], walk: [] }, trust: {}, spar: {}, book: {}, got: {}, gone: [], hold: null,
   keepers: {}, lost: {}, things: [], spots: {}, wonders: {}, share: false, met: {},
-  v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [], fight: null, fought: 0, // fight: the one that is going on; only that one counts. fought: when the last one ended
+  v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [], fight: null, fought: 0, giants: {}, lair: null, // giants: { nian: { met, n: times it bowed, at, lost } }; lair: the one you stand in
+  // fight: the one that is going on; only that one counts. fought: when the last one ended
   helped: 0, pace: { n: 60, d: 12, g: 30, at: now }, done: [],
 });
 // A save from before the lanterns and the temples: what it had stays as it was, the new things come beside it.
@@ -74,7 +76,7 @@ const PARTS = {
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
   keepers: p => p.keepers, things: p => p.things, spots: p => p.spots, wonders: p => p.wonders, share: p => p.share, started: p => p.started,
-  party: p => p.party, pages: p => p.pages, temples: p => p.temples, roads: p => p.roads, trials: p => p.trials, woke: p => p.woke, beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
+  party: p => p.party, pages: p => p.pages, temples: p => p.temples, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
 };
 export const emptyState = () => ({ rev: 0, creatures: [], ...Object.fromEntries(Object.keys(PARTS).map(k => [k, PARTS[k](newPlayer(0), { backOf: () => 0 })])) });
 // puts an answer in the state (a new state; the old one is not touched). `creatures` holds only who changed, `left` who went.
@@ -313,11 +315,29 @@ export function createCore(db, world = WORLD) {
       x.part('team', 'party');
       return { id: c.id, got: x.give({ shards: { [fam]: c.stage ? 10 : 3 + Math.floor(c.level / 5) } }) };
     },
+    // ---- the giants of the dark mountain (giants.js)
+    lair(x) { // { id }: you step into its lair. Only from there you can begin
+      const { p, now } = x, g = isId(x.args.id) && own(GIANT, x.args.id);
+      if (!g) no('bad');
+      p.giants ??= {};
+      const first = !p.giants[g.id];
+      p.giants[g.id] ??= { met: now, n: 0, at: 0, lost: 0 };
+      p.lair = { id: g.id, at: now };
+      x.part('giants');
+      return { id: g.id, first };
+    },
     // ---- the field: fights turn by turn (field.js), lanterns, stones, study pages, temples and trials
-    async fight(x) { // { wild } or { trainer } -> what createField needs; it counts only when fightEnd has seen your choices
-      const { p, now } = x, { wild, trainer } = x.args;
+    async fight(x) { // { wild }, { trainer } or { giant } -> what createField needs; it counts only when fightEnd has seen your choices
+      const { p, now } = x, { wild, trainer, giant } = x.args;
       let f;
-      if (trainer !== undefined) {
+      if (giant !== undefined) { // in the table it is a trainer called `giant.<id>`
+        const g = isId(giant) && own(GIANT, giant);
+        if (!g) no('bad');
+        if (p.lair?.id !== g.id || now - p.lair.at > NEAR) no('far');
+        if (g === GIANTS[4] && FIRST_FOUR.some(id => !p.giants[id]?.n)) no('asleep');
+        x.well(x.list); // before a giant everybody is well, so it is only about how you play
+        f = { kind: 'trainer', vs: 'giant.' + g.id, skill: 'master', theirs: giantTeam(g.id), luck: null };
+      } else if (trainer !== undefined) {
         const t = isId(trainer) && own(TRAINER, trainer);
         if (!t) no('bad');
         const is = trainerAt(t, now, { won: p.temples, roads: p.roads });
@@ -356,7 +376,21 @@ export function createCore(db, world = WORLD) {
       for (const { id, left, used } of r.result.team) { const c = x.list.find(o => o.id === id); if (c) x.changed(worn(c, left, used)); }
       x.learn(out, r.result.xp);
       for (const s of new Set(r.strong ?? [])) x.star(s, 'strong');
-      if (f.kind === 'trainer') {
+      if (f.vs.startsWith('giant.')) {
+        const g = GIANT[f.vs.slice(6)], q = p.giants[g.id];
+        out.giant = g.id;
+        if (won) {
+          out.first = !q.n;
+          out.got = x.give(out.first ? g.gives : now - q.at > AGAIN_AFTER ? AGAIN : {});
+          if (out.first || now - q.at > AGAIN_AFTER) q.at = now;
+          q.n++; q.lost = 0;
+          if (GIANTS.every(o => p.giants[o.id]?.n)) { p.owned ??= { wear: [], people: [] }; if (!p.owned.people.includes(ALL_FIVE.people)) { p.owned.people.push(ALL_FIVE.people); out.people = ALL_FIVE.people; } } // all five
+        } else {
+          if (how === 'lost' && ++q.lost >= HINT_AFTER) out.hint = g.hints[r.result.part];
+          x.well(x.list); // you are carried outside, and nothing is lost
+        }
+        x.part('giants');
+      } else if (f.kind === 'trainer') {
         const t = TRAINER[f.vs], first = won && !p.temples[t.id];
         if (won) {
           p.temples[t.id] = { n: (p.temples[t.id]?.n ?? 0) + 1, at: now };

@@ -94,6 +94,7 @@ export function createHome({ W, C, w, beasts, me, pieces = w?.pieces, sky = null
     koi: { n: 3, at: round(2.3, 7), fish: true, go(o) { plan(o, 'do', 'look', 0); plan(o, 'do', 'sit', 7 + R() * 6); plan(o, 'do', 'hop', 0); } },
     lanterntree: { n: 3, at: round(1.5, 5), night: 2.5, go(o, th) { plan(o, 'look', th.x, th.y + 2, th.z, 1.6); plan(o, 'do', R() < 0.4 ? 'sleep' : 'sit', 9 + R() * 8); } },
     crystallamp: { n: 2, at: round(0.95, 5), night: 2, go(o, th) { plan(o, 'look', th.x, th.y + 1, th.z, 1.4); plan(o, 'do', 'sit', 7 + R() * 6); } },
+    ...Object.fromEntries(['nianbell', 'tiledrum', 'deeplamp', 'thundervane', 'moonhelm'].map((k, i) => [k, { n: 2, at: round(1.1, 5), night: i === 2 || i === 4 ? 2.5 : 1, go(o, th) { plan(o, 'look', th.x, th.y + 1.2, th.z, 1.6); plan(o, 'do', i < 2 ? 'hop' : 'sit', i < 2 ? 0 : 7 + R() * 6); plan(o, 'do', 'happy', 0); } }])), // what the giants gave you (giant_gifts.js)
     moonlamp: { n: 2, at: round(0.95, 5), night: 3, go(o, th) { plan(o, 'look', th.x, th.y + 1.3, th.z, 1.4); plan(o, 'do', 'sleep', 11 + R() * 8); } },
     mill: { n: 2, at: [[-0.7, 2.7], [0.8, 2.9]], go(o, th) { plan(o, 'look', th.x, th.y + 2.6, th.z, 1); plan(o, 'do', 'sit', 6 + R() * 5); plan(o, 'do', 'happy', 0); } },
     tent: { n: 1, at: [[0, 2.1]], night: 2, go(o, th) { put(th, 0, 0.1); plan(o, 'go', th.p.x, o.b.walk, th.p.z); put(th, 0, 3); plan(o, 'turn', th.p.x, 0, th.p.z, 0.8); plan(o, 'do', 'sleep', 14 + R() * 10); put(th, 0, 2.4); plan(o, 'go', th.p.x, o.b.walk, th.p.z); } },

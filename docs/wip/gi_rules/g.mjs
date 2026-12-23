@@ -1,0 +1,2 @@
+import * as THREE from '/home/user/prikklok-giants/web/vendor/three-0.188.0/three-wok.min.js'; import { gifts } from '/home/user/prikklok-giants/web/sky/echo/giant_gifts.js';
+for (const [n, l] of gifts({ toon: () => new THREE.MeshLambertMaterial() })) { const b = new THREE.Box3(); let t = 0; for (const p of l) { p.geometry.computeBoundingBox(); b.union(p.geometry.boundingBox); t += p.geometry.attributes.position.count / 3; } console.log(n, l.length, t, b.min.toArray().map(v => v.toFixed(2)).join(), b.max.toArray().map(v => v.toFixed(2)).join()); }
