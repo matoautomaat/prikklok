@@ -10,12 +10,12 @@ import { lensAt } from '../lens.js';
 import * as RU from './haunt_rules.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), lerp = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
-const wrap = a => { while (a > PI) a -= PI * 2; while (a < -PI) a += PI * 2; return a; }, KEY = 'wolkentuin.haunt.1', G = LEVEL.ground, F1 = LEVEL.first, AT = LEVEL.attic, B = LEVEL.cellar;
+const wrap = a => { while (a > PI) a -= PI * 2; while (a < -PI) a += PI * 2; return a; }, G = LEVEL.ground, F1 = LEVEL.first, AT = LEVEL.attic, B = LEVEL.cellar;
 export const HERE = { gate: [0, 0, 30, PI], garden: [2, 0, 12, PI], pond: [11.5, 0, 9.2, 1.9], hall: [0, G, -9.6, PI], dining: [-6.2, G, -10, -1.9], kitchen: [-7, G, -18.6, -2.2], library: [6.6, G, -12.4, 1.5], music: [6.6, G, -21, 1.6], back: [3.4, G, -21.4, -1.6], landing: [-2.4, F1, -18.9, 1.5], run: [6.2, F1, -19, 1.571], child: [8.6, F1, -15.4, 0.6], attic: [-5, AT, -19.4 + 3, 1.5], nook: [0, AT, -12.4, 0], jars: [-6.2, B, -24.4, -1], vault: [-9, B, -16.6, 0.2], table: [-6.0, G, -12.7, -1.571], trench: [-9, 0, 1, PI] };
 
 export function createHaunt(X) {
   const { w, C, cam, ui, t } = X, me = X.me, look = X.look || w.look, camera = w.camera, V = new THREE.Vector3(), root = ui.layer('ht-layer');
-  let S = RU.fresh(); try { S = RU.tidy(JSON.parse(localStorage.getItem(KEY))); } catch { /* a private window */ } S.seed++; const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* full */ } }; keep();
+  const KEY = 'wolkentuin.haunt.1.' + (X.save?.who || 'me'); let S = RU.fresh(); try { S = RU.tidy(JSON.parse(localStorage.getItem(KEY))); } catch { /* a private window */ } S.seed++; const keep = () => { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch { /* full */ } }; keep();
   let H = null, F = null, gone = false, near = null, busy = '', view = null, T = 0, real = 0, kIn = 0, quietT = 0, sheetOpen = null, act = null, still = 0, asked = false, lookYaw = 0; const eye = { x: 0, y: 2, z: 44, yaw: PI }, lan = { x: 0, y: 1, z: 40, power: 0, up: 0, lit: true }, was = { x: 0, z: 0 };
   const soft = () => S.soft !== false, zone = () => (H ? H.zone : 'out'), inside = () => zone() !== 'out', fear = RU.createFear({ seed: S.seed * 7919 + (Date.now() % 9973) });
   const NAMES = { close: 'creak', chair: 'creak', light: 'lamp', steps: 'steps_up', splash: 'drip', laugh: 'giggle' };

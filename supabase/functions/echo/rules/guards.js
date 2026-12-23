@@ -19,4 +19,4 @@ export const GUARD = Object.fromEntries(GUARDS.map(g => [g.id, g]));
 export const GUARD_LOST = ['Goed gespeeld! Rust even uit en probeer het nog eens.', '玩得不错！歇一歇，再来一次。'];
 // lost: how often you lost to him since you came. Two levels gentler every time, and from the third time one stays at home
 export const guardTeam = (g, lost = 0, friends = 60) => trainerTeam(g, Math.min(EASE, lost * 2), friends);
-export const guardAgain = (was, now) => (!was || now - was.at >= DAY ? { dumplings: 1 } : {}); // beaten again: something small, once a day of the isles
+export const guardAgain = (was, now) => (!was || now - (was.gave ?? was.at) >= DAY ? { dumplings: 1 } : {}); // beaten again: something small, once a day of the isles

@@ -8,6 +8,7 @@ const bool = (v, d) => (typeof v === 'boolean' ? v : d);
 const obj = v => (v && typeof v === 'object' && !Array.isArray(v) ? v : {});
 const one = (v, l) => (l.includes(v) ? v : l[0]);
 const names = v => (Array.isArray(v) ? [...new Set(v.filter(s => typeof s === 'string' && s.length < 40))].slice(0, 200) : []);
+const RARE = /^rare\./, toldOf = v => { const l = Array.isArray(v) ? [...new Set(v.filter(s => typeof s === 'string' && s.length < 60))] : [], old = new Set(l.filter(s => RARE.test(s)).slice(0, -40)); return l.filter(s => !old.has(s)).slice(0, 600); }; // rare animals pass by without end: only the last forty are kept, never at the cost of a story
 const marks = v => { const o = obj(v); return o.kinds ? { kinds: Object.fromEntries(Object.entries(obj(o.kinds)).filter(([k, n]) => k.length < 40 && (n === 1 || n === 2)).slice(0, 300)), families: names(o.families), all: Math.round(num(o.all, 0, 999, 0)) } : null; };
 export const MOVES = ['move', 'look', 'jump', 'jump2', 'glide', 'slide', 'dive', 'smash', 'wall', 'rope', 'long']; // what the small pictures teach
 
@@ -18,7 +19,7 @@ function clean(raw) {
     look: { who: one(l.who, ['lan', 'bo', 'xin', 'asami']), palette: Math.round(num(l.palette, 0, 7, 0)), umbrella: Math.round(num(l.umbrella, 0, 11, 0)), ...Object.fromEntries(SLOTS.map(k => [k, WEAR_ID[l[k]]?.slot === k ? l[k] : ''])) },
     settings: { quality: one(s.quality, ['auto', 'high', 'medium', 'low']), sfx: num(s.sfx, 0, 1, 0.8), music: num(s.music, 0, 1, 0.6), haptics: bool(s.haptics, true), saver: bool(s.saver, false), shake: bool(s.shake, true), sens: num(s.sens, 0.4, 2, 1) },
     known: Object.fromEntries(MOVES.map(m => [m, Math.round(num(k[m], 0, 9, 0))])),
-    areas: names(r.areas), told: names(r.told), // places you have been, things the guide already said
+    areas: names(r.areas), told: toldOf(r.told), // places you have been, things the guide already said
     dex: marks(r.dex), // what the monster book has shown you already
     at: [a.x, a.y, a.z, a.yaw].every(Number.isFinite) && typeof a.place === 'string' ? { place: a.place, x: a.x, y: a.y, z: a.z, yaw: a.yaw, t: num(a.t, 0, 1e15, 0) } : null,
   };
@@ -32,7 +33,7 @@ export function createProfile(who = 'me', store = globalThis.localStorage) {
   const d = clean(raw), save = () => put(KEY, JSON.stringify(d));
   const add = (list, k) => { if (list.includes(k)) return false; list.push(k); save(); return true; };
   return {
-    get look() { return d.look; }, get settings() { return d.settings; }, get areas() { return d.areas; }, get at() { return d.at; },
+    who, get look() { return d.look; }, get settings() { return d.settings; }, get areas() { return d.areas; }, get at() { return d.at; },
     setLook(o) { Object.assign(d.look, o); d.look = clean({ look: d.look }).look; save(); },
     set(o) { Object.assign(d.settings, o); Object.assign(d.settings, clean({ settings: d.settings }).settings); save(); },
     knows: m => d.known[m] || 0,

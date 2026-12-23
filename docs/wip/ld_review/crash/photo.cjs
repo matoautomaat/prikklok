@@ -1,0 +1,6 @@
+require('./lib.cjs')('place=haunt&at=hall&film=0&me=c2',async p=>{
+ await p.evaluate(()=>__sky.ui.on.stay());await p.waitForTimeout(4000);
+ const st=()=>p.evaluate(()=>{const c=__sky.w.camera,a=__sky.at,d=[c.position.x-a.x,c.position.y-a.y,c.position.z-a.z];return JSON.stringify({state:__sky.state,dist:+Math.hypot(d[0],d[2]).toFixed(2),up:+d[1].toFixed(2),around:Math.round(Math.atan2(d[0],d[2])*180/Math.PI)});});
+ for(const [n,at] of [['garden',[2,0.2,12]],['hall',null]]){await p.evaluate(([n,q])=>{const w=__sky.resto.where(n);__sky.set(w.x,w.y,w.z,w.yaw);},[n]);await p.waitForTimeout(1500);console.log(n,'play',await st());await p.evaluate(()=>__sky.photo());await p.waitForTimeout(2500);console.log('photo',await st());await p.screenshot({path:'photo_'+n+'.png'});
+  await p.mouse.move(200,400);await p.mouse.down();for(let i=1;i<=10;i++){await p.mouse.move(200+i*15,400);await p.waitForTimeout(30);}await p.mouse.up();await p.waitForTimeout(1500);console.log('dragged',await st());await p.mouse.move(200,300);for(let i=0;i<5;i++){await p.mouse.wheel(0,-200);await p.waitForTimeout(50);}await p.waitForTimeout(1500);console.log('closer',await st());await p.evaluate(()=>__sky.parts.photo.close());await p.waitForTimeout(1000);}
+},{init:()=>{localStorage.setItem('wolkentuin.haunt.1',JSON.stringify({soft:true,lit:['vault'],done:0,sat:0,seed:3}));}});

@@ -359,7 +359,7 @@ export function createCore(db, world = WORLD) {
       if (!f || f.staff !== x.staff) no('gone');
       if (f.result) return { ...f.result, again: true }; // decided already: nothing twice
       if (p.fight !== f.id || (f.kind === 'wild' && p.gone.includes(f.vs))) no('gone'); // you began another one, or that animal has gone home or with you already
-      if (now - f.at > 3 * 60 * MIN) no('old');
+      if (now - f.at > (own(GUARD, f.vs) ? 7 * 24 : 3) * 60 * MIN) no('old'); // a guard's present comes once: a phone locked for a whole shift may still bring it
       const r = playField({ seed: f.seed, mine: f.mine, theirs: f.theirs, kind: f.kind, skill: f.skill, choices, catching: f.luck && catchingOf(f.luck) });
       if (!r.ok || !r.done) no('bad');
       const { won, how, turns } = r.result, w = f.theirs[0], out = { fight: f.id, vs: f.vs, kind: f.kind, won, how, turns };
@@ -372,7 +372,7 @@ export function createCore(db, world = WORLD) {
         if (won) {
           out.first = !was;
           out.got = x.give(was ? guardAgain(was, now) : GUARD[f.vs].gives);
-          p.guards[f.vs] = { n: (was?.n ?? 0) + 1, at: now };
+          p.guards[f.vs] = { n: (was?.n ?? 0) + 1, at: now, gave: out.first || now - (was.gave ?? was.at) >= DAY ? now : was.gave ?? was.at };
           x.part('guards');
         } else if (how === 'lost') p.lost[f.vs] = (p.lost[f.vs] ?? 0) + 1;
         x.well(x.list); // and afterwards again: it costs nothing
