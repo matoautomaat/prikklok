@@ -3,7 +3,7 @@ isles, with a high rim round it and rocky stems up to the isles; its head, paws 
 seen from far) and put together in one bending body by echo/homeshell.js.
 
     python homeshell.py <out.pack>      (python with bpy: only used to thin out the nets)
-Written at 1/8 of its size, like turtle.pack. x is the way to the head, y up, z to the side. The numbers under PLACE are the same as in homeshell.js.
+Written at 1/8 of its size, like turtle.pack, the shell at 1/16 (WIDE: the pack can step no further than 32 m). x is the way to the head, y up, z to the side. The numbers under PLACE are the same as in homeshell.js.
 """
 import sys, os, math, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
@@ -11,7 +11,7 @@ import turtle as T
 from turtle import A, PI, TAU, unit, sm, mix, noise, hexc, put, write, STONE, SLATE, JADE, DEEP, MOSS, LIME, CREAM, SAND
 # PLACE: the middle in the world, the way it looks, half the length and half the width of the shell, how square its oval is
 MID, YAW, HL, HW, POW = (13.0, 1.0), -PI / 2 + .13, 176.0, 146.0, 2.45
-PLATES, RIM = 78, 34
+PLATES, RIM, WIDE = 78, 34, 16.0
 def local(x, z): x, z = x - MID[0], z - MID[1]; c, s = math.cos(YAW), math.sin(YAW); return x * c - z * s, x * s + z * c
 def oval(t, k=1.0): c, s = np.cos(t), np.sin(t); return np.stack([np.sign(c) * np.abs(c) ** (2 / POW) * HL * k, np.sign(s) * np.abs(s) ** (2 / POW) * HW * k], -1)
 def part(P): return (np.abs(P[..., 0] / HL) ** POW + np.abs(P[..., 1] / HW) ** POW) ** (1 / POW)
@@ -55,7 +55,7 @@ def plates():
         t += [(4 * m + i, 5 * m, 4 * m + (i + 1) % m) for i in range(m)]; t = np.array(t); f = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]); t[f[:, 1] < 0] = t[f[:, 1] < 0][:, ::-1]; f = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]); n = np.zeros_like(P); [np.add.at(n, t[:, k], f) for k in range(3)]
         n1, n2 = noise(P, .10, 21)[:, None], noise(P, .022, 22)[:, None]; base = mix(mix(STONE, hexc('#E4D8BC'), .4), JADE * 1.08, sm(-.5, .7, n2 + .55 * tone) * .72); c = mix(SLATE * .55, base, np.clip(w, 0, 1)) * mix(1, w, .5) * (1 + .07 * tone + .05 * n1)
         moss = sm(.25, .85, .5 * n1 + .55 * n2 + .75 * (w < .5)); c = mix(c, mix(MOSS, LIME, sm(-.8, .9, n1)), moss * .78); o = sum(len(x) for x in X); X.append(P); N.append(unit(n)); K.append(c); F.append(t + o)
-    put('hs_shell', 'shell', np.concatenate(X), np.concatenate(N), np.concatenate(K), np.concatenate(F), tile=34)
+    put('hs_shell', 'shell', np.concatenate(X), np.concatenate(N), np.concatenate(K), np.concatenate(F), tile=34, scale=WIDE)
 def rim():
     """the edge: great upright plates that bend outward, each with a keel, and the under side as far as somebody can see it"""
     prof = A((-6, -1.5, .1), (-2.5, 3.2, .8), (1.5, 6.6, 1), (7, 6.2, 1), (12, 1.4, 1), (14.5, -6, .8), (11, -13, .3), (2, -19, 0)).reshape(-1, 3); r = np.random.default_rng(7)
@@ -64,7 +64,7 @@ def rim():
     for d, y, k in prof: P.append(np.stack([e[:, 0] + nn[:, 0] * (d + 2.4 * k * cush), y0 + (y * hi if y > 0 else y) - 1.6 * k * (1 - cush) + 1.2 * k * cush, e[:, 1] + nn[:, 1] * (d + 2.4 * k * cush)], 1))
     P = np.array(P); m, n = P.shape[:2]; X = P.reshape(-1, 3); I = np.arange(m * n).reshape(m, n); F = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); mid = np.concatenate([e * .93, (y0 - 8)[:, None]], 1)[:, [0, 2, 1]]; out = X - np.tile(mid, (m, 1)); f = np.cross(X[F[:, 1]] - X[F[:, 0]], X[F[:, 2]] - X[F[:, 0]]); b = (f * out[F].mean(1)).sum(1) < 0; F[b] = F[b][:, ::-1]; f[b] *= -1; N = np.zeros_like(X); [np.add.at(N, F[:, k], f) for k in range(3)]; N = N.reshape(m, n, 3); N[:, 0] += N[:, -1]; N[:, -1] = N[:, 0]; N = unit(N.reshape(-1, 3))
     n1, n2 = noise(X, .10, 21)[:, None], noise(X, .03, 23)[:, None]; pc = r.uniform(-1, 1, (RIM, 1))[np.tile(w, m)]; k = np.tile(cush, m)[:, None]; row = np.repeat(np.arange(m), n)[:, None]; c = mix(SLATE * .6, mix(mix(STONE, hexc('#EADFC4'), .55), JADE * 1.05, sm(-.1, .8, n2 + .5 * pc) * .55), k) * (1 + .08 * pc + .05 * n1) * mix(.8, 1.06, sm(0, 3, row)); c = np.where(row >= 6, mix(mix(CREAM, SAND, .5), DEEP, .35), c)
-    moss = sm(.7, 1.15, N[:, 1:2] * .75 + .5 * n2 + .25 * n1 + .35 * (1 - k)); c = mix(c, mix(MOSS, LIME, sm(-.8, .9, n1)), moss * .8 * (row < 5)); put('hs_shell', 'shell', X, N, c, F, tile=30)
+    moss = sm(.7, 1.15, N[:, 1:2] * .75 + .5 * n2 + .25 * n1 + .35 * (1 - k)); c = mix(c, mix(MOSS, LIME, sm(-.8, .9, n1)), moss * .8 * (row < 5)); put('hs_shell', 'shell', X, N, c, F, tile=30, scale=WIDE)
 # the stems: under which isle (x, z in the world), how wide its foot is and how low that hangs
 STEMS = [(2, 2, 17, -7), (26, 16, 8, -6), (-27, 16, 8, -6), (-67, -3, 11, -8), (-61, 11, 7, -8), (-5, -62, 9, -6), (10, -60, 7, -6), (-8, -80, 8, -.5), (57, -20, 8, -3), (60, 28, 10, -5), (74, 36, 6, -1), (98, -100, 7, -17), (-40, 91, 9, -8), (-19, 91, 9, -8), (2, 91, 9, -8)]
 def stems():
@@ -76,7 +76,7 @@ def stems():
         for g in range(4):
             for i in range(n): p, q = g * n + i, g * n + (i + 1) % n; F += [(p, p + n, q + n), (p, q + n, q)]
         F = np.array(F); f = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); out = P[F].mean(1) - [cx, 0, cz]; out[:, 1] = 0; b = (f * out).sum(1) < 0; F[b] = F[b][:, ::-1]; f[b] *= -1; N = np.zeros_like(P); [np.add.at(N, F[:, k], f) for k in range(3)]; n1 = noise(P, .16, 31)[:, None]
-        c = mix(hexc('#8A7E78'), hexc('#B9A88E'), sm(-.6, .8, n1)) * mix(1.0, .62, W); c = mix(c, mix(MOSS, LIME, .3 + .4 * sm(-.5, .8, n1)), sm(.42, .0, W + .22 * n1) * .85); put('hs_shell', 'shell', P, unit(N), c, F, tile=26)
+        c = mix(hexc('#8A7E78'), hexc('#B9A88E'), sm(-.6, .8, n1)) * mix(1.0, .62, W); c = mix(c, mix(MOSS, LIME, .3 + .4 * sm(-.5, .8, n1)), sm(.42, .0, W + .22 * n1) * .85); put('hs_shell', 'shell', P, unit(N), c, F, tile=26, scale=WIDE)
 def bodies():
     """the head, a paw, an arm and the tail of turtle.py with fewer triangles, under names of our own"""
     many = {11200: 3500, 1500: 330, 2300: 620, 700: 170}; thin = T.thin; T.thin = lambda P, F, n: thin(P, F, many.get(n, 330)); T.head(); T.arm(); T.paw(); T.thin = lambda P, F, n: thin(P, F, 170 if n == 700 else 420); T.tail(); T.thin = thin

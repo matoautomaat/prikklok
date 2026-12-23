@@ -32,7 +32,7 @@ export async function createHomeShell({ T, look, pieces, at = 0 }) {
   await pieces.add('homeshell', {}, false); if (!pieces.has('hs_shell')) throw new Error('homeshell: empty');
   const group = new THREE.Group(); group.name = 'homeshell'; group.position.set(PLACE.x, PLACE.y, PLACE.z); group.rotation.y = PLACE.yaw;
   const hazeOf = { id: 'home', value: { value: new THREE.Vector4(60, 900, -30, -104) } }, M = Object.fromEntries(['shell', 'skin', 'eye'].map(k => [k, T.haze(T.M[k], hazeOf)]));
-  const shell = new THREE.Mesh(pieces.parts('hs_shell')[0].geometry, M.shell); shell.scale.setScalar(S); shell.name = 'shell'; group.add(shell);
+  const shell = new THREE.Mesh(pieces.parts('hs_shell')[0].geometry, M.shell); shell.scale.setScalar(S * 2); shell.name = 'shell'; group.add(shell);
 
   // the bones: 0 the shell, 1 neck, 2 head, 3-4 lids, 5-8 arms, 9-12 paws, 13-14 tail
   const bones = Array.from({ length: 15 }, () => { const b = new THREE.Bone(); b.rotation.order = 'YZX'; return b; }), [root, neck, head, l1, l2] = bones, lids = [l1, l2], arms = bones.slice(5, 9), paws = bones.slice(9, 13), [ta, tb] = bones.slice(13);

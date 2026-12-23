@@ -108,6 +108,13 @@ const S = {
   'find.masker': ['De Maskerkoning: "Vijf reuzen bogen voor jou. Nu buig ik ook."', '面具王：“五只巨兽向你低头，如今我也一样。”'],
   'find.asami.yes': ['Asami: "Wat een sterke vriend heb jij! Ik ga met je mee."', '朝美："你的伙伴真厉害！我跟你一起走。"'],
 
+  // the temples and their trainers (echo/temples.js)
+  temples: ['Tempels', '亭庙'],
+  'temple.road': ['Kom terug als de lantaarns branden bij de {n}.', '等{n}的灯亮了再来吧。'],
+  'temple.first': ['Speel eerst met {n}.', '先和{n}玩一局吧。'],
+  'temple.rest': ['Mijn team rust nog even uit. Tot later.', '我的队伍还在休息，回头见。'],
+  'temple.lit': ['De lantaarns branden. Bij de {n} willen ze ook spelen.', '灯亮了。{n}那边也想和你玩。'],
+  'temple.all': ['De lantaarns van alle zes de tempels branden.', '六座亭庙的灯都亮了。'],
   // the turn-based fight (echo/duel_ui.js); names of moves, styles and lanterns stand with their rules
   'duel.first': ['Kies wat {name} doet. Houd vast om eerst te kijken.', '选{name}要做的动作，按住可以先看看'],
   'duel.lv': ['niv. {n}', '{n}级'],
