@@ -26,8 +26,8 @@ const HILLS = {
 };
 // places that are level: [x, z, height, r, soft]
 const LEVEL = {
-  south: [[-65, 76, 0.3, 2.6, 5], [11.5, 151, 0.2, 2.6, 5], [-182, 134, 2.6, 5, 8], [92, 158, -0.5, 8, 9], [-179, 108, 4.2, 5, 8]],
-  west: [[-94, 12, -0.7, 2.4, 5], [-107, 10, 0.25, 2.6, 5], [-125, 10, 0.25, 2.6, 5], [-201, -48.6, 1.1, 2.4, 4], [-201, -59.4, 1.2, 2.4, 4], [-212, -98, 2, 14, 10], [-152, -104, 14, 6, 8], [-138, -34, 1.6, 7, 7], [-160, 21, 3.2, 6, 8]],
+  south: [[-65, 76, 0.3, 2.6, 5], [11.5, 151, 0.2, 2.6, 5], [-182, 134, 2.6, 5, 8], [92, 158, -0.5, 8, 9], [-179, 108, 4.2, 5, 8], [-189, 110, 3.4, 3.4, 5]],
+  west: [[-94, 12, -0.7, 2.4, 5], [-107, 10, 0.25, 2.6, 5], [-125, 10, 0.25, 2.6, 5], [-201, -48.6, 1.1, 2.4, 4], [-201, -59.4, 1.2, 2.4, 4], [-212, -98, 2, 14, 10], [-152, -104, 14, 6, 8], [-138, -34, 1.6, 7, 7], [-160, 21, 3.2, 6, 8], [-101, -117, 9, 4, 6]],
 };
 const RIVER = [[-118, -38], [-112, -28], [-104, -17], [-107, -5], [-116, 5], [-117.5, 16], [-111, 28], [-104.5, 39], [-109, 50], [-117, 58], [-119, 66]], STREAM = [[-176, -65], [-182, -57.5], [-190, -51.5], [-198, -53], [-204, -55], [-211, -51.5], [-218, -54], [-226, -60]];
 const POND = [-107, 167, 0.9]; // still water in the fields: x, z, height of its bank
@@ -101,7 +101,7 @@ export function addWide(K, H, { south, west }) {
     // the old tree on the long hill: you see it from everywhere, and it is a good place to sit
     elder('a', -179, 108, 0.8, 1.05); for (const [x, z, a] of [[-172.6, 111, -1.1], [-179.6, 115, 0.1]]) K.box(x, top(x, z) + 0.45, z, 1.2, 0.35, { look: 'logseat', h: 0.45, yaw: a, turns: true }); lamp(-178.6, 128);
     home('grass', -182, 134, 3, 4); home('grass', -192, 122, 3, 4); home('wood', -189, 110, 2.6, 4); home('grass', -196, 137, 3, 4); home('ledge', -199, 148, 2.6, 2); find('c', -189, 145); find('d', -200, 128);
-    for (const [n, x, z, s] of [['tree_gold', -139, 146, 2.2], ['tree_round', -96, 128, 1.9], ['tree_round', -72, 118, 1.7], ['tree_round', -124, 100, 2], ['tree_gold', -70, 96, 1.6], ['tree_round', -150, 172, 1.8], ['tree_round', -143, 177, 1.5], ['tree_round', -104, 172, 1.7], ['tree_gold', -200, 112, 1.6], ['tree_round', -146, 88, 1.6]]) lone(n, x, z, s);
+    for (const [n, x, z, s] of [['tree_gold', -139, 146, 2.2], ['tree_round', -96, 128, 1.9], ['tree_round', -72, 118, 1.7], ['tree_round', -124, 100, 2], ['tree_gold', -70, 96, 1.6], ['tree_round', -150, 172, 1.8], ['tree_round', -143, 177, 1.5], ['tree_round', -104, 172, 1.7], ['tree_gold', -196, 118, 1.6], ['tree_round', -146, 88, 1.6]]) lone(n, x, z, s);
     rock('rock_a', -128, 97, 1.8); rock('rock_b', -112, 180, 1.7, 0.6);
     grow('flowers', [[-68, 84, 1.3], [-84, 98, 1.4], [-98, 124, 1.5], [-122, 128, 1.4], [-138, 116, 1.5], [-150, 130, 1.4], [-166, 126, 1.4], [-140, 140, 1.5], [-112, 150, 1.4], [-88, 146, 1.5], [-188, 126, 1.3], [-130, 172, 1.4], [-162, 106, 1.3], [-108, 108, 1.4]]); grow('bush', [[-133, 98, 1.3], [-69, 120, 1.2], [-146, 174, 1.3], [-205, 134, 1.2], [-94, 90, 1.2]]);
     { const [x, z, y] = POND; pool(y - 0.4, [x, z, 5.4], [x - 4, z - 0.6, 4], [x + 5, z + 1.4, 4.4]); for (const [a, b] of [[-2, 1], [3, -1.4], [6, 2]]) decor('lotus_small', x + a, y - 0.36, z + b, a, 1.4); grow('reeds', [[x - 8, z + 1, 1.3], [x - 6, z + 4, 1.2], [x + 9.4, z + 3.4, 1.3], [x + 3, z - 6, 1.1]]); }
@@ -115,7 +115,7 @@ export function addWide(K, H, { south, west }) {
     { const x = 94, z = 164, y = top(x, z) - 0.05, k = 1.1; thing('moongate', x, z, 0.6, k, y); for (const q of [-1, 1]) { const c = Math.cos(0.6), n = Math.sin(0.6); K.box(x + q * 3.4 * k * c, y + 2.5 * k, z - q * 3.4 * k * n, 1.1 * k, 0.6 * k, { look: 'none', h: 2.8 * k, yaw: 0.6, turns: true }); } } // a round gate that frames the sea of clouds
     for (const [x, z, a] of [[-14, 190.5, 0.1], [54, 190.6, -0.2], [84, 160.6, 0.6]]) K.box(x, top(x, z) + 0.45, z, 1.2, 0.35, { look: 'logseat', h: 0.45, yaw: a, turns: true });
     for (const [n, x, z, s] of [['tree_round', -36, 163, 1.6], ['tree_round', 50, 163, 1.7], ['tree_gold', 46, 168, 1.4], ['tree_round', 76, 153, 1.6], ['tree_round', -66, 187, 1.5]]) lone(n, x, z, s);
-    rock('rock_a', -40, 196, 1.7); rock('rock_b', 70, 203, 1.6, 1); rock('rock_a', 113, 152, 1.5, 2); grow('reeds', [[16, 189.6, 1.4], [27, 191.4, 1.3], [52, 199, 1.3], [8, 203, 1.2], [36, 207.6, 1.3]]); grow('bush', [[-30, 168, 1.2], [54, 170, 1.3], [-56, 156, 1.2], [20, 168, 1.1]]); grow('flowers', [[-48, 170, 1.2], [4, 172, 1.2], [66, 162, 1.2]]);
+    rock('rock_a', -40, 196, 1.7); rock('rock_b', 70, 203, 1.6, 1); rock('rock_a', 113, 152, 1.5, 2); grow('reeds', [[16, 189.6, 1.4], [27, 191.4, 1.3], [52, 199, 1.3], [7, 190, 1.2], [36, 207.6, 1.3]]); grow('bush', [[-30, 168, 1.2], [54, 170, 1.3], [-56, 156, 1.2], [20, 168, 1.1]]); grow('flowers', [[-48, 170, 1.2], [4, 172, 1.2], [66, 162, 1.2]]);
     safe(11.5, 154); safe(-42, 178); safe(88, 163);
     trail('resto', 'fields', [5, 80], [-10, 75], [-46, 75], [-52, 76], [-66, 76], ...along('cars')); trail('resto', 'coast', [11.5, 73], [11.5, 100], [11.5, 117], [11.5, 150], ...along('long'), ...part('sea', 12, 177)); trail('fields', 'coast', ...along('sea'));
   }
@@ -134,16 +134,16 @@ export function addWide(K, H, { south, west }) {
     { const x = -160, z = 14.4; thing('root_arch', x, z, 0.2); for (const q of [-1, 1]) body(x + q * 2.75 * Math.cos(0.2), top(x, z) + 2.6, z - q * 2.75 * Math.sin(0.2), 0.72, 2.8); }
     for (const [x, z] of [[-134, -36], [-146, -40], [-128, -26], [-163, 27], [-155, 25], [-166, 16]]) thing('shroom_m', x, z); for (const [x, z] of [[-138.6, -29], [-149, -30], [-133, -44], [-157, 28], [-154, 18], [-168, 21], [-187, 18], [-173, 37], [-213, 40]]) thing('shroom_s', x, z);
     for (const [x, z] of [[-137, -28], [-143, -38], [-157, 17], [-164, 20]]) thing('lantern_float', x, z, 0, 1, top(x, z) + 4.4);
-    grow('reeds', [[-194, -48.6, 1.1], [-208, -57, 1.1], [-186, -58, 1.1], [-214, -56.6, 1.2]]);
-    for (const [x, z] of [[-97, 3], [-99, 1], [-96, 20], [-98, 23], [-121, -30], [-123, -27]]) bamboo(x, z); rock('rock_a', -108, -29, 1.6, 0.5); rock('rock_b', -124, 36, 1.5, 1);
+    grow('reeds', [[-194, -48.6, 1.1], [-208, -57, 1.1], [-184.6, -50, 1.1], [-214, -56.6, 1.2]]);
+    for (const [x, z] of [[-97, 3], [-99, 1], [-95.6, 17.6], [-96, 28.6], [-121, -30], [-123, -27]]) bamboo(x, z); rock('rock_a', -108, -29, 1.6, 0.5); rock('rock_b', -124, 36, 1.5, 1);
     safe(-98, 11.4); safe(-128, 13); safe(-138, -34); safe(-197, 38); safe(-198, -46);
 
     setArea('range');
-    home('ledge', -152, -104, 3, 4); home('air', -101, -118, 2.8, 4); home('grass', -166, -124, 2.8, 4); find('x', -138, -113); find('c', -101, -131); find('d', -176, -134);
+    home('ledge', -152, -104, 3, 4); home('air', -101, -117, 2.8, 4); home('grass', -166, -124, 2.8, 4); find('x', -138, -113); find('c', -101, -131); find('d', -176, -134);
     // bare rock that sticks out of the slopes: round every top, never on a road or in a home
     for (const [x, z, r, n] of [[-138, -113, 17, 22], [-101, -130, 12, 12], [-164, -88, 18, 12], [-183, -79, 14, 10], [-201, -81, 9, 6], [-218, -67, 10, 7], [-120, -86, 14, 6], [-158, -142, 15, 8], [-176, -122, 12, 5]]) for (let i = 0; i < n; i++) {
       const a = i * 2.4 + x, d = r * (0.3 + 0.7 * ((i * 0.618) % 1)), u = x + Math.cos(a) * d, v = z + Math.sin(a) * d, s = 1.7 + 1.7 * ((i * 0.37 + 0.3) % 1), slope = Math.hypot(top(u + 0.7, v) - top(u - 0.7, v), top(u, v + 0.7) - top(u, v - 0.7)) / 1.4; if (g.sd(u, v) > -4 || slope < 0.35 || slope > 1) continue; // where it is steeper the ground itself is rock
-      if (Object.keys(lines).some(k => near(u, v, lines[k]) < s * 1.5 + 2.4) || [...C.homes, ...C.finds].some(h => Math.hypot(h.x - u, h.z - v) < (h.r || 1) + s * 1.5 + 0.6)) continue; rock(slope > 0.8 || i % 3 ? 'rock_b' : 'rock_a', u, v, s, a, top(u, v) - 0.4 * s); }
+      if (Object.keys(lines).some(k => near(u, v, lines[k]) < s * 1.5 + 2.4) || [...C.homes, ...C.finds].some(h => Math.hypot(h.x - u, h.z - v) < (h.r || 1) + s * 1.5 + 0.6)) continue; rock(slope > 0.8 || i % 3 ? 'rock_b' : 'rock_a', u, v, s, a, top(u, v) - 0.4 * s), C.decor.at(-1).free = true; }
     for (const [x, z] of [[-92, -138], [-146, -156], [-176, -108]]) { thing('spire', x, z, x, 1.1, top(x, z) - 0.3).far = true; body(x, top(x, z) + 6, z, 1.5, 6.4); body(x, top(x, z) + 12, z, 0.9, 6); }
     { const x = -134, z = -107; thing('banner', x, z, 0.6); body(x, top(x, z) + 3, z, 0.16, 3); }
     for (const [n, x, z, s] of [['tree_gold', -128, -70, 1.7], ['tree_round', -118, -66, 1.6], ['tree_gold', -160, -60, 1.6], ['tree_gold', -190, -128, 1.5], ['tree_gold', -108, -106, 1.4]]) lone(n, x, z, s);

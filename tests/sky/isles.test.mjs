@@ -5,6 +5,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
 import { makeCourse, SIZE, WORLD } from '../../web/sky/places/isles.js';
+import { WIDE } from '../../web/sky/places/isles_wide.js';
 import { createRace, newRunner, floorAt } from '../../web/sky/sim.js';
 
 const C = makeCourse(), lands = C.solids.filter(s => s.kind === 'land'), HOMES = new URL('../../web/sky/echo/rules/homes.js', import.meta.url);
@@ -90,7 +91,7 @@ function walker(x, y, z) {
 }
 
 test('the contract: every field, and enough of everything', () => {
-  assert.equal(C.open, true); const keys = ['camp', 'meadow', 'grove', 'falls', 'ember', 'crags', 'moon', 'resto']; assert.deepEqual(C.areas.map(a => a.key), keys); for (const a of C.areas) { for (const k of ['x', 'z', 'r', 'y']) assert.ok(Number.isFinite(a[k]), `${a.key}.${k}`); assert.equal(typeof a.mood, 'string'); }
+  assert.equal(C.open, true); const keys = ['camp', 'meadow', 'grove', 'falls', 'ember', 'crags', 'moon', 'resto', ...(WIDE.south ? ['fields', 'coast'] : []), ...(WIDE.west ? ['woods', 'range', 'vale'] : [])]; assert.deepEqual(C.areas.map(a => a.key), keys); for (const a of C.areas) { for (const k of ['x', 'z', 'r', 'y']) assert.ok(Number.isFinite(a[k]), `${a.key}.${k}`); assert.equal(typeof a.mood, 'string'); }
   assert.ok(C.homes.length >= 34); for (const k of ['grass', 'water', 'ledge', 'air', 'wood']) assert.ok(C.homes.filter(h => h.kind === k).length >= 3, k); for (const k of keys.slice(1, 7)) assert.ok(C.homes.filter(h => h.area === k).length >= (k === 'moon' ? 2 : 6), k);
   assert.ok(C.finds.length >= 55); assert.deepEqual(C.stones.map(s => s.area).sort(), keys.slice(0, 6).sort()); assert.ok(C.perches.length >= 14); for (const k of ['nest', 'grass', 'water', 'rock', 'branch']) assert.ok(C.perches.some(p => p.kind === k), k);
   assert.equal(C.spots.length, 8); for (const k of ['giant', 'sleeper', 'upfall', 'under', 'star', 'choir', 'trail']) assert.ok(C.wonders.some(w => w.kind === k), k); assert.ok(C.trails.length >= 5);

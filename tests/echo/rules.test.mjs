@@ -7,7 +7,7 @@ import { FROM, FILES, stale } from './copy.mjs';
 import { SPECIES, BY_ID, FAMILIES, ROLES, RARITY, TEMPERS, ABILITIES, HUES, MAX_LEVEL } from '../../web/sky/echo/rules/species.js';
 import { STATS, statsOf, xpFor, addXp, canGrow, grown, levelled } from '../../web/sky/echo/rules/grow.js';
 import { MIN, DAY, skyAt, nextTime, starAt, tuneOf } from '../../web/sky/echo/rules/clock.js';
-import { wildsAt, wildById, WINDOW, GRACE } from '../../web/sky/echo/rules/wilds.js';
+import { living, wildsAt, wildById, WINDOW, GRACE } from '../../web/sky/echo/rules/wilds.js';
 import { createBattle, playBattle, synergiesOf, against, SWEET } from '../../web/sky/echo/rules/battle.js';
 import { KEEPERS, STONE_AREAS, teamOf } from '../../web/sky/echo/rules/keepers.js';
 import { createCore, applyAnswer, emptyState, chanceOf, tapQuality, REFUSALS, STARTERS, THINGS, WONDER_GIFTS, MAX_CREATURES, BACK, CAMP_BACK, EVEN } from '../../web/sky/echo/rules/core.js';
@@ -98,7 +98,7 @@ test('the wild ones: the same for everybody, never too many of a kind, always a 
     assert.equal(new Set(l.map(w => w.id)).size, l.length);
     for (const w of l) {
       const s = BY_ID[w.species], k = w.area + w.species; by[k] = (by[k] || 0) + 1; count[w.species] = (count[w.species] || 0) + 1;
-      assert.ok(w.since <= t && w.until > t && w.until - w.since === WINDOW && w.stage === 0 && TEMPERS[w.temper] && HUES[w.hue]); assert.ok(w.area === 'moon' || s.homes[w.area], k);
+      assert.ok(w.since <= t && w.until > t && w.until - w.since === WINDOW && w.stage === 0 && TEMPERS[w.temper] && HUES[w.hue]); assert.ok(w.area === 'moon' || s.homes[living(w.area)], k);
       assert.ok(by[k] <= (s.rarity === 'rare' || s.rarity === 'mythic' ? 1 : s.rarity === 'common' && w.area === 'meadow' ? 3 : 2), `${by[k]} x ${k}`);
     }
     for (const h of close) assert.ok(l.some(w => w.home === h.id && BY_ID[w.species].rarity === 'common' && w.level <= 3), `nobody at ${h.id}`); // never an empty start
