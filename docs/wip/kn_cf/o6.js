@@ -1,0 +1,1 @@
+for (let i = 0; i < 6; i++) { await go(1.1); await p.waitForTimeout(150); await shot('u' + i); } log(await text(), await btns(), await run('return JSON.stringify(g.store.state.owned)')); await go(4); await p.waitForTimeout(5500); await go(2); await shot('u6'); log(await text(), await btns(), await run('return JSON.stringify(g.store.state.owned)'));

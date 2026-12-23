@@ -1,0 +1,1 @@
+log(await run('const w = JSON.parse(Object.entries(localStorage).find(e => /^echo.world/.test(e[0]))[1]); return JSON.stringify(Object.values(w.players).map(p => [Object.keys(p).join(), !!p.done, p.cats?.length, p.owned]))'));

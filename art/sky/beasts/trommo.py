@@ -3,7 +3,7 @@ Made here from nothing (_raw.py). `tuft` = a pointed lock of fur, `stud` = a gol
 from _raw import hang, make, np, part, raw, smooth, unit
 def colours(b):
     b.skin('fur', '#5F7896', deep='#2F3B5E', light='#A9C4DA', brush=.12, grain=30, shade=.72, edge=.6); b.skin('white', '#F1EFE9', deep='#A9A9C2', light='#FFFFFF', brush=.05, grain=30, shade=.55); b.skin('navy', '#343B5C', deep='#191B34', light='#6F7FA6', brush=.10, grain=30, edge=.6)
-    b.skin('lacquer', '#C8322C', deep='#6E1524', light='#FF8A66', brush=.05, shade=.75, edge=.8); b.skin('hide', '#F2E2BC', deep='#C39A68', light='#FFF9E0', brush=.06, grain=14, shade=.5); b.skin('gold', '#D9A640', deep='#7A4A1E', light='#FFF0A2', brush=.05, edge=1, shade=.7); b.skin('cloth', '#CF3A32', deep='#7A1826', light='#FF8C6C', brush=.09, shade=.7); b.skin('rope', '#DDB25A', deep='#94652A', light='#FFEFAE', brush=.12, grain=60); b.skin('claw', '#E9DCC4', deep='#8E7A74', light='#FFFFFF')
+    b.skin('lacquer', '#B4241F', deep='#5E1020', light='#E8583E', brush=.05, shade=.75, edge=.45); b.skin('hide', '#F2E2BC', deep='#C39A68', light='#FFF9E0', brush=.06, grain=14, shade=.5); b.skin('gold', '#D9A640', deep='#7A4A1E', light='#FFF0A2', brush=.05, edge=1, shade=.7); b.skin('cloth', '#BC2A26', deep='#651222', light='#EC6248', brush=.09, shade=.7, edge=.5); b.skin('rope', '#DDB25A', deep='#94652A', light='#FFEFAE', brush=.12, grain=60); b.skin('claw', '#E9DCC4', deep='#8E7A74', light='#FFFFFF')
 def tuft(b, a, z, r, skin, bow=(0, 0, 0), melt=.02, both=True):
     a, z = np.array(a, float), np.array(z, float); b.limb([a, (a+z)/2+np.array(bow), z], [r, r*.68, .004], skin, melt, both=both, n=3)
 def stud(b, name, p, n, r, fine=True): b.lathe(name, [(0, -r*.5), (r, -r*.3), (r*.86, r*.35), (0, r*.75)], 'gold', p, n, n=7, more=1, fine=fine)
@@ -11,6 +11,9 @@ def on_hide(b, name, c, ax, R):
     """The skin of a drum: worn in the middle, darker to its edge."""
     c, ax = np.array(c, float), unit(np.array(ax, float)); far = lambda p: np.linalg.norm((p-c)-((p-c) @ ax)[:, None]*ax, axis=1)/R
     b.patch(lambda p, n, q: smooth(far(p), .72, 1.0), '#C99A62', on=name, much=.55); b.patch(lambda p, n, q: (1-smooth(np.abs(far(p)-.62), .015, .035)), '#C99A62', on=name, much=.35)
+def skin_at(b, o, d, far=.5):
+    """Where the line from o along d comes out of the flesh."""
+    t = np.linspace(0, far, 200); p = o+t[:, None]*d; i = np.nonzero(b.field(p) < 0)[0]; return p[i[-1]] if len(i) else p[0]
 def young(b):
     colours(b)
     b.ball((0, .40, -.03), (.225, .25, .20), 'fur'); b.ball((0, .56, -.01), (.185, .14, .155), 'fur', .08); b.ball((0, .235, -.02), (.215, .125, .185), 'fur', .06); b.ball((0, .555, .055), (.125, .125, .125), 'white', .05); b.ball((0, .235, .06), (.150, .105, .150), 'white', .05)
@@ -18,20 +21,20 @@ def young(b):
     b.ball((0, .80, .015), (.245, .185, .195), 'fur', .06); b.ball((0, .855, .03), (.075, .150, .185), 'white', .02); b.ball((0, .735, .115), (.150, .085, .125), 'white', .04); b.ball((.145, .725, .065), (.115, .090, .110), 'white', .05, both=True); b.ball((0, .735, .195), (.070, .050, .062), 'white', .04)
     b.ball((.125, .895, .075), (.075, .070, .115), 'navy', .025, (-12, 0, -26), both=True); b.ball((.135, .800, .125), (.088, .082, .075), 'fur', .03, both=True)
     b.eye((.112, .803, .148), .072, (.28, .03, 1), iris='#F2B632', ring='#6A3A12', pupil='#2A1712', size=.90, dot=.56, open=(47, 54))
-    for x, y, z, X, Y, Z, r in ((.21, .745, .05, .305, .770, .02, .042), (.215, .705, .05, .300, .695, .03, .045), (.185, .665, .05, .250, .630, .04, .042)): tuft(b, (x, y, z), (X, Y, Z), r, 'white')
+    for x, y, z, X, Y, Z, r in ((.21, .745, .05, .350, .790, .00, .050), (.215, .705, .05, .342, .692, .02, .052), (.185, .665, .05, .280, .605, .04, .048)): tuft(b, (x, y, z), (X, Y, Z), r, 'white')
     for x, X, y in ((0, .015, 1.035), (.035, .06, 1.015), (-.03, -.045, 1.02)): tuft(b, (x, .965, .02), (X, y, .00), .028, 'white', both=False)
     b.ball((.182, .960, -.02), (.078, .078, .036), 'navy', .015, (0, 12, 0), both=True); b.ball((.185, .960, .008), (.050, .050, .022), 'white', .004, (0, 12, 0), both=True)
     b.ball((0, .765, .253), (.036, .026, .024), 'navy', .006); b.line([(0, .742, .25), (0, .722, .25)], .0065, '#2A2440', fade=False); b.line([(-.075, .722, .22), (-.035, .706, .24), (0, .720, .25), (.035, .706, .24), (.075, .722, .22)], .0085, '#2A2440')
     b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-[.175, .728, .165])/[.045, .028, .06], axis=1), .3, 1.2), '#F0A99A', on='flesh', much=.55)
     b.limb([(.165, .585, .00), (.265, .525, .03), (.325, .455, .065)], [.066, .064, .052], 'fur>navy', .04, both=True); b.ball((.340, .430, .078), (.050, .056, .050), 'navy', .02, both=True); b.toes((.338, .43, .08), (.368, .372, .112), .021, 'navy', 3, 34, flat=1)
     # the drum: a barrel of red lacquer round his belly, its skin to the front
-    c = np.array([0, .405, 0]); ax = unit(np.array([0, .16, 1.])); b.lathe('drum', [(.150, -.235), (.205, -.215), (.232, -.12), (.258, .02), (.262, .14), (.240, .245), (.222, .290), (.212, .306), (.200, .300)], 'lacquer', c, ax, n=44, more=2); V = b.parts[-1]['V']; k = smooth(V[:, 2], .20, -.20); V[:, 1] = c[1]+.16*V[:, 2]+(V[:, 1]-c[1]-.16*V[:, 2])*(.92-.36*k); V[:, 0] *= 1.0
-    b.lathe('hide', [(0, .318), (.10, .318), (.180, .314), (.206, .302), (.210, .28)], 'hide', c, ax, n=36, more=2); V = b.parts[-1]['V']; V[:, 1] = c[1]+.16*V[:, 2]+(V[:, 1]-c[1]-.16*V[:, 2])*.92; on_hide(b, 'hide', c, ax, .205)
+    T = .09; c = np.array([0, .385, 0]); ax = unit(np.array([0, T, 1.])); tall = lambda z: .93-.30*smooth(z, .24, -.24); b.lathe('drum', [(.150, -.225), (.208, -.212), (.236, -.12), (.260, .00), (.262, .10), (.238, .225), (.214, .285), (.204, .302), (.192, .297)], 'lacquer', c, ax, n=44, more=2); V = b.parts[-1]['V']; V[:, 1] = c[1]+T*V[:, 2]+(V[:, 1]-c[1]-T*V[:, 2])*tall(V[:, 2])
+    b.lathe('hide', [(0, .316), (.10, .316), (.172, .311), (.196, .298), (.200, .278)], 'hide', c, ax, n=36, more=2); V = b.parts[-1]['V']; V[:, 1] = c[1]+T*V[:, 2]+(V[:, 1]-c[1]-T*V[:, 2])*.93; on_hide(b, 'hide', c, ax, .197)
     up = unit(np.cross(ax, [1., 0, 0]))*-1
     ring = lambda t, r, z, sq: c+ax*z+np.array([1., 0, 0])*np.sin(t)*r+up*np.cos(t)*r*sq
-    for i in range(18): t = i/18*2*np.pi; stud(b, 'stud', ring(t, .234, .272, .92), ax*.45+np.array([np.sin(t), np.cos(t), 0]), .0165)
-    for z, r, sq in ((-.150, .226, .58), (.205, .251, .92)): b.tube('band', [ring(t, r+.002, z, sq) for t in np.linspace(0, 2*np.pi, 33)], .0095, 'gold', n=6, more=1)
-    for t in (1.05, 1.57, 2.1, -1.05, -1.57, -2.1): stud(b, 'stud', ring(t, .264, .03, .77), [np.sin(t), np.cos(t)*.8, 0], .022, False)
+    for i in range(18): t = i/18*2*np.pi; stud(b, 'stud', ring(t, .226, .262, .93), ax*.45+np.array([np.sin(t), np.cos(t), 0]), .0165)
+    for z, r, sq in ((-.150, .228, tall(-.150)), (.190, .247, tall(.19))): b.tube('band', [ring(t, r+.002, z, sq) for t in np.linspace(0, 2*np.pi, 33)], .0095, 'gold', n=6, more=1)
+    for t in (1.05, 1.57, 2.1, -1.05, -1.57, -2.1): stud(b, 'stud', ring(t, .264, .02, tall(.02)), [np.sin(t), np.cos(t)*.8, 0], .022, False)
     # the tail: a dark brush with a white, curly end
     b.limb([(0, .20, -.17), (0, .155, -.26), (0, .185, -.345)], [.055, .085, .080], 'navy', .04); b.ball((0, .235, -.385), (.085, .062, .055), 'white', .03)
     for x, y, z in ((0, .285, -.405), (.055, .262, -.40), (-.055, .262, -.40), (.085, .215, -.385), (-.085, .215, -.385), (0, .20, -.435)): b.ball((x, y, z), .036, 'white', .015)
@@ -42,7 +45,9 @@ def shoulder_drum(b, s):
         for i in range(12): t = i/12*2*np.pi; d = a*np.sin(t)+u*np.cos(t); stud(b, 'stud', c+ax*e*.108+d*.119, d+ax*e*.4, .0115)
     on = lambda p, n, q: smooth(np.linalg.norm((p-c)-((p-c) @ ax)[:, None]*ax, axis=1)/.106, .72, 1.0)*(np.sign(p[:, 0]) == s); b.patch(on, '#C99A62', on='hide', much=.55)
     b.tube('band', [c-ax*.02+(np.cross(ax, [0, 1, 0])*np.sin(t)+np.array([0, 1, 0])*np.cos(t))*.136 for t in np.linspace(0, 2*np.pi, 25)], .007, 'gold', n=6, more=1)
-    b.tube('strap', [(s*.30, .70, -.02), (s*.262, .69, .07), (s*.215, .655, .115), (s*.20, .60, .12)], [.024, .023, .022, .012], 'cloth', 8, 3, flat=.45); b.tube('strap', [(s*.31, .70, -.12), (s*.26, .66, -.20), (s*.16, .58, -.235)], [.024, .023, .012], 'cloth', 8, 3, flat=.45)
+    o = np.array([s*.17, .58, -.03]); L = []
+    for t in np.linspace(-1.95, 1.95, 21): d = unit(np.array([s*(.55+.35*np.cos(t)), np.cos(t)*.95, np.sin(t)])); L.append(skin_at(b, o, d)+d*.004)
+    L = np.array(L); L[1:-1] = (L[:-2]+2*L[1:-1]+L[2:])/4; b.tube('strap', L, .024, 'cloth', 8, 1, flat=.42)
 def grown(b):
     colours(b)
     b.ball((0, .575, -.02), (.255, .185, .185), 'fur'); b.ball((0, .43, -.01), (.225, .165, .185), 'fur', .08); b.ball((0, .30, -.02), (.215, .115, .175), 'fur', .06); b.ball((0, .575, .085), (.200, .130, .115), 'white', .05); b.ball((0, .425, .085), (.180, .150, .120), 'white', .05); b.ball((0, .270, .065), (.115, .085, .115), 'white', .04)
@@ -54,10 +59,11 @@ def grown(b):
     for x, X, y, l in ((0, 0, .615, .045), (.040, .046, .650, .038), (-.040, -.046, .650, .038)): tuft(b, (x, .755, .135), (X, y, .165), l, 'white', (0, 0, .012), both=False)
     for x, X, y in ((0, .012, 1.0), (.028, .05, .985), (-.026, -.04, .988)): tuft(b, (x, .945, .05), (X, y, .02), .022, 'white', both=False)
     b.ball((.112, .955, .005), (.044, .044, .024), 'navy', .012, (0, 14, 0), both=True); b.ball((.114, .955, .024), (.027, .027, .014), 'fur', .004, (0, 14, 0), both=True)
-    b.ball((0, .838, .222), (.028, .020, .018), 'navy', .005); b.line([(0, .820, .225), (0, .800, .225)], .0055, '#2A2440', fade=False); b.line([(-.052, .796, .19), (-.024, .788, .215), (0, .798, .222), (.024, .788, .215), (.052, .796, .19)], .0072, '#2A2440')
-    b.limb([(.285, .635, -.03), (.365, .50, .00), (.385, .37, .035), (.375, .275, .065)], [.105, .095, .092, .070], 'fur>navy', .05, both=True); b.ball((.372, .245, .072), (.062, .062, .062), 'navy', .02, both=True); b.toes((.372, .24, .075), (.350, .160, .120), .022, 'navy', 4, 36, flat=1, tip=1.15)
-    for a, z, r, k in (((.375, .60, -.05), (.445, .535, -.08), .050, 'fur'), ((.415, .50, .00), (.485, .425, -.02), .050, 'navy'), ((.435, .42, .03), (.490, .335, .01), .045, 'navy'), ((.395, .47, -.06), (.44, .375, -.125), .050, 'navy'), ((.35, .55, -.10), (.38, .46, -.165), .05, 'fur'), ((.41, .36, -.01), (.445, .275, -.055), .042, 'navy')): tuft(b, a, z, r, k)
-    for a, z in (((.09, .62, .165), (.115, .545, .205)), ((.03, .64, .165), (.03, .555, .215)), ((.15, .59, .13), (.19, .515, .165))): tuft(b, a, z, .032, 'white')
+    b.ball((0, .838, .222), (.028, .020, .018), 'navy', .005); b.line([(0, .820, .225), (0, .800, .225)], .0055, '#2A2440', fade=False); b.line([(-.056, .806, .19), (-.026, .789, .215), (0, .797, .222), (.026, .789, .215), (.056, .806, .19)], .0072, '#2A2440')
+    b.limb([(.285, .635, -.03), (.365, .52, .00), (.392, .40, .035), (.380, .30, .065)], [.112, .098, .104, .082], 'fur>navy', .05, both=True); b.ball((.376, .262, .076), (.078, .070, .074), 'navy', .03, both=True)
+    for x, z, l in ((.418, .060, .0), (.400, .108, .012), (.362, .125, .012), (.322, .105, .0)): b.limb([(x, .245, z), (x-.004, .195-l*.3, z+.012), (x-.014, .160-l, z+.020)], [.030, .028, .024], 'navy', .010, both=True); [b.tube('claw', [(s*(x-.014), .158-l, z+.028), (s*(x-.018), .136-l, z+.038), (s*(x-.026), .118-l, z+.036)], [.012, .010, .002], 'claw', 5, 1, fine=True) for s in (1, -1)]
+    for a, z, r, k in (((.36, .64, -.04), (.475, .555, -.07), .062, 'fur'), ((.40, .54, .00), (.520, .435, -.02), .062, 'navy'), ((.42, .43, .03), (.525, .325, .02), .058, 'navy'), ((.395, .47, -.06), (.44, .375, -.125), .050, 'navy'), ((.35, .55, -.10), (.38, .46, -.165), .05, 'fur'), ((.41, .36, -.01), (.445, .275, -.055), .042, 'navy')): tuft(b, a, z, r, k)
+    for a, z in (((.09, .62, .165), (.115, .540, .200)), ((.03, .64, .165), (.03, .545, .212)), ((.15, .59, .13), (.19, .505, .160))): tuft(b, a, z, .036, 'white')
     b.limb([(.135, .30, -.02), (.160, .17, .00), (.165, .06, .00)], [.135, .115, .085], 'fur', .05, both=True); b.ball((.170, .048, .045), (.095, .052, .100), 'navy', .025, both=True); b.toes((.170, .040, .04), (.180, .028, .165), .026, 'navy', 4, 26)
     for a, z, r in (((.235, .22, .00), (.285, .135, -.01), .05), ((.21, .17, -.09), (.235, .085, -.13), .05), ((.20, .30, -.07), (.265, .225, -.12), .05), ((.12, .20, -.12), (.13, .115, -.175), .05)): tuft(b, a, z, r, 'fur')
     for s in (1, -1):

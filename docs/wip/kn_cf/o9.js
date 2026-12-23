@@ -1,0 +1,1 @@
+log(await run('const w = JSON.parse(localStorage["echo.world.old1"]); const pl = w.players.old1; return JSON.stringify([Object.keys(pl), Object.keys(w), Object.keys(w.creatures).length, pl.v, g.store.known, g.store.offline])'));

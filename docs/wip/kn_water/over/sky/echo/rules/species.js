@@ -79,7 +79,7 @@ export const SPECIES = [
     [st('Zijdra', '绸鳐', 93, 49, 46, 59, 0.35, 0.45), st('Zijdewaal', '云绸鳐', 137, 70, 65, 80, 0.7, 1)],
     { homes: { falls: 2, crags: 0.6, moon: 0.8 }, weather: { rain: 2, mist: 1.4 }, note: ['Zweeft mee met wie zacht zingt.', '会跟着轻声唱歌的人飘。'] }),
   S('bambas', 'bloom', 'attacker', 'common', 'hopper', 'bamboostorm',
-    [st('Bambas', '竹兔', 82, 51, 41, 68, 0.5, 0.28), st('Bambazar', '劲竹兔', 120, 74, 59, 95, 1.15, 0.45)],
+    [st('Bambas', '竹兔', 82, 51, 41, 68, 0.5, 0.28), st('Bambazar', '劲竹兔', 119, 73, 59, 95, 1.15, 0.45)],
     { homes: { meadow: 3, grove: 0.8 }, times: { morning: 1.5, noon: 1.2 }, note: ['Zijn oren ritselen als er iemand aankomt.', '有人靠近时，竹叶耳朵会沙沙响。'] }),
   S('mosso', 'bloom', 'guardian', 'common', 'quad', 'gardenwall',
     [st('Mosso', '苔熊', 123, 54, 57, 37, 0.55, 0.42), st('Mosberg', '山苔熊', 184, 78, 83, 48, 1.35, 0.95)],
@@ -107,10 +107,10 @@ export const SPECIES = [
     [st('Kwaki', '碗蛙', 95, 50, 47, 50, 0.5, 0.32), st('Kwakketel', '壶蛙', 141, 74, 68, 66, 1.05, 0.68)],
     { homes: { falls: 2, meadow: 1, grove: 0.6 }, weather: { rain: 2.2, mist: 1.3 }, note: ['In zijn kom staat altijd nog een beetje warme thee.', '他的碗里总还有一点热茶。'] }),
   S('zegella', 'stone', 'guardian', 'uncommon', 'slide', 'rooftile',
-    [st('Zegella', '玉印蜗', 106, 50, 58, 39, 0.5, 0.36), st('Pagodella', '玉塔蜗', 163, 75, 85, 50, 1.15, 0.72)],
+    [st('Zegella', '玉印蜗', 107, 51, 58, 40, 0.5, 0.36), st('Pagodella', '玉塔蜗', 164, 76, 85, 51, 1.15, 0.72)],
     { homes: { grove: 1.4, crags: 1, ember: 0.5 }, times: { morning: 1.6 }, weather: { rain: 2, mist: 1.6 }, note: ['Waar zij is geweest, staat een rood stempeltje.', '她走过的地方，会留下一枚小红印。'] }),
   S('lotil', 'bloom', 'guardian', 'uncommon', 'quad', 'gardenwall',
-    [st('Lotil', '荷叶龟', 116, 50, 56, 38, 0.55, 0.36), st('Vijveron', '荷塘龟', 175, 74, 83, 49, 0.95, 0.95)],
+    [st('Lotil', '荷叶龟', 124, 55, 58, 38, 0.55, 0.36), st('Vijveron', '荷塘龟', 184, 80, 86, 49, 0.95, 0.95)],
     { homes: { meadow: 1, falls: 1.6, grove: 1.2 }, times: { morning: 1.6, noon: 1.2 }, weather: { rain: 1.8 }, note: ['Bij regen blijft hij droog onder zijn eigen blad.', '下雨时，躲在自己的荷叶下就不会湿。'] }),
 ];
 
