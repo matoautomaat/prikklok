@@ -1,0 +1,2 @@
+exec(open('/tmp/claude-0/s/315604982439/scratchpad/r2_head/patch3.py').read().split("edit(D+'hair_volume.py'")[0])
+edit(D+'body_kit.py',[("U.append(np.stack([x0 + .6 + u * (w_ - 1.2), np.full(len(a), y_ + .6 + v * (h_ - 1.2))], -1))","i = 2.4 if half else .6; U.append(np.stack([x0 + i + u * (w_ - 2 * i), np.full(len(a), y_ + .6 + v * (h_ - 1.2))], -1)) # half: a little inside, or a line of the neighbour shows in front")])
