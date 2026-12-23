@@ -4,3 +4,4 @@
 - 12:20 new player seen: boat message, friend, flight, castle task, whole climb (32 steps, no fall). Next guards.
 - 12:19 CASTLE played to the reward on the joined version: 3 real fights, reload in the hall kept everything, princess, down. Next: home, haunt.
 - 12:24 HAUNT scary played by stick from the boat: choice, five candles, film, table, sit. To look at: walk to the porch took 76 s (face fright?)
+- 12:26 FAIR: flight haunt>fair, fast coaster 120 s, carousel, rings and buns to the prize ok. Next: breaking (reload in ride/duel/flight, quick taps), corners, home compare live, zh, pictures

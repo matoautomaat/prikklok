@@ -1,0 +1,5 @@
+await bot(); // reload in the middle of a ride; and quick taps
+await ev(async () => { const g = __sky, w = g.resto.where('swing'); await BOT.go({ x: w.x, y: 0, z: w.z }, { real: 6000, near: 1.2 }); await VT.run(0.6); g.act(); g.act(); g.act(); await VT.run(5); }); log('in', await ev(() => [__sky.resto.busy, BOT.info(), __sky.save.at]));
+await open('lang=nl&film=0&weather=clear&hour=0.4&tier=medium', { empty: true }); log('back', await ev(() => [H.state(), K.pub()])); log(await ev(() => H.walkTest())); await shot('reload_ride');
+// ten taps on whatever button is there, while walking
+log(await ev(async () => { const g = __sky, l = []; for (const k of ['wheel', 'tower', 'ghost', 'boats']) { const w = g.resto.where(k); await BOT.go({ x: w.x, y: w.y || 0, z: w.z }, { real: 4000, near: 1.2 }); await VT.run(0.6); for (let i = 0; i < 9; i++) { g.act(); await VT.run(0.13); } await VT.run(1); const b = g.resto.busy; if (b) g.act(); await VT.run(3); l.push(k, b || 'out', g.resto.busy, await H.walkTest(), VT.errs.splice(0)); } return l; }));
