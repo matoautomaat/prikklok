@@ -68,7 +68,7 @@ export function createTouch(o) {
     if (!lastBody) { wonders.update(dt); return; } if (!T.on) { rest(dt); wonders.update(dt); return; }
     t += dt; pt += dt; all += dt; finger(dt); if (!T.on) return; const k = T.phase, temper = T.asleep ? 'calm' : who.temper || 'calm'; if (!B.body || !B.root.parent) return finish(true); B.bored = 5;
     if (k === 'see') { way ||= ripen(B.body.form, G.side ||= side0(), B.tall, 7); if (way && pt > 0.12) { G.side = 0; if (!choose()) return finish(true); T.way = way; set('come'); if (!T.asleep) B.lookAt(p.x, p.y + 1.1, p.z); } }
-    else if (k === 'come') come(dt, temper); else if (k === 'offer') offer(dt, temper); else if (k === 'stroke') stroke(dt, temper); else if (k === 'ask') plead(dt); else if (k === 'wonder') { wT -= dt; if (wT <= 0) { set('up'); } } else if (k === 'up') { S.reach = max(0, S.reach - dt * 3); if (pt > 0.25) { S.low = max(0, S.low - dt * 1.5); S.look = null; } S.on = S.low > 0 || pt < 0.6 ? 1 : 0; if (pt > (seat.low ? 0.85 : 0.5)) return end(); }
+    else if (k === 'come') come(dt, temper); else if (k === 'offer') offer(dt, temper); else if (k === 'stroke') stroke(dt, temper); else if (k === 'ask') plead(dt); else if (k === 'wonder') { wT -= dt; wonder?.step?.(dt); if (!wonder?.hand) S.reach = max(0, S.reach - dt * 2.2); if (wT <= 0) { if (wonder?.moves) { A.tx = A.x; A.tz = A.z; } S.look = nose; set('up'); } } else if (k === 'up') { S.reach = max(0, S.reach - dt * 3); if (pt > 0.25) { S.low = max(0, S.low - dt * 1.5); S.look = null; } S.on = S.low > 0 || pt < 0.6 ? 1 : 0; if (pt > (seat.low ? 0.85 : 0.5)) return end(); }
     if (!T.on) return; settle(dt); view(dt); wonders.update(dt);
   }
   // you walk up, it turns its good side to you
@@ -99,7 +99,7 @@ export function createTouch(o) {
   function soft() { if (T.strokes === 2 || T.strokes > 2 && T.strokes % 3 === 0) { palm(a); o.charms?.()?.hearts?.(a.x, a.y + 0.12, a.z, 1 + (T.strokes === 2 ? 1 : 0), 0.08, 0.055); } }
   const palm = v => S.palmAt(v), headOf = v => { const h = you.bones.head; return v.setFromMatrixPosition(h.matrixWorld).add(a.set(0, 0.08, 0)); };
   function wonderNow() {
-    touch = 0; ask = 0; const good = (who.hearts | 0) >= 4 && all > 11; wonder = wonders.start({ B, id: who.id, stage: who.stage | 0, A, S, seat, you, p, X, great: good, asleep: T.asleep, palm, head: headOf, lookAt: v => { S.look = v || nose; }, walk: null }); wT = wonder?.dur ?? 0.6; T.wonder = wonder?.name || ''; purr(false); f.purr = 0; if (!T.asleep) B.mood('happy'); set('wonder'); o.input?.tick?.(14);
+    touch = 0; ask = 0; const good = (who.hearts | 0) >= 4 && all > 11; wonder = wonders.start({ air: T.air, B, id: who.id, stage: who.stage | 0, A, S, seat, you, p, X, great: good, asleep: T.asleep, palm, head: headOf, lookAt: v => { S.look = v || nose; }, walk: null }); wT = wonder?.dur ?? 0.6; T.wonder = wonder?.name || ''; purr(false); f.purr = 0; if (!T.asleep) B.mood('happy'); set('wonder'); o.input?.tick?.(14);
   }
   // over: the buttons come back at once, the rest ebbs away
   function leave() { if (!T.on) return; broke = true; if (T.phase === 'wonder') wonders.soften?.(); end(); }
@@ -116,7 +116,7 @@ export function createTouch(o) {
   // ------------------------------------------------------------ what the animal does with its body: on top of whatever it does already (beasts.js calls it in every picture)
   function feel(M, dt, mood) {
     const s = -S.arm, R = who ? run : null; if (!R) return mood; const w = f.lean, br = sin(t * TAU * 0.42), q = M.act, k = R('k') ?? 1, add = (n, v) => { q[C[n]] += v; };
-    add('lean', -s * R('lean') * w * k); add('side', 0); add('x', s * R('x') * w); add('y', R('sink') * w + br * 0.011 * f.purr + R('rise') * f.back); add('sq', br * 0.012 * f.purr); add('pitch', R('arch') * f.back); add('bend', -R('arch') * 0.7 * f.back);
+    if (T.phase === 'wonder' && wonder?.act) wonder.act(add, pt); add('lean', -s * R('lean') * w * k); add('x', s * R('x') * w); add('y', R('sink') * w + br * 0.011 * f.purr + R('rise') * f.back); add('sq', br * 0.012 * f.purr); add('pitch', R('arch') * f.back); add('bend', -R('arch') * 0.7 * f.back);
     add('hr', -s * R('roll') * (f.head * 1 + f.back * 0.35)); add('np', R('up') * f.head + 9 * f.back * (R('nod') ?? 1)); add('hp', R('push') * f.head + 6 * f.back); add('ny', s * 7 * w); add('twist', s * 4 * w);
     add('ear', -16 * f.head - 6 * f.back + ask * 10); add('earo', 11 * f.head); add('tail', R('tail') * (0.4 * w + 0.6 * f.back)); add('taily', sin(t * 2.1) * R('wag') * w); add('lid', f.lid); if (R('wing')) { add('w', R('wing') * w); }
     if (ask > 0.01) { add('np', -15 * ask); add('hp', -7 * ask); add('y', 0.05 * ask); add('fwd', 0.03 * ask); add('hr', -s * 8 * ask); } // the nose goes up under your hand
@@ -142,8 +142,8 @@ export function createTouch(o) {
         // and the fingers bend after the form
         e.copy(D).multiplyScalar(0.125); at(row + e.dot(T0) / (way.len / (way.n - 1)), 1 + e.dot(U) / 0.04, grid); const drop = lift * 0.8 - grid.sub(P).dot(N), want = clamp(Math.atan2(drop, 0.062) + 0.12, -0.25, 1.15) * (0.35 + 0.65 * touch) + 0.06; S.bend += (want - S.bend) * min(1, dt * 14);
         touchDent(touch);
-      } else { touchDent(0); if (wonder?.hand) wonder.hand(dt, S, nose, headOf); }
-      const miss = S.far - 0.4; S.more = clamp((S.more || 0) + (miss > 0 ? miss * 5 : -0.25) * dt * 2, 0, 0.45); if (T.phase !== 'come') S.lean = near(S.lean, seat.lean + S.more, 9, dt);
+      } else { touchDent(0); if (T.phase === 'wonder') wonder?.hand?.(dt, S, nose, headOf); }
+      const miss = T.phase === 'stroke' || T.phase === 'offer' ? S.far - 0.4 : -1; S.more = clamp((S.more || 0) + (miss > 0 ? miss * 5 : -0.25) * dt * 2, 0, 0.45); if (T.phase === 'offer' || T.phase === 'stroke' || T.phase === 'ask') S.lean = near(S.lean, seat.lean + S.more, 9, dt); else if (T.phase !== 'come' && !wonder?.hand) S.lean = near(S.lean, 0.02, 3.5, dt);
     } else touchDent(0);
     S.late();
   }

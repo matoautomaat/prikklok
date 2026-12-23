@@ -263,7 +263,7 @@ export async function createPeople(scene, look) {
   function pose(c, p, x, y, z, yaw, dt, t, extra = {}) {
     c.root.position.set(x, y, z); c.root.rotation.y = yaw; c.root.visible = !(p.dead > 0); if (!c.root.visible) { c.fresh = true; return; }
     if (c.X && !extra.anim) { extra = Object.assign(c.X, extra); extra.anim = c.clip; }
-    c.motion.update(p, dt, t, extra); mood(c, extra, dt);
+    c.motion.update(p, dt, t, extra); extra?.body?.(c, dt); mood(c, extra, dt); // body: who bends down to an animal (echo/touch.js)
     const h = Math.min(dt, 1 / 30); c.squashV += (-c.squash * 260 - c.squashV * 18) * h; c.squash = clamp(c.squash + c.squashV * h, -1, 1); const q = 1 + c.squash * 0.3; c.tilt.scale.set(1 / Math.sqrt(q), q, 1 / Math.sqrt(q)); // a jelly wobble for landing and jumping
     c.root.updateWorldMatrix(false, false); c.tilt.updateWorldMatrix(false, false); c.model.updateWorldMatrix(false, false);
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);

@@ -93,6 +93,7 @@ const LEARN = {
   vonkel: ['wicktap', 'lampoil', 'wickdash', 'featherflick', 'cinderrain', 'hearthglow', 'kilnbreath', 'skyrocket'],
   theepo: ['kilnbreath', 'emberring', 'steambath', 'coaltoss', 'crackfluff', 'cinderrain', 'ribbonspin', 'hearthglow'],
   porsela: ['puddletap', 'undertow', 'porcelain', 'pebbleflick', 'rainveil', 'spoutbeam', 'heavytread', 'springtide'],
+  kwaki: ['puddletap', 'pearltoss', 'steambath', 'rainveil', 'spoutbeam', 'mirrorpond', 'dewsip', 'springtide'],
   zijdra: ['spoutbeam', 'pearltoss', 'silkrain', 'jadeseal', 'dewsip', 'quartzbeam', 'mirrorpond', 'springtide'],
   bambas: ['leafbrush', 'peachstone', 'bamboostorm', 'puddletap', 'knotroot', 'blossomfall', 'openwing', 'oldtrunk'],
   mosso: ['leafbrush', 'brambles', 'gardenwall', 'heavytread', 'knotroot', 'undertow', 'blossomfall', 'oldtrunk'],

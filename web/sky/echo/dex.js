@@ -38,11 +38,10 @@ export function newsOf(s, mark, list = SPECIES) { // -> { fresh: [{ id, state }]
 }
 
 // ---- the giants, as soon as their rules are there (rules/giants.js): their own part of the book, never mixed with the count of the others.
-// g: that file; s: the save. Read with a wide mouth: every field may be missing.
+// g: that file; s: the save, giants: { id: { n: times it bowed, seen, lost } }. A field that is missing does no harm.
 export function giantsOf(g, s) {
-  const L = [g?.GIANTS, g?.default, g?.LIST].map(q => (Array.isArray(q) ? q : q && typeof q === 'object' ? Object.entries(q).map(([id, o]) => ({ id, ...o })) : null)).find(q => q?.length); if (!L) return [];
-  const has = (o, id) => !!(Array.isArray(o) ? o.includes(id) : o?.[id]), G = s?.giants || {}, in_ = (id, ...ks) => ks.some(k => has(G[k], id) || (G[id] && typeof G[id] === 'object' && G[id][k]));
-  return L.filter(q => q?.id && q.live !== false).map((q, i) => ({ id: q.id, no: String(i + 1).padStart(2, '0'), family: q.family || null, name: q.name || q.stages?.[0]?.name || [q.id, q.id], note: q.note || null, hint: q.hint || null, level: q.level || null, state: in_(q.id, 'bowed', 'beaten', 'won') ? CAUGHT : in_(q.id, 'met', 'seen') || hasStar(s?.pages?.[q.id], 'seen') ? MET : UNMET }));
+  const L = Array.isArray(g?.GIANTS) ? g.GIANTS : [], G = s?.giants || {}, of = q => { const o = G[q.id]; return o?.n > 0 || o?.bowed ? CAUGHT : o ? MET : UNMET; };
+  return L.filter(q => q?.id && q.live !== false).map((q, i) => ({ id: q.id, giant: true, no: String(i + 1).padStart(2, '0'), family: q.family || 'dusk', name: q.name || [q.id, q.id], note: q.note || null, hint: q.hint || null, level: q.level || null, state: of(q) }));
 }
 
 // ---------------------------------------------------------------- the name at the top
