@@ -23,3 +23,5 @@
 - 10:41 donderwiek DONE (pack 194 kB, 13800/6495/2599, 22 bones; all actions looked at by storm light and in the dark). Waiting: day pictures (d_day, h_day) and first.cjs strips (first_high, first_deep).
 - 10:45 giants.js smoke test in node (smoke.mjs): all five run to the end in 9.8-13.6 s, end on their spot, bow, stop halfway cleanly, also without own actions.
 - 10:54 first strips of all five seen (DEEP's three real packs are in now): too bright dust, lights too big -> fixed; holle waits as a bent statue. New strips queued.
+
+- 11:00 ALL DONE. first_a/b/c.jpg = the five first sights as strips (after that only the camera moved a little closer behind you, not looked at again). Open: peak.js has to use createGiants (REQUESTS.md), copy.mjs after DEEP's numbers, not seen inside the real mountain.

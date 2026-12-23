@@ -9,3 +9,4 @@
 - 10:33 krakel first pack seen in game light: moves and shape very good; improved paint (1536 picture, round eyes via CARE in _deep.py, rafters under the roof). all.sh <id:sets>.. builds + pictures in one place of the queue (all.log). nian and diepbek first build failed on a doubled triangle -> repaired in _deep.fewer.
 - 10:49 nian DONE in game light (stand, acts seen: strong, all actions read well): pack 221 kB, 12.5k triangles. Still to see: walk, phone. krakel (new paint) and diepbek build now.
 - 10:55 all three seen in game light. In the queue now: krakel (no green lips, brow), diepbek (gill covers right side out, slit eyes, cheeks, softer jaw), nian (chin without glow, sign_wide keeps its face). Then: giants.js size/r/glow, REQUESTS.md, tests, StructuredOutput.
+- 11:02 nian phone view great; last rebuild for calmer glow. diepbek2 seen next, krakel2 in the queue.

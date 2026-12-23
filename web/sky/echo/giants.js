@@ -35,7 +35,7 @@ export function createGiants(X) {
   // the place of a scene: where it stands, which way you are, how tall it is
   function site(id) { const g = by[id], s = g.stand || { x: g.x + sin(g.yaw) * 13, y: g.y, z: g.z + cos(g.yaw) * 13 }, l = hypot(s.x - g.x, s.z - g.z) || 1, dx = (s.x - g.x) / l, dz = (s.z - g.z) / l; return { g, s, l, dx, dz, h: O[id]?.B?.h || 8, out: (a, up = 0, side = 0) => [g.x + dx * a - dz * side, g.y + up, g.z + dz * a + dx * side] }; }
   // low behind your shoulder and looking up: that is what makes it big. `up`: how far up it looks, in heights of the giant
-  const film = (q, sec, up = 0.55, back = 3.6, more = 0) => X.film?.(sec, [q.s.x + q.dx * back - q.dz * 1.3, q.s.y + 1.15 + more, q.s.z + q.dz * back + q.dx * 1.3], q.out(0, q.h * up));
+  const film = (q, sec, up = 0.55, back = 3.6, more = 0) => X.film?.(sec, [q.s.x + q.dx * back - q.dz * 0.75, q.s.y + 1.15 + more, q.s.z + q.dz * back + q.dx * 0.75], q.out(0, q.h * up));
   const dust = (q, n, r, c = [0.040, 0.042, 0.055], a = 0.34) => { for (let i = 0; i < n; i++) { const w_ = i / n * PI * 2 + random() * 0.4, v = 5 + random() * 4; M.add(q.g.x + sin(w_) * r, q.g.y + 0.5 + random() * 0.6, q.g.z + cos(w_) * r, { vx: sin(w_) * v, vz: cos(w_) * v, vy: 0.7 + random(), size: 1 + random(), grow: 1.1, life: 1.8 + random(), a, c, fast: 9, drag: 1.6 }); } };
   const place = (o, x, y, z, yaw = o.g.yaw, tip = 0) => { o.x = x; o.y = y; o.z = z; o.yaw = yaw; if (o.B) { o.B.place(x, y, z, yaw); o.B.root.rotation.z = tip; } }, home = o => place(o, o.g.x, o.g.y, o.g.z);
 
@@ -60,7 +60,7 @@ export function createGiants(X) {
     },
     // above you: small feet, one tile, and then you look up
     async krakel(o, q) {
-      const B = o.B, top = (HEIGHT[q.g.id] || 15) - 0.6; B.fade(0); await nap(1.3); play('legs', 0.5, [q.s.x, q.s.y + 12, q.s.z]); await nap(1.7); play('legs', 0.8, q.out(3, 12)); await nap(1.1); const p = q.out(q.l - 2.4, top, 1.5); M.add(...p, { g: 9.8, vy: 0, size: 0.24, life: 1.7, a: 1, c: [0.09, 0.14, 0.12], fast: 40 }); await nap(1.65); play('tilefall', 0.9, [p[0], q.g.y, p[2]]);
+      const B = o.B, top = (HEIGHT[q.g.id] || 15) - 0.6; B.fade(0); await nap(1.3); play('legs', 0.5, [q.s.x, q.s.y + 12, q.s.z]); await nap(1.7); play('legs', 0.8, q.out(3, 12)); await nap(1.1); const p = q.out(q.l - 2.4, top, 1.5); M.add(...p, { g: 9.8, vy: 0, size: 0.34, life: 1.7, a: 1, c: [0.09, 0.14, 0.12], fast: 40 }); await nap(1.65); play('tilefall', 0.9, [p[0], q.g.y, p[2]]);
       film(q, 1.1, 1.2, 2.4, -0.4); X.film?.(4.6, [q.s.x + q.dx * 2.4, q.s.y + 0.9, q.s.z + q.dz * 2.4], q.out(1, top - q.h * 0.3)); B.glow(0.5); B.walk(1.6); await over(2.6, k => { B.fade(soft(k * 2)); place(o, ...q.out(mix(-4.5, 0.6, soft(k)), top), q.g.yaw, PI); }); B.walk(0); play('growl', 0.6, q.out(0, top)); await nap(1.1); // it hangs there and looks at you
       film(q, 3.4, 0.5); await over(0.85, k => place(o, ...q.out(0.6 * (1 - k), top * (1 - fall(k))), q.g.yaw, PI * (1 - soft(k * 1.15)))); home(o); play('quake', 1, q.out(0)); shake(1); dust(q, 18, 3); act(B, 'hit'); await nap(0.8); await roar(o, q);
     },

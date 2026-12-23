@@ -52,7 +52,7 @@ HB = np.array([-.424*1.24, (.782-.60)*1.24+.685, (.722-.50)*1.24+.48]); D = Crus
 raw("nian_b", grown, size=2048, flesh=17000, face=1.7)
 fire = part('nian_b', 'eye')
 def glow(p, c):
-    hot = smooth(c[:, 0]-c[:, 2], .30, .62)*smooth(c[:, 0], .5, .8); return np.clip(np.maximum(hot, .7*C.glow(p, .020)*smooth(c[:, 0]-c[:, 2], .02, .14))+fire(p, c)+.8*F.glow(p, .015), 0, 1)
+    hot = smooth(c[:, 0]-c[:, 2], .30, .62)*smooth(c[:, 0], .5, .8); return np.clip(np.maximum(hot, .6*C.glow(p, .018)*smooth(c[:, 0]-c[:, 2], .08, .30))+fire(p, c)+.8*F.glow(p, .015), 0, 1)
 CARE['nian_b'] = (('eye',), 500); S = lambda *n: part('nian_b', *n)
 make('nian', b=dict(tall=6.5, mid=-.03, near=12500, middle=5200, far=2000, quality=62, glow=glow, shine=lambda p, c: .30*S('horn', 'claw')(p, c)+.25*S('tooth_l', 'tooth_u')(p, c), eye=(0, 0, 0), lid='#241B20', lift=0, light=1, vivid=1, fat={'spine': 1.3, 'head': 1.2, 'chest': 1.2},
   stiff={'wl1': S('door_l'), 'wr1': S('door_r'), 'head': S('horn', 'tooth_u'), 'jaw': S('tooth_l')}, bones='''
