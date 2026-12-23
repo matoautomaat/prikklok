@@ -3,9 +3,11 @@
 // decides everything; this file shows what it says, one event after the other, and gives your choice back.
 //
 //   const duel = createDuel({ w, C, beasts, ui, audio, t, root, p, X, me, faces, pack, wild })
+//   duel.meet({ wild } | { trainer, x, y, z }) -> Promise<result | null>   from the button to the last line: asks the server, plays it, tells the server
 //   duel.play({ seed, mine, theirs, kind, skill, foe, at, catching, bag }) -> Promise<{ choices, result, F } | null>
 //       mine, theirs, kind, skill, catching: as createField wants them. foe: { id, B, x, y, z } the wild one that stands there already;
-//       at: { x, y, z } the middle of the round at a trainer. bag: { paper: 3, ... } your lanterns
+//       at: { x, y, z } the middle of the round at a trainer. bag: { paper: 3, ... } your lanterns; odds(kind, F): how good one would be, in words
+//       settle(choices, result) -> what the server made of it ({ xp, learned }), shown under the last picture
 //   duel.update(dt, now, L)   once a picture, instead of cam.follow; L: { lookX, lookY } what your thumb turned
 //   duel.steer(stick) -> { x, z }   you may walk round while they fight: where your feet go, in the world
 //   duel.pace                 the time of the creatures goes this much faster or slower (a short stop at a blow)
@@ -17,8 +19,9 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt } from '../sim.js';
 import { clear, heading } from '../camera.js';
 import { BY_ID, FAMILIES } from './rules/species.js';
-import { createField } from './rules/field.js';
+import { createField, STATUSES } from './rules/field.js';
 import { MOVES } from './rules/moves.js';
+import { ELDER, LANTERNS, catchChance, catchingOf, oddsIn } from './rules/catch.js';
 import { paintOf } from './paint.js';
 import { createSigns } from './signs.js';
 import { createDuelUi } from './duel_ui.js';
@@ -74,7 +77,7 @@ export function createDuel(o) {
 
   // ------------------------------------------------------------ who takes part
   function actor(f, c, side) { // f: the fighter of the rules, c: the creature of the save
-    const s = BY_ID[f.species], own = side ? null : pack()?.at?.(f.id), B = own || made(f), k = f.elder && !own ? 1.9 : 1, fam = FAM[f.family];
+    const s = BY_ID[f.species], own = side ? null : pack()?.at?.(f.id), B = own || made(f), k = f.elder && !own ? ELDER.size : 1, fam = FAM[f.family];
     return { f, c, s, B, own: !own, side, i: f.i, r: (B.r || 0.4) * k, h: (B.h || 0.7) * k, big: k, fam, color: FAMILIES[f.family].color, u: { shield: f.shield || 0, max: f.max }, x: 0, y: 0, z: 0, hx: 0, hy: 0, hz: 0, yaw: 0, want: 0, up: 0, kx: 0, kz: 0, kvx: 0, kvz: 0, tip: 0, spin: 0, mv: null, left: f.left ?? f.hp / f.max, seen: f.left ?? 1, out: false, status: f.status?.id || null, tick: 0, born: T };
   }
   function made(f) { let B = null; try { B = beasts.make(f.species, f.stage ? 1 : 0, { hue: f.hue || 'plain' }); } catch { /* a small light instead */ } B ||= ghost(f); scene.add(B.root); return B; }
@@ -222,7 +225,7 @@ export function createDuel(o) {
     await wait(Math.max(at + 0.25, W + gap * (n - 1) + (sign ? 1.25 : 0.95))); if (!on) return; shot(null); if (!first) for (const q of list) if (!q.out && !q.mv) ahead(q);
   }
   function effect(e, from) {
-    const a = by(e.s, e.i); if (!a) return; const m = mid(a, 0.5), name = e.status && F.statuses?.[e.status];
+    const a = by(e.s, e.i); if (!a) return; const m = mid(a, 0.5);
     switch (e.k) {
       case 'hit': case 'miss': { const b = e.from ? by(...e.from) : from; land(e, b || from, null, false); break; } // thorns
       case 'heal': a.left = e.left; P.spray(D.twinkle, m[0], m[1], m[2], 9, 0.5, 0.8, { spread: a.r, color: '#c9ffd4' }); P.dot(D.pool, a.x, a.y + 0.06, a.z, 0, 0, 0, 0.9 + a.r, 0, '#a9f0b8'); call(a, 'mood', 'happy'); say('gem', { vol: 0.26, pan: pan(a) }); hud?.pop(a, '+' + e.n, 'heal'); break;
@@ -231,7 +234,7 @@ export function createDuel(o) {
       case 'dodge': P.spray(D.puff, a.x, a.y + 0.1, a.z, 7, 1, 0.6, { color: a.fam.dust }); break;
       case 'lift': { const c = e.up > 0 ? '#ffe39a' : '#9fb4d8'; for (let i = 0; i < 6; i++) P.stroke(K.beam, [a.x + R(a.r), a.y + (e.up > 0 ? 0 : a.h * 1.4), a.z + R(a.r)], [a.x + R(a.r), a.y + a.h * 0.5, a.z], [a.x, a.y + a.h * 0.8, a.z + R(a.r)], [a.x + R(a.r), a.y + (e.up > 0 ? a.h * 1.5 : 0), a.z + R(a.r)], { width: 0.6, delay: i * 0.05, color: c }); hud?.pop(a, t('duel.' + e.stat) + (e.up > 0 ? ' ▲' : ' ▼'), e.up > 0 ? 'up' : 'down'); say(e.up > 0 ? 'check' : 'glide', { vol: 0.25, pan: pan(a) }); break; }
       case 'push': a.kvx += (a.side ? site.ux : -site.ux) * 3; a.kvz += (a.side ? site.uz : -site.uz) * 3; hud?.pop(a, t('duel.later'), 'down'); break;
-      case 'status': a.status = e.status; a.tick = 0; hud?.pop(a, name || t('st.' + e.status), 'status'); if (e.status === 'sleepy') act(a, 'sit'); say('song_miss', { vol: 0.3, pan: pan(a) }); break;
+      case 'status': a.status = e.status; a.tick = 0; hud?.pop(a, t.of(STATUSES[e.status].name), 'status'); if (e.status === 'sleepy') act(a, 'sit'); say('song_miss', { vol: 0.3, pan: pan(a) }); break;
       case 'hurt': a.left = e.left; act(a, 'hit'); P.spray(D.flame, m[0], a.y + a.h * 0.3, m[2], 6, 0.9, 0.8, { spread: a.r * 0.6, scale: 0.8 }); hud?.pop(a, e.n, 'burn'); say('steam', { vol: 0.3, pan: pan(a) }); still = Math.max(still, 0.04); break;
       case 'free': a.status = null; P.spray(D.twinkle, m[0], m[1], m[2], 6, 0.6, 0.7, { spread: a.r }); call(a, 'mood', 'calm'); break;
       case 'tired': tire(a); break;
@@ -247,7 +250,7 @@ export function createDuel(o) {
       case 'start': break;
       case 'turn': if (a) { if (a.guard) { a.guard = false; signs.free(a); } act(a, 'hop'); hud?.turn(e.s, e.i); await wait(0.28); } break;
       case 'row': hud?.row(e.order, true); await wait(0.18); break;
-      case 'skip': if (a) { act(a, 'sleep'); hud?.pop(a, t('st.sleepy'), 'status'); say('song_miss', { vol: 0.25, pan: pan(a), pitch: 0.7 }); await wait(1.5); act(a, 'wake'); await wait(0.35); } break;
+      case 'skip': if (a) { act(a, 'sleep'); hud?.pop(a, t('duel.skips'), 'status'); say('song_miss', { vol: 0.25, pan: pan(a), pitch: 0.7 }); await wait(1.5); act(a, 'wake'); await wait(0.35); } break;
       case 'change': await swap(e); break;
       case 'lantern': await toss(e); break;
       case 'end': break;
@@ -279,7 +282,7 @@ export function createDuel(o) {
     return { g, top, light, open(k) { top.rotation.x = -1.9 * k; }, gone() { scene.remove(g); low.geometry.dispose(); lid.geometry.dispose(); } };
   }
   async function toss(e) {
-    const b = front(1), a = front(0), mine = run; if (!b) return; if (bag && bag[e.lantern] > 0) bag[e.lantern]--; hud?.word(t('lamp.' + e.lantern), LAMPS[e.lantern]?.[2] || '#ffe39a'); lamp?.gone(); const L = lamp = lampOf(e.lantern), h = me || a, hand = [h.x, h.y + 1.5, h.z], top = [b.x, b.y + b.h + 0.75, b.z], S1 = 1.15 + b.h * 0.12; L.g.scale.setScalar(0.001); L.g.position.set(...hand);
+    const b = front(1), a = front(0), mine = run; if (!b) return; if (bag && bag[e.lantern] > 0) bag[e.lantern]--; hud?.word(t.of(LANTERNS[e.lantern]?.name), LAMPS[e.lantern]?.[2]); lamp?.gone(); const L = lamp = lampOf(e.lantern), h = me || a, hand = [h.x, h.y + 1.5, h.z], top = [b.x, b.y + b.h + 0.75, b.z], S1 = 1.15 + b.h * 0.12; L.g.scale.setScalar(0.001); L.g.position.set(...hand);
     if (p) p.yaw = Math.atan2(b.x - h.x, b.z - h.z); cheer('wave', 1.1); shot(b, 0.2, 0.96); later(0.12, () => say('pick', { vol: 0.4 })); tween(0.3, k => L.g.scale.setScalar(Math.max(0.001, 0.8 * back(k)))); await wait(0.42); if (mine !== run) return;
     say('dive', { vol: 0.35, pitch: 1.2 }); const n = 16; for (let i = 0; i < n; i++) { const k = i / n; P.dot(D.mote, mix(hand[0], top[0], k), mix(hand[1], top[1], k) + 1.5 * 4 * k * (1 - k), mix(hand[2], top[2], k), R(0.1), -0.1, R(0.1), 1.2, k * 0.8, L.light); }
     tween(0.8, k => { L.g.position.set(mix(hand[0], top[0], k), mix(hand[1], top[1], k) + 1.5 * 4 * k * (1 - k), mix(hand[2], top[2], k)); L.g.rotation.set(k * TAU, k * 5, 0); L.g.scale.setScalar(mix(0.8, S1, k)); }, () => L.g.rotation.set(0, V.yaw + Math.PI, 0)); call(b, 'mood', 'worried'); call(b, 'lookAt', ...top); await wait(0.84); if (mine !== run) return;
@@ -312,36 +315,46 @@ export function createDuel(o) {
     for (const a of list) { ahead(a); const far = Math.hypot(a.hx - a.x, a.hz - a.z); if (a.fresh) { call(a, 'fade', 0); tween(0.35, k => call(a, 'fade', k)); P.spray(D.rise, a.x, a.y + 0.1, a.z, 10, 0, 0, { color: a.fam.c2 }); } if (far > 0.25) move(a, a.hx, a.hz, clamp(far / 3.6, 0.45, 1.5), { run: true, then: () => { ahead(a); dust(a, 3); } }); }
     P.dot(D.wave, site.x, site.y + 0.06, site.z, 0, 0, 0, 3, 0.7, '#fff3d2'); await wait(1.25); if (!on) return; const [a, b] = [front(0), front(1)]; if (b) greet(b); await wait(0.45); if (a && on) greet(a); await wait(0.55); if (!on) return; hud?.start(F); phase = 'show';
   }
-  async function ending() {
-    const r = F.result, a = front(0), b = front(1), win = r.how === 'beaten' || r.how === 'caught'; phase = 'end'; hud?.end(); signs.end(); o.audio?.music?.(win ? 'win' : null);
+  async function ending(told) {
+    const r = F.result, a = front(0), b = front(1), win = r.how === 'beaten' || r.how === 'caught'; phase = 'end'; hud?.end(); const learnt = async () => { const q = await told; if (on) hud?.learnt({ ...r, ...(q?.xp ? { xp: q.xp, learned: q.learned } : {}) }, F); }; // what the server says about it is better, when it is there in time
+    signs.end(); o.audio?.music?.(win ? 'win' : null);
     if (r.how === 'beaten' && a) { // proud
-      shot(a, 0.8, 0.72, 0.5, -0.06); cheer('cheer', 2.6, 'happy'); ahead(a); await wait(0.35); if (!on) return; act(a, 'happy'); call(a, 'mood', 'happy'); say('confetti', { vol: 0.3 }); P.spray(D.petal, a.x, a.y + a.h, a.z, 16, 1.4, 3, { color: ['#ffc9d6', '#fff0d8', '#ffdf9a'] }); P.spray(D.rise, a.x, a.y + 0.05, a.z, 12, 0, 0, { color: a.fam.c2 }); hud?.learnt(r, F); await wait(1.2); if (!on) return; greet(a); await wait(1.5);
-    } else if (r.how === 'caught') { shot(a, 0.4, 0.86); if (a) act(a, 'happy'); hud?.learnt(r, F); await wait(1.9); const L = lamp; if (L) { say('crystal_fly', { vol: 0.4 }); const q = L.g.position.clone(), h = me || a; tween(0.7, k => { L.g.position.set(mix(q.x, h.x, smooth(k)), mix(q.y, h.y + 1.2, k) + 1.2 * 4 * k * (1 - k), mix(q.z, h.z, smooth(k))); L.g.scale.setScalar(mix(1.15, 0.1, into(k))); }); } await wait(0.75); }
+      shot(a, 0.8, 0.72, 0.5, -0.06); cheer('cheer', 2.6, 'happy'); ahead(a); await wait(0.35); if (!on) return; act(a, 'happy'); call(a, 'mood', 'happy'); say('confetti', { vol: 0.3 }); P.spray(D.petal, a.x, a.y + a.h, a.z, 16, 1.4, 3, { color: ['#ffc9d6', '#fff0d8', '#ffdf9a'] }); P.spray(D.rise, a.x, a.y + 0.05, a.z, 12, 0, 0, { color: a.fam.c2 }); learnt(); await wait(1.2); if (!on) return; greet(a); await wait(1.5);
+    } else if (r.how === 'caught') { shot(a, 0.4, 0.86); if (a) act(a, 'happy'); learnt(); await wait(1.9); const L = lamp; if (L) { say('crystal_fly', { vol: 0.4 }); const q = L.g.position.clone(), h = me || a; tween(0.7, k => { L.g.position.set(mix(q.x, h.x, smooth(k)), mix(q.y, h.y + 1.2, k) + 1.2 * 4 * k * (1 - k), mix(q.z, h.z, smooth(k))); L.g.scale.setScalar(mix(1.15, 0.1, into(k))); }); } await wait(0.75); }
     else if (r.how === 'lost') { // no shame: you sit down together, and the other one comes to look
-      shot(a || b, 0.6, 0.8); cheer('sit', 3.4, 'half'); if (b) { call(b, 'mood', 'calm'); const d = line(b, a || b); later(0.5, () => move(b, b.hx + d.x * Math.max(0, d.l - b.r - (a?.r || 0) - 0.45), b.hz + d.z * Math.max(0, d.l - b.r - (a?.r || 0) - 0.45), 1.3, { run: true, then: () => { act(b, 'happy'); if (a) { act(a, 'wake'); call(a, 'mood', 'calm'); P.spray(D.twinkle, ...mid(a), 8, 0.5, 0.8, { spread: a.r, color: '#d8ffd8' }); } } })); } hud?.learnt(r, F); await wait(3.4);
+      shot(a || b, 0.6, 0.8); cheer('sit', 3.4, 'half'); if (b) { call(b, 'mood', 'calm'); const d = line(b, a || b); later(0.5, () => move(b, b.hx + d.x * Math.max(0, d.l - b.r - (a?.r || 0) - 0.45), b.hz + d.z * Math.max(0, d.l - b.r - (a?.r || 0) - 0.45), 1.3, { run: true, then: () => { act(b, 'happy'); if (a) { act(a, 'wake'); call(a, 'mood', 'calm'); P.spray(D.twinkle, ...mid(a), 8, 0.5, 0.8, { spread: a.r, color: '#d8ffd8' }); } } })); } learnt(); await wait(3.4);
     } else { if (b) act(b, 'hop'); await wait(0.5); }
   }
 
   // ------------------------------------------------------------ the whole fight
   const S = { P, D, K, later, tween, move, home, front: ahead, face, mid, team: s => list.filter(a => a.side === s), ground, act, call, push: () => {}, nod, say, pan, get T() { return T; }, get site() { return site; }, get list() { return list; }, freeze: s => { still = Math.max(still, s); } }; // what the signature moves may use
-  async function play({ seed = 1, mine, theirs, kind = 'wild', skill, foe = null, at = null, catching = null, bag: lamps = null }) {
+  async function play({ seed = 1, mine, theirs, kind = 'wild', skill, foe = null, at = null, catching = null, bag: lamps = null, odds = null, settle = null }) {
     if (on) stop(); const my = ++run; on = true; phase = 'load'; T = 0; queue = []; tweens = []; still = 0; slow = speed = 1; fast = false; list = []; bag = lamps ? { ...lamps } : null; bump = bumpV = 0; const end = new Promise(r => { done = r; });
     F = createField({ seed, mine, theirs, kind, skill, catching }); const f = [0, 1].map(s => F.sides[s][F.front[s]]);
     await Promise.race([Promise.all(f.map(q => Promise.resolve(beasts.ready?.(q.species) ? null : beasts.load?.(q.species)).catch(() => {}))), new Promise(r => setTimeout(r, 7000))]); if (!on || my !== run) return end;
     (async () => {
-      const A = actor(f[0], null, 0), h = me || { x: 0, y: 0, z: 0 }; let B; if (foe?.B) { B = actor.call(null, f[1], null, 1); if (B.own) { scene.remove(B.B.root); beasts.free?.(B.B); } B.B = foe.B; B.own = false; B.r = foe.B.r || B.r; B.h = foe.B.h || B.h; } else B = actor(f[1], null, 1); list = [A, B]; for (const a of list) if (a.big > 1 && a.own) size(a, 1);
+      const A = actor(f[0], null, 0), h = me || { x: 0, y: 0, z: 0 }; let B; if (foe?.B) { B = actor.call(null, f[1], null, 1); if (B.own) { scene.remove(B.B.root); beasts.free?.(B.B); } B.B = foe.B; B.own = false; B.r = (foe.B.r || 0.4) * B.big; B.h = (foe.B.h || 0.7) * B.big; } else B = actor(f[1], null, 1); list = [A, B]; for (const a of list) if (a.big > 1 && a.own) size(a, 1);
       const gap = clamp(3.3 + A.r + B.r, 3.7, 6.4), q = at ? { ...at, mid: true } : foe || { x: h.x, y: h.y, z: h.z + 3 }; site = findSite(q, h, gap, B.r); place(A, 0); place(B, 1); site.yaw = site.a + SKEW;
       const pr = A.r + 1.15; site.px = A.hx - site.ux * pr - site.vx * (0.95 + A.r * 0.7) * SIDE; site.pz = A.hz - site.uz * pr - site.vz * (0.95 + A.r * 0.7) * SIDE; site.stand = Math.atan2(site.x - site.px, site.z - site.pz);
       for (const a of list) { const z = a.B.root.position; if (a.own) { const b = bench(a.side); a.x = a.side ? a.hx : b[0]; a.z = a.side ? a.hz : b[1]; a.y = ground(a.x, a.z, site.y); a.yaw = Math.atan2(a.hx - a.x, a.hz - a.z) || 0; a.fresh = true; } else { a.x = z.x; a.y = z.y; a.z = z.z; a.yaw = a.B.root.rotation?.y || 0; } a.want = a.yaw; }
       const nav = pack()?.nav; if (nav) nav.song = { x: site.x, y: site.y, z: site.z }; if (X) X.look = [site.x, site.y + 0.6, site.z]; signs.ready(list.flatMap(a => a.f.moves.map(m => m.id))); Object.assign(L0, { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, see: 1, seeT: 0, first: true, fx: site.x, fy: site.y + 0.6, fz: site.z, fd: 7 }); Object.assign(now, { k: 0, zoom: 1, yaw: 0, pitch: 0, x: 0, y: 0, z: 0 }); shot(null);
-      hud = globalThis.document && root ? createDuelUi({ root, t, faces, camera: w.camera, say, pick, tray: () => bag }) : null; for (const a of list) hud?.life(a); ears(true);
+      hud = globalThis.document && root ? createDuelUi({ root, t, faces, camera: w.camera, say, pick, odds: odds && (k => odds(k, F)) }) : null; for (const a of list) hud?.life(a); ears(true);
       await intro(); if (!on || my !== run) return; if (!await tell(F.opening || [])) return;
       while (!F.done) {
         phase = 'ask'; speed = 1; fast = false; shot(null); if (F.need === 'change' && front(0) && !front(0).out) tire(front(0)); hud?.ask(F, bag); const c = await new Promise(r => { answer = r; }); if (!on || my !== run) return; phase = 'show'; const l = F.act(c); if (!l) { hud?.no(); continue; } hud?.rest(); if (!await tell(l)) return;
       }
-      speed = 1; await ending(); if (!on || my !== run) return; finish({ choices: F.log, result: F.result, F });
+      speed = 1; const told = settle ? Promise.race([Promise.resolve(settle(F.log, F.result)).catch(() => null), new Promise(r => setTimeout(r, 2500))]) : null; await ending(told); if (!on || my !== run) return; finish({ choices: F.log, result: F.result, F });
     })().catch(e => { console.error(e); if (on && my === run) finish(null); });
     return end;
+  }
+  // from the button to the last line. n: { wild: the animal as wilds.js knows it } or { trainer: 'meadow.easy', x, y, z }
+  async function meet(n) {
+    const { store } = o, q = n.wild, all = o.wild?.(), f = await store.do('fight', q ? { wild: q.id } : { trainer: n.trainer }), B = q ? all?.at?.(q.id) : null, z = B?.root.position, luck = q ? f.luck || {} : null, lamps = q && !luck.full ? store.state.bag.lanterns : null; let a = null;
+    if (q) all?.hold?.(q.id, true);
+    try {
+      a = await play({ ...f, foe: q ? { id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : { x: n.x, y: n.y, z: n.z }, catching: lamps ? catchingOf(luck) : null, bag: lamps, odds: (k, F) => catchChance(oddsIn(luck, { foe: F.foe, best: Math.max(...F.sides[0].map(u => u.level)), lantern: k })), settle: choices => store.do('fightEnd', { fight: f.fight, choices }) });
+    } finally { if (q) { const w1 = all?.list?.get?.(q.id); if (a?.result.how === 'caught') all?.take?.(q.id); else if (w1?.b && B) all.nav?.put?.(w1.b, B.root.position.x, B.root.position.y, B.root.position.z, B.root.rotation?.y || 0); all?.hold?.(q.id, false); } }
+    return a?.result || null;
   }
   function pick(c) { if (!on || phase !== 'ask' || !answer) return false; const f = answer; answer = null; f(c); return true; }
   // a tap beside the buttons while they fight: go on a bit faster, until it is your turn again
@@ -360,7 +373,7 @@ export function createDuel(o) {
   function finish(r) { const f = done; done = null; clean(); o.audio?.music?.(null); f?.(r); }
 
   const duel = {
-    play, update, steer, pick, pace: 1, stop() { if (on) finish(null); }, get on() { return on; }, get phase() { return phase; }, get waits() { return on; }, get field() { return F; }, get actors() { return list; }, get site() { return site; }, get hud() { return hud; }, get fast() { return fast; },
+    play, meet, update, steer, pick, pace: 1, stop() { if (on) finish(null); }, get on() { return on; }, get phase() { return phase; }, get waits() { return phase === 'ask'; }, get field() { return F; }, get actors() { return list; }, get site() { return site; }, get hud() { return hud; }, get fast() { return fast; },
     dispose() { duel.stop(); signs.dispose(); P.dispose(); },
   };
   return duel;

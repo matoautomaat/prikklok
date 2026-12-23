@@ -16,7 +16,7 @@ export const TEMPLE = Object.fromEntries(TEMPLES.map(t => [t.id, t]));
 export const ZONES = TEMPLES.map(t => t.id);
 
 // team: [species, grown?, level, temper, elder?], in the order they come. gives: what the first time brings.
-const T = (area, rank, name, team, before, after, gives, hour) => ({ id: `${area}.${rank}`, area, rank, skill: { easy: 'easy', hard: 'hard', rare: 'master' }[rank], name, team, before, after, gives, ...(hour ? { hour } : {}) });
+const T = (area, rank, name, team, before, after, gives, hour) => ({ id: `${area}.${rank}`, area, rank, skill: { easy: 'easy', hard: area === 'moon' || area === 'crown' ? 'master' : 'hard', rare: 'master' }[rank], name, team, before, after, gives, ...(hour ? { hour } : {}) });
 export const TRAINERS = [
   T('meadow', 'easy', ['Herder Timo', '牧人小田'], [['bambas', 0, 3, 'playful'], ['mosso', 0, 4, 'calm']],
     ['Mijn twee zitten de hele dag in het gras. Zullen we even bewegen?', '我这两个整天躺在草地上，要不要活动一下？'],
@@ -31,7 +31,7 @@ export const TRAINERS = [
   T('grove', 'easy', ['Paddenstoelzoeker Jip', '采菇人阿吉'], [['tingel', 0, 7, 'shy'], ['mosso', 0, 8, 'playful']],
     ['Kijk uit waar je loopt, daar staat een kleintje! Spelen?', '小心脚下，那里有一朵小蘑菇！来玩吗？'],
     ['Niemand op een paddenstoel getrapt. Knap werk.', '一朵蘑菇也没踩到，真厉害。'], { lanterns: { paper: 3 }, stones: { amber: 1, reed: 4 } }),
-  T('grove', 'hard', ['Houtsnijder Pim', '木雕师阿品'], [['bambas', 1, 10, 'brave'], ['tingel', 1, 10, 'calm'], ['mosso', 1, 11, 'proud']],
+  T('grove', 'hard', ['Houtsnijder Pim', '木雕师阿品'], [['bambas', 0, 10, 'brave'], ['tingel', 0, 10, 'calm'], ['mosso', 1, 11, 'proud']],
     ['In elk stuk hout zit al een dier. Je moet alleen goed kijken.', '每块木头里都住着一只动物，仔细看就能看见。'],
     ['Ik ga jullie snijden, in kersenhout. De poort is open.', '我要用樱桃木把你们刻下来。门开了。'], { thing: 'lanterntree', lanterns: { jade: 1 }, stones: { amber: 2 } }),
   T('grove', 'rare', ['Droomvanger Yue', '拾梦人小月'], [['zijdra', 1, 15, 'shy'], ['inkra', 0, 15, 'calm'], ['lumi', 1, 16, 'shy', 1]],
@@ -61,30 +61,30 @@ export const TRAINERS = [
   T('crags', 'easy', ['Berggids Otto', '山路向导阿多'], [['geodor', 1, 16, 'brave'], ['vliero', 1, 17, 'playful']],
     ['Niet naar beneden kijken. Naar mij kijken. Klaar?', '别往下看，看着我。准备好了吗？'],
     ['Jullie hebben berenpoten en geitenvoeten. Goed gedaan.', '你们又稳又灵活，做得好。'], { lanterns: { jade: 2 }, stones: { jade: 2, quartz: 4 } }),
-  T('crags', 'hard', ['Touwslager Wei', '编绳人阿维'], [['vliero', 1, 19, 'brave'], ['tingel', 1, 19, 'calm'], ['dakko', 1, 20, 'proud'], ['geodor', 1, 20, 'brave']],
+  T('crags', 'hard', ['Touwslager Wei', '编绳人阿维'], [['vliero', 1, 20, 'brave'], ['tingel', 1, 20, 'calm'], ['dakko', 1, 21, 'proud'], ['geodor', 1, 21, 'brave']],
     ['Drie dunne draden breken. Samen dragen ze een brug. Laat zien.', '三根细线会断，拧在一起能撑起一座桥。让我看看。'],
     ['Sterk gevlochten, jullie. De wind neemt je mee omlaag.', '你们拧得真紧。风会带你们下去。'], { thing: 'kite', lanterns: { gold: 1 }, stones: { star: 1 } }),
-  T('crags', 'rare', ['Wolkenteller Nora', '数云人诺诺'], [['zijdra', 1, 24, 'calm'], ['inkra', 1, 24, 'proud'], ['vliero', 1, 25, 'brave', 1]],
+  T('crags', 'rare', ['Wolkenteller Nora', '数云人诺诺'], [['zijdra', 1, 25, 'calm'], ['inkra', 1, 25, 'proud'], ['vliero', 1, 26, 'brave', 1]],
     ['Op de middag zijn het er het meest. Ik was net bij negenhonderd.', '正午云最多，我刚数到九百。'],
     ['Nu ben ik de tel kwijt. Dat is helemaal niet erg.', '现在我数乱了，不过一点也没关系。'], { lanterns: { gold: 2 }, stones: { star: 1 } }, 'noon'),
 
-  T('moon', 'easy', ['Zilverpoetser Loek', '擦银人阿洛'], [['lumi', 1, 19, 'shy'], ['dakko', 1, 20, 'calm']],
+  T('moon', 'easy', ['Zilverpoetser Loek', '擦银人阿洛'], [['lumi', 1, 20, 'shy'], ['dakko', 1, 21, 'calm']],
     ['Elke avond poets ik de maan in het water. Even pauze?', '每天晚上我都擦亮水里的月亮。休息一下？'],
     ['Kijk eens hoe hij glanst. Dat komt door jullie.', '看它多亮，都是因为你们。'], { lanterns: { jade: 2 }, stones: { jade: 3, star: 1 } }),
-  T('moon', 'hard', ['Rietfluitster Lan', '芦笛手阿澜'], [['zijdra', 1, 22, 'calm'], ['porsela', 1, 22, 'proud'], ['lumi', 1, 23, 'playful'], ['tingel', 1, 23, 'calm']],
+  T('moon', 'hard', ['Rietfluitster Lan', '芦笛手阿澜'], [['zijdra', 1, 24, 'calm'], ['porsela', 1, 24, 'proud'], ['lumi', 1, 25, 'playful'], ['tingel', 1, 25, 'calm']],
     ['Ik speel één lang lied. Jullie mogen meedoen.', '我只吹一首很长的曲子，你们也来吧。'],
     ['En dat was het laatste couplet. Boven gaat een poort open.', '这就是最后一段。上面有一道门开了。'], { thing: 'mill', lanterns: { gold: 1 }, stones: { star: 2 } }),
-  T('moon', 'rare', ['Slaapliedzinger Moos', '唱摇篮曲的阿莫'], [['mosso', 1, 27, 'calm'], ['lumi', 1, 27, 'shy'], ['zijdra', 1, 27, 'calm'], ['inkra', 1, 28, 'calm', 1]],
+  T('moon', 'rare', ['Slaapliedzinger Moos', '唱摇篮曲的阿莫'], [['mosso', 1, 28, 'calm'], ['lumi', 1, 28, 'shy'], ['zijdra', 1, 28, 'calm'], ['inkra', 1, 29, 'calm', 1]],
     ['Wie bij mijn derde lied nog wakker is, mag kiezen wat we spelen.', '听完第三首还醒着的人，可以选我们玩什么。'],
     ['Nog wakker? Dan krijgen jullie er een van jezelf.', '还醒着？那我给你们写一首自己的歌。'], { lanterns: { sky: 1 }, stones: { star: 1 } }, 'night'),
 
-  T('crown', 'easy', ['Briefjesvouwer Saar', '折纸人小飒'], [['vliero', 1, 22, 'playful'], ['bambas', 1, 23, 'playful']],
+  T('crown', 'easy', ['Briefjesvouwer Saar', '折纸人小飒'], [['vliero', 1, 24, 'playful'], ['bambas', 1, 25, 'playful']],
     ['Ik vouw alles wat ik mooi vind, en laat het dan los.', '好看的东西我都折成纸，然后让它飞走。'],
     ['Deze vouw ik van jullie. Hij vliegt vast heel ver.', '这一只折的是你们，一定能飞很远。'], { lanterns: { jade: 2, gold: 1 }, stones: { amber: 2 } }),
-  T('crown', 'hard', ['Kroonwachter Ruo', '龟冠守望者阿若'], [['dakko', 1, 26, 'proud'], ['theepo', 1, 26, 'calm'], ['geodor', 1, 27, 'brave'], ['inkra', 1, 27, 'proud']],
+  T('crown', 'hard', ['Kroonwachter Ruo', '龟冠守望者阿若'], [['dakko', 1, 28, 'proud'], ['theepo', 1, 28, 'calm'], ['geodor', 1, 29, 'brave'], ['inkra', 1, 29, 'proud']],
     ['Wij wonen op haar rug en zij draagt ons. Laat zien dat je dat weet.', '我们住在她的背上，是她驮着我们。让我看看你懂不懂。'],
     ['Ze heeft het gevoeld. Luister, ze neuriet.', '她感觉到了。听，她在哼歌。'], { lanterns: { sky: 1 }, stones: { star: 2 }, crystals: 5 }),
-  T('crown', 'rare', ['Kapitein Tijs', '老船长阿泰'], [['porsela', 1, 29, 'calm'], ['vonkel', 1, 29, 'brave'], ['lumi', 1, 29, 'playful'], ['mosso', 1, 30, 'proud', 1]],
+  T('crown', 'rare', ['Kapitein Tijs', '老船长阿泰'], [['porsela', 1, 30, 'calm'], ['vonkel', 1, 30, 'brave'], ['lumi', 1, 30, 'playful'], ['mosso', 1, 30, 'proud', 1]],
     ['Ik heb elke zee gezien. Deze vaart het mooist, en ze heeft poten.', '每片海我都见过。这艘最好看，而且还有脚。'],
     ['Kom aan boord wanneer je wilt. Je weet nu de weg.', '随时欢迎上船，你已经认得路了。'], { lanterns: { sky: 2 }, stones: { star: 3 } }, 'dusk'),
 ];

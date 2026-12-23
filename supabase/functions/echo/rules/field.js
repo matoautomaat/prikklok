@@ -34,7 +34,7 @@ const LUCK = 0.06, LUCKY = 1.4, SPREAD = 0.12; // now and then a beautiful one; 
 const LATE = 14, LATER = 1.08;              // after so many turns everything hits harder and harder: it always ends
 const DODGE = 0.68;                          // how surely a dodge makes the next blow miss
 const SOFTEN = 0.02;                        // a level more counts, but not twice: of every level between you this part is taken off again
-const GROWN = 0.68;                         // a grown one against a young one: so much is left of its blows, and it is hit so much harder. Growing up is worth about five levels, not twenty
+const GROWN = 0.58;                         // a grown one against a young one: so much is left of its blows, and it is hit so much harder. Growing up is worth about five levels, not twenty
 const WILD = 0.86;                          // a wild one plays, it does not train: its blows are lighter (not those of an elder)
 const SWAP = 80, STEP_IN = 45;              // the wait of who comes in: by choice, or because the front one is tired
 const ELDER = { health: 1.75, power: 1.12, defense: 1.1 };

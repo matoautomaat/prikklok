@@ -74,7 +74,7 @@ export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pi
   }
   const tip = s => { TIP.textContent = s || ''; TIP.classList.toggle('is-on', !!s); };
   function hint(p) { // what the row does with the move and the style you have in hand
-    if (!F || !open) return; if (!p && !tray && style !== 'normal' && lead) p = F.preview(lead, style); setRow(soon(p)); ROW.classList.toggle('is-ask', !!p); lose(p);
+    if (!F || !open) return; if (!p && !tray && style !== 'normal' && lead) p = F.preview(lead, style); if (F.need !== 'change') setRow(soon(p)); else if (p) setRow(p.order); ROW.classList.toggle('is-ask', !!p); lose(p);
   }
   function setStyle(k) { style = k; for (const b of el.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed', b.dataset.style === k); if (tray) show(null); else moves(); tip(k === 'normal' ? null : t.of(STYLES[k].text)); hint(); }
   function ask(f, lamps) { F = f; bag = lamps; open = true; style = 'normal'; for (const b of el.querySelectorAll('[data-style]')) b.setAttribute('aria-pressed', false); const n = Object.values(lamps || {}).reduce((a, b) => a + b, 0), lb = $('[data-tray=lantern]'); lb.hidden = f.kind !== 'wild' || !lamps; lb.classList.toggle('is-none', !n); lb.querySelector('i').textContent = n || ''; $('[data-tray=change]').hidden = f.sides[0].length < 2; PAN.classList.toggle('must-change', f.need === 'change'); PAN.inert = false; PAN.classList.add('is-on'); show(f.need === 'change' ? 'change' : null); }
