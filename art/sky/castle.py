@@ -273,7 +273,7 @@ def ivy(p, seed, r, y0, y1, a0, w):
     p.put('grass', P, N, np.concatenate(U), np.array(Cc)[:, None] * C(.82, .95, .8), T)
 @piece(reach=2)
 def ck_great(p): # the great tower you climb. origin (-33, 40, -38): its body from -20 to 20
-    rock(p, 6.6, 11, 18, 7, 51, .14, 0, -19, 0, lumps=5); tower(p, 0, 0, 4.75, 4.55, -20, 19.6, 20)
+    tower(p, 0, 0, 4.75, 4.55, -20, 19.6, 20); rock(p, 6.6, 11, 18, 7, 51, .14, 0, -19, 0, lumps=5) # in this order: the pack cannot hold a step of more than 32 m from one point to the next
     for y in (-18, -10, 0, 10): bands(p, 0, 0, 4.66, y, .4, 1.1, 20)
     for y, a in ((-14, 1), (-14, 3), (-14, 5), (-6, 2.1), (-6, 4), (-6, 0), (-1.5, 1.4), (5, 1.3), (5, 2.6), (5, 5.0), (13, .2), (13, 1.6), (13, 3.1), (13, 4.7)): slit(p, 0, y, 0, a, .8, 2.0, r=4.62)
     ivy(p, 43, 4.72, -16, -4, .3, 1.4)
