@@ -1,0 +1,4 @@
+await ev(async()=>{const w=__sky.resto.where('fast');__sky.set(w.x+8,0,w.z+4,0);await VT.run(1);}); log(await walk('fast')); await shot('f0'); log(await press('Instap')); const w=await ev(()=>VT.run(40,()=>__sky.resto.busy==='fast')); log('waited',w.t, await info());
+const y=await ev(()=>{const g=__sky,R=g.resto.R,q=g.resto.ride.on,t=q.def.train;return [t.T,t.stay,Array.from({length:24},(_,k)=>{const o=R.car(t,q.i,R.COASTER.n,g.resto.T+k*3,0,R.place());return Math.round(o.y)+'/'+Math.round(o.v||0);}).join(' ')];}); log(y);
+await run(1); await shot('f1'); let mx=0; for (const [n,s] of [['f2',9],['f3',6],['f4',4],['f5',5],['f6',5]]) { await run(s); const i=await shot(n); mx=Math.max(mx,i.calls); }
+await eyes(); await shot('f7'); log(await press('Uitstap')); await after('fast half way'); await shot('f8');

@@ -1,0 +1,1 @@
+log(await ev(() => [H.state(), __sky.offer?.key])); log(await ev(() => __sky.C.near(8.2, 25).map(s => [s.kind, s.x?.toFixed(1), s.y?.toFixed(1), s.z?.toFixed(1), s.hx, s.hz, s.r, s.h, s.look, s.gone].join(' ')).slice(0, 30))); await shot('stuck');

@@ -151,9 +151,9 @@ export function makeCourse({ level = 2 } = {}) {
   // the roofs of the porch and of the gate carry you; big mushrooms throw you up there. And places for ten small lucky cats and two chests (only the places: echo/finds.js, when it is there)
   K.ramp(0, -5.9, 4.1, 1.65, 4.5, 5.86, { ...none, h: 0.3, name: 'roof' }); K.box(GATE.x, 3.95, GATE.z, 3.3, 0.55, { ...none, h: 0.4, name: 'roof' });
   for (const [x, z, v] of [[6.7, -4.2, 15], [-5.4, 20.6, 14], [-33, 16.5, 15]]) K.cyl(x, g.top(x, z) + 1.1, z, 1.5, { look: 'shroom_l', h: 1.1, bounce: v });
-  C.cats = []; C.treasures = []; const hide = (l, k, x, y, z, yaw = 0) => l.push({ id: `${k}_haunt_${l.length + 1}`, area: 'haunt', x, y, z, yaw }), low = (x, z) => [x, g.top(x, z), z];
-  for (const q of [[2.3, G, -7.0, 0.3], [...low(-3.4, 24.2), 0.4], [-13.9, G, -16.2, 0.8], [13.6, G, -16.2, -0.8], [5.9, G, -18.0, 0.9], [14.2, F, -9.2, -2.2], [-12.9, B, -24.4, 0.6], [-14.2, A, -12.0, 1.9], [1.2, 3.95, GATE.z, 2.8], [...low(24.5, 6.2), -1.9]]) hide(C.cats, 'cat', ...q);
-  hide(C.treasures, 'chest', -2.6, 4.9, -5.2, 0); hide(C.treasures, 'chest', -14.0, A, -17.6, 1.571);
+  C.cats = []; C.treasures = []; const hide = (l, k, x, y, z, yaw = 0) => l.push({ id: `${k}_haunt${l.length + 1}`, area: 'haunt', x, y, z, yaw }), low = (x, z) => [x, g.top(x, z), z];
+  for (const q of [[2.3, G, -7.0, 0.3], [...low(-3.4, 24.2), 0.4], [-13.9, G, -16.2, 0.8], [13.6, G, -16.2, -0.8], [5.9, G, -18.0, 0.9], [14.2, F, -9.2, -2.2], [-12.9, B, -24.4, 0.6], [-14.2, A, -12.0, 1.9], [1.2, 3.95, GATE.z, 2.8], [...low(24.5, 6.2), -1.9]]) hide(C.cats, 'k', ...q);
+  hide(C.treasures, 't', -2.6, 4.9, -5.2, 0); hide(C.treasures, 't', -14.0, A, -17.6, 1.571);
   C.start = { x: 0, y: 0, z: 40, yaw: Math.PI }; K.checkpoint({ x: 0, y: 0, z: 40, hx: 3, hz: 3 }); K.checkpoint({ x: 0, y: G, z: -9.6, hx: 2, hz: 1 });
   C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: 0 });
   C.areas = [{ key: 'haunt', x: 0, y: 0, z: 0, r: 60, mood: 'haunted', name: 'area_haunt' }]; C.areaAt = () => C.areas[0];
