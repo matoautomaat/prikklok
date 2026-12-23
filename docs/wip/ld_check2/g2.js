@@ -1,0 +1,1 @@
+const fs = process.getBuiltinModule('fs'); await bot(); await ev('(async () => {' + fs.readFileSync('plan.js', 'utf8') + '})()'); for (const id of ['music', 'child']) { log(await ev(i => H.candle(i), id)); await shot('h_' + id); } log(await ev(() => BOT.info()));
