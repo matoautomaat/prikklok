@@ -1,0 +1,1 @@
+log(await run('return g.state + " " + JSON.stringify([g.store.state.creatures.map(c => c.species), g.store.state.book, g.store.state.pages, g.save.dex, g.store.now() / 1440000 % 1])')); await go(5); await shot('o0'); log(await text(), await info());

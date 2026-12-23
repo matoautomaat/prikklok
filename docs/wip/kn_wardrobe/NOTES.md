@@ -10,3 +10,4 @@
 - 09:15 second maker goes on. Everything was built; now: tests/play 16, sit/fight/swim looks, crown warmer, page 'me' tighter.
 - 09:26 done: page Ik 7 across, camera comes closer (book.js NEAR), umbrella opens in the book, gold warmer, 护耳帽, play.test 16. Doing: brim of the straw hat folds away for a raised arm (wear.js BRIM).
 - 09:31 brim done and seen (look/s_f1.jpg). Next: g3.js (umbrella from above, mask, walk), g5 = a real fight; then tests, done.
+- 09:35 all tests green but duel 6 and sound 7 (battles, not ours). Waiting for g5.js.log (umbrella, glide, fight in the real game).
