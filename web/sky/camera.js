@@ -125,7 +125,7 @@ export function createCamera(camera) {
     else { if (p.y - cam.base > F.room) cam.base = p.y - F.room; if (p.y < cam.base) cam.base = p.y; } // a double jump takes it along for the last bit, a fall all the way
     // ---- high above the next ground: look down a little, so you see where you land
     let drop = 0;
-    if (air && C) { const k = speed > 1 ? 1 / speed : 0; let g = -1e9; for (let i = 0; i < 4; i++) g = Math.max(g, floorAt(C, p.x + (p.vx || 0) * k * i * 2.6, p.z + (p.vz || 0) * k * i * 2.6, p.y)); drop = g < -1e8 ? 3 : p.y - g; if (g < -1e8 && p.y < cam.stood - 5) cam.base = Math.max(cam.base, cam.stood - 5); }
+    if (air && C) { const k = speed > 1 ? 1 / speed : 0; let g = -1e9; for (let i = 0; i < 4; i++) g = Math.max(g, floorAt(C, p.x + (p.vx || 0) * k * i * 2.6, p.z + (p.vz || 0) * k * i * 2.6, p.y)); drop = g < -1e8 ? 3 : p.y - g; if (g < -1e8 && p.y < cam.stood - 5 && !C.fall) cam.base = Math.max(cam.base, cam.stood - 5); }
     const tilt = clamp((drop - 2.4) * 0.05, 0, 0.36), fast = clamp((speed - 7) / 5, 0, 1), W = 1 - Math.exp(-dt * 60);
     if (snap) {
       put(S.x, p.x); put(S.y, p.y); put(S.z, p.z); put(S.ax, 0); put(S.az, 0); put(S.yaw, cam.yaw); put(S.pitch, cam.pitch); put(S.dist, F.dist); put(S.fov, F.fov); put(S.tilt, 0); put(S.sky, cam.sky || 0); put(S.lift, 0); put(S.sink, 0); put(S.free, F.dist + 0.6); put(S.side, 0); put(S.db, 0); put(S.dr, 0); cam.dip = cam.dipV = 0; if (snap !== 'soft') part = 1; // soft: at once, but still gliding over from the view before
