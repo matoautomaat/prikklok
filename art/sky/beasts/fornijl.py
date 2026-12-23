@@ -1,7 +1,7 @@
 """ECHO ISLES - Fornijl, the hippo who is a village kitchen stove: his mouth is the fire door, his lower jaw the iron flap of it, a wok sits
 in his back; and Smulpaard with two woks, steamed buns and a chimney. Made here from nothing (_raw.py); block and brick come from capibak.py."""
 from _raw import make, np, part, raw, smooth, unit, noise
-from capibak import block, brick, joints
+from capibak import block, brick, joints, look
 def colours(b, plaster='#EBDDC4'):
     b.skin('plaster', plaster, deep='#B08568', light='#FFFBEC', brush=.07, grain=18, shade=.55, edge=.5); b.skin('brick', '#B0523A', deep='#66282A', light='#EC9A74', brush=.12, grain=20, shade=.6, edge=.7); b.skin('joint', '#E2CDAA', deep='#A98468', light='#FFF6DE', brush=.05); b.skin('mouth', '#8A2A1C', deep='#4A1418', light='#C9583A', brush=.05, shade=.5)
     b.skin('iron', '#3E4048', deep='#1E2028', light='#9298A6', brush=.09, grain=22, edge=.9, shade=.6); b.skin('wood', '#C08A4E', deep='#74452A', light='#F2C98A', brush=.16, grain=30, shade=.55); b.skin('coal', '#FF8B2E', deep='#C93A1C', light='#FFE08A', brush=.10, shade=.4); b.skin('tooth', '#FFF6E0', deep='#D2B08C', light='#FFFFFF', brush=.02); b.skin('log', '#8A5A3A', deep='#4A2C22', light='#C9925E', brush=.18, grain=34); b.skin('cut', '#E8C48C', deep='#A97848', light='#FFEBC0', brush=.05); b.skin('soup', '#F6E4B8', deep='#D2A468', light='#FFFBE4', brush=.06, shade=.3)
@@ -20,7 +20,7 @@ def bow(b, at, w, spring, n, thick, deep, face_z, low=.02):
     way = [(place(s), 1) for s in np.linspace(0, L, 9)]; P = [(p[0], p[1], face_z(*p)-.006) for (p, _), _ in way]; b.limb(P, [thick*.42]*9, 'joint', .012); b.limb([(-x, y, z) for x, y, z in P], [thick*.42]*9, 'joint', .012)
     step = 2*L/n
     for i in range(n):
-        s = -L+step*(i+.5); (p, o), m = place(L-abs(s)), 1 if s >= 0 else -1; p, o = p*[m, 1], o*[m, 1]; tilt = -np.degrees(np.arctan2(o[0], o[1])); block(b, (p[0], p[1], face_z(*p)), (step*.5-.0045, thick*.5, deep), .016, 'brick', .003, (0, 0, tilt))
+        s = -L+step*(i+.5); (p, o), m = place(L-abs(s)), 1 if s >= 0 else -1; p, o = p*[m, 1], o*[m, 1]; tilt = -np.degrees(np.arctan2(o[0], o[1])); block(b, (p[0], p[1], face_z(*p)), (step*.5-.0065, thick*.5, deep), .011, 'brick', .002, (0, 0, tilt))
 def coals(b, at, r, n=3):
     for i, (x, y, z, k) in enumerate(((-1.0, 0, .1, .95), (1.0, .05, .05, .9), (.05, .95, -.25, 1.05), (.1, -.1, .75, .7))[:n+1]): b.lathe('coals', [(0, -r*k), (r*k*.75, -r*k*.72), (r*k, 0), (r*k*.78, r*k*.66), (0, r*k*.95)], 'coal', (at[0]+x*r, at[1]+y*r, at[2]+z*r), (x*.4+.1, 1, .3), n=9, more=1, wave=lambda w, t, i=i: 1+.10*np.sin(w*6*np.pi+i))
 def flap(b, sill, w, long, down, teeth, tr):
@@ -43,11 +43,16 @@ def bare(p, at, r, seed=0):
     return 1-smooth(np.linalg.norm((p-np.array(at))/np.array(r), axis=1)+(noise(p+seed, 16)-.5)*.55, .80, .90)
 def bricks(b, at, r, seed=0):
     u = lambda p, n: np.where(np.abs(n[:, 0]) > np.abs(n[:, 2]), p[:, 2], p[:, 0]); m = lambda p: bare(p, at, r, seed); b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((p-np.array(at))/np.array(r), axis=1)+(noise(p+seed, 16)-.5)*.55, .92, 1.04), '#C9A27C', on='flesh', much=.8); b.patch(lambda p, n, q: m(p), '#B0593E', on='flesh', much=.95); b.patch(lambda p, n, q: m(p)*joints(u(p, n)+.5, p[:, 1], .105, .052, .006, wob=p)[0], '#E6D2AE', on='flesh', much=.95)
+def lived(b, wok, arch, cracks):
+    """A stove that is used: soot under the rim of the wok and above the fire door, fine cracks in the plaster."""
+    b.patch(lambda p, n, q: (1-smooth(np.hypot(p[:, 0]-wok[0], p[:, 2]-wok[2])+.05*(noise(p, 11)-.5), wok[3], wok[3]+.075))*smooth(p[:, 1], wok[1]-.11, wok[1]-.02), '#8C6A58', on='flesh', much=.55)
+    b.patch(lambda p, n, q: (p[:, 2] > arch[2])*(1-smooth(np.hypot(p[:, 0]/(arch[3]*.9), (p[:, 1]-arch[1])/arch[3])+.5*(noise(p, 13)-.5), .5, 1.15)), '#94705C', on='flesh', much=.5)
+    for c in cracks: b.line(c, .0042, '#A88468', both=False, fade=True)
 def skirt(b, low, col='#B0523A'): b.patch(lambda p, n, q: 1-smooth(p[:, 1]+.006*np.sin(p[:, 0]*40+p[:, 2]*31), low-.004, low+.004), col, on='flesh', much=.92); b.patch(lambda p, n, q: 1-smooth(np.abs(p[:, 1]+.006*np.sin(p[:, 0]*40+p[:, 2]*31)-low-.004), .003, .006), '#7A3028', on='flesh', much=.6)
-def head(b, y, z, k, w=1.):
+def head(b, y, z, k, w=1., lid=32):
     """Eyes on two bumps, ears, nostrils on top of the broad muzzle. (y, z) = the middle of the muzzle."""
     for s in (1,): b.ball((.118*k*w, y+.235*k, z-.150*k), (.080*k, .080*k, .080*k), 'plaster', .05, both=True)
-    b.eye((.124*k*w, y+.248*k, z-.118*k), .078*k, (.34, .08, .93), iris='#D9822E', ring='#5E2A16', pupil='#2A1410', size=.86, dot=.58, open=(54, 52))
+    look(b, (.122*k*w, y+.246*k, z-.108*k), .064*k, (.36, .07, .93), 'plaster', lid, 55, iris='#A9622A', ring='#54270F', lash='#7A5038')
     b.ball((.178*k*w, y+.305*k, z-.235*k), (.044*k, .046*k, .026*k), 'plaster', .014, (0, 22, -26), both=True); b.ball((.183*k*w, y+.308*k, z-.214*k), (.026*k, .028*k, .012*k), 'brick', .005, (0, 22, -26), both=True)
     b.ball((.098*k*w, y+.140*k, z+.055*k), (.055*k, .040*k, .055*k), 'plaster', .035, both=True); b.line([(.088*k*w, y+.168*k, z+.085*k), (.104*k*w, y+.158*k, z+.112*k), (.118*k*w, y+.160*k, z+.090*k)], .0125*k, '#7A4A3C', both=True, fade=False)
 def young(b):
@@ -62,7 +67,7 @@ def young(b):
     skirt(b, .062); bricks(b, (.27, .36, -.33), (.09, .085, .105)); bricks(b, (-.27, .25, -.10), (.09, .070, .100), 3); bricks(b, (.27, .22, -.04), (.08, .045, .055), 6)
     W = (0, .515, -.185); wok(b, 'wok', W, .215); b.lathe('soup', [(0, .012), (.196, .010), (.196, 0)][::-1], 'soup', np.array(W)+[0, -.004, 0], n=20, more=1); lid(b, 'lid', np.array(W)+[0, .034, 0], .200, .092)
     b.patch(lambda p, n, q: smooth(noise(p, 7), .55, .75)*(p[:, 1] < .5), '#D9C2A2', on='flesh', much=.5)
-    stoke(b, .13, .075, .08)
+    stoke(b, .13, .075, .08); lived(b, (0, .52, -.185, .225), (0, Y+.125, Z+.02, .10), [[(.29, .475, -.02), (.29, .435, -.045), (.29, .415, -.02), (.29, .37, -.05)], [(.29, .415, -.02), (.29, .405, .02)], [(-.29, .48, -.30), (-.29, .43, -.27), (-.29, .40, -.31), (-.29, .35, -.28), (-.29, .33, -.30)], [(-.29, .40, -.31), (-.29, .385, -.35)]])
     log(b, 'tail', (0, .375, -.44), (.012, .455, -.575), .030); b.tube('tail', [(.004, .435, -.525), (.030, .475, -.535), (.045, .487, -.540)], [.013, .011, .010], 'log', 6, 1)
 def stoke(b, y, w, sp):
     """The hole for the wood, painted on his behind: seven bricks round the dark and a glow at the bottom."""
@@ -79,7 +84,7 @@ def grown(b):
     block(b, (0, .345, -.085), (.245, .235, .345), .105, 'plaster', .04, taper=.02); b.ball((0, .205, -.07), (.235, .125, .32), 'plaster', .05)
     for z, x in ((.140, .158), (-.315, .162)): b.limb([(x, .25, z), (x+.006, .12, z), (x+.006, .06, z)], [.118, .106, .100], 'plaster', .05, both=True); b.ball((x+.006, .044, z+.018), (.112, .050, .114), 'plaster', .02, both=True)
     Y, Z = .385, .455; block(b, (0, Y+.09, Z-.17), (.165, .150, .150), .10, 'plaster', .07); block(b, (0, Y, Z), (.215, .165, .150), .090, 'plaster', .05); b.ball((.160, Y-.070, Z-.02), (.080, .110, .11), 'plaster', .05, both=True)
-    head(b, Y+.010, Z-.015, .92, 1.08); b.limb([(.060, Y+.302, Z-.095), (.128, Y+.312, Z-.082), (.195, Y+.262, Z-.110)], [.014, .024, .012], 'plaster', .014, both=True); sk = lambda x, y: Z+.146-.10*max(0, abs(x)-.12)-.55*max(0, y-Y-.085)
+    head(b, Y+.010, Z-.015, .92, 1.08, 14); sk = lambda x, y: Z+.146-.10*max(0, abs(x)-.12)-.55*max(0, y-Y-.085)
     gate(b, (0, .262, Z+.10), .112, .078, .16); bow(b, (0, .262), .112, .078, 9, .060, .030, sk); b.patch(lambda p, n, q: (np.abs(p[:, 0]) < .125)*(p[:, 1] > .255)*(p[:, 1] < .46)*(p[:, 2] > .36)*(p[:, 2] < Z+.139)*(np.hypot(p[:, 0], np.maximum(p[:, 1]-.340, 0)) < .118), '#8A2A1C', on='flesh', much=1); b.patch(lambda p, n, q: (np.abs(p[:, 0]) < .115)*(p[:, 1] > .255)*(p[:, 1] < .45)*(p[:, 2] > .38)*(1-smooth(p[:, 2], .45, .54))*(np.hypot(p[:, 0], np.maximum(p[:, 1]-.340, 0)) < .118), '#F0702A', on='flesh', much=.65)
     ar = lambda p: (np.where(p[:, 1] > .340, np.hypot(p[:, 0], p[:, 1]-.340), np.abs(p[:, 0])), np.where(p[:, 1] > .340, np.arctan2(p[:, 0], p[:, 1]-.340)*.20, (np.pi/2*.20+.340-p[:, 1])*np.sign(p[:, 0]))/.066+.5)
     F_ = lambda p, n: (p[:, 2] > Z+.02)*(n[:, 2] > .25)*(p[:, 1] > .27); b.patch(lambda p, n, q: F_(p, n)*(ar(p)[0] > .174)*(1-smooth(ar(p)[0], .205, .211)), '#B0523A', on='flesh', much=.85); b.patch(lambda p, n, q: F_(p, n)*(ar(p)[0] > .174)*(ar(p)[0] < .206)*(1-smooth(np.minimum(ar(p)[1] % 1, 1-ar(p)[1] % 1), .05, .11)), '#E6D2AE', on='flesh', much=.9)

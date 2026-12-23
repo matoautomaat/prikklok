@@ -26,16 +26,16 @@ def coals(b, C, up, R, n, holes, rh, deep, fine=True):
     b.patch(lambda p, n_, q: (1-smooth(np.linalg.norm(q[:, None]*R-H, axis=2).min(1)/rh, 1.1, 1.75))*.8, '#A6512A', on='plate'); b.patch(lambda p, n_, q: smooth(q[:, 1], .55, 1.), '#D9481A', on='ember', much=.75); b.patch(lambda p, n_, q: 1-smooth(q[:, 1], .1, .55), '#FFE08A', on='ember', much=.9)
 def briquette(b, C, up, R, h, ribs, hole):
     """The round coal itself: ribs round the side, open on top where the plate comes, black inside."""
-    e = .045; wave = lambda w, t: 1-.055*(np.clip(np.cos(ribs*2*np.pi*w), 0, 1)**2)*(1-smooth(np.array(abs(t-.36)), .22, .34)); n = ribs*4
-    b.lathe('drum', [(0, 0), (R-e*1.3, 0), (R-e*.35, .014), (R, e*1.1), (R, h*.5), (R, h-e*1.1), (R-e*.35, h-.014), (R-e*1.3, h)], 'coal', C, up, n=n, more=2, wave=wave)
-    b.patch(lambda p, n_, q: smooth(np.cos(ribs*2*np.pi*q[:, 0]), .55, .95)*(1-smooth(np.abs(q[:, 1]-.36), .22, .34)), '#1D1A1F', on='drum', much=.75); b.patch(lambda p, n_, q: (1-smooth(np.abs(np.cos(ribs*np.pi*q[:, 0])), .0, .35))*(1-smooth(np.abs(q[:, 1]-.36), .24, .34)), '#77696A', on='drum', much=.45)
+    e = .045; g, side = R-e*1.3, h-2.2*e; tot = g+side+4*.046; mid, half = (g+.092+side/2)/tot, side/2/tot; end = lambda t: 1-smooth(np.abs(np.asarray(t, float)-mid), half*.86, half*1.22); wave = lambda w, t: 1-.075*(np.clip(np.cos(ribs*2*np.pi*w), 0, 1)**2)*float(end(t)); n = ribs*4
+    b.lathe('drum', [(0, 0), (R-e*1.3, 0), (R-e*.35, .014), (R, e*1.1), (R, h*.5), (R, h-e*1.1), (R-e*.35, h-.014), (R-e*1.3, h)], 'coal', C, up, n=n, more=2, wave=wave, uv=.75)
+    b.patch(lambda p, n_, q: smooth(np.cos(ribs*2*np.pi*q[:, 0]), .35, .9)*end(q[:, 1]), '#0E0C12', on='drum', much=.85); b.patch(lambda p, n_, q: (1-smooth(np.abs(np.cos(ribs*np.pi*q[:, 0])), .0, .4))*end(q[:, 1]), '#6A5F62', on='drum', much=.40)
     coals(b, np.array(C, float)+unit(np.array(up, float))*h, up, R-e*1.3, n, *hole)
-KW = Pchip([0, .10, .30, .52, .72, .88, .96, 1], [.13, .24, .60, .92, 1, .82, .56, .30])
-def wing(b, s, root, d, chord, long, wide, name, cup=.10, bow=.10, nu=8, nv=11, thick=.016):
+KW = Pchip([0, .10, .28, .48, .68, .82, .92, 1], [.14, .26, .62, .92, 1, .94, .76, .46])
+def wing(b, s, root, d, chord, long, wide, name, cup=.10, bow=.10, nu=8, nv=12, thick=.016):
     """One leaf of paper wing, from the shoulder to a round end; `chord` = to its front edge."""
     d = unit(np.array(d, float)); c = np.array(chord, float); c = unit(c-d*(c @ d)); n = np.cross(d, c); n = n*np.sign(n[1]); root = np.array(root, float)
-    def f(u, v): x = 2*u-1; p = root+d*long*(v-.07*x*x*v)+c*wide*x*.5*KW(v)+n*(cup*wide*x*x*KW(v)-bow*long*v*v+.012*np.sin(v*9+u*5)*v); return p*[s, 1, 1]
-    b.sheet(name, f, nu, nv, thick, 'wing', under='under')
+    def f(u, v): x = 2*u-1; p = root+d*long*(v-.13*x*x*v**3)+c*wide*x*.5*KW(v)+n*(cup*wide*x*x*KW(v)-bow*long*v*v+.012*np.sin(v*9+u*5)*v); return p*[s, 1, 1]
+    b.sheet(name, f, nu, nv, thick, 'wing', under='under', uv=1.25)
 def veins(b, name, c, w=.045):
     def f(p, n, q): x, v = 2*q[:, 0]-1, q[:, 1]; a = np.min([np.abs(x-k*np.clip(v*1.5, 0, 1)*(1.0-.12*v)) for k in (-.62, -.22, .22, .62)], 0); r = np.abs(v-.74-.10*np.cos(x*3)); return np.maximum((1-smooth(a, w*.5, w*1.5))*(v < .80), (1-smooth(r, w*.25, w*.7))*(np.abs(x) < .84))
     b.patch(f, c, on=name, much=.75); b.patch(lambda p, n, q: np.maximum(smooth(np.abs(2*q[:, 0]-1), .84, .98), smooth(q[:, 1], .93, .99)), '#C9A986', on=name, much=.55); b.patch(lambda p, n, q: 1-smooth(q[:, 1], .02, .30), '#E8A860', on=name, much=.55)
@@ -45,33 +45,33 @@ blush = lambda b, at, r, c='#F08A5A', k=.6: b.patch(lambda p, n, q: 1-smooth(np.
 # ---------------------------------------------------------------- young
 A = unit(np.array([0, .574, -.819])); C0 = np.array([0, .345, -.105])
 def young(b):
-    colours(b, '#EDB25A', '#9A5A2C', '#FFE6A8', '#FBE9C6', '#4A4546', '#1C1A20', '#9A8E88')
+    colours(b, '#EDB25A', '#9A5A2C', '#FFE6A8', '#FBE9C6', '#2C292D', '#121016', '#7A6E70')
     b.ball((0, .405, .02), (.185, .18, .18), 'band'); b.ball((0, .480, .235), (.225, .205, .200), 'fur', .05); b.ball((0, .425, .300), (.165, .125, .155), 'face', .05); b.ball((.105, .405, .315), (.080, .070, .080), 'face', .04, both=True)
     P0 = np.array([0, .425, .055]); u = unit(np.array([0, -.30, .954])); e1 = np.array([1., 0, 0]); e2 = np.cross(u, e1)
     for i in range(11): w = i/11*2*np.pi+.28; d = e1*np.cos(w)+e2*np.sin(w); k = 1+.10*np.sin(i*2.4); b.limb([P0+d*.120, P0+d*.205*k-u*.012, P0+d*.262*k-u*.052], [.060, .052, .018], 'ruff', .022)
     for x, h in ((0, .055), (.050, .035), (-.050, .035)): b.limb([(x, .655, .235), (x*1.3, .685+h*.4, .215), (x*1.9, .688+h, .175)], [.034, .026, .009], 'fur', .02)
     b.patch(lambda p, n, q: smooth(p[:, 1]-.35*(p[:, 2]-.24)-.35*np.abs(p[:, 0]), .575, .635)*(p[:, 2] > .02)*(p[:, 1] > .5), '#C07A34', on='flesh', much=.62)
-    b.eye((.128, .478, .345), .083, (.62, .03, 1), iris='#E9812E', ring='#6A2E16', pupil='#2A1410', size=.93, dot=.66, lash='#5A3826', high=.02)
-    b.ball((0, .425, .448), (.026, .020, .020), 'sock', .006)
-    b.line([(-.042, .372, .45), (-.020, .357, .46), (0, .366, .465), (.020, .357, .46), (.042, .372, .45)], .0075, '#6A3A2A'); blush(b, (.165, .400, .375), (.05, .036, .06))
+    b.eye((.126, .480, .352), .073, (.60, .03, 1), iris='#C8722C', ring='#5A2A16', pupil='#24120E', size=.95, dot=.72, lash='#6A4228', high=.02)
+    b.ball((0, .432, .452), (.021, .015, .014), 'sock', .004)
+    b.line([(-.040, .392, .45), (-.022, .374, .46), (0, .368, .465), (.022, .374, .46), (.040, .392, .45)], .0070, '#6A3A2A'); blush(b, (.165, .400, .375), (.05, .036, .06))
     for s in (1, -1): feeler(b, s, [(.062, .650, .290), (.095, .745, .335), (.150, .800, .410)], .015, .038, 'feel_l' if s > 0 else 'feel_r')
     briquette(b, C0, A, .310, .400, 14, ([(0, 0)]+[(.098*np.cos(a), .098*np.sin(a)) for a in np.arange(4)*np.pi/2+.4]+[(.196*np.cos(a), .196*np.sin(a)) for a in np.arange(7)*2*np.pi/7+.2], .0315, .045))
     for s in (1, -1):
-        n = 'wing_l' if s > 0 else 'wing_r'; wing(b, s, (.055, .560, .060), (.76, .60, -.20), (.10, .10, 1), .52, .33, n); wing(b, s, (.065, .535, .010), (.88, .30, -.42), (.30, .0, 1), .34, .22, n, nu=6, nv=8)
+        n = 'wing_l' if s > 0 else 'wing_r'; wing(b, s, (.060, .565, .060), (.74, .70, -.10), (.10, .10, 1), .66, .37, n); wing(b, s, (.070, .535, .015), (.92, .30, -.30), (.25, .0, 1), .44, .25, n, nu=6, nv=9)
     veins(b, ['wing_l', 'wing_r'], '#B08E6C')
     for i, (x, z, o) in enumerate(((.085, .135, .05), (.115, .045, .0), (.105, -.045, -.05))): b.limb([(x, .285, z), (x*1.40, .205, z+o*.5+.012), (x*1.45, .150, z+o+.018)], [.040, .032, .036], 'sock', .02, both=True)
 # ---------------------------------------------------------------- grown
-def tin(b): b.skin('tin', '#AEB1AE', deep='#5C6068', light='#F2F4F0', brush=.09, grain=18, shade=.7, edge=1); b.skin('iron', '#474B54', deep='#20222A', light='#A3AAB6', brush=.08, grain=20, shade=.6, edge=1); b.skin('brass', '#C98A3C', deep='#7A4A20', light='#FFDF9A', brush=.06, shade=.6, edge=1)
+def tin(b): b.skin('tin', '#7E868C', deep='#3A404A', light='#D5DCE0', brush=.09, grain=18, shade=.7, edge=1); b.skin('iron', '#474B54', deep='#20222A', light='#A3AAB6', brush=.08, grain=20, shade=.6, edge=1); b.skin('brass', '#C98A3C', deep='#7A4A20', light='#FFDF9A', brush=.06, shade=.6, edge=1)
 def grown(b):
-    colours(b, '#D99A48', '#7E4726', '#FFDC98', '#F1DFC4', '#5A5454', '#26242A', '#A69C94'); tin(b); Z = -.215
+    colours(b, '#D99A48', '#7E4726', '#FFDC98', '#F1DFC4', '#343136', '#16141A', '#857A7A'); tin(b); Z = -.215
     b.ball((0, .375, .200), (.215, .175, .150), 'band', .05); b.ball((0, .395, .275), (.235, .180, .085), 'ruff', .035); b.ball((0, .380, .425), (.225, .170, .165), 'fur', .035); b.ball((0, .335, .480), (.170, .110, .130), 'face', .045); b.ball((.105, .318, .480), (.080, .066, .080), 'face', .04, both=True)
     b.patch(lambda p, n, q: smooth(p[:, 1]-.30*(p[:, 2]-.42)-.30*np.abs(p[:, 0]), .455, .515)*(p[:, 2] > .335), '#8A5230', on='flesh', much=.70)
-    b.ball((.108, .462, .505), (.074, .026, .056), 'fur', .018, turn=(8, 18, -14), both=True)
-    b.eye((.108, .398, .518), .073, (.52, .02, 1), iris='#D0592C', ring='#5A2414', pupil='#241210', size=.94, dot=.60, lash='#4A2E22', high=.02)
-    b.ball((0, .345, .603), (.030, .020, .018), 'sock', .006); b.line([(-.075, .292, .58), (-.040, .272, .60), (0, .280, .608), (.040, .272, .60), (.075, .292, .58)], .0080, '#5E3426'); blush(b, (.160, .330, .535), (.05, .034, .06), k=.5)
+    b.ball((.108, .462, .505), (.074, .026, .056), 'fur', .018, turn=(8, 18, -8), both=True)
+    b.eye((.112, .402, .508), .076, (.52, .02, 1), iris='#B8602C', ring='#54281A', pupil='#24120E', size=.95, dot=.68, lash='#5E3C28', high=.02)
+    b.ball((0, .352, .604), (.024, .016, .014), 'sock', .004); b.line([(-.062, .306, .58), (-.034, .286, .60), (0, .279, .608), (.034, .286, .60), (.062, .306, .58)], .0075, '#5E3426'); blush(b, (.160, .330, .535), (.05, .034, .06), k=.5)
     for s in (1, -1): feeler(b, s, [(.070, .525, .440), (.100, .590, .490), (.165, .610, .550)], .019, .036, 'feel_l' if s > 0 else 'feel_r')
     briquette(b, (0, .170, Z), (0, 1, 0), .400, .350, 16, ([(.262*np.cos(a), .262*np.sin(a)) for a in np.arange(10)*2*np.pi/10+.31], .0400, .050))
-    b.lathe('tray', [(0, .105), (.38, .105), (.440, .118), (.462, .150), (.470, .245), (.484, .258), (.482, .272), (.462, .272), (.450, .255), (.440, .165), (.36, .150)], 'tin', (0, 0, Z), n=56, more=2, wave=lambda w, t: 1+.006*np.sin(w*2*np.pi*5+1)+.004*np.sin(w*2*np.pi*11))
+    b.lathe('tray', [(0, .105), (.38, .105), (.440, .118), (.462, .150), (.470, .245), (.484, .258), (.482, .272), (.462, .272), (.450, .255), (.440, .165), (.36, .150)], 'tin', (0, 0, Z), n=56, more=2, uv=.7, wave=lambda w, t: 1+.006*np.sin(w*2*np.pi*5+1)+.004*np.sin(w*2*np.pi*11))
     b.patch(lambda p, n, q: np.maximum(1-smooth(np.abs(p[:, 1]-.185), .004, .010), 1-smooth(np.abs(p[:, 1]-.232), .004, .010))*(q[:, 1] < .5), '#767A7E', on='tray', much=.7); b.patch(lambda p, n, q: smooth(_raw.noise(p, 9.), .62, .74)*(q[:, 1] < .55), '#8C6A50', on='tray', much=.40)
     arc = lambda a, r, y: np.array([r*np.sin(a), y, Z-r*np.cos(a)])
     b.sheet('door', lambda u, v: arc((u-.5)*.46, .488, .130+.122*v), 10, 4, .024, 'iron'); b.sheet('fire', lambda u, v: arc((u-.5)*.32, .506, .150+.066*v), 8, 2, .010, 'ember'); b.patch(lambda p, n, q: smooth(np.abs(2*q[:, 0]-1), .3, 1), '#E0531E', on='fire', much=.8)
@@ -86,7 +86,7 @@ def grown(b):
         n = 'wing_l' if s > 0 else 'wing_r'; wing(b, s, (.110, .500, .215), (.955, .270, .02), (0, .10, 1), .60, .30, n, bow=.16, thick=.022); wing(b, s, (.115, .488, .130), (.925, .24, -.30), (.30, .05, 1), .40, .21, n, nu=6, nv=8, bow=.10, thick=.020)
         t = 'arm_l' if s > 0 else 'arm_r'; b.tube(t, [np.array(p)*[s, 1, 1] for p in ((.135, .275, .330), (.215, .200, .420), (.250, .165, .560), (.205, .150, .690), (.110, .148, .745), (.050, .165, .735), (.055, .195, .705))], [.026, .024, .021, .020, .019, .018, .014], 'iron', 9, 3); b.lathe(t, [(0, -.034), (.030, -.030), (.034, 0), (.030, .030), (0, .034)], 'brass', (s*.215, .200, .420), (s*.6, 0, .8), n=12, more=2)
     veins(b, ['wing_l', 'wing_r'], '#A08A78')
-raw('kolibij_a', young); raw('kolibij_b', grown); P = lambda f, *w, k=1.: part('kolibij_'+f, *w, k=k); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1)
+raw('kolibij_a', young, face=1.9); raw('kolibij_b', grown, face=2.3); P = lambda f, *w, k=1.: part('kolibij_'+f, *w, k=k); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1)
 glow = lambda f: lambda p, c: np.maximum(P(f, 'ember', *(['fire'] if f == 'b' else []))(p, c), .35*P(f, 'wall')(p, c)*(c[:, 0] > .3))
 def ground(id, **forms):
     """The lowest point on y = 0: the shape, its eyes and its bones go down together (a flyer is modelled a little too high)."""
@@ -102,7 +102,7 @@ def ground(id, **forms):
         way['bones'] = '\n'.join(low(l) for l in way['bones'].splitlines())
     make(id, **forms)
 ground('kolibij',
-  a=dict(tall=.62, mid=-.06, near=6000, glow=glow('a'), shine=lambda p, c: .22*P('a', 'drum', 'plate')(p, c)+.3*P('a', 'feel_l', 'feel_r')(p, c), stiff={'tail1': P('a', 'drum', 'plate', 'wall', 'ember'), 'wl1': P('a', 'wing_l'), 'wr1': P('a', 'wing_r'), 'ear_l': P('a', 'feel_l'), 'ear_r': P('a', 'feel_r')}, bones='''
+  a=dict(tall=.62, mid=-.06, near=6700, glow=glow('a'), shine=lambda p, c: .22*P('a', 'drum', 'plate')(p, c)+.3*P('a', 'feel_l', 'feel_r')(p, c), stiff={'tail1': P('a', 'drum', 'plate', 'wall', 'ember'), 'wl1': P('a', 'wing_l'), 'wr1': P('a', 'wing_r'), 'ear_l': P('a', 'feel_l'), 'ear_r': P('a', 'feel_r')}, bones='''
     hips  -      0 .40 -.02
     chest hips   0 .41 .06
     head  chest  0 .45 .13     > 0 .47 .42
@@ -112,7 +112,7 @@ ground('kolibij',
     x_fa_l chest .085 .290 .135 > .12 .14 .20
     x_fb_l chest .115 .290 .045 > .165 .14 .06
     x_fc_l chest .105 .290 -.045 > .15 .14 -.08'''),
-  b=dict(tall=1.12, mid=-.02, near=6900, quality=78, glow=glow('b'), shine=lambda p, c: .20*P('b', 'drum', 'plate')(p, c)+.75*P('b', 'tray', 'kettle', 'lid')(p, c)+.5*P('b', 'arm_l', 'arm_r', 'handle', 'door', 'feet')(p, c), stiff={'hips': P('b', 'drum', 'plate', 'wall', 'ember', 'tray', 'door', 'fire', 'bars', 'feet'), 'tail1': P('b', 'kettle', 'handle'), 'tail2': P('b', 'lid'), 'wl1': P('b', 'wing_l'), 'wr1': P('b', 'wing_r'), 'ear_l': P('b', 'feel_l'), 'ear_r': P('b', 'feel_r'), 'pl1': P('b', 'arm_l'), 'pr1': P('b', 'arm_r')}, bones='''
+  b=dict(tall=1.12, mid=-.02, near=6900, quality=78, glow=glow('b'), shine=lambda p, c: .20*P('b', 'drum', 'plate')(p, c)+.55*P('b', 'tray', 'kettle', 'lid')(p, c)+.5*P('b', 'arm_l', 'arm_r', 'handle', 'door', 'feet')(p, c), stiff={'hips': P('b', 'drum', 'plate', 'wall', 'ember', 'tray', 'door', 'fire', 'bars', 'feet'), 'tail1': P('b', 'kettle', 'handle'), 'tail2': P('b', 'lid'), 'wl1': P('b', 'wing_l'), 'wr1': P('b', 'wing_r'), 'ear_l': P('b', 'feel_l'), 'ear_r': P('b', 'feel_r'), 'pl1': P('b', 'arm_l'), 'pr1': P('b', 'arm_r')}, bones='''
     hips  -      0 .30 -.18
     chest hips   0 .36 .16
     head  chest  0 .37 .30     > 0 .37 .58
