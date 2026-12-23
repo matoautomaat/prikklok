@@ -3,7 +3,7 @@
 S=/tmp/claude-0/s/315604982439/scratchpad; cd $S/ld_castle; A=/home/user/prikklok-lands; exec 8>.work; flock 8
 if [ $A/art/sky/castle.py -nt $A/web/sky/assets/castle.pack ]; then (cd $A/art/sky; timeout 110 $S/blend/bin/python castle.py $S/ld_castle/tex/castle.pack > $S/ld_castle/pack.log 2>&1 && cp $S/ld_castle/tex/castle.pack $A/web/sky/assets/castle.pack; tail -1 $S/ld_castle/pack.log; date); fi
 flock -u 8; f=$(ls runs/*.js 2>/dev/null | head -1); [ -z "$f" ] && exit; N=$(basename $f .js); mv $f runs/done_$N; read -r _ w h q < runs/done_$N; js=$(tail -n +2 runs/done_$N); n=$(python3 -I -c "import sys;print(len(sys.argv[1].split('@@')))" "$js"); L=$(for i in $(seq 1 $n); do printf "$N.$i.png,"; done)
-PORT=8461 WAIT=${WAIT:-600} timeout 230 node shot.cjs "$q" "${L%,}" "$js" $w $h 2>&1 | cut -c1-700 | tail -30 > shots/$N.log; date >> shots/$N.log
+PORT=8463 WAIT=${WAIT:-600} timeout 230 node shot.cjs "$q" "${L%,}" "$js" $w $h 2>&1 | cut -c1-700 | tail -30 > shots/$N.log; date >> shots/$N.log
 $S/blend/bin/python -I - $N $n <<'P'
 import sys, os
 from PIL import Image

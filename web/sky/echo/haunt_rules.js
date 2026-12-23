@@ -25,8 +25,8 @@ export function createFear({ seed = 1, gap = GAP, first = 9 } = {}) {
 // Is this spot in your eyes? eye: where the lens is and looks (yaw), wide: half the angle you see
 export function seen(eye, x, z, wide = 0.62, far = 26) { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz); if (d > far) return false; if (d < 0.4) return true; return (dx * Math.sin(eye.yaw) + dz * Math.cos(eye.yaw)) / d > Math.cos(wide); }
 // A follower: comes nearer only when nobody looks. f { x, z, yaw }, me { x, z }; room keeps it between the walls. -> how far away it is now
-export function creep(f, me, looked, dt, speed = 1.7, room = null) {
-  const dx = me.x - f.x, dz = me.z - f.z, d = Math.hypot(dx, dz); f.moves = false; if (looked || d < 0.05) return d; const s = Math.min(speed * dt, Math.max(0, d - 0.5)); f.yaw = Math.atan2(dx, dz); f.moves = s > 0;
+export function creep(f, me, looked, dt, speed = 1.7, room = null, stop = 0.5) {
+  const dx = me.x - f.x, dz = me.z - f.z, d = Math.hypot(dx, dz); f.moves = false; if (looked || d < 0.05) return d; const s = Math.min(speed * dt, Math.max(0, d - stop)); f.yaw = Math.atan2(dx, dz); f.moves = s > 0;
   f.x += dx / d * s; f.z += dz / d * s; if (room) { f.x = Math.min(room.x1 - 0.5, Math.max(room.x0 + 0.5, f.x)); f.z = Math.min(room.z1 - 0.5, Math.max(room.z0 + 0.5, f.z)); } return Math.hypot(me.x - f.x, me.z - f.z);
 }
 // The light goes down softly n times: 1 = as always. Never more than one every `every` seconds, and it takes its time: no flashing

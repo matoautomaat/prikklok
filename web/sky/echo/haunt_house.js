@@ -53,14 +53,15 @@ void main() { vec4 tx = texture2D(map, vU); float web = 1.0 - step(0.5, vL.r), n
 }`;
 // halos and mist: flat spots that turn to you
 const SPOTV = `attribute vec4 aAt, aTint; varying vec4 vT; varying vec2 vU; varying vec3 vW;
-void main() { vec4 c = viewMatrix * vec4(aAt.xyz, 1.0); vU = uv; vT = aTint; vec2 s = position.xy * aAt.w;
+varying vec3 vP;
+void main() { vec4 c = viewMatrix * vec4(aAt.xyz, 1.0); vU = uv; vT = aTint; vec2 s = position.xy * aAt.w; vP = vec3(position.xy, 9.0);
   #ifdef MIST
-    s.y *= 0.42; vT.a *= smoothstep(1.2, 5.0, -c.z);
+    s.y *= 0.42; vT.a *= smoothstep(1.2, 5.0, -c.z); if (aAt.w > 2.0) vP.z = aAt.y + s.y * viewMatrix[1][1]; // mist over the lawn goes thin where it meets the ground, else you see a hard line there
   #endif
   c.xy += s; vW = aAt.xyz; gl_Position = projectionMatrix * c; }`;
 const SPOTF = pars => `${pars}
-uniform sampler2D map; varying vec4 vT; varying vec2 vU; varying vec3 vW;
-void main() { float a = texture2D(map, vU).a * vT.a;
+uniform sampler2D map; varying vec4 vT; varying vec2 vU; varying vec3 vW, vP;
+void main() { float a = texture2D(map, vU).a * vT.a * smoothstep(1.0, 0.82, max(abs(vP.x), abs(vP.y))) * smoothstep(-0.05, 1.0, vP.z);
   #ifdef MIST
     gl_FragColor = vec4(skFog(vT.rgb, vW) * a, a);
   #else
@@ -123,7 +124,7 @@ export async function createHouse({ w, look, C }) {
     turnDoors(dt, me, sound); U.uLan.value.set(lan.x, lan.y, lan.z, lan.power);
     for (const o of rooms) o.visible = SEES.has(o.userData.zone); for (const o of garden) o.visible = SEES.has('out'); for (const o of loose) if (o.userData.on !== undefined) o.visible = o.userData.on && SEES.has(o.userData.zone);
     // mist over the lawn, and what somebody blew
-    mist.start(); if (SEES.has('out')) for (const m of fog) { const x = m.x + sin(T * m.v * 0.5 + m.p) * 4, z = m.z + cos(T * m.v * 0.37 + m.p) * 3; if (z < -5 && abs(x) < 17) continue; mist.add(x, 0.7, z, m.r, [0.50, 0.60, 0.68], 0.20 + 0.06 * sin(T * 0.3 + m.p)); } for (let i = 0; i < 3; i++) if (SEES.has('out')) mist.add(POND.x + sin(T * 0.2 + i * 2) * 3, -0.05, POND.z + cos(T * 0.17 + i * 2.2) * 3, 3.4, [0.44, 0.62, 0.60], 0.24);
+    mist.start(); if (SEES.has('out')) for (const m of fog) { const x = m.x + sin(T * m.v * 0.5 + m.p) * 4, z = m.z + cos(T * m.v * 0.37 + m.p) * 3; if (z < -5 && abs(x) < 17) continue; mist.add(x, 0.7, z, m.r, [0.50, 0.60, 0.68], 0.20 + 0.06 * sin(T * 0.3 + m.p)); } for (let i = 0; i < 3; i++) if (SEES.has('out')) mist.add(POND.x + sin(T * 0.2 + i * 2) * 3, 0.55, POND.z + cos(T * 0.17 + i * 2.2) * 3, 3.4, [0.44, 0.62, 0.60], 0.24);
     for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; q.t += dt; if (q.t > q.life) { puffs.splice(i, 1); continue; } const u = q.t / q.life; mist.add(q.x + q.vx * q.t, q.y + q.vy * q.t, q.z + q.vz * q.t, q.r * (0.5 + 0.8 * u), q.c, q.a * sin(PI * min(1, u * 1.15 + 0.02))); } mist.end();
   }
   const STAR = STONES.map(([x, z]) => ({ x, y: top(x, z) + 1.04, z }));
