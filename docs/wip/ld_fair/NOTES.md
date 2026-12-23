@@ -52,6 +52,6 @@ PLAYED in the real game (hands on the buttons, 390x844): swing, tower, fast, rin
 Repaired: finds.js crashed (C.pads), names of cats/chests, village people of the home island walked in every land (main.js skips them when C.live), rings/flame/fish fell outside the picture upright (`tall` in fair_stalls.js), no icon at the rings (icons.js `ring`), dumpling over her eyes, grey food (FOOD in fair_scene.js), balloon out of the picture.
 Numbers: buns 250k -> 208k/100 calls (hush 1.2 at a stall = no finest grass). Next: numbers per spot, hour 0.9, roof of the tower, Chinese, sound error, tests.
 
-## 12:10
+## 11:33
 Tests fair 29, fair_play 24, travel 12, world 16 green (before the last small edits). All 18 spots at hour 0.9, six ways round: 94-124 calls, 173k-239k (was 126 / 245k); most under 120 / 220k. Old 527k spot = NaN height of a test script. Tower roof is solid (r0-r2). Chinese words mended (包子, 捞纸鱼, 坐上去, full-width marks).
 Next: pictures at 0.9, a flight from the fair with sound, last tests.

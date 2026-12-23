@@ -91,7 +91,12 @@ export async function createFair(X) {
     if (ride_.eyes && ride_.eyesK > 0.6 && lens.k > 0.75 && !def.far) you.root.visible = false; else if (ride_.k >= 1) { M.makeBasis(Z.set(O.u[1] * O.f[2] - O.u[2] * O.f[1], O.u[2] * O.f[0] - O.u[0] * O.f[2], O.u[0] * O.f[1] - O.u[1] * O.f[0]), U.set(...O.u), D.set(...O.f)); you.root.quaternion.setFromRotationMatrix(M); you.root.position.set(O.x - O.u[0] * 0.42, O.y - O.u[1] * 0.42, O.z - O.u[2] * 0.42); you.root.updateMatrixWorld(true); }
   }
   function glide(c, pos, q, fov) { const k = soft(lens.k); if (k < 1) { E.copy(lens.was).lerp(pos, k); q0.copy(lens.wasQ).slerp(q, k); c.position.copy(E); c.quaternion.copy(q0); fov = mix(lens.wasF, fov, k); } else { c.position.copy(pos); c.quaternion.copy(q); } if (abs(c.fov - fov) > 0.02) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(); }
-  const offFrame = ui.each(dt => { if (closed) return; dt = min(dt, 0.1); if (St.busy || whole) { whole = !!St.busy; w.playing = !whole; S.calmer = whole && w.tier !== 'high'; if (w.tier !== 'high') w.hush = whole ? 1.2 : 0.8; } look(dt); St.wear(dt, !you.root.visible); F.draw(dt); S.draw(dt); });
+  let lantern = null; const AH = new V(); // night.js has just hung your lantern: out of sight it goes away with you, and in the ghost house the train has a lamp of its own
+  function light() {
+    if (!you.root.visible) { lantern ||= w.scene.getObjectByName?.('lantern') || null; if (lantern) lantern.visible = false; }
+    if (ride_.on?.def.key !== 'ghost') return; const c = w.camera, p = c.position, k = clamp((10.4 - abs(p.x - G.x)) / 1.5, 0, 1) * clamp((8.6 - (p.z - G.z)) / 2, 0, 1); if (k > 0) { c.getWorldDirection(AH); w.look.torch?.(p.x + AH.x * 1.6, p.y + 0.5, p.z + AH.z * 1.6, 3.4 * k); }
+  }
+  const offFrame = ui.each(dt => { if (closed) return; dt = min(dt, 0.1); if (St.busy || whole) { whole = !!St.busy; w.playing = !whole; S.calmer = whole && w.tier !== 'high'; if (w.tier !== 'high') w.hush = whole ? 1.2 : 0.8; } look(dt); light(); St.wear(dt, !you.root.visible); F.draw(dt); S.draw(dt); });
 
   // ---------------------------------------------------------------- what you hear and what happens on the way
   const noise = { whee: 0, wet: 0, boo: -1 }; const loop = (id, name, o) => X.sound?.loop?.(id, name, o);
