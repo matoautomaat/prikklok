@@ -15,10 +15,16 @@ const STRAP = { basket: [0.23, 0.10, 0.045], lamp: [0.23, 0.10, 0.045], wings: [
 export const LOOSE = ['w_1', 'w_2']; // two bones on the chest of everybody, for what moves by itself
 const at = (l, x) => { let i = 1; while (i < l.length - 1 && l[i][0] < x) i++; const a = l[i - 1], b = l[i]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); };
 
+// the file keeps every number as the step from the one before it (wear.py, steps): back to the numbers themselves
+function whole(g) {
+  for (const k of ['position', 'normal', 'uv', 'color']) { const a = g.attributes[k], n = a.itemSize, one = k === 'position' ? 1 : k === 'uv' ? 65535 : k === 'normal' ? 127 : 255, big = k === 'position' || k === 'uv' ? 65536 : 256, sign = k === 'position' || k === 'normal', o = new Float32Array(a.count * n), s = [0, 0, 0, 0]; for (let i = 0; i < a.count; i++) for (let j = 0; j < n; j++) { const v = s[j] = (s[j] + Math.round(a.getComponent(i, j) * one) + big) % big; o[i * n + j] = (sign && v >= big / 2 ? v - big : v) / one; } g.setAttribute(k, new THREE.BufferAttribute(o, n)); }
+  const x = g.index, o = new Uint16Array(x.count); for (let i = 0, s = 0; i < x.count; i++) o[i] = s = (s + x.getX(i)) & 65535; g.setIndex(new THREE.BufferAttribute(o, 1)); return g;
+}
+
 export function createWear(look, { info, geo }) {
   let coming = null, S = null; const kept = new Map(), flat = new Map(), v = V(), n = V(), q = new Quaternion(), M = new Matrix4(), E = new Euler();
   const get = () => coming ||= Promise.all([loadPack(url('./assets/wear.pack')), picture()]).then(([p, map]) => {
-    const by = {}; p.scene.traverse(o => { if (o.isMesh) by[o.name] = o.geometry; }); S = { by, map, ...p.scene.userData, mat: stuff(map) }; return S;
+    const by = {}; p.scene.traverse(o => { if (o.isMesh) by[o.name] = whole(o.geometry); }); S = { by, map, ...p.scene.userData, mat: stuff(map) }; return S;
   }).catch(e => { coming = null; throw e; });
   async function picture() { const r = await fetch(url('./assets/wear.webp')); if (!r.ok) throw new Error('sky: wear ' + r.status); const t = new THREE.Texture(await createImageBitmap(await r.blob(), { premultiplyAlpha: 'none', colorSpaceConversion: 'none' })); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = 4; t.name = 'wear'; once(t).needsUpdate = true; return t; }
   // one painted sheet; its fourth channel says what a dot is made of: .8 brass, .65 glass, .5 paper with a flame behind it in the dark

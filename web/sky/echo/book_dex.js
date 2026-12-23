@@ -17,7 +17,7 @@ export function createDex({ store, save, t, icon, faces, hooks, audio, again = (
   function ask() { // two parts that may be there: the giants (their rules hang in BY_ID) and the things to collect
     if (asked) return; asked = true;
     if (Object.getOwnPropertyNames(BY_ID).some(k => BY_ID[k].giant)) import('./rules/giants.js').then(g => { rules = g; again(); }, () => {});
-    import('./book_finds.js').then(m => { finds = m.createFinds({ store, t, icon, faces }); again(); }, () => {});
+    import('./book_finds.js').then(m => { finds = m.createFinds({ store, t, icon, faces, save }); again(); }, () => {});
   }
 
   // ------------------------------------------------------------ all of them

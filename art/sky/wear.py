@@ -293,6 +293,14 @@ def build(only=None):
         if not os.path.exists(A_ + f): continue
         g, x = read(A_ + f); b = x[who]['bones']; o, face, bd = fit(who, g, b); fits[who] = o; got['fox_' + who] = fox(face).done(); got['straps_' + who] = straps(who, bd, o['back'], [q[0] for q in b])
     return got, fits
+def steps(dst): # keeps every number as the step from the one before it: that packs twice as small (undone in web/sky/wear.js)
+    r = gzip.open(dst).read(); n = struct.unpack('<I', r[12:16])[0]; J = json.loads(r[20:20 + n]); B = bytearray(r[28 + n:])
+    for m in J['meshes']:
+        p = m['primitives'][0]
+        for k, i in [*p['attributes'].items(), ('I', p['indices'])]:
+            if k in ('JOINTS_0', 'WEIGHTS_0'): continue
+            v = J['bufferViews'][J['accessors'][i]['bufferView']]; o, l = v['byteOffset'], v['byteLength']; t = 'u1' if k in ('COLOR_0', 'NORMAL') else '<u2'; a = np.frombuffer(bytes(B[o:o + l]), t).reshape(-1, 1 if k == 'I' else v['byteStride'] // np.dtype(t).itemsize); d = a.copy(); d[1:] = a[1:] - a[:-1]; B[o:o + l] = d.tobytes()
+    g = gzip.compress(r[:28 + n] + bytes(B), 9, mtime=0); open(dst, 'wb').write(g); print('in steps', len(g))
 def main():
     got, fits = build(); parts = []
     for k, o in got.items():
@@ -303,7 +311,7 @@ def main():
         q = dict(name=k, V=R[:, :3], N=R[:, 3:6], U=R[:, 6:8], F=F, C=R[:, 8:12])
         if 'J' in o: q['J'], q['W'] = R[:, 12:16], R[:, 16:20]
         parts.append(q)
-    info = dict(fits=fits, r=R0, h=H0, hats=HATS, hinge={k: [[round(float(-(a + c)), 4) if i != 1 else round(float(a + c), 4) for i, (a, c) in enumerate(zip(q, SEAT[k]))] for q in v] for k, v in HINGE.items()}); tex.write(A_); pack(parts, info, A_ + 'wear.pack'); return got, fits
+    info = dict(fits=fits, r=R0, h=H0, hats=HATS, hinge={k: [[round(float(-(a + c)), 4) if i != 1 else round(float(a + c), 4) for i, (a, c) in enumerate(zip(q, SEAT[k]))] for q in v] for k, v in HINGE.items()}); tex.write(A_); pack(parts, info, A_ + 'wear.pack'); steps(A_ + 'wear.pack'); return got, fits
 if __name__ == '__main__':
     got, fits = main(); print(json.dumps(fits))
     if '--see' in sys.argv: import wear_see; wear_see.draw(sys.argv[sys.argv.index('--see') + 1], got, fits, sys.modules[__name__])

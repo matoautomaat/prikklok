@@ -57,12 +57,17 @@ function* make(form, side, tall, SOFT) {
   // every row: points at fixed distances along the skin, over the top
   const T = [], Wt = [], keep = [];
   for (let q = a; q <= z; q++) { const row = rows[q], b0 = pick[q]; if (row.t[b0] < 0) continue; keep.push(q); for (const off of COL) { let b = b0, l = 0; const go = off > 0 ? -1 : 1, far = abs(off) * k; while (l < far) { const e = b + go; if (e < 0 || e >= BINS || row.t[e] < 0) break; const r0 = row.r[b], r1 = row.r[e], x = sqrt(r0 * r0 + r1 * r1 - 2 * r0 * r1 * cos(dA * D)); if (x > 0.05 * k) break; l += x; b = e; } const t = row.t[b]; for (let e = 0; e < 3; e++) { T.push(I[t + e]); Wt.push(row.w[b * 3 + e]); } } }
+  // in a hollow (a neck) the planes cross and the way would run back: such loops are cut out
+  const spot = i => { const o = [0, 0, 0], j = (i * COLS + 1) * 3; for (let e = 0; e < 3; e++) for (let c = 0; c < 3; c++) o[c] += P[T[j + e] * 3 + c] * Wt[j + e]; return o; }, seen = keep.map((_, i) => spot(i)), run = [0], gap = (i, j) => hypot(seen[i][0] - seen[j][0], seen[i][1] - seen[j][1], seen[i][2] - seen[j][2]);
+  for (let i = 1; i < seen.length; i++) run.push(run[i - 1] + gap(i, i - 1));
+  const left = [0]; for (let i = 0; i < seen.length - 1;) { let j = i + 1; for (let e = seen.length - 1; e > i + 1; e--) if (gap(i, e) < 0.035 * k && run[e] - run[i] > gap(i, e) * 1.9 + 0.012 * k) { j = e; break; } left.push(j); i = j; }
+  if (left.length < seen.length && left.length >= 4) { const T1 = [], W1 = []; for (const i of left) for (let e = i * COLS * 3; e < (i + 1) * COLS * 3; e++) { T1.push(T[e]); W1.push(Wt[e]); } T.length = Wt.length = 0; T.push(...T1); Wt.push(...W1); const k1 = left.map(i => keep[i]); keep.length = 0; keep.push(...k1); }
   const m = keep.length; if (m < 4) return null; const way = { form, side, tall, n: m, tri: Int32Array.from(T), w: Float32Array.from(Wt), step: (s1 - s0) / (ROWS - 1), bad: keep.map(q => bad[q][pick[q]]), angle: keep.map(q => ang(pick[q])), sign: 1, len: 0, worst: 0 }; way.worst = max(...way.bad);
   way.rest = (i, col, o = [0, 0, 0]) => { const j = (i * COLS + col) * 3; o[0] = o[1] = o[2] = 0; for (let e = 0; e < 3; e++) { const v = way.tri[j + e] * 3, w = way.w[j + e]; o[0] += P[v] * w; o[1] += P[v + 1] * w; o[2] += P[v + 2] * w; } return o; };
   // rows are evened out: the same distance on the skin between them
   const mid = Array.from({ length: m }, (_, i) => way.rest(i, 1)), far = [0]; for (let i = 1; i < m; i++) far.push(far[i - 1] + hypot(mid[i][0] - mid[i - 1][0], mid[i][1] - mid[i - 1][1], mid[i][2] - mid[i - 1][2])); way.far = far; way.len = far[m - 1] * tall;
-  // outward is away from the middle of the body
-  const i = m >> 1, x = way.rest(max(0, i - 1), 1), y = way.rest(min(m - 1, i + 1), 1), u = way.rest(i, 0), v = way.rest(i, 2), t0 = [y[0] - x[0], y[1] - x[1], y[2] - x[2]], t1 = [v[0] - u[0], v[1] - u[1], v[2] - u[2]], N = [t0[1] * t1[2] - t0[2] * t1[1], t0[2] * t1[0] - t0[0] * t1[2], t0[0] * t1[1] - t0[1] * t1[0]], o = mid[i], cc = rows[keep[i]].c; way.sign = N[0] * o[0] + N[1] * (o[1] - cc[0]) + N[2] * (o[2] - cc[1]) > 0 ? 1 : -1;
+  // outward is where the skin itself looks
+  const Q = g.attributes.normal; let out = 0; for (let i = 0; i < m; i++) { const x = way.rest(max(0, i - 1), 1), y = way.rest(min(m - 1, i + 1), 1), u = way.rest(i, 0), v = way.rest(i, 2), t0 = [y[0] - x[0], y[1] - x[1], y[2] - x[2]], t1 = [v[0] - u[0], v[1] - u[1], v[2] - u[2]], q = way.tri[(i * COLS + 1) * 3]; out += (t0[1] * t1[2] - t0[2] * t1[1]) * Q.getX(q) + (t0[2] * t1[0] - t0[0] * t1[2]) * Q.getY(q) + (t0[0] * t1[1] - t0[1] * t1[0]) * Q.getZ(q) > 0 ? 1 : -1; } way.sign = out >= 0 ? 1 : -1;
   return way;
 }
 

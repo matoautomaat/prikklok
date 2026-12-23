@@ -1,0 +1,3 @@
+process.env.TOUCH='x'; const { beasts } = await import('/home/user/prikklok-kin/tests/sky/touch.test.mjs'); const { pathOf } = await import('/home/user/prikklok-kin/web/sky/echo/touch_skin.js');
+const B=beasts.make('theepo',0), F=B.body.form, w=pathOf(F,1,B.tall), N=F.geometry.attributes.normal, f=a=>a.map(v=>(v*B.tall*100).toFixed(1)).join(','); const nc=w.tri.length/3/w.n; console.log('cols',nc,'rows',w.n);
+for(let i=0;i<w.n;i+=2){ const v=w.tri[(i*nc+1)*3]; console.log(i,'a',f(w.rest(i,0)),'| m',f(w.rest(i,1)),'| b',f(w.rest(i,2)),'| N',[N.getX(v),N.getY(v),N.getZ(v)].map(q=>q.toFixed(1)).join(','),'ang',w.angle[i].toFixed(0)); }

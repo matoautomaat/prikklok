@@ -1,6 +1,28 @@
-# TOUCH notes (stroking an animal)
-04:15 read everything, nothing built yet. Plan: web/sky/echo/touch.js = one scene (main.js pet() -> show(parts.touch.play)).
-- surface: rays on the animal's own points in rest, path head->neck->back as triangles + weights, posed every picture from boneMatrices
-- person: walks to the side by the rules, kneels (X.kneel in moves.js), arm by IK after beasts.update (touch.late)
-- animal: channels added on top (beasts.js), profile per body in beasts/_acts.js STROKE, dent in the fur in _skin.js
-- wonders: per species in touch_wonders.js
+# TOUCH: notes
+
+Goal: stroking an animal is the loveliest thing in the game. Come together, the hand really lies on the fur, the animal answers, then its own small wonder.
+
+## Files
+- `web/sky/echo/touch.js` the scene (see, come, offer, stroke, ask, wonder, up), the animal's answer, camera, sound
+- `web/sky/echo/touch_skin.js` the way of the hand over the skin, worked out from the shape (also for new animals), and where to sit
+- `web/sky/echo/touch_body.js` kneeling, planted feet, arm (exact two-bone reach), palm
+- `web/sky/echo/touch_wonder.js` the small wonders per animal + rule for new ones
+- `tests/sky/touch.test.mjs`
+
+## Small hooks in files of others
+- `people.js`: `extra?.body?.(c, dt)` after the motion update
+- `beasts.js` tick: `if (this.touch) mood = this.touch(M, dt, mood) || mood`
+- `beasts/_acts.js`: `STROKE`
+- `beasts/_skin.js`: uniform `ebHand` (the fur gives way)
+- `main.js`: `pet()` rewritten + the `TOUCH` object; in step() steering goes to `parts.touch`; `touch` in the stuck, dispose, FILES and needs-beasts lists; two guards (`update` after rise, `late` after beasts); look() gives 'pet' for a wild one that trusts you; `pet` in the test handle `__sky`
+
+## How to run
+- measure: `TOUCH=probe [ONLY=a,b] [WHERE=1] node tests/sky/touch.test.mjs`
+- film strips: `PORT=8931 node strip.cjs "hour=0.4" "name|species|stage|temper|hearts|t1,t2,..."` (through slot_low.sh), sheets in `shots/`
+
+## Done
+- 04:30 whole scene runs in node for 13 species, both stages, both sides
+- 04:42 found: the way of the hand ran back in the hollow of the neck, so "outward" flipped and the hand went into the body. Loops cut out, outward taken from the skin's own normals
+
+## Next
+measure again, first film strips in the real game, slide of the feet, shorter, the cat, real tests
