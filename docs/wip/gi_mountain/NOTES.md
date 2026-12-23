@@ -7,3 +7,4 @@
 - 11:42 far view good (far.cjs), door opening cut in cave a, hide() repaired for nature inside a nameless group. Open: canyon arch, lake, walk of both roads with the lens, hour 0.9.
 - 11:46 cats/chests now k_peak1..10, t_peak1/2; rules/treasures.js: the never-made land `temple` became `peak` (live: true, gives basket + u_lotus; 100 cats in all). finds tests being repaired for that. Walls between pieces of the caves cut away (CUT in peak.py). Next: cams.cjs up|down|lairs + inrock.py (is the lens in the rock), hour 0.9, tests.
 - 11:50 lairs.py: room behind/beside every giant ok (krakel 14 m behind, 18 m sides, 14.8 m ceiling). cats/chests done, tests green. inrock.py on cams_up.json now.
+- 11:58 EYES/EYES_IN pockets + crystals round krakel written in peak.py, bake after the look-back lens measurement. Next: pictures of stairs, holle, slide, pads, jetty, hour 0.4 close; then final tests.

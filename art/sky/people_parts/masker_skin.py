@@ -15,7 +15,7 @@ def one(name,L):
 def near_head(): return [MH.face(),MH.mask()]
 def far_head():
     """seen from afar the mask lies on the big sheet too"""
-    m=MH.mask(True); m['U']=put('face',m['U'][:,0],m['U'][:,1]); f=MH.face(True); f['U']=spot('neck',len(f['V'])); return [f,m]
+    m=MH.mask(True); m['U']=put('face',m['U'][:,0],m['U'][:,1]); f=MH.face(True); v=f['V']; k=1-.09*np.clip((v[:,1]-1.375)/.03,0,1)*(v[:,2]>-.02); v[:,::2]=v[:,::2]*k[:,None]; v[:,1]-=.012*(k<.95); f['U']=spot('neck',len(v)); return [f,m]
 if __name__=='__main__':
     P=[one('masker_body',MS.near()),one('masker_hair',MH.hair()),one('masker_head',near_head()),one('masker_far',MS.far()+MH.hair(True)+far_head())]
     pack(P,dict(masker=dict(bones=[[n,[b[0] for b in BX].index(p) if p else -1,*[round(float(c),5) for c in q]] for n,p,q in BX])),os.environ.get('PEOPLE_OUT',os.path.join(HERE,'..','..','..','web','sky','assets'))+'/masker.pack')
