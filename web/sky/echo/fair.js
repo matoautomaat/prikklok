@@ -12,7 +12,7 @@ const { sin, cos, min, max, abs, PI, hypot, atan2, exp, floor, asin } = Math, TA
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, soft = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, wrap = a => a - TAU * Math.round(a / TAU);
 
 export async function createFair(X) {
-  const { w, C, cam, ui, me, you, p, input, t } = X, group = new THREE.Group(), O = R.place(), Q = R.place(); group.name = 'fair'; w.scene.add(group);
+  const { w, C, cam, ui, me, you, p, input, t } = X, group = new THREE.Group(), O = R.place(), Q = R.place(); group.name = 'fair'; w.scene.add(group); if (w.tier !== 'high') w.hush = 0.6; // so much stands here together: far grass and trees take their light form sooner
   let eye = null, T = X.W?.t || 0, shift = 0, night = 1, closed = false; // T: the clock of the world, but smooth
   const S = await createScene(X, group), say = (k, icon, ms = 2400) => ui.say(t('fair.' + k), { icon, ms }), told = new Set(), once = (k, icon, ms) => { if (!told.has(k)) { told.add(k); say(k, icon, ms); } };
   const sound = (n, o) => (X.sound?.play ? X.sound.play(n, o) : null), play = n => X.audio?.play?.(n);
@@ -120,7 +120,7 @@ export async function createFair(X) {
     hands(r) { stick.x = r.x || 0; stick.z = r.z || 0; if (ride_.on) { if (r.jump && !held) { ride_.eyes = !ride_.eyes; play('tap'); } held = !!r.jump; } else St.hands(r); },
     stop() { if (ride_.on) leave(); St.stop(); }, async first() { await Promise.race([Promise.all([S.ready, F.ready]), new Promise(r => setTimeout(r, 6000))]); },
     where(n) { const r = RIDES[n]; if (r) { const a = r.out || [r.at[0] + r.r * 0.8, 0, r.at[2] + r.r * 0.3, 0]; return { x: r.at[0] * 0.7 + a[0] * 0.3, y: r.at[1], z: r.at[2] * 0.7 + a[2] * 0.3, yaw: PI }; } return St.where(n) || C.start; },
-    dispose() { closed = true; offFrame(); way(null, 0); St.dispose(); F.dispose(); S.dispose(); group.removeFromParent(); },
+    dispose() { closed = true; w.hush = 0; offFrame(); way(null, 0); St.dispose(); F.dispose(); S.dispose(); group.removeFromParent(); },
   };
 }
 let held = false;
