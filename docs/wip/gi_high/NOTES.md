@@ -13,3 +13,7 @@
 - donderwiek: wings now fold as a mantle, thinner forked crack, swept-back quills; build + pictures wait in the queue. holle.js written, first build waits in the queue.
 - web/sky/echo/giants.js written (createGiants: show/first/bow/update/at/dispose/hush). first.cjs <ids> <mood> <out> <every s> makes a strip of the first sight.
 - TODO: judge pictures, tune, REQUESTS.md (peak.js has to import createGiants), node tests.
+
+## 10:30
+- holle: third build; pack 163 kB, 13184/6499/2599 tris, 26 bones, looks good (coil with thin seams of light, larger head, bead crown). Tail was invisible: a root bone may not be loose (NaN) -> tail1:false. Rebuild queued (less shine on the waist).
+- donderwiek second build still waits in the queue since 10:19.

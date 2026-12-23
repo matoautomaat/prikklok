@@ -16,7 +16,7 @@ const do_ = {
   great_heavy: { dur: 2.0, at: 0.55, mood: 'keen', keys: [[0.3, { y: 0.13, pitch: -22, ap: 172, as: 18, ae: 20, hp: 22, glow: 0.9 }, 'out'], [0.55, { y: -0.08, pitch: 44, ap: 62, as: 6, ae: 4, hp: -24, open: 1.2, glow: 1.6, wf: 0.3 }, 'in'], [0.75, { y: -0.05, pitch: 40 }, 'back'], [1.25, { pitch: 38 }], [2.0, { y: 0, pitch: 0, ap: 0, as: 0, ae: 0, hp: 0, open: 0, glow: 0, wf: 0 }, 'io']] },
   broken: { dur: 1.7, mood: 'worried', keys: [[0.16, { pitch: -20, twist: 14, wf: 0.6, as: 60, ae: 30, hr: 26, hp: -20, open: 0.7 }, 'out'], [0.5, { pitch: 14, lean: 14, hr: -24, as: 10, y: -0.05 }, 'in'], [0.95, { lean: -8, hr: 12, wf: 0.3 }], [1.7, { pitch: 0, lean: 0, twist: 0, hr: 0, hp: 0, as: 0, ae: 0, wf: 0, y: 0, open: 0 }]] },
   // ---- the weak place: its doors fly open, there is nobody inside, only light
-  open: { dur: 0.9, hold: true, blend: 0.2, mood: 'worried', slow: 1.6, keys: [[0.9, { wf: 1, pitch: -14, hp: -16, hr: 14, np: -6, as: 40, ap: -14, ae: 26, y: -0.02, open: 0.8, glow: 0.9 }, 'back']] },
+  open: { dur: 0.9, hold: true, blend: 0.2, mood: 'worried', slow: 1.6, keys: [[0.9, { wf: 1, pitch: -14, hp: -8, hr: 16, np: -4, as: 46, ap: -34, ae: 20, y: -0.02, open: 0.8, glow: 0.9 }, 'back']] },
   shut: { dur: 0.5, keys: [[0.0, {}], [0.22, { wf: -0.06, pitch: 5, as: 4 }, 'in'], [0.5, { wf: 0, pitch: 0, as: 0 }]] },
   roar: { dur: 2.1, at: 0.7, mood: 'keen', keys: [[0.45, { y: -0.03, pitch: 14, hp: 10, ap: 20, ae: 60 }, 'io'], [0.75, { y: 0.06, pitch: -12, np: 4, hp: 12, open: 1.6, jaw: 14, as: 70, ap: 26, ae: 30, wf: 0.5, tail: -14, glow: 1.7 }, 'out'], [0.88, { hr: 4 }], [0.98, { hr: -4 }], [1.08, { hr: 4 }], [1.18, { hr: -4 }], [1.28, { hr: 3 }], [1.5, { hr: 0, open: 1.4, glow: 1.4 }], [2.1, { y: 0, pitch: 0, np: 0, hp: 0, open: 0, jaw: 0, as: 0, ap: 0, ae: 0, wf: 0, tail: 0, glow: 0 }, 'io']] },
   hit: { dur: 0.7, mood: 'worried', keys: [[0.1, { pitch: -10, twist: 8, hr: 18, hp: -10, wf: 0.22, as: 16, glow: 0.7 }, 'snap'], [0.32, { hr: -10 }], [0.7, { pitch: 0, twist: 0, hr: 0, hp: 0, wf: 0, as: 0, glow: 0 }, 'out']] },
@@ -35,9 +35,9 @@ const look = { dur: 5, mood: 'keen', keys: [[0.25, { hy: 24, hr: 6 }, 'snap'], [
 const hands = { dur: 3.4, keys: [[0.7, { alp: 58, ale: 46, als: 8, np: 10 }, 'io'], [1.8, { alp: 62, hr: 8 }], [3.4, { alp: 0, ale: 0, als: 0, np: 0, hr: 0 }]] };
 export default {
   glow: 0.3, breath: 0.11, puff: 2.2, flicker: 0.05, do: do_, idles: { roll: null, dip: null, sniff: null, shake: null, scratch: null, stretch: null, look, hands },
-  fold: [[0, 104, 0], [0, 0, 30]],
+  fold: [[0, 84, 0], [0, 0, 30]],
   grown: {
     gait: { type: 'serpent', wave: 0.16 }, stance: { hp: 4 }, line: 1.4,
-    loose: { x_beads: { stiff: 5, drag: 0.16, wind: 0.2, max: 26 }, x_ban: { stiff: 3, drag: 0.16, wind: 0.8, max: 26 }, tail2: armour(6, 6), tail3: armour(6, 6), tail4: armour(6, 6), wl2: armour(7, 6), wr2: armour(7, 6), b1: false, b2: false, b3: false, b4: false },
+    loose: { x_beads: { stiff: 5, drag: 0.16, wind: 0.2, max: 26 }, x_ban: { stiff: 3, drag: 0.16, wind: 0.8, max: 26 }, tail2: armour(6, 6), tail3: armour(6, 6), tail4: armour(6, 6), wl2: armour(7, 6), wr2: armour(7, 6), tail1: false, b1: false, b2: false, b3: false, b4: false },
   },
 };

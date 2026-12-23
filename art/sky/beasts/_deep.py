@@ -1,12 +1,22 @@
 """ECHO ISLES - what the giants need beside _raw.py: a sharper picture (they fill the screen), more bones, and a few shapes that come back:
 claws and teeth, curls of smoke, and crust that broke, with something under it that gives light."""
-import inspect, numpy as np
+import copy, inspect, numpy as np
 from scipy.spatial import cKDTree
-import kit
+import _raw, kit
 from _raw import known, make, noise, part, path, raw, smooth, unit  # noqa: F401 (for the giants)
 s = inspect.getsource(kit.form)
-for a, b in (('<= 26', '<= 60'), ('lift, quality=quality)', 'lift, size=1024, quality=quality)'), ('[g]*512).astype(int), 0, 511)', '[g]*im.size[0]).astype(int), 0, im.size[0]-1)')): assert a in s, a; s = s.replace(a, b)
+for a, b in (('<= 26', '<= 60'), ('lift, quality=quality)', 'lift, size=1536, quality=quality)'), ('[g]*512).astype(int), 0, 511)', '[g]*im.size[0]).astype(int), 0, im.size[0]-1)')): assert a in s, a; s = s.replace(a, b)
 exec(s, kit.__dict__)                                                     # the same form(), with room for somebody so big
+CARE = {}                                                                 # {name: (its pieces, triangles)}: eyes and lamps stay round, whatever the rest has to give up
+_levels, _fewer = kit.levels, _raw.fewer
+def levels(sh, targets):
+    if sh.name not in CARE: return _levels(sh, targets)
+    which, n = CARE[sh.name]; own = (part(sh.name, *which)(sh.V, None) > 0)[sh.F].all(1); a, b = copy.copy(sh), copy.copy(sh); a.F, b.F = sh.F[~own], sh.F[own]; few = [n, int(n*.55), int(n*.25)]
+    return [np.concatenate(x) for x in zip(_levels(a, [t-k for t, k in zip(targets, few)]), _levels(b, few))]
+def fewer(V, F, target):
+    """Two triangles on the same three points (a fold that closed) are nothing: Blender throws them out, and then the count is wrong."""
+    V, F = _fewer(V, F, target); k = np.sort(F, 1); _, i, c = np.unique(k, axis=0, return_inverse=True, return_counts=True); return V, F[c[i.ravel()] == 1]
+kit.levels, _raw.fewer = levels, fewer
 
 class Crust:
     """Plates like cooled lava: cells round loose points; edge(p) = how far from the crack between two (0 in it), deep(p) 0..1 = only here."""

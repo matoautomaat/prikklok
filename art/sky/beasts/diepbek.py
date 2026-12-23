@@ -1,6 +1,6 @@
 """ECHO ISLES - Diepbek, the third giant: what lives under the black lake. You see a friendly paper lantern first. Behind it, a mouth as wide as a gate with
 teeth like glass needles, and through the thin skin of its belly the lights of everything it swallowed. It stands in the water: below y = 0 there is nothing."""
-from _deep import Crust, known, make, mirror, noise, np, part, raw, smooth, unit
+from _deep import CARE, Crust, known, make, mirror, noise, np, part, raw, smooth, unit
 O = np.array([0, .50, .30])                                                    # the middle of the mouth
 def rim(a, up):
     """The edge of the mouth: a = -1 .. 1 from one corner to the other; the upper or the lower jaw."""
@@ -58,8 +58,8 @@ LAMPS = [(x*m, y, z, r, c) for x, y, z, r, c in ((.150, .100, .335, .050, '#FFC8
 _q = lambda x, y, z: np.array([0, .12, .02])+(np.array([x, y, z])-[0, .12, .02])/np.linalg.norm((np.array([x, y, z])-[0, .12, .02])/[.33, .30, .33])*1.03; LAMPS = [(*_q(x, y, z), r*1.35, c) for x, y, z, r, c in LAMPS]      # on the skin of the belly
 LINE = np.array([(np.interp(t, [0, .3, .6, 1], [.300, .372, .345, .090]), np.interp(t, [0, .3, .6, 1], [.62, .62, .46, .22]), np.interp(t, [0, .3, .6, 1], [.18, -.06, -.36, -.88])) for t in np.linspace(0, 1, 15)])
 def DOT(p): return np.min([np.hypot(p[:, 1]-y, p[:, 2]-z) for _, y, z in LINE], axis=0)+(np.abs(p[:, 0]) < .05)*1.
-raw('diepbek_b', grown, size=1536, flesh=13000, face=1.7)
-S = lambda *n, k=1.0: part('diepbek_b', *n, k=k)
+raw('diepbek_b', grown, size=2048, flesh=13000, face=1.7)
+CARE['diepbek_b'] = (('eye',), 500); S = lambda *n, k=1.0: part('diepbek_b', *n, k=k)
 def glow(p, c):
     g = np.clip(S('paper')(p, c)+S('eye')(p, c)*.8, 0, 1)
     for x, y, z, r, _ in LAMPS: g = np.maximum(g, np.exp(-(np.linalg.norm(p-[x, y, z], axis=1)/(r*.9))**2))

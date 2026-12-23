@@ -1,6 +1,6 @@
 """ECHO ISLES - De Oude Nian, the first of the giants: a beast of burnt stone with coal under its crust. A broad low head with a mouth like
 an oven, crescent horns of which one broke long ago, a mane of smoke that ends in curls, and in its chest two slabs of crust that can open."""
-from _deep import Crust, At, known, make, mirror, noise, np, part, raw, smooth, spiral
+from _deep import CARE, Crust, At, known, make, mirror, noise, np, part, raw, smooth, spiral
 body = lambda p: smooth(p[:, 1], .02, .2)*(1-smooth(p[:, 1]-.10*smooth(-p[:, 2], .1, .6), .60, .74))*(1-smooth(p[:, 2], .30, .42))
 C = Crust(4, 130, (-.5, 0, -.8), (.5, .9, .6), body); F = Crust(9, 40, (-.3, .3, .4), (.3, .95, 1.0), lambda p: smooth(p[:, 2], .46, .56)*(1-smooth(p[:, 1], .70, .80))*(1-smooth(p[:, 2], .74, .84)))
 PLUMES = [  # the mane: where a curl leaves the body, its bend, the middle of the curl, how large it winds, how thick at the root
@@ -49,11 +49,11 @@ def grown(b):
     b.patch(lambda p, n, q: 1-smooth(np.linalg.norm(p-HB, axis=1), .05, .10), '#FF8A34', on='horn', much=.9); b.patch(lambda p, n, q: smooth(-n[:, 2]*0+np.exp(-np.abs(p[:, 1]-.80)/.09)*noise(p, 6)*(p[:, 2] < .25), .42, .7), '#B8431C', on='flesh', much=.55)
     b.patch(lambda p, n, q: smooth(noise(p, 9)*.6+noise(p, 19)*.4, .55, .68)*smooth(n[:, 1], .1, .7), '#7C6E6E', on='flesh', much=.35)
 HB = np.array([-.424*1.24, (.782-.60)*1.24+.685, (.722-.50)*1.24+.48]); D = Crust(3, 26, (-.2, .22, .2), (.2, .62, .4), lambda p: np.full(len(p), .95), .03)
-raw('nian_b', grown, size=1536, flesh=17000, face=1.7)
+raw("nian_b", grown, size=2048, flesh=17000, face=1.7)
 fire = part('nian_b', 'eye')
 def glow(p, c):
     hot = smooth(c[:, 0]-c[:, 2], .30, .62)*smooth(c[:, 0], .5, .8); return np.clip(np.maximum(hot, .85*C.glow(p, .022))+fire(p, c)+.8*F.glow(p, .015), 0, 1)
-S = lambda *n: part('nian_b', *n)
+CARE['nian_b'] = (('eye',), 500); S = lambda *n: part('nian_b', *n)
 make('nian', b=dict(tall=6.5, mid=-.03, near=12500, middle=5200, far=2000, quality=62, glow=glow, shine=lambda p, c: .30*S('horn', 'claw')(p, c)+.25*S('tooth_l', 'tooth_u')(p, c), eye=(0, 0, 0), lid='#241B20', lift=0, light=1, vivid=1, fat={'spine': 1.3, 'head': 1.2, 'chest': 1.2},
   stiff={'wl1': S('door_l'), 'wr1': S('door_r'), 'head': S('horn', 'tooth_u'), 'jaw': S('tooth_l')}, bones='''
     hips  -      0 .47 -.50
