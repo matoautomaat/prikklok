@@ -29,3 +29,10 @@ castle-fair, isles-haunt, haunt-isles, isles-castle, fair-castle, castle-isles (
 - fair at the arrival spot 217k triangles (limit 200k): maker FAIR
 - the home world without a first friend: no button at the boat there; 'turn your phone' at every opening in portrait (old rule of the game)
 09:58 both failures seen: castle.pack never comes = boat back, small message; a land that cannot be built = home again where you flew from. b_*.png was overwritten by the failure run. Nothing of TRAVEL left in the queue; server on 8461 stopped
+
+# Third maker (23 Dec, from 11:03): on the joined version. Work folder ld_travel/j
+- `boot.sh <n>` browser n (port 960n, server 8483), `r.sh <n> x.js` one script through the queue (tools of ld_check: VT = clock of the game, BOT = thumb, H = helpers; `go(land, name)` in fly.lib = walk to the boat, real taps on button and map, arrive, walk, memory).
+- 11:17 seen: isles > castle > isles > haunt > fair > castle > isles > haunt > isles with three friends, panda hat, shades, basket, pattern: each time you stand, walk 5.6 m each way, clothes on, friends within 4 m, saved place right.
+- castle: grass far below was drawn (52k): nature.js counts height too now. castle.js behind(): head of the turtle, ink lines, creatures in rooms you cannot see are off; boat further than 75 m off. r5 121/214k > 104/149k, gate 143/244k > 123/175k, hall 155/233k > 126/179k (before the boat and the ink lines).
+- castle.js cats/chests renamed k_castleN, t_castleN.
+- next: which reference keeps one old world alive (heap snapshot), new player without friend, failed land, home download size, castle fall/light/wish line, tests.

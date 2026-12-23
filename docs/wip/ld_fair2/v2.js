@@ -4,3 +4,4 @@ await go('buns'); await shot('z0'); log(await press('.*尝')); await run(1.6); a
 await go('noodles'); log(await press('.*尝')); await run(1.6); await tap(195,420); await run(.22); await shot('z3'); await run(1); log(await press('不玩')); await run(1);
 await ev(async()=>{const w=__sky.resto.where('fast');__sky.set(w.x+3,0.95,w.z,0);await VT.run(1);}); await shot('z4');
 await go('lanterns'); log(await press('来玩')); await run(1.6); await shot('z5');
+await go('gifts'); await shot('z6'); for (const k of ['ghost','boats','tower','wheel']) { await walk(k); await shot('z_'+k); }
