@@ -1,0 +1,10 @@
+const LG=[], say=s=>LG.push(typeof s==='string'?s:JSON.stringify(s)); const R = g.resto, C = R.crowd, A = R.at, w = g.w, cv = w.renderer.domElement, K = R.P.kitchen, log = { push: s => LG.push(typeof s === 'string' ? s : JSON.stringify(s)) };
+    const every = () => [...C.people, ...C.servers, ...C.cooks, ...C.bars], by = id => every().find(p => p.r.id === id), W = () => w.look.U?.night?.value || 0;
+    const spot = async (x, z, yaw = 0, ms = 900) => { g.set(A.x + x, A.y + 0.2, A.z + z, yaw); await nap(ms); }, at = async (n, ms = 1500) => { const q = R.where(n); g.set(q.x, q.y, q.z, q.yaw); await nap(ms); };
+    const cam = l => { const e = w.camera; e.position.set(A.x + l[0], A.y + l[1], A.z + l[2]); e.lookAt(A.x + l[3], A.y + l[4], A.z + l[5]); e.updateMatrixWorld(); };
+    const on = (P, d, a = 0.5, h = 1.3, th = 0.95) => () => { const y = P.yaw + a; return [P.x + Math.sin(y) * d, P.y + h, P.z + Math.cos(y) * d, P.x, P.y + th, P.z]; };
+    const sim = (t, dt = 1 / 60) => { for (let i = 0; i < Math.round(t / dt); i++) { C.update(dt, w.now || { x: g.at.x, y: g.at.y, z: g.at.z }, w.camera, W()); K?.update?.(dt, w.camera, W()); } };
+    
+const out = async (name, o) => { const n = o.n || 8, cols = o.cols || n, W0 = o.w || 300, H0 = o.h || 420, k = document.createElement('canvas'), x = k.getContext('2d'), e = w.camera, f = e.fov; k.width = W0 * cols; k.height = H0 * Math.ceil(n / cols); let i0;
+  const sw = Math.min(cv.width, cv.height * W0 / H0), sh = sw * H0 / W0;
+  for (let i = 0; i < n; i++) { const l = await o.cam(i); e.fov = l[6] || o.fov || f; e.updateProjectionMatrix(); cam(l); if (o.dt) sim(o.dt); const l2 = o.dt ? await o.cam(i) : l; cam(l2); R.fade?.clear(); for (let q = 0; q < (o.dt ? 1 : 2); q++) { cam(l2); w.render(1 / 60); } i0 = { calls: w.renderer.info.render.calls, tris: w.renderer.info.render.triangles }; x.drawImage(cv, (cv.width - sw) / 2, (cv.height - sh) / 2, sw, sh, (i % cols) * W0, Math.floor(i / cols) * H0, W0, H0); o.each?.(i); } e.fov = f; e.updateProjectionMatrix(); await keep(name, k.toDataURL('image/jpeg', 0.9)); say(name + ' ' + JSON.stringify(i0)); };
