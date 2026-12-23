@@ -285,7 +285,7 @@ const S = {
   'resto.fold': ["Dumplings vouwen", "包饺子"],
   'resto.fold.how': ["Veeg met je duim langs de rand", "用拇指沿着边滑动"],
   'resto.fold.done': ["Vijf dumplings, lekker warm", "五个饺子，热腾腾"],
-  'area.resto': ["Chen's Garden", '华丽宫酒楼'],
+  'area.resto': ["Chen's Garden", '华丽宫酒楼'], 'area.peak': ['Reuzenberg', '巨兽山'],
 
   // things for the sanctuary
   't_swing': ['Schommel', '秋千'],

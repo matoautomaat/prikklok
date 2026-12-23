@@ -428,7 +428,7 @@ export function createDuel(o) {
   }
   function clean() {
     run++; on = false; phase = ''; queue = []; tweens = []; duel.pace = 1; answer = null; signs.end(true); show.drop(); P.clear(); hud?.close(); hud = null; lamp?.gone(); lamp = null; ears(false); if (X) { X.anim = null; delete X.look; delete X.face; } const nav = pack()?.nav; if (nav) nav.song = null;
-    for (const a of list) { a.tip = a.spin = 0; call(a, 'place', a.x, a.y, a.z, a.yaw, 0); if (!a.caught) { call(a, 'fade', 1); size(a, 1); call(a, 'glow', 0); } call(a, 'lookAt', null); if (a.out && !a.own) act(a, 'wake'); gone(a); } list = []; site = null;
+    for (const a of list) { a.tip = a.spin = 0; call(a, 'place', a.x, a.y, a.z, a.yaw, 0); if (!a.caught) { call(a, 'fade', 1); size(a, 1); call(a, 'glow', 0); } call(a, 'lookAt', null); if (a.out && !a.own && !(a.giant && !a.B.standIn)) act(a, 'wake'); /* a giant that bowed stays down */ gone(a); } list = []; site = null;
   }
   function finish(r) { const f = done; done = null; clean(); o.audio?.music?.(null); f?.(r); }
 

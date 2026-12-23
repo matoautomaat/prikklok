@@ -54,7 +54,7 @@ const SWING = {
   },
   masker: { // a heavy cloak in three widths of three bones; the lower half of his robe hangs from a lifted knee; the ribbons of the knot
     ...Object.fromEntries(['l', 'm', 'r'].flatMap(n => [1, 2, 3].map(i => [`x_c${n}${i}`, { ...(i === 3 ? { tip: [n === 'l' ? 0.02 : n === 'r' ? -0.02 : 0, -0.3, -0.03] } : {}), stiff: [1.5, 0.8, 0.55][i - 1], drag: 0.24 - 0.03 * i, g: 0.42, wind: [0.10, 0.20, 0.30][i - 1], max: [34, 40, 46][i - 1], r: 0.035, off: 'cbhtu' }]))),
-    ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`x_m${i}`, { tip: [Math.sin(i * Math.PI / 3) * 0.03, -0.19, Math.cos(i * Math.PI / 3) * 0.03], stiff: 1.2, drag: 0.25, g: 0.32, wind: 0.22, max: 74, r: 0.02, off: 'tu', down: 0.8 }])),
+    ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`x_m${i}`, { tip: [Math.sin(i * Math.PI / 3) * 0.03, -0.19, Math.cos(i * Math.PI / 3) * 0.03], stiff: 1.2, drag: 0.25, g: 0.32, wind: 0.22, max: 74, r: 0.045, off: 'tu', down: 0.8 }])),
     x_t1: hair(0, -0.075, -0.061, { stiff: 1.0, max: 40, off: 'n', r: 0.012 }), x_t2: hair(0, -0.1, -0.03, { stiff: 0.6, max: 52, off: 'n', r: 0.012 }),
   },
 };
@@ -74,7 +74,7 @@ const BACK = {
   asami: { at: V(-0.165, 0.13, -0.182), dir: V(0.62, -0.784, 0.02).normalize(), turn: 0.4 }, // outside her hair
   masker: { at: V(-0.12, 0.12, -0.215), dir: V(0.42, -0.905, -0.06).normalize(), turn: 0.4 }, // where it comes from when he opens it: folded it is under his cloak, so not seen
 };
-const SLIM = { asami: 0.34, masker: 0.5 }, UNDER = { masker: true }, GATHER = { masker: { x_cl2: 0.16, x_cm2: 0.16, x_cr2: 0.16, x_k3: 0.10, x_k2: 0.34, x_k4: 0.34, x_m2: 0.5, x_m3: 0.2, x_m4: 0.5 } }; // under: the folded umbrella is not seen; gather: who sits or rides holds his cloak and the back of his robe together (how long each part stays), so that it lies on no seat and in no back. // a long skirt: the panels at the sides follow the legs forward more than outward
+const SLIM = { asami: 0.34, masker: 0.5 }, UNDER = { masker: true }, GATHER = { masker: { x_cl2: 0.16, x_cm2: 0.16, x_cr2: 0.16, x_k3: 0.10, x_k2: 0.34, x_k4: 0.34, x_m2: 0.5, x_m3: 0.2, x_m4: 0.5, x_k0: 1, x_k1: 1, x_k5: 1 } }; // under: the folded umbrella is not seen; gather: who sits or rides holds his cloak and the back of his robe together (how long each part stays), so that it lies on no seat and in no back. // a long skirt: the panels at the sides follow the legs forward more than outward
 const UP = V(0, 1, 0), HAND = { at: V(...SHAFT.at), q: new Quaternion().setFromUnitVectors(UP, V(...SHAFT.dir).normalize()) };
 for (const b of Object.values(BACK)) b.q = new Quaternion().setFromUnitVectors(UP, b.dir).multiply(new Quaternion().setFromAxisAngle(UP, b.turn));
 
@@ -237,7 +237,7 @@ export async function createPeople(scene, look) {
   const leg = (bone, out) => { d.set(0, -1, 0.02).applyQuaternion(bone.quaternion); return Math.atan2(d.x * out.x + d.z * out.z, Math.max(0.12, -d.y)); };
   const FRONT = V(0, 0, 1);
   function gather(c, dt) { // both legs forward: he sits
-    const on = Math.min(leg(c.bones.thigh_l, FRONT), leg(c.bones.thigh_r, FRONT)) > 0.75; c.held = c.fresh ? +on : clamp(c.held + (on ? 5 : -3) * dt, 0, 1); const k = c.held * c.held * (3 - 2 * c.held); for (const [q, y] of c.gather) q.scale.set(1 - 0.08 * k, 1 - (1 - y) * k, 1 - 0.08 * k);
+    const on = Math.min(leg(c.bones.thigh_l, FRONT), leg(c.bones.thigh_r, FRONT)) > 0.75; c.held = c.fresh ? +on : clamp(c.held + (on ? 5 : -3) * dt, 0, 1); const k = c.held * c.held * (3 - 2 * c.held); for (const [q, y] of c.gather) q.scale.set(1 - (y < 1 ? 0.08 : 0.34) * k, 1 - (1 - y) * k, 1 - 0.08 * k);
   }
   function swing(c, dt, t) {
     const jump = c.fresh || c.at0.distanceToSquared(c.root.position) > 9; if (jump) c.at0.copy(c.root.position);
