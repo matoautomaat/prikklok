@@ -24,7 +24,7 @@ const say = (k, lang) => WORDS[k]?.[lang === 'zh' ? 1 : 0] || '';
 
 // everything of a land that comes over the line, before anything here is taken down. Fails: we stay
 export async function fetchLand(key, look) {
-  const m = await openPlace(placeOf(key)), C = m.makeCourse({ level: 2 }), l = []; if (C.live) l.push(import(C.live[0].startsWith('./echo/') ? '.' + C.live[0].slice(6) : '../' + C.live[0]));
+  const m = key === 'isles' ? await import('../places/isles.js') : await openPlace(placeOf(key)), C = m.makeCourse({ level: 2 }), l = []; if (C.live) l.push(import(C.live[0].startsWith('./echo/') ? '.' + C.live[0].slice(6) : '../' + C.live[0]));
   if (m.PACK && m.PACK !== 'isles') { const q = import('../look.js'); l.push(q.then(o => o.loadPack(m.PACK))); } await Promise.all(l); return { m, C };
 }
 

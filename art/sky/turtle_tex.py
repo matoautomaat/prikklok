@@ -13,7 +13,7 @@ def round_(f, h, w, over=96):
 def shell(h, w):
     H = h - 96; v = fbm(H, w, 120, 5, 4); v = np.r_[v, v[:96]]; u = fbm(H, w, 40, 15, 3); u = np.r_[u, u[:96]]
     g = ramp(.5 + .34 * v + .12 * u, ('#a89a92', '#cdbfae', '#e8dcc6', '#fbf2de')); g = brush(g, [(70, 22, 26), (40, 14, 50), (20, 8, 90)], 5, True, lambda y, x: 1.1 * v[np.minimum(y, h - 1), x] + .4, .05, .5)
-    k = cracks(H, w, 15, 190, 7, 2.6); k = np.r_[k, k[:96]]; p = fftn(H, w, 7, 9, 31); p = np.r_[p, p[:96]]; hg = np.clip(1 - k * .9 - sm(.75, 1.3, p) * .55, 0, 1); g = carve(g, hg, dark='#5f544e', lite='#fffaf0', deep=.8)
+    k = cracks(H, w, 7, 150, 7, 1.8); k = np.r_[k, k[:96]]; p = fbm(H, w, 60, 31, 3); p = np.r_[p, p[:96]]; hg = np.clip(1 - k * .7 - sm(.35, .6, p) * .22, 0, 1); g = carve(g, hg, dark='#5f544e', lite='#fffaf0', deep=.8)
     l = fbm(H, w, 26, 41, 3); l = np.r_[l, l[:96]]; q = sm(.62, .74, l + .5 * v); return mix(g, g * hexc('#dfe8b4') * 1.06, q * .75)
 def skin(h, w):
     H = h - 96; v = fbm(H, w, 90, 65, 4); v = np.r_[v, v[:96]]; g = ramp(.55 + .3 * v, ('#cfbfae', '#e6d9c6', '#f7ecd9', '#fff8ea')); g = brush(g, [(54, 13, 40), (34, 8, 90), (20, 5, 130)], 65, True, lambda y, x: .5 * v[np.minimum(y, h - 1), x] + 1.35, .045, .22); return g

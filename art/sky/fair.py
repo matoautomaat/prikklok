@@ -341,14 +341,14 @@ def fair_chair(p):
 # ================================================================ the tower
 @piece(ground=0, reach=.6)
 def fair_tower(p):
-    H = 29.; p.lathe([(3.2, .35), (3.5, .35), (3.6, .28), (3.6, 0)], 32, 'stone', b=0); p.lathe([(0, .35), (3.2, .35)], 28, 'plank', b=0); bulbs(p, ring(3.45, 24, .38), .055)
+    H = 26.2; p.lathe([(3.2, .35), (3.5, .35), (3.6, .28), (3.6, 0)], 32, 'stone', b=0); p.lathe([(0, .35), (3.2, .35)], 28, 'plank', b=0); bulbs(p, ring(3.45, 24, .38), .055)
     for i in range(4):
         a = (i + .5) * PI / 2; x, z = 1.0 * s_(a), 1.0 * c_(a); p.sweep([(x, .3, z), (x, H, z)], [(-.12, -.12), (.12, -.12), (.12, .12), (-.12, .12)], 'lacquer', up=(0, 0, 1)); bulbs(p, [(x * 1.18, y, z * 1.18) for y in np.arange(1.5, H, 1.25)], .085)
         b = a + PI / 2; X, Z = 1.0 * s_(b), 1.0 * c_(b)
         for k in range(8 if p.lo else 16): y0, y1 = [.6 + (H - .8) * (k + q) / (8 if p.lo else 16) for q in (0, 1)]; A, B = ((x, z), (X, Z)) if k % 2 else ((X, Z), (x, z)); beam(p, (A[0], y0, A[1]), (B[0], y1, B[1]), .08, 'gold')
         c = i * PI / 2                                                             # the rails of the cabins
         for q in (-.35, .35): x0, z0 = .92 * s_(c) + q * c_(c), .92 * c_(c) - q * s_(c); p.tube([(x0, .4, z0), (x0, H - 1, z0)], .05, 'bronze', 5)
-    for k in range(5): p.lathe([(1.12, 3.4 + k * 5.6), (1.26, 3.3 + k * 5.6), (1.26, 3.0 + k * 5.6), (1.12, 2.9 + k * 5.6)], 4, 'lacgold', b=0, ph=PI / 4)
+    for k in range(5): p.lathe([(1.12, 3.4 + k * 5.0), (1.26, 3.3 + k * 5.0), (1.26, 3.0 + k * 5.0), (1.12, 2.9 + k * 5.0)], 4, 'lacgold', b=0, ph=PI / 4)
     tent(p, [(2.35, H - .1), (1.6, H + .55), (.75, H + 1.5), (.1, H + 3.2)], 12, (NAVY, CREAM), drop=.4, wave=.06); bulbs(p, ring(2.4, 18, H - .1), .11); knob(p, 0, H + 3.1, 0, .22, 'gold', 10); star(p, 0, H + 3.9, 0, .8, WARM, 5, .16); star(p, 0, H + 3.9, .001, .5, WHITE, 5, .2)
 @piece(MOVE)
 def fair_cabin(p):

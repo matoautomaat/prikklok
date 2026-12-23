@@ -41,7 +41,7 @@ export async function createTurtles({ look, pieces }) {
       update(dt, t, me) {
         pose(t); if ((until -= dt) < 0) { until = 9 + Math.random() * 8; let a = (Math.random() - 0.5) * 1.0, b = (Math.random() - 0.4) * 0.25; if (me && Math.random() < 0.55) { eye.set(me.x, me.y, me.z); group.worldToLocal(eye); eye.set(eye.x - HEAD[0], eye.y - HEAD[1], eye.z); if (eye.x > -30 && eye.length() < 130) { a = Math.atan2(-eye.z, eye.x); b = 0.12; } } this.look(a, b, 2.6 + Math.random() * 1.6); } // now and then at you
         if (turn < 1) { turn = Math.min(1, turn + dt / long); const k = soft(turn); head.rotation.y = mix(from[0], to[0], k); head.rotation.z = mix(from[1], to[1], k); } head.position.y = HEAD[1] + 0.5 * Math.sin(t * 0.62 + 0.8); head.rotation.x = 0.03 * Math.sin(t * 0.31);
-        if ((blink -= dt) < -0.42) blink = 3 + Math.random() * 5; shut = Math.max(0, shut - dt); const c = blink < 0 ? Math.sin(Math.PI * clamp(-blink / 0.42, 0, 1)) : 0, k = Math.max(c, clamp(shut * 2, 0, 1)); for (const l of lids) l.rotation.z = mix(1.02, 0.02, k);
+        if ((blink -= dt) < -0.42) blink = 3 + Math.random() * 5; shut = Math.max(0, shut - dt); const c = blink < 0 ? Math.sin(Math.PI * clamp(-blink / 0.42, 0, 1)) : 0, k = Math.max(c, clamp(shut * 2, 0, 1)); for (const l of lids) l.rotation.z = mix(0.74, 0.0, k);
       } });
   }
   // far ones have a haze of their own, so from every land you still see them: not lost in its fog, but plainly far
