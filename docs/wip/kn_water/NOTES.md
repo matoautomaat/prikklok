@@ -15,3 +15,4 @@
 - [10:50] e4 seen: eyes + beard good; side locks still hooks -> e5 (fewer, fatter, hanging like the beard) queued as round3. Fallback: lotil_e4.py/.pack here
 - [10:54] e5 seen: mane right, both forms good in the real game (day, meadow), 68 tests green. Last touch: grown lid tilt -17, js lid .1 (looked cross from the front) = round4, which also renders the carp draft once
 - [10:56] lotil FINAL (pack of round4): smiles now. Night picture queued (round5)
+- [10:57] carp draft LOOKS GOOD (out/lampio_look.jpg); grown eyes were inside the head -> moved out. Next: pack, sheet through over/, enter only if good + tests green before 11:12, else leave out

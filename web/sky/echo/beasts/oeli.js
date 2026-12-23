@@ -27,6 +27,6 @@ const do_ = {
 const still = { wl2: false, wr2: false, wl3: false, wr3: false }, tail = { stiff: 4, drag: 0.22, g: 0, wind: 0.1, max: 9 };
 export default {
   do: do_, idles: { turnRound, tilt, cool, fluff, sniff: null, ruffle: null }, stance: { wf: 1 },
-  young: { gait: { stride: 1.1, bob: 1.5 }, face: { gaze: 0.07 }, fold: [[11.1, -56.1, -38.8], [-11.7, 156.3, -16.7], [0, 0, -21], [0, 0, -21]], loose: { ...still, ear_l: { stiff: 3.6, drag: 0.18, g: 0.01, wind: 0.2, max: 12 }, ear_r: { stiff: 3.6, drag: 0.18, g: 0.01, wind: 0.2, max: 12 }, tail1: tail } },
-  grown: { gait: { stride: 0.95, bob: 0.9 }, face: { gaze: 0.07 }, fold: [[17.6, -67.4, -34.5], [3.5, 158.4, -14.1], [0, 0, -28], [0, 0, -28]], loose: { ...still, ear_l: { stiff: 3, drag: 0.18, g: 0.01, wind: 0.3, max: 14 }, ear_r: { stiff: 3, drag: 0.18, g: 0.01, wind: 0.3, max: 14 }, tail1: tail, tail2: tail } },
+  young: { gait: { stride: 1.1, bob: 1.5 }, face: { gaze: 0.07 }, fold: [[11.1, -56.1, -38.8], [-11.7, 156.3, -19.7], [0, 0, -22], [0, 0, -22]], loose: { ...still, ear_l: { stiff: 3.6, drag: 0.18, g: 0.01, wind: 0.2, max: 12 }, ear_r: { stiff: 3.6, drag: 0.18, g: 0.01, wind: 0.2, max: 12 }, tail1: tail } },
+  grown: { gait: { stride: 0.95, bob: 0.9 }, face: { gaze: 0.07 }, fold: [[17.6, -67.4, -34.5], [3.5, 158.4, -23.1], [0, 0, -31], [0, 0, -31]], loose: { ...still, ear_l: { stiff: 3, drag: 0.18, g: 0.01, wind: 0.3, max: 14 }, ear_r: { stiff: 3, drag: 0.18, g: 0.01, wind: 0.3, max: 14 }, tail1: tail, tail2: tail } },
 };
