@@ -29,7 +29,7 @@ FACE = dict(
     v07=w(style='bob', hair=tones('#A8482C', '#EC9466'), iris=['#234A30', '#4F8A5A', '#A8D2A0'], browt=2.8, eye=(.0474, 1.3440, .0268, .0205), laugh=1, wing=.6, browc='#8E4C30'),
     v08=m(style='fade', fine=4, hair=tones('#2A1D1A', '#6A4A3E'), browt=5.8, nosew=1.3, lips=('#8A4636', .5), jaw=1.05, point=.8, mouthw=16.),
     v09=w(style='bun', hair=tones('#C9C6CC', '#FBFAFC', .40), browc='#8E8A90', browt=3., eye=(.0460, 1.3430, .0250, .0150), browtilt=.1, tilt=-.02, lips=('#CE8478', .4), blushk=.55, glasses='thin', frame='#8A5A3C', wing=.3),
-    v10=m(style='silver', hair=tones('#C4C2C6', '#FAFAFC', .38), beardc='#E2E0E0', browc='#8A8890', browt=6., old=1, eye=(.0460, 1.3475, .0245, .0128), browtilt=-.05, tilt=-.05, jaw=1.08, blushk=.4),
+    v10=m(style='silver', hair=tones('#C4C2C6', '#FAFAFC', .38), browc='#8A8890', browt=6., old=1, eye=(.0460, 1.3475, .0245, .0128), browtilt=-.05, tilt=-.05, jaw=1.08, blushk=.4),
     v11=m(style='bucket', hair=tones('#5A3A28', '#9A6C4C'), hatc='#C9B27A', beard=tones('#5A3A28', '#9A6C4C'), beardc='#4A3020', stache=1, browt=6., eye=(.0464, 1.3485, .0255, .0138), jaw=1.12, wide=1.0),
     v12=w(style='waves', hair=tones('#2C2424', '#786460'), part=.5, iris=DARKB, browt=3.4, eye=(.0470, 1.3455, .0275, .0190), lips=('#C2483E', .7), wing=.8),
     v13=m(style='messy', hair=tones('#4A3226', '#94684C'), glasses='frame', frame='#2E3A4E', eye=(.0465, 1.3490, .0260, .0152), browt=4.8, jaw=1.02, point=.85, wide=.96),
@@ -174,7 +174,7 @@ ALL = dict(
     v03=lambda: dress('v03', .112, top=dict(col='#F2BE34', hem=.77, room=.024, sr=(.056, .054, .036), neck='hood', trim='#D99A1E', k=.30, loose=1.), legs_=dict(kind='long', col='#5E6E50', w=(.064, .056, .050), stack=.4), shoe=('kid', '#C8402E', '#FBF7EE'), sz=1.05, arm=.95),
     v04=lambda: dress('v04', .110, top=dict(col='#3E9C98', pat=('dots', '#F6E9C8', 14, 6, 2.6), hem=.93, sleeve=.34, sr=(.054, .05, .050), neck='collar', trim='#F6F1E8'), robe=dict(col='#3E9C98', pat=('dots', '#F6E9C8', 9, 10, 2.8), hem=.53, wide=.250, waves=.05, n=8, belt='#E88A4A', sock=.24, tights='#F0E2C6'), shoe=('kid', '#A8482C', '#FBF7EE'), sz=1.0, arm=.98),
     v05=lambda: dress('v05', .113, top=dict(col='#F08A3C', pat=('stripe', '#FBE3B4', 4.2, .035, .30), hem=.79, sleeve=.42, sr=(.052, .05, .046), room=.014), legs_=dict(kind='shorts', col='#B99A62', w=(.066, .070), end=.54, sock=.19), shoe=('kid', '#3A7A8E', '#FBF7EE', dict(line='#F6F1E8')), sz=1.02),
-    v06=lambda: dress('v06', .126, (.97, .90, .98), top=dict(col='#EE7560', pat=('block', '#F9D8C4', .0, .16), hem=.80, sleeve=.36, sr=(.050, .046, .044), room=.006, k=.18, loose=.2), legs_=dict(kind='tights', col='#2C3148', w=(.062, .044, .034), line='#EE7560', end=.13), shoe=('sneaker', '#F6F2E9', '#EE7560', dict(line='#3FA8B0', heel='#3FA8B0')), sz=.98),
+    v06=lambda: dress('v06', .126, (.97, .90, .98), top=dict(col='#EE7560', pat=('block', '#F9D8C4', .0, .16), hem=.80, sleeve=.36, sr=(.050, .046, .044), room=.015, k=.18, loose=.2), legs_=dict(kind='tights', col='#2C3148', w=(.062, .044, .034), line='#EE7560', end=.13), shoe=('sneaker', '#F6F2E9', '#EE7560', dict(line='#3FA8B0', heel='#3FA8B0')), sz=.98),
     v07=lambda: dress('v07', .130, top=dict(col='#E0A83C', pat=('yoke', '#F6E9CC', '#8E3B2E'), hem=.785, room=.022, sr=(.058, .056, .036), trim='#E0A83C', neck='roll', k=.24, loose=.8), legs_=dict(kind='jeans', col='#58739C', w=(.063, .049, .046), stack=.2), shoe=('sneaker', '#8E3B2E', '#F7F3EA'), sz=.98, arm=.98),
     v08=lambda: dress('v08', .152, (1.04, .92, .95), top=dict(col='#F6F1E8', hem=.795, sleeve=.965, sr=(.060, .055, .042)), over=dict(col='#2F8A86', arms=1, gap=(.42, .48, .56, .76), hem=.775, room=.024), legs_=dict(kind='long', col='#C7B18A', w=(.067, .054, .047), stack=.2, belt='#5A3A26'), shoe=('sneaker', '#F6F2E9', '#F3EEE4', dict(line='#E0A83C')), sz=1.07),
     v09=lambda: dress('v09', .128, (.98, 1.06, 1.06, .012), top=dict(col='#F6EFE4', hem=.93, sr=(.060, .056, .040), neck='collar'), over=dict(col='#A98AC0', pat=('knit', 60), arms=1, gap=(.34, .38, .44, .70), hem=.80, room=.024), robe=dict(col='#5C5274', pat=('flower', '#D9C2E4', 8, 9, 3.4), hem=.24, wide=.205, waves=.026, n=10, tights='#CDB59A'), shoe=('flat', '#5A3E36', '#2E2018'), sz=.96, arm=.97),
@@ -204,7 +204,10 @@ def main(only):
     keep = os.path.join(tempfile.gettempdir(), 'crowd_kit', 'village.npy'); R = {}
     if only and os.path.exists(keep): R = np.load(keep, allow_pickle=True).item()
     with ProcessPoolExecutor(4) as pool:
-        for who, a, b, c in pool.map(crowd.one, only or IDS): R[who] = (a, b, c); print(who, 'near', len(a['F']), 'light', len(b['F']), flush=True)
+        jobs = [(who, pool.submit(crowd.one, who)) for who in only or IDS]
+        for who, job in jobs:
+            try: _, a, b, c = job.result(); R[who] = (a, b, c); print(who, 'near', len(a['F']), 'light', len(b['F']), flush=True)
+            except Exception as e: print(who, 'FAILED', repr(e), flush=True) # the others go on; make this one again by its name
     np.save(keep, R, allow_pickle=True); sheet = np.ones((SHEET, SHEET, 3)) * .5; parts, people = [], {}; WHITE = (2040, 2044)
     for who in [q for q in IDS if q in R]:
         x, y = slot(IDS.index(who)); sheet[y:y + SLOT[1], x:x + SLOT[0]] = R[who][2]

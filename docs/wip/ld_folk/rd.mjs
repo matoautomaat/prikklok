@@ -1,0 +1,3 @@
+import { read } from '/home/user/prikklok-lands/web/sky/echo/folk_draw.js'; import fs from 'fs'; import zlib from 'zlib';
+const { parts, extras } = read(new Uint8Array(zlib.gunzipSync(fs.readFileSync('/home/user/prikklok-lands/web/sky/assets/folk.pack'))));
+for (const n in parts) { const q = parts[n]; let bad = 0, mj = 0, lo = 1e9, hi = -1e9; for (let i = 0; i < q.v; i++) { let s = 0; for (let j = 0; j < 4; j++) { s += q.W[i*4+j]; mj = Math.max(mj, q.J[i*4+j]); } if (s !== 255) { if (bad < 2) console.log([...q.J.slice(i*4,i*4+4)], [...q.W.slice(i*4,i*4+4)]); bad++; } lo = Math.min(lo, q.P[i*3+1]); hi = Math.max(hi, q.P[i*3+1]); } console.log(n, q.v, q.f, 'bad', bad, 'maxJ', mj, lo.toFixed(2), hi.toFixed(2)); }

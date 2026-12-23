@@ -1,0 +1,2 @@
+import { floorAt } from '/home/user/prikklok-lands/web/sky/sim.js';
+for (const k of ['isles','castle','haunt','fair']) { const m = await import(`/home/user/prikklok-lands/web/sky/places/${k}.js`), C = m.makeCourse({ level: 2 }), J = C.jetty || { x: 23, y: 0, z: 37.6, yaw: -0.2 }; console.log(k, [0.8,1.2,2,3,3.4,4].map(d => +(floorAt(C, J.x - Math.sin(J.yaw) * d, J.z - Math.cos(J.yaw) * d, J.y + 1) - J.y).toFixed(2)).join(' ')); }

@@ -99,7 +99,7 @@ void main() {
   #else
     if (gloss > 0.02) { vec3 r = reflect(-Es, Ns), m2 = mirror(vS, r);
       #ifndef SHELL
-        if (gloss > 0.97) col = alb * (light * 0.45 + m2 * (0.45 + 1.1 * smoothstep(-0.05, 0.3, r.y) + 0.8 * smoothstep(0.55, 0.9, r.y))) + m2 * fr * 0.4; else // metal colours what it mirrors
+        if (gloss > 0.97) { float st = 0.5 + 0.5 * sin(atan(r.z, r.x) * 2.0 + r.y * 2.6 + 0.8); st = smoothstep(0.12, 0.88, st); col = alb * mix(vec3(0.34, 0.26, 0.24), vec3(1.0), st) * (light * 0.4 + m2 * (0.45 + 0.9 * smoothstep(-0.05, 0.3, r.y) + 0.7 * smoothstep(0.55, 0.9, r.y))) + m2 * (fr * 0.35 + 0.22 * pow(st, 8.0)); } else // metal colours what it mirrors, in light and dark bands: in a white room it would be one flat colour
       #endif
       col = mix(col, m2, gloss * (BASE + 0.80 * fr)) + m2 * m2 * gloss * 0.05; }
     col += alb * give * uGlow.x; gl_FragColor = vec4(skFog(col, vW), 1.0);
@@ -193,11 +193,11 @@ export async function createRestoIn({ w, look, garden = null }) {
     if (cam && here.copy(cam.position).applyMatrix4(U.uSite.value).distanceToSquared(eye) > 1) { eye.copy(here); stale ||= served.size > 0; shuffle = true; } if (shuffle) range(eye); // near dishes and chairs in full, further ones simple
     if (stale) lay(); if (bowT > 0) { bowT = Math.max(0, bowT - dt); U.uBow.value = Math.sin(Math.PI * bowT / 3.2) ** 0.8; }
     const s = glowT > 0 ? Math.min(1, (60 - glowT) / 2, glowT / 6) : 0; glowT = Math.max(0, glowT - dt);
-    if (Math.abs(night - lit) > 0.004 || Math.abs(s - swell) > 0.01) { lit = night; swell = s; mix(U.uAmb, [0.17, 0.168, 0.172], [0.034, 0.032, 0.050], night); mix(U.uDay, [1.17, 1.15, 1.10], [0.030, 0.045, 0.100], night); mix(U.uLamp, [0.98, 0.94, 0.87], [1.55, 1.36, 1.12], night); mix(U.uWin, [1.15, 1.22, 1.30], [0.05, 0.08, 0.16], night); mix(U.uBulb, [0.7, 0.52, 0.28], [1.7, 1.15, 0.55], night); mix(U.uFire, [0.75, 0.36, 0.12], [1.3, 0.62, 0.2], night); U.uGlow.value.set(0.75 + 0.75 * night, 0.7 + 0.8 * night).multiplyScalar(1 + 0.5 * s); U.uLamp.value.multiplyScalar(1 + 0.7 * s); U.uBulb.value.multiplyScalar(1 + s); motes.material.uniforms.uK.value = Math.max(0, 1 - night * 1.6); motes.visible = night < 0.6; }
+    if (Math.abs(night - lit) > 0.004 || Math.abs(s - swell) > 0.01) { lit = night; swell = s; mix(U.uAmb, [0.17, 0.168, 0.172], [0.070, 0.056, 0.044], night); mix(U.uDay, [1.17, 1.15, 1.10], [0.030, 0.045, 0.100], Math.min(1, night * 1.6)) /* the patches of sun on the floor are gone before it is dark */; mix(U.uLamp, [0.98, 0.94, 0.87], [1.55, 1.36, 1.12], night); mix(U.uWin, [1.15, 1.22, 1.30], [0.05, 0.08, 0.16], night); mix(U.uBulb, [0.7, 0.52, 0.28], [1.7, 1.15, 0.55], night); mix(U.uFire, [0.75, 0.36, 0.12], [1.3, 0.62, 0.2], night); U.uGlow.value.set(0.75 + 0.75 * night, 0.7 + 0.8 * night).multiplyScalar(1 + 0.5 * s); U.uLamp.value.multiplyScalar(1 + 0.7 * s); U.uBulb.value.multiplyScalar(1 + s); motes.material.uniforms.uK.value = Math.max(0, 1 - night * 1.6); motes.visible = night < 0.6; }
   }
   update(0, w?.camera, look.U?.night?.value || 0);
   return {
-    group, update, food, seats: SEATS, solids: SOLIDS, lights: LIGHTS, fades: info.fades.map(([x, z, hx, hz, yaw, y0, y1]) => ({ x, z, hx, hz, yaw, y0, y1 })), kinds: FOODS, get served() { return served; },
+    group, update, food, seats: SEATS, solids: SOLIDS, lights: LIGHTS, fades: [...info.fades.map(([x, z, hx, hz, yaw, y0, y1]) => ({ x, z, hx, hz, yaw, y0, y1 })), { x: -4.27, z: -1.51, hx: 0.13, hz: 0.89, yaw: 0, y0: 0.15, y1: 2.9, thin: true }], /* the last: the open glass door of the entrance */ kinds: FOODS, get served() { return served; },
     nudge(i, dx, dz) { const s = shift[i]; if (s && (s[0] !== dx || s[1] !== dz)) { s[0] = dx; s[1] = dz; shuffle = true; } },
     bow() { if (!bowT) bowT = 3.2; }, glow() { glowT = glowT > 0 ? Math.max(glowT, 58) : 60; },
     show(v) { on = !!v; group.visible = on; if (on) lit = -1; },

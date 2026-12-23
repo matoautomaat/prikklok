@@ -123,7 +123,7 @@ export const FACES = { princess: { cells: eight, n: 4, w: 320 / 2048, h: 320 / 2
 // ================================================================== colours. Eight for everybody: skin, hair, cloth, its trim, second cloth, shoes or leather, as painted, metal
 const W = '#FFFFFF';
 export const LOOKS = {
-  princess: { face: 'princess', tall: 1.72, sets: [['#F6CDB2', '#8A5630', '#D9607C', '#FFF1DC', '#3F9C96', '#B8475E', W, '#E2A93F']] },
+  princess: { face: 'princess', tall: 1.72, lap: [-0.80, 0.16, -0.34, 0.72, 0.60, 0.68], sets: [['#F6CDB2', '#BE7E48', '#D9607C', '#FFF1DC', '#3F9C96', '#B8475E', W, '#E2A93F']] },
   knight: { face: 'knight', tall: 1.66, right: true, bow: 0.05, heavy: 0.85, sets: [['#F0BE9C', '#A8662E', '#E8EEF4', '#C8402E', '#3C4A72', '#6A4630', W, '#DCE4EE'], ['#E2A87E', '#3A2A2A', '#E8EEF4', '#2F7F78', '#4A3A5C', '#54382A', W, '#D6DEE8'], ['#F4C8A8', '#C8BCB0', '#E8EEF4', '#D9822E', '#35506A', '#5A3E30', W, '#E2E6EE'], ['#C98B62', '#5A2E22', '#E8EEF4', '#7A3F86', '#3A4A58', '#4E3428', W, '#D2DAE6']] },
   armour: { tall: 1.95, right: true, glow: 1, breath: 0.2, heavy: 0.9, sets: [[W, W, '#4E6488', '#2E2C4C', '#4FB4FF', '#2A2A40', W, '#6A80A8'], [W, W, '#5A4E70', '#3A2434', '#7AE0D8', '#2A2434', W, '#7A6C92']] },
   lantern: { face: 'lantern', tall: 1.3, floats: 0.42, bob: 1.7, glow: 1, wind: 1, soul: [['#FFB04A', 0.90], ['#FF8E6A', 0.90], ['#FFD884', 0.90]], sets: [['#FFE2B8', W, '#FFD29A', '#FFB648', '#FF9A5A', W, W, W], ['#FFD8C4', W, '#FFB8A0', '#FF9A6A', '#F2705A', W, W, W], ['#FFF0C8', W, '#FFEBB0', '#FFD25A', '#F2B04A', W, W, W]] },
@@ -132,7 +132,7 @@ export const LOOKS = {
   follower: { tall: 2.35, floats: 0.03, bob: 0.9, glow: 0.8, breath: 0.4, soul: [['#7A5CC8', 0.97]], sets: [['#6E6688', '#1C1830', '#262038', '#4A4262', '#1C1830', W, W, W]] },
   butler: { face: 'person', tall: 1.9, left: true, floats: 0.10, bob: 1.2, glow: 0.9, soul: [['#9CB8FF', 0.84]], sets: [['#DCE4FA', '#3C4A7C', '#6A7CB4', '#8FA2CC', '#C86A8A', '#9FB0E0', W, '#E8D8A0']] },
   keeper: { face: 'person', tall: 1.6, sets: [['#EDB890', '#4A2E22', '#E8804A', '#C8402E', '#4E9C8E', '#5A4636', W, W], ['#C98B62', '#2A2024', '#4E8EC0', '#E2A93F', '#D8605A', '#40405A', W, W], ['#F4C8A8', '#A8662E', '#8AB85A', '#FFF1DC', '#C8702E', '#6A4A3A', W, W], ['#DDA078', '#5A3A2E', '#A86AB0', '#F2D05A', '#3F7F86', '#3A3A4E', W, W]] },
-  visitor: { face: 'person', tall: 1.7, each: [{ tall: 1.62 }, { tall: 1.72 }, { tall: 1.15 }, { tall: 1.55 }],
+  visitor: { face: 'person', tall: 1.7, each: [{ tall: 1.62, lap: [-1.30, -0.1, -1.22, 1.12, 0.55, 1.05] }, { tall: 1.72 }, { tall: 1.15 }, { tall: 1.55 }],
     skin: [['#F2C4A0', ['#5A3222', '#2A2226', '#A8602E', '#3A2A4E', '#C89048', '#7A2E2A'], '#A84A3E'], ['#D9A078', ['#2A2226', '#5A3A28', '#8A5A2E', '#3A3440', '#2A2226', '#6A4630'], '#4A3A32'], ['#F4C8A8', ['#6A3E28', '#2E2428', '#C07A3A', '#4A2E22', '#2A2226', '#A8602E'], '#C8503E'], ['#E2B08A', ['#E8E4E0', '#C8C4C8', '#F2EEE6', '#D8D0CC', '#E8E4E0', '#B8B4BA'], '#5A4636']],
     sets: [['#E8806A', '#FFF1DC', '#4E8E9C'], ['#5FA8D8', '#F2C84E', '#D8685A'], ['#F2B84A', '#C84E3E', '#5A78B0'], ['#8ABF6A', '#FFF1DC', '#7A5A9C'], ['#B07ACC', '#F2D05A', '#3F7F86'], ['#4FB4A8', '#F28A6A', '#4A5A86']] },
 };

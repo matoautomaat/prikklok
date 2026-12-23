@@ -1,0 +1,2 @@
+// 390 844 place=castle&hour=0.4
+R.tell('task'); R.tell('dragon'); R.folk&&R.A.braid.now&&R.A.braid.now(1); go('braid'); await nap(1500); return info()@@R.scenes.grab(); key('ArrowUp',true); await nap(3500); return info()@@await until(()=>g.scene,25000); key('ArrowUp',false); await nap(1500); return info()@@await nap(5000)@@await nap(4500)@@await until(()=>!g.scene,25000); await nap(500); return info()+JSON.stringify([R.told('done'),R.told('friend')])@@go('r3'); await nap(1500); return info()@@go('r1'); await nap(1500); return info()

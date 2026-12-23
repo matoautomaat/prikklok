@@ -1,0 +1,4 @@
+import { L, C, p, me, cam, camera, hand, DT, join, STALLS, tick, place, shot } from './view.mjs'; const F = [], go = (k, n, d, eyes = true) => { L.stop(); tick(60); L.enter(k); L.settle(); if (!eyes) L.ride.eyes = false; L.seek(d); tick(eyes ? 20 : 60); F.push(shot(n)); }; place(0, 40, Math.PI);
+go('wheel', 'wheel_low', 4); go('wheel', 'wheel_side', 24); go('wheel', 'wheel_top', 48); go('carousel', 'caro', 3); go('swing', 'swing', 4); go('ghost', 'gh7', 9); go('ghost', 'gh12', 13); go('ghost', 'gh17', 17); go('ghost', 'gh22', 22); go('ghost', 'gh27', 27); go('ghost', 'ghost_me', 6, false); go('boats', 'boats', 0);
+L.stop(); tick(60); L.enter('boats'); L.settle(); hand.z = -1; tick(100); hand.x = .5; tick(60); F.push(shot('sailing')); hand.x = hand.z = 0;
+go('calm', 'calm_me', 12, false); go('fast', 'fast_me', 12, false); go('fast', 'station', 0.4); join('/tmp/claude-0/s/315604982439/scratchpad/ld_fair/shots/v2.jpg', F, 8, 150);

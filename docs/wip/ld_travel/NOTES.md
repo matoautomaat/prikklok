@@ -1,0 +1,31 @@
+# TRAVEL: notes (last: 09:55, second maker)
+
+## What is there
+- `web/sky/courses.js` keys castle haunt fair + LANDS. `web/sky/again.js` life.go({place, from}) = the game is taken down and built again elsewhere.
+- `web/sky/echo/travel.js` boat, jetty, map of four turtles, flight, veil of clouds (outside .sky, so it survives the rebuild), arrival, failed load = boat turns back. Jetty of the isles: HOME in this file.
+- `web/sky/echo/turtles.js` near turtle (moves, blinks, looks), far ones, boat, jetty. `web/sky/places/turtle.js` = turtle(C, {...}), lawn(size), HERD (names).
+- `web/sky/echo/lands_sound.js` all sounds of the lands by code, made on a worker, through the volumes of audio.js.
+- `art/sky/turtle.py <out.pack>`, `art/sky/turtle_tex.py <assets dir>`; `ld_travel/icons.sh` makes the four pictures of the map.
+- `tests/sky/travel.test.mjs`: 8 tests.
+
+## Lines changed in files of others (for whoever merges)
+- main.js: LANDS import, key = saved land, broken() goes back to opts.from, t.add(C.texts), guardFight/X.duel, living(), sail(), C.live as the living part, travel in update/look/dispose, land() instead of the camp film when opts.from.
+- look.js: lights high, haunted, evening. texts.js: t.add. again.js: life.go. echo/map.js: a colour for unknown places (TINT.meadow).
+
+- NEW 09:20: people.js unpack() works only once per model (hero was invisible after EVERY flight; the same after a lost graphics card): bring this to the live branch too. main.js: `ui.on.stay()` after a flight or restart (else 'turn your phone' comes back each time), `stay: () => stand(true)` in sail(). audio.js: ui_no.
+
+## How to run
+- server: python3 -m http.server 8461 -d web ; everything through slot_low.sh, NODE_PATH=$(npm root -g)
+- `node tour.cjs <from> <to> <prefix>` = one whole trip on phone size with pictures in shots/ (SHORT=1, AGAIN=1 opens the game again, EMPTY=1 no first friend, LANG2=zh, BREAK=castle.pack LEFT=99 never comes, THROW=haunt cannot be built)
+- `node flights.cjs 6 castle fair,haunt,...` = memory; `node veil.cjs veil.png` = all veils; `bash go1.sh` = bake + copy turtle.pack; `bash icons.sh` then `python crop.py` = pictures of the map (always crop.py last)
+- `node --test tests/sky/*.test.mjs` takes more than a minute: file by file (tests.log)
+
+## Seen (09:30 to 09:55, real game, 390x844)
+castle-fair, isles-haunt, haunt-isles, isles-castle, fair-castle, castle-isles (zh): map, far turtle above the sail, veil, arrival past the turtle, hero there; saved place right after landing and after opening again (castle, isles). All 25 test files green 09:46.
+
+## Open
+- memory: castle 118 MB at the start, 147 MB after 4 flights; one old world (Scene) stays alive until the next flight. Graphics side is steady.
+- fair.webp / fair_s.webp do not exist: two 404 at every visit to the fair (pieces.add asks for a picture of each pack)
+- fair at the arrival spot 217k triangles (limit 200k): maker FAIR
+- the home world without a first friend: no button at the boat there; 'turn your phone' at every opening in portrait (old rule of the game)
+09:58 both failures seen: castle.pack never comes = boat back, small message; a land that cannot be built = home again where you flew from. b_*.png was overwritten by the failure run. Nothing of TRAVEL left in the queue; server on 8461 stopped

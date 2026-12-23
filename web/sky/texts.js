@@ -47,6 +47,10 @@ const S = {
   'do.choir': ['Zing mee', '一起唱'],
   'do.trail': ['Volg het spoor', '跟着足迹'],
   'do.sleep': ['Slaapt', '睡着了'],
+  'do.wave': ['Zwaaien', '挥挥手'],
+  'do.sitby': ['Erbij zitten', '坐下来'],
+  'do.up': ['Opstaan', '站起来'],
+  'do.tag': ['Meespelen', '一起玩'],
 
   // the one small wish at the edge
   'wish.choose': ['Kies je eerste vriend', '选择第一位朋友'],
@@ -65,6 +69,7 @@ const S = {
   'wish.more1': ['Nog één vriend en de echosteen wordt wakker', '再交一个朋友，回声石就会醒来'],
 
   // a quiet line that goes away by itself
+  'star.turtle': ['Sterrenbeeld gevonden: de schildpad', '找到星座：海龟'], 'star.wok': ['Sterrenbeeld gevonden: de wok', '找到星座：炒锅'], 'star.dragon': ['Sterrenbeeld gevonden: de draak', '找到星座：龙'],
   'say.friend': ['{n} gaat met je mee', '{n}跟你走了'],
   'say.shy': ['Verlegen. Sta even stil, dan komt hij', '它有点害羞。站着别动，它会过来'],
   'say.away': ['Volgende keer vertrouwt hij je meer', '下次它会更信任你'],
@@ -77,7 +82,31 @@ const S = {
   'say.sleeps': ['Hij slaapt, tot de andere vier hebben gebogen.', '另外四只臣服之前，它不会醒。'],
   'say.tired': ['Je team is moe. In het kamp rusten ze uit.', '队伍都累了，回营地休息一下吧'],
 
+  // what you find once (echo/finds.js)
+  'find.cat': ['Gelukskatje {n} / {of}', '招财猫 {n} / {of}'],
+  'find.cats': ['Gelukskatjes', '招财猫'],
+  'find.some': ['{a} van {b}', '已找到 {a}/{b}'],
+  'find.next': ['Nog {n} tot: {name}', '再找{n}只：{name}'],
+  'find.all': ['Je hebt ze allemaal!', '全部找到了！'],
+  'find.full': ['Hier heb je alles gevonden.', '这里的都找到了。'],
+  'find.moon': ['Volg het licht in de nacht.', '跟着夜里的光走。'],
+  'find.mine': ['Van jou. Doe het aan bij Ik.', '是你的了，在“我”那里穿上。'],
+  'find.at': ['Bij {n} gelukskatjes', '找到{n}只招财猫'],
+  'find.in': ['In een kist: {area}', '在宝箱里：{area}'],
+  'wear.head': ['Hoofd', '头'], 'wear.face': ['Gezicht', '脸'], 'wear.back': ['Rug', '背'], 'wear.later': ['Ligt op een eiland dat nog moet komen.', '在一座还没飘来的岛上。'],
+  'find.of': ['Een cadeau van {name}', '{name}的礼物'],
+  'find.people': ['Nieuwe personages', '新角色'],
+  'find.play': ['Speel als {name}: kies bij Ik.', '在“我”那里选{name}。'],
+  'find.wear': ['Aandoen', '穿上'],
+  'find.joins': ['{name} speelt nu mee', '{name}加入了'],
+  'find.talk': ['Praten', '说话'],
+  'find.tea': ['De thee is nog warm. Ze komt als de zon zakt.', '茶还是热的。太阳落山时她会来。'],
+  'find.asami.no': ['Asami: "Wat fijn, bezoek! Kom terug met een vriend van niveau {n}, dan reis ik mee."', '朝美："有客人来，真好！带一位{n}级的伙伴来，我就跟你走。"'],
+  'find.asami.again': ['Asami: "Geen haast. Je sterkste vriend is niveau {best}, bij {n} ga ik mee."', '朝美："不着急。你最强的伙伴是{best}级，到{n}级我就去。"'],
+  'find.asami.yes': ['Asami: "Wat een sterke vriend heb jij! Ik ga met je mee."', '朝美："你的伙伴真厉害！我跟你一起走。"'],
+
   // the turn-based fight (echo/duel_ui.js); names of moves, styles and lanterns stand with their rules
+  'duel.first': ['Kies wat {name} doet. Houd vast om eerst te kijken.', '选{name}要做的动作，按住可以先看看'],
   'duel.lv': ['niv. {n}', '{n}级'],
   'duel.strong': ['sterk', '克制'],
   'duel.weak': ['zwak', '不利'],
@@ -120,7 +149,7 @@ const S = {
 
   // the book
   'tab.friends': ['Vrienden', '伙伴'],
-  'tab.twelve': ['De twaalf', '十二灵'],
+  'tab.twelve': ['Monsterboek', '灵兽图鉴'],
   'tab.map': ['Kaart', '地图'],
   'tab.home': ['Thuis', '家园'],
   'tab.me': ['Jij', '我'],
@@ -149,6 +178,41 @@ const S = {
   'size.s': ['klein', '小'],
   'size.m': ['middel', '中'],
   'size.l': ['groot', '大'],
+
+  // the monster book (echo/book_dex.js) and the name at the top (echo/nametag.js)
+  dex: ['Monsterboek', '灵兽图鉴'],
+  'dex.mon': ['Monsters', '灵兽'],
+  'dex.finds': ['Verzameling', '收藏'],
+  'dex.no': ['No. {k}', '第{k}号'],
+  'dex.seen': ['{a} van {b} ontmoet', '已遇见 {a}/{b}'],
+  'dex.f.all': ['Alle', '全部'],
+  'dex.f.unmet': ['Onbekend', '未遇见'],
+  'dex.f.met': ['Niet gevangen', '未收服'],
+  'dex.f.caught': ['Gevangen', '已收服'],
+  'dex.none.unmet': ['Je hebt iedereen ontmoet.', '你已经遇见了所有灵兽。'],
+  'dex.none.met': ['Iedereen die je ontmoette, is ook gevangen.', '遇见过的灵兽都已收服。'],
+  'dex.none.caught': ['Nog niemand gevangen. Gooi een lantaarn.', '还没有收服灵兽。扔一盏灯笼试试。'],
+  'dex.is.1': ['Nog niet gevangen', '还没收服'],
+  'dex.is.2': ['Gevangen, je hebt er {k}', '已收服，你有{k}只'],
+  'dex.was': ['Eerder gevangen', '曾经收服过'],
+  'dex.hint': ['Zoek eens hier:', '去这里找找：'],
+  'dex.strong': ['Sterk tegen', '克制'],
+  'dex.weak': ['Zwak tegen', '害怕'],
+  'dex.even': ['Tegen niemand sterk of zwak', '没有克制关系'],
+  'dex.page': ['Studieblad', '研究页'],
+  'dex.mine': ['Van jou', '你的伙伴'],
+  'dex.back': ['Terug', '返回'],
+  'dex.prev': ['Vorige', '上一只'],
+  'dex.next': ['Volgende', '下一只'],
+  'dex.fam': ['De familie {n} is compleet', '{n}系已集齐'],
+  'dex.all': ['Het hele boek is vol', '图鉴已全部集齐'],
+  'dex.giants': ['Reuzen', '巨兽'],
+  'dex.giant': ['Reus', '巨兽'],
+  'dex.bowed': ['Boog voor jou', '已向你低头'],
+  'dex.giantHint': ['Ergens heel hoog of heel diep, waar het donker is.', '在很高或很深的地方，那里一片漆黑。'],
+  'tag.new': ['Nieuw', '新'],
+  'tag.open': ['nog niet gevangen', '未收服'],
+  'tag.have': ['gevangen', '已收服'],
 
   // when and where somebody shows himself
   'time.morning': ['ochtend', '清晨'],
@@ -260,7 +324,7 @@ const S = {
   colour: ['Kleur', '颜色'],
   'who.lan': ['Lan', '兰'],
   'who.bo': ['Bo', '波'],
-  'who.xin': ['Xin', 'Xin'],
+  'who.xin': ['Xin', 'Xin'], 'who.asami': ['Asami', '朝美'],
   sound: ['Geluid', '音效'],
   music: ['Muziek', '音乐'],
   picture: ['Beeld', '画面'],
@@ -310,9 +374,11 @@ const S = {
 };
 
 export const KEYS = Object.keys(S);
+// A game that was open while a new version came in can have old words and a newer part (parts are fetched when they are needed):
+// then that line stays empty, never the bare name of a text on the glass.
 export function texts(lang) {
   const i = Math.max(0, LANGS.indexOf(String(lang || '').slice(0, 2)));
-  const t = (k, o) => { let s = S[k] ? S[k][i] : k; if (o) for (const q in o) s = s.replace('{' + q + '}', o[q]); return s; };
+  const lost = new Set(), t = (k, o) => { if (!S[k]) { if (!lost.has(k)) { lost.add(k); console.warn('sky: no text ' + k); } return ''; } let s = S[k][i]; if (o) for (const q in o) s = s.replace('{' + q + '}', o[q]); return s; };
   t.add = o => { for (const k in o || {}) S[k] = o[k]; }; // the words of a land (C.texts), as [Dutch, Chinese]
   t.has = k => !!S[k]; t.lang = LANGS[i];
   t.of = p => (Array.isArray(p) ? p[i] ?? p[0] : p ?? ''); // a [Dutch, Chinese] pair out of the rules or the world

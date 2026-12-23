@@ -24,9 +24,10 @@ export function createFear({ seed = 1, gap = GAP, first = 9 } = {}) {
 
 // Is this spot in your eyes? eye: where the lens is and looks (yaw), wide: half the angle you see
 export function seen(eye, x, z, wide = 0.62, far = 26) { const dx = x - eye.x, dz = z - eye.z, d = Math.hypot(dx, dz); if (d > far) return false; if (d < 0.4) return true; return (dx * Math.sin(eye.yaw) + dz * Math.cos(eye.yaw)) / d > Math.cos(wide); }
+export const CREEP = 1.5, REST = 0.7; // how fast a follower comes that you have seen (you walk 7 m/s, with the stick a quarter of the way 1.75), and how long it still stands when you look away
 // A follower: comes nearer only when nobody looks. f { x, z, yaw }, me { x, z }; room keeps it between the walls. -> how far away it is now
-export function creep(f, me, looked, dt, speed = 1.7, room = null) {
-  const dx = me.x - f.x, dz = me.z - f.z, d = Math.hypot(dx, dz); f.moves = false; if (looked || d < 0.05) return d; const s = Math.min(speed * dt, Math.max(0, d - 0.5)); f.yaw = Math.atan2(dx, dz); f.moves = s > 0;
+export function creep(f, me, looked, dt, speed = 1.7, room = null, stop = 0.5) {
+  const dx = me.x - f.x, dz = me.z - f.z, d = Math.hypot(dx, dz); f.moves = false; if (looked || d < 0.05) return d; const s = Math.min(speed * dt, Math.max(0, d - stop)); f.yaw = Math.atan2(dx, dz); f.moves = s > 0;
   f.x += dx / d * s; f.z += dz / d * s; if (room) { f.x = Math.min(room.x1 - 0.5, Math.max(room.x0 + 0.5, f.x)); f.z = Math.min(room.z1 - 0.5, Math.max(room.z0 + 0.5, f.z)); } return Math.hypot(me.x - f.x, me.z - f.z);
 }
 // The light goes down softly n times: 1 = as always. Never more than one every `every` seconds, and it takes its time: no flashing
@@ -43,7 +44,7 @@ export function inSight(from, open, sees, out = new Set(), deep = 3) { out.add(f
 // ------------------------------------------------------------ the candles
 export const warmth = (zone, lit) => { if (lit.length >= COUNT) return 1; if (zone === 'dining') return 0; if (zone === 'out') return lit.length / COUNT; return CANDLES.some(c => lit.includes(c.id) && WARMS[c.id].some(r => ZONE(r) === zone)) ? 1 : 0; };
 // what is kept: soft null = not chosen yet
-export const fresh = () => ({ soft: null, lit: [], done: 0, seed: 1 });
-export function tidy(o) { const s = fresh(); if (!o || typeof o !== 'object') return s; if (typeof o.soft === 'boolean') s.soft = o.soft; if (Array.isArray(o.lit)) s.lit = CANDLES.map(c => c.id).filter(id => o.lit.includes(id)); s.done = Math.max(0, o.done | 0); s.seed = Math.max(1, o.seed | 0); return s; }
+export const fresh = () => ({ soft: null, lit: [], done: 0, sat: 0, seed: 1 });
+export function tidy(o) { const s = fresh(); if (!o || typeof o !== 'object') return s; if (typeof o.soft === 'boolean') s.soft = o.soft; if (Array.isArray(o.lit)) s.lit = CANDLES.map(c => c.id).filter(id => o.lit.includes(id)); s.done = Math.max(0, o.done | 0); s.sat = o.sat ? 1 : 0; s.seed = Math.max(1, o.seed | 0); return s; }
 // who sits where when it is over: [kind, variant] for every chair of the table but yours
 export const GUESTS = [['lady', 0], ['lantern', 0], ['imp', 0], ['lady', 1], ['lantern', 1], ['imp', 1], ['lantern', 2]].slice(0, SEATS.length - 1);

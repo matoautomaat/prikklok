@@ -1,0 +1,1 @@
+log(await ev(async () => { const g = __sky, l = []; g.set(3, 0, 24, 3); await VT.run(2); const K = g.C.plan.knight; l.push(await BOT.go({ x: K.x + 1.5, y: K.y, z: K.z + 1.5 }, { real: 9000 })); await VT.run(1); l.push(BOT.info(), H.told()); return l; })); await shot('knight');

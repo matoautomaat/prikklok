@@ -11,10 +11,13 @@
 //   press(x, y, z, r) in every picture for whoever walks in the grass or wades: grass bends for them, water ripples.
 //   shine, rays(list) = places for shafts of light ({ x, y, z, w, h }), else they stand here and there by themselves.
 //   ready = the painted sky is there; before that it is only air and light. compile() = all programs, before the first picture.
+//   Dark: U.dark 0..1 = how dark it is here and now (the hour, the isle of the moon), U.eve 0..1 = the lamps count. lamps(list) and glows(list) = what gives
+//   light: { x, y, z, power, lit, r, color }; torch(x, y, z, power) = the lantern in your hand. All of it is one small map and one lamp in the shader, no real lights.
 //   Own shaders: put `glsl.pars` in the fragment shader, spread `glsl.uniforms` in the uniforms, end with
 //   gl_FragColor.rgb = skFog(gl_FragColor.rgb, worldPosition); + glsl.end  - then the fog and the colours fit.
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { bytes, picture as fetchPicture, once, sheet, squeeze } from './fetch.js';
+import { createStars, moonSun, RIVER } from './stars.js';
 
 const { Color, Vector2, Vector3, Vector4 } = THREE, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z);
 const mod = (a, b) => ((a % b) + b) % b, dice = a => () => (a = (a * 16807) % 2147483647) / 2147483647; // the same row of chances every time
@@ -40,7 +43,7 @@ export function loadPack(name) {
   })().catch(e => { packs.delete(url); throw e; }));
   return packs.get(url);
 }
-export const forgetPacks = () => packs.clear(); // what was needed is made: the files themselves leave the memory. Who asks again gets them from the browser's own shelf
+export const forgetPacks = keep => { for (const u of [...packs.keys()]) if (!keep?.test(u)) packs.delete(u); }; // what was needed is made: the files themselves leave the memory. Who asks again gets them from the browser's own shelf
 
 // ------------------------------------------------------------------ the six kinds of light
 // az: where the sun is, degrees from the way (-z) to the right; el: how high its disc, li: how high the light that
@@ -57,26 +60,34 @@ const MOODS = [
 const AREA = {
   morning: { sun: '#FFE4B8', pow: 1.17, shade: '#9A9BD6', deep: 0.70, up: '#C4CDF2', down: '#C9BE8A', rim: '#FFF1CE', top: '#4F9AD8', mid: '#A5D2EA', low: '#FFE8C2', fog: '#E6DFD6', glow: '#FFE0A8', near: 40, far: 600, cl: '#FFF8E6', cm: '#ECDCD8', cs: '#AE9FCB', ce: '#FFE8BC', sl: '#FFF4E0', ss: '#CDBDD6', rays: 0.9 },
   clear: { sun: '#FFF3DA', pow: 1.18, shade: '#8797DE', deep: 0.70, up: '#A4CBFF', down: '#A9C98C', rim: '#FFF8E4', top: '#2273D2', mid: '#62B2F0', low: '#D8EDF6', fog: '#C4DFF4', glow: '#FFF0CF', near: 45, far: 680, cl: '#FFFFFA', cm: '#E2DFF0', cs: '#99A2D8', ce: '#FFF3D8', sl: '#FFFFFF', ss: '#B4C0EA', rays: 0.55 },
-  dusk: { sun: '#E9C6F2', pow: 0.84, shade: '#6078C2', deep: 0.66, up: '#6F9ADC', down: '#4E8278', rim: '#BFF0F2', top: '#3B3A84', mid: '#8069BC', low: '#CDAAE0', fog: '#7F7ABC', glow: '#DDB6F4', near: 12, far: 250, cl: '#E3C4EE', cm: '#9C88CC', cs: '#4F4E9C', ce: '#F4D4F4', sl: '#BFA6DA', ss: '#6562AC', rays: 1.35, stars: 0.35, lamp: 1.15, disc: 0.2 },
+  dusk: { sun: '#E9C6F2', pow: 0.84, shade: '#6078C2', deep: 0.66, up: '#6F9ADC', down: '#4E8278', rim: '#BFF0F2', top: '#3B3A84', mid: '#8069BC', low: '#CDAAE0', fog: '#7F7ABC', glow: '#DDB6F4', near: 12, far: 250, cl: '#E3C4EE', cm: '#9C88CC', cs: '#4F4E9C', ce: '#F4D4F4', sl: '#BFA6DA', ss: '#6562AC', rays: 1.35, stars: 0, lamp: 1.15, disc: 0.2, dark: 0.22 },
   mist: { sun: '#FFF5DC', pow: 1.14, shade: '#8FA8D2', deep: 0.70, up: '#B2D6EE', down: '#A8C98E', rim: '#FFFCEC', top: '#5F9DC4', mid: '#A6CFDC', low: '#EDF3E4', fog: '#CBE0E0', glow: '#FFF2CE', near: 22, far: 380, cl: '#FDF8E8', cm: '#D0DEE2', cs: '#92A9C6', ce: '#FFF6D8', sl: '#F9F6EA', ss: '#ACC2D4', rays: 1.3 },
   golden: { sun: '#FFD48A', pow: 1.22, shade: '#B084B4', deep: 0.72, up: '#EFAE92', down: '#DE9C58', rim: '#FFE09C', top: '#D88874', mid: '#F4B07A', low: '#FFE198', fog: '#F0BC8E', glow: '#FFDC90', near: 32, far: 560, cl: '#FFE8AE', cm: '#F0B48C', cs: '#B47C8C', ce: '#FFF0B8', sl: '#FFDCA4', ss: '#DC9C84', rays: 1.05, lamp: 0.5 },
   windy: { sun: '#FBF7EA', pow: 1.16, shade: '#8A9CD0', deep: 0.70, up: '#AFCEF0', down: '#A3AFA6', rim: '#FFFFFF', top: '#2A72BA', mid: '#78B2DC', low: '#DEEAEE', fog: '#BCD0E0', glow: '#FFF9E8', near: 52, far: 780, cl: '#FFFFFF', cm: '#D4DEEA', cs: '#8EA0C0', ce: '#FFFFFF', sl: '#FBFCFD', ss: '#AEC0D8', rays: 0.5, wind: 1.35 },
-  moon: { sun: '#D2E0FF', pow: 0.90, shade: '#6478C0', deep: 0.66, up: '#7894DE', down: '#64808C', rim: '#EAF2FF', top: '#081236', mid: '#1D3368', low: '#5270A2', fog: '#42598C', glow: '#A8BEEC', near: 24, far: 430, cl: '#BECDEA', cm: '#62799E', cs: '#24345E', ce: '#EAF2FF', sl: '#98ACD0', ss: '#30467A', rays: 0.5, stars: 1, moon: 1, lamp: 1.1, disc: 0, wind: 0.6 },
+  moon: { sun: '#A6BDF2', pow: 0.40, shade: '#222F60', deep: 0.66, up: '#2F4380', down: '#1C2A38', rim: '#A9C2FA', top: '#03071A', mid: '#0B1838', low: '#243C6C', fog: '#14224A', glow: '#4C6498', near: 24, far: 430, cl: '#4A5C8A', cm: '#22305A', cs: '#0D1532', ce: '#8CA4D8', sl: '#46609A', ss: '#14224A', rays: 0.4, stars: 1, moon: 1, lamp: 1.2, disc: 0, wind: 0.6, dark: 1 },
   // the lands on the other turtles: high and clear, always dusk with a green mist, and the evening of a fair
   high: { sun: '#FFF0D2', pow: 1.18, shade: '#8C96DC', deep: 0.70, up: '#A9C6FF', down: '#B9BFA0', rim: '#FFF6DC', top: '#2E6FCB', mid: '#7DB4EE', low: '#F6E4DC', fog: '#D2DCEE', glow: '#FFECC8', near: 60, far: 760, cl: '#FFFDF4', cm: '#E8DCEA', cs: '#9FA0D6', ce: '#FFEFD0', sl: '#FFFFFF', ss: '#BFC2EA', rays: 0.7, wind: 1.2 },
-  haunted: { sun: '#A9C4DC', pow: 0.66, shade: '#4C5C94', deep: 0.66, up: '#56709E', down: '#3E5A58', rim: '#BFE4E0', top: '#141C40', mid: '#37486F', low: '#7C8FA0', fog: '#56687E', glow: '#A9CFC6', near: 9, far: 170, cl: '#93A6BC', cm: '#566886', cs: '#2A3558', ce: '#BFD6D4', sl: '#8497AC', ss: '#364566', rays: 0.7, stars: 0.4, moon: 0.75, lamp: 1.2, disc: 0, wind: 0.7, night: 0.85 },
+  haunted: { sun: '#9FBAE0', pow: 0.50, shade: '#404E88', deep: 0.66, up: '#46608F', down: '#324C4E', rim: '#BFE4E0', top: '#141C40', mid: '#37486F', low: '#7C8FA0', fog: '#56687E', glow: '#A9CFC6', near: 9, far: 170, cl: '#93A6BC', cm: '#566886', cs: '#2A3558', ce: '#BFD6D4', sl: '#8497AC', ss: '#364566', rays: 0.7, stars: 0.4, moon: 0.75, lamp: 1.2, disc: 0, wind: 0.7, night: 0.85, dim: 0.3 },
+  evening: { sun: '#FFC59A', pow: 0.88, shade: '#6C6BC0', deep: 0.66, up: '#8C82D4', down: '#8A7078', rim: '#FFD9B0', top: '#1E2A6C', mid: '#6A5BAA', low: '#F2A98E', fog: '#8F7FB4', glow: '#FFC79A', near: 34, far: 560, cl: '#F4C4B4', cm: '#A884B8', cs: '#4A4488', ce: '#FFDDB4', sl: '#E4B2B8', ss: '#6E62A6', rays: 0.7, stars: 0.55, lamp: 1.2, disc: 0.35, night: 0.7, dim: 0.45 },
   // the mountain of the giants: heavy clouds, cold light from one side; and deep under it, where only your lantern and what glows is
-  storm: { sun: '#B9C6E2', pow: 0.74, shade: '#4A5688', deep: 0.66, up: '#5E719E', down: '#3C444E', rim: '#CFE0F6', top: '#0E1430', mid: '#2B3860', low: '#6C7A92', fog: '#4B587A', glow: '#A9B6CE', near: 20, far: 300, cl: '#8E9BB8', cm: '#4C5A7C', cs: '#1E2746', ce: '#C2CFE6', sl: '#74839F', ss: '#28324E', rays: 0.5, stars: 0.6, moon: 0.7, lamp: 1.25, disc: 0, wind: 1.6, night: 0.9 },
-  cave: { sun: '#6E86B4', pow: 0.20, shade: '#2A3260', deep: 0.6, up: '#2E3C66', down: '#1C2434', rim: '#8FD8E0', top: '#05070F', mid: '#080C18', low: '#0C1220', fog: '#0A0F1C', glow: '#16283A', near: 6, far: 62, cl: '#1A2236', cm: '#121828', cs: '#0A0E1A', ce: '#22304A', sl: '#141C2E', ss: '#0A0E1A', rays: 0, stars: 0, moon: 0, lamp: 1.3, disc: 0, wind: 0.1, night: 1 },
-  evening: { sun: '#FFC59A', pow: 0.88, shade: '#6C6BC0', deep: 0.66, up: '#8C82D4', down: '#8A7078', rim: '#FFD9B0', top: '#1E2A6C', mid: '#6A5BAA', low: '#F2A98E', fog: '#8F7FB4', glow: '#FFC79A', near: 34, far: 560, cl: '#F4C4B4', cm: '#A884B8', cs: '#4A4488', ce: '#FFDDB4', sl: '#E4B2B8', ss: '#6E62A6', rays: 0.7, stars: 0.55, lamp: 1.2, disc: 0.35, night: 0.7 },
+  storm: { sun: '#B9C6E2', pow: 0.74, shade: '#4A5688', deep: 0.66, up: '#5E719E', down: '#3C444E', rim: '#CFE0F6', top: '#0E1430', mid: '#2B3860', low: '#6C7A92', fog: '#4B587A', glow: '#A9B6CE', near: 20, far: 300, cl: '#8E9BB8', cm: '#4C5A7C', cs: '#1E2746', ce: '#C2CFE6', sl: '#74839F', ss: '#28324E', rays: 0.5, stars: 0.6, moon: 0.7, lamp: 1.25, disc: 0, wind: 1.6, night: 0.9, dim: 0.35 },
+  cave: { sun: '#6E86B4', pow: 0.20, shade: '#2A3260', deep: 0.6, up: '#2E3C66', down: '#1C2434', rim: '#8FD8E0', top: '#05070F', mid: '#080C18', low: '#0C1220', fog: '#0A0F1C', glow: '#16283A', near: 6, far: 62, cl: '#1A2236', cm: '#121828', cs: '#0A0E1A', ce: '#22304A', sl: '#141C2E', ss: '#0A0E1A', rays: 0, stars: 0, moon: 0, lamp: 1.3, disc: 0, wind: 0.1, night: 1, dim: 0.1 },
 };
-// ... of the hours of a day, 0..1 (rules/clock.js): morning till 0.29, noon till 0.54, dusk till 0.75, then night. Night is blue, never black ...
+// ... of the hours of a day, 0..1 (rules/clock.js): morning till 0.29, noon till 0.54, dusk till 0.75, then night. In the morning the light is long and
+// fresh, at noon it stands high. At dusk the colours go: first gold, then red, then the blue hour with the first star, and then it is really dark ...
+const NIGHT = { sun: '#93AAEA', pow: 0.36, shade: '#1D2857', deep: 0.66, up: '#28386F', down: '#151E2E', rim: '#9AB2F2', top: '#02040C', mid: '#071028', low: '#1A2A54', fog: '#0D1734', glow: '#3E538A', near: 26, far: 470, cl: '#3A4972', cm: '#1A2546', cs: '#0A1026', ce: '#7C92C8', sl: '#3D5180', ss: '#101B3A', rays: 0.25, stars: 1, moon: 1, lamp: 1.25, disc: 0, dark: 1 };
 const HOURS = [
-  [0.00, { sun: '#FFD2B0', pow: 1.02, shade: '#8E8CD2', deep: 0.70, up: '#A8A8EA', down: '#C6A090', rim: '#FFE2C4', top: '#4A6CBC', mid: '#C0A6D2', low: '#FFCFA6', fog: '#D6BFCE', glow: '#FFD0A0', near: 32, far: 540, cl: '#FFE0C6', cm: '#D9B4CC', cs: '#7A78B8', ce: '#FFE8C0', sl: '#FBDCCC', ss: '#A89CCB', rays: 1.0, stars: 0.15, lamp: 0.6 }],
-  [0.09, MOODS[0]], [0.26, MOODS[1]], [0.40, MOODS[2]], [0.52, MOODS[1]], [0.60, MOODS[5]], [0.69, MOODS[3]],
-  [0.79, { sun: '#CAD8FF', pow: 0.86, shade: '#6C80D0', deep: 0.66, up: '#7894E8', down: '#668694', rim: '#E2ECFF', top: '#0C1746', mid: '#24407E', low: '#6480BC', fog: '#5068A6', glow: '#9CB4EA', near: 30, far: 560, cl: '#AABCE2', cm: '#6078B2', cs: '#26386E', ce: '#DCE8FF', sl: '#94A8D4', ss: '#344A82', rays: 0.45, stars: 1, moon: 1, lamp: 1.15, disc: 0 }],
-  [0.95, null], [1.00, null]]; // null: as the one before it, and as the first
-HOURS[HOURS.length - 2][1] = HOURS[HOURS.length - 3][1]; HOURS[HOURS.length - 1][1] = HOURS[0][1];
+  [0.00, { sun: '#FFC9A2', pow: 0.98, shade: '#7F82CC', deep: 0.70, up: '#98A0E6', down: '#B8938A', rim: '#FFDCB8', top: '#355CB4', mid: '#A698D2', low: '#FFC79C', fog: '#C9B2CC', glow: '#FFC592', near: 32, far: 540, cl: '#FFD8BC', cm: '#CFA8C6', cs: '#6C6CB0', ce: '#FFE2B4', sl: '#F6D0C0', ss: '#9A90C4', rays: 1.0, stars: 0, lamp: 0.6, dark: 0.10 }],
+  [0.05, { sun: '#FFDDA8', pow: 1.17, shade: '#8890DC', deep: 0.70, up: '#A6BEFA', down: '#C4BC88', rim: '#FFEFCB', top: '#2F79D2', mid: '#7FBDEE', low: '#FFE4BE', fog: '#D8E0EA', glow: '#FFDDA2', near: 42, far: 640, cl: '#FFF6E2', cm: '#DCDDF2', cs: '#95A2DA', ce: '#FFE4B4', sl: '#FFF2DE', ss: '#B4C0E6', rays: 1.15 }],
+  [0.15, { sun: '#FFECC8', pow: 1.19, shade: '#8A9BE2', deep: 0.70, up: '#A8CAFF', down: '#B7CB8E', rim: '#FFF5DC', top: '#2275D6', mid: '#69B6F0', low: '#EFEBDA', fog: '#CBE2F4', glow: '#FFE9C0', near: 46, far: 680, cl: '#FFFCF2', cm: '#D3E3F8', cs: '#8FA6DE', ce: '#FFEDCA', sl: '#FFFAF2', ss: '#A9C0EA', rays: 0.85 }],
+  [0.28, MOODS[1]], [0.41, MOODS[2]], [0.53, MOODS[1]], [0.605, { ...MOODS[5], stars: 0, lamp: 0.5 }],
+  [0.665, { ...MOODS[3], pow: 0.92, top: '#262F70', mid: '#7560A6', stars: 0, lamp: 0.85, dark: 0.12 }],
+  [0.712, { sun: '#D68C86', pow: 0.56, shade: '#474A92', deep: 0.66, up: '#4E569C', down: '#4E3A52', rim: '#FFA88C', top: '#10184A', mid: '#3C3C7C', low: '#D97E66', fog: '#52487C', glow: '#F4936A', near: 30, far: 500, cl: '#C98284', cm: '#5E4E88', cs: '#262B60', ce: '#FFC096', sl: '#98708E', ss: '#383B74', rays: 0.45, stars: 0.16, moon: 0.12, lamp: 1.0, disc: 0.4, dark: 0.42 }],
+  [0.755, { sun: '#8292DC', pow: 0.42, shade: '#28367A', deep: 0.66, up: '#35468C', down: '#1F273E', rim: '#A4B6F0', top: '#060C28', mid: '#142352', low: '#46508A', fog: '#1C2856', glow: '#645E94', near: 28, far: 480, cl: '#525E90', cm: '#2A3564', cs: '#11193C', ce: '#949ED0', sl: '#4E5F94', ss: '#1A2650', rays: 0.3, stars: 0.62, moon: 0.66, lamp: 1.2, disc: 0, dark: 0.78 }],
+  [0.81, NIGHT], [0.925, NIGHT],
+  [0.968, { sun: '#A8A2DC', pow: 0.52, shade: '#3E4A8C', deep: 0.68, up: '#5866AC', down: '#443E58', rim: '#D0C0F0', top: '#0E1A4C', mid: '#434C90', low: '#CC98A6', fog: '#565A90', glow: '#E2A8A2', near: 30, far: 500, cl: '#A890AE', cm: '#5C5C98', cs: '#232C62', ce: '#EAC4C0', sl: '#8C82B0', ss: '#39447C', rays: 0.4, stars: 0.22, moon: 0.4, lamp: 1.0, disc: 0, dark: 0.46 }],
+  [1.00, null]];
+HOURS[HOURS.length - 1][1] = HOURS[0][1];
 // ... and of the weather: it lays itself over both. A breeze is only wind.
 const WEATHER = {
   rain: { sun: '#E6EEF2', pow: 0.86, shade: '#8296C6', deep: 0.70, up: '#9DB8DA', down: '#86A896', rim: '#E8F4FA', top: '#5F86AE', mid: '#93B2C8', low: '#C8D8DC', fog: '#AEC4D0', glow: '#E2ECEA', near: 18, far: 330, cl: '#EAF0F2', cm: '#AFC0CE', cs: '#6F82A4', ce: '#F4F8F4', sl: '#DDE6EA', ss: '#8FA4BE', rays: 0.2, disc: 0, wind: 0.8 },
@@ -89,9 +100,26 @@ const OWN = { morning: [0.55, 0.15], clear: [0.30, 0.08], dusk: [0.80, 0.62], mi
 // what is in the air of an area: fireflies, petals, seeds, steam, dust of crystal, ink. [by day, at night]
 const AIR = ['fire', 'petal', 'seed', 'steam', 'dust', 'ink'];
 const INAIR = { morning: [[0, 0.7, 0.3, 0, 0, 0], [0.5, 0.2, 0.1, 0, 0, 0]], clear: [[0, 0.5, 0.9, 0, 0, 0], [0.8, 0.1, 0.4, 0, 0, 0]], dusk: [[1, 0.1, 0.25, 0, 0.1, 0], [1, 0.1, 0.2, 0, 0.1, 0]], mist: [[0, 0.3, 0.3, 0.45, 0.15, 0], [0.5, 0.1, 0.1, 0.5, 0.2, 0]], golden: [[0, 0.9, 0.3, 0.35, 0, 0], [0.4, 0.5, 0, 0.3, 0, 0]], windy: [[0, 0.25, 0.35, 0, 0.8, 0], [0, 0.1, 0.1, 0, 1, 0]], moon: [[0.15, 0, 0.1, 0.25, 0.4, 0.9], [0.2, 0, 0.1, 0.25, 0.45, 1]], high: [[0, 0.4, 0.5, 0, 0.3, 0], [0.3, 0.1, 0.2, 0, 0.4, 0]], haunted: [[0.35, 0, 0.1, 0.5, 0.1, 0.35], [0.35, 0, 0.1, 0.5, 0.1, 0.35]], evening: [[0.7, 0.3, 0.1, 0, 0.1, 0], [0.8, 0.2, 0.1, 0, 0.1, 0]], storm: [[0, 0, 0, 0.35, 0.8, 0], [0, 0, 0, 0.35, 0.8, 0.1]], cave: [[0.5, 0, 0, 0.12, 0, 0], [0.5, 0, 0, 0.12, 0, 0]] };
-const PLUS = { stars: 0, expo: 1, moon: 0, disc: 1, wind: 1 }; // what a light does not say
+const PLUS = { stars: 0, expo: 1, moon: 0, disc: 1, wind: 1, dark: 0, dim: 1 }; // what a light does not say. dim: how much of the night comes to an area that has its own light
 const HUES = ['sun', 'shade', 'up', 'down', 'rim', 'top', 'mid', 'low', 'fog', 'glow', 'cl', 'cm', 'cs', 'ce', 'sl', 'ss'];
 for (const m of new Set([...MOODS, ...Object.values(AREA), ...HOURS.map(h => h[1]), ...Object.values(WEATHER)])) { for (const k of HUES) m[k] = new Color(m[k]); for (const k in PLUS) m[k] ??= PLUS[k]; m.az ??= 0; m.el ??= 30; m.li ??= 36; m.lamp ??= 0.26 + 0.9 * (m.stars || 0); }
+// What the night does with a light of the day: every colour goes down as much as that of a clear day does. So a golden isle has a golden night, a dark one
+const DIM = Object.fromEntries(HUES.map(q => { const a = NIGHT[q], b = AREA.clear[q]; return [q, new Color(a.r / b.r, a.g / b.g, a.b / b.b)]; })), DIMPOW = NIGHT.pow / AREA.clear.pow;
+function nightly(m, k) { if (k <= 0) return m; for (const q of HUES) { const d = DIM[q]; m[q].r *= mix(1, d.r, k); m[q].g *= mix(1, d.g, k); m[q].b *= mix(1, d.b, k); } m.pow *= mix(1, DIMPOW, k); return m; }
+const blend = (o, a, b, k) => { for (const q in o) if (o[q].isColor) o[q].copy(a[q]).lerp(b[q], k); else o[q] = mix(a[q], b[q], k); };
+export const lightLike = () => { const m = {}; for (const q in MOODS[0]) m[q] = MOODS[0][q].isColor ? MOODS[0][q].clone() : MOODS[0][q]; return m; }; // an empty light, to be filled in
+const own_ = {}, tmp = {}; Object.assign(own_, lightLike()); Object.assign(tmp, lightLike());
+// The light of one moment, worked out without drawing anything: out = what you see, day = that of the hour alone. share: { area: 0..1 } together 1; wet: { rain, mist, storm, breeze } 0..1
+export function lightOf(out, day, hour, share, wet = {}, over = null, overK = 0) {
+  let i = 0; while (i < HOURS.length - 2 && hour >= HOURS[i + 1][0]) i++; const [h0, a] = HOURS[i], [h1, b] = HOURS[i + 1]; let f = clamp((hour - h0) / (h1 - h0)); f = f * f * (3 - 2 * f); blend(day, a, b, f); blend(out, day, day, 1);
+  let own = 0, n = 0; for (const k in share) if (share[k] > 0) { n += share[k]; blend(own_, n === share[k] ? AREA[k] : own_, AREA[k], share[k] / n); own += share[k] * mix(OWN[k][0], OWN[k][1], day.dark); }
+  const isle = n > 0 ? own_.dark * (share.moon || 0) : 0; // the isle of the moon has its own night, whatever the hour and the weather
+  if (n > 0) { if (day.dark > own_.dark) { nightly(own_, own_.dim * (day.dark - own_.dark) / (1 - own_.dark)); own_.dark = mix(own_.dark, day.dark, own_.dim); } own_.stars = Math.max(own_.stars, day.stars); own_.moon = Math.max(own_.moon, day.moon); own_.disc = Math.min(own_.disc, day.disc); own_.lamp = Math.max(own_.lamp, day.lamp); blend(out, out, own_, own); } // the colours of the area, over those of the hour
+  const { rain = 0, mist = 0, storm = 0, breeze = 0 } = wet, dark = out.dark, veil = clamp(Math.max(mist * 0.9, rain, storm) * 1.25 * (1 - 0.5 * isle)); // no stars behind clouds, and of the moon only a glow
+  const lay = (m, w, keep) => { for (const q in tmp) if (tmp[q].isColor) tmp[q].copy(m[q]); else tmp[q] = m[q]; if (dark > tmp.dark) { nightly(tmp, (dark - tmp.dark) * keep); tmp.dark = dark; } tmp.stars = out.stars; tmp.moon = out.moon; tmp.lamp = Math.max(out.lamp, tmp.lamp); tmp.disc = Math.min(tmp.disc, out.disc); blend(out, out, tmp, w); };
+  for (const [k, v] of [['mist', mist], ['rain', rain], ['storm', storm]]) { const w = v * (k === 'mist' ? 0.72 : 0.68) * (1 - 0.5 * isle); if (w > 0.004) lay(WEATHER[k], w, 1); }
+  out.stars *= 1 - veil; out.moon *= 1 - veil * (0.88 - 0.38 * mist); out.wind = mix(out.wind, 1.45, breeze); if (over) lay(over, overK, 0.86); return out;
+}
 
 // ------------------------------------------------------------------ colours to the screen
 // Straight as painted up to a light tone, then a soft shoulder: anime colours stay bright and clear. This is three's
@@ -130,7 +158,7 @@ const KIND = {
   hair: { gloss: 0.55, sheen: 0, rim: 0.60, edge: 0.05, brush: 0, tint: [1.08, 0.97, 1.02], cls: 'HAIR' },
 };
 const PARS = `
-uniform vec3 skSun, skSunCol, skShade, skUp, skDown, skRim, skFogCol, skGlow; uniform vec4 skFogN; uniform float skTime;
+uniform vec3 skSun, skSunCol, skShade, skUp, skDown, skRim, skFogCol, skGlow; uniform vec4 skFogN; uniform float skTime, skNight;
 // distance and height melt into the air; towards the sun that air is warm
 vec3 skFog( vec3 c, vec3 w ) {
   vec3 d = w - cameraPosition; float l = length( d ); d /= max( l, 0.001 );
@@ -182,7 +210,7 @@ const VERT_WORLD = `
   #endif`;
 // the light on one point of a surface
 const FRAG_PARS = `${PARS}
-varying vec3 skW, skO; uniform vec4 skP; uniform vec4 skQ; uniform vec3 skTint; uniform sampler2D skBrush; uniform vec4 skLamps[ 3 ];
+varying vec3 skW, skO; uniform vec4 skP; uniform vec4 skQ; uniform vec3 skTint; uniform sampler2D skBrush, skGlows; uniform vec4 skLamps[ 3 ], skMine, skGlowBox; uniform float skEve;
 #ifdef SK_FACE
   varying vec3 skF, skS;
 #endif
@@ -207,7 +235,7 @@ const FRAG = `
   float up = N.y * 0.5 + 0.5; vec3 amb = mix( skDown, skUp, smoothstep( 0.12, 0.85, up ) );
   vec3 shade = skShade * skTint * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh );
   #ifdef SK_SKIN // skin keeps its blood in the shade: peach and rose, never grey
-    shade = mix( shade, vec3( 1.16, 0.83, 0.82 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 );
+    shade = mix( shade, vec3( 1.16, 0.83, 0.82 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.85 * skNight );
   #endif
   vec3 sun = skSunCol * mix( 0.93, 1.05, smoothstep( 0.55, 1.0, h ) );
   float edge = smoothstep( 0.25, 0.75, lit ) * smoothstep( 1.0, 0.8, lit ); // the thin warm line where light meets shade
@@ -244,10 +272,16 @@ const FRAG = `
   { // light from the sky along the edge
     float r = smoothstep( 0.58, 0.82, 1.0 - nv ) * smoothstep( 0.25, 0.8, up ) * ( 0.45 + 0.55 * smoothstep( -0.4, 0.5, dot( N, L ) ) );
     col += ( alb * 0.65 + 0.20 ) * skRim * r * skP.z * ( 0.55 + 0.45 * sh ); }
+  if ( skNight > 0.004 ) { float l = dot( col, vec3( 0.24, 0.58, 0.18 ) ); col = mix( col, l * vec3( 0.74, 0.94, 1.36 ), skNight * 0.58 ); } // in the dark the colours go
+  vec3 glim = vec3( 0.0 ); // all warm light together, before it falls on the colour
   #ifndef SK_LOW // the warm light of the nearest lanterns
-  for ( int i = 0; i < 3; i ++ ) { vec3 d = skLamps[ i ].xyz - skW; float q = dot( d, d ), a = skLamps[ i ].w / ( 1.0 + q * 0.55 ) * smoothstep( 90.0, 20.0, q ); col += alb * vec3( 1.0, 0.56, 0.22 ) * a * ( 0.45 + 0.55 * max( dot( N, d * inversesqrt( q + 0.01 ) ), 0.0 ) ); }
+  for ( int i = 0; i < 3; i ++ ) { vec3 d = skLamps[ i ].xyz - skW; float q = dot( d, d ), a = skLamps[ i ].w / ( 1.0 + q * 0.55 ) * smoothstep( 90.0, 20.0, q ); glim += vec3( 1.0, 0.56, 0.22 ) * a * ( 0.45 + 0.55 * max( dot( N, d * inversesqrt( q + 0.01 ) ), 0.0 ) ); }
   #endif
-  col += alb * skP.w + totalEmissiveRadiance;
+  if ( skEve > 0.004 ) { // every other light in the world, from one small map (look.js, glows): round, soft, only near its own height
+    vec4 g = texture2D( skGlows, ( skW.xz - skGlowBox.xy ) * skGlowBox.zw ); float up2 = skW.y - g.a * 96.0 + 40.0; glim += g.rgb * g.rgb * 2.4 * skEve * smoothstep( 7.0, 2.2, abs( up2 - 0.8 ) ) * ( 0.72 + 0.28 * N.y );
+    vec3 d = skMine.xyz - skW; float q = length( d ), a = smoothstep( 6.6, 0.0, q ); a *= a * skMine.w; glim += vec3( 1.0, 0.60, 0.27 ) * a * ( 0.42 + 0.58 * max( dot( N, d / max( q, 0.05 ) ), 0.0 ) ); } // and the lantern in your hand: a round of six metres
+  { float q = max( glim.r, max( glim.g, glim.b ) ); col += alb * glim * mix( 1.0, 0.92 * ( 1.0 - exp( - q * 1.09 ) ) / max( q, 0.001 ), skNight ); } // many lamps together never burn out: a warm round, not a white one
+  col += alb * skP.w * mix( 1.0, smoothstep( 0.06, 0.55, skP.w ) * 1.2, skNight ) + totalEmissiveRadiance; // what only shines a little to be seen by day is dark at night; paper with a flame behind it is not
   vec3 outgoingLight = skFog( col, skW );
   #include <opaque_fragment>
   #include <tonemapping_fragment>
@@ -303,12 +337,12 @@ class Line extends THREE.MeshBasicMaterial {
       float l = length( mvPosition.xyz ), w = skWide * 0.00235 * l / projectionMatrix[ 1 ][ 1 ] * clamp( pow( 5.0 / l, 0.55 ), 0.0, 1.5 ) * smoothstep( 60.0, 30.0, l );
       mvPosition.xyz += q * w; gl_Position = projectionMatrix * mvPosition; gl_Position.z += 0.00025 * gl_Position.w;`).replace('#include <fog_vertex>', '').replace('#include <fog_pars_vertex>', '');
     p.fragmentShader = p.fragmentShader.replace('#include <common>', `#include <common>\n${PARS}\nvarying vec3 skW;`).replace('#include <fog_pars_fragment>', '').replace('#include <fog_fragment>', '').replace('#include <opaque_fragment>', `
-      { vec3 c = outgoingLight; float l = dot( c, vec3( 0.3, 0.59, 0.11 ) ); c = max( mix( vec3( l ), c, 1.45 ), vec3( 0.0 ) ); outgoingLight = skFog( c * mix( vec3( 0.20, 0.15, 0.24 ), vec3( 0.42, 0.27, 0.32 ), clamp( l * 1.6, 0.0, 1.0 ) ), skW ); }
+      { vec3 c = outgoingLight; float l = dot( c, vec3( 0.3, 0.59, 0.11 ) ); c = max( mix( vec3( l ), c, 1.45 ), vec3( 0.0 ) ); outgoingLight = skFog( c * mix( vec3( 0.20, 0.15, 0.24 ), vec3( 0.42, 0.27, 0.32 ), clamp( l * 1.6, 0.0, 1.0 ) ) * ( 1.0 - 0.86 * skNight ), skW ); }
       #include <opaque_fragment>`);
   }
 }
 // one normal per place, so the line has no gaps at hard edges
-function smoothNormals(g) {
+export function smoothNormals(g) {
   if (g.attributes.skN) return; const p = g.attributes.position, n = g.attributes.normal, m = new Map(), id = new Uint32Array(p.count), sum = [];
   for (let i = 0; i < p.count; i++) { const k = `${Math.round(p.getX(i) * 4096)},${Math.round(p.getY(i) * 4096)},${Math.round(p.getZ(i) * 4096)}`; let q = m.get(k); if (q === undefined) { q = sum.length / 3; m.set(k, q); sum.push(0, 0, 0); } id[i] = q; sum[q * 3] += n.getX(i); sum[q * 3 + 1] += n.getY(i); sum[q * 3 + 2] += n.getZ(i); }
   const a = new Float32Array(p.count * 3); for (let i = 0; i < p.count; i++) { const q = id[i] * 3, l = Math.hypot(sum[q], sum[q + 1], sum[q + 2]) || 1; a[i * 3] = sum[q] / l; a[i * 3 + 1] = sum[q + 1] / l; a[i * 3 + 2] = sum[q + 2] / l; }
@@ -328,7 +362,7 @@ const FAR = [[34, 178, -1050, 570, 0, 0, 952, 752, 0.14, 0],
   [-420, 40, -820, 150, 1480, 632, 560, 384, 0.58, 0], [380, 66, -760, 130, 1480, 0, 560, 624, 0.56, 1], [-250, 78, -640, 74, 956, 510, 500, 500, 0.54, 0], [215, 30, -560, 80, 956, 0, 500, 500, 0.50, 0], [-330, 18, -430, 120, 1480, 0, 560, 624, 0.44, 0], [330, 54, -380, 92, 1480, 632, 560, 384, 0.42, 1],
   [-150, 46, -330, 44, 956, 0, 500, 500, 0.38, 1], [150, 12, -262, 46, 956, 510, 500, 500, 0.34, 1], [-168, 6, -170, 66, 1480, 632, 560, 384, 0.27, 1], [190, 44, -120, 60, 1480, 0, 560, 624, 0.26, 0], [-210, 40, -20, 70, 956, 0, 500, 500, 0.28, 0]];
 // the same for the open world: three rings of islands, all the way round, paler the further they are. The golden tree stays where it is
-const ROUND = (() => { const R = dice(77), P = [[1480, 632, 560, 384], [1480, 0, 560, 624], [956, 510, 500, 500], [956, 0, 500, 500]], out = []; for (const [n, r0, r1, w0, w1, y0, y1, hz] of [[11, 640, 860, 90, 190, 10, 90, 0.60], [11, 360, 520, 60, 120, -4, 70, 0.46], [7, 205, 290, 34, 62, -6, 46, 0.32]]) for (let i = 0; i < n; i++) { const a = (i + 0.15 + R() * 0.7) / n * Math.PI * 2, r = r0 + (r1 - r0) * R(), w = w0 + (w1 - w0) * R(); if (r > 600 && Math.abs(Math.sin(a)) < 0.42 && Math.cos(a) < 0) continue; out.push([Math.sin(a) * r, y0 + (y1 - y0) * R(), Math.cos(a) * r, w, ...P[Math.floor(R() * 4)], hz, R() < 0.5 ? 1 : 0]); } return out.sort((a, b) => Math.hypot(b[0], b[2]) - Math.hypot(a[0], a[2])); })();
+export const ROUND = (() => { const R = dice(77), P = [[1480, 632, 560, 384], [1480, 0, 560, 624], [956, 510, 500, 500], [956, 0, 500, 500]], out = []; for (const [n, r0, r1, w0, w1, y0, y1, hz] of [[11, 640, 860, 90, 190, 10, 90, 0.60], [11, 360, 520, 60, 120, -4, 70, 0.46], [7, 205, 290, 34, 62, -6, 46, 0.32]]) for (let i = 0; i < n; i++) { const a = (i + 0.15 + R() * 0.7) / n * Math.PI * 2, r = r0 + (r1 - r0) * R(), w = w0 + (w1 - w0) * R(); if (r > 600 && Math.abs(Math.sin(a)) < 0.42 && Math.cos(a) < 0) continue; out.push([Math.sin(a) * r, y0 + (y1 - y0) * R(), Math.cos(a) * r, w, ...P[Math.floor(R() * 4)], hz, R() < 0.5 ? 1 : 0]); } return out.sort((a, b) => Math.hypot(b[0], b[2]) - Math.hypot(a[0], a[2])); })();
 // the light on a cloud: n = shape from the picture, s = the sun seen from the picture (right, up, towards you)
 const CLOUDLIGHT = `uniform float pic; uniform vec3 cLit, cMid, cShade, cEdge, low;
 vec3 skCloud( vec4 t, vec3 s, float flip, float toSun, float haze ) {
@@ -352,23 +386,24 @@ function createSky(U, base, tier, lean) {
   const add = (g, o, order) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ depthWrite: false, ...o, uniforms: { ...uni, ...(o.uniforms || {}) } })); m.frustumCulled = false; m.renderOrder = order; m.matrixAutoUpdate = false; group.add(m); return m; };
 
   // the air: colour from the horizon up, thin high clouds, the sun, at dusk the stars. alpha 0 = open sky (for the rays, see below)
-  add(new THREE.SphereGeometry(10, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5 + 0.09), { side: THREE.BackSide, blending: THREE.NoBlending, uniforms: { wisps: { value: wisps }, stars: U.stars, open: U.open, brush: U.brush, moonPic: { value: moon }, moon: U.moon, moonAt: U.moonAt, sunny: U.sunny },
+  add(new THREE.SphereGeometry(10, 32, 16, 0, Math.PI * 2, 0, Math.PI * 0.5 + 0.09), { side: THREE.BackSide, blending: THREE.NoBlending, uniforms: { wisps: { value: wisps }, stars: U.stars, open: U.open, brush: U.brush, moonPic: { value: moon }, moon: U.moon, moonAt: U.moonAt, moonSun: U.moonSun, sunny: U.sunny, spin: U.spin },
     vertexShader: `varying vec3 d; void main() { d = position; vec3 p = position; ${flat} }`,
-    fragmentShader: `uniform vec3 top, mid, low, disc, skGlow, skSunCol, cLit, skFogCol; uniform sampler2D wisps, brush, moonPic; uniform vec3 moonAt; uniform float stars, skTime, open, moon, sunny; varying vec3 d;
-      float hash( vec3 p ) { p = fract( p * 0.3183 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }
+    fragmentShader: `uniform vec3 top, mid, low, disc, skGlow, skSunCol, cLit, skFogCol; uniform sampler2D wisps, brush, moonPic; uniform vec3 moonAt, moonSun; uniform float stars, skTime, open, moon, sunny, spin; varying vec3 d;
+      float hash( vec3 p ) { p = fract( p * 0.3183 + 0.1 ); p *= 17.0; return fract( p.x * p.y * p.z * ( p.x + p.y + p.z ) ); }${RIVER}
       void main() { vec3 n = normalize( d ); float y = max( n.y, 0.0 ), s = max( dot( n, disc ), 0.0 ), h = max( dot( normalize( vec3( n.x, 0.0, n.z ) + 0.0001 ), normalize( vec3( disc.x, 0.0, disc.z ) ) ), 0.0 );
         vec2 uv = n.xz / ( y + 0.22 ); float b = texture2D( brush, uv * 0.35 ).g - 0.5, v = y + b * 0.05 * ( 0.3 + y );
         vec3 c = mix( mix( skFogCol, low, 0.45 + 0.55 * h * h ), mid, smoothstep( 0.015, 0.27, v ) ); c = mix( c, top, smoothstep( 0.16, 0.70, v ) ); 
         c = mix( c, low, 0.42 * pow( s, 5.0 ) ); // the side of the sun is lighter
-        float w = texture2D( wisps, uv * vec2( 0.20, 0.26 ) + vec2( skTime * 0.0016, 0.13 ) ).r * smoothstep( 0.06, 0.26, y ); c = mix( c, mix( cLit, vec3( 1.0 ), 0.2 ), w * 0.46 );
-        if ( stars > 0.01 ) { vec3 q = n * 95.0, i = floor( q ); float r = hash( i ), k = length( fract( q ) - 0.5 - ( vec3( hash( i + 3.0 ), hash( i + 7.0 ), hash( i + 11.0 ) ) - 0.5 ) * 0.5 ); c += vec3( 0.85, 0.9, 1.0 ) * step( 0.972, r ) * smoothstep( 0.16, 0.02, k ) * ( 0.55 + 0.45 * sin( skTime * 2.0 + r * 900.0 ) ) * stars * smoothstep( 0.10, 0.4, y ) * 1.4;
-          float band = dot( n, vec3( 0.52, 0.42, -0.74 ) ) + b * 0.10, milk = exp( - band * band * 26.0 ); vec2 mq = n.xz * 1.7 + n.y; float dust = texture2D( brush, mq ).g * 0.6 + texture2D( brush, mq * 2.7 ).b * 0.4; c += mix( vec3( 0.16, 0.20, 0.46 ), vec3( 0.44, 0.36, 0.62 ), dust ) * milk * smoothstep( 0.30, 0.75, dust ) * stars * smoothstep( 0.08, 0.45, y ) * 0.55; // the river of stars
-          float turn = floor( skTime / 13.0 ), q1 = fract( skTime / 13.0 ) * 13.0; if ( stars > 0.6 && q1 < 1.1 ) { // now and then one falls
-            float a = hash( vec3( turn, 1.0, 2.0 ) ) * 6.283; vec3 p0 = normalize( vec3( sin( a ), 0.75 + 0.4 * hash( vec3( turn, 5.0, 1.0 ) ), cos( a ) ) ), g = normalize( vec3( cos( a ), -0.42, - sin( a ) ) ); vec3 e = n - p0; float along = dot( e, g ), side = length( e - g * along ), head = q1 * 0.62;
+        float w = texture2D( wisps, uv * vec2( 0.20, 0.26 ) + vec2( skTime * 0.0016, 0.13 ) ).r * smoothstep( 0.06, 0.26, y ); c = mix( c, mix( cLit, vec3( 1.0 ), 0.2 * ( 1.0 - stars ) ), w * 0.46 * ( 1.0 - 0.72 * stars ) );
+        if ( stars > 0.01 ) { float cs = cos( spin ), sn = sin( spin ), hush = 1.0 - moon * moonSun.y * 0.55 * smoothstep( 0.35, 1.0, dot( n, moonAt ) ); // the stars themselves are points (stars.js); here is the river they lie in
+          c += skRiver( vec3( n.x * cs + n.z * sn, n.y, n.z * cs - n.x * sn ), n.y ) * smoothstep( 0.45, 1.0, stars ) * hush;
+          float turn = floor( skTime / 19.0 ), q1 = fract( skTime / 19.0 ) * 19.0; if ( stars > 0.6 && q1 < 1.1 ) { // now and then one falls
+            float a = hash( vec3( turn, 1.0, 2.0 ) ) * 6.283; vec3 p0 = normalize( vec3( sin( a ), 0.42 + 0.4 * hash( vec3( turn, 5.0, 1.0 ) ), cos( a ) ) ), g = normalize( vec3( cos( a ), -0.42, - sin( a ) ) ); vec3 e = n - p0; float along = dot( e, g ), side = length( e - g * along ), head = q1 * 0.62;
             c += vec3( 0.9, 0.95, 1.0 ) * smoothstep( 0.0035, 0.0, side ) * smoothstep( head - 0.20, head, along ) * step( along, head ) * smoothstep( 1.1, 0.7, q1 ) * 1.3; } }
         if ( moon > 0.01 ) { float m = dot( n, moonAt ); vec3 r = normalize( vec3( - moonAt.z, 0.0, moonAt.x ) ), t = cross( moonAt, r ); vec2 q = vec2( - dot( n, r ), - dot( n, t ) ) / 0.150; float l = m > 0.0 ? length( q ) : 9.0;
-          c += vec3( 0.55, 0.66, 0.95 ) * moon * ( exp( - max( l - 1.0, 0.0 ) * 2.2 ) * 0.42 + exp( - max( l - 1.0, 0.0 ) * 0.45 ) * 0.16 );
-          c = mix( c, textureLod( moonPic, clamp( q * 0.485 + 0.5, 0.0, 1.0 ), 0.0 ).rgb * vec3( 1.04, 1.03, 0.98 ) * ( 0.80 + 0.26 * sqrt( max( 0.0, 1.0 - l * l * 0.9 ) ) ), smoothstep( 1.0, 0.985, l ) * moon ); }
+          float full = 0.25 + 0.75 * moonSun.y; c += vec3( 0.55, 0.66, 0.95 ) * moon * full * ( exp( - max( l - 1.0, 0.0 ) * 2.2 ) * 0.30 + exp( - max( l - 1.0, 0.0 ) * 0.55 ) * 0.10 ) * smoothstep( 0.0, 0.55, m );
+          float lit = l < 1.0 ? smoothstep( -0.06, 0.16, dot( vec3( - q.x, 0.0, sqrt( max( 0.0, 1.0 - l * l ) ) ), vec3( moonSun.x, 0.0, moonSun.z ) ) ) : 0.0; // the moon as it is tonight, and a little earthlight on the rest
+          c = mix( c, textureLod( moonPic, clamp( q * 0.485 + 0.5, 0.0, 1.0 ), 0.0 ).rgb * vec3( 1.04, 1.03, 0.98 ) * ( 0.80 + 0.26 * sqrt( max( 0.0, 1.0 - l * l * 0.9 ) ) ) * mix( vec3( 0.030, 0.040, 0.070 ), vec3( 1.0 ), lit ), smoothstep( 1.0, 0.985, l ) * moon ); }
         c += skGlow * ( pow( s, 24.0 ) * 0.28 + pow( s, 180.0 ) * 0.45 ) * ( 0.3 + 0.7 * sunny ) + ( skGlow + 0.5 ) * smoothstep( 0.99925, 0.9996, s ) * 2.2 * sunny;
         gl_FragColor = vec4( c, 1.0 );${END} gl_FragColor.a = open; }` }, 790);
 
@@ -401,11 +436,11 @@ function createSky(U, base, tier, lean) {
   // the high clouds: every one a card in one draw
   const cards = (list, o, order) => { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); for (const k in list) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(list[k]), 4)); g.instanceCount = Object.values(list)[0].length / 4; return add(g, { transparent: true, ...o }, order); };
   const rect = ([x, y, w, h]) => [x / 2048, 1 - (y + h) / 1024, w / 2048, h / 1024];
-  const high = cards({ cA: HIGH.flatMap(([, az, el, , sp]) => [az * Math.PI / 180, el * Math.PI / 180, sp, 0]), cB: HIGH.flatMap(([k, , el, wd, , fl]) => { const w = 2 * Math.tan(wd * Math.PI / 360); return [w, w * CLOUD[k][3] / CLOUD[k][2], fl ? -1 : 1, clamp(0.34 - el * 0.011, 0, 0.3)]; }), cC: HIGH.flatMap(([k]) => rect(CLOUD[k])) }, { uniforms: { map: { value: clouds } },
+  const high = cards({ cA: HIGH.flatMap(([, az, el, , sp]) => [az * Math.PI / 180, el * Math.PI / 180, sp, 0]), cB: HIGH.flatMap(([k, , el, wd, , fl]) => { const w = 2 * Math.tan(wd * Math.PI / 360); return [w, w * CLOUD[k][3] / CLOUD[k][2], fl ? -1 : 1, clamp(0.34 - el * 0.011, 0, 0.3)]; }), cC: HIGH.flatMap(([k]) => rect(CLOUD[k])) }, { uniforms: { map: { value: clouds }, stars: U.stars },
     vertexShader: `attribute vec4 cA, cB, cC; uniform float skTime; uniform vec3 sun; varying vec2 v; varying vec3 s, d; varying vec2 k;
       void main() { float a = cA.x + skTime * 0.0011 * cA.z, e = cA.y; vec3 f = vec3( sin( a ) * cos( e ), sin( e ), - cos( a ) * cos( e ) ), r = vec3( cos( a ), 0.0, sin( a ) ), u = cross( r, f ); vec3 p = f + r * position.x * cB.x + u * position.y * cB.y;
         v = cC.xy + vec2( cB.z > 0.0 ? uv.x : 1.0 - uv.x, uv.y ) * cC.zw; s = vec3( dot( sun, r ), dot( sun, u ), - dot( sun, f ) ); d = p; k = cB.zw; ${flat} }`,
-    fragmentShader: `${CLOUDLIGHT} uniform sampler2D map; uniform vec3 disc; varying vec2 v; varying vec3 s, d; varying vec2 k; void main() { vec4 t = texture2D( map, v ); if ( t.a < 0.01 ) discard; vec3 c = skCloud( t, normalize( s ), k.x, pow( max( dot( normalize( d ), disc ), 0.0 ), 6.0 ), k.y ); gl_FragColor = vec4( c, t.a * pic );${END} }` }, -90);
+    fragmentShader: `${CLOUDLIGHT} uniform sampler2D map; uniform vec3 disc; uniform float stars; varying vec2 v; varying vec3 s, d; varying vec2 k; void main() { vec4 t = texture2D( map, v ); if ( t.a < 0.01 ) discard; vec3 c = skCloud( t, normalize( s ), k.x, pow( max( dot( normalize( d ), disc ), 0.0 ), 6.0 ), k.y ); gl_FragColor = vec4( c, t.a * pic * ( 1.0 - 0.80 * stars ) );${END} }` }, -90);
 
   // big clouds rising out of the sea; they stand in the world, and those you left behind come back in front of you
   // two sets: big ones over a wide field, small ones close by
@@ -432,8 +467,8 @@ function createSky(U, base, tier, lean) {
       void main() { vec3 o = cA.xyz, f = o - cameraPosition; f.y = 0.0; f = normalize( f ); vec3 r = vec3( - f.z, 0.0, f.x ); o.y += sin( skTime * 0.22 + o.x ) * 0.010 * cA.w * step( cA.w, 300.0 ); w = o + r * position.x * cA.w; w.y += position.y * cB.x;
         v = cC.xy + vec2( cB.z > 0.0 ? uv.x : 1.0 - uv.x, uv.y ) * cC.zw; k = vec3( cB.y, uv.y, step( 300.0, cA.w ) ); gl_Position = projectionMatrix * viewMatrix * vec4( w, 1.0 ); gl_Position.z = min( gl_Position.z, gl_Position.w * 0.9998 ); }`,
     fragmentShader: `${PARS} uniform sampler2D map; uniform vec3 low; uniform float stars, pic; varying vec2 v; varying vec3 w; varying vec3 k; void main() { vec4 t = texture2D( map, v ); if ( t.a < 0.02 ) discard; float l = dot( t.rgb, vec3( 0.3, 0.59, 0.11 ) );
-      vec3 day = mix( skShade * 1.5 + 0.10, skSunCol * 1.12, smoothstep( 0.02, 0.36, l ) ), c = pow( t.rgb, vec3( mix( 0.86, 1.12, k.z ) ) ) * day; // the painted light, in the colour of the hour
-      c += t.rgb * vec3( 1.0, 0.72, 0.40 ) * stars * smoothstep( 0.45, 0.75, t.r - t.b * 0.6 ) * k.z * 0.35; // at dusk the crown glows from its own lanterns
+      vec3 day = mix( skShade * 1.5 + 0.10 * ( 1.0 - 0.94 * skNight ), skSunCol * 1.12, smoothstep( 0.02, 0.36, l ) ), c = pow( t.rgb, vec3( mix( 0.86, 1.12, k.z ) ) ) * day; // the painted light, in the colour of the hour
+      c += t.rgb * vec3( 1.0, 0.72, 0.40 ) * stars * smoothstep( 0.45, 0.75, t.r - t.b * 0.6 ) * k.z * 0.55; // at dusk the crown glows from its own lanterns
       vec3 d = normalize( w - cameraPosition ); float s = pow( max( dot( normalize( vec3( d.x, 0.0, d.z ) ), normalize( vec3( skSun.x, 0.0, skSun.z ) ) ), 0.0 ), 4.0 ); vec3 air = mix( skFogCol, low, 0.35 + 0.5 * s );
       float hz = k.x + ( 1.0 - k.x ) * smoothstep( 0.46, 0.04, k.y ) * mix( 0.62, 0.85, k.z ); gl_FragColor = vec4( mix( c, air, hz ), t.a * pic );${END} }` }, order);
   const isles = FAR.slice(1).sort((a, b) => a[2] - b[2]); things(FAR.slice(0, 1), -87); const ahead = things(isles, -80), round_ = things(ROUND, -80); round_.visible = false;
@@ -503,15 +538,16 @@ function createPost(renderer, scene, camera, U) {
 }
 
 // ================================================================== the look
-const BODIES = 6;
+const BODIES = 6, GLOWS = 256;
 export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 } = {}) {
   const of = t => { const q = TIERS[t]; return q && lean ? { ...q, dpr: Math.min(q.dpr, lean > 1 ? 1.5 : 1.8), shadow: Math.min(q.shadow, 768) } : q; }; // lean: this phone lost its graphics card before
   let T = of(tier) || of('medium'), W = 1, H = 1, D = 1, shown = false, post = null;
   const c = h => ({ value: new Color(h) }), own = [];
   const U = { time: { value: 0 }, sunDir: { value: V(0.4, 0.7, 0.4).normalize() }, sunCol: c('#fff'), shade: c('#889'), skyTop: c('#27c'), skyMid: c('#7be'), skyLow: c('#fed'), fogCol: c('#cde'), fogNear: { value: 40 }, fogFar: { value: 600 }, me: { value: V() }, wind: { value: V(0.8, -0.6, 1) },
     up: c('#acf'), down: c('#ab8'), rim: c('#fff'), glow: c('#fed'), cloudLit: c('#fff'), cloudMid: c('#cde'), cloudShade: c('#89d'), cloudEdge: c('#fed'), seaLit: c('#fff'), seaShade: c('#9be'), fogN: { value: new Vector4(40, 600, -14, -46) }, lamps: { value: [new Vector4(), new Vector4(), new Vector4()] }, brush: { value: brushPicture() }, rays: { value: 1 }, stars: { value: 0 }, disc: { value: V(0, 1, 0) }, open: { value: 1 },
-    moonAt: { value: V(0, 0.4, -0.9).normalize() }, moon: { value: 0 }, sunny: { value: 1 }, way: { value: V(0, 0, -1) }, rain: { value: 0 }, night: { value: 0 }, bodies: { value: Array.from({ length: BODIES }, () => new Vector4(0, -999, 0, 0)) } }; // bodies: who bends the grass, x y z and how wide
-  shared = { low: T.name === 'low', u: { skSun: U.sunDir, skSunCol: U.sunCol, skShade: U.shade, skUp: U.up, skDown: U.down, skRim: U.rim, skFogCol: U.fogCol, skGlow: U.glow, skFogN: U.fogN, skTime: U.time, skWind: U.wind, skMe: U.me, skBrush: U.brush, skLamps: U.lamps } };
+    moonAt: { value: V(0, 0.4, -0.9).normalize() }, moon: { value: 0 }, sunny: { value: 1 }, way: { value: V(0, 0, -1) }, rain: { value: 0 }, night: { value: 0 }, dark: { value: 0 }, eve: { value: 0 }, spin: { value: 0 }, moonSun: { value: V(...moonSun(Date.now())) }, mine: { value: new Vector4(0, -999, 0, 0) }, glows: { value: null }, glowBox: { value: new Vector4(0, 0, 0, 0) }, bodies: { value: Array.from({ length: BODIES }, () => new Vector4(0, -999, 0, 0)) } }; // bodies: who bends the grass, x y z and how wide
+  shared = { low: T.name === 'low', u: { skSun: U.sunDir, skSunCol: U.sunCol, skShade: U.shade, skUp: U.up, skDown: U.down, skRim: U.rim, skFogCol: U.fogCol, skGlow: U.glow, skFogN: U.fogN, skTime: U.time, skWind: U.wind, skMe: U.me, skBrush: U.brush, skLamps: U.lamps, skNight: U.dark, skEve: U.eve, skMine: U.mine, skGlows: U.glows, skGlowBox: U.glowBox } };
+  { const n = GLOWS, t = U.glows.value = new THREE.DataTexture(new Uint8Array(n * n * 4), n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
   renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1; renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
   scene.fog = new THREE.Fog('#cde', 40, 600); // for simple materials of others; ours have a better one
@@ -543,28 +579,27 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
 
   // ---------------------------------------------------------------- sky
-  const S = createSky(U, shared.u, () => T, lean), sky = S.group; scene.add(sky); S.ready.then(() => { if (!shown) S.come(); });
+  const S = createSky(U, shared.u, () => T, lean), sky = S.group; scene.add(sky); const stars = createStars(U, { few: T.name === 'low' }); stars.few = T.name === 'low'; sky.add(stars.group); S.ready.then(() => { if (!shown) S.come(); });
 
   // ---------------------------------------------------------------- moods
   // mood(k): it becomes this light, softly. mood(k, a): between the light before it (k - 1) and this one, for walking from place to place.
   const now = {}, want = {}; let fresh = true;
   for (const m of [now, want]) { for (const k in MOODS[0]) m[k] = MOODS[0][k].isColor ? MOODS[0][k].clone() : MOODS[0][k]; }
-  const blend = (o, a, b, k) => { for (const q in o) if (o[q].isColor) o[q].copy(a[q]).lerp(b[q], k); else if (q === 'az') { let d = b.az - a.az; o.az = a.az + d * k; } else o[q] = mix(a[q], b[q], k); };
   function mood(k = 0, amount = 1, instant = false) { if (open || typeof k === 'string') { if (!open && AREA[k]) blend(want, want, AREA[k], amount); if (instant && !open) { blend(now, want, want, 1); apply(); } return; } k = clamp(k, 0, MOODS.length - 1); let i = Math.floor(k), f = k - i; if (f === 0) { f = clamp(amount); i -= 1; if (i < 0) { i = 0; f = 0; } } blend(want, MOODS[i], MOODS[Math.min(MOODS.length - 1, i + 1)], f); if (instant || fresh) { blend(now, want, want, 1); fresh = false; apply(); } }
 
   // ---- the open world: the light of where you are, of the hour and of the weather, all at once and always softly
   let open = null, here = () => null, hour = 0.12, late = 0, said = null, flash = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
-  const day = {}, here_ = {}, tmp = {}, share = Object.fromEntries(Object.keys(AREA).map(k => [k, 0])), air = Object.fromEntries(AIR.map(k => [k, 0])); for (const m of [day, here_, tmp]) for (const k in now) m[k] = now[k].isColor ? now[k].clone() : now[k];
+  const day = lightLike(), share = Object.fromEntries(Object.keys(AREA).map(k => [k, 0])), air = Object.fromEntries(AIR.map(k => [k, 0]));
   const sunL = V(), moonL = V(); let moonAz = 40;
   // C.areas; nothing: the garden, with a light for every part of the way. up: how much higher the sea of clouds lies
   function places(C, up = 13) {
-    open = C?.open && C.areas?.length ? C.areas : null; here = C?.areaAt || (() => null); S.open(!!open, open ? up : 0); U.fogN.value.z = open ? -9 : -14; U.fogN.value.w = open ? -33 : -46; over = null; overK = overTo = 0; if (!open) { Object.assign(U.wind.value, { z: 1 }); U.rain.value = U.night.value = 0; return; }
-    const m = open.find(a => moodOf(a) === 'moon'), a = m ? Math.atan2(m.x, -m.z) * 180 / Math.PI : 40, b = C.start || open[0]; dirOf(a, 21, U.moonAt.value); dirOf(a, 40, moonL); moonAz = a; walk(b.x, b.z); air_(0, true); blend(now, want, want, 1); apply();
+    open = C?.open && C.areas?.length ? C.areas : null; here = C?.areaAt || (() => null); S.open(!!open, open ? up : 0); U.fogN.value.z = open ? -9 : -14; U.fogN.value.w = open ? -33 : -46; over = null; overK = overTo = 0; if (!open) { Object.assign(U.wind.value, { z: 1 }); U.rain.value = U.night.value = 0; U.glowBox.value.set(0, 0, 0, 0); return; }
+    const m = open.find(a => moodOf(a) === 'moon'), a = m ? Math.atan2(m.x, -m.z) * 180 / Math.PI : 40, b = C.start || open[0]; dirOf(a, 21, U.moonAt.value); dirOf(a, 40, moonL); moonAz = a; { let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const q of open) { x0 = Math.min(x0, q.x - q.r); x1 = Math.max(x1, q.x + q.r); z0 = Math.min(z0, q.z - q.r); z1 = Math.max(z1, q.z + q.r); } const w = Math.max(x1 - x0, z1 - z0) + 8; U.glowBox.value.set((x0 + x1 - w) / 2, (z0 + z1 - w) / 2, 1 / w, 1 / w); shineT = 0; } walk(b.x, b.z); air_(0, true); blend(now, want, want, 1); apply();
   }
   // what the clock says: { phase, k, weather, hour }. It may come now and then: in between it runs on by itself (a day is 24 minutes)
   const FROM = { morning: [0, 7 / 24], noon: [7 / 24, 6 / 24], dusk: [13 / 24, 5 / 24], night: [18 / 24, 6 / 24] };
   function time(q, instant = false) {
-    if (!q) return; const f = FROM[q.phase] || FROM.morning, h = q.hour ?? f[0] + f[1] * (q.k ?? 0.5); let d = h - hour; d -= Math.round(d); instant ||= !said; if (instant || Math.abs(d) > 0.02) { hour = h; late = 0; } else late = d; // a little behind or ahead: it is caught up unseen
+    if (!q) return; U.moonSun.value.set(...moonSun(Date.now())); const f = FROM[q.phase] || FROM.morning, h = q.hour ?? f[0] + f[1] * (q.k ?? 0.5); let d = h - hour; d -= Math.round(d); instant ||= !said; if (instant || Math.abs(d) > 0.02) { hour = h; late = 0; } else late = d; // a little behind or ahead: it is caught up unseen
     for (const k in aim) aim[k] = q.weather === k ? 1 : 0; said = q; if (instant) { Object.assign(wet, aim); if (open) { air_(0, true); blend(now, want, want, 1); apply(); } }
   }
   const goal = { ...share }; // how much of every area is here: asked at nineteen places round you, so it works for a land of any shape
@@ -574,18 +609,15 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   const moodAt = (x, z) => { const a = here(x, z); return a ? moodOf(a) : 'clear'; }, moodOf = a => (AREA[a.mood] ? a.mood : BYKEY[a.key] || 'clear');
   const calm = (a, b, dt, s) => a + (b - a) * (1 - Math.exp(-dt / s));
   function air_(dt, instant) { // all of it together, ten times a second
-    let i = 0; while (i < HOURS.length - 2 && hour >= HOURS[i + 1][0]) i++; const [h0, a] = HOURS[i], [h1, b] = HOURS[i + 1]; let f = clamp((hour - h0) / (h1 - h0)); f = f * f * (3 - 2 * f); blend(day, a, b, f); blend(want, day, day, 1);
-    const night = day.moon; let own = 0, n = 0, lit = 0; for (const k in share) { share[k] = instant ? goal[k] : calm(share[k], goal[k], dt, 1.1); if (share[k] < 0.002 && !goal[k]) share[k] = 0; } for (const k in share) if (share[k] > 0) { n += share[k]; blend(here_, n === share[k] ? AREA[k] : here_, AREA[k], share[k] / n); own += share[k] * mix(OWN[k][0], OWN[k][1], night); lit += share[k] * (AREA[k].night || 0); } U.night.value = Math.max(night, lit); // where it is always evening the lamps are on
-    const moonGlow = here_.moon * (share.moon || 0); blend(want, want, here_, own); // the colours of the area, over those of the hour
-    for (const k in wet) wet[k] = instant ? aim[k] : calm(wet[k], aim[k], dt, 7);
-    const dark = 1 - 0.66 * Math.max(night, moonGlow, day.stars * 0.6); for (const k of ['mist', 'rain', 'storm']) { const w = wet[k] * (k === 'mist' ? 0.72 : 0.68) * (1 - 0.5 * moonGlow); if (w < 0.004) continue; const m = WEATHER[k]; for (const q in tmp) if (tmp[q].isColor) tmp[q].copy(m[q]).multiplyScalar(q === 'sun' || q === 'rim' ? 0.4 + 0.6 * dark : dark); else tmp[q] = m[q]; tmp.stars = want.stars * 0.25; tmp.moon = want.moon * 0.55; tmp.lamp = Math.max(want.lamp, 0.8); tmp.disc *= want.disc; blend(want, want, tmp, w); }
-    want.wind = mix(want.wind, 1.45, wet.breeze); if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; else blend(want, want, over, overK); }
+    let lit = 0; for (const k in share) { share[k] = instant ? goal[k] : calm(share[k], goal[k], dt, 1.1); if (share[k] < 0.002 && !goal[k]) share[k] = 0; lit += share[k] * (AREA[k].night || 0); } for (const k in wet) wet[k] = instant ? aim[k] : calm(wet[k], aim[k], dt, 7);
+    if (over) { overK = instant ? overTo : calm(overK, overTo, dt, 0.7); if (overK < 0.004 && !overTo) over = null; } lightOf(want, day, hour, share, wet, over, overK); const night = day.moon; U.night.value = Math.max(night, lit); // where it is always evening the lamps are on
     U.rain.value = Math.max(wet.rain, wet.storm) * (1 - 0.6 * (share.moon || 0));
     for (let j = 0; j < AIR.length; j++) { let v = 0; for (const k in share) if (share[k] > 0) v += share[k] * mix(INAIR[k][0][j], INAIR[k][1][j], night); if (j < 3) v *= 1 - 0.8 * U.rain.value; if (j === 1 || j === 2) v *= 1 + 0.9 * wet.breeze; air[AIR[j]] = instant ? v : calm(air[AIR[j]], v, dt, 1.5); }
   }
   // the sun goes once round in a day; at night the light comes from the moon, that stands above its own isle. Its light goes over by way of the zenith: no shadow ever swings round
   function heavens() {
-    const n = clamp((hour < 0.05 ? 1 - hour / 0.05 : hour > 0.72 ? (hour - 0.72) / 0.06 : 0)), k = n * n * (3 - 2 * n), u = clamp(hour / 0.75), az = moonAz + 40 + 135 * u, el = hour > 0.74 ? 4 - (hour - 0.74) * 160 : 13 + 47 * Math.sin(Math.min(1, u * 1.06) * Math.PI) - 9 * u; dirOf(az, el, U.disc.value); dirOf(az, Math.max(33, el * 0.95), sunL); U.sunDir.value.copy(sunL).lerp(moonL, k).normalize();
+    const h = hour > 0.5 ? hour : hour + 1, n = h > 0.72 ? clamp((h - 0.72) / 0.055) * clamp((1.03 - h) / 0.06) : 0, k = n * n * (3 - 2 * n), u = hour > 0.96 ? hour - 1 : clamp(hour / 0.75), az = moonAz + 40 + 135 * u, x = hour > 0.96 ? hour - 0.97 : hour + 0.03; // it comes up at 0.97 and goes under at 0.725; it stands highest at 0.41
+    const el = hour > 0.725 && hour < 0.97 ? Math.max(-25, hour > 0.85 ? (hour - 0.97) * 300 : (0.725 - hour) * 230) : 60 * Math.sin(clamp(x / 0.755) ** 1.272 * Math.PI), low = el * 0.95; dirOf(az, el, U.disc.value); dirOf(az, low > 40 ? low : 25 + 15 * clamp(low / 40) ** 2, sunL); U.sunDir.value.copy(sunL).lerp(moonL, k).normalize(); U.spin.value = stars.uni.spin.value;
   }
   let airT = 0; const ox = { x: 1e9, z: 0 };
   function live(dt) { // once a picture
@@ -601,9 +633,9 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     const m = now; if (open) heavens(); else { dirOf(m.az, m.li, U.sunDir.value); dirOf(m.az, m.el, U.disc.value); }
     U.sunCol.value.copy(m.sun).multiplyScalar(m.pow); U.shade.value.copy(m.shade); U.up.value.copy(m.up); U.down.value.copy(m.down); U.rim.value.copy(m.rim);
     U.skyTop.value.copy(m.top); U.skyMid.value.copy(m.mid); U.skyLow.value.copy(m.low); U.fogCol.value.copy(m.fog); U.glow.value.copy(m.glow); U.fogNear.value = m.near; U.fogFar.value = m.far; U.fogN.value.x = m.near; U.fogN.value.y = m.far;
-    U.cloudLit.value.copy(m.cl); U.cloudMid.value.copy(m.cm); U.cloudShade.value.copy(m.cs); U.cloudEdge.value.copy(m.ce); U.seaLit.value.copy(m.sl); U.seaShade.value.copy(m.ss); U.rays.value = m.rays; U.stars.value = m.stars; U.moon.value = m.moon; U.sunny.value = m.disc; U.wind.value.z = m.wind;
+    U.cloudLit.value.copy(m.cl); U.cloudMid.value.copy(m.cm); U.cloudShade.value.copy(m.cs); U.cloudEdge.value.copy(m.ce); U.seaLit.value.copy(m.sl); U.seaShade.value.copy(m.ss); U.rays.value = m.rays; U.stars.value = m.stars; U.moon.value = m.moon; U.sunny.value = m.disc; U.wind.value.z = m.wind; U.dark.value = m.dark; U.eve.value = clamp((m.dark - 0.10) / 0.5) * m.lamp / 1.2;
     scene.fog.color.copy(m.fog); scene.fog.near = m.near; scene.fog.far = m.far; renderer.toneMappingExposure = m.expo;
-    sun.color.copy(m.sun); if (flash > 0.004) { const k = flash * 0.55; U.cloudLit.value.multiplyScalar(1 + k); U.cloudMid.value.multiplyScalar(1 + k * 1.4); U.seaLit.value.multiplyScalar(1 + k); U.skyMid.value.multiplyScalar(1 + k * 0.8); } // lightning far away: the clouds glow from inside, slowly, and never a hard flash
+    sun.color.copy(m.sun); if (flash > 0.004) { const k = flash * 0.55; U.cloudLit.value.multiplyScalar(1 + k); U.cloudMid.value.multiplyScalar(1 + k * 1.4); U.seaLit.value.multiplyScalar(1 + k); U.skyMid.value.multiplyScalar(1 + k * 0.8); if (m.dark > 0.02) { const d = m.dark * flash; for (const [u, a] of [[U.cloudMid, 0.17], [U.cloudLit, 0.22], [U.seaLit, 0.10], [U.skyMid, 0.05], [U.up, 0.10]]) { u.value.r += d * a * 0.72; u.value.g += d * a * 0.82; u.value.b += d * a; } } } // lightning far away: the clouds glow from inside, slowly, and never a hard flash
     sun.intensity = m.pow * 2.2; hemi.color.copy(m.up); hemi.groundColor.copy(m.down); hemi.intensity = 1.5;
   }
 
@@ -617,12 +649,22 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     const fx = x + ahead.x * b * 0.45, fz = z + ahead.z * b * 0.45, u = Math.round((fx * rx.x + y * rx.y + fz * rx.z) / st) * st, v = Math.round((fx * ry.x + y * ry.y + fz * ry.z) / st) * st, w = fx * d.x + y * d.y + fz * d.z;
     sun.target.position.set(rx.x * u + ry.x * v + d.x * w, rx.y * u + ry.y * v + d.y * w, rx.z * u + ry.z * v + d.z * w); sun.position.copy(sun.target.position).addScaledVector(d, 70); sun.target.updateMatrixWorld();
   }
-  let lampList = [], lampT = 0; // lamps(C.lanterns): the three nearest that are lit shine on what is round them
-  const lamps = l => { lampList = l || []; lampT = 0; };
+  let lampList = [], lampT = 0, softList = [], shineT = 0, all = []; // lamps(C.lanterns): the three nearest that are lit shine on what is round them, all of them make a pool of light (the map)
+  const known = new Map(), again = () => { lampT = shineT = 0; all = [...lampList, ...softList]; for (const l of known.keys()) if (!all.includes(l)) known.delete(l); fresh_ = true; }; let fresh_ = true;
+  const lamps = l => { lampList = l || []; again(); }, glows = l => { softList = l || []; again(); }; // glows: what gives light by itself but is no lamp: a fire, mushrooms, windows
+  const torch = (x, y, z, power = 1) => U.mine.value.set(x, y, z, power);
   function nearLamps() {
-    const m = U.me.value, best = [null, null, null], q = [1e9, 1e9, 1e9];
-    for (const l of lampList) if (l.lit !== false) { const d = (l.x - m.x) ** 2 + (l.y - m.y) ** 2 + (l.z - m.z) ** 2; if (d > 1600) continue; for (let i = 0; i < 3; i++) if (d < q[i]) { for (let j = 2; j > i; j--) { q[j] = q[j - 1]; best[j] = best[j - 1]; } q[i] = d; best[i] = l; break; } }
-    for (let i = 0; i < 3; i++) { const l = best[i], v = U.lamps.value[i]; if (l) v.set(l.x, l.y + (l.up ?? 0), l.z, (l.power ?? 1) * now.lamp); else v.w = 0; }
+    const m = U.me.value, best = [null, null, null, null], q = [1e9, 1e9, 1e9, 1e9];
+    for (const l of lampList) if (l.lit !== false) { const d = (l.x - m.x) ** 2 + (l.y - m.y) ** 2 + (l.z - m.z) ** 2; if (d > 1600) continue; for (let i = 0; i < 4; i++) if (d < q[i]) { for (let j = 3; j > i; j--) { q[j] = q[j - 1]; best[j] = best[j - 1]; } q[i] = d; best[i] = l; break; } }
+    const end = Math.min(q[3], 1600); for (let i = 0; i < 3; i++) { const l = best[i], v = U.lamps.value[i]; if (l) v.set(l.x, l.y + (l.up ?? 0), l.z, (l.power ?? 1) * (known.get(l) ?? 1) * now.lamp * clamp((1 - Math.sqrt(q[i] / end)) * 6)); else v.w = 0; } // the one that is about to change places with the next is out by then: no light ever jumps
+  }
+  // the small map of light: seen from above, a metre a dot; colour in the root, and how high the light hangs. Only made again when a lamp goes on or off
+  const heat = new Float32Array(GLOWS * GLOWS * 5), WARM = [1, 0.56, 0.22];
+  function shineMap(dt) {
+    const b = U.glowBox.value; if (!b.z) return; let moved = fresh_; for (const l of all) { const w = l.lit === false ? 0 : 1, k = known.get(l) ?? (fresh_ ? w : 0); if (k !== w) { known.set(l, clamp(k + (w > k ? dt * 1.6 : -dt * 1.6))); moved = true; } else if (!known.has(l)) known.set(l, k); }
+    if (!moved) return; fresh_ = false; heat.fill(0); const n = GLOWS, s = b.z * n;
+    for (const l of all) { const k = known.get(l) * (l.power ?? 1); if (k < 0.01) continue; const r = l.r ?? 6.5, u = (l.x - b.x) * s - 0.5, v = (l.z - b.y) * s - 0.5, R = r * s, c = l.color || WARM; for (let j = Math.max(0, Math.ceil(v - R)); j <= Math.min(n - 1, v + R); j++) for (let i = Math.max(0, Math.ceil(u - R)); i <= Math.min(n - 1, u + R); i++) { const d = Math.hypot(i - u, j - v) / R; if (d >= 1) continue; const a = (1 - d) ** 2 * k, o = (j * n + i) * 5; heat[o] += a * c[0]; heat[o + 1] += a * c[1]; heat[o + 2] += a * c[2]; const h = a + 0.02; if (h > heat[o + 4]) { heat[o + 4] = h; heat[o + 3] = l.y; } } }
+    const t = U.glows.value, o = t.image.data; for (let i = 0; i < n * n; i++) { for (let c = 0; c < 3; c++) o[i * 4 + c] = 255 * Math.sqrt(Math.min(1, heat[i * 5 + c])); o[i * 4 + 3] = clamp((heat[i * 5 + 3] - 1.6 + 40) / 96) * 255; } t.needsUpdate = true;
   }
 
   // ---------------------------------------------------------------- quality
@@ -637,7 +679,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   // shades: meshes that are only there for the shadow (nature.js: the light trees)
   sun.shadow.updateMatrices = function (l) { for (const m of shades) m.visible = m.count > 0; if (figures && T.name !== 'high') for (const c of figures.values()) if (!c.isFar && c.away && c.near[0]?.visible) { for (const m of c.near) m.visible = false; c.away.visible = true; turned.push(c); } fit.call(this, l); };
   function setTier(t) {
-    T = of(t) || T; const low = T.name === 'low', was = shared.low; shared.low = low; shadows(); for (const o of own) o.visible = T.outline;
+    T = of(t) || T; const low = T.name === 'low', was = shared.low; shared.low = low; stars.few = low; shadows(); for (const o of own) o.visible = T.outline;
     if (was !== low) { for (const m of mats.values()) m.needsUpdate = true; scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m instanceof Toon) m.needsUpdate = true; }); }
     resize(W, H, D);
   }
@@ -645,7 +687,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
 
   function render(dt = 0.016) {
     U.time.value += dt; if (open) live(dt); for (let i = pressed; i < BODIES; i++) U.bodies.value[i].set(0, -999, 0, 0); pressed = 0; blend(now, now, want, 1 - Math.exp(-dt * 1.6)); apply();
-    S.update(camera.getWorldPosition(eye), U.me.value, dt); if ((lampT -= dt) < 0) { lampT = 0.25; nearLamps(); }
+    S.update(camera.getWorldPosition(eye), U.me.value, dt); stars.update(dt, camera, H * renderer.getPixelRatio(), hour); if ((lampT -= dt) < 0) { lampT = 0.25; nearLamps(); } if ((shineT -= dt) < 0) { shineMap(0.2 - Math.min(0, shineT)); shineT = 0.2; }
     meet();
     if (T.shadow) { sun.shadow.autoUpdate = T.name === 'high'; sun.shadow.needsUpdate = true; } // every picture: taking turns made light and heavy pictures, and that you feel
     if (post) post.render(); else renderer.render(scene, camera); back(); if (dt > 0) shown = true;
@@ -660,7 +702,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; return; } scene.traverse(look_); if (!making && waits.length) ready_(); }
   function ready_() { // a little of the work for the first that is not ready
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true;
-    const q = waits.find(w => !w.ok); if (!q) return show();
+    const q = waits.find(w => !w.ok && w.root.userData.first) || waits.find(w => !w.ok); if (!q) return show(); // yourself before anybody else
     if (!q.pics) { q.pics = []; for (const m of listOf(q.o.material)) { for (const k in m) if (m[k]?.isTexture) q.pics.push(m[k]); for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) q.pics.push(t); } }
       if (post) renderer.setRenderTarget(post.full); one.o = q.o; try { making = renderer.compileAsync(one, camera, scene).catch(() => {}).then(() => { making = null; }); } catch { making = null; } finally { renderer.setRenderTarget(null); } return; }
     while (q.pics.length) { const t = q.pics.pop(); if (sent.has(t) || t.isRenderTargetTexture || !t.image || !t.version) continue; sent.add(t); try { renderer.initTexture(t); } catch { /* it goes over when it is drawn */ } return; }
@@ -674,10 +716,10 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   async function compile() { if (post) renderer.setRenderTarget(post.full); let p; try { p = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(null); } await p; }
   function dispose() {
     post?.dispose();
-    for (const m of [...mats.values(), ...lines.values()]) m.dispose(); mats.clear(); lines.clear(); U.brush.value.dispose();
+    for (const m of [...mats.values(), ...lines.values()]) m.dispose(); mats.clear(); lines.clear(); U.brush.value.dispose(); U.glows.value.dispose(); stars.dispose();
     S.dispose(); scene.remove(sky, sun, sun.target, hemi); sun.shadow.map?.dispose(); sun.dispose();
   }
   shadows(); mood(0, 1, true);
   const glsl = { pars: PARS, uniforms: shared.u, end: '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n' };
-  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, get waiting() { return waits.length; }, get tier() { return T.name; }, lean, get Q() { return T; } };
+  return { U, toon, outline, sky, sun, hemi, places, time, tint, press, air, share, get hour() { return hour; }, get weather() { return wet; }, get open() { return !!open; }, mood, follow, setTier, resize, render, compile, isWaiting: root => waits.some(q => q.root === root), dispose, glsl, lamps, glows, torch, stars, get dusk() { return open ? day.dark ?? 0 : 0; }, rays: S.rays, ready: S.ready, shades, set figures(v) { figures = v; }, meet, get waiting() { return waits.length; }, get tier() { return T.name; }, lean, get Q() { return T; } };
 }

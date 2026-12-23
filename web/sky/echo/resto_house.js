@@ -15,12 +15,14 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { LAMPS, SOLIDS, POLE, POLE2, LANTERN } from '../places/resto_front.js';
 import { SIGNS } from '../places/resto_yard.js';
+import { DOORS } from '../places/resto_plan.js';
 import { picture, once, sheet, squeeze } from '../fetch.js';
 export { SOLIDS };
 
 const LIGHTS = [{ x: SIGNS.machines[0], y: 1.5, z: SIGNS.machines[1] - 1.6, power: 1 }, { x: SIGNS.tower[0], y: 2.8, z: SIGNS.tower[1] - 1.4, power: 0.8 }, ...LAMPS.filter((_, i) => i % 2 === 0).map(([x, y, z]) => ({ x: x + 0.4, y, z, power: 0.7 }))];
 
-const FADES = [[...POLE, 0.35, 0.45, 0, 9], [...POLE2, 0.35, 0.45, 0, 8], [...LANTERN, 0.5, 0.5, 0, 1.95], [SIGNS.tower[0], SIGNS.tower[1], 1.9, 0.5, 0, 5.4], [SIGNS.old[0], SIGNS.old[1], 1.2, 0.5, 0, 5.5], ...SIGNS.boards.map(b => [b[0], b[1], 1.1, 0.2, 0, 1.6])].map(([x, z, hx, hz, y0, y1]) => ({ x, z, hx, hz, yaw: 0, y0, y1 }));
+const FADES = [[...POLE, 0.35, 0.45, 0, 9], [...POLE2, 0.35, 0.45, 0, 8], [...LANTERN, 0.5, 0.5, 0, 1.95], [SIGNS.tower[0], SIGNS.tower[1], 1.9, 0.5, 0, 5.4], [SIGNS.old[0], SIGNS.old[1], 1.2, 0.5, 0, 5.5], ...SIGNS.boards.map(b => [b[0], b[1], 1.1, 0.2, 0, 1.6]),
+  [DOORS.street[0] - 0.805, DOORS.street[3] - 0.06, 0.76, 0.09, 0.1, 2.75, true], [DOORS.garden[0] + 0.06, DOORS.garden[1] - 0.58, 0.09, 0.53, 0.1, 2.75, true]].map(([x, z, hx, hz, y0, y1, thin]) => ({ x, z, hx, hz, yaw: 0, y0, y1, thin })); // the last two: the open leaves of the front door and of the terrace door
 
 // the shapes of a pack: places back in metres, the picture's U as often round as it was painted, colours as light
 async function shapes(name) {

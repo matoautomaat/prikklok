@@ -15,10 +15,12 @@ export async function createTurtles({ look, pieces }) {
   const tier = look.tier?.name || look.tier || 'medium', pic = async f => { const s = sheet(here(`../assets/${f}.webp`), tier, look.lean), t = new THREE.Texture(await picture(s.url).catch(() => picture(here(`../assets/${f}.webp`)))); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); t.anisotropy = tier === 'low' ? 1 : 4; once(t).needsUpdate = true; return t; };
   const [shell, skin] = await Promise.all([pic('turtle'), pic('turtle_skin'), pieces.add('turtle')]), all = [];
   const M = {
-    shell: look.toon({ kind: 'stone', map: shell, vertexColors: true }), skin: look.toon({ kind: 'plain', map: skin, vertexColors: true, rim: 0.8 }), eye: look.toon({ kind: 'metal', vertexColors: true, gloss: 0.5, glow: 0.12 }), glow: look.toon({ kind: 'cloth', vertexColors: true, glow: 0.9, rim: 0.3 }),
-    paper: look.toon({ kind: 'cloth', vertexColors: true, glow: 0.22 }), mist: look.toon({ kind: 'cloth', vertexColors: true, glow: 0.2, transparent: true, opacity: 0.55 }),
+    shell: look.toon({ kind: 'stone', map: shell, vertexColors: true }), skin: look.toon({ kind: 'stone', map: skin, vertexColors: true, rim: 1.2, glow: 0.06 }), eye: look.toon({ kind: 'metal', vertexColors: true, gloss: 0.5, glow: 0.12 }), glow: look.toon({ kind: 'cloth', vertexColors: true, glow: 0.9, rim: 0.3 }),
+    paper: look.toon({ kind: 'stone', vertexColors: true, glow: 0.3 }), mist: look.toon({ kind: 'cloth', vertexColors: true, glow: 0.2, transparent: true, opacity: 0.55 }),
   };
-  const make = (name, k = 1, { line = 0, shadow = false } = {}) => { const g = new THREE.Group(); g.name = name; for (const p of pieces.parts(name)) { const m = new THREE.Mesh(p.geometry, M[p.name] || M.skin); m.name = p.name; m.castShadow = shadow; m.receiveShadow = shadow; if (line && p.name !== 'eye' && p.name !== 'glow') look.outline(m, line); g.add(m); } g.scale.setScalar(k); return g; };
+  // haze of their own (near, far, and the heights where the clouds begin and end): far ones are seen from every land, and the one you are on keeps its paws and chin above the clouds
+  const hazes = new Map(), haze = (m, v) => { const k = m.uuid + v.id; if (!hazes.has(k)) { const c = m.clone(), f = m.onBeforeCompile; c.onBeforeCompile = (s, r) => { f.call(c, s, r); s.uniforms.skFogN = v.value; }; const q = m.customProgramCacheKey; c.customProgramCacheKey = () => q.call(m) + 'far' + v.id; hazes.set(k, c); } return hazes.get(k); }, deep = { id: 'near', value: { value: new THREE.Vector4(60, 900, -27, -78) } }, N = Object.fromEntries(['shell', 'skin', 'eye', 'glow'].map(k => [k, haze(M[k], deep)]));
+  const make = (name, k = 1, { line = 0, shadow = false } = {}) => { const g = new THREE.Group(); g.name = name; for (const p of pieces.parts(name)) { const m = new THREE.Mesh(p.geometry, name.startsWith('lt_far') || !/^lt_(shell|head|lid|arm|paw|tail)/.test(name) ? M[p.name] || M.skin : N[p.name] || N.skin); m.name = p.name; m.castShadow = shadow; m.receiveShadow = shadow; if (line && p.name !== 'eye' && p.name !== 'glow') look.outline(m, line); g.add(m); } g.scale.setScalar(k); return g; };
   const add = o => { all.push(o); const d = o.dispose; o.dispose = () => { d?.(); o.group.removeFromParent(); const i = all.indexOf(o); if (i >= 0) all.splice(i, 1); }; return o; };
 
   // a harbour in the rim: where the jetty is, the old shell is worn down, so the boat lies free. at: [x, z, which way out] in metres of the shell
@@ -41,13 +43,11 @@ export async function createTurtles({ look, pieces }) {
       update(dt, t, me) {
         pose(t); if ((until -= dt) < 0) { until = 9 + Math.random() * 8; let a = (Math.random() - 0.5) * 1.0, b = (Math.random() - 0.4) * 0.25; if (me && Math.random() < 0.55) { eye.set(me.x, me.y, me.z); group.worldToLocal(eye); eye.set(eye.x - HEAD[0], eye.y - HEAD[1], eye.z); if (eye.x > -30 && eye.length() < 130) { a = Math.atan2(-eye.z, eye.x); b = 0.12; } } this.look(a, b, 2.6 + Math.random() * 1.6); } // now and then at you
         if (turn < 1) { turn = Math.min(1, turn + dt / long); const k = soft(turn); head.rotation.y = mix(from[0], to[0], k); head.rotation.z = mix(from[1], to[1], k); } head.position.y = HEAD[1] + 0.5 * Math.sin(t * 0.62 + 0.8); head.rotation.x = 0.03 * Math.sin(t * 0.31);
-        if ((blink -= dt) < -0.42) blink = 3 + Math.random() * 5; shut = Math.max(0, shut - dt); const c = blink < 0 ? Math.sin(Math.PI * clamp(-blink / 0.42, 0, 1)) : 0, k = Math.max(c, clamp(shut * 2, 0, 1)); for (const l of lids) l.rotation.z = mix(0.74, 0.0, k);
+        if ((blink -= dt) < -0.42) blink = 3 + Math.random() * 5; shut = Math.max(0, shut - dt); const c = blink < 0 ? Math.sin(Math.PI * clamp(-blink / 0.42, 0, 1)) : 0, k = Math.max(c, clamp(shut * 2, 0, 1)); for (const l of lids) l.rotation.z = mix(0.42, 0.0, k);
       } });
   }
-  // far ones have a haze of their own, so from every land you still see them: not lost in its fog, but plainly far
-  const hazes = new Map(), haze = (m, v) => { const k = m.uuid + v.id; if (!hazes.has(k)) { const c = m.clone(), f = m.onBeforeCompile; c.onBeforeCompile = (s, r) => { f.call(c, s, r); s.uniforms.skFogN = v.value; }; const q = m.customProgramCacheKey; c.customProgramCacheKey = () => q.call(m) + 'far' + v.id; hazes.set(k, c); } return hazes.get(k); };
   function far(key, v = null) {
-    const group = new THREE.Group(), body = make('lt_far_' + key, S); group.name = 'far_' + key; group.add(body); if (v) for (const m of body.children) m.material = haze(m.material, v); body.children.forEach(m => { m.frustumCulled = true; }); const ph = key.length * 1.7;
+    const group = new THREE.Group(), body = make(pieces.parts('lt_far_' + key)?.length ? 'lt_far_' + key : 'lt_far_isles', S); group.name = 'far_' + key; group.add(body); if (v) for (const m of body.children) m.material = haze(m.material, v); body.children.forEach(m => { m.frustumCulled = true; }); const ph = key.length * 1.7;
     return add({ group, key, body, update(dt, t) { body.position.y = 1.6 * Math.sin(t * 0.3 + ph); body.rotation.z = 0.02 * Math.sin(t * 0.23 + ph); body.rotation.x = 0.025 * Math.sin(t * 0.19 + ph * 2); } });
   }
   function boat() {
@@ -55,5 +55,5 @@ export async function createTurtles({ look, pieces }) {
     return add({ group, hull, wings, set beat(v) { beat = v; }, update(dt, t) { hull.position.y = 0.09 * Math.sin(t * 1.3); hull.rotation.z = 0.035 * Math.sin(t * 0.9); hull.rotation.x = 0.03 * Math.sin(t * 1.1 + 1); const a = Math.sin(t * (1.6 + beat * 3)); wings.forEach((w, i) => { w.rotation.z = (i ? -1 : 1) * (0.25 + (0.12 + beat * 0.4) * a); }); } });
   }
   const jetty = () => add({ group: make('lt_jetty', 1, { line: 1, shadow: true }), update() {} });
-  return { near, far, boat, jetty, M, update(dt, t, me) { for (const o of all) o.update(dt, t, me); }, dispose() { for (const o of [...all]) o.dispose(); shell.dispose(); skin.dispose(); for (const m of hazes.values()) m.dispose(); } };
+  return { near, far, boat, jetty, M, update(dt, t, me) { const f = look.U?.fogN?.value; if (f) { deep.value.value.x = f.x; deep.value.value.y = f.y; } for (const o of all) o.update(dt, t, me); }, dispose() { for (const o of [...all]) o.dispose(); shell.dispose(); skin.dispose(); for (const m of hazes.values()) m.dispose(); } };
 }

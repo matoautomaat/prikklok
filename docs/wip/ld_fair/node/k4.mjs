@@ -1,0 +1,1 @@
+import { L, tick, place, shot, join } from './view.mjs'; const F = []; place(41, 28, Math.PI); L.enter('tower'); L.settle(); for (let i = 0; i < 900 && L.R.towerUp(L.R.towerQ(L.ride.on.i, L.T)) < 24.9; i++) tick(1); tick(20); F.push(shot('top')); L.ride.eyes = false; tick(50); F.push(shot('top_me')); join('/tmp/claude-0/s/315604982439/scratchpad/ld_fair/shots/k4.jpg', F, 2, 260);

@@ -1,0 +1,12 @@
+// ECHO ISLES: Geodor, the lamb with a geode in its horns; grown up Geodram, the ram. Proud and a little stubborn. What is special
+// about it; all numbers: _move.js (channels), _acts.js (what everybody can do). Its shape: art/sky/beasts/geodor.py
+const loose = { ear_l: { stiff: 4, max: 20 }, ear_r: { stiff: 4, max: 20 }, tail1: { stiff: 3.4, max: 24 }, tail2: { stiff: 2.4, max: 26 } };
+const paw = { dur: 2.0, mood: 'keen', keys: [[0.3, { np: 12, hp: 10, y: -0.02 }], [0.5, { fly: 0.12, flz: 0.1, flp: 20 }, 'out'], [0.68, { fly: 0, flz: -0.08, flp: 30 }, 'in'], [0.86, { fly: 0.12, flz: 0.1 }, 'out'], [1.04, { fly: 0, flz: -0.08 }, 'in'], [1.3, { flz: 0, flp: 0, np: -10, hp: -8, earl: 16, earr: -8 }, 'back'], [2.0, { np: 0, hp: 0, y: 0, earl: 0, earr: 0 }]] };
+const toss = { dur: 1.6, keys: [[0.25, { np: 16, hp: 12, hr: 0 }], [0.5, { np: -16, hp: -14, hr: 16, glow: 0.5 }, 'out'], [0.75, { hr: -16, ear: 18 }], [0.95, { hr: 6, ear: -8, glow: 0.7 }], [1.6, { np: 0, hp: 0, hr: 0, ear: 0, glow: 0 }]] };
+const ram = (far, deep) => ({ dur: 1.15, at: 0.55, mood: 'keen', keys: [[0.32, { fwd: -0.34, y: -0.06, pitch: -6, np: deep, hp: 22, sq: -0.05, ear: -22, fz: 0.06 }, 'out'], [0.55, { fwd: far, up: 0.05, y: 0.01, pitch: 9, np: deep + 6, hp: 26, sq: 0.07, fz: 0.16, hz: -0.16, glow: 0.8 }, 'in'], [0.63, { fwd: far - 0.18, up: 0, pitch: -5, sq: -0.06, np: deep - 8, hp: 14, fz: 0, hz: 0 }, 'snap'], [0.8, { np: -6, hp: -6, hr: 8, glow: 0.4 }], [1.15, { fwd: 0, y: 0, pitch: 0, np: 0, hp: 0, hr: 0, sq: 0, ear: 0, glow: 0 }, 'io']] });
+const geode = { dur: 1.9, at: 1.08, mood: 'keen', keys: [[0.45, { np: -12, hp: -10, y: 0.02, glow: 1, ear: 12 }], [0.72, { fwd: -0.3, y: -0.13, pitch: 4, np: 20, hp: 20, glow: 1.8, sq: -0.08, ear: -22 }, 'out'], [0.95, { fwd: 0.7, up: 0.5, y: 0, pitch: -22, np: 12, sq: 0.06, fz: 0.1, fy: 0.12 }, 'out'], [1.08, { fwd: 1.15, up: 0, y: -0.12, pitch: 14, np: 30, hp: 26, fz: 0, fy: 0, sq: -0.09, glow: 2 }, 'in'], [1.32, { fwd: 1.05, y: -0.05, pitch: 0, np: 6, hp: 4, glow: 1, sq: 0 }, 'out'], [1.9, { fwd: 0, y: 0, np: 0, hp: 0, glow: 0, ear: 0 }, 'io']] };
+export default {
+  loose, glow: 0.35, flicker: 0.06, face: { gaze: 0.12, line: 0.06 },
+  young: { gait: { stride: 1.05, bob: 1.3 }, do: { attack: ram(0.95, 26), special: geode }, idles: { scratch: null, paw, toss } },
+  grown: { gait: { stride: 1.1, bob: 0.9 }, do: { attack: ram(0.9, 24), special: geode }, idles: { scratch: null, paw, toss } },
+};

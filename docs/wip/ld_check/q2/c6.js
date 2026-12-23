@@ -1,0 +1,1 @@
+log(await ev(async () => { const l = [], g = __sky; const D = g.C.guards[2]; l.push(await BOT.go({ x: 1, y: D.y, z: -28 }, { real: 20000, near: 1.2 })); l.push(BOT.info()); l.push(await H.press()); l.push(await H.film(90)); l.push(H.told(), BOT.info()); return l; })); await shot('castle_dragon');

@@ -1,111 +1,99 @@
-// WOLKENTUIN, the fair: the numbers of the rides. Where every car, gondola, mount and chair is at time t, and how it leans. Nothing but sums: no
-// picture, so node can measure how a ride feels (tests/sky/fair.test.mjs), and every phone sees the same, because t is the clock of the world.
-// A place is { x, y, z, f: [ahead], u: [up] }, y is where you sit. The tracks are soft lines through points (cubic B-splines: no jerk where two pieces meet).
-const { sin, cos, min, max, sqrt, abs, PI, hypot, floor, round, exp, tan, atan } = Math, TAU = PI * 2;
-const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, soft = k => { k = clamp(k, 0, 1); return k * k * k * (k * (k * 6 - 15) + 10); }, mod = (a, b) => ((a % b) + b) % b;
-export const place = () => ({ x: 0, y: 0, z: 0, f: [0, 0, 1], u: [0, 1, 0], v: 0, s: 0, roll: 0, loop: 0 });
-const norm = a => { const l = hypot(a[0], a[1], a[2]) || 1; a[0] /= l; a[1] /= l; a[2] /= l; return a; };
+// WOLKENTUIN, the fair: what you see of the rides. Everything that turns or rides is one herd (herd.js): one stroke for each paint, only what is in the picture.
+// The track of the coaster is made here from the numbers of the ride, so the rails always lie right under the wheels.
+//   const S = await createScene(X, group)      S.update(dt, t, o): where everything is; S.draw(dt): after the lens, just before the picture
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { createHerds } from '../herd.js';
+import * as R from '../places/fair_rides.js';
 
-// where everything stands (x east, z south), in metres of the land
-export const AT = {
-  arch: [0, 31], square: [0, -3], fountain: [0, -3, 4.2], wheel: [0, -34], carousel: [-27, 5], swing: [27, 5], pond: [-31, -24], ghost: [36, -24], tower: [41, 19], coaster: [-46, 18],
-};
+const { sin, cos, min, max, abs, PI, hypot, floor, round, exp, sqrt, atan2 } = Math, TAU = PI * 2, V = THREE.Vector3;
+const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mod = (a, b) => ((a % b) + b) % b;
+// the rows of the garden's sheet (art/sky/garden_tex.py): top, height, metres along the picture
+const ROW = { plaster: [768, 320, 5.12], plank: [1696, 192, 5.12], wood: [1440, 256, 5.12], lacquer: [1888, 160, 5.12], lacgold: [2048, 96, 4], bronze: [2624, 128, 4], gold: [2848, 64, 3.2], jade: [2912, 160, 4], teal: [3104, 32, 4] };
 
-// ------------------------------------------------------------------ the big wheel: 16 gondolas, once round in 96 s, always turning
-export const WHEEL = { x: AT.wheel[0], z: AT.wheel[1], y: 18.9, r: 15.7, n: 16, T: 96, seat: 1.62 }; // seat: how far below its axle you sit
-export function wheel(i, t, o) {
-  const a = TAU * (i / WHEEL.n + t / WHEEL.T), sway = 0.035 * sin(t * 0.8 + i * 1.7);
-  o.x = WHEEL.x + WHEEL.r * sin(a) + WHEEL.seat * sin(sway); o.y = WHEEL.y - WHEEL.r * cos(a) - WHEEL.seat * cos(sway); o.z = WHEEL.z; o.f[0] = 0; o.f[1] = 0; o.f[2] = 1; o.u[0] = -sin(sway); o.u[1] = cos(sway); o.u[2] = 0; o.v = TAU * WHEEL.r / WHEEL.T; return o;
+// ---------------------------------------------------------------- shapes made here
+export function shape() { // collects corners, then one geometry
+  const P = [], N = [], U = [], C = [], I = [], o = {
+    quadGrid(rows, cols, f) { const at = P.length / 3; for (let i = 0; i <= rows; i++) for (let j = 0; j <= cols; j++) { const q = f(i, j); P.push(...q.p); N.push(...q.n); U.push(...q.u); C.push(...(q.c || [1, 1, 1])); } for (let i = 0; i < rows; i++) for (let j = 0; j < cols; j++) { const a = at + i * (cols + 1) + j, b = a + cols + 1; I.push(a, b, a + 1, a + 1, b, b + 1); } return o; },
+    box(x, y, z, sx, sy, sz, c = [1, 1, 1], row = 'wood') { const [v, h, m] = ROW[row]; for (let a = 0; a < 3; a++) for (const s of [-1, 1]) { const b = (a + 1) % 3, d = (a + 2) % 3, S = [sx / 2, sy / 2, sz / 2], at = P.length / 3; for (const [i, j] of [[-1, -1], [1, -1], [1, 1], [-1, 1]]) { const q = [x, y, z]; q[a] += s * S[a]; q[b] += i * S[b]; q[d] += j * S[d]; P.push(...q); const n = [0, 0, 0]; n[a] = s; N.push(...n); const long = S[b] > S[d], l = (long ? i * S[b] : j * S[d]) + 3, k = long ? j : i; U.push(l / m, (v + h * (0.5 + 0.42 * k * min(1, 2 * min(S[b], S[d]) / (m * h / 2048)))) / 4096); const g = a === 1 ? (s > 0 ? 1 : 0.62) : 0.86; C.push(c[0] * g, c[1] * g, c[2] * g); } I.push(...(s > 0 ? [at, at + 1, at + 2, at, at + 2, at + 3] : [at, at + 2, at + 1, at, at + 3, at + 2])); } return o; },
+    tube(path, r, seg = 6, c = [1, 1, 1], row = 'lacquer', side = null) { const [v, h, m] = ROW[row]; let l = 0; const n = path.length, F = path.map((q, i) => { const a = path[max(0, i - 1)], b = path[min(n - 1, i + 1)], t = new V(b[0] - a[0], b[1] - a[1], b[2] - a[2]).normalize(), u = side ? side[i].clone() : abs(t.y) < 0.9 ? new V(0, 1, 0) : new V(0, 0, 1); u.addScaledVector(t, -u.dot(t)).normalize(); if (i) l += hypot(q[0] - path[i - 1][0], q[1] - path[i - 1][1], q[2] - path[i - 1][2]); return { u, s: new V().crossVectors(u, t), l }; }); return o.quadGrid(n - 1, seg, (i, j) => { const a = j / seg * TAU, f = F[i], x = f.s.x * cos(a) + f.u.x * sin(a), y = f.s.y * cos(a) + f.u.y * sin(a), z = f.s.z * cos(a) + f.u.z * sin(a), q = path[i], rr = typeof r === 'function' ? r(i / (n - 1)) : r, g = 0.8 + 0.2 * y; return { p: [q[0] + x * rr, q[1] + y * rr, q[2] + z * rr], n: [x, y, z], u: [f.l / m, (v + h * (0.1 + 0.8 * abs(2 * j / seg - 1))) / 4096], c: [c[0] * g, c[1] * g, c[2] * g] }; }); },
+    lathe(prof, seg, c = [1, 1, 1], row = 'plaster', x = 0, y = 0, z = 0) { const [v, h, m] = ROW[row]; let l = 0; const L = prof.map((q, i) => { if (i) l += hypot(q[0] - prof[i - 1][0], q[1] - prof[i - 1][1]); return l; }), n = prof.length; return o.quadGrid(n - 1, seg, (i, j) => { const a = prof[max(0, i - 1)], b = prof[min(n - 1, i + 1)], dx = b[0] - a[0], dy = b[1] - a[1], q = hypot(dx, dy) || 1, t = j / seg * TAU, s = sin(t), k = cos(t), nx = -dy / q, ny = dx / q; return { p: [x + s * prof[i][0], y + prof[i][1], z + k * prof[i][0]], n: [-s * nx, -ny, -k * nx].map(e => -e), u: [t * max(prof[i][0], 0.3) / m, (v + h * (0.06 + 0.88 * (L[i] / l))) / 4096], c: prof[i][2] || c }; }); },
+    get tris() { return I.length / 3; },
+    done() { const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(P, 3)); g.setAttribute('normal', new THREE.Float32BufferAttribute(N, 3)); g.setAttribute('uv', new THREE.Float32BufferAttribute(U, 2)); g.setAttribute('color', new THREE.Float32BufferAttribute(C, 3)); g.setIndex(I); g.computeBoundingSphere(); return g; },
+  }; return o;
 }
-export const wheelAt = t => TAU * t / WHEEL.T; // how far it has turned
-export const wheelNext = t => mod(-round(t / WHEEL.T * WHEEL.n), WHEEL.n); // which gondola is lowest
+export const RED = [1, 0.96, 0.92], GOLD = [1, 0.9, 0.6];
 
-// ------------------------------------------------------------------ the carousel: eight mounts, round in 17 s, each up and down in its own time
-export const CAROUSEL = { x: AT.carousel[0], z: AT.carousel[1], r: 4.7, n: 8, T: 17, y: 1.5, up: 0.32, beat: 3.4, floor: 0.45, deck: 6.2 };
-export function mount(i, t, o) {
-  const a = TAU * (i / CAROUSEL.n + t / CAROUSEL.T), p = TAU * t / CAROUSEL.beat + i * TAU * 0.375;
-  o.x = CAROUSEL.x + CAROUSEL.r * sin(a); o.z = CAROUSEL.z + CAROUSEL.r * cos(a); o.y = CAROUSEL.y + CAROUSEL.up * sin(p); const n = 0.07 * cos(p); norm(Object.assign(o.f, [cos(a), n, -sin(a)])); o.u[0] = -cos(a) * n; o.u[1] = 1; o.u[2] = sin(a) * n; norm(o.u); o.v = TAU * CAROUSEL.r / CAROUSEL.T; return o;
+export async function createScene(X, group) {
+  const { w, C, pieces, look } = X, map = pieces.map, paint = (kind, o = {}) => look.toon({ kind, map, vertexColors: true, ...o }), glowing = (color, glow = 0.95) => look.toon({ kind: 'cloth', color, glow, rim: 0.2 }), own = [], keep = g => { own.push(g); return g; };
+  // the same material for a herd: the light has to know the place of every single one (as in world.js)
+  const dress = m => { const u = m.userData; m.userData = {}; const h = m.clone(), was = m.onBeforeCompile, key = m.customProgramCacheKey; m.userData = h.userData = u; h.onBeforeCompile = function (s, r) { was?.call(this, s, r); if (!s.vertexShader.includes('batchingMatrix * w')) s.vertexShader = s.vertexShader.replace(/w = instanceMatrix \* w;\s*#endif/, '$&\n    #ifdef USE_BATCHING\n      w = batchingMatrix * w;\n    #endif'); }; h.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|herd'; }; return h; };
+  const H = createHerds(group, { dress, holed: m => m.clone() }), M = new THREE.Matrix4(), M2 = new THREE.Matrix4(), O = R.place(), GONE = new THREE.Matrix4().makeScale(0, 0, 0).setPosition(0, -200, 0);
+  const wood = paint('wood'), stone = paint('stone'), cloth = paint('cloth', { glow: 0.12 }), warm = glowing('#FFD79A'), rose = glowing('#FF9E8A'), teal = glowing('#9FE8D8');
+  const part = (geometry, material, name = 'wood') => ({ geometry: keep(geometry), material, name });
+
+  // ---------------------------------------------------------------- models: from the pack, or as long as that is not there a simple shape of the right size
+  const SPARE = {
+    wheel: () => { const s = shape(), r = R.WHEEL.r, ring = (q, z) => Array.from({ length: 65 }, (_, i) => [sin(i / 64 * TAU) * q, cos(i / 64 * TAU) * q, z]); for (const z of [-1.25, 1.25]) { s.tube(ring(r, z), 0.14, 5); s.tube(ring(r * 0.62, z), 0.09, 4, GOLD); for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; s.tube([[0, 0, z * 0.7], [sin(a) * r, -cos(a) * r, z]], 0.07, 4, GOLD); } } for (let i = 0; i < 16; i++) { const a = i / 16 * TAU; s.tube([[sin(a) * r, -cos(a) * r, -1.25], [sin(a) * r, -cos(a) * r, 1.25]], 0.09, 5); } const g = shape(); for (const z of [-1.4, 1.4]) for (let i = 0; i < 64; i++) { const a = (i + 0.5) / 64 * TAU; g.box(sin(a) * r, cos(a) * r, z, 0.24, 0.24, 0.12, [1, 1, 1], 'plaster'); } return [part(s.done(), wood), part(g.done(), warm, 'glow')]; },
+    gondola: () => { const s = shape(), g = shape(); s.lathe([[0, -2.25], [0.7, -2.2], [1.15, -1.9], [1.25, -1.35], [1.18, -1.3]], 14, [1, 0.62, 0.5], 'plaster'); s.lathe([[1.5, -0.3], [0.9, 0.15], [0.12, 0.42], [0, 0.45]].reverse(), 14, [0.62, 0.85, 0.78], 'plaster'); for (let i = 0; i < 4; i++) { const a = (i + 0.5) / 4 * TAU; s.tube([[sin(a) * 1.15, -1.4, cos(a) * 1.15], [sin(a) * 1.2, -0.25, cos(a) * 1.2]], 0.05, 5, GOLD); } g.lathe([[0.16, -0.62], [0.24, -0.5], [0.16, -0.36]], 8); return [part(s.done(), cloth), part(g.done(), warm, 'glow')]; },
+    carousel_deck: () => { const s = shape(); s.lathe([[1.2, 0.46], [6.1, 0.46], [6.2, 0.4], [6.2, 0.1]].reverse(), 32, [1, 0.86, 0.7], 'plank'); s.lathe([[1.3, 0.4], [1.3, 4.6]], 16, [1, 0.72, 0.6], 'plaster'); return [part(s.done(), wood)]; },
+    carousel_top: () => { const s = shape(), g = shape(), cs = [[1, 0.52, 0.42], [1, 0.94, 0.8]]; for (let i = 0; i < 16; i++) { const a0 = i / 16 * TAU, a1 = (i + 1) / 16 * TAU, c = cs[i % 2]; s.quadGrid(3, 2, (k, j) => { const a = a0 + (a1 - a0) * j / 2, r = [6.7, 4.4, 2, 0.1][k], y = [4.5, 5.7, 6.8, 7.9][k]; return { p: [sin(a) * r, y, cos(a) * r], n: [sin(a) * 0.5, 0.86, cos(a) * 0.5], u: [a, (780 + 280 * k / 3) / 4096], c }; }); } s.lathe([[6.7, 4.05], [6.78, 4.5]], 32, [1, 0.8, 0.45], 'lacgold'); for (let i = 0; i < 32; i++) { const a = i / 32 * TAU; g.box(sin(a) * 6.82, 4.28, cos(a) * 6.82, 0.2, 0.2, 0.2, [1, 1, 1], 'plaster'); } return [part(s.done(), paint('cloth', { side: THREE.DoubleSide, glow: 0.2 })), part(g.done(), warm, 'glow')]; },
+    pole: () => { const s = shape(); s.tube([[0, 0.4, 0], [0, 4.6, 0]], 0.045, 6, GOLD, 'gold'); return [part(s.done(), paint('metal', { glow: 0.3 }))]; },
+    swing_top: () => { const s = shape(), g = shape(), r = R.SWING.r; for (let i = 0; i < 14; i++) { const a0 = i / 14 * TAU, a1 = (i + 1) / 14 * TAU, c = i % 2 ? [0.55, 0.82, 0.86] : [1, 0.94, 0.82]; s.quadGrid(2, 2, (k, j) => { const a = a0 + (a1 - a0) * j / 2, q = [r + 0.4, 2.6, 0.3][k], y = [0.15, 1.1, 2.2][k]; return { p: [sin(a) * q, y, cos(a) * q], n: [sin(a) * 0.4, 0.9, cos(a) * 0.4], u: [a, (780 + 280 * k / 2) / 4096], c }; }); } for (let i = 0; i < 28; i++) { const a = i / 28 * TAU; g.box(sin(a) * (r + 0.45), 0.05, cos(a) * (r + 0.45), 0.18, 0.18, 0.18, [1, 1, 1], 'plaster'); } return [part(s.done(), paint('cloth', { side: THREE.DoubleSide, glow: 0.2 })), part(g.done(), warm, 'glow')]; },
+    chair: () => { const s = shape(), L = R.SWING.L; s.box(0, -0.05, 0, 0.62, 0.08, 0.5, [1, 0.7, 0.55]); s.box(0, 0.3, -0.26, 0.62, 0.55, 0.06, [1, 0.7, 0.55]); for (const x of [-0.3, 0.3]) for (const z of [-0.22, 0.2]) s.tube([[x, 0, z], [x * 0.4, L, 0]], 0.014, 3, GOLD, 'gold'); return [part(s.done(), wood)]; },
+    boat: () => { const s = shape(), g = shape(); s.lathe([[0.2, -0.1], [0.95, -0.12], [1.15, 0.1], [1.12, 0.34], [0.92, 0.42], [0.8, 0.3], [0.7, 0.08], [0, 0.05]].reverse(), 18, [1, 0.7, 0.4], 'plaster'); g.lathe([[0.1, 1.5], [0.2, 1.36], [0.1, 1.2]].reverse(), 8, [1, 1, 1], 'plaster', 0, 0, -0.85); s.tube([[0, 0.3, -0.85], [0, 1.2, -0.85]], 0.03, 5); return [part(s.done(), cloth), part(g.done(), warm, 'glow')]; },
+    car: () => { const s = shape(); s.box(0, 0.32, 0, 1.15, 0.5, 1.95, [1, 0.6, 0.5], 'lacquer'); s.box(0, 0.78, -0.62, 1.1, 0.62, 0.16, [1, 0.85, 0.6], 'plank'); return [part(s.done(), wood)]; },
+    car_head: () => { const s = shape(), g = shape(); s.box(0, 0.32, 0, 1.15, 0.5, 1.95, [1, 0.6, 0.5], 'lacquer'); s.box(0, 0.78, -0.62, 1.1, 0.62, 0.16, [1, 0.85, 0.6], 'plank'); s.lathe([[0.55, 0.12], [0.6, 0.45], [0.4, 0.8], [0, 0.9]].reverse(), 12, [1, 0.75, 0.4], 'plaster', 0, 0, 1.15); g.box(0, 0.55, 1.75, 0.3, 0.3, 0.2, [1, 1, 1], 'plaster'); return [part(s.done(), wood), part(g.done(), warm, 'glow')]; },
+    ghostcar: () => { const s = shape(), g = shape(); s.box(0, 0.3, 0, 1.2, 0.5, 1.6, [0.55, 0.5, 0.75], 'plank'); s.box(0, 0.85, -0.7, 1.2, 0.9, 0.14, [0.5, 0.45, 0.7], 'plank'); g.box(0, 0.62, 0.95, 0.26, 0.3, 0.2, [1, 1, 1], 'plaster'); return [part(s.done(), wood), part(g.done(), teal, 'glow')]; },
+    cabin: () => { const s = shape(); s.box(0, -0.12, 0, 2.2, 0.2, 0.7, [1, 0.65, 0.5]); s.box(0, 0.45, -0.36, 2.2, 1.1, 0.14, [0.6, 0.85, 0.8]); return [part(s.done(), wood)]; },
+    balloon: () => { const s = shape(), g = shape(); g.lathe([[0.1, 0], [0.75, 0.6], [1, 1.3], [0.8, 2], [0.1, 2.4]].reverse(), 12); s.tube([[0, -3.2, 0], [0, 0.1, 0]], 0.025, 4); return [part(s.done(), wood), part(g.done(), rose, 'glow')]; },
+  };
+  const model = n => (pieces.has('fair_' + n) ? pieces.parts('fair_' + n) : (SPARE[n] || SPARE.car)()), add = (n, k, o = {}) => H.add(model(n), k, { ...o, solid: true, lo: pieces.has('fair_' + n + '_lo') ? pieces.parts('fair_' + n + '_lo') : null });
+  const HEAD = [1, 0, 0], P = { wheel: add('wheel', 1), gondola: add('gondola', 16), deck: add('carousel_deck', 1), top: add('carousel_top', 1), pole: add('pole', 8), crown: add('swing_top', 1), chair: add('chair', 14), boat: add('boat', 4), head: add('car_head', R.COASTER.n + 1), car: add('car', (R.COASTER.n + 1) * 2), ghost: add('ghostcar', R.GHOST.n), cabin: add('cabin', 4), balloon: add('balloon', C.fair.balloons.length), legs: add('wheel_legs', 1), station: add('station', 1), house: add('ghosthouse', 1), spook: add('ghost', 7), rider0: add('rider0', 20), rider1: add('rider1', 20), rider2: add('rider2', 20),
+    ring: add('ring', 6), pfish: add('pfish', 6), net: add('net', 1), bowl: add('bowl', 1), soup: add('soup', 1), strand: add('strand', 1), bun: add('bun', 7), tray: add('tray', 1), lamp0: add('lamp0', 9), lamp1: add('lamp1', 9), flame: add('flame', 1), hat: add('hat', 1), bal: add('bal', 1), mill: add('mill', 1), sails: add('sails', 1) };
+  P.legs.set(0, M.makeTranslation(R.WHEEL.x, 0, R.WHEEL.z)); P.station.set(0, M.makeTranslation(R.COASTER.x, 0, R.COASTER.z)); P.house.set(0, M.makeTranslation(R.GHOST.x, 0, R.GHOST.z)); for (const k of ['hat', 'bal', 'mill', 'sails']) P[k].set(0, GONE); void HEAD;
+
+  // ---------------------------------------------------------------- the track
+  const track = new THREE.Group(); track.name = 'fair:track'; group.add(track);
+  function rails(T, s0, s1, { gauge = 0.42, r = 0.065, spine = true, step = 1, color = RED, ties = 1.5, row = 'lacquer' } = {}) {
+    const n = max(2, round((s1 - s0) / step)), L = [], Rr = [], Sp = [], U = []; for (let i = 0; i <= n; i++) { R.rail(T, s0 + (s1 - s0) * i / n, O); const lx = O.u[1] * O.f[2] - O.u[2] * O.f[1], ly = O.u[2] * O.f[0] - O.u[0] * O.f[2], lz = O.u[0] * O.f[1] - O.u[1] * O.f[0]; L.push([O.x + lx * gauge, O.y + ly * gauge, O.z + lz * gauge]); Rr.push([O.x - lx * gauge, O.y - ly * gauge, O.z - lz * gauge]); Sp.push([O.x - O.u[0] * 0.46, O.y - O.u[1] * 0.46, O.z - O.u[2] * 0.46]); U.push(new V(...O.u)); }
+    const s = shape(); s.tube(L, r, 5, color, row, U); s.tube(Rr, r, 5, color, row, U); if (spine) s.tube(Sp, 0.15, 5, GOLD, 'jade', U); const m = new THREE.Mesh(keep(s.done()), wood); m.castShadow = m.receiveShadow = true; m.name = 'track'; track.add(m);
+  }
+  const FA = R.coaster('fast'), CA = R.coaster('calm'), GH = R.ghost(); { const n = 10; for (let i = 0; i < n; i++) rails(FA, FA.L * i / n, FA.L * (i + 1) / n); }
+  // the calm way under the loop: only that piece, where the two are apart
+  let c0 = 0, c1 = 0; for (let s = 0; s < CA.L; s += 1) { R.rail(CA, s, O); let d = 1e9; for (let i = 0; i < FA.N; i += 2) { const q = FA.p[i]; d = min(d, hypot(q[0] - O.x, q[1] - O.y, q[2] - O.z)); } if (d > 0.25) { if (!c0) c0 = s; c1 = s; } } rails(CA, c0 - 1.5, c1 + 1.5);
+  rails(GH, 0, GH.L / 2, { spine: false, gauge: 0.34, r: 0.05, color: [0.75, 0.7, 0.9], row: 'bronze' }); rails(GH, GH.L / 2, GH.L, { spine: false, gauge: 0.34, r: 0.05, color: [0.75, 0.7, 0.9], row: 'bronze' });
+  const inst = (geo, mat, n, cast = true) => { const m = new THREE.InstancedMesh(keep(geo), mat, n); m.castShadow = cast; m.receiveShadow = true; m.name = 'track'; track.add(m); return m; }, basis = (m, o, x = 0, y = 0, z = 0) => { const lx = o.u[1] * o.f[2] - o.u[2] * o.f[1], ly = o.u[2] * o.f[0] - o.u[0] * o.f[2], lz = o.u[0] * o.f[1] - o.u[1] * o.f[0], [ux, uy, uz] = o.u, [fx, fy, fz] = o.f; return m.set(lx, ux, fx, o.x + lx * x + ux * y + fx * z, ly, uy, fy, o.y + ly * x + uy * y + fy * z, lz, uz, fz, o.z + lz * x + uz * y + fz * z, 0, 0, 0, 1); };
+  { const tie = shape().box(0, -0.14, 0, 0.98, 0.09, 0.15, [1, 0.92, 0.75], 'plank').box(0, -0.3, 0, 0.12, 0.3, 0.12, [1, 0.9, 0.6], 'jade').done(), n1 = floor(FA.L / 1.5), n2 = floor((c1 - c0) / 1.5), a = inst(tie, wood, n1 + n2, false); for (let i = 0; i < n1; i++) { R.rail(FA, i * 1.5, O); a.setMatrixAt(i, basis(M, O)); } for (let i = 0; i < n2; i++) { R.rail(CA, c0 + i * 1.5, O); a.setMatrixAt(n1 + i, basis(M, O)); } a.computeBoundingSphere();
+    const k = floor(FA.L / 2.6), b = inst(new THREE.OctahedronGeometry(0.1, 1), glowing('#FFE0A6', 1), k * 2, false); for (let i = 0; i < k; i++) { R.rail(FA, i * 2.6, O); b.setMatrixAt(i * 2, basis(M, O, 0.56, -0.12)); b.setMatrixAt(i * 2 + 1, basis(M, O, -0.56, -0.12)); } b.computeBoundingSphere();
+    const g2 = floor(GH.L / 1.1), c = inst(shape().box(0, -0.12, 0, 1, 0.1, 0.22, [0.6, 0.55, 0.75], 'plank').done(), wood, g2, false); for (let i = 0; i < g2; i++) { R.rail(GH, i * 1.1, O); c.setMatrixAt(i, basis(M, O)); } c.computeBoundingSphere();
+    const L = C.fair.posts, col = inst(shape().lathe([[0.34, 0], [0.2, 0.1], [0.16, 0.92], [0.24, 1]].map(([r, y]) => [r, y]).reverse(), 7, [1, 0.94, 0.86], 'lacquer').done(), wood, L.length); L.forEach(([x, y, z, h, s], i) => { R.rail(FA, s, O); const px = O.x - O.u[0] * 0.55, py = O.y - O.u[1] * 0.55, pz = O.z - O.u[2] * 0.55; M.makeScale(1, max(0.05, py - y), 1).setPosition(px, y, pz); col.setMatrixAt(i, M); }); col.computeBoundingSphere(); }
+  C.fair.balloons.forEach(([x, y, z, s], i) => { R.rail(FA, s, O); P.balloon.set(i, M.makeRotationY(i * 1.3).setPosition(O.x + (i % 2 ? 0.75 : -0.75), O.y + 2.9 + (i % 3) * 0.5, O.z)); });
+
+  // ---------------------------------------------------------------- the mounts: our own creatures, on a golden pole
+  const herd = [], MOUNTS = [['bambas', 0], ['tingel', 0], ['porsela', 0], ['dakko', 0], ['lumi', 0], ['vonkel', 0], ['mosso', 0], ['inkra', 0]], TALL = 1.0;
+  let B = null, over = false; const riders = (async () => { const m = await import('./beasts.js'), b0 = await m.createBeasts(look); if (over) return b0.dispose(); B = b0; for (let i = 0; i < MOUNTS.length; i++) { const [k, s] = MOUNTS[i]; try { await B.load(k); if (over) return; const b = B.make(k, s, {}); b.scale(1.3 / b.h * b.size); group.add(b.root); herd[i] = b; } catch (e) { console.warn('fair: no mount', k, e.message); } } })();
+
+  // ---------------------------------------------------------------- who rides along: [which figure, where it sits: (t, ride) -> is it there; O and x, y, z in the seat]
+  const SWAY = new THREE.Matrix4(), seats = [], who = [0, 0, 0], sit = (f, x, y, z, mine) => { const k = seats.length % 3; if (who[k] < 20) seats.push({ k, i: who[k]++, f, x, y, z, mine }); }, taken = [1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1, 0, 1, 1, 0, 1];
+  for (let i = 0; i < 16; i++) if (taken[i]) sit(t => R.wheel(i, t, O), (i % 2 ? 1 : -1) * 0.42, 0, -0.52, ['wheel', i]); for (let i = 0; i < R.SWING.n; i++) if (taken[(i * 5 + 2) % 16]) sit(t => R.chair(i, t, O), 0, 0, 0, ['swing', i]); for (let i = 0; i < 4; i++) for (const x of i % 2 ? [-0.72, 0.72] : [0.72]) sit(t => R.cabin(i, t, O), x, 0, 0); for (let i = 0; i < 3; i++) sit(null, 0, 0.36, -0.36, ['boat', i]);
+  for (let i = 0; i < R.COASTER.n; i++) for (const [j, x] of i % 2 ? [[1, -0.24], [1, 0.26], [2, 0]] : [[0, 0], [2, -0.24]]) sit(t => (S.calm ? null : R.car(FA, i, R.COASTER.n, t, j * R.COASTER.gap, O)), x, 0.48, -0.26, j ? null : ['fast', i]); for (const x of [-0.24, 0.26]) sit(t => (S.calm ? R.car(CA, 0, 1, t - S.calm.t0, R.COASTER.gap, O) : null), x, 0.48, -0.26); for (let i = 0; i < R.GHOST.n; i++) if (i % 3 !== 1) sit(t => R.car(GH, i, R.GHOST.n, t, 0, O), 0, 0.49, 0.0, ['ghost', i]);
+  // the paper ghosts: metres along the track, metres beside it, and how long before a train comes by they jump up
+  const SPOOK = [[24, 1.25], [30.5, -1.3], [38, 1.2], [46, -1.2], [53.5, 1.25], [60, -1.25], [67, 1.25]].map(([s, x], i) => { R.rail(GH, s, O); const lx = O.f[2], lz = -O.f[0]; return { i, s, x: O.x + lx * x, y: 0, z: O.z + lz * x, yaw: atan2(-lx * x - O.f[0] * 1.1, -lz * x - O.f[2] * 1.1) }; });
+  const passing = (g, t, only = -1) => { let k = 0; for (let i = 0; i < R.GHOST.n; i++) { if (only >= 0 && i !== only) continue; const q = mod(t + i * GH.T / R.GHOST.n, GH.T), s = q < GH.stay ? 0 : R.along(GH, q - GH.stay), d = g.s - s; if (d < 4.4 && d > -1.6) k = max(k, min(1, (4.4 - d) / 0.9, (d + 1.6) / 0.8)); } return k; };
+  H.finish(); const FR = new THREE.Frustum(), PV = new THREE.Matrix4(), seen = (x, y, z, r) => { for (let i = 0; i < 6; i++) { const p = FR.planes[i], n = p.normal; if (n.x * x + n.y * y + n.z * z + p.constant < -r) return false; } return true; }, CULL = { e: w.camera.position, me: X.me, seen, T: { high: { tiny: 0.005, far: 0.05, near: 30, sees: 400 }, medium: { tiny: 0.008, far: 0.2, near: 16, sees: 400 }, low: { tiny: 0.012, far: 0.8, near: 0, sees: 300 } }[w.tier] || { tiny: 0.008, far: 0.2, near: 16, sees: 400 }, open: false, every: false };
+  const S = {
+    H, P, track, herd, calm: null, ready: riders, get beasts() { return B; }, saddle: () => 0, boo(i, t) { for (const g of SPOOK) if (passing(g, t, i) > 0.5) return { i: g.i, x: g.x, y: 1.6, z: g.z }; return null; },
+    update(dt, t, { others, boat, ride }) {
+      const Wh = R.WHEEL; P.wheel.set(0, M.makeRotationZ(R.wheelAt(t)).setPosition(Wh.x, Wh.y, Wh.z)); for (let i = 0; i < 16; i++) { R.wheel(i, t, O); P.gondola.set(i, basis(M, O, 0, Wh.seat)); }
+      const Ca = R.CAROUSEL, a = R.carouselAt(t); M.makeRotationY(a).setPosition(Ca.x, 0, Ca.z); P.deck.set(0, M); P.top.set(0, M); for (let i = 0; i < 8; i++) { R.mount(i, t, O); P.pole.set(i, M.makeRotationY(a).setPosition(O.x, 0, O.z)); const b = herd[i]; if (b) b.place(O.x, O.y - TALL, O.z, atan2(O.f[0], O.f[2])); }
+      const Sw = R.SWING, s = R.swingAt(t), ph = t * 0.31, k = Sw.lean; M.makeRotationY(s); M2.makeRotationAxis(new V(cos(ph), 0, -sin(ph)), k); P.crown.set(0, M.premultiply(M2.makeRotationAxis(AX.set(-cos(ph), 0, sin(ph)), k)).setPosition(Sw.x, Sw.y, Sw.z)); for (let i = 0; i < Sw.n; i++) P.chair.set(i, basis(M, R.chair(i, t, O)));
+      for (let i = 0; i < 3; i++) { R.sailor(i, t, O); const o = others[i]; O.x = o.px || O.x; O.z = o.pz || O.z; O.u[0] += o.tip * 0.2 * sin(t * 9); P.boat.set(i, basis(M, O)); } if (boat.on) { const c = cos(boat.yaw), q = sin(boat.yaw), l = boat.tip * 0.5; O.x = boat.x; O.z = boat.z; O.y = R.POND.y + 0.05 * sin(t * 1.6); O.f = [q, 0, c]; O.u = [-c * l, 1, q * l]; } else { const A = atan2(R.POND.dock[0], R.POND.dock[1]), r = R.POND.r - 1.7; O.x = R.POND.x + sin(A) * r; O.z = R.POND.z + cos(A) * r; O.y = R.POND.y + 0.03 * sin(t * 1.6); O.f = [-sin(A), 0, -cos(A)]; O.u = [0.02 * sin(t), 1, 0]; } P.boat.set(3, basis(M, O));
+      const Co = R.COASTER; for (let i = 0; i < Co.n; i++) for (let j = 0; j < 3; j++) { R.car(FA, i, Co.n, t, j * Co.gap, O); (j ? P.car : P.head).set(j ? i * 2 + j - 1 : i, S.calm ? GONE : basis(M, O)); } for (let j = 0; j < 3; j++) { if (S.calm) R.car(CA, 0, 1, t - S.calm.t0, j * Co.gap, O); (j ? P.car : P.head).set(j ? Co.n * 2 + j - 1 : Co.n, S.calm ? basis(M, O) : GONE); } // on the calm ride you have the track to yourself
+      for (let i = 0; i < R.GHOST.n; i++) { R.car(GH, i, R.GHOST.n, t, 0, O); P.ghost.set(i, basis(M, O)); } for (let i = 0; i < 4; i++) { R.cabin(i, t, O); P.cabin.set(i, basis(M, O)); } for (const g of SPOOK) { const k = passing(g, t), e = k * (1 + 0.25 * sin(k * PI)); if (k <= 0) P.spook.set(g.i, GONE); else P.spook.set(g.i, M.makeRotationY(g.yaw + 0.12 * sin(t * 5 + g.i)).scale(AX.set(e, e, e)).setPosition(g.x, 0.15 + 0.35 * e + 0.08 * sin(t * 4 + g.i), g.z)); }
+      for (const q of seats) { const m = q.mine, p = P['rider' + q.k]; let o = O; if (m?.[0] === 'boat') { R.sailor(m[1], t, O); const b = others[m[1]]; O.x = b.px || O.x; O.z = b.pz || O.z; } else o = q.f(t); if (!o || m && ride && ride.def.key === m[0] && ride.i === m[1]) p.set(q.i, GONE); else p.set(q.i, basis(M, O, q.x, q.y, q.z).multiply(SWAY.makeRotationZ(0.08 * sin(t * (1.7 + q.i % 3 * 0.35) + q.i * 1.9)))); }
+      if (B && hypot(w.camera.position.x - Ca.x, w.camera.position.z - Ca.z) < 70) { for (const b of herd) if (b) b.root.visible = true; B.update(dt, t, w.camera); } else for (const b of herd) if (b) b.root.visible = false;
+    },
+    draw() { const c = w.camera; c.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(c.projectionMatrix, c.matrixWorldInverse)); H.cull(CULL); },
+    dispose() { over = true; H.dispose(); B?.dispose?.(); for (const g of own) g.dispose(); track.removeFromParent(); },
+  }; const AX = new V(); return S;
 }
-export const carouselAt = t => TAU * t / CAROUSEL.T;
-
-// ------------------------------------------------------------------ the swings: the crown turns faster and slower, and the chairs swing out with it
-export const SWING = { x: AT.swing[0], z: AT.swing[1], y: 8.3, r: 4.8, n: 14, L: 5.3, w: 0.86, dw: 0.2, T: 34, lean: 0.085 };
-export const swingAt = t => SWING.w * t - SWING.dw * SWING.T / TAU * cos(TAU * t / SWING.T);
-export const swingOut = t => { const w = SWING.w + SWING.dw * sin(TAU * (t - 0.9) / SWING.T); let a = 0.4; for (let i = 0; i < 5; i++) a = atan(w * w * (SWING.r + SWING.L * sin(a)) / 9.8); return a; }; // the chairs follow a little later
-export function chair(i, t, o) {
-  const a = swingAt(t) + TAU * i / SWING.n, q = swingOut(t), tilt = SWING.lean, b = a - t * 0.31, px = SWING.r * sin(a), pz = SWING.r * cos(a), py = SWING.y + SWING.r * tilt * cos(b); // the crown leans, and where it leans to goes round slowly
-  const e = q + tilt * 0.8 * cos(b), rx = sin(a), rz = cos(a);
-  o.px = SWING.x + px; o.py = py; o.pz = SWING.z + pz; o.x = o.px + SWING.L * sin(e) * rx; o.y = py - SWING.L * cos(e); o.z = o.pz + SWING.L * sin(e) * rz; o.u[0] = -sin(e) * rx; o.u[1] = cos(e); o.u[2] = -sin(e) * rz; o.f[0] = rz; o.f[1] = 0; o.f[2] = -rx; o.v = SWING.w * (SWING.r + SWING.L * sin(e)); return o;
-}
-
-// ------------------------------------------------------------------ the tower: a car on each side, one of them always down. Slowly up, a look round, and down
-export const TOWER = { x: AT.tower[0], z: AT.tower[1], r: 1.75, top: 25, T: 20, stay: 5, seat: 1.05 };
-const FALL = (() => { // how high after the start (s): up in 6.6 s, still for 1.6 s, then let go, caught softly, and the last bit slowly
-  const dt = 1 / 120, n = round((TOWER.T - TOWER.stay) / dt), y = new Float64Array(n + 2); let v = 0, h = 0, k = 0; const up = 6.6, wait = 1.5, t1 = up + wait;
-  for (let i = 0; i <= n; i++) { const t = i * dt; if (t < t1) { h = TOWER.top * soft(t / up); v = 0; } else { const q = t - t1, a = q < 0.25 ? -8.2 * soft(q / 0.25) : h > 11.5 && !k ? -8.2 : (k ||= q, mix(-8.2, 17.5, soft((q - k) / 0.35))); v += a * dt; if (k && v > -1.9) v = mix(v, -min(1.9, max(0, h) * 0.95), 1 - exp(-dt * 9)); h += v * dt; if (h < 0) h = v = 0; } y[i] = h; }
-  const end = y[n]; for (let i = 0; i <= n + 1; i++) y[i] = max(0, (y[min(i, n)] - end * soft((i * dt - t1 - 2.5) / 4))); return { dt, y, n };
-})();
-export const towerUp = q => { q -= TOWER.stay; if (q <= 0) return 0; const i = q / FALL.dt, j = min(FALL.n, floor(i)), k = i - j; return mix(FALL.y[j], FALL.y[min(FALL.n, j + 1)], k); };
-export const towerQ = (i, t) => mod(t + i * TOWER.T / 4, TOWER.T); // seconds since this one came down
-export function cabin(i, t, o) { const a = i * PI / 2, y = towerUp(towerQ(i, t)); o.x = TOWER.x + TOWER.r * sin(a); o.z = TOWER.z + TOWER.r * cos(a); o.y = TOWER.seat + y; o.f[0] = sin(a); o.f[1] = 0; o.f[2] = cos(a); o.u[0] = o.u[2] = 0; o.u[1] = 1; o.v = (y - towerUp(towerQ(i, t) - 0.02)) / 0.02; return o; }
-
-// ------------------------------------------------------------------ the pond: three boats that sail about by themselves (yours is played on your own phone)
-export const POND = { x: AT.pond[0], z: AT.pond[1], r: 11.5, y: -0.42, boat: 1.05, n: 3, dock: [9.2, 6.4] };
-export function sailor(i, t, o) {
-  const p = q => { const w = [0.23, -0.19, 0.27][i], a = q * w + i * 2.1 + 0.7, r = [7.6, 5.2, 3.4][i] + 1.1 * sin(q * 0.17 + i * 2); return [POND.x + r * sin(a) + 1.3 * sin(q * 0.07 + i), POND.z + r * 0.9 * cos(a) + 1.1 * cos(q * 0.09 + i * 2)]; };
-  const [x, z] = p(t), [x1, z1] = p(t + 0.35), l = hypot(x1 - x, z1 - z) || 1; o.x = x; o.z = z; o.y = POND.y + 0.05 * sin(t * 1.7 + i); o.f[0] = (x1 - x) / l; o.f[1] = 0; o.f[2] = (z1 - z) / l; o.u[0] = 0.03 * sin(t * 1.3 + i); o.u[1] = 1; o.u[2] = 0.03 * cos(t * 1.1 + i); norm(o.u); o.v = l / 0.35; return o;
-}
-
-// ------------------------------------------------------------------ a track: a closed soft line through points, and how fast you are where
-const DS = 0.5;
-function spline(P) { // points -> places every DS metres
-  const n = P.length, raw = [], at = (i, u) => { const a = P[mod(i - 1, n)], b = P[mod(i, n)], c = P[mod(i + 1, n)], d = P[mod(i + 2, n)], u2 = u * u, u3 = u2 * u, w = [(1 - u) ** 3 / 6, (3 * u3 - 6 * u2 + 4) / 6, (-3 * u3 + 3 * u2 + 3 * u + 1) / 6, u3 / 6]; return [0, 1, 2].map(k => a[k] * w[0] + b[k] * w[1] + c[k] * w[2] + d[k] * w[3]); };
-  for (let i = 0; i < n; i++) for (let j = 0; j < 40; j++) raw.push(at(i, j / 40)); const m = raw.length, len = new Float64Array(m + 1); for (let i = 0; i < m; i++) { const a = raw[i], b = raw[(i + 1) % m]; len[i + 1] = len[i] + hypot(b[0] - a[0], b[1] - a[1], b[2] - a[2]); }
-  const L = len[m], N = round(L / DS), ds = L / N, p = []; let j = 0; for (let i = 0; i < N; i++) { const s = i * ds; while (len[j + 1] < s) j++; const k = (s - len[j]) / (len[j + 1] - len[j]), a = raw[j], b = raw[(j + 1) % m]; p.push([mix(a[0], b[0], k), mix(a[1], b[1], k), mix(a[2], b[2], k)]); }
-  return { p, L, N, ds };
-}
-const blur = (a, N, r) => { let b = a; for (let pass = 0; pass < 3; pass++) { const c = new Float64Array(N); let sum = 0; for (let i = -r; i <= r; i++) sum += b[mod(i, N)]; for (let i = 0; i < N; i++) { c[i] = sum / (2 * r + 1); sum += b[(i + r + 1) % N] - b[mod(i - r, N)]; } b = c; } return b; };
-// speed(track) -> how fast (m/s) at every step, without start and stop; home: metres along the line where it stands still
-export function makeTrack(P, { speed, home, stay, bank = 1, go = 1.7, stop = 2.6, loop = null, seat = 0.62, most = 24, spin = 1.7 }) {
-  const T = spline(P), { p, N, ds, L } = T, I = i => mod(i, N), f = [], c = []; T.home = home; T.seat = seat;
-  for (let i = 0; i < N; i++) { const a = p[I(i - 1)], b = p[I(i + 1)]; f.push(norm([b[0] - a[0], b[1] - a[1], b[2] - a[2]])); }
-  for (let i = 0; i < N; i++) { const a = f[I(i - 2)], b = f[I(i + 2)]; c.push([0, 1, 2].map(k => (b[k] - a[k]) / (4 * ds))); } // which way it bends, 1/m
-  T.w = new Float64Array(N); if (loop) for (let i = 0; i < N; i++) { const q = p[i], d = hypot(q[2] - loop.z, q[1] - loop.y); T.w[i] = q[0] > loop.x0 && abs(q[2] - loop.z) < loop.r * 1.6 && (q[1] > loop.y - loop.r * 0.55 || abs(q[2] - loop.z) < loop.r * 0.5) && c[i][1] ** 2 + c[i][2] ** 2 > 0.002 ? 1 : 0; void d; } T.w = blur(T.w, N, round(3 / ds));
-  let v = speed(T); for (let i = 0; i < N; i++) { const k = hypot(...c[i]) || 1e-6; v[i] = min(v[i], sqrt(most / k), spin / k); } v = blur(v, N, round(3.5 / ds)); // never so fast that a bend would throw the lens about
-  // banking: up is where your weight would point to if the car were a bowl of soup
-  const g = 9.8, U = [0, 1, 2].map(() => new Float64Array(N)); for (let i = 0; i < N; i++) { const q = v[i] * v[i], t = f[i], k = T.w[i], cl = hypot(...c[i]) || 1, h = hypot(t[0], t[2]) || 1, sx = -t[2] / h, sz = t[0] / h, lat = clamp((c[i][0] * sx + c[i][2] * sz) * q * bank, -13, 13); const a = [lat * sx, g, lat * sz], l = hypot(...a); for (let j = 0; j < 3; j++) U[j][i] = mix(a[j] / l, c[i][j] / cl, k); }
-  const B = U.map(a => blur(a, N, round(2.5 / ds))); T.f = f; T.u = f.map((t, i) => { const u = [B[0][i], B[1][i], B[2][i]], d = u[0] * t[0] + u[1] * t[1] + u[2] * t[2]; return norm([u[0] - d * t[0], u[1] - d * t[1], u[2] - d * t[2]]); });
-  // when you are where: from standing at home, round, to standing at home
-  const hi = round(home / ds), M = N * 24, sub = ds / 24, V = s => { const a = v[I(hi + floor(s / ds))], b = v[I(hi + floor(s / ds) + 1)], k = s / ds - floor(s / ds); return min(mix(a, b, k), sqrt(2 * go * s + 0.0004), sqrt(2 * stop * max(0, L - s) + 0.0004)); };
-  const time = new Float64Array(M + 1); for (let i = 0; i < M; i++) time[i + 1] = time[i] + sub / max(0.02, (V(i * sub) + V((i + 1) * sub)) / 2); T.ride = time[M]; T.stay = stay; T.T = T.ride + stay; T.v = v;
-  const DT = 1 / 30, K = Math.ceil(T.ride / DT), tab = new Float64Array(K + 2); let j = 0; for (let i = 0; i <= K; i++) { const t = min(T.ride, i * DT); while (j < M - 1 && time[j + 1] < t) j++; tab[i] = (j + clamp((t - time[j]) / (time[j + 1] - time[j]), 0, 1)) * sub; } tab[K] = tab[K + 1] = L; T.tab = blurEnds(tab, K); T.dt = DT; T.K = K; return T;
-}
-const blurEnds = (a, K) => { const b = a.slice(); for (let i = 3; i <= K - 3; i++) b[i] = (a[i - 2] + a[i + 2] + 4 * (a[i - 1] + a[i + 1]) + 6 * a[i]) / 16; return b; };
-export function along(T, q) { q = clamp(q, 0, T.ride); const x = q / T.dt, i = min(T.K - 1, floor(x)), k = x - i, a = T.tab[max(0, i - 1)], b = T.tab[i], c = T.tab[i + 1], d = T.tab[min(T.K, i + 2)]; return 0.5 * (2 * b + (c - a) * k + (2 * a - 5 * b + 4 * c - d) * k * k + (3 * b - a - 3 * c + d) * k * k * k); } // seconds since it left -> metres
-export function rail(T, s, o) { // the place at s metres from home
-  const x = mod(T.home + s, T.L) / T.ds, i = floor(x), k = x - i, N = T.N, j = m => mod(i + m, N), a = T.p[j(-1)], b = T.p[j(0)], c = T.p[j(1)], d = T.p[j(2)], q = n => 0.5 * (2 * b[n] + (c[n] - a[n]) * k + (2 * a[n] - 5 * b[n] + 4 * c[n] - d[n]) * k * k + (3 * b[n] - a[n] - 3 * c[n] + d[n]) * k * k * k);
-  o.x = q(0); o.y = q(1); o.z = q(2); const f0 = T.f[j(0)], f1 = T.f[j(1)], u0 = T.u[j(0)], u1 = T.u[j(1)]; for (let n = 0; n < 3; n++) { o.f[n] = mix(f0[n], f1[n], k); o.u[n] = mix(u0[n], u1[n], k); } norm(o.f); norm(o.u); o.v = mix(T.v[j(0)], T.v[j(1)], k); o.loop = mix(T.w[j(0)], T.w[j(1)], k); o.s = s; return o;
-}
-// where a car is: train i of the n that go round one after the other, back: metres behind the first car
-export function car(T, i, n, t, back, o) { const q = mod(t + i * T.T / n, T.T), s = q < T.stay ? 0 : along(T, q - T.stay); rail(T, s - back, o); o.q = q; return o; }
-export const here = (T, i, n, t) => mod(t + i * T.T / n, T.T) < T.stay; // it stands at the platform
-
-// ------------------------------------------------------------------ the roller coaster: up the west side, over the edge in the north, through the falling water, the loop in the east, and home over the gate
-const LOOP = (() => { // a loop that bends in and out softly: how strongly it bends goes as 1 - cos
-  const L = 92, n = 900, q = []; let a = 0, z = 0, y = 0; for (let i = 0; i <= n; i++) { if (i % 50 === 0) q.push([3.4 * soft(i / n), y, z]); a += TAU / n * (1 - cos(TAU * (i + 0.5) / n)) ; z += cos(a) * L / n; y += sin(a) * L / n; } return q;
-})();
-const AX = 58.6, AZ = -26, AY = 1.3, END = LOOP[LOOP.length - 1][2];
-export const RING = { x0: AX - 4, z: AZ + END / 2, y: AY + Math.max(...LOOP.map(q => q[1])) / 2, r: Math.max(...LOOP.map(q => q[1])) / 2, top: AY + Math.max(...LOOP.map(q => q[1])) };
-const HALL = [[-46, 1, 38], [-46, 1, 32], [-46, 1, 26], [-46, 1, 20], [-46, 1, 14], [-46.2, 1.1, 8]];
-const UP = [[-47.6, 2, 1.5], [-50.6, 4.9, -5], [-54.2, 8.7, -11.8], [-57, 12.7, -18.8], [-57.4, 16.7, -26.2], [-54.8, 20.5, -33], [-49.8, 23.6, -38.6], [-43.2, 25, -42.8], [-36, 24.8, -46]];
-const OVER = [[-28.6, 22, -49.4], [-21, 16, -53.4], [-13.2, 8.6, -57.8], [-5, 1.6, -62], [4, -3.2, -65], [13.6, -5, -66], [23.2, -4.2, -65], [32.2, -1.4, -62], [40.6, 2, -57], [48, 3.4, -50], [53.8, 2.6, -42], [57.2, 1.6, -34]];
-const BACK = [[AX + 3.4, AY + 0.2, AZ + END + 7], [60.6, 3.8, 28], [56.6, 7.4, 33.4], [50.2, 10.8, 37], [42.8, 11.8, 38.6], [35.2, 9.8, 38.4], [27.6, 6.8, 37.6], [19.8, 6.4, 37.2], [12, 7.9, 37.4], [4, 9, 37.8], [-4, 9, 38], [-12, 7.8, 38.4], [-20, 5.6, 39.6], [-28, 3.4, 41.6], [-35.4, 1.8, 43.2], [-41.6, 1.1, 43]];
-const loop = LOOP.map(q => [AX + q[0], AY + q[1], AZ + q[2]]), under = [0.2, 0.4, 0.6, 0.8, 1].map(k => [AX + 3.4 * k, AY + 0.15, AZ + (END + 2) * k]).slice(0, -1);
-const FAST = T => { const { p, N, ds } = T, v = new Float64Array(N); let top = 0; for (let i = 0; i < N; i++) if (p[i][1] > p[top][1]) top = i; let e = 0; for (let j = 0; j < N; j++) { const i = mod(top + j, N), y = p[i][1]; e = sqrt(max(30, 36 + 2 * 8.4 * (p[top][1] - y) - j * ds * 0.30)); const left = T.L - ds * mod(i - round(T.home / ds), N); v[i] = min(e, i > round(T.home / ds) && i <= top ? 6.2 : 99, left < 40 ? 4.6 + left * 0.32 : 99); } for (let i = round(T.home / ds); i <= top + 6; i++) v[i] = min(v[i], 6.2); return v; };
-const CALM = T => FAST(T).map(x => 4.4 + (x - 4.4) * 0.36);
-let made = {}; export const COASTER = { n: 6, cars: 3, gap: 2.35, home: 20, x: -46, z: 18 };
-export const coaster = kind => made[kind] ||= makeTrack([...HALL, ...UP, ...OVER, ...(kind === 'fast' ? loop : [loop[0], ...under]), ...BACK], { speed: kind === 'fast' ? FAST : CALM, home: COASTER.home, stay: kind === 'fast' ? 4.6 : 2.6, bank: kind === 'fast' ? 0.72 : 0.42, loop: kind === 'fast' ? RING : null });
-
-// ------------------------------------------------------------------ the ghost train: past the front, in at the left, up and down between painted walls, out at the right
-export const GHOST = { x: AT.ghost[0], z: AT.ghost[1], n: 6, hx: 10.2, z0: -10.2, z1: 8, home: 9, v: 2.5 }; // the house: x - hx .. x + hx, z + z0 .. z + z1
-export const ghost = () => made.ghost ||= makeTrack([[7.2, 6], [7.2, 9.6], [5.4, 12], [1.6, 12.6], [-2, 12.6], [-5.4, 12], [-7.2, 9.6], [-7.2, 6], [-7.2, 2], [-7.2, -2], [-7.2, -5.4], [-6.4, -7.8], [-4.6, -7.8], [-3, -6.6], [-2.5, -3.6], [-2.5, 0], [-2.5, 3], [-1.7, 5.4], [0, 6], [1.7, 5.4], [2.5, 3], [2.5, 0], [2.5, -3.6], [3, -6.6], [4.6, -7.8], [6.4, -7.8], [7.2, -5.4], [7.2, -2], [7.2, 2]].map(([x, z]) => [GHOST.x + x, 0.3, GHOST.z + z]), { speed: T => new Float64Array(T.N).fill(GHOST.v), home: 8.2, stay: 4, bank: 0, go: 1.4, stop: 1.6, seat: 0.5 });

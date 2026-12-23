@@ -55,21 +55,31 @@ function shaft(goal, q) {
   }
   return false;
 }
+// onto a cushion, up, and to the stone up there. q: { steer: from when, j2: when the second jump }
+function spring(goal, q) {
+  const a = goal.pad, b = goal.s; let up = 0, on = 0; p.sprung = null; I.jump = false;
+  for (let t = 0; t < 9; t += DT) {
+    if (!up) { const d = Math.hypot(a.x - p.x, a.z - p.z); run(a.x - p.x, a.z - p.z, Math.min(1, d + 0.3)); I.jump = !!p.ground && p.ground !== a && d < a.r + 1; if (p.sprung === a.id && p.vy > 3) { up = DT; I.jump = false; } }
+    else { up += DT; const dx = b.x - p.x, dz = b.z - p.z, d = Math.hypot(dx, dz), c = Math.cos(q.off || 0), s = Math.sin(q.off || 0); if (up > q.steer) run(dx * c + dz * s, dz * c - dx * s, Math.min(1, d / 0.8)); else I.x = I.z = 0; I.jump = q.j2 > 0 && up > q.j2 && up < q.j2 + 0.3; }
+    step(); if (p.dead > 0) return false; if (p.ground === b) { if (++on > 12) return true; } else on = 0;
+  }
+  return false;
+}
 const FLAT = { move: [0], still: [0] };
-export function walk() {
-  const rows = []; place(0, 0, 63);
+export function walk(WAY = C.way, from = null) {
+  const rows = []; if (from) place(...from); else place(0, 0, 63);
   // to the foot of the climb
-  for (let i = 0; i < 60 * 14 && p.z > 9; i++) { run(0 - p.x, 6 - p.z); step(); }
+  for (let i = 0; !from && i < 60 * 14 && p.z > 9; i++) { run(0 - p.x, 6 - p.z); step(); }
   let S = keep(), was = null;
-  for (const [n, goal] of C.way.entries()) {
+  for (const [n, goal] of WAY.entries()) {
     const s0 = [].concat(goal.s)[0], moving = [].concat(goal.s).some(s => s.move) || p.ground?.move || goal.vine, waits = p.vine ? Array.from({ length: 60 }, (_, i) => i * 0.08) : p.lift ? [0] : moving ? Array.from({ length: 80 }, (_, i) => i * 0.25) : [0], hits = []; let tried = 0;
-    const play = q => { back(S); return goal.walls ? shaft(goal, q) : S.p.vine || S.p.lift ? fly(goal, q) : leap(goal, q); };
-    const list = []; if (goal.walls) for (const first of [0, 1]) for (const j2 of [0, 0.05, 0.1, 0.16]) list.push({ first, j2 });
+    const play = q => { back(S); return goal.pad ? spring(goal, q) : goal.walls ? shaft(goal, q) : S.p.vine || S.p.lift ? fly(goal, q) : leap(goal, q); };
+    const list = []; if (goal.pad) for (const steer of [0, 0.15, 0.3]) for (const j2 of [0, 0.3, 0.45, 0.6]) list.push({ steer, j2 }); else if (goal.walls) for (const first of [0, 1]) for (const j2 of [0, 0.05, 0.1, 0.16]) list.push({ first, j2 });
     else for (const wait of waits) for (const j2 of S.p.vine ? [0, 0.3] : S.p.lift ? [0.05, 0.25] : [0, 0.32, 0.5]) for (const glide of j2 ? [false, true] : [false]) list.push({ wait, j2, glide, edge: S.p.lift ? 0.8 : 0.25, off: 0 });
     for (const q of list) { tried++; if (play(q)) hits.push({ q, end: keep(), t: W.t - S.t }); if (hits.length > 40) break; }
     if (!hits.length) { rows.push({ n, look: s0.look || (goal.vine ? 'rope' : 'wind'), ok: 0, note: `NO WAY from ${[p.x, p.y, p.z].map(v => v.toFixed(1))}; start ${[S.p.x, S.p.y, S.p.z].map(v => v.toFixed(1))} to ${mid(s0).map(v => v?.toFixed?.(1))}` }); return { rows, stop: n }; }
     // how sure is it? the best way of doing it, but a bit early, late, crooked
-    let top = null; for (const h of hits.slice(0, 14)) { let ok = 0, all = 0; const vary = goal.walls ? [0, 1].flatMap(first => [0, 0.04, 0.08, 0.12, 0.18].map(j2 => ({ first, j2 }))) : [-0.12, 0, 0.12].flatMap(w => [-0.17, 0, 0.17].flatMap(off => [0.1, 0.45].flatMap(edge => (h.q.j2 ? [-0.1, 0, 0.1] : [0]).map(j => ({ ...h.q, wait: Math.max(0, h.q.wait + (moving ? w : 0)), off, edge: S.p.lift ? edge * 3 : edge, j2: h.q.j2 ? Math.max(0.05, h.q.j2 + j) : 0 })))));
+    let top = null; for (const h of hits.slice(0, 14)) { let ok = 0, all = 0; const vary = goal.pad ? [-0.15, 0, 0.15].flatMap(off => [0, 0.2].flatMap(st => [-0.12, 0, 0.12].map(j => ({ steer: h.q.steer + st, off, j2: h.q.j2 ? h.q.j2 + j : 0 })))) : goal.walls ? [0, 1].flatMap(first => [0, 0.04, 0.08, 0.12, 0.18].map(j2 => ({ first, j2 }))) : [-0.12, 0, 0.12].flatMap(w => [-0.17, 0, 0.17].flatMap(off => [0.1, 0.45].flatMap(edge => (h.q.j2 ? [-0.1, 0, 0.1] : [0]).map(j => ({ ...h.q, wait: Math.max(0, h.q.wait + (moving ? w : 0)), off, edge: S.p.lift ? edge * 3 : edge, j2: h.q.j2 ? Math.max(0.05, h.q.j2 + j) : 0 })))));
       for (const q of vary) { all++; if (play(q)) ok++; } const share = ok / all; if (!top || share > top.share + 0.02) top = { share, h }; if (share > 0.97) break; }
     const good = hits.length / tried, d = was ? Math.hypot(mid(s0)[0] - was[0], mid(s0)[2] - was[2]) : 0; rows.push({ n, look: s0.look || (goal.vine ? 'rope' : 'wind'), ok: top.share, good, q: top.h.q, t: top.h.t, rest: goal.rest, d, up: mid(s0)[1] - (was?.[1] ?? 0) }); was = goal.vine || goal.lift ? null : mid(s0).slice();
     S = top.h.end; back(S); if (goal.rest) { I.jump = false; for (let i = 0; i < 90; i++) { const [x, , z] = mid(s0); run(x - p.x, z - p.z, Math.min(1, Math.hypot(x - p.x, z - p.z) / 2)); step(); } rows.at(-1).cp = p.cp; S = keep(); }
@@ -85,8 +95,27 @@ export function indoors(from, goals) {
 const place0 = (x, y, z) => { const l = newRunner('me'); Object.assign(p, l); p.x = x; p.y = y + 0.02; p.z = z; p.vy = 0; p.last = { x, y, z }; p.ground = null; Object.assign(I, { x: 0, z: 0, jump: false }); step(); };
 
 const w = walk(); if (SHOW) for (const r of w.rows) console.log(String(r.n).padStart(2), r.look.padEnd(9), r.note || `sure ${(r.ok * 100).toFixed(0)}%  of all tries ${(r.good * 100).toFixed(0)}%  ${r.t.toFixed(1)} s  dist ${r.d.toFixed(1)} up ${r.up.toFixed(1)}  ${JSON.stringify(r.q)} ${r.rest ? '-> rest ' + r.rest + ' cp ' + r.cp : ''}`);
-test('the whole climb, with the real rules', () => { assert.equal(w.stop, null, 'stuck at step ' + w.stop); for (const r of w.rows) assert.ok(r.ok >= 0.5, `step ${r.n} (${r.look}) asks for luck: ${r.ok}`); assert.equal(p.cp, 5); });
+const side = C.side.map(o => ({ ...o, ...walk(o.way, o.from) })); if (SHOW) for (const o of side) for (const r of o.rows) console.log('side', o.name.padEnd(26), r.note || `sure ${(r.ok * 100).toFixed(0)}%  of all tries ${(r.good * 100).toFixed(0)}%  dist ${r.d.toFixed(1)} up ${r.up.toFixed(1)}  ${JSON.stringify(r.q)}`);
+test('the cushions and the ways aside', () => { for (const o of side) { assert.equal(o.stop, null, o.name); for (const r of o.rows) assert.ok(r.ok >= 0.4, `${o.name}: ${r.ok}`); } assert.equal(C.cats.length, 10); assert.equal(C.treasures.length, 2); });
+test('the whole climb, with the real rules', () => { assert.equal(w.stop, null, 'stuck at step ' + w.stop); for (const r of w.rows) assert.ok(r.ok >= 0.5, `step ${r.n} (${r.look}) asks for luck: ${r.ok}`); assert.equal(w.rows.at(-1).cp, 5); });
 test('inside: from the gate to every room, over the stairs, to the dragon', () => {
   const g = indoors({ x: 0, y: F0, z: 2 }, [{ name: 'hall', x: 0, y: F0, z: -29 }, { name: 'kitchen', x: -11, y: F0, z: -39 }, { name: 'armoury', x: 11, y: F0, z: -39 }, { name: 'library', x: 0, y: F1, z: -22 }, { name: 'throne', x: 0, y: F1, z: -42 }, { name: 'terrace', x: 0, y: F2, z: -30 }]);
   if (SHOW) console.log(g.map(q => `${q.name} ${q.d.toFixed(1)}`).join('  ')); for (const q of g) assert.ok(q.d < 1.2, q.name + ' ' + q.d);
+});
+test('the quick way down: from the top to the gate in one hop, and you stay there', () => {
+  place(0, F2, -28); for (let i = 0; i < 60; i++) step(); assert.ok(p.last?.y > 60); Object.assign(p, { x: 0, y: 0, z: 27, vx: 0, vy: 0, vz: 0, ground: null, last: null }); I.x = I.z = 0; for (let i = 0; i < 120; i++) { step(); assert.equal(p.dead > 0, false); } assert.ok(Math.abs(p.y) < 1 && Math.abs(p.z - 27) < 1);
+});
+
+test('the castle: monsters on every floor, stronger the higher you come; files small enough', async () => {
+  const { LEVELS } = await import('../../web/sky/echo/rules/wilds.js'), { statSync } = await import('node:fs'), C = makeCourse({ level: 1 }), at = y => C.homes.filter(h => Math.abs(h.y - y) < 0.5), low = y => Math.min(...at(y).map(h => LEVELS[h.area][0])), high = y => Math.max(...at(y).map(h => LEVELS[h.area][1])), { F0, F1, F2 } = C.plan;
+  for (const y of [F0, F1, F2]) assert.ok(at(y).length >= 2, 'monsters at ' + y);
+  assert.ok(high(F0) < low(F1) && high(F1) < low(F2)); assert.equal(C.guards.length, 3);
+  const size = f => statSync(new URL('../../web/sky/assets/' + f, import.meta.url)).size; assert.ok(size('castle.pack') <= 450e3, 'pack ' + size('castle.pack')); assert.ok(size('castle.webp') <= 300e3); assert.ok(size('castle_s.webp') <= 150e3);
+});
+
+test('the castle: in the rooms the lens is never in a wall', async () => {
+  const { lensAt, clearOf } = await import('../../web/sky/lens.js'), C = makeCourse({ level: 1 }), { F0, F1 } = C.plan, walls = C.solids.filter(s => s.wall); let bad = 0, n = 0;
+  for (const [x0, x1, z0, z1, y] of [[-7, 7, -26, -17, F0], [-5, 5, -33, -26, F0], [7, 14.7, -33, -25.6, F0], [-6, 6, -24, -18, F1], [-8, 8, -42, -26, F1], [-14.7, -8, -35, -26, F1]]) for (let x = x0 + 0.8; x < x1 - 0.7; x += 1.1) for (let z = z0 + 0.8; z < z1 - 0.7; z += 1.1) for (let a = 0; a < 12; a++) {
+    const near = walls.filter(s => Math.abs(s.cx - x) < (s.r || s.hx) + 5 && Math.abs(s.cz - z) < (s.r || s.hz) + 5), yaw = a * Math.PI / 6, o = lensAt(near, x, y + 1.32, z, yaw, 0.57, 3.35); n++; if (clearOf(near, x - Math.sin(yaw) * o.back, y + 1.32 + o.rise, z - Math.cos(yaw) * o.back) < -0.12) bad++; }
+  assert.ok(n > 1500 && bad / n < 0.01, bad + ' of ' + n);
 });

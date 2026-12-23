@@ -22,7 +22,7 @@ delta = lambda a: np.diff(a, axis=0, prepend=np.zeros((1,) + a.shape[1:], a.dtyp
 def octa(n): n = n / np.maximum(np.abs(n).sum(1, keepdims=True), 1e-9); x, y, z = n.T; s = lambda v: np.where(v >= 0, 1., -1.); a, b = np.where(z < 0, (1 - np.abs(y)) * s(x), x), np.where(z < 0, (1 - np.abs(x)) * s(y), y); return np.round(np.stack([a, b], 1) * 63).astype(int)
 def whole(w): w = np.round(w / w.sum(1, keepdims=True) * 63).astype(int); w[np.arange(len(w)), w.argmax(1)] += 63 - w.sum(1); return w
 def tidy(q): # the four strongest bones; points in the order in which the triangles use them
-    W = q['W']; i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); w[w < .02] = 0; F = q['F']; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
+    W = q['W']; i = np.argsort(-W, 1)[:, :4]; w = np.take_along_axis(W, i, 1); w[w < .02] = 0; F = q['F']; i, w = (np.pad(a, ((0, 0), (0, 4 - a.shape[1]))) for a in (i, w)); F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
     u, first = np.unique(F.ravel(), return_index=True); order = u[np.argsort(first)]; new = np.full(len(W), -1); new[order] = np.arange(len(order)); return dict(V=q['V'][order], N=q['N'][order], U=q['U'][order], C=np.clip(q['C'][order], 0, 1), J=(i * (w > 0))[order], W=w[order], F=new[F])
 scale = lambda p: 1024 if np.abs(p['V']).max() > 6 else 4096
 def write(parts, extras, dst):

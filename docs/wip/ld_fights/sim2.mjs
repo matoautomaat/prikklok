@@ -1,0 +1,5 @@
+import fs from 'fs'; let s=fs.readFileSync(new URL('./sim.mjs',import.meta.url),'utf8').replace('for (const g of GUARDS) for','for (const g of T) for').replace("[1,8,9],[2,8,10],[3,5,7],[3,8,8],[3,8,11],[4,8,11],[6,8,11],[3,11,13],[6,11,13]","[1,8,9],[3,8,8],[3,8,11],[4,8,11],[6,8,11]").replace('[0,1,2,3]','[0,1,2]');
+const mk=(id,skill,team)=>({id,skill,team}); globalThis.T=[
+mk('hallA','easy',[['vonkel',0,8,'calm'],['dakko',0,9,'proud']]),mk('hallB','easy',[['bambas',0,8,'calm'],['dakko',0,9,'proud']]),mk('hallC','easy',[['vliero',0,8,'calm'],['dakko',0,9,'proud']]),
+mk('dragA','hard',[['vonkel',0,11,'brave'],['geodor',0,11,'calm'],['zijdra',0,13,'proud']]),mk('dragB','hard',[['vonkel',0,11,'brave'],['geodor',0,12,'calm'],['zijdra',0,13,'proud'],['dakko',0,13,'proud']]),mk('dragC','hard',[['vonkel',0,11,'brave'],['geodor',0,11,'calm'],['zijdra',0,13,'proud'],['theepo',1,14,'proud'],['dakko',0,13,'proud']]),
+]; fs.writeFileSync('/tmp/claude-0/s/315604982439/scratchpad/ld_fights/sim2x.mjs',s); await import('./sim2x.mjs');

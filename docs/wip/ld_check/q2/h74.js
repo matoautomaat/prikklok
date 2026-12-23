@@ -1,0 +1,2 @@
+await ev(async () => { window.HP = await import('/sky/places/haunt.js'); });
+log(await ev(async () => { const g = __sky, c = HP.CANDLES.find(q => q.id === 'vault'), l = []; const t = VT.R.now(); g.cam.yaw = 0; const a = await BOT.go({ x: c.x, y: HP.ROOMS[c.room].y0, z: c.z }, { real: 7000, near: 1.7 }); l.push('vault', a, BOT.at(), Math.round(VT.R.now() - t)); await VT.run(0.4); l.push(await H.press()); await VT.run(1.2); l.push(g.resto.state.lit, g.resto.act); return l; })); await shot('candle_vault');

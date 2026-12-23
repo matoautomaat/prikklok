@@ -1,0 +1,12 @@
+pre="""await bot(); await ev(async () => { window.HP = await import('/sky/places/haunt.js'); if (!BOT.p0) { BOT.p0 = BOT.path; BOT.path = (to, o) => { const L = __sky.C.solids.filter(s => s.name === 'door' && !(Math.abs(s.cx + 9) < 0.2 && Math.abs(s.cz + 8.45) < 0.2)).map(s => [s, s.gone]); for (const [s] of L) s.gone = true; const r = BOT.p0(to, o); for (const [s, g] of L) s.gone = g; return r; }; }
+ H.cand = async id => { const g = __sky, c = HP.CANDLES.find(q => q.id === id), l = [], t = VT.R.now(); g.cam.yaw = g.p.yaw; for (let k = 0; k < 4; k++) { const f = []; const a = await BOT.go({ x: c.x, y: HP.ROOMS[c.room].y0, z: c.z }, { real: 7000, near: 1.7, max: 60000, stop: () => { const q = g.resto.act; if (q && !f.includes(q)) f.push(q); return false; } }); await VT.run(0.4); const b = g.offer?.label; l.push(a.ok ? 'there ' + a.t + 's lens ' + a.lens + ' jumps ' + a.jerk : JSON.stringify(a), 'met ' + f, b); if (b) { g.act(); await VT.run(1.5); } if (g.resto.state.lit.includes(id)) break; await VT.run(2); } return [id, g.resto.state.lit.join(), BOT.at(), Math.round(VT.R.now() - t) + ' ms', ...l]; }; });
+"""
+def w(n,ids,pre_=''):
+    open(f'q2/{n}.js','w').write(pre+pre_+"".join(f"log(await ev(() => H.cand('{i}'))); await shot('candle_{i}');\n" for i in ids))
+open('q2/d0.js','w').write("await open('lang=nl&film=0&weather=clear&hour=0.5&tier=medium&place=haunt');\n")
+w('d1',['library','music'],"await ev(async () => { __sky.resto.soft = false; __sky.set(0, 0, 20, Math.PI); await VT.run(1); });\n")
+w('d2',['child','attic']); w('d3',['vault'])
+open('q2/d4.js','w').write("""log(await ev(async () => { const l = [], g = __sky; await VT.run(1); l.push(await H.film(30), BOT.info()); const s = HP.SEATS[0]; l.push(await BOT.go({ x: s.x + 0.6, y: s.y, z: s.z }, { real: 8000, near: 1.3, max: 60000 })); await VT.run(0.5); l.push(await H.press()); await VT.run(3); l.push(await H.film(40), BOT.info()); return l; })); await shot('haunt_table');
+log(await ev(async () => { const l = [], g = __sky; l.push(g.offer?.label); g.act(); await VT.run(1.5); l.push(BOT.info(), g.resto.state); l.push(await BOT.go({ x: 0, y: 0, z: 38 }, { real: 9000, near: 1.5, max: 60000 })); return l; })); await shot('haunt_out');
+""")
+open('q2/d5.js','w').write(open('done/h4.js').read().split("for (const id of")[0]+"for (const [id, s] of [['door', false], ['hands', true], ['rocker', true], ['whisper', true], ['trunk', true], ['face', true], ['figure', true]]) log(await ev(a => H.fright(a[0], a[1]), [id, s]));\n")

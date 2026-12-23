@@ -14,7 +14,7 @@ def piece(ground=None, lo=True, reach=1.4, dark=1.0):
     def d(f): PIECES[f.__name__] = (f, dict(ground=ground, reach=reach, dark=dark), lo); return f
     return d
 C = lambda *a: np.array(a, float)
-RED, BLUE, CREAM, GREEN, WINE, NAVY = C(.80, .24, .24), C(.27, .47, .76), C(1, .95, .84), C(.36, .58, .34), C(.62, .20, .28), C(.25, .36, .60)
+RUGB, RUGG = C(.50, .50, .55), C(.48, .62, .42); RED, BLUE, CREAM, GREEN, WINE, NAVY = C(.80, .24, .24), C(.27, .47, .76), C(1, .95, .84), C(.36, .58, .34), C(.62, .20, .28), C(.25, .36, .60)
 F01, F12, F23 = 6.4, 8.8, 13.8                                      # from floor to floor (places/castle.js: F0..F3)
 
 # ------------------------------------------------------------------ more tools
@@ -125,7 +125,7 @@ def chain(p, a, b, r=.05, link=.42):
 @piece()
 def sk_hang(p):
     for x in (-1, 1):
-        for z in (-1, 1): chain(p, (0, 0, 0), (x * 1.3, -9, z * 1.3))
+        for z in (-1, 1): chain(p, (0, 0, 0), (x * 1.3, -9, z * 1.3), .05, .62)
     p.lathe([(0, .3), (.2, .25), (.24, 0), (.12, -.2), (0, -.25)], 8, 'iron', b=0, soft=70)
 @piece()
 def sk_arm(p): # a beam that sticks out of the rock and holds a chain at its end (0, 0, 0); it comes from -z
@@ -164,7 +164,7 @@ def sk_bell(p):
 # ------------------------------------------------------------------ the castle, seen from outside. origin: the middle of the ground floor (0, F0, -32)
 X, ZH, HT = 15., 15.3, F01 + F12
 @piece(reach=3, lo=True)
-def ck_rock(p): rock(p, 24.6, 27, 44, 11, 31, .13, k=2.2, belly=.62, lumps=9); rock(p, 7, 14, 12, 6, 33, .2, -13, -9, 8, None, 2); rock(p, 6, 12, 12, 6, 34, .2, 14, -8, -6, None, 2); rock(p, 5, 9, 10, 5, 35, .2, 6, -7, 15, None, 2)
+def ck_rock(p): rock(p, 24.6, 27, 44, 11, 31, .13, 0, -.12, 0, k=2.2, belly=.62, lumps=9); rock(p, 7, 14, 12, 6, 33, .2, -13, -9, 8, None, 2); rock(p, 6, 12, 12, 6, 34, .2, 14, -8, -6, None, 2); rock(p, 5, 9, 10, 5, 35, .2, 6, -7, 15, None, 2)
 @piece(reach=2.2)
 def ck_keep(p):
     G_ = 1.7; T = 1.0
@@ -175,9 +175,9 @@ def ck_keep(p):
         for a, b in (((-X, -2.2), (2.2, X)) if y < 1 else ((-X, X),)) if False else ([(-X, -2.2), (2.2, X)] if y < 1 else [(-X, X)]): p.box(((a + b) / 2, y, ZH), (b - a, h, w * 2), 'stone', b=.06, tint=t, n=(3, 1, 1))
     # the terrace on top: floor (not where the stairs come up) and the low wall with its teeth
     V0, V1, W0, W1 = -14.4, -7.2, 6.4, 13.6
-    for a, b, c, d in ((-X, X, -ZH, W0), (-X, V0, W0, W1), (V1, X, W0, W1), (-X, X, W1, ZH)): rect(p, (a, HT, d), (1, 0, 0), (0, 0, -1), b - a, d - c, 'slab', (0, 1, 0), 1.0, 4)
+    for a, b, c, d in ((-X, X, -ZH, W0), (-X, V0, W0, W1), (V1, X, W0, W1), (-X, X, W1, ZH)): rect(p, (a, HT, d), (1, 0, 0), (0, 0, -1), b - a, d - c, 'slab', (0, 1, 0), 1.0, 4, (a + X) / 10.24)
     for s in (-1, 1): p.box((s * X, HT + .5, 0), (.7, 1.1, 2 * ZH + .7), 'stone', b=.05, n=(1, 1, 5), tint=1.03); p.box((0, HT + .5, s * ZH), (2 * X, 1.1, .7), 'stone', b=.05, n=(5, 1, 1), tint=1.03)
-    merlons(p, [(-X, -ZH), (X, -ZH), (X, ZH), (-X, ZH)], HT + 1.0, 1.0, .75, .7, 1.0)
+    merlons(p, [(-X, -ZH), (X, -ZH), (X, ZH), (-X, ZH)], HT + 1.0, 1.05, .8, .7, .95)
     # windows: high coloured ones above, warm small ones below, a rose over the gate
     for s in (-1, 1):
         for z in (-11, -6.5, -2, 9.8): win(p, s * X, F01 + 3.6, z, s * PI / 2, 1.7, 4.4)
@@ -197,21 +197,28 @@ def win(p, x, y, z, ry, w, h):
         for s in (-1, 1): p.box((s * (w / 2 + .1), -.25, .06), (.26, h - .3, .32), 'stone', b=.04, tint=1.1, faces='xXyYZ')
         a = np.linspace(0, PI, 9); p.sweep([((w / 2 + .1) * cos(q), h / 2 - .42 + .72 * sin(q), .06) for q in a], [(-.14, -.13), (.14, -.13), (.14, .16), (-.14, .16)], 'stone', up=(0, 0, 1), tint=1.12); p.box((0, -h / 2 - .1, .12), (w + .6, .24, .5), 'stone', b=.05, tint=1.1, faces='xXyYZ')
 @piece()
-def ck_turret(p): # a corner tower, r 2.6; its foot in the rock. origin 10 m above the ground floor
-    with p.at(0, -10, 0): big(p, 'blue', RED)
+def ck_turret(p): # a corner tower, r 2.6; its foot in the rock. origin 10 m above the ground floor. The roof: ck_capb, ck_capr
+    with p.at(0, -10, 0):
+        tower(p, 0, 0, 2.75, 2.5, -2, 20.4, 14); bands(p, 0, 0, 2.7, 1.2, .5); bands(p, 0, 0, 2.62, 9, .35); crown(p, 0, 0, 2.5, 20.4, .5, 1.1, 10); tower(p, 0, 0, 2.0, 2.0, 21, 23.2, 12)
+        for i, (y, a) in enumerate(((5, .3), (5, 2.4), (12.5, 1.2), (12.5, 3.4), (17, .2), (17, 4.6), (22.2, .8), (22.2, 2.9), (22.2, 5))): slit(p, 0, y, 0, a, .5, 1.3 if y < 20 else .9, r=2.62 if y < 20 else 2.0)
 @piece()
-def ck_turretr(p):
-    with p.at(0, -10, 0): big(p, 'red', BLUE)
-def big(p, tile, flag):
-    tower(p, 0, 0, 2.75, 2.5, -2, 20.4, 14); bands(p, 0, 0, 2.7, 1.2, .5); bands(p, 0, 0, 2.62, 9, .35); crown(p, 0, 0, 2.5, 20.4, .5, 1.1, 10); tower(p, 0, 0, 2.0, 2.0, 21, 23.2, 12); cone(p, 0, 0, 2.75, 23.2, 7.6, tile, 14, flag=flag)
-    for i, (y, a) in enumerate(((5, .3), (5, 2.4), (12.5, 1.2), (12.5, 3.4), (17, .2), (17, 4.6), (22.2, .8), (22.2, 2.9), (22.2, 5))): slit(p, 0, y, 0, a, .5, 1.3 if y < 20 else .9, r=2.62 if y < 20 else 2.0)
+def ck_capb(p): cone(p, 0, 0, 2.75, 13.2, 7.6, 'blue', 14, flag=RED)
 @piece()
-def ck_spire(p): spire(p, 'blue', C(1, .8, .3))
+def ck_capr(p): cone(p, 0, 0, 2.75, 13.2, 7.6, 'red', 14, flag=BLUE)
 @piece()
-def ck_spirer(p): spire(p, 'red', CREAM)
-def spire(p, tile, flag): # a slender tower that grows out of a wall: from y = 0 up, a pointed foot below
-    p.lathe([(1.35, 0), (1.15, -.8, 'stone', {'v': .3}), (.55, -2.4, 'stone', {'v': 0.}), (.02, -3.4, 'stone', {'v': .4})], 10, 'stone', b=0, soft=40); tower(p, 0, 0, 1.35, 1.25, 0, 7.6, 10); bands(p, 0, 0, 1.3, 0, .3, 1.1, 10); crown(p, 0, 0, 1.25, 7.6, .3, .5, 0, 10); cone(p, 0, 0, 1.75, 8.1, 6.2, tile, 10, flag=flag, knob=.12)
+def ck_spire(p): # a slender tower that grows out of a wall: from y = 0 up, a pointed foot below. The roof: ck_tipb, ck_tipr
+    p.lathe([(1.35, 0), (1.15, -.8, 'stone', {'v': .3}), (.55, -2.4, 'stone', {'v': 0.}), (.02, -3.4, 'stone', {'v': .4})], 10, 'stone', b=0, soft=40); tower(p, 0, 0, 1.35, 1.25, 0, 7.6, 10); bands(p, 0, 0, 1.3, 0, .3, 1.1, 10); crown(p, 0, 0, 1.25, 7.6, .3, .5, 0, 10)
     for y, a in ((2, .4), (2, 3.5), (5.4, 1.6), (5.4, 5), (6.2, 0)): slit(p, 0, y, 0, a, .4, 1.0, r=1.3)
+@piece()
+def ck_tipb(p): cone(p, 0, 0, 1.75, 8.1, 6.2, 'blue', 10, flag=C(1, .8, .3), knob=.12)
+@piece()
+def ck_tipr(p): cone(p, 0, 0, 1.75, 8.1, 6.2, 'red', 10, flag=CREAM, knob=.12)
+@piece(lo=False)
+def ck_grid(p): # a gate of iron bars, 2.6 wide, 3.1 high; y = 0 at its foot
+    for i in range(7): p.tube([(-1.2 + i * .4, -.02, 0), (-1.2 + i * .4, 3.1, 0)], .045, 'iron', 6); p.lathe([(0, .02), (.06, .2, 'iron')], 5, 'iron', b=0) if i == 3 else None
+    for y in (.35, 1.2, 2.05, 2.9): p.box((0, y, 0), (2.6, .11, .13), 'iron', b=.02)
+    for i in range(7):
+        for y in (1.2, 2.05): p.box((-1.2 + i * .4, y, 0), (.12, .12, .17), 'gold', b=.02)
 @piece()
 def ck_gate(p): # the gate house. origin (0, F0, -16.7), looks to +z; the way in is 3.4 wide
     for s in (-1, 1):
@@ -234,18 +241,6 @@ def ck_bridge(p): # from z = 0 (the round platform) to z = -9, 4.4 wide, along -
     p.box((0, -.15, -4.4), (4.6, .3, 9.4), 'slab', b=.05, n=(1, 1, 4), side='stone', grain=2); a = np.linspace(0, PI, 9)
     for s in (-1, 1): p.box((s * 2.35, .2, -4.4), (.3, .5, 9.4), 'stone', b=.05, n=(1, 1, 4), tint=1.08); P = [(s * 2.2, -.3 - 2.4 * (1 - sin(q)), -4.4 + 4.4 * cos(q)) for q in a]; n = len(a); U = [(s * 2.2, -.3, q[2]) for q in P]; p.put('stone', P + U, [(s, 0, 0)] * (2 * n), uv('stone', [q[2] / 10.24 for q in P + U], [-q[1] / 3 for q in P + U]), BASE, [t for i in range(n - 1) for t in ([i, i + 1, i + n], [i + 1, i + n + 1, i + n])]); [p.lathe([(0, .3), (.14, .26, 'gold'), (.2, .1, 'gold'), (.1, 0, 'gold')], 7, 'gold', b=0) for _ in ()]
     for i in range(n - 1): p.put('stone', [(-2.2, *P[i][1:]), (2.2, *P[i][1:]), (2.2, *P[i + 1][1:]), (-2.2, *P[i + 1][1:])], [(0, -1, 0)] * 4, uv('stone', [0, .4, .4, 0], [0, 0, .5, .5]), BASE * .8, [[0, 1, 2], [0, 2, 3]])
-@piece()
-def ck_hut(p): # the house over a stair, 7.2 square, a door to +x. origin: its middle, on the terrace
-    a = 3.6 + .3; H = 4.6
-    for s in (-1, 1): rect(p, (-a * s, 0, a * s), (s, 0, 0), (0, 1, 0), 2 * a, H, n=(0, 0, s))
-    rect(p, (-a, 0, -a), (0, 0, 1), (0, 1, 0), 2 * a, H, n=(-1, 0, 0)); rect(p, (a, 0, a), (0, 0, -1), (0, 1, 0), a - 1.2, H, n=(1, 0, 0)); rect(p, (a, 0, -1.2), (0, 0, -1), (0, 1, 0), a - 1.2, H, n=(1, 0, 0)); rect(p, (a, 3.1, 1.2), (0, 0, -1), (0, 1, 0), 2.4, H - 3.1, n=(1, 0, 0))
-    hutroof(p, a, H, 'red', BLUE); frame(p, a, 0, 0, PI / 2, 1.2, 3.1); slit(p, 0, 2.6, a, 0, .8, 1.4); slit(p, 0, 2.6, -a, PI, .8, 1.4); slit(p, -a, 2.6, 0, -PI / 2, .8, 1.4)
-@piece()
-def ck_hutb(p):
-    a = 3.6 + .3; H = 4.6
-    for i in range(4):
-        with p.at(ry=i * PI / 2): rect(p, (-a, 0, a), (1, 0, 0), (0, 1, 0), 2 * a, H, n=(0, 0, 1)); win(p, 0, 2.3, a, 0, 1.4, 3)
-    hutroof(p, a, H, 'blue', RED)
 def hutroof(p, a, H, tile, flag):
     p.box((0, H + .1, 0), (2 * a + .5, .4, 2 * a + .5), 'stone', b=.06, tint=1.1); pyr(p, 0, 0, a + .35, H + .4, 9.5, tile, .03); p.lathe([(0, H + 11.2), (.06, H + 11), (.06, H + 10.4), (.22, H + 10.1), (.2, H + 9.8), (.1, H + 9.6)], 8, 'gold', b=0, soft=60); pennant(p, 0, H + 10.4, 0, 2.2, .9, flag)
     for i in range(4):
@@ -256,6 +251,12 @@ def frame(p, x, y, z, ry, half, h, d=.12, tint=1.12):
         for s in (-1, 1): p.box((s * (half + .16), h / 2, 0), (.32, h, d * 2), 'stone', b=.04, tint=tint, faces='xXyYzZ')
         p.box((0, h + .2, 0), (2 * half + .9, .42, d * 2 + .08), 'stone', b=.05, tint=tint)
         if not p.lo: p.box((0, h + .24, d + .06), (.36, .56, .14), 'gold', b=.04)
+@piece()
+def ck_hut(p): # the house over a stair, 7.2 square, a door to +x. origin: its middle, on the terrace
+    a = 3.6 + .3; H = 4.6
+    for s in (-1, 1): rect(p, (-a * s, 0, a * s), (s, 0, 0), (0, 1, 0), 2 * a, H, n=(0, 0, s))
+    rect(p, (-a, 0, -a), (0, 0, 1), (0, 1, 0), 2 * a, H, n=(-1, 0, 0)); rect(p, (a, 0, a), (0, 0, -1), (0, 1, 0), a - 1.2, H, n=(1, 0, 0)); rect(p, (a, 0, -1.2), (0, 0, -1), (0, 1, 0), a - 1.2, H, n=(1, 0, 0)); rect(p, (a, 3.1, 1.2), (0, 0, -1), (0, 1, 0), 2.4, H - 3.1, n=(1, 0, 0))
+    hutroof(p, a, H, 'red', BLUE); frame(p, a, 0, 0, PI / 2, 1.2, 3.1); slit(p, 0, 2.6, a, 0, .8, 1.4); slit(p, 0, 2.6, -a, PI, .8, 1.4); slit(p, -a, 2.6, 0, -PI / 2, .8, 1.4)
 @piece(reach=1.8)
 def ck_ptower(p): # the tower of the princess. origin (0, F3, -42): the floor of her open room; the door is 13.8 lower
     with p.at(0, -F23, 0): ptower(p)
@@ -321,6 +322,15 @@ def ivybox(p, x, y, z):
     q = np.random.default_rng(int(x * 100) + 7)
     for i in range(9):
         with p.at(x - .45 + i * .11, y + q.uniform(0, .1), z + q.uniform(-.05, .1)): p.lathe([(0, .09), (.09, .03), (.06, -.05), (0, -.08)], 5, 'cloth' if i % 2 else 'grass', b=0, tint=(C(1, .45, .5), C(1, .85, .45), CREAM)[i % 3] if i % 2 else 1)
+@piece()
+def sk_puff(p): # a big velvet cushion: whoever lands on it goes up. top y = 0, r 1.5, 0.9 deep
+    p.lathe([(0, 0), (.25, -.05, 'cloth', {'tint': C(1, .82, .42)}), (.8, .0, 'cloth', {'tint': RED * 1.35}), (1.28, -.1, 'cloth', {'tint': RED * 1.35}), (1.5, -.34, 'cloth', {'tint': RED * 1.2}), (1.3, -.58, 'cloth', {'tint': RED * 1.05})], 16, 'cloth', b=0, soft=70)
+    a = np.arange(16) * TAU / 16; p.sweep([(1.5 * cos(q), -.34, 1.5 * sin(q)) for q in a], [(-.06, -.05), (.06, -.05), (.06, .05), (-.06, .05)], 'gold', closed=True); p.lathe([(1.2, -.52), (1.34, -.56, 'wood'), (1.34, -.9, 'wood')], 16, 'wood', b=0)
+    for q in np.arange(8) * TAU / 8 + .2: p.box((1.5 * cos(q), -.52, 1.5 * sin(q)), (.12, .26, .12), 'gold', b=.03, taper=(.5, .5))
+@piece(lo=False)
+def cv_bench(p): # you sit looking to +z, seat at .44
+    p.box((0, .4, 0), (1.9, .08, .5), 'wood', b=.02); p.box((0, .78, -.24), (1.9, .3, .06), 'wood', b=.02, tint=.95)
+    for s in (-1, 1): p.box((s * .78, .2, 0), (.1, .4, .46), 'wood', b=.02, tint=.8); p.box((s * .78, .6, -.25), (.09, .8, .08), 'wood', b=.02, tint=.8)
 @piece(ground=0)
 def cv_housea(p): house(p, 5.2, 4.4, 2.8, 'blue', 2.6)
 @piece(ground=0)
@@ -416,7 +426,7 @@ def ci_gate(p):
     wheelamp(p, 0, 10.5, h, 3.9, 1.1); [barrel(p, *q) for q in ((-6.1, 14), (-5.2, 14.2), (6.1, 7.1))]; crate(p, 6.0, 14.1, .9, 0, .2); crate(p, 5.1, 14.3, .6, 0, .5)
 @piece(lo=False)
 def ci_hall(p):
-    h = 5.6; room(p, -7, 7, -15, 6, h, [('s', 0, 1.5, 3.1), ('w', -7, 1.2, 3.1), ('e', -7, 1.2, 3.1)], beams=3); rug(p, 0, -4, 5.4, 17, BLUE * 1.15)
+    h = 5.6; room(p, -7, 7, -15, 6, h, [('s', 0, 1.5, 3.1), ('w', -7, 1.2, 3.1), ('e', -7, 1.2, 3.1)], beams=3); rug(p, 0, -4, 5.4, 17, RUGB)
     table(p, 0, -6.5, 1.7, 9.4); [bench(p, s * 1.45, -6.5, 8.8) for s in (-1, 1)]; q = np.random.default_rng(4)
     for i in range(7):
         for s in (-1, 1): plate(p, s * .52, .915, -10.6 + i * 1.35); cup(p, s * .3, .91, -10.2 + i * 1.35)
@@ -475,7 +485,7 @@ def rack(p, x, z, ry, k):
             else: p.box((u, 1.2, .2), (.1, 1.5, .03), 'iron', b=0); p.box((u, 1.98, .2), (.32, .06, .07), 'gold', b=0); p.box((u, 2.14, .2), (.05, .28, .05), 'wood', b=0)
 @piece(lo=False)
 def ci_suits(p):
-    h = 5.6; room(p, 7, 14.7, -1, 6.4, h, [('n', 10.8, 1.3, 3.1), ('s', 10.8, 1.3, 3.1)], wall=C(.92, .94, 1.0)); rug(p, 10.8, 2.7, 2.2, 6.6, NAVY * 1.6); [armourpost(p, x, z, 0) for x, z in ((8.4, 1.4), (13.2, 4), (8.4, 4), (13.2, 1.4))]; torch(p, 7.3, 2.6, 2.7, PI / 2); torch(p, 14.4, 2.6, 2.7, -PI / 2); pic(p, (14.38, 3.9, 2.7), (0, 0, 1), (0, 1, 0), 2.0, 1.2 if False else 1.6, 'sky'); hangb(p, 7.3, 3.4, 5.2, PI / 2, .9, 2.4, 'bannerb')
+    h = 5.6; room(p, 7, 14.7, -1, 6.4, h, [('n', 10.8, 1.3, 3.1), ('s', 10.8, 1.3, 3.1)], wall=C(.92, .94, 1.0)); rug(p, 10.8, 2.7, 2.2, 6.6, RUGB); [armourpost(p, x, z, 0) for x, z in ((8.4, 1.4), (13.2, 4), (8.4, 4), (13.2, 1.4))]; torch(p, 7.3, 2.6, 2.7, PI / 2); torch(p, 14.4, 2.6, 2.7, -PI / 2); pic(p, (14.38, 3.9, 2.7), (0, 0, 1), (0, 1, 0), 2.0, 1.2 if False else 1.6, 'sky'); hangb(p, 7.3, 3.4, 5.2, PI / 2, .9, 2.4, 'bannerb')
 def spiralstair(p, turns, d, rise, half=3.35, r0=.55):
     """steps in a square room round a post; d: the way it turns; it starts at -z (a = 0) like places/castle.js"""
     n = round(turns * 16); da = turns * TAU / n
@@ -494,7 +504,7 @@ def ci_stair(p): # the east stair: from the ground floor to the library
     slit(p, 14.4, 9.8, 10, -PI / 2, 1.2, 2.6, 'glass'); slit(p, 10.8, 10.4, 14.7, PI, 1.2, 2.6, 'glass')
 @piece(lo=False)
 def ci_library(p):
-    h = 8; room(p, -7, 7, 6, 15, h, [('e', 10, 1.2, 3.1), ('n', 0, 1.5, 3.1)], floor='wood', ft=.95, wall=C(1, .95, .9), along='y'); rug(p, 0, 10.2, 3.6, 7, GREEN * 1.6, 'x')
+    h = 8; room(p, -7, 7, 6, 15, h, [('e', 10, 1.2, 3.1), ('n', 0, 1.5, 3.1)], floor='wood', ft=.95, wall=C(1, .95, .9), along='y'); rug(p, 0, 10.2, 3.6, 7, RUGG, 'x')
     for x in (-4.4, 4.4): shelf(p, x, 6.3, 0, 4.2, 4.6, 9, x)
     for i, x in enumerate((-4.7, 0, 4.7)): shelf(p, x, 14.7, PI, 4.2, 4.6, 9, i)
     shelf(p, -6.7, 10.5, PI / 2, 6.8, 4.6, 9, 7); shelf(p, 6.7, 13, -PI / 2, 2.6, 4.6, 9, 9)
@@ -517,7 +527,7 @@ def ci_throne(p):
     pic(p, (0, 5.6, -14.66), (1, 0, 0), (0, 1, 0), 3, 3, 'rose'); wheelamp(p, 0, -8, h, 5.2, 1.5); wheelamp(p, 0, 0, h, 5.2, 1.5)
 @piece(lo=False)
 def ci_landing(p):
-    h = 8; room(p, -14.7, -8, -3, 6, h, [('e', 1, 1.3, 3.1), ('s', -10.8, 1.3, 3.1)], wall=C(.98, .95, .95)); rug(p, -10.9, 1.5, 2.2, 6, BLUE * 1.2); pic(p, (-14.38, 3.2, 1.5), (0, 0, -1), (0, 1, 0), 3.0, 2.4, 'sky'); pic(p, (-11.4, 3.2, -2.68), (1, 0, 0), (0, 1, 0), 2.6, 2.1, 'sky'); torch(p, -14.4, 2.6, 4, PI / 2); torch(p, -14.4, 2.6, -1.4, PI / 2); torch(p, -9, 2.6, -2.7, 0); p.box((-13.9, .4, -2.0), (1.1, .8, .9), 'wood', b=.05); win(p, -14.4, 6.2, 1.5, PI / 2, 1.4, 2.2); wheelamp(p, -11.3, 1.5, h, 4.6, 1.0)
+    h = 8; room(p, -14.7, -8, -3, 6, h, [('e', 1, 1.3, 3.1), ('s', -10.8, 1.3, 3.1)], wall=C(.98, .95, .95)); rug(p, -10.9, 1.5, 2.2, 6, RUGB); pic(p, (-14.38, 3.2, 1.5), (0, 0, -1), (0, 1, 0), 3.0, 2.4, 'sky'); pic(p, (-11.4, 3.2, -2.68), (1, 0, 0), (0, 1, 0), 2.6, 2.1, 'sky'); torch(p, -14.4, 2.6, 4, PI / 2); torch(p, -14.4, 2.6, -1.4, PI / 2); torch(p, -9, 2.6, -2.7, 0); p.box((-13.9, .4, -2.0), (1.1, .8, .9), 'wood', b=.05); win(p, -14.4, 6.2, 1.5, PI / 2, 1.4, 2.2); wheelamp(p, -11.3, 1.5, h, 4.6, 1.0)
 @piece(lo=False)
 def ci_stairb(p): # the west stair: from the first floor up to the terrace
     H = F12 + 4; room(p, -14.7, -7, 6, 15, H, [('n', -10.8, 1.3, 3.1)], ceil=True, noside='e'); D = F12
@@ -529,7 +539,7 @@ def ci_stairb(p): # the west stair: from the first floor up to the terrace
 @piece(lo=False)
 def ci_top(p): # her room at the top of the tower. origin (0, F3, -42)
     with p.at(-1.9, 0, -2.3, ry=.7): p.box((0, .3, 0), (1.3, .4, 2.3), 'wood', b=.05, grain=2); p.box((0, .56, .1), (1.2, .22, 2.1), 'cloth', b=.09, tint=C(1, .72, .8)); p.box((0, .7, -.8), (.9, .18, .5), 'cloth', b=.08); p.box((0, .8, -1.15), (1.4, 1.2, .12), 'wood', b=.05); pic(p, (0, .95, -1.08), (1, 0, 0), (0, 1, 0), .7, .7, 'rose')
-    p.lathe([(0, .02), (1.5, .02, 'cloth', {'tint': C(.62, .78, 1)}), (1.7, .015, 'cloth', {'tint': C(1, .86, .5)})], 18, 'cloth', b=0)
+    p.lathe([(0, .02), (1.5, .02, 'cloth', {'tint': C(.80, .56, .56)}), (1.7, .015, 'cloth', {'tint': C(1, .86, .5)})], 18, 'cloth', b=0)
     with p.at(2.6, 0, -1.6): p.lathe([(0, .62), (.55, .62, 'wood', {'v': 0.}), (.55, .54, 'wood'), (.09, .5, 'wood'), (.09, .1, 'wood'), (.3, 0, 'wood')], 12, 'wood', b=.02); [cup(p, x, .62, z, 'plaster', .12) for x, z in ((-.25, .1), (.25, -.1))]; p.lathe([(.03, .92), (.1, .86, 'plaster'), (.16, .74, 'plaster'), (.1, .62, 'plaster')], 9, 'plaster', b=0, soft=80, tint=C(.7, .85, 1))
     for x, z in ((1.8, -2.4), (3.0, -.7)): # two seats: one for a guest
         with p.at(x, 0, z): p.lathe([(0, .3), (.3, .28, 'cloth'), (.34, .16, 'cloth'), (.28, 0, 'cloth')], 10, 'cloth', b=0, soft=70, tint=RED * 1.2)
@@ -544,7 +554,7 @@ def ci_top(p): # her room at the top of the tower. origin (0, F3, -42)
 # ------------------------------------------------------------------ writing it down
 def build(name, lo, rays):
     f, o, _ = PIECES[name]; p = K.Piece(name, lo, **o); f(p); d = p.bake(rays); big = max(np.ptp(v[0], 0).max() for v in d.values()) > 3.5; bad = [k for k in d if k not in ('stone', 'wood', 'roof', 'metal', 'cloth', 'glow')]; assert not bad, bad
-    for k, v in d.items(): v = d[k] = list(v); g = 128 if big else 256; v[0] = np.round(v[0] * g) / g; v[1] = np.round(unit(v[1]) * 16) / 16; v[3] = np.round(np.clip(v[3], 0, 1) * 24) / 24
+    for k, v in d.items(): v = d[k] = list(v); g = 128 if big else 256; v[0] = np.round(v[0] * g) / g; v[1] = np.round(unit(v[1]) * 8) / 8 * (128 / 127); v[3] = np.round(np.clip(v[3], 0, 1) * 12) / 12; v[2] = np.round(v[2] * [1024, 1024]) / [1024, 1024]
     return d
 if __name__ == '__main__':
     A = sys.argv[1:]; opt = lambda n: A[A.index(n) + 1] if n in A else None; only = opt('--only').split(',') if opt('--only') else None; rays = 14 if '--fast' in A else 32; items, tot = [], [0, 0]
@@ -556,4 +566,4 @@ if __name__ == '__main__':
             if l and n[0] < 260: continue
             n.append(t); items.append((name + ('_lo' if l else ''), d)); tot[l] += t
         q = items[-1 if len(n) == 1 else -2][1]; a, b = np.min([v[0].min(0) for v in q.values()], 0), np.max([v[0].max(0) for v in q.values()], 0); print(f'{name:12s} tris {n} {" ".join(sorted(q))}  x {a[0]:.1f} {b[0]:.1f} y {a[1]:.1f} {b[1]:.1f} z {a[2]:.1f} {b[2]:.1f}', flush=True)
-    d = gzip.compress(G.glb(items, {}), 9, mtime=0); open(A[0], 'wb').write(d); print('total', tot, 'packed', len(d))
+    G.unit = lambda a: a; d = gzip.compress(G.glb(items, {}), 9, mtime=0); open(A[0], 'wb').write(d); print('total', tot, 'packed', len(d))

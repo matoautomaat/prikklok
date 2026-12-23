@@ -1,0 +1,2 @@
+// 390 844 place=castle&hour=0.4
+go('knights'); await nap(1500); return info()@@go('kitchen'); await nap(1300); return info()@@go('armoury'); await nap(1300); return info()@@go('stairs'); await nap(1300); return info()@@go('library'); await nap(1500); return info()@@go('throne'); await nap(1500); return info()@@go('landing'); await nap(1300); return info()@@go('terrace'); await nap(1300); return info()@@go('top'); await nap(1500); return info()@@go('r5'); await nap(1300); return info()

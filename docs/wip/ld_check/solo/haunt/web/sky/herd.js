@@ -1,0 +1,111 @@
+// CLOUD GARDEN: everything that stands in the garden more than once, in as few strokes as possible.
+// All models of one material are one object for the graphics card. For every picture I only say which ones
+// it has to draw: the full model near by, the light one far away and for the shadows, nothing out of sight.
+//   const H = createHerds(group, { dress, holed })      dress(material): the same material, made for this; holed(material): with a hole around you
+//   const P = H.add(parts, n, { lo, cast, solid })      n places for one model; P.set(i, matrix) at any time
+//   H.finish()                                          after the last add()
+//   H.cull(o)                                           once a picture; see there
+import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
+
+// what one object draws: which models (starts, counts) at which places (ids)
+class List {
+  constructor(n) { const w = Math.ceil(Math.sqrt(n)); this.starts = new Int32Array(n); this.counts = new Int32Array(n); this.ids = new Uint32Array(w * w); this.tex = new THREE.DataTexture(this.ids, w, w, THREE.RedIntegerFormat, THREE.UnsignedIntType); this.tex.needsUpdate = true; this.n = 0; this.new = false; }
+  put(i, r) { const n = this.n++; this.starts[n] = r.start; this.counts[n] = r.count; if (this.ids[n] !== i) { this.ids[n] = i; this.new = true; } }
+  done() { if (this.new) { this.tex.needsUpdate = true; this.new = false; } return this.n; }
+}
+// Normals and colours in bytes instead of whole numbers with a comma: 11 bytes a corner in place of 24, and nobody sees it.
+const bright = g => { const c = g.attributes.color; if (!(c?.array instanceof Float32Array)) return !!c && !c.normalized; if (c.itemSize !== 3) return true; for (const v of c.array) if (v > 1.001) return true; return false; }; // more than white, or alpha: then all of that batch keeps its numbers
+function slim(g, wide) {
+  const { normal: n, color: c } = g.attributes; if (!(n?.array instanceof Float32Array) && !(c?.array instanceof Float32Array)) return g; const o = new THREE.BufferGeometry(); for (const k in g.attributes) o.setAttribute(k, g.attributes[k]); o.setIndex(g.index);
+  if (n?.array instanceof Float32Array) { const a = new Int8Array(n.count * 4); for (let i = 0; i < n.count; i++) { a[i * 4] = n.getX(i) * 127; a[i * 4 + 1] = n.getY(i) * 127; a[i * 4 + 2] = n.getZ(i) * 127; } o.setAttribute('normal', new THREE.BufferAttribute(a, 4, true)); }
+  if (c?.array instanceof Float32Array && !wide) { const a = new Uint8Array(c.count * 3); for (let i = 0; i < a.length; i++) a[i] = Math.min(255, Math.round(c.array[i] * 255)); o.setAttribute('color', new THREE.BufferAttribute(a, 3, true)); }
+  return o;
+}
+// What stands still never changes any more: once the graphics card has it, the page lets go of its own copy. (A lost card? Then the whole game is built again.)
+export const handOver = g => { for (const a of [...Object.values(g.attributes), g.index]) if (a) a.onUpload(function () { this.array = new this.array.constructor(0); }); return g; };
+// three's batch with my own list instead of its own count of everything, and another list for the shadows
+class Herd extends THREE.BatchedMesh {
+  use(l) { this._multiDrawStarts = l.starts; this._multiDrawCounts = l.counts; this._multiDrawCount = l.n; this._indirectTexture = l.tex; }
+  onBeforeRender() { this.use(this.lit); }
+  onBeforeShadow() { this.use(this.dark); }
+}
+// The land, the rock, the paths, the water: what stands still. One object for each paint, and of every piece only the squares in view are drawn.
+//   chop(pos, idx, S, pad)   puts the triangles in order, square after square of S metres -> [{ from, count, box }]
+//   new Field(material, [{ geo, cuts, on }])   on: may it be drawn at all (near or far form), isle: not while this one is far; F.cull(planes, every) once a picture
+export function chop(pos, idx, S, pad = 0.6) {
+  const by = new Map(), n = idx.length; for (let i = 0; i < n; i += 3) { const a = idx[i] * 3, b = idx[i + 1] * 3, c = idx[i + 2] * 3, k = Math.floor((pos[a] + pos[b] + pos[c]) / 3 / S) * 4096 + Math.floor((pos[a + 2] + pos[b + 2] + pos[c + 2]) / 3 / S); let l = by.get(k); if (!l) by.set(k, l = []); l.push(idx[i], idx[i + 1], idx[i + 2]); }
+  const cuts = []; let at = 0; for (const k of [...by.keys()].sort((a, b) => a - b)) { const l = by.get(k); cuts.push({ from: at, count: l.length, box: boxOf(pos, l, 0, l.length, pad) }); for (const v of l) idx[at++] = v; } return cuts;
+}
+export function boxOf(pos, idx, from, to, pad) { const b = [1e9, 1e9, 1e9, -1e9, -1e9, -1e9]; for (let i = from; i < to; i++) for (let c = 0; c < 3; c++) { const v = pos[idx[i] * 3 + c]; if (v < b[c]) b[c] = v; if (v > b[c + 3]) b[c + 3] = v; } for (let c = 0; c < 3; c++) { b[c] -= pad; b[c + 3] += pad; } return new Float32Array(b); }
+export class Field extends THREE.BatchedMesh {
+  constructor(m, list) {
+    super(1, list.reduce((a, q) => a + q.geo.attributes.position.count, 0), list.reduce((a, q) => a + q.geo.index.count, 0), m); this.list = list; let n = 0;
+    for (const q of list) { q.at = this._geometryInfo[this.addGeometry(q.geo)].start; n += q.cuts.length; q.geo = null; } this._multiDrawStarts = new Int32Array(n); this._multiDrawCounts = new Int32Array(n); this._multiDrawCount = 0; this.wide = this.geometry.index.array.BYTES_PER_ELEMENT; this.frustumCulled = false; this.matrixAutoUpdate = false; this.visible = false; handOver(this.geometry);
+  }
+  cull(planes, every, skip) { // skip: a box, what is wholly in it is out of sight anyway; neighbours in the list that are both in view go in one stroke
+    let n = 0, end = -1; const A = this._multiDrawStarts, B = this._multiDrawCounts, w = this.wide;
+    for (const q of this.list) { if ((!q.on || q.isle?.far) && !every) continue; for (const c of q.cuts) { if (!every && (!within(planes, c.box) || skip && holds(skip, c.box))) continue; const from = q.at + c.from; if (from === end) B[n - 1] += c.count; else { A[n] = from * w; B[n++] = c.count; } end = from + c.count; } }
+    this._multiDrawCount = n; this.visible = n > 0;
+  }
+  onBeforeRender() {} onBeforeShadow() {}
+}
+const holds = (a, b) => b[0] >= a[0] && b[1] >= a[1] && b[2] >= a[2] && b[3] <= a[3] && b[4] <= a[4] && b[5] <= a[5];
+const within = (P, b) => { for (let i = 0; i < 6; i++) { const p = P[i], n = p.normal; if (n.x * (n.x > 0 ? b[3] : b[0]) + n.y * (n.y > 0 ? b[4] : b[1]) + n.z * (n.z > 0 ? b[5] : b[2]) + p.constant < 0) return false; } return true; };
+const tris = l => l.reduce((a, p) => a + (p.geometry.index?.count || p.geometry.attributes.position.count) / 3, 0);
+
+export function createHerds(group, { dress, holed }) {
+  const flock = new Map(), all = []; let N = 0, M = null, data = new Float32Array(16 * 256);
+  const bucket = m => { let b = flock.get(m); if (!b) flock.set(m, b = { m, geo: new Map(), verts: 0, idx: 0, most: 0, near: null, veil: null }); return b; };
+  const range = p => { // where this model is in the big one
+    const b = bucket(p.material), g = p.geometry; let r = b.geo.get(g); if (!r) { if (!g.index) g.setIndex([...Array(g.attributes.position.count).keys()]); b.geo.set(g, r = { b, start: 0, count: g.index.count }); b.verts += g.attributes.position.count; b.idx += g.index.count; } return r;
+  };
+  function add(parts, n, { cast = true, lo = null, solid = false } = {}) {
+    const box = new THREE.Box3(); for (const p of parts) { p.geometry.boundingBox || p.geometry.computeBoundingBox(); box.union(p.geometry.boundingBox); }
+    const c = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), r = size.length() / 2, at = N; N += n; if (N * 16 > data.length) { const d = new Float32Array(N * 32); d.set(data); data = d; }
+    const near = parts.map(range), far = lo ? lo.map(range) : null; for (const l of [near, far]) if (l) for (const q of l) q.b.most += n;
+    // a heavy model may change to the light one sooner than a light one
+    const P = { n, at, near, far, cast, solid, sph: new Float32Array(n * 4), half: size.multiplyScalar(0.5), heavy: Math.min(2.4, Math.max(0.6, Math.sqrt(tris(parts) / 1500))) };
+    P.set = (i, m) => {
+      const e = m.elements, k = i * 4, s = P.sph; (M ? M.image.data : data).set(e, (at + i) * 16); if (M) M.fresh = true;
+      s[k] = e[0] * c.x + e[4] * c.y + e[8] * c.z + e[12]; s[k + 1] = e[1] * c.x + e[5] * c.y + e[9] * c.z + e[13]; s[k + 2] = e[2] * c.x + e[6] * c.y + e[10] * c.z + e[14];
+      s[k + 3] = r * Math.sqrt(Math.max(e[0] * e[0] + e[1] * e[1] + e[2] * e[2], e[4] * e[4] + e[5] * e[5] + e[6] * e[6], e[8] * e[8] + e[9] * e[9] + e[10] * e[10]));
+    };
+    all.push(P); return P;
+  }
+  function finish() {
+    const w = Math.max(4, Math.ceil(Math.sqrt(N * 4) / 4) * 4), d = new Float32Array(w * w * 4); d.set(data.subarray(0, N * 16)); M = new THREE.DataTexture(d, w, w, THREE.RGBAFormat, THREE.FloatType); M.needsUpdate = true; data = null;
+    for (const b of flock.values()) {
+      const make = (m, src) => { const h = new Herd(1, src ? 1 : b.verts, src ? 1 : b.idx, m); if (src) h.geometry = src.geometry; h._matricesTexture = M; h.frustumCulled = false; h.receiveShadow = true; h.visible = false; group.add(h); return h; };
+      const h = b.near = make(dress(b.m)); h.name = 'herd'; h.castShadow = true;
+      const wide = [...b.geo.keys()].some(bright); for (const [g, r] of b.geo) r.start = h._geometryInfo[h.addGeometry(slim(g, wide))].start; handOver(h.geometry); const bytes = h.geometry.index.array.BYTES_PER_ELEMENT; for (const r of b.geo.values()) r.start *= bytes;
+      h.lit = new List(b.most); h.dark = new List(b.most); const v = b.veil = make(holed(h.material), h); v.name = 'veil'; v.lit = v.dark = new List(b.most);
+    }
+  }
+  // Between the lens e and you? Measured to the box round the thing, so a long wall counts only where it is. What you stand on never is.
+  // 0: no, 1: about, 2: it really covers you (a wall you slide along is beside you, not before you)
+  function between(P, i, e, me) {
+    const { sph, half, at } = P, src = M.image.data, q = i * 4, o = (at + i) * 16, lx = me.x - e.x, ly = me.y + 0.9 - e.y, lz = me.z - e.z, L = len(lx, ly, lz), far = len(sph[q] - e.x, sph[q + 1] - e.y, sph[q + 2] - e.z); if (far > L + sph[q + 3]) return 0; let found = 0; const r = sph[q + 3];
+    if (sph[q + 1] < me.y) { let on = true; for (let k = 0; k < 3; k += 2) { const a = src[o + k * 4], c = src[o + k * 4 + 2], l = len(a, c, src[o + k * 4 + 1]) || 1; if (Math.abs(a * (me.x - sph[q]) + c * (me.z - sph[q + 2])) / l > (k ? half.z : half.x) * l + 0.5) on = false; } if (on) return 0; }
+    for (let u = 0.03; u < 0.9; u += 0.12) { let d = 0, c0 = 0; const x = e.x + lx * u - sph[q], y = e.y + ly * u - sph[q + 1], z = e.z + lz * u - sph[q + 2]; for (let k = 0; k < 3; k++) { const a = src[o + k * 4], b = src[o + k * 4 + 1], c = src[o + k * 4 + 2], l = Math.sqrt(a * a + b * b + c * c) || 1, w = Math.abs(a * x + b * y + c * z) / l - (k ? k === 1 ? half.y : half.z : half.x) * l, v = Math.max(0, w), s = Math.max(0, k === 1 ? w - 0.7 : r > 1.2 ? w + 0.4 : w); /* eaves stick out: the thing itself is smaller than its box */ d += v * v; c0 += s * s; } if (c0 < 0.07) return 2; if (d < 1.7) found = 1; }
+    return found;
+  }
+  // e: the lens. me: you. seen(x, y, z, r): is it in the picture. T: { tiny, far, near, sees }. open: may things open up around you. every: all of it, once, to warm up
+  const len = (a, b, c) => Math.sqrt(a * a + b * b + c * c); // Math.hypot is slow and leaves garbage, and this runs a few hundred times a picture
+  function cull(o) {
+    const { e, me, seen, T, open, every } = o; o.hid = false; // hid: something really covers you
+    if (!M) return; if (M.fresh) { M.fresh = false; M.needsUpdate = true; } for (const b of flock.values()) { b.near.lit.n = b.near.dark.n = b.veil.lit.n = 0; }
+    for (const P of all) {
+      const { sph, near, far, at, n } = P, dark = P.cast && T.near, lod = T.far * P.heavy;
+      for (let i = 0; i < n; i++) {
+        const q = i * 4, x = sph[q], y = sph[q + 1], z = sph[q + 2], r = sph[q + 3]; if (every) { if (i) break; for (const l of [near, far]) if (l) for (const p of l) { p.b.near.lit.put(at, p); p.b.near.dark.put(at, p); p.b.veil.lit.put(at, p); } break; }
+        const d = len(x - e.x, y - e.y, z - e.z); if (r < 0.002 || r < T.tiny * d || r < 9 && d > T.sees) continue;
+        if (dark && len(x - me.x, 0, z - me.z) < T.near + r) for (const p of far || near) p.b.near.dark.put(at + i, p);
+        if (!seen(x, y, z, r)) continue; const hid = open && !P.solid ? between(P, i, e, me) : 0, veil = hid > 0 || open && !P.solid && d - r < 1.4; if (hid === 2) o.hid = true;
+        for (const p of !veil && far && r < lod * d ? far : near) (veil ? p.b.veil : p.b.near).lit.put(at + i, p);
+      }
+    }
+    for (const b of flock.values()) { const h = b.near; h.dark.done(); h.visible = h.lit.done() + h.dark.n > 0; h.castShadow = h.dark.n > 0; b.veil.visible = b.veil.lit.done() > 0; }
+  }
+  function dispose() { for (const b of flock.values()) for (const h of [b.near, b.veil]) if (h) { h.removeFromParent(); h.lit.tex.dispose(); h.dark.tex.dispose(); h.geometry.dispose(); h.material.dispose(); } M?.dispose(); flock.clear(); all.length = 0; }
+  return { add, finish, cull, dispose, all, flock };
+}

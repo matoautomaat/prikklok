@@ -107,3 +107,11 @@ His words: "add more very scary big monsters, and these are harder to reach ... 
 A fifth lion turtle, old and dark, asleep in a storm: **de Reuzenberg / 巨兽山**. One mountain of about 130 m with caves deep inside. Five giants (巨兽), 5 to 12 m high, each in its own lair at the end of a road that is an
 adventure itself; you hear and see signs of them long before you see them. They can be visited in any order, each is stronger than the one before; the last ones ask for a grown, well mixed team of six near the highest level.
 Losing costs nothing: you are carried outside and can try again. A beaten giant is not dead and cannot be caught: it bows, you may lay your hand on its head, and from then on it is on your side.
+**Monster book** (owner, 04:12 UTC): "like an encyclopedia ... monsters not met yet, monsters not caught yet ... how many are undiscovered". One book with every kind: not met = dark shape and a hint, met, caught; the count always in sight. And a small quiet
+name at the top when a monster is near: its name, its level, caught or not yet. **Giants** (04:09 UTC): see branch feature/giants.
+
+**Night and day** (owner, 04:15 UTC): nights really dark with a starry sky, days bright. **People** (04:14 UTC): from all over the world they walk to the restaurant to eat there.
+
+**Finds** (owner, 04:20 UTC): more jump pads, not too many; things to collect with a count, also in the book (lucky cats 招财猫); treasure chests with clothes and new characters (fixed contents, never by chance, nothing for sale); Asami as a character you have to find, later Noor and Elias.
+
+**Secret character** (owner, 04:27 UTC): a masked villain king of our own, De Maskerkoning / 面具王, joins when all five giants have bowed. No existing comic figure.

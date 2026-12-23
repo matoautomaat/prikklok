@@ -1,0 +1,3 @@
+import * as R from '/home/user/prikklok-lands/web/sky/places/fair_rides.js'; import { makeCourse } from '/home/user/prikklok-lands/web/sky/places/fair.js';
+const O=R.place(),C=makeCourse({level:1}),L=C.solids[0]; for(const n of ['fast','calm']){const T=R.coaster(n);let s='';for(let d=0;d<T.L;d+=6){R.rail(T,d,O);if(O.z<-40)s+=`(${O.x.toFixed(0)},${O.y.toFixed(0)},${O.z.toFixed(0)}) `;}console.log(n,s);}
+for(const a of [0,.3,.6,1,1.3,Math.PI/2,1.9,2.2,2.5,2.8,Math.PI,3.5,3.9,4.3,4.7,5.1,5.5,5.9]){let r=0;while(L.sd(Math.sin(a)*r,Math.cos(a)*r)<0)r+=.5;process.stdout.write(`${a.toFixed(2)}:(${(Math.sin(a)*r).toFixed(0)},${(Math.cos(a)*r).toFixed(0)}) `);} console.log();

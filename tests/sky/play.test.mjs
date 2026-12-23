@@ -105,7 +105,7 @@ test('every word in Dutch and in Chinese; another language gets Dutch', () => {
 
 const ISLES = makeIsles();
 test('every word and every picture the game asks for is there', () => {
-  const dir = new URL('../../web/sky/', import.meta.url), nl = texts('nl'), mine = ['main.js', 'ui.js', 'echo/guide.js', 'echo/book.js', 'echo/stone.js', 'echo/photo.js', 'echo/faces.js']; assert.ok(readdirSync(dir).length > 5);
+  const dir = new URL('../../web/sky/', import.meta.url), nl = texts('nl'), mine = ['main.js', 'ui.js', 'echo/guide.js', 'echo/book.js', 'echo/stone.js', 'echo/photo.js', 'echo/faces.js', 'echo/duel.js', 'echo/duel_ui.js']; assert.ok(readdirSync(dir).length > 5);
   for (const f of mine) {
     const src = readFileSync(new URL(f, dir), 'utf8'); for (const m of src.matchAll(/(?<![\w.$])t\('([\w.]+)'/g)) assert.ok(nl.has(m[1]) || m[1].endsWith('.') || m[1].endsWith('_'), `${f}: ${m[1]}`);
     for (const m of src.matchAll(/(?<![\w.])icon\('(\w+)'\)/g)) assert.ok(ICONS.includes(m[1]), `${f}: picture ${m[1]}`);
@@ -115,7 +115,7 @@ test('every word and every picture the game asks for is there', () => {
 });
 
 test('what stays on this phone: only good values, per person, and it works without a store', () => {
-  const m = store(), a = createProfile('a', m); a.setLook({ who: 'bo', palette: 99 }); assert.deepEqual(a.look, { who: 'bo', palette: 5, umbrella: 0 }); a.set({ sfx: 7, quality: 'ultra', shake: false }); assert.equal(a.settings.sfx, 1); assert.equal(a.settings.quality, 'auto'); assert.equal(a.settings.shake, false);
+  const m = store(), a = createProfile('a', m); a.setLook({ who: 'bo', palette: 99 }); assert.deepEqual(a.look, { who: 'bo', palette: 7, umbrella: 0, head: '', face: '', back: '' }); a.set({ sfx: 7, quality: 'ultra', shake: false }); assert.equal(a.settings.sfx, 1); assert.equal(a.settings.quality, 'auto'); assert.equal(a.settings.shake, false);
   assert.equal(a.visit('camp'), true); assert.equal(a.visit('camp'), false); a.learn('jump'); a.tell('x'); a.stand('isles', { x: 1.234, y: 2, z: 3, yaw: 0.5 }, 9);
   const b = createProfile('a', m); assert.deepEqual(b.areas, ['camp']); assert.equal(b.knows('jump'), 1); assert.ok(b.told('x')); assert.equal(b.at.x, 1.23); assert.equal(b.look.who, 'bo'); assert.deepEqual(createProfile('b', m).areas, []); assert.ok([...m.m.keys()].every(k => k.startsWith('sky.')));
   m.setItem('sky.save.c', '{"look":7,"best":"x","known":[],"areas":{"a":1},"at":{"x":"no"}}'); const c = createProfile('c', m); assert.equal(c.look.who, 'lan'); c.setLook({ who: 'xin' }); assert.equal(createProfile('c', m).look.who, 'xin'); c.setLook({ who: 'nobody' }); assert.equal(c.look.who, 'lan'); assert.equal(c.at, null); const none = createProfile('d', { getItem() { throw 1; }, setItem() { throw 1; } }); none.visit('camp'); assert.deepEqual(none.areas, ['camp']);
@@ -135,6 +135,16 @@ test('no connection: what can wait is done at once and sent later, in the same o
   const S = createStore({ call, id: 'q', store: m, C, clock: () => 1.8e12, patience: [5, 5] }), said = []; S.on((s, w) => { if ('offline' in w) said.push(w.offline); }); await S.do('hello').catch(() => {}); up = false;
   const wait = S.do('gather', { ids: [C.finds.find(f => f.kind === 'crystal').id] }).catch(() => {}); await new Promise(r => setTimeout(r, 30)); assert.equal(S.offline, true); assert.ok(S.waiting > 0); up = true; await wait; await new Promise(r => setTimeout(r, 30)); assert.equal(S.offline, false); assert.ok(calls.includes('gather')); assert.deepEqual(said.slice(-2), [true, false]);
 });
+
+test('no connection: when the line is back the game notices it by itself, also with nothing left to send', async () => {
+  const inner = (await isles()).S; await inner.do('start', { species: FIRST[0] }); let up = true, asked = 0;
+  const call = async (action, args) => { asked++; if (!up) throw Object.assign(new Error('network'), { code: 'network' }); return inner.do(action, args); };
+  const S = createStore({ call, id: 'q2', store: store(), C: ISLES, clock: () => 1.8e12, patience: [5, 5] }); await S.do('hello'); up = false;
+  await assert.rejects(S.do('fight', { wild: 'x' }), e => e.code === 'network'); assert.equal(S.offline, true); up = true; for (let i = 0; i < 40 && S.offline; i++) await new Promise(r => setTimeout(r, 5)); assert.equal(S.offline, false);
+  S.close(); const n = asked; await new Promise(r => setTimeout(r, 40)); assert.equal(asked, n);
+});
+
+test('a text that is not there gives nothing, never its key', () => { const w = console.warn, said = []; console.warn = q => said.push(q); try { const t = texts('nl'); assert.equal(t('no.such.text'), ''); t('no.such.text'); assert.equal(said.length, 1); } finally { console.warn = w; } });
 
 test('there is always one small wish: first a friend, then more, then the stone, then the way', () => {
   const C = ISLES, s = structuredClone(emptyState()), o = { at: { x: 0, y: 2, z: 10 }, C, wilds: [], now: 0, areas: ['camp'], told: () => false, area: a => a.key, zh: false }, nl = texts('nl'), zh = texts('zh'), say = w => { assert.ok(nl.has(w.text[0]) && zh.has(w.text[0]), w.text[0]); assert.ok(ICONS.includes(w.icon), w.icon); return w.key; };

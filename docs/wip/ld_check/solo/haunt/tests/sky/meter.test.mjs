@@ -1,0 +1,25 @@
+// The small honest meter (echo/meter.js) and the calm rhythm that saves the battery (device.js: pace.calm).
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import { createMeter, forget } from '../../web/sky/echo/meter.js';
+import { createPace } from '../../web/sky/device.js';
+
+test('the meter: pictures a second, the slowest second, the longest picture and what was going on, under 1 kB', () => {
+  forget(); const m = createMeter({ about: () => ({ tier: 'medium', step: 1, w: 844, h: 390, dpr: 3 }) }); assert.equal(m.report(), null, 'nothing to tell yet');
+  for (let i = 0; i < 600; i++) m.frame(1 / 60, 'camp'); m.frame(0.21, 'battle'); for (let i = 0; i < 40; i++) m.frame(1 / 25, 'meadow'); for (let i = 0; i < 60; i++) m.frame(1 / 30, 'book', 1); m.frame(90, 'away'); m.lost('lost'); m.loaded(7.2);
+  const r = m.report(); assert.equal(r.at, 'battle'); assert.equal(r.long, 210); assert.ok(r.fps > 40 && r.fps < 60); assert.ok(r.low < 27 && r.low > 10); assert.ok(r.late > 0.05 && r.late < 0.07, '30 a second by choice is not late: ' + r.late); assert.equal(r.lost, 1); assert.equal(r.load, 7.2); assert.ok(r.min < 1, 'the hour the phone lay in a pocket does not count'); assert.ok(JSON.stringify(r).length < 1000);
+  assert.equal(createMeter().report().lost, 1, 'the game that built itself again goes on counting');
+});
+
+// a screen of hz with pictures that cost `ms`
+function run(pace, { hz = 60, s = 10, ms = 5, from = 1000 }) { let t = from, last = from, n = 0, busy = 0; const end = from + s * 1000, beat = 1000 / hz; while (t < end) { t = Math.max(t + beat, Math.ceil(busy / beat - 1e-6) * beat); if (!pace.turn(t)) continue; pace.frame((t - last) / 1000); last = t; n++; busy = t + (typeof ms === 'function' ? ms((t - from) / 1000) : ms); } return { fps: n / s, t }; }
+test('standing still: 30 a second on every screen, and at once 60 again with the same sharpness', () => {
+  for (const hz of [60, 90, 120]) { const steps = [], pace = createPace({ sharp: v => steps.push(v), lower: () => false }); let a = run(pace, { hz, s: 6 }); const full = a.fps; pace.calm(1); a = run(pace, { hz, s: 20, from: a.t }); assert.ok(Math.abs(a.fps - 30) < 1.5, hz + ': ' + a.fps); pace.calm(0); assert.equal(pace.turn(a.t + 1000 / hz), true, 'the first picture after a touch comes at once'); a = run(pace, { hz, s: 6, from: a.t + 1000 / hz }); assert.ok(a.fps > full * 0.95, hz + ' back: ' + a.fps); assert.deepEqual([...new Set(steps)], [1]); }
+});
+test('saving the battery: 30, a little less sharp, and it stays that way until it is switched off', () => {
+  const steps = [], pace = createPace({ sharp: v => steps.push(v), lower: () => false }); pace.calm(2); let a = run(pace, { s: 200 }); assert.ok(Math.abs(a.fps - 30) < 0.5); assert.equal(steps.at(-1), 0.88); pace.calm(0); a = run(pace, { s: 5, from: a.t }); assert.ok(a.fps > 57); assert.equal(steps.at(-1), 1);
+});
+test('a phone that gets warm: first 30 a second, and the picture stays as beautiful as it was', () => {
+  let hot = 0, lower = 0; const pace = createPace({ sharp() {}, lower: () => { lower++; return true; }, hot: () => { hot++; pace.calm(2); return true; } }); run(pace, { s: 420, ms: t => 9 + Math.min(15, Math.max(0, t - 200) * 0.12) }); assert.equal(hot, 1); assert.equal(lower, 0); assert.equal(pace.rate, 30);
+});
+test('too heavy from the first minute is not warmth: then the picture gets simpler', () => { let hot = 0, lower = 0; const pace = createPace({ sharp() {}, lower: () => ++lower < 2, hot: () => { hot++; return true; } }); run(pace, { s: 60, ms: 25 }); assert.equal(hot, 0); assert.ok(lower >= 1); });

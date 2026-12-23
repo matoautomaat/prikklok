@@ -8,6 +8,7 @@ import { HERD, lawn, turtle, TOP } from '../../web/sky/places/turtle.js';
 import { lasting } from '../../web/sky/again.js';
 import { texts } from '../../web/sky/texts.js';
 import { floorAt } from '../../web/sky/sim.js';
+import { FAN } from '../../web/sky/echo/travel.js';
 import { NAMES, bake, createLandSound } from '../../web/sky/echo/lands_sound.js';
 
 const A = p => new URL(`../../web/sky/assets/${p}`, import.meta.url), nap = ms => new Promise(r => setTimeout(r, ms));
@@ -44,4 +45,18 @@ test('the sounds: all of them clean, never too loud, and those that go round hav
 test('the sound of a land without any sound does nothing, and gives the music back when you leave', async () => {
   const calls = [], audio = { tap: null, music: m => calls.push(m) }, s = createLandSound(() => audio, { key: 'haunt', me: { x: 0, y: 0, z: 0 } }); assert.equal(s.play('boo'), false); s.loop('clock', 'clock', { at: [1, 0, 0] }); for (let i = 0; i < 5; i++) { s.update(0.016); await nap(1); } s.song('musicbox'); s.song(null); s.dispose(); s.update(0.016); assert.deepEqual(calls, ['off', 'walk']);
   assert.equal(createLandSound(() => null, { key: 'isles' }).has('horn'), true);
+});
+test('every sound a land asks for by name is there', () => {
+  const dir = new URL('../../web/sky/echo/', import.meta.url); let n = 0; for (const f of fs.readdirSync(dir).filter(f => /^(fair|haunt|castle|travel)\w*\.js$/.test(f))) { const s = fs.readFileSync(new URL(f, dir), 'utf8'); for (const m of s.matchAll(/(?:\bsound(?:\?\.play\?\.)?\('(\w+)'|sound\?\.play\?\.\('(\w+)'|loop\?\.\('[\w.]+', (?:[^,']*\? )?'(\w+)'|song\?\.\((?:[^,']*\? )?'(\w+)')/g)) { const k = m[1] || m[2] || m[3] || 'song_' + m[4]; assert.ok(NAMES.includes(k), `${f}: ${k}`); n++; } } assert.ok(n > 10, 'found ' + n);
+});
+test('one more land is only data: every turtle in the sky has a spot on the map, a sky and two names; from each land you see all the others once', () => {
+  for (const [k, h] of Object.entries(HERD)) { assert.equal(h.at.length, 2); assert.equal(h.veil.length, 4); assert.equal(h.name.length, 2); assert.ok(!h.note || h.note.length === 2, k); }
+  const L = Object.values(HERD).map(h => h.at); for (let i = 0; i < L.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(L[i][0] - L[j][0], L[i][1] - L[j][1]) > 22, 'spots on the map lie apart');
+});
+test('you keep your size when the game is built again on another turtle: the shared model is measured out only once', async () => {
+  const THREE = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), { unpack } = await import('../../web/sky/people.js'), g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.BufferAttribute(new Int16Array([0, 8192, 0, 0, 16384, 0]), 3));
+  unpack(g); const y = g.attributes.position.getY(1); assert.ok(Math.abs(y - 2) < 0.01, `${y} m`); unpack(g); assert.equal(g.attributes.position.getY(1), y);
+});
+test('a far turtle hangs in front of you when you fly to it, or it is put there; two are beside the sail when you look out', () => {
+  const all = Object.keys(HERD); for (const L of [LANDS, all]) for (const k of L) { const l = FAN(k, L); assert.equal(new Set(l.map(q => q.key)).size, L.length - 1); assert.ok(!l.some(q => q.key === k)); assert.ok(l.filter(q => Math.abs(q.a) < 0.5).length >= 2, k); }
 });

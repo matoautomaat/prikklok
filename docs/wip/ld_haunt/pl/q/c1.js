@@ -1,0 +1,6 @@
+const fs = process.getBuiltinModule('fs'); await ev(() => localStorage.setItem('wolkentuin.haunt.1', JSON.stringify({ soft: false, lit: ['library', 'child', 'attic', 'vault'], done: 0, seed: 5 })));
+await open('lang=nl&film=0&hour=0.4&tier=medium&place=haunt&at=landing', {empty: true}); await ev('(async () => {' + fs.readFileSync('plan.js', 'utf8') + '})()');
+log(await ev(() => H.candle('music'))); await shot('c_music'); 
+log(await ev(async () => { await VT.run(3); return BOT.info(); })); await shot('c_film1'); await ev(() => VT.run(3.5)); await shot('c_film2'); log(await ev(() => H.film(30))); log(await ev(async () => { await VT.run(2); return BOT.info(); })); await shot('c_table');
+log(await ev(async () => { const l = []; for (let i = 0; i < 3 && !/schuif/i.test(__sky.offer?.label || ''); i++) l.push(await H.walk({ n: 'chair', x: -5.9, y: 0.6, z: -12.7 }, { near: 0.5 })); l.push(__sky.offer?.label); __sky.act(); await VT.run(2); return l; })); await shot('c_sit'); await ev(() => VT.run(4)); await shot('c_sit2');
+log(await ev(async () => { await VT.run(1); const l = [__sky.offer?.label]; __sky.act(); await VT.run(1); l.push(BOT.info()); l.push(await H.walk({ n: 'out', x: 0, y: 0, z: 10 })); l.push(await H.walk({ n: 'jetty', x: 0, y: 0, z: 46 }, { near: 1 })); await VT.run(1); l.push(BOT.info()); return l; })); await shot('c_out');

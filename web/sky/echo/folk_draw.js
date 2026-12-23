@@ -52,7 +52,7 @@ const VARY = 'varying vec3 vTone; varying float vMade, vIn, vFade, vGlow; varyin
 const PICT = `#ifdef USE_MAP
   { vec4 t = texture2D( map, vMapUv ); diffuseColor.rgb *= mix( t.rgb, t.rgb * vTone, clamp( t.a * 2.0 - 1.0, 0.0, 1.0 ) ); }
   #endif`;
-const NET = `if ( vFade < 0.995 ) { float n = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ); if ( n > vFade ) discard; }`; // who goes away becomes a fine net
+const NET = `if ( vFade < 0.995 ) { float n = fract( 52.9829189 * fract( dot( floor( gl_FragCoord.xy ), vec2( 0.06711056, 0.00583715 ) ) ) ); if ( n > vFade ) discard; }\n`; // who goes away becomes a fine net
 // one material for cloth, metal, skin and hair: the fourth channel says which (as people.js does for Lan and Bo)
 const SWAP = [
   ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'sh *= 1.0 - 0.72 * vRoom.a; float skK = smoothstep( 0.72, 0.64, vMade ), skG = clamp( ( 1.0 - vMade ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
@@ -86,19 +86,19 @@ export async function createDrawing({ w, look = w.look, kinds }) {
   let pen = null;
 
   // ---------------------------------------------------------------- one kind: its shape near, light, and for the shadow
-  const lots = new Map(), one = new THREE.Matrix4(), trash = [];
+  const lots = new Map(), one = new THREE.Matrix4(), trash = [], far_ = new THREE.Sphere(new THREE.Vector3(), 1e5); // (never measured: it only counts for who is drawn first)
   function geometry(name) {
     const q = parts[name], g = new THREE.InstancedBufferGeometry(), put = (a, d, s, norm) => g.setAttribute(a, new THREE.BufferAttribute(d, s, norm)); put('position', q.P, 3); put('normal', q.N, 4, true); put('uv', q.U, 2, true); put('color', q.C, 4, true); put('skinIndex', q.J, 4); put('skinWeight', q.W, 4, true); put('skN', even(q), 4, true); g.setIndex(new THREE.BufferAttribute(q.I, 1)); g.boundingSphere = new THREE.Sphere(new THREE.Vector3(), 1e5); trash.push(g); return g;
   }
   const share = (g, n) => { const o = new THREE.InstancedBufferGeometry(); for (const k in g.attributes) if (k !== 'aSlot') o.setAttribute(k, g.attributes[k]); o.setIndex(g.index); o.boundingSphere = g.boundingSphere; list(o, n); trash.push(o); return o; }; // the same shape with a list of its own
   const list = (g, n) => { const a = new THREE.InstancedBufferAttribute(new Float32Array(n), 1); a.setUsage(THREE.DynamicDrawUsage); g.setAttribute('aSlot', a); g.instanceCount = 0; return g; };
-  function put(g, m, name, order = 0) { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, one); o.bindMode = THREE.DetachedBindMode; o.frustumCulled = false; o.matrixAutoUpdate = false; o.name = name; o.renderOrder = order; o.visible = false; o.raycast = () => {}; group.add(o); return o; }
+  function put(g, m, name, order = 0) { const o = new THREE.SkinnedMesh(g, m); o.bind(skeleton, one); o.bindMode = THREE.DetachedBindMode; o.frustumCulled = false; o.boundingSphere = far_; o.matrixAutoUpdate = false; o.name = name; o.renderOrder = order; o.visible = false; o.raycast = () => {}; group.add(o); return o; }
   function lot(kind) {
     let L = lots.get(kind); if (L) return L; const ghost = !!extras.folk[kind].ghost, near = list(geometry(kind), 8), far = list(geometry(kind + '~'), 8), M = []; L = { kind, ghost, near: [], far: [], shade: [], pen: [], room: 8, tris: [parts[kind].f, parts[kind + '~'].f] };
     for (const [g, k] of [[near, 'near'], [far, 'far']]) if (ghost) M.push([put(g, veil, 'folk veil', 3), k, g], [put(g, mist, 'folk ghost', 4), k, g]); else { const o = put(g, solid, 'folk'); o.receiveShadow = true; M.push([o, k, g]); }
     if (!ghost) {
       const g = share(far, 8), o = put(g, solid, 'folk shade'); o.castShadow = true; o.receiveShadow = true; o.customDepthMaterial = dark; o.count = 0; look.shades?.add(o); M.push([o, 'shade', g]);
-      if (look.outline) { const g2 = share(near, 8), h = new THREE.SkinnedMesh(g2, solid); h.bind(skeleton, one); h.bindMode = THREE.DetachedBindMode; const l = look.outline(h, 0.8); if (!pen) { pen = wrap(l.material.clone(), 'folk', [['#include <color_vertex>', TONE]], [['#include <map_fragment>', NET + PICT]]); } l.removeFromParent(); const o2 = put(g2, pen, 'folk line'); M.push([o2, 'pen', g2]); }
+      if (look.outline) { const g2 = share(near, 8), h = new THREE.SkinnedMesh(g2, solid); h.bind(skeleton, one); h.bindMode = THREE.DetachedBindMode; h.boundingSphere = far_; const l = look.outline(h, 0.8); if (!pen) { pen = wrap(l.material.clone(), 'folk', [['#include <color_vertex>', TONE]], [['#include <map_fragment>', NET + PICT]]); } l.removeFromParent(); const o2 = put(g2, pen, 'folk line'); M.push([o2, 'pen', g2]); }
     }
     L.meshes = M; lots.set(kind, L); return L;
   }

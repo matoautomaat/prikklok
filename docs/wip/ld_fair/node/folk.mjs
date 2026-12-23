@@ -1,0 +1,1 @@
+export function createFolks(){return{ready:Promise.resolve(),say(){},update(){},draw(){},dispose(){}};}

@@ -1,0 +1,1 @@
+export async function createScene(){const P=new Proxy({},{get:(o,k)=>o[k]||={n:0,set(i,m){this[i]=m.clone();}}});return{P,ready:Promise.resolve(),saddle:()=>0,boo:()=>null,update(){},draw(){},dispose(){},calm:null};}

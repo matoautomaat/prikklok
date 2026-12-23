@@ -1,0 +1,1 @@
+await bot(); log(await ev(() => { const R = __sky.resto; const n = ['rim', 'village', 'gate', 'r1', 'r2', 'r3', 'r4', 'r5', 'hall', 'kitchen', 'armoury', 'library', 'throne', 'landing', 'terrace', 'dragon', 'top']; return H.look(n.map(k => { const q = R.where(k); return [k, q.x, q.y, q.z, q.yaw]; })); }));
