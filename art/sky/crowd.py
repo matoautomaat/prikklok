@@ -12,8 +12,8 @@ from concurrent.futures import ProcessPoolExecutor
 def kit(): # the fast sums in C (people_parts/kit.c), made on the spot in a folder of its own
     d = os.path.join(tempfile.gettempdir(), 'crowd_kit'); os.makedirs(d, exist_ok=True); os.chdir(d)
     if not os.path.exists('kit.so') or os.path.getmtime('kit.so') < os.path.getmtime(f'{HERE}/people_parts/kit.c'): os.system(f'cc -O3 -shared -fPIC -o kit.{os.getpid()}.so "{HERE}/people_parts/kit.c" -lm && mv kit.{os.getpid()}.so kit.so')
-def one(who):
-    kit(); import out; near = out.finish(out.person(who)); return who, near | dict(paint=None), out.finish(out.person(who, True)) | dict(paint=None), out.cell(near)
+def one(who, size=None):
+    kit(); import out; near = out.finish(out.person(who)); return who, near | dict(paint=None), out.finish(out.person(who, True)) | dict(paint=None), out.cell(near, size)
 def main(only):
     from body_list import IDS, WHO, SHEET, SLOT, slot
     from body_kit import bones, NAMES

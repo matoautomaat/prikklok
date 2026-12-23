@@ -164,6 +164,16 @@ def bag(col='#8A5A34'): # a strap over the shoulder and a flat bag on the hip
         def p(): r = (144, 202, 58, 40); s.fill(r, col, .08, .10); s.ink(r, [(.02, .55), (.98, .55)], 1.6, .6); s.dot(r, .5, .60, 2.4, '#E2BE62', ring='#5A4420'); s.fill((144, 244, 58, 10), hexc(col) * .85, .05, .05)
         return p
     return f
+def sash(col, side=1, y=.915, line=None, wide=.044): # a long cloth round the waist, knotted, its ends hanging down (or a jumper that somebody tied round it)
+    def f(s, P, J):
+        belt(s, (0, 222, 58, 14), J, y, y + .046, .011); k = side * .55
+        for d, l in ((-.10, .165), (.13, .125)): s.band(unwrap([(k + d * .3, y + .020), (k + d, y - .035), (k + d * 1.5, y - l * .6), (k + d * 1.7, y - l)][::(1 if not s.lo else 3)]), wide, (0, 238, 58, 16), 'hips', .020, J)
+        s.lo or s.box(s.on(k, y + .022, .018, J), A(.017, 0, 0), A(0, .015, .002), A(0, 0, .012), (0, 222, 20, 14), 'spine', .5)
+        def p():
+            for r in ((0, 222, 58, 14), (0, 238, 58, 16)): s.fill(r, col, .05, .10)
+            [s.ink((0, 222, 58, 14), [(0, v), (.5, v + .10), (1, v - .04)], 1.2, .4) for v in (.25, .5, .75)]; [s.ink((0, 238, 58, 16), [(.02, v), (1, v)], 1., .3) for v in (.3, .7)]; s.rectf((0, 238, 58, 16), .90, 0, .95, 1, line or hexc(col) * .7)
+        return p
+    return f
 def both_(*f): # two extras together
     def g(s, P, J): q = [h(s, P, J) for h in f]; return lambda: [a() for a in q if a]
     return g
@@ -172,22 +182,22 @@ ALL = dict(
     v01=lambda: dress('v01', .112, top=dict(col='#F3E9D6', pat=('stripe', '#E2643C', 7, .055), hem=.80, sleeve=.40, sr=(.052, .05, .046), trim=None), legs_=dict(kind='shorts', col='#3F6E9E', w=(.066, .070), end=.53, sock=.17, sockl='#E2643C'), shoe=('kid', '#E2643C', '#FBF7EE', dict(toe='#FBF7EE', lace='#FFFFFF')), extra=straps('#3F6E9E'), sz=1.02, arm=.96),
     v02=lambda: dress('v02', .114, top=dict(col='#5BA06A', pat=('block', '#F3E9D6', .40, .60), hem=.78, sleeve=.42, sr=(.053, .05, .047), room=.016), legs_=dict(kind='shorts', col='#2F3B5C', w=(.066, .072), end=.52, sock=.21, sockc='#F3E9D6', sockl='#5BA06A'), shoe=('kid', '#F0C040', '#FBF7EE', dict(line='#2F3B5C')), sz=1.05, arm=.97),
     v03=lambda: dress('v03', .112, top=dict(col='#F2BE34', hem=.77, room=.024, sr=(.056, .054, .036), neck='hood', trim='#D99A1E', k=.30, loose=1.), legs_=dict(kind='long', col='#5E6E50', w=(.064, .056, .050), stack=.4), shoe=('kid', '#C8402E', '#FBF7EE'), sz=1.05, arm=.95),
-    v04=lambda: dress('v04', .110, top=dict(col='#3E9C98', pat=('dots', '#F6E9C8', 14, 6, 2.6), hem=.93, sleeve=.34, sr=(.054, .05, .050), neck='collar', trim='#F6F1E8'), robe=dict(col='#3E9C98', pat=('dots', '#F6E9C8', 9, 10, 2.8), hem=.53, wide=.250, waves=.05, n=8, belt='#E88A4A', sock=.24, tights='#F0E2C6'), shoe=('kid', '#A8482C', '#FBF7EE'), sz=1.0, arm=.98),
+    v04=lambda: dress('v04', .110, top=dict(col='#3E9C98', pat=('dots', '#F6E9C8', 14, 6, 2.6), hem=.93, sleeve=.34, sr=(.054, .05, .050), neck='collar', trim='#F6F1E8'), robe=dict(col='#3E9C98', pat=('dots', '#F6E9C8', 9, 10, 2.8), hem=.53, wide=.250, waves=.05, n=8, belt='#E88A4A', sock=.24, tights='#F0E2C6'), shoe=('kid', '#A8482C', '#FBF7EE'), extra=bag('#A8482C'), sz=1.0, arm=.98),
     v05=lambda: dress('v05', .113, top=dict(col='#F08A3C', pat=('stripe', '#FBE3B4', 4.2, .035, .30), hem=.79, sleeve=.42, sr=(.052, .05, .046), room=.014), legs_=dict(kind='shorts', col='#B99A62', w=(.066, .070), end=.54, sock=.19), shoe=('kid', '#3A7A8E', '#FBF7EE', dict(line='#F6F1E8')), sz=1.02),
-    v06=lambda: dress('v06', .126, (.97, .90, .98), top=dict(col='#EE7560', pat=('block', '#F9D8C4', .0, .16), hem=.80, sleeve=.36, sr=(.050, .046, .044), room=.015, k=.18, loose=.2), legs_=dict(kind='tights', col='#2C3148', w=(.062, .044, .034), line='#EE7560', end=.13), shoe=('sneaker', '#F6F2E9', '#EE7560', dict(line='#3FA8B0', heel='#3FA8B0')), sz=.98),
-    v07=lambda: dress('v07', .130, top=dict(col='#E0A83C', pat=('yoke', '#F6E9CC', '#8E3B2E'), hem=.785, room=.022, sr=(.058, .056, .036), trim='#E0A83C', neck='roll', k=.24, loose=.8), legs_=dict(kind='jeans', col='#58739C', w=(.063, .049, .046), stack=.2), shoe=('sneaker', '#8E3B2E', '#F7F3EA'), sz=.98, arm=.98),
-    v08=lambda: dress('v08', .152, (1.04, .92, .95), top=dict(col='#F6F1E8', hem=.795, sleeve=.965, sr=(.060, .055, .042)), over=dict(col='#2F8A86', arms=1, gap=(.42, .48, .56, .76), hem=.775, room=.024), legs_=dict(kind='long', col='#C7B18A', w=(.067, .054, .047), stack=.2, belt='#5A3A26'), shoe=('sneaker', '#F6F2E9', '#F3EEE4', dict(line='#E0A83C')), sz=1.07),
+    v06=lambda: dress('v06', .126, (.97, .90, .98), top=dict(col='#EE7560', pat=('block', '#F9D8C4', .0, .16), hem=.80, sleeve=.36, sr=(.050, .046, .044), room=.015, k=.18, loose=.2), legs_=dict(kind='tights', col='#2C3148', w=(.062, .044, .034), line='#EE7560', end=.13), shoe=('sneaker', '#F6F2E9', '#EE7560', dict(line='#3FA8B0', heel='#3FA8B0')), extra=sash('#3FA8B0', -1, line='#F6F2E9', wide=.050), sz=.98),
+    v07=lambda: dress('v07', .130, top=dict(col='#E0A83C', pat=('yoke', '#F6E9CC', '#8E3B2E'), hem=.785, room=.022, sr=(.058, .056, .036), trim='#E0A83C', neck='roll', k=.24, loose=.8), legs_=dict(kind='jeans', col='#58739C', w=(.063, .049, .046), stack=.2), shoe=('sneaker', '#8E3B2E', '#F7F3EA'), extra=bag('#7A4A2E'), sz=.98, arm=.98),
+    v08=lambda: dress('v08', .152, (1.04, .92, .95), top=dict(col='#F6F1E8', pat=('stripe', '#C8503A', 9, .030), hem=.795, sleeve=.965, sr=(.060, .055, .042)), over=dict(col='#2F8A86', arms=1, gap=(.42, .48, .56, .76), hem=.775, room=.024), legs_=dict(kind='long', col='#C7B18A', w=(.067, .054, .047), stack=.2, belt='#5A3A26'), shoe=('sneaker', '#F6F2E9', '#F3EEE4', dict(line='#E0A83C')), extra=scarf('#E0A83C', '#B8742A'), sz=1.07),
     v09=lambda: dress('v09', .128, (.98, 1.06, 1.06, .012), top=dict(col='#F6EFE4', hem=.93, sr=(.060, .056, .040), neck='collar'), over=dict(col='#A98AC0', pat=('knit', 60), arms=1, gap=(.34, .38, .44, .70), hem=.80, room=.024), robe=dict(col='#5C5274', pat=('flower', '#D9C2E4', 8, 9, 3.4), hem=.24, wide=.205, waves=.026, n=10, tights='#CDB59A'), shoe=('flat', '#5A3E36', '#2E2018'), sz=.96, arm=.97),
-    v10=lambda: dress('v10', .148, (1.0, 1.10, 1.03, .030), top=dict(col='#EFE6D2', pat=('up', '#B9C6D2', 30, .008), hem=.80, sr=(.058, .054, .041), neck='collar'), over=dict(col='#8A5A3A', pat=('check', (('#6A4028', .2, 3., .8), ('#C08A5A', .7, 1.2, .8)), 9), gap=(.22, .22, .32, .72), hem=.785, room=.018), legs_=dict(kind='long', col='#6E6658', w=(.069, .058, .051), stack=.25), shoe=('loafer', '#6A4028', '#2E2018'), sz=1.02),
-    v11=lambda: dress('v11', .156, (1.06, 1.04, 1.02, .014), top=dict(col='#EDE3CE', pat=('stripe', '#3E5F80', 11, .032), hem=.80, sleeve=.62, sr=(.060, .056, .050), room=.014), over=dict(col='#7A7C4A', gap=(.52, .56, .62, .84), hem=.80, room=.022), legs_=dict(kind='long', col='#4A5A64', w=(.071, .062, .058), stack=.5), shoe=('boot', '#6E4A30', '#2E2018'), sz=1.08),
+    v10=lambda: dress('v10', .148, (1.0, 1.14, 1.05, .040), top=dict(col='#EFE6D2', pat=('up', '#B9C6D2', 30, .008), hem=.80, sr=(.058, .054, .041), neck='collar'), over=dict(col='#8A5A3A', pat=('check', (('#6A4028', .2, 3., .8), ('#C08A5A', .7, 1.2, .8)), 9), gap=(.22, .22, .32, .72), hem=.785, room=.018), legs_=dict(kind='long', col='#6E6658', w=(.069, .058, .051), stack=.25), shoe=('loafer', '#6A4028', '#2E2018'), sz=1.02),
+    v11=lambda: dress('v11', .156, (1.12, 1.12, 1.06, .024), top=dict(col='#EDE3CE', pat=('stripe', '#3E5F80', 11, .032), hem=.80, sleeve=.62, sr=(.060, .056, .050), room=.014), over=dict(col='#7A7C4A', gap=(.52, .56, .62, .84), hem=.80, room=.022), legs_=dict(kind='long', col='#4A5A64', w=(.071, .062, .058), stack=.5), shoe=('boot', '#6E4A30', '#2E2018'), extra=sash('#9A4632', 1, .905), sz=1.10),
     v12=lambda: dress('v12', .127, (.97, .92, 1.0), top=dict(col='#DDE6EA', hem=.70, room=.034, sleeve=.60, sr=(.062, .062, .052), neck='collar', k=.24, loose=1.), legs_=dict(kind='long', col='#C65A3E', w=(.064, .056, .054), end=.13), shoe=('clog', '#8A5A34', '#E8CFA0'), extra=smock_paint(), sz=.97),
-    v13=lambda: dress('v13', .150, (1.0, .92, .95), top=dict(col='#B5552F', pat=('knit', 46), hem=.785, room=.022, sr=(.062, .058, .038), trim='#9A4526', neck='collar', k=.24, loose=.8), legs_=dict(kind='long', col='#46516A', w=(.066, .054, .048), stack=.3), shoe=('brogue', '#7A4A2A', '#2E2018'), sz=1.05),
+    v13=lambda: dress('v13', .150, (.96, .86, .92), top=dict(col='#B5552F', pat=('knit', 46), hem=.785, room=.022, sr=(.062, .058, .038), trim='#9A4526', neck='collar', k=.24, loose=.8), legs_=dict(kind='long', col='#46516A', w=(.066, .054, .048), stack=.3), shoe=('brogue', '#7A4A2A', '#2E2018'), extra=scarf('#2F4E66', '#E6D9BE', -1), sz=1.05),
     v14=lambda: dress('v14', .154, (1.05, .96, .97), top=dict(col='#F2E8D2', hem=.76, room=.020, sleeve=.62, sr=(.062, .058, .050), neck='collar', loose=1.), legs_=dict(kind='long', col='#5C86A8', w=(.069, .060, .056), end=.19), shoe=('flat', '#B98A56', '#E8CFA0'), sz=1.10),
     v15=lambda: dress('v15', .149, (1.0, 1.08, 1.02, .024), top=dict(col='#F4EFE4', hem=.80, sr=(.060, .056, .042), neck='collar'), over=dict(col='#8C2F3E', pat=('knit', 60), arms=1, gap=(.26, .28, .36, .74), hem=.785, room=.024), legs_=dict(kind='long', col='#3E3A44', w=(.069, .058, .051), stack=.25), shoe=('loafer', '#3A2620', '#1E1412'), sz=1.03),
     v16=lambda: dress('v16', .129, (.98, .98, 1.0), top=dict(col='#4E9A78', pat=('flower', '#BFE0C8', 7, 4, 4.2), hem=.70, room=.020, sleeve=.80, sr=(.058, .056, .046), neck='stand', trim='#2F6A52'), legs_=dict(kind='long', col='#3A3444', w=(.063, .055, .052), end=.12), shoe=('flat', '#2F6A52', '#1E1412'), sz=.96, extra=frogs('#F0D9A0')),
-    v17=lambda: dress('v17', .128, (.97, 1.0, 1.0), top=dict(col='#F4F0E6', hem=.72, room=.028, sr=(.060, .062, .050), neck='stand', k=.20, loose=1., trim='#C9D8D2'), legs_=dict(kind='long', col='#EDE7DA', w=(.068, .070, .058), stack=.3), shoe=('flat', '#5E7A74', '#F0E8D8'), extra=frogs('#5E7A74'), sz=.95),
-    v18=lambda: dress('v18', .150, (1.0, 1.0, .98, .010), top=dict(col='#7E9AAE', hem=.72, room=.028, sr=(.062, .064, .052), neck='stand', k=.26, loose=1., trim='#5E7A8E'), legs_=dict(kind='long', col='#6A8498', w=(.070, .070, .058), stack=.3), shoe=('flat', '#2E2A30', '#F0E8D8'), extra=frogs('#F0E8D8'), sz=1.03),
-    v19=lambda: dress('v19', .130, (1.0, .96, 1.0), top=dict(col='#3E4A86', hem=.93, room=.016, sr=(.058, .056, .044), neck=None, trim='#C99A3E'), robe=dict(col='#3E4A86', hem=.12, wide=.225, waves=.026, n=10, belt='#C99A3E', band='#C99A3E', tights='#2A2A3E'), shoe=('flat', '#5A3E36', '#2E2018'), sz=.97),
+    v17=lambda: dress('v17', .128, (.97, 1.0, 1.0), top=dict(col='#F4F0E6', hem=.72, room=.028, sr=(.060, .062, .050), neck='stand', k=.20, loose=1., trim='#C9D8D2'), legs_=dict(kind='long', col='#EDE7DA', w=(.068, .070, .058), stack=.3), shoe=('flat', '#5E7A74', '#F0E8D8'), extra=both_(frogs('#5E7A74'), sash('#5E7A74', 1, .925)), sz=.95),
+    v18=lambda: dress('v18', .150, (1.0, 1.0, .98, .010), top=dict(col='#7E9AAE', hem=.72, room=.028, sr=(.062, .064, .052), neck='stand', k=.26, loose=1., trim='#5E7A8E'), legs_=dict(kind='long', col='#6A8498', w=(.070, .070, .058), stack=.3), shoe=('flat', '#2E2A30', '#F0E8D8'), extra=both_(frogs('#F0E8D8'), sash('#3A3A48', -1, .925)), sz=1.03),
+    v19=lambda: dress('v19', .130, (1.0, .96, 1.0), top=dict(col='#3E4A86', hem=.93, room=.016, sr=(.058, .056, .044), neck=None, trim='#C99A3E'), robe=dict(col='#3E4A86', hem=.12, wide=.225, waves=.026, n=10, belt='#C99A3E', band='#C99A3E', tights='#2A2A3E'), shoe=('flat', '#5A3E36', '#2E2018'), extra=bag('#B07A3A'), sz=.97),
     v20=lambda: dress('v20', .157, (1.08, .98, .98), top=dict(col='#A8384A', pat=('check', LINES, 6), hem=.77, room=.016, sleeve=.62, sr=(.062, .057, .050), neck='collar', k=.24), legs_=dict(kind='jeans', col='#46608A', w=(.070, .058, .053), stack=.3), shoe=('boot', '#8A5A34', '#2E2018'), sz=1.10),
     v21=lambda: dress('v21', .131, (.98, .92, 1.03), top=dict(col='#FBF6EA', hem=.93, room=.016, sleeve=.50, sr=(.062, .058, .046), neck='rib', loose=.9, k=.2), robe=dict(col='#F0B23C', pat=('flower', '#FBF6EA', 7, 9, 4.6), hem=.20, wide=.245, waves=.036, n=9, belt='#C8502E'), shoe=('flat', '#C8502E', '#E8CFA0'), sz=.98),
     v22=lambda: dress('v22', .150, (1.0, .94, .95), top=dict(col='#D14B3C', pat=('block', '#F2E4CC', .30, .42), hem=.775, room=.024, sr=(.062, .060, .040), neck='hood', trim='#2F5E78', loose=.9), legs_=dict(kind='shorts', col='#A08A5E', w=(.070, .073), end=.50, sock=.25, sockc='#5E6E50', calf=1.08), shoe=('chunky', '#7A5638', '#2E2018', dict(lace='#E8C46A')), extra=bag('#5E6E50'), sz=1.06),
@@ -195,29 +205,32 @@ ALL = dict(
     v24=lambda: dress('v24', .110, top=dict(col='#FBF6EA', pat=('dots', '#E88AA0', 13, 7, 2.2), hem=.80, sr=(.052, .050, .036), room=.012), legs_=dict(kind='long', col='#D86A86', w=(.066, .060, .056), stack=.4), shoe=('kid', '#F6F2E9', '#FBF7EE', dict(line='#D86A86')), extra=straps('#D86A86'), sz=1.08, arm=.95))
 cloth_who.ALL.clear(); cloth_who.ALL.update(ALL)
 SKIRT = ('v04', 'v09', 'v19', 'v21', 'v23')
+PLACED = ('v04', 'v06', 'v07', 'v08', 'v09', 'v10', 'v11', 'v13', 'v17', 'v18', 'v19', 'v21') # who stands in the world (village_who.js IDS): only they are in the pack, with a picture twice as large; whoever is put back there comes in this row too
 
-def main(only, name='village', skirts=SKIRT): # trainers.py makes the people of the temples with it
+def main(only, name='village', skirts=SKIRT, placed=None): # trainers.py makes the people of the temples with it
     from body_list import SHEET, SLOT, slot
+    ROW = [q for q in IDS if not placed or q in placed]
+    if placed: SLOT = (1020, 341); slot = lambda i: (i % 2 * 1020, i // 2 * 341) # two columns of six
     from body_kit import bones
     from tight import write
     from PIL import Image
     keep = os.path.join(tempfile.gettempdir(), 'crowd_kit', name + '.npy'); R = {}
     if only and os.path.exists(keep): R = np.load(keep, allow_pickle=True).item()
     with ProcessPoolExecutor(4) as pool:
-        jobs = [(who, pool.submit(crowd.one, who)) for who in only or IDS]
+        jobs = [(who, pool.submit(crowd.one, who, SLOT)) for who in only or ROW]
         for who, job in jobs:
             try: _, a, b, c = job.result(); R[who] = (a, b, c); print(who, 'near', len(a['F']), 'light', len(b['F']), flush=True)
             except Exception as e: print(who, 'FAILED', repr(e), flush=True) # the others go on; make this one again by its name
     np.save(keep, R, allow_pickle=True); sheet = np.ones((SHEET, SHEET, 3)) * .5; parts, people = [], {}; WHITE = (2040, 2044)
-    for who in [q for q in IDS if q in R]:
-        x, y = slot(IDS.index(who)); sheet[y:y + SLOT[1], x:x + SLOT[0]] = R[who][2]
+    for who in [q for q in ROW if q in R]:
+        x, y = slot(ROW.index(who)); sheet[y:y + SLOT[1], x:x + SLOT[0]] = R[who][2]
         for e, q in zip(('', '~'), R[who]): W = q['W']; i = np.argsort(-W, 1)[:, :4]; w_ = np.take_along_axis(W, i, 1); w_[w_ < .02] = 0; parts.append(dict(name=who + e, V=q['V'], N=q['N'], U=(q['U'] * SLOT + (x, y)) / SHEET, F=q['F'], J=i * (w_ > 0), W=w_, C=np.clip(q['C'], 0, 1)))
         q = R[who][0]; I = WHO[who]; people[who] = dict(size=I['size'], cm=I['cm'], rest=np.round(q['rest'], 4).tolist(), eye=np.round(q['eye'], 4).tolist(), mouth=np.round(q['mouth'], 4).tolist(), lap=round(float(q['rest'][10][1]), 4), sit=.10, **({'skirt': True} if who in skirts else {}))
     sheet[WHITE[1] - 6:, WHITE[0] - 6:] = 1; write(parts, dict(bones=[[n, p, *np.round(q, 4).tolist()] for n, p, q in bones()], people=people, white=[WHITE[0] / SHEET, WHITE[1] / SHEET]), f'{DST}/{name}.pack')
     im = Image.fromarray((np.clip(sheet, 0, 1) * 255 + .5).astype('u1')); print('pack', os.path.getsize(f'{DST}/{name}.pack') // 1000, 'kB')
-    for n, size, most in ((name, SHEET, 300), (name + '_s', SHEET // 2, 150)):
+    for n, size, most in ((name, SHEET, 330), (name + '_s', SHEET // 2, 170)):
         for quality in (88, 84, 80, 76, 72, 68, 64, 58, 50):
             (im if size == SHEET else im.resize((size, size), Image.LANCZOS)).save(f'{DST}/{n}.webp', 'WEBP', quality=quality, method=6)
             if os.path.getsize(f'{DST}/{n}.webp') <= most * 1000: break
         print(n, size, 'quality', quality, os.path.getsize(f'{DST}/{n}.webp') // 1000, 'kB')
-if __name__ == '__main__': main(sys.argv[1:])
+if __name__ == '__main__': main(sys.argv[1:], placed=PLACED)

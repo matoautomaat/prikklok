@@ -55,4 +55,4 @@ export function createMinimap({ C, me, ui, root, save, store, w, you, goal, frie
   });
   return { el: e, pins, get on() { return on; }, get size() { return size; }, get land() { return land; }, dispose() { closed = true; stop(); win.removeEventListener('resize', fit); e.remove(); root.style.removeProperty('--mini'); if (land) land.width = land.height = 0; } };
 }
-const DOOR = { x: -2, z: 80 }; // the front of the restaurant
+const DOOR = { x: -3.6, z: 91.5 }; // the front door of the restaurant (resto_plan.js DOORS.street)

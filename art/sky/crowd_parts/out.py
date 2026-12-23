@@ -45,9 +45,9 @@ def finish(q):
     q['N'] = normals(q['V'], q['F'][np.sort(np.unique(np.sort(q['F'], 1), axis=0, return_index=True)[1])]) # what is seen from both sides counts once
     if q['hN'] is not None: q['N'][q['nb']:] = q['hN']
     t = Tree(f4(q['V']), i4(q['F'])); o = np.nan_to_num(t.open(f4(q['V']), f4(q['N']), 40, .20, .004), nan=1.); o = np.clip(.46 + .62 * o, 0, 1); face = q['W'][:, 16:21].sum(1) > .5; o[face] = 1; head = (q['W'][:, IX['head']] > .5) & (q['M'] < .7); o[head] = np.maximum(o[head], .84); q['C'] = np.c_[q['tint'] * o[:, None] * np.stack([.6 + .4 * o, o * 0 + .5 + .5 * o, .5 + .5 * o], -1), q['M']]; return trim(q)
-def cell(q, k=1.):
-    """the picture of this person, 680 x 256 (k times as fine), as numbers 0..1"""
+def cell(q, size=None):
+    """the picture of this person, 680 x 256 or in another size, as numbers 0..1"""
     from PIL import Image
-    s = q['paint']; h = int(256 * k); m = round(296 * k); w = int(680 * k); o = np.ones((h, w, 3)) * .6; s.relief(); b = Image.fromarray((np.clip(s.c, 0, 1) * 255 + .5).astype('u1')).resize((w - m, h), Image.LANCZOS); o[:, m:] = np.asarray(b) / 255
+    s = q['paint']; w, h = size or (680, 256); m = round(296 / 680 * w); o = np.ones((h, w, 3)) * .6; s.relief(); b = Image.fromarray((np.clip(s.c, 0, 1) * 255 + .5).astype('u1')).resize((w - m, h), Image.LANCZOS); o[:, m:] = np.asarray(b) / 255
     if heads: o[:, :m] = np.asarray(heads.paint(s.id, 592, 512).convert('RGB').resize((m, h), Image.LANCZOS)) / 255
     return o
