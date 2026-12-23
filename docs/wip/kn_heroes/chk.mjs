@@ -1,0 +1,5 @@
+import fs from 'fs'; import { fileURLToPath } from 'url';
+const real = globalThis.fetch; globalThis.fetch = async u => String(u).startsWith('file:') ? new Response(fs.readFileSync(fileURLToPath(String(u).split('?')[0]))) : real(u); globalThis.self ??= globalThis; globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} });
+const { loadPack } = await import('/home/user/prikklok-kin/web/sky/look.js');
+for (const n of ['xin', 'asami']) { const p = await loadPack(n); p.scene.traverse(o => { if (!o.isMesh) return; console.log(o.name, 'idx', o.geometry.index?.array.constructor.name, o.geometry.index?.count); for (const k in o.geometry.attributes) { const a = o.geometry.attributes[k], ar = a.isInterleavedBufferAttribute ? a.data.array : a.array; let lo = 1e9, hi = -1e9; for (let i = 0; i < a.count; i++) for (let j = 0; j < a.itemSize; j++) { const v = a.getComponent(i, j); lo = Math.min(lo, v); hi = Math.max(hi, v); } console.log('  ', k, ar.constructor.name, a.itemSize, a.normalized, a.count, lo.toFixed(3), hi.toFixed(3)); } }); console.log(JSON.stringify(p.scene.userData).length, p.scene.userData[n]?.bones.length); }
+process.exit(0)

@@ -1,0 +1,2 @@
+cd /tmp/claude-0/s/315604982439/scratchpad/kn_heroes; for i in $(cd /home/user/prikklok-kin/web; ls); do [ -e stage/$i ] || ln -s /home/user/prikklok-kin/web/$i stage/$i; done
+exec bash ../slot_low.sh timeout 170 node stage.cjs p/st1.png,p/st2.png "[{who:'lan',x:-1.6},{who:'xin',x:-.55},{who:'asami',x:.55},{who:'asami',x:1.7,yaw:2.6}],{from:[0,1.2,5.2],at:[0,.85,0]}@@[{who:'lan',x:-.35},{who:'asami',x:.25,yaw:-.2}],{from:[0,1.45,1.9],at:[0,1.33,0]}" 1100 620

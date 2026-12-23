@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack } from './look.js';
 import { loadMoves, createMotion, SHAFT } from './moves.js';
-import { createWear, LOOSE } from './wear.js';
+import { createWear, LOOSE, HOLD } from './wear.js';
 import { WEAR_ID } from './echo/rules/wear.js';
 
 // the six colours of everybody: [the main cloth, what goes with it], for the dots in the menu
@@ -165,7 +165,7 @@ export async function createPeople(scene, look) {
   function build(c, who) {
     if (c.model) { c.model.removeFromParent(); strip(c); }
     const model = c.model = new THREE.Group(), by = {}, all = info[who].bones;
-    const bones = all.map(([k, p, x, y, z]) => { const q = by[k] = new THREE.Bone(); q.name = k; q.position.set(x, y, z); if (p < 0) model.add(q); else { q.position.sub(new Vector3(all[p][2], all[p][3], all[p][4])); by[all[p][0]].add(q); } return q; }); for (const k of LOOSE) { const q = by[k] = new THREE.Bone(); q.name = k; by.chest.add(q); bones.push(q); }
+    const bones = all.map(([k, p, x, y, z]) => { const q = by[k] = new THREE.Bone(); q.name = k; q.position.set(x, y, z); if (p < 0) model.add(q); else { q.position.sub(new Vector3(all[p][2], all[p][3], all[p][4])); by[all[p][0]].add(q); } return q; }); for (const k of LOOSE) { const q = by[k] = new THREE.Bone(); q.name = k; by[HOLD[k]].add(q); bones.push(q); }
     model.updateMatrixWorld(true); c.skeleton = new THREE.Skeleton(bones); c.bones = by; c.who = who; c.face = faceOf(who); c.cell = 0; c.tilt.add(model);
     const wear = (k, m, shadow) => { const q = new THREE.SkinnedMesh(geo[`${who}_${k}`], m); q.bind(c.skeleton, new Matrix4()); q.castShadow = shadow; q.receiveShadow = true; q.frustumCulled = false; q.name = k; model.add(q); return q; };
     const plain = look.toon({ kind: 'cloth' });

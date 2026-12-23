@@ -12,7 +12,8 @@ import { WEAR_ID, SLOTS } from './echo/rules/wear.js';
 
 const { Vector3, Quaternion, Matrix4, Euler } = THREE, Q = 1 / 8192, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), url = p => new URL(p, import.meta.url).href;
 const STRAP = { basket: [0.23, 0.10, 0.045], lamp: [0.23, 0.10, 0.045], wings: [0.42, 0.045, 0.035], drum: [0.42, 0.045, 0.035], kitten: [0.045, 0.10, 0.20] }; // the bands over the shoulders, a little colour each
-export const LOOSE = ['w_1', 'w_2']; // two bones on the chest of everybody, for what moves by itself
+export const HOLD = { w_1: 'chest', w_2: 'chest', w_3: 'head', w_4: 'head' }, LOOSE = Object.keys(HOLD); // four bones everybody has, for what moves by itself: two on the back, two in the brim of a hat (left, right)
+const BRIM = { straw: [0.155, 0.27] }; // a wide soft brim: where it bends, how far it reaches. It folds up beside a raised arm
 const at = (l, x) => { let i = 1; while (i < l.length - 1 && l[i][0] < x) i++; const a = l[i - 1], b = l[i]; return a[1] + (b[1] - a[1]) * Math.max(0, Math.min(1, (x - a[0]) / (b[0] - a[0]))); };
 
 // the file keeps every number as the step from the one before it (wear.py, steps): back to the numbers themselves
@@ -42,7 +43,7 @@ export function createWear(look, { info, geo }) {
   const fitOf = who => S.fits[who] || S.fits.lan, own = (k, who) => S.by[`${k}_${who}`] || S.by[`${k}_lan`];
   function placed(id, who, bare) { // -> [{ g, tint, put(v), turn(n), bones(i, set) }]
     const k = WEAR_ID[id], f = fitOf(who), all = info[who].bones, no = b => all.findIndex(x => x[0] === b), chest = no('chest'), head = no('head'), id_ = x => x, out = [];
-    if (k.slot === 'head') { const c = id === 'crown', [x, y, z, sx, sy = sx, sz = sx] = c ? f.crown : f.hat; q.setFromEuler(E.set(f.tilt, 0, 0)); const r = q.clone(); out.push({ g: S.by[id], bone: head, put: p => bare ? p : p.set(p.x * sx, p.y * sy, p.z * sz).applyQuaternion(r).add(v.set(x, y, z)), turn: p => bare ? p : p.set(p.x / sx, p.y / sy, p.z / sz).applyQuaternion(r).normalize() }); }
+    if (k.slot === 'head') { const c = id === 'crown', [x, y, z, sx, sy = sx, sz = sx] = c ? f.crown : f.hat; q.setFromEuler(E.set(f.tilt, 0, 0)); const r = q.clone(); out.push({ g: S.by[id], bone: head, brim: !bare && BRIM[id], put: p => bare ? p : p.set(p.x * sx, p.y * sy, p.z * sz).applyQuaternion(r).add(v.set(x, y, z)), turn: p => bare ? p : p.set(p.x / sx, p.y / sy, p.z / sz).applyQuaternion(r).normalize() }); }
     else if (id === 'fox') out.push({ g: own('fox', who), bone: head, put: p => bare ? p : p.setY(p.y + f.face[1]), turn: id_ });
     else if (k.slot === 'face') out.push({ g: S.by[id], bone: head, put: p => bare ? p : p.add(v.set(...f.face)), turn: id_ });
     else { out.push({ g: S.by[id], bone: chest, loose: true, put: p => bare ? p : p.add(v.set(...f.back)), turn: id_ }); if (!bare) out.push({ g: own('straps', who), tint: STRAP[id], put: id_, turn: id_ }); }
@@ -55,7 +56,7 @@ export function createWear(look, { info, geo }) {
       for (let i = 0; i < p.count; i++) {
         const k = o + i; l.put(v2.set(p.getX(i) * Q, p.getY(i) * Q, p.getZ(i) * Q)); P.set([v2.x, v2.y, v2.z], k * 3); l.turn(n.set(m.getX(i), m.getY(i), m.getZ(i))); N.set([n.x * 127, n.y * 127, n.z * 127], k * 4); U[k * 2] = uv.getX(i) * 65535; U[k * 2 + 1] = uv.getY(i) * 65535;
         const t = l.tint; C.set([c.getX(i) * (t ? t[0] : 1) * 255, c.getY(i) * (t ? t[1] : 1) * 255, c.getZ(i) * (t ? t[2] : 1) * 255], k * 4);
-        if (sj && !l.loose && l.tint) for (let j = 0; j < 4; j++) { J[k * 4 + j] = sj.getComponent(i, j); W[k * 4 + j] = sw.getComponent(i, j) * 255; } else { const b = l.loose ? Math.round(c.getW(i) * 2) : 0; J[k * 4] = b ? nb + b - 1 : l.bone; W[k * 4] = 255; }
+        if (sj && !l.loose && l.tint) for (let j = 0; j < 4; j++) { J[k * 4 + j] = sj.getComponent(i, j); W[k * 4 + j] = sw.getComponent(i, j) * 255; } else { const b = l.loose ? Math.round(c.getW(i) * 2) : 0; J[k * 4] = b ? nb + b - 1 : l.bone; W[k * 4] = 255; if (l.brim) { const X = p.getX(i) * Q, w = Math.round(255 * THREE.MathUtils.smoothstep(Math.abs(X), l.brim[0] - 0.02, l.brim[0] + 0.05)); J[k * 4 + 1] = nb + (X > 0 ? 2 : 3); W[k * 4 + 1] = w; W[k * 4] = 255 - w; } }
       }
       for (let i = 0; i < x.count; i++) I[e + i] = x.getX(i) + o; o += p.count; e += x.count;
     }
@@ -95,7 +96,7 @@ export function createWear(look, { info, geo }) {
     if (key === (c.wearKey || '') && (!key || c.wear?.parent === c.model)) { c.wearing = null; return; } if (!key) { off(c); hairTo(c, geo[`${c.who}_hair`], geo[`${c.who}_far`]); c.wearing = null; return; }
     c.wearing = get().then(() => {
       if (c.gone || `${c.who}|${idsOf(c).join()}` !== key) return; off(c); let k = kept.get(key); if (!k) kept.set(key, k = { g: build(c.who, ids), users: 0 }); k.users++; c.wearKey = key;
-      const back = ids.find(i => WEAR_ID[i].slot === 'back'), h = S.hinge[back] || [], all = info[c.who].bones, ch = all.find(b => b[0] === 'chest'), f = fitOf(c.who).back; LOOSE.forEach((b, i) => { const o = h[i] || [0, 0, 0], q = c.bones[b], x = f[0] + o[0], y = f[1] + o[1], z = f[2] + o[2]; q.position.set(x - ch[2], y - ch[3], z - ch[4]); q.quaternion.identity(); q.scale.setScalar(1); c.skeleton.boneInverses[all.length + i].makeTranslation(-x, -y, -z); });
+      const back = ids.find(i => WEAR_ID[i].slot === 'back'), h = S.hinge[back] || [], all = info[c.who].bones, ch = all.find(b => b[0] === 'chest'), f = fitOf(c.who).back; hd = all.find(b => b[0] === 'head'), H = fitOf(c.who).hat; c.brim = BRIM[ids[0]] || null; c.fold = [0, 0]; LOOSE.forEach((b, i) => { const o = h[i] || [0, 0, 0], q = c.bones[b], up = i > 1, to = up ? hd : ch, x = up ? H[0] + (i === 2 ? 1 : -1) * BRIM.straw[0] * H[3] : f[0] + o[0], y = up ? H[1] : f[1] + o[1], z = up ? H[2] : f[2] + o[2]; q.position.set(x - to[2], y - to[3], z - to[4]); q.quaternion.identity(); q.scale.setScalar(1); c.skeleton.boneInverses[all.length + i].makeTranslation(-x, -y, -z); });
       if (c.wear?.parent !== c.model) { const m = c.wear = new THREE.SkinnedMesh(k.g, S.mat); m.name = 'wear'; m.bind(c.skeleton, new Matrix4()); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; c.model.add(m); const l = look.outline?.(m, 0.85); if (l) m.userData.edge = l; } // one mesh a person, for ever: only its shape changes
       c.wear.geometry = k.g; if (c.wear.userData.edge) c.wear.userData.edge.geometry = k.g; c.wear.visible = true; far(c); hairTo(c, pressed(c.who, ids, false), pressed(c.who, ids, true)); c.sway = { x: 0, z: 0, vx: 0, vz: 0 };
     }).catch(e => { console.warn('sky: without clothes', e?.message || e); });
@@ -106,8 +107,14 @@ export function createWear(look, { info, geo }) {
     if (back === 'wings') { const k = w.glide ? 0.20 + 0.16 * Math.sin(t * 5) : 0.10 * Math.sin(t * 1.7) + Math.min(0.3, w.speed * 0.035) * Math.sin(t * 11) - Math.min(0.25, w.speed * 0.03), l = Math.max(-0.2, Math.min(0.5, -w.fall * 0.05)); a.rotation.set(0, k, l); b.rotation.set(0, -k, -l); }
     else if (back === 'kitten') { const k = 1 + 0.018 * Math.sin(t * 1.6); a.scale.set(1 + (k - 1) * 0.6, k, k); }
   }
+  function fold(c, dt) { // where does the arm go through the height of the brim, and how far out: so much of the brim bends up
+    const f = fitOf(c.who).hat, all = info[c.who].bones, hd = all.find(b => b[0] === 'head'), y = f[1] - hd[3] - 0.01, r = c.brim[0] * f[3], out = c.brim[1] * f[3];
+    for (let i = 0; i < 2; i++) { const s = i ? 'r' : 'l'; let want = 0; [['forearm_' + s, 'hand_' + s], ['hand_' + s, 'fingers_' + s]].forEach(([a, b]) => {
+      c.bones.head.worldToLocal(v2.setFromMatrixPosition(c.bones[a].matrixWorld)); c.bones.head.worldToLocal(n.setFromMatrixPosition(c.bones[b].matrixWorld)); const lo = Math.min(v2.y, n.y), hi = Math.max(v2.y, n.y) + 0.09, k = Math.max(0, Math.min(1, (y - v2.y) / ((n.y - v2.y) || 1e-3))), x = Math.abs(v2.x + (n.x - v2.x) * k), z = v2.z + (n.z - v2.z) * k, near = Math.max(0, Math.min(1, (hi - y + 0.06) / 0.08)) * (lo < y + 0.12 ? 1 : 0);
+      if (Math.hypot(x, z) < out + 0.07) want = Math.max(want, near * Math.acos(Math.max(0.05, Math.min(1, (x - 0.045 - r) / (out - r))))); }); c.fold[i] += (want - c.fold[i]) * (c.fresh ? 1 : Math.min(1, dt * 14)); const o = c.bones[LOOSE[2 + i]]; o.rotation.set(0, 0, (i ? -1 : 1) * c.fold[i]); o.updateMatrixWorld(true); }
+  }
   function move(c, dt, t, p) {
-    if (!c.wearKey) return; const back = c.look.back, a = c.bones.w_1, b = c.bones.w_2, w = { speed: Math.hypot(p.vx || 0, p.vz || 0), fall: p.vy || 0, glide: !!p.glide };
+    if (!c.wearKey) return; if (c.brim) fold(c, dt); const back = c.look.back, a = c.bones.w_1, b = c.bones.w_2, w = { speed: Math.hypot(p.vx || 0, p.vz || 0), fall: p.vy || 0, glide: !!p.glide };
     if (back === 'lamp') { // hangs straight down whatever he does, a little late
       const s = c.sway, h = Math.min(dt, 1 / 30); c.bones.chest.getWorldQuaternion(q); n.copy(c.vel || v.set(0, 0, 0)); if (!s) return; const gx = -(n.x - (s.px ?? n.x)) / Math.max(dt, 1e-3) * 0.05 - n.x * 0.03, gz = -(n.z - (s.pz ?? n.z)) / Math.max(dt, 1e-3) * 0.05 - n.z * 0.03; s.px = n.x; s.pz = n.z; const lim = x => Math.max(-0.7, Math.min(0.7, x));
       s.vx += ((lim(gx) + 0.03 * Math.sin(t * 1.3) - s.x) * 60 - s.vx * 5) * h; s.vz += ((lim(gz) + 0.03 * Math.cos(t * 1.7) - s.z) * 60 - s.vz * 5) * h; s.x += s.vx * h; s.z += s.vz * h; v2.set(-s.x, 1, -s.z).normalize().applyQuaternion(q.invert()); a.quaternion.setFromUnitVectors(v.set(0, 1, 0), v2);

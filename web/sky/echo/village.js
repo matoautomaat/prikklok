@@ -41,7 +41,8 @@ export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, s
   const put = (Q, x, z, yaw = Q.b.yaw, y = null) => { nav.put(Q.b, x, y ?? ground(x, z, 40), z, yaw); if (y == null) { const k = spotOf_(x, z); if (k != null) nav.put(Q.b, x, k, z, yaw); } same(Q); };
   const spotOf_ = (x, z) => { let y = null, m = 6; for (const n of roads.nodes) { const d = hypot(n[0] - x, n[2] - z); if (d < m) { m = d; y = ground(x, z, n[1] + 1.2); } } return y; }; // under a bridge or a rock there is ground twice: the road knows which one
   const same = Q => { const { P, b } = Q; P.x = b.x; P.y = b.y; P.z = b.z; P.yaw = b.yaw; };
-  const step = (Q, dt) => { nav.move(Q.b, dt, me); same(Q); };
+  let field = null; // [x, z, r]: a fight, or somebody who strokes an animal. Who walks goes round it, never between
+  const step = (Q, dt) => { const b = Q.b; nav.move(b, dt, me); if (field && b.going) { const dx = b.x - field[0], dz = b.z - field[1], d = hypot(dx, dz) || 1, m = min(field[2] - d, dt * 2.2); if (m > 0) { const s = (b.x - Q.P.x) * dz - (b.z - Q.P.z) * dx > 0 ? 1 : -1; b.x += (dx + dz * s * 0.6) / d * m; b.z += (dz - dx * s * 0.6) / d * m; b.y = ground(b.x, b.z, b.y); } } same(Q); };
   const local = (P, x, y, z) => { const dx = x - P.x, dz = z - P.z, c = cos(P.yaw), s = sin(P.yaw); return [(dx * c - dz * s) / P.size, (y - P.y) / P.size, (dx * s + dz * c) / P.size]; };
   function eyesAt(Q, x, y, z, most = 1.15) { const P = Q.P, [a, b, c] = local(P, x, y, z), e = 1.36 + P.g[G.hy], q = clamp(atan2(a, c), -most, most); P.g[G.yaw] = q; P.g[G.down] = clamp(-atan2(b - e, hypot(a, c)), -0.45, 0.75); P.g[G.twist] += q * 0.22; }
   const eyesOn = (Q, O) => eyesAt(Q, O.P.x, O.P.y + O.P.size * (1.36 + O.P.g[G.hy]), O.P.z);
@@ -255,8 +256,8 @@ export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, s
     Q.key = key; Q.plan = l; Q.out = false; Q.done = false; Q.go = DO[l[0]](Q, ...l.slice(1));
   }
   const away = (Q, l) => { const q = l[0] === 'roam' || l[0] === 'round' || l[0] === 'with' || l[0] === 'dry' || l[0] === 'feed' || l[0] === 'eat' ? null : spotOf[l[0] === 'fire' || l[0] === 'chess' || l[0] === 'stars' ? l[0] : l[1] || l[0]] || spotOf.sun; if (l[0] === 'dry') return false; if (!q) return false; return hypot(q.x - me.x, q.z - me.z) > 32 && !seen(q.x, q.y + 1, q.z, 3); };
-  function update(dt, cam, n = 0) {
-    T += dt; night = n; S = (typeof sky === 'function' ? sky() : sky) || S; phase = S.phase || (S.hour < 0.29 ? 'morning' : S.hour < 0.54 ? 'noon' : S.hour < 0.75 ? 'dusk' : 'night'); wet = clamp(wet + (/rain|storm/.test(S.weather) || (look.U?.rain?.value || 0) > 0.4 ? dt : -dt * 0.5), 0, 4); if (waving > 0 && (waving -= dt) <= 0 && !busy && X.anim === 'wave') X.anim = null;
+  function update(dt, cam, n = 0, keep = null) {
+    field = keep; T += dt; night = n; S = (typeof sky === 'function' ? sky() : sky) || S; phase = S.phase || (S.hour < 0.29 ? 'morning' : S.hour < 0.54 ? 'noon' : S.hour < 0.75 ? 'dusk' : 'night'); wet = clamp(wet + (/rain|storm/.test(S.weather) || (look.U?.rain?.value || 0) > 0.4 ? dt : -dt * 0.5), 0, 4); if (waving > 0 && (waving -= dt) <= 0 && !busy && X.anim === 'wave') X.anim = null;
     const inn = resto?.(); quiet = !!inn?.crowd && hypot(me.x - 2, me.z - 90) < 62; B.quiet(quiet, dt); tags(dt); sitting(dt); B.light(n); const isWet = wet > 1.5;
     for (const Q of folk) {
       Q.acc += dt; if (warm && (Q.P.d > 118 && !Q.P.seen ? Q.acc < 0.25 : !Q.P.seen && Q.P.d > 8 ? Q.acc < 0.09 : Q.P.d > 55 && Q.acc < 0.045)) continue; Q.dt = min(0.25, Q.acc); Q.acc = 0; if (Q.wet !== isWet) Q.wet = isWet; plan(Q); if (!Q.go) continue;
