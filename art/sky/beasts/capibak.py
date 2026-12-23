@@ -10,7 +10,8 @@ def look(b, at, r, dir, skin, lid=36, wide=52, both=True, **paint):
     """An eye that lies IN the head: a soft bump of flesh round it and a calm upper lid over it. lid, wide: how far it is open above and round, in degrees."""
     at, n = np.array(at, float), unit(np.array(dir, float)); up = np.cross(n, unit(np.cross([0, 1, 0], n))); B = 1.30; k = (B*B-1-.42**2)/.84; k += np.cos(np.radians(wide))-k; R = np.sqrt(1+.84*k+.42**2)
     b.ball(at-n*r*.42, r*R, skin, .018, both=both); t = np.tan(np.radians(lid)); L = np.sqrt(1+.30**2+(.30*t)**2); b.ball(at+up*r*.30-n*r*.30*t, r*L*1.004, skin, .010, both=both)
-    b.eye(at, r, dir, **{**dict(size=.95, dot=.68, lash='#5E3826', ring='#4A2418', pupil='#22120E'), **paint})
+    # the rim is painted ON the ball, a little inside the flesh: a clean line however few triangles there are; under it lies a lower lid
+    s = np.radians((wide-lid)/2); b.eye(at, r, n*np.cos(s)-up*np.sin(s), **{**dict(size=.95, dot=.68, lash='#5E3826', ring='#4A2418', pupil='#22120E', open=(wide-7, (wide+lid)/2-5)), **paint})
 def brick(b, name, at, half, skin, turn=(0, 0, 0), r=.022, bev=.016, seed=0, m=2, hollow=0, fine=False, rough=.004, top=0, both=False, bottom=False):
     """A real brick with worn edges. hollow: a shallow dish in its top, that deep. top: how much smaller the top is."""
     if both: brick(b, name, np.array(at)*[-1, 1, 1], half, skin, np.array(turn)*[1, -1, -1], r, bev, seed+50, m, hollow, fine, rough, top)
@@ -61,13 +62,17 @@ def young(b):
     b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-[.135, .47, .33])/[.05, .032, .05], axis=1), .3, 1.15), '#E08A62', on='flesh', much=.5)
     # the wall on his sides and behind
     def wall(p, n):
-        side = np.abs(n[:, 0]) > np.abs(n[:, 2])*1.05; u = np.where(side, p[:, 2]+.445, p[:, 0]+.09); j, k = joints(u, p[:, 1]-.032, .172, .092, .0085, wob=p); m = smooth(p[:, 1]+.05*noise(p, 9), .235, .30)*smooth(.20-p[:, 2]+.05*noise(p+5, 8), .0, .05)*(n[:, 1] > -.5)*(1-smooth(p[:, 2], .12, .15)*(1-smooth(np.abs(p[:, 0]), .10, .135))); return j, k, m
+        # whole bricks or none: the wall ends in teeth, like where plaster fell off, never in a smear
+        side = np.abs(n[:, 0]) > np.abs(n[:, 2])*1.05; u = np.where(side, p[:, 2]+.445, p[:, 0]+.09); j, k = joints(u, p[:, 1]-.032, .172, .092, .0085, wob=p); uu, v = u+.006*(noise(p, 9)-.5), p[:, 1]-.032+.008*(noise(p+3, 7)-.5); row = np.floor(v/.092); c = (np.floor(uu/.172+.5*(row % 2))+.5-.5*(row % 2))*.172
+        far = np.where(side, c-.445 < .17-.055*(row % 2), np.where(p[:, 2] > 0, np.abs(c-.09) > .115, True)); low = np.where(row >= 3, 1, np.where(row == 2, tint(k*1.7+side) > .42, 0)); return j, k, far*low*(n[:, 1] > -.55)*1.
     b.patch(lambda p, n, q: wall(p, n)[2]*(1-smooth(p[:, 1], .605, .62)), '#B0593B', on='flesh', much=.92); b.patch(lambda p, n, q: (lambda w: w[2]*(tint(w[1]) > .66)*(p[:, 1] < .61))(wall(p, n)), '#C97048', on='flesh', much=.7); b.patch(lambda p, n, q: (lambda w: w[2]*(tint(w[1]) < .28)*(p[:, 1] < .61))(wall(p, n)), '#8E4436', on='flesh', much=.55)
     b.patch(lambda p, n, q: (lambda w: w[0]*w[2]*(p[:, 1] < .612))(wall(p, n)), '#EBDDC2', on='flesh', much=.95)
     # three bricks on his back, each in its own bed
     for i, (z, w, t) in enumerate(((-.350, .190, 2.5), (-.158, .196, -2), (.032, .186, 1.5))):
         brick(b, f'bed{i}', (0, .578, z), (w-.022, .024, .084), 'joint', (0, 0, 0), .03, .008, i+7, 1); brick(b, f'brick{i}', (0, .653, z), (w, .060, .087), 'brick', (0, t, 0), .026, .017, i, 3, hollow=.030 if i == 1 else 0)
     b.patch(lambda p, n, q: smooth(noise(p, 30), .62, .72)*.5, '#8E4436', on=['brick0', 'brick1', 'brick2'], much=.6)
+    b.patch(lambda p, n, q: smooth(noise(p+2, 13), .50, .74), '#7E3A30', on=['brick0', 'brick2'], much=.45); b.patch(lambda p, n, q: smooth(noise(p+7, 11), .52, .72), '#D98A60', on='brick1', much=.6); b.patch(lambda p, n, q: smooth(noise(p*[1, 1, 1], 75), .74, .80), '#F0D2A8', on=['brick0', 'brick1', 'brick2'], much=.55)
+    b.patch(lambda p, n, q: smooth(noise(p+4, 80), .76, .82), '#5E2A28', on=['brick0', 'brick1', 'brick2'], much=.6)
     b.lathe('pebble', [(0, -.020), (.026, -.017), (.040, 0), (.030, .017), (0, .022)], 'stone', (.034, .707, -.158), (.1, 1, .05), n=12, more=2, wave=lambda w, t: 1+.12*np.cos(w*2*np.pi)+.05*np.cos(w*6*np.pi+1))
     sprout(b, 'sprout', (-.105, .675, -.254), .075, .072, 2, .8, -.012)
 def side_wall(p, n, z0=-.60, y0=.335, long=.118, high=.0680):
@@ -79,7 +84,7 @@ def grown(b):
     block(b, (0, .270, -.215), (.225, .135, .385), .115, 'fur', .03); b.ball((0, .175, -.20), (.18, .085, .32), 'pale', .05); b.ball((0, .285, .165), (.185, .165, .150), 'fur', .07); b.ball((0, .215, .235), (.115, .105, .085), 'pale', .05)
     b.limb([(0, .33, .20), (0, .385, .34)], [.150, .130], 'fur', .06); block(b, (0, .415, .395), (.132, .120, .165), .078, 'fur', .05); block(b, (0, .378, .528), (.110, .106, .108), .058, 'pale', .035); b.ball((.090, .312, .420), (.068, .070, .105), 'pale', .035, both=True); b.ball((0, .275, .45), (.07, .04, .09), 'pale', .04)
     block(b, (0, .464, .584), (.062, .030, .052), .026, 'dark', .015); b.line([(.028, .482, .65), (.037, .464, .655)], .009, '#1E0F0E', both=True, fade=False)
-    look(b, (.110, .490, .470), .050, (.66, .07, .74), 'fur', 14, 55, iris='#9C5A2A')
+    look(b, (.108, .490, .468), .058, (.62, .07, .78), 'fur', 24, 54, iris='#9C5A2A')
     b.ball((.108, .550, .320), (.040, .045, .026), 'fur', .012, (0, 25, -18), both=True); b.ball((.113, .551, .341), (.024, .028, .011), 'dark', .005, (0, 25, -18), both=True)
     for z, x in ((.115, .155), (-.480, .160)): b.limb([(x, .26, z), (x+.012, .15, z), (x+.012, .06, z+.01)], [.112, .094, .082], 'fur', .05, both=True); b.ball((x+.012, .043, z+.045), (.086, .046, .088), 'pale', .025, both=True); b.toes((x+.012, .038, z+.07), (x+.018, .027, z+.150), .025, 'pale>dark', 4, 34)
     b.line([(0, .430, .65), (0, .338, .65)], .0055, '#6E4230', fade=False); b.line([(-.098, .362, .58), (-.072, .332, .605), (-.032, .325, .622), (0, .343, .622), (.032, .325, .622), (.072, .332, .605), (.098, .362, .58)], .0075, '#5E3426'); b.spots('pale', 12, .005, '#A56C46', 4, lambda p, n: (p[:, 2] > .55) & (np.abs(p[:, 0]) > .045) & (p[:, 1] > .33), much=.7)

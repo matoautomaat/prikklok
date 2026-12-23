@@ -27,7 +27,8 @@ def flap(b, sill, w, long, down, teeth, tr):
     """The lower jaw: an iron oven door that hangs open; its inside is his tongue, two teeth stand on it."""
     a = np.radians(down); o, u = np.array([0, -np.sin(a), np.cos(a)]), np.array([0, np.cos(a), np.sin(a)]); sill = np.array(sill, float); wide = lambda v: np.where(v < .4, 1, np.sqrt(1-(.80*(np.maximum(v, .4)-.4)/.6)**2))
     f = lambda k, h: (lambda uu, v: sill+o*long*v*k+u*(h-.012*np.sin(np.pi*uu)*(h > 0))+np.array([1, 0, 0])*(uu-.5)*2*w*wide(v)*k)
-    b.sheet('jaw', f(1, 0), 8, 7, .024, 'iron'); b.sheet('tongue', f(.88, .030), 6, 6, .016, 'mouth'); ring = [f(1, .004)(x, v) for x, v in [(0, .02), (0, .3), (0, .55), (0, .78), (.02, .93), (.14, 1), (.5, 1.02), (.86, 1), (.98, .93), (1, .78), (1, .55), (1, .3), (1, .02)]]; b.tube('jaw', ring, .0135, 'iron', n=6, more=1)
+    b.sheet('jaw', f(1, 0), 8, 7, .024, 'iron'); brick(b, 'jaw', sill+o*long*.49-u*.030, (w*.90, .026, long*.46), 'iron', (down, 0, 0), r=w*.62, bev=.016, m=3, top=-.10, bottom=True, rough=.001)     # a real chin, not a plate
+    b.sheet('tongue', f(.88, .030), 6, 6, .016, 'mouth'); ring = [f(1, .004)(x, v) for x, v in [(0, .02), (0, .3), (0, .55), (0, .78), (.02, .93), (.14, 1), (.5, 1.02), (.86, 1), (.98, .93), (1, .78), (1, .55), (1, .3), (1, .02)]]; b.tube('jaw', ring, .0135, 'iron', n=6, more=1)
     for s in (1, -1): x, v = teeth; c = sill+o*long*v+[s*x, 0, 0]; b.lathe('teeth', [(0, -.01), (tr, -.005), (tr*1.02, tr*.9), (tr*.78, tr*1.55), (0, tr*1.8)], 'tooth', c+u*.014, u, n=10, more=1); b.lathe('jaw', [(0, 0), (w*.09, 0), (w*.09, .012), (0, .016)], 'iron', sill+o*long*.30+[s*w*.75, 0, 0]-u*.008, -u, n=8, more=1, fine=True)
 def wok(b, name, at, R, handles=True, turn=0):
     x, y, z = at; b.lathe(name, [(0, -R*.42), (R*.5, -R*.34), (R*.92, 0), (R*1.0, R*.10), (R*1.06, R*.115), (R*1.06, R*.15), (R*.97, R*.15), (R*.90, R*.02), (R*.62, -R*.16), (0, -R*.24)], 'iron', at, n=28, more=1)
@@ -52,9 +53,9 @@ def skirt(b, low, col='#B0523A'): b.patch(lambda p, n, q: 1-smooth(p[:, 1]+.006*
 def head(b, y, z, k, w=1., lid=32):
     """Eyes on two bumps, ears, nostrils on top of the broad muzzle. (y, z) = the middle of the muzzle."""
     for s in (1,): b.ball((.118*k*w, y+.235*k, z-.150*k), (.080*k, .080*k, .080*k), 'plaster', .05, both=True)
-    look(b, (.122*k*w, y+.246*k, z-.108*k), .064*k, (.36, .07, .93), 'plaster', lid, 55, iris='#A9622A', ring='#54270F', lash='#7A5038')
+    look(b, (.122*k*w, y+.246*k, z-.108*k), .066*k, (.36, .07, .93), 'plaster', lid, 55, iris='#A9622A', ring='#54270F', lash='#6E4430')
     b.ball((.178*k*w, y+.305*k, z-.235*k), (.044*k, .046*k, .026*k), 'plaster', .014, (0, 22, -26), both=True); b.ball((.183*k*w, y+.308*k, z-.214*k), (.026*k, .028*k, .012*k), 'brick', .005, (0, 22, -26), both=True)
-    b.ball((.098*k*w, y+.140*k, z+.055*k), (.055*k, .040*k, .055*k), 'plaster', .035, both=True); b.line([(.088*k*w, y+.168*k, z+.085*k), (.104*k*w, y+.158*k, z+.112*k), (.118*k*w, y+.160*k, z+.090*k)], .0125*k, '#7A4A3C', both=True, fade=False)
+    b.ball((.098*k*w, y+.140*k, z+.055*k), (.055*k, .040*k, .055*k), 'plaster', .035, both=True); b.line([(.092*k*w, y+.172*k, z+.080*k), (.106*k*w, y+.158*k, z+.106*k)], .0135*k, '#6A3C34', both=True)
 def young(b):
     colours(b)
     block(b, (0, .325, -.175), (.275, .205, .295), .150, 'plaster', .04, taper=.05); b.ball((0, .200, -.16), (.23, .115, .27), 'plaster', .05)
@@ -63,11 +64,11 @@ def young(b):
     head(b, Y, Z, 1); sk = lambda x, y: Z+.150-.10*max(0, abs(x)-.11)-.55*max(0, y-Y-.075)**1.0
     gate(b, (0, .232, Z+.10), .100, .070, .15); bow(b, (0, .232), .100, .070, 7, .062, .030, sk); b.patch(lambda p, n, q: (np.abs(p[:, 0]) < .112)*(p[:, 1] > .225)*(p[:, 1] < .41)*(p[:, 2] > .28)*(p[:, 2] < Z+.143)*(np.hypot(p[:, 0], np.maximum(p[:, 1]-.302, 0)) < .106), '#8A2A1C', on='flesh', much=1); b.patch(lambda p, n, q: (np.abs(p[:, 0]) < .10)*(p[:, 1] > .225)*(p[:, 1] < .40)*(p[:, 2] > .30)*(1-smooth(p[:, 2], .36, .44))*(np.hypot(p[:, 0], np.maximum(p[:, 1]-.302, 0)) < .106), '#F0702A', on='flesh', much=.65)
     coals(b, (0, .262, Z+.035), .036); flap(b, (0, .226, Z+.158), .108, .150, 20, (.058, .60), .021)
-    b.line([(.178, .300, .47), (.200, .325, .43), (.212, .360, .40)], .0085, '#A97860', both=True); b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-[.205, .325, .39])/[.05, .042, .062], axis=1), .3, 1.15), '#F0A084', on='flesh', much=.6)
-    skirt(b, .062); bricks(b, (.27, .36, -.33), (.09, .085, .105)); bricks(b, (-.27, .25, -.10), (.09, .070, .100), 3); bricks(b, (.27, .22, -.04), (.08, .045, .055), 6)
+    b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-[.205, .325, .39])/[.05, .042, .062], axis=1), .3, 1.15), '#F0A084', on='flesh', much=.6)
+    skirt(b, .062); bricks(b, (.27, .36, -.33), (.09, .085, .105)); bricks(b, (-.27, .33, -.12), (.09, .075, .105), 3)
     W = (0, .515, -.185); wok(b, 'wok', W, .215); b.lathe('soup', [(0, .012), (.196, .010), (.196, 0)][::-1], 'soup', np.array(W)+[0, -.004, 0], n=20, more=1); lid(b, 'lid', np.array(W)+[0, .034, 0], .200, .092)
     b.patch(lambda p, n, q: smooth(noise(p, 7), .55, .75)*(p[:, 1] < .5), '#D9C2A2', on='flesh', much=.5)
-    stoke(b, .13, .075, .08); lived(b, (0, .52, -.185, .225), (0, Y+.125, Z+.02, .10), [[(.29, .475, -.02), (.29, .435, -.045), (.29, .415, -.02), (.29, .37, -.05)], [(.29, .415, -.02), (.29, .405, .02)], [(-.29, .48, -.30), (-.29, .43, -.27), (-.29, .40, -.31), (-.29, .35, -.28), (-.29, .33, -.30)], [(-.29, .40, -.31), (-.29, .385, -.35)]])
+    stoke(b, .165, .056, .075); lived(b, (0, .52, -.185, .225), (0, Y+.125, Z+.02, .10), [[(.29, .475, -.02), (.29, .435, -.045), (.29, .415, -.02), (.29, .37, -.05)], [(.29, .415, -.02), (.29, .405, .02)], [(-.29, .48, -.30), (-.29, .43, -.27), (-.29, .40, -.31), (-.29, .35, -.28), (-.29, .33, -.30)], [(-.29, .40, -.31), (-.29, .385, -.35)]])
     log(b, 'tail', (0, .375, -.44), (.012, .455, -.575), .030); b.tube('tail', [(.004, .435, -.525), (.030, .475, -.535), (.045, .487, -.540)], [.013, .011, .010], 'log', 6, 1)
 def stoke(b, y, w, sp):
     """The hole for the wood, painted on his behind: seven bricks round the dark and a glow at the bottom."""
@@ -84,7 +85,7 @@ def grown(b):
     block(b, (0, .345, -.085), (.245, .235, .345), .105, 'plaster', .04, taper=.02); b.ball((0, .205, -.07), (.235, .125, .32), 'plaster', .05)
     for z, x in ((.140, .158), (-.315, .162)): b.limb([(x, .25, z), (x+.006, .12, z), (x+.006, .06, z)], [.118, .106, .100], 'plaster', .05, both=True); b.ball((x+.006, .044, z+.018), (.112, .050, .114), 'plaster', .02, both=True)
     Y, Z = .385, .455; block(b, (0, Y+.09, Z-.17), (.165, .150, .150), .10, 'plaster', .07); block(b, (0, Y, Z), (.215, .165, .150), .090, 'plaster', .05); b.ball((.160, Y-.070, Z-.02), (.080, .110, .11), 'plaster', .05, both=True)
-    head(b, Y+.010, Z-.015, .92, 1.08, 14); sk = lambda x, y: Z+.146-.10*max(0, abs(x)-.12)-.55*max(0, y-Y-.085)
+    head(b, Y+.010, Z-.015, .97, 1.03, 27); sk = lambda x, y: Z+.146-.10*max(0, abs(x)-.12)-.55*max(0, y-Y-.085)
     gate(b, (0, .262, Z+.10), .112, .078, .16); bow(b, (0, .262), .112, .078, 9, .060, .030, sk); b.patch(lambda p, n, q: (np.abs(p[:, 0]) < .125)*(p[:, 1] > .255)*(p[:, 1] < .46)*(p[:, 2] > .36)*(p[:, 2] < Z+.139)*(np.hypot(p[:, 0], np.maximum(p[:, 1]-.340, 0)) < .118), '#8A2A1C', on='flesh', much=1); b.patch(lambda p, n, q: (np.abs(p[:, 0]) < .115)*(p[:, 1] > .255)*(p[:, 1] < .45)*(p[:, 2] > .38)*(1-smooth(p[:, 2], .45, .54))*(np.hypot(p[:, 0], np.maximum(p[:, 1]-.340, 0)) < .118), '#F0702A', on='flesh', much=.65)
     ar = lambda p: (np.where(p[:, 1] > .340, np.hypot(p[:, 0], p[:, 1]-.340), np.abs(p[:, 0])), np.where(p[:, 1] > .340, np.arctan2(p[:, 0], p[:, 1]-.340)*.20, (np.pi/2*.20+.340-p[:, 1])*np.sign(p[:, 0]))/.066+.5)
     F_ = lambda p, n: (p[:, 2] > Z+.02)*(n[:, 2] > .25)*(p[:, 1] > .27); b.patch(lambda p, n, q: F_(p, n)*(ar(p)[0] > .174)*(1-smooth(ar(p)[0], .205, .211)), '#B0523A', on='flesh', much=.85); b.patch(lambda p, n, q: F_(p, n)*(ar(p)[0] > .174)*(ar(p)[0] < .206)*(1-smooth(np.minimum(ar(p)[1] % 1, 1-ar(p)[1] % 1), .05, .11)), '#E6D2AE', on='flesh', much=.9)
@@ -103,12 +104,12 @@ def grown(b):
     b.tube('cap', [(0, .992, C-.105), (0, .996, C), (0, .992, C+.105)], .013, 'tile', 7, 1); b.patch(lambda p, n, q: 1-smooth(np.abs((p[:, 2]*24) % 1-.5), .08, .2), '#2E242C', on='cap', much=.55); b.lathe('chimney', [(0, .001), (.050, .001)][::-1], 'iron', (0, .919, C), n=8, more=1)
     for x, y, z, r in ((.035, 1.035, C-.01, .040), (.075, 1.085, C-.02, .056), (.020, 1.115, C-.02, .044)): b.lathe('smoke', [(0, -r), (r*.75, -r*.7), (r, 0), (r*.75, r*.7), (0, r)], 'smoke', (x, y, z), n=12, more=1)
     # behind: the door for the wood, and the firewood he wears as a tail
-    stoke(b, .125, .078, .085)
+    stoke(b, .165, .060, .080)
     for i, (x, y) in enumerate(((-.030, 0), (.030, .002), (0, .050))): log(b, 'tail', (x*.9, .385+y, -.40), (x*1.25, .465+y*1.15, -.565), .030, i)
     b.tube('cord', [(-.068, .418, -.470), (-.052, .478, -.505), (0, .510, -.522), (.052, .478, -.505), (.068, .418, -.470), (0, .385, -.455), (-.068, .418, -.470)], .010, 'cord', 7, 3); b.tube('cord', [(0, .508, -.525), (.030, .530, -.535), (.045, .500, -.555)], [.009, .009, .006], 'cord', 6, 2, fine=True); b.tube('cord', [(0, .508, -.525), (-.030, .532, -.535), (-.042, .502, -.558)], [.009, .009, .006], 'cord', 6, 2, fine=True)
 if __name__ == '__main__':
-    raw('fornijl_a', young); raw('fornijl_b', grown); K = dict(eye=(0, 0, 0), lid='#DCC7A6', lift=0, light=1, vivid=1); S = lambda f, *w: part('fornijl_'+f, *w); hot = lambda f, y, z: lambda p, c: np.maximum(.9*S(f, 'coals')(p, c), .75*S(f, 'flesh')(p, c)*(c[:, 0]-c[:, 2] > .45)*(np.abs(p[:, 0]) < .12)*(np.abs(p[:, 1]-y) < .13)*(np.abs(p[:, 2]-z) < .10)+.6*S(f, 'flesh')(p, c)*(p[:, 2] < -.3)*(p[:, 1] < .28)*(np.abs(p[:, 0]) < .08)*(c[:, 0]-c[:, 2] > .5))
-    make('fornijl', a=dict(tall=.62, mid=-.10, near=5600, glow=hot('a', .30, .40), shine=lambda p, c: .7*S('a', 'wok', 'jaw')(p, c)+.25*S('a', 'lid')(p, c), stiff={'spine': S('a', 'wok', 'soup'), 'x_lid': S('a', 'lid'), 'jaw': S('a', 'jaw', 'tongue', 'teeth'), 'head': S('a', 'coals'), 'tail1': S('a', 'tail')}, fat={'head': 1.3}, **K, bones="""
+    raw('fornijl_a', young); raw('fornijl_b', grown); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); S = lambda f, *w: part('fornijl_'+f, *w); hot = lambda f, y, z: lambda p, c: np.maximum(.9*S(f, 'coals')(p, c), .75*S(f, 'flesh')(p, c)*(c[:, 0]-c[:, 2] > .45)*(np.abs(p[:, 0]) < .12)*(np.abs(p[:, 1]-y) < .13)*(np.abs(p[:, 2]-z) < .10)+.6*S(f, 'flesh')(p, c)*(p[:, 2] < -.3)*(p[:, 1] < .28)*(np.abs(p[:, 0]) < .08)*(c[:, 0]-c[:, 2] > .5))
+    make('fornijl', a=dict(tall=.62, mid=-.10, near=6400, glow=hot('a', .30, .40), shine=lambda p, c: .7*S('a', 'wok', 'jaw')(p, c)+.25*S('a', 'lid')(p, c), stiff={'spine': S('a', 'wok', 'soup'), 'x_lid': S('a', 'lid'), 'jaw': S('a', 'jaw', 'tongue', 'teeth'), 'head': S('a', 'coals'), 'tail1': S('a', 'tail')}, fat={'head': 1.3}, **K, bones="""
         hips  -      0 .33 -.32
         spine hips   0 .34 -.17
         chest spine  0 .34 .00

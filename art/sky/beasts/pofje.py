@@ -34,7 +34,7 @@ def crease(b, k, z, y0, y1, on, fold):
 def face(b, c, k, eye, look, brow=0):
     """The face of a red panda: white brows, white cheeks, a dark-red stripe from the eye to the mouth, lips that blow. c = middle of the head, k = its size."""
     c = np.array(c, float); P = lambda x, y, z: tuple(c+np.array([x, y, z])*k)
-    b.ball(P(.46, -.24, .50), (.34*k, .27*k, .32*k), 'white', .06*k, both=True); b.ball(P(0, -.24, .74), (.32*k, .25*k, .34*k), 'white', .07*k); b.eye(P(.42, .07, .53), eye, look, iris='#8E4E1E', white='#3A1A18', size=1.0, dot=.72, ring='#2A1014', lash='#2A1014')
+    b.ball(P(.46, -.24, .50), (.34*k, .27*k, .32*k), 'white', .06*k, both=True); b.ball(P(0, -.24, .74), (.32*k, .25*k, .34*k), 'white', .07*k); b.eye(P(.42, .07, .53), eye, look, iris='#B0682A', white='#3A1A18', size=.98, dot=.60, ring='#4A2418', lash='#3A1A18')
     b.patch(lambda p, n, q: (lambda d: (1-smooth(np.linalg.norm(d/[.17, .085, .5], axis=1), .7, 1.1)))((side(p)-c)/k @ np.array([[.94, .34, 0], [-.34, .94, 0], [0, 0, 1]])-np.array([.40*.94-.50*.34, .40*.34+.50*.94+brow, .62])), '#FFF4E2', on='flesh', much=.95)
     a, e = np.array([.50, -.12]), np.array([.36, -.60]); 
     def tear(p, n, q): d = (side(p)-c)/k; t = np.clip(((d[:, :2]-a) @ (e-a))/((e-a) @ (e-a)), 0, 1); return (1-smooth(np.linalg.norm(d[:, :2]-a-t[:, None]*(e-a), axis=1), .030+.035*(1-t), .11))*(d[:, 2] > .2)*(d[:, 1] < -.05)
@@ -45,7 +45,7 @@ def face(b, c, k, eye, look, brow=0):
     b.patch(lambda p, n, q: 1-smooth(np.linalg.norm(((side(p)-c)/k-[.62, -.20, .62])/[.17, .12, .25], axis=1), .3, 1.1), '#F0A080', on='flesh', much=.6)
 def ear(b, c, k):
     """Wide apart, round at the top, a white edge, dark inside."""
-    c = np.array(c, float); P = lambda x, y, z: tuple(c+np.array([x, y, z])*k); b.ball(P(.70, .80, -.06), (.26*k, .30*k, .13*k), 'white', .07*k, turn=(0, 0, -30), both=True); b.ball(P(.70, .84, .05), (.155*k, .185*k, .085*k), 'dark', .012*k, turn=(0, 0, -30), both=True)
+    c = np.array(c, float); P = lambda x, y, z: tuple(c+np.array([x, y, z])*k); b.ball(P(.70, .80, -.06), (.26*k, .30*k, .13*k), 'white', .07*k, turn=(0, 0, -30), both=True); b.patch(lambda p, n, q: 1-smooth(np.linalg.norm(((side(p)-c)/k-[.70, .56, -.02])/[.30, .22, .36], axis=1), .78, 1.08), '#F7E0C0', on='flesh', much=.85); b.ball(P(.70, .84, .05), (.155*k, .185*k, .085*k), 'dark', .012*k, turn=(0, 0, -30), both=True)
     b.patch(lambda p, n, q: (lambda d: smooth(-n[:, 2], -.1, .3)*(1-smooth(np.linalg.norm((d-[.68, .78, -.12])/[.17, .20, .2], axis=1), .8, 1.1)))((side(p)-c)/k), '#A8482A', on='flesh', much=.9)
 # ---------------------------------------------------------------- young: in his bag up to the armpits, about to jump
 TAIL = [(0, .25, -.12), (0, .235, -.31), (.015, .27, -.44), (.03, .42, -.53), (.03, .60, -.54), (.015, .78, -.48), (-.01, .90, -.40)]

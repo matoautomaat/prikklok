@@ -3,7 +3,7 @@ pole, like the stick of a pinwheel seller at the new-year fair. Made here from n
 from _raw import make, np, part, raw, smooth, unit, noise
 from capibak import look
 def colours(b, fur='#E3BC86', belly='#F6E4C2', dark='#4F3743'):
-    b.skin('fur', fur, deep='#9C6248', light='#FFE9BE', brush=.10, grain=22, shade=.62); b.skin('belly', belly, deep='#C99A74', light='#FFFBEC', brush=.05, shade=.5); b.skin('dark', dark, deep='#271A28', light='#8D6A74', brush=.09, shade=.55, edge=.45); b.skin('nose', '#2B1D26', deep='#140C14', light='#8A7484', brush=.02)
+    b.skin('fur', fur, deep='#9C6248', light='#FFE9BE', brush=.10, grain=22, shade=.62); b.skin('belly', belly, deep='#C99A74', light='#FFFBEC', brush=.05, shade=.5); b.skin('mask', '#8C6A58', deep='#4E3438', light='#D8B088', brush=.08, shade=.5); b.skin('dark', dark, deep='#271A28', light='#8D6A74', brush=.09, shade=.55, edge=.45); b.skin('nose', '#2B1D26', deep='#140C14', light='#8A7484', brush=.02)
     b.skin('tongue', '#EF8F8A', deep='#B8545C', light='#FFD0C4', brush=.03); b.skin('red', '#E04A38', deep='#96262C', light='#FF9C78', brush=.05, shade=.45, edge=.5); b.skin('yellow', '#F4C043', deep='#C77E2C', light='#FFEB9C', brush=.05, shade=.4, edge=.5); b.skin('green', '#4BA477', deep='#24604E', light='#A2DDAE', brush=.05, shade=.45, edge=.5); b.skin('red2', '#F79A6E', deep='#C9583E', light='#FFD9B8', brush=.04, shade=.4, edge=.4); b.skin('yellow2', '#FFDD7A', deep='#D99C3E', light='#FFF6CC', brush=.04, shade=.4, edge=.4); b.skin('green2', '#9BD6A0', deep='#4F9874', light='#E0F8D8', brush=.04, shade=.4, edge=.4); b.skin('wood', '#8A5530', deep='#4C2A1E', light='#D29A62', brush=.12, grain=30)
 def wheel(b, name, at, R, cols, n=4, deep=.21, back=-1, turn=20, fine=False, hub=.15):
     """A pinwheel of paper: every sail lies flat along one edge, curls round and has its other corner pinned on the axle. It looks to -z."""
@@ -13,7 +13,7 @@ def wheel(b, name, at, R, cols, n=4, deep=.21, back=-1, turn=20, fine=False, hub
         def f(u, v, a1=a1, a0=a0):
             C, B, T = pol(R, a1, 0), pol(R*1.02, a1+(a0-a1)*.60, h*.95), pol(R*.10, a0, h); E = (1-u)**2*C+2*u*(1-u)*B+u*u*T; K = pol(R*.5, a1, 0)*(1-u)+pol(R*.80, a0-.12, h*.42)*u; O = pol(R*.05, a1, 0); return at+(1-v)**2*O+2*v*(1-v)*K+v*v*E
         G = np.array([[f(u, v) for v in np.linspace(0, 1, 7)] for u in np.linspace(0, 1, 7)]); ny = unit(np.cross(np.gradient(G, axis=0), np.gradient(G, axis=1)))[..., 1].mean(); c = cols[i % len(cols)]; two = (c, c+'2') if ny < -.1 else (c+'2', c)     # sheet() turns a thing that hangs upside down: then the colours change places
-        b.sheet(name, f, 6, 6, R*.055, two[0], uv=1.3, under=two[1])
+        b.sheet(name, f, 4, 5, R*.05, two[0], uv=1.3, under=two[1])
     r = R*hub; b.lathe(name, [(0, h+R*.10), (r*.6, h+R*.09), (r, h+R*.04), (r, h-R*.01), (r*.8, h-R*.04), (0, h-R*.04)], 'wood', at, (0, 0, back), n=14, more=1); b.lathe(name, [(0, h+R*.17), (r*.40, h+R*.145), (r*.42, h+R*.08), (0, h+R*.08)], 'yellow', at, (0, 0, back), n=10, more=1, fine=True)
 def ear(b, s, root0, root1, crest, tip, wide, name):
     """A small folded ear: up from the head, over and down to its tip."""
@@ -24,9 +24,14 @@ def face(b, y, z, k, old=0):
     """The flat face of a pug round (0, y, z): dark mask, two folds over the nose, a wide mouth."""
     P = lambda x, yy, zz: (x*k, y+yy*k, z+zz*k)
     b.ball(P(.052, -.068, .160), (.072*k, .056*k, .058*k), 'dark', .022, both=True); b.ball(P(0, -.108, .140), (.066*k, .040*k, .056*k), 'dark', .02); b.ball(P(0, -.018, .182), (.040*k, .027*k, .026*k), 'nose', .006)
-    b.limb([P(-.068, .004, .168), P(0, .036, .190), P(.068, .004, .168)], [.013*k, .020*k, .013*k], 'fur', .010); b.limb([P(-.085, .080, .150), P(-.030, .078, .176), P(0, .066, .182), P(.030, .078, .176), P(.085, .080, .150)], [.008*k, .015*k, .013*k, .015*k, .008*k], 'fur', .012)
+    b.limb([P(-.068, .004, .168), P(0, .036, .190), P(.068, .004, .168)], [.013*k, .020*k, .013*k], 'fur', .010); b.limb([P(-.105, .074, .140), P(-.050, .098, .160), P(0, .094, .172), P(.050, .098, .160), P(.105, .074, .140)], [.007*k, .014*k, .013*k, .014*k, .007*k], 'fur', .014)
     b.line([P(-.110, -.066, .165), P(-.070, -.104, .195), P(-.018, -.100, .215), P(0, -.078, .215), P(.018, -.100, .215), P(.070, -.104, .195), P(.110, -.066, .165)], .0075*k, '#1E121A'); b.line([P(0, -.045, .215), P(0, -.080, .215)], .0055*k, '#1E121A', fade=False)
     m = np.array(P(0, 0, 0)); b.patch(lambda p, n, q: (1-smooth(np.minimum(np.linalg.norm((np.abs(p)*[1, 1, 1]-[.105*k, m[1]+.002*k, m[2]+.115*k])/[.098*k, .088*k, .10*k], axis=1), np.linalg.norm((p-[0, m[1]-.045*k, m[2]+.15*k])/[.115*k, .070*k, .09*k], axis=1)), .72, 1.12)), '#5A4048', on='flesh', much=.72)
+def fold(b, c, n, r, span, skin='fur', sink=.45):
+    """A roll of skin that lies ON the neck, from one side over the top to the other: every point is looked up, so it never spans a hole."""
+    c, n = np.array(c, float), unit(np.array(n, float)); e = np.cross([1, 0, 0], n); e = e if e[1] > 0 else -e; P = []; T = np.radians(np.linspace(-span, span, 11))
+    for t in T: d = np.array([np.sin(t), 0, 0])+e*np.cos(t); q = np.linspace(.03, .32, 140); i = np.nonzero(b.field(c+q[:, None]*d) < 0)[0]; P.append(c+d*(q[i[-1]]-r*sink))
+    b.limb(P, r*(.35+.65*np.cos(T/np.radians(span)*np.pi/2)**.6), skin, .012)
 def paws(b, x, z, r, both=True):
     b.ball((x, r*.80, z+r*.5), (r*1.12, r*.80, r*1.25), 'fur>fur', .02, both=True); b.toes((x, r*.62, z+r*.75), (x*1.02, r*.42, z+r*1.95), r*.40, 'belly', 3, 28)
     for dx in (-.36, .36): b.line([(x+dx*r, r*.95, z+r*1.75), (x+dx*r, r*.30, z+r*2.05)], r*.055, '#8A5A48', both=True)
@@ -40,24 +45,24 @@ def young(b):
     colours(b)
     b.ball((0, .315, -.045), (.165, .150, .215), 'fur'); b.ball((0, .330, .085), (.160, .165, .125), 'fur', .06); b.ball((0, .325, -.185), (.158, .150, .125), 'fur', .06); b.ball((0, .225, -.03), (.125, .090, .185), 'belly', .04); b.ball((0, .300, .150), (.118, .135, .085), 'belly', .04)
     b.ball((0, .605, .165), (.208, .178, .175), 'fur', .07); b.ball((.108, .545, .205), (.100, .088, .100), 'fur', .05, both=True); b.ball((0, .690, .13), (.150, .100, .130), 'fur', .05)
-    for y, z, w in ((.500, -.012, .150), (.468, -.072, .140)): b.limb([(w, y-.085, z+.045), (w*.62, y-.012, z+.012), (0, y, z), (-w*.62, y-.012, z+.012), (-w, y-.085, z+.045)], [.020, .036, .040, .036, .020], 'fur', .018)
-    face(b, .605, .165, 1.); look(b, (.112, .606, .268), .070, (.40, .05, .90), 'fur', 40, 55, iris='#A65A28')
+    fold(b, (0, .40, .035), (0, .62, .78), .034, 88); fold(b, (0, .36, -.035), (0, .50, .86), .030, 80)
+    face(b, .605, .165, 1.); look(b, (.112, .606, .268), .071, (.40, .05, .90), 'mask', 43, 55, iris='#A65A28', lash='#3E2A30')
     b.ball((.026, .478, .335), (.024, .030, .011), 'tongue', .003, (18, 0, 0)); b.line([(.026, .498, .36), (.026, .462, .36)], .004, '#C25F66', fade=False)
     for s, k in ((1, 'l'), (-1, 'r')): ear(b, s, (.090, .765, .125), (.195, .690, .105), (.185, .815, .165), (.205, .640, .235), .055, 'ear_'+k)
     b.limb([(.086, .27, .095), (.090, .16, .100), (.090, .055, .105)], [.070, .054, .048], 'fur', .035, both=True); paws(b, .090, .105, .050)
     b.ball((.108, .245, -.195), (.078, .110, .100), 'fur', .04, both=True); b.limb([(.112, .18, -.215), (.106, .055, -.215)], [.058, .048], 'fur', .03, both=True); paws(b, .106, -.215, .050)
-    b.limb([(0, .400, -.250), (0, .470, -.318), (0, .580, -.352), (0, .700, -.345)], [.052, .042, .034, .031], 'fur', .05)
+    b.limb([(0, .400, -.250), (0, .465, -.340), (0, .560, -.385), (0, .650, -.362), (0, .722, -.330)], [.054, .045, .037, .033, .031], 'fur', .05)     # an S, like a tail that wants to curl
     coat(b, .16, .455, .16, -.20)
     b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-[.170, .545, .255])/[.05, .035, .05], axis=1), .3, 1.15), '#F09A7C', on='flesh', much=.4)
-    b.lathe('axle', [(0, -.040), (.018, -.040), (.018, .050), (0, .050)], 'wood', (0, .722, -.385), (0, 0, -1), n=10, more=1); wheel(b, 'wheel', (0, .722, -.425), .272, ('red', 'yellow'))
+    b.lathe('axle', [(0, -.052), (.018, -.052), (.018, .050), (0, .050)], 'wood', (0, .722, -.385), (0, 0, -1), n=10, more=1); wheel(b, 'wheel', (0, .722, -.425), .272, ('red', 'yellow'))
 def grown(b):
     colours(b, '#D3A56C', '#F0DBB4', '#43303E'); b.skin('lips', '#BDB0B4', deep='#6E5C68', light='#F2EAE6', brush=.08, shade=.5); b.skin('pole', '#C4342C', deep='#7A1E26', light='#F58A6A', brush=.07, edge=.8)
     b.ball((0, .415, .100), (.190, .190, .165), 'fur'); b.ball((0, .410, -.07), (.146, .140, .180), 'fur', .06); b.ball((0, .400, -.215), (.158, .145, .115), 'fur', .05); b.ball((0, .315, -.05), (.105, .070, .17), 'belly', .04); b.ball((0, .380, .190), (.135, .150, .085), 'belly', .045)
     b.limb([(0, .47, .13), (0, .56, .205)], [.142, .122], 'fur', .05); b.ball((0, .635, .245), (.158, .142, .140), 'fur', .05); b.ball((.086, .580, .275), (.080, .080, .082), 'fur', .04, both=True); b.ball((0, .705, .220), (.118, .080, .105), 'fur', .04)
-    for y, z, w in ((.690, .098, .112), (.640, .062, .118)): b.limb([(w, y-.080, z+.050), (w*.62, y-.012, z+.014), (0, y, z), (-w*.62, y-.012, z+.014), (-w, y-.080, z+.050)], [.016, .028, .032, .028, .016], 'fur', .016)
+    fold(b, (0, .600, .185), (0, .45, .89), .026, 95); fold(b, (0, .560, .150), (0, .62, .78), .026, 92)
     face(b, .632, .243, .80, 1); b.ball((.046, .562, .372), (.046, .026, .030), 'lips', .016, both=True); b.ball((0, .538, .348), (.040, .026, .032), 'lips', .016)
     b.limb([(.018, .574, .405), (.060, .556, .400), (.106, .566, .360)], [.013, .016, .007], 'lips', .008, both=True)
-    look(b, (.086, .640, .322), .056, (.38, .03, .90), 'fur', 28, 54, iris='#A65A28'); b.limb([(.038, .716, .345), (.082, .718, .335), (.128, .690, .295)], [.008, .013, .007], 'lips', .008, both=True)
+    look(b, (.086, .640, .322), .058, (.38, .03, .90), 'mask', 35, 54, iris='#A65A28', lash='#352430'); b.limb([(.038, .716, .345), (.082, .718, .335), (.128, .690, .295)], [.008, .013, .007], 'lips', .008, both=True)
     for s, k in ((1, 'l'), (-1, 'r')): ear(b, s, (.070, .765, .205), (.152, .705, .190), (.150, .800, .235), (.162, .650, .290), .045, 'ear_'+k)
     b.limb([(.112, .37, .115), (.120, .20, .125), (.120, .055, .130)], [.092, .066, .056], 'fur', .04, both=True); paws(b, .120, .130, .056)
     b.ball((.108, .330, -.215), (.080, .125, .105), 'fur', .04, both=True); b.limb([(.114, .24, -.200), (.118, .160, -.255), (.118, .055, -.240)], [.070, .056, .052], 'fur', .03, both=True); paws(b, .118, -.240, .054)
@@ -73,7 +78,7 @@ def grown(b):
         b.lathe('pole', [(0, -.024), (.024, -.022), (.026, 0), (.024, .022), (0, .024)], 'wood', (x, y, -.378), (0, 0, -1), n=10, more=1); b.lathe('pole', [(0, 0), (.012, 0), (.012, .055), (0, .055)], 'wood', (x, y, -.378), (0, 0, -1), n=7, more=1, fine=True); wheel(b, f'wheel{i}', (x, y, -.422), r, (col,), turn=tu)
 if __name__ == '__main__':
     raw('mopje_a', young); raw('mopje_b', grown); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); S = lambda f, *w: part('mopje_'+f, *w)
-    make('mopje', a=dict(tall=.55, mid=-.05, near=5200, stiff={'x_wheel': S('a', 'wheel'), 'tail2': S('a', 'axle'), 'ear_l': S('a', 'ear_l'), 'ear_r': S('a', 'ear_r')}, fat={'head': 1.3}, **K, bones="""
+    make('mopje', a=dict(tall=.55, mid=-.05, near=6000, stiff={'x_wheel': S('a', 'wheel'), 'tail2': S('a', 'axle'), 'ear_l': S('a', 'ear_l'), 'ear_r': S('a', 'ear_r')}, fat={'head': 1.3}, **K, bones="""
         hips  -      0 .33 -.19
         spine hips   0 .33 -.05
         chest spine  0 .34 .07
@@ -81,7 +86,7 @@ if __name__ == '__main__':
         head  neck   0 .57 .14     > 0 .59 .36
         ear_l head   .145 .735 .125 > .205 .64 .235
         tail1 hips   0 .43 -.275
-        tail2 tail1  0 .56 -.345   > 0 .72 -.36
+        tail2 tail1  0 .56 -.380   > 0 .72 -.335
         x_wheel tail2 0 .722 -.425 > 0 .722 -.50
         fl1 chest .086 .28 .095
         fl2 fl1   .090 .17 .095
@@ -89,7 +94,7 @@ if __name__ == '__main__':
         hl1 hips  .105 .27 -.195
         hl2 hl1   .112 .165 -.205
         hl3 hl2   .106 .050 -.215  > .108 .02 -.12"""),
-      b=dict(tall=1.25, mid=-.05, near=6700, shine=lambda p, c: .45*S('b', 'pole')(p, c), stiff={**{f'x_wheel{i}': S('b', f'wheel{i}') for i in range(3)}, 'tail1': S('b', 'pole'), 'chest': S('b', 'cord', 'button'), 'ear_l': S('b', 'ear_l'), 'ear_r': S('b', 'ear_r')}, fat={'head': 1.2}, **K, bones="""
+      b=dict(tall=1.25, mid=-.05, near=6900, shine=lambda p, c: .45*S('b', 'pole')(p, c), stiff={**{f'x_wheel{i}': S('b', f'wheel{i}') for i in range(3)}, 'tail1': S('b', 'pole'), 'chest': S('b', 'cord', 'button'), 'ear_l': S('b', 'ear_l'), 'ear_r': S('b', 'ear_r')}, fat={'head': 1.2}, **K, bones="""
         hips  -      0 .43 -.21
         spine hips   0 .43 -.06
         chest spine  0 .44 .09
