@@ -1,0 +1,67 @@
+// ECHO ISLES: the db for the rules (rules/core.js) on Postgres; web/sky/echo/rules/memory.js is the same thing in
+// memory. The tables are in supabase/echo.sql and echo2.sql. Everything one call does is one transaction, and the row of the
+// player is locked first: two calls of one person never run through each other.
+//   const db = makeDb(sql)         sql: postgres.js
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
+const when = ms => (ms == null ? null : new Date(ms)), ms = d => (d == null ? null : new Date(d).getTime());
+const first = name => String(name ?? '').trim().split(/\s+/)[0] || '?'; // colleagues see a first name, nothing else
+
+function creature(r) { // a row -> the creature the rules know
+  return { id: r.id, species: r.species, stage: r.stage, level: r.level, xp: r.xp, temper: r.temper, hue: r.hue, hearts: r.hearts, at: ms(r.met_at), ...r.data };
+}
+const duelOf = r => ({ id: r.id, staff: r.staff_id, kind: r.kind, vs: r.vs, seed: Number(r.seed), a: r.a, b: r.b, at: ms(r.at), won: r.won, done: ms(r.done_at) });
+const fightOf = r => ({ id: r.id, staff: r.staff_id, kind: r.kind, vs: r.vs, seed: Number(r.seed), ...r.data, at: ms(r.at), result: r.result, done: ms(r.done_at) });
+
+export function makeDb(sql) {
+  return {
+    tx: (staff, fn) => sql.begin(async q => {
+      await q`select set_config('statement_timeout', '8000', true), set_config('lock_timeout', '5000', true)`;
+      await q`insert into public.echo_players (staff_id) values (${staff}) on conflict (staff_id) do nothing`;
+      const [me] = await q`select data from public.echo_players where staff_id = ${staff} for update`;
+      // the teams of colleagues who said yes, in their own order; only somebody who still works here
+      const teams = async (id, not, n) => (await q`
+        select p.staff_id as id, s.name, t.team
+          from public.echo_players p
+          join public.staff s on s.id = p.staff_id and s.active and not s.view_only
+          cross join lateral (
+            select jsonb_agg(jsonb_build_object('species', c.species, 'stage', c.stage, 'level', c.level, 'temper', c.temper, 'hue', c.hue) order by array_position(p.fight, c.id)) as team
+              from public.echo_creatures c where c.id = any (p.fight) and c.staff_id = p.staff_id and c.left_at is null) t
+         where p.share and p.staff_id is distinct from ${not}::uuid and (${id}::uuid is null or p.staff_id = ${id}::uuid) and jsonb_array_length(t.team) = 3
+         order by md5(p.staff_id::text || ${staff}::text) limit ${n}`).map(r => ({ id: r.id, name: first(r.name), team: r.team }));
+      return fn({
+        player: async () => me?.data ?? null,
+        savePlayer: async p => { await q`
+          update public.echo_players set rev = ${p.rev}, share = ${p.share}, fight = string_to_array(${p.team.fight.join(',')}, ',')::uuid[], data = ${q.json(p)}, updated_at = now()
+           where staff_id = ${staff}`; },
+        creatures: async () => (await q`select * from public.echo_creatures where staff_id = ${staff} and left_at is null order by met_at, id`).map(creature),
+        newId: async () => crypto.randomUUID(),
+        saveCreature: async c => {
+          const { id, species, stage, level, xp, temper, hue, hearts = 0, at, ...rest } = c;
+          await q`
+            insert into public.echo_creatures (id, staff_id, species, stage, level, xp, temper, hue, hearts, data, met_at)
+            values (${id}, ${staff}, ${species}, ${stage}, ${level}, ${xp}, ${temper}, ${hue}, ${hearts}, ${q.json(rest)}, ${when(at)})
+            on conflict (id) do update set stage = excluded.stage, level = excluded.level, xp = excluded.xp, hearts = excluded.hearts, hue = excluded.hue, data = excluded.data
+             where echo_creatures.staff_id = excluded.staff_id`;
+        },
+        removeCreature: async id => { await q`update public.echo_creatures set left_at = now() where id = ${id} and staff_id = ${staff}`; },
+        addDuel: async d => {
+          const id = crypto.randomUUID();
+          await q`insert into public.echo_duels (id, staff_id, kind, vs, seed, a, b, at) values (${id}, ${staff}, ${d.kind}, ${d.vs}, ${d.seed}, ${q.json(d.a)}, ${q.json(d.b)}, ${when(d.at)})`;
+          return id;
+        },
+        duel: async id => { const [r] = UUID.test(id) ? await q`select * from public.echo_duels where id = ${id} and staff_id = ${staff}` : []; return r ? duelOf(r) : null; },
+        endDuel: async (id, won, now) => { await q`update public.echo_duels set won = ${won}, done_at = ${when(now)} where id = ${id} and staff_id = ${staff} and won is null`; },
+        addFight: async ({ kind, vs, seed, at, ...data }) => {
+          const id = crypto.randomUUID();
+          await q`insert into public.echo_fights (id, staff_id, kind, vs, seed, data, at) values (${id}, ${staff}, ${kind}, ${vs}, ${seed}, ${q.json(data)}, ${when(at)})`;
+          return id;
+        },
+        fight: async id => { const [r] = UUID.test(id) ? await q`select * from public.echo_fights where id = ${id} and staff_id = ${staff}` : []; return r ? fightOf(r) : null; },
+        endFight: async (id, result, now) => { await q`update public.echo_fights set result = ${q.json(result)}, done_at = ${when(now)} where id = ${id} and staff_id = ${staff} and result is null`; },
+        rivals: async (not, n) => teams(null, not, n),
+        rival: async id => (UUID.test(id) ? (await teams(id, null, 1))[0] ?? null : null),
+        visits: async (id, since) => (await q`select count(*)::int as n from public.echo_duels where kind = 'rival' and vs = ${'r:' + id} and done_at > ${when(since)}`)[0].n,
+      });
+    }),
+  };
+}
