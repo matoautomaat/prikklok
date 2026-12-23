@@ -3,6 +3,7 @@
 // pack in web/sky/assets/beasts: no other code has to know about it.
 //
 // Pure data: no three.js, no DOM, so the server can use it too.
+import { GIANT_KINDS } from './giants.js';
 
 // A family is strong against the one it `beats` (x 1.25) and weak against the one
 // that beats it (x 0.8). Dusk stands outside the circle.
@@ -128,6 +129,7 @@ export const SPECIES = [
 ];
 
 export const BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));
+for (const g of GIANT_KINDS) Object.defineProperty(BY_ID, g.id, { value: g }); // the giants can be looked up here too, but whoever goes through the list does not meet them
 // Colours: 'plain' as drawn; the others are only another tint of the same creature, never stronger.
 export const HUES = { plain: { weight: 100 }, dawn: { name: ['Dageraad', '晨曦'], weight: 4 }, jade: { name: ['Jade', '碧玉'], weight: 3 }, moon: { name: ['Maanlicht', '月光'], weight: 1.5 } };
 export const MAX_LEVEL = 30;

@@ -1,5 +1,5 @@
 // ECHO ISLES: the lands on the other turtles, as far as the server has to know them: who lives there and what lies there.
-//   node tests/sky/lands.test.mjs --write      writes web/sky/echo/rules/lands.js from places/castle.js, haunt.js, fair.js
+//   node tests/sky/lands.test.mjs --write      writes web/sky/echo/rules/lands.js from places/castle.js, haunt.js, fair.js, peak.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -20,8 +20,9 @@ import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { texts } from '../../web/sky/texts.js';
+import { makeCourse as peak } from '../../web/sky/places/peak.js';
 
-const LANDS = { castle: castle(), haunt: haunt(), fair: fair() }, FILE = new URL('../../web/sky/echo/rules/lands.js', import.meta.url);
+const LANDS = { castle: castle(), haunt: haunt(), fair: fair(), peak: peak() }, FILE = new URL('../../web/sky/echo/rules/lands.js', import.meta.url);
 const n2 = v => +v.toFixed(2), row = o => '    { ' + Object.entries(o).map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v}'` : n2(v)}`).join(', ') + ' },', list = l => (l.length ? `[\n${l.map(row).join('\n')}\n  ]` : '[]');
 const facts = () => ['// ECHO ISLES: who lives in the lands on the other turtles and what lies there, as plain data, for the server (it cannot load a land itself).',
   '// Written by `node tests/sky/lands.test.mjs --write` from places/: change it there, never here. Every land has a list of its own: who is where',
@@ -37,7 +38,7 @@ test('the cats and chests of a land are those of the rules, on the ground, each 
     assert.deepEqual(C.cats.map(c => c.id), CATS.filter(c => c.area === k).map(c => c.id)); assert.deepEqual(C.treasures.map(c => c.id), TREASURES.filter(c => c.area === k).map(c => c.id)); assert.equal(C.cats.length, 10); assert.equal(C.treasures.length, 2);
     assert.equal(HINTS[k].length, 10); for (const c of C.treasures) assert.ok(CHEST[c.id]); assert.notEqual(t('area.' + k), 'area.' + k); const all = [...C.cats, ...C.treasures]; for (let i = 0; i < all.length; i++) for (let j = 0; j < i; j++) assert.ok(Math.hypot(all[i].x - all[j].x, all[i].z - all[j].z) > 1.1 || Math.abs(all[i].y - all[j].y) > 2, all[i].id);
   }
-  assert.equal(CATS.length, 90); const old = { cats: CATS.slice(0, 60).map(c => c.id), treasures: ['t_meadow1'], owned: { wear: ['straw', ...MILESTONES.filter(m => m.n <= 60).map(m => m.gives)], people: ['asami'] } }, r = settle(old); assert.deepEqual(r.cats, old.cats); assert.deepEqual(r.treasures, old.treasures); assert.deepEqual(r.fresh.wear, ['flowers']); assert.deepEqual(found(old), old);
+  assert.equal(CATS.length, 100); const old = { cats: CATS.slice(0, 60).map(c => c.id), treasures: ['t_meadow1'], owned: { wear: ['straw', ...MILESTONES.filter(m => m.n <= 60).map(m => m.gives)], people: ['asami'] } }, r = settle(old); assert.deepEqual(r.cats, old.cats); assert.deepEqual(r.treasures, old.treasures); assert.deepEqual(r.fresh.wear, ['flowers']); assert.deepEqual(found(old), old);
 });
 test('no place in a land counts as the end of a race: that would hold you still for good', () => { // the fair had its finish at z -30: who took the cat behind the ghost house could not walk any more
   for (const [k, C] of Object.entries(LANDS)) for (const q of [...C.cats, ...C.treasures, ...C.finds, ...C.homes]) { const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); W.online = true; Object.assign(p, { x: q.x, y: q.y + 0.1, z: q.z, cp: C.checkpoints.length - 1 }); for (let i = 0; i < 6; i++) W.step({ me: { x: 0, z: 0 } }); assert.ok(!p.done, k + ' ' + (q.id || '')); }
@@ -58,7 +59,7 @@ const T0 = 1.76e12; function player({ friends = 4, level = 9 } = {}) { const db 
 const thinks = F => F.advice(), weak = F => { const l = F.choices().filter(c => !c.leave && !c.lantern); return F.need === 'change' ? l[0] : l.find(c => c.move === 'breathe') || l.at(-1); };
 
 test('every guard has a place, words and a team that is right, and a round where the eye stays in the room', () => {
-  const here = Object.values(LANDS).flatMap(C => C.guards); assert.deepEqual(here.map(g => g.id).sort(), GUARDS.map(g => g.id).sort()); for (const w of [GUARD_LOST, ...GUARDS.flatMap(g => [g.name, g.before, g.after])]) { assert.equal(w.length, 2); assert.ok(w[0].length < 62); assert.match(w[1], /[\u4e00-\u9fff]/); }
+  const here = Object.values(LANDS).flatMap(C => C.guards.filter(g => !g.giant)); assert.deepEqual(here.map(g => g.id).sort(), GUARDS.map(g => g.id).sort()); for (const w of [GUARD_LOST, ...GUARDS.flatMap(g => [g.name, g.before, g.after])]) { assert.equal(w.length, 2); assert.ok(w[0].length < 62); assert.match(w[1], /[\u4e00-\u9fff]/); }
   for (const g of GUARDS) { const C = LANDS[g.land], q = C.guards.find(o => o.id === g.id), r = q.ring; assert.deepEqual(q.name, g.name); for (const [s, stage, level] of g.team) assert.ok(BY_ID[s] && level >= 7 && level <= 14 && (!stage || level >= BY_ID[s].grows.level)); for (const c of guardTeam(g, 9)) assert.ok(movesOf(c).length >= 3); assert.ok(!g.gives.thing || THINGS.includes(g.gives.thing));
     const eye = r.a + 0.38, k = clear(C, r.x, r.y + 1, r.z, r.x - Math.sin(eye) * 5.4, r.y + 2.6, r.z - Math.cos(eye) * 5.4); assert.ok(k > 0.9, `${g.id}: only ${k.toFixed(2)} of the way to the eye is free`); }
 });
@@ -92,3 +93,5 @@ test('the wild ones of the castle: the server knows them, you can fight and catc
   assert.ok(caught > 0, 'none caught'); const g = await P.do('gather', { ids: ['cs_f_castle1'] }).catch(e => e); assert.ok(!(g instanceof Error), g?.message);
   const I = isles().homes, one = wildsAt(P.now + 4000, I).find(w => !P.state.gone.includes(w.id)); assert.equal((await P.do('fight', { wild: one.id }, 4000)).theirs[0].species, one.species);
 });
+// every land you can fly to is known by the server: without its line there, everything that lives or lies in it is refused
+test('no land you can fly to is missing', async () => { const { LANDS: ALL } = await import('../../web/sky/courses.js'); assert.deepEqual(ALL.filter(k => k !== 'isles' && !LANDS[k]), []); });

@@ -78,6 +78,8 @@ const S = {
   'say.gone': ['Die is net weggelopen', '它刚刚走开了'],
   'say.later': ['Dat lukt nu even niet', '现在暂时不行'],
   'say.rested': ['Iedereen is weer fit', '大家都恢复了'],
+  'say.far': ['Loop eerst zijn hol in.', '先走进它的巢穴。'],
+  'say.sleeps': ['Hij slaapt, tot de andere vier hebben gebogen.', '另外四只臣服之前，它不会醒。'],
   'say.tired': ['Je team is moe. In het kamp rusten ze uit.', '队伍都累了，回营地休息一下吧'],
 
   // what you find once (echo/finds.js)
@@ -101,6 +103,7 @@ const S = {
   'find.tea': ['De thee is nog warm. Ze komt als de zon zakt.', '茶还是热的。太阳落山时她会来。'],
   'find.asami.no': ['Asami: "Wat fijn, bezoek! Kom terug met een vriend van niveau {n}, dan reis ik mee."', '朝美："有客人来，真好！带一位{n}级的伙伴来，我就跟你走。"'],
   'find.asami.again': ['Asami: "Geen haast. Je sterkste vriend is niveau {best}, bij {n} ga ik mee."', '朝美："不着急。你最强的伙伴是{best}级，到{n}级我就去。"'],
+  'find.masker': ['De Maskerkoning: "Vijf reuzen bogen voor jou. Nu buig ik ook."', '面具王：“五只巨兽向你低头，如今我也一样。”'],
   'find.asami.yes': ['Asami: "Wat een sterke vriend heb jij! Ik ga met je mee."', '朝美："你的伙伴真厉害！我跟你一起走。"'],
 
   // the turn-based fight (echo/duel_ui.js); names of moves, styles and lanterns stand with their rules
@@ -133,6 +136,9 @@ const S = {
   'duel.caught': ['{name} gaat met je mee', '{name}跟你走了'],
   'duel.once': ['{name} zit nog even bij je. Eén lantaarn?', '{name}还在你身边坐着。扔一盏灯笼吗？'],
   'duel.letgo': ['Laat maar gaan', '让它回家吧'],
+  'duel.open': ['Nu open', '露出破绽'],
+  'duel.broken': ['Gestopt', '打断了'],
+  'duel.carried': ['Je bent weer veilig. Niets is weg.', '你已回到安全的地方，什么都没少。'],
   'duel.learns': ['{name} kent nu {move}', '{name}学会了{move}'],
   'say.need3': ['Hiervoor heb je drie vrienden nodig', '需要三位伙伴'],
   'say.noFood': ['Je dumplings zijn op', '饺子用完了'],
@@ -280,7 +286,7 @@ const S = {
   'resto.fold.how': ["Veeg met je duim langs de rand", "用拇指沿着边滑动"],
   'resto.fold.done': ["Vijf dumplings, lekker warm", "五个饺子，热腾腾"],
   'area.resto': ["Chen's Garden", '华丽宫酒楼'],
-  'area.castle': ['Hemelkasteel', '天空城堡'], 'area.haunt': ['Het spookhuis', '鬼屋'], 'area.fair': ['De kermis', '游乐园'], // the lands on the other turtles, for the book
+  'area.castle': ['Hemelkasteel', '天空城堡'], 'area.haunt': ['Het spookhuis', '鬼屋'], 'area.fair': ['De kermis', '游乐园'], 'area.peak': ['Reuzenberg', '巨兽山'], // the lands on the other turtles, for the book
 
   // things for the sanctuary
   't_swing': ['Schommel', '秋千'],
@@ -289,6 +295,11 @@ const S = {
   't_mill': ['Molentje', '小风车屋'],
   't_teatable': ['Theetafel', '茶桌'],
   't_drum': ['Feesttrommel', '大鼓'],
+  't_nianbell': ['Bel van de Nian', '年兽铃'],
+  't_tiledrum': ['Pannentrommel', '瓦鼓'],
+  't_deeplamp': ['Lamp uit de diepte', '深渊灯'],
+  't_thundervane': ['Donderveer', '雷羽'],
+  't_moonhelm': ['Helm vol maanlicht', '月光盔'],
   't_crystallamp': ['Kristallamp', '水晶灯'],
   't_tent': ['Zijden tent', '丝绸帐篷'],
   't_pinwheels': ['Windmolentjes', '纸风车'],
@@ -315,7 +326,7 @@ const S = {
   colour: ['Kleur', '颜色'],
   'who.lan': ['Lan', '兰'],
   'who.bo': ['Bo', '波'],
-  'who.xin': ['Xin', 'Xin'], 'who.asami': ['Asami', '朝美'],
+  'who.xin': ['Xin', 'Xin'], 'who.asami': ['Asami', '朝美'], 'who.masker': ['Maskerkoning', '面具王'],
   sound: ['Geluid', '音效'],
   music: ['Muziek', '音乐'],
   picture: ['Beeld', '画面'],

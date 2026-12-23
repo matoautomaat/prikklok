@@ -8,7 +8,7 @@
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack, smoothNormals } from './look.js';
 import { once, bytes } from './fetch.js';
-import { WEAR_ID, SLOTS } from './echo/rules/wear.js';
+import { WEAR_ID, SLOTS, LEFT_OUT } from './echo/rules/wear.js';
 
 const { Vector3, Quaternion, Matrix4, Euler } = THREE, Q = 1 / 8192, V = (x = 0, y = 0, z = 0) => new Vector3(x, y, z), url = p => new URL(p, import.meta.url).href;
 const STRAP = { basket: [0.23, 0.10, 0.045], lamp: [0.23, 0.10, 0.045], wings: [0.42, 0.045, 0.035], drum: [0.42, 0.045, 0.035], kitten: [0.045, 0.10, 0.20] }; // the bands over the shoulders, a little colour each
@@ -90,7 +90,7 @@ export function createWear(look, { info, geo }) {
 
   // users of a shape: who takes something off gives it back; a few stay for when it goes on again
   function off(c) { const k = kept.get(c.wearKey); if (c.wear) c.wear.visible = false; if (k && --k.users < 1 && kept.size > 6) { k.g.dispose(); kept.delete(c.wearKey); } c.wearKey = ''; }
-  const idsOf = c => (c.mist ? [] : SLOTS.map(s => c.look[s]).filter((k, i) => WEAR_ID[k]?.slot === SLOTS[i]));
+  const idsOf = c => (c.mist ? [] : SLOTS.map(s => c.look[s]).filter((k, i) => WEAR_ID[k]?.slot === SLOTS[i] && !LEFT_OUT[c.who]?.includes(SLOTS[i])));
   function dress(c) {
     const ids = idsOf(c), key = ids.length ? `${c.who}|${ids.join()}` : ''; c.aside = ids.some(k => WEAR_ID[k].slot === 'back'); if (c.bones.x_lid) c.bones.x_lid.scale.setScalar(c.aside ? 0.0001 : 1); // two things on one back do not fit
     if (key === (c.wearKey || '') && (!key || c.wear?.parent === c.model)) { c.wearing = null; return; } if (!key) { off(c); hairTo(c, geo[`${c.who}_hair`], geo[`${c.who}_far`]); c.wearing = null; return; }

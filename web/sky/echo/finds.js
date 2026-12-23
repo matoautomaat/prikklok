@@ -7,7 +7,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { P } from '../sim.js';
 import { PEOPLE } from '../people.js';
 import { CATS, PERSON, chestOf, found, catsOf, strongest, wearName } from './rules/treasures.js';
-import { WEAR_ID } from './rules/wear.js';
+import { WEAR_ID, LEFT_OUT } from './rules/wear.js';
 import { createJoinFilm } from './joinfilm.js';
 import { catShape, waving, awningShape, trimShape } from './finds_shapes.js';
 
@@ -138,7 +138,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
     if (G?.thing) {
       const g = G, o = g.thing, far = Math.hypot(g.x - me.x, g.z - me.z); if (!g.on && ((g.n = (g.n || 0) + 1) > 2 && g.mesh.every(m => m.layers.mask) || (g.wait = (g.wait || 0) + dt) > 4)) { g.on = true; risen(g); } if (g.on) g.T += dt; if (!g.out && (g.T > SHOWN || far > 7)) g.out = 0.001; if (g.out) g.out += dt / 0.55; if (g.out >= 1) drop(); else {
         const k = clamp(g.T / 0.9), e = ease(g.out || 0), s = g.size * Math.max(0.01, back(k)) * (1 - e * 0.85), y = g.y + 0.95 * ease(k) + Math.sin(g.T * 1.8) * 0.04; o.group.visible = true; o.group.position.set(g.x + (me.x - g.x) * e, y + (me.y + 1.2 - y) * e, g.z + (me.z - g.z) * e); o.group.rotation.y = g.T * 1.25; o.group.scale.setScalar(s); o.update?.(T);
-        const h = y + (o.h || 0.4) * s * 0.5; dot(g.x, h, g.z, WARM, 0.4 * k * (1 - e), 2.4); if (!g.out && g.T > 0.8 && WEAR_ID[g.id]) offer('wear', 0.3, g.x, g.z, 'check', t('find.wear'), '', wear); }
+        const h = y + (o.h || 0.4) * s * 0.5; dot(g.x, h, g.z, WARM, 0.4 * k * (1 - e), 2.4); if (!g.out && g.T > 0.8 && WEAR_ID[g.id] && !LEFT_OUT[save.look.who]?.includes(WEAR_ID[g.id].slot)) offer('wear', 0.3, g.x, g.z, 'check', t('find.wear'), '', wear); }
     }
     // the pads: when you come near you see where they bring you
     for (const q of pads) {

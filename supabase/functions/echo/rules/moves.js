@@ -13,6 +13,7 @@
 //           combo [status, k] (k times as hard on who has that status) | last (as hard when the other is nearly tired)
 //           pierce (goes through shield and guard) | counter (k times as hard when you were hit since your last turn) | swift (harder when you are quicker)
 import { BY_ID } from './species.js';
+import { GIANT_MOVES } from './giants.js';
 
 const M = (id, family, name, look, power, uses, wait, effect, text) => ({ id, family, name, look, power, uses, wait, effect, text });
 const LIST = [
@@ -86,6 +87,8 @@ const LIST = [
 export const MOVES = Object.fromEntries(LIST.map(m => [m.id, m]));
 // Nothing left? Then it catches its breath. Always there, in no list.
 MOVES.breathe = M('breathe', null, ['Op adem komen', '歇口气'], 'heal', 0, 99, 90, { heal: 0.06, breath: 3 }, ['Rust even: alle moves krijgen adem terug.', '歇一会儿，所有招式恢复气息。']);
+
+for (const m of GIANT_MOVES) Object.defineProperty(MOVES, m.id, { value: m }); // what only the giants do: to be looked up, not in the list
 
 // Who learns what. The third one is its signature move (`ability` in species.js); everybody has three to begin with.
 export const LEARN_AT = [1, 1, 1, 3, 6, 10, 15, 21];

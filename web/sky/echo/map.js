@@ -1,12 +1,12 @@
 // ECHO ISLES: the map in the book, painted from the world itself: every isle has its real shape. Places where
 // you have not been yet lie under a thin cloud. The land is painted once and kept; you and what lives there go over it.
 //   const M = createMap(C); M.draw(canvas, { areas, me: { x, z, yaw }, goal: { x, z } | null, dots: [{ x, z, color }], zh })
-const TINT = { camp: ['#d9dca0', '#b9c178'], meadow: ['#cfdb9a', '#a9bf74'], grove: ['#a9c39a', '#7e9f7c'], falls: ['#bfd9c8', '#8fb9ab'], ember: ['#e8c793', '#d0a067'], crags: ['#d2cbe0', '#a99fc6'], moon: ['#c3c8dc', '#8f97b8'], resto: ['#cfd9a2', '#a8bd7c'] };
+const TINT = { camp: ['#d9dca0', '#b9c178'], meadow: ['#cfdb9a', '#a9bf74'], grove: ['#a9c39a', '#7e9f7c'], falls: ['#bfd9c8', '#8fb9ab'], ember: ['#e8c793', '#d0a067'], crags: ['#d2cbe0', '#a99fc6'], moon: ['#c3c8dc', '#8f97b8'], resto: ['#cfd9a2', '#a8bd7c'], peak: ['#b4bacb', '#868da6'], under: ['#b4bacb', '#868da6'] };
 const K = 4, EDGE = 5; // dots of the painting per metre; metres of air round it
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
 
 export function createMap(C) {
-  const lands = C.solids.filter(s => s.kind === 'land' && s.y > -30), box = [1e9, -1e9, 1e9, -1e9]; for (const s of lands) { box[0] = Math.min(box[0], s.x0); box[1] = Math.max(box[1], s.x1); box[2] = Math.min(box[2], s.z0); box[3] = Math.max(box[3], s.z1); }
+  const lands = C.solids.filter(s => s.kind === 'land' && s.y > -30 && !s.wall).map(s => (s.x1 > s.x0 ? s : Object.assign(Object.create(s), { x0: s.x - s.hx, x1: s.x + s.hx, z0: s.z - s.hz, z1: s.z + s.hz }))), box = [1e9, -1e9, 1e9, -1e9]; for (const s of lands) { box[0] = Math.min(box[0], s.x0); box[1] = Math.max(box[1], s.x1); box[2] = Math.min(box[2], s.z0); box[3] = Math.max(box[3], s.z1); }
   const X0 = box[0] - EDGE, Z0 = box[2] - EDGE, W = box[1] - box[0] + EDGE * 2, H = box[3] - box[2] + EDGE * 2; let art = null, seen = '';
   const keyOf = s => (TINT[s.area] ? s.area : C.areaAt(s.x, s.z)?.key) || 'meadow';
   function paint(areas) { // low isles first, so what floats higher lies over them with a soft shadow
