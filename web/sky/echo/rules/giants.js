@@ -12,7 +12,9 @@
 //     heavy  slow and huge:        stop it: a push, stiff or sleepy
 //   it does the same dance every time, and there is no luck in what it does. Who has seen it knows it.
 //   nobody waits for ever: after `LONG` turns everything hits harder and harder.
-export const HIDE = 0.5, OPEN = 1.55;       // what is left of a blow on its hide; and on the weak place
+export const HIDE = 0.3, OPEN = 2;          // what is left of a blow on its hide; and on the weak place
+export const HEAVY = 0.45;                  // a push moves somebody so big less
+const UNDER = 0.03, OVER = 0.035;           // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant
 export const LONG = 26;                     // so many turns (of both), then it goes faster and faster
 export const EMBERS = 0.3;                  // burning takes less from somebody so big
 export const ANGER = [1, 1.08, 1.16];       // how hard it hits in each part
@@ -130,6 +132,9 @@ export const giantTeam = id => { const g = GIANT[id]; return [{ id: `giant.${id}
 // ------------------------------------------------------------------------------------------------ the rules of it (used by field.js)
 // what it remembers during a fight. sign: { move, shape, at: who stood in front then } | null; open: its turns until the weak place closes
 export const newGiant = () => ({ part: 0, parts: 3, sign: null, open: 0, step: 0 });
+export function levelsOf(u, x) { // u hits x, one of them is a giant: what the levels between them do, on top of the numbers themselves
+  const d = u.giant ? x.level - u.level : u.level - x.level, k = d < 0 ? UNDER * d : -OVER * d; return Math.max(0.4, u.giant ? 1 - k : 1 + k);
+}
 export const partOf = u => GIANT[u.species].parts[u.giant.part];
 export const floorOf = u => Math.round(u.max * (2 - u.giant.part) / 3); // where this part of its health ends
 // What the one in front does about the great blow, and what is left of it then. right: that was the answer

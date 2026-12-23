@@ -8,7 +8,7 @@ import { BY_ID, RARITY, FAMILIES } from './species.js';
 import { statsOf } from './grow.js';
 import { rng } from './rand.js';
 import { MOVES, movesOf } from './moves.js';
-import { ANGER, EMBERS, GIANT, HIDE, LONG, OPEN, answerTo, floorOf, giantAdvice, newGiant, opensBy, partOf, stops } from './giants.js'; // a giant on the other side: everything about it is there
+import { ANGER, EMBERS, GIANT, HEAVY, HIDE, LONG, OPEN, answerTo, floorOf, giantAdvice, levelsOf, newGiant, opensBy, partOf, stops } from './giants.js'; // a giant on the other side: everything about it is there
 
 // The way you do a move: everything in it gets weaker or stronger, and your next turn comes sooner or later.
 export const STYLES = {
@@ -87,7 +87,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     const y = STYLES[style], f = M.effect ?? {}, eff = against(M.family, x.family), P = u.power * lift(u, 'power');
     let k = HARD * x.even * M.power * y.power / 100 * P * P / (P + x.defense * lift(x, 'defense'));
     k *= (eff > 0 ? STRONG : eff < 0 ? WEAK : 1) * (M.family === u.family ? OWN : 1) * (x.status?.id === 'soak' ? SOAK : 1) * (u.status?.id === 'stone' ? STIFF : 1);
-    k *= clamp(1 + SOFTEN * (x.level - u.level), 0.7, 1.3) * (u.grown > x.grown ? GROWN : u.grown < x.grown ? 1 / GROWN : 1) * (kind !== 'wild' || u.elder || x.elder ? 1 : u.s ? WILD : 1 / WILD);
+    k *= (giants ? levelsOf(u, x) : clamp(1 + SOFTEN * (x.level - u.level), 0.7, 1.3)) * (u.grown > x.grown ? GROWN : u.grown < x.grown ? 1 / GROWN : 1) * (kind !== 'wild' || u.elder || x.elder ? 1 : u.s ? WILD : 1 / WILD);
     if (f.combo && x.status?.id === f.combo[0]) k *= f.combo[1];
     if (f.last && x.left < 0.35) k *= f.last;
     if (f.counter && u.struck) k *= f.counter;
@@ -102,7 +102,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
       hit: M.great ? 1 : M.power ? (1 - (x.dodge || 0)) * (u.status?.id === 'dazzle' ? 1 - DAZZLE : 1) : 1,
       heal: part(f.heal, u), shield: part(f.shield, u), wait: span(u, M.wait * y.wait), breath: y.breath, turns: Math.round(LIFT * y.power),
       status: f.status && !x.status && !x.safe && STATUSES[f.status].of !== x.family ? { id: f.status, chance: Math.min(0.98, f.chance * y.power) } : null,
-      push: f.push ? span(x, f.push * y.power) : 0,
+      push: f.push ? span(x, f.push * y.power * (x.giant ? HEAVY : 1)) : 0,
     };
   }
   // against a giant a preview also says: answers (this is the right answer to its sign, and in time), opens (its weak place)

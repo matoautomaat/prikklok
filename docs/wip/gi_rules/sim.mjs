@@ -1,5 +1,5 @@
 // node sim.mjs [n] [giant]: thousands of fights against each giant, by several kinds of players
-const G = '/home/user/prikklok-giants/web/sky/echo/rules/';
+const G = process.env.RULES || '/home/user/prikklok-giants/web/sky/echo/rules/';
 const { SPECIES, BY_ID, TEMPERS } = await import(G + 'species.js'), { MOVES, learnt } = await import(G + 'moves.js'), { createField } = await import(G + 'field.js'), { GIANTS, giantTeam, SIGNS, opensBy } = await import(G + 'giants.js'), { rng, shuffle } = await import(G + 'rand.js');
 const N = +(process.argv[2] || 400), only = process.argv[3], IDS = SPECIES.map(s => s.id), T = Object.keys(TEMPERS), of = (R, l) => l[Math.floor(R() * l.length)], beats = f => ({ bloom: 'ember', stone: 'bloom', storm: 'stone', tide: 'storm', ember: 'tide' })[f];
 export const mk = (R, species, level, more) => ({ id: species, species, stage: level >= 12 ? 1 : 0, level, temper: of(R, T), hue: 'plain', ...more });
