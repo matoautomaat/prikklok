@@ -63,7 +63,7 @@ export async function createBeasts(look, { hold = HOLD, now = () => performance.
     const s = BY_ID[id], st = s.stages[stage], [gait, set] = RIG[s.rig][stage], mine = merge(own || {}, own?.[stage ? 'grown' : 'young']);
     if (f.stand) { delete mine.face; delete mine.loose; delete mine.pad; delete mine.turn; } const o = { ...f, id, stage, picture: f.stand ? rowOf(f.paint) : f.picture, size: st.size, r: st.r, h: f.h ?? st.size * 1.1, gait: { type: gait, ...f.gait, ...mine.gait }, face: merge(f.face, mine.face) };
     for (const k of ['loose', 'breath', 'puff', 'stance', 'knee', 'pad', 'fold', 'glow', 'line', 'flicker', 'wag', 'soul', 'arm', 'turn']) if (mine[k] !== undefined) o[k] = mine[k];
-    if (mine.wag !== undefined) o.gait.wag = mine.wag; const base = ACTS[f.stand ? f.acts : mine.acts || set]; o.acts = { ...base, ...mine.do }; o.idles = Object.values({ ...base.idles, ...mine.idles }).filter(Boolean); for (const k in o.acts) if (k !== 'idles') compile(o.acts[k]); o.idles.forEach(compile);
+    if (mine.wag !== undefined) o.gait.wag = mine.wag; const base = ACTS[f.stand ? f.acts : mine.acts || set]; o.acts = { ...base, ...mine.do }; for (const k in o.acts) if (k !== 'idles') o.acts[k] = compile({ ...o.acts[k] }); o.idles = Object.values({ ...base.idles, ...mine.idles }).filter(Boolean).map(a => compile({ ...a })); // a copy: the one in the file stays as it was written, both forms are made from it
     o.rig = rigOf(o); o.geometry = shapeOf({ ...o.geo, h: o.h, r: o.r }); o.ranges = o.geometry.userData.ranges; o.geo = null; return o;
   }
   const stand = (id, stage) => { const s = BY_ID[id], st = s.stages[stage]; return build(id, stage, standIn(id, s.rig, stage, st.size, st.r), null); };
