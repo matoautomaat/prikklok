@@ -13,7 +13,7 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (
 
 export async function createFair(X) {
   const { w, C, cam, ui, me, you, p, input, t } = X, group = new THREE.Group(), O = R.place(), Q = R.place(); group.name = 'fair'; w.scene.add(group);
-  let T = X.W?.t || 0, night = 1, closed = false; // T: the clock of the world, but smooth
+  let T = X.W?.t || 0, shift = 0, night = 1, closed = false; // T: the clock of the world, but smooth
   const S = await createScene(X, group), say = (k, icon, ms = 2400) => ui.say(t('fair.' + k), { icon, ms }), told = new Set(), once = (k, icon, ms) => { if (!told.has(k)) { told.add(k); say(k, icon, ms); } };
   const sound = (n, o) => (X.sound?.play ? X.sound.play(n, o) : null), play = n => X.audio?.play?.(n);
 
@@ -94,10 +94,11 @@ export async function createFair(X) {
   const offFrame = ui.each(dt => { if (closed) return; look(min(dt, 0.1)); S.draw(dt); });
 
   return {
-    group, S, ride: ride_, R, get T() { return T; }, enter: k => { const r = { def: RIDES[k], i: 0, wait: 0, t: 0 }; if (r.def.train) r.i = standing(r.def.train, r.def.n).i; r.def.enter?.(r); sit(r); }, rides: RIDES, stalls: St, boat,
+    group, S, ride: ride_, seek(d) { shift += d; T += d; if (ride_.on) ride_.on.t += d; }, settle() { lens.k = 1; ride_.k = 1; }, // for looking at the rides in pictures
+    R, get T() { return T; }, enter: k => { const r = { def: RIDES[k], i: 0, wait: 0, t: 0 }; if (r.def.train) r.i = standing(r.def.train, r.def.n).i; r.def.enter?.(r); sit(r); }, rides: RIDES, stalls: St, boat,
     get busy() { return ride_.on ? ride_.on.def.key : St.busy; }, get near() { return ride_.on ? OUT : St.busy ? St.out : near; }, get view() { return ride_.on ? { dist: 4, up: 1 } : St.view; },
     update(dt, real) {
-      const goal = X.W?.t ?? T + dt; T += dt; const d = goal - T; if (abs(d) > 0.6) T = goal; else T += d * min(1, dt * 0.6); night = w.look.U?.night?.value ?? 1;
+      const goal = (X.W?.t ?? T + dt) + shift; T += dt; const d = goal - T; if (abs(d) > 0.6) T = goal; else T += d * min(1, dt * 0.6); night = w.look.U?.night?.value ?? 1;
       float(min(dt, 0.05)); const r = ride_.on; if (r) { r.t += dt; ride_.k = min(1, ride_.k + dt / (r.def.rise || 0.75)); }
       if (pending) { const q = pending.def, u = q.train ? standing(q.train, q.n) : null; if (hypot(me.x - q.at[0], me.z - q.at[2]) > q.r + 1.5) pending = null; else if (u ? u.wait < 0.2 : R.towerQ(pending.i, T) < R.TOWER.stay - 0.8) { if (u) pending.i = u.i; sit(pending); } }
       if ((lookT -= dt) < 0) { lookT = 0.12; choose(); } S.update(dt, T, { night, others, boat, ride: r, me }); St.update(dt, T, night);

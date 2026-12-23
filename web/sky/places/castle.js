@@ -139,9 +139,9 @@ export function makeCourse({ level = 2 } = {}) {
   home('grass', 'meadow', -22, 26, top(-22, 26), 3, 3); home('grass', 'meadow', 24, 40, top(24, 40), 3, 2); home('grass', 'meadow', -30, -2, top(-30, -2), 3, 2); home('grass', 'falls', 27, 2, top(27, 2), 3, 2); home('water', 'falls', 0, -30, -0.4, 4, 2);
   home('wood', 'crags', 0, -43, F0, 2.6, 2); home('wood', 'crags', -11, -40, F0, 2, 2); home('wood', 'crags', 11, -43, F0, 2, 2); home('wood', 'crags', -3.4, -20, F1, 1.8, 2); home('wood', 'crown', 4.5, -40, F1, 2.2, 2); home('ledge', 'crown', 10, -40, F2, 2.6, 2);
   C.guards = [
-    { id: 'cs_hall', x: 0, y: F0, z: -28.6, yaw: 0, name: ['Ridder Bram', '骑士布拉姆'], team: [['kiln_crab', 9], ['kiln_crab', 10]] },
-    { id: 'cs_throne', x: -5.4, y: F1, z: -31, yaw: PI / 2, name: ['Ridder Roos', '骑士萝丝'], team: [['kiln_crab', 11], ['kiln_crab', 12]] },
-    { id: 'cs_dragon', x: 0, y: F2, z: -34.5, yaw: 0, name: ['De draak', '巨龙'], team: [['kiln_crab', 13], ['kiln_crab', 14], ['kiln_crab', 15]] },
+    { id: 'cs_hall', x: 0, y: F0, z: -28.6, yaw: 0, name: ['Ridder Bram', '骑士布拉姆'], team: [['porsela', 8], ['dakko', 9]] },
+    { id: 'cs_throne', x: -5.4, y: F1, z: -31, yaw: PI / 2, name: ['Ridder Roos', '骑士萝丝'], team: [['tingel', 10], ['geodor', 11]] },
+    { id: 'cs_dragon', x: 0, y: F2, z: -34.5, yaw: 0, name: ['De draak', '巨龙'], team: [['vonkel', 12], ['geodor', 12], ['zijdra', 14]] },
   ];
   for (const [k, x, y, z] of [['x', -12.6, F0, -45], ['d', -9, F0, -44.5], ['c', 13, F0, -35], ['s', -5, F1, -18.6], ['x', 0, F1, -45.4], ['c', 12.6, F2, -45], ['d', -12.6, F2, -44], ['x', 22, top(22, -48), -48], ['s', -26, top(-26, -44), -44]]) find(k, x, y, z);
 
@@ -152,6 +152,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---------------------------------------------------------- the net: 8 m under where you last stood firmly, so nobody falls further back than that
   let net = -30, px = 0; C.net = () => net; C.wet = x => { px = x; return true; }; C.level = () => net + 3.8; void px;
+  C.hints = [{ show: 'wall', x: -36.1, y: 36.8, z: -31.5, r: 4, times: 3 }, { show: 'rope', x: -5, y: 27, z: -61, r: 2, times: 2 }];
   C.free = false; // jumped off on purpose: then the lawn catches you
   C.tend = p => { const l = p.last; if (p.ground && !p.ground.move) C.free = false; net = C.free || !l || l.y < 1.5 && l.y > -2 && Math.hypot(p.x, p.z) < 80 && p.y > -3 && !(l.y > 1.5) ? -26 : l.y - 8; };
   return C;
@@ -160,4 +161,15 @@ export function makeCourse({ level = 2 } = {}) {
 // the words of this land: [Dutch, Chinese]
 const TEXTS = {
   'area.castle': ['Hemelkasteel', '天空城堡'],
+  'cs.talk': ['Praten', '聊聊'], 'cs.bell': ['Naar de laatste bel', '去最后的铃铛'], 'cs.up': ['Naar de prinses', '去找公主'], 'cs.up1': ['Klimmen', '爬上去'], 'cs.down': ['Naar beneden', '下去'],
+  'cs.k1': ['Halt! O, een gast. Hoor je dat?', '站住！哦，是客人。你听见了吗？'], 'cs.help': ['Red mij!', '救命！'],
+  'cs.k2': ['Dat is de prinses. Ze roept al dagen.', '那是公主，喊了好几天了。'], 'cs.k3': ['Mijn harnas is te zwaar om te springen. Ga jij?', '我的盔甲太重，跳不动。你能去吗？'],
+  'cs.k4': ['Bij elke bel mag je uitrusten.', '每个铃铛都可以休息。'], 'cs.go': ['Klim naar het kasteel', '爬到城堡去'],
+  'cs.r1': ['De molens', '风车'], 'cs.r2': ['De kettingen', '铁链'], 'cs.r3': ['De grote toren', '大塔楼'], 'cs.r4': ['De daken', '屋顶'], 'cs.r5': ['Het kasteel!', '城堡到了！'],
+  'cs.boo': ['Boe!', '哇！'], 'cs.lost': ['Goed gevecht. Nog een keer?', '打得不错，再来一次？'], 'cs.g1b': ['Knap! De trap is open.', '厉害！楼梯开了。'], 'cs.g2b': ['Ga maar. Pas op voor de draak.', '去吧，小心那条龙。'],
+  'cs.d1': ['Grrr. Wie maakt mij wakker?', '呼……谁把我吵醒了？'], 'cs.d2': ['Goed dan. Jij bent aardig.', '好吧，你人不错。'],
+  'cs.p1': ['Je bent er! Hier, pak mijn haar!', '你来啦！抓住我的头发！'], 'cs.climb': ['Klim omhoog', '往上爬'],
+  'cs.p2': ['Hoera! Er komt echt iemand!', '太好了！真的有人来了！'], 'cs.p3': ['Opgesloten? Ik? Nee hoor. De deur is open.', '被关着？没有呀，门开着呢。'], 'cs.p4': ['Ik verveelde me. Bij "kom spelen" kwam niemand.', '我好无聊。喊“来玩吧”，没人来。'], 'cs.p5': ['Bij "red mij" kwam jij wel!', '喊“救命”，你就来了！'], 'cs.p6': ['Mag ik een keer mee naar jouw kamp?', '我可以去你的营地玩吗？'],
+  'cs.friend': ['De prinses is je vriendin', '公主成了你的朋友'],
+  'cs.c1': ['De draak snurkt. Hoor je het?', '龙在打呼噜，听见了吗？'], 'cs.c2': ['Van hier zie je alle schildpadden.', '从这里能看到所有的大龟。'], 'cs.c3': ['Mijn vlecht? Die is elf jaar oud.', '我的辫子？留了十一年了。'], 'cs.c4': ['Kom je snel weer?', '你很快会再来吗？'],
 };
