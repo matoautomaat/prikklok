@@ -1,5 +1,6 @@
 """ECHO ISLES - Parelsnuit, a small anteater that is a cup of pearl milk tea with a straw for a nose, and Pareleter, the long one with a
 loop in its straw and a tail of milk foam. Made here from nothing, like kwaki.py: see _raw.py and kit.py."""
+import _raw
 from _raw import make, noise, np, part, path, raw, smooth, unit
 def colours(b, tea, deep, light, fur, furdeep, straw):
     b.skin('fur', fur, deep=furdeep, light='#FFF0D4', brush=.09, grain=26, shade=.6, edge=.7); b.skin('cup', tea, deep=deep, light=light, brush=.05, grain=12, shade=.55, edge=.5); b.skin('foam', '#FFF1D8', deep='#D9AE7E', light='#FFFFF8', brush=.05, grain=16, shade=.5, edge=.6)
@@ -81,6 +82,11 @@ def grown(b):
     for x, y, z, r in ((.095, .60, -.450, .066), (-.100, .58, -.500, .070), (.085, .50, -.620, .060), (-.085, .47, -.680, .056), (0, .715, -.440, .070), (.02, .690, -.560, .066)): b.ball((x, y, z), r, 'foam', .03)
     for x, y, z, l, r in ((.105, .52, -.430, .120, .034), (-.110, .50, -.490, .165, .038), (.080, .43, -.590, .185, .040), (-.070, .39, -.655, .150, .034), (.020, .32, -.755, .170, .036), (0, .47, -.350, .110, .030), (.0, .43, -.520, .190, .040)): b.limb([(x, y, z), (x*1.03, y-l*.6, z), (x*1.03, y-l, z)], [r*1.3, r*.72, r], 'foam', .03)
     b.patch(lambda p, n, q: (1-smooth(np.abs((p[:, 2]*7.5+.9*p[:, 1]+.12*np.sin(p[:, 0]*22)) % 1-.5), .05, .15))*(p[:, 2] < -.28)*smooth(p[:, 1], .36, .5), '#DDB484', on='flesh', much=.55)
+_fewer = _raw.fewer
+def fewer(V, F, n):
+    """Two triangles back to back on the same three points (a crumb without an inside) go: Blender would drop one of them."""
+    V, F = _fewer(V, F, n); _, at, c = np.unique(np.sort(F, 1), axis=0, return_inverse=True, return_counts=True); F = F[c[at.ravel()] == 1]; u, i = np.unique(F, return_inverse=True); return V[u], i.reshape(F.shape)
+_raw.fewer = fewer
 raw('parelsnuit_a', young, flesh=13000); raw('parelsnuit_b', grown, flesh=13000); P_ = lambda f, *w: part('parelsnuit_'+f, *w); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1)
 make('parelsnuit',
   a=dict(tall=.66, mid=.0, near=6200, shine=lambda p, c: .75*P_('a', 'cup', 'pearls')(p, c)+.45*P_('a', 'lid', 'straw', 'collar')(p, c)+.5*P_('a', 'claw_l', 'claw_r')(p, c), stiff={'chest': P_('a', 'cup', 'pearls', 'lid'), 'head': P_('a', 'straw', 'collar'), 'fl3': P_('a', 'claw_l'), 'fr3': P_('a', 'claw_r')}, fat={'head': 1.3}, **K, bones='''
