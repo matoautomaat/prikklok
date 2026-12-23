@@ -73,7 +73,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   function wear() { const q = WEAR_ID[G?.id]; if (!q) return; const s = q.slot === 'cloth' ? { palette: q.n } : q.slot === 'umbrella' ? { umbrella: q.n } : { [q.slot]: q.id }; save.setLook({ ...save.look, ...s }); w.people.dress(you, save.look); audio.play?.('finish'); fx.burst?.('sparkle', me.x, me.y + 1.5, me.z); G.out = Math.max(G.out, 0.001); }
 
   // ------------------------------------------------------------ the awning, and where a pad brings you
-  const pads = C.pads.map(q => { const s = C.solids.find(z => z.id === q.id); return { ...q, s, k: 0, up: q.v * q.v / 2 / P.G }; }), cloth = pads.find(q => q.look === 'awning'); let awn = null, hit = cloth?.s?.hitT, hitAt = -9;
+  const pads = (C.pads || []).map(q => { const s = C.solids.find(z => z.id === q.id); return { ...q, s, k: 0, up: q.v * q.v / 2 / P.G }; }), cloth = pads.find(q => q.look === 'awning'); let awn = null, hit = cloth?.s?.hitT, hitAt = -9;
   if (cloth) { const g = awningShape(0.75); awn = new THREE.Mesh(g, look.toon({ vertexColors: true, kind: 'cloth', side: THREE.DoubleSide })); awn.position.set(cloth.x, cloth.y, cloth.z); awn.castShadow = awn.receiveShadow = true; awn.name = 'awning'; group.add(awn); own.push(g); }
 
   // ------------------------------------------------------------ soft points of light, one stroke for all

@@ -1,0 +1,5 @@
+await ev(async () => { const m = await import(location.origin + '/sky/echo/rules/species.js'); window.SPEC = Object.keys(m.BY_ID).filter(k => k !== 'bambas').slice(4, 6); });
+await (new (Object.getPrototypeOf(async function(){}).constructor)('ev', process.getBuiltinModule('fs').readFileSync('save.js', 'utf8')))(ev);
+const { p: P } = get(); await P.addInitScript(() => { try { if (sessionStorage.PUT) { const o = JSON.parse(sessionStorage.PUT); delete sessionStorage.PUT; for (const k in o) localStorage.setItem(k, o[k]); } } catch {} });
+await ev(() => { const l = JSON.parse(localStorage.getItem('sky.save.me')); Object.assign(l.look, { palette: 6, umbrella: 6, head: 'panda', face: 'shades', back: 'basket' }); sessionStorage.PUT = JSON.stringify({ 'echo.world.me': NEWW, 'sky.save.me': JSON.stringify(l) }); });
+await open('lang=nl&hour=0.4&weather=clear&tier=medium'); await ev(() => H.film(30)); log(await ev(() => H.state())); await ev(() => VT.run(3)); await shot('home1'); log(await ev(() => H.mem()));

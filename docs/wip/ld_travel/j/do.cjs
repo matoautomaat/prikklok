@@ -13,5 +13,5 @@ const { chromium } = require('playwright'), fs = require('fs'), path = require('
  const shot = async (name, pics = 3) => { await ev(n => VT.pics(n), pics); const i = await ev(() => BOT.info()); await p.screenshot({ path: path.join(__dirname, 'shots', name + '.png') }); log('SHOT', name, i); return i; };
  const hard = setTimeout(async () => { log('TIME'); process.exit(3); }, +(process.env.MAX || 57000));
  try { await ev(() => { if (window.VT) VT.hold = false; }).catch(() => {}); } catch { }
- try { await new (Object.getPrototypeOf(async function () { }).constructor)('p', 'shot', 'ev', 'open', 'log', 'fresh', 'bot', 'get', 'net', 'tap', fs.readFileSync(file, 'utf8'))(p, shot, ev, open, log, async o => (await fresh(o)), bot, () => ({ p, ctx }), net, tap); } catch (e) { log('FAIL', e.message.slice(0, 500)); }
+ try { await new (Object.getPrototypeOf(async function () { }).constructor)('p', 'shot', 'ev', 'open', 'log', 'fresh', 'bot', 'get', 'net', 'tap', fs.readFileSync(path.join(__dirname, 'fly.lib'), 'utf8') + fs.readFileSync(file, 'utf8'))(p, shot, ev, open, log, async o => (await fresh(o)), bot, () => ({ p, ctx }), net, tap); } catch (e) { log('FAIL', e.message.slice(0, 500)); }
  await p?.evaluate(() => { if (window.VT) VT.start(); }).catch(() => {}); clearTimeout(hard); process.exit(0); })();
