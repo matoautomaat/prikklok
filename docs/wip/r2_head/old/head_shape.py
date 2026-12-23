@@ -13,12 +13,12 @@ def normals(V, F):
     e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); return unit(np.stack([np.bincount(F.ravel(), np.repeat(e[:, k], 3), len(V)) for k in range(3)], 1))
 
 # ring: height and depth in front (over the nose), height, half width and depth at the side, height and depth behind
-RINGS = np.array([(1.2360, .060, 1.262, .047, -.008, 1.290, -.055), (1.2225, .112, 1.2600, .073, -.010, 1.290, -.074), (1.2300, .1345, 1.2690, .0800, -.010, 1.298, -.084), (1.2440, .1385, 1.281, .0870, -.008, 1.306, -.092),
-                  (1.2620, .1435, 1.295, .0930, -.006, 1.316, -.098), (1.2800, .1470, 1.309, .0975, -.004, 1.326, -.102), (1.2960, .1500, 1.321, .1010, -.002, 1.335, -.105), (1.3140, .1515, 1.334, .1035, .000, 1.344, -.107),
-                  (1.3310, .1500, 1.346, .1050, .002, 1.354, -.108), (1.3490, .1495, 1.358, .1060, .003, 1.364, -.108), (1.3680, .1525, 1.372, .1065, .003, 1.376, -.107), (1.3890, .1565, 1.390, .1065, .003, 1.390, -.106),
-                  (1.4200, .1535, 1.420, .1050, .001, 1.420, -.102), (1.4600, .1360, 1.460, .0960, -.002, 1.460, -.092), (1.4980, .0980, 1.498, .0740, -.004, 1.498, -.074), (1.5220, .0500, 1.522, .040, -.006, 1.522, -.045)])
-FAR_RINGS = [1, 3, 5, 7, 9, 11, 13, 15]
-TURN = np.radians([0, 7, 15, 24, 35, 48, 63, 82, 104, 135, 180]); FAR_TURN = np.radians([0, 24, 52, 88, 130, 180])
+RINGS = np.array([(1.2360, .060, 1.258, .030, -.008, 1.290, -.055), (1.2225, .112, 1.2560, .0540, -.008, 1.290, -.074), (1.2290, .1345, 1.2660, .0640, -.008, 1.298, -.084), (1.2420, .1385, 1.279, .0735, -.006, 1.306, -.092),
+                  (1.2660, .1447, 1.299, .0862, -.004, 1.320, -.100), (1.2960, .1500, 1.321, .0965, -.002, 1.335, -.105), (1.3140, .1515, 1.334, .1005, .000, 1.344, -.107),
+                  (1.3310, .1500, 1.346, .1035, .002, 1.354, -.108), (1.3680, .1525, 1.372, .1055, .003, 1.376, -.107), (1.3890, .1565, 1.390, .1055, .003, 1.390, -.106),
+                  (1.4200, .1535, 1.420, .1040, .001, 1.420, -.102), (1.4650, .1330, 1.465, .0930, -.002, 1.465, -.090), (1.5000, .0960, 1.500, .0730, -.004, 1.500, -.073), (1.5220, .0500, 1.522, .040, -.006, 1.522, -.045)])
+FAR_RINGS = [1, 3, 4, 6, 8, 10, 11, 13]
+TURN = np.radians([0, 8, 18, 30, 44, 62, 88, 125, 180]); FAR_TURN = np.radians([0, 24, 52, 88, 130, 180])
 
 def surface(p, rings, turn):
     """points of the rings (rows) at these turns (columns, 0 = nose .. 180 = back), one half"""
@@ -44,19 +44,15 @@ def head_mesh(p, far=False, cover=None):
     if cover is not None: F = F[~cover(V)[F].all(1)]
     return V, N, F
 def neck_mesh(p, far=False):
-    k = 6 if far else 12; a = np.linspace(0, 2 * np.pi, k, endpoint=False) + (np.pi / k if far else 0); r = p['neck']; ys = [1.150, 1.215, 1.300] if far else [1.150, 1.195, 1.245, 1.305]; f = [1.10, 1., .96] if far else [1.12, 1.01, .97, .98]; z = [-.016, -.010, .000] if far else [-.018, -.012, -.006, .002]
+    k = 6 if far else 10; a = np.linspace(0, 2 * np.pi, k, endpoint=False) + (np.pi / k if far else 0); r = p['neck']; ys = [1.150, 1.215, 1.300]; f = [1.10, 1., .96]; z = [-.016, -.010, .000]
     V = np.array([[np.sin(t) * r * q, y, np.cos(t) * r * 1.10 * q + d] for y, q, d in zip(ys, f, z) for t in a]); F = quads(len(ys), k, True); N = np.array([[np.sin(t), .05, np.cos(t)] for _ in ys for t in a]); return V, unit(N), F
 def ear(p, far=False):
-    """a left ear: a rim, a hollow, an edge behind. The right one is its mirror"""
-    s = p['ears']; C = np.array([.1045 * p['wide'], 1.336, -.004]); a = np.radians([62, 112, 165, 218, 268, 318] if not far else [70, 160, 250, 330]); ry = np.array([.031 if np.sin(t) > 0 else .027 for t in a]) * s; k = len(a)
-    e = np.array([[0, np.sin(t) * r, -np.cos(t) * .0205 * s * -1 * (1 if np.cos(t) < 0 else .7)] for t, r in zip(a, ry)]); out = np.where(e[:, 2] < 0, .0165, .005) * s
-    if far: V = np.r_[C + e + np.c_[out, 0 * out, 0 * out], [C + (.007, 0, -.002)], C + e * .75 - (.012, 0, .006)]; F = np.r_[[(i, (i + 1) % k, k) for i in range(k)], [(i, k + 1 + i, (i + 1) % k) for i in range(k)], [((i + 1) % k, k + 1 + i, k + 1 + (i + 1) % k) for i in range(k)]]
-    else: V = np.r_[C + e + np.c_[out, 0 * out, 0 * out], C + e * .62 + np.c_[out * .55 + .001, 0 * out, .003 + 0 * out], C + e * .8 - (.012, 0, .008)]; F = np.r_[[(i, (i + 1) % k, k + (i + 1) % k) for i in range(k)], [(i, k + (i + 1) % k, k + i) for i in range(k)], [(k, k + i + 1, k + i + 2) for i in range(k - 2)], [(i, 2 * k + i, 2 * k + (i + 1) % k) for i in range(k)], [(i, 2 * k + (i + 1) % k, (i + 1) % k) for i in range(k)]]
-    F = np.array(F); n = normals(V, F)
-    if (n[:1] @ np.array([1, 0, 0]))[0] < 0: F = F[:, ::-1]; n = -n
-    # rim lighter, hollow darker
-    sh = np.r_[np.full(k, 1.), [.80], np.full(k, .8)] if far else np.r_[np.full(k, 1.), np.full(k, .76), np.full(k, .8)]
-    return V, n, F, sh
+    """a left ear: a rim, a hollow, an edge behind that goes into the head. The right one is its mirror"""
+    s = p['ears']; C = np.array([.1015 * p['wide'], 1.334, -.006]); a = np.radians([80, 40, 0, -40, -80, -130, 180, 130] if not far else [70, 0, -75, 180]); k = len(a)
+    ry = np.where(np.sin(a) > 0, .032, .029) * s; y = np.sin(a) * ry; z = np.where(np.cos(a) > 0, -.021, .0125) * np.abs(np.cos(a)) * s; out = np.interp(-z, [-.0125, 0, .021], [.006, .011, .0195]) * s; rim = C + np.c_[out, y, z]
+    if far: V = np.r_[rim, [C + (.009, 0, -.003)], C + np.c_[0 * a - .008, y * .8, z * .7]]; F = [(i, (i + 1) % k, k) for i in range(k)] + [t for i in range(k) for j in [(i + 1) % k] for t in ((i, k + 1 + i, j), (j, k + 1 + i, k + 1 + j))]; sh = np.r_[np.full(k, 1.), [.80], np.full(k, .8)]
+    else: V = np.r_[rim, C + np.c_[out * .55, y * .58 + .001, z * .58 + .001], C + np.c_[0 * a - .008, y * .80, z * .7]]; F = [t for i in range(k) for j in [(i + 1) % k] for t in ((i, j, k + i), (j, k + j, k + i), (i, 2 * k + i, j), (j, 2 * k + i, 2 * k + j))] + [(k, k + i, k + i + 1) for i in range(1, k - 1)]; sh = np.r_[np.full(k, 1.), np.full(k, .72), np.full(k, .8)]
+    F = np.array(F); e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); inner = (F < (k + (1 if far else k))).all(1); m = V[F].mean(1) - C - (.004, 0, -.003); want = np.where(inner[:, None], [[1., 0, 0]], m * [.3, 1, 1]); f = (e * want).sum(1) < 0; F[f] = F[f][:, ::-1]; return V, normals(V, F), F, sh
 def lay(V, F, xy, up=.0012):
     """places in the front view -> points on the face (just above it), with the direction of the face there"""
     A, B, C = (V[F[:, k]] for k in range(3)); n = np.cross(B - A, C - A); ok = n[:, 2] > 1e-9; A, B, C, T = A[ok], B[ok], C[ok], F[ok]; P = np.empty((len(xy), 3)); W = []

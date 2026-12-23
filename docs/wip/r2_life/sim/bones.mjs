@@ -1,0 +1,1 @@
+import { make } from './sim.mjs'; const C = await make(); const P = C.people[0]; console.log(P.rest.length, P.rest.map((r, i) => i + ':' + [...r].map(v => v.toFixed(2)).join(',')).join('  ')); console.log(Object.keys(P).join(' ')); console.log(C.people.length, C.servers.map(p => p.r.id + JSON.stringify(p.post)));process.exit(0)

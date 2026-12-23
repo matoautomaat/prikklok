@@ -1,11 +1,11 @@
 // CHEN'S GARDEN: what stands between you and the lens fades as a whole: a chair, a lamp, a plant, a person. No holes and no dots: the
 // graphics card lets the thing cover only one of the four samples of a dot (alpha to coverage), so it is an even veil and nothing has to be sorted.
 //   const F = createFade(w)      F.over(material)          makes a material listen to it (any material, once)
-//   F.set('chairs', [{ x, z, hx, hz, yaw, y0, y1 }])       boxes round one loose thing each, in metres of the world; people: { x, z, y0, y1, r }, kept up to date by who gave them
+//   F.set('chairs', [{ x, z, hx, hz, yaw, y0, y1 }])       boxes round one loose thing each, in metres of the world; people: { x, z, y0, y1, r, gone }, kept up to date by who gave them; gone: nothing of it stays, else a quarter
 //   F.update(dt, me, eye, sit)   which of them are in the way now.  At most MANY at a time; the test is per corner of the model, so a wall behind a chair stays whole
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
-const MANY = 8, GHOST = 0.3, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
+const MANY = 8, GHOST = 0.25, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const HEAD = `uniform vec4 fdA[${MANY}], fdB[${MANY}]; uniform float fdK[${MANY}]; uniform mat4 fdI; uniform int fdN; varying float vFade;\n`;
 const BODY = `\nvFade = 1.0; if (fdN > 0) { vec4 fp = fdI * gl_Position; vec3 fw = fp.xyz / fp.w; for (int i = 0; i < ${MANY}; i++) { if (i >= fdN) break; vec4 a = fdA[i], b = fdB[i]; vec2 d = fw.xz - a.xy; if (abs(d.x * a.w - d.y * a.z) < b.x && abs(d.x * a.z + d.y * a.w) < b.y && fw.y > b.z && fw.y < b.w) vFade = min(vFade, fdK[i]); } }\n`;
 const DOTS = '\nif (vFade < 0.99) { vec2 fc = floor(mod(gl_FragCoord.xy, 4.0)); float fo = fract(dot(fc, vec2(0.25, 0.5)) + 0.5 * mod(fc.x * floor(fc.y * 0.5) + fc.y * floor(fc.x * 0.5), 2.0) + 0.03125 + fract(fc.x * 0.5) * 0.375); if (vFade < fo) discard; }\n'; // no samples on this machine
@@ -36,7 +36,7 @@ export function createFade(w) {
       const r = b.r ?? Math.max(b.hx, b.hz); if (b.off || Math.abs(b.x - mx) > reach / 2 + r || Math.abs(b.z - mz) > reach / 2 + r) continue;
       const dx = me.x - b.x, dz = me.z - b.z, mine = Math.hypot(dx, dz) < Math.max(0.3, r) && b.y0 < me.y + 1.6; if (mine) continue; // your own chair, or what you stand under
       const o = b.y0 > me.y - 0.5, t = me.sit ? [0.75, 1.1, 1.25] : [0.6, 1.0, 1.35], near = Math.hypot(Math.max(0, Math.abs(e.x - b.x) - r), Math.max(0, Math.abs(e.z - b.z) - r), Math.max(0, b.y0 - e.y, e.y - b.y1)) < 0.3;
-      if (near) { list.push([b, 0]); continue; } if (o) for (const h of t) if (between(b, e.x, e.y, e.z, me.x, me.y + h, me.z, 0.05)) { list.push([b, GHOST]); break; }
+      if (near) { list.push([b, 0]); continue; } if (o) for (const h of t) if (between(b, e.x, e.y, e.z, me.x, me.y + h, me.z, 0.05)) { list.push([b, b.gone ? 0 : GHOST]); break; }
     }
     for (const q of on.values()) if ((q.hold -= dt) < 0) q.to = 1; for (const [b, to] of list) { const q = on.get(b); if (q) { q.to = to; q.hold = 0.2; } else if (on.size < MANY) on.set(b, { a: 1, to, hold: 0.2 }); }
     let i = 0; for (const [b, q] of on) { q.a = q.to < q.a ? Math.max(q.to, q.a - dt * 3.6) : Math.min(q.to, q.a + dt * 2.6); if (q.a >= 1 && q.to >= 1) { on.delete(b); continue; } const w_ = b.yaw || 0; A[i].set(b.x, b.z, Math.sin(w_), Math.cos(w_)); B[i].set(b.hx ?? b.r, b.hz ?? b.r, b.y0, b.y1); K[i] = q.a; i++; } N.value = i;

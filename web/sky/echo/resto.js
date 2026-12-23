@@ -92,7 +92,7 @@ export function createResto(X) {
   // ------------------------------------------------------------ people and chairs give way
   const lean = new Map(); // chairs that were brushed aside: how far
   function aside(dt) {
-    const l = guard('crowd', o => o.folk?.()) || []; folk.length = l.length; l.forEach((o, i) => { const b = folk[i] ||= { r: 0.3 }; b.x = at.x + o.x; b.z = at.z + o.z; b.y0 = at.y + o.y; b.y1 = b.y0 + (o.h || 1.6); b.off = o.off; b.r = (o.r || 0.24) + 0.08; b.sit = o.sit; }); fade.set('folk', folk); // the site stands straight
+    const l = guard('crowd', o => o.folk?.()) || []; folk.length = l.length; l.forEach((o, i) => { const b = folk[i] ||= { r: 0.3, gone: true }; b.x = at.x + o.x; b.z = at.z + o.z; b.y0 = at.y + o.y; b.y1 = b.y0 + (o.h || 1.6); b.off = o.off; b.r = (o.r || 0.24) + 0.08; b.sit = o.sit; }); fade.set('folk', folk); // the site stands straight
     if (P.play?.busy || cooks() || !X.p) return; const p = X.p; for (const b of folk) { if (b.off || b.sit || Math.abs(p.y - b.y0) > 1.4) continue; const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz), m = 0.62 - d; if (m > 0 && d > 0.01) { const u = Math.min(m, 3 * dt) / d; p.x += dx * u; p.z += dz * u; } } // softly: you never stand in somebody
     if (P.inn?.nudge && room) for (let i = 0; i < chairs.length; i++) { const c = chairs[i], dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz), m = Math.max(0, Math.min(0.14, 0.62 - d)); if (!m && !lean.has(i)) continue; const v = (lean.get(i) || 0) + (m - (lean.get(i) || 0)) * (1 - Math.exp(-(m ? 12 : 3) * dt)); if (v < 0.002) { lean.delete(i); P.inn.nudge(i, 0, 0); continue; } lean.set(i, v); P.inn.nudge(i, dx / (d || 1) * v, dz / (d || 1) * v); }
   }
