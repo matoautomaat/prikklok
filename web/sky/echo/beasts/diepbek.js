@@ -3,7 +3,7 @@
 // `wf` lifts the two covers of its gills (the weak place). `as` = the great fins up. The mouth is modelled open: `open: -1` shuts it.
 // `stance`: it stands a little under the water, so that it can rise without showing where the model stops.
 // The lantern does not belong to the rest: it goes on swaying kindly while the mouth comes nearer.
-const loose = { x_s1: { stiff: 4.2, drag: 0.09, g: 0.01, wind: 0.05, max: 9 }, x_s2: { stiff: 3.2, drag: 0.08, g: 0.01, wind: 0.08, max: 13 }, x_s3: { stiff: 2.4, drag: 0.07, g: 0.03, wind: 0.12, max: 20 }, x_lamp: { stiff: 1.3, drag: 0.035, g: 0.1, wind: 0.25, max: 34 }, x_b1: { stiff: 3, drag: 0.16, g: 0.01, wind: 0.3, max: 9 }, x_b2: { stiff: 2.6, drag: 0.16, g: 0.01, wind: 0.3, max: 11 }, tail1: { stiff: 2.6, drag: 0.18, g: 0.02, max: 14 }, tail2: { stiff: 2, drag: 0.16, g: 0.02, max: 20 } };
+const loose = { x_s1: { stiff: 4.2, drag: 0.09, g: 0.01, wind: 0.05, max: 9 }, x_s2: { stiff: 3.2, drag: 0.08, g: 0.01, wind: 0.08, max: 13 }, x_s3: { stiff: 2.4, drag: 0.07, g: 0.03, wind: 0.12, max: 13 }, x_lamp: { stiff: 1.3, drag: 0.035, g: 0.1, wind: 0.25, max: 27 }, x_b1: { stiff: 3, drag: 0.16, g: 0.01, wind: 0.3, max: 9 }, x_b2: { stiff: 2.6, drag: 0.16, g: 0.01, wind: 0.3, max: 11 }, tail1: { stiff: 2.6, drag: 0.18, g: 0.02, max: 14 }, tail2: { stiff: 2, drag: 0.16, g: 0.02, max: 20 } };
 const bow = { dur: 3.0, hold: true, blend: 0.4, mood: 'sad', slow: 0.5, keys: [[0.6, { open: -0.5, y: 0.03, hp: -4 }], [1.6, { y: -0.12, pitch: 9, open: -0.9, as: -8 }], [2.5, { y: -0.2, pitch: 11, hp: 4, open: -1.05, as: -16, glow: -0.1, sq: -0.03 }, 'io'], [3.0, { y: -0.21, hr: 3 }]] };
 const do_ = {
   // ---- the three signs
