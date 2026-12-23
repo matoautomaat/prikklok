@@ -73,4 +73,12 @@ test('meet asks the server, plays, tells it, and a beaten one may still come alo
   }
 });
 
+test('meet as the button in the game does it: { wild, B, d } from wild.near, and a lens that is always somewhere', async () => {
+  for (const hurt of [false, true]) { // hurt: even when a place is no number, the picture stays
+    const w = world(), B = beasts.make('theepo', 0), wild = { id: 'w1', species: 'theepo', level: 3, x: 3, y: 1, z: 0 }, a = { fight: 'f1', seed: 8, kind: 'wild', mine: [cr('dakko', 0, { level: 9 })], theirs: [cr('theepo', 9, { level: 3 })], luck: {}, vs: 'w1' }; w.scene.add(B.root); B.place(3, 1, 0, 0); if (hurt) { B.root.position.x = NaN; wild.x = undefined; }
+    const store = { state: { bag: { lanterns: {} } }, do: async n => (n === 'fight' ? a : { won: true, xp: [], learned: [] }) }, d = make(w, { store, wild: () => ({ at: () => (hurt ? null : B), hold() {}, take() {}, list: new Map() }) });
+    const { r, asks } = await run(d, w, d.meet({ wild, B, d: 1.4 }), F => { for (const k of ['x', 'z', 'a', 'px', 'pz']) assert.ok(Number.isFinite(d.site[k]), 'the field is nowhere: ' + k); return F.advice(); }); assert.equal(r.how, 'beaten'); assert.ok(asks > 0); d.dispose(); w.scene.remove(B.root); if (!hurt) beasts.free(B);
+  }
+});
+
 test('nothing stumbled on the way', () => { assert.deepEqual(warned.map(a => a.map(String).join(' ').slice(0, 200)), []); assert.ok(movesOf(cr('lumi', 0)).length); });
