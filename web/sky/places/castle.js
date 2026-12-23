@@ -228,7 +228,7 @@ export function makeCourse({ level = 2 } = {}) {
 // the words of this land: [Dutch, Chinese]
 const TEXTS = {
   'area.castle': ['Hemelkasteel', '天空城堡'],
-  'cs.talk': ['Praten', '聊聊'], 'cs.up': ['Naar de prinses', '去找公主'], 'cs.up1': ['Klimmen', '爬上去'], 'cs.down': ['Naar beneden', '下去'],
+  'cs.talk': ['Praten', '聊聊'], 'cs.up': ['Naar de prinses', '去找公主'], 'cs.up1': ['Klimmen', '爬上去'],
   'cs.k1': ['Halt! O, een gast. Hoor je dat?', '站住！哦，是客人。你听见了吗？'], 'cs.help': ['Red mij!', '救命！'],
   'cs.k2': ['Dat is de prinses. Ze roept al dagen.', '那是公主，喊了好几天了。'], 'cs.k3': ['Mijn harnas is te zwaar om te springen. Ga jij?', '我的盔甲太重，跳不动。你能去吗？'],
   'cs.k4': ['Kijk goed wanneer de stenen bewegen.', '看准石头什么时候动。'], 'cs.go': ['Klim naar het kasteel', '爬到城堡去'],
