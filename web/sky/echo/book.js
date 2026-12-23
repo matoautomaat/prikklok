@@ -122,6 +122,8 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     else if (d.wear) { putOn(d.wear); audio.play?.('tap'); draw(); }
     else if (d.look) { hooks.look({ [d.look]: d.look === 'who' ? d.v : +d.v }); if (d.look === 'who') coming(d.v); if (d.look === 'umbrella') nearer('umbrella'); else now.near = 0; audio.play?.('tap'); draw(); } else if (d.quality) { hooks.set({ quality: d.quality }); draw(); }
   });
+  // the wheel of the mouse scrolls the list, wherever it stands: also on the edge of the paper or next to it. Above the row of friends it goes sideways
+  listen(el, 'wheel', e => { if (!on || e.ctrlKey) return; const px = (e.deltaY || e.deltaX) * (e.deltaMode ? 33 : 1); if (strip.contains(e.target)) strip.scrollLeft += px; else if (!e.target.closest('.sky-roll')) { const r = sheet.querySelector('.sky-roll') || sheet; r.scrollTop += px; } });
   listen(el, 'input', e => { const i = e.target; if (!i.dataset.set) return; if (i.type === 'range') { i.style.setProperty('--v', `${(i.value - i.min) / (i.max - i.min) * 100}%`); hooks.set({ [i.dataset.set]: +i.value }); } else hooks.set({ [i.dataset.set]: i.checked }); });
   listen(sheet, 'pointerup', e => { if (tab !== 'map' || e.target.tagName !== 'CANVAS' || !map) return; const q = map.at(e.target, e.clientX, e.clientY), a = C.areaAt(q.x, q.z); if (a && (a.key !== 'moon' || save.areas.includes('moon'))) { audio.play?.('check'); hooks.goto(a.key); } });
   listen(window, 'resize', () => { if (on && tab === 'map') chart(); });

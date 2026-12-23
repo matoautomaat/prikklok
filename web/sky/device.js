@@ -55,7 +55,12 @@ export function lowerTier(tier) { const t = TIERS[Math.max(0, TIERS.indexOf(tier
 //   frame(dt)  for every picture that is drawn, with the seconds since the one before
 //   calm(v)    30 pictures a second are enough: 1 for now (you stand still: nothing is judged meanwhile), 2 to save the battery (also a little less sharp), 0 no longer
 //   hot()      it went well for minutes and now it does not: the phone is warm. Answer true if something was done about it (calm(2)), else the picture gets simpler
-const SHARP = [1, 0.94, 0.88, 0.82, 0.77, 0.72], RATES = [1 / 144, 1 / 120, 1 / 90, 1 / 60]; // 2.1 pixels per point x 0.72 = 1.5: never less than that
+const SHARP = [1, 0.94, 0.88, 0.82, 0.77, 0.72], RATES = [1 / 144, 1 / 120, 1 / 90, 1 / 60]; // Scale the game buffer only. HUD and text retain the native resolution.
+export function frameMode(saver, state, active, still, push = 0, idle = 0) {
+  if (saver) return 2;
+  if (state === 'book') return 1;
+  return state === 'play' && !active && still > 2 && push <= 0.1 && idle > 2 ? 1 : 0;
+}
 export function createPace({ sharp, lower, from = 0, keep = () => {}, hot = () => false }) {
   let i = 0, slow, n, late, bad, good, top, first, trial, stop, long, uneven; // long: windows in a row that this rhythm was held
   let period = 1 / 60, skip = 1, turns = false, prev = 0, count = 0, slower = 0; const raw = new Float32Array(48), order = new Float32Array(48), tried = {}; let r = 0, ask = 0, gap = 1, saves = null; // ask: pictures left out to hear the screen itself; saves: does the phone keep to 30 by itself, to save its battery

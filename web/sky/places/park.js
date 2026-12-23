@@ -3,7 +3,7 @@
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 
-export const WORLD = 1, PACK = 'isles', TAU = Math.PI * 2;
+export const WORLD = 1, PACK = false, TAU = Math.PI * 2;
 export const districts = [
   ['Lantern Quay', '灯笼码头', 0, 204, 0xdc6251],
   ['Ember Mesa', '余烬高地', -189, 86, 0xbb5935],
@@ -79,7 +79,7 @@ export function makeCourse({level=2}={}) {
   C.areas=districts.map(([, ,x,z],i)=>({key:'dp'+i,x,y:0,z,r:145,mood:'meadow'}));
   C.areaAt=(x,z)=>nearest({x,z},C.areas);
   const routes=[], walls=[], pillars=[], decks=[];
-  C.park={routes,walls,pillars,decks,ground};
+  C.park={routes,walls,pillars,decks,ground,maze:byId.maze};
   const route=(w,...pts)=>{
     routes.push({w,pts});
     const area=p=>C.areaAt(...p).key;
@@ -101,14 +101,14 @@ export function makeCourse({level=2}={}) {
   route(8,square,[-118,55],[-170,61],mesa);
   route(8,square,mist);
   route(8,square,[32,4],[68,-87],moon);
-  route(8,square,star);
+  route(8,square,[145,78],star);
   route(6,quay,[0,159],[-46,158],mesa);
   route(6,mesa,mist);
   route(6,mist,[-134,-117],moon);
   route(6,moon,[167,-3],[170,68],star);
   route(6,star,[119,109],quay);
   const via={
-    whisper:[[0,204],[-19,204]],parcel:[[0,158]],
+    whisper:[[-19,204]],parcel:[[0,158]],
     survey:[[-149,87]],root:[[-136,-86],[-115,-86]],
     maze:[[130,-62],[105,-65]],lens:[[170,130],[152,130]],
     sky:[[220,108],[218,143],[201,143]]
@@ -125,9 +125,19 @@ export function makeCourse({level=2}={}) {
     walls.push({x,z,w,h,b,style});K.box(x,h,z,w/2,b/2,{h,look:'none',wall:true});
   };
   for(const [x,z] of street)block(x,z,9,7,10,'shop');
-  for(const side of [-1,1])for(const z of [304,246,94])block(side*7.9,z,2.4,11,3,'gate');
-  for(const [x,z,r,h] of [[0,-5,13,26],[-17,-4,4,13],[17,-4,4,13],[-252,87,1,35],[262,106,1,46],[108,-127,1,7],[185,-126,1,6],[157,72,1,14]]){
-    K.cyl(x,h,z,r,{h,look:'none'});pillars.push({x,z,r,h});
+  // Keep each refreshment stand clear of its own district's paths.
+  const lots=[[[24,12],[24,12]],[[20,12],[12,24]],[[22,14],[12,26]],[[16,16],[20,12]],[[20,14],[12,26]],[[18,12],[20,14]]];
+  C.park.stands=centres.flatMap(([x,z],i)=>lots[i].map(([dx,dz],j)=>{
+    const a=x+(j?dx:-dx),b=z+dz;
+    block(a,b,5,3.2,4,'stand');
+    return {x:a,z:b,c:districts[i][4],food:!!j};
+  }));
+  for(const s of [-1,1]){
+    for(const z of [304,246,94]){const h=z===246?8.8:11;K.cyl(s*7.9,h,z,2.2,{h,look:'none',wall:true});}
+    for(const [x,z,r] of [[11,7,2.28],[24,-6,1.88]])K.cyl(s*x,12,z,r,{h:12,look:'none',wall:true});
+  }
+  for(const [x,z,r,h] of [[0,-5,14,26],[-17,-4,4,13],[17,-4,4,13],[-252,87,1,35],[262,106,1,46],[108,-127,1,7],[185,-126,1,6],[157,72,1,14]]){
+    K.cyl(x,h,z,r,{h,look:'none',wall:true});pillars.push({x,z,r,h});
   }
   for(const id of ['root','survey','lens','sky','meteor','whisper']){
     const {x,z}=byId[id],w=id==='whisper'?8:15;
@@ -135,23 +145,34 @@ export function makeCourse({level=2}={}) {
     block(x,z-14,w,6,.6,id);
     for(const s of [-1,1]) block(x+s*(w/4+1),z,w/2-2,6,.5,id);
   }
+  // The lens follows the same solid buildings as the runner. Let it see
+  // over the hedges instead of zooming in and out at every maze corner.
+  C.park.lens=C.solids.filter(s=>s.wall);
   const maze=byId.maze;
-  for(const [x,z,w,b] of [[-10,-11,1,23],[12,-11,1,23],[1,-23,23,1],[-6,0,8,1],[7,0,10,1],[-2,-10,17,1],[3,-17,18,1],[-4,-4,1,7],[4,-2,1,4],[0,-15,1,3],[8,-21,1,4]])
+  for(const [x,z,w,b] of [[-10,-11,1,23],[12,-11,1,23],[1,-23,23,1],[-6,0,8,1],[7,0,10,1],[-2,-10,17,1],[4,-17,16,1],[-4,-4,1,7],[4,-2,1,4],[0,-16,1,2],[8,-21,1,4]])
     block(maze.x+x,maze.z+z,w,2.25,b,'hedge');
   for(const id of Object.keys(ramps)){
-    const g=byId[id],pts=walk[id],h=ramps[id];
-    for(let i=1;i<pts.length;i++){
-      const [a,b]=pts[i-1],[u,v]=pts[i],x=g.x+(a+u)/2,z=g.z+(b+v)/2;
-      const hx=Math.abs(a-u)/2||1.7,hz=Math.abs(b-v)/2||1.7;
-      if(i===1)Object.assign(K.ramp(x,z,hx,hz,0,h,{look:'none',h:.35}),{ux:0,uz:-1,lhx:hx,lhz:hz});
-      else K.box(x,h,z,hx+1,i===2?.86:hz+1,{look:'none',h:.35});
-      decks.push({x,z,hx,hz,h,slope:i===1});
+    const g=byId[id],pts=walk[id],h=ramps[id],r=1.7;
+    // Each plank ends at the next one's edge. Keep the full width through
+    // corners without a raised lip across the approach to the ramp.
+    function deck(x0,z0,x1,z1,slope=false){
+      const x=g.x+(x0+x1)/2,z=g.z+(z0+z1)/2,hx=Math.abs(x1-x0)/2,hz=Math.abs(z1-z0)/2;
+      if(slope)K.ramp(x,z,hx,hz,0,h,{look:'none',h:.24});
+      else K.box(x,h,z,hx,hz,{look:'none',h:.24});
+      decks.push({x,z,hx,hz,h,slope});
+    }
+    const turn=pts[1][1];
+    deck(-r,0,r,turn+r,true);
+    deck(-r,turn+r,r,turn-r);
+    for(let i=2;i<pts.length;i++){
+      const [a,b]=pts[i-1],[u,v]=pts[i],dx=Math.sign(u-a)*r,dz=Math.sign(v-b)*r;
+      deck(a+dx-Math.abs(dz),b+dz-Math.abs(dx),u+dx+Math.abs(dz),v+dz+Math.abs(dx));
     }
   }
   // Old saves never point into vehicles. The ferry gap is the only opening in the rim.
   for(let i=1;i<180;i++){
     const a=TAU*i/180,x=426*Math.sin(a),z=304*Math.cos(a);
-    K.box(x,1.3,z,7.7,.45,{look:'none',yaw:Math.atan2(304*Math.sin(a),426*Math.cos(a)),h:1.3,wall:true});
+    K.box(x,1.3,z,7.7,.45,{look:'none',turns:true,yaw:Math.atan2(304*Math.sin(a),426*Math.cos(a)),h:1.3});
   }
   K.seal({finish:{x:0,y:1e9,z:-500},sea:()=>-54,wide:520,zones:[{key:'dp0',z1:500,z0:-500}]});
   return C;

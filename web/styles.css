@@ -846,6 +846,19 @@ a.btn.primary { background: var(--accent); border-color: var(--accent); color: v
 .big-install { width: 100%; margin-top: 14px; min-height: 48px; gap: 8px; }
 .big-install svg { width: 20px; height: 20px; }
 .big-install + p { margin-top: 10px; }
+a.big-install { display: flex; align-items: center; justify-content: center; text-decoration: none; }
+.install-more { margin-top: 14px; } .install-more summary { cursor: pointer; color: var(--ink-2); font-size: .92rem; padding: 6px 0; }
+.install-note { margin-top: 14px; }
+.install-steps li > div { min-width: 0; }
+.is-ios li > div { display: flex; flex-direction: column; gap: 8px; }
+.ios-bar, .ios-row { display: flex; align-items: center; gap: 10px; height: 46px; padding: 0 12px; border-radius: 23px; background: #f1f1f4; color: #1c1c1e; font: 500 .95rem/1 -apple-system, system-ui, sans-serif; }
+.ios-bar i { font-style: normal; opacity: .4; flex: 1; text-align: center; font-size: 1.4rem; } .ios-bar i svg { width: 20px; height: 20px; }
+.ios-url { flex: 1; text-align: center; opacity: .55; overflow: hidden; white-space: nowrap; }
+.ios-hit { flex: none; display: grid; place-items: center; width: 34px; height: 34px; border-radius: 50%; color: #0a6cff; background: #fff; box-shadow: 0 0 0 3px #0a6cff; animation: ios-hit 1.4s ease-in-out infinite; } .ios-hit svg { width: 20px; height: 20px; }
+@keyframes ios-hit { 50% { box-shadow: 0 0 0 7px rgba(10, 108, 255, .25); } }
+@media (prefers-reduced-motion: reduce) { .ios-hit { animation: none; } }
+.ios-row { justify-content: space-between; border-radius: 12px; } .ios-row svg { width: 22px; height: 22px; }
+.ios-add { align-self: flex-start; padding: 11px 20px; border-radius: 20px; background: #0a6cff; color: #fff; font: 600 .95rem/1 -apple-system, system-ui, sans-serif; }
 
 /* ------------------------------------------------- calendar pictures */
 .cal-pic {

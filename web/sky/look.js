@@ -88,6 +88,9 @@ const HOURS = [
   [0.968, { sun: '#A8A2DC', pow: 0.52, shade: '#3E4A8C', deep: 0.68, up: '#5866AC', down: '#443E58', rim: '#D0C0F0', top: '#0E1A4C', mid: '#434C90', low: '#CC98A6', fog: '#565A90', glow: '#E2A8A2', near: 30, far: 500, cl: '#A890AE', cm: '#5C5C98', cs: '#232C62', ce: '#EAC4C0', sl: '#8C82B0', ss: '#39447C', rays: 0.4, stars: 0.22, moon: 0.4, lamp: 1.0, disc: 0, dark: 0.46 }],
   [1.00, null]];
 HOURS[HOURS.length - 1][1] = HOURS[0][1];
+// The owner wants the day simple: one clear day, a short golden evening, one dark night. So the light does not follow the clock evenly: [hour of the clock, hour of the light].
+const SIMPLE = [[0, 0.15], [0.53, 0.44], [0.59, 0.6], [0.7, 0.655], [0.755, 0.77], [0.8, 0.81], [0.955, 0.925], [1, 1.15]];
+export const plainHour = h => { h -= Math.floor(h); let i = 1; while (h > SIMPLE[i][0]) i++; const [a, x] = SIMPLE[i - 1], [b, y] = SIMPLE[i], v = x + (y - x) * (h - a) / (b - a); return v - Math.floor(v); };
 // ... and of the weather: it lays itself over both. A breeze is only wind.
 const WEATHER = {
   rain: { sun: '#E6EEF2', pow: 0.86, shade: '#8296C6', deep: 0.70, up: '#9DB8DA', down: '#86A896', rim: '#E8F4FA', top: '#5F86AE', mid: '#93B2C8', low: '#C8D8DC', fog: '#AEC4D0', glow: '#E2ECEA', near: 18, far: 330, cl: '#EAF0F2', cm: '#AFC0CE', cs: '#6F82A4', ce: '#F4F8F4', sl: '#DDE6EA', ss: '#8FA4BE', rays: 0.2, disc: 0, wind: 0.8 },
@@ -588,7 +591,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   function mood(k = 0, amount = 1, instant = false) { if (open || typeof k === 'string') { if (!open && AREA[k]) blend(want, want, AREA[k], amount); if (instant && !open) { blend(now, want, want, 1); apply(); } return; } k = clamp(k, 0, MOODS.length - 1); let i = Math.floor(k), f = k - i; if (f === 0) { f = clamp(amount); i -= 1; if (i < 0) { i = 0; f = 0; } } blend(want, MOODS[i], MOODS[Math.min(MOODS.length - 1, i + 1)], f); if (instant || fresh) { blend(now, want, want, 1); fresh = false; apply(); } }
 
   // ---- the open world: the light of where you are, of the hour and of the weather, all at once and always softly
-  let open = null, here = () => null, hour = 0.12, late = 0, said = null, flash = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
+  let open = null, here = () => null, clockH = 0.12, hour = plainHour(clockH), late = 0, said = null, flash = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
   const day = lightLike(), share = Object.fromEntries(Object.keys(AREA).map(k => [k, 0])), air = Object.fromEntries(AIR.map(k => [k, 0]));
   const sunL = V(), moonL = V(); let moonAz = 40;
   // the sea of clouds goes down (k 0..1), with the haze under the isles, so that you see what lies below them: the great turtle of the home world (echo/homeshell.js)
@@ -601,7 +604,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   // what the clock says: { phase, k, weather, hour }. It may come now and then: in between it runs on by itself (a day is 24 minutes)
   const FROM = { morning: [0, 7 / 24], noon: [7 / 24, 6 / 24], dusk: [13 / 24, 5 / 24], night: [18 / 24, 6 / 24] };
   function time(q, instant = false) {
-    if (!q) return; U.moonSun.value.set(...moonSun(Date.now())); const f = FROM[q.phase] || FROM.morning, h = q.hour ?? f[0] + f[1] * (q.k ?? 0.5); let d = h - hour; d -= Math.round(d); instant ||= !said; if (instant || Math.abs(d) > 0.02) { hour = h; late = 0; } else late = d; // a little behind or ahead: it is caught up unseen
+    if (!q) return; U.moonSun.value.set(...moonSun(Date.now())); const f = FROM[q.phase] || FROM.morning, h = q.hour ?? f[0] + f[1] * (q.k ?? 0.5); let d = h - clockH; d -= Math.round(d); instant ||= !said; if (instant || Math.abs(d) > 0.02) { clockH = h; hour = plainHour(h); late = 0; } else late = d; // a little behind or ahead: it is caught up unseen
     for (const k in aim) aim[k] = q.weather === k ? 1 : 0; said = q; if (instant) { Object.assign(wet, aim); if (open) { air_(0, true); blend(now, want, want, 1); apply(); } }
   }
   const goal = { ...share }; // how much of every area is here: asked at nineteen places round you, so it works for a land of any shape
@@ -624,7 +627,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   }
   let airT = 0; const ox = { x: 1e9, z: 0 };
   function live(dt) { // once a picture
-    hour += dt / 1440; if (late) { const d = clamp(late, -dt * 0.004, dt * 0.004); hour += d; late -= d; if (Math.abs(late) < 1e-6) late = 0; } hour -= Math.floor(hour);
+    clockH += dt / 1440; if (late) { const d = clamp(late, -dt * 0.004, dt * 0.004); clockH += d; late -= d; if (Math.abs(late) < 1e-6) late = 0; } clockH -= Math.floor(clockH); hour = plainHour(clockH);
     storm += dt; if (wet.storm > 0.5 && storm > 15 + (Math.floor(hour * 997) % 11)) { storm = 0; } flash = wet.storm * (storm < 0.5 ? storm * 2 : Math.exp(-(storm - 0.5) * 2.4)) * (storm < 4 ? 1 : 0);
     if ((airT -= dt) < 0) { const m = U.me.value; if (Math.abs(m.x - ox.x) + Math.abs(m.z - ox.z) > 0.4) { ox.x = m.x; ox.z = m.z; walk(m.x, m.z); } air_(0.1 - Math.min(airT, 0), false); airT = 0.1; }
   }
@@ -686,7 +689,15 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     if (was !== low) { for (const m of mats.values()) m.needsUpdate = true; scene.traverse(o => { for (const m of [].concat(o.material || [])) if (m instanceof Toon) m.needsUpdate = true; }); }
     resize(W, H, D);
   }
-  function resize(w, h, dpr = window.devicePixelRatio || 1) { W = Math.max(1, w); H = Math.max(1, h); D = dpr; renderer.setPixelRatio(Math.min(dpr, T.dpr)); renderer.setSize(W, H, false); if (T.post && !post) post = createPost(renderer, scene, camera, U); else if (!T.post && post) { post.dispose(); post = null; } post?.resize(); }
+  function resize(w, h, dpr = window.devicePixelRatio || 1) {
+    W = Math.max(1, w); H = Math.max(1, h); D = dpr;
+    // setPixelRatio also resizes the backing store. Change size and
+    // resolution together to avoid reallocating twice per pace change.
+    renderer.setDrawingBufferSize(W, H, Math.min(dpr, T.dpr));
+    if (T.post && !post) post = createPost(renderer, scene, camera, U);
+    else if (!T.post && post) { post.dispose(); post = null; }
+    post?.resize();
+  }
 
   function render(dt = 0.016) {
     U.time.value += dt; if (open) live(dt); for (let i = pressed; i < BODIES; i++) U.bodies.value[i].set(0, -999, 0, 0); pressed = 0; blend(now, now, want, 1 - Math.exp(-dt * 1.6)); apply();

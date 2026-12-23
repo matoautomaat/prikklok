@@ -178,10 +178,12 @@ export function createPark(X){
   }
   function pose(at,x){
     const r=current;if(!r?.seat)return;
-    const {seat:o,from:f}=r,k=ease(r.elapsed/(r.g.kind==='train'?1.5:.92)),dash=r.g.kind==='dash';
+    const {seat:o,from:f}=r,train=r.g.kind==='train',dash=r.g.kind==='dash';
+    // Rise beside the platform before crossing the edge of its floor.
+    const k=train?ease((r.elapsed-.58)/.92):ease(r.elapsed/.92),lift=train?ease(r.elapsed/.98):k;
     const a=atan2(o.f[0],o.f[2]);
     const lateral=dash?0:-.42;
-    at.x=mix(f.x,o.x+lateral*cos(a),k);at.y=mix(f.y,o.y+(dash?0:.19),k)+.35*sin(PI*k);at.z=mix(f.z,o.z-lateral*sin(a),k);
+    at.x=mix(f.x,o.x+lateral*cos(a),k);at.y=mix(f.y,o.y+(dash?0:.19),lift)+.35*sin(PI*lift);at.z=mix(f.z,o.z-lateral*sin(a),k);
     at.yaw=f.yaw+wrap(a-f.yaw)*k;
     at.vx=at.vy=at.vz=0;at.moving=dash;
     Object.assign(x,{x:at.x,y:at.y,z:at.z,yaw:at.yaw,anim:dash?(at.y>7.55?'jump':'run'):k<.42?'rise':'sit'});
@@ -238,10 +240,10 @@ export function createPark(X){
           eye.addScaledVector(forward,boat?.82:.4);target.copy(eye).addScaledVector(forward,6);
         }else{
           const wide=mode===1,covered=id==='rail'||id==='bell';
-          const back=id==='glow'?3.85:id==='forge'?3.45:id==='wing'?5.4:spin?5.8:tower?5:covered?6.8:boat?6.35:7;
+          const back=id==='glow'?3.85:id==='forge'?3.45:id==='wing'?4.5:spin?5.8:tower?5:covered?6.8:boat?6.35:7;
           target.copy(eye).addScaledVector(forward,wide?1.65:1.15);
           eye.addScaledVector(forward,wide?-back:dash?-4.15:-2.8);
-          eye.y+=wide?(id==='wing'?1.04:covered?2.45:tower?1.2:1.93):dash?1.72:covered?.46:1.12;
+          eye.y+=wide?(id==='wing'?.64:covered?2.45:tower?1.2:1.93):dash?1.72:covered?.46:1.12;
           if(covered&&wide){eye.x+=cos(a)*3.65;eye.z-=sin(a)*3.65;}
           if(tower)eye.z+=.52;
           eye.y=Math.max(.68,eye.y);
@@ -256,7 +258,8 @@ export function createPark(X){
         }else if(g.id==='parade'){
           // Keep the band in frame on both halves of the procession.
           const z=g.z-5-12*sin(r.elapsed*.23);
-          eye.set(5.4,4.4,z+11);target.set(0,1.95,z);
+          const retreat=c.aspect<1?Math.min(11,10*(1/c.aspect-1)):0;
+          eye.set(5.4,4.4+.28*retreat,z+11+retreat);target.set(0,1.95,z);
         }else{
           eye.set(g.x+(g.id==='cove'?-1:1)*drift,2.7,g.z+1.12-.8*drift);
           target.set(g.x,2.42,g.z-6);
@@ -264,11 +267,13 @@ export function createPark(X){
       }else{
         const low=['rain','wash'].includes(g.id);
         eye.set(g.x,low?3.5:g.id==='guardian'?3.26:2.86,g.z+.04);
-        target.set(g.x,low?.52:g.id==='guardian'?2.15:1.53,g.z-(low?4.8:g.id==='guardian'?3.1:5.8));
+        target.set(g.x,low?.52:g.id==='guardian'?2.15:1.53,g.z-(low?4.8:g.id==='guardian'?4.2:5.8));
       }
       qEye.setFromRotationMatrix(basis.lookAt(eye,target,up));
       c.position.copy(eye);c.quaternion.copy(qEye);c.fov=c.aspect<.87?72:62;
-      if(!o&&g.kind!=='show')c.fov=Math.min(122,Math.max(66,2*atan2(g.id==='guardian'?1.34:.86,c.aspect)*180/PI));
+      // Fit all five performers on a portrait screen without moving behind the audience.
+      if(g.id==='paper'||g.id==='cove')c.fov=Math.max(c.fov,Math.min(120,2*atan2(.78,c.aspect)*180/PI));
+      if(!o&&g.kind!=='show')c.fov=Math.min(122,Math.max(66,2*atan2(.86,c.aspect)*180/PI));
     }
     // Do not fly the camera through intervening scenery on a long skip.
     if(smooth<1&&switching&&r?.seat)old.copy(offset).add(anchor.set(me.x,me.y,me.z));
@@ -279,7 +284,12 @@ export function createPark(X){
     }else if(!r)return;
     c.updateProjectionMatrix();c.updateMatrixWorld();
   }
-  const off=ui.each(dt=>{if(!closed)lens(Math.min(.1,dt));});
+  const off=ui.each(dt=>{
+    if(closed)return;
+    lens(Math.min(.1,dt));
+    const a=current?.seat||me;
+    K.refresh(a.x,a.z,c);
+  });
   function update(dt,real,now=X.W.t){
     t=now;cool-=dt;
     if(current)updateRide(dt,current);
@@ -296,15 +306,14 @@ export function createPark(X){
       const g=nearest(me,visits),d=dist(g,me);
       if(d<3.6&&Math.abs(me.y)<1.5&&g!==course?.g)near={id:g.id,d:d*.3,x:g.x,z:g.z,icon:rolling(g)?'sit':'hand',label:rolling(g)?word('Instappen','乘坐'):word('Begin','开始'),name:name(g),use:()=>enter(g)};
     }
-    const a=current?.seat||me;
     orbit.rotation.y=t*.13;
     rides.update(t,current);party.update(dt,t,current,current?.score,actions.pinned&&!current,course);
-    K.refresh(a.x,a.z);
   }
   K.refresh(C.start.x,C.start.z);
   return {
     first:()=>party.ready,update,pose,enter,turn,leave,hit,
     where:id=>get(id)?placeOf(get(id)):C.start,
+    get menuOpen(){return book.open;},
     get busy(){return current?.g.id||false;},get ride(){return current;},
     get view(){return current?{dist:4,up:1}:null;},
     get near(){return current?{id:'out',icon:'back',label:word('Stop','退出'),use:()=>leave()}:near;},

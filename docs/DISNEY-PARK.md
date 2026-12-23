@@ -64,7 +64,7 @@ Game units follow the existing metre-based simulation. Its collision cylinder is
 
 The existing fair and home island supplied the visual comparison. In low tier there is no outline or real-time shadow map. The game's shader uses a light/shade split with a warm transition and blue sky bounce. The park uses the same toon shader, stone gloss 0.18, foliage sway 0.046, animated cloth, warm signs and original vertex-coloured actors. Character motion and facial rigging stay in the host engine. No separate PBR roughness score is implied. Daylight, shade, night and phone comparisons are included with the evidence.
 
-Fixed shapes share instance buffers. The default low-tier radius is 124 m, with a persistent skyline and shorter ranges for small details. The buffers refresh after 14 m of movement. Each moving vehicle combines its components into a single draw. The park module loads with the boat. Detail visibility changes by distance. The geometry is allocated locally on arrival. There is no separate network sector streaming or predictive asset cache.
+Fixed shapes share instance buffers. The default low-tier radius is 124 m, with a persistent skyline and shorter ranges for small details. On low tier the camera culls 32 m cells using transformed bounds and a 5 m margin. Only batches with changed visibility upload new instance data. Each moving vehicle combines its components into a single draw. The park module loads with the boat. Detail visibility changes by distance. The geometry is allocated locally on arrival. There is no separate network sector streaming or predictive asset cache.
 
 - An early quay capture drew 205 calls and 284,665 triangles. A later low-tier arrival sample drew 111 and 208,063. These are indicative snapshots with different viewport sizes and background loading. The same street position in a later pass drew 117 calls and 216,199 triangles at 896 × 504, versus 87 and 169,778 at 390 × 844. The original fair sample at 960 × 540 was 86 and 212,176.
 - The corresponding park street samples reported 136 geometries and 46 textures on desktop, 137 and 48 in portrait. One Chromium JavaScript heap sample was approximately 148 MB. This is neither total process memory nor GPU residency. The map WebP is 20,640 bytes. Station signs use 512 × 128 canvas maps. Exact device texture cost remains unmeasured.
@@ -72,14 +72,15 @@ Fixed shapes share instance buffers. The default low-tier radius is 124 m, with 
 
 ## Game integration
 
-The game uses the repository's pinned Three.js 0.188.0, existing turtle conversion, original isles pack and the fair's spline functions. The distant park uses a small original observatory mesh above the tree-covered Isles shell. Dutch and Chinese text is local to the park. The `main.js` integration supplies the turtle travel accessor, interpolated ride clock and visible elapsed time for ferry travel. The load watchdog allows more time for GPU warm-up. Flight updates use bounded substeps and remember the destination pack shared with Isles. An interrupted landing can retry with the right jetty. The six-slot travel dialog touches the shared travel file. Keep its tests when merging new destinations. The registry deliberately has no server rewards, homes or finds for the park. A local passport avoids changing the first hundred cats, the economy or old saves.
+The game uses the repository's pinned Three.js 0.188.0, existing turtle conversion and the fair's spline functions. The distant park uses a small original observatory mesh above the tree-covered Isles shell. Dutch and Chinese text is local to the park. The `main.js` integration supplies the turtle travel accessor, interpolated ride clock and visible elapsed time for ferry travel. The load watchdog allows more time for GPU warm-up. Flight updates use bounded substeps. The park generates its own scenery and skips the Isles pack. The ferry preloads the dock alongside scenery and gives its visible floor and hull priority over background models. An interrupted landing can retry with the right jetty. The six-slot travel dialog touches the shared travel file. Keep its tests when merging new destinations. The registry deliberately has no server rewards, homes or finds for the park. A local passport avoids changing the first hundred cats, the economy or old saves.
 
 All new scenery, ride paths, music phrases and graphics are original procedural work. Existing local character, sky, tree, boat, sound and creature assets remain part of the game. The PDF and reference photos were design sources only. No Disney media is distributed within the game. The requested park name appears as ordinary text.
 
 From the repository root use Node 24 for the module hooks.
 
 ```sh
-node --test tests/sky/{park,park_play,travel,boat,lands,lens,moves,homeshell,life,pace,fair_play}.test.mjs
+node --test tests/sky/{park,park_play,park_render,park_loading,isles_access,travel,boat,lands,lens,moves,homeshell,life,pace,fair_play}.test.mjs
+python3 tests/sky/park_mobile.py  # optional, requires Chromium and Playwright
 node tests/sky/park.test.mjs --show
 node tests/sky/park_play.test.mjs --show
 node tests/sky/lands.test.mjs --write

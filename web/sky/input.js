@@ -15,20 +15,24 @@ export function stickOf(dx, dy, o) { const m = Math.hypot(dx, dy), v = Math.min(
 export function createInput(root, settings = () => ({})) {
   const doc = root.ownerDocument, win = doc.defaultView;
   const mk = (tag, cls, html) => { const e = doc.createElement(tag); e.className = cls; if (html) e.innerHTML = html; return e; };
-  let on = false, pauseCb = () => {}, backCb = () => {}, touchCb = () => {}, touch = win.matchMedia?.('(pointer: coarse)').matches || false;
+  let surface = null, on = false, pauseCb = () => {}, backCb = () => {}, touchCb = () => {}, touch = win.matchMedia?.('(pointer: coarse)').matches || false;
 
   // ------------------------------------------------------------ a button that forgets nothing
   const button = () => ({ src: new Set(), q: [], last: false }), B = { jump: button(), act: button() };
   function set(k, src, down) { const b = B[k], was = b.src.size > 0; if (down) b.src.add(src); else b.src.delete(src); const now = b.src.size > 0; if (now !== was && b.q.length < 6) b.q.push(now); }
   const pull = b => (b.last = b.q.length ? b.q.shift() : b.src.size > 0);
-  const held = new Set(), any = l => l.some(k => held.has(k)); let lookX = 0, lookY = 0;
+  const held = new Set(), any = l => l.some(k => held.has(k)); let lookX = 0, lookY = 0, zoom = 0;
 
   // ------------------------------------------------------------ on the glass
   const pad = mk('div', 'sky-pad'), stick = mk('div', 'sky-stick', '<i></i>'), pads = mk('div', 'sky-btns');
   const el = {}, art = {}; for (const k of ['act', 'jump']) { const b = el[k] = mk('div', 'sky-tb sky-tb-' + k, `<span>${icon(k === 'jump' ? 'jump' : 'slide')}</span>`); b.dataset.b = k; art[k] = k === 'jump' ? 'jump' : 'slide'; pads.append(b); }
   const knob = stick.firstChild; pad.append(stick); root.append(pad, pads);
   const ptr = new Map(), dir = { x: 0, z: 0 }; let st = null, newest = null; // ptr: what each finger is doing; st: where the stick is
-  const mode = v => { if (touch !== v) { touch = v; touchCb(v); } root.classList.toggle('is-touch', v); };
+  const mode = v => {
+    // Keep the jump button under the thumb while another input is in use.
+    if (touch === v || (!v && [...ptr.values()].some(p => !p.mouse))) return;
+    touch = v; touchCb(v); root.classList.toggle('is-touch', v);
+  };
   root.classList.toggle('is-touch', touch);
 
   function stickMove(x, y) {
@@ -39,20 +43,28 @@ export function createInput(root, settings = () => ({})) {
   function stickEnd() { st = null; dir.x = dir.z = 0; stick.classList.remove('is-on'); knob.style.transform = ''; }
   const tick = ms => { if (settings().haptics !== false) try { win.navigator.vibrate?.(ms); } catch { /* not allowed, fine */ } };
   function press(k, id) { ptr.set(id, { btn: k }); el[k].classList.add('is-down'); set(k, 't' + id, true); tick(7); }
-  function release(id) {
+  function release(id, cancelled = false) {
     const p = ptr.get(id); if (!p) return; ptr.delete(id); if (p.stick) stickEnd();
-    if (p.btn) { set(p.btn, 't' + id, false); if (![...ptr.values()].some(q => q.btn === p.btn)) el[p.btn].classList.remove('is-down'); }
+    if (p.btn) {
+      const b = B[p.btn];
+      // The OS may take a gesture before the next simulation step. Drop only
+      // this pending down edge, preserving any earlier completed taps.
+      if (cancelled && b.src.size === 1 && b.q.at(-1) === true) {
+        b.q.pop(); b.src.delete('t' + id);
+      } else set(p.btn, 't' + id, false);
+      if (![...ptr.values()].some(q => q.btn === p.btn)) el[p.btn].classList.remove('is-down');
+    }
   }
-  const lift = but => { for (const [id, p] of [...ptr]) if (!p.mouse && id !== but) release(id); };
+  const lift = but => { for (const [id, p] of [...ptr]) if (!p.mouse && id !== but) release(id, true); };
   const hold = (node, id) => { try { node.setPointerCapture(id); } catch { /* already gone */ } };
 
   function down(e) {
-    if (!on) return; const finger = e.pointerType !== 'mouse'; mode(finger); e.preventDefault(); newest = e.pointerId;
+    if (!on || surface === 'modal' || surface === 'buttons') return; const finger = e.pointerType !== 'mouse'; mode(finger); e.preventDefault(); newest = e.pointerId;
     const b = e.target.closest?.('[data-b]'); if (b) { hold(b, e.pointerId); press(b.dataset.b, e.pointerId); return; }
     hold(pad, e.pointerId); const look = { look: true, x: e.clientX, y: e.clientY, slop: finger ? SLOP : 2, mouse: !finger };
     if (!finger) { ptr.set(e.pointerId, look); return; }
     const r = root.getBoundingClientRect(), x = e.clientX - r.left, y = e.clientY - r.top;
-    if (x < r.width * 0.46) {
+    if (surface !== 'look' && x < r.width * 0.46) {
       if (st) return; // one thumb walks, a second one there does nothing
       st = { x, y, l: r.left, t: r.top }; ptr.set(e.pointerId, { stick: true }); stick.style.transform = `translate(${x}px,${y}px)`; knob.style.transform = ''; stick.classList.add('is-on');
     } else if (![...ptr.values()].some(p => p.look)) ptr.set(e.pointerId, look);
@@ -61,7 +73,7 @@ export function createInput(root, settings = () => ({})) {
   let early = null; const other = e => !pad.contains(e.target) && !pads.contains(e.target);
   function adopt() {
     const e = early, r = root.getBoundingClientRect(), x = e.x0 - r.left, y = e.y0 - r.top; early = null; newest = e.id; mode(true);
-    if (x >= r.width * 0.46) { if (![...ptr.values()].some(p => p.look)) ptr.set(e.id, { look: true, x: e.x, y: e.y, slop: SLOP }); return; }
+    if (surface === 'look' || x >= r.width * 0.46) { if (![...ptr.values()].some(p => p.look)) ptr.set(e.id, { look: true, x: e.x, y: e.y, slop: SLOP }); return; }
     if (st) return; st = { x, y, l: r.left, t: r.top }; ptr.set(e.id, { stick: true }); stick.style.transform = `translate(${x}px,${y}px)`; stick.classList.add('is-on'); stickMove(e.x - r.left, e.y - r.top);
   }
   const look = (dx, dy) => { const k = settings().sens ?? 1; lookX += dx * k; lookY += dy * k; };
@@ -76,7 +88,7 @@ export function createInput(root, settings = () => ({})) {
   // ------------------------------------------------------------ keys
   const typing = e => /^(INPUT|TEXTAREA|SELECT)$/.test(e.target?.tagName || '');
   function key(e) {
-    const c = e.code; if (!on) return;
+    const c = e.code; if (!on || surface === 'modal') return;
     if (e.type === 'keyup') { // letting go always counts, whatever else is pressed
       if (c.startsWith('Meta')) { held.clear(); for (const k in KEYS) set(KEYS[k], k, false); } // a Mac keeps the other keys to itself while cmd is down
       held.delete(c); if (KEYS[c]) set(KEYS[c], c, false); return;
@@ -104,12 +116,12 @@ export function createInput(root, settings = () => ({})) {
   const api = {
     // once per step of the rules; the same object comes back every time
     read() {
-      if (on) readPad(); if (early && on && !root.classList.contains('is-quiet')) adopt();
+      if (on && surface !== 'modal') readPad(); if (early && on && surface !== 'modal' && surface !== 'buttons' && !root.classList.contains('is-quiet')) adopt();
       const x = (any(RIGHT) ? 1 : 0) - (any(LEFT) ? 1 : 0) + gp.x + dir.x, z = (any(BACK) ? 1 : 0) - (any(FORWARD) ? 1 : 0) + gp.z + dir.z, l = Math.max(1, Math.hypot(x, z));
       out.x = x / l; out.z = z / l; out.jump = pull(B.jump); out.act = pull(B.act); return out;
     },
     // how far the view was turned since the last time, px
-    look(o) { o.lookX = lookX; o.lookY = lookY; lookX = lookY = 0; return o; },
+    look(o) { o.lookX = lookX; o.lookY = lookY; o.zoom = zoom; lookX = lookY = zoom = 0; return o; }, // zoom: clicks of the wheel, + is further away
     // what the buttons do now: names of pictures (icons.js); dim: it would do nothing
     show(jump, act, dim = false) {
       if (art.jump !== jump) { art.jump = jump; el.jump.firstChild.innerHTML = icon(jump); } if (art.act !== act) { art.act = act; el.act.firstChild.innerHTML = icon(act); }
@@ -118,7 +130,10 @@ export function createInput(root, settings = () => ({})) {
     where: k => el[k], get touch() { return touch; }, get running() { return on; }, tick,
     attach() { if (on) return; on = true; api.reset(); gp.start = true; root.classList.add('is-playing'); },
     detach() { if (!on) return; on = false; api.reset(); root.classList.remove('is-playing'); },
-    reset() { held.clear(); lookX = lookY = 0; for (const id of [...ptr.keys()]) release(id); stickEnd(); for (const k in B) { B[k].src.clear(); B[k].q.length = 0; B[k].last = false; el[k].classList.remove('is-down'); } },
+    // A modal clears every held input. On a seated ride either thumb can
+    // look around, unless the ride explicitly uses the left stick for steering.
+    surface(value = null) { if (surface !== value) { surface = value; early = null; api.reset(); } },
+    reset() { gp.x = gp.z = 0; held.clear(); lookX = lookY = zoom = 0; for (const id of [...ptr.keys()]) release(id); stickEnd(); for (const k in B) { B[k].src.clear(); B[k].q.length = 0; B[k].last = false; el[k].classList.remove('is-down'); } },
     onPause(f) { pauseCb = f; }, onBack(f) { backCb = f; }, onTouch(f) { touchCb = f; },
     destroy() { api.detach(); for (const f of off) f(); pad.remove(); pads.remove(); },
   };
@@ -126,19 +141,25 @@ export function createInput(root, settings = () => ({})) {
   const off = [], listen = (t, n, f, o) => { t.addEventListener(n, f, o); off.push(() => t.removeEventListener(n, f, o)); };
   for (const t of [pad, pads]) {
     listen(t, 'pointerdown', down); listen(t, 'pointermove', move);
-    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(t, n, e => release(e.pointerId));
+    for (const n of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(t, n, e => release(e.pointerId, n === 'pointercancel'));
     listen(t, 'contextmenu', e => e.preventDefault());
     for (const n of ['touchstart', 'touchmove', 'gesturestart', 'dblclick']) listen(t, n, e => { if (e.cancelable) e.preventDefault(); }, { passive: false });
   }
-  listen(root, 'pointerdown', e => { if (e.pointerType !== 'mouse' && other(e) && root.classList.contains('is-quiet')) early = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY }; });
+  // the wheel of the mouse, or two fingers on a trackpad: nearer and further. Only on the picture itself: a book or a list scrolls as always
+  for (const t of [pad, pads]) listen(t, 'wheel', e => { if (!on || surface === 'modal') return; e.preventDefault(); const px = e.deltaY * (e.deltaMode === 1 ? 33 : e.deltaMode === 2 ? 400 : 1) * (e.ctrlKey ? 6 : 1); zoom += Math.max(-1.5, Math.min(1.5, px / 100)) || 0; }, { passive: false });
+  listen(root, 'pointerdown', e => {
+    if (e.pointerType !== 'mouse' && other(e) && root.classList.contains('is-quiet') &&
+        !e.target.closest?.('button, input, select, textarea, a, [role=button], [role=dialog]'))
+      early = { id: e.pointerId, x0: e.clientX, y0: e.clientY, x: e.clientX, y: e.clientY };
+  });
   listen(root, 'pointermove', e => { if (early?.id === e.pointerId) { early.x = e.clientX; early.y = e.clientY; } else if (ptr.has(e.pointerId) && other(e)) move(e); });
-  for (const n of ['pointerup', 'pointercancel']) listen(root, n, e => { if (early?.id === e.pointerId) early = null; else if (other(e)) release(e.pointerId); });
+  for (const n of ['pointerup', 'pointercancel']) listen(root, n, e => { if (early?.id === e.pointerId) early = null; else if (other(e)) release(e.pointerId, n === 'pointercancel'); });
   listen(win, 'keydown', key); listen(win, 'keyup', key);
   // nothing stays pressed: no fingers left, another app or window, the phone turned round
   listen(win, 'touchstart', e => { if (e.touches.length === 1) lift(newest); }, { passive: true }); // one finger on the glass: whatever else was still down has been lost
   for (const n of ['touchend', 'touchcancel']) listen(win, n, e => { if (!e.touches.length) { early = null; lift(); } }, { passive: true });
   listen(win, 'blur', () => { early = null; if (on) api.reset(); });
   listen(doc, 'visibilitychange', () => { if (doc.hidden && on) { api.reset(); pauseCb(); } });
-  if (win.matchMedia) listen(win.matchMedia('(orientation: portrait)'), 'change', () => lift());
+  if (win.matchMedia) listen(win.matchMedia('(orientation: portrait)'), 'change', () => { early = null; lift(); lookX = lookY = 0; });
   return api;
 }

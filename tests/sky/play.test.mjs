@@ -184,3 +184,8 @@ test('the camera stays calm over the whole way: no jerk, never in the ground, ne
     assert.ok(p.done, 'the runner gets there'); assert.ok(worst < 200, `jerk of ${worst.toFixed(0)} m/s2 at ${where}`); assert.ok(near > 4, `${near.toFixed(1)} m close`); assert.equal(under, 0);
   }
 });
+test('the wheel of the mouse: nearer, further, never through you and never lost, and it stays as you left it', () => {
+  const far = z => { const c = fake(), k = createCamera(c), p = man(); k.follow(p, DT, { snap: true }); k.follow(p, DT, { zoom: z }); let last = null, most = 0; for (let i = 0; i < 240; i++) { k.follow(p, DT, {}); const q = c.position, d = Math.hypot(q.x - p.x, q.y - p.y - 1.3, q.z - p.z); if (last !== null) most = Math.max(most, Math.abs(d - last)); last = d; } assert.ok(most < 0.25, 'no jump: ' + most); return [last, k]; };
+  const [same] = far(0), [near] = far(-3), [away] = far(3), [close] = far(-400), [out, k] = far(400); assert.ok(near < same - 1 && away > same + 1, `${near} ${same} ${away}`); assert.ok(close > 1.8 && out < same * 2.2, `${close} ${out}`);
+  const c = fake(), p = man(); k.follow(p, DT, { snap: true }); assert.ok(k.zoom > 1.5);
+});

@@ -226,7 +226,9 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     }
     if (mag > 0.15 && p.stun <= 0 && !p.dive && !p.rail && p.kick < 0.35) {
       const turn = wrap(Math.atan2(mx, mz) - p.yaw) * Math.min(1, dt * 14);
-      p.yaw += C.park && !p.bot ? clamp(turn, -17 * dt, 17 * dt) : turn;
+      // Only the facing changes. Open-world reversals keep their speed,
+      // obstacles and jump reach while the avatar turns through the arc.
+      p.yaw += C.open && !p.bot ? clamp(turn, -17 * dt, 17 * dt) : turn;
     }
 
     // jumps: from the ground, out of a slide, off a wall, and one more in the air
@@ -284,7 +286,10 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       if (q.d > (s.rail ? 0.75 : P.FOOT)) continue;
       const rise = s.cy - s.py;
       const reach = wasGround ? P.STEP : 0.16;
-      if (oy >= q.top - rise - reach && ny <= q.top + (wasGround ? 0.3 : 0) && q.top > ft) { ft = q.top; floor = s; }
+      // Walk down onto the sloping bridges and stairs in the Isles as
+      // readily as up. A 31 cm seam used to trigger a short free fall.
+      const down = wasGround ? (s.walkway ? P.STEP : 0.3) : 0;
+      if (oy >= q.top - rise - reach && ny <= q.top + down && q.top > ft) { ft = q.top; floor = s; }
     }
     p.ground = null;
     if (floor) {

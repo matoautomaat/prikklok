@@ -93,7 +93,7 @@ export function festival(X,K){
           shape('gem',color,0,0,0,.45,.65,.45);
           if(id==='meteor')shape('hoop',gold,0,0,0,.56,.56,.56,.4,.7);
         }
-      },g.x+(j-(count-1)/2)*(count===3?2.16:id==='whisper'?1.29:1.5),drums?.45:1.55,g.z-(id==='guardian'?3.1:drums?4.8:5.8));
+      },g.x+(j-(count-1)/2)*(count===3?2.16:id==='whisper'||id==='guardian'?1.29:1.5),drums?.45:1.55,g.z-(id==='guardian'?4.2:drums?4.8:5.8));
       targets.push({id,j,a});
     }
   }
