@@ -8,6 +8,8 @@ const blow = { dur: 2.9, mood: 'closed', keys: [[0.5, { pitch: 10, up: -0.05, sq
 const whirl = { dur: 2.2, mood: 'happy', keys: [[0.4, { spin: -20, sq: -0.05 }], [1.5, { spin: 360, up: 0.12, w: 34, sq: 0.04 }, 'io'], [2.2, { spin: 360, up: 0, w: 0, sq: 0 }]] };
 // the lid rattles: small quick pulses
 const rattle = { dur: 1.7, mood: 'happy', keys: [[0.2, { sq: 0.07, lean: 4 }], [0.36, { sq: -0.05, lean: -4 }], [0.52, { sq: 0.07, lean: 4 }], [0.68, { sq: -0.05, lean: -4 }], [0.86, { sq: 0.06, lean: 3 }], [1.05, { sq: -0.03, lean: -2 }], [1.7, { sq: 0, lean: 0 }]] };
+// tastes from its own spoon: bows to it, thinks, is content
+const sip = { dur: 2.6, mood: 'closed', keys: [[0.6, { pitch: 20, up: -0.03 }], [1.0, { pitch: 24, open: 0.6 }], [1.3, { pitch: 20, open: 0 }], [1.8, { pitch: -7, sq: 0.06, up: 0.05, lean: 4 }, 'back'], [2.6, { pitch: 0, sq: 0, up: 0, lean: 0 }]] };
 const do_ = {
   call: { dur: 1.5, at: 0.5, mood: 'happy', keys: [[0.28, { sq: -0.10, up: -0.06, w: -8 }, 'out'], [0.55, { sq: 0.13, up: 0.14, w: 30, open: 0.9 }, 'back'], [0.85, { sq: -0.03, w: 6, open: 0.3 }], [1.05, { sq: 0.09, up: 0.12, w: 22, open: 0.8 }, 'out'], [1.5, { sq: 0, up: 0, w: 0, open: 0 }]] },
   // up in a spiral, the noodles flat out as the skirt of a dancer
@@ -24,4 +26,6 @@ const do_ = {
 export default {
   glow: 0.6, breath: 0.62, puff: 2.6, do: do_, idles: { blow, whirl, rattle, roll: null, dip: null },
   young: { gait: { type: 'float', beat: 1.15, flap: 0.85, bob: 0.8 }, stance: { up: 0.62 }, face: { gaze: 0.1, line: 0.08 }, loose: { ...both('x_nf', soft), ...both('x_nf2', end), ...both('x_nb', soft), ...both('x_nb2', end), wl2: { stiff: 1.6, max: 40 }, wr2: { stiff: 1.6, max: 40 } } },
+  grown: { gait: { type: 'float', beat: 0.85, flap: 0.7, bob: 0.7 }, stance: { up: 0.34, lid: 0.2, pitch: -5 }, face: { gaze: 0.08, line: 0.09 }, loose: { x_mid: { stiff: 3.4, drag: 0.2, g: 0, wind: 0.08, max: 7 }, x_top: { stiff: 3, drag: 0.18, g: 0, wind: 0.1, max: 9 }, x_spoon: { stiff: 4, drag: 0.22, g: 0.01, wind: 0.05, max: 9 }, ...both('x_nb', soft), ...both('x_nb2', end), ...both('x_nb3', end), wl2: end, wr2: end, wl3: end, wr3: end },
+    idles: { blow, whirl, rattle: null, sip }, do: { sleep: { ...do_.sleep, keys: [[2.0, { up: -0.44, w: 50, sq: -0.07, lean: 4, pitch: 5 }]] }, sit: { ...do_.sit, keys: [[1.0, { up: -0.24, w: 24, sq: -0.02 }]] }, faint: { ...do_.faint, keys: [[0.3, { up: 0.06, roll: 10, sq: 0.05 }], [1.1, { up: -0.46, roll: 9, w: 54, sq: -0.13 }, 'in'], [1.5, { sq: -0.11 }, 'out']] } } },
 };
