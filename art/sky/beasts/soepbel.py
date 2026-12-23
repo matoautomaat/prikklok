@@ -47,7 +47,7 @@ def young(b):
     for w, h, r in ((.12, .356, .044), (-1.45, .358, .050), (2.75, .356, .050)): o = np.array([np.sin(w), 0, np.cos(w)]); onion(b, o*.408+[0, h, 0], o+[0, .35, 0], r)
     for i, w in enumerate(A):
         for m, s in ((1, 'l'), (-1, 'r')): noodle(b, f'n{i}{s}', w*m, .335, .335, .338+.010*(i % 2), .106, .060, .024, i*2.1+(m < 0)*1.3, curl=.18)
-raw('soepbel_a', young)
+raw('soepbel_a', young, flesh=13000)
 for i, (n1, n2) in enumerate((('x_nf_*', 'x_nf2_*'), ('w*1', 'w*2'), ('w*1', 'w*2'), ('x_nb_*', 'x_nb2_*'))):
     for s in 'lr': hang('soepbel_a', f'n{i}{s}', ('head', .335), (n1.replace('*', s), .260), (n1.replace('*', s), .205), (n2.replace('*', s), .10), (n2.replace('*', s), 0))
 if __name__ == '__main__':
