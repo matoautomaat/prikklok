@@ -8,6 +8,7 @@
 //   The open world (ECHO ISLES) has its own light: places(C) says where which area is, then the light follows from where you
 //   walk, from the hour and from the weather. time(sky, at once) = what rules/clock.js says, now and then; it runs on by itself.
 //   tint(name | null, share) lays one light over it (a battle, a memory). air = what is in the air now, 0..1 (see AIR).
+//   U.cloud = the shadows of clouds that pass over the land: x, z how far they went, how much is free of them, how clear. Off in the dark.
 //   press(x, y, z, r) in every picture for whoever walks in the grass or wades: grass bends for them, water ripples.
 //   shine, rays(list) = places for shafts of light ({ x, y, z, w, h }), else they stand here and there by themselves.
 //   ready = the painted sky is there; before that it is only air and light. compile() = all programs, before the first picture.
@@ -63,22 +64,22 @@ const MOODS = [
 const AREA = {
   morning: { sun: '#FFE4B8', pow: 1.17, shade: '#9A9BD6', deep: 0.70, up: '#C4CDF2', down: '#C9BE8A', rim: '#FFF1CE', top: '#4F9AD8', mid: '#A5D2EA', low: '#FFE8C2', fog: '#E6DFD6', glow: '#FFE0A8', near: 40, far: 600, cl: '#FFF8E6', cm: '#ECDCD8', cs: '#AE9FCB', ce: '#FFE8BC', sl: '#FFF4E0', ss: '#CDBDD6', rays: 0.9 },
   clear: { sun: '#FFF3DA', pow: 1.18, shade: '#8797DE', deep: 0.70, up: '#A4CBFF', down: '#A9C98C', rim: '#FFF8E4', top: '#2273D2', mid: '#62B2F0', low: '#D8EDF6', fog: '#C4DFF4', glow: '#FFF0CF', near: 45, far: 680, cl: '#FFFFFA', cm: '#E2DFF0', cs: '#99A2D8', ce: '#FFF3D8', sl: '#FFFFFF', ss: '#B4C0EA', rays: 0.55 },
-  dusk: { sun: '#E9C6F2', pow: 0.84, shade: '#6078C2', deep: 0.66, up: '#6F9ADC', down: '#4E8278', rim: '#BFF0F2', top: '#3B3A84', mid: '#8069BC', low: '#CDAAE0', fog: '#7F7ABC', glow: '#DDB6F4', near: 12, far: 250, cl: '#E3C4EE', cm: '#9C88CC', cs: '#4F4E9C', ce: '#F4D4F4', sl: '#BFA6DA', ss: '#6562AC', rays: 1.35, stars: 0, lamp: 1.15, disc: 0.2, dark: 0.22 },
+  dusk: { sun: '#E9C6F2', pow: 0.84, shade: '#6078C2', deep: 0.66, up: '#6F9ADC', down: '#4E8278', rim: '#BFF0F2', top: '#3B3A84', mid: '#8069BC', low: '#CDAAE0', fog: '#7F7ABC', glow: '#DDB6F4', near: 12, far: 250, cl: '#E3C4EE', cm: '#9C88CC', cs: '#4F4E9C', ce: '#F4D4F4', sl: '#BFA6DA', ss: '#6562AC', rays: 1.35, stars: 0, lamp: 1.15, disc: 0.2, dark: 0.22, cloud: 0.6 },
   mist: { sun: '#FFF5DC', pow: 1.14, shade: '#8FA8D2', deep: 0.70, up: '#B2D6EE', down: '#A8C98E', rim: '#FFFCEC', top: '#5F9DC4', mid: '#A6CFDC', low: '#EDF3E4', fog: '#CBE0E0', glow: '#FFF2CE', near: 22, far: 380, cl: '#FDF8E8', cm: '#D0DEE2', cs: '#92A9C6', ce: '#FFF6D8', sl: '#F9F6EA', ss: '#ACC2D4', rays: 1.3 },
   golden: { sun: '#FFD48A', pow: 1.22, shade: '#B084B4', deep: 0.72, up: '#EFAE92', down: '#DE9C58', rim: '#FFE09C', top: '#D88874', mid: '#F4B07A', low: '#FFE198', fog: '#F0BC8E', glow: '#FFDC90', near: 32, far: 560, cl: '#FFE8AE', cm: '#F0B48C', cs: '#B47C8C', ce: '#FFF0B8', sl: '#FFDCA4', ss: '#DC9C84', rays: 1.05, lamp: 0.5 },
   windy: { sun: '#FBF7EA', pow: 1.16, shade: '#8A9CD0', deep: 0.70, up: '#AFCEF0', down: '#A3AFA6', rim: '#FFFFFF', top: '#2A72BA', mid: '#78B2DC', low: '#DEEAEE', fog: '#BCD0E0', glow: '#FFF9E8', near: 52, far: 780, cl: '#FFFFFF', cm: '#D4DEEA', cs: '#8EA0C0', ce: '#FFFFFF', sl: '#FBFCFD', ss: '#AEC0D8', rays: 0.5, wind: 1.35 },
-  moon: { sun: '#A6BDF2', pow: 0.40, shade: '#222F60', deep: 0.66, up: '#2F4380', down: '#1C2A38', rim: '#A9C2FA', top: '#03071A', mid: '#0B1838', low: '#243C6C', fog: '#14224A', glow: '#4C6498', near: 24, far: 430, cl: '#4A5C8A', cm: '#22305A', cs: '#0D1532', ce: '#8CA4D8', sl: '#46609A', ss: '#14224A', rays: 0.4, stars: 1, moon: 1, lamp: 1.2, disc: 0, wind: 0.6, dark: 1 },
+  moon: { sun: '#A6BDF2', pow: 0.40, shade: '#222F60', deep: 0.66, up: '#2F4380', down: '#1C2A38', rim: '#A9C2FA', top: '#03071A', mid: '#0B1838', low: '#243C6C', fog: '#14224A', glow: '#4C6498', near: 24, far: 430, cl: '#4A5C8A', cm: '#22305A', cs: '#0D1532', ce: '#8CA4D8', sl: '#46609A', ss: '#14224A', rays: 0.4, stars: 1, moon: 1, lamp: 1.2, disc: 0, wind: 0.6, dark: 1, cloud: 0 },
   // the lands on the other turtles: high and clear, always dusk with a green mist, and the evening of a fair
   high: { sun: '#FFF0D2', pow: 1.18, shade: '#8C96DC', deep: 0.70, up: '#A9C6FF', down: '#B9BFA0', rim: '#FFF6DC', top: '#2E6FCB', mid: '#7DB4EE', low: '#F6E4DC', fog: '#D2DCEE', glow: '#FFECC8', near: 60, far: 760, cl: '#FFFDF4', cm: '#E8DCEA', cs: '#9FA0D6', ce: '#FFEFD0', sl: '#FFFFFF', ss: '#BFC2EA', rays: 0.7, wind: 1.2 },
-  haunted: { sun: '#9FBAE0', pow: 0.50, shade: '#404E88', deep: 0.66, up: '#46608F', down: '#324C4E', rim: '#BFE4E0', top: '#141C40', mid: '#37486F', low: '#7C8FA0', fog: '#56687E', glow: '#A9CFC6', near: 9, far: 170, cl: '#93A6BC', cm: '#566886', cs: '#2A3558', ce: '#BFD6D4', sl: '#8497AC', ss: '#364566', rays: 0.7, stars: 0.4, moon: 0.75, lamp: 1.2, disc: 0, wind: 0.7, night: 0.85, dark: 0.25, dim: 0.3 },
+  haunted: { sun: '#9FBAE0', pow: 0.50, shade: '#404E88', deep: 0.66, up: '#46608F', down: '#324C4E', rim: '#BFE4E0', top: '#141C40', mid: '#37486F', low: '#7C8FA0', fog: '#56687E', glow: '#A9CFC6', near: 9, far: 170, cl: '#93A6BC', cm: '#566886', cs: '#2A3558', ce: '#BFD6D4', sl: '#8497AC', ss: '#364566', rays: 0.7, stars: 0.4, moon: 0.75, lamp: 1.2, disc: 0, wind: 0.7, night: 0.85, dark: 0.25, dim: 0.3, cloud: 0.3 },
   evening: { sun: '#FFC59A', pow: 0.88, shade: '#6C6BC0', deep: 0.66, up: '#8C82D4', down: '#8A7078', rim: '#FFD9B0', top: '#1E2A6C', mid: '#6A5BAA', low: '#F2A98E', fog: '#8F7FB4', glow: '#FFC79A', near: 34, far: 560, cl: '#F4C4B4', cm: '#A884B8', cs: '#4A4488', ce: '#FFDDB4', sl: '#E4B2B8', ss: '#6E62A6', rays: 0.7, stars: 0.55, lamp: 1.2, disc: 0.35, night: 0.7, dim: 0.45 },
   // the mountain of the giants: heavy clouds, cold light from one side; and deep under it, where only your lantern and what glows is
-  storm: { sun: '#B9C6E2', pow: 0.74, shade: '#4A5688', deep: 0.66, up: '#5E719E', down: '#3C444E', rim: '#CFE0F6', top: '#0E1430', mid: '#2B3860', low: '#6C7A92', fog: '#4B587A', glow: '#A9B6CE', near: 20, far: 300, cl: '#8E9BB8', cm: '#4C5A7C', cs: '#1E2746', ce: '#C2CFE6', sl: '#74839F', ss: '#28324E', rays: 0.5, stars: 0.6, moon: 0.7, lamp: 1.25, disc: 0, wind: 1.6, night: 0.9, dim: 0.35 },
-  cave: { sun: '#6E86B4', pow: 0.20, shade: '#2A3260', deep: 0.6, up: '#2E3C66', down: '#1C2434', rim: '#8FD8E0', top: '#05070F', mid: '#080C18', low: '#0C1220', fog: '#0A0F1C', glow: '#16283A', near: 6, far: 62, cl: '#1A2236', cm: '#121828', cs: '#0A0E1A', ce: '#22304A', sl: '#141C2E', ss: '#0A0E1A', rays: 0, stars: 0, moon: 0, lamp: 1.3, disc: 0, wind: 0.1, night: 1, dim: 0.1 },
+  storm: { sun: '#B9C6E2', pow: 0.74, shade: '#4A5688', deep: 0.66, up: '#5E719E', down: '#3C444E', rim: '#CFE0F6', top: '#0E1430', mid: '#2B3860', low: '#6C7A92', fog: '#4B587A', glow: '#A9B6CE', near: 20, far: 300, cl: '#8E9BB8', cm: '#4C5A7C', cs: '#1E2746', ce: '#C2CFE6', sl: '#74839F', ss: '#28324E', rays: 0.5, stars: 0.6, moon: 0.7, lamp: 1.25, disc: 0, wind: 1.6, night: 0.9, dim: 0.35, cloud: 0.5 },
+  cave: { sun: '#6E86B4', pow: 0.20, shade: '#2A3260', deep: 0.6, up: '#2E3C66', down: '#1C2434', rim: '#8FD8E0', top: '#05070F', mid: '#080C18', low: '#0C1220', fog: '#0A0F1C', glow: '#16283A', near: 6, far: 62, cl: '#1A2236', cm: '#121828', cs: '#0A0E1A', ce: '#22304A', sl: '#141C2E', ss: '#0A0E1A', rays: 0, stars: 0, moon: 0, lamp: 1.3, disc: 0, wind: 0.1, night: 1, dim: 0.1, cloud: 0 },
 };
 // ... of the hours of a day, 0..1 (rules/clock.js): morning till 0.29, noon till 0.54, dusk till 0.75, then night. In the morning the light is long and
 // fresh, at noon it stands high. At dusk the colours go: first gold, then red, then the blue hour with the first star, and then it is really dark ...
-const NIGHT = { sun: '#93AAEA', pow: 0.36, shade: '#1D2857', deep: 0.66, up: '#28386F', down: '#151E2E', rim: '#9AB2F2', top: '#02040C', mid: '#071028', low: '#1A2A54', fog: '#0D1734', glow: '#3E538A', near: 26, far: 470, cl: '#3A4972', cm: '#1A2546', cs: '#0A1026', ce: '#7C92C8', sl: '#3D5180', ss: '#101B3A', rays: 0.25, stars: 1, moon: 1, lamp: 1.25, disc: 0, dark: 1 };
+const NIGHT = { sun: '#93AAEA', pow: 0.36, shade: '#1D2857', deep: 0.66, up: '#28386F', down: '#151E2E', rim: '#9AB2F2', top: '#02040C', mid: '#071028', low: '#1A2A54', fog: '#0D1734', glow: '#3E538A', near: 26, far: 470, cl: '#3A4972', cm: '#1A2546', cs: '#0A1026', ce: '#7C92C8', sl: '#3D5180', ss: '#101B3A', rays: 0.25, stars: 1, moon: 1, lamp: 1.25, disc: 0, dark: 1, cloud: 0, haze: 0.5 };
 const HOURS = [
   [0.00, { sun: '#FFC9A2', pow: 0.98, shade: '#7F82CC', deep: 0.70, up: '#98A0E6', down: '#B8938A', rim: '#FFDCB8', top: '#355CB4', mid: '#A698D2', low: '#FFC79C', fog: '#C9B2CC', glow: '#FFC592', near: 32, far: 540, cl: '#FFD8BC', cm: '#CFA8C6', cs: '#6C6CB0', ce: '#FFE2B4', sl: '#F6D0C0', ss: '#9A90C4', rays: 1.0, stars: 0, lamp: 0.6, dark: 0.10 }],
   [0.05, { sun: '#FFDDA8', pow: 1.17, shade: '#8890DC', deep: 0.70, up: '#A6BEFA', down: '#C4BC88', rim: '#FFEFCB', top: '#2F79D2', mid: '#7FBDEE', low: '#FFE4BE', fog: '#D8E0EA', glow: '#FFDDA2', near: 42, far: 640, cl: '#FFF6E2', cm: '#DCDDF2', cs: '#95A2DA', ce: '#FFE4B4', sl: '#FFF2DE', ss: '#B4C0E6', rays: 1.15 }],
@@ -96,9 +97,9 @@ const SIMPLE = [[0, 0.15], [0.53, 0.44], [0.59, 0.6], [0.7, 0.655], [0.755, 0.77
 export const plainHour = h => { h -= Math.floor(h); let i = 1; while (h > SIMPLE[i][0]) i++; const [a, x] = SIMPLE[i - 1], [b, y] = SIMPLE[i], v = x + (y - x) * (h - a) / (b - a); return v - Math.floor(v); };
 // ... and of the weather: it lays itself over both. A breeze is only wind.
 const WEATHER = {
-  rain: { sun: '#E6EEF2', pow: 0.86, shade: '#8296C6', deep: 0.70, up: '#9DB8DA', down: '#86A896', rim: '#E8F4FA', top: '#5F86AE', mid: '#93B2C8', low: '#C8D8DC', fog: '#AEC4D0', glow: '#E2ECEA', near: 18, far: 330, cl: '#EAF0F2', cm: '#AFC0CE', cs: '#6F82A4', ce: '#F4F8F4', sl: '#DDE6EA', ss: '#8FA4BE', rays: 0.2, disc: 0, wind: 0.8 },
-  mist: { sun: '#FBF3E2', pow: 0.98, shade: '#9AACD2', deep: 0.74, up: '#C2D4EA', down: '#B2C2A8', rim: '#FFFFFF', top: '#9FBFD6', mid: '#C4D8E0', low: '#EDF0E8', fog: '#D6E1E4', glow: '#FFF6E0', near: 9, far: 170, cl: '#FAF8F0', cm: '#D8E0E8', cs: '#A8B6CC', ce: '#FFFCF0', sl: '#F4F4F0', ss: '#C0CCDA', rays: 1.1, disc: 0.35, wind: 0.5 },
-  storm: { sun: '#DFE2E4', pow: 0.88, shade: '#7288BE', deep: 0.66, up: '#86A6D2', down: '#6E9690', rim: '#E4F6FA', top: '#35507C', mid: '#6C8CAC', low: '#C2CCC6', fog: '#8FA6BA', glow: '#E4E4C8', near: 16, far: 300, cl: '#D8DCDA', cm: '#8C9EB8', cs: '#465882', ce: '#F2EED6', sl: '#C8D2D6', ss: '#667CA2', rays: 0.4, disc: 0, wind: 1.7 },
+  rain: { sun: '#E6EEF2', pow: 0.86, shade: '#8296C6', deep: 0.70, up: '#9DB8DA', down: '#86A896', rim: '#E8F4FA', top: '#5F86AE', mid: '#93B2C8', low: '#C8D8DC', fog: '#AEC4D0', glow: '#E2ECEA', near: 18, far: 330, cl: '#EAF0F2', cm: '#AFC0CE', cs: '#6F82A4', ce: '#F4F8F4', sl: '#DDE6EA', ss: '#8FA4BE', rays: 0.2, disc: 0, wind: 0.9, cloud: 0.3, haze: 0.7 },
+  mist: { sun: '#FBF3E2', pow: 0.98, shade: '#9AACD2', deep: 0.74, up: '#C2D4EA', down: '#B2C2A8', rim: '#FFFFFF', top: '#9FBFD6', mid: '#C4D8E0', low: '#EDF0E8', fog: '#D6E1E4', glow: '#FFF6E0', near: 9, far: 170, cl: '#FAF8F0', cm: '#D8E0E8', cs: '#A8B6CC', ce: '#FFFCF0', sl: '#F4F4F0', ss: '#C0CCDA', rays: 1.1, disc: 0.35, wind: 0.5, cloud: 0.15, haze: 0.8 },
+  storm: { sun: '#DFE2E4', pow: 0.88, shade: '#7288BE', deep: 0.66, up: '#86A6D2', down: '#6E9690', rim: '#E4F6FA', top: '#35507C', mid: '#6C8CAC', low: '#C2CCC6', fog: '#8FA6BA', glow: '#E4E4C8', near: 16, far: 300, cl: '#D8DCDA', cm: '#8C9EB8', cs: '#465882', ce: '#F2EED6', sl: '#C8D2D6', ss: '#667CA2', rays: 0.4, disc: 0, wind: 1.9, cloud: 0.6, haze: 0.65 },
 };
 // how much an area keeps its own light: by day, at night
 const BYKEY = { camp: 'morning', meadow: 'clear', grove: 'dusk', falls: 'mist', ember: 'golden', crags: 'windy', moon: 'moon' };
@@ -106,7 +107,7 @@ const OWN = { morning: [0.55, 0.15], clear: [0.30, 0.08], dusk: [0.80, 0.62], mi
 // what is in the air of an area: fireflies, petals, seeds, steam, dust of crystal, ink. [by day, at night]
 const AIR = ['fire', 'petal', 'seed', 'steam', 'dust', 'ink'];
 const INAIR = { morning: [[0, 0.7, 0.3, 0, 0, 0], [0.5, 0.2, 0.1, 0, 0, 0]], clear: [[0, 0.5, 0.9, 0, 0, 0], [0.8, 0.1, 0.4, 0, 0, 0]], dusk: [[1, 0.1, 0.25, 0, 0.1, 0], [1, 0.1, 0.2, 0, 0.1, 0]], mist: [[0, 0.3, 0.3, 0.45, 0.15, 0], [0.5, 0.1, 0.1, 0.5, 0.2, 0]], golden: [[0, 0.9, 0.3, 0.35, 0, 0], [0.4, 0.5, 0, 0.3, 0, 0]], windy: [[0, 0.25, 0.35, 0, 0.8, 0], [0, 0.1, 0.1, 0, 1, 0]], moon: [[0.15, 0, 0.1, 0.25, 0.4, 0.9], [0.2, 0, 0.1, 0.25, 0.45, 1]], high: [[0, 0.4, 0.5, 0, 0.3, 0], [0.3, 0.1, 0.2, 0, 0.4, 0]], haunted: [[0.35, 0, 0.1, 0.5, 0.1, 0.35], [0.35, 0, 0.1, 0.5, 0.1, 0.35]], evening: [[0.7, 0.3, 0.1, 0, 0.1, 0], [0.8, 0.2, 0.1, 0, 0.1, 0]], storm: [[0, 0, 0, 0.35, 0.8, 0], [0, 0, 0, 0.35, 0.8, 0.1]], cave: [[0.5, 0, 0, 0.12, 0, 0], [0.5, 0, 0, 0.12, 0, 0]] };
-const PLUS = { stars: 0, expo: 1, moon: 0, disc: 1, wind: 1, dark: 0, dim: 1 }; // what a light does not say. dim: how much of the night comes to an area that has its own light
+const PLUS = { stars: 0, expo: 1, moon: 0, disc: 1, wind: 1, dark: 0, dim: 1, cloud: 1, haze: 0.4 }; // what a light does not say. dim: how much of the night comes to an area that has its own light; cloud: how clear the shadows of passing clouds are; haze: how thick the mist lies in low land far away
 const HUES = ['sun', 'shade', 'up', 'down', 'rim', 'top', 'mid', 'low', 'fog', 'glow', 'cl', 'cm', 'cs', 'ce', 'sl', 'ss'];
 for (const m of new Set([...MOODS, ...Object.values(AREA), ...HOURS.map(h => h[1]), ...Object.values(WEATHER)])) { for (const k of HUES) m[k] = new Color(m[k]); for (const k in PLUS) m[k] ??= PLUS[k]; m.az ??= 0; m.el ??= 30; m.li ??= 36; m.lamp ??= 0.26 + 0.9 * (m.stars || 0); }
 // What the night does with a light of the day: every colour goes down as much as that of a clear day does. So a golden isle has a golden night, a dark one
@@ -164,14 +165,15 @@ const KIND = {
   hair: { gloss: 0.55, sheen: 0, rim: 0.60, edge: 0.05, brush: 0, tint: [1.08, 0.97, 1.02], cls: 'HAIR' },
 };
 const PARS = `
-uniform vec3 skSun, skSunCol, skShade, skUp, skDown, skRim, skFogCol, skGlow; uniform vec4 skFogN; uniform float skTime, skNight;
+uniform vec3 skSun, skSunCol, skShade, skUp, skDown, skRim, skFogCol, skGlow; uniform vec4 skFogN; uniform float skTime, skNight; uniform vec3 skLow; uniform vec2 skMist;
 // distance and height melt into the air; towards the sun that air is warm
 vec3 skFog( vec3 c, vec3 w ) {
   vec3 d = w - cameraPosition; float l = length( d ); d /= max( l, 0.001 );
   float f = clamp( ( l - skFogN.x ) / ( skFogN.y - skFogN.x ), 0.0, 1.0 ); f = 1.0 - ( 1.0 - f ) * ( 1.0 - f ); f *= 0.94;
-  float low = smoothstep( skFogN.z, skFogN.w, w.y ); f = 1.0 - ( 1.0 - f ) * ( 1.0 - low * 0.82 );
+  f = 1.0 - ( 1.0 - f ) * ( 1.0 - skMist.x * smoothstep( 70.0, 300.0, l ) * smoothstep( skMist.y, 0.0, w.y ) * smoothstep( -20.0, -6.0, w.y ) ); // far away the mist lies in the low land: every ridge stands free of the one behind it
+  float low = smoothstep( skFogN.z, skFogN.w, w.y ), far = f * f; f = 1.0 - ( 1.0 - f ) * ( 1.0 - low * 0.82 );
   float s = max( dot( d, skSun ), 0.0 ); s *= s; s *= s;
-  return mix( c, mix( skFogCol, skGlow, s * 0.6 ), f );
+  return mix( c, mix( mix( skFogCol, skLow, far * 0.45 ), skGlow, s * 0.6 ), f ); // and the furthest takes the colour of the horizon
 }`;
 const VERT_PARS = `
 varying vec3 skW, skO; uniform float skTime, skSway; uniform vec3 skWind, skSun, skMe;
@@ -214,9 +216,19 @@ const VERT_WORLD = `
     #endif
   }
   #endif`;
+const SPREAD = 1 / 320; // the shadows of the clouds: their picture is 320 metres wide, a cloud about sixty
+// that picture: twelve clouds, each a heap of soft rounds, seen from above. It repeats without a seam
+export function cloudPicture(n = 128) {
+  const d = new Uint8Array(n * n), f = new Float32Array(n * n).fill(1), R = dice(23), near = v => v - Math.round(v);
+  for (let c = 0; c < 12; c++) { const x = (c % 4 + 0.2 + R() * 0.6) / 4 + (c >> 2) * 0.13, y = ((c >> 2) + 0.2 + R() * 0.6) / 3, a = R() * 3.1, w = 0.6 + R() * 0.75;
+    for (let i = 0; i < 9; i++) { const u = (R() - 0.5) * 0.17 * w, v = (R() - 0.5) * 0.09 * w, px = x + u * Math.cos(a) - v * Math.sin(a), py = y + u * Math.sin(a) + v * Math.cos(a), r = (0.036 + R() * 0.034) * w;
+      for (let k = 0; k < n * n; k++) { const q = Math.hypot(near(k % n / n - px), near(Math.floor(k / n) / n - py)) / r; if (q < 1.7) f[k] *= 1 - 0.8 * (1 - q / 1.7) ** 1.4; } } }
+  for (let k = 0; k < n * n; k++) d[k] = 255 * (1 - f[k]);
+  const t = new THREE.DataTexture(d, n, n, THREE.RedFormat); t.wrapS = t.wrapT = THREE.RepeatWrapping; t.magFilter = THREE.LinearFilter; t.minFilter = THREE.LinearMipmapLinearFilter; t.generateMipmaps = true; t.needsUpdate = true; return t;
+}
 // the light on one point of a surface
 const FRAG_PARS = `${PARS}
-varying vec3 skW, skO; uniform vec4 skP; uniform vec4 skQ; uniform vec3 skTint; uniform sampler2D skBrush, skGlows; uniform vec4 skLamps[ 3 ], skMine, skGlowBox; uniform float skEve;
+varying vec3 skW, skO; uniform vec4 skP; uniform vec4 skQ; uniform vec3 skTint; uniform sampler2D skBrush, skGlows, skClouds; uniform vec4 skLamps[ 3 ], skMine, skGlowBox, skCloudN; uniform float skEve;
 #ifdef SK_FACE
   varying vec3 skF, skS;
 #endif
@@ -278,6 +290,9 @@ const FRAG = `
   { // light from the sky along the edge
     float r = smoothstep( 0.58, 0.82, 1.0 - nv ) * smoothstep( 0.25, 0.8, up ) * ( 0.45 + 0.55 * smoothstep( -0.4, 0.5, dot( N, L ) ) );
     col += ( alb * 0.65 + 0.20 ) * skRim * r * skP.z * ( 0.55 + 0.45 * sh ); }
+  if ( skCloudN.w > 0.02 ) { // the shadow of a cloud that passes: one look in one small picture. Soft, a little blue, and less where it is shade already
+    float k = texture2D( skClouds, ( skW.xz - skSun.xz * ( skW.y / max( skSun.y, 0.35 ) ) - skCloudN.xy ) * ${SPREAD} ).r;
+    col *= 1.0 - vec3( 0.42, 0.37, 0.23 ) * skCloudN.w * smoothstep( skCloudN.z, skCloudN.z + 0.72, k ) * mix( 0.40, 1.0, lit ); }
   if ( skNight > 0.004 ) { float l = dot( col, vec3( 0.24, 0.58, 0.18 ) ); col = mix( col, l * vec3( 0.74, 0.94, 1.36 ), skNight * 0.58 ); } // in the dark the colours go
   vec3 glim = vec3( 0.0 ); // all warm light together, before it falls on the colour
   #ifndef SK_LOW // the warm light of the nearest lanterns
@@ -551,8 +566,8 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   const c = h => ({ value: new Color(h) }), own = [];
   const U = { time: { value: 0 }, sunDir: { value: V(0.4, 0.7, 0.4).normalize() }, sunCol: c('#fff'), shade: c('#889'), skyTop: c('#27c'), skyMid: c('#7be'), skyLow: c('#fed'), fogCol: c('#cde'), fogNear: { value: 40 }, fogFar: { value: 600 }, me: { value: V() }, wind: { value: V(0.8, -0.6, 1) },
     up: c('#acf'), down: c('#ab8'), rim: c('#fff'), glow: c('#fed'), cloudLit: c('#fff'), cloudMid: c('#cde'), cloudShade: c('#89d'), cloudEdge: c('#fed'), seaLit: c('#fff'), seaShade: c('#9be'), fogN: { value: new Vector4(40, 600, -14, -46) }, lamps: { value: [new Vector4(), new Vector4(), new Vector4()] }, brush: { value: brushPicture() }, rays: { value: 1 }, stars: { value: 0 }, disc: { value: V(0, 1, 0) }, open: { value: 1 },
-    moonAt: { value: V(0, 0.4, -0.9).normalize() }, moon: { value: 0 }, sunny: { value: 1 }, way: { value: V(0, 0, -1) }, rain: { value: 0 }, night: { value: 0 }, dark: { value: 0 }, eve: { value: 0 }, spin: { value: 0 }, moonSun: { value: V(...moonSun(Date.now())) }, mine: { value: new Vector4(0, -999, 0, 0) }, glows: { value: null }, glowBox: { value: new Vector4(0, 0, 0, 0) }, bodies: { value: Array.from({ length: BODIES }, () => new Vector4(0, -999, 0, 0)) } }; // bodies: who bends the grass, x y z and how wide
-  shared = { low: T.name === 'low', u: { skSun: U.sunDir, skSunCol: U.sunCol, skShade: U.shade, skUp: U.up, skDown: U.down, skRim: U.rim, skFogCol: U.fogCol, skGlow: U.glow, skFogN: U.fogN, skTime: U.time, skWind: U.wind, skMe: U.me, skBrush: U.brush, skLamps: U.lamps, skNight: U.dark, skEve: U.eve, skMine: U.mine, skGlows: U.glows, skGlowBox: U.glowBox } };
+    moonAt: { value: V(0, 0.4, -0.9).normalize() }, moon: { value: 0 }, sunny: { value: 1 }, way: { value: V(0, 0, -1) }, rain: { value: 0 }, night: { value: 0 }, dark: { value: 0 }, eve: { value: 0 }, spin: { value: 0 }, moonSun: { value: V(...moonSun(Date.now())) }, mine: { value: new Vector4(0, -999, 0, 0) }, glows: { value: null }, glowBox: { value: new Vector4(0, 0, 0, 0) }, cloud: { value: new Vector4(0, 0, 0.3, 0) }, clouds: { value: cloudPicture() }, mist: { value: new Vector2(0.4, 16) }, bodies: { value: Array.from({ length: BODIES }, () => new Vector4(0, -999, 0, 0)) } }; // bodies: who bends the grass, x y z and how wide
+  shared = { low: T.name === 'low', u: { skSun: U.sunDir, skSunCol: U.sunCol, skShade: U.shade, skUp: U.up, skDown: U.down, skRim: U.rim, skFogCol: U.fogCol, skGlow: U.glow, skFogN: U.fogN, skLow: U.skyLow, skMist: U.mist, skCloudN: U.cloud, skClouds: U.clouds, skTime: U.time, skWind: U.wind, skMe: U.me, skBrush: U.brush, skLamps: U.lamps, skNight: U.dark, skEve: U.eve, skMine: U.mine, skGlows: U.glows, skGlowBox: U.glowBox } };
   { const n = GLOWS, t = U.glows.value = new THREE.DataTexture(new Uint8Array(n * n * 4), n, n); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; }
   renderer.toneMapping = THREE.CustomToneMapping; renderer.toneMappingExposure = 1; renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.shadowMap.enabled = true; renderer.shadowMap.type = THREE.PCFShadowMap;
@@ -594,7 +609,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   function mood(k = 0, amount = 1, instant = false) { if (open || typeof k === 'string') { if (!open && AREA[k]) blend(want, want, AREA[k], amount); if (instant && !open) { blend(now, want, want, 1); apply(); } return; } k = clamp(k, 0, MOODS.length - 1); let i = Math.floor(k), f = k - i; if (f === 0) { f = clamp(amount); i -= 1; if (i < 0) { i = 0; f = 0; } } blend(want, MOODS[i], MOODS[Math.min(MOODS.length - 1, i + 1)], f); if (instant || fresh) { blend(now, want, want, 1); fresh = false; apply(); } }
 
   // ---- the open world: the light of where you are, of the hour and of the weather, all at once and always softly
-  let open = null, here = () => null, clockH = 0.12, hour = plainHour(clockH), late = 0, said = null, flash = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
+  let open = null, here = () => null, clockH = 0.12, hour = plainHour(clockH), late = 0, said = null, flash = 0, gust = 0, storm = 0, over = null, overK = 0, overTo = 0; const wet = { rain: 0, mist: 0, breeze: 0, storm: 0 }, aim = { rain: 0, mist: 0, breeze: 0, storm: 0 };
   const day = lightLike(), share = Object.fromEntries(Object.keys(AREA).map(k => [k, 0])), air = Object.fromEntries(AIR.map(k => [k, 0]));
   const sunL = V(), moonL = V(); let moonAz = 40;
   // the sea of clouds goes down (k 0..1), with the haze under the isles, so that you see what lies below them: the great turtle of the home world (echo/homeshell.js)
@@ -632,6 +647,8 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   function live(dt) { // once a picture
     clockH += dt / 1440; if (late) { const d = clamp(late, -dt * 0.004, dt * 0.004); clockH += d; late -= d; if (Math.abs(late) < 1e-6) late = 0; } clockH -= Math.floor(clockH); hour = plainHour(clockH);
     storm += dt; if (wet.storm > 0.5 && storm > 15 + (Math.floor(hour * 997) % 11)) { storm = 0; } flash = wet.storm * (storm < 0.5 ? storm * 2 : Math.exp(-(storm - 0.5) * 2.4)) * (storm < 4 ? 1 : 0);
+    // the shadows of the clouds go with the wind, more of them when it blows; and a strong wind comes in long gusts
+    { const t = U.time.value, q = U.cloud.value, v = (1.5 + 1.2 * U.wind.value.z) * dt; gust = Math.sin(t * 0.47) * 0.6 + Math.sin(t * 1.13 + 2) * 0.4; q.x = mod(q.x + U.wind.value.x * v, 1 / SPREAD); q.y = mod(q.y + U.wind.value.y * v, 1 / SPREAD); q.z = 0.24 - 0.10 * wet.breeze - 0.20 * Math.max(wet.storm, wet.rain); }
     if ((airT -= dt) < 0) { const m = U.me.value; if (Math.abs(m.x - ox.x) + Math.abs(m.z - ox.z) > 0.4) { ox.x = m.x; ox.z = m.z; walk(m.x, m.z); } air_(0.1 - Math.min(airT, 0), false); airT = 0.1; }
   }
   function tint(name, k = 0.6) { if (name && AREA[name]) { over = AREA[name]; overTo = k; } else overTo = 0; }
@@ -642,7 +659,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     const m = now; if (open) heavens(); else { dirOf(m.az, m.li, U.sunDir.value); dirOf(m.az, m.el, U.disc.value); }
     U.sunCol.value.copy(m.sun).multiplyScalar(m.pow); U.shade.value.copy(m.shade); U.up.value.copy(m.up); U.down.value.copy(m.down); U.rim.value.copy(m.rim);
     U.skyTop.value.copy(m.top); U.skyMid.value.copy(m.mid); U.skyLow.value.copy(m.low); U.fogCol.value.copy(m.fog); U.glow.value.copy(m.glow); U.fogNear.value = m.near; U.fogFar.value = m.far; U.fogN.value.x = m.near; U.fogN.value.y = m.far;
-    U.cloudLit.value.copy(m.cl); U.cloudMid.value.copy(m.cm); U.cloudShade.value.copy(m.cs); U.cloudEdge.value.copy(m.ce); U.seaLit.value.copy(m.sl); U.seaShade.value.copy(m.ss); U.rays.value = m.rays; U.stars.value = m.stars; U.moon.value = m.moon; U.sunny.value = m.disc; U.wind.value.z = m.wind; U.dark.value = m.dark; U.eve.value = clamp((m.dark - 0.10) / 0.5) * m.lamp / 1.2;
+    U.cloudLit.value.copy(m.cl); U.cloudMid.value.copy(m.cm); U.cloudShade.value.copy(m.cs); U.cloudEdge.value.copy(m.ce); U.seaLit.value.copy(m.sl); U.seaShade.value.copy(m.ss); U.rays.value = m.rays; U.stars.value = m.stars; U.moon.value = m.moon; U.sunny.value = m.disc; U.wind.value.z = m.wind * (open ? 1 + gust * 0.3 * clamp(m.wind - 0.9) : 1); U.mist.value.x = open ? m.haze : 0; U.cloud.value.w = open && !plain ? m.cloud * (1 - clamp(m.dark * 1.6)) ** 2 : 0; U.dark.value = m.dark; U.eve.value = clamp((m.dark - 0.10) / 0.5) * m.lamp / 1.2;
     scene.fog.color.copy(m.fog); scene.fog.near = m.near; scene.fog.far = m.far; renderer.toneMappingExposure = m.expo;
     sun.color.copy(m.sun); if (flash > 0.004) { const k = flash * 0.55; U.cloudLit.value.multiplyScalar(1 + k); U.cloudMid.value.multiplyScalar(1 + k * 1.4); U.seaLit.value.multiplyScalar(1 + k); U.skyMid.value.multiplyScalar(1 + k * 0.8); if (m.dark > 0.02) { const d = m.dark * flash; for (const [u, a] of [[U.cloudMid, 0.17], [U.cloudLit, 0.22], [U.seaLit, 0.10], [U.skyMid, 0.05], [U.up, 0.10]]) { u.value.r += d * a * 0.72; u.value.g += d * a * 0.82; u.value.b += d * a; } } } // lightning far away: the clouds glow from inside, slowly, and never a hard flash
     sun.intensity = m.pow * 2.2; hemi.color.copy(m.up); hemi.groundColor.copy(m.down); hemi.intensity = 1.5;
@@ -733,7 +750,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   async function compile() { if (post) renderer.setRenderTarget(post.full); let p; try { p = renderer.compileAsync(scene, camera); } finally { renderer.setRenderTarget(null); } await p; }
   function dispose() {
     post?.dispose();
-    for (const m of [...mats.values(), ...lines.values()]) m.dispose(); mats.clear(); lines.clear(); U.brush.value.dispose(); U.glows.value.dispose(); stars.dispose();
+    for (const m of [...mats.values(), ...lines.values()]) m.dispose(); mats.clear(); lines.clear(); U.brush.value.dispose(); U.clouds.value.dispose(); U.glows.value.dispose(); stars.dispose();
     S.dispose(); scene.remove(sky, sun, sun.target, hemi); sun.shadow.map?.dispose(); sun.dispose();
   }
   shadows(); mood(0, 1, true);

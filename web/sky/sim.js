@@ -67,6 +67,10 @@ function probe(s, x, z) {
   return q;
 }
 
+// Which way a slope goes up, in the world. A slope with s.turns keeps hx, hz, ux and uz on its own axes, as probe() does.
+const up = { x: 0, z: 0 };
+function rise(s) { const co = s.turns ? Math.cos(s.cyaw) : 1, si = s.turns ? Math.sin(s.cyaw) : 0; up.x = s.ux * co + s.uz * si; up.z = s.uz * co - s.ux * si; return up; }
+
 // The height of the floor under a point, or -Infinity.
 export function floorAt(C, x, z, y, foot = 0) {
   let top = -Infinity;
@@ -173,7 +177,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
 
     // one speed for everybody, a little less up a stair
     let top = p.chili > 0 ? P.CHILI : p.glide ? P.WAFT : P.RUN;
-    if (g && g.kind === 'ramp') top *= 1 - 0.3 * clamp((mx * g.ux + mz * g.uz) * (g.y1 - g.y0) / (2 * g.lhz), 0, 1);
+    if (g && g.kind === 'ramp') top *= 1 - 0.3 * clamp((mx * rise(g).x + mz * up.z) * (g.y1 - g.y0) / (2 * g.lhz), 0, 1);
     if (p.sticky > 0) top *= 0.45;
 
     // the action button. On the ground: a slide, low enough for the high bars. In the air: a dive.
@@ -222,7 +226,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     }
     if (g && g.kind === 'ramp') {
       const sl = (g.y1 - g.y0) / (2 * g.lhz);
-      if (surf === 'slide') { p.vx = clamp(p.vx - g.ux * sl * 26 * dt, -17, 17); p.vz = clamp(p.vz - g.uz * sl * 26 * dt, -17, 17); }
+      if (surf === 'slide') { rise(g); p.vx = clamp(p.vx - up.x * sl * 26 * dt, -17, 17); p.vz = clamp(p.vz - up.z * sl * 26 * dt, -17, 17); }
     }
     if (mag > 0.15 && p.stun <= 0 && !p.dive && !p.rail && p.kick < 0.35) {
       const turn = wrap(Math.atan2(mx, mz) - p.yaw) * Math.min(1, dt * 14);
@@ -434,13 +438,26 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
 
   // the last firm place somebody stood on, a step away from the edge
   function stood(p, s) {
-    if (s.move || s.push || s.crumble || s.blink || s.turns) return;
-    let x, z; const l = p.last ||= { x: 0, y: 0, z: 0 };
+    if (s.move || s.push || s.crumble || s.blink || s.turns && (s.spin || !s.walkway)) return;
+    let x, z;
+    if (s.kind === 'land') { // inside the outline as it really is, not inside the square round it
+      x = p.x; z = p.z; for (let i = 0; i < 3 && probe(s, x, z).pen > -1.2; i++) { const k = q.pen + 1.2; x -= q.nx * k; z -= q.nz * k; }
+      if ((x !== p.x || z !== p.z) && full(s, x, z)) return; // something stands there: the place before this one
+    }
+    const l = p.last ||= { x: 0, y: 0, z: 0 };
+    if (s.kind === 'land') { l.x = x; l.z = z; l.y = probe(s, x, z).top; return; }
     if (s.kind === 'cyl') { const dx = p.x - s.x, dz = p.z - s.z, k = Math.min(1, Math.max(0, s.r - 1.2) / (Math.hypot(dx, dz) || 1)); x = s.x + dx * k; z = s.z + dz * k; }
+    else if (s.turns) { // a bridge at an angle: the same on its own axes
+      const co = Math.cos(s.cyaw), si = Math.sin(s.cyaw), dx = p.x - s.x, dz = p.z - s.z, ex = Math.max(0, s.hx - 1.2), ez = Math.max(0, s.hz - 1.2), u = clamp(dx * co - dz * si, -ex, ex), w = clamp(dx * si + dz * co, -ez, ez);
+      x = s.x + u * co + w * si; z = s.z + w * co - u * si;
+    }
     else { const ex = Math.max(0, s.hx - 1.2), ez = Math.max(0, s.hz - 1.2); x = clamp(p.x, s.x - ex, s.x + ex); z = clamp(p.z, s.z - ez, s.z + ez); }
     if (s.conv) z = s.z - Math.sign(s.conv[1]) * (s.hz - 1.2); // a belt: where it begins, or it carries you off before you have looked round
     l.x = x; l.z = z; l.y = probe(s, x, z).top;
   }
+
+  // is there something in the way of a body that stands at (x, z) on s?
+  function full(s, x, z) { const y = probe(s, x, z).top; for (const o of C.near(x, z)) if (o !== s && !o.gone) { probe(o, x, z); if (q.d < P.R && q.top > y + P.STEP && q.top - o.h < y + P.H) return true; } return false; }
 
   // Old planks: they shake from the first step on them, fall, and come back later.
   // Every phone does this for itself, for the runners it sees.

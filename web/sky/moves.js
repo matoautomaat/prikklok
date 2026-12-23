@@ -195,7 +195,11 @@ export function createMotion(bones, clips, { who = 'lan' } = {}) {
     for (let j = i; j < i + 4; j++) { const o = j * 3; turn(x, y, z, w, off[o], off[o + 1], off[o + 2]); X += V[0]; Y += V[1]; Z += V[2]; const a = P[j * 4], b = P[j * 4 + 1], c = P[j * 4 + 2], d = P[j * 4 + 3], q = w * a + x * d + y * c - z * b, r = w * b - x * c + y * d + z * a, u = w * c + x * b - y * a + z * d; w = w * d - x * a - y * b - z * c; x = q; y = r; z = u; }
     spot[0] = X; spot[1] = Y; spot[2] = Z;
   }
-  const topOf = (g, x, z) => (g.kind === 'land' ? g.top(x, z) : g.kind === 'ramp' ? g.y0 + (g.y1 - g.y0) * clamp(((x - g.cx) * g.ux + (z - g.cz) * g.uz) / (2 * g.lhz) + 0.5, 0, 1) : g.cy);
+  const topOf = (g, x, z) => {
+    if (g.kind === 'land') return g.top(x, z); if (g.kind !== 'ramp') return g.cy;
+    let dx = x - g.cx, dz = z - g.cz; if (g.turns) { const a = cos(g.cyaw), b = sin(g.cyaw), u = dx * a - dz * b; dz = dx * b + dz * a; dx = u; } // a slope at an angle: on its own axes, as in sim.js
+    return g.y0 + (g.y1 - g.y0) * clamp((dx * g.ux + dz * g.uz) / (2 * g.lhz) + 0.5, 0, 1);
+  };
 
   m.update = (p, dt, t, extra = NONE) => {
     if (!has('idle')) return;

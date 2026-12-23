@@ -45,3 +45,40 @@ test('the hills of the isles: from every side to the top with a jump on the way'
   }
   assert.ok(n > 200, String(n));
 });
+
+test('who runs off an edge comes back on firm ground beside it, never in the air', async () => {
+  const { makeCourse } = await import('../../web/sky/places/isles.js'), C = makeCourse({ level: 2 }); let n = 0, worst = 0, deep = 0;
+  for (const g of C.solids) if (g.kind === 'land' && g.hx > 5) for (const [bx, bz] of g.blobs) for (const [dx, dz] of WAYS) {
+    const x = g.x + bx, z = g.z + bz, y = g.top(x, z) + 0.02; if (g.sd(x, z) > -2 || floorAt(C, x, z, 1e6) > y) continue;
+    const p = newRunner('me'), W = createRace({ course: C, level: 1, runners: [p], countdown: 0 }); W.clock = 0; Object.assign(p, { x, z, y }); let off = null;
+    for (let i = 0; i < 12 / DT && !p.falls; i++) { W.step({ me: { x: dx, z: dz } }); W.ev.length = 0; if (p.ground) off = [p.x, p.z, p.ground]; }
+    if (!p.falls || C.lifts.some(l => Math.hypot(p.last.x - l.x, p.last.z - l.z) < l.r * 1.42)) continue; // came against something, onto another land, or a wind takes you up again
+    for (let i = 0; i < 1.2 / DT; i++) W.step({ me: { x: 0, z: 0 } });
+    const what = `${g.area} ${x.toFixed(0)}, ${z.toFixed(0)} way ${dx.toFixed(1)}, ${dz.toFixed(1)}`; assert.ok(p.ground && p.falls === 1, 'in the air again: ' + what);
+    if (off[2].kind === 'land' && p.ground === off[2]) { assert.ok(p.ground.sd(p.x, p.z) < -0.25, `on the brink (${p.ground.sd(p.x, p.z).toFixed(2)}): ` + what); if (p.ground.sd(p.x, p.z) < -0.9) deep++; worst = Math.max(worst, Math.hypot(p.x - off[0], p.z - off[1])); } n++;
+  }
+  assert.ok(n > 100 && deep > n * 0.9, `${deep} of ${n}`); assert.ok(worst < 4, `${worst.toFixed(1)} m from where you left`);
+});
+
+// a bridge at any angle: level, then up. hx, hz are its own half width and length; yaw turns it (s.turns)
+function bridge(a, up = 2) {
+  const K = createKit({ seed: 3, level: 2 }), fx = Math.sin(a), fz = Math.cos(a), yaw = Math.atan2(-fx, -fz), o = { h: 0.5, yaw, turns: true, walkway: true };
+  K.land({ x: -fx * 10, y: 0, z: -fz * 10, blobs: [[0, 0, 10]], h: 6 });
+  const b = K.box(fx * 4, 0, fz * 4, 2, 4, o), r = K.ramp(fx * 12, fz * 12, 2, 4, 0, up, o); K.land({ x: fx * 26, y: up, z: fz * 26, blobs: [[0, 0, 10.6]], h: 6 });
+  K.checkpoint({ x: -fx * 8, y: 0, z: -fz * 8, hx: 2, hz: 2 }); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -30, wide: 200 });
+  const p = newRunner('me'), W = createRace({ course: K.C, level: 1, runners: [p], countdown: 0 }); W.clock = 0; return { C: K.C, W, p, b, r, fx, fz };
+}
+test('a bridge at an angle: over it and back, as fast as a straight one, off its side, and back on it after a fall', async () => {
+  const { inside } = await import('../../web/sky/camera.js'); const times = [];
+  for (const a of [0, 0.4, 0.785, 1.2, 1.571, 2.2, 3.142, 4, 5.3]) for (const back of [0, 1]) {
+    const { W, p, fx, fz, r } = bridge(a), s = back ? -1 : 1, from = back ? 20 : -4, to = back ? -4 : 20; Object.assign(p, { x: fx * from, z: fz * from, y: back ? 2.005 : 0.005 }); let t = 0;
+    while (t < 8 && ((p.x * fx + p.z * fz) - to) * s < 0) { W.step({ me: { x: fx * s, z: fz * s } }); t += DT; assert.ok(p.ground, `loses the ground at angle ${a}`); assert.ok(Math.abs(p.x * fz - p.z * fx) < 0.01); if (p.ground === r) { const u = p.x * fx + p.z * fz; assert.ok(Math.abs(p.y - (u - 8) / 4) < 0.02 || u < 8.01 || u > 15.99, `height ${p.y} at ${u}`); } }
+    times.push([back, t]);
+  }
+  for (const back of [0, 1]) { const l = times.filter(e => e[0] === back).map(e => e[1]); assert.ok(Math.max(...l) - Math.min(...l) < 0.04, l.map(v => v.toFixed(2)).join()); }
+  for (const a of [0, 0.6, 2.5, 4.4]) for (const side of [-1, 1]) { // off the side: the edge is where you see it, and you come back in the middle part
+    const { C, W, p, fx, fz, b } = bridge(a); Object.assign(p, { x: fx * 4, z: fz * 4, y: 0.02 }); let edge = 0; for (let i = 0; i < 600 && !p.falls; i++) { W.step({ me: { x: fz * side, z: -fx * side } }); if (p.ground) edge = Math.abs(p.x * fz - p.z * fx); }
+    assert.ok(edge > 2.2 && edge < 2.5, `edge at ${edge}`); for (let i = 0; i < 90; i++) W.step({}); assert.equal(p.ground, b); assert.ok(Math.abs(p.x * fz - p.z * fx) < 0.85);
+    assert.ok(inside(b, fx * 7.8, -0.2, fz * 7.8) && !inside(b, fx * 4 + fz * 2.6, -0.2, fz * 4 - fx * 2.6)); assert.equal(floorAt(C, fx * 7.8, fz * 7.8, 0.1), 0);
+  }
+});

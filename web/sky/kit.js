@@ -75,7 +75,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
     const legs = ways.map(({ pts, r, soft }) => ({ r, soft, l: (pts.length > 1 ? pts.slice(1).map((b, i) => [pts[i], b]) : [[pts[0], pts[0]]]).map(([a, b]) => { const u = b[0] - a[0], v = b[1] - a[1]; return [a[0], a[1], u, v, 1 / (u * u + v * v || 1), a[2] || 0, (b[2] || 0) - (a[2] || 0)]; }) }));
     // what counts in a square: a: its blobs, b: its hills, c: its ways
     const cell = (i, j) => { const u0 = gx + i * SQ, v0 = gz + j * SQ, u1 = u0 + SQ, v1 = v0 + SQ, near = (bx, bz) => Math.hypot(Math.max(u0 - bx, 0, bx - u1), Math.max(v0 - bz, 0, bz - v1));
-      const own = new Set(); for (let q = 0; q < 81; q++) { const px = u0 + (q % 9) * SQ / 8, pz = v0 + Math.floor(q / 9) * SQ / 8; let e = 1e9; for (const [bx, bz, r] of blobs) e = Math.min(e, Math.hypot(px - bx, pz - bz) - r); blobs.forEach(([bx, bz, r], k) => { if (Math.hypot(px - bx, pz - bz) - r < e + melt * 2 + SQ / 5) own.add(k); }); } // felt at 81 places: which circles can still matter between them
+      const own = new Set(); for (let q = 0; q < 81; q++) { const px = u0 + (q % 9) * SQ / 8, pz = v0 + Math.floor(q / 9) * SQ / 8; let e = 1e9; for (const [bx, bz, r] of blobs) e = Math.min(e, Math.hypot(px - bx, pz - bz) - r); blobs.forEach(([bx, bz, r], k) => { if (Math.hypot(px - bx, pz - bz) - r < e + melt * 1.5 + SQ / 5) own.add(k); }); } // felt at 81 places: which circles can still matter between them
       return { a: flat(blobs.filter((b, k) => own.has(k)).map(b => b.slice(0, 3))), b: flat(hills.filter(([bx, bz, r]) => near(bx, bz) < r).map(([bx, bz, r, up]) => [bx, bz, 1 / (r * r), up])),
         c: legs.map(({ r, soft, l }) => ({ r, soft, most: (r + soft) ** 2, l: flat(l.filter(([a, b, u, v]) => Math.max(u0 - Math.max(a, a + u), Math.min(a, a + u) - u1) < r + soft && Math.max(v0 - Math.max(b, b + v), Math.min(b, b + v) - v1) < r + soft)) })).filter(q => q.l.length) }; };
     const cells = []; for (let j = 0; j < H; j++) for (let i = 0; i < W; i++) cells.push(cell(i, j));
@@ -83,7 +83,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
     const sd = (px, pz) => {
       const ax = px - x, az = pz - z, l = at(ax, az).a; let d = 1e9;
       for (let i = 0; i < l.length; i += 3) { const u = ax - l[i], v = az - l[i + 1], e = Math.sqrt(u * u + v * v) - l[i + 2], q = e - d; if (q >= melt) continue; if (q <= -melt) { d = e; continue; } const w = 1 - Math.abs(q) / melt; d = (q < 0 ? e : d) - w * w * melt * 0.25; }
-      if (d > 16 || d < -16) return d; let v = 0, w = 1 - d * d / 256; w *= w; // the coast itself is only worked out near the coast
+      if (d > 12 || d < -12) return d; let v = 0, w = 1 - d * d / 144; w *= w; // the coast itself is only worked out near the coast
       if (bays) v += bays * (sin(px * 0.105 + ph + 1.4 * sin(pz * 0.052)) * cos(pz * 0.088 - ph) + 0.5 * sin(px * 0.21 - pz * 0.24 + ph * 3));
       if (ragged) v += ragged * (sin(px * 0.9 + ph) * cos(pz * 0.7 - ph) + 0.5 * sin(px * 2.1 - pz * 1.7 + ph * 2));
       return d + v * w;
