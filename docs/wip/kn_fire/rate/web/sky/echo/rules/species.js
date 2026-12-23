@@ -114,7 +114,7 @@ export const SPECIES = [
     [st('Snippo', '纸狮', 82, 52, 43, 60, 0.5, 0.34), st('Snipperleeuw', '焰狮', 120, 76, 62, 81, 1.05, 0.62)],
     { homes: { ember: 1.6, meadow: 0.7, crags: 0.5 }, times: { dusk: 1.6, morning: 1.3 }, weather: { breeze: 1.4, rain: 0.3 }, note: ['Gevouwen uit rood papier. Bij de eerste trom begint hij te dansen.', '用红纸折成，鼓声一响就会跳舞。'] }),
   S('trommo', 'storm', 'attacker', 'uncommon', 'quad', 'skydrum',
-    [st('Trommo', '鼓獾', 90, 53, 46, 56, 0.6, 0.3), st('Trommelgrom', '雷鼓獾', 134, 77, 67, 74, 1.4, 0.72)],
+    [st('Trommo', '鼓獾', 90, 53, 46, 55, 0.6, 0.3), st('Trommelgrom', '雷鼓獾', 134, 79, 67, 73, 1.4, 0.72)],
     { homes: { crags: 1.6, grove: 1, moon: 0.5 }, times: { dusk: 1.5, night: 1.3 }, weather: { storm: 2.4, rain: 1.3 }, note: ['Onweert het ver weg, dan trommelt hij terug.', '远处打雷时，他会敲鼓回应。'] }),
 ];
 

@@ -1,0 +1,2 @@
+log(JSON.stringify(await run('return ["chest","chest_lid"].map(n => g.w.pieces.parts(n).map(q => [Object.keys(q.geometry.attributes).join(), q.geometry.index?.count, q.material.color?.getHexString(), q.material.vertexColors, !!q.material.map, q.material.userData.kind || q.material.name]))')));
+log(JSON.stringify(await run('const l = P.finds.chests.map(c => [c.id, c.x|0, c.z|0]); return [l, [...new Set(g.C.pads.map(q => q.look))]]')));

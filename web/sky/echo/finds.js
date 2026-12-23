@@ -47,7 +47,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   const tg = trimShape(), gold = look.toon({ vertexColors: true, kind: 'metal', glow: 0.1 }); own.push(tg);
   const body = [...part('chest').map(q => crowd(q.geometry, q.material, many, true)), crowd(tg, gold, many, false)], lids = part('chest_lid').map(q => crowd(q.geometry, q.material, many, true)), all = [...body, ...lids]; body[body.length - 1].name = 'trim';
   async function open(c) {
-    if (c.busy) return; c.busy = true; audio.play?.('chest'); let r = null; try { r = await tell('chest', c.id); } catch { c.busy = false; return; }
+    if (c.busy) return; c.busy = true; audio.play?.('chest'); let r = null; try { r = await tell('chest', c.id); } catch { c.busy = false; ui.say(t('say.later'), { icon: 'chest' }); return; }
     if (closed) return; const q = chestOf(c.id); c.on = T; fx.burst?.('sparkle', c.x, c.y + 1, c.z);
     setTimeout(() => { if (closed) return; audio.play?.('gem'); reveal({ x: c.x, y: c.y + 0.75, z: c.z, id: q.gives, chest: c, people: r.people }); }, 1300); c.busy = false;
   }
@@ -92,7 +92,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
     const want = d < 7 ? Math.atan2(me.x - A.x, me.z - A.z) : tea.yaw || 0; let q = want - A.yaw; while (q > Math.PI) q -= Math.PI * 2; while (q < -Math.PI) q += Math.PI * 2; A.yaw += q * Math.min(1, dt * 3);
     if (!A.met && d < 7) { A.met = true; A.wave = 1.9; w.people.play(A.c, 'wave'); } if (d > 16) A.met = false; if (A.wave > 0 && (A.wave -= dt) <= 0) w.people.play(A.c, null); // she sees you and greets, once each time you come
     AX.x = A.x; AX.y = A.y; AX.z = A.z; AX.yaw = A.yaw; w.people.pose(A.c, rest, A.x, A.y, A.z, A.yaw, dt, T, AX); w.people.detail(A.c, d > 24);
-    if (d < 2.8 && Math.abs(me.y - A.y) < 1.5 && T > A.said) offer('asami', d, A.x, A.z, 'person', t('find.talk'), 'Asami', talk);
+    if (d < 2.8 && Math.abs(me.y - A.y) < 1.5 && T > A.said && A.leave <= 0) offer('asami', d, A.x, A.z, 'person', t('find.talk'), 'Asami', talk);
   }
   // all of her is there: her pack is loaded and the graphics card is ready for every part (look.js keeps a part unseen until then; the umbrella is ready long before)
   function whole(dt) {
@@ -100,7 +100,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
     let all = ++A.n > 2; A.c.root?.traverse(o => { if (o.isMesh && !o.layers.mask) all = false; }); if (!all && (A.w += dt) < 8) return false; A.whole = A.c; return true;
   }
   async function talk() {
-    A.said = T + 4; audio.play?.('pick'); let r = null; try { r = await tell('meet', 'asami'); } catch { return; } if (closed) return;
+    A.said = T + 4; audio.play?.('pick'); let r = null; try { r = await tell('meet', 'asami'); } catch { ui.say(t('say.later'), { icon: 'person' }); return; } if (closed) return;
     if (mine.owned.people.includes('asami')) { A.wave = 2.4; w.people.play(A.c, 'wave'); film.play(A, me); audio.play?.('finish'); fx.burst?.('petals', A.x, A.y + 1.4, A.z); ui.say(t('find.asami.yes'), { icon: 'person', ms: 5200 }); A.leave = 9; if (r.wear.length) setTimeout(() => { if (!closed) gift(r); }, 5200); }
     else ui.say(t(A.seen ? 'find.asami.again' : 'find.asami.no', { n: PERSON.asami.level, best: strongest(store.state.creatures) }), { icon: 'person', ms: 6500 }); A.seen = true;
   }

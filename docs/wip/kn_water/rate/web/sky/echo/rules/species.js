@@ -110,7 +110,7 @@ export const SPECIES = [
     [st('Zegella', '玉印蜗', 107, 51, 58, 40, 0.5, 0.36), st('Pagodella', '玉塔蜗', 164, 76, 85, 51, 1.15, 0.72)],
     { homes: { grove: 1.4, crags: 1, ember: 0.5 }, times: { morning: 1.6 }, weather: { rain: 2, mist: 1.6 }, note: ['Waar zij is geweest, staat een rood stempeltje.', '她走过的地方，会留下一枚小红印。'] }),
   S('lotil', 'bloom', 'guardian', 'uncommon', 'quad', 'gardenwall',
-    [st('Lotil', '荷叶龟', 121, 53, 58, 38, 0.55, 0.36), st('Vijveron', '荷塘龟', 185, 80, 86, 49, 0.95, 0.95)],
+    [st('Lotil', '荷叶龟', 124, 55, 58, 38, 0.55, 0.36), st('Vijveron', '荷塘龟', 184, 80, 86, 49, 0.95, 0.95)],
     { homes: { meadow: 1, falls: 1.6, grove: 1.2 }, times: { morning: 1.6, noon: 1.2 }, weather: { rain: 1.8 }, note: ['Bij regen blijft hij droog onder zijn eigen blad.', '下雨时，躲在自己的荷叶下就不会湿。'] }),
 ];
 
