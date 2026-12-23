@@ -30,6 +30,14 @@ export function createCastle(X) {
   function gates() { // the iron gates before the stairs: drawn here, because they go up
     for (const k in doors) { const d = doors[k], g = new THREE.Group(), long = max(d.x1 - d.x0, d.z1 - d.z0), side = d.x1 - d.x0 > d.z1 - d.z0, parts = X.pieces.has('ck_grid') ? X.pieces.parts('ck_grid') : [{ geometry: new THREE.BoxGeometry(1, 3.1, 0.12).translate(0, 1.55, 0), material: w.look.toon({ kind: 'metal', color: '#7C8796' }) }]; for (const q of parts) { const m = new THREE.Mesh(q.geometry, q.material); m.castShadow = true; if (!X.pieces.has('ck_grid')) m.scale.x = long; g.add(m); } g.position.set((d.x0 + d.x1) / 2, d.y, (d.z0 + d.z1) / 2); g.rotation.y = side ? 0 : PI / 2; w.scene.add(g); d.g = g; d.k = told(k) ? 1 : 0; }
   }
+  // ------------------------------------------------------------ the rooms: only those you can see from where you are
+  const ROOMS = { gate: [-7, 7, -26, -17, 0, 'gate hall'], hall: [-7, 7, -47, -26, 0, 'hall gate kitchen arms'], kitchen: [-14.7, -7, -47, -33, 0, 'kitchen hall'], arms: [7, 14.7, -47, -33, 0, 'arms hall suits'], suits: [7, 14.7, -33, -25.6, 0, 'suits arms stair'], stair: [7, 14.7, -25.6, -17, 0, 'stair suits library'], library: [-7, 7, -26, -17, 1, 'library stair throne'], throne: [-8, 8, -47, -26, 1, 'throne library landing'], landing: [-14.7, -8, -35, -26, 1, 'landing throne stairb'], stairb: [-14.7, -7, -26, -17, 1, 'stairb landing'] };
+  const rooms = {}; let inside = null, shown = '';
+  function build() { for (const k in ROOMS) if (X.pieces.has('ci_' + k)) { const g = X.pieces.make('ci_' + k); g.position.set(0, ROOMS[k][4] ? F1 : F0, -32); g.traverse(o => { o.castShadow = false; }); g.visible = false; w.scene.add(g); rooms[k] = g; } }
+  const roomAt = (x, y, z) => { if (x > 7 && z > -25.6 && z < -17 && y > F0 - 1 && y < F2 - 1 && x < 14.7) return 'stair'; if (x < -7 && x > -14.7 && z > -26 && z < -17 && y > F1 - 1 && y < F2 + 4) return 'stairb'; const f = y > F0 - 1 && y < F1 - 1.5 ? 0 : y >= F1 - 1.5 && y < F2 - 1 ? 1 : -1; for (const k in ROOMS) { const r = ROOMS[k]; if (r[4] === f && x > r[0] && x < r[1] && z > r[2] && z < r[3]) return k; } return null; };
+  function open_(at) { inside = roomAt(at.x, at.y, at.z); const see = inside ? ROOMS[inside][5] : at.y > F0 - 3 && at.y < F0 + 9 && at.z > -17.4 && at.z < 12 && abs(at.x) < 12 ? 'gate hall' : at.y > F2 - 1 && hypot(at.x + 10.8, at.z + 22) < 16 ? 'stairb' : ''; if (see === shown) return; shown = see; const l = see.split(' '); for (const k in rooms) rooms[k].visible = l.includes(k); w.lampsOf(LAMPS.filter(q => l.includes(q[3])).map(([x, y, z]) => ({ x, y, z, power: 1.2 }))); }
+  // where the light comes from in the rooms: torches, lamps, hearths
+  const LAMPS = [[0, F0 + 3.6, -21.5, 'gate'], [0, F0 + 3.4, -41, 'hall'], [0, F0 + 3.4, -33, 'hall'], [0, F0 + 0.9, -45.6, 'hall'], [-10.8, F0 + 1, -45.4, 'kitchen'], [-9, F0 + 2.8, -38, 'kitchen'], [10.8, F0 + 3.4, -39.5, 'arms'], [10.8, F0 + 2.8, -29.3, 'suits'], [10.8, F0 + 3, -19, 'stair'], [12.6, F1 + 2, -22, 'stair'], [0, F1 + 4.2, -21.6, 'library'], [0, F1 + 4.6, -40, 'throne'], [0, F1 + 4.6, -32, 'throne'], [-11.3, F1 + 4, -30.5, 'landing'], [-12, F1 + 3, -19, 'stairb'], [-10.8, F2 + 1.6, -22, 'stairb']];
   async function people() {
     F = await createFolk({ w, look: w.look }); if (gone.v) return F.dispose(); const K = Q.knight; A.knight = F.make('knight', { variant: 0 }); A.knight.set(K.x, K.y, K.z, K.yaw); A.princess = F.make('princess'); A.dragon = F.make('dragon');
     A.villagers = [[-9, 43, 1.2], [10.5, 39, -2], [-2.6, 49, 0.4]].map(([x, z, yaw], i) => { const a = F.make('visitor', { variant: i }); a.set(x, C.solids[0].top(x, z), z, yaw); return a; });
@@ -114,10 +122,10 @@ export function createCastle(X) {
 
   // ------------------------------------------------------------ every picture
   let call = 6, cp = p.cp;
-  function indoors(at) { const { X: hx, Z0, Z1, V: v } = Q; if (at.y > F2 - 0.7) return at.y < F2 + 4 && max(abs(at.x - v.x), abs(at.z - v.z)) < 3.6 ? 1 : 0; return at.y > F0 - 1 && abs(at.x) < hx && at.z < Z0 - 0.2 && at.z > Z1 ? 1 : 0; }
+  const indoors = () => (inside ? 1 : 0);
   function update(dt, now) {
     real = now; C.tend(p); for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
-    const at = X.me; room = calm(room, indoors(at), dt, 5); if (room < 0.002) room = 0; cam.indoors = room; w.hush = room > 0.5 ? 1 : 0;
+    const at = X.me; open_(at); room = calm(room, indoors(), dt, 5); if (room < 0.002) room = 0; cam.indoors = room; w.hush = room > 0.5 ? 1 : 0;
     if (F) { suits(dt, at); F.update(dt); for (const a of [A.knight, A.princess, A.dragon, ...A.villagers, ...guards.map(o => o.a)]) if (hypot(a.at().x - at.x, a.at().y - at.y, a.at().z - at.z) < 7) a.look(at.x, at.y + 1.2, at.z); else a.look(null); }
     for (const k in doors) { const d = doors[k]; if (d.up !== undefined && d.k < 1) d.k = min(1, d.k + dt / 1.6); if (d.g) { d.g.position.y = d.y + 3.05 * ease(d.k || 0); d.g.visible = d.k < 1 && abs(at.y - d.y) < 6 && hypot(at.x - d.g.position.x, at.z - d.g.position.z) < 34; } }
     if (p.cp !== cp) { cp = p.cp; if (cp > 0 && !told('r' + cp)) { tell('r' + cp); const r = Q.rests[cp]; play('bell_rest', { at: [r.x, r.y, r.z] }); w.fx.burst?.('petals', r.x, r.y + 1.4, r.z); ui.say(t('cs.r' + cp), { icon: 'bell', ms: 3000 }); } }
@@ -127,10 +135,10 @@ export function createCastle(X) {
   // for the tests: ?at=name
   const HERE = { gate: [0, 0, 27, PI], rim: [0, 0, 63, PI], village: [0, 0, 40, PI], bridge: [0, F0, 2.6, PI], hall: [0, F0, -20, PI], knights: [0, F0, -27.5, PI], kitchen: [-9, F0, -39, -PI / 2], armoury: [9, F0, -39, PI / 2], stairs: [10.8, F0, -27.5, 0], library: [5, F1, -22, -PI / 2], throne: [0, F1, -28, PI], landing: [-10.8, F1, -30, 0], terrace: [-6, F2, -22, PI], dragon: [2, F2, -26, PI], braid: [0.6, F2, -35.8, PI], top: [1.4, F3, -39.6, PI], ...Object.fromEntries(Q.rests.map((r, i) => ['r' + i, [r.x, r.y, r.z, PI]])) };
   const where = n => { const [x, y, z, yaw] = HERE[n] || HERE.rim; return { x, y, z, yaw }; };
-  gates(); shut('g1'); shut('g2'); const ready = people().catch(e => console.warn('sky: the castle without people', e));
+  build(); gates(); shut('g1'); shut('g2'); const ready = people().catch(e => console.warn('sky: the castle without people', e));
   return {
     get near() { return near; }, get busy() { return busy; }, get view() { return view; }, update, hands, where, first: () => ready, pose() {}, stop() { if (busy) letGo(false); },
-    get folk() { return F; }, A, armour, doors, say, scenes: { task, dragon, braidFilm, twist, grab, fight }, told, tell,
-    dispose() { gone.v = true; for (const [, r] of naps.splice(0)) r(); layer.remove(); css.remove(); for (const k in doors) doors[k].g?.removeFromParent(); F?.dispose(); },
+    get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { task, dragon, braidFilm, twist, grab, fight }, told, tell,
+    dispose() { gone.v = true; for (const [, r] of naps.splice(0)) r(); layer.remove(); css.remove(); for (const k in doors) doors[k].g?.removeFromParent(); for (const k in rooms) rooms[k].removeFromParent(); w.lampsOf(); F?.dispose(); },
   };
 }

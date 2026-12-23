@@ -197,21 +197,22 @@ def win(p, x, y, z, ry, w, h):
         for s in (-1, 1): p.box((s * (w / 2 + .1), -.25, .06), (.26, h - .3, .32), 'stone', b=.04, tint=1.1, faces='xXyYZ')
         a = np.linspace(0, PI, 9); p.sweep([((w / 2 + .1) * cos(q), h / 2 - .42 + .72 * sin(q), .06) for q in a], [(-.14, -.13), (.14, -.13), (.14, .16), (-.14, .16)], 'stone', up=(0, 0, 1), tint=1.12); p.box((0, -h / 2 - .1, .12), (w + .6, .24, .5), 'stone', b=.05, tint=1.1, faces='xXyYZ')
 @piece()
-def ck_turret(p): # a corner tower, r 2.6; its foot in the rock. origin 10 m above the ground floor
-    with p.at(0, -10, 0): big(p, 'blue', RED)
+def ck_turret(p): # a corner tower, r 2.6; its foot in the rock. origin 10 m above the ground floor. The roof: ck_capb, ck_capr
+    with p.at(0, -10, 0):
+        tower(p, 0, 0, 2.75, 2.5, -2, 20.4, 14); bands(p, 0, 0, 2.7, 1.2, .5); bands(p, 0, 0, 2.62, 9, .35); crown(p, 0, 0, 2.5, 20.4, .5, 1.1, 10); tower(p, 0, 0, 2.0, 2.0, 21, 23.2, 12)
+        for i, (y, a) in enumerate(((5, .3), (5, 2.4), (12.5, 1.2), (12.5, 3.4), (17, .2), (17, 4.6), (22.2, .8), (22.2, 2.9), (22.2, 5))): slit(p, 0, y, 0, a, .5, 1.3 if y < 20 else .9, r=2.62 if y < 20 else 2.0)
 @piece()
-def ck_turretr(p):
-    with p.at(0, -10, 0): big(p, 'red', BLUE)
-def big(p, tile, flag):
-    tower(p, 0, 0, 2.75, 2.5, -2, 20.4, 14); bands(p, 0, 0, 2.7, 1.2, .5); bands(p, 0, 0, 2.62, 9, .35); crown(p, 0, 0, 2.5, 20.4, .5, 1.1, 10); tower(p, 0, 0, 2.0, 2.0, 21, 23.2, 12); cone(p, 0, 0, 2.75, 23.2, 7.6, tile, 14, flag=flag)
-    for i, (y, a) in enumerate(((5, .3), (5, 2.4), (12.5, 1.2), (12.5, 3.4), (17, .2), (17, 4.6), (22.2, .8), (22.2, 2.9), (22.2, 5))): slit(p, 0, y, 0, a, .5, 1.3 if y < 20 else .9, r=2.62 if y < 20 else 2.0)
+def ck_capb(p): cone(p, 0, 0, 2.75, 13.2, 7.6, 'blue', 14, flag=RED)
 @piece()
-def ck_spire(p): spire(p, 'blue', C(1, .8, .3))
+def ck_capr(p): cone(p, 0, 0, 2.75, 13.2, 7.6, 'red', 14, flag=BLUE)
 @piece()
-def ck_spirer(p): spire(p, 'red', CREAM)
-def spire(p, tile, flag): # a slender tower that grows out of a wall: from y = 0 up, a pointed foot below
-    p.lathe([(1.35, 0), (1.15, -.8, 'stone', {'v': .3}), (.55, -2.4, 'stone', {'v': 0.}), (.02, -3.4, 'stone', {'v': .4})], 10, 'stone', b=0, soft=40); tower(p, 0, 0, 1.35, 1.25, 0, 7.6, 10); bands(p, 0, 0, 1.3, 0, .3, 1.1, 10); crown(p, 0, 0, 1.25, 7.6, .3, .5, 0, 10); cone(p, 0, 0, 1.75, 8.1, 6.2, tile, 10, flag=flag, knob=.12)
+def ck_spire(p): # a slender tower that grows out of a wall: from y = 0 up, a pointed foot below. The roof: ck_tipb, ck_tipr
+    p.lathe([(1.35, 0), (1.15, -.8, 'stone', {'v': .3}), (.55, -2.4, 'stone', {'v': 0.}), (.02, -3.4, 'stone', {'v': .4})], 10, 'stone', b=0, soft=40); tower(p, 0, 0, 1.35, 1.25, 0, 7.6, 10); bands(p, 0, 0, 1.3, 0, .3, 1.1, 10); crown(p, 0, 0, 1.25, 7.6, .3, .5, 0, 10)
     for y, a in ((2, .4), (2, 3.5), (5.4, 1.6), (5.4, 5), (6.2, 0)): slit(p, 0, y, 0, a, .4, 1.0, r=1.3)
+@piece()
+def ck_tipb(p): cone(p, 0, 0, 1.75, 8.1, 6.2, 'blue', 10, flag=C(1, .8, .3), knob=.12)
+@piece()
+def ck_tipr(p): cone(p, 0, 0, 1.75, 8.1, 6.2, 'red', 10, flag=CREAM, knob=.12)
 @piece()
 def ck_gate(p): # the gate house. origin (0, F0, -16.7), looks to +z; the way in is 3.4 wide
     for s in (-1, 1):

@@ -21,8 +21,8 @@ export const PIECES = {
   sk_deck: box(2, 2, 0.5, 'stone balcony'), sk_butt: box(0.45, 2.1, 9, 'buttress for wall jumps'), sk_ledge: cyl(1.15, 0.4, 'stone ledge on two brackets; the wall is at -z'),
   sk_roof: none('little house in the air, 5 x 6; the ridge of its roof at y = 0 along x'), sk_bell: none('resting place: bell in a little frame'), sk_arm: none('beam that holds a chain'),
   // the castle from outside, the village, and the room at the top. Rooms indoors (ci_...) are put up by echo/castle.js: only the ones you can see
-  ck_rock: none('the rock, r 24.6, 27 deep, top y = 0'), ck_keep: none('the big house: outer walls, windows, terrace; origin in the middle of the ground floor'), ck_turret: none('corner tower, blue roof; origin 10 m up'), ck_turretr: none('the same, red'),
-  ck_spire: none('slender tower with a pointed foot'), ck_spirer: none('the same, red'), ck_gate: none('gate house, looks to +z'), ck_bridge: none('bridge along -z, 9 long'), ck_hut: none('house over a stair, door to +x'), ck_hutb: none('the same without a door, blue'),
+  ck_rock: none('the rock, r 24.6, 27 deep, top y = 0'), ck_keep: none('the big house: outer walls, windows, terrace; origin in the middle of the ground floor'), ck_turret: none('corner tower; origin 10 m up'), ck_capb: none('its roof, blue; same origin'), ck_capr: none('red'),
+  ck_spire: none('slender tower with a pointed foot'), ck_tipb: none('its roof, blue'), ck_tipr: none('red'), ck_gate: none('gate house, looks to +z'), ck_bridge: none('bridge along -z, 9 long'), ck_hut: none('house over a stair, door to +x'), ck_hutb: none('the same without a door, blue'),
   ck_ptower: none('tower of the princess; origin: the floor of her room'), ck_great: none('the great tower; origin: its middle'), ck_greatr: none('its roof'), ck_well: none('well'), ci_top: none('her room'),
   cv_housea: none('house 5.2 x 4.4'), cv_houseb: none('house 6.2 x 5'), cv_gate: none('gate of the village, 5 wide'), cv_stall: none('market stall'),
 };
@@ -112,9 +112,10 @@ export function makeCourse({ level = 2 } = {}) {
   body(0, F0, RC[1], 24, 5); body(0, F0 - 5, RC[1], 20, 7); body(0, F0 - 12, RC[1], 13, 8); body(0, F0 - 20, RC[1], 6, 9);
   block(-2.2, -7, 2.2, 1.4, F0, 0.7);                                      // the bridge to the gate
   const CZ = -32; decor('ck_rock', 0, F0, RC[1], 0, 1); decor('ck_keep', 0, F0, CZ, 0, 1); decor('ck_bridge', 0, F0, 1.2, 0, 1); decor('ck_gate', 0, F0, -16.7, 0, 1); for (const q of [-1, 1]) { body(q * 3.9, F0 + 15, -16.2, 1.9, 16); block(q * 2.2, -7, q * 2.5, 1.4, F0 + 0.45, 1); }
-  for (const [n, x, z, s, y] of [['ck_turret', -15, -16.9, 1, 10], ['ck_turretr', 15, -16.9, 1, 10], ['ck_turretr', -15, -47.2, 1.24, 12.4], ['ck_turret', 15, -47.2, 1.24, 12.4]]) { decor(n, x, F0 + y, z, x > 0 ? 0.6 : 0, s); body(x, F0 + 31 * s, z, 2.6 * s, 33 * s); }
-  for (const [n, x, y, z, s] of [['ck_spire', -20, 0, -20, 1], ['ck_spirer', 20.4, 0, -21, 1], ['ck_spirer', -21, 0, -33, 1.1], ['ck_spire', 21, 0, -37, 1.15], ['ck_spirer', 0, 0, -52, 1.2]]) { decor(n, x, F0 + y, z, x, s); body(x, F0 + y + 13 * s, z, 1.35 * s, 14 * s); }
-  for (const [n, x, y, z, s] of [['ck_spire', 7.5, 9, -47.6, 1.05], ['ck_spire', -7.5, 9, -47.6, 1.05], ['ck_spirer', -15.4, 8.5, -32, 1], ['ck_spire', 15.4, 8.5, -32, 1], ['ck_spire', -20.4, -13, -14.5, 0.9], ['ck_spirer', 21.8, -12, -24, 0.9]]) decor(n, x, F0 + y, z, x, s);
+  for (const [n, x, z, s, y] of [['ck_turret', -15, -16.9, 1, 10], ['ck_turretr', 15, -16.9, 1, 10], ['ck_turretr', -15, -47.2, 1.24, 12.4], ['ck_turret', 15, -47.2, 1.24, 12.4]]) { decor('ck_turret', x, F0 + y, z, x > 0 ? 0.6 : 0, s); decor(n === 'ck_turret' ? 'ck_capb' : 'ck_capr', x, F0 + y, z, x > 0 ? 0.6 : 0, s); body(x, F0 + 31 * s, z, 2.6 * s, 33 * s); }
+  const spire = (n, x, y, z, s) => { decor('ck_spire', x, F0 + y, z, x, s); decor(n === 'ck_spire' ? 'ck_tipb' : 'ck_tipr', x, F0 + y, z, x, s); };
+  for (const [n, x, y, z, s] of [['ck_spire', -20, 0, -20, 1], ['ck_spirer', 20.4, 0, -21, 1], ['ck_spirer', -21, 0, -33, 1.1], ['ck_spire', 21, 0, -37, 1.15], ['ck_spirer', 0, 0, -52, 1.2]]) { spire(n, x, y, z, s); body(x, F0 + y + 13 * s, z, 1.35 * s, 14 * s); }
+  for (const [n, x, y, z, s] of [['ck_spire', 7.5, 9, -47.6, 1.05], ['ck_spire', -7.5, 9, -47.6, 1.05], ['ck_spirer', -15.4, 8.5, -32, 1], ['ck_spire', 15.4, 8.5, -32, 1], ['ck_spire', -20.4, -13, -14.5, 0.9], ['ck_spirer', 21.8, -12, -24, 0.9]]) spire(n, x, y, z, s);
   K.falls(14.6, F0 - 0.2, -10.6, 3.2, 47.6, 0.66); K.water(12.6, F0 + 0.03, -14.4, [[0, 0, 2], [2, 3, 1.7]]);
   const W = 0.3, DH = 3.1, G0 = F0 - 0.05; // half a wall, a door
   // a wall from one point to another (along x or z) with doors: [where along it, half its width, height]

@@ -1,9 +1,20 @@
-# TRAVEL: notes (start 03:41 UTC)
-Folder: /home/user/prikklok-lands. Own server: port 8461 (`cd web && python3 -m http.server 8461`). Pictures: `./shot.sh "place=castle&hour=0.4" a.png "js"` (goes through the queue), they land in shots/.
-## Lines changed in shared files (others change main.js on other branches)
-- courses.js: three keys + LANDS. texts.js: `t.add(o)`. again.js: `life.go(more)`. look.js: three lights high / haunted / evening + `night` (lamps on at noon).
-- main.js: import LANDS; `key` = saved land; `broken()` goes back to the old land; `t.add(C.texts)`; store gets C of a land; `from` = C.start when you come by boat; `guardFight` (X.duel); `living`, `sail`, `inn` (C.live is parts.resto); update(dt, real) + travel update; `opts.at || C.live`; need_ gives show, hop, play, duel, sound; travel in look(); ui.place on lands; 'travel' in the dispose list.
-## Done
-- (1) 03:47 keys, stand-ins, C.live, X.duel: ?place=castle runs.
+# TRAVEL: notes (last: 04:12)
+
+## What is there
+- `web/sky/courses.js` keys castle haunt fair + LANDS. `web/sky/again.js` life.go({place, from}) = the game is taken down and built again elsewhere.
+- `web/sky/echo/travel.js` boat, jetty, map of four turtles, flight, veil of clouds (outside .sky, so it survives the rebuild), arrival, failed load = boat turns back. Jetty of the isles: HOME in this file.
+- `web/sky/echo/turtles.js` near turtle (moves, blinks, looks), far ones, boat, jetty. `web/sky/places/turtle.js` = turtle(C, {...}), lawn(size), HERD (names).
+- `web/sky/echo/lands_sound.js` all sounds of the lands by code, made on a worker, through the volumes of audio.js.
+- `art/sky/turtle.py <out.pack>`, `art/sky/turtle_tex.py <assets dir>`; `ld_travel/icons.sh` makes the four pictures of the map.
+- `tests/sky/travel.test.mjs`: 8 tests.
+
+## Lines changed in files of others (for whoever merges)
+- main.js: LANDS import, key = saved land, broken() goes back to opts.from, t.add(C.texts), guardFight/X.duel, living(), sail(), C.live as the living part, travel in update/look/dispose, land() instead of the camp film when opts.from.
+- look.js: lights high, haunted, evening. texts.js: t.add. again.js: life.go. echo/map.js: a colour for unknown places (TINT.meadow).
+
+## How to run
+- server: python3 -m http.server 8461 in web/ ; `bash ld_travel/shot.sh "place=castle&hour=0.4" a.png "js"` ; `node ld_travel/trip.cjs castle fair "900,3000" t` (NODE_PATH=$(npm root -g), through slot_low.sh) ; `node --test tests/sky/travel.test.mjs`
+- The machine is very full: a page takes 50 to 100 s to start.
+
 ## Next
-- turtle.js + assets/turtle.*, travel.js, lands_sound.js, tests/sky/travel.test.mjs
+1. see a whole trip from home and back  2. ten flights: memory  3. turtle more beautiful (new shell and mane are being built)  4. all old tests

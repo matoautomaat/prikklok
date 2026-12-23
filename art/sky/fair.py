@@ -516,6 +516,85 @@ def fair_ghosthouse(p):
     f = PI / 2
     for i, (x, z, ry) in enumerate(((-X + .2, 3.6, f), (-X + .2, -2.4, f), (-4.7 - .28, 1.0, -f), (-6.4, Z0 + .2, 0), (-2.2, Z0 + .2, 0), (-4.7, -1.2, f), (-.15, -4.0, -f), (-2.4, Z1 - .2, PI), (2.4, Z1 - .2, PI), (.15, -2.0, f), (4.7, 1.5, -f), (2.3, Z0 + .2, 0), (6.6, Z0 + .2, 0), (X - .2, -3.0, -f), (X - .2, 3.0, -f), (5.0, .6, f))): scene(x, z, ry, i)
 
+# ================================================================ small things for the stalls, what you win, and who rides along
+def one(f, *a, k=1., **o):
+    def g(p):
+        with p.at(0, 0, 0, k=k): f(p, *a, **o)
+    return g
+@piece(MOVE, lo=False)
+def fair_ring(p): p.sweep(ring(.15, 16), [(-.020, -.020), (.020, -.020), (.020, .020), (-.020, .020)], 'gold', closed=True); bulbs(p, ring(.15, 6, .02), .018, ROSE)
+@piece(MOVE, lo=False)
+def fair_pfish(p):
+    with p.at(0, 0, 0, rx=PI / 2): pfish(p, 0, 0, 0, .55, HONEY); [p.box((q * .13, .05, 0), (.10, .16, .02), 'plaster', b=0, tint=RED) for q in (-1, 1)]
+@piece(MOVE, lo=False)
+def fair_net(p):
+    p.sweep(ring(.24, 16), [(-.014, -.014), (.014, -.014), (.014, .014), (-.014, .014)], 'bamboo', closed=True); p.tube([(0, 0, .24), (0, .12, .62), (0, .32, 1.05)], .018, 'bamboo', 6)
+    for i in range(5): x = -.16 + i * .08; w = math.sqrt(.0576 - x * x); p.tube([(x, 0, -w), (x, -.05, 0), (x, 0, w)], .004, 'rope', 3, cap=False); p.tube([(-w, 0, x), (0, -.05, x), (w, 0, x)], .004, 'rope', 3, cap=False)
+@piece(MOVE, lo=False)
+def fair_bowl(p):
+    with paint('cloth'): p.lathe([(.20, .17), (.225, .185), (.20, .10), (.10, .02), (.10, 0)], 16, 'plaster', b=0, soft=60, tint=RED); p.lathe([(.10, .06), (.20, .17)], 16, 'plaster', b=0, tint=CREAM)
+@piece(MOVE, lo=False)
+def fair_soup(p):
+    with paint('cloth'):
+        p.lathe([(0, .02), (.10, .02), (.19, 0)], 14, 'plaster', b=0, soft=70, tint=HONEY)
+        for i in range(7): a = i * .9; pipe(p, [(.13 * s_(a), .015, .13 * c_(a)), (.06 * s_(a + .8), .045, .06 * c_(a + .8)), (.05 * s_(a + 2.2), .045, .05 * c_(a + 2.2)), (.14 * s_(a + 2.8), .015, .14 * c_(a + 2.8))], .013, 'plaster', 4, tint=CREAM)
+        for a, t in ((.4, JADE), (2.6, RED), (4.4, JADE)): p.box((.09 * s_(a), .05, .09 * c_(a)), (.06, .02, .05), 'plaster', b=0, tint=t)
+@piece(MOVE, lo=False)
+def fair_strand(p):
+    """noodles between two sticks"""
+    for q in (-1, 1): p.tube([(q * .012, .0, 0), (q * .03, .10, .34)], .008, 'lacquer', 5)
+    with paint('cloth'): [pipe(p, [(-.03 + i * .012, .01, -.01), (-.032 + i * .014, -.08, -.02 + .01 * (i % 2)), (-.026 + i * .011, -.17, 0)], .008, 'plaster', 4, tint=CREAM) for i in range(6)]
+@piece(MOVE, lo=False)
+def fair_bun(p):
+    with paint('cloth'): dumpling(p, 0, 0, 0, .085); [p.box((.052 * s_(i * 1.05), .075, .052 * c_(i * 1.05)), (.012, .035, .03), 'plaster', b=0, tint=CREAM * .8) for i in range(6)]
+@piece(MOVE, lo=False)
+def fair_tray(p): steamer(p, 0, 0, 0, .30, 1, False if False else True) if False else p.lathe([(.27, .13), (.30, .12), (.30, .01), (.27, 0)], 16, 'bamboo', b=0); p.lathe([(0, .05), (.27, .05)], 16, 'bamboo', b=0, tint=.85)
+@piece(MOVE, lo=False)
+def fair_lamp0(p):
+    with paint('cloth'): lantern(p, 0, .30, 0, .19, .38, 10, False)
+@piece(MOVE, lo=False)
+def fair_lamp1(p): lantern(p, 0, .30, 0, .19, .38, 10, True)
+@piece(MOVE, lo=False)
+def fair_flame(p): star(p, 0, 0, 0, .13, WARM, 6, .05); star(p, 0, 0, 0, .07, WHITE, 6, .08)
+@piece(MOVE, lo=False)
+def fair_mill(p): p.tube([(0, -.10, 0), (0, .46, 0)], .011, 'bamboo', 5); knob(p, 0, .46, 0, .02, 'gold', 5)
+@piece(MOVE, lo=False)
+def fair_sails(p):
+    with paint('cloth'):
+        for i in range(6):
+            a = i / 6 * TAU; R = lambda q, b: (q * s_(a + b), q * c_(a + b)); P = np.array([(0, 0, .03), (*R(.20, 0), 0), (*R(.16, .62), .05)])
+            for s in (1, -1): p.put('plaster', P, np.tile([0, 0, float(s)], (3, 1)), uv('plaster', np.array([.1, .14, .12]), np.array([.2, .7, .5])), (RED, HONEY, TEAL)[i % 3], [(0, 1, 2)])
+    bulbs(p, [(0, 0, .035)], .022)
+@piece(MOVE, lo=False)
+def fair_hat(p): hat(p, 0, 0, 0, RED, .105); 
+@piece(MOVE, lo=False)
+def fair_bal(p):
+    p.tube([(0, 0, 0), (.01, .6, 0), (0, 1.16, 0)], .005, 'rope', 3, cap=False)
+    with paint('glow'):
+        for i in range(8): p.lathe([(.02, 1.80), (.17, 1.74), (.25, 1.58), (.22, 1.38), (.10, 1.22), (.03, 1.16)], 2, 'plaster', a0=i / 8 * TAU, a1=(i + 1) / 8 * TAU, b=0, soft=80, tint=(ROSE, WARM)[i % 2])
+def rider(p, coat, trim, hair, headgear=0, arms=0):
+    """somebody who rides along: sits on y 0, looks to +z. Seen from some metres away"""
+    SK = col(1, .80, .66)
+    with paint('cloth'):
+        p.lathe([(.07, .60), (.13, .54), (.17, .36), (.19, .10), (.20, -.02)], 10, 'plaster', b=0, soft=70, tint=coat); p.lathe([(.085, .62), (.10, .59), (.09, .55)], 9, 'plaster', b=0, tint=trim)
+        for s in (-1, 1):
+            pipe(p, [(s * .09, .05, .05), (s * .11, .07, .34), (s * .11, -.10, .42), (s * .11, -.36, .40)], .068, 'plaster', 6, tint=trim * .7); p.box((s * .11, -.38, .46), (.10, .08, .20), 'plaster', b=.02, tint=NAVY * .7)
+            A = [(s * .16, .52, 0), (s * .26, .36, .12), (s * .16, .28, .32)] if not arms else [(s * .16, .52, 0), (s * .30, .66, .06), (s * .30, .94, .08)]; pipe(p, A, .052, 'plaster', 6, tint=coat * .92); q = V3(*A[-1]); p.lathe([(0, .05), (.045, .02), (.045, -.02), (0, -.05)], 6, 'plaster', b=0, soft=80, tint=SK) if False else bulbs_(p, q, .055, SK)
+        with p.at(0, .80, .01): p.lathe([(0, .185), (.10, .155), (.165, .05), (.16, -.06), (.09, -.15), (0, -.175)], 12, 'plaster', b=0, soft=80, tint=SK)
+        with p.at(0, .82, -.02): p.lathe([(0, .20), (.12, .165), (.185, .05), (.18, -.04), (.15, -.13)], 12, 'plaster', a0=PI * .32, a1=PI * 1.68, b=0, soft=80, tint=hair); p.lathe([(0, .205), (.12, .17), (.186, .07)], 12, 'plaster', b=0, soft=80, tint=hair)
+        for s in (-1, 1): p.box((s * .062, .795, .168), (.030, .045, .012), 'plaster', b=0, tint=NAVY * .35)
+        if headgear == 1: [bulbs_(p, V3(s * .14, .98, -.04), .075, hair) for s in (-1, 1)]
+        if headgear == 2: p.lathe([(0, 1.13), (.10, 1.10), (.19, .97), (.30, .93), (.30, .915), (.18, .93)], 14, 'bamboo', b=0, soft=60)
+        if headgear == 3: p.lathe([(0, 1.05), (.14, 1.0), (.195, .88), (.20, .84)], 12, 'plaster', b=0, soft=70, tint=trim); bulbs_(p, V3(0, 1.07, 0), .05, CREAM)
+def bulbs_(p, c, r, tint):
+    with p.at(*c): p.lathe([(0, r), (r * .8, r * .55), (r, 0), (r * .8, -r * .55), (0, -r)], 7, 'plaster', b=0, soft=80, tint=tint)
+@piece(MOVE, lo=False)
+def fair_rider0(p): rider(p, TEAL, CREAM, col(.30, .20, .18), 1, 1)
+@piece(MOVE, lo=False)
+def fair_rider1(p): rider(p, RED, NAVY, col(.42, .26, .18), 2, 0)
+@piece(MOVE, lo=False)
+def fair_rider2(p): rider(p, HONEY, TEAL, col(.24, .20, .26), 3, 1)
+
 # ------------------------------------------------------------------ writing it down
 def build(name, lo, rays):
     f, o, _ = PIECES[name]; p = K.Piece(name, lo, **o); f(p); keep = {}
