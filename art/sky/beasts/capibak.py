@@ -11,7 +11,10 @@ def look(b, at, r, dir, skin, lid=36, wide=52, both=True, **paint):
     at, n = np.array(at, float), unit(np.array(dir, float)); up = np.cross(n, unit(np.cross([0, 1, 0], n))); B = 1.30; k = (B*B-1-.42**2)/.84; k += np.cos(np.radians(wide))-k; R = np.sqrt(1+.84*k+.42**2)
     b.ball(at-n*r*.42, r*R, skin, .018, both=both); t = np.tan(np.radians(lid)); L = np.sqrt(1+.30**2+(.30*t)**2); b.ball(at+up*r*.30-n*r*.30*t, r*L*1.004, skin, .010, both=both)
     # the rim is painted ON the ball, a little inside the flesh: a clean line however few triangles there are; under it lies a lower lid
-    s = np.radians((wide-lid)/2); b.eye(at, r, n*np.cos(s)-up*np.sin(s), **{**dict(size=.95, dot=.68, lash='#5E3826', ring='#4A2418', pupil='#22120E', open=(wide-7, (wide+lid)/2-5)), **paint})
+    s = np.radians((wide-lid)/2); n2 = n*np.cos(s)-up*np.sin(s); o = {**dict(size=.95, dot=.68, lash='#5E3826', ring='#4A2418', pupil='#22120E', open=(wide-7, (wide+lid)/2-5)), **paint}
+    side = unit(np.cross([0, 1, 0], n2)); u2 = np.cross(n2, side); rx, ry = (r*np.sin(np.radians(a+3.5)) for a in o['open'])
+    def free(p): q = p-at; x, y, z = q @ side, q @ u2, q @ n2; return np.maximum((np.hypot(x/rx, y/ry)-1)*min(rx, ry), np.maximum(-z, z-r*2.2)), np.zeros(len(p))
+    b.mass(free, at-r*2.4, at+r*2.4, skin, .004, True, both); b.eye(at, r, n2, **o)     # cheek or brow never lies over the rim
 def brick(b, name, at, half, skin, turn=(0, 0, 0), r=.022, bev=.016, seed=0, m=2, hollow=0, fine=False, rough=.004, top=0, both=False, bottom=False):
     """A real brick with worn edges. hollow: a shallow dish in its top, that deep. top: how much smaller the top is."""
     if both: brick(b, name, np.array(at)*[-1, 1, 1], half, skin, np.array(turn)*[1, -1, -1], r, bev, seed+50, m, hollow, fine, rough, top)

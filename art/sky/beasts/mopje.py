@@ -79,7 +79,7 @@ def grown(b):
         b.lathe('pole', [(0, -.024), (.024, -.022), (.026, 0), (.024, .022), (0, .024)], 'wood', (x, y, -.378), (0, 0, -1), n=10, more=1); b.lathe('pole', [(0, 0), (.012, 0), (.012, .055), (0, .055)], 'wood', (x, y, -.378), (0, 0, -1), n=7, more=1, fine=True); wheel(b, f'wheel{i}', (x, y, -.422), r, (col,), turn=tu)
 if __name__ == '__main__':
     raw('mopje_a', young); raw('mopje_b', grown); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1); S = lambda f, *w: part('mopje_'+f, *w)
-    make('mopje', a=dict(tall=.55, mid=-.05, near=6000, stiff={'x_wheel': S('a', 'wheel'), 'tail2': S('a', 'axle'), 'ear_l': S('a', 'ear_l'), 'ear_r': S('a', 'ear_r')}, fat={'head': 1.3}, **K, bones="""
+    make('mopje', a=dict(tall=.55, lid='#8E6A56', mid=-.05, near=6000, stiff={'x_wheel': S('a', 'wheel'), 'tail2': S('a', 'axle'), 'ear_l': S('a', 'ear_l'), 'ear_r': S('a', 'ear_r')}, fat={'head': 1.3}, **K, bones="""
         hips  -      0 .33 -.19
         spine hips   0 .33 -.05
         chest spine  0 .34 .07
@@ -95,7 +95,7 @@ if __name__ == '__main__':
         hl1 hips  .105 .27 -.195
         hl2 hl1   .112 .165 -.205
         hl3 hl2   .106 .050 -.215  > .108 .02 -.12"""),
-      b=dict(tall=1.25, mid=-.05, near=6900, shine=lambda p, c: .45*S('b', 'pole')(p, c), stiff={**{f'x_wheel{i}': S('b', f'wheel{i}') for i in range(3)}, 'tail1': S('b', 'pole'), 'chest': S('b', 'cord', 'button'), 'ear_l': S('b', 'ear_l'), 'ear_r': S('b', 'ear_r')}, fat={'head': 1.2}, **K, bones="""
+      b=dict(tall=1.25, lid='#84604E', mid=-.05, near=6900, shine=lambda p, c: .45*S('b', 'pole')(p, c), stiff={**{f'x_wheel{i}': S('b', f'wheel{i}') for i in range(3)}, 'tail1': S('b', 'pole'), 'chest': S('b', 'cord', 'button'), 'ear_l': S('b', 'ear_l'), 'ear_r': S('b', 'ear_r')}, fat={'head': 1.2}, **K, bones="""
         hips  -      0 .43 -.21
         spine hips   0 .43 -.06
         chest spine  0 .44 .09
