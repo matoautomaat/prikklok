@@ -10,3 +10,4 @@
 - 11:58 EYES/EYES_IN pockets + crystals round krakel written in peak.py, bake after the look-back lens measurement. Next: pictures of stairs, holle, slide, pads, jetty, hour 0.4 close; then final tests.
 - 12:03 baked 1.157 MB, lens never in rock at 143+75 places, both looking directions (cams.cjs + inrock.py). b6.jpg ok. Last: b7 (canyon, pads, chest, face, quarry, holle), 0.4; then tests, stop server 10657.
 - 12:10 first.cjs = first sight of each giant with my rock; nian ok. One odd picture: quarry right after a jump from the heart looked from below the floor; testing krakel,nian.
+- 12:16 quarry floor lowered + baked (1.156 MB). LIFT out of giant_duel.js. Last look b9 + tests, then stop server.

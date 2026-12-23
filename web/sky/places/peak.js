@@ -57,7 +57,7 @@ export const PIECES = {};
 export const TEXTS = {
   'area.camp': ['Laatste vuur', '最后的营火'], 'area.peak': ['Reuzenberg', '巨兽山'], 'area.under': ['Onder de berg', '山腹深处'],
   'pk.camp': ['De berg slaapt niet', '山，没有睡着'], 'pk.up': ['Omhoog, naar de wolken', '往上，穿过云层'], 'pk.down': ['Het is hier donker. Je lantaarn gaat aan', '好暗，灯笼亮了'], 'pk.rest': ['Hier rust je even', '在这里歇一歇'], 'pk.crack': ['Een spleet in de rots', '岩石上有一道裂缝'],
-  'pk.door': ['Dichte deur', '紧闭的门'], 'pk.door2': ['Nog {n} lichten', '还差 {n} 盏光'], 'pk.open': ['De vier lichten branden. De deur gaat open', '四盏光都亮了，大门开了'], 'pk.lift': ['Een touwlift: je komt hier nu snel terug', '绳梯好了，以后很快就能回来'], 'pk.liftgo': ['Touwlift', '绳梯'], 'pk.where': ['Waarheen?', '去哪里？'],
+  'pk.none': ['Nog nergens een touwlift', '还没找到别的绳梯'], 'pk.door': ['Dichte deur', '紧闭的门'], 'pk.door2': ['Nog {n} lichten', '还差 {n} 盏光'], 'pk.open': ['De vier lichten branden. De deur gaat open', '四盏光都亮了，大门开了'], 'pk.lift': ['Een touwlift: je komt hier nu snel terug', '绳梯好了，以后很快就能回来'], 'pk.liftgo': ['Touwlift', '绳梯'], 'pk.where': ['Waarheen?', '去哪里？'],
   'pk.to.camp': ['Laatste vuur', '最后的营火'], 'pk.to.nian': ['Oude groeve', '老采石场'], 'pk.to.krakel': ['Onder de tempel', '残庙深处'], 'pk.to.diepbek': ['Zwart meer', '黑湖'], 'pk.to.donderwiek': ['Het nest', '雷巢'], 'pk.to.holle': ['De grote deur', '大门'], 'pk.quiet': ['Het is opeens heel stil', '忽然，一片寂静'], 'pk.go': ['Kom dichterbij', '走近它'],
   'pk.yours': ['{n} buigt voor je', '{n}向你低头了'], 'pk.five': ['Alle vijf buigen. Iemand met een masker heeft het gezien', '五只巨兽都低头了，有个戴面具的人看见了'], 'pk.w': ['Vijf reuzen, hoog en diep · {n}/{m}', '五只巨兽，在高处，在深处 · {n}/{m}'], 'pk.w4': ['Achter de grote deur wacht de laatste', '大门后面，等着最后一只'],
 };
