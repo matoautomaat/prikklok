@@ -63,7 +63,7 @@ const me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: Math.PI, ground: { look
 test('every sound the other files ask for exists', () => {
   const dir = new URL('../../web/sky/', import.meta.url), read = d => readdirSync(new URL(d, dir)).filter(f => f.endsWith('.js')).map(f => [d + f, readFileSync(new URL(d + f, dir), 'utf8')]), asked = new Map();
   for (const [f, s] of [...read(''), ...read('echo/')]) if (!/audio\.js|music\.js|net\.js/.test(f)) for (const m of s.matchAll(/(?:audio\??\.play\??\.\(|\bS\.say\(|\bsnd\(|\bsound\((?:\w+, )?|\bsay\()'([a-z_0-9]+)'(?=[,)])/g)) if (!/ui\.$/.test(s.slice(0, m.index))) asked.set(m[1], f);
-  assert.ok(asked.size > 25, 'found ' + asked.size); const ok = n => T.names.includes(n) || T.names.includes('ui_' + n) || Object.hasOwn(TUNES, n) || KINDS.includes(n); assert.deepEqual([...asked].filter(([n]) => !ok(n)), []);
+  assert.ok(asked.size > 25, 'found ' + asked.size); const ok = n => T.names.includes(n) || T.names.includes('ui_' + n) || Object.hasOwn(TUNES, n) || KINDS.includes(n) || n === 'land'; /* play('land') is the landing: it picks land_<ground> itself */ assert.deepEqual([...asked].filter(([n]) => !ok(n)), []);
   for (const s of SPECIES) { assert.ok(ok('sign_' + s.ability), s.ability); for (const k of ['call', 'happy', 'notice', 'yawn']) assert.ok(T.names.includes(`v_${s.id}_${k}`), s.id + ' ' + k); }
 });
 test('silent until it is asked, then a wild afternoon: never more than 24 things at once, nothing stays behind', () => {

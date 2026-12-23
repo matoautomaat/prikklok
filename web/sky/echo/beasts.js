@@ -86,11 +86,11 @@ export async function createBeasts(look) {
   class Beast {
     constructor(id, stage, hue, me) {
       const st = BY_ID[id].stages[stage]; this.id = id; this.stage = stage; this.hue = hue; this.me = me; this.tall = BIG[stage] ?? 1; this.r = st.r * this.tall; this.h = st.size * this.tall; this.root = new THREE.Object3D(); this.root.scale.setScalar(this.tall); this.root.name = `beast-${id}`; this.root.rotation.order = 'YXZ'; this.body = null; this.root.userData.beast = this;
-      this.speed = 0; this.now = null; this.time = 0; this.hold = false; this.then = this.at = null; this.soft = false; this.over = null; this.overTime = 0; this.feel = 'calm'; this.face = Float32Array.from(MOODS.calm); this.blink = 0; this.eyes = 1 + Math.random() * 3; this.bored = 4 + Math.random() * 8; this.seen = null; this.gl = 0; this.veil = 1; this.born = 1; this.size = this.tall; this.flash = 0; this.side = 0; this.white = 0;
+      this.speed = 0; this.now = null; this.time = 0; this.hold = false; this.then = this.at = null; this.soft = false; this.over = null; this.overTime = 0; this.feel = 'calm'; this.face = Float32Array.from(MOODS.calm); this.blink = 0; this.eyes = 1 + Math.random() * 3; this.bored = 4 + Math.random() * 8; this.seen = null; this.gl = 0; this.veil = 1; this.born = 1; this.size = this.tall; this.flash = 0; this.side = 0; this.white = 0; this.dark = false;
       this.px = this.py = this.pz = this.yaw = 0; this.fresh = true; this.rest = 0; this.skip = count; this.e = { dt: 0, told: 0, turn: 0, dx: 0, dz: 0, dyaw: 0, see: 1, q: new Float64Array(4), jump: true, simple: false, mx: 0, my: 0, mz: 0, wx: 1, wz: 0, wk: 1 };
       const k = kinds.get(id); if (k?.forms) this.dress(k.forms[stage]); else { this.born = 0; load(id); }
     }
-    dress(form) { this.body = bodyOf(form, this.hue); this.root.add(this.body.mesh); this.fresh = true; this.show(); }
+    dress(form) { this.body = bodyOf(form, this.hue); this.root.add(this.body.mesh); this.fresh = true; this.ink(); this.show(); }
     get busy() { return !!this.now && !this.hold && !this.soft; }
     place(x, y, z, yaw = this.root.rotation.y, pitch = 0) { this.root.position.set(x, y, z); this.root.rotation.set(pitch, yaw, 0); return this; }
     walk(speed, turn = 0) { this.speed = speed || 0; this.e.turn = turn; return this; }
@@ -103,6 +103,8 @@ export async function createBeasts(look) {
     lookAt(x, y, z) { if (x === null || x === undefined) this.seen = null; else { this.seen ||= [0, 0, 0]; this.seen[0] = x; this.seen[1] = y; this.seen[2] = z; } return this; }
     glow(k) { this.gl = k; return this; }
     fade(k) { this.veil = clamp(k, 0, 1); this.show(); return this; }
+    shade(k = 1) { this.white = k * 0.96; this.dark = k > 0; this.ink(); return this; } // only a dark shape, for the book: somebody you have not met yet
+    ink() { const f = this.body?.mat.eb.ebFlash.value; if (f) { const d = this.dark; f.set(d ? 0.034 : 1, d ? 0.06 : 1, d ? 0.078 : 1, d ? this.white : 0); } }
     scale(k) { this.size = k * this.tall; this.root.scale.setScalar(Math.max(1e-3, this.size)); return this; }
     show() { if (!this.body) return; const k = this.veil * this.born; this.body.mat.eb.ebFade.value = k; this.body.mesh.visible = k > 0.01; }
 
@@ -120,6 +122,7 @@ export async function createBeasts(look) {
         if (this.now) { a = this.now; sample(a, this.time, M.act); if (a.mood && (a.hold || this.time < a.dur * 0.86)) mood = a.mood === 'happy' ? 'joy' : a.mood; }
       } else if ((this.bored -= dt) < 0 && !this.me && M.v < 0.05 && !simple && this.feel !== 'worried' && f.idles.length) this.start(f.idles[Math.floor(M.dice() * f.idles.length)], '', null, null);
       if (this.over) { this.overTime += dt; if (this.overTime >= this.over.dur) { this.over = null; const t = this.overThen; this.overThen = null; t?.(); } else { sample(this.over, this.overTime, M.act, 0.8); mood = 'worried'; } }
+      if (this.touch) mood = this.touch(M, dt, mood) || mood; // somebody strokes it (touch.js)
       M.calmness = this.now?.slow || 1; e.see = this.now ? (this.now.hold ? 0 : 0.35) : 1; const g = M.gaze; g.on = !!this.seen && !(this.now?.hold && this.now.slow); if (g.on) { const x = this.seen[0] - p.x, z = this.seen[2] - p.z; g.x = (x * c - z * s) * k; g.y = (this.seen[1] - p.y) * k; g.z = (x * s + z * c) * k; }
       // which way everything points, for what swings; last picture's turn of the body is close enough
       E3.set(M.rx * D + R.rotation.x, M.ry * D + yaw, M.rz * D); quat.setFromEuler(E3); e.q[0] = quat.x; e.q[1] = quat.y; e.q[2] = quat.z; e.q[3] = quat.w;

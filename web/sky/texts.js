@@ -47,6 +47,10 @@ const S = {
   'do.choir': ['Zing mee', '一起唱'],
   'do.trail': ['Volg het spoor', '跟着足迹'],
   'do.sleep': ['Slaapt', '睡着了'],
+  'do.wave': ['Zwaaien', '挥挥手'],
+  'do.sitby': ['Erbij zitten', '坐下来'],
+  'do.up': ['Opstaan', '站起来'],
+  'do.tag': ['Meespelen', '一起玩'],
 
   // the one small wish at the edge
   'wish.choose': ['Kies je eerste vriend', '选择第一位朋友'],
@@ -65,6 +69,7 @@ const S = {
   'wish.more1': ['Nog één vriend en de echosteen wordt wakker', '再交一个朋友，回声石就会醒来'],
 
   // a quiet line that goes away by itself
+  'star.turtle': ['Sterrenbeeld gevonden: de schildpad', '找到星座：海龟'], 'star.wok': ['Sterrenbeeld gevonden: de wok', '找到星座：炒锅'], 'star.dragon': ['Sterrenbeeld gevonden: de draak', '找到星座：龙'],
   'say.friend': ['{n} gaat met je mee', '{n}跟你走了'],
   'say.shy': ['Verlegen. Sta even stil, dan komt hij', '它有点害羞。站着别动，它会过来'],
   'say.away': ['Volgende keer vertrouwt hij je meer', '下次它会更信任你'],
@@ -74,6 +79,7 @@ const S = {
   'say.later': ['Dat lukt nu even niet', '现在暂时不行'],
   'say.rested': ['Iedereen is weer fit', '大家都恢复了'],
   'say.tired': ['Je team is moe. In het kamp rusten ze uit.', '队伍都累了，回营地休息一下吧'],
+
 
   // the turn-based fight (echo/duel_ui.js); names of moves, styles and lanterns stand with their rules
   'duel.first': ['Kies wat {name} doet. Houd vast om eerst te kijken.', '选{name}要做的动作，按住可以先看看'],
@@ -116,7 +122,7 @@ const S = {
 
   // the book
   'tab.friends': ['Vrienden', '伙伴'],
-  'tab.twelve': ['De twaalf', '十二灵'],
+  'tab.twelve': ['Monsterboek', '灵兽图鉴'],
   'tab.map': ['Kaart', '地图'],
   'tab.home': ['Thuis', '家园'],
   'tab.me': ['Jij', '我'],
@@ -145,6 +151,41 @@ const S = {
   'size.s': ['klein', '小'],
   'size.m': ['middel', '中'],
   'size.l': ['groot', '大'],
+
+  // the monster book (echo/book_dex.js) and the name at the top (echo/nametag.js)
+  dex: ['Monsterboek', '灵兽图鉴'],
+  'dex.mon': ['Monsters', '灵兽'],
+  'dex.finds': ['Verzameling', '收藏'],
+  'dex.no': ['No. {k}', '第{k}号'],
+  'dex.seen': ['{a} van {b} ontmoet', '已遇见 {a}/{b}'],
+  'dex.f.all': ['Alle', '全部'],
+  'dex.f.unmet': ['Onbekend', '未遇见'],
+  'dex.f.met': ['Niet gevangen', '未收服'],
+  'dex.f.caught': ['Gevangen', '已收服'],
+  'dex.none.unmet': ['Je hebt iedereen ontmoet.', '你已经遇见了所有灵兽。'],
+  'dex.none.met': ['Iedereen die je ontmoette, is ook gevangen.', '遇见过的灵兽都已收服。'],
+  'dex.none.caught': ['Nog niemand gevangen. Gooi een lantaarn.', '还没有收服灵兽。扔一盏灯笼试试。'],
+  'dex.is.1': ['Nog niet gevangen', '还没收服'],
+  'dex.is.2': ['Gevangen, je hebt er {k}', '已收服，你有{k}只'],
+  'dex.was': ['Eerder gevangen', '曾经收服过'],
+  'dex.hint': ['Zoek eens hier:', '去这里找找：'],
+  'dex.strong': ['Sterk tegen', '克制'],
+  'dex.weak': ['Zwak tegen', '害怕'],
+  'dex.even': ['Tegen niemand sterk of zwak', '没有克制关系'],
+  'dex.page': ['Studieblad', '研究页'],
+  'dex.mine': ['Van jou', '你的伙伴'],
+  'dex.back': ['Terug', '返回'],
+  'dex.prev': ['Vorige', '上一只'],
+  'dex.next': ['Volgende', '下一只'],
+  'dex.fam': ['De familie {n} is compleet', '{n}系已集齐'],
+  'dex.all': ['Het hele boek is vol', '图鉴已全部集齐'],
+  'dex.giants': ['Reuzen', '巨兽'],
+  'dex.giant': ['Reus', '巨兽'],
+  'dex.bowed': ['Boog voor jou', '已向你低头'],
+  'dex.giantHint': ['Ergens heel hoog of heel diep, waar het donker is.', '在很高或很深的地方，那里一片漆黑。'],
+  'tag.new': ['Nieuw', '新'],
+  'tag.open': ['nog niet gevangen', '未收服'],
+  'tag.have': ['gevangen', '已收服'],
 
   // when and where somebody shows himself
   'time.morning': ['ochtend', '清晨'],

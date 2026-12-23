@@ -93,7 +93,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
   const size = new THREE.Vector2();
 
   // ------------------------------------------------------------ light on the ground: soft shapes that lie over the hills
-  const FOG = 'uniform vec3 fogCol; uniform float fogNear, fogFar;', haze = { fogCol: U.fogCol, fogNear: U.fogNear, fogFar: U.fogFar };
+  const FOG = 'uniform vec3 fogCol; uniform float fogNear, fogFar, skNight;', haze = { fogCol: U.fogCol, fogNear: U.fogNear, fogFar: U.fogFar, skNight: U.dark || { value: 0 } };
   const own = [], keep = x => { own.push(x); return x; };
   const lie = o => new THREE.ShaderMaterial({ transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -3, polygonOffsetUnits: -3, ...o, uniforms: { ...haze, ...o.uniforms } });
   // a round cloth of n rings over whatever is there; per corner: where in the circle (-1..1) and which one it is
@@ -112,11 +112,11 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
     fragmentShader: `${FOG} uniform float t; varying vec2 q; varying float k, d; float ln(float x, float w) { return smoothstep(w, w * 0.35, abs(x)); }
       void main() { float r = length(q), a = atan(q.y, q.x), s = a * 8.0 / 6.28318, c = fract(s) - 0.5; float v = ln(r - 0.93, 0.022) + ln(r - 0.62, 0.014);
         vec2 e = vec2(c * 0.62, r - 0.765); float w = length(e - vec2(0.03, 0.0)), g = atan(e.y, e.x - 0.03); v += ln(fract(g / 6.28318 + w * 9.0) - 0.5, 0.13) * smoothstep(0.105, 0.09, w) + ln(e.y + 0.09 - 0.02 * cos(c * 12.0), 0.014) * smoothstep(0.5, 0.3, abs(c));
-        v = min(1.0, v); vec3 stone = vec3(0.93, 0.88, 0.74), jade = mix(vec3(0.32, 0.86, 0.68), vec3(0.98, 0.93, 0.62), 0.35 + 0.35 * sin(t * 1.6 + a * 2.0)); float al = v * mix(0.42, 0.95, k) + k * 0.22 * smoothstep(1.0, 0.2, r);
+        v = min(1.0, v); vec3 stone = vec3(0.93, 0.88, 0.74) * mix(vec3(1.0), vec3(0.13, 0.17, 0.30), skNight), jade = mix(vec3(0.32, 0.86, 0.68), vec3(0.98, 0.93, 0.62), 0.35 + 0.35 * sin(t * 1.6 + a * 2.0)) * (1.0 - 0.45 * skNight); float al = v * mix(0.42, 0.95, k) + k * 0.22 * smoothstep(1.0, 0.2, r);
         gl_FragColor = vec4(mix(mix(stone, jade, k), fogCol, smoothstep(fogNear, fogFar, d)), al * (1.0 - 0.6 * smoothstep(fogNear, fogFar, d)));\n#include <colorspace_fragment>\n}` });
   // a warm ball of light round every lit lantern
-  const haloMat = keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, uniforms: { ...haze, on: { value: lampOn }, t: U.time, px: { value: 500 } },
-    vertexShader: `attribute float id; uniform float on[${ON}], t, px; varying float k; uniform float fogNear, fogFar; void main() { vec4 m = modelViewMatrix * vec4(position, 1.0); k = on[int(id + 0.5)] * (0.9 + 0.1 * sin(t * 3.1 + id * 2.0)) * (1.0 - 0.75 * smoothstep(fogNear, fogFar, -m.z)); gl_Position = projectionMatrix * m; gl_PointSize = k > 0.001 ? px * 2.6 / -m.z : 0.0; }`,
+  const haloMat = keep(new THREE.ShaderMaterial({ transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcColorFactor, uniforms: { ...haze, on: { value: lampOn }, t: U.time, px: { value: 500 } },
+    vertexShader: `attribute float id; uniform float on[${ON}], t, px; varying float k; uniform float fogNear, fogFar, skNight; void main() { vec4 m = modelViewMatrix * vec4(position, 1.0); k = on[int(id + 0.5)] * (0.9 + 0.1 * sin(t * 3.1 + id * 2.0)) * (1.0 - (0.75 - 0.35 * skNight) * smoothstep(fogNear, fogFar, -m.z)) * mix(1.0, smoothstep(4.0, 8.5, -m.z), skNight); gl_Position = projectionMatrix * m; gl_PointSize = k > 0.001 ? max(3.0 * skNight, px * (2.6 + 0.8 * skNight) / -m.z) : 0.0; }`,
     fragmentShader: 'varying float k; void main() { float r = length(gl_PointCoord - 0.5) * 2.0; if (r > 1.0) discard; float a = pow(1.0 - r, 2.2) * 0.55 + pow(max(0.0, 1.0 - r * 3.2), 2.0) * 0.5; gl_FragColor = vec4(vec3(1.0, 0.66, 0.3) * a * k, 1.0);\n#include <colorspace_fragment>\n}' }));
   own.push(poolMat, ringMat);
 
@@ -167,7 +167,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
 
     ropes(); dangers(); lamps(); if (!C.open) { rests(); gong(); } shards();
     S.coins = C.coins.length ? pickups('coin', C.coins) : null; S.gems = C.gems.length ? pickups('dumpling', C.gems) : null;
-    H.finish(); fx.course?.(C); lit_ = S.lamps ? S.lamps.at.map((p, i) => ({ x: p.x, y: p.h, z: p.z, get lit() { return C.lanterns[i].lit; } })) : []; lampsOf();
+    H.finish(); fx.course?.(C); lit_ = S.lamps ? S.lamps.at.map((p, i) => ({ x: p.x, y: p.h, z: p.z, get lit() { return burns(C.lanterns[i]); } })) : []; lampsOf();
   }
   function put(f, x, y, z, yaw, k = 1, ky = k) { f.P.set(f.i, matrix(x, y + f.y, z, yaw + (f.flip || 0), f.sx * k, f.sy * ky, f.sz * k, f.rx)); }
 
@@ -188,6 +188,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
   const shiny = new Map(), shine = p => { let m = shiny.get(p.material); if (!m) { m = p.material.clone(); m.glow = 0.42; shiny.set(p.material, m); } return { geometry: p.geometry, material: m }; }; // gold that is seen, also with the sun behind it
   function pickups(k, list) { const p = pieces.has(k) ? pieces.parts(k).map(shine) : [{ geometry: keep(new THREE.CylinderGeometry(0.34, 0.34, 0.07, 24).rotateX(Math.PI / 2)), material: look.toon({ kind: 'metal' }) }]; const P = batch(p, list.length, { cast: false, solid: true }); return { P, list, gone: new Float32Array(list.length) }; }
   const isGlow = p => /glow|lamp|lantern/i.test(p.name || p.material?.name || '') || !!p.glow || !!p.material?.userData?.glow;
+  const burns = l => !!(l.lit || l.eve); // lit by you, or by the evening (echo/night.js)
   let lit_ = []; const lampsOf = (more = []) => look.lamps?.([...lit_, ...more]); // more: lamps that somebody else brings along
   function lamps() { // a post, a lantern that is dark until you run past it, a ball of light and a pool of light under it
     const L = C.lanterns; if (!L.length) return; const all = pieces.has('lantern_post') ? pieces.parts('lantern_post') : [], lamp = PIECES.lantern_post?.lamp || [0, 1.9, 0], glow = all.filter(isGlow), rest = all.filter(p => !glow.includes(p));
@@ -202,8 +203,8 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
   }
   const dims = new Map(); // the paper of a lantern that is out: old cream, no light of its own
   function dim(m) { if (!dims.has(m)) dims.set(m, look.toon({ kind: 'cloth', map: m.map || undefined, color: '#DDD0B8' })); return dims.get(m); }
-  function light(i) { const o = S.lamps, l = C.lanterns[i], m = matrix(l.x, l.y, l.z, l.yaw || 0, l.s || 1); if (!o.on) { /* no paper to light */ } else if (l.lit) { o.on.set(i, m); o.off.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } else { o.off.set(i, m); o.on.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } o.lit ||= []; o.lit[i] = l.lit; pools(); }
-  function pools() { const { g, all, one } = S.lamps.pool; let n = 0; C.lanterns.forEach((l, i) => { if (l.lit) g.index.array.set(all.subarray(i * one, i * one + one), one * n++); }); g.index.needsUpdate = true; g.setDrawRange(0, n * one); } // only the lights that are on
+  function light(i) { const o = S.lamps, l = C.lanterns[i], m = matrix(l.x, l.y, l.z, l.yaw || 0, l.s || 1); if (!o.on) { /* no paper to light */ } else if (burns(l)) { o.on.set(i, m); o.off.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } else { o.off.set(i, m); o.on.set(i, matrix(l.x, l.y, l.z, 0, 0.0001)); } o.lit ||= []; o.lit[i] = burns(l); pools(); }
+  function pools() { const { g, all, one } = S.lamps.pool; let n = 0; C.lanterns.forEach((l, i) => { if (burns(l)) g.index.array.set(all.subarray(i * one, i * one + one), one * n++); }); g.index.needsUpdate = true; g.setDrawRange(0, n * one); } // only the lights that are on
   function rests() { // where you come back after a fall
     const K = C.checkpoints; const g = drape(K.map(k => ({ x: k.x, y: k.y, z: k.z })), 1.7, 5, 28, 0.04), m = new THREE.Mesh(g, ringMat); m.renderOrder = 1; G.add(m); S.own.push(g);
     if (!pieces.has('checkpoint') || C.decor.some(d => d.name === 'checkpoint')) return;
@@ -266,7 +267,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
       const k = o.list[i]; if (k.got && o.gone[i] >= 1) { if (o.gone[i] < 2) { o.gone[i] = 2; o.P.set(i, matrix(k.x, k.y - 60, k.z, 0, 0.0001)); } continue; } if (!k.got) o.gone[i] = 0; if (Math.abs(k.z - now.z) > 80 || Math.abs(k.x - now.x) > 90) continue;
       if (k.got) o.gone[i] = Math.min(1, o.gone[i] + dt * 3.2); const g = o.gone[i], e = camera.position, near = Math.min(1, Math.max(0, (Math.sqrt((k.x - e.x) ** 2 + (k.y - e.y) ** 2 + (k.z - e.z) ** 2) - eye) / 2)); o.P.set(i, matrix(k.x, k.y + Math.sin(real * 2.2 + i * 0.7) * 0.07 + g * 1.5, k.z, real * (2.1 + g * 22) + i * 0.45, Math.max(0.0001, gold * near * (1 - g * g))));
     }
-    if (S.lamps) for (let i = 0; i < C.lanterns.length; i++) { const l = C.lanterns[i]; if (S.lamps.lit && S.lamps.lit[i] !== l.lit) light(i); if (i < ON) lampOn[i] += ((l.lit ? 1 : 0) - lampOn[i]) * Math.min(1, dt * (l.lit ? 3.5 : 20)); }
+    if (S.lamps) for (let i = 0; i < C.lanterns.length; i++) { const l = C.lanterns[i]; const b = burns(l); if (S.lamps.lit && S.lamps.lit[i] !== b) light(i); if (i < ON) lampOn[i] += ((b ? 1 : 0) - lampOn[i]) * Math.min(1, dt * (b ? 3.5 : 20)); }
     if (S.disc && S.gongT < 12) { S.gongT += dt; const g = S.gong; S.disc.set(0, matrix(g.x, g.y + (PIECES.gong_disc?.at?.[1] ?? 2.95) * g.s, g.z, g.yaw, g.s, undefined, undefined, Math.sin(S.gongT * 8) * Math.exp(-S.gongT * 0.7) * 0.34)); }
     fall(Math.min(dt, 0.05)); nature.update?.(real, dt, now); fx.update(dt, camera);
   }

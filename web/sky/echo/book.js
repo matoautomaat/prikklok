@@ -1,31 +1,35 @@
 // ECHO ISLES: the book. The only screen of the game: on the left somebody large and alive under the open sky, on the
 // right one sheet of paper. Five tabs, everything by tapping: your friends (who fights, who walks along, feeding,
-// growing up), the twelve with where and when they show themselves, the map, the things for at home, and you.
+// growing up), the monster book (book_dex.js), the map, the things for at home, and you.
 //   createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t, faces, hooks }) -> { open(tab, focus), close(), frame(dt, t), changed(what), dispose() }
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { esc, ring, hearts } from '../ui.js';
 import { PEOPLE, UMBRELLA_COLOURS } from '../people.js';
-import { SPECIES, BY_ID, FAMILIES, ROLES, TEMPERS, RARITY, ABILITIES, HUES, MAX_LEVEL } from './rules/species.js';
+import { BY_ID, FAMILIES, ROLES, TEMPERS, ABILITIES, HUES, MAX_LEVEL } from './rules/species.js';
 import { nameOf, statsOf, xpFor, canGrow } from './rules/grow.js';
 import { DUMPLING_XP } from './rules/core.js';
-import { faceOf, ghostOf, thingOf, sizeOf, DAY } from './faces.js';
+import { faceOf, thingOf, sizeOf, DAY } from './faces.js';
+import { createDex } from './book_dex.js';
+import { stateOf } from './dex.js';
 import { createMap } from './map.js';
 
 const TABS = [['friends', 'friend'], ['twelve', 'twelve'], ['map', 'map'], ['home', 'home'], ['me', 'person']], BIG = { s: 0, m: 1, l: 2 }, FULL = { power: 190, defense: 200, speed: 130 };
 const SIZE = { swing: 'm', fountain: 'l', lanterntree: 'l', mill: 'l', teatable: 'm', drum: 'm', crystallamp: 's', tent: 'l', pinwheels: 'm', koi: 'l', moonlamp: 's', kite: 's' };
-const best = (o, n, over = 0) => Object.entries(o || {}).filter(q => q[1] > over).sort((a, b) => b[1] - a[1]).slice(0, n).map(q => q[0]);
+
+const NEAR = { head: [0.66, 1.38], face: [0.66, 1.38], back: [1.0, 1.12], umbrella: [2.1, 1.14, 0.42] }; // how much of you is in the picture just after you put something on: height, middle, seen from how high
 
 export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t, faces, hooks }) {
   const icon = ui.icon, zh = t.lang === 'zh', S = () => store.state, el = ui.view('book', 'sky-book', `<div class="sky-stage"><div class="sky-strip"></div></div>
     <nav class="sky-rail" role="tablist">${TABS.map(([k, ic]) => `<button type="button" role="tab" data-tab="${k}" aria-label="${esc(t('tab.' + k))}">${icon(ic)}</button>`).join('')}<hr><button type="button" data-photo aria-label="${esc(t('photo'))}">${icon('camera')}</button></nav>
     <div class="sky-sheet"><section class="sky-paper"></section></div><button type="button" class="sky-round is-plain sky-shut" data-do="close" aria-label="${esc(t('close'))}">${icon('close')}</button>`);
-  const $ = q => el.querySelector(q), stage = $('.sky-stage'), strip = $('.sky-strip'), box = $('.sky-sheet'), sheet = box.firstChild; let tab = 'friends', on = false, pick = null, kind = null, spot = null, item = null, sure = null, map = null, dirty = false;
+  const $ = q => el.querySelector(q), stage = $('.sky-stage'), strip = $('.sky-strip'), box = $('.sky-sheet'), sheet = box.firstChild; let tab = 'friends', on = false, pick = null, spot = null, item = null, sure = null, map = null, dirty = false;
   const mine = id => S().creatures.find(c => c.id === id), list = () => { const s = S(), k = c => (s.team.walk.includes(c.id) ? 200 : 0) + (s.team.fight.includes(c.id) ? 100 : 0) + c.level; return s.creatures.slice().sort((a, b) => k(b) - k(a)); };
-  const act = (q, args) => store.do(q, args).catch(() => {});
+  const act = (q, args) => store.do(q, args).catch(() => {}), dex = createDex({ store, save, t, icon, faces, hooks, audio, again() { if (on && tab === 'twelve') dirty = true; } });
 
   // ------------------------------------------------------------ the five sheets
   const slots = (key, ic) => { const s = S(); return `<div><h2>${icon(ic)}${esc(t(key === 'fight' ? 'team' : 'walk'))}</h2><div>${[0, 1, 2].map(i => { const c = mine(s.team[key][i]); return `<button type="button" data-slot="${key}" data-i="${i}" class="${c?.id === pick ? 'is-me' : ''}" aria-label="${esc(c ? nameOf(c, zh) : t(key === 'fight' ? 'team' : 'walk'))}">${c ? faceOf(c) : `<span class="sky-face">${icon('plus')}</span>`}</button>`; }).join('')}</div></div>`; };
   const meal = c => { const have = S().bag.dumplings; return c.level >= MAX_LEVEL ? 0 : Math.min(have, Math.max(1, Math.ceil((xpFor(c.level) - c.xp) / DUMPLING_XP))); }; // one tap: to the next level, or as far as they go
+  const nearer = slot => { now.slot = slot; now.near = NEAR[slot] ? real + 4 : 0; }; // and comes closer for a moment; an umbrella opens
   const PAGE = {
     friends() {
       const s = S(), c = mine(pick) || list()[0]; if (!c) return `<p class="sky-empty">${esc(t('noFriends'))}</p>`; pick = c.id; const k = BY_ID[c.species], f = FAMILIES[k.family], n = statsOf(c), a = ABILITIES[k.ability], m = meal(c), ready = canGrow(c, s.bag.shards), miss = k.grows.shards - (s.bag.shards[k.family] | 0);
@@ -34,12 +38,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
         <p class="sky-skill"><b>${esc(t.of(a.name))}.</b> ${esc(t.of(a.note))}</p>${['power', 'defense', 'speed'].map(q => `<div class="sky-stat"><span>${esc(t('bar.' + q))}</span><i style="--v:${Math.min(1, n[q] / FULL[q])};--c:${f.color}"></i></div>`).join('')}
         <div class="sky-two-b">${c.level < MAX_LEVEL ? `<button type="button" class="sky-bar" data-feed ${m ? '' : 'disabled'}><span>${icon('dumpling')}${esc(t('feed'))}${m ? `<small>${m}</small>` : ''}</span></button>` : ''}${more}</div><div class="sky-slots">${slots('fight', 'duel')}${slots('walk', 'paw')}</div>`;
     },
-    twelve() {
-      const s = S(), sky = hooks.sky(), out = new Map(); for (const q of hooks.wilds()) out.set(q.species, q.area); kind ||= SPECIES.find(q => !s.book[q.id])?.id || SPECIES[0].id; const k = BY_ID[kind], met = s.book[kind] | 0, here = out.get(kind), chip = (ic, x, now) => `<span class="${now ? 'is-now' : ''}">${icon(ic)}${esc(x)}</span>`;
-      const been = a => save.areas.includes(a) || a === 'meadow' ? t('area.' + a) : a === 'moon' ? t('hidden') : t('area.' + a);
-      return `<div class="sky-grid">${SPECIES.map(q => `<button type="button" data-kind="${q.id}" aria-pressed="${q.id === kind}" aria-label="${esc(s.book[q.id] ? t.of(q.stages[0].name) : t('unknown'))}">${s.book[q.id] ? faceOf({ species: q.id, stage: (s.book[q.id] & 2) && 1 }) : ghostOf(q.id)}</button>`).join('')}</div>
-        <div class="sky-where"><h1><i class="sky-dot-f" style="--c:${FAMILIES[k.family].color}"></i>${esc(met ? t.of(k.stages[0].name) : t('unknown'))}<small>${esc(t.of(RARITY[k.rarity].name))}</small></h1><p>${esc(t.of(k.note))}</p><div class="sky-chips">${here ? chip('paw', t('now') + ' · ' + been(here), true) : best(k.homes, 2, 0.35).map(a => chip('map', been(a))).join('')}${best(k.times, 2, 1.1).map(q => chip(q, t('time.' + q), sky.phase === q)).join('')}${best(k.weather, 2, 1.1).map(q => chip(q, t('weather.' + q), sky.weather === q)).join('')}</div></div>`;
-    },
+    twelve: () => dex.html(),
     map() {
       const sky = hooks.sky(), here = hooks.area(); return `<div class="sky-mapbox"><div><canvas></canvas></div><div class="sky-areas"><p class="sky-sky"><span>${icon(sky.phase)}${esc(t('time.' + sky.phase))}</span><span>${icon(sky.weather)}${esc(t('weather.' + sky.weather))}</span></p>${C.areas.map(a => { const hid = a.key === 'moon' && !save.areas.includes('moon'); return `<button type="button" data-area="${a.key}" class="${a.key === here ? 'is-here' : ''}" ${hid ? 'disabled' : ''}><span>${esc(hid ? t('hidden') : t('area.' + a.key))}</span>${hid ? '' : icon(a.key === here ? 'person' : 'paw')}</button>`; }).join('')}</div></div>`;
     },
@@ -59,26 +58,27 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
   function draw(all = true) {
     dirty = false; const s = S(), roll = sheet.querySelector('.sky-roll')?.scrollTop || 0; for (const b of el.querySelectorAll('[data-tab]')) b.setAttribute('aria-selected', String(b.dataset.tab === tab)); box.classList.toggle('is-wide', tab === 'map'); sheet.dataset.tab = tab; sheet.innerHTML = PAGE[tab](); const r = sheet.querySelector('.sky-roll'); if (r) r.scrollTop = roll;
     if (tab === 'friends') { const x = strip.scrollLeft, L = list(); strip.innerHTML = L.length < 2 ? '' : L.map(c => `<button type="button" data-c="${c.id}" aria-pressed="${c.id === pick}" aria-label="${esc(nameOf(c, zh))}">${faceOf(c)}${s.team.walk.includes(c.id) ? `<em>${icon('paw')}</em>` : ''}${canGrow(c, s.bag.shards) ? `<em class="up">${icon('grow')}</em>` : ''}</button>`).join(''); strip.scrollLeft = x; if (all) strip.querySelector('[aria-pressed=true]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' }); } else strip.innerHTML = '';
-    faces.fill(el); if (tab === 'map') chart(); cast();
+    if (tab === 'twelve') dex.after(sheet); faces.fill(el); if (tab === 'map') chart(); cast();
   }
-  function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => s.book[q.species] && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })); map.draw(e, { areas: save.areas, me, goal: hooks.goal?.(), dots }); }
+  function chart() { const e = sheet.querySelector('canvas'); if (!e) return; map ||= createMap(C); const s = S(), dots = hooks.wilds().filter(q => stateOf(s, q.species) && save.areas.includes(C.areaAt(q.x, q.z)?.key)).map(q => ({ x: q.x, z: q.z, color: FAMILIES[BY_ID[q.species].family].color })); map.draw(e, { areas: save.areas, me, goal: hooks.goal?.(), dots }); }
 
   // ------------------------------------------------------------ who stands on the left, under the sky
-  const at = faces.at, floor = new THREE.Group(), now = { key: '', B: null, thing: null, h: 1, r: 0.5, turn: 0.35, spin: 0, up: 0 }; let real = 0;
+  const at = faces.at, floor = new THREE.Group(), now = { key: '', B: null, thing: null, h: 1, r: 0.5, turn: 0.35, spin: 0, up: 0, slot: '', near: 0, tall: 1.62, mid: 0.78, high: 0.11 }; let real = 0;
   { const add = (r0, r1, h, y, color) => { const m = new THREE.Mesh(new THREE.CylinderGeometry(r0, r1, h, 64), w.look.toon({ color })); m.position.y = y; m.receiveShadow = true; floor.add(m); }; add(1, 1, 0.06, -0.03, 0xf3ead2); add(1.05, 1.02, 0.045, -0.062, 0x3f9484); add(1, 0.72, 0.16, -0.16, 0xe6d9b8); floor.visible = false; w.scene.add(floor); } // a low round stone with a jade edge
   function clear() { if (now.B) { beasts.free(now.B); now.B = null; } if (now.thing) { now.thing.dispose(); now.thing = null; } now.key = ''; }
   function cast() { // the one the sheet is about
-    const s = S(), c = mine(pick); let key = '', id = null, stage = 0, hue = 'plain', ghost = false;
-    if (tab === 'friends' && c) { id = c.species; stage = c.stage; hue = c.hue; key = c.id + c.stage; } else if (tab === 'twelve') { id = kind; stage = s.book[kind] & 2 ? 1 : 0; ghost = !s.book[kind]; key = kind + stage + ghost; } else if (tab === 'home' && item) key = 't_' + item; else key = tab;
+    const c = mine(pick), q = tab === 'twelve' && dex.shown(); let key = '', id = null, stage = 0, hue = 'plain', dark = false;
+    if (tab === 'friends' && c) { id = c.species; stage = c.stage; hue = c.hue; key = c.id + c.stage; } else if (q) { ({ id, stage, dark, key } = q); } else if (tab === 'home' && item) key = 't_' + item; else key = tab;
     if (key === now.key) return; clear(); now.key = key; now.turn = 0.35; now.spin = 0; now.up = 0;
-    if (id && beasts) { const B = beasts.make(id, stage, { hue }); now.B = B; w.scene.add(B.root); B.place(at.x, at.y, at.z, now.turn); if (ghost) B.fade(0.3); now.h = B.h; now.r = Math.max(B.r, B.h * 0.4); now.sized = false; }
+    if (id && beasts) { const B = beasts.make(id, stage, { hue }); now.B = B; w.scene.add(B.root); B.place(at.x, at.y, at.z, now.turn); if (dark) B.shade(1); now.h = B.h; now.r = Math.max(B.r, B.h * 0.4); now.sized = false; }
     else if (key[1] === '_' && w.pieces.thing && w.pieces.has?.(key)) { const T = now.thing = w.pieces.thing(key); T.group.position.set(at.x, at.y, at.z); w.scene.add(T.group); T.group.updateMatrixWorld(true); const q = new THREE.Box3().setFromObject(T.group).getSize(new THREE.Vector3()); now.h = q.y; now.r = Math.max(q.x, q.z) / 2; } else { now.h = 1.62; now.r = 0.62; }
     floor.position.set(at.x, at.y, at.z); { const r = now.r * 1.12 + 0.1; floor.scale.set(r, Math.min(1, r * 0.8 + 0.2), r); floor.visible = on && (!!now.B || !!now.thing || tab === 'me'); }
   }
+  const see = () => (tab === 'me' && now.near > real && NEAR[now.slot]) || [now.h, now.h * 0.48];
   const cam = w.camera, X = { x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0, face: 'happy' }, rest = { vx: 0, vy: 0, vz: 0, dead: 0, stun: 0, ground: { look: 'grass' }, jumps: 0 }, still = Object.assign(Object.create(p || null), rest);
   function aim() { // he stands in the middle of the free part of the picture, whatever its shape
-    const W = w.renderer.domElement.clientWidth, H = w.renderer.domElement.clientHeight, r = stage.getBoundingClientRect(), f = 26, tan = Math.tan(f * Math.PI / 360), keep = tab === 'friends' && strip.childElementCount ? 58 : 0, rh = Math.max(80, r.height - keep), d = Math.max((now.h * 1.02 + 0.12) / (rh * 0.6 / H), now.r * 2.5 / (r.width / H)) / (2 * tan) + now.r * 0.5;
-    const px = (r.left + r.width / 2 - W / 2) / H * 2 * tan * d, py = (r.top + rh * 0.53 - H / 2) / H * 2 * tan * d, m = at.y + now.h * 0.48; if (cam.view?.enabled) cam.clearViewOffset(); cam.fov = f; cam.updateProjectionMatrix(); cam.position.set(at.x - px, m + py + d * 0.11, at.z + d); cam.lookAt(at.x - px, m + py, at.z);
+    const W = w.renderer.domElement.clientWidth, H = w.renderer.domElement.clientHeight, r = stage.getBoundingClientRect(), f = 26, tan = Math.tan(f * Math.PI / 360), keep = tab === 'friends' && strip.childElementCount ? 58 : 0, rh = Math.max(80, r.height - keep), d = Math.max((now.tall * 1.02 + 0.12) / (rh * (tab === 'me' ? 0.7 : 0.6) / H), Math.min(now.r, now.tall) * 2.5 / (r.width / H)) / (2 * tan) + now.r * 0.5;
+    const px = (r.left + r.width / 2 - W / 2) / H * 2 * tan * d, py = (r.top + rh * 0.53 - H / 2) / H * 2 * tan * d, m = at.y + now.mid; if (cam.view?.enabled) cam.clearViewOffset(); cam.fov = f; cam.updateProjectionMatrix(); cam.position.set(at.x - px, m + py + d * now.high, at.z + d); cam.lookAt(at.x - px, m + py, at.z);
   }
 
   // ------------------------------------------------------------ fingers
@@ -94,25 +94,25 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     act('team', { [key]: [...new Set(l)].slice(0, 3) }); audio.play?.('tap'); now.B?.do('hop');
   }
   listen(el, 'click', e => {
-    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do || !on) return; if ('tab' in d) { tab = d.tab; audio.play?.('tap'); draw(); } else if ('photo' in d) hooks.photo(); else if ('leave' in d) hooks.leave(); else if (d.c) { pick = d.c; audio.play?.('tap'); draw(); now.B?.do('hop'); }
+    const b = e.target.closest('button'), d = b?.dataset; if (!b || d.do || !on) return; if ('tab' in d) { tab = d.tab; dex.open(); audio.play?.('tap'); draw(); } else if ('photo' in d) hooks.photo(); else if ('leave' in d) hooks.leave(); else if (d.dex || tab === 'twelve' && !d.c) { if (dex.tap(d, e)) draw(); } else if (d.c) { pick = d.c; if (tab === 'twelve') tab = 'friends'; audio.play?.('tap'); draw(); now.B?.do('hop'); }
     else if (d.slot) { const c = mine(S().team[d.slot][+d.i]); if (c && c.id !== pick && S().creatures.length <= 3) { pick = c.id; draw(); } else put(d.slot, +d.i); } else if ('feed' in d) { const c = mine(pick), n = c && meal(c); if (n) { act('feed', { id: c.id, n }); now.B?.do('eat', { then: () => now.B?.do('happy') }); audio.play?.('gem'); } } else if ('grow' in d) hooks.grow(mine(pick));
-    else if (d.kind) { kind = d.kind; audio.play?.('tap'); draw(); } else if (d.area) { audio.play?.('check'); hooks.goto(d.area); } else if (d.spot) { spot = d.spot; item = S().spots[spot] || item; audio.play?.('tap'); draw(); } else if (d.thing) { const s = S().spots, fits = q => q && BIG[SIZE[d.thing]] <= BIG[q.size]; if (!fits(C.spots.find(q => q.id === spot))) spot = (C.spots.find(q => fits(q) && s[q.id] === d.thing) || C.spots.find(q => fits(q) && !s[q.id]) || C.spots.find(fits)).id; /* too big for here: it finds a place where it does fit */ const off = s[spot] === d.thing; item = d.thing; act('place', { spot, item: off ? null : item }); audio.play?.(off ? 'tap' : 'check'); draw(); }
-    else if (d.look) { hooks.look({ [d.look]: d.look === 'who' ? d.v : +d.v }); audio.play?.('tap'); draw(); } else if (d.quality) { hooks.set({ quality: d.quality }); draw(); }
+    else if (d.area) { audio.play?.('check'); hooks.goto(d.area); } else if (d.spot) { spot = d.spot; item = S().spots[spot] || item; audio.play?.('tap'); draw(); } else if (d.thing) { const s = S().spots, fits = q => q && BIG[SIZE[d.thing]] <= BIG[q.size]; if (!fits(C.spots.find(q => q.id === spot))) spot = (C.spots.find(q => fits(q) && s[q.id] === d.thing) || C.spots.find(q => fits(q) && !s[q.id]) || C.spots.find(fits)).id; /* too big for here: it finds a place where it does fit */ const off = s[spot] === d.thing; item = d.thing; act('place', { spot, item: off ? null : item }); audio.play?.(off ? 'tap' : 'check'); draw(); }
+    else if (d.look) { hooks.look({ [d.look]: d.look === 'who' ? d.v : +d.v }); if (d.look === 'umbrella') nearer('umbrella'); else now.near = 0; audio.play?.('tap'); draw(); } else if (d.quality) { hooks.set({ quality: d.quality }); draw(); }
   });
   listen(el, 'input', e => { const i = e.target; if (!i.dataset.set) return; if (i.type === 'range') { i.style.setProperty('--v', `${(i.value - i.min) / (i.max - i.min) * 100}%`); hooks.set({ [i.dataset.set]: +i.value }); } else hooks.set({ [i.dataset.set]: i.checked }); });
   listen(sheet, 'pointerup', e => { if (tab !== 'map' || e.target.tagName !== 'CANVAS' || !map) return; const q = map.at(e.target, e.clientX, e.clientY), a = C.areaAt(q.x, q.z); if (a && (a.key !== 'moon' || save.areas.includes('moon'))) { audio.play?.('check'); hooks.goto(a.key); } });
   listen(window, 'resize', () => { if (on && tab === 'map') chart(); });
 
   return {
-    open(to, focus) { on = true; if (to) tab = to; if (focus && mine(focus)) { pick = focus; tab = to || 'friends'; } else if (focus && C.spots.some(q => q.id === focus)) spot = focus; if (!mine(pick)) pick = list()[0]?.id || null; w.look.follow(at.x, at.y, at.z); w.look.time?.(DAY, true); draw(); },
-    close() { on = false; clear(); floor.visible = false; drag = null; },
+    open(to, focus) { on = true; if (to) tab = to; dex.open(tab === 'twelve' ? focus : null); if (focus && mine(focus)) { pick = focus; tab = to || 'friends'; } else if (focus && C.spots.some(q => q.id === focus)) spot = focus; if (!mine(pick)) pick = list()[0]?.id || null; w.look.follow(at.x, at.y, at.z); w.look.time?.(DAY, true); draw(); },
+    close() { on = false; dex.leave(); clear(); floor.visible = false; drag = null; },
     changed() { if (on) dirty = true; },
     frame(dt, tm) {
       real = tm; if (dirty) draw(false); faces.pump(false); w.look.follow(at.x, at.y, at.z); if (!drag) { now.turn += now.spin * dt; now.spin *= Math.exp(-dt * 4); }
-      if (tab === 'me' && you) { X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = now.turn; w.people.pose(you, still, at.x, at.y, at.z, now.turn, dt, tm, X); } else if (now.B) { now.B.place(at.x, at.y, at.z, now.turn); now.B.lookAt?.(cam.position.x, cam.position.y - 0.2, cam.position.z); } now.thing?.update(tm); if (now.thing) now.thing.group.rotation.y = now.turn;
-      if (now.B && !now.sized && beasts.ready(now.B.id ?? kind)) { now.sized = true; beasts.update(0.02, tm, cam); const b = sizeOf(now.B.root, at.x, at.y, at.z); if (b) { now.h = b.hi; now.r = Math.max(b.r * 0.85, b.hi * 0.36); } }
-      aim(); cam.updateMatrixWorld(); beasts?.update(dt, tm, cam); w.look.render(dt);
+      if (tab === 'me' && you) { X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = now.turn; X.umbrella = now.slot === 'umbrella' && now.near > real ? 1 : 0; w.people.pose(you, still, at.x, at.y, at.z, now.turn, dt, tm, X); } else if (now.B) { now.B.place(at.x, at.y, at.z, now.turn); now.B.lookAt?.(cam.position.x, cam.position.y - 0.2, cam.position.z); } now.thing?.update(tm); if (now.thing) now.thing.group.rotation.y = now.turn;
+      if (now.B && !now.sized && beasts.ready(now.B.id)) { now.sized = true; beasts.update(0.02, tm, cam); const b = sizeOf(now.B.root, at.x, at.y, at.z); if (b) { now.h = b.hi; now.r = Math.max(b.r * 0.85, b.hi * 0.36); } }
+      { const [h, m, u = 0.11] = see(), k = tab === 'me' ? 1 - Math.exp(-dt * 5) : 1; now.tall += (h - now.tall) * k; now.mid += (m - now.mid) * k; now.high += (u - now.high) * k; } aim(); cam.updateMatrixWorld(); beasts?.update(dt, tm, cam); w.look.render(dt);
     },
-    dispose() { clear(); for (const f of on_) f(); floor.removeFromParent(); el.remove(); }, debug: { get tab() { return tab; }, get pick() { return pick; }, now },
+    dispose() { clear(); for (const f of on_) f(); floor.removeFromParent(); el.remove(); }, debug: { get tab() { return tab; }, get pick() { return pick; }, now, dex },
   };
 }
