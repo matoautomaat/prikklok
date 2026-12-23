@@ -102,7 +102,12 @@ export async function createFair(X) {
   }
 
   return {
-    group, S, F, ride: ride_, seek(d) { shift += d; T += d; if (ride_.on) ride_.on.t += d; }, settle() { lens.k = 1; ride_.k = 1; }, set eye(v) { eye = v; }, // for looking at the rides in pictures
+    group, S, F, ride: ride_, seek(d) { shift += d; T += d; if (ride_.on) ride_.on.t += d; }, settle() { lens.k = 1; ride_.k = 1; }, set eye(v) { eye = v; },
+    probe(k, sec, dt = 1 / 60) { // how the lens itself moves on a ride, in numbers: nothing is drawn
+      const c = w.camera, keep = T, r = { def: RIDES[k], i: 0, wait: 0, t: 5 }; if (r.def.train) r.i = standing(r.def.train, r.def.n).i; r.def.enter?.(r); ride_.on = r; ride_.k = 1; ride_.eyes = !r.def.far; ride_.eyesK = r.def.far ? 0 : 1; Object.assign(ride_.look, { yaw: 0, pitch: 0, idle: 9 }); camYaw = cam.yaw = 0; cam.pitch = CP; lens.k = 1; const o = { v: 0, a: 0, turn: 0, jerk: 0, roll: 0, low: 1e9, high: -1e9 }, P0 = [], R3 = new V(); let q = null, d0 = 0;
+      for (let i = 0; i < sec / dt; i++) { T += dt; r.t += dt; look(dt); const n = c.position.clone(); if (q) { const a = q.angleTo(c.quaternion) * 180 / PI; if (a > o.turn) { o.turn = a; o.turnAt = +(i * dt).toFixed(1); } o.jerk = max(o.jerk, abs(a - d0)); d0 = a; } q = c.quaternion.clone(); R3.set(1, 0, 0).applyQuaternion(q); o.roll = max(o.roll, abs(asin(clamp(R3.y, -1, 1))) * 180 / PI); o.low = min(o.low, n.y); o.high = max(o.high, n.y); P0.push(n); const l = P0.length; if (l > 2) { const v = P0[l - 1].distanceTo(P0[l - 2]) / dt; o.v = max(o.v, v); const e = P0[l - 1].clone().addScaledVector(P0[l - 2], -2).add(P0[l - 3]).length() / dt / dt; if (e > o.a) { o.a = e; o.aAt = +(i * dt).toFixed(1); } if (l > 4) P0.shift(); } }
+      r.def.end?.(r); ride_.on = null; T = keep; for (const n in o) o[n] = +o[n].toFixed(2); return o;
+    }, // for looking at the rides in pictures
     R, get T() { return T; }, enter: k => { const r = { def: RIDES[k], i: 0, wait: 0, t: 0 }; if (r.def.train) r.i = standing(r.def.train, r.def.n).i; r.def.enter?.(r); sit(r); }, rides: RIDES, stalls: St, boat,
     get busy() { return ride_.on ? ride_.on.def.key : St.busy; }, get near() { return ride_.on ? OUT : St.busy ? St.out : near; }, get view() { return ride_.on ? { dist: 4, up: 1 } : St.view; },
     update(dt, real) {

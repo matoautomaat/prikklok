@@ -1,3 +1,3 @@
 #!/bin/bash
-# go.sh out.jpg parts...: runs r.sh and waits for it (at most 170 s), prints the log
-D=$(dirname "$0"); L=$D/shots/$1.log; : > $L; (bash $D/r.sh "$@" > $L 2>&1 &); for i in $(seq 1 34); do sleep 5; grep -q "^all\|FAIL\|Kill" $L && break; done; cut -c1-700 $L
+# go.sh out.jpg parts...: puts r.sh in the queue and waits for it (at most 105 s); then: w.sh out.jpg waits on
+D=$(dirname "$0"); cd "$D"; L=shots/$1.log; : > $L; setsid nohup bash r.sh "$@" > $L 2>&1 < /dev/null & bash "$(dirname "$0")/w.sh" "$1"
