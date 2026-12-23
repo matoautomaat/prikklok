@@ -1,0 +1,4 @@
+#!/bin/bash
+# tests.sh : every test file by itself, one after another -> tests.txt
+cd /home/user/prikklok-turtle; O=/tmp/claude-0/s/315604982439/scratchpad/tb_doubt/tests.txt; : > $O
+for f in tests/sky/*.test.mjs tests/echo/*.test.mjs; do E=; [ $f = tests/echo/server.test.mjs ] && export POSTGRES_JS=/tmp/claude-0/s/315604982439/scratchpad/tb_catch/pg/x/package/src/index.js; T=$(date +%s); timeout 280 node --test --test-reporter=tap $f > /tmp/claude-0/s/315604982439/scratchpad/tb_doubt/t.out 2>&1; c=$?; echo "$f exit=$c $(grep -E '^# (tests|pass|fail|skipped)' /tmp/claude-0/s/315604982439/scratchpad/tb_doubt/t.out | tr -d '#\n') $(( $(date +%s) - T ))s" >> $O; [ $c = 0 ] || grep -B1 -A12 "^not ok\|^    not ok" /tmp/claude-0/s/315604982439/scratchpad/tb_doubt/t.out | head -60 >> $O; done; echo DONE >> $O
