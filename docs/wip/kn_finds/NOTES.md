@@ -9,3 +9,7 @@ Not ours: play 16 (WARDROBE), duel 6, sound 7 (battles), Asami's body (HEROES).
 09:39 waiting in the queue: jobs4 (day: cat, chest, milestone, pads -> f_*), jobs6 (Asami joins -> m_*), jobs7 (night, roof -> n_*). In jobs wait for the state of the game (till), not for seconds: 1-3 pictures a second here.
 09:48 what comes out rises only when its material is ready (look.js meet(): layers.mask 0 until then). jobs8 = p_* checks it at night.
 09:50 Asami waits until every mesh of hers can be drawn (whole()); jobs9 = q_* checks the join film again.
+09:56 READY. Seen in the real game at 390x844: cat day and night, chest -> hat -> "Aandoen", 10th cat -> panda hat, Asami no (level 5) and yes (level 16, join film, wreath), page Verzameling, drum and lily, chest on the roof. Pictures: shots/s5 (book), s9, s11.jpg.
+Cost: 5-7 draw calls near a chest (was 14-17). Tests: treasures 8, finds 6, finds_play 6, isles 8, play 23, dex 14, heroes 9, wear 7, rules 24, world 16 green. Red and not ours: duel 6, sound 7 (battles).
+Left: real iPhone (rate, sound of the cats); pads and roof not walked by hand in the picture, only in the tests with the real moves; Noor / Elias / masker wait for HEROES; the server test with Postgres skips itself here; nobody is told when something new arrives in a chest opened long ago (hello -> found): it is simply in the wardrobe.
+Look: server on 8177 is stopped, start it again; jobs*.js + batch.cjs ({ level: 16 } makes the first friend strong).
