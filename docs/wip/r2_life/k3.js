@@ -1,0 +1,10 @@
+await at('kitchen', 1200); const c = by('s3'), j = by('s4'); await spot(-20.5, -3.2, -1.2, 1000); let n;
+log.push('wok ' + JSON.stringify([c.x, c.z, c.act, c.sn])); n = 0; while (c.act !== 'wok' && n++ < 200) sim(0.1); n = 0; while (c.sn !== 3 && n++ < 300) sim(0.05);
+await out('k3_wok', { n: 12, dt: 0.077, first: true, fov: 26, cam: on(c, 2.1, 1.75, 1.6, 1.12) });
+await out('k3_wok2', { n: 12, dt: 0.077, first: true, fov: 30, cam: on(c, 1.9, 0.6, 1.75, 1.05) });
+n = 0; while (j.act !== 'chop' && n++ < 400) sim(0.2, 1 / 30); sim(0.8);
+await out('k3_chop', { n: 12, dt: 0.06, first: true, fov: 26, cam: on(j, 1.7, 0.7, 1.75, 1.05) });
+n = 0; while (j.act !== 'fold' && n++ < 400) sim(0.2, 1 / 30); sim(1);
+await out('k3_fold', { n: 12, dt: 0.25, first: true, fov: 26, cam: on(j, 1.7, 0.7, 1.75, 1.05) });
+const b = by('s5'); await at('bar', 1200); log.push([b.x, b.z, b.yaw, b.act]);
+await out('k3_bar', { n: 12, dt: 0.4, first: true, fov: 26, cam: on(b, 2.6, 0.35, 1.5, 1.2) });

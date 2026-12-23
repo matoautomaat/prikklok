@@ -9,7 +9,7 @@ R = dict(dado=(0, 0, 544, 256), woodwall=(0, 256, 544, 768), marble=(544, 0, 105
          warrior=(0, 768, 512, 1280), hero=(512, 768, 1024, 1280), etch=(1024, 768, 1536, 1024), paint=(1536, 768, 1888, 928), shade=(1536, 928, 1664, 1056), hat=(1664, 928, 1792, 1056), carve=(1792, 928, 2048, 1184), panel=(1888, 768, 1952, 928), blind=(1952, 768, 2048, 928),
          noodle=(1024, 1024, 1280, 1280), rice=(1280, 1024, 1536, 1280), curry=(0, 1280, 256, 1536), babi=(256, 1280, 512, 1536), wok=(512, 1280, 768, 1536), broth=(768, 1280, 1024, 1536), duck=(1024, 1280, 1280, 1536), crisp=(1280, 1280, 1536, 1536), plate=(1536, 1056, 1792, 1312), bottle=(1536, 1312, 2048, 1440), petal=(1536, 1440, 1664, 1536), leaf=(1664, 1440, 1792, 1536), napkin=(1792, 1184, 1920, 1312), yellow=(1920, 1184, 2048, 1312), door=(1792, 1440, 2048, 1536),
          flat=(0, 1536, 2048, 1600), etch2=(0, 1600, 512, 1856), panelwood=(512, 1600, 768, 1856),
-         back=(768, 1600, 944, 1856), rear=(944, 1600, 1120, 1856), seat=(1120, 1600, 1312, 1792), side=(1120, 1792, 1312, 1856), arm=(768, 1856, 1024, 2048), piece=(1024, 1856, 1152, 2048), linen=(1312, 1600, 1568, 1856), drawers=(1568, 1600, 1824, 1728), exit=(1824, 1600, 1952, 1664), gift=(1312, 1856, 1568, 2048), sky=(1952, 1600, 2048, 1728), frame=(1568, 1728, 1824, 1792), rail=(1152, 1856, 1312, 1920), beam=(0, 1856, 512, 1984))
+         back=(768, 1600, 944, 1856), rear=(944, 1600, 1120, 1856), seat=(1120, 1600, 1312, 1792), side=(1120, 1792, 1312, 1856), arm=(768, 1856, 1024, 2048), piece=(1024, 1856, 1152, 2048), linen=(1312, 1600, 1568, 1856), drawers=(1568, 1600, 1824, 1728), exit=(1824, 1600, 1952, 1664), gift=(1312, 1856, 1568, 2048), sky=(1952, 1600, 2048, 1728), frame=(1568, 1728, 1824, 1792), rail=(1152, 1856, 1312, 1920), cloth=(1568, 1792, 1824, 2048), beam=(0, 1856, 512, 1984))
 rng = np.random.default_rng(5)
 srgb = lambda h: np.array([int(h[i:i+2], 16) for i in (1, 3, 5)], float)/255
 # plain colours: steps of 64 dots in the row 'flat'
@@ -76,7 +76,8 @@ def woodwall(w=544, h=512):                                      # the wooden wa
     for k in range(3): x = k*181; a[:, x:x+2] *= .50; a[:, x+2:x+4] *= 1.16
     return a
 def plaster(n=256):                                              # white wall: broad strokes, warm and cool
-    return brushed(n, n, ('#EFE8DC', '#E9E1D3', '#F4EEE4', '#E6E0DA', '#F1E7D6'), 520, (30, 90), (9, 26), 20, 31, 44, .8, .3)
+    return brushed(n, n, ('#F0EBE1', '#EDE7DC', '#F3EEE6', '#EBE6DF', '#F1EADE'), 520, (30, 90), (9, 26), 20, 31, 44, .8, .3)
+def cloth(n=256): a = plaster(n); return a*.25+srgb('#F6F3EC')*.75                            # the white cloth under the ceiling: hardly any paint to see
 LEATHER = ('#D9CCB4', '#E3D8C3', '#CFC0A6', '#EAE1CF', '#D3C6AE')
 def leather(w, h, seed, ang=90): a = brushed(w, h, LEATHER, w*h//90, (20, 70), (8, 22), ang, seed, 30, .5, .4); return a*.55+srgb('#E0D5C0')*.45*(.98+.04*noise(w, h, 40, octaves=2, seed=seed))[..., None]
 def seam(a, pts, S=1):                                           # a stitched seam: dark groove, light lip
@@ -109,7 +110,7 @@ def gift(w=256, h=192):                                          # four boxes wi
         p = np.ones((h, 64, 3))*srgb(b); r = np.hypot((x-32)/17., (y-112)/34.); p = np.where((r < 1)[..., None], srgb(c)*(1.15-.4*r[..., None]), p); p[(np.abs(x-32) < 5) & (y > 48) & (y < 84)] = srgb(c); p[(np.abs(x-32) < 6) & (y > 40) & (y < 52)] = srgb(l); p[(np.abs(x-32) < 12) & (y > 108) & (y < 126)] = srgb(l); p[y > 158] = srgb(l)*.8; p *= (1.08-.22*np.abs(x/32.-1))[..., None]; p[:, :2] *= 1.5; p[:, -2:] *= .5; a[:, k*64:k*64+64] = p
     return a
 def sky(w=96, h=128): y = np.linspace(0, 1, h)[:, None]*np.ones((1, w)); a = ramp(y, '#DDEFFA', '#EAF6FB', '#CFE6C0', '#9CC77E'); return a
-def rail(w=160, h=64): a = brushed(w, h, ('#B4674A', '#C07850', '#A9593C', '#CC8A60'), 120, (40, 140), (2, 6), 0, 271, 60, .02); y = np.arange(h)[:, None]; return a*(1.16-.5*ss(y, 24, 60)-.3*np.exp(-((y-30)/3.)**2))[..., None]
+def rail(w=160, h=64): a = brushed(w, h, ('#9A5038', '#A65E42', '#8F4732', '#B06E4E'), 120, (40, 140), (2, 6), 0, 271, 60, .02); y = np.arange(h)[:, None]; return a*(1.16-.5*ss(y, 24, 60)-.3*np.exp(-((y-30)/3.)**2))[..., None]
 def beam(w=512, h=128):                                          # the dark carved beams of the big lamps
     a = brushed(w, h, ('#3A2214', '#4E2F1B', '#5F3B22', '#2C190E'), 420, (60, 200), (2, 7), 0, 281, 60, .02); y = np.arange(h)[:, None]; a *= (1.12-.3*(y/h))[..., None]; edge(a, 6, 14, w-7, h-15, 6, .6, .5, '#A8763C'); q = im(a); d = ImageDraw.Draw(q)
     for x in range(30, w-30, 46):
@@ -302,7 +303,7 @@ def paint():
     A = np.ones((N, N, 4)); A[..., :3] = srgb('#8A6A50')
     def put(k, a): x0, y0, x1, y1 = R[k]; h, w = min(a.shape[0], y1-y0), min(a.shape[1], x1-x0); A[y0:y0+h, x0:x0+w, :a.shape[2]] = a[:h, :w]
     for k, f in dict(dado=dado, woodwall=woodwall, plaster=plaster, marble=marble, stone=stone, wood=lambda: cherry(256, 256, 13), table=table, mat=mat, front=front, etch=etch, paint=painting, shade=shade, hat=hat, carve=carve, panel=panel, blind=blind, warrior=warrior, hero=hero, noodle=noodle, rice=rice, curry=curry, babi=babi, wok=wok, broth=broth, duck=duck, crisp=crisp, plate=plate, bottle=bottle, petal=petal, leaf=leaf, napkin=napkin, yellow=yellow, door=door, etch2=etch2, panelwood=lambda: brushed(256, 256, ('#2A1913', '#3A241B', '#4A3024', '#221410'), 420, (60, 200), (2, 9), 90, 181, 50, .02),
-                     back=back, rear=rear, seat=seat, side=side, arm=arm, piece=lambda: leather(128, 192, 245), linen=linen, drawers=drawers, exit=exit_, gift=gift, sky=sky, frame=framew, rail=rail, beam=beam).items(): put(k, f())
+                     back=back, rear=rear, seat=seat, side=side, arm=arm, piece=lambda: leather(128, 192, 245), linen=linen, drawers=drawers, exit=exit_, gift=gift, sky=sky, frame=framew, rail=rail, cloth=cloth, beam=beam).items(): put(k, f())
     x0, y0 = R['flat'][:2]
     for k, i in FX.items(): A[y0:y0+64, x0+i*64:x0+i*64+64, :3] = srgb(FLAT[k])
     return A

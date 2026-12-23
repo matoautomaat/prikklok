@@ -96,14 +96,14 @@ for x in np.linspace(vx0+.02, MX-.10, 8):
         else: quad(fV, a+A3(.05*n, 0, 0) if n > 0 else b-A3(.05, 0, 0), l if n > 0 else -l, (0, .13, 0), 'white', 0, 6, 1); 
 box(fV, ((vx0+MX)/2, slope((vz0+vz1)/2)-.17, (vz0+vz1)/2), ((MX-vx0)/2, .05, .06), 'white', 0, faces='yzZ')
 HANG = []                                                        # where the cloth is held up: the small spots hang there
-def cloth(p, x0, z0_, x1, z1_, inn=2.0, long=4, short=2, yw=2.92, y=C-.05, ns=6, nt=8): # white cloth: from points in the middle of the ceiling every sail hangs down to the wall, hollow between two points
+def cloth(p, x0, z0_, x1, z1_, inn=2.0, long=4, short=2, yw=2.98, y=C-.05, ns=6, nt=8): # white cloth: from points in the middle of the ceiling every sail hangs down to the wall, hollow between two points
     ix0, ix1, iz0, iz1 = x0+inn, x1-inn, z0_+inn, z1_-inn; L = lambda a, b, n: [a+(b-a)*k/n for k in range(n+1)]; ring = lambda X0, Z0, X1, Z1: [(X1, z) for z in L(Z0, Z1, long)]+[(x, Z1) for x in L(X1, X0, short)[1:]]+[(X0, z) for z in L(Z1, Z0, long)[1:]]+[(x, Z0) for x in L(X0, X1, short)[1:-1]]
     I_, O = [np.array(q) for q in (ring(ix0, iz0, ix1, iz1), ring(x0, z0_, x1, z1_))]; n = len(I_); HANG.extend(map(tuple, I_)); s_, t_ = np.meshgrid(np.linspace(0, 1, ns+1), np.linspace(0, 1, nt+1)); q = 4*t_*(1-t_)
     for k in range(n):
-        a, b, c, d = I_[k], I_[(k+1) % n], O[k], O[(k+1) % n]; s2 = s_+(1-s_)*q*.34; P_ = ((a*(1-t_[..., None])+b*t_[..., None])*(1-s2[..., None])+(c*(1-t_[..., None])+d*t_[..., None])*s2[..., None]); fold = .012*np.sin(t_*TAU*4)*(1-s_)*np.sin(np.pi*t_); yy = y+(yw-y)*s_**1.15-q*(.03+.20*np.sin(np.pi*np.clip(s_, 0, 1))**.9*(1-.25*s_))+fold; V = np.stack([P_[..., 0], yy, P_[..., 1]], -1)
+        a, b, c, d = I_[k], I_[(k+1) % n], O[k], O[(k+1) % n]; s2 = s_+(1-s_)*q*.34; P_ = ((a*(1-t_[..., None])+b*t_[..., None])*(1-s2[..., None])+(c*(1-t_[..., None])+d*t_[..., None])*s2[..., None]); yy = y+(yw-y)*s_**1.15-q*(.025+.13*np.sin(np.pi*np.clip(s_, 0, 1))**.9*(1-.25*s_)); V = np.stack([P_[..., 0], yy, P_[..., 1]], -1)
         N_ = np.cross(np.gradient(V, axis=1), np.gradient(V, axis=0)); N_ /= np.linalg.norm(N_, axis=-1, keepdims=True); N_ *= -np.sign(N_[..., 1:2]+1e-9); g = np.arange((ns+1)*(nt+1)).reshape(nt+1, ns+1); F_ = np.stack([g[:-1, :-1], g[:-1, 1:], g[1:, 1:], g[:-1, :-1], g[1:, 1:], g[1:, :-1]], -1).reshape(-1, 3); W_ = V.reshape(-1, 3)
         if np.cross(W_[F_[0, 1]]-W_[F_[0, 0]], W_[F_[0, 2]]-W_[F_[0, 0]])[1] > 0: F_ = F_[:, ::-1]
-        p.add(W_, N_.reshape(-1, 3), uvs('plaster', s_.ravel(), t_.ravel()), F_)
+        p.add(W_, N_.reshape(-1, 3), uvs('cloth', s_.ravel(), t_.ravel(), 14), F_, glow(.05))
 CX = b0[0]+.12; cloth(pile('room_cloth'), CX, bz+.02, MX-TH, vz0-TH-.01); ceil(sB, D['kitchen'][0], bz, MX, vz0)
 def spot(p, x, z, y=C): lathe(p, [(.045, y-.02), (.076, y-.002)], 9, (x, 0, z), 'frame', shiny(.6)); lathe(p, [(0, y-.016), (.046, y-.019)], 9, (x, 0, z), 'glow', glow(1)); LAMPS.append((x, y-.05, z, .55, 's'))
 LAMPS = []                                                       # what gives light in the evening: x, y, z, how much, kind (p = ball, s = down)
@@ -155,15 +155,26 @@ def pad(p, w, h, prof, M, at, r, cr=.05, k=3, bend=0., a=shiny(.30), flip=False,
     if flip: F_ = F_[:, ::-1]
     p.add(V@M.T+A3(*at), N_@M.T, uvs(r, U[:, 0], U[:, 1]), F_, a)
 def rotx(a): c, s = np.cos(a), np.sin(a); return np.array([[1, 0, 0], [0, c, -s], [0, s, c]])
-def chair(p, arms, far=False):                                   # cream leather over a soft cushion, a high back that leans a little, dark tapered legs. It looks to +z, 0,0 is where you sit
-    H = P['SEAT_H']; w = .245 if arms else .222; UPR = rotx(-np.pi/2); L = rotx(-.135); bh = .30; at = A3(0, H+.235, -.262); f = dict(u=(.02, .98), v=(.02, .98)); k = 1 if far else 3 # UPR: the flat side of the cushion looks up. The back: its front side .21 behind the middle at the height of the seat
-    if far: pad(p, w, .232, [(0, -.075, .9), (.012, .012, .6)], UPR, (0, H-.024, .012), 'seat', .05, 2, **f); pad(p, w, bh, [(.004, -.040, .9), (.012, .034, .5)], L, at, 'back', .05, 2, **f); pad(p, w, bh, [(.004, -.040, .9)], L, at, 'rear', .05, 2, flip=True, **f)
-    else:
-        pad(p, w, .232, [(.004, -.075, 1), (0, -.030, 1), (.010, .006, .75), (.065, .024, .16)], UPR, (0, H-.024, .012), 'seat', .055, 2, **f); box(p, (0, H-.115, .0), (w-.012, .018, .215), 'leg', shiny(.4), faces='xXzZ')
-        pad(p, w, bh, [(.004, -.036, 1), (0, .004, 1), (.012, .032, .62), (.075, .043, .10)], L, at, 'back', .06, 3, bend=-.014, **f); pad(p, w, bh, [(.004, -.036, 1), (.030, -.047, .3)], L, at, 'rear', .06, 3, bend=-.014, flip=True, **f)
-    if arms:
-        for s in (-1, 1): Y = turn(s*np.pi/2); c = (s*(w+.028), H+.045, -.005); pad(p, .225, .165, [(0, -.045, 1), (0, .012, 1), (.022, .040, .4)][far:], Y, c, 'arm', .06, 2, **f); pad(p, .225, .165, [(0, -.044, 1), (.012, -.050, .3)][far:], Y, c, 'piece', .06, 2, flip=True, **f)
-    for sx in (-1, 1): tube(p, [(sx*(w-.032), H-.10, .19), (sx*(w-.024), 0, .205)], [.024, .014], 3 if far else 4, 'leg', shiny(.5)); tube(p, [(sx*(w-.032), H-.10, -.20), (sx*(w-.028), .16, -.222), (sx*(w-.024), 0, -.262)][::2 if far else 1], [.024, .020, .014][::2 if far else 1], 3 if far else 4, 'leg', shiny(.5))
+def cushion(p, O, prof, warp, regs, split, a=shiny(.22)):            # something upholstered: the outline O (x, y) from the back over the edge to the front. prof: [how far in from the edge, depth]; warp bends it; regs: paint of the back and of the front, they meet at ring split
+    O = np.array(O, float); e = np.roll(O, -1, 0)-O; e /= np.linalg.norm(e, axis=1, keepdims=True); m = e+np.roll(e, 1, 0); m = np.c_[m[:, 1], -m[:, 0]]; m /= np.maximum((m*m).sum(1)/2, .9)[:, None]; area = (O[:, 0]*np.roll(O[:, 1], -1)-np.roll(O[:, 0], -1)*O[:, 1]).sum(); m *= np.sign(area); n, k = len(O), len(prof)
+    R2 = [O-m*ins for ins, _ in prof]; P2 = np.concatenate(R2+[[R2[0].mean(0)], [R2[-1].mean(0)]]); D_ = np.r_[np.repeat([d for _, d in prof], n), prof[0][1]*1.06, prof[-1][1]*1.06]; V = np.array([warp(x, y, d) for (x, y), d in zip(P2, D_)]); F_ = []
+    for r in range(k-1):
+        for q in range(n): o, u = r*n+q, r*n+(q+1) % n; F_ += [[o, u, u+n], [o, u+n, o+n]]
+    F_ += [[k*n, (q+1) % n, q] for q in range(n)]+[[k*n+1, (k-1)*n+q, (k-1)*n+(q+1) % n] for q in range(n)]; F_ = np.array(F_); F_ = F_ if area > 0 else F_[:, ::-1]
+    c = np.cross(V[F_[:, 1]]-V[F_[:, 0]], V[F_[:, 2]]-V[F_[:, 0]]); N_ = np.zeros_like(V); [np.add.at(N_, F_[:, q], c) for q in range(3)]; N_ /= np.maximum(np.linalg.norm(N_, axis=1, keepdims=True), 1e-9); lo, hi = O.min(0), O.max(0); U = (P2-lo)/(hi-lo)*.92+.04; ring = np.where(np.arange(len(V)) < k*n, np.arange(len(V))//n, np.where(np.arange(len(V)) == k*n, 0, k)); low = ring[F_].min(1) < split
+    for side, reg_ in ((low, regs[0]), (~low, regs[1])): u, inv = np.unique(F_[side], return_inverse=True); p.add(V[u], N_[u], uvs(reg_, U[u, 0], U[u, 1]), inv.reshape(-1, 3), a)
+def arc(cx, cy, r, a0, a1, n): return [(cx+r*np.cos(q), cy+r*np.sin(q)) for q in np.linspace(a0, a1, n)]
+def chair(p, arms, far=False):                                   # cream leather over soft cushions: a back with a round top that leans and bends round you, dark tapered legs. It looks to +z, 0,0 is where you sit
+    H = P['SEAT_H']; w = .240 if arms else .218; q = np.pi/2; r = .095; top, low = H+.475, H-.075; k = 3 if far else 5   # the front side of the back lies .21 behind the middle at the height of the seat
+    out = arc(w-r, top-r, r, 0, q, k)+([] if far else [(0, top+.012)])+arc(-w+r, top-r, r, q, 2*q, k)+([(-w+.002, H+.10)] if not far else [])+[(-w+.016, low+.03), (-w+.04, low), (w-.04, low), (w-.016, low+.03)][1 if far else 0:3 if far else 4]+([(w-.002, H+.10)] if not far else [])
+    def warp(x, y, d): t = (y-low)/(top-low); s_ = y-H; return (x, y, -.250+d*(1.12-.32*t)-.13*s_-.12*max(s_, 0)**2+.026*(x/w)**2*np.clip(t*2.2, 0, 1))
+    cushion(p, out, [(.030, -.040), (0, -.004), (.026, .036)] if far else [(.075, -.050), (.020, -.041), (0, -.010), (.004, .014), (.034, .036)], warp, ('rear', 'back'), 1 if far else 2)
+    sq = lambda W_, D_, c, n_: arc(W_-c, D_-c, c, 0, q, n_)+arc(-W_+c, D_-c, c, q, 2*q, n_)+arc(-W_+c, -D_+c, c, 2*q, 3*q, n_)+arc(W_-c, -D_+c, c, 3*q, 4*q, n_)
+    cushion(p, sq(w+.004, .232, .055, 2 if far else 3), [(.012, -.095), (.012, .016)] if far else [(.012, -.095), (0, -.060), (.004, -.004), (.045, .024)], lambda x, y, d: (x, H-.012+d-.05*max(0, y-.10)**1.5, -y+.012), ('side', 'seat'), 0 if far else 2)
+    if arms: # the arm rests run down from the back to the front
+        side_ = [(-.235, H-.10), (.215, H-.10)]+arc(.170, H+.120, .058, 0, q, 2 if far else 4)+[(-.05, H+.205), (-.235, H+.255)]
+        for s in (-1, 1): cushion(p, [(z_, y) for z_, y in side_], [(.010, -.028), (.008, .028)] if far else [(.022, -.034), (0, -.018), (0, .018), (.022, .034)], (lambda s: lambda z_, y, d: (s*(w+.030+d+.012*(z_/.23)), y, z_))(s), ('arm', 'arm'), 0)
+    for sx in (-1, 1): tube(p, [(sx*(w-.030), H-.10, .185), (sx*(w-.022), 0, .205)], [.024, .014], 3 if far else 4, 'leg', shiny(.5)); tube(p, [(sx*(w-.032), H-.10, -.215), (sx*(w-.028), .16, -.235), (sx*(w-.022), 0, -.275)][::2 if far else 1], [.024, .020, .014][::2 if far else 1], 3 if far else 4, 'leg', shiny(.5))
 chair(pile('chair'), 0); chair(pile('armchair'), 1); chair(pile('chair_s'), 0, True); chair(pile('armchair_s'), 1, True); n0 = pile('napkin')
 for y, s, r in ((.0, 1., 0), (.0075, .93, .03), (.015, .86, .0)): box(n0, (r*.1, y+.0045, r*.05), (.052*s, .0042, .100*s), 'white', 0, r, 'xXYzZ', rs={'Y': 'napkin'})
 def wineglass(x, y, z): # thin, stands in the glass mesh

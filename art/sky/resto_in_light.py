@@ -24,7 +24,7 @@ def write(seats, LAMPS, FADE, BIG):
     A = T.paint(); B_ = np.clip(A[..., :3], 0, 1); small = B_.reshape(T.N//8, 8, T.N//8, 8, 3).mean((1, 3)); lin = lambda c: np.where(c <= .04045, c/12.92, ((np.maximum(c, 0)+.055)/1.055)**2.4); small = lin(small)
     size, at, turned, dens = place(); LM = np.array(size); say('light sheet', size, len(rects), 'pieces'); sh = {k: shell_done(k, at, turned, dens, LM) for k in shells}; parts = {k: v.done() for k, v in piles.items() if v.V}
     mean = {}
-    for k in TILES: r = R.get({'white': 'plaster', 'tile': 'plaster', 'ceil': 'plaster', 'leather': 'piece'}.get(k, k)); mean[k] = B_[r[1]:r[3], r[0]:r[2]].reshape(-1, 3).mean(0)
+    for k in TILES: r = R.get({'white': 'plaster', 'tile': 'plaster', 'ceil': 'cloth', 'leather': 'piece'}.get(k, k)); mean[k] = B_[r[1]:r[3], r[0]:r[2]].reshape(-1, 3).mean(0)
     mean['white'] = np.array([.86, .835, .79]); mean['tile'] = np.array([.72, .70, .66]); mean['ceil'] = np.array([.93, .92, .90]); names = list(TILES)
     # everything that stops or throws back light, in one piece; what gives light itself does not stop it
     Vs, Fs, Cs, n = [], [], [], 0
@@ -45,7 +45,9 @@ def write(seats, LAMPS, FADE, BIG):
     shell = mesh('shell', np.concatenate(Vq), np.concatenate(Fq), np.concatenate(Uq), np.tile([.6, .6, .6], (sum(len(f) for f in Fq), 1))); shell.data.materials.append(paint_mat(img))
     # one small tile for every point of the other things, a little before it, and six for every chair
     keys = [k for k in parts if k.startswith('room_')]; PV = np.concatenate([parts[k]['B'] for k in keys]); PN = np.concatenate([parts[k]['N'] for k in keys]); PN[np.linalg.norm(PN, axis=1) < .5] = (0, 1, 0); np_ = len(PV); six = np.array([(1, 0, 0), (-1, 0, 0), (0, 0, 1), (0, 0, -1), (0, 1, 0), (0, -1, 0)], float)
-    reach = lambda n: np.abs(parts['u_'+n]['V']).max(0); CV = [A3(x, F+(.86 if k == 4 else .42 if k == 5 else .70), z)+six[k]*(.30 if k < 4 else 0) for x, z, *_ in seats for k in range(6)]
+    def eye(x, z, yaw, k, d): # where the light of a chair is measured: never inside its own back. Before the back (what looks forward), well behind it, beside it, above and below the seat
+        f = A3(np.sin(yaw), 0, np.cos(yaw)); c = d@f; at_ = A3(x, 0, z); return at_+A3(0, F+.78, 0)-f*.02 if k == 4 else at_+A3(0, F+.40, 0)-f*.45 if k == 5 else at_-f*.10+A3(0, F+.86, 0) if c > .3 else at_-f*.20+d*.26+A3(0, F+.82, 0) if c < -.3 else at_+d*.285+A3(0, F+.80, 0)
+    reach = lambda n: np.abs(parts['u_'+n]['V']).max(0); CV = [eye(x, z, yaw, k, six[k]) for x, z, yaw, _ in seats for k in range(6)]
     for name, to, x, y, z, yaw, s, du in COPY: v = parts['u_'+name]['V']; m_ = (v.min(0)+v.max(0))/2; h_ = (v.max(0)-v.min(0))/2*s; hr = max(h_[0], h_[2]) if name != 'hatlamp' else .2; CV += [A3(x, y+m_[1]*s, z)+six[k]*((hr if k < 4 else h_[1])+.01)+(A3(0, .02, 0) if k < 4 else 0) for k in range(6)]
     CV = np.array(CV); PV = np.r_[PV, CV]; PN = np.r_[PN, np.tile(six, (len(seats)+len(COPY), 1))]; m = len(PV); side = int(np.ceil(np.sqrt(m))); up = np.where(np.abs(PN[:, 1:2]) < .9, A3(0, 1, 0)[None], A3(1, 0, 0)[None]); X = np.cross(up, PN); X /= np.linalg.norm(X, axis=1, keepdims=True); Y_ = np.cross(PN, X)
     o = PV+PN*.014; e = .006; quad4 = np.stack([o-X*e-Y_*e, o+X*e-Y_*e, o+X*e+Y_*e, o-X*e+Y_*e], 1).reshape(-1, 3); ix = np.arange(m); u0, v0 = ix % side, ix//side; uv = np.stack([np.stack([u0, v0], -1), np.stack([u0+1, v0], -1), np.stack([u0+1, v0+1], -1), np.stack([u0, v0+1], -1)], 1).reshape(-1, 2)/side; Fp = np.concatenate([np.stack([ix*4, ix*4+1, ix*4+2], -1), np.stack([ix*4, ix*4+2, ix*4+3], -1)])
@@ -86,25 +88,27 @@ def write(seats, LAMPS, FADE, BIG):
     out['at'] = np.array([(a[0], a[1], *((h, w) if tu else (w, h))) for a, tu, (w, h) in zip(at, turned, [(int(np.ceil(r[0]*d)), int(np.ceil(r[1]*d))) for r, d in zip(rects, dens)])]); out['PV'], out['PN'] = PV, PN
     np.savez(os.environ.get('ROOMS_RAW', '/tmp/rooms_raw.npz'), **out); print({k: np.percentile(v.mean(-1)[v.sum(-1) > 0], [5, 25, 50, 75, 95, 99]).round(3).tolist() for k, v in out.items()})
     finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG)
-def soft(a, at, s): # the grain of the light goes away, every piece on its own so nothing leaks from its neighbour on the sheet
+def soft(a, at, s, wide=None): # the grain of the light goes away, every piece on its own so nothing leaks from its neighbour on the sheet
     out = a.copy()
-    for x, y, w, h in at.astype(int): c = a[max(y-2, 0):y+h+2, max(x-2, 0):x+w+2]; m = (c.sum(-1) > 0).astype(float); g = nd.gaussian_filter(m, s, mode='constant')+1e-6; b = np.stack([nd.gaussian_filter(c[..., k]*m, s, mode='constant')/g for k in range(3)], -1); out[max(y-2, 0):y+h+2, max(x-2, 0):x+w+2] = b
+    for j, (x, y, w, h) in enumerate(at.astype(int)): s_ = s*(wide[j] if wide is not None else 1); c = a[max(y-2, 0):y+h+2, max(x-2, 0):x+w+2]; m = (c.sum(-1) > 0).astype(float); g = nd.gaussian_filter(m, s_, mode='constant')+1e-6; b = np.stack([nd.gaussian_filter(c[..., k]*m, s_, mode='constant')/g for k in range(3)], -1); out[max(y-2, 0):y+h+2, max(x-2, 0):x+w+2] = b
     return out
 def friends(v, V, N, r, groups): # the same for points: the average of the points round it that look the same way
     from scipy.spatial import cKDTree
     out = v.copy()
     for a, b, wide in groups: r_ = r*wide if r > .1 else r; T_ = cKDTree(V[a:b]); d, i = T_.query(V[a:b], k=min(14 if wide < 2 else 60, b-a), distance_upper_bound=r_); ok = np.isfinite(d); i = np.where(ok, i, 0); w = ok*np.clip((N[a:b][i]*N[a:b][:, None]).sum(-1)-.55, 0, 1)*np.exp(-(np.where(ok, d, 9)/r_*1.6)**2); w[:, 0] += 1e-4; out[a:b] = (v[a:b][i]*w[..., None]).sum(1)/w.sum(1)[:, None]
     return out
-def curve(x, k): return 1-np.exp(-np.maximum(x, 0)*k)              # soft at the top, so a sunny spot keeps its colour
-KD, KL = 1.05, 1.25
+def curve(x, k): return 1-np.exp(-np.maximum(x, 0)**.78*k)         # soft at the top: a sunny floor by the window stays a floor, and deep in the house it is not dark
+KD, KL = .60, 1.15
 def pale(a, k): g = (a*(.3, .55, .15)).sum(-1, keepdims=True); return g+(a-g)*k
 def finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG):
     at = out['at']; enc = lambda x: np.clip(x, 0, 1)**(1/2.2); s = size[0]/1024*(.55 if QUICK else 1)
-    dayw = pale(soft(out['bounce'], at, 3.2*s), .55)+soft(out['sky'], at, 1.7*s)+soft(out['sun'], at, .55); lampw = pale(soft(out['lamp'], at, 1.3*s)+soft(out['glow'], at, 3.2*s), .6); L = np.concatenate([enc(curve(dayw, KD)), enc(curve(lampw, KL))], 1); im = Image.fromarray((L*255).round().astype('u1')); im.save(f'{DST}/resto_light.webp', 'WEBP', quality=86, method=6)
+    of = lambda *n: {q['rc'] for s_ in shells.values() for q in s_.Q if q['r'] in [NR[k] for k in n]}; up, side_, tops = of('ceil'), of('plaster', 'woodwall', 'dado', 'stone')-of('ceil'), of('table', 'linen'); wide = np.array([3. if k in up else 1.5 if k in side_ else 1. for k in range(len(at))]); hue = np.ones(out['bounce'].shape[:2]+(1,), 'f4')*.5
+    for k, (x, y, w, h) in enumerate(at.astype(int)): hue[max(y-2, 0):y+h+2, max(x-2, 0):x+w+2] = .14 if k in up else .34 if k in side_ else .55   # white ceilings and walls hardly take the colour of the floor
+    dayw = pale(soft(out['bounce'], at, 3.2*s, wide)+soft(out['sky'], at, 1.7*s, wide), hue+.25)+soft(out['sun'], at, .55)*1.15; dayw = pale(dayw, np.minimum(hue+.3, 1)); lampw = pale(soft(out['lamp'], at, 1.3*s, wide)+soft(out['glow'], at, 3.2*s, wide), hue+.12); L = np.concatenate([enc(curve(dayw, KD)), enc(curve(lampw, KL))], 1); im = Image.fromarray((L*255).round().astype('u1')); im.save(f'{DST}/resto_light.webp', 'WEBP', quality=86, method=6)
     g, i = [], 0
     for k in keys: g.append((i, i+len(parts[k]['V']))); i += len(parts[k]['V'])
     p = {k: out[k].reshape(-1, 3)[:m] for k in ('pbounce', 'psky', 'psun', 'plamp', 'pglow')}; g = [(a, b, 3. if keys[j] == 'room_cloth' else 1.) for j, (a, b) in enumerate(g)]; f = lambda k, r: friends(p[k], out['PV'], out['PN'], r, g); pd, pl = curve(f('pbounce', .5)+f('psky', .3)+f('psun', .06), KD).mean(-1), curve(f('plamp', .16)+f('pglow', .5), KL).mean(-1); i = 0
-    for k in keys: q = parts[k]; n = len(q['V']); a, b = np.maximum(pd[i:i+n], .035), np.maximum(pl[i:i+n], .05); thin = np.isclose(q['A'], .001); a[thin] = .85; b[thin] = np.maximum(b[thin], .25); q['A'][thin] = 0; q['L'] = np.stack([np.ones(n), a, b], -1); i += n
+    for k in keys: q = parts[k]; n = len(q['V']); a, b = np.maximum(pd[i:i+n], .035), np.maximum(pl[i:i+n], .05); thin = np.isclose(q['A'], .001); a[thin] = .70; b[thin] = np.maximum(b[thin], .25); q['A'][thin] = 0; a, b = (.45*a+.55*max(np.percentile(a, 85), .34), .5*b+.5*np.percentile(b, 80)) if k == 'room_cloth' else (a, b); q['L'] = np.stack([np.ones(n), a, b], -1); i += n
     sd, sl = pd[np_:].reshape(-1, 6), pl[np_:].reshape(-1, 6); even = lambda a: a*.55+.45*np.maximum(a.mean(1, keepdims=True), np.sort(a, 1)[:, 3:5].mean(1, keepdims=True)); sd, sl = even(sd), even(sl)
     for k, q in parts.items():
         if 'L' in q: continue
@@ -122,7 +126,7 @@ def finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG):
     outp = []
     for k, q in sh.items(): outp.append(dict(name=k, V=np.round(q['V'], 4)/5, N=q['N'], U=q['U'], F=q['F'], C=q['C']))
     for k, q in parts.items(): q = order(weld(q)); big = k.startswith('room_') or k == 'glass'; outp.append(dict(name=k, V=(np.round(q['V'], 3) if k.startswith('room') else q['V'])/(5 if big else 1/4), N=q['N'], U=q['U'], F=q['F'], C=np.c_[np.round(q['L']*63)/63, q['A']]))
-    rg = {'white': 'plaster', 'tile': 'plaster', 'ceil': 'plaster', 'leather': 'piece'}
+    rg = {'white': 'plaster', 'tile': 'plaster', 'ceil': 'cloth', 'leather': 'piece'}
     pack(outp, dict(seats=[[*np.round(s[:3], 4).tolist(), int(s[3]), *np.round(np.r_[a, b], 3).tolist()] for s, a, b in zip(seats, sd, sl)], names=(nm := sorted({c[0] for c in COPY})), copies=[[nm.index(c[0]), ['room_north', 'room_south', 'room_bar', 'room_veranda', 'glass', 'hang'].index(c[1]), *[round(float(v), 3) for v in c[2:7]], c[7], *np.round(np.r_[a, b]*99).astype(int).tolist()] for c, a, b in zip(COPY, sd[len(seats):], sl[len(seats):])], size=SHEET, light=list(map(int, size)), tiles=[[k, *map(int, R[rg.get(k, k)]), round(TILES[k][0], 4), round(TILES[k][1], 4), round(TILES[k][2], 4), *np.round(mean[k], 4).tolist()] for k in TILES], fades=[[round(float(v), 3) for v in f] for f in FADE], big=BIG), f'{DST}/resto_in.pack')
     c = {o['name']: len(o['F']) for o in outp}; print(c); print('rooms', sum(v for k, v in c.items() if k.startswith(('room', 'shell'))), 'copies', sum(c['u_'+q[0]] for q in COPY), len(COPY), 'glass', c['glass'], 'chairs', sum(c['armchair' if s[3] else 'chair'] for s in seats), {k: os.path.getsize(f'{DST}/{k}')//1000 for k in ('resto_in.pack', 'resto_in.webp', 'resto_in_s.webp', 'resto_light.webp')}, 'kB'); say('done')
     if 'count' in sys.argv: [print(n, *k, open(f'{HERE}/{k[1]}').read().split('\n')[k[2]-1][:120]) for k, n in sorted(Pile.count.items(), key=lambda q: -q[1])[:45]]

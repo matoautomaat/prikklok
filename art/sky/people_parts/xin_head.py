@@ -39,7 +39,8 @@ def parts():
     j,f=cut(a,400); H=V[j]; H0=H; H=smooth_back(H,f); c=H[f].mean(1); m=~((c[:,1]>.991)); f=f[m]; f=f[np.isin(f[:,0],np.unique(f))]; g=comps(f,len(H)); n=np.bincount(g[f[:,0]],minlength=len(H)); f=f[n[g[f[:,0]]]>400]; i,f=np.unique(f,return_inverse=True); f=f.reshape(-1,3).astype('i4'); out['hair']=(H0[i],comb(place(fluff(H[i])).astype('f4'),f),f)      # the loose hair above his crown goes
     j,f=cut(~a&(V[G].mean(1)[:,1]>.849),200); out['skin']=(V[j],place(V[j]),f)
     c=V[G].mean(1); m=~a&(np.abs(c[:,0])>.0375)&(c[:,2]<-.026)&(c[:,2]>-.060)&(c[:,1]>.888)&(c[:,1]<.930); j,f=cut(m,200); out['ear']=(V[j],place(V[j]),f)
-    print({k:len(v[2]) for k,v in out.items()}); np.savez('xin_headparts.npz',**{f'{k}_{s}':a for k,v in out.items() for s,a in zip('RVF',v)}); return out
+    import xin_hair; h=out['raw_hair']=out['hair'][1:]; V_,F_,S_,nc=out['locks']=xin_hair.make(h,out['skin'][1:]); out['cap']=(V_,F_[:nc]); out['hair']=(back(V_),V_,F_)                                        # the raw hair only says how large the head of hair is
+    out={k:out[k] for k in ('hair','skin','ear','locks','cap','raw_hair')}; print({k:len(v[1]) for k,v in out.items()}); np.savez('xin_headparts.npz',**{f'{k}_{s}':a for k,v in out.items() if k in ('hair','skin','ear') for s,a in zip('RVF',v)}); return out
 def strands(hv,hf):
     """the loose hairs of his drawing: arcs from the parting, short ends at the sides and over the forehead; thin three-sided threads that stay near the hair"""
     from own import line_at
@@ -90,9 +91,9 @@ def loft(lo=False):
     V=np.array([[w*k*np.sin(t),AT[1]+(y-FROM[1])*(1.4 if y<.838 else S),AT[2]+(z-FROM[2])*k+d*k*np.cos(t)] for y,w,d,z in r for t in a]); return V.astype('f4'),quads(len(r),len(a),True).astype('i4')
 def face(p,n=1700):
     """... and light. Under the hair it stays a finger below it"""
-    V,F=dense(p['skin'][1],p['skin'][2]); D=V-C; R=np.linalg.norm(D,axis=1); D/=R[:,None]; far,hit=Tree(p['hair'][1],p['hair'][2]).rays(np.tile(C,(len(V),1))+D*.045,D,.3); lim=np.where(hit>=0,far+.045-.014,9.); bk=(D[:,2]<.15)|(V[:,1]>1.475); r=np.where(bk,np.minimum(R,np.maximum(lim,R*.5)),R); E=edges(F); q=r.astype('f4')
+    V,F=dense(p['skin'][1],p['skin'][2]); D=V-C; R=np.linalg.norm(D,axis=1); D/=R[:,None]; far,hit=Tree(*p['cap']).rays(np.tile(C,(len(V),1))+D*.045,D,.3); lim=np.where(hit>=0,far+.045-.014,9.); bk=(D[:,2]<.15)|(V[:,1]>1.475); r=np.where(bk,np.minimum(R,np.maximum(lim,R*.5)),R); E=edges(F); q=r.astype('f4')
     for _ in range(12): q=np.where(bk,np.minimum(blur(E,q,4,.6),r),R).astype('f4')
-    V=(C+D*q[:,None]).astype('f4'); d=V-C; d/=np.linalg.norm(d,axis=1,keepdims=True); fr=(up(d[:,2],-.05,.45)*up(-V[:,1],-1.475,-1.44)); nose=np.exp(-((V[:,0])/.022)**2-((V[:,1]-1.345)/.030)**2)*(V[:,2]>.09); jaw=up(-V[:,1],-1.325,-1.300)*up(V[:,2],-.01,.03); w=.05+fr*(.55+1.6*nose+.9*jaw)
+    V=(C+D*q[:,None]).astype('f4'); h=np.hypot(V[:,0],V[:,2]+.003); lim=.051+.10*up(V[:,1],1.334,1.372)+.05*up(V[:,2],-.045,.0); k=np.where(V[:,2]<0,np.minimum(1,lim/np.maximum(h,1e-6)),1.); V[:,0]*=k; V[:,2]=(V[:,2]+.003)*k-.003; d=V-C; d/=np.linalg.norm(d,axis=1,keepdims=True); fr=(up(d[:,2],-.05,.45)*up(-V[:,1],-1.475,-1.44)); nose=np.exp(-((V[:,0])/.022)**2-((V[:,1]-1.345)/.030)**2)*(V[:,2]>.09); jaw=up(-V[:,1],-1.325,-1.300)*up(V[:,2],-.01,.03); w=.05+fr*(.55+1.6*nose+.9*jaw)
     return simplify(V,F,n,w.astype('f4'))
 def uv(V):
     x,y,w,h=CELL; u=(V[:,0]-x)/w; v=1-(V[:,1]-y)/h; b=ramp(-V[:,2],-.066,-.028); s=np.where(V[:,0]<0,.012,.988); return np.clip(np.c_[u*(1-b)+s*b,v],.004,.996)
