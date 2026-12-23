@@ -1,0 +1,2 @@
+await open('lang=zh&film=0&weather=clear&hour=0.75&tier=medium', { empty: true }); await bot(); await ev(() => VT.run(2)); await shot('zh_haunt');
+await tap(371, 28); await ev(() => VT.run(1.2)); log('book', await ev(() => [...document.querySelectorAll('.sky-book button, [class*=book] button')].slice(0, 14).map(b => (b.dataset.tab || b.dataset.k || '') + ':' + (b.getAttribute('aria-label') || b.textContent.trim())))); await shot('zh_book');

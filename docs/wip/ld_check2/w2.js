@@ -1,0 +1,1 @@
+await fresh(); await open('lang=nl&film=0&weather=clear&hour=0.62&tier=medium&land=fair', { empty: true }); await bot(); await ev(() => VT.run(2)); log('new player straight in the fair', await ev(() => [H.state(), K.pub().friends || 'no friends', K.text()]));

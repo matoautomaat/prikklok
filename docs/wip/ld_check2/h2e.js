@@ -1,0 +1,1 @@
+await bot(); log(await ev(async () => { const g = __sky, l = []; g.set(3.4, 0, 27.8, Math.PI); await VT.run(1.2); g.act(); await VT.run(0.6); l.push(!!document.querySelector('.ht-ask')); return l; })); await tap(195, 120); await ev(() => VT.run(0.8)); log('after a tap beside it', await ev(() => !!document.querySelector('.ht-ask')));
