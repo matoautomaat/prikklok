@@ -109,7 +109,7 @@ def finish(out, A, sh, parts, keys, np_, m, side, size, mean, seats, FADE, BIG):
     for k in keys: g.append((i, i+len(parts[k]['V']))); i += len(parts[k]['V'])
     p = {k: out[k][::-1].reshape(-1, 3)[:m] for k in   # the first points lie in the lowest row of their picture
          ('pbounce', 'psky', 'psun', 'plamp', 'pglow')}; g = [(a, b, 3. if keys[j] == 'room_cloth' else 1.) for j, (a, b) in enumerate(g)]; f = lambda k, r: friends(p[k], out['PV'], out['PN'], r, g); pd, pl = curve(f('pbounce', .5)+f('psky', .3)+f('psun', .06), KD).mean(-1), curve(f('plamp', .16)+f('pglow', .5), KL).mean(-1); i = 0
-    for k in keys: q = parts[k]; n = len(q['V']); a, b = np.maximum(pd[i:i+n], .035), np.maximum(pl[i:i+n], .05); thin = np.isclose(q['A'], .001); a[thin] = .70; b[thin] = np.maximum(b[thin], .25); q['A'][thin] = 0; a, b = (.45*a+.55*max(np.percentile(a, 85), .34), .5*b+.5*np.percentile(b, 80)) if k == 'room_cloth' else (a, b); q['L'] = np.stack([np.ones(n), a, b], -1); i += n
+    for k in keys: q = parts[k]; n = len(q['V']); a, b = np.maximum(pd[i:i+n], .035), np.maximum(pl[i:i+n], .05); thin = np.isclose(q['A'], .001); a[thin] = .70; b[thin] = np.maximum(b[thin], .25); q['A'][thin] = 0; a, b = (.26*a+.74*max(np.percentile(a, 85), .45), .34*b+.66*np.percentile(b, 85)) if k == 'room_cloth' else (a, b); q['L'] = np.stack([np.ones(n), a, b], -1); i += n
     sd, sl = pd[np_:].reshape(-1, 6), pl[np_:].reshape(-1, 6); even = lambda a: a*.55+.45*np.maximum(a.mean(1, keepdims=True), np.sort(a, 1)[:, 3:5].mean(1, keepdims=True)); sd, sl = even(sd), even(sl)
     for k, q in parts.items():
         if 'L' in q: continue
