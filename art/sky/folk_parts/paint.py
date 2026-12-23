@@ -12,7 +12,7 @@ CELLS = dict(f_princess=(0, 0, 1280, 640), f_knight=(1280, 0, 768, 384), hair=(1
              tee=(0, 1792, 256, 256), shirt=(256, 1792, 256, 256), stripe=(512, 1792, 256, 256), flower=(768, 1792, 256, 256), check=(1024, 1792, 256, 256), coat=(1280, 1792, 256, 256), wood=(1536, 1792, 256, 256), mist=(1792, 1792, 256, 256))
 def UV(name, u, v, m=3): x, y, w, h = CELLS[name]; u, v = np.broadcast_arrays(np.asarray(u, float), np.asarray(v, float)); return np.stack([(x + m + np.clip(u, 0, 1) * (w - 2 * m)) / SHEET, (y + m + np.clip(v, 0, 1) * (h - 2 * m)) / SHEET], -1)
 FLAT = dict(white=0, gold=1, dark=2, brass=3, red=4, glow=5, ink=6, silver=7) # squares in the column 'flat': 2 x 5
-FLATC = ['#FFFFFF', '#E9B552', '#2A2430', '#B98338', '#C8402E', '#FFF6D8', '#17131F', '#CDD7E2', '#8A5A34', '#FFFFFF']
+FLATC = ['#FFFFFF', '#F6C95E', '#2A2430', '#B98338', '#C8402E', '#FFF6D8', '#17131F', '#CDD7E2', '#8A5A34', '#FFFFFF']
 def flat(name): i = FLAT[name]; x, y, w, h = CELLS['flat']; return np.array([(x + (i % 2 + .5) * 64) / SHEET, (y + (i // 2 + .5) * 64) / SHEET])
 
 hexc = lambda h: tuple(int(h[i:i + 2], 16) for i in (1, 3, 5)) if isinstance(h, str) else tuple(h)
