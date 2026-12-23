@@ -12,10 +12,10 @@
 //     heavy  slow and huge:        stop it: a push, stiff or sleepy
 //   it does the same dance every time, and there is no luck in what it does. Who has seen it knows it.
 //   nobody waits for ever: after `LONG` turns everything hits harder and harder.
-const E = globalThis.process?.env ?? {}; export const HIDE = +(E.HIDE ?? 0.3), OPEN = +(E.OPEN ?? 2);          // what is left of a blow on its hide; and on the weak place
+export const HIDE = 0.3, OPEN = 2.6;         // what is left of a blow on its hide; and on the weak place
 export const HEAVY = 0.45;                  // a push moves somebody so big less
-const UNDER = 0.03, OVER = 0.035;           // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant
-export const LONG = +(E.LONG ?? 26);                     // so many turns (of both), then it goes faster and faster
+const UNDER = 0.03, OVER = 0.02;            // levels. Too young: every level counts double. Stronger than it: then it gives more too, so it stays a giant
+export const LONG = 18;                     // so many turns (of both), then it goes faster and faster
 export const EMBERS = 0.3;                  // burning takes less from somebody so big
 export const ANGER = [1, 1.08, 1.16];       // how hard it hits in each part
 export const SIGNS = {
