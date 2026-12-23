@@ -63,8 +63,8 @@ const CUT = 2.25; function hollow(piece, r) {
     const E = new Map(); for (let i = 0; i < p.count; i++) { const k = root(i), x = X_(p.getX(i), p.getZ(i)), z = Z_(p.getX(i), p.getZ(i)), y = p.getY(i); let e = E.get(k); if (!e) E.set(k, e = [9e9, -9e9, 9e9, -9e9, -9e9, 9e9]); e[0] = min(e[0], x); e[1] = max(e[1], x); e[2] = min(e[2], z); e[3] = max(e[3], z); e[4] = max(e[4], y); e[5] = min(e[5], y); }
     const keep = [], more = []; for (let i = 0; i < I.length; i += 3) {
       const t = [I[i], I[i + 1], I[i + 2]], e = E.get(root(t[0])), x = t.map(j => X_(p.getX(j), p.getZ(j))), z = t.map(j => Z_(p.getX(j), p.getZ(j))), y = max(...t.map(j => p.getY(j))), xm = (x[0] + x[1] + x[2]) / 3, zm = (z[0] + z[1] + z[2]) / 3, nx = n.getX(t[0]) * cs + n.getZ(t[0]) * sn, big = e[3] - e[2] > 5 || e[1] - e[0] > 5;
-      const floor = y < 0.012 && n.getY(t[0]) > 0.9, wall = abs(nx) > 0.9 && (abs(xm - B[0]) < 0.02 || abs(xm - B[1]) < 0.02); if (floor || wall) more.push(...t);
-      if (r.no?.(e)) continue; if (floor || wall || e[4] < 0.07 || (big ? zm < CUT : e[3] < CUT) || (side(xm) && zm < B[3] - 0.6)) keep.push(...t);
+      const floor = y < 0.012 && n.getY(t[0]) > 0.9, wall = abs(nx) > 0.9 && (abs(xm - B[0]) < 0.02 || abs(xm - B[1]) < 0.02); if (wall || (floor && zm > B[2])) more.push(...t);
+      if (r.no?.(e) || (zm > B[3] && y < 0.07)) continue; if (floor || wall || e[4] < 0.07 || (big ? zm < CUT : e[3] < CUT) || (side(xm) && zm < B[3] - 0.6)) keep.push(...t);
     }
     const put = (l, dz) => { if (!l.length) return; const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(l); h.boundingSphere = g.boundingSphere?.clone() || null; const o = new THREE.Mesh(h, m.material); o.name = m.name; o.castShadow = false; o.receiveShadow = true; o.position.set(-r.c[0] - sn * dz, 0, -r.c[1] + cs * dz); G.add(o); }; put(keep, 0); put(more, deep - 0.01);
   }
