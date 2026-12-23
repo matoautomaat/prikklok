@@ -71,7 +71,7 @@ def young(b):
     b.patch(lambda p, n, q: valley(p)*(p[:, 2] < -.20)*(np.abs(p[:, 0]) < .2), '#E2BC8C', on='flesh', much=.7)
 # ---------------------------------------------------------------- grown
 R, YAW, CY = .165, np.radians(66), .892   # the loop stands askew: a ring from the side and from the front, with the face to be seen through it
-LOOP = [(0, .545, .455), (0, .518, .535), (.008, .528, .600), (.018, .590, .648)]+[(R*np.sin(t)*np.sin(YAW)+d*np.cos(YAW), CY-R*np.cos(t), .655+R*np.sin(t)*np.cos(YAW)-d*np.sin(YAW)) for t, d in zip(np.radians(np.linspace(-40, -320, 13)), np.linspace(.036, -.036, 13))]+[(.004, .600, .722), (-.010, .505, .750), (-.018, .410, .795), (-.012, .320, .850), (0, .235, .905)]
+LOOP = [(0, .545, .455), (0, .518, .535), (.008, .528, .600), (.018, .590, .648)]+[(R*np.sin(t)*np.sin(YAW)+d*np.cos(YAW), CY-R*np.cos(t), .655+R*np.sin(t)*np.cos(YAW)-d*np.sin(YAW)) for t, d in zip(np.radians(np.linspace(-40, -320, 13)), np.linspace(.036, -.036, 13))]+[(-.020, .600, .722), (-.062, .512, .748), (-.108, .425, .785), (-.150, .335, .835), (-.180, .245, .895)]
 def grown(b):
     colours(b, '#BC8455', '#68402C', '#EDC493', '#D9B286', '#8E5E3E', '#2F938D'); B, X, H = np.array([0, .275, -.020]), unit(np.array([0, .995, -.10])), .46; rad = lambda h: np.interp(h, [0, .05, H], [.168, .196, .240])
     b.lathe('cup', [(0, -.005), (.10, -.005), (.160, .0), (.186, .020), (.197, .055), (.218, .26), (.240, H), (.16, H+.005), (0, H+.005)], 'cup', B, X, n=40, more=2); tea(b, B, X, H, '#5A3322', '#F6DDB6'); pearls(b, 'pearls', B, X, rad, ((.060, 12, 0), (.118, 12, .5), (.176, 12, 0)), .029, legs=((.130, .115, .072), (.135, -.155, .072)))
@@ -118,8 +118,8 @@ make('parelsnuit',
     chest hips   0 .42 .04
     neck  chest  0 .535 .18
     head  neck   0 .56 .29     > 0 .575 .42
-    x_straw1 head -.016 .45 .775
-    x_straw2 x_straw1 -.014 .35 .832 > 0 .235 .900
+    x_straw1 head -.092 .45 .772
+    x_straw2 x_straw1 -.143 .35 .826 > -.180 .240 .895
     ear_l head   .084 .656 .30 > .120 .71 .285
     tail1 hips   0 .56 -.27
     tail2 tail1  0 .60 -.42
