@@ -1,0 +1,4 @@
+import * as I from '/home/user/prikklok-kin/web/sky/places/isles.js';
+const f = Object.values(I).find(v => typeof v === 'function' && /C\.cats/.test(v.toString())) || Object.values(I).find(v => typeof v === 'function'); const C = f({}) ; const c = C.C || C;
+const near = (x, y, z, n = 4) => [...c.decor.map(d => [d.name, d]), ...c.solids.filter(s => s.look && s.look !== 'none' && s.kind !== 'land').map(s => ['#' + s.look, { x: s.cx ?? s.x, y: s.cy, z: s.cz ?? s.z }]), ...c.homes.map(h => ['home:' + h.species, h]), ...c.stones.map(h => ['stone', h]), ...c.wonders.map(h => ['wonder:' + h.kind, h])].filter(q => !/flower|bush|grass/.test(q[0])).map(([k, d]) => [Math.hypot(d.x - x, d.z - z), k, d.y - y]).sort((a, b) => a[0] - b[0]).slice(0, n).map(q => q[1] + ' ' + q[0].toFixed(1) + '/' + q[2].toFixed(1)).join(', ');
+for (const k of [...c.cats, ...c.treasures]) console.log(k.id, [k.x, k.y, k.z].map(v => v.toFixed(1)).join(' '), '|', near(k.x, k.y, k.z, 5));

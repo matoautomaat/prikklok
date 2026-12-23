@@ -213,7 +213,7 @@ def paint_body():
     edge = .705+.018*np.cos(x/pw*2*np.pi)+.008*n2; k = smooth(v, edge-.010, edge+.012); c = mix(c, plate, k); c = mix(c, OCHRE*.75, np.exp(-((v-edge)/.010)**2)*.55); glow = glow*(1-k)+k*np.maximum(smooth(q, .10, 0), smooth(q, .93, 1))*.30
     for i in range(9):                                                                                                                                  # pale spots in a row along the back
         cx, cy = (i+.5+.12*R.rand())*w/9, h*(.17+.035*(i % 2)); r = 11+4*R.rand(); e = np.hypot(np.minimum(np.abs(x-cx), w-np.abs(x-cx))/1.35, y-cy)/r; m = smooth(e, 1.05, .82); c = mix(c, INK*.4+DARK*.6, smooth(e, 1.35, 1.0)*.4); c = mix(c, CREAMC*1.02, m); glow = np.maximum(glow, m)
-    return np.clip(c*(1+.05*n2[..., None]), 0, 1), np.clip(glow, 0, 1)
+    return np.clip(c*(1+.05*(n2*(1-k*.85))[..., None]), 0, 1), np.clip(glow, 0, 1)
 
 
 def paint_head():
@@ -226,7 +226,7 @@ def paint_head():
     eye = ((z-1.60)/.40)**2+((v-.375)/.082)**2; c = mix(c, INK*.7+DARK*.3, smooth(eye, 1.35, .7)*.80); c = mix(c, col('#E8A58C'), np.exp(-(((z-1.72)/.35)**2+((v-.50)/.05)**2))*.45)                                                                     # dark round the eye, a blush under it
     c = mix(c, PEARL, np.exp(-((v)/.05)**2)*smooth(z, 1.5, 2.4)*.5); R = np.random.RandomState(8)
     for i in range(16): a, b, r = .2+1.1*R.rand(), .06+.22*R.rand(), .028+.02*R.rand(); q = np.hypot(z-a, (v-b)*3.0)/r; m = smooth(q, 1.1, .8); c = mix(c, CREAMC, m*.9); g = np.maximum(g, m)
-    return np.clip(c*(1+.10*n1[..., None])*(1+.06*n2[..., None]), 0, 1), g
+    calm = 1-smooth(v, jaw-.02, jaw+.05)*.85; return np.clip(c*(1+.09*(n1*calm)[..., None])*(1+.05*(n2*calm)[..., None]), 0, 1), g
 
 
 def paint_lock(r, root, mid, tip, seed, line):
@@ -241,7 +241,7 @@ def paint_rest(A, L):
     put(LOCK, *paint_lock(LOCK, ROSE*.6+CREAMC*.4, CORAL, RED*.6+CORAL*.4, 21, RED*.72)); put(CREAM, *paint_lock(CREAM, CREAMC*.96, col('#FBF3E6'), col('#F0A08C'), 22, OCHRE*.72))
     w, h = BONE[2], BONE[3]; y, x = np.mgrid[0:h, 0:w].astype(float); v, u = y/h, x/w; n = noise(h, w, 5, 9, 0); c = mix(mix(np.broadcast_to(BARK, (h, w, 3)), GOLD, smooth(v, .0, .3)), col('#F3DDAA'), smooth(v, .5, 1.)*.8); c = mix(c, c*.72, smooth(np.sin(v*62+n*1.6), .55, .95)*.5*smooth(v, .75, .2)); c = mix(c, col('#FFF1CC'), np.exp(-((u-.35)/.10)**2)*.45); put(BONE, np.clip(c*(1+.08*n[..., None]), 0, 1), np.clip(smooth(v, .6, 1), 0, 1)*.8)
     w, h = IRIS[2], IRIS[3]; y, x = np.mgrid[0:h, 0:w].astype(float); a, b = (x/w-.5)*2, (y/h-.5)*2; lid = 1-(b/.80)**2-(a/1.0)**2; c = np.broadcast_to(INK*.45, (h, w, 3)).copy(); white = smooth(lid, .0, .10); c = mix(c, col('#FFF8E8'), white); r = np.hypot((a-.12)/.80, b)/.70; iris = smooth(r, 1.02, .92)*white; rad = .5+.5*np.sin(np.arctan2(b, a-.12)*23); amber = mix(np.broadcast_to(col('#C9831F'), (h, w, 3)), col('#FFD964'), smooth(b, -.4, .6)*.8+.15*rad); c = mix(c, amber, iris)
-    c = mix(c, col('#6B3E12'), smooth(np.abs(r-.95), .10, .02)*white*.8); c = mix(c, col('#1E1712'), smooth(np.hypot((a-.12)/.30, b/.62), 1.06, .92)*white); c = mix(c, np.ones(3), smooth(np.hypot(a+.12, b+.30), .19, .13)*white); c = mix(c, INK*.4, smooth(b, -.42, -.74)*.9); put(IRIS, c, np.clip(iris, 0, 1))
+    c = mix(c, col('#6B3E12'), smooth(np.abs(r-.95), .10, .02)*white*.8); c = mix(c, col('#1E1712'), smooth(np.hypot((a-.12)/.44, b/.54), 1.06, .92)*white); c = mix(c, np.ones(3), smooth(np.hypot(a+.14, b+.24), .22, .16)*white); c = mix(c, INK*.4, smooth(b, -.42, -.74)*.9); put(IRIS, c, np.clip(iris, 0, 1))
     w, h = EAR[2], EAR[3]; y, x = np.mgrid[0:h, 0:w].astype(float); v, u = y/h, np.abs(x/w-.5)*2; c = mix(np.broadcast_to(col('#EDB6A4'), (h, w, 3)), col('#C87F74'), smooth(u, .5, 0)*.5+.2*v); c = mix(c, JADE, smooth(u, .52, .80)); c = mix(c, DARK*.8, smooth(u, .86, .97)*.7); put(EAR, c, 0*v)
     y, x = np.mgrid[0:PLAIN[3], 0:PLAIN[2]].astype(float); put(PLAIN, mix(np.broadcast_to(LIGHT, (PLAIN[3], PLAIN[2], 3)), CREAMC, 0*x+.55), 0*x+.25)
 
@@ -250,7 +250,7 @@ def sheet():
     A, L = np.zeros((H, W, 3))+JADE, np.zeros((H, W)); c, g = paint_body(); A[:BODY[3]], L[:BODY[3]] = c, g; A[BODY[3]:BODY[3]+10], L[BODY[3]:BODY[3]+10] = c[-1:], g[-1:]
     c, g = paint_head(); A[HEAD[1]:HEAD[1]+HEAD[3], HEAD[0]:HEAD[0]+HEAD[2]] = c; L[HEAD[1]:HEAD[1]+HEAD[3], HEAD[0]:HEAD[0]+HEAD[2]] = g; paint_rest(A, L)
     a = np.dstack([A, .5+.5*L]); im = Image.fromarray(np.round(a*255).astype('u1'), 'RGBA'); big = os.path.join(OUT, 'dragons.webp'); im.save(big, 'WEBP', quality=86, method=6, exact=True, alpha_quality=80)
-    small = Image.merge('RGBA', [k.resize((640, 640), Image.LANCZOS) for k in im.split()]); small.save(big.replace('.webp', '_s.webp'), 'WEBP', quality=80, method=6, exact=True, alpha_quality=70); print('sheet', os.path.getsize(big), 'small', os.path.getsize(big.replace('.webp', '_s.webp'))); return im
+    small = Image.merge('RGBA', [k.resize((768, 768), Image.LANCZOS) for k in im.split()]); small.save(big.replace('.webp', '_s.webp'), 'WEBP', quality=80, method=6, exact=True, alpha_quality=70); print('sheet', os.path.getsize(big), 'small', os.path.getsize(big.replace('.webp', '_s.webp'))); return im
 
 
 if __name__ == '__main__':

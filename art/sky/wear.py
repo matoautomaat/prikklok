@@ -296,8 +296,12 @@ def build(only=None):
 def main():
     got, fits = build(); parts = []
     for k, o in got.items():
-        q = dict(name=k, V=o['V'], N=o['N'], U=o['U'], F=o['F'], C=np.c_[np.clip(o['C'], 0, 1), o['B'] / 2.])
-        if 'J' in o: q['J'], q['W'] = o['J'], o['W']
+        coarse = lambda x, n: np.round(np.asarray(x) * n) / n # no finer than the eye sees: the file gets half as big
+        R = np.c_[coarse(o['V'], 2048), coarse(o['N'], 127 / 8), coarse(o['U'], 65535 / 32), coarse(np.clip(o['C'], 0, 1), 255 / 6), o['B'] / 2.]
+        if 'J' in o: R = np.c_[R, o['J'], coarse(o['W'], 255 / 5)]
+        R, to = np.unique(R, axis=0, return_inverse=True); F = to.reshape(-1)[o['F']]; F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]; first = np.full(len(R), 1 << 30); np.minimum.at(first, F.ravel(), np.arange(F.size)); order = np.argsort(first); order = order[first[order] < 1 << 30]; new = np.zeros(len(R), int); new[order] = np.arange(len(order)); R = R[order]; F = new[F]
+        q = dict(name=k, V=R[:, :3], N=R[:, 3:6], U=R[:, 6:8], F=F, C=R[:, 8:12])
+        if 'J' in o: q['J'], q['W'] = R[:, 12:16], R[:, 16:20]
         parts.append(q)
     info = dict(fits=fits, r=R0, h=H0, hats=HATS, hinge={k: [[round(float(-(a + c)), 4) if i != 1 else round(float(a + c), 4) for i, (a, c) in enumerate(zip(q, SEAT[k]))] for q in v] for k, v in HINGE.items()}); tex.write(A_); pack(parts, info, A_ + 'wear.pack'); return got, fits
 if __name__ == '__main__':

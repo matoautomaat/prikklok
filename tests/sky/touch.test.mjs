@@ -22,7 +22,7 @@ export async function rig(who) {
   return s;
 }
 // ---- the skin and the hand as they are now
-function skinOf(T, B) { const F = T.F; F.read(B); const n = F.points, P = new Float32Array(n * 3), o = {}; for (let i = 0; i < n; i++) { F.vertex(i, o); P[i * 3] = o.x; P[i * 3 + 1] = o.y; P[i * 3 + 2] = o.z; } return { P, I: B.body.mesh.geometry.index.array, n: B.body.mesh.geometry.drawRange.count === Infinity ? B.body.mesh.geometry.index.count : B.body.mesh.geometry.index.count }; }
+function skinOf(T, B) { const F = T.F; F.read(B); const n = F.points, P = new Float32Array(n * 3), o = {}; for (let i = 0; i < n; i++) { F.vertex(i, o); P[i * 3] = o.x; P[i * 3 + 1] = o.y; P[i * 3 + 2] = o.z; } const [from, count] = B.body.form.ranges[0]; return { P, I: B.body.form.geometry.index.array.subarray(from, from + count), n: count }; }
 const handOf = new Map();
 function hand(you, arm) {
   const g = you.body.geometry, B = you.skeleton.bones, k = `${you.who}${arm}`; let l = handOf.get(k), x = arm > 0 ? 'l' : 'r'; if (!l) { const J = g.attributes.skinIndex, W = g.attributes.skinWeight, on = new Set([`hand_${x}`, `fingers_${x}`].map(q => B.indexOf(you.bones[q]))); l = []; for (let i = 0; i < g.attributes.position.count; i++) { let w = 0; for (let e = 0; e < 4; e++) if (on.has(J.getComponent(i, e))) w += W.getComponent(i, e); if (w > 0.9) l.push(i); } l = l.filter((_, i) => i % Math.ceil(l.length / 110) === 0); handOf.set(k, l); }

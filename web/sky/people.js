@@ -11,8 +11,11 @@ export const PEOPLE = {
   lan: { name: 'Lan', palettes: 6, colors: [['#EBDABC', '#64A68C'], ['#C4D4EA', '#C45C56'], ['#F4C8BE', '#8E60A0'], ['#BADAC6', '#DE9E46'], ['#546286', '#ECC478'], ['#F2CE84', '#48769E']] },
   bo: { name: 'Bo', palettes: 6, colors: [['#3C5B78', '#CA3828'], ['#843432', '#ECB24A'], ['#36705E', '#E27834'], ['#5C4680', '#409E96'], ['#424450', '#CE3E2A'], ['#CEBEA0', '#3A6098']] },
   xin: { name: 'Xin', palettes: 6, colors: [['#2B2A2E', '#3A393F'], ['#7C2E3C', '#A9C4DC'], ['#2F5D50', '#F1EBDC'], ['#34466E', '#F4F1EA'], ['#B98A4A', '#3C3A44'], ['#6A5A86', '#D9D3E6']] },
+  asami: { name: 'Asami', palettes: 6, colors: [['#C41A2C', '#DEA646'], ['#18705C', '#DEA646'], ['#2C4286', '#DEA646'], ['#DEB05C', '#7A4A34'], ['#7E3A80', '#DEA646'], ['#F0E2D4', '#B08C7E']] },
 };
-const APART = { xin: './assets/xin.pack' }, OWNMOVES = { xin: './assets/people/xin_moves.pack' }; // who has a pack of his own: it comes only when somebody wears him
+// who you can be and who also walks about in the restaurant and the village: the same person is never there twice
+export const TWINS = { asami: 'g02' };
+const APART = { xin: './assets/xin.pack', asami: './assets/asami.pack' }, OWNMOVES = { xin: './assets/people/xin_moves.pack', asami: './assets/people/asami_moves.pack' }, LIKE = { xin: '_bo' }; // who has a pack of his own: it comes only when somebody wears him
 export const UMBRELLAS = 12, PALETTES = 8; // the first six of both are everybody's; the others are found (echo/rules/wear.js)
 export const UMBRELLA_COLOURS = [['#C8402E', '#F3D79C'], ['#2E8E7C', '#F4ECCE'], ['#EDB23E', '#B4431F'], ['#2F559C', '#E2EDF7'], ['#E294A8', '#FFF4EE'], ['#574782', '#EBCF84'], ['#BFE3E4', '#E4572E'], ['#C4522E', '#FFD37A'], ['#1F2C5E', '#F6EBB8'], ['#F6F1E6', '#C8322B'], ['#F0A7BC', '#7FB08A'], ['#2F8F6B', '#E9BE4E']];
 
@@ -43,11 +46,16 @@ const SWING = {
   xin: { // short hair: only the locks on the forehead and the crown give way a little
     x_hl: hair(0.03, -0.07, 0.03, { stiff: 1.9, max: 16, off: '' }), x_hr: hair(-0.03, -0.07, 0.03, { stiff: 1.9, max: 16, off: '' }), x_hb: hair(0, -0.09, -0.03, { stiff: 2.2, max: 12, off: '' }), x_top: hair(0, 0.05, 0.02, { stiff: 2.2, drag: 0.2, g: 0, max: 12, off: '' }),
   },
+  asami: { // long waves: two bones a bundle, before the shoulders and behind; the lower half of her dress hangs straight down from a lifted knee
+    ...Object.fromEntries(['fl', 'fr', 'bl', 'br', 'bm'].flatMap((n, i) => [[`x_${n}1`, { stiff: 1.5, drag: 0.27, g: 0.3, wind: 0.22, max: i < 2 ? 20 : 26, r: i < 2 ? 0.016 : 0.022, off: i < 2 ? 'ncd' : 'nc' }], [`x_${n}2`, { tip: [0, i < 2 ? -0.13 : -0.165, i < 2 ? 0.02 : 0], stiff: 0.85, drag: 0.22, g: 0.42, wind: 0.42, max: i < 2 ? 34 : 44, r: i < 2 ? 0.02 : 0.026, off: i < 2 ? 'cd' : 'c' }]])),
+    ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`x_m${i}`, { tip: [Math.sin(i * Math.PI / 3) * 0.035, -0.29, Math.cos(i * Math.PI / 3) * 0.035], stiff: 1.15, drag: 0.24, g: 0.3, wind: 0.3, max: 74, r: 0.016, off: 'tu', down: 0.8 }])),
+  },
 };
 // the shapes nothing goes through: [name, bone a, place, bone b, place, thickness]
 const BODY = {
   lan: [['n', 'neck', [0, -0.02, 0.005], 'head', [0, 0.06, 0], 0.062], ['c', 'chest', [0.05, 0.05, -0.012], 'spine', [0.045, 0.05, -0.012], 0.092], ['h', 'hips', [-0.045, -0.02, -0.006], 'hips', [0.045, -0.02, -0.006], 0.098], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.076], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.076], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.062], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.062]],
   xin: [['h', 'hips', [-0.045, -0.01, -0.006], 'hips', [0.045, -0.01, -0.006], 0.1], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.08], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.08]],
+  asami: [['n', 'neck', [0, -0.02, 0.005], 'head', [0, 0.05, 0], 0.058], ['c', 'chest', [0.045, 0.05, -0.012], 'chest', [-0.045, 0.05, -0.012], 0.088], ['d', 'chest', [0.05, 0, 0.012], 'chest', [-0.05, 0, 0.012], 0.088], ['h', 'hips', [-0.04, -0.01, -0.006], 'hips', [0.04, -0.01, -0.006], 0.094], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.074], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.074], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.056], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.056]],
   bo: [['n', 'neck', [0, -0.02, 0.005], 'head', [0, 0.05, 0], 0.07], ['l', 'chest', [0, 0.1, -0.05], 'chest', [0, 0, -0.05], 0.06], ['h', 'hips', [-0.045, -0.01, -0.006], 'hips', [0.045, -0.01, -0.006], 0.104], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.086], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.086], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.066], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.066]],
 };
 // the folded umbrella on the back, in the axes of the chest: where the hand would hold it, and which way it points
@@ -55,13 +63,14 @@ const BACK = {
   lan: { at: V(-0.155, 0.19, -0.168), dir: V(0.655, -0.755, 0.015).normalize(), turn: 0.4 },
   bo: { at: V(-0.21, 0.09, -0.150), dir: V(0.60, -0.80, -0.03).normalize(), turn: 0.4 },
   xin: { at: V(-0.165, 0.17, -0.152), dir: V(0.64, -0.768, 0.01).normalize(), turn: 0.4 },
+  asami: { at: V(-0.165, 0.13, -0.182), dir: V(0.62, -0.784, 0.02).normalize(), turn: 0.4 }, // outside her hair
 };
 const UP = V(0, 1, 0), HAND = { at: V(...SHAFT.at), q: new Quaternion().setFromUnitVectors(UP, V(...SHAFT.dir).normalize()) };
 for (const b of Object.values(BACK)) b.q = new Quaternion().setFromUnitVectors(UP, b.dir).multiply(new Quaternion().setFromAxisAngle(UP, b.turn));
 
 // a head thrown back would meet what sticks up from the back: then it slides down along itself. In the axes of the chest:
 // the end of the stick, which way it can go, how far, how near the head may come
-const HEAD = V(0, 0.15, -0.01), STICKS = { xin: [{ end: BACK.xin.at.clone().addScaledVector(BACK.xin.dir, -0.1), dir: BACK.xin.dir, far: 0.26, r: 0.19 }], lan: [{ end: BACK.lan.at.clone().addScaledVector(BACK.lan.dir, -0.1), dir: BACK.lan.dir, far: 0.26, r: 0.2 }], bo: [{ end: BACK.bo.at.clone().addScaledVector(BACK.bo.dir, -0.1), dir: BACK.bo.dir, far: 0.24, r: 0.18 }, { end: V(0.199, 0.314, -0.077), dir: V(-0.62, -0.78, -0.05).normalize(), far: 0.1, r: 0.15 }] };
+const HEAD = V(0, 0.15, -0.01), STICKS = { asami: [{ end: BACK.asami.at.clone().addScaledVector(BACK.asami.dir, -0.1), dir: BACK.asami.dir, far: 0.26, r: 0.19 }], xin: [{ end: BACK.xin.at.clone().addScaledVector(BACK.xin.dir, -0.1), dir: BACK.xin.dir, far: 0.26, r: 0.19 }], lan: [{ end: BACK.lan.at.clone().addScaledVector(BACK.lan.dir, -0.1), dir: BACK.lan.dir, far: 0.26, r: 0.2 }], bo: [{ end: BACK.bo.at.clone().addScaledVector(BACK.bo.dir, -0.1), dir: BACK.bo.dir, far: 0.24, r: 0.18 }, { end: V(0.199, 0.314, -0.077), dir: V(-0.62, -0.78, -0.05).normalize(), far: 0.1, r: 0.15 }] };
 
 // the pack keeps places in steps of 1/8192 m: back to plain metres
 function unpack(g) {
@@ -95,7 +104,7 @@ function release(p) { // two that nobody wears may stay for who changes their mi
 // The painted shading of look.js, with two additions. The clothes: the fourth channel of the picture says what a dot is
 // made of (1 cloth, .8 shining like brass, .6 skin), so hands, boots and the bell need no mesh of their own. The hair: its
 // own ragged shadow is left out, only that of the world falls on it.
-const EYE = { lan: 1.3455, bo: 1.3635, xin: 1.3941 }; // how high the eyes are
+const EYE = { lan: 1.3455, bo: 1.3635, xin: 1.3941, asami: 1.3457 }; // how high the eyes are
 const SWAP = {
   worn: [[], [
     ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
@@ -116,7 +125,7 @@ const COAL = ['  vec3 sun = skSunCol', '  shade = mix( shade, vec3( 1.12, 0.97, 
 SWAP.coal = [[], [...SWAP.worn[1], COAL, ['float lit = smoothstep(', 'h = mix( h, h * 0.72 + 0.29, skK );\n  float lit = smoothstep(']]]; // his arms, and his face from afar, are lit as softly as his face near by
 SWAP.tress = [SWAP.hair[0], [COAL, ['smoothstep( 0.982, 0.994, ring + st * 0.006 )', 'smoothstep( 0.950, 1.0, ring + st * 0.030 )']]];
 SWAP.calm = [[], [['float lit = smoothstep(', 'h = h * 0.72 + 0.29 + 0.05 * smoothstep( -0.005, 0.045, skO.y - skEye ) - 0.04 * smoothstep( -0.035, -0.09, skO.y - skEye );\n  float lit = smoothstep('], SWAP.face[1][1], ['vec3 sun = skSunCol', 'vec3 sun = mix( skSunCol, vec3( dot( skSunCol, vec3( 0.4, 0.5, 0.1 ) ) ), 0.55 )'], ['vec3( 1.0, 0.72, 0.5 ) * edge * 0.30', 'vec3( 1.0, 0.72, 0.5 ) * edge * 0.12'], ['smoothstep( 1.0, 0.45, lit ) * 0.16', 'smoothstep( 1.0, 0.45, lit ) * 0.07'], ['#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D( map, vMapUv, - 1.1 ); // sharp from afar too: his eyes are narrow\n#endif']]];
-const KINDS = { xin: { worn: 'coal', hair: 'tress', face: 'calm' } }, kindOf = (who, k) => KINDS[who]?.[k] || k;
+const KINDS = { xin: { worn: 'coal', hair: 'tress', face: 'calm' }, asami: { worn: 'coal', hair: 'tress', face: 'calm' } }, kindOf = (who, k) => KINDS[who]?.[k] || k;
 function special(m, kind, eye) {
   const base = Object.getPrototypeOf(m), [vs, fs] = SWAP[kind], swap = (t, l) => { for (const [x, y] of l) t = t.replace(x, y); return t; };
   m.onBeforeCompile = function (p) { base.onBeforeCompile.call(this, p); if (vs.every(([x]) => p.vertexShader.includes(x)) && fs.every(([x]) => p.fragmentShader.includes(x))) { p.vertexShader = swap(p.vertexShader, vs); p.fragmentShader = swap(p.fragmentShader, fs); if (eye) p.uniforms.skEye = { value: eye }; } else console.warn('sky: people without', kind); };
@@ -129,13 +138,13 @@ const a = V(), b = V(), d = V(), e = V(), n = V(), o1 = V(), s1 = V(), q1 = new 
 
 export async function createPeople(scene, look) {
   const [pack, clips, ...faces] = await Promise.all([loadPack(url('./assets/people.pack')), loadMoves(loadPack), ...['lan', 'bo'].map(w => picture(`face_${w}`).ready)]);
-  const geo = {}, info = pack.scene.userData, list = new Map(), lines = new Map(), wind = look.U?.wind?.value, skins = new Map(), free = { lan: [], bo: [], xin: [] }, base = { lan: faces[0].t, bo: faces[1].t }, coming = {};
+  const geo = {}, info = pack.scene.userData, list = new Map(), lines = new Map(), wind = look.U?.wind?.value, skins = new Map(), free = Object.fromEntries(Object.keys(PEOPLE).map(k => [k, []])), base = { lan: faces[0].t, bo: faces[1].t }, coming = {};
   faces.forEach(f => { f.users++; });
   const take = p => { p.scene.traverse(o => { if (o.isMesh) geo[o.name] = geo[o.name] || unpack(o.geometry); }); Object.assign(info, p.scene.userData); };
   take(pack);
   // who has a pack of his own is fetched the first time somebody wears him
   const here = who => !!base[who], moves = {}, fetchPerson = who => coming[who] ||= Promise.all([loadPack(url(APART[who])), picture(`face_${who}`).ready, loadMoves(() => loadPack(url(OWNMOVES[who]))).catch(() => null)]).then(([p, f, own]) => { f.users++; take(p);
-    const q = moves[who] = { ...clips }; for (const k in clips) if (k.endsWith('_bo')) q[`${k.slice(0, -3)}_${who}`] = clips[k]; if (own) for (const k in own) { q[k] = own[k]; q[`${k}_${who}`] = own[k]; } // his own ways to stand and walk; the rest he does like Bo
+    const q = moves[who] = { ...clips }; for (const k in clips) if (LIKE[who] && k.endsWith(LIKE[who])) q[`${k.slice(0, -3)}_${who}`] = clips[k]; if (own) for (const k in own) { q[k] = own[k]; q[`${k}_${who}`] = own[k]; } // his own ways to stand and walk; the rest he does like Bo
     base[who] = f.t; }).catch(e => { coming[who] = null; throw e; });
 
   const veil = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
@@ -153,7 +162,7 @@ export async function createPeople(scene, look) {
     model.updateMatrixWorld(true); c.skeleton = new THREE.Skeleton(bones); c.bones = by; c.who = who; c.face = faceOf(who); c.cell = 0; c.tilt.add(model);
     const wear = (k, m, shadow) => { const q = new THREE.SkinnedMesh(geo[`${who}_${k}`], m); q.bind(c.skeleton, new Matrix4()); q.castShadow = shadow; q.receiveShadow = true; q.frustumCulled = false; q.name = k; model.add(q); return q; };
     const plain = look.toon({ kind: 'cloth' });
-    c.body = wear('body', plain, true); c.hair = wear('hair', plain, true); c.head = wear('head', special(look.toon({ kind: 'skin', map: c.face, face: true }).clone(), kindOf(who, 'face'), EYE[who]), false); c.away = wear('far', plain, true); c.away.visible = false; c.head.userData.mine = c.head.material; if (who === 'xin') c.head.material.sk.u.skQ.value.x = 0.26;
+    c.body = wear('body', plain, true); c.hair = wear('hair', plain, true); c.head = wear('head', special(look.toon({ kind: 'skin', map: c.face, face: true }).clone(), kindOf(who, 'face'), EYE[who]), false); c.away = wear('far', plain, true); c.away.visible = false; c.head.userData.mine = c.head.material; if (kindOf(who, 'face') === 'calm') c.head.material.sk.u.skQ.value.x = 0.26;
     c.umb = new THREE.Mesh(geo.umbrella, plain); c.umb.castShadow = true; c.umb.receiveShadow = true; c.umb.frustumCulled = false; c.umb.name = 'umbrella'; c.umb.morphTargetInfluences[0] = 0; model.add(c.umb);
     if (c.mist) for (const m of [c.away, c.umb]) { // a figure of mist: first only its depth, so that you never look through the face at the back of the head
       const v = m === c.umb ? new THREE.Mesh(m.geometry, veil) : new THREE.SkinnedMesh(m.geometry, veil); if (m === c.umb) { v.morphTargetInfluences = m.morphTargetInfluences; m.add(v); } else { v.bind(c.skeleton, new Matrix4()); model.add(v); }
@@ -193,7 +202,7 @@ export async function createPeople(scene, look) {
     const by = c.bones, spec = SWING[who], all = c.loose = [];
     for (const k in spec) {
       const q = by[k]; if (!q) continue; const s = spec[k], kid = q.children.find(x => x.isBone), tip = s.tip ? V(...s.tip) : kid ? kid.position.clone() : q.position.clone(), len = tip.length();
-      all.push({ q, len, rest: tip.normalize(), cur: V(), was: V(), stiff: s.stiff, drag: s.drag, g: s.g, wind: s.wind, max: s.max * RAD, r: s.r, off: s.off || '', flap: s.flap || null, hit: null, ph: all.length * 1.7 });
+      all.push({ q, len, rest: tip.normalize(), cur: V(), was: V(), stiff: s.stiff, drag: s.drag, g: s.g, wind: s.wind, max: s.max * RAD, r: s.r, off: s.off || '', flap: s.flap || null, down: s.down || 0, hit: null, ph: all.length * 1.7 });
     }
     c.solid = BODY[who].map(([k, p, x, q, y, r]) => ({ k, p: by[p], x: V(...x), q: by[q], y: V(...y), r, a: V(), b: V() }));
     for (const s of all) s.hit = c.solid.filter(x => s.off.includes(x.k));
@@ -216,6 +225,7 @@ export async function createPeople(scene, look) {
     for (const s of c.solid) { s.a.copy(s.x).applyMatrix4(s.p.matrixWorld); s.b.copy(s.y).applyMatrix4(s.q.matrixWorld); }
     for (const s of c.loose) {
       const q = s.q; q.quaternion.identity(); q.updateWorldMatrix(false, false); o1.setFromMatrixPosition(q.matrixWorld); q1.setFromRotationMatrix(M.extractRotation(q.matrixWorld)); e.copy(s.rest); if (s.flap) { const f = c.flaps[s.flap[0]], g = c.flaps[s.flap[1]]; if (f.x > 0.02 || g.x > 0.02) e.applyQuaternion(f.x > g.x ? f.q.quaternion : g.q.quaternion); } e.applyQuaternion(q1); // e: where it wants to point
+      if (s.down) { e.y -= s.down * clamp((-s.rest.y + e.y - 0.02) * 4, 0, 6); e.normalize(); } // cloth below a lifted knee
       if (jump) { s.cur.copy(o1).addScaledVector(e, s.len); s.was.copy(s.cur); }
       s.cur.x += cx; s.cur.y += cy; s.cur.z += cz; s.was.x += cx; s.was.y += cy; s.was.z += cz;
       const keep = Math.pow(1 - s.drag, k60), gust = s.wind * (0.32 + 0.26 * Math.sin(t * 1.9 + s.ph * 0.6) + 0.16 * Math.sin(t * 5.3 + s.ph)) * h;

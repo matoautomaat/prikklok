@@ -300,7 +300,7 @@ const S = {
   colour: ['Kleur', '颜色'],
   'who.lan': ['Lan', '兰'],
   'who.bo': ['Bo', '波'],
-  'who.xin': ['Xin', 'Xin'],
+  'who.xin': ['Xin', 'Xin'], 'who.asami': ['Asami', '麻美'],
   sound: ['Geluid', '音效'],
   music: ['Muziek', '音乐'],
   picture: ['Beeld', '画面'],
