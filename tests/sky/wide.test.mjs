@@ -34,5 +34,6 @@ test('a wood: whole trees on the ground, nothing on a road, in the water or in a
 test('it is quick', () => {
   const { s } = make(), R = rng(5), N = 40000, X = new Float64Array(N), Z = new Float64Array(N); for (let i = 0; i < N;) { const x = s.x0 + R() * (s.x1 - s.x0), z = s.z0 + R() * (s.z1 - s.z0); if (s.sd(x, z) < 1) { X[i] = x; Z[i++] = z; } }
   const time = f => { let best = 1e9, k = 0; for (let n = 0; n < 40; n++) { const t = performance.now(); for (let i = 0; i < N; i++) k += f(X[i], Z[i]); best = Math.min(best, (performance.now() - t) / N * 1e6); } assert.ok(k === k); return best; };
-  const a = time(s.sd), b = time(s.top); console.log(`sd ${a.toFixed(0)} ns, top ${b.toFixed(0)} ns`); assert.ok(a < 150, `sd ${a.toFixed(0)} ns`); assert.ok(b < 300, `top ${b.toFixed(0)} ns`);
+  const a = time(s.sd), b = time(s.top); const old = createKit({ seed: 3 }).land({ x: -120, y: 0, z: 60, blobs: BLOBS.slice(3, 14).map(([x, z, r]) => [x + 120, z - 60, r]) }), c = time(old.sd);
+  console.log(`sd ${a.toFixed(0)} ns, top ${b.toFixed(0)} ns, an old isle of 11 circles ${c.toFixed(0)} ns`); assert.ok(a < c * 0.5 && b < c, 'the wide land has 35 circles and must cost less than half of an old isle with 11'); // next to each other, so a busy machine does not matter; alone on a quiet one sd is under 150 ns
 });

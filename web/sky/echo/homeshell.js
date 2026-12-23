@@ -54,7 +54,7 @@ export async function createHomeShell({ T, look, pieces, at = 0 }) {
   const api = { group, shell, skin, eyes, bones, place: PLACE, face: { x: PLACE.x + Math.cos(PLACE.yaw) * FACE, y: -6, z: PLACE.z - Math.sin(PLACE.yaw) * FACE }, get up() { return up; }, get gaze() { return [...gaze]; }, rise(k) { up = k; }, close(s = 2) { shut = Math.max(shut, s); },
     look(a, b, s = 4) { from = [...gaze]; to = [clamp(a, -BACK, BACK), clamp(b, -0.2, 0.25)]; turn = 0; long = s; until = 9 + s; },
     update(dt, t, me) {
-      if (up < 1) up = Math.min(1, up + dt / 9); const k0 = soft(up); if (k0 !== sunk) look.sink?.(sunk = k0); group.position.y = PLACE.y - 90 * (1 - up) ** 3; const f = look.U?.fogN?.value; if (f) { hazeOf.value.value.x = f.x * 1.4; hazeOf.value.value.y = f.y * 1.35; }
+      if (up < 1) up = Math.min(1, up + dt / 9); const k0 = soft(up); if (k0 !== sunk) look.sink?.(sunk = k0); group.position.y = PLACE.y - 90 * (1 - up) ** 3; const f = look.U?.fogN?.value; if (f) { hazeOf.value.value.x = f.x * 2; hazeOf.value.value.y = f.y * 2.1; }
       if ((until -= dt) < 0) api.look(me && Math.random() < 0.6 ? glance(me) * (0.8 + 0.2 * Math.random()) : (Math.random() - 0.5) * 1.1, (Math.random() - 0.4) * 0.22, 4 + Math.random() * 2.5); // now and then at you, over its shoulder
       if (turn < 1) { turn = Math.min(1, turn + dt / long); const k = soft(turn); gaze[0] = mix(from[0], to[0], k); gaze[1] = mix(from[1], to[1], k); } pose(t);
       if ((blink -= dt) < -0.6) blink = 3.5 + Math.random() * 6; shut = Math.max(0, shut - dt); const c = blink < 0 ? Math.sin(Math.PI * clamp(-blink / 0.6)) : 0, k = Math.max(c, clamp(shut * 2)); for (const l of lids) l.rotation.z = mix(0.62, 0, k);

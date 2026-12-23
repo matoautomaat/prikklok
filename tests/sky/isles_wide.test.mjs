@@ -68,5 +68,5 @@ test('who lives where: the old places keep the same visitors, the new ones have 
 test('it is quick, and quickly made', () => {
   const t0 = performance.now(), C = makeCourse({ south: true, west: true }), made = performance.now() - t0, s = C.solids.find(q => q.wide), X = [], Z = []; for (let i = 0; X.length < 30000; i++) { const x = s.x0 + (i * 0.618034 % 1) * (s.x1 - s.x0), z = s.z0 + (i * 0.754877 % 1) * (s.z1 - s.z0); if (s.sd(x, z) < 1) { X.push(x); Z.push(z); } }
   const time = f => { let best = 1e9, k = 0; for (let n = 0; n < 30; n++) { const t = performance.now(); for (let i = 0; i < X.length; i++) k += f(X[i], Z[i]); best = Math.min(best, (performance.now() - t) / X.length * 1e6); } return k === k ? best : 0; };
-  const a = time(s.sd), b = time(s.top); say(`  made in ${made.toFixed(0)} ms, sd ${a.toFixed(0)} ns, top ${b.toFixed(0)} ns`); assert.ok(a < 200 && b < 600, `sd ${a.toFixed(0)} ns, top ${b.toFixed(0)} ns`);
+  const a = time(s.sd), b = time(s.top), c = time(C.solids[0].sd); say(`  made in ${made.toFixed(0)} ms, sd ${a.toFixed(0)} ns, top ${b.toFixed(0)} ns, the isle of the camp ${c.toFixed(0)} ns`); assert.ok(a < c * 0.6 && b < c * 1.2, `sd ${a.toFixed(0)}, top ${b.toFixed(0)}, camp ${c.toFixed(0)} ns`); // next to each other: a busy machine does not matter
 });

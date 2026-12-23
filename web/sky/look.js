@@ -179,7 +179,7 @@ uniform vec3 skSun, skSunCol, skShade, skUp, skDown, skRim, skFogCol, skGlow; un
 vec3 skFog( vec3 c, vec3 w ) {
   vec3 d = w - cameraPosition; float l = length( d ); d /= max( l, 0.001 );
   float f = clamp( ( l - skFogN.x ) / ( skFogN.y - skFogN.x ), 0.0, 1.0 ); f = 1.0 - ( 1.0 - f ) * ( 1.0 - f ); f *= 0.94;
-  f = 1.0 - ( 1.0 - f ) * ( 1.0 - skMist.x * smoothstep( 60.0, 260.0, l ) * smoothstep( skMist.y, 0.0, w.y ) * smoothstep( -20.0, -6.0, w.y ) ); // far away the mist lies in the low land: every ridge stands free of the one behind it
+  f = 1.0 - ( 1.0 - f ) * ( 1.0 - skMist.x * smoothstep( 60.0, 260.0, l ) * smoothstep( skMist.y, 0.0, w.y ) * step( -18.0, skFogN.z ) ); // far away the mist lies in the low land: every ridge stands free of the one behind it (not on the turtle under it, that has a haze of its own)
   float low = smoothstep( skFogN.z, skFogN.w, w.y ), far = f * f; f = 1.0 - ( 1.0 - f ) * ( 1.0 - low * 0.82 );
   float s = max( dot( d, skSun ), 0.0 ); s *= s; s *= s;
   return mix( c, mix( mix( skFogCol, skLow, far * 0.45 ), skGlow, s * 0.6 ), f ); // and the furthest takes the colour of the horizon
