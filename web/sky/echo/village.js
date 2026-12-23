@@ -256,10 +256,11 @@ export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, s
   const away = (Q, l) => { const q = l[0] === 'roam' || l[0] === 'round' || l[0] === 'with' || l[0] === 'dry' || l[0] === 'feed' || l[0] === 'eat' ? null : spotOf[l[0] === 'fire' || l[0] === 'chess' || l[0] === 'stars' ? l[0] : l[1] || l[0]] || spotOf.sun; if (l[0] === 'dry') return false; if (!q) return false; return hypot(q.x - me.x, q.z - me.z) > 32 && !seen(q.x, q.y + 1, q.z, 3); };
   function update(dt, cam, n = 0) {
     T += dt; night = n; S = (typeof sky === 'function' ? sky() : sky) || S; phase = S.phase || (S.hour < 0.29 ? 'morning' : S.hour < 0.54 ? 'noon' : S.hour < 0.75 ? 'dusk' : 'night'); wet = clamp(wet + (/rain|storm/.test(S.weather) || (look.U?.rain?.value || 0) > 0.4 ? dt : -dt * 0.5), 0, 4); if (waving > 0 && (waving -= dt) <= 0 && !busy && X.anim === 'wave') X.anim = null;
-    const inn = resto?.(); quiet = !!inn?.crowd && hypot(me.x - 2, me.z - 90) < 62; B.quiet(quiet, dt); tags(dt); sitting(dt); const isWet = wet > 1.5;
+    const inn = resto?.(); quiet = !!inn?.crowd && hypot(me.x - 2, me.z - 90) < 62; B.quiet(quiet, dt); tags(dt); sitting(dt); B.light(n); const isWet = wet > 1.5;
     for (const Q of folk) {
       Q.acc += dt; if (warm && (Q.P.d > 118 && !Q.P.seen ? Q.acc < 0.25 : !Q.P.seen && Q.P.d > 8 ? Q.acc < 0.09 : Q.P.d > 55 && Q.acc < 0.045)) continue; Q.dt = min(0.25, Q.acc); Q.acc = 0; if (Q.wet !== isWet) Q.wet = isWet; plan(Q); if (!Q.go) continue;
       try { const r = Q.go.next(); if (r.done) { Q.done = true; Q.go = null; Q.key = ''; calm(Q); same(Q); } } catch (e) { if (!Q.bad) console.error('village', Q.id, Q.key, e); Q.bad = true; Q.go = null; Q.key = ''; calm(Q); }
+      { const P = Q.P, O = Q.plan?.[0] === 'with' ? by[Q.plan[1]].P : null, lamp = max(P.glow, O && O.d - P.d < 3 && hypot(O.x - P.x, O.z - P.z) < 2 ? O.glow * 0.8 : 0), indoors = Q.in && P.x < AT.x - 0.4 ? 0.85 : 0; P.room += (max(indoors, 0.30 * lamp * night) - P.room) * min(1, Q.dt * 3); } // the lantern lights who carries it; and the lamps of the house
       if (Q.fast) { Q.fast = false; Q.P.snap(); } meet(Q, Q.dt);
     }
     warm = true; if ((tick -= dt) < 0) { tick = 0.1; near = offer(); } B.update(dt, cam.position, seen, !quiet);

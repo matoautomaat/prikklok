@@ -225,7 +225,7 @@ export async function createDragons(o) {
   function update(dt, cam = w.camera) {
     const real = clock(); if (abs(real - T) > 3) T = real; else T += dt + clamp(real - T - dt, -dt * 0.2, dt * 0.2); // the clock of the server, without its little jumps
     const now = T + api.ahead, hush = !!quiet(), shot = !!photo(), e = cam.position, night = U.night.value; plan.early(now); acts(now * 1000, plan, found); cam.updateMatrixWorld(); frame.setFromProjectionMatrix(PV.multiplyMatrices(cam.projectionMatrix, cam.matrixWorldInverse)); cam.getWorldDirection(look_); B.u.dot_.value = 2 * Math.tan(cam.fov * PI / 360) / (w.renderer.domElement.height || 1688);
-    list.length = 0; F.clear(); let great = null, best = null, near = 0.988;
+    list.length = 0; F.clear(); let great = null, best = null, near = 0.97;
     for (const a of found) for (const body of a.bodies) {
       const key = a.key + body.i, t = now - a.t0; let b = pool.get(key); if (!b) pool.set(key, b = { key, act: a, body, P: new Float32Array(NP * 3), F: new THREE.Vector3(), H: new THREE.Vector3(0, 0, 1), show: a.lane === 'pass' && hush ? 0 : 1, eye: 0, look: 0, sang: false }); b.seen = now; lay(b, t); list.push(b);
       const P = b.P, m = (NP >> 1) * 3; b.d = 1e9; for (let i = 0; i < NP; i += 3) b.d = min(b.d, hypot(P[i * 3] - e.x, P[i * 3 + 1] - e.y, P[i * 3 + 2] - e.z)); ball.center.set(P[m], P[m + 1], P[m + 2]); ball.radius = body.long * 0.56 + 14; b.in = frame.intersectsSphere(ball); b.great = a.lane === 'pass';

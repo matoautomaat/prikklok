@@ -26,8 +26,17 @@ Goal: stroking an animal is the loveliest thing in the game. Come together, the 
 
 ## Restarted 08:23 by the second TOUCH maker
 
-## Next
-measure again, first film strips in the real game, slide of the feet, shorter, the cat, real tests
+## State 09:00: finished, in the game
+Tests 6 of 6. Hand on the skin in 96 % of 470 measured pictures (2 cm), not inside it in 97 %, both 93 %.
+Whole way of a player seen (path.cjs): button, stroke, wonder, a heart more, thumb held goes on, push ends it and you walk on.
+
+## Open, for who goes on
+- villagers walk between camera and animal now and then (asked PEOPLE in REQUESTS.md)
+- the scene stands at 134-143 calls in the camp, 129-135 without stroking: limit is 120 (not from here)
+- never seen in the game: Bo and Xin, a sleeping animal, a wild one, the great wonders, sound; the new five kinds (their wonders stand ready)
+- the restaurant cat (alive.js) still has its own simple way
+
+## Log
 - 08:40 strips of four animals looked at in the real game: contact is good. Repaired: camera now across from both (T.cam), eyelids open or shut, thicker brush lines, upright animals dance instead of rolling over, wonders of kwaki and the five new kinds in LIST, things made ready at the start (wonders.build() in play)
 - strip.cjs waits until the animal and the wonders are drawn (look.isWaiting), otherwise they are invisible in the pictures
 - 08:36 second look (6 animals) good; path.cjs = the whole way of a player with the real button and the thumb; jobs4.txt = the other animals (sheet with mk.py)
