@@ -61,7 +61,7 @@ def grown(b):
     colours(b, '#363058', '#17132C', '#7F74B4'); b.skin('cream', '#EFE2CC', brush=.09)
     b.limb([(0, .215, -.055), (0, .33, -.025), (0, .46, .005), (0, .555, .020)], [.118, .158, .166, .135], 'skin', .06); b.ball((0, .672, .030), (.152, .136, .142), 'skin', .07); b.limb([(0, .22, -.09), (0, .17, -.20)], [.10, .05], 'skin', .06, flat=.7)
     b.ball((.058, .672, .108), (.074, .078, .064), 'skin', .035, both=True); b.limb([(.010, .702, .182), (.060, .745, .160), (.112, .785, .092)], [.013, .019, .017], 'skin', .018, both=True)
-    b.eye((.067, .675, .146), .0510, (.30, .0, 1), iris='#F0B02A', white='#54300F', pupil='#1E120E', ring='#7A4A12', size=.93, dot=.54); beak(b, (0, .660, .178), .019, .056)
+    b.eye((.067, .675, .146), .0465, (.30, .0, 1), iris='#F0B02A', white='#54300F', pupil='#1E120E', ring='#7A4A12', size=.93, dot=.54); beak(b, (0, .660, .178), .019, .056)
     face = lambda p, n, q: (1-smooth(heart(p, .058, .676, .080, .080, .108)+(noise(p, 60)-.5)*.05, .96, 1.03))*(p[:, 2] > .07)*(p[:, 1] < .712+.55*np.abs(p[:, 0])); b.patch(face, '#C9CBDA', on='flesh'); b.patch(lambda p, n, q: smooth(heart(p, .058, .676, .080, .080, .108), .62, 1.0)*face(p, n, q), '#9A9CB8', on='flesh', much=.7)
     b.patch(lambda p, n, q: (1-smooth(np.abs(noise(p*[1, 1, 1], np.array([70., 26, 40]))-.5), .02, .07))*face(p, n, q), '#EEF0F6', on='flesh', much=.4)
     cx, cy = p0 = (0, .772); b.patch(lambda p, n, q: (1-smooth(np.hypot(p[:, 0]-cx, p[:, 1]-cy), .0235, .0265))*smooth(np.hypot(p[:, 0]-cx-.010, p[:, 1]-cy-.011), .0185, .0215)*(p[:, 2] > .05), '#F2C24E', on='flesh')

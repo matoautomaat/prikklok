@@ -205,6 +205,13 @@ export function createSigns({ w, P }) {
           for (let i = 0; i < 9; i++) { const k = i / 9, e = smooth(k); P.dot(D.mote, mix(s[0], q[0], e) + R(0.08), mix(s[1], q[1], e) + 1.8 * k * (1 - k), mix(s[2], q[2], e) + R(0.08), 0, -0.1, 0, 1.2, k * fly, '#ffe3a0'); }
           S.later(fly, () => { P.dot(D.glow, q[0], q[1], q[2], 0, 0, 0, 1.3, 0, '#ffcf7a'); P.dot(D.glow, q[0], q[1], q[2], 0, 0, 0, 1.1, 0.4, '#ffcf7a'); P.dot(D.pool, b.x, b.y + 0.06, b.z, 0, 0, 0, 1 + b.r, 0.1, '#ffd98a'); }); S.later(stay + 0.12, () => P.spray(D.twinkle, b.x, b.y + b.h, b.z, 9, 0.7, 0.6, { spread: b.r, color: '#ffe6a8' })); }); });
     },
+    // the drum goes faster and faster; every beat a ring of gold, the last ones roll over the ground and lift the other off its feet
+    skydrum(S, a, to, W) {
+      const b = to[0]; if (!b) return; const d = line(S, a, b), n = 7, y = a.y + a.h * 0.6; a.want = Math.atan2(d.x, d.z);
+      for (let i = 0; i < n; i++) S.later(W * 0.94 * (1 - (1 - i / n) ** 1.6), () => { P.dot(D.ring, a.x + d.x * a.r, y, a.z + d.z * a.r, d.x * 0.6, 0, d.z * 0.6, 0.45 + i * 0.1 + a.r * 0.4, 0, i % 2 ? '#fff3cf' : '#ffd34f'); if (i % 2) P.dot(D.wave, a.x, a.y + 0.05, a.z, 0, 0, 0, 0.7 + i * 0.1 + a.r * 0.4, 0, '#ffe9a8'); });
+      for (let i = 0; i < 3; i++) for (let j = 1; j < 6; j++) { const k = j / 5; P.dot(D.wave, mix(a.x, b.x, k), mix(a.y, b.y, k) + 0.05, mix(a.z, b.z, k), 0, 0, 0, 0.45 + k * 0.5, W - 0.3 + i * 0.13 + k * 0.26, i === 1 ? '#fff6d8' : '#ffd34f'); }
+      S.later(W, () => { S.nod(0.6); P.spray(D.puff, b.x, b.y + 0.05, b.z, 6, 1.2, 1, { scale: 0.7 }); P.spray(D.twinkle, b.x, b.y + b.h * 0.7, b.z, 8, 1.6, 1.4, { spread: b.r, color: '#ffe38a' }); });
+    },
     // one stroke of a giant brush, right through all of them, a few blots, and the red seal of whoever painted it
     inkstroke(S, a, to, W) {
       if (!to.length) return; const f = S.site, d = a.side ? -1 : 1, l = to.slice().sort((p, q) => (p.x - q.x) * f.vx + (p.z - q.z) * f.vz), n = l[0], m = l[l.length - 1], h = Math.max(...l.map(b => b.h)), y = b => b.y + b.h * 0.5; spiral(K.ink, a.x, a.y + 0.15, a.z, a.r + 0.4, a.h * 1.25, 1.5, { width: 0.3, step: 0.15, end: 0.6, alpha: 0.9 });

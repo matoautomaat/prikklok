@@ -8,6 +8,7 @@ const LOOKS = {
   vliero: ['#27477F', '#F2E3C4', '#D23A32', '#1C2B4C', ['#1A1420', '#4A6CB0']], tingel: ['#B4A9BC', '#F1ECEE', '#C9A25A', '#5A4A5A', ['#2A2260', '#7A78DC']], dakko: ['#5F9C74', '#D9B27C', '#3F7A5C', '#4A3A2C', ['#2C1A12', '#A8663A']],
   geodor: ['#6E6C7E', '#8E8CA0', '#9A5BE0', '#2E2A34', ['#2A1450', '#A66BF2']], lumi: ['#3F5A96', '#F0E3CC', '#F3A9A0', '#23283E', ['#141E4C', '#5B8EE6']], inkra: ['#2C2C34', '#E9E8EA', '#C23A34', '#121216', ['#5A2A08', '#F0A52E']],
   zegella: ['#E58E78', '#F6E3BE', '#93CDB0', '#A84A50', ['#120A20', '#5A2C86']],
+  lotil: ['#EFCB8E', '#F9E8BF', '#74B84A', '#5E4938', ['#2A1712', '#BC661E']],
   kwaki: ['#2E8F72', '#F6E7C4', '#C9683E', '#1E5C56', ['#3A2410', '#E9A92E']],
   snippo: ['#CC3A2B', '#F7E8C6', '#EE6E2B', '#6B1F22', ['#3A1512', '#D9691F']],
   trommo: ['#5F7896', '#F1EFE9', '#B4241F', '#343B5C', ['#2A1712', '#F2B632']],
@@ -35,6 +36,7 @@ export function standIn(id, rig, stage, size, r) {
     else if (rig === 'hopper') { both((m, a) => { const c = id === 'lumi' ? main : second; ball(`ear_${a}`, m * 0.17, 1.32, 0.38, id === 'lumi' ? 0.17 : 0.1, id === 'lumi' ? 0.18 : 0.3, 0.035, c, { az: -m * 16 }); if (id === 'lumi') ball(`ear_${a}`, m * 0.17, 1.32, 0.41, 0.12, 0.13, 0.025, second, { az: -m * 16 }); }); ball('tail1', 0, 0.66, -0.56, id === 'lumi' ? 0.03 : 0.08, id === 'lumi' ? 0.03 : 0.1, id === 'lumi' ? 0.16 : 0.08, second); if (id === 'lumi') ball('tail2', 0, 0.84, -0.74, 0.09, 0.11, 0.09, '#FFD777', { glow: 255 }); }
     else if (id === 'tingel') both((m, a) => { ball(`ear_${a}`, m * 0.25, 0.98, 0.42, 0.1, 0.05, 0.03, main, { az: m * 20 }); ball('head', m * 0.12, 1.24, 0.4, 0.022, 0.16, 0.022, '#A98A66', { az: -m * 18 }); ball('head', m * 0.2, 1.36, 0.42, 0.018, 0.08, 0.018, '#A98A66', { az: m * 30 }); ball('head', m * 0.24, 1.2, 0.42, 0.04, 0.05, 0.04, second, { gloss: 220 }); });
     else if (id === 'mosso') { both((m, a) => ball(`ear_${a}`, m * 0.19, 1.1, 0.42, 0.07, 0.07, 0.04, main)); ball('spine', 0, 0.84, -0.06, 0.28, 0.14, 0.34, second); ball('spine', 0.05, 1.04, -0.02, 0.1, 0.06, 0.1, '#D2453A'); ball('spine', 0.05, 0.97, -0.02, 0.03, 0.07, 0.03, belly); }
+    else if (id === 'lotil') { ball('spine', 0, 0.66, -0.06, 0.4, 0.26, 0.5, second, { gloss: 60 }); ball('spine', 0, 1.06, -0.06, 0.03, 0.16, 0.03, '#5E9A3C'); ball('spine', 0, 1.26, -0.06, 0.09, 0.13, 0.09, '#F29DB2'); }
     else if (id === 'dakko') { both((m, a) => ball(`ear_${a}`, m * 0.19, 1.0, 0.44, 0.05, 0.06, 0.03, belly)); for (let i = 0; i < 5; i++) ball(i < 2 ? 'chest' : i < 4 ? 'spine' : 'hips', 0, 0.68 - Math.abs(i - 2) * 0.02, 0.28 - i * 0.15, 0.3, 0.25, 0.13, i & 1 ? main : second, { ax: -14, gloss: 90 }); ball('tail1', 0, 0.5, -0.62, 0.12, 0.09, 0.26, second, { ax: -14 }); }
     else both((m, a) => { ball(`ear_${a}`, m * 0.26, 0.9, 0.4, 0.1, 0.045, 0.03, dark, { az: -m * 16 }); for (let i = 0; i < 6; i++) { const q = i * 52 * deg; ball('head', m * (0.2 + i * 0.012), 1.02 + Math.cos(q) * 0.12, 0.34 - Math.sin(q) * 0.13, 0.055, 0.06, 0.055, i & 1 ? second : '#8D7C70', { gloss: i & 1 ? 200 : 0 }); } });
   } else if (rig === 'hopper' || rig === 'bird') {

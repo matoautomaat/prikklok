@@ -6,3 +6,4 @@
 10:29 waiting for the queue: all.log (snippo pack+pictures+game) and allt.log (trommo same); trommo strength settled 90 53 46 55 / 134 79 67 73 (all 16 kinds within 45.5-54.5)
 10:36 snippo build 2 good; build 3 queued (solid cuffs, brighter gold rims, bigger beard) -> all2.log
 10:40 snippo lines are IN the project (species, moves, _stand, music; copy.mjs done); field/catch/moves tests green. rules test 23 "fifteen minutes": luck of the seed (day-1 grown is 0 with 5 of 24 seeds without new kinds, 6 of 24 now; week.sh measures). trommo looks good; build 2 queued (closed barrel, bluer fur) -> allt2.log
+10:42 snippo: touch test failed for the cub (4.2 cm); cause: mane leaves over the neck. Fixed: mane bone is called x_ruff now (not stroked), back of the mane 20% closer (measured in a copy tt/: gap max 1.3). Needs one more pack build (all3.log). Pack in the project now = build 3, bone renamed in the pack itself.

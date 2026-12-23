@@ -79,6 +79,8 @@ def young(b):
     ear = lambda t, z: z > .03 and (32 < t < 58 or 302 < t < 328)
     round_head(b, 'mane', (0, .70, .10), (.27, .245), (
         (15, .10, .88, lambda m: .13+.05*(m > 120)+.04*(m < 20), .60, .062, lambda m: 'yellow' if m > 60 else 'orange', 1), (16, .04, .86, lambda m: .175+.04*(m > 140), 1.0, .074, lambda m: 'orange' if m > 40 else 'yellow', 2), (15, -.03, .80, lambda m: .195, 1.55, .088, lambda m: 'flame' if m > 25 else 'orange', 3), (10, -.09, .62, lambda m: .20, 2.7, .095, lambda m: 'flame', 4), (5, -.13, .28, lambda m: .17, 4, .10, lambda m: 'flame' if m > 40 else 'orange', 6)), ear)
+    for q in b.parts: # the back of the mane lies closer, so that a hand can reach his forehead and neck (tests/sky/touch.test.mjs)
+        if q['name'] == 'mane': V = q['V']; r = np.hypot(V[:, 0], V[:, 1]-1.09); k = np.where((V[:, 2] < 0) & (V[:, 1] < 1.09), 1-.2*np.clip((r-.344)/.156, 0, 1), 1); V[:, 0] *= k; V[:, 1] = 1.09+(V[:, 1]-1.09)*k
     for x, y, l, c in ((0, .50, .17, 'cream'), (.06, .50, .15, 'cream'), (-.06, .50, .15, 'cream'), (.105, .52, .13, 'yellow'), (-.105, .52, .13, 'yellow')): leaf(b, 'tuft', (x, y, .285), (x*1.25, y-l, .355-abs(x)*.3), (0, 0, 1), .046, c, curl=-.15)
 def grown(b):
     colours(b)
