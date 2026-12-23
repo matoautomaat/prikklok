@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/315604982439/scratchpad/gi_high; timeout 100 node see.cjs donderwiek morning d_day '[["",0,"wide"],["",0,"far"],["roar",0.9],["walk",1.4,"side"]]' 4 0.5; timeout 100 node see.cjs holle morning h_day '[["",0,"wide"],["",0,"far"],["roar",0.9],["heap",1]]' 4 0.5; timeout 280 node first.cjs nian,krakel,diepbek cave first_deep 0.6 12 0.3
