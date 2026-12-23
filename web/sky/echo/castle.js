@@ -22,9 +22,9 @@ function createStory(X) {
 
   // ------------------------------------------------------------ small text balloons
   const talks = []; const css = document.createElement('style'); css.textContent = '.cs-b{position:absolute;left:0;top:0;max-width:min(62vw,300px);padding:8px 14px 9px;border-radius:18px;background:rgba(255,252,243,.95);color:#3b3344;font:500 16px/1.35 var(--serif,serif);text-align:center;box-shadow:0 3px 14px rgba(40,40,80,.22);opacity:0;transition:opacity .25s;will-change:transform;white-space:pre-line}.cs-b.is-on{opacity:1}.cs-b::after{content:"";position:absolute;left:50%;bottom:-7px;width:14px;height:14px;margin-left:-7px;background:inherit;transform:rotate(45deg);border-radius:3px}.cs-b.is-far{font-size:19px;color:#b3365c}'; document.head.append(css);
-  function say(who, key, sec = 3, o = {}) { hush(who); const e = document.createElement('div'); e.className = 'cs-b' + (o.far ? ' is-far' : ''); e.textContent = o.text || t(key); layer.append(e); const b = { who, e, T: sec, far: o.far }; talks.push(b); return nap(sec); }
+  function say(who, key, sec = 3, o = {}) { hush(who); const e = document.createElement('div'); e.className = 'cs-b' + (o.far ? ' is-far' : ''); e.textContent = o.text || t(key); layer.append(e); const b = { who, e, T: sec, far: o.far, keep: o.keep }; talks.push(b); return nap(sec); }
   function hush(who) { for (const b of talks) if (!who || b.who === who) b.T = min(b.T, 0); }
-  function balloons(dt) { const W = innerWidth, H = innerHeight; for (let i = talks.length - 1; i >= 0; i--) { const b = talks[i]; b.T -= dt; if (b.T < -0.3) { b.e.remove(); talks.splice(i, 1); continue; } const q = b.who.at ? b.who.at('head') : b.who; V.set(q.x, q.y + 0.25, q.z).project(camera); const on = b.T > 0 && V.z < 1; b.e.classList.toggle('is-on', on); if (V.z >= 1) continue; const hw = b.e.offsetWidth / 2 + 8; b.e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, hw, W - hw).toFixed(1)}px,${clamp((1 - V.y) / 2 * H - 14, b.e.offsetHeight + 60, H - 190).toFixed(1)}px) translate(-50%,-100%)`; } }
+  function balloons(dt) { const W = innerWidth, H = innerHeight; for (let i = talks.length - 1; i >= 0; i--) { const b = talks[i]; b.T -= dt; if (b.T < -0.3) { b.e.remove(); talks.splice(i, 1); continue; } const q = b.who.at ? b.who.at('head') : b.who; V.set(q.x, q.y + 0.25, q.z).project(camera); const off = V.z >= 1 || b.keep && (abs(V.x) > 1.05 || abs(V.y) > 1.05), on = b.T > 0 && (!off || b.keep); b.e.classList.toggle('is-on', on); if (off) { if (!b.keep) continue; V.x = 0; V.y = 1; } const hw = b.e.offsetWidth / 2 + 8; b.e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, hw, W - hw).toFixed(1)}px,${clamp((1 - V.y) / 2 * H - 14, b.e.offsetHeight + 60, H - 190).toFixed(1)}px) translate(-50%,-100%)`; } }
 
   // ------------------------------------------------------------ who is there
   const A = {}, armour = [], guards = []; // figures by name
@@ -116,36 +116,29 @@ function createStory(X) {
   function shoot(dt) { if (!film) return; film.t += dt; const k = ease(film.t / film.sec), { a, b } = film; E.set(...a.e.map((v, i) => mix(v, b.e[i], k))); L_.set(...a.l.map((v, i) => mix(v, b.l[i], k))); camera.position.copy(E); camera.fov = mix(a.f || 46, b.f || a.f || 46, k) * (camera.aspect < 0.85 ? 1.25 : 1); camera.updateProjectionMatrix(); camera.lookAt(L_); }
 
   // ------------------------------------------------------------ the story
-  const scene = (f, sec) => X.show(async () => { try { return await f(); } finally { film = null; hush(); } }, sec);
-  // the first time you come: the whole castle, from the grass to the highest window
-  const arrive = () => scene(async () => {
-    shot(4.4, { e: [15, 3, 74], l: [2, 30, -10], f: 54 }, { e: [11, 9, 66], l: [0, F0 + 2, DZ - 24], f: 54 }); await nap(4.4);
-    shot(5, { e: [40, F0 + 10, DZ + 26], l: [0, F0 + 14, DZ - 32], f: 50 }, { e: [15, F3 + 3, DZ - 8], l: [0, F3 + 1.6, DZ - 38.6], f: 38 }); await nap(1.7); A.princess.play('call', { once: true }); play('horn_far', { pitch: 1.6 }); await say(A.princess, 'cs.help', 3.2, { far: true }); tell('seen');
-  }, 24);
-  const task = () => scene(async () => {
-    const k = A.knight, K = Q.knight; k.play('wave', { once: true }); shot(3.2, { e: [K.x + 3.4, 2.1, K.z + 5.6], l: [K.x, 1.4, K.z] }, { e: [K.x + 2.8, 1.8, K.z + 4.6], l: [K.x, 1.4, K.z] }); await talk(k, 'cs.k1', 3.2);
-    shot(4.4, { e: [6, 3, 34], l: [0, F0 - 8, DZ - 24], f: 52 }, { e: [4, 6, 27], l: [0, F3 - 6, DZ - 34], f: 34 }); await nap(0.8); play('horn_far', { pitch: 1.6 }); await say(A.princess, 'cs.help', 2.8, { far: true }); await nap(0.8);
-    k.play('talk'); shot(6.4, { e: [K.x + 2.8, 1.8, K.z + 4.6], l: [K.x, 1.4, K.z] }); await talk(k, 'cs.k2', 3.1); await talk(k, 'cs.k3', 3.2); k.play('idle'); tell('task');
-  }, 40).then(() => ui.say(t('cs.go'), { icon: 'grow', ms: 4200 }));
+  // No films: at most one short picture (3 s, a tap ends it), only the first time. What they say goes on as a line while you walk.
+  const glimpse = (f, a, b) => X.show(async () => { let end; const tap = new Promise(r => { end = r; }), on = () => end(); globalThis.addEventListener?.('pointerdown', on, true); try { f(); shot(3, a, b); await Promise.race([nap(3), tap]); } finally { globalThis.removeEventListener?.('pointerdown', on, true); film = null; } }, 10);
+  const lines = async l => { for (const [a, key, sec, o] of l) { if (gone.v) return; await talk(a, key, sec, { keep: true, ...o }); } }, help = () => { A.princess.play('call', { once: true }); play('horn_far', { pitch: 1.6 }); };
+  const arrive = () => { tell('seen'); help(); lines([[A.princess, 'cs.help', 3.2, { far: true }]]); }; // the first time you come: she calls, and you walk on
+  const task = () => { const k = A.knight; tell('task'); k.play('wave', { once: true, then: () => k.play('talk') }); lines([[k, 'cs.k1', 3.2]]).then(() => { if (gone.v) return; help(); return lines([[A.princess, 'cs.help', 2.6, { far: true }], [k, 'cs.k2', 3.1], [k, 'cs.k3', 3.2]]); }).then(() => { if (gone.v) return; k.play('idle'); ui.say(t('cs.go'), { icon: 'grow', ms: 4200 }); }); };
   // a fight before a door. Who loses a few times gets an easier one (the server knows how often): nobody stays outside for ever
   async function fight(o) {
     const { g, a, key } = o, r = await X.duel(g); if (gone.v) return false; if (!r?.won) { say(a, 'cs.lost', 3); return false; } tell(key); if (doors[key]) { open(key); play('gate'); say(a, 'cs.' + key + 'b', 3.4); } return true;
   }
   const dragon = async () => {
-    await scene(async () => { A.dragon.play('roar', { once: true }); play('horn', { pitch: 0.55 }); shot(3, { e: [6, F2 + 2, DZ - 23], l: [0, F2 + 1.6, D.z] }, { e: [3.4, F2 + 1.4, DZ - 26], l: [0, F2 + 2, D.z] }); await say(A.dragon, 'cs.d1', 3); }, 20);
-    if (!await fight({ g: C.guards[2], a: A.dragon, key: 'dragon' })) return; await braidFilm();
+    if (!told('d1')) { tell('d1'); await glimpse(() => { A.dragon.play('roar', { once: true }); play('horn', { pitch: 0.55 }); say(A.dragon, 'cs.d1', 3); }, { e: [6, F2 + 2, DZ - 23], l: [0, F2 + 1.6, D.z] }, { e: [3.4, F2 + 1.4, DZ - 26], l: [0, F2 + 2, D.z] }); if (gone.v) return; hush(); }
+    if (await fight({ g: C.guards[2], a: A.dragon, key: 'dragon' })) await braidFilm();
   };
-  const braidFilm = () => scene(async () => {
-    A.dragon.play('bow', { once: true, then: () => A.dragon.play('sleep') }); shot(3.2, { e: [4.6, F2 + 1.6, DZ - 25], l: [0, F2 + 1.1, D.z] }, { e: [4, F2 + 1.4, DZ - 26], l: [0, F2 + 0.8, D.z] }); await say(A.dragon, 'cs.d2', 3.2);
-    shot(3.6, { e: [5, F2 + 3, DZ - 22], l: [0, F2 + 8, DZ - 38], f: 54 }, { e: [2.6, F3 + 1.9, DZ - 31.6], l: [0, F3 + 1.3, DZ - 38.4], f: 44 }); await nap(0.9); A.princess.play('lean'); await talk(A.princess, 'cs.p1', 2.7);
-    const b = Q.braid; shot(3.6, { e: [3.6, F3 + 0.6, DZ - 31], l: [0, F3 + 0.4, DZ - 38] }, { e: [6.6, F2 + 5, DZ - 26], l: [0, F2 + 6, DZ - 38], f: 56 }); play('braid'); A.braid.down(1); await nap(2.4); w.fx.burst?.('petals', b.x, F2 + 1, b.z); await nap(0.9);
-  }, 40).then(() => ui.say(t('cs.climb'), { icon: 'grow', ms: 4200 }));
-  const twist = () => scene(async () => {
-    tell('done'); tell('friend'); // before the film: who leaves in the middle of it may never be stuck up here (the braid is on the other side of the rail)
-    const P = A.princess, z = Q.PT.z; set(0.9, F3, z + 1.6, PI * 1.15); P.set(-1, F3, z + 0.2, 0.9); P.play('wave', { once: true }); const a = { e: [3.4, F3 + 1.9, z + 5.2], l: [-0.2, F3 + 1.25, z + 0.8] }, b = { e: [-0.7, F3 + 2.2, z + 8.6], l: [0, F3 + 1.15, z + 0.9] };
-    shot(3.2, { e: [0.35, F3 + 1.6, z + 3], l: [-1, F3 + 1.35, z + 0.2], f: 40 }, { e: [0.2, F3 + 1.55, z + 2.7], l: [-1, F3 + 1.38, z + 0.2], f: 40 }); await talk(P, 'cs.p2', 3.2); shot(3.4, a, { e: [2.9, F3 + 1.8, z + 5], l: [-0.3, F3 + 1.3, z + 0.8] }); P.play('laugh'); await talk(P, 'cs.p3', 3.2); shot(7, b, { e: [-0.1, F3 + 1.9, z + 8], l: [0, F3 + 1.2, z + 0.9] }); P.play('talk'); await talk(P, 'cs.p4', 3.6); await talk(P, 'cs.p5', 3.4);
-    shot(6.6, { e: [5.4, F3 + 3, z + 9], l: [0, F3 + 1.2, z] }, { e: [9, F3 + 6, z + 17], l: [0, F3 + 1, z], f: 52 }); play('fanfare'); P.play('wave'); w.fx.burst?.('hearts', -1, F3 + 1.9, z + 0.4); await talk(P, 'cs.p6', 3.4); await nap(2.6); homes(); X.audio?.play?.('finish');
-  }, 60).then(() => ui.say(t('cs.friend'), { icon: 'heart', ms: 4600 }));
+  const braidFilm = () => glimpse(() => {
+    A.dragon.play('bow', { once: true, then: () => A.dragon.play('sleep') }); A.princess.play('lean'); play('braid'); A.braid.down(1); w.fx.burst?.('petals', Q.braid.x, F2 + 1, Q.braid.z); lines([[A.dragon, 'cs.d2', 3], [A.princess, 'cs.p1', 3]]).then(() => gone.v || ui.say(t('cs.climb'), { icon: 'grow', ms: 4200 }));
+  }, { e: [3.6, F3 + 0.6, DZ - 31], l: [0, F3 + 0.4, DZ - 38], f: 50 }, { e: [6.6, F2 + 5, DZ - 26], l: [0, F2 + 6, DZ - 38], f: 56 });
+  const twist = () => {
+    tell('done'); tell('friend'); homes(); const P = A.princess, z = Q.PT.z; // kept first: who leaves in the middle of it may never be stuck up here (the braid is on the other side of the rail)
+    return glimpse(() => {
+      P.play('wave', { once: true }); play('fanfare'); w.fx.burst?.('hearts', 1.6, F3 + 1.9, z + 0.6); X.audio?.play?.('finish');
+      lines([[P, 'cs.p2', 3.2], [P, 'cs.p3', 3.2], [P, 'cs.p4', 3.6], [P, 'cs.p5', 3.4], [P, 'cs.p6', 3.4]]).then(() => { if (gone.v) return; P.play('idle'); ui.say(t('cs.friend'), { icon: 'heart', ms: 4600 }); });
+    }, { e: [0.5, F3 + 1.6, z + 3.1], l: [1.6, F3 + 1.35, z + 0.6], f: 40 }, { e: [0.7, F3 + 1.55, z + 2.7], l: [1.6, F3 + 1.38, z + 0.6], f: 40 });
+  };
   const set = (x, y, z, yaw) => { p.x = x; p.y = y; p.z = z; p.vx = p.vy = p.vz = 0; p.ground = null; p.yaw = yaw; p.last = { x, y, z }; };
 
   // ------------------------------------------------------------ the braid: up is up, down is down; the jump button goes up too
@@ -173,14 +166,15 @@ function createStory(X) {
     const at = X.me; open_(at); room = calm(room, indoors(), dt, 5); if (room < 0.002) room = 0; cam.indoors = room; w.hush = room > 0.5 ? 1 : high ? 0.7 : 0; outside(); if ((look_ -= dt) < 0) { look_ = 0.15; behind(at); }
     if (F) { suits(dt, at); live(dt, at); F.update(dt); for (const a of [A.knight, A.princess, A.dragon, ...(A.villagers || []), ...guards.map(o => o.a)]) if (hypot(a.at().x - at.x, a.at().y - at.y, a.at().z - at.z) < 7) a.look(at.x, at.y + 1.2, at.z); else a.look(null); }
     for (const k in doors) { const d = doors[k]; if (d.up !== undefined && d.k < 1) d.k = min(1, d.k + dt / 1.6); if (d.g) { d.g.position.y = d.y + 3.05 * ease(d.k || 0); d.g.visible = d.k < 1 && abs(at.y - d.y) < 6 && hypot(at.x - d.g.position.x, at.z - d.g.position.z) < 34; } }
-    if (F && !told('seen') && !film && !busy) { if (hypot(at.x, at.z - 60) < 14 && at.y < 3 && p.ground && !document.querySelector?.('.sky-map')) { if ((still += dt) > 1.4) { still = -6; arrive(); } } else if (told('task')) tell('seen'); }
+    if (F && !told('seen') && !film && !busy) { if (hypot(at.x, at.z - 60) < 14 && at.y < 3 && p.ground && !document.querySelector?.('.sky-map')) { if ((still += dt) > 1.4) arrive(); } else if (told('task')) tell('seen'); }
 { // the bells along the way ring when you pass; nothing is kept there. The last one is the bridge of the castle
       const b = p.ground && Q.bells.find(b => b.key !== 'rim' && hypot(p.x - b.x, p.z - b.z) < b.r + 1.6 && abs(p.y - b.y) < 1.2); if (b && b !== rung) { play('ding', { pitch: 0.8, at: [b.x, b.y, b.z] }); w.fx.burst?.('petals', b.x, b.y + 1.4, b.z); const k = 'r' + Q.bells.indexOf(b); if (!told(k)) { tell(k); ui.say(t('cs.' + k), { icon: 'bell', ms: 3000 }); } } if (b || p.y < 8) rung = b || null; }
     for (const q of C.beats) { // stone on stone, soft, just before and when something near you moves
       const o = q.s; if (hypot(o.cx - at.x, (o.cy - at.y) * 0.8, o.cz - at.z) > 15) continue; const u = (C.beatOf(q.ph) + 0.45) % C.BEAT, half = u < q.on ? 0 : 1; if (stone.get(o) !== half) { if (stone.has(o)) play('stone', { vol: 0.32, pitch: half ? 0.8 : 1, at: [o.cx, o.cy, o.cz] }); stone.set(o, half); }
     }
     if (F && told('task') && !told('dragon') && !film && !busy && (call -= dt) < 0) { call = 24 + Math.random() * 14; if (at.y < F0 - 2 || at.y > F2 - 1) { A.princess.play('call', { once: true }); say(A.princess, 'cs.help', 2.6, { far: true }); play('horn_far', { pitch: 1.6, vol: 0.5 }); } }
-    { const fall = p.ground || inside ? 0 : clamp((-p.vy - 13) / 15); X.sound?.loop?.('cs_wind', (at.y > 14 || fall > 0) && !inside ? 'wind_high' : null, { vol: min(1, clamp((at.y - 14) / 40, 0, 1) * 0.5 + fall * 0.6) }); } // and it blows past your ears when you fall X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
+    { const fall = p.ground || inside ? 0 : clamp((-p.vy - 13) / 15); X.sound?.loop?.('cs_wind', (at.y > 14 || fall > 0) && !inside ? 'wind_high' : null, { vol: min(1, clamp((at.y - 14) / 40, 0, 1) * 0.5 + fall * 0.6) }); } // and it blows past your ears when you fall
+    X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
     { // from the grass you see the castle; in a long fall the lens looks along with you
       up_ = max(0, up_ - dt); const dx = Q.RC[0] - at.x, dz = Q.RC[1] - at.z, a = abs(wrap(atan2(dx, dz) - cam.yaw)), l = hypot(dx, dz), low = clamp((5 - at.y) / 2), to = clamp((1.25 - a) / 0.6) * clamp((l - 34) / 16) * low, still_ = hypot(p.vx, p.vz) < 1.2 ? 1 : 0.8, hand = clamp((0.55 - cam.pitch) / 0.2);
       const rise = Math.atan2(F0 + 14 - at.y, l) * 0.58 - 0.06; cam.sky = room > 0.1 || busy || film ? 0 : p.breeze ? 0.14 : up_ > 0 ? cam.pitch + min(0.42, Math.atan2(F0 + 6 - at.y, l) * 0.72) : p.ground || p.y < 6 && p.vy > -12 ? max(0, cam.pitch + min(0.25, rise)) * to * still_ * hand : -0.3 * clamp((-p.vy - 13) / 9);
