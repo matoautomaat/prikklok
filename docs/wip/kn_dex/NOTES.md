@@ -16,3 +16,7 @@ Next: tests/sky/dex.test.mjs, pictures (own server, port 8475), then corrections
 ## 08:26 taken over by a new maker (machine was restarted at 08:22; server on 8475 started again)
 - letters in the grid at least 11 px (wish of LEAD). Test 14/14 ok.
 - running: tour.cjs job_e (rain, fight, cost), then b, c, d
+
+## 08:35
+- job_e (night, rain, 360): tag shows on a new one ("Nieuw, nog niet gevangen"), wish line hides, gone when the fight begins; 6 ms per 1000 rounds. Earlier "none" was the test helper being too quick on a slow machine (tour.cjs repaired, tour_old.cjs = before).
+- next: job_b (zh, night), job_c (new player), job_d (full book, memory)

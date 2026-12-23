@@ -21,3 +21,4 @@
 - 08:23 successor went on after the usage limit; machine restarted, new server on the same port
 - 08:27 what the pictures of 05:16 showed: grove, facade of the restaurant and the hero under a lamp burnt out. look.js: all lamp light is now collected in `glim` and pressed softly together in the dark (max 0.92); night.js: halos of floating lanterns, name and windows smaller. Next: look at grove, front, terrace (wait 9 s, the restaurant loads), battle, indoors, wedge at the top left of the sky picture; stars a little brighter
 - 08:30 found: straight edges in the night sky = the far glow of the moon stopped at a right angle to it (look.js, fades out now). Halos (night.js) screen instead of add, so they never burn out. Waiting for pictures d_* (job.json, probe.js, log_d.txt)
+- 08:36 world.js: ball of light of the lanterns screens too
