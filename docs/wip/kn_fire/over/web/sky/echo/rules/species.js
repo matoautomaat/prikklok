@@ -51,6 +51,7 @@ export const ABILITIES = {
   chimesong: { name: ['Klokkenlied', '风铃曲'], kind: 'haste_all', power: 0.34, note: ['Het hele team slaat een tijd sneller toe.', '全队攻击速度提升。'] },
   rooftile: { name: ['Dakpannen', '玉瓦阵'], kind: 'guard', power: 2.53, thorns: 0.35, note: ['Vangt klappen op en kaatst een deel terug.', '承受攻击并反弹部分伤害。'] },
   geoderam: { name: ['Kristalstoot', '晶角冲撞'], kind: 'strike', power: 1.33, stun: 1.6, note: ['Een zware stoot die even verdooft.', '沉重一撞，令对手短暂眩晕。'] },
+  skydrum: { name: ['Hemeltrom', '天鼓'], kind: 'strike', power: 1.45, stun: 1.2, note: ['Een roffel die steeds sneller gaat en even verdooft.', '鼓点越来越快，令对手短暂眩晕。'] },
   lanternhop: { name: ['Lantaarnlicht', '灯火'], kind: 'charge_all', power: 21, note: ['Laadt de kracht van het hele team op.', '为全队充能。'] },
   inkstroke: { name: ['Inktstreek', '墨痕'], kind: 'wave', power: 0.89, note: ['Eén penseelstreek die alle tegenstanders raakt.', '一笔挥出，击中所有对手。'] },
 };
@@ -79,7 +80,7 @@ export const SPECIES = [
     [st('Zijdra', '绸鳐', 93, 49, 46, 59, 0.35, 0.45), st('Zijdewaal', '云绸鳐', 137, 70, 65, 80, 0.7, 1)],
     { homes: { falls: 2, crags: 0.6, moon: 0.8 }, weather: { rain: 2, mist: 1.4 }, note: ['Zweeft mee met wie zacht zingt.', '会跟着轻声唱歌的人飘。'] }),
   S('bambas', 'bloom', 'attacker', 'common', 'hopper', 'bamboostorm',
-    [st('Bambas', '竹兔', 82, 51, 41, 68, 0.5, 0.28), st('Bambazar', '劲竹兔', 120, 74, 59, 95, 1.15, 0.45)],
+    [st('Bambas', '竹兔', 82, 51, 41, 68, 0.5, 0.28), st('Bambazar', '劲竹兔', 119, 73, 59, 95, 1.15, 0.45)],
     { homes: { meadow: 3, grove: 0.8 }, times: { morning: 1.5, noon: 1.2 }, note: ['Zijn oren ritselen als er iemand aankomt.', '有人靠近时，竹叶耳朵会沙沙响。'] }),
   S('mosso', 'bloom', 'guardian', 'common', 'quad', 'gardenwall',
     [st('Mosso', '苔熊', 123, 54, 57, 37, 0.55, 0.42), st('Mosberg', '山苔熊', 184, 78, 83, 48, 1.35, 0.95)],
@@ -106,9 +107,15 @@ export const SPECIES = [
   S('kwaki', 'tide', 'support', 'uncommon', 'quad', 'steambath',
     [st('Kwaki', '碗蛙', 95, 50, 47, 50, 0.5, 0.32), st('Kwakketel', '壶蛙', 141, 74, 68, 66, 1.05, 0.68)],
     { homes: { falls: 2, meadow: 1, grove: 0.6 }, weather: { rain: 2.2, mist: 1.3 }, note: ['In zijn kom staat altijd nog een beetje warme thee.', '他的碗里总还有一点热茶。'] }),
+  S('zegella', 'stone', 'guardian', 'uncommon', 'slide', 'rooftile',
+    [st('Zegella', '玉印蜗', 107, 51, 58, 40, 0.5, 0.36), st('Pagodella', '玉塔蜗', 164, 76, 85, 51, 1.15, 0.72)],
+    { homes: { grove: 1.4, crags: 1, ember: 0.5 }, times: { morning: 1.6 }, weather: { rain: 2, mist: 1.6 }, note: ['Waar zij is geweest, staat een rood stempeltje.', '她走过的地方，会留下一枚小红印。'] }),
   S('snippo', 'ember', 'attacker', 'uncommon', 'quad', 'wickdash',
     [st('Snippo', '纸狮', 82, 52, 43, 60, 0.5, 0.34), st('Snipperleeuw', '焰狮', 120, 76, 62, 81, 1.05, 0.62)],
     { homes: { ember: 1.6, meadow: 0.7, crags: 0.5 }, times: { dusk: 1.6, morning: 1.3 }, weather: { breeze: 1.4, rain: 0.3 }, note: ['Gevouwen uit rood papier. Bij de eerste trom begint hij te dansen.', '用红纸折成，鼓声一响就会跳舞。'] }),
+  S('trommo', 'storm', 'attacker', 'uncommon', 'quad', 'skydrum',
+    [st('Trommo', '鼓獾', 88, 51, 45, 55, 0.6, 0.3), st('Trommelgrom', '雷鼓獾', 131, 75, 65, 73, 1.4, 0.72)],
+    { homes: { crags: 1.6, grove: 1, moon: 0.5 }, times: { dusk: 1.5, night: 1.3 }, weather: { storm: 2.4, rain: 1.3 }, note: ['Onweert het ver weg, dan trommelt hij terug.', '远处打雷时，他会敲鼓回应。'] }),
 ];
 
 export const BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));

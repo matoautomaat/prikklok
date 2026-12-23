@@ -13,7 +13,7 @@ export default {
     loose: { x_bud: { stiff: 2.6, drag: 0.12, g: 0.02, wind: 0.4, max: 24 }, tail1: { stiff: 3, max: 18 }, tail2: { stiff: 2.4, max: 22 } },
     do: { call: call(1, 1.5), attack: bump(0.85, 0.16, 1.05), special: gust, sleep, sit: { dur: 0.7, hold: true, blend: 0.25, keys: [[0.7, { y: -0.08, np: -4, hp: -2, sq: -0.02, fz: 0.03 }, 'back']] } },
     idles: { tuck, sun, sway: sway(1, 2.2), scratch: null } },
-  grown: { gait: { stride: 0.8, bob: 0.9, bound: false, lift: 0.75 }, stance: { lid: 0.16 }, face: { gaze: 0.09, line: 0.09, mouth: { at: [0, 0.342, 0.765], w: 0.088, h: 0.055, deep: 0.1, up: 8, color: '#7E2B30', tongue: '#E58A80' } },
+  grown: { gait: { stride: 0.8, bob: 0.9, bound: false, lift: 0.75 }, stance: { lid: 0.06 }, face: { gaze: 0.09, line: 0.09, mouth: { at: [0, 0.342, 0.765], w: 0.088, h: 0.055, deep: 0.1, up: 8, color: '#7E2B30', tongue: '#E58A80' } },
     loose: { x_lotus: { stiff: 3.6, drag: 0.12, g: 0.01, wind: 0.2, max: 8 }, x_bud: { stiff: 2.8, drag: 0.12, g: 0.02, wind: 0.36, max: 18 }, tail1: { stiff: 3.4, max: 12 }, tail2: { stiff: 2.8, max: 16 } },
     do: { call: call(0.7, 2.0), attack: bump(0.6, 0.06, 1.3), special: { ...gust, dur: 2.2, at: 1.05, keys: gust.keys.map(([t, p, e]) => [t * 2.2 / 1.9, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k === 'glow' ? v : v * 0.7])), e]) }, sleep: { ...sleep, keys: sleep.keys.map(([t, p, e]) => [t, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, v * 0.72])), e]) } },
     idles: { nod, sun: { ...sun, keys: sun.keys.map(([t, p, e]) => [t, Object.fromEntries(Object.entries(p).map(([k, v]) => [k, k === 'open' ? v : v * 0.6])), e]) }, sway: sway(0.45, 3.2), scratch: null, shake: null } },

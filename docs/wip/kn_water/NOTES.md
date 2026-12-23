@@ -3,3 +3,4 @@
 - [10:06] writing art/sky/beasts/lotil.py (both shapes)
 - [10:14] both shapes look right, pack written (173 kB). web/sky/echo/beasts/lotil.js written. NOT in species.js yet: over.py puts the entry in a copy (over/), sheet.cjs here looks with it (EI_OUT=out node sheet.cjs lotil plain morning [near]). bash build.sh = pictures + pack.
 - [10:22] strength tried with rate.sh: Lotil 124/55/58/38, Vijveron 184/80/86/49 -> teams 47-49 %
+- [10:30] seen in game light: very good; e3 = fuller mane, darker eyes, kinder lids, higher water. Next: enter in species/moves/music/wild/_stand

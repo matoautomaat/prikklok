@@ -100,10 +100,12 @@ const LEARN = {
   vliero: ['featherflick', 'cloudstep', 'kitedive', 'peachstone', 'crackfluff', 'ribbonspin', 'stormeye', 'skydrum'],
   tingel: ['stormeye', 'crackfluff', 'chimesong', 'leafbrush', 'featherflick', 'kitestring', 'springsap', 'skydrum'],
   dakko: ['heavytread', 'terrace', 'rooftile', 'coaltoss', 'pebbleflick', 'jadeseal', 'stonerest', 'templebell'],
+  zegella: ['heavytread', 'jadeseal', 'rooftile', 'pearltoss', 'inkstone', 'dewsip', 'stonerest', 'templebell'],
   geodor: ['pebbleflick', 'inkstone', 'geoderam', 'wicktap', 'quartzbeam', 'jadeseal', 'kilnbreath', 'templebell'],
   lumi: ['duskpaw', 'cradlewind', 'lanternhop', 'fireflies', 'kilnbreath', 'moonsip', 'nightcoat', 'fallingstar'],
   inkra: ['duskpaw', 'inkcloud', 'inkstroke', 'spoutbeam', 'moonsip', 'cradlewind', 'echoback', 'fallingstar'],
   snippo: ['wicktap', 'coaltoss', 'wickdash', 'ribbonspin', 'lampoil', 'cinderrain', 'hearthglow', 'skyrocket'],
+  trommo: ['crackfluff', 'pebbleflick', 'skydrum', 'heavytread', 'featherflick', 'stormeye', 'hearthglow', 'ribbonspin'],
 };
 // A kind that is not in the list above learns what its family knows.
 const BY_FAMILY = {
