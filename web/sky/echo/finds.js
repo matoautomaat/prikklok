@@ -20,7 +20,8 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   const U = look.U, M = new THREE.Matrix4(), R = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(), F = new THREE.Vector3();
   const put = (x, y, z, yaw, s, rx = 0, sy = s, rz = 0) => M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, rz)), S.set(s, sy, s));
   const crowd = (geometry, material, n, cast) => { const m = new THREE.InstancedMesh(geometry, material, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; group.add(m); own.push(m); return m; };
-  const done = (m, n) => { m.count = n; m.visible = n > 0; if (n) m.instanceMatrix.needsUpdate = true; };
+  const done = (m, n, near = 0, far = 99) => { m.count = n; m.visible = n > 0 && near < far; if (m.visible) m.instanceMatrix.needsUpdate = true; if (m.dark ??= m.castShadow) m.castShadow = near < 18; }; // a shadow only close by: each is a drawing more
+  const seen = (o, d, y = 0) => d < 5 || (o.x - camX) * F.x + (o.y + y - camY) * F.y + (o.z - camZ) * F.z > Math.max(-1.5, d * 0.4); let camX = 0, camY = 0, camZ = 0; // not what is behind you or far to the side
   const has = () => found(store.state); let mine = has(), T = 0, near = null, tick = 0, closed = false, quiet = 0;
 
   // Tells the server and says what is new. Without a connection we do not wait: the store already knows it is yours and sends it later. Only a real no throws
@@ -44,7 +45,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   // ------------------------------------------------------------ the chests
   const chests = C.treasures.filter(c => chestOf(c.id)).map((c, i) => ({ ...c, i, open: 0, on: 0, busy: false })), part = n => (w.pieces.has?.(n) ? w.pieces.parts(n) : []), many = Math.max(1, chests.length);
   const tg = trimShape(), gold = look.toon({ vertexColors: true, kind: 'metal', glow: 0.1 }); own.push(tg);
-  const body = [...part('chest').map(q => crowd(q.geometry, q.material, many, true)), crowd(tg, gold, many, false)], lids = part('chest_lid').map(q => crowd(q.geometry, q.material, many, true));
+  const body = [...part('chest').map(q => crowd(q.geometry, q.material, many, true)), crowd(tg, gold, many, false)], lids = part('chest_lid').map(q => crowd(q.geometry, q.material, many, true)), all = [...body, ...lids]; body[body.length - 1].name = 'trim';
   async function open(c) {
     if (c.busy) return; c.busy = true; audio.play?.('chest'); let r = null; try { r = await tell('chest', c.id); } catch { c.busy = false; return; }
     if (closed) return; const q = chestOf(c.id); c.on = T; fx.burst?.('sparkle', c.x, c.y + 1, c.z);
@@ -99,23 +100,23 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   // ------------------------------------------------------------ every picture
   function update(dt, cam, night = 0) {
     T += dt; near = null; nd = 0; px.value = w.renderer.getDrawingBufferSize(size).y; if ((tick -= dt) < 0) { tick = 0.7; mine = has(); } quiet -= dt;
-    const flash = 0.55 + 0.45 * night, ground = !!p.ground; cam.getWorldDirection(F); const cx = cam.position.x, cy = cam.position.y, cz = cam.position.z;
-    let n = 0; for (const c of cats) {
+    const flash = 0.55 + 0.45 * night, ground = !!p.ground; cam.getWorldDirection(F); camX = cam.position.x; camY = cam.position.y; camZ = cam.position.z;
+    let n = 0, close = 99; for (const c of cats) {
       const dx = c.x - me.x, dz = c.z - me.z, dy = c.y - me.y, d = Math.hypot(dx, dz); if (d > SEE || (!c.took && mine.cats.includes(c.id))) { c.vis = 0; continue; }
       if (c.took) { c.took += dt; if (c.took > 1.15) { c.vis = 0; if (mine.cats.includes(c.id)) c.took = 0; continue; } } else if (d < HAND && Math.abs(dy) < 1.5 && !(T < c.wait)) take(c);
       c.vis = Math.min(1, c.vis + dt * 2.5); const j = c.took ? clamp(c.took / 0.42) : 0, f = c.took ? ease(clamp((c.took - 0.42) / 0.6)) : 0, s = c.vis * clamp((SEE - d) / 6) * (1 - f * 0.82);
       const x = c.x + (me.x - c.x) * f, z = c.z + (me.z - c.z) * f, y = c.y + Math.sin(j * Math.PI * 0.5) * 0.75 * (1 - f) + (me.y + 1.05 - c.y) * f, look2 = d < 9 && !c.took ? Math.atan2(-dx, -dz) : c.yaw; let q = look2 - (c.a ??= c.yaw); while (q > Math.PI) q -= Math.PI * 2; while (q < -Math.PI) q += Math.PI * 2; c.a += q * Math.min(1, dt * 2.4); if (c.took) c.a += dt * 9;
       const gl = Math.max(0, Math.sin(T * 1.3 + c.i * 2.4)) ** 8; dot(x + 0.1, y + 0.34, z, PALE, (0.12 + 0.55 * gl) * flash * s, 0.5 + gl * 0.35); dot(x, y + 0.35, z, WARM, (0.13 + 0.22 * night) * s, 1.7);
       if (!c.took && d < 8 && Math.abs(dy) < 6 && T > c.rung && quiet < 0) { c.rung = T + 3.2 + Math.random() * 2.5; quiet = 0.8; const v = 0.32 * (1 - d / 9); audio.play?.('note', { n: 9 + (c.i % 3), on: 'bl', vol: v }); setTimeout(() => { if (!closed) audio.play?.('note', { n: 11 + (c.i % 3), on: 'bl', vol: v * 0.7 }); }, 170); }
-      if (n >= MOST || ((c.x - cx) * F.x + (c.y - cy) * F.y + (c.z - cz) * F.z < -1.5 && d > 5)) continue; const hop = c.took ? 0 : Math.max(0, Math.sin(T * 2.2 + c.i)) ** 12 * 0.05; catM.setMatrixAt(n, put(x, y + hop, z, c.a, Math.max(0.001, s))); catM.setColorAt(n++, c.tint);
-    } done(catM, n); if (n) catM.instanceColor.needsUpdate = true;
+      if (n >= MOST || !seen(c, d)) continue; close = Math.min(close, d); const hop = c.took ? 0 : Math.max(0, Math.sin(T * 2.2 + c.i)) ** 12 * 0.05; catM.setMatrixAt(n, put(x, y + hop, z, c.a, Math.max(0.001, s))); catM.setColorAt(n++, c.tint);
+    } done(catM, n, close); if (n) catM.instanceColor.needsUpdate = true;
     // chests: shut they glimmer, a taken one stays open
-    n = 0; for (const c of chests) {
+    n = 0; close = 99; for (const c of chests) {
       const d = Math.hypot(c.x - me.x, c.z - me.z); if (d > BIG) continue; const got = mine.treasures.includes(c.id); c.open += ((got ? 1 : 0) - c.open) * Math.min(1, dt * (c.on && T - c.on < 4 ? 1.7 : 6)); const q = c.on ? T - c.on : 99, wob = !got && d < 5 ? Math.max(0, Math.sin(T * 2.6)) ** 10 * 0.03 : 0;
-      put(c.x, c.y, c.z, c.yaw, SIZE, 0, SIZE, wob); for (const m of body) m.setMatrixAt(n, M); R.copy(M); put(...HINGE, 0, 1, -1.9 * c.open).premultiply(R); for (const m of lids) m.setMatrixAt(n, M); n++;
+      if (seen(c, d)) { close = Math.min(close, d); put(c.x, c.y, c.z, c.yaw, SIZE, 0, SIZE, wob); for (const m of body) m.setMatrixAt(n, M); R.copy(M); put(...HINGE, 0, 1, -1.9 * c.open).premultiply(R); for (const m of lids) m.setMatrixAt(n, M); n++; }
       if (!got) { dot(c.x, c.y + 0.7, c.z, WARM, 0.3 + 0.08 * Math.sin(T * 1.8 + c.i), 3.2); if (d < 2.7 && Math.abs(c.y - me.y) < 1.8 && ground && !c.busy) offer(c.id, d, c.x, c.z, 'chest', t('do.open'), '', () => open(c)); }
       else if (q < 9) { const a = clamp(q / 0.9) * clamp((9 - q) / 2.5); dot(c.x, c.y + 0.75, c.z, WARM, 0.85 * a, 3.6); for (let i = 0; i < 9; i++) { const k = (T * 0.42 + i / 9) % 1, b = i * 2.4 + T * 0.8; dot(c.x + Math.sin(b) * (0.2 + k * 0.45), c.y + 0.6 + k * 1.9, c.z + Math.cos(b) * (0.2 + k * 0.45), i % 2 ? PALE : WARM, a * Math.sin(k * Math.PI) * 0.8, 0.34); } }
-    } for (const m of [...body, ...lids]) done(m, n);
+    } for (const m of all) done(m, n, close, m.name === 'trim' ? 34 : 99);
     // what came out
     if (G?.thing) {
       const g = G, o = g.thing, far = Math.hypot(g.x - me.x, g.z - me.z); g.T += dt; if (!g.out && (g.T > SHOWN || far > 7)) g.out = 0.001; if (g.out) g.out += dt / 0.55; if (g.out >= 1) drop(); else {
@@ -128,7 +129,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
       const [x, y, z] = q.to, top = Math.max(q.y + q.up, y + 0.5), a = Math.sqrt(top - q.y), b = Math.sqrt(top - y), T0 = a / (a + b); for (let i = 0; i < 13; i++) { const k = (i + (T * 1.1) % 1) / 13, u = k < T0 ? 1 - k / T0 : (k - T0) / (1 - T0), h = k < T0 ? top - (top - q.y) * u * u : top - (top - y) * u * u; dot(q.x + (x - q.x) * k, h + 0.25, q.z + (z - q.z) * k, MINT, q.k * Math.sin(Math.min(1, k * 1.15) * Math.PI) ** 0.5, 0.46); }
       for (let i = 0; i < 6; i++) { const b = i * 1.047 + T * 0.7; dot(x + Math.sin(b) * 0.7, y + 0.15, z + Math.cos(b) * 0.7, MINT, q.k * 0.9, 0.46); }
     }
-    if (awn) { awn.visible = Math.hypot(cloth.x - me.x, cloth.z - me.z) < BIG; if (cloth.s && cloth.s.hitT !== hit) { hit = cloth.s.hitT; hitAt = T; } const q = T - hitAt; awn.position.y = cloth.y - (q < 1.2 ? Math.cos(q * 17) * Math.exp(-q * 5) * 0.3 : 0); }
+    if (awn) { const d = Math.hypot(cloth.x - me.x, cloth.z - me.z); awn.visible = d < BIG && seen(cloth, d); awn.castShadow = d < 24; if (cloth.s && cloth.s.hitT !== hit) { hit = cloth.s.hitT; hitAt = T; } const q = T - hitAt; awn.position.y = cloth.y - (q < 1.2 ? Math.cos(q * 17) * Math.exp(-q * 5) * 0.3 : 0); }
     asami(dt);
     for (const k of ['position', 'col', 'siz']) gg.attributes[k].needsUpdate = nd > 0; gg.setDrawRange(0, nd); dots.visible = nd > 0;
   }

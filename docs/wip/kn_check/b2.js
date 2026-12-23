@@ -1,0 +1,6 @@
+const nums = async tag => { log(tag, await p.evaluate(() => JSON.stringify({ tabs: [...document.querySelectorAll('.dx-tabs button')].map(b => b.innerText.replace(/\s+/g, ' ')), bar: document.querySelector('.dx-bar')?.getAttribute('aria-label'), cells: document.querySelectorAll('.dx-c').length, s: [0, 1, 2].map(k => document.querySelectorAll('.dx-c.s' + k).length), line: document.querySelector('.dx-line')?.innerText }))); };
+const book = async () => { await p.evaluate(() => __sky.openBook ? __sky.openBook('twelve') : 0); await go(1, true); await p.waitForTimeout(700); await go(1, true); };
+await tap('[data-tab=twelve]'); await go(1.2, true); await p.waitForTimeout(800); await go(1, true); await shot('b_dex'); await nums('nieuw');
+await tap('.dx-tabs button:nth-child(2)'); await go(.6, true); await nums('nog niet'); await tap('.dx-tabs button:nth-child(4)'); await go(.6, true); await nums('gevangen'); await tap('.dx-tabs button:nth-child(1)'); await go(.6, true);
+await tap('.dx-c.s2'); await go(1, true); await p.waitForTimeout(500); await shot('b_page'); await tap('[data-dex=back]'); await go(.5, true);
+await tap('.dx-c.s0'); await go(1, true); await p.waitForTimeout(500); await shot('b_hint');

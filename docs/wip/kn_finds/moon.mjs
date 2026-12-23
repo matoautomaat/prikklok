@@ -1,0 +1,4 @@
+import { makeCourse } from '/home/user/prikklok-kin/web/sky/places/isles.js'; import { floorAt } from '/home/user/prikklok-kin/web/sky/sim.js';
+const C = makeCourse(), q = C.pads.find(p => p.area === 'moon'), K = { ...C, solids: C.solids.filter(s => s.id !== q.id) };
+console.log(q, C.solids.filter(s => Math.hypot((s.x ?? 0) - q.x, (s.z ?? 0) - q.z) < 4 && s.id !== q.id).map(s => [s.id, s.look, s.x?.toFixed(1), s.y?.toFixed(1), s.z?.toFixed(1), s.r]));
+const out = []; for (let dx = -3; dx <= 3; dx += .4) for (let dz = -3; dz <= 3; dz += .4) { const x = q.x + dx, z = q.z + dz, g = floorAt(K, x, z, q.y + 3); let m = -99, l = 99; for (let i = 0; i < 16; i++) { const f = floorAt(K, x + Math.cos(i * Math.PI / 8) * 1.55, z + Math.sin(i * Math.PI / 8) * 1.55, q.y + 3); m = Math.max(m, f); l = Math.min(l, f); } if (l > -90) out.push([m - g, x.toFixed(1), z.toFixed(1), g.toFixed(2), l.toFixed(2)]); } out.sort((a, b) => a[0] - b[0]); console.log(out.slice(0, 8));

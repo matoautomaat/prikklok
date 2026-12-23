@@ -1,0 +1,2 @@
+import { makeCourse } from '/home/user/prikklok-kin/web/sky/places/isles.js'; import { floorAt } from '/home/user/prikklok-kin/web/sky/sim.js';
+const C = makeCourse(); for (const q of C.pads) { const K = { ...C, solids: C.solids.filter(s => s.id !== q.id) }; const l = []; for (let i = 0; i < 16; i++) l.push(floorAt(K, q.x + Math.cos(i * Math.PI / 8) * 1.55, q.z + Math.sin(i * Math.PI / 8) * 1.55, q.y + 2) - q.y); console.log(q.look, q.area, q.id, 'ring rel', Math.min(...l).toFixed(2), Math.max(...l).toFixed(2), 'mid', (floorAt(K, q.x, q.z, q.y + 2) - q.y).toFixed(2)); }

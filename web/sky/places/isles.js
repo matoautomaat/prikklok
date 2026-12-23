@@ -250,8 +250,8 @@ export function makeCourse({ level = 2 } = {}) {
     const chest = (x, z, yaw = 0, y = top(x, z)) => { const n = 't' + area; count[n] = (count[n] || 0) + 1; block(x, y + 0.86, z, Math.abs(Math.sin(yaw)) > 0.7 ? 0.5 : 0.72, Math.abs(Math.sin(yaw)) > 0.7 ? 0.72 : 0.5, 0.96); C.treasures.push({ id: `t_${area}${count[n]}`, area, x, y, z, yaw }); };
     const branch = (x, y, z) => { body(x, y, z, 1.15, 0.35); decor('nest', x, y - 0.1, z, x, 1.35, { free: true }); }; // a nest high in an old tree
     // look: drumskin, shroom_l (big mushroom), lily (lotus leaf), awning (cloth on four posts, drawn in echo/finds.js). to: where it brings you
-    const pad = (look, x, z, v, to, y = null) => { let l = 1e9; for (let i = 0; i < 8; i++) l = Math.min(l, top(x + Math.cos(i * TAU / 8) * 1.7, z + Math.sin(i * TAU / 8) * 1.7));
-      const g = top(x, z), Y = y ?? (look === 'drumskin' ? Math.max(l + 0.42, g + 0.08) : look === 'shroom_l' ? g + 1.5 : g + 0.3), o = { bounce: v }, q = look === 'awning' ? K.cyl(x, Y, z, 1.5, { look: 'none', h: 0.3, ...o }) : put(look, x, Y, z, o); C.pads.push({ id: q.id, look, area, x, y: Y, z, v, to }); };
+    const pad = (look, x, z, v, to, y = null) => { let l = 1e9, m = -1e9; for (let i = 0; i < 8; i++) { const e = top(x + Math.cos(i * TAU / 8) * 1.7, z + Math.sin(i * TAU / 8) * 1.7); l = Math.min(l, e); m = Math.max(m, e); } // lowest and highest ground round it
+      const g = top(x, z), Y = y ?? (look === 'drumskin' ? Math.max(l + 0.42, Math.min(m + 0.14, l + 0.85), g + 0.08) : look === 'shroom_l' ? g + 1.5 : g + 0.3), o = { bounce: v }, q = look === 'awning' ? K.cyl(x, Y, z, 1.5, { look: 'none', h: 0.3, ...o }) : put(look, x, Y, z, o); C.pads.push({ id: q.id, look, area, x, y: Y, z, v, to }); };
 
     area = 'camp'; branch(-12.4, 6.2, -1.4);
     for (const c of [[3.8, 9.4, -0.6], [-10.9, -12.4, 0.7, 2.66], [13.9, -11.2, -0.8], [-12.4, -1.4, 1.2, 6.3]]) cat(...c);
