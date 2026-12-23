@@ -8,3 +8,18 @@ see at the bottom
 - 03:50 Filming goes much quicker with one browser that stays open: `node live.cjs "hour=0.4" &` (wait for live.ok; port 9391, its clock stands still so it costs nothing), then `bash many.sh s1.js` (scenes in s1.js, each its own shots/sheet_<name>.png). It reloads duel.js, duel_ui.js and sky.css before every fight. Doors of slot.sh are often taken: put several fights in one run.
 - Repaired: companion stayed invisible when it had only just come (pack.js hides the root); lens stood in the sleeping giant and between the bells (C.wonders); your hero now stands beside yours and is in the picture; a fight in the grass presses the grass flat; bar hides while somebody leaps.
 - tests/sky/duel.test.mjs: 7 tests, all kinds, 53 moves, change, lantern, leaving, stop halfway, meet.
+- 04:00 Done from REQUESTS: after a win over a wild one it stays for one throw (`again` in play, `ui.offer`, `store.do('catch')`); the camp makes everybody well (`rest`, in now_ of main.js); the bag of the store is copied. A trainer says his line before and after (`says`, `ui.talk`). No place for trainers in the world yet: nothing in main.js offers one.
+- Scenes: s1.js look, s2.js lantern fails and works, s3.js trainer/losing/leaving (trainer.js), s4.js beaten + offer and losing.
+
+## main.js: every change for the battle against the restaurant's version (join these)
+1. `close()`: 'duel' first in the list of parts to dispose.
+2. `step()`, the branch when `!play()`: `if (state === 'play') { const r = input.read(); if (parts.duel?.on) { const d = parts.duel.steer(r); I.x = d.x; I.z = d.z; } } else ...` (you may walk round the fight; keep the restaurant's own else-branch with `calm`).
+3. `refused`: `tired: 'say.tired'`.
+4. `show()`: 'duel' in the list that is stopped when a scene is stuck.
+5. New `const fight = n => show(async () => { ... need_('duel', './echo/duel.js', 'createDuel', { wild: () => parts.wild }) ... }, 60)` just before `look`.
+6. `look()`: `k = s.party ? 'fight' : ...`, icon 'duel' for 'fight', `do: () => (k === 'fight' ? fight(n) : ...`.
+7. After `input.look(L);`: `guard('duel', o => o.update(dt, now, L));`
+8. `beasts.update(dt * (parts.duel?.on ? parts.duel.pace : 1), ...)`.
+9. `if (parts.arena?.waits || parts.duel?.waits) sign();`
+10. `now_()`, last line: at the camp `store.do('rest')` + `say.rested` when somebody is worn.
+Texts: `duel.*`, `do.fight`, `say.tired`, `say.rested` in texts.js; sky.css: block "the turn-based fight".
