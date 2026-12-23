@@ -1,0 +1,5 @@
+const real = require('fs').readFileSync(__dirname + '/real.js', 'utf8');
+const turn = `const q = g.parts.duel; if (!q?.on) return 'over'; if (q.phase !== 'ask') return q.phase; const F = q.field; if (F.done) { const b = g.store.state.bag.lanterns, k = Object.keys(b).find(k => b[k] > 0); return 'throws ' + k + ' ' + q.pick(k ? { lantern: k } : { leave: true }); } const c = F.advice(); return JSON.stringify(c) + q.pick(c);`;
+module.exports = [
+  { name: 'z2', start: `for (const b of document.querySelectorAll('button')) if (b.textContent.includes('就这样玩')) b.click(); if (D?.on) { D.stop(); await run(0.5); } for (let i = 0; i < 30 && g.scene; i++) { await run(0.1); await nap(20); } if (D) await __again(); const SP = 'vonkel', FOE = 'mosso', LV = 0, ZONE = '', LVME = 0, WALK = 0; ${real}`, times: '-2.4,j0,' + Array(8).fill('-0.7,1x2,-0.5,j0').join(',') + ',j1', js: [turn, `return JSON.stringify([g.parts.duel.on, g.store.state.creatures.map(c => [c.species, c.level, c.xp, c.left]), g.store.state.bag.lanterns, g.store.state.gone.length, g.state, g.scene])`] },
+];

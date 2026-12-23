@@ -1,6 +1,6 @@
 // SP my first friend, FOE who I meet; LV its level; ZONE only in this zone
 for (let i = 0; i < 80 && !g.parts.wild; i++) { await run(0.1); await nap(50); }
-await g.store.do('start', { species: SP }); g.sync(); g.around(); await run(0.3);
+if (!g.store.state.started) await g.store.do('start', { species: SP }); g.sync(); g.around(); await run(0.3);
 if (LVME) for (const c of Object.values(g.store.state.creatures)) c.level = LVME;
 const l = [...g.parts.wild.list.values()], pick = l.find(o => o.wild.species === FOE && (!ZONE || String(o.home?.area).includes(ZONE))) || l.find(o => ZONE ? String(o.home?.area).includes(ZONE) : o.wild.species === FOE) || l[0], q = pick.wild;
 g.set(pick.home.x + 31, pick.home.y + 0.5, pick.home.z + 14, 0); for (let i = 0; i < 90 && !pick.B; i++) { g.set(pick.home.x + 31, pick.home.y + 3, pick.home.z + 14, 0.9); await run(0.1); await nap(40); } if (!pick.B) return 'no body ' + q.species;
