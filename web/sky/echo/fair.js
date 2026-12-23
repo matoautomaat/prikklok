@@ -61,7 +61,7 @@ export async function createFair(X) {
     sit(r);
   }
   let pending = null;
-  function sit(r) { pending = null; Object.assign(from, { x: me.x, y: me.y, z: me.z, yaw: me.yaw }); Object.assign(ride_, { on: r, k: 0, eyes: !r.def.far }); Object.assign(ride_.look, { yaw: 0, pitch: 0, idle: 9 }); hold(1.15); cam.yaw = camYaw = me.yaw; cam.pitch = CP; play('tap'); sound('ride', { name: r.def.key }); if (r.def.key !== 'boats') once('look', 'hand', 3000); }
+  function sit(r) { pending = null; Object.assign(from, { x: me.x, y: me.y, z: me.z, yaw: me.yaw }); Object.assign(ride_, { on: r, k: 0, eyes: !r.def.far }); Object.assign(ride_.look, { yaw: 0, pitch: 0, idle: 9 }); hold(1.15); cam.yaw = camYaw = me.yaw; cam.pitch = CP; play('tap'); if (r.def.train || r.def.key === 'calm') sound('whistle', { vol: 0.5 }); if (r.def.key !== 'boats') once('look', 'hand', 3000); }
   function leave() {
     const r = ride_.on; if (!r) return; const def = r.def, to = def.leave ? def.leave(r) : def.out; def.seat(r, O); const d = hypot(O.x - to[0], O.y - to[1], O.z - to[2]); def.end?.(r); D.set(0, 0, -1).applyQuaternion(w.camera.quaternion); cam.yaw = atan2(D.x, D.z); cam.pitch = CP; ride_.on = null; X.X.anim = null; near = null; lookT = 0.2;
     if (d > 6) { ride_.on = null; X.hop({ x: to[0], y: to[1], z: to[2], yaw: to[3] }); } else { p.x = to[0]; p.y = to[1] + 0.02; p.z = to[2]; p.yaw = to[3]; p.vx = p.vy = p.vz = 0; p.ground = null; hold(0.9); play('tap'); }

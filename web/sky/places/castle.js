@@ -172,7 +172,7 @@ export function makeCourse({ level = 2 } = {}) {
   // C.side is for the walker of the test: { from, way: [goals] }
   C.cats = []; C.treasures = []; C.side = []; const cat = (x, y, z, yaw = 0) => C.cats.push({ id: 'cat_castle_' + (C.cats.length + 1), area: 'castle', x, y, z, yaw }), chest = (x, y, z, yaw = 0) => C.treasures.push({ id: 'chest_castle_' + (C.treasures.length + 1), area: 'castle', x, y, z, yaw });
   const puff = (x, y, z, v) => K.cyl(x, y + 0.75, z, 1.5, { look: 'sk_puff', h: 0.9, bounce: v }), small = (x, y, z, r = 1.5) => put('sk_rock', x, y, z, { r, h: 2.2 });
-  { const y = top(12, 53), a = puff(12, y, 53, 15), b = small(16.4, y + 4.7, 56.4, 1.6), c = small(23, y + 6, 58.6, 1.4); C.side.push({ name: 'village cushion', from: [8.5, y, 52], way: [{ pad: a, s: b }, { s: c }] }); cat(-11, top(-11, 39.8), 39.8, 2.4); cat(16.6, b.y, 57, 3.6); find('s', 23, c.y, 58.6); }
+  { const y = top(8, 53.5), a = puff(8, y, 53.5, 15), b = small(9.6, y + 4.7, 59.4, 1.6), c = small(16, y + 6, 63.6, 1.4); C.side.push({ name: 'village cushion', from: [7.6, y, 49.6], way: [{ pad: a, s: b }, { s: c }] }); cat(-11, top(-11, 39.8), 39.8, 2.4); cat(9.8, b.y, 59.9, 3.6); find('s', 16, c.y, 63.6); }
   cat(6.4, top(6.4, 19.2), 19.2, 0.3);
   { const y = top(-14, 9), a = puff(-14, y, 9, 15), b = small(-18.4, y + 4.7, 5, 1.6), c = small(-24.6, y + 6, 1.4, 1.4); C.side.push({ name: 'lake cushion', from: [-10, y, 11.5], way: [{ pad: a, s: b }, { s: c }] }); cat(-24.8, c.y, 1, 1.2); find('d', -18.4, b.y, 5); }
   { const m = rests[1], a = small(m.x + 7.4, m.y + 1.7, m.z + 3.4, 1.3); C.side.push({ name: 'look-out by the mills', from: [m.x, m.y, m.z], way: [{ s: a }] }); cat(a.x + 0.3, a.y, a.z, -1.2); }
@@ -181,7 +181,7 @@ export function makeCourse({ level = 2 } = {}) {
   { const a = puff(-11.6, F0, -11.4, 14), b = small(-16.4, F0 + 4.4, -7.4, 1.5); C.side.push({ name: 'cushion before the castle', from: [-7.6, F0, -11], way: [{ pad: a, s: b }] }); cat(-16.6, b.y, -7.2, 0.7); }
   { const a = puff(11.4, F2, -30.4, 14), b = small(9.4, F2 + 4.4, -35.6, 1.5); C.side.push({ name: 'cushion on the terrace', from: [7.4, F2, -29], way: [{ pad: a, s: b }] }); cat(9.4, b.y, -35.9, 0.2); }
   { decor('sk_rock', 11.6, top(11.6, -13.4) + 0.5, -13.4, 2, 0.62); body(11.6, top(11.6, -13.4) + 0.5, -13.4, 1.1, 0.8); cat(11.6, top(11.6, -13.4) + 0.5, -13.4, 0.8); } // behind the waterfall
-  { const m = rests[3], a = small(m.x - 7.6, m.y + 1.4, m.z - 5.4, 1.3), b = small(m.x - 17, m.y + 2.4, m.z - 8.4, 1.6); C.side.push({ name: 'the far chest', from: [m.x, m.y, m.z], way: [{ s: a }, { s: b }] }); chest(b.x, b.y, b.z, 1.2); }
+  { const m = rests[3], a = small(m.x - 7, m.y + 1.4, m.z - 4.8, 1.4), b = small(m.x - 15.6, m.y + 2.6, m.z - 8.4, 1.6); C.side.push({ name: 'the far chest', from: [m.x, m.y, m.z], way: [{ s: a }, { s: b }] }); chest(b.x, b.y, b.z, 1.2); }
   { const b = small(-9.6, 50.6, 14.6, 1.7); C.side.push({ name: 'out of the wind', from: [-17.6, 48.4, -6.1], way: [{ s: L2, lift: true }, { s: b }] }); chest(b.x, b.y, b.z + 0.2, 0); }
   for (const q of [-1, 1]) decor('cv_bench', q * 5.4, top(q * 5.4, 9.2), 9.2, PI - q * 0.12, 1); decor('cv_bench', -12.6, top(-12.6, 39.6), 39.6, 1.9, 1); decor('cv_bench', 5.6, top(5.6, 31.4), 31.4, -PI / 2, 1);
 

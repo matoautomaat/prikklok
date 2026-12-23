@@ -487,7 +487,7 @@ def fair_ghosthouse(p):
         with paint('cloth'):
             P = np.array([(x - w, y0, z1), (x + w, y0, z1), (x + lean, y1, z1)]); p.put('plaster', P, np.tile([0, 0, 1.], (3, 1)), uv('plaster', np.array([0, .3, .15]), np.array([.9, .9, .1])), t, [(0, 1, 2)]); P = P * [1, 1, 0] + [0, 0, z0]; p.put('plaster', P, np.tile([0, 0, -1.], (3, 1)), uv('plaster', np.array([0, .3, .15]), np.array([.9, .9, .1])), t * .8, [(0, 1, 2)])
         for s in (-1, 1):
-            k = 5 if p.lo else 8; u = np.linspace(-.12, 1, k); XX = x + lean * u + s * w * (1 - u); YY = y0 + (y1 - y0) * u ** 1 if False else y0 + (y1 - y0) * np.sign(u) * np.abs(u) ** 1.25 + .12; Pz = np.stack([np.stack([XX, YY, np.full(k, z)], -1) for z in (z0 - .5, z1 + .6)], 1)
+            k = 5 if p.lo else 8; u = np.linspace(-.12, 1, k); XX = x + lean * u + s * w * (1 - u); YY = y0 + (y1 - y0) * np.sign(u) * np.abs(u) ** 1.25 + .12; Pz = np.stack([np.stack([XX, YY, np.full(k, z)], -1) for z in (z0 - .5, z1 + .6)], 1)
             grid(p, Pz, 'rows', lambda m, kk: uv('rows', np.array([[0, (z1 - z0 + 1) / 5.12]]) * np.ones((m, 1)), (np.linspace(0, 4, m) % 1.0001)[:, None] * np.ones((1, kk))), PLUM * 1.25, out=Pz * [0, 0, 1] + [x + lean, y0 - 2, 0]); q = Pz[:, 1] + [0, .02, .02]; p.sweep(q, [(-.10, -.10), (.10, -.10), (.10, .10), (-.10, .10)], 'lacquer', up=(0, 0, 1), tint=PLUM * 1.5)
     gable(-6.4, 4.4, H, 8.6, Z0, Z1, wall, .5); gable(6.4, 4.4, H, 8.2, Z0, Z1, wall, -.4); gable(0, 3.4, H + .9, 11.6, -4, Z1 + .5, wall * 1.05, .7); slab((0, H / 2 + .5, Z1 + .40), (6.4, H + 1.1, .25), wall * 1.05); slab((-3.2, H / 2 + .5, 1.8), (.2, H + 1.1, 12.6), wall); slab((3.2, H / 2 + .5, 1.8), (.2, H + 1.1, 12.6), wall)
     z = Z1 + .56
@@ -548,7 +548,7 @@ def fair_strand(p):
 def fair_bun(p):
     with paint('cloth'): dumpling(p, 0, 0, 0, .085); [p.box((.052 * s_(i * 1.05), .075, .052 * c_(i * 1.05)), (.012, .035, .03), 'plaster', b=0, tint=CREAM * .8) for i in range(6)]
 @piece(MOVE, lo=False)
-def fair_tray(p): steamer(p, 0, 0, 0, .30, 1, False if False else True) if False else p.lathe([(.27, .13), (.30, .12), (.30, .01), (.27, 0)], 16, 'bamboo', b=0); p.lathe([(0, .05), (.27, .05)], 16, 'bamboo', b=0, tint=.85)
+def fair_tray(p): p.lathe([(.27, .13), (.30, .12), (.30, .01), (.27, 0)], 16, 'bamboo', b=0); p.lathe([(0, .05), (.27, .05)], 16, 'bamboo', b=0, tint=.85)
 @piece(MOVE, lo=False)
 def fair_lamp0(p):
     with paint('cloth'): lantern(p, 0, .30, 0, .19, .38, 10, False)
@@ -579,7 +579,7 @@ def rider(p, coat, trim, hair, headgear=0, arms=0):
         p.lathe([(.07, .60), (.13, .54), (.17, .36), (.19, .10), (.20, -.02)], 10, 'plaster', b=0, soft=70, tint=coat); p.lathe([(.085, .62), (.10, .59), (.09, .55)], 9, 'plaster', b=0, tint=trim)
         for s in (-1, 1):
             pipe(p, [(s * .09, .05, .05), (s * .11, .07, .34), (s * .11, -.10, .42), (s * .11, -.36, .40)], .068, 'plaster', 6, tint=trim * .7); p.box((s * .11, -.38, .46), (.10, .08, .20), 'plaster', b=.02, tint=NAVY * .7)
-            A = [(s * .16, .52, 0), (s * .26, .36, .12), (s * .16, .28, .32)] if not arms else [(s * .16, .52, 0), (s * .30, .66, .06), (s * .30, .94, .08)]; pipe(p, A, .052, 'plaster', 6, tint=coat * .92); q = V3(*A[-1]); p.lathe([(0, .05), (.045, .02), (.045, -.02), (0, -.05)], 6, 'plaster', b=0, soft=80, tint=SK) if False else bulbs_(p, q, .055, SK)
+            A = [(s * .16, .52, 0), (s * .26, .36, .12), (s * .16, .28, .32)] if not arms else [(s * .16, .52, 0), (s * .30, .66, .06), (s * .30, .94, .08)]; pipe(p, A, .052, 'plaster', 6, tint=coat * .92); q = V3(*A[-1]); bulbs_(p, q, .055, SK)
         with p.at(0, .80, .01): p.lathe([(0, .185), (.10, .155), (.165, .05), (.16, -.06), (.09, -.15), (0, -.175)], 12, 'plaster', b=0, soft=80, tint=SK)
         with p.at(0, .82, -.02): p.lathe([(0, .20), (.12, .165), (.185, .05), (.18, -.04), (.15, -.13)], 12, 'plaster', a0=PI * .32, a1=PI * 1.68, b=0, soft=80, tint=hair); p.lathe([(0, .205), (.12, .17), (.186, .07)], 12, 'plaster', b=0, soft=80, tint=hair)
         for s in (-1, 1): p.box((s * .062, .795, .168), (.030, .045, .012), 'plaster', b=0, tint=NAVY * .35)
