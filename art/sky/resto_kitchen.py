@@ -137,7 +137,7 @@ wall(room, X1, Z1, X0, Z1, [[HERB[0], HERB[1], HERB[2], HERB[3]], [BACK[0], BACK
 quad(room, (X0, F, Z1), (X1-X0, 0, 0), (0, 0, Z0-Z1), 'floor', (15, 1)); quad(room, (X0, C, Z0), (X1-X0, 0, 0), (0, 0, Z1-Z0), 'plaster', nu=8, nv=6, s=(0, 1), t=(0, 1), tint=1.05)
 BEAMS = [X0+.16, -23.2, -20.65, -18.0, X1-.12]; L_ = (Z1-Z0)/2; MZ = (Z0+Z1)/2
 for x in BEAMS:
-    for k in range(3): rbox(room, (x, C-.13, Z0+(k+.5)*2*L_/3), (.13, .13, L_/3), .025, 'beam', (SATIN, .3), 'YzZ')
+    for k in range(3): rbox(room, (x, C-.13, Z0+(k+.5)*2*L_/3), (.13, .13, L_/3+.03), .025, 'beam', (SATIN, .3), 'YzZ')
 for i, (a, b) in enumerate(zip(BEAMS[:-1], BEAMS[1:])):
     for z in (-3.4, -2.1, -.9, .3): rbox(room, ((a+b)/2, C-.05, z), ((b-a)/2, .05, .05), .012, 'beam', (SATIN, .2), 'YxX')
 for x in BEAMS[1:-1]: # posts with a bracket under the beam
@@ -271,10 +271,11 @@ def roof(p, x0, x1, z0, z1, y, up=.16, h=.24):                   # a small swept
     i = np.arange(4*n).reshape(4, n); F_ = [q for a in range(3) for b in range(n-1) for q in ([i[a, b], i[a+1, b], i[a+1, b+1]], [i[a, b], i[a+1, b+1], i[a, b+1]])]; p.add(V, N_, U, F_, (GLAZE, .8), (1.1, 1.35, 1.15)); e = np.array(V[3*n:]); m = e-A3(0, .055, 0.004); p.add(np.r_[e, m], [(0, 0, 1)]*2*n, uvs('gold', [.5]*2*n, [.5]*2*n), [q for b in range(n-1) for q in ([b, n+b, n+b+1], [b, n+b+1, b+1])], (METAL, .8)); b_ = m*[1, 1, 0]+[0, .02, z0]; p.add(np.r_[m, b_], [(0, -1, .2)]*2*n, uvs('redd', [.5]*2*n, [.5]*2*n), [q for b in range(n-1) for q in ([b, n+b, n+b+1], [b, n+b+1, b+1])], (SATIN, .4))
     for j in range(1, 10): x = x0-.12+j/10*(x1-x0+.24); q = abs(j/5-1)**3; tube(p, [(x, y+h+.012, z0+.02), (x, y+h*.60*.85+q*up*.35+.018, z0+(z1+.1-z0)*.5), (x, y+q*up+.014, z1+.115)], .021, 4, 'dgreen', (GLAZE, .8), tint=(1.25, 1.6, 1.3))
 roof(room, DX0, DX1, Z0+.02, DZ+.03, DY)
+DT, DW = (.86, .56, .42), (.70, .42, .32)
 def duck(p, c, yaw, s=1.):
     with at(*c, 0, turn(yaw)*s):
-        prof = [(0, -.02), (.078, .035), (.108, .12), (.098, .21), (.050, .32), (.024, .39), (.024, .48), (.035, .52), (0, .56)]; bend = lambda x, y, z: (x, y, z+(.05*np.sin((y-.36)*9) if y > .36 else 0)+(.02 if y < .2 else 0)); lathe(p, prof, 11, 'duck', (GLAZE, 1), sq=(1, .82), v=[0, .09, .28, .48, .70, .80, .9, .94, 1], start=np.pi, warp=bend)
-        for q in (-1, 1): plump(p, (q*.098, .165, .0), (.026, .075, .045), 'duck', (GLAZE, .9), tiltz(q*.28), nx=4, ny=3); plump(p, (q*.060, .02, .045), (.026, .052, .028), 'duck', (GLAZE, .9), tiltz(-q*.5), nx=4, ny=2)
+        prof = [(0, -.03), (.070, .0), (.118, .085), (.126, .165), (.092, .27), (.036, .345), (.021, .42), (.022, .49), (.034, .53), (0, .57)]; bend = lambda x, y, z: (x, y, z+(.05*np.sin((y-.36)*9) if y > .36 else 0)+(.03 if .04 < y < .2 else 0)); lathe(p, prof, 11, 'duck', (GLAZE, 1), sq=(1, .84), v=[0, .07, .22, .38, .60, .74, .84, .9, .95, 1], start=np.pi, tint=[DT]*10, warp=bend)
+        for q in (-1, 1): plump(p, (q*.122, .165, .01), (.028, .088, .052), 'duck', (GLAZE, .9), tiltz(q*.22), nx=5, ny=3, tint=DW); plump(p, (q*.062, -.03, .045), (.030, .066, .032), 'duck', (GLAZE, .9), tiltz(-q*.42), nx=5, ny=2, tint=DW)
         plump(p, (0, .528, .070), (.011, .008, .030), 'orange', (GLAZE, .5), nx=4, ny=2); tube(p, [(0, .52, 0), (.0, .66, .02), (.0, .70, 0)], .005, 3, 'steel', (METAL, .9))
 tube(room, [(DX0, TOP+1.36, Z0+.30), (DX1, TOP+1.36, Z0+.30)], .012, 5, 'steel', (METAL, .9))
 for i in range(5): duck(room, (DX0+.23+i*.40, TOP+.62+.03*(i % 2), Z0+.30), (-.25, .2, .05, -.15, .3)[i], 1.12)
@@ -479,7 +480,7 @@ def lamp(kind, p, col, power, size=.1, to=None, group='day'):
     else: l.shadow_soft_size = size
     if to is not None: import mathutils; o.rotation_euler = mathutils.Vector(up_(np.array([to], float))[0]).to_track_quat('-Z', 'Y').to_euler()
     return o
-lamp('SUN', (0, 9, 0), (1, .86, .64), 7.5, to=(-.30, -.80, -.62)); lamp('AREA', (-20.1, C-.25, -1.6), (.95, .97, 1), 235, 5.5, to=(0, -1, 0)); lamp('AREA', (-20.1, .5, -1.6), (1, .93, .82), 60, 5, to=(0, 1, 0)); lamp('AREA', (X1+1.6, 2.4, -1.4), (1, .93, .82), 60, 1.6, to=(-1, -.2, 0)) # day: the sun through window and door, and a soft room light as in a painting
+lamp('SUN', (0, 9, 0), (1, .86, .64), 5.6, to=(-.30, -.80, -.62)); lamp('AREA', (-20.1, C-.25, -1.6), (.95, .97, 1), 235, 5.5, to=(0, -1, 0)); lamp('AREA', (-20.1, .5, -1.6), (1, .93, .82), 60, 5, to=(0, 1, 0)); lamp('AREA', (X1+1.6, 2.4, -1.4), (1, .93, .82), 60, 1.6, to=(-1, -.2, 0)) # day: the sun through window and door, and a soft room light as in a painting
 for x, y, z in LAMPS: lamp('POINT', (x, y-.28, z), (1, .66, .34), 62, .2, group='night'); lamp('POINT', (x, y+.36, z), (1, .66, .34), 10, .1, group='night')
 for z in (hz0+.28, mz, hz1-.28): lamp('POINT', (X1-.17, hy1-.28, z), (1, .72, .42), 9, .06, group='night')
 lamp('AREA', ((DX0+DX1)/2, DY-.10, Z0+.34), (1, .70, .38), 30, .9, to=(0, -1, 0), group='night'); lamp('AREA', ((DX0+DX1)/2, DY-.10, Z0+.34), (1, .80, .55), 26, .9, to=(0, -1, 0)); [lamp('POINT', (X0+.6, F+2.26, z), (1, .74, .44), 26, .08, group='night') for z in HOODS]; lamp('AREA', (X1+1.6, 2.4, -1.4), (1, .68, .36), 45, 1.6, to=(-1, -.2, 0), group='night')
@@ -504,6 +505,8 @@ for g in ('day', 'night', 'fire'):
 root = lambda x, top=2.: np.sqrt(np.clip(x/top, 0, 1)); lights = {}; nf = n-len(FL)
 for g in light: a = light[g][nf:].reshape(GH, GW, 3); a = np.stack([gaussian_filter(a[..., i], .8 if QUICK else .7) for i in range(3)], -1); x0, y0, x1, y1 = R[g]; lights[g] = root(np.clip(np.stack([zoom(a[..., i], ((y1-y0)/GH, (x1-x0)/GW), order=1) for i in range(3)], -1), 0, None))
 A = T.paint(lights); im = Image.fromarray((A*255+.5).astype('u1'), 'RGBA'); OUT = f'{WEB}/assets/resto_kitchen'; im.save(OUT+'.webp', quality=80, alpha_quality=70, method=6); im.resize((T.W//2, T.H//2), Image.LANCZOS).save(OUT+'_s.webp', quality=84, alpha_quality=70, method=6)
+key = np.round(np.c_[B*50, N*1.5]).astype(int); _, inv, cnt = np.unique(key[:nf], axis=0, return_inverse=True, return_counts=True); inv = inv.ravel()   # points at the same place, looking the same way, share their light
+for g in light: light[g][:nf] = np.stack([np.bincount(inv, light[g][:nf, c])/cnt for c in range(3)], 1)[inv]
 parts, i = [], 0; BIG, OFF = 4., A3(-20, 0, 0)       # places are kept as small numbers round OFF (pack3d: at most 4)
 for k in SHAPES:
     d = D[k]; m = len(d['V']); l = {g: light[g][i:i+m].copy() for g in light}; i += m; t = d['T']

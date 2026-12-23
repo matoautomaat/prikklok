@@ -175,6 +175,12 @@ const S = {
   'resto.later': ["De volgende doos wordt nog warm gemaakt", "下一盒正在加热"],
   'resto.row': ["{n} op rij!", "连中{n}球！"],
   'resto.high': ["{n} keer hoog!", "连跳{n}次！"],
+  'resto.wok': ["Wokken", "颠锅"],
+  'resto.wok.how': ["Tik als het vuur hoog komt", "火旺时点一下"],
+  'resto.wok.done': ["Klaar! Het gaat naar een tafel", "出锅！马上端上桌"],
+  'resto.fold': ["Dumplings vouwen", "包饺子"],
+  'resto.fold.how': ["Veeg met je duim langs de rand", "用拇指沿着边滑动"],
+  'resto.fold.done': ["Vijf dumplings, lekker warm", "五个饺子，热腾腾"],
   'area.resto': ["Chen's Garden", '华丽宫酒楼'],
 
   // things for the sanctuary

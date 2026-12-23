@@ -60,7 +60,7 @@ def joy(T, p, x=0., y=0.):
     _, _, w, h = lids(p); g = h if h > 15 else 15.; T.line([(-.94 * w + x, -.40 * g + y), (-.5 * w + x, .16 * g + y), (.03 * w + x, .36 * g + y), (.58 * w + x, .16 * g + y), (1. * w + x, -.36 * g + y)], [g * .10, g * .22, g * .26, g * .24, g * .12], p['lash'])
     if p.get('wing'): T.line([(.96 * w + x, -.30 * g + y), (1.22 * w + x, -.20 * g + y)], [g * .17, .2], p['lash'])
 def brow(T, p, x=0., y=0.):
-    b = p['browl'] * 1.06; w = p['browt'] * 1.32; t = p.get('browtilt', 0.); q = [(-b, -2.2 + t * 3), (-b * .42, 1.2 + t * 1.2), (b * .28, 2.6), (b, -1.2 - t)]; T.line([(a + x, c + y) for a, c in q], [w * .72, w, w * .86, w * .16], p['brows'])
+    b = p['browl'] * 1.06; w = p['browt'] * (1.32 if p['browt'] < 4.2 else 1.5); t = p.get('browtilt', 0.); q = [(-b, -2.2 + t * 3), (-b * .42, 1.2 + t * 1.2), (b * .28, 2.6), (b, -1.2 - t)]; T.line([(a + x, c + y) for a, c in q], [w * .72, w, w * .86, w * .16], p['brows'])
     if p['browt'] > 4.2: [T.line([(x + a - 1.5, y + 1.2 * np.cos(a / b) - 1 - w * .2), (x + a + 2.6, y + 1.4 * np.cos(a / b) - .6 + w * .36)], [.5, .8, .2], mix(p['brows'], p['skin'], .30), k=.6) for a in np.linspace(-b * .75, b * .45, 6)]
 def nose(T, p, x=0., y=0.):
     n = p['nose']; w = 6.4 * n * p['nosew']; T.oval((x, y - 4.8), w * 1.3, 3.8, p['shade'], blur=1.4, k=.95); T.line([(x - w * .92, y - 4.0), (x - w * .3, y - 5.9), (x + w * .28, y - 5.8), (x + w * .92, y - 4.0)], [.4, 1.8, 1.7, .4], p['line'], k=.85)
@@ -71,7 +71,7 @@ def lips(T, p, x, y, w):
     """lips that are painted or full"""
     c, k = p['lips']; T.poly([(x - w, y + .6), (x - w * .45, y + 3.1), (x - w * .12, y + 3.7), (x, y + 3.0), (x + w * .12, y + 3.7), (x + w * .45, y + 3.1), (x + w, y + .8), (x + w * .5, y - 3.9), (x, y - 5.1), (x - w * .5, y - 3.9)], c, k=k, blur=.35); T.oval((x + w * .12, y - 2.6), w * .28, .9, mix(c, '#FFFFFF', .55), k=.55 * k, blur=.5)
 def smile(T, p, x=0., y=0.):
-    w = p['mouthw'] * 1.12; s = p.get('skew', 0.)
+    w = p['mouthw'] * 1.22; s = p.get('skew', 0.)
     if p.get('laugh'): # who always laughs: a broad smile with teeth
         a = curve([(x - w, y + 4.0), (x - w * .5, y + 1.6), (x, y + .9), (x + w * .5, y + 1.6), (x + w, y + 4.0)]); b = curve([(x + w, y + 4.0), (x + w * .66, y - 4.2), (x, y - 7.6), (x - w * .66, y - 4.2), (x - w, y + 4.0)]); m = T.poly(np.r_[a, b], '#7A2A2C'); T.oval((x, y - 6.6), w * .5, 3.2, '#E27A74', clip=m, blur=.4); T.line([(q[0], q[1] - 1.7) for q in a[::8]], [3.8] * 3, '#FFFDFA', clip=m); T.line(a[::6], [1.1, 1.6, 1.6, 1.1], p['line']); T.line(b[::6], [1., 1.4, 1.5, 1.4, 1.], p['line']); return
     if p.get('lips'): lips(T, p, x, y, w * .86)
@@ -128,7 +128,7 @@ def curls_tile(w, h, c, seed=1, n=4, k=6):
 def fade_tile(w, h, c, skin, seed=1, k=3):
     """shaved sides: full hair at the top, thinner and thinner to the skin"""
     X, Y = np.meshgrid(np.linspace(0, 1, w * k), np.linspace(0, 1, h * k)); n = np.random.default_rng(seed).random((h * k, w * k)); t = np.clip((Y - .22) / .68, 0, 1); t = np.clip(t * 1.15 + (n - .5) * .5 * np.sin(np.pi * t), 0, 1)[..., None]; a = np.array(mix(c[1], c[2], .3)); return Image.fromarray((a * (1 - t) + np.array(hexa(skin)) * t).astype('u1')).resize((w, h), Image.LANCZOS)
-def cloth_tile(w, h, c, seed=1, k=3, weave=.02, folds=3):
+def cloth_tile(w, h, c, seed=1, k=3, weave=.015, folds=1):
     X, Y = np.meshgrid(np.linspace(0, 1, w * k), np.linspace(0, 1, h * k)); f = noise(Y * .10 + .03 * np.sin(X * 5 + seed), seed); t = .55 + .34 * (f - .5) + weave * np.sin(X * w * 2.2) * np.sin(Y * h * 2.2)
     for i in range(folds): y0 = (i + .5) / folds + .05 * np.sin(X * 4 + i * 2 + seed); d = (Y - y0) * folds; t = t - .26 * np.clip(1 - abs(d) / .10, 0, 1) + .15 * np.clip(1 - abs(d - .22) / .16, 0, 1)
     return Image.fromarray(ramp(c, np.clip(t, 0, 1)).astype('u1')).resize((w, h), Image.LANCZOS)

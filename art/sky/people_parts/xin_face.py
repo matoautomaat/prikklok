@@ -70,7 +70,7 @@ class X(Face):
             s.poly(np.r_[up,mid],(226,144,110),blur=3,k=.55); s.poly(np.r_[low,mid],c['lip'],blur=4,k=.62); s.oval(q((.001,-.0044))[0],.0070*K,.0013*K,(252,186,154),blur=4,k=.7)
             s.stroke(q((-.0225,.0020),(-.0120,-.0004),(-.0050,-.0009),(-.0002,-.0016),(.0045,-.0007),(.0125,.0005),(.0240,.0046)),[12,11,10,11,10,11,13],(88,42,34))
             s.stroke(q((-.0252,.0034),(-.0225,.0020),(-.0185,.0008)),[4,16,4],INK,k=.9); s.stroke(q((.0195,.0022),(.0240,.0045),(.0264,.0068)),[4,16,4],INK,k=.9)
-        if kind=='grin': hole([(-.0250,.0052),(-.012,.0010),(.0,.0),(.013,.0014),(.0265,.0074)],[(.0265,.0074),(.0180,-.0096),(.001,-.0160),(-.0160,-.0100),(-.0250,.0052)],teeth=.0060,tongue=.9)
+        if kind=='grin': hole([(-.0245,.0046),(-.012,.0010),(.0,.0002),(.013,.0014),(.0260,.0066)],[(.0260,.0066),(.0170,-.0066),(.001,-.0112),(-.0150,-.0070),(-.0245,.0046)],teeth=.0054,tongue=.7)
         if kind=='o': hole([(-.0090,-.0010),(-.005,.0050),(.0,.0064),(.005,.0050),(.0090,-.0010)],[(.0090,-.0010),(.0066,-.0100),(.0,-.0134),(-.0066,-.0100),(-.0090,-.0010)],tongue=.5)
         if kind=='teeth':
             top,bot=[(-.0215,.0010),(-.009,.0034),(.0,.0028),(.009,.0034),(.0215,.0010)],[(.0215,.0010),(.0175,-.0066),(.0,-.0078),(-.0175,-.0066),(-.0215,.0010)]; m=hole(top,bot); s.paste(m,(255,252,248),clip=m); s.stroke(q((-.020,-.0024),(.0,-.0026),(.020,-.0024)),[4,6,4],c['line'],k=.7)
@@ -86,7 +86,7 @@ def draw(kind):
     if kind=='open': e(); b(); f.mouth('smile')
     if kind=='half': e(open_=.45); b(dy=-.0008); f.mouth('smile')
     if kind=='shut': [f.shut(g) for g in (-1,1)]; b(dy=-.0016); f.mouth('smile')
-    if kind=='happy': e(open_=.80,low=.62); b(dy=.0022,bend=.0012); f.mouth('grin')                # his eyes stay open, the lower lids come up: in the menu it must be him
+    if kind=='happy': e(open_=.86,low=.22); b(dy=.0022,bend=.0012); f.mouth('grin')                # his eyes stay open, the lower lids come up: in the menu it must be him
     if kind=='wow': e(wide=1.30,iris=.90); b(dy=.0065,bend=.0014); f.mouth('o')
     if kind=='effort': e(open_=.74,tilt=.16,low=.10); b(dy=-.0036,tilt=.0032); f.mouth('teeth'); [f.line([(g*.0055,1.4100),(g*.0045,1.4010)],(.0004,.0011),f.c['crease'],k=.8) for g in (-1,1)]
     if kind=='dizzy': [f.swirl(g) for g in (-1,1)]; f.brow(-1,dy=.0045,tilt=-.002); f.brow(1,dy=.001,tilt=-.002); f.mouth('wave')

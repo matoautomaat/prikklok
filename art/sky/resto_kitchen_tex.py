@@ -112,7 +112,8 @@ def top(w=640, h=256):                                           # the dumpling 
 
 # ------------------------------------------------------------ copper, iron, the hearth
 def hood(w=640, h=256):                                          # beaten copper: u round it, v from the rim up; a rolled rim, a band of clouds, seams with rivets, streaks from the steam
-    y, x = np.mgrid[0:h, 0:w]; v = 1-y/h; a = ramp(.30+.55*noise(w, h, 9, 4, 4, seed=81)+.12*np.sin(v*7), '#6E3320', '#9C4C2A', '#C46C38', '#E08E4C', '#F2B070'); a = strokes(a, ['#F0A865', '#8A4226', '#D87E42', '#FFCB90', '#A85830'], 700, 82, (24, 90), (4, 14), np.pi/2, .16, (26, 80)); g = np.random.default_rng(83)
+    y, x = np.mgrid[0:h, 0:w]; v = 1-y/h; a = ramp(.44+.30*noise(w, h, 5, 3, 3, seed=81)+.08*np.sin(v*7), '#7A3A24', '#A9552F', '#CC7440', '#E8955A', '#F6B982'); a = strokes(a, ['#F0A865', '#9A4C2C', '#FFCB90'], 160, 82, (30, 70), (10, 26), np.pi/2, .09, (26, 80)); g = np.random.default_rng(83)
+    from scipy.spatial import cKDTree; q = np.stack(np.meshgrid(np.arange(-1, w/13+2), np.arange(-1, h/13+2)), -1).reshape(-1, 2)*13+g.uniform(-4, 4, (int((np.ceil(w/13+3))*np.ceil(h/13+3)), 2)); _, i = cKDTree(q).query(np.stack([x, y], -1).reshape(-1, 2)); o = (np.stack([x, y], -1).reshape(-1, 2)-q[i])/8; a *= (1+.17*np.clip(o[:, 1]*.8+o[:, 0]*.45, -1, 1)*g.uniform(.4, 1.3, len(q))[i]).reshape(h, w)[..., None]   # the marks of the hammer: every one a small bowl, light below and dark above
     dent = noise(w, h, 40, 16, 1, seed=84); a *= (.93+.16*dent)[..., None]; a *= (1-.34*ss(v, .80, 1.)+.10*ss(v, .5, .1))[..., None]; p = Pen(a, 3); y0 = h-58
     for yy, c, wd in ((h-13, '#5E2A1A', 3), (h-17, '#FFD9A0', 2.4), (y0-20, '#5E2A1A', 2.6), (y0-23, '#F9BE80', 1.8), (y0+24, '#5E2A1A', 2.6), (y0+21, '#F9BE80', 1.8)): p.line([(0, yy), (w, yy)], c, wd)
     for i in range(10): # raised clouds: dark under, light above

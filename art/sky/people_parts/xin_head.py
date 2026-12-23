@@ -69,8 +69,8 @@ def ear_picture(w,h):
     """what the ear looks like from the side: flat skin, two steps of shade in the hollows, a thin line round them"""
     p=np.load('xin_headparts.npz'); R,F=p['ear_R'],p['ear_F']; m=R[F][:,:,0].mean(1)>0; F=F[m]; s=6; W,H=w*s,h*s; a,b,ew,eh=EAR; P=np.c_[(R[:,2]-a)/ew*W,(1-(R[:,1]-b)/eh)*H,R[:,0]*1000]; id,u,v,_=raster(P,F[:,::-1],W,H); 
     if (id>=0).mean()<.2: id,u,v,_=raster(P,F,W,H)
-    N=normals(R,F); ao=np.nan_to_num(Tree(R,F).open(R,f4(np.nan_to_num(N)),64,.018,.0004),nan=1.); ao=blur(edges(F),ao,3); g=at(ao,F,np.maximum(id,0),u,v); on=id>=0; g=np.where(on,g,1.); i=nd.distance_transform_edt(~on,return_distances=False,return_indices=True); g=g[i[0],i[1]]; g=nd.gaussian_filter(g,s*.55); st=lambda t,q: np.clip((t-g)/q+.5,0,1)[...,None]
-    sk,sh,dp=(np.array(c,'f4') for c in (xin_face.SKIN,(206,132,92),(150,84,58))); c=sk+(sh-sk)*st(.66,.05); c=c+(dp-c)*st(.40,.06)*.8; q=(np.abs(g-.66)<.016)[...,None]*.55; c=c*(1-q)+np.array((120,62,46))*q
+    N=normals(R,F); ao=np.nan_to_num(Tree(R,F).open(R,f4(np.nan_to_num(N)),64,.018,.0004),nan=1.); ao=blur(edges(F),ao,3); g=at(ao,F,np.maximum(id,0),u,v); on=id>=0; g=np.where(on,g,1.); i=nd.distance_transform_edt(~on,return_distances=False,return_indices=True); g=g[i[0],i[1]]; g=nd.gaussian_filter(g,s*.55); E1,E2=np.quantile(g[on],(.40,.14)); st=lambda t,q: np.clip((t-g)/q+.5,0,1)[...,None]
+    sk,sh,dp=(np.array(c,'f4') for c in (xin_face.SKIN,(226,158,116),(196,122,86))); c=sk+(sh-sk)*st(E1,.05); c=c+(dp-c)*st(E2,.06)*.7; q=(np.abs(g-E1)<.016)[...,None]*.55; c=c*(1-q)+np.array((120,62,46))*q
     return np.asarray(Image.fromarray(np.clip(c,0,255).astype('u1')).resize((w,h),Image.LANCZOS))
 def loft(lo=False):
     """the neck, from inside the collar to inside the head: the sections of the raw one"""

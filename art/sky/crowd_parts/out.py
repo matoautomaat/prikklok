@@ -33,7 +33,7 @@ def trim(q):
     """triangles that nobody can ever see (inside a jacket, under a hood), standing, sitting or with the arms up, are left out"""
     from kit import Tree, f4, i4
     F = q['F']; see = q['W'][F][:, :, 16:21].sum(2).max(1) > .5
-    for P in ({}, SIT, UP): V = bend(q, P); n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n = unit(n); t = Tree(f4(V), i4(F)); see |= np.max([np.nan_to_num(t.open(f4((V[F] * A(*w)[None, :, None]).sum(1)), f4(n), 40, 1.2, .002)) for w in ((1/3, 1/3, 1/3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8))], 0) > .03
+    for P in ({}, SIT, UP): V = bend(q, P); n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n = unit(n); t = Tree(f4(V), i4(F)); see |= np.max([np.nan_to_num(t.open(f4((V[F] * A(*w)[None, :, None]).sum(1)), f4(n), 64, 1000., .002)) for w in ((1/3, 1/3, 1/3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8))], 0) > .10 # so far away that only rays into the open count
     F = F[see]; keep = np.unique(F); m = np.full(len(q['V']), -1); m[keep] = np.arange(len(keep)); q['F'] = m[F]; q['nb'] = int((keep < q['nb']).sum())
     for k in ('V', 'U', 'W', 'M', 'tint', 'N', 'C'):
         if k in q: q[k] = q[k][keep]

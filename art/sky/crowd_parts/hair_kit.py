@@ -14,7 +14,7 @@ class Hair:
         a = np.radians(a); X, A, B = (np.interp(y, s.y, s.t[:, k]) for k in range(3)); c = np.cos(a); q = np.array([X * np.sin(a) * (abs(np.sin(a)) + 1e-9) ** -.06, y, (A if c > 0 else B) * np.sign(c) * abs(c) ** .88 - .004]); return q + s.out(q) * out
     def out(s, q): q = np.asarray(q, float); d = np.stack([q[..., 0] / .0156, np.maximum(q[..., 1] - 1.40, -.02 * (q[..., 1] > 1.3)) / .034, (q[..., 2] + .004) / .0225], -1); return unit(d + np.array([0, 1e-6, 0]))
     def add(s, V, N, F, U, shade=1., made=HAIR, body=None): V = np.asarray(V, float); s.q.append(dict(V=V, N=unit(np.asarray(N, float)), F=np.asarray(F, int), U=np.asarray(U, float), S=np.broadcast_to(np.asarray(shade, float), (len(V),)).copy(), M=np.full(len(V), made), B=body))
-    def lock(s, path, w, t=.011, tile='lock', seg=5, closed=False, form=(.55, 1., .92, 0.), key=False, roll=0., shade=(.86, 1., 1.), flat=.62, body=None):
+    def lock(s, path, w, t=.011, tile='lock', seg=5, closed=False, form=(.55, 1., .92, 0.), key=False, roll=0., shade=(.86, 1., 1.), flat=.62, body=None, made=HAIR):
         """path: places in space; w: how wide; t: how thick; form: width from root to tip"""
         if s.far:
             if not key: return
@@ -28,7 +28,7 @@ class Hair:
             last = seg * k; V = np.r_[V[:last], C[-1:]]; N = np.r_[N[:last], O[-1:]]; U = np.r_[U[:last], uv(tile, .5, np.array([1.]))]; Q = np.r_[Q[:last], [sh[-1]]]; F = np.minimum(F, last); F = F[(F[:, 0] != F[:, 1]) & (F[:, 1] != F[:, 2]) & (F[:, 0] != F[:, 2])]
         n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); 
         if (n * N[F].mean(1)).sum() < 0: F = F[:, ::-1]
-        s.add(V, N, F, U, Q, body=body)
+        s.add(V, N, F, U, Q, made, body=body)
     def curl(s, c, r, n=None, tile='curl', h=.8, turn=0., squash=1., key=False, k=5, shade=1., spin=None):
         """a round curl: a dome"""
         if s.far and not key: return
@@ -43,28 +43,30 @@ class Hair:
     def on(s, a, L, out=0.): return s.P(a, s.at(a, L), out)
     def way(s, A, B, n, bend=0., wave=None):
         """the shortest way over the head from A to B: n + 1 places, evenly spread; what hangs lower than -32 falls straight down"""
+        if len(A) == 3: # by way of a third place
+            P, Q = (s.way(A[:2], A[2], 12), s.way(A[2], B, 24)); a = np.r_[P[0], Q[0][1:] + 360 * np.round((P[0][-1] - Q[0][0]) / 360)]; l = np.r_[P[1], Q[1][1:]]; g = np.r_[0, np.cumsum(np.hypot(np.diff(l), np.diff(a) * np.cos(np.radians(np.clip(l[1:], -60, 80)))))]; u = np.linspace(0, 1, n + 1); return np.interp(u, g / g[-1], a) + bend * np.sin(np.pi * u), np.interp(u, g / g[-1], l), u
         (a0, l0), (a1, l1) = A, B; m = max(l1, -32.); v = lambda a, l: np.array([np.cos(np.radians(l)) * np.sin(np.radians(a)), np.sin(np.radians(l)), np.cos(np.radians(l)) * np.cos(np.radians(a))]); p, q = v(a0, l0), v(a1, m); w = np.arccos(np.clip(p @ q, -1, 1)); t = np.linspace(0, 1, 25)[:, None]; d = p + (q - p) * t if w < 1e-3 else (np.sin((1 - t) * w) * p + np.sin(t * w) * q) / np.sin(w)
         a = np.degrees(np.unwrap(np.arctan2(d[:, 0], d[:, 2]))); l = np.degrees(np.arcsin(np.clip(d[:, 1], -1, 1))); a = a + 360 * np.round((a1 - a[-1]) / 360)
         if l1 < m: a = np.r_[a, np.full(12, a1)]; l = np.r_[l, np.linspace(m, l1, 13)[1:]]
         g = np.r_[0, np.cumsum(np.hypot(np.diff(l), np.diff(a) * np.cos(np.radians(np.clip(l[1:], -60, 80)))))]; g = g / max(g[-1], 1e-6); u = np.linspace(0, 1, n + 1); a, l = np.interp(u, g, a), np.interp(u, g, l); a = a + bend * np.sin(np.pi * u); return a, l, u
-    def strands(s, S, rows=5, depth=.008, tuck=-.006, flick=0., mid=.004, sink=-.004, out=0., wave=(0., 0., 0.), tile='back', shade=(.84, 1., 1.), soft=.5, key=True, ends=True, every=1, vs=(.02, .98)):
+    def strands(s, S, rows=5, depth=.008, tuck=-.006, flick=0., mid=.004, sink=-.004, out=0., wave=(0., 0., 0.), tile='back', shade=(.84, 1., 1.), soft=.5, key=True, first=None, every=1, vs=(.02, .98), made=HAIR):
         """one skin of locks side by side: S = [(place where it starts, place where it ends), ...], the even ones are grooves, the odd ones ridges.
         depth: how high a ridge is; mid: fuller halfway; tuck / flick: tips in or out; wave: (degrees sideways, metres out, how many waves)"""
         if s.far:
             if not key: return
-            S = S[::2] if len(S) > 6 else S; rows = max(2, (rows + 1) // 2) + (rows > 7); depth = depth * .8
+            first = first[::2] if first is not None and len(S) > 6 else first; S = S[::2] if len(S) > 6 else S; rows = max(2, (rows + 1) // 2) + (rows > 7); depth = depth * .8
         m = len(S); cols = []; r = s.rng.random(m)
         for i, (A, B) in enumerate(S):
-            g = i % 2; a, l, u = s.way(A, B, rows); f = step(.12, .5, u); ph = abs((B[0] + 180) % 360 - 180) * .03; a = a + f * wave[0] * np.sin(2 * np.pi * wave[2] * u + ph); o = out + sink * (1 - step(0, .3, u)) + mid * np.sin(np.pi * u) + (g - .5) * depth * step(0, .35, u) + (tuck if not flick else flick * (.4 + .6 * g)) * step(.70, 1., u) + f * wave[1] * np.sin(2 * np.pi * wave[2] * u + ph + 1.2); cols.append([s.on(x, y, q) for x, y, q in zip(a, l, o)])
+            g = i % 2; a, l, u = s.way(A, B, rows); f = step(.12, .5, u); ph = abs((B[0] + 180) % 360 - 180) * .03; a = a + f * wave[0] * np.sin(2 * np.pi * wave[2] * u + ph); o = out + sink * (1 - step(0, .3, u)) + mid * np.sin(np.pi * u) + (g - .5) * depth * step(0, .35, u) + (tuck if not flick else flick * (.4 + .6 * g)) * step(.70, 1., u) + f * wave[1] * np.sin(2 * np.pi * wave[2] * u + ph + 1.2); c = np.array([s.on(x, y, q) for x, y, q in zip(a, l, o)]); c = c if first is None else c + (first[i] - c[0]) * (1 - step(0, .30, u))[:, None]; cols.append(c)
         G = np.array(cols).transpose(1, 0, 2); V = G.reshape(-1, 3); F = quads(rows + 1, m); e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); O = s.out(V); F = F if (e * O[F].mean(1)).sum() > 0 else F[:, ::-1]; F = F[np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) > 1e-7]
-        N = unit(normals(V, F) * (1 - soft) + O * soft); sc = np.linspace(0, 1, rows + 1); us = np.array([[.05, .5, .95, .5][(j // every) % 4] for j in range(m)]); U = uv(tile, np.tile(us, rows + 1), np.repeat(vs[0] + sc * (vs[1] - vs[0]), m)); s.add(V, N, F, U, np.repeat(np.interp(sc, np.linspace(0, 1, len(shade)), shade), m) * np.tile(np.where(np.arange(m) % 2, 1.04, .90), rows + 1), HAIR)
+        N = unit(normals(V, F) * (1 - soft) + O * soft); sc = np.linspace(0, 1, rows + 1); us = np.array([[.05, .5, .95, .5][(j // every) % 4] for j in range(m)]); U = uv(tile, np.tile(us, rows + 1), np.repeat(vs[0] + sc * (vs[1] - vs[0]), m)); s.add(V, N, F, U, np.repeat(np.interp(sc, np.linspace(0, 1, len(shade)), shade), m) * np.tile(np.where(np.arange(m) % 2, 1.04, .90), rows + 1), made)
     def shell(s, a0, a1, n, hem, root=None, zig=4., **k):
         """n locks from the crown (or root(turn)) down to hem(turn), side by side"""
         m = 2 * n; n = n if not s.far else n; A = np.linspace(a0, a1, m + 1); A[1:-1] += (s.rng.random(m - 1) - .5) * (a1 - a0) / n * .14; r = s.rng.random(m + 1); b = (A + 180) % 360 - 180; S = [((root(x) if root else (x, 88.)), (x, hem(x) + (-zig * (.6 + .8 * q) if i % 2 else zig * .5))) for i, (x, q) in enumerate(zip(b, r))]; s.strands(S, **k)
-    def drape(s, ap, f, n, hem, e0=50., e1=188., l0=24., zig=8., crown=.62, **k):
+    def drape(s, ap, f, n, hem, e0=50., e1=188., l0=24., zig=8., crown=.62, ear=False, **k):
         """one half of hair with a parting at turn ap: from the parting to side f, the edge at the face ends at turn e0, the last lock at the back (e1)"""
         m = 2 * n; S = []; r = s.rng.random(m + 1)
-        for i in range(m + 1): t = i / m; b = e0 + (e1 - e0) * t ** .92; c = min(1., t / crown); S.append(((ap * (1 - .3 * c), l0 + (88. - l0) * c ** .9), (f * b, hem(b) + (-zig * (.6 + .8 * r[i]) if i % 2 else zig * .5))))
+        for i in range(m + 1): t = i / m; b = e0 + (e1 - e0) * t ** .92; c = min(1., t / crown); S.append(((ap * (1 - .3 * c), l0 + (88. - l0) * c ** .9) + (((f * (66 + 42 * t), 1 + 20 * t),) if ear else ()), (f * b, hem(b) + (-zig * (.6 + .8 * r[i]) if i % 2 else zig * .5))))
         s.strands(S if f > 0 else S[::-1], **k)
     def wisp(s, a0, l0, a1, l1, w, lift=.012, t=.013, sink=-.007, belly=.007, seg=4, bend=0., form=(.45, 1., .9, 0.), shade=(.84, 1., 1.04), **k):
         """a loose lock over the others: it starts below them, lies on them, and its tip comes free (lift)"""
@@ -77,7 +79,7 @@ class Hair:
         A = np.linspace(a0, a1, cols + 1); R = s.rng; A[1:-1] += (R.random(cols - 1) - .5) * (a1 - a0) / cols * .35; G = []
         for j in range(rows + 1):
             q = j / rows; r = []
-            for i, x in enumerate(A): b = (x + 180) % 360 - 180; l = top + (hem(b) - top) * q ** .92 + (R.random() - .5) * (0 if j in (0,) else rag * (1. if j < rows else 2.2)); r.append(s.on(b, l, (out(b, l) if callable(out) else out) + (0 if j == 0 else bump * ((1 if (i + j) % 2 else -1) * .75 + R.random() - .5)) - (.012 if j == rows else 0)))
+            for i, x in enumerate(A): b = (x + 180) % 360 - 180; l0 = top(b) if callable(top) else top; l = l0 + (hem(b) - l0) * q ** .92 + (R.random() - .5) * (0 if j in (0,) else rag * (1. if j < rows else 2.2)); r.append(s.on(b, l, (out(b, l) if callable(out) else out) + (0 if j == 0 else bump * ((1 if (i + j) % 2 else -1) * .75 + R.random() - .5)) - (.012 if j == rows else 0)))
             G.append(r)
         G = np.array(G); V = G.reshape(-1, 3); F = quads(rows + 1, cols + 1); e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); O = s.out(V); F = F if (e * O[F].mean(1)).sum() > 0 else F[:, ::-1]; F = F[np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) > 1e-7]; N = unit(normals(V, F) * (1 - soft) + O * soft)
         jt = lambda q: np.abs(q - R.random(len(q)) * .30); U = uv(tile, jt(np.tile(np.arange(cols + 1) % 2, rows + 1)), jt(np.repeat(np.arange(rows + 1) % 2, cols + 1))); s.add(V, N, F, U, np.repeat(np.interp(np.linspace(0, 1, rows + 1), np.linspace(0, 1, len(shade)), shade), cols + 1), HAIR)
@@ -100,7 +102,7 @@ class Hair:
     def stick(s, a, b, w, h, spot, made=.8, up=(0, 1., 0)):
         """a flat bar from a to b: three sides"""
         a, b = np.asarray(a, float), np.asarray(b, float); T = unit(b - a); u = unit(np.asarray(up) - T * (T @ np.asarray(up))); o = np.cross(T, u); o = o if o @ np.array([(a + b)[0], 0, .3]) > 0 else -o; V = np.array([q + u * w * i + o * h * j for q in (a, b) for i, j in ((-1, 0), (0, 1), (1, 0))]); N = np.array([u * i + o * j for _ in 'ab' for i, j in ((-1, .4), (0, 1), (1, .4))]); F = quads(2, 3); g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); F = F if (g * N[F].mean(1)).sum() > 0 else F[:, ::-1]; s.add(V, N, F, np.broadcast_to(uv(spot, 0., 0.), (6, 2)), 1., made)
-    def sheet(s, G, tile, wrap=False, shade=1., made=1., vs=None, us=None, both=None, flip=False):
+    def sheet(s, G, tile, wrap=False, shade=1., made=1., vs=None, us=None, both=None, flip=False, face=None):
         """a cloth given as rows x columns of points"""
-        G = np.asarray(G, float); h, w = G.shape[:2]; V = G.reshape(-1, 3); F = quads(h, w, wrap); F = F[:, ::-1] if flip else F; N = normals(V, F); us = np.abs(np.linspace(0, 4, w) % 2 - 1) if us is None else us; vs = np.linspace(0, 1, h) if vs is None else vs; UU, VV = np.meshgrid(us, vs); s.add(V, N, F, uv(tile, UU.ravel(), VV.ravel()), np.broadcast_to(shade, (h, w)).ravel() if np.ndim(shade) else shade, made)
+        G = np.asarray(G, float); h, w = G.shape[:2]; V = G.reshape(-1, 3); F = quads(h, w, wrap); F = F[:, ::-1] if flip else F; F = F[np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) > 1e-8]; N = normals(V, F); F, N = (F, N) if face is None or (np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]) * (V[F].mean(1) - (0, 1.44, -.01) if isinstance(face, str) else np.array(face, float))).sum() > 0 else (F[:, ::-1], -N); us = np.abs(np.linspace(0, 4, w) % 2 - 1) if us is None else us; vs = np.linspace(0, 1, h) if vs is None else vs; UU, VV = np.meshgrid(us, vs); s.add(V, N, F, uv(tile, UU.ravel(), VV.ravel()), np.broadcast_to(shade, (h, w)).ravel() if np.ndim(shade) else shade, made)
         if both: s.add(V - N * .003, -N, F[:, ::-1], np.broadcast_to(uv(both, 0., 0.), (len(V), 2)), .6, made)

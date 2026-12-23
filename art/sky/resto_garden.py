@@ -19,7 +19,7 @@ SCALE = 12.                                                                   # 
 R = np.random.default_rng(5); TAU = math.pi * 2; pi = math.pi
 hexc = lambda s: np.array([int(s[i:i + 2], 16) for i in (1, 3, 5)], float) / 255
 unit = lambda a: a / np.maximum(np.linalg.norm(a, axis=-1, keepdims=True), 1e-9)
-NEW = '#fff4e0'; OAK, DARK, GOLD, PALE, INK, GREY, STEEL = '#cbc7bf', '#5d4940', '#f0c890', '#f3d9ae', '#26272b', '#5b5f64', '#c9ced2'
+NEW = '#eaedf2'; OAK, DARK, GOLD, PALE, INK, GREY, STEEL = '#cbc7bf', '#5d4940', '#f0c890', '#f3d9ae', '#26272b', '#5b5f64', '#c9ced2'
 
 def rot(ax, a):
     c, s = math.cos(a), math.sin(a); m = np.eye(4); i, j = {'x': (1, 2), 'y': (2, 0), 'z': (0, 1)}[ax]; m[i, i] = m[j, j] = c; m[i, j] = -s; m[j, i] = s; return m
@@ -153,7 +153,7 @@ def stack(p, w, d, h, c=NEW, n=2):
         for z in (-d / 2 + .06, d / 2 - .06): p.box((0, y + .013, z), (w, .026, .12), 'plank', c, skip='y')
         for x in np.linspace(-w / 2 + .08, w / 2 - .08, 4 if w > 1.6 else 3):
             for z in (-d / 2 + .07, d / 2 - .07): p.box((x, y + e / 2, z), (.15, e - .05, .13), 'plank', '#e8c79c', skip='yY')
-def cushion(p, c, s, rx=0, ry=0, col='#fffdf6', n=4):
+def cushion(p, c, s, rx=0, ry=0, col='#fff3dd', n=4):
     """a soft cushion: s = width, thickness, depth"""
     with p.at(*c, ry=ry, rx=rx):
         a, b = np.meshgrid(np.linspace(-1, 1, n + 1), np.linspace(-1, 1, n + 1), indexing='ij'); q = (1 - np.abs(a) ** 3.2) * (1 - np.abs(b) ** 3.2); r = np.clip(q, 0, 1) ** .55; k = np.arange(a.size).reshape(a.shape); F = np.concatenate([np.stack([k[:-1, :-1], k[1:, :-1], k[1:, 1:]], -1).reshape(-1, 3), np.stack([k[:-1, :-1], k[1:, 1:], k[:-1, 1:]], -1).reshape(-1, 3)])
@@ -213,7 +213,7 @@ def bar(p, c, lf):
     p.floor(cx1, z0 + .05, back, z1 - .05, .012, 'oak', '#8d7a68', 1.2)
     # the counter: grey rough planks, a brown board with letters of light, a pale top
     L = cz1 - cz0; m = (cz0 + cz1) / 2; p.boards((cx0, cz0), (cx0, cz1), 0, ch - .05, 'oak', '#b9a996', step=.8, k=.9); p.quad((cx0, ch, cz0), (cx1, ch, cz0), (cx1, 0, cz0), (cx0, 0, cz0), 'oak', (0, .6), (0, .28), '#b9a996'); p.box(((cx0 + cx1) / 2 - .03, ch, m), (cx1 - cx0 + .14, .06, L + .1), 'oak', '#f1d2a4', b=.014)
-    lw = L - .5; lh = .56; p.box((cx0 - .02, .55, m + .04), (.03, lh + .04, lw + .04), 'plain', '#3a2419', skip='X'); p.quad((cx0 - .037, .55 + lh / 2, m + .04 - lw / 2), (cx0 - .037, .55 + lh / 2, m + .04 + lw / 2), (cx0 - .037, .55 - lh / 2, m + .04 + lw / 2), (cx0 - .037, .55 - lh / 2, m + .04 - lw / 2), 'letters', glow=.95, n=(1, 1))
+    lw = L - .5; lh = .56; p.box((cx0 - .02, .55, m + .04), (.03, lh + .04, lw + .04), 'plain', '#3a2419', skip='X'); p.quad((cx0 - .047, .55 + lh / 2, m + .04 - lw / 2), (cx0 - .047, .55 + lh / 2, m + .04 + lw / 2), (cx0 - .047, .55 - lh / 2, m + .04 + lw / 2), (cx0 - .047, .55 - lh / 2, m + .04 - lw / 2), 'letters', glow=.95, n=(1, 1))
     # behind it: shelves with bottles, fridges, a screen, the light that lies askew under the ceiling
     for y, a, b in ((1.42, z0 + .35, z1 - .3), (1.86, z0 + .35, z0 + 2.35), (1.86, z1 - .95, z1 - .3)): p.box((back - .14, y, (a + b) / 2), (.26, .035, b - a), 'oak', '#e0b27a')
     for y in (1.445, 1.885):
@@ -242,7 +242,7 @@ def lounge(p, c, lf):
     # bamboo behind the sofa, in a planter clad with canes
     a0, b0, a1, b1, ph = V['planter']; p.quad((a1, ph, b0), (a0, ph, b0), (a0, 0, b0), (a1, 0, b0), 'cane', (0, a1 - a0), (0, .55), n=(4, 1)); p.quad((a0, ph, b0), (a0, ph, b1), (a0, 0, b1), (a0, 0, b0), 'cane', (1, 1 + b1 - b0), (0, .55)); p.quad((a1, ph, b1), (a1, ph, b0), (a1, 0, b0), (a1, 0, b1), 'cane', (2, 2 + b1 - b0), (0, .55)); p.quad((a0, ph - .05, b0), (a1, ph - .05, b0), (a1, ph - .05, b1), (a0, ph - .05, b1), 'soil', (0, a1 - a0), (0, .28))
     for i, x in enumerate(np.arange(a0 + .03, a1, .16)): p.lathe([[0, .012], [.034, .0], [.034, -.16]], 6, 'cane', '#ffffff', (x, ph + R.uniform(0, .03), b0 - .012), rep=.05)
-    for i in range(13): x, z, h = a0 + .12 + (a1 - a0 - .24) * (i + .5) / 13, R.uniform(b0 + .1, b1 - .1), R.uniform(.9, 1.7); p.tube([(x, ph - .05, z), (x + R.uniform(-.06, .06), ph + h, z + R.uniform(-.05, .02))], (.013, .008), 5, 'cane', '#d8c98a'); [lf.card(x + R.uniform(-.12, .12), ph + h * t, z - R.uniform(0, .10), R.uniform(.5, .72), R.uniform(.5, .72), 'bamboo', R.uniform(-.7, .7) + pi, R.uniform(-.1, .5), np.array([1, 1, .9]) * R.uniform(.8, 1), base=.4, glow=.3) for t in np.linspace(.08, 1.0, 4)]
+    for i in range(13): x, z, h = a0 + .12 + (a1 - a0 - .24) * (i + .5) / 13, R.uniform(b0 + .1, b1 - .1), R.uniform(.9, 1.7); p.tube([(x, ph - .05, z), (x + R.uniform(-.06, .06), ph + h, z + R.uniform(-.05, .02))], (.013, .008), 5, 'cane', '#d8c98a'); [lf.card(x + R.uniform(-.12, .12), ph + h * t, z - R.uniform(0, .10), R.uniform(.5, .72), R.uniform(.5, .72), 'bamboo', R.uniform(-.7, .7) + pi, R.uniform(-.1, .5), np.array([.94, 1, .58]) * R.uniform(.75, 1), base=.4, glow=.3) for t in np.linspace(.08, 1.0, 4)]
     # pallet sofas with white cushions, the toy pandas, the pallet table
     for n, (x, z, yaw) in enumerate(Y['SOFAS']):
         with p.at(x, 0, z, ry=yaw):
@@ -278,7 +278,7 @@ def pond(p, lf):
     r = .13; C = [(x0 + r, z0 + r), (x1 - r, z0 + r), (x1 - r, z1 - r), (x0 + r, z1 - r)]
     for i in range(4):                                                        # steel: a rail on top, two thin bars, posts with a foot
         a, b = np.array(C[i]), np.array(C[(i + 1) % 4]); n = 3; P = lambda t, y: (a[0] + (b[0] - a[0]) * t, y, a[1] + (b[1] - a[1]) * t)
-        p.tube([P(0, rl), P(1, rl)], .027, 8, col=STEEL); [p.tube([P(0, y), P(1, y)], .009, 5, col=STEEL) for y in (wl + .16, wl + .30, wl + .44)]
+        p.tube([P(0, rl), P(1, rl)], .027, 8, col=STEEL); p.ball(P(0, rl), (.032, .032, .032), 7, 5, col=STEEL); [p.tube([P(0, y), P(1, y)], .009, 5, col=STEEL) for y in (wl + .16, wl + .30, wl + .44)]
         for j in range(n): t = j / n; x, _, z = P(t, 0); p.box((x, (wl + rl) / 2, z), (.06, rl - wl, .06), 'plain', STEEL, skip='yY'); p.box((x, wl + .016, z), (.12, .012, .12), 'plain', STEEL, skip='y')
     sx, sz = q['spout']; p.tube([(sx, wl - .02, z0 + .1), (sx, wl + .06, z0 + .34), (sx, wl + .03, z0 + .52)], .034, 7, col='#3b3e42', cap=True); p.box((sx + .02, wl + .02, z0 + .16), (.26, .08, .2), 'wall', '#cfd2c6', b=.015)
     for x, z in ((x1 - .02, z1 - .30), (x0 + .2, z1 - .12)): p.lathe([[.125, .20], [.135, .185], [.12, .17], [.09, 0]], 9, 'plain', '#c9a98a', (x, wl + .01, z)); lf.card(x, wl + .17, z, .46, .36, 'bloom', .3, 0, '#ff9a86', 3)
@@ -300,7 +300,7 @@ def hedge(p, lf, x0, z0, x1, z1, h, step=1.05, sprigs=2.4, tip=(1.25, 1.15, .72)
 def crown(p, lf, c, r, seg=9, rings=6, n=40, tile='twig', size=.8, col='#ffffff', core='#7f9a72'):
     """a round head of leaves: a dark ball and cards round it"""
     c, r = np.asarray(c, float), np.ones(3) * r; p.ball(c, r * .84, seg, rings, tile='hedge', col=core, rep=min(8, r[0] * 5))
-    for i in range(n): y = 1 - 1.75 * (i + .5) / n; a = i * 2.399963; q = math.sqrt(max(0, 1 - y * y)); d = np.array([math.cos(a) * q, y, math.sin(a) * q]); w = size * R.uniform(.8, 1.2); light = np.clip(.72 + .32 * y, .45, 1.0); lf.card(*(c + d * r * .88), w, w, tile, math.atan2(d[0], d[2]) + R.uniform(-.5, .5), -.35 * y, hexc(col) * light, base=.5)
+    for i in range(n): y = 1 - 1.75 * (i + .5) / n; a = i * 2.399963; q = math.sqrt(max(0, 1 - y * y)); d = np.array([math.cos(a) * q, y, math.sin(a) * q]); w = size * R.uniform(.8, 1.2); light = np.clip(.72 + .32 * y, .45, 1.0); le = -.95 * math.asin(y) + R.uniform(-.22, .22); ya = math.atan2(d[0], d[2]) + R.uniform(-.4, .4); lf.card(*(c + d * r * .93 + np.array([-math.sin(ya) * math.sin(le), .5 * (1 - math.cos(le)), -math.cos(ya) * math.sin(le)]) * w * .5), w, w, tile, ya, le, hexc(col) * light, base=.5)   # the cards lie round the ball like a skin, from every side leaves
 def tree(p, lf, kind, x, z, h, lo=False):
     if kind == 'round':
         p.tube([(x, 0, z), (x + .05, h * .3, z), (x, h * .55, z + .05)], (.16, .12, .09), 7, 'oak', '#8a6f58')
@@ -319,11 +319,11 @@ def tree(p, lf, kind, x, z, h, lo=False):
                 for j in range(13): a = j * 2.4 + i; f = j / 12; y = b + .25 + (q - b - .75) * f; rr = w * (1.12 if f < .45 else 1.12 - 1.05 * (f - .45) / .6); lf.card(x + dx + math.sin(a) * rr, y, z + dz + math.cos(a) * rr, .72, 1.05, 'needle', a, .10, np.array([.96, 1.0, .84]) * (.58 + .42 * f) * R.uniform(.82, 1.05), base=.3)
         if not lo: [lf.card(x + math.sin(a) * q, y, z + math.cos(a) * q * .85, 1.5, 1.0, 'needle', a, 1.0, np.array([.9, .98, .8]) * R.uniform(.62, .85), base=.3) for a, q, y in ((i * 2.4, R.uniform(2.3, 3.2), R.uniform(.5, 1.7)) for i in range(26))]
     elif kind == 'palm':
-        t = h * .55; p.tube([(x, 0, z), (x + .08, t * .5, z), (x + .04, t, z + .03)], (.15, .13, .11), 8, 'weave', '#9a8468'); n = 5 if lo else 14
+        t = h * .55; p.tube([(x + .08 * math.sin(q * pi), t * q, z + .03 * q) for q in np.linspace(0, 1, 3 if lo else 9)], (.15, .13, .11) if lo else [(.155 - .045 * k / 8) * (1.10 if k % 2 else .93) for k in range(9)], 7, 'oak', '#a48c70'); n = 5 if lo else 14
         for i in range(n):
             a = i * 2.399963; L = h * R.uniform(.40, .52); el = 1.15 - 1.35 * (i / n); w = L * .42; Q = []; pt = np.array([x + .04, t, z + .03]); d = np.array([math.sin(a), 0, math.cos(a)]); s = np.array([d[2], 0, -d[0]]); m = 2 if lo else 4
             for k in range(m + 1): Q.append(pt.copy()); e = el - 1.5 * (k / m) ** 1.2; pt = pt + (d * math.cos(e) + np.array([0, math.sin(e), 0])) * L / m
-            Q = np.array(Q); V = np.concatenate([Q + s * w / 2 - [0, w * .16, 0], Q, Q - s * w / 2 - [0, w * .16, 0]]); u = np.linspace(0, 1, m + 1); c = np.concatenate([np.outer(np.full(m + 1, .9), [1, 1, 1])] * 3) * np.tile(.62 + .4 * u, 3)[:, None] * (.8 if i > n * .6 else 1); F = [f for g in range(2) for k in range(m) for f in ([g * (m + 1) + k, g * (m + 1) + k + 1, (g + 1) * (m + 1) + k + 1], [g * (m + 1) + k, (g + 1) * (m + 1) + k + 1, (g + 1) * (m + 1) + k])]; (p if lo else lf).put(V, np.tile([d[0] * .3, 1, d[2] * .3], (len(V), 1)), uv('hedge' if lo else 'frond', np.tile(u, 3), np.repeat([0, .5, 1], m + 1)), F, np.minimum(c, 1))
+            Q = np.array(Q); u = np.linspace(0, 1, m + 1); wk = (w * np.interp(u, [0, .25, .6, 1], [.16, .8, 1, .45]))[:, None]; V = np.concatenate([Q + s * wk / 2 - wk * [0, .22, 0], Q, Q - s * wk / 2 - wk * [0, .22, 0]]); c = np.concatenate([np.outer(np.full(m + 1, .9), [1, 1, 1])] * 3) * np.tile(.62 + .4 * u, 3)[:, None] * (.8 if i > n * .6 else 1); F = [f for g in range(2) for k in range(m) for f in ([g * (m + 1) + k, g * (m + 1) + k + 1, (g + 1) * (m + 1) + k + 1], [g * (m + 1) + k, (g + 1) * (m + 1) + k + 1, (g + 1) * (m + 1) + k])]; (p if lo else lf).put(V, np.tile([d[0] * .3, 1, d[2] * .3], (len(V), 1)), uv('hedge' if lo else 'frond', np.tile(u, 3), np.repeat([0, .5, 1], m + 1)), F, np.minimum(c, 1))
 def plant(p, lf, k, x, z, s=1., tint=1.):
     """hosta: a dome of broad leaves; tuft: a fountain of grass; bloom: a cushion with flowers; palm: a fan; twig: a round bush"""
     w, h = {'bloom': (.62, .5), 'tuft': (.8, .72), 'hosta': (.62, .5), 'palm': (1.1, 1.05), 'twig': (.6, .6)}[k]; w, h, y0 = w * s, h * s, R.uniform(0, 6); c = np.array([1, 1, 1]) * tint
