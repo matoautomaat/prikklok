@@ -40,3 +40,4 @@ Open:
 - Not measured on a real phone. The found-lantern line (request 4 of RULES) is not made.
 - Landscape and `reduced motion` of the new parts (offer, line of the trainer) not looked at.
 To go on: `bash serve.sh &`, `CDP=9394 node live2.cjs "hour=0.36" &`, wait for live9394.ok, `CDP=9394 bash many.sh s13.js`.
+- 04:31 all tests of tests/sky that touch the fight (76) and tests/echo field, catch, rules (70) pass.
