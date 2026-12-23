@@ -14,3 +14,7 @@
 - Castle seen: cat 3 taken (Gelukskatje 1 / 90), chest 2 opened (Drakenparasol), all other cats/chest photographed at their places. Petting a wild Porsela works, "Uitdagen" shows, name label shows.
 - Fair cat 6 was inside the solid ghost house: moved to (24,-30.5); test added. Hints corrected.
 - Open: fight with a wild one of the castle in the browser (server side is tested), book page, pictures of haunt/fair cats.
+
+## 12:02 done
+- Wild Vonkel in the castle met, fought (5 turns) and caught with a golden lantern in the browser. All test files pass (server.test: 8 skipped, no postgres here).
+- Not seen: finds page of the book, cats/chests of haunt and fair in a picture, throne picture after the repair. Own server and browser stopped.

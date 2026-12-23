@@ -1,0 +1,2 @@
+const fs_ = process.getBuiltinModule('fs'); await P.route('**/sky/nature.js*', r => r.fulfill({ contentType: 'text/javascript', body: fs_.readFileSync('old_nature.txt', 'utf8') }));
+await open('lang=nl&place=castle&at=r5&film=0&hour=0.4&weather=clear&tier=medium&me=c'); await ev(() => H.film(20)); await ev(() => H.at(0, 48, 2.6, Math.PI, 1)); await ev(() => VT.run(1)); const l = await ev(() => H.pass(200)); log(l[0], l[1], l[3].filter(s => /grass|flowers/.test(s))); await shot('c9_old', 1); await P.unroute('**/sky/nature.js*');

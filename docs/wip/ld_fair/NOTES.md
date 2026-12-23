@@ -59,3 +59,8 @@ Next: pictures at 0.9, a flight from the fair with sound, last tests.
 ## 11:47
 Hour 0.9 looked at (street, square, carousel, two stalls, coaster, ghost house): cosy. Mended: floating lantern, black ghost house (`light()` in echo/fair.js). Tests green after all edits: fair 29, fair_play 24, travel 12, world 16, finds 6, finds_play 6, sound 11, village 9, lens 9, lands 8, pace 8, play 25, castle 6, haunt 13, haunt_live 5, life 11, stars 10, isles 8 (slow machine: over 60 s).
 Left: a flight home with sound (f3.js), then stop server 14314 / browser 14316.
+
+## 12:02 (end)
+Final numbers, 18 spots, six ways round, medium, 390x844. Hour 0.4: 99-119 calls, 163k-238k (over 220k: swing 224k, ghost house 235k, north 238k). Hour 0.9 (before the lantern/ghost lamp edit): 94-124 calls, 173k-239k (over 120: wheel path 124, swing 123).
+Flight fair -> home with sound: arrived, no errors. A place without a height gives no sound error any more.
+Not good yet: no speed on a real phone known; back walls of the ghost house stay black on purpose; not a whole lap ridden on the fast coaster.
