@@ -1,10 +1,10 @@
 """Xin's head, from his own sheet: the raw face keeps its jaw, chin, nose and ears (only the sockets are filled, because his eyes are
 drawn), both halves alike, a fifth bigger than life. The hair is fuller and higher than the raw shape had it, as on the sheet.
     python xin_head.py            pictures of the head alone (work folder)"""
-from low import *
+from low import *; import xin_face
 from scipy import ndimage as nd
 S,AT,FROM=1.80,np.array([0,1.240,-.004]),np.array([0,.838,-.050])                         # raw -> metres
-EYE_Y=float(AT[1]+(.9192-FROM[1])*S); C=np.array([0,EYE_Y,.020]); CELL=(-.105,1.262,.210,.210)
+EYE_Y=float(AT[1]+(.9192-FROM[1])*S); C=np.array([0,EYE_Y,.020]); CELL=xin_face.CELL
 place=lambda V: ((np.asarray(V,'f8')-FROM)*S+AT).astype('f4')
 back=lambda V: (np.asarray(V,'f8')-AT)/S+FROM
 up=lambda x,a,b: ramp(x,a,b)
