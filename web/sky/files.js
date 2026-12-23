@@ -36,7 +36,7 @@ export const FILES = {
   'castle.pack': '9107ec383092a1',
   'castle.webp': '549771ac3b64oi',
   'castle_s.webp': 'ae2ced9c252mzg',
-  'crowd.pack': 'f3978da320c9pp',
+  'crowd.pack': '210e538875dfw7',
   'crowd.webp': 'd0d7eafd02624w',
   'crowd_s.webp': 'd2d27c1bf82zj8',
   'dragons.pack': '297dbd6645jpo',
