@@ -1,1 +1,1 @@
-const P=by('g15'); say(Object.keys(P).join(' ')); say(Object.keys(P.r).join(' ')); say(Object.keys(P.body||P.b||{}).join(' '));
+const P=by('g15'); say([P.x,P.y,P.z,P.yaw,[...P.mouth],P.size]);
