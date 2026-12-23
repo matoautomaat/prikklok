@@ -38,3 +38,8 @@ t6.jpg seen: wheel, carousel, swing, coaster good; street 203k, most views 130-2
 
 09:47: tower roof 2 m higher (the cabin went into it at the top): bake again -> new.pack -> fair.pack, then tour t8.
 09:56: tower repaired (pack counts to 32 m); last.sh bakes and puts the pack in; then tour t8 (t8.txt)
+10:00: FINAL pack in the game (325671 bytes, tower roof free of the cabins). Tour t8 runs (t8.log, shots/t8.jpg); after that this part is finished.
+
+## 10:02 FINISHED
+Final pack 325671 bytes is in. t8.jpg seen: tower cabin free of the roof, rings, buns, gifts, children good. Tests fair 29, fair_play 24, travel 12 green.
+Still open: buns counter 254k triangles and gifts 214k (limit 200k); the last tower lens change (down 0.27) is only tested in node; the tower roof dissolves a little before the outside lens; whole-land view 224k; speed on a real phone not measured.
