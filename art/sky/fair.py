@@ -250,7 +250,7 @@ def fair_fountain(p):
 def fair_wheel(p):
     R, z0 = 15.7, 1.25; m = 48 if p.lo else 96; hub = ring(R, m, 0, 0, 'x')
     for z in (-z0, z0):
-        for r, w, tl in ((R, .30, 'lacquer'), (R - 1.25, .16, 'lacquer'), (R * .52, .18, 'lacquer')): q = ring(r, m if r > 10 else m // 2, 0, 0, 'x', z); p.sweep(q, [(-w * .42, -w / 2), (w * .42, -w / 2), (w * .42, w / 2), (-w * .42, w / 2)], tl, up=(0, 0, 1), closed=True)
+        for r, w, tl in ((R, .30, 'lacquer'), (R - 1.25, .16, 'lacquer'), (R * .52, .18, 'lacquer')): q = ring(r, m if r > 10 else m // 2, 0, 0, 'x', z); p.sweep(q, [(-w * .42, -w / 2), (w * .42, -w / 2), (w * .42, w / 2), (-w * .42, w / 2)], tl, up=(0, 0, 1), closed=True, us=.6)
         for i in range(16):
             a = i / 16 * TAU; d = V3(s_(a), -c_(a), 0); beam(p, (*(d[:2] * .9), z * .62), (*(d[:2] * R), z), .20, 'lacquer', d=.14); b = a + TAU / 32; e = V3(s_(b), -c_(b), 0)
             if not p.lo: beam(p, (*(d[:2] * (R * .52)), z), (*(e[:2] * (R - 1.25)), z), .09, 'gold'); beam(p, (*(V3(s_(a + TAU / 16), -c_(a + TAU / 16), 0)[:2] * (R * .52)), z), (*(e[:2] * (R - 1.25)), z), .09, 'gold')

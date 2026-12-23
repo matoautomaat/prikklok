@@ -5,7 +5,7 @@ import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 import { AT, WHEEL, CAROUSEL, SWING, TOWER, POND, GHOST, COASTER, coaster, rail, place } from './fair_rides.js';
 
-export const WORLD = 1, PACK = null, PI = Math.PI;
+export const WORLD = 1, PACK = 'fair', PI = Math.PI;
 const none = o => ({ kind: 'none', ...o });
 export const PIECES = Object.fromEntries(['arch', 'stall_rings', 'stall_lanterns', 'stall_fish', 'stall_noodles', 'stall_buns', 'stall_gifts', 'fountain', 'wheel', 'wheel_legs', 'gondola', 'carousel_floor', 'carousel_deck', 'carousel_top', 'pole', 'swing_mast', 'swing_top', 'chair', 'boat', 'dock', 'car', 'car_head', 'station', 'ghosthouse', 'ghostcar', 'tower', 'cabin', 'booth', 'bench', 'lamp', 'balloon', 'flags', 'rock_ring'].map(n => ['fair_' + n, none()]));
 // the stalls: kind, x, z. Left ones look east, right ones look west
