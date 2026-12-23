@@ -1,0 +1,3 @@
+import { L, C, p, me, cam, camera, hand, DT, join, STALLS, tick, place, shot } from './view.mjs'; const F = [];
+for (const [k, x, z] of STALLS) { const s = L.stalls.list.find(q => q.key === k); place(s.stand.x, s.stand.z, s.yaw + Math.PI); F.push(shot('at_' + k)); L.stalls.begin(k); tick(100); const o = L.stalls.on; o.d.tap(o, o.st, true); tick(k === 'rings' ? 22 : 24); F.push(shot(k)); L.stop(); tick(60); }
+place(3, 30, 3.0); F.push(shot('street')); place(5, 6, 3.4); F.push(shot('square')); place(-17, 2, -1); F.push(shot('to_carousel')); place(-28, 13, -1.2); F.push(shot('to_coaster')); join('/tmp/claude-0/s/315604982439/scratchpad/ld_fair/shots/v3.jpg', F, 8, 150);
