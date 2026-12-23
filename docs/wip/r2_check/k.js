@@ -1,1 +1,3 @@
-say((R.inn.fades||[]).map(b=>[b.x,b.z,b.hx,b.hz,b.yaw,b.y0,b.y1].map(v=>(+v||0).toFixed(2)).join(' ')).join(' | '));
+const gl=w.renderer.getContext(); const px=()=>{ w.render(1/60); const b=new Uint8Array(4); gl.readPixels(178,740,1,1,gl.RGBA,gl.UNSIGNED_BYTE,b); return [...b]; };
+let top=w.scene; const p0=px(); say(p0); const nm=o=>[o.name,o.type,o.children.length,(o.position.x-A.x).toFixed(1),(o.position.y-A.y).toFixed(1),(o.position.z-A.z).toFixed(1)].join('/');
+for (let depth=0; depth<5; depth++) { let f=null; for (const o of top.children) { if(!o.visible) continue; o.visible=false; const p=px(); o.visible=true; if (Math.abs(p[0]-p0[0])+Math.abs(p[1]-p0[1])+Math.abs(p[2]-p0[2])>20) { f=o; say(nm(o)+' '+p); break; } } if(!f) break; top=f; }
