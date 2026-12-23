@@ -12,3 +12,4 @@
 - [10:42] saw e3 result: mane still leaf spikes, fix = locks flowing BACK along the head; eyes: more white, thinner ring; lids sleepy not worried. Carp parked until lotil is right (lotil is already in species.js!)
 - [10:45] e4.py applied: locks hang back and lift their ends, iris smaller, level lids, js lid .2. round2.sh queued (look, pack, near, game, sheet)
 - [10:47] NEVER import lotil.py: it builds + packs on import. Game: young seen in g1/g2 (good, reads from afar), grown never placed -> game.cjs copy now places the grown first
+- [10:50] e4 seen: eyes + beard good; side locks still hooks -> e5 (fewer, fatter, hanging like the beard) queued as round3. Fallback: lotil_e4.py/.pack here
