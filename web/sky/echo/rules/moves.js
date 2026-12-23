@@ -73,14 +73,14 @@ const LIST = [
   M('templebell', 'stone', ['Oude klok', '古钟鸣'], 'song', 84, 4, 140, { status: 'stone', chance: 0.25 }, ['Je voelt hem tot in je tenen.', '钟声一直震到脚尖。']),
   // ---- dusk: beats nobody, yields to nobody; tricks
   M('lanternhop', 'dusk', ['Lantaarnlicht', '灯火'], 'lift', 0, 5, 66, { up: 'power', breath: 2 }, ['Steekt een licht aan: harder, en weer op adem.', '点亮灯火，攻击更强，也缓过气来。']),
-  M('inkstroke', 'dusk', ['Inktstreek', '墨痕'], 'wave', 76, 6, 120, { status: 'dazzle', chance: 0.25 }, ['Eén penseelstreek, dwars over alles heen.', '一笔挥出，横扫而过。']),
+  M('inkstroke', 'dusk', ['Inktstreek', '墨痕'], 'wave', 74, 6, 120, { status: 'dazzle', chance: 0.25 }, ['Eén penseelstreek, dwars over alles heen.', '一笔挥出，横扫而过。']),
   M('duskpaw', 'dusk', ['Schemerpoot', '暮爪'], 'strike', 51, 18, 85, null, ['Een zachte poot uit het donker.', '黑暗里伸出一只软软的爪子。']),
   M('fireflies', 'dusk', ['Vuurvliegjes', '流萤阵'], 'throw', 60, 12, 95, { hits: 4 }, ['Vier lichtjes, vier tikjes.', '四点微光，四下轻触。']),
   M('cradlewind', 'dusk', ['Wiegewind', '摇篮风'], 'song', 0, 4, 78, { status: 'sleepy', chance: 0.85 }, ['De ander knikkebolt en slaat een beurt over.', '对手打起瞌睡，跳过一回合。']),
   M('moonsip', 'dusk', ['Maanslok', '啜月'], 'beam', 48, 8, 104, { drain: 0.5 }, ['Drinkt licht: de helft komt terug als gezondheid.', '啜饮月光，一半变成体力。']),
   M('inkcloud', 'dusk', ['Inktwolk', '墨云'], 'guard', 10, 4, 80, { dodge: true }, ['Weg in een wolkje: de volgende klap mist.', '躲进墨云，下一击会落空。']),
   M('nightcoat', 'dusk', ['Nachtjas', '夜衣'], 'guard', 0, 4, 82, { guard: 0.55, heal: 0.13 }, ['Kraag omhoog: klappen doen half zo veel.', '竖起衣领，受到的攻击减半。']),
-  M('echoback', 'dusk', ['Weergalm', '回声'], 'song', 50, 9, 96, { counter: 1.5 }, ['Harder als je net geraakt bent.', '刚被打中时，威力更大。']),
+  M('echoback', 'dusk', ['Weergalm', '回声'], 'song', 50, 9, 96, { counter: 1.4 }, ['Harder als je net geraakt bent.', '刚被打中时，威力更大。']),
   M('fallingstar', 'dusk', ['Losse ster', '坠星'], 'rain', 82, 4, 136, { last: 1.35 }, ['Harder als de ander bijna moe is.', '对手快累倒时，威力更大。']),
 ];
 export const MOVES = Object.fromEntries(LIST.map(m => [m.id, m]));
@@ -91,7 +91,7 @@ MOVES.breathe = M('breathe', null, ['Op adem komen', '歇口气'], 'heal', 0, 99
 export const LEARN_AT = [1, 1, 1, 3, 6, 10, 15, 21];
 const LEARN = {
   vonkel: ['wicktap', 'lampoil', 'wickdash', 'featherflick', 'cinderrain', 'hearthglow', 'kilnbreath', 'skyrocket'],
-  theepo: ['kilnbreath', 'emberring', 'steambath', 'crackfluff', 'coaltoss', 'cinderrain', 'ribbonspin', 'hearthglow'],
+  theepo: ['kilnbreath', 'emberring', 'steambath', 'coaltoss', 'crackfluff', 'cinderrain', 'ribbonspin', 'hearthglow'],
   porsela: ['puddletap', 'undertow', 'porcelain', 'pebbleflick', 'rainveil', 'spoutbeam', 'heavytread', 'springtide'],
   zijdra: ['spoutbeam', 'pearltoss', 'silkrain', 'jadeseal', 'dewsip', 'quartzbeam', 'mirrorpond', 'springtide'],
   bambas: ['leafbrush', 'peachstone', 'bamboostorm', 'puddletap', 'knotroot', 'blossomfall', 'openwing', 'oldtrunk'],

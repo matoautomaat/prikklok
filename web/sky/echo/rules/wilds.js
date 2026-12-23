@@ -24,6 +24,7 @@ const FIT = { // which body feels at home in which sort of place (missing = 1)
 export const fit = (kind, rig) => FIT[kind]?.[rig] ?? 1;
 const cap = s => (s.rarity === 'rare' || s.rarity === 'mythic' ? 1 : 2);
 const living = area => (area === 'camp' ? 'meadow' : area);
+export const likes = (sp, area) => sp.homes[living(area)] ?? (area === 'crown' ? 0.6 : 0); // how gladly it lives there; on the crown, high on the shell, everybody comes to look now and then
 const tempers = Object.keys(TEMPERS), hues = Object.keys(HUES);
 
 const known = new WeakMap(); // list of homes -> its areas, worked out once
@@ -77,7 +78,7 @@ function deal(A, n, before, after) {
     if (s.near && s.k && full > 0.7) continue;
     if (mate && twin < 0.5 && fits(mate, i)) { out[i] = mate; continue; } // two of a kind play together
     const weigh = (sp, easy) => {
-      const w = sp.homes[living(A.key)];
+      const w = likes(sp, A.key);
       if (!w || (s.near && sp.rarity !== 'common') || (!easy && !fits(sp, i))) return 0;
 if (own.has(sp) && own.get(sp) !== i) return 0;
       return RARITY[sp.rarity].weight * w * fit(s.home.kind, sp.rig) * (sp.times[sky.phase] ?? 1) * (sp.weather[sky.weather] ?? 1) * (before?.[i]?.id === sp.id ? 0.5 : 1);

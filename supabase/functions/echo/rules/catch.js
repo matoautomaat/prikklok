@@ -2,7 +2,7 @@
 // creature comes along (and why, in words), how much it has noticed you, the elders, and the study page of every kind.
 // The phone shows it, the server decides with it: both read this file.
 import { SPECIES, BY_ID, TEMPERS, HUES } from './species.js';
-import { LEVELS, WINDOW, GRACE, fit } from './wilds.js';
+import { LEVELS, WINDOW, GRACE, fit, likes } from './wilds.js';
 import { MIN, skyAt } from './clock.js';
 import { hash, rng, pick } from './rand.js';
 
@@ -17,7 +17,7 @@ export const MATERIALS = {
   quartz: { name: ['Kwarts', '石英'], color: '#e8eef4', n: 1, back: 6 * MIN, hand: 'stone', true: ['Kwarts bestaat uit silicium en zuurstof. Veel zand op het strand is fijngemalen kwarts.', '石英由硅和氧组成。海滩上的沙子有很多就是磨碎的石英。'] },
   jade: { name: ['Jade', '玉'], color: '#5fb48a', n: 1, back: 15 * MIN, hand: 'tide', true: ['Jade is de naam van twee stenen: nefriet en jadeïet. Nefriet is een van de taaiste stenen die er zijn.', '玉其实是两种石头：软玉和硬玉。软玉是世上最坚韧的石头之一。'] },
   amber: { name: ['Barnsteen', '琥珀'], color: '#e39a2d', n: 1, back: 25 * MIN, hand: 'ember', true: ['Barnsteen is geen steen maar hars van bomen, miljoenen jaren oud. Soms zit er een insect in.', '琥珀不是石头，而是几百万年前的树脂，里面有时还留着一只小虫。'] },
-  star: { name: ['Sterrensteen', '星石'], color: '#8f9bf0', n: 1, back: 90 * MIN, hand: 'dusk', true: ['Dit is een meteoriet: steen of ijzer uit de ruimte. De oudste zijn ruim 4,5 miljard jaar oud, ongeveer zo oud als de zon.', '这是陨石：从太空落下的石头或铁。最古老的有四十五亿多年，和太阳差不多一样老。'] },
+  star: { name: ['Sterrensteen', '星石'], color: '#8f9bf0', n: 1, back: 120 * MIN, hand: 'dusk', true: ['Dit is een meteoriet: steen of ijzer uit de ruimte. De oudste zijn ruim 4,5 miljard jaar oud, ongeveer zo oud als de zon.', '这是陨石：从太空落下的石头或铁。最古老的有四十五亿多年，和太阳差不多一样老。'] },
 };
 // How many places with what in every zone. Each place has an id (`s_grove_jade2`); where it stands comes from the map,
 // which puts a thing at that id. The server knows the ids already, so the two can be made apart from each other.
@@ -39,7 +39,7 @@ export const LANTERNS = {
   paper: { name: ['Papieren lantaarn', '纸灯笼'], color: '#f4e3c0', k: 1, of: { stones: { reed: 2, quartz: 1 } }, note: ['Riet voor het papier, kwarts voor het licht.', '芦苇做纸，石英发光。'] },
   jade: { name: ['Jade lantaarn', '玉灯笼'], color: '#6fc79b', k: 1.6, of: { lanterns: { paper: 1 }, stones: { jade: 2 } }, note: ['Jade blijft koel en geeft rustig licht.', '玉摸起来凉凉的，光也很安静。'] },
   gold: { name: ['Gouden lantaarn', '金灯笼'], color: '#f0b23c', k: 2.5, of: { lanterns: { jade: 1 }, stones: { amber: 2 } }, note: ['Licht door barnsteen heeft de kleur van goud.', '光透过琥珀，就成了金色。'] },
-  sky: { name: ['Hemellantaarn', '天灯'], color: '#9aa6ff', k: 4.5, of: { lanterns: { gold: 1 }, stones: { star: 1 } }, note: ['Een sterrensteen kent de weg in het donker.', '星石在黑暗中也认得路。'] },
+  sky: { name: ['Hemellantaarn', '天灯'], color: '#9aa6ff', k: 4.5, of: { lanterns: { gold: 1 }, stones: { star: 2 } }, note: ['Een sterrensteen kent de weg in het donker.', '星石在黑暗中也认得路。'] },
 };
 const each = (of, f) => { for (const bag in of) for (const k in of[bag]) f(bag, k, of[bag][k]); };
 export function canMake(kind, bag) { // how many of these you can make now
@@ -126,7 +126,7 @@ export function eldersAt(ms, homes) { // like wildsAt, with elder: true
     if (!home) continue;
     const off = hash('elder off', area) % ELDER.every, n = Math.floor((ms - off) / ELDER.every), since = n * ELDER.every + off, seed = hash('elder', area, n), R = rng(seed);
     if (R() >= ELDER.chance || ms >= since + ELDER.stays) continue;
-    const s = pick(R, SPECIES, s => (s.rarity === 'mythic' ? 0 : (s.homes[area] ?? 0) * fit(home.kind, s.rig)));
+    const s = pick(R, SPECIES, s => (s.rarity === 'mythic' ? 0 : likes(s, area) * fit(home.kind, s.rig)));
     if (!s) continue;
     const until = since + ELDER.stays, tempers = Object.keys(TEMPERS);
     out.push({ id: `elder.${home.id}.${Math.floor(until / WINDOW)}`, home: home.id, slot: 0, area, species: s.id, stage: 1, level: (LEVELS[area] ?? LEVELS.meadow)[1] + ELDER.above, temper: tempers[Math.floor(R() * tempers.length)], hue: pick(R, Object.keys(HUES), h => HUES[h].weight * (h === 'moon' ? 0 : 1)), seed, since, until, elder: true });
@@ -143,7 +143,7 @@ export const STARS = [
   ['night', ["In de schemer of 's nachts ontmoet", '傍晚或夜里遇见过']],
   ['weather', ['Bij regen, mist of storm ontmoet', '在雨、雾或暴风中遇见过']],
   ['beaten', ['Een gevecht van gewonnen', '赢过它一次']],
-  ['strong', ['Zijn sterke zet gezien', '看过它的沉稳招式']],
+  ['strong', ['Een krachtige zet gezien', '看过它沉稳地出招']],
   ['caught', ['Een vriend van je geworden', '成为你的伙伴']],
   ['fed', ['Een dumpling gegeven', '喂过它饺子']],
   ['friend', ['Vijf hartjes', '有五颗心']],

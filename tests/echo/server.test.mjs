@@ -18,11 +18,14 @@ import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { HOMES, FINDS, SPOTS } from '../../web/sky/echo/rules/homes.js';
+import { createField } from '../../web/sky/echo/rules/field.js';
+import { catchingOf } from '../../web/sky/echo/rules/catch.js';
 
 const LIB = '/usr/lib/postgresql', BIN = existsSync(LIB) ? join(LIB, readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : '';
 const js = process.env.POSTGRES_JS ? pathToFileURL(process.env.POSTGRES_JS).href : 'postgres', postgres = (await import(js).catch(() => null))?.default;
 const skip = !postgres ? 'the postgres package is not here (POSTGRES_JS)' : !BIN ? 'no Postgres here' : false;
 const SQL = readFileSync(new URL('../../supabase/echo.sql', import.meta.url), 'utf8');
+const SQL2 = readFileSync(new URL('../../supabase/echo2.sql', import.meta.url), 'utf8');
 const code = c => e => { assert.equal(e.code, c, e.stack); return true; };
 
 // Postgres does not want to be root: as root it runs in a user namespace of its own, so the folder needs no other rights
@@ -52,6 +55,7 @@ before(async () => {
       return v;
     end $$;`);
   await sql.unsafe(SQL); await sql.unsafe(SQL); // twice does no harm
+  await sql.unsafe(SQL2); await sql.unsafe(SQL2);
   echo = makeEcho({ sql });
   for (const [k, name] of Object.entries({ an: 'An Janssens', bo: 'Bo de Wit', cy: 'Cy Peeters', di: 'Di Maes', el: 'El Claes', fa: 'Fa Smet' })) S[k] = (await sql`insert into public.staff (name, token, view_only) values (${name}, ${k}, ${k === 'fa'}) returning id`)[0].id;
 });
@@ -124,6 +128,27 @@ T('a whole visit gives the same answers on Postgres as in memory', async () => {
   // set free: gone from the game, still in the table
   const [left] = await sql`select count(*)::int as n from public.echo_creatures where staff_id = ${S.an} and left_at is not null`;
   assert.equal(left.n, b.some(x => x.left) ? 1 : 0);
+});
+
+// the second round: fights turn by turn, lanterns, stones, temples
+async function outing(P) {
+  const out = [], go = async (...x) => { const a = await P.do(...x); out.push(a); return a; };
+  const fight = async (args, plan = () => null) => { const a = await go('fight', args, 30000), F = createField({ seed: a.seed, mine: a.mine, theirs: a.theirs, kind: a.kind, skill: a.skill, catching: a.luck && catchingOf(a.luck) }); while (!F.done) F.act(plan(F) ?? F.advice()); const e = await go('fightEnd', { fight: a.fight, choices: F.log }, 40000); assert.equal(e.how, F.result.how); return { a, F, e }; };
+  await go('hello'); await go('start', { species: 'bambas' });
+  while (P.state.creatures.length < 3 && P.state.bag.lanterns.paper) await go('catch', { wild: wilds(P, common)[0].id, lantern: 'paper' });
+  await go('gather', { ids: ['s_meadow_reed1', 's_meadow_reed2', 's_meadow_quartz1', 's_meadow_quartz2'], by: P.state.creatures[0].id }); await go('craft', { make: 'paper', n: 2 });
+  for (let n = 0; n < 3; n++) { const w = wilds(P, w => common(w) && w.level < 5)[0], { a } = await fight({ wild: w.id }, F => (n && F.need === 'choice' && F.foe.left < 0.6 && F.log.filter(c => c.lantern).length < P.state.bag.lanterns.paper ? { lantern: 'paper' } : null)); if (P.state.beat && P.state.bag.lanterns.paper) await go('catch', { wild: a.vs, lantern: 'paper' }); await go('rest'); }
+  const c = P.state.creatures[0]; await go('team', { party: P.state.party.slice().reverse(), moves: { [c.id]: ['leafbrush', 'bamboostorm'] } }); await go('scan', { id: c.id }); await fight({ trainer: 'meadow.easy' }); await go('trial', { id: 'run_meadow', ms: 30500 }); await go('feed', { id: c.id }); await go('hello');
+  return out;
+}
+T('fights, lanterns, stones and temples: the same on Postgres as in memory, and echo2.sql is as closed as the first', async () => {
+  const words = list => { const seen = new Map(); return JSON.parse(JSON.stringify(list).replace(/"(c\d+|f\d+|[0-9a-f]{8}-[0-9a-f-]{27})"/g, (m, id) => { if (!seen.has(id)) seen.set(id, `"#${seen.size}"`); return seen.get(id); })); }; // as a value or as a key
+  const at = 1.7605e12, [staff] = await sql`insert into public.staff (name, token) values ('Gi Smit', 'gi') returning id`, A = player(memoryDb(), 'me', { seed: 41, at }), B = player(makeDb(sql), staff.id, { seed: 41, at }), b = await outing(B), a = await outing(A); assert.deepEqual(words(b), words(a)); assert.deepEqual(words([B.state]), words([A.state]));
+  const f = b.find(x => x.fight && x.seed !== undefined), twice = await B.do('fightEnd', { fight: f.fight, choices: [] }); assert.equal(twice.again, true); assert.equal(twice.how, b.find(x => x.fight === f.fight && x.how).how);
+  await assert.rejects(player(makeDb(sql), S.an, { seed: 42, at: B.now }).do('fightEnd', { fight: f.fight, choices: [] }), code('gone')); for (const fight of ['nonsense', "' or 1=1 --"]) await assert.rejects(B.do('fightEnd', { fight, choices: [] }), code('gone'));
+  const w = await B.do('fight', { wild: wilds(B, common)[0].id }), ends = await Promise.all(Array.from({ length: 5 }, (_, i) => createCore(makeDb(sql)).run({ staff: staff.id, action: 'fightEnd', args: { fight: w.fight, choices: [{ leave: true }], rid: 'leave-' + i }, now: B.now + 1000 }))); assert.equal(ends.filter(e => !e.again).length, 1);
+  assert.doesNotMatch(SQL2.replace(/--.*$/gm, '').toLowerCase(), /\bdrop\b|\btruncate\b|\bdelete\s+from\b|\bupdate\b|\bgrant\b/); const [t] = await sql`select relrowsecurity as rls from pg_class where relname = 'echo_fights'`; assert.equal(t.rls, true);
+  for (const role of ['anon', 'authenticated']) for (const what of ['select', 'insert', 'update', 'delete']) assert.equal((await sql`select has_table_privilege(${role}, 'public.echo_fights', ${what}) as may`)[0].may, false);
 });
 
 T('the same call again, or many at the same moment, never counts twice', async () => {

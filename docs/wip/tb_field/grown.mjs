@@ -1,0 +1,3 @@
+import { load, kit, mean, pc, med } from './load.mjs';
+const sub = JSON.parse(process.argv[2] || '{}'), L = await load(sub), { IDS, mk, P, fight } = kit(L), R = L.rng(5), seed = () => Math.floor(R() * 4e9);
+for (const lv of [10, 16, 24]) for (const d of [0, 3, 5, 8, 12]) { const w = [], t = []; for (let k = 0; k < 400; k++) { const F = fight({ seed: seed(), mine: [mk(R, IDS[k % 12], lv, { stage: 1 })], theirs: [mk(R, IDS[Math.floor(R() * 12)], lv + d, { stage: 0 })], kind: 'trainer', skill: 'master' }, P.think, R); w.push(+F.result.won); t.push(F.log.length); } console.log(`grown L${lv} against young L${lv + d}: ${pc(mean(w))} ${med(t)}`); }

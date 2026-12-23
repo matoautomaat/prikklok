@@ -2,7 +2,7 @@
 // creature comes along (and why, in words), how much it has noticed you, the elders, and the study page of every kind.
 // The phone shows it, the server decides with it: both read this file.
 import { SPECIES, BY_ID, TEMPERS, HUES } from './species.js';
-import { LEVELS, WINDOW, GRACE, fit } from './wilds.js';
+import { LEVELS, WINDOW, GRACE, fit, likes } from './wilds.js';
 import { MIN, skyAt } from './clock.js';
 import { hash, rng, pick } from './rand.js';
 
@@ -126,7 +126,7 @@ export function eldersAt(ms, homes) { // like wildsAt, with elder: true
     if (!home) continue;
     const off = hash('elder off', area) % ELDER.every, n = Math.floor((ms - off) / ELDER.every), since = n * ELDER.every + off, seed = hash('elder', area, n), R = rng(seed);
     if (R() >= ELDER.chance || ms >= since + ELDER.stays) continue;
-    const s = pick(R, SPECIES, s => (s.rarity === 'mythic' ? 0 : (s.homes[area] ?? 0) * fit(home.kind, s.rig)));
+    const s = pick(R, SPECIES, s => (s.rarity === 'mythic' ? 0 : likes(s, area) * fit(home.kind, s.rig)));
     if (!s) continue;
     const until = since + ELDER.stays, tempers = Object.keys(TEMPERS);
     out.push({ id: `elder.${home.id}.${Math.floor(until / WINDOW)}`, home: home.id, slot: 0, area, species: s.id, stage: 1, level: (LEVELS[area] ?? LEVELS.meadow)[1] + ELDER.above, temper: tempers[Math.floor(R() * tempers.length)], hue: pick(R, Object.keys(HUES), h => HUES[h].weight * (h === 'moon' ? 0 : 1)), seed, since, until, elder: true });
@@ -143,7 +143,7 @@ export const STARS = [
   ['night', ["In de schemer of 's nachts ontmoet", '傍晚或夜里遇见过']],
   ['weather', ['Bij regen, mist of storm ontmoet', '在雨、雾或暴风中遇见过']],
   ['beaten', ['Een gevecht van gewonnen', '赢过它一次']],
-  ['strong', ['Zijn sterke zet gezien', '看过它的沉稳招式']],
+  ['strong', ['Een krachtige zet gezien', '看过它沉稳地出招']],
   ['caught', ['Een vriend van je geworden', '成为你的伙伴']],
   ['fed', ['Een dumpling gegeven', '喂过它饺子']],
   ['friend', ['Vijf hartjes', '有五颗心']],

@@ -26,7 +26,7 @@ test('stones and lanterns: both languages, a true line each, every better lanter
   for (const k in C.MATERIALS) { const m = C.MATERIALS[k]; both(m.name, k); both(m.true, k); assert.ok(m.true[0].length > 40 && m.back >= 5 * MIN && m.n >= 1); assert.ok(C.LODES.some(l => l.kind === k)); }
   for (const k in C.LANTERNS) { both(C.LANTERNS[k].name, k); both(C.LANTERNS[k].note, k); }
   assert.deepEqual(Object.keys(C.LIE), ['camp', ...ZONES]); assert.equal(new Set(C.LODES.map(l => l.id)).size, C.LODES.length); assert.ok(!C.LODES.some(l => FINDS.some(f => f.id === l.id)));
-  const bag = { crystals: 1, stones: { reed: 5, quartz: 2, jade: 2, amber: 2, star: 1 }, lanterns: { paper: 0, jade: 0, gold: 0, sky: 0 } }, was = JSON.stringify(bag);
+  const bag = { crystals: 1, stones: { reed: 5, quartz: 2, jade: 2, amber: 2, star: 2 }, lanterns: { paper: 0, jade: 0, gold: 0, sky: 0 } }, was = JSON.stringify(bag);
   assert.equal(C.canMake('paper', bag), 2); for (const k of ['jade', 'gold', 'sky']) assert.equal(C.canMake(k, bag), 0);
   let b = bag; for (const k of ['paper', 'jade', 'gold', 'sky']) { assert.ok(C.canMake(k, b) >= 1, k); b = C.make(k, b); }
   assert.deepEqual(b, { crystals: 1, stones: { reed: 3, quartz: 1, jade: 0, amber: 0, star: 0 }, lanterns: { paper: 0, jade: 0, gold: 0, sky: 1 } }); assert.equal(JSON.stringify(bag), was, 'the old bag is not touched');
@@ -142,7 +142,7 @@ test('stones: they lie at their places, come back, and a companion you send may 
   const bloom = P.state.creatures.find(c => BY_ID[c.species].family === 'bloom'), was = b().reed; await P.do('gather', { ids: ['s_grove_reed1'], by: bloom.id }); assert.equal(b().reed, was + 3); await P.no('not_yours', 'gather', { ids: ['s_grove_reed2'], by: 'c999' }); P.set(p => { p.bag.stones.reed = 298; }); await P.do('gather', { ids: ['s_grove_reed2', 's_grove_reed3'] }); assert.equal(b().reed, 299);
 });
 test('craft: only with the right stones, and the bag never goes below nothing', async () => {
-  const P = await player({ seed: 5 }).begin(1); P.set(p => { p.bag.stones = { reed: 20, quartz: 6, jade: 4, amber: 2, star: 1 }; p.bag.lanterns.paper = 0; });
+  const P = await player({ seed: 5 }).begin(1); P.set(p => { p.bag.stones = { reed: 20, quartz: 6, jade: 4, amber: 2, star: 2 }; p.bag.lanterns.paper = 0; });
   await P.do('craft', { make: 'paper', n: 6 }); assert.deepEqual([P.state.bag.lanterns.paper, P.state.bag.stones.reed, P.state.bag.stones.quartz], [6, 8, 0]); await P.no('no_stones', 'craft', { make: 'paper' }); await P.do('craft', { make: 'jade', n: 2 }); await P.do('craft', { make: 'gold' }); await P.do('craft', { make: 'sky' });
   assert.deepEqual(P.state.bag.lanterns, { paper: 4, jade: 1, gold: 0, sky: 1 }); assert.deepEqual(P.state.bag.stones, { reed: 8, quartz: 0, jade: 0, amber: 0, star: 0 }); for (const x of [{}, { make: 'constructor' }, { make: 'wood' }, { make: ['paper'] }, { make: 'paper', n: 0 }, { make: 'paper', n: -3 }, { make: 'paper', n: 1.5 }, { make: 'paper', n: 21 }]) await P.no('bad', 'craft', x);
 });

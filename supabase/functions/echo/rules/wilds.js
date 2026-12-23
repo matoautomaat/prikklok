@@ -11,7 +11,7 @@ import { MIN, skyAt } from './clock.js';
 
 export const WINDOW = 6 * MIN;
 export const GRACE = 90000; // so long after it left you can still finish befriending one
-export const LEVELS = { camp: [2, 3], meadow: [2, 4], grove: [4, 6], falls: [4, 6], ember: [5, 8], crags: [6, 9], moon: [9, 12], crown: [12, 16] };
+export const LEVELS = { camp: [2, 3], meadow: [2, 4], grove: [5, 7], falls: [8, 10], ember: [11, 13], crags: [14, 16], moon: [17, 20], crown: [21, 24] }; // every zone a little stronger than the one before, in step with its temple (temples.js)
 const NEAR = 4; // so many homes round the camp are always taken, by common ones (on dry land, where they all like it)
 const GROUP = 10; // every tenth window starts afresh, so no phone has to look back further than an hour
 const FIT = { // which body feels at home in which sort of place (missing = 1)
@@ -24,6 +24,7 @@ const FIT = { // which body feels at home in which sort of place (missing = 1)
 export const fit = (kind, rig) => FIT[kind]?.[rig] ?? 1;
 const cap = s => (s.rarity === 'rare' || s.rarity === 'mythic' ? 1 : 2);
 const living = area => (area === 'camp' ? 'meadow' : area);
+export const likes = (sp, area) => sp.homes[living(area)] ?? (area === 'crown' ? 0.6 : 0); // how gladly it lives there; on the crown, high on the shell, everybody comes to look now and then
 const tempers = Object.keys(TEMPERS), hues = Object.keys(HUES);
 
 const known = new WeakMap(); // list of homes -> its areas, worked out once
@@ -77,7 +78,7 @@ function deal(A, n, before, after) {
     if (s.near && s.k && full > 0.7) continue;
     if (mate && twin < 0.5 && fits(mate, i)) { out[i] = mate; continue; } // two of a kind play together
     const weigh = (sp, easy) => {
-      const w = sp.homes[living(A.key)];
+      const w = likes(sp, A.key);
       if (!w || (s.near && sp.rarity !== 'common') || (!easy && !fits(sp, i))) return 0;
 if (own.has(sp) && own.get(sp) !== i) return 0;
       return RARITY[sp.rarity].weight * w * fit(s.home.kind, sp.rig) * (sp.times[sky.phase] ?? 1) * (sp.weather[sky.weather] ?? 1) * (before?.[i]?.id === sp.id ? 0.5 : 1);

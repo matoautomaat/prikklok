@@ -31,9 +31,10 @@ const TEMPO = 22;                           // added to speed: twice as quick is
 const UP = 1.3, DOWN = 0.77, LIFT = 3;      // lifted, lowered, for so many turns
 const BURN = 0.055, SOAK = 1.3, ROOT = 1.35, DAZZLE = 0.34, STIFF = 0.7, SAFE = 2; // the statuses; SAFE: turns without a new one after it
 const LUCK = 0.06, LUCKY = 1.4, SPREAD = 0.12; // now and then a beautiful one; and a little more or less every time
-const LATE = 14, LATER = 1.06;              // after so many turns everything hits harder and harder: it always ends
+const LATE = 14, LATER = 1.08;              // after so many turns everything hits harder and harder: it always ends
 const DODGE = 0.68;                          // how surely a dodge makes the next blow miss
 const SOFTEN = 0.02;                        // a level more counts, but not twice: of every level between you this part is taken off again
+const GROWN = 0.68;                         // a grown one against a young one: so much is left of its blows, and it is hit so much harder. Growing up is worth about five levels, not twenty
 const WILD = 0.86;                          // a wild one plays, it does not train: its blows are lighter (not those of an elder)
 const SWAP = 80, STEP_IN = 45;              // the wait of who comes in: by choice, or because the front one is tired
 const ELDER = { health: 1.75, power: 1.12, defense: 1.1 };
@@ -84,7 +85,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     const y = STYLES[style], f = M.effect ?? {}, eff = against(M.family, x.family), P = u.power * lift(u, 'power');
     let k = HARD * x.even * M.power * y.power / 100 * P * P / (P + x.defense * lift(x, 'defense'));
     k *= (eff > 0 ? STRONG : eff < 0 ? WEAK : 1) * (M.family === u.family ? OWN : 1) * (x.status?.id === 'soak' ? SOAK : 1) * (u.status?.id === 'stone' ? STIFF : 1);
-    k *= clamp(1 + SOFTEN * (x.level - u.level), 0.7, 1.3) * (kind === 'wild' && u.s === 1 && !u.elder ? WILD : 1);
+    k *= clamp(1 + SOFTEN * (x.level - u.level), 0.7, 1.3) * (u.stage > x.stage ? GROWN : u.stage < x.stage ? 1 / GROWN : 1) * (kind === 'wild' && u.s === 1 && !u.elder ? WILD : 1);
     if (f.combo && x.status?.id === f.combo[0]) k *= f.combo[1];
     if (f.last && x.left < 0.35) k *= f.last;
     if (f.counter && u.struck) k *= f.counter;
@@ -167,16 +168,16 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   function tick(u) { u.turns++; u.here++; if (++count === LATE) ev.push({ k: 'late' }); }
   function doTurn(u, c) { // one turn of whoever is up
     const x = me(1 - u.s); let wait;
-    tick(u);
     if (c.lantern) {
       const chance = clamp(+catching(info(c.lantern)) || 0, 0, 1), r = R(), caught = r < chance;
       ev.push({ k: 'lantern', s: x.s, i: x.i, lantern: c.lantern, chance, sways: caught ? 3 : clamp(1 + Math.floor(3 * chance / Math.max(r, 0.01)), 1, 3), caught });
-      if (caught) { x.gone = true; return; }
+      if (caught) { x.gone = true; return tick(u); }
       wait = span(u, 90);
-    } else if (c.change !== undefined) { comeIn(u.s, c.change, false); return; } // its clock is set already
+    } else if (c.change !== undefined) { comeIn(u.s, c.change, false); return tick(u); } // its clock is set already
     else wait = useMove(u, x, MOVES[c.move], c.style ?? 'normal');
     u.at = now + wait;
     after(u);
+    tick(u);
   }
 
   // ---- the row goes on until you have to choose
@@ -260,7 +261,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
       const v = value(u, x, MOVES[m.id], style, own, his) + (how === 'master' ? 0 : 0.08 * R());
       if (v > top) { top = v; best = { move: m.id, style }; }
     }
-    if (how !== 'easy' && u.status?.id !== 'root' && (u.here > 1 || !count)) { // is somebody else better here? Not twice in a row
+    if (how !== 'easy' && u.status?.id !== 'root' && (u.here > 0 || !count)) { // is somebody else better here? Not twice in a row
       const here = odds(u, x), cost = 0.12 + rate(x, u) * span(x, 100) / u.max; let go = null, gain = how === 'master' ? 0.3 : 0.5;
       for (const o of able(u.s)) if (o !== u && odds(o, x) - here - cost > gain) { gain = odds(o, x) - here - cost; go = o; }
       if (go && x.left > 0.3) return { change: go.i };
@@ -286,10 +287,12 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     preview(move, style = 'normal') {
       const no = why({ move, style }), M = MOVES[move];
       if (no && no !== 'breath') return { ok: false, why: no };
-      const u = me(0), x = me(1), w = foresee(u, x, M, style), up = M.effect?.up === 'speed' && u.lifts.speed <= 0 ? u.lifts.speed : null;
-      if (up !== null) u.lifts.speed = 1;
+      const u = me(0), x = me(1), w = foresee(u, x, M, style), f = M.effect ?? {}, { lifts, status } = u, t = lifts.speed;
+      // the row is worked out as it is after this turn: what goes up is up, what wears off is gone
+      u.lifts = { ...lifts, speed: f.up === 'speed' ? (t < 0 ? 0 : 1) : t > 0 ? t - 1 : t < 0 ? t + 1 : 0 };
+      if (status && (f.free || status.turns <= 1)) u.status = null;
       const order = row(now + w.wait, x.at + w.push);
-      if (up !== null) u.lifts.speed = up;
+      u.lifts = lifts; u.status = status;
       return { ok: !no, why: no, order, breath: w.breath, eff: w.eff, lo: w.lo, hi: w.hi, tires: w.tires, heal: Math.min(w.heal, u.max - u.hp), shield: w.shield, status: w.status, hit: w.hit };
     },
     previewChange(i) {

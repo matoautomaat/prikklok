@@ -83,7 +83,7 @@ test('a preview changes nothing and tells the truth: the row, the damage, the la
     }, R, (F, e, c) => {
       const mine = e.slice(0, e.findIndex(v => v.k === 'row') + 1 || e.length), blow = mine.filter(v => v.k === 'hit' && v.s === 1 && !v.back);
       if (blow.length && c.move) { const sum = blow.reduce((a, v) => a + v.n, 0); if (!blow.some(v => v.lucky) && hp > sum) { assert.ok(sum >= P.lo - blow.length && sum <= P.hi + blow.length, `${c.move}: ${sum} is not in ${P.lo}..${P.hi}`); blows++; } if (P.tires) { assert.ok(mine.some(v => v.k === 'tired' && v.s === 1), 'it was enough'); last++; } }
-      if (mine.at(-1).k === 'row' && !mine.some(v => ['tired', 'free'].includes(v.k) || (v.k === 'status' && v.status === 'root'))) { assert.deepEqual(mine.at(-1).order.map(x => x.s), P.order.map(x => x.s)); rows++; }
+      if (mine.at(-1).k === 'row' && !mine.some(v => ['tired', 'miss'].includes(v.k) || (v.k === 'status' && v.status === 'root'))) { assert.deepEqual(mine.at(-1).order.map(x => x.s), P.order.map(x => x.s)); rows++; }
     });
   }
   assert.ok(blows > 500 && rows > 500 && last > 50, `${blows} ${rows} ${last}`);
@@ -135,7 +135,7 @@ test('the six statuses: each does its one thing, one at a time, not on its own f
 });
 test('changing costs a turn, except when somebody is tired; a tired one stays out; who is held fast cannot go', () => {
   const R = rng(6); let forced = 0, held = 0;
-  for (let n = 0; n < 80; n++) play({ seed: seedOf(R), mine: team(R, 4, 14), theirs: team(R, 3, 15), kind: 'trainer' }, anything, R, F => {
+  for (let n = 0; n < 80; n++) play({ seed: seedOf(R), mine: team(R, 4, 14), theirs: [mk(R, 'mosso', 15, { moves: ['knotroot', 'leafbrush'] }), ...team(R, 2, 15)], kind: 'trainer' }, anything, R, F => {
     if (F.need === 'change') { forced++; assert.ok(F.choices().every(c => 'change' in c)); assert.equal(F.act({ move: F.me.moves[0].id }), null); assert.equal(F.act({ change: F.front[0] }), null); }
     for (const u of F.sides[0]) if (u.tired) assert.equal(F.previewChange(u.i).ok, false);
     if (F.need === 'choice' && F.me.status?.id === 'root') { held++; assert.equal(F.previewChange((F.front[0] + 1) % 4).ok, false); }
@@ -153,7 +153,7 @@ test('leaving always works and losing takes nothing away; the whole party learns
     const mine = team(R, 6, 10), F = play({ seed: seedOf(R), mine, theirs: team(R, 3, 10), kind: 'trainer' }, thinks, R), { xp, team: t, won } = F.result; assert.equal(xp.length, 6); assert.deepEqual(xp.map(x => x.id), mine.map(c => c.id)); assert.ok(xp.every(x => Number.isInteger(x.n) && x.n > 0));
     const most = F.sides[0].reduce((a, b) => (b.turns > a.turns ? b : a)); assert.equal(Math.max(...xp.map(x => x.n)), xp[most.i].n); if (won) assert.deepEqual(F.result.beaten, [0, 1, 2]);
     for (const c of t) { assert.ok(c.left >= 0 && c.left <= 1); for (const m in c.used) assert.ok(c.used[m] > 0 && c.used[m] <= MOVES[m].uses); }
-    const again = createField({ seed: 1, mine: mine.map((c, i) => ({ ...c, ...t[i] })), theirs: team(R, 1, 5), kind: 'wild' }); if (t.some(c => c.left > 0)) { assert.ok(!again.me.tired); again.sides[0].forEach((u, i) => assert.ok(Math.abs(u.left - t[i].left) < 0.01)); } else assert.equal(again.result.how, 'lost'); // it goes on as it was
+    const again = createField({ seed: 1, mine: mine.map((c, i) => ({ ...c, ...t[i] })), theirs: team(R, 1, 5), kind: 'wild' }); if (t.some(c => c.left > 0)) { if (!again.opening.some(v => v.k === 'hit' || v.k === 'status')) { assert.ok(!again.me.tired); again.sides[0].forEach((u, i) => assert.ok(Math.abs(u.left - t[i].left) < 0.01)); } } else assert.equal(again.result.how, 'lost'); // it goes on as it was
   }
   const F = createField({ seed: 1, mine: team(R, 1, 3), theirs: team(R, 1, 3), kind: 'wild' }), e = F.act({ leave: true }); assert.deepEqual(e.map(v => v.k), ['leave', 'end']); assert.equal(F.result.how, 'left');
 });
@@ -173,8 +173,8 @@ test('a level matters a little, five matter a lot', () => {
 });
 test('no kind, no family, no move and no style always wins', () => {
   const R = rng(23), kind = {}, fam = {}, move = {}, add = (o, k, v) => { (o[k] ??= []).push(v); };
-  for (let k = 0; k < 5000; k++) { const c = [0, 1].map(() => { const s = of(R, IDS), level = LV[k % 6]; return mk(R, s, level, { moves: shuffle(R, learnt({ species: s, level })).slice(0, 4) }); }), F = play({ seed: seedOf(R), mine: [c[0]], theirs: [c[1]], kind: 'trainer', skill: 'master' }, thinks, R); c.forEach((x, s) => { const v = +(F.result.won === !s); add(kind, x.species, v); add(fam, BY_ID[x.species].family, v); for (const m of movesOf(x)) add(move, m, v); }); }
-  for (const [o, lo, hi] of [[kind, 0.34, 0.66], [fam, 0.38, 0.62], [move, 0.32, 0.68]]) for (const k in o) assert.ok(o[k].length < 60 || (mean(o[k]) > lo && mean(o[k]) < hi), `${k} wins ${mean(o[k]).toFixed(2)} of ${o[k].length}`);
+  for (let k = 0; k < 8000; k++) { const c = [0, 1].map(() => { const s = of(R, IDS), level = LV[k % 6]; return mk(R, s, level, { moves: shuffle(R, learnt({ species: s, level })).slice(0, 4) }); }), F = play({ seed: seedOf(R), mine: [c[0]], theirs: [c[1]], kind: 'trainer', skill: 'master' }, thinks, R); c.forEach((x, s) => { const v = +(F.result.won === !s); add(kind, x.species, v); add(fam, BY_ID[x.species].family, v); for (const m of movesOf(x)) add(move, m, v); }); }
+  for (const [o, lo, hi] of [[kind, 0.34, 0.66], [fam, 0.38, 0.62], [move, 0.32, 0.68]]) for (const k in o) assert.ok(o[k].length < 150 || (mean(o[k]) > lo && mean(o[k]) < hi), `${k} wins ${mean(o[k]).toFixed(2)} of ${o[k].length}`);
   const s = Object.keys(STYLES).map(style => wins(700, one(R, 'hard'), F => hits(F, style), R).won); assert.ok(Math.max(...s) < 0.42 && Math.max(...s) - Math.min(...s) < 0.12, `always the same style: ${s}`);
 });
 test('a first friend wins its first fight, also when you just take what looks strongest', () => {

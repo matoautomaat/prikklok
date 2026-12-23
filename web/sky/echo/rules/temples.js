@@ -32,7 +32,7 @@ export const TRAINERS = [
     ['Kijk uit waar je loopt, daar staat een kleintje! Spelen?', '小心脚下，那里有一朵小蘑菇！来玩吗？'],
     ['Niemand op een paddenstoel getrapt. Knap werk.', '一朵蘑菇也没踩到，真厉害。'], { lanterns: { paper: 3 }, stones: { amber: 1, reed: 4 } }),
   T('grove', 'hard', ['Houtsnijder Pim', '木雕师阿品'], [['bambas', 1, 10, 'brave'], ['tingel', 1, 10, 'calm'], ['mosso', 1, 11, 'proud']],
-    ['In elk stuk hout zit al een dier. Je moet alleen goed kijken.', '每块木头里都住着一只动物，只要仔细看。'],
+    ['In elk stuk hout zit al een dier. Je moet alleen goed kijken.', '每块木头里都住着一只动物，仔细看就能看见。'],
     ['Ik ga jullie snijden, in kersenhout. De poort is open.', '我要用樱桃木把你们刻下来。门开了。'], { thing: 'lanterntree', lanterns: { jade: 1 }, stones: { amber: 2 } }),
   T('grove', 'rare', ['Droomvanger Yue', '拾梦人小月'], [['zijdra', 1, 15, 'shy'], ['inkra', 0, 15, 'calm'], ['lumi', 1, 16, 'shy', 1]],
     ["Ssst. 's Nachts raap ik dromen op. Heb jij er een verloren?", '嘘。夜里我捡别人掉的梦，你丢了一个吗？'],
