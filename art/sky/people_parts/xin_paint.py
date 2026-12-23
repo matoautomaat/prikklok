@@ -6,7 +6,7 @@ from bake import fill, ss, Image
 from PIL import ImageFilter
 from scipy import ndimage as nd
 lum=np.array([.3,.59,.11]); SKIN=np.array(xin_face.SKIN,'f4')
-BASE=dict(hair=(46,36,34),skin=xin_face.SKIN,shirt=(74,63,59),vest=(50,42,40),pants=(62,53,50),shoe=(42,32,29),belt=(36,28,26),band=xin_face.SKIN)     # warm black, as on his sheet
+BASE=dict(hair=(43,33,32),skin=xin_face.SKIN,shirt=(74,63,59),vest=(50,42,40),pants=(62,53,50),shoe=(42,32,29),belt=(36,28,26),band=xin_face.SKIN)     # warm black, as on his sheet
 PAL=[{}, dict(shirt=(169,196,220),vest=(124,46,60),pants=(172,128,76),shoe=(78,48,38),belt=(70,44,36)), dict(shirt=(238,232,216),vest=(47,93,80),pants=(104,90,76),shoe=(70,48,38),belt=(64,42,34)),
      dict(shirt=(242,240,236),vest=(52,70,110),pants=(64,68,86),shoe=(58,42,38),belt=(50,38,36)), dict(shirt=(64,62,72),vest=(185,138,74),pants=(56,54,62),shoe=(66,42,34),belt=(56,38,32)), dict(shirt=(217,211,230),vest=(106,90,134),pants=(74,68,86),shoe=(50,40,48),belt=(46,38,44))]
 def bake(lo,S,ssn):
@@ -16,7 +16,7 @@ def bake(lo,S,ssn):
     col=np.zeros((n,3),'f4');mat=np.zeros((n,len(names)),'f4');ao=np.ones(n,'f4');cv=np.zeros(n,'f4');raw=np.zeros((n,3),'f4'); med=np.zeros((len(names),3)); C=q['C'].astype('f4'); rn=normals(r['V'],r['G']); good=np.abs(rn[:,2])>.5
     for i in range(len(names)): w=(q['L']==i)&good; med[i]=np.median(C[w],0) if w.any() else 128
     for part in ('body','hair'):
-        m=np.flatnonzero(k==keys.index(part)); FV,FF,FR=fine[part+'_V'],fine[part+'_F'],fine[part+'_R']; FN=f4(normals(FV,FF)); FE=edges(FF); T=Tree(FV,FF); A=blur(FE,np.nan_to_num(T.open(FV,FN,48,.12,.0015)),3); c1=sum(((blur(FE,FV,it,.5)-FV)*FN).sum(1)/s for it,s in ((6,.0012),(30,.0035))); c1=blur(FE,np.clip(c1,-1.5,1.5),2)
+        m=np.flatnonzero(k==keys.index(part)); FV,FF,FR=fine[part+'_V'],fine[part+'_F'],fine[part+'_R']; FE=edges(FF); T=Tree(FV,FF); FV_=FV; FV=blur(FE,FV,8,.5) if part=='hair' else FV; FN=f4(normals(FV,FF)); A=blur(FE,np.nan_to_num(T.open(FV,FN,48,.12 if part=='body' else .05,.0015)),3 if part=='body' else 10); c1=sum(((blur(FE,FV,it,.5)-FV)*FN).sum(1)/s for it,s in (((6,.0012),(30,.0035)) if part=='body' else ((24,.0022),(90,.0060)))); FV=FV_; c1=blur(FE,np.clip(c1,-1.5,1.5),2 if part=='body' else 8)
         i,a,c,d=T.near(X[m],XN[m],-.1,.06); bad=i<0
         if bad.any(): i2,a2,c2,_=T.near(X[m]); i=np.where(bad,i2,i);a=np.where(bad,a2,a);c=np.where(bad,c2,c)
         ao[m]=at(A,FF,i,a,c); cv[m]=at(c1,FF,i,a,c); P=at(FR,FF,i,a,c); PN=at(f4(normals(FR,FF)),FF,i,a,c); raw[m]=P
@@ -28,7 +28,7 @@ def far_face(X):
     im=np.asarray(Image.open('face_xin.png').convert('RGB')).astype('f4')[:512,:512]; c=sample(im,XH.uv(X)); return np.where(((X[:,1]<1.300)&(X[:,2]<.03)|(X[:,1]<1.266))[:,None],SKIN*np.array((.93,.88,.84)),np.where((X[:,1]>1.462)[:,None],np.array(BASE['hair'],'f4'),c))
 def compose(d,pal):
     C={**BASE,**PAL[pal]}; names=[str(x) for x in d['names']]; keys=[str(x) for x in d['keys']]; k=d['k']; X=d['X']; N=d['N'].astype('f4'); mat=d['mat'].astype('f4'); ao=d['ao'].astype('f4'); cv=d['cv'].astype('f4'); st=d['st'].astype('f4'); Y=d['col'].astype('f4')@lum; med=d['med']; out=np.zeros((len(k),3),'f4'); body=k<2
-    hq=names.index('hair'); m=k==keys.index('hair'); mat[m]=0; mat[m,hq]=1; m=k==keys.index('body'); mat[m,hq]=0; mat[m&(X[:,1]>1.21)&(np.abs(X[:,0])<.12),names.index('band')]=0      # hair is hair to its last point
+    hq=names.index('hair'); m=k==keys.index('hair'); mat[m]=0; mat[m,hq]=1; m=k==keys.index('body'); mat[m,hq]=0; mat[m&(X[:,1]>1.21)&(np.abs(X[:,0])<.12),names.index('band')]=0; mat[m&(X[:,1]>1.10)&(np.abs(X[:,0])<.15),names.index('skin')]=0      # hair is hair to its last point, and a collar has no skin
     w=mat**6; w/=np.maximum(w.sum(1,keepdims=True),1e-9); fold=np.clip(cv,-1,1)
     for q,n in enumerate(names):
         m=np.flatnonzero((w[:,q]>.004)&body)
@@ -47,10 +47,13 @@ def compose(d,pal):
     hair_lines(d,out,w[:,names.index('hair')]*body,Y,cv,X)
     im=np.zeros((int(d['R']),int(d['R']),4),'f4'); im[d['on']]=np.c_[np.clip(out,0,255),al*255]; return fill(im,d['on'])
 def hair_lines(d,out,w,Y,cv,X):
-    """his hair as it is drawn: one warm dark tone, thin darker lines between the locks, a few soft warm strands on top"""
-    R=int(d['R']); on=d['on']; A=np.zeros((R,R),'f4'); M=A.copy(); A[on]=Y*(w>.5); M[on]=w>.5; k=R/2048; g=lambda s: nd.gaussian_filter(A,s*k)/np.maximum(nd.gaussian_filter(M,s*k),.02); h=(g(1.2)-g(14))[on]; m=w>.02; sd=h[w>.5].std()+1e-6; h=np.clip(h/sd,-3,3)
-    ink=np.maximum(ss(.75,2.0,-h)*.75,ss(.35,1.0,cv)*.85); glow=ss(.8,2.2,h)*.55+ss(.15,.75,-cv)*.45; up=.35+.65*ss(1.36,1.52,X[:,1])
-    c=out[m]; c=c+(np.array((17,12,13),'f4')-c)*(ink[m]*.80)[:,None]; c=c+(np.array((112,82,68),'f4')-c)*(np.clip(glow*up*(1-ink),0,1)[m]*.42)[:,None]; out[m]=out[m]*(1-w[m])[:,None]+c*w[m][:,None]
+    """his hair as it is drawn: one warm dark tone, thin darker lines that run with the locks, a few soft warm strands high on the head"""
+    m=np.flatnonzero(w>.02); x,y,z=X[m].T; N=d['N'][m].astype('f4'); rng=np.random.default_rng(7)
+    def noise(u,k,seed): r=np.random.default_rng(seed).random(4096); q=u*k; i=np.floor(q).astype(int); f=q-i; f=f*f*(3-2*f); return r[i%4096]*(1-f)+r[(i+1)%4096]*f
+    g=np.where(x>=0,1.,-1.); fr=ss(.030,.075,z)*ss(.10,.45,N[:,2]); a=np.arctan2(x,z+.010)*.105+.010*np.sin(y*38+x*20); r=np.hypot((np.abs(x)-.040)*1.05,y-1.425)+.004*np.sin(z*70); s=np.where(fr>.5,r+g*3.,a+7.)            # across the locks: arcs from the parting in front, straight down elsewhere
+    l=np.where(fr>.5,np.arctan2(np.abs(x)-.040,y-1.425)*.09,y)                                                                                                                                               # along them
+    th=noise(s,210,1)*.65+noise(s,520,2)*.35; lon=noise(l+noise(s,60,3)*.8,16,4); ink=ss(.60,.80,th)*ss(.30,.62,lon); th=noise(s,170,5)*.6+noise(s,430,6)*.4; lon=noise(l+noise(s,60,7)*.8,13,8); glow=ss(.60,.86,th)*ss(.40,.75,lon)*(.25+.75*ss(1.38,1.50,y))
+    deep=ss(.10,.80,cv[m]); c=out[m]; k=w[m][:,None]; q=c+(np.array((92,64,53),'f4')-c)*(np.clip(glow*(1-deep)+.35*ss(.05,.6,-cv[m]),0,1)*.42)[:,None]; q=q+(np.array((18,12,13),'f4')-q)*(np.clip(ink*.55+deep*.55,0,.85))[:,None]; out[m]=c*(1-k)+q*k
 def save(im,name,size,q,dst):
     p=im if isinstance(im,Image.Image) else Image.fromarray(np.clip(im+.5,0,255).astype('u1')); 
     if p.size[0]!=size: p=Image.merge(p.mode,[c.resize((size,size*p.size[1]//p.size[0]),Image.LANCZOS) for c in p.split()])

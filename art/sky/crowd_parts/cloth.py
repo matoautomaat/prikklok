@@ -41,8 +41,11 @@ def hands(s, uv, k=1., frm=None, r=(.030, .021)):
     for side, m in (('l', 1), ('r', -1)):
         M = A(m, 1, 1)
         if frm is not None:
-            t = np.array([frm, L * .38, L * .52, L * .66, L * .82, L, L + .012]) if not s.lo else np.array([frm, L * .52, L * .72, L + .012]); t = np.unique(np.round(t[t >= frm - 1e-6], 4)); q = np.interp(t / L, [0, .28, .52, .68, .88, 1, 1.03], A(.036, .033, .0285, .031, .024, .0205, .0205)) * k
-            s.tube(side, [(a, b, b * .94) for a, b in zip(t, q)], (x0, y_, w_ * .5, h_), 5 if s.lo else 8, w_arm(s, side), 'skin', lip=0)
+            if frm < 0:
+                r0 = [(-.050, .031, .024, .022), (-.012, .0375, .034, .010), (.045, .0385, .0375, .001)] + ([(L * .30, .034, .034, 0)] if not s.lo else []) + [(L * .52, .0285, .027, 0), (L * .68, .031, .029, 0)] + ([(L * .84, .0245, .0235, 0)] if not s.lo else []) + [(L + .012, .0205, .0195, 0)]
+                s.tube(side, [(a, b * k, c * k, d) for a, b, c, d in r0], (x0, y_, w_ * .5, h_), 5 if s.lo else 8, w_arm(s, side), 'skin', lip=0)
+            t = np.array([max(frm, 0), L * .38, L * .52, L * .66, L * .82, L, L + .012]) if not s.lo else np.array([frm, L * .52, L * .72, L + .012]); t = np.unique(np.round(t[t >= frm - 1e-6], 4)); q = np.interp(t / L, [0, .28, .52, .68, .88, 1, 1.03], A(.036, .033, .0285, .031, .024, .0205, .0205)) * k
+            if frm >= 0: s.tube(side, [(a, b, b * .94) for a, b in zip(t, q)], (x0, y_, w_ * .5, h_), 5 if s.lo else 8, w_arm(s, side), 'skin', lip=0)
         o = ARM; g = lambda t, b, h, c, n: np.stack([o + D * t + n0 * c + Zf * (math.sin(q) * b * k) + n0 * (math.cos(q) * h * k) for q in np.linspace(0, TAU, n + 1)])
         W = lambda V, M=M, side=side: (lambda f: {'ha' + side: 1 - f, 'fi' + side: f})(step(.045, .085, (V * M - o) @ D))
         rows = [(-.004, .0205, .0195, 0), (.034, .0315, .0175, 0), (.074, .0350, .0145, .004)] if not s.lo else [(-.004, .020, .018, 0), (.045, .034, .016, .001), (.098, .031, .012, .009), (.136, .018, .008, .026)]
@@ -133,6 +136,41 @@ def hood(s, rect, big=1., gap=.5, y=1.150, front_low=.045):
 def cuffs(s, rect, t0, t1, r, n=None, lip=.006):
     for side in 'lr': s.tube(side, [(t0 * .426 * s.arm, r * .97, r * .97), (t0 * .426 * s.arm + .004, r, r), (t1 * .426 * s.arm, r, r)], rect, n or dense(s.lo, 8, 5), w_arm(s, side), lip=lip if not s.lo else 0)
 def belt(s, rect, prof, y0, y1, off=.006, n=None, W=None, half=True): s.wrap([y0, y1], prof, rect, n or dense(s.lo, 14, 8), W or w_body(s), off, half=half, lip=(.007, .007) if not s.lo else (0, 0))
+def stand(s, rect, r0, r1, y0, y1, gap=.0, tilt=.014, zc=-.006, W='chest', n=None, wz=.95):
+    """a collar that stands up, open in front"""
+    n = n or dense(s.lo, 10, 6); a = np.r_[np.linspace(gap, math.pi, n // 2 + 1), np.linspace(-math.pi, -gap, n // 2 + 1)[1:]] if gap > 0 else np.linspace(-math.pi, math.pi, n + 1); L = [(r0, y0), (r1, y1), (r1 - .007, y1 - .003), (r0 - .006, y0 + .012)] if not s.lo else [(r0, y0), (r1, y1)]
+    x0, y_, w_, h_ = rect; G = [np.stack([oval(a, r, r * wz, r, 2.)[0], y - tilt * np.cos(a), oval(a, r, r * wz, r, 2.)[1] + zc], -1) for r, y in L]; v = [1, 0, 0, .5][:len(L)]; s.grid(np.stack(G), np.stack([np.tile(x0 + .5 + np.abs(a) / math.pi * (w_ - 1), (len(L), 1)), np.tile((y_ + .5 + np.array(v) * (h_ - 1))[:, None], (1, len(a)))], -1), W)
+def lapels(s, rect, prof, y0, y1, g0, g1, wide=.42, notch=.62, off=.010):
+    """the turned-over edges of a jacket or coat: from the button (y0) to the neck (y1); g0, g1: half the opening there"""
+    for m in (1, -1):
+        G = []
+        for q in ((0, .30, .62, 1) if not s.lo else (0, .62, 1)): g = g0 + (g1 - g0) * q; w = wide * np.interp(q, [0, .30, notch, 1], [.10, .62, 1.0, .72]); y = y0 + (y1 - y0) * q; G.append([(m * (g + w * k), y + .010 * k * (q > .5)) for k in ((0, .5, 1) if not s.lo else (0, 1))])
+        s.patch(G[::-1], rect, w_body(s), off, prof)
+def apron(s, rect, T, wide=1.5, n=None, W=None):
+    """a cloth before the legs, tied behind. T: rows (y, half width, front, back, z) from the hem up"""
+    P = curve([q if len(q) > 4 else (*q, 0) for q in T]); ys = np.array(sorted(q[0] for q in T)); ys = ys if not s.lo else np.r_[ys[:1], ys[2:-1:2], ys[-1:]]; n = n or dense(s.lo, 10, 5); a = np.linspace(-wide, wide, n + 1); x0, y_, w_, h_ = rect; G, U = [], []
+    for y in ys: w, f, b, c = P(y); x, z = oval(a, w, f, b, 2.2); G.append(np.stack([x, np.full(n + 1, y), z + c], -1)); U.append(np.stack([x0 + .5 + np.linspace(0, 1, n + 1) * (w_ - 1), np.full(n + 1, y_ + .5 + (ys[-1] - y) / (ys[-1] - ys[0]) * (h_ - 1))], -1))
+    s.grid(np.stack(G), np.stack(U), W or w_skirt(s), out=A(0, .7, -.3))
+def shins(s, rect, y1=.60, end=.05, k=1., made='skin', sock=None):
+    """bare legs or tights. sock (rect, height, radius): a sock that comes out of the shoe"""
+    ys = [.80, .70, .58, .50, .458, .41, .34, .27, .18, .11, .05]; w = lambda y: np.interp(-y, [-.80, -.70, -.58, -.458, -.41, -.33, -.27, -.18, -.11, -.05], [.066, .062, .053, .0425, .040, .0425, .040, .031, .0265, .0265]) * k; ys = [y1] + [y for y in ys if y < y1 - .02 and y >= end] if not s.lo else [y for y in (y1, .458, .33, .12) if y <= y1 and y >= end]
+    T = [(y, np.interp(-y, [-.835, -.458, -.086], [H0[0] - .006, K0[0], F0[0]]), w(y), w(y) * 1.12, w(y) * (1.12 + .16 * math.exp(-((y - .34) / .08) ** 2)), np.interp(-y, [-.80, -.458, -.34, -.086], [0, .006, -.004, -.012])) for y in ys]
+    for side in 'lr': s.tube(side, T, rect, dense(s.lo, 8, 5), w_leg(side), made, 0, 'leg')
+    if sock: r, y, q = sock; [s.tube(side, [(y - .012, F0[0], q * .97, q * 1.10, q * 1.16, -.012), (y, F0[0], q * 1.06, q * 1.18, q * 1.24, -.012), (y - .02, F0[0], q * 1.02, q * 1.14, q * 1.2, -.012), (.06, F0[0], q, q * 1.1, q * 1.16, -.012)][s.lo:], r, dense(s.lo, 8, 5), w_leg(side), 'cloth', 0, 'leg') for side in 'lr']
+def pocket(s, side, a, y, w, h, d, rect, T):
+    """a pocket that stands out, on the outside of a trouser leg. a: angle round the leg"""
+    m = 1 if side == 'l' else -1; q = curve([(r[0], *r[1:]) for r in T])(y); x, z = oval(np.array(a), q[1] + .002, q[2] + .002, q[3] + .002, 2.15); c = A((q[0] + x) * m, y, z + q[4]); out = unit(A(math.sin(a) * m, 0, math.cos(a))); X = A(out[2], 0, -out[0]) * m; s.box(c, X * w / 2, A(0, h / 2, 0), out * d, rect, w_leg(side), .10)
+def bow(s, c, rect, uv, k=1., W=None, back=False, tails=True):
+    """a bow with two loops and two ends"""
+    if s.lo: return
+    W = W or w_skirt(s); z = -1 if back else 1
+    for m in (1, -1):
+        s.rod([c, c + A(m * .030, .022, .012 * z) * k, c + A(m * .064, .012, .010 * z) * k, c + A(m * .062, -.012, .008 * z) * k, c + A(m * .028, -.012, .008 * z) * k, c], A(.008, .013, .016, .013, .011, .007) * k, uv, W, 4, up=A(0, 0, 1), flat=.6)
+        if tails: s.band([c + A(m * .004, -.004, .006 * z) * k, c + A(m * .018, -.07, .012 * z) * k, c + A(m * .026, -.15, .022 * z) * k], .030 * k, rect, W)
+    s.rod([c + A(0, .014, .004 * z) * k, c + A(0, -.014, .006 * z) * k], .012 * k, uv, W, 5)
+def ribs(s, r, n, col=None, k=.30, w=1.1):
+    """knitted ribs: thin upright lines"""
+    [s.ink(r, [((i + .5) / n, 0), ((i + .5) / n, 1)], w, k, col) for i in range(n)]
 def button(s, a, y, r, uv, prof=None, off=.004, W=None):
     if s.lo: return
     c = s.on(a, y, off, prof); e = s.on(a, y, off + .01, prof) - c; e = unit(e); X = unit(np.cross(A(0, 1, 0), e)); Y = np.cross(e, X); t = np.linspace(0, TAU, 7); s.grid(np.stack([np.stack([c + X * r * math.cos(q) + Y * r * math.sin(q) for q in t]), np.stack([c + (X * math.cos(q) + Y * math.sin(q)) * r * .7 + e * .005 for q in t]), np.tile(c + e * .005, (7, 1))]), np.tile(A(*uv), (3, 7, 1)), W or w_body(s), 'shine', out=c - e * .05)

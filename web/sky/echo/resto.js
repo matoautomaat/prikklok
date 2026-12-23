@@ -12,11 +12,11 @@ import * as plan from '../places/resto_plan.js';
 import * as yard from '../places/resto_yard.js';
 import { SOLIDS as STREET } from '../places/resto_front.js';
 import { SOLIDS as LIFE } from '../places/life.js';
-import { solidsOf, wallsOf, roofsOf, tablesOf, feel, openTo } from './resto_solids.js';
+import { inwards, nearDoor, solidsOf, wallsOf, roofsOf, tablesOf, feel, openTo, isWall } from './resto_solids.js';
 import { createFade } from './fade.js';
 import { plainFar, plainIn } from './resto_plain.js';
 
-const WAYS = ['street', 'garden', 'back'], { AT, HOUSE, CEIL, SITE } = plan, NEAR = 62, CLOSE = 40, AWAY = 115; // metres to the house: the outside comes, the inside comes, everything goes
+const { AT, HOUSE, CEIL, SITE } = plan, NEAR = 62, CLOSE = 40, AWAY = 115; // metres to the house: the outside comes, the inside comes, everything goes
 const wait = ms => new Promise(r => setTimeout(r, ms)), frame = () => new Promise(r => requestAnimationFrame(() => r())), clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x);
 // places to stand, in metres of the site: x, z, where you look
 export const HERE = { resto: [7.5, 1.5, -1.571], front: [-2.75, -3.9, 3.1], entry: [-1.7, 1.5, -1.571], south: [-2.75, 5.5, 0], bar: [-7.7, -1.8, 3.35], kitchen: [-16.6, 0.3, -1.571], veranda: [-9.3, 8.6, -1.571], terrace: [-11.4, 14.9, 0.2], pond: [-6.9, 15.9, -0.9], outbar: [-7.4, 15.5, 1.571], lawn: [-26.5, 12.5, -1.571], machines: [5.4, 10.1, 0], bridge: [15, -40, 0], sign: [13, 10.5, -2.2], back: [-20, -16.5, 1.2], herbs: [-22, 5.4, 3.14] };
@@ -40,7 +40,7 @@ export function createResto(X) {
 
   // ------------------------------------------------------------ what you bump into: it is there before the picture is
   // wall: the lens never goes through it (lens.js): walls, ceilings, and what is higher than you and broader than a post
-  function harden(n, list) { soften(n); bodies[n] = solidsOf(n === 'house' ? openTo(plan, list) : list, at).map(o => C.more({ ...o, look: 'none', through })); const inside = n === 'inn' || n === 'kitchen'; for (const s of bodies[n]) s.wall = s.kind !== 'ramp' && (s.name === 'wall' || s.name === 'lid' || inside && s.h > 1.5 && s.surf !== 'soft' && (s.r ?? Math.max(s.hx, s.hz)) > 0.3 || n === 'house' && s.h > 3.2); near_ = 0; }
+  function harden(n, list) { soften(n); bodies[n] = solidsOf(n === 'house' ? openTo(plan, list) : list, at).map(o => C.more({ ...o, look: 'none', through })); for (const s of bodies[n]) s.wall = isWall(n, s); near_ = 0; }
   function soften(n) { for (const s of bodies[n] || []) s.away(); delete bodies[n]; }
 
   // ------------------------------------------------------------ coming and going
@@ -97,8 +97,8 @@ export function createResto(X) {
     // indoors: only when you are really through the door, and only out again when you are really outside
     const low = q.y < CEIL - 0.4 && q.y > -1, was = room; room = low ? plan.inRoom(q.x, q.z, room ? 0.3 : -0.35) || null : null; if (room !== was && !!room !== !!was) X.on?.(!!room);
     const goal = room ? 1 : 0; k = clamp(k + Math.sign(goal - k) * Math.min(Math.abs(goal - k), dt / 0.45)); const s = k * k * (3 - 2 * k), see = k > 0 || Math.hypot(Math.max(HOUSE.main[0] - q.x, 0, q.x), Math.max(HOUSE.main[1] - q.z, 0, q.z - HOUSE.veranda[3])) < (shown ? 4.5 : 3.5); // from further off you see the painted rooms of the house
-    let door = 0; if (!room) for (const n of WAYS) { const [x0, z0, x1, z1] = plan.DOORS[n]; door = Math.max(door, clamp((3.6 - Math.hypot(q.x - (x0 + x1) / 2, q.z - (z0 + z1) / 2)) / 2.6)); } // right before the door the lens already comes close: so it goes in behind you
-    cam.indoors = Math.max(s, door * door * (3 - 2 * door) * (low ? 0.96 : 0)); through.on = k > 0.3; w.veil = s;
+    const door = room ? 0 : nearDoor(plan, q.x, q.z); // right before the door the lens already comes close: so it goes in behind you
+    cam.indoors = inwards(cam.indoors, room, low ? door : 0, dt); through.on = k > 0.3; w.veil = s;
     if ((near_ -= dt) < 0) { near_ = 0.25; cam.walls = null; if (wants < 12 || room) { const l = []; for (const n in bodies) for (const o of bodies[n]) if (o.wall && !o.gone && Math.abs(o.cx - me.x) - (o.r ?? o.hx) < 12 && Math.abs(o.cz - me.z) - (o.r ?? o.hz) < 12) l.push(o); if (l.length) cam.walls = l; } }
     there ||= painted(own.house); distant(!there && k < 0.5); if (see !== shown) { shown = see; guard('inn', o => o.show?.(see)); guard('house', o => o.rooms?.(see && !!P.inn)); for (const n of ['inn', 'kitchen']) if (own[n]) own[n].visible = see; guard('kitchen', o => o.show?.(see)); if (dummy) dummy.visible = see; }
     at_home = q.x > SITE.x0 + 3 && q.x < SITE.x1 - 3 && q.z > SITE.z0 + 3 && q.z < SITE.z1 - 3 && q.y > -0.5; w.nature.below = at_home ? rock : null; w.hush = clamp((46 - wants) / 22); if (k > 0.5 !== dim) { dim = k > 0.5; for (const n of ['house', 'inn', 'kitchen']) own[n]?.traverse(q => { if (q.isMesh) { q.userData.cast ??= q.castShadow; q.castShadow = !dim && q.userData.cast; } }); } // indoors the light is baked: the roof need not throw a shadow

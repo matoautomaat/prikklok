@@ -258,6 +258,8 @@ export async function createBodies(look, recipes) {
   }
   function dispose() { look.shades?.delete(dark); group.removeFromParent(); geo.dispose(); low.dispose(); edge.dispose(); skin.dispose(); map.dispose(); skeleton.dispose(); spots.g.dispose(); spots.m.dispose(); spots.o.dispose(); }
   const eyes = P => ({ x: P.x, y: P.y + P.size * (P.rest[I.head][1] + 0.127 + P.c[G.hy]), z: P.z }); // where somebody's eyes are: for who looks at whom
+  // a point of something somebody has (its own metres), where it is now in the site: the spout of the pot, the middle of the pan
+  const spout = (P, name, x, y, z) => { const e = P.things[name]; if (!e?.at) return null; const o = (P.i * NB + e.slot) * 16; return [0, 1, 2].map(i => M[o + 12 + i] + M[o + i] * x + M[o + 4 + i] * y + M[o + 8 + i] * z); };
   const DAY = new THREE.Color(0.92, 0.89, 0.88), EVE = new THREE.Color(1.06, 0.80, 0.58), light = night => room.value.copy(DAY).lerp(EVE, night);
-  const B = { group, all, mesh, light, update, dispose, eyes, skin, tris: 0, shade: 0, points: nv, fresh: !!WHO, plant }; return B;
+  const B = { group, all, mesh, light, update, dispose, eyes, spout, skin, tris: 0, shade: 0, points: nv, fresh: !!WHO, plant }; return B;
 }

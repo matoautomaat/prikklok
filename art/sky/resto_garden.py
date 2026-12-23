@@ -3,7 +3,7 @@
     <python with bpy numpy pillow> resto_garden.py          -> web/sky/assets/resto_garden.pack   (the sheet: resto_garden_tex.py)
 Where everything stands is read from web/sky/places/resto_yard.js, so nothing is written down twice. Metres of the site, y up.
 Every point has a colour (with painted shade in the corners) and, as fourth number, how much it gives light by itself.
-Parts: east (terrace, bar, lounge, pond), west (lawn), cover (roofs and parasols: they open when they hide you), leaves (cards),
+Parts: east (terrace, bar, lounge, pond), west (lawn), leaves (cards),
 cast (few boxes: they throw the shadow, nobody sees them; they lie at the end of east), far (all of it in few triangles), seat (one swing seat, hangs from 0,0,0), mat (the trampoline), koi (one fish, 1 long, nose to +z).
 """
 import os, sys, math, json, subprocess, numpy as np
@@ -395,7 +395,7 @@ def koi():
 
 # ================================================================ all together
 def build():
-    east, west, cover, leaves, mat, seat = [Part(n) for n in ('east', 'west', 'cover', 'leaves', 'mat', 'seat')]; G = Y['GROUND']; P = Y['POND']['box']; V = Y['PAVILION']
+    east, west, leaves, mat, seat = [Part(n) for n in ('east', 'west', 'leaves', 'mat', 'seat')]; cover = east; G = Y['GROUND']; P = Y['POND']['box']; V = Y['PAVILION']
     x0, z0, x1, z1 = G['terrace']; east.floor(x0, z0, x1, z1, 0., 'tile', '#f4ede2', 1.2, hole=(P[0] + .1, P[1] + .1, P[2] - .1, P[3] - .1)); east.boards((x0, z0), (x0, z1), -.14, 0, 'tile', '#b9bcb8', 3); east.boards((x0, z1), (x1, z1), -.14, 0, 'tile', '#b9bcb8', 3)
     bar(east, cover, leaves); lounge(east, cover, leaves); pond(east, leaves); h = Y['TABLE_H']
     for id_, x, z, turn, kind, par in Y['OUT_TABLES']:
@@ -420,7 +420,7 @@ def build():
     bed(east, leaves, *b1, 46, ['hosta', 'tuft', 'twig', 'twig', 'bloom', 'palm'], free=[(mx - 1.6, mz - 1, mx + 1.6, mz + .8), (tx - 1, tz - 1, tx + 1, tz + 1), (q[1] - 2, q[2] - 1.6, q[1] + 2, q[2] + 1.6)])
     bed(west, leaves, -44.2, 3.6, -36.6, 5.2, 14, ['hosta', 'bloom', 'twig', 'tuft']); bed(west, leaves, -20.6, 18, -19.1, 23.4, 9, ['hosta', 'tuft', 'bloom', 'palm']); bed(west, leaves, -44.2, 22.4, -21, 23.4, 26, ['bloom', 'hosta', 'tuft', 'twig'], size=.85)
     for x, z, q in Y['BUSHES']: crown(west if x < -16 else east, leaves, (x, q * .8, z), (q, q * .85, q), 8, 5, 24, size=.75, col='#f2f8e0')
-    return east, west, cover, leaves, mat, seat
+    return east, west, leaves, mat, seat
 def cast():
     """what throws the shadow of the garden: boxes and sheets, a hand smaller than the things themselves"""
     p = Part('cast'); V = Y['PAVILION']; b = lambda x0, y0, z0, x1, y1, z1, **k: p.box(((x0 + x1) / 2, (y0 + y1) / 2, (z0 + z1) / 2), (x1 - x0, y1 - y0, z1 - z0), **k)
@@ -469,8 +469,11 @@ def far():
     for k, x, z, h in Y['TREES']: tree(p, p, k, x, z, h, True)
     return p
 if __name__ == '__main__':
-    P = build(); fr, ko = far(), koi(); f = shader(P[:3]); out = []; ca = cast(); ca.l = [(V, np.tile([0, 1., 0], (len(V), 1)), U * 0 + .5, C * 0 + 1, F) for V, N, U, C, F in ca.l]; ca = ca.done()
-    for p in P: out.append(p.done(f if p.name in ('east', 'west', 'cover') else None))
+    P = build(); fr, ko = far(), koi(); f = shader(P[:2]); out = []; ca = cast(); ca.l = [(V, np.tile([0, 1., 0], (len(V), 1)), U * 0 + .5, C * 0 + 1, F) for V, N, U, C, F in ca.l]; ca = ca.done()
+    for p in P: out.append(p.done(f if p.name in ('east', 'west') else None))
     q = out[0]; n = len(q['V']); solid = len(q['F']) * 3; print('cast', len(ca['F']), 'triangles'); [q.__setitem__(k, np.concatenate([q[k], ca[k] + (n if k == 'F' else 0)])) for k in 'VNUCF']; out += [fr.done(shader([fr], rays=16, reach=2.5)), ko.done()]
-    for q in out: q['V'] = q['V'] / SCALE; print(q['name'], len(q['F']), 'triangles', len(q['V']), 'points', 'below', round(q['V'].min() * SCALE, 1))
+    for q in out: # numbers without needless tails: the pack gets a third smaller
+        k = 4 if q['name'] not in ('koi', 'mat', 'seat') else 1; q['V'] = np.round(q['V'] / SCALE * 8192 / k) * k / 8192 * SCALE; q['N'] = np.round(unit(q['N']) * 12) / 12; q['C'] = np.round(q['C'] * 40) / 40; q['U'] = np.round(q['U'] * 8192) / 8192
+        u, i = np.unique(q['F'].ravel(), return_index=True); o = u[np.argsort(i)]; back = np.empty(len(q['V']), int); back[o] = np.arange(len(o)); q['F'] = back[q['F']]; [q.__setitem__(n, q[n][o]) for n in 'VNUC']
+        q['V'] = q['V'] / SCALE; print(q['name'], len(q['F']), 'triangles', len(q['V']), 'points', 'below', round(q['V'].min() * SCALE, 1))
     pack(out, {'scale': SCALE, 'turns': 4, 'solid': solid}, f'{WEB}/assets/resto_garden.pack')

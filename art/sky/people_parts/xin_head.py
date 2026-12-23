@@ -27,21 +27,23 @@ def parts():
     j,f=cut(~a&(V[G].mean(1)[:,1]>.849),200); out['skin']=(V[j],place(V[j]),f)
     c=V[G].mean(1); m=~a&(np.abs(c[:,0])>.0375)&(c[:,2]<-.026)&(c[:,2]>-.060)&(c[:,1]>.888)&(c[:,1]<.930); j,f=cut(m,200); out['ear']=(V[j],place(V[j]),f)
     print({k:len(v[2]) for k,v in out.items()}); np.savez('xin_headparts.npz',**{f'{k}_{s}':a for k,v in out.items() for s,a in zip('RVF',v)}); return out
-def strands():
-    """the loose hairs of his drawing: two long arcs from the parting, short ones at the sides and over the crown; thin three-sided threads"""
+def strands(hv,hf):
+    """the loose hairs of his drawing: arcs from the parting, short ends at the sides and over the forehead; thin three-sided threads that stay near the hair"""
     from own import line_at
-    Q=[]; add=lambda w,*p: Q.append((np.array(p,'f8'),w))
-    for g in (-1,1):                                                                                 # places in metres; g=-1: his right
-        add(.0030,(g*.003,1.545,.050),(g*.018,1.592,.052),(g*.055,1.598,.045),(g*.092,1.560,.036),(g*.112,1.505,.030))
-        add(.0026,(g*.012,1.555,.010),(g*.040,1.594,.004),(g*.082,1.582,-.004),(g*.114,1.535,-.010))
-        add(.0040,(g*.086,1.520,.030),(g*.106,1.492,.036),(g*.122,1.462,.036),(g*.134,1.452,.030))
-        add(.0042,(g*.094,1.480,.000),(g*.110,1.450,.004),(g*.121,1.425,.004),(g*.134,1.418,-.002))
-        add(.0036,(g*.092,1.500,-.045),(g*.109,1.468,-.048),(g*.121,1.445,-.050),(g*.133,1.440,-.056))
-        add(.0032,(g*.026,1.500,.106),(g*.031,1.468,.119),(g*.028,1.436,.121),(g*.020,1.412,.116))
-        add(.0036,(g*.052,1.490,.096),(g*.060,1.452,.108),(g*.060,1.420,.106),(g*.053,1.396,.100))
+    Q=[]; T_=Tree(hv,hf); add=lambda w,off,*p: Q.append((np.array(p,'f8'),w,off))
+    for g in (-1,1):                                                                                 # places in metres, how far they stand off at each place (None: as given)
+        add(.0034,(-.004,.007,.010,.008,.004),(g*.004,1.55,.045),(g*.030,1.57,.045),(g*.060,1.56,.040),(g*.088,1.53,.034),(g*.104,1.49,.030))
+        add(.0030,(-.004,.006,.009,.007),(g*.010,1.56,.005),(g*.045,1.57,.000),(g*.080,1.545,-.006),(g*.104,1.505,-.012))
+        add(.0060,(-.004,.002,.008,.017),(g*.086,1.520,.030),(g*.100,1.490,.034),(g*.108,1.462,.032),(g*.110,1.448,.024))
+        add(.0060,(-.004,.002,.008,.016),(g*.094,1.480,-.010),(g*.104,1.452,-.010),(g*.108,1.430,-.012),(g*.108,1.420,-.020))
+        add(.0056,(-.004,.002,.007,.015),(g*.080,1.500,-.060),(g*.094,1.470,-.062),(g*.098,1.446,-.064),(g*.096,1.436,-.070))
+        add(.0042,None,(g*.026,1.500,.104),(g*.031,1.468,.119),(g*.028,1.436,.121),(g*.020,1.412,.116))
+        add(.0046,None,(g*.052,1.490,.094),(g*.060,1.452,.107),(g*.060,1.420,.106),(g*.053,1.396,.100))
     V=[];F=[];b=0
-    for P,w in Q:
-        n=7; t=np.linspace(0,1,n); L=line_at(P,t); T=np.gradient(L,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); o=L-np.array([0,1.42,0]); o/=np.linalg.norm(o,axis=1,keepdims=True); a=np.cross(T,o); a/=np.linalg.norm(a,axis=1,keepdims=True); c=np.cross(a,T); r=w*np.sin(np.pi*(.12+.88*t)**.8)**.7*.5; r[-1]=.0002
+    for P,w,off in Q:
+        n=9; t=np.linspace(0,1,n); L=line_at(P,t)
+        if off is not None: m=np.array([0,1.44,-.01]); d=L-m; d/=np.linalg.norm(d,axis=1,keepdims=True); r_,h_=T_.rays(f4(m+d*.4),f4(-d),.4); q=np.where(h_>=0,.4-r_,np.linalg.norm(L-m,axis=1)); q=np.convolve(np.r_[q[0],q,q[-1]],[.25,.5,.25],'valid'); L=m+d*(q+np.interp(t,np.linspace(0,1,len(off)),off))[:,None]
+        T=np.gradient(L,axis=0); T/=np.linalg.norm(T,axis=1,keepdims=True); o=L-np.array([0,1.42,0]); o/=np.linalg.norm(o,axis=1,keepdims=True); a=np.cross(T,o); a/=np.linalg.norm(a,axis=1,keepdims=True); c=np.cross(a,T); r=w*np.sin(np.pi*(.12+.88*t)**.8)**.7*.5; r[-1]=.0002
         for q in range(3): V.append(L+(a*np.cos(q*2.0944+1.57)+c*np.sin(q*2.0944+1.57)*.7)*r[:,None])
         for i in range(n-1):
             for q in range(3): p0,p1=b+q*n+i,b+(q+1)%3*n+i; F+=[(p0,p1,p1+1),(p0,p1+1,p0+1)]
@@ -59,7 +61,7 @@ def dense(skin_V,skin_F,no=None):
     for _ in range(1500): f=.25*(np.roll(x,1,1)+np.roll(x,-1,1)+np.r_[x[1:2],x[:-1]]+np.r_[x[1:],x[-2:-1]]); x=np.where(have,val,np.where(bk,e,f))
     r=smooth2(x,1.6); nose=np.exp(-((TH)/.20)**2-((PH+.30)/.22)**2); lip=np.exp(-(TH/.42)**4-((PH+.63)/.17)**4); r=r*(1-lip)+smooth2(x,3.2)*lip; r=r*(1-nose)+smooth2(x,.6)*nose; soft=smooth2(x,3.0); fl=np.clip(1-(np.abs(TH)/1.15)**4,0,1)*np.clip((.42-PH)/.12,0,1); r=r*fl+soft*(1-fl)
     V=C+D*r.reshape(-1,1); F=quads(np_,nt,True); keep=np.linalg.norm(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]]),axis=1)>1e-12; F=F[keep]; TT=Tree(V.astype('f4'),F.astype('i4')); c=V[F].mean(1); fl=(np.cross(V[F[:,1]]-V[F[:,0]],V[F[:,2]]-V[F[:,0]])*(c-C)).sum(1).mean()<0; return V.astype('f4'),(F[:,::-1] if fl else F).astype('i4')
-EAR=(-.0605,.8865,.0340,.0425); PATCH=(.030,.60,.088,.110)                                # the ear from the side (raw places z, y, width, height) and where its drawing lies on the sheet, in parts of a cell
+EAR=(-.0605,.8865,.0340,.0425); PATCH=(.056,.008,.096,.122)                                # the ear from the side (raw places z, y, width, height) and where its drawing lies on the sheet, in parts of a cell
 def ear_uv(R,N,sg):
     """the outside of an ear takes the drawing, its back is plain skin"""
     a,b,w,h=EAR; u=np.clip((R[:,2]-a)/w,0,1); v=np.clip(1-(R[:,1]-b)/h,0,1); x,y,pw,ph=PATCH; return np.c_[x+u*pw,y+v*ph]

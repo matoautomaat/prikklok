@@ -74,8 +74,8 @@ export const ROOM = { wide: { dist: 3.0, pitch: 0.2, fov: 58, up: 1.3, look: 0.3
 const LOW = 0.34, HIGH = 1.5; // indoors: so much above your head at least and at most (over the tables, under the ceiling)
 export function createCamera(camera) {
   const S = { x: spring(0), y: spring(0), z: spring(0), ax: spring(0), az: spring(0), yaw: spring(AHEAD), pitch: spring(0.25), dist: spring(7), fov: spring(50), tilt: spring(0), lift: spring(0), sink: spring(0), side: spring(0), free: spring(9), db: spring(0), dr: spring(0) };
-  const now = { x: 0, y: 0, z: 0, yaw: AHEAD, pitch: 0.25, dist: 7, fov: 50, side: 0, up: 1.4, gaze: 0.2, room: 0 }, O = { back: 0, hard: 0, rise: 0, cap: 0, lean: 0 }, from = { ...now }; let part = 1, takes = 1; // gliding over from another view
-  const cam = { yaw: AHEAD, pitch: 0.25, indoors: 0, walls: null, near: null, round: false, base: 0, stood: 0, hands: 0, hold: 0, swing: 0, dip: 0, dipV: 0, shake: true, now }; // yaw, pitch: how the player holds it
+  const O = { back: 0, hard: 0, rise: 0, cap: 0, lean: 0 }, now = { x: 0, y: 0, z: 0, yaw: AHEAD, pitch: 0.25, dist: 7, fov: 50, side: 0, up: 1.4, gaze: 0.2, room: 0 }, O2 = { ...O }, from = { ...now }; let part = 1, takes = 1; // gliding over from another view
+  const cam = { yaw: AHEAD, pitch: 0.25, indoors: 0, walls: null, near: null, round: false, base: 0, stood: 0, hands: 0, hold: 0, swing: 0, dip: 0, dipV: 0, shake: true, now, asked: O }; // yaw, pitch: how the player holds it
   const put = (s, v) => { s.x = v; s.v = 0; }, both = {}, shape = () => { const k = camera.aspect < 0.85 ? 'tall' : 'wide', a = SHAPE[k], b = ROOM[k], i = cam.indoors; if (!i) return a; for (const q in a) both[q] = mix(a[q], b[q], i); return both; };
 
   // place the real camera from the handful of numbers
@@ -153,6 +153,7 @@ export function createCamera(camera) {
     // ---- between the walls (lens.js): how far back, and how high
     if (walls) {
       const e = Math.max(0.03, pitch), hy = y + F.up, r0 = Math.sin(e) * want, rise = mix(r0, clamp(r0, LOW, HIGH), indoors), back = Math.cos(e) * want; lensAt(walls, X, hy, Z, yw, rise, back, O);
+      if (speed > 0.5 && !snap) { const t = Math.min(0.15, 0.7 / speed), dx = p.vx / speed, dz = p.vz / speed; let m = speed * t; for (const s of walls) if (s.cy > p.y + 0.8 && s.cy - s.h < p.y + 1) m = Math.min(m, hit(s, X, Z, dx, dz, m)); lensAt(walls, X + dx * m, hy, Z + dz * m, yw + turn(cam.yaw - S.yaw.x), rise, back, O2); O.back = Math.min(O.back, O2.back); O.rise = Math.min(O.cap, Math.max(O.rise, O2.rise)); } // where you will be in a moment: a spring comes late, and at a door there is no time for that
       const db = back - O.back, dr = O.rise - rise; if (snap) { put(S.db, db); put(S.dr, dr); } else { follow1(S.db, db, db > S.db.x ? 13 : 2.8, dt); follow1(S.dr, dr, 7, dt); }
       const b = Math.max(0.02, Math.min(back - S.db.x, O.hard)), up = Math.min(rise + S.dr.x, O.cap); want = Math.hypot(b, up); pitch = Math.atan2(up, b); gaze = Math.atan2(up + 0.16, b + 1) + clamp(pi - Math.asin(clamp(rise / Math.max(back, 0.1), -1, 1)), -0.55, 0.3) * indoors;
       if (!still && speed > 1.2 && !(cam.hands > 0) && O.back < back * 0.85) cam.yaw = turn(cam.yaw + clamp(O.lean * 0.3, -0.5, 0.5) * dt * indoors); // on the side with more room you see more

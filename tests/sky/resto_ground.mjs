@@ -6,14 +6,15 @@ import { createRace, newRunner, floorAt, DT, P } from '../../web/sky/sim.js';
 import * as plan from '../../web/sky/places/resto_plan.js';
 import { SOLIDS as STREET } from '../../web/sky/places/resto_front.js';
 import { SOLIDS as LIFE } from '../../web/sky/places/life.js';
-import { solidsOf, wallsOf, roofsOf, tablesOf, feel, openTo } from '../../web/sky/echo/resto_solids.js';
+import { solidsOf, wallsOf, roofsOf, tablesOf, feel, openTo, isWall } from '../../web/sky/echo/resto_solids.js';
 
-export const { AT, FLOOR, DOORS, ROOMS, SEATS } = plan, R = 0.42, H = 1.35, STEP = 0.42, GIVE = P.GIVE;
+export const { AT, FLOOR, DOORS, ROOMS, SEATS } = plan, R = 0.42, H = 1.35, STEP = 0.42, GIVE = P.GIVE, CALM = 0.6; // CALM: between the tables you do not run (main.js)
 // the SOLIDS of a part, without three.js: from its own file when it can be read here, else the list written in it
 async function solids(file) { const u = new URL('../../web/sky/echo/' + file, import.meta.url); if (!existsSync(u)) return null; try { return (await import(u)).SOLIDS || null; } catch { const m = readFileSync(u, 'utf8').match(/from '(\.\.\/places\/resto_[a-z]+\.js)'/g) || []; for (const q of m) { const p = await import(new URL('../../web/sky/echo/' + q.slice(6, -1), import.meta.url)); if (p.SOLIDS && p.SOLIDS !== STREET) return p.SOLIDS; } return null; } }
 export const inn = await solids('resto_in.js'), garden = await solids('resto_garden.js'), kitchen = await solids('resto_kitchen.js');
 export const parts = { walls: [...wallsOf(plan), ...roofsOf(plan)], street: openTo(plan, STREET), inn: inn ? feel(inn) : tablesOf(plan), kitchen: kitchen || [], garden: garden || [], life: LIFE };
-export const course = () => { const C = makeCourse({ level: 2 }); for (const k in parts) for (const s of solidsOf(parts[k], AT)) C.more({ ...s, look: 'none', part: k }); return C; };
+export const through = { on: false }; // as in resto.js: indoors the old rule of the camera leaves tables and chairs alone
+export const course = () => { const C = makeCourse({ level: 2 }); for (const k in parts) for (const s of solidsOf(parts[k], AT)) C.more({ ...s, look: 'none', part: k, through, wall: isWall(k === 'street' ? 'house' : k, s) }); return C; };
 export const C = course();
 if (process.env.SAY) console.log('solids', Object.fromEntries(Object.entries(parts).map(([k, l]) => [k, l.length])), 'of themselves:', { inn: !!inn, garden: !!garden, kitchen: !!kitchen });
 
@@ -32,7 +33,7 @@ export function flood(r, from = [8, 1.5]) {
 // somebody who walks. to(x, z): straight there, as with a thumb on the stick, no jumps; push(ix, iz, n): the stick that way for n steps
 export function walker(from, { world = false } = {}) {
   const p = newRunner('me', {}), race = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), a = world ? { x: from[0], z: from[1] } : W(...from); race.clock = 0; p.x = a.x; p.z = a.z; p.y = floorAt(C, a.x, a.z, world ? 1e3 : AT.y + 1.2); if (!world) p.y = Math.max(p.y, AT.y);
-  const o = { p, rough: 0, each: null, get at() { return world ? { x: p.x, z: p.z } : S(p.x, p.z); }, push(x, z, n = 1) { for (let i = 0; i < n; i++) { const was = p.y; race.step({ me: { x, z, jump: false, slide: false, use: false } }); race.ev.length = 0; o.rough = Math.max(o.rough, Math.abs(p.y - was)); o.each?.(o); if (p.dead > 0) return false; } return true; },
+  const o = { p, rough: 0, each: null, get at() { return world ? { x: p.x, z: p.z } : S(p.x, p.z); }, push(x, z, n = 1) { for (let i = 0; i < n; i++) { const was = p.y, e = o.at, f = !world && plan.inRoom(e.x, e.z) ? CALM : 1; race.step({ me: { x: x * f, z: z * f, jump: false, slide: false, use: false } }); race.ev.length = 0; o.rough = Math.max(o.rough, Math.abs(p.y - was)); o.each?.(o); if (p.dead > 0) return false; } return true; },
     to(x, z, near = 0.35, sec = 40) { const q = world ? { x, z } : W(x, z); for (let t = 0; t < sec / DT; t++) { const dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz); if (l < near) return true; const m = Math.min(1, l / 0.7); if (!o.push(dx / l * m, dz / l * m)) return false; } return false; } };
   return o;
 }

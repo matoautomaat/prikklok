@@ -1,0 +1,2 @@
+const g = await import('/home/user/prikklok-r2/tests/sky/resto_ground.mjs'); const [x, z, r = 2] = process.argv.slice(2).map(Number), w = g.W(x, z);
+for (const s of g.C.near(w.x, w.z)) if (s.kind !== 'land' && g.gap(s, w.x, w.z) < r) console.log(s.part, s.name, s.wall ? 'WALL' : '', s.kind, 'x', (s.cx - g.AT.x).toFixed(2), 'z', (s.cz - g.AT.z).toFixed(2), 'r/h', (s.r ?? s.hx).toFixed(2), (s.r ?? s.hz).toFixed(2), 'y', (s.cy - s.h - g.AT.y).toFixed(2), (s.cy - g.AT.y).toFixed(2), 'gap', g.gap(s, w.x, w.z).toFixed(2));
