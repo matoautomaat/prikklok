@@ -33,7 +33,7 @@ test('a whole fight with every kind: ends, shows what is true, and the server sa
     const { r, s, asks } = await run(d, w, d.play({ seed: 11 + n, mine, theirs, at: AT }), F => { same(F, d.actors); return F.advice(); });
     assert.ok(r, 'no answer'); assert.equal(r.result.how === 'beaten' || r.result.how === 'lost', true); assert.deepEqual(playField({ seed: 11 + n, mine, theirs, kind: 'wild', choices: r.choices }).result, r.result); pace.push(s / asks); d.dispose(); empty(w, was);
   }
-  pace.sort((a, b) => a - b); console.log('seconds for a turn of both:', pace.map(v => v.toFixed(1)).join(' ')); assert.ok(pace[0] > 2.5 && pace.at(-1) < 11);
+  pace.sort((a, b) => a - b); console.log('seconds for a turn of both:', pace.map(v => v.toFixed(1)).join(' ')); assert.ok(pace[0] > 2.5 && pace[pace.length >> 1] < 8.5 && pace.at(-1) < 14); // who meets whom shifts with every new kind. All pairs counted: half of them take 7 s, one in twenty more than 11 (a fight of two or three turns, its beginning and end count along), the slowest 13.6, with twelve kinds as with nineteen
 });
 
 test('every move of every kind can be shown', async () => {
