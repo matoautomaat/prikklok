@@ -132,6 +132,7 @@ def lathe(H, prof, tile, k=16, c=(0, 0, 0), made=1., wave=None, shade=1., tilt=0
     k = k if not H.far else 8; a = L(0, 2 * np.pi, k + 1); G = np.array([[(rx * np.sin(t) * (1 + (wave(t, i) if wave else 0)), y, rz * np.cos(t) * (1 + (wave(t, i) if wave else 0))) for t in a] for i, (rx, rz, y) in enumerate(prof)]); s, q = np.sin(tilt), np.cos(tilt); y, z = G[..., 1] - 1.47, G[..., 2]; G = np.stack([G[..., 0], 1.47 + y * q - z * s, z * q + y * s], -1) + np.array(c); H.sheet(G, tile, shade=shade, made=made, face=face, us=np.zeros(k + 1) if tile in ('hat', 'hat2', 'white', 'black') else None)
 def bucket(H, p):
     """a bucket hat: a crown that gets narrower, a brim that hangs, a seam. No mark on it"""
+    H.n = (H.n[0], 144) # far away: most of it is under the hat
     messy(H, p, True); t = .12; f = lambda *a, **k: lathe(H, *a, c=(0, .006, -.006), tilt=-t, **k)
     f([(.143, .173, 1.446), (.142, .171, 1.470), (.132, .158, 1.545), (.112, .136, 1.588), (.06, .07, 1.600), (.0, .0, 1.602)], 'hat', shade=np.array([.66, 1., 1.06, 1.14, 1.16, 1.16])[:, None]); w = lambda t, i: .035 * np.cos(2 * t) * (i == 1)
     f([(.141, .171, 1.464), (.172, .202, 1.440), (.214, .240, 1.392)], 'hat', wave=lambda t, i: .035 * np.cos(2 * t) * (i == 2), shade=np.array([.74, 1.0, 1.2])[:, None], face=(0, 1, 0)); f([(.139, .169, 1.458), (.212, .238, 1.386)], 'hat2', wave=w, face=(0, -1, 0), shade=np.array([.7, .95])[:, None])

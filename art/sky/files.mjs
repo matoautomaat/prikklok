@@ -25,7 +25,7 @@ export function closure(roots, seen = new Set()) { // everything that comes alon
 const short = f => relative(SKY, f).replaceAll('\\', '/');
 export function scripts() {
   const home = closure(HOME), out = { home: [...home].map(short) };
-  for (const m of text(join(SKY, 'courses.js')).matchAll(/key: '(\w+)', land: true, load: \(\) => import\('([^']+)'\)/g)) { const live = /C\.live = \['([^']+)'/.exec(text(join(SKY, m[2]))); out[m[1]] = [...closure([m[2], ...(live ? [live[1], './echo/travel.js'] : [])])].filter(f => !home.has(f)).map(short); }
+  for (const m of text(join(SKY, 'courses.js')).matchAll(/key: '(\w+)', land: true, load: \(\) => import\('([^']+)'\)/g)) { const live = /\blive\s*[=:]\s*\['([^']+)'/.exec(text(join(SKY, m[2]))); out[m[1]] = [...closure([m[2], ...(live ? [live[1], './echo/travel.js'] : [])])].filter(f => !home.has(f)).map(short); }
   return out;
 }
 export function assets() {

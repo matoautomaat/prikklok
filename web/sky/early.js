@@ -16,8 +16,8 @@ const HOME = 'isles', here = p => new URL(p, import.meta.url).href;
 export function first({ place = HOME, look = {}, tier = null }) {
   const s = tier === 'high' ? '' : '_s', { who = 'lan', palette = 0, umbrella = 0 } = look, all = ['people.pack', 'base.pack', 'nature.pack', 'moves.pack', 'nature/grass.webp', 'nature/stone.webp', 'nature/rock.webp', 'look/sea.webp', 'look/wisps.webp', 'look/moon.webp', 'people/face_lan.webp', 'people/face_bo.webp', `people/${who}_${palette}f.webp`, `people/silk_${umbrella}.webp`];
   if (!['lan', 'bo'].includes(who)) all.push(`${who}.pack`, `people/face_${who}.webp`, `people/${who}_moves.pack`);
-  const land = { isles: ['home.pack'], castle: ['turtle.pack', 'castle.pack', 'folk.pack'], haunt: ['turtle.pack', 'haunt.pack', 'folk.pack'], fair: ['turtle.pack', 'fair.pack', 'folk.pack'], peak: ['turtle.pack', 'peak.pack'] }[place] || [], sheets = ['isles', ...({ castle: ['castle', 'folk'], haunt: ['haunt', 'folk'], fair: ['folk'] }[place] || []), ...(place === HOME ? [] : ['turtle', 'turtle_skin'])];
-  all.splice(1, 0, ...land); if (!tier) return all;
+  const land = { isles: ['home.pack'], castle: ['castle.pack', 'folk.pack'], haunt: ['haunt.pack', 'folk.pack'], fair: ['fair.pack', 'folk.pack'], peak: ['peak.pack'] }[place] || [], sheets = ['isles', ...({ castle: ['castle', 'folk'], haunt: ['haunt', 'folk'], fair: ['folk'] }[place] || []), ...(place === HOME ? [] : ['turtle', 'turtle_skin'])];
+  if (place !== HOME) all.push('turtle.pack'); all.splice(1, 0, ...land); if (!tier) return all;
   return [...['garden/garden', 'look/far', 'look/clouds', 'look/bank', 'look/hills', 'nature/leaves', 'nature/cliff', 'fx/fx', ...sheets].map(n => `${n}${s}.webp`), `people/${who}_${palette}${tier === 'high' ? '' : 's'}.webp`];
 }
 

@@ -9,6 +9,7 @@ import { packs } from '../../art/sky/split.mjs';
 import { files, scripts, HOME, FIRST, LATER } from '../../art/sky/files.mjs';
 import { FILES } from '../../web/sky/files.js';
 import { first } from '../../web/sky/early.js';
+import { LANDS } from '../../web/sky/courses.js';
 import { bytes, ahead, share, leave } from '../../web/sky/fetch.js';
 
 const SKY = new URL('../../web/sky/', import.meta.url), text = f => readFileSync(new URL(f, SKY), 'utf8');
@@ -28,12 +29,12 @@ test('what is loaded with import() before the first picture is on the list too',
   for (const f of FIRST) for (const [, to] of text(f).matchAll(/import\('(\.[^']+)'\)/g)) if (!LATER.some(l => to.startsWith(l)) || to === './places/isles.js') assert.ok(have.has(new URL(to, new URL(f, SKY)).href), `${f} brings ${to}: put it in HOME in art/sky/files.mjs`);
 });
 test('all scripts of the list are there, each once, and home comes without the other lands', () => {
-  const S = scripts(); assert.deepEqual(Object.keys(S), ['home', 'castle', 'haunt', 'fair', 'peak']);
+  const S = scripts(); assert.deepEqual(Object.keys(S), ['home', ...LANDS.slice(1)]);
   for (const [k, l] of Object.entries(S)) { assert.equal(new Set(l).size, l.length, k); for (const f of l) assert.ok(existsSync(new URL(f, SKY)), f); if (k !== 'home') for (const f of l) assert.ok(!S.home.includes(f), f); }
   assert.ok(S.home.length < 75, 'the first picture asks for ' + S.home.length + ' scripts');
 });
 test('what is asked for beforehand exists, for every land, quality and person', () => {
-  for (const place of ['isles', 'castle', 'haunt', 'fair', 'peak']) for (const tier of [null, 'low', 'medium', 'high']) for (const who of ['lan', 'bo', 'xin', 'asami', 'masker']) { const l = first({ place, tier, look: { who, palette: 0, umbrella: 0 } }); assert.equal(new Set(l).size, l.length); for (const f of l) assert.ok(FILES[f], `${place} ${tier} ${who}: assets/${f} is not there`); }
+  for (const place of LANDS) for (const tier of [null, 'low', 'medium', 'high']) for (const who of ['lan', 'bo', 'xin', 'asami', 'masker']) { const l = first({ place, tier, look: { who, palette: 0, umbrella: 0 } }); assert.equal(new Set(l).size, l.length); for (const f of l) assert.ok(FILES[f], `${place} ${tier} ${who}: assets/${f} is not there`); }
 });
 
 const A = new URL('assets/nature.pack', SKY).href, good = readFileSync(new URL('assets/nature.pack', SKY)), answer = b => ({ ok: true, arrayBuffer: async () => b.buffer.slice(b.byteOffset, b.byteOffset + b.length) });
