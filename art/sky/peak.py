@@ -61,8 +61,8 @@ def clear(x, y, z):                                                             
     for s in P['slabs']: c = np.minimum(c, np.maximum(np.maximum(s['x0']-.1-x, x-s['x1']-.1), np.maximum(np.maximum(s['z0']-.4-z, z-s['z1']-3), np.maximum(s['y']-.05-y, y-s['y']-5))))
     q = P['crackUp']; d, f = way(x, z, q['pts']); return np.minimum(c, np.maximum((((d/(q['w']+.25))**3+(np.maximum(y-f, 0)/7.5)**3)**(1/3)-1)*q['w'], f-.05-y))
 def rockface(x, y, z):
-    dx, dz = x-M[0], z-M[1]; d = np.hypot(dx, dz); a = np.arctan2(dx, dz); big = noise(x, y*.55, z, 13, 0, 2)-.5; mid = noise(x, y*.7, z, 5, 1, 2)-.42; ridge = 1-np.abs(2*noise(x, y*.35, z, 9, 2, 2)-1); r = R(a, y)-.55+3.6*np.maximum(big, -.1)+2.6*np.maximum(mid, -.12)+2.2*(ridge-.75); f = d-r; f = np.maximum(f*.86, y-126); f = np.maximum(f, -3.5-y)
-    q = ROOM['quarry']; e = np.hypot(x-q['x'], z-q['z']); n = noise(x, y, z, 6, 3); low = np.maximum(46-y, 0); ring = np.maximum(np.maximum(e-(q['wall']-.3+2.4*n-low*.28), y-(57+7*n)), np.where(y > 45.9, q['r']+.35+1.2*n*ss(y, 46, 49)-e, -9)); ring = np.maximum(ring, -y+8+10*n); base = np.maximum(e-q['r']+low*.3-2, y-46); f = smin(f, np.minimum(ring, base), 1.2)
+    dx, dz = x-M[0], z-M[1]; d = np.hypot(dx, dz); a = np.arctan2(dx, dz); big = noise(x, y*.55, z, 13, 0, 2)-.5; mid = noise(x, y*.7, z, 5, 1, 2)-.42; ridge = 1-np.abs(2*noise(x, y*.35, z, 9, 2, 2)-1); r = R(a, y)-.55+3.6*np.maximum(big, -.1)+2.6*np.maximum(mid, -.12)+2.2*(ridge-.75); f = d-r; f = np.maximum(f*.86, y-125.86); f = np.maximum(f, -3.5-y)
+    q = ROOM['quarry']; e = np.hypot(x-q['x'], z-q['z']); n = noise(x, y, z, 6, 3); low = np.maximum(46-y, 0); ring = np.maximum(np.maximum(e-(q['wall']-.3+2.4*n-low*.28), y-(57+7*n)), np.where(y > 45.9, q['r']+.35+1.2*n*ss(y, 46, 49)-e, -9)); ring = np.maximum(ring, -y+8+10*n); base = np.maximum(e-q['r']+low*.3-2, y-45.86); f = smin(f, np.minimum(ring, base), 1.2)
     for r in RIB:                                                               # a shelf under every path
         w, h = way(x, z, r['pts']); f = np.minimum(f, np.maximum(w-r['w']-.05+(h-y)*.42-.5*noise(x, y, z, 2.5, 1, 1)*ss(h-y, .2, 1.4), np.maximum(y-h+.10, h-5.5-y)))
     for s in P['slabs']: h = s['y']; f = np.minimum(f, np.maximum(np.maximum(np.maximum(s['x0']-x, x-s['x1']), z-s['z1'])+(h-y)*(.25 if s.get('spur') else .45)-.35*n, np.maximum(np.maximum(y-h+.08, h-7-y), s['z0']-4-z)))
@@ -291,6 +291,11 @@ for key in CAVES:
         for i in range(8):
             for j in range(8): X, Z = ROOM['maze']['x']-21+6*i, ROOM['maze']['z']-21+6*j; (0 < i < 7 and 0 < j < 7) and (h := 5.6+(3.9 if rng.random() < .35 else 1.2*rng.random())) and ring(hewn, [(.98, 0), (.98, .5), (.78, .7), (.74, h), (.95, h+.35)], (X, -19, Z), HEWN, 8, .02)
     if key == 'c':
+        q = ROOM['lake']
+        for i in range(17):                                                     # great crystals stand in the black water along the walls: it is their light you see the monster against
+            a = i/17*TAU+.35*rng.random(); r = 26.5+4*rng.random(); X, Z = q['x']+r*np.sin(a), q['z']+r*np.cos(a)
+            if np.hypot(X-P['shore']['x'], Z-P['shore']['z']) > 8 and np.hypot(X-24, Z+15) > 5: crystals(X, -45.4, Z, 1.6+2.2*rng.random()**2)
+        for i in range(12): a = i/12*TAU+.3; X, Z = P['isle']['x']+8.7*np.sin(a), P['isle']['z']+8.7*np.cos(a); (np.hypot(X-16, Z-8.5) > 5) and shrooms(X, -44.05, Z, .22+.25*rng.random(), lamp=i % 2 == 0)
         for f in P['fins']: horn(p, [[f[0], f[1]-1, f[2]], [f[0]+.1, f[1]+.7, f[2]], [f[0], f[1]+1.9, f[2]+.1]], [.8, .55, .05], ROCK, 7)
         i = P['isle']
         for j in range(7): a = j/7*TAU+.5; X, Z = i['x']+8*np.sin(a), i['z']+8*np.cos(a); (np.hypot(X-16, Z-8.5) > 4 and X < 30) and horn(hewn, [[X, -45, Z], [X, -43.6, Z], [X+.2, -43+.6*rng.random(), Z]], [.7, .5, .1], ROCK, 7)

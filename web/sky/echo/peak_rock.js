@@ -31,8 +31,8 @@ void main() {
     vec3 alb = mix(up * 1.05, side / max(st, 0.001), smoothstep(0.25, 0.75, st)), fine = mix(texture2D(tRock, vec2(vW.x + vW.z, vW.y) * 0.31 + vI).rgb, texture2D(tRock, vW.xz * 0.23 + vI).rgb, smoothstep(0.35, 0.65, w.y)); float l = dot(alb, vec3(0.3, 0.55, 0.15));
     if (kind < 0.12) { alb = mix(vec3(l), alb, 0.34) * mix(vec3(0.56, 0.62, 0.78), vec3(0.74, 0.76, 0.82), smoothstep(0.2, 0.7, l)); alb *= 0.80 + 0.45 * fine.g;
       if (uIn < 0.5) { // moss below, bare dark rock, frost above the clouds
-        alb *= 0.62 + 0.72 * wide; float lie = smoothstep(0.42, 0.80, N.y + (fine.g - 0.6) * 0.5), f = smoothstep(56.0, 92.0, vW.y + 26.0 * (wide - 0.55)) * lie, m = smoothstep(30.0, 3.0, vW.y + 14.0 * (wide - 0.55)) * lie; alb = mix(alb, vec3(0.30, 0.40, 0.20) * (0.55 + 0.75 * fine.g), m * 0.72 * (0.35 + 0.65 * vL.r)); alb = mix(alb, vec3(0.70, 0.80, 0.98) * (0.72 + 0.40 * fine.g), f * 0.62 * vL.r); } }
-    else if (kind < 0.37) { alb = mix(vec3(dot(fine, vec3(0.33))), fine, 0.4) * vec3(0.72, 0.78, 0.80) * 0.95; }
+        alb *= 0.62 + 0.72 * wide; float lie = smoothstep(0.42, 0.80, N.y + (fine.g - 0.6) * 0.5), f = smoothstep(56.0, 92.0, vW.y + 26.0 * (wide - 0.55)) * lie, m = smoothstep(30.0, 3.0, vW.y + 14.0 * (wide - 0.55)) * lie; alb = mix(alb, vec3(0.30, 0.40, 0.20) * (0.55 + 0.75 * fine.g), m * 0.72 * (0.35 + 0.65 * vL.r)); alb = mix(alb, vec3(0.50, 0.60, 0.80) * (0.62 + 0.45 * fine.g), f * 0.52 * vL.r); } }
+    else if (kind < 0.37) { alb = mix(vec3(dot(fine, vec3(0.33))), fine, 0.4) * vec3(0.72, 0.78, 0.80) * 0.95; if (uIn < 0.5) alb = mix(alb, vec3(0.50, 0.60, 0.80) * (0.62 + 0.45 * fine.g), 0.45 * smoothstep(56.0, 92.0, vW.y) * smoothstep(0.5, 0.8, N.y)); }
     else if (kind < 0.62) { alb = fine * vec3(0.60, 0.40, 0.28); }
     else { alb = mix(vec3(dot(fine, vec3(0.33))), fine, 0.7) * vec3(1.02, 0.95, 0.80); }
     vec3 light; float ao = vL.r;

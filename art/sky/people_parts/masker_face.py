@@ -10,7 +10,7 @@ from own import line_at
 from masker_head import CELL, EX, EY, EDGE
 SKIN=(214,166,132); LAC=(30,24,29); RED=(142,20,28); GOLD=(226,168,72); K=S/CELL[2]; KY=S/CELL[3]; EW,EH=.0295,.0165
 class M(Face):
-    def __init__(s): s.w='masker'; s.f=dict(cell=CELL,eye=(EX,EY),ew=EW,eh=EH); s.im=Image.new('RGB',(S,S),SKIN); s.al=Image.new('L',(S,S),153); s.a=255
+    def __init__(s): s.w='masker'; s.f=dict(cell=CELL,eye=(EX,EY),ew=EW,eh=EH); s.im=Image.new('RGB',(S,S),LAC); s.al=Image.new('L',(S,S),255); s.a=255
     def paste(s,mask,col,blur=0,k=1.,clip=None,a=None):
         if blur: mask=mask.filter(ImageFilter.GaussianBlur(blur))
         if clip is not None: mask=ImageChops.multiply(mask,clip)

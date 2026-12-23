@@ -5,7 +5,7 @@ Alpha tells the light what it is: 1 cloth and hair, .9 jade that shines a little
 from masker_shape import *
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import gaussian_filter
-SK=A(214,166,132); SKD=A(170,112,86); BR=A(172,120,56); BRL=A(240,198,118); BRD=A(84,52,26); JD=A(24,34,34); JL=A(78,112,104); JK=A(10,14,16); INK=A(24,20,24)
+SK=A(214,166,132); SKD=A(170,112,86); BR=A(172,120,56); BRL=A(240,198,118); BRD=A(84,52,26); JD=A(24,31,33); JL=A(76,104,100); JK=A(10,13,16); INK=A(24,20,24)
 #  the cloak (and the strip of cloth), its shade, its clouds; the robe; the lining, sash and ribbons
 PAL=[(A(78,34,78),A(42,16,46),A(150,92,136),A(38,28,42),A(134,20,30)),(A(34,48,98),A(16,24,56),A(104,132,184),A(26,30,46),A(146,92,30)),(A(122,24,32),A(66,10,18),A(206,104,84),A(40,24,28),A(44,40,52)),(A(44,42,50),A(20,18,24),A(142,120,84),A(30,28,34),A(132,22,30)),(A(196,186,176),A(134,120,118),A(118,86,104),A(62,54,64),A(88,36,84)),(A(186,122,40),A(116,64,18),A(248,212,130),A(48,34,30),A(110,20,34))]
 mix=lambda c,b,k: c+(np.asarray(b,'f8')-c)*np.clip(k,0,1)[...,None]; band=lambda d,w: np.exp(-(d/w)**2)
@@ -25,11 +25,11 @@ def pattern(shape,step,s,w,seed=0):
     return np.asarray(im.resize((wd,h),Image.LANCZOS)).astype('f8')/255
 def cloak(U,V,P,R):
     C,low,cl,_,_=P; c=flat(C,U); x=2*U-1; f=ss(.05,.65,V); w=.016*np.cos(x*15.5+.4)+.007*np.cos(x*8.-1.); c=mix(c,low,f*ss(.002,-.018,w)*.70); c=mix(c,C+(A(255,226,240)-C)*.22,f*band(w-.018,.006)*.55); c=mix(c,low,ss(.16,.0,V)*.45); c=mix(c,low,ss(.80,1,np.abs(x))*.30)
-    q=pattern(U.shape,R*.150,R*.052,max(int(R*.0016),1)); fade=ss(.10,.30,V); c=mix(c,cl,q*(.34+.34*fade)*(1-.4*ss(.002,-.018,w)*f))
+    q=pattern(U.shape,R*.118,R*.050,max(int(R*.0023),1)); fade=ss(.06,.24,V); c=mix(c,cl,q*(.45+.30*fade)*(1-.35*ss(.002,-.018,w)*f))
     # the hem: a band of darker cloth between two gold lines, waves and rocks in it
     c=mix(c,low*.80,ss(.885,.889,V)); y=(V-.889)/.111; a=x*np.pi*9; 
     for k in range(3): ph=a+k*2.1; r=np.abs(((ph/np.pi/2)%1)-.5)*2; h=.30+.18*k+.26*np.sqrt(np.clip(1-r**2,0,1)); c=mix(c,cl,band(y-h,.030)*.75)
-    g=np.maximum(band(V-.884,.0026),band(V-.990,.0032))+band(np.abs(x)-.972,.007)*0; e=np.maximum(g,ss(.960,.972,np.abs(x))*ss(1.,.985,np.abs(x))); c=mix(c,BR*1.25,e); return c,1-.2*(e>.5)
+    g=np.maximum(band(V-.884,.0026),band(V-.990,.0032))+band(np.abs(x)-.972,.007)*0; e=np.maximum(g,ss(.984,.990,np.abs(x))); c=mix(c,BR*1.25,e); return c,1-.2*(e>.5)
 def robe(U,V,P):
     C=P[3]; c=flat(C,U); a=(U-.5)*2*np.pi; f=ss(.1,.6,V); w=.040*np.cos(a*7+.5)+.016*np.cos(a*4-1.); c=mix(c,C*.45,f*ss(-.004,-.05,w)*.75); c=mix(c,C+(A(190,150,190)-C)*.28,f*band(w-.045,.014)*.6); c=mix(c,P[0],ss(.915,.918,V)*.8); c=mix(c,P[1],band(V-.965,.018)*.4); e=np.maximum(band(V-.914,.0035),band(V-.992,.005)); return mix(c,BR,e),1-.2*(e>.5)
 def apron(U,V,P,R):
@@ -39,7 +39,7 @@ def jade(U,V,seed=3):
     r=np.random.default_rng(seed); n=gaussian_filter(r.random(U.shape),(max(U.shape)/90,max(U.shape)/50),mode='wrap'); n=(n-n.mean())/n.std(); m=gaussian_filter(r.random(U.shape),max(U.shape)/160,mode='wrap'); m=(m-m.mean())/m.std(); c=flat(JD,U); c=mix(c,JK,.5+.35*n); c=mix(c,JL,band(n-.6,.16)*.30); return mix(c,JL,ss(1.6,2.6,m)*.25)
 def plate(U,V):
     """one row of plates; 12/2.2 of them lie beside each other over the width"""
-    c=jade(U,V); n=5.4545; q=(U*n)%1; x=2*q-1; c=mix(c,JK*.6,ss(.18,.0,V)*.8); c=mix(c,JL*1.15,band(x+.25,.30)*band(V-.45,.22)*.55); c=mix(c,(150,186,172),band(x+.42,.10)*band(V-.38,.16)*.45); b=.86-.10*np.abs(x)**2.2; e=ss(b-.02,b+.02,V); s=ss(.91,.95,np.abs(x)); c=mix(c,JK*.5,ss(.84,.92,np.abs(x))*.9); m=np.maximum(e,s*ss(.12,.3,V)*.0); c=mix(c,JK*.4,band(V-b+.035,.028)*.8); br=mix(flat(BR,U),BRL,band(V-b-.055,.03)*.9); br=mix(br,BRD,ss(.965,1,V)*.7+s*.5); c=c+(br-c)*m[...,None]
+    c=jade(U,V); n=5.4545; q=(U*n)%1; x=2*q-1; c=mix(c,JK*.6,ss(.18,.0,V)*.8); c=mix(c,JL*1.15,band(x+.25,.30)*band(V-.45,.22)*.55); c=mix(c,(150,186,172),band(x+.42,.10)*band(V-.38,.16)*.45); b=.90-.17*np.abs(x)**2.4; e=ss(b-.02,b+.02,V); s=ss(.91,.95,np.abs(x)); c=mix(c,JK*.5,ss(.84,.92,np.abs(x))*.9); m=np.maximum(e,s*ss(.12,.3,V)*.0); c=mix(c,JK*.4,band(V-b+.035,.028)*.8); br=mix(flat(BR,U),BRL,band(V-b-.055,.03)*.9); br=mix(br,BRD*.6,ss(.965,1,V)*.7+s*.8); c=c+(br-c)*m[...,None]
     k=band(np.hypot(x*1.05,(V-.22)*1.),.085); k=ss(.4,.6,k)*(V>.05); c=mix(c,BR*1.05,k*ss(.1,.2,V)); return c,.9-.1*np.maximum(m,k)
 def chest(U,V):
     a=(U-.5)*2*np.pi; y=1.222-V*.257; c=jade(U,V,8); fr=np.cos(a)>0; c=mix(c,JK*.5,ss(1.075,1.050,y)*.5); c=mix(c,JL,fr*band(np.abs(a)-.62,.34)*band(y-1.120,.026)*.50); c=mix(c,(150,186,172),fr*band(np.abs(a)-.55,.16)*band(y-1.130,.011)*.40)
@@ -48,7 +48,7 @@ def chest(U,V):
     r=np.hypot((np.abs(a)-.98)*.115,y-1.112); an=np.arctan2(y-1.112,(np.abs(a)-.98)*.115); e=np.maximum(e,fr*band(((r/.0085-an/(2*np.pi))%1)-.5,.16)*(r<.0235)*(r>.004))
     c=mix(c,JK*.4,np.clip(e*1.0,0,1)*0+band(y-1.050,.006)*.8); br=mix(flat(BR*1.08,U),BRL,band(np.sin(a*3+y*60),.35)*.35); k=ss(.45,.65,e); c=c+(br-c)*k[...,None]; cl=ss(1.204,1.207,y); c=c+(A(34,26,38)-c)*cl[...,None]; return c,np.where(cl>.5,1.,.9-.1*k)
 def roof(U,V):
-    c=jade(U,V,5); n=9; x=2*((U*n)%1)-1; c=mix(c,JK*.45,ss(.72,.95,np.abs(x))*.85); c=mix(c,JL*1.1,band(x+.2,.35)*band(V-.5,.25)*.55); c=mix(c,JK*.5,ss(.25,0,V)*.8); b=.80; e=ss(b-.02,b+.02,V); br=mix(flat(BR,U),BRL,band(V-.87,.035)*.8); br=mix(br,BRD,ss(.95,1,V)*.8); w=band(((U*n*2+.5)%1)-.5,.10)*band(V-.89,.03); br=mix(br,BRD*.7,w*.9); c=mix(c,JK*.4,band(V-b+.04,.03)*.8); c=c+(br-c)*e[...,None]; return c,.9-.1*e
+    c=jade(U,V,5); n=9; x=2*((U*n)%1)-1; c=mix(c,JK*.45,ss(.72,.95,np.abs(x))*.85); c=mix(c,JL*1.1,band(x+.2,.35)*band(V-.5,.25)*.55); c=mix(c,JK*.5,ss(.25,0,V)*.8); b=.85-.06*np.abs(x)**2; e=ss(b-.02,b+.02,V); br=mix(flat(BR,U),BRL,band(V-.91,.03)*.8); br=mix(br,BRD,ss(.95,1,V)*.8); w=band(((U*n*2+.5)%1)-.5,.10)*band(V-.92,.03); br=mix(br,BRD*.7,w*.7); c=mix(c,JK*.4,band(V-b+.04,.03)*.8); c=c+(br-c)*e[...,None]; return c,.9-.1*e
 def disc(U,V):
     x,y=2*U-1,1-2*V; r=np.hypot(x,y); a=np.arctan2(y,x); c=flat(BR,U); c=mix(c,BRL,band(r-.90,.05)*.8); c=mix(c,BRD,band(r-.78,.04)*.9); j=r<.74; g=jade(U,V,11)*1.6+A(16,40,34); g=mix(g,(150,204,180),band(np.hypot(x+.25,y-.30),.22)*.55); c=np.where(j[...,None],g,c); s=band(((r/.30-a/(2*np.pi)*2)%1)-.5,.17)*(r<.64)*(r>.10); s=np.maximum(s,band(r-.0,.11)); k=ss(.45,.7,s); c=c+(BR*1.2-c)*k[...,None]; return c,np.where(j,.9-.1*k,.8)
 def sash(U,V,P):
@@ -79,7 +79,7 @@ def compose(R,pal=0,far=False):
     lay('cloak',lambda U,V: cloak(U,V,P,R)); lay('robe',lambda U,V: robe(U,V,P)); lay('apron',lambda U,V: apron(U,V,P,R)); lay('plate',plate); lay('chest',chest); lay('roof',roof); lay('disc',disc); lay('sash',lambda U,V: sash(U,V,P)); lay('sleeve',lambda U,V: sleeve(U,V,P)); lay('boot',boot); lay('shoe',shoe); lay('knot',knot)
     lay('hair',hair); lay('bronze',lambda U,V: flat(BR*1.12,U),.8); lay('dark',lambda U,V: flat(A(20,15,20),U)); lay('neck',lambda U,V: mix(flat(SK*.93,U),SKD*.8,ss(.35,0,V)*.8),.6); lay('ear',lambda U,V: mix(flat(SK,U),SKD,band(np.hypot((U-.55)/.8,V-.42),.24)*.7),.6)
     def coll(U,V):
-        C,low,cl,_,lin=P; out=V<.5; v=1-V*2; c=np.where(out[...,None],flat(C,U),flat(lin*.85,U)); q=pattern(U.shape,R*.075,R*.026,max(int(R*.0014),1)); c=mix(c,cl,q*.6*out*(np.abs(v-.5)<.34)); c=mix(c,np.where(out[...,None],low,lin*.4),np.where(out,ss(.35,0,v),ss(.4,1,V*2-1))*.7); return c
+        C,low,cl,_,lin=P; out=V<.5; v=1-V*2; c=np.where(out[...,None],flat(C,U),flat(lin*.85,U)); c=mix(c,cl,out*(band(v-.40-.10*np.sin(U*56),.05)+band(v-.40+.10*np.sin(U*56),.05))*.55); c=mix(c,BR*1.2,out*band(v-.76,.045)); c=mix(c,np.where(out[...,None],low,lin*.4),np.where(out,ss(.35,0,v),ss(.4,1,V*2-1))*.7); return c
     lay('collar',coll)
     if far:
         im=np.asarray(Image.open('face_masker.png').crop((0,0,512,512))).astype('f8'); s,U,V=area('face',R); im=np.asarray(Image.fromarray(im.astype('u1')).resize((U.shape[1]*2,U.shape[0]*2),Image.LANCZOS)).astype('f8'); q=im[(V*(im.shape[0]-1)).astype(int),(U*(im.shape[1]-1)).astype(int)]; q[...,3]/=255; o[s]=q
