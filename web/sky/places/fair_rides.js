@@ -26,6 +26,9 @@ export function mount(i, t, o) {
   const a = TAU * (i / CAROUSEL.n + t / CAROUSEL.T), p = TAU * t / CAROUSEL.beat + i * TAU * 0.375;
   o.x = CAROUSEL.x + CAROUSEL.r * sin(a); o.z = CAROUSEL.z + CAROUSEL.r * cos(a); o.y = CAROUSEL.y + CAROUSEL.up * sin(p); const n = 0.07 * cos(p); norm(Object.assign(o.f, [cos(a), n, -sin(a)])); o.u[0] = -cos(a) * n; o.u[1] = 1; o.u[2] = sin(a) * n; norm(o.u); o.v = TAU * CAROUSEL.r / CAROUSEL.T; return o;
 }
+// who carries you: [creature, form, how tall (m), where its back is: up and along, in its own height]. TALL: so far its feet hang under the middle of the stroke, so they never go through the deck
+export const TALL = 0.72, MOUNTS = [['bambas', 0, 1.3, 0.74, -0.1], ['tingel', 0, 1.35, 0.76, -0.22], ['porsela', 0, 1.1, 1.1, -0.16], ['dakko', 0, 1.05, 1.1, -0.05], ['lumi', 0, 1.25, 0.9, -0.15], ['vonkel', 0, 1.2, 0.81, -0.1], ['mosso', 0, 1.1, 0.99, -0.26], ['inkra', 0, 1.0, 1.18, -0.2]];
+export const saddle = i => MOUNTS[i][2] * MOUNTS[i][3] - TALL;
 export const carouselAt = t => TAU * t / CAROUSEL.T;
 
 // ------------------------------------------------------------------ the swings: the crown turns faster and slower, and the chairs swing out with it

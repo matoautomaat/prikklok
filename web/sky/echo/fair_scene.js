@@ -70,8 +70,7 @@ export async function createScene(X, group) {
   C.fair.balloons.forEach(([x, y, z, s], i) => { R.rail(FA, s, O); P.balloon.set(i, M.makeRotationY(i * 1.3).setPosition(O.x + (i % 2 ? 0.75 : -0.75), O.y + 2.9 + (i % 3) * 0.5, O.z)); });
 
   // ---------------------------------------------------------------- the mounts: our own creatures, on a golden pole
-  const herd = [], TALL = 0.72, // the feet hang so far under the middle of the pole's stroke, so they never go through the deck
-    MOUNTS = [['bambas', 0, 1.3, 0.74, -0.1], ['tingel', 0, 1.35, 0.76, -0.22], ['porsela', 0, 1.1, 1.1, -0.16], ['dakko', 0, 1.05, 1.1, -0.05], ['lumi', 0, 1.25, 0.9, -0.15], ['vonkel', 0, 1.2, 0.81, -0.1], ['mosso', 0, 1.1, 0.99, -0.26], ['inkra', 0, 1.0, 1.18, -0.2]], saddle = i => MOUNTS[i][2] * MOUNTS[i][3] - TALL; // who, form, how tall, and where its back is: up and along, in its own height
+  const herd = [], { MOUNTS, TALL, saddle } = R;
   let B = null, over = false; const riders = (async () => { const m = await import('./beasts.js'), b0 = await m.createBeasts(look); if (over) return b0.dispose(); B = b0; for (let i = 0; i < MOUNTS.length; i++) { const [k, s, tall] = MOUNTS[i]; try { await B.load(k); if (over) return; const b = B.make(k, s, {}); b.scale(tall / b.h); group.add(b.root); herd[i] = b; } catch (e) { console.warn('fair: no mount', k, e.message); } } })();
 
   // ---------------------------------------------------------------- who rides along: [which figure, where it sits: (t, ride) -> is it there; O and x, y, z in the seat]

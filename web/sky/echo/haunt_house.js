@@ -47,7 +47,7 @@ void main() {
 }`;
 // moonlight and cobwebs: light comes on top, a web lies over it
 const FXF = `uniform sampler2D map; uniform vec3 uMoon; uniform float uWarm, uFade; varying vec4 vL; varying vec2 vU; varying vec3 vW, vN;
-void main() { vec4 tx = texture2D(map, vU); float web = 1.0 - step(0.5, vL.r), near = smoothstep(0.6, 2.2, distance(cameraPosition, vW)); vec3 l = tx.rgb * tx.a * uMoon * mix(1.0, 0.35, uWarm) * (vL.a > 0.01 ? vL.a * 0.55 * near * smoothstep(0.04, 0.5, abs(dot(normalize(vN), normalize(cameraPosition - vW)))) : 0.62) * uFade;
+void main() { vec4 tx = texture2D(map, vU); float web = 1.0 - step(0.5, vL.r), near = smoothstep(0.6, 5.0, distance(cameraPosition, vW)); vec3 l = tx.rgb * tx.a * uMoon * mix(1.0, 0.35, uWarm) * (vL.a > 0.01 ? vL.a * 0.42 * near * smoothstep(0.04, 0.5, abs(dot(normalize(vN), normalize(cameraPosition - vW)))) : 0.62) * uFade;
   gl_FragColor = vec4(mix(l, vec3(0.30, 0.34, 0.42) * tx.a * 0.7, web), web * tx.a * 0.55);
   #include <colorspace_fragment>
 }`;
