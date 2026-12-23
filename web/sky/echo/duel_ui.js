@@ -5,6 +5,7 @@
 //       pick(choice): you chose something. odds(kind) -> { line: [nl, zh] } | null: how good a lantern would be now
 //   ui.start(F) row(order, done) turn(s, i)      the row of turns; done: the first one has had its turn
 //   ui.life(actor) dropLife(actor) hide(actor, v)   ui.pop(actor, text, kind, lucky)   ui.word(name, colour, style)
+//   ui.talk(name, line)                          what a trainer says
 //   ui.ask(F, bag) rest() no()                   your turn, and when it is over
 //   ui.learnt({ how, xp, levels, learned }, F) end() close()   ui.update(dt, actors) once a picture
 //
@@ -29,8 +30,8 @@ const SWAP = svg('', 'M4 8.500h14.500M14.500 4.500l4 4-4 4M20 15.500H5.500M9.500
 
 export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pick = () => {}, odds = null }) {
   const doc = root.ownerDocument || document, el = doc.createElement('div'), v = new THREE.Vector3(), box = { w: 390, h: 844 }; el.className = 'du'; root.append(el); root.classList.add('is-duel');
-  el.innerHTML = `<div class="du-row"></div><div class="du-world"></div><p class="du-word" aria-live="polite"></p><section class="du-pan" inert><p class="du-tip"></p><div class="du-top"><span class="du-styles">${['quick', 'strong'].map(k => `<button type="button" data-style="${k}" aria-pressed="false">${t.of(STYLES[k].name)}</button>`).join('')}</span><span class="du-three"><button type="button" class="sky-round" data-tray="lantern" aria-label="${t('duel.lantern')}">${icon('lantern')}<i></i></button><button type="button" class="sky-round" data-tray="change" aria-label="${t('duel.change')}">${SWAP}</button><button type="button" class="sky-round" data-tray="leave" aria-label="${t('duel.leave')}">${icon('back')}</button></span></div><div class="du-grid"></div></section>`;
-  const $ = s => el.querySelector(s), ROW = $('.du-row'), W = $('.du-world'), WORD = $('.du-word'), PAN = $('.du-pan'), TIP = $('.du-tip'), GRID = $('.du-grid');
+  el.innerHTML = `<div class="du-row"></div><div class="du-world"></div><p class="du-word" aria-live="polite"></p><p class="du-talk"></p><section class="du-pan" inert><p class="du-tip"></p><div class="du-top"><span class="du-styles">${['quick', 'strong'].map(k => `<button type="button" data-style="${k}" aria-pressed="false">${t.of(STYLES[k].name)}</button>`).join('')}</span><span class="du-three"><button type="button" class="sky-round" data-tray="lantern" aria-label="${t('duel.lantern')}">${icon('lantern')}<i></i></button><button type="button" class="sky-round" data-tray="change" aria-label="${t('duel.change')}">${SWAP}</button><button type="button" class="sky-round" data-tray="leave" aria-label="${t('duel.leave')}">${icon('back')}</button></span></div><div class="du-grid"></div></section>`;
+  const $ = s => el.querySelector(s), ROW = $('.du-row'), W = $('.du-world'), WORD = $('.du-word'), TALK = $('.du-talk'), PAN = $('.du-pan'), TIP = $('.du-tip'), GRID = $('.du-grid');
   const lifes = new Map(); let F = null, bag = null, open = false, style = 'normal', tray = null, row = [], lead = null, held = null, heldStyle = 0;
   const nameOf = c => t.of(BY_ID[c.species].stages[c.stage ? 1 : 0].name), kids = (tag, cls, html, to) => { const e = doc.createElement(tag); e.className = cls; e.innerHTML = html; to.append(e); return e; };
   const at = (a, up = 0.2 + a.h * 0.14) => { const k = a.up > 1.2 ? 0 : 1; v.set(a.x + a.kx * k, a.y + a.up * 0.5 + a.h + up, a.z + a.kz * k).project(camera); return { x: (v.x + 1) / 2 * box.w, y: (1 - v.y) / 2 * box.h, ok: v.z < 1 }; };
@@ -50,7 +51,7 @@ export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pi
   function update(dt, list) {
     box.w = el.clientWidth || box.w; box.h = el.clientHeight || box.h; let mineAt = null; const top = ROW.offsetTop + 66, low = open ? PAN.offsetTop - 34 : box.h - 40;
     for (let side = 0; side < 2; side++) for (const a of list) {
-      const l = a.side === side && lifes.get(a); if (!l) continue; const far = Math.hypot(a.x - a.hx, a.z - a.hz) > 0.9; if (far !== l.far) { l.far = far; l.e.classList.toggle('is-far', far); } const q = at(a), x = Math.max(68, Math.min(box.w - 68, q.x)); let y = Math.max(top + 24, Math.min(low, q.y)); if (a.side && mineAt && Math.abs(mineAt.x - x) < 128 && Math.abs(mineAt.y - y) < 38) y = Math.max(top + 24, mineAt.y - 38); /* two names never lie on each other */ if (!a.side && !a.out) mineAt = { x, y }; const e = l.x === null ? 1 : 1 - Math.exp(-14 * dt); l.x = l.x === null ? x : l.x + (x - l.x) * e; l.y = l.y === undefined ? y : l.y + (y - l.y) * e; l.e.style.transform = `translate3d(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px,0) translate(-50%,-100%)`;
+      const l = a.side === side && lifes.get(a); if (!l) continue; const q = at(a), far = Math.hypot(a.x - a.hx, a.z - a.hz) > 0.9 || !q.ok || q.x < -12 || q.x > box.w + 12; if (far !== l.far) { l.far = far; l.e.classList.toggle('is-far', far); } const x = Math.max(68, Math.min(box.w - 68, q.x)); let y = Math.max(top + 24, Math.min(low, q.y)); if (a.side && mineAt && Math.abs(mineAt.x - x) < 128 && Math.abs(mineAt.y - y) < 38) y = Math.max(top + 24, mineAt.y - 38); /* two names never lie on each other */ if (!a.side && !a.out) mineAt = { x, y }; const e = l.x === null ? 1 : 1 - Math.exp(-14 * dt); l.x = l.x === null ? x : l.x + (x - l.x) * e; l.y = l.y === undefined ? y : l.y + (y - l.y) * e; l.e.style.transform = `translate3d(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px,0) translate(-50%,-100%)`;
       const k = Math.round(a.seen * 200) / 2, s = Math.round(Math.min(1, a.u.shield / a.u.max) * 100); if (k !== l.k) { l.k = k; l.bar.style.width = `${Math.max(a.left > 0 ? 3 : 0, k)}%`; l.e.classList.toggle('is-low', k < 30); l.e.classList.toggle('is-half', k < 60 && k >= 30); } if (s !== l.s) { l.s = s; l.sh.style.width = `${s}%`; }
       if (a.status !== l.id) { l.id = a.status; l.st.textContent = a.status ? t.of(STATUSES[a.status].name) : ''; l.st.dataset.st = a.status || ''; }
     }
@@ -58,6 +59,8 @@ export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pi
   const lose = p => { for (const [a, l] of lifes) { const on = p && a.side === 1 && p.hi > 0 && !a.out, b = a.f.max; l.lose.style.width = on ? `${Math.min(a.left, (p.lo + p.hi) / 2 / b) * 100}%` : 0; l.lose.style.left = on ? `${Math.max(0, a.left - (p.lo + p.hi) / 2 / b) * 100}%` : 0; } }; // what a move would take, on their bar
   let pops = 0; function pop(a, text, kind = '', lucky = false) { const q = at(a, -a.h * 0.25), e = kids('span', `du-pop ${kind ? 'is-' + kind : ''} ${lucky ? 'is-lucky' : ''}`, esc(text), W), n = pops++ % 3; e.style.left = `${Math.max(46, Math.min(box.w - 46, q.x + (n - 1) * 17))}px`; e.style.top = `${Math.max(120, q.y)}px`; setTimeout(() => e.remove(), 1300); }
   function word(name, color = '#ffe39a', how = 'normal') { if (!name) { WORD.classList.remove('is-on'); return; } WORD.innerHTML = `<b>${esc(name)}</b>${how !== 'normal' && STYLES[how] ? `<small>${t.of(STYLES[how].name)}</small>` : ''}`; WORD.style.setProperty('--c', color); WORD.classList.remove('is-on'); WORD.offsetWidth; WORD.classList.add('is-on'); }
+
+  function talk(name, line) { TALK.innerHTML = `<small>${esc(name)}</small>${esc(line)}`; TALK.classList.remove('is-on'); TALK.offsetWidth; TALK.classList.add('is-on'); } // what a trainer says
 
   // ---- your moves, or what lies under one of the three round buttons
   const cell = (data, color, sign, name, small, on = true, cls = '') => `<button type="button" class="du-mv ${cls}" ${data} style="--c:${color}" aria-disabled="${!on}"><i class="du-sg">${sign}</i><b>${esc(name)}</b><small>${small}</small></button>`;
@@ -100,7 +103,7 @@ export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pi
   PAN.addEventListener('pointerdown', down); el.addEventListener('pointermove', move); PAN.addEventListener('pointerup', up); el.addEventListener('pointercancel', up); const click = e => { const b = e.target.closest('button'); if (b && !e.detail && open) { if (b.dataset.style) setStyle(style === b.dataset.style ? 'normal' : b.dataset.style); else press(b); } }; PAN.addEventListener('click', click); // a keyboard has no finger
 
   return {
-    el, life, update, pop, word, ask, rest, no, get style() { return style; },
+    el, life, update, pop, word, talk, ask, rest, no, get style() { return style; },
     start(f) { F = f; el.classList.add('is-on'); setRow(f.opening?.[0]?.order || f.order); },
     row(order, done) { setRow(order, done); }, turn(s, i) { for (const [a, l] of lifes) l.e.classList.toggle('is-up', a.side === s && a.i === i); },
     dropLife(a) { const l = lifes.get(a); if (l) { l.e.classList.add('is-off'); setTimeout(() => l.e.remove(), 300); lifes.delete(a); } }, hide(a, h) { lifes.get(a)?.e.classList.toggle('is-off', h); },
