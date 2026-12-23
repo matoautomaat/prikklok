@@ -13,7 +13,7 @@ const here = p => new URL(p, import.meta.url).href;
 
 export async function createTurtles({ look, pieces }) {
   const tier = look.tier?.name || look.tier || 'medium', pic = async f => { const s = sheet(here(`../assets/${f}.webp`), tier, look.lean), t = new THREE.Texture(await picture(s.url).catch(() => picture(here(`../assets/${f}.webp`)))); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.wrapS = t.wrapT = THREE.RepeatWrapping; t.repeat.set(4, 4); t.anisotropy = tier === 'low' ? 1 : 4; once(t).needsUpdate = true; return t; };
-  const [shell, skin] = await Promise.all([pic('turtle'), pic('turtle_skin'), pieces.add('turtle')]), all = [];
+  const [shell, skin] = await Promise.all([pic('turtle'), pic('turtle_skin'), pieces.add('turtle', {}, false)]), all = [];
   const M = {
     shell: look.toon({ kind: 'stone', map: shell, vertexColors: true }), skin: look.toon({ kind: 'stone', map: skin, vertexColors: true, rim: 1.2, glow: 0.06 }), eye: look.toon({ kind: 'metal', vertexColors: true, gloss: 0.5, glow: 0.12 }), glow: look.toon({ kind: 'cloth', vertexColors: true, glow: 0.9, rim: 0.3 }),
     paper: look.toon({ kind: 'stone', vertexColors: true, glow: 0.3 }), mist: look.toon({ kind: 'cloth', vertexColors: true, glow: 0.2, transparent: true, opacity: 0.55 }),
