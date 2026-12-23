@@ -17,7 +17,7 @@ const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)
 const url = p => new URL(p, import.meta.url).href;
 export const HOME = { x: 23, y: 0, z: 37.6, yaw: -0.2 };        // the jetty of the isles: over the bridge, south of the camp (its place file is changed on other branches, so it stands here)
 const LIE = 7.6, SEAT = [0, -0.02, 0.9], TRIP = 4.2, COME = 4.6; // where the boat lies beyond the first plank; where you stand in it; how long at least you see it fly; how long it comes in
-export const FAN = { isles: ['castle', 'haunt', 'fair'], castle: ['haunt', 'isles', 'fair'], haunt: ['fair', 'isles', 'castle'], fair: ['castle', 'isles', 'haunt'], peak: ['castle', 'isles', 'haunt'] }, SKY = [[-0.62, 26, 860], [0.06, 8, 980], [0.70, 34, 820], [-0.24, 64, 1500]]; // who hangs where, seen from the jetty: turn, height, how far
+export const FAN = { isles: ['castle', 'haunt', 'fair'], castle: ['haunt', 'isles', 'fair'], haunt: ['fair', 'isles', 'castle'], fair: ['castle', 'isles', 'haunt'] }, SKY = [[-0.62, 26, 860], [0.06, 8, 980], [0.70, 34, 820]]; // who hangs where, seen from the jetty: turn, height, how far
 const WORDS = { board: ['Meevaren', '乘船'], where: ['Waarheen?', '去哪里？'], here: ['Je bent hier', '你在这里'], wind: ['Te veel wind. Straks lukt het weer', '风太大了，等会儿再试'], tap: ['Tik om verder te gaan', '点一下继续'],
   isles: HERD.isles.name, castle: HERD.castle.name, haunt: HERD.haunt.name, fair: HERD.fair.name };
 const say = (k, lang) => WORDS[k]?.[lang === 'zh' ? 1 : 0] || '';
@@ -29,7 +29,7 @@ export async function fetchLand(key, look) {
 }
 
 // ------------------------------------------------------------ the veil: clouds over the whole screen, moved by the browser alone, so it goes on while the game is built
-const TINT = { isles: ['#5FA8E6', '#BFE0F6', '#FFF4DC', '#FFFFFF'], castle: ['#3F86D8', '#A9D0F4', '#FBEAD8', '#FFFFFF'], haunt: ['#1C2547', '#465A7C', '#7E9A9E', '#A9BDC4'], fair: ['#2B2F78', '#8A66B0', '#F4B090', '#FFDCC8'], peak: ['#10152E', '#2C3654', '#5A6378', '#8B93A2'] };
+const TINT = { isles: ['#5FA8E6', '#BFE0F6', '#FFF4DC', '#FFFFFF'], castle: ['#3F86D8', '#A9D0F4', '#FBEAD8', '#FFFFFF'], haunt: ['#1C2547', '#465A7C', '#7E9A9E', '#A9BDC4'], fair: ['#2B2F78', '#8A66B0', '#F4B090', '#FFDCC8'] };
 let veil = null;
 function cloth(doc) {
   if (doc.getElementById('sky-veil-css')) return; const s = doc.createElement('style'); s.id = 'sky-veil-css';
