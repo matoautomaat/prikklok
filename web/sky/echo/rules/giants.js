@@ -90,7 +90,7 @@ export const GIANTS = [
     gives: { thing: 'nianbell', stones: { amber: 6, star: 2 } } }),
   G('krakel', ['Krakel', '瓦蜈蚣'], 'stone', 23, {
     hint: ['Luister waar het tikt, diep onder de berg.', '听，山底下哪里在哒哒响。'], note: ['Elke pan op zijn rug komt van een ander dak.', '背上每片瓦都来自不同的屋顶。'],
-    rig: 'serpent', like: 'dakko', size: 5, r: 2.8, glow: '#8fe0b0', life: 2.1, base: { health: 142, power: 295, defense: 76, speed: 60 },
+    rig: 'serpent', like: 'dakko', size: 6, r: 3.2, glow: '#7ff0b4', life: 2.1, base: { health: 142, power: 295, defense: 76, speed: 60 },
     parts: [
       { family: 'stone', opens: { push: true }, open: 2, dance: ['g_legs', '!g_coil', 'g_tiles'] },
       { family: 'storm', opens: { down: true }, open: 2, dance: ['g_rattle', '!g_roof', 'g_legs'] },
@@ -100,7 +100,7 @@ export const GIANTS = [
     gives: { thing: 'tiledrum', stones: { jade: 8, star: 2 } } }),
   G('diepbek', ['Diepbek', '渊灯兽'], 'tide', 26, {
     hint: ['Een lampje, ver weg op zwart water.', '黑水上，远远一盏小灯。'], note: ['Hij verzamelt lichtjes, omdat hij het donker eng vindt.', '它收集灯光，因为它怕黑。'],
-    rig: 'float', like: 'zijdra', size: 6, r: 3.2, glow: '#9fe8ff', life: 1.5, base: { health: 146, power: 250, defense: 72, speed: 63 },
+    rig: 'float', like: 'zijdra', size: 6, r: 3.2, glow: '#ffd9a0', life: 1.5, base: { health: 146, power: 250, defense: 72, speed: 63 },
     parts: [
       { family: 'dusk', opens: { status: 'dazzle' }, open: 2, dance: ['g_lure', '!g_gulp', 'g_teeth'] },
       { family: 'tide', opens: { status: 'root' }, open: 2, dance: ['g_cold', '!g_flood', 'g_teeth'] },

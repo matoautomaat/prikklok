@@ -18,10 +18,11 @@ def grown(b):
     b.limb([rim(a, True)+np.array([0, .050, -.012]) for a in np.linspace(-1, 1, 11)], [.055, .062, .066, .064, .062, .060, .062, .064, .066, .062, .055], 'back', .05)
     # the hole itself
     b.ball((0, .495, .36), (.275, .150, .285), 'throat', .02, cut=True); b.ball((0, .47, .16), (.20, .13, .22), 'throat', .02, cut=True)
+    b.limb([(.338, .540, .335), (.338, .520, .220), (.335, .500, .100)], [.050, .062, .070], 'wet', .03, both=True)          # the cheeks: they stretch when it opens
     b.limb([rim(a, True)+np.array([0, .008, -.022]) for a in np.linspace(-.96, .96, 11)], [.024]*11, 'gum', .012); b.limb([rim(a, False)+np.array([0, -.012, -.022]) for a in np.linspace(-.96, .96, 11)], [.026]*11, 'gum', .012); b.ball((0, .345, .34), (.17, .045, .20), 'gum', .02)
     # eyes: small, pale, far apart, blind to everything but light
-    b.ball((.236, .812, .425), (.060, .046, .062), 'back', .04, both=True); b.eye((.262, .816, .470), .031, (.55, .02, 1), iris='#DDF7F4', white='#9CC4CA', pupil='#0B1720', ring='#4E7E8C', size=.98, dot=.30)
-    b.limb([(.165, .835, .505), (.235, .850, .492), (.300, .846, .440), (.330, .815, .37)], [.020, .024, .023, .016], 'back', .014, both=True)
+    b.ball((.236, .812, .425), (.060, .046, .062), 'back', .04, both=True); b.eye((.262, .816, .470), .031, (.55, .02, 1), iris='#A8F0EE', white='#4C98A8', pupil='#050B12', ring='#1E4A5A', size=.98, dot=.74, slit=.30)
+    b.limb([(.165, .835, .505), (.235, .850, .492), (.300, .846, .440), (.330, .815, .37)], [.020, .026, .026, .018], 'back', .014, both=True)
     for x, y, z, r in ((.085, .905, .250, .026), (.180, .870, .180, .034), (.250, .790, .080, .030), (.130, .940, .020, .032), (.300, .640, -.040, .036), (.230, .840, -.150, .030), (.330, .420, -.150, .036), (.285, .600, -.250, .030)): b.ball((x, y, z), (r, r, r), 'back', .025, both=True)
     # needles: long and short through each other, never straight
     R = np.random.default_rng(12)
@@ -41,7 +42,7 @@ def grown(b):
     def cover(m):
         def f(u, v): a = (v-.5)*2; r = np.sqrt(max(0, 1-a*a*.92)); return np.array([(.352+.052*np.sin(u*2.6)*r)*m, .365+a*.225+.02*np.sin(u*3), .035-u*.36*r+.012*np.sin(v*17)*u])
         return f
-    for m, n in ((1, 'gill_l'), (-1, 'gill_r')): b.sheet(n, cover(m), 9, 10, .020, 'wet', under='gum')
+    for m, n in ((1, 'gill_l'), (-1, 'gill_r')): b.sheet(n, cover(m), 9, 10, .020, *(('wet', 1, False, False, 'gum') if m > 0 else ('gum', 1, False, False, 'wet')))
     # fins like torn sails: one along the back, two great hands that lean on the water
     def back(u, v): z = .06-u*.92; base = np.interp(-z, [-.1, .15, .4, .7, .95], [.93, .88, .60, .30, .06]); tip = (.30*np.sin(u*2.9)**.7+.05)*(1+.22*np.sin(u*31))*v; return np.array([.016*np.sin(u*9+v*3)*v, base-.02+tip, z-.18*v*v-.03*v*np.sin(u*31)])
     b.sheet('sail', back, 26, 6, .012, 'fin'); [b.tube('ray', [back(u, 0), back(u, .5), back(u, 1.04)], [.017, .011, .002], 'stalk', 5, 3) for u in (.06, .20, .34, .48, .62, .76, .90)]

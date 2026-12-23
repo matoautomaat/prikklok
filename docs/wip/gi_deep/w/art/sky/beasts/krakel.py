@@ -55,6 +55,7 @@ def grown(b):
     # the face, in the dark under the roof
     b.ball((0, .905, .245), (.170, .085, .130), 'dark', .05); b.ball((0, .860, .300), (.125, .070, .085), 'dark', .04); b.limb([(-.16, .955, .335), (0, .968, .372), (.16, .955, .335)], [.030, .034, .030], 'wood', .012)
     b.eye((.128, .905, .345), .036, (.42, -.05, 1), iris='#3CD890', white='#8CF7B8', pupil='#04140F', ring='#1C8A68', size=.98, dot=.60, slit=.34)
+    b.limb([(.040, .946, .400), (.105, .950, .392), (.165, .924, .352), (.178, .895, .300)], [.012, .020, .020, .012], 'dark', .008, both=True)
     for x, y, z, r in ((.078, .912, .368, .019), (.038, .915, .382, .016), (0, .917, .386, .013), (.103, .868, .352, .012), (.066, .872, .372, .010)): mirror(lambda f, m: b.lathe('lamp', [(0, -r), (r*.75, -r*.62), (r, 0), (r*.75, r*.62), (0, r)], 'lamp', f(x, y, z), n=10, more=1, uv=1.6)) if x or 1 else 0
     b.ball((0, .818, .318), (.050, .014, .030), 'light', .004); b.limb([(.075, .800, .300), (.050, .770, .365), (0, .760, .385)], [.030, .026, .024], 'dark', .015, both=True)
     mirror(lambda f, m: [b.tube('fang', [f(x, .845, z), f(x*.95, .815, z+.012), f(x*.8, .785-h, z+.006)], [.010, .008, .001], 'hook', 6, 2) for x, z, h in ((.020, .375, .0), (.050, .362, .012), (.078, .338, .0))])
@@ -66,10 +67,10 @@ def grown(b):
     for nm, y0, y1 in (('shut_u', .605, .735), ('shut_d', .465, .600)):
         g = lambda u, v: np.array([(u-.5)*.178, y0+(y1-y0)*v, .196-.030*((u-.5)*2)**2+(.735-(y0+(y1-y0)*v))*-.10+.030*0]); b.sheet(nm, g, 8, 6, .022, 'lattice', uv=1.9)
         b.patch(lambda p, n, q: np.maximum((np.abs((q[:, 0]*5) % 1-.5) < .33)*(np.abs((q[:, 1]*3) % 1-.5) < .33), 0)*(q[:, 0] > .1)*(q[:, 0] < .9)*(q[:, 1] > .08)*(q[:, 1] < .92), '#7FE8AC', on=nm, much=.9)
-    G.paint(b, .010, '#D8FFD0', '#58D098', '#1A1418'); b.patch(lambda p, n, q: (1-smooth(seam(p), .008, .020))*(SEAT(p) < AT[-2])*smooth(noise(p, 6), .35, .55), '#63D8A0', on='flesh', much=.85)
+    G.paint(b, .010, '#D8FFD0', '#58D098', '#1A1418'); b.patch(lambda p, n, q: (1-smooth(seam(p), .008, .020))*(SEAT(p) < AT[-2])*(SEAT(p) > AT[1])*smooth(noise(p, 6), .35, .55), '#63D8A0', on='flesh', much=.85)
     b.patch(lambda p, n, q: smooth(q[:, 1], .72, 1), '#8A5A34', on=['legs', 'fork']+[f'leg{i}_{m}' for i in range(KEEP) for m in 'lr'], much=.8)
     b.patch(lambda p, n, q: smooth(noise(p, 8)*.6+noise(p, 21)*.4, .56, .66)*smooth(n[:, 1], -.1, .5), '#6B7A48', on=['tile', 'roof', 'ridge', 'roofridge'], much=.55); b.patch(lambda p, n, q: (np.abs(np.cos(q[:, 0]*np.pi*(7))) < .18)*1., '#171A22', on='tile', much=.75); b.patch(lambda p, n, q: (np.abs(np.cos(q[:, 0]*np.pi*12)) < .20)*1., '#171A22', on='roof', much=.75); b.patch(lambda p, n, q: (n[:, 1] < -.05)*(np.abs(((q[:, 0]*17) % 1)-.5) < .22), '#7E4A34', on='roof', much=.9); b.patch(lambda p, n, q: (n[:, 1] < -.05)*(np.abs(np.abs(q[:, 1]-.5)-.30) < .035), '#A0603C', on='roof', much=.9)
-G = Crust(6, 50, (-.2, .1, -.3), (.2, .8, .3), lambda p: smooth(p[:, 2], .02, .08)*(1-smooth(p[:, 1], .70, .78))*.9)
+G = Crust(6, 50, (-.2, .1, -.3), (.2, .8, .3), lambda p: smooth(p[:, 2], .02, .08)*(1-smooth(p[:, 1], .70, .78))*(np.abs(p[:, 0]) < .2)*.9)
 raw('krakel_b', grown, size=2048, flesh=9000, face=1.8)
 CARE['krakel_b'] = (('eye', 'lamp'), 1500); S = lambda *n, k=1.0: part('krakel_b', *n, k=k); legs = {f'w{m}{i+1}': S(f'leg{i}_{m}') for i in range(KEEP) for m in 'lr'}
 def glow(p, c): return np.clip(S('lamp', 'eye')(p, c)+smooth(c[:, 1]-c[:, 0], .10, .24)*smooth(c[:, 1], .42, .68), 0, 1)
