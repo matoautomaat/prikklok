@@ -53,7 +53,7 @@ def square(t, e=4.2): return (np.abs(np.cos(t*TAU))**e+np.abs(np.sin(t*TAU))**e)
 def bag(b, name, at, R, y, cuff, n=64, teeth=22):
     """A paper bag: a square with round corners, folded sides, the top turned down over itself, its edge cut in a zigzag. R = half a side."""
     zig = lambda x: 2*np.abs(x-np.floor(x+.5)); C = cuff; H = y; prof = [(0, 0), (R*.86, 0), (R*.95, .012), (R*.99, H*.2), (R*1.02, H*.45), (R*.99, H*.70), (R*.97, H-C*1.05), (R*.97, H-C*.96), (R*1.035, H-C), (R*1.055, H-C*.9), (R*1.05, H-C*.45), (R*1.035, H-.012), (R*1.0, H), (R*.95, H-.014), (R*.92, H-C), (R*.89, H*.62), (0, H*.60)]
-    fold = lambda t, u: 1-.040*np.exp(-(((t*4 % 1)-.5)/.055)**2)*(np.floor(t*4) % 2 == 0)*smooth(u, .08, .2)*(1-smooth(u, .40, .46))+.012*np.sin(t*TAU*5+u*9)*smooth(u, .08, .2)*(1-smooth(u, .8, .9))
+    fold = lambda t, u: 1-.040*np.exp(-((((t*4+.5) % 1)-.5)/.075)**2)*(np.floor(t*4+.5) % 2 == 0)*smooth(u, .08, .2)*(1-smooth(u, .40, .46))+.012*np.sin(t*TAU*5+u*9)*smooth(u, .08, .2)*(1-smooth(u, .8, .9))
     b.lathe(name, prof, 'paper', at, n=n, more=2, wave=lambda t, u: square(t)*fold(t, u)); q = b.parts[-1]; V, U = q['V'], np.array(q['uv'] if 'uv' in q else q['Q']); y0 = at[1]+H-C; w = np.arctan2(V[:, 0]-at[0], V[:, 2]-at[2])/TAU; edge = (1-smooth(np.abs(V[:, 1]-y0), .0, C*.16))*(np.maximum(np.abs(V[:, 0]-at[0]), np.abs(V[:, 2]-at[2])) > R*1.005); V[:, 1] += edge*(zig(w*teeth)-.5)*C*.42
 def crease(b, at, R, y, cuff, on, fold):
     """What makes it paper: a sharp fold on every corner, one down the middle of the sides, crinkles that run every which way, a pale zigzag edge."""
