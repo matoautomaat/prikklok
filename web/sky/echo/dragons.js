@@ -31,9 +31,9 @@ const wet = ms => { const w = skyAt(ms).weather; return w === 'rain' || w === 's
 const begins = (lane, n) => { const L = LANES[lane]; return L.from + n * L.every + rng(hash('dragon', lane, n))() * L.late; };
 function make(lane, n, C, giant) {
   const L = LANES[lane], R = rng(hash('dragon', lane, n)), t0 = L.from + n * L.every + R() * L.late, near = wet(t0 * 1000), dir = R() < 0.5 ? 1 : -1, a = { lane, n, t0, last: L.last, near, dir, key: lane + n, seed: R() * 100, bodies: [] };
-  if (lane === 'wave') { const long = 78 + R() * 30; Object.assign(a, { r: near ? 176 : 320, a0: R() * TAU, v: 9.6, beat: 44 + R() * 8, y: near ? 14 : 24, f: R() * TAU }); a.bodies.push({ kind: (n + 1) % 4, long, i: 0 }); }
-  if (lane === 'round') { const l = near ? round2 : R() < 0.5 ? round2 : round1, m = l[floor(R() * l.length)], long = 58 + R() * 16; Object.assign(a, { m, rho: m.w * 0.55 + 13, v: 8.4, top: m.y + m.h * 0.5 + 7, f: R() * TAU }); a.bodies.push({ kind: (n * 3 + 2) % 4, long, i: 0 }); }
-  if (lane === 'pair') { const k = floor(R() * 2); Object.assign(a, { r: near ? 178 : 318, a0: R() * TAU, y: near ? 40 : 54, f: R() * TAU, rho: near ? 24 : 29 }); a.bodies.push({ kind: k ? INK : JADE, long: 50, i: 0 }, { kind: k ? CLOUD : GOLD, long: 46, i: 1 }); a.pearl = true; }
+  if (lane === 'wave') { const long = near ? 84 : 104 + R() * 16; Object.assign(a, { r: near ? 176 : 316, a0: R() * TAU, v: 10.5, beat: 47 + R() * 8, y: near ? 24 : 42, f: R() * TAU }); a.bodies.push({ kind: (n + 1) % 4, long, i: 0 }); }
+  if (lane === 'round') { const l = near ? round2 : R() < 0.5 ? round2 : round1, m = l[floor(R() * l.length)], long = near ? 64 : 84 + R() * 16; Object.assign(a, { m, rho: m.w * 0.55 + 13, v: 8.4, top: m.y + m.h * 0.5 + 7, f: R() * TAU }); a.bodies.push({ kind: (n * 3 + 2) % 4, long, i: 0 }); }
+  if (lane === 'pair') { const k = floor(R() * 2); Object.assign(a, { r: near ? 178 : 318, a0: R() * TAU, y: near ? 40 : 66, f: R() * TAU, rho: near ? 25 : 36 }); a.bodies.push({ kind: k ? INK : JADE, long: near ? 50 : 70, i: 0 }, { kind: k ? CLOUD : GOLD, long: near ? 46 : 64, i: 1 }); a.pearl = true; }
   if (lane === 'pass') { a.bodies.push({ kind: [GOLD, JADE, CLOUD, INK][((n % 4) + 4) % 4], long: 104 + R() * 14, i: 0 }); a.v = 17.5; a.seek = seek(a, R, C, giant); }
   return a;
 }
@@ -73,14 +73,14 @@ export function place(a, b, t, o) {
   const wag = 0.075 * b.long, q = TAU / (0.62 * b.long); // it swims: a slow wave through the whole body, sideways, and a smaller one up and down
   if (a.lane === 'wave') {
     const end = a.last - b.long / a.v - 8, up = smooth(t, 0, 16) * (1 - smooth(t, end - 16, end)), h = a.a0 + a.dir * a.v * t / a.r, s = t * a.v, r = a.r + wag * sin(s * q), k = a.f + TAU * t / a.beat;
-    o.x = sin(h) * r; o.z = -cos(h) * r; o.y = mix(DEEP, a.y + (a.near ? 32 : 45) * sin(k) + (a.near ? 13 : 20) * sin(k * 0.5 + 1) + wag * 0.5 * sin(s * q * 0.77 + 1), up); return o;
+    o.x = sin(h) * r; o.z = -cos(h) * r; o.y = mix(DEEP, a.y + (a.near ? 30 : 46) * sin(k) + (a.near ? 13 : 24) * sin(k * 0.5 + 1) + wag * 0.5 * sin(s * q * 0.77 + 1), up); return o;
   }
   if (a.lane === 'round') {
     const end = a.last - b.long / a.v, k = smooth(t, 0, end * 0.46) * (1 - smooth(t, end * 0.62, end)), s = t * a.v, r = a.rho * (1 - 0.16 * smooth(k, 0.8, 1)) + wag * 0.6 * sin(s * q), h = a.f + a.dir * s / a.rho;
     o.x = a.m.x + sin(h) * r; o.z = a.m.z + cos(h) * r; o.y = mix(DEEP + min(0, a.m.y - 20) * 0.2, a.top, k) + wag * 0.55 * sin(s * q * 0.77 + 2) * smooth(k, 0, 0.15); return o;
   }
   if (a.lane === 'pair') {
-    const c = heart(a, t, V3), up = c[3], h = a.f + a.dir * t * 0.31 + b.i * PI + 0.25 * sin(t * 0.13 + b.i), r = a.rho * (1 + 0.16 * sin(t * 0.21 + b.i * 2)), az = atan2(c[0], -c[2]), side = cos(h) * r, high = sin(h) * r * 0.76 * up, deep = sin(h) * r * (0.9 - 0.5 * up) + cos(h * 0.5) * 5; // up in a flat ring, and then the ring stands up
+    const c = heart(a, t, V3), up = c[3], h = a.f + a.dir * t * (a.near ? 0.31 : 0.26) + b.i * PI + 0.25 * sin(t * 0.13 + b.i), r = a.rho * (1 + 0.16 * sin(t * 0.21 + b.i * 2)), az = atan2(c[0], -c[2]), side = cos(h) * r, high = sin(h) * r * 0.76 * up, deep = sin(h) * r * (0.9 - 0.5 * up) + cos(h * 0.5) * 5; // up in a flat ring, and then the ring stands up
     o.x = c[0] + cos(az) * side + sin(az) * deep; o.z = c[2] + sin(az) * side - cos(az) * deep; o.y = c[1] + high + wag * 0.3 * sin(t * 1.4 + b.i * 2); return o;
   }
   const w = a.way, d = clamp(t * a.v, 0, w.all); let lo = 0, hi = w.T.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (w.T[m] <= d) lo = m; else hi = m; }
@@ -134,17 +134,17 @@ const PAINT = `uniform sampler2D map; uniform vec3 skyLow, seaLit, skin[4], hair
     if (dI.x < 0.995 && dI.x < fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715)))) || dW.y < -30.0) discard; // it goes as mist goes, and under the clouds there is nothing to see
     vec4 t = texture2D(map, dU); vec3 alb = t.rgb; float glow = clamp((t.a - 0.5) * 2.0, 0.0, 1.0); int kind = int(dK.x + 0.5); float what = dK.y;
     float green = smoothstep(0.015, 0.09, alb.g - alb.r), red = smoothstep(0.10, 0.34, alb.r - alb.g) * step(1.5, what) * (1.0 - step(2.5, what) * step(what, 4.5)); // the sheet is jade and coral: the others get their own colours over it
-    float l = dot(alb, vec3(0.25, 0.65, 0.10)); alb = mix(alb, skin[kind] * (l / 0.46) + max(l - 0.52, 0.0) * 0.5, green * step(0.5, dK.x)); alb = mix(alb, hair[kind] * (0.30 + 2.1 * dot(alb, vec3(0.3, 0.6, 0.1))), red * step(0.5, dK.x));
+    float l = dot(alb, vec3(0.25, 0.65, 0.10)); alb = mix(alb, skin[kind] * pow(l / 0.46, 0.75) + max(l - 0.52, 0.0) * 0.5, green * step(0.5, dK.x)); alb = mix(alb, hair[kind] * (0.30 + 2.1 * dot(alb, vec3(0.3, 0.6, 0.1))), red * step(0.5, dK.x));
     vec3 N = normalize(dN), E = cameraPosition - dW; float far = length(E); E /= far; bool leaf = what > 1.5 && what < 2.5 || what > 4.5 && what < 5.5; if (leaf && dot(N, E) < 0.0) N = -N; vec3 L = skSun; float nv = clamp(dot(N, E), 0.0, 1.0);
-    float h = dot(N, L) * 0.5 + 0.5, lit = smoothstep(0.47, 0.57, h + (l - 0.45) * 0.10), up = N.y * 0.5 + 0.5; vec3 amb = mix(skDown, skUp, smoothstep(0.12, 0.85, up)), shade = skShade * mix(vec3(1.0), amb * 1.55, 0.55) * mix(0.74, 1.0, smoothstep(0.16, 0.52, h)) * 1.10;
+    float h = dot(N, L) * 0.5 + 0.5, lit = smoothstep(0.47, 0.57, h + (l - 0.45) * 0.10), up = N.y * 0.5 + 0.5; vec3 amb = mix(skDown, skUp, smoothstep(0.12, 0.85, up)), shade = skShade * mix(vec3(1.0), amb * 1.55, 0.55) * mix(0.74, 1.0, smoothstep(0.16, 0.52, h)) * 1.32;
     float lum = dot(alb, vec3(0.2126, 0.7152, 0.0722)); vec3 deep = mix(alb * mix(vec3(1.0), alb / max(lum, 0.02), 0.16), skShade * lum * 1.55, 0.10), c = mix(deep * shade, alb * skSunCol * mix(0.93, 1.05, smoothstep(0.55, 1.0, h)), lit) + alb * skSunCol * vec3(1.0, 0.72, 0.5) * smoothstep(0.25, 0.75, lit) * smoothstep(1.0, 0.8, lit) * 0.30;
     float nh = max(dot(N, normalize(L + E)), 0.0); if (!leaf) { c += (alb * 0.6 + 0.35) * skSunCol * smoothstep(0.30, 0.62, pow(nh, 14.0) * (0.55 + 0.9 * glow + 0.6 * l)) * lit * 0.34; // the scales shine like silk
       c += (alb * 0.6 + 0.25) * skRim * smoothstep(0.50, 0.85, 1.0 - nv) * smoothstep(0.25, 0.8, up) * 0.42; c = mix(c, c * vec3(0.34, 0.30, 0.40), near_ * smoothstep(0.34, 0.14, nv) * 0.75); } // the line of the brush round its body
     else c += alb * skSunCol * (pow(max(dot(-E, L), 0.0), 2.0) * 0.6 + 0.10); // the sun shines through the mane
     if (what > 3.5 && what < 4.5) c = max(c, alb * (0.55 + 0.6 * night)) + alb * dI.y * 0.8; // the eyes
-    c += shines[kind] * night * (glow * 0.85 + 0.035) * (0.80 + 0.20 * sin(dK.z * 0.35 - skTime * 1.1)) * dI.y; // at night: a faint light under the skin that runs along it
+    c += shines[kind] * night * (glow * 1.7 + 0.10) * (0.80 + 0.20 * sin(dK.z * 0.35 - skTime * 1.1)) * dI.y; // at night: a faint light under the skin that runs along it
     // the air: it belongs to the far isles, and melts into the clouds below
-    vec3 d = -E; float s = pow(max(dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(skSun.x, 0.0, skSun.z))), 0.0), 4.0), hz = 1.0 - exp(-1.55 * max(far - 24.0, 0.0) / (skFogN.y * 1.25)); hz *= dI.z; c = mix(c, mix(skFogCol, skyLow, 0.35 + 0.5 * s), hz);
+    vec3 d = -E; float s = pow(max(dot(normalize(vec3(d.x, 0.0, d.z)), normalize(vec3(skSun.x, 0.0, skSun.z))), 0.0), 4.0), hz = 0.62 * (1.0 - exp(-1.05 * far / skFogN.y)) * dI.z; c = mix(c, mix(skFogCol, skyLow, 0.35 + 0.5 * s), hz);
     c = mix(c, mix(seaLit, skFogCol, 0.45), smoothstep(-8.0, -26.0, dW.y) * 0.96); gl_FragColor = vec4(c, 1.0);`;
 function bodies(S, look, scene) {
   const U = look.U, line = new THREE.DataTexture(new Float32Array(WIDE * MOST * 2 * 4), WIDE, MOST * 2, THREE.RGBAFormat, THREE.FloatType), u = { ...look.glsl.uniforms, line: { value: line }, map: { value: S.map }, dot_: { value: 0.001 }, q: { value: S.near.userData.Q }, skyLow: U.skyLow, seaLit: U.seaLit, night: U.night, skin: { value: hues(SKIN) }, hair: { value: hues(HAIR) }, shines: { value: hues(GLOW) } };
@@ -218,11 +218,12 @@ export async function createDragons(o) {
     // the photo camera rests on one of them for a while: it turns its head and looks at you
     for (const b of list) { const on = b === best; b.look = clamp(b.look + (on ? dt : -dt * 0.8), 0, 9); const to = on && b.look > 1.8 ? 1 : b.great && b.d < 90 ? 0.35 : 0; b.eye += clamp(to - b.eye, -dt * 0.7, dt * 0.55); if (on && b.look > 1.8 && !b.met) { b.met = true; o.audio?.play?.('note', { n: 2, on: 'bl', vol: 0.35 }); }
       b.H.copy(b.F); const k = b.eye * b.eye * (3 - 2 * b.eye); if (k > 0.001) { const P = b.P, x = e.x - P[0], y = e.y - P[1], z = e.z - P[2], l = hypot(x, y, z), c = (x * b.F.x + y * b.F.y + z * b.F.z) / l, m = k * smooth(c, -0.99, -0.5) * 0.92 + 0; b.H.set(mix(b.F.x, x / l, m), mix(b.F.y, y / l, m), mix(b.F.z, z / l, m)).normalize(); }
-      if (night > 0.3 && b.in && b.P[1] > SEA) F.light(b.P[0], b.P[1], b.P[2], b.body.long * 0.11, hue[b.body.kind], 0.16 * night * b.show); }
+      if (night > 0.3 && b.in && b.P[1] > SEA) for (let i = 0; i < 40; i += 9) F.light(b.P[i * 3], b.P[i * 3 + 1], b.P[i * 3 + 2], b.body.long * (0.15 - i * 0.0016), hue[b.body.kind], 0.17 * night * b.show); }
     // who gets the fine body: the two that you see best
     const order = list.filter(b => (b.in || b.great && b.d < 90) && b.show > 0.01).sort((a, b) => (a.d - (a === best ? 400 : 0)) - (b.d - (b === best ? 400 : 0))), nn = { near: 0, far: 0 }; let row = 0, dark = false;
     for (const b of order) {
-      if (row >= MOST) break; write(b, row); const k = !low && nn.near < 2 && (b.d < 190 || b === best) ? 'near' : 'far', g = B[k].geometry, i = nn[k]++ * 4, A = g.attributes.iA.array, I = g.attributes.iB.array; A[i] = row; A[i + 1] = b.body.long / LONG; A[i + 2] = b.body.kind; A[i + 3] = b.show; I[i] = 1; I[i + 1] = 1; I[i + 2] = now % 3600 + b.body.i * 7; I[i + 3] = b.act.lane === 'round' ? 1 : 0; if (k === 'near' && b.great && b.d < 90 && b.show > 0.6) dark = true; row++;
+      if (row >= MOST) break; write(b, row); const k = !low && nn.near < 2 && (b.d < 190 || b === best) ? 'near' : 'far', g = B[k].geometry, i = nn[k]++ * 4, A = g.attributes.iA.array, I = g.attributes.iB.array; A[i] = row; A[i + 1] = b.body.long / LONG * (b.great ? 1.08 : 1.65); // far away they are a little stouter, or they become a thread
+      A[i + 2] = b.body.kind; A[i + 3] = b.show; I[i] = 1; I[i + 1] = 1; I[i + 2] = now % 3600 + b.body.i * 7; I[i + 3] = b.act.lane === 'round' ? 1 : 0; if (k === 'near' && b.great && b.d < 90 && b.show > 0.6) dark = true; row++;
     }
     for (const k of ['near', 'far']) { const g = B[k].geometry; g.instanceCount = nn[k]; B[k].visible = nn[k] > 0; if (nn[k]) g.attributes.iA.needsUpdate = g.attributes.iB.needsUpdate = true; } B.near.castShadow = dark; if (row) B.line.needsUpdate = true; F.done();
     if (great) wind(great, dt, now); else if (song) { song.stop(); song = null; }

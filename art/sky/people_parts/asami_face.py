@@ -30,6 +30,9 @@ class X(Face):
         """a side parting: high beside it, falling to both temples; the locks hang over the soft edge"""
         x=np.linspace(-.112,.112,57); y=np.interp(x,[-.112,-.078,-.060,-.040,-.018,.004,.022,.040,.060,.078,.112],[1.396,1.406,1.424,1.440,1.4510,1.4585,1.4620,1.4560,1.4400,1.4180,1.402]); y=np.convolve(np.r_[y[0],y[0],y,y[-1],y[-1]],[.1,.2,.4,.2,.1],'valid'); q=[*zip(x,y),(.112,1.482),(-.112,1.482)]
         s.poly(s.P(*[(a,b-.006) for a,b in q]),s.c['shade'],blur=16,k=.8); s.poly(s.P(*q),HAIR,blur=6)
+        r=np.random.default_rng(6)                                                                  # her hair goes up from the edge to the parting: drawn in strokes
+        for a in np.linspace(-.100,.100,58):
+            b=np.interp(a,x,y); e=.030+(a-.030)*.62; c=((86,52,40),(112,70,52),(34,21,19),(74,45,35))[r.integers(4)]; s.line([(a,b+.002),((a+e)/2+(.004 if a>.03 else -.004),b+(1.4850-b)*.5),(e,1.4850)],(.0004,.0019,.0012),c,k=.62,blur=2)
         for a in np.linspace(-.072,.076,46): b=np.interp(a,x,y); d=.10 if a>.022 else -.12; s.line([(a,b+.004),(a+d*.02,b-.0035)],(.0011,.0002),HAIR,k=.7,blur=1)
     def eye(s,g,open_=1.,wide=1.,iris=1.,look=(0,0),tilt=0.,low=0.,wet=False):
         c=s.c; up=[(-1.0,-.46),(-.74,.16),(-.28,.66),(.24,.86),(.70,.68),(1.04,.30)]; dn=[(1.04,.30),(.78,-.28),(.28,-.74),(-.26,-.88),(-.72,-.76),(-1.0,-.46)]

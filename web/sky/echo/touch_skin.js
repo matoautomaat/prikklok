@@ -67,12 +67,30 @@ function* make(form, side, tall, SOFT) {
   // rows are evened out: the same distance on the skin between them
   const mid = Array.from({ length: m }, (_, i) => way.rest(i, 1)), far = [0]; for (let i = 1; i < m; i++) far.push(far[i - 1] + hypot(mid[i][0] - mid[i - 1][0], mid[i][1] - mid[i - 1][1], mid[i][2] - mid[i - 1][2])); way.far = far; way.len = far[m - 1] * tall;
   // outward is where the skin itself looks
-  const Q = g.attributes.normal; let out = 0; for (let i = 0; i < m; i++) { const x = way.rest(max(0, i - 1), 1), y = way.rest(min(m - 1, i + 1), 1), u = way.rest(i, 0), v = way.rest(i, 2), t0 = [y[0] - x[0], y[1] - x[1], y[2] - x[2]], t1 = [v[0] - u[0], v[1] - u[1], v[2] - u[2]], q = way.tri[(i * COLS + 1) * 3]; out += (t0[1] * t1[2] - t0[2] * t1[1]) * Q.getX(q) + (t0[2] * t1[0] - t0[0] * t1[2]) * Q.getY(q) + (t0[0] * t1[1] - t0[1] * t1[0]) * Q.getZ(q) > 0 ? 1 : -1; } way.sign = out >= 0 ? 1 : -1;
+  const Q = g.attributes.normal; let out = 0; for (let i = 0; i < m; i++) { const x = way.rest(max(0, i - 1), 1), y = way.rest(min(m - 1, i + 1), 1), u = way.rest(i, 0), v = way.rest(i, 2), t0 = [y[0] - x[0], y[1] - x[1], y[2] - x[2]], t1 = [v[0] - u[0], v[1] - u[1], v[2] - u[2]], q = way.tri[(i * COLS + 1) * 3]; out += (t0[1] * t1[2] - t0[2] * t1[1]) * Q.getX(q) + (t0[2] * t1[0] - t0[0] * t1[2]) * Q.getY(q) + (t0[0] * t1[1] - t0[1] * t1[0]) * Q.getZ(q) > 0 ? 1 : -1; } way.sign = out >= 0 ? 1 : -1; way.rough = rough(way);
   return way;
 }
 
 // the skin as it is in this picture
 const M = new THREE.Matrix4();
+// points on the skin round one place of the way, never more than about 2 cm apart, also in the middle of big smooth triangles. The hand lies on these.
+function about(way, row) {
+  const i = max(0, min(way.n - 1, Math.round(row / 2) * 2)), l = (way.about ||= []); if (l[i]) return l[i];
+  const g = way.form.geometry, P = g.attributes.position.array, I = g.index.array, [from, count] = way.form.ranges[0], c = way.rest(i, 1), k = 1 / way.tall, r = 0.13 * k, num = new Map(), corner = new Set(), m = [], w = [], id = v => { let q = num.get(v); if (q === undefined) num.set(v, q = num.size); return q; };
+  for (let t = from; t < from + count && w.length < 2200; t += 3) { const a = I[t] * 3, b = I[t + 1] * 3, e = I[t + 2] * 3; let off = 0; for (let q = 0; q < 3; q++) { const lo = min(P[a + q], P[b + q], P[e + q]), hi = max(P[a + q], P[b + q], P[e + q]); off = max(off, lo - c[q], c[q] - hi); } if (off > r) continue;
+    const L = max(hypot(P[a] - P[b], P[a + 1] - P[b + 1], P[a + 2] - P[b + 2]), hypot(P[b] - P[e], P[b + 1] - P[e + 1], P[b + 2] - P[e + 2]), hypot(P[a] - P[e], P[a + 1] - P[e + 1], P[a + 2] - P[e + 2])), n = min(6, Math.ceil(L / (0.02 * k))); const A = id(I[t]), B = id(I[t + 1]), E = id(I[t + 2]);
+    for (let x = 0; x <= n; x++) for (let y = 0; y <= n - x; y++) { const fresh = (x === n || y === n || x + y === 0); if (fresh) { const q = x === n ? A : y === n ? B : E; if (corner.has(q)) continue; corner.add(q); } const u = x / n, v = y / n; let d = 0; for (let q = 0; q < 3; q++) d += (P[a + q] * u + P[b + q] * v + P[e + q] * (1 - u - v) - c[q]) ** 2; if (d > r * r) continue; m.push(A, B, E); w.push(u, v); } }
+  const v = [...num.keys()]; return (l[i] = { v, m: Uint16Array.from(m), w: Float32Array.from(w), n: w.length / 2, at: new Float32Array(v.length * 3), tick: -1 });
+}
+// how far something sticks out under the hand, for every place of the way as the creature stands
+function rough(way) {
+  const P = way.form.geometry.attributes.position.array, out = new Float32Array(way.n);
+  for (let i = 0; i < way.n; i += 2) { const l = about(way, i), c = way.rest(i, 1), x = way.rest(max(0, i - 1), 1), y = way.rest(min(way.n - 1, i + 1), 1), u = way.rest(i, 0), v = way.rest(i, 2), t = [y[0] - x[0], y[1] - x[1], y[2] - x[2]], f = [v[0] - u[0], v[1] - u[1], v[2] - u[2]]; let n = [t[1] * f[2] - t[2] * f[1], t[2] * f[0] - t[0] * f[2], t[0] * f[1] - t[1] * f[0]]; const nl = (hypot(...n) || 1) * way.sign, fl = hypot(...f) || 1, tl = hypot(...t) || 1; let top = 0;
+    for (let j = 0; j < l.n; j++) { const a = l.v[l.m[j * 3]] * 3, b = l.v[l.m[j * 3 + 1]] * 3, e = l.v[l.m[j * 3 + 2]] * 3, U = l.w[j * 2], V = l.w[j * 2 + 1], q = [0, 1, 2].map(z => P[a + z] * U + P[b + z] * V + P[e + z] * (1 - U - V) - c[z]), h = (q[0] * n[0] + q[1] * n[1] + q[2] * n[2]) / nl * way.tall, X = (q[0] * f[0] + q[1] * f[1] + q[2] * f[2]) / fl * way.tall, Y = (q[0] * t[0] + q[1] * t[1] + q[2] * t[2]) / tl * way.tall; if (X > -0.08 && X < 0.06 && abs(Y) < 0.045 && h < 0.13) top = max(top, h - abs(X) * 0.25); }
+    out[i] = top; if (i + 1 < way.n) out[i + 1] = top; }
+  return out;
+}
+
 export function feeler(way) {
   const g = way.form.geometry, P = g.attributes.position.array, J = g.attributes.skinIndex.array, W = g.attributes.skinWeight.array, stamp = new Int32Array(way.n * COLS), memo = new Float32Array(way.n * COLS * 3); let tick = 1, bones = null, m = null;
   const F = { way,
@@ -83,7 +101,7 @@ export function feeler(way) {
       memo[q * 3] = m[0] * X + m[4] * Y + m[8] * Z + m[12]; memo[q * 3 + 1] = m[1] * X + m[5] * Y + m[9] * Z + m[13]; memo[q * 3 + 2] = m[2] * X + m[6] * Y + m[10] * Z + m[14]; return q * 3;
     },
     vertex(v, out) { const x = P[v * 3], y = P[v * 3 + 1], z = P[v * 3 + 2]; let X = 0, Y = 0, Z = 0; for (let b = 0; b < 4; b++) { const u = W[v * 4 + b] / 255; if (!u) continue; const j = J[v * 4 + b] * 16; X += (bones[j] * x + bones[j + 4] * y + bones[j + 8] * z + bones[j + 12]) * u; Y += (bones[j + 1] * x + bones[j + 5] * y + bones[j + 9] * z + bones[j + 13]) * u; Z += (bones[j + 2] * x + bones[j + 6] * y + bones[j + 10] * z + bones[j + 14]) * u; } out.x = m[0] * X + m[4] * Y + m[8] * Z + m[12]; out.y = m[1] * X + m[5] * Y + m[9] * Z + m[13]; out.z = m[2] * X + m[6] * Y + m[10] * Z + m[14]; return out; }, points: P.length / 6, // vertex numbers round one place of the way, for the hand that lies there
-    round(row) { const i = Math.max(0, Math.min(way.n - 1, Math.round(row / 2) * 2)), l = (way.about ||= []); if (l[i]) return l[i]; const c = way.rest(i, 1), r = (0.14 / way.tall) ** 2, o = []; for (let v = 0; v < P.length / 6; v++) if ((P[v * 3] - c[0]) ** 2 + (P[v * 3 + 1] - c[1]) ** 2 + (P[v * 3 + 2] - c[2]) ** 2 < r) o.push(v); return (l[i] = Uint16Array.from(o)); },
+    round: row => about(way, row), blend(l, i, out, tmp) { if (l.tick !== tick) { l.tick = tick; for (let v = 0; v < l.v.length; v++) { F.vertex(l.v[v], tmp); l.at[v * 3] = tmp.x; l.at[v * 3 + 1] = tmp.y; l.at[v * 3 + 2] = tmp.z; } } const A = l.at, a = l.m[i * 3] * 3, b = l.m[i * 3 + 1] * 3, c = l.m[i * 3 + 2] * 3, u = l.w[i * 2], w = l.w[i * 2 + 1], q = 1 - u - w; out.x = A[a] * u + A[b] * w + A[c] * q; out.y = A[a + 1] * u + A[b + 1] * w + A[c + 1] * q; out.z = A[a + 2] * u + A[b + 2] * w + A[c + 2] * q; return out; },
     at(row, col, out) { // between the points: row and col may be broken numbers
       row = clamp(row, 0, way.n - 1); col = clamp(col, 0, COLS - 1); const i = min(way.n - 2, Math.floor(row)), c = min(COLS - 2, Math.floor(col)), u = row - i, v = col - c, a = F.spot(i, c), b = F.spot(i + 1, c), d = F.spot(i, c + 1), e = F.spot(i + 1, c + 1), ka = (1 - u) * (1 - v), kb = u * (1 - v), kd = (1 - u) * v, ke = u * v;
       out.x = memo[a] * ka + memo[b] * kb + memo[d] * kd + memo[e] * ke; out.y = memo[a + 1] * ka + memo[b + 1] * kb + memo[d + 1] * kd + memo[e + 1] * ke; out.z = memo[a + 2] * ka + memo[b + 2] * kb + memo[d + 2] * kd + memo[e + 2] * ke; return out;
@@ -105,7 +123,7 @@ function seat_(F, B, up, sit, LONG, tight) {
       for (const low of sit === null ? [1, 0] : [sit]) for (const lean of [0, 0.15, 0.3, 0.45, 0.6]) { const H = HIP[1 - low], sl = sin(lean), cl = cos(lean), arm = -side, sy = H + TORSO * cl + 0.02, sf = TORSO * sl - 0.03 * low - sl * 0.1 + 0.035;
         for (let d = 0.16; d < 0.95; d += 0.04) {
           let hit = 0; for (let y = 0; y < 18; y++) { if (e[y] < -8) continue; const h = y * 0.1 + 0.05, front = h < H ? (low ? 0.13 : 0.12) : h < H + 0.62 ? 0.12 + (h - H) * sl / cl * (h < H + TORSO ? 1 : 0.9) - sl * 0.1 : -9; hit += max(0, e[y] + 0.015 + front - d); } if (hit > tight) continue;
-          let sum = 0, run = 0, from = 0, a0 = -1, a1 = -1; for (let i = 0; i < pts.length; i++) { const p = pts[i], n = nor[i], wx = p[0] + n[0] * 0.03 - mx, wy = p[1] + n[1] * 0.03, wz = p[2] + n[2] * 0.03 - mz, df = d - (wx * hx + wz * hz) - sf, dl = wx * lx + wz * lz - arm * 0.12, dy = wy - sy, far = hypot(df, dl, dy), look = ((hx * df + lx * -dl) * n[0] - dy * n[1] + (hz * df + lz * -dl) * n[2]) / (far || 1); const ok = far < LONG && far > 0.15 && df > 0.02; if (ok) { if (!run) from = i; run++; const w = run * (from < 3 ? 1.35 : 1) + clamp(look, -0.5, 0.6) * 0.8 - abs(far - 0.32) * 0.5; if (w > sum) { sum = w; a0 = from; a1 = i; } } else run = 0; }
+          let sum = 0, run = 0, from = 0, a0 = -1, a1 = -1; for (let i = 0; i < pts.length; i++) { const p = pts[i], n = nor[i], wx = p[0] + n[0] * 0.03 - mx, wy = p[1] + n[1] * 0.03, wz = p[2] + n[2] * 0.03 - mz, df = d - (wx * hx + wz * hz) - sf, dl = wx * lx + wz * lz - arm * 0.12, dy = wy - sy, far = hypot(df, dl, dy), look = ((hx * df + lx * -dl) * n[0] - dy * n[1] + (hz * df + lz * -dl) * n[2]) / (far || 1); const ok = far < LONG && far > 0.15 && df > 0.02 && way.rough[min(way.n - 1, i * step)] < (tight > 0.8 ? 0.12 : 0.045); if (ok) { if (!run) from = i; run++; const w = run * (from < 3 ? 1.35 : 1) + clamp(look, -0.5, 0.6) * 0.8 - abs(far - 0.32) * 0.5; if (w > sum) { sum = w; a0 = from; a1 = i; } } else run = 0; }
           const score = sum - hit * 22 - lean * 1.1 - abs(over - 0.02) * 3 - abs(psi) * 0.012 + (low && mid[1] < 0.72 ? 0.5 : 0) + (!low && mid[1] > 0.95 ? 0.7 : 0); if (a1 > a0 && (!best || score > best.score)) best = { x: mx + hx * d, z: mz + hz * d, yaw: atan2(-hx, -hz), arm, low, lean, from: a0 * step, to: min(way.n - 1, a1 * step), score, hit, side, psi, d };
         } } } }
   return best;
