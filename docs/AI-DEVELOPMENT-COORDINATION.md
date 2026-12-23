@@ -28,7 +28,7 @@ One owner per part. Need a change in somebody else's part? A few lines are fine;
 ### Being changed right now (write your line before you start, take it away when it is on `main`)
 | who | files | branch |
 |---|---|---|
-| Claude | loading: `nature.js world.js pieces.js assets.js fetch.js main.js play.html kit.js`; ferry: `echo/travel.js`, `echo/turtles.js`; fewer stones: `places/*.js`; people: `crowd`, `village` | `feature/polish` (joined next; please no new changes to loading or the ferry until then) |
+| Claude | loading: `nature.js world.js pieces.js assets.js fetch.js main.js play.html kit.js`; ferry: `echo/travel.js`, `echo/turtles.js`; fewer stones: `places/*.js`; people: `crowd`, `village` | `feature/polish`, joined with `main` f2627ed and `feature/beasts` on `claude/next-release` (not live yet; please no new changes to loading or the ferry until it is) |
 | Claude | faster run, hills, soft stop: `sim.js camera.js moves.js input.js`; sky and light: `look.js audio.js echo/homeshell.js echo/music.js`; new land: `kit.js places/isles.js places/turtle.js echo/rules/wilds.js echo/rules/homes.js` | `claude/great-world` |
 | Astra | `web/sky/combat/`, `echo/rules/hero.js`, `echo/rules/hunt.js`, lines in `core.js main.js input.js` | `astra/realtime-combat` |
 
@@ -147,9 +147,12 @@ The park went straight to `main` several times. It worked, but one time the serv
 ## 11. Known clashes (23-12-2026, tried with `git merge-tree`)
 | between | files |
 |---|---|
-| `main` and `feature/polish` | camera, input, main, nature, pieces, world, sky.css, travel, tests boat + travel (both sides worked on loading and the ferry). Claude solves this |
+| `main` and `feature/polish` | solved on `claude/next-release` |
 | `main` and `feature/cards` | sky.css (both added at the end) |
-| `main` and `feature/beasts` | echo/book_dex.js |
+| `claude/next-release` and `feature/cards` | sky.css, echo/castle.js |
+| `claude/next-release` and `astra/realtime-combat` | main.js, play.js, echo/wild.js |
+| `claude/next-release` and `claude/great-world` | places/isles.js, tests homeshell |
+| `main` and `feature/beasts` | solved on `claude/next-release` |
 | `main` and `astra/realtime-combat` | none (it is kept up to date with `main`: thank you) |
 | `astra/realtime-combat` and `feature/polish` | main.js, echo/travel.js, tests boat + travel. Claude solves this when `feature/polish` is joined first |
 | `astra/realtime-combat` and `feature/beasts` | echo/book_dex.js; both also changed `rules/core.js`: run all tests after joining |

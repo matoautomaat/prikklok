@@ -10,6 +10,7 @@ const RED = '#c0604c', BLUE = '#6f88a6', GREY = '#a7a3ac', WOOD = '#94705a', LAN
   haunt: { tint: ['#b4c2ab', '#849680'], hole: ['#7d7080', '#645868'], on: [] },
   fair: { tint: ['#ead9a2', '#cdb676'], on: [[-27, 5, 7, RED, 8], [27, 5, 7, BLUE, 8], [41, 19, 3.5, GREY], [30, -29, 42, -19, '#6d5c86'], [-10, -36, 10, -32, RED], [-4, 29.5, 4, 32.5, RED], ...[[-7, 24], [-7, 17], [-7, 11], [7, 24], [7, 17], [7, 11]].map(([x, z], i) => [x * 1.15, z, 2, i % 2 ? RED : '#3f8d84', 6]), [0, -3, 3.4, '#8fc7cf']] },
   peak: { tint: ['#bcc6b4', '#93a08f'], hole: ['#a09fb0', '#6d6d80'], on: [] },
+  park: { tint: ['#cfdb9a', '#a9bf74'], on: [] },
 }, WOODS = { tree_round: ['#8fae5c', 2.4], tree_gold: ['#dfb04c', 2.4], tree_maple: ['#d08a4c', 2.4], elder_a: ['#5f8a5e', 4.4], elder_b: ['#5f8a5e', 4.4], bamboo: ['#9fbf62', 1.6] };
 const K = 4, EDGE = 5; // dots of the painting per metre; metres of air round it
 const hex = c => [1, 3, 5].map(i => parseInt(c.slice(i, i + 2), 16));
@@ -20,6 +21,7 @@ export function createMap(C) {
   const keyOf = s => (TINT[s.area] ? s.area : C.areaAt(s.x, s.z)?.key) || 'meadow';
   const land = LAND[C.key] || {}, TWO = (k, been) => (land.tint && been ? land.tint : been ? TINT[k] || TINT.meadow : ['#e9e2cc', '#ddd4ba']);
   function* paint(areas, K) { // low isles first, so what floats higher lies over them with a soft shadow
+    K = Math.min(K, Math.sqrt(9.8e5 / (W * H))); // the park is ten times as big as the rest: never more than four megabytes, a phone has to hold it
     const e = document.createElement('canvas'), n = K / 2, u = K / 4; e.width = Math.ceil(W * K); e.height = Math.ceil(H * K); const g = e.getContext('2d'), p = (x, z) => [(x - X0) * K, (z - Z0) * K];
     for (const s of lands.slice().sort((a, b) => a.y - b.y)) {
       const w = Math.ceil((s.x1 - s.x0) * n) + 2, h = Math.ceil((s.z1 - s.z0) * n) + 2, k = keyOf(s), [a, b] = TWO(k, land.tint || areas.includes(k)).map(hex), q = document.createElement('canvas'), c = (q.width = w, q.height = h, q.getContext('2d')), im = c.createImageData(w, h), d = im.data, V = land.hole && new Float32Array(w * h);
