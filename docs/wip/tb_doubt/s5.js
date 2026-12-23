@@ -1,0 +1,4 @@
+const L = require('./lib.js'), fs = require('fs'), tr = fs.readFileSync(__dirname + '/trainer.js', 'utf8'), st = o => `const [X0, Y0, Z0, YAW] = ${JSON.stringify(o.at)}, MINE = ${JSON.stringify(o.mine)}, THEIRS = ${JSON.stringify(o.theirs)}, SEED = ${o.seed || 3}, F0 = {}, TR = '${o.tr}'; ${tr}`;
+module.exports = [
+  { name: 'e2', start: st({ at: [66, 0.6, 26, 0.9], tr: 'ember.easy', mine: [['vonkel', 1, 16], ['porsela', 1, 16], ['bambas', 1, 15], ['mosso', 1, 14]], theirs: [['theepo', 1, 13], ['vonkel', 1, 14]] }), times: '-3,j3,0.3,j0,0.2,j1,0.2x7,j5', js: [L.press('[data-tray=change]'), L.press('[data-change="1"]'), '', L.ask, '', `return JSON.stringify([...document.querySelectorAll(".du-life")].map(e => e.innerText.replace(/\\n/g, " ") + [e.getBoundingClientRect().x|0, e.getBoundingClientRect().y|0]))`] },
+];
