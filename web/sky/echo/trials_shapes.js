@@ -3,7 +3,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { maker } from './finds_shapes.js';
 
-const { cos, sin, PI, max, min } = Math, C = h => new THREE.Color(h), clamp = x => max(0, min(1, x)), mix = (a, b, k) => C(a).lerp(C(b), clamp(k));
+const { cos, sin, PI, max, min } = Math, HUE = new Map(), C = h => (typeof h !== 'string' ? h : HUE.get(h) || HUE.set(h, new THREE.Color(h)).get(h)).clone(), clamp = x => max(0, min(1, x)), mix = (a, b, k) => C(a).lerp(C(b), clamp(k));
 // the stone of every zone: two tiles, the seam between them, the low walls, what grows on top, the rock
 export const TINT = {
   meadow: ['#e9dcbb', '#dccba4', '#a89672', '#cdbb97', '#8fae62', '#b9a98c'], grove: ['#cbd0ae', '#b9c19c', '#7f8a68', '#a3aa88', '#6f9a5c', '#8f9681'],
