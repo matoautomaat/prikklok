@@ -18,7 +18,7 @@ def look(b, at, r, dir, skin, lid=36, wide=52, both=True, **paint):
 def lay(b, pts, n=9):
     """A drawn line laid ON the skin: points between, each pushed to the surface, so a mouth never breaks off."""
     q = path(np.array(pts, float), 1, 8)[0]
-    for _ in range(12): d = b.field(q); g = np.c_[tuple((b.field(q+e)-b.field(q-e))/.004 for e in np.eye(3)*.002)]; q = q-g*(d/np.maximum((g*g).sum(1), .2))[:, None]*.8
+    for _ in range(40): d = b.field(q); g = np.c_[tuple((b.field(q+e)-b.field(q-e))/.004 for e in np.eye(3)*.002)]; q = q-g*(d/np.maximum((g*g).sum(1), .5))[:, None]*.6
     return q
 
 
