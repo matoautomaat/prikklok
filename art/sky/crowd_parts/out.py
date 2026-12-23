@@ -21,6 +21,7 @@ def normals(V, F):
 def rot(ax, d): c, s = math.cos(math.radians(d)), math.sin(math.radians(d)); return A(*{'x': ((1, 0, 0), (0, c, -s), (0, s, c)), 'y': ((c, 0, s), (0, 1, 0), (-s, 0, c)), 'z': ((c, -s, 0), (s, c, 0), (0, 0, 1))}[ax]).reshape(3, 3)
 SIT = dict(thl=[('x', -88)], thr=[('x', -88)], shl=[('x', 86)], shr=[('x', 86)], ual=[('z', -30), ('x', -20)], uar=[('z', 30), ('x', -35)], fal=[('y', -60), ('z', -20)], far=[('y', 70), ('z', 20)], chest=[('x', 6)])
 UP = dict(ual=[('z', 60)], uar=[('z', -10), ('y', 60)], fal=[('z', 40)], far=[('y', 40)], thl=[('x', -26)], thr=[('x', 24)], shr=[('x', 30)], head=[('y', 30)])
+REACH = dict(thl=[('x', -88)], thr=[('x', -88)], shl=[('x', 86)], shr=[('x', 86)], ual=[('y', -75), ('z', -15)], uar=[('y', 80), ('z', 10)], fal=[('y', -50)], far=[('y', 75), ('z', -30)], chest=[('y', 14), ('x', 8)], head=[('y', -40), ('x', 10)])
 def bend(q, turns):
     """the points in another pose, to see what stays hidden"""
     r = q['rest']; M, T = [], []; o = np.zeros_like(q['V'])
@@ -32,8 +33,8 @@ def bend(q, turns):
 def trim(q):
     """triangles that nobody can ever see (inside a jacket, under a hood), standing, sitting or with the arms up, are left out"""
     from kit import Tree, f4, i4
-    F = q['F']; see = q['W'][F][:, :, 16:21].sum(2).max(1) > .5
-    for P in ({}, SIT, UP): V = bend(q, P); n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n = unit(n); t = Tree(f4(V), i4(F)); see |= np.max([np.nan_to_num(t.open(f4((V[F] * A(*w)[None, :, None]).sum(1)), f4(n), 64, 1000., .002)) for w in ((1/3, 1/3, 1/3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8))], 0) > .10 # so far away that only rays into the open count
+    F = q['F']; loose = q['W'][F][:, :, 16:21].sum(2).max(1) > .5; see = loose.copy() # the skin behind eyes and mouth stays: those pieces move and get smaller
+    for P in ({}, SIT, UP, REACH): V = bend(q, P); n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); n = unit(n); t = Tree(f4(V), i4(F[~loose])); see |= np.max([np.nan_to_num(t.open(f4((V[F] * A(*w)[None, :, None]).sum(1)), f4(n), 64, 1000., .002)) for w in ((1/3, 1/3, 1/3), (.8, .1, .1), (.1, .8, .1), (.1, .1, .8))], 0) > .05 # so far away that only rays into the open count
     F = F[see]; keep = np.unique(F); m = np.full(len(q['V']), -1); m[keep] = np.arange(len(keep)); q['F'] = m[F]; q['nb'] = int((keep < q['nb']).sum())
     for k in ('V', 'U', 'W', 'M', 'tint', 'N', 'C'):
         if k in q: q[k] = q[k][keep]
