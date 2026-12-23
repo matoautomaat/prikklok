@@ -588,11 +588,11 @@ def rider(p, coat, trim, hair, headgear=0, arms=0):
         if headgear == 3: p.lathe([(0, 1.05), (.14, 1.0), (.195, .88), (.20, .84)], 12, 'plaster', b=0, soft=70, tint=trim); bulbs_(p, V3(0, 1.07, 0), .05, CREAM)
 def bulbs_(p, c, r, tint):
     with p.at(*c): p.lathe([(0, r), (r * .8, r * .55), (r, 0), (r * .8, -r * .55), (0, -r)], 7, 'plaster', b=0, soft=80, tint=tint)
-@piece(MOVE, lo=False)
+@piece(MOVE)
 def fair_rider0(p): rider(p, TEAL, CREAM, col(.30, .20, .18), 1, 1)
-@piece(MOVE, lo=False)
+@piece(MOVE)
 def fair_rider1(p): rider(p, RED, NAVY, col(.42, .26, .18), 2, 0)
-@piece(MOVE, lo=False)
+@piece(MOVE)
 def fair_rider2(p): rider(p, HONEY, TEAL, col(.24, .20, .26), 3, 1)
 
 # ------------------------------------------------------------------ writing it down

@@ -98,14 +98,14 @@ export async function createTravel(o) {
         o.audio?.play?.('glide'); sound?.wind?.(1); const goal = far.find(f => f.key === to), bear = goal ? Math.atan2(-goal.off[0], -goal.off[2]) : berth.yaw; let v = 0, yaw = berth.yaw; boat.beat = 1; trip.t = 0;
         await run((dt, q) => { // away from the rim, up, and round to the other turtle
           q.t += dt; const u = q.t; v = Math.min(24, v + dt * (u < 1 ? 5 : 9)); const turn = soft((u - 1.2) / 2.8), was = yaw; yaw = berth.yaw + wrap(bear - berth.yaw) * turn; B.yaw = yaw; B.bank = mix(B.bank, clamp(wrap(yaw - was) / Math.max(dt, 0.004) * 0.5, -0.4, 0.4), 1 - Math.exp(-dt * 4)); B.tilt = mix(B.tilt, 0.05 + 0.16 * soft(u / 1.6), 1 - Math.exp(-dt * 3));
-          const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += (1.4 + 3.4 * soft(u / 2)) * dt * soft(u / 0.9); wind = clamp(v / 24); ride(); lens(dt, { k: 2.2 + 1.2 * soft(u / 2) }); if (state === 'fail') return true; return state === 'ready' && (u > TRIP || skip && u > 0.5) || u > 26;
+          const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += (1.4 + 3.4 * soft(u / 2)) * dt * soft(u / 0.9); wind = clamp(v / 24); ride(); const o_ = soft((u - 0.8) / 2.4); if (goal) goal.close = 0.36 + 0.64 * Math.exp(-Math.max(0, u - 1) / 3.4); lens(dt, { back: mix(9.2, 11.5, o_), up: mix(3.6, 6.4, o_), look: mix(16, 34, o_), high: mix(1.6, 3.2, o_), k: 2.2 + 1.2 * soft(u / 2) }); if (state === 'fail') return true; return state === 'ready' && (u > TRIP || skip && u > 0.5) || u > 26;
         });
         if (state !== 'ready') { ui.cloud(true, true); await nap(430); home(); ui.cloud(false, true); ui.say(say('wind', lang), { icon: 'breeze' }); return; } // nothing was taken down: you stand on the jetty again
-        openVeil(stage, to, lang); o.audio?.play?.('whoosh'); let s = 0; await run(dt => { s += dt; const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += 2 * dt; ride(); lens(dt, { back: mix(9.2, 6, soft(s)), k: 4 }); return s > 0.62; }); go(to);
+        openVeil(stage, to, lang); o.audio?.play?.('whoosh'); let s = 0; await run(dt => { s += dt; const [fx, fz] = ahead(); B.x += fx * v * dt; B.z += fz * v * dt; B.y += 2 * dt; ride(); lens(dt, { back: mix(11.5, 7, soft(s)), up: mix(6.4, 4.6, soft(s)), look: 34, high: 3.2, k: 4 }); return s > 0.62; }); go(to);
       } finally { off(); }
     }, 40).finally(() => { if (!gone && trip && !veil) home(); });
   }
-  function home() { rider = null; trip = null; wind = 0; sound?.wind?.(0); boat.beat = 0.4; Object.assign(B, berth, { tilt: 0, bank: 0 }); put(); set(J.x - sx * 0.8, J.y, J.z - sz * 0.8, J.yaw + Math.PI); }
+  function home() { for (const f of far) f.close = 1; rider = null; trip = null; wind = 0; sound?.wind?.(0); boat.beat = 0.4; Object.assign(B, berth, { tilt: 0, bank: 0 }); put(); set(J.x - sx * 0.8, J.y, J.z - sz * 0.8, J.yaw + Math.PI); }
   const place = () => { put(); boat.group.updateMatrixWorld(true); seat.set(...SEAT); boat.hull.localToWorld(seat); }, ride = () => { place(); rider = { x: seat.x, y: seat.y, z: seat.z, yaw: B.yaw + Math.PI }; };
 
   function land() { // the boat comes in from the clouds, past the head of the turtle, and you step on the jetty
@@ -134,7 +134,7 @@ export async function createTravel(o) {
     update(dt, real) {
       now = real; const f = look.U?.fogN?.value; T.update(dt, real, me); trip?.step?.(dt); if (spin > 0) { spin = Math.max(0, spin - dt / 2.4); const k = 1 - soft(spin); B.yaw = berth.yaw - Math.PI * (1 - k) * 0 ; Object.assign(B, { x: berth.x, y: berth.y, z: berth.z, tilt: 0, bank: 0, yaw: berth.yaw + Math.PI * (1 - k) }); } put();
       if (rider) { me.x = rider.x; me.y = rider.y; me.z = rider.z; X.x = rider.x; X.y = rider.y; X.z = rider.z; X.yaw = me.yaw = rider.yaw; }
-      for (const q of far) q.group.position.set(camera.position.x * 0.8 + q.off[0], q.off[1], camera.position.z * 0.8 + q.off[2]); hazed.value.value.set(120, mist, -500, -1200);
+      for (const q of far) { const k = q.close ?? 1; q.group.position.set(camera.position.x * 0.8 + q.off[0] * k, q.off[1] * mix(0.2, 1, k) + (k < 1 ? camera.position.y * (1 - k) * 0.6 : 0), camera.position.z * 0.8 + q.off[2] * k); } hazed.value.value.set(120, mist, -500, -1200);
       if (!trip && !map) { const d = Math.hypot(me.x - (J.x + sx * 4.2), me.z - (J.z + sz * 4.2)); near = d < 3.4 && Math.abs(me.y - J.y) < 1.6 ? { id: 'boat', d: Math.max(0.3, d * 0.5), icon: 'glide', label: say('board', lang), x: berth.x, z: berth.z, use: choose } : null; } else near = null; if (map && Math.hypot(p.vx, p.vz) > 2.5) map.shut();
       sound?.update?.(dt, { me, wind, real });
     },

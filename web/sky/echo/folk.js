@@ -119,7 +119,7 @@ export async function createFolk({ w, look = w.look, kinds = KINDS }) {
 
   // ---------------------------------------------------------------- somebody new
   function make(kind, { variant = 0, size = 1 } = {}) {
-    if (kind === 'dragon') { const d = dragons.make({ variant, size }); all.push(d); return d; }
+    if (kind === 'dragon') { const d = dragons.make({ variant, size }); d.list = all; all.push(d); return d; }
     if (!LOOKS[kind]) kind = 'visitor'; const kindKey = kind === 'visitor' ? 'visitor' + variant % 4 : kind; D.lot(kindKey); const L = { ...LOOKS[kind], ...(LOOKS[kind].each?.[variant % 4] || {}) }, K = body(kindKey), set = L.sets[(kind === 'visitor' ? floor(variant / 4) : variant) % L.sets.length], own = kind === 'visitor' ? L.skin[variant % 4] : null;
     const P = { kind, kindKey, variant, L, K, size, slot: D.slot(), x: 0, y: 0, z: 0, yaw: 0, co: 1, si: 0, px: 0, py: 0, pz: 0, vx: 0, vz: 0, fw: 0, on: true, seen: false, d: 0, shown: 1, glow_: L.glow ?? 0.85, g: new Float64Array(NG), c: new Float64Array(NG), v: new Float64Array(NG), quick: 1, move: 'idle', was: 'idle', t: 0, end: 0, then: null, speed: 1, life: D.stat.near + all.length * 2.7, beat: 0, seat: 0.46, knees: 0, tuck: 0, dangle: kindKey === 'visitor2', F: [{ t: -1 }, { t: -1 }], FT: [[0, 0, 0], [0, 0, 0]], hands: [[0, 0, 0], [0, 0, 0]], held: [!!L.right, !!L.left], sleeve: { p: new Float64Array(4), v: new Float64Array(4), x: [0, 0], z: [0, 0] }, hang: { p: new Float64Array(24), v: new Float64Array(24) }, lastYaw: 0, blink: 1 + all.length * 0.37 % 3, eye: null, look_: 'open', says: false, fresh: true, born: true, age: 0, reach: (L.tall || 1.7) / 1.7 };
     P.height = (L.tall || 1.7) * size; const rows = D.rows, o = P.slot * ROW * 4; rows.fill(0, o, o + ROW * 4);

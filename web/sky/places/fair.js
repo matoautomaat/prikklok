@@ -14,7 +14,7 @@ export const STALLS = [['rings', -7.4, 23.6], ['noodles', -7.4, 17.2], ['fish', 
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 1, level }), { C, decor } = K; C.seed = WORLD; C.open = true;
   C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.guards = [];
-  C.live = ['./echo/fair.js', 'createFair']; C.texts = TEXTS;
+  C.live = ['./echo/fair.js', 'createFair']; C.organ = [CAROUSEL.x, 4, CAROUSEL.z]; C.texts = TEXTS;
   turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI }); // the head in the west: from the top of the coaster you look it in the eye
   const [px, pz] = AT.pond, ground = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1), hills: [[px, pz, 13.6, -1.5], [-63, 12, 9, 1.3], [66, -8, 8, 1.1], [18, -46, 7, 0.9]], h: 8 }); ground.area = 'fair';
   const top = (x, z) => ground.top(x, z), body = (x, y, z, r, h) => K.cyl(x, y, z, r, { look: 'none', h }), block = (x, y, z, hx, hz, h, o = {}) => K.box(x, y, z, hx, hz, { look: 'none', h, ...o });
@@ -35,13 +35,13 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [x, z] of [[-3.9, 37], [3.9, 37], [-4.4, 20.4], [4.4, 20.4], [-4.4, 14], [4.4, 14], [-18, -13], [19, -9], [35, -8.6], [-33, 15.6], [31, 17.4], [-40.4, 27.4], [3.6, -25], [-3.6, -25]]) lamp(x, z, x < 0 ? 0 : PI);
 
   // ---------------------------------------------------------- the rides: what stands still
-  decor('fair_wheel_legs', WHEEL.x, 0, WHEEL.z); for (const q of [-1, 1]) for (const p of [-1, 1]) body(WHEEL.x + q * 7.6, 3, WHEEL.z + p * 3.1, 0.55, 3); block(WHEEL.x, 0.9, WHEEL.z + 3.5, 3.4, 2.1, 0.9); ramp(WHEEL.x, 0, WHEEL.z + 8.8, WHEEL.x, 0.9, WHEEL.z + 5.55, 1.7);
+  for (const q of [-1, 1]) for (const p of [-1, 1]) body(WHEEL.x + q * 7.6, 3, WHEEL.z + p * 3.1, 0.55, 3); block(WHEEL.x, 0.9, WHEEL.z + 3.5, 3.4, 2.1, 0.9); ramp(WHEEL.x, 0, WHEEL.z + 8.8, WHEEL.x, 0.9, WHEEL.z + 5.55, 1.7);
   decor('fair_carousel_floor', CAROUSEL.x, 0, CAROUSEL.z); body(CAROUSEL.x, 0.2, CAROUSEL.z, CAROUSEL.deck + 0.9, 0.2); K.cyl(CAROUSEL.x, CAROUSEL.floor, CAROUSEL.z, CAROUSEL.deck, { look: 'none', h: 0.45, spin: PI * 2 / CAROUSEL.T }); body(CAROUSEL.x, 5, CAROUSEL.z, 1.35, 5);
   decor('fair_swing_mast', SWING.x, 0, SWING.z); body(SWING.x, 0.5, SWING.z, 2.6, 0.5); body(SWING.x, 8, SWING.z, 1.05, 8);
   decor('fair_tower', TOWER.x, 0, TOWER.z); body(TOWER.x, 0.35, TOWER.z, 3.6, 0.35); body(TOWER.x, 30, TOWER.z, 1.15, 30);
   { const a = Math.atan2(POND.dock[0], POND.dock[1]), r = POND.r + 0.4; decor('fair_dock', px + Math.sin(a) * r, 0, pz + Math.cos(a) * r, a); block(px + Math.sin(a) * r, 0.12, pz + Math.cos(a) * r, 1.4, 1.4, 0.4, { yaw: a }); K.water(px, POND.y, pz, [[0, 0, POND.r + 0.6]]); K.cyl(px, POND.y - 0.12, pz, POND.r - 0.4, { look: 'none', h: 0.6 }); }
-  decor('fair_ghosthouse', GHOST.x, 0, GHOST.z); block(GHOST.x, 7.5, GHOST.z + (GHOST.z0 + GHOST.z1) / 2, GHOST.hx, (GHOST.z1 - GHOST.z0) / 2, 7.5, { wall: true });
-  decor('fair_station', COASTER.x, 0, COASTER.z); block(COASTER.x + 3.2, 0.95, COASTER.z - 1, 1.9, 7, 0.95); ramp(COASTER.x + 8.4, 0, COASTER.z - 1, COASTER.x + 5.1, 0.95, COASTER.z - 1, 1.7); block(COASTER.x, 4.6, COASTER.z + 13, 3.2, 6, 4.6);
+  block(GHOST.x, 7.5, GHOST.z + (GHOST.z0 + GHOST.z1) / 2, GHOST.hx, (GHOST.z1 - GHOST.z0) / 2, 7.5, { wall: true });
+  block(COASTER.x + 3.2, 0.95, COASTER.z - 1, 1.9, 7, 0.95); ramp(COASTER.x + 8.4, 0, COASTER.z - 1, COASTER.x + 5.1, 0.95, COASTER.z - 1, 1.7); block(COASTER.x, 4.6, COASTER.z + 13, 3.2, 6, 4.6);
   decor('fair_booth', -5.4, 0, 35.4, 0.5); body(-5.4, 3, 35.4, 1.1, 3);
 
   // the track: it stands on posts where there is land, elsewhere paper balloons hold it up (echo/fair.js draws both). Only posts you can bump into are bodies
@@ -69,5 +69,6 @@ export const TEXTS = {
   'fair.rings': ['Ringen gooien', '套圈'], 'fair.lanterns': ['Lampionnen', '点灯笼'], 'fair.fish': ['Papieren vissen', '钓纸鱼'], 'fair.noodles': ['Noedels', '面条'], 'fair.buns': ['Dumplings', '饺子'], 'fair.gifts': ['Hoedjes en ballonnen', '帽子和气球'],
   'fair.boo': ['Boe!', '哇!'], 'fair.comes': ['Hij komt eraan', '马上就来'], 'fair.won': ['Voor jou!', '送给你!'], 'fair.nice': ['Mooi!', '漂亮!'], 'fair.yum': ['Lekker!', '真好吃!'], 'fair.look': ['Kijk rond met je duim', '用拇指环顾四周'], 'fair.steer': ['Sturen met je duim', '用拇指控制方向'],
   'fair.t.rings': ['Tik als de ring boven een flesje hangt', '圆环对准瓶子时点一下'], 'fair.t.lanterns': ['Tik als het vlammetje een lampion raakt', '火苗碰到灯笼时点一下'], 'fair.t.fish': ['Tik als een vis bij je net is', '鱼靠近网时点一下'], 'fair.t.eat': ['Tik om te eten', '点一下吃一口'],
+  'fair.t.gifts': ['Tik voor iets anders', '点一下换一个'], 'fair.try': ['Passen', '试一试'], 'fair.s.play': ['Kom je spelen?', '来玩吗?'], 'fair.s.eat': ['Vers gemaakt!', '刚做好的!'],
   'fair.balloon': ['Een ballon', '气球'], 'fair.mill': ['Een windmolentje', '小风车'], 'fair.hat': ['Een feesthoed', '派对帽'],
 };

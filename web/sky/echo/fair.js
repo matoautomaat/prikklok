@@ -3,10 +3,10 @@
 // the jump button changes between your own eyes and a look at yourself, the quiet button is the way out, at any moment.
 //   const L = createFair(X)     X: see need_ in main.js. Called like echo/resto.js: update, near, busy, hands, pose, view, stop, first, where, dispose
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
-import { createHerds } from '../herd.js';
 import * as R from '../places/fair_rides.js';
 import { createScene } from './fair_scene.js';
 import { createStalls } from './fair_stalls.js';
+import { createFolks } from './fair_folk.js';
 
 const { sin, cos, min, max, abs, PI, hypot, atan2, exp, floor, asin } = Math, TAU = PI * 2, V = THREE.Vector3;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, soft = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, wrap = a => a - TAU * Math.round(a / TAU);
@@ -52,7 +52,7 @@ export async function createFair(X) {
 
   // ================================================================ sitting down, looking round, getting out
   const ride_ = { on: null, k: 0, look: { yaw: 0, pitch: 0, idle: 9 }, eyes: true, gone: 0, wait: 0 }, from = { x: 0, y: 0, z: 0 }; let near = null, lookT = 0;
-  const lens = { k: 1, dur: 1, pos: new V(), q: new THREE.Quaternion(), fov: 50, was: new V(), wasQ: new THREE.Quaternion(), wasF: 50 }, M = new THREE.Matrix4(), E = new V(), D = new V(), U = new V(), Z = new V(), q0 = new THREE.Quaternion();
+  const lens = { k: 1, dur: 1, pos: new V(), q: new THREE.Quaternion(), fov: 50, was: new V(), wasQ: new THREE.Quaternion(), wasF: 50 }, M = new THREE.Matrix4(), E = new V(), D = new V(), U = new V(), Z = new V(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), E3 = new V();
   const hold = dur => { lens.k = 0; lens.dur = dur; lens.was.copy(w.camera.position); lens.wasQ.copy(w.camera.quaternion); lens.wasF = w.camera.fov; };
   let camYaw = 0; const CP = 0.25;
   function enter(def) {
@@ -67,7 +67,7 @@ export async function createFair(X) {
     if (d > 6) { ride_.on = null; X.hop({ x: to[0], y: to[1], z: to[2], yaw: to[3] }); } else { p.x = to[0]; p.y = to[1] + 0.02; p.z = to[2]; p.yaw = to[3]; p.vx = p.vy = p.vz = 0; p.ground = null; hold(0.9); play('tap'); }
   }
   const OUT = { id: 'out', d: 0, x: 0, y: 0, z: 0, icon: 'back', label: t('fair.out'), use: () => leave() };
-  const St = createStalls(X, { group, S, say, once, play, sound, clock: () => T });
+  const F = createFolks(X, () => T), St = createStalls(X, { S, say, play, sound, clock: () => T }); St.env.hold = hold; St.env.back = yaw => { cam.yaw = yaw; cam.pitch = CP; hold(0.8); lookT = 0.3; near = null; };
 
   // the button: the nearest thing you can do
   function choose() {
@@ -78,7 +78,7 @@ export async function createFair(X) {
 
   // the lens, after everybody else had their say (ui.frames): from your seat
   function look(dt) {
-    const c = w.camera, r = ride_.on; if (lens.k < 1) lens.k = min(1, lens.k + dt / lens.dur); if (!r) { if (lens.k < 1) glide(c, c.position, c.quaternion, c.fov); return; }
+    const c = w.camera, r = ride_.on; if (lens.k < 1) lens.k = min(1, lens.k + dt / lens.dur); if (!r) { if (St.busy) { const f = St.lens(lens.pos, D); lens.q.setFromRotationMatrix(M.lookAt(lens.pos, D, U.set(0, 1, 0))); glide(c, lens.pos, lens.q, c.aspect < 0.85 ? f : f - 14); if (St.hides) you.root.visible = false; } else if (lens.k < 1) glide(c, E3.copy(c.position), q1.copy(c.quaternion), c.fov); return; }
     const L = ride_.look, dy = wrap(cam.yaw - camYaw), dp = cam.pitch - CP; cam.yaw = camYaw; cam.pitch = CP; if (abs(dy) + abs(dp) > 1e-5) { L.yaw = wrap(L.yaw + dy); L.pitch = clamp(L.pitch + dp, -1.25, 1.2); L.idle = 0; } else L.idle += dt;
     const def = r.def, turnBy = def.key === 'boats' ? 0 : 1; if (turnBy && hypot(stick.x, stick.z) > 0.2) { L.yaw = wrap(L.yaw - stick.x * 1.7 * dt); L.pitch = clamp(L.pitch + stick.z * 0.9 * dt, -1.25, 1.2); L.idle = 0; } if (def.back_ && L.idle > 2.2) { const k = exp(-dt * 1.3 * soft((L.idle - 2.2) / 1.2)); L.yaw *= k; L.pitch *= k; } if (def.far && L.idle > 1.2) L.yaw *= exp(-dt * 2);
     seatAt(O); const s = def.back, lp = O.loop || 0, flat = (def.flat ?? 1), f = D.set(O.f[0], O.f[1] * mix(flat, 1, lp), O.f[2]);
@@ -91,23 +91,31 @@ export async function createFair(X) {
     if (ride_.eyes && ride_.eyesK > 0.6 && lens.k > 0.75 && !def.far) you.root.visible = false; else if (ride_.k >= 1) { M.makeBasis(Z.set(O.u[1] * O.f[2] - O.u[2] * O.f[1], O.u[2] * O.f[0] - O.u[0] * O.f[2], O.u[0] * O.f[1] - O.u[1] * O.f[0]), U.set(...O.u), D.set(...O.f)); you.root.quaternion.setFromRotationMatrix(M); you.root.position.set(O.x - O.u[0] * 0.42, O.y - O.u[1] * 0.42, O.z - O.u[2] * 0.42); you.root.updateMatrixWorld(true); }
   }
   function glide(c, pos, q, fov) { const k = soft(lens.k); if (k < 1) { E.copy(lens.was).lerp(pos, k); q0.copy(lens.wasQ).slerp(q, k); c.position.copy(E); c.quaternion.copy(q0); fov = mix(lens.wasF, fov, k); } else { c.position.copy(pos); c.quaternion.copy(q); } if (abs(c.fov - fov) > 0.02) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(); }
-  const offFrame = ui.each(dt => { if (closed) return; look(min(dt, 0.1)); S.draw(dt); });
+  const offFrame = ui.each(dt => { if (closed) return; dt = min(dt, 0.1); look(dt); St.wear(dt, !you.root.visible); F.draw(dt); S.draw(dt); });
+
+  // ---------------------------------------------------------------- what you hear and what happens on the way
+  const noise = { whee: 0, wet: 0, boo: -1 }; const loop = (id, name, o) => X.sound?.loop?.(id, name, o);
+  function way(r, dt) {
+    const k = r?.def.key, train = k === 'fast' || k === 'calm'; if (!r) { if (noise.on) { noise.on = 0; loop('fr.chain', null); loop('fr.rush', null); loop('fr.engine', null); if (noise.song) X.sound?.song?.('fair', {}); noise.song = 0; } return; } if (!noise.on) { noise.on = 1; Object.assign(noise, { whee: 0, wet: 0, boo: -1 }); if (k === 'carousel') { X.sound?.song?.('carousel', { vol: 0.8 }); noise.song = 1; } }
+    r.def.seat(r, O); const v = O.v || 0; if (train) { loop('fr.chain', O.f[1] > 0.22 && v < 8 && v > 0.4 ? 'chain' : null, { vol: 0.7 }); loop('fr.rush', v > 5 ? 'rush' : null, { vol: clamp((v - 4) / 16, 0, 1) }); if (O.f[1] < -0.45 && !noise.whee) { noise.whee = 1; sound('whee'); } if (O.f[1] > 0.3 && v < 6) noise.whee = 0; const wet = abs(O.x - 15.6) < 4 && abs(O.z + 68.2) < 2.4 && O.y < 10; if (wet && !noise.wet) { sound('splash'); input.tick?.(20); } noise.wet = wet; if (wet) w.fx?.burst?.('puff', O.x + O.f[0] * 2, O.y + 0.8, O.z + O.f[2] * 2, { n: 3 }); }
+    else if (k === 'tower') { const fall = O.v > 6 && O.f; loop('fr.rush', O.v > 5 ? 'rush' : null, { vol: clamp(O.v / 16, 0, 1) }); if (fall && !noise.whee) { noise.whee = 1; sound('whee'); } if (O.v < 1) noise.whee = 0; } else if (k === 'swing') loop('fr.rush', 'rush', { vol: 0.3 }); else if (k === 'boats') loop('fr.engine', 'engine', { vol: 0.15 + 0.12 * v }); else if (k === 'ghost') { loop('fr.engine', v > 0.4 ? 'engine' : null, { vol: 0.35 }); const g = S.boo(r.i, T); if (g && g.i !== noise.boo) { noise.boo = g.i; sound('boo', { vol: 0.6 }); input.tick?.(14); if (g.i % 2 === 0) F.say(g, 'fair.boo', 1.5); } } void dt;
+  }
 
   return {
-    group, S, ride: ride_, seek(d) { shift += d; T += d; if (ride_.on) ride_.on.t += d; }, settle() { lens.k = 1; ride_.k = 1; }, // for looking at the rides in pictures
+    group, S, F, ride: ride_, seek(d) { shift += d; T += d; if (ride_.on) ride_.on.t += d; }, settle() { lens.k = 1; ride_.k = 1; }, // for looking at the rides in pictures
     R, get T() { return T; }, enter: k => { const r = { def: RIDES[k], i: 0, wait: 0, t: 0 }; if (r.def.train) r.i = standing(r.def.train, r.def.n).i; r.def.enter?.(r); sit(r); }, rides: RIDES, stalls: St, boat,
     get busy() { return ride_.on ? ride_.on.def.key : St.busy; }, get near() { return ride_.on ? OUT : St.busy ? St.out : near; }, get view() { return ride_.on ? { dist: 4, up: 1 } : St.view; },
     update(dt, real) {
       const goal = (X.W?.t ?? T + dt) + shift; T += dt; const d = goal - T; if (abs(d) > 0.6) T = goal; else T += d * min(1, dt * 0.6); night = w.look.U?.night?.value ?? 1;
       float(min(dt, 0.05)); const r = ride_.on; if (r) { r.t += dt; ride_.k = min(1, ride_.k + dt / (r.def.rise || 0.75)); }
       if (pending) { const q = pending.def, u = q.train ? standing(q.train, q.n) : null; if (hypot(me.x - q.at[0], me.z - q.at[2]) > q.r + 1.5) pending = null; else if (u ? u.wait < 0.2 : R.towerQ(pending.i, T) < R.TOWER.stay - 0.8) { if (u) pending.i = u.i; sit(pending); } }
-      if ((lookT -= dt) < 0) { lookT = 0.12; choose(); } S.update(dt, T, { night, others, boat, ride: r, me }); St.update(dt, T, night);
+      if ((lookT -= dt) < 0) { lookT = 0.12; choose(); } S.update(dt, T, { others, boat, ride: r }); St.update(dt, T); F.update(dt, T, { busy: r ? r.def.key : St.busy }); way(r, dt);
     },
-    pose(at, x) { const r = ride_.on; if (!r) { St.pose(at, x); return; } seatAt(O); const k = soft(ride_.k), yaw = atan2(O.f[0], O.f[2]), arc = sin(PI * k) * (0.35 + max(0, O.y - from.y) * 0.12); at.x = mix(from.x, O.x, k); at.y = mix(from.y, O.y - 0.42, k) + (k < 1 ? arc : 0); at.z = mix(from.z, O.z, k); at.yaw = wrap(from.yaw + wrap(yaw - from.yaw) * k); at.vx = at.vy = at.vz = 0; at.moving = false; x.x = at.x; x.y = at.y; x.z = at.z; x.yaw = at.yaw; x.anim = k > 0.35 ? (r.cheer > 0 ? 'cheer' : 'sit') : 'jump'; },
+    pose(at, x) { const r = ride_.on; if (!r) { St.pose(at, x); return; } seatAt(O); const k = soft(ride_.k), yaw = atan2(O.f[0], O.f[2]), arc = sin(PI * k) * (0.35 + max(0, O.y - from.y) * 0.12); at.x = mix(from.x, O.x, k); at.y = mix(from.y, O.y - 0.42, k) + (k < 1 ? arc : 0); at.z = mix(from.z, O.z, k); at.yaw = wrap(from.yaw + wrap(yaw - from.yaw) * k); at.vx = at.vy = at.vz = 0; at.moving = false; x.x = at.x; x.y = at.y; x.z = at.z; x.yaw = at.yaw; x.anim = k > 0.35 ? 'sit' : 'rise'; },
     hands(r) { stick.x = r.x || 0; stick.z = r.z || 0; if (ride_.on) { if (r.jump && !held) { ride_.eyes = !ride_.eyes; play('tap'); } held = !!r.jump; } else St.hands(r); },
-    stop() { if (ride_.on) leave(); St.stop(); }, async first() { await S.ready; },
+    stop() { if (ride_.on) leave(); St.stop(); }, async first() { await Promise.race([Promise.all([S.ready, F.ready]), new Promise(r => setTimeout(r, 6000))]); },
     where(n) { const r = RIDES[n]; if (r) { const a = r.out || [r.at[0] + r.r * 0.8, 0, r.at[2] + r.r * 0.3, 0]; return { x: r.at[0] * 0.7 + a[0] * 0.3, y: r.at[1], z: r.at[2] * 0.7 + a[2] * 0.3, yaw: PI }; } return St.where(n) || C.start; },
-    dispose() { closed = true; offFrame(); St.dispose(); S.dispose(); group.removeFromParent(); },
+    dispose() { closed = true; offFrame(); way(null, 0); St.dispose(); F.dispose(); S.dispose(); group.removeFromParent(); },
   };
 }
 let held = false;
