@@ -43,3 +43,6 @@ t6.jpg seen: wheel, carousel, swing, coaster good; street 203k, most views 130-2
 ## 10:02 FINISHED
 Final pack 325671 bytes is in. t8.jpg seen: tower cabin free of the roof, rings, buns, gifts, children good. Tests fair 29, fair_play 24, travel 12 green.
 Still open: buns counter 254k triangles and gifts 214k (limit 200k); the last tower lens change (down 0.27) is only tested in node; the tower roof dissolves a little before the outside lens; whole-land view 224k; speed on a real phone not measured.
+
+## 11:08 third maker went on (joined version)
+Folder $S/ld_fair2 (harness of the checker copied: own server 8463, browser 9531; `bash run.sh 1 x.js`; pids in server.pid / browser.pid). Plan: play swing, tower, fast, six stalls (tapping and leaving early), numbers per spot, hour 0.4/0.9, Chinese, sound error.
