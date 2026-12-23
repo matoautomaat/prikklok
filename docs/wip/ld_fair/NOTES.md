@@ -35,3 +35,5 @@ Final pack is in (325927 bytes, made with fair.py as it is now). Mounts now have
 
 ## 09:42
 t6.jpg seen: wheel, carousel, swing, coaster good; street 203k, most views 130-200k, 72-111 calls. Since then: lens of buns/noodles, warmer dumplings, lighter creatures beyond 4.5 m, w.hush 0.8. Tour t7 in the queue checks these (t7.log, shots/t7.jpg). Tests 29 + 24 green.
+
+09:47: tower roof 2 m higher (the cabin went into it at the top): bake again -> new.pack -> fair.pack, then tour t8.
