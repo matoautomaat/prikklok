@@ -2,64 +2,60 @@
 import numpy as np
 from head_shape import unit, step, gauss, quads, normals, surface, RINGS, TURN
 from hair_kit import SHAPE
-from face_paint import uv
+from face_paint import uv, curve
 L = np.linspace
 nape = lambda b: .075 * step(128, 108, b)                                            # short hair: free ears, longer in the neck
 def moved(rows, top=0., side=0., back=0., front=0.): return [(y + top * step(1.40, 1.58, y), x + side * (x > 0), a + front * (a > 0), b + back * (b > 0)) for y, x, a, b in rows if y > 1.30]
-def tips(H, items, w=.04, t=.012, **k): [H.lock([H.P(*q) for q in path], w * f, t, **k) for f, path in items]
+def parting(x=0., back=-.02, y=1.474, h=.0):
+    """hair that starts along a line from the hairline (x) to the crown: root(a) for H.shell"""
+    from head_shape import step as st
+    def at(H): A, B, C = np.array([x, y, .150]), np.array([x * .8, 1.545, .098]), np.array([x * .4, H.top - .003, back]); return lambda a: (lambda t: (1 - t) ** 2 * A + 2 * t * (1 - t) * (B * 1.0 + np.array([0, .022 + h, .012])) + t * t * C)(float(st(20, 118, abs(a))))
+    return at
+def tuft(H, a, y, e, l=.075, w=.036, t=.014, side=0., **k):
+    """a loose tip that sticks out: the ragged outline of the drawings"""
+    H.lock([H.P(a - side * .9, y + l * .62, -.004), H.P(a - side * .25, y + l * .18, .010 + e * .2), H.P(a + side * .6, y - l * .30, e)], w, t, form=(.6, 1., 0.), seg=3, **k)
+def short_back(H, n=9, low=1.262, ear=1.338, depth=.012, zig=.018, tuck=-.004, a0=62, rows=5, **k): H.shell(a0, 360 - a0, n, lambda a: low + (ear - low) * step(134, 108, abs(a)), depth, zig, tuck=tuck, rows=rows, **k)
 
-def fringe(H, y=1.385, turns=(-46, -30, -13, 4, 20, 36, 50), root=1.562, w=.043, sweep=6, **k):
-    for i, a in enumerate(turns): H.lock([H.P(a * .55, root, .002), H.P(a * .92, 1.475, .006), H.P(a + sweep * .5, y + .035, .003), H.P(a + sweep, y - .008 * (i % 2), -.004)], w, .010, form=(.6, 1., .95, .72, 0.), seg=5, key=i % 2 == 0, **k)
-def bob(H, p, hem=1.222, side=.010, puff=0., n=10, wild=0., fr=True):
-    H.shape(moved(SHAPE, side=side, back=.006) + [(1.290, .134 + side * .5, .150, .142), (1.240, .136 + side * .5, .140, .136), (1.205, .128 + side * .5, .120, .124), (1.10, .10, .10, .10)]); H.cap(54, hem + .012)
-    for i, a in enumerate(L(68, 292, n)):
-        f = 1 if a < 180 else -1; r = H.rng.random(3); H.lock([H.P(a * .9 + 18, 1.578, 0), H.P(a, 1.505, .004), H.P(a, 1.37, .004), H.P(a - f * 2, hem + .050, .003), H.P(a + (r[0] - .5) * 10, hem - .004 + (r[1] - .5) * .014, -.008 + wild * (r[2] + .3))], .078, .012, tile='back' if 110 < a < 250 else 'lock', form=(.34, .92, 1., .96, .34 if not wild else 0.), seg=6, key=True)
-    for f in (1, -1): H.lock([H.P(f * 20, 1.566, .003), H.P(f * 47, 1.49, .008), H.P(f * 57, 1.39, .006), H.P(f * 55, 1.29, .002), H.P(f * 52, hem + .008, -.004)], .044, .012, form=(.5, 1., .9, .8, 0.), seg=6, key=True)
-    if fr: fringe(H)
+def bob(H, p, hem=1.222, side=.010, n=10, flick=0., fr=True, zig=.012):
+    H.shape(moved(SHAPE, side=side * .6, back=.006, top=.004) + [(1.290, .134 + side * .5, .150, .142), (1.240, .137 + side * .5, .140, .138), (1.205, .130 + side * .5, .120, .126), (1.10, .10, .10, .10)]); H.shell(52, 308, n, lambda a: hem, .009, zig, tuck=-.010, flick=flick, rows=6, inner=2)
+    for f in (1, -1): H.lock([H.P(f * 26, 1.560, .002), H.P(f * 46, 1.49, .009), H.P(f * 55, 1.39, .008), H.P(f * 54, 1.30, .004), H.P(f * 50, hem + .012, -.004)], .040, .011, tile='lock', form=(.6, 1., .9, .8, 0.), seg=5, key=True)
+    if fr: H.shell(-56, 56, 6, lambda a: 1.386 - .010 * abs(a) / 56, .008, .013, out=.003, tuck=-.008, rows=5, tile='lock', bend=lambda a, t: 7 * t * t); H.lock([H.P(2, 1.545, .008), H.P(5, 1.47, .012), H.P(11, 1.405, .006), H.P(13, 1.372, -.004)], .030, .009, tile='lock', form=(.5, 1., .8, 0.), seg=4)
 def girl(H, p):
-    bob(H, p, hem=1.236, side=.014, n=9, wild=.016, fr=False); fringe(H, 1.392, (-48, -28, -9, 10, 29, 47), w=.050, sweep=-7)
+    bob(H, p, hem=1.246, side=.018, n=9, flick=.016, fr=False, zig=.020); H.shell(-56, 56, 5, lambda a: 1.402 - .016 * abs(a) / 56, .009, .015, out=.003, tuck=-.006, rows=5, tile='lock', bend=lambda a, t: -9 * t * t)
+    for a, y, d in ((-70, 1.265, -14), (72, 1.262, 14), (-112, 1.255, -12), (116, 1.258, 12), (-158, 1.252, -10), (160, 1.255, 10)): tuft(H, a, y, .026, .085, .040, side=d)
     # the bow and its ribbon
-    A = [H.P(a, y, .0125) for a, y in ((-84, 1.36), (-80, 1.44), (-66, 1.525), (-30, 1.577), (30, 1.581), (66, 1.525), (80, 1.44), (84, 1.36))]; n = 7 if not H.far else 4; from face_paint import curve
-    C = curve(A, n); O = H.out(C); back = np.array([0, .25, -1.]) * .017; H.sheet(np.stack([C - back, C + back], 0), 'red', us=np.zeros(n), vs=np.zeros(2), made=1., flip=False)
-    K = H.P(34, 1.578, .022); X, Y = unit(np.array([.93, -.30, .10])), unit(np.array([.30, .93, .06])); Z = np.cross(X, Y)
+    A = [H.P(a, y, .0100) for a, y in ((-84, 1.36), (-80, 1.44), (-66, 1.525), (-20, 1.584), (30, 1.584), (66, 1.525), (80, 1.44), (84, 1.36))]; n = 9 if not H.far else 4; C = curve(A, n); d = np.array([0, .25, -1.]) * .015; H.sheet(np.stack([C - d, C + d], 0), 'red', us=np.zeros(n), vs=np.zeros(2), made=1.)
+    K = H.P(34, 1.578, .020); X, Y = unit(np.array([.93, -.30, .10])), unit(np.array([.30, .93, .06])); Z = np.cross(X, Y)
     for f in (1, -1):
-        W = [K + X * f * a + Y * b + Z * c for a, b, c in ((.004, .008, .004), (.036, .034, .000), (.074, .030, -.004), (.066, .000, .006), (.040, -.012, .006), (.004, -.008, .004), (.036, .010, .020))]; F = np.array([(0, 1, 6), (1, 2, 6), (2, 3, 6), (3, 4, 6), (4, 5, 6), (5, 0, 6)]); F = F if f < 0 else F[:, ::-1]; N = normals(np.array(W), F); g = 1 if (N[6] @ Z) > 0 else -1; F = F if g > 0 else F[:, ::-1]; N = N * g; U = np.broadcast_to(uv('red', 0., 0.), (7, 2)); H.add(W, N + Z * .3, F, U, [.72, .92, 1., 1., .9, .7, 1.05], 1.); H.add(np.array(W) - Z * .004, -N - Z * .3, F[:, ::-1], U, .8, 1.)
+        W = np.array([K + X * f * a + Y * b + Z * c for a, b, c in ((.004, .009, .004), (.036, .036, .000), (.076, .032, -.004), (.068, .000, .006), (.040, -.013, .006), (.004, -.009, .004), (.036, .010, .020))]); F = np.array([(i, (i + 1) % 6, 6) for i in range(6)]); N = normals(W, F)
+        if N[6] @ Z < 0: F = F[:, ::-1]; N = -N
+        U = np.broadcast_to(uv('red', 0., 0.), (7, 2)); H.add(W, N + Z * .3, F, U, [.70, .92, 1., 1., .88, .66, 1.05], 1.); H.add(W - Z * .004, -N - Z * .3, F[:, ::-1], U, .8, 1.)
     H.curl(K + Z * .004, .0125, n=Z, tile='red', h=1., key=True)
-def waves(H, p, y1=.985):
-    s = p.get('part', 1.); q = 1 if s > 0 else -1; H.shape(moved(SHAPE, top=.004, side=.006) + [(1.290, .128, .150, .142), (1.200, .134, .128, .146), (1.10, .136, .10, .148), (.99, .118, .085, .138), (.90, .09, .08, .12)]); H.cap(62, 1.05)
-    for i, a in enumerate(L(100, 260, 6)): # behind: wide waves that end in points
-        r = H.rng.random(3) - .5; z = .014 * (1 if i % 2 else -1); H.lock([H.P(a, 1.574), H.P(a, 1.49, .005), H.P(a, 1.36, .004), H.P(a + 5 * z / .014, 1.24, .004 + abs(z) * .5), H.P(a - 5 * z / .014, 1.13, .004), H.P(a + 6 * z / .014, y1 + .03 + r[0] * .04, .012), H.P(a, y1 - .03 + r[1] * .05, -.004)], .092, .015, tile='back', form=(.35, .95, 1., 1., .95, .6, 0.), seg=8, key=True)
-    for f in (1, -1): # beside the face, then before the shoulder
-        k = f == q; a0 = 26 * s * .5; H.lock([H.P(a0 + f * 3, 1.576, .003), H.P(a0 * .5 + f * 32, 1.512, .013), H.P(f * 60, 1.415, .013), H.P(f * 70, 1.30, .007), H.P(f * 62, 1.20, .010), H.P(f * 72, 1.10, .010), H.P(f * 60, 1.02 if f < 0 else 1.06, .004)], .064, .015, form=(.45, 1., .95, 1., .9, .6, 0.), seg=8, key=True, closed=True)
-        H.lock([H.P(a0 + f * 8, 1.577, .000), H.P(f * 52, 1.525, .010), H.P(f * 82, 1.42, .009), H.P(f * 88, 1.29, .006), H.P(f * 82, 1.17, .012), H.P(f * 92, 1.06, .006), H.P(f * 80, .985, -.004)], .080, .015, form=(.4, 1., 1., 1., .9, .6, 0.), seg=8, key=True, closed=True)
-        H.lock([H.P(a0 + f * 2, 1.572, .004), H.P(a0 * .6 + f * 26, 1.500, .012), H.P(f * 47, 1.425, .010), H.P(f * 56, 1.345, .012)], .034, .010, form=(.5, 1., .8, 0.), seg=4)
-        H.lock([H.P(f * 128, 1.40, .006), H.P(f * 122, 1.26, .014), H.P(f * 128, 1.12, .014), H.P(f * 118, 1.02, .022)], .050, .013, tile='back', form=(.3, 1., .7, 0.), seg=5)
+def waves(H, p, y1=1.00):
+    s = p.get('part', 1.); q = 1 if s > 0 else -1; x = .030 * s; H.shape(moved(SHAPE, top=.006, side=.008, back=.004) + [(1.290, .134, .150, .148), (1.200, .140, .128, .152), (1.10, .140, .105, .152), (.99, .124, .085, .140), (.90, .09, .08, .12)]); w = lambda a, t: 5.5 * np.sin(t * 9 + a * .03) * step(.25, .5, t)
+    H.shell(54, 306, 9, lambda a: y1 + .055 * step(100, 70, abs(a)), .014, .042, root=parting(x)(H), tuck=0., rows=9, inner=5, bend=w)
+    for f in (1, -1): # from the parting along the face, then before the shoulder
+        k = f == q; r = parting(x)(H); H.lock([r(0) + [f * .004, .004, -.002], H.P(f * 27 + 6 * s, 1.500, .014), H.P(f * 52, 1.415, .013), H.P(f * 63, 1.31, .008), H.P(f * 57, 1.21, .012), H.P(f * 67, 1.12, .012), H.P(f * 56, 1.035, .004)], .058, .014, form=(.35, 1., .95, 1., .9, .6, 0.), seg=8, key=True, closed=True); H.lock([r(20) + [0, .004, 0], H.P(f * 42 + 6 * s, 1.520, .012), H.P(f * 70, 1.42, .012), H.P(f * 80, 1.30, .010), H.P(f * 74, 1.18, .014), H.P(f * 84, 1.07, .010), H.P(f * 74, .985, -.002)], .062, .014, form=(.35, 1., 1., 1., .9, .6, 0.), seg=8, closed=True)
+        H.lock([r(4) + [f * .006, .003, 0], H.P(f * 36 + 5 * s, 1.462, .014), H.P(f * 48, 1.395, .012), H.P(f * 53, 1.330, .016)], .026, .009, form=(.5, 1., .8, 0.), seg=4)
+    for a, y, d in ((128, 1.13, 12), (-126, 1.10, -12), (152, 1.02, -10), (-150, 1.03, 10)): tuft(H, a, y, .022, .15, .040, side=d)
 def straight(H, p):
-    H.shape(moved(SHAPE, side=-.004, top=-.004) + [(1.290, .113, .140, .134), (1.200, .110, .110, .134), (1.00, .108, .09, .130), (.84, .098, .08, .120), (.80, .09, .07, .115)]); H.cap(64, .90)
-    for i, a in enumerate(L(98, 262, 6)): H.lock([H.P(a, 1.572), H.P(a, 1.49, .003), H.P(a, 1.33, .003), H.P(a, 1.15, .003), H.P(a, .98, .002), H.P(a, .845 + .010 * (i % 2), -.002)], .084, .012, tile='back', form=(.35, .98, 1., 1., .96, .60), seg=7, key=True)
-    for f in (1, -1):
-        H.lock([H.P(f * 3, 1.576, .002), H.P(f * 33, 1.515, .009), H.P(f * 58, 1.41, .008), H.P(f * 72, 1.28, .003), H.P(f * 74, 1.12, .006), H.P(f * 74, .93, .002)], .062, .013, form=(.45, 1., .95, .95, .85, .3), seg=8, key=True, closed=True)
-        H.lock([H.P(f * 6, 1.578), H.P(f * 58, 1.52, .006), H.P(f * 86, 1.41, .005), H.P(f * 94, 1.26, .002), H.P(f * 92, 1.07, .003), H.P(f * 90, .90, -.002)], .078, .013, form=(.4, 1., 1., 1., .95, .5), seg=7, key=True, closed=True)
+    H.shape(moved(SHAPE, side=-.006, top=-.004) + [(1.290, .116, .140, .134), (1.200, .112, .110, .134), (1.00, .110, .09, .130), (.84, .100, .08, .120), (.78, .09, .07, .115)]); H.shell(56, 304, 9, lambda a: .872, .007, .012, root=parting(0., y=1.478)(H), tuck=-.004, rows=8, inner=5)
+    for f in (1, -1): r = parting(0., y=1.478)(H); H.lock([r(0) + [f * .003, .003, -.002], H.P(f * 27, 1.505, .010), H.P(f * 53, 1.41, .008), H.P(f * 66, 1.29, .004), H.P(f * 69, 1.13, .007), H.P(f * 68, .945, .002)], .054, .012, form=(.35, 1., .95, .95, .85, .25), seg=8, key=True, closed=True)
 def messy(H, p, hat=False):
-    r = H.rng; H.shape(moved(SHAPE, top=.010, side=.004, back=.002) + [(1.290, .108, .15, .120), (1.240, .080, .13, .092), (1.190, .07, .1, .08)]); H.cap(66, 1.262, hem=nape)
-    big = [(-54, 1.415), (-37, 1.380), (-20, 1.366), (-5, 1.372), (11, 1.384), (26, 1.364), (41, 1.378), (57, 1.412)]
-    for i, (a, y) in enumerate(big): # over the forehead, parted a little left of the middle
-        f = 1 if a > 3 else -1; H.lock([H.P(6 + a * .30, 1.588, .002), H.P(4 + a * .78, 1.520, .020), H.P(a, 1.445, .015), H.P(a + f * (3 + 6 * r.random()), y, .001 + .007 * r.random())], .046, .015, form=(.5, 1., .9, 0.), seg=5, key=i % 2 == 0)
-    for i, a in enumerate(L(74, 286, 9)): # round the head: thick locks that flick outwards
-        f = 1 if a < 180 else -1; low = 1.262 if abs(a - 180) < 56 else 1.318; H.lock([H.P(a, 1.580, .002), H.P(a, 1.500, .014), H.P(a, 1.405, .012), H.P(a + f * 4, low + .040, .004), H.P(a + f * (r.random() * 14 - 2), low - .006, .014 * r.random())], .078, .017, tile='back' if abs(a - 180) < 60 else 'lock', form=(.4, 1., 1., .72, 0.), seg=5, key=True)
-    for a, y, e in ((-78, 1.455, .040), (80, 1.45, .042), (-112, 1.42, .038), (110, 1.40, .040), (-146, 1.42, .036), (150, 1.44, .038), (-62, 1.52, .034), (64, 1.525, .036), (-20, 1.584, .036), (150, 1.578, .036), (38, 1.582, .034)): # loose tips: the ragged outline of the drawings
-        if hat and y > 1.43: continue
-        k = r.random() * 20 - 10; H.lock([H.P(a - k, y + .045 if y < 1.55 else y + .002, .000), H.P(a, y + .008, .022), H.P(a + k, y - .028 if y < 1.55 else y - .012, e)], .036, .014, form=(.5, 1., 0.), seg=3, roll=k)
-    for f in (1, -1): H.lock([H.P(f * 66, 1.47, .010), H.P(f * 70, 1.40, .006), H.P(f * 70, 1.325, -.006)], .034, .010, form=(.6, 1., 0.), seg=3)
+    r = H.rng; H.shape(moved(SHAPE, top=.012, side=.004, back=.002) + [(1.290, .110, .15, .122), (1.240, .084, .13, .096), (1.190, .07, .1, .08)]); short_back(H, 9, depth=.016, zig=.022, flick=.010, a0=60)
+    H.shell(-60, 60, 6, lambda a: 1.392 - .018 * abs(a) / 60 + .010 * np.sin(a * .13), .014, .022, out=.005, mid=.012, tuck=-.004, rows=5, tile='lock', bend=lambda a, t: (8 if a > 4 else -8) * t * t)
+    for a, b, y in ((-34, -44, 1.374), (-10, -20, 1.366), (22, 32, 1.362), (44, 56, 1.382)): H.lock([H.P(a * .4, 1.590, .000), H.P(a * .8, 1.530, .020), H.P(a, 1.455, .020), H.P(b, y, .002)], .040, .015, form=(.5, 1., .85, 0.), seg=4, key=True)
+    for a, y, e, d in ((-74, 1.455, .034, -12), (76, 1.450, .036, 12), (-104, 1.405, .032, -13), (102, 1.395, .034, 13), (-138, 1.43, .032, -10), (142, 1.44, .032, 10), (-90, 1.510, .030, -14), (92, 1.505, .032, 14), (176, 1.50, .030, 12), (-160, 1.345, .026, -10), (158, 1.340, .026, 10), (-116, 1.345, .022, -10), (118, 1.340, .022, 10)):
+        if not (hat and y > 1.41): tuft(H, a, y, e, .085, .042, side=d)
+    if not hat: [tuft(H, a, 1.578, .030, .05, .034, side=d) for a, d in ((-30, -30), (40, 34), (140, 30), (-130, -34))]
+    for f in (1, -1): H.lock([H.P(f * 64, 1.45, .008), H.P(f * 69, 1.39, .006), H.P(f * 69, 1.318, -.006)], .032, .010, form=(.7, 1., 0.), seg=3)
 def short(H, p, hat=False):
-    H.shape(moved(SHAPE, side=-.008, back=-.012, top=-.006, front=-.002) + [(1.290, .101, .14, .112), (1.240, .070, .12, .080), (1.190, .07, .1, .08)]); H.cap(64, 1.268, hem=nape)
-    for i, a in enumerate((-50, -32, -14, 4, 22, 40, 54)): H.lock([H.P(a * .5 - 16, 1.571, .002), H.P(a * .9 - 4, 1.520, .014), H.P(a + 4, 1.458, .010), H.P(a + 13, 1.432 + .010 * (i % 2), .004)], .044, .012, form=(.5, 1., .85, .1), seg=4, key=i % 2 == 0)
-    for i, a in enumerate(L(72, 288, 9)): H.lock([H.P(a, 1.570), H.P(a, 1.49, .007), H.P(a, 1.40, .005), H.P(a, 1.272 if abs(a - 180) < 56 else 1.335, -.004)], .076, .011, tile='back', form=(.4, 1., 1., .45), seg=4, key=True)
+    H.shape(moved(SHAPE, side=-.008, back=-.012, top=-.006, front=-.002) + [(1.290, .101, .14, .112), (1.240, .074, .12, .084), (1.190, .07, .1, .08)]); short_back(H, 9, depth=.008, zig=.008); H.shell(-60, 60, 6, lambda a: 1.440 - .018 * abs(a) / 60, .010, .014, out=.002, mid=.010, rows=4, tile='lock', bend=lambda a, t: 13 * t * t)
+    for f in (1, -1): H.lock([H.P(f * 64, 1.44, .004), H.P(f * 70, 1.39, .002), H.P(f * 71, 1.330, -.006)], .030, .008, form=(.8, 1., .3), seg=2)
 def silver(H, p):
-    r = H.rng; H.shape(moved(SHAPE, top=.006, side=.002, back=.004) + [(1.290, .112, .14, .130), (1.240, .086, .12, .100), (1.190, .07, .1, .08)]); H.cap(66, 1.262, hem=nape)
-    for i, (a, b, y) in enumerate(((-30, -58, 1.452), (-16, -40, 1.470), (-2, -20, 1.486), (14, 14, 1.478), (28, 40, 1.462), (40, 62, 1.440))): f = 1 if b > 0 else -1; H.lock([H.P(a * .2 + 10, 1.580, .000), H.P(a * .8 + 6, 1.548, .022), H.P(b * .8, 1.500, .030), H.P(b, y, .014), H.P(b + f * 12, y - .022, .006)], .052, .018, form=(.4, 1., 1., .7, 0.), seg=6, key=i % 2 == 0)
-    for i, a in enumerate(L(72, 288, 9)): f = 1 if a < 180 else -1; low = 1.262 if abs(a - 180) < 56 else 1.322; H.lock([H.P(a - f * 16, 1.582, .002), H.P(a - f * 9, 1.510, .016), H.P(a, 1.415, .014), H.P(a + f * 7, low + .045, .006), H.P(a + f * 14, low - .004, .012)], .078, .017, tile='lock', form=(.4, 1., 1., .75, 0.), seg=5, key=True)
-    for a, y in ((-88, 1.44), (90, 1.43), (-124, 1.38), (122, 1.37), (-104, 1.50), (108, 1.495), (170, 1.33)): f = 1 if a > 0 else -1; H.lock([H.P(a - f * 14, y + .050, .004), H.P(a, y + .008, .022), H.P(a + f * 16, y - .032, .034)], .040, .014, form=(.5, 1., 0.), seg=3)
+    r = H.rng; H.shape(moved(SHAPE, top=.008, side=.004, back=.004) + [(1.290, .112, .14, .132), (1.240, .090, .12, .104), (1.190, .07, .1, .08)]); short_back(H, 9, depth=.015, zig=.020, flick=.012, a0=58, tile='lock'); H.shell(-62, 62, 5, lambda a: 1.474 - .034 * (abs(a) / 62) ** 2, .012, .010, out=.002, mid=.016, tuck=.004, rows=4, tile='lock', bend=lambda a, t: (16 if a > -8 else -16) * t * t)
+    for i, (a, b, y) in enumerate(((-22, -52, 1.445), (-10, -34, 1.462), (24, 46, 1.452), (10, 22, 1.474))): f = 1 if b > 0 else -1; H.lock([H.P(a * .2, 1.584, .000), H.P(a, 1.550, .020), H.P(b * .8, 1.500, .030), H.P(b, y, .016), H.P(b + f * 14, y - .020, .004)], .046, .017, form=(.4, 1., 1., .7, 0.), seg=5, key=True)
+    for a, y, d in ((-84, 1.44, -15), (86, 1.43, 15), (-118, 1.38, -14), (116, 1.37, 14), (-100, 1.50, -16), (104, 1.495, 16), (170, 1.33, 12), (-150, 1.32, -12), (150, 1.45, 12), (-160, 1.47, -12)): tuft(H, a, y, .032, .088, .044, side=d)
 def spots(H, n, y0, y1, a0, a1, jitter=.25):
     """places spread evenly over the shape between two heights"""
     g = np.pi * (3 - 5 ** .5); out = []; h = L(y1, y0, n)
@@ -67,39 +63,36 @@ def spots(H, n, y0, y1, a0, a1, jitter=.25):
     return out
 def curls(H, p):
     """short brown curls, close at the sides"""
-    H.shape(moved(SHAPE, top=-.004, side=-.004, back=-.006) + [(1.290, .102, .14, .114), (1.240, .070, .12, .082), (1.190, .07, .1, .08)]); H.cap(64, 1.262, hem=nape)
-    r = H.rng; R = [(-44, 1.455), (-27, 1.478), (-9, 1.486), (10, 1.478), (28, 1.470), (45, 1.452), (-62, 1.425), (62, 1.42)]; R += [(a, 1.530) for a in (-48, -22, 4, 30, 56, 84, 112, 142, 172, -158, -128, -100, -74)] + [(a, 1.578) for a in (-30, 60, 160, -110)] + [(a, 1.465) for a in (80, 104, 130, 158, -172, -144, -118, -92)] + [(a, 1.405) for a in (98, 124, 152, 180, -152, -124, -98)]
-    for i, (a, y) in enumerate(R): c = H.P(a + r.random() * 8 - 4, y + r.random() * .012 - .006, .002); H.curl(c, .033 + .007 * r.random() - (.005 if y < 1.42 else 0), tile=('curl', 'curl2')[i % 2], h=.85, turn=r.random(), k=5, key=i % 3 == 0)
+    H.shape(moved(SHAPE, top=-.004, side=-.006, back=-.008) + [(1.290, .101, .14, .114), (1.240, .074, .12, .086), (1.190, .07, .1, .08)]); short_back(H, 8, depth=.004, zig=.004, rows=4); H.shell(-60, 60, 4, lambda a: 1.470 - .034 * (a / 60) ** 2, .004, .0, rows=3); r = H.rng
+    R = [(-50, 1.450), (-31, 1.474), (-10, 1.484), (12, 1.478), (33, 1.468), (52, 1.448)] + [(a, 1.530) for a in (-42, -14, 16, 44, 74, 106, 138, 170, -156, -124, -92, -66)] + [(a, 1.578) for a in (-20, 70, 160, -110)] + [(a, 1.462) for a in (76, 106, 136, 166, -164, -134, -104, -76)] + [(a, 1.398) for a in (104, 136, 168, -160, -128, -100)]
+    for i, (a, y) in enumerate(R): H.curl(H.P(a + r.random() * 8 - 4, y + r.random() * .012 - .006, .002), .038 + .006 * r.random() - (.006 if y < 1.42 else 0), tile=('curl', 'curl2')[i % 2], h=.80, turn=r.random(), k=6 if y > 1.42 else 5, key=i % 2 == 0)
 def puffs(H, p):
     """big soft curls to the jaw, swept from a side parting"""
-    H.shape(moved(SHAPE, side=.008, top=.002, back=.008) + [(1.290, .140, .15, .146), (1.240, .124, .13, .128), (1.190, .09, .1, .10)]); H.cap(60, 1.250); r = H.rng
-    for i, (a, y) in enumerate(((-58, 1.44), (-40, 1.476), (-18, 1.50), (30, 1.482), (50, 1.45))): f = 1 if a > 12 else -1; H.lock([H.P(14, 1.580, .002), H.P(12 + (a - 12) * .55, 1.545, .020), H.P(a, y + .02, .022), H.P(a + f * 20, y - .035, .018), H.P(a + f * 24, y - .085, .004)], .058, .017, form=(.4, 1., 1., .8, 0.), seg=6, key=True)
-    for i, a in enumerate(L(84, 276, 7)): H.lock([H.P(a, 1.580, .0), H.P(a, 1.52, .012), H.P(a, 1.43, .012), H.P(a, 1.35, .004)], .088, .016, tile='lock', form=(.4, 1., 1., .5), seg=4, key=True)
-    for i, (a, y, q) in enumerate([(a, 1.315, .046) for a in (66, 96, 126, 156, -174, -144, -114, -84, -62)] + [(a, 1.262, .042) for a in (78, 110, 142, 174, -154, -122, -90)] + [(a, 1.385, .038) for a in (78, 118, 158, -162, -122, -80)]): H.curl(H.P(a, y + r.random() * .012, .004), q, tile=('curl', 'curl2')[i % 2], h=.95, turn=r.random(), key=y < 1.38 and i % 2 == 0)
+    H.shape(moved(SHAPE, side=.010, top=.004, back=.010) + [(1.290, .142, .15, .150), (1.240, .128, .13, .132), (1.190, .09, .1, .10)]); H.shell(50, 310, 8, lambda a: 1.262, .016, .004, root=parting(.034, y=1.488)(H), tuck=-.022, rows=6, inner=1, tile='lock', bend=lambda a, t: 5 * np.sin(t * 8 + a)); r = H.rng; q = parting(.034, y=1.488)(H)
+    for f, a, b, y in ((-1, -14, -40, 1.452), (-1, -30, -56, 1.415), (1, 38, 50, 1.440)): H.lock([q(0) + [f * .006, .006, -.012 * (b < -50)], H.P(a, 1.520, .022), H.P(b, y + .02, .020), H.P(b + f * 13, y - .050, .012), H.P(b + f * 6, y - .100, .004)], .054, .017, form=(.4, 1., 1., .8, 0.), seg=6, key=True)
+    for i, (a, y, z) in enumerate([(a, 1.300, .050) for a in (66, 98, 130, 162, -166, -134, -102, -70)] + [(a, 1.250, .042) for a in (82, 116, 150, -176, -142, -108, -80)] + [(a, 1.362, .042) for a in (74, 112, 152, -168, -128, -90)]): H.curl(H.P(a, y + r.random() * .012, .000), z, tile=('curl', 'curl2')[i % 2], h=.85, turn=r.random(), key=y < 1.35 and i % 2 == 0)
 def fade(H, p):
-    H.shape(moved(SHAPE, top=.004, side=-.010, back=-.014, front=-.006) + [(1.290, .100, .14, .112), (1.240, .070, .12, .082), (1.190, .07, .1, .08)]); H.cap(58, 1.285, hem=nape)
-    r = H.rng; R = [(a, 1.472 + .006 * np.cos(a * .1)) for a in L(-52, 52, 9)] + [(a, 1.478) for a in (68, 88, 110, 132, 154, 176, -162, -140, -118, -96, -76)] + [(a, 1.528) for a in L(-170, 170, 13)] + [(a, 1.568) for a in L(-150, 150, 6)] + [(a, 1.44) for a in (120, 150, 180, -150, -120)]
-    for i, (a, y) in enumerate(R): H.curl(H.P(a + r.random() * 6 - 3, y + r.random() * .010, .004), .028 + .005 * r.random(), tile=('curl', 'curl2')[i % 2], h=.9, turn=r.random(), k=5, key=i % 3 == 0)
+    H.shape(moved(SHAPE, top=.004, side=-.010, back=-.014, front=-.004) + [(1.290, .100, .14, .112), (1.240, .074, .12, .084), (1.190, .07, .1, .08)]); short_back(H, 8, depth=0., zig=.0, tuck=-.009, rows=4, out=-.007, low=1.285, ear=1.345); H.shell(-60, 60, 4, lambda a: 1.462 - .014 * (a / 60) ** 2, .0, .0, rows=3, out=-.004); r = H.rng
+    R = [(a, 1.474) for a in L(-54, 54, 7)] + [(a, 1.476) for a in (74, 98, 122, 146, 170, -166, -142, -118, -94, -74)] + [(a, 1.528) for a in L(-165, 165, 11)] + [(a, 1.570) for a in (-150, -60, 20, 100)]
+    for i, (a, y) in enumerate(R): H.curl(H.P(a + r.random() * 6 - 3, y + r.random() * .010, .004), .035 + .005 * r.random(), tile=('curl', 'curl2')[i % 2], h=.85, turn=r.random(), k=5, key=i % 2 == 0)
 def afro(H, p):
-    H.shape([(1.622, 0, 0, 0), (1.612, .06, .06, .07), (1.575, .125, .11, .130), (1.520, .165, .138, .170), (1.450, .188, .150, .192), (1.380, .194, .146, .198), (1.310, .188, .130, .190), (1.250, .168, .11, .168), (1.200, .130, .09, .13), (1.15, .08, .07, .08)]); H.cap(50, 1.215); r = H.rng
-    for i, (a, y) in enumerate(((-52, 1.475), (-34, 1.500), (-14, 1.512), (8, 1.510), (28, 1.492), (46, 1.462), (-56, 1.425), (-38, 1.455))): H.curl(H.P(a, y, -.004) * [1, 1, 1.03], .036, tile=('curl', 'curl2')[i % 2], h=.9, k=5, turn=r.random(), key=i % 2 == 0)
-    for i, (a, y) in enumerate(spots(H, 60, 1.225, 1.612, 50, lambda y: 180)): H.curl(H.P(a, y, -.004), .050 + .010 * r.random(), tile=('curl', 'curl2')[i % 2], h=.75, turn=r.random(), k=5, key=i % 3 == 0)
+    H.shape([(1.622, 0, 0, 0), (1.612, .06, .06, .07), (1.575, .125, .11, .130), (1.520, .165, .138, .170), (1.450, .188, .150, .192), (1.380, .194, .146, .198), (1.310, .188, .130, .190), (1.250, .168, .11, .168), (1.200, .130, .09, .13), (1.15, .08, .07, .08)]); H.shell(46, 314, 9, lambda a: 1.225, .004, .0, out=-.012, tuck=-.03, rows=6, inner=1); H.shell(-52, 52, 4, lambda a: 1.488 - .040 * (a / 52) ** 2, .0, .0, rows=3, out=-.012); r = H.rng
+    R = [(-56, 1.440), (-40, 1.474), (-16, 1.500), (10, 1.500), (34, 1.476), (53, 1.436)] + [(a, 1.558) for a in (-44, -8, 28, 64, 100, 136, 172, -152, -116, -80)] + [(a, 1.604) for a in (0, 120, -120)] + [(a, 1.49) for a in (74, 104, 134, 164, -166, -136, -106, -76)] + [(a, 1.415) for a in (66, 96, 126, 156, -174, -144, -114, -84, -64)] + [(a, 1.335) for a in (64, 92, 122, 152, -178, -148, -118, -88, -62)] + [(a, 1.260) for a in (72, 108, 144, 180, -144, -108, -72)]
+    for i, (a, y) in enumerate(R): H.curl(H.P(a + r.random() * 8 - 4, y + r.random() * .014 - .007, -.006), .058 + .008 * r.random() - (.012 if abs(a) < 58 else 0), tile=('curl', 'curl2')[i % 2], h=.66, turn=r.random(), k=5, key=i % 2 == 0)
 def longcurls(H, p):
-    waves_ = moved(SHAPE, side=.004, top=.012, back=.006) + [(1.290, .134, .15, .150), (1.200, .146, .13, .160), (1.10, .146, .11, .160), (1.00, .126, .09, .146), (.92, .09, .08, .12)]; H.shape(waves_); H.cap(64, 1.03); r = H.rng
-    for i, a in enumerate((-48, -26, -6, 16, 36, 52)): f = 1 if a > 4 else -1; H.lock([H.P(a * .4, 1.590, .002), H.P(a, 1.535, .018), H.P(a + f * 18, 1.475, .016), H.P(a + f * 40, 1.415, .010)], .046, .014, form=(.5, 1., .9, .3), seg=4, key=i % 2 == 0)
+    H.shape(moved(SHAPE, side=.006, top=.012, back=.006) + [(1.290, .138, .15, .152), (1.200, .150, .13, .162), (1.10, .150, .11, .162), (1.00, .128, .09, .146), (.92, .09, .08, .12)]); r = H.rng; w = lambda a, t: 7 * np.sin(t * 15 + a * .05) * step(.2, .4, t); q = parting(.012, y=1.482)(H)
+    H.shell(62, 298, 9, lambda a: 1.01 + .07 * step(100, 70, abs(a)), .018, .040, tuck=0., rows=10, inner=5, bend=w); H.shell(-62, 62, 5, lambda a: 1.476 - .050 * (abs(a) / 62) ** 2, .012, .0, mid=.012, rows=4, tile='lock', bend=lambda a, t: (22 if a > 4 else -22) * t * t)
     for f in (1, -1):
-        H.lock([H.P(f * 40, 1.50, .008), H.P(f * 49, 1.42, .012), H.P(f * 44, 1.36, .010), H.P(f * 52, 1.30, .012), H.P(f * 46, 1.245, .006)], .022, .009, form=(.6, 1., .9, .8, 0.), seg=6)
-        for k, a in enumerate((72, 92)): z = [H.P(f * (a + 6 * np.sin(q * 2.1 + k)), 1.42 - q * .062, .006 + .012 * np.cos(q * 2.1 + k)) for q in range(8 - k)]; H.lock(z, .062, .018, form=(.5, 1., 1., .9, .6, 0.), seg=8, closed=True, key=True)
-    for i, a in enumerate(L(112, 248, 5)): z = [H.P(a + 6 * np.sin(q * 2. + i), 1.50 - q * .074, .006 + .011 * np.cos(q * 2. + i)) for q in range(8)]; H.lock(z, .088, .020, tile='back', form=(.6, 1., 1., 1., .7, 0.), seg=8, key=True)
-    for i, (a, y) in enumerate(((180, 1.565), (150, 1.55), (-150, 1.55), (170, 1.515), (-168, 1.51), (130, 1.51), (-130, 1.51), (100, 1.55), (-100, 1.55), (60, 1.572), (-60, 1.572), (0, 1.590))): H.curl(H.P(a, y, .006), .038, tile=('curl', 'curl2')[i % 2], h=.95, turn=r.random(), key=i % 3 == 0)
+        H.lock([H.P(f * 34, 1.500, .006), H.P(f * 47, 1.43, .014), H.P(f * 43, 1.37, .012), H.P(f * 51, 1.31, .014), H.P(f * 45, 1.25, .006)], .024, .010, form=(.6, 1., .9, .8, 0.), seg=6)
+        z = [H.P(f * (73 + 6 * np.sin(t * 2.1)), 1.42 - t * .062, .008 + .012 * np.cos(t * 2.1)) for t in range(8)]; H.lock(z, .062, .018, form=(.5, 1., 1., .9, .6, 0.), seg=8, closed=True, key=True)
+    for a, y, d in ((104, 1.30, 12), (-104, 1.27, -12), (128, 1.16, 12), (-130, 1.18, -12), (150, 1.05, 10), (-154, 1.06, -10), (178, 1.02, 10)): tuft(H, a, y, .030, .10, .050, side=d, t=.018)
+    for i, (a, y) in enumerate(((180, 1.560), (140, 1.55), (-140, 1.55), (165, 1.50), (-160, 1.50), (100, 1.555), (-100, 1.555), (50, 1.580), (-50, 1.580))): H.curl(H.P(a, y, .004), .046, tile=('curl', 'curl2')[i % 2], h=.8, turn=r.random(), key=i % 3 == 0)
 def bun(H, p):
-    H.shape(moved(SHAPE, side=-.006, back=-.008, top=-.006) + [(1.290, .104, .14, .118), (1.240, .074, .12, .090), (1.190, .07, .1, .08)]); H.cap(62, 1.262, hem=nape); K = np.array([0, 1.500, -.150])
-    for i, a in enumerate((-60, -38, -16, 6, 26, 46, 64)): f = 1 if a > -6 else -1; H.lock([H.P(a * .75, 1.468 - .0004 * abs(a), -.004), H.P(a * .9 + f * 8, 1.520, .009), H.P(a + f * 54, 1.545, .009), H.P(180 - f * (60 - abs(a) * .4), 1.525, .006)], .058, .012, form=(.7, 1., 1., .5), seg=5, key=i % 2 == 0)
-    for i, a in enumerate(L(80, 280, 7)): H.lock([H.P(a, 1.272 if abs(a - 180) < 50 else 1.350, -.003), H.P(a + (180 - a) * .15, 1.39, .006), H.P(a + (180 - a) * .5, 1.46, .008), K + [0, 0, .015]], .072, .012, tile='back', form=(.8, 1., .9, .3), seg=4, key=True)
-    for i in range(6): t = i * np.pi / 3; H.curl(K + [np.cos(t) * .026, np.sin(t) * .026, -.012], .032, n=(np.cos(t) * .8, np.sin(t) * .8, -.7), tile='curl', h=.9, key=i % 2 == 0)
+    H.shape(moved(SHAPE, side=-.006, back=-.008, top=-.006) + [(1.290, .104, .14, .118), (1.240, .078, .12, .092), (1.190, .07, .1, .08)]); short_back(H, 8, depth=.005, zig=.002, ear=1.352); K = np.array([0, 1.500, -.150]); H.shell(-62, 62, 5, lambda a: 1.474 - .036 * (abs(a) / 62) ** 2, .008, .0, mid=.006, rows=4, tile='lock', bend=lambda a, t: (18 if a > -14 else -18) * t * t)
+    for i in range(6): t = i * np.pi / 3; H.curl(K + [np.cos(t) * .026, np.sin(t) * .026, -.012], .034, n=(np.cos(t) * .8, np.sin(t) * .8, -.7), tile='curl', h=.9, key=i % 2 == 0)
     H.curl(K + [0, 0, -.026], .030, n=(0, .1, -1), h=.8, key=True)
     for f in (1, -1): H.lock([H.P(f * 54, 1.46, .004), H.P(f * 60, 1.39, .008), H.P(f * 58, 1.30, .004)], .020, .007, form=(.6, 1., 0.), seg=4)
-def shortbob(H, p): bob(H, p, hem=1.262, side=.000, n=9, fr=False); fringe(H, 1.402, (-48, -32, -15, 2, 18, 34, 49), w=.042, sweep=12)
+def shortbob(H, p): bob(H, p, hem=1.262, side=.000, n=9, fr=False, zig=.006); H.shell(-56, 56, 6, lambda a: 1.405, .007, .008, out=.003, tuck=-.006, rows=5, tile='lock', bend=lambda a, t: 12 * t * t)
 
 def lathe(H, prof, tile, k=16, c=(0, 0, 0), made=1., wave=None, shade=1., tilt=0., flip=False, both=None):
     """turned round the axis: prof = [(radius x, radius z, height)]"""

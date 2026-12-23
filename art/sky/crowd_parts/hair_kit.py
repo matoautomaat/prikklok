@@ -45,6 +45,19 @@ class Hair:
         V = np.array([s.P(a, y, out) for r in Y for a, y in zip(A, r)]); V = np.r_[V, [s.P(0, y0, out)]]; N = s.out(V); F = quads(rows, cols + 1); m = rows * (cols + 1); F = np.r_[F, [(i, i + 1, m) for i in range(cols)]]; us = np.array([.06, .94] * (cols + 1))[:cols + 1]; U = np.r_[[uv(tile, u, t * .92) for t in k for u in us], [uv(tile, .5, .02)]]
         g = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); f = (g * N[F].mean(1)).sum(1) < 0; F[f] = F[f][:, ::-1]; s.add(V, N, F, U, shade)
         if inside and y1 < 1.255: low = (V[:, 1][F] < 1.37).all(1); W = V - N * .008; low.any() and s.add(W, -N, F[low][:, ::-1], np.broadcast_to(uv('dark', 0., 0.), (len(W), 2)), .6)
+    def shell(s, a0, a1, n, hem, depth=.007, zig=.018, out=0., tuck=-.006, rows=6, root=None, tile='back', shade=(.86, 1., 1.), inner=0, key=True, flick=0., bend=None, soft=.55, mid=0.):
+        """a layer of n locks side by side as one skin: soft ridges, shallow grooves, every lock ends in a point. a0 .. a1: turns; hem(a): how low it comes;
+        root(a) -> where it starts (default: the crown); zig: how much longer the points are; tuck / flick: the points go in or out; inner: rows seen from within"""
+        if s.far:
+            if not key: return
+            n = max(3, int(n * .62)); rows = max(3, rows - 3 + (rows > 6)); inner = 0
+        m = 2 * n; A = np.linspace(a0, a1, m + 1); wide = (a1 - a0) / n; A[1:-1] += (s.rng.random(m - 1) - .5) * wide * .16; ridge = np.arange(m + 1) % 2; r = s.rng.random(m + 1); cols = []; sc = np.linspace(0, 1, rows + 1)
+        for a, g, q in zip(A, ridge, r):
+            b = (a + 180) % 360 - 180; R = np.asarray(root(b), float) if root else s.P(b, s.top - .004); y1 = hem(b) + (-zig * (.7 + .6 * q) if g else zig * .45); ys = np.linspace(R[1], y1, 6)[1:] if R[1] < 1.50 else np.r_[1.40 + (min(R[1], s.top) - 1.40) * np.array([.86, .55]), np.linspace(1.40, y1, 4)[0 if y1 < 1.37 else 1:]] if y1 < 1.40 else 1.40 + (min(R[1], s.top) - 1.40) * np.sin(np.linspace(np.pi / 2, np.arcsin(np.clip((y1 - 1.40) / (s.top - 1.40), -.2, .98)), 6))[1:]
+            k = len(ys); c = [R] + [s.P(b + (bend(b, (i + 1) / k) if bend else 0.), y, out + mid * np.sin(np.pi * (i + 1) / k)) for i, y in enumerate(ys)]; C = curve(np.array(c), 60); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(C, axis=0), axis=1))]; l /= l[-1]; C = np.stack([np.interp(sc, l, C[:, j]) for j in range(3)], 1); O = s.out(C); C = C + O * ((g - .5) * depth * step(0, .35, sc) + (tuck if not flick else flick * g) * step(.72, 1., sc) + (-.004 if not g else 0) * step(.8, 1, sc))[:, None]; cols.append(C)
+        G = np.array(cols).transpose(1, 0, 2); V = G.reshape(-1, 3); F = quads(rows + 1, m + 1); e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); O = s.out(V); F = F if (e * O[F].mean(1)).sum() > 0 else F[:, ::-1]; N = unit(normals(V, F) * (1 - soft) + O * soft); u = np.array([[.04, .5, .96, .5][j % 4] for j in range(m + 1)]); U = uv(tile, np.tile(u, rows + 1), np.repeat(sc * .97 + .02, m + 1)); S = np.repeat(np.interp(sc, np.linspace(0, 1, len(shade)), shade), m + 1) * np.tile(np.where(ridge, 1.03, .90), rows + 1)
+        s.add(V, N, F, U, S)
+        if inner: i0 = (rows - inner) * (m + 1); W = V[i0:] - O[i0:] * .007; f = quads(inner + 1, m + 1); f = f if (F == quads(rows + 1, m + 1)).all() is False else f; e = np.cross(W[f[:, 1]] - W[f[:, 0]], W[f[:, 2]] - W[f[:, 0]]); f = f if (e * O[i0:][f].mean(1)).sum() < 0 else f[:, ::-1]; s.add(W, -O[i0:], f, np.broadcast_to(uv('dark', 0., 0.), (len(W), 2)), .62)
     # ---------------------------------------------------------------- things
     def ring(s, C, r, T1, T2, thick, spot, k=10, made=.8, sides=2, ry=None):
         """a thin hoop in the plane of T1, T2: glasses, earrings"""

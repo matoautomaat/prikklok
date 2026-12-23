@@ -448,3 +448,68 @@ def fold(done): # the sheet with filling: u along the edge, v from the back over
     V = np.array(V); G = V.reshape(m, n, 3); du, dv = np.gradient(G, axis=1), np.gradient(G, axis=0); N_ = np.cross(du, dv).reshape(-1, 3); N_ *= np.sign(N_[:, 1:2]+.35*np.sign(V[:, 2:]-.0)*0+1e-6); F_ = [t_ for j in range(m-1) for i in range(n-1) for t_ in ([j*n+i, (j+1)*n+i, j*n+i+1], [j*n+i+1, (j+1)*n+i, (j+1)*n+i+1])]; return V, N_, np.array(U), F_
 for k in (0, 1): V, N_, U, F_ = fold(k); own('fold%d' % k).add(V, N_, uvs('dough', U[:, 0], U[:, 1]), F_, (SATIN, .55), 1.06)
 heap(own('fill'), (0, .012, .0), .075, .045, 'stir', 9, 9, 2, k=(GLAZE, .4)); dumpling(own('small'), (0, 0, 0), 0, 1.15, 9); basket(own('basket'), (0, 0, 0), .24, .10, 16); lathe(own('basket'), [(.235, .10), (.225, .10), (.222, .03), (0, .03)], 16, 'lid', (SATIN, .2), plan=.5, tint=.95); lid(own('lid'), (0, 0, 0), .24, 16); dish(own('dish'), (0, 0, 0), 'stir', 1.15)
+
+# ------------------------------------------------------------------ the light: Cycles works it out for every point (a tiny triangle just off it) and for the floor
+import bpy
+from scipy.ndimage import gaussian_filter, zoom
+D = {k: q.done() for k, q in piles.items()}; SHAPES = ['room', 'move', 'herbs', 'glass']; NAIVE = T.paint(); small = np.stack([gaussian_filter(NAIVE[..., i], 7) for i in range(3)], -1)
+if 'count' in sys.argv: print({k: len(d['F']) for k, d in D.items()}, sum(len(D[k]['F']) for k in SHAPES)); sys.exit()
+albedo = lambda U: small[np.clip((U[:, 1]*T.H).astype(int), 0, T.H-1), np.clip((U[:, 0]*T.W).astype(int), 0, T.W-1)]**2.2*.85
+bpy.ops.wm.read_factory_settings(use_empty=True); sc = bpy.context.scene; sc.render.engine = 'CYCLES'; cy = sc.cycles; cy.device = 'CPU'; cy.samples = 24 if QUICK else 160; cy.max_bounces = 5; cy.diffuse_bounces = 4; cy.glossy_bounces = 0; cy.transmission_bounces = 0; cy.sample_clamp_indirect = 4; cy.use_denoising = False; sc.render.threads_mode = 'FIXED'; sc.render.threads = 3
+up_ = lambda V: np.c_[V[:, 0], -V[:, 2], V[:, 1]]                 # y up -> z up
+def mesh(n, V, F_, mat=None): m = bpy.data.meshes.new(n); m.from_pydata(up_(np.asarray(V, float)).tolist(), [], np.asarray(F_).tolist()); o = bpy.data.objects.new(n, m); sc.collection.objects.link(o); (m.materials.append(mat) if mat else None); return o
+def matter(n, vert=None, col=(.6, .5, .4), give=0): # a plain matt material, its colour from the points
+    m = bpy.data.materials.new(n); m.use_nodes = True; t = m.node_tree; t.nodes.clear(); o = t.nodes.new('ShaderNodeOutputMaterial')
+    if give: e = t.nodes.new('ShaderNodeEmission'); e.inputs[0].default_value = (*col, 1); e.inputs[1].default_value = give; t.links.new(e.outputs[0], o.inputs[0]); return m
+    b = t.nodes.new('ShaderNodeBsdfDiffuse'); t.links.new(b.outputs[0], o.inputs[0])
+    if vert: a = t.nodes.new('ShaderNodeVertexColor'); a.layer_name = vert; t.links.new(a.outputs[0], b.inputs[0])
+    else: b.inputs[0].default_value = (*col, 1)
+    return m
+M0 = matter('paint', 'alb')
+for k in ('room', 'move', 'herbs'):
+    d = D[k]; F_ = d['F']; leaf = (d['K'][F_[:, 0]]//16 == LEAF) | (k == 'move')*(np.isin(d['G'][F_[:, 0]], [i for i, q in enumerate(PIV) if q[3] <= -3])); F_ = F_[~leaf]; o = mesh(k, d['V'], F_, M0); a = o.data.attributes.new('alb', 'FLOAT_COLOR', 'POINT'); a.data.foreach_set('color', np.c_[np.clip(albedo(d['U'])*d['T'], 0, .9), np.ones(len(d['V']))].astype('f4').ravel())
+mesh('lawn', [(-60, -.01, 60), (30, -.01, 60), (30, -.01, 2.05), (-60, -.01, 2.05)], [[0, 1, 2, 3]], matter('grass', col=(.22, .36, .10))); W_ = matter('beyond', col=(.62, .50, .36)); XB, XC = X1+.13, X1+5
+mesh('bar', [(XB, F, -5.6), (XC, F, -5.6), (XC, F, 2), (XB, F, 2), (XB, C, -5.6), (XC, C, -5.6), (XC, C, 2), (XB, C, 2)], [[0, 1, 2, 3], [4, 7, 6, 5], [0, 4, 5, 1], [1, 5, 6, 2], [2, 6, 7, 3]], W_); mesh('roof', [(X0-.4, C+.02, Z0-.4), (XC, C+.02, Z0-.4), (XC, C+.02, Z1+.75), (X0-.4, C+.02, Z1+.75)], [[0, 1, 2, 3]], W_)
+mesh('back', [(X0-.05, 0, Z0-.05), (X0-.05, C, Z0-.05), (X0-.05, C, Z1), (X0-.05, 0, Z1), (XC, 0, Z0-.05), (XC, C, Z0-.05)], [[0, 1, 2, 3], [0, 4, 5, 1]], W_)
+def lamp(kind, p, col, power, size=.1, to=None, group='day'):
+    l = bpy.data.lights.new(kind, kind); l.color = col; l.energy = power; o = bpy.data.objects.new(kind, l); o.location = up_(np.array([p]))[0]; sc.collection.objects.link(o); o['g'] = group
+    if kind == 'AREA': l.size = size
+    elif kind == 'SUN': l.angle = .03
+    else: l.shadow_soft_size = size
+    if to is not None: import mathutils; o.rotation_euler = mathutils.Vector(up_(np.array([to], float))[0]).to_track_quat('-Z', 'Y').to_euler()
+    return o
+lamp('SUN', (0, 9, 0), (1, .86, .64), 7.5, to=(-.30, -.80, -.62)); lamp('AREA', (-20.1, C-.25, -1.6), (.93, .96, 1), 150, 5.5, to=(0, -1, 0)); lamp('AREA', (X1+1.6, 2.4, -1.4), (1, .93, .82), 60, 1.6, to=(-1, -.2, 0)) # day: the sun through window and door, and a soft room light as in a painting
+for x, y, z in LAMPS: lamp('POINT', (x, y-.28, z), (1, .66, .34), 62, .2, group='night'); lamp('POINT', (x, y+.36, z), (1, .66, .34), 10, .1, group='night')
+for z in (hz0+.28, mz, hz1-.28): lamp('POINT', (X1-.17, hy1-.28, z), (1, .72, .42), 9, .06, group='night')
+lamp('AREA', ((DX0+DX1)/2, DY-.10, Z0+.34), (1, .70, .38), 26, .9, to=(0, -1, 0), group='night'); [lamp('POINT', (X0+.6, F+2.26, z), (1, .74, .44), 26, .08, group='night') for z in HOODS]; lamp('AREA', (X1+1.6, 2.4, -1.4), (1, .68, .36), 45, 1.6, to=(-1, -.2, 0), group='night')
+for i, (x, z) in enumerate(WOKS): lamp('POINT', (x+.05, HT+.34, z), (1, 1, 1), 24 if i in (0, 3) else 12, .16, group='fire'); lamp('POINT', (SX+.12, F+.30, z), (1, 1, 1), 15, .12, group='fire')
+sc.world = bpy.data.worlds.new('w'); sc.world.use_nodes = True; bg = sc.world.node_tree.nodes['Background']
+# the points: where, which way
+GW, GH = (112, 80) if QUICK else (224, 160); gx, gz = np.meshgrid(X0+(np.arange(GW)+.5)/GW*(X1-X0), Z0+(np.arange(GH)+.5)/GH*(Z1-Z0)); FL = np.c_[gx.ravel(), np.full(GW*GH, F+.012), gz.ravel()]
+Bs = [D[k]['B'] for k in SHAPES]+[FL]; Ns = [D[k]['N'] for k in SHAPES]+[np.tile([0., 1., 0.], (len(FL), 1))]; B, N = np.concatenate(Bs), np.concatenate(Ns); leaf = np.concatenate([D[k]['K']//16 == LEAF for k in SHAPES]+[np.zeros(len(FL), bool)]); B = B+N*.004
+u = np.cross(N, np.where(np.abs(N[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]])); u /= np.linalg.norm(u, axis=1, keepdims=True); v = np.cross(N, u); r = .004; n = len(B); V = np.stack([B+u*r, B-u*r*.5+v*r*.87, B-u*r*.5-v*r*.87], 1).reshape(-1, 3); O = mesh('dots', V, np.arange(3*n).reshape(n, 3), matter('white', col=(.8, .8, .8)))
+O.visible_camera = O.visible_diffuse = O.visible_glossy = O.visible_shadow = O.visible_transmission = False; a = O.data.attributes.new('L', 'FLOAT_COLOR', 'CORNER'); O.data.attributes.active_color = a
+for o in sc.objects: o.select_set(o is O)
+bpy.context.view_layer.objects.active = O; light = {}
+for g in ('day', 'night', 'fire'):
+    t0 = time.time()
+    for o in sc.objects:
+        if o.type == 'LIGHT': o.hide_render = o['g'] != g
+    bg.inputs[0].default_value = {'day': (.55, .76, 1, 1), 'night': (.10, .16, .36, 1), 'fire': (0, 0, 0, 1)}[g]; bg.inputs[1].default_value = {'day': 1.5, 'night': .5, 'fire': 0}[g]
+    bpy.ops.object.bake(type='DIFFUSE', pass_filter={'DIRECT', 'INDIRECT'}, target='VERTEX_COLORS', use_clear=True, margin=0); q = np.empty(3*n*4, 'f4'); O.data.attributes['L'].data.foreach_get('color', q); light[g] = q.reshape(n, 3, 4)[..., :3].mean(1); print(g, 'light', round(time.time()-t0), 's', 'mean', light[g].mean(0).round(3), 'top', np.percentile(light[g], 98, axis=0).round(2), flush=True)
+
+
+# ------------------------------------------------------------------ out: pack and sheets
+root = lambda x, top=2.: np.sqrt(np.clip(x/top, 0, 1)); lights = {}; nf = n-len(FL)
+for g in light: a = light[g][nf:].reshape(GH, GW, 3); a = np.stack([gaussian_filter(a[..., i], .8 if QUICK else .7) for i in range(3)], -1); x0, y0, x1, y1 = R[g]; lights[g] = root(np.clip(np.stack([zoom(a[..., i], ((y1-y0)/GH, (x1-x0)/GW), order=1) for i in range(3)], -1), 0, None))
+A = T.paint(lights); im = Image.fromarray((A*255+.5).astype('u1'), 'RGBA'); OUT = f'{WEB}/assets/resto_kitchen'; im.save(OUT+'.webp', quality=80, alpha_quality=70, method=6); im.resize((T.W//2, T.H//2), Image.LANCZOS).save(OUT+'_s.webp', quality=84, alpha_quality=70, method=6)
+parts, i = [], 0; BIG = 4.
+for k in SHAPES:
+    d = D[k]; m = len(d['V']); l = {g: light[g][i:i+m].copy() for g in light}; i += m; t = d['T']
+    for g in ('day', 'night'): l[g] = l[g]*t
+    fire = l['fire'].mean(1)*t.mean(1); G = d['G']/255; parts.append(dict(name=k, V=d['V']/BIG, N=d['N'], U=d['U'], F=d['F'], C=np.c_[root(l['day']), root(fire)], J=np.c_[np.round(root(l['night'])*255), d['K']].astype('u1'), W=np.c_[G, 1-G, 0*G, 0*G]))
+for k in sorted(D):
+    if k[:2] != 'p_': continue
+    d = D[k]; m = len(d['V']); s = .75+.25*d['N'][:, 1:2]/np.maximum(np.linalg.norm(d['N'], axis=1, keepdims=True), 1e-9); parts.append(dict(name=k, V=d['V']*4, N=d['N'], U=d['U'], F=d['F'], C=np.c_[root(s*d['T']), root(s[:, 0]*.5)], J=np.c_[np.round(root(s*d['T'])*255), d['K']].astype('u1'), W=np.c_[np.zeros(m), np.ones(m), np.zeros((m, 2))]))
+pack(parts, dict(size=[T.W, T.H], regions={k: list(R[k]) for k in ('floor', 'day', 'night', 'fire')}, box=[X0, Z0, X1, Z1], pivots=PIV, woks=[[round(x, 3), round(HT, 3), round(z, 3)] for x, z in WOKS], mouths=[[SX, F+.12, round(z, 3)] for _, z in WOKS], steam=STEAM, lamps=[list(q) for q in LAMPS], rack=list(RK), way=way.tolist()), OUT+'.pack')
+print({k: len(D[k]['F']) for k in D}, 'together', sum(len(D[k]['F']) for k in SHAPES), 'points', {k: len(D[k]['V']) for k in SHAPES}); print({e: os.path.getsize(OUT+e)//1024 for e in ('.pack', '.webp', '_s.webp')}, 'kB')

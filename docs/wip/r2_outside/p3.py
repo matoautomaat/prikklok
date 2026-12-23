@@ -1,0 +1,17 @@
+p='/home/user/prikklok-r2/art/sky/resto_garden.py'; t=open(p).read()
+def r(a,b,n=1):
+    global t
+    assert t.count(a)>=1,('missing',a[:140]); assert n==0 or t.count(a)==n,(t.count(a),a[:140]); t=t.replace(a,b)
+r("k = np.maximum(v, .03)","v = np.maximum(v, 0); k = np.maximum(v, .03)")
+r("def parasol(p, x, z, s=1.62, h=2.95, seg=8):","def parasol(p, x, z, s=1.62, h=2.95, seg=6):")
+r("p.put(A.reshape(-1, 3)-[0, .012, 0], -N.reshape(-1, 3), U, F, under.reshape(-1, 3), .10)","k = np.r_[0:seg+1, rows*(seg+1):(rows+1)*(seg+1)]; p.put(A.reshape(-1, 3)[k]-[0, .03, 0], -N.reshape(-1, 3)[k], U[k], [q_ for i in range(seg) for q_ in ([i, i+1, i+seg+2], [i, i+seg+2, i+seg+1])], under.reshape(-1, 3)[k], .10)")
+r("n = seg*2; u = np.linspace","n = 15; u = np.linspace")
+r("X[:, 1] -= sag * 4 * t * (1 - t); p.tube(X, .007, 3, col=wire)","X[:, 1] -= sag * 4 * t * (1 - t); p.tube(X, .008, 3, col=wire)"); r("t = np.linspace(0, 1, max(5, n + 1))","t = np.linspace(0, 1, max(4, n // 2 + 2))")
+r("p.lathe([[.014, .045], [.016, .015]], 4, col='#222225', at=c); p.ball(c - [0, .02, 0], (r, r * 1.2, r), 6, 3, col=warm, glow=1.)","p.lathe([[.012, .06], [r, -.012], [0, -.02 - r * 1.2]], 5, at=c, cols=['#3a3026', warm, warm], glow=np.repeat([.1, 1., 1.], 6))")
+r("p.box((0, .43, .0), (.52, .07, .5), 'weave', c, b=.015, grain=0)","p.box((0, .43, .0), (.52, .07, .5), 'weave', c, grain=0)"); r("(.52, .46, .045), 'weave', c, b=.015, grain=0, skip='y')","(.52, .46, .045), 'weave', c, grain=0, skip='y')")
+r("[w, h * .54], [w, 0]], 6, 'bottles'","[w, h * .54], [w, 0]], 5, 'bottles'")
+r("p.lathe([[.042, .15], [.046, .14], [.046, 0], [.040, 0]], 8, 'plain', '#33363b', (s * .115, y, 0)); p.lathe([[0, .151], [.038, .151]], 8, 'plain', '#ffe9b8', (s * .115, y, 0), 1.); p.lathe([[.038, -.001], [0, -.001]], 8, 'plain', '#ffe9b8', (s * .115, y, 0), 1.)","p.lathe([[0, .151], [.038, .151], [.046, .145], [.046, .0], [.038, -.001], [0, -.001]], 7, at=(s * .115, y, 0), cols=['#ffe9b8', '#ffe9b8', '#33363b', '#33363b', '#ffe9b8', '#ffe9b8'], glow=np.repeat([1., 1., 0, 0, 1., 1.], 8))")
+r("; b(-.27, 0, -.25, -.22, .64, -.2); b(.22, 0, -.25, .27, .64, -.2); b(-.27, 0, .2, -.22, .64, .25); b(.22, 0, .2, .27, .64, .25)","; [p.tube([(u, 0, v), (u, .6, v)], .03, 3) for u in (-.24, .24) for v in (-.22, .22)]")
+r("    for k, x, z, h in Y['TREES']: tree(p, p, k, x, z, h, True) if k != 'palm' else","    for k, x, z, h in Y['TREES']: [p.lathe([[0, h * j], [w * h, h * j * .5], [w * h * .8, h * .06]], 6, at=(x + u * h, 0, z + v * h)) for u, v, j, w in {'conifer': ((0, 0, 1, .16), (.22, .1, .74, .15), (-.22, .08, .78, .15), (.05, -.2, .7, .15), (0, .24, .6, .14)), 'column': ((0, 0, 1, .16),), 'poplar': ((0, 0, 1, .14),)}[k]] if k in ('conifer', 'column', 'poplar') else (p.tube([(x, 0, z), (x, h * .5, z)], .012 * h + .06, 4), [p.ball((x + u * h, h * v, z), (h * .3, h * .22, h * .32), 6, 4) for u, v in ((-.14, .55), (.14, .62))]) if k != 'palm' else")
+r("ca = cast().done()","ca = cast(); ca.l = [(V, np.tile([0, 1., 0], (len(V), 1)), U * 0 + .5, C * 0 + 1, F) for V, N, U, C, F in ca.l]; ca = ca.done()")
+open(p,'w').write(t)
