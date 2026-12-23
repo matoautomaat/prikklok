@@ -7,6 +7,7 @@ const LOOKS = {
   zijdra: ['#EAF2FC', '#FFFFFF', '#6FA8E6', '#3E64B4', ['#1B2C6E', '#4F8BE0']], bambas: ['#93BE6B', '#F2EBCF', '#5FA83A', '#4E7A34', ['#3A1C10', '#E07F2E']], mosso: ['#7E9B4A', '#A9B96C', '#5F8A34', '#5A4232', ['#2E1C14', '#8A5230']],
   vliero: ['#27477F', '#F2E3C4', '#D23A32', '#1C2B4C', ['#1A1420', '#4A6CB0']], tingel: ['#B4A9BC', '#F1ECEE', '#C9A25A', '#5A4A5A', ['#2A2260', '#7A78DC']], dakko: ['#5F9C74', '#D9B27C', '#3F7A5C', '#4A3A2C', ['#2C1A12', '#A8663A']],
   geodor: ['#6E6C7E', '#8E8CA0', '#9A5BE0', '#2E2A34', ['#2A1450', '#A66BF2']], lumi: ['#3F5A96', '#F0E3CC', '#F3A9A0', '#23283E', ['#141E4C', '#5B8EE6']], inkra: ['#2C2C34', '#E9E8EA', '#C23A34', '#121216', ['#5A2A08', '#F0A52E']],
+  zegella: ['#E58E78', '#F6E3BE', '#93CDB0', '#A84A50', ['#120A20', '#5A2C86']],
   kwaki: ['#2E8F72', '#F6E7C4', '#C9683E', '#1E5C56', ['#3A2410', '#E9A92E']],
 };
 export function standIn(id, rig, stage, size, r) {
@@ -23,7 +24,7 @@ export function standIn(id, rig, stage, size, r) {
   let hy = 0.62, hz = 0.42, hr = 0.3 * k, eye = null, up = false, kind = 'quad', acts = 'four'; const face = {};
   const head = (b, y, z, q) => { hy = y; hz = z; hr = q; ball(b, 0, y, z, q, q * 0.94, q * 0.96, main, { u: 18, v: 12 }); ball(b, 0, y - q * 0.3, z + q * 0.34, q * 0.66, q * 0.52, q * 0.66, belly); };
   const legs = (y0, dx, zf, zb, w) => both((m, a) => { for (const [g, z] of [['f', zf], ['h', zb]]) { bone(`${g}${a}1`, g === 'f' ? 'chest' : 'hips', m * dx, y0, z); bone(`${g}${a}2`, `${g}${a}1`, m * dx, y0 * 0.55, z + (g === 'f' ? -0.03 : 0.04)); bone(`${g}${a}3`, `${g}${a}2`, m * dx, 0.09, z); ball(`${g}${a}1`, m * dx, y0 * 0.8, z, w * 1.25, y0 * 0.36, w * 1.35, main); ball(`${g}${a}2`, m * dx, y0 * 0.36, z, w, y0 * 0.3, w, main); ball(`${g}${a}3`, m * dx, 0.055, z + 0.03, w * 1.1, 0.055, w * 1.5, second === main ? dark : dark); } });
-  if (rig === 'quad' || rig === 'hopper' && !stage) {
+  if (rig === 'quad' || rig === 'slide' || rig === 'hopper' && !stage) {
     if (rig === 'hopper') kind = 'hop';
     const y0 = rig === 'hopper' ? 0.36 : id === 'mosso' || id === 'dakko' ? 0.42 : 0.52, w = id === 'mosso' ? 0.13 : id === 'tingel' ? 0.05 : 0.085, fat = id === 'mosso' ? 0.36 : id === 'tingel' ? 0.2 : id === 'vonkel' ? 0.17 : 0.27, long = id === 'vonkel' || id === 'dakko' ? 0.52 : 0.42;
     bone('hips', null, 0, 0.55, -0.26); bone('spine', 'hips', 0, 0.58, 0); bone('chest', 'spine', 0, 0.58, 0.2); bone('neck', 'chest', 0, 0.68, 0.34); bone('head', 'neck', 0, 0.8, 0.42); bone('ear_l', 'head', 0.13, 1.02, 0.4); bone('ear_r', 'head', -0.13, 1.02, 0.4); bone('tail1', 'hips', 0, 0.62, -0.5); bone('tail2', 'tail1', 0, 0.66, -0.7);

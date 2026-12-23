@@ -77,31 +77,31 @@ def young(b):
     bar(b, [(0, .40, -.34), (0, .385, -.43), (0, .43, -.495), (0, .52, -.49)], [.042, .032, .028, .024], 'red', .02, both=False, steps=3); fire(b, (0, .495, -.49), .225, .115, (0, 0, .05))
     ear = lambda t, z: z > .03 and (32 < t < 58 or 302 < t < 328)
     round_head(b, 'mane', (0, .70, .10), (.27, .245), (
-        (15, .10, .88, lambda m: .13+.05*(m > 120)+.05*(m < 20), .35, .060, lambda m: 'yellow' if m > 60 else 'orange', 1), (16, .04, .86, lambda m: .20+.04*(m > 140), .55, .068, lambda m: 'orange' if m > 40 else 'yellow', 2), (15, -.03, .80, lambda m: .21, .85, .078, lambda m: 'flame' if m > 25 else 'orange', 3), (11, -.10, .60, lambda m: .24, 1.6, .08, lambda m: 'flame', 4)), ear)
+        (15, .10, .88, lambda m: .13+.05*(m > 120)+.04*(m < 20), .45, .060, lambda m: 'yellow' if m > 60 else 'orange', 1), (16, .04, .86, lambda m: .175+.04*(m > 140), .65, .068, lambda m: 'orange' if m > 40 else 'yellow', 2), (15, -.03, .80, lambda m: .185, 1.05, .080, lambda m: 'flame' if m > 25 else 'orange', 3), (11, -.10, .60, lambda m: .20, 1.9, .085, lambda m: 'flame', 4)), ear)
     for x, y, l, c in ((0, .50, .17, 'cream'), (.06, .50, .15, 'cream'), (-.06, .50, .15, 'cream'), (.105, .52, .13, 'yellow'), (-.105, .52, .13, 'yellow')): leaf(b, 'tuft', (x, y, .285), (x*1.25, y-l, .355-abs(x)*.3), (0, 0, 1), .046, c, curl=-.15)
 def grown(b):
     colours(b)
     fold(b, (0, .425, .125), (.185, .195, .185), 'red', .02, 40, 2); fold(b, (0, .425, -.08), (.160, .150, .22), 'red', .02, 36, 5); fold(b, (0, .430, -.25), (.165, .165, .155), 'red', .02, 36, 9); fold(b, (0, .325, -.06), (.115, .075, .20), 'cream', .01, 26, 3); fold(b, (0, .60, .15), (.13, .16, .14), 'red', .03, 32, 3)
-    fold(b, (0, .775, .235), (.172, .155, .170), 'red', .02, 48, 1); fold(b, (0, .755, .375), (.050, .055, .115), 'red', .02, 26, 6); fold(b, (0, .668, .385), (.100, .070, .110), 'cream', .02, 40, 3); fold(b, (0, .618, .365), (.072, .045, .085), 'cream', .015, 30, 5); fold(b, (.112, .690, .285), (.070, .070, .10), 'red', .02, 30, 7, both=True)
+    fold(b, (0, .775, .235), (.172, .155, .170), 'red', .02, 48, 1); fold(b, (0, .755, .375), (.050, .055, .115), 'red', .02, 26, 6); fold(b, (0, .668, .385), (.100, .070, .110), 'cream', .02, 40, 3); fold(b, (0, .618, .365), (.072, .045, .085), 'cream', .015, 30, 5); fold(b, (.112, .690, .285), (.072, .072, .10), 'red', .02, 30, 7, both=True)
     fold(b, (.150, .905, .150), (.062, .068, .036), 'red', .012, 26, 4, both=True); fold(b, (.150, .903, .187), (.038, .042, .018), 'dark', .006, 22, 2, both=True)
-    b.eye((.093, .778, .322), .069, (.34, .02, 1), iris='#E58A2C', ring='#5E1F14', size=.84, dot=.52, open=(45, 38), high=.06)
+    b.eye((.093, .774, .318), .076, (.34, .02, 1), iris='#E58A2C', ring='#5E1F14', pupil='#3A1512', size=.90, dot=.56, open=(43, 35), high=.05)
     b.limb([(.028, .815, .402), (.070, .842, .392), (.125, .860, .350), (.195, .895, .255)], [.017, .026, .025, .006], 'cream', .010, both=True); b.limb([(.105, .846, .37), (.165, .838, .31), (.215, .848, .235)], [.018, .015, .004], 'cream', .010, both=True)
     b.lathe('gold', [(0, .020), (.024, .017), (.033, .004), (.034, -.010), (0, -.016)][::-1], 'gold', (0, .878, .375), (0, .45, 1), n=16, more=2)
-    fold(b, (0, .725, .482), (.036, .024, .022), 'dark', .006, 24, 2); b.line([(0, .705, .50), (0, .665, .50)], .0050, '#5A1C20', fade=False); b.line([(-.098, .650, .40), (-.055, .640, .46), (0, .662, .49), (.055, .640, .46), (.098, .650, .40)], .0075, '#5A1C20')
+    fold(b, (0, .725, .482), (.036, .024, .022), 'dark', .006, 24, 2); b.line([(0, .705, .50), (0, .665, .50)], .0050, '#5A1C20', fade=False); b.line([(-.100, .668, .40), (-.055, .645, .46), (0, .658, .49), (.055, .645, .46), (.100, .668, .40)], .0085, '#5A1C20')
     b.spots('cream', 10, .0042, '#8A3B2E', 4, lambda p, n: (p[:, 2] > .40) & (np.abs(p[:, 0]) > .035) & (p[:, 1] > .66), much=.7)
     bar(b, [(.125, .42, .125), (.140, .24, .150), (.142, .07, .145)], [.092, .070, .060], 'red', .015); fold(b, (.142, .048, .175), (.074, .052, .092), 'red', .012, 30, 8, both=True)
     fold(b, (.120, .375, -.255), (.092, .150, .130), 'red', .018, 32, 6, both=True); bar(b, [(.135, .28, -.22), (.145, .175, -.320), (.145, .06, -.305)], [.070, .050, .052], 'red', .015); fold(b, (.145, .048, -.275), (.072, .052, .090), 'red', .012, 30, 8, both=True)
     for z in (.262, -.190):
         for x in (-.044, 0, .044):
-            for s in (1, -1): leaf(b, 'claw', (s*(.143+x), .030, z-.022-abs(x)*.25), (s*(.143+x), .012, z+.022-abs(x)*.25), (0, 1, .1), .011, 'gold', form=STUB, crease=.1, thick=1.2, fine=True)
+            for s in (1, -1): leaf(b, 'claw', (s*(.143+x), .036, z-.040-abs(x)*.25), (s*(.143+x), .010, z+.012-abs(x)*.25), (0, 1, .1), .011, 'gold', form=STUB, crease=.1, thick=1.2, fine=True)
     cuff(b, .142, .120, .146, .058, 8, .06); cuff(b, .145, .120, -.306, .050, 8, .06)
     for s in (1, -1): leaf(b, 'cuff', (s*.145, .15, -.345), (s*.15, .245, -.405), (0, .3, -1), .032, 'yellow', curl=.2)
     bar(b, [(0, .49, -.37), (0, .455, -.455), (0, .50, -.525), (0, .61, -.515), (0, .67, -.485)], [.036, .030, .028, .026, .022], 'red', .02, both=False, steps=3); fire(b, (0, .640, -.485), .27, .135, (0, 0, -.06))
-    for j in range(8):                                                     # scales over the back, the tail end first
-        z = -.345+j*.058; m = 9 if j % 2 else 10
+    for j in range(6):                                                     # scales over the back, the tail end first
+        z = -.335+j*.075; m = 8 if j % 2 else 9
         for i in range(m):
-            a = np.radians((i-(m-1)/2)*(19 if j < 5 else 17)); o = np.array([0, .43, z]); d = np.array([np.sin(a), np.cos(a), 0]); p = skin_at(b, o, d); n = unit(b.slope(p[None])[0]*.5+d); e = unit(np.array([0, -.10, -1.])-n*(np.array([0, -.10, -1.]) @ n)); leaf(b, 'scales', p-e*.03+n*.004, p+e*.060+n*.022, n, .045, 'scale', form=SCALE, crease=.12, thick=.22)
-    b.patch(lambda p, n, q: np.maximum(smooth(np.abs(q[:, 0]-.5), .33, .42)*smooth(q[:, 1], .15, .3), smooth(q[:, 1], .80, .88)), '#E8B548', on='scales', much=.95); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 1]-.60), .03, .07))*(np.abs(q[:, 0]-.5) < .3), '#8E1F24', on='scales', much=.35)
+            a = np.radians((i-(m-1)/2)*(23 if j < 4 else 20)); o = np.array([0, .43, z]); d = np.array([np.sin(a), np.cos(a), 0]); p = skin_at(b, o, d); n = unit(b.slope(p[None])[0]*.5+d); e = unit(np.array([0, -.10, -1.])-n*(np.array([0, -.10, -1.]) @ n)); leaf(b, 'scales', p-e*.03+n*.004, p+e*.078+n*.020, n, .062, 'scale', form=SCALE, crease=.12, thick=.22)
+    b.patch(lambda p, n, q: np.maximum(smooth(np.abs(q[:, 0]-.5), .38, .43)*smooth(q[:, 1], .15, .3), smooth(q[:, 1], .84, .90)), '#E8B548', on='scales', much=.95); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 1]-.60), .03, .07))*(np.abs(q[:, 0]-.5) < .3), '#8E1F24', on='scales', much=.35)
     T = np.linspace(0, 2*np.pi, 33); ring = lambda t, out: (lambda o, d: skin_at(b, o, d)+unit(d)*out)(np.array([0, .47-.02*np.cos(t), .13]), np.array([np.sin(t), -.42*np.cos(t), np.cos(t)])); P = np.array([ring(t, .012) for t in T]); P = np.array([.25*P[i-1]+.5*P[i]+.25*P[(i+1) % 32] for i in range(32)]); P = np.r_[P, P[:1]]
     b.tube('band', P, .024, 'dark', n=8, more=1, flat=.4); b.patch(lambda p, n, q: (np.abs(np.abs(((q[:, 0]*2) % 1)-.5)-.5) < .16)*1., '#E8B548', on='band', much=.9)
     for t in (0, .52, -.52, 1.05, -1.05, 1.62, -1.62, 2.2, -2.2):
@@ -109,7 +109,7 @@ def grown(b):
     b.patch(lambda p, n, q: 1-smooth(np.abs(q[:, 1]-.36), .02, .04), '#6A3A14', on='bell', much=.8)
     ear = lambda t, z: z > .06 and (30 < t < 52 or 308 < t < 330)
     round_head(b, 'mane', (0, .755, .10), (.205, .215), (
-        (13, .135, .92, lambda m: .13+.05*(m > 60), .30, .052, lambda m: 'yellow' if m < 30 else 'orange' if m < 60 else 'cream' if m < 135 else 'orange', 1), (16, .08, .95, lambda m: .19+.07*(m > 130), .42, .062, lambda m: 'orange' if m < 30 else 'yellow' if m < 110 else 'orange' if m < 150 else 'yellow', 2), (16, .02, .92, lambda m: .24+.05*(m > 130), .62, .070, lambda m: 'orange' if m < 90 else 'flame', 3), (15, -.05, .86, lambda m: .26, .85, .075, lambda m: 'flame', 5), (11, -.12, .62, lambda m: .27, 1.5, .08, lambda m: 'flame' if m > 40 else 'orange', 4)), ear, )
+        (13, .135, .92, lambda m: .12+.05*(m > 60), .45, .054, lambda m: 'yellow' if m < 30 else 'orange' if m < 60 else 'cream' if m < 135 else 'orange', 1), (16, .08, .95, lambda m: .165+.08*(m > 130), .62, .064, lambda m: 'orange' if m < 30 else 'yellow' if m < 110 else 'orange' if m < 150 else 'yellow', 2), (16, .02, .92, lambda m: .195+.08*(m > 130), .90, .074, lambda m: 'orange' if m < 90 else 'flame', 3), (15, -.05, .86, lambda m: .22, 1.25, .080, lambda m: 'flame', 5), (11, -.12, .62, lambda m: .24, 2.1, .085, lambda m: 'flame' if m > 40 else 'orange', 4)), ear, )
     for x, l in ((0, .13), (.038, .10), (-.038, .10)): leaf(b, 'beard', (x, .625, .405), (x*1.3, .625-l, .425-abs(x)), (0, 0, 1), .034, 'cream', curl=-.15)
     for x, y, l, c in ((0, .56, .24, 'yellow'), (.07, .57, .22, 'orange'), (-.07, .57, .22, 'orange')): leaf(b, 'tuft', (x, y, .30), (x*1.15, y-l, .345-abs(x)*.3), (0, 0, 1), .055, c, curl=-.10)
 raw('snippo_a', young); raw('snippo_b', grown, flesh=11000); mane = lambda f: part(f, 'mane'); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1)

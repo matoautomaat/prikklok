@@ -16,9 +16,9 @@ const NEAR = 4; // so many homes round the camp are always taken, by common ones
 const GROUP = 10; // every tenth window starts afresh, so no phone has to look back further than an hour
 const FIT = { // which body feels at home in which sort of place (missing = 1)
   grass: { flyer: 0.7, float: 0.3, crab: 0.7, serpent: 0.4 },
-  water: { crab: 1.4, float: 1.2, serpent: 1, quad: 0, hopper: 0, bird: 0, flyer: 0 },
+  water: { crab: 1.4, float: 1.2, serpent: 1, quad: 0, hopper: 0, bird: 0, flyer: 0, slide: 0 },
   ledge: { crab: 0.5, float: 0.5, hopper: 0.6 },
-  air: { crab: 0, quad: 0, hopper: 0, bird: 0 },
+  air: { crab: 0, quad: 0, hopper: 0, bird: 0, slide: 0 },
   wood: { crab: 0.4, float: 0.6, flyer: 0.8, serpent: 0.5 },
 };
 export const fit = (kind, rig) => FIT[kind]?.[rig] ?? 1;

@@ -106,6 +106,9 @@ export const SPECIES = [
   S('kwaki', 'tide', 'support', 'uncommon', 'quad', 'steambath',
     [st('Kwaki', '碗蛙', 95, 50, 47, 50, 0.5, 0.32), st('Kwakketel', '壶蛙', 141, 74, 68, 66, 1.05, 0.68)],
     { homes: { falls: 2, meadow: 1, grove: 0.6 }, weather: { rain: 2.2, mist: 1.3 }, note: ['In zijn kom staat altijd nog een beetje warme thee.', '他的碗里总还有一点热茶。'] }),
+  S('zegella', 'stone', 'guardian', 'uncommon', 'slide', 'rooftile',
+    [st('Zegella', '玉印蜗', 106, 50, 58, 39, 0.5, 0.36), st('Pagodella', '玉塔蜗', 163, 75, 85, 50, 1.15, 0.72)],
+    { homes: { grove: 1.4, crags: 1, ember: 0.5 }, times: { morning: 1.6 }, weather: { rain: 2, mist: 1.6 }, note: ['Waar zij is geweest, staat een rood stempeltje.', '她走过的地方，会留下一枚小红印。'] }),
 ];
 
 export const BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));

@@ -127,6 +127,7 @@ export function createBook({ w, C, me, p, you, beasts, ui, audio, store, save, t
     changed() { if (on) dirty = true; },
     frame(dt, tm) {
       real = tm; if (dirty) draw(false); faces.pump(false); w.look.follow(at.x, at.y, at.z); if (!drag) { now.turn += now.spin * dt; now.spin *= Math.exp(-dt * 4); }
+      if (you) you.root.visible = tab === 'me'; // on the other pages somebody else stands here
       if (tab === 'me' && you) { X.x = at.x; X.y = at.y; X.z = at.z; X.yaw = now.turn; X.umbrella = now.slot === 'umbrella' && now.near > real ? 1 : 0; w.people.pose(you, still, at.x, at.y, at.z, now.turn, dt, tm, X); } else if (now.B) { now.B.place(at.x, at.y, at.z, now.turn); now.B.lookAt?.(cam.position.x, cam.position.y - 0.2, cam.position.z); } now.thing?.update(tm); if (now.thing) now.thing.group.rotation.y = now.turn;
       if (now.B && !now.sized && beasts.ready(now.B.id)) { now.sized = true; beasts.update(0.02, tm, cam); const b = sizeOf(now.B.root, at.x, at.y, at.z); if (b) { now.h = b.hi; now.r = Math.max(b.r * 0.85, b.hi * 0.36); } }
       { const [h, m, u = 0.11] = see(), k = tab === 'me' ? 1 - Math.exp(-dt * 5) : 1; now.tall += (h - now.tall) * k; now.mid += (m - now.mid) * k; now.high += (u - now.high) * k; } aim(); cam.updateMatrixWorld(); beasts?.update(dt, tm, cam); w.look.render(dt);

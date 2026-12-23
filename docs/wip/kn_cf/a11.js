@@ -1,0 +1,1 @@
+log(await run('const y = g.p; return Object.keys(g.w.people||{}).join()')); await tap('[data-tab=friends]'); await go(1); await shot('r1'); await tap('[data-tab=home]'); await go(1); await shot('r2'); await tap('.sky-shut'); await go(1); await tap('.sky-round'); await go(1); await tap('[data-tab=twelve]'); await go(1); await shot('r3');
