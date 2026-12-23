@@ -1,0 +1,1 @@
+log(await run(`const D = P.dragons, m = await import('/sky/echo/dragons.js'); return Object.keys(m) + ' | ' + JSON.stringify(D.ahead?.(g.store.now(), 3) ?? D.ahead ?? null)?.slice(0, 900) + ' | list ' + JSON.stringify(D.list?.map?.(q => q.key ?? q.lane)) + D.acts + D.ahead`));

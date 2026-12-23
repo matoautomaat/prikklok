@@ -45,8 +45,8 @@ def skin_face(P,front):
         c=mix(c,sh,band(x,.006)*band(y-1.158,.008)*.5)
     else: c=mix(c,sh,band(x,.005)*ss(1.20,1.17,y)*.35)
     # the chain: gold, thin, with one small drop
-    l=(1.1500+.62*np.maximum(ax-.0,0)**1.55*8 if front else np.full_like(x,1.205)-.0*ax); d=np.abs(y-l)/np.sqrt(1+(.62*8*1.55*ax**.55 if front else 0*ax)**2); on=(y<1.232)&(ax<(.052 if front else .046)); k=np.where(on,ss(.0019,.0010,d),0); c=mix(c,A(150,84,60),np.where(on,band(d-.0018,.0012),0)*.35); a=.6+.2*k; c=mix(c,(222,166,70),k); 
-    if front: q=np.hypot(x/.8,y-1.1448); m=ss(.0046,.0036,q); c=mix(c,(228,172,74),m); c=mix(c,(255,236,180),band(np.hypot(x+.0012,y-1.1462),.0012)*.9); a=np.maximum(a,.6+.2*m)
+    l=(1.1500+.62*np.maximum(ax-.0,0)**1.55*8 if front else np.full_like(x,1.205)-.0*ax); d=np.abs(y-l)/np.sqrt(1+(.62*8*1.55*ax**.55 if front else 0*ax)**2); on=(y<1.232)&(ax<(.052 if front else .046)); k=np.where(on,ss(.0019,.0010,d),0); c=mix(c,A(150,84,60),np.where(on,band(d-.0018,.0012),0)*.35); a=.6+.10*k; c=mix(c,(224,154,48),k); 
+    if front: q=np.hypot(x/.8,y-1.1448); m=ss(.0046,.0036,q); c=mix(c,(228,172,74),m); c=mix(c,(255,236,180),band(np.hypot(x+.0012,y-1.1462),.0012)*.9); a=np.maximum(a,.6+.10*m)
     return c,a
 def arm(U,V,front):
     t=U*.64-.03; q=(V-.5)*.106; c=np.broadcast_to(SK,(*U.shape,3)).copy(); sh=A(232,164,130); c=mix(c,sh,ss(.016,.034,np.abs(q))*.30*(t<.42)); c=mix(c,sh,band(t-.222,.012)*band(q,.02)*(.34 if front else .5)); c=mix(c,sh,band(t-.430,.005)*band(q,.02)*.22)
@@ -63,7 +63,7 @@ def compose(R,pal=0,far=False):
     lay('leg',leg)
     def shoe(U,V):
         a=(V-.5)*2*np.pi; z=U*.208-.066; c=np.broadcast_to(sho,(*U.shape,3)).copy(); c=mix(c,sho+(A(255,240,235)-sho)*.45,band(np.abs(a)-.9,.35)*band(z-.115,.018)*.8); c=mix(c,sho+(A(255,240,235)-sho)*.30,band(np.abs(a)-1.35,.18)*band(z+.02,.05)*.6); w=1.18*ss(-.062,-.034,z)*ss(.090,.045,z); k=ss(.06,-.02,np.abs(a)-w)*(w>.08); c=mix(c,sho*.6,band(np.abs(a)-w-.05,.05)*(w>.05)*.8); s=mix(np.broadcast_to(SK,(*U.shape,3)).copy(),A(232,164,130),ss(.03,.07,z)*.35+band(np.abs(a)-w,.16)*.4); return mix(c,s,k),1-.4*k-.12*(1-k)
-    lay('shoe',shoe); lay('sole',one(sho*.7)); lay('lining',lambda U,V: mix(np.broadcast_to(low,(*U.shape,3)).copy(),low*.55,ss(.1,.9,V))); lay('gold',one((222,166,70)),.8)
+    lay('shoe',shoe); lay('sole',one(sho*.7)); lay('lining',lambda U,V: mix(np.broadcast_to(low,(*U.shape,3)).copy(),low*.55,ss(.1,.9,V))); lay('gold',one((226,158,48)),.70)
     lay('strap',lambda U,V: mix(mix(np.broadcast_to(C,(*U.shape,3)).copy(),low*.85,band(np.abs(V-.5)-.36,.03)*.75),low,band(U-.5,.10)*0+ss(.12,0,U)*.3+ss(.88,1,U)*.3))
     lay('ear',lambda U,V: mix(np.broadcast_to(SK,(*U.shape,3)).copy(),A(206,118,86),band(np.hypot((U-.55)/.8,(V-.42)),.24)*.62),.6); lay('shell',shell); lay('lock0',lambda U,V: lock(U,V,0)); lay('dark',one(HAIR['dark']*1.35))
     if far: im=np.asarray(Image.open('face_asami.png').convert('RGB').crop((0,0,512,512))).astype('f8'); s,U,V=area('face',R); o[s]=np.concatenate([im[(V*511).astype(int),(U*511).astype(int)],np.full((*U.shape,1),.6)],-1)
