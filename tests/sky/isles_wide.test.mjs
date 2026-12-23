@@ -7,6 +7,7 @@ import { makeCourse } from '../../web/sky/places/isles.js';
 import { WIDE_AREAS } from '../../web/sky/places/isles_wide.js';
 import { createRace, newRunner, floorAt } from '../../web/sky/sim.js';
 import { giantWay } from '../../web/sky/echo/wonders.js';
+import { wildsAt, LEVELS, living } from '../../web/sky/echo/rules/wilds.js';
 import { facts, before } from './_isles_before.mjs';
 
 const SHOW = process.argv.includes('--show'), say = (...a) => SHOW && console.log(...a), WAYS = [{ south: true, west: false }, { south: false, west: true }, { south: true, west: true }], NAME = o => [o.south && 'south', o.west && 'west'].filter(Boolean).join(' + ');
@@ -58,4 +59,14 @@ test('the mountains hide the hamlet until you are in the pass', () => {
 });
 for (const { name, C } of worlds) test(`${name}: the great turtle swims round it`, () => {
   const way = giantWay(C), o = {}, W = C.solids.find(s => s.wide); let least = 1e9, p = null; for (let i = 0; i < 1440; i += 2) { way.at(i, o); const d = W.sd(o.x, o.z); if (d < least) { least = d; p = { ...o }; } } say(`  ${name}: ${way.length.toFixed(0)} m, never nearer than ${least.toFixed(1)} m ${at(p.x, p.z)}`); assert.ok(least > 14, `${least.toFixed(1)} m ${at(p.x, p.z)}`);
+});
+test('who lives where: the old places keep the same visitors, the new ones have their own', () => {
+  const old = makeCourse().homes, now = both.C.homes, t0 = Date.UTC(2026, 5, 3, 7), seen = {}; for (let i = 0; i < 160; i++) { const ms = t0 + i * 11 * 60000 + i * 977, a = wildsAt(ms, old), b = wildsAt(ms, now), was = b.filter(w => !both.keys.includes(w.area));
+    assert.deepEqual(was, a); for (const w of b) if (both.keys.includes(w.area)) { (seen[w.area] ||= new Set()).add(w.species); const [lo, hi] = LEVELS[w.area]; assert.ok(w.level >= lo && w.level <= hi + 1, `${w.area} level ${w.level}`); } }
+  for (const k of both.keys) { say(`  ${k}: ${seen[k]?.size} kinds in ${160 * 11 / 60 | 0} h, ${living(k)}`); assert.ok(seen[k]?.size >= 3, `${k}: hardly anybody`); }
+});
+test('it is quick, and quickly made', () => {
+  const t0 = performance.now(), C = makeCourse({ south: true, west: true }), made = performance.now() - t0, s = C.solids.find(q => q.wide), X = [], Z = []; for (let i = 0; X.length < 30000; i++) { const x = s.x0 + (i * 0.618034 % 1) * (s.x1 - s.x0), z = s.z0 + (i * 0.754877 % 1) * (s.z1 - s.z0); if (s.sd(x, z) < 1) { X.push(x); Z.push(z); } }
+  const time = f => { let best = 1e9, k = 0; for (let n = 0; n < 30; n++) { const t = performance.now(); for (let i = 0; i < X.length; i++) k += f(X[i], Z[i]); best = Math.min(best, (performance.now() - t) / X.length * 1e6); } return k === k ? best : 0; };
+  const a = time(s.sd), b = time(s.top); say(`  made in ${made.toFixed(0)} ms, sd ${a.toFixed(0)} ns, top ${b.toFixed(0)} ns`); assert.ok(a < 200 && b < 600, `sd ${a.toFixed(0)} ns, top ${b.toFixed(0)} ns`);
 });

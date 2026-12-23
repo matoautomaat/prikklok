@@ -31,6 +31,9 @@ const LEVEL = {
 };
 const RIVER = [[-118, -38], [-112, -28], [-104, -17], [-107, -5], [-116, 5], [-117.5, 16], [-111, 28], [-104.5, 39], [-109, 50], [-117, 58], [-119, 66]], STREAM = [[-176, -65], [-182, -57.5], [-190, -51.5], [-198, -53], [-204, -55], [-211, -51.5], [-218, -54], [-226, -60]];
 const POND = [-107, 167, 0.9]; // still water in the fields: x, z, height of its bank
+const BAY = [[14, 197], [24, 200], [34, 197.5], [43, 201], [48, 208], [50, 216]]; // the shallow bay behind the beach, and where it runs over the edge
+// where the picture lays sand instead of grass (C.beach): [x, z, r]
+export const BEACH = [[-20, 200, 22], [6, 198, 18], [32, 200, 22], [60, 194, 22], [-52, 188, 14], [84, 176, 14]];
 // the roads: [x, z]; steep: how fast they may climb
 const ROADS = {
   south: {
@@ -80,7 +83,7 @@ export function addWide(K, H, { south, west }) {
   }
   if (west) { ways.push({ pts: round(RIVER, 5).map(q => [...q, -1.15]), r: 2.6, soft: 5.4 }, { pts: round(STREAM, 4).map(q => [...q, 0.05]), r: 1.4, soft: 3.2 }); }
   if (west) ways.push({ pts: [[-85, 12, -2.55], [-93.6, 12, -0.74]], r: 2.6, soft: 2 }); // the bank goes down under the bridge from the grove
-  if (south) ways.push({ pts: [[POND[0], POND[1], POND[2]]], r: 9, soft: 8 }, { pts: [[POND[0] - 2, POND[1], POND[2] - 1.1], [POND[0] + 3, POND[1] + 1, POND[2] - 1.1]], r: 3, soft: 5 });
+  if (south) ways.push({ pts: round(BAY, 5).map(q => [...q, -2.45]), r: 3.4, soft: 7.5 }, { pts: [[POND[0], POND[1], POND[2]]], r: 9, soft: 8 }, { pts: [[POND[0] - 2, POND[1], POND[2] - 1.1], [POND[0] + 3, POND[1] + 1, POND[2] - 1.1]], r: 3, soft: 5 });
   // the small cliffs where the river and the stream come out: isles of their own, like the one of the brook
   if (west) { setArea('woods'); land(3.4, [[-119, -45, 6.4], [-112, -45.6, 5]], [], { h: 5.4, flat: true, quiet: true }); land(4.2, [[-172, -70, 5]], [], { h: 5, flat: true, quiet: true }); }
   const blobs = keys.flatMap(k => BLOBS[k]), [x0, z0] = [-120, 40], g = K.wide({ x: x0, y: 0, z: z0, blobs: blobs.map(([x, z, r]) => [x - x0, z - z0, r]), hills: hills.map(([x, z, r, h]) => [x - x0, z - z0, r, h]), ways: ways.map(w => ({ ...w, pts: w.pts.map(([x, z, y]) => [x - x0, z - z0, y]) })), k: 8, ragged: 0.6, bays: 2, roll: 0.22, h: 9 });
@@ -107,12 +110,12 @@ export function addWide(K, H, { south, west }) {
     setArea('coast');
     road('bridge_w', 11.5, 0.42, 118, 11.5, 0.3, 150); lamp(8.6, 152.6); lamp(9, 180.4); lamp(88, 156.6);
     // still water behind the beach, and one bay that runs over the edge
-    { const y = -1.5; for (const [x, z, r] of [[34, 199, 6]]) pool(y, [x, z, r], [x + 8, z + 1, 5], [x - 8, z - 0.5, 4.6]); }
+    { const l = round(BAY, 4).filter(([x, z]) => g.sd(x, z) < 1.2), y = -1.95, [x, z] = l.at(-1); pool(y, ...l.map(([a, b], i) => [a, b, 6 + 1.3 * Math.sin(i * 1.3)])); falls(x, y - 0.02, z + 4.6, 8.4, 14, 0.2); C.beach = BEACH; }
     home('grass', 96, 150, 3, 4); home('grass', 84, 168, 3, 4); home('ledge', 104, 160, 2.6, 2); find('c', 101, 144); find('d', 76, 176); find('s', -24, 214);
     { const x = 94, z = 164, y = top(x, z) - 0.05, k = 1.1; thing('moongate', x, z, 0.6, k, y); for (const q of [-1, 1]) { const c = Math.cos(0.6), n = Math.sin(0.6); K.box(x + q * 3.4 * k * c, y + 2.5 * k, z - q * 3.4 * k * n, 1.1 * k, 0.6 * k, { look: 'none', h: 2.8 * k, yaw: 0.6, turns: true }); } } // a round gate that frames the sea of clouds
     for (const [x, z, a] of [[-14, 190.5, 0.1], [54, 190.6, -0.2], [84, 160.6, 0.6]]) K.box(x, top(x, z) + 0.45, z, 1.2, 0.35, { look: 'logseat', h: 0.45, yaw: a, turns: true });
     for (const [n, x, z, s] of [['tree_round', -36, 163, 1.6], ['tree_round', 50, 163, 1.7], ['tree_gold', 46, 168, 1.4], ['tree_round', 76, 153, 1.6], ['tree_round', -66, 187, 1.5]]) lone(n, x, z, s);
-    rock('rock_a', -40, 196, 1.7); rock('rock_b', 70, 203, 1.6, 1); rock('rock_a', 113, 152, 1.5, 2); grow('reeds', [[27, 193, 1.4], [44, 193.4, 1.3], [50, 199, 1.3], [24, 203, 1.2]]); grow('bush', [[-30, 168, 1.2], [54, 170, 1.3], [-56, 156, 1.2], [20, 168, 1.1]]); grow('flowers', [[-48, 170, 1.2], [4, 172, 1.2], [66, 162, 1.2]]);
+    rock('rock_a', -40, 196, 1.7); rock('rock_b', 70, 203, 1.6, 1); rock('rock_a', 113, 152, 1.5, 2); grow('reeds', [[16, 189.6, 1.4], [27, 191.4, 1.3], [52, 199, 1.3], [8, 203, 1.2], [36, 207.6, 1.3]]); grow('bush', [[-30, 168, 1.2], [54, 170, 1.3], [-56, 156, 1.2], [20, 168, 1.1]]); grow('flowers', [[-48, 170, 1.2], [4, 172, 1.2], [66, 162, 1.2]]);
     safe(11.5, 154); safe(-42, 178); safe(88, 163);
     trail('resto', 'fields', [5, 80], [-10, 75], [-46, 75], [-52, 76], [-66, 76], ...along('cars')); trail('resto', 'coast', [11.5, 73], [11.5, 100], [11.5, 117], [11.5, 150], ...along('long'), ...part('sea', 12, 177)); trail('fields', 'coast', ...along('sea'));
   }
