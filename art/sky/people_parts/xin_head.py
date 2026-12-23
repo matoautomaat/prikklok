@@ -32,8 +32,7 @@ def strands(hv,hf):
     from own import line_at
     Q=[]; T_=Tree(hv,hf); add=lambda w,off,*p: Q.append((np.array(p,'f8'),w,off))
     for g in (-1,1):                                                                                 # places in metres, how far they stand off at each place (None: as given)
-        add(.0034,(-.004,.007,.010,.008,.004),(g*.004,1.55,.045),(g*.030,1.57,.045),(g*.060,1.56,.040),(g*.088,1.53,.034),(g*.104,1.49,.030))
-        add(.0030,(-.004,.006,.009,.007),(g*.010,1.56,.005),(g*.045,1.57,.000),(g*.080,1.545,-.006),(g*.104,1.505,-.012))
+        add(.0030,(-.004,.004,.0075,.007,.004),(g*.004,1.55,.045),(g*.030,1.57,.045),(g*.060,1.56,.040),(g*.088,1.53,.034),(g*.104,1.49,.030))
         add(.0060,(-.004,.002,.008,.017),(g*.086,1.520,.030),(g*.100,1.490,.034),(g*.108,1.462,.032),(g*.110,1.448,.024))
         add(.0060,(-.004,.002,.008,.016),(g*.094,1.480,-.010),(g*.104,1.452,-.010),(g*.108,1.430,-.012),(g*.108,1.420,-.020))
         add(.0056,(-.004,.002,.007,.015),(g*.080,1.500,-.060),(g*.094,1.470,-.062),(g*.098,1.446,-.064),(g*.096,1.436,-.070))
@@ -70,7 +69,7 @@ def ear_picture(w,h):
     p=np.load('xin_headparts.npz'); R,F=p['ear_R'],p['ear_F']; m=R[F][:,:,0].mean(1)>0; F=F[m]; s=6; W,H=w*s,h*s; a,b,ew,eh=EAR; P=np.c_[(R[:,2]-a)/ew*W,(1-(R[:,1]-b)/eh)*H,R[:,0]*1000]; id,u,v,_=raster(P,F[:,::-1],W,H); 
     if (id>=0).mean()<.2: id,u,v,_=raster(P,F,W,H)
     N=normals(R,F); ao=np.nan_to_num(Tree(R,F).open(R,f4(np.nan_to_num(N)),64,.018,.0004),nan=1.); ao=blur(edges(F),ao,3); g=at(ao,F,np.maximum(id,0),u,v); on=id>=0; g=np.where(on,g,1.); i=nd.distance_transform_edt(~on,return_distances=False,return_indices=True); g=g[i[0],i[1]]; g=nd.gaussian_filter(g,s*.55); E1,E2=np.quantile(g[on],(.40,.14)); st=lambda t,q: np.clip((t-g)/q+.5,0,1)[...,None]
-    sk,sh,dp=(np.array(c,'f4') for c in (xin_face.SKIN,(226,158,116),(196,122,86))); c=sk+(sh-sk)*st(E1,.05); c=c+(dp-c)*st(E2,.06)*.7; q=(np.abs(g-E1)<.016)[...,None]*.55; c=c*(1-q)+np.array((120,62,46))*q
+    sk,sh,dp=(np.array(c,'f4') for c in (xin_face.SKIN,(234,172,130),(212,142,104))); c=sk+(sh-sk)*st(E1,.05); c=c+(dp-c)*st(E2,.06)*.7; q=(np.abs(g-E1)<.016)[...,None]*.55; c=c*(1-q)+np.array((150,86,62))*q
     return np.asarray(Image.fromarray(np.clip(c,0,255).astype('u1')).resize((w,h),Image.LANCZOS))
 def loft(lo=False):
     """the neck, from inside the collar to inside the head: the sections of the raw one"""

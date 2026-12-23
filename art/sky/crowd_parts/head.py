@@ -69,6 +69,7 @@ def _head(who, lo):
         patch('nose', 0., 1.3035 + p['nosey'], 4, 2, 1, 'head', 0., .0010); patch('smile', 0., my, 4, 1, 1, 'smile', 0., .0016); patch('talk', 0., my, 4, 2, 1, 'talk', -.004, .0018)
     k = np.cumsum([0] + [len(q[0]) for q in parts]); V = np.concatenate([q[0] for q in parts]); N = unit(np.concatenate([q[1] for q in parts])); F = np.concatenate([q[2] + i for q, i in zip(parts, k)]); U = np.concatenate([q[3] for q in parts]); S = np.concatenate([q[4] for q in parts]); M = np.concatenate([q[5] for q in parts])
     b = np.array([q[6] in ('eyes', 'joy', 'smile', 'talk', 'brow') for q in parts for _ in range(len(q[0]))]); m = b[F].any(1); g = F[~m]; F = np.r_[g[~hidden(V, g)], F[m]]
+    COUNT.append(np.bincount(np.searchsorted(k, F[:, 0], 'right') - 1, minlength=len(parts)))
     use = np.zeros(len(V), bool); use[F] = True; new = np.cumsum(use) - 1; bones = [q[6] for q in parts for _ in range(len(q[0]))]; V, N, U, S, M, F = V[use], N[use], U[use], S[use], M[use], new[F]; bones = [b for b, t in zip(bones, use) if t]
     loose = np.array([b in ('eyes', 'joy', 'smile', 'talk', 'brow') for b in bones]); solid = F[~loose[F].any(1)]; ao = shine(V, solid, N); ao = .42 + .58 * np.clip(ao * 1.18, 0, 1); ao[loose] = 1.
     skin = M < .7; C = np.c_[S * np.where(skin, ao ** .55, ao), S * np.where(skin, ao ** .95, ao), S * np.where(skin, ao ** 1.0, ao), M]

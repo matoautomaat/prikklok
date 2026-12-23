@@ -275,7 +275,7 @@ DT, DW = (.86, .56, .42), (.70, .42, .32)
 def duck(p, c, yaw, s=1.):
     with at(*c, 0, turn(yaw)*s):
         prof = [(0, -.03), (.070, .0), (.118, .085), (.126, .165), (.092, .27), (.036, .345), (.021, .42), (.022, .49), (.034, .53), (0, .57)]; bend = lambda x, y, z: (x, y, z+(.05*np.sin((y-.36)*9) if y > .36 else 0)+(.03 if .04 < y < .2 else 0)); lathe(p, prof, 11, 'duck', (GLAZE, 1), sq=(1, .84), v=[0, .07, .22, .38, .60, .74, .84, .9, .95, 1], start=np.pi, tint=DT, warp=bend)
-        for q in (-1, 1): plump(p, (q*.122, .165, .01), (.028, .088, .052), 'duck', (GLAZE, .9), tiltz(q*.22), nx=5, ny=3, tint=DW); plump(p, (q*.062, -.03, .045), (.030, .066, .032), 'duck', (GLAZE, .9), tiltz(-q*.42), nx=5, ny=2, tint=DW)
+        for q in (-1, 1): plump(p, (q*.122, .165, .01), (.028, .088, .052), 'duck', (GLAZE, .9), tiltz(q*.22), nx=5, ny=2, tint=DW); plump(p, (q*.062, -.03, .045), (.030, .066, .032), 'duck', (GLAZE, .9), tiltz(-q*.42), nx=5, ny=2, tint=DW)
         plump(p, (0, .528, .070), (.011, .008, .030), 'orange', (GLAZE, .5), nx=4, ny=2); tube(p, [(0, .52, 0), (.0, .66, .02), (.0, .70, 0)], .005, 3, 'steel', (METAL, .9))
 tube(room, [(DX0, TOP+1.36, Z0+.30), (DX1, TOP+1.36, Z0+.30)], .012, 5, 'steel', (METAL, .9))
 for i in range(5): duck(room, (DX0+.23+i*.40, TOP+.62+.03*(i % 2), Z0+.30), (-.25, .2, .05, -.15, .3)[i], 1.12)

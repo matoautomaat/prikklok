@@ -16,7 +16,7 @@ def bake(lo,S,ssn):
     col=np.zeros((n,3),'f4');mat=np.zeros((n,len(names)),'f4');ao=np.ones(n,'f4');cv=np.zeros(n,'f4');raw=np.zeros((n,3),'f4'); med=np.zeros((len(names),3)); C=q['C'].astype('f4'); rn=normals(r['V'],r['G']); good=np.abs(rn[:,2])>.5
     for i in range(len(names)): w=(q['L']==i)&good; med[i]=np.median(C[w],0) if w.any() else 128
     for part in ('body','hair'):
-        m=np.flatnonzero(k==keys.index(part)); FV,FF,FR=fine[part+'_V'],fine[part+'_F'],fine[part+'_R']; FE=edges(FF); T=Tree(FV,FF); FV_=FV; FV=blur(FE,FV,8,.5) if part=='hair' else FV; FN=f4(normals(FV,FF)); A=blur(FE,np.nan_to_num(T.open(FV,FN,48,.12 if part=='body' else .05,.0015)),3 if part=='body' else 10); c1=sum(((blur(FE,FV,it,.5)-FV)*FN).sum(1)/s for it,s in (((6,.0012),(30,.0035)) if part=='body' else ((24,.0022),(90,.0060)))); FV=FV_; c1=blur(FE,np.clip(c1,-1.5,1.5),2 if part=='body' else 8)
+        m=np.flatnonzero(k==keys.index(part)); FV,FF,FR=fine[part+'_V'],fine[part+'_F'],fine[part+'_R']; FE=edges(FF); T=Tree(FV,FF); FV_=FV; FV=blur(FE,FV,40,.5) if part=='hair' else FV; FN=f4(normals(FV,FF)); A=blur(FE,np.nan_to_num(T.open(FV,FN,48,.12 if part=='body' else .05,.0015)),3 if part=='body' else 10); c1=sum(((blur(FE,FV,it,.5)-FV)*FN).sum(1)/s for it,s in (((6,.0012),(30,.0035)) if part=='body' else ((60,.0022),(160,.0050)))); FV=FV_; c1=blur(FE,np.clip(c1,-1.5,1.5),2 if part=='body' else 8)
         i,a,c,d=T.near(X[m],XN[m],-.1,.06); bad=i<0
         if bad.any(): i2,a2,c2,_=T.near(X[m]); i=np.where(bad,i2,i);a=np.where(bad,a2,a);c=np.where(bad,c2,c)
         ao[m]=at(A,FF,i,a,c); cv[m]=at(c1,FF,i,a,c); P=at(FR,FF,i,a,c); PN=at(f4(normals(FR,FF)),FF,i,a,c); raw[m]=P
