@@ -11,7 +11,7 @@ import { MIN, skyAt } from './clock.js';
 
 export const WINDOW = 6 * MIN;
 export const GRACE = 90000; // so long after it left you can still finish befriending one
-export const LEVELS = { camp: [2, 3], meadow: [2, 4], grove: [5, 7], falls: [8, 10], ember: [11, 13], crags: [14, 16], moon: [17, 20], crown: [21, 25] }; // every zone a little stronger than the one before, in step with its temple (temples.js)
+export const LEVELS = { camp: [2, 3], meadow: [2, 4], grove: [5, 7], falls: [8, 10], ember: [11, 13], crags: [14, 16], moon: [17, 20], crown: [21, 25], fields: [2, 5], coast: [3, 6], woods: [6, 9], range: [15, 18], vale: [3, 5] }; // every zone a little stronger than the one before, in step with its temple (temples.js)
 const NEAR = 4; // so many homes round the camp are always taken, by common ones (on dry land, where they all like it)
 const GROUP = 10; // every tenth window starts afresh, so no phone has to look back further than an hour
 const FIT = { // which body feels at home in which sort of place (missing = 1)
@@ -23,7 +23,10 @@ const FIT = { // which body feels at home in which sort of place (missing = 1)
 };
 export const fit = (kind, rig) => FIT[kind]?.[rig] ?? 1;
 const cap = s => (s.rarity === 'rare' || s.rarity === 'mythic' ? 1 : 2);
-const living = area => (area === 'camp' ? 'meadow' : area);
+const same = area => (area === 'camp' ? 'meadow' : area);
+// the great land (places/isles_wide.js) has no kinds of its own yet: whoever likes the old place next to it lives there too. Their one certain home (`sure`) stays in the old place.
+const LIKE = { fields: 'meadow', coast: 'falls', woods: 'grove', range: 'crags', vale: 'meadow' };
+export const living = area => LIKE[area] || same(area);
 export const likes = (sp, area) => sp.homes[living(area)] ?? (area === 'crown' ? 0.6 : 0); // how gladly it lives there; on the crown, high on the shell, everybody comes to look now and then
 const tempers = Object.keys(TEMPERS), hues = Object.keys(HUES);
 
@@ -31,7 +34,7 @@ const known = new WeakMap(); // list of homes -> its areas, worked out once
 function areasOf(homes) {
   let A = known.get(homes);
   if (A) return A;
-  const near = homes.filter(h => living(h.area) === 'meadow' && (h.near || h.kind === 'grass' || h.kind === 'wood')).map(h => ({ h, d: h.near ? -1 : h.x * h.x + h.z * h.z })).sort((a, b) => a.d - b.d || (a.h.id < b.h.id ? -1 : 1)).slice(0, NEAR).map(o => o.h.id);
+  const near = homes.filter(h => same(h.area) === 'meadow' && (h.near || h.kind === 'grass' || h.kind === 'wood')).map(h => ({ h, d: h.near ? -1 : h.x * h.x + h.z * h.z })).sort((a, b) => a.d - b.d || (a.h.id < b.h.id ? -1 : 1)).slice(0, NEAR).map(o => o.h.id);
   const by = new Map();
   for (const h of homes) { if (!by.has(h.area)) by.set(h.area, []); by.get(h.area).push(h); }
   A = [...by].map(([key, list]) => {
@@ -65,7 +68,7 @@ function deal(A, n, before, after) {
   };
   const own = new Map(); // a rare kind has one home of its own in an area where it is there for certain: you can learn where, and there are never two
   for (const sp of SPECIES) for (const w of sp.sure ?? []) {
-    if (w.area !== living(A.key)) continue;
+    if (w.area !== same(A.key)) continue;
     if (!own.has(sp)) { const may = slots.map((s, i) => i).filter(i => !slots[i].k && !slots[i].near && fit(slots[i].home.kind, sp.rig) > 0); own.set(sp, may.length ? may[hash('sure', sp.id, A.key) % may.length] : -1); }
     const i = own.get(sp), s = skies[i];
     if (s && (!w.phase || s.phase === w.phase) && (!w.weather || s.weather === w.weather) && !out[i]) out[i] = sp; // it is their hour

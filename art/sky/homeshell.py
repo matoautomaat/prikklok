@@ -11,7 +11,7 @@ import turtle as T
 from turtle import A, PI, TAU, unit, sm, mix, noise, hexc, put, write, STONE, SLATE, JADE, DEEP, MOSS, LIME, CREAM, SAND
 # PLACE: the middle in the world, the way it looks, half the length and half the width of the shell, how square its oval is
 MID, YAW, HL, HW, POW = (-5.0, 22.0), -PI / 2 + .1, 298.0, 268.0, 2.7
-PLATES, RIM, WIDE = 64, 32, 24.0
+PLATES, RIM, WIDE = 52, 28, 24.0
 def local(x, z): x, z = x - MID[0], z - MID[1]; c, s = math.cos(YAW), math.sin(YAW); return x * c - z * s, x * s + z * c
 def oval(t, k=1.0): c, s = np.cos(t), np.sin(t); return np.stack([np.sign(c) * np.abs(c) ** (2 / POW) * HL * k, np.sign(s) * np.abs(s) ** (2 / POW) * HW * k], -1)
 def part(P): return (np.abs(P[..., 0] / HL) ** POW + np.abs(P[..., 1] / HW) ** POW) ** (1 / POW)
@@ -68,7 +68,7 @@ def rim():
 # the stems: under which isle (x, z in the world), how wide its foot is and how low that hangs
 STEMS = [(2, 2, 17, -7), (26, 16, 8, -6), (-27, 16, 8, -6), (-67, -3, 11, -8), (-61, 11, 7, -8), (-5, -62, 9, -6), (10, -60, 7, -6), (-8, -80, 8, -.5), (57, -20, 8, -3), (60, 28, 10, -5), (74, 36, 6, -1), (98, -100, 7, -17), (-40, 91, 9, -8), (-19, 91, 9, -8), (2, 91, 9, -8)]
 # and of the great land: loose pieces, that are only drawn when that land is there (homeshell.js: LANDS)
-WEST = [(-148, 12, 19, -8), (-172, 44, 17, -8), (-190, 4, 17, -8), (-160, -26, 16, -8), (-206, 38, 13, -8), (-132, -108, 20, -8), (-168, -104, 19, -8), (-101, -124, 14, -8), (-212, -100, 15, -8), (-122, 124, 22, -8), (-166, 120, 18, -8), (-88, 134, 17, -8), (-132, 166, 16, -8), (-190, 140, 14, -8), (-50, 174, 15, -8), (-8, 181, 14, -8), (30, 183, 14, -8), (70, 172, 14, -8), (99, 150, 13, -8), (60, 196, 11, -8)]
+WEST = [(-148, 12, 19, -8), (-172, 44, 17, -8), (-190, 4, 17, -8), (-160, -26, 16, -8), (-206, 38, 13, -8), (-132, -108, 20, -8), (-168, -104, 19, -8), (-101, -124, 14, -8), (-152, -142, 15, -8), (-212, -100, 15, -8), (-122, 124, 22, -8), (-166, 120, 18, -8), (-88, 134, 17, -8), (-132, 166, 16, -8), (-190, 140, 14, -8), (-50, 174, 15, -8), (-8, 181, 14, -8), (30, 183, 14, -8), (70, 172, 14, -8), (99, 150, 13, -8), (60, 196, 11, -8)]
 EAST = [(150, 20, 18, -4), (185, 0, 16, -4), (180, 45, 17, -4), (150, 60, 13, -4), (206, 25, 12, -4), (140, 95, 13, -4), (184, 85, 11, -4)]
 def stems(name, rows, seed):
     r = np.random.default_rng(seed)

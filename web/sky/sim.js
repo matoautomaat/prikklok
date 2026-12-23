@@ -361,10 +361,12 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       if (s.crack && (p.dive || p.slide > 0)) { smash(s, p); continue; }
       if (oy + H <= bottom + 0.15 && p.vy > 0) {
         if (!q.inside && P.R - q.d < 0.3) { p.x += q.nx * (P.R - q.d); p.z += q.nz * (P.R - q.d); continue; } // your head only touches the corner: past it
+        if (C.roam && hill(p.x, p.z) > bottom - H) { p.x = ox; p.y = oy; p.z = oz; p.vx = p.vz = p.vy = 0; continue; } // no room between the slope and what hangs over it
         p.y = bottom - H; p.vy = 0; continue;
       }
       if (!p.ground && p.vy <= 1 && q.top - p.y < 0.34 && !s.crush && !s.push && !s.climb && s.name !== 'high' && p.vx * q.nx + p.vz * q.nz < -0.5) { p.y = q.top; p.vy = 0; continue; } // you just missed the edge: we do not count that
       const nx = q.nx, nz = q.nz, out = q.inside ? P.R - q.pen : P.R - q.d, t = q.top;
+      if (C.roam && q.inside && out > 0.5 && !s.move && !s.push && !s.crush && oy + H <= bottom + 0.02) { p.x = ox; p.y = oy; p.z = oz; p.vx = p.vz = 0; continue; } // uphill under something that hangs over the slope: you stop there, you are not thrown out from under it
       if (q.inside && s.crush) { p.x += nx * Math.min(out, 0.3); p.z += nz * Math.min(out, 0.3); } else { p.x += nx * out; p.z += nz * out; }
       const into = p.vx * nx + p.vz * nz;
       if (into < 0 && p.mantle <= 0) { p.vx -= nx * into; p.vz -= nz * into; }
@@ -460,7 +462,9 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     if (s.move || s.push || s.crumble || s.blink || s.turns && (s.spin || !s.walkway)) return;
     let x, z;
     if (s.kind === 'land') { // inside the outline as it really is, not inside the square round it
-      x = p.x; z = p.z; for (let i = 0; i < 3 && probe(s, x, z).pen > -1.2; i++) { const k = q.pen + 1.2; x -= q.nx * k; z -= q.nz * k; }
+      let a = x, b = z, best = 1e9, k = 1; // a narrow tongue has no 1.2 m: the deepest place on the way in
+      for (let i = 0; i < 5 && best > -1.2; i++) { probe(s, a, b); if (q.pen < best) { best = q.pen; x = a; z = b; } else { k *= 0.5; probe(s, x, z); } a = x - q.nx * (best + 1.2) * k; b = z - q.nz * (best + 1.2) * k; }
+      if (best > -0.3) return;
       if ((x !== p.x || z !== p.z) && full(s, x, z)) return; // something stands there: the place before this one
     }
     const l = p.last ||= { x: 0, y: 0, z: 0 };
@@ -475,6 +479,8 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     l.x = x; l.z = z; l.y = probe(s, x, z).top;
   }
 
+  // the height of the land there
+  function hill(x, z) { let t = -1e9; for (const o of C.near(x, z)) if (o.kind === 'land' && !o.gone && o.sd(x, z) < 0) t = Math.max(t, o.top(x, z)); return t; }
   // is there something in the way of a body that stands at (x, z) on s?
   function full(s, x, z) { const y = probe(s, x, z).top; for (const o of C.near(x, z)) if (o !== s && !o.gone) { probe(o, x, z); if (q.d < P.R && q.top > y + P.STEP && q.top - o.h < y + P.H) return true; } return false; }
 

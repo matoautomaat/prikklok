@@ -82,3 +82,12 @@ test('a bridge at an angle: over it and back, as fast as a straight one, off its
     assert.ok(inside(b, fx * 7.8, -0.2, fz * 7.8) && !inside(b, fx * 4 + fz * 2.6, -0.2, fz * 4 - fx * 2.6)); assert.equal(floorAt(C, fx * 7.8, fz * 7.8, 0.1), 0);
   }
 });
+
+test('uphill under a rock that hangs over the slope: you stop, you are not thrown out from under it', () => {
+  for (const hop of [0, 1]) for (const [dx, dz] of WAYS) {
+    const { C } = hill(0.5, dx, dz); C.roam = true; const at = 14, y = C.solids[0].top(dx * at, dz * at), s = C.more({ kind: 'box', x: dx * at, y: y + 4.6, z: dz * at, hx: 3, hz: 3, h: 3.4 }); assert.ok(s);
+    const p = newRunner('me'), W = createRace({ course: C, level: 1, runners: [p], countdown: 0 }); W.clock = 0; Object.assign(p, { x: 0, z: 0, y: C.solids[0].top(0, 0) + 0.02 }); let most = 0;
+    for (let i = 0; i < 400; i++) { const ox = p.x, oz = p.z; W.step({ me: { x: dx, z: dz, jump: hop > 0 && i % 40 < 12 } }); W.ev.length = 0; most = Math.max(most, Math.hypot(p.x - ox, p.z - oz)); } assert.ok(most < 0.5, `thrown ${most.toFixed(2)} m`);
+    const x = p.x, z = p.z; for (let i = 0; i < 60; i++) W.step({ me: { x: -dx, z: -dz } }); assert.ok(Math.hypot(p.x - x, p.z - z) > 3, 'and you can walk back');
+  }
+});
