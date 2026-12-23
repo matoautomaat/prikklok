@@ -1,2 +1,2 @@
 const walk = k => ev(async k => { const g=__sky,R=g.resto.rides[k]||(()=>{const s=g.resto.stalls.list.find(s=>s.key===k);return {at:[s.front.x,0,s.front.z],r:1.0}})(); const r= await BOT.go({x:R.at[0],y:R.at[1],z:R.at[2]},{near:R.r*0.7}); await VT.run(1); return [k,r.ok,r.t,r.why,r.re,BOT.at(),g.offer?.key,g.offer?.label,VT.errs.splice(0)]; }, k);
-await ev(F2S); const eyes = () => ev(async()=>{BOT.jump(true);await VT.run(.1);BOT.jump(false);await VT.run(1.2);});
+const eyes = () => ev(async()=>{BOT.jump(true);await VT.run(.1);BOT.jump(false);await VT.run(1.2);});

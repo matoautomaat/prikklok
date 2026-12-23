@@ -157,7 +157,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.start = { x: 0, y: 0, z: 40, yaw: Math.PI }; K.checkpoint({ x: 0, y: 0, z: 40, hx: 3, hz: 3 }); K.checkpoint({ x: 0, y: G, z: -9.6, hx: 2, hz: 1 });
   C.jetty = { x: 0, y: 0, z: 50, yaw: 0 }; turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: 0 });
   C.areas = [{ key: 'haunt', x: 0, y: 0, z: 0, r: 60, mood: 'haunted', name: 'area_haunt' }]; C.areaAt = () => C.areas[0];
-  C.guards.push({ id: 'haunt_butler', x: -7.0, y: G, z: -19.6, yaw: 0.6, kind: 'butler', name: ['Meneer Zilver', '银管家'], team: [['lumi', 7], ['inkra', 8]], before: ['Eerst een spelletje?', '先来一局？'], after: ['Heel netjes!', '打得真好！'] });
+  C.guards.push({ id: 'haunt_butler', x: -7.0, y: G, z: -19.6, yaw: 0.6, kind: 'butler', name: ['Meneer Zilver', '银管家'], ring: { x: -10, y: G, z: -21.2, a: -Math.PI / 2 } }); // his team: echo/rules/guards.js
   K.seal({ finish: { x: 0, y: 1e9, z: -500 }, sea: () => -45, wide: 200, zones: [{ key: 'haunt', z1: 200, z0: -200 }] });
   return C;
 }

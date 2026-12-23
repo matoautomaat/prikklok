@@ -1,0 +1,5 @@
+const fs = process.getBuiltinModule('fs'); await ev(() => localStorage.setItem('wolkentuin.haunt.1', JSON.stringify({ soft: false, lit: [], done: 0, seed: 5 })));
+await open('lang=nl&film=0&tier=medium&place=haunt', {empty: true}); await ev('(async () => {' + fs.readFileSync('plan.js', 'utf8') + '})()');
+const at = async (x, y, z, yaw) => ev(async ([x, y, z, yaw]) => { const g = __sky; g.set(x, y, z, yaw); g.cam.yaw = yaw; g.resto.fear.hush(1e5); await VT.run(1.2); }, [x, y, z, yaw]);
+log(await ev(() => { const g = __sky; const old = g.w.look.time; window.SKY = null; g.w.look.time = (s, ...a) => { if (SKY) { s.hour = SKY[0]; s.weather = SKY[1]; s.phase = SKY[0] < 0.75 ? 'noon' : 'night'; } return old.call(g.w.look, s, ...a); }; return Object.keys(g.w.look).slice(0, 60).join(); }));
+let i = 0; for (const [h, w] of [[0.4, 'clear'], [0.4, 'mist'], [0.4, 'storm'], [0.9, 'clear'], [0.9, 'storm'], [0.7, 'rain']]) { await ev(async a => { SKY = a; await VT.run(20, null, { dt: 1 / 20 }); }, [h, w]); await at(0, 0, 30, 3.14); await shot('g_' + (i++)); await at(10, 0, 9, 1.9); await shot('g_' + (i++)); log(await ev(() => [SKY, __sky.w.look.U.dark.value])); }

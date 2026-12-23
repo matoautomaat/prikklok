@@ -1,0 +1,4 @@
+import fs from 'fs'; const R='/home/user/prikklok-lands/web/sky/echo/rules/'; const {createCore}=await import(R+'core.js'),{memoryDb}=await import(R+'memory.js');
+const db=memoryDb(), core=createCore(db), id=process.argv[2]||'me'; let n=0, now=Date.now()-1e6; const run=(action,args={})=>core.run({staff:id,action,args:{rid:'fightsave'+n++,...args},now:now+=5000});
+await run('hello'); await run('start',{species:'bambas'}); const S=db.S, first=Object.values(S.creatures)[0]; [['bambas',9],['vonkel',10],['porsela',9],['tingel',11]].forEach(([species,level],i)=>{ const c={...first,id:i?'c'+(90+i):first.id,species,level}; S.creatures[c.id]=c; }); const p=S.players[id]; p.party=[first.id,'c91','c92','c93']; p.team={fight:p.party.slice(0,3),walk:p.party.slice(0,1)}; p.bag.lanterns.paper=9; p.bag.lanterns.gold=5;
+fs.writeFileSync(new URL('./save.json',import.meta.url),JSON.stringify(db.dump())); console.log(await run('hello').then(a=>a.creatures?.length||'ok'));

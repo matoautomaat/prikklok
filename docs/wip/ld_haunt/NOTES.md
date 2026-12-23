@@ -21,8 +21,11 @@ Full bake is in (332 kB pack). Walked with real keys: gate -> child's candle, at
 Warm house warmer (haunt_house.js), residents keep quiet during a fright. Last pictures: h.jpg (choice, Chinese), i.jpg (warm house).
 ## 09:57 finished
 Tests 17/17 after the last change. Pictures: shots/f.jpg (walk), g.jpg (frights, table), h.jpg (Chinese, choice, night garden), i.jpg (warm house). Not looked at again after the last change: follower strip, beams from close by. Not measured on a real phone; sounds not listened to. Open: with an empty save the first friends also stand by the gate (request to TRAVEL).
-## 11:25 (third maker; plays the joined version)
+## 11:09 (third maker; plays the joined version)
 How to play it with a stick: ld_haunt/pl: own browser (pid in browser.pid, port 9611), server 8611 (server.pid); `bash run.sh <name>` runs q/<name>.js in it (vt.js = own clock, bot.js = thumb and way finder, plan.js = H.candle(id)); pictures in pl/shots, `python3 sheet.py`.
 Found: doors were never the trouble (the checker's walker took closed doors for walls); the real game lets you through all of them. Music candle could NOT be lit: the button of the piano lay before it (repaired). Door fright did not start in the scary round because its secret door was still open from the soft round (repaired, also for "Kaarsen uitblazen").
 Follower: 1.5 m/s, 0.7 s rest after a look, heartbeat when near, gone when you get 7.5 m away or leave the room. Two lanterns at hour 0.9 (echo/night.js): `inside` in the living part switches the second off. Cats and chests renamed k_haunt1.. t_haunt1..
 Next: play again scary to the end, soft round, hour 0.9, calls.
+## 11:14
+Followers stood between lens and you and filled the picture (seen in e.jpg): now they wait behind the lens, are thin (0.25) between lens and you, and only count as "looked at" when they are in front of you. Same for the lady of the portrait. The end film began inside the wall between hall and dining room (you saw through the house for 2 s): begins in the room now. Hero less bright at night. Test 18 added (followers fair, door fright again); test 16 walks round every candle.
+FIGHTS made the fight with the butler real (rules/guards.js). Next: e1 again (queue is slow), slow doors, soft round, butler, boat, calls per room at 0.9.

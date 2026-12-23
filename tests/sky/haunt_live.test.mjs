@@ -34,7 +34,9 @@ for (const soft of [false, true]) test(`every fright runs from start to end (${s
 });
 test('from the gate to the table: the choice, five candles, a chair', async () => {
   const W = await world(null); assert.equal(W.L.state.soft, null); W.tick(5); assert.ok(W.L.busy, 'the choice at the gate'); W.L.soft = true; W.L.stop(); W.tick(2);
-  for (const c of P.CANDLES) { const r = P.ROOMS[c.room]; W.go(c.x, r.y0, c.z, 0); W.tick(3); assert.equal(W.L.near?.id, 'c.' + c.id, 'no button at ' + c.id); W.L.near.use(); W.tick(3); }
+  for (const c of P.CANDLES) { const r = P.ROOMS[c.room]; let n = 0;
+    for (let k = 0; k < 16; k++) for (const d of [1.0, 1.4, 1.8]) { const x = c.x + Math.sin(k * Math.PI / 8) * d, z = c.z + Math.cos(k * Math.PI / 8) * d; if (x < r.x0 + 0.4 || x > r.x1 - 0.4 || z < r.z0 + 0.4 || z > r.z1 - 0.4 || W.C.solids.some(s => s.kind !== 'land' && Math.hypot(Math.max(0, Math.abs(x - s.cx) - (s.r || s.hx)), Math.max(0, Math.abs(z - s.cz) - (s.r || s.hz))) < 0.35 && s.y > r.y0 + 0.4 && s.y - (s.h || 1) < r.y0 + 1.4)) continue; n++; W.go(x, r.y0, z, 0); W.tick(3); assert.equal(W.L.near?.id, 'c.' + c.id, `something else (${W.L.near?.id}) lies before candle ${c.id} at ${x.toFixed(1)},${z.toFixed(1)}`); } // wherever you can stand by it, the button is the candle's
+    assert.ok(n > 3, 'nowhere to stand by ' + c.id); W.go(c.x, r.y0, c.z, 0); W.tick(3); assert.equal(W.L.near?.id, 'c.' + c.id, 'no button at ' + c.id); W.L.near.use(); W.tick(3); }
   assert.equal(W.L.state.lit.length, 5); await new Promise(r => { const f = () => { W.tick(10); if (W.hops.length) r(); else W.T(f, 1); }; f(); }); const h = W.hops[0]; W.go(h.x, h.y, h.z, h.yaw); W.tick(3); assert.equal(W.L.near?.id, 'sit', 'the chair is next to you'); W.L.near.use(); W.tick(30); assert.ok(W.L.busy); assert.equal(W.L.near?.id, 'up'); W.L.near.use(); W.tick(2); assert.ok(!W.L.busy); assert.equal(W.L.state.done, 1); W.L.dispose();
 });
 test('the lens stays in the house: 12 spots in every room, 12 ways to look', async () => {
@@ -43,4 +45,11 @@ test('the lens stays in the house: 12 spots in every room, 12 ways to look', asy
   for (const [name, r] of Object.entries(P.ROOMS)) { if (name === 'down' || name === 'trench') continue; /* the trench is under the open sky */ for (let i = 0; i < 12; i++) { const x = r.x0 + 0.5 + rnd() * (r.x1 - r.x0 - 1), z = r.z0 + 0.5 + rnd() * (r.z1 - r.z0 - 1); if (r.y0 !== P.LEVEL.attic || name === 'nook' ? false : Math.abs(z + 17) > 5.4) continue; if (W.C.solids.some(s => s.kind !== 'land' && Math.hypot(Math.max(0, Math.abs(x - s.cx) - (s.r || s.hx)), Math.max(0, Math.abs(z - s.cz) - (s.r || s.hz))) < 0.35 && s.y > r.y0 + 0.4 && s.y - (s.h || 1) < r.y0 + 1.4)) continue;
     for (let k = 0; k < 12; k++) { W.go(x, r.y0, z, k * Math.PI / 6); W.tick(30, 0.05); n++; const q = W.camera.position, h = hit(q, 0.02), d = Math.hypot(q.x - x, q.z - z); if (d < 0.75) close++; const door = P.DOORS.some(d => Math.abs(q.x - d.x) < (d.ax === 'x' ? d.deep : d.w) / 2 + 0.05 && Math.abs(q.z - d.z) < (d.ax === 'x' ? d.w : d.deep) / 2 + 0.05 && q.y > d.y && q.y < d.y + d.h); if (h || !door && !RU.roomAt(q.x, q.y - 0.3, q.z, 0.25)) bad.push(`${name} ${x.toFixed(1)},${z.toFixed(1)} yaw ${k * 30}: ${q.toArray().map(v => v.toFixed(2))} ${h?.name || (h ? 'wall' : 'outside')}`); } } }
   assert.ok(n > 700, `only ${n} looks`); console.log('# looks', n, 'closer than 0.75 m', close, 'bad', bad.length); assert.equal(bad.length, 0, bad.slice(0, 12).join('\n')); W.L.dispose();
+});
+
+test('the followers are fair: who walks away gets away, who only looks away is caught; and the door has its fright again in a new round', async () => {
+  const run = async walk => { const W = await world(false); W.go(-5, P.LEVEL.attic, -17, Math.PI / 2); W.tick(30); W.L.fear.hush(1e6); assert.ok(W.L.fright('follow')); let n = 0;
+    while (W.L.act && n++ < 30 * 45) { if (n === 60 || n === 110) { W.cam.now.yaw += Math.PI; W.me.yaw += Math.PI; } /* a look back of a second and a half */ if (n > 110 && walk) { W.me.x = Math.min(5, W.me.x + walk / 30); W.cam.now.x = W.me.x; } W.tick(); } const h = W.hops.length; await new Promise(r => W.T(r, 700)); const out = [W.hops.length > 0, n]; W.L.dispose(); return [...out, h]; };
+  assert.equal((await run(0))[0], true, 'standing still, back turned'); assert.equal((await run(3))[0], false, 'a calm walk is enough'); 
+  const W = await world(false), d = W.L.house.doors.secret; W.go(8, P.LEVEL.ground, -12.4, 1.5); W.tick(200); d.stay = true; assert.equal(W.L.fright('door'), true); W.L.dispose();
 });

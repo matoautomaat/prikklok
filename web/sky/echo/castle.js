@@ -43,6 +43,12 @@ export function createCastle(X) {
   // is the open door to the bridge (x -2.6 to 2.6, z -17) in the picture? Seen from above: the two sides of the door against the two sides of the picture
   const door = (c, e) => { const up = Math.abs(e[9]), v = Math.tan(camera.fov * PI / 360), h = Math.atan(v * camera.aspect / max(0.2, Math.sqrt(1 - up * up) - v * up)) + 0.06, a = x => { const dx = x - c.x, dz = -17 - c.z; return atan2(dx * -e[10] - dz * -e[8], dx * -e[8] + dz * -e[10]); }, p = a(-2.6), q = a(2.6); return abs(p - q) < PI && min(p, q) < h && max(p, q) > -h; };
   let away = false; const outside = () => { const e = camera.matrixWorld.elements, c = camera.position, blind = inside && room > 0.97 && c.z < -17.3 && c.z > -46.8 && abs(c.x) < 14.5 && !(inside === 'stairb' && c.y > F2 - 2.6) && (inside !== 'gate' && inside !== 'hall' || !door(c, e)); if (!!blind === away) return; away = !!blind; for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle' || o.name.startsWith('far_'))) o.visible = !away; };
+  // before the gate and on the bridge the castle and its isle stand between you and the head of the turtle; and creatures behind a wall are not drawn
+  let head = null, high = false; const hid = new Set(); function behind(at) {
+    const h = at.y > F0 - 3 && at.y < F2 - 1 && at.z > -26 && at.z < 14; if (h !== high || !head) { high = h; head ||= w.scene.getObjectByName('lt_head') || null; if (head) { head.visible = !h; head.parent.traverse(o => { if (o.isMesh && o.material.side === THREE.BackSide) o.visible = !h; }); } } // (and from up here its ink lines are too thin to see)
+    const l = shown.split(' '); for (const o of w.scene.children) { if (!o.name.startsWith('beast-')) continue; const q = o.position, k = roomAt(q.x, q.y + 0.4, q.z), off = !!k && !l.includes(k); if (off && o.visible) { o.visible = false; hid.add(o); } else if (!off && hid.delete(o)) o.visible = true; }
+    for (const o of hid) if (!o.parent) hid.delete(o);
+  }
   // where the light comes from in the rooms: torches, lamps, hearths
   const LAMPS = [[0, F0 + 3.6, -21.5, 'gate'], [0, F0 + 3.4, -41, 'hall'], [0, F0 + 3.4, -33, 'hall'], [0, F0 + 0.9, -45.6, 'hall'], [-10.8, F0 + 1, -45.4, 'kitchen'], [-9, F0 + 2.8, -38, 'kitchen'], [10.8, F0 + 3.4, -39.5, 'arms'], [10.8, F0 + 2.8, -29.3, 'suits'], [10.8, F0 + 3, -19, 'stair'], [12.6, F1 + 2, -22, 'stair'], [0, F1 + 4.2, -21.6, 'library'], [0, F1 + 4.6, -40, 'throne'], [0, F1 + 4.6, -32, 'throne'], [-11.3, F1 + 4, -30.5, 'landing'], [-12, F1 + 3, -19, 'stairb'], [-10.8, F2 + 1.6, -22, 'stairb']];
   // somebody who cannot be drawn (yet) is a still nobody, so the story goes on
@@ -114,9 +120,9 @@ export function createCastle(X) {
     shot(4.4, { e: [6, 3, 34], l: [0, 48, -30], f: 52 }, { e: [4, 6, 27], l: [0, 74, -40], f: 34 }); await nap(0.8); play('horn_far', { pitch: 1.6 }); await say(A.princess, 'cs.help', 2.8, { far: true }); await nap(0.8);
     k.play('talk'); shot(6.4, { e: [K.x + 2.8, 1.8, K.z + 4.6], l: [K.x, 1.4, K.z] }); await talk(k, 'cs.k2', 3.1); await talk(k, 'cs.k3', 3.2); k.play('idle'); tell('task');
   }, 40).then(() => ui.say(t('cs.go'), { icon: 'grow', ms: 4200 }));
-  // a fight before a door. Who loses a few times gets an easier one: nobody stays outside for ever
-  const lost = {}; async function fight(o) {
-    const { g, a, key } = o, n = lost[key] || 0, r = await X.duel({ ...g, team: g.team.slice(0, max(1, g.team.length - (n > 1 ? 1 : 0))).map(([s, l]) => [s, max(3, l - n * 2)]) }); if (gone.v) return false; if (!r?.won) { lost[key] = n + 1; say(a, 'cs.lost', 3); return false; } tell(key); if (doors[key]) { open(key); play('gate'); say(a, 'cs.' + key + 'b', 3.4); } return true;
+  // a fight before a door. Who loses a few times gets an easier one (the server knows how often): nobody stays outside for ever
+  async function fight(o) {
+    const { g, a, key } = o, r = await X.duel(g); if (gone.v) return false; if (!r?.won) { say(a, 'cs.lost', 3); return false; } tell(key); if (doors[key]) { open(key); play('gate'); say(a, 'cs.' + key + 'b', 3.4); } return true;
   }
   const dragon = async () => {
     await scene(async () => { A.dragon.play('roar', { once: true }); play('horn', { pitch: 0.55 }); shot(3, { e: [6, F2 + 2, -23], l: [0, F2 + 1.6, D.z] }, { e: [3.4, F2 + 1.4, -26], l: [0, F2 + 2, D.z] }); await say(A.dragon, 'cs.d1', 3); }, 20);
@@ -154,11 +160,11 @@ export function createCastle(X) {
   let said = 0; const chat = () => { A.princess.play('talk', { once: true }); talk(A.princess, 'cs.c' + (1 + said++ % 4), 3.6); };
 
   // ------------------------------------------------------------ every picture
-  let call = 6, cp = p.cp, still = 0;
+  let call = 6, cp = p.cp, still = 0, look_ = 0;
   const indoors = () => (inside ? 1 : 0);
   function update(dt, now) {
     real = now; C.tend(p); for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
-    const at = X.me; open_(at); room = calm(room, indoors(), dt, 5); if (room < 0.002) room = 0; cam.indoors = room; w.hush = room > 0.5 ? 1 : 0; outside();
+    const at = X.me; open_(at); room = calm(room, indoors(), dt, 5); if (room < 0.002) room = 0; cam.indoors = room; w.hush = room > 0.5 ? 1 : high ? 0.7 : 0; outside(); if ((look_ -= dt) < 0) { look_ = 0.15; behind(at); }
     if (F) { suits(dt, at); live(dt, at); F.update(dt); for (const a of [A.knight, A.princess, A.dragon, ...(A.villagers || []), ...guards.map(o => o.a)]) if (hypot(a.at().x - at.x, a.at().y - at.y, a.at().z - at.z) < 7) a.look(at.x, at.y + 1.2, at.z); else a.look(null); }
     for (const k in doors) { const d = doors[k]; if (d.up !== undefined && d.k < 1) d.k = min(1, d.k + dt / 1.6); if (d.g) { d.g.position.y = d.y + 3.05 * ease(d.k || 0); d.g.visible = d.k < 1 && abs(at.y - d.y) < 6 && hypot(at.x - d.g.position.x, at.z - d.g.position.z) < 34; } }
     if (F && !told('seen') && !film && !busy) { if (hypot(at.x, at.z - 60) < 14 && at.y < 3 && p.ground) { if ((still += dt) > 1.4) { still = -6; arrive(); } } else if (told('task')) tell('seen'); }

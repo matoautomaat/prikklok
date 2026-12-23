@@ -1,0 +1,1 @@
+await open('lang=nl&place=castle&at=r5&film=0&hour=0.4&weather=clear&tier=medium&me=c'); await ev(() => H.film(20)); await ev(() => { window.SP = [['r5', 0, 48, 2.6, Math.PI], ['gate', 0, 48, -14, Math.PI], ['hall', 0, 48, -40, 0], ['hallin', 0, 48, -28, 0]]; }); log(await ev(() => H.look(SP, 8)));

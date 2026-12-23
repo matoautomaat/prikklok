@@ -1,0 +1,1 @@
+log(await ev(() => VT.run(60, () => !__sky.scene && !__sky.parts.travel?.busy && __sky.G.full, { real: 25000 }))); await ev(() => { VT.draw(false); }); await ev(() => VT.run(2.5)); log(await ev(() => H.state())); await shot('castle1'); log('WALK', await ev(() => H.walkTest())); log(await ev(() => H.state()));
