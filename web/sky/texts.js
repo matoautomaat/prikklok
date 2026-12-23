@@ -350,13 +350,21 @@ const S = {
   saver: ['Batterij sparen', '省电模式'],
   // colleagues in the same land (echo/friends.js)
   together: ['Samen spelen', '一起玩'],
-  'together.what': ['Je ziet wie hier nu ook speelt, en zij zien jou: je voornaam en waar je loopt. Er wordt niets bewaard.', '你能看到此刻也在这里玩的同事，他们也能看到你：只有名字和位置，不会保存任何记录。'],
-  'together.with': ['Nu hier: {n}', '现在在这里：{n}'],
+  'together.what': ['Je ziet wie hier nu ook speelt, en zij zien jou: je voornaam en waar je loopt. Jullie kunnen ook met elkaar chatten. Er wordt niets bewaard.', '你能看到此刻也在这里玩的同事，他们也能看到你：只有名字和位置。你们还可以互相聊天。不会保存任何记录。'],
+  'together.with': ['Nu hier: {n}. Jullie kunnen chatten, er wordt niets bewaard.', '现在在这里：{n}。可以互相聊天，不会保存记录。'],
   'together.alone': ['Nu is hier niemand anders.', '现在这里没有别人。'],
   'together.wait': ['Even kijken wie er is', '正在看看有谁在'],
   'together.none': ['Dat lukt nu even niet', '现在暂时不行'],
   'together.here': ['{n} is er ook', '{n}也在这里'],
   'together.time': ['{n}: {s} s', '{n}：{s} 秒'],
+  // ---- chat (echo/chat.js): talking with colleagues. The phrases travel as their word (chat.q.<word>); a word that is in use never changes its meaning
+  chat: ['Chatten', '聊天'], 'chat.key': ['Chatten (T)', '聊天（T）'], 'chat.say': ['Zeg iets', '说点什么'], 'chat.send': ['Versturen', '发送'], 'chat.me': ['Jij', '你'],
+  'chat.slow': ['Even rustig aan', '慢一点哦'], 'chat.nobody': ['Er is nu niemand die je hoort', '现在没有人能听到你'],
+  'chat.mute': ['{n} niet meer horen', '不再听{n}说话'], 'chat.unmute': ['{n} weer horen', '重新听{n}说话'], 'chat.muted': ['{n} is nu stil. Tik bovenaan op de naam om weer te horen.', '已静音{n}。点上面的名字可以恢复。'], 'chat.still': ['Stil:', '已静音：'],
+  'chat.q.hello': ['Hallo!', '你好！'], 'chat.q.here': ['Kom je hierheen?', '来我这里吧！'], 'chat.q.follow': ['Volg mij!', '跟我来！'], 'chat.q.race': ['Zullen we racen?', '我们来比赛吧？'], 'chat.q.help': ['Help je me even?', '帮帮我好吗？'],
+  'chat.q.well': ['Goed gedaan!', '真棒！'], 'chat.q.thanks': ['Dank je wel!', '谢谢你！'], 'chat.q.wait': ['Wacht op mij!', '等等我！'], 'chat.q.yes': ['Ja, leuk!', '好呀！'], 'chat.q.look': ['Kijk daar eens!', '快看那边！'], 'chat.q.pretty': ['Wat mooi hier!', '这里真美！'],
+  'chat.q.tea': ['Eerst een kopje thee', '先喝杯茶'], 'chat.q.dumpling': ['Wie heeft mijn dumpling opgegeten?', '谁偷吃了我的饺子？'], 'chat.q.cloud': ['Oeps, bijna van de wolk gevallen', '哎呀，差点从云上掉下去'], 'chat.q.sleepy': ['Mijn beestje slaapt nog', '我的小家伙还在睡觉'], 'chat.q.bye': ['Tot straks!', '回头见！'],
+  // ---- end of chat
   runs: ['Zo loopt het spel op je telefoon', '游戏在你手机上的运行情况'],
   'runs.now': ['{fps} beelden per seconde, {mb} MB opgehaald', '每秒 {fps} 帧，已下载 {mb} MB'],
   shake: ['Camera schokt mee', '镜头震动'],

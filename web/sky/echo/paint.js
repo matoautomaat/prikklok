@@ -9,10 +9,13 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
 const TAU = Math.PI * 2, R = (a = 1) => (Math.random() * 2 - 1) * a, rnd = (a, b) => a + Math.random() * (b - a);
 const MUCH = { high: 1, medium: 0.8, low: 0.5 };
+const ONCE = {}, BARE = {}; // see api.as
 const C1 = new THREE.Color(), C2 = new THREE.Color(), NONE = {};
 
 // ---- small shapes. s0 -> s1 size in m; g: falls that hard; drag: how fast the air stops it; lit: 0 covers, 1 adds light
 const GLOW = 0, STAR = 1, DROP = 2, PETAL = 3, LEAF = 4, PUFF = 5, FLAME = 6, BLOT = 7, RING = 8, SEAL = 9, SHARD = 10, STREAK = 11, MOTE = 12;
+// the bigger ones of the fight (duel_fx.js), each a small painting of its own
+const BURST = 13, COMET = 14, BLOSSOM = 15, MOON = 16, SWIRL = 17, SCALES = 18, CRACK = 19, CLOUD = 20, CROWN = 21, FEATHER = 22, BUBBLE = 23, NOTE = 24;
 const FLY = 0, GATHER = 1, ORBIT = 2, THROW = 3; // how it moves: flies, comes together in x y z, goes round and up (v = radius, turns, rise), is thrown over v with a bow of g metres
 const D = (kind, color, o) => ({ kind, color: new THREE.Color(color), life: 0.7, vary: 0.25, s0: 0.2, s1: 0.2, g: 0, drag: 1.6, mode: FLY, flat: 0, spin: 0.6, alpha: 1, lit: 0, glow: 1, ...o });
 export const DOTS = {
@@ -37,10 +40,22 @@ export const DOTS = {
   shard: D(SHARD, '#e9f1f8', { life: 0.8, s0: 0.17, s1: 0.13, g: 8, drag: 0.9, spin: 4 }),
   orb: D(GLOW, '#fff0c0', { life: 0.34, vary: 0, s0: 0.34, s1: 0.42, g: 0.5, mode: THROW, spin: 0, lit: 0.6, alpha: 1, glow: 1.2 }),
   dizzy: D(STAR, '#ffe08a', { life: 1.5, vary: 0, s0: 0.16, s1: 0.13, mode: ORBIT, spin: 0.4, lit: 0.3, glow: 1.2 }),
+  burst: D(BURST, '#ffe9b0', { life: 0.42, vary: 0, s0: 0.7, s1: 1.9, spin: 0, lit: 0.35, glow: 1.15 }), // a blow: rays of a dry brush that shoot out and let go in the middle
+  comet: D(COMET, '#ff9a3c', { life: 0.5, vary: 0, s0: 0.5, s1: 0.6, spin: -2, lit: 0.3, glow: 1.2 }), // a ball with a licking tail, along its way
+  blossom: D(BLOSSOM, '#ffb7cb', { life: 1.2, vary: 0.2, s0: 0.34, s1: 0.42, g: 0.6, drag: 2, spin: 0.7 }),
+  moon: D(MOON, '#c9ccff', { life: 0.9, vary: 0, s0: 0.6, s1: 0.7, spin: 0, lit: 0.35, glow: 1.15 }),
+  swirl: D(SWIRL, '#ffffff', { life: 0.8, vary: 0, s0: 0.5, s1: 1.7, spin: 1.4, alpha: 0.9 }), floor: D(SWIRL, '#ffffff', { life: 0.9, vary: 0, s0: 0.8, s1: 2.4, spin: 0, flat: 1, alpha: 0.85 }),
+  scales: D(SCALES, '#a9d6fb', { life: 0.9, vary: 0, s0: 1.2, s1: 1.35, spin: 0, lit: 0.15 }), // the wave pattern of an old plate, that stops a blow
+  crack: D(CRACK, '#ffe0a8', { life: 1.1, vary: 0, s0: 1.4, s1: 1.8, spin: 0, flat: 1 }),
+  cloud: D(CLOUD, '#ffffff', { life: 1, s0: 0.5, s1: 0.75, g: -0.2, drag: 2.4, spin: 0 }),
+  crown: D(CROWN, '#9fdcf6', { life: 0.62, vary: 0.1, s0: 0.9, s1: 1.3, spin: -4 }), // water that jumps up out of the ground
+  feather: D(FEATHER, '#fff6d8', { life: 1, s0: 0.3, s1: 0.28, g: 1.4, drag: 2, spin: -2 }),
+  bubble: D(BUBBLE, '#cfeffd', { life: 1.1, s0: 0.12, s1: 0.2, g: -0.7, drag: 2, spin: 0 }),
+  note: D(NOTE, '#fff0c0', { life: 1.1, s0: 0.24, s1: 0.28, g: -0.5, drag: 1.6, spin: 0, glow: 1.1 }),
 };
 
 // ---- strokes. draw: seconds until it is drawn; stay: seconds until its tail starts to go; wave: how far it swings, in m; twist: how it turns like cloth
-const SILK = 0, INK = 1, FIRE = 2, BEAM = 3, WIND = 4, SLASH = 5, CURL = 6;
+const SILK = 0, INK = 1, FIRE = 2, BEAM = 3, WIND = 4, SLASH = 5, CURL = 6, BOLT = 7, VINE = 8, JET = 9;
 const T = (kind, color, color2, o) => ({ kind, color: new THREE.Color(color), color2: new THREE.Color(color2), life: 0.8, width: 0.1, draw: 0.25, stay: 0.35, wave: 0, twist: 0, alpha: 1, lit: 0, glow: 1, ...o });
 export const STROKES = {
   silk: T(SILK, '#a9d6fb', '#f4fbff', { life: 1.7, width: 0.11, draw: 0.75, stay: 0.85, wave: 0.12, twist: 1.1, alpha: 0.94 }),
@@ -49,6 +64,9 @@ export const STROKES = {
   beam: T(BEAM, '#ffe9b0', '#ffffff', { life: 0.8, width: 0.12, draw: 0.3, stay: 0.4, lit: 0.8, alpha: 0.8 }),
   wind: T(WIND, '#ffffff', '#ffffff', { life: 0.5, width: 0.03, draw: 0.18, stay: 0.18, alpha: 0.8 }),
   slash: T(SLASH, '#d9ffb8', '#ffffff', { life: 0.34, width: 0.16, draw: 0.1, stay: 0.12, lit: 0.25, glow: 1.1 }),
+  bolt: T(BOLT, '#ffe26a', '#ffffff', { life: 0.34, width: 0.17, draw: 0.05, stay: 0.24, wave: 0.34, lit: 0.5, glow: 1.25 }), // wave: how far it jumps aside
+  vine: T(VINE, '#5f9a3a', '#b9e07a', { life: 1.3, width: 0.26, draw: 0.4, stay: 0.85 }),
+  jet: T(JET, '#58b4e6', '#eefaff', { life: 0.9, width: 0.24, draw: 0.2, stay: 0.4, alpha: 0.95 }),
   curl: T(CURL, '#fff8ec', '#f3dcc0', { life: 1.5, width: 0.16, draw: 0.7, stay: 0.75, wave: 0.07, alpha: 0.85 }),
 };
 
@@ -90,13 +108,14 @@ export function createPaint(scene, look = null) {
         float size = mix(aS.x, aS.y, ease), tone = 1.0; vec2 c = position.xy;
         if (kind == 1.0) size *= smoothstep(0.0, 0.16, k) * smoothstep(1.0, 0.45, k);
         else if (kind == 9.0) size *= 1.0 + 0.9 * (1.0 - smoothstep(0.0, 0.14, k)); // the stamp comes down
+        else if (kind == 13.0 || (kind > 16.5 && kind < 19.5) || kind == 21.0) size *= 1.0; // these open by themselves
         else if (kind != 8.0 && kind != 0.0 && kind != 5.0) size *= smoothstep(0.0, 0.1, k) * smoothstep(1.0, 0.75, k);
         q = position.xy * 2.0; vC = aC; vI = vec4(kind, k, aM.w, r);
         if (flat0 > 0.5) { vec4 m = viewMatrix * vec4(p + vec3(c.x, 0.0, -c.y) * size, 1.0); vD = -m.z; m.z += 0.05; gl_Position = projectionMatrix * m; return; }
         vec4 m = viewMatrix * vec4(p, 1.0); float a = 0.0;
         if (aM.z < -0.5) { // along its way; a flame only stands up
-          vec3 n = (viewMatrix * vec4(v * slow - vec3(0.0, aS.z * (1.0 - slow) / drag, 0.0), 0.0)).xyz; if (aM.z < -2.5) n = vec3(sin(age * 9.0 + r * 30.0) * 0.12, 1.0, 0.0);
-          float l = length(n.xy); vec2 d = l > 0.01 ? n.xy / l : vec2(0.0, 1.0); c.y *= aM.z > -1.5 ? 1.0 + min(l, 12.0) * 0.45 : aM.z < -2.5 ? 1.5 : 1.0; if (aM.z < -2.5) c.y += 0.4; c = d * c.y + vec2(d.y, -d.x) * c.x;
+          vec3 n = (viewMatrix * vec4(v * slow - vec3(0.0, aS.z * (1.0 - slow) / drag, 0.0), 0.0)).xyz; if (mode == 3.0) n = (viewMatrix * vec4(v * (0.55 + 0.9 * k) + vec3(0.0, aS.z * 4.0 * (1.0 - 2.0 * k), 0.0), 0.0)).xyz; if (aM.z < -3.5) n = vec3(0.0, 1.0, 0.0); else if (aM.z < -2.5) n = vec3(sin(age * 9.0 + r * 30.0) * 0.12, 1.0, 0.0);
+          float l = length(n.xy); vec2 d = l > 0.01 ? n.xy / l : vec2(0.0, 1.0); c.y *= aM.z > -1.5 ? 1.0 + min(l, 12.0) * 0.45 : aM.z < -3.5 ? 1.0 : aM.z < -2.5 ? 1.5 : 1.0; if (aM.z < -3.5) c.y += 0.46; else if (aM.z < -2.5) c.y += 0.4; c = d * c.y + vec2(d.y, -d.x) * c.x;
         } else {
           a = (kind == 1.0 || kind == 9.0 ? (r - 0.5) * 0.5 : r * 6.283) + age * aM.z * (r > 0.5 ? 1.0 : -1.0);
           if (kind == 3.0 || kind == 4.0 || kind == 10.0) { float t = cos(age * (3.0 + aM.z) * (0.7 + r * 0.6) + r * 40.0); c.x *= mix(0.25, 1.0, abs(t)); }
@@ -109,7 +128,23 @@ export function createPaint(scene, look = null) {
       varying vec2 q; flat varying vec4 vC, vI; varying float vD; ${NOISE}
       void main() {
         float kind = vI.x, k = vI.y, add = vI.z, r = vI.w, l = length(q), a = 0.0; vec3 c = vC.rgb, hot = vec3(max(c.r, max(c.g, c.b)));
-        if (kind < 0.5) { float e = max(0.0, 1.0 - l); a = e * e * (0.75 + 0.9 * e * e) * smoothstep(0.0, 0.12, k) * (1.0 - k * k); c = mix(c, hot, e * e * 0.7); }
+        if (kind > 12.5) {
+          float t = atan(q.y, q.x), T = t / 6.2832;
+          if (kind < 13.5) { float s = T * 14.0 + r * 14.0, i = mod(floor(s), 14.0), u = abs(fract(s) - 0.5), m = 0.5 + 0.48 * h1(vec2(i, floor(r * 31.0))); a = cut(min((0.42 * (1.0 - l / m) + 0.03 - u) * max(l, 0.1), l - k * k * m * 0.95)) * step(l, m); a = max(a, cut(0.28 * (1.0 - k * 1.7) - l)); c = mix(c, hot * 1.08, smoothstep(0.75, 0.12, l)); a *= 1.0 - smoothstep(0.75, 1.0, k); }
+          else if (kind < 14.5) { float y = clamp((q.y + 1.0) / 1.42, 0.0, 1.0), n = ns(vec2(q.x * 3.0 + r * 20.0, q.y * 2.4 + k * 15.0)), f = max(0.5 - length(q - vec2(0.0, 0.42)), q.y < 0.42 ? 0.48 * pow(y, 1.25) - abs(q.x) - (1.0 - y) * n * 0.42 : -1.0); a = cut(f); c = mix(c * vec3(0.86, 0.62, 0.62), c, smoothstep(0.03, 0.1, f)); c = mix(c, hot, smoothstep(0.17, 0.25, f)); c = mix(c, vec3(1.2, 1.15, 1.0), smoothstep(0.31, 0.37, f)); }
+          else if (kind < 15.5) { float z = abs(cos(t * 2.5)), m = 0.46 + 0.46 * pow(z, 0.55) - 0.1 * smoothstep(0.95, 1.0, z), f = m * mix(0.35, 1.0, smoothstep(0.0, 0.4, k)) - l; a = cut(f) * (1.0 - smoothstep(0.75, 1.0, k)); c = mix(c * vec3(0.98, 0.7, 0.78), mix(c, vec3(1.0), 0.5), smoothstep(0.12, 0.72, l)) * mix(0.84, 1.0, smoothstep(0.08, 0.3, z)); c = mix(c, vec3(1.0, 0.8, 0.32), cut(0.17 - l)); }
+          else if (kind < 16.5) { float f = min(0.84 - l, length(q - vec2(0.34, 0.16)) - 0.62); a = max(cut(f), 0.3 * max(0.0, 1.0 - l) * (1.0 - k)); c = mix(c, hot * 1.08, smoothstep(0.02, 0.2, f)); }
+          else if (kind < 17.5) { float s = t * 3.0 + log(l + 0.03) * 5.5 - k * 9.0 + r * 6.2832, h = ns(vec2(l * 11.0, cos(t) * 2.0 + r * 9.0)), f = min((sin(s) * 0.5 + 0.08 - k * 0.45 + (h - 0.5) * 0.5) * 0.4, (0.97 - l) * 0.6); a = cut(f) * smoothstep(0.04, 0.24, l) * smoothstep(1.0, 0.72, l) * smoothstep(0.0, 0.12, k) * (1.0 - k * k); c = mix(c * 0.86, hot, smoothstep(0.04, 0.2, f)); }
+          else if (kind < 18.5) { vec2 g = q * 2.6; float ro = floor(g.y * 4.0) - 1.0, o = mod(ro, 2.0) * 0.5; float d = length(vec2(fract(g.x + o) - 0.5, g.y - ro * 0.25)); if (d > 0.5) { ro += 1.0; o = mod(ro, 2.0) * 0.5; d = length(vec2(fract(g.x + o) - 0.5, g.y - ro * 0.25)); }
+            float n = max(max(cut(0.035 - abs(d - 0.45)), cut(0.026 - abs(d - 0.3))), cut(0.07 - d)), m = cut(0.04 - abs(l - 0.9)); a = cut(0.94 - l) * (0.2 + 0.62 * n + 0.16 * smoothstep(0.4, 0.95, l)); a = max(a, m) * smoothstep(l - 0.2, l + 0.1, k * 5.0) * (1.0 - smoothstep(0.62, 1.0, k)); c = mix(c, hot * 1.05, max(n * 0.65, m)); }
+          else if (kind < 19.5) { float s = T * 7.0 + r * 7.0 + 0.5 * (ns(vec2(l * 5.0 + r * 50.0, floor(r * 60.0))) - 0.5), i = mod(floor(s), 7.0), u = abs(fract(s) - 0.5) * l * 0.9, m = (0.56 + 0.4 * h1(vec2(i, floor(r * 41.0)))) * smoothstep(0.0, 0.14, k), w = 0.05 * (1.0 - l / max(m, 0.01)) + 0.004; a = cut(w - u) * step(l, m); c = mix(hot, c * 0.16, cut(w * 0.6 - u)); a *= 1.0 - smoothstep(0.55, 1.0, k); }
+          else if (kind < 20.5) { vec2 p = q - vec2(0.05, 0.06); float d = length(p), f = max(max(0.34 - length(q - vec2(-0.5, -0.16)), 0.5 - d), max(0.3 - length(q - vec2(0.56, -0.2)), min(0.82 - abs(q.x), 0.16 - abs(q.y + 0.33)))), sp = abs(fract(d * 3.1 - atan(p.y, p.x) / 6.2832) - 0.5); a = cut(f) * (1.0 - k * k); c *= mix(0.84, 1.0, smoothstep(-0.32, -0.12, q.y)); c = mix(c, c * 0.72, cut(0.085 - sp) * step(d, 0.4) * step(0.05, d)); }
+          else if (kind < 21.5) { float y = q.y * 0.5 + 0.5, x = q.x / (0.56 + 0.44 * y), s = x * 4.5 + r * 30.0, j = 0.3 + 0.7 * pow(abs(sin(s * 1.5708)), 1.4) * (0.45 + 0.55 * h1(vec2(floor(s * 0.5), floor(r * 47.0)))), h = (1.0 - 0.5 * x * x) * j * smoothstep(0.0, 0.3, k) * (1.0 - smoothstep(0.5, 1.0, k)), f = min(h - y, (1.0 - abs(x)) * 0.4); a = cut(f) * 0.94; c = mix(c * 0.86, c, step(0.5, ns(vec2(x * 7.0, y * 2.0 - k * 5.0)))); c = mix(c, vec3(1.0), 0.8 * smoothstep(0.13, 0.03, f)); }
+          else if (kind < 22.5) { float y = q.y * 0.5 + 0.5, x = q.x + 0.09 * sin(y * 3.0), w = 0.34 * pow(max(0.0, sin(3.1416 * pow(y, 0.8))), 0.7) * (0.86 + 0.14 * sin(y * 34.0 + abs(x) * 9.0)); a = max(cut(w - abs(x)), cut(0.025 - abs(x)) * step(abs(q.y), 0.96)); c = mix(c * (x > 0.0 ? 0.84 : 1.0), hot, cut(0.03 - abs(x))); }
+          else if (kind < 23.5) { float n = smoothstep(0.55, 0.9, l); a = cut(0.92 - l) * (0.12 + 0.75 * n * n); float g = cut(0.15 - length(q - vec2(-0.34, 0.4))); a = max(a, g); c = mix(c, hot * 1.05, max(g, n * 0.5)); }
+          else { vec2 p = q - vec2(-0.24, -0.52); float f = 0.27 - length(vec2(p.x * 0.86 - p.y * 0.3, p.y * 1.3)); f = max(f, min(0.055 - abs(q.x + 0.02), min(q.y + 0.5, 0.78 - q.y))); f = max(f, min(0.09 - abs(q.y - 0.62 + (q.x + 0.02) * 0.9), min(q.x + 0.02, 0.44 - q.x))); a = cut(f); c = mix(c, hot, step(0.08, f)); }
+        }
+        else if (kind < 0.5) { float e = max(0.0, 1.0 - l); a = e * e * (0.75 + 0.9 * e * e) * smoothstep(0.0, 0.12, k) * (1.0 - k * k); c = mix(c, hot, e * e * 0.7); }
         else if (kind < 1.5) { vec2 b = sqrt(abs(q) + 1e-4); float f = 1.0 - b.x - b.y; a = cut(f) + 0.35 * max(0.0, 1.0 - l * 1.4); a = min(a, 1.0); c = mix(c, hot * 1.05, smoothstep(0.0, 0.5, f)); }
         else if (kind < 2.5) { float y = q.y * 0.5 + 0.5, w = 0.62 * sqrt(max(0.0, 1.0 - y)) * smoothstep(0.0, 0.32, y); a = cut(w - abs(q.x)); c = mix(c, vec3(1.0), 0.65 * smoothstep(0.12, 0.0, length(q - vec2(-0.16, -0.25)) - 0.12)); }
         else if (kind < 3.5) { float y = q.y * 0.5 + 0.5, w = 0.72 * pow(max(0.0, sin(3.1416 * pow(y, 0.72))), 0.7); a = cut(w - abs(q.x)) * cut(0.94 - y + abs(q.x) * 0.5); c = mix(c * vec3(1.0, 0.86, 0.9), mix(c, vec3(1.0), 0.45), smoothstep(-0.2, 0.35, q.x + 0.4 * y)); }
@@ -136,15 +171,15 @@ export function createPaint(scene, look = null) {
   const lines = new THREE.Mesh(g2, new THREE.ShaderMaterial({ ...BLEND, uniforms: U,
     vertexShader: `
       uniform float time; attribute vec4 bA, bB, bC, bD, bE, bF, bG; varying vec4 vS; flat varying vec4 vC, vG, vI; varying float vD;
-      float age, r;
-      vec3 way(float u) { float o = 1.0 - u; vec3 p = bA.xyz * o * o * o + bB.xyz * 3.0 * o * o * u + bC.xyz * 3.0 * o * u * u + bD.xyz * u * u * u; if (bF.z > 0.0) { float w = u * 9.0 - age * 3.4 + r * 40.0; p += vec3(sin(w), 0.5 * cos(w * 0.8 + 1.0), cos(w * 1.1)) * bF.z * (0.25 + 0.75 * u); } return p; }
+      float age, r, kd; float hs(float n) { return fract(sin(n * 91.7) * 4375.5) - 0.5; } vec3 h3(float n) { return vec3(hs(n), hs(n + 17.3), hs(n + 41.9)); }
+      vec3 way(float u) { float o = 1.0 - u; vec3 p = bA.xyz * o * o * o + bB.xyz * 3.0 * o * o * u + bC.xyz * 3.0 * o * u * u + bD.xyz * u * u * u; if (kd == 7.0) { float s = u * 10.0, i = floor(s), n = floor(age * 15.0) * 13.0 + r * 70.0; p += mix(h3(i + n), h3(i + 1.0 + n), fract(s)) * 2.0 * bF.z * sin(3.1416 * clamp(u, 0.0, 1.0)); } else if (bF.z > 0.0) { float w = u * 9.0 - age * 3.4 + r * 40.0; p += vec3(sin(w), 0.5 * cos(w * 0.8 + 1.0), cos(w * 1.1)) * bF.z * (0.25 + 0.75 * u); } return p; }
       void main() {
-        age = time - bA.w; float k = age / bB.w, kind = floor(bD.w), v = position.y; r = fract(bD.w); if (k < 0.0 || k > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
+        age = time - bA.w; float k = age / bB.w, kind = floor(bD.w), v = position.y; r = fract(bD.w); kd = kind; if (k < 0.0 || k > 1.0) { gl_Position = vec4(2.0, 2.0, 2.0, 1.0); return; }
         float h = clamp(age / bF.x, 0.0, 1.0); h = 1.0 - (1.0 - h) * (1.0 - h); float t = clamp((age - bF.y) / max(0.05, bB.w - bF.y), 0.0, 1.0); t = t * t * (kind == 1.0 ? 0.0 : 0.96);
         float u = mix(t, max(h, t + 0.001), position.x); vec3 p = way(u), d = normalize(way(min(1.0, u + 0.02)) - way(max(0.0, u - 0.02)) + 1e-5), eye = normalize(cameraPosition - p), s = normalize(cross(d, eye) + 1e-5), n = cross(s, d); float turn = 1.0, w = bC.w, e = position.x;
         if (bF.w != 0.0) { float q = bF.w * (u * 5.0 - age * 1.6) + r * 9.0; turn = cos(q); s = normalize(s * (abs(turn) < 0.2 ? 0.2 : turn) + n * sin(q) * 0.55); w *= 0.35 + 0.65 * abs(turn); }
         if (kind == 0.0) w *= smoothstep(0.0, 0.12, e) * (0.75 + 0.25 * smoothstep(1.0, 0.9, e)); else if (kind == 1.0) w *= 0.12 + 0.88 * pow(sin(3.1416 * clamp(pow(u, 0.62) * 0.93 + 0.05, 0.0, 1.0)), 0.75) * (0.88 + 0.12 * sin(u * 17.0 + r * 30.0));
-        else if (kind == 2.0) w *= sin(3.1416 * pow(clamp(e, 0.0, 1.0), 1.6) * 0.93 + 0.05); else if (kind == 5.0) w *= sin(3.1416 * u); else if (kind == 6.0) w *= smoothstep(0.0, 0.3, e) * smoothstep(1.0, 0.55, e) * (0.6 + u); else w *= smoothstep(0.0, 0.25, e) * smoothstep(1.0, 0.6, e);
+        else if (kind == 2.0) w *= sin(3.1416 * pow(clamp(e, 0.0, 1.0), 1.6) * 0.93 + 0.05); else if (kind == 5.0) w *= sin(3.1416 * u); else if (kind == 7.0) w *= smoothstep(0.0, 0.05, e) * (1.0 - 0.55 * u); else if (kind == 8.0) w *= smoothstep(0.0, 0.1, e) * smoothstep(1.0, 0.86, e); else if (kind == 9.0) w *= smoothstep(0.0, 0.08, e) * (0.6 + 0.4 * u) * smoothstep(1.0, 0.93, e); else if (kind == 6.0) w *= smoothstep(0.0, 0.3, e) * smoothstep(1.0, 0.55, e) * (0.6 + u); else w *= smoothstep(0.0, 0.25, e) * smoothstep(1.0, 0.6, e);
         p += s * v * w; vec4 m = viewMatrix * vec4(p, 1.0); vD = -m.z; gl_Position = projectionMatrix * m; vS = vec4(u * length(bD.xyz - bA.xyz) * 1.25, v, k, e); vC = bE; vG = bG; vI = vec4(kind, r, turn, bC.w);
       }`,
     fragmentShader: `
@@ -158,6 +193,9 @@ export function createPaint(scene, look = null) {
         else if (kind < 3.5) { a = e * e * (3.0 - 2.0 * e) * smoothstep(0.0, 0.2, vS.w) * smoothstep(1.0, 0.8, vS.w) * (1.0 - k * k); c = mix(c, d, e * e); }
         else if (kind < 4.5) { float n = ns(vec2(l * 0.25 + r * 30.0, vS.y * 3.0)); a = cut(min(e, n * 0.7 + 0.5 - k)); }
         else if (kind < 5.5) { float o = vS.y * 0.5 + 0.5; a = cut(1.0 - o) * smoothstep(0.0, 0.85, o) * smoothstep(1.0, 0.6, k); c = mix(c, d, smoothstep(0.45, 0.95, o)); }
+        else if (kind > 6.5 && kind < 7.5) { a = max(cut(e - 0.66), e * e * 0.55) * step(0.2, fract(sin(floor(time * 26.0) + r * 40.0) * 43.7)) * (1.0 - smoothstep(0.8, 1.0, k)); c = mix(c, d * 1.1, smoothstep(0.5, 0.75, e)); }
+        else if (kind > 7.5 && kind < 8.5) { float s = l * 0.62 + r * 9.0, i = mod(floor(s), 2.0) < 0.5 ? 1.0 : -1.0; vec2 p = vec2((fract(s) - 0.5) * 1.6, i * vS.y - 0.5); p = vec2(p.x * 0.8 + p.y * 0.6, p.y * 0.8 - p.x * 0.6); float f = 0.4 - length(p * vec2(0.8, 1.5)), n = 0.15 - abs(vS.y + 0.12 * sin(l * 1.9)); a = max(cut(f), cut(n)) * smoothstep(1.0, 0.85, k); c = mix(c * 0.72, mix(c, d, smoothstep(0.0, 0.3, f)), step(n, 0.0)); c *= n < 0.0 ? 0.8 + 0.2 * smoothstep(0.02, 0.05, abs(p.y)) : 1.0; }
+        else if (kind > 8.5) { float n = ns(vec2(l * 0.8 - time * 10.0, vS.y * 2.6 + r * 20.0)), f = e - 0.1 - 0.34 * n * (0.35 + 0.65 * vS.w) - k * k * 0.5; a = cut(f) * smoothstep(1.0, 0.8, k); c = mix(c * 0.82, c, smoothstep(0.1, 0.34, f)); c = mix(c, d, smoothstep(0.6, 0.85, n) * 0.7); c = mix(c, vec3(1.0), 0.85 * smoothstep(0.12, 0.03, f)); }
         else { float n = ns(vec2(l * 0.5 - time * 0.5 + r * 20.0, vS.y * 1.3)); a = cut(min(e * 1.2, n + 0.62 - k * k * 1.3)) * (1.0 - k * k); c = mix(d, c, smoothstep(-0.35, -0.2, vS.y)); }
         a *= vC.a * smoothstep(0.5, 1.4, vD); if (a < 0.004) discard;
         ${OUT}
@@ -181,6 +219,8 @@ export function createPaint(scene, look = null) {
   }
   const api = {
     dots: DOTS, strokes: STROKES, users: 0, gone: false, dot, spray, stroke, group: [dots, lines],
+    // the same recipe with other numbers, for this one time: fly(D.comet, 0.4, 0.8) = it takes 0.4 s along its way, in a bow of 0.8 m
+    as(d, o) { return Object.assign(ONCE, BARE, d, o); }, fly(d, sec, bow = 0.4, o) { return Object.assign(ONCE, BARE, d, { mode: THROW, life: sec, vary: 0, g: bow }, o); }, few: n => Math.max(1, Math.round(n * much)),
     get time() { return time; }, get much() { return much; }, get busy() { return time < S.end || time < L.end; },
     // both arena and rise may call it in the same frame: the clock goes on only once
     update(dt, t) { if (t !== undefined && t === api.at) return; api.at = t; time += dt; U.time.value = time; const n = look?.tier; if (n && n !== tier) { tier = n; much = MUCH[n] ?? 0.8; } send(S); send(L); dots.visible = time < S.end; lines.visible = time < L.end; },
