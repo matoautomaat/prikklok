@@ -182,10 +182,10 @@ export async function createPieces(look) {
   const open = async (r, q) => unpack(r.pieces, await Promise.all([0, 1, 2, 3, 4].map(async i => new Uint8Array(await q.parser.getDependency('bufferView', i)))));
   const models = await open(root, g), mats = {}, sets = new Map(), from = new Map(), maps = { '': map }; // from: which sheet a piece is painted from
   const mat = (k, s = '') => { const { sheet, ...o } = PAINT[k] || PAINT.wood, q = sheet && maps[sheet] ? sheet : s; return mats[q + k] ||= (m => k === 'leaves' ? cards(m) : m)(look.toon({ map: maps[q], vertexColors: true, ...o })); };
-  // the models of one place, next to those of the garden: assets/<pack>.pack and assets/<pack>.webp
+  // the models of one place, next to those of the garden: assets/<pack>.pack and assets/<pack>.webp (sheeted false: it has no picture, all is painted from the garden's sheet)
   const added = new Map();
-  const add = (pack, sizes = {}) => { if (!added.has(pack)) added.set(pack, (async () => {
-    const [q, m] = await Promise.all([import('./look.js').then(l => l.loadPack(pack)), picture(`./assets/${pack}.webp`, look).catch(() => null)]); let r = null; q.scene.traverse(o => { if (o.userData?.pieces) r = o.userData; });
+  const add = (pack, sizes = {}, sheeted = true) => { if (!added.has(pack)) added.set(pack, (async () => {
+    const [q, m] = await Promise.all([import('./look.js').then(l => l.loadPack(pack)), sheeted ? picture(`./assets/${pack}.webp`, look).catch(() => null) : null]); let r = null; q.scene.traverse(o => { if (o.userData?.pieces) r = o.userData; });
     const own = !Object.values(PAINT).some(p => p.sheet === pack); if (m) maps[pack] = m; for (const [n, l] of await open(r, q)) { models.set(n, l); if (m && own) from.set(n, pack); } // own: nothing of it comes from the garden's sheet
      Object.assign(root.at ||= {}, r.at); Object.assign(PIECES, sizes);
   })()); return added.get(pack); };

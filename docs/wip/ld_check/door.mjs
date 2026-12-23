@@ -1,0 +1,4 @@
+import fs from 'node:fs'; const s = fs.readFileSync('/home/user/prikklok-lands/web/sky/echo/castle.js', 'utf8').match(/const door = \(c, e\) => .*;\n/)[0]; const { max, min, abs, PI, atan2 } = Math, camera = { fov: 60, aspect: 390 / 844 };
+const door = new Function('camera', 'max', 'min', 'abs', 'PI', 'atan2', s + 'return door;')(camera, max, min, abs, PI, atan2);
+const e = (yaw, up = 0) => { const a = []; a[8] = -Math.sin(yaw) * Math.cos(up); a[9] = Math.sin(up); a[10] = -Math.cos(yaw) * Math.cos(up); return a; }; // yaw 0 looks to +z
+for (const [n, x, z, y] of [['to the door', 0, -30, 0], ['away', 0, -30, PI], ['side', 0, -30, PI / 2], ['other side', 0, -30, -PI / 2], ['corner to door', -10, -20, 1.2], ['beside', 5, -20, PI / 2], ['gate hall away', 0, -18, PI], ['gate hall side', 0, -18, PI / 2]]) console.log(n, door({ x, z }, e(y)), door({ x, z }, e(y, 0.3)));
