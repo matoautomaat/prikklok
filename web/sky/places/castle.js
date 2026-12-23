@@ -1,33 +1,35 @@
 // WOLKENTUIN, the lands: the sky castle on its own lion turtle. A village at the rim, a gate with a knight, and over the lake a rock that
-// hangs in the air with a castle on it. You climb round it, over the stones, the mills, the chains, the great tower and the roofs.
+// hangs in the air with a castle on it. You climb up in front of it: stones over the lake, a tower with a path and steps that move, a door that falls,
+// a beam that turns, floating stones, a second tower, a rope, and the wind.
 //
-// How to read it: x is east, z is south, y is up. The rock has its middle in RC; the climb goes round it once, by the angle:
-// 0 = south, 90 = east, 180 = north, 270 = west. The floors of the castle: F0 the ground floor, F1 the first, F2 the roof terrace, F3 the room of the princess.
+// How to read it: x is east, z is south, y is up. The castle hangs behind the lake with its middle in RC. Angles round a tower: 0 = south, 90 = east,
+// 180 = north, 270 = west. The floors of the castle: F0 the ground floor, F1 the first, F2 the roof terrace, F3 the room of the princess.
 // For the picture: a solid with look 'none' is the body of a model in C.decor. Models: assets/castle.pack (art/sky/castle.py), sizes in PIECES.
-//   C.tend(p)   call it once a step: it stretches the net under you, so you never fall further back than where you last stood
+//   C.fall      there is no net and no place that keeps you: you fall all the way and run on; past the rim a warm wind brings you back (sim.js calls it)
 //   C.late()    call it when the picture is built: what nature.js would take for an island (the winding stairs, the round wall)
 //   C.plan      where everything is, for echo/castle.js;  C.way  the way up, for the walker in tests/sky/castle.test.mjs
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
 
+const DT = 1 / 60;
 export const WORLD = 1, PACK = 'castle';
 const box = (hx, hz, h, note = '') => ({ kind: 'box', hx, hz, h, note }), cyl = (r, h, note = '') => ({ kind: 'cyl', r, h, note }), none = (note = '', o = {}) => ({ kind: 'none', note, ...o });
 export const PIECES = {
   // the climb. What you stand on: the top is y = 0
-  sk_rock: cyl(1.6, 2.6, 'floating stone, flat top with grass'), sk_isle: cyl(3.6, 4.5, 'small floating island: a resting place'),
-  sk_mill: none('mill on a floating rock, 15 high, axle at y = 0, sails to +z'), sk_sails: none('four sails, r 5, turns about z'), sk_seat: box(1.25, 1.25, 0.35, 'the seat at the end of a sail'),
-  sk_wheel: none('lying wheel with four arms, r 4.6, turns about y; the hub hangs 5 m under it'),
-  sk_plat: box(1.4, 1.4, 0.4, 'platform on chains'), sk_hang: none('four chains, from the hook at y = 0 down to the corners of a platform at y = -9'), sk_chain: box(0.3, 0.3, 5, 'a big chain you climb'),
+  sk_rock: cyl(1.6, 2.6, 'floating stone, flat top with grass'), sk_isle: cyl(3.6, 4.5, 'small floating island'),
+  sk_seat: box(1.25, 1.25, 0.35, 'a red board that sinks when you stand on it'), sk_step: cyl(1.3, 0.5, 'round step that slides out of a tower wall, tail to -z'), sk_ram: cyl(0.95, 2, 'lacquered drum that pushes out of the wall, to +z'),
+  sk_spiral: none('the path round the first tower, 280 degrees, 7.8 up'), sk_door: none('temple door that falls flat: from the hinge x = 0 to x = 7.6'), sk_beam: box(7, 0.7, 0.5, 'beam that turns about its middle'),
   sk_deck: box(2, 2, 0.5, 'stone balcony'), sk_butt: box(0.45, 2.1, 9, 'buttress for wall jumps'), sk_ledge: cyl(1.15, 0.4, 'stone ledge on two brackets; the wall is at -z'),
-  sk_roof: none('little house in the air, 5 x 6; the ridge of its roof at y = 0 along x'), sk_bell: none('resting place: bell in a little frame'), sk_arm: none('beam that holds a chain'), sk_puff: cyl(1.5, 0.9, 'big velvet cushion that bounces you up'),
+  sk_bell: none('bell in a little frame: it rings when you pass'), sk_puff: cyl(1.5, 0.9, 'big velvet cushion that bounces you up'),
   // the castle from outside, the village, and the room at the top. Rooms indoors (ci_...) are put up by echo/castle.js: only the ones you can see
   ck_rock: none('the rock, r 24.6, 27 deep, top y = 0'), ck_keep: none('the big house: outer walls, windows, terrace; origin in the middle of the ground floor'), ck_turret: none('corner tower; origin 10 m up'), ck_capb: none('its roof, blue; same origin'), ck_capr: none('red'),
   ck_spire: none('slender tower with a pointed foot'), ck_tipb: none('its roof, blue'), ck_tipr: none('red'), ck_gate: none('gate house, looks to +z'), ck_bridge: none('bridge along -z, 9 long'), ck_hut: none('house over a stair, door to +x'),
-  ck_ptower: none('tower of the princess; origin: the floor of her room'), ck_great: none('the great tower; origin: its middle'), ck_greatr: none('its roof'), ck_well: none('well'), ck_grid: none('gate of iron bars, 2.6 x 3.1; it goes up'), ci_top: none('her room'),
+  ck_ptower: none('tower of the princess; origin: the floor of her room'), ck_great: none('a great tower; origin: its middle, the top 19.6 higher'), ck_open: none('its open round roof, r 5: you walk on it'), ck_shaft: none('the wall behind the two buttresses'), ck_well: none('well'), ck_grid: none('gate of iron bars, 2.6 x 3.1; it goes up'), ci_top: none('her room'),
   cv_housea: none('house 5.2 x 4.4'), cv_houseb: none('house 6.2 x 5'), cv_gate: none('gate of the village, 5 wide'), cv_stall: none('market stall'), cv_bench: none('bench, 1.9 wide, the seat at 0.44; you sit looking to +z'),
 };
 
-export const RC = [0, -30], F0 = 48, F1 = 54.4, F2 = 63.2, F3 = 77, TAU = Math.PI * 2, PI = Math.PI;
+// F0 says how high the castle is, DZ how far it hangs behind the lake; everything in it and on it goes along. BEAT: the clock of the climb, in seconds.
+export const F0 = 78, F1 = F0 + 6.4, F2 = F0 + 15.2, F3 = F0 + 29, DZ = -45, LAKE = [0, -30], RC = [0, LAKE[1] + DZ], BEAT = 3.2, TAU = Math.PI * 2, PI = Math.PI;
 
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 11 + (0.5 - level) / 7919, level }), { C, decor, lantern } = K; C.seed = WORLD; C.open = true;
@@ -37,94 +39,98 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---------------------------------------------------------- the lawn on the shell
   const flat = (x, z, r) => [x, z, r];
-  const g = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1).map(([x, z, r]) => [z, x, r]), hills: [[-34, 34, 13, 2.2], [36, 30, 12, 1.8], [-38, -8, 13, 2.6], [40, -14, 12, 2.4], [0, -30, 19, -1.3], [26, 58, 9, 0.9], [-24, 60, 9, 0.8]], h: 8, ragged: 0.2 }); g.area = 'castle'; void flat;
+  const g = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1).map(([x, z, r]) => [z, x, r]), hills: [[-34, 34, 13, 2.2], [36, 30, 12, 1.8], [-38, -8, 13, 2.6], [40, -14, 12, 2.4], [0, -30, 19, -1.3], [14.6, DZ - 8.4, 9, -1], [26, 58, 9, 0.9], [-24, 60, 9, 0.8]], h: 8, ragged: 0.2 }); g.area = 'castle'; void flat;
   turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI / 2 });
   const top = (x, z) => g.top(x, z), put = (name, x, y, z, o = {}) => { const s = PIECES[name]; return s.kind === 'cyl' ? K.cyl(x, y, z, o.r || s.r, { look: name, h: s.h, ...o }) : K.box(x, y, z, s.hx, s.hz, { look: name, h: s.h, ...o }); };
   const body = (x, y, z, r, h, o = {}) => K.cyl(x, y, z, r, { look: 'none', h, ...o }), block = (x0, z0, x1, z1, y, h, o = {}) => K.box((x0 + x1) / 2, y, (z0 + z1) / 2, Math.abs(x1 - x0) / 2, Math.abs(z1 - z0) / 2, { look: 'none', h, ...o });
-  const at = (deg, r = 34) => [RC[0] + r * Math.sin(deg * PI / 180), RC[1] + r * Math.cos(deg * PI / 180)];
-  const tree = (name, x, z, s = 1.4, y = top(x, z)) => { decor(name, x, y, z, x * 7 + z, s); body(x, y + 2.2 * s, z, 0.26 * s, 2.2 * s + 0.3); };
+    const tree = (name, x, z, s = 1.4, y = top(x, z)) => { decor(name, x, y, z, x * 7 + z, s); body(x, y + 2.2 * s, z, 0.26 * s, 2.2 * s + 0.3); };
   const thing = (name, x, z, yaw = 0, s = 1, y = top(x, z), o = {}) => decor(name, x, y, z, yaw, s, o);
   const count = {}, id = (k, a) => { count[k + a] = (count[k + a] || 0) + 1; return 'cs_' + k + a + count[k + a]; };
   const home = (kind, area, x, z, y, r = 2.4, slots = 2) => C.homes.push({ id: id('', area), area, x, y, z, r, slots, kind });
   const KIND = { c: 'crystal', d: 'dumpling', s: 'shard', x: 'chest' }, find = (k, x, y, z) => C.finds.push({ id: id('f_', 'castle'), area: 'castle', kind: KIND[k], x, y, z });
-  const rests = [], rest = (key, x, y, z, h = 2.4, o = {}) => { K.checkpoint({ x, y, z, hx: h, hz: h }); rests.push({ key, x, y, z, ...o }); };
+  const bells = [], rest = (key, x, y, z, r = 2.4) => bells.push({ key, x, y, z, r }); // bells ring when you pass, that is all they do
 
   // ---------------------------------------------------------- the rim and the village
-  C.jetty = { x: 0, y: 0, z: 72, yaw: 0 }; C.start = { x: 0, y: 0, z: 63, yaw: PI }; rest('rim', 0, 0, 63, 3);
+  C.jetty = { x: 0, y: 0, z: 72, yaw: 0 }; C.start = { x: 0, y: 0, z: 63, yaw: PI }; K.checkpoint({ x: 0, y: 0, z: 63, hx: 3, hz: 3 }); rest('rim', 0, 0, 63, 3);
   K.path(4, [0, 71], [0, 60], [1.5, 50], [-1, 40], [0, 30], [0, 22], [0, 10]); K.path(2.4, [-1, 42], [-14, 41], [-20, 36]); K.path(2.4, [0, 38], [13, 40], [19, 36]);
-  K.water(0, -0.35, RC[1], [[0, 0, 13], [8, 6, 8], [-7, 5, 8], [0, 12, 7], [13, 18, 6]]);
+  K.water(0, -0.35, LAKE[1], [[0, 0, 13], [8, 6, 8], [-7, 5, 8], [0, 12, 7], [13, 18, 6]]); K.water(14.6, -0.3, DZ - 9, [[0, 0, 4.4], [4, 2.4, 3], [-4, 1.6, 2.6]]);
   for (const [x, z] of [[-3, 56], [3, 56], [-3.4, 46], [3.4, 45], [-3, 34], [3, 34], [-3.4, 25], [3.4, 25], [-14, 43.4], [13, 42.4]]) lantern(x, top(x, z), z, { yaw: x > 0 ? PI : 0 });
-  for (const [n, x, z, s] of [['tree_round', -12, 58, 1.5], ['tree_gold', 14, 55, 1.6], ['tree_round', 25, 50, 1.7], ['tree_maple', -26, 50, 1.6], ['tree_round', -34, 40, 1.8], ['tree_round', 35, 38, 1.7], ['tree_gold', -30, 22, 1.5], ['tree_round', 31, 18, 1.6], ['tree_maple', 42, 4, 1.7], ['tree_round', -43, 4, 1.7], ['tree_round', -40, -26, 1.8], ['tree_gold', 41, -32, 1.7], ['tree_round', -20, -56, 1.6], ['tree_round', 22, -58, 1.6], ['tree_round', -14, 20, 1.3], ['tree_round', 15, 19, 1.3]]) tree(n, x, z, s);
+  for (const [n, x, z, s] of [['tree_round', -12, 58, 1.5], ['tree_gold', 14, 55, 1.6], ['tree_round', 25, 50, 1.7], ['tree_maple', -26, 50, 1.6], ['tree_round', -34, 40, 1.8], ['tree_round', 35, 38, 1.7], ['tree_gold', -30, 22, 1.5], ['tree_round', 31, 18, 1.6], ['tree_maple', 45, 14, 1.7], ['tree_round', -43, 4, 1.7], ['tree_round', -40, -26, 1.8], ['tree_gold', 41, -32, 1.7], ['tree_round', -20, -56, 1.6], ['tree_round', 22, -58, 1.6], ['tree_round', -14, 20, 1.3], ['tree_round', 15, 19, 1.3]]) tree(n, x, z, s);
   for (const [x, z, s] of [[-7, 60, 1], [8, 61, 1.1], [-20, 47, 1.2], [20, 45, 1], [-9, 30, 1], [9, 30, 1.1], [-24, 30, 1.2], [26, 26, 1], [-12, 12, 1.1], [13, 11, 1], [-28, -40, 1.2], [30, -44, 1.1]]) decor('bush', x, top(x, z), z, x + z, s);
-  for (const [x, z] of [[-5, 52], [6, 50], [-8, 36], [8, 34], [-16, 32], [18, 31], [-6, 16], [7, 15], [-22, 12], [23, 10], [-33, -20], [34, -4], [-12, -52], [10, -54]]) decor('flowers', x, top(x, z), z, x, 1.2);
+  for (const [x, z] of [[-5, 52], [6, 50], [-8, 36], [8, 34], [-16, 32], [18, 31], [-6, 16], [7, 15], [-22, 12], [23, 10], [-36, -30], [38, -31], [-12, -52], [10, -54]]) decor('flowers', x, top(x, z), z, x, 1.2);
 
   for (const [n, x, z, yaw, r] of [['cv_houseb', -22.5, 33.5, 0.75, 2.9], ['cv_housea', 21.5, 32.5, -0.7, 2.6], ['cv_houseb', 13.5, 46.5, -2.5, 2.9], ['cv_housea', -13.5, 47.5, 2.4, 2.6], ['cv_housea', -29, 43, 1.5, 2.6], ['cv_housea', 27.5, 42, -1.6, 2.6]]) { decor(n, x, top(x, z), z, yaw); body(x, top(x, z) + 4.6, z, r, 5); }
   decor('ck_well', -9.5, top(-9.5, 38.2), 38.2, 0.3); body(-9.5, top(-9.5, 38.2) + 0.8, 38.2, 1.1, 1.2); decor('cv_stall', 9, top(9, 36.4), 36.4, -0.5); body(9, top(9, 36.4) + 0.9, 36.4, 1.1, 1.2);
   decor('cv_gate', 0, top(0, 21), 21, 0); for (const q of [-1, 1]) { body(q * 3.8, top(0, 21) + 8, 21, 1.3, 9); block(q * 4.8, 20.75, q * 8, 21.25, top(0, 21) + 2, 2.6); }
 
   // ---------------------------------------------------------- the way up. way: what the walker (and a guide) goes to, one after the other
-  const way = C.way = [], go = (s, o = {}) => { way.push({ s, ...o }); return s; };
-  // 1  the stones: single jumps, then the first that asks for two
-  const stones = [[0, 34, 1.2, 2], [9, 34, 2.6, 1.7], [19.5, 34.5, 4.1, 1.5], [31.5, 35, 5.3, 1.4], [43.5, 35, 6, 1.4], [54, 34.5, 8.7, 1.6]];
-  stones.forEach(([a, r, y, R], i) => { const [x, z] = at(a, r), s = put('sk_rock', x, y, z, { r: R, h: 2.6 * R / 1.6 }); if (i === 3) s.move = (t, o) => { o.y += 0.7 * Math.sin(t * 0.9); }; if (i === 4) s.move = (t, o) => { const k = 1.3 * Math.sin(t * 0.7); o.x += k * Math.cos(a * PI / 180); o.z -= k * Math.sin(a * PI / 180); }; go(s); if (i === 1 || i === 2) find('d', x, y, z); });
-  // the resting places get the real grass of the meadow on top
+  // Everything that moves goes by one clock and one BEAT: out, wait, in. It shakes a little just before. No nets, no places that keep you: who falls, falls.
+  const way = C.way = [], go = (s, o = {}) => { way.push({ s, ...o }); return s; }, wave = (t, n = 2, ph = 0) => Math.sin((t / (BEAT * n) + ph) * TAU);
+  const soft = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u)), beat = (t, ph) => (((t / BEAT + ph) % 1) + 1) % 1 * BEAT;
+  const slides = (s, dx, dz, ph, on, first) => { // it comes out of the wall over (dx, dz), stays `on` seconds and goes back. first: it warns before it comes (true) or before it goes (false)
+    s.move = (t, o) => { C.now = t; const u = beat(t, ph), k = soft(u / 0.34) - soft((u - on) / 0.34); o.x += dx * (k - 1); o.z += dz * (k - 1); };
+    s.tell = t => { const u = beat(t, ph) - (first ? BEAT : on) + 0.55; return u > 0 && u < 0.55 ? u / 0.55 : 0; }; C.beats.push({ s, ph, on, first }); return s; };
+  C.beats = []; C.BEAT = BEAT; C.now = 0; C.beatOf = ph => beat(C.now, ph);
+  // 1  over the lake: easy stones, two that move, three boards that sink under you
+  const stones = [[0, 1.2, 4, 2], [5.8, 2.6, 2.5, 1.7], [12.5, 4.1, -1, 1.5], [19.6, 5.4, 3, 1.5], [28, 6.6, 6, 1.5]];
+  stones.forEach(([x, y, z, r], i) => { const s = put('sk_rock', x, y, z, { r, h: 2.6 * r / 1.6 }); if (i === 3) s.move = (t, o) => { o.y += 0.7 * wave(t, 2); }; if (i === 4) s.move = (t, o) => { o.z += 1.7 * wave(t, 2, 0.3); }; go(s); if (i === 1 || i === 2) find('d', x, y, z); });
+  for (const [x, y, z] of [[36.6, 8, 2.4], [41.4, 9.4, -5], [41, 10.8, -14]]) go(put('sk_seat', x, y, z, { crumble: { hold: 1.1, back: 2.4 } }));
+
+  // 2  the first tower. A path winds up round it, with stones that push out over it; then steps that slide in and out of the wall
+  const A = { x: 28, z: -19, r: 4.6, y: 32 }, B = { x: -28, z: -26, r: 4.6, y: 64 }, tower = q => { decor('ck_great', q.x, q.y - 19.6, q.z, q.x, 1); decor('ck_open', q.x, q.y, q.z, 0, 1); body(q.x, q.y, q.z, q.r, 40, { wall: true }); body(q.x, q.y + 0.02, q.z, 5, 0.5); };
+  tower(A); tower(B); const rad = a => a * PI / 180, ring = (q, a, r) => [q.x + r * Math.sin(rad(a)), q.z + r * Math.cos(rad(a))];
+  const L = { x: A.x, z: A.z, a0: 76, a1: -204, y0: 11.8, y1: 19.6, r0: 4.5, r1: 6.5 }; // from a0 (east) over the south side to a1
+  const RAMS = [20, -44, -108, -172]; RAMS.forEach((a, i) => { const [x, z] = ring(A, a, 5.72), d = 2.1, y = L.y0 + (L.y1 - L.y0) * (a - L.a0) / (L.a1 - L.a0); slides(K.cyl(x, y + 1.7, z, 0.95, { look: 'sk_ram', h: 2, push: true, yaw: rad(a) }), d * Math.sin(rad(a)), d * Math.cos(rad(a)), 0.27 * i, 1.35, true); });
+  go(null, { path: true, aim: ring(A, L.a0 - 10, 5.6) }); go(null, { path: true, along: L, rams: RAMS }); decor('sk_spiral', A.x, L.y0, A.z, 0, 1);
+  const step = (q, a, y, ph, on = 2.05) => { const [x, z] = ring(q, a, q.r + 1.3), s = K.cyl(x, y, z, 1.3, { look: 'sk_step', h: 0.5, yaw: rad(a) }); return slides(s, 2.75 * Math.sin(rad(a)), 2.75 * Math.cos(rad(a)), ph, on, false); };
+  [-256, -320, -384, -448, -512].forEach((a, i) => go(step(A, a, 21.6 + 2 * i, -0.3 * i, 2.25)));
+  const roofA = C.solids.find(s => s.x === A.x && s.r === 5 && s.z === A.z); go(roofA); rest('tower', A.x, A.y, A.z, 2.6);
+
+  // 3  a door that falls flat as a bridge, and a beam that turns
+  const door = { x: 12.4, y: 34.5, z: -17.6, L: 7.6, ph: 0.4, on: 2 }, D1 = block(door.x, door.z - 1.35, door.x + door.L, door.z + 1.35, door.y, 0.45, { blink: { period: BEAT, on: door.on, phase: door.ph * BEAT } });
+  decor('sk_door', door.x, door.y, door.z, 0, 1, { swing: { axis: 'z', ang: t => { const u = beat(t, door.ph); return PI / 2 * (u < door.on ? (u < 0.5 ? 0.05 * Math.exp(-u * 9) * Math.abs(Math.sin(u * 22)) : u > door.on - 0.5 ? 0.008 * (1 + Math.sin(u * 60)) : 0) : u < door.on + 0.55 ? soft((u - door.on) / 0.55) : u < BEAT - 0.3 ? 1 - 0.01 * Math.sin(u * 50) * soft((u - 2.5) * 5) : 1 - ((u - BEAT + 0.3) / 0.3) ** 2); } } }); C.beats.push({ s: D1, ph: door.ph, on: door.on, door: true });
+  go(D1); const p1 = go(put('sk_rock', 10.2, 34.6, -17.6, { r: 2.3, h: 3.4 })); find('c', p1.x, p1.y, p1.z);
+  const H = { x: -3.6, y: 35.4, z: -14, L: 7 }; K.cyl(H.x, H.y - 0.02, H.z, 1.2, { look: 'none', h: 2 }); const beam = K.box(H.x, H.y, H.z, H.L, 0.7, { look: 'sk_beam', h: 0.5, spin: TAU / (BEAT * 5), turns: true }); decor('sk_rock', H.x, H.y - 0.45, H.z, 1, 0.8);
+  go(beam, { ride: true });
+
+  // 4  floating stones: one goes round, one goes up and down, one goes from side to side
+  const s1 = put('sk_rock', -14.6, 37, -4.4, { r: 1.45, h: 2.4, move: (t, o) => { o.x += 2.8 * Math.cos(t / (BEAT * 2) * TAU); o.z += 2.8 * Math.sin(t / (BEAT * 2) * TAU); } }); go(s1, { off: true });
+  const s2 = put('sk_rock', -25.4, 40.8, 0.8, { r: 1.45, h: 2.4, move: (t, o) => { o.y += 2.9 * wave(t, 2, 0.1); } }); go(s2);
+  const s3 = put('sk_rock', -33, 44.6, -8.6, { r: 1.4, h: 2.3, move: (t, o) => { o.x += 3.4 * wave(t, 2, 0.45); } }); go(s3);
+
+  // 5  the second tower: the steps go faster here; then up between two walls
+  { const [x, z] = ring(B, -20, B.r + 1.1), s = K.cyl(x, 46.2, z, 1.35, { look: 'sk_ledge', h: 0.4, yaw: rad(-20) }); go(s); find('s', x, 46.2, z); rest('second', x, 46.2, z, 1.2); }
+  [-84, -148, -212, -274].forEach((a, i) => go(step(B, a, 48.2 + 1.95 * i, 0.1 - 0.36 * i)));
+  const bx = B.x + 3.1, bz = B.z + 6.7, FL = 55.4, floor5 = go(K.box(bx + 0.9, FL, bz + 1.3, 3.3, 3.4, { look: 'sk_deck', h: 0.5 }), { aim: [bx + 3.5, bz + 0.4] }); go(floor5, { stroll: true, aim: [bx, bz + 3.6] }); find('d', bx, FL, bz + 3.4);
+  const w1 = put('sk_butt', bx + 2.05, FL + 10.6, bz, { h: 11.5, wall: true }), w2 = put('sk_butt', bx - 2.05, FL + 7.6, bz, { h: 8.5, wall: true }); block(bx - 2.5, bz - 2.3, bx + 2.5, bz - 1.9, FL + 10.6, 11, { wall: true }); decor('ck_shaft', B.x, FL + 3.2, B.z, 0, 1);
+  const bal = K.box(bx - 5, FL + 7.6, bz - 0.2, 2.5, 2.3, { look: 'sk_deck', h: 0.6 }); go(bal, { walls: [w2, w1] }); const roofB = C.solids.find(s => s.x === B.x && s.r === 5 && s.z === B.z); go(roofB); rest('high', B.x, B.y, B.z, 2.6); find('c', B.x, B.y, B.z);
+
+  // 6  a rope over the deep, stones that come and go, and the wind takes you up the last bit
+  decor('sk_rock', -24, 76 + 2.6, -38, 1, 1.05); K.vine(-24, 76, -38, 10.4, { amp: 0.62, w: TAU / (BEAT * 1.25), ph: 0, look: 'rope' }); go(C.vines[0], { vine: true, to: 1 });
+  const n1 = go(put('sk_rock', -20, 66, -52, { r: 2, h: 3.2 }), { off: true }); void n1;
+  [[-10, 68, -47.2], [-14.6, 70, -37.6], [-4.3, 71.9, -35.2]].forEach(([x, y, z], i) => go(put('sk_rock', x, y, z, { r: 1.5, h: 2.4, blink: { period: BEAT, on: 2.35, phase: -1.05 * i } })));
+  const LW = K.lift(6.2, -34, 1.9, 70, 82, { v: 9, look: 'steam' }); go(LW, { lift: true });
+  // the real grass of the meadow on top
   const green = (s, o = {}) => { const l = K.land({ x: s.x, y: s.y + 0.05, z: s.z, h: 0.95, ragged: 0.1, blobs: [[0, 0, s.r - 0.45]] }); l.area = 'castle'; go([s, l], o); return s; };
-  const isle = (a, r, y, R = 3.6) => { const [x, z] = at(a, r), s = put('sk_isle', x, y, z, { r: R, h: 4.5 }); return s; };
-  const r1 = green(isle(68, 34, 9.8), { rest: 'mills' }); rest('mills', r1.x, r1.y, r1.z, 2.6);
-
-  // 2  the mills: a sail lifts you, a lying wheel carries you round
-  const M = { x: 34, y: 14.4, z: -26.6, r: 4.6, w: 0.32 }; const seats = [];
-  for (let k = 0; k < 4; k++) seats.push(put('sk_seat', M.x, M.y, M.z, { move: (t, o) => { const a = M.w * t + k * PI / 2; o.z = M.z + M.r * Math.cos(a); o.y = M.y + M.r * Math.sin(a); } }));
-  decor('sk_sails', M.x + 1.5, M.y, M.z, -PI / 2, 1, { turn: { w: M.w, axis: 'z', ph: 0 } }); decor('sk_mill', M.x + 2.2, M.y, M.z, -PI / 2, 1); body(M.x + 5, M.y + 7, M.z, 2.4, 15);
-  go(seats, { ride: true, up: true }); const m2 = go(put('sk_rock', 34, 17.4, -36.4, { r: 1.9, h: 3 }), { off: true }); find('c', 34, 17.4, -36.4);
-  const H = { x: 29.6, y: 18, z: -46, r: 4.4, w: 0.36 }, arms = [];
-  for (let k = 0; k < 4; k++) arms.push(put('sk_seat', H.x, H.y, H.z, { move: (t, o) => { const a = H.w * t + k * PI / 2; o.x = H.x + H.r * Math.cos(a); o.z = H.z - H.r * Math.sin(a); } }));
-  decor('sk_wheel', H.x, H.y, H.z, 0, 1, { turn: { w: H.w, axis: 'y', ph: 0 } }); body(H.x, H.y + 1.6, H.z, 0.7, 7);
-  go(arms, { ride: true }); const m3 = go(put('sk_rock', 24.6, 19, -53.8, { r: 1.7, h: 2.8 }), { off: true }); void m2; void m3;
-  const r2 = green(isle(151, 34, 20), { rest: 'chains' }); rest('chains', r2.x, r2.y, r2.z, 2.6);
-
-  // 3  the chains: under the castle. Platforms that swing, a chain to climb, a rope that swings you across
-  const hang = (x, y, z, amp, w, ph, o = {}) => { const L = 9, s = put('sk_plat', x, y, z, { move: (t, q) => { const a = amp * Math.sin(w * t + ph); q.x += L * Math.sin(a); q.y += L * (1 - Math.cos(a)); }, ...o }); decor('sk_hang', x, y + L, z, 0, 1, { swing: { amp, w, axis: 'z', ph } }); decor('sk_rock', x, y + L + 2.6, z, x, 1.05); return s; };
-  go(hang(10.2, 21, -60.6, 0.17, 1.3, 0)); go(hang(3.6, 22, -61.4, 0.2, 1.3, PI));
-  const ch = go(put('sk_chain', -2.4, 27, -61.4, { climb: true, h: 5.6 }), { climb: true }); void ch;
-  const c4 = go(put('sk_deck', -4.8, 27, -61.4, { })); find('s', -5.4, 27, -61.4); void c4;
-  decor('sk_rock', -9.6, 36.5 + 2.6, -58, 1, 1.05); decor('sk_isle', -4.8, 26.6, -61.4, 0.4, 0.62); K.vine(-9.6, 36.5, -58, 10, { amp: 0.62, w: 1.45, ph: 0, look: 'rope' });
-  go(C.vines[0], { vine: true, to: 1 });
-  const c5 = go(put('sk_rock', -10.4, 27, -49.4, { r: 2.1, h: 3.4 }), { off: true }); void c5;
-  go(hang(-17.6, 28, -49.4, 0.16, 1.25, 1));
-  const r3 = green(put('sk_isle', -26, 29, -50, { r: 3.6, h: 4.5 }), { rest: 'tower' }); rest('tower', r3.x, r3.y, r3.z, 2.6);
-
-  // 4  the great tower: ledges round the outside, then between two buttresses
-  const T = { x: -33, z: -38, r: 4.6, y0: 20, y1: 60 }; body(T.x, T.y1, T.z, T.r, T.y1 - T.y0, { wall: true });
-  [[160, 30.6], [208, 32.3], [256, 34], [300, 35.4], [300, 36.2]].forEach(([a, y], i) => { const q = i > 3 ? 0 : a * PI / 180, r = T.r + 1.0, x = i > 3 ? -41.6 : T.x + Math.sin(q) * r, z = i > 3 ? -28.4 : T.z + Math.cos(q) * r; const s = K.cyl(x, y, z, 1.15, { look: 'sk_ledge', h: 0.4, yaw: i > 3 ? 0.9 : q }); go(s); if (i === 2) find('d', x, y, z); });
-  const bx = -36.1, bz = -31.3; // the middle of the shaft
-  const floor4 = go(K.box(bx, 36.8, bz + 1.3, 2.4, 3.4, { look: 'sk_deck', h: 0.5 }), { aim: [bx, -27.9] }); void floor4;
-  const w1 = put('sk_butt', bx - 2.05, 47.4, bz, { h: 11.5, wall: true }), w2 = put('sk_butt', bx + 2.05, 44.4, bz, { h: 8.5, wall: true }); block(bx - 2.5, bz - 2.3, bx + 2.5, bz - 1.9, 47.4, 11, { wall: true });
-  const bal = K.box(bx + 5.0, 44.4, bz - 0.2, 2.5, 2.3, { look: 'sk_deck', h: 0.6 }); go(bal, { walls: [w1, w2], rest: 'roofs' }); rest('roofs', bal.x, bal.y, bal.z, 2);
-
-  // 5  the roofs: the wind lifts you from one to the next
-  const roof = (x, z, y, turned = false) => { const a = K.ramp(x, z + (turned ? 0 : 1.5), turned ? 1.5 : 2.6, turned ? 2.6 : 1.5, y - 1.3, y, { look: 'none', h: 0.5 }), b = K.ramp(x, z - (turned ? 0 : 1.5), turned ? 1.5 : 2.6, turned ? 2.6 : 1.5, y - 1.3, y, { look: 'none', h: 0.5 }); for (const [s, d] of [[a, 1], [b, -1]]) { s.lhx = 2.6; s.lhz = 1.5; s.ux = turned ? -d : 0; s.uz = turned ? 0 : -d; if (turned) s.x = s.cx = s.px = x + d * 1.5; s.yaw = s.cyaw = s.pyaw = Math.atan2(-s.ux, -s.uz); } return [a, b]; };
-  const ra = roof(-28.2, -23.4, 45.6); go(ra); C.roofs = [{ x: -28.2, y: 45.6, z: -23.4 }];
-  const L1 = K.lift(-26.4, -17.6, 1.9, 40, 53.5, { v: 9, look: 'steam' }); go(L1, { lift: true });
-  const rb = roof(-17.6, -7.6, 48.4); go(rb, { off: true }); C.roofs.push({ x: -17.6, y: 48.4, z: -7.6 }); for (const q of C.roofs) decor('sk_roof', q.x, q.y, q.z, 0, 1); find('c', -17.6, 48.5, -7.6);
-  const L2 = K.lift(-11.4, -3.4, 1.8, 44, 55, { v: 9, look: 'steam' }); go(L2, { lift: true });
-  const r5 = green(K.cyl(0, F0, 2.6, 4, { look: 'sk_isle', h: 5 }), { off: true, rest: 'gate' }); rest('gate', 0, F0, 2.6, 3);
+  green(K.cyl(0, F0, RC[1] + 32.6, 4, { look: 'sk_isle', h: 5 }), { off: true, rest: 'gate' }); rest('gate', 0, F0, RC[1] + 32.6, 3);
 
   // ---------------------------------------------------------- the rock and the castle on it
-  body(0, F0, RC[1], 24, 5); body(0, F0 - 5, RC[1], 20, 7); body(0, F0 - 12, RC[1], 13, 8); body(0, F0 - 20, RC[1], 6, 9);
-  const court = K.land({ x: 0, y: F0, z: RC[1], h: 3, ragged: 0.12, blobs: [[0, 18.2, 5.2], ...[1, -1].flatMap(q => [[q * 6.5, 17.6, 4.6], [q * 12.5, 16.6, 3.8], [q * 17.5, 12.6, 3.4], [q * 19.4, 7, 3.9], [q * 19.7, 0, 4.2], [q * 19.4, -7, 3.9], [q * 18, -12.5, 2.8]])] }); court.area = 'castle'; K.path(3.6, [0, -6.6], [0, -16.6]);
-  for (const [x, z, k] of [[-7, -12.5, 1.1], [7.4, -11.8, 1], [-13.5, -12.6, 1.2], [19, -26, 1], [-19, -28, 1.1]]) decor('bush', x, F0, z, x, k); for (const [x, z] of [[-4.4, -10], [4.6, -10.4], [-10, -11.6], [10, -13.6], [-18.6, -20]]) decor('flowers', x, F0, z, x, 1.1);
-  block(-2.2, -7, 2.2, 1.4, F0, 0.7);                                      // the bridge to the gate
-  const CZ = -32; decor('ck_rock', 0, F0, RC[1], 0, 1); decor('ck_keep', 0, F0, CZ, 0, 1); decor('ck_bridge', 0, F0, 1.2, 0, 1); decor('ck_gate', 0, F0, -16.7, 0, 1); for (const q of [-1, 1]) { body(q * 3.9, F0 + 15, -16.2, 1.9, 16); block(q * 2.2, -7, q * 2.5, 1.4, F0 + 0.45, 1); }
-  for (const [n, x, z, s, y] of [['ck_turret', -15, -16.9, 1, 10], ['ck_turretr', 15, -16.9, 1, 10], ['ck_turretr', -15, -47.2, 1.24, 12.4], ['ck_turret', 15, -47.2, 1.24, 12.4]]) { decor('ck_turret', x, F0 + y, z, x > 0 ? 0.6 : 0, s); decor(n === 'ck_turret' ? 'ck_capb' : 'ck_capr', x, F0 + y, z, x > 0 ? 0.6 : 0, s); body(x, F0 + 31 * s, z, 2.6 * s, 33 * s); }
-  const spire = (n, x, y, z, s) => { decor('ck_spire', x, F0 + y, z, x, s); decor(n === 'ck_spire' ? 'ck_tipb' : 'ck_tipr', x, F0 + y, z, x, s); };
-  for (const [n, x, y, z, s] of [['ck_spire', -20, 0, -20, 1], ['ck_spirer', 20.4, 0, -21, 1], ['ck_spirer', -21, 0, -33, 1.1], ['ck_spire', 21, 0, -37, 1.15], ['ck_spirer', 0, 0, -52, 1.2]]) { spire(n, x, y, z, s); body(x, F0 + y + 13 * s, z, 1.35 * s, 14 * s); }
+  // It is written down as if it still hung over the lake; far() puts all of it DZ further.
+  const far = (f, ...k) => (...a) => { for (const i of k) a[i] += DZ; return f(...a); }, body_ = far(body, 2), block_ = far(block, 1, 3), decor_ = far(decor, 3);
+  body_(0, F0, LAKE[1], 24, 5); body_(0, F0 - 5, LAKE[1], 20, 7); body_(0, F0 - 12, LAKE[1], 13, 8); body_(0, F0 - 20, LAKE[1], 6, 9);
+  const court = K.land({ x: 0, y: F0, z: RC[1], h: 3, ragged: 0.12, blobs: [[0, 18.2, 5.2], ...[1, -1].flatMap(q => [[q * 6.5, 17.6, 4.6], [q * 12.5, 16.6, 3.8], [q * 17.5, 12.6, 3.4], [q * 19.4, 7, 3.9], [q * 19.7, 0, 4.2], [q * 19.4, -7, 3.9], [q * 18, -12.5, 2.8]])] }); court.area = 'castle'; K.path(3.6, [0, DZ - 6.6], [0, DZ - 16.6]);
+  for (const [x, z, k] of [[-7, -12.5, 1.1], [7.4, -11.8, 1], [-13.5, -12.6, 1.2], [19, -26, 1], [-19, -28, 1.1]]) decor_('bush', x, F0, z, x, k); for (const [x, z] of [[-4.4, -10], [4.6, -10.4], [-10, -11.6], [10, -13.6], [-18.6, -20]]) decor_('flowers', x, F0, z, x, 1.1);
+  block_(-2.2, -7, 2.2, 1.4, F0, 0.7);                                      // the bridge to the gate
+  const CZ = -32; decor_('ck_rock', 0, F0, LAKE[1], 0, 1); decor_('ck_keep', 0, F0, CZ, 0, 1); decor_('ck_bridge', 0, F0, 1.2, 0, 1); decor_('ck_gate', 0, F0, -16.7, 0, 1); for (const q of [-1, 1]) { body_(q * 3.9, F0 + 15, -16.2, 1.9, 16); block_(q * 2.2, -7, q * 2.5, 1.4, F0 + 0.45, 1); }
+  for (const [n, x, z, s, y] of [['ck_turret', -15, -16.9, 1, 10], ['ck_turretr', 15, -16.9, 1, 10], ['ck_turretr', -15, -47.2, 1.24, 12.4], ['ck_turret', 15, -47.2, 1.24, 12.4]]) { decor_('ck_turret', x, F0 + y, z, x > 0 ? 0.6 : 0, s); decor_(n === 'ck_turret' ? 'ck_capb' : 'ck_capr', x, F0 + y, z, x > 0 ? 0.6 : 0, s); body_(x, F0 + 31 * s, z, 2.6 * s, 33 * s); }
+  const spire = (n, x, y, z, s) => { decor_('ck_spire', x, F0 + y, z, x, s); decor_(n === 'ck_spire' ? 'ck_tipb' : 'ck_tipr', x, F0 + y, z, x, s); };
+  for (const [n, x, y, z, s] of [['ck_spire', -20, 0, -20, 1], ['ck_spirer', -21, 0, -33, 1.1], ['ck_spire', 21, 0, -37, 1.15], ['ck_spirer', 0, 0, -52, 1.2]]) { spire(n, x, y, z, s); body_(x, F0 + y + 13 * s, z, 1.35 * s, 14 * s); }
   for (const [n, x, y, z, s] of [['ck_spire', 7.5, 9, -47.6, 1.05], ['ck_spire', -7.5, 9, -47.6, 1.05], ['ck_spirer', -15.4, 8.5, -32, 1], ['ck_spire', 15.4, 8.5, -32, 1], ['ck_spire', -20.4, -13, -14.5, 0.9], ['ck_spirer', 21.8, -12, -24, 0.9]]) spire(n, x, y, z, s);
-  K.falls(14.6, F0 - 0.2, -10.6, 3.2, 47.6, 0.66); K.water(12.6, F0 + 0.03, -14.4, [[0, 0, 2], [2, 3, 1.7]]);
+  K.falls(14.6, F0 - 0.2, DZ - 10.6, 3.2, F0 - 0.4, 0.66); K.water(12.6, F0 + 0.03, DZ - 14.4, [[0, 0, 2], [2, 3, 1.7]]);
   const W = 0.3, DH = 3.1, G0 = F0 - 0.05; // half a wall, a door
   // a wall from one point to another (along x or z) with doors: [where along it, half its width, height]
   const wall = (x0, z0, x1, z1, y, h, doors = []) => { const ax = Math.abs(x1 - x0) > Math.abs(z1 - z0), a0 = Math.min(ax ? x0 : z0, ax ? x1 : z1), a1 = Math.max(ax ? x0 : z0, ax ? x1 : z1), o = { wall: true }; let a = a0;
-    const part = (u, v, yy, hh) => (ax ? block(u, z0 - W, v, z0 + W, yy, hh, o) : block(x0 - W, u, x0 + W, v, yy, hh, o));
+    const part = (u, v, yy, hh) => (ax ? block_(u, z0 - W, v, z0 + W, yy, hh, o) : block_(x0 - W, u, x0 + W, v, yy, hh, o));
     for (const [m, half, dh = DH] of [...doors].sort((p, q) => p[0] - q[0])) { if (m - half > a) part(a, m - half, y + h, h); part(m - half, m + half, y + h, h - dh); a = m + half; } if (a1 > a) part(a, a1, y + h, h); };
   const C0 = F1 - 0.8 - F0, C1 = F2 - 0.8 - F1; // how high the rooms are
   const X = 14.7, Z0 = -17, Z1 = -47;
@@ -134,21 +140,26 @@ export function makeCourse({ level = 2 } = {}) {
   // ground floor
   wall(-7, -26, 7, -26, F0, C0, [[0, 1.5]]); wall(-7, Z0, -7, Z1, F0, C0, [[-39, 1.2]]); wall(7, Z0, 7, Z1, F0, C0, [[-39, 1.2]]); wall(-X, -33, -7, -33, F0, C0); wall(7, -33, X, -33, F0, C0, [[10.8, 1.3]]); wall(7, -25.6, X, -25.6, F0, C0, [[10.8, 1.3]]);
   // the floors: the hole of a staircase stays open
-  const E = { x: 10.8, z: -22, half: 3.3 }, V = { x: -10.8, z: -22, half: 3.3 }, slab = (y, q) => { const o = { wall: true }, s = Math.sign(q.x), a = q.x - s * 3.5, b = s * X; block(-b, Z1, a, Z0, y, 0.8, o); block(a, Z1, b, q.z - 3.4, y, 0.8, o); block(a, q.z + 3.4, b, Z0, y, 0.8, o); };
-  slab(F1, E); slab(F2, V); block(7.3, -25.4, X, -18.6, F2, 0.8, { wall: true }); block(-X, -25.4, -7.3, -18.6, F1, 0.8, { wall: true });
+  const E = { x: 10.8, z: -22, half: 3.3 }, V = { x: -10.8, z: -22, half: 3.3 }, slab = (y, q) => { const o = { wall: true }, s = Math.sign(q.x), a = q.x - s * 3.5, b = s * X; block_(-b, Z1, a, Z0, y, 0.8, o); block_(a, Z1, b, q.z - 3.4, y, 0.8, o); block_(a, q.z + 3.4, b, Z0, y, 0.8, o); };
+  slab(F1, E); slab(F2, V); block_(7.3, -25.4, X, -18.6, F2, 0.8, { wall: true }); block_(-X, -25.4, -7.3, -18.6, F1, 0.8, { wall: true });
   // first floor
   wall(7, Z0, 7, -26, F1, C1, [[-22, 1.2]]); wall(-7, Z0, -7, -26, F1, C1); wall(-X, -26, X, -26, F1, C1, [[-10.8, 1.3], [0, 1.5]]); wall(-8, -26, -8, Z1, F1, C1, [[-31, 1.3]]); wall(8, -26, 8, Z1, F1, C1); wall(-X, -35, -8, -35, F1, C1);
   // the terrace: a low wall round it, the little houses over the stairs, the tower of the princess
-  const rim = (x0, z0, x1, z1) => block(x0, z0, x1, z1, F2 + 1.05, 1.05, { name: 'rim' }); rim(-X - 0.3, Z0 - 0.35, X + 0.3, Z0 + 0.35); rim(-X - 0.3, Z1 - 0.35, X + 0.3, Z1 + 0.35); rim(-X - 0.35, Z0, -X + 0.35, Z1); rim(X - 0.35, Z0, X + 0.35, Z1);
-  const hut = (q, door) => { const h = 4, a = 3.6; wall(q.x - a, q.z + a, q.x + a, q.z + a, F2, h); wall(q.x - a, q.z - a, q.x + a, q.z - a, F2, h); wall(q.x - a, q.z - a, q.x - a, q.z + a, F2, h); wall(q.x + a, q.z - a, q.x + a, q.z + a, F2, h, door ? [[q.z, 1.2]] : []); block(q.x - a, q.z - a, q.x + a, q.z + a, F2 + h + 0.6, 0.6, { wall: true }); };
-  hut(V, true); hut(E, false); decor('ck_hut', V.x, F2, V.z, 0, 1); decor('ck_hut', E.x, F2, E.z, -PI / 2, 1);
-  const PT = { x: 0, z: -42, r: 3.2, out: 4.5 }; body(PT.x, F3 - 0.6, PT.z, PT.r, F3 - 0.6 - F2, { wall: true }); body(PT.x, F3, PT.z, PT.out, 0.6); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * TAU / 8; body(PT.x + Math.sin(a) * 4, F3 + 4.4, PT.z + Math.cos(a) * 4, 0.28, 4.4); } body(PT.x, F3 + 5.4, PT.z, 4.9, 1);
+  const rim = (x0, z0, x1, z1) => block_(x0, z0, x1, z1, F2 + 1.05, 1.05, { name: 'rim' }); rim(-X - 0.3, Z0 - 0.35, X + 0.3, Z0 + 0.35); rim(-X - 0.3, Z1 - 0.35, X + 0.3, Z1 + 0.35); rim(-X - 0.35, Z0, -X + 0.35, Z1); rim(X - 0.35, Z0, X + 0.35, Z1);
+  const hut = (q, door) => { const h = 4, a = 3.6; wall(q.x - a, q.z + a, q.x + a, q.z + a, F2, h); wall(q.x - a, q.z - a, q.x + a, q.z - a, F2, h); wall(q.x - a, q.z - a, q.x - a, q.z + a, F2, h); wall(q.x + a, q.z - a, q.x + a, q.z + a, F2, h, door ? [[q.z, 1.2]] : []); block_(q.x - a, q.z - a, q.x + a, q.z + a, F2 + h + 0.6, 0.6, { wall: true }); };
+  hut(V, true); hut(E, false); decor_('ck_hut', V.x, F2, V.z, 0, 1); decor_('ck_hut', E.x, F2, E.z, -PI / 2, 1);
+  const PT = { x: 0, z: -42, r: 3.2, out: 4.5 }; body_(PT.x, F3 - 0.6, PT.z, PT.r, F3 - 0.6 - F2, { wall: true }); body_(PT.x, F3, PT.z, PT.out, 0.6); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * TAU / 8; body_(PT.x + Math.sin(a) * 4, F3 + 4.4, PT.z + Math.cos(a) * 4, 0.28, 4.4); } body_(PT.x, F3 + 5.4, PT.z, 4.9, 1);
 
-  decor('ck_ptower', PT.x, F3, PT.z, 0, 1); decor('ci_top', PT.x, F3, PT.z, 0, 1); body(PT.x, F3 + 17, PT.z, 2.6, 12); decor('ck_great', T.x, 40, T.z, 0, 1); decor('ck_greatr', T.x, 60, T.z, 0, 1); body(T.x, 66, T.z, 3.6, 7); body(T.x, 72, T.z, 1.6, 7);
+  decor_('ck_ptower', PT.x, F3, PT.z, 0, 1); decor_('ci_top', PT.x, F3, PT.z, 0, 1); body_(PT.x, F3 + 17, PT.z, 2.6, 12); 
+  // the great tower beside it, higher than all the rest, with an open roof: the wind brings you up from the court. C.cannon: where the festive cannon stands
+  const T = { x: 28, z: LAKE[1] + 11, r: 4.6, y: F3 + 1 }; decor_('ck_great', T.x, T.y - 19.6, T.z, 0, 1); decor_('ck_open', T.x, T.y, T.z, 0, 1); body_(T.x, T.y, T.z, T.r, 40, { wall: true }); body_(T.x, T.y + 0.02, T.z, 5, 0.5); 
+  C.updraft = K.lift(20.3, T.z + DZ - 0.6, 1.8, F0 - 0.4, T.y + 3, { v: 11, look: 'steam' }); C.cannon = { x: T.x, y: T.y + 0.02, z: T.z + DZ + 1.6, yaw: 0 };
   // furniture you cannot walk through: [x0, z0, x1, z1, floor, high]
   for (const [a, b, c, d, y, h] of [[-0.85, -43.2, 0.85, -33.8, F0, 0.9], [-1.7, -42.9, -1.2, -34.1, F0, 0.48], [1.2, -42.9, 1.7, -34.1, F0, 0.48], [-1.9, -47, 1.9, -45.6, F0, 5], [-12.7, -47, -8.9, -45.3, F0, 5], [-11.6, -42.1, -10, -37.9, F0, 0.9], [14, -46.4, 14.4, -33.6, F0, 2.4], [7.5, -46.2, 8.5, -44.6, F0, 1],
-    [-6.5, -26, -2.3, -25.2, F1, 4.6], [2.3, -26, 6.5, -25.2, F1, 4.6], [-6.8, -17.8, 6.8, -17, F1, 4.6], [-6.8, -24.9, -6.2, -18.1, F1, 4.6], [6.2, -20.3, 6.8, -17.7, F1, 4.6], [0.3, -20.2, 2.9, -19, F1, 0.85], [-3.5, -46.7, 3.5, -42.6, F1, 0.15], [-2.8, -46.8, 2.8, -43.2, F1, 0.3], [-2.1, -46.8, 2.1, -43.8, F1, 0.45], [-0.75, -46.3, 0.75, -45, F1, 3]]) block(a, b, c, d, y + h, h, h > 2 ? { wall: true } : {});
-  for (const [x, z, r, y, h] of [[-14, -34, 0.45, F0, 1], [-14, -34.95, 0.45, F0, 1], [-14, -35.9, 0.45, F0, 1], [-5.2, -43, 0.4, F1, C1], [5.2, -43, 0.4, F1, C1], [-5.2, -37.5, 0.4, F1, C1], [5.2, -37.5, 0.4, F1, C1], [-5.2, -32, 0.4, F1, C1], [5.2, -32, 0.4, F1, C1], [-3.8, -21.5, 0.5, F1, 1.6], [-1.9, -44.2, 0.85, F3, 0.6], [2.6, -43.6, 0.5, F3, 0.62], [-3, -41.1, 0.35, F3, 1.2]]) body(x, y + h, z, r, h);
+    [-6.5, -26, -2.3, -25.2, F1, 4.6], [2.3, -26, 6.5, -25.2, F1, 4.6], [-6.8, -17.8, 6.8, -17, F1, 4.6], [-6.8, -24.9, -6.2, -18.1, F1, 4.6], [6.2, -20.3, 6.8, -17.7, F1, 4.6], [0.3, -20.2, 2.9, -19, F1, 0.85], [-3.5, -46.7, 3.5, -42.6, F1, 0.15], [-2.8, -46.8, 2.8, -43.2, F1, 0.3], [-2.1, -46.8, 2.1, -43.8, F1, 0.45], [-0.75, -46.3, 0.75, -45, F1, 3]]) block_(a, b, c, d, y + h, h, h > 2 ? { wall: true } : {});
+  for (const [x, z, r, y, h] of [[-14, -34, 0.45, F0, 1], [-14, -34.95, 0.45, F0, 1], [-14, -35.9, 0.45, F0, 1], [-5.2, -43, 0.4, F1, C1], [5.2, -43, 0.4, F1, C1], [-5.2, -37.5, 0.4, F1, C1], [5.2, -37.5, 0.4, F1, C1], [-5.2, -32, 0.4, F1, C1], [5.2, -32, 0.4, F1, C1], [-3.8, -21.5, 0.5, F1, 1.6], [-1.9, -44.2, 0.85, F3, 0.6], [2.6, -43.6, 0.5, F3, 0.62], [-3, -41.1, 0.35, F3, 1.2]]) body_(x, y + h, z, r, h);
+
+  for (const q of [E, V, PT, T]) q.z += DZ; // from here on: where they really are
 
   // ---------------------------------------------------------- the winding stairs and the round wall: kind land, so only when the picture is there
   const stairs = (q, y0, y1, turns, dir) => { const { x, z, half } = q, n = Math.ceil(turns * 2), rise = (y1 - y0) / (turns * TAU);
@@ -157,20 +168,24 @@ export function makeCourse({ level = 2 } = {}) {
       const over = (px, pz) => { let a = Math.atan2(dir * (px - x), -(pz - z)) - (j % 2 ? PI : 0); if (a < -PI / 2) a += TAU; if (a > 1.5 * PI) a -= TAU; return Math.min(y1, y0 + rise * (j * PI + Math.max(0, Math.min(PI, a)))); };
       C.more({ kind: 'land', look: 'none', x, y: y0, z, h: 0.35, hx: half, hz: half, x0: x - half, x1: x + half, z0: z - half, z1: z + half, sd, top: over }); }
     C.more({ kind: 'cyl', look: 'none', x, y: y1 + 1.2, z, r: 0.6, h: y1 - y0 + 1.2 }); };
-  C.late = () => { if (C.late.done) return; C.late.done = true; stairs(E, F0, F1, 1.75, 1); stairs(V, F1, F2, 1.75, -1);
+  C.late = () => { if (C.late.done) return; C.late.done = true; { // the path round the first tower: kind land too
+      const w = (L.r1 - L.r0) / 2, m = (L.r1 + L.r0) / 2, along = (px, pz) => { let a = Math.atan2(px - L.x, pz - L.z) * 180 / PI; const c = (L.a0 + L.a1) / 2; a -= 360 * Math.round((a - c) / 360); return a; };
+      const path = C.more({ kind: 'land', look: 'none', wall: true, x: L.x, y: L.y0, z: L.z, h: 0.7, hx: L.r1, hz: L.r1, x0: L.x - L.r1, x1: L.x + L.r1, z0: L.z - L.r1, z1: L.z + L.r1,
+        sd: (px, pz) => { const a = along(px, pz), r = Math.hypot(px - L.x, pz - L.z); return Math.max(Math.abs(r - m) - w, (Math.max(a - L.a0, L.a1 - a)) * PI / 180 * r); }, top: (px, pz) => L.y0 + (L.y1 - L.y0) * Math.max(0, Math.min(1, (along(px, pz) - L.a0) / (L.a1 - L.a0))) }); for (const q of way) if (q.path) q.s = path; }
+    stairs(E, F0, F1, 1.75, 1); stairs(V, F1, F2, 1.75, -1);
     C.more({ kind: 'land', look: 'none', x: PT.x, y: F3 + 0.9, z: PT.z, h: 0.9, hx: 4.5, hz: 4.5, x0: PT.x - 4.6, x1: PT.x + 4.6, z0: PT.z - 4.6, z1: PT.z + 4.6, sd: (px, pz) => Math.abs(Math.hypot(px - PT.x, pz - PT.z) - 4.3) - 0.15, top: () => F3 + 0.9 }); };
 
   // ---------------------------------------------------------- who lives there
   home('grass', 'meadow', -22, 26, top(-22, 26), 3, 3); home('grass', 'meadow', 24, 40, top(24, 40), 3, 2); home('grass', 'meadow', -30, -2, top(-30, -2), 3, 2); home('grass', 'falls', 27, 2, top(27, 2), 3, 2); home('water', 'falls', 0, -30, -0.4, 4, 2);
 // every floor has its own, a little stronger than the one below: ground floor 8-10, first floor 11-13, terrace 14-16 (rules/wilds.js LEVELS)
-  for (const [kind, area, x, z, y, r, n] of [['wood', 'falls', 4, -40, F0, 1.8, 2], ['wood', 'falls', -8.7, -42.5, F0, 1.2, 1], ['wood', 'falls', 11, -43, F0, 2, 2], ['wood', 'falls', -4, -21.5, F0, 1.4, 1], ['wood', 'ember', -3.4, -20, F1, 1.8, 2], ['wood', 'ember', 4.5, -40, F1, 2.2, 2], ['wood', 'ember', -12.4, -29.6, F1, 1.2, 1], ['ledge', 'crags', 10, -40, F2, 2.6, 2], ['ledge', 'crags', -11.4, -40, F2, 2.4, 2]]) home(kind, area, x, z, y, r, n);
+  for (const [kind, area, x, z, y, r, n] of [['wood', 'falls', 4, -40, F0, 1.8, 2], ['wood', 'falls', -8.7, -42.5, F0, 1.2, 1], ['wood', 'falls', 11, -43, F0, 2, 2], ['wood', 'falls', -4, -21.5, F0, 1.4, 1], ['wood', 'ember', -3.4, -20, F1, 1.8, 2], ['wood', 'ember', 4.5, -40, F1, 2.2, 2], ['wood', 'ember', -12.4, -29.6, F1, 1.2, 1], ['ledge', 'crags', 10, -40, F2, 2.6, 2], ['ledge', 'crags', -11.4, -40, F2, 2.4, 2]]) home(kind, area, x, z + DZ, y, r, n);
   C.guards = [
     // who it is and with whom: echo/rules/guards.js. ring: the middle of the round and the direction you look in, so the eye stays in the room. once: he guards a door
-    { id: 'cs_hall', x: 0, y: F0, z: -28.6, yaw: 0, name: ['Ridder Bram', '骑士布拉姆'], once: true, ring: { x: 0.6, y: F0, z: -30.9, a: -PI / 2 } },
-    { id: 'cs_throne', x: -6.6, y: F1, z: -31, yaw: PI / 2, name: ['Ridder Roos', '骑士萝丝'], once: true, ring: { x: -2.2, y: F1, z: -31, a: -PI / 2 } },
-    { id: 'cs_dragon', x: 0, y: F2, z: -34.5, yaw: 0, name: ['De draak', '巨龙'], once: true, ring: { x: 0, y: F2, z: -28.6, a: PI - 0.3 } },
+    { id: 'cs_hall', x: 0, y: F0, z: DZ - 28.6, yaw: 0, name: ['Ridder Bram', '骑士布拉姆'], once: true, ring: { x: 0.6, y: F0, z: DZ - 30.9, a: -PI / 2 } },
+    { id: 'cs_throne', x: -6.6, y: F1, z: DZ - 31, yaw: PI / 2, name: ['Ridder Roos', '骑士萝丝'], once: true, ring: { x: -2.2, y: F1, z: DZ - 31, a: -PI / 2 } },
+    { id: 'cs_dragon', x: 0, y: F2, z: DZ - 34.5, yaw: 0, name: ['De draak', '巨龙'], once: true, ring: { x: 0, y: F2, z: DZ - 28.6, a: PI - 0.3 } },
   ];
-  for (const [k, x, y, z] of [['x', -13.8, F0, -43.5], ['d', -8.6, F0, -36], ['c', 13, F0, -35], ['s', -5, F1, -18.6], ['x', 3.4, F1, -41], ['c', 11.4, F2, -43.4], ['d', -12.6, F2, -44], ['x', 22, top(22, -48), -48], ['s', -26, top(-26, -44), -44]]) find(k, x, y, z);
+  for (const [k, x, y, z] of [['x', -13.8, F0, -43.5], ['d', -8.6, F0, -36], ['c', 13, F0, -35], ['s', -5, F1, -18.6], ['x', 3.4, F1, -41], ['c', 11.4, F2, -43.4], ['d', -12.6, F2, -44], ['x', 22, top(22, -48), -48], ['s', -26, top(-26, -44), -44]]) find(k, x, y, y > 9 ? z + DZ : z);
 
   // ---------------------------------------------------------- beside the way: cushions that bounce you up, hidden cats and two chests at the end of something difficult
   // C.side is for the walker of the test: { from, way: [goals] }
@@ -179,38 +194,45 @@ export function makeCourse({ level = 2 } = {}) {
   { const y = top(8, 53.5), a = puff(8, y, 53.5, 15), b = small(9.6, y + 4.7, 59.4, 1.6), c = small(16, y + 6, 63.6, 1.4); C.side.push({ name: 'village cushion', from: [7.6, y, 49.6], way: [{ pad: a, s: b }, { s: c }] }); cat(-11, top(-11, 39.8), 39.8, 2.4); cat(9.8, b.y, 59.9, 3.6); find('s', 16, c.y, 63.6); }
   cat(6.4, top(6.4, 19.2), 19.2, 0.3);
   { const y = top(-14, 9), a = puff(-14, y, 9, 15), b = small(-18.4, y + 4.7, 5, 1.6), c = small(-24.6, y + 6, 1.4, 1.4); C.side.push({ name: 'lake cushion', from: [-10, y, 11.5], way: [{ pad: a, s: b }, { s: c }] }); cat(-24.8, c.y, 1, 1.2); find('d', -18.4, b.y, 5); }
-  { const m = rests[1], a = small(m.x + 7.4, m.y + 1.7, m.z + 3.4, 1.3); C.side.push({ name: 'look-out by the mills', from: [m.x, m.y, m.z], way: [{ s: a }] }); cat(a.x + 0.3, a.y, a.z, -1.2); }
-  { const m = rests[2], a = small(m.x + 6.6, m.y - 2.6, m.z - 6, 1.4); C.side.push({ name: 'under the chains', from: [m.x, m.y, m.z], way: [{ s: a }] }); cat(a.x, a.y, a.z - 0.4, 0.4); }
-  cat(-13.9, F0, -38.6, 1.6);
-  { const a = puff(-11.6, F0, -11.4, 14), b = small(-16.4, F0 + 4.4, -7.4, 1.5); C.side.push({ name: 'cushion before the castle', from: [-7.6, F0, -11], way: [{ pad: a, s: b }] }); cat(-16.6, b.y, -7.2, 0.7); }
-  { const a = puff(11.4, F2, -30.4, 14), b = small(9.4, F2 + 4.4, -35.6, 1.5); C.side.push({ name: 'cushion on the terrace', from: [7.4, F2, -29], way: [{ pad: a, s: b }] }); cat(9.4, b.y, -35.9, 0.2); }
-  { decor('sk_rock', 11.6, top(11.6, -13.4) + 0.5, -13.4, 2, 0.62); body(11.6, top(11.6, -13.4) + 0.5, -13.4, 1.1, 0.8); cat(11.6, top(11.6, -13.4) + 0.5, -13.4, 0.8); } // behind the waterfall
-  { const m = rests[3], a = small(m.x - 7, m.y + 1.4, m.z - 4.8, 1.4), b = small(m.x - 15.6, m.y + 2.6, m.z - 8.4, 1.6); C.side.push({ name: 'the far chest', from: [m.x, m.y, m.z], way: [{ s: a }, { s: b }] }); chest(b.x, b.y, b.z, 1.2); }
-  { const b = small(-9.6, 50.6, 14.6, 1.7); C.side.push({ name: 'out of the wind', from: [-17.6, 48.4, -6.1], way: [{ s: L2, lift: true }, { s: b }] }); chest(b.x, b.y, b.z + 0.2, 0); }
+  { const a = small(38.6, A.y + 1.6, -13.4, 1.3); C.side.push({ name: 'look-out by the first tower', from: [A.x, A.y, A.z], way: [{ s: a }] }); cat(a.x + 0.3, a.y, a.z, -1.2); }
+  { const m = C.way.find(q => q.vine), n = C.way[C.way.indexOf(m) + 1].s, a = small(n.x - 8.6, n.y - 1.4, n.z - 4.6, 1.4); C.side.push({ name: 'under the castle', from: [n.x, n.y, n.z], way: [{ s: a }] }); cat(a.x, a.y, a.z - 0.4, 0.4); }
+  cat(-13.9, F0, DZ - 38.6, 1.6);
+  { const a = puff(-11.6, F0, DZ - 11.4, 14), b = small(-16.4, F0 + 4.4, DZ - 7.4, 1.5); C.side.push({ name: 'cushion before the castle', from: [-7.6, F0, DZ - 11], way: [{ pad: a, s: b }] }); cat(-16.6, b.y, DZ - 7.2, 0.7); }
+  { const a = puff(11.4, F2, DZ - 30.4, 14), b = small(9.4, F2 + 4.4, DZ - 35.6, 1.5); C.side.push({ name: 'cushion on the terrace', from: [7.4, F2, DZ - 29], way: [{ pad: a, s: b }] }); cat(9.4, b.y, DZ - 35.9, 0.2); }
+  { const y = top(11.6, DZ - 13.4) + 0.5; decor('sk_rock', 11.6, y, DZ - 13.4, 2, 0.62); body(11.6, y, DZ - 13.4, 1.1, 0.8); cat(11.6, y, DZ - 13.4, 0.8); } // behind the waterfall
+  { const a = small(p1.x + 2.6, p1.y + 1, p1.z - 9, 1.4), b = small(p1.x + 8, p1.y + 2.2, p1.z - 16.2, 1.6); C.side.push({ name: 'the far chest', from: [p1.x, p1.y, p1.z], way: [{ s: a }, { s: b }] }); chest(b.x, b.y, b.z, 1.2); }
+  { const b = small(12.4, 77.6, -17.4, 1.7); C.side.push({ name: 'out of the wind', from: [-3.6, 72, -35], way: [{ s: LW, lift: true }, { s: b }] }); chest(b.x, b.y, b.z + 0.2, 0); }
   for (const q of [-1, 1]) decor('cv_bench', q * 5.4, top(q * 5.4, 9.2), 9.2, PI - q * 0.12, 1); decor('cv_bench', -17, top(-17, 39.4), 39.4, PI / 2, 1); decor('cv_bench', 5.6, top(5.6, 31.4), 31.4, -PI / 2, 1); block(4.45, 8.95, 6.35, 9.45, top(5.4, 9.2) + 0.42, 0.4); block(-6.35, 8.95, -4.45, 9.45, top(-5.4, 9.2) + 0.42, 0.4); block(-17.25, 38.45, -16.75, 40.35, top(-17, 39.4) + 0.42, 0.4); block(5.35, 30.45, 5.85, 32.35, top(5.6, 31.4) + 0.42, 0.4);
 
-  for (const [i, dx, dz, yaw] of [[1, 1.4, -2, 0.6], [2, -1.6, -1.8, 0.2], [3, 1.6, -1.8, -0.4], [4, 1.9, 1.2, 0.8], [5, 2.6, -1.6, -0.5]]) decor('sk_bell', rests[i].x + dx, rests[i].y, rests[i].z + dz, yaw, 1);
-  C.plan = { RC, F0, F1, F2, F3, C0, C1, E, V, T, PT, M, H, X, Z0, Z1, rests, bridge: [0, F0, 2.6], knight: { x: -3.2, y: 0, z: 23.4, yaw: 0.5 }, gate: { x: 0, z: 21 }, braid: { x: 0, y: F3 + 0.9, z: PT.z + 4.75, foot: F2 }, windows: null,
-    armour: [[-5.9, F0, -29.5, PI / 2], [5.9, F0, -29.5, -PI / 2], [-5.9, F0, -34, PI / 2], [5.9, F0, -34, -PI / 2], [8.4, F0, -30.6, PI / 2], [13.2, F0, -28, -PI / 2], [-6.9, F1, -29, PI / 2], [6.9, F1, -33, -PI / 2], [6.9, F1, -38, -PI / 2], [-6.9, F1, -38, PI / 2]] };
+  for (const [i, dx, dz, yaw] of [[1, 2.4, -2.4, 0.8], [2, -0.4, 1, 0.2], [3, -2.4, -2.6, -0.4], [4, 2.6, -1.6, -0.5]]) decor('sk_bell', bells[i].x + dx, bells[i].y, bells[i].z + dz, yaw, i === 2 ? 0.7 : 1);
+  C.plan = { path: L, RC, DZ, F0, F1, F2, F3, C0, C1, E, V, T, PT, A, B, X, Z0: Z0 + DZ, Z1: Z1 + DZ, bells, bridge: [0, F0, RC[1] + 32.6], knight: { x: -3.2, y: 0, z: 23.4, yaw: 0.5 }, gate: { x: 0, z: 21 }, braid: { x: 0, y: F3 + 0.9, z: PT.z + 4.75, foot: F2 }, windows: null,
+    armour: [[-5.9, F0, -29.5, PI / 2], [5.9, F0, -29.5, -PI / 2], [-5.9, F0, -34, PI / 2], [5.9, F0, -34, -PI / 2], [8.4, F0, -30.6, PI / 2], [13.2, F0, -28, -PI / 2], [-6.9, F1, -29, PI / 2], [6.9, F1, -33, -PI / 2], [6.9, F1, -38, -PI / 2], [-6.9, F1, -38, PI / 2]].map(([x, y, z, a]) => [x, y, z + DZ, a]) };
+  // the race (echo/race.js): the gong beside the path, looking to the village; you are there when you stand on the green isle before the bridge
+  C.race = { start: { x: -4.2, y: top(-4.2, 12.5), z: 12.5, yaw: 0 }, finish: { x: 0, y: F0, z: RC[1] + 32.6, r: 3.8 }, line: { x: 0, z: 9 } };
   C.areas = [{ key: 'castle', x: 0, y: 0, z: 40, r: 40, mood: 'high' }]; C.areaAt = () => C.areas[0];
   K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0;
 
-  // ---------------------------------------------------------- the net: 8 m under where you last stood firmly, so nobody falls further back than that
-  let who = null; const net = () => { const p = who, l = p?.last; return !p || C.free || !l || l.y < 1.5 && l.y > -2 && Math.hypot(p.x, p.z) < 80 && p.y > -3 ? -26 : l.y - 8; }; C.net = net; C.wet = () => true; C.level = () => net() + 3.8; // worked out when it is asked: after a hop to another place the old net is gone at once
-  C.hints = [{ show: 'wall', x: -36.1, y: 36.8, z: -31.5, r: 4, times: 3 }, { show: 'rope', x: -5, y: 27, z: -61, r: 2, times: 2 }];
-  C.free = false; // jumped off on purpose: then the lawn catches you
-  C.tend = p => { who = p; if (p.ground && !p.ground.move) C.free = false; };
+  // ---------------------------------------------------------- no net: who falls, falls all the way, comes down on their feet on the lawn or in the lake and runs on.
+  // Past the rim of the turtle a warm wind takes you up again and puts you on the grass. sim.js calls this after every step in place of its own water; nobody is ever `dead` here.
+  C.fall = (p, emit) => {
+    if (!p.breeze) { if (p.y > -3.5 || p.ground) return; let x = p.x, z = p.z; for (let i = 0; i < 80 && g.sd(x, z) > -7; i++) { const l = Math.hypot(x, z) || 1; x -= x / l * 2; z -= z / l * 2; } p.breeze = { x, z, over: false }; emit('lift', p); }
+    if (p.ground && p.y > -2) { p.breeze = null; return; }
+    const q = p.breeze, d = g.sd(p.x, p.z), dx = q.x - p.x, dz = q.z - p.z, l = Math.hypot(dx, dz) || 1; if (p.y > 3.4) q.over = true; p.lift = null; p.jumps = 2;
+    if (q.soft ||= q.over && d < -4) { p.glide = false; p.vy = Math.max(p.vy, -5); if (d > -3) { p.vx += (dx / l * 5 - p.vx) * 0.2; p.vz += (dz / l * 5 - p.vz) * 0.2; } return; } // over the grass it lets you down softly, and you steer again
+    const v = q.over ? 13 : d < 1.8 ? -8 : 0; p.glide = false; p.dive = p.stun = 0; p.vy = q.over ? (p.y > 5.5 ? -1 : 3) : Math.min(19, Math.max(p.vy, -24) + 120 * DT); p.vx += (dx / l * v - p.vx) * 0.2; p.vz += (dz / l * v - p.vz) * 0.2;
+  };
+  C.hints = [{ show: 'wall', x: bx, y: FL, z: bz + 1, r: 4, times: 3 }, { show: 'rope', x: B.x, y: B.y, z: B.z - 2, r: 4, times: 2 }];
   return C;
 }
 
 // the words of this land: [Dutch, Chinese]
 const TEXTS = {
   'area.castle': ['Hemelkasteel', '天空城堡'],
-  'cs.talk': ['Praten', '聊聊'], 'cs.bell': ['Naar de laatste bel', '去最后的铃铛'], 'cs.up': ['Naar de prinses', '去找公主'], 'cs.up1': ['Klimmen', '爬上去'], 'cs.down': ['Naar beneden', '下去'],
+  'cs.talk': ['Praten', '聊聊'], 'cs.up': ['Naar de prinses', '去找公主'], 'cs.up1': ['Klimmen', '爬上去'],
   'cs.k1': ['Halt! O, een gast. Hoor je dat?', '站住！哦，是客人。你听见了吗？'], 'cs.help': ['Red mij!', '救命！'],
   'cs.k2': ['Dat is de prinses. Ze roept al dagen.', '那是公主，喊了好几天了。'], 'cs.k3': ['Mijn harnas is te zwaar om te springen. Ga jij?', '我的盔甲太重，跳不动。你能去吗？'],
-  'cs.k4': ['Bij elke bel mag je uitrusten.', '每个铃铛都可以休息。'], 'cs.go': ['Klim naar het kasteel', '爬到城堡去'],
-  'cs.r1': ['De molens', '风车'], 'cs.r2': ['De kettingen', '铁链'], 'cs.r3': ['De grote toren', '大塔楼'], 'cs.r4': ['De daken', '屋顶'], 'cs.r5': ['Het kasteel!', '城堡到了！'],
+  'cs.k4': ['Kijk goed wanneer de stenen bewegen.', '看准石头什么时候动。'], 'cs.go': ['Klim naar het kasteel', '爬到城堡去'],
+  'cs.r1': ['De eerste toren', '第一座塔'], 'cs.r2': ['De zwevende stenen', '会飞的石头'], 'cs.r3': ['De tweede toren', '第二座塔'], 'cs.r4': ['Hoog in de wind', '高高的风里'], 'cs.r5': ['Het kasteel!', '城堡到了！'],
   'cs.half': ['Bijna! Niet naar beneden kijken.', '快到了！别往下看。'], 'cs.v1': ['De prinses roept al de hele week.', '公主已经喊了一个星期了。'], 'cs.v2': ['Op dat rode kussen spring je heel hoog!', '踩上那个红垫子，能跳得好高！'], 'cs.v3': ['Tikkie! Jij bent hem!', '抓到啦！轮到你了！'], 'cs.v4': ['Hier kijk ik graag naar de waterval.', '我喜欢在这里看瀑布。'], 'cs.v5': ['Vers brood! Voor als je gaat klimmen.', '新鲜面包！爬之前吃一点吧。'],
   'cs.boo': ['Boe!', '哇！'], 'cs.lost': ['Goed gevecht. Nog een keer?', '打得不错，再来一次？'], 'cs.g1b': ['Knap! De trap is open.', '厉害！楼梯开了。'], 'cs.g2b': ['Ga maar. Pas op voor de draak.', '去吧，小心那条龙。'],
   'cs.d1': ['Grrr. Wie maakt mij wakker?', '呼……谁把我吵醒了？'], 'cs.d2': ['Goed dan. Jij bent aardig.', '好吧，你人不错。'],

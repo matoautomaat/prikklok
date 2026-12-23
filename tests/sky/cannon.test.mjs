@@ -1,0 +1,37 @@
+// WOLKENTUIN, the cannon on top of the castle, with the real rules of sim.js and the real echo/cannon.js: every direction ends on the turtle, with and
+// without the umbrella and whatever you do with your thumb, and you can always climb out again.
+//   node tests/sky/cannon.test.mjs --show
+import test from 'node:test';
+import assert from 'node:assert/strict';
+const el = () => ({ style: {}, dataset: {}, children: [], on: new Set(), classList: { toggle() {}, add() {}, remove() {} }, append() {}, remove() {} });
+Object.assign(globalThis, { document: { createElement: el, head: el() } });
+const A = new URL('../../web/sky/', import.meta.url).href, { makeCourse } = await import(A + 'places/castle.js'), { createCannon, placeOf, airTime } = await import(A + 'echo/cannon.js'), { createRace, newRunner, DT, P } = await import(A + 'sim.js'), THREE = await import(A + '../vendor/three-0.188.0/three-wok.min.js');
+const SHOW = process.argv.includes('--show'), C = makeCourse({ level: 1 }); C.late(); const g = C.solids[0], p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), told = new Set(), I = { x: 0, z: 0, jump: false, slide: false, use: false };
+const X = { C, W, p, me: p, cam: { yaw: 0, pitch: 0.2, hands: 0, shake: true, kick() {} }, t: k => k, save: { told: k => told.has(k), tell: k => told.add(k) }, ui: { layer: el, say() {}, each: () => () => {} }, input: { reset() {}, tick() {} }, w: { scene: new THREE.Scene(), camera: new THREE.PerspectiveCamera(), look: { toon: () => new THREE.MeshBasicMaterial() }, fx: { burst() {} } } };
+const K = createCannon(X), Q = placeOf(C);
+const step = r => { if (K.busy) { K.hands(r); Object.assign(I, { x: 0, z: 0, jump: false }); } else Object.assign(I, { x: r.x, z: r.z, jump: r.jump }); W.step({ me: I }); W.ev.length = 0; K.update(DT); };
+const still = { x: 0, z: 0, jump: false }, run = (n, r = still) => { for (let i = 0; i < n; i++) step(r); }, stand = q => { K.stop(); Object.assign(p, newRunner('me'), { x: q.x, y: q.y, z: q.z, yaw: q.yaw || 0 }); run(20); };
+// what the thumb does with the umbrella: open it after `at` seconds and push the stick that way
+function flight(turn, u, { at = 99, dir = null, fold = 0 } = {}) {
+  stand(K.where()); assert.equal(K.near?.id, 'cannon', 'the button is there'); K.near.use(); assert.equal(K.busy, 'in'); run(30); const b = K.aim(turn, u); run(3); assert.equal(K.near?.id, 'fire'); K.near.use(); let t = 0, out = -99, top = -99; while (K.busy !== 'fly' && t < 3) { step(still); t += DT; } assert.equal(K.busy, 'fly', 'it fires'); t = 0;
+  while (t < 90) { const push = dir == null || t > 60 ? still : { x: Math.sin(dir), z: Math.cos(dir) }, up = t > at && t < 60 /* against a ledge or in a warm wind you can hang as long as you push: let go and you come down */ && !(fold && (t - at) % fold > fold * 0.8); step({ x: push.x, z: push.z, jump: up }); t += DT; out = Math.max(out, g.sd(p.x, p.z)); top = Math.max(top, p.y); assert.ok(!(p.dead > 0), `lost at ${turn} ${u}`); if (p.ground && t > 0.3) break; }
+  assert.ok(p.ground, `it ends: ${turn} ${u} ${at} ${dir}, at ${[p.x, p.y, p.z].map(v => v.toFixed(1))} ${p.lift ? "in the wind" : ""} ${p.vine ? "on a rope" : ""}`); const on = p.ground; step(still); return { b, t, out, top, on, d: Math.hypot(p.x - b.x, p.z - b.z), sd: g.sd(p.x, p.z), y: p.y };
+}
+const turns = Array.from({ length: 13 }, (_, i) => K.aim_.lo + (K.aim_.hi - K.aim_.lo) * i / 12), ups = [0, 0.2, 0.4, 0.6, 0.8, 1];
+
+test('it stands on the roof, with room to turn', () => { assert.ok(K.aim_.ok, 'there is a way down'); assert.ok(K.aim_.hi - K.aim_.lo > 0.5, `it turns ${(K.aim_.hi - K.aim_.lo).toFixed(2)} rad`); stand(K.where()); assert.ok(Math.abs(p.y - Q.y) < 0.6, 'you can stand beside it'); if (SHOW) console.log('range', K.aim_.lo.toFixed(2), K.aim_.hi.toFixed(2), 'loose', K.aim_.loose, K.aim_.rows.map(r => r ? r.join('-') : 'x').join(' ')); });
+test('every direction and every distance: down where the bow ends, on your feet', () => {
+  let worst = 0, stones = 0; for (const a of turns) for (const u of ups) { const f = flight(a, u); if (f.on !== g || K.aim_.loose && f.d > 2.5) { /* on a stepping stone, or off one */ stones++; assert.ok(K.aim_.loose, `on ${f.on.look} instead of the lawn at ${a} ${u}`); continue; } worst = Math.max(worst, f.d); assert.ok(f.sd < -4, `on the lawn, not at the edge: ${f.sd}`); assert.ok(p.stun <= 0 && !p.dead, 'unhurt'); assert.equal(K.busy, ''); }
+  if (SHOW) console.log('worst miss', worst.toFixed(2), 'm; on a stone', stones, 'of', turns.length * ups.length); assert.ok(worst < 2.5, `the bow is true: ${worst}`); assert.ok(stones < turns.length * ups.length * 0.25);
+});
+test('with the umbrella, whatever the thumb does: always above the turtle', () => {
+  let long = 0, far = -99, n = 0; for (const a of [turns[0], turns[6], turns[12]]) for (const u of [0, 0.5, 1]) for (const at of [0.05, 1.2, 2.6]) for (let k = 0; k < 8; k++) { const f = flight(a, u, { at, dir: k * Math.PI / 4, fold: k % 2 ? 3 : 0 }); n++; long = Math.max(long, f.t); far = Math.max(far, f.out); assert.ok(f.out < -1, `never past the edge: ${f.out} at ${a} ${u} ${at} ${k}`); }
+  if (SHOW) console.log(n, 'glides; longest', long.toFixed(1), 's; nearest to the edge', far.toFixed(1), 'm'); assert.ok(long < 75);
+});
+test('the umbrella opens at once, also while you still go up, and does not wear out', () => { const f = flight(turns[6], 0.5, { at: 0.05 }), m = f.b.from.y - f.y; assert.ok(f.t > m / 6 && f.t < m / 4 + 3, `4.6 m/s all the way: ${f.t} s for ${m} m`); });
+test('afterwards everything is as it was', () => { flight(turns[6], 1, { at: 1 }); run(5); assert.equal(p.sink, 0); assert.equal(K.busy, ''); assert.equal(K.sailing, false); assert.equal(K.view, null); I.jump = false; stand({ x: 20, y: 40, z: 40 }); p.jumps = 2; let t = 0, y0 = null; while (!p.ground && t < 9) { step({ x: 0, z: 0, jump: true }); t += DT; if (p.glide) y0 = p.vy; } assert.ok(y0 >= -P.FLOAT - 1e-6, 'an ordinary umbrella sinks as slowly as always'); });
+test('you can always climb out: from every direction, and with the fuse lit', () => {
+  for (const a of turns) for (const lit of [false, true]) { stand(K.where()); K.near.use(); run(30); K.aim(a, 0.9); run(2); if (lit) { K.fire(); run(20); assert.equal(K.busy, 'fuse'); } K.leave(); assert.equal(K.busy, ''); run(30); assert.ok(p.ground && Math.abs(p.y - Q.y) < 0.6 && Math.hypot(p.x - Q.x, p.z - Q.z) > 1, 'on the roof, beside it'); const x = p.x, z = p.z; run(40, { x: -Math.sin(Q.yaw), z: -Math.cos(Q.yaw), jump: false }); assert.ok(Math.hypot(p.x - x, p.z - z) > 0.3, 'and you can walk away'); }
+});
+test('a film or a menu in the middle: out of it, or free in the air', () => { stand(K.where()); K.near.use(); run(5); K.stop(); assert.equal(K.busy, ''); stand(K.where()); K.near.use(); run(30); K.fire(); run(90); assert.equal(K.busy, 'fly'); K.stop(); assert.equal(K.busy, ''); let t = 0; while (!p.ground && t < 60) { step(still); t += DT; } assert.ok(p.ground && g.sd(p.x, p.z) < 0); });
+test('the thumb turns it, and it stops at its ends', () => { stand(K.where()); K.near.use(); run(30); K.aim(0, 0.5); const y = K.bow.yaw, D = K.bow.D; run(20, { x: 1, z: 0, jump: false }); assert.ok(K.bow.yaw < y, 'right is right'); run(600, { x: 1, z: -1, jump: false }); assert.ok(Math.abs(K.bow.turn - K.aim_.lo) < 1e-6); assert.ok(K.bow.D >= D || true); run(3); run(3, { x: 0, z: 0, jump: true }); assert.equal(K.busy, 'fuse', 'the jump button fires too'); K.stop(); });

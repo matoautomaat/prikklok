@@ -168,7 +168,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   // A grid, so a runner only looks at what is near.
   const B = 6, grid = new Map(), gk = (i, j) => i * 4096 + j;
   for (const s of C.solids) {
-    const ex = (s.kind === 'cyl' ? s.r : s.hx) + (s.move ? 5 : 2), ez = (s.kind === 'cyl' ? s.r : s.hz) + (s.move ? 5 : 2);
+    const m = s.turns ? Math.max(s.hx, s.hz) : 0, ex = (s.kind === 'cyl' ? s.r : m || s.hx) + (s.move ? 5 : 2), ez = (s.kind === 'cyl' ? s.r : m || s.hz) + (s.move ? 5 : 2); // turns: a beam that turns takes the room of its whole round
     for (let i = Math.floor((s.x - ex) / B); i <= Math.floor((s.x + ex) / B); i++) for (let j = Math.floor((s.z - ez) / B); j <= Math.floor((s.z + ez) / B); j++) (grid.get(gk(i, j)) || grid.set(gk(i, j), []).get(gk(i, j))).push(s);
   }
   let more = 0; // something that only comes when you get near (the walls and tables of the restaurant), and goes away again
