@@ -51,7 +51,7 @@ def cave(k, x, y, z):
 
 # ------------------------------------------------------------------ the mountain
 RIB = [r for r in P['ribbons'] if not r['inside']]
-EYES = [(-20.5, 48.4, 6.0, 1.0), (-15.8, 53.8, 13.7, 1.6), (-5.7, 117.8, -.4, 1.2)]; EYES_IN = [(-17.3, -13.3, -40.4, 1.1)] # here the lens stood in the rock (measured in the browser): a hollow of its own
+EYES = [(-20.5, 48.4, 6.0, 1.0), (-15.8, 53.8, 13.7, 1.6), (-5.7, 117.8, -.4, 1.2), (27.2, 5.8, 19.6, 1.4), (28.5, 5.8, 18, 1.8), (36.9, 13.7, .1, 1.4), (30.4, 21.8, -33.6, 1.2), (-26.9, 45.4, .4, .9), (-20.5, 50, 11.3, 1.1), (.6, 61.8, 9.9, 1), (-2.6, 69.7, 7.2, 1), (10.1, 77.8, 5.8, 1)]; EYES_IN = [(-17.3, -13.3, -40.4, 1.1)] # here the lens stood in the rock (measured in the browser): a hollow of its own
 def clear(x, y, z):                                                             # above every path, stone, bridge and climb there is air: below zero = keep free
     c = np.full(np.broadcast(x, y, z).shape, 1e3, 'f4')
     for r in RIB: d, f = way(x, z, r['pts']); c = np.minimum(c, np.maximum((((d/(r['w']+.35))**3+(np.maximum(y-f, 0)/5.2)**3)**(1/3)-1)*r['w'], f-.05-y))
