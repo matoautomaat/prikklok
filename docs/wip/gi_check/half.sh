@@ -1,0 +1,3 @@
+# half.sh <n>: runs every third test file, n = 0 1 2
+cd ${D:-/home/user/prikklok-join}; export NODE_PATH=$(npm root -g) POSTGRES_JS=/tmp/claude-0/s/315604982439/scratchpad/tb_catch/pg/x/package/src/index.js
+for f in $(ls tests/sky/*.test.mjs tests/echo/*.test.mjs | awk -v n=$1 'NR%(ENVIRON["M"]?ENVIRON["M"]:3)==n'); do o=$(timeout 200 node --test $f 2>&1); c=$?; echo "$(basename $f) pass $(echo "$o" | grep -m1 '^# pass\|ℹ pass' | grep -o '[0-9]*$') fail $(echo "$o" | grep -m1 '^# fail\|ℹ fail' | grep -o '[0-9]*$') skip $(echo "$o" | grep -m1 '^# skipped\|ℹ skipped' | grep -o '[0-9]*$') rc $c"; [ $c = 0 ] || echo "$o" | grep -m5 'not ok\|✖'; done
