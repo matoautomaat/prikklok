@@ -13,10 +13,11 @@ export const PEOPLE = {
   bo: { name: 'Bo', palettes: 6, colors: [['#3C5B78', '#CA3828'], ['#843432', '#ECB24A'], ['#36705E', '#E27834'], ['#5C4680', '#409E96'], ['#424450', '#CE3E2A'], ['#CEBEA0', '#3A6098']] },
   xin: { name: 'Xin', palettes: 6, colors: [['#2B2A2E', '#3A393F'], ['#7C2E3C', '#A9C4DC'], ['#2F5D50', '#F1EBDC'], ['#34466E', '#F4F1EA'], ['#B98A4A', '#3C3A44'], ['#6A5A86', '#D9D3E6']] },
   asami: { name: 'Asami', palettes: 6, colors: [['#C41A2C', '#DEA646'], ['#18705C', '#DEA646'], ['#2C4286', '#DEA646'], ['#DEB05C', '#7A4A34'], ['#7E3A80', '#DEA646'], ['#F0E2D4', '#B08C7E']] },
+  masker: { name: 'De Maskerkoning', palettes: 6, colors: [['#4E224E', '#86141E'], ['#223062', '#925C1E'], ['#7A1820', '#2C2834'], ['#2C2A32', '#84161E'], ['#C4BAB0', '#582454'], ['#BA7A28', '#6E1422']] },
 };
 // who you can be and who also walks about in the restaurant and the village: the same person is never there twice
 export const TWINS = { asami: 'g02' }, twin = { away: '' }; // away: who stays away now, because it is you
-const APART = { xin: './assets/xin.pack', asami: './assets/asami.pack' }, OWNMOVES = { xin: './assets/people/xin_moves.pack', asami: './assets/people/asami_moves.pack' }, LIKE = { xin: '_bo' }; // who has a pack of his own: it comes only when somebody wears him
+const APART = { xin: './assets/xin.pack', asami: './assets/asami.pack', masker: './assets/masker.pack' }, OWNMOVES = { xin: './assets/people/xin_moves.pack', asami: './assets/people/asami_moves.pack', masker: './assets/people/masker_moves.pack' }, LIKE = { xin: '_bo', masker: '_bo' }; // who has a pack of his own: it comes only when somebody wears him
 export const UMBRELLAS = 12, PALETTES = 8; // the first six of both are everybody's; the others are found (echo/rules/wear.js)
 export const UMBRELLA_COLOURS = [['#C8402E', '#F3D79C'], ['#2E8E7C', '#F4ECCE'], ['#EDB23E', '#B4431F'], ['#2F559C', '#E2EDF7'], ['#E294A8', '#FFF4EE'], ['#574782', '#EBCF84'], ['#BFE3E4', '#E4572E'], ['#6B3F52', '#FFB45A'], ['#1F2C5E', '#F6EBB8'], ['#F6F1E6', '#C8322B'], ['#F0A7BC', '#7FB08A'], ['#2F8F6B', '#E9BE4E']];
 
@@ -51,12 +52,18 @@ const SWING = {
     ...Object.fromEntries(['fl', 'fr', 'bl', 'br', 'bm'].flatMap((n, i) => [[`x_${n}1`, { stiff: 1.5, drag: 0.27, g: 0.3, wind: 0.22, max: i < 2 ? 20 : 26, r: i < 2 ? 0.016 : 0.022, off: i < 2 ? 'ncd' : 'nc' }], [`x_${n}2`, { tip: [0, i < 2 ? -0.13 : -0.165, i < 2 ? 0.02 : 0], stiff: 0.85, drag: 0.22, g: 0.42, wind: 0.42, max: i < 2 ? 34 : 44, r: i < 2 ? 0.02 : 0.026, off: i < 2 ? 'cd' : 'c' }]])),
     ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`x_m${i}`, { tip: [Math.sin(i * Math.PI / 3) * 0.022, -0.17, Math.cos(i * Math.PI / 3) * 0.022], stiff: 1.15, drag: 0.24, g: 0.3, wind: 0.3, max: 74, r: 0.016, off: 'tu', down: 0.8 }])),
   },
+  masker: { // a heavy cloak in three widths of three bones; the lower half of his robe hangs from a lifted knee; the ribbons of the knot
+    ...Object.fromEntries(['l', 'm', 'r'].flatMap(n => [1, 2, 3].map(i => [`x_c${n}${i}`, { ...(i === 3 ? { tip: [n === 'l' ? 0.02 : n === 'r' ? -0.02 : 0, -0.3, -0.03] } : {}), stiff: [1.5, 0.8, 0.55][i - 1], drag: 0.24 - 0.03 * i, g: 0.42, wind: [0.12, 0.3, 0.5][i - 1], max: [34, 40, 46][i - 1], r: 0.03, off: 'chtu' }]))),
+    ...Object.fromEntries([0, 1, 2, 3, 4, 5].map(i => [`x_m${i}`, { tip: [Math.sin(i * Math.PI / 3) * 0.03, -0.19, Math.cos(i * Math.PI / 3) * 0.03], stiff: 1.2, drag: 0.25, g: 0.32, wind: 0.22, max: 74, r: 0.02, off: 'tu', down: 0.8 }])),
+    x_t1: hair(0, -0.075, -0.061, { stiff: 1.0, max: 40, off: 'n', r: 0.012 }), x_t2: hair(0, -0.1, -0.03, { stiff: 0.6, max: 52, off: 'n', r: 0.012 }),
+  },
 };
 // the shapes nothing goes through: [name, bone a, place, bone b, place, thickness]
 const BODY = {
   lan: [['n', 'neck', [0, -0.02, 0.005], 'head', [0, 0.06, 0], 0.062], ['c', 'chest', [0.05, 0.05, -0.012], 'spine', [0.045, 0.05, -0.012], 0.092], ['h', 'hips', [-0.045, -0.02, -0.006], 'hips', [0.045, -0.02, -0.006], 0.098], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.076], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.076], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.062], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.062]],
   xin: [['h', 'hips', [-0.045, -0.01, -0.006], 'hips', [0.045, -0.01, -0.006], 0.1], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.08], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.08]],
   asami: [['n', 'neck', [0, -0.02, 0.005], 'head', [0, 0.05, 0], 0.058], ['c', 'chest', [0.045, 0.05, -0.012], 'chest', [-0.045, 0.05, -0.012], 0.088], ['d', 'chest', [0.05, 0, 0.012], 'chest', [-0.05, 0, 0.012], 0.088], ['h', 'hips', [-0.04, -0.01, -0.006], 'hips', [0.04, -0.01, -0.006], 0.094], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.074], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.074], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.056], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.056]],
+  masker: [['n', 'head', [0, 0.02, -0.01], 'head', [0, 0.10, -0.01], 0.11], ['c', 'chest', [0.05, 0.02, -0.015], 'chest', [-0.05, 0.02, -0.015], 0.105], ['h', 'hips', [-0.045, -0.01, -0.01], 'hips', [0.045, -0.01, -0.01], 0.13], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.084], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.084], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.07], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.07]],
   bo: [['n', 'neck', [0, -0.02, 0.005], 'head', [0, 0.05, 0], 0.07], ['l', 'chest', [0, 0.1, -0.05], 'chest', [0, 0, -0.05], 0.06], ['h', 'hips', [-0.045, -0.01, -0.006], 'hips', [0.045, -0.01, -0.006], 0.104], ['t', 'thigh_l', [0, -0.02, 0], 'shin_l', [0, 0.02, 0], 0.086], ['t', 'thigh_r', [0, -0.02, 0], 'shin_r', [0, 0.02, 0], 0.086], ['u', 'shin_l', [0, 0, 0], 'foot_l', [0, 0.05, 0], 0.066], ['u', 'shin_r', [0, 0, 0], 'foot_r', [0, 0.05, 0], 0.066]],
 };
 // the folded umbrella on the back, in the axes of the chest: where the hand would hold it, and which way it points
@@ -65,8 +72,9 @@ const BACK = {
   bo: { at: V(-0.21, 0.09, -0.150), dir: V(0.60, -0.80, -0.03).normalize(), turn: 0.4 },
   xin: { at: V(-0.165, 0.17, -0.152), dir: V(0.64, -0.768, 0.01).normalize(), turn: 0.4 },
   asami: { at: V(-0.165, 0.13, -0.182), dir: V(0.62, -0.784, 0.02).normalize(), turn: 0.4 }, // outside her hair
+  masker: { at: V(-0.12, 0.12, -0.215), dir: V(0.42, -0.905, -0.06).normalize(), turn: 0.4 }, // where it comes from when he opens it: folded it is under his cloak, so not seen
 };
-const SLIM = { asami: 0.34 }; // a long skirt: the panels at the sides follow the legs forward more than outward
+const SLIM = { asami: 0.34, masker: 0.5 }, UNDER = { masker: true }, GATHER = { masker: ['x_cl2', 'x_cm2', 'x_cr2'] }; // under: the folded umbrella is not seen; gather: who sits or rides holds his cloak together, so that it lies on no seat and in no back. // a long skirt: the panels at the sides follow the legs forward more than outward
 const UP = V(0, 1, 0), HAND = { at: V(...SHAFT.at), q: new Quaternion().setFromUnitVectors(UP, V(...SHAFT.dir).normalize()) };
 for (const b of Object.values(BACK)) b.q = new Quaternion().setFromUnitVectors(UP, b.dir).multiply(new Quaternion().setFromAxisAngle(UP, b.turn));
 
@@ -76,7 +84,7 @@ const LIT = new Set([7, 8]); // the umbrellas that give light
 
 // a head thrown back would meet what sticks up from the back: then it slides down along itself. In the axes of the chest:
 // the end of the stick, which way it can go, how far, how near the head may come
-const HEAD = V(0, 0.15, -0.01), STICKS = { asami: [{ end: BACK.asami.at.clone().addScaledVector(BACK.asami.dir, -0.1), dir: BACK.asami.dir, far: 0.26, r: 0.19 }], xin: [{ end: BACK.xin.at.clone().addScaledVector(BACK.xin.dir, -0.1), dir: BACK.xin.dir, far: 0.26, r: 0.19 }], lan: [{ end: BACK.lan.at.clone().addScaledVector(BACK.lan.dir, -0.1), dir: BACK.lan.dir, far: 0.26, r: 0.2 }], bo: [{ end: BACK.bo.at.clone().addScaledVector(BACK.bo.dir, -0.1), dir: BACK.bo.dir, far: 0.24, r: 0.18 }, { end: V(0.199, 0.314, -0.077), dir: V(-0.62, -0.78, -0.05).normalize(), far: 0.1, r: 0.15 }] };
+const HEAD = V(0, 0.15, -0.01), STICKS = { masker: [], asami: [{ end: BACK.asami.at.clone().addScaledVector(BACK.asami.dir, -0.1), dir: BACK.asami.dir, far: 0.26, r: 0.19 }], xin: [{ end: BACK.xin.at.clone().addScaledVector(BACK.xin.dir, -0.1), dir: BACK.xin.dir, far: 0.26, r: 0.19 }], lan: [{ end: BACK.lan.at.clone().addScaledVector(BACK.lan.dir, -0.1), dir: BACK.lan.dir, far: 0.26, r: 0.2 }], bo: [{ end: BACK.bo.at.clone().addScaledVector(BACK.bo.dir, -0.1), dir: BACK.bo.dir, far: 0.24, r: 0.18 }, { end: V(0.199, 0.314, -0.077), dir: V(-0.62, -0.78, -0.05).normalize(), far: 0.1, r: 0.15 }] };
 
 // the pack keeps places in steps of 1/8192 m: back to plain metres
 export function unpack(g) {
@@ -111,7 +119,7 @@ function release(p) { // two that nobody wears may stay for who changes their mi
 // The painted shading of look.js, with two additions. The clothes: the fourth channel of the picture says what a dot is
 // made of (1 cloth, .8 shining like brass, .6 skin), so hands, boots and the bell need no mesh of their own. The hair: its
 // own ragged shadow is left out, only that of the world falls on it.
-const EYE = { lan: 1.3455, bo: 1.3635, xin: 1.3941, asami: 1.3457 }; // how high the eyes are
+const EYE = { lan: 1.3455, bo: 1.3635, xin: 1.3941, asami: 1.3457, masker: 1.3450 }; // how high the eyes are
 const SWAP = {
   worn: [[], [
     ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
@@ -133,7 +141,11 @@ SWAP.coal = [[], [...SWAP.worn[1], COAL, ['float lit = smoothstep(', 'h = mix( h
 SWAP.tress = [SWAP.hair[0], [COAL, ['smoothstep( 0.982, 0.994, ring + st * 0.006 )', 'smoothstep( 0.950, 1.0, ring + st * 0.030 )']]];
 SWAP.lit = [[], [...SWAP.worn[1], ['col += alb * skP.w', 'col += alb * vec3( 1.2, 1.0, 0.8 ) * smoothstep( 0.52, 0.44, skA ) * ( 0.05 + 1.5 * skEve );\n  col += alb * skP.w']]]; // paper with stars or lanterns on it: they burn in the dark
 SWAP.calm = [[], [['float lit = smoothstep(', 'h = h * 0.72 + 0.29 + 0.05 * smoothstep( -0.005, 0.045, skO.y - skEye ) - 0.04 * smoothstep( -0.035, -0.09, skO.y - skEye );\n  float lit = smoothstep('], SWAP.face[1][1], ['vec3 sun = skSunCol', 'vec3 sun = mix( skSunCol, vec3( dot( skSunCol, vec3( 0.4, 0.5, 0.1 ) ) ), 0.55 )'], ['vec3( 1.0, 0.72, 0.5 ) * edge * 0.30', 'vec3( 1.0, 0.72, 0.5 ) * edge * 0.12'], ['smoothstep( 1.0, 0.45, lit ) * 0.16', 'smoothstep( 1.0, 0.45, lit ) * 0.07'], ['#include <map_fragment>', '#ifdef USE_MAP\n diffuseColor *= texture2D( map, vMapUv, - 1.1 ); // sharp from afar too: his eyes are narrow\n#endif']]];
-const KINDS = { xin: { worn: 'coal', hair: 'tress', face: 'calm' }, asami: { worn: 'coal', hair: 'tress', face: 'calm' } }, kindOf = (who, k) => KINDS[who]?.[k] || k;
+// what burns behind the mask: softly by day, clearly in the dark. The mask itself is lacquer and shines
+const EMBER = ['col += alb * skP.w', 'col += alb * vec3( 1.25, 0.95, 0.7 ) * smoothstep( 0.54, 0.46, skA ) * ( 0.30 + 1.5 * skEve );\n  col += alb * skP.w'];
+SWAP.armour = [[], [...SWAP.coal[1], EMBER]];
+SWAP.lacquer = [[], [...SWAP.worn[1].map(([x, y]) => [x, y.replace('skP.x + skG * 1.1', 'skP.x + 0.55 * ( 1.0 - skK ) + skG * 1.1').replace('skP.y + skG * 0.45', 'skP.y + 0.25 * ( 1.0 - skK ) + skG * 0.45')]), COAL, EMBER, SWAP.calm[1].at(-1)]];
+const KINDS = { masker: { worn: 'armour', hair: 'tress', face: 'lacquer' }, xin: { worn: 'coal', hair: 'tress', face: 'calm' }, asami: { worn: 'coal', hair: 'tress', face: 'calm' } }, kindOf = (who, k) => KINDS[who]?.[k] || k;
 function special(m, kind, eye) {
   const base = Object.getPrototypeOf(m), [vs, fs] = SWAP[kind], swap = (t, l) => { for (const [x, y] of l) t = t.replace(x, y); return t; };
   m.onBeforeCompile = function (p) { base.onBeforeCompile.call(this, p); if (vs.every(([x]) => p.vertexShader.includes(x)) && fs.every(([x]) => p.fragmentShader.includes(x))) { p.vertexShader = swap(p.vertexShader, vs); p.fragmentShader = swap(p.fragmentShader, fs); if (eye) p.uniforms.skEye = { value: eye }; } else console.warn('sky: people without', kind); };
@@ -180,7 +192,7 @@ export async function createPeople(scene, look) {
     }
     c.near = [c.body, c.hair, c.head]; c.lines = null; swingOf(c, who); c.motion = createMotion(by, moves[who] || clips, { who }); c.fresh = true; c.open = c.openV = c.hand = 0; c.slip = [0, 0]; c.lid = by.x_lid ? by.x_lid.position.clone() : null;
   }
-  function skin(kind, map, o) { const k = `${kind} ${map.uuid}`; let m = skins.get(k); if (!m) skins.set(k, m = special(look.toon({ kind: kind === 'hair' || kind === 'tress' ? 'hair' : 'cloth', map, ...(kind === 'tress' ? { gloss: 0.6, rim: 0.4 } : kind === 'coal' ? { rim: 0.4 } : 0), ...o }).clone(), kind)); return m; }
+  function skin(kind, map, o) { const k = `${kind} ${map.uuid}`; let m = skins.get(k); if (!m) skins.set(k, m = special(look.toon({ kind: kind === 'hair' || kind === 'tress' ? 'hair' : 'cloth', map, ...(kind === 'tress' ? { gloss: 0.6, rim: 0.4 } : kind === 'coal' || kind === 'armour' ? { rim: 0.4 } : 0), ...o }).clone(), kind)); return m; }
   const silk = (i, map) => skin(LIT.has(i) ? 'lit' : 'worn', map, { rim: 0.7 });
   function put(m, mat) { // who gave this figure another skin (your ghost is thin as mist) keeps it, with the new picture
     if (!m.userData.mine || m.material === m.userData.mine) m.material = mat; else m.material.map = mat.map; m.userData.mine = mat;
@@ -220,9 +232,13 @@ export async function createPeople(scene, look) {
     for (const s of all) s.hit = c.solid.filter(x => s.off.includes(x.k));
     c.leg = Math.max(...BODY[who].filter(x => x[0] === 't').map(x => x[5])); // the skirt of the coat: six flaps round the hips, each with one hinge
     c.flaps = []; for (let i = 0; i < 6; i++) { const q = by[`x_k${i}`]; if (!q) continue; const t = i * Math.PI / 3, out = V(Math.sin(t) * (SLIM[who] || 1), 0, Math.cos(t)).normalize(); const l = clamp(0.5 + Math.sin(t) * 1.2, 0, 1), mid = by.thigh_r.position.clone().lerp(by.thigh_l.position, l); const far = (q.position.x - mid.x) * out.x + (q.position.z - mid.z) * out.z; c.flaps.push({ q, out, far, free: Math.max(0, c.leg + 0.012 - far), at: q.position.clone(), up: q.position.y - mid.y, axis: V(-out.z, 0, out.x), x: 0, v: 0, ph: i * 2.1, l }); }
-    c.at0 = V(); c.vel = V();
+    c.at0 = V(); c.vel = V(); c.gather = (GATHER[who] || []).map(k => by[k]).filter(Boolean); c.held = 0;
   }
   const leg = (bone, out) => { d.set(0, -1, 0.02).applyQuaternion(bone.quaternion); return Math.atan2(d.x * out.x + d.z * out.z, Math.max(0.12, -d.y)); };
+  const FRONT = V(0, 0, 1);
+  function gather(c, dt) { // both legs forward: he sits
+    const on = Math.min(leg(c.bones.thigh_l, FRONT), leg(c.bones.thigh_r, FRONT)) > 0.75; c.held = c.fresh ? +on : clamp(c.held + (on ? 5 : -3) * dt, 0, 1); const k = 1 - 0.84 * c.held * c.held * (3 - 2 * c.held); for (const q of c.gather) q.scale.set(1 - 0.12 * c.held, k, 1 - 0.12 * c.held);
+  }
   function swing(c, dt, t) {
     const jump = c.fresh || c.at0.distanceToSquared(c.root.position) > 9; if (jump) c.at0.copy(c.root.position);
     a.copy(c.root.position).sub(c.at0); c.at0.copy(c.root.position); const h = Math.max(dt, 1e-3); c.vel.lerp(s1.copy(a).divideScalar(h), 1 - Math.exp(-h * 14));
@@ -266,6 +282,7 @@ export async function createPeople(scene, look) {
     d.copy(B.dir).applyQuaternion(q1); q1.multiply(B.q); M3.multiplyMatrices(M2, c.bones.hips.matrixWorld); n.setFromMatrixColumn(M3, 2).normalize().negate(); e.setFromMatrixPosition(M3);
     const lack = 0.15 - (b.copy(a).addScaledVector(d, 0.66).sub(e).dot(n)); if (lack > 0) q1.premultiply(q2.setFromUnitVectors(d, b.copy(d).multiplyScalar(0.66).addScaledVector(n, Math.min(lack, 0.5)).normalize()));
     if (k > 0) { M3.multiplyMatrices(M2, c.bones[SHAFT.bone].matrixWorld); b.copy(HAND.at).applyMatrix4(M3); q2.setFromRotationMatrix(M.extractRotation(M3)).multiply(HAND.q); a.lerp(b, k); a.y += Math.sin(k * Math.PI) * 0.12; q1.slerp(q2, k); }
+    if (UNDER[c.who]) g.visible = !c.before && k > 0.04;
     g.position.copy(a); g.quaternion.copy(q1); g.morphTargetInfluences[0] = c.open;
   }
 
@@ -295,6 +312,7 @@ export async function createPeople(scene, look) {
     c.root.updateWorldMatrix(false, false); c.tilt.updateWorldMatrix(false, false); c.model.updateWorldMatrix(false, false);
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);
     c.bones.hips.updateMatrixWorld(true); duck(c, dt);
+    if (c.gather.length) gather(c, dt);
     if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt); worn.move(c, dt, t, p);
   }
   function nameTag(text) {

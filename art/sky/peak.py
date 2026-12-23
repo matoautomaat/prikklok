@@ -38,7 +38,7 @@ SLA, SLB = dict(WAYS['slide_a']), dict(WAYS['slide_b'])
 def lake(x, y, z):                                                              # the black lake: the floor goes down under the water
     q = dict(ROOM['lake']); d = np.hypot(x-q['x'], z-q['z']); f = room(x, y, z, {**q, 'y': q['y']-6, 'h': q['h']+6}, amp=3.0, k=3); s = P['shore']; i = P['isle']; land = lambda c, r: np.maximum(np.hypot(x-c['x'], z-c['z'])-r-(q['y']-y)*.55, y-q['y']); return np.maximum(np.maximum(f, -land(s, s['r']+.25)), -land(i, i['r']+.25))
 CAVES = {
-    'a': ([-34, 48, -15, 11, -54, 24], lambda x, y, z: [tube(x, y, z, WAYS['crack'], amp=.6), room(x, y, z, ROOM['hall_a']), tube(x, y, z, WAYS['gap']), room(x, y, z, ROOM['hall_b'], k=2), tube(x, y, z, WAYS['down_a']), room(x, y, z, ROOM['heart'], amp=2.4), gapfloor(x, y, z)]),
+    'a': ([-34, 48, -15, 11, -54, 24], lambda x, y, z: [tube(x, y, z, WAYS['crack'], amp=.6), room(x, y, z, ROOM['hall_a']), tube(x, y, z, WAYS['gap']), room(x, y, z, ROOM['hall_b'], k=2), tube(x, y, z, WAYS['down_a']), room(x, y, z, ROOM['heart'], amp=2.4), gapfloor(x, y, z), np.maximum(np.maximum(np.abs(x)-3.35, z+48), np.maximum(-12-y, y+2.7))]),
     'b': ([-80, -10, -25, -4, -114, -18], lambda x, y, z: [tube(x, y, z, WAYS['descent']), hall(x, y, z, ROOM['maze']), tube(x, y, z, WAYS['den']), room(x, y, z, ROOM['krakel'], amp=2), tube(x, y, z, WAYS['slide_0'])]),
     'h': ([-24, 24, -28, -1, -118, -49], lambda x, y, z: [tube(x, y, z, WAYS['stairs'], out=.2, amp=.5), room(x, y, z, ROOM['holle'], amp=2)]),
     'c': ([-52, 60, -54, -12, -32, 48], lambda x, y, z: [tube(x, y, z, SLA), room(x, y, z, ROOM['bowl']), tube(x, y, z, SLB), lake(x, y, z)]),

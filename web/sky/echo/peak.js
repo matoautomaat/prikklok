@@ -90,7 +90,7 @@ export function createPeak(X) {
   }
   let wT = 0; const W_ = []; function walls() { if ((wT -= 1) > 0) return; wT = 6; W_.length = 0; const B = C.walls; if (room) { for (const k of STOREY[room] || []) { if (k === 'door') { if (!B.door.gone) W_.push(B.door); } else if (k === 'maze') { for (const s of B.maze) if (abs(s.cx - me.x) < 14 && abs(s.cz - me.z) < 14) W_.push(s); } else W_.push(B[k]); } } else { for (const s of B.rock) if (s.cy > me.y - 2 && s.cy - s.h < me.y + 9) W_.push(s); if (dist(ROOM.quarry.x, 46, ROOM.quarry.z) < 34) W_.push(B.ring); if (me.y > 122) for (const s of B.claws) W_.push(s); } cam.walls = W_; }
   const KEEP = new Set(); function hide(on) { // under the mountain nothing of outside is drawn: the lawn, the shell, the sky
-    if (!on) { for (const o of hidden || []) o.visible = true; hidden = null; return; } if (hidden) return; hidden = []; for (const o of w.scene.children) { if (o === R?.group || KEEP.has(o) || !o.visible) continue; if (/^(nature|sky|turtle|sea|cloud|far|isles|course|pieces|grass|land)/i.test(o.name) || o.userData?.outside) { o.visible = false; hidden.push(o); } }
+    if (!on) { for (const o of hidden || []) o.visible = true; hidden = null; return; } if (hidden) return; hidden = []; for (const o of w.scene.children.flatMap(q => (q.isGroup && !q.name ? q.children : [q]))) { if (o === R?.group || KEEP.has(o) || !o.visible) continue; if (/^(nature|sky|turtle|sea|cloud|far|isles|course|pieces|grass|land|wonders)/i.test(o.name) || o.userData?.outside) { o.visible = false; hidden.push(o); } }
   }
 
   // ------------------------------------------------------------ the quiet button
@@ -124,7 +124,7 @@ export function createPeak(X) {
   });
 
   // the name at the top (nametag.js) and the line that says what would be nice to do now
-  const tags = C.guards.map(g => ({ id: g.id, giant: true, get on() { const o = figure[g.id]?.o; return !!o?.B?.body && o.B.root.visible && o.state !== 'wait' && !playing; }, get have() { return bowed(g.id); }, b: { x: g.x, y: max(g.y, -44), z: g.z, get h() { return GI.at(g.id)?.B?.h || 6; } }, wild: { id: 'giant.' + g.id, species: g.id, level: g.team[0][1], stage: 1 } }));
+  const tags = C.guards.map(g => ({ id: 'giant.' + g.id, giant: true, name: g.name, get on() { const o = figure[g.id]?.o; return !!o?.B?.body && o.B.root.visible && o.state !== 'wait' && !playing; }, get have() { return bowed(g.id); }, b: { x: g.x, y: max(g.y, -44), z: g.z, get h() { return GI.at(g.id)?.B?.h || 6; } }, wild: { id: 'giant.' + g.id, species: g.id, level: g.team[0][1], stage: 1 } }));
   const wish = () => { if (quiet || playing) return null; const n = C.guards.filter(g => bowed(g.id)).length; return n >= 5 ? null : n === 4 ? { key: 'pk.w4', text: ['pk.w4'], icon: 'lantern', soft: true } : { key: 'pk.w' + n, text: ['pk.w', { n, m: 5 }], icon: 'lantern', soft: true }; };
 
   // for the tests: ?at=name
@@ -132,7 +132,7 @@ export function createPeak(X) {
   const where = n => { const q = HERE[n] || HERE.camp; return { x: q[0], y: q[1], z: q[2], yaw: q[3] }; };
   const ready = createRock({ w, look, C }).then(o => { if (gone) return o.dispose(); R = o; if (Q.opened) R.door = 1; for (const q of LIFT) if (open(q.id)) lift(q.id); if (room) { hide(false); hide(true); } }).catch(e => console.warn('sky: the mountain without its picture', e));
   return {
-    get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, GI, SIGNS, get list() { return tags; }, get wish() { return wish(); }, get playing() { return playing; }, meet, sight, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], stop() { if (sheet) { sheet.remove(); sheet = null; busy = ''; } },
+    get near() { return near; }, get busy() { return !!busy; }, get view() { return view; }, get room() { return room; }, get rock() { return R; }, GI, SIGNS, get giants() { return tags; }, get wish() { return wish(); }, get playing() { return playing; }, meet, sight, bowed, lights, opening, choose, update, where, first: () => ready, hands() {}, pose() {}, light: (x, y, z) => R?.light(x, y, z) || [0.4, 0.45, 0.6, 0.5], stop() { if (sheet) { sheet.remove(); sheet = null; busy = ''; } },
     sign(k) { const s = SIGNS.find(q => q.key === k); if (s) { s.t = 0; s.go = s.b = 0; } }, flash: () => R?.flash(1), get shake() { return shake; },
     dispose() { gone = true; stopLens?.(); for (const [, r] of naps.splice(0)) r(); hide(false); cam.indoors = 0; cam.walls = null; w.veil = 0; w.hush = 0; w.lampsOf(); const N = look.U?.fogN?.value; if (N) { N.z = -9; N.w = -33; } GI.dispose(); bird?.removeFromParent(); chain?.removeFromParent(); chain?.dispose(); css.remove(); root.remove(); R?.dispose(); },
   };
