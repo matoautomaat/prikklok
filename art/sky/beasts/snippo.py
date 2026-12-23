@@ -112,7 +112,7 @@ def grown(b):
         (13, .135, .92, lambda m: .12+.05*(m > 60), .45, .054, lambda m: 'yellow' if m < 30 else 'orange' if m < 60 else 'cream' if m < 135 else 'orange', 1), (16, .08, .95, lambda m: .165+.08*(m > 130), .62, .064, lambda m: 'orange' if m < 30 else 'yellow' if m < 110 else 'orange' if m < 150 else 'yellow', 2), (16, .02, .92, lambda m: .195+.08*(m > 130), .90, .074, lambda m: 'orange' if m < 90 else 'flame', 3), (15, -.05, .86, lambda m: .22, 1.25, .080, lambda m: 'flame', 5), (11, -.12, .62, lambda m: .24, 2.1, .085, lambda m: 'flame' if m > 40 else 'orange', 4)), ear, )
     for x, l in ((0, .13), (.038, .10), (-.038, .10)): leaf(b, 'beard', (x, .625, .405), (x*1.3, .625-l, .425-abs(x)), (0, 0, 1), .034, 'cream', curl=-.15)
     for x, y, l, c in ((0, .56, .24, 'yellow'), (.07, .57, .22, 'orange'), (-.07, .57, .22, 'orange')): leaf(b, 'tuft', (x, y, .30), (x*1.15, y-l, .345-abs(x)*.3), (0, 0, 1), .055, c, curl=-.10)
-raw('snippo_a', young); raw('snippo_b', grown, flesh=11000); mane = lambda f: part(f, 'mane'); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1)
+raw('snippo_a', young); raw('snippo_b', grown, flesh=12000); mane = lambda f: part(f, 'mane'); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1)
 make('snippo',
   a=dict(tall=.66, mid=-.05, near=5800, glow=part('snippo_a', 'fire', k=.55), shine=part('snippo_a', 'gold', k=.8), stiff={'x_mane': mane('snippo_a'), 'x_flame': part('snippo_a', 'fire'), 'head': part('snippo_a', 'gold'), 'chest': part('snippo_a', 'tuft')}, **K, bones='''
     hips  -      0 .35 -.22
