@@ -1,0 +1,1 @@
+cd /tmp/claude-0/s/315604982439/scratchpad/kn_ca/l3; bash q.sh h1.js 9714 > h1.log 2>&1; cd ../l2; ID=trommo bash q.sh f3.js > trommo.log 2>&1; bash q.sh h2.js > h2.log 2>&1; echo ALL > ../l3/run.done
