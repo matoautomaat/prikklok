@@ -46,8 +46,8 @@ void main() {
   #include <colorspace_fragment>
 }`;
 // moonlight and cobwebs: light comes on top, a web lies over it
-const FXF = `uniform sampler2D map; uniform vec3 uMoon; uniform float uWarm; varying vec4 vL; varying vec2 vU; varying vec3 vW, vN;
-void main() { vec4 tx = texture2D(map, vU); float web = 1.0 - step(0.5, vL.r), near = smoothstep(0.6, 2.2, distance(cameraPosition, vW)); vec3 l = tx.rgb * tx.a * uMoon * mix(1.0, 0.35, uWarm) * (vL.a > 0.01 ? vL.a * 0.55 * near : 0.62);
+const FXF = `uniform sampler2D map; uniform vec3 uMoon; uniform float uWarm, uFade; varying vec4 vL; varying vec2 vU; varying vec3 vW, vN;
+void main() { vec4 tx = texture2D(map, vU); float web = 1.0 - step(0.5, vL.r), near = smoothstep(0.6, 2.2, distance(cameraPosition, vW)); vec3 l = tx.rgb * tx.a * uMoon * mix(1.0, 0.35, uWarm) * (vL.a > 0.01 ? vL.a * 0.55 * near * smoothstep(0.04, 0.5, abs(dot(normalize(vN), normalize(cameraPosition - vW)))) : 0.62) * uFade;
   gl_FragColor = vec4(mix(l, vec3(0.30, 0.34, 0.42) * tx.a * 0.7, web), web * tx.a * 0.55);
   #include <colorspace_fragment>
 }`;
@@ -80,8 +80,8 @@ export async function createHouse({ w, look, C }) {
   const mat = (name, uniforms, defines, more = {}, vs = VERT, fs = FRAG(look.glsl.pars)) => { const m = new THREE.ShaderMaterial({ name: 'haunt:' + name, vertexShader: vs, fragmentShader: fs, uniforms: uni(uniforms), defines, ...more }); own.push(m); return m; };
   const IN = mat('in', U, { OUTSIDE: '0.0' }), OUT = mat('out', O, { OUTSIDE: '1.0', OUT: 1, CUT: 1 }), LOOSE = mat('loose', U, { OUTSIDE: '0.0', CUT: 1 }, { side: THREE.DoubleSide });
   const over = { transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor }, FX = mat('fx', U, {}, { ...over, side: THREE.DoubleSide }, VERT, FXF);
-  let warm = () => 0; const SEES = new Set(), hall = { warm: {} };
-  const dress = (m, zone, fixed) => { m.userData.zone = zone; m.matrixAutoUpdate = false; m.onBeforeRender = (_, __, ___, ____, mt) => { const v = fixed ?? hall.warm[m.userData.zone] ?? 0; if (mt.uniforms.uWarm.value !== v) { mt.uniforms.uWarm.value = v; } mt.uniformsNeedUpdate = true; }; return m; };
+  let warm = () => 0; const SEES = new Set(), hall = { warm: {}, dim: {} }; // dim: how much of the moonbeams is left in a room (somebody stands before the window)
+  const dress = (m, zone, fixed) => { m.userData.zone = zone; m.matrixAutoUpdate = false; m.onBeforeRender = (_, __, ___, ____, mt) => { const v = fixed ?? hall.warm[m.userData.zone] ?? 0; mt.uniforms.uWarm.value = v; mt.uniforms.uFade.value = hall.dim[m.userData.zone] ?? 1; mt.uniformsNeedUpdate = true; }; return m; };
   const mesh = (n, m, zone, fixed) => { const o = dress(new THREE.Mesh(geo[n], m), zone, fixed), p = info.place[n]; o.name = n; o.position.set(p[0], p[1], p[2]); o.scale.setScalar(p[3] / 8192); o.updateMatrix(); group.add(o); return o; };
   const rooms = Object.keys(geo).filter(n => n.startsWith('in_') || n.startsWith('fx_')).map(n => { const o = mesh(n, n[0] === 'i' ? IN : FX, n.slice(3)); if (n[0] === 'f') o.renderOrder = 3; return o; }), ext = mesh('ext', OUT, 'out');
   // the garden: everything more than once is one draw
@@ -126,7 +126,7 @@ export async function createHouse({ w, look, C }) {
     for (let i = puffs.length - 1; i >= 0; i--) { const q = puffs[i]; q.t += dt; if (q.t > q.life) { puffs.splice(i, 1); continue; } const u = q.t / q.life; mist.add(q.x + q.vx * q.t, q.y + q.vy * q.t, q.z + q.vz * q.t, q.r * (0.5 + 0.8 * u), q.c, q.a * sin(PI * min(1, u * 1.15 + 0.02))); } mist.end();
   }
   const STAR = STONES.map(([x, z]) => ({ x, y: top(x, z) + 1.04, z }));
-  return { group, geo, info, U, O, IN, LOOSE, OUT, doors: byId, list: doors, rooms, put, many, halos, WARMC, stones: STAR, top, get zone() { return zone; }, sees: SEES, warm: hall.warm, update,
+  return { group, geo, info, U, O, IN, LOOSE, OUT, doors: byId, list: doors, rooms, put, many, halos, WARMC, stones: STAR, top, get zone() { return zone; }, sees: SEES, warm: hall.warm, dim: hall.dim, update,
     puff(x, y, z, n = 5, c = [0.72, 0.80, 0.92], a = 0.34, r = 0.8) { for (let i = 0; i < n && puffs.length < 12; i++) puffs.push({ x, y, z, vx: (Math.random() - 0.5) * 0.9, vy: 0.15 + Math.random() * 0.4, vz: (Math.random() - 0.5) * 0.9, r: r * (0.7 + Math.random() * 0.6), a, c, t: 0, life: 1.4 + Math.random() }); },
     dispose() { group.removeFromParent(); for (const d of doors) d.solid.away(); for (const n in geo) geo[n].dispose(); for (const o of own) o.dispose?.(); map.dispose(); } };
 }

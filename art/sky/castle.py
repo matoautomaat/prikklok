@@ -175,7 +175,7 @@ def ck_keep(p):
         for a, b in (((-X, -2.2), (2.2, X)) if y < 1 else ((-X, X),)) if False else ([(-X, -2.2), (2.2, X)] if y < 1 else [(-X, X)]): p.box(((a + b) / 2, y, ZH), (b - a, h, w * 2), 'stone', b=.06, tint=t, n=(3, 1, 1))
     # the terrace on top: floor (not where the stairs come up) and the low wall with its teeth
     V0, V1, W0, W1 = -14.4, -7.2, 6.4, 13.6
-    for a, b, c, d in ((-X, X, -ZH, W0), (-X, V0, W0, W1), (V1, X, W0, W1), (-X, X, W1, ZH)): rect(p, (a, HT, d), (1, 0, 0), (0, 0, -1), b - a, d - c, 'slab', (0, 1, 0), 1.0, 4)
+    for a, b, c, d in ((-X, X, -ZH, W0), (-X, V0, W0, W1), (V1, X, W0, W1), (-X, X, W1, ZH)): rect(p, (a, HT, d), (1, 0, 0), (0, 0, -1), b - a, d - c, 'slab', (0, 1, 0), 1.0, 4, (a + X) / 10.24)
     for s in (-1, 1): p.box((s * X, HT + .5, 0), (.7, 1.1, 2 * ZH + .7), 'stone', b=.05, n=(1, 1, 5), tint=1.03); p.box((0, HT + .5, s * ZH), (2 * X, 1.1, .7), 'stone', b=.05, n=(5, 1, 1), tint=1.03)
     merlons(p, [(-X, -ZH), (X, -ZH), (X, ZH), (-X, ZH)], HT + 1.0, 1.05, .8, .7, .95)
     # windows: high coloured ones above, warm small ones below, a rose over the gate

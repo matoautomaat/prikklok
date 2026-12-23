@@ -97,7 +97,11 @@ export function createCastle(X) {
 
   // ------------------------------------------------------------ the story
   const scene = (f, sec) => X.show(async () => { try { return await f(); } finally { film = null; hush(); } }, sec);
-  const face = (a, yaw) => { a.yaw_ = yaw; };
+  // the first time you come: the whole castle, from the grass to the highest window
+  const arrive = () => scene(async () => {
+    shot(4.4, { e: [15, 3, 74], l: [2, 26, -10], f: 54 }, { e: [11, 9, 66], l: [0, 57, -30], f: 54 }); await nap(4.4);
+    shot(5, { e: [40, 58, 26], l: [0, 62, -32], f: 50 }, { e: [15, 80, -8], l: [0, F3 + 1.6, -38.6], f: 38 }); await nap(1.7); A.princess.play('call', { once: true }); play('horn_far', { pitch: 1.6 }); await say(A.princess, 'cs.help', 3.2, { far: true }); tell('seen');
+  }, 24);
   const task = () => scene(async () => {
     const k = A.knight, K = Q.knight; k.play('wave', { once: true }); shot(3.2, { e: [K.x + 3.4, 2.1, K.z + 5.6], l: [K.x, 1.4, K.z] }, { e: [K.x + 2.8, 1.8, K.z + 4.6], l: [K.x, 1.4, K.z] }); await talk(k, 'cs.k1', 3.2);
     shot(4.4, { e: [6, 3, 34], l: [0, 48, -30], f: 52 }, { e: [4, 6, 27], l: [0, 74, -40], f: 34 }); await nap(0.8); play('horn_far', { pitch: 1.6 }); await say(A.princess, 'cs.help', 2.8, { far: true }); await nap(0.8);
@@ -113,7 +117,7 @@ export function createCastle(X) {
   };
   const braidFilm = () => scene(async () => {
     A.dragon.play('bow', { once: true, then: () => A.dragon.play('sleep') }); shot(3.2, { e: [4.6, F2 + 1.6, -25], l: [0, F2 + 1.1, D.z] }, { e: [4, F2 + 1.4, -26], l: [0, F2 + 0.8, D.z] }); await say(A.dragon, 'cs.d2', 3.2);
-    shot(3.6, { e: [2.4, F2 + 1.4, -29], l: [0, F2 + 5, -40] }, { e: [3.4, F3 + 1.2, -30.5], l: [0, F3 + 1.4, -38] }); await nap(0.9); A.princess.play('lean'); await talk(A.princess, 'cs.p1', 2.7);
+    shot(3.6, { e: [5, F2 + 3, -22], l: [0, F2 + 8, -38], f: 54 }, { e: [2.6, F3 + 1.9, -31.6], l: [0, F3 + 1.3, -38.4], f: 44 }); await nap(0.9); A.princess.play('lean'); await talk(A.princess, 'cs.p1', 2.7);
     const b = Q.braid; shot(3.6, { e: [3.6, F3 + 0.6, -31], l: [0, F3 + 0.4, -38] }, { e: [6.6, F2 + 5, -26], l: [0, F2 + 6, -38], f: 56 }); play('braid'); A.braid.down(1); await nap(2.4); w.fx.burst?.('petals', b.x, F2 + 1, b.z); await nap(0.9);
   }, 40).then(() => ui.say(t('cs.climb'), { icon: 'grow', ms: 4200 }));
   const twist = () => scene(async () => {
@@ -142,13 +146,14 @@ export function createCastle(X) {
   let said = 0; const chat = () => { A.princess.play('talk', { once: true }); talk(A.princess, 'cs.c' + (1 + said++ % 4), 3.6); };
 
   // ------------------------------------------------------------ every picture
-  let call = 6, cp = p.cp;
+  let call = 6, cp = p.cp, still = 0;
   const indoors = () => (inside ? 1 : 0);
   function update(dt, now) {
     real = now; C.tend(p); for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
     const at = X.me; open_(at); room = calm(room, indoors(), dt, 5); if (room < 0.002) room = 0; cam.indoors = room; w.hush = room > 0.5 ? 1 : 0;
     if (F) { suits(dt, at); live(dt, at); F.update(dt); for (const a of [A.knight, A.princess, A.dragon, ...(A.villagers || []), ...guards.map(o => o.a)]) if (hypot(a.at().x - at.x, a.at().y - at.y, a.at().z - at.z) < 7) a.look(at.x, at.y + 1.2, at.z); else a.look(null); }
     for (const k in doors) { const d = doors[k]; if (d.up !== undefined && d.k < 1) d.k = min(1, d.k + dt / 1.6); if (d.g) { d.g.position.y = d.y + 3.05 * ease(d.k || 0); d.g.visible = d.k < 1 && abs(at.y - d.y) < 6 && hypot(at.x - d.g.position.x, at.z - d.g.position.z) < 34; } }
+    if (F && !told('seen') && !film && !busy) { if (hypot(at.x, at.z - 60) < 14 && at.y < 3 && p.ground) { if ((still += dt) > 1.4) { still = -6; arrive(); } } else if (told('task')) tell('seen'); }
     if (p.cp !== cp) { cp = p.cp; if (cp > 0 && !told('r' + cp)) { tell('r' + cp); const r = Q.rests[cp]; play('ding', { pitch: 0.8, at: [r.x, r.y, r.z] }); w.fx.burst?.('petals', r.x, r.y + 1.4, r.z); ui.say(t('cs.r' + cp), { icon: 'bell', ms: 3000 }); } }
     if (F && told('task') && !told('dragon') && !film && !busy && (call -= dt) < 0) { call = 24 + Math.random() * 14; if (at.y < F0 - 2 || at.y > F2 - 1) { A.princess.play('call', { once: true }); say(A.princess, 'cs.help', 2.6, { far: true }); play('horn_far', { pitch: 1.6, vol: 0.5 }); } }
     X.sound?.loop?.('cs_wind', at.y > 14 && !inside ? 'wind_high' : null, { vol: clamp((at.y - 14) / 40, 0, 1) * 0.6 }); X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
@@ -160,7 +165,7 @@ export function createCastle(X) {
   build(); gates(); shut('g1'); shut('g2'); const ready = people().catch(e => console.warn('sky: the castle without people', e));
   return {
     get near() { return near; }, get busy() { return busy; }, get view() { return view; }, update, hands, where, first: () => ready, pose() {}, stop() { if (busy) letGo(false); },
-    get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { task, dragon, braidFilm, twist, grab, fight }, told, tell,
+    get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { arrive, task, dragon, braidFilm, twist, grab, fight }, told, tell,
     dispose() { gone.v = true; for (const [, r] of naps.splice(0)) r(); layer.remove(); css.remove(); for (const k in doors) doors[k].g?.removeFromParent(); for (const k in rooms) rooms[k].removeFromParent(); w.lampsOf(); X.sound?.loop?.('cs_wind', null); X.sound?.loop?.('cs_snore', null); F?.dispose(); },
   };
 }
