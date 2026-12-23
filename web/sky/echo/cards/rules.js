@@ -113,6 +113,7 @@ DO.take = (run, a) => {
   if (!['reward', 'end'].includes(run.phase) || !run.reward) return no('turn'); const { kind, ids } = run.reward, id = a.id ?? null; if (id !== null && !ids.includes(id)) return no('gone');
   if (run.phase === 'end') { run.trophy = id; run.reward = null; return; }
   if (id === null) note(run, 'skip'); else if (kind === 'card') { run.deck.push(own(run, id)); note(run, 'card', { a: CARD[id].name }); } else { gain(run, id); note(run, 'relic', { a: RELIC[id].name }); }
+  if (kind === 'relic' && nodeAt(run).kind === 'library') { run.reward = { kind: 'card', ids: offer(run, 3), gold: 0 }; note(run, 'books'); return; } // and then a card, like always
   on(run);
 };
 DO.done = run => { if (run.phase !== 'end') return no('turn'); run.closed = true; };
@@ -121,7 +122,7 @@ DO.done = run => { if (run.phase !== 'end') return no('turn'); run.closed = true
 function fight(run, foes, ev) {
   run.event = null; run.phase = 'battle'; const wears = id => run.relics.includes(id);
   run.battle = { hp: run.hp, maxHp: run.maxHp, armour: 0, energy: 0, power: wears('coin') && run.gold < R.poor ? R.coin : 0, burn: 0, mirror: false, echo: null, hand: [], draw: mix(run, run.deck), discard: [], gone: [], foes: foes.map(id => ({ id, name: FOE[id].name, hp: FOE[id].hp, maxHp: FOE[id].hp, armour: 0, burn: 0, step: 0, boss: !!FOE[id].boss, elite: !!FOE[id].elite, risen: false })),
-    at: 0, turn: 0, hits: run.hits, played: 0, again: wears('hourglass'), last: null, pal: 0, left: 0, struck: false, gave: false, over: null };
+    at: 0, turn: 0, hits: run.hits, played: 0, again: wears('hourglass'), last: null, pal: 0, left: 0, struck: false, gave: false, soft: false, over: null };
   table(run, ev).begin();
 }
 // the verbs: what a card, a relic, a friend and an opponent can do. Every one of them says so in `ev`
@@ -155,7 +156,6 @@ function table(run, ev, at) {
   function close() { // a battle that is over: what it brings
     run.hp = b.hp; run.hits = b.hits; if (!b.over) return; run.stats.turns += b.turn; const kind = nodeAt(run).kind;
     if (b.over === 'lost') { run.phase = 'end'; run.result = 'lose'; note(run, 'lose'); say('lost', { gold: 0 }); return; }
-    if (tal === 'moss') { const h = health(run, T.v.n); if (h) { b.hp = run.hp; say('talent', { id: tal }); say('heal', { who: 'me', n: h, left: b.hp }); } }
     const gold = kind === 'boss' ? 0 : kind === 'elite' ? PRICE.elite : PRICE.fight; run.gold += gold; say('won', { gold });
     if (kind === 'boss') { nodeAt(run).done = true; run.stats.rooms++; run.phase = 'end'; run.result = 'win'; note(run, 'win'); const l = mix(run, RELICS.map(r => r.id)); run.reward = { kind: 'relic', ids: [...l.filter(id => !run.known.includes(id)), ...l.filter(id => run.known.includes(id))].slice(0, 3), gold: 0 }; return; }
     run.phase = 'reward'; const l = kind === 'elite' ? relics(run, 3) : []; run.reward = l.length ? { kind: 'relic', ids: l, gold } : { kind: 'card', ids: offer(run, 3), gold }; note(run, l.length ? 'elite' : 'won', { n: gold });
@@ -164,14 +164,14 @@ function table(run, ev, at) {
   function begin() { // your turn
     if (b.burn > 0) { const h = min(b.burn, b.hp); b.hp -= h; b.burn--; say('scorch', { who: 'me', n: h, left: b.hp, now: b.burn }); if (b.hp <= 0) fall(); if (b.over) return close(); }
     b.turn++; b.armour = 0; b.energy = 3 + b.left; b.left = 0; b.struck = b.gave = false; say('turn', { n: b.turn, energy: b.energy }); const first = b.turn === 1, does = f => { say('talent', { id: tal }); f(); };
-    if (tal === 'leaf' || tal === 'wall' && first) does(() => V.armour(T.v.n)); if (tal === 'tea' && b.hp < b.maxHp) does(() => V.heal(T.v.n)); if (tal === 'wind' && first) does(() => V.energy(T.v.n)); if (tal === 'drum' && b.turn % T.v.k === 0) does(() => V.pal(T.v.n));
+    if (tal === 'leaf' || tal === 'wall' && first) does(() => V.armour(T.v.n)); if (tal === 'tea' && b.hp < b.maxHp) does(() => V.heal(T.v.n)); if (tal === 'moss' && !b.soft && V.low()) { b.soft = true; does(() => V.heal(T.v.n)); } if (tal === 'wind' && first) does(() => V.energy(T.v.n)); if (tal === 'drum' && b.turn % T.v.k === 0) does(() => V.pal(T.v.n));
     if (wears('banner') && !b.over) { say('relic', { id: 'banner' }); V.pal(R.banner); } if (!b.over) V.draw(max(0, HAND - b.hand.length) + (tal === 'wind' && first ? T.v.n : 0)); aim(); close();
   }
   return { V, begin, aim, close,
     play(card, mode) { echo = mode === 'echo'; aim(); say('card', { mode, uid: card.uid, id: card.id, plus: card.plus, energy: b.energy }); const c = CARD[card.id]; if (mode === 'echo') b.echo = null; c.go(V, values(card.id, card.plus));
       if (echo) { const n = D.v.n; if (D.id === 'ronin' && cardSigns(c.id).some(q => q.s === 'hit')) V.hit(n); if (D.id === 'pyro') for (const i of alive()) { b.foes[i].burn += n; say('burn', { who: i, n, now: b.foes[i].burn }); } if (D.id === 'heart') V.heal(n); if (D.id === 'beast') V.pal(n); }
       if (mode === 'play') { b.last = { id: card.id, plus: card.plus }; run.stats.cards[card.id] = (run.stats.cards[card.id] || 0) + 1; counted(); } aim(); close(); },
-    keep(card) { b.echo = card; say('card', { mode: 'keep', uid: card.uid, id: card.id, plus: card.plus, energy: b.energy }); say('echo', { id: card.id }); if (tal === 'ink') { say('talent', { id: tal }); V.draw(T.v.n); } counted(); aim(); close(); },
+    keep(card) { b.echo = card; say('card', { mode: 'keep', uid: card.uid, id: card.id, plus: card.plus, energy: b.energy }); say('echo', { id: card.id }); if (tal === 'ink') { say('talent', { id: tal }); V.armour(T.v.a); V.draw(T.v.n); } counted(); aim(); close(); },
     end() { // the others
       if (wears('pouch')) b.left = min(R.keep, b.energy); b.energy = 0; if (!wears('pocket') && b.hand.length) { say('away', { uids: b.hand.map(c => c.uid) }); b.discard.push(...b.hand); b.hand = []; }
       for (const i of alive()) { const f = b.foes[i], q = intent(b, i); if (b.over || f.hp <= 0) continue; f.armour = 0; say('act', { who: i, intent: q }); f.step++;
@@ -191,7 +191,7 @@ DO.end = (run, a, ev) => { if (run.phase !== 'battle' || run.battle.over) return
 export function look(run, uid, at) {
   const b = run.battle; if (!b) return null; const echo = uid === 'echo', again = uid === 'again', c = echo ? b.echo : again ? b.last : b.hand.find(q => q.uid === uid); if (!c) return null;
   const d = CARD[c.id], full = echo || again ? run : { ...run, battle: { ...b, energy: max(b.energy, d.cost) } }, r = act(full, echo || again ? { do: uid, at } : { do: 'play', uid, at }), why = echo || again ? r.no : canPlay(run, uid), o = { ok: !why, no: why, id: c.id, plus: c.plus, cost: echo || again ? 0 : d.cost, energy: max(0, b.energy - (echo || again ? 0 : d.cost)), damage: 0, hits: [], armour: 0, heal: 0, pay: 0, burn: 0, power: 0, draw: 0, kills: [], needsTarget: d.aim && b.foes.filter(f => f.hp > 0).length > 1, kept: !echo && !again && !canKeep(run, uid) };
-  for (const e of r.ev) { if (e.t === 'won' || e.t === 'talent' && e.id === 'moss') break; if (e.t === 'hit') { o.damage += e.hp; o.hits.push({ to: e.to, n: e.n, hp: e.hp, big: e.big }); } else if (e.t === 'down') o.kills.push(e.who); else if (e.t === 'energy') o.energy += e.n; else if (e.t === 'draw') o.draw += e.uids.length; else if (['armour', 'heal', 'pay', 'burn', 'power'].includes(e.t)) o[e.t] += e.n; }
+  for (const e of r.ev) { if (e.t === 'hit') { o.damage += e.hp; o.hits.push({ to: e.to, n: e.n, hp: e.hp, big: e.big }); } else if (e.t === 'down') o.kills.push(e.who); else if (e.t === 'energy') o.energy += e.n; else if (e.t === 'draw') o.draw += e.uids.length; else if (['armour', 'heal', 'pay', 'burn', 'power'].includes(e.t)) o[e.t] += e.n; }
   return o;
 }
 
@@ -223,7 +223,7 @@ const reward = (o, kind) => { const q = obj(o), k = q.kind === 'relic' || q.kind
 function battle(o, run, cards, uids, over) { // null when it cannot go on from here
   const b = obj(o); if (!Array.isArray(b.foes) || !b.foes.length || b.foes.length > 2 || !b.foes.every(f => has(FOE, f?.id)) || !!b.over !== over) return null; uids.clear();
   const small = k => num(b[k], 0, 999, 0), q = { hp: num(b.hp, 0, run.maxHp, run.hp), maxHp: run.maxHp, armour: small('armour'), energy: num(b.energy, 0, 30, 0), power: small('power'), burn: small('burn'), mirror: b.mirror === true, echo: cards([b.echo])[0] || null, hand: cards(b.hand).slice(0, FULL), draw: cards(b.draw), discard: cards(b.discard), gone: cards(b.gone),
-    foes: b.foes.map(f => ({ id: f.id, name: FOE[f.id].name, hp: num(f.hp, 0, FOE[f.id].hp, FOE[f.id].hp), maxHp: FOE[f.id].hp, armour: num(f.armour, 0, 999, 0), burn: num(f.burn, 0, 99, 0), step: num(f.step, 0, 999, 0), boss: !!FOE[f.id].boss, elite: !!FOE[f.id].elite, risen: !!FOE[f.id].boss && f.risen === true })), at: num(b.at, 0, b.foes.length - 1, 0), turn: max(1, small('turn')), hits: num(b.hits, 0, 1e6, 0), played: small('played'), again: b.again === true, last: has(CARD, b.last?.id) ? { id: b.last.id, plus: num(b.last.plus, 0, MOST, 0) } : null, pal: small('pal'), left: num(b.left, 0, 9, 0), struck: b.struck === true, gave: b.gave === true, over: over ? (b.over === 'lost' ? 'lost' : 'won') : null };
+    foes: b.foes.map(f => ({ id: f.id, name: FOE[f.id].name, hp: num(f.hp, 0, FOE[f.id].hp, FOE[f.id].hp), maxHp: FOE[f.id].hp, armour: num(f.armour, 0, 999, 0), burn: num(f.burn, 0, 99, 0), step: num(f.step, 0, 999, 0), boss: !!FOE[f.id].boss, elite: !!FOE[f.id].elite, risen: !!FOE[f.id].boss && f.risen === true })), at: num(b.at, 0, b.foes.length - 1, 0), turn: max(1, small('turn')), hits: num(b.hits, 0, 1e6, 0), played: small('played'), again: b.again === true, last: has(CARD, b.last?.id) ? { id: b.last.id, plus: num(b.last.plus, 0, MOST, 0) } : null, pal: small('pal'), left: num(b.left, 0, 9, 0), struck: b.struck === true, gave: b.gave === true, soft: b.soft === true, over: over ? (b.over === 'lost' ? 'lost' : 'won') : null };
   if (!over && (q.hp < 1 || !q.foes.some(f => f.hp > 0) || uids.size !== run.deck.length || run.deck.some(c => !uids.has(c.uid)))) return null; return q; // every card of the deck is somewhere, once
 }
 

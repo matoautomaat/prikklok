@@ -85,12 +85,12 @@ export const TALENTS = {
   glow: { name: ['Gloed', '余烬'], v: { n: 2 }, text: ['Je eerste klap van elke beurt geeft {n} brand.', '每回合你的第一次攻击附加{n}层灼烧。'] },
   leaf: { name: ['Blad', '荷叶'], v: { n: 2 }, text: ['Aan het begin van je beurt krijg je {n} pantser.', '你的回合开始时，获得{n}点护甲。'] },
   tea: { name: ['Warme thee', '热茶'], v: { n: 2 }, text: ['Aan het begin van je beurt krijg je {n} leven terug.', '你的回合开始时，恢复{n}点生命。'] },
-  ink: { name: ['Inkt', '墨迹'], v: { n: 2 }, text: ['Bewaar je een Echo, dan trek je {n} kaarten.', '存入回响时，抽{n}张牌。'] },
+  ink: { name: ['Inkt', '墨迹'], v: { n: 2, a: 5 }, text: ['Bewaar je een Echo, dan trek je {n} kaarten en krijg je {a} pantser.', '存入回响时，抽{n}张牌，获得{a}点护甲。'] },
   wind: { name: ['Wind mee', '顺风'], v: { n: 2 }, text: ['In je eerste beurt heb je {n} energie en {n} kaarten extra.', '第一回合多{n}点能量和{n}张牌。'] },
   drum: { name: ['Trom', '战鼓'], v: { n: 8, k: 3 }, text: ['Elke {k}e beurt doet je vriend {n} schade.', '每第{k}回合，伙伴造成{n}点伤害。'] },
   horn: { name: ['Horens', '犄角'], v: { n: 4 }, text: ['Je eerste klap van elke beurt doet {n} meer schade.', '每回合你的第一次攻击多造成{n}点伤害。'] },
   wall: { name: ['Stenen huid', '石肤'], v: { n: 16 }, text: ['Je begint elk gevecht met {n} pantser.', '每场战斗开始时有{n}点护甲。'] },
-  moss: { name: ['Zacht mos', '软苔'], v: { n: 18 }, text: ['Na een gewonnen gevecht krijg je {n} leven terug.', '战斗胜利后，恢复{n}点生命。'] },
+  moss: { name: ['Zacht mos', '软苔'], v: { n: 14 }, text: ['Begin je een beurt met minder dan de helft van je leven, dan krijg je {n} terug. Eén keer per gevecht.', '回合开始时生命不到一半，就恢复{n}点。每场战斗一次。'] },
 };
 const OWN = { lampio: 'glow', lotil: 'leaf', kwaki: 'tea', inkra: 'ink', mosso: 'moss' };
 const BY = { ember: { attacker: 'glow', guardian: 'wall', support: 'tea' }, bloom: { attacker: 'horn', guardian: 'leaf', support: 'moss' }, stone: { attacker: 'horn', guardian: 'wall', support: 'leaf' }, storm: { attacker: 'drum', guardian: 'wind', support: 'wind' }, tide: { attacker: 'drum', guardian: 'leaf', support: 'tea' }, dusk: { attacker: 'ink', guardian: 'wall', support: 'ink' } };
@@ -105,8 +105,8 @@ export const FOES = [
   { id: 'sprite', name: ['Lampgeestje', '吊灯精灵'], look: 'lamp', hp: 24, way: [hit(4, 2), wall(8)] },
   { id: 'drake', name: ['Gouden draakje', '小金龙'], look: 'drake', hp: 48, way: [hit(13), hit(9)] },
   { id: 'cook', name: ['Keukengeest', '厨房小鬼'], look: 'cook', hp: 48, way: [hit(10), wall(10), hit(13)] },
-  { id: 'squire', name: ['Zwijgende schildknaap', '沉默的侍从'], look: 'squire', elite: true, hp: 104, way: [hit(19), wall(14), hit(11, 2)] },
-  { id: 'commander', name: ['Lege bevelhebber', '空甲统帅'], look: 'commander', boss: true, hp: 168, way: [hit(18), wall(14), hit(23)], rise: 0.4, then: [hit(11, 2), hit(24)] },
+  { id: 'squire', name: ['Zwijgende schildknaap', '沉默的侍从'], look: 'squire', elite: true, hp: 112, way: [hit(19), wall(14), hit(11, 2)] },
+  { id: 'commander', name: ['Lege bevelhebber', '空甲统帅'], look: 'commander', boss: true, hp: 184, way: [hit(18), wall(14), hit(23)], rise: 0.4, then: [hit(11, 2), hit(24)] },
 ];
 export const FOE = Object.fromEntries(FOES.map(f => [f.id, f]));
 export const FIGHTS = [['armour'], ['banner'], ['shade', 'sprite'], ['sprite', 'sprite']];
@@ -125,7 +125,7 @@ export const KINDS = {
 };
 export const ROADS = [null, { name: ['De rustige weg', '安静的路'], text: ['Uitrusten en ontdekken.', '休息与探索。'] }, { name: ['De dappere weg', '勇敢的路'], text: ['Meer gevechten, meer goud.', '战斗更多，金币更多。'] }];
 
-export const PRICE = { start: 40, fight: 18, elite: 45, card: 40, relic: 70, cut: 30, heal: 25, healed: 20, rest: 0.5, meal: 12, fed: 16, snack: 12, steal: 35, woken: 15, find: 8, mat: 20, frame: 8 }; // 40 + 18 + 45 = 103: an object (70) and then still one card away (30) or a plate (25)
+export const PRICE = { start: 40, fight: 18, elite: 45, card: 40, relic: 70, cut: 30, heal: 25, healed: 20, rest: 0.6, meal: 12, fed: 18, snack: 16, steal: 35, woken: 15, find: 8, mat: 20, frame: 8 }; // 40 + 18 + 45 = 103: an object (70) and then still one card away (30) or a plate (25)
 const P = PRICE;
 // What you can meet. choices: id, title, text; what they do is in rules.js. {n} is filled in from PRICE
 export const EVENTS = {

@@ -22,7 +22,7 @@ const smooth = k => k * k * (3 - 2 * k), out = k => 1 - (1 - k) ** 3, into = k =
 const LAYER = 3, MASK = 1 << LAYER, O = { x: 0, y: 78, z: 420 }, FAST = 2.4; // where the room stands: far from the castle, as high as the castle
 
 // p: the room of the castle (ci_..); c: which spot of it is the middle; ry: how it is turned, so that the lens always looks to -z; l: its light; lamps: [x, y, z, power] from the middle
-const WARM = { sun: '#ffd9a6', pow: 0.86, shade: '#9a83b4', up: '#d9b7c4', down: '#c08a5c', rim: '#ffe4b4', dark: 0, dir: [-0.5, 0.95, 0.75] }, DUSK = { ...WARM, sun: '#ffcf9c', pow: 0.74, shade: '#7f79b6', up: '#b3a6da', down: '#8a6a72' }, RED = { ...WARM, sun: '#ffc48e', pow: 0.78, shade: '#8f6b98', up: '#d29aa6', down: '#a8604c' };
+const WARM = { sun: '#fff0dc', pow: 0.9, shade: '#8f86bc', up: '#c9b9d8', down: '#a88a80', rim: '#ffe4b4', dark: 0, dir: [-0.5, 0.95, 0.75] }, DUSK = { ...WARM, sun: '#ffe6cc', pow: 0.74, shade: '#7f79b6', up: '#b3a6da', down: '#8a6a72' }, RED = { ...WARM, sun: '#ffdcb8', pow: 0.78, shade: '#8f6b98', up: '#d29aa6', down: '#a8604c' };
 const ROOMS = {
   battle: { p: 'ci_arms', c: [10.85, -9.7], l: WARM, lamps: [[-3.2, 2.6, -1.6, 1.1], [0, 3.6, -3.6, 0.9], [2.6, 2.4, 1.4, 0.7]] },
   elite: { p: 'ci_landing', c: [-11.3, 0.9], l: DUSK, lamps: [[-2.8, 2.6, -1.6, 1.0], [2.4, 2.6, -3, 1.0], [0, 4.4, 0.6, 0.8]] },
@@ -45,6 +45,26 @@ const FOES = {
 };
 // how a blow of yours looks
 const LOOK = { slash: ['#d6ecff', '#ffffff', 'spark'], moon: ['#9cc4ff', '#f4faff', 'twinkle'], petals: ['#ffb0c8', '#fff2f6', 'petal'], heart: ['#ff7a8c', '#ffe6d0', 'petal'], fire: ['#ff8a38', '#ffe28a', 'flame'], beast: ['#8fe08a', '#f4ffe0', 'leaf'], bolt: ['#a6b4ff', '#eef0ff', 'twinkle'] };
+
+// A room without its front: what stands between the lens and the people goes (a door post, a table, the beams), the floor and the side walls go on towards the lens.
+// The shapes stay the castle's own, only the list of triangles is new. b: { ry, c } as in ROOMS; gives back groups with meshes and what must be put away
+const CUT = 2.25; function hollow(piece, r) {
+  const G = new THREE.Group(), cs = cos(r.ry || 0), sn = sin(r.ry || 0), ms = piece.children.filter(o => o.isMesh), X_ = (x, z) => (x - r.c[0]) * cs + (z - r.c[1]) * sn, Z_ = (x, z) => -(x - r.c[0]) * sn + (z - r.c[1]) * cs, B = [9e9, -9e9, 9e9, -9e9];
+  for (const m of ms) { const p = m.geometry.attributes.position, n = m.geometry.attributes.normal; for (let i = 0; i < p.count; i++) if (p.getY(i) > 3.5) { const a = n.getX(i), b = n.getZ(i), u = a * cs + b * sn, v = b * cs - a * sn, x = X_(p.getX(i), p.getZ(i)), z = Z_(p.getX(i), p.getZ(i)); if (u > 0.99) B[0] = min(B[0], x); if (u < -0.99) B[1] = max(B[1], x); if (v > 0.99) B[2] = min(B[2], z); if (v < -0.99) B[3] = max(B[3], z); } } // the four walls, above the doors
+  const deep = B[3] - B[2], side = x => x < B[0] + 0.55 || x > B[1] - 0.55;
+  for (const m of ms) {
+    const g = m.geometry, p = g.attributes.position, n = g.attributes.normal, I = g.index.array, up = new Int32Array(p.count).map((_, i) => i), at = new Map(), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, pos = i => `${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`;
+    for (let i = 0; i < p.count; i++) { const k = pos(i), q = at.get(k); if (q === undefined) at.set(k, i); else up[root(i)] = root(q); } for (let i = 0; i < I.length; i += 3) { const a = root(I[i]); up[root(I[i + 1])] = a; up[root(I[i + 2])] = a; }
+    const E = new Map(); for (let i = 0; i < p.count; i++) { const k = root(i), x = X_(p.getX(i), p.getZ(i)), z = Z_(p.getX(i), p.getZ(i)), y = p.getY(i); let e = E.get(k); if (!e) E.set(k, e = [9e9, -9e9, 9e9, -9e9, -9e9]); e[0] = min(e[0], x); e[1] = max(e[1], x); e[2] = min(e[2], z); e[3] = max(e[3], z); e[4] = max(e[4], y); }
+    const keep = [], more = []; for (let i = 0; i < I.length; i += 3) {
+      const t = [I[i], I[i + 1], I[i + 2]], e = E.get(root(t[0])), x = t.map(j => X_(p.getX(j), p.getZ(j))), z = t.map(j => Z_(p.getX(j), p.getZ(j))), y = max(...t.map(j => p.getY(j))), xm = (x[0] + x[1] + x[2]) / 3, zm = (z[0] + z[1] + z[2]) / 3, nx = n.getX(t[0]) * cs + n.getZ(t[0]) * sn, big = e[3] - e[2] > 5 || e[1] - e[0] > 5;
+      const floor = y < 0.012 && n.getY(t[0]) > 0.9, wall = abs(nx) > 0.9 && (abs(xm - B[0]) < 0.02 || abs(xm - B[1]) < 0.02); if (floor || wall) more.push(...t);
+      if (floor || wall || y < 0.07 || (big ? zm < CUT : e[3] < CUT) || (side(xm) && zm < B[3] - 0.6)) keep.push(...t);
+    }
+    const put = (l, dz) => { if (!l.length) return; const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(l); h.boundingSphere = g.boundingSphere?.clone() || null; const o = new THREE.Mesh(h, m.material); o.name = m.name; o.castShadow = false; o.receiveShadow = true; o.position.set(-r.c[0] - sn * dz, 0, -r.c[1] + cs * dz); G.add(o); }; put(keep, 0); put(more, deep - 0.01);
+  }
+  G.rotation.y = r.ry || 0; G.userData.free = () => { for (const o of G.children) { for (const k in o.geometry.attributes) delete o.geometry.attributes[k]; o.geometry.dispose(); } }; return G; // the points belong to the castle: only the lists go
+}
 
 let flagMap = null; const flagPicture = () => { // red cloth with a cloud, two sleepy eyes and a worn hem. Made once
   if (flagMap) return flagMap; const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 256; k.height = 384; g.beginPath(); g.moveTo(0, 0); g.lineTo(256, 0); g.lineTo(256, 330); for (let i = 0; i <= 8; i++) { g.lineTo(256 - i * 32 + (i < 8 ? -8 : 0), 372 - (i % 2) * 40 - (i === 5 ? 44 : 0)); } g.lineTo(0, 330); g.closePath(); g.clip();
@@ -83,6 +103,7 @@ export function createStage(X) {
   // ---- the round shadows under them and the ring round who you chose
   const soft = (() => { const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 256; k.height = 128; let q = g.createRadialGradient(64, 64, 4, 64, 64, 62); q.addColorStop(0, 'rgba(30,14,24,.62)'); q.addColorStop(0.55, 'rgba(30,14,24,.34)'); q.addColorStop(1, 'rgba(30,14,24,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 128); g.translate(192, 64); g.strokeStyle = '#ffe9ae'; g.lineWidth = 5; g.beginPath(); g.arc(0, 0, 52, 0, TAU); g.stroke(); g.lineWidth = 2; g.setLineDash([9, 7]); g.beginPath(); g.arc(0, 0, 43, 0, TAU); g.stroke(); const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; return t; })();
   const flat = (u, at) => { const g = new THREE.PlaneGeometry(1, 1).rotateX(-PI / 2), a = g.attributes.uv; for (let i = 0; i < 4; i++) a.setX(i, u + a.getX(i) / 2); const m = new THREE.MeshBasicMaterial({ map: soft, transparent: true, depthWrite: false, fog: false, toneMapped: false, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), o = at ? new THREE.InstancedMesh(g, m, at) : new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = at ? 1 : 2; made.push(g, m, o); root.add(o); return o; };
+  { const g = new THREE.BoxGeometry(70, 40, 70), m = new THREE.MeshBasicMaterial({ color: '#2b1a24', side: THREE.BackSide, fog: false, toneMapped: false, depthWrite: false }), o = new THREE.Mesh(g, m); o.renderOrder = -9; o.frustumCulled = false; made.push(g, m); root.add(o); } // behind an open door it is dusk, not nothing
   const spots = flat(0, 6), ring = flat(0.5, 0), M4 = new THREE.Matrix4(); ring.visible = false; made.push(soft);
 
   // ---- somebody who stands here. x, z: the place; o: how far away from it just now; k: a push that swings back
@@ -192,7 +213,7 @@ export function createStage(X) {
   // ---- the rooms, and who is in them
   function room(k) {
     const id = SAME[k] || (ROOMS[k] ? k : 'battle'), r = ROOMS[id]; kind = k; if (place === r) { if (!FIGHT[id]) foes_([]); hosts(id); arrange(); music(id); return; } place = r; for (const g of rooms.values()) g.visible = false; let g = rooms.get(id);
-    if (!g) { g = new THREE.Group(); if (X.pieces.has(r.p)) { const q = X.pieces.make(r.p); q.traverse(o => { o.castShadow = false; o.receiveShadow = true; }); q.position.set(-r.c[0], 0, -r.c[1]); g.add(q); } g.rotation.y = r.ry || 0; rooms.set(id, g); root.add(g); } g.visible = true; light(r); foes_([]); hosts(id); me?.rest(); pal?.rest(); for (const a of [me, pal]) if (a) { a.ox = a.oy = a.oz = a.kx = a.kz = a.kvx = a.kvz = 0; } layers(); arrange(); snap = true; music(id);
+    if (!g) { g = X.pieces.has(r.p) ? hollow(X.pieces.make(r.p), r) : new THREE.Group(); rooms.set(id, g); root.add(g); } g.visible = true; light(r); foes_([]); hosts(id); me?.rest(); pal?.rest(); for (const a of [me, pal]) if (a) { a.ox = a.oy = a.oz = a.kx = a.kz = a.kvx = a.kvz = 0; } layers(); arrange(); snap = true; music(id);
   }
   function hosts(id) { const h = HOST[id], key = h ? id : ''; if ((host?.key || '') === key) return; host?.free(); host = null; if (h && F) { host = somebody('host', { kind: h[0], variant: h[1].variant, size: 1, c: '#ffe0a0', c2: '#ffffff' }, h[1]); host.key = id; layers(); } }
   const music = id => X.audio?.music?.(FIGHT[id] ? 'battle' : null);
@@ -221,7 +242,7 @@ export function createStage(X) {
   function leave() {
     if (gone) return; gone = true; const was = on; on = false; asked++; stop_?.(); veil?.remove(); veil = null; for (const r of [...waits]) r(); waits.clear(); jobs = []; tweens = [];
     if (was) { if (lit) dim(renderer, scene, camera); scene.onBeforeRender = before; scene.onAfterRender = after; look.sun.layers.mask = S0.sun; look.hemi.layers.mask = S0.hemi; camera.layers.mask = S0.mask; camera.position.copy(S0.p); camera.quaternion.copy(S0.q); camera.fov = S0.fov; camera.near = S0.near; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); X.sound?.quiet?.(false); X.audio?.music?.(null); }
-    for (const a of all()) a.free?.(); me = pal = host = null; foes = []; F?.dispose(); F = null; P.clear(); for (const o of P.group || []) o.layers.mask = 1; P.dispose(); root.removeFromParent(); for (const o of made) o.dispose?.(); rooms.clear(); mark.clear();
+    for (const a of all()) a.free?.(); me = pal = host = null; foes = []; F?.dispose(); F = null; P.clear(); for (const o of P.group || []) o.layers.mask = 1; P.dispose(); root.removeFromParent(); for (const o of made) o.dispose?.(); for (const g of rooms.values()) g.userData.free?.(); rooms.clear(); mark.clear();
   }
   return {
     enter, leave, room, friend, foes: foes_, show, aim, layers: MASK, fast(v = true) { quick = !!v; }, get busy() { return busy > 0; }, get kind() { return kind; }, get tall() { return tall; }, get actors() { return { me, pal, foes, host }; }, get lens() { return C; },

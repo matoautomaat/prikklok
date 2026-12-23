@@ -24,7 +24,7 @@ test('the little signs: at most three, and each has a shape', () => {
 });
 test('every line the table asks for is there, in Dutch and Chinese', () => {
   const used = new Set([...src.matchAll(/'(cc\.[a-z.]+[a-z])'/g)].map(m => m[1])), nl = texts('nl'), zh = texts('zh'); assert.ok(used.size > 50);
-  for (const k of used) assert.ok(KEYS.includes(k), k); for (const k of ['play', 'play.pc', 'next', 'end', 'echo']) assert.ok(KEYS.includes('cc.hint.' + k), k);
+  for (const k of used) assert.ok(KEYS.includes(k), k); for (const d of D.DISCIPLINES) assert.ok(KEYS.includes('cc.d.' + d.id), d.id); for (const k of ['play', 'play.pc', 'next', 'end', 'echo']) assert.ok(KEYS.includes('cc.hint.' + k), k);
   for (const k of KEYS.filter(k => k.startsWith('cc.'))) { assert.ok(nl(k) && zh(k), k); assert.doesNotMatch(nl(k), /dienst|rooster|loon|uren|werk/i, k); if (k.startsWith('cc.hint')) assert.ok(nl(k).length <= 56, `${k}: a hint is short`); }
 });
 test('no letter smaller than 12 points', () => {
