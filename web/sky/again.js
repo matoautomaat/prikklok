@@ -4,16 +4,17 @@
 //   export const start = lasting(begin)     begin({ ..., life }) -> { close, pop, debug }
 //   life.hold(o)      the first thing begin does: { close } of what is being built, so it can also be stopped halfway
 //   life.again(why)   take down and build again: 'lost' the card, 'fault' a picture that keeps failing, 'slow' it hangs, 'load' it did not come, 'asked' the button
+//   life.go(more)    somewhere else: the same game with other opts, without a word about it ({ place, from }: another land, main.js)
 //   life.why          '' the first time   life.lean   how many times lighter   life.tired   too often now: ask first
 export const lasting = (begin, { most = 3, span = 6e5, clock = Date.now } = {}) => async function start(o) {
-  let game = null, shut = false, turn = 0, lean = 0, up = null, down = null; const there = new Promise((ok, no) => { up = ok; down = no; }), when = [], // there: the first one that stands, also when that is not the first that was begun
+  o = { ...o }; let game = null, shut = false, turn = 0, lean = 0, up = null, down = null; const there = new Promise((ok, no) => { up = ok; down = no; }), when = [], // there: the first one that stands, also when that is not the first that was begun
     exit = () => { shut = true; o.onExit?.(); };
   async function build(why) {
-    const mine = ++turn, life = { why, lean, get tired() { return when.length >= most; }, hold(h) { if (mine === turn) game = h; }, again: w => (mine === turn ? again(w) : Promise.resolve()) };
+    const mine = ++turn, life = { why, lean, get tired() { return when.length >= most; }, hold(h) { if (mine === turn) game = h; }, again: w => (mine === turn ? again(w) : Promise.resolve()), go: more => { if (mine !== turn) return Promise.resolve(); o.opts = { ...o.opts, ...more }; return again(''); } };
     let g; try { g = await begin({ ...o, onExit: exit, life }); } catch (e) { if (mine === turn) down(e); return; } if (mine !== turn || shut) { g?.close?.(); if (shut) up(); return; } game = g; up();
   }
   function again(why) {
-    if (shut) return Promise.resolve(); const t = clock(); while (when.length && when[0] < t - span) when.shift(); if (why === 'asked') when.length = 0; else when.push(t); if (why === 'lost') lean++;
+    if (shut) return Promise.resolve(); const t = clock(); while (when.length && when[0] < t - span) when.shift(); if (why === 'asked') when.length = 0; else if (why) when.push(t); if (why === 'lost') lean++; if (why) o.opts = { ...o.opts, from: null, back: null, at: null }; // you arrived long ago: back to where you stood, without the flight
     const was = game; game = null; turn++; try { was?.close?.(); } catch (e) { console.warn('sky: closing', e?.message); } return build(why);
   }
   build(''); await there;

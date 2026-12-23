@@ -52,7 +52,7 @@
 .sky-bag .is-new { animation: sky-new .7s cubic-bezier(.2, .8, .2, 1); } .sky-bag .is-less { animation: sky-less .5s ease; }
 @keyframes sky-new { 25% { transform: scale(1.25); color: var(--gold2); } }
 @keyframes sky-less { 35% { transform: scale(.88); } }
-.sky-wish { position: absolute; top: calc(var(--t) + 9px); left: 50%; transform: translate(-50%, -8px); display: flex; align-items: center; gap: 8px; max-width: 56%; opacity: 0; transition: opacity .6s ease, transform .6s ease; }
+.sky-wish { position: absolute; top: calc(var(--t) + 9px); left: 50%; transform: translate(-50%, -8px); display: flex; align-items: center; gap: 8px; max-width: 56%; opacity: 0; transition: opacity .6s ease .4s, transform .6s ease .4s; } /* a moment later: first what stood there goes (the name of a monster) */
 .sky-wish.is-on { opacity: 1; transform: translate(-50%, 0); } .sky-wish.is-on.is-soft { opacity: .62; }
 .sky-wish::before, .sky-say::before { content: ''; position: absolute; z-index: -1; inset: -5px -16px -6px -13px; border-radius: 18px; background: linear-gradient(90deg, rgba(20, 44, 50, .3), rgba(20, 44, 50, .46) 18%, rgba(20, 44, 50, .46) 82%, rgba(20, 44, 50, .3)); } .sky-wish, .sky-say { isolation: isolate; } /* readable before a golden tree and before a cloud */
 .sky-wish .sky-i { font-size: 20px; color: var(--gold2); } .sky-wish b { font: 500 16px/1.25 var(--serif); letter-spacing: .01em; }
@@ -306,12 +306,12 @@ input:focus-visible + .sky-switch { outline: 2px solid var(--gold); outline-offs
 @media (prefers-reduced-motion: reduce) { .dx-in, .dx-c, .dx-c > .sky-face, .dx-line { animation: none !important; } }
 
 /* ---- the name at the top (echo/nametag.js): small and half see-through, in the place of the wish. At most 34 px high */
-.sky-near { position: absolute; top: calc(var(--t) + 3px); left: 50%; transform: translate(-50%, -5px); max-width: calc(100% - 2 * (var(--r) + 48px)); padding: 2px 15px; color: var(--ivory); opacity: 0; transition: opacity .7s ease, transform .7s ease; pointer-events: none; isolation: isolate; text-shadow: 0 1px 2px rgba(18, 44, 52, .45); }
-.sky-near.is-on { opacity: .88; transform: translate(-50%, 0); transition-duration: .4s; } .sky-near::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 17px; background: linear-gradient(90deg, rgba(20, 44, 50, .1), rgba(20, 44, 50, .38) 22%, rgba(20, 44, 50, .38) 78%, rgba(20, 44, 50, .1)); }
+.sky-near { position: absolute; top: calc(var(--t) + 3px); left: 50%; transform: translate(-50%, -5px); max-width: calc(100% - 2 * (var(--r) + 48px)); padding: 2px 15px; color: var(--ivory); opacity: 0; transition: opacity .45s ease, transform .45s ease; pointer-events: none; isolation: isolate; text-shadow: 0 1px 2px rgba(18, 44, 52, .45); }
+.sky-near.is-on { opacity: .88; transform: translate(-50%, 0); transition-duration: .4s; transition-delay: .25s; } .sky-near::before { content: ""; position: absolute; z-index: -1; inset: 0; border-radius: 17px; background: linear-gradient(90deg, rgba(20, 44, 50, .1), rgba(20, 44, 50, .38) 22%, rgba(20, 44, 50, .38) 78%, rgba(20, 44, 50, .1)); }
 .sky-near p { display: flex; align-items: center; justify-content: center; gap: 6px; height: 17px; margin: 0; white-space: nowrap; } .sky-near .is-low { height: 13px; gap: 4px; } .sky-near i { width: 7px; height: 7px; border-radius: 50%; flex: none; box-shadow: 0 0 0 1px rgba(255, 250, 234, .7); } .sky-near b { font: 500 15px/17px var(--serif); overflow: hidden; text-overflow: ellipsis; } .sky-near span { font: 500 11.500px/17px var(--sans); opacity: .82; }
 .sky-near small { font: 500 11.500px/13px var(--sans); opacity: .9; } .sky-near em { display: grid; font-size: 13px; } .sky-near.is-have em { color: var(--gold2); } .sky-near .is-crown { font-size: 13px; color: var(--gold2); }
 .sky-near.is-new .is-low::before { content: attr(data-new); font: 600 11.500px/13px var(--sans); color: var(--gold2); margin-right: 3px; }
-.sky-near.is-in p { animation: dx-fade .35s ease; } .sky.is-near .sky-wish { opacity: 0 !important; transition-duration: .3s; } .sky.is-near-it .sky-tag { display: none; }
+.sky-near.is-in p { animation: dx-fade .35s ease; } .sky.is-near .sky-wish { opacity: 0 !important; transition-duration: .3s; transition-delay: 0s; } .sky.is-near-it .sky-tag { display: none; }
 @media (orientation: landscape) { .sky-near { display: flex; align-items: center; gap: 12px; height: 26px; padding: 0 18px; } }
 
 /* ---- what you find once (echo/book_finds.js): lucky cats per area, chests, clothes and people as dark shapes */

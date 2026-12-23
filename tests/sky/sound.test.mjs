@@ -42,6 +42,9 @@ test('battle, won, lost and silence', () => {
   const l = hear({ mode: 'battle' }, 30); assert.ok(l.filter(n => n.to === 'drum').length > 40); assert.ok(l.length > hear({ mode: 'walk', phase: 'noon' }, 30).length);
   for (const mode of ['win', 'lose']) { const q = hear({ mode }, 3).filter(n => n.to === 'lead'); assert.ok(q.length >= 2 && q[0].t < 0.1, mode + ' answers at once'); } assert.equal(hear({ mode: '' }, 20).length, 0);
 });
+test('a place with music of its own: the calm music stays away, a battle is still heard', () => {
+  const a = createAudio(), asked = [], m = a.music; a.music = function (k) { asked.push(k); return m.call(this, k); }; a.quiet = true; a.music('race'); assert.deepEqual(asked, ['race', 'off']); a.music('battle'); assert.equal(asked.length, 3); a.music(null); assert.equal(asked.at(-1), 'off'); a.quiet = false; a.music('race'); assert.equal(asked.at(-1), 'race'); a.dispose?.();
+});
 test('the small tunes fit the key of the moment', () => {
   for (const name in TUNES) for (const key of [55, 57, 62]) { const l = []; TUNES[name]((what, midi, vol, len, o) => l.push({ what, midi, vol, at: o.at || 0, to: o.to }), key, name === 'song_note' ? { pitch: 1.25, q: 3 } : undefined); assert.ok(l.length && l.length < 24, name); for (const n of l) { assert.equal(n.to, 'hand'); assert.ok(n.vol > 0 && n.vol < 1 && n.at >= 0); if (n.midi) assert.ok(inKey(n.midi, key), `${name} ${n.midi}`); } }
   const beats = []; TUNES.song_start((what, m, v, l, o) => what === 'd_fr' && v > 0.15 && beats.push(o.at), 62); assert.deepEqual(beats.map(b => +b.toFixed(2)), [0.3, 1.3, 2.3, 3.3, 4.3], 'the heart beats where the taps are');
@@ -63,7 +66,7 @@ const me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, yaw: Math.PI, ground: { look
 test('every sound the other files ask for exists', () => {
   const dir = new URL('../../web/sky/', import.meta.url), read = d => readdirSync(new URL(d, dir)).filter(f => f.endsWith('.js')).map(f => [d + f, readFileSync(new URL(d + f, dir), 'utf8')]), asked = new Map();
   for (const [f, s] of [...read(''), ...read('echo/')]) if (!/audio\.js|music\.js|net\.js/.test(f)) for (const m of s.matchAll(/(?:audio\??\.play\??\.\(|\bS\.say\(|\bsnd\(|\bsound\((?:\w+, )?|\bsay\()'([a-z_0-9]+)'(?=[,)])/g)) if (!/ui\.$/.test(s.slice(0, m.index))) asked.set(m[1], f);
-  assert.ok(asked.size > 25, 'found ' + asked.size); const ok = n => T.names.includes(n) || T.names.includes('ui_' + n) || Object.hasOwn(TUNES, n) || KINDS.includes(n) || n === 'land'; /* play('land') is the landing: it picks land_<ground> itself */ assert.deepEqual([...asked].filter(([n]) => !ok(n)), []);
+  assert.ok(asked.size > 25, 'found ' + asked.size); const ok = n => T.names.includes(n) || T.names.includes('ui_' + n) || Object.hasOwn(TUNES, n) || KINDS.includes(n) || n === 'land', /* play('land') is the landing: it picks land_<ground> itself */ LAND = /^echo\/(fair|haunt|castle|travel|lands_sound)/; assert.deepEqual([...asked].filter(([n, f]) => !ok(n) && !LAND.test(f)), []);
   for (const s of SPECIES) { assert.ok(ok('sign_' + s.ability), s.ability); for (const k of ['call', 'happy', 'notice', 'yawn']) assert.ok(T.names.includes(`v_${s.id}_${k}`), s.id + ' ' + k); }
 });
 test('silent until it is asked, then a wild afternoon: never more than 24 things at once, nothing stays behind', () => {

@@ -141,7 +141,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
   const slope = s => Math.atan2(s.y1 - s.y0, 2 * s.lhz);
 
   // the models of a place, before you build it: its module, from courses.js
-  const load = async m => { if (m?.PACK) try { await pieces.add?.(m.PACK, m.PIECES); } catch (e) { missing.push(m.PACK); console.warn('sky: no models for ' + m.PACK + ': ' + (e?.message || e)); } };
+  const load = async m => { if (m?.PACK) try { await pieces.add?.(m.PACK, m.PIECES, m.SHEET); } catch (e) { missing.push(m.PACK); console.warn('sky: no models for ' + m.PACK + ': ' + (e?.message || e)); } };
   function build(course) {
     clear(); C = course; G = new THREE.Group(); scene.add(G); H = createHerds(G, { dress, holed }); S = { live: [], turn: [], own: [], ropes: null, arms: [], bowls: [], balls: null, lamps: null };
     lampOn.fill(0); bellOn.fill(0);
