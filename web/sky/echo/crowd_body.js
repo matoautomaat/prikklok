@@ -21,7 +21,7 @@ const { sin, cos, sqrt, min, max, abs, PI, hypot, floor, atan2, acos } = Math, T
 // a hand: place, where the fingers point, where the palm looks, how far bent, 1 = the arm just hangs, elbow out; face: eyes open, happy arches, smile (width, height), laugh (width, height), brows; sit
 export const G = { hx: 0, hy: 1, hz: 2, hf: 3, ht: 4, ho: 5, lean: 6, twist: 7, side: 8, yaw: 9, down: 10, over: 11, R: 12, L: 25, eyes: 38, joy: 39, sx: 40, sy: 41, tx: 42, ty: 43, brow: 44, sit: 45 }, NG = 46;
 const PLACE = 0, ALONG = 3, PALM = 6, CURL = 9, HANG = 10, ELBOW = 11, SHRUG = 12;
-const FREE = [false, false], held = (P, side) => { for (const n in P.things) if (P.things[n].at === side) return true; return false; };
+const FREE = [false, false], filled = (P, side) => { for (const n in P.things) if (P.things[n].at === side) return true; return false; };
 // how fast each follows (first filter, second filter), and how much the second one swings through (1 = not at all)
 const F1 = new Float64Array(NG), F2 = new Float64Array(NG), D2 = new Float64Array(NG).fill(0.9);
 { const set = (a, n, p, q, d = 0.9) => { for (let i = a; i < a + n; i++) { F1[i] = p; F2[i] = q; D2[i] = d; } }; set(0, 3, 8, 12); set(3, 3, 8, 11, 0.8); set(6, 3, 7.5, 10, 0.78); set(9, 3, 8.5, 11, 0.82); for (const h of [G.R, G.L]) { set(h, 3, 11, 19, 0.92); set(h + 3, 6, 9, 15, 0.8); set(h + 9, 1, 14, 22, 0.9); set(h + 10, 1, 8, 13, 1); set(h + 11, 2, 7, 11, 0.9); } set(38, 1, 40, 60, 1); set(39, 6, 16, 26, 0.9); set(45, 1, 8, 12, 1); }
@@ -183,7 +183,7 @@ export async function createBodies(look, recipes) {
       const kx = m * (0.07 + 0.10 * sit + P.knees * 1.5 * sit) + sin(ya) * 0.7; reach(l.T, l.S, X[l.F], l.up, l.low, l.l1, l.l2, x, y, z, kx, 0.30 * sit, 1); turn(R[l.F], ya, up, 0); if (l.B !== undefined) { child(l.B, l.F); mul(R[l.B], R[l.F], turn(T2, 0, -clamp(up, 0, 1.0) * 0.95, 0)); }
     }
     // arms
-    FREE[0] = k[G.R + HANG] > 0.98 && !held(P, 'R'); FREE[1] = k[G.L + HANG] > 0.98 && !held(P, 'L'); const rest = ease(P, dt, idle, FREE);
+    FREE[0] = k[G.R + HANG] > 0.98 && !filled(P, 'R'); FREE[1] = k[G.L + HANG] > 0.98 && !filled(P, 'L'); const rest = ease(P, dt, idle, FREE);
     for (let a = 0; a < 2; a++) {
       const l = P.limb[a], o = l.o, m = l.m, r = R[I.chest], q = X[I.chest], H = X[l.H], hang = clamp(k[o + HANG], 0, 1); let j = l.joint, x = k[o], y = k[o + 1], z = k[o + 2], jx = q[0] + r[0] * j[0] + r[3] * j[1] + r[6] * j[2], jy = q[1] + r[1] * j[0] + r[4] * j[1] + r[7] * j[2], jz = q[2] + r[2] * j[0] + r[5] * j[1] + r[8] * j[2];
       let d0 = k[o + 3], d1 = k[o + 4], d2 = k[o + 5], n0 = k[o + 6], n1 = k[o + 7], n2 = k[o + 8];
