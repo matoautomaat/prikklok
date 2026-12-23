@@ -31,7 +31,7 @@ const TEMPO = 22;                           // added to speed: twice as quick is
 const UP = 1.3, DOWN = 0.77, LIFT = 3;      // lifted, lowered, for so many turns
 const BURN = 0.055, SOAK = 1.3, ROOT = 1.35, DAZZLE = 0.34, STIFF = 0.7, SAFE = 2; // the statuses; SAFE: turns without a new one after it
 const LUCK = 0.06, LUCKY = 1.4, SPREAD = 0.12; // now and then a beautiful one; and a little more or less every time
-const LATE = 14, LATER = 1.06;              // after so many turns everything hits harder and harder: it always ends
+const LATE = 14, LATER = 1.08;              // after so many turns everything hits harder and harder: it always ends
 const DODGE = 0.68;                          // how surely a dodge makes the next blow miss
 const SOFTEN = 0.02;                        // a level more counts, but not twice: of every level between you this part is taken off again
 const WILD = 0.86;                          // a wild one plays, it does not train: its blows are lighter (not those of an elder)
@@ -51,8 +51,8 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 // mine, theirs: one to six creatures { id, species, stage, level, temper, hue } + { moves, left (0..1), used: { move: n }, elder }
 // kind 'wild' | 'trainer'; skill 'easy' | 'hard' | 'master': how clever the other side is
 // catching(info) -> chance: what a lantern does (the rules for that live elsewhere)
-export function createField({ seed, mine, theirs, kind = 'wild', skill = kind === 'wild' ? 'easy' : 'hard', catching = null }) {
-  const R = rng(seed >>> 0), log = [], front = [0, 0];
+export function createField({ seed, mine, theirs, kind = 'wild', skill = kind === 'wild' && !theirs.some(c => c.elder) ? 'easy' : 'hard', catching = null }) {
+  const R = rng(seed >>> 0), log = [], front = [0, 0], strong = new Set();
   let ev = [], now = 0, count = 0, need = null, result = null;
 
   const sides = [mine, theirs].map((list, s) => list.slice(0, 6).map((c, i) => {
@@ -117,6 +117,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   function useMove(u, x, M, style) {
     const f = M.effect ?? {}, y = STYLES[style], w = foresee(u, x, M, style), m = u.moves.find(o => o.id === M.id), wants = M.power > 0 || f.status || f.down || f.push;
     if (m) m.left -= y.breath;
+    if (style === 'strong') strong.add(u.species);
     say('move', u, { move: M.id, style, look: M.look, to: wants ? [x.s, x.i] : [u.s, u.i] });
     let hits = true;
     if (wants && u.status?.id === 'dazzle' && R() < DAZZLE) { hits = false; say('miss', x, { from: [u.s, u.i], why: 'dazzle' }); }
@@ -163,9 +164,10 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     for (const k in u.lifts) if (u.lifts[k]) u.lifts[k] -= u.lifts[k] > 0 ? 1 : -1;
     for (const x of [sides[1 - u.s][front[1 - u.s]], u]) if (x.hp <= 0 && !x.tired) { x.tired = true; x.status = null; x.guard = null; x.shield = 0; say('tired', x); }
   }
+  function tick(u) { u.turns++; u.here++; if (++count === LATE) ev.push({ k: 'late' }); }
   function doTurn(u, c) { // one turn of whoever is up
     const x = me(1 - u.s); let wait;
-    u.turns++; u.here++; count++;
+    tick(u);
     if (c.lantern) {
       const chance = clamp(+catching(info(c.lantern)) || 0, 0, 1), r = R(), caught = r < chance;
       ev.push({ k: 'lantern', s: x.s, i: x.i, lantern: c.lantern, chance, sways: caught ? 3 : clamp(1 + Math.floor(3 * chance / Math.max(r, 0.01)), 1, 3), caught });
@@ -188,7 +190,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
       const u = me(0).at <= me(1).at ? me(0) : me(1);
       now = u.at; u.guard = null;
       say('turn', u);
-      if (u.status?.id === 'sleepy') { say('skip', u, { status: 'sleepy' }); count++; u.turns++; u.at = now + span(u, 100); after(u); ev.push({ k: 'row', order: order() }); continue; }
+      if (u.status?.id === 'sleepy') { say('skip', u, { status: 'sleepy' }); tick(u); u.at = now + span(u, 100); after(u); ev.push({ k: 'row', order: order() }); continue; }
       if (u.s === 0) { need = 'choice'; return; }
       doTurn(u, think(u, skill, R));
       if (!me(0).tired && !me(1).tired) ev.push({ k: 'row', order: order() });
@@ -198,7 +200,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     need = null;
     const won = how === 'beaten' || how === 'caught', busy = Math.max(1, ...sides[0].map(u => u.turns));
     result = {
-      won, how, turns: log.length, beaten: sides[1].filter(u => u.tired).map(u => u.i), caught: sides[1].find(u => u.gone)?.i ?? null,
+      won, how, turns: log.length, beaten: sides[1].filter(u => u.tired).map(u => u.i), caught: sides[1].find(u => u.gone)?.i ?? null, strong: [...strong],
       xp: sides[0].map(u => ({ id: u.id, n: Math.round(sides[1].reduce((n, x) => n + worth(u, x), 0) * (0.5 + 0.5 * u.turns / busy)) })),
       team: sides[0].map(u => ({ id: u.id, left: u.left, used: Object.fromEntries(u.moves.filter(m => m.left < m.uses).map(m => [m.id, m.uses - m.left])) })),
     };
@@ -332,5 +334,5 @@ export function playField({ choices = [], ...o }) {
   const F = createField(o);
   let ok = Array.isArray(choices) && choices.length <= 400;
   if (ok) for (const c of choices) if (!F.act(c)) { ok = false; break; }
-  return { ok, done: F.done, result: F.result, F };
+  return { ok, done: F.done, result: F.result, strong: F.result?.strong ?? [], F };
 }

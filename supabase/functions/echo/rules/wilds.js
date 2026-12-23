@@ -11,7 +11,7 @@ import { MIN, skyAt } from './clock.js';
 
 export const WINDOW = 6 * MIN;
 export const GRACE = 90000; // so long after it left you can still finish befriending one
-export const LEVELS = { camp: [2, 3], meadow: [2, 4], grove: [4, 6], falls: [4, 6], ember: [5, 8], crags: [6, 9], moon: [9, 12] };
+export const LEVELS = { camp: [2, 3], meadow: [2, 4], grove: [4, 6], falls: [4, 6], ember: [5, 8], crags: [6, 9], moon: [9, 12], crown: [12, 16] };
 const NEAR = 4; // so many homes round the camp are always taken, by common ones (on dry land, where they all like it)
 const GROUP = 10; // every tenth window starts afresh, so no phone has to look back further than an hour
 const FIT = { // which body feels at home in which sort of place (missing = 1)
@@ -21,7 +21,7 @@ const FIT = { // which body feels at home in which sort of place (missing = 1)
   air: { crab: 0, quad: 0, hopper: 0, bird: 0 },
   wood: { crab: 0.4, float: 0.6, flyer: 0.8, serpent: 0.5 },
 };
-const fit = (kind, rig) => FIT[kind]?.[rig] ?? 1;
+export const fit = (kind, rig) => FIT[kind]?.[rig] ?? 1;
 const cap = s => (s.rarity === 'rare' || s.rarity === 'mythic' ? 1 : 2);
 const living = area => (area === 'camp' ? 'meadow' : area);
 const tempers = Object.keys(TEMPERS), hues = Object.keys(HUES);

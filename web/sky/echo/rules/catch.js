@@ -17,7 +17,7 @@ export const MATERIALS = {
   quartz: { name: ['Kwarts', '石英'], color: '#e8eef4', n: 1, back: 6 * MIN, hand: 'stone', true: ['Kwarts bestaat uit silicium en zuurstof. Veel zand op het strand is fijngemalen kwarts.', '石英由硅和氧组成。海滩上的沙子有很多就是磨碎的石英。'] },
   jade: { name: ['Jade', '玉'], color: '#5fb48a', n: 1, back: 15 * MIN, hand: 'tide', true: ['Jade is de naam van twee stenen: nefriet en jadeïet. Nefriet is een van de taaiste stenen die er zijn.', '玉其实是两种石头：软玉和硬玉。软玉是世上最坚韧的石头之一。'] },
   amber: { name: ['Barnsteen', '琥珀'], color: '#e39a2d', n: 1, back: 25 * MIN, hand: 'ember', true: ['Barnsteen is geen steen maar hars van bomen, miljoenen jaren oud. Soms zit er een insect in.', '琥珀不是石头，而是几百万年前的树脂，里面有时还留着一只小虫。'] },
-  star: { name: ['Sterrensteen', '星石'], color: '#8f9bf0', n: 1, back: 90 * MIN, hand: 'dusk', true: ['Dit is een meteoriet: steen of ijzer uit de ruimte. De oudste zijn ruim 4,5 miljard jaar oud, ongeveer zo oud als de zon.', '这是陨石：从太空落下的石头或铁。最古老的有四十五亿多年，和太阳差不多一样老。'] },
+  star: { name: ['Sterrensteen', '星石'], color: '#8f9bf0', n: 1, back: 120 * MIN, hand: 'dusk', true: ['Dit is een meteoriet: steen of ijzer uit de ruimte. De oudste zijn ruim 4,5 miljard jaar oud, ongeveer zo oud als de zon.', '这是陨石：从太空落下的石头或铁。最古老的有四十五亿多年，和太阳差不多一样老。'] },
 };
 // How many places with what in every zone. Each place has an id (`s_grove_jade2`); where it stands comes from the map,
 // which puts a thing at that id. The server knows the ids already, so the two can be made apart from each other.
@@ -39,7 +39,7 @@ export const LANTERNS = {
   paper: { name: ['Papieren lantaarn', '纸灯笼'], color: '#f4e3c0', k: 1, of: { stones: { reed: 2, quartz: 1 } }, note: ['Riet voor het papier, kwarts voor het licht.', '芦苇做纸，石英发光。'] },
   jade: { name: ['Jade lantaarn', '玉灯笼'], color: '#6fc79b', k: 1.6, of: { lanterns: { paper: 1 }, stones: { jade: 2 } }, note: ['Jade blijft koel en geeft rustig licht.', '玉摸起来凉凉的，光也很安静。'] },
   gold: { name: ['Gouden lantaarn', '金灯笼'], color: '#f0b23c', k: 2.5, of: { lanterns: { jade: 1 }, stones: { amber: 2 } }, note: ['Licht door barnsteen heeft de kleur van goud.', '光透过琥珀，就成了金色。'] },
-  sky: { name: ['Hemellantaarn', '天灯'], color: '#9aa6ff', k: 4.5, of: { lanterns: { gold: 1 }, stones: { star: 1 } }, note: ['Een sterrensteen kent de weg in het donker.', '星石在黑暗中也认得路。'] },
+  sky: { name: ['Hemellantaarn', '天灯'], color: '#9aa6ff', k: 4.5, of: { lanterns: { gold: 1 }, stones: { star: 2 } }, note: ['Een sterrensteen kent de weg in het donker.', '星石在黑暗中也认得路。'] },
 };
 const each = (of, f) => { for (const bag in of) for (const k in of[bag]) f(bag, k, of[bag][k]); };
 export function canMake(kind, bag) { // how many of these you can make now
@@ -102,7 +102,7 @@ export const oddsIn = (luck, { foe, best, lantern }) => ({ ...luck, rarity: foe.
 // How much it would notice of you when you go on like this, 0..1. distance in metres, speed in metres a second (walking 2.2,
 // running 5), crouch and grass true or false, side: 1 you are in front of it .. -1 behind it, temper: a shy one hears more.
 export function noticeOf({ distance, speed = 0, crouch = false, grass = false, side = 1, temper = 'calm' }) {
-  const reach = (5 + (TEMPERS[temper]?.near ?? 4)) * (0.45 + 0.275 * (clamp(side, -1, 1) + 1)) * (0.45 + 0.25 * Math.min(6, speed)) * (crouch ? 0.6 : 1) * (grass ? 0.7 : 1);
+  const reach = (5 + (TEMPERS[temper]?.near ?? 4)) * (0.35 + 0.325 * (clamp(side, -1, 1) + 1)) * (0.45 + 0.25 * Math.min(6, speed)) * (crouch ? 0.6 : 1) * (grass ? 0.7 : 1);
   return clamp(1.5 - distance / reach, 0, 1); // right beside `reach` it already looks up; at half of it, it has seen you
 }
 // from what it noticed (seen) towards that, dt seconds later: up in a second or so, down again slowly

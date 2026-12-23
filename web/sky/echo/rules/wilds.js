@@ -11,7 +11,7 @@ import { MIN, skyAt } from './clock.js';
 
 export const WINDOW = 6 * MIN;
 export const GRACE = 90000; // so long after it left you can still finish befriending one
-export const LEVELS = { camp: [2, 3], meadow: [2, 4], grove: [4, 6], falls: [4, 6], ember: [5, 8], crags: [6, 9], moon: [9, 12], crown: [12, 16] };
+export const LEVELS = { camp: [2, 3], meadow: [2, 4], grove: [5, 7], falls: [8, 10], ember: [11, 13], crags: [14, 16], moon: [17, 20], crown: [21, 24] }; // every zone a little stronger than the one before, in step with its temple (temples.js)
 const NEAR = 4; // so many homes round the camp are always taken, by common ones (on dry land, where they all like it)
 const GROUP = 10; // every tenth window starts afresh, so no phone has to look back further than an hour
 const FIT = { // which body feels at home in which sort of place (missing = 1)

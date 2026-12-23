@@ -158,8 +158,9 @@ export function createCore(db, world = WORLD) {
     },
     team(x) { // party: up to six, the first one stands in front and the first three walk along; moves: { creature: [up to four it knows] }
       const { p } = x, { party, moves } = x.args, mine = id => x.list.some(c => c.id === id), fine = (l, n) => Array.isArray(l) && l.length <= n && new Set(l).size === l.length && l.every(mine);
+      if (party !== undefined && (!fine(party, PARTY) || !party.length)) no('bad');
       const fight = x.args.fight ?? (party?.length >= 3 ? party.slice(0, 3) : p.team.fight), walk = x.args.walk ?? (party ? party.slice(0, 3) : p.team.walk);
-      if ((party !== undefined && (!fine(party, PARTY) || !party.length)) || !fine(fight, 3) || !fine(walk, 3)) no('bad');
+      if (!fine(fight, 3) || !fine(walk, 3)) no('bad');
       if (fight.length < Math.min(3, x.list.length)) no('need_three');
       if (moves !== undefined) {
         if (!moves || typeof moves !== 'object' || Array.isArray(moves)) no('bad');
