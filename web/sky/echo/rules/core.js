@@ -53,7 +53,7 @@ export const newPlayer = now => ({
   bag: { crystals: 0, dumplings: 0, shards: Object.fromEntries(Object.keys(FAMILIES).map(f => [f, 0])), stones: Object.fromEntries(Object.keys(MATERIALS).map(k => [k, 0])), lanterns: { paper: 5, jade: 0, gold: 0, sky: 0 } },
   team: { fight: [], walk: [] }, trust: {}, spar: {}, book: {}, got: {}, gone: [], hold: null,
   keepers: {}, lost: {}, things: [], spots: {}, wonders: {}, share: false, met: {},
-  v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [],
+  v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [], fight: null, // fight: the one that is going on; only that one counts
   helped: 0, pace: { n: 60, d: 12, g: 30, at: now }, done: [],
 });
 // A save from before the lanterns and the temples: what it had stays as it was, the new things come beside it.
@@ -335,7 +335,8 @@ export function createCore(db, world = WORLD) {
       if (p.pace.d < 1) no('slow');
       p.pace.d--;
       f = { ...f, seed: Math.floor(x.roll() * 4294967296) >>> 0, mine };
-      return { fight: await x.t.addFight({ ...f, at: now }), ...f };
+      p.fight = await x.t.addFight({ ...f, at: now });
+      return { fight: p.fight, ...f };
     },
     async fightEnd(x) { // { fight, choices (F.log) } -> who won and everything that comes of it
       const { p, now } = x, { fight, choices } = x.args, bag = p.bag.lanterns, thrown = {};
@@ -344,6 +345,7 @@ export function createCore(db, world = WORLD) {
       const f = await x.t.fight(fight);
       if (!f || f.staff !== x.staff) no('gone');
       if (f.result) return { ...f.result, again: true }; // decided already: nothing twice
+      if (p.fight !== f.id || (f.kind === 'wild' && p.gone.includes(f.vs))) no('gone'); // you began another one, or that animal has gone home or with you already
       if (now - f.at > 3 * 60 * MIN) no('old');
       const r = playField({ seed: f.seed, mine: f.mine, theirs: f.theirs, kind: f.kind, skill: f.skill, choices, catching: f.luck && catchingOf(f.luck) });
       if (!r.ok || !r.done) no('bad');
@@ -374,6 +376,7 @@ export function createCore(db, world = WORLD) {
         if (how !== 'caught' && Object.keys(thrown).length) x.knows(w.species);
         x.part('hold');
       }
+      p.fight = null;
       await x.t.endFight(f.id, out, now);
       return out;
     },
@@ -421,7 +424,7 @@ export function createCore(db, world = WORLD) {
       const { p, now } = x, t = isId(x.args.id) ? trials.get(x.args.id) : null, { ms, steps } = x.args, day = Math.floor(now / DAY);
       if (!t) no('bad');
       if (t.kind === 'run' && !(Number.isFinite(ms) && ms >= t.least * 1000 && ms < 60 * MIN)) no('bad');
-      if (t.kind === 'push' && t.rows && !pushSolved(t.rows, steps)) no('bad');
+      if (t.kind === 'push' && !(t.rows && pushSolved(t.rows, steps))) no('bad');
       const was = p.trials[t.id], first = !was, best = t.kind === 'run' ? Math.min(Math.round(ms), was?.best ?? Infinity) : null;
       p.trials[t.id] = { n: (was?.n ?? 0) + 1, day, ...(best === null ? {} : { best }) };
       x.part('trials');

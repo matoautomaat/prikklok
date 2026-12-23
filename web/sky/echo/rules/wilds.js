@@ -80,7 +80,7 @@ function deal(A, n, before, after) {
     const weigh = (sp, easy) => {
       const w = likes(sp, A.key);
       if (!w || (s.near && sp.rarity !== 'common') || (!easy && !fits(sp, i))) return 0;
-if (own.has(sp) && own.get(sp) !== i) return 0;
+      if (own.has(sp) && own.get(sp) !== i) return 0;
       return RARITY[sp.rarity].weight * w * fit(s.home.kind, sp.rig) * (sp.times[sky.phase] ?? 1) * (sp.weather[sky.weather] ?? 1) * (before?.[i]?.id === sp.id ? 0.5 : 1);
     };
     // first by weight alone, so a rare one stays rare; is that kind here already, then one of the others that still fits

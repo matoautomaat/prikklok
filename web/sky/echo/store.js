@@ -25,7 +25,7 @@ const LATER = {
   pet: s => s,
   place(s, a) { const spots = { ...s.spots }; for (const k in spots) if (k === a.spot || spots[k] === a.item) delete spots[k]; if (a.item) spots[a.spot] = a.item; return { ...s, spots }; },
   share: (s, a) => ({ ...s, share: a.on }),
-  release: (s, a) => ({ ...s, creatures: s.creatures.filter(c => c.id !== a.id), team: { fight: s.team.fight.filter(i => i !== a.id), walk: s.team.walk.filter(i => i !== a.id) } }),
+  release: (s, a) => ({ ...s, creatures: s.creatures.filter(c => c.id !== a.id), team: { fight: s.team.fight.filter(i => i !== a.id), walk: s.team.walk.filter(i => i !== a.id) }, party: s.party.filter(i => i !== a.id) }),
   duelEnd: s => s, fightEnd: s => s,
 };
 const WAIT = [1200, 2500, 5000, 10000, 20000, 30000], sleep = (ms, win) => new Promise(r => { const t = setTimeout(done, ms); function done() { clearTimeout(t); win?.removeEventListener?.('online', done); r(); } win?.addEventListener?.('online', done); });
