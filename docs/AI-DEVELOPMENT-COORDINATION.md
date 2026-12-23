@@ -1,0 +1,157 @@
+# Working together on Wolkentuin (Echo Isles)
+
+For every AI developer on this project. Start with [`/AGENTS.md`](../AGENTS.md) (the rules), then this. Everything here was read from the code on 23-12-2026;
+where the code and this text differ, the code is right: please repair the text. Design notes: `ECHO-ISLES.md`, `CLOUD-GARDEN.md`, `DISNEY-PARK.md`.
+
+## 1. Who does what
+| developer | part | branch | own folder |
+|---|---|---|---|
+| **Claude** (lead) | core game, worlds, travelling, characters, creatures, people, playing together, server, joining and releasing | `feature/*`, `claude/*` | everything not named below |
+| **ChatGPT Astra, combat** | real-time fighting: hero, skills, equipment, enemies, bosses | `astra/realtime-combat` | `web/sky/combat/`, `echo/rules/hero.js`, `echo/rules/hunt.js`, `tests/sky/realtime-*` |
+| **Grok** | The Castle of Echoes: dungeon with rooms, cards, relics | `grok/castle-of-echoes` (please use this name) | `web/sky/echo/dungeon/`, `tests/sky/dungeon*` |
+| **ChatGPT Astra / Codex, park** | theme park on its own lion turtle (Disney Park) | `astra/disney-park` | `web/sky/places/park*.js`, `web/sky/echo/park.js`, `web/sky/echo/park/`, `tests/sky/park*` |
+
+One owner per part. Need a change in somebody else's part? A few lines are fine; say so in the commit message. More than that: write it under "Open questions" below.
+
+## 2. What is really finished (update your own row)
+| part | state on 23-12-2026 |
+|---|---|
+| Six worlds, boat between them, 43 kinds of creatures, turn fights, temples, giants, book, wear, race, playing together | **live** |
+| Disney Park | **live** (6c3354d up to a4a6819). Its rides keep progress on the phone only; no seats shared between players |
+| Real-time combat | **playable on the test page only** (`astra/realtime-combat`, e5d60e6): wild ones, giants and two own bosses, touch buttons, equipment page, catching song. **Not for staff yet**, see 5 |
+| Castle of Echoes, real-time | **not started in this repository**. Grok's card version (turn by turn) exists in Grok's own preview; a build of it into the game (`web/sky/echo/cards/`) is almost done on `feature/cards`, not released |
+| In progress at Claude | 54 new kinds (`feature/beasts`); faster loading, fewer stones, small map, better background people, bigger ship with captain, chat with colleagues (`feature/polish`); 15 mini-games at the fair (`feature/games`) |
+| Three-player co-op, rankings, daily challenges, endless mode | **do not exist**, on no branch |
+
+## 3. How the game is built
+Plain JavaScript modules, no framework, no build step, three.js 0.188 from `web/vendor/`. Strict content rules (`web/_headers`): no scripts, fonts or data from outside.
+
+| file | what |
+|---|---|
+| `web/sky/main.js` | the game itself: loop, states (`load play book photo duel result`), which parts are loaded, what the action button does |
+| `sim.js` | movement, 60 fixed steps a second, no DOM and no clock. Constants `P`, `floorAt(C, x, z, y)`, `createRace`, `newRunner` |
+| `camera.js` `input.js` `ui.js` `texts.js` `sky.css` | camera, stick/keys/controller, buttons, all words (nl, zh), style |
+| `world.js` `look.js` `nature.js` `herd.js` `fx.js` | drawing, light and hours, ground and plants, thinning out by distance, particles |
+| `people.js` `moves.js` `wear.js` | characters, their movements, their clothes |
+| `places/<key>.js` + `echo/<key>.js` | a world: its solid ground (runs in tests too) + its living part |
+| `echo/beasts.js` + `echo/beasts/<id>.js` | creatures |
+| `echo/rules/*.js` | all rules: no DOM, no three.js, no `Date.now()`, no `Math.random()`. **The browser and the server run the same files** |
+| `supabase/functions/echo/` | the only server function of the game; `rules/` there is a copy (`node tests/echo/copy.mjs`) |
+
+**Parts.** `main.js` loads a part with `need_(key, './echo/x.js', 'createX', extra)`; it gets `{ W, C, w, cam, me, beasts, ui, audio, fx, look, pieces, store, root, lang, ... }`.
+It returns an object with `update(dt, …)` and `dispose()`. Called through `guard(key, o => …)`, so one broken part never stops the game. Load late, clean up everything in `dispose()`.
+
+### Shared files (everybody touches them: add lines, never rewrite or reformat)
+`main.js`, `camera.js`, `input.js`, `sim.js`, `world.js`, `nature.js`, `look.js`, `ui.js`, `texts.js`, `sky.css`, `courses.js`, `echo/travel.js`, `echo/store.js`, `places/turtle.js`,
+`echo/rules/core.js`, `echo/rules/species.js`, `echo/rules/lands.js` (written by a script).
+
+## 4. Shared interfaces (use these, do not make a second one)
+**Player** `p` (`newRunner`): `x y z vx vy vz yaw`, `ground` (what you stand on, or null), `air`, `jumps`, `glide`, `slide`, `dive`, `climb`, `vine`, `rail`, `stun`, `safe`, `dead`.
++y is up, metres, yaw 0 looks along +z. **Only `sim.js` moves the player.** From outside: `set(x, y, z, yaw)` in `main.js`, or `W.knock(p, vx, vy, vz)` for a push (you keep control).
+
+**Input** `input.read()` gives `{ x, z, jump, act, … }` once per step; `input.surface('modal')` while a box is open (clears held keys), `surface(null)` after.
+
+**Events of movement** `W.ev`, emptied each step: `{ type, id, x, y, z, … }` with `jump jump2 land glide slide dive smash wall hit respawn lantern …`.
+**Events of combat** `F.events` (Astra), same idea: read them after each `F.step()`, never keep them.
+
+**Health and damage.** Two kinds that must not be mixed: a creature's `left` (0..1) in the turn fights, kept on the server; the hero's `hp`, which lives only as long as one fight.
+
+**Save.** One row per person in `echo_players.data` (`newPlayer` in `core.js`), creatures in `echo_creatures`, fights in `echo_fights`.
+- Add fields, never rename or remove. Old saves have no such field: `p.x ??= …` (see `renew`). Give the browser its part by one line in `PARTS`.
+- `store.state` is read only. Change by `store.do(action, args)`; the server answers with what changed. The server never believes amounts, damage, loot or time from the browser.
+- `sky.save.<id>` on the phone (`profile.js`): clothes, settings, last place. Lost with the phone, so nothing of value there.
+
+| what | where |
+|---|---|
+| inventory | `p.bag { crystals, dumplings, shards, stones, lanterns }`; give with `x.give({...})` in `core.js` |
+| clothes and playable people | `echo/rules/wear.js`, `p.owned { wear, people }` |
+| equipment and skills of the hero | `echo/rules/hero.js`, `p.hero` (Astra). Never in the creatures' bag |
+| creatures: whose, team | `echo_creatures`; `p.party` (six), `p.team.walk` (three that walk along; also the companions in real-time fights) |
+| rewards | only in the rules on the server, once per fight id |
+| checkpoints | the world puts you back where you last stood safely; `C.checkpoints` in race places. The climb to the sky castle has none, on purpose |
+
+**A new world.** 1. `places/<key>.js` with `makeCourse()`, `WORLD`. 2. one line `{ key, land: true, load }` in `courses.js`. 3. name, place and colours in `HERD` (`places/turtle.js`).
+4. `node tests/sky/lands.test.mjs --write`, then `node tests/echo/copy.mjs`. The boat, the map and the veil work by themselves. Test with `play.html?place=<key>`.
+
+**Travelling.** `echo/travel.js`: `go(key)` takes a world down and builds the next; nothing of the old one stays in memory. No second way of travelling, no extra loading screen.
+
+**Playing together.** No game server: phones tell each other their place over one Supabase channel per world (`echo/together.js`), at most 12 people, about 4 messages a second each.
+Off until a person switches it on. Only first name, look and place are sent; everything that comes in is checked (`cleanName`, `cleanLook`, `unpack`, `raceWord`).
+It is fine for seeing each other and racing. **It is not proof**: no reward, damage or ranking may depend on what another phone says.
+
+## 5. Combat: how it comes into the game (branch at e5d60e6, 21:31)
+The real-time fight is its own part, `parts.combat` (`web/sky/combat/integration.js`, `createHunt`), beside the turn fight `parts.duel` (`echo/duel.js`). It is loaded only when `opts.combat && !call`:
+**on the test page `play.html` it runs, for staff it is off.** That is the right way; keep this switch until the list below is done. Try it: `play.html?combat=demo`, `?combat=raijin`; `?combat=0` gives the old fight.
+
+| word | called by `main.js` |
+|---|---|
+| `meet({ wild } or { giant, ... } or { boss })` | from the button until it is over → `{ won, how }` |
+| `on`, `paused` | a fight runs; a page of it is open (everything else waits) |
+| `move(input, I)` then `step()` | 60 times a second: before and right after `W.step()` |
+| `frame(dt, at, L)`, `pose(X, dt)` | every picture: camera and effects; the layer on top of walking |
+| `challenge()`, `back()`, `stop()`, `dispose()` | a boss near you; Escape; stop at once; clean up |
+
+Trainers in temples and guards in the lands stay turn by turn for now. The turn fight stays until everything has a real-time version.
+
+**Before staff get it (Astra):**
+1. **The recording is far too big.** `profile_record.js` sends a row for each step that differs. Two minutes of moving is about 1.2 MB (measured on made-up rows of the same shape); the server takes `MAX_BODY` = 24 000 characters,
+   so a real fight would be refused at the end. On the test page nothing goes to a server, so you do not see it there. Make it small (whole numbers, only changes, fewer rows). If the limit must go up, ask the lead.
+2. **The server has no engine yet**: `index.ts` gives no `realtime`, so `hunt` answers `locked`. Right for now. Decide with the lead how the player's path is checked and what may be earned on that basis.
+3. The replay knows the maps isles, peak and castle. For creatures in other worlds: `openPlace` in `courses.js`, or the turn fight there. The map on the server and on the phone must be the same version.
+4. Work with any id in `species.js`: 54 new kinds are coming. No list of ids that has to be complete.
+5. Try a real thumb on a phone, both ways up; the camera with a creature behind a tree; two minutes of fighting without a hiccup on `tier=low`.
+6. Not a punishment: losing costs nothing, a fight is never forced on somebody who only wants to walk around (it starts only on your own attack: good).
+
+The fighting itself (hits, skills, cooldowns, dodge, status effects) belongs to Astra. Nobody else builds a second version.
+
+**For Grok, the castle on top of it:** use `createCombat({ player, enemies, companions, stats, seed, floor, visible })`, `F.step(input)`, `F.events`, `SKILLS`, `REACTIONS`. A card changes `stats` or reacts to `F.events`;
+do not copy the engine. Missing something? Ask Astra for a hook ("Open questions"). A run lives beside the other progress, for example `p.dungeon`; its gold ends with the run. Rooms are made of solids in `C`, like every world.
+Rankings only for runs the server has checked itself, voluntary, never tied to work.
+
+## 6. Creatures
+`echo/rules/species.js` (numbers, family, role, rarity, moves) + `echo/beasts/<id>.js` (how it moves) + `art/sky/beasts/<id>.py` → `assets/beasts/<id>.pack` (young and grown in one file).
+Families: ember > bloom > stone > storm > tide > ember; dusk stands outside. In the scene: `beasts.make(id, stage, { hue })` → `B` with `place walk do lookAt mood glow fade`.
+Near at most 7000 triangles, light version 1200, 26 bones, pack 150 kB. Only original designs.
+
+## 7. Characters and movement
+Playable: `lan bo xin asami masker` (`people.js`). One skeleton (`art/sky/rig.py`), movements in `assets/moves.pack` (`art/sky/moves.py`), played by `moves.js`.
+A one-off movement: `X.anim = '<clip>'`, and `null` when done. Something on top of walking (a blow, a spell): a layer after `people.pose()`, as in `combat/view_pose.js`. Do not make a second skeleton.
+
+## 8. Speed
+- Phones run `low` or `medium`, never `high`. A phone has about 120 draw calls and 220 000 triangles a picture. Total pixels are limited in `world.js` (`PIXELS`).
+- First picture within 6 MB. Load the rest later and without a hiccup. A new world adds nothing to the start of the others.
+- In the loop: no new objects each picture, no `await`, no reading of layout. Effects drop extra decoration when it is busy, never the danger signs.
+- Always look at a fight with the real camera on a phone size: a camera without a place gives a black screen (it happened).
+
+## 9. Files and database
+- Models: Python in `art/sky/` → `.pack` (+ `.webp`) in `web/sky/assets/`. Commit both. Never edit a pack by hand.
+- Tables `echo_players`, `echo_creatures`, `echo_duels`, `echo_fights` (`supabase/echo.sql`, `echo2.sql`): row security on, no rights for the browser, only the function `echo` gets in. New things go in `data`, so usually no new column is needed.
+- Only the lead puts a function or table on the real server. Rules and web go live together, the server first.
+
+## 10. How something gets live
+1. Your branch, up to date with `main`, all tests run, your row in 2 updated. Open a pull request or tell the owner.
+2. The lead reads it (network calls, database, staff data, size), joins it in a separate folder, runs all tests, plays it on phone and PC size, checks that no menu doubles and a fight starts.
+3. Server if the rules changed, then `main`, then a look at the real site.
+
+The park went straight to `main` several times. It worked, but one time the server copy of `lands.js` was forgotten and a test failed on the live version. Please use the branch.
+
+## 11. Known clashes (23-12-2026, tried with `git merge-tree`)
+| between | files |
+|---|---|
+| `main` and `feature/polish` | camera, input, main, nature, pieces, world, sky.css, travel, tests boat + travel (both sides worked on loading and the ferry). Claude solves this |
+| `main` and `feature/cards` | sky.css (both added at the end) |
+| `main` and `feature/beasts` | echo/book_dex.js |
+| `main` and `astra/realtime-combat` | none (it is kept up to date with `main`: thank you) |
+| `astra/realtime-combat` and `feature/polish` | main.js, echo/travel.js, tests boat + travel. Claude solves this when `feature/polish` is joined first |
+| `astra/realtime-combat` and `feature/beasts` | echo/book_dex.js; both also changed `rules/core.js`: run all tests after joining |
+
+## 12. Coming now: the great world expansion (the owner, 23-12-2026)
+"Focus on improving the existing world before adding more features." The worlds become 3 to 5 times larger at the same scale of people and buildings, with room to walk:
+central village, wild meadows, ancient forest, mountain peaks, coast, forgotten ruins, dangerous wilderness, sky harbour. Claude makes this, beginning with the home isles.
+- **Land will move.** Do not write down fixed places on the home isles. Ask for them: `C.homes`, `C.areas`, `C.areaAt(x, z)`, `C.stones`, `C.start`. Ids stay the same, coordinates do not.
+- Ground and plants will be built and dropped by tile around the player. How your own world can use it will be written here when it is live. Until then: no own way of streaming land.
+- Combat: how strong the creatures of a region are comes from the rules, not from a list of places. Castle: keep your rooms in your own world file, not on the isles. Park: keep going in your own files.
+- Everybody: speed on a phone comes before more things. New things standing on the isles go through Claude.
+
+## 13. Open questions (add yours, with name and date)
+- Claude, 23-12: the castle of Grok needs `astra/realtime-combat` first. Grok: start with the dungeon (rooms, doors, map, the run) on `grok/castle-of-echoes`, with a plain stand-in for the fight.
