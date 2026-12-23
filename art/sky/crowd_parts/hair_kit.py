@@ -77,10 +77,10 @@ class Hair:
         A = np.linspace(a0, a1, cols + 1); R = s.rng; A[1:-1] += (R.random(cols - 1) - .5) * (a1 - a0) / cols * .35; G = []
         for j in range(rows + 1):
             q = j / rows; r = []
-            for i, x in enumerate(A): b = (x + 180) % 360 - 180; l = top + (hem(b) - top) * q ** .92 + (R.random() - .5) * (0 if j in (0,) else rag * (1. if j < rows else 2.2)); r.append(s.on(b, l, out + (0 if j == 0 else bump * ((1 if (i + j) % 2 else -1) * .75 + R.random() - .5)) - (.012 if j == rows else 0)))
+            for i, x in enumerate(A): b = (x + 180) % 360 - 180; l = top + (hem(b) - top) * q ** .92 + (R.random() - .5) * (0 if j in (0,) else rag * (1. if j < rows else 2.2)); r.append(s.on(b, l, (out(b, l) if callable(out) else out) + (0 if j == 0 else bump * ((1 if (i + j) % 2 else -1) * .75 + R.random() - .5)) - (.012 if j == rows else 0)))
             G.append(r)
         G = np.array(G); V = G.reshape(-1, 3); F = quads(rows + 1, cols + 1); e = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]); O = s.out(V); F = F if (e * O[F].mean(1)).sum() > 0 else F[:, ::-1]; F = F[np.linalg.norm(np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]), axis=1) > 1e-7]; N = unit(normals(V, F) * (1 - soft) + O * soft)
-        U = uv(tile, np.tile(np.arange(cols + 1) % 2, rows + 1), np.repeat(np.abs((np.arange(rows + 1) * vs + 1) % 2 - 1), cols + 1)); s.add(V, N, F, U, np.repeat(np.interp(np.linspace(0, 1, rows + 1), np.linspace(0, 1, len(shade)), shade), cols + 1), HAIR)
+        jt = lambda q: np.abs(q - R.random(len(q)) * .30); U = uv(tile, jt(np.tile(np.arange(cols + 1) % 2, rows + 1)), jt(np.repeat(np.arange(rows + 1) % 2, cols + 1))); s.add(V, N, F, U, np.repeat(np.interp(np.linspace(0, 1, rows + 1), np.linspace(0, 1, len(shade)), shade), cols + 1), HAIR)
     def inside(s, a0, a1, l0, l1, cols=6, rows=2, out=-.010):
         """what you see of long hair from within, beside the neck: dark"""
         if s.far: cols = 4; rows = 1

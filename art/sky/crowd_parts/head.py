@@ -19,19 +19,33 @@ paint = lambda who, w=592, h=512: FP.paint(WHO[who], w, h)
 COVER = dict(hijab=(1.42, 62, 1.24), bucket=(1.47, 84, 1.30), afro=(1.50, 66, 1.27))
 def cover(p):
     y0, a0, y1 = COVER.get(p['style'], (1.478, 84, 1.295)); return lambda V: (V[:, 1] > y0) | ((np.degrees(np.abs(np.arctan2(V[:, 0], V[:, 2]))) > a0) & (V[:, 1] > y1 + .07 * (np.degrees(np.abs(np.arctan2(V[:, 0], V[:, 2]))) < 125)))
-def hidden(V, F, N, reach=.16, k=36):
+RAYS = r"""
+#include <math.h>
+/* rays from n points: k directions round every normal; out: mean free part of reach, and how many rays get away. stop > 0: enough when that many get away */
+void rays(int nt, const float *A, const float *E1, const float *E2, const float *M, const float *R, int n, const float *O, const float *N, int k, const float *D, float reach, const int *skip, int stop, float *free_, int *away) {
+  static int near_[65536];
+  for (int p = 0; p < n; p++) { const float *o = O + 3 * p, *z = N + 3 * p; int m = 0, w = 0; float s = 0;
+    for (int i = 0; i < nt; i++) { float a = M[3*i]-o[0], b = M[3*i+1]-o[1], c = M[3*i+2]-o[2], r = reach + R[i]; if (i != skip[p] && a*a+b*b+c*c < r*r) near_[m++] = i; }
+    float ux = fabsf(z[1]) < .9f ? 0 : 1, uy = 1 - ux, x[3] = { z[1]*0 - z[2]*uy, z[2]*ux - z[0]*0, z[0]*uy - z[1]*ux }, l = 1 / sqrtf(x[0]*x[0]+x[1]*x[1]+x[2]*x[2]); for (int j = 0; j < 3; j++) x[j] *= l; float y[3] = { z[1]*x[2]-z[2]*x[1], z[2]*x[0]-z[0]*x[2], z[0]*x[1]-z[1]*x[0] };
+    for (int q = 0; q < k; q++) { float d[3], t = reach; for (int j = 0; j < 3; j++) d[j] = D[3*q]*x[j] + D[3*q+1]*y[j] + D[3*q+2]*z[j];
+      for (int c = 0; c < m; c++) { int i = near_[c]; const float *a = A+3*i, *e = E1+3*i, *f = E2+3*i; float h[3] = { d[1]*f[2]-d[2]*f[1], d[2]*f[0]-d[0]*f[2], d[0]*f[1]-d[1]*f[0] }, g = h[0]*e[0]+h[1]*e[1]+h[2]*e[2]; if (fabsf(g) < 1e-12f) continue; g = 1/g; float v[3] = { o[0]-a[0], o[1]-a[1], o[2]-a[2] }, u = g*(h[0]*v[0]+h[1]*v[1]+h[2]*v[2]); if (u < -.01f || u > 1.01f) continue; float r[3] = { v[1]*e[2]-v[2]*e[1], v[2]*e[0]-v[0]*e[2], v[0]*e[1]-v[1]*e[0] }, b = g*(d[0]*r[0]+d[1]*r[1]+d[2]*r[2]); if (b < -.01f || u+b > 1.01f) continue; float tt = g*(f[0]*r[0]+f[1]*r[1]+f[2]*r[2]); if (tt > 1e-4f && tt < t) t = tt; }
+      s += t / reach; w += t >= reach; if (stop && w >= stop) break; }
+    free_[p] = s / k; away[p] = w; } }"""
+@functools.lru_cache(None)
+def _c():
+    import ctypes, subprocess, tempfile; d = tempfile.mkdtemp(); open(d + '/r.c', 'w').write(RAYS); subprocess.run(['cc', '-O3', '-ffast-math', '-shared', '-fPIC', '-o', d + '/r.so', d + '/r.c', '-lm'], check=True); return ctypes.CDLL(d + '/r.so')
+def rays(V, F, O, N, k, reach, skip=None, stop=0):
+    """how much of the sky the points O see (0..1), against all triangles; and how many of k rays get away"""
+    import ctypes; i = np.arange(k) + .5; r = np.sqrt(i / k); a = i * 2.399963; D = np.c_[r * np.cos(a), r * np.sin(a), np.sqrt(1 - r * r)]; A, E1, E2 = V[F[:, 0]], V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]; M = A + (E1 + E2) / 3; R = np.linalg.norm(V[F] - M[:, None], axis=2).max(1); f = [np.ascontiguousarray(x, 'f4') for x in (A, E1, E2, M, R, O, N, D)]; p = lambda x: x.ctypes.data_as(ctypes.c_void_p); n = len(O); skip = np.full(n, -1, 'i4') if skip is None else np.ascontiguousarray(skip, 'i4'); s, w = np.empty(n, 'f4'), np.empty(n, 'i4')
+    _c().rays(len(F), *map(p, f[:5]), n, p(f[5]), p(f[6]), k, p(f[7]), ctypes.c_float(reach), p(skip), stop, p(s), p(w)); return s, w
+def hidden(V, F, reach=.16, k=48):
     """triangles that see nothing but the inside of the hair: True"""
-    i = np.arange(k) + .5; r = np.sqrt(i / k); a = i * 2.399963; d = np.c_[r * np.cos(a), r * np.sin(a), np.sqrt(1 - r * r)]; A, E1, E2 = V[F[:, 0]], V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]; n = unit(np.cross(E1, E2)); T = unit(np.cross(n, np.where(np.abs(n[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]))); B = np.cross(n, T); mid = A + (E1 + E2) / 3; size = np.linalg.norm(E1, axis=1) + np.linalg.norm(E2, axis=1); out = np.ones(len(F), bool)
-    for q in ((1/3, 1/3), (.06, .06), (.88, .06), (.06, .88), (.47, .47), (.06, .47), (.47, .06)):
-        for v in np.nonzero(out)[0]:
-            o = A[v] + E1[v] * q[0] + E2[v] * q[1] + n[v] * .0012; near = np.linalg.norm(mid - o, axis=1) < reach + size * .6; near[v] = False; e1, e2 = E1[near], E2[near]; D = d[:, :1] * T[v] + d[:, 1:2] * B[v] + d[:, 2:] * n[v]; h = np.cross(D[:, None], e2[None]); g = (h * e1).sum(-1); g = np.where(np.abs(g) < 1e-12, 1e-12, g); s = o - A[near]; u = (h * s).sum(-1) / g; c = np.cross(s, e1); w = (D[:, None] * c).sum(-1) / g; t = (e2 * c).sum(-1) / g; hit = ((u >= -.01) & (w >= -.01) & (u + w <= 1.01) & (t > 1e-5) & (t < reach)).any(1); out[v] = hit.sum() >= k - 1
+    A, E1, E2 = V[F[:, 0]], V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]; n = unit(np.cross(E1, E2)); out = np.ones(len(F), bool)
+    for u, v in ((1/3, 1/3), (.06, .06), (.88, .06), (.06, .88), (.47, .47), (.06, .47), (.47, .06), (.2, .6), (.6, .2), (.2, .2)):
+        i = np.nonzero(out)[0]
+        if len(i): _, w = rays(V, F, A[i] + E1[i] * u + E2[i] * v + n[i] * .0012, n[i], k, reach, i, 2); out[i[w >= 2]] = False
     return out
-def shine(V, F, N, reach=.09, k=22):
-    """how much of the sky every point sees (0..1), by rays against all triangles"""
-    i = np.arange(k) + .5; r = np.sqrt(i / k); a = i * 2.399963; d = np.c_[r * np.cos(a), r * np.sin(a), np.sqrt(1 - r * r)]; A, E1, E2 = V[F[:, 0]], V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]]; o = np.empty(len(V)); T = unit(np.cross(N, np.where(np.abs(N[:, 1:2]) < .9, [[0, 1., 0]], [[1., 0, 0]]))); B = np.cross(N, T); mid = A + (E1 + E2) / 3; size = np.linalg.norm(E1, axis=1) + np.linalg.norm(E2, axis=1)
-    for v in range(len(V)):
-        near = np.linalg.norm(mid - V[v], axis=1) < reach + size * .6; a_, e1, e2 = A[near], E1[near], E2[near]; D = d[:, :1] * T[v] + d[:, 1:2] * B[v] + d[:, 2:] * N[v]; O = V[v] + N[v] * .0035; h = np.cross(D[:, None], e2[None]); g = (h * e1).sum(-1); g = np.where(np.abs(g) < 1e-12, 1e-12, g); s = O - a_; u = (h * s).sum(-1) / g; q = np.cross(s, e1); w = (D[:, None] * q).sum(-1) / g; t = (e2 * q).sum(-1) / g; hit = (u >= 0) & (w >= 0) & (u + w <= 1) & (t > 1e-4) & (t < reach); t = np.where(hit, t, reach).min(1); o[v] = (t / reach).mean()
-    return o
+shine = lambda V, F, N, reach=.09, k=40: rays(V, F, V + N * .0035, N, k, reach)[0].astype(float)
 @functools.lru_cache(None)
 def _head(who, lo):
     p = WHO[who]; H = _hair(who, lo); V, N, F = head_mesh(p, lo); Fc = head_mesh(p, lo, cover(p))[2]; parts = []
@@ -52,7 +66,7 @@ def _head(who, lo):
         for q in (1, -1): patch('eye', ex, ey, 4, 3, q, 'eyes', 0.); patch('joy', ex, ey, 4, 1, q, 'joy', 0., .0016); patch('brow', ex, ey, 4, 1, q, 'brow', p['brown'] / 1000, .0030)
         patch('nose', 0., 1.3035 + p['nosey'], 4, 2, 1, 'head', 0., .0010); patch('smile', 0., my, 4, 1, 1, 'smile', 0., .0016); patch('talk', 0., my, 4, 2, 1, 'talk', -.004, .0018)
     k = np.cumsum([0] + [len(q[0]) for q in parts]); V = np.concatenate([q[0] for q in parts]); N = unit(np.concatenate([q[1] for q in parts])); F = np.concatenate([q[2] + i for q, i in zip(parts, k)]); U = np.concatenate([q[3] for q in parts]); S = np.concatenate([q[4] for q in parts]); M = np.concatenate([q[5] for q in parts])
-    b = np.array([q[6] in ('eyes', 'joy', 'smile', 'talk', 'brow') for q in parts for _ in range(len(q[0]))]); m = b[F].any(1); g = F[~m]; F = np.r_[g[~hidden(V, g, N)], F[m]]
+    b = np.array([q[6] in ('eyes', 'joy', 'smile', 'talk', 'brow') for q in parts for _ in range(len(q[0]))]); m = b[F].any(1); g = F[~m]; F = np.r_[g[~hidden(V, g)], F[m]]
     use = np.zeros(len(V), bool); use[F] = True; new = np.cumsum(use) - 1; bones = [q[6] for q in parts for _ in range(len(q[0]))]; V, N, U, S, M, F = V[use], N[use], U[use], S[use], M[use], new[F]; bones = [b for b, t in zip(bones, use) if t]
     loose = np.array([b in ('eyes', 'joy', 'smile', 'talk', 'brow') for b in bones]); solid = F[~loose[F].any(1)]; ao = shine(V, solid, N); ao = .42 + .58 * np.clip(ao * 1.18, 0, 1); ao[loose] = 1.
     skin = M < .7; C = np.c_[S * np.where(skin, ao ** .55, ao), S * np.where(skin, ao ** .95, ao), S * np.where(skin, ao ** 1.0, ao), M]

@@ -86,7 +86,7 @@ def draw(kind):
     if kind=='open': e(); b(); f.mouth('smile')
     if kind=='half': e(open_=.45); b(dy=-.0008); f.mouth('smile')
     if kind=='shut': [f.shut(g) for g in (-1,1)]; b(dy=-.0016); f.mouth('smile')
-    if kind=='happy': [f.shut(g,True) for g in (-1,1)]; b(dy=.0030,bend=.0014); f.mouth('grin')
+    if kind=='happy': e(open_=.80,low=.62); b(dy=.0022,bend=.0012); f.mouth('grin')                # his eyes stay open, the lower lids come up: in the menu it must be him
     if kind=='wow': e(wide=1.30,iris=.90); b(dy=.0065,bend=.0014); f.mouth('o')
     if kind=='effort': e(open_=.74,tilt=.16,low=.10); b(dy=-.0036,tilt=.0032); f.mouth('teeth'); [f.line([(g*.0055,1.4100),(g*.0045,1.4010)],(.0004,.0011),f.c['crease'],k=.8) for g in (-1,1)]
     if kind=='dizzy': [f.swirl(g) for g in (-1,1)]; f.brow(-1,dy=.0045,tilt=-.002); f.brow(1,dy=.001,tilt=-.002); f.mouth('wave')
