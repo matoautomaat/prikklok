@@ -1,0 +1,1 @@
+log(await run('return [location.search, g.w.look.U.night.value, g.store.now()/1440000%1, g.w.look.mood && 1]')); await run(`await __put(0, 2.6, 6, 0)`); await go(3); await shot('d1'); log(await run('return g.w.look.U.night.value'), await info());

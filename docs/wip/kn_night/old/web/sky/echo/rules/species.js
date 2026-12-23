@@ -79,10 +79,10 @@ export const SPECIES = [
     [st('Zijdra', '绸鳐', 93, 49, 46, 59, 0.35, 0.45), st('Zijdewaal', '云绸鳐', 137, 70, 65, 80, 0.7, 1)],
     { homes: { falls: 2, crags: 0.6, moon: 0.8 }, weather: { rain: 2, mist: 1.4 }, note: ['Zweeft mee met wie zacht zingt.', '会跟着轻声唱歌的人飘。'] }),
   S('bambas', 'bloom', 'attacker', 'common', 'hopper', 'bamboostorm',
-    [st('Bambas', '竹兔', 82, 51, 41, 68, 0.5, 0.28), st('Bambazar', '劲竹兔', 120, 74, 59, 95, 1.15, 0.45)],
+    [st('Bambas', '竹兔', 82, 51, 41, 68, 0.5, 0.28), st('Bambazar', '劲竹兔', 119, 73, 59, 95, 1.15, 0.45)],
     { homes: { meadow: 3, grove: 0.8 }, times: { morning: 1.5, noon: 1.2 }, note: ['Zijn oren ritselen als er iemand aankomt.', '有人靠近时，竹叶耳朵会沙沙响。'] }),
   S('mosso', 'bloom', 'guardian', 'common', 'quad', 'gardenwall',
-    [st('Mosso', '苔熊', 123, 54, 57, 37, 0.55, 0.42), st('Mosberg', '山苔熊', 184, 78, 83, 48, 1.35, 0.95)],
+    [st('Mosso', '苔熊', 123, 54, 57, 37, 0.55, 0.42), st('Mosberg', '山苔熊', 186, 79, 84, 48, 1.35, 0.95)],
     { homes: { meadow: 1.4, grove: 2.4 }, times: { noon: 1.4 }, note: ['Slaapt zo lang dat er bloemen op hem groeien.', '睡得太久，背上长出了花。'] }),
   S('vliero', 'storm', 'attacker', 'common', 'flyer', 'kitedive',
     [st('Vliero', '鸢燕', 76, 50, 38, 74, 0.35, 0.4), st('Vliegaard', '雷鸢', 111, 72, 55, 101, 0.75, 0.95)],
@@ -100,7 +100,7 @@ export const SPECIES = [
     [st('Lumi', '灯跳鼠', 92, 53, 45, 71, 0.45, 0.24), st('Lumina', '月灯鼠', 136, 78, 64, 97, 0.95, 0.4)],
     { homes: { grove: 1.6, moon: 6 }, times: { night: 3, dusk: 1.8, morning: 0.3, noon: 0.2 }, sure: [{ area: 'grove', phase: 'night' }], grows: { level: 12, shards: 16 }, note: ['Steekt haar lantaarn aan voor wie verdwaald is.', '会为迷路的人点亮小灯。'] }),
   S('inkra', 'dusk', 'attacker', 'mythic', 'serpent', 'inkstroke',
-    [st('Inkra', '墨螭', 80, 52, 43, 66, 0.5, 0.35), st('Inkarion', '云墨龙', 120, 77, 62, 88, 1.1, 0.9)],
+    [st('Inkra', '墨螭', 80, 52, 43, 66, 0.5, 0.35), st('Inkarion', '云墨龙', 119, 76, 61, 87, 1.1, 0.9)],
     { homes: { moon: 3, crags: 0.3, falls: 0.2 }, weather: { mist: 3 }, times: { night: 1.8 }, sure: [{ area: 'moon', weather: 'mist' }, { area: 'falls', phase: 'night', weather: 'mist' }], grows: { level: 14, shards: 20 }, note: ['Niemand weet wie hem getekend heeft.', '没有人知道是谁画了它。'] }),
   // made here, from nothing: art/sky/beasts/_raw.py
   S('kwaki', 'tide', 'support', 'uncommon', 'quad', 'steambath',
@@ -109,6 +109,12 @@ export const SPECIES = [
   S('zegella', 'stone', 'guardian', 'uncommon', 'slide', 'rooftile',
     [st('Zegella', '玉印蜗', 107, 51, 58, 40, 0.5, 0.36), st('Pagodella', '玉塔蜗', 164, 76, 85, 51, 1.15, 0.72)],
     { homes: { grove: 1.4, crags: 1, ember: 0.5 }, times: { morning: 1.6 }, weather: { rain: 2, mist: 1.6 }, note: ['Waar zij is geweest, staat een rood stempeltje.', '她走过的地方，会留下一枚小红印。'] }),
+  S('lotil', 'bloom', 'guardian', 'uncommon', 'quad', 'gardenwall',
+    [st('Lotil', '荷叶龟', 124, 55, 58, 38, 0.55, 0.36), st('Vijveron', '荷塘龟', 184, 80, 86, 49, 0.95, 0.95)],
+    { homes: { meadow: 1, falls: 1.6, grove: 1.2 }, times: { morning: 1.6, noon: 1.2 }, weather: { rain: 1.8 }, note: ['Bij regen blijft hij droog onder zijn eigen blad.', '下雨时，躲在自己的荷叶下就不会湿。'] }),
+  S('oeli', 'dusk', 'support', 'rare', 'bird', 'lanternhop',
+    [st('Oeli', '扇鸮', 94, 52, 46, 64, 0.5, 0.3), st('Waaieroel', '月扇鸮', 139, 77, 65, 88, 1.15, 0.48)],
+    { homes: { grove: 1.6, moon: 4, crags: 0.6 }, times: { night: 3.4, dusk: 2, morning: 0.2, noon: 0.1 }, grows: { level: 12, shards: 16 }, note: ['Klapt haar vleugels open, en het is nacht.', '翅膀一展开，夜色就来了。'] }),
 ];
 
 export const BY_ID = Object.fromEntries(SPECIES.map(s => [s.id, s]));

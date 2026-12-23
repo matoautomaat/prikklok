@@ -35,7 +35,7 @@ def skin_at(b, o, d, far=.6):
     t = np.linspace(0, far, 240); d = unit(np.array(d, float)); p = np.array(o)+t[:, None]*d; e = b.field(p); i = np.nonzero(e < 0)[0]; return p[i[-1]] if len(i) else p[0]
 def colours(b):
     b.skin('red', '#CC3A2B', deep='#7C1B26', light='#F58A5E', brush=.07, grain=20, shade=.7, edge=.75); b.skin('cream', '#F7E8C6', deep='#D29C74', light='#FFFDF0', brush=.05, shade=.5); b.skin('dark', '#6B1F22', deep='#3C1218', light='#B0503C', brush=.05)
-    b.skin('orange', '#EE6E2B', deep='#A8301F', light='#FFB25A', brush=.08, shade=.55); b.skin('yellow', '#F9B43C', deep='#D8682A', light='#FFE68C', brush=.07, shade=.5); b.skin('flame', '#DB4527', deep='#8E1F24', light='#FF9350', brush=.08, shade=.6); b.skin('gold', '#D9A23A', deep='#7E4A1C', light='#FFF0A0', brush=.05, edge=1, shade=.7); b.skin('scale', '#BE3027', deep='#8A1F26', light='#F2764A', brush=.05, shade=.55)
+    b.skin('orange', '#EE6E2B', deep='#A8301F', light='#FFB25A', brush=.08, shade=.55); b.skin('yellow', '#F9B43C', deep='#D8682A', light='#FFE68C', brush=.07, shade=.5); b.skin('flame', '#DB4527', deep='#8E1F24', light='#FF9350', brush=.08, shade=.6); b.skin('gold', '#D9A23A', deep='#7E4A1C', light='#FFF0A0', brush=.05, edge=1, shade=.7); b.skin('scale', '#B02A24', deep='#7E1A22', light='#D9532F', brush=.05, shade=.55)
     cell = lambda n, p, s: (np.sin(np.floor(n[:, 0]*3.2+s)*12.99+np.floor(n[:, 1]*3.2+s)*78.2+np.floor(n[:, 2]*3.2)*37.7+np.floor(p[:, 1]*5)*4.1)*43758.5) % 1     # every flat side its own tint, as if cut from another sheet
     body = lambda p: (p[:, 1] < (.52 if b.name.endswith('a') else .56))*(1-smooth(np.abs(p[:, 0]), .10, .07)*smooth(p[:, 2], .12, .2))*(1-smooth(np.abs(p[:, 0]), .13, .09)*smooth(.34-p[:, 1], 0, .05)*(np.abs(p[:, 2]) < .24)); b.patch(lambda p, n, q: (cell(n, p, .3) > .62)*body(p), '#EA6547', on='flesh', much=.45); b.patch(lambda p, n, q: (cell(n, p, .3) < .22)*body(p), '#A92A28', on='flesh', much=.35)
     for g in ('mane', 'tuft'): b.patch(lambda p, n, q: smooth(q[:, 1], .55, 1), '#FFD770', on=g, much=.40); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 0]-.5), .02, .07))*smooth(q[:, 1], .05, .2)*(1-smooth(q[:, 1], .7, .95)), '#8E2A1E', on=g, much=.28)
@@ -52,6 +52,7 @@ def round_head(b, name, c, R, rings, skip=None):
             leaf(b, name, root, root+d*l, [0, 0, 1], w, k, curl=(more[0] if more else -.10), sway=(.16 if o[0] >= 0 else -.16)*(1 if m < 120 else -.6), crease=.40, fine=bool(i % 2) or rr < .7)
 def cuff(b, x, y, z, r, n=8, l=.055):
     for s in (1, -1):
+        b.lathe('cuff', [(r*.98, -.020), (r*1.30, -.030), (r*1.48, -.018), (r*1.20, .030), (r*.98, .034)], 'cream', (s*x, y, z), (0, 1, 0), n=11, more=1)
         for i in range(n): a = i/n*2*np.pi; o = np.array([np.sin(a), 0, np.cos(a)]); p = np.array([s*x, y, z])+o*r; leaf(b, 'cuff', p+[0, .022, 0]-o*.012, p+o*l*.72+[0, -.026+.018*(i % 2), 0], o*.3+[0, 1, 0], r*.52, 'cream', form=STUB, crease=.22, thick=.35, fine=True)
 def fire(b, at, h, r, lean=(0, 0, 0)):
     """The flame at the end of the tail: paper leaves round a heart, open like a tulip, the tips blown one way."""
@@ -101,7 +102,7 @@ def grown(b):
         z = -.335+j*.075; m = 8 if j % 2 else 9
         for i in range(m):
             a = np.radians((i-(m-1)/2)*(23 if j < 4 else 20)); o = np.array([0, .43, z]); d = np.array([np.sin(a), np.cos(a), 0]); p = skin_at(b, o, d); n = unit(b.slope(p[None])[0]*.5+d); e = unit(np.array([0, -.10, -1.])-n*(np.array([0, -.10, -1.]) @ n)); leaf(b, 'scales', p-e*.03+n*.004, p+e*.078+n*.020, n, .062, 'scale', form=SCALE, crease=.12, thick=.22, fine=True)
-    b.patch(lambda p, n, q: np.maximum(smooth(np.abs(q[:, 0]-.5), .33, .40)*smooth(q[:, 1], .15, .3), smooth(q[:, 1], .80, .87)), '#FFCB5A', on='scales', much=1); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 1]-.60), .03, .07))*(np.abs(q[:, 0]-.5) < .3), '#8E1F24', on='scales', much=.35)
+    b.patch(lambda p, n, q: np.maximum(smooth(np.abs(q[:, 0]-.5), .28, .35)*smooth(q[:, 1], .15, .3), smooth(q[:, 1], .72, .80)), '#F6B32C', on='scales', much=1); b.patch(lambda p, n, q: (1-smooth(np.abs(q[:, 1]-.60), .03, .07))*(np.abs(q[:, 0]-.5) < .3), '#8E1F24', on='scales', much=.35)
     T = np.linspace(0, 2*np.pi, 33); ring = lambda t, out: (lambda o, d: skin_at(b, o, d)+unit(d)*out)(np.array([0, .47-.02*np.cos(t), .13]), np.array([np.sin(t), -.42*np.cos(t), np.cos(t)])); P = np.array([ring(t, .012) for t in T]); P = np.array([.25*P[i-1]+.5*P[i]+.25*P[(i+1) % 32] for i in range(32)]); P = np.r_[P, P[:1]]
     b.tube('band', P, .024, 'dark', n=8, more=1, flat=.4); b.patch(lambda p, n, q: (np.abs(np.abs(((q[:, 0]*2) % 1)-.5)-.5) < .16)*1., '#E8B548', on='band', much=.9)
     for t in (0, .52, -.52, 1.05, -1.05, 1.62, -1.62, 2.2, -2.2):
@@ -110,7 +111,7 @@ def grown(b):
     ear = lambda t, z: z > .06 and (30 < t < 52 or 308 < t < 330)
     round_head(b, 'mane', (0, .755, .10), (.205, .215), (
         (13, .135, .92, lambda m: .12+.05*(m > 60), .60, .056, lambda m: 'yellow' if m < 30 else 'orange' if m < 60 else 'cream' if m < 135 else 'orange', 1), (16, .08, .95, lambda m: .165+.08*(m > 130), .90, .068, lambda m: 'orange' if m < 30 else 'yellow' if m < 110 else 'orange' if m < 150 else 'yellow', 2), (16, .02, .92, lambda m: .20+.08*(m > 130), 1.35, .080, lambda m: 'orange' if m < 90 else 'flame', 3), (13, -.05, .86, lambda m: .23, 1.9, .088, lambda m: 'flame', 5), (9, -.10, .60, lambda m: .24, 3.0, .10, lambda m: 'flame' if m > 40 else 'orange', 4), (5, -.13, .26, lambda m: .21, 5, .10, lambda m: 'flame', 6)), ear, )
-    for x, l in ((0, .13), (.038, .10), (-.038, .10)): leaf(b, 'beard', (x, .625, .405), (x*1.3, .625-l, .425-abs(x)), (0, 0, 1), .034, 'cream', curl=-.15)
+    for x, l in ((0, .155), (.042, .115), (-.042, .115)): leaf(b, 'beard', (x, .632, .408), (x*1.35, .625-l, .435-abs(x)), (0, 0, 1), .044, 'cream', curl=-.15)
     for x, y, l, c in ((0, .56, .24, 'yellow'), (.07, .57, .22, 'orange'), (-.07, .57, .22, 'orange')): leaf(b, 'tuft', (x, y, .30), (x*1.15, y-l, .345-abs(x)*.3), (0, 0, 1), .055, c, curl=-.10)
 raw('snippo_a', young); raw('snippo_b', grown, flesh=12000); mane = lambda f: part(f, 'mane'); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1)
 make('snippo',

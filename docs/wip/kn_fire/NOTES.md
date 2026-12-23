@@ -4,3 +4,4 @@
 - [10:12] trommo.py first version written too (not looked at). new.py = lines for the shared files, pre.py puts them in over/ (copies; sheet.cjs and game.cjs here read over/ first) or, when finished, `python3 pre.py real snippo` in the project. all.sh <id> = pack + pictures. "a triangle was lost" in Blender: change `flesh=` a little.
 10:20 snippo second build queued (all.log). trommo.py improved (barrel, straps on skin, hands), trommo.js behaviour written, LINES trommo filled: storm attacker uncommon quad, ability = move skydrum (own picture in signs.js, sound sign_skydrum), homes crags/grove/moon. Strength being balanced with rate.sh (young 90 53 46 56, grown 134 77 67 74 = try).
 10:29 waiting for the queue: all.log (snippo pack+pictures+game) and allt.log (trommo same); trommo strength settled 90 53 46 55 / 134 79 67 73 (all 16 kinds within 45.5-54.5)
+10:36 snippo build 2 good; build 3 queued (solid cuffs, brighter gold rims, bigger beard) -> all2.log

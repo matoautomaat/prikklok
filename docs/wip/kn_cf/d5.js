@@ -1,0 +1,1 @@
+log(await run('const U = g.w.look.U, a = U.time.value; const o = []; for (let i = 0; i < 10; i++) { await go(.1); } return [a, U.time.value, U.dark.value, g.w.look.waiting]')); log(await run('const s = { hour: .42, phase: "noon", weather: "clear", k: .5 }; g.w.look.time(s, true); await go(.2); return g.w.look.U.dark.value'));

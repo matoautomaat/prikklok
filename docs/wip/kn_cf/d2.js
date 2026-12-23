@@ -1,0 +1,1 @@
+log(await run('const U = g.w.look.U, o = {}; for (const k in U) { const v = U[k].value; if (typeof v === "number") o[k] = +v.toFixed(2); } return JSON.stringify([o, g.sky, g.w.look.open])')); await go(6); await shot('d2');

@@ -1,6 +1,7 @@
 # bash rate.sh zegella|oeli "hp atk def speed" "hp atk def speed"  (young, grown): measured win rates with other numbers for kwaki, in a copy
 T=/tmp/claude-0/s/315604982439/scratchpad/kn_night/old; R=/home/user/prikklok-kin
 rm -rf $T/web $T/tests; mkdir -p $T/web/sky/echo $T/tests; cp -r $R/web/sky/echo/rules $T/web/sky/echo/; cp -r $R/tests/echo $T/tests/
+case $1 in oeli) python3 /tmp/claude-0/s/315604982439/scratchpad/kn_night/oeli_add.py $T;; esac
 case $1 in zegella) N1="'Zegella', '玉印蜗'" N2="'Pagodella', '玉塔蜗'";; *) N1="'Oeli', '扇鸮'" N2="'Waaieroel', '月扇鸮'";; esac; export N1 N2
 A="$2" B="$3" python3 - <<'P'
 import os,re
