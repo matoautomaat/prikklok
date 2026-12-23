@@ -1,0 +1,2 @@
+const V = Object.getPrototypeOf(w.camera.position).constructor;
+for (const [x,z,yaw] of [[-1.0,2.2,3.14],[-1.0,2.2,0],[-1.0,1.5,3.14],[-0.6,1.5,1.57],[-1.0,1.5,-1.571],[-1.5,2.2,-2.6]]) { await spot(x,z,yaw,1100); w.render(1/60); const c=w.camera.position, b=g.at||{}; LG.push([x,z,yaw,'hero',(b.x-A.x).toFixed(2),(b.y-A.y).toFixed(2),(b.z-A.z).toFixed(2),'lens',(c.x-A.x).toFixed(2),(c.y-A.y).toFixed(2),(c.z-A.z).toFixed(2)].join(' ')); LG.push('IMG dark'+LG.length+' '+cv.toDataURL('image/jpeg',.8).split(',')[1]); }
