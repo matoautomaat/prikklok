@@ -12,7 +12,7 @@
 import { BY_ID, FAMILIES, RARITY, MAX_LEVEL } from './species.js';
 import { addXp, canGrow, grown, levelled } from './grow.js';
 import { MIN, DAY, skyAt, starAt, tuneOf } from './clock.js';
-import { wildById, wildsAt, GRACE, WINDOW } from './wilds.js';
+import { wildById, wildThen, wildsAt, GRACE, WINDOW } from './wilds.js';
 import { playBattle } from './battle.js';
 import { KEEPER, teamOf } from './keepers.js';
 import { hash, rng, shuffle } from './rand.js';
@@ -418,10 +418,10 @@ export function createCore(db, world = WORLD) {
         return { species: c.species };
       }
       if (!isId(x.args.wild)) no('bad');
-      const w = wildFor(p, x.args.wild, now);
-      if (!w) no('gone');
-      x.star(w.species, 'seen', ...meetingStars(now));
-      return { species: w.species };
+      const w = wildFor(p, x.args.wild, now), was = w ? null : wildThen(x.args.wild, now, HOMES); // was: met without a connection, told later
+      if (!w && !was) no('gone');
+      x.star((w ?? was).species, 'seen', ...meetingStars(w ? now : was.since));
+      return { species: (w ?? was).species };
     },
     trial(x) { // { id, ms } for a run, { id, steps } for the rocks
       const { p, now } = x, t = isId(x.args.id) ? trials.get(x.args.id) : null, { ms, steps } = x.args, day = Math.floor(now / DAY);

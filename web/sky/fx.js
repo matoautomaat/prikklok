@@ -456,7 +456,7 @@ export function createFx(scene, look = null) {
     course(c) { C = place.C = c; look4 = 0; rain = 0; for (const s of slots) { if (s.l) clear(s); s.l = null; } }, counter(nx, ny) { fixed = nx !== undefined; if (fixed) U.hud.value.set(nx, ny); },
     tier(t) { tier = t; much = MUCH[t] ?? 1; },
     update(dt, camera) {
-      time += dt; U.time.value = time; const t = look?.tier; if (t && t !== tier && Object.hasOwn(MUCH, t)) api.tier(t);
+      time += dt; U.time.value = time; { const n = U0.dark?.value || 0; U.lit.value.setRGB(1.06 - 0.86 * n, 1.03 - 0.79 * n, 0.97 - 0.62 * n); U.dark.value.setRGB(0.66 - 0.57 * n, 0.73 - 0.61 * n, 0.9 - 0.66 * n); } const t = look?.tier; if (t && t !== tier && Object.hasOwn(MUCH, t)) api.tier(t); // dust and leaves are dark at night, sparks are not
       const e = camera?.matrixWorld?.elements, cx = e ? e[12] : 0, cy = e ? e[13] : 0, cz = e ? e[14] : 0;
       columns(dt, cx, cy, cz);
       amb += dt * much; if (amb > 0.3) { amb = 0; const l = C?.lanterns; if (l?.length) { const q = l[(Math.random() * l.length) | 0]; if (q.lit && q.fx !== undefined && Math.abs(q.fz - cz) < 34) put(FX.fly, q.fx + R(0.8), q.fy - rnd(0.2, 1.2), q.fz + R(0.8), R(0.1), rnd(0.1, 0.35), R(0.1), rnd(0.6, 1)); } }

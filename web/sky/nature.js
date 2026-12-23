@@ -57,7 +57,7 @@ export async function createNature(look) {
   const model = {}; gltf.scene.traverse(o => { if (o.isMesh) model[o.name] = o.geometry; });
   const flat = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1); flat.needsUpdate = true; const flat0 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); flat0.needsUpdate = true;
   const N = { nNoise: { value: noise }, nMap: { value: flat }, nT: { value: 0 }, nMe: { value: new THREE.Vector3(0, -99, 0) }, nBox: { value: new THREE.Vector4(0, 0, 1, 1) }, nFar: { value: new THREE.Vector2(12, 32) }, nLod: { value: 1 }, nGrass: { value: grassTex }, nRock: { value: rockTex }, nCliff: { value: cliffTex }, nSun: U.sunDir, nSunCol: U.sunCol, nSkyLow: U.skyLow, nSkyTop: U.skyTop, nWind: U.wind,
-    nTone: { value: flat0 }, nOpen: { value: 0 }, nBody: U.bodies || { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0)) }, nRain: U.rain || { value: 0 }, nNight: U.night || { value: 0 }, nMoon: U.moon || { value: 0 }, nMoonAt: U.moonAt || { value: new THREE.Vector3(0, 1, 0) }, nWay: U.way || { value: new THREE.Vector3(0, 0, -1) }, nAir: { value: new Float32Array(8) } };
+    nTone: { value: flat0 }, nOpen: { value: 0 }, nBody: U.bodies || { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0)) }, nRain: U.rain || { value: 0 }, nNight: U.night || { value: 0 }, nMoon: U.moon || { value: 0 }, nStars: U.stars || { value: 0 }, nMoonAt: U.moonAt || { value: new THREE.Vector3(0, 1, 0) }, nWay: U.way || { value: new THREE.Vector3(0, 0, -1) }, nAir: { value: new Float32Array(8) } };
   const trash = [], own = x => { trash.push(x); return x; }; // trash: what belongs to the world that is standing now
 
   // ---------------------------------------------------------------- materials
@@ -67,14 +67,14 @@ export async function createNature(look) {
     if (made.has(as)) return made.get(as);
     const base = look.toon(o), m = base.clone(), first = base.onBeforeCompile, k0 = base.customProgramCacheKey;
     if (p.shade && m.sk) { m.sk.u.skTint.value.set(...p.shade); m.sk.u.skQ.value.w = 0.04; }
-    if (p.clear) { m.transparent = true; m.depthWrite = false; } if (p.set) Object.assign(m, p.set);
+    if (p.clear) { m.transparent = true; m.depthWrite = false; m.forceSinglePass = true; /* falling water once, not its back and its front apart */ } if (p.set) Object.assign(m, p.set);
     m.onBeforeCompile = (s, r) => {
       Object.assign(s.uniforms, N); const v = s.vertexShader, f = s.fragmentShader;
       s.vertexShader = v.replace('#include <batching_vertex>', '#ifdef USE_BATCHING\n mat4 batchingMatrix = mat4(1.0); // a field lies where it was made\n#endif').replace('#include <common>', `#include <common>\n${COMMON} varying vec3 nV, nM; varying vec3 nP, nN;\n${p.head || ''}`)
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (p.normal || '')).replace('#include <begin_vertex>', `#include <begin_vertex>\n${p.vertex || ''}\n${PLACE}`);
       s.fragmentShader = f.replace('#include <common>', `#include <common>\n${COMMON}${FRAGS}${p.fragHead || ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${p.see ? 'nClear();' : ''}\n${p.colour || ''}`)
-        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${p.set?.side === 2 || o.side === THREE.DoubleSide ? 'normal = normalize(vNormal); // a thin thing has the same light on both sides' : ''}\n${p.glow || ''}`);
+        .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${p.set?.side === 2 || o.side === THREE.DoubleSide ? 'normal = normalize(vNormal); // a thin thing has the same light on both sides' : ''}\n${!p.glow ? '' : p.keep ? p.glow : `{ vec3 e0 = totalEmissiveRadiance; ${p.glow} totalEmissiveRadiance = e0 + ( totalEmissiveRadiance - e0 ) * ( 1.0 - 0.94 * skNight ); }`}`); // at night the light of the day that is painted in goes too
       first?.call(m, s, r);
     };
     m.customProgramCacheKey = () => k0.call(m) + '|nature|' + key; m.name = 'nature:' + key; made.set(as, m); return m;
@@ -145,7 +145,7 @@ export async function createNature(look) {
     { vec4 q = texture2D(nNoise, vec2(nP.x + nP.z, nP.y) * 0.041), b = texture2D(nNoise, vec2(nP.x - nP.z, nP.y * 1.7) * 0.17); vec3 c = diffuseColor.rgb * 1.594; c *= mix(vec3(0.86, 0.94, 1.06), vec3(1.12, 1.03, 0.92), smoothstep(0.32, 0.68, q.g));
       float t = texture2D(nGrass, vec2(nP.x + nP.z, nP.y) * 0.35).g, m = smoothstep(0.30, 0.45, normalize(cross(dFdx(nP), dFdy(nP))).y + (q.r - 0.5) * 1.2 + (b.g - 0.5) * 0.6 + (t - 0.5) * 0.4); c = mix(c, nMeadow(nP.xz) * vec3(0.8, 0.88, 0.86) * (0.42 + 0.75 * t), m * 0.9); diffuseColor.rgb = c * vec3(1.30, 1.24, 1.14); }`, set: { flatShading: true }, glow: 'totalEmissiveRadiance += diffuseColor.rgb * vec3(0.17, 0.17, 0.18);' });
   const slab = () => dress('slab', { map: stoneTex, color: '#ffffff', vertexColors: true, kind: 'stone' }, { colour: '{ float m = smoothstep(0.58, 0.74, texture2D(nNoise, nP.xz * 0.23).b) * 0.30; diffuseColor.rgb = mix(diffuseColor.rgb * 1.594, nMeadow(nP.xz) * 0.9, m); }' });
-  const water = () => dress('water', { color: '#ffffff', kind: 'plain' }, { clear: true, shade: [1.8, 1.5, 0.98], head: 'attribute vec3 aW; varying vec3 nW;', vertex: 'nW = aW;', fragHead: 'varying vec3 nW; vec3 nShine; uniform vec3 nMoonAt; uniform float nMoon, nNight;', colour: `
+  const water = () => dress('water', { color: '#ffffff', kind: 'plain' }, { clear: true, keep: true, shade: [1.8, 1.5, 0.98], head: 'attribute vec3 aW; varying vec3 nW;', vertex: 'nW = aW;', fragHead: 'varying vec3 nW; vec3 nShine; uniform vec3 nMoonAt; uniform float nMoon, nNight, nStars;', colour: `
     { vec2 p = nP.xz; float t = nT; vec4 a = texture2D(nNoise, p * 0.085 + vec2(t * 0.012, t * 0.017)), b = texture2D(nNoise, p * 0.13 - vec2(t * 0.019, -t * 0.008)), c4 = texture2D(nNoise, p * 0.45 + vec2(-t * 0.03, t * 0.04));
       float deep = nW.x, shore = nW.y, d = smoothstep(0.0, 0.75, deep + (a.r - 0.5) * 0.16);
       vec3 c = mix(${lin('#8FE3CB')}, ${lin('#3CBFB4')}, smoothstep(0.0, 0.42, d)); c = mix(c, ${lin('#17899B')}, smoothstep(0.36, 1.0, d));
@@ -162,8 +162,10 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       if (nOpen > 0.5) { // the moon in the water, and at the hidden isle a pool as black as ink
         vec3 wob = normalize(rr + vec3((c4.r - 0.5) * 0.05 + (a.r - b.g) * 0.10, 0.0, (c4.b - 0.5) * 0.05)); float md = dot(normalize(vec3(wob.x, max(wob.y, 0.02), wob.z)), nMoonAt), disc = smoothstep(0.9875, 0.9895, md) + 0.30 * smoothstep(0.90, 0.99, md); float ink = nW.z;
         vec3 black = mix(${lin('#1B2A44')}, ${lin('#070C18')}, d) + net * 0.03 + mix(nSkyLow, nSkyTop, 0.5) * (0.10 + 0.45 * fr); float curl = smoothstep(0.03, 0.0, abs(a.g + 0.35 * c4.b - 0.66 - 0.06 * sin(t * 0.13))) * smoothstep(0.2, 0.6, d); c = mix(c, black * (1.0 - curl * 0.75), ink); foam *= 1.0 - 0.72 * ink;
-        nShine += vec3(0.95, 0.97, 1.0) * disc * nMoon * mix(0.40, 0.85, ink) * (1.0 - foam); d = max(d, ink); }
-      diffuseColor = vec4(mix(c, vec3(1.0), foam), max(mix(0.50, 0.95, d), foam)); }`, glow: 'totalEmissiveRadiance += nShine + diffuseColor.rgb * 0.10;' });
+        nShine += vec3(0.95, 0.97, 1.0) * disc * nMoon * mix(0.40, 0.85, ink) * (1.0 - foam); d = max(d, ink);
+        if (nStars > 0.05) { vec3 u = normalize(rr + vec3((a.r - b.g) * 0.03, 0.0, (a.b - b.r) * 0.03)); vec2 g = vec2(atan(u.x, u.z) * 26.0, u.y * 34.0), id = floor(g); float h = nDots(id + 3.0), h2 = nDots(id * 1.3 + 41.0), q = length(g - id - 0.25 - 0.5 * vec2(h2, fract(h * 57.0))); // the stars in still water: they tremble
+          nShine += mix(vec3(0.70, 0.82, 1.0), vec3(1.0, 0.84, 0.62), h2) * step(0.66, h) * smoothstep(0.16, 0.03, q) * (0.25 + 0.75 * h2) * (0.7 + 0.3 * sin(t * 2.3 + h * 60.0)) * nStars * mix(0.42, 0.75, ink) * (1.0 - foam) * smoothstep(0.02, 0.2, u.y); } }
+      diffuseColor = vec4(mix(c, vec3(1.0), foam), max(mix(0.50, 0.95, d), foam)); }`, glow: 'totalEmissiveRadiance += nShine + diffuseColor.rgb * 0.10 * (1.0 - 0.94 * skNight);' });
   // Falling water: long painted streaks in three layers that fall at their own speed, foam at the lip, and it dissolves on its way down. aF: [across -1..1, metres fallen, layer, how thin]
   const fallMat = () => dress('fall', { color: '#ffffff', kind: 'plain', side: THREE.DoubleSide }, { clear: true, shade: [1.45, 1.45, 1.12], head: 'attribute vec4 aF; attribute vec2 aL; varying vec4 nF; varying vec2 nL;', vertex: `nF = aF; nL = aL; { float k = smoothstep(0.0, 6.0, aF.y); transformed.xz += NW * (nGust(position.xz) * 0.5 + sin(nT * 0.9 + aF.y * 0.35) * 0.12) * k; }`,
     fragHead: 'varying vec4 nF; varying vec2 nL;', colour: `
@@ -473,11 +475,11 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       fragmentShader: `uniform sampler2D nNoise; uniform float nT, nNight; uniform vec3 nSkyLow, fog, lit; varying vec3 q; varying float kind, k; varying vec2 dice;
         void main() { if (k < 0.004) discard; int n = int(kind + 0.5); float r = length(q.xy), a = 0.0, add = 0.0; vec3 c = vec3(1.0);
           if (n == 0) { a = pow(max(0.0, 1.0 - r), 2.4) * 0.8 + smoothstep(0.24, 0.12, r); c = mix(vec3(1.0, 0.80, 0.30), vec3(0.72, 1.0, 0.46), step(0.72, dice.x)); c = mix(c, vec3(1.0, 0.98, 0.8), smoothstep(0.2, 0.05, r)); add = 1.0; }
-          else if (n == 2) { float g = atan(q.y, q.x); a = smoothstep(0.96, 0.6, r) * (0.30 + 0.70 * smoothstep(0.55, 0.95, abs(cos(g * 5.0)))) * step(0.0, q.y + 0.35) + smoothstep(0.10, 0.03, length(vec2(q.x, (q.y + 0.55) * 0.35))); a = min(a, 1.0) * 0.85; c = vec3(1.0, 0.99, 0.95) * mix(1.0, 0.62, nNight); }
+          else if (n == 2) { float g = atan(q.y, q.x); a = smoothstep(0.96, 0.6, r) * (0.30 + 0.70 * smoothstep(0.55, 0.95, abs(cos(g * 5.0)))) * step(0.0, q.y + 0.35) + smoothstep(0.10, 0.03, length(vec2(q.x, (q.y + 0.55) * 0.35))); a = min(a, 1.0) * 0.85; c = vec3(1.0, 0.99, 0.95) * mix(1.0, 0.22, nNight); }
           else if (n == 3) { float v = texture2D(nNoise, q.xy * vec2(0.20, 0.13) + dice + vec2(nT * 0.012, -nT * 0.02)).r; a = smoothstep(1.0, 0.1, r + (v - 0.5) * 0.9) * 0.34; c = mix(fog, nSkyLow, 0.35) * 1.05 + lit * 0.06; }
           else if (n == 4) { vec2 s = abs(q.xy); a = max(smoothstep(0.10, 0.0, s.x * (0.5 + s.y * 1.5)) * smoothstep(1.0, 0.1, s.y), smoothstep(0.10, 0.0, s.y * (0.5 + s.x * 1.5)) * smoothstep(1.0, 0.1, s.x)) + smoothstep(0.35, 0.0, r) * 0.7; c = dice.y < 0.4 ? vec3(0.80, 0.66, 1.0) : dice.y < 0.75 ? vec3(0.58, 0.96, 0.98) : vec3(1.0, 0.98, 0.9); add = 0.7; }
           else if (n == 5) { float w1 = 0.38 * sin(q.x * 2.6 + dice.x * 6.0 + nT * 0.25) * (0.4 + 0.6 * smoothstep(-1.0, 0.6, q.x)), v = texture2D(nNoise, vec2(q.x * 0.35 + dice.x * 3.0, q.y * 0.9 + dice.y)).b, th = 0.20 * (1.0 - q.x * q.x) * (0.55 + 0.45 * sin(q.x * 1.7 + dice.y * 5.0)); float e = abs(q.y - w1); a = smoothstep(th, th * 0.35, e) * smoothstep(0.32, 0.55, v + 0.25 * (1.0 - e / max(th, 0.01))) * smoothstep(1.0, 0.75, abs(q.x)); a = max(a, smoothstep(0.022, 0.0, abs(q.y - w1 * 1.35 - 0.10 * sin(q.x * 4.0))) * 0.55 * smoothstep(0.95, 0.4, abs(q.x))); c = mix(vec3(0.02, 0.03, 0.06), vec3(0.16, 0.21, 0.36), v); a *= 0.62; }
-          else { a = smoothstep(1.0, 0.2, abs(q.x)) * smoothstep(1.0, 0.2, abs(q.y)) * 0.34; c = nSkyLow * 0.5 + 0.45; }
+          else { a = smoothstep(1.0, 0.2, abs(q.x)) * smoothstep(1.0, 0.2, abs(q.y)) * 0.34; c = nSkyLow * 0.5 + 0.45 * mix(1.0, 0.24, nNight); }
           a *= k; gl_FragColor = vec4(c, 1.0);\n#include <colorspace_fragment>\n gl_FragColor = vec4(gl_FragColor.rgb * a, a * (1.0 - add)); }` }); m.name = 'nature:air'; made.set('air', m); return m; }
   function aloft() { // the kinds lie one after the other, so only what may be seen is ever drawn
     const n = T.air / 50, MANY = { fire: 44, seed: 30, steam: 16, dust: 40, ink: 12, rain: 260 }, R = dice(303), B = []; for (const k in MANY) for (let i = 0; i < MANY[k] * n; i++) B.push(R(), R(), R(), AIRS[k]);
