@@ -12,7 +12,7 @@ import { createGiants } from './giants.js';
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp, random } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
 const NARROW = { crack: 0.85, gap: 0.3, hall_a: 0.25, hall_b: 0.3, heart: 0, down_a: 0.7, descent: 0.7, stairs: 0.45, holle: 0, maze: 0.8, den: 0.7, krakel: 0, slide_a: 0.45, bowl: 0.4, slide_b: 0.45, lake: 0 }; // how close the lens is behind you
 const STOREY = { crack: ['A', 'A2'], gap: ['A'], hall_a: ['A', 'A2'], hall_b: ['A'], heart: ['A', 'B', 'door'], down_a: ['A'], descent: ['A', 'B'], stairs: ['A', 'B', 'door'], holle: ['B'], maze: ['B', 'maze'], den: ['B'], krakel: ['B'], slide_a: ['B', 'C'], bowl: ['C'], slide_b: ['C'], lake: ['C'] };
-const FOUR = ['nian', 'krakel', 'diepbek', 'donderwiek'], BEFORE = { nian: 'canyon', krakel: 'krakel', diepbek: 'oever', donderwiek: 'under', holle: 'hart' }; // where you stand again when it was too strong
+const FOUR = ['nian', 'krakel', 'diepbek', 'donderwiek'], BEFORE = { nian: 'canyon', krakel: 'tempel', diepbek: 'oever', donderwiek: 'under', holle: 'hart' }; // where you stand again when it was too strong
 
 export function createPeak(X) {
   const { C, w, cam, p, t, save, ui, store } = X, Q = C.plan, me = X.me, look = X.look || w.look, camera = w.camera, V = new THREE.Vector3(), crowd = () => X.crowd?.() || X.beasts || null, told = k => !!save.told('pk.' + k), tell = k => save.tell('pk.' + k), root = ui.layer('pk-layer'), dist = (x, y, z) => hypot(me.x - x, me.y - y, me.z - z); C.late();

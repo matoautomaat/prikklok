@@ -10,7 +10,7 @@ import { GIANT, SIGNS } from './rules/giants.js';
 
 export const WAITS = { sign: 1.7, open: 0.9, shut: 0.35, broken: 0.9, part: 2.5 }; // how long each of these gets, seconds
 export const COLOR = { aim: '#ff7a4a', wide: '#ffd08a', heavy: '#b9a6ff' };
-const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), DARK = [0.035, 0.032, 0.055];
+const clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), DARK = [0.035, 0.032, 0.055], LIFT = { nian: 0.52 }; // the drawn floor of the quarry lies 0.45 m above the one you walk on: a sign has to lie on what you see
 
 export function createGiantShow({ scene, beasts, S, hud, t }) { // S: what duel.js lends the signature moves; hud(): the glass
   const marks = {}, { P, D } = S; let on = null;
@@ -58,7 +58,7 @@ export function createGiantShow({ scene, beasts, S, hud, t }) { // S: what duel.
     const G = list.find(a => a.giant); if (G?.open && (beat -= real) < 0) { beat = 0.4; P.dot(D.rise ?? D.mote, G.x + (Math.random() - 0.5) * G.r, G.y + G.h * (0.25 + Math.random() * 0.4), G.z + (Math.random() - 0.5) * G.r, 0, 0.8, 0, 1.4, 0, GIANT[G.f.species].glow); }
     if (!on) return; const { m, a, shape } = on, site = S.site, T = S.T - on.at, k = clamp(T / 0.8), e = 1 - (1 - k) ** 3, slow = 0.5 + 0.5 * Math.sin(T * 2.6); let x = site.x, z = site.z, s = 1;
     if (shape === 'aim') { const b = front0 || a; x = b.x; z = b.z; s = (b.r + 0.75) * (2.6 - 1.6 * e) * (1 + 0.05 * slow); m.rotation.y = T * 0.5; } else if (shape === 'wide') { x = a.hx; z = a.hz; s = (site.gap + 4.5) * e * (1 + 0.02 * slow); } else { const b = front0 || a; x = (b.hx + site.x) / 2; z = (b.hz + site.z) / 2; s = 1.6 + 3 * e; }
-    m.position.set(x, S.ground(x, z, site.y) + 0.07, z); m.scale.set(s, 1, s); m.material.opacity = e * ({ aim: 0.72, wide: 0.55, heavy: 0.66 }[shape] + 0.16 * slow); S.call(a, 'glow', 0.4 + 0.8 * e + 0.25 * slow);
+    m.position.set(x, S.ground(x, z, site.y) + (LIFT[a.f.species] ?? 0.07), z); m.scale.set(s, 1, s); m.material.opacity = e * ({ aim: 0.72, wide: 0.55, heavy: 0.66 }[shape] + 0.16 * slow); S.call(a, 'glow', 0.4 + 0.8 * e + 0.25 * slow);
   }
   function dispose() { on = null; for (const k in marks) { marks[k].removeFromParent(); marks[k].geometry.dispose(); marks[k].material.dispose(); delete marks[k]; } }
   return { body, load, undress, pose, sign, clear, open, update, dispose, get shape() { return on?.shape || null; }, drop() { if (on) { on.m.removeFromParent(); on = null; } } };
