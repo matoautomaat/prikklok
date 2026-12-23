@@ -208,7 +208,7 @@ function mend(o) {
   // the map is made again from the seed; what was done on it is put back
   for (const n of run.map) { const q = o.map.find(m => m?.id === n.id); if (!q) return null; n.done = n.kind === 'gate' || q.done === true; } const n = nodeAt(run, o.at); if (!n) return null; run.at = n.id; for (const m of run.map) if (m.step > n.step) m.done = false; // what is ahead is still to come
   const phase = o.phase, foes = arr(obj(o.battle).foes).map(f => obj(f).id), right = n.foes || (n.kind === 'event' && foes.length === 1 && ['drake', 'cook'].includes(foes[0]) ? foes : null);
-  if (o.result === 'win' || o.result === 'lose') { run.result = o.result; run.phase = 'end'; run.battle = battle(o.battle, run, cards, uids, true); if (o.result === 'win' && o.reward) run.reward = reward(o.reward, 'relic'); return run; }
+  if (o.result === 'win' || o.result === 'lose') { run.result = o.result; run.phase = 'end'; run.battle = battle(o.battle, run, cards, uids, true); if (o.result === 'win' && o.reward) run.reward = reward(o.reward, 'relic'); if ('trophy' in o) run.trophy = things([o.trophy])[0] || null; return run; }
   if (run.hp < 1) run.hp = 1; if (n.kind === 'boss' && (n.done || phase !== 'battle')) return null;
   if (phase === 'map') { if (!n.done) on(run); return run; } if (n.done) { run.phase = 'map'; return run; }
   if (phase === 'battle' && right) { const b = battle(o.battle, run, cards, uids, false); if (b && b.foes.map(f => f.id).join() === right.join()) { run.battle = b; run.phase = 'battle'; run.hp = b.hp; } else fight(run, right, []); return run; }

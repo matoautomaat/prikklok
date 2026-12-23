@@ -23,15 +23,16 @@ const LAYER = 3, MASK = 1 << LAYER, O = { x: 0, y: 78, z: 420 }, FAST = 2.4; // 
 
 // p: the room of the castle (ci_..); c: which spot of it is the middle; ry: how it is turned, so that the lens always looks to -z; l: its light; lamps: [x, y, z, power] from the middle
 const WARM = { sun: '#fff0dc', pow: 0.9, shade: '#8f86bc', up: '#c9b9d8', down: '#a88a80', rim: '#ffe4b4', dark: 0, dir: [-0.5, 0.95, 0.75] }, DUSK = { ...WARM, sun: '#ffe6cc', pow: 0.74, shade: '#7f79b6', up: '#b3a6da', down: '#8a6a72' }, RED = { ...WARM, sun: '#ffdcb8', pow: 0.78, shade: '#8f6b98', up: '#d29aa6', down: '#a8604c' };
-const ROOMS = {
-  battle: { p: 'ci_arms', c: [10.85, -9.7], l: WARM, lamps: [[-3.2, 2.6, -1.6, 1.1], [0, 3.6, -3.6, 0.9], [2.6, 2.4, 1.4, 0.7]] },
-  elite: { p: 'ci_landing', c: [-11.3, 0.9], l: DUSK, lamps: [[-2.8, 2.6, -1.6, 1.0], [2.4, 2.6, -3, 1.0], [0, 4.4, 0.6, 0.8]] },
+const SPEARS = e => e[5] > 2.2 && e[4] < 3; // loose spear heads above a rack
+const ROOMS = { // gate: the open door you see, [x, z, which way it looks]; me, pal, host: who does not stand where everybody stands
+  battle: { p: 'ci_arms', c: [10.7, -9.7], l: WARM, gate: [-3.4, 2.7, PI / 2], no: SPEARS, lamps: [[-3.2, 2.6, -1.6, 1.1], [0, 3.6, -3.6, 0.9], [2.6, 2.4, 1.4, 0.7]] },
+  elite: { p: 'ci_landing', c: [-11.3, 0.9], l: DUSK, gate: [3, 0.1, -PI / 2], lamps: [[-2.8, 2.6, -1.6, 1.0], [2.4, 2.6, -3, 1.0], [0, 4.4, 0.6, 0.8]] },
   boss: { p: 'ci_throne', c: [0, -7.2], l: RED, lamps: [[-4.8, 2.9, -3.4, 1.3], [4.8, 2.9, -3.4, 1.3], [0, 4.6, 0, 0.9]] },
   fire: { p: 'ci_kitchen', c: [-10.8, -11.7], l: { ...RED, pow: 0.55 }, lamps: [[0, 0.8, -2.5, 2.0], [0, 1.6, -2.2, 0.8], [3.2, 2.6, 1.2, 0.5]], hearth: [0, 0.5, -2.75] },
-  shop: { p: 'ci_kitchen', c: [-10.4, -8], ry: -PI / 2, l: WARM, lamps: [[-1.8, 2.4, -1.2, 1.0], [1.8, 2.4, -1.2, 1.0], [0, 2.8, 1.8, 0.6]] },
-  library: { p: 'ci_library', c: [-0.6, 11.4], ry: PI, l: DUSK, lamps: [[-2.2, 1.3, -1, 0.8], [1.8, 3.4, -2, 1.0], [0, 4.6, 1, 0.8]] },
-  smith: { p: 'ci_arms', c: [9.6, -11.7], l: RED, lamps: [[-1.6, 1.2, -1.7, 1.5], [-1.8, 2.6, 2.1, 0.8], [1.8, 2.8, -2, 0.7]], anvil: [-1.6, 1.08, -1.7] },
-  event: { p: 'ci_landing', c: [-11.9, 1.5], ry: -PI / 2, l: DUSK, lamps: [[-2.6, 2.6, -2, 0.9], [2.8, 2.6, -2, 0.9], [0, 4, 0.8, 0.7]] },
+  shop: { p: 'ci_kitchen', c: [-9.9, -8], ry: -PI / 2, host: [0.95, -2.0], l: WARM, lamps: [[-1.8, 2.4, -1.2, 1.0], [1.8, 2.4, -1.2, 1.0], [0, 2.8, 1.8, 0.6]] },
+  library: { p: 'ci_library', c: [-0.6, 10.9], ry: PI, l: DUSK, lamps: [[-2.2, 1.3, -1, 0.8], [1.8, 3.4, -2, 1.0], [0, 4.6, 1, 0.8]] },
+  smith: { p: 'ci_arms', c: [9.7, -11.7], l: RED, lamps: [[-1.7, 1.2, -1.5, 1.5], [-1.8, 2.6, 2.1, 0.8], [1.8, 2.8, -2, 0.7]], anvil: [-1.7, 1.08, -1.7], me: [1.0, 0.2], pal: [2.0, 0.9], host: [-0.55, -1.75], tall: { me: [0.95, 1.3], pal: [-0.5, 1.6], host: [-0.55, -1.6] }, gate: [-2.4, 4.7, PI / 2], no: SPEARS },
+  event: { p: 'ci_landing', c: [-11.9, 1.5], ry: -PI / 2, l: DUSK, gate: [-4.2, 1.1, PI / 2], lamps: [[-2.6, 2.6, -2, 0.9], [2.8, 2.6, -2, 0.9], [0, 4, 0.8, 0.7]] },
 };
 const SAME = { class: 'library', map: 'event', treasure: 'elite' }, FIGHT = { battle: 1, elite: 1, boss: 1 };
 const HOST = { shop: ['butler', { move: 'serve' }], smith: ['knight', { variant: 2, move: 'base' }], library: null, event: ['imp', { variant: 1, move: 'peek' }] }; // who waits for you there
@@ -48,6 +49,10 @@ const LOOK = { slash: ['#d6ecff', '#ffffff', 'spark'], moon: ['#9cc4ff', '#f4faf
 
 // A room without its front: what stands between the lens and the people goes (a door post, a table, the beams), the floor and the side walls go on towards the lens.
 // The shapes stay the castle's own, only the list of triangles is new. b: { ry, c } as in ROOMS; gives back groups with meshes and what must be put away
+let hall_ = null; const hallway = () => { // the next hall, with a light far away. Made once
+  if (hall_) return hall_; const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 128; k.height = 152; let q = g.createLinearGradient(0, 0, 0, 152); q.addColorStop(0, '#2c1d2c'); q.addColorStop(0.62, '#5b3a3c'); q.addColorStop(1, '#4a3034'); g.fillStyle = q; g.fillRect(0, 0, 128, 152); g.fillStyle = '#7a5648'; g.fillRect(38, 34, 52, 74); g.fillStyle = '#6a4238'; g.beginPath(); g.moveTo(38, 108); g.lineTo(90, 108); g.lineTo(128, 152); g.lineTo(0, 152); g.closePath(); g.fill(); g.fillStyle = '#a8453c'; g.beginPath(); g.moveTo(56, 108); g.lineTo(72, 108); g.lineTo(90, 152); g.lineTo(38, 152); g.closePath(); g.fill();
+  for (const [x, y, r] of [[64, 58, 46], [18, 50, 30], [110, 50, 30]]) { q = g.createRadialGradient(x, y, 1, x, y, r); q.addColorStop(0, 'rgba(255,226,160,.95)'); q.addColorStop(0.18, 'rgba(255,184,96,.6)'); q.addColorStop(1, 'rgba(255,150,70,0)'); g.fillStyle = q; g.fillRect(0, 0, 128, 152); } const t = new THREE.CanvasTexture(k); t.colorSpace = THREE.SRGBColorSpace; return hall_ = new THREE.MeshBasicMaterial({ map: t, fog: false, toneMapped: false });
+};
 const CUT = 2.25; function hollow(piece, r) {
   const G = new THREE.Group(), cs = cos(r.ry || 0), sn = sin(r.ry || 0), ms = piece.children.filter(o => o.isMesh), X_ = (x, z) => (x - r.c[0]) * cs + (z - r.c[1]) * sn, Z_ = (x, z) => -(x - r.c[0]) * sn + (z - r.c[1]) * cs, B = [9e9, -9e9, 9e9, -9e9];
   for (const m of ms) { const p = m.geometry.attributes.position, n = m.geometry.attributes.normal; for (let i = 0; i < p.count; i++) if (p.getY(i) > 3.5) { const a = n.getX(i), b = n.getZ(i), u = a * cs + b * sn, v = b * cs - a * sn, x = X_(p.getX(i), p.getZ(i)), z = Z_(p.getX(i), p.getZ(i)); if (u > 0.99) B[0] = min(B[0], x); if (u < -0.99) B[1] = max(B[1], x); if (v > 0.99) B[2] = min(B[2], z); if (v < -0.99) B[3] = max(B[3], z); } } // the four walls, above the doors
@@ -55,15 +60,16 @@ const CUT = 2.25; function hollow(piece, r) {
   for (const m of ms) {
     const g = m.geometry, p = g.attributes.position, n = g.attributes.normal, I = g.index.array, up = new Int32Array(p.count).map((_, i) => i), at = new Map(), root = i => { while (up[i] !== i) i = up[i] = up[up[i]]; return i; }, pos = i => `${p.getX(i).toFixed(2)},${p.getY(i).toFixed(2)},${p.getZ(i).toFixed(2)}`;
     for (let i = 0; i < p.count; i++) { const k = pos(i), q = at.get(k); if (q === undefined) at.set(k, i); else up[root(i)] = root(q); } for (let i = 0; i < I.length; i += 3) { const a = root(I[i]); up[root(I[i + 1])] = a; up[root(I[i + 2])] = a; }
-    const E = new Map(); for (let i = 0; i < p.count; i++) { const k = root(i), x = X_(p.getX(i), p.getZ(i)), z = Z_(p.getX(i), p.getZ(i)), y = p.getY(i); let e = E.get(k); if (!e) E.set(k, e = [9e9, -9e9, 9e9, -9e9, -9e9]); e[0] = min(e[0], x); e[1] = max(e[1], x); e[2] = min(e[2], z); e[3] = max(e[3], z); e[4] = max(e[4], y); }
+    const E = new Map(); for (let i = 0; i < p.count; i++) { const k = root(i), x = X_(p.getX(i), p.getZ(i)), z = Z_(p.getX(i), p.getZ(i)), y = p.getY(i); let e = E.get(k); if (!e) E.set(k, e = [9e9, -9e9, 9e9, -9e9, -9e9, 9e9]); e[0] = min(e[0], x); e[1] = max(e[1], x); e[2] = min(e[2], z); e[3] = max(e[3], z); e[4] = max(e[4], y); e[5] = min(e[5], y); }
     const keep = [], more = []; for (let i = 0; i < I.length; i += 3) {
       const t = [I[i], I[i + 1], I[i + 2]], e = E.get(root(t[0])), x = t.map(j => X_(p.getX(j), p.getZ(j))), z = t.map(j => Z_(p.getX(j), p.getZ(j))), y = max(...t.map(j => p.getY(j))), xm = (x[0] + x[1] + x[2]) / 3, zm = (z[0] + z[1] + z[2]) / 3, nx = n.getX(t[0]) * cs + n.getZ(t[0]) * sn, big = e[3] - e[2] > 5 || e[1] - e[0] > 5;
       const floor = y < 0.012 && n.getY(t[0]) > 0.9, wall = abs(nx) > 0.9 && (abs(xm - B[0]) < 0.02 || abs(xm - B[1]) < 0.02); if (floor || wall) more.push(...t);
-      if (floor || wall || y < 0.07 || (big ? zm < CUT : e[3] < CUT) || (side(xm) && zm < B[3] - 0.6)) keep.push(...t);
+      if (r.no?.(e)) continue; if (floor || wall || e[4] < 0.07 || (big ? zm < CUT : e[3] < CUT) || (side(xm) && zm < B[3] - 0.6)) keep.push(...t);
     }
     const put = (l, dz) => { if (!l.length) return; const h = new THREE.BufferGeometry(); for (const k in g.attributes) h.setAttribute(k, g.attributes[k]); h.setIndex(l); h.boundingSphere = g.boundingSphere?.clone() || null; const o = new THREE.Mesh(h, m.material); o.name = m.name; o.castShadow = false; o.receiveShadow = true; o.position.set(-r.c[0] - sn * dz, 0, -r.c[1] + cs * dz); G.add(o); }; put(keep, 0); put(more, deep - 0.01);
   }
-  G.rotation.y = r.ry || 0; G.userData.free = () => { for (const o of G.children) { for (const k in o.geometry.attributes) delete o.geometry.attributes[k]; o.geometry.dispose(); } }; return G; // the points belong to the castle: only the lists go
+  if (r.gate) { const g = new THREE.PlaneGeometry(2.7, 3.2), o = new THREE.Mesh(g, hallway()); o.name = 'hallway'; o.position.set((r.gate[0] < 0 ? B[0] - 0.29 : B[1] + 0.29), 1.6, r.gate[1]); o.rotation.y = r.gate[2]; const q = new THREE.Group(); q.rotation.y = -(r.ry || 0); q.add(o); G.add(q); }
+  G.rotation.y = r.ry || 0; G.userData.free = () => { for (const o of G.children) { if (!o.isMesh) { o.children[0].geometry.dispose(); continue; } for (const k in o.geometry.attributes) delete o.geometry.attributes[k]; o.geometry.dispose(); } }; return G; // the points belong to the castle: only the lists go
 }
 
 let flagMap = null; const flagPicture = () => { // red cloth with a cloud, two sleepy eyes and a worn hem. Made once
@@ -139,7 +145,7 @@ export function createStage(X) {
   const all = () => [me, pal, ...foes, host].filter(Boolean);
   const WIDE = { me: [-2.25, 0.35], pal: [-1.0, 1.15], one: [[1.95, -0.45]], two: [[1.35, -0.8], [2.75, 0.2]], three: [[1.0, -0.9], [2.2, 0.35], [3.2, -0.8]], host: [1.45, -1.0] }, TALL = { me: [-0.72, 1.45], pal: [0.82, 1.55], one: [[0.05, -1.55]], two: [[-0.82, -1.4], [0.9, -1.75]], three: [[-1.15, -1.3], [0, -2], [1.15, -1.4]], host: [0.35, -1.5] };
   function arrange() {
-    const H = tall ? TALL : WIDE, set = (a, q) => { if (a) { a.x = q[0]; a.z = q[1]; } }; set(me, H.me); set(pal, H.pal); set(host, place?.anvil ? [tall ? -0.5 : -0.35, -1.55] : H.host); foes.forEach((a, i) => set(a, H[['one', 'two', 'three'][min(3, foes.length) - 1]][i]));
+    const H = tall ? TALL : WIDE, set = (a, q) => { if (a) { a.x = q[0]; a.z = q[1]; } }; const O_ = (tall && place?.tall) || place || H; set(me, O_.me || H.me); set(pal, O_.pal || H.pal); set(host, O_.host || H.host); foes.forEach((a, i) => set(a, H[['one', 'two', 'three'][min(3, foes.length) - 1]][i]));
     const c = foes.length ? { x: foes.reduce((s, a) => s + a.x, 0) / foes.length, z: foes.reduce((s, a) => s + a.z, 0) / foes.length } : host || (place?.hearth ? { x: place.hearth[0], z: place.hearth[2] } : { x: 0.6, z: -3 }), face = (a, b, k) => atan2((b.x - a.x) * 1, (b.z - a.z) + k); if (me) me.yaw = face(me, c, tall ? 0 : 1.5); if (pal) pal.yaw = face(pal, c, tall ? 0.2 : 1.9); for (const a of [...foes, host]) if (a) a.yaw = face(a, me, tall ? 1.2 : 2.6);
   }
 
@@ -217,7 +223,7 @@ export function createStage(X) {
   }
   function hosts(id) { const h = HOST[id], key = h ? id : ''; if ((host?.key || '') === key) return; host?.free(); host = null; if (h && F) { host = somebody('host', { kind: h[0], variant: h[1].variant, size: 1, c: '#ffe0a0', c2: '#ffffff' }, h[1]); host.key = id; layers(); } }
   const music = id => X.audio?.music?.(FIGHT[id] ? 'battle' : null);
-  function foes_(l) { for (const a of foes) a.free(); aim(null); foes = (l || []).slice(0, 3).map((q, i) => { const d = FOES[q.id] || FOES.armour, a = somebody(i, d); a.shown = 0; a.id = q.id; if (q.out || q.hp === 0) a.out = true; else { tween('fade' + i, 0.45, k => { a.shown = k; a.oy = (1 - out(k)) * (d.far ? 0.5 : 0); }); if (d.kind === 'armour') a.act('wake', 0, { speed: 2.2 }); } return a; }); if (foes.length) { host?.free(); host = null; } layers(); arrange(); }
+  function foes_(l) { for (const a of foes) a.free(); aim(null); foes = (l || []).slice(0, 3).map((q, i) => { const d = FOES[q.id] || FOES.armour, a = somebody(i, d); a.shown = 0; a.id = q.id; if (q.out || q.hp === 0) a.out = true; else { tween('fade' + i, 0.45, k => { a.shown = k; a.oy = (1 - out(k)) * (d.far ? 0.5 : 0); }); if (d.kind === 'armour') a.act('wake', 0, { speed: 2.2 }); } if (q.risen) a.a?.glow(1.6); return a; }); if (foes.length) { host?.free(); host = null; } layers(); arrange(); }
   function aim(i) { chosen = i === undefined ? null : i; ring.visible = chosen !== null && !!foes[chosen] && !foes[chosen].out; }
 
   // ---- every picture
@@ -232,9 +238,9 @@ export function createStage(X) {
   // ---- in and out
   const S0 = {}, fadeTo = (v, ms) => { if (!veil) { veil = ui.layer('cc-veil'); veil.style.cssText = 'position:absolute;inset:0;background:#1d1216;opacity:0;pointer-events:none;z-index:1'; veil.getBoundingClientRect(); } veil.style.transition = `opacity ${ms}ms`; veil.style.opacity = v; };
   async function enter() { // everything is got ready while you still look at the door; then one short blink
-    const t0 = performance.now(); scene.add(root); layers(); me = self(); const q = await createFolk({ w, kinds: ['armour', 'knight', 'lantern', 'imp', 'butler', 'dragon'] }); if (gone) return q.dispose(); F = q; mark.add(F.group); for (const o of P.group || []) mark.add(o); layers(); light(ROOMS.library);
-    for (const o of [root, me.c.root]) o.updateMatrixWorld(true); const seen = () => { let ok = me.c.model?.children?.length || me.c.near?.length; me.c.root.traverse(o => { if (o.isMesh && o.visible && o.layers.mask === 0) ok = false; }); return ok; }; while (!gone && !seen() && performance.now() - t0 < 1800) { layers(); await new Promise(r => setTimeout(r, 30)); } if (gone) return;
-    fadeTo(1, 130); await new Promise(r => setTimeout(r, 140)); if (gone) return; begin(); fadeTo(0, 320); setTimeout(() => { veil?.remove(); veil = null; }, 420);
+    const t0 = performance.now(); scene.add(root); layers(); me = self(); performance.mark('cc self'); const q = await createFolk({ w, kinds: ['armour', 'knight', 'lantern', 'imp', 'butler', 'dragon'] }); if (gone) return q.dispose(); F = q; mark.add(F.group); for (const o of P.group || []) mark.add(o); layers(); light(ROOMS.library);
+    performance.mark('cc folk'); for (const o of [root, me.c.root]) o.updateMatrixWorld(true); const seen = () => { let ok = me.c.model?.children?.length || me.c.near?.length; me.c.root.traverse(o => { if (o.isMesh && o.visible && o.layers.mask === 0) ok = false; }); return ok; }; while (!gone && !seen() && performance.now() - t0 < 1800) { layers(); await new Promise(r => setTimeout(r, 30)); } if (gone) return;
+    performance.mark('cc seen'); fadeTo(1, 130); await new Promise(r => setTimeout(r, 140)); if (gone) return; begin(); fadeTo(0, 320); setTimeout(() => { veil?.remove(); veil = null; }, 420);
   }
   function begin() {
     S0.p = camera.position.clone(); S0.q = camera.quaternion.clone(); S0.fov = camera.fov; S0.near = camera.near; S0.mask = camera.layers.mask; S0.sun = look.sun.layers.mask; S0.hemi = look.hemi.layers.mask; before = scene.onBeforeRender; after = scene.onAfterRender; scene.onBeforeRender = shine; scene.onAfterRender = dim; look.sun.layers.enable(LAYER); look.hemi.layers.enable(LAYER); on = true; room('class'); X.sound?.quiet?.(true); stop_ = ui.each(update);
@@ -242,7 +248,7 @@ export function createStage(X) {
   function leave() {
     if (gone) return; gone = true; const was = on; on = false; asked++; stop_?.(); veil?.remove(); veil = null; for (const r of [...waits]) r(); waits.clear(); jobs = []; tweens = [];
     if (was) { if (lit) dim(renderer, scene, camera); scene.onBeforeRender = before; scene.onAfterRender = after; look.sun.layers.mask = S0.sun; look.hemi.layers.mask = S0.hemi; camera.layers.mask = S0.mask; camera.position.copy(S0.p); camera.quaternion.copy(S0.q); camera.fov = S0.fov; camera.near = S0.near; camera.updateProjectionMatrix(); camera.updateMatrixWorld(true); X.sound?.quiet?.(false); X.audio?.music?.(null); }
-    for (const a of all()) a.free?.(); me = pal = host = null; foes = []; F?.dispose(); F = null; P.clear(); for (const o of P.group || []) o.layers.mask = 1; P.dispose(); root.removeFromParent(); for (const o of made) o.dispose?.(); for (const g of rooms.values()) g.userData.free?.(); rooms.clear(); mark.clear();
+    for (const a of all()) a.free?.(); me = pal = host = null; foes = []; F?.dispose(); F = null; P.clear(); for (const o of P.group || []) o.layers.mask = 1; P.dispose(); root.removeFromParent(); for (const o of made) o.dispose?.(); for (const g of rooms.values()) g.userData.free?.(); rooms.clear(); mark.clear(); for (const m of [hall_?.map, hall_, flagMap]) m?.dispose();
   }
   return {
     enter, leave, room, friend, foes: foes_, show, aim, layers: MASK, fast(v = true) { quick = !!v; }, get busy() { return busy > 0; }, get kind() { return kind; }, get tall() { return tall; }, get actors() { return { me, pal, foes, host }; }, get lens() { return C; },
