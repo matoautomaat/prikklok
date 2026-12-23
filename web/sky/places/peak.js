@@ -90,8 +90,8 @@ export function makeCourse({ level = 2 } = {}) {
   arc(0.29, 1.0, -0.1, 10.4); arc(1.072, 1.31, 11.2, 15.2, 1.6, { jump: true }); rest('gate', ...P(1.29, 14.9, 1.1), 1.5, PI);
   const bridge = (z0, z1, x, y0, y1, n, { miss = [], weak = [], sway = 0.4, sag = 1.0, w = 1.25 }) => { // hanging planks along -z; some are gone, some let go under you
     const st = (z1 - z0) / n, B = { x, z0, z1, y0, y1, n, miss, w, sag, sway, planks: [] }; for (let i = 0; i < n; i++) { if (miss.includes(i)) continue; const u = (i + 0.5) / n, e = sin(PI * u), y = mix(y0, y1, u) - sag * e * 1.0, ph = u * 2.2, s = K.box(x, y, z0 + st * (i + 0.5), w, abs(st) / 2 - 0.06, { look: 'none', h: 0.22, ...(weak.includes(i) ? { crumble: { hold: 0.75, back: 3 } } : { move: (t, o) => { o.x += sway * e * sin(t * 0.95 + ph * 0.5); o.y += 0.16 * e * sin(t * 1.5 + ph * 2); } }) }); s.plank = true; B.planks.push(s.id); road.push({ jump: true, s: { s }, step: !miss.includes(i - 1) }); } plan.bridges.push(B); return B; };
-  { const a = P(1.31, 15.2, 1.1), b = P(1.835, 18.4, 1.1), x = (a[0] + b[0]) / 2; bridge(a[2] - 0.9, b[2] + 0.9, x, 15.2, 18.4, 11, { miss: [4, 8], weak: [6] }); }
-  arc(1.83, 2.22, 18.4, 22.6); arc(2.3, 2.76, 23.4, 28.6, 1.6, { jump: true }); rest('claws', ...P(2.72, 28.2, 1.1), 1.5, atan2(cos(2.72), -sin(2.72)));
+  { const a = P(1.31, 15.2, 1.1), b = P(1.835, 17.5, 1.1), x = (a[0] + b[0]) / 2; bridge(a[2] - 0.9, b[2] + 1.9, x, 15.1, 17.5, 11, { miss: [4, 8], weak: [6], sag: 0.6 }); }
+  arc(1.83, 2.22, 17.5, 22.4); arc(2.3, 2.76, 23.4, 28.6, 1.6, { jump: true }); rest('claws', ...P(2.72, 28.2, 1.1), 1.5, atan2(cos(2.72), -sin(2.72)));
   plan.claws.push({ a: 2.42, y: 30.5, s: 1 }, { a: 5.62, y: 52, s: 1.25 }, { a: 0.5, y: 8, s: 0.9 }, { a: 3.7, y: 45, s: 1.1 });
   for (let i = 0; i < 5; i++) { const q = P(2.86 + i * 0.108, 29.4 + i * 0.95, 1.6 + 0.5 * (i % 2)); tooth(...q, 1.25); }
   arc(3.4, 3.9, 34.2, 38.8, 1.6, { jump: true }); rest('wind', ...P(3.86, 38.4, 1.1), 1.5, atan2(cos(3.86), -sin(3.86)));
@@ -107,8 +107,8 @@ export function makeCourse({ level = 2 } = {}) {
     C1(t3[0], 66.8, t3[1], z3); const l3 = block(-1.2, z3 - 3.8, 5.6, z3 - 0.9, 75.6, 2); plan.slabs.push({ x0: -1.2, z0: z3 - 3.8, x1: 5.6, z1: z3 - 0.9, y: 75.6, h: 2 }); void l3; C.top3 = z3; road.push({ walk: [[t3[0], 75.6, z3 - 1.8], [4.4, 75.6, z3 - 2.2]] }); rest('ledge', 3.4, 75.6, z3 - 2.2, 1.5, PI / 2); }
   // through the clouds
   arc(0.26, 0.72, 75.9, 80, 1.4, { jump: true }); arc(0.88, 1.12, 80.9, 83.4, 1.4, { jump: true }); rest('mist', ...P(1.08, 83, 1), 1.3, PI);
-  { const a = P(1.14, 83.6, 1), b = P(2.0, 86.4, 1), x = (a[0] + b[0]) / 2; bridge(a[2] - 0.6, b[2] + 0.6, x, 83.6, 86.4, 8, { miss: [3], weak: [2, 4, 6], sway: 0.5, sag: 0.8 }); }
-  arc(2.02, 2.36, 86.5, 89.4, 1.4, { jump: true }); arc(2.53, 2.96, 90.4, 94, 1.4, { jump: true }); rest('storm', ...P(2.92, 93.7, 0.9), 1.3, atan2(cos(2.92), -sin(2.92)));
+  { const a = P(1.14, 83.6, 1), b = P(2.0, 84.9, 1), x = (a[0] + b[0]) / 2; bridge(a[2] - 0.6, b[2] + 1.7, x, 83.5, 84.9, 8, { miss: [3], weak: [2, 4, 6], sway: 0.5, sag: 0.4 }); }
+  arc(2.02, 2.46, 85, 89, 1.4, { jump: true }); arc(2.63, 2.98, 90.2, 93.9, 1.4, { jump: true }); rest('storm', ...P(2.92, 93.7, 0.9), 1.3, atan2(cos(2.92), -sin(2.92)));
   // the teeth in the storm
   { let a = 3.13, y = 94.7; const n = 15; for (let i = 0; i < n; i++) { const big = i === 7, slow = !big && i % 4 === 2, weak = !big && i % 4 === 0 && i > 0; const q = P(a, y, 1.5 + 0.7 * sin(i * 2.1)); tooth(...q, big ? 2.1 : 1.22, slow ? { move: (t, o) => { o.y += 0.7 * sin(t * 0.9 + i); }, h: 2 } : weak ? { crumble: { hold: 1.0, back: 2.6 }, h: 1.2 } : {}); if (big) rest('tooth', ...q, 1.4, PI); a += 3.0 / (R(a, y) + 1.4); y += 1.42; } plan.last = { a, y }; }
   { const y = plan.last.y, z1 = M[1] + 19.6, l = block(-3.4, z1 - 0.6, 2.6, z1 + 3.2, y + 0.2, 2.6); plan.slabs.push({ x0: -3.4, z0: z1 - 0.6, x1: 2.6, z1: z1 + 3.2, y: y + 0.2, h: 2.6, spur: true }); road.push({ jump: true, s: { s: l } }); rest('under', -0.4, y + 0.2, z1 + 1.8, 1.5, PI);
@@ -122,7 +122,7 @@ export function makeCourse({ level = 2 } = {}) {
     C.roads.nian = [{ walk: [[px, 46.4, pz], ...e.slice(1), [q.x - ux * 9, 46, q.z - uz * 9]] }]; plan.rests.push({ key: 'nian', x: q.x - ux * 12.5, y: 46, z: q.z - uz * 12.5, yaw: atan2(ux, uz) });
     for (let i = 0; i < 11; i++) { const b = i * 0.62 + 0.4, r = 12.8 + 1.4 * sin(i * 3.1); if (hypot(q.x + r * sin(b) - (q.x - ux * 14), q.z + r * cos(b) - (q.z - uz * 14)) < 6) continue; const x = q.x + r * sin(b), z = q.z + r * cos(b); plan.bones.push({ x, y: 46, z, yaw: b * 2.3, s: 0.9 + 0.35 * abs(sin(i * 5)) }); K.cyl(x, 49, z, 0.5, { look: 'none', h: 3 }); } void canyon; }
   // the rock itself, in steps of 8 m, a little inside the picture: it keeps the lens out and stops who falls
-  for (let y = 12; y < 124; y += 8) { const y1 = min(126, y + 8), big = max(RAD(y), RAD(y1)) * 1.07, mn = (x, z) => { const d = hypot(x - M[0], z - M[1]); if (d > big + 1) return d - big; const a = atan2(x - M[0], z - M[1]); return d - min(R(a, y1), R(a, y)) + 1.1; }; later({ kind: 'land', look: 'none', x: M[0], z: M[1], hx: big + 1, hz: big + 1, y: y1 - 0.1, h: y1 - y - 0.1, sd: mn, top: () => y1 - 0.1 }); }
+  for (let y = 6; y < 124; y += 8) { const y1 = min(126, y + 8), big = max(RAD(y), RAD(y1)) * 1.07, mn = (x, z) => { const d = hypot(x - M[0], z - M[1]); if (d > big + 1) return d - big; const a = atan2(x - M[0], z - M[1]); return d - min(R(a, y1), R(a, y)) + 1.1; }; later({ kind: 'land', look: 'none', x: M[0], z: M[1], hx: big + 1, hz: big + 1, y: y1 - 0.1, h: y1 - y - 0.1, sd: mn, top: () => y1 - 0.1 }); }
 
   // ---------------------------------------------------------- DOWN
   road = down; const way = (k, o = {}) => ribbon(WAYS[k].p, WAYS[k].w + 0.35, { inside: true, h: 2.4, hidden: true, ...o }), go = (...pts) => road.push({ walk: pts }), floor = (k, r = ROOM[k].r + 0.6) => K.cyl(ROOM[k].x, ROOM[k].y, ROOM[k].z, r, { look: 'none', h: 3 }), H = ROOM;
@@ -138,9 +138,10 @@ export function makeCourse({ level = 2 } = {}) {
   { const st = [[-5.2, 6.3], [-2.2, 8.0], [0.2, 5.4], [3.2, 6.8], [5.2, 9.6], [8.3, 9.4], [10.9, 11.4], [13.6, 9.6]]; for (const [x, z] of st) tooth(x, -44.05, z, 1.2, { h: 0.7, crumble: { hold: 1.05, back: 2.4 }, wet: true }); }
   plan.isle = { x: 24.5, y: -44, z: 8, r: 9 }; { const s = K.cyl(24.5, -44, 8, 9, { look: 'none', h: 3 }); road.push({ jump: true, s: { s } }); rest('eiland', 18.4, -44, 8.6, 1.8, PI / 2); }
   // the three storeys of rock
-  const outside = (x, z) => { const dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 56 ? 45 - d : R(atan2(dx, dz), 2) + 0.4 - d; }, W = k => line(WAYS[k].p, WAYS[k].w), O = k => round(H[k].x, H[k].z, H[k].r), part = (k, a, b) => line(WAYS[k].p.slice(a, b), WAYS[k].w), all = l => (x, z) => { let d = 1e9; for (const f of l) d = min(d, f(x, z)); return d; };
+  const out = (y, off) => (x, z) => { const dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 56 ? 45 - d : R(atan2(dx, dz), y) + off - d; }, outside = out(1.4, -0.7), outside2 = out(6, -1), W = k => line(WAYS[k].p, WAYS[k].w), O = k => round(H[k].x, H[k].z, H[k].r), part = (k, a, b) => line(WAYS[k].p.slice(a, b), WAYS[k].w), all = l => (x, z) => { let d = 1e9; for (const f of l) d = min(d, f(x, z)); return d; };
   const slideA = line([[-41, 0, -26], [-41, 0, 5]], WAYS.slide_a.w), slideB = line([[-37, 0, 9], [-14, 0, 9]], WAYS.slide_b.w), dig = {
-    A: { y: 12, h: 25, box: [-34, 44, -58, 36], u: all([outside, W('crack'), O('hall_a'), W('gap'), O('hall_b'), W('down_a'), O('heart'), W('descent'), W('stairs')]) },
+    A2: { y: 6, h: 4.8, box: [-50, 50, -62, 38], u: all([outside2, W('crack')]) },
+    A: { y: 1.4, h: 14.4, box: [-50, 50, -62, 38], u: all([outside, W('crack'), O('hall_a'), W('gap'), O('hall_b'), W('down_a'), O('heart'), W('descent'), W('stairs')]) },
     B: { y: -12.6, h: 16, box: [-78, 24, -116, 8], u: all([W('descent'), rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), W('den'), O('krakel'), W('slide_0'), slideA, W('stairs'), O('holle')]) },
     C: { y: -26.8, h: 30, box: [-52, 58, -30, 46], u: all([slideA, O('bowl'), slideB, O('lake')]) } };
   C.rock = {}; for (const k in dig) { const { y, h, box: [x0, x1, z0, z1], u } = dig[k]; C.rock[k] = later({ kind: 'land', look: 'none', wall: true, storey: k, x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y, h, sd: (x, z) => -u(x, z), top: () => y }); }
@@ -172,7 +173,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }];
   C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : z > 36 ? C.areas[0] : C.areas[1]);
   C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';
-  C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { ring: plan.ring.s, A: C.rock.A.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl') }; };
+  C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { ring: plan.ring.s, A: C.rock.A.s, A2: C.rock.A2.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl') }; };
 
   // ---------------------------------------------------------- the net: 7 m under where you last stood, so nobody falls further back than that
   let net = -30; C.net = () => net; C.wet = () => true; C.level = () => net + 3.8; C.windy = false; C.hints = [{ show: 'wall', x: 0.6, y: 49.8, z: M[1] + R(0, 52) + 2, r: 3.4, times: 2 }];
