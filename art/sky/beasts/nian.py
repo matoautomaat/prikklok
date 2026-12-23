@@ -1,6 +1,6 @@
 """ECHO ISLES - De Oude Nian, the first of the giants: a beast of burnt stone with coal under its crust. A broad low head with a mouth like
 an oven, crescent horns of which one broke long ago, a mane of smoke that ends in curls, and in its chest two slabs of crust that can open."""
-from _deep import Crust, hang, known, make, mirror, noise, np, part, raw, smooth, spiral
+from _deep import Crust, known, make, mirror, noise, np, part, raw, smooth, spiral
 body = lambda p: smooth(p[:, 1], .02, .2)*(1-smooth(p[:, 1]-.10*smooth(-p[:, 2], .1, .6), .60, .74))*(1-smooth(p[:, 2], .30, .42))
 C = Crust(4, 130, (-.5, 0, -.8), (.5, .9, .6), body); F = Crust(9, 40, (-.3, .3, .4), (.3, .8, .95), lambda p: smooth(p[:, 2], .46, .56)*(1-smooth(p[:, 1], .60, .70))*(1-smooth(p[:, 2], .74, .84))*.9)
 PLUMES = [  # a curl of the mane: where it leaves the body, its bend, the middle of the curl, how large, turned (1: winds backwards)

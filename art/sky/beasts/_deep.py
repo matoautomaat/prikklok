@@ -3,9 +3,9 @@ claws and teeth, curls of smoke, and crust that broke, with something under it t
 import inspect, numpy as np
 from scipy.spatial import cKDTree
 import kit
-from _raw import hang, known, make, noise, part, path, raw, smooth, unit  # noqa: F401 (for the giants)
+from _raw import known, make, noise, part, path, raw, smooth, unit  # noqa: F401 (for the giants)
 s = inspect.getsource(kit.form)
-for a, b in (('<= 26', '<= 60'), ('lift, quality=quality)', 'lift, size=1024, quality=quality)'), ('*512), 0, 511)', '*im.size[0]), 0, im.size[0]-1)')): assert a in s, a; s = s.replace(a, b)
+for a, b in (('<= 26', '<= 60'), ('lift, quality=quality)', 'lift, size=1024, quality=quality)'), ('[g]*512).astype(int), 0, 511)', '[g]*im.size[0]).astype(int), 0, im.size[0]-1)')): assert a in s, a; s = s.replace(a, b)
 exec(s, kit.__dict__)                                                     # the same form(), with room for somebody so big
 
 class Crust:
