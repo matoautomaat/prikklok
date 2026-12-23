@@ -1,5 +1,6 @@
 // WOLKENTUIN: the head start. Everything the first picture needs is known beforehand, so it is asked for at once and not in waves:
-// first all scripts (each used to bring the next), then, while those are read, the pictures and shapes for who you are and where you stood.
+// first the scripts that show the loading screen (each used to bring the next), then all others with the pictures and shapes for who you are and where
+// you stood. In two steps: on a thin line the pictures would keep the loading screen waiting.
 //   early({ id, opts })   as soon as somebody opens the game, before main.js. It never fails and nothing waits for it: what is not
 //                         asked for here is simply fetched when it is needed.
 // The list of scripts is written by art/sky/files.mjs (tests/sky/files.test.mjs says when it is out of date); what else is needed stands in first().
@@ -24,9 +25,10 @@ export function first({ place = HOME, look = {}, tier = null }) {
 let begun = false;
 export function early({ id = 'me', opts = {} } = {}) {
   if (begun || typeof document === 'undefined') return Promise.resolve(); begun = true;
-  const want = l => { for (const f of l ? l.split(' ') : []) { const k = document.createElement('link'); k.rel = 'modulepreload'; k.href = here(f); document.head.append(k); } }; want(SCRIPTS.home);
+  const want = l => { for (const f of l ? l.split(' ') : []) { const k = document.createElement('link'); k.rel = 'modulepreload'; k.href = here(f); on.push(new Promise(ok => { k.onload = k.onerror = ok; })); document.head.append(k); } }, on = []; want(SCRIPTS.start);
+  const shown = Promise.race([Promise.all(on), import('./main.js').catch(() => {}), new Promise(ok => setTimeout(ok, 6000))]); // (a browser that does not know modulepreload never says that one is in)
   return (async () => {
-    const [{ ahead }, { createProfile }, { deviceTier }] = await Promise.all([import('./fetch.js'), import('./profile.js'), import('./device.js')]);
+    const [{ ahead }, { createProfile }, { deviceTier }] = await Promise.all([import('./fetch.js'), import('./profile.js'), import('./device.js'), shown]); want(SCRIPTS.home);
     const save = createProfile(id), place = opts.place || (save.at?.place in SCRIPTS ? save.at.place : HOME), look = opts.who ? { ...save.look, who: opts.who } : save.look, q = save.settings.quality; if (place !== HOME) want(SCRIPTS[place]);
     const ask = tier => ahead(first({ place, look, tier }).map(f => here('./assets/' + f))); ask(null);
     ask(opts.tier || (q !== 'auto' ? q : null) || deviceTier(!!matchMedia?.('(pointer: coarse)').matches)); // the first time this measures the graphics card: the rest is on its way by then

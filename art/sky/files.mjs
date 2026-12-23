@@ -13,6 +13,7 @@ import { packs } from './split.mjs';
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '../../web'), SKY = join(WEB, 'sky'), MARK = ['/* LIST */', '/* END */'];
 // what is loaded with import() before you see anything: the start of world.js and main.js. A new one there belongs here too (the test tells you)
+export const START = ['main.js', 'texts.js']; // with these the loading screen stands: they go before everything else
 export const HOME = ['main.js', 'texts.js', 'pieces.js', 'look.js', 'nature.js', 'people.js', 'fx.js', 'audio.js', 'places/isles.js', 'echo/giant_gifts.js'];
 export const FIRST = ['main.js', 'world.js', 'pieces.js', 'look.js', 'nature.js', 'people.js', 'fx.js']; // in these every import() is looked at
 export const LATER = ['./echo/', './places/']; // import() of what comes when you need it
@@ -24,7 +25,7 @@ export function closure(roots, seen = new Set()) { // everything that comes alon
 }
 const short = f => relative(SKY, f).replaceAll('\\', '/');
 export function scripts() {
-  const home = closure(HOME), out = { home: [...home].map(short) };
+  const start = closure(START), home = closure(HOME), out = { start: [...start].map(short), home: [...home].filter(f => !start.has(f)).map(short) };
   for (const m of text(join(SKY, 'courses.js')).matchAll(/key: '(\w+)', land: true, load: \(\) => import\('([^']+)'\)/g)) { const live = /\blive\s*[=:]\s*\['([^']+)'/.exec(text(join(SKY, m[2]))); out[m[1]] = [...closure([m[2], ...(live ? [live[1], './echo/travel.js'] : [])])].filter(f => !home.has(f)).map(short); }
   return out;
 }
