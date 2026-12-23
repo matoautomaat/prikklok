@@ -10,3 +10,5 @@
 - [10:29] duel.test 'meet asks the server' fails, but it failed before lotil too (same error in commit 0627daa~1): not ours
 - [10:36] still in the queue (since 10:20)
 - [10:42] saw e3 result: mane still leaf spikes, fix = locks flowing BACK along the head; eyes: more white, thinner ring; lids sleepy not worried. Carp parked until lotil is right (lotil is already in species.js!)
+- [10:45] e4.py applied: locks hang back and lift their ends, iris smaller, level lids, js lid .2. round2.sh queued (look, pack, near, game, sheet)
+- [10:47] NEVER import lotil.py: it builds + packs on import. Game: young seen in g1/g2 (good, reads from afar), grown never placed -> game.cjs copy now places the grown first
