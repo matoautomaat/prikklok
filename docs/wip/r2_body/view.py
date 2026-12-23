@@ -5,7 +5,7 @@ import numpy as np; from PIL import Image
 if not os.path.exists('kit.so'): os.system(f'cc -O3 -shared -fPIC -o kit.so {R}/people_parts/kit.c -lm')
 from kit import raster,at,sample,view,f4,i4
 import out; from body_kit import *
-if out.heads is None: import old_head; out.heads=old_head
+if os.environ.get('OLD') or out.heads is None: import old_head; out.heads=old_head
 def rot(ax,d):
     a=math.radians(d); c,s=math.cos(a),math.sin(a); return np.array({'x':[[1,0,0],[0,c,-s],[0,s,c]],'y':[[c,0,s],[0,1,0],[-s,0,c]],'z':[[c,-s,0],[s,c,0],[0,0,1]]}[ax])
 def rx(*q): 
@@ -60,3 +60,6 @@ if __name__=='__main__':
         rows.append(o)
     o=Image.new('RGB',(max(r.width for r in rows),H*len(rows))); [o.paste(r,(0,i*H)) for i,r in enumerate(rows)]; o.save(a[0],quality=90)
     Image.fromarray((img*255).astype('u1')).save('cell.png')
+    if '-c' in sys.argv or True:
+        import collections
+        b=q['paint']; print('parts',[len(f) for f in b.F])

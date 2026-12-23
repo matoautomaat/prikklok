@@ -59,7 +59,7 @@ class Body:
         """one ring at height y; gap: half the angle that stays open in front; tilt: how much lower in front"""
         a = np.linspace(-math.pi, math.pi, n + 1) if gap <= 0 else np.r_[np.linspace(gap, math.pi, n // 2 + 1), np.linspace(-math.pi, -gap, n // 2 + 1)[1:]]
         w, f, b, *cz = prof(y); x, z = oval(a, w + off, f + off, b + off, p); q = 1 + (wave(a, y) if wave else 0); return np.stack([x * q, y - tilt * np.cos(a), z * q + (cz[0] if cz else 0)], -1), a
-    def wrap(s, ys, prof, rect, n, W, off=0., gap=None, half=False, p=2.3, made='cloth', lip=(.012, .012), tilt=None, wave=None, vy=None, out=None):
+    def wrap(s, ys, prof, rect, n, W, off=0., gap=None, half=False, p=2.3, made='cloth', lip=(.012, .012), tilt=None, wave=None, vy=None, out=None, under=None):
         """cloth round the body from ys[0] (below) to ys[-1] (above). rect: its picture, front in the middle (half: front left, back right, the same on both sides)
         gap(y): open in front. lip: how far the edge below and above turns inwards, so the cloth has thickness"""
         R, U = [], []; y0, y1 = (vy or (ys[0], ys[-1])); x0, y_, w_, h_ = rect; o = off if callable(off) else (lambda y: off)
@@ -68,18 +68,18 @@ class Body:
         if lip[1]: rows = rows + [(ys[-1] - .006, lip[1])]
         for y, l in rows:
             g = gap(y) if gap else 0; q, a = s.ring(y, prof, n, o(y) - l, g, p, tilt(y) if tilt else 0., wave)
-            if gap: # the edge turns in: one more point on both sides
-                e0, e1 = q[:1] * A(.93, 1, .90), q[-1:] * A(.93, 1, .90); q = np.r_[e0, q, e1]; a = np.r_[a[:1], a, a[-1:]]
+            if gap: # the edge turns in, down to what is worn below it
+                w1, f1, b1, *c1 = (under or prof)(y); e = A(-g - .10, g + .10); x, z = oval(e, w1 + .003, f1 + .003, b1 + .003, p); e = np.stack([x, A(y, y) - (tilt(y) if tilt else 0) * np.cos(e), z + (c1[0] if c1 else 0)], -1); e = e[::-1] if q[0, 0] > 0 else e; q = np.r_[e[:1], q, e[1:]]; a = np.r_[a[:1], a, a[-1:]]
             u = np.abs(a) / math.pi if half else .5 + a / TAU; v = np.clip((y1 - y) / (y1 - y0), 0, 1); R.append(q); U.append(np.stack([x0 + .6 + u * (w_ - 1.2), np.full(len(a), y_ + .6 + v * (h_ - 1.2))], -1))
         return s.grid(np.stack(R), np.stack(U), W, made, out)
     def tube(s, side, T, rect, n, W, made='cloth', lip=.007, frm='arm', flat=None):
         """a sleeve or a trouser leg. T for an arm: (metres along the arm, radius to the front/back, radius up/down); for a leg: (y, middle x, half width, front, back)"""
-        m = 1 if side == 'l' else -1; x0, y_, w_, h_ = rect; T = np.array(T, float); a = np.linspace(-math.pi, math.pi, n + 1); R, U = [], []
+        m = 1 if side == 'l' else -1; x0, y_, w_, h_ = rect; T = np.array([(*q, 0.)[:4] if frm == 'arm' else q for q in T], float); a = np.linspace(-math.pi, math.pi, n + 1); R, U = [], []
         if frm == 'arm':
             S = s.at['ual']; up = A(0, 0, 1); X = unit(np.cross(D, up)) # to the body
-            for t, r, q in T: k = r if isinstance(r, float) else r; R.append(S + D * t + np.cos(a)[:, None] * up * r + np.sin(a)[:, None] * -X * q * 1.0)
+            for t, r, q, *c in T: R.append(S + D * t + np.cos(a)[:, None] * up * r + np.sin(a)[:, None] * -X * q + X * (c[0] if c else 0))
             t0, t1 = T[0, 0], T[-1, 0]; vs = (T[:, 0] - t0) / (t1 - t0); path = np.array([S + D * T[0, 0], S + D * T[-1, 0]])
-            if lip: e = R[-1]; c = S + D * T[-1, 0]; R.append(c + (e - c) * (1 - lip / max(T[-1, 1:].max(), .01) * 1.6) - D * .010); vs = np.r_[vs, 1.]
+            if lip: e = R[-1]; c = S + D * T[-1, 0]; R.append(c + (e - c) * (1 - lip / max(T[-1, 1:3].max(), .01) * 1.6) - D * .010); vs = np.r_[vs, 1.]
         else:
             for y, cx, w, f, b, *cz in T: x, z = oval(a, w, f, b, 2.15); R.append(np.stack([cx + x, np.full(n + 1, y), z + (cz[0] if cz else 0)], -1))
             t0, t1 = T[0, 0], T[-1, 0]; vs = (T[:, 0] - t0) / (t1 - t0); path = np.array([(T[0, 1], T[0, 0], 0), (T[-1, 1], T[-1, 0], 0)])
@@ -104,7 +104,7 @@ class Body:
     def rod(s, P, r, uv, W, n=5, made='cloth', flat=1., cap=True, up=A(0, 0, 1)):
         """a round thing along a path: fingers, a knot, a chain"""
         P = np.asarray(P, float); T = unit(np.gradient(P, axis=0)); r = np.broadcast_to(np.asarray(r, float), (len(P),)); a = np.linspace(0, TAU, n + 1); X = unit(np.cross(T, up)); Y = np.cross(X, T); G = np.stack([P + X * (r * math.sin(q))[:, None] + Y * (r * math.cos(q) * flat)[:, None] for q in a], 1)
-        if cap: G = np.concatenate([np.repeat(P[:1, None], n + 1, 1), G, np.repeat(P[-1:, None] + T[-1:, None] * r[-1] * .5, n + 1, 1)])
+        if cap: e = np.repeat(P[-1:, None] + T[-1:, None] * r[-1] * .5, n + 1, 1); G = np.concatenate(([np.repeat(P[:1, None], n + 1, 1)] if cap is True else []) + [G, e]) # cap 2: only at the end
         return s.grid(G, np.broadcast_to(np.asarray(uv, float), G.shape[:2] + (2,)), W, made, P[[0, -1]])
     def box(s, c, X, Y, Z_, rect, W, round_=.25, made='cloth'):
         """a soft box: a bag, a pocket. c: middle; X Y Z_: half sides (Z_ looks outwards)"""
@@ -115,6 +115,7 @@ class Body:
             for j in range(m): a, b = i * m + j, i * m + (j + 1) % m; F += [(a, b, a + m), (b, b + m, a + m)]
         e = (len(L) - 1) * m; V.append(c + Z_ * 1.12); uv.append((x0 + w_ / 2, y_ + h_ / 2)); F += [(e + j, e + (j + 1) % m, e + m) for j in range(m)]; V = np.array(V); F = np.array(F); n = np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])
         if (n * (V[F].mean(1) - c)).sum() < 0: F = F[:, ::-1]
+        if not s.lo: F = np.r_[F, [(0, j + 1, j) if np.cross(V[j + 1] - V[0], V[j] - V[0]) @ -Z_ > 0 else (0, j, j + 1) for j in range(1, m - 1)]]
         return s.add(V, F, np.array(uv), W, made)
     # ---------------------------------------------------------------- the brush. rect: (x, y, w, h) in dots of the cell; u, v 0..1 in it
     def area(s, rect):
@@ -125,7 +126,7 @@ class Body:
     def noise(s, h, w, size):
         from scipy.ndimage import zoom
         q = s.rng.normal(size=(int(h / size / s.Z * 2) + 4, int(w / size / s.Z * 2) + 4)); z = zoom(q, (h / (q.shape[0] - 3), w / (q.shape[1] - 3)), order=3)[:h, :w]; return z / max(1e-6, np.abs(z).max())
-    def stroke(s, rect, pts, wide=5., deep=.30, tip=(.15, .1), shine=.12, hard=True, both=False, cool=.5):
+    def stroke(s, rect, pts, wide=5., deep=.30, tip=(.15, .1), shine=.055, hard=True, both=False, cool=.5):
         """one fold: a dark stroke with one hard and one soft edge and a thread of light along the hard one. pts in (u, v); wide in dots; the soft side lies to the right when you follow the points down"""
         a = s.area(rect); h, w = a.shape[:2]; P = np.asarray(pts, float) * A(w, h); n = 18; t = np.linspace(0, 1, len(P)); q = np.linspace(0, 1, n); P = np.stack([PchipInterpolator(t, P[:, i])(q) if len(P) > 2 else np.interp(q, t, P[:, i]) for i in (0, 1)], -1); W = wide * s.Z * np.minimum(1, np.minimum((q + tip[0] * .3) / max(tip[0], 1e-3), (1 - q + tip[1] * .3) / max(tip[1], 1e-3))) * (.55 + .45 * np.sin(math.pi * q) ** .7)
         m = wide * s.Z + 3 * s.Z; x0, y0 = np.maximum(np.floor(P.min(0) - m), 0).astype(int); x1, y1 = np.minimum(np.ceil(P.max(0) + m), (w, h)).astype(int)

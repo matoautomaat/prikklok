@@ -94,7 +94,7 @@ function release(p) { // two that nobody wears may stay for who changes their mi
 // The painted shading of look.js, with two additions. The clothes: the fourth channel of the picture says what a dot is
 // made of (1 cloth, .8 shining like brass, .6 skin), so hands, boots and the bell need no mesh of their own. The hair: its
 // own ragged shadow is left out, only that of the world falls on it.
-const EYE = { lan: 1.3455, bo: 1.3635, xin: 1.3600 }; // how high the eyes are
+const EYE = { lan: 1.3455, bo: 1.3635, xin: 1.3860 }; // how high the eyes are
 const SWAP = {
   worn: [[], [
     ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],

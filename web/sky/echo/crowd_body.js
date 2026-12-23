@@ -99,7 +99,7 @@ export async function createBodies(look, recipes) {
   const SM = new THREE.Matrix4();
 
   // ---------------------------------------------------------------- one person
-  const L1 = 'ual', cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => [0, 1, 2].map(i => a[i] - b[i]), len = a => hypot(...a);
+  const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]], sub = (a, b) => [0, 1, 2].map(i => a[i] - b[i]), len = a => hypot(...a);
   // of everybody: where the bones are at rest, how long arms and legs are, and the axes of elbow and knee at rest
   function build(P) {
     const R = P.rest = BONES.map((b, i) => P.who?.rest?.[i] || b.slice(2)), at = n => R[I[n]]; P.limb = ['r', 'l'].map((s, a) => { const m = a ? 1 : -1, d = sub(at('fa' + s), at('ua' + s)), e = sub(at('ha' + s), at('fa' + s)); return { l1: len(d), l2: len(e), up: back(mat(), frame(mat(), ...d, ...cross(d, [0, 0, 1]))), low: back(mat(), frame(mat(), ...e, ...cross(e, [0, 0, 1]))), hand: back(mat(), frame(mat(), ...e, -0.766 * m, -0.643, 0)), U: I['ua' + s], E: I['fa' + s], H: I['ha' + s], F: I['fi' + s], S: I['so' + s], m, o: a ? G.L : G.R, joint: sub(at('ua' + s), at('chest')) }; });
@@ -231,6 +231,7 @@ export async function createBodies(look, recipes) {
     P.tip = (x, y, z, grip, name = 'sticks') => by('R', name, x, y, z, grip);
     P.put = (t, at = null) => { const e = P.things[t]; if (!e) return; if (!!e.at !== !!at) dirty = true; e.at = at; };
     P.snap = () => { P.f.set(P.g); P.c.set(P.g); P.v.fill(0); P.w.fill(0); P.co = cos(P.yaw); P.si = sin(P.yaw); plant(P); P.pace = 0; };
+    P.there = (side, d = 0.014) => { const o = side === 'R' ? G.R : G.L; return hypot(P.g[o] - P.c[o], P.g[o + 1] + P.rise[side === 'R' ? 0 : 1] - P.c[o + 1], P.g[o + 2] - P.c[o + 2]) < d; };
     P.goals = () => { P.g.set(NEUTRAL); }; P.snap();
   });
 

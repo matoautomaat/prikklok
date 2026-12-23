@@ -11,7 +11,7 @@ SPOT = {n: (268 + i % 4 * 7, 4 + i // 4 * 8) for i, n in enumerate(['skin', 'hai
 def uv(name, u, v, m=1.2):
     """a place in a box (0..1) -> a place in the cell (0..1)"""
     if name in SPOT: x, y = SPOT[name]; return np.stack([np.full(np.shape(u), x / CELL[0]), np.full(np.shape(u), y / CELL[1])], -1)
-    x, y, w, h = BOX[name][0]; return np.stack([(x + m + np.clip(u, 0, 1) * (w - 2 * m)) / CELL[0], (y + m + np.clip(v, 0, 1) * (h - 2 * m)) / CELL[1]], -1)
+    u, v = np.broadcast_arrays(u, v); x, y, w, h = BOX[name][0]; return np.stack([(x + m + np.clip(u, 0, 1) * (w - 2 * m)) / CELL[0], (y + m + np.clip(v, 0, 1) * (h - 2 * m)) / CELL[1]], -1)
 hexa = lambda c: tuple(int(c[i:i + 2], 16) for i in (1, 3, 5)) if isinstance(c, str) else tuple(c)
 mix = lambda a, b, t: tuple(x * (1 - t) + y * t for x, y in zip(hexa(a), hexa(b)))
 def curve(P, n=48):
@@ -46,7 +46,7 @@ def eye(T, p, open_=1., x=0., y=0.):
     up, dn, w, h = lids(p); up = [(a + x, b * open_ - (1 - open_) * h * .25 + y) for a, b in up]; dn = [(a + x, b + y) for a, b in dn]; c = p['iris']; lash = p['lash']; A, B = curve(up), curve(dn); m = T.poly(np.r_[A, B], '#FBF8F6')
     T.line([(a, b - h * .16) for a, b in up], [h * .40] * 3, '#B9A9B8', blur=h * .05, k=.62, clip=m)
     ix, iy = x - w * .03, y + h * (.06 if h < 16 else .03); ry = max(h * p.get('irisy', .98), 10.); rx = ry * p.get('irisx', .84); R = T.oval((ix, iy), rx, ry, mix(c[0], '#000000', .45), clip=m)
-    I = Image.new('L', (T.w, T.h)); a, b = T.p(ix - rx * .88, iy + ry * .91), T.p(ix + rx * .88, iy - ry * .91); ImageDraw.Draw(I).ellipse((*a, *b), fill=255); I = ImageChops.multiply(I, m); g = ramp([c[0], c[0], c[1], c[2]], np.clip((np.arange(T.h) - a[1]) / (b[1] - a[1]), 0, 1))[:, None]; T.im.paste(Image.fromarray(np.broadcast_to(g, (T.h, T.w, 3)).astype('u1')), (0, 0), I)
+    I = Image.new('L', (T.w, T.h)); a, b = T.p(ix - rx * .88, iy + ry * .91), T.p(ix + rx * .88, iy - ry * .91); ImageDraw.Draw(I).ellipse((min(a[0], b[0]), a[1], max(a[0], b[0]), b[1]), fill=255); I = ImageChops.multiply(I, m); g = ramp([c[0], c[0], c[1], c[2]], np.clip((np.arange(T.h) - a[1]) / (b[1] - a[1]), 0, 1))[:, None]; T.im.paste(Image.fromarray(np.broadcast_to(g, (T.h, T.w, 3)).astype('u1')), (0, 0), I)
     T.oval((ix, iy - ry * .55), rx * .60, ry * .26, mix(c[2], '#FFFFFF', .22), blur=ry * .09, k=.8, clip=I); T.oval((ix, iy), rx * .42, ry * .44, mix(c[0], '#000000', .72), clip=I); T.line([(a, b - h * .10) for a, b in up], [h * .26] * 3, mix(c[0], '#000000', .6), blur=h * .05, k=.55, clip=I)
     T.oval((ix - rx * .26, iy + ry * .42), rx * .29, ry * .25, '#FFFFFF', rot=15, clip=m); T.oval((ix + rx * .34, iy - ry * .40), rx * .13, ry * .11, '#FFFFFF', k=.9, clip=m)
     L = p.get('lashw', 1.); T.line(up, [h * .10 * L, h * .20 * L, h * .24 * L, h * .27 * L, h * .27 * L, h * .14 * L], lash); o = up[-1]; q = up[-2]
