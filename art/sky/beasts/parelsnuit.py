@@ -66,8 +66,9 @@ def young(b):
     C, W, T_ = path([(0, .28, -.20), (0, .335, -.340), (0, .47, -.440), (0, .64, -.470), (0, .80, -.440), (0, .900, -.355), (0, .885, -.265), (0, .820, -.255)], [.060, .100, .142, .138, .112, .078, .050, .020], 5, calm=True); S_, U_, _ = frames(C); b.limb(C[::3], W[::3]*.72, 'foam', .03, n=2)
     for k in range(4): a = k*np.pi/2+T_*2*np.pi*1.5; b.limb((C+(S_*np.cos(a)[:, None]+U_*np.sin(a)[:, None])*(W*.52)[:, None])[1:], np.maximum(W[1:]*.50, .012), 'foam', .010, n=1)      # cream from the piping bag: four ropes that go round each other
     def valley(p):                                                         # how deep between two ropes
-        i = np.argmin(np.linalg.norm(p[:, None]-C[None], axis=2), 1); d = p-C[i]; w = np.arctan2((d*U_[i]).sum(1), (d*S_[i]).sum(1))-T_[i]*3*np.pi; return smooth(-np.cos(4*w), .45, .98)*smooth(T_[i], .06, .16)*(1-smooth(T_[i], .90, .99))
-    b.patch(lambda p, n, q: valley(p)*(p[:, 2] < -.20)*(np.abs(p[:, 0]) < .2), '#DDB07C', on='flesh', much=.8)
+        g = np.linspace(0, len(C)-1, 600); k = np.arange(len(C)); C2, S2, U2 = [np.stack([np.interp(g, k, V[:, j]) for j in range(3)], 1) for V in (C, S_, U_)]; T2 = np.interp(g, k, T_)
+        i = np.concatenate([np.argmin(((q[:, None]-C2[None])**2).sum(2), 1) for q in np.array_split(p, max(1, len(p)//4000))]); d = p-C2[i]; t = T2[i]; w = np.arctan2((d*U2[i]).sum(1), (d*S2[i]).sum(1))-t*3*np.pi; return smooth(-np.cos(4*w), .55, 1.)*smooth(t, .06, .16)*(1-smooth(t, .90, .99))
+    b.patch(lambda p, n, q: valley(p)*(p[:, 2] < -.20)*(np.abs(p[:, 0]) < .2), '#E2BC8C', on='flesh', much=.7)
 # ---------------------------------------------------------------- grown
 R, YAW, CY = .165, np.radians(66), .892   # the loop stands askew: a ring from the side and from the front, with the face to be seen through it
 LOOP = [(0, .545, .455), (0, .518, .535), (.008, .528, .600), (.018, .590, .648)]+[(R*np.sin(t)*np.sin(YAW)+d*np.cos(YAW), CY-R*np.cos(t), .655+R*np.sin(t)*np.cos(YAW)-d*np.sin(YAW)) for t, d in zip(np.radians(np.linspace(-40, -320, 13)), np.linspace(.036, -.036, 13))]+[(.004, .600, .722), (-.010, .505, .750), (-.018, .410, .795), (-.012, .320, .850), (0, .235, .905)]
