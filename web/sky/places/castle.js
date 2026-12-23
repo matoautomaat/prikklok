@@ -22,7 +22,7 @@ export const PIECES = {
   sk_roof: none('little house in the air, 5 x 6; the ridge of its roof at y = 0 along x'), sk_bell: none('resting place: bell in a little frame'), sk_arm: none('beam that holds a chain'), sk_puff: cyl(1.5, 0.9, 'big velvet cushion that bounces you up'),
   // the castle from outside, the village, and the room at the top. Rooms indoors (ci_...) are put up by echo/castle.js: only the ones you can see
   ck_rock: none('the rock, r 24.6, 27 deep, top y = 0'), ck_keep: none('the big house: outer walls, windows, terrace; origin in the middle of the ground floor'), ck_turret: none('corner tower; origin 10 m up'), ck_capb: none('its roof, blue; same origin'), ck_capr: none('red'),
-  ck_spire: none('slender tower with a pointed foot'), ck_tipb: none('its roof, blue'), ck_tipr: none('red'), ck_gate: none('gate house, looks to +z'), ck_bridge: none('bridge along -z, 9 long'), ck_hut: none('house over a stair, door to +x'), ck_hutb: none('the same without a door, blue'),
+  ck_spire: none('slender tower with a pointed foot'), ck_tipb: none('its roof, blue'), ck_tipr: none('red'), ck_gate: none('gate house, looks to +z'), ck_bridge: none('bridge along -z, 9 long'), ck_hut: none('house over a stair, door to +x'),
   ck_ptower: none('tower of the princess; origin: the floor of her room'), ck_great: none('the great tower; origin: its middle'), ck_greatr: none('its roof'), ck_well: none('well'), ck_grid: none('gate of iron bars, 2.6 x 3.1; it goes up'), ci_top: none('her room'),
   cv_housea: none('house 5.2 x 4.4'), cv_houseb: none('house 6.2 x 5'), cv_gate: none('gate of the village, 5 wide'), cv_stall: none('market stall'), cv_bench: none('bench, 1.9 wide, the seat at 0.44; you sit looking to +z'),
 };
@@ -141,7 +141,7 @@ export function makeCourse({ level = 2 } = {}) {
   // the terrace: a low wall round it, the little houses over the stairs, the tower of the princess
   const rim = (x0, z0, x1, z1) => block(x0, z0, x1, z1, F2 + 1.05, 1.05, { name: 'rim' }); rim(-X - 0.3, Z0 - 0.35, X + 0.3, Z0 + 0.35); rim(-X - 0.3, Z1 - 0.35, X + 0.3, Z1 + 0.35); rim(-X - 0.35, Z0, -X + 0.35, Z1); rim(X - 0.35, Z0, X + 0.35, Z1);
   const hut = (q, door) => { const h = 4, a = 3.6; wall(q.x - a, q.z + a, q.x + a, q.z + a, F2, h); wall(q.x - a, q.z - a, q.x + a, q.z - a, F2, h); wall(q.x - a, q.z - a, q.x - a, q.z + a, F2, h); wall(q.x + a, q.z - a, q.x + a, q.z + a, F2, h, door ? [[q.z, 1.2]] : []); block(q.x - a, q.z - a, q.x + a, q.z + a, F2 + h + 0.6, 0.6, { wall: true }); };
-  hut(V, true); hut(E, false); decor('ck_hut', V.x, F2, V.z, 0, 1); decor('ck_hutb', E.x, F2, E.z, 0, 1);
+  hut(V, true); hut(E, false); decor('ck_hut', V.x, F2, V.z, 0, 1); decor('ck_hut', E.x, F2, E.z, -PI / 2, 1);
   const PT = { x: 0, z: -42, r: 3.2, out: 4.5 }; body(PT.x, F3 - 0.6, PT.z, PT.r, F3 - 0.6 - F2, { wall: true }); body(PT.x, F3, PT.z, PT.out, 0.6); for (let i = 0; i < 8; i++) { const a = (i + 0.5) * TAU / 8; body(PT.x + Math.sin(a) * 4, F3 + 4.4, PT.z + Math.cos(a) * 4, 0.28, 4.4); } body(PT.x, F3 + 5.4, PT.z, 4.9, 1);
 
   decor('ck_ptower', PT.x, F3, PT.z, 0, 1); decor('ci_top', PT.x, F3, PT.z, 0, 1); body(PT.x, F3 + 17, PT.z, 2.6, 12); decor('ck_great', T.x, 40, T.z, 0, 1); decor('ck_greatr', T.x, 60, T.z, 0, 1); body(T.x, 66, T.z, 3.6, 7); body(T.x, 72, T.z, 1.6, 7);

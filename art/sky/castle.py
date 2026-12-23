@@ -241,18 +241,6 @@ def ck_bridge(p): # from z = 0 (the round platform) to z = -9, 4.4 wide, along -
     p.box((0, -.15, -4.4), (4.6, .3, 9.4), 'slab', b=.05, n=(1, 1, 4), side='stone', grain=2); a = np.linspace(0, PI, 9)
     for s in (-1, 1): p.box((s * 2.35, .2, -4.4), (.3, .5, 9.4), 'stone', b=.05, n=(1, 1, 4), tint=1.08); P = [(s * 2.2, -.3 - 2.4 * (1 - sin(q)), -4.4 + 4.4 * cos(q)) for q in a]; n = len(a); U = [(s * 2.2, -.3, q[2]) for q in P]; p.put('stone', P + U, [(s, 0, 0)] * (2 * n), uv('stone', [q[2] / 10.24 for q in P + U], [-q[1] / 3 for q in P + U]), BASE, [t for i in range(n - 1) for t in ([i, i + 1, i + n], [i + 1, i + n + 1, i + n])]); [p.lathe([(0, .3), (.14, .26, 'gold'), (.2, .1, 'gold'), (.1, 0, 'gold')], 7, 'gold', b=0) for _ in ()]
     for i in range(n - 1): p.put('stone', [(-2.2, *P[i][1:]), (2.2, *P[i][1:]), (2.2, *P[i + 1][1:]), (-2.2, *P[i + 1][1:])], [(0, -1, 0)] * 4, uv('stone', [0, .4, .4, 0], [0, 0, .5, .5]), BASE * .8, [[0, 1, 2], [0, 2, 3]])
-@piece()
-def ck_hut(p): # the house over a stair, 7.2 square, a door to +x. origin: its middle, on the terrace
-    a = 3.6 + .3; H = 4.6
-    for s in (-1, 1): rect(p, (-a * s, 0, a * s), (s, 0, 0), (0, 1, 0), 2 * a, H, n=(0, 0, s))
-    rect(p, (-a, 0, -a), (0, 0, 1), (0, 1, 0), 2 * a, H, n=(-1, 0, 0)); rect(p, (a, 0, a), (0, 0, -1), (0, 1, 0), a - 1.2, H, n=(1, 0, 0)); rect(p, (a, 0, -1.2), (0, 0, -1), (0, 1, 0), a - 1.2, H, n=(1, 0, 0)); rect(p, (a, 3.1, 1.2), (0, 0, -1), (0, 1, 0), 2.4, H - 3.1, n=(1, 0, 0))
-    hutroof(p, a, H, 'red', BLUE); frame(p, a, 0, 0, PI / 2, 1.2, 3.1); slit(p, 0, 2.6, a, 0, .8, 1.4); slit(p, 0, 2.6, -a, PI, .8, 1.4); slit(p, -a, 2.6, 0, -PI / 2, .8, 1.4)
-@piece()
-def ck_hutb(p):
-    a = 3.6 + .3; H = 4.6
-    for i in range(4):
-        with p.at(ry=i * PI / 2): rect(p, (-a, 0, a), (1, 0, 0), (0, 1, 0), 2 * a, H, n=(0, 0, 1)); win(p, 0, 2.3, a, 0, 1.4, 3)
-    hutroof(p, a, H, 'blue', RED)
 def hutroof(p, a, H, tile, flag):
     p.box((0, H + .1, 0), (2 * a + .5, .4, 2 * a + .5), 'stone', b=.06, tint=1.1); pyr(p, 0, 0, a + .35, H + .4, 9.5, tile, .03); p.lathe([(0, H + 11.2), (.06, H + 11), (.06, H + 10.4), (.22, H + 10.1), (.2, H + 9.8), (.1, H + 9.6)], 8, 'gold', b=0, soft=60); pennant(p, 0, H + 10.4, 0, 2.2, .9, flag)
     for i in range(4):
@@ -263,6 +251,12 @@ def frame(p, x, y, z, ry, half, h, d=.12, tint=1.12):
         for s in (-1, 1): p.box((s * (half + .16), h / 2, 0), (.32, h, d * 2), 'stone', b=.04, tint=tint, faces='xXyYzZ')
         p.box((0, h + .2, 0), (2 * half + .9, .42, d * 2 + .08), 'stone', b=.05, tint=tint)
         if not p.lo: p.box((0, h + .24, d + .06), (.36, .56, .14), 'gold', b=.04)
+@piece()
+def ck_hut(p): # the house over a stair, 7.2 square, a door to +x. origin: its middle, on the terrace
+    a = 3.6 + .3; H = 4.6
+    for s in (-1, 1): rect(p, (-a * s, 0, a * s), (s, 0, 0), (0, 1, 0), 2 * a, H, n=(0, 0, s))
+    rect(p, (-a, 0, -a), (0, 0, 1), (0, 1, 0), 2 * a, H, n=(-1, 0, 0)); rect(p, (a, 0, a), (0, 0, -1), (0, 1, 0), a - 1.2, H, n=(1, 0, 0)); rect(p, (a, 0, -1.2), (0, 0, -1), (0, 1, 0), a - 1.2, H, n=(1, 0, 0)); rect(p, (a, 3.1, 1.2), (0, 0, -1), (0, 1, 0), 2.4, H - 3.1, n=(1, 0, 0))
+    hutroof(p, a, H, 'red', BLUE); frame(p, a, 0, 0, PI / 2, 1.2, 3.1); slit(p, 0, 2.6, a, 0, .8, 1.4); slit(p, 0, 2.6, -a, PI, .8, 1.4); slit(p, -a, 2.6, 0, -PI / 2, .8, 1.4)
 @piece(reach=1.8)
 def ck_ptower(p): # the tower of the princess. origin (0, F3, -42): the floor of her open room; the door is 13.8 lower
     with p.at(0, -F23, 0): ptower(p)
@@ -560,7 +554,7 @@ def ci_top(p): # her room at the top of the tower. origin (0, F3, -42)
 # ------------------------------------------------------------------ writing it down
 def build(name, lo, rays):
     f, o, _ = PIECES[name]; p = K.Piece(name, lo, **o); f(p); d = p.bake(rays); big = max(np.ptp(v[0], 0).max() for v in d.values()) > 3.5; bad = [k for k in d if k not in ('stone', 'wood', 'roof', 'metal', 'cloth', 'glow')]; assert not bad, bad
-    for k, v in d.items(): v = d[k] = list(v); g = 128 if big else 256; v[0] = np.round(v[0] * g) / g; v[1] = np.round(unit(v[1]) * 8) / 8; v[3] = np.round(np.clip(v[3], 0, 1) * 12) / 12; v[2] = np.round(v[2] * [1024, 1024]) / [1024, 1024]
+    for k, v in d.items(): v = d[k] = list(v); g = 128 if big else 256; v[0] = np.round(v[0] * g) / g; v[1] = np.round(unit(v[1]) * 8) / 8 * (128 / 127); v[3] = np.round(np.clip(v[3], 0, 1) * 12) / 12; v[2] = np.round(v[2] * [1024, 1024]) / [1024, 1024]
     return d
 if __name__ == '__main__':
     A = sys.argv[1:]; opt = lambda n: A[A.index(n) + 1] if n in A else None; only = opt('--only').split(',') if opt('--only') else None; rays = 14 if '--fast' in A else 32; items, tot = [], [0, 0]
@@ -572,4 +566,4 @@ if __name__ == '__main__':
             if l and n[0] < 260: continue
             n.append(t); items.append((name + ('_lo' if l else ''), d)); tot[l] += t
         q = items[-1 if len(n) == 1 else -2][1]; a, b = np.min([v[0].min(0) for v in q.values()], 0), np.max([v[0].max(0) for v in q.values()], 0); print(f'{name:12s} tris {n} {" ".join(sorted(q))}  x {a[0]:.1f} {b[0]:.1f} y {a[1]:.1f} {b[1]:.1f} z {a[2]:.1f} {b[2]:.1f}', flush=True)
-    d = gzip.compress(G.glb(items, {}), 9, mtime=0); open(A[0], 'wb').write(d); print('total', tot, 'packed', len(d))
+    G.unit = lambda a: a; d = gzip.compress(G.glb(items, {}), 9, mtime=0); open(A[0], 'wb').write(d); print('total', tot, 'packed', len(d))
