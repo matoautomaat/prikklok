@@ -33,7 +33,7 @@ export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pi
   const $ = s => el.querySelector(s), ROW = $('.du-row'), W = $('.du-world'), WORD = $('.du-word'), PAN = $('.du-pan'), TIP = $('.du-tip'), GRID = $('.du-grid');
   const lifes = new Map(); let F = null, bag = null, open = false, style = 'normal', tray = null, row = [], lead = null, held = null, heldStyle = 0;
   const nameOf = c => t.of(BY_ID[c.species].stages[c.stage ? 1 : 0].name), kids = (tag, cls, html, to) => { const e = doc.createElement(tag); e.className = cls; e.innerHTML = html; to.append(e); return e; };
-  const at = (a, up = 0.22) => { const k = a.up > 1.2 ? 0 : 1; v.set(a.x + a.kx * k, a.y + a.up * 0.5 + a.h + up, a.z + a.kz * k).project(camera); return { x: (v.x + 1) / 2 * box.w, y: (1 - v.y) / 2 * box.h, ok: v.z < 1 }; };
+  const at = (a, up = 0.2 + a.h * 0.14) => { const k = a.up > 1.2 ? 0 : 1; v.set(a.x + a.kx * k, a.y + a.up * 0.5 + a.h + up, a.z + a.kz * k).project(camera); return { x: (v.x + 1) / 2 * box.w, y: (1 - v.y) / 2 * box.h, ok: v.z < 1 }; };
 
   // ---- the row of turns: beads on a cord, yours round, theirs with corners
   const bead = o => { const e = kids('span', `du-bead ${o.s ? 'is-foe' : 'is-me'}`, faceOf(F.sides[o.s][o.i]), ROW); faces?.fill(e); return { s: o.s, i: o.i, el: e }; };
@@ -50,7 +50,7 @@ export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pi
   function update(dt, list) {
     box.w = el.clientWidth || box.w; box.h = el.clientHeight || box.h; const top = ROW.offsetTop + 66, low = open ? PAN.offsetTop - 34 : box.h - 40;
     for (const a of list) {
-      const l = lifes.get(a); if (!l) continue; const q = at(a), x = Math.max(68, Math.min(box.w - 68, q.x)), y = Math.max(top + 24, Math.min(low, q.y)), e = l.x === null ? 1 : 1 - Math.exp(-14 * dt); l.x = l.x === null ? x : l.x + (x - l.x) * e; l.y = l.y === undefined ? y : l.y + (y - l.y) * e; l.e.style.transform = `translate3d(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px,0) translate(-50%,-100%)`;
+      const l = lifes.get(a); if (!l) continue; const far = Math.hypot(a.x - a.hx, a.z - a.hz) > 0.9; if (far !== l.far) { l.far = far; l.e.classList.toggle('is-far', far); } const q = at(a), x = Math.max(68, Math.min(box.w - 68, q.x)), y = Math.max(top + 24, Math.min(low, q.y)), e = l.x === null ? 1 : 1 - Math.exp(-14 * dt); l.x = l.x === null ? x : l.x + (x - l.x) * e; l.y = l.y === undefined ? y : l.y + (y - l.y) * e; l.e.style.transform = `translate3d(${l.x.toFixed(1)}px,${l.y.toFixed(1)}px,0) translate(-50%,-100%)`;
       const k = Math.round(a.seen * 200) / 2, s = Math.round(Math.min(1, a.u.shield / a.u.max) * 100); if (k !== l.k) { l.k = k; l.bar.style.width = `${Math.max(a.left > 0 ? 3 : 0, k)}%`; l.e.classList.toggle('is-low', k < 30); l.e.classList.toggle('is-half', k < 60 && k >= 30); } if (s !== l.s) { l.s = s; l.sh.style.width = `${s}%`; }
       if (a.status !== l.id) { l.id = a.status; l.st.textContent = a.status ? t.of(STATUSES[a.status].name) : ''; l.st.dataset.st = a.status || ''; }
     }

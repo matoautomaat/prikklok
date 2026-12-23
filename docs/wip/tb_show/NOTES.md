@@ -5,3 +5,6 @@ Run: `bash serve.sh` (port 8391) ; `bash ../slot.sh node film.cjs "hour=0.4" nam
 see at the bottom
 ## Log
 - 03:25 restarted after the stop. Found: a `//` comment on main.js line 73 swallowed the `else`: outside a fight you could not walk. Repaired.
+- 03:50 Filming goes much quicker with one browser that stays open: `node live.cjs "hour=0.4" &` (wait for live.ok; port 9391, its clock stands still so it costs nothing), then `bash many.sh s1.js` (scenes in s1.js, each its own shots/sheet_<name>.png). It reloads duel.js, duel_ui.js and sky.css before every fight. Doors of slot.sh are often taken: put several fights in one run.
+- Repaired: companion stayed invisible when it had only just come (pack.js hides the root); lens stood in the sleeping giant and between the bells (C.wonders); your hero now stands beside yours and is in the picture; a fight in the grass presses the grass flat; bar hides while somebody leaps.
+- tests/sky/duel.test.mjs: 7 tests, all kinds, 53 moves, change, lantern, leaving, stop halfway, meet.
