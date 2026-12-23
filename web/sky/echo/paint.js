@@ -200,7 +200,7 @@ export function createPaint(scene, look = null) {
         a *= vC.a * smoothstep(0.5, 1.4, vD); if (a < 0.004) discard;
         ${OUT}
       }` }));
-  for (const [m, n, o] of [[dots, 'echo_dots', 8], [lines, 'echo_strokes', 7]]) { m.name = n; m.renderOrder = o; m.frustumCulled = false; m.visible = false; scene.add(m); }
+  for (const [m, n, o] of [[dots, 'echo_dots', 8], [lines, 'echo_strokes', 7]]) { m.name = n; m.renderOrder = o; m.frustumCulled = false; m.visible = false; m.userData.first = true; /* look.js makes its paint before the scenery's: a fight without it is a fight without its effects */ scene.add(m); }
 
   // ------------------------------------------------------------ by hand
   function dot(d, x, y, z, vx = 0, vy = 0, vz = 0, scale = 1, delay = 0, color = null) {
