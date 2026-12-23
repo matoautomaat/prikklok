@@ -7,3 +7,4 @@
 - 11:49 wired in people/profile/texts/treasures/book/finds/peak, king.js scene, wear pack redone; fixing robe and face, next tests + browser
 - 12:01 seen in the game: day 3 sides, his scene at night (good). eyes softened. waiting: book, resto, fight, mountain, night
 - 12:08 seen: hat, folded arms, pattern, book, scene. test of whole scene added. left: resto, fight, mountain scene again, night eyes, bow
+- 12:25 seen: night, resto sit, stroke, mountain scene. last: scene with hidden buttons (jd), fight through the real function (jg)
