@@ -19,7 +19,7 @@ def grown(b):
     # the hole itself
     b.ball((0, .495, .36), (.275, .150, .285), 'throat', .02, cut=True); b.ball((0, .47, .16), (.20, .13, .22), 'throat', .02, cut=True)
     # the cheeks: a skin from lip to lip, that stretches when it opens
-    for m in (1, -1): b.sheet('cheek', lambda u, v, m=m: np.array([(.342+.012*np.sin(v*np.pi)-.02*u)*m, .625-.255*v, .335-.30*u-.075*np.sin(v*np.pi)*(1-u)]), 7, 8, .016, 'gum')
+    for m in (1, -1): b.sheet('cheek', lambda u, v, m=m: np.array([(.342+.012*np.sin(v*np.pi)-.02*u)*m, .625-.255*v, .335-.30*u-.075*np.sin(v*np.pi)*(1-u)]), 7, 8, .016, *(('wet', 1, False, False, 'gum') if m > 0 else ('gum', 1, False, False, 'wet')))
     b.limb([rim(a, True)+np.array([0, .008, -.022]) for a in np.linspace(-.96, .96, 11)], [.024]*11, 'gum', .012); b.limb([rim(a, False)+np.array([0, -.012, -.022]) for a in np.linspace(-.96, .96, 11)], [.026]*11, 'gum', .012); b.ball((0, .345, .34), (.17, .045, .20), 'gum', .02)
     # eyes: small, pale, far apart, blind to everything but light
     b.ball((.236, .812, .425), (.060, .046, .062), 'back', .04, both=True); b.eye((.262, .816, .470), .031, (.55, .02, 1), iris='#A8F0EE', white='#4C98A8', pupil='#050B12', ring='#1E4A5A', size=.98, dot=.74, slit=.30)
