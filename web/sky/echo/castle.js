@@ -118,7 +118,7 @@ function createStory(X) {
   // ------------------------------------------------------------ the story
   // No films: at most one short picture (3 s, a tap ends it), only the first time. What they say goes on as a line while you walk.
   const glimpse = (f, a, b) => X.show(async () => { let end; const tap = new Promise(r => { end = r; }), on = () => end(); globalThis.addEventListener?.('pointerdown', on, true); try { f(); shot(3, a, b); await Promise.race([nap(3), tap]); } finally { globalThis.removeEventListener?.('pointerdown', on, true); film = null; } }, 10);
-  const lines = async l => { for (const [a, key, sec, o] of l) { if (gone.v) return; await talk(a, key, sec, { keep: true, ...o }); } }, help = () => { A.princess.play('call', { once: true }); play('horn_far', { pitch: 1.6 }); };
+  const lines = async l => { for (const [a, key, sec, o] of l) { if (gone.v) return; await talk(a, key, sec, { keep: true, ...o }); } }, help = () => { call = 24; A.princess.play('call', { once: true }); play('horn_far', { pitch: 1.6 }); };
   const arrive = () => { tell('seen'); help(); lines([[A.princess, 'cs.help', 3.2, { far: true }]]); }; // the first time you come: she calls, and you walk on
   const task = () => { const k = A.knight; tell('task'); k.play('wave', { once: true, then: () => k.play('talk') }); lines([[k, 'cs.k1', 3.2]]).then(() => { if (gone.v) return; help(); return lines([[A.princess, 'cs.help', 2.6, { far: true }], [k, 'cs.k2', 3.1], [k, 'cs.k3', 3.2]]); }).then(() => { if (gone.v) return; k.play('idle'); ui.say(t('cs.go'), { icon: 'grow', ms: 4200 }); }); };
   // a fight before a door. Who loses a few times gets an easier one (the server knows how often): nobody stays outside for ever
@@ -181,7 +181,7 @@ function createStory(X) {
     for (const q of C.beats) { // stone on stone, soft, just before and when something near you moves
       const o = q.s; if (hypot(o.cx - at.x, (o.cy - at.y) * 0.8, o.cz - at.z) > 15) continue; const u = (C.beatOf(q.ph) + 0.45) % C.BEAT, half = u < q.on ? 0 : 1; if (stone.get(o) !== half) { if (stone.has(o)) play('stone', { vol: 0.32, pitch: half ? 0.8 : 1, at: [o.cx, o.cy, o.cz] }); stone.set(o, half); }
     }
-    if (F && told('task') && !told('dragon') && !film && !busy && (call -= dt) < 0) { call = 24 + Math.random() * 14; if (at.y < F0 - 2 || at.y > F2 - 1) { A.princess.play('call', { once: true }); say(A.princess, 'cs.help', 2.6, { far: true }); play('horn_far', { pitch: 1.6, vol: 0.5 }); } }
+    if (F && told('task') && !told('dragon') && !film && !busy && !talks.length && (call -= dt) < 0) { call = 24 + Math.random() * 14; if (at.y < F0 - 2 || at.y > F2 - 1) { A.princess.play('call', { once: true }); say(A.princess, 'cs.help', 2.6, { far: true }); play('horn_far', { pitch: 1.6, vol: 0.5 }); } }
     { const fall = p.ground || inside ? 0 : clamp((-p.vy - 13) / 15); X.sound?.loop?.('cs_wind', (at.y > 14 || fall > 0) && !inside ? 'wind_high' : null, { vol: min(1, clamp((at.y - 14) / 40, 0, 1) * 0.5 + fall * 0.6) }); } // and it blows past your ears when you fall
     X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
     { // from the grass you see the castle; in a long fall the lens looks along with you
