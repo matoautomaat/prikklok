@@ -20,7 +20,7 @@ export function createFinds({ w, C, me, p, fx, audio, ui, t, lang, store, save, 
   const U = look.U, M = new THREE.Matrix4(), R = new THREE.Matrix4(), Q = new THREE.Quaternion(), E = new THREE.Euler(0, 0, 0, 'YXZ'), V = new THREE.Vector3(), S = new THREE.Vector3(), F = new THREE.Vector3();
   const put = (x, y, z, yaw, s, rx = 0, sy = s, rz = 0) => M.compose(V.set(x, y, z), Q.setFromEuler(E.set(rx, yaw, rz)), S.set(s, sy, s));
   const crowd = (geometry, material, n, cast) => { const m = new THREE.InstancedMesh(geometry, material, n); m.count = 0; m.visible = false; m.frustumCulled = false; m.castShadow = cast; m.receiveShadow = true; group.add(m); own.push(m); return m; };
-  const done = (m, n, near = 0, far = 99) => { m.count = n; m.visible = n > 0 && near < far; if (m.visible) m.instanceMatrix.needsUpdate = true; if (m.dark ??= m.castShadow) m.castShadow = near < 18; }; // a shadow only close by: each is a drawing more
+  const done = (m, n, near = 0, far = 99) => { m.count = n; m.visible = n > 0 && near < far; if (m.visible) m.instanceMatrix.needsUpdate = true; if (m.dark ??= m.castShadow) m.castShadow = near < 11; }; // a shadow only close by: each is a drawing more
   const seen = (o, d, y = 0) => d < 5 || (o.x - camX) * F.x + (o.y + y - camY) * F.y + (o.z - camZ) * F.z > Math.max(-1.5, d * 0.4); let camX = 0, camY = 0, camZ = 0; // not what is behind you or far to the side
   const has = () => found(store.state); let mine = has(), T = 0, near = null, tick = 0, closed = false, quiet = 0;
 

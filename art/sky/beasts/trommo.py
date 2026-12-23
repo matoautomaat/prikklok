@@ -2,7 +2,7 @@
 Made here from nothing (_raw.py). `tuft` = a pointed lock of fur, `stud` = a gold nail, `drum` = red lacquer with a skin on it."""
 from _raw import hang, make, np, part, raw, smooth, unit
 def colours(b):
-    b.skin('fur', '#5B6E8A', deep='#2B3654', light='#A3B9CE', brush=.12, grain=30, shade=.72, edge=.6); b.skin('white', '#F1EFE9', deep='#A9A9C2', light='#FFFFFF', brush=.05, grain=30, shade=.55); b.skin('navy', '#30364F', deep='#17192E', light='#66749A', brush=.10, grain=30, edge=.6)
+    b.skin('fur', '#5C76A0', deep='#2C3B62', light='#A5BEDC', brush=.12, grain=30, shade=.72, edge=.6); b.skin('white', '#F1EFE9', deep='#A9A9C2', light='#FFFFFF', brush=.05, grain=30, shade=.55); b.skin('navy', '#2F3A60', deep='#171B36', light='#66749A', brush=.10, grain=30, edge=.6)
     b.skin('lacquer', '#B4241F', deep='#5E1020', light='#E8583E', brush=.05, shade=.75, edge=.45); b.skin('hide', '#F2E2BC', deep='#C39A68', light='#FFF9E0', brush=.06, grain=14, shade=.5); b.skin('gold', '#D9A640', deep='#7A4A1E', light='#FFF0A2', brush=.05, edge=1, shade=.7); b.skin('cloth', '#BC2A26', deep='#651222', light='#EC6248', brush=.09, shade=.7, edge=.5); b.skin('rope', '#DDB25A', deep='#94652A', light='#FFEFAE', brush=.12, grain=60); b.skin('claw', '#E9DCC4', deep='#8E7A74', light='#FFFFFF')
 def tuft(b, a, z, r, skin, bow=(0, 0, 0), melt=.02, both=True):
     a, z = np.array(a, float), np.array(z, float); b.limb([a, (a+z)/2+np.array(bow), z], [r, r*.68, .004], skin, melt, both=both, n=3)
@@ -28,12 +28,12 @@ def young(b):
     b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-[.175, .728, .165])/[.045, .028, .06], axis=1), .3, 1.2), '#F0A99A', on='flesh', much=.55)
     b.limb([(.165, .585, .00), (.265, .525, .03), (.325, .455, .065)], [.066, .064, .052], 'fur>navy', .04, both=True); b.ball((.340, .430, .078), (.050, .056, .050), 'navy', .02, both=True); b.toes((.338, .43, .08), (.368, .372, .112), .021, 'navy', 3, 34, flat=1)
     # the drum: a barrel of red lacquer round his belly, its skin to the front
-    T = .09; c = np.array([0, .385, 0]); ax = unit(np.array([0, T, 1.])); tall = lambda z: .93-.30*smooth(z, .24, -.24); b.lathe('drum', [(.150, -.225), (.208, -.212), (.236, -.12), (.260, .00), (.262, .10), (.238, .225), (.214, .285), (.204, .302), (.192, .297)], 'lacquer', c, ax, n=44, more=2); V = b.parts[-1]['V']; V[:, 1] = c[1]+T*V[:, 2]+(V[:, 1]-c[1]-T*V[:, 2])*tall(V[:, 2])
+    T = .09; c = np.array([0, .385, 0]); ax = unit(np.array([0, T, 1.])); tall = lambda z: .93-.22*smooth(z, .24, -.24); b.lathe('drum', [(0, -.262), (.13, -.259), (.196, -.242), (.238, -.12), (.260, .00), (.262, .10), (.238, .225), (.214, .285), (.204, .302), (.192, .297)], 'lacquer', c, ax, n=44, more=2); V = b.parts[-1]['V']; V[:, 1] = c[1]+T*V[:, 2]+(V[:, 1]-c[1]-T*V[:, 2])*tall(V[:, 2])
     b.lathe('hide', [(0, .316), (.10, .316), (.172, .311), (.196, .298), (.200, .278)], 'hide', c, ax, n=36, more=2); V = b.parts[-1]['V']; V[:, 1] = c[1]+T*V[:, 2]+(V[:, 1]-c[1]-T*V[:, 2])*.93; on_hide(b, 'hide', c, ax, .197)
     up = unit(np.cross(ax, [1., 0, 0]))*-1
     ring = lambda t, r, z, sq: c+ax*z+np.array([1., 0, 0])*np.sin(t)*r+up*np.cos(t)*r*sq
     for i in range(18): t = i/18*2*np.pi; stud(b, 'stud', ring(t, .226, .262, .93), ax*.45+np.array([np.sin(t), np.cos(t), 0]), .0165)
-    for z, r, sq in ((-.150, .228, tall(-.150)), (.190, .247, tall(.19))): b.tube('band', [ring(t, r+.002, z, sq) for t in np.linspace(0, 2*np.pi, 33)], .0095, 'gold', n=6, more=1)
+    for z, r, sq in ((-.170, .226, tall(-.170)), (.190, .247, tall(.19))): b.tube('band', [ring(t, r+.002, z, sq) for t in np.linspace(0, 2*np.pi, 33)], .0095, 'gold', n=6, more=1)
     for t in (1.05, 1.57, 2.1, -1.05, -1.57, -2.1): stud(b, 'stud', ring(t, .264, .02, tall(.02)), [np.sin(t), np.cos(t)*.8, 0], .022, False)
     # the tail: a dark brush with a white, curly end
     b.limb([(0, .20, -.17), (0, .155, -.26), (0, .185, -.345)], [.055, .085, .080], 'navy', .04); b.ball((0, .235, -.385), (.085, .062, .055), 'white', .03)

@@ -104,7 +104,7 @@ const LEARN = {
   zegella: ['heavytread', 'jadeseal', 'rooftile', 'pearltoss', 'inkstone', 'dewsip', 'stonerest', 'templebell'],
   geodor: ['pebbleflick', 'inkstone', 'geoderam', 'wicktap', 'quartzbeam', 'jadeseal', 'kilnbreath', 'templebell'],
   lumi: ['duskpaw', 'cradlewind', 'lanternhop', 'fireflies', 'kilnbreath', 'moonsip', 'nightcoat', 'fallingstar'],
-  oeli: ['fireflies', 'featherflick', 'lanternhop', 'moonsip', 'cradlewind', 'nightcoat', 'inkcloud', 'fallingstar'],
+  oeli: ['fireflies', 'featherflick', 'lanternhop', 'moonsip', 'duskpaw', 'nightcoat', 'cradlewind', 'fallingstar'],
   inkra: ['duskpaw', 'inkcloud', 'inkstroke', 'spoutbeam', 'moonsip', 'cradlewind', 'echoback', 'fallingstar'],
   snippo: ['wicktap', 'coaltoss', 'wickdash', 'ribbonspin', 'lampoil', 'cinderrain', 'hearthglow', 'skyrocket'],
 };

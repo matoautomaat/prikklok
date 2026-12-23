@@ -116,7 +116,7 @@ export const SPECIES = [
     [st('Snippo', '纸狮', 82, 52, 43, 60, 0.5, 0.34), st('Snipperleeuw', '焰狮', 120, 76, 62, 81, 1.05, 0.62)],
     { homes: { ember: 1.6, meadow: 0.7, crags: 0.5 }, times: { dusk: 1.6, morning: 1.3 }, weather: { breeze: 1.4, rain: 0.3 }, note: ['Gevouwen uit rood papier. Bij de eerste trom begint hij te dansen.', '用红纸折成，鼓声一响就会跳舞。'] }),
   S('oeli', 'dusk', 'support', 'rare', 'bird', 'lanternhop',
-    [st('Oeli', '扇鸮', 94, 53, 46, 66, 0.5, 0.3), st('Waaieroel', '月扇鸮', 140, 78, 65, 92, 1.15, 0.48)],
+    [st('Oeli', '扇鸮', 95, 54, 47, 67, 0.5, 0.3), st('Waaieroel', '月扇鸮', 140, 78, 65, 92, 1.15, 0.48)],
     { homes: { grove: 1.6, moon: 4, crags: 0.6 }, times: { night: 3.4, dusk: 2, morning: 0.2, noon: 0.1 }, grows: { level: 12, shards: 16 }, note: ['Klapt haar vleugels open, en het is nacht.', '翅膀一展开，夜色就来了。'] }),
 ];
 

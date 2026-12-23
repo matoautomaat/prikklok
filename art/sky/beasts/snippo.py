@@ -115,13 +115,13 @@ def grown(b):
     for x, y, l, c in ((0, .56, .24, 'yellow'), (.07, .57, .22, 'orange'), (-.07, .57, .22, 'orange')): leaf(b, 'tuft', (x, y, .30), (x*1.15, y-l, .345-abs(x)*.3), (0, 0, 1), .055, c, curl=-.10)
 raw('snippo_a', young); raw('snippo_b', grown, flesh=12000); mane = lambda f: part(f, 'mane'); K = dict(eye=(0, 0, 0), lift=0, light=1, vivid=1)
 make('snippo',
-  a=dict(tall=.66, mid=-.05, near=5600, glow=part('snippo_a', 'fire', k=.55), shine=part('snippo_a', 'gold', k=.8), stiff={'x_mane': mane('snippo_a'), 'x_flame': part('snippo_a', 'fire'), 'head': part('snippo_a', 'gold'), 'chest': part('snippo_a', 'tuft')}, **K, bones='''
+  a=dict(tall=.66, mid=-.05, near=5600, glow=part('snippo_a', 'fire', k=.55), shine=part('snippo_a', 'gold', k=.8), stiff={'x_ruff': mane('snippo_a'), 'x_flame': part('snippo_a', 'fire'), 'head': part('snippo_a', 'gold'), 'chest': part('snippo_a', 'tuft')}, **K, bones='''
     hips  -      0 .35 -.22
     spine hips   0 .35 -.08
     chest spine  0 .36 .08
     neck  chest  0 .50 .11
     head  neck   0 .62 .14     > 0 .68 .42
-    x_mane head  0 .70 .06     > 0 .70 -.16
+    x_ruff head  0 .70 .06     > 0 .70 -.16
     ear_l head   .20 .85 .10   > .245 .95 .10
     tail1 hips   0 .395 -.36
     tail2 tail1  0 .39 -.44
@@ -133,13 +133,13 @@ make('snippo',
     hl1 hips  .14 .30 -.24
     hl2 hl1   .150 .17 -.23
     hl3 hl2   .150 .065 -.265  > .150 .03 -.15'''),
-  b=dict(tall=1.42, mid=-.07, near=6900, quality=76, glow=part('snippo_b', 'fire', k=.55), shine=lambda p, c: .85*part('snippo_b', 'gold', 'bell', 'claw')(p, c)+.25*part('snippo_b', 'scales')(p, c), stiff={'x_mane': mane('snippo_b'), 'x_flame': part('snippo_b', 'fire'), 'head': part('snippo_b', 'gold', 'beard'), 'chest': part('snippo_b', 'tuft', 'band', 'bell')}, **K, bones='''
+  b=dict(tall=1.42, mid=-.07, near=6900, quality=76, glow=part('snippo_b', 'fire', k=.55), shine=lambda p, c: .85*part('snippo_b', 'gold', 'bell', 'claw')(p, c)+.25*part('snippo_b', 'scales')(p, c), stiff={'x_ruff': mane('snippo_b'), 'x_flame': part('snippo_b', 'fire'), 'head': part('snippo_b', 'gold', 'beard'), 'chest': part('snippo_b', 'tuft', 'band', 'bell')}, **K, bones='''
     hips  -      0 .44 -.25
     spine hips   0 .44 -.08
     chest spine  0 .45 .10
     neck  chest  0 .58 .13
     head  neck   0 .70 .19     > 0 .72 .46
-    x_mane head  0 .75 .10     > 0 .74 -.16
+    x_ruff head  0 .75 .10     > 0 .74 -.16
     ear_l head   .135 .875 .15 > .165 .95 .15
     tail1 hips   0 .485 -.38
     tail2 tail1  0 .46 -.47

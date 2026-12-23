@@ -11,4 +11,4 @@ if "S('oeli'" not in t:
 f=R+'moves.js'; t=open(f).read()
 if "  oeli: [" not in t:
     a="  inkra: ['duskpaw'"; assert t.count(a)==1
-    t=t.replace(a,"  oeli: ['fireflies', 'featherflick', 'lanternhop', 'moonsip', 'cradlewind', 'nightcoat', 'inkcloud', 'fallingstar'],\n"+a); open(f,'w').write(t)
+    t=t.replace(a,"  oeli: ['fireflies', 'featherflick', 'lanternhop', 'moonsip', 'duskpaw', 'nightcoat', 'cradlewind', 'fallingstar'],\n"+a); open(f,'w').write(t)

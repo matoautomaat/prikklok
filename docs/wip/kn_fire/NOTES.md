@@ -5,3 +5,4 @@
 10:20 snippo second build queued (all.log). trommo.py improved (barrel, straps on skin, hands), trommo.js behaviour written, LINES trommo filled: storm attacker uncommon quad, ability = move skydrum (own picture in signs.js, sound sign_skydrum), homes crags/grove/moon. Strength being balanced with rate.sh (young 90 53 46 56, grown 134 77 67 74 = try).
 10:29 waiting for the queue: all.log (snippo pack+pictures+game) and allt.log (trommo same); trommo strength settled 90 53 46 55 / 134 79 67 73 (all 16 kinds within 45.5-54.5)
 10:36 snippo build 2 good; build 3 queued (solid cuffs, brighter gold rims, bigger beard) -> all2.log
+10:40 snippo lines are IN the project (species, moves, _stand, music; copy.mjs done); field/catch/moves tests green. rules test 23 "fifteen minutes": luck of the seed (day-1 grown is 0 with 5 of 24 seeds without new kinds, 6 of 24 now; week.sh measures). trommo looks good; build 2 queued (closed barrel, bluer fur) -> allt2.log
