@@ -21,3 +21,4 @@ FILES ('village'), close list, need_ more ({ resto }), pose, update, cam.view, s
 - eat.mjs [hour]: the story of who goes in and out over 8 minutes, in node (30 s). patch1-3.py: what was changed.
 - TWINS: village_body.js already asks `twin.away`; nobody of the village is a character you can be.
 - 08:40 the way in goes on to the bar room (EAT.way) when the street can see the hall; e3.js = pictures of it (look(id, a, d, off) in there; ff(s, stop) runs the village quicker)
+- 08:50 seen in the game: in, inside, out, home (j1-j9.png, sheet r6.jpg). `V.now(id, [what, ...], [x, z, yaw])` puts somebody somewhere at the start of his story. Other red tests are not ours, see REQUESTS.md.

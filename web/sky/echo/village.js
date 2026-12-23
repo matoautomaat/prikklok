@@ -267,7 +267,7 @@ export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, s
   function hands(r) { pull = hypot(r.x, r.z) > 0.45 ? pull + 1 / 60 : 0; if (busy && busy.u > 0.9 && (pull > 0.18 || r.jump)) { busy.out = true; pull = 0; } }
   return {
     update, pose, hands, get near() { return near; }, get busy() { return !!busy; }, get view() { return busy && !busy.out ? { dist: 4.6 } : null; }, stop() { if (busy) busy.out = true; TAG.me = false; }, folk, by, B, TAG, places: spotOf, roads, say: S,
-    now(id, l, at = null) { const Q = by[id]; Q.go = null; Q.fast = true; bare(Q); Q.seat = null; Q.key = l.join(' '); Q.plan = l; Q.go = DO[l[0]](Q, ...l.slice(1)); Q.hold = true; if (at) { Q.fast = false; put(Q, ...at); } }, // for the pictures: this one does that, at once (or from there on)
+    now(id, l, at = null) { const Q = by[id]; Q.go = null; Q.out = Q.done = Q.box = false; Q.fast = true; bare(Q); Q.seat = null; Q.key = l.join(' '); Q.plan = l; Q.go = DO[l[0]](Q, ...l.slice(1)); Q.hold = true; if (at) { Q.fast = false; put(Q, ...at); } }, // for the pictures: this one does that, at once (or from there on)
     dispose() { for (const Q of folk) nav.leave(Q.b); scenery.geometry.dispose(); B.dispose(); },
   };
 }

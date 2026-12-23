@@ -240,7 +240,7 @@ export async function createBodies(look, recipes, { ground = (x, z, y) => y } = 
   });
 
   // ---------------------------------------------------------------- once a picture: who is seen, who is near, and only then the sums
-  const NEAR = look.tier === 'high' ? 9 : look.tier === 'low' ? 4 : 7, MOST = look.tier === 'high' ? 5 : look.tier === 'low' ? 2 : 4, DARK = look.tier === 'low' ? 3 : 6, FULL = look.tier === 'low' ? 80 : 112, order = [...all], blobs = []; let END = FULL, still = false; const quiet = (on, dt) => { still = on; END += clamp((on ? 48 : FULL) - END, -dt * 9, dt * 9); }; // DARK: so many of the nearest throw a shadow. END: from here on nobody is drawn; they shrink away over the last metres, where they are ten dots high
+  const NEAR = look.tier === 'high' ? 9 : look.tier === 'low' ? 4 : 7, MOST = look.tier === 'high' ? 5 : look.tier === 'low' ? 2 : 3, DARK = look.tier === 'low' ? 3 : 6, FULL = look.tier === 'low' ? 80 : 112, order = [...all], blobs = []; let END = FULL, still = false; const quiet = (on, dt) => { still = on; END += clamp((on ? 48 : FULL) - END, -dt * 9, dt * 9); }; // DARK: so many of the nearest throw a shadow. END: from here on nobody is drawn; they shrink away over the last metres, where they are ten dots high
   function update(dt, eye, seen, cast = true) {
     let ns = 0; const D = spots.d.array, put = (x, y, z, a, b, ya, k) => { SM.makeRotationY(ya); const e = SM.elements; e[0] *= a; e[2] *= a; e[8] *= b; e[10] *= b; SM.setPosition(x, y, z); spots.o.setMatrixAt(ns, SM); D[ns++] = k; };
     for (const P of all) {

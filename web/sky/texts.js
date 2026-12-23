@@ -83,7 +83,7 @@ const S = {
   // what you find once (echo/finds.js)
   'find.cat': ['Gelukskatje {n} / {of}', '招财猫 {n} / {of}'],
   'find.cats': ['Gelukskatjes', '招财猫'],
-  'find.some': ['{a} van {b}', '{a}/{b}'],
+  'find.some': ['{a} van {b}', '已找到 {a}/{b}'],
   'find.next': ['Nog {n} tot: {name}', '再找{n}只：{name}'],
   'find.all': ['Je hebt ze allemaal!', '全部找到了！'],
   'find.full': ['Hier heb je alles gevonden.', '这里的都找到了。'],

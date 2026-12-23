@@ -1,0 +1,3 @@
+{"query":"hour=0.4","save":"new"}
+//=f1_first.png
+await nap(500); await g.openBook('twelve'); await until(() => $('.dx-grid')); await nap(1500); g.closeBook(); await until(() => g.starters.length); await g.choose(g.starters[0]); await until(() => g.state === 'play' && !g.scene, 30000); await until(() => g.parts.nametag, 60000); await g.openBook('twelve'); const t = Date.now(), ok = await until(() => $$('.dx-c.s2 canvas[data-face]').length && !$$('.dx-c.s2 canvas[data-face][hidden]').length, 40000), ms = Date.now() - t; const B = await until(() => g.parts.book.debug.now.B, 20000); await nap(1500); return { painted: ok, ms, onPlate: B, key: g.parts.book.debug.dex.shown() };

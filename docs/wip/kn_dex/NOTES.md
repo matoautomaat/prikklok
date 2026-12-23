@@ -23,3 +23,8 @@ Next: tests/sky/dex.test.mjs, pictures (own server, port 8475), then corrections
 
 ## 08:41
 - job_b (zh, night, 360) looked at: tag, book, page, collection all fine. job_c running, then job_d.
+
+## 08:50
+- book_dex.js: who is new since the last look stands on the plate when the book opens. texts.js find.some zh repaired (for FINDS).
+- job_c (new player) fine: 13 unknown, then 12 + 1. job_d (full book + memory) running.
+- red tests that are not from here: play 16 (WARDROBE), sound 7, duel 6 (battles).
