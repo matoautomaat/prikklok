@@ -20,3 +20,6 @@ Next: tests/sky/dex.test.mjs, pictures (own server, port 8475), then corrections
 ## 08:35
 - job_e (night, rain, 360): tag shows on a new one ("Nieuw, nog niet gevangen"), wish line hides, gone when the fight begins; 6 ms per 1000 rounds. Earlier "none" was the test helper being too quick on a slow machine (tour.cjs repaired, tour_old.cjs = before).
 - next: job_b (zh, night), job_c (new player), job_d (full book, memory)
+
+## 08:41
+- job_b (zh, night, 360) looked at: tag, book, page, collection all fine. job_c running, then job_d.

@@ -56,7 +56,7 @@ export function createDex({ store, save, t, icon, faces, hooks, audio, again = (
     if (!roll?.isConnected) return; const r = roll.getBoundingClientRect(); for (const known of [true, false]) { for (const e of roll.querySelectorAll('canvas[data-later]')) { const b = e.closest('button'), q = b.getBoundingClientRect(); if (b.classList.contains('s0') === known || q.top > r.bottom + 40 || q.bottom < r.top - 40) continue; e.dataset.face = e.dataset.later; delete e.dataset.later; } faces.fill(roll); }
   }
   async function moment() { // a soft moment for what came in since you last looked: one after another, never more than three sounds
-    const my = ++alive; news = newsOf(S(), save.dex); save.setDex?.(news.mark); fresh = new Set(news.fresh.map(q => q.id)); glow = new Set(news.families); full = news.all; line = full ? t('dex.all') : news.families.length ? t('dex.fam', { n: t.of(FAMILIES[news.families[0]].name) }) : ''; if (!fresh.size) return;
+    const my = ++alive; news = newsOf(S(), save.dex); save.setDex?.(news.mark); fresh = new Set(news.fresh.map(q => q.id)); glow = new Set(news.families); full = news.all; line = full ? t('dex.all') : news.families.length ? t('dex.fam', { n: t.of(FAMILIES[news.families[0]].name) }) : ''; if (!fresh.size) return; if (view === 'grid') kind = [...fresh][0]; // who is new stands on the plate
     for (let i = 0; i < Math.min(3, fresh.size); i++) { await nap(i ? 260 : 380); if (my !== alive) return; audio.play?.('pick'); } if (full || glow.size) { await nap(420); if (my === alive) audio.play?.(full ? 'finish' : 'gem'); }
   }
 

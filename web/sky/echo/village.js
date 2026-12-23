@@ -104,6 +104,7 @@ export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, s
         if (O?.seat && talk) { eyesOn(Q, O); smile(Q); g[G.down] += 0.05 * sin(q * 4.2) * (sin(q * 0.9 + Q.i) > 0 ? 1 : 0); if (!Q.old && sin(q * 0.6 + Q.i * 2) > 0.35) { H(Q, 'L', 0.20, 0.28 + 0.03 * sin(q * 5), 0.27, 'tell'); if (sin(q * 0.23 + Q.i) > 0.55) laugh(Q); } } else if (fire) { eyesAt(Q, spotOf.fire.x, spotOf.fire.y + 0.4, spotOf.fire.z); if (sin(q * 0.3 + Q.i) > 0.2) { H(Q, 'L', 0.10, 0.25, 0.34, 'push'); H(Q, 'R', 0.10, 0.25, 0.34, 'push'); } }
         if (pair) { g[G.side] = Q.id === 'v09' ? 0.05 : -0.05; g[G.over] = Q.id === 'v09' ? 0.10 : -0.04; }
         const rain = Q.wet && Q.has.has('umbrella') && !(pair && Q.id === 'v09') && !Q.under; P.put('umbrella', rain ? 'R' : null); if (rain) { H(Q, 'R', pair ? -0.06 : 0.19, 0.32, 0.18, 'brolly'); Q.free = 'L'; }
+        if (!fire && Q.has.has('lantern')) { const dark = night > 0.45; P.put('lantern', dark ? [s.x + s0 * 0.62 - c0 * 0.30, s.y + 0.352, s.z + c0 * 0.62 + s0 * 0.30, 0.4] : null); P.glow += ((dark ? 1 : 0) - P.glow) * min(1, Q.dt * 2); }
         if (mug) P.put('mug', rain ? null : 'R'); if (mug && !rain) { if ((sip -= Q.dt) < 0) { const u = -sip / 2.6; H(Q, 'R', 0.10 - 0.06 * bump(u), 0.18 + 0.29 * bump(u), 0.24 - 0.06 * bump(u), u > 0.2 && u < 0.8 ? 'sip' : 'lift'); if (u > 1) sip = rnd(6, 16); } else H(Q, 'R', 0.11, 0.17, 0.24, 'glass'); Q.free = 'L'; } yield; }
       yield* rise(Q);
     },
@@ -266,7 +267,7 @@ export async function createVillage({ w, C, look = w.look, me, X = {}, p = me, s
   function hands(r) { pull = hypot(r.x, r.z) > 0.45 ? pull + 1 / 60 : 0; if (busy && busy.u > 0.9 && (pull > 0.18 || r.jump)) { busy.out = true; pull = 0; } }
   return {
     update, pose, hands, get near() { return near; }, get busy() { return !!busy; }, get view() { return busy && !busy.out ? { dist: 4.6 } : null; }, stop() { if (busy) busy.out = true; TAG.me = false; }, folk, by, B, TAG, places: spotOf, roads, say: S,
-    now(id, l) { const Q = by[id]; Q.go = null; Q.fast = true; bare(Q); Q.seat = null; Q.key = l.join(' '); Q.plan = l; Q.go = DO[l[0]](Q, ...l.slice(1)); Q.hold = true; }, // for the pictures: this one does that, at once
+    now(id, l, at = null) { const Q = by[id]; Q.go = null; Q.fast = true; bare(Q); Q.seat = null; Q.key = l.join(' '); Q.plan = l; Q.go = DO[l[0]](Q, ...l.slice(1)); Q.hold = true; if (at) { Q.fast = false; put(Q, ...at); } }, // for the pictures: this one does that, at once (or from there on)
     dispose() { for (const Q of folk) nav.leave(Q.b); scenery.geometry.dispose(); B.dispose(); },
   };
 }
