@@ -1,0 +1,1 @@
+cp /home/user/prikklok-giants/art/sky/beasts/{_deep,$1}.py /tmp/claude-0/s/315604982439/scratchpad/gi_deep/w/art/sky/beasts/; nice -n 8 timeout 100 /tmp/claude-0/s/315604982439/scratchpad/blend/bin/python /tmp/claude-0/s/315604982439/scratchpad/gi_deep/quick.py $1 $2
