@@ -1,0 +1,6 @@
+await run('await __day(.42); await __put(-3, 3, -22, 2.6); await go(3)');
+const pre = `const o = [...P.wild.list].map(q => q[1]).filter(o => o.B?.body).sort((a, b) => Math.hypot(a.b.x - g.p.x, a.b.z - g.p.z) - Math.hypot(b.b.x - g.p.x, b.b.z - g.p.z))[0]; if (!o) return '-'; const a = Math.atan2(g.p.x - o.b.x, g.p.z - o.b.z); await __put(o.b.x + Math.sin(a) * 1.8, o.b.y + .2, o.b.z + Math.cos(a) * 1.8, a + Math.PI); await go(1.2); return o.wild.species + ' ' + (g.offer?.key||'-')`;
+let ok = ''; for (let i = 0; i < 8; i++) { ok = await run(pre); if (/fight/.test(ok)) break; if (/wild.*pet/.test(ok)) { await tap('.sky-do'); await go(2); await stick(0, -48, 1.3); await go(1); } } log(ok);
+await tap('.sky-do'); await p.waitForTimeout(600); await go(4); log(await run('return P.duel.on + " label " + !!P.nametag.now'), await info(), await text()); await shot('E2'); const top = [0, 0];
+for (let r = 0; r < 6; r++) { await tap('.du-mv'); for (let k = 0; k < 6; k++) { await go(.8, true); const q = (await info()).split(' '); top[0] = Math.max(top[0], +q[0]); top[1] = Math.max(top[1], parseInt(q[1])); } if (r === 1) await shot('E3'); if (!(await run('return P.duel.on'))) break; }
+log('hoogste', top); await go(5); await shot('E4'); log(await run('return P.duel.on + " " + g.state'), await text());
