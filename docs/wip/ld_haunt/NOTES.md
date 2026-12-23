@@ -34,3 +34,6 @@ Soft round at 0.9 played from gate to boat (stick, real taps on the choice): fiv
 Harness: Chinese needs "就这样玩" for the turn-your-phone page and 点亮 in plan.js (both in). My browser was restarted after a crash (memory); pid in browser.pid.
 ## 11:52
 Scary round again on the last code at 0.9, with a friend, frights not silenced: face, whisper and follow came by themselves; to table and boat. (fear.hush(n) only makes the quiet longer: never call it with a big number in a round you want to judge.) Portrait fright seen in order. Rooms, four directions: hall 80/121k, library 93/124k, music 96/147k, dining 95/136k, back 91/145k. 18/18 haunt, lens 9, world 16, travel 12, lands 8, stars+isles 18 pass. Machine very slow now: butler fight and garden in four directions still to do.
+## 12:05 end of the third maker
+Butler: "Uitdagen" starts the real fight (rules/guards.js) in the back room, moves work, fight ends (lost with one friend of level 3), you stand in the room again. The row of five flames now hides during a fight. 18/18 haunt tests.
+Not done: winning from the butler; garden and upper rooms in four directions (single pictures there: 70-88 calls, up to 156k); listening to sounds; real phone. My browser and server are stopped (to start again: br.args, port 9611, and python3 -m http.server 8611 in web).
