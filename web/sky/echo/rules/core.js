@@ -19,7 +19,7 @@ import { hash, rng, shuffle } from './rand.js';
 import { playField } from './field.js';
 import { learnsOf, learnt } from './moves.js';
 import { MATERIALS, LODES, LANTERNS, FULL, PAGE_GIFT, STARS, canMake, make, catchChance, catchingOf, elderById, hasStar, starsOf, withStars, meetingStars } from './catch.js';
-import { TEMPLE, TRAINER, givesAgain, roadsOf, trainerAt, trainerTeam } from './temples.js';
+import { EASE, TEMPLE, TRAINER, givesAgain, roadsOf, trainerAt, trainerTeam } from './temples.js';
 import { TRIALS, pushSolved } from './trials.js';
 import * as WORLD from './homes.js';
 
@@ -320,7 +320,7 @@ export function createCore(db, world = WORLD) {
         if (!t) no('bad');
         const is = trainerAt(t, now, { won: p.temples, roads: p.roads });
         if (!is.there) no(is.why === 'road' || is.why === 'first' ? 'locked' : 'not_now');
-        f = { kind: 'trainer', vs: t.id, skill: t.skill, theirs: trainerTeam(t, p.temples[t.id] ? 0 : Math.min(3, p.lost[t.id] ?? 0)), luck: null };
+        f = { kind: 'trainer', vs: t.id, skill: t.skill, theirs: trainerTeam(t, p.temples[t.id] ? 0 : Math.min(EASE, p.lost[t.id] ?? 0)), luck: null };
       } else {
         if (!isId(wild)) no('bad');
         const w = wildFor(p, wild, now);

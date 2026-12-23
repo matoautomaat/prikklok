@@ -1,0 +1,3 @@
+import { createField } from '/home/user/prikklok-turtle/web/sky/echo/rules/field.js';
+import { TRAINER, trainerTeam } from '/home/user/prikklok-turtle/web/sky/echo/rules/temples.js';
+for (const id of ['falls.hard', 'ember.hard', 'crown.hard']) for (const st of [0, 1]) for (const lv of [14, 20, 27, 30]) console.log(id, st ? 'grown' : 'young', lv, [0, 3, 6, 9, 12, 15].map(e => { let w = 0; for (let k = 0; k < 60; k++) { const F = createField({ seed: k * 977, mine: [{ id: 'a', species: ['vonkel', 'bambas', 'porsela'][k % 3], stage: st, level: lv, temper: 'calm', hue: 'plain' }], theirs: trainerTeam(TRAINER[id], e), kind: 'trainer', skill: TRAINER[id].skill }); while (!F.done) F.act(F.advice()); w += F.result.won; } return `-${e}: ${Math.round(w / 0.6)}%`; }).join('  '));
