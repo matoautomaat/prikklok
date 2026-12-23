@@ -7,6 +7,7 @@
 // sets it when you keep pulling the stick down, and holds your direction meanwhile).
 // cam.near = { x, z }: somebody is close to you. Then it comes nearer and steps
 // aside a little, so you see the two of you next to each other.
+// cam.sky: a land with something high in the air asks the lens to look up so much (radians; below 0: down), it goes there softly.
 // cam.indoors = 0..1: between walls (ROOM), softly from one to the other. cam.walls = [solids]: a house is near; the lens never goes through these and never
 // comes closer to them than a hand (lens.js): indoors it stays in the room with you, outside it stays outside. cam.view = { dist, up }: what you play there wants its own distance.
 //
@@ -73,7 +74,7 @@ export const SHAPE = { // for a screen that lies down, and for one that stands u
 export const ROOM = { wide: { dist: 3.0, pitch: 0.2, fov: 58, up: 1.3, look: 0.3, room: 1.5 }, tall: { dist: 2.95, pitch: 0.2, fov: 68, up: 1.3, look: 0.3, room: 1.5 } }; // between walls: right behind you at the height of your eyes and a bit, with a wide view
 const LOW = 0.34, HIGH = 1.15; // indoors: so much above your head at least and at most (over the tables, under the beam of a door)
 export function createCamera(camera) {
-  const S = { x: spring(0), y: spring(0), z: spring(0), ax: spring(0), az: spring(0), yaw: spring(AHEAD), pitch: spring(0.25), dist: spring(7), fov: spring(50), tilt: spring(0), lift: spring(0), sink: spring(0), side: spring(0), free: spring(9), db: spring(0), dr: spring(0) };
+  const S = { x: spring(0), y: spring(0), z: spring(0), ax: spring(0), az: spring(0), yaw: spring(AHEAD), pitch: spring(0.25), dist: spring(7), fov: spring(50), tilt: spring(0), lift: spring(0), sink: spring(0), side: spring(0), free: spring(9), sky: spring(0), db: spring(0), dr: spring(0) };
   const O = { back: 0, hard: 0, rise: 0, cap: 0, lean: 0 }, now = { x: 0, y: 0, z: 0, yaw: AHEAD, pitch: 0.25, dist: 7, fov: 50, side: 0, up: 1.4, gaze: 0.2, room: 0 }, O2 = { ...O }, from = { ...now }; let part = 1, takes = 1; // gliding over from another view
   const cam = { yaw: AHEAD, pitch: 0.25, indoors: 0, walls: null, near: null, round: false, base: 0, stood: 0, hands: 0, hold: 0, swing: 0, dip: 0, dipV: 0, shake: true, now, asked: O }; // yaw, pitch: how the player holds it
   const put = (s, v) => { s.x = v; s.v = 0; }, both = {}, shape = () => { const k = camera.aspect < 0.85 ? 'tall' : 'wide', a = SHAPE[k], b = ROOM[k], i = cam.indoors; if (!i) return a; for (const q in a) both[q] = mix(a[q], b[q], i); return both; };
@@ -127,14 +128,14 @@ export function createCamera(camera) {
     if (air && C) { const k = speed > 1 ? 1 / speed : 0; let g = -1e9; for (let i = 0; i < 4; i++) g = Math.max(g, floorAt(C, p.x + (p.vx || 0) * k * i * 2.6, p.z + (p.vz || 0) * k * i * 2.6, p.y)); drop = g < -1e8 ? 3 : p.y - g; if (g < -1e8 && p.y < cam.stood - 5) cam.base = Math.max(cam.base, cam.stood - 5); }
     const tilt = clamp((drop - 2.4) * 0.05, 0, 0.36), fast = clamp((speed - 7) / 5, 0, 1), W = 1 - Math.exp(-dt * 60);
     if (snap) {
-      put(S.x, p.x); put(S.y, p.y); put(S.z, p.z); put(S.ax, 0); put(S.az, 0); put(S.yaw, cam.yaw); put(S.pitch, cam.pitch); put(S.dist, F.dist); put(S.fov, F.fov); put(S.tilt, 0); put(S.lift, 0); put(S.sink, 0); put(S.free, F.dist + 0.6); put(S.side, 0); put(S.db, 0); put(S.dr, 0); cam.dip = cam.dipV = 0; if (snap !== 'soft') part = 1; // soft: at once, but still gliding over from the view before
+      put(S.x, p.x); put(S.y, p.y); put(S.z, p.z); put(S.ax, 0); put(S.az, 0); put(S.yaw, cam.yaw); put(S.pitch, cam.pitch); put(S.dist, F.dist); put(S.fov, F.fov); put(S.tilt, 0); put(S.sky, cam.sky || 0); put(S.lift, 0); put(S.sink, 0); put(S.free, F.dist + 0.6); put(S.side, 0); put(S.db, 0); put(S.dr, 0); cam.dip = cam.dipV = 0; if (snap !== 'soft') part = 1; // soft: at once, but still gliding over from the view before
     }
     // ---- the springs. A spring is always 2/w seconds behind: what you run is added, so you stay in the middle
     const lx = follow1(S.ax, (p.vx || 0) * 0.17, 3.2, dt), lz = follow1(S.az, (p.vz || 0) * 0.1, 3.2, dt), w = 13, lag = snap ? 0 : 2 / w * 0.75;
     const x = follow1(S.x, p.x + (p.vx || 0) * lag, w, dt), z = follow1(S.z, p.z + (p.vz || 0) * lag, w, dt), sink = follow1(S.sink, snap ? 0 : air ? clamp((cam.base - was) / dt, -14, 12) * (cam.base < was ? 0.2 : 0.15) : Math.min(0, clamp((cam.base - was) / dt, -12, 0) * 0.13), 9, dt), y = follow1(S.y, cam.base + sink, S.y.x > cam.base + 1.2 || S.y.x < cam.base - 1.2 ? 9 : 5.5, dt); // in a fall, in steam and off a drum it goes along sooner
     let yw = follow1(S.yaw, S.yaw.x + turn(cam.yaw - S.yaw.x), 26, dt); // the short way round
     const pi = follow1(S.pitch, cam.pitch, 22, dt), ti = follow1(S.tilt, tilt, 3.2, dt), fov = follow1(S.fov, F.fov + fast * 4, 2.6, dt); let want = follow1(S.dist, cam.view?.dist ?? F.dist + fast * (1.1 - cam.indoors) - (friend ? 2 - cam.indoors * 1.4 : open ? 0.5 : 0), friend ? 1.9 : 2.6, dt);
-    let pitch = pi + ti * (1 - clamp((pi - 0.5) / 0.4, 0, 1)); let X = x + lx, Z = z + lz, gaze = 0; const walls = cam.walls, indoors = cam.indoors;
+    let pitch = pi - (cam.sky || S.sky.x ? follow1(S.sky, cam.sky || 0, 2.4, dt) : 0) + ti * (1 - clamp((pi - 0.5) / 0.4, 0, 1)); let X = x + lx, Z = z + lz, gaze = 0; const walls = cam.walls, indoors = cam.indoors;
     if (walls) { let dx = X - p.x, dz = Z - p.z, l = Math.hypot(dx, dz), m = mix(l, Math.min(l, 0.14), indoors); if (l > 0.01) { dx /= l; dz /= l; for (const s of walls) if (s.cy > p.y + 0.8 && s.cy - s.h < p.y + 1) m = Math.min(m, hit(s, p.x, p.z, dx, dz, m)); X = p.x + dx * m; Z = p.z + dz * m; } } // what it looks at never runs ahead of you into a wall
     // ---- never in the ground, never through a wall
     if (C) {

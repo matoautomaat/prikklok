@@ -72,7 +72,7 @@ function shapes() {
   B.add(ball(14, 8), deep, { at: [0, -0.61, LONG + 0.02], size: [0.4, 0.13, 0.3] }).add(new T.ConeGeometry(0.1, 0.34, 8), pale, { at: [0, -0.78, LONG + 0.12], turn: [2.7, 0, 0] });
   return [G.done(), B.done()];
 }
-const CSS = '.cn{position:absolute;top:calc(var(--t) - 2px);left:50%;transform:translateX(-50%);display:flex;align-items:center;height:40px;padding:0 4px 0 16px;border-radius:20px;color:var(--ivory);background:rgba(20,44,50,.5);box-shadow:inset 0 0 0 1px rgba(255,246,220,.28);font:500 15px/1 var(--serif);opacity:0;visibility:hidden;transition:opacity .25s}.cn.is-on{opacity:1;visibility:visible}.sky .cn{pointer-events:auto}.sky .cn i{position:relative;width:36px;height:40px;display:grid;place-items:center}.cn::after{content:"";position:absolute;inset:-6px -8px}.cn svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}.is-aiming .sky-wish,.is-aiming .sky-mark{opacity:0!important}';
+const CSS = '.sky .cn{position:absolute;top:calc(var(--t) - 2px);left:50%;transform:translateX(-50%);display:flex;align-items:center;height:40px;padding:0 4px 0 16px;border-radius:20px;color:var(--ivory);background:rgba(20,44,50,.5);box-shadow:inset 0 0 0 1px rgba(255,246,220,.28);font:500 15px/1 var(--serif);opacity:0;visibility:hidden;transition:opacity .25s;pointer-events:auto}.sky .cn.is-on{opacity:1;visibility:visible}.sky .cn i{position:relative;width:36px;height:40px;display:grid;place-items:center}.cn::after{content:"";position:absolute;inset:-6px -8px}.cn svg{width:14px;height:14px;stroke:currentColor;stroke-width:2;stroke-linecap:round;fill:none}.is-aiming .sky-wish,.is-aiming .sky-mark{opacity:0!important}';
 
 export function createCannon(X) {
   const { C, w, p, cam, t, save, ui } = X, Q = placeOf(C), A = createAim(C, Q), g = C.solids[0], root = ui.root; t.add?.(TEXTS); p.sink ??= 0;
@@ -122,13 +122,14 @@ export function createCannon(X) {
     if (!dots) return; const c = w.camera?.position, k = (time * 0.55) % 1; let v = bow.up, y = bow.from.y, i = 0, s = 0; const n = Math.round(bow.T / DT); for (let j = 0; j < DOTS; j++) { const to = (j + k) / DOTS * n; while (i < to - 1) { v = max(-P.MAXFALL, v - P.G * DT); y += v * DT; i++; } s = i * DT; const x = bow.from.x + sin(bow.yaw) * bow.v * s, z = bow.from.z + cos(bow.yaw) * bow.v * s, r = s < 0.1 ? 0.001 : clamp((c ? V.set(x, y + 0.9, z).distanceTo(c) : 20) * 0.0062, 0.07, 1.1); dots.setMatrixAt(j, M.makeScale(r, r, r).setPosition(x, y + 0.9, z)); }
     dots.instanceMatrix.needsUpdate = true; const r = 2.6 + 0.25 * sin(time * 3.4); ring.position.set(bow.x, bow.y + 0.35, bow.z); ring.scale.set(r, 1, r);
   }
+  // (from high up behind you: only then you see yourself in the mouth and the ground where you come down)
   let time = 0; const stopEach = ui.each?.(() => { // you stand in the barrel: along it, not upright
     const r = X.you?.root; if (!r) return; if (phase !== 'in' && phase !== 'fuse') return; const e = foot(bow); r.position.set(e.x, e.y, e.z); r.rotation.set(0, bow.yaw, 0); r.quaternion.multiply(q0.setFromAxisAngle(V.set(1, 0, 0), PI / 2 - bow.pitch)); r.updateMatrixWorld(true);
   });
 
   const K = {
     get near() { return near; }, get busy() { return phase; }, get sailing() { return sail; }, get bow() { return bow; }, aim_: A, place: Q, enter, fire, leave,
-    get view() { return phase === 'in' || phase === 'fuse' ? { dist: 6.6, up: 2.1 } : phase === 'fly' || sail ? { dist: 7.6, up: 1.3 } : null; }, hands,
+    get view() { return phase === 'in' || phase === 'fuse' ? { dist: 9, up: 1.6 } : phase === 'fly' || sail ? { dist: 7.6, up: 1.3 } : null; }, hands,
     aim(a, b) { turn = clamp(a, A.lo, A.hi); u = clamp(b); bow = A.at(turn, u); return bow; },
     pose(x) { if (phase === 'in' || phase === 'fuse') { x.anim = 'idle'; K.posed = true; } else if (K.posed) { x.anim = null; K.posed = false; } },
     update(dt) {
@@ -136,7 +137,7 @@ export function createCannon(X) {
       const d = hypot(p.x - Q.x, p.z - Q.z); near = phase === 'in' ? { id: 'fire', d: 0, icon: 'cannon', label: t('cn.fire'), at: null, use: fire } : !phase && p.ground && d < 3 && abs(p.y - Q.y) < 1.4 ? { id: 'cannon', d: max(0.3, d - 1), x: Q.x, z: Q.z, icon: 'cannon', label: t('cn.in'), name: t('cn.name'), use: enter } : null;
       const far = hypot(p.x - Q.x, p.z - Q.z); group.visible = far < 160; if (body) body.castShadow = far < 40; group.rotation.y = Q.yaw + wrap(bow.yaw - Q.yaw); kick = max(0, kick - dt * 1.7); barrel.rotation.x = -bow.pitch; const back = 0.42 * kick * kick; barrel.position.set(0, PIVOT - sin(bow.pitch) * back, -cos(bow.pitch) * back);
       const see = phase === 'in' || phase === 'fuse'; if (dots) dots.visible = ring.visible = see; if (see) trace(time); if (phase === 'fuse' && (sparks -= dt) < 0) { sparks = 0.09; w.fx?.burst?.('sparks', Q.x - sin(bow.yaw) * cos(bow.pitch) * 0.8, Q.y + PIVOT + 0.75, Q.z - cos(bow.yaw) * cos(bow.pitch) * 0.8, { n: 4 }); }
-      if (cam && (see || phase === 'fly') && !(cam.hands > 0)) { cam.yaw = wrap(cam.yaw + wrap(bow.yaw - cam.yaw) * (1 - exp(-4 * dt))); cam.pitch = calm(cam.pitch, see ? 0.42 : p.vy > 0 ? 0.3 : 0.55, dt, 2.4); }
+      if (cam && (see || phase === 'fly') && !(cam.hands > 0)) { cam.yaw = wrap(cam.yaw + wrap(bow.yaw - cam.yaw) * (1 - exp(-4 * dt))); cam.pitch = calm(cam.pitch, see ? 1.06 : p.vy > 0 ? 0.3 : 0.55, dt, 2.4); }
     },
     stop() { if (phase === 'fly') free(); else leave(); }, where: beside,
     dispose() { p.sink = 0; p.slip = 0; stopEach?.(); root?.classList.remove('is-aiming'); layer.remove(); css.remove(); group.removeFromParent(); dots?.removeFromParent(); dots?.dispose?.(); ring?.removeFromParent(); for (const o of geos) o.dispose?.(); },

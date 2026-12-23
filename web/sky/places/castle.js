@@ -68,9 +68,9 @@ export function makeCourse({ level = 2 } = {}) {
   const way = C.way = [], go = (s, o = {}) => { way.push({ s, ...o }); return s; }, wave = (t, n = 2, ph = 0) => Math.sin((t / (BEAT * n) + ph) * TAU);
   const soft = u => (u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u)), beat = (t, ph) => (((t / BEAT + ph) % 1) + 1) % 1 * BEAT;
   const slides = (s, dx, dz, ph, on, first) => { // it comes out of the wall over (dx, dz), stays `on` seconds and goes back. first: it warns before it comes (true) or before it goes (false)
-    s.move = (t, o) => { const u = beat(t, ph), k = soft(u / 0.34) - soft((u - on) / 0.34); o.x += dx * (k - 1); o.z += dz * (k - 1); };
+    s.move = (t, o) => { C.now = t; const u = beat(t, ph), k = soft(u / 0.34) - soft((u - on) / 0.34); o.x += dx * (k - 1); o.z += dz * (k - 1); };
     s.tell = t => { const u = beat(t, ph) - (first ? BEAT : on) + 0.55; return u > 0 && u < 0.55 ? u / 0.55 : 0; }; C.beats.push({ s, ph, on, first }); return s; };
-  C.beats = [];
+  C.beats = []; C.BEAT = BEAT; C.now = 0; C.beatOf = ph => beat(C.now, ph);
   // 1  over the lake: easy stones, two that move, three boards that sink under you
   const stones = [[0, 1.2, 4, 2], [5.8, 2.6, 2.5, 1.7], [12.5, 4.1, -1, 1.5], [19.6, 5.4, 3, 1.5], [28, 6.6, 6, 1.5]];
   stones.forEach(([x, y, z, r], i) => { const s = put('sk_rock', x, y, z, { r, h: 2.6 * r / 1.6 }); if (i === 3) s.move = (t, o) => { o.y += 0.7 * wave(t, 2); }; if (i === 4) s.move = (t, o) => { o.z += 1.7 * wave(t, 2, 0.3); }; go(s); if (i === 1 || i === 2) find('d', x, y, z); });

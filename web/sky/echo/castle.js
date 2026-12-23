@@ -2,7 +2,7 @@
 // beaten who stands before them; the old suits of armour walk only while you do not look at them; the dragon lies before the tower; the princess
 // calls, lets down her braid when the dragon has given in, and up there she tells you how it really was. main.js calls this as echo/resto.js.
 //   const L = createCastle(X)   near, busy, view, update(dt, real), hands(r), pose(at, X), stop(), first(at), where(name), dispose()
-// What you did is kept in save.told: cs.task, cs.r1..5 (resting places), cs.g1, cs.g2 (doors), cs.dragon, cs.done, cs.friend (she may visit the camp).
+// What you did is kept in save.told: cs.task, cs.r1..4 (bells you passed), cs.g1, cs.g2 (doors), cs.dragon, cs.done, cs.friend (she may visit the camp).
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createFolk } from './folk.js';
 import { lensAt } from '../lens.js';
@@ -15,7 +15,7 @@ const wrap = a => { a = (a + PI) % TAU; return a < 0 ? a + PI : a - PI; };
 export const CLIMB = 1.8, WAKE = 3.4, WALK = 1.5; // the braid, m/s; how near a suit of armour wakes; how fast it goes
 
 function createStory(X) {
-  const { C, w, cam, p, t, save, ui, lens } = X, Q = C.plan, { F0, F1, F2, F3 } = Q, told = k => save.told('cs.' + k), tell = k => save.tell('cs.' + k), camera = w.camera, V = new THREE.Vector3(), layer = ui.layer('cs-layer'), gone = { v: false };
+  const { C, w, cam, p, t, save, ui, lens } = X, Q = C.plan, { F0, F1, F2, F3, DZ } = Q, told = k => save.told('cs.' + k), tell = k => save.tell('cs.' + k), camera = w.camera, V = new THREE.Vector3(), layer = ui.layer('cs-layer'), gone = { v: false };
   const nap = s => new Promise(r => naps.push([s, r])), naps = []; C.late(); // seconds of the game, so a film stands still when the game does
   const play = (n, o) => { if (X.sound) X.sound.play(n, o); else X.audio?.play?.(n, o); };
   let F = null, near = null, busy = '', real = 0, view = null, film = null, room = 0;
@@ -28,34 +28,35 @@ function createStory(X) {
 
   // ------------------------------------------------------------ who is there
   const A = {}, armour = [], guards = []; // figures by name
-  const doors = { g1: { x0: 9.5, x1: 12.1, z0: -25.8, z1: -25.4, y: F0 }, g2: { x0: -8.2, x1: -7.8, z0: -32.3, z1: -29.7, y: F1 } };
+  const doors = { g1: { x0: 9.5, x1: 12.1, z0: DZ - 25.8, z1: DZ - 25.4, y: F0 }, g2: { x0: -8.2, x1: -7.8, z0: DZ - 32.3, z1: DZ - 29.7, y: F1 } };
   const shut = k => { const d = doors[k]; if (d.s || told(k)) return; d.s = C.more({ kind: 'box', look: 'none', wall: true, x: (d.x0 + d.x1) / 2, z: (d.z0 + d.z1) / 2, hx: (d.x1 - d.x0) / 2, hz: (d.z1 - d.z0) / 2, y: d.y + 3.2, h: 3.2 }); }, open = k => { const d = doors[k]; d.s?.away(); d.s = null; d.up = 0; };
   function gates() { // the iron gates before the stairs: drawn here, because they go up
     for (const k in doors) { const d = doors[k], g = new THREE.Group(), long = max(d.x1 - d.x0, d.z1 - d.z0), side = d.x1 - d.x0 > d.z1 - d.z0, parts = X.pieces.has('ck_grid') ? X.pieces.parts('ck_grid') : [{ geometry: new THREE.BoxGeometry(1, 3.1, 0.12).translate(0, 1.55, 0), material: w.look.toon({ kind: 'metal', color: '#7C8796' }) }]; for (const q of parts) { const m = new THREE.Mesh(q.geometry, q.material); m.castShadow = true; if (!X.pieces.has('ck_grid')) m.scale.x = long; g.add(m); } g.position.set((d.x0 + d.x1) / 2, d.y, (d.z0 + d.z1) / 2); g.rotation.y = side ? 0 : PI / 2; w.scene.add(g); d.g = g; d.k = told(k) ? 1 : 0; }
   }
   // ------------------------------------------------------------ the rooms: only those you can see from where you are
-  const ROOMS = { gate: [-7, 7, -26, -17, 0, 'gate hall'], hall: [-7, 7, -47, -26, 0, 'hall gate kitchen arms'], kitchen: [-14.7, -7, -47, -33, 0, 'kitchen hall'], arms: [7, 14.7, -47, -33, 0, 'arms hall suits'], suits: [7, 14.7, -33, -25.6, 0, 'suits arms stair'], stair: [7, 14.7, -25.6, -17, 0, 'stair suits library'], library: [-7, 7, -26, -17, 1, 'library stair throne'], throne: [-8, 8, -47, -26, 1, 'throne library landing'], landing: [-14.7, -8, -35, -26, 1, 'landing throne stairb'], stairb: [-14.7, -7, -26, -17, 1, 'stairb landing'] };
+  const ROOMS = { gate: [-7, 7, -26, -17, 0, 'gate hall'], hall: [-7, 7, -47, -26, 0, 'hall gate kitchen arms'], kitchen: [-14.7, -7, -47, -33, 0, 'kitchen hall'], arms: [7, 14.7, -47, -33, 0, 'arms hall suits'], suits: [7, 14.7, -33, -25.6, 0, 'suits arms stair'], stair: [7, 14.7, -25.6, -17, 0, 'stair suits library'], library: [-7, 7, -26, -17, 1, 'library stair throne'], throne: [-8, 8, -47, -26, 1, 'throne library landing'], landing: [-14.7, -8, -35, -26, 1, 'landing throne stairb'], stairb: [-14.7, -7, -26, -17, 1, 'stairb landing'] }; for (const k in ROOMS) { ROOMS[k][2] += DZ; ROOMS[k][3] += DZ; } // written down as if the castle still stood at z -32
+ 
   const rooms = {}; let inside = null, shown = '';
-  function build() { for (const k in ROOMS) if (X.pieces.has('ci_' + k)) { const g = X.pieces.make('ci_' + k); g.position.set(0, ROOMS[k][4] ? F1 : F0, -32); g.traverse(o => { o.receiveShadow = true; o.castShadow = !/cloth|glow|metal/.test(o.material?.name || o.name || ''); }); g.visible = false; w.scene.add(g); rooms[k] = g; } }
-  const roomAt = (x, y, z) => { if (x > 7 && z > -25.6 && z < -17 && y > F0 - 1 && y < F2 - 1 && x < 14.7) return 'stair'; if (x < -7 && x > -14.7 && z > -26 && z < -17 && y > F1 - 1 && y < F2 + 4) return 'stairb'; const f = y > F0 - 1 && y < F1 - 1.5 ? 0 : y >= F1 - 1.5 && y < F2 - 1 ? 1 : -1; for (const k in ROOMS) { const r = ROOMS[k]; if (r[4] === f && x > r[0] && x < r[1] && z > r[2] && z < r[3]) return k; } return null; };
-  function open_(at) { inside = roomAt(at.x, at.y, at.z); const see = inside ? ROOMS[inside][5] : at.y > F0 - 3 && at.y < F0 + 9 && at.z > -17.4 && at.z < 12 && abs(at.x) < 12 ? 'gate hall' : at.y > F2 - 1 && hypot(at.x + 10.8, at.z + 22) < 16 ? 'stairb' : ''; if (see === shown) return; shown = see; const l = see.split(' '); for (const k in rooms) rooms[k].visible = l.includes(k); cast(l); w.lampsOf(LAMPS.filter(q => l.includes(q[3])).map(([x, y, z]) => ({ x, y, z, power: 1.2 }))); }
+  function build() { for (const k in ROOMS) if (X.pieces.has('ci_' + k)) { const g = X.pieces.make('ci_' + k); g.position.set(0, ROOMS[k][4] ? F1 : F0, DZ - 32); g.traverse(o => { o.receiveShadow = true; o.castShadow = !/cloth|glow|metal/.test(o.material?.name || o.name || ''); }); g.visible = false; w.scene.add(g); rooms[k] = g; } }
+  const roomAt = (x, y, z0) => { const z = z0 - DZ; if (x > 7 && z > -25.6 && z < -17 && y > F0 - 1 && y < F2 - 1 && x < 14.7) return 'stair'; if (x < -7 && x > -14.7 && z > -26 && z < -17 && y > F1 - 1 && y < F2 + 4) return 'stairb'; const f = y > F0 - 1 && y < F1 - 1.5 ? 0 : y >= F1 - 1.5 && y < F2 - 1 ? 1 : -1; for (const k in ROOMS) { const r = ROOMS[k]; if (r[4] === f && x > r[0] && x < r[1] && z0 > r[2] && z0 < r[3]) return k; } return null; };
+  function open_(at) { inside = roomAt(at.x, at.y, at.z); const see = inside ? ROOMS[inside][5] : at.y > F0 - 3 && at.y < F0 + 9 && at.z > DZ - 17.4 && at.z < DZ + 12 && abs(at.x) < 12 ? 'gate hall' : at.y > F2 - 1 && hypot(at.x + 10.8, at.z - DZ + 22) < 16 ? 'stairb' : ''; if (see === shown) return; shown = see; const l = see.split(' '); for (const k in rooms) rooms[k].visible = l.includes(k); cast(l); w.lampsOf(LAMPS.filter(q => l.includes(q[3])).map(([x, y, z]) => ({ x, y, z, power: 1.2 }))); }
   // and who stands in a room you cannot see is not drawn either; the dragon and the princess not from between the walls
   function cast(l) { if (!F) return; for (const o of guards) o.a.show(l.includes(o.key === 'g1' ? 'hall' : 'throne')); for (const s of armour) s.a.show(l.includes(s.room ||= roomAt(s.hx, s.y + 0.5, s.hz) || 'hall')); const up = !inside || inside === 'stairb'; A.dragon.show(up); A.princess.show(up); A.knight.show(!inside); }
   // between the walls you see nothing of the land outside, only from the gate hall and the great hall when you look back to the door: then it is not drawn
-  // is the open door to the bridge (x -2.6 to 2.6, z -17) in the picture? Seen from above: the two sides of the door against the two sides of the picture
-  const door = (c, e) => { const up = Math.abs(e[9]), v = Math.tan(camera.fov * PI / 360), h = Math.atan(v * camera.aspect / max(0.2, Math.sqrt(1 - up * up) - v * up)) + 0.06, a = x => { const dx = x - c.x, dz = -17 - c.z; return atan2(dx * -e[10] - dz * -e[8], dx * -e[8] + dz * -e[10]); }, p = a(-2.6), q = a(2.6); return abs(p - q) < PI && min(p, q) < h && max(p, q) > -h; };
-  let away = false, under = false; const outside = () => { const e = camera.matrixWorld.elements, c = camera.position, deep = inside && room > 0.97 && c.z < -17.3 && c.z > -46.8 && abs(c.x) < 14.5 && !(inside === 'stairb' && c.y > F2 - 2.6), blind = deep && (inside !== 'gate' && inside !== 'hall' || !door(c, e)); if (!!blind === away && !!deep === under) return; away = !!blind; under = !!deep; // under: through the open door you see the sky, the turtle lies below the edge of the floor
+  // is the open door to the bridge (x -2.6 to 2.6, z DZ - 17) in the picture? Seen from above: the two sides of the door against the two sides of the picture
+  const door = (c, e) => { const up = Math.abs(e[9]), v = Math.tan(camera.fov * PI / 360), h = Math.atan(v * camera.aspect / max(0.2, Math.sqrt(1 - up * up) - v * up)) + 0.06, a = x => { const dx = x - c.x, dz = DZ - 17 - c.z; return atan2(dx * -e[10] - dz * -e[8], dx * -e[8] + dz * -e[10]); }, p = a(-2.6), q = a(2.6); return abs(p - q) < PI && min(p, q) < h && max(p, q) > -h; };
+  let away = false, under = false; const outside = () => { const e = camera.matrixWorld.elements, c = camera.position, deep = inside && room > 0.97 && c.z < DZ - 17.3 && c.z > DZ - 46.8 && abs(c.x) < 14.5 && !(inside === 'stairb' && c.y > F2 - 2.6), blind = deep && (inside !== 'gate' && inside !== 'hall' || !door(c, e)); if (!!blind === away && !!deep === under) return; away = !!blind; under = !!deep; // under: through the open door you see the sky, the turtle lies below the edge of the floor
     for (const g of w.scene.children) for (const o of [g, ...g.children]) if (o.isGroup && (o.name === 'nature' || o.name === 'turtle' || o.name.startsWith('far_'))) o.visible = !(o.name === 'turtle' ? under : away); };
   // before the gate and on the bridge the castle and its isle stand between you and the head of the turtle; and creatures behind a wall are not drawn
   let head = null, high = false, deep = false, far = false; const hid = new Set(); function behind(at) {
     const d = room > 0.97; if (d !== deep) { deep = d; w.scene.traverse(o => { if (o.name === 'herd') o.layers.mask = d ? 0 : 1; }); } // the animals on the land below cannot be seen from a room
-    const h = at.y > F0 - 3 && at.y < F2 - 1 && at.z > -26 && at.z < 14; if (h !== high || !head) { high = h; head ||= w.scene.getObjectByName('lt_head') || null; if (head) { head.visible = !h; head.parent.traverse(o => { if (o.isMesh && o.material.side === THREE.BackSide) o.visible = !h; }); } } // (and from up here its ink lines are too thin to see)
-    const c = camera.position, v = high && c.z < -4 && c.y < F0 + 6; if (v !== far) { far = v; for (const o of w.scene.children) if (o.name === 'boat' || o.name === 'lt_jetty') o.visible = !v; } // the boat lies under the edge of this floor
+    const h = at.y > F0 - 3 && at.y < F2 - 1 && at.z > DZ - 26 && at.z < DZ + 14; if (h !== high || !head) { high = h; head ||= w.scene.getObjectByName('lt_head') || null; if (head) { head.visible = !h; head.parent.traverse(o => { if (o.isMesh && o.material.side === THREE.BackSide) o.visible = !h; }); } } // (and from up here its ink lines are too thin to see)
+    const c = camera.position, v = high && c.z < DZ - 4 && c.y < F0 + 6; if (v !== far) { far = v; for (const o of w.scene.children) if (o.name === 'boat' || o.name === 'lt_jetty') o.visible = !v; } // the boat lies under the edge of this floor
     const l = shown.split(' '); for (const o of w.scene.children) { if (!o.name.startsWith('beast-')) continue; const q = o.position, k = roomAt(q.x, q.y + 0.4, q.z), off = !!k && !l.includes(k); if (off && o.visible) { o.visible = false; hid.add(o); } else if (!off && hid.delete(o)) o.visible = true; }
     for (const o of hid) if (!o.parent) hid.delete(o);
   }
   // where the light comes from in the rooms: torches, lamps, hearths
-  const LAMPS = [[0, F0 + 3.6, -21.5, 'gate'], [0, F0 + 3.4, -41, 'hall'], [0, F0 + 3.4, -33, 'hall'], [0, F0 + 0.9, -45.6, 'hall'], [-10.8, F0 + 1, -45.4, 'kitchen'], [-9, F0 + 2.8, -38, 'kitchen'], [10.8, F0 + 3.4, -39.5, 'arms'], [10.8, F0 + 2.8, -29.3, 'suits'], [10.8, F0 + 3, -19, 'stair'], [12.6, F1 + 2, -22, 'stair'], [0, F1 + 4.2, -21.6, 'library'], [0, F1 + 4.6, -40, 'throne'], [0, F1 + 4.6, -32, 'throne'], [-11.3, F1 + 4, -30.5, 'landing'], [-12, F1 + 3, -19, 'stairb'], [-10.8, F2 + 1.6, -22, 'stairb']];
+  const LAMPS = [[0, F0 + 3.6, -21.5, 'gate'], [0, F0 + 3.4, -41, 'hall'], [0, F0 + 3.4, -33, 'hall'], [0, F0 + 0.9, -45.6, 'hall'], [-10.8, F0 + 1, -45.4, 'kitchen'], [-9, F0 + 2.8, -38, 'kitchen'], [10.8, F0 + 3.4, -39.5, 'arms'], [10.8, F0 + 2.8, -29.3, 'suits'], [10.8, F0 + 3, -19, 'stair'], [12.6, F1 + 2, -22, 'stair'], [0, F1 + 4.2, -21.6, 'library'], [0, F1 + 4.6, -40, 'throne'], [0, F1 + 4.6, -32, 'throne'], [-11.3, F1 + 4, -30.5, 'landing'], [-12, F1 + 3, -19, 'stairb'], [-10.8, F2 + 1.6, -22, 'stairb']]; for (const q of LAMPS) q[2] += DZ;
   // somebody who cannot be drawn (yet) is a still nobody, so the story goes on
   const nobody = () => { const P = { x: 0, y: 0, z: 0, yaw: 0, set(x, y, z, yaw) { Object.assign(P, { x, y, z }); if (yaw !== undefined) P.yaw = yaw; return P; }, at: () => ({ x: P.x, y: P.y + 2.6, z: P.z }) }; for (const k of ['look', 'fade', 'glow', 'mood', 'talk', 'show', 'remove']) P[k] = () => P; P.play = (m, o) => { if (o?.then) naps.push([1.5, o.then]); return P; }; return P; };
   const who = (kind, o) => { try { return F.make(kind, o); } catch (e) { console.warn('sky: castle without ' + kind, e.message); return nobody(); } };
@@ -84,7 +85,7 @@ function createStory(X) {
     for (const [x, y, z, yaw] of Q.armour) { const a = F.make('armour'); a.set(x, y, z, yaw); a.play('stand'); armour.push({ a, x, y, z, yaw, hx: x, hz: z, home: yaw, state: 'stand', t: 0 }); }
     A.braid = F.braid({ x: Q.braid.x, y: Q.braid.y, z: Q.braid.z - 0.35, length: Q.braid.y - F2 - 0.5, out: [0, 0, 1] }); homes(); shown = null;
   }
-  const D = { x: 0, y: F2, z: -33.5, yaw: 0 }; const talk = (a, key, sec, o) => { a.talk?.(true); return say(a, key, sec, o).then(() => { a.talk?.(false); }); };
+  const D = { x: 0, y: F2, z: DZ - 33.5, yaw: 0 }; const talk = (a, key, sec, o) => { a.talk?.(true); return say(a, key, sec, o).then(() => { a.talk?.(false); }); };
   function homes() { // everybody where the story has them
     A.dragon.set(D.x, D.y, D.z, D.yaw).play(told('dragon') ? 'sleep' : 'idle'); if (told('done')) A.princess.set(1.6, F3, Q.PT.z + 0.6, 0.6).play('idle'); else A.princess.set(0, F3, Q.PT.z + 3.45, 0).play('idle'); A.braid.now?.(told('dragon') ? 1 : 0); A.braid.down(told('dragon') ? 1 : 0);
   }
@@ -117,12 +118,12 @@ function createStory(X) {
   const scene = (f, sec) => X.show(async () => { try { return await f(); } finally { film = null; hush(); } }, sec);
   // the first time you come: the whole castle, from the grass to the highest window
   const arrive = () => scene(async () => {
-    shot(4.4, { e: [15, 3, 74], l: [2, 26, -10], f: 54 }, { e: [11, 9, 66], l: [0, 57, -30], f: 54 }); await nap(4.4);
-    shot(5, { e: [40, 58, 26], l: [0, 62, -32], f: 50 }, { e: [15, 80, -8], l: [0, F3 + 1.6, -38.6], f: 38 }); await nap(1.7); A.princess.play('call', { once: true }); play('horn_far', { pitch: 1.6 }); await say(A.princess, 'cs.help', 3.2, { far: true }); tell('seen');
+    shot(4.4, { e: [15, 3, 74], l: [2, 30, -10], f: 54 }, { e: [11, 9, 66], l: [0, F0 + 2, DZ - 24], f: 54 }); await nap(4.4);
+    shot(5, { e: [40, F0 + 10, DZ + 26], l: [0, F0 + 14, DZ - 32], f: 50 }, { e: [15, F3 + 3, DZ - 8], l: [0, F3 + 1.6, DZ - 38.6], f: 38 }); await nap(1.7); A.princess.play('call', { once: true }); play('horn_far', { pitch: 1.6 }); await say(A.princess, 'cs.help', 3.2, { far: true }); tell('seen');
   }, 24);
   const task = () => scene(async () => {
     const k = A.knight, K = Q.knight; k.play('wave', { once: true }); shot(3.2, { e: [K.x + 3.4, 2.1, K.z + 5.6], l: [K.x, 1.4, K.z] }, { e: [K.x + 2.8, 1.8, K.z + 4.6], l: [K.x, 1.4, K.z] }); await talk(k, 'cs.k1', 3.2);
-    shot(4.4, { e: [6, 3, 34], l: [0, 48, -30], f: 52 }, { e: [4, 6, 27], l: [0, 74, -40], f: 34 }); await nap(0.8); play('horn_far', { pitch: 1.6 }); await say(A.princess, 'cs.help', 2.8, { far: true }); await nap(0.8);
+    shot(4.4, { e: [6, 3, 34], l: [0, F0 - 8, DZ - 24], f: 52 }, { e: [4, 6, 27], l: [0, F3 - 6, DZ - 34], f: 34 }); await nap(0.8); play('horn_far', { pitch: 1.6 }); await say(A.princess, 'cs.help', 2.8, { far: true }); await nap(0.8);
     k.play('talk'); shot(6.4, { e: [K.x + 2.8, 1.8, K.z + 4.6], l: [K.x, 1.4, K.z] }); await talk(k, 'cs.k2', 3.1); await talk(k, 'cs.k3', 3.2); k.play('idle'); tell('task');
   }, 40).then(() => ui.say(t('cs.go'), { icon: 'grow', ms: 4200 }));
   // a fight before a door. Who loses a few times gets an easier one (the server knows how often): nobody stays outside for ever
@@ -130,13 +131,13 @@ function createStory(X) {
     const { g, a, key } = o, r = await X.duel(g); if (gone.v) return false; if (!r?.won) { say(a, 'cs.lost', 3); return false; } tell(key); if (doors[key]) { open(key); play('gate'); say(a, 'cs.' + key + 'b', 3.4); } return true;
   }
   const dragon = async () => {
-    await scene(async () => { A.dragon.play('roar', { once: true }); play('horn', { pitch: 0.55 }); shot(3, { e: [6, F2 + 2, -23], l: [0, F2 + 1.6, D.z] }, { e: [3.4, F2 + 1.4, -26], l: [0, F2 + 2, D.z] }); await say(A.dragon, 'cs.d1', 3); }, 20);
+    await scene(async () => { A.dragon.play('roar', { once: true }); play('horn', { pitch: 0.55 }); shot(3, { e: [6, F2 + 2, DZ - 23], l: [0, F2 + 1.6, D.z] }, { e: [3.4, F2 + 1.4, DZ - 26], l: [0, F2 + 2, D.z] }); await say(A.dragon, 'cs.d1', 3); }, 20);
     if (!await fight({ g: C.guards[2], a: A.dragon, key: 'dragon' })) return; await braidFilm();
   };
   const braidFilm = () => scene(async () => {
-    A.dragon.play('bow', { once: true, then: () => A.dragon.play('sleep') }); shot(3.2, { e: [4.6, F2 + 1.6, -25], l: [0, F2 + 1.1, D.z] }, { e: [4, F2 + 1.4, -26], l: [0, F2 + 0.8, D.z] }); await say(A.dragon, 'cs.d2', 3.2);
-    shot(3.6, { e: [5, F2 + 3, -22], l: [0, F2 + 8, -38], f: 54 }, { e: [2.6, F3 + 1.9, -31.6], l: [0, F3 + 1.3, -38.4], f: 44 }); await nap(0.9); A.princess.play('lean'); await talk(A.princess, 'cs.p1', 2.7);
-    const b = Q.braid; shot(3.6, { e: [3.6, F3 + 0.6, -31], l: [0, F3 + 0.4, -38] }, { e: [6.6, F2 + 5, -26], l: [0, F2 + 6, -38], f: 56 }); play('braid'); A.braid.down(1); await nap(2.4); w.fx.burst?.('petals', b.x, F2 + 1, b.z); await nap(0.9);
+    A.dragon.play('bow', { once: true, then: () => A.dragon.play('sleep') }); shot(3.2, { e: [4.6, F2 + 1.6, DZ - 25], l: [0, F2 + 1.1, D.z] }, { e: [4, F2 + 1.4, DZ - 26], l: [0, F2 + 0.8, D.z] }); await say(A.dragon, 'cs.d2', 3.2);
+    shot(3.6, { e: [5, F2 + 3, DZ - 22], l: [0, F2 + 8, DZ - 38], f: 54 }, { e: [2.6, F3 + 1.9, DZ - 31.6], l: [0, F3 + 1.3, DZ - 38.4], f: 44 }); await nap(0.9); A.princess.play('lean'); await talk(A.princess, 'cs.p1', 2.7);
+    const b = Q.braid; shot(3.6, { e: [3.6, F3 + 0.6, DZ - 31], l: [0, F3 + 0.4, DZ - 38] }, { e: [6.6, F2 + 5, DZ - 26], l: [0, F2 + 6, DZ - 38], f: 56 }); play('braid'); A.braid.down(1); await nap(2.4); w.fx.burst?.('petals', b.x, F2 + 1, b.z); await nap(0.9);
   }, 40).then(() => ui.say(t('cs.climb'), { icon: 'grow', ms: 4200 }));
   const twist = () => scene(async () => {
     tell('done'); tell('friend'); // before the film: who leaves in the middle of it may never be stuck up here (the braid is on the other side of the rail)
@@ -155,28 +156,34 @@ function createStory(X) {
   // ------------------------------------------------------------ the quiet button
   const TOP = { dist: 5, up: 1.5 }; // under her roof the lens stays close
   const offer = (id, x, y, z, r, icon, key, use, name) => { const d = hypot(p.x - x, p.z - z); if (d > r || abs(p.y - y) > 2.2 || near && near.d < d) return; near = { id, d, x, z, icon, label: t(key), name, use }; };
-  const best = () => { for (let i = Q.rests.length - 1; i > 0; i--) if (told('r' + i)) return i; return 0; };
   function offers() {
     near = null; if (!F || busy || film || !p.ground) return; const K = Q.knight;
-    if (!told('task') && !told('done')) offer('knight', K.x, K.y, K.z, 4.2, 'person', 'cs.talk', task); else { const b = best(); offer('knight', K.x, K.y, K.z, 3, 'person', told('done') ? 'cs.up' : b ? 'cs.bell' : 'cs.talk', () => (told('done') ? X.hop({ x: 1.4, y: F3, z: Q.PT.z + 2.4, yaw: PI }) : b ? X.hop({ ...Q.rests[b], yaw: PI }) : say(A.knight, 'cs.k4', 3.6))); }
+    if (!told('task') && !told('done')) offer('knight', K.x, K.y, K.z, 4.2, 'person', 'cs.talk', task); else offer('knight', K.x, K.y, K.z, 3, 'person', told('done') ? 'cs.up' : 'cs.talk', () => (told('done') ? X.hop({ x: 1.4, y: F3, z: Q.PT.z + 2.4, yaw: PI }) : say(A.knight, 'cs.k4', 3.6)));
     for (const o of guards) if (!told(o.key)) offer(o.key, o.g.x, o.g.y, o.g.z, 3.6, 'duel', 'do.duel', () => fight(o), t.of?.(o.g.name));
-    if (!told('dragon')) offer('dragon', D.x, D.y, D.z + 2, 6.5, 'duel', 'do.duel', dragon); else if (!told('done')) offer('braid', B.x, F2, B.z, 3, 'rope', 'cs.up1', grab); if (told('done') || p.y > F3 - 0.5) { offer('braid', B.x, F2, B.z, 2.4, 'rope', 'cs.up1', grab); const a = A.princess.at('chest'); offer('princess', a.x, F3, a.z, 2.6, 'heart', 'cs.talk', chat); offer('down', 0, F3, Q.PT.z + 3.6, 1.9, 'glide', 'cs.down', () => X.hop({ x: 0, y: 0, z: 34, yaw: 0 })); }
-    if (told('done') || best() === 5) offer('down', 2.4, F0, 4, 1.8, 'glide', 'cs.down', () => X.hop({ x: 0, y: 0, z: 34, yaw: 0 }));
+    if (!told('dragon')) offer('dragon', D.x, D.y, D.z + 2, 6.5, 'duel', 'do.duel', dragon); else if (!told('done')) offer('braid', B.x, F2, B.z, 3, 'rope', 'cs.up1', grab); if (told('done') || p.y > F3 - 0.5) { offer('braid', B.x, F2, B.z, 2.4, 'rope', 'cs.up1', grab); const a = A.princess.at('chest'); offer('princess', a.x, F3, a.z, 2.6, 'heart', 'cs.talk', chat); }
   }
   let said = 0; const chat = () => { A.princess.play('talk', { once: true }); talk(A.princess, 'cs.c' + (1 + said++ % 4), 3.6); };
 
   // ------------------------------------------------------------ every picture
-  let call = 6, cp = p.cp, still = 0, look_ = 0;
+  let call = 6, still = 0, look_ = 0, rung = null; const stone = new Map(); // which stones have already been heard this round
   const indoors = () => (inside ? 1 : 0);
   function update(dt, now) {
-    real = now; C.tend(p); for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
+    real = now; for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
     const at = X.me; open_(at); room = calm(room, indoors(), dt, 5); if (room < 0.002) room = 0; cam.indoors = room; w.hush = room > 0.5 ? 1 : high ? 0.7 : 0; outside(); if ((look_ -= dt) < 0) { look_ = 0.15; behind(at); }
     if (F) { suits(dt, at); live(dt, at); F.update(dt); for (const a of [A.knight, A.princess, A.dragon, ...(A.villagers || []), ...guards.map(o => o.a)]) if (hypot(a.at().x - at.x, a.at().y - at.y, a.at().z - at.z) < 7) a.look(at.x, at.y + 1.2, at.z); else a.look(null); }
     for (const k in doors) { const d = doors[k]; if (d.up !== undefined && d.k < 1) d.k = min(1, d.k + dt / 1.6); if (d.g) { d.g.position.y = d.y + 3.05 * ease(d.k || 0); d.g.visible = d.k < 1 && abs(at.y - d.y) < 6 && hypot(at.x - d.g.position.x, at.z - d.g.position.z) < 34; } }
     if (F && !told('seen') && !film && !busy) { if (hypot(at.x, at.z - 60) < 14 && at.y < 3 && p.ground && !document.querySelector?.('.sky-map')) { if ((still += dt) > 1.4) { still = -6; arrive(); } } else if (told('task')) tell('seen'); }
-    if (p.cp !== cp) { cp = p.cp; if (cp > 0 && !told('r' + cp)) { tell('r' + cp); const r = Q.rests[cp]; play('ding', { pitch: 0.8, at: [r.x, r.y, r.z] }); w.fx.burst?.('petals', r.x, r.y + 1.4, r.z); ui.say(t('cs.r' + cp), { icon: 'bell', ms: 3000 }); } }
+{ // the bells along the way ring when you pass; nothing is kept there. The last one is the bridge of the castle
+      const b = p.ground && Q.bells.find(b => b.key !== 'rim' && hypot(p.x - b.x, p.z - b.z) < b.r + 1.6 && abs(p.y - b.y) < 1.2); if (b && b !== rung) { play('ding', { pitch: 0.8, at: [b.x, b.y, b.z] }); w.fx.burst?.('petals', b.x, b.y + 1.4, b.z); const k = 'r' + Q.bells.indexOf(b); if (!told(k)) { tell(k); ui.say(t('cs.' + k), { icon: 'bell', ms: 3000 }); } } if (b || p.y < 8) rung = b || null; }
+    for (const q of C.beats) { // stone on stone, soft, just before and when something near you moves
+      const o = q.s; if (hypot(o.cx - at.x, (o.cy - at.y) * 0.8, o.cz - at.z) > 15) continue; const u = (C.beatOf(q.ph) + 0.45) % C.BEAT, half = u < q.on ? 0 : 1; if (stone.get(o) !== half) { if (stone.has(o)) play('stone', { vol: 0.32, pitch: half ? 0.8 : 1, at: [o.cx, o.cy, o.cz] }); stone.set(o, half); }
+    }
     if (F && told('task') && !told('dragon') && !film && !busy && (call -= dt) < 0) { call = 24 + Math.random() * 14; if (at.y < F0 - 2 || at.y > F2 - 1) { A.princess.play('call', { once: true }); say(A.princess, 'cs.help', 2.6, { far: true }); play('horn_far', { pitch: 1.6, vol: 0.5 }); } }
-    X.sound?.loop?.('cs_wind', at.y > 14 && !inside ? 'wind_high' : null, { vol: clamp((at.y - 14) / 40, 0, 1) * 0.6 }); X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
+    { const fall = p.ground || inside ? 0 : clamp((-p.vy - 13) / 15); X.sound?.loop?.('cs_wind', (at.y > 14 || fall > 0) && !inside ? 'wind_high' : null, { vol: min(1, clamp((at.y - 14) / 40, 0, 1) * 0.5 + fall * 0.6) }); } // and it blows past your ears when you fall X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
+    { // from the grass you see the castle; in a long fall the lens looks along with you
+      up_ = max(0, up_ - dt); const dx = Q.RC[0] - at.x, dz = Q.RC[1] - at.z, a = abs(wrap(atan2(dx, dz) - cam.yaw)), l = hypot(dx, dz), low = clamp((5 - at.y) / 2), to = clamp((1.25 - a) / 0.6) * clamp((l - 34) / 16) * low, still_ = hypot(p.vx, p.vz) < 1.2 ? 1 : 0.8, hand = clamp((0.55 - cam.pitch) / 0.2);
+      const rise = Math.atan2(F0 + 14 - at.y, l) * 0.58 - 0.06; cam.sky = room > 0.1 || busy || film || p.breeze ? 0 : up_ > 0 ? cam.pitch + Math.atan2(F0 + 6 - at.y, l) * 0.72 : p.ground || p.y < 6 && p.vy > -12 ? max(0, cam.pitch + rise) * to * still_ * hand : -0.3 * clamp((-p.vy - 13) / 9);
+    }
     offers(); balloons(dt); shoot(dt); if (busy === 'braid') cam.orbit?.({ x: 0.0018 * 60 * dt * 6, y: 0 }, dt);
   }
   // ------------------------------------------------------------ the lens stays in the room (lens.js, as in the haunted house); only when the camera follows you, so a fight or a film keeps its own picture
@@ -190,15 +197,17 @@ function createStory(X) {
   if (follow) cam.follow = (at, dt, L) => { const o = follow(at, dt, L); roomLens(dt, L?.snap); return o; };
   // the hands go with the climbing: still when you hang still, backwards when you go down
   const stopHands = X.ui.each?.(dt => { const m = X.you?.motion; if (busy === 'braid' && m?.kind === 'climb') { m.t += dt * (moving - 1); if (m.t < 0) m.t += 5.2; } });
+  // look up at the castle for a moment (the gong), and always a little when you stand on the grass before it
+  let up_ = 0; const gaze = sec => { up_ = max(up_, sec); };
   // for the tests: ?at=name
-  const HERE = { gate: [0, 0, 27, PI], rim: [0, 0, 63, PI], village: [0, 0, 40, PI], bridge: [0, F0, 2.6, PI], hall: [0, F0, -20, PI], knights: [-2.6, F0, -26.8, PI * 0.93], kitchen: [-9, F0, -39, -PI / 2], armoury: [9, F0, -39, PI / 2], stairs: [10.8, F0, -27.5, 0], library: [5, F1, -22, -PI / 2], throne: [0, F1, -28, PI], landing: [-10.8, F1, -30, 0], terrace: [-6, F2, -22, PI], dragon: [2, F2, -26, PI], braid: [0.6, F2, -35.8, PI], top: [1.4, F3, -39.6, PI], ...Object.fromEntries(Q.rests.map((r, i) => ['r' + i, [r.x, r.y, r.z, PI]])) };
+  const HERE = { gate: [0, 0, 27, PI], rim: [0, 0, 63, PI], village: [0, 0, 40, PI], bridge: [0, F0, DZ + 2.6, PI], hall: [0, F0, DZ - 20, PI], knights: [-2.6, F0, DZ - 26.8, PI * 0.93], kitchen: [-9, F0, DZ - 39, -PI / 2], armoury: [9, F0, DZ - 39, PI / 2], stairs: [10.8, F0, DZ - 27.5, 0], library: [5, F1, DZ - 22, -PI / 2], throne: [0, F1, DZ - 28, PI], landing: [-10.8, F1, DZ - 30, 0], terrace: [-6, F2, DZ - 22, PI], dragon: [2, F2, DZ - 26, PI], braid: [0.6, F2, DZ - 35.8, PI], top: [1.4, F3, DZ - 39.6, PI], ...Object.fromEntries(Q.bells.map((r, i) => ['r' + i, [r.x, r.y, r.z, PI]])) };
   const where = n => { const [x, y, z, yaw] = HERE[n] || HERE.rim; return { x, y, z, yaw }; };
   build(); gates(); shut('g1'); shut('g2'); const ready = people().catch(e => console.warn('sky: the castle without people', e));
   // the one quiet line at the top: what comes next
-  const wish = () => { const K = Q.knight; if (!told('task') && !best() && !told('done')) return { key: 'cs.w1', text: ['cs.w1'], icon: 'person', x: K.x, y: K.y, z: K.z }; const k = told('done') ? null : told('dragon') ? ['cs.w5', 'rope'] : told('g2') ? ['cs.w4', 'duel'] : told('g1') ? ['cs.w3', 'duel'] : told('r5') ? ['cs.w2', 'duel'] : ['cs.go', 'grow']; return k && { key: k[0], text: [k[0]], icon: k[1], soft: true }; };
+  const wish = () => { const K = Q.knight; if (!told('task') && !told('done')) return { key: 'cs.w1', text: ['cs.w1'], icon: 'person', x: K.x, y: K.y, z: K.z }; const k = told('done') ? null : told('dragon') ? ['cs.w5', 'rope'] : told('g2') ? ['cs.w4', 'duel'] : told('g1') ? ['cs.w3', 'duel'] : p.y > F0 - 4 ? ['cs.w2', 'duel'] : ['cs.go', 'grow']; return k && { key: k[0], text: [k[0]], icon: k[1], soft: true }; };
   return {
     get wish() { return wish(); }, get near() { return near; }, get busy() { return busy; }, get view() { return view || (p.y > F3 - 0.5 && hypot(p.x, p.z - Q.PT.z) < 4.6 ? TOP : null); }, update, hands, where, first: () => ready, pose() {}, stop() { if (busy) letGo(false); },
-    get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { arrive, task, dragon, braidFilm, twist, grab, fight }, told, tell,
+    gaze, get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { arrive, task, dragon, braidFilm, twist, grab, fight }, told, tell,
     dispose() { gone.v = true; room = 0; inside = null; outside(); if (follow) cam.follow = follow; stopHands?.(); for (const [, r] of naps.splice(0)) r(); layer.remove(); css.remove(); for (const k in doors) doors[k].g?.removeFromParent(); for (const k in rooms) rooms[k].removeFromParent(); w.lampsOf(); X.sound?.loop?.('cs_wind', null); X.sound?.loop?.('cs_snore', null); F?.dispose(); },
   };
 }
