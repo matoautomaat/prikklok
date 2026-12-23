@@ -77,7 +77,7 @@ export function createTiles({ size = SIZE, near = 46, keep = near + 32, make, ha
 export const FINE = { high: { n: 64, grass: 11, flower: 1, wild: 1, blades: 1, far: 52 }, medium: { n: 40, grass: 7, flower: 0.5, wild: 0.7, blades: 1, far: 33 }, low: { n: 32, grass: 3.2, flower: 0.2, wild: 0.4, blades: 0, far: 22 } };
 const PLAIN = { tall: 1, rich: 0 }, HEADS = [[255, 252, 244, 255], [255, 214, 70, 255], [255, 252, 244, 255], [255, 158, 178, 255]];
 export const GRASS = 8, FLOWERS = 16; // a square of grass, a square of flowers: each is one thing to draw
-export const FAR = { n: 16, root: 2, bend: 0.3, drop: 0.05 }; // the coarse land: squares of 4 m, of 2 m at the coast and where it bends, and a little lower than the real one
+export const FAR = { n: 16, root: 4, bend: 0.5, drop: 0.05 }; // the coarse land: squares of 4 m, of 8 m where it is flat, of 2 m at the coast and where it bends; a little lower than the real one
 
 // memory to work in, used again for every tile
 const spare = [];
@@ -233,7 +233,7 @@ export function createGround(C, o = {}) {
   function skirt(t, s, g) {
     const pos = [], nor = [], idx = [], n = g.pos.length / 3; let low = g.y0;
     for (const [c, v, turn] of [[0, t.x0, 1], [0, t.x1, -1], [2, t.z0, -1], [2, t.z1, 1]]) { const d = 2 - c, l = []; for (let k = 0; k < n; k++) if (g.pos[k * 3 + c] === v) l.push(k); l.sort((a, b) => g.pos[a * 3 + d] - g.pos[b * 3 + d]);
-      for (let k = 1; k < l.length; k++) { const a = l[k - 1] * 3, b = l[k] * 3, u0 = g.pos[a + d], L = g.pos[b + d] - u0; if (L > 4.01 || L < 1e-6) continue; let over = -1, dry = true; for (let e = 0; e <= 8; e++) { const u = u0 + L * e / 8, x = c ? u : v, z = c ? v : u; if (e && e < 8 && s.sd(x, z) > 0.05) dry = false; over = Math.max(over, g.pos[a + 1] + (g.pos[b + 1] - g.pos[a + 1]) * e / 8 - s.top(x, z)); } if (!dry || over < -0.02) continue;
+      for (let k = 1; k < l.length; k++) { const a = l[k - 1] * 3, b = l[k] * 3, u0 = g.pos[a + d], L = g.pos[b + d] - u0; if (L > SIZE / FAR.n * FAR.root + 0.01 || L < 1e-6) continue; let over = -1, dry = true; for (let e = 0; e <= 8; e++) { const u = u0 + L * e / 8, x = c ? u : v, z = c ? v : u; if (e && e < 8 && s.sd(x, z) > 0.05) dry = false; over = Math.max(over, g.pos[a + 1] + (g.pos[b + 1] - g.pos[a + 1]) * e / 8 - s.top(x, z)); } if (!dry || over < -0.02) continue;
         const o = n + pos.length / 3, h = over + 0.15; for (const [p, dy] of [[a, 0], [b, 0], [a, h], [b, h]]) { pos.push(g.pos[p], g.pos[p + 1] - dy, g.pos[p + 2]); low = Math.min(low, g.pos[p + 1] - dy); for (let e = 0; e < 4; e++) nor.push(g.nor[p / 3 * 4 + e]); } if (turn > 0) idx.push(o, o + 2, o + 1, o + 1, o + 2, o + 3); else idx.push(o, o + 1, o + 2, o + 1, o + 3, o + 2); } }
     if (!idx.length) return g; const o = { ...g, pos: new Float32Array(g.pos.length + pos.length), nor: new Int8Array(g.nor.length + nor.length), idx: new Uint16Array(g.idx.length + idx.length), y0: low }; o.pos.set(g.pos); o.pos.set(pos, g.pos.length); o.nor.set(g.nor); o.nor.set(nor, g.nor.length); o.idx.set(g.idx); o.idx.set(idx, g.idx.length); return o;
   }
