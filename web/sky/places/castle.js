@@ -108,7 +108,7 @@ export function makeCourse({ level = 2 } = {}) {
   // 6  a rope over the deep, stones that come and go, and the wind takes you up the last bit
   decor('sk_rock', -24, 76 + 2.6, -38, 1, 1.05); K.vine(-24, 76, -38, 10.4, { amp: 0.62, w: TAU / (BEAT * 1.25), ph: 0, look: 'rope' }); go(C.vines[0], { vine: true, to: 1 });
   const n1 = go(put('sk_rock', -20, 66, -52, { r: 2, h: 3.2 }), { off: true }); void n1;
-  [[-12.4, 68, -46.4], [-10, 70, -37.2], [-2.4, 71.9, -32.4]].forEach(([x, y, z], i) => go(put('sk_rock', x, y, z, { r: 1.5, h: 2.4, blink: { period: BEAT, on: 2.35, phase: -1.05 * i } })));
+  [[-10, 68, -47.2], [-14.6, 70, -37.6], [-4.3, 71.9, -35.2]].forEach(([x, y, z], i) => go(put('sk_rock', x, y, z, { r: 1.5, h: 2.4, blink: { period: BEAT, on: 2.35, phase: -1.05 * i } })));
   const LW = K.lift(6.2, -34, 1.9, 70, 82, { v: 9, look: 'steam' }); go(LW, { lift: true });
   // the real grass of the meadow on top
   const green = (s, o = {}) => { const l = K.land({ x: s.x, y: s.y + 0.05, z: s.z, h: 0.95, ragged: 0.1, blobs: [[0, 0, s.r - 0.45]] }); l.area = 'castle'; go([s, l], o); return s; };
@@ -201,7 +201,7 @@ export function makeCourse({ level = 2 } = {}) {
   { const a = puff(11.4, F2, DZ - 30.4, 14), b = small(9.4, F2 + 4.4, DZ - 35.6, 1.5); C.side.push({ name: 'cushion on the terrace', from: [7.4, F2, DZ - 29], way: [{ pad: a, s: b }] }); cat(9.4, b.y, DZ - 35.9, 0.2); }
   { const y = top(11.6, DZ - 13.4) + 0.5; decor('sk_rock', 11.6, y, DZ - 13.4, 2, 0.62); body(11.6, y, DZ - 13.4, 1.1, 0.8); cat(11.6, y, DZ - 13.4, 0.8); } // behind the waterfall
   { const a = small(p1.x + 2.6, p1.y + 1, p1.z - 9, 1.4), b = small(p1.x + 8, p1.y + 2.2, p1.z - 16.2, 1.6); C.side.push({ name: 'the far chest', from: [p1.x, p1.y, p1.z], way: [{ s: a }, { s: b }] }); chest(b.x, b.y, b.z, 1.2); }
-  { const b = small(12.4, 77.6, -17.4, 1.7); C.side.push({ name: 'out of the wind', from: [-1.8, 72, -32], way: [{ s: LW, lift: true }, { s: b }] }); chest(b.x, b.y, b.z + 0.2, 0); }
+  { const b = small(12.4, 77.6, -17.4, 1.7); C.side.push({ name: 'out of the wind', from: [-3.6, 72, -35], way: [{ s: LW, lift: true }, { s: b }] }); chest(b.x, b.y, b.z + 0.2, 0); }
   for (const q of [-1, 1]) decor('cv_bench', q * 5.4, top(q * 5.4, 9.2), 9.2, PI - q * 0.12, 1); decor('cv_bench', -17, top(-17, 39.4), 39.4, PI / 2, 1); decor('cv_bench', 5.6, top(5.6, 31.4), 31.4, -PI / 2, 1); block(4.45, 8.95, 6.35, 9.45, top(5.4, 9.2) + 0.42, 0.4); block(-6.35, 8.95, -4.45, 9.45, top(-5.4, 9.2) + 0.42, 0.4); block(-17.25, 38.45, -16.75, 40.35, top(-17, 39.4) + 0.42, 0.4); block(5.35, 30.45, 5.85, 32.35, top(5.6, 31.4) + 0.42, 0.4);
 
   for (const [i, dx, dz, yaw] of [[1, 2.4, -2.4, 0.8], [2, -0.4, 1, 0.2], [3, -2.4, -2.6, -0.4], [4, 2.6, -1.6, -0.5]]) decor('sk_bell', bells[i].x + dx, bells[i].y, bells[i].z + dz, yaw, i === 2 ? 0.7 : 1);
