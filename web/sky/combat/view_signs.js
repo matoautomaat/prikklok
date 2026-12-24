@@ -56,7 +56,7 @@ export function createSigns(ink, music, k) {
     const s = e.shape, E = s?.source, q = E && (E.cue || last.get(E)); if (!q?.light || !E) return false;
     const h = hits[next++ % hits.length]; Object.assign(h, { left: 1, id: q.id, e: E, yaw: s.yaw ?? E.yaw, range: s.range, x: s.x, y: s.y ?? E.y ?? 0, z: s.z, color: col(e), n: 0, big: E.boss ? 1.7 : 1, turn: E.string ? E.beat % 2 : 0 }); stand(E, h);
     const P = F?.player, d = P ? Math.hypot(P.x - h.bx, P.z - h.bz) : 9, a0 = P ? Math.atan2(P.x - h.bx, P.z - h.bz) : 0, off = Math.abs(Math.atan2(sin(a0 - h.yaw), cos(a0 - h.yaw)));
-    h.reach = min(h.range || 1, 1.5 * h.big); if (d < h.reach + .5 && (off < 1.2 || Math.hypot(h.bx - E.x, h.bz - E.z) > .15)) { h.yaw = a0; h.reach = max(.2, d - .12); }
+    h.far = P && off < .35 && d < (h.range || 6) + .4 ? max(.3, d - .5) : h.range || 6; h.reach = min(h.range || 1, 1.5 * h.big); if (d < h.reach + .5 && (off < 1.2 || Math.hypot(h.bx - E.x, h.bz - E.z) > .15)) { h.yaw = a0; h.reach = max(.2, d - .12); }
     if (SHOW.has(s.move) || ['shove', 'dash', 'thump', 'pounce'].includes(q.id)) { p.set(h.x, h.y + .06, h.z); if (q.id === 'dash' || q.id === 'shove') p.set(E.x, h.y + .06, E.z); k.ground(p); k.kick(p, h.yaw, low ? 3 : 7, 1.9 * h.big, DUST, .9); k.kick(p, h.yaw + PI, low ? 3 : 7, 1.9 * h.big, DUST, .9); }
     if (q.id === 'lob') { p.set(h.x, h.y + .2, h.z); ink.burst(p, h.color, 9, .8, 6); }
     music.cue({ type: 'quick', name: q.id, land: true, giant: !!E.boss, to: E }); return true;
@@ -71,9 +71,13 @@ export function createSigns(ink, music, k) {
       case 'shove': case 'dash': { p.set(h.e.x + x * .45, h.y + .55 * R, h.e.z + z * .45); const w = .2 + .5 * u; for (let i = -1; i <= 1; i++) { a.set(p.x - z * i * .22 - x * w * .3, p.y + i * i * .12, p.z + x * i * .22 - z * w * .3); b.set(a.x - x * w * 1.6, a.y, a.z - z * w * 1.6); ink.stroke(a, b, .08 * R * h.left, i ? DUST : PALE, o * .8, .05); } break; }
       case 'pounce': case 'thump': p.set(h.x, h.y, h.z); ink.loop(k.ground(p), .07, max(.3, (h.range || 1) * (.35 + .65 * (1 - h.left * h.left))), .22 * h.left + .02, DUST, .8 * o); break;
       case 'lob': p.set(h.x, h.y, h.z); ink.loop(k.ground(p), .08, (h.range || 1) * (.3 + .7 * u), .2 * h.left + .02, h.color, .85 * o); break;
-      case 'spit': case 'line': { const l = h.range || 6, at = h.id === 'line' ? 1 : min(1, u * 1.5 + .15); a.set(h.e.x + x * .4, h.y + .6, h.e.z + z * .4); b.set(a.x + x * l * at, a.y - .1 * at, a.z + z * l * at);
-        if (h.id === 'line') { ink.stroke(a, b, .16 * h.left, h.color, .8 * o, .5); ink.stroke(a, b, .055, 0xffffff, o, .4); } else if (at < 1) { a.lerpVectors(a, b, max(0, 1 - 1.1 / (l * at))); ink.stroke(b, a, .2 * R, h.color, .8, .03); ink.stroke(b, a, .09 * R, 0xffffff, .95, .03); star(b, .3 * R, h.color, 1, age * 9); } break; }
-      case 'puff': for (let i = 0, n = low ? 4 : 7; i < n; i++) { const t = min(1, u * 1.3 + i * .05), w = h.yaw + (i / (n - 1) - .5) * 1.1, r = (h.range || 3) * (.2 + .75 * t); a.set(h.e.x + sin(w) * r, h.y + .55 + .18 * sin(i * 2.3) + .2 * t, h.e.z + cos(w) * r); b.set(h.e.x + sin(w) * r * .55, h.y + .55, h.e.z + cos(w) * r * .55); ink.stroke(b, a, .1 + .28 * t, h.color, .5 * o, 1.7); } break;
+      case 'line': { const l = h.range || 6; a.set(h.bx + x * .3, h.y + .6, h.bz + z * .3); b.set(a.x + x * l, a.y - .1, a.z + z * l); ink.stroke(a, b, .16 * h.left, h.color, .8 * o, .5); ink.stroke(a, b, .055, 0xffffff, o, .4); break; }
+      // A drop with a tail that ends on you, or flies on when you are out of its way.
+      case 'spit': { const l = h.far, t = min(1, u * 1.7 + .12); a.set(h.bx + x * .3, h.y + .62 * R, h.bz + z * .3); b.set(a.x + x * l * t, a.y + .22 * sin(t * PI), a.z + z * l * t);
+        if (t < 1) { a.lerpVectors(a, b, max(0, 1 - .75 / max(.1, l * t))); ink.stroke(b, a, .17 * R, h.color, .8, .03); ink.stroke(b, a, .07 * R, 0xffffff, .95, .03); star(b, .22 * R, h.color, 1, age * 9); }
+        else { const w = (u - .52) / .48; for (let i = 0; i < 5; i++) { const f = i * PI * .4 + .3, r0 = .1 + .3 * w; c.copy(b).addScaledVector(k.right(), sin(f) * r0 * R).addScaledVector(k.up(), cos(f) * r0 * R); d.copy(b).addScaledVector(k.right(), sin(f) * (r0 + .2) * R).addScaledVector(k.up(), cos(f) * (r0 + .2) * R); ink.stroke(c, d, .08 * R * (1 - w), h.color, o, .1); } } break; }
+      // Bent waves of air, one after the other, that get wider and thinner.
+      case 'puff': { p.set(h.bx, h.y, h.bz); for (let i = 0, n = low ? 3 : 5; i < n; i++) { const t = u * 1.35 - i * .1; if (t <= 0 || t >= 1) continue; const r = .35 + ((h.range || 3) - .35) * t, arc = 1.15 - .25 * (i % 2); ink.loop(p, .4 + .17 * (i % 3) * R, r, .2 * (1 - t) + .04, i % 2 ? PALE : h.color, .8 * (1 - t * t), h.yaw - arc / 2, arc, .05); } break; }
     }
   }
   // The strongest of a group wears three small points of gold above its head.

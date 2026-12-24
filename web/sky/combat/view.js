@@ -164,9 +164,6 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
             corona(end, k, (reduced ? .47 : 1.08) * S);
           } }
         break;
-      case 'hit': // what the blow itself looks like: view_impact.js. A strike out of the sky keeps its bolt.
-        if (e.element === 'lightning' && [3, 5, 36].includes(e.skill)) { to(c, e, height(e.to)); ink.bolt(a.copy(c).addScaledVector(UP, 7), c, age, col, k); }
-        break;
       case 'impact':
         if (e.shape) {
           const s = e.shape;
@@ -289,11 +286,6 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       const col = INK[SKILLS[A.skill]?.element] || sun;
       if (you.bones) you.bones.hand_l.getWorldPosition(a); else to(a, p, 1);
       ink.loop(a, .04, .173, .073, col, 1, age * 10, 4.5, .091);
-      if (A.skill === 6 && A.kind === 'channel') breathe(F.preview(6, A.yaw), col, 1);
-      if (A.skill === 1 || A.skill === 27) {
-        b.set(a.x + .17 * sin(age * 11), a.y + .21, a.z + .13 * cos(age * 15));
-        ink.bolt(a, b, age, col, .91, .35);
-      }
     }
   }
   function creature(F, e, dt) {
