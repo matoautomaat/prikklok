@@ -1042,7 +1042,7 @@ function installGuide({ auto = false, lang = null } = {}) {
   let kind = device.android ? 'android' : 'ios';
   const opened = Date.now();
   const app = device.inApp, browser = device.ios ? 'Safari' : 'Chrome';
-  const link = location.origin + location.pathname;
+  const link = homeLink();
   const d = modal.open(`
     <div class="install-head">
       <img class="install-icon" src="icon-180.png" alt="" width="60" height="60">
@@ -1099,13 +1099,72 @@ function installGuide({ auto = false, lang = null } = {}) {
   d.addEventListener('close', () => { if (installDraw === draw) installDraw = null; }, { once: true });
   draw();
 }
+/* ------------------------------------------------ the app has a new address */
+
+// Prikklok moved from Netlify to Vercel (24-12-2026). The old address stays at commit 1fa3b78 for good: everything
+// here still does what it did, with a bar on top and once a day a page that says how to get the new one.
+const NEW_HOME = 'https://chensgardenplan.vercel.app/';
+const oldHome = location.hostname === 'chensgardenplan.netlify.app';
+const homeLink = () => (oldHome ? NEW_HOME : location.origin + location.pathname); // the address to give to others
+const MOVED_KEY = 'prikklok.moved';
+const M = (nl, zh, hu, fr) => (S.me ? T(nl, zh, hu, fr) : lang() === 'fr' ? fr : L(nl, zh, hu));
+const newLink = () => NEW_HOME + (device.phone ? '#app' : ''); // on a phone it opens the page that puts it on the home screen
+function movedBar() {
+  if (!oldHome) return;
+  let b = $('#moved');
+  if (!b) {
+    b = document.createElement('button');
+    b.type = 'button'; b.id = 'moved';
+    b.addEventListener('click', () => movedGuide());
+    document.body.prepend(b);
+  }
+  b.innerHTML = `<span>${M('Prikklok is verhuisd', 'Prikklok 搬家了', 'A Prikklok elköltözött', 'Prikklok a déménagé')}</span><strong>${M('Naar de nieuwe app', '打开新的 app', 'Az új apphoz', "Vers la nouvelle app")}</strong>`;
+}
+// game: somebody wanted to play. The games are only in the new app: the old one is not updated any more.
+function movedGuide(game = false) {
+  const steps = [
+    M('Tik op de knop hieronder.', '点下面的按钮。', 'Koppints az alábbi gombra.', 'Touche le bouton ci-dessous.'),
+    device.phone ? M('Zet de nieuwe app op je beginscherm. De uitleg staat er.', '把新的 app 添加到主屏幕，那里有说明。', 'Tedd az új appot a kezdőképernyőre. Ott találod a leírást.', "Mets la nouvelle app sur ton écran d'accueil. L'explication s'affiche.") : '',
+    M('Meld je één keer aan met je naam en pincode.', '用你的名字和密码登录一次。', 'Jelentkezz be egyszer a neveddel és a PIN-kódoddal.', 'Connecte-toi une fois avec ton nom et ton code.'),
+    device.phone ? M('Verwijder daarna het oude icoon.', '然后删除旧的图标。', 'Utána töröld a régi ikont.', "Supprime ensuite l'ancienne icône.") : '',
+  ].filter(Boolean);
+  const d = modal.open(`
+    <div class="install-head">
+      <img class="install-icon" src="icon-180.png" alt="" width="60" height="60">
+      <div><h2 id="modal-title">${M('Prikklok is verhuisd', 'Prikklok 搬家了', 'A Prikklok elköltözött', 'Prikklok a déménagé')}</h2>
+        <p class="muted small">${game ? M('Spelen doe je nu in de nieuwe app. Je dieren en scores staan er al.', '现在在新的 app 里玩游戏。你的小动物和分数都已经在那里。', 'Játszani most már az új appban lehet. Az állataid és a pontjaid már ott vannak.', 'On joue maintenant dans la nouvelle app. Tes animaux et tes scores y sont déjà.') : M('De app heeft een nieuw adres. Je uren, je shiften en je dieren staan er al.', 'app 换了新地址。你的工时、班次和小动物都已经在那里。', 'Az app új címre költözött. Az óráid, a műszakjaid és az állataid már ott vannak.', "L'app a une nouvelle adresse. Tes heures, tes shifts et tes animaux y sont déjà.")}</p></div>
+    </div>
+    <ol class="install-steps">${steps.map(x => `<li><div>${x}</div></li>`).join('')}</ol>
+    <a class="btn primary big-install" id="mv-go" href="${newLink()}" target="_blank" rel="noopener">${M('Open de nieuwe app', '打开新的 app', 'Az új app megnyitása', 'Ouvrir la nouvelle app')}</a>
+    <div class="copybox" style="margin-top:12px"><code>${NEW_HOME.slice(8, -1)}</code><button type="button" class="sm" id="mv-copy">${M('Kopieer', '复制', 'Másolás', 'Copier')}</button></div>
+    <p class="muted small" style="margin-top:10px">${M('Nu geen tijd? Inklokken kan hier voorlopig ook nog.', '现在没时间？暂时还可以在这里打卡。', 'Most nincs időd? Egyelőre itt is be tudsz csekkolni.', 'Pas le temps ? Tu peux encore pointer ici pour le moment.')}</p>
+    <div class="form-actions"><button type="button" data-close>${M('Later', '以后再说', 'Később', 'Plus tard')}</button></div>`, null, { sheet: true });
+  $('#mv-copy', d).addEventListener('click', async () => {
+    try { await navigator.clipboard.writeText(newLink()); toast(M('Adres gekopieerd. Plak het in je browser.', '地址已复制，粘贴到浏览器里打开。', 'Cím kimásolva. Illeszd be a böngésződbe.', 'Adresse copiée. Colle-la dans ton navigateur.')); }
+    catch { toast(NEW_HOME); }
+  });
+}
+// Once a day, after a page is drawn, never over another window or a game.
+function maybeMoved() {
+  const today = new Date().toDateString();
+  if (S.movedTimer || store.get(MOVED_KEY) === today) return;
+  S.movedTimer = setTimeout(() => {
+    S.movedTimer = null;
+    if (!S.me || $('#modal').open || playing()) return; // a next page asks again
+    if (S.view === 'clock' && canClock() && !S.openEntry) return; // here to clock in: that first, the bar on top stays
+    store.set(MOVED_KEY, today);
+    movedGuide();
+  }, 1500);
+}
+
 // A link that opens the guide at once, to send to somebody: <address>#app
-const wantsApp = () => { if (location.hash !== '#app') return false; history.replaceState(null, '', location.pathname); return !installed(); };
+const wantsApp = () => { if (location.hash !== '#app') return false; if (oldHome) { location.replace(NEW_HOME + '#app'); return false; } history.replaceState(null, '', location.pathname); return !installed(); };
 
 // After a page is drawn: the guide, once, on a phone that doesn't have the app yet.
 // A manager can ask for it again for someone (Team → person), whatever they said before.
 const playing = () => !!$('#rush-root, #wok-root, #sky-root');
 function maybeInstallGuide() {
+  if (oldHome) return maybeMoved(); // nobody puts the old address on a phone any more
   if (S.me && S.me.show_install && (installed() || device.phone) && !S.installAsked && !S.installTimer && !$('#modal').open) {
     S.me.show_install = false;
     rpc('install_help_seen').catch(() => {});
@@ -1127,13 +1186,14 @@ function maybeInstallGuide() {
     installGuide({ auto: true });
   }, 1500);
 }
-const installButton = (id, cls = '') => device.phone && !installed()
+const installButton = (id, cls = '') => device.phone && !installed() && !oldHome
   ? `<button type="button" class="${cls}" id="${id}">${IK.add}<span>${T('Zet Prikklok op je telefoon', '把 Prikklok 添加到手机', 'Tedd fel a Prikklokot a telefonodra', 'Installe Prikklok sur ton téléphone')}</span></button>` : '';
 
 /* ------------------------------------------------------------ app shell */
 
 function renderAuthShell(html) {
   stopPolling();
+  movedBar();
   $('#app').innerHTML = `<main class="auth${CFG.logo ? ' branded' : ''}"><div class="auth-card">${html}</div></main>`;
 }
 const authBrand = name => CFG.logo
@@ -1325,6 +1385,7 @@ function openMore() {
 }
 
 function renderShell() {
+  movedBar();
   if (isViewer()) return renderFamilyShell();
   const tabs = tabsFor(), { main, more } = bottomTabs();
   const badge = k => k === 'requests' ? '<span class="count" data-badge hidden></span>' : '';
@@ -1425,6 +1486,7 @@ function route() {
   if (wantsApp()) { S.installAsked = true; setTimeout(() => { if (!$('#modal').open) installGuide(); }, 300); }
   if (Updates.apply()) return;
   if (!S.me) return;
+  if (oldHome && /^#(rush|wok|sky)$/.test(location.hash)) { location.replace('#' + (S.view || tabsFor()[0][0])); setTimeout(() => movedGuide(true), 300); return; }
   if (location.hash === '#rush' && playsRush()) { openRush(); return; }
   if (Rush.game) Rush.game.close(); // the back button while playing
   if (location.hash === '#wok' && Wok.shown && playsRush()) { openWok(); return; }
@@ -4632,7 +4694,7 @@ async function viewDocs(el, current) {
 async function viewTeam(el, current) {
   const [staff, off, contact] = await Promise.all([loadStaff(true), rpc('mgr_officient_status'), rpc('shift_contact')]);
   if (!current()) return;
-  const link = location.origin + location.pathname;
+  const link = homeLink();
   const st = S.settings;
   const deviceTz = Intl.DateTimeFormat().resolvedOptions().timeZone;
   const cutLabel = h => h === 0 ? 'De shift begint' : h === 168 ? '1 week ervoor' : `${h} uur ervoor`;
