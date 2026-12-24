@@ -1,0 +1,161 @@
+// ECHO ISLES: the homes of the visitors. The only way an animal joins you: you find its home, you help, and then it asks YOU.
+// No fight, no lantern, no cost, no clock and no luck. A visitor is not one of the animals in the wild (wilds.js): it has an id of its own
+// ('visitor.porsela.0'), so nothing that fights can ever find it, and whoever was fought is never the one that comes along.
+// Pure: the browser, the server and the tests run this same file. The picture of a home is in echo/habitat.js and echo/habitat/<id>.js.
+//
+// ONE ROW PER KIND (how to add one: read HABITATS below, then echo/habitat.js):
+//   id        the species            land   'isles' or the key of a land (lands.js)       area   the zone, for where it says it comes from
+//   at, r     [x, z] the middle of the home and how far it reaches: outside of it the server believes nothing
+//   name, line, find   [nl, zh]: the name of the place, the one line in the book afterwards, where to look before
+//   steps     in order, each { kind, ... , say: [nl, zh] | null (one short line, once) }
+//       follow { marks: [[x, z], ...], r }                      walk along the tracks; there when you are at the last one
+//       turn   { parts: [{ at, n, from, goal }], r }            touch a thing and it turns one notch of n; done when all are right
+//       repeat { spots: [{ at, note }], tune: [0, 1], r }       it shows them in order, you do the same, as slowly as you like
+//       place  { things: [{ at }], holes: [{ at, takes }], r }  pick one up, lay it where it fits (takes: which thing)
+//       still  { at, r, s }                                     stand still for s seconds; moving is never punished
+//       light  { spots: [{ at }], order: [2, 0, 1] | null, r }  touch them; with an order: the one it points at
+//       route  { points: [[x, z], ...], order: true|false, r }  walk past all of them
+//     every step may have  keeps: 'name'  -> what changes in the world and stays (the picture asks `kept`)
+//   again     [[step, ...], ...]: what it asks when it visits another time (left out: the same steps with another tune, order or goal)
+import { DAY } from './clock.js';
+import { BY_ID } from './species.js';
+
+export const KINDS = ['follow', 'turn', 'repeat', 'place', 'still', 'light', 'route'];
+export const REACH = 3; // so far beside the touching distance the server still believes you: a phone and a server never see exactly the same
+// Who comes along at the first visit, the second, ...: no luck in it. Every colour, the grown form and the old one of a kind can be a friend this way.
+export const GUESTS = [{}, { hue: 'dawn' }, { stage: 1 }, { hue: 'jade' }, { stage: 1, hue: 'dawn' }, { hue: 'moon' }, { stage: 1, elder: true }];
+const TEMPER = ['calm', 'playful', 'brave'], YOUNG = 3;
+
+export const HABITATS = [
+  {
+    id: 'porsela', land: 'isles', area: 'meadow', at: [-19.6, 39.6], r: 10,
+    name: ['De schelpenkamer', '贝壳育室'],
+    find: ['Natte pootafdrukken lopen van het kamp naar de stille kust in het zuidwesten.', '营地旁有一串湿湿的脚印，通向西南边安静的海岸。'],
+    line: ['Je liet de beek weer door haar schelpenkamer lopen. Daarna ging ze met je mee.', '你让溪水重新流进贝壳育室，后来它就跟你走了。'],
+    steps: [
+      { kind: 'follow', marks: [[-4, 16.5], [-9.6, 20.6], [-15.8, 25.4], [-16.8, 30.2], [-20.2, 34.8]], r: 2.6, say: null },
+      { kind: 'turn', parts: [{ at: [-16.5, 42.2], n: 4, from: 0, goal: 2 }], r: 2.1, keeps: 'water', say: ['De schelpenkamer staat droog. De beek loopt er vlak langs.', '育室干了，溪水就从旁边流过。'] },
+      { kind: 'repeat', spots: [{ at: [-18.3, 37.9], note: 0 }, { at: [-23.2, 38.1], note: 4 }], tune: [0, 1], r: 1.7, keeps: 'flower', say: ['Ze tikt op twee schelpen. Doe haar maar na.', '它敲了敲两枚贝壳，跟着敲敲看。'] },
+    ],
+    again: [
+      [{ kind: 'repeat', spots: [{ at: [-18.3, 37.9], note: 0 }, { at: [-23.2, 38.1], note: 4 }], tune: [1, 0, 0], r: 1.7, say: null }],
+      [{ kind: 'repeat', spots: [{ at: [-18.3, 37.9], note: 0 }, { at: [-23.2, 38.1], note: 4 }], tune: [0, 1, 1], r: 1.7, say: null }],
+      [{ kind: 'repeat', spots: [{ at: [-18.3, 37.9], note: 0 }, { at: [-23.2, 38.1], note: 4 }], tune: [1, 0, 1], r: 1.7, say: null }],
+    ],
+  },
+];
+export const HABITAT = Object.fromEntries(HABITATS.map(h => [h.id, h]));
+
+// ------------------------------------------------------------------------------------------------ one visit
+const list = v => Array.isArray(v), int = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
+const flat = (a, b) => Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
+export const spotsOf = s => (s.marks ?? s.points ?? (s.parts ?? s.spots ?? s.holes)?.map(p => p.at) ?? [s.at]); // every place where something of a step is
+// the same step a little different for the n-th visit, when the row does not say how
+function vary(s, n) {
+  if (!n) return s;
+  if (s.kind === 'repeat') { const k = s.spots.length, len = Math.min(5, s.tune.length + (n % 2)); return { ...s, tune: Array.from({ length: len }, (_, i) => (s.tune[i % s.tune.length] + n + (i >= s.tune.length ? 1 : 0)) % k) }; }
+  if (s.kind === 'turn') return { ...s, parts: s.parts.map(p => { const goal = (p.goal + n) % p.n; return { ...p, goal, from: goal === p.from ? (p.from + 1) % p.n : p.from }; }) };
+  if (s.kind === 'light' && s.order) { const k = n % s.order.length; return { ...s, order: [...s.order.slice(k), ...s.order.slice(0, k)] }; }
+  return s;
+}
+export function stepsOf(row, n = 0) {
+  if (!n) return row.steps;
+  return row.again?.length ? row.again[(n - 1) % row.again.length] : row.steps.map(s => vary(s, n));
+}
+// Is this what the step asks? answer: follow and still nothing; turn [where each part stands]; repeat [spots]; place [thing per hole]; light [spots]; route [points]
+export function check(step, answer) {
+  const same = (a, b) => list(a) && a.length === b.length && a.every((v, i) => v === b[i]), all = n => list(answer) && answer.length === n && answer.every(v => int(v, n)) && new Set(answer).size === n;
+  switch (step.kind) {
+    case 'follow': case 'still': return true; // being there is the answer; the server looks at where you are
+    case 'turn': return same(answer, step.parts.map(p => p.goal));
+    case 'repeat': return same(answer, step.tune);
+    case 'place': return same(answer, step.holes.map(h => h.takes));
+    case 'light': return step.order ? same(answer, step.order) : all(step.spots.length);
+    case 'route': return step.order ? same(answer, step.points.map((_, i) => i)) : all(step.points.length);
+  }
+  return false;
+}
+// Close enough to something of this step? at: [x, z]
+export function nearStep(step, at) {
+  if (!list(at) || at.length !== 2 || !at.every(Number.isFinite)) return false;
+  const s = step.kind === 'follow' ? [step.marks[step.marks.length - 1]] : spotsOf(step), r = (step.r ?? 2) + REACH;
+  return s.some(p => flat(p, at) <= r);
+}
+
+// The playing of one step, without a picture: touch what is there and it says what came of it.
+//   p.touch(i) -> 'more' it was good | 'wrong' (nothing is lost: it only begins again, slower) | 'done' | 'no' (nothing happens)
+//   p.answer() for the server; p.wrong how often; p.next what it would like now (an index), p.state what there is to see; p.held the thing in your hands
+export function createPlay(step) {
+  const p = { step, kind: step.kind, over: false, wrong: 0, state: step.kind === 'turn' ? step.parts.map(o => o.from) : step.kind === 'place' ? step.holes.map(() => null) : [], held: null };
+  const end = () => { p.over = true; return 'done'; }, miss = () => { p.wrong++; return 'wrong'; };
+  p.touch = (i, what) => {
+    if (p.over) return 'no';
+    switch (step.kind) {
+      case 'turn': { const o = step.parts[i]; if (!o || p.state[i] === o.goal && step.parts.length > 1 && !step.free) return 'no'; p.state[i] = (p.state[i] + 1) % o.n; return check(step, p.state) ? end() : 'more'; }
+      case 'repeat': if (!step.spots[i]) return 'no'; if (step.tune[p.state.length] !== i) { p.state = []; return miss(); } p.state.push(i); return p.state.length === step.tune.length ? end() : 'more';
+      case 'place': // what: 'hole' when you touch a place, else a thing. A thing that does not fit stays in your hands
+        if (what !== 'hole') { if (!step.things[i] || p.state.includes(i) || p.held === i) return 'no'; p.held = i; return 'more'; }
+        if (!step.holes[i] || p.held === null || p.state[i] !== null) return 'no';
+        if (step.holes[i].takes !== p.held) return miss();
+        p.state[i] = p.held; p.held = null; return p.state.every(v => v !== null) ? end() : 'more';
+      case 'light': case 'route': {
+        const n = (step.spots ?? step.points).length, order = step.kind === 'light' ? step.order : step.order ? step.points.map((_, k) => k) : null;
+        if (!int(i, n) || p.state.includes(i)) return 'no';
+        if (order && order[p.state.length] !== i) { if (step.kind === 'route') return 'no'; p.state = []; return miss(); }
+        p.state.push(i); return p.state.length === (order ?? { length: n }).length ? end() : 'more';
+      }
+      default: return end(); // follow and still: whoever calls it saw that you were there
+    }
+  };
+  Object.defineProperty(p, 'next', { get: () => (p.over ? -1 : step.kind === 'repeat' ? step.tune[p.state.length] : step.kind === 'light' && step.order ? step.order[p.state.length] : step.kind === 'turn' ? step.parts.findIndex((o, i) => p.state[i] !== o.goal) : p.state.length) });
+  p.reset = () => { if (!p.over) { p.state = step.kind === 'turn' || step.kind === 'place' ? p.state : []; } };
+  p.answer = () => (step.kind === 'follow' || step.kind === 'still' ? null : [...p.state]);
+  return p;
+}
+
+// ------------------------------------------------------------------------------------------------ what is in a save
+// p.homes = { porsela: { n: how many came along from here, s: steps done in this visit, c: the last one's id, at: when } }; nothing there: never been
+export const homeOf = (homes, id) => { const h = homes?.[id]; return { n: h?.n | 0, s: h?.s | 0, c: h?.c ?? null, at: h?.at ?? 0 }; };
+export const visitorId = (id, n) => `visitor.${id}.${n}`;
+// Somebody is here at the first visit, and after that from the next day of the isles on (24 minutes). Whoever stays away misses nothing.
+export const isHere = (homes, id, now) => { const h = homeOf(homes, id); return !h.n || h.s > 0 || Math.floor(now / DAY) > Math.floor(h.at / DAY); };
+// What has changed for good: every `keeps` of a step that was done once. -> ['water', 'flower']
+export const keptOf = (row, h) => row.steps.filter((s, i) => s.keeps && (h.n > 0 || i < h.s)).map(s => s.keeps);
+export function guestOf(row, n) { // who visits: healthy, friendly, and always the same for the same visit
+  const k = BY_ID[row.id], g = (row.guests ?? GUESTS)[n < GUESTS.length ? n : 1 + (n - 1) % (GUESTS.length - 1)], level = row.level ?? YOUNG;
+  return { id: visitorId(row.id, n), species: row.id, stage: g.stage ?? 0, hue: g.hue ?? 'plain', temper: TEMPER[n % 3], level: g.stage ? Math.max(level, k.grows.level) + (g.elder ? 2 : 0) : level, ...(g.elder ? { elder: true } : {}) };
+}
+
+// ------------------------------------------------------------------------------------------------ the action (core.js: act.habitat)
+// args: { id, do: 'step' | 'join', visit: n, step: i, answer, at: [x, z] }. x: as in core.js. `no(code)` refuses; a refusal changes nothing.
+// 'bad' not a question | 'far' you are not there | 'not_ready' something comes before | 'tune' it is not this | 'gone' nobody visits now | 'full' the invitation waits
+export async function helpHome(x, no, max) {
+  const { p, now, args } = x, row = typeof args.id === 'string' && Object.prototype.hasOwnProperty.call(HABITAT, args.id) ? HABITAT[args.id] : no('bad'), h = homeOf(p.homes, row.id), visit = args.visit ?? 0;
+  if (!Number.isInteger(visit) || visit < 0 || visit > 1e6 || !['step', 'join'].includes(args.do)) no('bad');
+  if (visit > h.n) no('bad');
+  if (visit < h.n) { // it came along already: pressed twice, another phone, or an answer that never arrived. The same one, never another
+    if (args.do === 'join' && visit === h.n - 1) { const c = x.list.find(o => o.id === h.c); x.part('homes'); if (c) x.changed(c); return { again: true, home: row.id, ...(c ? { creature: c } : {}) }; }
+    x.part('homes'); return { again: true, home: row.id };
+  }
+  if (!isHere(p.homes, row.id, now)) no('gone');
+  const steps = stepsOf(row, h.n);
+  if (args.do === 'step') {
+    const i = args.step;
+    if (!int(i, steps.length)) no('bad');
+    if (i < h.s) { x.part('homes'); return { again: true, home: row.id, step: h.s }; }
+    if (i > h.s) no('not_ready');
+    if (!nearStep(steps[i], args.at)) no('far');
+    if (!check(steps[i], args.answer)) no('tune');
+    (p.homes ??= {})[row.id] = { n: h.n, s: i + 1, c: h.c, at: h.at };
+    x.part('homes');
+    return { home: row.id, step: i + 1, ...(steps[i].keeps && !h.n ? { keeps: steps[i].keeps } : {}) };
+  }
+  if (h.s < steps.length) no('not_ready');
+  if (!list(args.at) || args.at.length !== 2 || !args.at.every(Number.isFinite) || flat(row.at, args.at) > row.r + REACH) no('far');
+  if (x.list.length >= max) no('full');
+  const { id: _, ...g } = guestOf(row, h.n), c = await x.add({ ...g, from: row.area, hearts: 1 });
+  (p.homes ??= {})[row.id] = { n: h.n + 1, s: 0, c: c.id, at: now };
+  x.part('homes');
+  x.friend(row.id);
+  return { home: row.id, creature: c, joined: true };
+}

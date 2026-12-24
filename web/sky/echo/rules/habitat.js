@@ -48,7 +48,7 @@ export const HABITAT = Object.fromEntries(HABITATS.map(h => [h.id, h]));
 
 // ------------------------------------------------------------------------------------------------ one visit
 const list = v => Array.isArray(v), int = (v, n) => Number.isInteger(v) && v >= 0 && v < n;
-const flat = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1]);
+const flat = (a, b) => Math.sqrt((a[0] - b[0]) * (a[0] - b[0]) + (a[1] - b[1]) * (a[1] - b[1]));
 export const spotsOf = s => (s.marks ?? s.points ?? (s.parts ?? s.spots ?? s.holes)?.map(p => p.at) ?? [s.at]); // every place where something of a step is
 // the same step a little different for the n-th visit, when the row does not say how
 function vary(s, n) {

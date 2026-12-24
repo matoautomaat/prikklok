@@ -207,14 +207,15 @@ test('befriending: one crystal, the same one only once, and trust only grows unt
   P.set(p => { p.bag.crystals = 0; }); await P.no('no_crystals', 'befriend', { wild: P.wild().id });
   P.set(p => { p.bag.crystals = 5; for (let i = 0; Object.values(P.db.S.creatures).length < MAX_CREATURES; i++) P.db.S.creatures['x' + i] = { ...Object.values(P.db.S.creatures)[0], id: 'x' + i }; }); await P.no('full', 'befriend', { wild: P.wild().id });
 });
-test('rare ones want to see your team first; they wait for you, and then they come', async () => {
+test('rare ones never ask for a fight first; a friendly sparring match is only another way to be known', async () => {
   const P = await player({ seed: 9 }).begin(); const find = f => { for (let k = 0; k < 900; k++) { const w = P.wild(f); if (w) return w; P.now += MIN; } assert.fail('not found'); };
   for (const id of ['lumi', 'inkra']) {
-    P.set(p => { p.bag.crystals = 9; }); let w = find(x => x.species === id); await P.no('spar_first', 'befriend', { wild: w.id, taps: [0, 0, 0] });
+    P.set(p => { p.bag.crystals = 9; }); let w = find(x => x.species === id);
     P.now = Math.max(P.now, w.until - 20000); P.set((p, l) => { for (const c of l) c.level = 30; });
     const d = await P.do('spar', { wild: w.id }); assert.equal(d.b[0].species, id); assert.equal(d.b.length, 3); assert.equal(new Set(d.b.map(c => c.species)).size, 3); assert.equal(d.hold.id, w.id);
     const e = await P.do('duelEnd', { duel: d.duel, acts: [] }, 60000); assert.equal(e.won, true); assert.ok(e.trust[id] >= 0.5); assert.equal(e.spar[id], 1); assert.equal(e.species, id);
-    P.roll = 0.5; const a = await P.do('befriend', { wild: w.id, taps: [0, 0, 0] }, 2 * MIN); assert.equal(a.ok, true, 'it waited, and its trust is high'); assert.equal(a.creature.species, id); P.roll = null;
+    P.roll = 0.5; const a = await P.do('befriend', { wild: w.id, taps: [0, 0, 0] }, 2 * MIN); assert.equal(a.ok, true, 'it waited, and its trust is high'); assert.equal(a.creature.species, id);
+    P.set(p => { p.bag.crystals = 9; p.trust = {}; p.spar = {}; }); const o = find(x => x.species === id && x.id !== w.id), b = await P.do('befriend', { wild: o.id, taps: [0, 0, 0] }, 2 * MIN); assert.ok(b.ok !== undefined, 'without one match: asked, not refused'); P.roll = null;
     await P.no('gone', 'spar', { wild: w.id });
   }
   await P.no('bad', 'spar', {}); await P.no('gone', 'spar', { wild: 'meadow1.0.5' });

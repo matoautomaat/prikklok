@@ -129,7 +129,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), option = k => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; };
   const from = option('--rules'), file = option('--out'), [what = 'fights', list] = args;
   const R = await rules(from ? pathToFileURL(from + '/').href : HERE), only = list ? list.split(',') : R.species;
-  const rows = what === 'grid' ? grid(R, only) : fights(R, only, what === 'health' ? [1, 1.5, 2, 3] : [1], what === 'health' ? ['press', 'contact'] : POLICIES);
+  const rows = what === 'grid' ? grid(R, only) : fights(R, only, what === 'health' ? [1, 1.5, 2, 3] : [1], what === 'health' ? ['press', 'contact', 'flank', 'spell'] : POLICIES);
   if (what === 'grid') for (const r of rows) console.log(`${r.species} ${r.slot} ${r.id} ${r.distance} m  lock ${r.lock} release ${r.release} hurt ${r.hurt} lost ${r.lost}\n` + Object.entries(r.ways).map(([k, w]) => `   ${k.padEnd(6)} ${w.line}  walk ${w.walk}`).join('\n'));
   else { console.table(rows.map(({ told, reward, cuts, left, ...r }) => r)); console.table(summary(rows)); }
   if (file) writeFileSync(file, JSON.stringify(rows));

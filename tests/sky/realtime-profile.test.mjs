@@ -294,7 +294,7 @@ test('a retreat returns the visitor safely and a new phone still sees the same t
     s.close(); s = open(map);
     const saved = await s.do('hello');
     for (const k of ['hero', 'party', 'team', 'creatures', 'bag']) assert.deepEqual(saved[k], was[k]);
-    if (was.creatures.length < 3) {
+    if (saved.creatures.length < 3) {
       const current = target(map, saved.gone);
       const duel = await beginCombat(s, { C: map, land: map === C ? 'isles' : 'castle', player: avatar(current), enemies: [current] });
       attack(duel); assert.ok((await duel.finish()).loot);

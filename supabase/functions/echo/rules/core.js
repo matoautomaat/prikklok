@@ -27,9 +27,10 @@ import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
 import { heroOf, changeHero, gain, befriended, mendHero } from './hero.js';
 import { beginHunt, endHunt, known, leaves, shelve, tidyHunts } from './hunt.js';
+import { helpHome } from './habitat.js';
 import * as WORLD from './homes.js';
 
-export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_crystals', 'no_dumplings', 'spar_first', 'full', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
+export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_crystals', 'no_dumplings', 'full', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
 export const REFUSALS_2 = ['no_lantern', 'no_stones', 'tired']; // those that came with the lanterns and the fights in the field
 export const REFUSALS_3 = ['far', 'asleep']; // those that came with the giants: you are not in its lair; it only wakes when the other four have bowed
 export const ALL_REFUSALS = [...REFUSALS, ...REFUSALS_2, ...REFUSALS_3];
@@ -65,11 +66,13 @@ export const newPlayer = now => ({
   v: 2, party: [], pages: {}, temples: {}, roads: ['meadow'], trials: {}, beat: null, woke: [], fight: null, fought: 0, giants: {}, lair: null, // giants: { nian: { met, n: times it bowed, at, lost } }; lair: the one you stand in
   // fight: the one that is going on; only that one counts. fought: when the last one ended
   cats: [], treasures: [], owned: { wear: [], people: [] }, // found once, kept for ever (treasures.js)
+  homes: {}, // who you helped at home, and how far you are (habitat.js)
   helped: 0, pace: { n: 60, d: 12, g: 30, t: 10, u: 4, at: now }, done: [],
 });
 // A save from before the lanterns and the temples: what it had stays as it was, the new things come beside it.
 function renew(p, list) {
   Object.assign(p, found(p)); // from before the lucky cats
+  p.homes ??= {}; // from before the visitors
   p.guards ??= {}; // from before the lands on the other turtles
   const mended = mendHero(p.hero); // before the line below: this one is for every save, also one that is up to date. true: tell the phone
   if (p.v >= 2) return mended;
@@ -88,7 +91,7 @@ const PARTS = {
   bag: p => p.bag, team: p => p.team, trust: p => p.trust, spar: p => p.spar, book: p => p.book, gone: p => p.gone, hold: p => p.hold,
   back: (p, W) => Object.fromEntries(Object.entries(p.got).map(([id, at]) => [id, at + W.backOf(id)])), // a find's id -> when it is there again
   keepers: p => p.keepers, things: p => p.things, spots: p => p.spots, wonders: p => p.wonders, share: p => p.share, started: p => p.started,
-  party: p => p.party, pages: p => p.pages, temples: p => p.temples, guards: p => p.guards ?? {}, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, cats: p => p.cats, treasures: p => p.treasures, owned: p => p.owned, beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
+  party: p => p.party, pages: p => p.pages, temples: p => p.temples, guards: p => p.guards ?? {}, roads: p => p.roads, trials: p => p.trials, giants: p => p.giants ?? {}, woke: p => p.woke, cats: p => p.cats, treasures: p => p.treasures, owned: p => p.owned, homes: p => p.homes ?? {}, beat: p => p.beat && { id: p.beat.id, until: p.beat.until },
 };
 export const emptyState = () => ({ rev: 0, creatures: [], ...Object.fromEntries(Object.keys(PARTS).map(k => [k, PARTS[k](newPlayer(0), { backOf: () => 0 })])) });
 // puts an answer in the state (a new state; the old one is not touched). `creatures` holds only who changed, `left` who went.
@@ -141,14 +144,14 @@ export function createCore(db, world = WORLD, realtime = null) {
       x.part('bag', 'started');
       return { creature: c };
     },
+    habitat(x) { return helpHome(x, no, MAX_CREATURES); }, // somebody at home, somewhere in the world: help, and it asks to come along
     async befriend(x) {
       const { p, now } = x, taps = x.args.taps ?? [];
       if (!isId(x.args.wild) || !Array.isArray(taps) || taps.length > 3 || taps.some(v => v !== null && !(typeof v === 'number' && Number.isFinite(v)))) no('bad');
       const w = wildFor(p, x.args.wild, now);
       if (!w || p.gone.includes(w.id)) no('gone');
-      const s = BY_ID[w.species], shy = s.rarity === 'rare' || s.rarity === 'mythic';
+      const s = BY_ID[w.species];
       if (x.list.length >= MAX_CREATURES) no('full');
-      if (shy && !p.spar[s.id]) no('spar_first');
       if (p.bag.crystals < 1) no('no_crystals');
       p.bag.crystals--;
       const chance = chanceOf({ rarity: s.rarity, trust: p.trust[s.id] ?? 0, taps, friends: x.list.length }), r = x.roll(), ok = r < chance;
