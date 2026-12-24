@@ -28,6 +28,7 @@ const EDGE = { attack: 'M6 1H94L99 7V128L50 143 1 128V7Z', skill: 'M10 1H90Q99 1
 const edge = type => `<svg class="cc-edge" viewBox="0 0 100 144" preserveAspectRatio="none" aria-hidden="true"><path d="${EDGE[type] || EDGE.skill}"/></svg>`;
 const LOOK = { twin: 'slash', moon: 'moon', dance: 'moon', silent: 'moon', petals: 'petals', flame: 'fire', ember: 'fire', solar: 'fire', wild: 'fire', pact: 'fire', meteor: 'fire', crimson: 'heart', price: 'heart', stand: 'heart', vow: 'heart', pack: 'beast', fang: 'beast' };
 const COUNT = n => (n ? '+'.repeat(n) : '');
+const SOFT = s => s.replace(/^(Spiegel|Groei|Dumpling|Ranken|Vuur|Sterren|Maan|Zonne|Zwaard)(?=[a-z]{4})/, '$1\u00ad'); // where a long name may break on a narrow card
 
 export function createTable({ X, stage, leave = () => {} }) {
   const { ui, t } = X, el = ui.layer('cc'), doc = el.ownerDocument, win = doc.defaultView, tx = p => t.of(p), G = R.openCards({ who: X.save?.who, box: safe(), creatures: X.store?.state?.creatures || [] });
@@ -54,7 +55,7 @@ export function createTable({ X, stage, leave = () => {} }) {
   }
   function card(q, { full = false, now = null, extra = '', cls = '', tag = 'button', cost = null } = {}) { // q: { id, plus, uid }
     const c = R.cardOf(q.id); if (!c) return '';
-    return `<${tag} ${tag === 'button' ? 'type="button"' : ''} class="cc-card is-${c.type} ${full ? 'is-full' : ''} ${q.plus ? 'is-plus' : ''} ${cls}" ${q.uid ? `data-uid="${esc(q.uid)}"` : ''} data-id="${c.id}" ${extra} ${full || tag !== 'button' ? '' : `aria-label="${esc(`${tx(R.cardName(q.id, q.plus))}. ${tx(R.cardText(q.id, q.plus))}`)}"`}>${edge(c.type)}<span class="cc-pw">${pic(hasPic(c.id) ? c.id : c.type)}</span><i class="cc-cost">${cost ?? c.cost}</i><b class="cc-nm">${esc(tx(c.name))}${q.plus ? `<u>${COUNT(q.plus)}</u>` : ''}</b><span class="cc-sgs">${signs(q.id, q.plus, now)}</span>${full ? `<span class="cc-tx">${esc(tx(R.cardText(q.id, q.plus)))}</span>` : ''}</${tag}>`;
+    return `<${tag} ${tag === 'button' ? 'type="button"' : ''} class="cc-card is-${c.type} ${full ? 'is-full' : ''} ${q.plus ? 'is-plus' : ''} ${cls}" ${q.uid ? `data-uid="${esc(q.uid)}"` : ''} data-id="${c.id}" ${extra} ${full || tag !== 'button' ? '' : `aria-label="${esc(`${tx(R.cardName(q.id, q.plus))}. ${tx(R.cardText(q.id, q.plus))}`)}"`}>${edge(c.type)}<span class="cc-pw">${pic(hasPic(c.id) ? c.id : c.type)}</span><i class="cc-cost">${cost ?? c.cost}</i>${q.plus ? `<i class="cc-plus" aria-hidden="true">${COUNT(q.plus)}</i>` : ''}<b class="cc-nm">${esc(SOFT(tx(c.name)))}</b><span class="cc-sgs">${signs(q.id, q.plus, now)}</span>${full ? `<span class="cc-tx">${esc(tx(R.cardText(q.id, q.plus)))}</span>` : ''}</${tag}>`;
   }
 
   // ------------------------------------------------------------ the fight: what is on the glass follows `shown`, that runs behind the rules by one event
