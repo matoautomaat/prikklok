@@ -90,7 +90,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
       const setting = (k,n,l,pad=false) => `<label>${n}<select data-${pad ? 'pad' : 'field'}="${k}">${list(l,(key,v)=>option(key,v,key===String((pad ? settings.pad : settings)[k])))}</select></label>`;
       const yes = { true: word('Aan','开'), false: word('Uit','关') };
       const buttons = Object.fromEntries(padNames.map((s,i)=>[i,s]).filter(([i])=>i !== 8 && i !== 9));
-      const actions = { attack:word('Slag','攻击'), dodge:word('Ontwijken','闪避'), jump:word('Springen','跳跃'), lock:word('Doel volgen','锁定'), cycle:word('Wissel','切换'), mate:word('Vriend helpt','伙伴帮忙') };
+      const actions = { attack:word('Slag','攻击'), dodge:word('Ontwijken','闪避'), jump:word('Springen','跳跃'), lock:word('Doel volgen','锁定'), cycle:word('Wissel','切换') };
       return `<div class="rt-row">${btn('close',word('Verder','继续'),'active')}${fighting() ? btn('leave',word('Gevecht verlaten','离开战斗'),'danger') : ''}</div>
         <p>${word('WASD lopen · rechts slepen draait de camera · links of J slaat · Shift ontwijkt · Spatie springt · Tab wisselt doel · Q vergrendelt · E laat je vriend helpen, vasthouden is wachten.','WASD 移动 · 按住右键旋转视角 · 左键或 J 攻击 · Shift 闪避 · 空格跳跃 · Tab 切换目标 · Q 锁定 · E 请伙伴帮忙，长按待命。')}</p>
         <p>${word('1–4 voor krachten. Houd bliksem of adem vast. Sleep om te richten, verder om te annuleren. In de lucht stijg je met springen en daal je met C.','1–4 施放技能。长按雷击或龙息持续施放。拖动瞄准，向外拖动取消。飞行中按跳跃上升，按 C 下降。')}</p>

@@ -3,8 +3,8 @@
 import { heading } from '../camera.js';
 import { HELP, HOLD } from './rt_nature.js';
 
-export const PAD = { attack: 2, dodge: 1, jump: 0, skill0: 4, skill1: 5, skill2: 6, skill3: 7, lock: 10, cycle: 11, mate: 3 };
-// The companion button: let go in time is help now, kept down for so long is wait (or go on). Seconds.
+export const PAD = { attack: 2, dodge: 1, jump: 0, skill0: 4, skill1: 5, skill2: 6, skill3: 7, lock: 10, cycle: 11 };
+// The companions help by themselves. Only on a keyboard: E let go in time is help now, kept down for so long is wait (or go on). Seconds.
 export const LONG = .35;
 const ORDER = { help: HELP, hold: HOLD };
 const keys = { KeyJ: 'attack', ShiftLeft: 'dodge', ShiftRight: 'dodge', Tab: 'cycle', KeyC: 'down', KeyQ: 'lock', KeyE: 'mate',
@@ -84,9 +84,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     input.tick(7); press(b?.dataset.rtKey || 'attack', e.pointerId, e);
   }, true);
   listen(root, 'pointermove', e => {
-    const tap = pressed.get(e.pointerId); if (!tap) return;
-    if (tap.key === 'mate') { if (Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 64) tap.cancel = true; return; } // slid off it: nothing
-    if (!tap.skill && tap.key !== 'attack') return;
+    const tap = pressed.get(e.pointerId); if (!tap || !tap.skill && tap.key !== 'attack') return;
     tap.dx = e.clientX - tap.x; tap.dy = e.clientY - tap.y;
     const d = Math.hypot(tap.dx, tap.dy);
     tap.drag = d > 9; tap.cancel = d > 128;
@@ -111,7 +109,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     for (const t of pressed.values()) {
       t.elapsed += 1 / 60;
       if (t.key === 'jump' || t.key === 'down') out[t.key] = true;
-      if (t.key === 'mate' && !t.sent && !t.cancel && t.elapsed >= LONG) { t.sent = true; input.tick(14); queue('hold'); }
+      if (t.key === 'mate' && !t.sent && t.elapsed >= LONG) { t.sent = true; queue('hold'); }
       if (!t.skill && t.key !== 'attack') continue;
       t.aim = bearing(t);
       if (t.x != null && (t.cancel || t.aim != null || !t.sent && t.elapsed > .14)) aiming = t;
