@@ -13,6 +13,7 @@
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { picture as fetchPicture, once, sheet } from './fetch.js';
 import { floorKind, floorAt, place } from './audio.js'; // what is under your feet: heard and seen the same way
+import { wayOf } from './moves.js'; // OWN MOVES: how much this person stirs up
 
 const TAU = Math.PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x);
 const R = (a = 1) => (Math.random() * 2 - 1) * a, rnd = (a, b) => a + Math.random() * (b - a);
@@ -286,10 +287,10 @@ export function createFx(scene, look = null) {
   const light = (x, y, z, s, col = WARM) => put(FX.glow, x, y, z, 0, 0, 0, s, 0, col);
 
   function land(x, y, z, p, v, f, soft) { // v: how hard, m/s
-    const s = clamp((v - 3) / 15, 0, 1), px = (p?.vx || 0) * 0.18, pz = (p?.vz || 0) * 0.18, col = DUST[f];
+    const own = wayOf(p?.look?.who).dust, s = clamp((v - 3) / 15, 0, 1), px = (p?.vx || 0) * 0.18, pz = (p?.vz || 0) * 0.18, col = DUST[f];
     if (f === 'water') { splash(x, p ? waterAt(p) : y, z, 0.5 + s * 0.6); return; }
-    if (soft) { spray(FX.puffS, x, y + 0.08, z, 4, 1.2, 0.3, O(0.2, 1, col)); strip(ST.ring, x, y + 0.05, z, 0, 1, 0, 0.6); if (f === 'grass') bits(f, x, y, z, 3, 1.2, 1.6); return; }
-    spray(FX.puff, x, y + 0.1, z, 5 + s * 4, 2.2 + s * 2.8, 0.35, O(0.22, 0.75 + s * 0.45, col, 0, px, pz));
+    if (soft) { spray(FX.puffS, x, y + 0.08, z, 4, 1.2, 0.3, O(0.2, own, col)); strip(ST.ring, x, y + 0.05, z, 0, 1, 0, 0.6); if (f === 'grass') bits(f, x, y, z, 3, 1.2, 1.6); return; }
+    spray(FX.puff, x, y + 0.1, z, 5 + s * 4, 2.2 + s * 2.8, 0.35, O(0.22, (0.75 + s * 0.45) * own, col, 0, px, pz));
     bits(f, x, y, z, 3 + s * 9, 1.6 + s * 2, 2.6 + s * 2.6, px, pz);
     if (s > 0.42) { strip(ST.ring, x, y + 0.06, z, 0, 1, 0, 0.8 + s * 0.8); }
     if (s > 0.7) { spray(FX.puffL, x, y + 0.15, z, 5, 4.4, 0.5, O(0.4, 0.8, col, 0.05)); strip(ST.ring, x, y + 0.08, z, 0, 1, 0, 1.9, 0.05); }
@@ -393,12 +394,12 @@ export function createFx(scene, look = null) {
     if (g && !p.rail && !(p.slide > 0) && sp > 3.2) {
       m.step += sp * dt; if (m.step > 1.75) { m.step = 0; m.side = -m.side; const q = clamp((sp - 5) / 5, 0, 1), sx = x + uz * 0.13 * m.side - ux * 0.15, sz = z - ux * 0.13 * m.side - uz * 0.15;
         if (f === 'water') { spray(FX.drop, sx, y + 0.05, sz, 5, 1.4, 3, O(0.08, 0.8, WATER, 0, p.vx * 0.3, p.vz * 0.3)); strip(ST.ripple, sx, waterAt(p) + 0.02, sz, 0, 1, 0, 0.5); }
-        else { put(q > 0.55 ? FX.tail : FX.puffS, sx, y + 0.1, sz, -ux * (0.5 + q) + R(0.3), 0.35 + q * 0.4, -uz * (0.5 + q) + R(0.3), 0.6 + q * 0.45, 0, DUST[f]); if (f === 'grass' && Math.random() < (0.35 + q * 0.5) * much) put(FX.blade, sx, y + 0.08, sz, -ux * 1.2 + R(0.8), rnd(1.6, 2.6), -uz * 1.2 + R(0.8), 0.8); } }
+        else { put(q > 0.55 ? FX.tail : FX.puffS, sx, y + 0.1, sz, -ux * (0.5 + q) + R(0.3), 0.35 + q * 0.4, -uz * (0.5 + q) + R(0.3), (0.6 + q * 0.45) * wayOf(p.look?.who).dust, 0, DUST[f]); if (f === 'grass' && Math.random() < (0.35 + q * 0.5) * much) put(FX.blade, sx, y + 0.08, sz, -ux * 1.2 + R(0.8), rnd(1.6, 2.6), -uz * 1.2 + R(0.8), 0.8); } }
     }
     // sliding: dust to both sides, with blades of grass or little stones
     if (g && p.slide > 0 && sp > 2) { m.own += dt * much; while (m.own > 0.032) { m.own -= 0.032; m.side = -m.side; const s = m.side, a = 0.9 + Math.random() * 1.6;
       if (f === 'water') put(FX.drop, x + uz * s * 0.25, y + 0.05, z - ux * s * 0.25, uz * s * a * 2 + p.vx * 0.3, rnd(1.5, 3.4), -ux * s * a * 2 + p.vz * 0.3, 1.2, 0, WATER);
-      else { put(FX.tail, x + uz * s * 0.22 - ux * 0.1, y + 0.12, z - ux * s * 0.22 - uz * 0.1, uz * s * a * 1.5 - ux * 0.6, 0.6 + Math.random() * 0.5, -ux * s * a * 1.5 - uz * 0.6, rnd(0.65, 1), 0, DUST[f]); if (Math.random() < 0.6) put(f === 'grass' ? FX.blade : FX.chip, x + uz * s * 0.25, y + 0.06, z - ux * s * 0.25, uz * s * a * 1.6 + p.vx * 0.25, rnd(1.6, 3), -ux * s * a * 1.6 + p.vz * 0.25, f === 'grass' ? 0.95 : 1.1, 0, f === 'grass' ? GREEN : f === 'wood' ? WOOD : STONE); } } }
+      else { put(FX.tail, x + uz * s * 0.22 - ux * 0.1, y + 0.12, z - ux * s * 0.22 - uz * 0.1, uz * s * a * 1.5 - ux * 0.6, 0.6 + Math.random() * 0.5, -ux * s * a * 1.5 - uz * 0.6, rnd(0.65, 1) * wayOf(p.look?.who).dust, 0, DUST[f]); if (Math.random() < 0.6) put(f === 'grass' ? FX.blade : FX.chip, x + uz * s * 0.25, y + 0.06, z - ux * s * 0.25, uz * s * a * 1.6 + p.vx * 0.25, rnd(1.6, 3), -ux * s * a * 1.6 + p.vz * 0.25, f === 'grass' ? 0.95 : 1.1, 0, f === 'grass' ? GREEN : f === 'wood' ? WOOD : STONE); } } }
     // along a wall
     if (p.sinking) { m.own += dt * much; while (m.own > 0.045) { m.own -= 0.045; const s = R(0.22); put(FX.puffS, x - p.wnx * 0.36 - p.wnz * s, y + (Math.random() < 0.5 ? 0.1 : 0.95), z - p.wnz * 0.36 + p.wnx * s, p.wnx * 0.5 + R(0.4), rnd(0.6, 1.4), p.wnz * 0.5 + R(0.4), rnd(0.6, 0.95), 0, DUST.stone); if (Math.random() < 0.3) put(FX.chip, x - p.wnx * 0.34, y + 0.15, z - p.wnz * 0.34, p.wnx * 1.2 + R(0.6), 0.5, p.wnz * 1.2 + R(0.6), 0.7, 0, STONE); } }
     // on the rail

@@ -100,6 +100,8 @@ export const WAYS = {
   masker: { ...PLAIN, lean: 0.8, brake: 1.0, dip: 1.15, k: 250, c: 30, dust: 1.2, pitch: 0.9, loud: 1.05 }, // the weight of a cloak
 };
 export const wayOf = who => WAYS[who] || PLAIN;
+const TREAD = new Set(['jump', 'jump2', 'land', 'slide', 'dive']), SILENT = {};
+export const treadOf = (e, who) => { const w = TREAD.has(e?.type) && WAYS[who]; return w ? { pitch: w.pitch, vol: w.loud } : SILENT; }; // how the feet of this person sound (main.js gives it to audio.on)
 export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
   const src = bones?.bones || bones, node = BONES.map(n => (src?.get ? src.get(n) : Array.isArray(src) ? src.find(b => b?.name === n) : src?.[n]) || null);
   const off = new Float32Array(N3); node.forEach((b, i) => { if (b) { off[i * 3] = b.position.x; off[i * 3 + 1] = b.position.y; off[i * 3 + 2] = b.position.z; } });
