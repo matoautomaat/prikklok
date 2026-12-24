@@ -468,8 +468,8 @@ export function createCore(db, world = WORLD, realtime = null) {
       const { p } = x, { make: kind, n = 1 } = x.args;
       if (!isId(kind) || !own(LANTERNS, kind) || !Number.isInteger(n) || n < 1 || n > 20) no('bad');
       if (canMake(kind, p.bag) < n) no('no_stones');
+      if ((p.bag.lanterns[kind] | 0) + n > LIMIT.lanterns) no('full'); // the stones stay yours
       p.bag = make(kind, p.bag, n);
-      p.bag.lanterns[kind] = Math.min(LIMIT.lanterns, p.bag.lanterns[kind]);
       x.part('bag');
       return { made: kind, n };
     },

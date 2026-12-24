@@ -44,7 +44,7 @@ const patterns = {
   // Openings of one kind only. lock: the part of the wind-up after which the line stands still. arc: metres it walks
   // around you before that. open: seconds afterwards in which it looks the wrong way.
   wick: ['charge', 'physical', .9, 15, 5, 1.42, 1.32, { lock: .5556, arc: 1.5, open: .7 }],
-  spout: ['breath', 'water', .85, 13, 5, 1.05, 1.3],
+  spout: ['breath', 'water', .85, 13, 5, 1.05, 1.3, { lock: .3 }],
   snap: ['tail', 'physical', .8, 13, 3.1, 1.57, 1.3],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
 };
@@ -227,6 +227,20 @@ function changePhase(F, e, phase) {
   emit(F, 'phase', e, { from: e, phase, element: e.metal ? 'gravity' : 'lightning' });
 }
 
+// A rock or a wall between you: it comes round it, or the two of you would stand there for ever.
+const TURNS = [0, .8, 1.5, 2.2, -.8, -1.5, -2.2];
+function around(F, e) {
+  const step = DT * (e.slow ? .9 : 2.6), way = yawTo(e, F.player);
+  const r = e.round ||= { side: F.rand() < .5 ? -1 : 1, time: 0, yaw: way };
+  r.time -= DT;
+  if (r.time <= 0) { // choose a way that is open for a good metre, then keep to it for a moment
+    const free = TURNS.map(k => way + k * r.side).find(yaw => dist(e, trace(F, e, yaw, 1.1)) > 1);
+    r.yaw = free ?? way + Math.PI; r.time = free === way ? .2 : .55;
+    if (Math.sin(turn(r.yaw - way)) * r.side < -.1) r.side *= -1;
+  }
+  Object.assign(e, trace(F, e, r.yaw, step));
+}
+
 export function foes(F) {
   const p = F.player;
   for (const e of F.enemies) {
@@ -255,7 +269,10 @@ export function foes(F) {
     e.rest -= DT;
     if (e.open > 0) { e.open = Math.max(0, e.open - DT); continue; } // carried past you: the flank is free
     e.yaw += clamp(turn(yawTo(e, p) - e.yaw), -.12, .12);
-    if (e.rest <= 0 && !F.warnings.length && F.visible(e, p) && reaches(e, d)) begin(F, e);
+    const sees = F.visible(e, p);
+    if (sees) e.round = null;
+    if (e.rest <= 0 && !F.warnings.length && sees && reaches(e, d)) begin(F, e);
+    else if (!sees && e.rest < .3 && !e.stationary) around(F, e);
     else if (e.rest < .62 && d > (e.boss ? 3.6 : 2.15) && !e.stationary) {
       Object.assign(e, trace(F, e, e.yaw, DT * (e.slow ? .9 : e.temper === 'brave' ? 3.3 : 2.45)));
     }

@@ -214,7 +214,7 @@ export function createPose() {
       if (stop >= 0) {
         // Stand still with the blade in it, then catch up: the length depends on the blow (view_impact.js).
         const x = max(0, t - stop), rest = max(.02, a.duration - stop), hold = min(still, rest * .5);
-        t = stop + x * (.05 + .95 * smooth((x - hold) / min(.075, rest - hold)));
+        t = stop + x * (.05 + .95 * smooth((x - hold) / min(.1, rest - hold)));
       }
       if (!swinging) {
         casting(current, a, t);

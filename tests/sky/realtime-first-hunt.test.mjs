@@ -183,3 +183,15 @@ test('companions keep helping to the end, but the last blow is yours', () => {
   assert.equal(F.primary.hp, hp, 'no companion finishes it'); assert.ok(!late.has('arc')); assert.ok(late.has('splash'), 'the others still help');
   F.primary.hp = 1; F.step({ attack: true }); run(15); assert.equal(F.result, 'win');
 });
+
+test('with a wall between you the animal comes round it, always the same way for the same seed', () => {
+  // a wall of four metres across, half a metre thick, open at both ends
+  const inWall = (x, z) => Math.abs(x) < 2 && Math.abs(z - 2) < .25;
+  const clear = (a, b) => { const n = Math.ceil(Math.hypot(b.x - a.x, b.z - a.z) / .05); for (let i = 0; i <= n; i++) if (inWall(a.x + (b.x - a.x) * i / n, a.z + (b.z - a.z) * i / n)) return false; return true; };
+  const run = seed => {
+    const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: (x, z) => inWall(x, z) ? NaN : 0, visible: clear, seed, enemies: [{ species: 'vonkel', id: 'a', x: 0, y: 0, z: 3.4, max: 400 }] });
+    let n = 0; for (; n < 900 && !F.primary.cue; n++) { F.step({}); assert.ok(!inWall(F.primary.x, F.primary.z)); }
+    return [n, F.primary.x, F.primary.z];
+  };
+  for (let seed = 1; seed < 9; seed++) { const a = run(seed); assert.ok(a[0] < 480, `seed ${seed}: ${a}`); assert.deepEqual(run(seed), a); }
+});
