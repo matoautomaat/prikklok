@@ -304,7 +304,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     scene.traverse(o => { if (!o.isMesh || !o.castShadow || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || !o.geometry) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       const b = o.geometry.boundingSphere; V.copy(b.center).applyMatrix4(o.matrixWorld); if (b.radius * o.matrixWorld.getMaxScaleOnAxis() < 1.5 && Math.hypot(V.x - now.x, V.z - now.z) > 8) { o.castShadow = false; spared.add(o); } });
   }
-  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && T.shadow !== 0 && (spareT -= dt) < 0) { spareT = 1; spare(true); } cull(dt); look.render(dt); }
+  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && name !== 'low' && (spareT -= dt) < 0) { spareT = 1; spare(true); } cull(dt); look.render(dt); }
 
   resize(true);
   return {
