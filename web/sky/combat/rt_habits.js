@@ -10,8 +10,9 @@
 import { Math } from './rt_exact.js';
 import { DT, clamp, dist, emit, spot, turn, yawTo } from './rt_space.js';
 import { KITS, parse } from './rt_kits.js';
-import { go, rate, walk } from './rt_walk.js';
+import { go, rate } from './rt_walk.js';
 
+const LAIR = 11; // metres a giant walks away from where it lives (LEASH in rt_brain.js)
 export const REACT = .25; // seconds before anybody answers what it saw
 const HOT = 2.5, ANGRY = 6, CHASE = 7; // so much striking; seconds between two answers to it; seconds between two times that it cuts you off
 const WAIT = 1.2; // so long it holds on to the string that belongs to its habit, when it is not its turn yet
@@ -113,7 +114,7 @@ export const patient = (F, at) => F.hero.dodgeCd > at - .06;
 function say(F, e) { const q = e.habit; emit(F, 'habit', e, { from: e, id: q.id, k: q.k, n: q.n, time: q.time, side: q.side }); }
 function part(F, e, i) {
   const q = e.habit, p = q.way.parts[i];
-  q.i = i; q.k = p.k; q.n = p.n; q.t = 0; q.time = p.ticks * DT; q.part = p; q.free = !!p.free; q.hits = 0; q.face = undefined; e.pace = 0; q.base = e.lift;
+  q.i = i; q.k = p.k; q.n = p.n; q.t = 0; q.time = p.ticks * DT; q.part = p; q.free = !!p.free; q.hits = 0; q.face = q.away = undefined; e.pace = 0; q.base = e.lift;
   if (p.open) { e.open = q.time; e.soft = true; e.shaken = false; e.held = 0; e.rest = Math.max(e.rest, q.time); }
   say(F, e);
 }
@@ -135,6 +136,13 @@ function done(F, e) { // on to the string that belongs to it
 function crack(F, e) { // you found the way in
   stop(F, e, 'broken'); e.next = null; e.open = Math.max(e.open, BROKEN * DT); e.soft = true; e.shaken = false; e.held = 0; e.rest = Math.max(e.rest, e.open);
 }
+// Away from you; a giant to the side of its lair.
+function retreat(e, from) {
+  if (!e.boss) return from;
+  let best = from, least = Infinity;
+  for (const k of [0, .6, -.6, 1.2, -1.2]) { const d = dist(spot(e, from + k, 5), e.home); if (d < least - .01) { least = d; best = from + k; } }
+  return best;
+}
 // One tick of what it is doing. -> true as long as it is busy with it
 export function act(F, e, d) {
   const q = e.habit, p = F.player, m = q.part, dt = rate(e);
@@ -142,7 +150,7 @@ export function act(F, e, d) {
   q.t += dt;
   const u = clamp(q.t / q.time, 0, 1), from = yawTo(p, e);
   if (m.lift) e.lift = m.lift * Math.sin(Math.min(1, q.k === 'wheel' && !e.boss ? .5 + u / 2 : q.k === 'off' && q.id === 'off' ? u / 2 : u) * Math.PI);
-  let went = 1; const v = m.v || 0;
+  let went = 1; const v = m.v || 0, was = { x: e.x, y: e.y, z: e.z };
   switch (m.move) {
     case 'arc': case 'spiral': { // round you, to the side it dipped to
       const r = m.move === 'arc' ? m.r : q.dist + (m.r - q.dist) * u, pull = clamp((d - r) * .9, -1, 1);
@@ -150,7 +158,7 @@ export function act(F, e, d) {
       if (went < v * dt * .2) q.side *= -1;
       break;
     }
-    case 'back': went = go(F, e, from, v * (1 - .5 * u)); break;
+    case 'back': went = go(F, e, q.away ??= retreat(e, from), v * (1 - .5 * u)); break;
     case 'past': { // to the other side of you
       const goal = spot(p, q.sway + Math.PI, m.r), left = dist(e, goal); if (left > .15) went = go(F, e, yawTo(e, goal), Math.min(v, left / dt)); q.face = u < .8 ? yawTo(e, goal) : undefined;
       break;
@@ -166,6 +174,7 @@ export function act(F, e, d) {
       break;
     }
   }
+  if (e.boss && dist(e, e.home) > LAIR && dist(e, e.home) > dist(was, e.home)) { Object.assign(e, was); went = 0; } // it keeps to its lair
   if (m.move === 'to' || m.move === 'ahead' || m.move === 'back') if (went < v * dt * .1) q.t = Math.max(q.t, q.time * .999); // a wall: that was it
   if (m.bait && q.t > REACT && F.read.swung > F.t - 1 && F.t - F.read.swung >= REACT && F.read.swung > F.t - q.t && d < m.bait) { done(F, e); return true; }
   if (q.t + 1e-6 < q.time) return true;
@@ -191,7 +200,8 @@ export function spent(F, e, s) {
 
 // Between two strings, when it may begin: is it time for its habit?
 export function due(F, e, d) {
-  const h = habitOf(e); if (!h || h.when === 'third' || e.next || d < h.from || d > h.to) return null;
+  const h = habitOf(e); if (e.boss && dist(e, e.home) > LAIR) return null; // home first
+  if (!h || h.when === 'third' || e.next || d < h.from || d > h.to) return null;
   if (!e.whole || !(e.count > 0) || e.count - (e.hab || 0) < (e.hab ? h.every : 1)) return null;
   e.hab = e.count; e.whole = false; // its turn: it takes it, or lets it go by this once
   return !e.shown || F.rand() < .8 ? (e.shown = true, h) : null;

@@ -6,7 +6,7 @@ import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 
 export function combatFraming() {
   const centre = new Vector3(), other = new Vector3();
-  const view = { dist: 8, focus: null, boss: false, calm: true, clearance, watch, clear() { view.focus = null; } }, eye = new Vector3();
+  const view = { dist: 8, focus: null, boss: false, calm: true, steep: 0, clearance, watch, clear() { view.focus = null; } }, eye = new Vector3();
   // Whose blow is on its way: that one is held open, before the one you chose. The opening slides over in .12 s, it never jumps.
   function watch(at, yaw, reach, boss, dt) {
     if (!at) { view.focus = null; return; }
