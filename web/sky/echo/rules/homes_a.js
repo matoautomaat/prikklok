@@ -16,7 +16,7 @@ const KNOCK = { name: 'slide', done: 'land_stone' }, WIND = { name: 'fold', done
 
 export const HOMES_A = [
   {
-    id: 'bambas', land: 'isles', area: 'meadow', at: [19, 6], r: 7, wait: [15.2, 6.4], bare: [[16.6, 5], [18.2, 5.8], [19.8, 6.6], [20.6, 7.9], [18.6, 7]].map(([x, z]) => [x, z, 1.35]), tap: 'attack',
+    id: 'bambas', land: 'isles', area: 'meadow', at: [19, 6], r: 7, wait: [15.2, 6.4], bare: [[16.6, 5], [18.2, 5.8], [19.8, 6.6], [20.6, 7.9], [18.6, 7], [22.4, 6, 0.4], [23.2, 5.4, 0.4], [24, 4.9, 0.4]].map(([x, z, r = 1.35]) => [x, z, r]), tap: 'attack',
     name: ['Het hinkelbosje', '跳跳竹林'],
     find: ['Vlak bij het kamp lopen pootafdrukken naar beneden, naar de beek in het oosten.', '营地旁的脚印往下走，一直通到东边的小溪。'],
     line: ['Je sprong hem na over de stenen, kort en lang. Nu groeit er weer bamboe bij de beek.', '你学着它在石头上一小步一大步地跳。溪边又长出了竹子。'],
@@ -57,7 +57,7 @@ export const HOMES_A = [
     print: { kind: 'bird', color: '#8a4a22', size: 0.26 }, call: { name: 'note', n: 4, on: 'fl', vol: 0.55 },
     steps: [
       { kind: 'follow', marks: [[3.4, 38.6], [8, 34], [12.2, 29.9]], r: 2.3, say: null },
-      { kind: 'turn', parts: [{ at: [14.7, 24.4], n: 4, from: 2, goal: 0 }, { at: [18.3, 24.4], n: 4, from: 3, goal: 0 }], r: 1.8, keeps: 'water', sound: { name: 'tap', done: 'splash' }, say: ['De kommetjes zijn leeg. Draai de bamboe goten naar het water.', '茶杯是空的。把竹水槽转向泉水吧。'] },
+      { kind: 'turn', parts: [{ at: [14.7, 24.4], n: 4, from: 1, goal: 0 }, { at: [18.3, 24.4], n: 4, from: 3, goal: 0 }], r: 1.8, keeps: 'water', sound: { name: 'tap', done: 'splash' }, say: ['De kommetjes zijn leeg. Draai de bamboe goten naar het water.', '茶杯是空的。把竹水槽转向泉水吧。'] },
       { kind: 'place', things: TEA, holes: CUPS, r: 1.7, keeps: 'tea', say: ['Er hoort nog thee in. Elk blad past bij de kom met zijn kleur.', '还差茶叶。每片叶子配同样颜色的杯子。'] },
     ],
     again: [

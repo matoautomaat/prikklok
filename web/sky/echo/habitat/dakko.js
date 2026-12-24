@@ -8,7 +8,7 @@ const { sin, cos, PI, max } = Math, SLOPE = 0.52, HUE = [['#3f8f86', '#a7e0cd'],
 export function build({ row, look, U, low, ground, step }) {
   const B = bench({ row, look, ground }), m = maker(), bark = hex('#5d4636'), wood = hex('#ab8058'), clay = hex('#8c6a56'), dust = hex('#bfa58a'), straw = hex('#e3c98d'), P = step('place'), H = P.holes, S = step('light').spots.map(s => s.at), y0 = ground(17.9, -20.6), EAVE = H[0].up, Z = H[0].at[1];
   // one scale: a curved shield, its round end to you, going up and away. 1 wide, 1 long
-  const shield = (nu = 14, nv = 9) => sheet(nu, nv, (u, v, V) => { const s = (u - 0.5) * 2, end = v < 0.3 ? Math.sqrt(max(0, 1 - Math.pow(1 - v / 0.3, 2))) : 1, w = 0.5 * (0.22 + 0.78 * end); V.set(s * w, 0.17 * (1 - s * s) + 0.05 * (1 - v), -v); });
+  const shield = (nu = 14, nv = 9) => sheet(nu, nv, (u, v, V) => { const s = (u - 0.5) * 2, end = v < 0.3 ? Math.sqrt(max(0, 1 - Math.pow(1 - v / 0.3, 2))) : 1, w = 0.5 * (0.22 + 0.78 * end); V.set(s * w, 0.17 * (1 - s * s) * Math.min(1, w * 2) + 0.05 * (1 - v), -v); });
   const ink = (a, b, dull = 0) => (x, y, z, raw) => { const w = Math.abs(raw.x) * 2, r = -raw.z; return blend(blend(blend(hex(a), hex(b), 0.25 + 0.5 * raw.y * 4 - r * 0.25), hex(b), r < 0.1 ? 0.75 : Math.abs(((r * 5) % 1) - 0.5) < 0.09 ? 0.45 : w < 0.07 ? 0.4 : 0), clay, dull); };
   const tile = (q, x, y, z, s, c, dull, len = 1) => q.add(shield(low ? 8 : 12, low ? 6 : 8), ink(...c, dull), { at: [x, y, z], size: [s, s * 0.9, s * len], turn: [SLOPE, 0, 0] });
   // the frame: four curved ribs like those of an animal that lies there, a ridge, a floor of straw
