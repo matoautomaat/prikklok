@@ -5,7 +5,7 @@
 //
 //   createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store, t, land, busy }) -> { near, nearest(), homes, update(dt), dispose() }
 //     near       { id, d, x, y, z, icon, label, name, use } or null, like the others (main.js: look)
-//     nearest()  { id, x, y, z, name } of the nearest home here whose visitor has not come along yet, or null: for the light and the small map
+//     nearest()  { id, x, y, z, name } of the nearest home here whose visitor has not come along yet (a kind you do not have goes first), or null: for the light, the guide and the small map
 //
 // habitat/<id>.js:  export function build({ row, look, U, C, w, fx, low, THREE, ground(x, z), step(kind) }) -> {
 //     group      everything it draws (one Group; it is hidden when you are far away)
@@ -160,15 +160,17 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   }
 
   // ------------------------------------------------------------ yes, or not now
+  // After your answer the button is quiet for a moment. A double tap on "yes" used to fall on what came next: stroking the friend beside you.
+  const CALM = 1.4; let calm = 0;
   async function join(o) {
-    if (o.joining || !o.v) return; if (store.state.creatures.length >= 60) { o.no = true; ask(null); return say('hab.full', { n: species(o) }); } o.joining = true; ask(null); const v = o.v, b = v.b, name = species(o); sound('friend', { vol: 0.8 }, me.x, me.z); drop(v); plan(v, 'turn', me.x, 0, me.z, 0.5); plan(v, 'do', 'happy');
+    if (o.joining || !o.v) return; if (store.state.creatures.length >= 60) { o.no = true; calm = CALM; ask(null); return say('hab.full', { n: species(o) }); } o.joining = true; calm = Infinity; ask(null); const v = o.v, b = v.b, name = species(o); sound('friend', { vol: 0.8 }, me.x, me.z); drop(v); plan(v, 'turn', me.x, 0, me.z, 0.5); plan(v, 'do', 'happy');
     let born = null; try {
       for (let i = 0; o.out.length && i < 60; i++) { send(o); await new Promise(r => setTimeout(r, 100)); } if (o.out.length) throw Object.assign(new Error('network'), { code: 'network' });
       born = nav.born = { species: o.row.id, hue: o.guest.hue, x: b.x, y: b.y, z: b.z, yaw: b.yaw, used: false };
-      const a = await store.do('habitat', { id: o.id, do: 'join', visit: o.visit, at: [round(me.x), round(me.z)] }); if (closed) return; o.joining = false; o.here = false; say('say.friend', { n: name }, 'friend'); fx?.burst?.('glow', b.x, b.y + 0.4, b.z, { scale: 1 }); buzz(24); o.leaving = { t: 0, born, a }; sync(o);
-    } catch (e) { if (closed) return; if (born && !born.used) nav.born = null; o.joining = false; if (e.code === 'full') { o.no = true; say('hab.full', { n: name }); } else if (e.code === 'gone') sync(o); else say('hab.line', { n: name }, 'offline'); } // it stays here, and asks you again
+      const a = await store.do('habitat', { id: o.id, do: 'join', visit: o.visit, at: [round(me.x), round(me.z)] }); if (closed) return; calm = CALM; o.joining = false; o.here = false; say('say.friend', { n: name }, 'friend'); fx?.burst?.('glow', b.x, b.y + 0.4, b.z, { scale: 1 }); buzz(24); o.leaving = { t: 0, born, a }; sync(o);
+    } catch (e) { if (closed) return; calm = CALM; if (born && !born.used) nav.born = null; o.joining = false; if (e.code === 'full') { o.no = true; say('hab.full', { n: name }); } else if (e.code === 'gone') sync(o); else say('hab.line', { n: name }, 'offline'); } // it stays here, and asks you again
   }
-  function refuse(o) { o.no = true; ask(null); audio.play?.('tap'); say('hab.stay', { n: species(o) }); if (o.v) { drop(o.v); plan(o.v, 'do', 'happy'); plan(o.v, 'go', ...mid(o)); } }
+  function refuse(o) { o.no = true; calm = CALM; ask(null); audio.play?.('tap'); say('hab.stay', { n: species(o) }); if (o.v) { drop(o.v); plan(o.v, 'do', 'happy'); plan(o.v, 'go', ...mid(o)); } }
   function ask(o) { // 'not now' as a small second button above the one that is always there
     if ((stay?.o ?? null) === o) return; stay?.el.remove(); stay = null; const box = o && ui.root?.querySelector?.('.sky-act'); if (!box) return;
     const el = document.createElement('button'); el.type = 'button'; el.className = 'sky-do is-dim hb-stay'; el.innerHTML = '<b></b>'; el.firstChild.textContent = t('hab.no'); el.style.cssText = 'height:40px;padding:0 16px;order:-1'; el.onclick = e => { e.stopPropagation(); refuse(o); }; el.addEventListener('pointerdown', e => e.stopPropagation()); box.prepend(el); stay = { o, el };
@@ -180,7 +182,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   function press() {
     near = null; let wants = null; if (!busy()) for (const o of homes) {
       if (!o.art || !o.v || o.joining || o.d > o.row.r + 4) continue; const s = o.step, v = o.v.b;
-      if (!s) { offer(o, 'join', v.x, v.z, v.y, 2.6, 'friend', t('hab.yes'), species(o), () => join(o)); if (near?.id === o.id + '.join' && !o.no) wants = o; continue; }
+      if (!s) { if (o.d > o.row.r + REACH - 0.2) continue; /* further away the server says 'far' */ offer(o, 'join', v.x, v.z, v.y, 2.6, 'friend', t('hab.yes'), species(o), () => join(o)); if (near?.id === o.id + '.join' && !o.no) wants = o; continue; }
       const r = s.r ?? 2, L = k => (s.label ? t.of(s.label) : t('hab.' + k));
       if (s.kind === 'turn') s.parts.forEach((q, i) => { if (o.play.state[i] !== q.goal || s.parts.length === 1) offer(o, 't' + i, q.at[0], q.at[1], o.y, r, ICON.turn, L('turn'), '', () => touch(o, i)); });
       else if (s.kind === 'repeat' || s.kind === 'light') { s.spots.forEach((q, i) => { if (s.kind === 'repeat' || !o.play.state.includes(i)) offer(o, 's' + i, q.at[0], q.at[1], o.y, r, ICON[s.kind], L(s.kind), '', () => touch(o, i)); }); if (!near && (s.kind === 'repeat' || s.order) && !o.demo && o.seen) offer(o, 'again', v.x, v.z, v.y, 1.9, 'again', t('hab.again'), species(o), () => { o.play.reset(); o.show = 0.05; }); }
@@ -216,7 +218,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   const tmp = new THREE.Vector3(), floor = Math.floor;
 
   function update(dt) {
-    if (closed) return; dt = min(dt, 0.1); T += dt; tick -= dt; const look_ = tick <= 0; if (look_) tick = 0.1; if ((again -= dt) < 0) { again = 5; for (const o of homes) sync(o); } marks.clear();
+    if (closed) return; dt = min(dt, 0.1); T += dt; calm = max(0, calm - dt); tick -= dt; const look_ = tick <= 0; if (look_) tick = 0.1; if ((again -= dt) < 0) { again = 5; for (const o of homes) sync(o); } marks.clear();
     for (const o of homes) {
       o.d = hypot(me.x - o.x, me.z - o.z); const from = o.step?.marks?.[0], far = min(o.d, from ? hypot(me.x - from[0], me.z - from[1]) + 8 : 1e9);
       if (far > SEE) { if (o.v) away(o); if (o.art) o.art.group.visible = false; continue; }
@@ -238,8 +240,8 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   for (const o of homes) sync(o);
   const off = store.on(() => { if (!closed) for (const o of homes) sync(o); });
   return {
-    get near() { return near; }, homes, update,
-    nearest() { let b = null, d = 1e9; for (const o of homes) { const h = homeOf(store.state.homes, o.id); if (h.n) continue; const e = hypot(o.x - me.x, o.z - me.z); if (e < d) { d = e; b = o; } } return b && { id: b.id, x: b.x, y: b.y, z: b.z, name: t.of(b.row.name) }; },
+    get near() { return near; }, get busy() { return calm > 0; }, homes, update,
+    nearest() { let b = null, d = 1e9; const have = new Set(store.state.creatures?.map(c => c.species)); for (const o of homes) { if (homeOf(store.state.homes, o.id).n) continue; const e = hypot(o.x - me.x, o.z - me.z) + (have.has(o.id) ? 1e6 : 0); if (e < d) { d = e; b = o; } } /* somebody new first: your first friend may live next to the camp, and then the guide had nothing to say */ return b && { id: b.id, x: b.x, y: b.y, z: b.z, name: t.of(b.row.name) }; },
     visitor: id => homes.find(o => o.id === id)?.v ?? null, REACH,
     dispose() { closed = true; off(); ask(null); for (const o of homes) { away(o); for (const s of [...o.bodies, ...Object.values(o.solid).flat()]) s.away(); if (o.art) { w.scene.remove(o.art.group); o.art.dispose?.(); } } marks.free(); w.scene.remove(G); },
   };
