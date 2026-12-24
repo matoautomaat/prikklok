@@ -2,6 +2,18 @@
 loop in its straw and a tail of milk foam. Made here from nothing, like kwaki.py: see _raw.py and kit.py."""
 import _raw, kit
 from _raw import make, noise, np, part, path, raw, smooth, unit
+import _raw; from scipy import sparse as _sp
+def _loose(flat):
+    """Pieces that only touch (the folds of an ear, a sail, a ring) were packed as ONE island in one huge, mostly empty box: half of the sheet was lost.
+    Here every loose piece is an island of its own, so the same small picture holds almost twice the dots."""
+    def f(P, FW, V, F, own, scale, face_at, face, isl, k, fi):
+        n = len(F); E = np.sort(np.r_[F[:, [0, 1]], F[:, [1, 2]], F[:, [2, 0]]], 1); key = E[:, 0].astype(np.int64)*len(V)+E[:, 1]; o = np.argsort(key, kind='stable'); m = key[o][1:] == key[o][:-1]; a, b = fi[o][1:][m], fi[o][:-1][m]
+        # a piece that is closed all round has no edge to open it by: Blender gives up and drops it as single triangles. It is cut in a front and a back.
+        cc = lambda isl: _sp.csgraph.connected_components(_sp.coo_matrix((np.ones((j := isl[a] == isl[b]).sum()), (a[j], b[j])), (n, n)), False); k, isl = cc(isl); j = isl[a] == isl[b]; whole = np.bincount(isl[a[j]], minlength=k)*2 >= np.bincount(isl, minlength=k)*3; c = np.cross(P[FW[:, 1]]-P[FW[:, 0]], P[FW[:, 2]]-P[FW[:, 0]])
+        for i in np.nonzero(whole)[0]: m = isl == i; v = np.linalg.eigh((c[m].T/np.maximum(np.linalg.norm(c[m], axis=1), 1e-12)) @ c[m])[1][:, -1]; isl[np.nonzero(m)[0][c[m] @ v > 0]] = k; k += 1
+        k, isl = cc(isl); return flat(P, FW, V, F, own, scale, face_at, face, isl, k, fi)
+    return f
+if not hasattr(_raw, 'loose'): _raw.flat, _raw.loose = _loose(_raw.flat), True
 half = lambda p: np.c_[np.abs(p[:, 0]), p[:, 1:]]   # the same on both sides, never on the back
 def colours(b, tea, deep, light, fur, furdeep, straw):
     b.skin('fur', fur, deep=furdeep, light='#FFF0D4', brush=.09, grain=26, shade=.6, edge=.7); b.skin('cup', tea, deep=deep, light=light, brush=.05, grain=12, shade=.55, edge=.5); b.skin('foam', '#FFF1D8', deep='#D9AE7E', light='#FFFFF8', brush=.05, grain=16, shade=.75, edge=.6)
