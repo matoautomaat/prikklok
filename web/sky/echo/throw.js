@@ -89,7 +89,7 @@ export const SWING = 0.52, LET = 0.17; // s: the whole swing, and when it leaves
 export async function createThrow({ C, w, cam, me, p, X, ui, audio, fx, store, save, root, input, you, t, wild = () => null, craft = () => null, free = () => true, on = {} }) {
   const doc = root.ownerDocument, zh = t.lang === 'zh', nav = createNav(C), scene = w.scene, say = (k, o) => audio?.play?.(k, o);
   const [shapes, pics] = await Promise.all([import('./craft_shapes.js').catch(() => null), import('./craft_art.js').catch(() => null)]);
-  const geos = {}, geoOf = k => (geos[k] ||= (() => { let g = null; try { g = shapes?.lanternShape?.(k); g = g?.isBufferGeometry ? g : g?.geometry || null; } catch { g = null; } return g || plainLamp(k); })());
+  const geos = {}, geoOf = k => (geos[k] ||= (() => { let g = null; try { g = shapes?.lanternShape?.(k); g = g?.isBufferGeometry ? g : g?.geometry || null; if (g) { g = g.clone(); g.center(); } } catch { g = null; } return g || plainLamp(k); })());
   const paint = w.look.toon({ kind: 'plain', vertexColors: true, glow: 0.5, side: THREE.DoubleSide }), soft = () => new THREE.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, side: THREE.DoubleSide, fog: false, toneMapped: false });
   const flat = [soft(), soft()], F = flower(), A = trace(), petals = new THREE.Mesh(F.g, flat[0]), line = new THREE.Mesh(A.g, flat[1]), map = eyes(doc), eye = new THREE.Sprite(new THREE.SpriteMaterial({ map, transparent: true, depthWrite: false, fog: false, toneMapped: false }));
   petals.name = 'lantern_flower'; line.name = 'lantern_arc'; eye.name = 'lantern_eye'; petals.renderOrder = 3; line.renderOrder = 4; eye.renderOrder = 7; for (const m of [petals, line, eye]) { m.frustumCulled = false; m.visible = false; m.castShadow = m.receiveShadow = false; scene.add(m); }
@@ -239,7 +239,7 @@ export async function createThrow({ C, w, cam, me, p, X, ui, audio, fx, store, s
       if (swing.t < SWING) { const was = swing.t; swing.t += dt; if (was < LET && swing.t >= LET && !swing.sent) fling(); } inHand(); lamps(dt); arcs(); eyes_(dt); tips(dt);
     },
     stop() { hands.off(); near = null; button(); tip.classList.remove('is-on'); tipKey = null; line.visible = eye.visible = false; }, // a fight or a scene begins; what is in the air simply goes on
-    dispose() { if (dead) return; if (L?.phase === 'open' && !L.done) wild()?.free?.(L.id); this.stop(); dead = true; input?.toss?.(null); root.classList.remove('can-throw'); tip.remove(); if (X.body === pull) X.body = null; for (const o of [L, ...lying]) if (o) scene.remove(o.m); if (holding.m) scene.remove(holding.m); for (const m of [petals, line, eye]) scene.remove(m); F.g.dispose(); A.g.dispose(); for (const m of flat) m.dispose(); map?.dispose(); eye.material.dispose(); if (!shapes) for (const g of Object.values(geos)) g.dispose(); },
+    dispose() { if (dead) return; if (L?.phase === 'open' && !L.done) wild()?.free?.(L.id); this.stop(); dead = true; input?.toss?.(null); root.classList.remove('can-throw'); tip.remove(); if (X.body === pull) X.body = null; for (const o of [L, ...lying]) if (o) scene.remove(o.m); if (holding.m) scene.remove(holding.m); for (const m of [petals, line, eye]) scene.remove(m); F.g.dispose(); A.g.dispose(); for (const m of flat) m.dispose(); map?.dispose(); eye.material.dispose(); for (const g of Object.values(geos)) g.dispose(); },
   };
 }
 export const lampName = (q, zh) => nameOf(q, zh);
