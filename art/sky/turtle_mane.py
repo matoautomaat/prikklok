@@ -1,0 +1,74 @@
+"""WOLKENTUIN, the living lion turtle: the loose hair of its mane, the short hair of its chin and its whiskers, as bent ribbons that lie on the body of the
+mane (turtle_head.py) in clumps, like roof tiles, and their picture (mane.webp: five strips of hair, then a hanging root, a fern and a vine for the shell)."""
+from softbody import *
+import turtle_head as H
+from turtle_head import C, flow, deep, ramp, mane_, jawed, spin, HINGE, OPEN, INK
+
+def step_out(b, p, e=.35):
+    """how far from the skin, and which way is out"""
+    K = A((1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)).reshape(4, 3); return b.ask(p), unit(sum(b.ask(p + k * e)[:, None] * k for k in K))
+class Hair:
+    def __init__(s): s.V, s.N, s.U, s.K, s.F = [], [], [], [], []
+    def ribbon(s, L, M, wide, strip, u0, u1, jaw, wind, stiff=.8, bend=.18):
+        """L: its middle line, M: the ways out of the body under it. The light on it is that of the body below: one soft mane, no planks"""
+        n = len(L) - 1; k0 = len(s.V); base = np.clip((L[0][0] - H.N0[0]) / (H.HJ[0] - H.N0[0]), 0, 1)
+        for j in range(n + 1):
+            u = j / n; d = unit(L[min(j + 1, n)] - L[max(j - 1, 0)]); m = M[j]; e = unit(np.cross(d, m)); w = wide * (.62 + 1.15 * u - 1.35 * u * u); own = unit(m - d * (m @ d))
+            for g in (-1, 1): s.V.append(L[j] + e * g * w - m * w * bend); s.N.append(unit(m * stiff + own * (1 - stiff) + e * g * .30)); s.U.append(((strip + (u0 if g < 0 else u1)) / 8, .006 + .988 * u)); s.K.append((jaw, base, wind * (.02 + .98 * u ** 1.7)))
+            if j: a = k0 + 2 * j; s.F += [(a - 2, a - 1, a), (a - 1, a + 1, a)]
+    def out(s): return np.array(s.V), np.array(s.N), np.array(s.U), np.array(s.K), np.array(s.F)
+def tresses(b, many, segs, seed=5, whiskers=True, wide=1.0):
+    """loose hair of one side. many: how many ribbons on the mane"""
+    r = np.random.default_rng(seed); X = []
+    while len(X) < many * 14:                                                  # places spread evenly over the body of the mane
+        x = r.uniform(-30, 7.6, 4000); a = r.uniform(0, PI, 4000); p, N = mane_.on(x, a); J = np.interp(x, np.linspace(mane_.x0, mane_.x1, mane_.n), mane_.R.max(1)) / 24; J *= np.sqrt(1 + (1 / np.maximum(np.abs(np.hypot(N[:, 1], N[:, 2])), .25)) ** 2) / 2.2; keep = (r.random(4000) < J) & ~((x > 4.6) & (a < 1.9)) & (np.linalg.norm(p - A(-1.4, 7.2, 13.0), axis=1) > 3.7); X += list(np.c_[p, N, x, a][keep])
+    X = np.array(X); clumps = many // 5; gap = 1.55 * math.sqrt(3300 / many) * .62; pick = []; grid = {}
+    for i in range(len(X)):                                                    # not too near each other
+        c = tuple(np.floor(X[i, :3] / gap / 1.9).astype(int)); near = [j for d in np.ndindex(3, 3, 3) for j in grid.get(tuple(np.add(c, d) - 1), [])]
+        if len(pick) < clumps and all(np.linalg.norm(X[i, :3] - X[j, :3]) > gap * 1.9 for j in near): pick.append(i); grid.setdefault(c, []).append(i)
+    n = len(pick); each = many // n; Q = X[pick][:, :3]; ask = np.repeat(Q, each, 0); rank = np.tile(np.arange(each), n); who = np.repeat(np.arange(n), each); m = len(ask)
+    nn = X[pick][:, 3:6][who]; d0 = flow(ask); side = unit(np.cross(d0, nn)); off = ((rank + .5) / each - .5)[:, None] * side * gap * 2.0 + r.normal(size=(m, 1)) * d0 * 1.1 + side * r.normal(size=(m, 1)) * .3; p = ask + off
+    dk = deep(p); x = p[:, 0]; al = np.arctan2(p[:, 2], p[:, 1] + 1); front = sm(-1.5, 3.8, x); L = mix(mix(9.0, 13.5, sm(.35, .9, dk)), 4.2, front * sm(2.4, 1.9, al)) * (1 - .32 * sm(.8, .3, al)) * mix(1, .80, sm(2.0, 2.8, al)); one = r.uniform(.80, 1.22, n)[who]; L = L * one * r.uniform(.86, 1.12, m); curl = r.normal(size=n)[who] * .16; ph = r.uniform(0, TAU, n)[who]; lift = r.uniform(.2, .75, m) * mix(1, .45, front)
+    path, ways = [], []; p = p + C
+    for j in range(segs + 1):
+        u = j / segs; hgt = -.30 + (lift + .35) * math.sin(min(1, u * 1.5) * PI / 2) - .35 * u * u; d, w = step_out(b, p); k = np.where(d < 1.6, .85, np.where(d < 4, .30, 0)); p = p + w * ((hgt - d) * k)[:, None]; path.append(p.copy()); ways.append(w); q = p - C; f = flow(q); f = f - w * (f * w).sum(1, keepdims=True) * np.where(d < 2.5, .85, .2)[:, None]; s_ = np.cross(f, w); f = unit(f + s_ * (curl * 1.2 * np.cos(u * 4 + ph))[:, None] + A(0, -.14, 0) * u - off * (.10 * u))
+        p = p + f * (L / segs)[:, None]; p[:, 2] = np.maximum(p[:, 2], .05)
+    h = Hair(); dk = dk + r.normal(size=n)[who] * .06 + r.normal(size=m) * .04; strip = np.where(dk < .20, 0, np.where(dk < .46, 1, np.where(dk < .74, 2, 3))); loose_ = r.random(m) < .025; strip = np.where(loose_, 4, strip); W = wide * r.uniform(.95, 1.45, m) * (1 - .38 * front); fl = r.random(m) < .5; ways = np.array(ways); ways = unit(ways + np.array([ways.mean(0)]) * .6)
+    order = np.argsort(p[:, 0])
+    for i in order: a, c = (.02, .98) if fl[i] else (.98, .02); h.ribbon([q[i] for q in path], ways[:, i], W[i], strip[i] if strip[i] else 0, a if strip[i] else min(a, .84), c if strip[i] else min(c, .84), 0, mix(.12, .62, sm(.1, .7, dk[i])) * (1 - .5 * front[i]))
+    # the chin: short pale hair that hangs from the jaw; it goes with it
+    few = 26 if segs > 3 else 12; G = lambda v: HINGE + (v - HINGE) @ spin(-OPEN)
+    for i in range(few): t = (i + .5) / few; x_ = 16.0 - 5.2 * ((i * .618) % 1); z_ = .2 + 3.7 * t; y_ = -10.4 + .055 * z_ * z_ + .10 * max(0, 14.5 - x_); l = r.uniform(1.7, 2.6) * (1.1 - .3 * t); w = A(.55, -.45, .5 * t + .05); w = unit(w); L_ = [G(C + A(x_, y_, z_) + A(-.25 * u, -1, .12 * t) * l * u + w * .12 * math.sin(u * 3)) for u in np.linspace(0, 1, 3)]; h.ribbon(L_, [unit(w @ np.eye(3))] * 3, .85, 0, .02, .84, 1, .10)
+    if whiskers:
+        for i, (y0, n_) in enumerate(((-3.45, 2), (-4.3, 2), (-5.15, 2))):
+            for j in range(n_): o = A(15.4 - j * 1.6, y0, 5.3 + .1 * j); l = r.uniform(5.5, 8); d = unit(A(-.55 - .15 * j, -.08 - .16 * i, .85)); L_ = [C + o + d * l * u + A(-.10, -.22, 0) * l * u * u for u in np.linspace(0, 1, 4)]; h.ribbon(L_, [unit(A(.5, .7, .3))] * 4, .085, 0, .91, .97, 0, .05)
+    return h.out()
+def picture_of_hair(size=1024):
+    """eight strips: five of hair (root above, tips below), a hanging root, a fern and a vine"""
+    r = np.random.default_rng(6); w = size // 8; col = np.zeros((size, size, 3), F4); al = np.zeros((size, size), F4); v = (np.arange(size) + .5) / size; X = np.arange(w); one = lambda c: np.array(c)
+    ends = [(.10, .30), (.30, .44), (.56, .70), (.80, .98), (.30, .44)]        # where on the ramp of the mane a strip begins and ends
+    for s in range(5):
+        a_, b_ = [ramp(np.array([e]))[0] for e in ends[s]]; ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4); full = .86 if s == 0 else 1.0
+        many = 190 if s < 4 else 26; k2 = 2.6 if s == 3 else 0
+        for k in range(many):
+            x0 = r.uniform(.05, .95); lob = (.28 if x0 < .5 else .72) if s == 3 else .5; x1 = lob + (x0 - lob) * r.uniform(.25, .95) + r.normal() * .05; end = (r.uniform(.50, 1.0) if k > many * .35 else r.uniform(.40, .72)); x = mix(x0, x1, v ** 1.5) + (.028 * np.sin(v * r.uniform(3, 6) + r.uniform(0, 6)) + .010 * np.sin(v * r.uniform(9, 16) + k)) * v; th = r.uniform(.006, .0145) * np.clip((end - v) / .34, 0, 1) ** .6 * np.clip(v / .02 + .5, 0, 1); d = np.abs((X[None] + .5) / w - x[:, None]); a = np.clip((th[:, None] - d) * w + .5, 0, 1) * (v < end)[:, None]; tone = r.uniform(.66, 1.22) * mix(.62, 1.05, k / many); c = mix(a_, b_, W1(sm(.05, .95, v + r.normal() * .14)))
+            if s in (2, 3) and r.random() < .10: c = mix(c, H.GREY_, .55)
+            c = c * tone; c = c[:, None] * (1 - .28 * np.clip(d / np.maximum(th[:, None], 1e-4), 0, 1)[..., None]); ro = mix(ro, c, a[..., None]); ra = np.maximum(ra, a)
+        if s < 4: f = sm(.55, .20, v)[:, None] * (np.abs((X[None] + .5) / w - .5) < .485); ro = np.where((ra < .5)[..., None], mix(a_, b_, W1(v))[:, None] * .52, ro); ra = np.maximum(ra, (f > .45) * 1.0)          # near the root no holes
+        if s == 0: k = int(w * .88); ro[:, k:] = hexc('#EDE6D4'); ra[:, k:] = 0; ra[:, int(w * .895):int(w * .985)] = 1        # one strip of plain pale: whiskers
+        col[:, s * w:(s + 1) * w] = ro; al[:, s * w:(s + 1) * w] = ra
+    for s in range(5, 8):
+        ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4)
+        def dab(cx, cy, rx, ry, a, c):
+            x, y = np.meshgrid((X + .5) / w, v * 8); ca, sa = math.cos(a), math.sin(a); dx, dy = x - cx, y - cy; p, q = (dx * ca + dy * sa) / rx, (-dx * sa + dy * ca) / ry; k = np.clip((1 - p * p - q * q) * min(rx, ry) * w * .6, 0, 1); ro[:] = mix(ro, np.asarray(c) * (1 - .35 * np.exp(-(q / .16) ** 2))[..., None], k[..., None]); ra[:] = np.maximum(ra, k)
+        if s == 5:                                                              # roots with moss
+            for k in range(12): x0 = r.uniform(.2, .8); end = r.uniform(.3, 1); x = x0 + .05 * np.sin(v * r.uniform(4, 12) + k) + (r.uniform(-.2, .2)) * v; th = .035 * np.clip((end - v) / end, 0, 1) ** .6; d = np.abs((X[None] + .5) / w - x[:, None]); a = np.clip((th[:, None] - d) * w + .5, 0, 1) * (v < end)[:, None]; ro = mix(ro, (mix(hexc('#6B4A33'), hexc('#8FA24E'), r.uniform() ** 1.5) * (r.uniform(.7, 1.1)))[None, None], a[..., None]); ra = np.maximum(ra, a)
+        else:
+            for j in range(30 if s == 6 else 72):
+                y = 8 * (.02 + .95 * j / (30 if s == 6 else 72)); g = mix(hexc('#4F7A38'), hexc('#A8C25A'), r.uniform())
+                if s == 6: l = .40 * math.sin(PI * min(1, .25 + .8 * (1 - j / 30))); [dab(.5 + e * l * .5, y + l * .25, l * .55, .075, e * .45, g) for e in (-1, 1)]
+                else: dab(.5 + .16 * math.sin(j * .7) + r.uniform(-.24, .24), y, .15, .20, r.uniform(-.8, .8), g)
+            x, y = np.meshgrid((X + .5) / w, v); k = np.clip((.014 - np.abs(x - .5 - (.16 * np.sin(y * 44 * .7 / .95) if s == 7 else 0))) * w, 0, 1); ro = mix(ro, hexc('#5B6B34'), (k * (1 - ra))[..., None]); ra = np.maximum(ra, k)
+        col[:, s * w:(s + 1) * w] = ro; al[:, s * w:(s + 1) * w] = ra
+    from scipy.ndimage import distance_transform_edt as edt
+    i = edt(al < .5, return_distances=False, return_indices=True); return np.concatenate([np.where(al[..., None] > .5, col, col[tuple(i)]), al[..., None]], -1)
