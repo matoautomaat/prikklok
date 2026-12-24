@@ -36,3 +36,8 @@ test('you: one tap is one round, the bite leaves the plate at the pick, fast tap
   const E = createEater({ thing: () => new THREE.Mesh(new THREE.BufferGeometry()), reach() {} }); let left = 9, faces = new Set(); E.begin('rice', [0, 0.76, 0.47]); for (let k = 0; k < 9; k++) { E.bite(() => left--); for (let i = 0; i < 12; i++) { const q = E.tick(1 / 30); faces.add(q.face); E.bend(by); assert.ok([...E.tip.toArray(), q.lean, q.nod].every(Number.isFinite)); } }
   for (let i = 0; i < 300; i++) { E.tick(1 / 30); E.bend(by); } assert.equal(left, 0, 'nine taps, nine bites'); assert.ok(faces.has('hup'), 'the mouth opens'); E.bite(() => {}); for (let t = 0; t < 1; t += 1 / 60) { E.tick(1 / 60); E.bend(by); } assert.ok(E.tip.distanceTo(E.lips) < 0.015, 'the point is in the mouth'); E.end(); assert.equal(E.on, null);
 });
+
+test('the arm of the player is really set in the game: the line that bends the body is code, not swallowed by a comment', async () => { // it happened once: nobody ate, and all sums were green
+  const { readFileSync } = await import('node:fs'), code = readFileSync(new URL('../../web/sky/echo/resto_play.js', import.meta.url), 'utf8').split('\n').map(l => l.replace(/\/\/.*$/, '')).join('\n');
+  assert.match(code, /e\?\.bend\?\.\(you\.bones\)/); assert.match(code, /dine\.bend\(by\)/); assert.match(code, /m\.bent = true/);
+});
