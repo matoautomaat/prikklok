@@ -53,11 +53,11 @@ try {
   console.log('Entering temple', ready);
   // The runner may still be settling on the floor when assets finish loading.
   await page.waitForFunction(() => {
-    if (document.querySelector('.rt-hunt')?.offsetWidth) return true;
+    if (document.querySelector('.rt-weapon')?.offsetWidth) return true;
     window.advanceTemple(false);
     return false;
   }, null, { timeout: 15_000 });
-  await page.locator('.rt-hunt').tap({ timeout: 10_000 });
+  await page.locator('.rt-weapon').tap({ timeout: 10_000 });
   await page.waitForFunction(() => window.__sky.parts.combat.fight);
   console.log('Encounter started');
   await page.evaluate(zoom => {

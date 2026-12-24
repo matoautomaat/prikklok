@@ -1,0 +1,115 @@
+// The five giants in the real-time fight: how a body of ten metres moves, warns, opens, changes and ends. The rules
+// (rt_threats.js, rt_joints.js) only say what happens; nothing here is ever read back by them.
+// One file per giant (view_giant_wing.js ...): { clips, bare, daze, roar, end, heart, see, cue, last }. This file plays them on the
+// clock of the rules, and holds what they share: feathers, dust, light, soft thunder underfoot, the way a storm looks.
+import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
+import { compile } from '../echo/beasts/_move.js';
+import { DT } from './rt_space.js';
+import { giantSound } from './sound_giant.js';
+import wing from './view_giant_wing.js';
+import four from './view_giant_four.js';
+
+const { sin, cos, PI, min, max, abs, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
+const KINDS = { donderwiek: wing, ...four }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken']);
+export const giantOf = e => KINDS[e?.boss];
+const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
+
+export function createGiants({ ink, camera, cam, floor, beast, audio }) {
+  const states = new Map(), sound = giantSound(audio), p = V(), q = V(), r = V(), u = V(), v = V(), w = V(), ax = V(), ay = V();
+  const flakes = Array.from({ length: 72 }, () => ({ left: 0, at: V(), v: V() })), puffs = Array.from({ length: 22 }, () => ({ left: 0, at: V(), v: V() }));
+  const view = [ax, ay];
+  let age = 0, nf = 0, np = 0, low = false, reduced = false, now = null;
+
+  // ---- tools for the files of the giants
+  const K = {
+    ink, sound, p, q, r, u: V(), v: V(), view, smooth, clamp,
+    get age() { return age; }, get eye() { return camera.position; }, get low() { return low; }, get reduced() { return reduced; }, get fight() { return now; },
+    bone(out, B, name, x = 0, y = 0, z = 0) { // a place on the body; x y z in metres along the way it looks
+      const b = B.body, i = b?.form.rig.by[name]; if (i === undefined) return out.set(B.root.position.x, B.root.position.y + 4, B.root.position.z);
+      b.mesh.localToWorld(out.fromArray(b.move.gp, i * 3)); const a = B.root.rotation.y; out.x += x * cos(a) + z * sin(a); out.z += z * cos(a) - x * sin(a); out.y += y; return out;
+    },
+    ground: (x, z, y) => { const g = floor(x, z, y); return Number.isFinite(g) ? g : y; },
+    // a round light towards the lens, soft at its edge
+    orb(at, size, col, a0, a1 = 0, n = 14) {
+      for (let i = 0; i < n; i++) { const s = i * TAU / n, t = s + TAU / n; u.copy(at).addScaledVector(ax, cos(s) * size).addScaledVector(ay, sin(s) * size); v.copy(at).addScaledVector(ax, cos(t) * size).addScaledVector(ay, sin(t) * size); ink.quad(at, at, u, v, col, a0, a1); }
+    },
+    // a flat shape on the ground: points [x, z] seen from above, turned to yaw
+    flat(at, yaw, points, col, a0, a1 = a0) {
+      const c = cos(yaw), s = sin(yaw), put = (o, [x, z]) => { o.set(at.x + x * c + z * s, 0, at.z + z * c - x * s); o.y = K.ground(o.x, o.z, at.y) + .09; }; u.set(at.x, at.y + .09, at.z);
+      for (let i = 0; i < points.length; i++) { put(v, points[i]); put(w, points[(i + 1) % points.length]); ink.quad(u, u, v, w, col, a0, a1); }
+    },
+    ring: (at, y, size, wide, col, a) => ink.loop(at, y, size, wide, col, a),
+    feather(at, speed, col, life = 2.4, size = .5, up = 1) { const f = flakes[nf++ % flakes.length], t = random() * TAU, s = speed * (.4 + random()); f.at.copy(at); f.v.set(sin(t) * s, up * (.5 + random()) * speed * .6, cos(t) * s); f.left = f.life = life * (.7 + random() * .6); f.col = col; f.size = size * (.6 + random() * .8); f.spin = random() * TAU; f.turn = (random() - .5) * 7; },
+    dust(at, n, size, out, col = 0xd9ccb4, up = .5) { for (let i = 0; i < n * (low ? .5 : 1); i++) { const f = puffs[np++ % puffs.length], t = i * TAU / n + random() * .4; f.at.set(at.x + sin(t) * size * .8, K.ground(at.x, at.z, at.y) + .25, at.z + cos(t) * size * .8); f.v.set(sin(t) * out, up, cos(t) * out); f.left = f.life = .75 + random() * .35; f.size = size * (.35 + random() * .25); f.col = col; } },
+    // the ground gives a little: never more than a few centimetres of the lens, and not when shaking is off
+    quake(k) { if (!reduced) cam?.kick?.(13 + 12 * clamp(k)); },
+  };
+
+  const act = (G, name) => { const c = G.clips[name] || G.clips[G.like?.[name]] || G[name]; return c && (c.tracks ? c : compile(c)); };
+  function state(B, e) {
+    let s = states.get(B); if (!s) states.set(B, s = { clip: null, cue: null, open: 0, end: -1, strikes: [], x: e.x, z: e.z, walk: 0, side: 1, phase: e.phase, storm: 0, jolt: 0 }); return s;
+  }
+  function play(B, s, clip, name) { if (s.clip === clip && B.now === clip) return; const hit = B.what === 'hit' && !B.time; B.stop(); B.start(clip, name); s.clip = clip; if (hit) B.do('hit'); }
+  // A clip never reaches its own end by itself, so a blow can still make the body flinch on top of it.
+  const stay = (B, dt) => { if (B.now && !B.now.loop && B.time + dt >= B.now.dur - .02) B.time = B.now.dur - .02 - dt; };
+
+  function creature(F, e, dt) {
+    const G = giantOf(e), B = beast(e); if (!B?.body) return; if (G.build && !G.built) { G.build(B.body.form.acts); G.built = true; } const s = state(B, e);
+    // so big a body needs room: it is drawn a little further back when it stands on top of you, so you always see yourself (the rules know nothing of it)
+    const to = F.player, off = e.hp <= 0 ? s.shift || 0 : e.cue?.move === 'charge' && e.cue.t > e.cue.duration ? 0 : max(0, G.room - hypot(e.x - to.x, e.z - to.z)); s.shift = (s.shift || 0) + (off - (s.shift || 0)) * (1 - Math.exp(-7 * dt)); const ry = B.root.rotation.y; B.root.position.x -= sin(ry) * s.shift; B.root.position.z -= cos(ry) * s.shift;
+    if (e.hp <= 0) return dying(G, s, B, e, dt);
+    const c = e.cue, wind = c ? c.t / c.duration : 0, clip = c && act(G, c.id);
+    if (s.roar > 0) s.roar -= dt;
+    if (e.broken > 0 || e.stun > .3 || e.stuck > 0) { play(B, s, act(G, 'daze'), 'g-daze'); stay(B, dt); s.cue = null; B.mood('worried'); }
+    else if (c && clip) {
+      if (s.cue !== c) { s.cue = c; s.roar = 0; play(B, s, clip, 'g-' + c.id); B.time = 0; }
+      if (wind < 1) { const t = min(wind, max(wind - DT / c.duration, B.time + dt / c.duration)); B.time = max(0, t - dt); } else if (B.time < 1) B.time = 1 - dt; // the blow and the picture of the blow are one
+      stay(B, dt); B.mood('keen');
+    } else if (s.roar > 0) { play(B, s, act(G, 'roar'), 'g-roar'); B.mood('keen'); }
+    else if (e.weak > .12) { if (s.clip === act(G, 'bare') || B.time > 1.12 || !B.now) { play(B, s, act(G, 'bare'), 'g-bare'); stay(B, dt); } B.mood('worried'); }
+    else if (s.clip === act(G, 'bare') || s.clip === act(G, 'daze')) { play(B, s, act(G, 'shut'), 'g-shut'); s.clip = null; }
+    if (!c) s.cue = null;
+    const bare = e.weak > 0 || e.broken > 0 ? 1 : 0; s.open += (bare - s.open) * (1 - Math.exp(-(bare ? 9 : 5) * dt)); s.jolt = max(0, s.jolt - dt * 3);
+    B.glow(max(c && wind < 1 ? wind * .7 : 0, s.open * .8, s.jolt));
+    // its own weight: every few steps the ground answers
+    const gone = hypot(e.x - s.x, e.z - s.z); s.x = e.x; s.z = e.z; if (G.steps !== false && gone < 2 && !(e.lift > .1) && (s.walk += gone) > 1.9) { s.walk = 0; s.side = -s.side; K.bone(p, B, s.side > 0 ? 'hl3' : 'hr3'); K.dust(p, 5, .55, 1.1); K.quake(.1); sound.play('step', .34); }
+    // it ran or fell right over you and the lens is inside it: then it is a thin shape until it is past, and you still see yourself
+    let near = 99; for (const n of ['head', 'chest', 'hips']) near = min(near, K.bone(p, B, n).distanceTo(camera.position)); const thin = .16 + .84 * smooth((near - G.tall * .36) / (G.tall * .24));
+    s.veil = (s.veil ?? 1) + (thin - (s.veil ?? 1)) * (1 - Math.exp(-(thin < (s.veil ?? 1) ? 16 : 6) * dt)); if (abs(s.veil - B.veil) > .01) B.fade(s.veil > .985 ? 1 : s.veil);
+    G.see(K, B, e, s, dt, wind);
+    draw(G, B, e, s, dt);
+  }
+  function draw(G, B, e, s, dt) { for (let i = s.strikes.length - 1; i >= 0; i--) { const k = s.strikes[i]; k.t += dt; if (k.t > k.life) s.strikes.splice(i, 1); else G.strike?.(K, B, e, s, k, k.t / k.life); } }
+
+  function dying(G, s, B, e, dt) {
+    if (s.end < 0) { s.end = 0; s.beat = 0; s.strikes.length = 0; play(B, s, act(G, 'end'), 'g-end'); B.time = 0; }
+    s.end += dt; s.open = max(0, s.open - dt * .5); if (B.veil < 1) B.fade(min(1, B.veil + dt * 3)); B.mood(s.end > 1.6 ? 'closed' : 'worried'); stay(B, dt); G.last(K, B, e, s, dt); draw(G, B, e, s, dt);
+  }
+
+  function cue(ev) {
+    // -> true: nothing else has to answer this
+    const e = [ev.from, ev.source, ev.to, ev].find(q => q?.boss && giantOf(q)), G = giantOf(e); if (!G) return false; const B = beast(e); if (!B?.body) return false; const s = state(B, e);
+    if (ev.type === 'phase') s.roar = 1.7;
+    if (ev.type === 'impact' && ev.from === e && ev.shape) { const k = { id: e.cue?.id, shape: ev.shape, t: 0, life: .55, seed: random() * 9, n: s.strikes.length }; s.strikes.push(k); G.lands?.(K, B, e, s, k); }
+    if (ev.type === 'weakhit') s.jolt = 1;
+    G.cue?.(K, B, e, s, ev);
+    return OWN.has(ev.type);
+  }
+
+  function flakesDraw(dt) {
+    for (const f of flakes) { if (f.left <= 0) continue; f.left -= dt; f.v.multiplyScalar(Math.exp(-1.5 * dt)); f.v.y -= (f.v.y > -1.3 ? 5 : 0) * dt; f.at.addScaledVector(f.v, dt); f.at.x += sin(age * 2.2 + f.spin) * .5 * dt; const g = K.ground(f.at.x, f.at.z, f.at.y) + .06; if (f.at.y < g) f.at.y = g; else f.spin += f.turn * dt * .5;
+      const a = min(1, f.left * 2), t = f.spin, l = f.size; p.set(sin(t) * cos(t * .7), sin(t * .7) * .5, cos(t) * cos(t * .7)).setLength(l); q.set(-p.z, l * .25 * sin(t * 1.3), p.x).setLength(l * .2);
+      u.copy(f.at).add(p); v.copy(f.at).add(q); w.copy(f.at).sub(q); r.copy(f.at).addScaledVector(p, -.8); ink.quad(u, u, v, w, f.col, a, a); ink.quad(v, w, r, r, f.col, a, a * .7); ink.stroke(u, r, l * .035, 0xeaf0ff, a * .8); }
+    for (const f of puffs) { if (f.left <= 0) continue; f.left -= dt; f.at.addScaledVector(f.v, dt); f.v.multiplyScalar(Math.exp(-2.6 * dt)); const k = f.left / f.life; K.orb(f.at, f.size * (1.9 - k), f.col, .42 * k, 0, 9); }
+  }
+  return {
+    is: e => !!giantOf(e), creature, cue, K,
+    // the place where a blow of yours lands on so big a body: the near side of it, at the height of a blade, or its bare place
+    spot(out, e, me, B = beast(e)) { const s = B && states.get(B), G = giantOf(e); if (s?.open > .5 && B.body) { K.bone(out, B, ...G.heart); out.y = min(out.y, e.y + 3.4); return out; } const d = me ? hypot(me.x - e.x, me.z - e.z) || 1 : 1; out.set(e.x + (me ? (me.x - e.x) / d * min(d, 1.3) : 0), e.y + (e.lift || 0) + 1.7, e.z + (me ? (me.z - e.z) / d * min(d, 1.3) : 0)); return out; },
+    // how high it reaches now, for the lens
+    top(e) { const B = beast(e), h = giantOf(e).tall; if (!B?.body) return h; K.bone(r, B, 'head'); return max(h * .95, min(h * 1.12, r.y - e.y + h * .1)); },
+    frame(F, dt, o) { now = F; age += dt; ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); flakesDraw(dt); },
+    ending: e => { const s = states.get(beast(e)); return giantOf(e) && (!s || s.end < giantOf(e).endTime); },
+    clear() { states.clear(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
+  };
+}

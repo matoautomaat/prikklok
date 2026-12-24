@@ -31,10 +31,10 @@ function pilot(F) {
   // Pace the arrows and stop firing at low HP, so the fight lasts to the end. Only the normal control inputs change the fight.
   const fire = primary.hp > primary.max * Math.max(.2, 1.04 - .9 * frame / 6700);
   let skill = 0;
-  if (frame % 1200 === 33) skill = 23;                         // barrier
+  if (frame % 1200 === 33 || frame % 1200 === 160) skill = 23; // the line round you, on and off again
   else if (frame % 800 === 265) skill = 19;                   // levitate
   else if (fire && frame % 850 === 179) skill = 1;            // electrocute
-  else if (fire && frame % 1200 === 567) skill = 7;           // ignite
+  else if (fire && frame % 1200 === 567) skill = 16;          // a cut that repeats itself
   return {
     x: Math.sin(angle) * strength, z: Math.cos(angle) * strength, dodge, skill,
     // Start locked on, then track the moving boss independently of the left stick.
@@ -99,7 +99,7 @@ async function run(t, noisy) {
   });
   t.after(() => store.close());
   await store.do('start', { species:'porsela' });
-  for (const choice of [{ equip:'offhand0' }, { equip:'bow0' }, { spec:5 }, { skills:[1,23,19,7] }]) {
+  for (const choice of [{ equip:'offhand0' }, { equip:'bow0' }, { spec:5 }, { skills:[1,23,19,16] }]) {
     await store.do('hero', choice);
   }
   const { floor } = combatGround(C);
@@ -138,7 +138,7 @@ async function run(t, noisy) {
   assert.equal(F.player.dead, 0);
   assert.ok(moving >= 6900 && distance > 500, 'continuous movement on the island');
   assert.ok(counts.swing > 35 && counts.dodge > 25 && counts.cast > 12);
-  assert.deepEqual(casts, new Set([1, 7, 19, 23]));
+  assert.deepEqual(casts, new Set([1, 16, 19, 23]));
   assert.ok(reactions.has('surge') && counts.phase === 2);
   assert.equal(F.primary.phase, 3);
   assert.ok(F.primary.hp > 0 && F.hero.hp > 0);

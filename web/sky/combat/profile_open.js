@@ -1,0 +1,68 @@
+// A fight in the open world. Who the animals are, the seed and your strength come from the ticket of the service
+// (echo/rules/hunt.js, readyHunt). Only where everybody stood when it began comes from the phone. The phone and the service put
+// them down with this same function, so both begin on exactly the same spot, or not at all.
+//   placeOpen(C, ticket, open) -> { start, enemies, clock }
+//   open = { at, startled, start: { x, y, z, yaw, vx, vz }, animals: [{ id, x, y, z, yaw }] }   the first animal is the one it began with
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
+import { combatGround } from './profile_ground.js';
+import { bad } from './profile_path.js';
+import { poseCourse } from '../kit.js';
+import { groupOf } from '../echo/rules/mood.js';
+
+export const TICKET = 180000; // so long a ticket is good, ms
+export const REACH = { home: 16, first: 14, you: 10.5, echo: 3.5, speed: 8, lair: 24 };
+// GIANT: where a giant fights from. The one of the lake floats before the bank; in a fight it is just inside the shore.
+export const lairSpot = g => g.id === 'diepbek' ? { x: 32.5, y: g.stand.y, z: g.z, yaw: g.yaw } : { x: g.x, y: g.y, z: g.z, yaw: g.yaw };
+const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
+const fine = (n, max = 500) => Number.isFinite(n) && Math.abs(n) <= max;
+function position(p) {
+  if (![p?.x, p?.y, p?.z, p?.yaw].every(n => fine(n))) bad();
+  return { x: p.x, y: p.y, z: p.z, yaw: p.yaw };
+}
+export const clockOf = at => at % 1440000 / 1000;
+
+export function placeOpen(C, { animals, stats, land }, open) {
+  if (!open || !Number.isSafeInteger(open.at) || !Array.isArray(open.animals) || !open.animals.length || open.animals.length > 4) bad();
+  const clock = clockOf(open.at);
+  poseCourse(C, clock);
+  const { floor, visible } = combatGround(C);
+  const grounded = point => {
+    const y = floor(point.x, point.z, point.y);
+    if (!Number.isFinite(y) || Math.abs(y - point.y) > 1) bad('far');
+    return { ...point, y };
+  };
+  const { vx = 0, vz = 0 } = open.start || {};
+  if (!fine(vx, REACH.speed) || !fine(vz, REACH.speed) || Math.hypot(vx, vz) > REACH.speed + .001) bad();
+  const start = { ...grounded(position(open.start)), vx, vz };
+  const real = open.animals.filter(a => a?.id !== 'echo'), echo = open.animals.find(a => a?.id === 'echo');
+  if (!real.length || real[0] !== open.animals[0] || new Set(real.map(a => a.id)).size !== real.length || echo && (real.length > 1 || open.animals.length > 2)) bad();
+  const lead = animals.find(a => a.id === real[0].id);
+  if (!lead || !lead.boss && real.length > groupOf(stats.level, lead.area, land)) bad();
+  const startled = open.startled === true || undefined, enemies = [];
+  if (lead.boss) { // GIANT: it lives in one place, and that is where it stands
+    const g = C.guards?.find(q => q.id === lead.boss && q.giant), a = position(real[0]);
+    if (!g || real.length > 1 || echo || distance(g, a) > 6) bad('far');
+    const at = grounded(lairSpot(g));
+    if (distance(start, at) > REACH.lair || !visible(start, at)) bad('far');
+    return { start, enemies: [{ ...lead, ...at, yaw: Math.atan2(start.x - at.x, start.z - at.z) }], clock };
+  }
+  for (const a of real) {
+    const w = animals.find(q => q.id === a.id), home = w && C.homes.find(h => h.id === w.home);
+    if (!w || !home || w.home !== lead.home) bad();
+    const at = grounded(position(a)), first = enemies[0] || at;
+    if (distance(home, at) > REACH.home || distance(first, at) > REACH.first || !visible(first, at)) bad('far');
+    if (at === first && (distance(start, at) > REACH.you || !visible(start, at))) bad('far');
+    enemies.push({ ...w, ...at, startled, ...(real.length > 1 ? { pack: real.length } : {}) });
+  }
+  if (echo) {
+    const at = grounded(position(echo));
+    if (distance(enemies[0], at) > REACH.echo || !visible(enemies[0], at)) bad('far');
+    enemies.push({ ...at, id: 'echo', species: lead.species, level: lead.level, family: lead.family, capturable: false });
+  }
+  return { start, enemies, clock };
+}
+// What a fight needs, made of the ticket and the beginning.
+export function openSetup(C, ticket, open) {
+  const { version, map, seed, stats, companions } = ticket;
+  return { version, map, seed, stats, companions, nonlethal: false, ...placeOpen(C, ticket, open) };
+}

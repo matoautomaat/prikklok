@@ -52,7 +52,7 @@ const winner = { ...serverEngine, replay: async () => ({ result: 'win', casts: [
 test('Raijin 0 to 1, the Sovereign 1 to 3 in one go: everything once, and again gives nothing of it', () => {
   const h = heroOf({}), win = b => reward(h, { boss: b, level: 20, casts: [], reactions: [] }, () => .25);
   assert.ok(!win('sovereign').crown); assert.equal(h.quest, 0, 'not without Raijin'); h.bosses = {}; h.bag = h.bag.filter(k => k !== 'celestial'); h.found = h.bag.slice();
-  assert.equal(win('raijin').loot, 'thunder'); assert.equal(h.quest, 1); assert.ok(!h.sovereign && !unlocked(h, 27));
+  assert.equal(win('raijin').loot, 'thunder'); assert.equal(h.quest, 1); assert.ok(!h.sovereign && !unlocked(h, 33));
   const dust = h.dust, a = win('sovereign');
   assert.ok(a.crown); assert.equal(a.loot, 'celestial'); assert.equal(h.quest, 3); assert.ok(h.sovereign && !h.form); assert.equal(h.dust, dust);
   for (let i = 27; i <= 37; i++) assert.ok(unlocked(h, i), 'skill ' + i);

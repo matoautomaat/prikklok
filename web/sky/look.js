@@ -733,15 +733,15 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
   let open_ = false, making = null; const paints = new WeakMap(), met = new WeakMap(), waits = [], sent = new WeakSet(), one = { o: null, traverse(f) { f(this.o); }, traverseVisible() {} };
   const kind = o => 1 << ((o.isSkinnedMesh ? 1 : o.isBatchedMesh ? 2 : o.isInstancedMesh ? (o.instanceColor ? 4 : 3) : o.isPoints ? 5 : 0) + (o.receiveShadow ? 6 : 0)), listOf = m => (Array.isArray(m) ? m : [m]);
   const knows = o => { const k = kind(o); if (!Array.isArray(o.material)) return !!((paints.get(o.material) || 0) & k); return o.material.every(m => (paints.get(m) || 0) & k); }, learn = o => { const k = kind(o); for (const m of listOf(o.material)) paints.set(m, (paints.get(m) || 0) | k); };
-  const look_ = o => { if (!o.material || met.get(o) === o.material) return; const first = !met.has(o); met.set(o, o.material); if (knows(o)) return; if (!open_ || !first) { learn(o); return; } let root = o; while (root.parent && root.parent !== scene) root = root.parent; waits.push({ o, root, mask: o.layers.mask, pics: null, ok: false }); o.layers.mask = 0; };
+  const look_ = o => { if (!o.material || met.get(o) === o.material) return; const first = !met.has(o); met.set(o, o.material); if (knows(o)) return; if (!open_ || !first) { learn(o); return; } let root = o; while (root.parent && root.parent !== scene) root = root.parent; waits.push({ o, root, mask: o.layers.mask || 1 /* SPEED: a fight may have hidden it just now (world.js) */, pics: null, ok: false }); o.layers.mask = 0; };
   function meet(start) { if (start) open_ = true; else if (!open_) return; if (start) { open_ = false; scene.traverse(look_); open_ = true; return; } scene.traverse(look_); if (!making && waits.length) ready_(); }
   function ready_() { // a little of the work for the first that is not ready
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true;
-    const q = waits.find(w => !w.ok && w.root.userData.first) || waits.find(w => !w.ok); if (!q) return show(); // yourself before anybody else
+    let q = null, k = -1; for (const w of waits) { const f = +w.root.userData.first || 0; if (!w.ok && f > k) { q = w; k = f; } } if (!q) return show(); // yourself before anybody else (first: true), and before that who fights you (2)
     if (!q.pics) { q.pics = []; for (const m of listOf(q.o.material)) { for (const k in m) if (m[k]?.isTexture) q.pics.push(m[k]); for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) q.pics.push(t); } }
       if (post) renderer.setRenderTarget(post.full); one.o = q.o; try { making = renderer.compileAsync(one, camera, scene).catch(() => {}).then(() => { making = null; }); } catch { making = null; } finally { renderer.setRenderTarget(null); } return; }
     while (q.pics.length) { const t = q.pics.pop(); if (sent.has(t) || t.isRenderTargetTexture || !t.image || !t.version) continue; sent.add(t); try { renderer.initTexture(t); } catch { /* it goes over when it is drawn */ } return; }
-    learn(q.o); show();
+    learn(q.o); show(); if (waits.length) ready_(); // the next one starts in the same picture
   }
   function show() { // what belongs together appears together: never a creature without its eyes
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true; const busy = new Set(); for (const w of waits) if (!w.ok) busy.add(w.root);

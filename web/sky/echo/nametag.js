@@ -8,11 +8,13 @@ import { FAMILIES, BY_ID } from './rules/species.js';
 import { meetingStars } from './rules/catch.js';
 import { nameOf } from './rules/grow.js';
 import { icon } from '../icons.js';
+import { MARK, says } from '../combat/moods.js';
 import { UNMET, MET, CAUGHT, TAG, stateOf, markOf, chooseTag, worthScan } from './dex.js';
 
 const EVERY = 0.2, CLOSE = 5, TRIES = 3; // s between two looks; so near that the stars of meeting count; how often it tries to tell the book of one kind
 
-export function createNametag({ C, w, me, ui, audio, store, save, root, t, wilds = () => null, giants = () => null }) { // giants: the great ones of a land (echo/peak.js), as { id, on, have, b, wild }; they are not in the count of the book
+export function createNametag({ C, w, me, ui, audio, store, save, root, t, wilds = () => null, giants = () => null, mood = () => null }) { // mood: who attacks first, 'red' or 'yellow' (combat/aggro.js)
+  // giants: the great ones of a land (echo/peak.js), as { id, on, have, b, wild }; they are not in the count of the book
   const el = document.createElement('div'), zh = t.lang === 'zh', m = { id: null, at: 0, last: 0 }, L = [], spare = [], told = new Map(); el.className = 'sky-near'; el.setAttribute('aria-hidden', 'true');
   el.innerHTML = '<p><i></i><b></b><span></span></p><p class="is-low"><em></em><small></small></p>'; (root.querySelector('.sky-wish')?.parentNode || root).append(el); const [dot, name, level, lamp, word] = ['i', 'b', 'span', 'em', 'small'].map(q => el.querySelector(q));
   if (save?.setDex && !save.dex && store.known) save.setDex(markOf(store.state)); // what you have now is not news in the book, what comes from here on is
@@ -29,9 +31,10 @@ export function createNametag({ C, w, me, ui, audio, store, save, root, t, wilds
     const skip = clear.skip; clear.skip = false; for (const q of L) if (q.seen) { const b = q.o.b, y = b.y + Math.max(0.5, (b.h || 0.6) * 0.8); q.seen = clear(C, e[12], e[13], e[14], b.x, y, b.z) > 0.93; } clear.skip = skip;
   }
   function write(q) { // only when something changed
-    const s = store.state, x = q.wild, big = q.o.giant, st = big ? q.o.have ? CAUGHT : MET : stateOf(s, x.species), now = `${x.id}.${st}.${fresh === x.id}`; if (now === key) return; const other = !key.startsWith(x.id + '.'); key = now;
+    const s = store.state, x = q.wild, big = q.o.giant, st = big ? q.o.have ? CAUGHT : MET : stateOf(s, x.species), who = mood(q.o) /* GIANT: also the five */, now = `${x.id}.${st}.${fresh === x.id}.${who}`; if (now === key) return; const other = !key.startsWith(x.id + '.'); key = now;
     if (other) { el.classList.remove('is-in'); void el.offsetWidth; el.classList.add('is-in'); }
     dot.style.background = FAMILIES[BY_ID[x.species].family].color; name.textContent = big ? t.of(q.o.name) : nameOf(x, zh); level.textContent = t('level', { k: x.level }); lamp.innerHTML = icon(st === CAUGHT ? 'lamp1' : 'lamp0'); word.textContent = t(big ? st === CAUGHT ? 'dex.bowed' : 'dex.giant' : st === CAUGHT ? 'tag.have' : 'tag.open');
+    el.querySelector('.rt-mood')?.remove(); if (who) { dot.insertAdjacentHTML('beforebegin', `<u class="rt-mood is-${who}" title="${says(who, (nl, cn) => zh ? cn : nl)}">${MARK[who]}</u>`); } dot.hidden = !!who; name.style.color = who === 'red' ? '#ff8f7d' : who ? '#ffe27a' : '';
     el.classList.toggle('is-have', st === CAUGHT); el.classList.toggle('is-new', fresh === x.id); word.parentNode.dataset.new = t('tag.new'); el.querySelector('.sky-i.is-crown')?.remove(); if (x.elder) dot.insertAdjacentHTML('afterend', icon('crown', 'is-crown'));
   }
   function off() { if (shown) { shown = null; el.classList.remove('is-on'); root.classList.remove('is-near', 'is-near-it'); } button = null; }

@@ -1,6 +1,9 @@
 // One fixed-step input per frame. The client plays the same quantized values as
 // the referee. No positions, velocities, hit results or independent dodge headings.
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { MAX_STEPS } from './rules.js';
+import { HELP, HOLD } from './rt_nature.js';
+import { LAST } from '../echo/rules/spells.js';
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const bad = () => { throw Object.assign(new Error('bad'), { code: 'bad' }); };
@@ -9,19 +12,21 @@ const keys = ['attack', 'dodge', 'lock', 'cycle', 'up', 'down', 'escape'];
 const RESERVED = 1 << 7;
 // The first character: which buttons and numbers a recording speaks. Raise it when a control changes its meaning, so an older
 // recording can never be read with newer buttons (HUNT_VERSION guards the same for the whole simulation). 1: with songs and sparing.
-export const TAPE = '2';
+// 2: without songs. 3: with the two orders to who walks with you. 4: with the eighteen spells.
+export const TAPE = '4';
 const unit = 2 * Math.PI / 1024;
 const angle = yaw => Math.round((yaw % (2 * Math.PI)) / unit) & 1023;
 const radians = i => (i > 512 ? i - 1024 : i) * unit;
 const delta = (a, b) => ((b - a + 512) & 1023) - 512;
 const predict = (before, now) => before < 0 || now < 0 ? now : (2 * now - before) & 1023;
-const validSkill = id => Number.isInteger(id) && id >= 0 && id <= 37;
+const validHeld = id => Number.isInteger(id) && id >= 0 && id <= LAST;
+const validSkill = id => validHeld(id) || id === HELP || id === HOLD; // an order is one press, never held
 
 function pack(input) {
   if (!input || typeof input !== 'object' || Array.isArray(input)) bad();
   const { x = 0, z = 0, skill = 0, held = 0, aim, assist = 1 } = input;
   if (!Number.isFinite(x) || !Number.isFinite(z) || Math.max(Math.abs(x), Math.abs(z)) > 1 + 1e-8 ||
-      !validSkill(skill) || !validSkill(held) || aim != null && !Number.isFinite(aim) ||
+      !validSkill(skill) || !validHeld(held) || aim != null && !Number.isFinite(aim) ||
       !Number.isFinite(assist) || assist < 0 || assist > 1) bad();
   let buttons = 0;
   for (let i = 0; i < keys.length; i++) {
@@ -189,7 +194,7 @@ export function* decodeTape(tape, maxSteps = MAX_STEPS) {
         if (extra & 4) a.assist = read(7);
       }
     }
-    if (a.dir < 0 || (!a.strength && a.dir) || !validSkill(a.skill) || !validSkill(a.held) || a.assist > 100 || a.buttons & RESERVED) bad();
+    if (a.dir < 0 || (!a.strength && a.dir) || !validSkill(a.skill) || !validHeld(a.held) || a.assist > 100 || a.buttons & RESERVED) bad();
     if (extra !== extras(a, last) || mask !== changed(a, last, extra)) bad();
     before = last;
     last = a;

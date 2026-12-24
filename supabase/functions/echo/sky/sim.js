@@ -1,5 +1,6 @@
 // WOK WARS: the rules. No graphics in here, so it runs just as well in a test
 // or (later) on a server. Runners are upright cylinders; every step is 1/60 s.
+import { Math } from './combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { makeCourse } from './places.js';
 import { poseCourse, popping, solidAt, there, rng, STREAM, BANK, PACE } from './kit.js';
 
@@ -71,7 +72,7 @@ function probe(s, x, z, y) { // y: how high you are, for rock whose outline chan
 // land that is too high or too low is left out before the outline is asked. Here and in move().)
 export function floorAt(C, x, z, y, foot = 0) {
   let top = -Infinity;
-  for (const s of C.near(x, z)) { if (s.gone) continue; if (s.kind === 'land') { const h = s.top(x, z); if (!(h <= y + P.STEP && h > top)) continue; } probe(s, x, z, y); if (q.d <= foot && q.top <= y + P.STEP && q.top > top) top = q.top; }
+  const near = C.near(x, z); for (let i = 0; i < near.length; i++) { const s = near[i]; if (s.gone) continue; if (s.kind === 'land') { const h = s.top(x, z); if (!(h <= y + P.STEP && h > top)) continue; } probe(s, x, z, y); if (q.d <= foot && q.top <= y + P.STEP && q.top > top) top = q.top; }
   return top;
 }
 
@@ -276,12 +277,12 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
 
     const near = C.near(p.x, p.z);
     // still under something low: stay down
-    if (p.low && p.slide <= 0) for (const s of near) if (!s.gone && s !== p.ground && !s.crush) { probe(s, p.x, p.z, p.y); if (q.d < P.R && q.top - s.h > p.y + P.H_SLIDE - 0.25 && q.top - s.h < p.y + P.H) { p.slide = 0.05; break; } }
+    if (p.low && p.slide <= 0) for (let i = 0; i < near.length; i++) { const s = near[i]; if (!s.gone && s !== p.ground && !s.crush) { probe(s, p.x, p.z, p.y); if (q.d < P.R && q.top - s.h > p.y + P.H_SLIDE - 0.25 && q.top - s.h < p.y + P.H) { p.slide = 0.05; break; } } }
     p.low2 = p.low && p.slide <= 0.05 && !p.dive; p.low = p.slide > 0;
     const H = p.low ? P.H_SLIDE : P.H;
     // the floor
     let floor = null, ft = -Infinity;
-    if (p.vy <= 0.01) for (const s of near) {
+    if (p.vy <= 0.01) for (let i = 0; i < near.length; i++) { const s = near[i];
       if (s.gone) continue;
       const rise = s.cy - s.py;
       const reach = wasGround ? P.STEP : 0.16;
@@ -319,7 +320,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       p.x += q.nx * k; p.z += q.nz * k; if (into < 0) { const e = into * Math.min(1, out / P.GIVE); p.vx -= q.nx * e; p.vz -= q.nz * e; }
     }
     // walls, ceilings, things that push
-    for (const s of near) {
+    for (let i = 0; i < near.length; i++) { const s = near[i];
       if (s === p.ground || s.gone || s.rail || s.surf === 'soft' && p.y < s.cy - P.STEP) continue;
       if (s.kind === 'land') { const h = s.top(p.x, p.z); if (p.y >= h - (p.ground ? P.STEP : 0.05) || p.y + H <= h - s.h) continue; }
       probe(s, p.x, p.z, p.y + 0.6);
@@ -544,7 +545,7 @@ function leap(W, p, s, two) {
   const j = P.JUMP, g = P.G; let T = 0;
   for (let i = 0; i < 2; i++) {
     solidAt(s, W.t + (T || 0.6), spotAt); const h = spotAt.y - p.y;
-    if (two) { const u = P.JUMP2 ** 2 - 2 * g * (h - j * j / g / 2); if (u < 0) return 0; T = j / g + (P.JUMP2 + Math.sqrt(u)) / g; }
+    if (two) { const u = P.JUMP2 * P.JUMP2 - 2 * g * (h - j * j / g / 2); if (u < 0) return 0; T = j / g + (P.JUMP2 + Math.sqrt(u)) / g; }
     else { const u = j * j - 2 * g * h; if (u < 0) return 0; T = (j + Math.sqrt(u)) / g; }
   }
   const rad = s.kind === 'cyl' ? s.r : Math.min(s.hx, s.hz);

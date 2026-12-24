@@ -1,12 +1,13 @@
 // What the companions do by themselves while you fight. No renderer, no clock: the same calls replay on the server.
 // The first one that walks with you answers what YOU do; the others help on their own beat.
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { BY_ID } from '../echo/rules/species.js';
 import { disc, dist, emit, yawTo, turn, contains } from './rt_space.js';
 import { field, hit, heal } from './rt_hits.js';
+import { HELP, HOLD } from './rt_nature.js';
 
 // Porsela as the first companion: dodge sideways across a close attack and she tips her vase over the place you left.
 export const POUR = { cd: 6, reach: 5, delay: .05, life: 2, range: 1, wet: 3 };
-const LAST = .2; // under this part of its strength they hold back: the last blow is yours
 const familyOf = c => c.family || BY_ID[c.species]?.family;
 const leads = (c, i) => !i && c.species === 'porsela';
 
@@ -45,16 +46,23 @@ function pour(F, c, left, e) {
   }, POUR.delay + POUR.life);
 }
 
-export function assist(F) {
+export function assist(F, input = {}) {
   const h = F.hero, target = F.target, left = h.left; h.left = null;
   if (F.result) return;
   const lead = F.companions[0];
-  if (left && lead && leads(lead, 0) && lead.ready <= F.t) {
+  if (left && lead && !F.hold && leads(lead, 0) && lead.ready <= F.t) {
     const e = crossing(F, left); if (e) pour(F, lead, left, e);
   }
-  if (!target || dist(target, F.player) > 12) return;
+  if (input.skill === HOLD && F.companions.length) { F.hold = !F.hold; emit(F, 'hold', F.player, { on: F.hold }); }
+  const asked = input.skill === HELP, able = target && dist(target, F.player) <= 12;
+  // One help for one press: the first that is ready. Nobody ready, or nobody to help against: nothing is spent.
+  const only = asked && able ? F.companions.find(c => c.next <= F.t) : null;
+  if (only) emit(F, 'help', target, { from: Number.isFinite(only.x + only.y + only.z) ? only : F.player, by: only });
+  // wait: seconds until somebody is ready. 0: somebody is, but there is nobody near enough. null: nobody walks with you.
+  else if (asked) emit(F, 'nohelp', F.player, { wait: F.companions.length ? Math.max(0, Math.min(...F.companions.map(c => c.next - F.t))) : null });
+  if (!able) return;
   for (const c of F.companions) {
-    if (c.next > F.t) continue;
+    if (c.next > F.t || (only ? c !== only : F.hold)) continue;
     const type = BY_ID[c.species], family = familyOf(c);
     c.next = F.t + (family === 'tide' ? 5 : 6.2);
     const from = Number.isFinite(c.x + c.y + c.z) ? c : F.player;
@@ -66,7 +74,7 @@ export function assist(F) {
     else if (type?.role === 'guardian') {
       h.shield = Math.max(h.shield, 7); h.shieldMax = Math.max(h.shieldMax, h.shield);
       emit(F, 'shield', F.player, { from });
-    } else if (target.hp > LAST * target.max) {
+    } else {
       const element = ({ ember: 'fire', storm: 'wind', dusk: 'shadow', bloom: 'physical' })[family] || 'physical';
       emit(F, 'arc', target, { from, element, by: c }); // by: the picture lets it start at the companion itself
       hit(F, target, 6, element, 0, { from });

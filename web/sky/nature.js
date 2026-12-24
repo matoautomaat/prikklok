@@ -40,9 +40,18 @@ const COMMON = `uniform sampler2D nNoise, nMap; uniform float nT; uniform vec3 n
 `;
 const FRAGS = `varying vec3 nV, nM; varying vec3 nP, nN; uniform vec3 nSun, nSunCol, nSkyLow, nSkyTop;
   float nDots(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
-  // what stands between the camera and the player dissolves into fine dots
+  uniform vec4 nHole; float nKeep = 1.0;
+  // what stands between the camera and the player goes thin: an even veil, a quarter of it is left. Every leaf of a crown covers the same quarter
+  // of the samples of a dot, so ten leaves behind each other are as thin as one. Without those samples (lean) it is done with dots, in a fixed pattern
   void nClear() { float before = nV.z - nM.z; vec2 a = nV.xy / -nV.z - nM.xy / -nM.z; float r = length(a * vec2(0.80, a.y > 0.0 ? 0.42 : 0.85)) * -nM.z; // more above your head: that is where you look
-    float k = max(smoothstep(0.8, 1.8, before) * (1.0 - smoothstep(1.1, 2.1, r)) * 0.92, 1.0 - smoothstep(0.9, 2.6, -nV.z)); if (k > 0.0 && k > nDots(gl_FragCoord.xy)) discard; }
+    float k = max(smoothstep(0.8, 1.8, before) * (1.0 - smoothstep(1.1, 2.1, r)) * 0.75, 1.0 - smoothstep(0.9, 2.6, -nV.z));
+    vec2 h = gl_FragCoord.xy - nHole.xy; h.y *= 0.8; k = max(k, 0.75 * (1.0 - smoothstep(0.62, 1.0, length(h) / nHole.z)) * (1.0 - smoothstep(nHole.w - 1.2, nHole.w, -nV.z))); // in a fight: whoever you fight with as well (combat/framing.js)
+    #ifdef NVEIL
+      if (k > 0.96) discard; nKeep = 1.0 - k;
+    #else
+      vec2 c = floor(mod(gl_FragCoord.xy, 4.0)); if (k > 0.0 && k > fract(dot(c, vec2(0.25, 0.5)) + 0.5 * mod(c.x * floor(c.y * 0.5) + c.y * floor(c.x * 0.5), 2.0) + 0.03125 + fract(c.x * 0.5) * 0.375)) discard;
+    #endif
+  }
 `;
 const PLACE = `{ vec4 w = vec4(transformed, 1.0); vec3 nn = objectNormal;
   #ifdef USE_INSTANCING
@@ -56,7 +65,7 @@ export async function createNature(look) {
   const [gltf, atlas, grassTex, stoneTex, rockTex, cliffTex] = await Promise.all([loadPack('nature'), pic('leaves.webp', { wrap: false, small: true }), pic('grass.webp', { srgb: false }), pic('stone.webp'), pic('rock.webp'), pic('cliff.webp', { small: true })]), noise = clouds();
   const model = {}; gltf.scene.traverse(o => { if (o.isMesh) model[o.name] = o.geometry; });
   const flat = new THREE.DataTexture(new Uint8Array([255, 255, 255, 0]), 1, 1); flat.needsUpdate = true; const flat0 = new THREE.DataTexture(new Uint8Array([0, 0, 0, 0]), 1, 1); flat0.needsUpdate = true;
-  const N = { nNoise: { value: noise }, nMap: { value: flat }, nT: { value: 0 }, nMe: { value: new THREE.Vector3(0, -99, 0) }, nBox: { value: new THREE.Vector4(0, 0, 1, 1) }, nFar: { value: new THREE.Vector2(12, 32) }, nLod: { value: 1 }, nGrass: { value: grassTex }, nRock: { value: rockTex }, nCliff: { value: cliffTex }, nSun: U.sunDir, nSunCol: U.sunCol, nSkyLow: U.skyLow, nSkyTop: U.skyTop, nWind: U.wind,
+  const N = { nNoise: { value: noise }, nMap: { value: flat }, nT: { value: 0 }, nMe: { value: new THREE.Vector3(0, -99, 0) }, nBox: { value: new THREE.Vector4(0, 0, 1, 1) }, nFar: { value: new THREE.Vector2(12, 32) }, nLod: { value: 1 }, nGrass: { value: grassTex }, nRock: { value: rockTex }, nCliff: { value: cliffTex }, nSun: U.sunDir, nSunCol: U.sunCol, nHole: { value: new THREE.Vector4(0, 0, 0.01, 0) }, nSkyLow: U.skyLow, nSkyTop: U.skyTop, nWind: U.wind,
     nTone: { value: flat0 }, nOpen: { value: 0 }, nBody: U.bodies || { value: Array.from({ length: 6 }, () => new THREE.Vector4(0, -999, 0, 0)) }, nRain: U.rain || { value: 0 }, nNight: U.night || { value: 0 }, nMoon: U.moon || { value: 0 }, nStars: U.stars || { value: 0 }, nMoonAt: U.moonAt || { value: new THREE.Vector3(0, 1, 0) }, nWay: U.way || { value: new THREE.Vector3(0, 0, -1) }, nAir: { value: new Float32Array(8) } };
   const trash = [], own = x => { trash.push(x); return x; }; // trash: what belongs to the world that is standing now
 
@@ -67,14 +76,15 @@ export async function createNature(look) {
     if (made.has(as)) return made.get(as);
     const base = look.toon(o), m = base.clone(), first = base.onBeforeCompile, k0 = base.customProgramCacheKey;
     if (p.shade && m.sk) { m.sk.u.skTint.value.set(...p.shade); m.sk.u.skQ.value.w = 0.04; }
-    if (p.clear) { m.transparent = true; m.depthWrite = false; m.forceSinglePass = true; /* falling water once, not its back and its front apart */ } if (p.set) Object.assign(m, p.set);
+    if (p.clear) { m.transparent = true; m.depthWrite = false; m.forceSinglePass = true; /* falling water once, not its back and its front apart */ } if (p.set) Object.assign(m, p.set); if (p.see && look.veiled) m.alphaToCoverage = true;
     m.onBeforeCompile = (s, r) => {
       Object.assign(s.uniforms, N); const v = s.vertexShader, f = s.fragmentShader;
       s.vertexShader = v.replace('#include <batching_vertex>', '#ifdef USE_BATCHING\n mat4 batchingMatrix = mat4(1.0); // a field lies where it was made\n#endif').replace('#include <common>', `#include <common>\n${COMMON} varying vec3 nV, nM; varying vec3 nP, nN;\n${p.head || ''}`)
         .replace('#include <beginnormal_vertex>', '#include <beginnormal_vertex>\n' + (p.normal || '')).replace('#include <begin_vertex>', `#include <begin_vertex>\n${p.vertex || ''}\n${PLACE}`);
-      s.fragmentShader = f.replace('#include <common>', `#include <common>\n${COMMON}${FRAGS}${p.fragHead || ''}`)
+      s.fragmentShader = f.replace('#include <common>', `#include <common>\n${COMMON}${p.see && look.veiled ? '#define NVEIL\n' : ''}${FRAGS}${p.fragHead || ''}`)
         .replace('#include <color_fragment>', `#include <color_fragment>\n${p.see ? 'nClear();' : ''}\n${p.colour || ''}`)
         .replace('#include <emissivemap_fragment>', `#include <emissivemap_fragment>\n${p.set?.side === 2 || o.side === THREE.DoubleSide ? 'normal = normalize(vNormal); // a thin thing has the same light on both sides' : ''}\n${!p.glow ? '' : p.keep ? p.glow : `{ vec3 e0 = totalEmissiveRadiance; ${p.glow} totalEmissiveRadiance = e0 + ( totalEmissiveRadiance - e0 ) * ( 1.0 - 0.94 * skNight ); }`}`); // at night the light of the day that is painted in goes too
+      if (p.see && look.veiled) { const i = s.fragmentShader.lastIndexOf('}'); s.fragmentShader = s.fragmentShader.slice(0, i) + ' gl_FragColor.a *= nKeep;\n' + s.fragmentShader.slice(i); }
       first?.call(m, s, r);
     };
     m.customProgramCacheKey = () => k0.call(m) + '|nature|' + key; m.name = 'nature:' + key; made.set(as, m); return m;
@@ -599,7 +609,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       for (const q of isles) { q.far = Math.hypot(Math.max(q.x0 - eye.x, 0, eye.x - q.x1), Math.max(q.z0 - eye.z, 0, eye.z - q.z1)) > (q.far ? far * 1.2 : far * 1.3); for (const s of q.show) s.on = q.far; }
       muster(); if (N.nOpen.value) openAir(dt || 0);
     },
-    set hush(v) { hush = v; },
+    set hush(v) { hush = v; }, set hole(v) { N.nHole = v; }, // the round hole of the world
     // once a picture, with the lens as it is now: the squares you see
     cull(planes, every) { for (const f of fields) f.cull(planes, every, f.name === 'cliff' || f.name === 'fringe' ? below : null); },
     set below(b) { below = b; }, // the rock of the island you stand on: you never see it from there

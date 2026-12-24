@@ -10,6 +10,7 @@
 // For the picture (world.js):
 // - a solid with look 'none' is the body of a piece of C.decor (a post, a trunk, a wall): draw nothing for it
 // - C.decor[i].turn = { axis, w }: it turns, w radians a second (the millwheel; its buckets keep the same time)
+import { Math } from './combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { createKit } from './kit.js';
 
 export const WORLD = 1; // raise this when anything in the world moves: old records and ghosts no longer fit
@@ -68,7 +69,7 @@ export function makeCourse({ level = 2 } = {}) {
   K.checkpoint(A, 2, { x: 0, hx: 7, hz: 5 }); node(0, 0, -6, { r: 2, spread: 1 });
   const fence = (x, z, y = 0) => { decor('fence', x, y, z); block(x, y + 1, z, 1, 0.1, 1); };
   for (const [x, z] of [[-7, -7], [-5, -7.2], [-3, -7.4], [-1, -7.6], [1, -7.6], [3, -7.4]]) fence(x, z);
-  line(5, u => { const z = -4 - u * 6.6; return [0.7 * Math.sin(u * 3.1), 1.7 * Math.max(0, 1 - ((z + 7.6) / 2.6) ** 2), z]; }); // over the fence
+  line(5, u => { const z = -4 - u * 6.6; return [0.7 * Math.sin(u * 3.1), 1.7 * Math.max(0, 1 - ((z + 7.6) / 2.6) * ((z + 7.6) / 2.6)), z]; }); // over the fence
   line(4, u => [-1.1 * Math.sin(u * 3), 0.15 + u * 0.35, -13 - u * 9.5]); // through the gate
   lamp(A, 1.6, -4.6); lamp(A, 1.65, -19); jar(A, -7.6, -17.4);
   // the moon gate, large enough for the camera behind you: it frames the golden tree

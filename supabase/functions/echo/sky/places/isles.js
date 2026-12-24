@@ -9,6 +9,7 @@
 //
 // For the picture (world.js): a solid with look 'none' is the body of a model in C.decor: draw nothing for it.
 // For the rules (echo/rules/homes.js): homes, finds, stones, wonders and spots as plain data; node tests/sky/isles.test.mjs --write makes that file.
+import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { createKit } from '../kit.js';
 import { AT, SITE, HOUSE, FLOOR, CEIL } from './resto_plan.js';
 import { RIDGE } from './resto_front.js';
@@ -134,7 +135,7 @@ export function makeCourse({ level = 2 } = {}) {
   area = 'meadow'; pool(-0.27, ...brook.map(([x, z]) => [x, z, 2.5]), [22.6, -26, 3]); pool(-0.26, [-28, -5, 4]); falls(21, 2.74, -25.4, 2.6, 3, 0.3); pool(2.74, [20.6, -27.6, 1.7]); falls(16, -0.3, 49.6, 3, 16, 0);
   road('bridge_w', 23.2, 0.16, -2, 31.2, 0.16, -2); road('bridge_w', 17, 0.16, 26.4, 25, 0.16, 26.4);
   stone(-15.6, -24.6, 0.6, -25, -18);
-  for (let i = 1; i <= 8; i++) { const h = 0.35 * i; body(-23, h, 23, 6 * (1 - (h / 3.1) ** 2) ** 0.5, 0.36); } wonder('sleeper', -23, 0, 23, 0.9, 6, { h: 2.8 }); // the body of the stone creature: a dome you walk up
+  for (let i = 1; i <= 8; i++) { const h = 0.35 * i; body(-23, h, 23, 6 * Math.sqrt(1 - (h / 3.1) * (h / 3.1)), 0.36); } wonder('sleeper', -23, 0, 23, 0.9, 6, { h: 2.8 }); // the body of the stone creature: a dome you walk up
   { const x = 0, z = -36.4, k = 1.35, y = top(4, z) - 0.05; decor('moongate', x, y, z, 0, k); for (const q of [-1, 1]) { block(x + q * 3.4 * k, y + 2.5 * k, z, 1.1 * k, 0.6 * k, 2.8 * k); block(x + q * 2.9 * k, y + 4.3 * k, z, 0.75 * k, 0.45 * k, 1.8 * k); } block(x, y + 5.85 * k, z, 2.3 * k, 0.45 * k, 0.85 * k); } // it frames the falls
   tree('tree_gold', -36, -29, 2.3); tree('tree_round', -37, -12, 1.6); tree('tree_round', 38, -8, 1.6); tree('tree_gold', 11, 40, 1.7); tree('tree_round', -8.6, -36, 1.4); tree('tree_round', 35.4, 31.4, 1.6); tree('tree_round', -14, 32, 1.5); tree('tree_round', 33, 33, 1.3); tree('tree_round', -20, 30, 1.7);
   for (const [x, z] of [[-39, 2], [-40.4, 4.6], [-38.4, 6.8], [-36.6, 1], [-34, -1.6]]) bamboo(x, z);

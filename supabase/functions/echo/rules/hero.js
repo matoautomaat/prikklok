@@ -1,9 +1,10 @@
 // Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
 // The browser and the Echo function use these same tables for comparisons and actual combat.
+import { STARTER_SETS, opensAt, ownsSpell, playSet, rankOf, usesOf } from './spells.js';
 export const SLOTS = {
   weapon: ['Wapen', '主手'], offhand: ['Schild', '副手'], helmet: ['Helm', '头盔'], chest: ['Harnas', '胸甲'],
   gloves: ['Handschoenen', '手套'], boots: ['Laarzen', '战靴'], necklace: ['Halsketting', '项链'],
-  ring: ['Ring I', '戒指一'], ring2: ['Ring II', '戒指二'], artifact: ['Reliek', '圣物'], cloak: ['Vleugels', '羽翼'],
+  ring: ['Ring I', '戒指一'], ring2: ['Ring II', '戒指二'], artifact: ['Reliek', '圣物'], cloak: ['Mantel', '披风'],
 };
 export const RARITY = [['Gewoon', '普通'], ['Ongewoon', '精良'], ['Zeldzaam', '稀有'], ['Episch', '史诗'], ['Legendarisch', '传说'], ['Mythisch', '神话'], ['Hemels', '天界'], ['Geheim', '隐藏']];
 export const SPECS = [
@@ -43,7 +44,7 @@ const BASES = {
   necklace: ['Hanger', '坠', { resist: 0.04 }],
   ring: ['Ring', '戒', { critDamage: 0.09 }],
   artifact: ['Kompas', '罗盘', { staggerResist: 0.05 }],
-  cloak: ['Vleugels', '羽翼', {}],
+  cloak: ['Mantel', '披风', {}],
 };
 const HANDLING = {
   sword: ['Blijf dichtbij en maak je reeks af met een zware derde slag.', '近身连续挥砍，以第三次重击收尾。'],
@@ -64,7 +65,7 @@ const HANDLING = {
   necklace: ['Beschermt je tegen schade van de elementen.', '减少受到的元素伤害。'],
   ring: ['Je kritieke treffers raken harder. Je kunt twee verschillende ringen dragen.', '提高暴击伤害。可同时佩戴两枚不同的戒指。'],
   artifact: ['Na een klap kom je sneller weer in balans.', '受击后更快恢复平衡。'],
-  cloak: ['Sierveren voor op je rug. Om te vliegen heb je een kracht nodig.', '装饰背部的羽翼。飞行仍需要技能。'],
+  cloak: ['Maakt je sterker. Op je rug zie je hem niet.', '提升属性，背上不会显示。'],
 };
 export const ITEMS = {};
 for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
@@ -94,29 +95,30 @@ special('celestial', 'spear', ['Hemelspeer', '天穹枪'], ['Val vanuit de lucht
 special('echo', 'sword', ['Echokling', '回响剑'], ['Een schim herhaalt je slag één keer.', '幻影会重复一次斩击。'], '#89f5dc');
 special('titan', 'chest', ['Pantser van de Vorst', '君主战甲'], ['Gesmeed uit de ring van de IJzeren Vorst.', '以钢铁君主的光环铸成。'], '#984eff', 7, { defence: 0.08, staggerResist: 0.12 });
 
-const UNLOCK = [0, 1, 2, 5, 9, 14, 1, 1, 8, 4, 13, 2, 4, 8, 12, 3, 7, 11, 15, 1, 6, 3, 10, 1, 5, 7, 9];
-export const unlockAt = id => UNLOCK[id] ?? 61;
-export const unlocked = (h, id) => Number.isInteger(id) && id > 0 && id <= 37 && (id > 26 ? h.sovereign : h.level >= unlockAt(id));
+export const unlockAt = opensAt;
+export const unlocked = ownsSpell;
 export const nextXP = level => level >= 60 ? 0 : 35 + 5 * level;
 export function heroOf(state) {
   if (state?.hero) return state.hero;
   const bag = ['sword0', 'staff0', 'bow0', 'offhand0', 'boots0', 'cloak0'];
   return {
     level: 1, xp: 0, next: nextXP(1), gear: { weapon: 'sword0' }, bag, found: bag.slice(), favorites: [],
-    skills: [1, 7, 6, 19], sets: [[1, 7, 6, 19], [1, 7, 6, 23], [23, 1, 19, 6]], mastery: {}, uses: {},
+    skills: STARTER_SETS[0].slice(), sets: STARTER_SETS.map(s => s.slice()), mastery: {}, uses: {},
     // catches and raijinCaught: how it went before the wild hunts, kept as they are. friends: who came along by itself since then,
     // also before there was a page like this (habitat.js).
     spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: Object.values(state?.homes ?? {}).reduce((n, h) => n + (h?.n | 0), 0), raijinCaught: false, bosses: {}, discoveries: [],
   };
 }
+// skills: what the saved set plays as now, ranks: how well you know each of them.
 export function statsOf(h) {
+  const skills = playSet(h.skills, h.level, h.sovereign);
   const blade = ITEMS[h.gear.weapon] || ITEMS.sword0;
   const stats = {
     level: h.level, hp: 100 + 3 * (h.level - 1), attack: 1 + 0.015 * (h.level - 1), defence: 0, crit: 0.05, critDamage: 1.5,
     attackSpeed: 1, speed: 1, cdr: 0, elemental: 0, resist: 0, leech: 0, staggerResist: 0,
     family: blade.family, perk: blade.perk, tint: blade.tint, shield: !!h.gear.offhand, wing: !!h.gear.cloak,
     shieldTint: ITEMS[h.gear.offhand]?.tint ?? null, wingTint: ITEMS[h.gear.cloak]?.tint ?? null,
-    form: h.form, mastery: { ...h.mastery }, skills: h.skills.slice(),
+    form: h.form, mastery: { ...h.mastery }, skills, ranks: Object.fromEntries(skills.map(id => [id, rankOf(usesOf(h, id))])),
   };
   for (const bonus of [SPECS[h.spec].stats, ...Object.values(h.gear).map(id => ITEMS[id].stats)]) {
     for (const [k, v] of Object.entries(bonus)) stats[k] += v;
@@ -195,8 +197,8 @@ function loot(h, boss, roll) {
 }
 // Called once, only after the outcome and casts have been recomputed from the fight.
 // plain: a fight from before an update that nobody can recompute: experience, no equipment.
-export function reward(h, { boss, level, casts, reactions, plain }, roll) {
-  const out = { heroXP: (boss ? 115 : 35) + level * (boss ? 4 : 2) };
+export function reward(h, { boss, level, casts, reactions, plain, share = 1 }, roll) {
+  const out = { heroXP: Math.round(((boss ? 115 : 35) + level * (boss ? 4 : 2)) * share) }; // OPEN: share, one of several beaten together
   gain(h, out.heroXP);
   for (const skill of new Set(casts)) {
     h.uses[skill] = Math.min(20, (h.uses[skill] || 0) + 1);
@@ -210,7 +212,7 @@ export function reward(h, { boss, level, casts, reactions, plain }, roll) {
   if (boss === 'sovereign' && h.quest > 0 && h.quest < 3) { crown(h); out.crown = true; }
   return out;
 }
-// The end of the hero's story: the shape of the Iron Sovereign, his armour and skills 27 to 37. Whoever has or had the
+// The end of the hero's story: the shape of the Iron Sovereign, his armour and every spell. Whoever has or had the
 // armour gets no second one and no dust for it.
 function crown(h) {
   h.quest = 3; h.sovereign = true;

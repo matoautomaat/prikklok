@@ -3,6 +3,8 @@
 // The samples are made while the two of you stand ready, one a picture, so nothing has to be worked out during a blow.
 //   cue(event, fight) -> true when it took care of the sound   ready(fight)   update(fight, still) every picture   stop()
 import { MATTER, kindOf } from './view_impact.js';
+import { styleOf } from './view_death.js';
+import { FALLS, triumph } from './sound_death.js'; // DEATHS
 
 export const RATE = 32000;
 export const CALLS = { hit: 4, hurt: 3, wow: 1, dizzy: 1, bye: 1 }; // how many of each; never the same one twice in a row
@@ -189,20 +191,22 @@ export function hits(audio) {
     return bus;
   }
   const recipes = {
-    body: (m, s, n) => ['b' + m + s + n, () => thump(m, s, n)], ring: n => ['r' + n, () => ring(n)], low: () => ['low', low], tock: () => ['tock', tock], ping: () => ['ping', ping], snap: () => ['snap', snap], stars: () => ['stars', stars], home: () => ['home', home], close: id => ['z' + (CLOSING[id] || 'soft'), () => closing(id)],
+    body: (m, s, n) => ['b' + m + s + n, () => thump(m, s, n)], ring: n => ['r' + n, () => ring(n)], low: () => ['low', low], tock: () => ['tock', tock], ping: () => ['ping', ping], snap: () => ['snap', snap], stars: () => ['stars', stars], home: () => ['home', home], falls: k => ['f' + k, FALLS[k]], triumph: () => ['triumph', triumph], close: id => ['z' + (CLOSING[id] || 'soft'), () => closing(id)],
     element: k => ['e' + k, ELEMENTS[k]], cry: (id, st, call, n) => ['v' + id + st + call + n, () => cry(id, st, call, n)],
   };
   // Everything this fight can need, before it begins: the simplest first.
   function ready(F) {
-    fight = F; queue.length = 0; if (!F) { stop(); return; }
+    if (F?.enemies.every(e => e.dummy)) { fight = F; return; } // OPEN: a swing in the air needs nothing new
+    const air = fight?.enemies.every(e => e.dummy); fight = F; if (!F) { if (!air) stop(); return; } if (!F.near) queue.length = 0;
     const list = []; for (let i = 1; i < 4; i++) list.push(recipes.ring(i)); list.push(recipes.low(), recipes.tock());
     const kinds = new Map(F.enemies.map(e => [e.species + (e.stage ? 1 : 0), e]));
     for (const e of kinds.values()) { const m = (MATTER[e.species] || ['fur'])[0]; for (let n = 0; n < 2; n++) list.push(recipes.body(m, false, n), recipes.body(m, true, n)); }
     for (const e of kinds.values()) for (const call in CALLS) for (let n = 0; n < CALLS[call]; n++) list.push(recipes.cry(e.species, e.stage ? 1 : 0, call, n));
     for (const e of kinds.values()) list.push(recipes.close(e.species));
-    list.push(recipes.ping(), recipes.snap(), recipes.stars(), recipes.home()); for (const k in ELEMENTS) list.push(recipes.element(k));
+    list.push(recipes.ping(), recipes.snap(), recipes.stars(), recipes.home()); for (const k in ELEMENTS) list.push(recipes.element(k)); for (const k in FALLS) list.push(recipes.falls(k)); list.push(recipes.triumph());
     queue.push(...list);
   }
+  const warm = species => { const was = fight; ready({ near: true, enemies: [{ species, stage: 0 }] }); fight = was; }; // OPEN: an animal is near, so its sounds are made now
   function update(F, still) {
     if (!queue.length) return; const tap = open(); if (!tap) return; line(tap);
     const t = performance.now(); do { const [k, f] = queue.shift(); buffer(k, f); } while (queue.length && performance.now() - t < 3); // never more than one over three thousandths of a second
@@ -231,7 +235,13 @@ export function hits(audio) {
     const m = (MATTER[e.to.species] || ['fur'])[0];
     if (e.type === 'interrupt') { sound(recipes.snap(), .62); said.delete(e.to.id); speak(e, 'wow', .7, .05, .4); return true; }
     if (e.type === 'stagger') { sound(recipes.snap(), .4); sound(recipes.low(), .75); sound(recipes.stars(), .42); said.delete(e.to.id); speak(e, 'dizzy', .72, .09, .8); return true; }
-    if (e.type === 'death') { sound(recipes.body(m, true, 0), .62); sound(recipes.low(), .85); said.delete(e.to.id); speak(e, 'bye', .6, .1, 2); sound(recipes.body(m, true, 0), .5, .41); sound(recipes.low(), .4, .41); sound(recipes.close(e.to.species), .8, .48); sound(recipes.home(), .3, .6); return true; }
+    if (e.type === 'death') { // DEATHS: the blow, then what this element does to it, its sigh, and the small thing its kind leaves. The last of all gets the warm chord.
+      const how = styleOf(e), blade = how === 'blade', land = { blade: .42, lightning: .5, wind: .62, water: .72 }[how] * (e.leads ? 1.4 : 1);
+      sound(recipes.body(m, true, 0), blade ? .62 : .45); sound(recipes.low(), e.last ? .85 : .6); if (e.combo) sound(recipes.ring(3), .4);
+      sound(recipes.falls(how), blade ? .5 : .8, .03, e.leads ? .84 : 1); said.delete(e.to.id); speak(e, 'bye', .55, .1, 2);
+      if (land) { sound(recipes.body(m, true, 0), .42, land); sound(recipes.low(), .32, land); } sound(recipes.close(e.to.species), .7, .75);
+      if (e.last) { sound(recipes.triumph(), .5, .16); sound(recipes.home(), .3, .62); } return true;
+    }
     const kind = kindOf(e), w = MIX[kind], arc = e.element === 'lightning' && e.skill === 1;
     // The held lightning has the owner's own four sounds: here only the animal answers.
     if (arc) { speak(e, 'hit', .3, .02, .62); return false; }
@@ -245,5 +255,5 @@ export function hits(audio) {
     return true;
   }
   function stop() { queue.length = 0; said.clear(); }
-  return { cue, ready, update, stop, get waiting() { return queue.length; }, get voices() { return live.length; }, get made() { return store.size; } };
+  return { cue, ready, warm, update, stop, get waiting() { return queue.length; }, get voices() { return live.length; }, get made() { return store.size; } };
 }

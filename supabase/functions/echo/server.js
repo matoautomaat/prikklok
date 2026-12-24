@@ -22,8 +22,10 @@ export async function togetherToday({ secret, name, now }) {
 
 // Ordinary staff and turn-based requests never need to load the replay graph.
 // An explicit null provider is the server rollback switch.
-// bosses: false = in real time only against roaming animals; the giants stay turn by turn (duel.js) until their long fights fit the CPU limit.
-export const verifiedHunts = async () => ({ ...(await import('./sky/combat/profile_server.js')).serverEngine, bosses: false });
+// bosses: which of the big ones fight in real time (rules/hunt.js). Each only after its longest fight was measured (tests/sky/giants-open.test.mjs);
+// who is not in the list stays turn by turn (duel.js).
+export const OPEN_GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle'];
+export const verifiedHunts = async () => ({ ...(await import('./sky/combat/profile_server.js')).serverEngine, bosses: OPEN_GIANTS });
 /** @param {{sql: import('npm:postgres@3.4.5').Sql, roll?: typeof dice, secret?: string, realtime?: typeof verifiedHunts | null}} options */
 export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHunts }) {
   const core = createCore(makeDb(sql), undefined, realtime);

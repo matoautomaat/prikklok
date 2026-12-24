@@ -1,5 +1,6 @@
 // CHEN'S GARDEN from outside: how the windows are divided and what you bump into on the street side. Metres of the site, as in resto_plan.js.
 // The windows are real openings (WINDOWS in the plan). HOUSE makes what you see of them from outside and the glass, INSIDE what you see from the rooms.
+import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { HOUSE, DOORS, WINDOWS, ROOMS } from './resto_plan.js';
 import { SIGNS, ELEPHANTS, RAMP, CARS, HEDGES } from './resto_yard.js';
 

@@ -1,11 +1,14 @@
 // No browser coordinates, health totals, clocks or claimed outcomes in the tape.
 // The verifier recreates movement on a private course. A course contains mutable
 // platforms and hazards, so concurrent fights never share their simulation state.
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { combatGround } from './profile_ground.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
 import { decodeTape } from './profile_codec.js';
 import { poseCourse } from '../kit.js';
 import { MAX_STEPS } from './rules.js';
+import { order } from './rt_nature.js';
+import { openSetup } from './profile_open.js';
 export { MAX_STEPS };
 
 const maps = {
@@ -27,6 +30,7 @@ export function localEngine(C) {
     practice: true, version: HUNT_VERSION,
     spawn: (args, target, now) => spawn(args, target, now, C),
     replay: (f, tape, max) => replay(f, tape, max, true),
+    open: (ticket, begin, tape, max) => replayOpen(ticket, begin, tape, max, true),
   };
 }
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -71,19 +75,27 @@ export async function spawn({ land, player, enemies, version, map }, target, now
 
 export async function replay(f, tape, maxSteps, local = false) {
   if (f.setup.version !== HUNT_VERSION || f.setup.start == null) bad('old');
+  return again(f.land, () => f.setup, tape, maxSteps, local);
+}
+// A fight that began in the open world: the ticket says who, `open` where everybody stood (profile_open.js).
+export async function replayOpen(ticket, open, tape, maxSteps, local = false) {
+  if (ticket.version !== HUNT_VERSION) bad('old');
+  return again(ticket.land, C => { if (ticket.map !== C.seed) bad('old'); return openSetup(C, ticket, open); }, tape, maxSteps, local);
+}
+async function again(land, setup, tape, maxSteps, local) {
   const limit = Math.min(maxSteps, MAX_STEPS);
   if (!Number.isInteger(limit) || limit < 1) bad();
   // Read the header and the first controls before constructing terrain.
   const inputs = decodeTape(tape, limit), first = inputs.next();
   if (first.done) bad();
-  const C = await terrain(f.land);
-  const { F, advance } = fightPath(C, f.setup);
+  const C = await terrain(land);
+  const { F, advance } = fightPath(C, setup(C));
   const casts = new Set(), reactions = new Set();
   let since = local ? performance.now() : 0;
   for (let frame = first; !frame.done; frame = inputs.next()) {
     const input = frame.value;
     if (F.result || F.frame >= limit) bad();
-    if (input.skill && !F.stats.skills.includes(input.skill) || input.held && !F.stats.skills.includes(input.held)) bad();
+    if (input.skill && !order(input.skill) && !F.stats.skills.includes(input.skill) || input.held && !F.stats.skills.includes(input.held)) bad();
     advance(input);
     if (local && F.frame % 16 === 0 && performance.now() - since > 3) {
       if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
@@ -96,5 +108,6 @@ export async function replay(f, tape, maxSteps, local = false) {
     }
   }
   if (!F.frame) bad();
-  return { tick: F.frame, result: F.result, phase: F.primary.phase, left: F.primary.hp / F.primary.max, casts: [...casts], reactions: [...reactions] };
+  return { tick: F.frame, result: F.result, phase: F.primary.phase, left: F.primary.hp / F.primary.max, casts: [...casts], reactions: [...reactions],
+    fallen: F.enemies.filter(e => e.hp <= 0 && !e.helper && e.id !== 'echo').map(e => e.id) };
 }

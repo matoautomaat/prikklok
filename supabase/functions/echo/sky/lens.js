@@ -5,6 +5,7 @@
 // it wants to be over the ground, rise: how much higher than that point. out: { back, rise, hard, cap, lean } where it can be.
 // Coming round a corner a straight look back would jump from far to near. So it asks in a fan of directions: what is still a bit aside
 // already brings it closer, the sooner the nearer it is (SLOPE metres for every radian), and the way it goes has no steps in it.
+import { Math } from './combat/rt_exact.js'; // SPEED: the same last digit on every phone
 export const MARGIN = 0.25;
 const SLOPE = 2.6, STEP = 0.05, FAN = 26, NEAREST = 1.3, ROUGH = 0.35, hypot = Math.hypot;
 
