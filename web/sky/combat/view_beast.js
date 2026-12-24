@@ -46,13 +46,12 @@ for (const [move, cue] of Object.entries(prepare)) {
     [1.55, {}, 'io'],
   ] });
 }
-const knocked = compile({ dur: .43, hold: true, mood: 'worried', keys: [
-  [.1, { pitch: -11, hp: -12, ear: -14, w: 21, fwd: -.09 }, 'snap'],
-  [.43, { y: -.12, pitch: 12, lean: 14, hp: 17, w: -23, glow: -.4, ear: -38 }, 'out'],
+// Its bar is full, or it has lost: it sits down in the way of its own kind. How it staggers there, with its head going round
+// and stars about it, lies on top of this (view_impact.js, layer).
+const slump = compile({ dur: .5, hold: true, blend: .14, mood: 'worried', keys: [
+  [.12, { pitch: -9, hp: -10, w: 20 }, 'snap'], [.5, { y: -.12, pitch: 8, hp: 12, w: -20, ear: -20 }, 'out'],
 ] });
-const low = compile({ dur: .52, hold: true, mood: 'calm', keys: [
-  [.52, { y: -.09, pitch: 7, hp: -15, hr: 11, np: 19, ear: -13, w: -11, glow: .3 }, 'io'],
-] });
+export function sink(B) { if (B.body) begin(B, B.body.form.acts.sit || slump, 'catch-breath'); }
 
 function begin(B, clip, name) {
   if (B.now === clip) return;
@@ -70,15 +69,15 @@ export function express(B, e, shape, dt, own) {
   const duration = e.cue?.duration || 1;
   const released = Math.max(0, (e.cue?.t || 0) - duration);
   B.glow(Math.max(wind * .68 * Math.max(0, 1 - released * 3), e.shock ? .42 : 0));
-  B.mood(e.stun ? 'worried' : e.canCapture ? 'calm' : 'keen');
+  B.mood(e.stun ? 'worried' : 'keen');
   if (wind > 0 && wind < 1 && now && !e.stun) {
     begin(B, now, 'anticipate');
     // Interpolate between fixed steps, corrected against the simulation clock
     // each picture. beasts.tick adds dt once just before sampling the clip.
     const next = Math.min(wind, Math.max(wind - DT / duration, B.time + dt / duration));
     B.time = Math.max(0, next - dt);
-  } else if (e.broken || e.canCapture && !(B.what === 'anticipate' && B.time > .8 && B.time < 1.24)) {
-    begin(B, e.broken ? knocked : low, 'catch-breath');
+  } else if (e.broken) {
+    sink(B);
   } else if (B.what === 'catch-breath' || B.what === 'anticipate' && (e.stun || B.time < .8)) {
     B.do('idle');
   } else if (B.what === 'anticipate' && B.time < 1) {

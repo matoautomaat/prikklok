@@ -81,14 +81,3 @@ test('at 120 Hz the rig advances between fixed updates without anticipating dama
   }
   dispose();
 });
-
-test('capture eligibility leaves the strike readable until it reaches recovery', () => {
-  const { B, tick, e, dispose } = tell('tail');
-  e.canCapture = true;
-  for (let i=1; i<=60; i++) tick(i/60);
-  assert.equal(B.what, 'anticipate');
-  assert.equal(B.time, 1);
-  for (let i=61; i<=82; i++) tick(i/60);
-  assert.equal(B.what, 'catch-breath');
-  dispose();
-});

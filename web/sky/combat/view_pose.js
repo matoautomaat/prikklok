@@ -5,6 +5,7 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { SHAFT } from '../moves.js';
 import { DT } from './rt_space.js';
 import { TIMING } from './rt_hero.js';
+import { BY_ID } from '../echo/rules/species.js';
 
 const { sin, cos, exp, min, max, abs, sqrt, hypot, atan2, PI } = Math;
 const V = (...a) => new T.Vector3(...a), Q = () => new T.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
@@ -174,8 +175,9 @@ export function createPose() {
   const look = [0,0,0];
   let fight, options, time = 0, yaw, drift, elapsed, mode, age;
   let amount, planted, hover, rush, draw, kick, stop, recoil, gliding, dive;
+  let action = null, still = 0, after = 0, stoop = 0, push = 1, tilt = 0, weight = 1;
   function body(c, dt) {
-    const B = c.bones, H = fight.hero, p = fight.player, a = H.action;
+    const B = c.bones, H = fight.hero, p = fight.player, a = action;
     const swinging = a?.kind === 'swing', heavy = a?.combo === 3;
     const family = options.stats?.family, bow = family === 'bow', book = family === 'book', staff = family === 'staff';
     const dual = family === 'dual' || family === 'gauntlets', shield = options.stats?.shield;
@@ -210,8 +212,9 @@ export function createPose() {
       // advance from the last displayed frame, even when two ticks land at once.
       let t = elapsed;
       if (stop >= 0) {
-        const u = clamp((t - stop) / min(.131, a.duration - stop));
-        t -= max(0, t - stop) * .91 * (1 - u) ** 3;
+        // Stand still with the blade in it, then catch up: the length depends on the blow (view_impact.js).
+        const x = max(0, t - stop), rest = max(.02, a.duration - stop), hold = min(still, rest * .5);
+        t = stop + x * (.05 + .95 * smooth((x - hold) / min(.075, rest - hold)));
       }
       if (!swinging) {
         casting(current, a, t);
@@ -226,6 +229,9 @@ export function createPose() {
           current[1] *= .34; current[2] *= .39;
           current[3] *= .51; current[4] *= .67;
         }
+        // Most animals come up to your knee. Go down to it, so the edge passes through what it hits.
+        const reach = stoop * smooth((phase - .35) / .5) * (1 - .8 * smooth((phase - 1.25) / 1.1));
+        current[2] -= .4 * reach; current[4] -= .34 * reach; current[7] += .2 * reach; current[10] += .07 * reach;
       }
     } else if (sliding) {
       sample(current, from, slide, elapsed / TIMING.dodge);
@@ -239,11 +245,11 @@ export function createPose() {
     // before the head and the body recovers even during a buffered attack.
     kick += dt; recoil += dt;
     const hurt = sin(PI * smooth(kick / .22)) * (options.reduced ? .55 : 1);
-    const bump = sin(PI * clamp(recoil / .124)) * (heavy ? 1 : .46);
+    const bump = sin(PI * clamp(recoil / .124)) * weight;
     const low = hover * .59 + gliding * .46;
-    const lean = (fold - .11 * hover + .58 * dive - .36 * hurt - .072 * bump) * w;
-    const twist = (spin - .15 * hurt) * w;
-    const roll = (bank - .29 * drift * rush + .059 * hover * sin(time * 3.2)) * w;
+    const lean = (fold - .11 * hover + .58 * dive - .36 * hurt * push - .072 * bump) * w;
+    const twist = (spin - (.15 + .3 * tilt) * hurt) * w;
+    const roll = (bank - .29 * drift * rush + .059 * hover * sin(time * 3.2) + .34 * tilt * hurt) * w;
     oldHip.copy(B.hips.position); oldRot.copy(B.hips.quaternion);
     const anchor = planted * w;
     B.hips.position.x += (shift + .037 * drift * rush) * anchor;
@@ -285,8 +291,13 @@ export function createPose() {
       fight = null;
       return;
     }
-    const H = f.hero, a = H.action, p = f.player;
-    const offset = (1 - clamp(o.alpha ?? 1)) * DT;
+    const H = f.hero, p = f.player;
+    if (f !== fight) after = 0;
+    // The rules stop at the last blow. The arm goes on by itself, half a second in slow time, and comes to rest.
+    if (f.result) after += dt * (after < .23 ? .45 : 1);
+    action = f.result && H.action && H.action.t + after >= H.action.duration ? null : H.action;
+    const a = action;
+    const offset = f.result ? -after : (1 - clamp(o.alpha ?? 1)) * DT;
     const target = a?.yaw ?? (H.dodge ? H.direction : extra.yaw) ?? p.yaw ?? 0;
     if (f !== fight) {
       yaw = extra.yaw ?? p.yaw ?? target;
@@ -295,6 +306,8 @@ export function createPose() {
       current.set(guard); from.set(guard);
     }
     fight = f; options = o; time += dt;
+    const foe = f.target?.hp ? f.target : f.primary, tall = foe?.boss ? 1.6 : BY_ID[foe?.species]?.stages[foe.stage ? 1 : 0].size ?? 1;
+    stoop = foe ? clamp((1.15 - tall * .6 - ((foe.y || 0) + (foe.lift || 0) - p.y)) / .85) : 0;
     // A hit is already audible on the resolving picture. Do not let a
     // fractional render clock leave the blade one tick before contact.
     const impact = a?.pulses ? a.contact : 0;
@@ -314,8 +327,14 @@ export function createPose() {
     }
     extra.body = body;
   }
-  return { pose, hit() {
-    if (mode?.kind === 'swing' && stop < 0 && elapsed < mode.duration) stop = elapsed;
-    recoil = 0;
-  }, hurt() { kick = 0; } };
+  return { pose, hit(length = .06) {
+    if (mode?.kind === 'swing' && stop < 0 && elapsed < mode.duration) { stop = elapsed; still = options?.reduced ? min(.04, length) : length; }
+    recoil = 0; weight = min(1.1, .3 + length * 8);
+  }, hurt(e) {
+    kick = 0; push = 1; tilt = 0;
+    if (!e?.from || !fight) return;
+    // Away from where it came: over your heels from the front, forward from behind, aside from the side.
+    const p = fight.player, h = atan2(e.from.x - p.x, e.from.z - p.z) - (yaw ?? 0);
+    push = cos(h); tilt = sin(h);
+  } };
 }

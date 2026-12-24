@@ -70,7 +70,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     B.touch = (M, dt, mood) => layer(s, M, s.was ? s.was(M, dt, mood) || mood : mood);
     bodies.set(B, s); return s;
   }
-  function let_go(s) { delete s.B.tick; if (s.was) s.B.touch = s.was; else delete s.B.touch; }
+  function let_go(s) { if (s.B.body && s.B.what === 'catch-breath') s.B.do('idle'); delete s.B.tick; if (s.was) s.B.touch = s.was; else delete s.B.touch; }
 
   function layer(s, M, mood) {
     const A = M.act, e = s.e, yaw = s.B.root.rotation.y, k = s.amp;
@@ -317,7 +317,9 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       }
     }
   }
-  return { hit, interrupt, stagger, death, hurt, settle, draw, look,
+  // Everybody but the one you met goes off in the puff, a moment after it has come down.
+  const over = e => { const s = bodies.get(beast(e)); return !s || s.last > .62; };
+  return { hit, over, interrupt, stagger, death, hurt, settle, draw, look,
     get slow() { return slow > 0 ? .45 : 1; },
     get busy() { return cuts.some(m => m.left > 0) || bits.some(m => m.left > 0) || puffs.some(m => m.left > 0) || rings.some(m => m.left > 0) || bodies.size > 0; },
     stateOf: B => bodies.get(B),

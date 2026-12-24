@@ -10,7 +10,9 @@ import { armory } from './view_gear.js';
 import { createInk, INK } from './view_ink.js';
 import { createMarks } from './view_marks.js';
 import { sound } from './view_sound.js';
-import { express } from './view_beast.js';
+import { express, sink } from './view_beast.js';
+import { createImpact } from './view_impact.js';
+import { hits } from './sound_hits.js';
 import { clipOf, createTells } from './view_tells.js';
 import { createFarewell } from './view_win.js';
 import { SKILLS } from './rt_skills.js';
@@ -19,12 +21,13 @@ const { sin, cos, PI, min, max, random } = Math, TAU = PI * 2;
 const V = () => new T.Vector3(), a = V(), b = V(), c = V(), d = V(), end = V(), start = V();
 const to = (out, p, y = 0) => out.set(p.x, (p.y || 0) + y, p.z);
 const heat = 0xff5415, ice = 0xa2e7ff, sun = 0xfff8ba;
-export function createCombatView({ w, you, audio, beast = () => null, floor = (x, z, y) => y }) {
+export function createCombatView({ w, you, audio, cam, input, beast = () => null, floor = (x, z, y) => y }) {
   const ink = createInk(w.scene, w.camera), marks = createMarks(w.scene, floor);
   const player = createPose(), gear = armory(you), music = sound(audio), costume = regalia(w, you, beast);
   const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
   const muzzle = V();
   const trail = bladeTrail(ink), tells = createTells(ink, music, floor), farewell = createFarewell(ink);
+  const impact = createImpact({ ink, beast, floor, you, cam, input, camera: w.camera }), knock = hits(audio);
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
   let age = 0, prev = null, next = 0, extra, low, reduced;
   function pose(fight, X, dt, options = {}) {
@@ -48,34 +51,21 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
     if (e.type === 'hit' && e.from) f.yaw = Math.atan2(e.x - e.from.x, e.z - e.from.z);
   }
   function cue(e) {
-    music.cue(e);
+    // The sound of the blow itself comes from sound_hits.js; until that is ready the simple tones do it.
+    if (!knock.cue(e, prev)) music.cue(e);
     const enemy = e.to && e.to !== prev.player ? beast(e.to) : null;
     const col = INK[e.element] || sun;
     if (enemy) torso(a, e.to); else to(a, e, height(e.to));
     switch (e.type) {
-      case 'hit':
-        if (enemy) {
-          enemy.do('hit');
-          // Keep the creature's colour and facial details through a combo.
-          enemy.flash = reduced ? .18 : e.heavy ? .68 : .43;
-        }
-        if (e.combo) {
-          player.hit();
-          // Skating sparks follow the cutting edge. The finisher digs down
-          // and sends two shorter fans out to either side of the impact.
-          const yaw = e.from ? Math.atan2(e.x - e.from.x, e.z - e.from.z) : prev.player.yaw;
-          const side = e.combo === 2 ? -1 : 1;
-          for (let i = 0; i < (reduced ? 1 : low ? 4 : 7); i++) {
-            const z = yaw + (e.heavy && i % 2 ? -1 : side) * (1.18 + .77 * random());
-            const speed = 3.2 + random() * (e.heavy ? 6.2 : 3.6);
-            d.set(sin(z) * speed, (e.heavy ? 1.7 : -side * .97) + random() * 1.6, cos(z) * speed);
-            ink.speck(a, d, i % 3 ? col : 0xfffce5, .12 + .12 * random(), i % 3 ? .041 : .073, 11);
-          }
-        }
-        ink.burst(a, col, reduced ? 3 : e.heavy ? 12 : 6, e.heavy ? 1.36 : .81);
+      case 'hit': {
+        const blow = impact.hit(e, a);
+        if (e.combo) player.hit(blow.still);
+        if (blow.bits) ink.burst(a, col, reduced ? 2 : e.heavy ? 9 : e.combo ? 4 : 6, e.heavy ? 1.36 : .81);
         spark(e, .134);
         break;
-      case 'hurt': player.hurt(); ink.burst(a, 0xff613a, 12); break;
+      }
+      case 'interrupt': impact.interrupt(e, a); break;
+      case 'hurt': player.hurt(e); impact.hurt(e); ink.burst(a, 0xff613a, reduced ? 4 : 12); break;
       case 'swing': if (e.echo) spark(e, .213); break;
       case 'splash':
         ink.burst(a, INK.water, e.lead ? 24 : 17, e.lead ? 1.3 : 1);
@@ -83,8 +73,10 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
         break;
       case 'pour': tells.pour(e, beast(e.from)); break;
       case 'dash': ink.burst(to(a, e, .12), 0xe9c69a, 10, 1.1, 5); break;
-      case 'stagger': ink.burst(a, sun); break;
-      case 'death': enemy?.do('faint'); ink.burst(a, col, 27, 1.32, 4); spark(e, .58); break;
+      case 'stagger': impact.stagger(e, a); ink.burst(a, sun, 6); break;
+      case 'death':
+        if (enemy) { sink(enemy); impact.death(e, a, e.to === prev.primary); }
+        ink.burst(a, col, reduced ? 5 : 16, 1.32, 4); break;
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
       case 'shield': case 'heal': case 'perfect': case 'protected': ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
       case 'arc':
@@ -134,31 +126,9 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
           corona(end, k, reduced ? .47 : 1.08);
         }
         break;
-      case 'hit': {
-        const s = (e.heavy ? 1.15 : .64) * (reduced ? .31 : 1);
-        to(c, e, height(e.to));
-        if (e.combo && e.from && !reduced) {
-          // A short bright cut on the contacted surface. Contract from the
-          // back edge so the mark reads in the direction of the stroke.
-          const yaw = f.yaw;
-          c.x -= sin(yaw) * .32; c.z -= cos(yaw) * .32;
-          const sign = e.combo === 2 ? -1 : 1;
-          const across = e.heavy ? .31 : sign * .85;
-          d.set(cos(yaw) * across, e.heavy ? -1.32 : sign * -.41, -sin(yaw) * across);
-          a.copy(c).addScaledVector(d, 1 - 1.85 * k);
-          b.copy(c).addScaledVector(d, 1 + .26 * u);
-          ink.stroke(a, b, k * .23, col, .62 * k, .015);
-          ink.stroke(a, b, k * .09, 0xfffff4, k, .04);
-          if (e.heavy) ink.loop(e, .083, .32 + 1.26 * (1 - k*k), .031 + k * .087, col, .7 * k, yaw - 1.8, 3.6);
-        }
-        for (let i = 0; i < 5; i++) {
-          const angle = i * TAU / 5 + .21;
-          a.set(sin(angle), cos(angle), cos(2 * angle)).multiplyScalar(s * (.23 + u)).add(c);
-          ink.stroke(c, a, .115 * k, col, k, .01);
-        }
-        if (e.element === 'lightning' && [3, 5, 36, 37].includes(e.skill)) ink.bolt(a.copy(c).addScaledVector(UP, 7), c, age, col, k);
+      case 'hit': // what the blow itself looks like: view_impact.js. A strike out of the sky keeps its bolt.
+        if (e.element === 'lightning' && [3, 5, 36, 37].includes(e.skill)) { to(c, e, height(e.to)); ink.bolt(a.copy(c).addScaledVector(UP, 7), c, age, col, k); }
         break;
-      }
       case 'impact':
         if (e.shape) {
           const s = e.shape;
@@ -276,7 +246,6 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
       a.set(e.x + sin(u) * .34, e.y + height(e), e.z + cos(u) * .34);
       ink.speck(a, b.set(0, e.burn ? 1.72 : -1.22, 0), e.burn ? heat : e.shock ? ice : INK.water, .32, .076);
     }
-    if (e.stun) ink.loop(e, height(e) * 1.83, .4, .116, sun, .89, age * 5, 4.61, .082);
   }
   function frame(F, dt, events = [], options = {}) {
     if (!dt && F === prev && !events.length && !drop.active) { music.update(F, true); return; }
@@ -285,13 +254,14 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
     music.update(F, !dt); costume.show(F, age, options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
-      trail.reset(); tells.clear(); ink.clear(); prev = F;
+      trail.reset(); tells.clear(); ink.clear(); impact.clear(); prev = F; knock.ready(F);
     }
     marks.start();
     if (F || drop.active) ink.start(low);
     magic.show(F, age, dt, events, low, reduced);
     if (F) {
       for (const e of events) cue(e);
+      impact.settle(F, dt);
       for (const s of F.warnings) marks.paint(s, age);
       for (const s of F.fields) if (s.range > .35) marks.paint(s, age, 2, INK[s.element] || ice);
       if (options.aim && !(F.hero.action?.kind === 'channel' && F.hero.action.pulses)) marks.paint(options.aim, age, 1, 0x1af1dd);
@@ -299,17 +269,19 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
       for (const e of F.enemies) creature(F, e, dt);
       for (const f of flashes) after(f, dt);
       tells.draw(dt);
+      impact.draw(F, dt, options);
       farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96) });
     }
     if (F || drop.active) {
       drop.draw(dt || (!F ? 1 / 60 : 0), ink); ink.finish(dt);
       if (!F && !drop.active) ink.clear();
     }
-    marks.finish();
+    marks.finish(); knock.update(F, !dt);
+    if (F) impact.look();
   }
-  return { pose, frame, drop: drop.show, dispose() {
+  return { pose, frame, impact, fading: e => e.hp <= 0 && impact.over(e), drop: drop.show, dispose() {
     if (extra?.body) player.pose(null, extra, 0, {});
-    drop.clear(); magic.dispose(); gear.dispose(); costume.dispose(); marks.dispose(); ink.dispose(); music.update(null);
+    drop.clear(); impact.clear(); knock.stop(); magic.dispose(); gear.dispose(); costume.dispose(); marks.dispose(); ink.dispose(); music.update(null);
   } };
 }
 const UP = new T.Vector3(0, 1, 0);

@@ -28,7 +28,7 @@ test('a miss bounces, rolls and lies still, on the ground of our world; over the
 
 test('a wall stops it: it never comes out on the other side', () => {
   const C = isles(), nav = createNav(C); let walls = 0;
-  for (const q of C.solids.filter(o => o.hx > 0.5 && o.hz > 0.5 && o.hy > 1.2 && !o.round).slice(0, 60)) { const z0 = q.z - q.hz - 2, b = { x: q.x, y: q.y, z: z0, vx: 0, vy: 1.5, vz: 14, y0: q.y }; let hit = false; for (let i = 0; i < 40; i++) if (drift(C, nav, b, 1 / 120) === 'wall') { hit = true; break; } if (hit) { walls++; assert.ok(b.z < q.z, 'stays on this side'); } }
+  for (const q of C.solids.filter(o => o.kind !== 'land' && !o.rail && !o.gone && o.hx > 0.5 && o.hz > 0.5 && o.h > 1.8)) { const f = q.top ? q.top(q.x, q.z) : q.y, y = f - 0.6, z0 = q.z - Math.hypot(q.hx, q.hz) - 1, b = { x: q.x, y, z: z0, vx: 0, vy: 0.4, vz: 14, y0: y }; for (let i = 0; i < 60; i++) if (drift(C, nav, b, 1 / 120) === 'wall') { walls++; assert.ok(b.z < q.z && b.vz < 0, 'stays on this side'); break; } }
   assert.ok(walls > 3, walls + ' walls tried');
 });
 
@@ -47,9 +47,9 @@ async function field({ temper = 'calm', answer = () => ({ ok: true, sways: 3, ch
   const store = { state, async do(k, o) { asked.push([k, o]); const a = await answer(o, asked.length); if (a.code) throw a; state.bag.lanterns[o.lantern]--; return a; } }, el = { innerHTML: '', classList: doc.createElement().classList, setAttribute() {} }, root = { ownerDocument: doc, classList: el.classList, append() {}, clientWidth: 390, clientHeight: 844 };
   w.camera = camera; const T = await createThrow({ C, w, cam, me, p, X, ui: { say() {} }, audio: { play() {} }, fx: w.fx, store, save: { told: () => true, tell() {} }, root, input: { where: () => el, toss: o => (toss = o), tick() {} }, you: null, t: texts('nl'), wild: () => wild, free: () => free, on: { make: () => said.push('make'), caught: (q, a) => { said.push('caught ' + q.id); wild.take(q.id); }, lost: (q, a) => said.push('lost'), refused: e => said.push('refused ' + e?.code) } });
   wild.set(wildsAt(1.8e12, C.homes).map(q => ({ ...q, temper }))); const S = { C, T, wild, me, p, cam, said, asked, state, scene, X, get toss() { return toss; }, free(v) { free = v; },
-    async run(sec, each) { for (let i = 0; i < sec * 60; i++) { W.t += DT; beasts.update(DT); wild.update(DT, W.t); T.pose(X, DT); T.update(DT); const L = { lookX: 0, lookY: 0, zoom: 0 }; each?.(L); T.frame(DT, L); if (i % 6 === 0) await null; } },
+    async run(sec, each) { for (let i = 0; i < sec * 60; i++) { W.t += DT; beasts.update(DT); wild.update(DT, W.t); X.yaw = me.yaw; T.pose(X, DT); T.update(DT); const L = { lookX: 0, lookY: 0, zoom: 0 }; each?.(L); T.frame(DT, L); if (i % 6 === 0) await null; } },
     async meet(d = 6) { await S.run(9); const o = [...wild.list.values()].find(q => q.B && q.fade > 0.9 && !q.b.wing && q.pose !== 'sleep' && !q.b.J.on); assert.ok(o); return S.stand(o, d); },
-    async stand(o, d = 6) { for (let k = 0; k < 16; k++) { const a = o.b.yaw + Math.PI + k * 0.4, x = o.b.x + Math.sin(a) * d, z = o.b.z + Math.cos(a) * d, y = T && S.nav.floor(x, z, o.b.y + 1); if (Math.abs(y - o.b.y) < 0.5) { Object.assign(me, { x, y, z, yaw: a + Math.PI }); cam.yaw = Math.atan2(o.b.x - x, o.b.z - z); break; } } await S.run(0.15); return o; }, nav: createNav(C) };
+    async stand(o, d = 6) { for (let k = 0; k < 16; k++) { const a = o.b.yaw + Math.PI + k * 0.4, x = o.b.x + Math.sin(a) * d, z = o.b.z + Math.cos(a) * d, y = T && S.nav.floor(x, z, o.b.y + 1); if (Math.abs(y - o.b.y) < 0.5) { Object.assign(me, { x, y, z, yaw: a + Math.PI }); cam.yaw = Math.atan2(o.b.x - x, o.b.z - z); break; } } await S.run(0.15); return S.T.near || o; }, nav: createNav(C) };
   return S;
 }
 
@@ -68,7 +68,7 @@ test('no answer from the server: the lantern comes back and nothing is lost', as
 
 test('ten throws in a row beside it: every one comes back, two lie about at most', async () => {
   const S = await field({ lanterns: { paper: 3 } }), o = await S.meet(9); let most = 0, n = 0; const at = { ...S.me };
-  for (let i = 0; i < 10; i++) { await S.stand(o, 9); if (!S.toss.can) { await S.run(1); } S.cam.yaw += 1.0; S.toss.down(); await S.run(0.3); if (S.T.aiming) { S.T.aim.reach = 5; await S.run(0.1); if (!S.T.aim.hit) n++; } S.toss.up(); await S.run(3.2, () => { most = Math.max(most, S.T.lying.length); }); }
+  for (let i = 0; i < 10; i++) { await S.stand(o, 9); if (!S.toss.can) { await S.run(1); } S.cam.yaw += 1 + i * 0.4; S.toss.down(); await S.run(0.3); if (S.T.aiming) { S.T.aim.reach = 5; await S.run(0.1); if (S.T.aim.hit) S.toss.off(); else n++; } S.toss.up(); await S.run(3.2, () => { most = Math.max(most, S.T.lying.length); }); }
   assert.ok(n >= 6, n + ' misses'); assert.ok(most >= 1 && most <= 2, most + ' lie'); assert.equal(S.asked.length, 0); await S.run(BACK + 2); assert.equal(S.T.have('paper'), 3); assert.equal(S.T.lying.length, 0); assert.ok(at); S.T.dispose();
 });
 

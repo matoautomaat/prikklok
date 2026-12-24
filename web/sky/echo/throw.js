@@ -105,8 +105,8 @@ export async function createThrow({ C, w, cam, me, p, X, ui, audio, fx, store, s
   const el = input?.where?.('throw'), pix = {}; let shown = false, key = '', near = null, lookT = 0;
   const face = k => (pix[k] ||= (() => { let s = ''; try { s = pics?.lampArt?.(k) || ''; } catch { /* our own then */ } return s || `<i style="color:${LANTERNS[k].color}">${icon('lantern')}</i>`; })());
   function button() {
-    const can = near && !dead, n = can ? all() : 0, k = can ? `${kind}.${have(kind)}.${n > 0}.${!!L}.${KINDS.filter(have).join()}` : ''; if (!!can !== shown) { shown = !!can; root.classList.toggle('can-throw', shown); } if (!can || k === key || !el) return; key = k; const own = KINDS.filter(have);
-    el.innerHTML = `<span class="th-art">${n ? face(kind) : icon('lantern')}</span>${n ? `<b>${have(kind)}</b>` : `<b class="is-plus">+</b>`}${own.length > 1 ? `<span class="th-dots">${own.map(q => `<i class="${q === kind ? 'is-on' : ''}" style="--c:${LANTERNS[q].color}"></i>`).join('')}</span>` : ''}<kbd>F</kbd>`;
+    const can = near && !dead, out = can ? lying.length : 0, n = can ? all() || out : 0, k = can ? `${kind}.${have(kind)}.${n > 0}.${out}.${!!L}.${KINDS.filter(have).join()}` : ''; if (!!can !== shown) { shown = !!can; root.classList.toggle('can-throw', shown); } if (!can || k === key || !el) return; key = k; const own = KINDS.filter(have);
+    el.innerHTML = `<span class="th-art">${n ? face(kind) : icon('lantern')}</span>${n ? `<b>${have(kind) || out}</b>` : `<b class="is-plus">+</b>`}${own.length > 1 ? `<span class="th-dots">${own.map(q => `<i class="${q === kind ? 'is-on' : ''}" style="--c:${LANTERNS[q].color}"></i>`).join('')}</span>` : ''}<kbd>F</kbd>`;
     el.classList.toggle('is-dim', !!L); el.setAttribute('role', 'button'); el.setAttribute('aria-label', n ? `${t.of(LANTERNS[kind].name)} (${have(kind)})` : t('do.make'));
   }
   const turnKind = d => { const own = KINDS.filter(have); if (own.length < 2) return false; const i = own.indexOf(kind); kind = own[(i + d + own.length) % own.length]; say('tap', { vol: 0.35, pitch: 1 + KINDS.indexOf(kind) * 0.09 }); input?.tick?.(6); ui.say?.(t.of(LANTERNS[kind].name), { ms: 1300 }); return true; };
@@ -115,7 +115,7 @@ export async function createThrow({ C, w, cam, me, p, X, ui, audio, fx, store, s
   const aim = { on: false, down: -1, k: 0, reach: 7, yaw: 0, at: V(), from: V(), hit: null, v: {}, wheel: 0 }, swing = { t: 9, auto: null, yaw: 0 };
   const hands = {
     get can() { return shown; }, get aiming() { return aim.on; },
-    down() { if (L || swing.t < SWING) return; aim.down = T; aim.empty = !pick(); },
+    down() { if (L || swing.t < SWING) return; aim.down = T; if (!pick() && lying.length) back(lying[0]); aim.empty = !pick(); }, // the last one still lies out there: it comes to your hand
     up() { const d = aim.down; if (d < 0) return; aim.down = -1; if (aim.empty) { aim.on = false; if (shown) on.make?.(); return; } if (!shown) { aim.on = false; return; } const free_ = aim.on; aim.on = false; let to = null, o = null;
       if (free_) { to = aim.hit ? body(aim.hit) : { x: aim.at.x, y: aim.at.y + 0.1, z: aim.at.z }; o = aim.hit; } else { o = choose(list(), me, cam.yaw) || near; to = o ? body(o) : null; } if (to) toss(to, o); },
     off() { aim.down = -1; aim.on = false; },
