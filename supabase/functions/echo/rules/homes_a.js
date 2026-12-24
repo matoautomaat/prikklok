@@ -16,7 +16,7 @@ const KNOCK = { name: 'slide', done: 'land_stone' }, WIND = { name: 'fold', done
 
 export const HOMES_A = [
   {
-    id: 'bambas', land: 'isles', area: 'meadow', at: [19, 6], r: 7, wait: [15.2, 6.4], bare: [[16.6, 5], [18.2, 5.8], [19.8, 6.6], [20.6, 7.9], [18.6, 7]].map(([x, z]) => [x, z, 1.35]), tap: 'attack',
+    id: 'bambas', land: 'isles', area: 'meadow', at: [19, 6], r: 7, wait: [15.2, 6.4], bare: [[16.6, 5], [18.2, 5.8], [19.8, 6.6], [20.6, 7.9], [18.6, 7], [22.4, 6, 0.4], [23.2, 5.4, 0.4], [24, 4.9, 0.4]].map(([x, z, r = 1.35]) => [x, z, r]), tap: 'attack',
     name: ['Het hinkelbosje', '跳跳竹林'],
     find: ['Vlak bij het kamp lopen pootafdrukken naar beneden, naar de beek in het oosten.', '营地旁的脚印往下走，一直通到东边的小溪。'],
     line: ['Je sprong hem na over de stenen, kort en lang. Nu groeit er weer bamboe bij de beek.', '你学着它在石头上一小步一大步地跳。溪边又长出了竹子。'],
@@ -57,7 +57,7 @@ export const HOMES_A = [
     print: { kind: 'bird', color: '#8a4a22', size: 0.26 }, call: { name: 'note', n: 4, on: 'fl', vol: 0.55 },
     steps: [
       { kind: 'follow', marks: [[3.4, 38.6], [8, 34], [12.2, 29.9]], r: 2.3, say: null },
-      { kind: 'turn', parts: [{ at: [14.7, 24.4], n: 4, from: 2, goal: 0 }, { at: [18.3, 24.4], n: 4, from: 3, goal: 0 }], r: 1.8, keeps: 'water', sound: { name: 'tap', done: 'splash' }, say: ['De kommetjes zijn leeg. Draai de bamboe goten naar het water.', '茶杯是空的。把竹水槽转向泉水吧。'] },
+      { kind: 'turn', parts: [{ at: [14.7, 24.4], n: 4, from: 1, goal: 0 }, { at: [18.3, 24.4], n: 4, from: 3, goal: 0 }], r: 1.8, keeps: 'water', sound: { name: 'tap', done: 'splash' }, say: ['De kommetjes zijn leeg. Draai de bamboe goten naar het water.', '茶杯是空的。把竹水槽转向泉水吧。'] },
       { kind: 'place', things: TEA, holes: CUPS, r: 1.7, keeps: 'tea', say: ['Er hoort nog thee in. Elk blad past bij de kom met zijn kleur.', '还差茶叶。每片叶子配同样颜色的杯子。'] },
     ],
     again: [
@@ -66,7 +66,7 @@ export const HOMES_A = [
     ],
   },
   {
-    id: 'zijdra', land: 'castle', area: 'castle', at: [44.6, 9], r: 8, wait: [44.8, 9.8], tap: 'happy',
+    id: 'zijdra', land: 'castle', area: 'castle', at: [44.6, 9], r: 8, wait: [44.8, 9.8], bare: [[44.8, 9.8, 2.2]], tap: 'happy',
     name: ['De zijden windplaats', '绸带风台'],
     find: ['Aan de oostrand van het kasteeleiland waait een lang zijden lint.', '城堡岛东边，有一条长长的绸带在风里飘。'],
     line: ['Je draaide de windwijzers goed en liep met de wind mee. Nu dansen alle linten dezelfde kant op.', '你把风向标转正，又顺着风走了一圈。现在所有绸带都朝同一个方向飘舞。'],
@@ -100,7 +100,7 @@ export const HOMES_A = [
     ],
   },
   {
-    id: 'vliero', land: 'isles', area: 'crags', at: [34, -71], y: 15, r: 5.5, wait: [34, -70.4], tap: 'call',
+    id: 'vliero', land: 'isles', area: 'crags', at: [34, -71], y: 15, r: 5.5, wait: [34, -70.4], bare: [[34, -70.4, 0.6]], tap: 'call',
     name: ['Het vliegernest', '风筝鸟巢'],
     find: ['Hoog op de windrotsen lopen vogelsporen naar een kapotte zitstok.', '高高的风岩上，一串鸟爪印通向一根断掉的栖木。'],
     line: ['Je maakte zijn zitstok en volgde zijn vleugels. Nu ziet hij van ver waar hij kan landen.', '你修好了栖木，又跟着它翅膀的方向走。现在它老远就知道该在哪里降落。'],
@@ -116,14 +116,14 @@ export const HOMES_A = [
     ],
   },
   {
-    id: 'tingel', land: 'isles', area: 'falls', at: [4, -64], r: 7, wait: [4.2, -63.6], tap: 'attack',
+    id: 'tingel', land: 'isles', area: 'falls', at: [4, -64], r: 7, wait: [4.2, -63.6], bare: [[4.2, -63.5, 1.35]], tap: 'attack',
     name: ['De klokkenbloemen', '铃铛花丛'],
     find: ['Bij de watervallen hoor je belletjes. Een hoefspoor loopt van de weg naar het geluid.', '瀑布边传来铃声，一串蹄印从路上通向那里。'],
     line: ['Je hing de gevallen klok terug en speelde zijn wijsje. Sindsdien zingen de bloemen mee.', '你把掉下的铃铛挂回去，又奏出它的小曲。从那以后花儿也跟着唱。'],
     print: { kind: 'hoof', color: '#5b4a86', size: 0.24 }, call: { name: 'note', n: 4, on: 'bl', vol: 0.6 },
     steps: [
       { kind: 'follow', marks: [[1.1, -46], [1.3, -51.4], [1.7, -57], [2.4, -60.8]], r: 2.2, say: null },
-      { kind: 'place', things: [{ at: [7.7, -61.6] }], holes: [{ at: PODS[2].at, takes: 0, up: 1.02 }], r: 1.7, keeps: 'pod', say: ['Er is een klok van zijn steel gevallen.', '有一个铃铛从花茎上掉下来了。'] },
+      { kind: 'place', things: [{ at: [7.7, -61.6] }], holes: [{ at: PODS[2].at, takes: 0, up: 1.55 }], r: 1.7, keeps: 'pod', say: ['Er is een klok van zijn steel gevallen.', '有一个铃铛从花茎上掉下来了。'] },
       { kind: 'repeat', spots: PODS, tune: [0, 2, 1], r: 1.7, keeps: 'bloom', say: ['Klein, groot of lang: elke klok klinkt anders. Speel hem na.', '小的、大的、长的，每个铃铛声音都不一样。跟着它敲吧。'] },
     ],
     again: [

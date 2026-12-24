@@ -38,7 +38,7 @@ export const HOMES_B = [
   },
   // ---------------------------------------------------------------------------------------------- the pond behind the sky castle
   {
-    id: 'kwaki', land: 'castle', area: 'castle', at: [12.6, -46.2], r: 10.5, wait: [13.4, -53.3], print: { kind: 'leaf', color: '#5fae62', size: 0.27 }, call: { name: 'note', n: 2, on: 'fl', vol: 0.5 }, face: 0,
+    id: 'kwaki', land: 'castle', area: 'castle', at: [12.6, -46.2], r: 10.5, wait: [13.4, -53.3], isle: true, print: { kind: 'leaf', color: '#5fae62', size: 0.27 }, call: { name: 'note', n: 2, on: 'fl', vol: 0.5 }, face: 0,
     name: ['De bladerbrug', '荷叶桥'],
     find: ['Natte blaadjes liggen op een rij naar de vijver achter het luchtkasteel.', '湿湿的叶子排成一串，通向天空城堡后面的池塘。'],
     line: ['Je legde de bladeren recht en liep over de brug naar zijn eilandje.', '你把荷叶摆正，踩着叶桥走到了它的小岛。'],
@@ -109,7 +109,7 @@ export const HOMES_B = [
     find: ['Vogelpootjes lopen van het pad naar de oude boomstronken ten westen van het huis.', '一串鸟爪印从小路通向老宅西边的旧树桩。'],
     line: ['Je keek waar zij keek, en zo vonden jullie de stilste tak voor haar nest.', '你顺着它的目光看去，找到了最安静的枝头来做窝。'],
     steps: [
-      { kind: 'follow', marks: [[-9.4, 3.2], [-18, 2], [-27, -1], [-36.4, -3.4]], r: 2.5, say: null },
+      { kind: 'follow', marks: [[-9.4, 3.2], [-18, 2], [-27, 0], [-36.4, -1.8]], r: 2.5, say: null },
       { ...perches([2, 0, 3]), say: ['Ze zegt niets. Kijk maar naar welke tak haar kop draait.', '它不出声。看看它的头转向哪根树枝。'] },
       { kind: 'place', any: true, things: [{ at: [-46.6, -1.6] }, { at: [-38.8, -1.4] }], holes: [{ at: [-42.8, -10], takes: 0, y: 0.5 }, { at: [-41.2, -10], takes: 1, y: 0.5 }], r: 1.8, keeps: 'nest', say: ['Daar is het stil. Nu nog twee zachte veren in het nest.', '那里很安静。再放两根软软的羽毛就好了。'] },
     ],

@@ -7,6 +7,7 @@
 //   id        the species            land   'isles' or the key of a land (lands.js)       area   the zone, for where it says it comes from
 //   at, r     [x, z] the middle of the home and how far it reaches: outside of it the server believes nothing
 //   y         how high it lies, only when that is far from 0 (the windy crags: 15)      bare: [[x, z, r], ...]  more trodden earth (../habitat/ground.js)
+//   isle      true: it waits on something that its own home builds (an island in the water), not on the ground of the land
 //   wait      [x, z] where the visitor sits when it is at home (a step may have  stand: [x, z]  of its own)
 //   name, line, find   [nl, zh]: the name of the place, the one line in the book afterwards, where to look before
 //   steps     in order, each { kind, ... , say: [nl, zh] | null (one short line, once) }
