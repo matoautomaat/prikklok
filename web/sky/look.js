@@ -363,12 +363,10 @@ const END = '\n#include <tonemapping_fragment>\n#include <colorspace_fragment>\n
 const CLOUD = [[0, 0, 1024, 560], [1024, 0, 1024, 560], [0, 560, 704, 464], [704, 560, 704, 464], [1408, 560, 640, 464]];
 // [picture, degrees from the way to the right, height in degrees, width in degrees, speed, mirrored]
 const HIGH = [[0, 150, 13, 60, 0.7, 0], [1, -150, 12, 56, 0.7, 1], [2, 100, 15, 44, 0.8, 0], [3, -98, 16, 46, 0.8, 1], [3, 14, 13, 26, 0.75, 1], [4, -14, 16, 24, 0.8, 0], [0, -47, 11, 58, 0.8, 0], [1, 52, 11, 56, 0.8, 0], [2, -72, 27, 34, 1.1, 1], [4, 24, 29, 30, 1.2, 1], [3, -24, 33, 34, 1.25, 0], [2, 70, 34, 40, 1.3, 0], [4, -5, 45, 34, 1.5, 1], [2, 170, 34, 44, 1.3, 0], [4, 125, 40, 36, 1.4, 1], [4, -125, 38, 36, 1.4, 0]];
-// the far things: [x, y, z of the middle, width, picture x, y, w, h, haze, mirrored]
+// the far things of the old gardens. The open world has none: there you only see lands you can visit (the turtles of echo/travel.js). [x, y, z of the middle, width, picture x, y, w, h, haze, mirrored]
 const FAR = [[34, 178, -1050, 570, 0, 0, 952, 752, 0.14, 0],
   [-420, 40, -820, 150, 1480, 632, 560, 384, 0.58, 0], [380, 66, -760, 130, 1480, 0, 560, 624, 0.56, 1], [-250, 78, -640, 74, 956, 510, 500, 500, 0.54, 0], [215, 30, -560, 80, 956, 0, 500, 500, 0.50, 0], [-330, 18, -430, 120, 1480, 0, 560, 624, 0.44, 0], [330, 54, -380, 92, 1480, 632, 560, 384, 0.42, 1],
   [-150, 46, -330, 44, 956, 0, 500, 500, 0.38, 1], [150, 12, -262, 46, 956, 510, 500, 500, 0.34, 1], [-168, 6, -170, 66, 1480, 632, 560, 384, 0.27, 1], [190, 44, -120, 60, 1480, 0, 560, 624, 0.26, 0], [-210, 40, -20, 70, 956, 0, 500, 500, 0.28, 0]];
-// the same for the open world: three rings of islands, all the way round, paler the further they are. The golden tree stays where it is
-export const ROUND = (() => { const R = dice(77), P = [[1480, 632, 560, 384], [1480, 0, 560, 624], [956, 510, 500, 500], [956, 0, 500, 500]], out = []; for (const [n, r0, r1, w0, w1, y0, y1, hz] of [[11, 640, 860, 90, 190, 10, 90, 0.60], [11, 360, 520, 60, 120, -4, 70, 0.46], [7, 205, 290, 34, 62, -6, 46, 0.32]]) for (let i = 0; i < n; i++) { let a = (i + 0.15 + R() * 0.7) / n * Math.PI * 2, r = r0 + (r1 - r0) * R(); const w = w0 + (w1 - w0) * R(); if (n === 7 && a > 0.3 && a < 0.6) { a += 0.75; r = 270; } /* one hung where the great turtle has its head */ if (r > 600 && Math.abs(Math.sin(a)) < 0.42 && Math.cos(a) < 0) continue; out.push([Math.sin(a) * r, y0 + (y1 - y0) * R(), Math.cos(a) * r, w, ...P[Math.floor(R() * 4)], hz, R() < 0.5 ? 1 : 0]); } return out.sort((a, b) => Math.hypot(b[0], b[2]) - Math.hypot(a[0], a[2])); })();
 // the light on a cloud: n = shape from the picture, s = the sun seen from the picture (right, up, towards you)
 const CLOUDLIGHT = `uniform float pic; uniform vec3 cLit, cMid, cShade, cEdge, low;
 vec3 skCloud( vec4 t, vec3 s, float flip, float toSun, float haze ) {
@@ -386,7 +384,7 @@ const picture = (name, o = {}) => { // a clear dot until the picture is there
 };
 function createSky(U, base, tier, lean) {
   const group = new THREE.Group(); group.name = 'sky';
-  const $ = { tier: tier().name, lean }, [moon] = picture('moon', { srgb: true }), [clouds, p1] = picture('clouds', $), [bank, p2] = picture('bank', { wrap: 1, ...$ }), [sea, p3] = picture('sea', { wrap: 2, aniso: 4 }), [wisps, p4] = picture('wisps', { wrap: 2, one: true }), [far, p5] = picture('far', { srgb: true, ...$ }), [hills, p6] = picture('hills', { wrap: 1, ...$ });
+  const $ = { tier: tier().name, lean }, [moon] = picture('moon', { srgb: true }), [clouds, p1] = picture('clouds', $), [bank, p2] = picture('bank', { wrap: 1, ...$ }), [sea, p3] = picture('sea', { wrap: 2, aniso: 4 }), [wisps, p4] = picture('wisps', { wrap: 2, one: true });
   const uni = { ...base, top: U.skyTop, mid: U.skyMid, low: U.skyLow, cLit: U.cloudLit, cMid: U.cloudMid, cShade: U.cloudShade, cEdge: U.cloudEdge, disc: U.disc, sun: U.sunDir, pic: { value: 0 } }; // pic: the painted things come in softly once they are there
   const flat = 'gl_Position = projectionMatrix * vec4( mat3( viewMatrix ) * p, 1.0 ); gl_Position.z = gl_Position.w * 0.99999;'; // endlessly far: only the direction counts
   const add = (g, o, order) => { const m = new THREE.Mesh(g, new THREE.ShaderMaterial({ depthWrite: false, ...o, uniforms: { ...uni, ...(o.uniforms || {}) } })); m.frustumCulled = false; m.renderOrder = order; m.matrixAutoUpdate = false; group.add(m); return m; };
@@ -427,7 +425,7 @@ function createSky(U, base, tier, lean) {
         vec3 d = normalize( w - cameraPosition ); float s = max( dot( normalize( vec3( d.x, 0.0, d.z ) ), normalize( vec3( skSun.x, 0.0, skSun.z ) ) ), 0.0 ); c += cEdge * s * s * 0.10 * h;
         c = mix( c, mix( skFogCol, low, 0.45 + 0.55 * s * s ), 1.0 - exp( - l * l / 260000.0 - l / 1500.0 ) ); gl_FragColor = vec4( c, 1.0 );${END} }` }, 800);
 
-  // hills like towers at the edge of the world, and the wall of clouds before and behind them
+  // the wall of clouds at the edge of the world, in two rows
   const ring = (n, y0, y1, rep) => { const g = new THREE.CylinderGeometry(10, 10, 1, n, 1, true), p = g.attributes.position, u = g.attributes.uv; for (let i = 0; i < p.count; i++) { const k = p.getY(i) > 0 ? 1 : 0; p.setY(i, 10 * Math.tan((k ? y1 : y0) * Math.PI / 180)); u.setXY(i, u.getX(i) * rep, k); } return g; };
   const round = `varying vec2 v; varying vec3 s, d; uniform vec3 disc, sun; uniform float turn; void main() { v = uv; v.x += turn; d = position; vec3 p = position, f = normalize( vec3( p.x, 0.0, p.z ) ); s = vec3( dot( sun, vec3( - f.z, 0.0, f.x ) ), sun.y, - dot( sun, f ) ); ${flat} }`;
   const see = { transparent: true, side: THREE.BackSide };
@@ -435,9 +433,6 @@ function createSky(U, base, tier, lean) {
     fragmentShader: `${CLOUDLIGHT} uniform sampler2D map; uniform vec3 disc, skFogCol; uniform float haze; varying vec2 v; varying vec3 s, d; void main() { vec4 t = texture2D( map, v ); if ( t.a < 0.01 ) discard; float q = pow( max( dot( normalize( d ), disc ), 0.0 ), 6.0 ); vec3 c = skCloud( t, normalize( s ), -1.0, q, haze );
       c = mix( c, mix( skFogCol, low, 0.45 + 0.55 * q ), smoothstep( 0.42, 0.02, v.y ) ); gl_FragColor = vec4( c, t.a * smoothstep( 0.0, 0.16, v.y ) * pic );${END} }` }, order);
   const back = bankAt(-3.2, 10.5, 5, -92, 0.42), front = bankAt(-5, 8.5, 6, -84, 0.16);
-  add(ring(64, -2.5, 13, 3), { ...see, uniforms: { map: { value: hills }, turn: { value: 0.23 } }, vertexShader: round,
-    fragmentShader: `uniform float pic; uniform sampler2D map; uniform vec3 mid, low, skShade, skFogCol, skSunCol; varying vec2 v; varying vec3 s, d; void main() { vec4 t = texture2D( map, v ); if ( t.a < 0.01 ) discard; float side = 1.0 - t.r, l = smoothstep( 0.38, 0.62, ( side - 0.5 ) * sign( s.x ) * min( 1.0, abs( s.x ) * 2.5 ) + 0.5 + ( t.g - 0.5 ) * 0.8 );
-      vec3 c = mix( skShade * vec3( 0.42, 0.55, 0.66 ), skFogCol * vec3( 0.66, 0.78, 0.78 ), l * 0.75 ); c = mix( c, skFogCol, mix( 0.62, 0.36, t.b ) + 0.5 * smoothstep( 0.62, 0.12, v.y ) ); gl_FragColor = vec4( c, t.a * smoothstep( 0.02, 0.22, v.y ) * pic );${END} }` }, -88);
 
   // the high clouds: every one a card in one draw
   const cards = (list, o, order) => { const g = new THREE.InstancedBufferGeometry(), q = new THREE.PlaneGeometry(1, 1); g.index = q.index; g.setAttribute('position', q.attributes.position); g.setAttribute('uv', q.attributes.uv); for (const k in list) g.setAttribute(k, new THREE.InstancedBufferAttribute(new Float32Array(list[k]), 4)); g.instanceCount = Object.values(list)[0].length / 4; return add(g, { transparent: true, ...o }, order); };
@@ -467,17 +462,24 @@ function createSky(U, base, tier, lean) {
     bg.attributes.cA.needsUpdate = bg.attributes.cB.needsUpdate = bg.attributes.cC.needsUpdate = true;
   }
 
-  // the golden tree and the islands far away stand in the world itself, so they pass by as you go
-  const things = (list, order) => cards({ cA: list.flatMap(([x, y, z, w]) => [x, y, z, w]), cB: list.flatMap(([, , , w, , , pw, ph, hz, fl]) => [w * ph / pw, hz, fl ? -1 : 1, 0]), cC: list.flatMap(([, , , , x, y, w, h]) => rect([x, y, w, h])) }, { uniforms: { map: { value: far }, stars: U.stars },
-    vertexShader: `attribute vec4 cA, cB, cC; uniform float skTime; varying vec2 v; varying vec3 w; varying vec3 k;
-      void main() { vec3 o = cA.xyz, f = o - cameraPosition; f.y = 0.0; f = normalize( f ); vec3 r = vec3( - f.z, 0.0, f.x ); o.y += sin( skTime * 0.22 + o.x ) * 0.010 * cA.w * step( cA.w, 300.0 ); w = o + r * position.x * cA.w; w.y += position.y * cB.x;
-        v = cC.xy + vec2( cB.z > 0.0 ? uv.x : 1.0 - uv.x, uv.y ) * cC.zw; k = vec3( cB.y, uv.y, step( 300.0, cA.w ) ); gl_Position = projectionMatrix * viewMatrix * vec4( w, 1.0 ); gl_Position.z = min( gl_Position.z, gl_Position.w * 0.9998 ); }`,
-    fragmentShader: `${PARS} uniform sampler2D map; uniform vec3 low; uniform float stars, pic; varying vec2 v; varying vec3 w; varying vec3 k; void main() { vec4 t = texture2D( map, v ); if ( t.a < 0.02 ) discard; float l = dot( t.rgb, vec3( 0.3, 0.59, 0.11 ) );
-      vec3 day = mix( skShade * 1.5 + 0.10 * ( 1.0 - 0.94 * skNight ), skSunCol * 1.12, smoothstep( 0.02, 0.36, l ) ), c = pow( t.rgb, vec3( mix( 0.86, 1.12, k.z ) ) ) * day; // the painted light, in the colour of the hour
-      c += t.rgb * vec3( 1.0, 0.72, 0.40 ) * stars * smoothstep( 0.45, 0.75, t.r - t.b * 0.6 ) * k.z * 0.55; // at dusk the crown glows from its own lanterns
-      vec3 d = normalize( w - cameraPosition ); float s = pow( max( dot( normalize( vec3( d.x, 0.0, d.z ) ), normalize( vec3( skSun.x, 0.0, skSun.z ) ) ), 0.0 ), 4.0 ); vec3 air = mix( skFogCol, low, 0.35 + 0.5 * s );
-      float hz = k.x + ( 1.0 - k.x ) * smoothstep( 0.46, 0.04, k.y ) * mix( 0.62, 0.85, k.z ); gl_FragColor = vec4( mix( c, air, hz ), t.a * pic );${END} }` }, order);
-  const isles = FAR.slice(1).sort((a, b) => a[2] - b[2]); things(FAR.slice(0, 1), -87); const ahead = things(isles, -80), round_ = things(ROUND, -80); round_.visible = false;
+  // the old gardens: hills like towers at the edge of the world, the golden tree and islands far away. They stand in the world itself, so they pass by as you go.
+  // Made (and fetched) only when such a garden is built
+  let old = null; function scenery() {
+    const [far] = picture('far', { srgb: true, ...$ }), [hills] = picture('hills', { wrap: 1, ...$ }), made = [];
+    made.push(add(ring(64, -2.5, 13, 3), { ...see, uniforms: { map: { value: hills }, turn: { value: 0.23 } }, vertexShader: round,
+      fragmentShader: `uniform float pic; uniform sampler2D map; uniform vec3 mid, low, skShade, skFogCol, skSunCol; varying vec2 v; varying vec3 s, d; void main() { vec4 t = texture2D( map, v ); if ( t.a < 0.01 ) discard; float side = 1.0 - t.r, l = smoothstep( 0.38, 0.62, ( side - 0.5 ) * sign( s.x ) * min( 1.0, abs( s.x ) * 2.5 ) + 0.5 + ( t.g - 0.5 ) * 0.8 );
+        vec3 c = mix( skShade * vec3( 0.42, 0.55, 0.66 ), skFogCol * vec3( 0.66, 0.78, 0.78 ), l * 0.75 ); c = mix( c, skFogCol, mix( 0.62, 0.36, t.b ) + 0.5 * smoothstep( 0.62, 0.12, v.y ) ); gl_FragColor = vec4( c, t.a * smoothstep( 0.02, 0.22, v.y ) * pic );${END} }` }, -88));
+    const things = (list, order) => cards({ cA: list.flatMap(([x, y, z, w]) => [x, y, z, w]), cB: list.flatMap(([, , , w, , , pw, ph, hz, fl]) => [w * ph / pw, hz, fl ? -1 : 1, 0]), cC: list.flatMap(([, , , , x, y, w, h]) => rect([x, y, w, h])) }, { uniforms: { map: { value: far }, stars: U.stars },
+      vertexShader: `attribute vec4 cA, cB, cC; uniform float skTime; varying vec2 v; varying vec3 w; varying vec3 k;
+        void main() { vec3 o = cA.xyz, f = o - cameraPosition; f.y = 0.0; f = normalize( f ); vec3 r = vec3( - f.z, 0.0, f.x ); o.y += sin( skTime * 0.22 + o.x ) * 0.010 * cA.w * step( cA.w, 300.0 ); w = o + r * position.x * cA.w; w.y += position.y * cB.x;
+          v = cC.xy + vec2( cB.z > 0.0 ? uv.x : 1.0 - uv.x, uv.y ) * cC.zw; k = vec3( cB.y, uv.y, step( 300.0, cA.w ) ); gl_Position = projectionMatrix * viewMatrix * vec4( w, 1.0 ); gl_Position.z = min( gl_Position.z, gl_Position.w * 0.9998 ); }`,
+      fragmentShader: `${PARS} uniform sampler2D map; uniform vec3 low; uniform float stars, pic; varying vec2 v; varying vec3 w; varying vec3 k; void main() { vec4 t = texture2D( map, v ); if ( t.a < 0.02 ) discard; float l = dot( t.rgb, vec3( 0.3, 0.59, 0.11 ) );
+        vec3 day = mix( skShade * 1.5 + 0.10 * ( 1.0 - 0.94 * skNight ), skSunCol * 1.12, smoothstep( 0.02, 0.36, l ) ), c = pow( t.rgb, vec3( mix( 0.86, 1.12, k.z ) ) ) * day; // the painted light, in the colour of the hour
+        c += t.rgb * vec3( 1.0, 0.72, 0.40 ) * stars * smoothstep( 0.45, 0.75, t.r - t.b * 0.6 ) * k.z * 0.55; // at dusk the crown glows from its own lanterns
+        vec3 d = normalize( w - cameraPosition ); float s = pow( max( dot( normalize( vec3( d.x, 0.0, d.z ) ), normalize( vec3( skSun.x, 0.0, skSun.z ) ) ), 0.0 ), 4.0 ); vec3 air = mix( skFogCol, low, 0.35 + 0.5 * s );
+        float hz = k.x + ( 1.0 - k.x ) * smoothstep( 0.46, 0.04, k.y ) * mix( 0.62, 0.85, k.z ); gl_FragColor = vec4( mix( c, air, hz ), t.a * pic );${END} }` }, order);
+    made.push(things(FAR.slice(0, 1), -87), things(FAR.slice(1).sort((a, b) => a[2] - b[2]), -80)); return { made, dispose() { far.dispose(); hills.dispose(); } };
+  }
 
   let grade = 1;
   // shafts of light: soft cards along the way the sun shines, standing in the world. They have their own places (rays(list)) or stand here and there round the player.
@@ -499,10 +501,10 @@ function createSky(U, base, tier, lean) {
     shafts.geometry.attributes.cA.needsUpdate = shafts.geometry.attributes.cB.needsUpdate = true;
   }
 
-  let there = 0; const ready = Promise.all([p1, p2, p3, p4, p5, p6]).then(() => { there = 1; return true; });
-  return { group, ready, come() { uni.pic.value = 1; }, rays(l) { spots = l && l.length ? l.map(q => ({ ...q, q: 0 })) : null; }, open(v, up = 0) { ahead.visible = !v; round_.visible = v; lift = up; level.value = -40 + up; }, sink(v) { lift = v; level.value = -40 + v; }, way(x, z) { vx = x; vz = z; },
+  let there = 0; const ready = Promise.all([p1, p2, p3, p4]).then(() => { there = 1; return true; });
+  return { group, ready, come() { uni.pic.value = 1; }, rays(l) { spots = l && l.length ? l.map(q => ({ ...q, q: 0 })) : null; }, open(v, up = 0) { if (!v) old ||= scenery(); for (const m of old?.made || []) m.visible = !v; lift = up; level.value = -40 + up; }, sink(v) { lift = v; level.value = -40 + v; }, way(x, z) { vx = x; vz = z; },
     update(eye, me, dt) { const t = U.time.value; if (there) uni.pic.value = Math.min(1, uni.pic.value + dt * 1.4); shine(me); drift(eye); back.material.uniforms.turn.value = t * 0.00035; front.material.uniforms.turn.value = -t * 0.0006 + 0.4; const g = tier().sea; if (g !== grade) { grade = g; seaMesh.geometry.dispose(); seaMesh.geometry = seaGrid(g); } },
-    dispose() { for (const t of [clouds, bank, sea, wisps, far, hills]) t.dispose(); group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } };
+    dispose() { old?.dispose(); for (const t of [clouds, bank, sea, wisps]) t.dispose(); group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } };
 }
 // rings round the camera, each wider than the one before
 function seaGrid(q) {
