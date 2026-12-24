@@ -58,11 +58,11 @@ def growth():
         th = r.uniform(.2, 3.06) * r.choice([-1, 1]); k = r.uniform(.45, 1.5) * (1 if i > 5 else 1.35); p, n, _ = on(th, r.uniform(.03, .13)); rock(p - n * k * .06, k, (r.uniform(.9, 1.3), r.uniform(.6, .8), r.uniform(.8, 1.1)), n)
     for i in range(150):                                                        # grass and ferns on the broken edge: they bow outwards and down
         th = r.uniform(.03, PI - .03) * r.choice([-1, 1]); s = r.uniform(.03, .15) ; p, n, d = on(th, s, -.08); side = np.cross(n, d); o = unit(d * r.uniform(.3, 1.) + n * r.uniform(.5, 1.0) + side * r.normal() * .5 + A(0, .25, 0)); l = r.uniform(.8, 1.9); card(p, o, side + n * r.normal() * .3, l, l * r.uniform(.45, .7), 6, r.uniform(.72, 1.), A(0, -.30, 0) + d * .2, 2, n * .8 + A(0, .5, 0))
-    for i in range(44):                                                         # vines that lie over the plates, most of them near a groove
-        th = (seams[r.integers(len(seams))] + r.normal() * .05) if i % 3 else r.uniform(.1, 3.0) * r.choice([-1, 1]); l = r.uniform(2.6, 7); w = r.uniform(.9, 1.7); s = r.uniform(.03, .10); P, N, U, C, t = [], [], [], [], []; a = th; g = r.uniform(.75, 1)
+    for i in range(30):                                                         # vines that lie over the plates, most of them near a groove
+        th = (seams[r.integers(len(seams))] + r.normal() * .05) if i % 3 else r.uniform(.1, 3.0) * r.choice([-1, 1]); l = r.uniform(2.6, 7); w = r.uniform(.8, 1.4); s = r.uniform(.02, .08); P, N, U, C, t = [], [], [], [], []; a = th; g = r.uniform(.85, 1)
         for j in range(5):
             u = j / 4; p, n, d = on(a, s + u * l / 21, .16); side = np.cross(n, d); a += r.normal() * .004
-            for e in (-1, 1): P.append(p + side * e * w / 2 * mix(1, .75, u)); N.append(unit(n + side * e * .25)); U.append(((7 + (.03 if e < 0 else .97)) / 8, .01 + .97 * u)); C.append([g * mix(.8, 1, u)] * 3)
+            for e in (-1, 1): P.append(p + side * e * w / 2 * mix(1, .75, u)); N.append(unit(n + side * e * .25)); U.append(((7 + (.03 if e < 0 else .97)) / 8, .01 + .97 * u)); C.append(A(1, .90, .66) * g * mix(.8, 1, u))
             if j: b = 2 * j; t += [(b - 2, b - 1, b), (b - 1, b + 1, b)]
         F_.append([np.array(P), np.array(N), np.array(U), np.array(C), np.array(t)])
     for i in range(22):                                                         # a few thin roots that hang from under the rim
