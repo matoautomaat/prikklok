@@ -297,7 +297,8 @@ export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
     } else if (legs && !extra.still) { ankle(P, 0); dl = max(0, -0.004 - spot[1]); ankle(P, 1); dr = max(0, -0.004 - spot[1]); } // halfway between two movements a foot can come under the floor: not here
     if (move) { const k = 1 - exp(-dt * 16); S.down += (low - S.down) * k; S.slope += (sx - S.slope) * k; S.side += (sz - S.side) * k; }
     if (S.flat > 0.02) { // lying down: the whole body follows the slope, and nothing goes through the floor on the way there
-      let a = 1; for (let s = 0; s < 2; s++) { ankle(P, s); a = min(a, spot[1]); } if (flat && a < 0.02) P[N4 + 1] += 0.02 - a;
+      let a = 1; for (let s = 0; s < 2; s++) { ankle(P, s); a = min(a, spot[1]); } const y0 = m.kind === 'slide' ? 0.045 : 0.02; if (flat && a < y0) P[N4 + 1] += y0 - a;
+      if (running) for (let s = 0; s < 2; s++) { ankle(P, s); if (spot[1] < 0.07) leg(P, s, 0.07 - spot[1], 0, 0); } // OWN MOVES: getting up out of a slide the knee bends, the foot does not go through the floor
       if (abs(S.slope) + abs(S.side) > 0.01) { euler(atan2(S.slope, 1) * S.flat, 0, atan2(S.side, 1) * S.flat); turn(Q[0], Q[1], Q[2], Q[3], P[N4], P[N4 + 1], P[N4 + 2]); P[N4] = V[0]; P[N4 + 1] = V[1]; P[N4 + 2] = V[2]; pre(P, HIPS, Q[0], Q[1], Q[2], Q[3]); }
     }
     const sink = (S.drop + S.step + S.down) * (forced ? 0 : 1);

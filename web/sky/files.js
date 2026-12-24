@@ -159,7 +159,7 @@ export const FILES = {
   'people/bo_7.webp': 'd1d05f1918516a',
   'people/bo_7f.webp': '8282a6939ex3m',
   'people/bo_7s.webp': 'f2549e7b802lui',
-  'people/bo_own.pack': 'e04f9d4e40ac2',
+  'people/bo_own.pack': '7147cdf04eacs',
   'people/face_asami.webp': '34d0751915297i',
   'people/face_bo.webp': '65b142fc641tl8',
   'people/face_lan.webp': '89320e03ba1s42',

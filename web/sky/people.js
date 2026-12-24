@@ -256,6 +256,7 @@ export async function createPeople(scene, look) {
   function gather(c, dt) { // both legs forward: he sits
     const on = Math.min(leg(c.bones.thigh_l, FRONT), leg(c.bones.thigh_r, FRONT)) > 0.75; c.held = c.fresh ? +on : clamp(c.held + (on ? 5 : -3) * dt, 0, 1); const k = c.held * c.held * (3 - 2 * c.held); for (const [q, y] of c.gather) q.scale.set(1 - (y < 1 ? 0.08 : 0.34) * k, 1 - (1 - y) * k, 1 - 0.08 * k);
   }
+  const LOW = new Set(['belly', 'slide', 'roll', 'land_hard']);
   function swing(c, dt, t) {
     const jump = c.fresh || c.at0.distanceToSquared(c.root.position) > 9; if (jump) c.at0.copy(c.root.position);
     a.copy(c.root.position).sub(c.at0); c.at0.copy(c.root.position); const h = Math.max(dt, 1e-3); c.vel.lerp(s1.copy(a).divideScalar(h), 1 - Math.exp(-h * 14));
@@ -268,6 +269,7 @@ export async function createPeople(scene, look) {
       if (jump) { f.x = want; f.v = 0; } f.v += ((want - f.x) * 210 - f.v * 19) * h; f.x = clamp(f.x + f.v * h, Math.max(-0.1, top - 0.16), 1.5); f.q.quaternion.setFromAxisAngle(f.axis, f.x); const co = Math.cos(f.x), si = Math.sin(f.x), lift = Math.max(0, c.leg + 0.012 - f.far * co - f.up * si - f.free); f.q.position.copy(f.at).addScaledVector(f.out, lift * co); f.q.position.y += lift * si; // the hinge moves up when the leg would come through the cloth
     }
     for (const s of c.solid) { s.a.copy(s.x).applyMatrix4(s.p.matrixWorld); s.b.copy(s.y).applyMatrix4(s.q.matrixWorld); }
+    const low = LOW.has(c.motion.kind) ? c.root.position.y : -1e9; // OWN MOVES: close to the ground the cloak and the sash lie on it, not in it
     for (const s of c.loose) {
       const q = s.q; q.quaternion.identity(); q.updateWorldMatrix(false, false); o1.setFromMatrixPosition(q.matrixWorld); q1.setFromRotationMatrix(M.extractRotation(q.matrixWorld)); e.copy(s.rest); if (s.flap) { const f = c.flaps[s.flap[0]], g = c.flaps[s.flap[1]]; if (f.x > 0.02 || g.x > 0.02) e.applyQuaternion(f.x > g.x ? f.q.quaternion : g.q.quaternion); } e.applyQuaternion(q1); // e: where it wants to point
       if (s.down) { e.y -= s.down * clamp((-s.rest.y + e.y - 0.02) * 4, 0, 6); e.normalize(); } // cloth below a lifted knee
@@ -278,6 +280,7 @@ export async function createPeople(scene, look) {
       for (const x of s.hit) { // out of the body
         n.copy(x.b).sub(x.a); const l = n.lengthSq(), k = l > 1e-8 ? clamp(d.copy(s.cur).sub(x.a).dot(n) / l, 0, 1) : 0; n.multiplyScalar(k).add(x.a); d.copy(s.cur).sub(n); const far = d.length(), r = x.r + s.r; if (far < r && far > 1e-5) s.cur.addScaledVector(d, (r - far) / far);
       }
+      if (s.cur.y < low + s.r) s.cur.y = low + s.r;
       d.copy(s.cur).sub(o1); const l = d.length() || 1; d.divideScalar(l); const cos = clamp(d.dot(e), -1, 1);
       if (cos < Math.cos(s.max)) { n.copy(d).addScaledVector(e, -cos); const m = n.length(); if (m > 1e-5) d.copy(e).multiplyScalar(Math.cos(s.max)).addScaledVector(n, Math.sin(s.max) / m); else d.copy(e); }
       s.cur.copy(o1).addScaledVector(d, s.len); d.applyQuaternion(q2.copy(q1).invert()); q.quaternion.setFromUnitVectors(s.rest, d); q.updateWorldMatrix(false, false);
