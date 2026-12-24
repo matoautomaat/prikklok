@@ -1,6 +1,6 @@
 // The real-time branch uses the same player row, per-player lock and fight ledger as field.js.
-// Fighting is only fighting: a hunt ends in one reward, never in a new friend (that is a lantern, `catch` in core.js). A beaten
-// animal limps off and leaves one or two things for making lanterns. Inputs never carry stats, damage or loot.
+// Fighting is only fighting: a hunt ends in one reward and nothing in it helps to make a friend. A beaten animal is gone
+// and leaves one or two things for making lanterns. Inputs never carry stats, damage or loot.
 import { BY_ID } from './species.js';
 import { GIANT, GIANTS, FIRST_FOUR, NEAR } from './giants.js';
 import { LIE, meetingStars } from './catch.js';
@@ -81,7 +81,6 @@ export async function beginHunt(x, { wildFor, engine }) {
 }
 
 // What a beaten animal leaves behind: what lies in its own part of the land, a grown or a rare one two pieces.
-const TRUST = 0.1, KNOWN = 0.5; // the only bridge to catching: its kind knows you a little better, up to half
 export function leaves(x, w) {
   const lies = Object.entries(LIE[w.area] ?? LIE.meadow), all = lies.reduce((n, [, k]) => n + k, 0);
   const one = () => { let r = x.roll() * all; return (lies.find(([, k]) => (r -= k) < 0) ?? lies[0])[0]; };
@@ -89,11 +88,6 @@ export function leaves(x, w) {
   for (let i = 0; i < n; i++) { const k = one(); stones[k] = (stones[k] | 0) + 1; }
   return stones;
 }
-export function known(x, species) {
-  const { p } = x, was = p.trust[species] ?? 0;
-  if (was < KNOWN) { p.trust[species] = Math.round(1000 * Math.min(KNOWN, was + TRUST)) / 1000; x.part('trust'); }
-}
-
 export async function endHunt(x, { engine, fresh, giantResult }) {
   const { p, now, args: { hunt, tape } } = x;
   if (!engine) no('locked');
@@ -153,10 +147,8 @@ export async function endHunt(x, { engine, fresh, giantResult }) {
     Object.assign(out, reward(p.hero, { boss, level: w.level, casts: r.casts, reactions: r.reactions, plain: out.unchecked }, x.roll));
     x.part('hero');
     if (!boss) {
-      x.star(w.species, 'beaten');
       p.gone = fresh([...p.gone, w.id], now);
       p.spar[w.species] = (p.spar[w.species] || 0) + 1;
-      known(x, w.species);
       x.part('gone', 'spar');
       out.got = x.give({ shards: { [w.family]: w.elder ? 4 : 1 }, stones: leaves(x, w) });
     } else if (Object.hasOwn(VERSUS, boss)) out.got = x.give({ stones: leaves(x, { ...w, area: 'crags' }) });

@@ -147,14 +147,14 @@ export const elderById = (id, ms, homes) => (typeof id === 'string' && id.starts
 
 // ------------------------------------------------------------------------------------------------ study pages
 // Ten small stars for every kind, in any order and with no hurry. A page is one number: a bit for each star.
-// Two of them asked for a fight. Each has a peaceful way beside it with a bit of its own (INSTEAD), so a page can be full without one
-// fight and what somebody once won stays as it was.
+// Two of them asked for a fight. Each has a peaceful way with a bit of its own (INSTEAD), so a page can be full without one fight.
+// `beaten` is no longer given: whoever has it from before keeps the star.
 export const STARS = [
   ['seen', ['Van dichtbij bekeken', '近距离看过']],
   ['day', ['Overdag ontmoet', '白天遇见过']],
   ['night', ["In de schemer of 's nachts ontmoet", '傍晚或夜里遇见过']],
   ['weather', ['Bij regen, mist of storm ontmoet', '在雨、雾或暴风中遇见过']],
-  ['beaten', ['Zijn thuis geholpen, of een gevecht gewonnen', '帮过它的家，或赢过它一次']],
+  ['beaten', ['Zijn thuis geholpen', '帮过它的家']],
   ['strong', ['Gezien wat hij goed kan', '见过它的拿手本领']],
   ['caught', ['Een vriend van je geworden', '成为你的伙伴']],
   ['fed', ['Een dumpling gegeven', '喂过它饺子']],
