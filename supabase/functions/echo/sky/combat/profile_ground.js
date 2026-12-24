@@ -27,7 +27,19 @@ export function combatGround(C) {
       can[count++] = s;
     }
   }
-  function visible(a, b) {
+  // Is this point really in it, without the room that is kept round everything?
+  function core(s, x, y, z) {
+    let dx = x - s.cx, dz = z - s.cz, top = s.cy;
+    if (s.kind === 'land') { top = s.top(x, z); return y < top && y > top - s.h && s.sd(x, z) < 0; }
+    if (s.kind === 'cyl') return y < top && y > top - s.h && sqrt(dx * dx + dz * dz) < s.r;
+    if (s.turns) { const co = cos(s.cyaw), si = sin(s.cyaw), q = dx * co - dz * si; dz = dx * si + dz * co; dx = q; }
+    if (abs(dx) >= s.hx || abs(dz) >= s.hz) return false;
+    if (s.kind === 'ramp') { const u = (dx * s.ux + dz * s.uz) / (2 * s.lhz) + 0.5; top = s.y0 + (s.y1 - s.y0) * (u < 0 ? 0 : u > 1 ? 1 : u); }
+    return y < top && y > top - s.h;
+  }
+  // eyes: somebody looks at b. Then the room that is kept round a wall does not hide who leans against that wall: an animal could
+  // never see or touch you there, and stood waiting for ever. (Without eyes, for walking: nobody goes that close to a wall.)
+  function visible(a, b, eyes = false) {
     const ax = a.x, ay = a.y + 1, az = a.z, bx = b.x, by = b.y + 1, bz = b.z, dx = bx - ax, dy = by - ay, dz = bz - az;
     const l = sqrt(dx * dx + dy * dy + dz * dz), n = ceil(l / 0.3);
     const x0 = min(ax, bx) - 1e-6, x1 = max(ax, bx) + 1e-6, y0 = min(ay, by), y1 = max(ay, by), z0 = min(az, bz) - 1e-6, z1 = max(az, bz) + 1e-6;
@@ -35,7 +47,7 @@ export function combatGround(C) {
     for (let i = 1; i <= n; i++) {
       const u = i / n, x = ax + dx * u, y = ay + dy * u, z = az + dz * u, near = C.near(x, z);
       if (near !== list) { list = near; choose(list, ax, ay, az, x0, x1, y0, y1, z0, z1); }
-      for (let k = 0; k < count; k++) if (inside(can[k], x, y, z)) return false;
+      for (let k = 0; k < count; k++) { const s = can[k]; if (inside(s, x, y, z) && !(eyes && inside(s, bx, by, bz) && !core(s, x, y, z))) return false; }
     }
     return true;
   }

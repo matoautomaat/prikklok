@@ -126,7 +126,7 @@ function lifeAt(raw, i, boss, level, species) {
   return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20)) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
 }
 // SPEED: every field an animal can ever get stands there from the beginning, so that all animals have one shape and the engine finds them quickly.
-const BLANK = { cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined };
+const BLANK = { cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined, saw: undefined };
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
@@ -340,6 +340,16 @@ function around(F, e) {
   const step = rate(e) * (e.slow ? .9 : 2.6), way = yawTo(e, F.player);
   const r = e.round ||= { side: F.rand() < .5 ? -1 : 1, time: 0, yaw: way };
   r.time -= DT;
+  if (r.time <= 0) { // SPEED: first the way you went yourself, or back to where it last saw you: that is how it gets out from behind a long wall
+    const goal = F.trail && F.trail.findLast(q => dist(e, q) > .5 && F.visible(e, q)) || e.saw && dist(e, e.saw) > .5 && F.visible(e, e.saw) && e.saw;
+    r.goal = goal || null; if (goal) r.time = .3;
+  }
+  if (r.goal) {
+    const left = dist(e, r.goal), was = { x: e.x, z: e.z };
+    Object.assign(e, trace(F, e, yawTo(e, r.goal), Math.min(left, step * 1.3)));
+    if (left < .5 || dist(e, was) < step * .3) { if (r.goal === e.saw) e.saw = null; r.goal = null; r.time = 0; }
+    return;
+  }
   if (r.time <= 0) { // choose a way that is open for a good metre, then keep to it for a moment
     const free = TURNS.map(k => way + k * r.side).find(yaw => dist(e, trace(F, e, yaw, 1.1)) > 1);
     r.yaw = free ?? way + Math.PI; r.time = free === way ? .2 : .55;
@@ -379,6 +389,10 @@ function think(F, e, d, sees) {
 const GRID = 65536, even = v => (Math.round(v * GRID) || 0) / GRID; // || 0: never minus zero, that looks the other way
 export function foes(F) {
   read(F);
+  if (F.frame % 8 === 0) { // where you walked, for who lost sight of you
+    const p = F.player, l = F.trail ||= [], q = l[l.length - 1];
+    if (!q || dist(q, p) > .8) { l.push({ x: even(p.x), y: p.y, z: even(p.z) }); if (l.length > 14) l.shift(); }
+  }
   for (const e of F.enemies) { act(F, e); joints(F, e); /* GIANT */ e.x = even(e.x); e.z = even(e.z); e.yaw = even(e.yaw); e.lift = even(e.lift); }
 }
 function act(F, e) {
@@ -415,9 +429,9 @@ function act(F, e) {
   const round = turn(yawTo(e, p) - e.yaw);
   e.yaw += round < 1e-6 - Math.PI ? .12 : clamp(round, -.12, .12); // you stand exactly behind it: always the same way round
   // Looking is dear on the mountain: one in four ticks, each animal on its own.
-  if (e.sees === undefined || (F.frame + e.index) % 4 === 0) e.sees = F.visible(e, p);
+  if (e.sees === undefined || (F.frame + e.index) % 4 === 0) e.sees = F.visible(e, p, true);
   const sees = e.sees;
-  if (sees) e.round = null;
+  if (sees) { e.round = null; if (e.saw) { e.saw.x = e.x; e.saw.y = e.y; e.saw.z = e.z; } else e.saw = { x: e.x, y: e.y, z: e.z }; }
   if (kitOf(e)) { think(F, e, d, sees); return; }
   if (beside(F, e, d)) return;
   if (e.rest <= 0 && !F.warnings.length && !(F.quiet > F.t) && sees && reaches(e, d) && shown(F, e)) begin(F, e);

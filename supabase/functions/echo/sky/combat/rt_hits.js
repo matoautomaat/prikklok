@@ -248,7 +248,7 @@ export function chain(F, first, skill, power) {
 
 export function hurt(F, s) {
   const h = F.hero, p = F.player, st = F.stats, e = s.source;
-  if (F.result || !e.hp || h.safe || !F.visible(e, p)) return false;
+  if (F.result || !e.hp || h.safe || !F.visible(e, p, true)) return false;
   // A sideways escape from the locked lane is still perfect if the invulnerable
   // window overlaps contact. Running clear before the dodge earns no bonus.
   // Contact of a charge is the moment the shoulder comes past you, not its start.
