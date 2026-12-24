@@ -21,6 +21,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const valid = y => Number.isFinite(y) && y > -1e5;
 const locate = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const LAST = 20 * 60; // the last twenty seconds are announced
+const BRAWL = .8; // world.js: hush
 const optionsKey = 'sky.combat.preferences';
 
 // Fallen so far down that no jump brings you back: how long that is so, in steps. After APART the animal goes its way and you go on.
@@ -40,7 +41,7 @@ export function createHunt(context) {
   const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) || parts.pack?.at(e.id) || undefined }); // who walks with you helps with its own body
   let preparing = false, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
-  let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0, lone = 0;
+  let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0, lone = 0, brawl = 0;
   const refresh = () => { options = { stats: statsOf(hero()), low: false, reduced: settings.reduced, aim: null }; };
   refresh();
   const off = store.on((s, what) => { if (!F && !what.guess) refresh(); if (what.answer || what.refused) older(); });
@@ -288,6 +289,9 @@ export function createHunt(context) {
   }
   function frame(dt, a, L) {
     cooldown = Math.max(0, cooldown - dt);
+    // Two animals, your friends and the blows cost strokes: on a phone what stands further off takes its light form sooner as long as it lasts.
+    const wish = F && w.tier !== 'high' ? BRAWL : 0;
+    if (brawl !== wish) w.brawl = brawl = wish > brawl ? Math.min(wish, brawl + dt) : Math.max(wish, brawl - dt * .5);
     if (!F) {
       if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
       hud.explore(!blocked(), cursor);
@@ -327,6 +331,6 @@ export function createHunt(context) {
       view.pose(F, X, dt, options);
     },
     stop() { resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; this.stop(); off(); controller.dispose(); journal.dispose(); hud.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); off(); controller.dispose(); journal.dispose(); hud.dispose(); view.dispose(); line.dispose(); },
   };
 }
