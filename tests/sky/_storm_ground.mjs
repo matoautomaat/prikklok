@@ -2,7 +2,7 @@
 // rocks and trunks. The real land is web/sky/places/storm.js.
 import { createKit } from '../../web/sky/kit.js';
 export const BEACONS = [[-32, 10], [-28, -11], [0, -24], [29, -17], [33, 9]].map(([x, z]) => ({ x, y: 0, z }));
-export const PATHS = [[[-14, 34], [-24, 22]], [[-46, -16], [-36, -8]], [[-12, -40], [-6, -30]], [[44, -26], [35, -20]], [[46, 16], [38, 12]], [[6, 36], [4, 22]]];
+export const PATHS = [[[-16, 32], [-24, 20]], [[-46, 2], [-38, -6]], [[-16, -36], [-7, -24]], [[20, -34], [26, -24]], [[46, 8], [39, 6]], [[10, 33], [18, 16]]];
 export const WAYS = { '0-2': [[-24, -2], [-10, -10]], '2-4': [[12, -14], [22, -2]], '0-4': [[-10, 14], [12, 12]] };
 export function makeGround() {
   const K = createKit({ seed: 71, level: 2 }), { C } = K;

@@ -6,6 +6,7 @@ import { tickStatuses } from '../../combat/rt_hits.js';
 
 const PI = Math.PI;
 export const LANE = .6; // half of the open sector, in radians: about 34 degrees to each side
+const AWAY = 46; // metres
 const LOOK = 6; // each looks round every sixth step, not all in the same one
 
 // raw: { species, stage, level, max, x, y, z, yaw, role, pack, way, anchor, ... }
@@ -17,7 +18,9 @@ const LOOK = 6; // each looks round every sixth step, not all in the same one
 export function spawn(F, raw) {
   if (living(F) >= F.room && !raw.rank) return null;
   const e = enemy({ ...raw, id: raw.id || 's' + ++F.born }, 1);
-  const y = F.floor(e.x, e.z, e.y + 1), end = raw.anchor || raw.way?.at(-1) || e; if (Number.isFinite(y)) e.y = y;
+  const y = F.floor(e.x, e.z, e.y + 1), end = raw.anchor || raw.way?.at(-1) || e;
+  if (!Number.isFinite(y)) return null; // no ground there
+  e.y = y;
   Object.assign(e, {
     no: F.born, mode: raw.mode || (raw.way ? 'path' : 'roam'), rank: raw.rank || 0, r: raw.r || (raw.rank ? .95 : .5),
     pace: raw.pace || 3.6, hold: raw.hold || 0, sight: raw.sight || 11, anchor: { x: end.x, y: end.y ?? e.y, z: end.z }, leash: raw.leash || 34,
@@ -155,8 +158,9 @@ function idle(F, e) {
   if (e.mode === 'path') {
     const q = e.way[e.leg];
     if (!q) { e.mode = 'roam'; e.anchor = { x: e.x, y: e.y, z: e.z }; return; }
-    const yaw = yawTo(e, q); face(e, yaw, .09); go(F, e, yaw, Math.min(e.pace, 3.4));
-    if (dist(e, q) < 1.1) e.leg++;
+    const yaw = yawTo(e, q), d = dist(e, q); face(e, yaw, .09); go(F, e, yaw, Math.min(e.pace, 3.4));
+    if (!(e.best <= d + .02)) { e.best = d; e.wait = 0; } else e.wait += DT;
+    if (d < 1.1 || e.wait > 5) { e.leg++; e.best = null; e.wait = 0; } // it cannot get there: on to the next
     return;
   }
   if (e.mode === 'home') {
@@ -198,6 +202,8 @@ export function crowd(F) {
     e.px = e.x; e.pz = e.z;
     if (e.hp && !e.peaceful) tickStatuses(F, e);
     if (!e.hp || F.result) { if (e.cue) clear(F, e, e.cue); continue; }
+    // You are somewhere else now: it makes room for who lives there.
+    if (!e.rank && e.mode !== 'chase') { e.alone = dist(e, p) > AWAY ? (e.alone || 0) + DT : 0; if (e.alone > 6) { e.away = true; continue; } }
     if (e.mode === 'flee') { go(F, e, e.yaw, 7); if ((e.wait -= DT) <= 0) e.away = true; continue; }
     // A boss goes to its next part also while it lies: the time you won with a line must not run into a wall.
     if (e.boss) {

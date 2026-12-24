@@ -20,7 +20,7 @@ export function createBot(F, { seed = 1, late = 15, miss = .12, care = .85 } = {
     const d = to ? hypot(to.x - p.x, to.z - p.z) : 99;
     if (foe && d < 2.1) { if (near.cue && R() < .5) move += PI; else power = 0; }
     if (!foe && d < 1.5) power = 0;
-    if (F.hero.hp < F.hero.max * .35 && F.lane && live.length > 1) { move = F.lane.yaw; power = 1; }
+    if (F.hero.hp < F.hero.max * .35 && F.lane && live.length > 1 && F.frame % 600 < 180) { move = F.lane.yaw; power = 1; }
     if (F.frame % 24 === 0) { const w = hypot(p.x - old.x, p.z - old.z); if (power && w < .5) { stuck = 40; side = -side; } old = { x: p.x, z: p.z }; }
     if (stuck > 0) { stuck--; if (move != null) move += side * 1.3; }
     if (danger && F.hero.dodgeCd <= 0) { evade = 1; evadeYaw = atan2(p.x - danger.w.source.x, p.z - danger.w.source.z) + (R() < .5 ? 1 : -1) * (1.2 + R() * .5); known.add(danger.w); seen = seen.filter(s => s !== danger); }
