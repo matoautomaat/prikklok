@@ -35,7 +35,7 @@ def growth():
         t = np.array([x for a, b, c in t for x in ((a, half(a, b), half(c, a)), (half(a, b), b, half(b, c)), (half(c, a), half(b, c), c), (half(a, b), half(b, c), half(c, a)))]); V = np.array(V); se = r.uniform(0, 50); V = V * (1 + .26 * grain(V[:, 0] * 1.3 + se, V[:, 1] * 1.3, V[:, 2] * 1.3))[:, None]
         for q in unit(r.normal(size=(4, 3)) + [0, .4, 0]): d = V @ q; V = V - q * np.clip(d - .74, 0, 9)[:, None]
         c, s_ = math.cos(se), math.sin(se); V = V * A(*sq) @ A(c, 0, s_, 0, 1, 0, -s_, 0, c).reshape(3, 3); f = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]); smo = np.zeros_like(V); [np.add.at(smo, t[:, i], f) for i in range(3)]; low = V[t][..., 1].max(1) > -.40; t, f = t[low], unit(f[low]); smo = unit(smo); i = t.reshape(-1); N = unit(np.repeat(f, 3, 0) * .35 + smo[i]); q = V[i]    # what lies in the earth is left out
-        ax = np.argmax(np.abs(np.repeat(f, 3, 0)), 1); uv = np.stack([np.where(ax == 0, q[:, 2], q[:, 0]), np.where(ax == 1, q[:, 2], -q[:, 1])], 1) * s / 9 + r.uniform(.3, .7, 2); top = sm(.1, .8, N[:, 1])[:, None]; C = mix(A(.74, .74, .76), A(.86, .92, .68), top) * sm(-.75, .2, q[:, 1:2]) ** .7; S.append([p + V[i] * s + up * 0, N, patch(r.integers(0, 2), uv[:, 0], uv[:, 1]), C, np.arange(len(i)).reshape(-1, 3)])
+        ax = np.argmax(np.abs(np.repeat(f, 3, 0)), 1); uv = np.stack([np.where(ax == 0, q[:, 2], q[:, 0]), np.where(ax == 1, q[:, 2], -q[:, 1])], 1) * s / 9 + r.uniform(.3, .7, 2); top = sm(.1, .8, N[:, 1])[:, None]; C = mix(A(.70, .70, .72), A(.74, .77, .66), top) * sm(-.75, .2, q[:, 1:2]) ** .7; S.append([p + V[i] * s + up * 0, N, patch(r.integers(0, 2), uv[:, 0], uv[:, 1]), C, np.arange(len(i)).reshape(-1, 3)])
     def tube(Q, R, nn, tint=1.):
         """a root: round, along the points Q, lying on the shell"""
         n = 4; P, N, U, C, t = [], [], [], [], []; Q = np.array(Q); D = unit(np.gradient(Q, axis=0)); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; o = r.uniform(0, max(.01, 1 - l[-1] / 9.5))
@@ -56,10 +56,10 @@ def growth():
     for th in seams:                                                            # in every groove between the large plates some roots go down, next to each other
         for i in range(2): root(th + r.normal() * .012, r.uniform(.0, .03), r.uniform(5, 10), r.uniform(.24, .42), r.normal() * .3)
     for i in range(20): root(r.uniform(.12, 3.0) * r.choice([-1, 1]), r.uniform(0, .04), r.uniform(2.4, 5.5), r.uniform(.14, .30), r.normal() * .5)
-    for i in range(26):
-        th = r.uniform(.2, 3.06) * r.choice([-1, 1]); k = r.uniform(.45, 1.5) * (1 if i > 5 else 1.35); p, n, _ = on(th, r.uniform(.03, .13)); rock(p - n * k * .06, k, (r.uniform(.9, 1.3), r.uniform(.6, .8), r.uniform(.8, 1.1)), n)
-    for i in range(150):                                                        # grass and ferns on the broken edge: they bow outwards and down
-        th = r.uniform(.03, PI - .03) * r.choice([-1, 1]); s = r.uniform(.03, .15) ; p, n, d = on(th, s, -.08); side = np.cross(n, d); o = unit(d * r.uniform(.3, 1.) + n * r.uniform(.5, 1.0) + side * r.normal() * .5 + A(0, .25, 0)); l = r.uniform(.8, 1.9); card(p, o, side + n * r.normal() * .3, l, l * r.uniform(.45, .7), 6, r.uniform(.72, 1.), A(0, -.30, 0) + d * .2, 2, n * .8 + A(0, .5, 0))
+    for i in range(15):
+        th = r.uniform(.2, 3.06) * r.choice([-1, 1]); k = r.uniform(.45, 1.3) * (1 if i > 3 else 1.4); p, n, _ = on(th, r.uniform(.03, .13)); rock(p - n * k * .30, k, (r.uniform(.9, 1.3), r.uniform(.6, .8), r.uniform(.8, 1.1)), n)
+    for i in range(330):                                                        # grass and ferns on the broken edge: they bow outwards and down
+        th = r.uniform(.03, PI - .03) * r.choice([-1, 1]); s = r.uniform(.02, .20) ; p, n, d = on(th, s, -.08); side = np.cross(n, d); o = unit(d * r.uniform(.3, 1.) + n * r.uniform(.5, 1.0) + side * r.normal() * .5 + A(0, .25, 0)); l = r.uniform(.8, 1.9); card(p, o, side + n * r.normal() * .3, l, l * r.uniform(.45, .7), 6, r.uniform(.72, 1.), A(0, -.30, 0) + d * .2, 2, n * .8 + A(0, .5, 0))
     for i in range(30):                                                         # vines that lie over the plates, most of them near a groove
         th = (seams[r.integers(len(seams))] + r.normal() * .05) if i % 3 else r.uniform(.1, 3.0) * r.choice([-1, 1]); l = r.uniform(2.6, 7); w = r.uniform(.8, 1.4); s = r.uniform(.02, .08); P, N, U, C, t = [], [], [], [], []; a = th; g = r.uniform(.85, 1)
         for j in range(5):

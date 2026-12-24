@@ -14,7 +14,7 @@ import softbody as L
 F4 = np.float32
 def use(m): pass                                                                # the kit is softbody.py now
 W1 = lambda a: np.asarray(a, F4)[:, None]
-SKIN, FOLD, WORN, PALE, DUST, MOSS, NAIL, TIP, SOLE, HORN, HORN2, DEEP = [hexc(s) for s in ('#8A7B6B', '#5B4E43', '#B4A692', '#C9BCA4', '#A08B6C', '#69733F', '#40372F', '#A6967A', '#B9A78B', '#C6B491', '#A08D6C', '#4B4038')]
+SKIN, FOLD, WORN, PALE, DUST, MOSS, NAIL, TIP, SOLE, HORN, HORN2, DEEP = [hexc(s) for s in ('#7E766C', '#544B44', '#A79E92', '#BDB3A2', '#91846F', '#69733F', '#40372F', '#A6967A', '#B9A78B', '#C6B491', '#A08D6C', '#4B4038')]
 
 def pebbles(u, v, n, seed=0, jig=.34):
     """a field of scales that closes after n of them in v: how far to the border, a tone, how far to its middle, and how far along it (-.5 behind ... .5 before)"""
@@ -36,12 +36,12 @@ def _limb(P):
     joint = np.exp(-((x - 13.6) / 3.2) ** 2) + np.exp(-((x - 27) / 2.3) ** 2); big = big * (1 - .75 * np.clip(joint, 0, 1) * sm(.75, .1, front))
     warp = .9 * L.grain(x * .06, y * .16, z * .16) + .35 * L.grain(x * .2, y * .5, z * .5)
     s = np.where(x > 32, 32 + 7.6 * np.arctan2(x - 32, np.hypot(y + 1.4, z) + .4), x)                                                       # along the skin, also over the front of the foot
-    e, t, m, al = pebbles(s / 2.75 + .10 * n2, a / TAU * 15 + .10 * n1, 15, 4); s1 = sm(.02, .20, e) * (.62 + .30 * sm(.62, .05, m) + .20 * al)                                       # the large ones: a dome, higher at its far end like a roof tile
-    f, u, q, _ = pebbles(s / 1.35 + .30 * n2, a / TAU * 32 + .5 * n1 + .25 * n2, 32, 11, .44); s2 = sm(.02, .24, f) * (.55 + .45 * sm(.6, .1, q))
+    e, t, m, al = pebbles(s / 1.95 + .14 * n2, a / TAU * 22 + .30 * n1, 22, 4, .42); s1 = sm(.02, .20, e) * (.62 + .30 * sm(.62, .05, m) + .20 * al)                                       # the large ones: a dome, higher at its far end like a roof tile
+    f, u, q, _ = pebbles(s / 1.0 + .30 * n2, a / TAU * 44 + .5 * n1 + .25 * n2, 44, 11, .46); s2 = sm(.02, .24, f) * (.55 + .45 * sm(.6, .1, q))
     fr = x > 35.6 + .5 * n2                                                        # the front of the foot is looked at straight on: scales by height and width there, not round the leg
     if fr.any(): f_, u_, q_, _ = pebbles(z / 1.75 + 20 + .2 * n2, y / 1.55 + 220 + .2 * n1, 1000, 41, .36); f, u, q = np.where(fr, f_, f), np.where(fr, u_, u), np.where(fr, q_, q); s2 = np.where(fr, sm(.02, .24, f_) * (.75 + .6 * sm(.6, .1, q_)), s2); big = big * np.where(fr, .0, 1.)
-    c1, k1 = creases(x + .10 * y, 13.6, 2.5, 1.25, warp); c2, k2 = creases(x, 27.2, 1.9, .72, warp * .8); c0 = sm(6, -3, x) * .8 * (np.abs(np.sin(x / 3.1 * PI + 1.6 * warp)) ** .6 - .7); inner = mix(1, .38, big)
-    return dict(big=big, e=e, t=t, m=m, f=f, u=u, folds=(c1 + c2) * inner + c0, crease=np.clip(k1 + k2, 0, 1), n1=n1, n2=n2, front=front, out=mix(.20 * s2, .74 * s1, big) + (c1 + c2) * inner + c0 + .22 * n1)
+    c1, k1 = creases(x + .10 * y, 13.6, 2.5, .95, warp); c2, k2 = creases(x, 27.2, 1.9, .72, warp * .8); c0 = sm(6, -3, x) * .8 * (np.abs(np.sin(x / 3.1 * PI + 1.6 * warp)) ** .6 - .7); inner = mix(1, .38, big)
+    return dict(big=big, e=e, t=t, m=m, f=f, u=u, folds=(c1 + c2) * inner + c0, crease=np.clip(k1 + k2, 0, 1), n1=n1, n2=n2, front=front, out=mix(.13 * s2, .44 * s1, big) + (c1 + c2) * inner + c0 + .22 * n1)
 TOES = (-6.0, -3.2, 0, 3.2, 6.0)
 def _nail(z): o = abs(z); q = A(37.0 - .080 * o * o, -2.9 - .012 * o * o, z); d = unit(A(1, -.72, z * .05)); return q, q + d * 4.0 * (1 - .03 * o), d
 NAILS = [_nail(z) for z in TOES]
@@ -147,12 +147,12 @@ def trunk_way(p):
 # ------------------------------------------------------------------ the paint
 def hide(big, e, t, m, f, u, n1, n2, up, crease):
     """old tortoise skin: large worn scales with dark grooves, small ones between them, dust in the hollows"""
-    s = mix(mix(SKIN * .92, SKIN * 1.10, W1(.5 + .5 * t)), WORN, W1(sm(.46, .05, m + .16 * n2) * (.50 + .3 * t))); s = mix(s, DUST, W1(sm(-.1, .8, n1) * .34)); s = mix(FOLD * .62, s, W1(sm(.0, .17, e)))
-    r = mix(SKIN * .84, SKIN * 1.04, W1(.5 + .5 * u)); r = mix(FOLD * .72, r, W1(sm(.0, .22, f))); c = mix(r, s, W1(sm(.35, .65, big))); return mix(c, FOLD, W1(crease * .30))
+    s = mix(mix(SKIN * .92, SKIN * 1.10, W1(.5 + .5 * t)), WORN, W1(sm(.46, .05, m + .16 * n2) * (.30 + .3 * t))); s = mix(s, DUST, W1(sm(-.1, .8, n1) * .34)); s = mix(FOLD * .74, s, W1(sm(-.02, .13, e)))
+    r = mix(SKIN * .84, SKIN * 1.04, W1(.5 + .5 * u)); r = mix(FOLD * .92, r, W1(sm(-.04, .20, f))); c = mix(r, s, W1(sm(.35, .65, big))); return mix(c, FOLD, W1(crease * .30))
 def paint(name, P, N, D, O):
     n1, n2 = L.grain(P[:, 0] * .55, P[:, 1] * .55, P[:, 2] * .55, 2), L.grain(P[:, 0] * .14 + 3, P[:, 1] * .14, P[:, 2] * .14, 2); up = N[:, 1]; fine = L.grain(P[:, 0] * 2.6, P[:, 1] * 2.6, P[:, 2] * 2.6, 2)
     if name == 'limb':
-        k = _limb(P); arm, foot, toe, nail = L.shares(D, [('arm',), ('foot',), ('toe',), ('nail',)], 5.); c = hide(k['big'], k['e'], k['t'], k['m'], k['f'], k['u'], n2, n1, up, k['crease']) * W1(mix(.74, 1.12, sm(-.45, .75, k['out']))); x = P[:, 0]
+        k = _limb(P); arm, foot, toe, nail = L.shares(D, [('arm',), ('foot',), ('toe',), ('nail',)], 5.); c = hide(k['big'], k['e'], k['t'], k['m'], k['f'], k['u'], n2, n1, up, k['crease']) * W1(mix(.74, 1.10, sm(-.45, .55, k['out'])) * (1 + .17 * n2 + .07 * fine)); x = P[:, 0]
         so = sm(.45, .72, N @ unit(A(.62, -.785, 0))) * sm(33, 35, x) * (1 - nail); crk = np.abs(L.grain(P[:, 0] * .8, P[:, 1] * .8, P[:, 2] * .8, 2)); sole = mix(SOLE * .55, SOLE, W1(sm(.0, .16, crk))) * W1(1 + .12 * n1); c = mix(c, sole, W1(so))
         c = mix(c, c * hexc('#D8D6DE') * 1.0, W1(sm(.0, -.8, up) * .5)); c = mix(c, MOSS * W1(.85 + .35 * n1), W1(sm(.55, .95, up + .35 * n2) * sm(-.05, .5, n1 + .2) * sm(20, 6, x) * .50)); mud = sm(29, 36, x + 2 * n1); c = mix(c, c * hexc('#C2B4A0'), W1(mud * .5))
         d = np.clip((x - 37.4 + .080 * P[:, 2] ** 2) / 4.4, 0, 1); line = .5 + .5 * np.sin(P[:, 0] * 5.5 + 1.2 * n1); nc = mix(NAIL, TIP, W1(sm(.35, 1.0, d + .16 * n1))) * W1(.86 + .16 * line + .10 * fine); c = mix(c, nc, W1(sm(.35, .7, nail))); h = .05 * fine * (1 - nail) + .035 * line * nail - .10 * so * sm(.16, .0, crk)
@@ -160,7 +160,7 @@ def paint(name, P, N, D, O):
         k = _tail(P); nail, arm = L.shares(D, [('nail',), ('arm',)], 6.); c = hide(np.ones(len(P)), k['e'], k['t'], k['m'], k['e'], k['t'], n2, n1, up, 0 * up) * W1(mix(.70, 1.04, sm(-.25, .55, k['out']))); c = mix(c, PALE * .80, W1(sm(-.2, -.9, up) * .5)); c = mix(c, MOSS * W1(.85 + .35 * n1), W1(sm(.55, .95, up + .35 * n2) * sm(0, .5, n1) * sm(-14, 0, P[:, 0]) * .5)); c = mix(c, mix(NAIL, TIP, W1(sm(-30, -34, P[:, 0]))), W1(sm(.35, .7, nail))); h = .045 * fine
     elif name == 'trunk':
         r = np.hypot(P[:, 0] / HX, P[:, 2] / HZ); th = np.arctan2(np.abs(P[:, 2]) / HZ, P[:, 0] / HX); k = side_of(th); y = P[:, 1]; run = th * 66; s = (y + 37) / 20
-        f, u, q, _ = pebbles(run / 1.7 + .3 * n1, y / 1.7 + 200, 1000, 31); wr = np.abs(np.sin((run + 2.2 * n2 * 3 + .16 * y) / 3.3 * PI)) ** .55; skin = mix(SKIN * .90, SKIN * 1.10, W1(.5 + .5 * u)); skin = mix(FOLD * .74, skin, W1(sm(0, .22, f))) * W1(mix(.66, 1.12, wr)); hs = .16 * sm(0, .24, f) + .75 * wr   # loose skin in folds that run down
+        f, u, q, _ = pebbles(run / 1.15 + .4 * n1, y / 1.15 + 200, 1000, 31, .44); wr = np.abs(np.sin((run + 2.2 * n2 * 3 + .16 * y) / 3.3 * PI)) ** .55; skin = mix(SKIN * .90, SKIN * 1.10, W1(.5 + .5 * u)); skin = mix(FOLD * .95, skin, W1(sm(-.05, .20, f))) * W1(mix(.66, 1.12, wr)); hs = .16 * sm(0, .24, f) + .75 * wr   # loose skin in folds that run down
         px = P[:, 0] + 1.6 * n2 + .02 * P[:, 2] ** 2 / 10 * np.sign(P[:, 0]); cut = np.array([-74, -50, -27, 1, 27, 50, 74.]); gx = np.min(np.abs(px[:, None] - cut[None]), 1); gz = np.abs(P[:, 2] + .7 * n1); g = np.minimum(gx, gz); i = np.searchsorted(cut, px); mid = (np.r_[-86, cut] + np.r_[cut, 86]) / 2; hw = (np.r_[cut, 86] - np.r_[-86, cut]) / 2
         q2 = np.maximum(np.abs(px - mid[i]) / hw[i], np.abs(np.abs(P[:, 2]) - 20) / 34); ring = q2 * 9 + .5 * n2; ring = ring - np.floor(ring); bel = mix(HORN, HORN2, W1(np.clip(.45 + .45 * n2 + .20 * L.DICE[(i * 5) & 63, 3, 8], 0, 1))) * W1(.90 + .10 * n1); bel = bel * W1(mix(.84, 1.03, sm(.0, .22, ring))); bel = mix(bel, DEEP, W1(sm(.55, .10, g) * .80)); bel = mix(bel, DUST * .8, W1(sm(.1, .8, L.grain(P[:, 0] * .35, y * .08, P[:, 2] * .35, 2)) * .45)); hb = .10 * sm(0, .2, ring) + .5 * sm(.1, .8, g)
         plate = np.clip(np.maximum(sm(-32.0, -34.0, y + .8 * n1), k), 0, 1); c = mix(skin, bel, W1(plate)); h = mix(hs, hb, plate); y1, _ = K.lip(th); O = mix(.42, 1.0, sm(-1.0, -9.0, y - y1 * 1.0))

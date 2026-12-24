@@ -34,7 +34,7 @@ def seams(th, s):
     return np.minimum(up, lie), up, low, plate, x, y, hs
 def earth(th, s, up):
     """how deep the earth of the land lies on the shell here (m): uneven, and further down in the grooves"""
-    m = along(th); reach = 2.3 + 1.9 * wob(m, 21, .11) + 1.0 * wob(m, 23, .37) + .45 * wob(m, 25, 1.3) + 3.8 * np.exp(-(np.asarray(up) / 1.25) ** 2) * (.7 + .6 * wob(m, 27, .2)); return np.clip(reach, .9, 9) - np.asarray(s) * 21.0
+    m = along(th); reach = 3.3 + 2.3 * wob(m, 21, .11) + 1.5 * wob(m, 23, .37) + .6 * wob(m, 25, 1.3) + 4.2 * np.exp(-(np.asarray(up) / 1.25) ** 2) * (.7 + .6 * wob(m, 27, .2)); return np.clip(reach, .9, 9) - np.asarray(s) * 21.0
 def base(th, s):
     th, s = np.broadcast_arrays(np.asarray(th, float), np.asarray(s, float)); y1, d1 = lip(th); k = sm(.95, 1.38, th) * sm(2.22, 1.80, th); q = np.clip(s, 0, 1); y = y1 * mix(_PF(q), _PS(q), k) + .12 * sm(.13, 0, q); return edge(th, d1 * _PD(q)) + np.stack([0 * y, y, 0 * y], -1)
 def out_of(th, s, e=.004):
@@ -76,16 +76,16 @@ def near(light=False, tone=None):
         grey = 1 + .05 * wob(M[i], 61 if s > 0 else 67, .05) * 1.4; C = np.clip(deep * grey * .97, 0, 1)[:, None] * (A(1, 1, 1) if tone is None else mix(A(1, 1, 1), tone / tone.max(), .30)); f = np.arange(len(i)).reshape(-1, 3); out.append((X[i] * [1, 1, s], NN[i] * [1, 1, s], U, C, f if s > 0 else f[:, ::-1]))
     o = len(i); return [np.concatenate([out[0][j], out[1][j]]) for j in range(4)] + [np.r_[out[0][4], out[1][4] + o]]
 # ------------------------------------------------------------------ the paint: for places on the shell their colour, and how high the skin is there (m)
-OLD, YOUNG = hexc('#4A433E'), hexc('#B49A78')
-HORN, PALE, CREAM, SLATE, GROOVE, UMBER, SOIL, SOIL2, MOSS, MOSS2, LIME, LICH = [hexc(s) for s in ('#857665', '#B0A08B', '#CDC1AC', '#696562', '#443A38', '#75583F', '#4C3B2C', '#7A6248', '#4C5A2B', '#6C7838', '#8F9A50', '#C9CDB2')]
+OLD, YOUNG = hexc('#46423F'), hexc('#A59A88')
+HORN, PALE, CREAM, SLATE, GROOVE, UMBER, SOIL, SOIL2, MOSS, MOSS2, LIME, LICH = [hexc(s) for s in ('#7A736B', '#A59D92', '#C5BEB1', '#626265', '#403936', '#6A594B', '#4C3B2C', '#7A6248', '#4C5A2B', '#6C7838', '#8F9A50', '#C9CDB2')]
 def paint(th, s, under=None):
     th, s = np.asarray(th, float), np.asarray(s, float); q = np.clip(s, 0, 1); P = base(th, q).astype('f4'); d, up, low, plate, x, y, hs = seams(th, q); m = along(th); dn = q * 21.; g = lambda f, o=0, n=1: grain(P[..., 0] * f + o, P[..., 1] * f + o * .7, P[..., 2] * f, n); n0, n1, n2, n3, n4 = g(.045, 4, 2), g(.16, 9, 3), g(.6, 15, 2), g(1.9, 21, 2), g(4.6, 33, 1)
-    R = L.DICE; pt = R[plate & 63, 11, 7]; pu = R[plate & 63, 23, 41]; cx = np.where(low, .25 * pt, .26 * pu); cy = np.where(low, .35 + .2 * pu, -.42 + .15 * pt); ex, ey = (x - cx) / np.where(x > cx, 1 - cx, 1 + cx), (y - cy) / np.where(y > cy, 1 - cy, 1 + cy); rho = (np.abs(ex) ** 4.2 + np.abs(ey) ** 4.2) ** (1 / 4.2) + .055 * g(.07, 141) + .018 * g(.23, 151)
-    many = np.where(low, 14.0, 19.0) + 3 * pt; rg = many * np.clip(rho, 0, 1.4) ** 1.7; k = np.floor(rg); f = rg - k; rt = R[k.astype(int) & 63, (plate * 5) & 63, 3]; keep = sm(-.25, .75, g(.12, 161, 2) + .5 * n2 + .9 * (rho - .5)); strong = .35 + .65 * sm(-.2, .8, rt); step = sm(0, .12, f) * sm(1.0, .80, f); line = (1 - step) * keep * sm(.25, .5, rho) * strong; swellr = f * (1 - f) * 4
+    R = L.DICE; pt = R[plate & 63, 11, 7]; pu = R[plate & 63, 23, 41]; cx = np.where(low, .25 * pt, .26 * pu); cy = np.where(low, .35 + .2 * pu, -.42 + .15 * pt); ex, ey = (x - cx) / np.where(x > cx, 1 - cx, 1 + cx), (y - cy) / np.where(y > cy, 1 - cy, 1 + cy); rho = (np.abs(ex) ** 4.2 + np.abs(ey) ** 4.2) ** (1 / 4.2) + .022 * g(.07, 141) + .006 * g(.23, 151)
+    many = np.where(low, 10.0, 13.0) + 2 * pt; rg = many * np.clip(rho, 0, 1.4) ** 1.7; k = np.floor(rg); f = rg - k; rt = R[k.astype(int) & 63, (plate * 5) & 63, 3]; keep = sm(-.25, .75, g(.12, 161, 2) + .5 * n2 + .9 * (rho - .5)); strong = .35 + .65 * sm(-.2, .8, rt); step = sm(0, .12, f) * sm(1.0, .80, f); line = (1 - step) * keep * sm(.40, .85, rho) * strong; swellr = f * (1 - f) * 4
     c = mix(HORN, PALE, W(np.clip(.34 + .42 * n1 + .16 * rt * keep + .22 * (rho - .5), 0, 1))); c = mix(c, SLATE, W(sm(-.18, .62, n0 + .50 * (.60 - rho) + .5 * n1 + .25 * n2) * .80)); c = mix(c, UMBER, W(sm(.05, .8, g(.11, 51, 2) + .25 * (q - .5)) * .42))
     old = sm(.92, .30, rho + .22 * n1 + .10 * n2); c = mix(c, OLD * W(1 + .25 * n1), W(old * mix(.58, .82, .5 + .5 * pu)))                                 # the old middle of a plate: nearly black, worn horn; what grew last, at the grooves, is pale
     young = sm(3.4, .5, d + 1.1 * n1 + .5 * n2); c = mix(c, YOUNG * W(1 + .10 * n2), W(young * .62)); c = c * W(1 + .15 * n2 + .10 * n3 + .08 * n4 + .07 * pt)
-    a = np.arctan2(ey, ex); ray = grain(np.cos(a) * 9 + plate * 7, np.sin(a) * 9, rho * 1.1, 2); c = c * W(1 + .20 * ray * sm(.15, .5, rho)); c = mix(c, c * hexc('#8A7C74'), W(line * .42)); c = c * W(1 + .07 * (swellr - .6) * keep); c = mix(c, CREAM, W(sm(.18, .50, f) * sm(.85, .5, f) * keep * sm(-.2, .7, n2 + .6 * n1) * .18))
+    a = np.arctan2(ey, ex); ray = grain(np.cos(a) * 9 + plate * 7, np.sin(a) * 9, rho * 1.1, 2); c = c * W(1 + .20 * ray * sm(.15, .5, rho)); c = mix(c, c * hexc('#8A7C74'), W(line * .34)); c = c * W(1 + .07 * (swellr - .6) * keep); c = mix(c, CREAM, W(sm(.18, .50, f) * sm(.85, .5, f) * keep * sm(-.2, .7, n2 + .6 * n1) * .18))
     # worn places: the horn is polished pale, and full of thin scratches; flakes that came off
     worn = sm(.22, .62, g(.085, 71, 2) + .28 * n2); sc = sm(.60, .80, grain(m * .55 + dn * .35, dn * 3.6 - m * .5, 5., 2)) + sm(.62, .82, grain(m * 3.4 + dn * .6, dn * .42, 8., 2)); c = mix(c, CREAM * .96, W(np.clip(sc, 0, 1) * mix(.10, .52, worn))); c = mix(c, CREAM * .92, W(worn * .24)); fl = sm(.42, .50, g(.33, 81, 3) + .3 * worn); c = mix(c, PALE * .84, W(fl * .5))
     h = (.06 * step + .07 * swellr) * strong * keep * sm(.2, .5, rho) + .05 * n2 + .035 * n3 + .02 * ray * sm(.15, .5, rho) - .05 * fl - .03 * np.clip(sc, 0, 1) * worn
