@@ -16,7 +16,7 @@ const both = (g, h, x, y, z, grip, bend) => { h(g, 0, x, y, z, grip, bend); h(g,
 
 // ================================================================== everybody
 const any = {
-  base(P, g, l, { hand }) { both(g, hand, -0.225, 0.80, 0.03, 'hang'); const w = Math.tanh(2.4 * sin(l * 0.42)); g[G.side] = w * 0.026; g[G.roll] = w * 0.034; g[G.up] = -0.008 * w * w; g[G.hy] = sin(l * 0.37) * 0.16 + sin(l * 0.23 + 1) * 0.12; g[G.hr] = -w * 0.035 + sin(l * 0.41) * 0.02; /* w: on one leg for a while, then on the other */ g[G.hp] = sin(l * 0.8) * 0.02; },
+  base(P, g, l, { hand }) { hand(g, 0, -0.212, 0.772, 0.018, 'hang'); hand(g, 1, -0.218, 0.766, 0.045, 'hang'); const w = Math.tanh(2.4 * sin(l * 0.42)); g[G.side] = w * 0.026; g[G.roll] = w * 0.034; g[G.up] = -0.008 * w * w; g[G.hy] = sin(l * 0.37) * 0.16 + sin(l * 0.23 + 1) * 0.12; g[G.hr] = -w * 0.035 + sin(l * 0.41) * 0.02; /* w: on one leg for a while, then on the other */ g[G.hp] = sin(l * 0.8) * 0.02; },
   wave(P, g, t, { hand }) { hand(g, 0, -0.33 + sin(t * 9) * 0.085, 1.50, 0.12, 'wave'); g[G.R + 3] += sin(t * 9 - 0.6) * 0.35; g[G.roll] = -0.07; g[G.hr] = 0.12; g[G.up] = abs(sin(t * 4.5)) * 0.012; P.quick = 2; P.face = 'happy'; },
   bow(P, g, t, { hand }) { const k = K(t, [0, 0], [0.7, 1], [1.4, 1], [2.1, 0]); both(g, hand, 0.0, 1.02 - k * 0.02, 0.20, 'fold'); g[G.lean] = k * 0.95; g[G.hp] = k * 0.30; g[G.hy] = 0; g[G.fz] = -k * 0.05; P.face = k > 0.5 ? 'shut' : 'happy'; },
   call(P, g, t, { hand }) { const k = max(0, sin(t * 5)); both(g, hand, -0.085, 1.235, 0.155, 'cup'); g[G.lean] = 0.05 + k * 0.10; g[G.hp] = -0.12 - k * 0.08; g[G.up] = k * 0.012; P.face = k > 0.25 ? 'talk' : 'wow'; },

@@ -41,7 +41,7 @@ def princess(lo):
 def knight1(lo): return knight(lo, 1)
 def knight2(lo): return knight(lo, 2)
 def knight(lo, kind=0): # 0 the round one with the moustache, 1 tall and old, with a white beard, 2 a woman with long hair
-    p = Figure(); kithead(p, ('knight', 'knight1', 'knight2')[kind], lo, keep=lambda V, t: ~((t == 1) & (V[:, 1] > 1.36)))
+    p = Figure(); kithead(p, ('knight', 'knight1', 'knight2')[kind], lo, keep=lambda V, t: ~((t == 1) & ((V[:, 1] > 1.36) | ((kind > 0) & (V[:, 1] > 1.25) & (V[:, 2] < .06))))) # no hair where the helmet is
     st = np.linspace(0, 1, 6) # his moustache, broad and proud
     if kind == 0: lump(p, lambda P: rod(sidey(P), curve([(.002, 1.287, .116), (.030, 1.283, .113), (.058, 1.286, .096), (.078, 1.306, .080)], 7), [.0115, .0135, .0095, .0025]), (-.10, 1.25, .04), (.10, 1.33, .14), T8(lo, 64, 20), only('head'), 1, 'shine', 56, lambda V: UV('hair', np.abs(V[:, 0]) * 6, .5))
     def helm(P): s = sidey(P); d = skull(P, 'r', False, .024); d = np.maximum(d, -ball(s, (0, 1.325, .150), (.094, .094, .110))); d = np.maximum(d, 1.225 - P[:, 1]); d = mix(d, rod(s, curve([(0, 1.435, .150), (.060, 1.425, .135), (.112, 1.36, .085), (.118, 1.275, .062), (.085, 1.222, .085)], 9), .0135), .008); d = mix(d, rod(s, curve([(.10, 1.255, -.06), (.150, 1.235, -.075), (.0, 1.215, -.185)], 7), .012), .03); d = mix(d, ball(s, (0, 1.578, -.02), (.030, .024, .030)), .012); return mix(d, rod(s, [(0, 1.59, -.02), (0, 1.625, -.02)], [.014, .020]), .008)
