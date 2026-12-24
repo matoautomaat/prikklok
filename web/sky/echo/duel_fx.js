@@ -17,12 +17,12 @@ const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)
 const smooth = k => k * k * (3 - 2 * k), into = k => k * k, Z = [0, 0, 0];
 // how a family looks: its small shapes, its brush, its colours, its sound
 export const FAM = {
-  ember: { id: 'ember', dot: 'flame', bit: 'spark', brush: 'fire', c: '#ff8a38', c2: '#ffe28a', dust: '#ffd9b0', deep: '#e2481e' },
-  bloom: { id: 'bloom', dot: 'leaf', bit: 'petal', brush: 'slash', c: '#8fd45a', c2: '#f7ffdc', dust: '#e2efbe', deep: '#4f8f34' },
-  stone: { id: 'stone', dot: 'shard', bit: 'twinkle', brush: 'slash', c: '#b592f2', c2: '#f3e6ff', dust: '#e2d8f2', deep: '#6f5a9c' },
-  storm: { id: 'storm', dot: 'twinkle', bit: 'spark', brush: 'wind', c: '#ffdf6b', c2: '#fffbe0', dust: '#fff3cc', deep: '#58c7b4' },
-  tide: { id: 'tide', dot: 'drop', bit: 'drop', brush: 'silk', c: '#62bdf0', c2: '#f4fbff', dust: '#d6eefb', deep: '#2f7fc0' },
-  dusk: { id: 'dusk', dot: 'blot', bit: 'twinkle', brush: 'ink', c: '#6a72e0', c2: '#c9ccff', dust: '#cfd0ee', deep: '#23244a' },
+  ember: { id: 'ember', dot: 'flame', bit: 'spark', brush: 'fire', c: '#ff8a38', c2: '#ffe28a', dust: '#ffd9b0', good: '#ff7430', deep: '#e2481e' },
+  bloom: { id: 'bloom', dot: 'leaf', bit: 'petal', brush: 'slash', c: '#8fd45a', c2: '#f7ffdc', dust: '#e2efbe', good: '#ff9cc0', deep: '#4f8f34' },
+  stone: { id: 'stone', dot: 'shard', bit: 'twinkle', brush: 'slash', c: '#b592f2', c2: '#f3e6ff', dust: '#e2d8f2', good: '#b98cff', deep: '#6f5a9c' },
+  storm: { id: 'storm', dot: 'twinkle', bit: 'spark', brush: 'wind', c: '#ffdf6b', c2: '#fffbe0', dust: '#fff3cc', good: '#ffd84a', deep: '#58c7b4' },
+  tide: { id: 'tide', dot: 'drop', bit: 'drop', brush: 'silk', c: '#62bdf0', c2: '#f4fbff', dust: '#d6eefb', good: '#46b4ff', deep: '#2f7fc0' },
+  dusk: { id: 'dusk', dot: 'blot', bit: 'twinkle', brush: 'ink', c: '#6a72e0', c2: '#c9ccff', dust: '#cfd0ee', good: '#7f86ff', deep: '#23244a' },
 };
 const INK = '#23244a';
 
@@ -183,7 +183,7 @@ export function createFx({ P, S, signs }) {
     if (back) { spray(D.spark, p, 6, 1.8, 1.4, { color: f.c }); dot(D.star, p, 0.6, 0, f.c2); return; }
     if (eff < 0) { dot(D.burst, p, 0.42 * k, 0, '#cdd6da'); spray(D.puff, p, 5, 1, 0.5, { scale: 0.75 * k, color: '#d5dcdf', vx: d.x, vz: d.z }); P.dot(P.as(D.ring, { alpha: 0.5 }), p[0], p[1], p[2], 0, 0, 0, 0.35 * k, 0, '#dfe6e8'); spray(D[f.dot], p, 2, 1, 1, { scale: 0.7, ...paint(f) }); shine(b, '#cfd8dc', 0.4, 0.25); return; }
     const s = (big ? 1.15 : 0.75) * k * (eff > 0 ? 1.25 : 1); of(f).burst(b, p, s * 0.95); dot(D.burst, p, s * 0.85, 0, f.c); /* in the colour of the move: white says nothing */ dot(D.glow, p, 1.05 * s, 0, f.c); dot(D.star, p, 0.4 * s, 0, f.c2); spray(D.puff, foot(b), big ? 6 : 3, big ? 1.4 : 0.9, 0.5, { scale: 0.55 + b.r * 0.6, color: f.dust, vx: d.x, vz: d.z }); shine(b, f.c2, big ? 1 : 0.75, 0.4); pool(b, 0.9 * s, f.c);
-    if (eff > 0) { dot(P.as(D.burst, { life: 0.62 }), p, s * 1.35, 0.03, '#ffb52e'); for (let i = 0; i < 2; i++) dot(D.ring, p, (0.7 + i * 0.4) * k, i * 0.07, i ? '#fff3c4' : '#ffd45a'); waves(b, 2, 1.1 + b.r * 0.5, '#ffe39a', 0.02); spray(D.twinkle, p, 12, 2.8, 2.4, { color: '#ffe39a', scale: 1.3 }); shine(b, '#fff0b0', 1, 0.6, 0.12); }
+    if (eff > 0) { dot(P.as(D.burst, { life: 0.62 }), p, s * 1.35, 0.03, f.good || f.c); /* the big rays in its own colour, the golden rings say that it works well */ for (let i = 0; i < 2; i++) dot(D.ring, p, (0.7 + i * 0.4) * k, i * 0.07, i ? '#fff3c4' : '#ffd45a'); waves(b, 2, 1.1 + b.r * 0.5, '#ffe39a', 0.02); spray(D.twinkle, p, 12, 2.8, 2.4, { color: '#ffe39a', scale: 1.3 }); shine(b, '#fff0b0', 1, 0.6, 0.12); }
     else if (big) waves(b, 1, 0.9 + b.r * 0.6, f.c2, 0.02);
   }
   const paint = f => (f.dot === 'blot' ? { color: '#2a2b4a' } : f.dot === 'leaf' ? {} : { color: f.c });
