@@ -6,7 +6,7 @@
 //   L.mood(id) -> 'red' | 'yellow' | null (not in real time)     L.rest(seconds)     L.turns(id) -> true: this one still fights turn by turn
 import { lairSpot } from './profile_open.js';
 
-export const NOTICE = 10.5, SIGN = .9, KEEPS = 15, ASK = 24, BODY = 2.2; // metres it sees you; seconds of its sign; you are out of it again; a ticket is asked; half of its body
+export const NOTICE = 10.5, SIGN = .9, KEEPS = 15, ASK = 24, BODY = 2.8; // metres it sees you; seconds of its sign; you are out of it again; a ticket is asked; half of its body
 export const FAR_TOO_STRONG = 10; // so many levels above you it leaves the first blow to you
 export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
   const all = (C.guards || []).filter(g => g.giant).map(g => ({ ...g, at: lairSpot(g) }));

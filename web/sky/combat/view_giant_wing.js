@@ -10,7 +10,7 @@ const talon = s => { const a = s > 0 ? 'hl' : 'hr', o = {}; const f = (y, z, p) 
   return clip(1.75, [.3, { y: -.03, lean: s * -9, twist: s * 14, wf: -.75, w: 20, np: 6, ...f(.1, -.04, 20) }, 'io'], [.8, { y: .02, lean: s * -13, twist: s * 24, wf: -1, w: 30, np: 12, hp: -6, open: .5, ...f(.27, .12, -46) }, 'out'], [1, { y: -.05, lean: s * 6, twist: s * -22, w: 6, pitch: 14, np: 16, hp: -8, open: 1, ...f(.03, .3, 14) }, 'in'], [1.16, { y: -.07, ...f(0, .24, 0), twist: s * -16 }, 'out'], [1.75, { ...f(0, 0, 0) }, 'io']); };
 
 export default {
-  tall: 10.4, heart: ['chest', 0, .15, .85], endTime: 3.7,
+  tall: 10.4, heart: ['chest', 0, -.15, 1.6], endTime: 3.7,
   clips: {
     pounce: air(.42, 1.8), 'swoop': air(.62, 1.9), 'plunge': air(1.05, 2.1),
     claw: talon(-1), back: talon(1),
@@ -38,8 +38,8 @@ export default {
     // ---- where it comes down: the shadow of a bird, always there, also in broad light
     if (c?.move === 'dive' && c.marks[0] && !c.marks[0].started) { const m = c.marks[0], u = c.t / c.duration, g = .55 + .45 * u, R = m.range * g * 1.05, W = R * (2.5 - .8 * u); K.flat(m, e.yaw, [[0, R * 1.05], [R * .5, R * .5], [W, R * .3], [W * .92, -R * .1], [R * .6, -R * .3], [R * .35, -R * 1.1], [-R * .35, -R * 1.1], [-R * .6, -R * .3], [-W * .92, -R * .1], [-W, R * .3], [-R * .5, R * .5]], 0x0b1020, .34 + .34 * u, .3 + .34 * u); }
     // ---- the storm in its chest: a slit of light while it is shut, wide open when it lies bare
-    const o = s.open, busy = c && wind < 1 ? wind : 0, live = Math.max(o, busy * .55, k3 * .35, s.roar > 0 ? .8 : 0); K.bone(p, B, 'chest', 0, .15, .95);
-    if (live > .03) { heart(K, p, live, t, o > .4, s.jolt); if (o > .4) { q.copy(p); const w = (t * 1.6) % 1; ringTo(K, q, 2.5 - 1.5 * w, .16 * w, 0xfff0a0, w * o); } }
+    const o = s.open, busy = c && wind < 1 ? wind : 0, live = Math.max(o, busy * .55, k3 * .35, s.roar > 0 ? .8 : 0); K.bone(p, B, 'chest', 0, -.15, 1.75);
+    if (live > .03) { heart(K, p, live, t, o > .4, s.jolt); if (o > .4) { const w = (t * 1.6) % 1; ringTo(K, p, 2.7 - 1.6 * w, .16 * w, 0xfff0a0, w * o); } }
     // now and then a spark runs from the breast along a wing: more of them as it loses patience
     const rate = .5 + k3 * 5 + o * 4 + busy * 3; if ((s.spark = (s.spark || 0) - dt) < 0) { s.spark = .12 + Math.random() / rate; s.arc = { left: .13, side: Math.random() < .5 ? 'wl' : 'wr', n: 2 + (Math.random() * 3 | 0) }; }
     if (s.arc?.left > 0 && live > .08) { s.arc.left -= dt; K.bone(q, B, s.arc.side + s.arc.n); ink.bolt(p, q, t, 0x6fc8ff, .9, .5 + live * .5); }
@@ -94,7 +94,7 @@ export default {
   },
   last(K, B, e, s, dt) {
     const { ink, p, q, r } = K, t = s.end, at = (x, f) => { if (t >= x && s.beat < x) f(); };
-    K.bone(p, B, 'chest', 0, .15, 1);
+    K.bone(p, B, 'chest', 0, -.1, 1.6);
     at(.02, () => { K.sound.play('roar', 1, 0, .86); K.sound.play('charge', .7); K.quake(.5); for (let i = 0; i < 14; i++) K.feather(p, 8, i % 2 ? 0x20263c : 0x4a5890, 3.4, .6); });
     at(.45, () => { K.sound.play('thunder', 1); K.quake(1); }); at(1.05, () => { K.sound.play('thunder', .7, 0, .8); for (let i = 0; i < 12; i++) K.feather(p, 9, i % 3 ? 0x20263c : 0x6c7fc4, 4, .6, 2); });
     at(1.84, () => { K.sound.play('land', 1, 0, .8); K.quake(1); K.dust(e, 20, 3.2, 6.5, 0xd9ccb4, .9); for (let i = 0; i < 10; i++) K.feather(e, 8, 0x2a3350, 3.6, .55); }); at(2.35, () => { K.sound.play('land', .4, 0, 1.1); K.quake(.25); K.dust(e, 8, 3, 2.5); }); at(2.5, () => K.sound.play('home', .5));

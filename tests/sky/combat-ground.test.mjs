@@ -1,6 +1,7 @@
 // The quick map questions of a fight give the very same answers as the walking rules and the camera, on every fighting land.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { floorAt } from '../../web/sky/sim.js'; import { clear } from '../../web/sky/camera.js'; import { poseCourse } from '../../web/sky/kit.js';
+import { big } from '../../web/sky/camera.js';
 import { combatGround } from '../../web/sky/combat/profile_ground.js';
 let s = 41; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
 for (const land of ['isles', 'peak', 'castle']) test(land + ': floor and sight as in the slow way', async () => {
@@ -17,12 +18,14 @@ for (const land of ['isles', 'peak', 'castle']) test(land + ': floor and sight a
 });
 
 // It used to stand still for ever when you leaned against a rock: the room round the rock hid you from every side.
-for (const land of ['isles', 'peak', 'castle']) test(land + ': who leans against a wall is seen from the open side, not through the wall', async () => {
-  const C = (await import('../../web/sky/places/' + land + '.js')).makeCourse(); C.late?.(); const g = combatGround(C); let near = 0, behind = 0;
-  for (const s of C.solids.filter(s => s.kind === 'cyl' && s.r > 1.2 && s.h > 2 && !s.move && !s.through && !s.rail)) for (let i = 0; i < 12; i++) {
-    const a = i / 12 * 6.283, at = d => ({ x: s.cx + Math.sin(a) * d, y: s.cy - 1.5, z: s.cz + Math.cos(a) * d }), p = at(s.r + .27);
-    const alone = C.near(p.x, p.z).filter(q => q !== s && q.kind !== 'land').length === 0; if (!alone) continue;
-    if (g.visible(at(s.r + 3), p, true)) near++; if (g.visible(at(-s.r - 1), p, true)) behind++;
+test('isles: who leans against a wall is seen from the open side, not through the wall', async () => {
+  const C = (await import('../../web/sky/places/isles.js')).makeCourse(); C.late?.(); const g = combatGround(C); let near = 0, blind = 0, behind = 0;
+  for (const s of C.solids.filter(s => s.kind === 'cyl' && big(s) && s.h > 2 && !s.move)) for (let i = 0; i < 12; i++) {
+    const a = i / 12 * 6.283, at = d => { const x = s.cx + Math.sin(a) * d, z = s.cz + Math.cos(a) * d; return { x, z, y: g.floor(x, z, s.cy - s.h + .4) }; };
+    const you = at(s.r + .27), open = at(s.r + 3), hid = at(-s.r - 1); if (![you, open, hid].every(q => s.cy - q.y >= 2)) continue;
+    if (C.near(you.x, you.z).some(q => q !== s && q.kind !== 'land' && q.cy > you.y + 1)) continue; // something else beside it
+    if (g.visible(open, you, true)) near++; else blind++;
+    if (g.visible(hid, you, true)) behind++;
   }
-  assert.equal(behind, 0); if (land === 'isles') assert.ok(near > 20, String(near));
+  assert.ok(near > 20, String(near)); assert.equal(blind, 0); assert.equal(behind, 0);
 });

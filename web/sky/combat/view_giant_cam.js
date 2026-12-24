@@ -4,7 +4,7 @@ const { atan2, tan, sin, cos, min, max, exp, PI } = Math;
 // near .. far: how far it may go back; feet, head: where these two may come, from the middle (0) to the edge (1) of the picture
 export const LENS = { wide: { near: 10, far: 14, pitch: .27, feet: .8, head: .7 }, tall: { near: 11, far: 16, pitch: .33, feet: .62, head: .74 } };
 export function giantLens(camera, cam) {
-  let high = 0, on = 0, back_ = 0;
+  let high = 0, on = 0, back_ = 0, aim_ = null;
   return {
     // top: how high the giant reaches above the ground you stand on (its own height at most: it may leave the picture when it flies);
     // d: how far away it stands. Changes what cam.view wants: dist and look.
@@ -14,10 +14,11 @@ export function giantLens(camera, cam) {
       let dist = L.near, feet, head, back, rise; // step back until both fit
       for (;; dist += .5) { rise = sin(L.pitch) * dist; back = cos(L.pitch) * dist; feet = atan2(1.45 + rise, back - .5); head = atan2(high * 1.03 - 1.35 - rise, back + d); if (feet + head < half * (L.feet + L.head) || dist >= L.far) break; }
       back_ ||= dist; back_ += (dist - back_) * (1 - exp(-2 * dt));
+      const now = cam.now || { dist: back_, pitch: L.pitch }, P = max(.03, now.pitch), D = now.dist || back_; rise = sin(P) * D; back = cos(P) * D; feet = atan2(1.45 + rise, back); head = atan2(high * 1.03 - 1.35 - rise, back + d); // as the lens stands this moment, also when a rock keeps it close
       const middle = max(feet - half * L.feet, min(feet - half * .3, half * L.head - head)); // your own feet are never given up: then its crest may touch the edge
-      on = min(1, on + dt * 1.6);
-      view.dist = back_ * zoom; view.look = on * on * (3 - 2 * on) * (rise + tan(L.pitch) * 3 - tan(middle) * (back + 3) - .7); return view;
+      const look = rise + tan(P) * 3 - tan(middle) * (back + 3) - .7; aim_ = aim_ === null ? look : aim_ + (look - aim_) * (1 - exp(-7 * dt)); on = min(1, on + dt * 1.6);
+      view.dist = back_ * zoom; view.look = on * on * (3 - 2 * on) * aim_; return view;
     },
-    reset() { high = on = back_ = 0; },
+    reset() { high = on = back_ = 0; aim_ = null; },
   };
 }
