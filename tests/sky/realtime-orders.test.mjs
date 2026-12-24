@@ -81,3 +81,8 @@ test('fallen far below the animal: after six seconds down there you walk on, a j
   F.player.y = 5; assert.equal(run(360), 0); F.player.y = 0; F.target = F.primary; assert.equal(run(360), 0);
   F.target = null; F.player.ground = null; assert.equal(apart(F, 100), 0); F.player.ground = {}; F.primary.hp = 0; assert.equal(run(360), 0);
 });
+
+test('taps while the fight is still being made ready: only the last one counts', () => {
+  const s = setup(); for (const k of ['KeyJ', 'KeyJ', 'KeyJ', 'ShiftLeft']) { s.key(k); s.key(k, false); }
+  s.c.latest(); const a = s.c.read(), b = s.c.read(); assert.ok(a.dodge); assert.ok(!a.attack && !b.attack);
+});

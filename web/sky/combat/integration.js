@@ -317,7 +317,7 @@ export function createHunt(context) {
     }
     // No blow before you can see where it goes. Never for long: a slow card gets its marks a moment later.
     if (intro < 4 && view.waiting()) return;
-    preparing = false;
+    preparing = false; controller.latest();
   }
   older();
   return { meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get paused() { return preparing || journal.open || ending; },

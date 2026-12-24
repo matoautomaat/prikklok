@@ -143,6 +143,8 @@ export function createController({ root, input, cam, settings, skills, fight, av
     const a = F.hero.action;
     return F.preview(guide, a?.kind === 'channel' && a.skill === guide ? a.yaw : F.aim);
   }
-  const api = { read, reset, get preview() { return preview(); }, escape: () => queue('escape'), dispose() { reset(); for (const f of off) f(); } };
+  // What you tapped while a slow phone still got the fight ready: only the last of it counts, not a row of old blows.
+  const latest = () => { if (pending.length > 1) pending.splice(0, pending.length - 1); };
+  const api = { read, reset, latest, get preview() { return preview(); }, escape: () => queue('escape'), dispose() { reset(); for (const f of off) f(); } };
   return api;
 }
