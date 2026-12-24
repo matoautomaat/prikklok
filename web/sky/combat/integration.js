@@ -241,7 +241,7 @@ export function createHunt(context) {
   }
   function step() {
     if (!F || ending || !next) return;
-    if (p.dead > 0) { resolve({ how: 'left' }); return; }
+    if (p.dead > 0) { ui.say(word('Je viel van de rand. Het dier is er nog', '你掉下去了，它还在原地'), { icon: 'paw' }); resolve({ how: 'left' }); return; }
     for (const e of F.enemies) {
       let a = prev.get(e.id); if (!a) prev.set(e.id, a = {});
       a.x = e.x; a.y = e.y; a.z = e.z; a.yaw = e.yaw; a.lift = e.lift || 0;
