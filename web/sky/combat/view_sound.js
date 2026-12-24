@@ -129,7 +129,18 @@ export function sound(audio) {
         }
         break;
       }
-      case 'shield': case 'perfect': case 'ready': case 'heal': case 'protected':
+      // The small sounds of one kind of animal (view_tells.js): dry and close, no tune.
+      case 'scrape': play(900 + e.step * 260, 380, .13, .2 + e.step * .03, 'wind'); break;
+      case 'plant': play(148, 62, .16, .2); play(2300, 420, .07, .24, 'wind'); play(520, 300, .09, .06, 'triangle'); break;
+      case 'click': play(1480 + e.step * 420, 980 + e.step * 260, .05, .13, 'triangle'); play(5200, 2600, .035, .2, 'wind'); break;
+      case 'dash': play(420, 1900, .2, .26, 'wind'); play(170, 88, .16, .1); break;
+      case 'pour':
+        for (let i = 0; i < 2; i++) { play(1250 + i * 240, 830, .05, .12, 'triangle', i * .06); play(3900, 2100, .03, .12, 'wind', i * .06); }
+        play(2100, 520, .42, .17, 'wind', .16); play(640, 300, .2, .05, 'sine', .22); break;
+      case 'splash': play(1500, 300, .34, .24, 'wind'); play(e.lead ? 740 : 420, e.lead ? 1480 : 260, .16, .06); break;
+      // A dodge at the last moment: one bright, short stroke, so you know without looking.
+      case 'perfect': play(1568, 1568, .3, .085, 'triangle'); play(2349, 2349, .46, .06, 'sine', .045); play(5200, 7400, .16, .12, 'wind'); break;
+      case 'shield': case 'ready': case 'heal': case 'protected':
         for (let i = 0; i < 3; i++) { const n = 586 * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .016 : .048, 'sine', .049 * i); }
         break;
       case 'stagger': case 'phase': case 'death': play(490, 73, .72, .12, 'triangle'); play(820, 73, .55, .28, 'wind'); break;

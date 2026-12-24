@@ -63,9 +63,10 @@ function begin(B, clip, name) {
   if (hit) B.do('hit');
 }
 
-export function express(B, e, shape, dt) {
+// own: the clip of an opening that belongs to one kind only (view_tells.js).
+export function express(B, e, shape, dt, own) {
   if (!B.body) return;
-  const wind = e.windup || 0, move = shape?.move || e.move, now = casts[move];
+  const wind = e.windup || 0, move = shape?.move || e.move, now = own || casts[move];
   const duration = e.cue?.duration || 1;
   const released = Math.max(0, (e.cue?.t || 0) - duration);
   B.glow(Math.max(wind * .68 * Math.max(0, 1 - released * 3), e.shock ? .42 : 0));

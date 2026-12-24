@@ -92,7 +92,7 @@ async function run(t, noisy) {
           assert.equal((await again({ ...resend, rid:'anew-id', tape:'Z' + resend.tape.slice(1) })).received, 1);
           assert.equal((await again({ ...resend, rid:'right-id' })).received, 1);
         }
-        await assert.rejects(again({ ...resend, rid:'gap-id', part:resend.part + 2 }), { code:'bad' });
+        await assert.rejects(again({ ...resend, rid:'gap-id', part:resend.part + 2 }), { code:'old' });
       }
       return Response.json(answer).json();
     },

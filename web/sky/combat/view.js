@@ -11,6 +11,7 @@ import { createInk, INK } from './view_ink.js';
 import { createMarks } from './view_marks.js';
 import { sound } from './view_sound.js';
 import { express } from './view_beast.js';
+import { clipOf, createTells } from './view_tells.js';
 import { SKILLS } from './rt_skills.js';
 
 const { sin, cos, PI, min, max, random } = Math, TAU = PI * 2;
@@ -22,7 +23,7 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
   const player = createPose(), gear = armory(you), music = sound(audio), costume = regalia(w, you, beast);
   const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
   const muzzle = V();
-  const trail = bladeTrail(ink);
+  const trail = bladeTrail(ink), tells = createTells(ink, music, floor);
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
   let age = 0, prev = null, next = 0, extra, low, reduced;
   function pose(fight, X, dt, options = {}) {
@@ -75,7 +76,12 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
         break;
       case 'hurt': player.hurt(); ink.burst(a, 0xff613a, 12); break;
       case 'swing': if (e.echo) spark(e, .213); break;
-      case 'splash': ink.burst(a, INK.water, 17); break;
+      case 'splash':
+        ink.burst(a, INK.water, e.lead ? 24 : 17, e.lead ? 1.3 : 1);
+        if (e.lead) spark(e, .4); // through the crescent: now lightning runs
+        break;
+      case 'pour': tells.pour(e, beast(e.from)); break;
+      case 'dash': ink.burst(to(a, e, .12), 0xe9c69a, 10, 1.1, 5); break;
       case 'stagger': ink.burst(a, sun); break;
       case 'death': enemy?.do('faint'); ink.burst(a, col, 27, 1.32, 4); spark(e, .58); break;
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
@@ -258,7 +264,8 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
   function creature(F, e, dt) {
     const B = beast(e);
     if (!B || !e.hp) return;
-    express(B, e, F.warnings.find(s => s.source === e), dt);
+    express(B, e, F.warnings.find(s => s.source === e), dt, clipOf(B, e));
+    tells.show(B, e, low);
     if (F.target === e) {
       const color = 0xffef93, r = max(.56, min(2, (B.r || .5) * 1.26));
       for (let i = 0; i < 3; i++) ink.loop(e, .091, r, .113, color, 1, i * TAU / 3 + age * .51, 1.66);
@@ -277,7 +284,7 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
     music.update(F, !dt); costume.show(F, age, options.stats);
     if (prev !== F) {
       for (const f of flashes) f.event = null;
-      trail.reset(); ink.clear(); prev = F;
+      trail.reset(); tells.clear(); ink.clear(); prev = F;
     }
     marks.start();
     if (F || drop.active) ink.start(low);
@@ -290,6 +297,7 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
       courier(F, m, options);
       for (const e of F.enemies) creature(F, e, dt);
       for (const f of flashes) after(f, dt);
+      tells.draw(dt);
     }
     if (F || drop.active) {
       drop.draw(dt || (!F ? 1 / 60 : 0), ink); ink.finish(dt);

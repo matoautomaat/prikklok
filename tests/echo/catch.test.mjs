@@ -11,7 +11,7 @@ import { rng } from '../../web/sky/echo/rules/rand.js';
 import { HOMES, FINDS } from '../../web/sky/echo/rules/homes.js';
 import { createField } from '../../web/sky/echo/rules/field.js';
 import { learnt, movesOf } from '../../web/sky/echo/rules/moves.js';
-import { createCore, applyAnswer, emptyState, REFUSALS, REFUSALS_2, THINGS, SITS, MAX_CREATURES } from '../../web/sky/echo/rules/core.js';
+import { createCore, applyAnswer, emptyState, REFUSALS, REFUSALS_2, THINGS, MAX_CREATURES } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import * as C from '../../web/sky/echo/rules/catch.js';
 import { EASE, TEMPLES, TRAINERS, TRAINER, ZONES, LOST, trainerAt, trainerTeam, givesAgain, roadsOf } from '../../web/sky/echo/rules/temples.js';
@@ -173,8 +173,8 @@ test('a fight with a wild one: the server plays your choices again and decides; 
   const was = JSON.stringify([P.state.creatures, P.state.bag]), twice = await P.do('fightEnd', { fight: a.fight, choices }); assert.equal(twice.again, true); assert.equal(twice.won, true); assert.equal(JSON.stringify([P.state.creatures, P.state.bag]), was, 'nothing twice');
   await P.no('gone', 'catch', { wild: w.id, lantern: 'paper' });
   // a save from before, with one that still sits there
-  P.set(p => { p.beat = { ...w, until: P.now + SITS }; }); P.roll = 0.9999; const c = await P.do('catch', { wild: w.id, lantern: 'paper', unseen: true }); assert.ok(c.chance >= 0.9, 'after a fair fight'); assert.equal(c.ok, false); assert.equal(c.stays, false); assert.equal(P.state.beat, null); await P.no('gone', 'catch', { wild: w.id, lantern: 'paper' }); P.roll = null;
-  const x = P.wild(), y = await P.play({ wild: x.id }); assert.equal(y.e.how, 'beaten'); await P.no('gone', 'catch', { wild: x.id, lantern: 'paper' }, SITS + GRACE + 1000);
+  P.set(p => { p.beat = { ...w, until: P.now + 90000 }; }); P.roll = 0.9999; const c = await P.do('catch', { wild: w.id, lantern: 'paper', unseen: true }); assert.ok(c.chance >= 0.9, 'after a fair fight'); assert.equal(c.ok, false); assert.equal(c.stays, false); assert.equal(P.state.beat, null); await P.no('gone', 'catch', { wild: w.id, lantern: 'paper' }); P.roll = null;
+  const x = P.wild(), y = await P.play({ wild: x.id }); assert.equal(y.e.how, 'beaten'); await P.no('gone', 'catch', { wild: x.id, lantern: 'paper' }, GRACE + 91000);
 });
 test('a lantern in the fight itself: the phone sees what the server decides, and each one thrown is one less', async () => {
   let caught = 0, threw = 0; const P = await player({ seed: 8 }).begin(3, 6);

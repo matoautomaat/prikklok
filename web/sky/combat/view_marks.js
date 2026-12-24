@@ -26,6 +26,7 @@ void main(){
     edge=min(edge,d*sin(clamp(gap,-1.57,1.57)));
   }
   if(shape==3) edge=min(edge,d-measure.w);
+  if(shape==4) edge=min(edge,length(point+vec2(0.,.62*r))-.9*r); // a crescent, its back towards the attacker
   float aa=clamp(fwidth(edge),.009,.095), width=.045+aa*.65;
   if(edge<0.) discard;
   float rim=1.-smoothstep(width,width+aa,edge);
@@ -50,11 +51,12 @@ void main(){
   c=mix(c,mix(ink,vec3(1.),.38),shine);
   if(side==1){ alpha*=.74; c=mix(c,vec3(.11,.97,.94),.2); }
   if(side==2){ alpha*=.68; }
+  if(shape==4){ float w=.5+.5*sin(d/r*16.-time*5.); alpha=alpha*.8+.2*w; c=mix(c,vec3(.86,1.,1.),.35*w); }
   if(side==3){ alpha*=.94*max(0.,1.-fill); c=mix(c,vec3(1.),.58); }
   gl_FragColor=vec4(c,clamp(alpha,0.,1.));
   #include <colorspace_fragment>
 }`;
-const kinds = { lane: 1, cone: 2, ring: 3 };
+const kinds = { lane: 1, cone: 2, ring: 3, moon: 4 };
 function stamp(scene, n) {
   const geo = new T.PlaneGeometry(1, 1, n, n), pos = geo.attributes.position, uv = geo.attributes.uv;
   const u = { shape: { value: 0 }, signet: { value: 0 }, ink: { value: new T.Color() }, fill: { value: 0 }, side: { value: 0 }, time: { value: 0 }, measure: { value: new T.Vector4() } };

@@ -56,13 +56,14 @@ export function createStore({ call = null, id = 'me', store: box = globalThis.lo
   let aside = [], late = []; // aside: the service keeps failing on it; the rest goes on, and it is tried again before the next hunt and the next time you open the game
   if (call) for (const q of fights().reverse()) { if (q.opens >= OPENS) dropFight(q); else { const o = { action: 'huntEnd', args: q.args, at: q.at, opens: q.opens + 1, before: true, ok() {}, no() {} }; keepFight(o); queue.unshift(o); } }
   const inTime = (action, p) => { const ms = call && hang[action]; if (!ms) return p; let t; return Promise.race([p, new Promise((_, no) => { t = setTimeout(() => no(Object.assign(new Error('slow'), { code: 'slow' })), ms); })]).finally(() => clearTimeout(t)); };
-  // A long recording goes in numbered parts, only the last one settles. Every part has the request id of the fight, so all of it can be sent again.
+  // A long recording goes in numbered parts, only the last one settles and has a request id: a part that comes twice
+  // must really be laid down again, not answered from memory.
   // Another device in between can leave the list half full: then once more from the first part.
   const deliver = (action, args) => parcel(action, args).catch(e => { if (args.tape?.length > HUNT_PART && code(e) === 'old') return parcel(action, args); throw e; });
   async function parcel(action, args) {
-    const { tape, rid: r } = args; let part = 0;
+    const { tape } = args; let part = 0;
     if (action === 'huntEnd' && tape) for (; (part + 1) * HUNT_PART < tape.length; part++) {
-      const out = await inTime(action, send(action, { hunt: args.hunt, attempt: args.attempt, part, more: true, tape: tape.slice(part * HUNT_PART, (part + 1) * HUNT_PART), rid: r + '.' + part }));
+      const out = await inTime(action, send(action, { hunt: args.hunt, part, more: true, tape: tape.slice(part * HUNT_PART, (part + 1) * HUNT_PART) }));
       if (out.received !== part + 1) { if (out.again) return out; throw Object.assign(new Error('old'), { code: 'old' }); }
     }
     return inTime(action, send(action, part ? { ...args, part, tape: tape.slice(part * HUNT_PART) } : args));
