@@ -1,6 +1,6 @@
 // WOLKENTUIN: the small round map at the right, under the book, with your own face in the middle. North is up; the land moves, you stay.
 // The land is the painting of the big map (map.js), made once at a lower size, a few thousandths of a second per picture, and after that only
-// moved by the browser (a transform): nothing is drawn again while you walk. It is painted anew when you have seen a new isle.
+// moved by the browser (a transform): nothing is drawn again while you walk. It is painted anew only when you find the moon isle.
 //
 //   const m = createMinimap({ C, me, ui, root, save, store, w, you, goal, friends, boat, home, night, hide })
 //     goal() { x, z } | null     friends() Map of { x, y, z } | null     boat() { x, z } | null     night() 0..1     hide() true: indoors, on a ride, in a film
@@ -39,8 +39,8 @@ export function createMinimap({ C, me, ui, root, save, store, w, you, goal, frie
   function show(v) { if (v === on) return; on = v; e.hidden = !v; lx = 1e9; turn = 1e9; room(); }
   // a friend who walks behind the map keeps his name readable: then the map is thin for a moment
   function under() { const L = friends?.(); if (!L?.size) return false; const V = new w.camera.position.constructor(), a = win.innerWidth, b = win.innerHeight, r = e.getBoundingClientRect(); for (const F of L.values()) { if (F.x == null) continue; V.set(F.x, (F.y ?? me.y) + 2, F.z).project(w.camera); if (V.z > 1) continue; const x = (V.x + 1) / 2 * a, y = (1 - V.y) / 2 * b; if (x > r.left - 40 && x < r.right + 20 && y > r.top - 14 && y < r.bottom + 14) return true; } return false; }
-  function paint() { // a new isle, or the first time: a little of it every picture, a tenth of the time however slow they come
-    const k = save.areas.join(); if (k !== want) { want = k; job = M.art(save.areas.slice(), DOTS); }
+  function paint() { // the first time: a little of it every picture, a tenth of the time however slow they come
+    const L = (C.areas || []).map(q => q.key).filter(q => q !== 'moon' || save.areas.includes(q)), k = L.join(); if (k !== want) { want = k; job = M.art(L, DOTS); } // round you the land has its colours at once (you see it anyway); only the moon isle stays a secret, and the big map keeps its clouds
     const t = win.performance.now(), most = Math.min(40, Math.max(2.5, (t - at) * 0.1)); at = t; if (!job) return; do { const r = job.next(); if (r.done) { job = null; if (land) { land.remove(); land.width = land.height = 0; } land = r.value; land.className = 'sky-mini-land'; box.insertBefore(land, dark); scale(); lx = 1e9; return; } } while (win.performance.now() - t < most);
   }
 
