@@ -34,11 +34,11 @@ function scrape(foot, lock) {
   return compile({ dur: 1.95, at: 1, mood: 'keen', keys });
 }
 const snap = compile({ dur: 1.6, at: 1, mood: 'keen', keys: [
-  [.24, { ars: 38, arp: 62, are: 30, alp: 24, als: 30, ale: 78, y: -.03, twist: -10, lean: -4, glow: .3, wide: .4 }, 'out'],
-  [CLICK[0] - .05, { are: 58 }, 'out'], [CLICK[0], { are: 8, y: -.055, glow: .8 }, 'snap'], [CLICK[0] + .1, { are: 30, y: -.03, glow: .4 }, 'io'],
-  [CLICK[1] - .05, { are: 62, twist: -16 }, 'out'], [CLICK[1], { are: 6, y: -.07, glow: 1.1 }, 'snap'],
-  [.9, { are: 48, ars: 56, arp: 74, twist: -27, yaw: -12, lean: -8, y: -.05, glow: 1.2 }, 'io'],
-  [1, { are: 4, ars: -14, arp: 42, twist: 25, yaw: 15, lean: 7, y: -.03, glow: 1.4, open: .5 }, 'snap'],
+  [.1, { ars: 40, arp: 60, are: 24, alp: 24, als: 30, ale: 78, y: .06, twist: -14, lean: -9, pitch: -8, glow: .3, wide: .4 }, 'out'], [.24, { ars: 58, arp: 104, are: 26, y: .09, twist: -22, yaw: -14, lean: -16, pitch: -14 }, 'out'], // one claw high beside the vase, the other holds it
+  [CLICK[0] - .05, { are: 58 }, 'out'], [CLICK[0], { are: 4, y: .03, glow: .8 }, 'snap'], [CLICK[0] + .1, { are: 30, y: .09, glow: .4 }, 'io'],
+  [CLICK[1] - .05, { are: 62, twist: -30, yaw: -24, arp: 122 }, 'out'], [CLICK[1], { are: 4, y: .05, glow: 1.1 }, 'snap'],
+  [.7, { are: 40, ars: 64, arp: 122, twist: -30, yaw: -24, lean: -16, pitch: -14, y: .08, glow: 1.2 }, 'out'], [.9, { are: 40, ars: 64, arp: 122, twist: -30, yaw: -24, lean: -16, pitch: -14, y: .08 }],
+  [1, { are: 4, ars: -14, arp: 48, twist: 25, yaw: 20, lean: 8, pitch: 10, y: -.05, glow: 1.4, open: .5 }, 'in'],
   [1.2, { twist: 17, yaw: 9, ars: -20, arp: 24, glow: .3 }, 'out'], [1.6, {}, 'io'],
 ] });
 // Two clicks of the vase and it goes over towards the place you left; the claws hold it.

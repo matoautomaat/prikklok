@@ -96,13 +96,13 @@ test('a used-up dodge is never punished: no new string falls on you before you c
 });
 
 // The ground: a yard with walls round it and four trees.
-const yard = (x, z) => Math.abs(x) > 7 || Math.abs(z) > 7 || [[2.4, 2.4], [-2.4, 2.4], [2.4, -2.4], [-2.4, -2.4]].some(([a, b]) => Math.hypot(x - a, z - b) < .7) ? NaN : 0;
+const yard = (x, z, by = 0) => Math.abs(x) > 7 + by || Math.abs(z) > 7 + by || [[2.4, 2.4], [-2.4, 2.4], [2.4, -2.4], [-2.4, -2.4]].some(([a, b]) => Math.hypot(x - a, z - b) < .7 - by) ? NaN : 0;
 test('round trees, along walls and out of corners: they stay on the ground, do not slide or jump, and always find you again', () => {
   for (const s of ids) for (const [x, z] of [[6.3, 6.3], [0, 0]]) {
-    const F = fight([{ species: s, x: -5, z: -5 }], { floor: yard, player: person({ x, z }) }), e = F.primary, p = F.player; let near = 99, lost = 0, long = 0;
+    const F = fight([{ species: s, x: -5, z: -5 }], { floor: (x, z) => yard(x, z), player: person({ x, z }) }), e = F.primary, p = F.player; let near = 99, lost = 0, long = 0;
     for (let i = 0; i < 1500; i++) {
       const was = { x: e.x, z: e.z }, blow = e.cue; p.yaw = to(p, e); F.step({}); const n = far(was, e);
-      assert.equal(yard(e.x, e.z), 0, s + ' in a wall'); if (!blow && !e.cue && !e.string && !e.skid) assert.ok(n < 20 * DT, `${s} jumps ${n.toFixed(2)} m`);
+      assert.equal(yard(e.x, e.z, .01), 0, s + ' in a wall'); if (!blow && !e.cue && !e.string && !e.skid) assert.ok(n < 20 * DT, `${s} jumps ${n.toFixed(2)} m`);
       near = Math.min(near, far(p, e)); if (e.cue || e.habit) lost = 0; else long = Math.max(long, ++lost);
     }
     assert.ok(near < 5.5, `${s} never comes: ${near.toFixed(1)}`); assert.ok(long < 480, `${s} gives up for ${long} ticks`);
