@@ -723,7 +723,7 @@ export function createLook(renderer, scene, camera, { tier = 'medium', lean = 0 
     if (!q.pics) { q.pics = []; for (const m of listOf(q.o.material)) { for (const k in m) if (m[k]?.isTexture) q.pics.push(m[k]); for (const k in m.uniforms) { const t = m.uniforms[k]?.value; if (t?.isTexture) q.pics.push(t); } }
       if (post) renderer.setRenderTarget(post.full); one.o = q.o; try { making = renderer.compileAsync(one, camera, scene).catch(() => {}).then(() => { making = null; }); } catch { making = null; } finally { renderer.setRenderTarget(null); } return; }
     while (q.pics.length) { const t = q.pics.pop(); if (sent.has(t) || t.isRenderTargetTexture || !t.image || !t.version) continue; sent.add(t); try { renderer.initTexture(t); } catch { /* it goes over when it is drawn */ } return; }
-    learn(q.o); show();
+    learn(q.o); show(); if (waits.length) ready_(); // the next one starts in the same picture
   }
   function show() { // what belongs together appears together: never a creature without its eyes
     for (const w of waits) if (!w.ok && knows(w.o)) w.ok = true; const busy = new Set(); for (const w of waits) if (!w.ok) busy.add(w.root);

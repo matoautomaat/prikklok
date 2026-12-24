@@ -297,11 +297,18 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
     look.resize(w, h, renderRatio(name, w, h, dpr, sharp));
     camera.updateProjectionMatrix(); haloMat.uniforms.px.value = renderer.getDrawingBufferSize(size).y;
   }
-  function render(dt) { look.follow(now.x, now.y, now.z); cull(dt); look.render(dt); }
+  // In a fight small things further on throw no shadow: a reed, a flag, a pot. Every one of them is a drawing of its own, and you look at the animal.
+  const spared = new Set(); let spareT = 0;
+  function spare(on) {
+    for (const o of spared) o.castShadow = true; spared.clear(); if (!on) return;
+    scene.traverse(o => { if (!o.isMesh || !o.castShadow || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || !o.geometry) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+      const b = o.geometry.boundingSphere; V.copy(b.center).applyMatrix4(o.matrixWorld); if (b.radius * o.matrixWorld.getMaxScaleOnAxis() < 1.5 && Math.hypot(V.x - now.x, V.z - now.z) > 8) { o.castShadow = false; spared.add(o); } });
+  }
+  function render(dt) { look.follow(now.x, now.y, now.z); if (brawl > .5 && T.shadow !== 0 && (spareT -= dt) < 0) { spareT = 1; spare(true); } cull(dt); look.render(dt); }
 
   resize(true);
   return {
-    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, thin, veiled, lampsOf, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { calls = v; hush = nature.hush = Math.max(calls, brawl); }, set brawl(v) { if (v === brawl) return; brawl = v; hush = nature.hush = Math.max(calls, brawl); }, // hush: what the land asks for; brawl: what a fight asks for time, press, light: light_,
+    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, thin, veiled, lampsOf, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { calls = v; hush = nature.hush = Math.max(calls, brawl); }, set brawl(v) { if (v === brawl) return; brawl = v; hush = nature.hush = Math.max(calls, brawl); if (v < .3 && spared.size) spare(false); }, /* hush: what the land asks for; brawl: what a fight asks for */ time, press, light: light_,
     smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },

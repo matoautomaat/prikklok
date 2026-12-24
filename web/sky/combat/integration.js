@@ -40,7 +40,7 @@ export function createHunt(context) {
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
   const models = new Map(), prev = new Map(), events = [], owned = new Set();
   const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) || parts.pack?.at(e.id) || undefined }); // who walks with you helps with its own body
-  let preparing = false, previousPriority;
+  let preparing = false, began = 0, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
   let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0, lone = 0, brawl = 0, spin = 0;
   const refresh = () => { options = { stats: statsOf(hero()), low: false, reduced: settings.reduced, aim: null }; };
@@ -154,7 +154,7 @@ export function createHunt(context) {
       if (disposed) { duel.retreat().catch(() => {}); return; }
       // A downloaded model can still be masked while its shader compiles.
       // Queue taps but hold the fight clock until both actors have appeared.
-      preparing = true; previousPriority = n.B?.root.userData.first;
+      preparing = true; began = performance.now(); previousPriority = n.B?.root.userData.first;
       F = duel.F; next = null; intro = 0; ending = false; quiet = lone = spin = 0; framing.clear();
       for (const e of F.enemies) {
         const B = models.get(e.id) || createBody(e); B.root.userData.first = true; B.root.visible = true; B.lookAt(null).walk(0).fade(1); B.do('idle');
@@ -316,7 +316,7 @@ export function createHunt(context) {
       return;
     }
     // No blow before you can see where it goes. Never for long: a slow card gets its marks a moment later.
-    if (intro < 4 && view.waiting()) return;
+    if (intro < 4 && performance.now() - began < 4000 && view.waiting()) return;
     preparing = false; controller.latest();
   }
   older();
