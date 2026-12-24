@@ -3,14 +3,14 @@
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 
 const { sin, cos, PI, min, max, random } = Math;
-const LIMBS = [['hips', 'chest', .3], ['chest', 'head', .17], ['hips', 'shin_l', .15], ['shin_l', 'foot_l', .1], ['hips', 'shin_r', .15], ['shin_r', 'foot_r', .1],
-  ['chest', 'forearm_l', .1], ['forearm_l', 'hand_l', .075], ['chest', 'forearm_r', .1], ['forearm_r', 'hand_r', .075]];
+const LIMBS = [['hips', 'chest', .36], ['chest', 'head', .24], ['hips', 'shin_l', .2], ['shin_l', 'foot_l', .15], ['hips', 'shin_r', .2], ['shin_r', 'foot_r', .15],
+  ['chest', 'forearm_l', .15], ['forearm_l', 'hand_l', .11], ['chest', 'forearm_r', .15], ['forearm_r', 'hand_r', .11]];
 const FEW = 6; // on a slow phone or with little movement: body and legs
 const PALE = 0xd8f6ff, BLUE = 0x3aa9e8, DEEP = 0x1f5f9e, GOLD = 0xffd15c, WARM = 0xfff3cf, DUST = 0xe6d2ab;
 export const LASTS = { trace: .3, clear: .26, answer: .24 };
 const V = () => new T.Vector3();
 
-export function createDodge({ ink, you, floor }) {
+export function createDodge({ ink, you, floor, camera }) {
   const a = V(), b = V(), c = V(), d = V(), head = V();
   const figure = { at: LIMBS.map(() => [V(), V()]), top: V(), foot: { x: 0, y: 0, z: 0 }, yaw: 0, seen: false };
   const trace = { left: 0, dir: 0 }, ring = { left: 0, x: 0, y: 0, z: 0 }, cut = { left: 0, at: V(), yaw: 0 };
@@ -36,6 +36,10 @@ export function createDodge({ ink, you, floor }) {
   }
   const clear = p => { ring.left = LASTS.clear; ring.x = p.x; ring.y = p.y; ring.z = p.z; };
 
+  // A round head: three strokes of one length, turned over each other towards the lens.
+  function ball(at, r, col, o) {
+    for (let i = 0; i < 3; i++) { const t = i * PI / 3; c.setFromMatrixColumn(camera.matrixWorld, 0).multiplyScalar(cos(t) * r); d.setFromMatrixColumn(camera.matrixWorld, 1).multiplyScalar(sin(t) * r); c.add(d); a.copy(at).sub(c); b.copy(at).add(c); ink.stroke(a, b, r * 1.15, col, o * .6, 1); }
+  }
   function shade(low, reduced) { // you, as you stood: dark edge, pale heart, and it leans away with the wind of you
     const k = trace.left / LASTS.trace, u = 1 - k, o = min(1, k * 1.7), n = low || reduced ? FEW : LIMBS.length, drift = reduced ? 0 : .3 * u * u;
     const dx = sin(trace.dir) * drift, dz = cos(trace.dir) * drift;
@@ -45,7 +49,7 @@ export function createDodge({ ink, you, floor }) {
       ink.stroke(a, b, pass ? w * .62 : w * 1.35, pass ? PALE : BLUE, pass ? .74 * o : .5 * o, i > 1 ? .7 : .8);
     }
     head.copy(figure.top); head.x += dx; head.z += dz; head.y += .1;
-    a.copy(head); a.y -= .1; b.copy(head); b.y += .13 * (1 - .4 * u); ink.stroke(a, b, .27 * (1 - .4 * u), BLUE, .5 * o, .75); ink.stroke(a, b, .17 * (1 - .4 * u), PALE, .72 * o, .75);
+    ball(head, .23 * (1 - .4 * u), BLUE, .5 * o); ball(head, .16 * (1 - .4 * u), PALE, .72 * o);
     // One stroke of the brush over the ground, from where you stood to where you went.
     const y = figure.foot.y + .07; a.set(figure.foot.x, y, figure.foot.z); b.set(a.x + sin(trace.dir) * 1.7 * min(1, u * 3), y, a.z + cos(trace.dir) * 1.7 * min(1, u * 3));
     ink.stroke(a, b, .34 * k, BLUE, .55 * o, .1);
@@ -57,14 +61,16 @@ export function createDodge({ ink, you, floor }) {
     if (m && m.userData.length) {
       m.updateWorldMatrix(true, false); const top = m.userData.length;
       a.set(0, top < .3 ? -.12 : .12, 0).applyMatrix4(m.matrixWorld); b.set(0, top * 1.03, 0).applyMatrix4(m.matrixWorld);
-      ink.stroke(a, b, .2 * beat, BLUE, .5 * k, .35); ink.stroke(a, b, .085, PALE, .9 * k, .3);
-      if (!low) { c.lerpVectors(a, b, (age * 2.6) % 1); d.set(0, .9, 0); if (random() < .4) ink.speck(c, d, PALE, .22, .06, 0); }
-    } else if (you.bones) { you.bones.hand_r.getWorldPosition(a); ink.loop(a, 0, .24, .1, PALE, .9 * k, age * 8, 4.6, .08); }
+      // Gold, as the blow that comes out of it. Wider than the weapon, and a star at its point that you see from every side.
+      ink.stroke(a, b, .36 * beat, GOLD, .5 * k, .5); ink.stroke(a, b, .2, WARM, .75 * k, .4);
+      for (let i = 0; i < 2; i++) { c.setFromMatrixColumn(camera.matrixWorld, i).multiplyScalar((i ? .34 : .24) * beat); d.copy(b).add(c); ink.stroke(b, d, .11, WARM, k, .02); d.copy(b).sub(c); ink.stroke(b, d, .11, WARM, k, .02); }
+      if (!low) { c.lerpVectors(a, b, (age * 2.6) % 1); d.set(0, .9, 0); if (random() < .4) ink.speck(c, d, GOLD, .22, .07, 0); }
+    } else if (you.bones) { you.bones.hand_r.getWorldPosition(a); ink.loop(a, 0, .28, .13, GOLD, .9 * k, age * 8, 4.6, .08); }
   }
   function strike(k, low, reduced) { // the answer lands: two crossing strokes through the animal, the second a breath later
-    const y = cut.y, r = reduced ? .8 : 1.15, u = 1 - k;
+    const y = cut.y, r = reduced ? .9 : 1.5, u = 1 - k;
     for (let i = 0; i < (low ? 1 : 2); i++) {
-      const s = i ? -1 : 1, on = min(1, max(0, u * 6 - i * .7)), l = r * on, w = .19 * k * (i ? .7 : 1); if (!on) continue;
+      const s = i ? -1 : 1, on = min(1, max(0, u * 6 - i * .7)), l = r * on, w = .24 * k * (i ? .7 : 1); if (!on) continue;
       c.set(cos(cut.yaw) * s, .62, -sin(cut.yaw) * s).normalize();
       a.set(cut.at.x, y, cut.at.z).addScaledVector(c, -l); b.set(cut.at.x, y, cut.at.z); d.copy(b).addScaledVector(c, l);
       ink.stroke(b, a, w * 1.7, GOLD, .8 * k, .02); ink.stroke(b, d, w * 1.7, GOLD, .8 * k, .02);

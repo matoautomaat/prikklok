@@ -43,6 +43,9 @@ test('a rare thing you had, one you wear, and the cloak of a level: the sum on t
   }
 });
 
+test('the rare ones: first those you miss, a double only when you have all three', () => {
+  const h = heroOf({}); h.bag = [...h.bag, 'echo', 'blood']; assert.equal(win(h, queue(0, 0)).loot, 'phoenix'); assert.equal(win(h, queue(0, 0)).gained[0].dust, dustOf('echo'));
+});
 test('spells that went up and spells that opened are in the answer; without news there is nothing of it', () => {
   const h = heroOf({}), a = win(h, dice(3), { casts: [1, 1, 16] });
   assert.deepEqual(a.mastery, [{ id: 1, uses: 1, rank: 1 }, { id: 16, uses: 1, rank: 1 }]); h.uses[1] = 3;
@@ -62,7 +65,7 @@ test('a goal: pick, see how far, make, bring back, make better; a second tap and
   const h = heroOf({}); h.dust = 9;
   assert.equal(goalOf(h), null); changeHero(h, { goal: 'spear4' }); assert.deepEqual(goalOf(h), { id: 'spear4', kind: 'make', have: 9, need: makeCost(h, 'spear4') });
   let was = copy(h); assert.throws(() => changeHero(h, { make: 'spear4' }), code('not_ready')); assert.deepEqual(h, was);
-  h.dust = 30; changeHero(h, { make: 'spear4' }); assert.ok(h.bag.includes('spear4') && h.found.includes('spear4')); assert.equal(h.goal, null); assert.equal(h.dust, 30 - 24);
+  const price = makeCost(h, 'spear4'); h.dust = price + 6; changeHero(h, { make: 'spear4' }); assert.ok(h.bag.includes('spear4') && h.found.includes('spear4')); assert.equal(h.goal, null); assert.equal(h.dust, 6);
   was = copy(h); assert.throws(() => changeHero(h, { make: 'spear4' }), code('locked')); assert.deepEqual(h, was);
   h.dust = 100; changeHero(h, { goal: 'boots0' }); assert.deepEqual(goalOf(h), { id: 'boots0', kind: 'improve', have: 2, need: 2, step: 1 });
   changeHero(h, { improve: 'boots0', step: 1 }); was = copy(h); assert.throws(() => changeHero(h, { improve: 'boots0', step: 1 }), code('locked'), 'the same tap again'); assert.deepEqual(h, was);

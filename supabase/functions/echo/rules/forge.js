@@ -3,8 +3,8 @@
 export const STEPS = 3;
 // The first step also wakes the effect below, so it is cheap: with your first boots after two won fights.
 export const improvePrice = (rarity, step) => (rarity + 2) * [0, 1, 3, 6][step];
-const MAKE = [3, 6, 10, 16, 24, 34, 46];
-export const makePrice = (rarity, perk) => MAKE[rarity] + (perk ? 16 : 0);
+const MAKE = [3, 6, 10, 16, 28, 44, 64];
+export const makePrice = (rarity, perk) => MAKE[rarity] + (perk ? 32 : 0);
 // What every won fight gives besides the thing itself: one, one more against somebody of about your own level (from 25 on nobody
 // is stronger, so that is enough), one more when others fell with it. A giant you have beaten before: four.
 export const winDust = (level, hero, boss, more = 0) => boss ? 4 : 1 + (level >= Math.min(hero, 25) - 8 ? 1 : 0) + (more > 0 ? 1 : 0);

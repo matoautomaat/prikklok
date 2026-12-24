@@ -236,11 +236,12 @@ const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rari
 function loot(h, boss, roll) {
   const pick = list => list[Math.floor(roll() * list.length)];
   if (boss && !h.bosses[boss]) return SPOILS[boss];
+  const fresh = list => { const l = list.filter(id => !h.bag.includes(id)); return l.length ? l : list; };
   const wish = list => list.includes(h.goal) && !h.bag.includes(h.goal) ? (roll(), h.goal) : null; // what you work towards goes first in its own kind
-  if (roll() < (boss ? 0.35 : 0.045)) return wish(RARE) ?? pick(RARE);
+  if (roll() < (boss ? 0.35 : 0.045)) return wish(RARE) ?? pick(fresh(RARE)); // a rare one you miss before one you have, as with all others
   const r = roll(), grade = r < 0.01 ? 6 : r < 0.03 ? 5 : r < 0.1 ? 4 : r < 0.26 ? 3 : r < 0.52 ? 2 : r < 0.82 ? 1 : 0;
-  const pool = pools[Math.max(grade, boss ? 4 : 0)], missing = pool.filter(id => !h.bag.includes(id));
-  return wish(pool) ?? pick(missing.length ? missing : pool);
+  const pool = pools[Math.max(grade, boss ? 4 : 0)];
+  return wish(pool) ?? pick(fresh(pool));
 }
 // Called once, only after the outcome and casts have been recomputed from the fight.
 // plain: a fight from before an update that nobody can recompute: experience, no equipment.

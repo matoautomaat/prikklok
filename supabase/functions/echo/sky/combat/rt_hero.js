@@ -152,10 +152,10 @@ function glide(F, p, yaw, length, ground) {
   }
   return far > 1e-6 ? trace(F, p, way, far, ground) : { x: p.x, y: ground, z: p.z };
 }
-// Nothing pointed at: to your right, unless there is more room on the left.
+// Nothing pointed at: always to the same side of the animal, unless there is clearly more room on the other.
 function aside(F) {
-  const p = F.player, room = yaw => dist(p, trace(F, p, yaw, 3)), right = F.aim + Math.PI / 2, left = F.aim - Math.PI / 2;
-  return room(left) > room(right) + .3 ? left : right;
+  const p = F.player, room = yaw => dist(p, trace(F, p, yaw, 3)), usual = F.aim + Math.PI / 2, other = F.aim - Math.PI / 2;
+  return room(other) > room(usual) + .3 ? other : usual;
 }
 
 export function playHero(F, input) {
