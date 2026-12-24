@@ -362,7 +362,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     spells.draw(F, dt, events, { low, reduced, weapon: m || null }); voices.update(F, dt, events, !dt); // SPELLS-1
     if (F?.hero.hidden > 0) you.root.visible = false; // SPELLS-1: 15 is between two places
   }
-  return { pose, frame, impact, giants, warm: knock.warm, waiting: () => ink.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show,
+  return { pose, frame, impact, giants, warm: k => { spells.warm(); return knock.warm(k); }, /* SCREEN */ waiting: () => ink.waiting(w.look) || spells.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && !giants.is(e) && impact.over(e), drop: drop.show,
     keep: impact.deaths.keep, get lasting() { return impact.deaths.left; }, // DEATHS: a body that is still dying stays until it is done; seconds still to go
     dispose() {
     if (extra?.body) player.pose(null, extra, 0, {});
