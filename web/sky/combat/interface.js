@@ -90,8 +90,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     practice = n.practice || null; bar.classList.toggle('is-practice', !!practice); bar.classList.remove('is-quiet'); plate(F.primary);
     root.classList.remove('rt-near'); diamond.size(cw, ch); diamond.begin(F); hints.begin();
   }
-  // The open field: the weapon is always in your hand. n: the animal it would hit now; calm: something peaceful to do
-  // here and no wild animal near, then the weapon makes room for that button.
+  // The open field. n: the animal your weapon would hit now; calm: no weapon button, because there is nothing to fight
+  // around you (armed.js) or because something peaceful to do here needs the room.
   let asked = 0;
   function explore(on, n, calm = !n && root.classList.contains('has-act')) {
     journey.hidden = !on; diamond.size(cw, ch); diamond.rest(on, calm);

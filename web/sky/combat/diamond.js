@@ -1,5 +1,5 @@
 // The four buttons of a fight: the weapon below, three spells left, up and right. Outside a fight only the weapon stays,
-// in the same place. What a button shows comes from the fight itself; it never decides anything.
+// in the same place, and only as long as there is something to fight around you (armed.js). What a button shows comes from the fight itself; it never decides anything.
 import { SPELLS, priceOf } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
 import { glyph, skillArt } from './glyph.js';
@@ -93,7 +93,7 @@ export function createDiamond({ root, parent = root, word, zh = false, settings 
   }
   return {
     el: box, size, begin, update, shake: i => shake(spells[i]),
-    // on: the weapon is in your hand (the open field); calm: something peaceful to do here, and no wild animal near
+    // on: the open field; calm: nothing to fight here, or something peaceful to do and no wild animal within your blow
     rest(on, calmNow = false) { box.classList.remove('is-open'); box.classList.toggle('is-ready', on && !calmNow); },
     end() { box.classList.remove('is-open'); },
     dispose() { root.style.removeProperty('--rs'); root.style.removeProperty('--ra'); box.remove(); },
