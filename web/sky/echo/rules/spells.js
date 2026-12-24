@@ -27,8 +27,8 @@ export const SPELLS = {
   23: { how: 'toggle', price: 8, wind: 6, busy: 6, breaks: 0, carries: [.007, .0085, .01, .012] },
   43: { how: 'hold', price: 3, pulse: 4, need: 19, wind: 6, busy: 156, every: 15, beats: 10, breaks: .04, reach: [7, 8, 9, 10], slack: 2,
     power: [7.5, 7.8, 8.2, 8.6], targets: [1, 1, 2, 3], others: .6, back: .6, most: .012 },
-  29: { how: 'press', price: 18, wind: 5, busy: 14, breaks: 0, reach: 4, power: [10, 10, 10, 10], targets: [6, 6, 6, 6], others: 1, throws: [4, 5, 6, 7.5], down: .9 },
-  44: { how: 'press', price: 46, wind: 8, busy: 14, breaks: 0, lasts: [180, 220, 260, 300], slow: [.5, .45, .4, .35], boss: .7 },
+  29: { how: 'press', price: 18, wind: 5, busy: 14, breaks: 0, reach: 4, power: [10, 10, 10, 10], targets: [6, 6, 6, 6], others: 1, throws: [3.5, 4.2, 5, 6], down: .9 },
+  44: { how: 'press', price: 46, wind: 8, busy: 14, breaks: 0, lasts: [180, 220, 260, 300], slow: [.6, .55, .5, .45], boss: .7, again: 360 },
   45: { how: 'press', price: 42, wind: 24, busy: 26, breaks: 0, lasts: [720, 840, 1080, 1320], every: 78, lives: 4, reach: 10, power: [7, 6.6, 6.2, 6] },
   46: { how: 'hold', price: 44, wind: 0, busy: 240, breaks: .08, reach: 9, turns: [90, 150, 210], stays: [360, 480, 600, 780], again: 1200 },
   // These carry only yourself.

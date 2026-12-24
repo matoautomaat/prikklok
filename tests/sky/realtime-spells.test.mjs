@@ -181,12 +181,13 @@ test('no pair of spells keeps an animal from acting for six seconds', () => {
     for (let i = 0; i < 60 * 40; i++) {
       F.hero.breath = 100; // even with Adem without end
       const h = F.hero, id = i % 2 ? a : b, busy = h.action?.skill;
+      if (!busy) Object.assign(F.player, { x: 0, z: 0 }); // you stay: it is the spell that counts, not your running
       F.step({ skill: busy ? 0 : id, held: busy || id });
       for (const e of F.enemies) {
         if (e.cue || e.side === 'friend') since.set(e, i); // it attacks, or it fights along
         most = Math.max(most, i - since.get(e));
       }
-      if (F.result) break;
+      if (F.result) assert.fail(F.result);
     }
     worst.push([a, b, most / 60]);
   }
@@ -281,7 +282,7 @@ test('Hartroep: it fights along, comes back, not again at once; the last one onl
   const F = world(46, { at: [[0, 2.4], [2, 3]] }), e = F.enemies[0];
   run(F, 200, press(46, 200)); assert.equal(e.side, 'friend');
   run(F, 200); assert.ok(lost(F)[1] > 0 && lost(F)[0] === 0);
-  run(F, 1500); assert.equal(e.side, null); assert.equal(e.peaceful, false); assert.ok(e.again > F.t);
+  run(F, 400); assert.equal(e.side, null); assert.equal(e.peaceful, false); assert.ok(e.again > F.t);
   const G = world(46); run(G, 200, press(46, 200)); assert.ok(!G.enemies[0].side && G.enemies[0].firm > 0);
   const H = world(46, { at: [[0, 2.4], [2, 3]] }); H.enemies[0].leads = true;
   assert.ok(of(run(H, 60, press(46)), 'spell', 46).some(q => q.no)); assert.ok(!H.enemies[0].side);

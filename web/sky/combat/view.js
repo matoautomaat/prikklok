@@ -330,7 +330,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     marks.finish(); knock.update(F, !dt);
     if (F) impact.look();
   }
-  return { pose, frame, impact, waiting: () => ink.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && impact.over(e), drop: drop.show, dispose() {
+  return { pose, frame, impact, warm: knock.warm, waiting: () => ink.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && impact.over(e), drop: drop.show, dispose() {
     if (extra?.body) player.pose(null, extra, 0, {});
     drop.clear(); impact.clear(); knock.stop(); magic.dispose(); gear.dispose(); costume.dispose(); marks.dispose(); ink.dispose(); music.update(null);
   } };

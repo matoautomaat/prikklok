@@ -194,7 +194,8 @@ export function hits(audio) {
   };
   // Everything this fight can need, before it begins: the simplest first.
   function ready(F) {
-    fight = F; queue.length = 0; if (!F) { stop(); return; }
+    if (F?.enemies.every(e => e.dummy)) { fight = F; return; } // OPEN: a swing in the air needs nothing new
+    const air = fight?.enemies.every(e => e.dummy); fight = F; if (!F) { if (!air) stop(); return; } if (!F.near) queue.length = 0;
     const list = []; for (let i = 1; i < 4; i++) list.push(recipes.ring(i)); list.push(recipes.low(), recipes.tock());
     const kinds = new Map(F.enemies.map(e => [e.species + (e.stage ? 1 : 0), e]));
     for (const e of kinds.values()) { const m = (MATTER[e.species] || ['fur'])[0]; for (let n = 0; n < 2; n++) list.push(recipes.body(m, false, n), recipes.body(m, true, n)); }
@@ -203,6 +204,7 @@ export function hits(audio) {
     list.push(recipes.ping(), recipes.snap(), recipes.stars(), recipes.home()); for (const k in ELEMENTS) list.push(recipes.element(k));
     queue.push(...list);
   }
+  const warm = species => { const was = fight; ready({ near: true, enemies: [{ species, stage: 0 }] }); fight = was; }; // OPEN: an animal is near, so its sounds are made now
   function update(F, still) {
     if (!queue.length) return; const tap = open(); if (!tap) return; line(tap);
     const t = performance.now(); do { const [k, f] = queue.shift(); buffer(k, f); } while (queue.length && performance.now() - t < 3); // never more than one over three thousandths of a second
@@ -245,5 +247,5 @@ export function hits(audio) {
     return true;
   }
   function stop() { queue.length = 0; said.clear(); }
-  return { cue, ready, update, stop, get waiting() { return queue.length; }, get voices() { return live.length; }, get made() { return store.size; } };
+  return { cue, ready, warm, update, stop, get waiting() { return queue.length; }, get voices() { return live.length; }, get made() { return store.size; } };
 }

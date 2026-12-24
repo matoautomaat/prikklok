@@ -7,7 +7,7 @@ import { MATERIALS } from '../echo/rules/catch.js';
 import { heroOf, statsOf, ITEMS } from './profile.js';
 import { beginCombat, beginOpen } from './profile_record.js';
 import { createCombatView } from './view.js';
-import { createController, PAD } from './controller.js';
+import { createController } from './controller.js';
 import { ready } from './view_ready.js';
 import { combatFraming } from './framing.js';
 import { createHud } from './interface.js';
@@ -18,7 +18,7 @@ import { createTickets } from './tickets.js';
 import { createAggro, REST } from './aggro.js';
 import { createMoods } from './moods.js';
 import { groupOf, shareOf } from '../echo/rules/mood.js';
-import { clockOf } from './profile_open.js';
+import { loadPrefs, savePrefs } from './preferences.js';
 
 const mix = (a, b, t) => a + (b - a) * t;
 const wait = t => new Promise(ok => setTimeout(ok, t));
@@ -28,15 +28,12 @@ const locate = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const DRAW = { bow: 10, staff: 8, book: 7 }, WEAPON = 2.75; // metres a first blow reaches
 const IDLE = 10, AWAY = 4; // seconds without a hand on the game: a fight ends, and no red one begins
 const LAST = 20 * 60; // the last twenty seconds are announced
-const optionsKey = 'sky.combat.preferences';
 
 export function createHunt(context) {
   const { root, C, w, p, me, parts, input, store, beasts, cam, ui, hunt, land, bosses = true, available, set, refused, t, audio, idle = () => 0, live = () => {}, peace = () => false, ready: settled = () => true } = context;
   const zh = t.lang === 'zh', word = (nl, cn) => zh ? cn : nl;
   const hero = () => heroOf(store.state);
-  const settings = { assist: 1, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, particles: 'auto', shake: true, pad: { ...PAD } };
-  try { const v = JSON.parse(localStorage.getItem(optionsKey)); if (v) { for (const k in settings) if (k !== 'pad' && k in v) settings[k] = v[k]; for (const k in PAD) if (Number.isInteger(v.pad?.[k])) settings.pad[k] = v.pad[k]; if (v.pad && !('mate' in v.pad)) { const taken = Object.entries(settings.pad).filter(([k]) => k !== 'mate').map(e => e[1]); settings.pad.mate = [3, 2, 1, 0, 4, 5, 6, 7, 10, 11].find(b => !taken.includes(b)) ?? 3; } } } catch { /* private window */ }
-  const saveSettings = () => { try { localStorage.setItem(optionsKey, JSON.stringify(settings)); } catch { /* temporary */ } };
+  const settings = loadPrefs(), saveSettings = () => savePrefs(settings); // HANDS: preferences.js
   const floor = (x, z, y) => floorAt(C, x, z, y + .15);
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
   const models = new Map(), prev = new Map(), events = [], owned = new Set();
@@ -109,7 +106,7 @@ export function createHunt(context) {
   const cry = (o, kind) => parts.wild?.sound?.(o, kind, 1);
   const aggro = createAggro({ C, p, wilds, hero, sees: visible, say(o, kind) { cry(o, kind); if (kind === 'notice') moods.tell(o); } });
   const moods = createMoods({ root, w, word, name: q => hud.name(q) });
-  let power = strength(), open = null, loose = null, press = false, waitFor = 0, lastEnd = 0, was = { x: p.x, z: p.z }, spare = null, looked = 0;
+  let power = strength(), open = null, loose = null, waitFor = 0, lastEnd = 0, was = { x: p.x, z: p.z }, looked = 0;
   // Nobody may attack you now: you do something else, or your hands are not on the game.
   const mayAttack = () => !blocked() && p.ground && !p.rail && !p.vine && !(p.dead > 0) && !document.hidden && idle() < AWAY && !peace() && settled();
   // Who fights along: real neighbours of the same home, awake, near it and in its sight. How many depends on how strong you are.
@@ -154,8 +151,8 @@ export function createHunt(context) {
     for (const o of parts.wild.list.values()) if (o.home === first.home && !o.inCombat && o.B && o.pose !== 'sleep' && distance(o.b, p) < 9) { o.anger = null; o.held = false; parts.wild.flee?.(o.wild.id, 9); } // who does not fight makes room
     const echo = F.enemies.find(e => e.id === 'echo'); if (echo) createBody(echo);
     for (const e of F.enemies) models.get(e.id).root.visible = true;
-    p.slide = p.act = p.stun = p.buffer = 0; press = mine;
-    controller.reset(); hud.begin(F, encounter); root.classList.add('rt-live', 'rt-open'); live(true);
+    p.slide = p.act = p.stun = p.buffer = 0;
+    controller.reset(); if (mine) controller.strike(); hud.begin(F, encounter); root.classList.add('rt-live', 'rt-open'); live(true);
     return true;
   }
   // Swinging where nobody stands, and the breath after the last blow: the same hero with nobody to hit, never recorded or sent.
@@ -170,7 +167,8 @@ export function createHunt(context) {
     const g = F.enemies.find(e => e.dummy); g.x = p.x + 9; g.z = p.z; g.y = p.y - 60; g.hp = g.max; F.result = null;
     F.step({ attack: loose.press, assist: 0 }); loose.press = false; loose.left -= 1 / 60;
     for (const e of F.events) if (e.to !== g) events.push(e);
-    if (F.result || loose.left <= 0 && !F.hero.action && !F.hero.pending || !available() || p.dead > 0 || p.rail) settle(true);
+    const out = F.result; F.result = loose.how || null; // the farewell of the last one still plays (view_win.js)
+    if (out || loose.left <= 0 && !F.hero.action && !F.hero.pending || !available() || p.dead > 0 || p.rail) settle(true);
   }
   // Everything of the last fight is put away: the fallen are gone, the borrowed bodies go back.
   function settle(now) {
@@ -194,8 +192,8 @@ export function createHunt(context) {
     F.warnings.length = F.fields.length = 0; F.target = null; F.locked = false;
     const sight = F.visible; F.visible = (a, b) => !a.dummy && !b.dummy && sight(a, b);
     lastEnd = Math.ceil(duel.open.at + F.frame * 1000 / 60);
-    loose = { press: false, left: down.length || owned.size ? 1.5 : .05, fallen: down };
-    active = ending = false; duel = encounter = open = null; press = false; cooldown = 0;
+    loose = { press: false, left: down.length || owned.size ? 1.5 : .05, fallen: down, how: how === 'win' ? 'win' : null };
+    active = ending = false; duel = encounter = open = null; cooldown = 0;
     cam.view = null; cam.shake = previousShake; cam.glide(.55);
     root.classList.remove('rt-live', 'rt-open', 'rt-gone'); hud.end(); controller.reset(); refresh(); live(false);
     return down;
@@ -255,10 +253,13 @@ export function createHunt(context) {
     tickets.want(first.home.id, l.map(o => o.wild.id), store.now());
     warm(first);
   }
-  const warmed = new Set();
+  const warmed = new Set(); let spare = null;
   function warm(o) {
-    if (warmed.has(o.wild.species)) return; warmed.add(o.wild.species);
-    audio.unlock?.(); view.warm?.(o.wild.species);
+    const kind = o.wild.species;
+    if (!warmed.has(kind)) { warmed.add(kind); view.warm(kind); return; }
+    if (spare?.species === kind || o.temper?.bold < 0 || distance(p, o.b) > 12 || !beasts.ready(kind)) return; // one thing at a time
+    if (spare) beasts.free(spare.B);
+    const B = beasts.make(kind, 0); B.fade(0); B.root.visible = false; w.scene.add(B.root); spare = { species: kind, B }; // the body of its Echo, unseen, so its paint is ready
   }
   function look(dt) {
     if (Math.hypot(p.x - was.x, p.z - was.z) > 6) { aggro.calm(REST.enter); if (loose) settle(true); } // you were put somewhere else
@@ -282,7 +283,8 @@ export function createHunt(context) {
     }
   }
   function createBody(e) {
-    const id = BY_ID[e.species] ? e.species : 'inkra', B = beasts.make(id, e.stage || 0);
+    const id = BY_ID[e.species] ? e.species : 'inkra', mine = !e.stage && !e.boss && spare?.species === id && spare, B = mine ? spare.B : beasts.make(id, e.stage || 0);
+    if (mine) { spare = null; B.root.visible = true; }
     owned.add(B); models.set(e.id, B); w.scene.add(B.root);
     if (e.boss === 'raijin') B.scale(1.75);
     if (e.id === 'echo') B.scale(.84).glow(.35);
@@ -403,8 +405,7 @@ export function createHunt(context) {
   function move(r, I) {
     I.runScale = 1; I.slide = I.jump = false; I.x = I.z = 0;
     if (!F || ending) return;
-    next = controller.read();
-    if (press) { next.attack = true; press = false; } // the blow that began it is the first command on the recording
+    next = controller.read(r);
     if (open && idle() > IDLE) next.escape = true; // nobody is holding the phone: they go home, nothing lost
     heading(cam.now?.yaw ?? cam.yaw, r.x, r.z, direction);
     const scale = Math.max(1, Math.hypot(direction.x, direction.z));
@@ -459,7 +460,7 @@ export function createHunt(context) {
     look(dt); moods.update(!active && !blocked(), parts.wild?.list.values() || [], aggro.mood, p);
     if (!active) {
       if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
-      hud.explore(!blocked(), cursor);
+      const near = cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor : null, !cursor && root.classList.contains('has-act')); controller.idle();
       if (showLoot && !blocked()) { menu('gear', showLoot); showLoot = null; }
     }
     if (F) {
@@ -491,13 +492,13 @@ export function createHunt(context) {
     preparing = false;
   }
   older();
-  return { meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get paused() { return preparing || journal.open || ending; },
+  return { meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || journal.open || ending; },
     get fight() { return fighting(); }, get open() { return !!open; }, mood: o => aggro.mood(o), aggro, tickets, get settings() { return settings; },
     pose(X, dt, alpha) {
       options.alpha = alpha;
       view.pose(F, X, dt, options);
     },
     stop() { if (open) { leave('escape'); settle(true); } resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; this.stop(); off(); controller.dispose(); journal.dispose(); moods.dispose(); hud.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); journal.dispose(); moods.dispose(); hud.dispose(); view.dispose(); line.dispose(); },
   };
 }
