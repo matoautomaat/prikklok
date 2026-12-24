@@ -302,7 +302,13 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   const spared = new Set(), specks = new Map(); let spareT = 0; const SPECK = .006;
   function plainer(on) {
     for (const o of spared) o.castShadow = true; spared.clear(); for (const [o, m] of specks) o.layers.mask = m; specks.clear(); if (!on) return;
-    scene.traverse(o => { if (!o.isMesh || !o.geometry || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || !o.frustumCulled || !o.geometry.attributes.position) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
+    scene.traverse(o => {
+      if (o.isInstancedMesh && o.castShadow && name !== 'high' && o.count && o.count <= 400 && !o.morphTexture) { // many of one thing: only when all of them are far off
+        if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const a = o.instanceMatrix.array, m = o.matrixWorld.elements, R = o.geometry.boundingSphere.radius + 11;
+        for (let i = 0; i < o.count; i++) { const k = i * 16, x = a[k + 12], y = a[k + 13], z = a[k + 14]; if (Math.hypot(m[0] * x + m[4] * y + m[8] * z + m[12] - now.x, m[2] * x + m[6] * y + m[10] * z + m[14] - now.z) < R * Math.max(1, Math.hypot(a[k], a[k + 1], a[k + 2]))) return; }
+        o.castShadow = false; spared.add(o); return;
+      }
+      if (!o.isMesh || !o.geometry || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || !o.frustumCulled || !o.geometry.attributes.position) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       const b = o.geometry.boundingSphere, r = b.radius * o.matrixWorld.getMaxScaleOnAxis(); V.copy(b.center).applyMatrix4(o.matrixWorld); const d = Math.hypot(V.x - now.x, V.z - now.z);
       if (o.castShadow && (r < 1.5 && d > 8 || name !== 'high' && d - r > 11)) { o.castShadow = false; spared.add(o); }
       if (name !== 'high' && d > 24 && r < SPECK * d) { specks.set(o, o.layers.mask); o.layers.mask = 0; } });

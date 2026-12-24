@@ -20,16 +20,16 @@ const fallen = (roar, faint, wait = 1.35) => { const a = copy(roar).filter(k => 
 
 const FIRE = [0xff6a1f, 0xffd36a, 0x4a2a20], LEAF = [0x2fd6a0, 0xd9ffe6, 0x51655c], WATER = [0x2f9fe0, 0xe2fbff, 0x9fc4d6], NIGHT = [0x7a4dff, 0xe9dcff, 0x4a4468];
 const kinds = {
-  nian: { h: 7, tall: 7.4, tint: FIRE, heart: ['chest', 0, -.045, .42], size: 1.5, low: .8, steps: true, voice: .78, down: 2.0,
+  nian: { h: 5.9, tall: 6.8, tint: FIRE, heart: ['chest', 0, -.045, .42], size: 1.5, low: .8, steps: true, voice: .78, down: 2.0,
     map: A => { const claw = one(A.attack), wide = join(A.sign_wide, A.great_wide), slam = join(A.sign_heavy, A.great_heavy), bite = join(A.sign_aim, A.great_aim), ram = one(A.special, 1.1);
       return { claw, back: mirror(claw), nip: one(A.great_aim), dash: ram, shove: ram, rush: ram, horns: join(A.sign_aim, A.special, 1), pounce: leap(A.great_heavy, .5), puff: one(A.great_wide), sweep: big(claw, 1.35), scythe: big(claw, 1.35), quake: slam, thump: one(A.great_heavy), lob: one(A.call, 1), flare: wide, furnace: wide, flames: wide, plunge: leap(A.great_heavy, .8), bite }; } },
-  krakel: { h: 15, tall: 9, tint: LEAF, heart: ['pl1', 0, -.05, .05], size: 1.5, voice: .9, down: 2.3,
+  krakel: { h: 6.6, tall: 7.6, tint: LEAF, heart: ['pl1', 0, -.05, .05], size: 1.5, voice: .9, down: 2.3,
     map: A => { const hook = one(A.attack), swing = join(A.sign_wide, A.special, 1.1), slam = join(A.sign_heavy, A.great_heavy), aim = one(A.great_aim), wide = join(A.sign_wide, A.great_wide);
       return { claw: hook, back: mirror(hook), nip: aim, dash: aim, sweep: swing, scythe: mirror(swing), rush: join(A.sign_aim, A.great_aim), ripple: one(A.great_heavy), thump: one(A.great_heavy), tremor: slam, quake: slam, crush: slam, lob: one(A.great_wide), spit: one(A.great_wide), hail: wide, poison: wide }; } },
-  diepbek: { h: 9, tall: 8, tint: WATER, heart: ['x_lamp', 0, -.1, 0], size: 1.25, voice: .62, down: 2.6,
+  diepbek: { h: 6.6, tall: 8, tint: WATER, heart: ['x_lamp', 0, -.1, 0], size: 1.25, voice: .62, down: 2.6,
     map: A => { const bite = one(A.attack), fin = one(A.special, 1), wide = join(A.sign_wide, A.great_wide), slam = join(A.sign_heavy, A.great_heavy), aim = join(A.sign_aim, A.great_aim);
       return { nip: bite, claw: fin, back: fin, puff: one(A.great_wide), spit: one(A.great_wide), dart: wide, lashes: big(fin, 1.2), scythe: big(mirror(fin), 1.25), tide: slam, flood: slam, ripple: one(A.great_heavy), thump: one(A.great_heavy), crush: slam, dash: one(A.great_aim), rush: aim, pounce: leap(A.great_heavy, .35), plunge: leap(A.great_heavy, .55) }; } },
-  holle: { h: 9, tall: 9, tint: NIGHT, heart: ['chest', 0, -.02, .16], size: 1.5, voice: .7, down: 2.4,
+  holle: { h: 9.9, tall: 11, tint: NIGHT, heart: ['chest', 0, -.02, .16], size: 1.5, voice: .7, down: 2.4,
     map: A => { const hand = one(A.attack, .9), wide = join(A.sign_wide, A.great_wide, .9), slam = join(A.sign_heavy, A.great_heavy, .9), aim = join(A.sign_aim, A.great_aim, .9);
       return { claw: hand, back: mirror(hand), shove: one(A.great_aim, .8), dash: one(A.great_aim, .8), scythe: aim, ray: wide, line: one(A.great_wide, .8), spit: one(A.special, .9), lance: wide, quake: slam, crush: slam, void: wide, lob: one(A.special, .9), orbit: slam, thump: one(A.great_heavy, .8) }; } },
 };
@@ -40,7 +40,8 @@ function giant(id) {
   const D = kinds[id], [deep, light, dust] = D.tint, H = D.h; const at = [D.heart[0], ...D.heart.slice(1).map(x => x * H)];
   return {
     tall: D.tall, heart: at, endTime: D.down + 1.9, steps: !!D.steps, clips: {},
-    build(A) { this.clips = D.map(A); this.bare = { ...A.open, tracks: A.open.tracks }; this.daze = join2(A.broken, A.open); this.shut = A.shut; this.roar = A.roar; this.end = fallen(A.roar, A.faint); },
+    build(A) { this.clips = D.map(A); for (const k in this.clips) for (const [, p] of this.clips[k].keys) if (p.fwd > 0) p.fwd *= .4; // it stands close: its head may come down on you, not past you
+      this.bare = { ...A.open, tracks: A.open.tracks }; this.daze = join2(A.broken, A.open); this.shut = A.shut; this.roar = A.roar; this.end = fallen(A.roar, A.faint); },
     see(K, B, e, s, dt, wind) {
       const { ink, p, q, r } = K, c = e.cue, t = K.age, o = s.open, busy = c && wind < 1 ? wind : 0, wild = e.phase === 3 ? 1 : e.phase === 2 ? .45 : 0; K.bone(p, B, ...at);
       if (o > .05) { heart(K, p, o, t, o > .4, s.jolt, deep, light); if (o > .4) { const w = (t * 1.5) % 1; ringTo(K, p, D.size * (1.9 - 1.1 * w), .14 * w, 0xfff0a0, w * o); } }
@@ -48,7 +49,7 @@ function giant(id) {
       if (busy && c.move !== 'tail') { K.bone(q, B, 'head', 0, -.03 * H, .1 * H); const z = K.smooth(wind), n = K.low ? 5 : 9; if (LINES.has(c.move) || c.move === 'breath') { K.orb(q, 1.1 * z, deep, .5 * z); K.orb(q, .5 * z, light, .9 * z, .4 * z); }
         else if (c.move === 'slam' || c.move === 'wave' || c.move === 'blast') q.set(e.x, e.y + .5, e.z);
         for (let i = 0; i < n; i++) { const a = i * 2.4 + t * 5, l = (1 - (t * 1.6 + i / n) % 1) * (c.light ? 2 : 3.4); r.set(q.x + sin(a) * l, q.y + cos(a * 1.7) * l * .5 + .3, q.z + cos(a) * l); ink.stroke(r, q, .1 * z, i % 3 ? deep : light, .7 * z * min(1, l), .1); } }
-      if (c && FALLS.has(c.move)) for (const m of c.marks) { const a = (c.t - (m.at - .5)) / .5; if (a > 0 && a < 1.02) drop(K, m, 15 * (1 - a), deep, light); }
+      if (c && FALLS.has(c.move)) for (const m of c.marks) { const a = (c.t - (m.at - .5)) / .5; if (a > 0 && a < 1.02) drop(K, m, 15 * (1 - a), deep, light, dust); }
       // what burns, drips or drifts off it: more as it loses patience
       if ((s.bit = (s.bit ?? .5) - dt * (.6 + wild * 3 + o * 3)) < 0) { s.bit = .35; K.bone(q, B, random() < .5 ? 'chest' : 'head', (random() - .5) * .3 * H, 0, 0); K.feather(q, 2, random() < .5 ? deep : light, 1.6, .16, 1.4); }
       if (wild > 0) { const n = (K.low ? 5 : 10) * wild; for (let i = 0; i < n; i++) { const a = i * 2.4 + t * .7, R = H * .45 + i % 3, y = (t * .9 + i * .37) % 1; q.set(e.x + sin(a) * R, e.y + .2 + y * H * .8, e.z + cos(a) * R); if (q.distanceTo(K.eye) > 5) K.orb(q, .13 * (1 - y) + .04, i % 2 ? deep : light, sin(y * PI) * .8 * wild, 0, 6); } }
@@ -72,7 +73,7 @@ function giant(id) {
       if (w === 'charge') { K.bone(p, B, 'chest'); q.set(p.x - sin(m.yaw) * 5, p.y, p.z - cos(m.yaw) * 5); ink.stroke(p, q, 1.6 * a, deep, .35 * a, .1); return; }
       if (w === 'meteor' || w === 'dive' || w === 'slam' || w === 'blast') { const R = m.range; q.set(m.x, gy + .2, m.z); K.orb(q, R * (.6 + u * .7), light, .6 * a * a); ink.loop(m, .15, R * (.35 + .75 * u), .6 * a + .05, light, a); ink.loop(m, .3, R * (.25 + .65 * u), .9 * a, deep, .6 * a); if (w !== 'meteor' || !k.lite) crack(K, m, R * min(1, .5 + u * 3), a, k.seed, deep);
         for (let i = 0; i < 7; i++) { const y = i * .9 + k.seed, d = R * (.5 + u * .7), up = (2 + i % 3) * sin(min(1, u * 1.3) * PI) * .8; r.set(m.x + sin(y) * d, gy + up, m.z + cos(y) * d); p.set(m.x + sin(y) * d * .8, gy + up * .6, m.z + cos(y) * d * .8); ink.stroke(p, r, .3 * a, i % 2 ? deep : light, a, .1); } return; }
-      if (w === 'wave') { const R = min(m.range0 ||= 12, 1 + 8.5 * k.t), n = K.low ? 14 : 22; if (k.id === 'phase' || R < (LENGTH[k.id] || 5)) for (let i = 0; i < n; i++) { const y = i * TAU / n, y2 = y + TAU / n, f = sin(i * 2.7 + k.t * 9) * .25; q.set(m.x + sin(y) * R, gy + .55 + f, m.z + cos(y) * R); r.set(m.x + sin(y2) * R, gy + .55 - f, m.z + cos(y2) * R); ink.stroke(q, r, 1.1, deep, .5, 1); ink.stroke(q, r, .28, light, .95, 1); } return; }
+      if (w === 'wave') { const R = min(m.range0 ||= 12, 1 + 8.5 * k.t), n = K.low ? 14 : 22; if (k.id === 'phase' || R < (LENGTH[k.id] || 5)) for (let i = 0; i < n; i++) { const y = i * TAU / n, y2 = y + TAU / n, f = sin(i * 2.7 + k.t * 9) * .25; q.set(m.x + sin(y) * R, gy + .55 + f, m.z + cos(y) * R); r.set(m.x + sin(y2) * R, gy + .55 - f, m.z + cos(y2) * R); ink.stroke(q, r, .75, deep, .4, 1); ink.stroke(q, r, .28, light, .95, 1); } return; }
       if (w === 'breath') { const n = K.low ? 14 : 30; K.bone(p, B, 'head', 0, -.05 * H, .1 * H); for (let i = 0; i < n; i++) { const f = ((i * .618) % 1) * 1.1 - .2 + u * .9, y = m.yaw + m.angle * (((i * .37) % 1) - .5) * .95; if (f < 0 || f > 1) continue; q.set(m.x + sin(y) * m.range * f, gy + .4 + (i % 4) * .5, m.z + cos(y) * m.range * f); q.y += (p.y - q.y) * max(0, .5 - f); K.orb(q, (.35 + f * .85) * (.6 + a * .5), i % 3 ? deep : light, .55 * a, 0, 8); } return; }
       if (w === 'pool') { const n = 12, R = m.range, b = min(1, a * 4); for (let i = 0; i < n; i++) { const y = i * 2.4, f = (k.t * .8 + i * .21) % 1; q.set(m.x + sin(y) * R * ((i * .37) % 1), gy + f * .9, m.z + cos(y) * R * ((i * .37) % 1)); K.orb(q, .22 * (1 - f), i % 2 ? deep : light, b * .8, 0, 6); } ink.loop(m, .1, R, .3, light, b); return; }
       K.bone(p, B, 'head', 0, -.03 * H, .1 * H); r.set(m.x + sin(m.yaw) * m.range, gy + .5, m.z + cos(m.yaw) * m.range); // a beam, or one thing through the air
@@ -104,5 +105,5 @@ function giant(id) {
 const LENGTH = { tide: 8, tremor: 7, ripple: 4.6, flood: 5 };
 const join2 = (hit, open) => { const cut = hit.dur * .8, a = copy(hit).filter(k => k[0] <= cut), off = {}; for (const [, p] of a) for (const k in p) off[k] = 0; const b = copy(open).map(([t, p, e]) => [t + cut * .9, p, e]); b[0][1] = { ...off, ...b[0][1] }; return { dur: b.at(-1)[0], blend: .12, hold: true, mood: 'worried', keys: [...a, ...b] }; };
 // something heavy out of the sky, with its tail behind it
-function drop(K, m, h, deep, light) { const { ink, p, q } = K, g = K.ground(m.x, m.z, m.y) + .4; p.set(m.x, g + h, m.z); q.set(m.x, g + h + 3.5, m.z); ink.stroke(p, q, m.range * .8, deep, .6, .05); K.orb(p, m.range * .5, deep, .9, .5, 9); K.orb(p, m.range * .28, light, 1, .7, 9); }
+function drop(K, m, h, deep, light, stone) { const { ink, p, q, r, u, v } = K, c = K.view, g = K.ground(m.x, m.z, m.y) + .5, R = m.range * .42, t = K.age * 7 + m.x; p.set(m.x, g + h, m.z); q.set(m.x, g + h + 4, m.z); ink.stroke(p, q, R * 1.5, deep, .5, .04); K.orb(p, R * 1.7, deep, .6, 0, 12); const put = (o, a, l) => o.copy(p).addScaledVector(c[0], cos(a) * l).addScaledVector(c[1], sin(a) * l); put(q, t, R); put(r, t + PI, R * .9); put(u, t + 1.4, R * .62); put(v, t + 4.6, R * .7); ink.quad(q, u, v, r, stone, 1, 1); ink.stroke(q, u, .07, light, 1, 1); ink.stroke(u, r, .07, light, 1, 1); ink.stroke(q, v, .07, deep, 1, 1); }
 export default Object.fromEntries(Object.keys(kinds).map(id => [id, giant(id)]));

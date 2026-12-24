@@ -9,7 +9,7 @@ import { giantSound } from './sound_giant.js';
 import wing from './view_giant_wing.js';
 import four from './view_giant_four.js';
 
-const { sin, cos, PI, min, max, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
+const { sin, cos, PI, min, max, abs, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
 const KINDS = { donderwiek: wing, ...four }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken']);
 export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
@@ -71,6 +71,9 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     B.glow(max(c && wind < 1 ? wind * .7 : 0, s.open * .8, s.jolt));
     // its own weight: every few steps the ground answers
     const gone = hypot(e.x - s.x, e.z - s.z); s.x = e.x; s.z = e.z; if (G.steps !== false && gone < 2 && !(e.lift > .1) && (s.walk += gone) > 1.9) { s.walk = 0; s.side = -s.side; K.bone(p, B, s.side > 0 ? 'hl3' : 'hr3'); K.dust(p, 5, .55, 1.1); K.quake(.1); sound.play('step', .34); }
+    // it ran or fell right over you and the lens is inside it: then it is a thin shape until it is past, and you still see yourself
+    let near = 99; for (const n of ['head', 'chest', 'hips']) near = min(near, K.bone(p, B, n).distanceTo(camera.position)); const thin = .16 + .84 * smooth((near - G.tall * .36) / (G.tall * .24));
+    s.veil = (s.veil ?? 1) + (thin - (s.veil ?? 1)) * (1 - Math.exp(-(thin < (s.veil ?? 1) ? 16 : 6) * dt)); if (abs(s.veil - B.veil) > .01) B.fade(s.veil > .985 ? 1 : s.veil);
     G.see(K, B, e, s, dt, wind);
     draw(G, B, e, s, dt);
   }
@@ -78,7 +81,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
 
   function dying(G, s, B, e, dt) {
     if (s.end < 0) { s.end = 0; s.beat = 0; s.strikes.length = 0; play(B, s, act(G, 'end'), 'g-end'); B.time = 0; }
-    s.end += dt; s.open = max(0, s.open - dt * .5); B.mood(s.end > 1.6 ? 'closed' : 'worried'); stay(B, dt); G.last(K, B, e, s, dt); draw(G, B, e, s, dt);
+    s.end += dt; s.open = max(0, s.open - dt * .5); if (B.veil < 1) B.fade(min(1, B.veil + dt * 3)); B.mood(s.end > 1.6 ? 'closed' : 'worried'); stay(B, dt); G.last(K, B, e, s, dt); draw(G, B, e, s, dt);
   }
 
   function cue(ev) {
