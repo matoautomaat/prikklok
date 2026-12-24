@@ -202,13 +202,13 @@ def turn(prof, at, cols, seg=9, a0=0, a1=TAU, squash=(1, 1)):
     T = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); X = P.reshape(-1, 3); w = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); keep = np.linalg.norm(w, axis=1) > 1e-6; T = np.where((np.einsum('ij,ij->i', w, N.reshape(-1, 3)[T].sum(1)) < 0)[:, None], T[:, ::-1], T)[keep]; cols = np.asarray(cols, float); C = np.repeat(cols[:, None], n, 1).reshape(-1, 3) if cols.ndim == 2 else np.tile(cols, (m * n, 1)); return X + A(*at), N.reshape(-1, 3), C, T
 def far_body(tone):
     """the shell in one light piece, the same form as the near one (carapace.py). The animal in it is alive, also far away: lb_*_f of lion.py, echo/turtle_body.js"""
-    import carapace as K; P, N, _, C, F = K.far(tone); U = P[:, [0, 1]] / 40; return [P / SCALE, N, U - np.floor(U.min(0)), np.clip(C, 0, 1), F]
+    import carapace as K; P, N, U, C, F = K.near(True, tone); q = np.round(np.concatenate([P * 400, U * 4000, C * 40], 1)).astype(np.int64); _, i, j = np.unique(q, axis=0, return_index=True, return_inverse=True); return [P[i] / SCALE, N[i], U[i], C[i], j.reshape(-1)[F]]
 # where the parts hang on the shell (travel.js has the same numbers): shoulders [at, yaw, roll, size, side]
 HEAD = [A(80, -9.5, 0)]; TAIL = [A(-80, -11, 0)]
 LEGS = [(A(50, -10, 49), -.95, -.16, 1.0, 1), (A(50, -10, -49), .95, -.16, 1.0, -1), (A(-52, -11, 46), -2.25, -.2, .84, 1), (A(-52, -11, -46), 2.25, -.2, .84, -1)]
 def wrist(a, yaw, roll, k): d = A(math.cos(yaw) * math.cos(roll), math.sin(roll), -math.sin(yaw) * math.cos(roll)); return a + d * 25 * k
 def far(key, tone, build):
-    r = far_body(tone); n = 'lt_far_' + key; OUT[n] = {'skin': r}; SC[n] = SCALE
+    r = far_body(tone); n = 'lt_far_' + key; OUT[n] = {'scute': r}; SC[n] = SCALE
     for kind, (V, N, C, T) in build(): put(n, kind, V, N, C, T, uv=V[:, :2] / 40)
 WHITE, SKYB, INK, WARM, RED = hexc('#F4EFE4'), hexc('#5E86C0'), hexc('#3E4660'), A(1, .84, .5), hexc('#D9564A')
 def lawn(col, y=0, hills=()): yield 'skin', turn([(75.5, y - 1), (74, y + .4), (52, y + 1.4), (0, y + 2.4)], (0, 0, 0), np.array([col * .8, col, col * 1.06, col * 1.1]), 18, squash=(1, HZ / HX))

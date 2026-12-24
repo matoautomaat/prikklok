@@ -2,9 +2,9 @@
 with grooves between them (no gaps), rings of growth round an old middle, a worn edge that hangs low between the legs and lifts over legs, neck and tail.
 The land lies on its dome; where the land ends a mantle of earth and moss hangs over the plates, and runs down in the grooves.
 
-    lip(th) -> y, d      edge(th, d)      face(th, s) -> points      near() -> the net      far(tone) -> a light one      sheet() -> colour, normal map
+    lip(th) -> y, d      edge(th, d)      face(th, s) -> points      near() -> the net, near(True, tone) -> a light one      sheet() -> colour, normal map
 th: 0 = head, 1.57 = side, 3.14 = tail (the other half is the mirror). s: 0 at the edge of the land, 1 at the lip. d: metres out from the oval of the land.
-scute.py writes it all to shellnear.pack and scute*.webp; turtle.py takes far(), turtle_limbs.py hangs the trunk under it.
+scute.py writes it all to shellnear.pack and scute*.webp; turtle.py takes the light one for the lands far away, turtle_limbs.py hangs the trunk under it.
 """
 import math, numpy as np
 from scipy.interpolate import PchipInterpolator as PC
@@ -62,17 +62,17 @@ STRIPS, STRIP_H, BLEED = 4, 448 / 2048, 5 / 2048
 def place(m, v):
     """the place in the picture of (metres from the head, 0..1 down); the strip is picked by the caller through m"""
     k = np.clip(np.floor(m / (LONG / STRIPS)), 0, STRIPS - 1); return k, np.stack([(m / (LONG / STRIPS) - k) * (1 - 2 * BLEED) + BLEED, (k + v * (1 - 4 * BLEED / STRIP_H / 2) + BLEED / STRIP_H) * STRIP_H], -1)
-def near():
-    """points, ways out, picture places, colours, triangles of both sides"""
-    c = columns(); cut = back(np.arange(1, STRIPS) * LONG / STRIPS); c = np.unique(np.r_[[q for q in c if np.abs(q - cut).min() > .006], cut]); hs = seams(c, 0 * c + .5)[6]
-    fr = [0, .055, .12, .21, .32]; rows = [np.full(len(c), f) for f in fr] + [hs + o / 21. for o in (-2.4, -.62, 0, .62, 2.4)] + [mix(hs, 1, f) for f in (.42, .62, .80, .93, 1.0)]
-    G = [np.stack([edge(c, -6.), ], 0)[0] + A(0, -4.5, 0), edge(c, -2.4) + A(0, -2.4, 0)] + [face(c, r) for r in rows] + [ring_row(c, k) for k in range(4)]; V = [0 * c, 0 * c] + [r * TURN for r in rows] + [0 * c + q for q in (.925, .95, .98, 1.0)]
-    P = np.array(G); V = np.array(V); P[:, 0, 2] = P[:, -1, 2] = 0; n = len(c); m = len(P); X = P.reshape(-1, 3); q = np.zeros_like(P); a = np.gradient(P, axis=0); b = np.gradient(P, axis=1); N = unit(np.cross(a, b)); mid = N[8]; N *= np.sign((mid * (edge(c, 1.) - edge(c, 0.))).sum()); N[:, [0, -1], 2] = 0; N = unit(N); N[0] = A(0, 1, 0)
+def near(light=False, tone=None):
+    """points, ways out, picture places, colours, triangles of both sides. light: the few it takes for one far away, with something of the light over its land (tone)"""
+    c = RIMS.copy() if light else columns(); cut = back(np.arange(1, STRIPS) * LONG / STRIPS); c = np.unique(np.r_[[q for q in c if np.abs(q - cut).min() > .006], cut]); hs = seams(c, 0 * c + .5)[6]
+    fr = [0, .10, .28] if light else [0, .055, .12, .21, .32]; rows = [np.full(len(c), f) for f in fr] + [hs + o / 21. for o in ((0,) if light else (-2.4, -.62, 0, .62, 2.4))] + [mix(hs, 1, f) for f in ((.5, 1.0) if light else (.42, .62, .80, .93, 1.0))]; under = (0, 2) if light else (0, 1, 2, 3)
+    G = [np.stack([edge(c, -6.), ], 0)[0] + A(0, -4.5, 0), edge(c, -2.4) + A(0, -2.4, 0)] + [face(c, r) for r in rows] + [ring_row(c, k) for k in under]; V = [0 * c, 0 * c] + [r * TURN for r in rows] + [0 * c + (.925, .95, .98, 1.0)[k] for k in under]
+    P = np.array(G); V = np.array(V); P[:, 0, 2] = P[:, -1, 2] = 0; n = len(c); m = len(P); X = P.reshape(-1, 3); q = np.zeros_like(P); a = np.gradient(P, axis=0); b = np.gradient(P, axis=1); N = unit(np.cross(a, b)); mid = N[len(rows) - 1]; N *= np.sign((mid * (edge(c, 1.) - edge(c, 0.))).sum()); N[:, [0, -1], 2] = 0; N = unit(N); N[0] = A(0, 1, 0)
     I = np.arange(m * n).reshape(m, n); t = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); w = np.cross(X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]]); NN = N.reshape(-1, 3); t = np.where((np.einsum('ij,ij->i', w, NN[t].sum(1)) < 0)[:, None], t[:, ::-1], t); t = t[np.linalg.norm(np.cross(X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]]), axis=1) > 1e-3]
     col = np.tile(np.arange(n), m); M = along(c)[col]; k = np.clip(np.floor(M[t].mean(1) / (LONG / STRIPS)), 0, STRIPS - 1); i = t.reshape(-1); kk = np.repeat(k, 3); u = M[i] / (LONG / STRIPS) - kk; v = V.reshape(-1)[i]; U = np.stack([np.clip(u, 0, 1) * (1 - 2 * BLEED) + BLEED, (kk + BLEED / STRIP_H + v * (1 - 2 * BLEED / STRIP_H)) * STRIP_H], 1); row = np.repeat(np.arange(m), n)[i]
-    deep = np.interp(row, [0, 1, 2, 3, m - 5, m - 4, m - 3, m - 2, m - 1], [.4, .5, .9, 1, 1, .92, .74, .48, .34]); out = []
+    u4 = (.92, .74, .48, .34); deep = np.array([.4, .5, .9] + [1.] * (len(rows) - 1) + [u4[k] for k in under])[row]; out = []
     for s in (1, -1):
-        tone = 1 + .05 * wob(M[i], 61 if s > 0 else 67, .05) * 1.4; C = np.repeat((np.clip(deep * tone * .97, 0, 1))[:, None], 3, 1); f = np.arange(len(i)).reshape(-1, 3); out.append((X[i] * [1, 1, s], NN[i] * [1, 1, s], U, C, f if s > 0 else f[:, ::-1]))
+        grey = 1 + .05 * wob(M[i], 61 if s > 0 else 67, .05) * 1.4; C = np.clip(deep * grey * .97, 0, 1)[:, None] * (A(1, 1, 1) if tone is None else mix(A(1, 1, 1), tone / tone.max(), .30)); f = np.arange(len(i)).reshape(-1, 3); out.append((X[i] * [1, 1, s], NN[i] * [1, 1, s], U, C, f if s > 0 else f[:, ::-1]))
     o = len(i); return [np.concatenate([out[0][j], out[1][j]]) for j in range(4)] + [np.r_[out[0][4], out[1][4] + o]]
 # ------------------------------------------------------------------ the paint: for places on the shell their colour, and how high the skin is there (m)
 HORN, PALE, CREAM, SLATE, GROOVE, UMBER, SOIL, SOIL2, MOSS, MOSS2, LIME, LICH = [hexc(s) for s in ('#8E7B62', '#B49E82', '#CFC2A8', '#6C686B', '#443A38', '#75583F', '#4C3B2C', '#7A6248', '#4C5A2B', '#6C7838', '#8F9A50', '#C9CDB2')]
@@ -121,10 +121,3 @@ def tile(i, x, y):
     """one whole rim plate of the sheet, for a shell that is laid with other plates (homeshell.py): x, y from -1 to 1, the grooves are at the border"""
     i = _fit[i % len(_fit)]; a, b = RIMS[i], RIMS[i + 1]; th = a + (b - a) * (np.clip(x, -1, 1) + 1) / 2; m = along(th); k = np.clip(np.floor((along((a + b) / 2)) / (LONG / STRIPS)), 0, STRIPS - 1); hs = seams(th, 0 * th + .5)[6]; s = hs + (.985 - hs) * (np.clip(y, -1, 1) + 1) / 2
     return np.stack([np.clip(m / (LONG / STRIPS) - k, 0, 1) * (1 - 2 * BLEED) + BLEED, (k + BLEED / STRIP_H + s * TURN * (1 - 2 * BLEED / STRIP_H)) * STRIP_H], -1)
-# ------------------------------------------------------------------ far away: the same shell in few pieces, plates and grooves in the colours of its points
-def far(tone):
-    per = PI / LONG; c = np.unique(np.round(np.clip(np.concatenate([[t - 1.5 * per, t + 1.5 * per] for t in RIMS[1:-1]] + [[0, 1.4 * per, PI - 1.4 * per, PI]]), 0, PI), 5)); hs = seams(c, 0 * c + .5)[6]; rows = [0 * c, 0 * c + .17, hs - .055, hs + .045, 0 * c + 1.0]; P = [face(c, r) for r in rows] + [ring_row(c, 2)]; P = np.array(P); P[:, 0, 2] = P[:, -1, 2] = 0; m, n = P.shape[:2]; N = unit(np.cross(np.gradient(P, axis=0), np.gradient(P, axis=1))); N *= np.sign((N[3] * (edge(c, 1.) - edge(c, 0.))).sum()); N[:, [0, -1], 2] = 0; N = unit(N); X, NN = P.reshape(-1, 3), N.reshape(-1, 3)
-    th = np.tile(c, m); s = np.concatenate(rows + [0 * c + 1]); C, _ = paint(th, np.clip(s, 0, 1)); d, up, low, plate, x, y, _ = seams(th, s); mid = grain(plate * 3.3, plate * 1.7, 0.) * .5; row = np.repeat(np.arange(m), n)[:, None]; C = mix(HORN, PALE, W(np.clip(.55 + .5 * mid, 0, 1))) * W(.95 + .1 * grain(X[:, 0] * .1, X[:, 1] * .1, X[:, 2] * .1)); C = mix(C, SLATE, W(sm(0, .7, grain(X[:, 0] * .05, 3 + 0 * th, X[:, 2] * .05)) * .5)); C = mix(C, tone, .22); C = np.where(row == 0, mix(MOSS2, tone, .4), C); C = np.where(row == 1, mix(C, MOSS, .35 + .3 * sm(-.3, .5, grain(X[:, 0] * .12, 0., X[:, 2] * .12))[:, None]), C); C = np.where(row == 5, C * .42, C); C = np.where((row == 3), C * .86, C)
-    I = np.arange(m * n).reshape(m, n); t = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); w = np.cross(X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]]); t = np.where((np.einsum('ij,ij->i', w, NN[t].sum(1)) < 0)[:, None], t[:, ::-1], t)
-    narrow = np.diff(c)[np.tile(np.arange(n - 1), m - 1)] < 3.4 * per; dark = np.tile(narrow, 2); r0 = np.tile(np.repeat(np.arange(m - 1), n - 1), 2); i = t.reshape(-1); D = np.where(np.repeat((dark & (r0 == 3)) | (r0 == 2), 3), .50, 1.0)[:, None]; f = np.arange(len(i)).reshape(-1, 3); o = len(i)   # the narrow pieces between the plates are the grooves
-    return [np.r_[X[i], X[i] * [1, 1, -1]], np.r_[NN[i], NN[i] * [1, 1, -1]], None, np.r_[C[i] * D, C[i] * D], np.r_[f, f[:, ::-1] + o]]
