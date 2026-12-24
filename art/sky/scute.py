@@ -78,5 +78,5 @@ def growth():
         P, N, U, C = [np.concatenate([p[i] for p in l]) for i in range(4)]; return P / 8, unit(N), U, C, np.concatenate(q)
     return one(S), one(F_)
 if __name__ == '__main__':
-    import garden as G; dst = sys.argv[1]; col, nm = sheet(); picture(col, dst + '/scute.webp', 2048, 80); picture(col, dst + '/scute_s.webp', 1024, 78); picture(nm * .5 + .5, dst + '/scute_n.webp', 1024, 82)
+    import garden as G; dst = sys.argv[1]; col, nm = sheet(); picture(col, dst + '/scute.webp', 2048, 66); picture(col, dst + '/scute_s.webp', 1024, 68); picture(nm * .5 + .5, dst + '/scute_n.webp', 1024, 72)
     s, f = growth(); b = G.glb([('lt_shell', {'scute': rim()}), ('lt_growth', {'scute': s, 'leaf': f})], {}); g = gzip.compress(b, 9, mtime=0); open(dst + '/shellnear.pack', 'wb').write(g); print(len(g) // 1000, 'kB', 'growth', len(s[4]), len(f[4]))
