@@ -6,6 +6,7 @@ import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
 import { decodeTape } from './profile_codec.js';
 import { poseCourse } from '../kit.js';
 import { MAX_STEPS } from './rules.js';
+import { order } from './rt_nature.js';
 export { MAX_STEPS };
 
 const maps = {
@@ -83,7 +84,7 @@ export async function replay(f, tape, maxSteps, local = false) {
   for (let frame = first; !frame.done; frame = inputs.next()) {
     const input = frame.value;
     if (F.result || F.frame >= limit) bad();
-    if (input.skill && !F.stats.skills.includes(input.skill) || input.held && !F.stats.skills.includes(input.held)) bad();
+    if (input.skill && !order(input.skill) && !F.stats.skills.includes(input.skill) || input.held && !F.stats.skills.includes(input.held)) bad();
     advance(input);
     if (local && F.frame % 16 === 0 && performance.now() - since > 3) {
       if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();

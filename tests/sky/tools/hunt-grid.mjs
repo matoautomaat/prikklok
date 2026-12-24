@@ -16,7 +16,7 @@ const median = l => { const s = [...l].filter(Number.isFinite).sort((a, b) => a 
 export async function rules(from = HERE) {
   const at = p => import(new URL(p, from).href);
   const [{ createCombat, contains }, { SPECIES }, { heroOf, statsOf }] = await Promise.all([at('combat/rules.js'), at('echo/rules/species.js'), at('echo/rules/hero.js')]);
-  const stats = (level = 8, skills = [1, 7, 6, 23]) => ({ ...statsOf({ ...heroOf({}), level, skills }), crit: 0 });
+  const stats = (level = 8, skills = [1, 7, 6, 23], gear = null) => { const h = heroOf({}); return { ...statsOf({ ...h, level, skills, gear: gear || h.gear }), crit: 0 }; };
   return { createCombat, contains, stats, species: SPECIES.map(s => s.id) };
 }
 const hero = () => ({ x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true });

@@ -49,14 +49,16 @@ export function assist(F, input = {}) {
   const h = F.hero, target = F.target, left = h.left; h.left = null;
   if (F.result) return;
   const lead = F.companions[0];
-  if (left && lead && leads(lead, 0) && lead.ready <= F.t) {
+  if (left && lead && !F.hold && leads(lead, 0) && lead.ready <= F.t) {
     const e = crossing(F, left); if (e) pour(F, lead, left, e);
   }
   if (input.skill === HOLD && F.companions.length) { F.hold = !F.hold; emit(F, 'hold', F.player, { on: F.hold }); }
   const asked = input.skill === HELP, able = target && dist(target, F.player) <= 12;
   // One help for one press: the first that is ready. Nobody ready, or nobody to help against: nothing is spent.
   const only = asked && able ? F.companions.find(c => c.next <= F.t) : null;
-  if (asked) emit(F, only ? 'help' : 'nohelp', only ? target : F.player, { from: only || F.player, wait: only ? 0 : Math.min(...F.companions.map(c => c.next - F.t)) });
+  if (only) emit(F, 'help', target, { from: Number.isFinite(only.x + only.y + only.z) ? only : F.player, by: only });
+  // wait: seconds until somebody is ready. 0: somebody is, but there is nobody near enough. null: nobody walks with you.
+  else if (asked) emit(F, 'nohelp', F.player, { wait: F.companions.length ? Math.max(0, Math.min(...F.companions.map(c => c.next - F.t))) : null });
   if (!able) return;
   for (const c of F.companions) {
     if (c.next > F.t || (only ? c !== only : F.hold)) continue;

@@ -1,6 +1,6 @@
 // Whole hunts by players of different skill, with the real rules on a flat floor. Answers: does somebody who plays normally see the
 // first attack, how long does it take, who wins, and with how much strength left?
-//   node tests/sky/tools/hunt-people.mjs [fights for each kind of animal] [--rules folder] [--per]     --per: a line for every animal
+//   node tests/sky/tools/hunt-people.mjs [fights for each kind of animal] [--levels hero:animal:equipment,..] [--rules folder] [--per]     --per: a line for every animal
 // Simple programs, not people: they press at a human pace, see a warning late and forget things. A comparison, never a promise.
 import { pathToFileURL, fileURLToPath } from 'node:url';
 import { rules, HERE } from './hunt-grid.mjs';
@@ -48,11 +48,13 @@ export function person(kind, rand) {
     return { I, go };
   };
 }
-export function hunt(R, { species, kind = 'normal', hero = 8, foe = hero, seed = 1, echo = true, limit = 7200, temper = 'calm', companions = [], log = null }) {
+// A full set of one rarity (0 to 6), sword in hand. -1: what everybody begins with.
+const wear = n => n < 0 ? null : { weapon: 'sword' + n, ...Object.fromEntries(['offhand', 'helmet', 'chest', 'gloves', 'boots', 'necklace', 'ring', 'artifact'].map(k => [k, k + n])) };
+export function hunt(R, { species, kind = 'normal', hero = 8, foe = hero, seed = 1, echo = true, limit = 7200, gear = -1, temper = 'calm', companions = [], log = null }) {
   const rand = roll(seed * 7919 + 13), a = rand() * 6.283, distance = 3.4 + rand() * 3, z = distance;
   const p = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, enemies = [{ id: 'one', species, level: foe, temper, x: 0, y: 0, z, yaw: Math.PI }];
   if (echo) enemies.push({ id: 'echo', species, level: foe, temper, x: Math.sin(a) * 2.7, y: 0, z: z + Math.abs(Math.cos(a)) * 2.7, yaw: Math.PI });
-  const F = R.createCombat({ player: p, stats: { ...R.stats(hero, [1, 7, 6, 19]), crit: .05 }, seed: seed * 31 + 7, floor: () => 0, enemies, companions });
+  const F = R.createCombat({ player: p, stats: { ...R.stats(hero, [1, 7, 6, 19], wear(gear)), crit: .05 + (gear < 0 ? 0 : .01 * gear) }, seed: seed * 31 + 7, floor: () => 0, enemies, companions });
   const who = person(kind, rand), out = { species, kind, seen: 0, own: 0, all: 0, warned: 0, hits: 0, perfect: 0, broke: 0, down: 0, first: null, kinds: new Set(), pause: Infinity };
   let ended = 0; const cues = new Map(); let air = 0;
   while (!F.result && F.frame < limit) {
@@ -89,9 +91,9 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), option = k => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; };
   const from = option('--rules'), levels = option('--levels') || '1:3,8:8,15:15,25:25', per = args.includes('--per'), n = +args.find(a => +a) || 20, R = await rules(from ? pathToFileURL(from + '/').href : HERE);
   for (const pair of levels.split(',')) {
-    const [hero, foe] = pair.split(':').map(Number), table = {}, by = {};
-    for (const kind in PEOPLE) { const l = R.species.flatMap(species => Array.from({ length: n }, (_, i) => hunt(R, { species, kind, hero, foe, seed: i + 1 }))); table[kind] = sums(l); by[kind] = l; }
-    console.log(`hero ${hero}, animal ${foe} with its Echo`); show(table);
+    const [hero, foe, gear = -1] = pair.split(':').map(Number), table = {}, by = {};
+    for (const kind in PEOPLE) { const l = R.species.flatMap(species => Array.from({ length: n }, (_, i) => hunt(R, { species, kind, hero, foe, gear, seed: i + 1 }))); table[kind] = sums(l); by[kind] = l; }
+    console.log(`hero ${hero}, animal ${foe} with its Echo, equipment ${gear}`); show(table);
     if (per) for (const kind of ['press', 'normal', 'spells']) { console.log(kind); show(Object.fromEntries(R.species.map(s => [s, sums(by[kind].filter(r => r.species === s))]))); }
   }
 }

@@ -2,6 +2,7 @@ import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, cont
 import { field, strikeArea, hit, heal, chain } from './rt_hits.js';
 import { SKILLS } from './rt_skills.js';
 import { magic } from './rt_magic.js';
+import { order } from './rt_nature.js';
 
 // All times are seconds. The clock advances in steps of DT, independently of drawing.
 export const TIMING = {
@@ -164,7 +165,7 @@ function action(F, input) {
 // Keep only the next deliberate command. A double tap can be very close on a
 // touchscreen. Let it finish a light stroke, never queue an entire automatic combo.
 function buffer(F, input) {
-  const h = F.hero, a = h.action, key = input.skill || 0;
+  const h = F.hero, a = h.action, key = order(input.skill) ? 0 : input.skill || 0;
   if (h.pending && h.pending.until < F.t - 1e-8) h.pending = null;
   if (h.evade >= F.t - 1e-8) return; // the dodge that waits goes first
   if (!input.attack && !key) return;

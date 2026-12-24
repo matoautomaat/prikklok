@@ -7,6 +7,7 @@ export const FRONT = 1.92; // 110 degrees: where closed plates and braced feet a
 export const SEAM = { from: 1.4, force: 60 }; // the raised scale: everything further than 80 degrees from its nose
 export const AGAIN = .45; // broken off, or on its feet after a daze: so soon it tries again
 export const HELP = 62, HOLD = 63; // two entries of the skill list that belong to the companion
+export const order = id => id === HELP || id === HOLD;
 // strong: what a third or heavy cut does while it is open, once each time.
 //   longer: .35 s more · skip: its next move falls out
 export const NATURE = {
@@ -14,7 +15,7 @@ export const NATURE = {
   bambas: { strong: 'longer' }, mosso: { strong: 'longer' }, vliero: { strong: 'skip' }, tingel: { cut: [.5, .75] },
   dakko: { guard: .5, seam: true, skid: .6 }, geodor: { wall: 1.6, strong: 'longer' }, lumi: { strong: 'skip' }, inkra: { strong: 'longer' },
   kwaki: { strong: 'skip' }, zegella: { guard: .5, strong: 'skip' }, lotil: { strong: 'longer' }, snippo: { strong: 'longer' },
-  trommo: { cut: [.62, .85] }, oeli: { strong: 'skip' }, lampio: { cut: [.5, .75], strong: 'longer' },
+  trommo: { cut: [.62, .85] }, oeli: { strong: 'skip' }, lampio: { cut: [.66, .86], strong: 'longer' },
 };
 // How long one of its kind lasts: quick ones little, heavy ones much. Long enough that whoever fights normally meets its first
 // moves; a hunt of your own level is over in about ten to fifteen seconds. Its Echo is only there to make you look twice.
