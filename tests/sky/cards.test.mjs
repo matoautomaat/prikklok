@@ -22,6 +22,9 @@ test('Drakenhart: the tenth hit counts five times, the prediction says the same,
   assert.deepEqual(hits(p.ev), [20, 4]); assert.deepEqual(l.hits.map(h => [h.n, h.big]), [[20, true], [4, false]]); assert.equal(l.damage, 24); assert.equal(p.run.battle.foes[0].hp, 876); assert.equal(p.run.battle.hits, 11);
   assert.equal(r.battle.foes[0].hp, 900, 'the run you give is not touched'); assert.equal(r.battle.hits, 9); assert.deepEqual(clone(p.run), p.run);
 });
+test('the number at the paw on a card: what your friend really does, also when he has grown', () => {
+  for (const id of ['pack', 'fang']) { const r = arena([id], { b: { pal: 3 } }), l = R.look(r, 'x0'), p = go(r, { do: 'play', uid: 'x0' }), real = p.ev.filter(e => e.t === 'hit').map(e => [e.from === 'pal', e.n]); assert.deepEqual(l.hits.map(h => [h.from === 'pal', h.n]), real, id); assert.ok(l.hits.some(h => h.from === 'pal' && h.n > R.cardSigns(id, 0).find(q => q.s === 'pal').n), id); }
+});
 test('Glazen kroon doubles before the five times', () => assert.deepEqual(hits(go(arena(['twin'], { relics: ['heart', 'crown'], b: { hits: 9 } }), { do: 'play', uid: 'x0' }).ev), [40, 8]));
 test('an Echo is kept, a second one is refused, and it comes back for free', () => {
   const k = go(arena(['slash', 'guard']), { do: 'keep', uid: 'x0' }).run; assert.equal(k.battle.echo.id, 'slash'); assert.equal(k.battle.energy, 8); assert.equal(k.battle.foes[0].hp, 900); assert.equal(k.battle.discard.length, 0, 'it is not also in the pile');

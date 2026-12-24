@@ -31,3 +31,6 @@ test('no letter smaller than 12 points', () => {
   const part = css.slice(css.indexOf('/* ---- the card castle')); assert.ok(part.length > 1000);
   for (const m of part.matchAll(/(?:font: [^;}]*?|font-size: )(\d+(?:\.\d+)?)px/g)) assert.ok(+m[1] >= 12, m[0]);
 });
+test('a tap too many costs nothing: not a turn, not the card in the lamp, not a choice', () => { // seen in a browser on 24 December; these lines keep it so
+  assert.match(src, /if \(doing !== 'end'\) next = a; return;/); assert.match(src, /Date\.now\(\) - kept < 700/); assert.match(src, /pick: v => \{ pickd = v;/); assert.match(src, /if \(uid && !\[\.\.\.HAND\.children\]\.some/); assert.match(css, /\.cc-hand \{ isolation: isolate;/);
+});
