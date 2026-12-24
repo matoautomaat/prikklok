@@ -110,8 +110,8 @@ export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
   const m = { name: 'idle', kind: 'idle', face: null, step: 0, t: 0, who, phase: 0, mirror: false };
   let first = true, look = 7 + (who === 'bo' ? 2 : 0), ground = false, g0 = null, kind0 = '';
   const S = { lean: 0, pitch: 0, hy: 0, hp: 0, drop: 0, dropV: 0, step: 0, slope: 0, side: 0, down: 0, on: 0, flat: 0, turn: 0,
-    sp: 0.5, foot: 0.5, x0: NaN, y0: NaN, z0: NaN, yaw0: NaN, v0: 0.5, vy0: 0.5, airT: 0.5, air0: 0.5, dt1: 1 / 60, rest: 0.5, kick0: 0.5, climb0: 0.5, belly0: 0.5, hitAt: 9.5, fade: 0.2, reach: 0.5, hold: 0.5 }; // in here, and not as loose names: a number in an object is changed in place, so nothing is left over for the cleaner
-  for (const k of ['sp', 'foot', 'v0', 'vy0', 'airT', 'air0', 'rest', 'kick0', 'climb0', 'belly0', 'reach', 'hold']) S[k] = 0;
+    sp: 0.5, foot: 0.5, x0: NaN, y0: NaN, z0: NaN, yaw0: NaN, v0: 0.5, vy0: 0.5, airT: 0.5, air0: 0.5, dt1: 1 / 60, rest: 0.5, kick0: 0.5, climb0: 0.5, belly0: 0.5, hitAt: 9.5, fade: 0.2, reach: 0.5, hold: 0.5, upL: 0.5, upR: 0.5 }; // in here, and not as loose names: a number in an object is changed in place, so nothing is left over for the cleaner
+  for (const k of ['sp', 'foot', 'v0', 'vy0', 'airT', 'air0', 'rest', 'kick0', 'climb0', 'belly0', 'reach', 'hold', 'upL', 'upR']) S[k] = 0;
   const has = k => !!clips?.[k], mine = {}; for (const k in clips || {}) if (k.endsWith('_' + who)) mine[k.slice(0, -who.length - 1)] = clips[k]; // idle_bo is how Bo does idle
   for (const k in clips || {}) if (k.endsWith('_lan') && !mine[k.slice(0, -4)] && !has(k.slice(0, -4))) mine[k.slice(0, -4)] = clips[k]; // and who has nothing of their own does it like Lan
   // --- OWN MOVES: what this person has goes first. Only one take-off is kept; off the other foot it is the same in the mirror
@@ -298,7 +298,7 @@ export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
     if (move) { const k = 1 - exp(-dt * 16); S.down += (low - S.down) * k; S.slope += (sx - S.slope) * k; S.side += (sz - S.side) * k; }
     if (S.flat > 0.02) { // lying down: the whole body follows the slope, and nothing goes through the floor on the way there
       let a = 1; for (let s = 0; s < 2; s++) { ankle(P, s); a = min(a, spot[1]); } const y0 = m.kind === 'slide' ? 0.045 : 0.02; if (flat && a < y0) P[N4 + 1] += y0 - a;
-      if (running) for (let s = 0; s < 2; s++) { ankle(P, s); if (spot[1] < 0.07) leg(P, s, 0.07 - spot[1], 0, 0); } // OWN MOVES: getting up out of a slide the knee bends, the foot does not go through the floor
+      if (running) for (let s = 0; s < 2; s++) { ankle(P, s); const u = clamp(0.05 - spot[1], 0, 0.3), was = s ? S.upR : S.upL, k = min(u, was + (move ? 1.5 * dt : 0)); if (s) S.upR = k; else S.upL = k; if (k > 0.002) leg(P, s, k, 0, 0); } else S.upL = S.upR = 0; // OWN MOVES: getting up out of a slide the knee bends, a little more every picture, so that the foot stays out of the floor
       if (abs(S.slope) + abs(S.side) > 0.01) { euler(atan2(S.slope, 1) * S.flat, 0, atan2(S.side, 1) * S.flat); turn(Q[0], Q[1], Q[2], Q[3], P[N4], P[N4 + 1], P[N4 + 2]); P[N4] = V[0]; P[N4 + 1] = V[1]; P[N4 + 2] = V[2]; pre(P, HIPS, Q[0], Q[1], Q[2], Q[3]); }
     }
     const sink = (S.drop + S.step + S.down) * (forced ? 0 : 1);
