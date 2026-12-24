@@ -239,7 +239,7 @@ export async function createBodies(look, recipes) {
   });
 
   // ---------------------------------------------------------------- once a picture: who is seen, who is near, and only then the sums
-  const NEAR = look.tier === 'high' ? 9 : look.tier === 'low' ? 3.5 : 6.5, MOST = look.tier === 'low' ? 2 : 4, DARK = look.tier === 'high' ? 6 : look.tier === 'low' ? 3 : 5, CAP = look.tier === 'high' ? 60000 : 20000, order = [...all]; // DARK: so many of the nearest throw a shadow; CAP: triangles for all guests together, the nearest first, their outline last
+  const NEAR = look.tier === 'high' ? 9 : look.tier === 'low' ? 3.5 : 6.5, MOST = look.tier === 'low' ? 2 : 4, DARK = look.tier === 'high' ? 6 : look.tier === 'low' ? 3 : 5, CAP = look.tier === 'high' ? 60000 : 20000, order = [...all]; // DARK: so many of the nearest throw a shadow; CAP: triangles for all guests together, the nearest first, their outline last (the 0.88 leaves room for it and for the trays)
   function update(dt, eye, seen, cast = true) {
     let ns = 0; const D = spots.d.array;
     for (const P of all) {
@@ -249,7 +249,7 @@ export async function createBodies(look, recipes) {
       if (P.seen && d < 20 && !P.air) { const put = (x, z, a, b, ya, k) => { SM.makeRotationY(ya); const e = SM.elements; e[0] *= a; e[2] *= a; e[8] *= b; e[10] *= b; SM.setPosition(x, P.y + 0.008, z); spots.o.setMatrixAt(ns, SM); D[ns++] = k; }, s = P.size; if (P.g[G.sit] < 0.5) put(P.x, P.z, 0.62 * s, 0.56 * s, P.yaw, 0.42); if (!P.dangle || P.g[G.sit] < 0.5) for (const f of P.ft) put(f.x + sin(f.yaw) * 0.03 * s, f.z + cos(f.yaw) * 0.03 * s, 0.19 * s, 0.34 * s, f.yaw, 0.62 * (1 - min(1, f.h * 9))); }
     }
     spots.o.count = ns; spots.o.visible = ns > 0; if (ns) { spots.o.instanceMatrix.needsUpdate = true; spots.d.needsUpdate = true; }
-    order.sort((a, b) => a.d - b.d); let n = 0, m = 0, k = '', T = 0; for (const P of all) if (P.seen) T += P.light[1] / 3; for (const P of order) { P.dark = cast && P.on && !P.hidden && P.r.id !== twin.away && P.d < 13 + (P.dark ? 1 : 0) && m < DARK ? (m++, true) : false; const more = (P.full[1] - P.light[1]) / 3; P.close = P.seen && P.d < NEAR + (P.close ? 0.8 : 0) && n < MOST && (n < 2 || T + more < CAP) ? (n++, T += more, true) : false; } for (const P of order) if (P.close) k += P.i + ','; for (const P of all) k += (!P.seen ? '.' : P.close ? 'n' : P.d < 9 ? 'f' : 'F') + (P.dark ? 's' : ''); if (k !== key || dirty) { key = k; dirty = false; choose(); }
+    order.sort((a, b) => a.d - b.d); let n = 0, m = 0, k = '', T = 0; for (const P of all) if (P.seen) T += P.light[1] / 3; for (const P of order) { P.dark = cast && P.on && !P.hidden && P.r.id !== twin.away && P.d < 13 + (P.dark ? 1 : 0) && m < DARK ? (m++, true) : false; const more = (P.full[1] - P.light[1]) / 3; P.close = P.seen && P.d < NEAR + (P.close ? 0.8 : 0) && n < MOST && (n < 2 || T + more < CAP * 0.88) ? (n++, T += more, true) : false; } for (const P of order) if (P.close) k += P.i + ','; for (const P of all) k += (!P.seen ? '.' : P.close ? 'n' : P.d < 9 ? 'f' : 'F') + (P.dark ? 's' : ''); if (k !== key || dirty) { key = k; dirty = false; choose(); }
   }
   function choose() {
     const a = geo.index.array, b = low.index.array; let n = 0, m = 0, l = 0; const add = r => { a.set(idx.subarray(r[0], r[0] + r[1]), n); n += r[1]; };
