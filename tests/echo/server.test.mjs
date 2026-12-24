@@ -17,6 +17,7 @@ import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/co
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
+import { HABITAT } from '../../web/sky/echo/rules/habitat.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { HOMES, FINDS, SPOTS } from '../../web/sky/echo/rules/homes.js';
@@ -158,6 +159,14 @@ T('fights, lanterns, stones and temples: the same on Postgres as in memory, and 
   for (const role of ['anon', 'authenticated']) for (const what of ['select', 'insert', 'update', 'delete']) assert.equal((await sql`select has_table_privilege(${role}, 'public.echo_fights', ${what}) as may`)[0].may, false);
 });
 
+T('the home of a visitor: two phones at the same moment, one companion; and the same answers as in memory', async () => {
+  const P = player(makeDb(sql), S.bo, { seed: 12 }), core = createCore(makeDb(sql)), at = () => (P.now += 1000), row = HABITAT.porsela, answers = [null, [2], [0, 1]], here = [[-20.2, 34.8], [-16.5, 42.2], [-19.3, 37.6]];
+  await P.do('start', { species: 'bambas' }); const before = P.state.creatures.length;
+  for (let i = 0; i < 3; i++) { const l = await Promise.all([0, 1, 2].map(k => core.run({ staff: S.bo, action: 'habitat', args: { id: 'porsela', do: 'step', visit: 0, step: i, answer: answers[i], at: here[i], rid: `step-${i}-${k}` }, now: at() }))); assert.equal(l.filter(a => !a.again).length, 1); assert.ok(l.every(a => a.homes.porsela.s === i + 1)); }
+  const l = await Promise.all(Array.from({ length: 6 }, (_, k) => core.run({ staff: S.bo, action: 'habitat', args: { id: 'porsela', do: 'join', visit: 0, at: row.at, rid: 'join-' + k }, now: at() })));
+  assert.equal(l.filter(a => a.joined).length, 1); assert.equal(new Set(l.map(a => a.creature.id)).size, 1);
+  assert.equal((await sql`select count(*)::int as n from public.echo_creatures where staff_id = ${S.bo}`)[0].n, before + 1); await sql`delete from public.echo_creatures where staff_id = ${S.bo}`; await sql`delete from public.echo_players where staff_id = ${S.bo}`;
+});
 T('the same call again, or many at the same moment, never counts twice', async () => {
   const P = player(makeDb(sql), S.bo, { seed: 11 }), core = createCore(makeDb(sql)), at = () => (P.now += 1000);
   await P.do('start', { species: 'bambas' });

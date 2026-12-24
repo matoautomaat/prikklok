@@ -26,7 +26,8 @@ export const SEE = 64, HERE = 40; // metres: a home is drawn, its visitor is the
 const { sin, cos, hypot, min, max, PI, abs, atan2 } = Math, MOST = 96, GREET = 7.5;
 const ICON = { turn: 'turn', repeat: 'note', light: 'lantern', place: 'hand', hole: 'put' };
 
-// Everything flat on the ground, of all homes, in one stroke. kind 0: a wet print of two claws, 1: a ring that grows, 2: a soft round, 3: a ring that stands
+// Everything flat on the ground, of all homes, in one stroke. kind 0: a wet print of two claws, 1: a ring that grows, 2: a soft round, 3: a ring that stands,
+// 4: a paw, 5: a hoof, 6: a leaf, 7: a little light
 function signs(U) {
   const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
   const A = [['iP', 4], ['iC', 4], ['iK', 3]].map(([k, n]) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(MOST * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; }), [P, C, K] = A.map(b => b.array);
@@ -39,6 +40,12 @@ function signs(U) {
           float w = smoothstep(0.55, 1.0, sin(q.x * 5.0 + q.y * 7.0 + t * 1.7 + k.y * 6.0)) * d; col = mix(col, vec3(0.86, 0.97, 1.0), w * 0.85); a = d * (0.62 + 0.3 * w); }
         else if (k.x < 1.5) { float e = 1.0 - k.y, w = mix(0.10, 0.035, k.y); a = 0.0; for (int i = 0; i < 2; i++) { float R = k.y * (1.0 - 0.34 * float(i)); a = max(a, smoothstep(w, 0.0, abs(r - R * 0.92)) * (1.0 - 0.4 * float(i))); } a = a * e * sqrt(e) * 1.2; }
         else if (k.x < 2.5) a = pow(max(0.0, 1.0 - r), 1.8);
+        else if (k.x > 3.5) { float d, w = smoothstep(0.55, 1.0, sin(q.x * 5.0 + q.y * 7.0 + t * 1.7 + k.y * 6.0)); vec2 p = vec2(abs(q.x), q.y);
+          if (k.x < 4.5) { d = max(blob(p, vec2(0.0, -0.22), vec2(0.42, 0.36), 0.78), max(blob(p, vec2(0.18, 0.44), vec2(0.15, 0.22), 0.72), blob(p, vec2(0.50, 0.18), vec2(0.13, 0.20), 0.72))); }
+          else if (k.x < 5.5) d = blob(p, vec2(0.26, 0.02 - 0.12 * p.x), vec2(0.21, 0.62 - 0.25 * p.x), 0.8);
+          else if (k.x < 6.5) { float h = 0.44 * sin(3.1416 * pow(clamp(q.y * 0.5 + 0.5, 0.0, 1.0), 0.8)); d = smoothstep(h, h - 0.09, p.x) * step(r, 1.0) * (0.55 + 0.45 * smoothstep(0.02, 0.06, p.x)); }
+          else { d = pow(max(0.0, 1.0 - r), 2.2) + smoothstep(0.24, 0.12, r); w = 0.5 + 0.5 * sin(t * 1.9 + k.y * 40.0); }
+          if (d < 0.02) discard; col = mix(col, vec3(1.0, 0.98, 0.90), w * d * (k.x > 6.5 ? 0.55 : 0.6)); a = min(1.0, d) * (0.62 + 0.3 * w); }
         else { float w = 0.72 + 0.28 * sin(atan(q.y, q.x) * 6.0 + t * 1.4); a = (smoothstep(0.075, 0.0, abs(r - 0.86)) * w + 0.12 * smoothstep(0.9, 0.3, r)); }
         a *= c.a; if (a < 0.004) discard; gl_FragColor = vec4(col * mix(1.0, 0.72, night), min(1.0, a));
         #include <colorspace_fragment>
@@ -46,16 +53,16 @@ function signs(U) {
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 4; o.name = 'habitat:signs'; let n = 0;
   return { mesh: o, clear() { n = 0; }, put(kind, x, y, z, s, c, a, yaw = 0, k = 0) { if (n >= MOST || a < 0.01) return; let i = n * 4; P[i] = x; P[i + 1] = y + 0.035; P[i + 2] = z; P[i + 3] = s; C[i] = c.r; C[i + 1] = c.g; C[i + 2] = c.b; C[i + 3] = a; i = n * 3; K[i] = kind; K[i + 1] = yaw; K[i + 2] = k; n++; }, done() { g.instanceCount = n; o.visible = n > 0; if (n) for (const b of A) b.needsUpdate = true; }, free() { g.dispose(); m.dispose(); } };
 }
-const col = h => new THREE.Color(h), WET = col('#2f4f5c'), RING = col('#d9fbff'), NOTE = ['#ffb08c', '#8fd9ff', '#b9f08a', '#ffd879', '#d3b0ff'].map(col), GOLD = col('#ffe2a0');
+const col = h => new THREE.Color(h), WET = col('#2f4f5c'), PRINT = { claw: 0, paw: 4, hoof: 5, leaf: 6, light: 7 }, RING = col('#d9fbff'), NOTE = ['#ffb08c', '#8fd9ff', '#b9f08a', '#ffd879', '#d3b0ff'].map(col), GOLD = col('#ffe2a0');
 
-export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store, t, land = 'isles', busy = () => false }) {
+export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store, t, land = 'isles', busy = () => false, rows = HABITATS }) {
   const G = new THREE.Group(), U = look.U, nav = createNav(C), marks = signs(U), rings = [], homes = [], low = look.tier === 'low'; G.name = 'habitat'; G.add(marks.mesh); w.scene.add(G);
   let T = 0, near = null, closed = false, tick = 0, stay = null, again = 0;
   const ground = (x, z, y = 3) => { const f = nav.floor(x, z, y); return f > -50 ? f : 0; }, now = () => store.now(), species = o => t.of(BY_ID[o.row.id].stages[o.guest.stage].name), say = (k, v, icon) => ui.say(typeof k === 'string' ? t(k, v) : t.of(k), { icon, ms: 4600 });
   const sound = (name, o, x, z) => { const d = hypot(x - me.x, z - me.z); if (d > 46) return; audio.play?.(name, { ...o, vol: (o.vol ?? 0.6) * clamp(1.12 - d / 46) }); };
   const ring = (x, y, z, size = 0.9, c = RING, life = 1.5, a = 0.9) => { rings.push({ x, y, z, size, c, life, a, t: 0 }); if (rings.length > 24) rings.shift(); };
 
-  for (const row of HABITATS) if (row.land === land) homes.push({ row, id: row.id, x: row.at[0], z: row.at[1], y: ground(...row.at), d: 1e9, art: null, coming: null, out: [], sending: false, v: null, kept: {}, solid: {}, bodies: [], lit: [], play: null, visit: -1, i: 0, said: {}, no: false });
+  for (const row of rows) if (row.land === land) homes.push({ row, id: row.id, x: row.at[0], z: row.at[1], y: ground(...row.at), d: 1e9, art: null, coming: null, out: [], sending: false, v: null, kept: {}, solid: {}, bodies: [], lit: [], play: null, visit: -1, i: 0, said: {}, no: false });
 
   // ------------------------------------------------------------ where you are in it: the server knows, this only runs ahead of it a little
   function sync(o) {
@@ -63,7 +70,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     const s = max(h.s, o.out.length ? o.out.at(-1).step + 1 : 0); if (s !== o.i || !o.play) { o.i = s; begin(o); } o.here = !!store.state.started && isHere(store.state.homes, o.id, now());
   }
   function begin(o) { // a step starts, or starts again after a reload: from how the world is now
-    const s = o.step = o.steps[o.i] ?? null; o.play = createPlay(s ?? { kind: 'still', at: o.row.at }); o.demo = null; o.still = 0; o.slow = 0; o.lit = []; o.told = false; if (o.v) drop(o.v);
+    const s = o.step = o.steps[o.i] ?? null; o.play = createPlay(s ?? { kind: 'still', at: o.row.at }); o.demo = null; o.still = 0; o.slow = 0; o.lit = []; o.told = false; o.trail = trailOf(o); o.wave = null; if (o.v) drop(o.v);
     if (o.art) lay(o, true);
   }
   const shownStep = (o, kind) => { const k = o.steps.findIndex(s => s.kind === kind), j = k < 0 ? o.row.steps.findIndex(s => s.kind === kind) : k; return j < 0 ? null : k >= 0 ? [o.steps[k], k < o.i, k === o.i] : [o.row.steps[j], true, false]; };
@@ -118,7 +125,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   }
   function mind(o, dt) { // what it does next
     const v = o.v, b = v.b, s = o.step, dm = hypot(me.x - b.x, me.z - b.z), close = dm < GREET && abs(me.y - b.y) < 2.5; v.next -= dt; if (o.glad > 0) o.glad -= dt;
-    if (o.knock > 0 && (o.knock -= dt) <= 0) { ring(b.x + sin(b.yaw) * 0.4, b.y, b.z + cos(b.yaw) * 0.4, 1.5, RING, 1.8, 1); sound('note', { n: -3, on: 'gz', vol: 0.7 }, b.x, b.z); sound('tap', { vol: 0.6, pitch: 0.62 }, b.x, b.z); }
+    if (o.knock > 0 && (o.knock -= dt) <= 0) { ring(b.x + sin(b.yaw) * 0.4, b.y, b.z + cos(b.yaw) * 0.4, 1.5, RING, 1.8, 1); const c = o.row.call; sound(c?.name ?? 'note', { n: -3, on: 'gz', vol: 0.7, ...c }, b.x, b.z); if (!c) sound('tap', { vol: 0.6, pitch: 0.62 }, b.x, b.z); }
     if (o.demo) { demo(o, dt); return; }
     if (o.show > 0 && (o.show -= dt) <= 0 && s?.spots && !busy()) { o.demo = { list: s.kind === 'repeat' ? s.tune : s.order ?? [], k: 0, phase: 'go', t: 0 }; if (!o.demo.list.length) o.demo = null; return; }
     if (close && idle(v)) gaze(v, me.x, me.y + 1.25, me.z, 0.5);
@@ -164,7 +171,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   }
 
   // ------------------------------------------------------------ every picture
-  function trailOf(o) { const s = o.steps[0]; if (s?.kind !== 'follow') return null; const l = [], m = s.marks; let left = 0.4; for (let k = 0; k + 1 < m.length; k++) { const dx = m[k + 1][0] - m[k][0], dz = m[k + 1][1] - m[k][1], d = hypot(dx, dz), yaw = atan2(dx, dz); for (; left < d; left += 0.875) { const x = m[k][0] + dx * left / d + (l.length % 2 ? 0.07 : -0.07), z = m[k][1] + dz * left / d; l.push({ x, z, y: ground(x, z), yaw: yaw + (l.length % 2 ? 0.16 : -0.12) }); } left -= d; } return l; }
+  function trailOf(o) { const s = o.step; if (s?.kind !== 'follow') return null; const l = [], m = s.marks; let left = 0.4; for (let k = 0; k + 1 < m.length; k++) { const dx = m[k + 1][0] - m[k][0], dz = m[k + 1][1] - m[k][1], d = hypot(dx, dz), yaw = atan2(dx, dz); for (; left < d; left += 0.875) { const x = m[k][0] + dx * left / d + (l.length % 2 ? 0.07 : -0.07), z = m[k][1] + dz * left / d; l.push({ x, z, y: ground(x, z), yaw: yaw + (l.length % 2 ? 0.16 : -0.12) }); } left -= d; } return l; }
   function walkInto(o, dt) { // the steps you do with your feet
     const s = o.step, speed = hypot(p?.vx || 0, p?.vz || 0); if (!s || !store.state.started || !o.here || busy()) return;
     if (s.kind === 'follow') { const q = s.marks.at(-1); if (hypot(q[0] - me.x, q[1] - me.z) < (s.r ?? 2.5) && abs(me.y - o.y) < 2) { o.play.touch(0); o.hail = true; finish(o); } }
@@ -174,7 +181,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   function draw(o, dt) {
     const s = o.step, k = clamp(1.4 - o.d / SEE), A = o.art; A.group.visible = o.d < SEE;
     if (s && o.here && store.state.started) {
-      if (s.kind === 'follow' && o.trail) { if (o.wave) { o.wave.t += dt; const at = o.wave.k + floor(o.wave.t * 5); if (at !== o.wave.at && at < min(o.trail.length, o.wave.k + 9)) { o.wave.at = at; if ((at - o.wave.k) % 2 === 0) { const q = o.trail[at]; ring(q.x, q.y, q.z, 0.75, RING, 1.3, 0.85); } } } o.trail.forEach((q, i) => { const d = hypot(q.x - me.x, q.z - me.z); if (d < 26) marks.put(0, q.x, q.y, q.z, 0.27, WET, clamp((26 - d) / 6) * 0.95, q.yaw, (i * 0.37) % 1); }); }
+      if (s.kind === 'follow' && o.trail) { if (o.wave) { o.wave.t += dt; const at = o.wave.k + floor(o.wave.t * 5); if (at !== o.wave.at && at < min(o.trail.length, o.wave.k + 9)) { o.wave.at = at; if ((at - o.wave.k) % 2 === 0) { const q = o.trail[at]; ring(q.x, q.y, q.z, 0.75, RING, 1.3, 0.85); } } } o.trail.forEach((q, i) => { const d = hypot(q.x - me.x, q.z - me.z); if (d < 26) marks.put(PRINT[o.row.print?.kind] ?? 0, q.x, q.y, q.z, o.row.print?.size ?? 0.27, o.ink ??= o.row.print?.color ? col(o.row.print.color) : WET, clamp((26 - d) / 6) * 0.95, q.yaw, (i * 0.37) % 1); }); }
       const spots = s.kind === 'turn' || s.kind === 'light' ? s.parts ?? s.spots : s.kind === 'place' ? o.play.held === null ? s.things : s.holes : s.kind === 'still' ? [s] : s.kind === 'route' ? s.points.map(at => ({ at })) : null;
       if (spots && o.d < 20) spots.forEach((q, i) => { const done = s.kind === 'turn' ? o.play.state[i] === q.goal : s.kind === 'place' && o.play.held !== null ? o.play.state[i] !== null : s.kind === 'still' ? false : o.play.state.includes(i); if (!done) { const on = near?.x === q.at[0] && near?.z === q.at[1]; marks.put(3, q.at[0], ground(...q.at, o.y + 1), q.at[1], s.kind === 'still' ? (s.r ?? 2) * 0.55 * (1 - 0.35 * clamp(o.still / s.s)) : 0.78 + 0.05 * sin(T * 2 + i), on ? GOLD : RING, on ? 0.95 : 0.4); } });
       if (s.kind === 'repeat' && near?.id.startsWith(o.id + '.s')) marks.put(3, near.x, ground(near.x, near.z, o.y + 1), near.z, 0.82, GOLD, 0.9);
@@ -190,7 +197,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   function update(dt) {
     if (closed) return; dt = min(dt, 0.1); T += dt; tick -= dt; const look_ = tick <= 0; if (look_) tick = 0.1; if ((again -= dt) < 0) { again = 5; for (const o of homes) sync(o); } marks.clear();
     for (const o of homes) {
-      o.d = hypot(me.x - o.x, me.z - o.z); const from = o.steps?.[0]?.marks?.[0], far = min(o.d, from && o.i === 0 ? hypot(me.x - from[0], me.z - from[1]) + 8 : 1e9);
+      o.d = hypot(me.x - o.x, me.z - o.z); const from = o.step?.marks?.[0], far = min(o.d, from ? hypot(me.x - from[0], me.z - from[1]) + 8 : 1e9);
       if (far > SEE) { if (o.v) away(o); if (o.art) o.art.group.visible = false; continue; }
       if (!o.art) { o.coming ??= load(o); continue; } if (o.wait > 0 && (o.wait -= dt) <= 0) send(o);
       if (o.v && (far > HERE + 8 || !o.here && !o.leaving && !o.joining)) away(o); else if (!o.v && far < HERE && o.here) come(o);
@@ -204,11 +211,11 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   }
   function A_say(o) { const s = o.step; if (s?.say && !o.told && hypot(me.x - o.v.b.x, me.z - o.v.b.z) < 6.5) { o.told = true; const k = o.id + o.visit + o.i; if (!o.said[k]) { o.said[k] = true; say(s.say); } } }
   async function load(o) {
-    try { const [m] = await Promise.all([import(`./habitat/${o.id}.js`), beasts?.load(o.id)]); if (closed) return; sync(o); const A = o.art = await m.build({ row: o.row, look, U, C, w, fx, low, THREE, ground: (x, z) => ground(x, z, o.y + 1), step: kind => o.row.steps.find(s => s.kind === kind) }); if (closed) { A.dispose?.(); return; } G.add(A.group); o.bodies = (A.bodies ?? []).map(q => C.more({ kind: 'cyl', look: 'none', ...q })); o.trail = trailOf(o); lay(o, true); for (const n of keptOf(o.row, o.h)) { o.kept[n] = 1; A.keep?.[n]?.(1, 0); } }
+    try { const [m] = await Promise.all([import(`./habitat/${o.row.art ?? o.id}.js`), beasts?.load(o.id)]); if (closed) return; sync(o); const A = o.art = await m.build({ row: o.row, look, U, C, w, fx, low, THREE, ground: (x, z) => ground(x, z, o.y + 1), step: kind => o.row.steps.find(s => s.kind === kind) }); if (closed) { A.dispose?.(); return; } G.add(A.group); o.bodies = (A.bodies ?? []).map(q => C.more({ kind: 'cyl', look: 'none', ...q })); lay(o, true); for (const n of keptOf(o.row, o.h)) { o.kept[n] = 1; A.keep?.[n]?.(1, 0); } }
     catch (e) { console.warn('sky: without the home of ' + o.id, e?.message); }
   }
   for (const o of homes) sync(o);
-  const off = store.on(() => { if (!closed) for (const o of homes) { const n = o.visit; sync(o); if (o.visit !== n) o.trail = trailOf(o); } });
+  const off = store.on(() => { if (!closed) for (const o of homes) sync(o); });
   return {
     get near() { return near; }, homes, update,
     nearest() { let b = null, d = 1e9; for (const o of homes) { const h = homeOf(store.state.homes, o.id); if (h.n) continue; const e = hypot(o.x - me.x, o.z - me.z); if (e < d) { d = e; b = o; } } return b && { id: b.id, x: b.x, y: b.y, z: b.z, name: t.of(b.row.name) }; },

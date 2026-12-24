@@ -16,7 +16,11 @@
 //       still  { at, r, s }                                     stand still for s seconds; moving is never punished
 //       light  { spots: [{ at }], order: [2, 0, 1] | null, r }  touch them; with an order: the one it points at
 //       route  { points: [[x, z], ...], order: true|false, r }  walk past all of them
+//     every step but follow, still and route may have  label: [nl, zh]  for its button;  every step may have  stand: [x, z]  where the visitor waits
 //     every step may have  keeps: 'name'  -> what changes in the world and stays (the picture asks `kept`)
+//   art       the file in echo/habitat/ that draws it, when that is not the id;  tap: the movement it shows a thing with;  guests: another row than GUESTS
+//   print     { kind: 'claw' | 'paw' | 'hoof' | 'leaf' | 'light', color, size }: what lies on the ground in a follow step (left out: wet claws)
+//   call      { name: 'note', n, on, vol, pitch }: what you hear when it calls you (audio.js; left out: a hollow tap). You always see a ring as well
 //   again     [[step, ...], ...]: what it asks when it visits another time (left out: the same steps with another tune, order or goal)
 import { DAY } from './clock.js';
 import { BY_ID } from './species.js';
