@@ -52,7 +52,7 @@ export const OWN = {
         b.copy(a); side(b, a, e.yaw, -q.side * .7 * smooth(t / q.lock)); b.y += .22; ink.stroke(a, b, .1, 0xfff3c4, .8 * smooth(t * 5), .05); dot(ink, k, a, .1, 0xffffff, .9 * smooth(t * 5));
       } else if (t < 1) { // and shut: an arrow on the ground, on the low side
         b.copy(k.foot(e)); b.y += .06; const p = .62 + .07 * sin(s * 34), on = smooth(s * 12);
-        for (let i = 0; i < 2; i++) { side(c, b, e.yaw, q.side * (p + .26 + i * .26)); for (const w of [-1, 1]) { side(a, b, e.yaw, q.side * (p + i * .26)); a.x += sin(e.yaw) * w * .24; a.z += cos(e.yaw) * w * .24; a.y = c.y = b.y; flat(ink, a, c, .17, 0x4a3a22, .6 * on); a.y = c.y = b.y + .02; flat(ink, a, c, .1, 0xfff3c4, on); } }
+        for (let i = 0; i < 2; i++) for (const [w, col, o] of [[.13, 0x4a3a22, .4], [.075, 0xfff3c4, 1]]) for (const m of [-1, 1]) { side(c, b, e.yaw, q.side * (p + .3 + i * .3)); side(a, b, e.yaw, q.side * (p + i * .3)); a.x += sin(e.yaw) * m * .34; a.z += cos(e.yaw) * m * .34; flat(ink, a, c, w, col, o * on); }
       }
       if (t > 1) for (const m of [-1, 1]) { tip(k, B, m, a); b.set(a.x - sin(q.yaw) * 1.1, a.y + .05, a.z - cos(q.yaw) * 1.1); ink.stroke(b, a, .012, 0xe7fff9, .6, 4); }
     },
@@ -237,9 +237,11 @@ function window_(k, B, ink, t, from, to, names, r, up) {
   if (t < from || t > to) return; const u = (t - from) / (to - from); k.bone(V3, B, ...names); V3.y += up * B.h; const x = k.right(), y = k.up(), R = r * (1.5 - .6 * u); let px, py;
   for (let i = 0; i <= 18; i++) { const s = i / 18 * TAU, X = cos(s), Y = sin(s); if (i) { V1.copy(V3).addScaledVector(x, px * R).addScaledVector(y, py * R); V2.copy(V3).addScaledVector(x, X * R).addScaledVector(y, Y * R); g.copy(V3).addScaledVector(x, X * R * .82).addScaledVector(y, Y * R * .82); h.copy(V3).addScaledVector(x, px * R * .82).addScaledVector(y, py * R * .82); ink.quad(V1, V2, g, h, GOLD, .95, .5); } px = X; py = Y; }
 }
-function cap(k, ink, B, e, i, open, o, nod) { // a mushroom on its shoulder: hat wide, or folded
-  k.bone(c, B, 'chest', 'spine'); side(a, c, e.yaw, (i ? -1 : 1) * B.r * .5); a.y += B.h * .42; const r = B.h * .19, w = r * (.35 + .95 * open), x = k.right(), tall = r * (1.25 - .5 * open); b.copy(a); b.y += r * .9; b.addScaledVector(x, nod * r); ink.stroke(a, b, r * .42, 0xf3ead2, o, .8);
-  for (const [f, col] of [[1.16, 0x7a4a2a], [1, i ? 0xe6954a : 0xd8683c]]) { V1.copy(b).addScaledVector(x, -w * f); V2.copy(b).addScaledVector(x, w * f); V3.copy(b).addScaledVector(x, w * .45 * f + nod * r * .4); V3.y += tall * f; V4.copy(b).addScaledVector(x, -w * .45 * f + nod * r * .4); V4.y += tall * f; ink.quad(V1, V2, V3, V4, col, o, o, f > 1 ? col : 0xffc98a); }
+function cap(k, ink, B, e, i, open, o, nod) { // a mushroom on its back: hat wide, or folded round its stem
+  k.bone(c, B, 'chest', 'spine'); side(a, c, e.yaw, (i ? -1 : 1) * B.r * .42); a.x -= sin(e.yaw) * B.r * (i ? .5 : .1); a.z -= cos(e.yaw) * B.r * (i ? .5 : .1); a.y += B.h * .3;
+  const r = B.h * .2, w = r * (.42 + .85 * open), x = k.right(), tall = r * (1.35 - .5 * open), n = 7; b.copy(a); b.y += r * .95; b.addScaledVector(x, nod * r); ink.stroke(a, b, r * .55, 0xf3ead2, o, .85);
+  for (const [f, col, top] of [[1.14, 0x7a4a2a, 0x7a4a2a], [1, i ? 0xe6954a : 0xd8683c, 0xffc98a]]) for (let j = 0; j < n; j++) { const s = j / n * PI, s2 = (j + 1) / n * PI, at = (out, q, z) => { out.copy(b).addScaledVector(x, cos(q) * w * f * z + sin(q) * nod * r * .4); out.y += sin(q) * tall * f * z; return out; }; ink.quad(at(V1, s, 1), at(V2, s2, 1), at(V3, s2, 0), at(V4, s, 0), col, o, o, top); }
+  for (const m of [-1, 1]) dot(ink, k, V4.copy(b).addScaledVector(x, m * w * .42).setY(b.y + tall * (m > 0 ? .5 : .34)), r * .13, 0xfff3dc, o);
 }
 function lotus(k, ink, B, e, open, o, bend) { // petals round one point, from a bud to a flower
   if (o <= 0) return; k.bone(c, B, 'x_lotus', 'x_bud', 'spine'); c.y += B.h * .12; const x = k.right(), y = k.up(), l = B.h * (.26 + .12 * open);

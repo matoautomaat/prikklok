@@ -80,6 +80,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       }
       case 'interrupt': impact.interrupt(e, a); break;
       case 'guard': case 'seam': case 'shaken': case 'bonk': if (enemy?.body) tells.answer(e, enemy, a); if (e.type === 'bonk') impact.daze(e.to, 1.45); break;
+      case 'warn': { const who = e.shape?.source || e.to || e.from; if (who && who !== prev.player && side(who)?.back) spark(e, .9).who = who; break; } // from behind: a crescent at your feet on that side
       case 'glance': impact.glance(e.to, prev.enemies.find(q => q.index === 1) || prev.player); break; // its Echo is gone: it looks there, and forgets you for half a second
       case 'help': { const B = helper(e.by, prev.player); if (B) { if (!B.busy) B.do('call'); spark(e, .5); } break; } // whom you asked, and for which animal
       case 'hold': spark(e, .45); break;
@@ -167,6 +168,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
           if (s.kind === 'cone') { if (e.element === 'fire' || s.move === 'breath') breathe(s, col, k, e.element === 'fire'); else sweep(s, col, k, u); }
         }
         break;
+      case 'warn': { const p = prev.player, q = f.who, yaw = Math.atan2(q.x - p.x, q.z - p.z), o = .95 * min(1, k * 3) * min(1, u * 12); for (let i = 0; i < 2; i++) ink.loop(p, .07, .95 + i * .3 + .06 * sin(age * 16), .15 - i * .05, i ? 0xffd764 : 0xff7a45, o * (1 - i * .3), yaw - .55 + i * .12, 1.1 - i * .24); break; }
       case 'help': { // a light runs from the companion to the animal
         const s = min(1, u * 1.7); a.set(e.from.x, (e.from.y || 0) + .45, e.from.z); torso(b, e.to); b.lerp(a, 1 - s); a.lerp(b, max(0, s - .45)); ink.stroke(a, b, .1, sun, .85 * min(1, k * 2.5), .05);
         ink.loop(e.from, .08, .3 + .5 * u, .1 * k + .02, sun, .9 * k); break; }
