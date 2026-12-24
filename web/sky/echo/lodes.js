@@ -25,7 +25,7 @@ export const LAY = {
 };
 // x, z, about how high, and where its front looks
 export const BENCHES = {
-  isles: [{ id: 'fire', x: 2, z: -9.5, y: 2.2, yaw: 0.35 }, { id: 'meadow', x: 11, z: -22, y: 0, yaw: -1.2 }],
+  isles: [{ id: 'fire', x: 9, z: -6, y: 2.2, yaw: -1.25 }, { id: 'meadow', x: 11, z: -22, y: 0, yaw: -1.2 }],
   castle: [{ id: 'village', x: 2, z: 52, y: 0, yaw: 0.2 }],
   peak: [{ id: 'fire', x: 3.5, z: 50, y: 0, yaw: -0.5 }],
 };

@@ -9,7 +9,6 @@ import { createNav } from '../../web/sky/echo/nav.js';
 import { createWild } from '../../web/sky/echo/wild.js';
 import { createPack } from '../../web/sky/echo/pack.js';
 import { createHome } from '../../web/sky/echo/home.js';
-import { createBefriend } from '../../web/sky/echo/befriend.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { THINGS } from '../../web/sky/echo/rules/core.js';
 
@@ -90,12 +89,4 @@ test('you come home: they come to you, and you pet and feed one', () => {
 test('who goes along starts from where it stood, and a thing you put down stands in your way', () => {
   const S = stage({ x: 1, y: 2.2, z: 6 }, 'high'), pack = createPack(S), home = createHome({ ...S, sky: () => ({ phase: 'morning', weather: 'clear' }) }); S.parts.push(pack, home); home.set(ten, { p5: 'mill' }); S.run(4); const p = S.C.spots.find(q => q.id === 'p5'); assert.ok(!S.nav.free(p.x, p.y + 0.3, p.z, 0.3), 'the mill is solid');
   const o = home.list.find(q => q.B && far(q, S.me) < 12), at = { ...o.b }; pack.set([o.c]); home.set(ten.filter(c => c.id !== o.id), {}); S.run(DT * 2); const B = pack.at(o.id); assert.ok(B && Math.hypot(B.root.position.x - at.x, B.root.position.z - at.z) < 0.5); assert.equal(home.at(o.id), null); assert.ok(S.nav.free(p.x, p.y + 0.3, p.z, 0.3), 'and gone again');
-});
-
-test('the song: three taps, the crystal, and what the server says', async () => {
-  const S = stage(), song = createBefriend({ ...S, w: { fx: S.w.fx } }), B = S.beasts.make('bambas', 0), wild = { id: 'w', species: 'bambas' }; B.place(3, 2.2, 8, 0); const go = n => { for (let i = 0; i < n * 60 && song.on; i++) song.update(DT); };
-  const play = (off, taps) => { const p = song.play(wild, B, { taps }); p.catch(() => {}); for (const b of song.BEAT) { while (song.time < b + off - 1e-6) song.update(DT); song.tap(); } return p; };
-  let got = null; let p = play(0.05, async l => { got = l; return { ok: true, turns: 3 }; }); go(3.2); await Promise.resolve(); await Promise.resolve(); go(9); assert.equal((await p).ok, true); assert.equal(got.length, 3); for (const v of got) assert.ok(v > 20 && v < 90, 'ms beside the beat ' + v); assert.equal(song.on, false); assert.equal(B.size, 1); assert.equal(B.veil, 1);
-  p = song.play(wild, B, { taps: async l => { got = l; return { ok: false, turns: 1 }; } }); go(6); await Promise.resolve(); await Promise.resolve(); go(9); assert.deepEqual(got, [null, null, null]); assert.equal((await p).ok, false);
-  p = play(0, async () => { throw new Error('offline'); }); go(3.2); await Promise.resolve(); await Promise.resolve(); go(9); await assert.rejects(p, /offline/); assert.equal(B.size, 1); song.dispose();
 });

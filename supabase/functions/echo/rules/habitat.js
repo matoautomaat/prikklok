@@ -6,17 +6,20 @@
 // ONE ROW PER KIND (how to add one: read HABITATS below, then echo/habitat.js):
 //   id        the species            land   'isles' or the key of a land (lands.js)       area   the zone, for where it says it comes from
 //   at, r     [x, z] the middle of the home and how far it reaches: outside of it the server believes nothing
+//   y         how high it lies, only when that is far from 0 (the windy crags: 15)      bare: [[x, z, r], ...]  more trodden earth (../habitat/ground.js)
 //   wait      [x, z] where the visitor sits when it is at home (a step may have  stand: [x, z]  of its own)
 //   name, line, find   [nl, zh]: the name of the place, the one line in the book afterwards, where to look before
 //   steps     in order, each { kind, ... , say: [nl, zh] | null (one short line, once) }
 //       follow { marks: [[x, z], ...], r }                      walk along the tracks; there when you are at the last one
 //       turn   { parts: [{ at, n, from, goal }], r }            touch a thing and it turns one notch of n; done when all are right
 //       repeat { spots: [{ at, note }], tune: [0, 1], r }       it shows them in order, you do the same, as slowly as you like
-//       place  { things: [{ at }], holes: [{ at, takes }], r }  pick one up, lay it where it fits (takes: which thing)
+//       place  { things: [{ at }], holes: [{ at, takes }], r }  pick one up, lay it where it fits (takes: which thing; any: true on the step: all fit everywhere)
 //       still  { at, r, s }                                     stand still for s seconds; moving is never punished
-//       light  { spots: [{ at }], order: [2, 0, 1] | null, r }  touch them; with an order: the one it points at
+//       light  { spots: [{ at }], order: [2, 0, 1] | null, r }  touch them; with an order: the one it points at (not every spot has to be in it; look: true: it
+//                                                               stays where it is and only turns its head to the right one)
 //       route  { points: [[x, z], ...], order: true|false, r }  walk past all of them
 //     every step but follow, still and route may have  label: [nl, zh]  for its button;  every step may have  stand: [x, z]  where the visitor waits
+//     route may have  show: true  (it hops the way first; beats: [0, 1, ...] a longer rest after a stone);  turn may have  sound: { name, done }  instead of water
 //     every step may have  keeps: 'name'  -> what changes in the world and stays (the picture asks `kept`)
 //   art       the file in echo/habitat/ that draws it, when that is not the id;  tap: the movement it shows a thing with;  guests: another row than GUESTS
 //   print     { kind: 'claw' | 'paw' | 'hoof' | 'leaf' | 'light', color, size }: what lies on the ground in a follow step (left out: wet claws)
@@ -24,6 +27,8 @@
 //   again     [[step, ...], ...]: what it asks when it visits another time (left out: the same steps with another tune, order or goal)
 import { DAY } from './clock.js';
 import { BY_ID } from './species.js';
+import { HOMES_A } from './homes_a.js';
+import { HOMES_B } from './homes_b.js';
 
 export const KINDS = ['follow', 'turn', 'repeat', 'place', 'still', 'light', 'route'];
 export const REACH = 3; // so far beside the touching distance the server still believes you: a phone and a server never see exactly the same
@@ -48,6 +53,7 @@ export const HABITATS = [
       [{ kind: 'repeat', spots: [{ at: [-19.3, 37.6], note: 0 }, { at: [-22.5, 37.7], note: 4 }], tune: [1, 0, 1], r: 1.7, say: null }],
     ],
   },
+  ...HOMES_A, ...HOMES_B,
 ];
 export const HABITAT = Object.fromEntries(HABITATS.map(h => [h.id, h]));
 
@@ -74,7 +80,7 @@ export function check(step, answer) {
     case 'follow': case 'still': return true; // being there is the answer; the server looks at where you are
     case 'turn': return same(answer, step.parts.map(p => p.goal));
     case 'repeat': return same(answer, step.tune);
-    case 'place': return same(answer, step.holes.map(h => h.takes));
+    case 'place': return step.any ? all(step.holes.length) : same(answer, step.holes.map(h => h.takes));
     case 'light': return step.order ? same(answer, step.order) : all(step.spots.length);
     case 'route': return step.order ? same(answer, step.points.map((_, i) => i)) : all(step.points.length);
   }
@@ -101,7 +107,7 @@ export function createPlay(step) {
       case 'place': // what: 'hole' when you touch a place, else a thing. A thing that does not fit stays in your hands
         if (what !== 'hole') { if (!step.things[i] || p.state.includes(i) || p.held === i) return 'no'; p.held = i; return 'more'; }
         if (!step.holes[i] || p.held === null || p.state[i] !== null) return 'no';
-        if (step.holes[i].takes !== p.held) return miss();
+        if (!step.any && step.holes[i].takes !== p.held) return miss();
         p.state[i] = p.held; p.held = null; return p.state.every(v => v !== null) ? end() : 'more';
       case 'light': case 'route': {
         const n = (step.spots ?? step.points).length, order = step.kind === 'light' ? step.order : step.order ? step.points.map((_, k) => k) : null;

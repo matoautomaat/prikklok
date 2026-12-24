@@ -52,6 +52,8 @@ const slump = compile({ dur: .5, hold: true, blend: .14, mood: 'worried', keys: 
   [.12, { pitch: -9, hp: -10, w: 20 }, 'snap'], [.5, { y: -.12, pitch: 8, hp: 12, w: -20, ear: -20 }, 'out'],
 ] });
 export function sink(B) { if (B.body) begin(B, B.body.form.acts.sit || slump, 'catch-breath'); }
+// The last blow: down with its whole weight, eyes shut. The way it goes over and what it leaves behind: view_impact.js.
+export function fall(B) { if (B.body) begin(B, B.body.form.acts.faint || slump, 'catch-breath'); }
 
 function begin(B, clip, name) {
   if (B.now === clip) return;

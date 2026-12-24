@@ -26,7 +26,7 @@ for (const hz of [30,60,120,240]) test(hz+' Hz · a continuous tapered arc follo
   for (let i=0; i<=hz/6; i++) sample(i/hz);
   assert.ok(edges.length > 4);
   for (const [i, edge] of edges.entries()) {
-    assert.ok(Math.hypot(edge.b.x, edge.b.z) > 1.54);
+    const out = Math.hypot(edge.b.x, edge.b.z); assert.ok(out >= 1.45 && out < 1.45 * 1.08, "the edge of the light runs along the real tip: " + out);
     if (!i) continue;
     assert.ok(edge.a.distanceTo(edges[i-1].b) < .00001);
     assert.ok(edge.d.distanceTo(edges[i-1].c) < .00001);

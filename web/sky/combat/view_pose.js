@@ -10,6 +10,7 @@ import { BY_ID } from '../echo/rules/species.js';
 const { sin, cos, exp, min, max, abs, sqrt, hypot, atan2, PI } = Math;
 const V = (...a) => new T.Vector3(...a), Q = () => new T.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
 const q = Q(), base = Q(), goal = Q(), axis = V(), d = V(), hand = V(), grip = V(...SHAFT.dir).normalize();
+const knuckles = { r: V(-.6428, -.766, 0), l: V(.6428, -.766, 0) }; // a gauntlet strikes with these
 const leftGrip = V(-grip.x, grip.y, grip.z), sides = ['l','r'];
 const clamp = x => min(1, max(x, 0)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const mix = (x, y, w) => x + (y - x) * w;
@@ -78,13 +79,13 @@ function align(bone, local, direction, weight) {
   axis.copy(local).normalize();
   bone.quaternion.slerp(goal.setFromUnitVectors(axis, d), weight);
 }
-function arm(B, side, w, theta, elevation, reach, blade, pitch, fist) {
+function arm(B, side, w, theta, elevation, reach, blade, pitch, fist, punch) {
   const upper = B['upperarm_' + side], fore = B['forearm_' + side], wrist = B['hand_' + side], sign = side === 'r' ? -1 : 1;
   const x = sin(theta) * cos(elevation), y = sin(elevation), z = cos(theta) * cos(elevation);
   align(upper, fore.position, hand.set(x + sign * .22, y - .69 * (1 - reach), z - .29 * (1 - reach)), w);
   align(fore, wrist.position, hand.set(x - sign * .12, y + .55 * (1 - reach), z + .34 * (1 - reach)), w);
   if (fist) {
-    align(wrist, side === 'r' ? grip : leftGrip, hand.set(sin(blade) * cos(pitch), sin(pitch), cos(blade) * cos(pitch)), w);
+    align(wrist, punch ? knuckles[side] : side === 'r' ? grip : leftGrip, hand.set(sin(blade) * cos(pitch), sin(pitch), cos(blade) * cos(pitch)), w);
     turn(B['fingers_' + side], Z, -sign * 1.21 * w);
     turn(B['thumb_' + side], X, .45 * w);
   } else wrist.quaternion.slerp(goal.identity(), w);
@@ -174,7 +175,7 @@ export function createPose() {
   const current = new Float64Array(guard), from = new Float64Array(guard);
   const look = [0,0,0];
   let fight, options, time = 0, yaw, drift, elapsed, mode, age;
-  let amount, planted, hover, rush, draw, kick, stop, recoil, gliding, dive;
+  let amount, planted, hover, rush, draw, kick, stop, recoil, gliding, dive, cover;
   let action = null, still = 0, after = 0, stoop = 0, push = 1, tilt = 0, weight = 1;
   function body(c, dt) {
     const B = c.bones, H = fight.hero, p = fight.player, a = action;
@@ -275,9 +276,18 @@ export function createPose() {
     turn(B.shoulder_r, Y, .19 * reach * w);
     turn(B.shoulder_l, Y, -.22 * guardReach * w);
     arm(B, 'r', w, theta - trail, elev + .099 * hurt,
-      reach, blade - trail, pitch + .089 * bump, !book);
+      reach, blade - trail, pitch + .089 * bump, !book, family === 'gauntlets');
     arm(B, 'l', w, free + .68 * low, raise + .45 * low,
-      guardReach, .59 - .52 * spin, .32, dual || shield || bow && draw > .01);
+      guardReach, .59 - .52 * spin, .32, dual || shield || bow && draw > .01, family === 'gauntlets');
+    // The shield arm: elbow forward, forearm across the body, so what is strapped to it covers the chest. A stroke
+    // opens it a little; only a spell or a drawn bow needs the whole arm.
+    cover = mix(cover, !shield || a && !swinging || bow && a ? 0 : swinging ? .8 : 1, 1 - exp(-dt * 19));
+    if (cover > .001) {
+      const k = cover * w * (1 - .7 * low);
+      align(B.upperarm_l, B.forearm_l.position, hand.set(.13, -.76, .60), k);
+      align(B.forearm_l, B.hand_l.position, hand.set(-.76, .30, .58), k);
+      align(B.hand_l, knuckles.l, hand.set(-.78, .34, .52), k);
+    }
     if (bow && draw > .001) {
       align(B.upperarm_l, B.forearm_l.position, hand.set(.29, -.17, -.81), draw);
       align(B.forearm_l, B.hand_l.position, hand.set(-.65, .49, .81), draw);
@@ -301,7 +311,7 @@ export function createPose() {
     const target = a?.yaw ?? (H.dodge ? H.direction : extra.yaw) ?? p.yaw ?? 0;
     if (f !== fight) {
       yaw = extra.yaw ?? p.yaw ?? target;
-      amount = planted = hover = rush = draw = gliding = dive = age = drift = 0;
+      amount = planted = hover = rush = draw = cover = gliding = dive = age = drift = 0;
       kick = recoil = 1; mode = null; stop = -1;
       current.set(guard); from.set(guard);
     }

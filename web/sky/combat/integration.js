@@ -33,7 +33,7 @@ export function createHunt(context) {
   const floor = (x, z, y) => floorAt(C, x, z, y + .15);
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
   const models = new Map(), prev = new Map(), events = [], owned = new Set();
-  const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) });
+  const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) || parts.pack?.at(e.id) || undefined }); // who walks with you helps with its own body
   let preparing = false, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
   let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0;
@@ -173,7 +173,7 @@ export function createHunt(context) {
         // A charge can end metres from the nest: it goes on from where it really stands.
         const e = F?.primary;
         if (visitor.b && valid(e?.y)) parts.wild.nav.put(visitor.b, e.x, e.y, e.z, e.yaw);
-        if (result?.won) parts.wild.scare(q.id);
+        if (result?.won) parts.wild.fell(q.id); // this one does not come back
       }
       if (!disposed && n.B) {
         n.B.fade(1).glow(0).walk(0).lookAt(null);
@@ -272,10 +272,11 @@ export function createHunt(context) {
       cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
     }
     cam.shake = previousShake && settings.shake;
-    framing.dist = (F.primary.boss ? 12 : 8) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0);
+    // Close enough to read the paw of a small animal on a phone; further away as it goes further. Your own zoom counts.
+    framing.dist = ((F.primary.boss ? 12 : 6) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0)) * Math.max(.8, Math.min(1.35, cam.zoom || 1));
     framing.focus = F.target && models.get(F.target.id)?.root.position;
     framing.boss = !!F.target?.boss;
-    cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY;
+    cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
     cam.follow(me, dt, follow);
   }
   function frame(dt, a, L) {
@@ -288,8 +289,8 @@ export function createHunt(context) {
       for (const e of F.enemies) {
         const B = models.get(e.id) || createBody(e), b = prev.get(e.id) || e;
         B.place(mix(b.x, e.x, a), mix(b.y + (b.lift || 0), e.y + (e.lift || 0), a), mix(b.z, e.z, a), b.yaw + turn(e.yaw - b.yaw) * a);
-        // Beaten: the one you met sits there dazed until it goes home (wild.scare); anybody else goes off in the puff.
-        B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : 1 : encounter?.wild && B === encounter.B ? 1 : view.fading(e) ? Math.max(0, B.veil - dt * 2.4) : B.veil);
+        // The last blow ends it: it lies still for a moment and is gone in the puff.
+        B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : 1 : view.fading(e) ? Math.max(0, B.veil - dt * 3) : B.veil);
       }
       camera(dt, L); hud.update(F, events);
     }
@@ -307,6 +308,8 @@ export function createHunt(context) {
       if (intro > 8 && !ending) { ending = true; refused(); resolve({ how: 'left' }); }
       return;
     }
+    // No blow before you can see where it goes. Never for long: a slow card gets its marks a moment later.
+    if (intro < 4 && view.waiting()) return;
     preparing = false;
   }
   older();

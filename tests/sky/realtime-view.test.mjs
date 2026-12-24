@@ -7,7 +7,7 @@ import { createCombatView } from '../../web/sky/combat/view.js';
 import { createCombat, SKILLS } from '../../web/sky/combat/rules.js';
 import { createMarks } from '../../web/sky/combat/view_marks.js';
 import { sound } from '../../web/sky/combat/view_sound.js';
-import { SHAFT } from '../../web/sky/moves.js';
+import { FIST } from '../../web/sky/combat/view_carry.js';
 
 globalThis.self ??= globalThis;
 globalThis.fetch = async uri => new Response(readFileSync(new URL(uri)));
@@ -24,7 +24,7 @@ const scene = new T.Scene(), camera = new T.PerspectiveCamera(54, 1, .05, 700);
 const look = { toon, tier: 'high', U: { wind: { value: new T.Vector3(1, 0, .3) } } };
 const actors = await createPeople(scene, look), beasts = await createBeasts(look);
 camera.position.set(1, 4, -7); camera.lookAt(0, 1, 1); camera.updateMatrixWorld();
-const x = new T.Vector3(), p = new T.Vector3(), goal = new T.Vector3(...SHAFT.at);
+const x = new T.Vector3(), p = new T.Vector3(), goal = FIST;
 const check = o => { if (!o.visible) return;
   assert.ok(o.matrixWorld.elements.every(Number.isFinite), o.name);
   if (o.name === 'combat-ribbons') {

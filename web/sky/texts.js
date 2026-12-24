@@ -56,8 +56,6 @@ const S = {
 
   // the one small wish at the edge
   'wish.choose': ['Kies je eerste vriend', '选择第一位朋友'],
-  'wish.stuff': ['Zoek riet en kwarts voor een lantaarn', '找芦苇和石英来做灯笼'],
-  'wish.make': ['Maak een lantaarn aan de werkbank', '去工作台做一盏灯笼'],
   'wish.friend': ['Hier vlakbij loopt {n}', '{n}就在附近'],
   'wish.any': ['Hier vlakbij loopt iemand nieuw', '附近有新面孔'],
   'wish.nest': ['Iemand kan hulp gebruiken: {n}', '有人需要帮忙：{n}'],
@@ -90,12 +88,6 @@ const S = {
   'hab.lay': ['Hier leggen', '放在这里'],
   'hab.again': ['Doe het nog eens voor', '再示范一次'],
   'say.shy': ['Verlegen. Sta even stil, dan komt hij', '它有点害羞。站着别动，它会过来'],
-  // the lantern you throw out in the world (echo/throw.js)
-  'catch.why': ['Mis: {w}', '没抓到：{w}'],
-  'catch.saw': ['Mis: hij had je gezien', '没抓到：它看见你了'],
-  'catch.near': ['Het scheelde maar weinig', '就差一点点'],
-  'catch.full': ['Je hebt geen plaats meer voor een nieuwe vriend', '你已经没有位置收新朋友了'],
-  'catch.none': ['Maak eerst een lantaarn', '先做一盏灯笼'],
   // the page to make lanterns (echo/book_make.js)
   'make.one': ['Maken', '做一盏'],
   'make.have': ['Je hebt er {n}', '你有{n}盏'],
@@ -105,15 +97,18 @@ const S = {
   'make.stuff': ['In je tas', '背包里'],
   'make.crystals': ['kristallen', '共鸣晶'],
   'make.crystal.of': ['Van twee kristallen maak je een papieren lantaarn. Ze zweven boven het gras.', '两块共鸣晶可以做一盏纸灯笼。它们飘在草地上。'],
+  // what a lantern is for (echo/light.js)
+  'light.set': ['Neerzetten', '放在这里'],
+  'light.lead': ['Volg het licht', '跟着光走'],
+  'light.take': ['Oppakken', '收起来'],
+  'light.no': ['Hier blijft hij niet staan', '这里放不稳'],
+  'light.back': ['Je oudste lantaarn zit weer in je tas', '最早放的那盏灯笼回到背包里了'],
+  'light.fly': ['Het licht wijst de weg: {n}', '灯光为你带路：{n}'],
   'make.at.reed': ['Groeit aan de waterkant en in het gras.', '长在水边和草地里。'],
   'make.at.quartz': ['Ligt bij de rotsen, op elk eiland.', '在石头旁边，每个岛上都有。'],
   'make.at.jade': ['Ligt waar water stroomt en hoog in de bergen.', '在流水边和高山上。'],
   'make.at.amber': ['Ligt onder oude bomen en in de warme heuvels.', '在老树下和暖和的山丘上。'],
   'make.at.star': ['Valt op de hoogste toppen en bij de Inktvijver.', '落在最高的山顶和墨池边。'],
-  'how.pick': ['Raap dit op voor een lantaarn', '捡起来，可以做灯笼'],
-  'how.make': ['Genoeg voor een lantaarn. Maak hem in je boek', '材料够了，在图鉴里做一盏灯笼'],
-  'how.throw': ['Sluip dichtbij. Houd de lantaarn vast en laat los', '悄悄靠近，按住灯笼，再松手'],
-  'how.throw.key': ['Sluip dichtbij. Houd F vast en laat los', '悄悄靠近，按住 F，再松手'],
   'say.offline': ['Geen verbinding. Alles wordt bewaard.', '暂时没有网络，进度会保存。'],
   'say.online': ['Weer verbonden', '网络恢复了'],
   'say.gone': ['Die is net weggelopen', '它刚刚走开了'],
@@ -167,10 +162,8 @@ const S = {
   'duel.speed': ['Snelheid', '速度'],
   'duel.later': ['Later aan de beurt', '行动推后'],
   'duel.skips': ['Zzz', '呼…'],
-  'duel.lantern': ['Lantaarn', '灯笼'],
   'duel.change': ['Wisselen', '换伙伴'],
   'duel.leave': ['Weggaan', '离开'],
-  'duel.throw': ['Welke lantaarn gooi je?', '用哪一盏灯笼？'],
   'duel.who': ['Wie komt er naar voren?', '换谁上前？'],
   'duel.next': ['Wie neemt het over?', '接下来谁上？'],
   'duel.bye': ['Rustig afscheid nemen?', '就此道别吗？'],
@@ -183,9 +176,6 @@ const S = {
   'duel.isroot': ['Vast: wisselen kan nu niet', '被缠住了，暂时不能换'],
   'duel.won': ['Mooi gedaan, {name}!', '{name}，真漂亮！'],
   'duel.lost': ['Even samen uitrusten', '一起歇一会儿吧'],
-  'duel.caught': ['{name} gaat met je mee', '{name}跟你走了'],
-  'duel.once': ['{name} zit nog even bij je. Eén lantaarn?', '{name}还在你身边坐着。扔一盏灯笼吗？'],
-  'duel.letgo': ['Laat maar gaan', '让它回家吧'],
   'duel.open': ['Nu open', '露出破绽'],
   'duel.broken': ['Gestopt', '打断了'],
   'duel.carried': ['Je bent weer veilig. Niets is weg.', '你已回到安全的地方，什么都没少。'],
@@ -431,8 +421,7 @@ const S = {
   'key.look': ['muis', '鼠标'],
   'key.do': ['E', 'E'],
 
-  // befriending, battles and growing up (written by the parts that show them)
-  'tap.now': ['Tik als de ringen elkaar raken', '圆环相遇时点一下'],
+  // battles and growing up (written by the parts that show them)
   special: ['Speciaal', '绝招'],
   // trials: rocks to push, roads of jumps (echo/trials.js)
   'trial.push': ['Schuiven', '推石头'], 'trial.run': ['Rennen', '开跑'], 'trial.how': ['Veeg om te lopen. Duw elke steen op een gouden ring.', '滑动来走路，把每块石头推到金环上。'],

@@ -7,8 +7,9 @@ import { createCombat } from '../../web/sky/combat/rules.js';
 import { hit, DOWN } from '../../web/sky/combat/rt_hits.js';
 import { DT } from '../../web/sky/combat/rt_space.js';
 import { createCombatView } from '../../web/sky/combat/view.js';
-import { WEIGH, LONGEST, MATTER, weigh } from '../../web/sky/combat/view_impact.js';
-import { classOf, pop } from '../../web/sky/combat/view_numbers.js';
+import { WEIGH, LONGEST, LEAVES, MATTER, SPILL, weigh } from '../../web/sky/combat/view_impact.js';
+import { INK } from '../../web/sky/combat/view_ink.js';
+import { classOf, pop, createNumbers } from '../../web/sky/combat/view_numbers.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 
 globalThis.self ??= globalThis;
@@ -82,6 +83,8 @@ test('light < third < heavy < full bar < last blow; nothing stands still longer 
   for (let i = 1; i < row.length; i++) for (const k of ['still', 'amp']) assert.ok(row[i][k] >= row[i - 1][k], k);
   for (const k in WEIGH) assert.ok(weigh(k, true).still <= LONGEST && WEIGH[k].still * 1000 <= 110);
   for (const s of SPECIES) assert.ok(MATTER[s.id], s.id + ' has something that comes off');
+  for (const k in INK) assert.ok(k === 'physical' || SPILL[k], k + ' looks like itself');
+  for (const id in MATTER) assert.ok(LEAVES[id]?.[0] && LEAVES[id][1] > 0, id + ' leaves one small thing');
   assert.equal(classOf({ type: 'hit', crit: true, tier: 'light' }), 'crit'); assert.equal(classOf({ type: 'hit', tier: 'heavy' }), 'heavy'); assert.ok(pop(.07) > 1.3 && pop(.5) === 1 && pop(0) < .5);
 });
 
@@ -108,4 +111,16 @@ test('the picture of a whole fight: nobody but the two who touch stands still, t
     view.dispose(); for (const b of models.values()) beasts.free(b);
   }
   assert.equal(scene.children.length, 1);
+});
+
+test('numbers never print over each other, also right under the top bar', () => {
+  const was = globalThis.document; globalThis.document = { createElement: () => ({ style: {} }) };
+  try {
+    let now = 1000; const made = [], camera = new T.PerspectiveCamera(50, 844 / 390, .1, 100); camera.position.set(0, 0, 6); camera.updateMatrixWorld();
+    const N = createNumbers({ field: { append: el => made.push(el) }, camera, settings: {}, clock: () => now });
+    const blow = { type: 'hit', amount: 27, tier: 'light', x: 0, y: 2.2, z: 0, from: { x: -2, y: 0, z: 0 }, to: { id: 'one', species: 'geodor', stage: 1 } };
+    for (let i = 0; i < 3; i++) { N.add({ ...blow }); for (let k = 0; k < 10; k++) { now += 17; N.draw(844, 390); } }
+    const y = made.map(el => +/px,(-?\d+)px/.exec(el.style.transform)[1]).sort((a, b) => a - b);
+    assert.equal(y.length, 3); assert.ok(y[0] >= 84 && y[1] - y[0] >= 18 && y[2] - y[1] >= 18, 'below each other: ' + y);
+  } finally { globalThis.document = was; }
 });

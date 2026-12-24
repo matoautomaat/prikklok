@@ -35,7 +35,7 @@ export function createNight({ w, C, look, you, resto = () => null, duel = () => 
       m.z += min( k.x * 0.22, 0.9 ); c = tone * ( on * f * k.y * skNight * smoothstep( 0.8, 2.0 + k.x * 1.6, d ) * ( 1.0 - 0.45 * smoothstep( fogNear, fogFar, d ) ) ); gl_Position = projectionMatrix * m; gl_PointSize = on * skNight > 0.004 ? max( 3.0, px * k.x / d ) : 0.0; }`,
     fragmentShader: `varying vec3 c; void main() { float r = length( gl_PointCoord - 0.5 ) * 2.0; if ( r > 1.0 ) discard; float a = pow( 1.0 - r, 2.4 ) * 0.8 + pow( max( 0.0, 1.0 - r * 3.4 ), 2.0 ) * 0.7; gl_FragColor = vec4( c * a, 1.0 );\n#include <colorspace_fragment>\n}` });
   const glows = new THREE.Points(g, mat); glows.frustumCulled = false; glows.renderOrder = 4; glows.name = 'glows'; group.add(glows);
-  look.glows?.(lights.filter(l => l.soft).map(l => ({ x: l.x, y: l.y, z: l.z, r: l.soft[0], power: l.soft[1], color: l.tone, get lit() { return dusk.value > l.turn; } })));
+  const SOFT = lights.filter(l => l.soft).map(l => ({ x: l.x, y: l.y, z: l.z, r: l.soft[0], power: l.soft[1], color: l.tone, get lit() { return dusk.value > l.turn; } })), extra = l => look.glows?.([...SOFT, ...l]); extra([]); // extra: the lanterns that you put down yourself (echo/light.js)
   // ---- your own lantern: red caps, warm paper, a tassel. It hangs from your left hand and swings along
   const P = [], N = [], K = [], I = []; const ring = (r, y, c, slope = 0) => { for (let i = 0; i <= 12; i++) { const a = i / 12 * Math.PI * 2; P.push(Math.cos(a) * r, y, Math.sin(a) * r); const l = Math.hypot(1, slope); N.push(Math.cos(a) / l, slope / l, Math.sin(a) / l); K.push(...c); } }, RED = [0.10, 0.012, 0.006], PAPER = [1, 0.60, 0.24], PALE = [1, 0.74, 0.40];
   const LINES = [[0.004, 0, RED], [0.004, -0.13, RED], [0.034, -0.13, RED, 1], [0.042, -0.15, RED], [0.046, -0.15, PAPER, 0.8], [0.083, -0.19, PAPER, 0.4], [0.094, -0.235, PALE], [0.083, -0.28, PAPER, -0.4], [0.046, -0.32, PAPER, -0.8], [0.042, -0.32, RED], [0.032, -0.342, RED, -1], [0.010, -0.342, RED], [0.013, -0.42, RED], [0.001, -0.425, RED, -1]];
@@ -59,6 +59,6 @@ export function createNight({ w, C, look, you, resto = () => null, duel = () => 
   // ---- the figures in the sky: found once, for good
   const names = { turtle: 1, wok: 1, dragon: 1 }; if (look.stars) look.stars.on = key => { if (!names[key] || save?.told?.('star.' + key)) return; save?.tell?.('star.' + key); ui?.say?.(t('star.' + key), { ms: 3600 }); };
   lampsOn(1);
-  return { lights, get on() { return on; }, update(dt) { lampsOn(dt); mat.uniforms.px.value = w.renderer.domElement.height * w.camera.projectionMatrix.elements[5] * 0.5; carry(dt); glows.visible = U.dark.value > 0.02; },
+  return { lights, extra, get on() { return on; }, update(dt) { lampsOn(dt); mat.uniforms.px.value = w.renderer.domElement.height * w.camera.projectionMatrix.elements[5] * 0.5; carry(dt); glows.visible = U.dark.value > 0.02; },
     dispose() { w.scene.remove(group); g.dispose(); mat.dispose(); lg.dispose(); look.glows?.([]); look.torch?.(0, -999, 0, 0); if (look.stars) look.stars.on = null; } };
 }

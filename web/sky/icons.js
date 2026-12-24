@@ -61,7 +61,7 @@ const A = {
   offline: P('M9 24.500a5.500 5.500 0 0 1 .3-11 7.500 7.500 0 0 1 14.300 1.800 4.700 4.700 0 0 1 1.400 8.700', T) + P('M12.500 19.500l7 7M19.500 19.500l-7 7'),
   turn: P('M7 5h9a2 2 0 0 1 2 2v7M18 27H7a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2', S) + P('M14 17.500h12a2 2 0 0 1 2 2V26a2 2 0 0 1-2 2H14a2 2 0 0 1-2-2v-6.500a2 2 0 0 1 2-2Z') + P('M22 5.500c3 .5 5 2.500 5.500 6M24.500 9.500l3 2.500 2-3.300', T),
   pause: P('M12 8v16M20 8v16', ' stroke-width="3"'), minus: P('M8 16h16'), plus: P('M8 16h16M16 8v16'),
-  // the monster book and the name at the top: not caught yet (an open lantern), caught (a full one), not met, an old strong one
+  // the monster book and the name at the top: not a friend yet (an open lantern), a friend (a full one), not met, an old strong one
   lamp0: P('M12.500 7h7M16 7V3.500M13 25.500h6M16 25.500v3.500') + P('M11 10.500c-4 3-4 8.500 0 11.500h10c4-3 4-8.500 0-11.500Z'),
   lamp1: P('M12.500 7h7M16 7V3.500M13 25.500h6M16 25.500v3.500') + P('M11 10.500c-4 3-4 8.500 0 11.500h10c4-3 4-8.500 0-11.500Z', ' fill="currentColor"'),
   ask: P('M11 11.500c.4-3.600 2.600-5.300 5.300-5.300 3.200 0 5.500 2 5.500 5.100 0 4.200-5.600 4.700-5.600 9.200M16.200 26.300v.1', ' stroke-width="3"'),
