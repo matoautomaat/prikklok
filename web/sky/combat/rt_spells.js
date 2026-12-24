@@ -618,7 +618,7 @@ export function stepSpells(F) {
   }
   for (const e of F.enemies) {
     e.idle = e.cue || e.side === 'friend' || !e.hp ? 0 : (e.idle || 0) + DT;
-    tick(e, ['down', 'drained']); flying(F, e);
+    if (e.down > 0 || e.drained > 0) tick(e, ['down', 'drained']); if (e.fly) flying(F, e); // SPEED
   }
   friends(F); helpers(F);
   // The last bits of a sine differ between phone and server: whatever travels is put on the same grid as the animals.

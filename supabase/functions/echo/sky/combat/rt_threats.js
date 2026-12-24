@@ -125,12 +125,14 @@ function lifeAt(raw, i, boss, level, species) {
   const second = i && !raw.pack, plain = ((second ? 60 : 139) + 4 * level) * lifeOf(species, second);
   return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20)) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
 }
+// SPEED: every field an animal can ever get stands there from the beginning, so that all animals have one shape and the engine finds them quickly.
+const BLANK = { cue: undefined, string: undefined, queue: undefined, last: undefined, fly: undefined, shove: undefined, skid: undefined, round: undefined, leap: undefined, back: undefined, weak: undefined, stuck: undefined, gap: undefined, part: undefined, bend: undefined, struck: undefined, beat: undefined, landed: undefined, soft: undefined, count: undefined, twice: undefined, wheel: undefined, mend: undefined, mendAt: undefined, calling: undefined, called: undefined, spur: undefined, sees: undefined, limp: undefined, rattle: undefined, shaken: undefined, held: undefined, glance: undefined, met: undefined, met21: undefined, lost: undefined, sprang: undefined, wary: undefined, pain: undefined, firm: undefined, nerve: undefined, gravity: undefined, wind: undefined, shadow: undefined, frost: undefined, shock: undefined, vulnerable: undefined, ember: undefined, burnSkill: undefined, drained: undefined, down: undefined, idle: undefined, rate: undefined, side: undefined, bite: undefined, again: undefined, puddle: undefined, move: undefined, leads: undefined, job: undefined, pack: undefined, temper: undefined, stationary: undefined, dummy: undefined, startled: undefined, drill: undefined, elder: undefined, home: undefined };
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
   const family = raw.family || kind?.family || 'storm';
   return {
-    ...raw, x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0, yaw: raw.yaw ?? 0, level, family, boss, max, hp: raw.hp ?? max, helper: i > 0 && !!raw.max, // called by a boss: its fight stays as it was
+    ...BLANK, ...raw, x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0, yaw: raw.yaw ?? 0, level, family, boss, max, hp: raw.hp ?? max, helper: i > 0 && !!raw.max, // called by a boss: its fight stays as it was
     phase: 1, shield: 0, lift: 0, stagger: 0, stun: 0, broken: 0, flinch: 0, windup: 0, wet: raw.wet || 0, burn: 0,
     metal: raw.metal ?? (family === 'stone' || boss === 'sovereign'), reacts: {}, poison: 0, slow: 0,
     capturable: false, // a fight never holds an animal back at its last breath, whatever an older page asks for
@@ -292,7 +294,7 @@ function advance(F, e, q) {
       F.blow.t = F.t;
       const left = s.route.range, delta = Math.min(left, DASH * dt);
       const next = trace(F, e, s.yaw, delta), gone = dist(e, next);
-      live = left > delta && gone >= delta - 1e-6;
+      live = left > delta + 1e-6 && gone >= delta - 1e-6; // SPEED: a last step of exactly one step ends here on every phone
       // The way was shorter than it wanted: it runs its head into what stands there.
       if (!live && q.own && natureOf(e).wall && s.short > .2) { q.stopped = natureOf(e).wall; emit(F, 'bonk', e, { shape: { ...s } }); }
       if (!live) { const time = rammed(F, e, q, s); if (time) { q.stopped = time; emit(F, 'bonk', e, { shape: { ...s } }); } } // GIANT: nian in the rock

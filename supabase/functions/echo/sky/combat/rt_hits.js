@@ -286,10 +286,28 @@ export function hurt(F, s) {
   return true;
 }
 
-const timers = ['wet', 'stun', 'broken', 'burn', 'ember', 'flinch', 'vulnerable', 'shock', 'frost', 'slow', 'gravity', 'wind', 'shadow', 'poison', 'nerve', 'firm'];
+const less = v => v - DT < 1e-8 ? 0 : v - DT; // as tick(), written out: this runs for every animal at every step
+function timers(e) { // SPEED
+  if (e.wet > 0) e.wet = less(e.wet);
+  if (e.stun > 0) e.stun = less(e.stun);
+  if (e.broken > 0) e.broken = less(e.broken);
+  if (e.burn > 0) e.burn = less(e.burn);
+  if (e.ember > 0) e.ember = less(e.ember);
+  if (e.flinch > 0) e.flinch = less(e.flinch);
+  if (e.vulnerable > 0) e.vulnerable = less(e.vulnerable);
+  if (e.shock > 0) e.shock = less(e.shock);
+  if (e.frost > 0) e.frost = less(e.frost);
+  if (e.slow > 0) e.slow = less(e.slow);
+  if (e.gravity > 0) e.gravity = less(e.gravity);
+  if (e.wind > 0) e.wind = less(e.wind);
+  if (e.shadow > 0) e.shadow = less(e.shadow);
+  if (e.poison > 0) e.poison = less(e.poison);
+  if (e.nerve > 0) e.nerve = less(e.nerve);
+  if (e.firm > 0) e.firm = less(e.firm);
+}
 export function tickStatuses(F, e) {
   const broken = e.broken;
-  tick(e, timers);
+  timers(e);
   slide(F, e);
   if (broken && !e.broken) e.stagger = 0;
   if (e.burn && !e.ember) {
