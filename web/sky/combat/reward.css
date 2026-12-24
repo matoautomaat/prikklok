@@ -50,6 +50,7 @@
 .rt-won-xp.is-wait { height:20px; gap:5px } .is-wait i { width:6px; height:6px; border-radius:50%; background:#ffe9b4; animation:rt-wait .9s ease-in-out infinite alternate } .is-wait i:nth-child(2) { animation-delay:.2s } .is-wait i:nth-child(3) { animation-delay:.4s }
 @keyframes rt-wait { from { opacity:.25 } }
 .sky .rt-won.calm,.sky .rt-won.calm .rt-won-list>* { transition:opacity .2s; transform:none } .calm .is-wait i { animation:none }
+.sky:has(.rt-won.on) .sky-wish,.sky:has(.rt-won.on) .sky-bag { opacity:0; transition:opacity .2s } /* they come back when the card has gone */
 .sky:not([data-view=play]) .rt-won { display:none }
 
 /* A phone lying down is low: the stick stays in sight. */
