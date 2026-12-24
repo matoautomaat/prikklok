@@ -5,7 +5,7 @@ const two = (a, b) => [{ at: a, note: 0 }, { at: b, note: 4 }];
 
 const HOPS = [[16.3, 4.7], [17.5, 5.1], [19.6, 6.2], [20.7, 6.8], [20.3, 9.1]], DRUMS = two([18.0, 9.2], [15.7, 8.5]);
 const WICKS = [{ at: [26.5, 36.1] }, { at: [29.5, 37.6] }, { at: [32.1, 35.7] }];
-const CUPS = [{ at: [13.4, 25.7], takes: 1 }, { at: [19.6, 25.7], takes: 0 }], TEA = [{ at: [18.6, 28.9] }, { at: [13.6, 22.6] }];
+const CUPS = [{ at: [13.4, 25.7], takes: 1, up: 0.3 }, { at: [19.6, 25.7], takes: 0, up: 0.3 }], TEA = [{ at: [18.6, 28.9] }, { at: [13.6, 22.6] }];
 const VANES = (a, b) => [{ at: [42.4, 9.4], n: 4, from: a, goal: 0 }, { at: [47.4, 8.2], n: 4, from: b, goal: 0 }], DANCE = [[48.4, 11.2], [45.2, 5.6], [41.4, 6.4], [40.4, 11.4]];
 const STALKS = [{ at: [-61.5, 3.4], note: 0 }, { at: [-63.3, 5.1], note: 2 }, { at: [-64.3, 2.9], note: 4 }];
 const FLAGS = [{ at: [31.6, -70.4] }, { at: [36.7, -70.2] }, { at: [35.6, -73.4] }];
@@ -16,7 +16,7 @@ const KNOCK = { name: 'slide', done: 'land_stone' }, WIND = { name: 'fold', done
 
 export const HOMES_A = [
   {
-    id: 'bambas', land: 'isles', area: 'meadow', at: [19, 6], r: 7, wait: [15.2, 6.4], tap: 'attack',
+    id: 'bambas', land: 'isles', area: 'meadow', at: [19, 6], r: 7, wait: [15.2, 6.4], bare: [[16.6, 5], [18.2, 5.8], [19.8, 6.6], [20.6, 7.9], [18.6, 7]].map(([x, z]) => [x, z, 1.35]), tap: 'attack',
     name: ['Het hinkelbosje', '跳跳竹林'],
     find: ['Vlak bij het kamp lopen pootafdrukken naar beneden, naar de beek in het oosten.', '营地旁的脚印往下走，一直通到东边的小溪。'],
     line: ['Je sprong hem na over de stenen, kort en lang. Nu groeit er weer bamboe bij de beek.', '你学着它在石头上一小步一大步地跳。溪边又长出了竹子。'],
@@ -33,7 +33,7 @@ export const HOMES_A = [
     ],
   },
   {
-    id: 'vonkel', land: 'isles', area: 'meadow', at: [29, 34.6], r: 7, wait: [29.3, 33.2], tap: 'call',
+    id: 'vonkel', land: 'isles', area: 'meadow', at: [29, 34.6], r: 7, wait: [29.3, 33.2], bare: [[29.3, 35.3, 1.2]], tap: 'call',
     name: ['Het lichtjespad', '点灯小路'],
     find: ['Langs de weg naar de vuurheuvels gloeien kleine vonkjes in het gras.', '去火山丘的路边，草丛里有小火星在发亮。'],
     line: ['Je stak de lantaarns aan in de volgorde van zijn staart. Zijn nest is weer warm.', '你照着它尾巴指的顺序点亮了灯。它的小窝又暖和了。'],
@@ -50,7 +50,7 @@ export const HOMES_A = [
     ],
   },
   {
-    id: 'theepo', land: 'castle', area: 'castle', at: [16.5, 25.8], r: 8, wait: [16.5, 27.2], tap: 'call',
+    id: 'theepo', land: 'castle', area: 'castle', at: [16.5, 25.8], r: 8, wait: [16.5, 27.2], bare: [[16.5, 24.1, 1.1], [16.5, 27.6, 1.3]], tap: 'call',
     name: ['Het theetuintje', '小茶园'],
     find: ['In het kasteeldorp loopt een spoor van koperen pootjes van de weg naar het gras.', '城堡村里，一串铜色的小脚印从路上走进草地。'],
     line: ['Je liet het bronwater in twee kommetjes lopen en legde er thee in. Hij floot van blijdschap.', '你把泉水引进两只小茶杯，再放上茶叶。它高兴得吹起了哨。'],
@@ -83,14 +83,14 @@ export const HOMES_A = [
     ],
   },
   {
-    id: 'mosso', land: 'isles', area: 'grove', at: [-63, 4], r: 6, wait: [-63, 7.1], tap: 'attack',
+    id: 'mosso', land: 'isles', area: 'grove', at: [-63, 4], r: 6, wait: [-63, 7.1], bare: [[-63, 7.1, 0.9]], tap: 'attack',
     name: ['De mossige slaapkuil', '苔藓小窝'],
     find: ['In het oude bos loopt een breed mossig spoor naar een plek vol paddenstoelen.', '老树林里，一串宽宽的苔藓脚印通向一片蘑菇。'],
     line: ['Je zette de hoeden terug op hun paddenstoelen en bleef even stil. Hij slaapt er heerlijk.', '你把蘑菇帽放回原处，又安静地陪了一会儿。它睡得可香了。'],
     print: { kind: 'paw', color: '#4c6b2c', size: 0.36 }, call: { name: 'note', n: -5, on: 'bs', vol: 0.7 },
     steps: [
       { kind: 'follow', marks: [[-47.4, 11.4], [-53, 8.8], [-59.2, 6]], r: 2.2, say: null },
-      { kind: 'place', things: [{ at: [-60.7, 6.9] }, { at: [-66.2, 5.4] }, { at: [-65.3, 0.9] }], holes: STALKS.map((q, i) => ({ at: q.at, takes: [1, 2, 0][i] })), r: 1.5, keeps: 'caps', say: ['De hoeden zijn van de paddenstoelen gewaaid. Kijk naar de kleur van de steel.', '蘑菇帽被风吹掉了。看看菌柄的颜色。'] },
+      { kind: 'place', things: [{ at: [-60.7, 6.9] }, { at: [-66.2, 5.4] }, { at: [-65.3, 0.9] }], holes: STALKS.map((q, i) => ({ at: q.at, takes: [1, 2, 0][i], up: [0.62, 0.8, 0.5][i] })), r: 1.5, keeps: 'caps', say: ['De hoeden zijn van de paddenstoelen gewaaid. Kijk naar de kleur van de steel.', '蘑菇帽被风吹掉了。看看菌柄的颜色。'] },
       { kind: 'still', at: [-62.9, 3.8], r: 1.4, s: 4, keeps: 'moss', say: ['Hij gaapt. Sta even heel stil in de schaduw.', '它打了个哈欠。在树荫下安静地站一会儿吧。'] },
     ],
     again: [
@@ -107,7 +107,7 @@ export const HOMES_A = [
     print: { kind: 'bird', color: '#33507a', size: 0.28 }, call: { name: 'note', n: 7, on: 'fl', vol: 0.5 },
     steps: [
       { kind: 'follow', marks: [[44, -59.9], [40.2, -64.1], [36.2, -68.4]], r: 2, say: null },
-      { kind: 'place', things: [{ at: [37, -72] }, { at: [32.4, -68.4] }], holes: [{ at: [32.2, -72.7], takes: 0 }, { at: [33.9, -73.2], takes: 1 }], r: 1.6, keeps: 'perch', say: ['Zijn zitstok is gebroken. De takken liggen nog hier.', '它的栖木断了，树枝还在附近。'] },
+      { kind: 'place', things: [{ at: [37, -72] }, { at: [32.4, -68.4] }], holes: [{ at: [32.2, -72.8], takes: 0, up: 1.06 }, { at: [33.9, -73.1], takes: 1, up: 1.06 }], r: 1.6, keeps: 'perch', say: ['Zijn zitstok is gebroken. De takken liggen nog hier.', '它的栖木断了，树枝还在附近。'] },
       { kind: 'light', spots: FLAGS, order: [1, 0, 2], look: true, r: 1.6, label: ['Hijs de vlag', '升起小旗'], keeps: 'flags', say: ['Zijn vleugel wijst. Hijs daar de vlag.', '它的翅膀指向一边，去把那里的小旗升起来。'] },
     ],
     again: [
@@ -123,7 +123,7 @@ export const HOMES_A = [
     print: { kind: 'hoof', color: '#5b4a86', size: 0.24 }, call: { name: 'note', n: 4, on: 'bl', vol: 0.6 },
     steps: [
       { kind: 'follow', marks: [[1.1, -46], [1.3, -51.4], [1.7, -57], [2.4, -60.8]], r: 2.2, say: null },
-      { kind: 'place', things: [{ at: [7.7, -61.6] }], holes: [{ at: PODS[2].at, takes: 0 }], r: 1.7, keeps: 'pod', say: ['Er is een klok van zijn steel gevallen.', '有一个铃铛从花茎上掉下来了。'] },
+      { kind: 'place', things: [{ at: [7.7, -61.6] }], holes: [{ at: PODS[2].at, takes: 0, up: 1.02 }], r: 1.7, keeps: 'pod', say: ['Er is een klok van zijn steel gevallen.', '有一个铃铛从花茎上掉下来了。'] },
       { kind: 'repeat', spots: PODS, tune: [0, 2, 1], r: 1.7, keeps: 'bloom', say: ['Klein, groot of lang: elke klok klinkt anders. Speel hem na.', '小的、大的、长的，每个铃铛声音都不一样。跟着它敲吧。'] },
     ],
     again: [
@@ -133,14 +133,14 @@ export const HOMES_A = [
     ],
   },
   {
-    id: 'dakko', land: 'isles', area: 'meadow', at: [18, -18], r: 7, wait: [17.9, -17.2], tap: 'attack',
+    id: 'dakko', land: 'isles', area: 'meadow', at: [18, -18], r: 7, wait: [17.9, -17.2], bare: [[17.9, -21.2, 2.2], [17.9, -18.8, 1.2]], tap: 'attack',
     name: ['Het schubbendak', '鳞瓦小屋'],
     find: ['Aan de oever ten noordoosten van het kamp ligt een hutje zonder dak.', '营地东北边的溪岸上，有一间没了屋顶的小屋。'],
     line: ['Je legde de losse schubben terug op zijn dak. Nu blijft hij droog als het regent.', '你把散落的鳞瓦放回屋顶。下雨时它再也不会淋湿了。'],
     print: { kind: 'claw', color: '#7a4634', size: 0.28 }, call: { name: 'note', n: -3, on: 'pp', vol: 0.7 },
     steps: [
       { kind: 'follow', marks: [[17.5, -7.6], [17.6, -11], [17.8, -14.4]], r: 2.2, say: null },
-      { kind: 'place', things: [{ at: [21.4, -16.2] }, { at: [21.9, -20.6] }, { at: [14.2, -16.4] }], holes: [{ at: [16.2, -20.3], takes: 2 }, { at: [17.9, -20.5], takes: 0 }, { at: [19.6, -20.3], takes: 1 }], r: 1.6, keeps: 'roof', say: ['Zijn dak ligt langs de oever. Leg elke schub in de rij met zijn kleur.', '屋顶的鳞瓦散在溪边。把每一片放回同样颜色的那一排。'] },
+      { kind: 'place', things: [{ at: [21.4, -16.2] }, { at: [21.9, -20.6] }, { at: [14.2, -16.4] }], holes: [{ at: [16.2, -20.3], takes: 2, up: 1.12 }, { at: [17.9, -20.3], takes: 0, up: 1.12 }, { at: [19.6, -20.3], takes: 1, up: 1.12 }], r: 1.6, keeps: 'roof', say: ['Zijn dak ligt langs de oever. Leg elke schub in de rij met zijn kleur.', '屋顶的鳞瓦散在溪边。把每一片放回同样颜色的那一排。'] },
       { kind: 'light', spots: EMBERS, order: null, r: 1.6, label: ['Maak warm', '点暖石'], keeps: 'warm', say: ['Nu nog warmte. Wrijf de twee vuurstenen warm.', '还缺一点温暖，把两块暖石搓热吧。'] },
     ],
     again: [
@@ -149,7 +149,7 @@ export const HOMES_A = [
     ],
   },
   {
-    id: 'geodor', land: 'peak', area: 'peak', at: [-15, 37], r: 8, wait: [-15.1, 38.6], tap: 'attack',
+    id: 'geodor', land: 'peak', area: 'peak', at: [-15, 37], r: 8, wait: [-15.1, 38.6], bare: [[-15.1, 35.8, 1.4]], tap: 'attack',
     name: ['De kristallen luwte', '水晶避风角'],
     find: ['Aan de voet van de reuzenberg lopen hoefafdrukken naar drie losse rotsen.', '巨人山脚下，一串蹄印通向三块松动的岩石。'],
     line: ['Je draaide de rotsen tot een muur tegen de wind. Achter die muur groeien nu kristallen.', '你把岩石转成了一道挡风的墙。墙后面长出了水晶。'],

@@ -81,7 +81,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     for (const kind in o.art.things ?? {}) { const q = shownStep(o, kind); if (!q) continue; const [s, done, now_] = q;
       o.art.things[kind].forEach((m, i) => { const D = m.userData; D.yaw ??= m.rotation.y; D.home ??= m.position.clone(); D.bump ??= 0;
         if (kind === 'turn') { const P = s.parts[i], v = done ? P.goal : now_ ? o.play.state[i] : P.from; D.to = D.yaw - v / P.n * PI * 2; if (at_once) m.rotation.y = D.to; }
-        if (kind === 'place') { const st = done ? s.holes.findIndex(h => h.takes === i) : now_ ? o.play.state.indexOf(i) : -1, hole = st >= 0 ? s.holes[st] : null; D.goal = hole ? new THREE.Vector3(hole.at[0], hole.y ?? ground(...hole.at), hole.at[1]) : D.home; if (at_once) m.position.copy(D.goal); } }); }
+        if (kind === 'place') { const st = done ? s.holes.findIndex(h => h.takes === i) : now_ ? o.play.state.indexOf(i) : -1, hole = st >= 0 ? s.holes[st] : null; D.goal = hole ? new THREE.Vector3(hole.at[0], hole.y ?? ground(...hole.at, o.y + 3) + (hole.up ?? 0), hole.at[1]) : D.home; if (at_once) m.position.copy(D.goal); } }); }
   }
   function send(o) { // in order, one after the other; without a line it waits and tries again
     if (o.sending || !o.out.length) return; o.sending = true; const q = o.out[0];

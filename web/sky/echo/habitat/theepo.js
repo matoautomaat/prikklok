@@ -1,1 +1,39 @@
-export { build } from './plain.js';
+// WOLKENTUIN: the little tea garden of Theepo, on the grass of the castle village. A spring runs out of the rocks; you turn two halves of bamboo until
+// the water reaches both cups, and then you lay the tea in them. Asked: ../rules/homes_a.js; what does what: ../habitat.js.
+import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
+import { bench, maker, hex, blend, rock, branch, bamboo, sprig, waters, motes, clamp, part } from './shapes_a.js';
+import { sheet, stone, leaf } from './shells.js';
+const { sin, cos, PI, atan2 } = Math, LIP = [[15.75, 23.25], [17.25, 23.25]];
+
+export function build({ row, look, U, low, ground, step }) {
+  const B = bench({ row, look, ground }), m = maker(), jade = hex('#4fae86'), mint = hex('#c9ecc4'), rose = hex('#e2705a'), blush = hex('#ffd3bd'), clay = hex('#b5673f'), copper = hex('#d08a52'), tea = hex('#5d8b3a'), young = hex('#b6d765'), bark = hex('#7a5a40'), wood = hex('#b98f62');
+  const T = step('turn').parts.map(p => p.at), H = step('place').holes.map(p => p.at), L = step('place').things.map(p => p.at), gy = ground(16.5, 24), COL = [[jade, mint], [rose, blush]], of = i => COL[step('place').holes[i].takes]; // which colour the cup has
+  // the rocks with the spring
+  for (const [x, z, s, k, u] of [[16.5, 22.1, 0.95, 5, 0.1], [15.5, 22.3, 0.62, 3, 0.05], [17.5, 22.3, 0.66, 6, 0.05], [16.1, 22.75, 0.5, 9, 0.18], [16.95, 22.75, 0.5, 12, 0.2], [14.9, 22.9, 0.36, 8, 0], [18.1, 22.9, 0.34, 2, 0], [16.5, 21.5, 0.8, 15, 0.45]]) rock(m, ground, x, z, s, k, { up: u, flat: 0.85, moss: 0.7 });
+  m.add(sheet(16, 4, (u, v, V) => { const a = u * PI * 2, r = 0.42 + 0.16 * v; V.set(cos(a) * r * 1.5, v * 0.18, sin(a) * r); }), (x, y, z, raw) => blend(hex('#6f7268'), hex('#b9b6a4'), raw.y * 4), { at: [16.5, gy + 0.74, 23.05] });
+  for (let i = 0; i < 13; i++) { const a = i / 13 * PI * 2, x = 16.5 + cos(a) * 0.86, z = 24.0 + sin(a) * 0.62; rock(m, ground, x, z, 0.13 + 0.05 * (i % 3), i + 4); }
+  // tea in low round bushes, with a mat and a table of stone between them
+  for (let i = 0; i < 12; i++) { const a = (i < 6 ? 2.55 : -0.5) + (i % 6) * 0.22, r = 5.6 + 0.75 * (i % 2), x = 16.5 + cos(a) * r, z = 25.6 + sin(a) * r * 0.86, s = 0.46 + 0.08 * (i % 3); m.add(stone(i + 2, 0.78, 2), (p, y, q, raw) => blend(blend(tea, hex('#3f6a30'), 0.6 - raw.y), young, (raw.y - 0.1) * 1.3 + 0.25 * sin(raw.x * 17) * sin(raw.z * 15)), { at: [x, ground(x, z) + 0.22, z], size: [s, s * 0.9, s] }); if (!low) for (let k = 0; k < 4; k++) sprig(m, x + 0.24 * sin(k * 1.7 + i), ground(x, z) + 0.5, z + 0.24 * cos(k * 1.7 + i), k * 1.6, 0.17, tea, young, 3); }
+  for (let i = -5; i <= 5; i++) m.add(new THREE.CylinderGeometry(0.055, 0.055, 1.5, 7), blend(hex('#cdbb7a'), hex('#e9dca6'), (i + 5) % 2).getStyle(), { at: [16.5 + i * 0.112, ground(16.5, 27.5) + 0.02, 27.5], turn: [PI / 2, 0, 0], size: [1, 1, 0.5] });
+  // a bent branch with a copper bell-kettle that never moves far: the sign of the house
+  { const x = 12.7, z = 23.2, y = ground(x, z); branch(m, [[0, 0, 0], [-0.16, 0.9, 0], [0.02, 1.75, 0.04], [0.55, 2.2, 0.12], [1.05, 2.1, 0.2]], 0.12, bark, wood, { at: [x, y, z], seg: 12 }); rock(m, ground, x + 0.2, z + 0.15, 0.24, 7); rock(m, ground, x - 0.25, z + 0.05, 0.2, 9); m.add(new THREE.CylinderGeometry(0.008, 0.008, 0.36, 4), '#5a4436', { at: [x + 1.0, y + 1.93, z + 0.2] }); const kx = x + 1.0, ky = y + 1.52, kz = z + 0.2; m.add(new THREE.SphereGeometry(1, 14, 10), (a, b, c, raw) => blend(clay, copper, 0.5 + raw.y * 0.6), { at: [kx, ky, kz], size: [0.2, 0.17, 0.2] }).add(new THREE.TorusGeometry(0.15, 0.017, 5, 14, PI), copper.getStyle(), { at: [kx, ky + 0.08, kz] }).add(new THREE.SphereGeometry(0.035, 7, 5), '#ffe0a8', { at: [kx, ky + 0.19, kz] }); branch(m, [[0.17, -0.02, 0], [0.28, 0.02, 0], [0.33, 0.14, 0]], 0.045, clay, copper, { at: [kx, ky, kz], seg: 5 }); }
+  // the cups: clay, round, each with a band and a saucer in its own colour
+  H.forEach(([x, z], i) => { const [c, p] = of(i), y = ground(x, z); m.add(new THREE.LatheGeometry([[0, 0.02], [0.4, 0.02], [0.47, 0.08], [0.45, 0.09], [0.2, 0.05], [0, 0.05]].map(q => new THREE.Vector2(...q)), 22), (a, b, d, raw) => blend(c, p, Math.hypot(raw.x, raw.z) > 0.42 ? 0.8 : 0.1), { at: [x, y, z] }).add(new THREE.LatheGeometry([[0, 0.05], [0.16, 0.05], [0.25, 0.12], [0.31, 0.24], [0.33, 0.38], [0.305, 0.385], [0.28, 0.24], [0.2, 0.13], [0, 0.11]].map(q => new THREE.Vector2(...q)), 22), (a, b, d, raw) => (raw.y > 0.2 && raw.y < 0.3 ? p.clone() : blend(c, p, raw.y > 0.35 ? 1 : 0.15)), { at: [x, y, z] }); });
+  // small trays where the tea lies
+  L.forEach(([x, z], i) => m.add(new THREE.CylinderGeometry(0.34, 0.3, 0.05, 18), (a, b, c, raw) => blend(COL[i][0], COL[i][1], Math.hypot(raw.x, raw.z) > 0.29 ? 0.9 : 0.25), { at: [x, ground(x, z) + 0.03, z] }));
+  B.still(B.mesh(m, { name: 'tea garden' }));
+
+  // the half pipes: they swing on a forked post. Right: one end under the spring, the other over the cup
+  const TOP = 0.86, END = 0.52, gut = T.map((p, i) => { const l = LIP[i], h = H[i], a = Math.hypot(l[0] - p[0], l[1] - p[1]), b = Math.hypot(h[0] - p[0], h[1] - p[1]) - 0.04, q = maker(), len = a + b;
+    q.add(sheet(9, 12, (u, v, V) => { const t = u * PI, f = (v * 4) % 1, e = Math.min(f, 1 - f), r = 0.125 * (1 + 0.12 * Math.max(0, 1 - e * 12)); V.set(cos(t) * r, -sin(t) * r + TOP + (END - TOP) * v + 0.02, -a + len * v); }), (x, y, z, raw) => blend(hex('#7fa548'), hex('#dbe38f'), 0.5 + (raw.y - TOP) * 1.4 + 0.3 * sin(raw.z * 24) * 0.4)); branch(q, [[0, 0, 0], [0.02, 0.3, 0], [0, 0.55, 0]], 0.07, bark, wood, { seg: 4 }); q.add(new THREE.SphereGeometry(0.085, 9, 6), '#d9583b', { at: [0, 0.57, 0] }); rock(q, () => 0, 0.14, 0.05, 0.15, i + 3); rock(q, () => 0, -0.12, -0.08, 0.17, i + 6);
+    const o = B.mesh(q, { at: p, yaw: atan2(h[0] - l[0], h[1] - l[1]), name: 'gutter ' + i }); return o; });
+  // the tea: a bundle of three leaves with a ribbon
+  const bundle = i => { const q = maker(); for (let k = 0; k < 5; k++) q.add(leaf(0.26, 0.16), (x, y, z, raw) => blend(COL[i][0], COL[i][1], raw.z * 0.7), { at: [0, 0.07 + 0.012 * k, 0], size: [0.27, 0.27, 0.27], turn: [-0.15, k * 1.257, 0] }); return q.add(new THREE.SphereGeometry(0.055, 8, 6), '#ffe2a0', { at: [0, 0.12, 0] }); }, leaves = L.map((p, i) => B.mesh(bundle(i), { at: p, name: 'tea ' + i }));
+
+  const W = waters(B, U).run([[16.5, gy + 1.28, 22.62], [16.5, gy + 1.2, 22.85], [16.5, gy + 0.93, 23.0]], 0.26, 0, 0).pool(16.5, 23.05, gy + 0.9, a => 0.62 - 0.14 * Math.abs(sin(a)), 0, 0, 20, 2).run([[16.5, gy + 0.9, 23.5], [16.5, gy + 0.82, 23.62], [16.5, gy + 0.1, 23.72]], 0.24, 0, 0).pool(16.5, 24.0, gy + 0.05, a => 0.8 - 0.24 * Math.abs(sin(a)), 0, 0, 22, 3);
+  T.forEach((p, i) => { const l = LIP[i], h = H[i], b = 0.12 * i, y = ground(...p), dx = h[0] - l[0], dz = h[1] - l[1]; W.run([[i ? 16.95 : 16.05, gy + 0.9, 23.15], [l[0], y + TOP - 0.02, l[1]], [(l[0] + h[0]) / 2, y + (TOP + END) / 2 - 0.02, (l[1] + h[1]) / 2], [h[0] - dx * 0.04, y + END - 0.03, h[1] - dz * 0.04]], 0.19, 0.05 + b, 0.7 + b, 18).run([[h[0] - dx * 0.04, y + END - 0.03, h[1] - dz * 0.04], [h[0], y + END - 0.1, h[1]], [h[0], y + 0.27, h[1]]], 0.13, 0.7 + b, 0.8 + b, 6).pool(h[0], h[1], ground(...h) + 0.3, 0.29, 0.8 + b, 0.88 + b, 18, 3); }); W.done(); W.set(0.02);
+  const steam = motes(B, U, Array.from({ length: 14 }, (_, i) => { const h = H[i % 2]; return { x: h[0], z: h[1], y: ground(...h) + 0.5 + 0.085 * i, r: 0.1 + 0.012 * i, c: '#8f9b94', s: 1.0 + 0.09 * i }; }));
+  const pin = B.mesh(bundle(0), { shadow: false, name: 'pin' }); pin.visible = false; void clamp; void part; void bamboo;
+  return { group: B.G, pin, things: { turn: gut, place: leaves }, bodies: [...H.map(([x, z]) => ({ x, z, y: ground(x, z) + 0.4, r: 0.36, h: 0.45 })), ...T.map(([x, z]) => ({ x, z, y: ground(x, z) + 0.6, r: 0.14, h: 0.65 })), { x: 16.5, z: 22.2, y: gy + 1.2, r: 1.15, h: 1.4 }], time: { water: 5, tea: 4 },
+    keep: { water: k => W.set(Math.max(0.02, k)), tea: k => steam.set(k) }, dispose: B.dispose };
+}
