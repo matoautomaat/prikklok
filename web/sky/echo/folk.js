@@ -8,7 +8,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createDrawing, NB, ROW, DATA } from './folk_draw.js';
 import { createDragons } from './folk_dragon.js';
-import { MOVES, LOOKS, FACES, G, NG, FIRM, GRIPS, LONG } from './folk_moves.js';
+import { MOVES, LOOKS, FACES, MOODS, G, NG, FIRM, GRIPS, LONG } from './folk_moves.js';
 
 const { sin, cos, sqrt, min, max, abs, PI, exp, hypot, floor, atan2 } = Math, TAU = PI * 2, clamp = (x, a, b) => (x < a ? a : x > b ? b : x), near = a => ((a + PI) % TAU + TAU) % TAU - PI, ease = t => t * t * (3 - 2 * t);
 export const KINDS = Object.keys(LOOKS);
@@ -32,7 +32,7 @@ async function folk_({ w, look = w.look, kinds = KINDS }) {
   const bodies = new Map();
   function body(key) {
     let K = bodies.get(key); if (K) return K; const REST = D.extras.folk[key].rest, dist = (a, b) => hypot(...[0, 1, 2].map(i => REST[I[b]][i] - REST[I[a]][i])), sub = (a, b) => [0, 1, 2].map(i => REST[I[a]][i] - REST[I[b]][i]), cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
-    K = { REST, L1: dist('ual', 'fal'), L2: dist('fal', 'hal'), K1: dist('thl', 'shl'), K2: dist('shl', 'ftl'), LIMB: {}, LEG: {}, hip: REST[0][1], ankle: REST[I.ftl][1], wide: REST[I.ftl][0] }; K.arm = (K.L1 + K.L2) / STD.arm; K.leg = (K.K1 + K.K2) / 0.761; K.up = REST[I.head][1] / 1.225;
+    K = { REST, parts: !!D.extras.folk[key].face, L1: dist('ual', 'fal'), L2: dist('fal', 'hal'), K1: dist('thl', 'shl'), K2: dist('shl', 'ftl'), LIMB: {}, LEG: {}, hip: REST[0][1], ankle: REST[I.ftl][1], wide: REST[I.ftl][0] }; K.arm = (K.L1 + K.L2) / STD.arm; K.leg = (K.K1 + K.K2) / 0.761; K.up = REST[I.head][1] / 1.225;
     for (const [s, m] of [['l', 1], ['r', -1]]) { const d = sub('fa' + s, 'ua' + s), e = sub('ha' + s, 'fa' + s); K.LIMB[s] = [back(mat(), frame(mat(), ...d, ...cross(d, [0, 0, 1]))), back(mat(), frame(mat(), ...e, ...cross(e, [0, 0, 1]))), back(mat(), frame(mat(), ...e, -0.766 * m, -0.643, 0))]; K.LEG[s] = [['shl', 'thl'], ['ftl', 'shl']].map(([a, b]) => { const q = sub(a.slice(0, 2) + s, b.slice(0, 2) + s); return back(mat(), frame(mat(), ...q, ...cross([0, 0, 1], q))); }); }
     bodies.set(key, K); return K;
   }
@@ -63,6 +63,16 @@ async function folk_({ w, look = w.look, kinds = KINDS }) {
   }
   const plant = P => { for (let i = 0; i < 2; i++) { const m = i ? -1 : 1, q = P.K.wide * P.size; Object.assign(P.F[i], { x: P.x + P.co * m * q, z: P.z - P.si * m * q, y: P.y, yaw: P.yaw, t: -1 }); } };
 
+  // a face of loose pieces: what it wants (MOODS), softly; a blink is quick
+  const FB = ['eyes', 'joy', 'smile', 'talk', 'brow'];
+  function mimic(P, face, dt, big, sq) {
+    const to = MOODS[face] || MOODS.open, f = P.mien ||= Float64Array.from(MOODS.open), u = min(1, dt * 13); for (let i = 0; i < 7; i++) f[i] += (to[i] - f[i]) * (i === 0 || i === 5 ? min(1, dt * 24) : u);
+    const arch = f[1] > 0.5, open = f[5] > 0.14, lid = P.blink < 0.11 ? 0.05 : clamp(f[0], 0.05, 1.2), h = I.head, r = R[h], a = REST[h], s = X[h], kx = big * (1 + sq * 0.10), ky = big * (1 - sq * 0.16);
+    for (const n of FB) {
+      const b = I[n], q = REST[b], dx = (q[0] - a[0]) * kx, dy = (q[1] - a[1]) * ky + (n === 'brow' ? f[6] * 0.007 : 0), dz = (q[2] - a[2]) * kx, o = X[b]; o[0] = s[0] + r[0] * dx + r[3] * dy + r[6] * dz; o[1] = s[1] + r[1] * dx + r[4] * dy + r[7] * dz; o[2] = s[2] + r[2] * dx + r[5] * dy + r[8] * dz; R[b].set(r);
+      const [x, y] = n === 'eyes' ? (arch ? [0, 0] : [1, lid]) : n === 'joy' ? (arch ? [1, clamp(f[1], 0.6, 1)] : [0, 0]) : n === 'smile' ? (open ? [0, 0] : [f[2], f[3]]) : n === 'talk' ? (open ? [f[4], f[5]] : [0, 0]) : [1, 1]; write(P, b, kx * x, ky * y, kx * (y ? 1 : 0));
+    }
+  }
   // ---------------------------------------------------------------- one figure, one moment
   const swing = (a, i, to, firm, dt, soft = 0.55) => { a.v[i] += ((to - a.p[i]) * firm - a.v[i] * 2 * soft * sqrt(firm)) * dt; a.p[i] += a.v[i] * dt; return a.p[i]; };
   function hand(g, side, x, y, z, grip, bend) { const o = side ? G.L : G.R, m = side ? -1 : 1, q = GRIPS[grip] || GRIPS.hang; g[o] = x * m; g[o + 1] = y; g[o + 2] = z; for (let j = 0; j < 6; j++) g[o + 3 + j] = q[j] * (j % 3 ? 1 : m); g[side ? G.fL : G.fR] = bend ?? q[6]; } // x: to the middle is plus, for both
@@ -119,7 +129,7 @@ async function folk_({ w, look = w.look, kinds = KINDS }) {
     { let a0 = 0, z0 = 0; for (let j = 0; j < 3; j++) { const q = I['t' + (j + 1)], l = 1 + j * 0.8, a = swing(Q, 16 + j * 2, drag * 1.5 * l + sin(w0 * (L.bob || 1.6) * 0.9 - j * 0.9) * 0.05 * l, 30 - j * 6, h, 0.35), z = swing(Q, 17 + j * 2, (-dside * 1.5 - tw * 0.8) * l + sin(w0 * 1.2 - j * 1.1 + 2) * 0.05 * l, 28 - j * 6, h, 0.35); child(q); turn(R[q], 0, a, z); if (sq > 0) X[q][1] += sq * 0.06; write(P, q); } }
     child(I.x1); R[I.x1].set(R[I.chest]); write(P, I.x1); child(I.x2); R[I.x2].set(R[I.chest]); write(P, I.x2);
     // 9 the face
-    P.blink -= dt; if (P.blink < 0) P.blink = 1.8 + ((P.slot * 7 + floor(P.life * 13)) % 17) * 0.24; let face = P.face || P.look_ || 'open'; if (P.says) face = sin(P.life * 19 + sin(P.life * 7) * 2) > -0.15 ? 'talk' : (face === 'talk' ? 'open' : face); const FC = FACES[L.face]; if (FC) { if (P.blink < 0.11 && !['shut', 'happy'].includes(face)) face = 'shut'; const i = FC.cells[face] ?? 0; M[at0 + DATA + 11] = (i % FC.n) * FC.w; M[at0 + DATA + 15] = floor(i / FC.n) * FC.h; }
+    P.blink -= dt; if (P.blink < 0) P.blink = 1.8 + ((P.slot * 7 + floor(P.life * 13)) % 17) * 0.24; let face = P.face || P.look_ || 'open'; if (P.says) face = sin(P.life * 19 + sin(P.life * 7) * 2) > -0.15 ? 'talk' : (face === 'talk' ? 'open' : face); if (K.parts) mimic(P, face, dt, big, sq); const FC = FACES[L.face]; if (FC) { if (P.blink < 0.11 && !['shut', 'happy'].includes(face)) face = 'shut'; const i = FC.cells[face] ?? 0; M[at0 + DATA + 11] = (i % FC.n) * FC.w; M[at0 + DATA + 15] = floor(i / FC.n) * FC.h; }
     M[at0 + DATA + 7] = P.glow_ * (L.floats ? 1 : 1) * (P.flick ?? 1);
   }
 

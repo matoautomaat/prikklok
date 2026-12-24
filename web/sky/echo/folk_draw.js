@@ -1,11 +1,11 @@
 // WOLKENTUIN: how the figures of the new lands are drawn (folk.js leads them). Everybody of one kind is one stroke for the graphics card, near and
-// far apart: the shape is there once, and where its bones are now stands in one picture with a row for everybody (36 bones and 4 for colours).
+// far apart: the shape is there once, and where its bones are now stands in one picture with a row for everybody (41 bones and 4 for colours).
 //   const D = await createDrawing({ w, look, kinds })      D.slot() = a free row    D.rows = Float32Array    D.frame(list, eye, seen) once a picture
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { bytes, picture, once, sheet } from '../fetch.js';
 
 const here = p => new URL(p, import.meta.url).href, { min, max, hypot } = Math;
-export const NB = 36, ROW = 160, DATA = NB * 16; // numbers of one row: 160 x 4; from DATA on the colours
+export const NB = 41, ROW = 180, DATA = NB * 16; // numbers of one row: 180 x 4; from DATA on the colours
 
 // ------------------------------------------------------------------ the pack (art/sky/folk.py): rows of small steps, low and high bytes apart
 export function read(b) {

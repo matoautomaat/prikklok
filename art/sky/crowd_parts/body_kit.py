@@ -38,7 +38,7 @@ def oval(a, w, f, b, p=2.3):
 class Body:
     def __init__(s, who, lo=False, sh=.132, arm=1., hip=.078, Z=2):
         s.id, s.lo, s.info = who, lo, WHO[who]; s.B = bones(sh, arm, hip); s.at = {n: q for n, _, q in s.B}; s.arm = arm; s.V, s.F, s.U, s.W, s.M, s.G, s.n = [], [], [], [], [], [], 0
-        s.Z = Z; s.c = np.ones((256 * Z, 384 * Z, 3)) * .5; s.rng = np.random.default_rng(int(who[1:]) + (100 if who[0] == 's' else 0)); s.torso = None; s.extra = {}; s.calm = 0; s.H = np.zeros((256 * Z, 384 * Z)); s.edges = {} # H: how high the folds lie, in dots of the cell
+        s.Z = Z; s.c = np.ones((256 * Z, 384 * Z, 3)) * .5; s.rng = np.random.default_rng(int(''.join(q for q in who if q.isdigit()) or 77) + (100 if who[0] == 's' else 0)); s.torso = None; s.extra = {}; s.calm = 0; s.H = np.zeros((256 * Z, 384 * Z)); s.edges = {} # H: how high the folds lie, in dots of the cell
     # ---------------------------------------------------------------- shapes
     def add(s, V, F, uv, W, made='cloth', group=None):
         """uv: in dots of the cell (384 x 256). W: function of the points, or the name of a bone"""

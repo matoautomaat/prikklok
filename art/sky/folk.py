@@ -6,12 +6,13 @@ folk_parts/: kit (sums, bones, weights), paint (brush, faces), cells (cloth, ste
 The pack: small rows of steps, gzipped (as the crowd's: art/sky/crowd_parts/tight.py on the branch of the restaurant). Every figure twice: full and light (~).
 Extras: bones = { human: [[name, parent]], dragon: ... }, folk = { knight: { rig, rest: [[x y z]], ghost } }
 Colour of a point: how light it is there; its tone (0..7, / 10); a flag (1 face, .5 light from inside); made of (cloth 1, shine .8, skin .6), for ghosts: how thick."""
-import gzip, json, os, struct, sys, tempfile
+import gzip, json, os, struct, subprocess, sys, tempfile
 sys.dont_write_bytecode = True
 HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE + '/folk_parts', HERE]; DST = os.environ.get('FOLK_OUT', os.path.join(HERE, '..', '..', 'web', 'sky', 'assets')); KEEP = os.path.join(tempfile.gettempdir(), 'folk_kit'); os.makedirs(KEEP, exist_ok=True)
 import numpy as np
 from concurrent.futures import ProcessPoolExecutor
 WHO = ['princess', 'knight', 'armour', 'keeper', 'visitor0', 'visitor1', 'visitor2', 'visitor3', 'butler', 'lantern', 'lady', 'imp', 'follower', 'dragon', 'plait']
+KIT = ('princess', 'knight', 'visitor0', 'visitor1', 'visitor2', 'visitor3', 'keeper', 'butler', 'lady') # their heads, or all of them, come out of the kit of the village: folk_people.py, a program of its own
 def one(who):
     import folks, spooks; f = (lambda lo: folks.visitor(lo, int(who[-1]))) if who.startswith('visitor') else getattr(folks, who, None) or getattr(spooks, who); r = {}
     for lo in (False, True): P, rest = f(lo)[:2]; r['~' if lo else ''] = P; r['rest'] = [np.asarray(q).tolist() for q in rest] if rest is not None else None
@@ -47,12 +48,13 @@ def main(a):
     from kit import HUMAN
     only = a[0].split(',') if a else None; who = [w for w in WHO if not only or w in only or any(w.startswith(o) for o in only)]
     if who and only != ['sheet'] and not (only and only[0] == 'pack'):
+        if (k := [w for w in who if w in KIT]) and not os.environ.get('FOLK_HEADS'): subprocess.run([sys.executable, f'{HERE}/folk_people.py', *k], check=True) # FOLK_HEADS=1: the ones of last time are good
         with ProcessPoolExecutor(3) as pool:
             for w, n, m in pool.map(one, who): print(w, n, 'light', m, flush=True)
     import spooks; parts, folk = [], {}
     for w in WHO:
         if not os.path.exists(f'{KEEP}/{w}.npy'): continue
-        r = np.load(f'{KEEP}/{w}.npy', allow_pickle=True).item(); folk[w] = dict(rig='dragon' if w == 'dragon' else 'plait' if w == 'plait' else 'human', rest=[[round(v, 4) for v in q] for q in r['rest']], **({'ghost': True} if w in spooks.GHOSTS else {}))
+        r = np.load(f'{KEEP}/{w}.npy', allow_pickle=True).item(); folk[w] = dict(rig='dragon' if w == 'dragon' else 'plait' if w == 'plait' else 'human', rest=[[round(v, 4) for v in q] for q in r['rest']], **({'ghost': True} if w in spooks.GHOSTS else {}), **({'face': True} if w in KIT else {}))
         for e in ('', '~'): parts.append(tidy(r[e]) | dict(name=w + e))
     write(parts, dict(bones=dict(human=[[b[0], b[1]] for b in HUMAN], dragon=[[b[0], b[1]] for b in spooks.DRAGON], plait=[['plait', -1]]), folk=folk), f'{DST}/folk.pack')
     if not only or any(o == 'sheet' or o.startswith('c:') for o in only): pictures([o[2:] for o in only if o.startswith('c:')] if only and any(o.startswith('c:') for o in only) else None)

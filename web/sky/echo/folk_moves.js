@@ -117,9 +117,13 @@ const visitor = { ...any,
   base(P, g, l, o) { any.base(P, g, l, o); const b = P.variant % 4; if (b === 2) { g[G.up] = max(0, sin(l * 2.6)) * 0.014; g[G.hr] = sin(l * 1.1) * 0.12; } if (b === 3) { g[G.lean] = 0.10; o.hand(g, 0, 0.05, 0.92, -0.10, 'hip'); o.hand(g, 1, 0.05, 0.93, -0.10, 'hip'); g[G.swing] = 0; } if (b === 0) o.hand(g, 1, -0.10, 1.0, 0.14, 'fold'); } };
 export const MOVES = { any, princess, knight, armour, lantern, imp, lady, butler, follower, keeper, visitor };
 
-// ================================================================== faces: which picture of the sheet for which mood
-const eight = { open: 0, half: 1, bored: 1, sleepy: 1, shut: 2, happy: 3, laugh: 3, touched: 3, wow: 4, scared: 4, calling: 4, angry: 5, sad: 6, talk: 7 }, four = { open: 0, half: 0, bored: 0, shut: 1, sleepy: 1, happy: 2, laugh: 2, touched: 2, wow: 3, scared: 3, calling: 3, talk: 3, angry: 0, sad: 1 };
-export const FACES = { princess: { cells: eight, n: 4, w: 320 / 2048, h: 320 / 2048 }, knight: { cells: eight, n: 4, w: 192 / 2048, h: 192 / 2048 }, person: { cells: four, n: 2, w: 160 / 2048, h: 160 / 2048 }, lantern: { cells: four, n: 2, w: 192 / 2048, h: 192 / 2048 }, imp: { cells: four, n: 2, w: 160 / 2048, h: 192 / 2048 } };
+// ================================================================== faces: the pieces of a face that move (eyes, happy arches, smile, open mouth, brows; made by art/sky/folk_people.py)
+// eyes open 0..1.2, arches 0 or 1, smile wide and high, mouth wide and open, brows up and down
+export const MOODS = { open: [1, 0, 1, 1, 0.8, 0, 0], half: [0.62, 0, 0.9, 0.8, 0.8, 0, -0.2], shut: [0.05, 0, 0.95, 0.9, 0.8, 0, 0], happy: [1, 1, 1.18, 1.25, 0.9, 0, 0.6], laugh: [1, 1, 1, 1, 1.05, 0.9, 0.8], wow: [1.16, 0, 1, 1, 0.62, 0.95, 1.2], angry: [0.74, 0, 0.78, 0.45, 0.8, 0, -1.1], sad: [0.66, 0, 0.7, 0.35, 0.8, 0, 0.9], talk: [1, 0, 1, 1, 0.82, 0.8, 0.25] };
+Object.assign(MOODS, { bored: MOODS.half, sleepy: MOODS.half, touched: MOODS.happy, joy: MOODS.laugh, scared: MOODS.wow, calling: MOODS.talk });
+// the paper lantern and the small one have painted faces: which picture of the sheet for which mood
+const four = { open: 0, half: 0, bored: 0, shut: 1, sleepy: 1, happy: 2, laugh: 2, touched: 2, wow: 3, scared: 3, calling: 3, talk: 3, angry: 0, sad: 1 };
+export const FACES = { lantern: { cells: four, n: 2, w: 192 / 2048, h: 192 / 2048 }, imp: { cells: four, n: 2, w: 160 / 2048, h: 192 / 2048 } };
 // ================================================================== colours. Eight for everybody: skin, hair, cloth, its trim, second cloth, shoes or leather, as painted, metal
 const W = '#FFFFFF';
 export const LOOKS = {
