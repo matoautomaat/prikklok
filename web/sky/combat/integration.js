@@ -271,10 +271,11 @@ export function createHunt(context) {
       cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
     }
     cam.shake = previousShake && settings.shake;
-    framing.dist = (F.primary.boss ? 12 : 8) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0);
+    // Close enough to read the paw of a small animal on a phone; further away as it goes further. Your own zoom counts.
+    framing.dist = ((F.primary.boss ? 12 : 6) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0)) * Math.max(.8, Math.min(1.35, cam.zoom || 1));
     framing.focus = F.target && models.get(F.target.id)?.root.position;
     framing.boss = !!F.target?.boss;
-    cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY;
+    cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
     cam.follow(me, dt, follow);
   }
   function frame(dt, a, L) {

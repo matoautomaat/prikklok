@@ -147,7 +147,7 @@
 .sky .rt-sheet .rt-grid button { display:block }
 .sky .rt-catalog button { justify-content:flex-start }
 /* view_win.js: what you got, for a few seconds. It never covers your character or the buttons. */
-.sky .rt-won { position:absolute; z-index:5; top:max(17%,calc(var(--t) + 62px)); left:50%; transform:translate(-50%,-14px) scale(.96); opacity:0; transition:opacity .34s ease,transform .42s cubic-bezier(.2,1.5,.4,1); text-align:center; max-width:min(92%,560px); padding:8px 26px 12px; background:radial-gradient(ellipse at 50% 40%,#10303cd9,#10303c9c 55%,transparent 78%) }
+.sky .rt-won { position:absolute; z-index:5; top:max(17%,calc(var(--t) + 62px)); left:50%; transform:translate(-50%,-14px) scale(.96); opacity:0; transition:opacity .34s ease,transform .42s cubic-bezier(.2,1.5,.4,1); text-align:center; max-width:min(92%,560px); padding:14px 54px 22px; background:radial-gradient(closest-side,#10303ce0,#10303cb0 62%,transparent) }
 .sky .rt-won.on { opacity:1; transform:translate(-50%,0) }
 .rt-won strong { display:block; font:600 25px/1.2 var(--serif); letter-spacing:.05em; color:#ffe9b4; text-shadow:0 1px 3px #0b1f28,0 0 18px #f7c96a8c }
 .rt-won strong::after { content:''; display:block; width:120px; height:1px; margin:5px auto 9px; background:linear-gradient(90deg,transparent,var(--line),transparent) }
