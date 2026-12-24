@@ -19,7 +19,7 @@ const { createBeasts } = await import('../../web/sky/echo/beasts.js');
 function toon() { const m = new T.MeshBasicMaterial(); m.sk = { u: { skQ: { value: new T.Vector4() } } }; m.clone = toon; return m; }
 
 const dice = seed => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const make = (o = {}) => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: true }, enemies: [{ id: 'one', species: 'vonkel', x: 0, y: 0, z: 1.9, max: 4000 }], floor: () => 0, seed: 5, ...o });
+const make = (o = {}) => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: true }, enemies: [{ id: 'one', species: 'vonkel', x: 0, y: 0, z: 1.9, max: 4000, drill: true }], floor: () => 0, seed: 5, ...o });
 const inputs = (seed, n) => { const r = dice(seed), out = []; let yaw = 0; for (let i = 0; i < n; i++) { if (r() < .03) yaw = r() * 6.28; out.push({ attack: r() < .16, dodge: r() < .02, skill: r() < .03 ? 1 + Math.floor(r() * 4) : 0, held: 0, move: yaw, x: Math.sin(yaw) * .4, z: Math.cos(yaw) * .4 }); } return out; };
 const state = F => JSON.stringify([F.frame, F.result, F.hero.hp, F.player.x, F.player.z, ...F.enemies.flatMap(e => [e.hp, e.x, e.y, e.z, e.yaw, e.stagger, e.broken, e.stun, e.nerve || 0, e.shove?.left || 0])]);
 
@@ -48,7 +48,7 @@ test('a press in the moment of standing still is never lost: the rules do not kn
 
 test('a strong blow pushes, a small one does not, a big animal less; never over an edge or through a wall', () => {
   const far = (tierFlags, o) => { const F = make(o); F.primary.rest = 99; const z = F.primary.z; hit(F, F.primary, 10, 'physical', 0, tierFlags); for (let i = 0; i < 30; i++) { F.step({}); } return F.primary.z - z; };
-  const big = { enemies: [{ id: 'one', species: 'mosso', stage: 1, x: 0, y: 0, z: 1.9, max: 4000 }] };
+  const big = { enemies: [{ id: 'one', species: 'mosso', stage: 1, x: 0, y: 0, z: 1.9, max: 4000, drill: true }] };
   assert.ok(Math.abs(far({ combo: 1 })) < 1e-6);
   const third = far({ combo: 3, heavy: true }), heavy = far({ heavy: true }), large = far({ heavy: true }, big);
   assert.ok(third > .1 && heavy > third && heavy <= .5 && large > .1 && large < heavy * .6, [third, heavy, large].join());

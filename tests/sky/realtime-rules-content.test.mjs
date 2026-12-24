@@ -86,7 +86,7 @@ test('all species and seven boss rotations warn before impact, staggered marks n
   for (const id of [...SPECIES.map(s => s.id), ...bosses]) {
     const boss = bosses.includes(id) ? id : null;
     for (const phase of boss ? [1, 2, 3] : [1]) {
-      const F = trial([], { hp: 10000 }, { boss, species: id, hp: [0, 2000, 1150, 460][phase] });
+      const F = trial([], { hp: 10000 }, { boss, species: id, drill: true, hp: [0, 2000, 1150, 460][phase] }); // drill: the long moves, one after the other
       F.primary.rest = 0;
       const announced = new Set();
       for (let i = 0; i < 1600; i++) {

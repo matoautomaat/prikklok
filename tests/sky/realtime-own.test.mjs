@@ -15,7 +15,7 @@ const KINDS = { vonkel: 'wick', theepo: 'spout', porsela: 'snap', zijdra: 'ribbo
 const BONES = ['head', 'neck', 'chest', 'spine', 'hips', 'tail1', 'tail2', 'fr3', 'fr1', 'hr3', 'x_lid', 'wl1', 'wl3', 'wr3', 'x_bell_l', 'x_bell_r', 'x_tas', 'x_whisk_l', 'x_whisk_r'];
 function body() { const root = new T.Group(), mesh = new T.Mesh(); root.add(mesh); return { root, h: .6, r: .35, size: 1, tall: .6, body: { mesh, form: { rig: { by: Object.fromEntries(BONES.map((n, i) => [n, i])) } }, move: { gp: new Float64Array(BONES.length * 3).map((_, i) => .1 + i % 3 * .15) } } }; }
 const pen = () => { const o = { n: 0 }; for (const k of ['stroke', 'loop', 'quad', 'bolt', 'speck', 'burst']) o[k] = (...a) => { o.n++; for (const v of a) if (v?.isVector3) assert.ok(Number.isFinite(v.x + v.y + v.z), k); else if (typeof v === 'number') assert.ok(Number.isFinite(v), k + ' ' + a.map(String).join(' ')); }; return o; };
-const real = species => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, stats: { skills: [] }, enemies: [{ species, id: 'a', x: 0, y: 0, z: 3.4, max: 90000 }] }); return F; };
+const real = species => { const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, stats: { skills: [] }, enemies: [{ species, id: 'a', x: 0, y: 0, z: 3.4, max: 90000, drill: true }] }); return F; };
 
 test('all nineteen have a name and a hint in two languages, short enough for one breath', () => {
   assert.deepEqual(Object.keys(TELLS).sort(), Object.values(KINDS).sort());

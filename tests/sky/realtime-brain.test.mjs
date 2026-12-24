@@ -153,3 +153,23 @@ test('whole fights: the same start gives the same end; at least five blows; two 
   const t = l.map(r => r.t).sort((a, b) => a - b)[9]; assert.ok(t >= 10 && t <= 18, String(t));
   const start = SPECIES.map(s => play(R, [s.id], 4, HABITS['only presses, 1 v 2'])); assert.ok(start.filter(r => r.result === 'win').length >= 17);
 });
+
+test('the copy on the server plays the same fight: random buttons against pairs, groups and giants, every step compared', async () => {
+  const server = await import('../../supabase/functions/echo/sky/combat/rules.js');
+  let s = 77, steps = 0; const rand = () => (s = s * 16807 % 2147483647) / 2147483647, ids = [1, 8, 15, 16, 21, 23, 25, 29, 37, 38, 39, 40, 41, 42, 43, 44, 45, 46];
+  const state = F => JSON.stringify([F.result, F.hero.hp, F.hero.breath, F.warnings.length, F.fields.length, F.events.map(v => v.type), F.enemies.map(e => [e.x, e.y, e.z, e.yaw, e.hp, e.rest, e.stun, e.cue?.id, e.cue?.t, e.beat, e.job])]);
+  for (let n = 0; n < 45; n++) {
+    const boss = n % 5 === 4 ? Object.keys(GIANTS)[Math.floor(rand() * 5)] : null, count = boss ? 1 : 1 + Math.floor(rand() * 4), real = count > 2 || rand() < .5, level = 1 + Math.floor(rand() * 28);
+    const list = Array.from({ length: count }, (_, i) => ({ id: 'w' + i, species: boss || SPECIES[Math.floor(rand() * SPECIES.length)].id, boss: boss || undefined, level, temper: ['calm', 'brave', 'shy'][n % 3], x: [0, 2, -2.2, 1][i], y: 0, z: [4, 6, 5.6, 8][i], yaw: Math.PI, ...(real && !boss ? { pack: count, startled: n % 7 === 0 } : {}) }));
+    const skills = ids.slice().sort(() => rand() - .5).slice(0, 3), seed = Math.floor(rand() * 1e9), stats = R.stats(level, skills);
+    const wall = (a, b) => n % 4 !== 1 || (a.z - 2.5) * (b.z - 2.5) > 0 || Math.abs(a.x) > 1.5, make = f => f({ player: person(), floor: (x, z) => n % 4 === 2 && Math.abs(x) > 7 ? NaN : 0, visible: wall, seed, stats: { ...stats, skills }, enemies: structuredClone(list), companions: n % 2 ? [{ id: 'a', species: 'porsela', family: 'tide', level: 5 }, { id: 'b', species: 'vonkel', family: 'ember', level: 5 }] : [] });
+    const A = make(createCombat), B = make(server.createCombat); let way = 0, held = 0, till = 0;
+    for (let i = 0; i < 2400 && !A.result; i++) {
+      if (rand() < .03) way = rand() * 6.283; if (rand() < .02) { held = skills[Math.floor(rand() * 3)]; till = i + 60 * rand(); }
+      const go = rand() < .7, I = { attack: rand() < .1, dodge: rand() < .02, move: way, held: i < till ? held : 0, skill: rand() < .03 ? skills[Math.floor(rand() * 3)] : 0, up: rand() < .004, aim: rand() < .1 ? way : undefined, cycle: rand() < .005 };
+      for (const F of [A, B]) { if (go && !F.hero.dodge) { F.player.x += Math.sin(way) * 5 * DT; F.player.z += Math.cos(way) * 5 * DT; } F.player.yaw = to(F.player, F.primary); F.step({ ...I }); }
+      steps++; assert.equal(state(A), state(B), `${list.map(e => e.species)} ${seed} step ${i}`);
+    }
+  }
+  assert.ok(steps > 25000, String(steps));
+});

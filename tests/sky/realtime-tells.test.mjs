@@ -15,7 +15,7 @@ function body(names) {
 }
 const young = () => body(['hips', 'hr2', 'hr3', 'tail1', 'tail2', 'tail4', 'x_flame', 'pr1', 'pr2', 'pr3', 'x_vase']), old = () => body(['hips', 'fr1', 'fr2', 'fr3', 'hr3', 'tail1', 'x_flame']);
 const at = (clip, t) => { const o = new Float32Array(CH.length); sample(clip, t, o); return Object.fromEntries(CH.map((k, i) => [k, o[i]])); };
-const fight = species => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: flat, stats: { skills: [1, 6, 7, 23] }, enemies: [{ species, id: 'a', x: 0, y: 0, z: 2.4, max: 400 }] });
+const fight = species => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: flat, stats: { skills: [1, 6, 7, 23] }, enemies: [{ species, id: 'a', x: 0, y: 0, z: 2.4, max: 400, drill: true }] });
 
 test('the wick folds flat exactly when the line stops turning, and stays flat until the dash', () => {
   const F = fight('vonkel'), B = young(); while (!F.primary.cue) F.step({}); const q = F.primary.cue; assert.equal(q.id, 'wick');
@@ -75,7 +75,7 @@ test('a perfect dodge says which part it was and how many are still to come: hai
   const find = (species, slot, id, marks) => {
     const seen = new Map();
     for (let press = 1; press < 130; press++) {
-      const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: flat, seed: 17, stats: { hp: 9000, crit: 0, skills: [1, 6, 7, 23] }, enemies: [{ species, id: 'a', x: 0, y: 0, z: 3, temper: 'calm' }] }), e = F.primary;
+      const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: flat, seed: 17, stats: { hp: 9000, crit: 0, skills: [1, 6, 7, 23] }, enemies: [{ species, id: 'a', x: 0, y: 0, z: 3, temper: 'calm', drill: true }] }), e = F.primary;
       e.rest = 0; e.sequence = 12 + slot; let tick = 0, q = null, got = 0;
       for (let i = 0; i < 260; i++) {
         if (q) tick++; F.step(q && tick === press ? { dodge: true, move: Math.PI } : {}); if (!q && e.cue) { q = e.cue; assert.equal(q.id, id); assert.equal(q.marks.length, marks); }

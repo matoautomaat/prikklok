@@ -8,7 +8,7 @@
 // wind: ticks before it works. busy: ticks before you can do something else. breaks: a blow of this part of your life or more
 // ends it (0: never). free: broken off in that time it costs nothing.
 export const SPELLS = {
-  1: { how: 'hold', price: 4, pulse: 4, need: 20, wind: 6, busy: 150, every: 12, beats: 12, breaks: .08, reach: 11, jump: 5,
+  1: { how: 'hold', price: 4, pulse: 4, need: 20, wind: 6, busy: 150, every: 12, beats: [9, 10, 11, 12], breaks: .08, reach: 11, jump: 5,
     power: [8.4, 8.6, 8.8, 9], targets: [1, 2, 3, 4], others: .6 },
   15: { how: 'press', price: 16, wind: 3, busy: 12, breaks: 0, reach: [7, 8, 9, 10], far: [4, 5, 6, 7] },
   21: { how: 'press', price: 22, wind: 2, busy: 18, breaks: 0, reach: [6, 7, 8, 9.5], width: 1.5,

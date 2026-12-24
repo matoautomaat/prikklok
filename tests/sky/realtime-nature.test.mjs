@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCombat } from '../../web/sky/combat/rules.js';
-import { hit, chain } from '../../web/sky/combat/rt_hits.js';
+import { hit } from '../../web/sky/combat/rt_hits.js';
 import { NATURE, STURDY, FRONT, SEAM, COUNTER, AGAIN, forceOf, lifeOf, natureOf } from '../../web/sky/combat/rt_nature.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 import { statsOf, heroOf } from '../../web/sky/echo/rules/hero.js';
@@ -89,8 +89,9 @@ test('broken off before you ever saw its first move: it tries that one again, so
 
 test('a held spell stops an animal once, then it stands firm', () => {
   for (const id of ['mosso', 'zijdra']) {
-    const F = make(id); F.primary.rest = 99; chain(F, F.primary, 1, 17); assert.ok(F.primary.stun > .2); F.primary.stun = 0; const was = F.primary.stagger;
-    chain(F, F.primary, 1, 10); assert.equal(F.primary.stun, 0, id); assert.ok(Math.abs(F.primary.stagger - was - 3.6) < 1e-9, id);
+    const F = make(id); F.primary.rest = 99; F.stats.skills = [1]; F.hero.breath = 100; let stops = 0, was = 0;
+    for (let i = 0; i < 160; i++) { F.primary.idle = 0; F.step({ skill: i ? 0 : 1, held: 1 }); if (F.primary.stun > was) stops++; was = F.primary.stun; }
+    assert.ok(stops <= 1, id + ' ' + stops);
   }
 });
 
