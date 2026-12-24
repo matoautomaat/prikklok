@@ -18,7 +18,7 @@ const stand = (x, y, z) => { Object.assign(p, { x, y, z, vx: 0, vy: 0, vz: 0, gr
 test('from the first view to the princess, down again and back', async () => {
   stand(0, 0, 63); await wait(() => T.has('cs.seen'), 30, 'the first view'); await some(1);
   const K = C.plan.knight; stand(K.x + 1.5, 0, K.z + 1.8); await some(1); need('knight'); L.near.use(); await wait(() => T.has('cs.task'), 40, 'task'); await some(1); need('knight');
-  stand(0, F0, DZ + 2.6); await some(1.5); ok(T.has('cs.r4'), 'the last bell rings at the bridge'); ok(!p.cp, 'and nothing is kept there'); 
+  stand(0, F0, DZ + 2.6); await some(1.5); ok(T.has('cs.r5'), 'the last bell rings at the bridge'); ok(!p.cp, 'and nothing is kept there'); 
   const g1 = C.guards[0]; stand(g1.x + 1.6, F0, g1.z + 1.6); await some(0.6); need('g1'); L.near.use(); await some(5); ok(!T.has('cs.g1') && L.doors.g1.s, 'lost: the gate stays shut'); need('g1'); L.near.use(); await wait(() => T.has('cs.g1'), 9, 'g1'); await some(2); ok(!L.doors.g1.s, 'gate 1 open');
   const g2 = C.guards[1]; stand(g2.x + 1.6, F1, g2.z); await some(0.6); need('g2'); L.near.use(); await wait(() => T.has('cs.g2'), 9, 'g2'); await some(2); ok(!L.doors.g2.s, 'gate 2 open');
   stand(1.5, F2, DZ - 29); await some(0.6); need('dragon'); L.near.use(); await wait(() => T.has('cs.dragon'), 30, 'dragon'); await wait(() => !showing, 40, 'braid film'); await some(1); ok(L.A.braid.k === 1, 'the braid is down');

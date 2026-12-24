@@ -84,7 +84,7 @@ else {
   // The collision map ends at the grass. The rendered shell extends beyond
   // it, so check the line of sight against the actual packed triangle mesh.
   function turtleShell() {
-    const b = gunzipSync(readFileSync(new URL('../../web/sky/assets/turtle.pack', import.meta.url)));
+    const b = gunzipSync(readFileSync(new URL('../../web/sky/assets/shellnear.pack', import.meta.url)));
     const header = b.readUInt32LE(12), pack = JSON.parse(b.subarray(20, 20 + header));
     const [positions, , , , indices] = pack.bufferViews.map(q => b.subarray(28 + header + q.byteOffset));
     const pieces = pack.nodes[0].extras.pieces;
