@@ -43,7 +43,7 @@ test('the whole visit from a new save, with the button only', async () => {
   await turnIt(G); assert.equal(G.O.i, 2); assert.ok(G.O.kept.water < 1); await G.wait(12); assert.equal(G.O.kept.water, 1, 'the water stays');
   await sing(G); assert.equal(G.O.i, 3); await G.wait(8, () => G.H.near?.id === 'porsela.join'); assert.equal(G.H.near?.id, 'porsela.join', 'it came to you');
   assert.equal(G.db.S.players.me.homes.porsela.s, 3); assert.ok(!Object.values(G.db.S.creatures).some(c => c.species === 'porsela'));
-  G.H.near.use(); await G.wait(4); assert.equal(Object.values(G.db.S.creatures).filter(c => c.species === 'porsela').length, 1); assert.equal(G.O.v, null, 'the visitor went along'); assert.equal(G.live.size, 0);
+  assert.equal(G.H.busy, false); G.H.near.use(); assert.equal(G.H.busy, true, 'a double tap on yes does not land on the friend beside you'); await G.wait(4); assert.equal(G.H.busy, false); assert.equal(Object.values(G.db.S.creatures).filter(c => c.species === 'porsela').length, 1); assert.equal(G.O.v, null, 'the visitor went along'); assert.equal(G.live.size, 0);
   assert.ok(G.said.some(q => q[1] === 'friend')); assert.equal(G.H.nearest(), null, 'nobody waits any more'); await G.wait(4); assert.equal(G.O.kept.flower, 1);
   const top = floorAt(G.C, -9.3, 48.9, 2); assert.ok(top > -1.2, 'the leaves carry you: ' + top);
   G.clock.t += DAY * 2; await G.fresh(); await G.go(-20.3, 36.4); await G.wait(3); assert.ok(G.O.v, 'somebody else of its kind visits on another day'); assert.equal(G.O.visit, 1); assert.equal(G.O.kept.water, 1); assert.equal(G.O.kept.flower, 1); assert.ok(stepsOf(row, 1).length < 4);
