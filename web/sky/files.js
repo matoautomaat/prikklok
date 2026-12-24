@@ -43,7 +43,7 @@ export const FILES = {
   'dragons.webp': '4e80e7ddb71v9a',
   'dragons_s.webp': '5a6afbf7cazge',
   'fair.pack': '30c5d24f846zaf',
-  'folk.pack': '2aaa7632f19rf7',
+  'folk.pack': '1f39e2e56d9rcc',
   'folk.webp': '676e4ff6f46axy',
   'folk_s.webp': 'c668ccf3853mde',
   'fx/fx.webp': '53d6af2e9e2c3q',
