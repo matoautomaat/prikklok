@@ -35,7 +35,7 @@ export const worthOf = (key, rank, zh) => {
 
 export function createStage({ w, you, at, audio, settings, beasts = null, zh = false } = {}) {
   if (!w?.scene || !you || !at) return empty();
-  const scene = w.scene, camera = w.camera, own = new Set(), put_ = new Map(), hidden = [], worn = [], sprites = {};
+  const scene = w.scene, camera = w.camera, own = new Set(), put_ = new Map(), kept = new Map(), hidden = [], worn = [], sprites = {};
   let on = false, view = null, still = null, body = null, stone = null, flat = null, paint = [], sign = null, disposed = false;
   let mode = null, show = null, fitted = { stats: null, focus: null, face: 'happy' }, age = 0, rect = null;
   const now = { turn: .35, spin: 0, tall: 1.62, mid: .78, look: null };
@@ -88,12 +88,12 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   const mark = () => you.root.traverse(o => { if (o.isMesh && /^combat-/.test(o.name) && !worn.some(q => q[0] === o)) o.userData.stage = true; });
   let lens = 0, seen = true;
   function enter() {
-    if (on || disposed) return; on = true; lens = camera.fov; seen = you.root.visible; strip(); build(); sweep(); beasts?.load?.('theepo')?.catch?.(() => {});
+    if (on || disposed) return; on = true; lens = camera.fov; seen = you.root.visible; strip(); build(); for (const [o, v] of kept) o.visible = v; kept.clear(); sweep(); beasts?.load?.('theepo')?.catch?.(() => {});
     w.look.follow(at.x, at.y, at.z); w.look.time?.(DAY, true); mode ||= 'figure';
   }
   function leave() {
     if (!on) return; stop(); on = false; loud = false; away(); if (view) { view.frame(null, 0, [], { stats: fitted.stats || {} }); view.frame(null, DT, [], { stats: fitted.stats || {} }); }
-    for (const o of own) o.visible = o.name === 'combat-ribbons'; // empty, and never in the way
+    for (const o of own) { kept.set(o, o.visible); o.visible = false; }
     you.root.traverse(o => { if (o.userData.stage) o.visible = false; });
     for (const [o, v] of worn) o.visible = v; worn.length = 0; for (const o of hidden) o.visible = true; hidden.length = 0; put_.clear();
     if (camera.view?.enabled) camera.clearViewOffset(); camera.fov = lens || camera.fov; camera.updateProjectionMatrix(); you.root.visible = seen;
@@ -105,7 +105,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     const s = show.s, rank = max(1, show.rank), two = s.two && half === 0, base = two && show.bare ? show.bare : show.stats;
     away(); show.half = half; show.t = 0; show.left = 0; show.did.clear(); show.F = null; show.sum = 0; show.shown = null; show.tell = null; show.acc = 0; show.back = null; events.length = 0;
     show.list = range(s.at, rank); if (s.foe && show.list.some((_, i) => !animal(s.foe, i)) || s.friend && !animal(s.friend, 'f')) return false; // it is still on its way: you stand ready
-    const id = show.id || s.spell || s.do.find(q => q[1].skill)?.[1].skill || 1;
+    show.do = range(s.do, rank); const id = show.id || s.spell || show.do.find(q => q[1].skill)?.[1].skill || 1;
     Object.assign(p, { x: at.x, y: at.y, z: at.z, yaw: 0, vx: 0, vy: 0, vz: 0, ground: { look: 'stone' }, jumps: 0, slide: 0, act: 0, stun: 0, dead: 0, glide: false });
     const enemies = show.list.map(([x, z, k = 1], i) => ({ id: 'stage-' + i, x: at.x + x, y: at.y, z: at.z + z, yaw: PI, ...(s.foe ? { species: s.foe, level: 5, temper: 'calm' } : { species: 'strawman', family: 'straw', dummy: !s.loose, level: 1 }) }));
     if (!enemies.length) enemies.push({ id: 'stage-far', species: 'strawman', family: 'straw', dummy: true, level: 1, x: at.x, y: at.y - 40, z: at.z + FAR, yaw: PI });
@@ -124,7 +124,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   const length = () => show.s.two ? range(show.s.secs, show.rank) / 2 : range(show.s.secs, show.rank);
   function step() { // one sixtieth of a second, with the presses that belong to it
     const { s, F } = show, input = {}, t = show.t += DT, h = F.hero, plain = s.two && !show.half && show.id; // a spell shown twice: first without
-    s.do.forEach((q, i) => { if (t < q[0] || show.did.has(i)) return; show.did.add(i); if (!(plain && q[1].skill)) Object.assign(input, q[1]); });
+    show.do.forEach((q, i) => { if (t < q[0] || show.did.has(i)) return; show.did.add(i); if (!(plain && q[1].skill)) Object.assign(input, q[1]); });
     if (s.hold && t >= s.hold[0] && t < range(s.hold[1], show.rank) && !plain) input.held = show.id;
     p.vx = p.vz = 0; if (s.walk && t >= s.walk[0] && t < s.walk[1]) { const v = s.walk[3] * F.stats.speed, a = s.walk[2]; p.yaw = a; p.vx = sin(a) * v; p.vz = cos(a) * v; p.x += p.vx * DT; p.z += p.vz * DT; }
     if (s.crit === 1) F.stats.crit = h.combo === 2 && h.action?.pulses || h.combo === 3 ? 1 : 0; // the third blow finds the weak spot
@@ -145,6 +145,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     switch (s.says) {
       case 'hit': return show.sum || null;
       case 'life': return s.foe ? (h.hp === show.life ? null : round(h.hp - show.life)) : round(h.hp);
+      case 'left': return round(h.hp);
       case 'shield': return round(h.shield);
       case 'breath': return s.price ? (h.breath < show.from - .5 || show.paid ? (show.paid ||= round((show.from - h.breath) * 10) / 10) : null) : round(h.breath);
       case 'far': return round(hypot(p.x - at.x, p.z - at.z) * 10) / 10 || null;
@@ -209,8 +210,8 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     const s = show?.s, F = show?.F; if (!s || !F || !s.says && !s.two) { sign.mesh.visible = false; return; }
     const gift = !show.id, late = !s.two || show.half === 1, v = worth(), chip = gift && late && (s.two || v != null) ? worthOf(show.key, show.rank, zh) : '';
     const text = v == null ? '' : say(v), was = s.two && late && show.before != null && show.before !== v ? say(show.before) : ''; if (!text && !chip) { sign.mesh.visible = false; return; }
-    sign.write({ icon: s.says || '', text, was, chip, gold: late });
-    const e = s.says === 'life' || s.says === 'breath' || s.says === 'shield' || s.says === 'far' || !F.enemies[0] || F.enemies[0].id === 'stage-far' ? null : F.enemies[0];
+    sign.write({ icon: s.says === 'left' ? 'life' : s.says || '', text, was, chip, gold: late });
+    const e = s.says === 'life' || s.says === 'left' || s.says === 'breath' || s.says === 'shield' || s.says === 'far' || !F.enemies[0] || F.enemies[0].id === 'stage-far' ? null : F.enemies[0];
     sign.at.set(e ? e.x : p.x, (e ? e.y + 2.05 : p.y + 2.0), e ? e.z : p.z); sign.mesh.position.lerp(sign.at, sign.mesh.visible ? 1 - exp(-dt * 14) : 1); sign.mesh.visible = true;
     const d = camera.position.distanceTo(sign.mesh.position), px = 2 * d * tan(camera.fov * PI / 360) / (w.renderer.domElement.clientHeight || 1); sign.size(px); sign.mesh.quaternion.copy(camera.quaternion);
   }

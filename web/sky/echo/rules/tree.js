@@ -13,24 +13,24 @@ export const BRANCHES = [
 ];
 // what one rank adds. kinds: only with these weapons. shield: only with a shield on your arm
 export const GIFTS = {
-  hand: { name: ['Vaste hand', '稳手'], add: { attack: .015 }, kinds: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'] },
-  wrist: { after: 'hand', name: ['Losse pols', '灵腕'], add: { attackSpeed: .02 }, kinds: ['sword', 'dual', 'gauntlets'] },
-  swing: { after: 'hand', name: ['Volle zwaai', '满势'], add: { critDamage: .06, staggerResist: .03 }, kinds: ['greatsword', 'katana', 'spear', 'hammer'] },
-  spark: { name: ['Vonk', '星火'], add: { elemental: .015 } },
-  staff: { after: 'spark', name: ['Oude staf', '法杖心得'], add: { elemental: .02, cdr: .01 }, kinds: ['staff', 'book'] },
+  hand: { name: ['Vaste hand', '稳手'], add: { attack: .01 }, kinds: ['sword', 'greatsword', 'dual', 'katana', 'spear', 'hammer', 'gauntlets'] },
+  wrist: { after: 'hand', name: ['Losse pols', '灵腕'], add: { attackSpeed: .012 }, kinds: ['sword', 'dual', 'gauntlets'] },
+  swing: { after: 'hand', name: ['Volle zwaai', '满势'], add: { critDamage: .03, staggerResist: .03 }, kinds: ['greatsword', 'katana', 'spear', 'hammer'] },
+  spark: { name: ['Vonk', '星火'], add: { elemental: .01 } },
+  staff: { after: 'spark', name: ['Oude staf', '法杖心得'], add: { elemental: .01, cdr: .005 }, kinds: ['staff', 'book'] },
   tough: { name: ['Taai', '坚韧'], add: { hp: 6 } },
   arm: { after: 'tough', name: ['Schildarm', '盾臂'], add: { guard: 3, defence: .01 }, shield: true },
   stand: { after: 'tough', name: ['Stevig staan', '站稳'], add: { staggerResist: .05 } },
   thick: { after: 'stand', name: ['Dikke huid', '厚皮'], add: { resist: .03 } },
   eye: { name: ['Scherp oog', '锐眼'], add: { crit: .01 } },
-  gap: { after: 'eye', name: ['Zwakke plek', '破绽'], add: { critDamage: .05 } },
-  string: { after: 'eye', name: ['Strakke pees', '紧弦'], add: { attackSpeed: .02, crit: .005 }, kinds: ['bow'] },
+  gap: { after: 'eye', name: ['Zwakke plek', '破绽'], add: { critDamage: .03 } },
+  string: { after: 'eye', name: ['Strakke pees', '紧弦'], add: { attackSpeed: .015, crit: .005 }, kinds: ['bow'] },
   calm: { after: 'gap', name: ['Koel hoofd', '冷静'], add: { calm: 2 } },
   feet: { name: ['Lichte voeten', '轻足'], add: { speed: .01 } },
   start: { after: 'feet', name: ['Volle borst', '满息'], add: { start: 5 } },
   skin: { name: ['Zachte kracht', '柔劲'], add: { defence: .01 } },
   drink: { after: 'skin', name: ['Levensdauw', '甘露'], add: { leech: .005 } },
-  long: { after: 'skin', name: ['Lange adem', '长息'], add: { cdr: .015 } },
+  long: { after: 'skin', name: ['Lange adem', '长息'], add: { cdr: .01 } },
   bond: { after: 'long', name: ['Vriendenband', '伙伴情'], add: { bond: 1 } },
 };
 export const TOP = { spell: 4, gift: 3 };
