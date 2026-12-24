@@ -102,7 +102,7 @@ def dress(who, sh, b=(1., 1., 1.), top=None, over=None, legs_=None, robe=None, s
             w_ = l.get('w', (.067, .055, .049))
             if l['kind'] == 'shorts': legs(s, L, short(w_[0], l.get('end', .55), w_[1])); shins(s, TR, .62, .05, l.get('calf', 1.02), sock=(SO, l['sock'], .0335) if l.get('sock') else None)
             else: # over a low shoe the legs go on to the shoe: no open air at the ankle
-                e_ = l.get('end', .080); legs(s, L, leg(*w_, .062 if shoe[0] == 'flat' and e_ <= .12 else e_, stack=l.get('stack', 0.))); e_ > .12 and ankles(s, (HA[0] + 10, HA[1] + 10), e_ + .02, .029)
+                e_ = l.get('end', .080); legs(s, L, leg(*w_, .044 if shoe[0] == 'flat' and e_ <= .12 else e_, stack=l.get('stack', 0.))); e_ > .12 and ankles(s, (HA[0] + 10, HA[1] + 10), e_ + .02, .029)
         if robe:
             q = robe; h, wd, wv = q['hem'], q['wide'], q.get('waves', .035); y = np.array([h, h + (.94 - h) * .25, h + (.94 - h) * .5, h + (.94 - h) * .75, .87, .94]); at = np.linspace(0, 1, 4); base_ = [P(v) for v in (.80, .87, .94)]; hw = .150 if sx != 'k' else .140
             R = [(float(y[i]), wd + (hw - wd) * a, (wd + (hw - wd) * a) * .90, (wd + (hw - wd) * a) * .95, 0) for i, a in enumerate(at)]; R += [(.87, float(base_[1][0]) + .016, float(base_[1][1]) + .014, float(base_[1][2]) + .016, 0), (.94, float(base_[2][0]) + .009, float(base_[2][1]) + .009, float(base_[2][2]) + .009, .002)]
