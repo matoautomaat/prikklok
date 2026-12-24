@@ -40,20 +40,25 @@ def _limb(P):
     f, u, q, _ = pebbles(s / 1.35 + .30 * n2, a / TAU * 32 + .5 * n1 + .25 * n2, 32, 11, .44); s2 = sm(.02, .24, f) * (.55 + .45 * sm(.6, .1, q))
     c1, k1 = creases(x + .10 * y, 13.6, 2.5, 1.25, warp); c2, k2 = creases(x, 27.2, 1.9, .72, warp * .8); c0 = sm(6, -3, x) * .8 * (np.abs(np.sin(x / 3.1 * PI + 1.6 * warp)) ** .6 - .7); inner = mix(1, .38, big)
     return dict(big=big, e=e, t=t, m=m, f=f, u=u, folds=(c1 + c2) * inner + c0, crease=np.clip(k1 + k2, 0, 1), n1=n1, n2=n2, front=front, out=mix(.20 * s2, .74 * s1, big) + (c1 + c2) * inner + c0 + .22 * n1)
-def limb():
+TOES = (-6.0, -3.2, 0, 3.2, 6.0)
+def _nail(z): o = abs(z); q = A(37.0 - .080 * o * o, -2.9 - .012 * o * o, z); d = unit(A(1, -.72, z * .05)); return q, q + d * 4.0 * (1 - .03 * o), d
+NAILS = [_nail(z) for z in TOES]
+def L_nail(i): q, e, d = NAILS[i]; s = 1 - .03 * abs(TOES[i]); return L.cone(q + A(-1.0, .2, 0), q + d * 2.2 * s, 1.80 * s, 1.72 * s, .2, 'nail'), L.cone(q + d * 2.0 * s, e, 1.70 * s, 1.15 * s, .5, 'nail')
+def L_Body(bits): b = L.Body(); b.add(*bits); return b
+def limb(nails=True):
     b = L.Body()
-    def disp(P, d):
+    def disp(P, d, soft=False):
         o = np.zeros(len(P)); k = np.abs(d) < 3
-        if k.any(): Q = P[k]; o[k] = _limb(Q)['out'] * sm(3, 1.5, np.abs(d[k])) * sm(39.0, 36.6, Q[:, 0] - .25 * Q[:, 1] + .05 * Q[:, 2] ** 2)
+        if k.any(): Q = P[k]; q = _limb(Q); o[k] = ((q['folds'] * .55 + .32 * q['big'] + .22 * q['n1'] - .95 * np.exp(-((Q[:, 0] + .1 * Q[:, 1] - 12.6) / 1.2) ** 2) - .75 * np.exp(-((Q[:, 0] - 26.6) / 1.0) ** 2)) if soft else q['out']) * sm(3, 1.5, np.abs(d[k])) * sm(38.4, 35.6, Q[:, 0] - .25 * Q[:, 1] + .05 * Q[:, 2] ** 2)
         return o
     b.disp = disp; cone, ell = L.cone, L.ell
-    b.add(cone((-10, 1.2, 0), (3, .8, 0), 9.6, 9.3, 1, 'arm'), cone((3, .8, 0), (14, .1, .4), 9.0, 6.9, 3, 'arm'), cone((14, .1, .4), (26, -.8, 0), 6.5, 5.0, 3, 'arm'))
+    b.add(cone((-10, 1.2, 0), (3, .8, 0), 9.6, 9.3, 1, 'arm'), cone((3, .8, 0), (14, .1, .4), 9.0, 6.9, 3, 'arm'), cone((14, .1, .4), (26, -.8, 0), 6.7, 5.7, 3, 'arm'))
     b.add(ell((7.5, 1.2, 2.2), (8.5, 7.8, 8.4), 3, 'arm'), ell((18.8, .4, -1.2), (7.6, 6.2, 7.6), 3, 'arm'), ell((13.2, -1.0, 5.6), (3.6, 3.6, 3.0), 2.2, 'arm'))                  # upper arm, forearm, the point of the elbow
-    b.add(cone((26, -.8, 0), (31, -1.2, 0), 5.1, 6.0, 2.2, 'arm'), ell((33.4, -1.5, 0), (6.6, 6.3, 7.9), 2.2, 'foot'))
+    b.add(cone((26, -.8, 0), (31, -1.2, 0), 5.7, 6.0, 2.2, 'arm'), ell((33.2, -1.6, 0), (5.6, 5.6, 7.0), 2.4, 'foot'))
     n = unit(A(.62, -.785, 0)); c = A(37.2, -4.9, 0); b.add(L.Bit(lambda P: -((P - c) @ n), c, 16, 1.3, 'cut'))                                                                 # the sole: flat, on the ground when it walks
-    for i, z in enumerate((-6.5, -3.5, 0, 3.5, 6.5)):
-        o = abs(z); q = A(38.6 - .075 * o * o, -1.0 - .015 * o * o, z); d = unit(A(1, -.50, z * .06)); s = 1 - .03 * o; e = q + d * 5.2 * s
-        b.add(ell(q + A(-1.6, .5, 0), (3.0, 2.7, 2.1), .8, 'toe'), cone(q + A(-1.0, .2, 0), q + d * 3.2 * s, 1.75 * s, 1.5 * s, .2, 'nail'), cone(q + d * 3.0 * s, e, 1.5 * s, .95 * s, .5, 'nail'))
+    for i, z in enumerate(TOES):
+        q, e, d = NAILS[i]; b.add(ell(q + A(-1.7, 1.0, 0), (3.1, 2.7, 1.95), .55, 'toe'))
+        if nails: b.add(*L_nail(i))
     return b
 
 # ------------------------------------------------------------------ the tail: rings of scales, larger on the back, and a horn point
@@ -64,6 +69,58 @@ def _tail(P):
 def tail():
     b = L.Body(); b.disp = lambda P, d: np.where(np.abs(d) < 2, _tail(P)['out'] * sm(2, 1, np.abs(d)), 0); cone, ell = L.cone, L.ell
     b.add(cone((10, .3, 0), (-4, 0, 0), 6.6, 4.9, 1, 'arm'), cone((-4, 0, 0), (-14, -.2, 0), 4.7, 3.3, 3, 'arm'), cone((-14, -.2, 0), (-24, -.2, 0), 3.2, 2.0, 2, 'arm'), cone((-24, -.2, 0), (-29.5, .1, 0), 1.9, 1.4, 1.5, 'arm'), cone((-28.8, .1, 0), (-34, .5, 0), 1.28, .45, .25, 'nail'), ell((3, -2.4, 0), (7, 3.4, 4.6), 2.5, 'arm')); return b
+
+# ------------------------------------------------------------------ the nets of leg and tail: rings, laid round the soft body by rays from its middle. Near, phone and far are the same
+#                                                                    rings with fewer of them, and all three share ONE place on the picture: nothing is thinned out, so nothing gets facets or is pulled along
+def _slerp(a, b, k):
+    """turn from way a to way b"""
+    w = np.arccos(np.clip((a * b).sum(-1), -1, 1))[..., None]; k = np.asarray(k)[..., None]; return unit(np.sin((1 - k) * w) * a + np.sin(k * w) * b)
+def _hit(b, C, D, far=17.):
+    """from the middle C along D: where the skin is"""
+    sh = C.shape[:-1]; C, D = C.reshape(-1, 3), D.reshape(-1, 3); r = np.arange(.15, far, .45); lo = np.full(len(C), r[0]); hi = np.full(len(C), far); on = np.ones(len(C), bool)
+    for q in r[1:]:
+        i = np.nonzero(on)[0]
+        if not len(i): break
+        out = b.ask(C[i] + D[i] * q) > 0; hi[i[out]] = q; lo[i[~out]] = q; on[i[out]] = False
+    for _ in range(11): m = (lo + hi) / 2; o = b.ask(C + D * m[:, None]) > 0; hi = np.where(o, m, hi); lo = np.where(o, lo, m)
+    return (C + D * lo[:, None]).reshape(*sh, 3)
+def _out(b, P, e):
+    K_ = A((1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)).reshape(4, 3); return unit(sum(b.ask(P + k * e)[:, None] * k for k in K_))
+def _tube(b, mids, ways, n, lo, wide, e, seam):
+    """mids: per ring its middle; ways(a) -> per ring a way out; lo: where the ring lies along the picture (m). The first and the last ring are one point"""
+    a = seam + np.linspace(0, TAU, n + 1); m = len(mids); C = np.repeat(mids[:, None], n + 1, 1); D = ways(a); P = _hit(b, C, D); P[:, -1] = P[:, 0]; N = _out(b, P.reshape(-1, 3), e).reshape(m, n + 1, 3); U = np.stack(np.meshgrid(lo, np.linspace(0, wide, n + 1), indexing='ij'), -1); I = np.arange(m * (n + 1)).reshape(m, n + 1)
+    t = np.concatenate([np.stack([I[:-1, :-1], I[1:, 1:], I[1:, :-1]], -1)[:-1].reshape(-1, 3), np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:]], -1)[1:].reshape(-1, 3)]); P, N, U = P.reshape(-1, 3), N.reshape(-1, 3), U.reshape(-1, 2); w = np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]); t = t if (w * N[t].sum(1)).sum() > 0 else t[:, ::-1]; return P, N, t, U[t]
+def _joined(L):
+    P, N, t, U, o = [], [], [], [], 0
+    for p, n, f, u in L: P.append(p); N.append(n); t.append(f + o); U.append(u); o += len(p)
+    return np.concatenate(P), np.concatenate(N), np.concatenate(t), np.concatenate(U)
+def _spread(n, lo, hi, thick):
+    """n places from lo to hi, closer together where thick(x) is large"""
+    x = np.linspace(lo, hi, 800); c = np.r_[0, np.cumsum((thick(x[1:]) + thick(x[:-1])) / 2)]; return np.interp(np.linspace(0, c[-1], n), c, x)
+WIDE = dict(limb=43., tail=22.)
+def rings(name):
+    """{'h', 'm', 'f': P, N, t, uv (m, per corner)}"""
+    R = {}
+    for lv in 'hmf':
+        if name == 'limb':
+            b = limb(nails=False); sole = unit(A(.62, -.785, 0)); F0, F1 = A(-9, 1.2, 0), A(32.6, -1.5, 0); n, k, cap, end = dict(h=(48, 31, 4, 12), m=(20, 17, 2, 7), f=(8, 6, 1, 3))[lv]
+            if lv != 'h': b.disp = (lambda f: lambda P, d: f(P, d, True))(b.disp)
+            x = _spread(k, F0[0], F1[0], lambda x: 1 + 1.3 * np.exp(-((x - 13.6) / 3.) ** 2) + 1.3 * np.exp(-((x - 27) / 2.2) ** 2)); mid = np.stack([np.interp(x, (-10, 3, 14, 26, 32.6), q) for q in ((-10, 3, 14, 26, 32.6), (1.2, .8, .1, -.8, -1.5), (0, 0, .4, 0, 0))], 1)
+            back, fr = np.linspace(1, 0, cap + 1)[:-1], np.linspace(0, 1, end + 1)[1:]; C = np.concatenate([np.tile(mid[:1], (cap, 1)), mid, np.tile(mid[-1:], (end, 1))]); lo = np.r_[-9 - back * 9, x, 32.6 + fr * 11.5]
+            def ways(a): r = np.stack([0 * a, np.cos(a), np.sin(a)], -1); g = lambda v, k_: _slerp(np.tile(r, (len(k_), 1, 1)), np.broadcast_to(v, (len(k_), len(a), 3)), np.repeat(np.minimum(k_, .9999)[:, None], len(a), 1)); return np.concatenate([g(A(-1, 0, .001), back), np.tile(r, (len(x), 1, 1)), g(sole, fr)])
+            L = [_tube(b, C, ways, n, lo, WIDE[name], dict(h=.3, m=.7, f=1.6)[lv], 2.23)]; q, w = dict(h=(8, 5), m=(6, 3), f=(4, 2))[lv]
+            for i in range(5):                                                       # the nails: each a small horn of its own, all with one picture
+                a0, a1, d = NAILS[i]; nb = L_Body(L_nail(i)); s = np.linspace(0, 1, w); c = a0 + (a1 - a0) * (s * .86)[:, None]; e1 = unit(np.cross(d, A(0, 1, 0))); e2 = np.cross(e1, d); C2 = np.concatenate([c, c[-1:], c[-1:]] if lv == 'h' else [c, c[-1:]]); fr2 = A(.5, 1) if lv == 'h' else A(1.); lo2 = np.r_[s * 3.6, 3.6 + fr2 * 1.4]
+                def ways2(a, e1=e1, e2=e2, d=d): r = np.cos(a)[:, None] * e2 + np.sin(a)[:, None] * e1; return np.concatenate([np.tile(r, (w, 1, 1)), _slerp(np.tile(r, (len(fr2), 1, 1)), np.broadcast_to(d, (len(fr2), len(a), 3)), np.repeat(np.minimum(fr2, .9999)[:, None], len(a), 1))])
+                p, m_, t_, u_ = _tube(nb, C2, ways2, q, lo2, 8.6, .12, PI); p[:q + 1] = a0 - d * 1.2 + (p[:q + 1] - a0) * .45; L.append((p, m_, t_, u_ + A(0, WIDE[name] + 1.2)))
+            R[lv] = _joined(L)
+        else:
+            b = tail(); n, k, cap = dict(h=(28, 36, 3), m=(16, 20, 2), f=(6, 8, 1))[lv]
+            if lv != 'h': b.disp = None
+            x = _spread(k, 10, -33.4, lambda x: 1 + .8 * sm(-20, -33, x)); back = np.linspace(1, 0, cap + 1)[:-1]; C = np.concatenate([np.tile([[10., .3, 0]], (cap, 1)), np.stack([x, np.interp(x, (-34, -29, -14, 10), (.5, .1, -.2, .3)), 0 * x], 1), [[-33.4, .45, 0]]]); lo = np.r_[-10 - back * 6, -x, 34.4]
+            def ways(a): r = np.stack([0 * a, np.cos(a), np.sin(a)], -1); g = lambda v, k_: _slerp(np.tile(r, (len(k_), 1, 1)), np.broadcast_to(v, (len(k_), len(a), 3)), np.repeat(np.minimum(k_, .9999)[:, None], len(a), 1)); return np.concatenate([g(A(1, 0, .001), back), np.tile(r, (len(x), 1, 1)), g(A(-1, 0, .001), A(1.))])
+            R[lv] = _tube(b, C, ways, n, lo, WIDE[name], dict(h=.25, m=.5, f=1.)[lv], PI)
+    return R
 
 # ------------------------------------------------------------------ the trunk (half, z >= 0). It starts under the shell; at the side the bridge joins the shell to the belly, round legs, neck and tail there is loose skin
 def side_of(th):
@@ -93,7 +150,7 @@ def paint(name, P, N, D, O):
         k = _limb(P); arm, foot, toe, nail = L.shares(D, [('arm',), ('foot',), ('toe',), ('nail',)], 5.); c = hide(k['big'], k['e'], k['t'], k['m'], k['f'], k['u'], n2, n1, up, k['crease']); x = P[:, 0]
         so = sm(.45, .72, N @ unit(A(.62, -.785, 0))) * sm(33, 35, x) * (1 - nail); crk = np.abs(L.grain(P[:, 0] * .8, P[:, 1] * .8, P[:, 2] * .8, 2)); sole = mix(SOLE * .55, SOLE, W1(sm(.0, .16, crk))) * W1(1 + .12 * n1); c = mix(c, sole, W1(so))
         c = mix(c, c * hexc('#D8D6DE') * 1.0, W1(sm(.0, -.8, up) * .5)); c = mix(c, MOSS * W1(.85 + .35 * n1), W1(sm(.55, .95, up + .35 * n2) * sm(-.05, .5, n1 + .2) * sm(20, 6, x) * .50)); mud = sm(29, 36, x + 2 * n1); c = mix(c, c * hexc('#C2B4A0'), W1(mud * .5))
-        d = np.clip((x - 38.4 + .075 * P[:, 2] ** 2) / 5.4, 0, 1); line = .5 + .5 * np.sin(P[:, 0] * 5.5 + 1.2 * n1); nc = mix(NAIL, TIP, W1(sm(.35, 1.0, d + .16 * n1))) * W1(.86 + .16 * line + .10 * fine); c = mix(c, nc, W1(sm(.35, .7, nail))); h = .05 * fine * (1 - nail) + .035 * line * nail - .10 * so * sm(.16, .0, crk)
+        d = np.clip((x - 37.4 + .080 * P[:, 2] ** 2) / 4.4, 0, 1); line = .5 + .5 * np.sin(P[:, 0] * 5.5 + 1.2 * n1); nc = mix(NAIL, TIP, W1(sm(.35, 1.0, d + .16 * n1))) * W1(.86 + .16 * line + .10 * fine); c = mix(c, nc, W1(sm(.35, .7, nail))); h = .05 * fine * (1 - nail) + .035 * line * nail - .10 * so * sm(.16, .0, crk)
     elif name == 'tail':
         k = _tail(P); nail, arm = L.shares(D, [('nail',), ('arm',)], 6.); c = hide(np.ones(len(P)), k['e'], k['t'], k['m'], k['e'], k['t'], n2, n1, up, 0 * up); c = mix(c, PALE * .80, W1(sm(-.2, -.9, up) * .5)); c = mix(c, MOSS * W1(.85 + .35 * n1), W1(sm(.55, .95, up + .35 * n2) * sm(0, .5, n1) * sm(-14, 0, P[:, 0]) * .5)); c = mix(c, mix(NAIL, TIP, W1(sm(-30, -34, P[:, 0]))), W1(sm(.35, .7, nail))); h = .045 * fine
     elif name == 'trunk':
