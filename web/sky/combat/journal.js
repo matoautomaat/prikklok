@@ -95,9 +95,9 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
         : `<p>${word('WASD lopen · links of J slaat · 1 2 3 spreuken · Shift met een richting, of kort rechts klikken, ontwijkt · rechts slepen draait de camera · spatie springt hoog, C daalt.','WASD 移动 · 左键或 J 攻击 · 1 2 3 技能 · Shift 加方向或单击右键闪避 · 按住右键拖动旋转视角 · 空格高跳，C 下降。')}</p>
         <p>${word('Tab kiest een ander doel · Q houdt het vast · E vraagt je vriend om hulp, vasthouden is wachten · K opent de spreuken.','Tab 切换目标 · Q 锁定 · E 请伙伴帮忙，长按待命 · K 打开技能。')}</p>`}
         <div class="rt-prefs">${setting('assist',word('Richthulp','瞄准辅助'),{0:yes.false,0.5:word('Licht','轻'),1:yes.true})}
-        ${setting('particles',word('Deeltjes','粒子'),{auto:'Auto',low:word('Weinig','少'),high:word('Veel','多')})}
+        ${setting('particles',word('Deeltjes','粒子'),{auto:word('Automatisch','自动'),low:word('Weinig','少'),high:word('Veel','多')})}
         ${setting('reduced',word('Minder flitsen','减少闪光'),yes)}${setting('shake',word('Cameratrilling','镜头震动'),yes)}</div>
-        <details><summary>Gamepad</summary><div class="rt-prefs">${list(PAD,k=>setting(k,actions[k],buttons,true))}</div></details>`;
+        <details><summary>${word('Controller','手柄')}</summary><div class="rt-prefs">${list(PAD,k=>setting(k,actions[k],buttons,true))}</div></details>`;
     },
   };
   box.onchange = e => {

@@ -148,3 +148,5 @@
 /* The straw figure: no life to show, only what your blows were worth; that line goes away by itself. */
 .rt-enemy.is-practice .rt-life,.rt-enemy.is-practice .rt-stun { display:none }
 .rt-enemy.is-practice small { font-size:13px; font-weight:600; transition:opacity .5s } .rt-enemy.is-practice.is-quiet small { opacity:0 }
+/* fingers: every button of the sheet is big enough to hit */
+@media (pointer:coarse) { .sky .rt-sheet button, .sky .rt-sheet select { min-height:44px; min-width:44px } }
