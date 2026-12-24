@@ -1101,7 +1101,7 @@ function installGuide({ auto = false, lang = null } = {}) {
 }
 /* ------------------------------------------------ the app has a new address */
 
-// Prikklok moved from Netlify to Vercel (24-12-2026). The old address keeps working for a while: everything
+// Prikklok moved from Netlify to Vercel (24-12-2026). The old address stays at commit 1fa3b78 for good: everything
 // here still does what it did, with a bar on top and once a day a page that says how to get the new one.
 const NEW_HOME = 'https://chensgardenplan.vercel.app/';
 const oldHome = location.hostname === 'chensgardenplan.netlify.app';
