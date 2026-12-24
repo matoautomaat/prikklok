@@ -90,13 +90,13 @@ const STYLE = {
   lan: [['upperarm_l', 0, 0, -0.03], ['upperarm_r', 0, 0, 0.03], ['thigh_l', 0, 0, -0.018], ['thigh_r', 0, 0, 0.018]],
 };
 // --- OWN MOVES: what belongs to a person and is no clip. lean: into a bend, brake: how much the body answers to starting and stopping, dip: how deep a landing goes through the knees while running,
-// k c: how stiff and how slow the knees come back, fade: how fast somebody flows into a movement (else FADE), dust and pitch: how much a foot stirs up and how high it sounds (fx.js and audio.js ask wayOf)
-const PLAIN = { lean: 1, brake: 1, dip: 1, k: 340, c: 27, fade: {}, dust: 1, pitch: 1, loud: 1 };
+// nose: how far forward a dive tips at most (radians); k c: how stiff and how slow the knees come back, fade: how fast somebody flows into a movement (else FADE), dust and pitch: how much a foot stirs up and how high it sounds (fx.js and audio.js ask wayOf)
+const PLAIN = { nose: 0.5, lean: 1, brake: 1, dip: 1, k: 340, c: 27, fade: {}, dust: 1, pitch: 1, loud: 1 };
 export const WAYS = {
   lan: { ...PLAIN, lean: 1.1, brake: 0.85, dip: 0.7, k: 430, c: 27, fade: { slide: 0.17, roll: 0.11 }, dust: 0.7, pitch: 1.14, loud: 0.85 }, // light: hardly down and up again
   bo: { ...PLAIN, fade: { loco: 0.2, skid: 0.15 }, lean: 0.9, brake: 1.7, dip: 1.4, k: 260, c: 25, dust: 1.45, pitch: 0.86, loud: 1.12 }, // heavy: deep, and slowly up
   xin: { ...PLAIN, fade: { roll: 0.11 }, lean: 0.75, brake: 0.35, dip: 0.8, k: 340, c: 34, dust: 0.85, pitch: 0.97, loud: 0.9 }, // calm: no swinging after
-  asami: { ...PLAIN, lean: 1.25, brake: 0.8, dip: 0.85, k: 300, c: 31, fade: { slide: 0.17, long: 0.11, land_soft: 0.08, roll: 0.11 }, dust: 0.75, pitch: 1.07, loud: 0.85 }, // she goes over in a bend like a dancer
+  asami: { ...PLAIN, nose: 0.06, lean: 1.25, brake: 0.8, dip: 0.85, k: 300, c: 31, fade: { slide: 0.17, long: 0.11, land_soft: 0.08, roll: 0.11 }, dust: 0.75, pitch: 1.07, loud: 0.85 }, // she goes over in a bend like a dancer
   masker: { ...PLAIN, fade: { loco: 0.22, skid: 0.14 }, lean: 0.8, brake: 1.0, dip: 1.15, k: 250, c: 30, dust: 1.2, pitch: 0.9, loud: 1.05 }, // the weight of a cloak
 };
 export const wayOf = who => WAYS[who] || PLAIN;
@@ -267,7 +267,7 @@ export function createMotion(bones, clips, { who = 'lan', own = null } = {}) {
       S.pitch += ((running ? clamp(acc * 0.006 * way.brake, -0.2, 0.24) : 0) - S.pitch) * e8;
     }
     let up = S.pitch, over = S.lean;
-    if (m.kind === 'dive') up += clamp(-(p.vy || 0) * 0.045, -0.42, 0.5) * sm(0.05, 0.25, m.t); // the body follows its path through the air
+    if (m.kind === 'dive') up += clamp(-(p.vy || 0) * 0.045, -0.42, way.nose) * sm(0.05, 0.25, m.t); // the body follows its path through the air
     if (up || over) {
       euler(up, 0, over); const c = m.kind === 'dive' ? 0.46 : m.kind === 'glide' ? 1.7 : 0; turn(Q[0], Q[1], Q[2], Q[3], P[N4], P[N4 + 1] - c, P[N4 + 2]); P[N4] = V[0]; P[N4 + 1] = V[1] + c; P[N4 + 2] = V[2]; pre(P, HIPS, Q[0], Q[1], Q[2], Q[3]);
       if (m.kind !== 'dive') { euler(-up * 0.5, 0, -over * 0.6); mul(P, NECK, Q[0], Q[1], Q[2], Q[3]); }

@@ -134,7 +134,7 @@ export const FILES = {
   'people/asami_7f.webp': '149b7990e3k0q',
   'people/asami_7s.webp': '413011eabbzti',
   'people/asami_moves.pack': 'e21cb986aemrk',
-  'people/asami_own.pack': '762fb125ecb7r',
+  'people/asami_own.pack': '5bb8e31738b6r',
   'people/bo_0.webp': 'be2cbf6a7e4zla',
   'people/bo_0f.webp': 'c990e9e47csy2',
   'people/bo_0s.webp': 'df3544b98b2b6c',
