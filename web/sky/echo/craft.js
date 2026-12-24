@@ -43,7 +43,7 @@ export function createCraft({ w, C, me, p, fx, audio, ui, t, store, pack = null,
   const LIGHT = Object.fromEntries(kinds.map(k => [k, new THREE.Color(stoneLight[k])])), WARM = new THREE.Color('#ffce86'), dot = (x, y, z, c, a, s) => { if (nd >= N || a < 0.01) return; pos[nd * 3] = x; pos[nd * 3 + 1] = y; pos[nd * 3 + 2] = z; col[nd * 3] = c.r * a; col[nd * 3 + 1] = c.g * a; col[nd * 3 + 2] = c.b * a; siz[nd++] = s; };
 
   // ------------------------------------------------------------ what you just picked up, small under what you carry
-  const chips = document.createElement('div'); chips.className = 'cr-got'; chips.setAttribute('aria-live', 'polite'); ui.root.append(chips); const chip = {};
+  const chips = document.createElement('div'); chips.className = 'cr-got'; chips.setAttribute('aria-live', 'polite'); chips.onclick = e => { if (e.target.closest('span')) { audio.play?.('tap'); openBook('make'); } }; ui.root.append(chips); const chip = {};
   function got(kind, n) {
     const have = store.state.bag.stones?.[kind] | 0; let e = chip[kind]; if (!e?.isConnected) { e = chip[kind] = document.createElement('span'); e.innerHTML = `${stoneArt(kind)}<b></b><em></em>`; e.plus = 0; chips.append(e); } e.plus += n; e.title = t('stone.' + kind); e.children[1].textContent = have; e.children[2].textContent = '+' + e.plus; e.classList.remove('is-new'); void e.offsetWidth; e.classList.add('is-new'); clearTimeout(e.bell); e.bell = setTimeout(() => { e.classList.add('is-gone'); setTimeout(() => e.remove(), 400); }, 3600);
   }

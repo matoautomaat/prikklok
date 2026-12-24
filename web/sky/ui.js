@@ -24,7 +24,7 @@ export function createUI(root, t) {
 
   // ------------------------------------------------------------ over the walk
   const BAG = [['crystals', 'crystal'], ['dumplings', 'dumpling'], ['shards', 'shard']];
-  const hud = mk('sky-hud', `<div class="sky-bag" aria-live="off">${BAG.map(([k, ic]) => `<span data-n="${k}" title="${esc(t(k))}">${icon(ic)}<b>0</b></span>`).join('')}</div>
+  const hud = mk('sky-hud', `<div class="sky-bag" data-do="make" aria-live="off">${BAG.map(([k, ic]) => `<span data-n="${k}" title="${esc(t(k))}">${icon(ic)}<b>0</b></span>`).join('')}</div>
     <div class="sky-wish" role="status"><span></span><b></b></div>
     <div class="sky-tools"><span class="sky-off" title="${esc(t('say.offline'))}">${icon('offline')}</span>${btn('book', 'book', t('book'))}</div>
     <div class="sky-place" aria-hidden="true"><b></b></div>
