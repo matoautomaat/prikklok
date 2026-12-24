@@ -93,8 +93,8 @@ def bow(b, name, at, k):
         def loop(u, v, m=m): t = v*TAU; r = np.sin(t/2)**.8; return at+np.array([m*(.020+.150*np.sin(t/2)**1.1), .028+.050*np.sin(t)*1.15+.030*np.sin(t/2), -.012-.020*np.sin(t/2)])*k+np.array([0, 0, 1])*(u-.5)*.070*k*(.55+.45*r)*-1+np.array([0, .25, 0])*(u-.5)*.07*k
         b.sheet(name, loop, 3, 18, .014, 'cloth', fine=True)
         def end(u, v, m=m): return at+np.array([m*(.012+.105*v+.02*np.sin(v*5)), -.02-.185*v, -.022-.050*v+.014*np.sin(v*6+m)])*k+np.array([.92, m*.35, 0])*(u-.5)*(.040+.052*v)*k*m
-        b.sheet(name, end, 3, 8, .014, 'cloth')
-    b.lathe(name, [(0, -.030*k), (.026*k, -.026*k), (.037*k, 0), (.026*k, .026*k), (0, .030*k)], 'cloth', at+[0, 0, -.022*k], (0, .2, 1), n=12, more=2)
+        b.sheet(name, end, 3, 8, .014, 'cloth', fine=True)
+    b.lathe(name, [(0, -.030*k), (.026*k, -.026*k), (.037*k, 0), (.026*k, .026*k), (0, .030*k)], 'cloth', at+[0, 0, -.022*k], (0, .2, 1), n=12, more=2, fine=True)
     b.patch(lambda p, n, q: ((q[:, 0] > .66) & (q[:, 0] < .90))*1., '#C7423A', on=name, much=.95)
 def grown(b):
     clothes(b); c, k = (.0, .775, .015), .205
