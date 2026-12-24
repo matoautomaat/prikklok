@@ -97,7 +97,7 @@ def fewer(V, F, n):
 _raw.fewer = fewer
 _levels = kit.levels
 def levels(sh, targets):
-    """Where the eye goes first (the face, the straw)) more triangles stay: its bends count for more."""
+    """Where the eye goes first (the face, the straw) more triangles stay: its bends count for more."""
     N, k = sh.N, 1+1.2*smooth(sh.P[:, 2], .30, .36)*(sh.P[:, 1] > .30)+1.2*smooth(sh.P[:, 2], .48, .52)*(sh.P[:, 1] > .20)+1.6*(part(sh.name, 'pearls', 'claw_l', 'claw_r')(sh.P, None) > 0)
     sh.N = N*k[:, None]
     try: return _levels(sh, targets)

@@ -93,7 +93,7 @@ def sky(P, *a, **k):
 _raw.sky = sky
 _levels = kit.levels
 def levels(sh, targets):
-    """Where the eye goes first (the face)) more triangles stay: its bends count for more."""
+    """Where the eye goes first (the face) more triangles stay: its bends count for more."""
     N, k = sh.N, 1+1.6*smooth(sh.P[:, 1], .70, .78)*(sh.P[:, 2] > 0)+.6*(part(sh.name, 'hull', 'rim')(sh.P, None) > 0)
     sh.N = N*k[:, None]
     try: return _levels(sh, targets)

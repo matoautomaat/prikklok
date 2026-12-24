@@ -118,7 +118,7 @@ def weights(sh, B, *a, **k):
 kit.weights = weights
 _levels = kit.levels
 def levels(sh, targets):
-    """Where the eye goes first (the face, the crest)) more triangles stay: its bends count for more."""
+    """Where the eye goes first (the face, the crest) more triangles stay: its bends count for more."""
     N, k = sh.N, 1+1.4*smooth(sh.P[:, 1], .58, .68)
     sh.N = N*k[:, None]
     try: return _levels(sh, targets)
