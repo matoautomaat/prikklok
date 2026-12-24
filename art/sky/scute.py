@@ -33,6 +33,7 @@ def rim():
 def growth():
     r = np.random.default_rng(31); S, F_ = [], []                              # S: stone (scute sheet), F_: leaves and roots (mane sheet)
     edge = lambda th, d, y=0.: A(HX * math.cos(th), y, HZ * math.sin(th)) + unit(A(math.cos(th) / HX, 0, math.sin(th) / HZ)) * d
+    lie = lambda d: float(np.interp(d, [0, 3, 6, 9, 12], [1.8, 3.4, 3.1, 1.6, -.4]))   # how high the rim is, d metres out
     def card(p, up, side, l, wd, strip, tint, bend=0., segs=2):
         P, N, U, C, t = [], [], [], [], []; up, side = unit(up), unit(side); n = unit(np.cross(side, up))
         for j in range(segs + 1):
@@ -48,7 +49,7 @@ def growth():
             return k[q]
         t = np.array([x for a, b, c in t for x in ((a, half(a, b), half(c, a)), (half(a, b), b, half(b, c)), (half(c, a), half(b, c), c), (half(a, b), half(b, c), half(c, a)))]); V = np.array(V); se = r.uniform(0, 50); V = V * (1 + .30 * grain(V[:, 0] * 1.3 + se, V[:, 1] * 1.3, V[:, 2] * 1.3))[:, None]; cut = unit(r.normal(size=(3, 3)) + [0, .4, 0])
         for q in cut: d = V @ q; V = V - q * np.clip(d - .72, 0, 9)[:, None]
-        c, s_ = math.cos(se), math.sin(se); V = V * A(*sq); V = V @ A(c, 0, s_, 0, 1, 0, -s_, 0, c).reshape(3, 3); f = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]); flat = unit(f); smo = np.zeros_like(V); [np.add.at(smo, t[:, i], f) for i in range(3)]; smo = unit(smo); i = t.reshape(-1); N = unit(np.repeat(flat, 3, 0) * .5 + smo[i]); q = V[i]; ax = np.argmax(np.abs(np.repeat(flat, 3, 0)), 1); uv = np.stack([np.where(ax == 0, q[:, 2], q[:, 0]), np.where(ax == 1, q[:, 2], -q[:, 1])], 1); uv = uv * .075 * min(s / 2, 1.3) + [r.integers(0, 4) / 4 + .125, .36]; top = sm(.2, .8, N[:, 1])[:, None]; C = mix(A(.80, .78, .74), A(.72, .92, .52), top) * sm(-1.0, .3, q[:, 1:2]) ** .5; S.append([p + q * s, N, uv, np.clip(C, .15, 1), np.arange(len(i)).reshape(-1, 3)])
+        c, s_ = math.cos(se), math.sin(se); V = V * A(*sq); V = V @ A(c, 0, s_, 0, 1, 0, -s_, 0, c).reshape(3, 3); f = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]); flat = unit(f); smo = np.zeros_like(V); [np.add.at(smo, t[:, i], f) for i in range(3)]; smo = unit(smo); i = t.reshape(-1); N = unit(np.repeat(flat, 3, 0) * .5 + smo[i]); q = V[i]; ax = np.argmax(np.abs(np.repeat(flat, 3, 0)), 1); uv = np.stack([np.where(ax == 0, q[:, 2], q[:, 0]), np.where(ax == 1, q[:, 2], -q[:, 1])], 1); uv = uv * .075 * min(s / 2, 1.3) + [r.integers(0, 4) / 4 + .125, .36]; top = sm(.2, .8, N[:, 1])[:, None]; C = mix(A(.74, .82, .92), A(.74, .96, .60), top) * sm(-1.0, .3, q[:, 1:2]) ** .5; S.append([p + q * s, N, uv, np.clip(C, .15, 1), np.arange(len(i)).reshape(-1, 3)])
     def tree(p, h, lean):
         """a small crooked tree: a trunk of a few pieces and leaves as crossed ferns and vines"""
         q = [p]; d = unit(A(0, 1, 0) + lean * .5)
@@ -60,14 +61,15 @@ def growth():
             if j: b = j * (n + 1); t += [x for i in range(n) for x in ((b - n - 1 + i, b + i, b + i + 1), (b - n - 1 + i, b + i + 1, b - n + i))]
         S.append([np.array(P), np.array(N), np.array(U), np.array(C), np.array(t)])
         for c, k in ((q[4], 13), (q[3], 10), (q[2] + (q[2] - q[1]) * .3, 6)):
-            for i in range(k): a = r.uniform(0, TAU); e = r.uniform(-.15, 1.1); o = unit(A(math.cos(a), e, math.sin(a))); card(c + o * .2, o, np.cross(o, A(.2, 1, .1)), h * r.uniform(.36, .56), h * r.uniform(.32, .46), r.choice([6, 7, 7, 7]), r.uniform(.8, 1.1), -.32, 2)
+            for i in range(k): a = r.uniform(0, TAU); e = r.uniform(-.15, 1.1); o = unit(A(math.cos(a), e, math.sin(a))); card(c + o * .2, o, np.cross(o, A(.2, 1, .1)), h * r.uniform(.36, .56), h * r.uniform(.32, .46), r.choice([6, 7, 7, 7]), r.uniform(.9, 1), -.32, 2)
     away = lambda th: min(abs((th + PI) % TAU - PI), 9) > .42                    # not before the face
     for i in range(34):
         th = r.uniform(0, TAU)
-        if away(th): rock(edge(th, r.uniform(4.5, 9.0), r.uniform(.2, 1.4)), r.uniform(.8, 2.3), (1, r.uniform(.6, 1.1), 1))
+        d = r.uniform(3.0, 9.0)
+        if away(th): k = r.uniform(.8, 2.4); rock(edge(th, d, lie(d) + k * .12), k, (1, r.uniform(.6, 1.1), 1))
     for th in (.62, 1.18, 1.95, 2.42, 2.95, 3.5, 4.05, 4.62, 5.2, 5.66):
-        for k in range(r.integers(1, 3)): a = th + r.uniform(-.05, .05); o = unit(A(math.cos(a) / HX, 0, math.sin(a) / HZ)); tree(edge(a, r.uniform(5, 8.5), 1.0), r.uniform(3.4, 6.2), o)
-        rock(edge(th + .03, 7.0, .8), r.uniform(1.4, 2.6)); [card(edge(th + r.uniform(-.09, .09), r.uniform(3.5, 9), 1.2), A(r.normal() * .5, 1, r.normal() * .5), A(r.normal(), 0, r.normal()), r.uniform(1.4, 2.6), r.uniform(.8, 1.3), 6, r.uniform(.7, 1), -.3) for _ in range(5)]
+        for k in range(r.integers(1, 3)): a = th + r.uniform(-.05, .05); o = unit(A(math.cos(a) / HX, 0, math.sin(a) / HZ)); d = r.uniform(3.5, 7.5); tree(edge(a, d, lie(d) - .5), r.uniform(3.2, 5.6), o)
+        rock(edge(th + .03, 5.5, 3.2), r.uniform(1.4, 2.6)); [card(edge(th + r.uniform(-.09, .09), 4.5, 2.7), A(r.normal() * .5, 1, r.normal() * .5), A(r.normal(), 0, r.normal()), r.uniform(1.4, 2.6), r.uniform(.8, 1.3), 6, r.uniform(.7, 1), -.3) for _ in range(5)]
     for i in range(64):                                                         # roots and vines that hang over the edge and under it
         th = r.uniform(0, TAU); d = r.uniform(11.4, 13.0); o = unit(A(math.cos(th) / HX, 0, math.sin(th) / HZ)); card(edge(th, d + .9, r.uniform(-5.5, -3.0)), A(0, -1, 0) + o * .10, np.cross(o, A(0, 1, 0)), r.uniform(5, 13), r.uniform(1.6, 3.4), r.choice([5, 5, 7]), r.uniform(.6, .95), .06, 3)
     def one(l):

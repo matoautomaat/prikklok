@@ -14,7 +14,7 @@ const url = p => new URL(p, import.meta.url).href;
 export const JOINT = { n0: [-6, -3, 0], n1: [9, -0.5, 0], n2: [20, 4.5, 0], head: [30, 11, 0], hinge: [33, 7.4, 0], eye: [39.05, 14.45, 4.75], er: 1.72, ear: [29.1, 21, 7.6], open: 0.20 };
 export const LIMB = [0, 14, 27, 35], TAILS = [0, -12, -23, -33]; // shoulder, elbow, wrist, toes; the four joints of the tail
 // a turtle of size 1: where neck, limbs and tail come out of the shell. legs: x, y, z, yaw, roll, size, side
-export const BODY = { neck: [83, -9.5, 0, 1, 0], legs: [[52, -14.5, 50, -0.92, -0.18, 1, 1], [52, -14.5, -50, 0.92, -0.18, 1, -1], [-54, -14.5, 47, -2.25, -0.22, 0.86, 1], [-54, -14.5, -47, 2.25, -0.22, 0.86, -1]], tail: [-80, -11, 0, 1], pace: 0.60, turn: 1.15, trunk: true };
+export const BODY = { neck: [83, -9.5, 0, 1, 0], legs: [[52, -14.5, 50, -0.92, -0.05, 1, 1], [52, -14.5, -50, 0.92, -0.05, 1, -1], [-54, -14.5, 47, -2.25, -0.08, 0.86, 1], [-54, -14.5, -47, 2.25, -0.08, 0.86, -1]], tail: [-80, -11, 0, 1], pace: 0.60, turn: 1.15, trunk: true };
 
 // one stroke of a paw, u in turns. It pulls back with a flat paw and spread toes, then comes forward folded and higher: never two the same at the same time
 export function paddle(u, s = 1, back = false) {
