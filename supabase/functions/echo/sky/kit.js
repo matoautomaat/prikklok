@@ -38,7 +38,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   const blank = () => ({
     id: 0, kind: 'box', x: 0.1, y: 0.1, z: 0.1, yaw: 0, h: 1, surf: 'normal', look: 'wood', zone: 0, r: undefined, hx: undefined, hz: undefined, lhx: undefined, lhz: undefined, y0: undefined, y1: undefined, ux: undefined, uz: undefined,
     cx: 0.1, cy: 0.1, cz: 0.1, cyaw: 0.1, px: 0.1, py: 0.1, pz: 0.1, pyaw: 0.1, show: undefined, warn: undefined, gone: false, trod: null, hitT: undefined, far: undefined, near: undefined,
-    move: undefined, spin: undefined, conv: undefined, bounce: undefined, pop: undefined, period: undefined, phase: undefined, climb: undefined, push: undefined, crush: undefined, floor: undefined, tell: undefined, vis: undefined, blink: undefined, crumble: undefined, name: undefined, sd: undefined, top: undefined, blobs: undefined, hills: undefined, ragged: 0, x0: undefined, x1: undefined, z0: undefined, z1: undefined, rail: undefined, crack: undefined, broke: undefined, through: undefined, lens: undefined, wall: false, away: undefined,
+    move: undefined, spin: undefined, conv: undefined, bounce: undefined, pop: undefined, period: undefined, phase: undefined, climb: undefined, push: undefined, crush: undefined, floor: undefined, tell: undefined, vis: undefined, blink: undefined, crumble: undefined, name: undefined, sd: undefined, top: undefined, blobs: undefined, hills: undefined, ragged: 0, x0: undefined, x1: undefined, z0: undefined, z1: undefined, rail: undefined, crack: undefined, broke: undefined, through: undefined, lens: undefined, wall: false, face: undefined, rim: undefined, front: undefined, away: undefined,
   });
   const add = o => {
     const s = Object.assign(blank(), { id: C.solids.length, zone: K.zone }, o);

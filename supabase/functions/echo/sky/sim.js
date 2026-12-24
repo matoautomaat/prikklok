@@ -40,11 +40,11 @@ function pose(h, t) {
 // Closest point of a solid's footprint to (x, z). Fills q: distance d, the way
 // out (nx, nz), and the height of the top there.
 const q = { d: 0, nx: 0, nz: 0, top: 0, inside: false };
-function probe(s, x, z) {
+function probe(s, x, z, y) { // y: how high you are, for rock whose outline changes with the height (s.face: places/peak.js)
   let dx = x - s.cx, dz = z - s.cz;
   if (s.kind === 'land') { // an island: any outline, with hills on it
-    const d = s.sd(x, z); q.inside = d < 0; q.d = Math.max(0, d); q.pen = d; q.top = s.top(x, z); q.nx = 1; q.nz = 0;
-    if (d > -1.2 && d < 1.2) { const a = s.sd(x + 0.05, z) - s.sd(x - 0.05, z), b = s.sd(x, z + 0.05) - s.sd(x, z - 0.05), l = Math.hypot(a, b) || 1; q.nx = a / l; q.nz = b / l; }
+    if (!s.face) y = undefined; const d = s.sd(x, z, y); q.inside = d < 0; q.d = Math.max(0, d); q.pen = d; q.top = s.top(x, z); q.nx = 1; q.nz = 0;
+    if (d > -1.2 && d < 1.2) { const a = s.sd(x + 0.05, z, y) - s.sd(x - 0.05, z, y), b = s.sd(x, z + 0.05, y) - s.sd(x, z - 0.05, y), l = Math.hypot(a, b) || 1; q.nx = a / l; q.nz = b / l; }
     return q;
   }
   if (s.kind === 'cyl') {
@@ -71,7 +71,7 @@ function probe(s, x, z) {
 // land that is too high or too low is left out before the outline is asked. Here and in move().)
 export function floorAt(C, x, z, y, foot = 0) {
   let top = -Infinity;
-  for (const s of C.near(x, z)) { if (s.gone) continue; if (s.kind === 'land') { const h = s.top(x, z); if (!(h <= y + P.STEP && h > top)) continue; } probe(s, x, z); if (q.d <= foot && q.top <= y + P.STEP && q.top > top) top = q.top; }
+  for (const s of C.near(x, z)) { if (s.gone) continue; if (s.kind === 'land') { const h = s.top(x, z); if (!(h <= y + P.STEP && h > top)) continue; } probe(s, x, z, y); if (q.d <= foot && q.top <= y + P.STEP && q.top > top) top = q.top; }
   return top;
 }
 
@@ -276,7 +276,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
 
     const near = C.near(p.x, p.z);
     // still under something low: stay down
-    if (p.low && p.slide <= 0) for (const s of near) if (!s.gone && s !== p.ground && !s.crush) { probe(s, p.x, p.z); if (q.d < P.R && q.top - s.h > p.y + P.H_SLIDE - 0.25 && q.top - s.h < p.y + P.H) { p.slide = 0.05; break; } }
+    if (p.low && p.slide <= 0) for (const s of near) if (!s.gone && s !== p.ground && !s.crush) { probe(s, p.x, p.z, p.y); if (q.d < P.R && q.top - s.h > p.y + P.H_SLIDE - 0.25 && q.top - s.h < p.y + P.H) { p.slide = 0.05; break; } }
     p.low2 = p.low && p.slide <= 0.05 && !p.dive; p.low = p.slide > 0;
     const H = p.low ? P.H_SLIDE : P.H;
     // the floor
@@ -286,7 +286,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       const rise = s.cy - s.py;
       const reach = wasGround ? P.STEP : 0.16;
       if (s.kind === 'land') { const h = s.top(p.x, p.z); if (!(oy >= h - rise - reach && h > ft)) continue; }
-      probe(s, p.x, p.z);
+      probe(s, p.x, p.z, oy);
       if (q.d > (s.rail ? 0.75 : P.FOOT)) continue;
       // Walk down onto the sloping bridges and stairs in the Isles as
       // readily as up. A 31 cm seam used to trigger a short free fall.
@@ -322,7 +322,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     for (const s of near) {
       if (s === p.ground || s.gone || s.rail || s.surf === 'soft' && p.y < s.cy - P.STEP) continue;
       if (s.kind === 'land') { const h = s.top(p.x, p.z); if (p.y >= h - (p.ground ? P.STEP : 0.05) || p.y + H <= h - s.h) continue; }
-      probe(s, p.x, p.z);
+      probe(s, p.x, p.z, p.y + 0.6);
       const bottom = q.top - s.h;
       if (q.d >= P.R || p.y >= q.top - (p.ground ? P.STEP : 0.05) || p.y + H <= bottom) continue;
       if (s.crush && s.cy < s.py - 1e-4) { // coming down on your head
@@ -344,14 +344,14 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       if (s.push) { const sv = (s.cx - s.px) / dt * nx + (s.cz - s.pz) / dt * nz; if (sv > 1.6) knock(p, nx * 7.5, 5.5, nz * 7.5, s.look === 'piston' ? 'piston' : 'ice'); }
       const want = mx * nx + mz * nz < -0.35;
       if (want && p.stun <= 0 && !p.ground) {
-        if (s.climb) { p.vy = 5.4; p.climb = 0.15; p.jumps = 1; if (t - p.y < 0.5) p.vy = 6.8; }
+        if (s.climb && !(s.front && nz < 0.5)) { p.vy = 5.4; p.climb = 0.15; p.jumps = 1; if (t - p.y < 0.5) p.vy = 6.8; }
         else if (t - p.y < 1.05 && p.vy < 4 && p.climb <= 0 && s.name !== 'high') { p.vy = Math.sqrt(2 * P.G * (t - p.y + 0.3)); p.climb = 0.35; p.mantle = 0.3; p.dive = 0; p.dived = false; if (into < 0) { p.vx += nx * into; p.vz += nz * into; } emit('mantle', p); }
-      } else if (want && s.climb && p.stun <= 0 && p.ground) { p.vy = 5.4; p.ground = null; p.climb = 0.15; p.y += 0.06; p.air = 1; p.jumps = 1; }
+      } else if (want && s.climb && !(s.front && nz < 0.5) && p.stun <= 0 && p.ground) { p.vy = 5.4; p.ground = null; p.climb = 0.15; p.y += 0.06; p.air = 1; p.jumps = 1; }
       // a wall to jump from: you sink slowly while you do not push yourself away from it
       if (!p.ground && p.stun <= 0 && p.climb <= 0 && s.h >= 1.5 && !s.crush && !s.push && !s.climb && t - p.y > 0.9 && bottom < p.y + 0.4) { if (p.wallT <= 0 && p.vy < 6) emit('touch', p, { nx, nz }); p.wallT = 0.13; p.wall = s.id; p.wnx = nx; p.wnz = nz; }
     }
     p.sinking = false; if (p.ground || p.wallT <= 0) p.slid = 0;
-    if (p.wallT > 0 && !p.ground && p.vy < 0 && !p.dive && p.climb <= 0 && p.kick < 0.3 && mx * p.wnx + mz * p.wnz < 0.3) { p.sinking = p.vy < -0.5; const grip = P.SINK + (C.fall ? Math.max(0, (p.slid += dt) - 1.2) * 14 : 0); /* the great towers of the sky castle: after a moment your hands let go, or you would hang there for eight seconds */ if (p.vy < -grip) p.vy = Math.min(-grip, p.vy + 60 * dt); p.vx -= p.wnx * 0.6; p.vz -= p.wnz * 0.6; p.yaw += wrap(Math.atan2(p.wnx, p.wnz) - p.yaw) * Math.min(1, dt * 18); }
+    if (p.wallT > 0 && !p.ground && p.vy < 0 && !p.dive && p.climb <= 0 && p.kick < 0.3 && mx * p.wnx + mz * p.wnz < 0.3) { p.sinking = p.vy < -0.5; const grip = P.SINK + (C.fall || C.slip ? Math.max(0, (p.slid += dt) - 1.2) * 14 : 0); /* the great towers of the sky castle: after a moment your hands let go, or you would hang there for eight seconds (slip: the same on the mountain of the giants) */ if (p.vy < -grip) p.vy = Math.min(-grip, p.vy + 60 * dt); p.vx -= p.wnx * 0.6; p.vz -= p.wnz * 0.6; p.yaw += wrap(Math.atan2(p.wnx, p.wnz) - p.yaw) * Math.min(1, dt * 18); }
     // ropes: whoever touches one in the air holds on
     if (!p.ground && p.stun <= 0 && p.vineT <= 0 && !p.bot) for (const v of C.vines) if (Math.abs(p.z - v.z) < v.L && Math.abs(p.x - v.x) < 0.95 * (v.grab || 1)) { // grab: a rope that is kinder than the others
       const a = v.ang(W.t), k = v.grab || 1, u = (v.y - p.y - 1) / Math.cos(a); if (u < v.L - 2.4 * k || u > v.L + 0.5 * k) continue;
