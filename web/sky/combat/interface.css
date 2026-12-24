@@ -7,7 +7,7 @@
 .rt-field, .rt-live .rt-journey, .sky.rt-live.rt-casting .rt-field, .sky:not([data-view=play]) .rt { display:none }
 .sky.rt-live .rt-field { display:block }
 .sky.rt-gone .rt-field { opacity:0; transition:opacity .18s }
-.sky.rt-live .sky-turn { display:none }
+.sky.is-touch.rt-live.rt-live .sky-turn, .sky.rt-live .sky-turn { display:none } /* heavier than the rule that shows it (sky.css): never a card over a fight that goes on */
 @media (orientation:portrait) and (max-width:620px) {
   .sky.is-touch:not(.is-upright):not(.rt-live) .rt { display:none }
 }
