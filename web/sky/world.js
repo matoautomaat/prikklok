@@ -293,7 +293,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
 
   resize(true);
   return {
-    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, thin, veiled, lampsOf, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { land = v; hush = nature.hush = Math.max(land, fight); }, set calm(v) { fight = v; hush = nature.hush = Math.max(land, fight); }, /* hush: what the land itself asks, every picture; calm: a fight. The strongest counts, so one never undoes the other */ time, press, light: light_,
+    renderer, scene, camera, cam, look, nature, pieces, people, fx, missing, build, clear, load, warm, update, rest, shadow, resize, render, dissolve, thin, veiled, lampsOf, get veil() { return veil; }, set veil(v) { veil = v; }, set hush(v) { land = v; hush = nature.hush = Math.max(land, fight); }, set duelHush(v) { fight = v; hush = nature.hush = Math.max(land, fight); }, /* hush: what the land itself asks, every picture; duelHush: a fight. The strongest counts, so one never undoes the other */ time, press, light: light_,
     smash, get course() { return C; }, get parts() { return S; }, get herds() { return H; }, set playing(v) { playing = v; }, set still(v) { still = v; }, set calm(v) { calm = v; }, get playing() { return playing; }, get tier() { return name; },
     setTier(t) { if (!Q[t] || t === name) return false; name = t; T = Q[t]; look.setTier(t); fx.tier?.(t); resize(true); return true; },
     sharpness(v) { if (v === sharp) return; sharp = v; resize(true); },

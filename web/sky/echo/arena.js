@@ -387,8 +387,8 @@ export function createArena({ w, C = null, beasts, fx = null, ui = null, audio =
 
   let calm = 0; const arena = {
     play, stop, tap, skip, fast: false, pace: 1, get on() { return on; }, get phase() { return phase; }, get battle() { return B; }, get site() { return site; }, get actors() { return list; },
-    update(dt, t) { const to = on && look?.tier !== 'high' ? 1.2 : 0; if (calm !== to) w.calm = calm = to > calm ? Math.min(to, calm + dt * 1.2) : Math.max(to, calm - dt * 1.2); /* the far land takes its light form sooner, as in duel.js */ if (!on) return; seen = now(); step(dt); },
-    dispose() { stop(); if (calm) w.calm = calm = 0; signs.dispose(); P.dispose(); G.dispose(); quad.dispose(); arcs.material.dispose(); shot?.t.dispose(); shot = null; },
+    update(dt, t) { const to = on && look?.tier !== 'high' ? 1.2 : 0; if (calm !== to) w.duelHush = calm = to > calm ? Math.min(to, calm + dt * 1.2) : Math.max(to, calm - dt * 1.2); /* the far land takes its light form sooner, as in duel.js */ if (!on) return; seen = now(); step(dt); },
+    dispose() { stop(); if (calm) w.duelHush = calm = 0; signs.dispose(); P.dispose(); G.dispose(); quad.dispose(); arcs.material.dispose(); shot?.t.dispose(); shot = null; },
   };
   return arena;
 }
