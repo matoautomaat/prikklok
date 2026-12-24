@@ -88,7 +88,7 @@ def tufts(r):
             p, N = mane_.on(xx, a); l = L * r.uniform(.70, 1.25) * (1 - .45 * sm(2.2, 2.9, a) * (x < 3)); soft_ = sm(-2.5, 1.5, x); thick = 1 - .50 * soft_ - .15 * sm(2.2, 2.8, a); pts = [p - N * 1.0]; q = p.copy(); side = r.normal() * .16; n_ = 5
             for i in range(1, n_ + 1):
                 d = flow(q[None])[0]; _, Nn = mane_.on(np.clip(q[0], -30, 6), math.atan2(abs(q[2]), q[1] + 2)); d = unit(d - Nn * (d @ Nn) * .85); s_ = np.cross(d, Nn); d = unit(d + s_ * side * math.sin(i * 1.3) + Nn * (.20, .16, .05, -.02, -.10)[i - 1] * (1 - .55 * soft_)); q = q + d * l / n_; q[2] = max(q[2], .2); pts.append(q.copy())
-            out.append(([C + v for v in pts], (w * thick * r.uniform(.8, 1.25), .24)))
+            out.append(([C + v for v in pts], (w * thick * r.uniform(.70, 1.05), .24)))
     return out
 def head():
     b = Body(half=True)
@@ -116,7 +116,7 @@ def head():
     # the socket of the eye, and the ear: a round thick bowl that looks forward and out
     b.add(ell(EYE + ELOOK * .55, (1.75, 1.32, 1.70), .4, 'cut'))
     b.add(mane_.bit(1.0, 'mane'))
-    for p, w in tufts(np.random.default_rng(11)): b.add(lock(p, w, 1.25, 'mane'))
+    for p, w in tufts(np.random.default_rng(11)): b.add(lock(p, w, 1.7, 'mane'))
     e = A(-2.9, 7.2, 12.0); c, s = math.cos(.62), math.sin(.62); R = np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]]).T; F = A(c, .0, s)
     b.add(ell(at(*e), (1.7, 3.45, 3.3), 1.2, 'ear', R.T), ell(at(*(e + F * 1.75 + A(0, .1, 0))), (1.55, 2.75, 2.55), .45, 'earcut', R.T))
     return b
@@ -131,8 +131,8 @@ def loose(P):
     hair_ = m / np.maximum(m + _, 1e-6); base = np.array([getattr(q, 'line', [[0, 0, 0]])[0][0] for q in BODIES['head'].bits])[D['lock_i'].astype(int)]
     x = mix(P[:, 0], base, np.clip(hair_ * sm(.02, .2, D['lock_t']) * (D['mane'] < .8), 0, 1)); j = sm(.12, .88, j * sm(1.0, 4.0, P[:, 0] - HINGE[0])); return np.stack([j, np.clip((x - N0[0]) / (HJ[0] - N0[0]), 0, 1), np.clip(m * (.10 + .55 * D['lock_t'] ** 1.6 * (D['mane'] < .5)), 0, 1)], 1)
 # ------------------------------------------------------------------ the paint
-SAND, BROWP, CHEEK, UNDER, MUZ, CHIN_, NOSEK, STRIPE, EARB, INK = [hexc(c) for c in ('#B5925C', '#DCC092', '#B3946A', '#D6C09A', '#DACDAC', '#E2DAC6', '#3A302B', '#7A5D35', '#3A2A1E', '#241A14')]
-RAMP = np.array([hexc(c) for c in ('#D0A563', '#BF8B48', '#96612F', '#6A4427', '#402A1F', '#221712')]); GREY_ = hexc('#8C8474')
+SAND, BROWP, CHEEK, UNDER, MUZ, CHIN_, NOSEK, STRIPE, EARB, INK = [hexc(c) for c in ('#A88C62', '#D0BC98', '#A58E6D', '#CBBB9C', '#D2C7AE', '#D9D0BC', '#3A302B', '#7A5D35', '#3A2A1E', '#241A14')]
+RAMP = np.array([hexc(c) for c in ('#CBAC79', '#B28D57', '#89663F', '#5C4331', '#392A23', '#1F1814')]); GREY_ = hexc('#8C8474')
 SKIN, FOLD, WORN = hexc('#918273'), hexc('#5E5144'), hexc('#B5A797')
 _o = lambda pts: (lambda a, r: CubicSpline(np.r_[a - TAU, a, a + TAU], np.r_[r, r, r]))(*(lambda q: (lambda a, r: (a[np.argsort(a)], r[np.argsort(a)]))(np.arctan2(q[:, 1] + 2, q[:, 0] + 3), np.hypot(q[:, 0] + 3, q[:, 1] + 2)))(np.array(pts, float)))
 LIGHT = _o([(5.1, 10.3), (1.5, 13.5), (-5, 14.5), (-11, 11), (-14, 3), (-14, -7), (-10, -16), (-3, -19.5), (4, -17), (9, -14), (11, -6), (9, 1)])
@@ -162,16 +162,16 @@ def paint(P, N, D, O):
     for a, b_, w in (((13.6, 3.6, .1), (12.0, 4.6, 1.6), .13), ((15.4, 2.0, 1.1), (14.2, 2.4, 2.2), .11), ((8.6, 1.2, 7.4), (6.6, -.8, 8.2), .15), ((11.6, -1.4, 5.8), (9.8, -2.6, 6.9), .12)): k = line(qa, a, b_, w); c = mix(c, hexc('#D8B79A'), W1(k * .34)); c = mix(c, STRIPE * .7, W1(line(qa, A(*a) + [0, -.16, 0], A(*b_) + [0, -.16, 0], w * .7) * .10)); h -= .07 * k
     s_ = grain(x * 1.1 + 40, y * 1.1, z * 1.1); c = mix(c, INK, W1(sm(.95, 1.15, s_) * sm(3, 6, x) * sm(2, 3, z) * (1 - np.clip(muz + chin, 0, 1)) * .30))
     # the eye: black rims, a dark line from the inner corner to the nose, a dark tip outward
-    e = qa - (EYE - C); r = np.linalg.norm(e / A(1.5, 1.08 + .1 * (0), 1.38), axis=1); c = mix(c, INK, W1(sm(1.34, 1.10, r))); c = mix(c, INK, W1(np.clip(line(qa, (11.3, 2.3, 3.5), (13.0, .7, 3.35), .42) * .85 + line(qa, (8.6, 3.5, 6.0), (7.2, 3.3, 7.3), .30) * .6, 0, .9))); w = sm(2.9, 1.8, r) * sm(1.25, 1.6, r); fine_ = np.sin(r * 13 + 2.2 * n1 + .8 * f3); h += w * .045 * fine_; c = c * W1(1 - .07 * w * (.5 + .5 * fine_))
+    e = qa - (EYE - C); r = np.linalg.norm(e / A(1.5, 1.08 + .1 * (0), 1.38), axis=1); c = mix(c, INK, W1(sm(1.24, 1.06, r))); c = mix(c, INK, W1(np.clip(line(qa, (11.3, 2.3, 3.5), (13.0, .7, 3.35), .42) * .85 + line(qa, (8.6, 3.5, 6.0), (7.2, 3.3, 7.3), .30) * .6, 0, .9))); c = c * W1(1 - .34 * bell(x - 9.9, 1.7) * bell(y - 4.35, .62) * bell(z - 4.6, 1.7)); w = sm(2.9, 1.8, r) * sm(1.25, 1.6, r); fine_ = np.sin(r * 13 + 2.2 * n1 + .8 * f3); h += w * .045 * fine_; c = c * W1(1 - .07 * w * (.5 + .5 * fine_))
     # lips and nose
     cut = D.get('cut', far); low = (y < -5.0) * (x > 8.5) * (1 - tooth); lip = sm(.42, .10, np.abs(cut)) * low; c = mix(c, INK, W1(lip * .9)); within = sm(.35, -.1, cut) * low; c = mix(c, GUM * .32, W1(within * (1 - tong) * .85)); c = mix(c, INK, W1(bell(z, .17) * (x > 16.3) * (y < -3.4) * (y > -7.4) * .9)); h -= .12 * bell(z, .25) * (x > 16.3) * (y < -3.4) * (y > -7.4)
-    ne, _, _ = cells(z * 3.2, (y + x * .6) * 3.2, 3); k = np.clip(nose * 1.25, 0, 1) * sm(-.4, -.95, y - .10 * z); hole = sm(.35, -.05, np.minimum(D.get('hole', far), 9)); base = c.copy(); c = c * W1(1 - k) + NOSEK * W1((.86 + .30 * sm(0, .3, ne) + .35 * np.clip(N[:, 1], 0, 1))) * W1(k); c = mix(c, INK * .4, W1(hole * .95)); h = h * (1 - k) + .03 * sm(0, .25, ne) * k
+    ne, _, _ = cells(z * 6.0, (y + x * .6) * 6.0, 3); k = np.clip(nose * 1.25, 0, 1) * sm(-.4, -.95, y - .10 * z); hole = sm(.35, -.05, np.minimum(D.get('hole', far), 9)); base = c.copy(); c = c * W1(1 - k) + NOSEK * W1((.97 + .10 * sm(0, .3, ne) + .35 * np.clip(N[:, 1], 0, 1))) * W1(k); c = mix(c, INK * .4, W1(hole * .95)); h = h * (1 - k) + .010 * sm(0, .25, ne) * k
     # the ear: long pale hair inside, dark behind
-    F = N[:, 0] * .81 + N[:, 2] * np.sign(q[:, 2]) * .58; inn = sm(.2, -.35, D.get('earcut', far)) if 'earcut' in D else 0 * x; inn = np.maximum(inn, sm(.5, .0, np.abs(D.get('earcut', far)))) * sm(-.3, .2, F); eh = along(q, N, 1.6, .22, 7, 4); ec = mix(ramp(.22 + .12 * n1 + .12 * eh), EARB, W1(sm(.15, -.45, F) * .85)); ec = mix(ec, mix(EARB, BROWP, W1(np.clip(.58 + .15 * eh + .22 * sm(9.4, 7.0, y), 0, 1))), W1(inn)); c = c * W1(1 - ear) + ec * W1(ear * np.clip(face + muz + chin + mane + neck + ear + nose + tooth + tong, 0, 1)); h = h * (1 - ear) + .025 * eh * ear
+    F = N[:, 0] * .81 + N[:, 2] * np.sign(q[:, 2]) * .58; inn = sm(.2, -.35, D.get('earcut', far)) if 'earcut' in D else 0 * x; inn = np.maximum(inn, sm(.5, .0, np.abs(D.get('earcut', far)))) * sm(-.3, .2, F); eh = along(q, N, 1.6, .22, 7, 4); ec = mix(ramp(.22 + .12 * n1 + .12 * eh), EARB, W1(sm(.15, -.45, F) * .85)); ec = mix(ec, mix(EARB, BROWP, W1(np.clip(.16 + .10 * eh + .62 * sm(1.9, 3.3, np.linalg.norm(q * [1, 1, 0] + z[:, None] * [0, 0, 1] - A(-1.6, 7.3, 13.0), axis=1)), 0, 1))), W1(inn)); c = c * W1(1 - ear) + ec * W1(ear * np.clip(face + muz + chin + mane + neck + ear + nose + tooth + tong, 0, 1)); h = h * (1 - ear) + .008 * eh * ear
     # hair grows out over the edge of the face: no line where the mane begins
     e = START(np.clip(y, -14, 14)) - x; hairy = np.maximum(hairy, np.clip(face, 0, 1) * sm(-4.6, -.2, e + 1.1 * n1 + .8 * m2 + .6 * m1 - .6 * sm(-4, -9, y)))
     # the mane: pale at the face, gold, brown, nearly black at the edge; strands, and every lock a tone of its own
-    i, t = D['lock_i'], D['lock_t']; tone = DICE[(i * 7).astype(int) & 63, 5, 5] * (D.get('mane', far) < 1.2); dk = deep(q) + .03 * tone * sm(.05, .35, t) + .05 * m2 + .06 * m3 + .07 * n2 + .05 * t; mc = ramp(dk); mc = mix(mc, GREY_, W1(sm(.35, .8, m1 * .5 + n1 * .5) * bell(dk - .62, .2) * .45)); st = np.clip(.93 + .19 * m1 + .15 * m2 + .08 * m3, .45, 1.35); mc = mc * W1(st); c = c * W1(1 - hairy) + mc * W1(hairy); h = h * (1 - hairy) + (.012 * m1 + .030 * m2 + .035 * m3) * hairy
+    i, t = D['lock_i'], D['lock_t']; tone = DICE[(i * 7).astype(int) & 63, 5, 5] * (D.get('mane', far) < 1.2); dk = deep(q) + .03 * tone * sm(.05, .35, t) + .05 * m2 + .06 * m3 + .07 * n2 + .05 * t; mc = ramp(dk); mc = mix(mc, GREY_, W1(sm(.35, .8, m1 * .5 + n1 * .5) * bell(dk - .62, .2) * .45)); st = np.clip(.95 + .16 * m1 + .09 * m2 + .07 * m3, .55, 1.30); mc = mc * W1(st); c = c * W1(1 - hairy) + mc * W1(hairy); h = h * (1 - hairy) + (.012 * m1 + .013 * m2 + .020 * m3) * hairy
     # the neck: an old tortoise. Small worn scales, dark in the folds, moss where rain stays
     a = np.arctan2(z * .85, y - np.interp(x, [-34, -13, 0], [-13, -8, 0])); v, tn, mid = cells(x * 1.05, a * 11.0); k = sm(.02, .24, v); nc = mix(SKIN * W1(.90 + .16 * tn), WORN, W1(sm(.42, .05, mid) * .5)); nc = mix(FOLD, nc, W1(k * .8 + .2)); fold = folds(P[:, 0] + .22 * P[:, 1] + .7 * grain(P[:, 0] * .1, P[:, 1] * .16, np.abs(P[:, 2]) * .16), 3.4, 0, 2.2); nc = nc * W1(mix(.42, 1.05, sm(.25, .85, fold))); nc = mix(nc, hexc('#5E6B34') * W1(.8 + .3 * n1), W1(sm(.45, .95, N[:, 1] + .35 * n2) * sm(-.1, .5, n1) * .6)); c = c * W1(1 - neck) + nc * W1(neck); h = h * (1 - neck) + (.13 * k + .12 * fold) * neck
     c = c * W1(1 - tooth) + hexc('#D9CDAE') * W1(tooth * (.92 + .1 * n1)); c = c * W1(1 - tong) + hexc('#8E5650') * W1(tong * (.8 + .3 * n1)); return np.clip(c * W1(mix(mix(.40, .66, hairy), 1.06, O)), 0, 1), h.astype(F4)

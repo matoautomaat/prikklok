@@ -92,7 +92,7 @@ def picture(a, dst, size, q):
 # ------------------------------------------------------------------ all of it
 #            fine net, high, phone, far          (head and trunk: one half)
 MANY = dict(head=(.33, 13000, 3600, 900), limb=(0, 4720, 1140, 168), tail=(0, 2128, 672, 96), trunk=(0, 1000, 700, 120), lid_u=(0, 999, 999, 0), lid_d=(0, 999, 999, 0))
-HAIR = dict(h=(840, 4, 1.10), m=(300, 3, 1.45))                                  # how many ribbons on one side, in how many pieces, how wide
+HAIR = dict(h=(1240, 3, 1.05), m=(300, 3, 1.45))                                  # how many ribbons on one side, in how many pieces, how wide
 def main(dst):
     global T0; T0 = time.time(); keep = opt('--keep', '') or None; import garden as G, gzip
     BODIES.update(head=H.head(), limb=B.limb(), tail=B.tail()); fine = 1.5 if FAST else 1
