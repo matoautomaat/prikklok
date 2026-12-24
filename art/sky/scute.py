@@ -1,82 +1,82 @@
-"""WOLKENTUIN, the shell of the great lion turtle seen from near: its rim of 26 old plates with rings of growth, cracks, moss and lichen, and what has
-grown on it in all those years: rocks, small trees, ferns and hanging roots. Same shape as shell() in turtle.py (so nothing you stand on moves).
+"""WOLKENTUIN, the shell of the great lion turtle seen from near (its form and its paint are in carapace.py) and what the land lets grow over its edge:
+roots that look for the grooves, stones that lie half in the earth, ferns, grass and vines that hang down over the old horn.
 
-    python scute.py <assets folder>      ->  shellnear.pack (lt_shell, lt_growth), scute.webp scute_n.webp (+ _s): four plates next to each other
+    python scute.py <assets folder> [--shape]    ->  shellnear.pack (lt_shell, lt_growth), scute.webp scute_n.webp (+ _s); --shape: only the pack
 """
 import sys, os, math, gzip, numpy as np
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-import turtle as T, lion as L
-from turtle import A, PI, TAU, unit, sm, mix, hexc, HX, HZ, PLATES
-from lion import grain, cells, W1, picture
-SPLIT = .70                                                                     # above it the plate, under it the belly
-def sheet(size=2048):
-    w = size // 4; col, H = np.zeros((size, size, 3)), np.zeros((size, size)); V, U = np.meshgrid((np.arange(size) + .5) / size, (np.arange(w) + .5) / w, indexing='ij'); st, st2, dk, ol = hexc('#A08B60'), hexc('#CDB783'), hexc('#5E4C38'), hexc('#808A5C'); mo, li, lc = hexc('#4C6B38'), hexc('#8FA655'), hexc('#D9DCB4')
-    for k in range(4):
-        x, y = U * 2 - 1, V / SPLIT; X, Y = U * 12.5 + k * 40, V / SPLIT * 40; n1, n2, n3 = grain(X * .28, Y * .28, k * 9., 3), grain(X * .10, Y * .10, k * 5. + 2, 2), grain(X * 1.9, Y * 1.9, k * 3. + 7, 2)
-        cx, cy = [.05, -.12, .10, -.04][k], [.30, .34, .28, .36][k]; ex, ey = (x - cx) / np.where(x > cx, 1 - cx, 1 + cx), (y - cy) / np.where(y > cy, 1 - cy, cy + .08); rho = (np.abs(ex) ** 3.2 + np.abs(ey) ** 3.2) ** (1 / 3.2) + .045 * n1 + .05 * n2
-        q = 10 * np.clip(rho, 0, 2) ** 1.35; ring = q - np.floor(q); step = 1 - np.exp(-((ring - .5) / .10) ** 2) * sm(-.55, .45, n1 + .4 * n3) * sm(.10, .30, rho); tone = L.DICE[np.floor(q).astype(int) & 63, k * 7, 3]; edge = sm(1.0, .90, np.abs(x)) ; dome = (1 - np.clip(np.abs(ex), 0, 1) ** 6)
-        a = np.arctan2(ey, ex); ray = sm(.1, .75, grain(np.cos(a) * 5 + k * 7, np.sin(a) * 5, rho * 1.3, 2)); c = mix(st, st2, W(.5 + .45 * n1 + .25 * tone)); c = mix(c, dk * 1.35, W(ray * sm(.12, .4, rho) * .62)); c = mix(c, ol, W(sm(-.1, .8, n2) * .42)); c = c * W(mix(.80, 1.03, step) * (1 + .13 * n3)); h = .05 * step + .05 * n3 + .20 * n1 * .6 + .55 * edge
-        e, _, _ = cells(X * .34 + 3 * n2, Y * .34 + 2 * n1, k * 5); crack = sm(.050, .012, e) * sm(.05, .45, n2 + .25 * n1); c = mix(c, dk * .55, W(crack * .85)); h -= .22 * crack
-        s = np.abs(x) > .93; seam = sm(.90, 1.0, np.abs(x)); c = mix(c, dk * .50, W(seam * .92)); lic = sm(.46, .66, grain(X * .75, Y * .75, k * 4. + 30, 2) + .25 * n2); c = mix(c, lc * W(.9 + .15 * n3), W(lic * .72 * sm(.95, .8, np.abs(x)))); h += .05 * lic
-        bl = .35 * grain(X * 2.8, Y * 2.8, 5. + k, 2) + .75 * grain(X * 8.5, Y * 8.5, 9. + k, 2); m = sm(.10, .42, sm(.36, .02, y) * 1.15 + .55 * n1 + .35 * n2 + .45 * seam * sm(.75, .2, y) - .16); mc = mix(mo, li, W(np.clip(.45 + .55 * bl + .2 * n1, 0, 1))) * W(.75 + .35 * sm(-.5, .5, bl)); c = mix(c, mc, W(m * .96)); h = h * (1 - .55 * m) + m * (.30 + .16 * bl); run = sm(.35, .75, grain(X * .9, Y * .07, k * 8. + 50, 2)) * sm(.2, .45, y) * sm(1.0, .6, y); c = mix(c, c * hexc('#6E7A5A'), W(run * .55)); low = sm(.80, 1.0, y); c = c * W(mix(1, .62, low))
-        # the belly: pale plates, stained, with grooves
-        X2, Y2 = U * 12.5 + k * 40, (V - SPLIT) / (1 - SPLIT) * 45; e, t2, _ = cells(X2 * .16, Y2 * .11, 9 + k); g = sm(.02, .10, e); b = mix(hexc('#C9B98E'), hexc('#8C8A68'), W(np.clip(.4 + .3 * t2 + .5 * n2, 0, 1))) * W(mix(.45, 1.0, g) * (1 + .08 * n3)); hb = .3 * g + .06 * n3; be = sm(SPLIT - .004, SPLIT + .004, V); c = mix(c, b * .86, W(be)); h = mix(h, hb, be)
-        col[:, k * w:(k + 1) * w] = c; H[:, k * w:(k + 1) * w] = h
-    from scipy.ndimage import gaussian_filter as blur
-    cav = H - blur(H, 7 * size / 2048); col = np.clip(col * (1 + np.clip(cav * 1.6, -.35, .2))[..., None], 0, 1); dx = np.gradient(H, axis=1) * w / 12.5; dy = np.gradient(H, axis=0) * size * SPLIT / 40; return col, unit(np.stack([-np.clip(dx, -2, 2) * .8, -np.clip(dy, -2, 2) * .8, np.ones_like(H)], -1))
-W = lambda a: np.asarray(a)[..., None]
-def rim():
-    """the points of shell(), but every plate gets its own picture"""
-    keep = {}; put = T.put; T.put = lambda n, k, P, N, C, F, **o: keep.update(P=P, N=N, F=F, uv=o['uv']); T.shell(); T.put = put; P, N, F, uv = keep['P'], keep['N'], keep['F'], keep['uv']; u = uv[:, 0] / 34 * PLATES; n = PLATES * 8 + 1; m = len(P) // n; row = np.repeat(np.arange(m), n); R = P.reshape(m, n, 3); ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(R[:, n // 8 + 4], axis=0), axis=1))]; v = np.where(np.arange(m) < 15, ln / ln[14] * SPLIT, SPLIT + (ln - ln[14]) / (ln[-1] - ln[14]) * (1 - SPLIT)); v[14] = SPLIT - .002
-    mid = u[F].mean(1); p = np.clip(np.floor(mid), 0, PLATES - 1).astype(int); r = np.random.default_rng(12); pick = r.integers(0, 4, PLATES); [pick.__setitem__(i, (pick[i] + 1) % 4) for i in range(1, PLATES) if pick[i] == pick[i - 1]]; flip = r.random(PLATES) < .5; tone = r.uniform(.84, 1.0, PLATES); i = F.reshape(-1); pp = np.repeat(p, 3); x = np.clip(u[i] - pp, .004, .996); x = np.where(flip[pp], 1 - x, x); U = np.stack([(pick[pp] + x) / 4, v[row[i]]], 1); deep = np.interp(row[i], [0, 1, 2, 3, 11, 13, 15, 21], [.35, .55, .85, 1, 1, .72, .78, .66]); C = np.stack([tone[pp] * deep] * 3, 1) ** 1.0
-    return P[i] / 8, N[i], U, C, np.arange(len(i)).reshape(-1, 3)
+import carapace as K
+from softbody import grain
+from turtle import A, PI, TAU, unit, sm, mix, HX, HZ
+def weld(P, N, U, C, t):
+    """points that are the same become one: then the land may bend the shell and it stays smooth"""
+    q = np.round(np.concatenate([P * 400, U * 4000, C * 40], 1)).astype(np.int64); _, i, j = np.unique(q, axis=0, return_index=True, return_inverse=True); return P[i], N[i], U[i], C[i], j.reshape(-1)[t]
+def rim(): P, N, U, C, t = K.near(); P, N, U, C, t = weld(P, N, U, C, t); return P / 8, N, U, C, t
+
 def growth():
-    r = np.random.default_rng(31); S, F_ = [], []                              # S: stone (scute sheet), F_: leaves and roots (mane sheet)
-    edge = lambda th, d, y=0.: A(HX * math.cos(th), y, HZ * math.sin(th)) + unit(A(math.cos(th) / HX, 0, math.sin(th) / HZ)) * d
-    lie = lambda d: float(np.interp(d, [0, 3, 6, 9, 12], [1.8, 3.4, 3.1, 1.6, -.4]))   # how high the rim is, d metres out
-    def card(p, up, side, l, wd, strip, tint, bend=0., segs=2):
-        P, N, U, C, t = [], [], [], [], []; up, side = unit(up), unit(side); n = unit(np.cross(side, up))
+    r = np.random.default_rng(31); S, F_ = [], []; v0, vh = K.PATCH            # S: stones and roots (scute sheet), F_: leaves (mane sheet)
+    def on(th, s, up=0.):
+        """a point on the shell on either side, with the way out of it and the way down along it"""
+        a, z = np.array([abs(th)]), 1 if th >= 0 else -1; s = np.array([s]); p, n = K.face(a, s)[0], K.out_of(a, s)[0]; d = unit(K.base(a, s + .02)[0] - K.base(a, np.maximum(s - .02, 0))[0]); m = A(1, 1, z); return p * m + n * m * up, n * m, d * m
+    def patch(k, u, v): return np.stack([(k + .04 + .92 * np.clip(u, 0, 1)) / 4, v0 + vh * (.04 + .92 * np.clip(v, 0, 1))], -1)
+    def card(p, up, side, l, wd, strip, tint, bend=A(0, 0, 0), segs=2, out=A(0, 1, 0)):
+        P, N, U, C, t = [], [], [], [], []; up, side = unit(up), unit(side)
         for j in range(segs + 1):
             a = j / segs
-            for e in (-1, 1): P.append(p + up * l * a + side * e * wd / 2 + n * bend * l * a * a); N.append(unit(n * .4 + A(0, .9, 0) + side * e * .3)); U.append(((strip + (.03 if e < 0 else .97)) / 8, a * .98 + .01)); C.append([tint * mix(.75, 1, a)] * 3)
+            for e in (-1, 1): P.append(p + up * l * a + side * e * wd / 2 + bend * l * a * a); N.append(unit(out + side * e * .3)); U.append(((strip + (.03 if e < 0 else .97)) / 8, a * .98 + .01)); C.append([tint * mix(.70, 1, a)] * 3)
             if j: b = 2 * j; t += [(b - 2, b - 1, b), (b - 1, b + 1, b)]
         F_.append([np.array(P), np.array(N), np.array(U), np.array(C), np.array(t)])
-    def rock(p, s, sq=(1, .75, 1)):
+    def rock(p, s, sq, up):
         g = (1 + 5 ** .5) / 2; V = unit(A(-1, g, 0, 1, g, 0, -1, -g, 0, 1, -g, 0, 0, -1, g, 0, 1, g, 0, -1, -g, 0, 1, -g, g, 0, -1, g, 0, 1, -g, 0, -1, -g, 0, 1).reshape(-1, 3)); t = np.array([0, 11, 5, 0, 5, 1, 0, 1, 7, 0, 7, 10, 0, 10, 11, 1, 5, 9, 5, 11, 4, 11, 10, 2, 10, 7, 6, 7, 1, 8, 3, 9, 4, 3, 4, 2, 3, 2, 6, 3, 6, 8, 3, 8, 9, 4, 9, 5, 2, 4, 11, 6, 2, 10, 8, 6, 7, 9, 8, 1]).reshape(-1, 3); k = {}; V = list(V)
         def half(a, b):
             q = (min(a, b), max(a, b))
             if q not in k: V.append(unit(V[a] + V[b])); k[q] = len(V) - 1
             return k[q]
-        t = np.array([x for a, b, c in t for x in ((a, half(a, b), half(c, a)), (half(a, b), b, half(b, c)), (half(c, a), half(b, c), c), (half(a, b), half(b, c), half(c, a)))]); V = np.array(V); se = r.uniform(0, 50); V = V * (1 + .30 * grain(V[:, 0] * 1.3 + se, V[:, 1] * 1.3, V[:, 2] * 1.3))[:, None]; cut = unit(r.normal(size=(3, 3)) + [0, .4, 0])
-        for q in cut: d = V @ q; V = V - q * np.clip(d - .72, 0, 9)[:, None]
-        c, s_ = math.cos(se), math.sin(se); V = V * A(*sq); V = V @ A(c, 0, s_, 0, 1, 0, -s_, 0, c).reshape(3, 3); f = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]); flat = unit(f); smo = np.zeros_like(V); [np.add.at(smo, t[:, i], f) for i in range(3)]; smo = unit(smo); i = t.reshape(-1); N = unit(np.repeat(flat, 3, 0) * .5 + smo[i]); q = V[i]; ax = np.argmax(np.abs(np.repeat(flat, 3, 0)), 1); uv = np.stack([np.where(ax == 0, q[:, 2], q[:, 0]), np.where(ax == 1, q[:, 2], -q[:, 1])], 1); uv = uv * .075 * min(s / 2, 1.3) + [r.integers(0, 4) / 4 + .125, .36]; top = sm(.2, .8, N[:, 1])[:, None]; C = mix(A(.74, .82, .92), A(.74, .96, .60), top) * sm(-1.0, .3, q[:, 1:2]) ** .5; S.append([p + q * s, N, uv, np.clip(C, .15, 1), np.arange(len(i)).reshape(-1, 3)])
-    def tree(p, h, lean):
-        """a small crooked tree: a trunk of a few pieces and leaves as crossed ferns and vines"""
-        q = [p]; d = unit(A(0, 1, 0) + lean * .5)
-        for j in range(4): d = unit(d + r.normal(size=3) * .22 + A(0, .12, 0) + lean * .10 * (j - 1)); q.append(q[-1] + d * h / 4)
-        n = 6; P, N, U, C, t = [], [], [], [], []
-        for j, c in enumerate(q):
-            rr = h * mix(.055, .018, j / 4) * (1.6 if j == 0 else 1)
-            for i in range(n + 1): a = i / n * TAU; o = A(math.cos(a), 0, math.sin(a)); P.append(c + o * rr); N.append(o); U.append((.02 + .2 * i / n, .45 + .06 * j)); C.append((.52, .40, .30))
+        t = np.array([x for a, b, c in t for x in ((a, half(a, b), half(c, a)), (half(a, b), b, half(b, c)), (half(c, a), half(b, c), c), (half(a, b), half(b, c), half(c, a)))]); V = np.array(V); se = r.uniform(0, 50); V = V * (1 + .26 * grain(V[:, 0] * 1.3 + se, V[:, 1] * 1.3, V[:, 2] * 1.3))[:, None]
+        for q in unit(r.normal(size=(4, 3)) + [0, .4, 0]): d = V @ q; V = V - q * np.clip(d - .74, 0, 9)[:, None]
+        c, s_ = math.cos(se), math.sin(se); V = V * A(*sq) @ A(c, 0, s_, 0, 1, 0, -s_, 0, c).reshape(3, 3); f = np.cross(V[t[:, 1]] - V[t[:, 0]], V[t[:, 2]] - V[t[:, 0]]); smo = np.zeros_like(V); [np.add.at(smo, t[:, i], f) for i in range(3)]; low = V[t][..., 1].max(1) > -.40; t, f = t[low], unit(f[low]); smo = unit(smo); i = t.reshape(-1); N = unit(np.repeat(f, 3, 0) * .35 + smo[i]); q = V[i]    # what lies in the earth is left out
+        ax = np.argmax(np.abs(np.repeat(f, 3, 0)), 1); uv = np.stack([np.where(ax == 0, q[:, 2], q[:, 0]), np.where(ax == 1, q[:, 2], -q[:, 1])], 1) * s / 9 + r.uniform(.3, .7, 2); top = sm(.1, .8, N[:, 1])[:, None]; C = mix(A(.74, .74, .76), A(.86, .92, .68), top) * sm(-.75, .2, q[:, 1:2]) ** .7; S.append([p + V[i] * s + up * 0, N, patch(r.integers(0, 2), uv[:, 0], uv[:, 1]), C, np.arange(len(i)).reshape(-1, 3)])
+    def tube(Q, R, nn, tint=1.):
+        """a root: round, along the points Q, lying on the shell"""
+        n = 5; P, N, U, C, t = [], [], [], [], []; Q = np.array(Q); D = unit(np.gradient(Q, axis=0)); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; o = r.uniform(0, max(.01, 1 - l[-1] / 9.5))
+        for j, c in enumerate(Q):
+            e2 = nn[j]; e1 = unit(np.cross(D[j], e2)); e2 = np.cross(e1, D[j])
+            for i in range(n + 1): a = i / n * TAU - PI / 2; w = e1 * math.cos(a) + e2 * math.sin(a); P.append(c + w * R[j]); N.append(w); U.append(patch(2, np.array(i / n * .55), np.array(o + l[j] / 9.5))); C.append([tint * mix(.62, 1, .5 + .5 * math.sin(a))] * 3)
             if j: b = j * (n + 1); t += [x for i in range(n) for x in ((b - n - 1 + i, b + i, b + i + 1), (b - n - 1 + i, b + i + 1, b - n + i))]
         S.append([np.array(P), np.array(N), np.array(U), np.array(C), np.array(t)])
-        for c, k in ((q[4], 13), (q[3], 10), (q[2] + (q[2] - q[1]) * .3, 6)):
-            for i in range(k): a = r.uniform(0, TAU); e = r.uniform(-.15, 1.1); o = unit(A(math.cos(a), e, math.sin(a))); card(c + o * .2, o, np.cross(o, A(.2, 1, .1)), h * r.uniform(.36, .56), h * r.uniform(.32, .46), r.choice([6, 7, 7, 7]), r.uniform(.9, 1), -.32, 2)
-    away = lambda th: min(abs((th + PI) % TAU - PI), 9) > .42                    # not before the face
-    for i in range(34):
-        th = r.uniform(0, TAU)
-        d = r.uniform(3.0, 9.0)
-        if away(th): k = r.uniform(.8, 2.4); rock(edge(th, d, lie(d) + k * .12), k, (1, r.uniform(.6, 1.1), 1))
-    for th in (.62, 1.18, 1.95, 2.42, 2.95, 3.5, 4.05, 4.62, 5.2, 5.66):
-        for k in range(r.integers(1, 3)): a = th + r.uniform(-.05, .05); o = unit(A(math.cos(a) / HX, 0, math.sin(a) / HZ)); d = r.uniform(3.5, 7.5); tree(edge(a, d, lie(d) - .5), r.uniform(3.2, 5.6), o)
-        rock(edge(th + .03, 5.5, 3.2), r.uniform(1.4, 2.6)); [card(edge(th + r.uniform(-.09, .09), 4.5, 2.7), A(r.normal() * .5, 1, r.normal() * .5), A(r.normal(), 0, r.normal()), r.uniform(1.4, 2.6), r.uniform(.8, 1.3), 6, r.uniform(.7, 1), -.3) for _ in range(5)]
-    for i in range(64):                                                         # roots and vines that hang over the edge and under it
-        th = r.uniform(0, TAU); d = r.uniform(11.4, 13.0); o = unit(A(math.cos(th) / HX, 0, math.sin(th) / HZ)); card(edge(th, d + .9, r.uniform(-5.5, -3.0)), A(0, -1, 0) + o * .10, np.cross(o, A(0, 1, 0)), r.uniform(5, 13), r.uniform(1.6, 3.4), r.choice([5, 5, 7]), r.uniform(.6, .95), .06, 3)
+    def root(th, s0, l, w, side=0., fork=True):
+        k = 7; Q, nn, R = [], [], []; a, s = th, s0; ph = r.uniform(0, 6)
+        for j in range(k):
+            u = j / (k - 1); p, n, _ = on(a, s, .30 * w * (1 - .5 * u) - (.55 if j == k - 1 else .6 * w * (j == 0))); Q.append(p); nn.append(n); R.append(w * mix(1, .22, u ** .8) * (1 + .12 * r.normal())); s += l / 21 / (k - 1) * r.uniform(.8, 1.2); a += (math.sin(ph + j * 1.5) * .008 + side * .009 + r.normal() * .003)
+            if fork and j in (2, 4) and r.random() < .8: root(a, s, l * r.uniform(.30, .5), w * .55, (1 if r.random() < .5 else -1) * 1.4, False)
+        tube(Q, R, nn, r.uniform(.8, 1.))
+    seams = [q for t in K.BIG[1:-1] for q in (t, -t)]
+    for th in seams:                                                            # in every groove between the large plates some roots go down, next to each other
+        for i in range(3): root(th + r.normal() * .012, r.uniform(.0, .03), r.uniform(5, 10), r.uniform(.24, .42), r.normal() * .3)
+    for i in range(20): root(r.uniform(.12, 3.0) * r.choice([-1, 1]), r.uniform(0, .04), r.uniform(2.4, 5.5), r.uniform(.14, .30), r.normal() * .5)
+    for i in range(26):
+        th = r.uniform(.2, 3.06) * r.choice([-1, 1]); k = r.uniform(.45, 1.5) * (1 if i > 5 else 1.35); p, n, _ = on(th, r.uniform(.03, .13)); rock(p - n * k * .06, k, (r.uniform(.9, 1.3), r.uniform(.6, .8), r.uniform(.8, 1.1)), n)
+    for i in range(150):                                                        # grass and ferns on the broken edge: they bow outwards and down
+        th = r.uniform(.03, PI - .03) * r.choice([-1, 1]); s = r.uniform(.03, .15) ; p, n, d = on(th, s, -.08); side = np.cross(n, d); o = unit(d * r.uniform(.3, 1.) + n * r.uniform(.5, 1.0) + side * r.normal() * .5 + A(0, .25, 0)); l = r.uniform(.8, 1.9); card(p, o, side + n * r.normal() * .3, l, l * r.uniform(.45, .7), 6, r.uniform(.72, 1.), A(0, -.30, 0) + d * .2, 2, n * .8 + A(0, .5, 0))
+    for i in range(44):                                                         # vines that lie over the plates, most of them near a groove
+        th = (seams[r.integers(len(seams))] + r.normal() * .05) if i % 3 else r.uniform(.1, 3.0) * r.choice([-1, 1]); l = r.uniform(2.6, 7); w = r.uniform(.9, 1.7); s = r.uniform(.03, .10); P, N, U, C, t = [], [], [], [], []; a = th; g = r.uniform(.75, 1)
+        for j in range(5):
+            u = j / 4; p, n, d = on(a, s + u * l / 21, .16); side = np.cross(n, d); a += r.normal() * .004
+            for e in (-1, 1): P.append(p + side * e * w / 2 * mix(1, .75, u)); N.append(unit(n + side * e * .25)); U.append(((7 + (.03 if e < 0 else .97)) / 8, .01 + .97 * u)); C.append([g * mix(.8, 1, u)] * 3)
+            if j: b = 2 * j; t += [(b - 2, b - 1, b), (b - 1, b + 1, b)]
+        F_.append([np.array(P), np.array(N), np.array(U), np.array(C), np.array(t)])
+    for i in range(22):                                                         # a few thin roots that hang from under the rim
+        th = r.uniform(.35, 2.95) * r.choice([-1, 1]); q = K.ring_row(np.array([abs(th)]), 2)[0] * A(1, 1, 1 if th > 0 else -1); o = unit(q * A(1 / HX ** 2, 0, 1 / HZ ** 2)); card(q + o * 1.2 + A(0, 1.0, 0), A(0, -1, 0) + o * .06, np.cross(o, A(0, 1, 0)) + r.normal(size=3) * .3, r.uniform(3, 7.5), r.uniform(.8, 1.7), 5, r.uniform(.55, .85), A(0, 0, 0), 2, o)
     def one(l):
         o = 0; q = []
         for p in l: q.append(p[4] + o); o += len(p[0])
-        P, N, U, C = [np.concatenate([p[i] for p in l]) for i in range(4)]; return P / 8, unit(N), U, C, np.concatenate(q)
-    return one(S), one(F_)
+        P, N, U, C = [np.concatenate([p[i] for p in l]) for i in range(4)]; return P, unit(N), U, C, np.concatenate(q)
+    s, f = weld(*one(S)), one(F_)
+    for P in (s[0], f[0]): e = np.hypot(P[:, 0] / HX, P[:, 2] / HZ); k = np.maximum(1, 1.004 / e); k = np.where(P[:, 1] < -2, 1, k); P[:, 0] *= k; P[:, 2] *= k        # nothing over the ground people walk on
+    return (s[0] / 8, *s[1:]), (f[0] / 8, *f[1:])
+def picture(a, dst, size, q):
+    from PIL import Image; im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')); im = im if im.size[0] == size else im.resize((size, size), Image.LANCZOS); im.save(dst, quality=q, method=6); print(dst, os.path.getsize(dst) // 1000, 'kB')
 if __name__ == '__main__':
-    import garden as G; dst = sys.argv[1]; col, nm = sheet(); picture(col, dst + '/scute.webp', 2048, 66); picture(col, dst + '/scute_s.webp', 1024, 68); picture(nm * .5 + .5, dst + '/scute_n.webp', 1024, 72)
-    s, f = growth(); b = G.glb([('lt_shell', {'scute': rim()}), ('lt_growth', {'scute': s, 'leaf': f})], {}); g = gzip.compress(b, 9, mtime=0); open(dst + '/shellnear.pack', 'wb').write(g); print(len(g) // 1000, 'kB', 'growth', len(s[4]), len(f[4]))
+    import garden as G; dst = sys.argv[1]
+    if '--shape' not in sys.argv: col, nm = K.sheet(); picture(col, dst + '/scute.webp', 2048, 60); picture(col, dst + '/scute_s.webp', 1024, 64); picture(nm * .5 + .5, dst + '/scute_n.webp', 1024, 68)
+    s, f = growth(); m = rim(); b = G.glb([('lt_shell', {'scute': m}), ('lt_growth', {'scute': s, 'leaf': f})], {}); g = gzip.compress(b, 9, mtime=0); open(dst + '/shellnear.pack', 'wb').write(g); print(len(g) // 1000, 'kB', 'shell', len(m[4]), len(m[0]), 'growth', len(s[4]), len(f[4]))
