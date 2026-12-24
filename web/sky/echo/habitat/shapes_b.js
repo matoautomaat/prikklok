@@ -5,6 +5,10 @@ import { hex, blend, sheet, leaf } from './shells.js';
 export { maker, hex, blend, bench, rock, branch, clamp, ease, pop, V3, curve, cap, sprig } from './shapes_a.js';
 export { sheet, leaf, pad, stone, fan, fanInk, spiral } from './shells.js';
 const { sin, cos, PI, max, min, abs, hypot } = Math, TAU = PI * 2;
+// sheet() looks inward when you go round with sin, cos and up: out() turns it over (else it throws shadow on itself in stripes)
+export const out = g => { const I = g.index.array; for (let i = 0; i < I.length; i += 3) { const k = I[i]; I[i] = I[i + 1]; I[i + 1] = k; } g.computeVertexNormals(); return g; };
+// paint with a light behind it: .glow (0..1) may change all the time
+export const lit = (X, B, glow = 0.3) => B.keep(X.look.toon({ vertexColors: true, kind: 'plain', side: THREE.DoubleSide, glow, gloss: 2 }));
 export const near = (v, to, dt, speed = 5) => v + (to - v) * min(1, dt * speed); // slides there
 export const lathe = (l, k = 20) => new THREE.LatheGeometry(l.map(([r, y]) => new THREE.Vector2(r, y)), k);
 
@@ -50,7 +54,7 @@ export function pond(B, U, list, { sun = null, dark = 0, rim = 0.02 } = {}) { //
 // a log you can look into, its middle at the origin, lying along x. open: the slit on top that makes it sing
 export function hollow(m, len, r, bark, inside, { at = [0, 0, 0], turn = [0, 0, 0], ring = hex('#e8c992') } = {}) {
   const wob = (u, v) => 1 + 0.05 * sin(u * TAU * 3 + v * 4) + 0.03 * sin(u * TAU * 7 - v * 9);
-  m.add(sheet(16, 8, (u, v, V) => { const a = u * TAU, k = r * wob(u, v) * (1 + 0.05 * Math.pow(abs(v * 2 - 1), 4)); V.set((v - 0.5) * len, cos(a) * k, sin(a) * k); }), (x, y, z, q) => blend(bark, ring, 0.22 + 0.22 * sin(Math.atan2(q.z, q.y) * 9 + q.x * 2.4) + q.y * 0.3), { at, turn });
+  m.add(out(sheet(16, 8, (u, v, V) => { const a = u * TAU, k = r * wob(u, v) * (1 + 0.05 * Math.pow(abs(v * 2 - 1), 4)); V.set((v - 0.5) * len, cos(a) * k, sin(a) * k); })), (x, y, z, q) => blend(bark, ring, 0.22 + 0.22 * sin(Math.atan2(q.z, q.y) * 9 + q.x * 2.4) + q.y * 0.3), { at, turn });
   m.add(sheet(16, 2, (u, v, V) => { const a = u * TAU, k = r * 0.76; V.set((v - 0.5) * len * 0.99, cos(a) * k, sin(a) * k); }), (x, y, z, q) => blend(inside, bark, abs(q.x) / len * 1.1), { at, turn });
   for (const s of [-1, 1]) m.add(sheet(16, 2, (u, v, V) => { const a = u * TAU, k = r * (0.76 + 0.25 * v) * (v > 0.9 ? wob(u, s < 0 ? 0 : 1) : 1); V.set(s * len * 0.5, cos(a) * k, sin(a) * k); }), (x, y, z, q) => blend(ring, bark, 0.25 + 0.3 * sin(hypot(q.y, q.z) / r * 40)), { at, turn });
   return m;

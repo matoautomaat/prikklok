@@ -1,7 +1,7 @@
 // WOLKENTUIN: the warm stones of Snippo, in the grass of the theme park. Loose twigs lie between its two stones; you lay them in the bowls, where
 // they glow, and paper flowers grow along the free path. What does what: ../habitat.js; what is asked and where: ../rules/homes_b.js.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { maker, bench, rock, hex, blend, sheet, stone, lathe, lights, branch, sprig, put, ease, clamp, near } from './shapes_b.js';
+import { lit as glowing, maker, bench, rock, hex, blend, sheet, stone, lathe, lights, branch, sprig, put, ease, clamp, near } from './shapes_b.js';
 const { sin, cos, PI, atan2, abs } = Math, STONES = [[36, 0.9, 0.95, 3], [44.6, 0.9, 1.05, 8]];
 
 export function build(X) {
@@ -20,7 +20,7 @@ export function build(X) {
   // folded paper flowers and lamps on sticks along the path
   const F = way.length * 4 + 2, FL = Array.from({ length: F }, (_, i) => { const p = q.getPoint((i + 0.5) / F), s = i % 2 ? 1 : -1, t = q.getTangent((i + 0.5) / F); return [p.x + t.z * s * 0.82, p.z - t.x * s * 0.82, i]; });
   const fold = maker(); fold.add(new THREE.CylinderGeometry(0.014, 0.018, 0.46, 5), '#6f8a3c', { at: [0, 0.23, 0] }); for (let k = 0; k < 6; k++) fold.add(new THREE.ConeGeometry(0.1, 0.2, 4, 1), (a, b, c, w) => blend(red, paper, k % 2 ? 0.75 : 0.05 + w.y * 1.4), { at: [cos(k * PI / 3) * 0.09, 0.5, sin(k * PI / 3) * 0.09], turn: [0, -k * PI / 3, -1.05], size: [0.55, 1, 1] }); fold.add(new THREE.OctahedronGeometry(0.055), gold.getStyle(), { at: [0, 0.54, 0] });
-  const flowers = B.many(fold, F, { name: 'paper flowers', shadow: false });
+  const flowers = B.many(fold, F, { mat: glowing(X, B, 0.35), name: 'paper flowers', shadow: false });
   const nb = S.holes.length, L = lights(B, U, nb * 2 + 12 + 6 + 2), hot = S.holes.map(() => 0); S.holes.forEach(({ at: [x, z] }, i) => { L.set(i, { x, y: ground(x, z) + 0.56, z, s: 0.95, c: '#ff9a4a', a: 0, kind: 0 }); L.set(nb + i, { x, y: ground(x, z) + 0.05, z, s: 1.7, c: '#ffb066', a: 0, kind: 2 }); }); STONES.forEach(([x, z, s], i) => L.set(nb * 2 + 18 + i, { x, y: ground(x, z) + 0.05, z, s: s * 1.9, c: '#ff9a6a', a: 0.4, kind: 2 }));
   const pin = B.mesh(maker().add(new THREE.ConeGeometry(0.09, 0.2, 4), red.getStyle(), { size: [1, 1, 0.4] }).add(new THREE.ConeGeometry(0.06, 0.13, 4), paper.getStyle(), { at: [0, 0.02, 0.03], size: [1, 1, 0.4] }), { shadow: false, name: 'folded pin' }); pin.visible = false; let warm = 0, path = 0, was = -1;
   return {

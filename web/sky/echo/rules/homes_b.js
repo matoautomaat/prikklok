@@ -38,7 +38,7 @@ export const HOMES_B = [
   },
   // ---------------------------------------------------------------------------------------------- the pond behind the sky castle
   {
-    id: 'kwaki', land: 'castle', area: 'castle', at: [12.6, -46.2], r: 10.5, wait: [13.4, -53.3], print: { kind: 'leaf', color: '#5fae62', size: 0.27 }, call: { name: 'note', n: 2, on: 'fl', vol: 0.5 }, face: 0,
+    id: 'kwaki', land: 'castle', area: 'castle', at: [12.6, -46.2], r: 10.5, wait: [13.4, -53.3], isle: true, print: { kind: 'leaf', color: '#5fae62', size: 0.27 }, call: { name: 'note', n: 2, on: 'fl', vol: 0.5 }, face: 0,
     name: ['De bladerbrug', '荷叶桥'],
     find: ['Natte blaadjes liggen op een rij naar de vijver achter het luchtkasteel.', '湿湿的叶子排成一串，通向天空城堡后面的池塘。'],
     line: ['Je legde de bladeren recht en liep over de brug naar zijn eilandje.', '你把荷叶摆正，踩着叶桥走到了它的小岛。'],

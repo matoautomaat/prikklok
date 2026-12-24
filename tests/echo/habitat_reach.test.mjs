@@ -14,7 +14,7 @@ function reach(C) { // every half metre you can get to by walking: no jump, no p
 for (const land of new Set(HABITATS.map(h => h.land))) test(`${land}: every home can be reached on foot`, async () => {
   const m = await import(`../../web/sky/places/${land}.js`), C = m.makeCourse({ level: 2 }), nav = createNav(C), can = reach(C);
   for (const h of HABITATS.filter(q => q.land === land)) {
-    const y = nav.floor(...h.at, (h.y ?? 0) + 3); assert.ok(can(...h.at, 1, y), `${h.id}: the home at ${h.at}`); assert.ok(can(...h.wait, 2.3), `${h.id}: the visitor at ${h.wait}`);
+    const y = nav.floor(...h.at, (h.y ?? 0) + 3); assert.ok(can(...h.at, 1, y), `${h.id}: the home at ${h.at}`); assert.ok(h.isle || can(...h.wait, 2.3), `${h.id}: the visitor at ${h.wait}`); // isle: it waits on an island that the home itself builds; the walk in habitat_world.test.mjs goes there
     for (const [i, s] of h.steps.entries()) for (const p of [...spotsOf(s), ...(s.things ?? []).map(q => q.at)]) assert.ok(can(...p, Math.min(1.2, (s.r ?? 2) - 0.2)), `${h.id} step ${i} (${s.kind}): ${p}`);
   }
   for (const b of bareOf(land)) assert.ok([b.x, b.z, b.r].every(Number.isFinite) && b.r > 0 && b.r < 6);

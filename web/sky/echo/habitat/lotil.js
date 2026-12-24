@@ -1,7 +1,7 @@
 // WOLKENTUIN: the sunny pond of Lotil, in the meadow. A bud is stuck in the reeds at the shady side; you bend the reeds away, walk round the
 // water and it drifts along to the sun, where it opens. What does what: ../habitat.js; what is asked and where: ../rules/homes_b.js.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
-import { maker, bench, rock, hex, blend, sheet, pad, petal, flower, reeds, lights, pond, branch, bloom, sprig, put, ease, clamp, near } from './shapes_b.js';
+import { lit as glowing, maker, bench, rock, hex, blend, sheet, pad, petal, flower, reeds, lights, pond, branch, bloom, sprig, put, ease, clamp, near } from './shapes_b.js';
 const { sin, cos, PI, atan2, abs, hypot } = Math, C = [-25.5, -20.6], R = 2.75, Y = 0.1, SUN = [1.35, -0.1], TAU = PI * 2;
 
 export function build(X) {
@@ -22,7 +22,7 @@ export function build(X) {
   const clump = spots.map(([x, z], i) => { const o = B.mesh(reeds(maker(), low ? 9 : 14, 1.35, i * 2 + 1, 0.3), { name: 'reeds ' + i }), a = atan2(C[1] - z, C[0] - x), px = x + cos(a) * 0.55, pz = z + sin(a) * 0.55; o.position.set(px, ground(px, pz) + 0.02, pz); o.rotation.order = 'YXZ'; o.rotation.y = atan2(cos(a), sin(a)); return o; }), bend = [0, 0, 0], lit = [0, 0, 0];
 
   // the bud on its pad, and what it becomes
-  const N = 11, BIG = 24, ink = (x, y, z, q) => blend(blend(white, blush, q.y * 1.6), pink, (q.y - 0.45) * 1.5), petals = B.many(maker().add(petal(0.27), ink), N + BIG, { name: 'lotus' }), raft = B.mesh(maker().add(pad(), (x, y, z, q) => blend(jade, lime, hypot(q.x, q.z)), { size: [0.42, 0.42, 0.42] }), { shadow: false, name: 'bud pad' });
+  const soft = glowing(X, B, 0.16), N = 11, BIG = 24, ink = (x, y, z, q) => blend(blend(white, blush, q.y * 1.6), pink, (q.y - 0.45) * 1.5), petals = B.many(maker().add(petal(0.27), ink), N + BIG, { mat: soft, name: 'lotus' }), raft = B.mesh(maker().add(pad(), (x, y, z, q) => blend(jade, lime, hypot(q.x, q.z)), { size: [0.42, 0.42, 0.42] }), { shadow: false, name: 'bud pad' });
   const heart = B.mesh(maker().add(new THREE.CylinderGeometry(0.17, 0.09, 0.2, 14), (x, y, z, q) => blend(hex('#b9cf5a'), gold, q.y * 4), { at: [0, 0.14, 0] }).add(pad(), (x, y, z, q) => blend(jade, lime, hypot(q.x, q.z) * 0.9), { at: [0, 0.01, 0], size: [1.0, 1, 1.0] }).add(pad(), (x, y, z, q) => blend(deep, jade, hypot(q.x, q.z)), { at: [-0.95, 0, 0.6], size: [0.5, 1, 0.5] }), { shadow: false, name: 'lotus heart' }); heart.position.set(C[0] + SUN[0], wy + 0.01, C[1] + SUN[1]); heart.scale.setScalar(0.001);
   const L = lights(B, U, 12), pin = B.mesh(maker().add(petal(0.3), ink, { size: [0.16, 0.18, 0.16], at: [0, -0.08, 0] }).add(petal(0.3), ink, { size: [0.14, 0.15, 0.14], at: [0, -0.08, 0], turn: [0.6, 2, 0] }).add(petal(0.3), ink, { size: [0.14, 0.15, 0.14], at: [0, -0.08, 0], turn: [0.6, -2, 0] }), { shadow: false, name: 'petal pin' }); pin.visible = false;
   L.set(0, { x: C[0] + SUN[0], y: wy + 0.04, z: C[1] + SUN[1], s: 1.7, c: '#ffe08a', a: 0.7, kind: 2 }); L.set(1, { x: C[0] + SUN[0], y: wy + 0.6, z: C[1] + SUN[1], s: 1.0, c: '#fff0b8', a: 0, kind: 0 });
@@ -34,7 +34,7 @@ export function build(X) {
       const route = now?.kind === 'route', again = open >= 1; let to = START, show = !again; if (route) { const l = now.points.map(turnOf), n = play.state.length, base = again ? l[0] : START; to = n ? l[n - 1] : base; if (to < 1 && !again) to += TAU; if (again && to > 6 && n === 0) to = l[0]; show = true; }
       ang ??= to; ang = near(ang, to, dt, 0.9); gone = near(gone, show && open <= 0.02 || route && again ? 1 : 0, dt, 2.5); const k = open, s = 0.34 * gone, r = r0 + 0.05 * sin(T * 0.7), bx = C[0] + cos(ang) * r, bz = C[1] + sin(ang) * r, by = wy + 0.02 + 0.012 * sin(T * 1.6);
       raft.position.set(bx, by, bz); raft.scale.setScalar(Math.max(0.001, gone)); raft.rotation.y = ang; if (d < 32 || seen !== k) { seen = k; flower(petals, 0, N, bx, by + 0.03, bz, Math.max(0.001, s), 0.05, T); const q = ease(k); flower(petals, N, BIG, C[0] + SUN[0], wy + 0.05, C[1] + SUN[1], Math.max(0.001, 0.98 * ease(clamp(k * 2.4))), 0.06 + 0.86 * q, T, 3); heart.scale.setScalar(Math.max(0.001, ease(clamp(k * 2)))); }
-      L.set(0, { a: 0.55 + 0.12 * sin(T * 0.8) }); L.set(1, { a: ease(k) * 0.35 }); L.set(2, { x: bx, y: by + 0.25, z: bz, s: 0.6, c: '#ffd3e6', a: gone * 0.3 * (route ? 1 : 0.6), kind: 0 }); for (let i = 0; i < 9; i++) { const u = (T * 0.07 + i / 9) % 1; L.set(3 + i, { x: C[0] + SUN[0] + 1.3 * sin(i * 2.3 + T * 0.1), y: wy + 0.2 + u * 1.9, z: C[1] + SUN[1] + 1.2 * cos(i * 1.7), s: 0.11, c: '#fff2b0', kind: 0, a: sin(u * PI) * 0.75 }); } },
+      L.set(0, { a: 0.55 + 0.12 * sin(T * 0.8) }); L.set(1, { a: ease(k) * 0.35 }); soft.glow = 0.16 + 0.24 * ease(k); L.set(2, { x: bx, y: by + 0.25, z: bz, s: 0.6, c: '#ffd3e6', a: gone * 0.3 * (route ? 1 : 0.6), kind: 0 }); for (let i = 0; i < 9; i++) { const u = (T * 0.07 + i / 9) % 1; L.set(3 + i, { x: C[0] + SUN[0] + 1.3 * sin(i * 2.3 + T * 0.1), y: wy + 0.2 + u * 1.9, z: C[1] + SUN[1] + 1.2 * cos(i * 1.7), s: 0.11, c: '#fff2b0', kind: 0, a: sin(u * PI) * 0.75 }); } },
     dispose: B.dispose,
   };
 }
