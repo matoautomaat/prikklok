@@ -55,7 +55,8 @@ function send(F, e, id, yaw, far, { down = 0, high = 0, wall = 0 } = {}) {
   const fell = down > 0 && hold(e, down), chosen = e.cue && e.cue.t >= e.cue.duration * e.cue.lock;
   let way = far;
   if (e.stationary || e.dummy || GIANT.has(e.boss) || !fell && chosen) way = 0;
-  else if (e.boss || e.leads || down && !fell) way *= .4;
+  else if (down && !fell) way = Math.min(way * .4, .6); // or a gale after a gale would keep it away for good
+  else if (e.boss || e.leads) way *= .4;
   if (fell) { e.down = down; e.shove = null; }
   if (way > 0 || fell && high) {
     const time = Math.max(fell && high ? 24 * DT : 10 * DT, way / 11);
@@ -125,10 +126,16 @@ export function stopSpell(F) {
   if (!a?.skill) return;
   if (a.ghost) land15(F, a);
   h.hidden = 0;
-  tell(F, a.skill, a.paid && a.kind === 'cast' ? 'end' : 'break', F.player, { free: !a.paid });
+  if (!a.paid || a.kind === 'channel') tell(F, a.skill, 'break', F.player, { free: !a.paid });
+  else if (!STAYS.includes(a.skill)) tell(F, a.skill, 'end', F.player);
   h.action = null;
 }
-function done(F, a, more) { tell(F, a.skill, 'end', F.player, more); F.hero.action = null; F.hero.hidden = 0; }
+// Of these something stays when your body is free again: they say `end` themselves when that is over.
+const STAYS = [8, 16, 23, 40, 41, 42, 44, 45, 46];
+function done(F, a) {
+  if (!STAYS.includes(a.skill)) tell(F, a.skill, 'end', F.player);
+  F.hero.action = null; F.hero.hidden = 0;
+}
 export function jolted(F, amount) {
   const h = F.hero, a = h.action;
   if (!a?.skill || !a.s.breaks || a.kind === 'cast' && a.paid || amount < a.s.breaks * h.max) return;
@@ -390,7 +397,7 @@ const STEPS = {
     if (n < a.need) return;
     if (foesOf(F).length < 2) { // the last one: a fight must be able to end, so it only becomes calm
       works(F, a, 20); hold(e, 2); e.again = F.t + s.again * DT;
-      tell(F, 46, 'peak', e, { targets: [e.id], calm: true });
+      tell(F, 46, 'peak', e, { targets: [e.id], calm: true }); tell(F, 46, 'end', e, { targets: [e.id] });
       return done(F, a);
     }
     works(F, a);

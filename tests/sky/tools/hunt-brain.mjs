@@ -1,6 +1,7 @@
 // Whole fights by simple scripted players with different habits, against one animal with its Echo or a real group. Not people: numbers to compare.
 //   node tests/sky/tools/hunt-brain.mjs habits [seeds]   every kind, every habit
 //   node tests/sky/tools/hunt-brain.mjs groups [seeds]   groups of 2, 3 and 4
+//   node tests/sky/tools/hunt-brain.mjs giants [seeds]   the five giants, hero two levels higher
 //   node tests/sky/tools/hunt-brain.mjs kinds  [seeds]   the owner's way, one line per kind
 //   options: --rules <folder with combat/ and echo/>
 import { pathToFileURL, fileURLToPath } from 'node:url';
@@ -14,11 +15,12 @@ export const SETS = { last: [9, 16, 1, 8], first: [21, 6, 9, 3] };
 // cast: spells when they are ready · blade: cuts · dodge: chance to roll away from a blow · keep: metres it stays away · rolls: rolls all the time
 export const HABITS = {
   owner: {}, 'owner, first set': { skills: SETS.first }, 'owner, dodges half': { dodge: .5 }, 'owner alone': { team: false }, 'owner v 4 lower': { foe: 4 },
-  'only rolls and cuts': { cast: false, team: false, rolls: true }, 'only spells': { blade: false, team: false }, 'one spell only': { blade: false, team: false, skills: [8, 8, 8, 8] },
+  'only rolls and cuts': { cast: false, team: false, rolls: true }, 'only spells': { blade: false, team: false, skills: [38, 39, 8, 1] }, 'one spell only': { blade: false, team: false, skills: [8, 8, 8, 8] },
   'far away, spells': { blade: false, keep: 8 }, 'sword, dodges half': { cast: false, team: false, dodge: .5 },
   'only spells, 3 v 3': { blade: false, team: false, hero: 3, foe: 3, skills: [1, 16, 38, 23] }, 'only spells, 9 v 4, team': { blade: false, foe: 4 },
   'only presses, 3 v 3': { cast: false, team: false, hero: 3, foe: 3, beat: .45 }, 'only presses, 1 v 2': { cast: false, team: false, hero: 1, foe: 2, beat: .45, echo: false },
 };
+export const GIANTS = { nian: 20, krakel: 23, diepbek: 26, donderwiek: 28, holle: 30 };
 export const GROUPS = { 2: [['vonkel', 'porsela'], ['bambas', 'lotil'], ['kwaki', 'theepo'], ['geodor', 'vliero']], 3: [['bambas', 'kwaki', 'lotil'], ['mosso', 'zegella', 'oeli'], ['dakko', 'snippo', 'theepo'], ['geodor', 'vliero', 'tingel']], 4: [['geodor', 'trommo', 'vliero', 'tingel'], ['mosso', 'inkra', 'lumi', 'oeli']] };
 
 // The price list of the spells, when these rules have one.
@@ -70,6 +72,8 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const R = await rulesOf(from), [what = 'habits', n = 3, only] = args, seeds = Array.from({ length: +n }, (_, k) => k + 1);
   if (what === 'habits') for (const [name, o] of Object.entries(HABITS)) { if (only && !name.includes(only)) continue; console.log(line(name, R.species.flatMap(s => seeds.map(k => play(R, o.echo === false ? [s] : [s, s], k, o))))); }
   if (what === 'kinds') for (const s of R.species) console.log(line(s, seeds.map(k => play(R, [s, s], k, HABITS[only] || {}))));
+  if (what === 'giants') for (const [name, o] of [['owner', {}], ['owner, dodges half', { dodge: .5 }], ['only spells', { blade: false }], ['alone, sword, dodges 8/10', { team: false, cast: false, dodge: .8 }]]) for (const id in GIANTS) {
+    const l = seeds.map(k => play(R, [id], k, { ...o, boss: id, hero: Math.min(30, GIANTS[id] + 2), foe: GIANTS[id] })); console.log(line(id + ' ' + name, l), 'giant left', mean(l.map(r => r.boss)).toFixed(2)); }
   if (what === 'groups') for (const g of [2, 3, 4]) for (const [name, o] of [['owner', {}], ['owner, dodges half', { dodge: .5 }], ['owner alone', { team: false }], ['only rolls and cuts', HABITS['only rolls and cuts']], ['only spells', HABITS['only spells']], ['far away', HABITS['far away, spells']], ['only presses, 3 v 3', HABITS['only presses, 3 v 3']], ['only presses, 5 v 3', { ...HABITS['only presses, 3 v 3'], hero: 5 }]]) {
     const l = GROUPS[g].flatMap(k => seeds.map(q => play(R, k, q, { ...o, group: true }))); console.log(line(g + ' ' + name, l), 'between falls', (mean(l.flatMap(r => r.falls.slice(1).map((x, j) => x - r.falls[j]))) || 0).toFixed(1), 'calls', mean(l.map(r => r.calls)).toFixed(1)); }
 }

@@ -55,7 +55,8 @@ function send(F, e, id, yaw, far, { down = 0, high = 0, wall = 0 } = {}) {
   const fell = down > 0 && hold(e, down), chosen = e.cue && e.cue.t >= e.cue.duration * e.cue.lock;
   let way = far;
   if (e.stationary || e.dummy || GIANT.has(e.boss) || !fell && chosen) way = 0;
-  else if (e.boss || e.leads || down && !fell) way *= .4;
+  else if (down && !fell) way = Math.min(way * .4, .6); // or a gale after a gale would keep it away for good
+  else if (e.boss || e.leads) way *= .4;
   if (fell) { e.down = down; e.shove = null; }
   if (way > 0 || fell && high) {
     const time = Math.max(fell && high ? 24 * DT : 10 * DT, way / 11);

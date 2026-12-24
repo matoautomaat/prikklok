@@ -99,8 +99,8 @@ const bosses = {
   sovereign: ['lance crush ray', 'void orbit flash', 'thunder orbit crush final'],
 };
 const REST = .6; // the part of its rest that is really taken, outside a string
-// Life. EXTRA: the first animal. LONGER: from level 8 on, half as much again. GREAT: the five giants. SHARE: each of a group of 1 to 4.
-const EXTRA = 1.2, LONGER = .5, GREAT = 2.8, SHARE = [1, .66, .5, .42], LEADER = 1.3;
+// Life. EXTRA: the first animal. LONGER: from level 8 on, two fifths more. GREAT: the five giants. SHARE: each of a group of 1 to 4.
+const EXTRA = 1.2, LONGER = .4, GREAT = 2.4, SHARE = [1, .66, .5, .42], LEADER = 1.3;
 // Damage. LIGHTLY: a quick blow. PACK: each of a group. ECHO: the second one of a pair.
 const LIGHTLY = .75, PACK = [1, .8, .74, .68], ECHO = .7;
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };

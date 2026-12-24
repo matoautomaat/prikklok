@@ -14,8 +14,8 @@ function setup(companions = [{ id: 'a', species: 'vonkel' }, { id: 'b', species:
   root.ownerDocument = { defaultView: win }; root.classList = { toggle() {}, remove() {} };
   win.navigator = { getGamepads: () => pads };
   const fight = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, companions,
-    enemies: [{ id: 'target', species: 'vonkel', x: 0, y: 0, z: 2, max: 5000 }], stats: { skills: [1, 21, 8, 23] }, floor: () => 0 });
-  fight.primary.rest = 60;
+    enemies: [{ id: 'target', species: 'vonkel', x: 0, y: 0, z: 2 }], stats: { skills: [1, 21, 8, 23] }, floor: () => 0 });
+  Object.assign(fight.primary, { rest: 60, max: 5000, hp: 5000 });
   const settings = { assist: .5, pad: { ...PAD } };
   const c = createController({ root, settings, cam: { yaw: 0 }, skills: () => [1, 21, 8, 23], input: { tick() {} }, fight: () => fight,
     available: () => false, paused: () => state.paused, start() {}, menu() {}, back() {} });

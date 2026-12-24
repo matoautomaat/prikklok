@@ -10,10 +10,10 @@ function setup() {
   root.classList = { toggle() {}, remove() {} };
   const fight = createCombat({
     player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
-    enemies: [{ id: 'target', species: 'vonkel', x: 0, y: 0, z: 2, max: 1000 }],
+    enemies: [{ id: 'target', species: 'vonkel', x: 0, y: 0, z: 2, dummy: true }],
     stats: { skills: [1, 21, 8, 23] }, floor: () => 0,
   });
-  fight.primary.rest = 10;
+  Object.assign(fight.primary, { rest: 10, max: 1000, hp: 1000 }); fight.frame = 60; // well past the first moment
   const cam = { yaw: 0 }, settings = { assist: .5, pad: { ...PAD } };
   win.navigator = {};
   const c = createController({

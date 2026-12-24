@@ -12,7 +12,7 @@ import { rules, fights } from './tools/hunt-grid.mjs';
 const DT = 1 / 60, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const make = (species, o = {}) => {
   const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, seed: 17, stats: { hp: 5000, crit: 0, skills: [1, 7, 6, 23] }, ...o,
-    enemies: [{ id: 'one', species, level: 8, temper: 'calm', x: 0, y: 0, z: 2, yaw: Math.PI, max: 90000, ...o.enemy }] });
+    enemies: [{ id: 'one', species, level: 8, temper: 'calm', x: 0, y: 0, z: 2, yaw: Math.PI, max: 90000, drill: true, ...o.enemy }] });
   F.primary.rest = 0; return F;
 };
 const until = (F, ok, n = 900) => { for (let i = 0; i < n; i++) { if (ok(F)) return F; F.step({}); } assert.fail('did not come'); };

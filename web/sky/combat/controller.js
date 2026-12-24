@@ -80,7 +80,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
       if (cancelled) return;
       if (!tap.mouse && meaning(tap.dx || 0, tap.dy || 0, e.timeStamp - tap.at) === 'dodge') { if (i >= 0) pending.splice(i, 1); swipe(tap.dx, tap.dy); }
       else if (tap.cancel) return;
-      else if (tap.drag && tap.elapsed * 1000 > SWIPE.ms) queue('attack', bearing(tap)); // dragged slowly: the next one goes that way
+      else if (tap.drag && e.timeStamp - tap.at > SWIPE.ms) queue('attack', bearing(tap)); // dragged slowly: the next one goes that way
       return;
     }
     if (cancelled || tap.cancel || !enabled()) {
@@ -142,7 +142,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     if (!tap.skill && tap.key !== 'attack') return;
     tap.dx = e.clientX - tap.x; tap.dy = e.clientY - tap.y;
     const d = Math.hypot(tap.dx, tap.dy);
-    tap.drag = d > 9; tap.cancel = d > 128;
+    tap.drag = d > (tap.skill ? 9 : 16); tap.cancel = d > 128;
   }, true);
   function lift(e, cancelled) {
     const g = glass.get(e.pointerId);

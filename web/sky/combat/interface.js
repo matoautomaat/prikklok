@@ -54,7 +54,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   observer.observe(root);
   mini.onclick = () => menu('gear'); get('pause').onclick = back;
   let timer, wild, above = 0, wide = 105;
-  const teach = createTeacher(), orders = createOrders({ sign: get('sign'), word, zh: t.lang === 'zh', settings });
+  const teach = createTeacher(), orders = createOrders({ sign: get('sign'), word, zh: t?.lang === 'zh', settings });
   // The numbers and the pale piece in the bars: view_numbers.js.
   const numbers = createNumbers({ field, camera: w.camera, settings }), hold = (x, y) => note.classList.contains('on') && Math.abs(y - ch * .24 - 17) < 22 && Math.abs(x - cw / 2) < wide;
   const heroTrail = hp.querySelector('u'), enemyTrail = bar.querySelector('u');

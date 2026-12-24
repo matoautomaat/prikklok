@@ -4,7 +4,7 @@ import { createCombat, contains, TIMING } from '../../web/sky/combat/rules.js';
 
 const make = (q = {}) => createCombat({
   player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
-  enemies: [{ species: 'vonkel', id: 'one', x: 0, y: 0, z: 2 }],
+  enemies: [{ species: 'vonkel', id: 'one', x: 0, y: 0, z: 2, drill: true }], // its long moves in a fixed order
   floor: () => 0, ...q,
 });
 const steps = (F, n, input = {}) => {

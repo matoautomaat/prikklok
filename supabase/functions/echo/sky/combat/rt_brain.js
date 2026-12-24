@@ -3,7 +3,8 @@
 import { GIANTS, KITS } from './rt_kits.js';
 import { DT, clamp, dist, spot, trace, turn, yawTo, emit } from './rt_space.js';
 
-export const kitOf = e => e.helper || e.dummy ? null : e.boss ? GIANTS[e.boss]?.[e.phase - 1] : KITS[e.species];
+// drill: goes through its long moves in a fixed order (tests and measuring), as the helpers of a boss do.
+export const kitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? GIANTS[e.boss]?.[e.phase - 1] : KITS[e.species];
 export const rate = e => DT * (e.rate ?? 1); // its own clock: a spell may slow it, never the clock of the fight
 const WAIT = [48, 84]; // ticks between two strings, in which it walks
 export const SPACE = 24 / 60; // seconds between two blows of different animals
@@ -42,13 +43,18 @@ export const shown = (F, e) => { const t = F.target?.hp ? F.target : null; retur
 // own: the first move of its kind. Until you have met it, its string comes sooner.
 export function choose(F, e, d, own) {
   const kit = kitOf(e), r = F.read, list = [];
-  if (e.queue) { const id = e.queue; e.queue = null; return { from: 0, to: 9, tag: 'H', open: 50, steps: [{ id, heavy: true, ticks: 0, gap: 0 }] }; } // made angry
+  if (e.queue) { // made angry: that one first, as soon as it is its turn
+    const s = { from: 0, to: 9, tag: 'H', open: 50, steps: [{ id: e.queue, heavy: true, ticks: 0, gap: 0 }] };
+    if (!free(F, e, s)) return null;
+    e.queue = null; return s;
+  }
   let sum = 0;
   for (const s of kit.strings) {
-    if (d < s.from || d > s.to || !free(F, e, s)) continue;
+    const off = s.tag === 'C' && r.off > 1; // you keep away: it comes from further
+    if (d < s.from || d > (off ? s.to + 3 : s.to) || !free(F, e, s)) continue;
     let w = 1;
     if (s === e.last) w *= e.twice ? .1 : .35;
-    if (s.tag === 'C') w *= 1 + (r.cast ? 1.5 : 0) + (r.off > 1 ? 2 : 0);
+    if (s.tag === 'C') w *= 1 + (r.cast ? 1.5 : 0) + (off ? 2 : 0);
     if (s.tag === 'L') w *= .45 + (r.roll > 1.2 ? 2.2 : 0);          // held back: for who rolls too early
     if (s.tag === 'R') w *= 1 + (r.press > 2.5 ? 2 : 0);
     if (s.tag === 'H') w *= e.count % 3 === 2 ? 2 : .8;

@@ -25,7 +25,7 @@ function step(p, yaw, speed) { p.x += Math.sin(yaw) * speed * DT; p.z += Math.co
 // One move, alone. press: the tick of one dodge; way: its direction from where you look; walk: walk that way from this tick on.
 export function move(R, { species, slot, distance, press = 0, way = 0, walk = 0, level = 8, until = 0 }) {
   const player = hero(), F = R.createCombat({ player, stats: R.stats(level), seed: 17, floor: flat,
-    enemies: [{ id: 'one', species, level: 8, temper: 'calm', x: 0, y: 0, z: distance, yaw: Math.PI }] });
+    enemies: [{ id: 'one', species, level: 8, temper: 'calm', x: 0, y: 0, z: distance, yaw: Math.PI, drill: true }] }); // drill: its long moves in a fixed order
   const e = F.primary, out = { release: [], hurts: [], perfects: [], lost: 0, far: 0 };
   e.rest = 0; e.sequence = 12 + slot; // 12: a later round, so it does not first walk up to you
   let q = null, start = 0;
