@@ -90,18 +90,18 @@ export function createDuelUi({ root, t, faces = null, camera, say = () => {}, pi
 
   // ---- the thumb: down shows it, up does it, sliding off leaves it
   // hold an ability, tap its small i, point at it (PC) or press I: the card (duel_info.js). Held or tapped it stays, and the next tap only closes it
-  const info = createInfo({ host: el, t, say, about: id => { const m = F?.me?.moves.find(q => q.id === id); return F ? { p: F.preview(id, style), style: id === 'breathe' ? 'normal' : style, left: m ? m.left : null } : {}; } }); let timer = 0, shut = false, mouse = null;
+  const info = createInfo({ host: el, t, say, about: id => { const m = F?.me?.moves.find(q => q.id === id); return F ? { p: F.preview(id, style), style: id === 'breathe' ? 'normal' : style, left: m ? m.left : null } : {}; } }); let timer = 0, since = 0, shut = false, mouse = null;
   const drop = () => { clearTimeout(timer); timer = 0; }, tell = (b, stay) => { drop(); if (!open || !b.isConnected) return; if (stay && held) { held.classList.remove('is-down'); held = null; } info.show(b, b.dataset.move, stay, GRID); };
   const swift = $('.du-swift'), quick = () => !!save?.settings?.swift, paint = () => { swift.setAttribute('aria-pressed', quick()); }; paint(); swift.hidden = !save; swift.addEventListener('click', () => { save.set({ swift: !quick() }); paint(); say('ui_tap', { vol: 0.3, pitch: quick() ? 1.25 : 0.9 }); });
   const over = e => doc.elementFromPoint(e.clientX, e.clientY)?.closest?.('.du button') || null;
   function down(e) {
-    drop(); if (info.pinned) { const i = e.target.closest('[data-i]'); if (!i) return; } const b = e.target.closest('button'); if (!b || !open) return; if (e.target.closest('[data-i]')) { shut = true; hint(F.preview(b.dataset.move, style)); if (info.open === b.dataset.move && info.pinned) info.close(); else tell(b, true); return; } if (b.dataset.move) timer = setTimeout(() => tell(b, true), HOLD); held = b; b.classList.add('is-down'); const d = b.dataset; say('ui_tap', { vol: 0.25 });
+    drop(); if (info.pinned) { const i = e.target.closest('[data-i]'); if (!i) return; } const b = e.target.closest('button'); if (!b || !open) return; if (e.target.closest('[data-i]')) { shut = true; hint(F.preview(b.dataset.move, style)); if (info.open === b.dataset.move && info.pinned) info.close(); else tell(b, true); return; } if (b.dataset.move) { since = e.timeStamp; timer = setTimeout(() => tell(b, true), HOLD); } held = b; b.classList.add('is-down'); const d = b.dataset; say('ui_tap', { vol: 0.25 });
     if (d.style) { heldStyle = style === d.style ? 0 : performance.now(); setStyle(style === d.style ? 'normal' : d.style); }
     else if (d.move) { lead = d.move; const p = F.preview(d.move, style); tip(p.ok ? t.of(MOVES[d.move].text) : t('duel.' + (p.why === 'breath' ? 'nobreath' : 'cannot'))); hint(p); }
     else if (d.change) { const p = F.previewChange(+d.change); if (p.why) tip(t('duel.' + ({ tired: 'istired', front: 'isfront', root: 'isroot' }[p.why] || 'cannot'))); else hint(p); }
   }
   function move(e) { if (held && !held.dataset.style && over(e) !== held) { drop(); held.classList.remove('is-down'); held = null; tip(null); hint(); } }
-  function up(e) { drop(); const b = held; if (!b) return; held = null; b.classList.remove('is-down'); if (b.dataset.style) { if (heldStyle && performance.now() - heldStyle > 600) setStyle('normal'); return; } if (e.type === 'pointerup' && over(e) === b) press(b); else { tip(null); hint(); } }
+  function up(e) { drop(); const b = held; if (!b) return; held = null; b.classList.remove('is-down'); if (b.dataset.style) { if (heldStyle && performance.now() - heldStyle > 600) setStyle('normal'); return; } if (e.type === 'pointerup' && over(e) === b) { if (b.dataset.move && e.timeStamp - since >= HOLD) tell(b, true); /* a phone that stuttered: the finger lay long enough, so it asked and did not choose */ else press(b); } else { tip(null); hint(); } }
   function press(b) {
     const d = b.dataset; if (!open) return; if (b.getAttribute('aria-disabled') === 'true') return no();
     if (d.tray) return F.need === 'change' ? no() : show(tray === d.tray ? null : d.tray); if (d.stay !== undefined) return show(null);
