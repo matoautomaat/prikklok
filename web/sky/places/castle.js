@@ -136,7 +136,7 @@ export function makeCourse({ level = 2 } = {}) {
   const far = (f, ...k) => (...a) => { for (const i of k) a[i] += DZ; return f(...a); }, body_ = far(body, 2), block_ = far(block, 1, 3), decor_ = far(decor, 3);
   body_(0, F0, LAKE[1], 24, 5); body_(0, F0 - 5, LAKE[1], 20, 7); body_(0, F0 - 12, LAKE[1], 13, 8); body_(0, F0 - 20, LAKE[1], 6, 9);
   const court = K.land({ x: 0, y: F0, z: RC[1], h: 3, ragged: 0.12, blobs: [[0, 18.2, 5.2], ...[1, -1].flatMap(q => [[q * 6.5, 17.6, 4.6], [q * 12.5, 16.6, 3.8], [q * 17.5, 12.6, 3.4], [q * 19.4, 7, 3.9], [q * 19.7, 0, 4.2], [q * 19.4, -7, 3.9], [q * 18, -12.5, 2.8]])] }); court.area = 'castle'; K.path(3.6, [0, DZ - 6.6], [0, DZ - 16.6]);
-  for (const [x, z, k] of [[-7, -12.5, 1.1], [7.4, -11.8, 1], [-13.5, -12.6, 1.2], [19, -26, 1], [-19, -28, 1.1]]) decor_('bush', x, F0, z, x, k); for (const [x, z] of [[-4.4, -10], [4.6, -10.4], [-10, -11.6], [10, -13.6], [-18.6, -20]]) decor_('flowers', x, F0, z, x, 1.1);
+  for (const [x, z, k] of [[-8.8, -13.6, 1.1], [7.4, -11.8, 1], [-13.5, -12.6, 1.2], [19, -26, 1], [-19, -28, 1.1]]) decor_('bush', x, F0, z, x, k); for (const [x, z] of [[-3.4, -12.6], [4.6, -10.4], [-9.6, -9.4], [10, -13.6], [-18.6, -20]]) decor_('flowers', x, F0, z, x, 1.1);
   block_(-2.2, -7, 2.2, 1.4, F0, 0.7);                                      // the bridge to the gate
   const CZ = -32; decor_('ck_rock', 0, F0, LAKE[1], 0, 1); decor_('ck_keep', 0, F0, CZ, 0, 1); decor_('ck_bridge', 0, F0, 1.2, 0, 1); decor_('ck_gate', 0, F0, -16.7, 0, 1); for (const q of [-1, 1]) { body_(q * 3.9, F0 + 15, -16.2, 1.9, 16); block_(q * 2.2, -7, q * 2.5, 1.4, F0 + 0.45, 1); }
   for (const [n, x, z, s, y] of [['ck_turret', -15, -16.9, 1, 10], ['ck_turretr', 15, -16.9, 1, 10], ['ck_turretr', -15, -47.2, 1.24, 12.4], ['ck_turret', 15, -47.2, 1.24, 12.4]]) { decor_('ck_turret', x, F0 + y, z, x > 0 ? 0.6 : 0, s); decor_(n === 'ck_turret' ? 'ck_capb' : 'ck_capr', x, F0 + y, z, x > 0 ? 0.6 : 0, s); body_(x, F0 + 31 * s, z, 2.6 * s, 33 * s); }
@@ -170,7 +170,7 @@ export function makeCourse({ level = 2 } = {}) {
   decor_('ck_ptower', PT.x, F3, PT.z, 0, 1); decor_('ci_top', PT.x, F3, PT.z, 0, 1); body_(PT.x, F3 + 17, PT.z, 2.6, 12); 
   // the great tower beside it. The festive cannon (C.cannon, echo/cannon.js) stands on the grass before the gate: you walk to it
   const T = { x: 28, z: LAKE[1] + 11, r: 4.6, y: F3 + 1 }; decor_('ck_great', T.x, T.y - 19.6, T.z, 0, 1); decor_('ck_open', T.x, T.y, T.z, 0, 1); body_(T.x, T.y, T.z, T.r, 40, { wall: true }); body_(T.x, T.y + 0.02, T.z, 5, 0.5);
-  C.cannon = { x: 7.4, y: F0, z: DZ - 10.4, yaw: 0 };
+  C.cannon = { x: -6, y: F0, z: DZ - 10.4, yaw: 0 };
   // furniture you cannot walk through: [x0, z0, x1, z1, floor, high]
   for (const [a, b, c, d, y, h] of [[-0.85, -43.2, 0.85, -33.8, F0, 0.9], [-1.7, -42.9, -1.2, -34.1, F0, 0.48], [1.2, -42.9, 1.7, -34.1, F0, 0.48], [-1.9, -47, 1.9, -45.6, F0, 5], [-12.7, -47, -8.9, -45.3, F0, 5], [-11.6, -42.1, -10, -37.9, F0, 0.9], [14, -46.4, 14.4, -33.6, F0, 2.4], [7.5, -46.2, 8.5, -44.6, F0, 1],
     [-6.5, -26, -2.3, -25.2, F1, 4.6], [2.3, -26, 6.5, -25.2, F1, 4.6], [-6.8, -17.8, 6.8, -17, F1, 4.6], [-6.8, -24.9, -6.2, -18.1, F1, 4.6], [6.2, -20.3, 6.8, -17.7, F1, 4.6], [0.3, -20.2, 2.9, -19, F1, 0.85], [-3.5, -46.7, 3.5, -42.6, F1, 0.15], [-2.8, -46.8, 2.8, -43.2, F1, 0.3], [-2.1, -46.8, 2.1, -43.8, F1, 0.45], [-0.75, -46.3, 0.75, -45, F1, 3]]) block_(a, b, c, d, y + h, h, h > 2 ? { wall: true } : {});

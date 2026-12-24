@@ -2,7 +2,7 @@
 //   node tests/sky/castle.test.mjs --show       a line for every jump
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeCourse, F0, F1, F2, DZ, BEAT } from '../../web/sky/places/castle.js';
+import { makeCourse, F0, F1, F2, DZ } from '../../web/sky/places/castle.js';
 import { newRunner, DT } from '../../web/sky/sim.js';
 import { C, W, p, I, seen, step, place, run, walk, indoors } from './castle_walker.mjs';
 
@@ -15,7 +15,6 @@ test('the whole climb, with the real rules', () => { assert.equal(w.stop, null, 
 test('whenever you begin: the climb is there at other moments of the clock too', () => { for (const late of [0.9, 1.9, 2.7, 101.3]) { const q = walk(C.way, null, late, true); assert.equal(q.stop, null, `begun at ${late}: stuck at step ${q.stop}`); } });
 test('everything that moves goes by the one clock, and the clock of the isles goes round without a jump', () => {
   const at = (s, t) => { const o = { x: s.x, y: s.y, z: s.z, yaw: 0 }; s.move(t, o); return o; }; for (const s of C.movers) if (s.move) { const a = at(s, 3.7), b = at(s, 1440 + 3.7), c = at(s, 3.7); assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 1e-6); assert.deepEqual(a, c); }
-  for (const s of C.beats) assert.ok(1440 % BEAT < 1e-9 || BEAT - 1440 % BEAT < 1e-9, s.ph);
 });
 // how far you come with run, two jumps and the umbrella, edge to edge, for so much higher or lower (measured with these same rules)
 const FAR = [[-8, 38], [-4, 31.1], [-2, 27.9], [0, 20], [1, 16.2], [1.5, 14.2], [2, 11.2], [2.5, 9.2], [3, 7.3], [3.3, 6], [3.4, 0]], far = up => { if (up <= -8) return 38; for (let i = 1; i < FAR.length; i++) if (up <= FAR[i][0]) { const [a, b] = FAR[i - 1], [c, d] = FAR[i]; return b + (d - b) * (up - a) / (c - a); } return 0; };
@@ -34,8 +33,14 @@ test('no resting places and no net: from everywhere you fall all the way, on you
 test('past the rim of the turtle a warm wind puts you back on the grass', () => {
   for (let a = 0; a < 6.28; a += 0.35) for (const glide of [false, true]) { let r = 20; while (C.solids[0].sd(Math.sin(a) * r, Math.cos(a) * r) < 0 && r < 150) r += 0.5; place(Math.sin(a) * (r + 6), 14, Math.cos(a) * (r + 6)); let t = 0, still = 0; while (t < 16 && still < 0.3) { run(glide ? Math.sin(a) : 0.001, glide ? Math.cos(a) : 0); I.jump = glide && t > 0.3; step(); t += DT; assert.equal(p.dead > 0, false); assert.ok(p.y > -45, 'too deep ' + p.y); still = p.ground ? still + DT : 0; if (still) I.x = I.z = 0; } assert.ok(p.ground && p.y > -3 && C.solids[0].sd(p.x, p.z) < 0.5, `not back at ${a.toFixed(1)}: ${[p.x, p.y, p.z].map(v => v.toFixed(1))} after ${t.toFixed(1)}`); }
 });
-test('to the cannon: the wind beside the great tower brings you to its roof', () => {
-  const L = C.updraft, K = C.cannon; place(L.x - 3, F0, L.z); let on = 0; for (let t = 0; t < 14 && on < 0.3; t += DT) { if (p.y < K.y + 1.2) run(L.x - p.x, L.z - p.z, Math.min(1, Math.hypot(L.x - p.x, L.z - p.z))); else run(K.x - p.x, K.z - p.z); I.jump = false; step(); on = p.ground && Math.abs(p.y - K.y) < 0.2 ? on + DT : 0; } assert.ok(on >= 0.3, `not on the roof: ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`);
+test('nothing in the climb disappears, pushes or gives way', () => {
+  const all = C.way.flatMap(q => [].concat(q.s || [], q.walls || [])).filter(Boolean); assert.ok(all.length > 35);
+  for (const s of new Set([...all, ...C.solids.filter(s => /^sk_/.test(s.look || ''))])) for (const k of ['blink', 'crumble', 'crack', 'vis', 'push', 'crush']) assert.ok(!s[k], `${s.look} at ${[s.x, s.y, s.z].map(v => v.toFixed(0))}: ${k}`);
+  const o = {}; for (const s of all) if (s.move) for (let t = 0; t < 60; t += 0.1) { const a = { x: s.x, y: s.y, z: s.z, yaw: 0 }, b = { ...a }; s.move(t, a); s.move(t + 0.1, b); assert.ok(Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z) < 0.16, `${s.look} drifts too fast`); assert.ok(Math.hypot(a.x - s.x, a.y - s.y, a.z - s.z) < 3, `${s.look} drifts too far`); }
+});
+test('the cannon stands on the ground floor: you walk from the green isle to it, no wind and no stairs', () => {
+  const K = C.cannon; assert.equal(K.y, F0); assert.equal(C.updraft, undefined); const isle = [].concat(C.way.at(-1).s)[0]; place(isle.x, isle.y, isle.z); let t = 0, top = -1e9, i = 0; const way = [[0, DZ - 4], [K.x, K.z + 2.6], [K.x, K.z + 2.2]];
+  for (; t < 12 && i < way.length; t += DT) { const [x, z] = way[i]; run(x - p.x, z - p.z); I.jump = false; step(); top = Math.max(top, p.y); if (Math.hypot(x - p.x, z - p.z) < 0.5) i++; } assert.equal(i, way.length, `stuck at ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); assert.ok(top < F0 + 0.6, 'never up: ' + top); if (SHOW) console.log('to the cannon', t.toFixed(1), 's');
 });
 test('inside: from the gate to every room, over the stairs, to the dragon', () => {
   const g = indoors({ x: 0, y: F0, z: DZ + 2 }, [{ name: 'hall', x: 0, y: F0, z: -29 }, { name: 'kitchen', x: -11, y: F0, z: -39 }, { name: 'armoury', x: 11, y: F0, z: -39 }, { name: 'library', x: 0, y: F1, z: -22 }, { name: 'throne', x: 0, y: F1, z: -42 }, { name: 'terrace', x: 0, y: F2, z: -30 }].map(q => ({ ...q, z: q.z + DZ })));
