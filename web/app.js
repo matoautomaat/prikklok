@@ -1120,7 +1120,8 @@ function movedBar() {
   }
   b.innerHTML = `<span>${M('Prikklok is verhuisd', 'Prikklok 搬家了', 'A Prikklok elköltözött', 'Prikklok a déménagé')}</span><strong>${M('Naar de nieuwe app', '打开新的 app', 'Az új apphoz', "Vers la nouvelle app")}</strong>`;
 }
-function movedGuide() {
+// game: somebody wanted to play. The games are only in the new app: the old one is not updated any more.
+function movedGuide(game = false) {
   const steps = [
     M('Tik op de knop hieronder.', '点下面的按钮。', 'Koppints az alábbi gombra.', 'Touche le bouton ci-dessous.'),
     device.phone ? M('Zet de nieuwe app op je beginscherm. De uitleg staat er.', '把新的 app 添加到主屏幕，那里有说明。', 'Tedd az új appot a kezdőképernyőre. Ott találod a leírást.', "Mets la nouvelle app sur ton écran d'accueil. L'explication s'affiche.") : '',
@@ -1131,7 +1132,7 @@ function movedGuide() {
     <div class="install-head">
       <img class="install-icon" src="icon-180.png" alt="" width="60" height="60">
       <div><h2 id="modal-title">${M('Prikklok is verhuisd', 'Prikklok 搬家了', 'A Prikklok elköltözött', 'Prikklok a déménagé')}</h2>
-        <p class="muted small">${M('De app heeft een nieuw adres. Je uren, je shiften en je dieren staan er al.', 'app 换了新地址。你的工时、班次和小动物都已经在那里。', 'Az app új címre költözött. Az óráid, a műszakjaid és az állataid már ott vannak.', "L'app a une nouvelle adresse. Tes heures, tes shifts et tes animaux y sont déjà.")}</p></div>
+        <p class="muted small">${game ? M('Spelen doe je nu in de nieuwe app. Je dieren en scores staan er al.', '现在在新的 app 里玩游戏。你的小动物和分数都已经在那里。', 'Játszani most már az új appban lehet. Az állataid és a pontjaid már ott vannak.', 'On joue maintenant dans la nouvelle app. Tes animaux et tes scores y sont déjà.') : M('De app heeft een nieuw adres. Je uren, je shiften en je dieren staan er al.', 'app 换了新地址。你的工时、班次和小动物都已经在那里。', 'Az app új címre költözött. Az óráid, a műszakjaid és az állataid már ott vannak.', "L'app a une nouvelle adresse. Tes heures, tes shifts et tes animaux y sont déjà.")}</p></div>
     </div>
     <ol class="install-steps">${steps.map(x => `<li><div>${x}</div></li>`).join('')}</ol>
     <a class="btn primary big-install" id="mv-go" href="${newLink()}" target="_blank" rel="noopener">${M('Open de nieuwe app', '打开新的 app', 'Az új app megnyitása', 'Ouvrir la nouvelle app')}</a>
@@ -1485,6 +1486,7 @@ function route() {
   if (wantsApp()) { S.installAsked = true; setTimeout(() => { if (!$('#modal').open) installGuide(); }, 300); }
   if (Updates.apply()) return;
   if (!S.me) return;
+  if (oldHome && /^#(rush|wok|sky)$/.test(location.hash)) { location.replace('#' + (S.view || tabsFor()[0][0])); setTimeout(() => movedGuide(true), 300); return; }
   if (location.hash === '#rush' && playsRush()) { openRush(); return; }
   if (Rush.game) Rush.game.close(); // the back button while playing
   if (location.hash === '#wok' && Wok.shown && playsRush()) { openWok(); return; }
