@@ -10,7 +10,7 @@ import { armory } from './view_carry.js';
 import { createInk, INK } from './view_ink.js';
 import { createMarks } from './view_marks.js';
 import { sound } from './view_sound.js';
-import { express, fall } from './view_beast.js';
+import { express } from './view_beast.js';
 import { createImpact } from './view_impact.js';
 import { hits } from './sound_hits.js';
 import { clipOf, createTells } from './view_tells.js';
@@ -93,8 +93,9 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       case 'dash': ink.burst(to(a, e, .12), 0xe9c69a, 10, 1.1, 5); break;
       case 'stagger': impact.stagger(e, a); ink.burst(a, sun, 6); break;
       case 'death':
-        if (enemy) { fall(enemy); impact.death(e, a, e.to === prev.primary); }
-        ink.burst(a, col, reduced ? 5 : 16, 1.32, 4); break;
+        if (enemy) impact.death(e, a, prev); // DEATHS
+        else ink.burst(a, col, reduced ? 5 : 16, 1.32, 4);
+        break;
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
       case 'perfect': ink.burst(a, ice, reduced ? 5 : 16, .94, 1); spark(e, e.left > 0 ? .7 : .41); break;
       case 'shield': case 'heal': case 'protected': ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
@@ -299,6 +300,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     }
   }
   function frame(F, dt, events = [], options = {}) {
+    const dying = impact.deaths.active; // DEATHS: they finish their fall, also when nobody fights any more
     if (!dt && F === prev && !events.length && !drop.active) { music.update(F, true); return; }
     age += dt; low = !!options.low; reduced = !!options.reduced;
     const m = you.bones && gear.update(F, options, age);
@@ -308,7 +310,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       trail.reset(); tells.clear(); ink.clear(); impact.clear(); prev = F; knock.ready(F);
     }
     marks.start();
-    if (F || drop.active) ink.start(low);
+    if (F || drop.active || dying) ink.start(low);
     magic.show(F, age, dt, events, low, reduced);
     if (F) {
       for (const e of events) cue(e);
@@ -321,18 +323,20 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       for (const f of flashes) after(f, dt);
       tells.draw(dt);
       impact.draw(F, dt, options);
-      farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => (beast(e)?.veil ?? 0) < 1 });
-    }
-    if (F || drop.active) {
+      farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => impact.deaths.leaving(e) });
+    } else if (dying) impact.linger(dt, options);
+    if (F || drop.active || dying) {
       drop.draw(dt || (!F ? 1 / 60 : 0), ink); ink.finish(dt);
-      if (!F && !drop.active) ink.clear();
+      if (!F && !drop.active && !impact.deaths.active) ink.clear();
     }
     marks.finish(); knock.update(F, !dt);
     if (F) impact.look();
   }
-  return { pose, frame, impact, warm: knock.warm, waiting: () => ink.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && impact.over(e), drop: drop.show, dispose() {
+  return { pose, frame, impact, warm: knock.warm, waiting: () => ink.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && impact.over(e), drop: drop.show,
+    keep: impact.deaths.keep, get lasting() { return impact.deaths.left; }, // DEATHS: a body that is still dying stays until it is done; seconds still to go
+    dispose() {
     if (extra?.body) player.pose(null, extra, 0, {});
-    drop.clear(); impact.clear(); knock.stop(); magic.dispose(); gear.dispose(); costume.dispose(); marks.dispose(); ink.dispose(); music.update(null);
+    drop.clear(); impact.clear(true); knock.stop(); magic.dispose(); gear.dispose(); costume.dispose(); marks.dispose(); ink.dispose(); music.update(null);
   } };
 }
 const UP = new T.Vector3(0, 1, 0);

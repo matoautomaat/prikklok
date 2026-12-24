@@ -9,7 +9,9 @@ import { poseCourse } from '../kit.js';
 import { groupOf } from '../echo/rules/mood.js';
 
 export const TICKET = 180000; // so long a ticket is good, ms
-export const REACH = { home: 16, first: 14, you: 10.5, echo: 3.5, speed: 8 };
+export const REACH = { home: 16, first: 14, you: 10.5, echo: 3.5, speed: 8, lair: 24 };
+// GIANT: where a giant fights from. The one of the lake floats before the bank; in a fight it is just inside the shore.
+export const lairSpot = g => g.id === 'diepbek' ? { x: 32.5, y: g.stand.y, z: g.z, yaw: g.yaw } : { x: g.x, y: g.y, z: g.z, yaw: g.yaw };
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
 const fine = (n, max = 500) => Number.isFinite(n) && Math.abs(n) <= max;
 function position(p) {
@@ -34,8 +36,15 @@ export function placeOpen(C, { animals, stats, land }, open) {
   const real = open.animals.filter(a => a?.id !== 'echo'), echo = open.animals.find(a => a?.id === 'echo');
   if (!real.length || real[0] !== open.animals[0] || new Set(real.map(a => a.id)).size !== real.length || echo && (real.length > 1 || open.animals.length > 2)) bad();
   const lead = animals.find(a => a.id === real[0].id);
-  if (!lead || real.length > groupOf(stats.level, lead.area, land)) bad();
+  if (!lead || !lead.boss && real.length > groupOf(stats.level, lead.area, land)) bad();
   const startled = open.startled === true || undefined, enemies = [];
+  if (lead.boss) { // GIANT: it lives in one place, and that is where it stands
+    const g = C.guards?.find(q => q.id === lead.boss && q.giant), a = position(real[0]);
+    if (!g || real.length > 1 || echo || distance(g, a) > 6) bad('far');
+    const at = grounded(lairSpot(g));
+    if (distance(start, at) > REACH.lair || !visible(start, at)) bad('far');
+    return { start, enemies: [{ ...lead, ...at, yaw: Math.atan2(start.x - at.x, start.z - at.z) }], clock };
+  }
   for (const a of real) {
     const w = animals.find(q => q.id === a.id), home = w && C.homes.find(h => h.id === w.home);
     if (!w || !home || w.home !== lead.home) bad();

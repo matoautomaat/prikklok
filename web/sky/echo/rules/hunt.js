@@ -53,7 +53,9 @@ export function readyHunt(x, { wildFor, engine }) {
   if (!engine?.open) no('locked');
   if (version !== engine.version || !Number.isSafeInteger(map)) no('old');
   if (typeof land !== 'string' || land.length > 20 || !Array.isArray(ids) || !ids.length || ids.length > NEAR_MAX || new Set(ids).size !== ids.length || ids.some(i => typeof i !== 'string' || i.length > 60)) no('bad');
-  const animals = ids.map(id => wildFor(p, id, now)).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
+  const big = Object.hasOwn(GIANT, ids[0]) ? giantFor(p, ids[0], now, engine) : null; // GIANT: in its lair, alone
+  if (big && (ids.length > 1 || land !== 'peak')) no('bad');
+  const animals = big ? [big] : ids.map(id => wildFor(p, id, now)).filter(w => w && !p.gone.includes(w.id)).map(w => ({ ...w, family: BY_ID[w.species].family, capturable: false }));
   if (!animals.length) no('gone');
   if (animals.some(w => w.home !== animals[0].home)) no('bad');
   const hero = p.hero ??= heroOf(p), stats = statsOf(hero);
@@ -70,6 +72,13 @@ export function readyHunt(x, { wildFor, engine }) {
   x.part('hero');
   const { id: hunt, at, ...setup } = h;
   return { hunt, ready: true, at, setup };
+}
+// GIANT: one of the five, for somebody who stands in its lair. `engine.bosses`: false = none in real time, a list = only these.
+export function giantFor(p, id, now, engine) {
+  if (engine.bosses === false || Array.isArray(engine.bosses) && !engine.bosses.includes(id)) no('asleep');
+  if (p.lair?.id !== id || now - p.lair.at > NEAR) no('far');
+  if (id === GIANTS[4].id && FIRST_FOUR.some(k => !p.giants[k]?.n)) no('asleep');
+  return { id, boss: id, home: id, species: id, family: GIANT[id].family, level: GIANT[id].level, stage: 1, temper: 'brave', capturable: false };
 }
 // The parts of a long recording, laid down in order -> the whole text, or { received } while there is more to come.
 function gather(h, a, now) {
@@ -89,7 +98,7 @@ function gather(h, a, now) {
   if (part !== parts.length) no('old');
   return parts.join('') + tape;
 }
-async function endOpen(x, h, { wildFor, engine, fresh }) {
+async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   const { p, now, args: { hunt, open, retreat } } = x;
   if (h.out) return { ...h.out, again: true };
   const close = out => { h.out = out; for (const k of Object.keys(h)) if (!['id', 'at', 'out'].includes(k)) delete h[k]; return out; };
@@ -100,9 +109,11 @@ async function endOpen(x, h, { wildFor, engine, fresh }) {
   if (open.at < h.at - EARLY || open.at > h.at + TICKET || open.at > now + EARLY) no('old');
   const asked = open.animals.map(a => a?.id).filter(id => id !== 'echo');
   if (!asked.length || asked.some(id => !h.animals.some(w => w.id === id))) no('bad');
-  if (asked.some(id => p.gone.includes(id) || h.dead?.includes(id) || !wildFor(p, id, open.at))) no('gone');
+  const big = h.animals[0].boss; // GIANT
+  if (!big && asked.some(id => p.gone.includes(id) || h.dead?.includes(id) || !wildFor(p, id, open.at))) no('gone');
   const first = h.animals.find(w => w.id === asked[0]), out = { hunt, wild: first.id, species: first.species };
   let r;
+  if (big && h.version !== engine.version) return close({ hunt, won: false, how: 'old' }); // GIANT: it opens doors, so it has to be seen
   if (h.version !== engine.version) { // begun before an update: counts for the first one, without equipment (see endHunt)
     r = { result: 'win', casts: [], reactions: [], fallen: [first.id], tick: 60 };
     out.unchecked = true;
@@ -115,6 +126,17 @@ async function endOpen(x, h, { wildFor, engine, fresh }) {
   }
   fought(p, open.at, r.tick);
   Object.assign(out, { won: r.result === 'win', how: r.result, fallen: [] });
+  if (big) { // GIANT: the same reward and the same saved record as the fight turn by turn
+    const w = h.animals[0];
+    if (out.won) {
+      out.fallen.push({ id: w.id, species: w.species });
+      Object.assign(out, reward(p.hero ??= heroOf(p), { boss: big, level: w.level, casts: r.casts, reactions: r.reactions }, x.roll));
+      x.part('hero');
+      x.learn(out, h.companions.map(c => ({ id: c.id, n: 8 + w.level * 2 })));
+    }
+    giantResult(x, big, out, out.won, r.result === 'lose', r.phase - 1);
+    return close(out);
+  }
   // Every animal that fell is paid, also when you ran or lost afterwards. The first one, or the leader of the group, gives the equipment.
   const down = h.animals.filter(w => r.fallen.includes(w.id)), many = asked.length, lead = many > 2 ? leader(asked.map(id => h.animals.find(w => w.id === id))) : null;
   const main = down.includes(lead) ? lead : down[0], got = { shards: {}, stones: {} }; let learn = 0;
@@ -154,7 +176,7 @@ export async function beginHunt(x, { wildFor, engine }) {
   const hero = p.hero ??= heroOf(p);
   let target;
   if (boss !== undefined) {
-    if (engine.bosses === false) no('locked');
+    if (engine.bosses === false || Array.isArray(engine.bosses) && !engine.bosses.includes(boss)) no('locked'); // GIANT: a list
     if (boss !== id || enemies.length > 1) no('bad');
     if (Object.hasOwn(GIANT, boss)) {
       if (p.lair?.id !== id || now - p.lair.at > NEAR) no('far');
@@ -202,7 +224,7 @@ export async function endHunt(x, { wildFor, engine, fresh, giantResult }) {
   if (!engine) no('locked');
   if (typeof hunt !== 'string' || hunt.length > 60) no('bad');
   const near = p.near?.find(q => q.id === hunt);
-  if (near) return endOpen(x, near, { wildFor, engine, fresh });
+  if (near) return endOpen(x, near, { wildFor, engine, fresh, giantResult });
   const f = await x.t.fight(hunt);
   if (!f?.realtime || f.staff !== x.staff) no('gone');
   if (f.result) return { ...f.result, again: true }; // the full state accompanies a retry on another device

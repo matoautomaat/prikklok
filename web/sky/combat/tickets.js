@@ -23,12 +23,13 @@ export function createTickets({ store, land, map, me, old = () => {}, clock = ()
     h.asking = store.do('hunt', { ready: true, land, version: HUNT_VERSION, map, ids: ids.slice(0, 4) }).then(a => {
       if (!a?.ready || a.setup?.version !== HUNT_VERSION || a.setup.map !== map) throw Object.assign(new Error('old'), { code: 'old' });
       h.ticket = { hunt: a.hunt, at: a.at, setup: a.setup, me: mine, ids: a.setup.animals.map(w => w.id) };
-    }).catch(e => { if (e?.code === 'old') { failed = clock() + 60000; old(); } else if (e?.code === 'locked') failed = clock() + 60000; })
+      h.no = '';
+    }).catch(e => { h.no = e?.code || 'network'; /* GIANT: why not */ if (e?.code === 'old') { failed = clock() + 60000; old(); } else if (e?.code === 'locked') failed = clock() + 60000; })
       .finally(() => { h.asking = null; for (const f of [...waiting]) f(); });
   }
   const get = (ids, now) => { for (const h of homes.values()) { const t = good(h, ids, now, TICKET - SPARE); if (t) return t; } return null; };
   return {
-    want, get,
+    want, get, why: home => homes.get(home)?.no || '', // GIANT
     used(t) { for (const h of homes.values()) if (h.ticket === t) { h.ticket = null; h.next = 0; } },
     soon: (ids, ms, now = store.now) => new Promise(done => {
       const look = () => { const t = get(ids, now()); if (t) end(t); }, end = t => { clearTimeout(timer); waiting.delete(look); done(t); }, timer = setTimeout(() => end(null), ms);

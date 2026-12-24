@@ -19,6 +19,7 @@ export function contains(s, p) {
     return along >= 0 && along <= s.range && Math.abs(x * v - z * u) <= s.width / 2;
   }
   if (d2 > s.range * s.range) return false;
+  if (s.gap && d2 > 1 && Math.abs(turn(Math.atan2(x, z) - s.gap.yaw)) <= s.gap.angle / 2) return false; // GIANT: krakel's dry curve
   if (s.kind === 'cone' && d2 > 0) return Math.abs(turn(Math.atan2(x, z) - s.yaw)) <= s.angle / 2;
   return s.kind !== 'ring' || d2 >= s.inner * s.inner;
 }

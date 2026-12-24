@@ -7,6 +7,7 @@ import { CH, compile } from '../echo/beasts/_move.js';
 import { DOWN, SLIDE } from './rt_hits.js';
 import { INK } from './view_ink.js';
 import { REACT, REST } from './view_own.js';
+import { createDeaths, tossed } from './view_death.js';
 
 const { sin, cos, PI, min, max, abs, exp, random, hypot, atan2 } = Math, TAU = PI * 2;
 const C = Object.fromEntries(CH.map((k, i) => [k, i])), V = () => new T.Vector3();
@@ -70,27 +71,29 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   const looks = new Map(); // looks aside for a moment
   const closings = []; // what a kind leaves behind, at most two at a time
   const cuts = Array.from({ length: 10 }, () => ({ left: 0, at: V(), dir: V() }));
-  const bits = Array.from({ length: 84 }, () => ({ left: 0, at: V(), v: V() }));
-  const puffs = Array.from({ length: 14 }, () => ({ left: 0, at: V(), v: V() }));
-  const rings = Array.from({ length: 6 }, () => ({ left: 0, at: V() }));
+  const bits = Array.from({ length: 128 }, () => ({ left: 0, at: V(), v: V() }));
+  const puffs = Array.from({ length: 22 }, () => ({ left: 0, at: V(), v: V() }));
+  const rings = Array.from({ length: 10 }, () => ({ left: 0, at: V() }));
   const lens = { x: 0, z: 0, zoom: 0, t: 1, still: 0 };
   let nc = 0, nb = 0, np = 0, nr = 0, age = 0, low = false, reduced = false, player = null, slow = 0;
+
+  const deaths = createDeaths({ ink, floor, camera, kit: { bit, puff, ring } }); // DEATHS
 
   // ---- the body
   const tallOf = B => (B.h || .6) * B.size / B.tall;
   function own(B, e) {
     let s = bodies.get(B); if (s) { s.e = e; return s; }
-    s = { B, e, still: 0, rate: 1, t: 9, amp: 0, dx: 0, dz: 0, swing: 0, kind: '', hold: V(), shown: V(), off: V(), n: 0, quiet: 0, was: B.touch, seen: false, last: 0, hop: 0, unit: 1, small: 1, air: 0, bright: 0, shine: 9, tint: null, el: '', how: null, rest: null };
+    s = { B, e, still: 0, rate: 1, t: 9, amp: 0, dx: 0, dz: 0, swing: 0, kind: '', hold: V(), shown: V(), off: V(), n: 0, quiet: 0, was: B.touch, seen: false, unit: 1, small: 1, air: 0, bright: 0, shine: 9, tint: null, el: '', how: null };
     s.unit = max(.2, (B.body?.form?.size || 1) * B.size); s.small = clamp(.75 / tallOf(B), .4, 1) * (e.boss ? .4 : 1);
     const tick = B.tick;
     // The clock of this one body. Never quite zero: its hair and gait divide by it.
     B.tick = (dt, near, simple) => tick.call(B, dt * s.rate, near, simple);
-    B.touch = (M, dt, mood) => layer(s, M, s.was ? s.was(M, dt, mood) || mood : mood);
+    B.touch = (M, dt, mood) => layer(s, M, s.was ? s.was(M, dt, mood) || mood : mood, dt);
     bodies.set(B, s); return s;
   }
   function let_go(s) { s.B.flash = 0; if (s.tint) s.B.ink?.(); if (s.B.body && s.B.what === 'catch-breath') s.B.do('idle'); delete s.B.tick; if (s.was) s.B.touch = s.was; else delete s.B.touch; }
 
-  function layer(s, M, mood) {
+  function layer(s, M, mood, dt = 0) {
     const A = M.act, e = s.e, yaw = s.B.root.rotation.y, k = s.amp, m = 1 / s.unit, calm = reduced ? .6 : 1; // m: one metre in the measure of this body
     if (s.t < 1 && k) {
       const x = s.dx * cos(yaw) - s.dz * sin(yaw), z = s.dx * sin(yaw) + s.dz * cos(yaw);
@@ -122,13 +125,9 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
         }
       }
     }
-    if (s.last > 0) {
-      // Over on its side and down, all its weight at once; a big one folds through its knees. Then it lies still.
-      const u = clamp((s.last - .11) / .3), w = u * u, land = s.last > .41 ? exp(-(s.last - .41) * 13) * sin((s.last - .41) * 34) : 0, to = s.swing || (s.dx * cos(yaw) - s.dz * sin(yaw) > 0 ? 1 : -1);
-      A[C.roll] += to * (78 * s.small - 22) * w * calm; A[C.sq] -= .16 * land; A[C.lean] += to * 9 * land; A[C.hr] -= to * 10 * w; A[C.ear] -= 16 * w; A[C.tail] -= 14 * w; A[C.lid] = max(A[C.lid], w);
-      if (w < .5) A[C.wide] = 0;
-      if (s.rest) { const r = smooth((s.last - .34) / .42); for (const [i, v] of s.rest) A[i] += v * r * (SIDED.has(i) ? to : 1); } // and lies in its own way
-    } else if (e.broken > 0) {
+    const flung = tossed(s, A, s.B.body.form, m, dt, age, reduced); // thrown, or lying where it fell (view_death.js)
+    if (flung) mood = flung;
+    else if (e.broken > 0) {
       // Knocked off its feet, then it sits there with its head going round; just before the end it shakes itself awake.
       const full = e.boss ? DOWN.boss : DOWN.small, gone = full - e.broken, left = e.broken, w = smooth((gone - .2) / .4) * smooth(left / .3);
       const q = age * 4.4, over = clamp(gone / .62), fall = sin(PI * smooth(over)) * (1 - over * .3) * s.small * calm, to = s.swing || (s.dx > 0 ? 1 : -1);
@@ -223,9 +222,11 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     const f = B.body?.mat?.eb?.ebFlash?.value; if (f && !B.dark) { light.set(col ?? 0xffffff).lerp(WHITE, col ? .45 : 1); f.x = light.r; f.y = light.g; f.z = light.b; s.tint = true; }
     return s;
   }
+  // A blow that takes much of its life bends it further than one that hardly touches it.
+  const felt = (w, e, kind) => kind === 'tick' || !(e.to?.max > 0) ? w : { ...w, amp: w.amp * (.85 + .5 * clamp(e.amount / (e.to.max * .14))) };
   // chest: where its breast is (view.js). hero: did the player do this himself?
   function hit(e, chest) {
-    const E = e.to, kind = kindOf(e), w = weigh(kind, e.crit), dir = away(E, e.from).clone(), B = beast(E), hero = e.from === player || !e.from;
+    const E = e.to, kind = kindOf(e), w = felt(weigh(kind, e.crit), e, kind), dir = away(E, e.from).clone(), B = beast(E), hero = e.from === player || !e.from;
     const swing = e.combo === 1 ? 1 : e.combo === 2 ? -1 : 0, col = INK[e.element] || INK.physical, at = skin(p0, B, chest, dir);
     const took = body(E, dir, w, kind, swing, e.combo ? null : col); if (took) took.el = e.combo || kind === 'braced' || kind === 'tick' ? '' : e.element;
     if (hero && kind !== 'tick') { nudge(dir, w); if (w.buzz) input?.tick?.(w.buzz); }
@@ -261,13 +262,20 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     mark(skin(p0, beast(E), chest, dir), c.set(.2, 1, 0), 0, GOLD, { life: .2, star: .62, gold: true, ring: 1 });
     shed(E, chest, dir, w.bits, 1.2, true); dust(E, dir, 6, .26); ring(E, STAR, .35, 2.1, .42);
   }
-  // The last one: half a second in slow time, its whole family flies up; it goes down, leaves one small thing of its own and is gone.
-  function death(e, chest, first) {
-    const E = e.to, dir = away(E, e.from).clone(), w = WEIGH.last, B = beast(E), col = INK[e.element] || INK.physical, s = body(E, dir, w, 'last', 0);
-    if (s) { s.last = .001; s.rest = rests[E.species] || null; s.off.copy(s.shown).sub(p1.set(E.x, E.y, E.z)); s.hop = tallOf(B); s.air = 0; closings.unshift({ e, E, t: 0, h: tallOf(B), y: ground(E.x, E.y || 0, E.z) }); closings.length = min(2, closings.length); }
-    if (first) { slow = .5; nudge(dir, w); input?.tick?.(w.buzz); }
-    mark(skin(p0, B, chest, dir), c.set(dir.z * -.7, -.8, dir.x * .7), 2.2, col, { life: .22, star: .74, gold: true, ring: 1.3 });
-    shed(E, chest, dir, w.bits, 1.45, true); splash(chest, dir, 9, .075); dust(E, dir, 6, .3); ring(E, matterOf(E)[2], .3, 2.6, .55);
+  // The last blow. How the body goes from here, by what beat it: view_death.js. Here only the blow itself; the very last one of a
+  // hunt is bigger: the lens leans in for a moment (it is never taken away from you), and light runs out over the ground.
+  function death(e, chest, F) {
+    const E = e.to, dir = away(E, e.from).clone(), w = WEIGH.last, B = beast(E), col = INK[e.element] || INK.physical, all = !!e.last, blade = !!e.combo || !e.skill && e.element === 'physical';
+    if (B?.body) {
+      const s = bodies.get(B), h = tallOf(B), shown = s?.seen ? s.shown.clone() : B.root.position.clone(); if (s) { let_go(s); bodies.delete(B); }
+      const r = deaths.start(e, { B, shown, F, h, small: clamp(.75 / h, .4, 1), rest: rests[E.species] || null });
+      closings.unshift({ e, E, r, t: .34 - (r ? r.gone + .07 : 0), h, y: ground(E.x, E.y || 0, E.z) }); closings.length = min(3, closings.length);
+    }
+    nudge(dir, all ? w : WEIGH.heavy); input?.tick?.(all ? w.buzz : 24);
+    if (all) slow = .4;
+    mark(skin(p0, B, chest, dir), blade ? c.set(dir.z * -.7 * (e.combo === 2 ? -1 : 1), e.combo === 3 ? -1.6 : -.6, dir.x * .7 * (e.combo === 2 ? -1 : 1)) : c.set(0, 1, 0), blade ? (all ? 2.6 : 2) : 0, col, { life: .22, star: all ? .8 : .5, gold: all || !!e.crit, ring: blade ? 0 : all ? 1.2 : .8 });
+    if (blade) { shed(E, chest, dir, 12, 1.25); splash(chest, dir, 7, .07); } else spill(e.element, chest, dir, 9);
+    if (all) { ring(E, GOLD, .4, 4.4, .75, .05); ring(E, 0xfff3d6, .2, 2.7, .55, .07); }
   }
   function hurt(e) { // you: clear, but you keep walking (the tap of the phone: integration.js)
     const from = e.from, dir = from ? away(e, from).clone() : n.set(0, 0, 0).clone();
@@ -279,20 +287,19 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     player = F.player; slow = max(0, slow - dt); lens.t += dt;
     for (const s of bodies.values()) {
       const e = s.e, B = s.B, p = B.root.position; if (!B.body) continue;
-      if (s.last > 0) { p.set(e.x, e.y + (e.lift || 0), e.z); s.last += dt; }
       s.quiet = max(0, s.quiet - dt);
       if (s.shine < .3) { B.flash = s.bright * (s.shine < .03 ? 1 : exp(-(s.shine - .03) * 42)); s.shine += dt; }
       const was = s.still; s.still = max(0, s.still - dt);
       if (was > 0 && s.still > 0) { p.copy(s.hold); s.rate = .03; }
       else {
         if (was > 0) s.off.copy(s.hold).sub(p); // from where it stood still to where it really is
-        const speed = 1; s.rate = s.last > 0 ? 2.1 : 1; s.t += dt * speed;
-        s.off.multiplyScalar(exp(-dt * (s.last > 0 ? 7 : 30) * speed)); if (s.off.lengthSq() < 1e-6) s.off.set(0, 0, 0);
+        const speed = 1; s.rate = 1; s.t += dt * speed;
+        s.off.multiplyScalar(exp(-dt * 30 * speed)); if (s.off.lengthSq() < 1e-6) s.off.set(0, 0, 0);
         p.add(s.off);
-        if (s.last > 0 && s.hop) { const u = s.t / .3; if (u < 1) p.y += 4 * u * (1 - u) * .2 * s.small * (reduced ? .4 : 1); else { s.hop = 0; dust(e, d.set(0, 0, 1), 3, .24); dust(e, d.set(0, 0, -1), 3, .24); ring(e, DUST, .25, .9 + s.small * .3, .3, .04); } }
       }
       s.shown.copy(p);
     }
+    deaths.settle(dt);
   }
   // The lens goes along with the blow and comes back; it never turns.
   function look() {
@@ -304,7 +311,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
 
   // ---- the one small thing each kind leaves: from .34 to 1.18 seconds after the last blow, calm, near the ground
   function closing(q) {
-    const E = q.E, [kind, col] = LEAVES[E.species] || ['ripple', 0xffe9c0], u = clamp((q.t - .34) / .84); if (u <= 0 || u >= 1) return;
+    const E = q.r ? { species: q.E.species, yaw: q.E.yaw, x: q.r.B.root.position.x, z: q.r.B.root.position.z } : q.E, [kind, col] = LEAVES[E.species] || ['ripple', 0xffe9c0], u = clamp((q.t - .34) / .84); if (u <= 0 || u >= 1) return;
     const h = q.h, on = smooth(u / .12) * smooth((1 - u) / .3), dot = (x, y, z, r, c, o) => { p3.set(x, y, z); for (let i = 0; i < 10; i++) { const g = i * TAU / 10; face(p3, cos(g) * r, sin(g) * r, p1); face(p3, cos(g + TAU / 10) * r, sin(g + TAU / 10) * r, p2); ink.quad(p3, p3, p2, p1, c, o, o * .1); } };
     const flat = (r, w, o) => { p0.set(E.x, q.y, E.z); ink.loop(p0, .05, r, w, col, o); };
     switch (kind) {
@@ -396,6 +403,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       if (m.g < 4) { m.v.multiplyScalar(exp(-step * 2.6)); m.sway += step * 9; m.at.addScaledVector(ax, sin(m.sway) * .5 * step); } // light things sail down
       if (m.at.y < m.y + .03) { m.at.y = m.y + .03; if (m.g > 8 && m.kind !== 'water' && m.kind !== 'ink') { m.v.y *= -.36; m.v.x *= .6; m.v.z *= .6; } else m.v.set(0, 0, 0); m.spin *= .4; }
     }
+    deaths.draw(dt, o);
     for (const m of cuts) if (m.left > 0) drawCut(m, dt);
     for (const q of closings) if (q.t < 1.5) { closing(q); q.t += dt; }
     for (const [e, l] of looks) if ((l.t -= dt) <= 0) looks.delete(e);
@@ -411,12 +419,13 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       }
     }
   }
-  // Down, still for a moment, and then it goes, with a soft puff (view_win.js).
-  const over = e => { const s = bodies.get(beast(e)); return !s || s.last > .54; };
-  return { hit, over, daze(e, t) { dizzy.set(e, t); }, glance(e, at) { looks.set(e, { t: .75, at }); }, interrupt, stagger, death, hurt, settle, draw, look,
+  const over = e => { const r = deaths.of(e); return !r || r.t >= r.end; };
+  // No fight any more, but somebody is still falling (view.js).
+  function linger(dt, o) { slow = 0; deaths.settle(dt); draw(null, dt, o); }
+  return { hit, over, deaths, linger, daze(e, t) { dizzy.set(e, t); }, glance(e, at) { looks.set(e, { t: .75, at }); }, interrupt, stagger, death, hurt, settle, draw, look,
     get slow() { return slow > 0 ? .45 : 1; },
     get busy() { return cuts.some(m => m.left > 0) || bits.some(m => m.left > 0) || puffs.some(m => m.left > 0) || rings.some(m => m.left > 0) || bodies.size > 0; },
     stateOf: B => bodies.get(B),
-    clear() { for (const s of bodies.values()) let_go(s); bodies.clear(); closings.length = 0; dizzy.clear(); looks.clear(); for (const l of [cuts, bits, puffs, rings]) for (const m of l) m.left = 0; lens.t = 1; slow = 0; player = null; } };
+    clear(all) { deaths.clear(all); for (const s of bodies.values()) let_go(s); bodies.clear(); if (!deaths.active) closings.length = 0; dizzy.clear(); looks.clear(); if (!deaths.active) for (const l of [cuts, bits, puffs, rings]) for (const m of l) m.left = 0; lens.t = 1; slow = 0; player = null; } };
 }
 const UP = new T.Vector3(0, 1, 0);

@@ -1,0 +1,37 @@
+// The five giants of the dark mountain in the open: no button and no screen. You walk into the lair. Who has never bowed for you sees you
+// when you come near: it looks, growls, and then it begins. Or you strike first. One that has bowed lies there in peace until you strike it.
+// The land (echo/peak.js) has the body and knows who bowed; this only says who begins, and when.
+//   const L = createLair({ C, p, land: () => parts.resto?.lair, tickets, hero, sees, reach, clock })
+//   L.near() -> { g, B, d } | null     L.hand() -> the one your blow reaches     L.update(dt, may) -> the one that begins now
+//   L.mood(id) -> 'red' | 'yellow' | null (not in real time)     L.rest(seconds)     L.turns(id) -> true: this one still fights turn by turn
+import { lairSpot } from './profile_open.js';
+
+export const NOTICE = 10.5, SIGN = .9, KEEPS = 13, ASK = 24, BODY = 2.2; // metres it sees you; seconds of its sign; you are out of it again; a ticket is asked; half of its body
+export const FAR_TOO_STRONG = 10; // so many levels above you it leaves the first blow to you
+export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
+  const all = (C.guards || []).filter(g => g.giant).map(g => ({ ...g, at: lairSpot(g) }));
+  let eye = null, still = 0, asked = 0;
+  const flat = g => Math.hypot(p.x - g.at.x, p.z - g.at.z);
+  function near() {
+    const L = land(); if (!L) return null;
+    let g = null, d = ASK;
+    for (const q of all) { const k = flat(q); if (k < d && Math.abs(p.y - q.at.y) < 4) { d = k; g = q; } }
+    const B = g && L.body(g.id); return B ? { g, B, d } : null;
+  }
+  const mood = id => { const g = all.find(q => q.id === id), L = land(); if (!g || !L || turns(id)) return null; return L.bowed(id) || hero().level + FAR_TOO_STRONG < g.team[0][1] ? 'yellow' : 'red'; };
+  const turns = id => tickets.why(id) === 'asleep';
+  const ticket = g => tickets.get([g.id], clock());
+  function hand() { const n = near(); return n && !turns(n.g.id) && n.d < reach() + (land().bowed(n.g.id) ? 9 : BODY) && sees(p, n.g.at) ? n : null; }
+  function update(dt, may) {
+    still = Math.max(0, still - dt);
+    const n = near(), L = land();
+    if (L) L.realtime = id => !turns(id);
+    if (!n) { if (eye) { L?.calm?.(eye.g.id); eye = null; } return null; }
+    if ((asked -= dt) <= 0) { asked = .25; if (L.heard(n.g.id)) tickets.want(n.g.id, [n.g.id], clock()); }
+    if (eye && (eye.g !== n.g || !may || n.d > KEEPS)) { L.calm(eye.g.id); eye = null; } // you walked back out in time
+    if (!may || still || !ticket(n.g) || !sees(p, n.g.at)) return null;
+    if (!eye) { if (n.d < NOTICE && L.awake(n.g.id) && mood(n.g.id) === 'red') { eye = { g: n.g, t: 0 }; L.notice(n.g.id); } return null; }
+    return (eye.t += dt) >= SIGN ? n : null;
+  }
+  return { near, hand, update, mood, turns, ticket, rest(s) { still = Math.max(still, s); eye = null; }, begun() { eye = null; }, get eye() { return eye?.g.id || null; }, all };
+}

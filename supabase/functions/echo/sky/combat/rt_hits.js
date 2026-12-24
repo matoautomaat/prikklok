@@ -2,6 +2,7 @@ import { BY_ID } from '../echo/rules/species.js';
 import { broken, firm, guarded, opened, zap } from './rt_nature.js';
 import { smart, fell, last } from './rt_brain.js'; // BRAIN
 import { caught, jolted, raged, warded, breathe, BREATH } from './rt_spells.js'; // SPELLS
+import { worth, daze, touched } from './rt_joints.js'; // GIANT
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 
 // Player fields have an explicit lifetime and pulse interval. The engine can also use
@@ -165,9 +166,11 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     }
   }
   if (e.boss && !e.broken) scale *= .78;
+  scale *= worth(e, secondary); // GIANT: its weak place
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
-  const total = Math.max(1, Math.round(amount * scale)), blocked = Math.min(e.shield, total);
+  const total = Math.max(1, Math.round(amount * scale)); touched(F, e, total, secondary); /* GIANT */
+  const blocked = Math.min(e.shield, total);
   if (blocked) {
     e.shield -= blocked;
     emit(F, 'shield', e, { from, element, skill, combo, amount: blocked });
@@ -196,7 +199,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       fell(F, e); // BRAIN
     } else if (!e.broken) {
       const force = (secondary ? 1 : heavy ? 26 : flags.stagger || 9) * plate, soft = opened(F, e, from, strong, combo); // BRAIN: the soft side counts in full
-      e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft);
+      e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 * daze(e, secondary) : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft);
       if (e.stagger >= 100) {
         e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; if (!e.boss && !e.helper) e.firm = DOWN.small + FIRM; emit(F, 'stagger', e, { from, element, combo }); broken(e);
       } else if (flags.stun) hold(e, flags.stun);
