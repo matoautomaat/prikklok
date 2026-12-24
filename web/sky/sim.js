@@ -344,9 +344,9 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
       if (s.push) { const sv = (s.cx - s.px) / dt * nx + (s.cz - s.pz) / dt * nz; if (sv > 1.6) knock(p, nx * 7.5, 5.5, nz * 7.5, s.look === 'piston' ? 'piston' : 'ice'); }
       const want = mx * nx + mz * nz < -0.35;
       if (want && p.stun <= 0 && !p.ground) {
-        if (s.climb) { p.vy = 5.4; p.climb = 0.15; p.jumps = 1; if (t - p.y < 0.5) p.vy = 6.8; }
+        if (s.climb && !(s.front && nz < 0.5)) { p.vy = 5.4; p.climb = 0.15; p.jumps = 1; if (t - p.y < 0.5) p.vy = 6.8; }
         else if (t - p.y < 1.05 && p.vy < 4 && p.climb <= 0 && s.name !== 'high') { p.vy = Math.sqrt(2 * P.G * (t - p.y + 0.3)); p.climb = 0.35; p.mantle = 0.3; p.dive = 0; p.dived = false; if (into < 0) { p.vx += nx * into; p.vz += nz * into; } emit('mantle', p); }
-      } else if (want && s.climb && p.stun <= 0 && p.ground) { p.vy = 5.4; p.ground = null; p.climb = 0.15; p.y += 0.06; p.air = 1; p.jumps = 1; }
+      } else if (want && s.climb && !(s.front && nz < 0.5) && p.stun <= 0 && p.ground) { p.vy = 5.4; p.ground = null; p.climb = 0.15; p.y += 0.06; p.air = 1; p.jumps = 1; }
       // a wall to jump from: you sink slowly while you do not push yourself away from it
       if (!p.ground && p.stun <= 0 && p.climb <= 0 && s.h >= 1.5 && !s.crush && !s.push && !s.climb && t - p.y > 0.9 && bottom < p.y + 0.4) { if (p.wallT <= 0 && p.vy < 6) emit('touch', p, { nx, nz }); p.wallT = 0.13; p.wall = s.id; p.wnx = nx; p.wnz = nz; }
     }
