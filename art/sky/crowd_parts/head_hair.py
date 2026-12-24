@@ -39,7 +39,8 @@ def girl(H, p):
 def waves(H, p, y1=-118.):
     """long soft waves from a side parting: before the shoulder on one side, behind the ear on the other"""
     s = p.get('part', 1.); q = 1 if s > 0 else -1; ap = 14. * s; H.shape(moved(SHAPE, side=.008, back=.008, top=.014) + [(1.290, .140, .15, .152), (1.200, .154, .13, .160), (1.10, .164, .118, .162), (1.00, .150, .10, .148), (.94, .12, .08, .12)])
-    H.mass(lambda b: y1 + 20 + 8 * np.sin(b * .06), n=13, depth=.009, wave=(7., .007, 1.7), open={q: [(y, x, z + .030 if H.far and 1.27 < y < 1.38 else z) for y, x, z in window(ear=True, low=.004, wide=-.004)], -q: window(low=.004, hang=.004)}, zig=8.); W = lambda k: (8., .013, 1.7, k)
+    H.mass(lambda b: y1 + 20 + 8 * np.sin(b * .06), n=13, depth=.009, wave=(7., .007, 1.7), open={q: window(ear=not H.far, low=.004, wide=-.004), # from far the hair lies over the ear: no sky behind it
+         -q: window(low=.004, hang=.004)}, zig=8.); W = lambda k: (8., .013, 1.7, k)
     for i, (l0, b, l, w) in enumerate(((34, 44, 8, .060), (46, 54, 4, .058), (60, 66, 14, .060))): H.wisp(ap, l0, ap - q * b, l, w, lift=-.002, t=.020, belly=.024 - .003 * i, sink=-.006, form=(.35, 1., 1.1, .9, .6, .25))      # swept over the brow
     H.flow([(ap - q * 30, 40), (-q * 56, 14), (-q * 63, -14), (-q * 60, -44), (-q * 57, -74), (-q * 50, -98, .004), (-q * 44, y1 - 2, .000)], .029, .018, wave=W(0.), form=(.5, 1., 1.1, 1.1, 1., .7, .12), n=14)
     H.flow([(ap - q * 50, 44), (-q * 76, 8), (-q * 80, -30), (-q * 78, -66), (-q * 72, -96, .006), (-q * 62, y1 - 10, .000)], .034, .019, wave=W(2.), form=(.5, 1., 1.1, 1.1, .9, .12), n=14)
