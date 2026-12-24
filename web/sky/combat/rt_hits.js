@@ -111,6 +111,7 @@ function slide(F, e) {
   if (s.time < 1e-8) e.shove = null;
 }
 
+const MOST = .5; // no single blow takes more than half the life of a wild animal: nobody falls at once, whatever you wear (its Echo did, by 8 and 37)
 // All damage to enemies goes through this function, including finishing ticks, chain
 // jumps, companions and reflected attacks.
 export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
@@ -170,7 +171,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   scale *= worth(e, secondary); // GIANT: its weak place
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
-  const total = Math.max(1, Math.round(amount * scale)); touched(F, e, total, secondary); /* GIANT */
+  const total = Math.max(1, Math.round(Math.min(amount * scale, e.boss || e.dummy || e.helper ? Infinity : e.max * MOST))); touched(F, e, total, secondary); /* GIANT */
   const blocked = Math.min(e.shield, total);
   if (blocked) {
     e.shield -= blocked;
