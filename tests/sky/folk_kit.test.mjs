@@ -6,7 +6,7 @@ import { gunzipSync } from 'node:zlib';
 import { MOODS, FACES, LOOKS } from '../../web/sky/echo/folk_moves.js';
 
 const A = new URL('../../web/sky/assets/', import.meta.url), size = n => statSync(new URL(n, A)).size, open = n => { const b = gunzipSync(readFileSync(new URL(n + '.pack', A))), k = b.readUInt32LE(4); return [JSON.parse(b.subarray(8, 8 + k)), b.subarray(8 + k)]; };
-const [H, B] = open('folk'), [T] = open('trainers'), PEOPLE = ['princess', 'knight', 'keeper', 'visitor0', 'visitor1', 'visitor2', 'visitor3', 'butler', 'lady'], LOOSE = ['eyes', 'joy', 'smile', 'talk', 'brow'];
+const [H, B] = open('folk'), [T] = open('trainers'), PEOPLE = ['princess', 'knight', 'knight1', 'knight2', 'keeper', 'keeper1', 'keeper2', 'visitor0', 'visitor1', 'visitor2', 'visitor3', 'butler', 'lady'], LOOSE = ['eyes', 'joy', 'smile', 'talk', 'brow'];
 
 test('near at most 5000 triangles, far at most 900 (the dragon is no person)', () => { for (const h of [H, T]) for (const [n, , f] of h.parts) if (!n.startsWith('dragon')) assert.ok(n.endsWith('~') ? f <= 900 : f <= 5000, `${n}: ${f}`); });
 test('all people together are at most a quarter heavier than on 23 December', () => {
@@ -28,7 +28,7 @@ test('the real figures: the pieces of the face stay on the head, they blink, and
   const camera = new THREE.PerspectiveCamera(50, 1.5, 0.1, 200); camera.position.set(0, 1.4, 4); camera.updateMatrixWorld(); const look = { tier: 'medium', shades: new Set(), toon: () => new THREE.MeshLambertMaterial() }, F = await createFolk({ w: { scene: new THREE.Scene(), look, camera }, look, kinds: ['princess', 'knight', 'visitor', 'keeper', 'lady', 'butler'] });
   const at = Object.fromEntries(H.extras.bones.human.map((b, i) => [b[0], i])); let rows = null; F.group.traverse(o => { if (o.skeleton?.boneTexture) rows = o.skeleton.boneTexture.image.data; });
   const m = (P, b) => rows.subarray(P.slot * ROW * 4 + at[b] * 16, P.slot * ROW * 4 + at[b] * 16 + 16), put = (M, p) => [0, 1, 2].map(i => M[i] * p[0] + M[4 + i] * p[1] + M[8 + i] * p[2] + M[12 + i]), tall = M => Math.hypot(M[4], M[5], M[6]), run = s => { for (let i = 0; i < s * 60; i++) F.update(1 / 60); };
-  for (const [kind, variant] of [['princess', 0], ['knight', 1], ['visitor', 0], ['visitor', 2], ['visitor', 3], ['keeper', 0], ['lady', 0], ['butler', 0]]) {
+  for (const [kind, variant] of [['princess', 0], ['knight', 0], ['knight', 1], ['knight', 2], ['visitor', 0], ['visitor', 2], ['visitor', 3], ['keeper', 0], ['keeper', 1], ['keeper', 2], ['lady', 0], ['butler', 0]]) {
     const a = F.make(kind, { variant }), name = kind + variant; a.set(0.3, 0, 0, 0.4); a.look(1, 1.5, 4); run(1); const rest = H.extras.folk[a.kindKey].rest; let low = 9, high = 0;
     for (let i = 0; i < 60 * 9; i++) { F.update(1 / 60); const e = tall(m(a, 'eyes')) / tall(m(a, 'head')); low = Math.min(low, e); high = Math.max(high, e); for (const b of ['eyes', 'smile', 'brow']) { const M = m(a, b); if (tall(M) < 0.02) continue; const p = put(M, rest[at[b]]), q = put(m(a, 'head'), rest[at[b]]); assert.ok(Math.hypot(...p.map((v, k) => v - q[k])) < 0.012, `${name}: ${b} is ${Math.hypot(...p.map((v, k) => v - q[k])).toFixed(3)} m off the head`); } }
     assert.ok(low < 0.15 && high > 0.85, `${name} blinks: ${low.toFixed(2)}..${high.toFixed(2)}`);
@@ -36,4 +36,7 @@ test('the real figures: the pieces of the face stay on the head, they blink, and
     a.talk(true); let open = 0; for (let i = 0; i < 120; i++) { F.update(1 / 60); const t = tall(m(a, 'talk')) > 0.05, s = tall(m(a, 'smile')) > 0.05; assert.ok(t !== s, name + ': one mouth'); if (t) open++; } assert.ok(open > 15 && open < 118, name + ' talks: ' + open); a.remove();
   }
   F.dispose?.();
+});
+test('knights and stall keepers are three different people, and each has a body of its own in the pack', () => {
+  for (const k of ['knight', 'keeper']) { assert.equal(LOOKS[k].each.length, 3); const rest = [k, k + '1', k + '2'].map(n => JSON.stringify(H.extras.folk[n].rest)); assert.equal(new Set(rest).size, 3, k); }
 });
