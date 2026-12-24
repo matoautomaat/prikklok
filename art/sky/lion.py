@@ -13,7 +13,7 @@ import sys, os, time
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 import softbody
 from softbody import *
-import turtle_head as H, turtle_mane as M, turtle_limbs as B
+import turtle_head as H, turtle_mane as M, turtle_limbs as B, turtle_sheet as S
 B.use(softbody); C, EYE = H.C, H.EYE
 FAST = '--fast' in sys.argv
 def opt(n, d): return type(d)(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d
@@ -71,17 +71,17 @@ def far_off(name, P, t, U, many):
 def way_out(name, P, e=.16):
     f = BODIES[name]; q = f.half; K = A((1, -1, -1), (-1, -1, 1), (-1, 1, -1), (1, 1, 1)).reshape(4, 3); return unit(sum(np.concatenate([f.ask(P[i:i + 3000] + k * e) for i in range(0, len(P), 3000)])[:, None] * k for k in K))
 def hang(name, P): return H.loose(P) if name == 'head' else np.zeros((len(P), 3))
-def sheet_of(parts, U, N, size):
+def sheet_of(parts, U, N, high, size):
     """the atlas: colour and small shapes. For every dot: on which triangle it lies, where that is on the body, and what is painted there"""
     col = np.zeros((size, size, 3), F4); nor = np.zeros((size, size, 3), F4) + [0, 0, 1]; H = np.zeros((size, size), F4); on = np.zeros((size, size), bool); G = np.zeros((size, size, 3), F4); fr = np.zeros((size, size, 9), F4); px = np.ones((size, size), F4)
-    for (name, P, t), u, n in zip(parts, U, N):
+    for (name, P, t), u, n, up in zip(parts, U, N, high):
         X, Y, I, B = [], [], [], []; q = u * size - .5
         lo, hi = np.floor(q.min(1)).astype(int), np.ceil(q.max(1)).astype(int); a, b, c = q[:, 0], q[:, 1], q[:, 2]; det = (b[:, 0] - a[:, 0]) * (c[:, 1] - a[:, 1]) - (c[:, 0] - a[:, 0]) * (b[:, 1] - a[:, 1])
         for i in np.nonzero(np.abs(det) > 1e-7)[0]:
             x, y = np.meshgrid(np.arange(max(0, lo[i, 0]), min(size, hi[i, 0] + 1)), np.arange(max(0, lo[i, 1]), min(size, hi[i, 1] + 1))); x, y = x.ravel(), y.ravel(); w1 = ((x - a[i, 0]) * (c[i, 1] - a[i, 1]) - (c[i, 0] - a[i, 0]) * (y - a[i, 1])) / det[i]; w2 = ((b[i, 0] - a[i, 0]) * (y - a[i, 1]) - (x - a[i, 0]) * (b[i, 1] - a[i, 1])) / det[i]; k = (w1 > -.02) & (w2 > -.02) & (w1 + w2 < 1.02)
             if k.any(): X.append(x[k]); Y.append(y[k]); I.append(np.full(k.sum(), i)); B.append(np.stack([1 - w1[k] - w2[k], w1[k], w2[k]], 1))
         X, Y, I, B = np.concatenate(X), np.concatenate(Y), np.concatenate(I), np.concatenate(B)[..., None]
-        if name == 'head': q = (P[t[I]] * B).sum(1) * [1, 1, 0] + np.abs((P[t[I]] * B).sum(1)) * [0, 0, 1]; o = np.argsort(np.linalg.norm(q - EYE, axis=1), kind='stable'); X, Y, I, B = X[o], Y[o], I[o], B[o]   # where the inside of the eye socket lies over the cheek in the sheet, the cheek wins
+        o = np.argsort((up[I] * B[..., 0]).sum(1), kind='stable'); X, Y, I, B = X[o], Y[o], I[o], B[o]                                             # where a lock lies over another in the sheet, the topmost wins
         p = (P[t[I]] * B).sum(1); m = unit((n[t[I]] * B).sum(1)); e1, e2 = P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]; d1, d2 = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]; dt = d1[:, 0] * d2[:, 1] - d2[:, 0] * d1[:, 1]; dt = np.where(np.abs(dt) < 1e-12, 1e-12, dt)[:, None]; Tu, Tv = (e1 * d2[:, 1:] - e2 * d1[:, 1:]) / dt, (e2 * d1[:, :1] - e1 * d2[:, :1]) / dt
         if name in BODIES: g, d, D, O = look_at(name, p, m); p = p - g * np.clip(d, -.5, .5)[:, None]
         else: g, D, O = m.astype(F4), {}, np.ones(len(p), F4)
@@ -100,20 +100,20 @@ HAIR = dict(h=(860, 5, 1.0), m=(300, 3, 1.45))                                  
 def main(dst):
     global T0; T0 = time.time(); keep = opt('--keep', '') or None; import garden as G, gzip
     BODIES.update(head=H.head(), limb=B.limb(), tail=B.tail()); fine = 1.5 if FAST else 1
-    if keep and os.path.exists(keep) and '--again' not in sys.argv: z = np.load(keep, allow_pickle=True); parts, U = z['parts'].item(), z['U'].item()
+    if keep and os.path.exists(keep) and '--again' not in sys.argv: z = np.load(keep, allow_pickle=True); parts, U, high = [z[k].item() for k in ('parts', 'U', 'high')]
     else:
         parts = {}
-        P, t = half_net(BODIES['head'], (-20, -38, 0), (64, 40, 38), MANY['head'][0] * fine); print('net', len(t), round(time.time() - T0), flush=True); parts['head'] = thin(P, t, MANY['head'][1])
+        P, t = half_net(BODIES['head'], (-20, -38, 0), (64, 40, 38), MANY['head'][0] * fine); print('net', len(t), round(time.time() - T0), flush=True); np.savez(dst + '/net.npz', P=P, t=t); parts['head'] = S.thinner(P, t, MANY['head'][1])
         P, t = clean(*net(BODIES['limb'], (-19, -16, -17), (54, 14, 17), MANY['limb'][0] * fine)); parts['limb'] = thin(P, t, MANY['limb'][1]); P, t = clean(*net(BODIES['tail'], (-64, -16, -16), (18, 16, 16), MANY['tail'][0] * fine)); parts['tail'] = thin(P, t, MANY['tail'][1]); parts = {k: clean(*v) for k, v in parts.items()}
         P, N, t = B.trunk(); parts['trunk'] = (P, t); parts['lid_u'] = H.lid(True)[::2]; parts['lid_d'] = H.lid(False)[::2]; print('thin', {k: len(v[1]) for k, v in parts.items()}, round(time.time() - T0), flush=True)
-        def weight(k, P, t): m = P[t].mean(1) - C; return np.where((m[:, 0] > 4.6) & (m[:, 1] > -12.6), 1.8, np.where(m[:, 0] < -30, .6, 1.0)) if k == 'head' else np.full(len(t), dict(limb=.9, tail=.7, trunk=.42).get(k, 1.6))
-        U = dict(zip(parts, flat([(P, t, weight(k, P, t)) for k, (P, t) in parts.items()], .0022))); print('flat', round(time.time() - T0), flush=True)
-        if keep: np.savez(keep, parts=np.array(parts, dtype=object), U=np.array(U, dtype=object))
+        way = dict(head=(S.head, 1.0), limb=(S.limb, .62), tail=(S.tail, .5)); L = [(k, P, t, [(f, u, h, w * way[k][1]) for f, u, h, w in way[k][0](P, t)] if k in way else [(np.arange(len(t)), S.smart(P, t), np.zeros((len(t), 3)), .32 if k == 'trunk' else 1.3)]) for k, (P, t) in parts.items()]
+        U, high = S.lay(L, .002); print('flat', round(time.time() - T0), flush=True)
+        if keep: np.savez(keep, parts=np.array(parts, dtype=object), U=np.array(U, dtype=object), high=np.array(high, dtype=object))
     nor = {}
     for k, (P, t) in parts.items(): nor[k] = way_out(k, P) if k in BODIES else B.trunk()[1] if k == 'trunk' else H.lid(k == 'lid_u')[1]
     used = [np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1])).sum() / 2 for u in U.values()]; print('sheet used', round(sum(used), 2), dict(zip(U, np.round(used, 3))))
     if '--nopaint' not in sys.argv:
-        col, nm = sheet_of([(k, *parts[k]) for k in parts], [U[k] for k in parts], [nor[k] for k in parts], SIZE); picture(col, dst + '/lion.webp', SIZE, 74); picture(col, dst + '/lion_s.webp', 1024, 54); picture(nm * .5 + .5, dst + '/lion_n.webp', min(SIZE, 2048), 70)
+        col, nm = sheet_of([(k, *parts[k]) for k in parts], [U[k] for k in parts], [nor[k] for k in parts], [high[k] for k in parts], SIZE); picture(col, dst + '/lion.webp', SIZE, 74); picture(col, dst + '/lion_s.webp', 1024, 54); picture(nm * .5 + .5, dst + '/lion_n.webp', min(SIZE, 2048), 70)
         h = M.picture_of_hair(); picture(h, dst + '/mane.webp', 1024, 82); picture(h, dst + '/mane_s.webp', 512, 80)
     items = []
     for k, (P, t) in parts.items():

@@ -68,6 +68,14 @@ def head(P, t):
         if k == 0: uv, h = rolled((P[t[f]] - C).reshape(-1, 3)); out.append((f, uv.reshape(-1, 3, 2), h.reshape(-1, 3), w)); continue
         for g_, uv, h, _ in box(P, t[f], rounds, least): out.append((f[g_], uv, h, w))
     return out
+def thinner(P, t, many):
+    """fewer triangles, but the face keeps more of them: it is what you look at"""
+    import bpy
+    q = P - C; x, y, z = q.T; care = np.clip(.25 + .75 * sm(3.5, 6.0, x) * sm(-13, -10.5, y) + .35 * sm(12, 15, x) + .5 * sm(3.0, 1.6, np.linalg.norm(q - A(9.7, 2.9, 4.45), axis=1)), 0, 1) * mix(.5, 1, sm(-30, -20, x)); care = np.where(np.linalg.norm(q - A(-2.9, 7.2, 12.0), axis=1) < 4, .6, care)
+    me = bpy.data.meshes.new('q'); me.from_pydata(P.tolist(), [], t.tolist()); ob = bpy.data.objects.new('q', me); bpy.context.scene.collection.objects.link(ob); g = ob.vertex_groups.new(name='care')
+    for v in range(21): i = np.nonzero(np.round(care * 20) == v)[0]; g.add(i.tolist(), v / 20, 'REPLACE') if len(i) else None
+    m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = many / len(t); m.use_collapse_triangulate = True; m.vertex_group = 'care'; m.invert_vertex_group = True; m.vertex_group_factor = 1.0
+    e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); V = np.array([v.co[:] for v in e.vertices]); F = np.array([a.vertices[:] for a in e.loop_triangles]); bpy.data.objects.remove(ob); return V, F
 def lay(parts, margin):
     """parts: [(name, P, t, pieces)]. All pieces on one sheet as large as they fit (Blender turns and pushes them together)"""
     import bpy
