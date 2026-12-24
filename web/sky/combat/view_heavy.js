@@ -47,7 +47,7 @@ const KIND = {
   porsela: { wave: [{}, {}] }, // both claws high above the vase
   zijdra: { bolt: [{ pitch: -44, tail: 40, w: 76 }, { pitch: 16, tail: -10 }] },
   bambas: { slam: [{ ear: 40, pitch: -30, fy: .4 }, { ear: -50 }] },
-  mosso: { breath: [{ pitch: -28, np: -36, fz: .17, fy: .05, open: .5, sq: .24, hx: .08 }, { np: 30 }], wave: [{ pitch: 31, hfy: .38, np: -24, tail: 70 }, { sq: -.24 }] }, // draws its breath in with its whole chest; throws its hind legs up
+  mosso: { breath: [{ pitch: -28, np: -36, fz: .17, fy: .05, open: .5, sq: .24, hx: .08 }, { np: 30 }], wave: [{ pitch: 42, hfy: .56, y: .17, np: -44, tail: 74, z: .06 }, { sq: -.24 }] }, // draws its breath in with its whole chest; throws its hind legs up
   vliero: { breath: [{ w: 84, wt: -26, pitch: -46, up: .2, tail: 40, sq: .14 }, { w: -62, wt: 20, pitch: 12, tail: -10 }] }, // hangs upright with its wings wide
   tingel: { blast: [{ pitch: -30, fy: .36, fz: .1, np: -14, hp: 16, sq: .2, hr: 0 }, { np: 30, hp: 22, fy: 0, pitch: 9 }], meteor: [{ np: -52, hp: -34, hr: 24, pitch: -14, y: .08, fy: 0, tail: 40 }, { np: 34, hp: 20, hr: -10 }] }, // up on its hind legs; throws its horns back at the sky
   dakko: { slam: [{ bend: -14, pitch: -40, fy: .5, tail: 30, sq: .16 }, { bend: 12, tail: 34 }] },

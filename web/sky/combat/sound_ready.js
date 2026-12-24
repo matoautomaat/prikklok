@@ -51,7 +51,7 @@ export function prepare(species, way, long = false, stage = 0) {
 // Now the line stands still. One short knock with a clear top, the same for every animal.
 export function tick() { const o = new Float32Array(floor(RATE * .075)); for (let i = 0; i < o.length; i++) { const t = i / RATE; o[i] = min(1, i / 14, (o.length - i) / 90) * (.62 * sin(TAU * 1180 * t) * exp(-t * 62) + .34 * sin(TAU * 1770 * t) * exp(-t * 80) + .5 * sin(TAU * 420 * t) * exp(-t * 55)); } return o; }
 
-export const VOL = { light: .2, heavy: .3, tick: .3, tack: .13, back: 1.3 };
+export const VOL = { light: .085, heavy: .11, tick: .15, tack: .07, back: 1.3 };
 // where(animal) -> { x, back }
 export function createReady(audio, where) {
   const store = new Map(), queue = [], live = new Map(); let home = null, fight = null;
@@ -82,7 +82,7 @@ export function createReady(audio, where) {
       const lock = q.duration * (q.lock ?? .4);
       if (!live.has(E)) {
         const n = { q, done: q.t >= lock, now: null }; live.set(E, n); if (n.done || E.boss || !(lock > .03)) continue; // a giant has its own voice (sound_giant.js); only the tick is the same
-        const long = lock > .3, b = store.get(name(E, wayOf(q), long)); if (!b) continue;
+        let long = lock > .3, b = store.get(name(E, wayOf(q), long)); if (!b && !long) { long = true; b = store.get(name(E, wayOf(q), true)); } if (!b) continue;
         const L = long ? LONG : SHORT, left = lock - q.t, rate = min(1.3, max(.72, L / left)), [pan, back] = side(E); // it ends when the line stands still
         n.now = play(b, (q.light ? VOL.light : VOL.heavy) * (back ? VOL.back : 1) * (.94 + random() * .12), rate, max(0, L - left * rate), pan, left);
       } else if (!h.done && q.t >= lock) { h.done = true; const b = hold('tick', tick), [pan, back] = side(E); if (b) play(b, (q.light ? VOL.tack : VOL.tick) * (back ? VOL.back : 1), q.light ? 1.12 : 1, 0, pan, .08); }

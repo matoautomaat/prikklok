@@ -47,7 +47,7 @@ export const HABITS = {
   // It rolls up. Leave the ball alone and the belly comes free; hammer on it and it unrolls into you.
   dakko: H('roll', { when: 'press', to: 4 }, [[P('curl', 12), P('ball', 52, 'still', { guard: { let: .25 }, count: 3 }), P('belly', 58, 'still', { open: true })], S(0, 5, '', 'shove25 20 claw22', 44)]),
   // It walks backwards for its run and scrapes twice. Stand aside, best before a rock.
-  geodor: H('runup', { to: 5 }, [[P('back', 40, 'back', { v: 4.6 }), P('scrape', 15, 'still', { n: 2 })], S(0, 9, 'H', 'ram!', 66)]),
+  geodor: H('runup', { every: 3, to: 5 }, [[P('back', 40, 'back', { v: 4.6 }), P('scrape', 15, 'still', { n: 2 })], S(0, 9, 'H', 'ram!', 84)]),
   // The lamp goes out and it jumps away, it hops left, right, left. Light again: now it comes.
   lumi: H('zigzag', { to: 9 }, [[P('dark', 24, 'back', { v: 7.5, lift: .45 }), P('hop', 14, 'zig', { n: 3, v: 6 }), P('light', 12)], S(0, 6, '', 'puff24 14 puff20', 42)]),
   // A stroke with a dry brush: no drop, no light, nothing comes. The second one is real.

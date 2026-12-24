@@ -5,7 +5,7 @@ import { smart, fell, last } from './rt_brain.js'; // BRAIN
 import { caught, jolted, raged, warded, breathe, BREATH } from './rt_spells.js'; // SPELLS
 import { worth, daze, touched } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
-import { worthNow, weightOf, shaken, TORN } from './rt_beat.js'; // BEAT
+import { worthNow, weightOf, shaken, answered, TORN } from './rt_beat.js'; // BEAT
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 
 // Player fields have an explicit lifetime and pulse interval. The engine can also use
@@ -198,6 +198,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       e.nerve = NERVE; e.stun = Math.max(e.stun, tears ? .3 : .55);
       emit(F, 'interrupt', e, { from, element, skill, combo });
     }
+    if (flags.answer) answered(F, e); // BEAT
     smart(F, e, dmg, strong); // BRAIN
     shove(F, e, from, tier, crit, broke);
     if (st.leech) heal(F, dmg * st.leech);

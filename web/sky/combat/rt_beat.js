@@ -8,7 +8,7 @@
 import { Math } from './rt_exact.js';
 import { DT, emit } from './rt_space.js';
 
-export const ANSWERED = { power: 2.2, force: 40, most: 2.6 }; // most: together with what your boots add (rt_tricks.js)
+export const ANSWERED = { power: 2, force: 30, most: 2.2, stop: .3, open: .4 }; // most: together with what your boots add (rt_tricks.js)
 export const OPENING = { power: 1.5, force: 1.8, longer: 1.35 };
 export const ARMOUR = { power: .5, force: .3 };
 export const PLAIN = .6; // how much of the old weight an ordinary cut still has on the bar
@@ -27,6 +27,11 @@ export function worthNow(F, e, { secondary, answer, combo }, strong, boots) {
   if (openNow(e)) return { kind: 'open', k: OPENING.power, bar: OPENING.force, plus: 0 };
   if (combo && !strong && armoured(e)) return { kind: 'armour', k: ARMOUR.power, bar: ARMOUR.force, plus: 0 };
   return { kind: '', k: 1, bar: wild(e) ? PLAIN : 1, plus: 0 };
+}
+// The answer has landed: the rest of its string does not come any more, and it stands open for a moment.
+export function answered(F, e) {
+  if (!wild(e) || F.hero.hasty || !(e.hp > 0) || !e.string && !e.cue || e.cue && !e.cue.light) return;
+  e.stun = Math.max(e.stun, ANSWERED.stop); e.open = Math.max(e.open, ANSWERED.open); e.soft = true; e.shaken = false; e.held = 0;
 }
 // Asked by evade(): did the last one dodge nothing, a moment ago?
 export function dodged(F) {

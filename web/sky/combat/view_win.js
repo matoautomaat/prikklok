@@ -60,7 +60,7 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
       ${c ? `${parts.verdict(c)}` : ''}${c && own && wear && c.verdict !== 'worn' ? `<button type="button" class="rt-won-wear" data-wear="${g.id}" data-slot="${c.slot}">${word('Aandoen', '装备')}</button>` : ''}${c ? parts.diffs(c, 3) : ''}</div>`;
   }
   // One thing speaks, the others are only named: this stays a small card.
-  const others = (list, more) => `<p class="rt-won-others">${list.map(g => `<span>${parts.gem(ITEMS[g.id] || g.item, g.dust ? 'is-dull' : '')}${safe(t.of((ITEMS[g.id] || g.item).name))}${g.dust ? ` <small>${word('had je al', '已拥有')} +${g.dust} ${dustArt}</small>` : ''}</span>`).join('')}${more ? `<span>${word(`en nog ${more}`, `还有 ${more} 件`)}</span>` : ''}</p>`;
+  const others = (list, more) => `<p class="rt-won-others">${list.map(g => `<span>${parts.gem(ITEMS[g.id] || g.item, g.dust ? 'is-dull' : '')}${<q>${safe(t.of((ITEMS[g.id] || g.item).name))}</q>${g.dust ? ` <small><s>${word('had je al', '已拥有')}</s> +${g.dust} ${dustArt}</small>` : ''}</span>`).join('')}${more ? `<span>${word(`en nog ${more}`, `还有 ${more} 件`)}</span>` : ''}</p>`;
   function draw() {
     const d = now, h = hero() || d.hero, list = inOrder(d.gained), shown = list.slice(0, 3), more = list.length - shown.length;
     const rows = shown.length ? [thing(shown[0], h)] : [];
@@ -68,7 +68,6 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
     const loose = d.dust - shown.reduce((n, g) => n + g.dust, 0); // what is not said yet by a double above
     const stuff = [loose > 0 && `<span class="rt-won-stuff">${dustArt}<b>+${loose}</b><small>${word('stof', '星屑')}</small></span>`,
       ...(d.materials || []).slice(0, 2).map(m => `<span class="rt-won-stuff" style="--jewel:${safe(m.color)}"><i>${stoneArt(m.id)}</i><b>+${m.n | 0}</b><small>${safe(m.name)}</small></span>`)].filter(Boolean).join('');
-    if (stuff) rows.push(`<div class="rt-won-row">${stuff}</div>`);
     const open_ = d.opened.map(id => t.lang === 'zh' ? SKILLS[id].zh : SKILLS[id].name);
     if (open_.length) rows.push(`<p class="rt-won-line is-good">${open_.length > 1 ? word('Nieuwe spreuken: ', '新技能：') : word('Nieuwe spreuk: ', '新技能：')}${safe(open_.join(word(', ', '、')))}</p>`);
     const spell = parts.skill(d.mastery); if (spell) rows.push(spell.replace('rw-skill', list.some(g => !g.dust) ? 'rw-skill is-extra' : 'rw-skill'));
@@ -77,7 +76,7 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
     // What now: how far your goal is, or who is close by.
     const q = parts.next(goal, near?.()); if (q) rows.push(q); else if (d.dust > 0 && !d.reached) rows.push(`<p class="rt-won-line">${parts.dustUse()}</p>`);
     el.classList.toggle('is-full', shown.length > 1 || d.levels > 0);
-    el.innerHTML = `<strong role="status">${d.late ? word('Je gevecht telt mee', '战斗已计入') : word('Gewonnen', '胜利')}${d.names ? ` <small>${safe(d.names)}</small>` : ''}</strong><div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('ervaring', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Nu niveau ', '升到 ')}${h.level}${word('', ' 级')}</em>` : ''}${d.levels > 0 ? '' : parts.level(h, d.xp)}</div><div class="rt-won-list">${rows.join('')}</div>`;
+    el.innerHTML = `<strong role="status">${d.late ? word('Je gevecht telt mee', '战斗已计入') : word('Gewonnen', '胜利')}${d.names ? ` <small>${safe(d.names)}</small>` : ''}</strong><div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('ervaring', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Nu niveau ', '升到 ')}${h.level}${word('', ' 级')}</em>` : ''}${stuff}${d.levels > 0 ? '' : parts.level(h, d.xp)}</div><div class="rt-won-list">${rows.join('')}</div>`;
     [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));
     const look = el.querySelector('button'), id = shown.find(g => !g.dust)?.id; if (look && id) look.onclick = () => { hide(); open(id); };
     for (const b of el.querySelectorAll?.('[data-wear]') || []) b.onclick = () => put(b);

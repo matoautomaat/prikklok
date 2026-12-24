@@ -8,6 +8,7 @@ import { DT } from './rt_space.js';
 import { giantSound } from './sound_giant.js';
 import wing from './view_giant_wing.js';
 import four from './view_giant_four.js';
+import { createHabits } from './view_habits.js'; // what it does between its strings
 
 const { sin, cos, PI, min, max, abs, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
 const KINDS = { donderwiek: wing, ...four }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken']);
@@ -15,7 +16,7 @@ export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 
 export function createGiants({ ink, camera, cam, floor, beast, audio }) {
-  const states = new Map(), sound = giantSound(audio), p = V(), q = V(), r = V(), u = V(), v = V(), w = V(), ax = V(), ay = V();
+  const habits = createHabits(), states = new Map(), sound = giantSound(audio), p = V(), q = V(), r = V(), u = V(), v = V(), w = V(), ax = V(), ay = V();
   const flakes = Array.from({ length: 72 }, () => ({ left: 0, at: V(), v: V() })), puffs = Array.from({ length: 22 }, () => ({ left: 0, at: V(), v: V() }));
   const view = [ax, ay];
   let age = 0, nf = 0, np = 0, low = false, reduced = false, now = null;
@@ -59,7 +60,7 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     const to = F.player, off = e.hp <= 0 ? s.shift || 0 : e.cue?.move === 'charge' && e.cue.t > e.cue.duration ? 0 : max(0, G.room - hypot(e.x - to.x, e.z - to.z)); s.shift = (s.shift || 0) + (off - (s.shift || 0)) * (1 - Math.exp(-7 * dt)); const ry = B.root.rotation.y; B.root.position.x -= sin(ry) * s.shift; B.root.position.z -= cos(ry) * s.shift;
     if (e.hp <= 0) return dying(G, s, B, e, dt);
     const c = e.cue, wind = c ? c.t / c.duration : 0, clip = c && act(G, c.id);
-    const M = B.body.move; if (!B.body.form.rig.legs.length && M) { if (c && wind < 1) { s.flap ??= M.flap; s.flap += ((s.flap > .5 ? 1 : 0) - s.flap) * min(1, dt * 14); M.flap = s.flap % 1; } else s.flap = null; } // what floats hangs still while a blow is coming
+    habits.hook(B, e); const M = B.body.move; if (!B.body.form.rig.legs.length && M) { if (c && wind < 1) { s.flap ??= M.flap; s.flap += ((s.flap > .5 ? 1 : 0) - s.flap) * min(1, dt * 14); M.flap = s.flap % 1; } else s.flap = null; } // what floats hangs still while a blow is coming
     if (s.roar > 0) s.roar -= dt;
     if (e.broken > 0 || e.stun > .3 || e.stuck > 0) { play(B, s, act(G, 'daze'), 'g-daze'); stay(B, dt); s.cue = null; B.mood('worried'); }
     else if (c && clip) {
@@ -109,8 +110,8 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
     spot(out, e, me, B = beast(e)) { const s = B && states.get(B), G = giantOf(e); if (s?.open > .5 && B.body) { K.bone(out, B, ...G.heart); out.y = min(out.y, e.y + 3.4); return out; } const d = me ? hypot(me.x - e.x, me.z - e.z) || 1 : 1; out.set(e.x + (me ? (me.x - e.x) / d * min(d, 1.3) : 0), e.y + (e.lift || 0) + 1.7, e.z + (me ? (me.z - e.z) / d * min(d, 1.3) : 0)); return out; },
     // how high it reaches now, for the lens
     top(e) { const B = beast(e), h = giantOf(e).tall; if (!B?.body) return h; K.bone(r, B, 'head'); return max(h * .95, min(h * 1.12, r.y - e.y + h * .1)); },
-    frame(F, dt, o) { now = F; age += dt; ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); flakesDraw(dt); },
+    frame(F, dt, o) { now = F; age += dt; habits.step(dt); ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); low = !!o.low; reduced = !!o.reduced; sound.update(F, KINDS); flakesDraw(dt); },
     ending: e => { const s = states.get(beast(e)); return giantOf(e) && (!s || s.end < giantOf(e).endTime); },
-    clear() { states.clear(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
+    clear() { habits.clear(); states.clear(); for (const f of flakes) f.left = 0; for (const f of puffs) f.left = 0; now = null; },
   };
 }

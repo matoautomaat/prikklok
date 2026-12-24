@@ -3,6 +3,7 @@
 // than MOST voices sound at once: the least important one gives way, softly (a sound cut off at once clicks).
 // Measured with K-weighting over a tenth of a second (LUFS), see tests/sky/realtime-hit-feel.test.mjs for the order they must keep.
 export const LEVEL = { hit: .62, warn: 2.8, you: 2.2, small: .8 };
+export const WHOLE = .7; // all of it, against the music and the rest of the game
 export const MOST = 20;
 export const RANK = { small: 0, you: 1, hit: 2, warn: 3 };
 const desks = new WeakMap();
@@ -11,8 +12,8 @@ export function fade(c, s, g) {
 }
 export function desk(tap) {
   const c = tap.ctx; let d = desks.get(c); if (d && d.sfx === tap.sfx) return d;
-  const sum = c.createGain(), voices = []; d = { sfx: tap.sfx, voices };
-  if (c.createDynamicsCompressor) { const k = c.createDynamicsCompressor(); k.threshold.value = -11; k.ratio.value = 8; k.attack.value = .002; k.release.value = .12; k.knee.value = 8; sum.connect(k); k.connect(tap.sfx); } else sum.connect(tap.sfx);
+  const sum = c.createGain(), end = c.createGain(), voices = []; end.gain.value = WHOLE; end.connect(tap.sfx); d = { sfx: tap.sfx, voices };
+  if (c.createDynamicsCompressor) { const k = c.createDynamicsCompressor(); k.threshold.value = -11; k.ratio.value = 8; k.attack.value = .002; k.release.value = .12; k.knee.value = 8; sum.connect(k); k.connect(end); } else sum.connect(end);
   for (const k in LEVEL) { const g = c.createGain(); g.gain.value = LEVEL[k]; g.connect(sum); d[k] = g; }
   // Room for one more? kind: which slider. Returns false when everything that sounds now matters more.
   d.claim = (kind, vol, s, g, at, end) => {

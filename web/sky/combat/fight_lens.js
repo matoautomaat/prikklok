@@ -15,7 +15,7 @@ export const YOU = { wide: .31, tall: 1.62 }, GROWN = 1.35; // your own body; an
 export const LENS = {
   pitch: .66, close: .74, steep: 1.02, // how far it looks down: usually; right beside a small animal; when the ground behind you is in the way
   speed: .95, haste: 2.3, start: 5, dash: 11, // rad/s and rad/s2: usually; when who strikes is out of the picture
-  better: .3, itch: .08, // so much better a place must be, for so long, before the lens leaves where it is
+  better: .3, itch: .14, // so much better a place must be, for so long, before the lens leaves where it is
   yours: 1.2, keep: 5, // seconds: you turned it, it waits; so long after that it only comes for somebody you cannot see
 };
 const SIDES = 24, WAY = 2 * PI / SIDES, DOWN = .36; // places round you of which it knows if the ground is in the way

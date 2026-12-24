@@ -31,7 +31,7 @@ export function giantSound(audio) {
     play(k, vol = 1, lag = 0, rate = 1) {
       if (!open()) return; const b = store.get(k); if (!b) return; const now = home.currentTime; for (let i = live.length - 1; i >= 0; i--) if (live[i].end < now) live.splice(i, 1);
       if (live.length > 7) { let n = 0; live.forEach((q, i) => { if (q.vol < live[n].vol) n = i; }); if (live[n].vol >= vol) return; try { live[n].s.stop(); } catch { /* over already */ } live.splice(n, 1); }
-      const s = home.createBufferSource(), g = home.createGain(); s.buffer = b; if (s.playbackRate) s.playbackRate.value = rate * (.97 + random() * .06); g.gain.value = vol; s.connect(g); g.connect(bus); s.start(now + lag); live.push({ s, vol, end: now + lag + b.duration / rate });
+      const s = home.createBufferSource(), g = home.createGain(); s.buffer = b; if (s.playbackRate) s.playbackRate.value = rate * (.97 + random() * .06); g.gain.value = vol; s.connect(g); g.connect(bus); if (!desk(audio.tap).claim('hit', vol * .5, s, g, now + lag, now + lag + b.duration / rate)) return; /* HIT */ s.start(now + lag); live.push({ s, vol, end: now + lag + b.duration / rate });
     },
   };
 }
