@@ -105,7 +105,7 @@ def head():
     # two soft pads that carry the whiskers, with a groove between them
     b.add(ell(at(14.9, -4.75, 2.75), (3.8, 2.6, 2.6), 1.0, 'muzzle'), ell(at(12.2, -5.2, 3.6), (3.8, 2.5, 2.0), 1.8, 'muzzle'), ell(at(11.6, -7.3, 4.0), (2.6, 1.3, 1.2), 1.0, 'muzzle'))
     # the mouth, a little open: a wedge between the lips, the jaw under it, and what is inside
-    b.add(ell(at(18.4, -10.0), (8.4, 1.7, 6.6), .3, 'cut', spin(-OPEN * .50)))
+    b.add(ell(at(18.4, -10.0), (11.6, 1.7, 6.8), .3, 'cut', spin(-OPEN * .50)))
     J = lambda *l: [Bit((lambda f: lambda P: f(HINGE + (P - HINGE) @ spin(-OPEN).T))(q.f), jawed(q.c), q.r, q.k, q.name) for q in l]
     b.add(*J(ell(at(14.7, -9.0), (2.75, 2.3, 3.9), .9, 'chin'), ell(at(14.6, -7.1), (2.3, 1.2, 3.3), .6, 'chin'), cone(at(1.5, -6.0, 5.4), at(12.4, -8.9, 2.7), 2.5, 1.75, 1.6, 'jaw'), ell(at(8.0, -8.9), (6.5, 1.7, 3.8), 1.6, 'jaw'), ell(at(10.6, -7.6), (5.4, .75, 1.9), .4, 'tongue')))
     b.add(*J(cone(at(15.4, -7.6, 1.7), at(15.6, -5.9, 1.75), .50, .14, .15, 'ltooth')), cone(at(16.3, -6.2, 2.0), at(16.4, -8.9, 2.1), .62, .14, .2, 'tooth'))
