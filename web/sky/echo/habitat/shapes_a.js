@@ -14,9 +14,11 @@ export function bench({ row, look, ground }) {
   const paint = look.toon({ vertexColors: true, kind: 'plain', side: THREE.DoubleSide, glow: 0.08, gloss: 2 });
   return { G, own, keep, paint, ground,
     // m: a maker() or a form with colours; at: [x, z] on the ground, up: above it
-    mesh(m, { at = null, up = 0, yaw = 0, shadow = true, mat = paint, name = '' } = {}) { const o = new THREE.Mesh(keep(m.done ? m.done() : m), mat); if (at) o.position.set(at[0], ground(...at) + up, at[1]); o.rotation.y = yaw; o.castShadow = shadow; o.receiveShadow = true; if (name) o.name = name; G.add(o); return o; },
+    mesh(m, { at = null, up = 0, yaw = 0, shadow = true, mat = paint, name = '', later = false } = {}) { const o = new THREE.Mesh(keep(m.done ? m.done() : m), mat); if (at) o.position.set(at[0], ground(...at) + up, at[1]); o.rotation.y = yaw; o.castShadow = shadow; o.receiveShadow = true; if (name) o.name = name; if (later) o.visible = false; else G.add(o); return o; },
     still(o) { o.updateMatrix(); o.matrixAutoUpdate = false; return o; },
-    many(m, n, { shadow = true, mat = paint, name = '' } = {}) { const o = new THREE.InstancedMesh(keep(m.done ? m.done() : m), mat, n); o.frustumCulled = false; o.castShadow = shadow; o.receiveShadow = true; o.name = name; G.add(o); return o; },
+    many(m, n, { shadow = true, mat = paint, name = '', later = false } = {}) { const o = new THREE.InstancedMesh(keep(m.done ? m.done() : m), mat, n); o.frustumCulled = false; o.castShadow = shadow; o.receiveShadow = true; o.name = name; if (later) o.visible = false; else G.add(o); return o; },
+    // what only comes later hangs in the scene when it is there and not before: look.js shows a home when ALL that hangs in it is ready for the graphics card
+    wake(o, on) { o.visible = on; if (on && !o.parent) G.add(o); return o; },
     bulb(c) { return keep(new THREE.MeshBasicMaterial({ color: c, vertexColors: true, side: THREE.DoubleSide })); },
     dispose() { for (const o of own) o.dispose(); },
   };
@@ -59,7 +61,7 @@ export function waters(B, U) {
             vec3 c = mix(vec3(0.34, 0.72, 0.70), vec3(0.09, 0.42, 0.50), smoothstep(0.0, 0.7, e)); c += vec3(0.18, 0.27, 0.23) * web; c = mix(c, vec3(0.91, 0.98, 0.97), clamp(foam + glint * 0.8 + tip * 0.8, 0.0, 1.0)); c *= mix(1.0, 0.36, night);
             c = mix(c, fc, smoothstep(fn, ff, f)); gl_FragColor = vec4(c, mix(0.62, 0.86, smoothstep(0.0, 0.6, e)));
             #include <colorspace_fragment>
-          }` })), o = new THREE.Mesh(g, m); o.renderOrder = 2; o.name = 'home water'; o.visible = false; B.G.add(o); W.mesh = o; W.set = k => { u.k.value = k; o.visible = k > 0; }; return W;
+          }` })), o = new THREE.Mesh(g, m); o.renderOrder = 2; o.name = 'home water'; o.visible = false; W.mesh = o; W.set = k => { u.k.value = k; B.wake(o, k > 0); }; return W;
     } };
   return W;
 }
@@ -72,7 +74,7 @@ export function motes(B, U, list) {
       vec4 m = viewMatrix * vec4(p, 1.0); c = color; a = on * (0.62 + 0.38 * sin(t * 2.3 + s * 5.0)) * mix(0.75, 1.0, night) * smoothstep(60.0, 30.0, -m.z); gl_Position = projectionMatrix * m; gl_PointSize = clamp(aD.z * projectionMatrix[1][1] * 62.0 / max(0.6, -m.z), 2.0, 46.0); }`,
     fragmentShader: `varying vec3 c; varying float a; void main() { float r = length(gl_PointCoord - 0.5) * 2.0, d = pow(max(0.0, 1.0 - r), 2.4) * 0.7 + smoothstep(0.30, 0.14, r); if (d * a < 0.01) discard; gl_FragColor = vec4(mix(c, vec3(1.0), smoothstep(0.3, 0.0, r) * 0.7) * d * a, 1.0);
         #include <colorspace_fragment>
-      }` })), o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 5; o.name = 'home lights'; o.visible = false; B.G.add(o); return { mesh: o, set(k) { u.k.value = k; o.visible = k > 0; } };
+      }` })), o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 5; o.name = 'home lights'; o.visible = false; return { mesh: o, set(k) { u.k.value = k; B.wake(o, k > 0); } };
 }
 // ---------------------------------------------------------------- silk or a flag: 1 long to +z, 1 high, hanging from y = 0. wave(o, T, wind 0..1, seed) moves it
 export function cloth(tint, { nu = 12, nv = 3, long = 1, high = 0.4 } = {}) { const g = maker().add(sheet(nu, nv, (u, v, V) => V.set(0, -v, u)), (x, y, z, raw) => tint(raw.z, -raw.y)).done(); g.userData = { p0: g.attributes.position.array.slice(), long, high }; g.boundingSphere = new THREE.Sphere(V3(0, 0, 0), long * 1.3); return g; }
