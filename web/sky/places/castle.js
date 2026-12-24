@@ -109,7 +109,7 @@ export function makeCourse({ level = 2 } = {}) {
   const n1 = go(put('sk_rock', -21, 64.6, -47.6, { r: 3.1, h: 4 }), { off: true }); const rope6 = { v: V6, from: roofB, to: n1, sec: 6, good: [0.7, 1.6] }; // good: from when till when in every swing one press brings you to the stone
 
   // 7  three stones that drift: they are always there, but wait till they come to you
-  part = '7 drifting stones'; drift(-10.6, 67.7, -47, 1.7, (t, o) => { o.x += 1.4 * wave(t, 12); }); drift(-13.4, 69.4, -37.8, 1.7, (t, o) => { o.z += 1.4 * wave(t, 12, 0.35); }); drift(-4.6, 71.1, -34.6, 1.7, (t, o) => { o.x += 1.2 * wave(t, 12, 0.7); o.y += 0.5 * wave(t, 12, 0.7); });
+  part = '7 drifting stones'; drift(-10.6, 67.7, -47, 1.7, (t, o) => { o.x += 1.9 * wave(t, 12); }); drift(-13.4, 69.6, -37.6, 1.65, (t, o) => { o.z += 1.9 * wave(t, 12, 0.35); }); drift(-4.4, 71.4, -34.4, 1.65, (t, o) => { o.x += 1.2 * wave(t, 12, 0.7); o.y += 1 * wave(t, 12, 0.7); });
 
   // 8  the cloud whales. They swim against the wind, so they hang nearly still before the castle, and you go over their backs: four young ones, the length of the old one from her tail
   // to her head, up in the water she blows, over four more that lie higher, and with the umbrella to the green isle. A whale: its back (a solid) and its tail and fins, which are only for the picture
@@ -122,11 +122,12 @@ export function makeCourse({ level = 2 } = {}) {
   whale(21, 73, -16.4, -0.3, 1, 15, (t, o) => { o.z += 1.5 * wave(t, 15, 0.5); });
   whale(30.6, 73.5, -11, 0.2, 1.05, 12, (t, o) => { o.x += 1.3 * wave(t, 12, 0.1); });
   const old = { x: 38.6, y: 74, z: -20, yaw: 1.25, k: 2.35, wide: 1.7 }, head = [old.x + 4.4 * Math.cos(old.yaw), old.z - 4.4 * Math.sin(old.yaw)]; whale(old.x, old.y, old.z, old.yaw, old.k, 24, (t, o) => { o.y += 0.25 * wave(t, 24); }, { wide: old.wide });
-  const LW = K.lift(head[0], head[1], 1.5, old.y - 0.5, 81.5, { v: 9, look: 'steam' }); go(LW, { lift: true });
-  whale(38, 78.6, -35.6, 2.6, 1.1, 12, (t, o) => { o.x += 1 * wave(t, 12, 0.4); });
-  whale(28.6, 79.3, -40, 3.4, 1, 15, (t, o) => { o.z += 1.6 * wave(t, 15, 0.1); });
-  whale(20, 80, -33.6, 2.7, 1, 12, (t, o) => { o.y += 0.9 * wave(t, 12, 0.3); });
-  whale(11.4, 80.6, -27.4, 3.6, 1, 12, (t, o) => { o.x += 1.5 * wave(t, 12, 0.8); });
+  const LW = K.lift(head[0], head[1], 1.5, old.y - 0.5, 82.6, { v: 9, look: 'steam' }); go(LW, { lift: true });
+  // these four are the hard bit: each lies higher than the one before, and they rise and sink like breathing. Jump when you are up and she is down; then, from the highest, one long glide to the grass
+  whale(38, 76.8, -36, 2.6, 1.05, 12, (t, o) => { o.y += 0.9 * wave(t, 12, 0.4); });
+  whale(27.4, 78.8, -41, 3.4, 0.95, 12, (t, o) => { o.y += 1 * wave(t, 12, 0.9); o.z += 0.8 * wave(t, 12, 0.1); });
+  whale(18.4, 80.8, -33.4, 2.7, 0.95, 12, (t, o) => { o.y += 1.1 * wave(t, 12, 0.4); });
+  whale(9.6, 82.8, -25.4, 3.6, 0.95, 12, (t, o) => { o.y += 1 * wave(t, 12, 0.9); o.x += 0.9 * wave(t, 12, 0.3); });
   // the real grass of the meadow on top
   const green = (s, o = {}) => { const l = K.land({ x: s.x, y: s.y + 0.05, z: s.z, h: 0.95, ragged: 0.1, blobs: [[0, 0, s.r - 0.45]] }); l.area = 'castle'; go([s, l], o); return s; };
   green(K.cyl(0, F0, RC[1] + 32.6, 4, { look: 'sk_isle', h: 5 }), { off: true, rest: 'gate' }); rest('gate', 0, F0, RC[1] + 32.6, 3);
