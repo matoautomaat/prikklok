@@ -111,8 +111,8 @@ export function makeCourse({ level = 2 } = {}) {
   // 7  three stones that drift: they are always there, but wait till they come to you
   part = '7 drifting stones'; drift(-10.6, 67.7, -47, 1.7, (t, o) => { o.x += 1.9 * wave(t, 12); }); drift(-13.4, 69.6, -37.6, 1.65, (t, o) => { o.z += 1.9 * wave(t, 12, 0.35); }); drift(-4.4, 71.4, -34.4, 1.65, (t, o) => { o.x += 1.2 * wave(t, 12, 0.7); o.y += 1 * wave(t, 12, 0.7); });
 
-  // 8  the cloud whales. They swim against the wind, so they hang nearly still before the castle, and you go over their backs: four young ones, the length of the old one from her tail
-  // to her head, up in the water she blows, over four more that lie higher, and with the umbrella to the green isle. A whale: its back (a solid) and its tail and fins, which are only for the picture
+  // 8  the cloud whales. They swim against the wind, so they hang nearly still before the castle, and you go over their backs: four young ones, over the old one to her head, up in
+  // the water she blows, back over four more that lie higher, with the castle before you, and with the umbrella to the green isle. They make a loop: from no whale you can glide past the last ones. A whale: its back (a solid) and its tail and fins, which are only for the picture
   part = '8 cloud whales'; C.whales = []; const whale = (x, y, z, yaw, k, sec, move, o = {}) => {
     const s = put('sk_whale', x, y, z, { hx: 2.8 * k, hz: 1.35 * (o.wide || k), h: 2.2 * k, yaw, turns: true, move }), w = o.wide || k, q = { x: 0, y: 0, z: 0 }, at = (t, u, v, n) => { q.x = x; q.y = y; q.z = z; move(t, q); const c = Math.cos(yaw), i = Math.sin(yaw); return [q.x + u * c + n * i, q.y + v, q.z - u * i + n * c]; }, ph = x * 0.13;
     const limb = (name, u, v, n, m, axis, amp, slow, rx = 0) => { const d = decor(name, x, y, z, yaw, k, { rx, sz: m, swing: { axis, ang: t => { [d.x, d.y, d.z] = at(t, u, v, n); return amp * Math.sin((t / slow + ph) * TAU); } } }); };
@@ -121,13 +121,13 @@ export function makeCourse({ level = 2 } = {}) {
   whale(11, 72.4, -20.6, 0.35, 1.05, 12, (t, o) => { o.y += 0.7 * wave(t, 12, 0.2); });
   whale(21, 73, -16.4, -0.3, 1, 15, (t, o) => { o.z += 1.5 * wave(t, 15, 0.5); });
   whale(30.6, 73.5, -11, 0.2, 1.05, 12, (t, o) => { o.x += 1.3 * wave(t, 12, 0.1); });
-  const old = { x: 38.6, y: 74, z: -20, yaw: 1.25, k: 2.35, wide: 1.7 }, head = [old.x + 4.4 * Math.cos(old.yaw), old.z - 4.4 * Math.sin(old.yaw)]; whale(old.x, old.y, old.z, old.yaw, old.k, 24, (t, o) => { o.y += 0.25 * wave(t, 24); }, { wide: old.wide });
-  const LW = K.lift(head[0], head[1], 1.5, old.y - 0.5, 82.6, { v: 9, look: 'steam' }); go(LW, { lift: true });
+  const old = { x: 41, y: 73.8, z: -6.6, yaw: -2.09, k: 2.35, wide: 1.7 }, head = [old.x + 4.4 * Math.cos(old.yaw), old.z - 4.4 * Math.sin(old.yaw)]; whale(old.x, old.y, old.z, old.yaw, old.k, 24, (t, o) => { o.y += 0.25 * wave(t, 24); }, { wide: old.wide });
+  const LW = K.lift(head[0], head[1], 1.5, old.y - 0.5, 81.5, { v: 9, look: 'steam' }); go(LW, { lift: true });
   // these four are the hard bit: each lies higher than the one before, and they rise and sink like breathing. Jump when you are up and she is down; then, from the highest, one long glide to the grass
-  whale(38, 76.8, -36, 2.6, 1.05, 12, (t, o) => { o.y += 0.9 * wave(t, 12, 0.4); });
-  whale(27.4, 78.8, -41, 3.4, 0.95, 12, (t, o) => { o.y += 1 * wave(t, 12, 0.9); o.z += 0.8 * wave(t, 12, 0.1); });
-  whale(18.4, 80.8, -33.4, 2.7, 0.95, 12, (t, o) => { o.y += 1.1 * wave(t, 12, 0.4); });
-  whale(9.6, 82.8, -25.4, 3.6, 0.95, 12, (t, o) => { o.y += 1 * wave(t, 12, 0.9); o.x += 0.9 * wave(t, 12, 0.3); });
+  whale(31, 76.8, 5, 3.0, 1.05, 12, (t, o) => { o.y += 0.9 * wave(t, 12, 0.4); });
+  whale(20.4, 78.8, 5.4, 3.4, 0.95, 12, (t, o) => { o.y += 1 * wave(t, 12, 0.9); o.z += 0.8 * wave(t, 12, 0.1); });
+  whale(12, 80.8, -3, 2.5, 0.95, 12, (t, o) => { o.y += 1.1 * wave(t, 12, 0.4); });
+  whale(4, 82.8, -12, 2.2, 0.95, 12, (t, o) => { o.y += 1 * wave(t, 12, 0.9); o.x += 0.9 * wave(t, 12, 0.3); });
   // the real grass of the meadow on top
   const green = (s, o = {}) => { const l = K.land({ x: s.x, y: s.y + 0.05, z: s.z, h: 0.95, ragged: 0.1, blobs: [[0, 0, s.r - 0.45]] }); l.area = 'castle'; go([s, l], o); return s; };
   green(K.cyl(0, F0, RC[1] + 32.6, 4, { look: 'sk_isle', h: 5 }), { off: true, rest: 'gate' }); rest('gate', 0, F0, RC[1] + 32.6, 3);
@@ -219,7 +219,7 @@ export function makeCourse({ level = 2 } = {}) {
   { const a = puff(11.4, F2, DZ - 30.4, 14), b = small(9.4, F2 + 4.4, DZ - 35.6, 1.5); C.side.push({ name: 'cushion on the terrace', from: [7.4, F2, DZ - 29], way: [{ pad: a, s: b }] }); cat(9.4, b.y, DZ - 35.9, 0.2); }
   { const y = top(11.6, DZ - 13.4) + 0.5; decor('sk_rock', 11.6, y, DZ - 13.4, 2, 0.62); body(11.6, y, DZ - 13.4, 1.1, 0.8); cat(11.6, y, DZ - 13.4, 0.8); } // behind the waterfall
   { const a = small(p1.x + 2.6, p1.y + 1, p1.z - 9, 1.4), b = small(p1.x + 8, p1.y + 2.2, p1.z - 16.2, 1.6); C.side.push({ name: 'the far chest', from: [p1.x, p1.y, p1.z], way: [{ s: a }, { s: b }] }); chest(b.x, b.y, b.z, 1.2); }
-  { const b = small(29.8, 79.4, -21.4, 1.7); C.side.push({ name: 'out of the wind', from: [old.x, old.y, old.z], way: [{ s: LW, lift: true }, { s: b }] }); chest(b.x, b.y, b.z + 0.2, 0); }
+  { const b = small(51.4, 79.2, 3, 1.7); C.side.push({ name: 'out of the wind', from: [old.x, old.y, old.z], way: [{ s: LW, lift: true }, { s: b }] }); chest(b.x, b.y, b.z + 0.2, 0); }
   for (const q of [-1, 1]) decor('cv_bench', q * 5.4, top(q * 5.4, 9.2), 9.2, PI - q * 0.12, 1); decor('cv_bench', -17, top(-17, 39.4), 39.4, PI / 2, 1); decor('cv_bench', 5.6, top(5.6, 31.4), 31.4, -PI / 2, 1); block(4.45, 8.95, 6.35, 9.45, top(5.4, 9.2) + 0.42, 0.4); block(-6.35, 8.95, -4.45, 9.45, top(-5.4, 9.2) + 0.42, 0.4); block(-17.25, 38.45, -16.75, 40.35, top(-17, 39.4) + 0.42, 0.4); block(5.35, 30.45, 5.85, 32.35, top(5.6, 31.4) + 0.42, 0.4);
 
   for (const [i, dx, dz, yaw] of [[1, 2.4, -2.4, 0.8], [2, -0.4, 1, 0.2], [3, -2.4, -2.6, -0.4], [5, 2.6, -1.6, -0.5]]) decor('sk_bell', bells[i].x + dx, bells[i].y, bells[i].z + dz, yaw, i === 2 ? 0.7 : 1);
