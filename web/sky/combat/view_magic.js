@@ -77,7 +77,7 @@ export function magicView(scene, you, ink) {
         gem(point, .143 * k, .31 * k, col || moon, k);
       }
     }
-    if (!s || e.type !== 'impact') return;
+    if (!s || e.type !== 'impact' || giantOf(e.from) /* GIANT */) return;
     if (s.move === 'meteor') { // SPELLS-1: the player's spells have their own files; here only what animals do
       point.set(e.x, y, e.z); top.set(e.x, y + 7.5, e.z);
       ink.stroke(point, top, .67 * k, col, k, .21); ink.stroke(point, top, .26 * k, moon, k);

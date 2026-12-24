@@ -38,6 +38,7 @@
 /* The world's own buttons, as long as there is a weapon in this land (rt-arms). */
 .sky.rt-arms .sky-tb-jump { width:var(--rs); height:var(--rs); right:var(--rx); bottom:var(--rl) }
 .sky.rt-arms .sky-tb-act { right:calc(var(--rx) + 2 * var(--rd) + (var(--rs) - 46px) / 2); bottom:calc(var(--rl) + (var(--rs) - 46px) / 2) }
+.sky.rt-near .sky-tb-act { opacity:0; visibility:hidden } /* an animal within reach: weapon and jump, no third one */
 .sky.rt-arms .sky-act { right:var(--rx); bottom:calc(var(--rl) + var(--rs) + 10px) }
 .sky.rt-arms:not(.is-touch) .sky-act { bottom:calc(var(--ry) + 4px); right:calc(var(--rx) + 4px) } /* no jump button with a mouse */
 .sky.rt-arms:not(.is-touch):has(.rt-diamond.is-ready) .sky-act { bottom:calc(var(--rl) + var(--rs) + 10px) }
