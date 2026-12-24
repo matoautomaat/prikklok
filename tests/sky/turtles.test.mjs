@@ -1,13 +1,13 @@
 // WOLKENTUIN, the lion turtles: they live (swim, breathe, look, blink, call), nothing jumps, and the land on their back stays where it is.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { statSync, existsSync } from 'node:fs';
+import { statSync, existsSync, readFileSync } from 'node:fs';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createBodies, paddle, PHASE, BODY, JOINT } from '../../web/sky/echo/turtle_body.js';
 import { createTurtleVoice, tone, CALL } from '../../web/sky/echo/turtle_voice.js';
 import { pack, tris, file, stage, points } from './turtle_kit.mjs';
 
-const P = pack('lionturtle'), N = pack('shellnear'), haze = m => m, whole = l => 2 * tris(P['lb_head_' + l]) + 4 * tris(P['lb_limb_' + l]) + tris(P['lb_tail_' + l]) + 2 * tris(P['lb_trunk_' + l]) + 2 * (tris(P['lb_lid_u_' + l]) + tris(P['lb_lid_d_' + l])) + 2 * tris(P['lb_hair_' + l]) + tris(P['lb_brush_' + l]);
+const P = pack('lionturtle'), N = pack('shellnear'), haze = m => m, whole = l => 2 * tris(P['lb_head_' + l]) + 4 * tris(P['lb_limb_' + l]) + tris(P['lb_tail_' + l]) + 2 * tris(P['lb_trunk_' + l]) + 2 * (tris(P['lb_lid_u_' + l]) + tris(P['lb_lid_d_' + l])) + 2 * tris(P['lb_hair_' + l]);
 const live = async (tier, o = {}) => { const s = stage(tier), B = await createBodies({ ...s, haze }); return { ...s, B, b: B.make({ level: B.level, ...o }) }; };
 
 test('sharp on a PC, light on a phone, very light far away', () => {
@@ -31,7 +31,7 @@ test('only the animal moves: nothing of it ever comes over the land you stand on
 });
 test('what grows on the rim stands beyond the land, not in the way of anybody', () => { for (const p of N.lt_growth) { const A = p.geometry.attributes.position; for (let i = 0; i < A.count; i++) { const x = A.getX(i) * 8, y = A.getY(i) * 8, z = A.getZ(i) * 8; assert.ok(Math.hypot(x / 75, z / 55) > 1.0 || y < -2, `${[x, y, z].map(Math.round)}`); } } });
 test('face and mane are left out of the picture only when nothing of them can be in it', async () => {
-  const { b } = await live('medium', { spec: { ...BODY, brush: false } }), l = b.meshes.filter(m => m.frustumCulled && m.isSkinnedMesh); assert.deepEqual(l.map(m => m.name).sort(), ['lt_head', 'lt_mane']); let t = 0; for (const [a, n] of [[0, 0], [1.15, 0.36], [-1.15, 0.36], [1.15, -0.3]]) { b.look(a, n, 0.01); for (let i = 0; i < 8; i++) { b.update(0.05, t += 1.05, null); b.group.updateMatrixWorld(true); for (const m of l) for (const p of points(m, 11)) assert.ok(p.distanceTo(m.boundingSphere.center) < m.boundingSphere.radius - 3, `${m.name} ${p.distanceTo(m.boundingSphere.center)}`); } }
+  const { b } = await live('medium', { spec: { ...BODY } }), l = b.meshes.filter(m => m.frustumCulled && m.isSkinnedMesh); assert.deepEqual(l.map(m => m.name).sort(), ['lt_head', 'lt_mane']); let t = 0; for (const [a, n] of [[0, 0], [1.15, 0.36], [-1.15, 0.36], [1.15, -0.3]]) { b.look(a, n, 0.01); for (let i = 0; i < 8; i++) { b.update(0.05, t += 1.05, null); b.group.updateMatrixWorld(true); for (const m of l) for (const p of points(m, 11)) assert.ok(p.distanceTo(m.boundingSphere.center) < m.boundingSphere.radius - 3, `${m.name} ${p.distanceTo(m.boundingSphere.center)}`); } }
 });
 test('when the mouth opens nothing hangs like a string between the two jaws', async () => {
   for (const tier of ['medium', 'high']) { const { b } = await live(tier), m = b.meshes.find(o => o.name === 'lt_head'), I = m.geometry.index, jaw = b.bones[6], p = [0, 1, 2].map(() => new THREE.Vector3());
@@ -44,4 +44,9 @@ test('it looks at you with its eyes, blinks shut on request, and opens its mouth
 });
 test('the voice: low, softly in and out, silent while nothing may sound', () => {
   assert.equal(createTurtleVoice(() => null).call(), false); assert.equal(createTurtleVoice(() => ({ tap: null })).call({ far: true }), false); assert.ok(tone(0).g === 0 && tone(1).g < 1e-9); for (let u = 0; u <= 1; u += 0.01) { const q = tone(u), r = tone(Math.min(1, u + 0.01)); assert.ok(q.f > 35 && q.f < 90 && q.g <= 1); assert.ok(Math.abs(q.g - r.g) < 0.12); assert.ok(tone(u, 2).f < q.f); } assert.ok(CALL.every[0] >= 180, 'only now and then');
+});
+test('an old lion: the joints are those it was made with, the eyes slant, the nose breathes and hair moves', async () => {
+  const py = readFileSync(new URL('../../art/sky/turtle_head.py', import.meta.url), 'utf8'), l = py.match(/^N0, N1, N2, HJ = (.*?)#/m)[1].match(/A\([^)]*\)/g).map(q => q.slice(2, -1).split(',').map(Number)); assert.deepEqual([JOINT.n0, JOINT.n1, JOINT.n2, JOINT.head], l); assert.equal(JOINT.slant, +py.match(/SLANT = ([\d.]+)/)[1]);
+  const { b } = await live('medium'), face = b.meshes.find(m => m.name === 'lt_head'), mane = b.meshes.find(m => m.name === 'lt_mane'), L = face.geometry.attributes.aLoose; let nose = 0, wind = 0; for (let i = 0; i < L.count; i++) { if (L.getX(i) < -0.3) nose++; if (L.getX(i) > 0.2) wind++; } assert.ok(nose > 8, `nostrils ${nose}`); assert.ok(wind > 200, `mane ${wind}`); assert.ok(mane.geometry.attributes.aLoose.count > 1000);
+  b.update(0.05, 1, null); assert.ok(b.bones[7].rotation.x * b.bones[8].rotation.x < 0, 'left mirrors right'); assert.ok(JOINT.open - b.bones[6].rotation.z < 0.05, 'the mouth is shut'); assert.ok(b.bones[6].rotation.z < JOINT.open, 'and not pressed');
 });

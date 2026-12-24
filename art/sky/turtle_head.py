@@ -107,7 +107,7 @@ def head():
     # the mouth, a little open: a wedge between the lips, the jaw under it, and what is inside
     b.add(ell(at(18.4, -10.0), (11.6, 1.7, 6.8), .3, 'cut', spin(-OPEN * .50)))
     J = lambda *l: [Bit((lambda f: lambda P: f(HINGE + (P - HINGE) @ spin(-OPEN).T))(q.f), jawed(q.c), q.r, q.k, q.name) for q in l]
-    b.add(*J(ell(at(14.7, -9.0), (2.75, 2.3, 3.9), .9, 'chin'), ell(at(14.6, -7.1), (2.3, 1.2, 3.3), .6, 'chin'), cone(at(1.5, -6.0, 5.4), at(12.4, -8.9, 2.7), 2.5, 1.75, 1.6, 'jaw'), ell(at(8.0, -8.9), (6.5, 1.7, 3.8), 1.6, 'jaw'), ell(at(10.6, -7.6), (5.4, .75, 1.9), .4, 'tongue')))
+    b.add(*J(ell(at(14.6, -9.3), (2.75, 2.7, 3.8), .9, 'chin'), ell(at(14.6, -7.1), (2.3, 1.2, 3.3), .6, 'chin'), cone(at(1.5, -6.0, 5.4), at(12.4, -8.9, 2.7), 2.5, 1.75, 1.6, 'jaw'), ell(at(8.0, -8.9), (6.5, 1.7, 3.8), 1.6, 'jaw'), ell(at(10.6, -7.6), (5.4, .75, 1.9), .4, 'tongue')))
     b.add(*J(cone(at(15.4, -7.6, 1.7), at(15.6, -5.9, 1.75), .50, .14, .15, 'ltooth')), cone(at(16.3, -6.2, 2.0), at(16.4, -8.9, 2.1), .62, .14, .2, 'tooth'))
     for i in range(3): b.add(cone(at(17.3 - .2 * i, -6.3, .35 + .55 * i), at(17.3 - .2 * i, -7.2, .35 + .55 * i), .26, .15, .12, 'tooth'))
     # the nose: a wide T of bare dark skin, with nostrils like commas
@@ -127,7 +127,7 @@ def loose(P):
     hair_ = m / np.maximum(m + _, 1e-6); base = np.array([getattr(q, 'line', [[0, 0, 0]])[0][0] for q in BODIES['head'].bits])[D['lock_i'].astype(int)]
     x = mix(P[:, 0], base, np.clip(hair_ * sm(.02, .2, D['lock_t']) * (D['mane'] < .8), 0, 1)); j = sm(.12, .88, j * sm(1.0, 4.0, P[:, 0] - HINGE[0])); return np.stack([j, np.clip((x - N0[0]) / (HJ[0] - N0[0]), 0, 1), np.clip(m * (.10 + .55 * D['lock_t'] ** 1.6 * (D['mane'] < .5)), 0, 1)], 1)
 # ------------------------------------------------------------------ the paint
-SAND, BROWP, CHEEK, UNDER, MUZ, CHIN_, NOSEK, STRIPE, EARB, INK = [hexc(c) for c in ('#B59A6F', '#D8C19A', '#AD987A', '#D3C2A0', '#CDBF9A', '#CFC5AC', '#3A302B', '#7A5D35', '#3A2A1E', '#241A14')]
+SAND, BROWP, CHEEK, UNDER, MUZ, CHIN_, NOSEK, STRIPE, EARB, INK = [hexc(c) for c in ('#B59A6F', '#D8C19A', '#AD987A', '#D3C2A0', '#D3C8A8', '#E0DBCB', '#3A302B', '#7A5D35', '#3A2A1E', '#241A14')]
 RAMP = np.array([hexc(c) for c in ('#CBB490', '#B4966C', '#8C6C4A', '#674C37', '#42332B', '#241B18')]); GREY_ = hexc('#8C8474')
 SKIN, FOLD, WORN = hexc('#918273'), hexc('#5E5144'), hexc('#B5A797')
 _o = lambda pts: (lambda a, r: CubicSpline(np.r_[a - TAU, a, a + TAU], np.r_[r, r, r]))(*(lambda q: (lambda a, r: (a[np.argsort(a)], r[np.argsort(a)]))(np.arctan2(q[:, 1] + 2, q[:, 0] + 3), np.hypot(q[:, 0] + 3, q[:, 1] + 2)))(np.array(pts, float)))
@@ -149,7 +149,7 @@ def paint(P, N, D, O):
     c = np.ones((len(q), 3)) * CHEEK; c = mix(c, SAND, W1(sm(4.6, 2.6, z) * sm(1, 6, x)))
     c = mix(c, SAND * [.93, .88, .80], W1(sm(4.5, 9.5, y + .8 * n1) * .75)); c = mix(c, BROWP, W1(np.clip(bell(x - 10.9, 1.9) * bell(y - 5.6, 1.15) * bell(z - 3.3, 1.35) * 1.1, 0, .9))); c = mix(c, UNDER, W1(bell(x - 10.2, 2.2) * bell(y - .9, .85) * bell(z - 5.0, 1.9) * .9)); c = mix(c, UNDER, W1(sm(-1, -6, y) * sm(9, 3, x) * .45))
     c = mix(c, STRIPE, W1(bell(z - .12 * n1, .55 + .05 * np.clip(y - 5, 0, 6)) * sm(5.0, 7.4, y) * .62)); c = mix(c, STRIPE, W1(line(qa, (9.4, 7.2, 1.5), (5.4, 9.6, 2.2), .55) * .36 + line(qa, (9.7, 6.2, 5.0), (7.2, 7.8, 5.6), .5) * .25)); c = mix(c, STRIPE * .9, W1(line(qa, (15.8, .2, 3.0), (12.4, 1.2, 4.1), .55) * .35))
-    k = W1(np.clip(muz * 1.1, 0, 1)); c = c * (1 - k) + mix(MUZ, SAND * .97, W1(np.clip(sm(-4.6, -1.6, y + .5 * n1) * .85 + sm(14.5, 11, x) * .6, 0, .95))) * k; k = W1(np.clip(chin * 1.15, 0, 1)); c = c * (1 - k) + mix(CHIN_, SAND, W1(sm(-8.6, -10.4, y + .5 * n1) * .7)) * W1(.95 + .06 * n1) * k
+    k = W1(np.clip(muz * 1.1, 0, 1)); c = c * (1 - k) + mix(MUZ, SAND * .97, W1(np.clip(sm(-4.6, -1.6, y + .5 * n1) * .85 + sm(14.5, 11, x) * .6, 0, .95))) * k; k = W1(np.clip(chin * 1.15, 0, 1)); c = c * (1 - k) + mix(CHIN_, SAND, W1(sm(12.5, 9.5, x + .5 * n1) * .8)) * W1(.95 + .06 * n1) * k
     c = c * W1(np.clip(.97 + .085 * f1 + .06 * f2, .7, 1.2)) * (1 + W1(.05 * n2) * [1, .6, .1]); h = .012 * f1 + .018 * f2
     for i, (y0, n) in enumerate(((-2.6, 4), (-3.45, 5), (-4.3, 5), (-5.15, 5), (-5.9, 4))):                                # rows of dark dots, where the whiskers stand
         for j in range(n): w = np.hypot(x - (17.0 - j * 1.02 - .22 * (i % 2)), y - (y0 - .07 * j)); c = mix(c, INK, W1(sm(.17, .05, w) * sm(1.2, 2.0, z) * np.clip(muz * 1.5, 0, 1) * .62)); h -= .05 * sm(.26, .08, w) * muz

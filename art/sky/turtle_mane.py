@@ -38,7 +38,7 @@ def tresses(b, many, segs, seed=5, whiskers=True, wide=1.0):
     for i in order: a, c = (.02, .98) if fl[i] else (.98, .02); h.ribbon([q[i] for q in path], ways[:, i], W[i], strip[i] if strip[i] else 0, a if strip[i] else min(a, .84), c if strip[i] else min(c, .84), 0, mix(.12, .62, sm(.1, .7, dk[i])) * (1 - .5 * front[i]))
     # the chin: short pale hair that hangs from the jaw; it goes with it
     few = 40 if segs > 3 else 14; G = lambda v: HINGE + (v - HINGE) @ spin(-OPEN)
-    for i in range(few): t = (i + .5) / few; x_ = 16.0 - 5.2 * ((i * .618) % 1); z_ = .2 + 3.7 * t; y_ = -9.9 + .055 * z_ * z_ + .10 * max(0, 14.5 - x_); l = r.uniform(1.3, 3.6) * (1.1 - .3 * t); w = A(.55, -.45, .5 * t + .05); w = unit(w); L_ = [G(C + A(x_, y_, z_) + A(-.25 * u, -1, .12 * t) * l * u + w * .12 * math.sin(u * 3)) for u in np.linspace(0, 1, 3)]; h.ribbon(L_, [w] * 3, .55, 0, .02, .84, 1, .10)
+    for i in range(few): t = (i + .5) / few; x_ = 16.0 - 5.2 * ((i * .618) % 1); z_ = .2 + 3.7 * t; y_ = -10.6 + .055 * z_ * z_ + .10 * max(0, 14.5 - x_); l = r.uniform(1.6, 4.2) * (1.1 - .3 * t); w = A(.55, -.45, .5 * t + .05); w = unit(w); L_ = [G(C + A(x_, y_, z_) + A(-.25 * u, -1, .12 * t) * l * u + w * .12 * math.sin(u * 3)) for u in np.linspace(0, 1, 3)]; h.ribbon(L_, [w] * 3, .55, 0, .02, .84, 1, .10)
     if whiskers:
         for i, (y0, n_) in enumerate(((-3.45, 2), (-4.3, 2), (-5.15, 2))):
             for j in range(n_): o = A(15.4 - j * 1.6, y0, 5.3 + .1 * j); l = r.uniform(5.5, 8); d = unit(A(-.55 - .15 * j, -.08 - .16 * i, .85)); L_ = [C + o + d * l * u + A(-.10, -.22, 0) * l * u * u for u in np.linspace(0, 1, 4)]; h.ribbon(L_, [unit(A(.5, .7, .3))] * 4, .085, 0, .91, .97, 0, .05)
@@ -46,7 +46,7 @@ def tresses(b, many, segs, seed=5, whiskers=True, wide=1.0):
 def picture_of_hair(size=1024):
     """eight strips: five of hair (root above, tips below), a hanging root, a fern and a vine"""
     r = np.random.default_rng(6); w = size // 8; col = np.zeros((size, size, 3), F4); al = np.zeros((size, size), F4); v = (np.arange(size) + .5) / size; X = np.arange(w); one = lambda c: np.array(c)
-    ends = [(.10, .30), (.30, .44), (.56, .70), (.80, .98), (.30, .44)]        # where on the ramp of the mane a strip begins and ends
+    ends = [(.00, .20), (.30, .44), (.56, .70), (.80, .98), (.30, .44)]        # where on the ramp of the mane a strip begins and ends
     for s in range(5):
         a_, b_ = [ramp(np.array([e]))[0] for e in ends[s]]; ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4); full = .86 if s == 0 else 1.0
         many = 190 if s < 4 else 26; k2 = 2.6 if s == 3 else 0

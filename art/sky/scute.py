@@ -78,5 +78,5 @@ def picture(a, dst, size, q):
     from PIL import Image; im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')); im = im if im.size[0] == size else im.resize((size, size), Image.LANCZOS); im.save(dst, quality=q, method=6); print(dst, os.path.getsize(dst) // 1000, 'kB')
 if __name__ == '__main__':
     import garden as G; dst = sys.argv[1]
-    if '--shape' not in sys.argv: col, nm = K.sheet(); picture(col, dst + '/scute.webp', 2048, 60); picture(col, dst + '/scute_s.webp', 1024, 64); picture(nm * .5 + .5, dst + '/scute_n.webp', 1024, 68)
+    if '--shape' not in sys.argv: col, nm = K.sheet(); picture(col, dst + '/scute.webp', 2048, 58); picture(col, dst + '/scute_s.webp', 1024, 64); picture(nm * .5 + .5, dst + '/scute_n.webp', 1024, 62)
     s, f = growth(); m = rim(); b = G.glb([('lt_shell', {'scute': m}), ('lt_growth', {'scute': s, 'leaf': f})], {}); g = gzip.compress(b, 9, mtime=0); open(dst + '/shellnear.pack', 'wb').write(g); print(len(g) // 1000, 'kB', 'shell', len(m[4]), len(m[0]), 'growth', len(s[4]), len(f[4]))

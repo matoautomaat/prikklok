@@ -42,9 +42,17 @@ def flat(parts, margin):
         for k in np.unique(w): f, where = F[i]; q[where] = U[a:a + len(f)]; a += len(f); i += 1
         out.append(q)
     return out
+def tidy(P, t):
+    """without the smallest triangle at every edge that more than two share: Blender will not thin out a net round such an edge"""
+    area = np.linalg.norm(np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]), axis=1); on = np.ones(len(t), bool)
+    while True:
+        f = np.nonzero(on)[0]; e = np.sort(np.r_[t[f][:, :2], t[f][:, 1:], t[f][:, [2, 0]]], 1); w = np.tile(f, 3); _, i, c = np.unique(e, axis=0, return_inverse=True, return_counts=True); i = i.ravel(); bad = np.nonzero(c[i] > 2)[0]
+        if not len(bad): return on
+        o = bad[np.argsort(area[w[bad]])]; _, k = np.unique(i[o], return_index=True); on[w[o[k]]] = False
 def fewer(P, t, U, many):
     """thinner, and its picture places go along"""
     if len(t) <= many: return P, t, U
+    if many < 1000: k = tidy(P, t); t, U = t[k], U[k]
     import bpy
     me = bpy.data.meshes.new('q'); me.from_pydata(P.tolist(), [], t.tolist()); l = me.uv_layers.new(); l.data.foreach_set('uv', U.astype(F4).ravel()); ob = bpy.data.objects.new('q', me); bpy.context.scene.collection.objects.link(ob); m = ob.modifiers.new('d', 'DECIMATE'); m.ratio = many / len(t); m.use_collapse_triangulate = True
     e = ob.evaluated_get(bpy.context.evaluated_depsgraph_get()).to_mesh(); e.calc_loop_triangles(); V = np.array([v.co[:] for v in e.vertices]); F = np.array([x.vertices[:] for x in e.loop_triangles]); L = np.array([x.loops[:] for x in e.loop_triangles]); q = np.empty(len(e.loops) * 2, 'f4'); e.uv_layers[0].data.foreach_get('uv', q); bpy.data.objects.remove(ob); return V, F, q.reshape(-1, 2)[L]
@@ -76,7 +84,7 @@ def picture(a, dst, size, q):
 
 # ------------------------------------------------------------------ all of it
 #            fine net, high, phone, far          (head and trunk: one half)
-MANY = dict(head=(.33, 13000, 3600, 900), limb=(.42, 4600, 1200, 130), tail=(.42, 2200, 700, 110), trunk=(0, 1000, 700, 120), lid_u=(0, 999, 999, 0), lid_d=(0, 999, 999, 0))
+MANY = dict(head=(.33, 13000, 3600, 900), limb=(.42, 4600, 1200, 220), tail=(.42, 2200, 700, 110), trunk=(0, 1000, 700, 120), lid_u=(0, 999, 999, 0), lid_d=(0, 999, 999, 0))
 HAIR = dict(h=(860, 5, 1.0), m=(300, 3, 1.45))                                  # how many ribbons on one side, in how many pieces, how wide
 def main(dst):
     global T0; T0 = time.time(); keep = opt('--keep', '') or None; import garden as G, gzip
