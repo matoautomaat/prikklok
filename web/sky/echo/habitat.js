@@ -1,0 +1,218 @@
+// WOLKENTUIN: the homes of the visitors, out in the world. You follow wet tracks, help somebody with its home, and then it asks to
+// come along. Nothing here can be hurt, nothing costs anything, nothing hurries. What a home asks and who decides: rules/habitat.js.
+// This file is the same for every kind: where you are in the task, the visitor and how it shows you things, the marks on the ground, the
+// sounds, what to press. What a home LOOKS like is a small file of its own: habitat/<id>.js.
+//
+//   createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store, t, land, busy }) -> { near, nearest(), homes, update(dt), dispose() }
+//     near       { id, d, x, y, z, icon, label, name, use } or null, like the others (main.js: look)
+//     nearest()  { id, x, z, name } of the nearest home here whose visitor has not come along yet, or null: for the light and the small map
+//
+// habitat/<id>.js:  export function build({ row, look, U, C, w, fx, low, THREE, ground(x, z), step(kind) }) -> {
+//     group      everything it draws (one Group; it is hidden when you are far away)
+//     things     { turn: [Object3D], repeat: [...], place: [...], light: [...] }: what you touch, in the order of the row. They stand where the
+//                row says; this file turns them, lets them bounce and carries them
+//     bodies     [{ x, y, z, r, h }]: what you do not walk through                       (may be left out, like all below)
+//     keep       { water(k, dt), flower(k, dt) }: k 0..1, how far a change that stays has come. At 1 from the start when it was done before
+//     solids     { flower: [{ x, y, z, r, h }] }: ground that is there once that change is complete (y = the top)
+//     lit(i, k)  how brightly thing i shines (0..1): it was touched, or shown
+//     update(T, dt, { near, night }), dispose() }
+import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { HABITATS, REACH, createPlay, guestOf, homeOf, isHere, keptOf, stepsOf } from './rules/habitat.js';
+import { BY_ID } from './rules/species.js';
+import { createNav, actor, plan, drop, idle, live, show as pose, act, feel, gaze, clamp, wrap } from './nav.js';
+import { bodyOf } from './wild.js';
+
+export const SEE = 64, HERE = 40; // metres: a home is drawn, its visitor is there
+const { sin, cos, hypot, min, max, PI, abs, atan2 } = Math, MOST = 96, GREET = 7.5;
+const ICON = { turn: 'turn', repeat: 'note', light: 'lantern', place: 'hand', hole: 'put' };
+
+// Everything flat on the ground, of all homes, in one stroke. kind 0: a wet print of two claws, 1: a ring that grows, 2: a soft round, 3: a ring that stands
+function signs(U) {
+  const g = new THREE.InstancedBufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute([-1, -1, 0, 1, -1, 0, 1, 1, 0, -1, 1, 0], 3)); g.setIndex([0, 2, 1, 0, 3, 2]);
+  const A = [['iP', 4], ['iC', 4], ['iK', 3]].map(([k, n]) => { const b = new THREE.InstancedBufferAttribute(new Float32Array(MOST * n), n).setUsage(THREE.DynamicDrawUsage); g.setAttribute(k, b); return b; }), [P, C, K] = A.map(b => b.array);
+  const m = new THREE.ShaderMaterial({ transparent: true, depthWrite: false, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -4, uniforms: { t: U.time, fn: U.fogNear, ff: U.fogFar, night: U.night },
+    vertexShader: `attribute vec4 iP, iC; attribute vec3 iK; uniform float fn, ff; varying vec2 q; varying vec4 c; varying vec2 k; void main() { q = position.xy; k = vec2(iK.x, iK.z); c = iC; float s = sin(iK.y), o = cos(iK.y);
+      vec4 m = viewMatrix * vec4(iP.xyz + vec3(o * q.x + s * q.y, 0.0, -s * q.x + o * q.y) * iP.w, 1.0); c.a *= 1.0 - smoothstep(fn, ff, -m.z); gl_Position = projectionMatrix * m; }`,
+    fragmentShader: `uniform float t, night; varying vec2 q; varying vec4 c; varying vec2 k; float blob(vec2 p, vec2 a, vec2 s, float e) { return smoothstep(1.0, e, length((p - a) / s)); }
+      void main() { float r = length(q), a; vec3 col = c.rgb;
+        if (k.x < 0.5) { vec2 p = vec2(abs(q.x), q.y); float d = max(blob(p, vec2(0.42, -0.02), vec2(0.23, 0.42), 0.8), max(blob(p, vec2(0.30, 0.50), vec2(0.10, 0.26), 0.75), blob(p, vec2(0.60, 0.46), vec2(0.10, 0.24), 0.75))); d = max(d, max(blob(p, vec2(0.88, -0.32), vec2(0.07, 0.11), 0.6), blob(p, vec2(0.86, -0.62), vec2(0.06, 0.10), 0.6))); if (d < 0.02) discard;
+          float w = smoothstep(0.55, 1.0, sin(q.x * 5.0 + q.y * 7.0 + t * 1.7 + k.y * 6.0)) * d; col = mix(col, vec3(0.86, 0.97, 1.0), w * 0.85); a = d * (0.62 + 0.3 * w); }
+        else if (k.x < 1.5) { float e = 1.0 - k.y, w = mix(0.10, 0.035, k.y); a = 0.0; for (int i = 0; i < 2; i++) { float R = k.y * (1.0 - 0.34 * float(i)); a = max(a, smoothstep(w, 0.0, abs(r - R * 0.92)) * (1.0 - 0.4 * float(i))); } a = a * e * sqrt(e) * 1.2; }
+        else if (k.x < 2.5) a = pow(max(0.0, 1.0 - r), 1.8);
+        else { float w = 0.72 + 0.28 * sin(atan(q.y, q.x) * 6.0 + t * 1.4); a = (smoothstep(0.075, 0.0, abs(r - 0.86)) * w + 0.12 * smoothstep(0.9, 0.3, r)); }
+        a *= c.a; if (a < 0.004) discard; gl_FragColor = vec4(col * mix(1.0, 0.72, night), min(1.0, a));
+        #include <colorspace_fragment>
+      }` });
+  const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 4; o.name = 'habitat:signs'; let n = 0;
+  return { mesh: o, clear() { n = 0; }, put(kind, x, y, z, s, c, a, yaw = 0, k = 0) { if (n >= MOST || a < 0.01) return; let i = n * 4; P[i] = x; P[i + 1] = y + 0.035; P[i + 2] = z; P[i + 3] = s; C[i] = c.r; C[i + 1] = c.g; C[i + 2] = c.b; C[i + 3] = a; i = n * 3; K[i] = kind; K[i + 1] = yaw; K[i + 2] = k; n++; }, done() { g.instanceCount = n; o.visible = n > 0; if (n) for (const b of A) b.needsUpdate = true; }, free() { g.dispose(); m.dispose(); } };
+}
+const col = h => new THREE.Color(h), WET = col('#2f4f5c'), RING = col('#d9fbff'), NOTE = ['#ffb08c', '#8fd9ff', '#b9f08a', '#ffd879', '#d3b0ff'].map(col), GOLD = col('#ffe2a0');
+
+export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store, t, land = 'isles', busy = () => false }) {
+  const G = new THREE.Group(), U = look.U, nav = createNav(C), marks = signs(U), rings = [], homes = [], low = look.tier === 'low'; G.name = 'habitat'; G.add(marks.mesh); w.scene.add(G);
+  let T = 0, near = null, closed = false, tick = 0, stay = null, again = 0;
+  const ground = (x, z, y = 3) => { const f = nav.floor(x, z, y); return f > -50 ? f : 0; }, now = () => store.now(), species = o => t.of(BY_ID[o.row.id].stages[o.guest.stage].name), say = (k, v, icon) => ui.say(typeof k === 'string' ? t(k, v) : t.of(k), { icon, ms: 4600 });
+  const sound = (name, o, x, z) => { const d = hypot(x - me.x, z - me.z); if (d > 46) return; audio.play?.(name, { ...o, vol: (o.vol ?? 0.6) * clamp(1.12 - d / 46) }); };
+  const ring = (x, y, z, size = 0.9, c = RING, life = 1.5, a = 0.9) => { rings.push({ x, y, z, size, c, life, a, t: 0 }); if (rings.length > 24) rings.shift(); };
+
+  for (const row of HABITATS) if (row.land === land) homes.push({ row, id: row.id, x: row.at[0], z: row.at[1], y: ground(...row.at), d: 1e9, art: null, coming: null, out: [], sending: false, v: null, kept: {}, solid: {}, bodies: [], lit: [], play: null, visit: -1, i: 0, said: {}, no: false });
+
+  // ------------------------------------------------------------ where you are in it: the server knows, this only runs ahead of it a little
+  function sync(o) {
+    const h = homeOf(store.state.homes, o.id); if (h.n !== o.visit) { o.visit = h.n; o.i = 0; o.out.length = 0; o.play = null; o.no = false; o.hail = false; } o.h = h; o.guest = guestOf(o.row, h.n); o.steps = stepsOf(o.row, h.n);
+    const s = max(h.s, o.out.length ? o.out.at(-1).step + 1 : 0); if (s !== o.i || !o.play) { o.i = s; begin(o); } o.here = !!store.state.started && isHere(store.state.homes, o.id, now());
+  }
+  function begin(o) { // a step starts, or starts again after a reload: from how the world is now
+    const s = o.step = o.steps[o.i] ?? null; o.play = createPlay(s ?? { kind: 'still', at: o.row.at }); o.demo = null; o.still = 0; o.slow = 0; o.lit = []; o.told = false; if (o.v) drop(o.v);
+    if (o.art) lay(o, true);
+  }
+  const shownStep = (o, kind) => { const k = o.steps.findIndex(s => s.kind === kind), j = k < 0 ? o.row.steps.findIndex(s => s.kind === kind) : k; return j < 0 ? null : k >= 0 ? [o.steps[k], k < o.i, k === o.i] : [o.row.steps[j], true, false]; };
+  function lay(o, at_once) { // things stand as the step says
+    for (const kind in o.art.things ?? {}) { const q = shownStep(o, kind); if (!q) continue; const [s, done, now_] = q;
+      o.art.things[kind].forEach((m, i) => { const D = m.userData; D.yaw ??= m.rotation.y; D.home ??= m.position.clone(); D.bump ??= 0;
+        if (kind === 'turn') { const P = s.parts[i], v = done ? P.goal : now_ ? o.play.state[i] : P.from; D.to = D.yaw - v / P.n * PI * 2; if (at_once) m.rotation.y = D.to; }
+        if (kind === 'place') { const st = done ? s.holes.findIndex(h => h.takes === i) : now_ ? o.play.state.indexOf(i) : -1, hole = st >= 0 ? s.holes[st] : null; D.goal = hole ? new THREE.Vector3(hole.at[0], hole.y ?? ground(...hole.at), hole.at[1]) : D.home; if (at_once) m.position.copy(D.goal); } }); }
+  }
+  function send(o) { // in order, one after the other; without a line it waits and tries again
+    if (o.sending || !o.out.length) return; o.sending = true; const q = o.out[0];
+    store.do('habitat', { id: o.id, do: 'step', visit: q.visit, step: q.step, answer: q.answer, at: q.at }).then(() => { o.sending = false; o.out.shift(); if (!closed) { sync(o); send(o); } }, e => { o.sending = false; if (closed) return; if (['network', 'slow', 'refused'].includes(e.code)) { o.wait = 4; return; } o.out.length = 0; sync(o); }); // it says no: then we are where the server says
+  }
+  function finish(o) { // a step is done
+    const s = o.step, first = !o.h.n && s.keeps && o.kept[s.keeps] === undefined; o.out.push({ visit: o.visit, step: o.i, answer: o.play.answer(), at: [round(me.x), round(me.z)] }); if (first) o.kept[s.keeps] = 0; o.i++; begin(o); send(o); o.glad = 1.5;
+    if (o.v) { drop(o.v); feel(o.v, 'happy'); plan(o.v, 'turn', me.x, 0, me.z, 0.7); plan(o.v, 'do', 'happy'); } buzz(16);
+  }
+  const round = v => Math.round(v * 100) / 100, buzz = n => { try { if (navigator.vibrate && ui.touch !== false) navigator.vibrate(n); } catch { /* not here */ } };
+
+  // ------------------------------------------------------------ touching
+  const spot = (s, i) => (s.parts ?? s.spots ?? s.holes)[i], thing = (o, kind, i) => o.art?.things?.[kind]?.[i];
+  function chime(o, s, i, loud = 1) { // a thing sounds, bounces and shows a ring: with the sound off you see the same
+    const q = spot(s, i), [x, z] = q.at, y = ground(x, z, o.y + 1), m = thing(o, s.kind, i); if (m) m.userData.bump = 1; o.lit[i] = 1; const n = q.note ?? i * 2; ring(x, y, z, 1.25, NOTE[i % NOTE.length], 1.1, 1); ring(x, y, z, 0.7, RING, 0.7, 0.7); sound('note', { n, on: q.on ?? (i ? 'bl' : 'gz'), vol: 0.75 * loud }, x, z); sound('tap', { vol: 0.35 * loud }, x, z);
+  }
+  function touch(o, i, what) {
+    const s = o.step; if (!s || closed) return; stopDemo(o); const r = o.play.touch(i, what); if (r === 'no') return;
+    if (s.kind === 'turn') { const q = s.parts[i], m = thing(o, 'turn', i); if (m) m.userData.bump = 0.6; lay(o); sound('creak', { vol: 0.5, pitch: 1.25 }, ...q.at); sound(r === 'done' ? 'splash' : 'tap', { vol: 0.5 }, ...q.at); ring(q.at[0], ground(...q.at, o.y + 1), q.at[1], 1.1); fx?.burst?.('water', q.at[0], ground(...q.at, o.y + 1) + 0.25, q.at[1], { n: 5, scale: 0.6 }); }
+    else if (s.kind === 'place') { lay(o); sound(what === 'hole' && r !== 'wrong' ? 'pick' : 'tap', { vol: 0.5 }, me.x, me.z); if (what === 'hole' && r !== 'wrong') { const q = s.holes[i].at; ring(q[0], ground(...q, o.y + 1), q[1], 0.9, NOTE[i % 5]); } }
+    else chime(o, s, i);
+    if (r === 'wrong') { o.slow = min(3, o.slow + 1); o.lit = []; if (o.v) { drop(o.v); feel(o.v, 'calm'); plan(o.v, 'look', me.x, me.y + 1.2, me.z, 0.5); plan(o.v, 'do', 'look'); } o.show = 1.5; } // it only shows you once more, a little slower
+    else if (r === 'done') { finish(o); sound('gem', { vol: 0.4 }, me.x, me.z); }
+    else if (o.v) gaze(o.v, me.x, me.y + 1.2, me.z, 1);
+  }
+
+  // ------------------------------------------------------------ the visitor
+  function come(o) {
+    if (o.v || !beasts || !o.here || !o.art || o.joining) return; const B = beasts.make(o.row.id, o.guest.stage, { hue: o.guest.hue, elder: o.guest.elder }); if (!B) return;
+    const [x, z] = o.row.wait ?? o.row.at, y = ground(x, z, o.y + 1), f = bodyOf(o.row.id, o.guest.stage), yaw = o.row.face ?? atan2(me.x - x, me.z - z), v = o.v = actor({ B, id: 'visitor.' + o.id, visitor: true }); v.b = nav.join({ ...f, tag: 'visitor', x, y, z, yaw }); v.b.o = v; nav.put(v.b, x, y, z, yaw); v.fade = 0; v.want = 1; w.scene.add(B.root); B.root.visible = false; B.root.name = v.id; feel(v, 'calm'); v.next = 1;
+  }
+  function away(o) { const v = o.v; if (!v) return; o.v = null; o.demo = null; nav.leave(v.b); w.scene.remove(v.B.root); beasts.free(v.B); }
+  const stopDemo = o => { if (o.demo) { o.demo = null; if (o.v) drop(o.v); } o.show = 0; };
+  // it goes to the first thing, taps, goes to the next: no hurry, and slower after a mistake. You may begin whenever you like
+  function demo(o, dt) {
+    const D = o.demo, v = o.v, s = o.step, i = D.list[D.k]; D.t += dt;
+    if (D.phase === 'go') { if (D.t === dt || !D.set) { D.set = true; const q = spot(s, i).at, b = v.b, r = (o.row.touch ?? 0.5) + b.r, dx = o.row.wait[0] - q[0], dz = o.row.wait[1] - q[1], l = hypot(dx, dz) || 1; drop(v); plan(v, 'go', q[0] + dx / l * r, b.walk * (1.5 - 0.2 * o.slow), q[1] + dz / l * r, 0.12); plan(v, 'turn', q[0], 0, q[1], 0.9); } gaze(v, spot(s, i).at[0], o.y + 0.3, spot(s, i).at[1], 0.3); if (idle(v) && !v.B.busy || D.t > 5) { D.phase = 'tap'; D.t = 0; act(v, o.row.tap ?? 'attack'); } }
+    else if (D.phase === 'tap') { if (D.t > 0.4 && !D.rang) { D.rang = true; chime(o, s, i); } if (D.t > 0.95 + 0.35 * o.slow) { D.k++; D.phase = 'go'; D.t = 0; D.set = D.rang = false; if (D.k >= D.list.length) { o.demo = null; o.seen = true; drop(v); plan(v, 'go', ...mid(o)); plan(v, 'turn', me.x, 0, me.z, 1); plan(v, 'do', 'call'); v.next = 6 + 5 * Math.random(); } } }
+  }
+  const mid = o => { const [x, z] = o.step?.stand ?? o.row.wait; return [x, o.v.b.walk * 1.2, z, 0.2]; };
+  function knock(o) { // the hollow tap that you hear from afar, and see as a ring
+    const v = o.v, b = v.b; act(v, o.row.tap ?? 'attack'); o.knock = 0.4;
+    const l = o.step?.kind === 'follow' ? o.trail : null; if (l) { let k = 0, bd = 1e9; l.forEach((q, i) => { const d = hypot(q.x - me.x, q.z - me.z); if (d < bd) { bd = d; k = i; } }); o.wave = { k: max(0, k), t: 0 }; } gaze(v, b.x, b.y, b.z, 0.1);
+  }
+  function mind(o, dt) { // what it does next
+    const v = o.v, b = v.b, s = o.step, dm = hypot(me.x - b.x, me.z - b.z), close = dm < GREET && abs(me.y - b.y) < 2.5; v.next -= dt; if (o.glad > 0) o.glad -= dt;
+    if (o.knock > 0 && (o.knock -= dt) <= 0) { ring(b.x + sin(b.yaw) * 0.4, b.y, b.z + cos(b.yaw) * 0.4, 1.5, RING, 1.8, 1); sound('note', { n: -3, on: 'gz', vol: 0.7 }, b.x, b.z); sound('tap', { vol: 0.6, pitch: 0.62 }, b.x, b.z); }
+    if (o.demo) { demo(o, dt); return; }
+    if (o.show > 0 && (o.show -= dt) <= 0 && s?.spots && !busy()) { o.demo = { list: s.kind === 'repeat' ? s.tune : s.order ?? [], k: 0, phase: 'go', t: 0 }; if (!o.demo.list.length) o.demo = null; return; }
+    if (close && idle(v)) gaze(v, me.x, me.y + 1.25, me.z, 0.5);
+    if (!idle(v) || v.B.busy || o.glad > 0) return;
+    if (!s) { // it asks you
+      const home = hypot(me.x - o.x, me.z - o.z) < o.row.r + 1; if (!o.no && home && dm > 1.75) { const a = atan2(b.x - me.x, b.z - me.z), x = me.x + sin(a) * 1.2, z = me.z + cos(a) * 1.2; if (dm > 1.75 && v.next < 0) { plan(v, 'go', x, b.walk * 1.5, z, 0.25); plan(v, 'turn', me.x, 0, me.z, 0.6); v.next = 0.8; } }
+      else if (v.next < 0) { v.next = 3.4 + Math.random() * 3; if (o.no && hypot(b.x - o.row.wait[0], b.z - o.row.wait[1]) > 0.7) plan(v, 'go', ...mid(o)); else if (close) { plan(v, 'turn', me.x, 0, me.z, 0.7); plan(v, 'do', Math.random() < 0.5 ? 'call' : 'happy'); } else plan(v, 'do', 'sit', 2); } return;
+    }
+    if (s.kind === 'follow') { if (v.next < 0) { v.next = 3.6; if (close) plan(v, 'turn', me.x, 0, me.z, 0.5); knock(o); } return; }
+    const [sx, , sz] = mid(o); if (hypot(b.x - sx, b.z - sz) > 0.6) { plan(v, 'go', ...mid(o)); return; }
+    if (!close || v.next > 0) return; v.next = 5 + Math.random() * 3;
+    if (s.spots && (s.kind === 'repeat' || s.order)) { if (!o.seen && !o.play.state.length) { o.show = 0.4; return; } plan(v, 'turn', me.x, 0, me.z, 0.7); plan(v, 'do', 'call'); return; }
+    const k = max(0, o.play.next), q = spot(s, min(k, (s.parts ?? s.spots ?? s.holes ?? [s]).length - 1))?.at ?? s.points?.[k] ?? s.at; plan(v, 'turn', q[0], 0, q[1], 1); plan(v, 'look', q[0], o.y + 0.4, q[1], 0.8); plan(v, 'do', 'call'); plan(v, 'turn', me.x, 0, me.z, 0.8); ring(q[0], ground(...q, o.y + 1), q[1], 1.2, GOLD, 1.8, 0.9); // it points: it looks at the thing, then at you
+  }
+
+  // ------------------------------------------------------------ yes, or not now
+  async function join(o) {
+    if (o.joining || !o.v) return; if (store.state.creatures.length >= 60) { o.no = true; ask(null); return say('hab.full', { n: species(o) }); } o.joining = true; ask(null); const v = o.v, b = v.b, name = species(o); sound('friend', { vol: 0.8 }, me.x, me.z); drop(v); plan(v, 'turn', me.x, 0, me.z, 0.5); plan(v, 'do', 'happy');
+    let born = null; try {
+      for (let i = 0; o.out.length && i < 60; i++) { send(o); await new Promise(r => setTimeout(r, 100)); } if (o.out.length) throw Object.assign(new Error('network'), { code: 'network' });
+      born = nav.born = { species: o.row.id, hue: o.guest.hue, x: b.x, y: b.y, z: b.z, yaw: b.yaw, used: false };
+      const a = await store.do('habitat', { id: o.id, do: 'join', visit: o.visit, at: [round(me.x), round(me.z)] }); if (closed) return; o.joining = false; o.here = false; say('say.friend', { n: name }, 'friend'); fx?.burst?.('glow', b.x, b.y + 0.4, b.z, { scale: 1 }); buzz(24); o.leaving = { t: 0, born, a }; sync(o);
+    } catch (e) { if (closed) return; if (born && !born.used) nav.born = null; o.joining = false; if (e.code === 'full') { o.no = true; say('hab.full', { n: name }); } else if (e.code === 'gone') sync(o); else say('hab.line', { n: name }, 'offline'); } // it stays here, and asks you again
+  }
+  function refuse(o) { o.no = true; ask(null); audio.play?.('tap'); say('hab.stay', { n: species(o) }); if (o.v) { drop(o.v); plan(o.v, 'do', 'happy'); plan(o.v, 'go', ...mid(o)); } }
+  function ask(o) { // 'not now' as a small second button above the one that is always there
+    if ((stay?.o ?? null) === o) return; stay?.el.remove(); stay = null; const box = o && ui.root?.querySelector?.('.sky-act'); if (!box) return;
+    const el = document.createElement('button'); el.type = 'button'; el.className = 'sky-do is-dim hb-stay'; el.innerHTML = '<b></b>'; el.firstChild.textContent = t('hab.no'); el.style.cssText = 'height:40px;padding:0 16px;order:-1'; el.onclick = e => { e.stopPropagation(); refuse(o); }; el.addEventListener('pointerdown', e => e.stopPropagation()); box.prepend(el); stay = { o, el };
+  }
+
+  // ------------------------------------------------------------ what to press
+  const N = { id: '', d: 0, x: 0, y: 0, z: 0, icon: '', label: '', name: '', use: null };
+  function offer(o, id, x, z, y, r, icon, label, name, use) { const d = hypot(x - me.x, z - me.z); if (d > r || abs(y - me.y) > 1.6 || near && near.d <= d) return; Object.assign(N, { id: o.id + '.' + id, d, x, y, z, icon, label, name, use, r }); near = N; }
+  function press() {
+    near = null; let wants = null; if (!busy()) for (const o of homes) {
+      if (!o.art || !o.v || o.joining || o.d > o.row.r + 4) continue; const s = o.step, v = o.v.b;
+      if (!s) { offer(o, 'join', v.x, v.z, v.y, 2.6, 'friend', t('hab.yes'), species(o), () => join(o)); if (near?.id === o.id + '.join' && !o.no) wants = o; continue; }
+      const r = s.r ?? 2, L = k => (s.label ? t.of(s.label) : t('hab.' + k));
+      if (s.kind === 'turn') s.parts.forEach((q, i) => { if (o.play.state[i] !== q.goal || s.parts.length === 1) offer(o, 't' + i, q.at[0], q.at[1], o.y, r, ICON.turn, L('turn'), '', () => touch(o, i)); });
+      else if (s.kind === 'repeat' || s.kind === 'light') { s.spots.forEach((q, i) => { if (s.kind === 'repeat' || !o.play.state.includes(i)) offer(o, 's' + i, q.at[0], q.at[1], o.y, r, ICON[s.kind], L(s.kind), '', () => touch(o, i)); }); if (!near && (s.kind === 'repeat' || s.order) && !o.demo && o.seen) offer(o, 'again', v.x, v.z, v.y, 1.9, 'again', t('hab.again'), species(o), () => { o.play.reset(); o.show = 0.05; }); }
+      else if (s.kind === 'place') { if (o.play.held === null) s.things.forEach((q, i) => { if (!o.play.state.includes(i)) offer(o, 'p' + i, q.at[0], q.at[1], o.y, r, ICON.place, L('take'), '', () => touch(o, i)); }); else s.holes.forEach((q, i) => { if (o.play.state[i] === null) offer(o, 'h' + i, q.at[0], q.at[1], o.y, r, ICON.hole, t('hab.lay'), '', () => touch(o, i, 'hole')); }); }
+    } ask(wants);
+  }
+
+  // ------------------------------------------------------------ every picture
+  function trailOf(o) { const s = o.steps[0]; if (s?.kind !== 'follow') return null; const l = [], m = s.marks; let left = 0.4; for (let k = 0; k + 1 < m.length; k++) { const dx = m[k + 1][0] - m[k][0], dz = m[k + 1][1] - m[k][1], d = hypot(dx, dz), yaw = atan2(dx, dz); for (; left < d; left += 0.875) { const x = m[k][0] + dx * left / d + (l.length % 2 ? 0.07 : -0.07), z = m[k][1] + dz * left / d; l.push({ x, z, y: ground(x, z), yaw: yaw + (l.length % 2 ? 0.16 : -0.12) }); } left -= d; } return l; }
+  function walkInto(o, dt) { // the steps you do with your feet
+    const s = o.step, speed = hypot(p?.vx || 0, p?.vz || 0); if (!s || !store.state.started || !o.here || busy()) return;
+    if (s.kind === 'follow') { const q = s.marks.at(-1); if (hypot(q[0] - me.x, q[1] - me.z) < (s.r ?? 2.5) && abs(me.y - o.y) < 2) { o.play.touch(0); o.hail = true; finish(o); } }
+    else if (s.kind === 'still') { const d = hypot(s.at[0] - me.x, s.at[1] - me.z); o.still = d < (s.r ?? 2) && speed < 0.4 ? o.still + dt : max(0, o.still - dt * 0.5); if (o.still >= s.s) { o.play.touch(0); finish(o); } }
+    else if (s.kind === 'route') s.points.forEach((q, i) => { if (o.step === s && !o.play.state.includes(i) && hypot(q[0] - me.x, q[1] - me.z) < (s.r ?? 1.4)) { const r = o.play.touch(i); if (r === 'no') return; ring(q[0], ground(...q, o.y + 1), q[1], 1.1, NOTE[i % 5]); sound('note', { n: i * 2, on: 'pp', vol: 0.6 }, ...q); if (r === 'done') finish(o); } });
+  }
+  function draw(o, dt) {
+    const s = o.step, k = clamp(1.4 - o.d / SEE), A = o.art; A.group.visible = o.d < SEE;
+    if (s && o.here && store.state.started) {
+      if (s.kind === 'follow' && o.trail) { if (o.wave) { o.wave.t += dt; const at = o.wave.k + floor(o.wave.t * 5); if (at !== o.wave.at && at < min(o.trail.length, o.wave.k + 9)) { o.wave.at = at; if ((at - o.wave.k) % 2 === 0) { const q = o.trail[at]; ring(q.x, q.y, q.z, 0.75, RING, 1.3, 0.85); } } } o.trail.forEach((q, i) => { const d = hypot(q.x - me.x, q.z - me.z); if (d < 26) marks.put(0, q.x, q.y, q.z, 0.27, WET, clamp((26 - d) / 6) * 0.95, q.yaw, (i * 0.37) % 1); }); }
+      const spots = s.kind === 'turn' || s.kind === 'light' ? s.parts ?? s.spots : s.kind === 'place' ? o.play.held === null ? s.things : s.holes : s.kind === 'still' ? [s] : s.kind === 'route' ? s.points.map(at => ({ at })) : null;
+      if (spots && o.d < 20) spots.forEach((q, i) => { const done = s.kind === 'turn' ? o.play.state[i] === q.goal : s.kind === 'place' && o.play.held !== null ? o.play.state[i] !== null : s.kind === 'still' ? false : o.play.state.includes(i); if (!done) { const on = near?.x === q.at[0] && near?.z === q.at[1]; marks.put(3, q.at[0], ground(...q.at, o.y + 1), q.at[1], s.kind === 'still' ? (s.r ?? 2) * 0.55 * (1 - 0.35 * clamp(o.still / s.s)) : 0.78 + 0.05 * sin(T * 2 + i), on ? GOLD : RING, on ? 0.95 : 0.4); } });
+      if (s.kind === 'repeat' && near?.id.startsWith(o.id + '.s')) marks.put(3, near.x, ground(near.x, near.z, o.y + 1), near.z, 0.82, GOLD, 0.9);
+    }
+    for (const kind in A.things ?? {}) A.things[kind].forEach((m, i) => { const D = m.userData; if (D.to !== undefined) m.rotation.y += (D.to - m.rotation.y) * min(1, dt * 4.5); D.bump = max(0, (D.bump || 0) - dt * 1.6); const b = sin(D.bump * PI * 3) * D.bump * 0.12; m.scale.set(1 - b * 0.6, 1 + b, 1 - b * 0.6);
+      if (kind === 'place' && s?.kind === 'place') { if (o.play.held === i) { const yaw = p?.yaw ?? 0; m.position.lerp(tmp.set(me.x + sin(yaw) * 0.42, me.y + 1.02, me.z + cos(yaw) * 0.42), min(1, dt * 12)); } else if (D.goal) m.position.lerp(D.goal, min(1, dt * 7)); }
+      if (s && s.kind === kind && A.lit) { o.lit[i] = max(s.kind === 'light' && o.play.state.includes(i) ? 0.8 : 0, (o.lit[i] || 0) - dt * 0.9); A.lit(i, o.lit[i], kind); } else A.lit?.(i, kind === 'light' && (o.i > o.steps.indexOf(shownStep(o, kind)?.[0]) || o.h.n > 0) ? 0.8 : 0, kind); });
+    for (const n of keptOf(o.row, { n: o.h.n, s: max(o.h.s, o.h.n ? 0 : o.i) })) { const was = o.kept[n]; o.kept[n] = was === undefined ? 1 : min(1, was + dt / (A.time?.[n] ?? 6)); A.keep?.[n]?.(o.kept[n], dt); if (o.kept[n] >= 1 && !o.solid[n]) o.solid[n] = (A.solids?.[n] ?? []).map(q => C.more({ kind: 'cyl', look: 'none', h: 0.4, ...q })); }
+    A.update?.(T, dt, { near: k, d: o.d, night: U.night.value });
+  }
+  const tmp = new THREE.Vector3(), floor = Math.floor;
+
+  function update(dt) {
+    if (closed) return; dt = min(dt, 0.1); T += dt; tick -= dt; const look_ = tick <= 0; if (look_) tick = 0.1; if ((again -= dt) < 0) { again = 5; for (const o of homes) sync(o); } marks.clear();
+    for (const o of homes) {
+      o.d = hypot(me.x - o.x, me.z - o.z); const from = o.steps?.[0]?.marks?.[0], far = min(o.d, from && o.i === 0 ? hypot(me.x - from[0], me.z - from[1]) + 8 : 1e9);
+      if (far > SEE) { if (o.v) away(o); if (o.art) o.art.group.visible = false; continue; }
+      if (!o.art) { o.coming ??= load(o); continue; } if (o.wait > 0 && (o.wait -= dt) <= 0) send(o);
+      if (o.v && (far > HERE + 8 || !o.here && !o.leaving && !o.joining)) away(o); else if (!o.v && far < HERE && o.here) come(o);
+      walkInto(o, dt);
+      if (o.v) { const v = o.v;
+        if (o.leaving) { const L = o.leaving; L.t += dt; if (L.born?.used) { o.leaving = null; away(o); } else { if (L.t > 1.6) { v.want = 0; v.B.glow?.(1); if (v.fade <= 0.02) { if (nav.born === L.born) nav.born = null; o.leaving = null; away(o); } } if (o.v) { live(nav, v, dt, me); nav.move(v.b, dt, null); pose(v, dt); } } }
+        else { if (!o.joining) mind(o, dt); live(nav, v, dt, me); nav.move(v.b, dt, me); pose(v, dt); A_say(o); } }
+      draw(o, dt);
+    }
+    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t > r.life) { rings.splice(i, 1); continue; } marks.put(1, r.x, r.y, r.z, r.size, r.c, r.a, 0, r.t / r.life); } marks.done(); if (look_) press();
+  }
+  function A_say(o) { const s = o.step; if (s?.say && !o.told && hypot(me.x - o.v.b.x, me.z - o.v.b.z) < 6.5) { o.told = true; const k = o.id + o.visit + o.i; if (!o.said[k]) { o.said[k] = true; say(s.say); } } }
+  async function load(o) {
+    try { const [m] = await Promise.all([import(`./habitat/${o.id}.js`), beasts?.load(o.id)]); if (closed) return; sync(o); const A = o.art = await m.build({ row: o.row, look, U, C, w, fx, low, THREE, ground: (x, z) => ground(x, z, o.y + 1), step: kind => o.row.steps.find(s => s.kind === kind) }); if (closed) { A.dispose?.(); return; } G.add(A.group); o.bodies = (A.bodies ?? []).map(q => C.more({ kind: 'cyl', look: 'none', ...q })); o.trail = trailOf(o); lay(o, true); for (const n of keptOf(o.row, o.h)) { o.kept[n] = 1; A.keep?.[n]?.(1, 0); } }
+    catch (e) { console.warn('sky: without the home of ' + o.id, e?.message); }
+  }
+  for (const o of homes) sync(o);
+  const off = store.on(() => { if (!closed) for (const o of homes) { const n = o.visit; sync(o); if (o.visit !== n) o.trail = trailOf(o); } });
+  return {
+    get near() { return near; }, homes, update,
+    nearest() { let b = null, d = 1e9; for (const o of homes) { const h = homeOf(store.state.homes, o.id); if (h.n) continue; const e = hypot(o.x - me.x, o.z - me.z); if (e < d) { d = e; b = o; } } return b && { id: b.id, x: b.x, z: b.z, name: t.of(b.row.name) }; },
+    visitor: id => homes.find(o => o.id === id)?.v ?? null, REACH,
+    dispose() { closed = true; off(); ask(null); for (const o of homes) { away(o); for (const s of [...o.bodies, ...Object.values(o.solid).flat()]) s.away(); if (o.art) { G.remove(o.art.group); o.art.dispose?.(); } } marks.free(); w.scene.remove(G); },
+  };
+}
