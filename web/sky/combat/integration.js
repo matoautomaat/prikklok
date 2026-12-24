@@ -56,7 +56,7 @@ export function createHunt(context) {
   const spoils = a => [a.heroXP && '+' + a.heroXP + ' XP', ITEMS[a.loot] && t.of(ITEMS[a.loot].name), ...materials(a).map(m => '+' + m.n + ' ' + (zh ? m.name : m.name.toLowerCase()))].filter(Boolean).join('  ·  ');
   function older() { for (const o of store.late?.() || []) if (!disposed) tell(o); }
   // You walk on; what the service says comes when it comes.
-  function follow(answer) {
+  function settleLater(answer) {
     owed = true;
     answer.then(a => { if (disposed) return; if (a.how === 'old') line.renew(); tell({ answer: a }); }, e => { if (disposed || e?.code === 'kept') return; if (e?.code === 'old') line.renew(); tell({ code: e?.code || 'refused' }); });
   }
@@ -203,7 +203,7 @@ export function createHunt(context) {
     try {
       const answer = duel.finish(), a = await Promise.race([answer, wait(lost ? 1500 : 5000).then(() => null)]);
       if (disposed || battle !== F) return;
-      if (!a && !lost) follow(answer); // a lost fight has nothing to wait for
+      if (!a && !lost) settleLater(answer); // a lost fight has nothing to wait for
       if (a?.how === 'old') throw Object.assign(new Error('old'), { code: 'old' }); // begun before an update: closed, nothing lost (main.js says so)
       const item = ITEMS[a?.loot];
       if (item?.rarity >= 4) view.drop?.(F.primary.x, F.primary.y, F.primary.z, item);
