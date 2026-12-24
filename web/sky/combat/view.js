@@ -12,6 +12,7 @@ import { createMarks } from './view_marks.js';
 import { sound } from './view_sound.js';
 import { express } from './view_beast.js';
 import { clipOf, createTells } from './view_tells.js';
+import { createFarewell } from './view_win.js';
 import { SKILLS } from './rt_skills.js';
 
 const { sin, cos, PI, min, max, random } = Math, TAU = PI * 2;
@@ -23,7 +24,7 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
   const player = createPose(), gear = armory(you), music = sound(audio), costume = regalia(w, you, beast);
   const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
   const muzzle = V();
-  const trail = bladeTrail(ink), tells = createTells(ink, music, floor);
+  const trail = bladeTrail(ink), tells = createTells(ink, music, floor), farewell = createFarewell(ink);
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
   let age = 0, prev = null, next = 0, extra, low, reduced;
   function pose(fight, X, dt, options = {}) {
@@ -298,6 +299,7 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
       for (const e of F.enemies) creature(F, e, dt);
       for (const f of flashes) after(f, dt);
       tells.draw(dt);
+      farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96) });
     }
     if (F || drop.active) {
       drop.draw(dt || (!F ? 1 / 60 : 0), ink); ink.finish(dt);

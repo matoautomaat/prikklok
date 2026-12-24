@@ -143,7 +143,7 @@ export async function createThrow({ C, w, cam, me, p, X, ui, audio, fx, store, s
     let hit = null, m = 1.15; for (const o of list()) if (open(o)) { const d = hypot(o.b.x - x, o.b.z - z) - o.b.r; if (d < m + (o === aim.hit ? 0.35 : 0) && abs(o.b.y - me.y) < 5) { m = d; hit = o; } } if (hit !== aim.hit && hit) { input?.tick?.(5); say('tap', { vol: 0.2, pitch: 1.5 }); } aim.hit = hit; aim.at.set(hit ? hit.b.x : x, hit ? hit.b.y : f, hit ? hit.b.z : z);
     if ((oddT -= dt) < 0 || odds.id !== (hit?.wild.id ?? null)) { oddT = 0.2; odds.id = hit?.wild.id ?? null; odds.line = hit ? t.of(chance(hit)) : ''; }
   }
-  function chance(o) { const s = store.state, q = o.wild, best = max(1, ...(s.party || []).map(i => s.creatures.find(c => c.id === i)?.level || 1)), r = catchChance({ species: q.species, level: q.level, elder: !!q.elder, best, lantern: kind, unseen: isUnseen(o.seen || 0, o.side ?? 1) && !(s.woke || []).includes(q.id), page: s.pages?.[q.species] === FULL, trust: s.trust?.[q.species] || 0, few: s.creatures.length < 3 }); return r.word || r.line; }
+  function chance(o) { const s = store.state, q = o.wild, best = max(1, ...(s.party || []).map(i => s.creatures.find(c => c.id === i)?.level || 1)), r = catchChance({ species: q.species, level: q.level, elder: !!q.elder, best, lantern: kind, unseen: isUnseen(o.seen || 0, o.side ?? 1) && !(s.woke || []).includes(q.id), page: s.pages?.[q.species] === FULL, trust: s.trust?.[q.species] || 0, few: s.creatures.length < 3 }); return r.line; }
   const side = V(), look = V();
   function lens(camera, dt) {
     aim.k += ((aim.on ? 1 : 0) - aim.k) * (1 - exp(-dt * 7)); if (aim.k < 0.004 || !camera?.matrixWorld) return; const k = aim.k * (camera.aspect < 0.85 ? 0.7 : 1), c = camera.position; camera.getWorldDirection(look); side.set(-look.z, 0, look.x).normalize();
@@ -186,7 +186,7 @@ export async function createThrow({ C, w, cam, me, p, X, ui, audio, fx, store, s
   function no(o) {
     const W = wild(), a = o.a; fx?.burst('puff', o.cx, o.cy + 0.3, o.cz, { n: 4, scale: 0.7 });
     if (a) { const saw = !o.unseen && (o.o.seen || 0) >= 0.55; o.o.seen = 1; W?.hop(o.id); on.lost?.(o.q, { ...a, why: saw && !a.why ? null : a.why, saw }); return; }
-    W?.free(o.id); o.lost = true; const e = o.e; if (e?.code === 'gone') W?.scare?.(o.id); on.refused?.(e); // nothing is lost: the lantern lies there again
+    W?.free(o.id); o.lost = true; const e = o.e; if (e?.code === 'gone') W?.scare?.(o.id); on.refused?.(e, o.q); // nothing is lost: the lantern lies there again
   }
   function over(o) { petals.visible = false; if (o.a || !o.lost) return drop(o); o.phase = 'air'; o.t = 0; o.x = o.cx + 0.5; o.y = o.cy + o.h + 0.5; o.z = o.cz; o.vx = o.vy = o.vz = 0; o.m.visible = true; o.m.scale.setScalar(0.8); o.cold = 1; if (o.left) { o.left = o.left && !o.a; } }
 

@@ -206,7 +206,7 @@ export function createHunt(context) {
       if (!a && !lost) follow(answer); // a lost fight has nothing to wait for
       const item = ITEMS[a?.loot];
       if (item?.rarity >= 4) view.drop?.(F.primary.x, F.primary.y, F.primary.z, item);
-      await wait(lost ? 650 : item?.rarity >= 4 ? 1600 : 860);
+      await wait(lost ? 650 : item?.rarity >= 4 ? 1600 : 1200);
       if (disposed || battle !== F) return;
       if (lost) {
         ui.cloud(true, true); await wait(240);

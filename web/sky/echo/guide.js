@@ -3,6 +3,7 @@
 // Pure rules without a screen, so the tests can ask it everything.
 import { BY_ID, RARITY } from './rules/species.js';
 import { canGrow, nameOf } from './rules/grow.js';
+import { canMake } from './rules/catch.js';
 
 export const FIRST = ['bambas', 'vonkel', 'porsela']; // who waits for you at the camp
 const d2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2 + ((a.y ?? 0) - (b.y ?? 0)) ** 2 * 2; // up and down counts more: it takes longer
@@ -13,11 +14,13 @@ export function nearest(list, p, ok = () => true) { let best = null, m = 1e18; f
 export function wishOf(s, o) {
   const { at, C } = o, n = s.creatures.length, there = f => !(s.back[f.id] > o.now), find = kind => nearest(C.finds || [], at, f => (!kind || f.kind === kind) && there(f));
   const to = (key, text, icon, p, more) => ({ key, text, icon, x: p.x, y: p.y, z: p.z, ...more }), known = id => !!(s.book[id] || s.pages?.[id]), have = id => s.creatures.some(c => c.species === id);
+  // no lantern left: gather, then make one (a crystal you find lights one as well)
+  const lamp = () => { if (Object.values(s.bag.lanterns || {}).some(k => k > 0)) return null; if (canMake('paper', { ...s.bag, stones: s.bag.stones || {} })) return to('make', ['wish.make'], 'lantern', C.start); const f = o.stuff || find('crystal'); return f ? to('stuff', ['wish.stuff'], 'lantern', f) : null; };
   if (!n) return { key: 'choose', text: ['wish.choose'], icon: 'paw', ...(o.first || C.start) };
   if (o.goal) { const a = (C.areas || []).find(q => q.key === o.goal); if (a) return to('goal.' + a.key, ['wish.area', { n: o.area(a) }], 'map', a); }
   // the first three friends, step by step
   if (n < 3) {
-    if (s.bag.crystals < 1) { const f = find('crystal'); if (f) return to('crystal', ['wish.crystal'], 'crystal', f); }
+    const l = lamp(); if (l) return l;
     const w = nearest(o.wilds, at, q => easy(q) && !have(q.species)) || nearest(o.wilds, at, easy);
     if (w) return to('friend.' + w.id, known(w.species) ? ['wish.friend', { n: nameOf(w, o.zh) }] : ['wish.any'], 'friend', w);
   }
@@ -28,7 +31,7 @@ export function wishOf(s, o) {
   if (s.things.length && !Object.values(s.spots).some(Boolean)) { const q = nearest(C.spots || [], at); if (q) return to('thing', ['wish.thing'], 'home', q); }
   // the restaurant is new: who already has friends is told once, and goes there when he likes
   const inn = !o.areas.includes('resto') && (C.areas || []).find(q => q.key === 'resto'); if (inn && !o.told('resto')) return to('area.resto', ['wish.resto'], 'map', inn);
-  if (s.bag.crystals < 1) { const f = find('crystal'); if (f) return to('crystal', ['wish.crystal'], 'crystal', f); }
+  { const l = lamp(); if (l) return l; }
   // a part of the isles where you have never been, the nearest first; the hidden one is not told
   const a = nearest(C.areas || [], at, q => !o.areas.includes(q.key) && q.key !== 'moon'); if (a) return to('area.' + a.key, ['wish.area', { n: o.area(a) }], 'map', a);
   const w = nearest(o.wilds, at, q => !have(q.species)); if (w) return to('friend.' + w.id, known(w.species) ? ['wish.friend', { n: nameOf(w, o.zh) }] : ['wish.any'], 'friend', w);

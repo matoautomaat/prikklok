@@ -6,6 +6,7 @@ import { heroOf } from './profile.js';
 import { REACTIONS, SKILLS } from './rt_skills.js';
 import { glyph, skillArt } from './glyph.js';
 import { ready } from './view_ready.js';
+import { createWinCard } from './view_win.js';
 
 const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 const fill = (el, now, max) => { el.style.transform = 'scaleX(' + Math.max(0, Math.min(1, now / max)) + ')'; };
@@ -39,6 +40,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       </div>
     </div>`;
   root.append(box);
+  const card = createWinCard({ box, t, word, settings, open: id => menu('gear', id) });
   const get = k => box.querySelector('.rt-' + k), key = k => box.querySelector('[data-rt-key="'+k+'"]');
   const hp = get('player'), bar = get('enemy'), heroHP = hp.querySelector('i'), enemyHP = bar.querySelector('i');
   const text = hp.querySelector('span'), status = hp.querySelector('small'), enemyText = bar.querySelector('span'), stagger = get('stun').firstChild;
@@ -95,6 +97,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     return BY_ID[e.species] ? nameOf({ ...e, stage: e.stage || 0 }, t.lang === 'zh') : '';
   }
   function begin(F, n) {
+    card.hide();
     journey.hidden = true; wild = !!n.wild;
     const h = heroOf(store.state); hp.querySelector('strong').textContent = user || t('who.' + save.look.who);
     hp.querySelector('b').textContent = h.level;
@@ -166,5 +169,5 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
   }
-  return { name, explore, begin, update, project, notice, end() { for (const el of labels.values()) el.remove(); labels.clear(); for (const a of amounts) { a.el.hidden = true; a.start = -100; } clearTimeout(timer); note.classList.remove('on'); }, dispose() { observer.disconnect(); clearTimeout(timer); box.remove(); } };
+  return { name, explore, begin, update, project, notice, won: card.show, end() { for (const el of labels.values()) el.remove(); labels.clear(); for (const a of amounts) { a.el.hidden = true; a.start = -100; } clearTimeout(timer); note.classList.remove('on'); }, dispose() { observer.disconnect(); clearTimeout(timer); card.dispose(); box.remove(); } };
 }
