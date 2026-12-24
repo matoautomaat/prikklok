@@ -48,7 +48,7 @@ def picture_of_hair(size=1024):
     r = np.random.default_rng(6); w = size // 8; col = np.zeros((size, size, 3), F4); al = np.zeros((size, size), F4); v = (np.arange(size) + .5) / size; X = np.arange(w); one = lambda c: np.array(c)
     ends = [(.00, .20), (.30, .44), (.56, .70), (.80, .98), (.30, .44)]        # where on the ramp of the mane a strip begins and ends
     for s in range(5):
-        a_, b_ = [ramp(np.array([e]))[0] for e in ends[s]]; ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4); full = .86 if s == 0 else 1.0
+        a_, b_ = [ramp(np.array([e]))[0] for e in ends[s]]; a_, b_ = (mix(a_, hexc('#EFE6D0'), .30), mix(b_, hexc('#EFE6D0'), .30)) if s == 0 else (a_, b_); ro = np.zeros((size, w, 3), F4); ra = np.zeros((size, w), F4); full = .86 if s == 0 else 1.0
         many = 190 if s < 4 else 26; k2 = 2.6 if s == 3 else 0
         for k in range(many):
             x0 = r.uniform(.05, .95); lob = (.28 if x0 < .5 else .72) if s == 3 else .5; x1 = lob + (x0 - lob) * r.uniform(.05, .72) + r.normal() * .04; on = r.uniform(0, .16) ** 1.0; end = (r.uniform(.50, 1.0) if k > many * .35 else r.uniform(.40, .72)); x = mix(x0, x1, v ** 1.5) + (.028 * np.sin(v * r.uniform(3, 6) + r.uniform(0, 6)) + .010 * np.sin(v * r.uniform(9, 16) + k)) * v; th = r.uniform(.008, .017) * np.clip((end - v) / .34, 0, 1) ** .6 * np.clip((v - on) / .10, 0, 1) ** .7; d = np.abs((X[None] + .5) / w - x[:, None]); a = np.clip((th[:, None] - d) * w + .5, 0, 1) * (v < end)[:, None]; tone = r.uniform(.80, 1.22) * mix(.80, 1.08, k / many); c = mix(a_, b_, W1(sm(.05, .95, v + r.normal() * .14)))

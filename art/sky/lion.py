@@ -122,7 +122,9 @@ def main(dst):
             p, f, u = (P, t, U[k]) if lv == 'h' else far_off(k, P, t, U[k], many) if lv == 'f' and k in ('limb', 'tail') else fewer(P, t, U[k], many)
             if k == 'head':
                 from collections import Counter; e = np.sort(np.r_[f[:, :2], f[:, 1:], f[:, [2, 0]]], 1); q, cn = np.unique(e, axis=0, return_counts=True); p[np.unique(q[cn == 1]), 2] = np.where(np.abs(p[np.unique(q[cn == 1]), 2]) < 1.5, 0, p[np.unique(q[cn == 1]), 2])
-            n = way_out(k, p, .16 if lv == 'h' else .5 if lv == 'm' else 1.2) if k in BODIES else nor[k] if len(p) == len(P) else B.trunk_way(p); w = hang(k, p) ** (1 / 2.2); i = f.reshape(-1); items.append((f'lb_{k}_{lv}', {'skin': (p[i] / 8, n[i], u.reshape(-1, 2), w[i], np.arange(len(i)).reshape(-1, 3))}))
+            n = way_out(k, p, .16 if lv == 'h' else .5 if lv == 'm' else 1.2) if k in BODIES else nor[k] if len(p) == len(P) else B.trunk_way(p); w = hang(k, p)
+            if k == 'head' and lv == 'm': m = p[f].mean(1) - C; g = ~((np.ptp(w[f][:, :, 0], axis=1) > .40) & (m[:, 0] > 9.5) & (m[:, 1] > -11.5)); print('corner of the mouth, phone: without', int((~g).sum()), 'triangles'); f, u = f[g], u[g]    # large triangles from lip to lip would hang there like strings
+            w = w ** (1 / 2.2); i = f.reshape(-1); items.append((f'lb_{k}_{lv}', {'skin': (p[i] / 8, n[i], u.reshape(-1, 2), w[i], np.arange(len(i)).reshape(-1, 3))}))
             if k == 'head' and lv in HAIR: V, NN, UU, K, F = M.tresses(BODIES['head'], *HAIR[lv][:2], wide=HAIR[lv][2], whiskers=lv == 'h'); items.append((f'lb_hair_{lv}', {'skin': (V / 8, NN, UU, np.clip(K, 0, 1) ** (1 / 2.2), F)}))
     b = G.glb(items, {}); g = gzip.compress(b, 9, mtime=0); open(dst + '/lionturtle.pack', 'wb').write(g); print('pack', len(g) // 1000, 'kB', {n: len(v['skin'][4]) for n, v in items}, round(time.time() - T0))
 if __name__ == '__main__': main([a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith('--') and sys.argv[i - 1] not in ('--size', '--keep')][0])
