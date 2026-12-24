@@ -68,6 +68,10 @@ const HANDLING = {
   artifact: ['Na een klap kom je sneller weer in balans.', '受击后更快恢复平衡。'],
   cloak: ['Maakt je sterker. Op je rug zie je hem niet.', '提升属性，背上不会显示。'],
 };
+// BEAT: the three highest grades give something every fighter feels, not only who casts spells: a blade cuts harder, everything else gives life.
+// Not for the weapons that already win fastest (staff, book, bow and most weapons with a power of their own). Nothing became weaker.
+const EDGE = [0, 0, 0, 0, .14, .21, .3], BODY = [0, 0, 0, 0, 2, 3, 5], QUICK = ['staff', 'book', 'bow'], KEEN = ['void', 'phoenix', 'blood', 'celestial'];
+const plus3 = (a, b) => Math.round(1000 * ((a || 0) + b)) / 1000;
 export const ITEMS = {};
 for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
   const slot = SLOTS[key] ? key : 'weapon', family = key === 'offhand' ? 'shield' : key;
@@ -77,12 +81,15 @@ for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
       for (const [k, v] of Object.entries(base)) stats[k] = v < 0 ? v : Math.round(1000 * v * (1 + rarity * 0.1)) / 1000;
     }
     stats[stat] = (stats[stat] || 0) + val; // a cloak too: until 24-12-2026 the gift of every tenth level did nothing at all, whatever its text said
+    if (slot !== 'weapon') { if (BODY[rarity]) stats.hp = (stats.hp || 0) + BODY[rarity]; } else if (EDGE[rarity] && !QUICK.includes(key)) stats.attack = plus3(stats.attack, EDGE[rarity]);
     ITEMS[id] = { id, slot, family, name: [nl + ' · ' + forge, cn + zh], rarity, stats, tint, perk: null, info: HANDLING[key] };
   });
 }
 function special(id, family, name, info, tint, rarity = 4, extra = {}) {
   const base = ITEMS[family + 4];
-  ITEMS[id] = { ...base, id, name, info, tint, rarity, stats: { ...base.stats, ...extra }, perk: base.slot === 'weapon' ? id : null };
+  const stats = { ...base.stats, ...extra };
+  if (base.slot === 'weapon') { stats.attack = plus3(stats.attack, (KEEN.includes(id) ? EDGE[rarity] : 0) - EDGE[4]); if (!stats.attack) delete stats.attack; }
+  ITEMS[id] = { ...base, id, name, info, tint, rarity, stats, perk: base.slot === 'weapon' ? id : null };
 }
 special('infernal', 'greatsword', ['Vlammentand', '狱炎牙'], ['Altijd in vuur. Een zware slag stuurt een vuurzee vooruit.', '剑刃常燃，重击掀起火浪。'], '#ff7b32');
 special('thunder', 'sword', ['Dondergod', '雷神之刃'], ['Elke derde treffer laat de bliksem overspringen.', '每第三击触发连锁闪电。'], '#63dbff');

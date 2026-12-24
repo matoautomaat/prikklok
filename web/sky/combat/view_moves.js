@@ -100,9 +100,9 @@ export const late = u => u < .24 ? u / .24 * .54 : u < .36 ? .54 : u < .5 ? .54 
 // After a whole string it has to catch its breath: this is when you come in. Longer than any opening, the opening itself ends it.
 export function recoverOf(B) {
   const form = B.body.form; if (form.blows?.breath) return form.blows.breath;
-  const w = kindOf(B).w, P = planOf(B), k = .75 + .5 * w, low = P === 'air' ? { up: -.09 * k, w: -16, y: 0 } : P === 'slug' ? { sq: -.09 } : { y: -.09 * k };
-  const more = P === 'two' ? { ap: 22, ae: 16, pitch: 15 * k } : P === 'crab' ? { ap: -14, ae: 8, pitch: 6 } : P === 'bird' ? { wf: -.3, w: -14, pitch: 7 } : { pitch: 6 * k }, keys = [[.13, { ...low, ...more, np: 15 * k, hp: 9, ear: -16, tail: -8, open: .3, hr: 0, bend: 5 }, 'out']];
-  for (let i = 0; i < 6; i++) { const t = .13 + (i + 1) * (.21 + .06 * w), o = i % 2; keys.push([t, { open: o ? .25 : .85, np: (o ? 17 : 10) * k, bend: o ? 6 : 1, hr: [7, 4, -6, -3, 5, 0][i], sq: (P === 'slug' ? -.09 : 0) + (o ? -.025 : .03) }, 'io']); }
+  const w = kindOf(B).w, P = planOf(B), k = .75 + .5 * w, low = P === 'air' ? { up: -.26 * k, w: -34, y: 0, lean: 14 } : P === 'slug' ? { sq: -.12, lean: 7 } : { y: -.12 * k, lean: 7 };
+  const more = P === 'two' ? { ap: 22, ae: 16, pitch: 15 * k } : P === 'crab' ? { ap: -14, ae: 8, pitch: 6 } : P === 'bird' ? { wf: -.5, w: -24, pitch: 12 } : P === 'air' ? { pitch: 26 } : { pitch: 9 * k }, keys = [[.13, { ...low, ...more, np: 24 * k, hp: 12, ear: -26, tail: -18, open: .3, hr: 0, bend: 5 }, 'out']];
+  for (let i = 0; i < 6; i++) { const t = .13 + (i + 1) * (.21 + .06 * w), o = i % 2; keys.push([t, { open: o ? .25 : .85, np: (o ? 27 : 18) * k, lean: [-6, 4, 8, -3, 5, 2][i], bend: o ? 6 : 1, hr: [7, 4, -6, -3, 5, 0][i], sq: (P === 'slug' ? -.09 : 0) + (o ? -.025 : .03) }, 'io']); }
   return (form.blows ||= {}).breath = compile({ dur: 3, mood: 'worried', blend: .13, keys });
 }
 const LEAP = compile({ dur: .56, blend: .07, mood: 'keen', keys: [

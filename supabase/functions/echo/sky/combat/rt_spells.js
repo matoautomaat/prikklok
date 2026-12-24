@@ -597,7 +597,7 @@ function friends(F) {
     if (d > near + .4 || e.bite > F.t || !F.visible(e, other)) continue;
     e.bite = F.t + 1.2;
     tell(F, 46, 'land', other, { by: e.id, targets: [other.id], yaw: e.yaw });
-    hit(F, other, 8, 'physical', 46, { secondary: true, from: e });
+    hit(F, other, 14, 'physical', 46, { secondary: true, from: e });
   }
 }
 
