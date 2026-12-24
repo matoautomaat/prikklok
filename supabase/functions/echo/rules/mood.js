@@ -8,7 +8,7 @@ export const PEACE = 40, NEW = { level: 3, wins: 2 }, ABOVE = 8;
 const soft = area => area === 'meadow' || area === 'camp';
 export function moodOf(wild, home, hero, start) {
   if (!wild || !home) return 'yellow';
-  if (start && Math.hypot(home.x - start.x, home.z - start.z) < PEACE) return 'yellow';
+  if (start && (home.x - start.x) * (home.x - start.x) + (home.z - start.z) * (home.z - start.z) < PEACE * PEACE) return 'yellow';
   if (!(hero?.level >= NEW.level) || !(hero.wins >= NEW.wins)) return 'yellow';
   if (hero.level - wild.level >= ABOVE) return 'yellow';
   const t = wild.temper;

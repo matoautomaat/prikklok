@@ -195,8 +195,8 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       if (st.perk === 'void') well(F, e, 3, 0, 1.3);
       fell(F, e); // BRAIN
     } else if (!e.broken) {
-      const force = (secondary ? 1 : heavy ? 26 : flags.stagger || 9) * plate + opened(F, e, from, strong, combo);
-      e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 : e.helper ? 1 : e.firm > 0 ? .3 : .6));
+      const force = (secondary ? 1 : heavy ? 26 : flags.stagger || 9) * plate, soft = opened(F, e, from, strong, combo); // BRAIN: the soft side counts in full
+      e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft);
       if (e.stagger >= 100) {
         e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; if (!e.boss && !e.helper) e.firm = DOWN.small + FIRM; emit(F, 'stagger', e, { from, element, combo }); broken(e);
       } else if (flags.stun) hold(e, flags.stun);

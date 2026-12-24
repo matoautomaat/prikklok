@@ -53,7 +53,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   });
   observer.observe(root);
   mini.onclick = () => menu('gear'); get('pause').onclick = back;
-  let timer, wild, above = 0, wide = 105;
+  let practice = null, timer, wild, above = 0, wide = 105;
   const teach = createTeacher(), orders = createOrders({ sign: get('sign'), word, zh: t?.lang === 'zh', settings });
   // The numbers and the pale piece in the bars: view_numbers.js.
   const numbers = createNumbers({ field, camera: w.camera, settings }), hold = (x, y) => note.classList.contains('on') && Math.abs(y - ch * .24 - 17) < 22 && Math.abs(x - cw / 2) < wide;
@@ -63,6 +63,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     timer = setTimeout(() => note.classList.remove('on'), ms);
   }
   function name(e) {
+    if (e.dummy) return word('Oefenpop','练习木人');
     if (e.boss === 'raijin') return word('Raijin · Oerstorm','雷神 · 远古风暴');
     if (e.boss === 'sovereign') return word('IJzeren Vorst','钢铁君主');
     if (GIANT[e.boss]) return t.of(GIANT[e.boss].name);
@@ -74,8 +75,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     const h = heroOf(store.state); hp.querySelector('strong').textContent = user || t('who.' + save.look.who);
     hp.querySelector('b').textContent = h.level;
     const family = FAMILIES[F.primary.family || BY_ID[F.primary.species]?.family];
-    bar.classList.toggle('boss', !!F.primary.boss);
-    bar.querySelector('strong').textContent = name(F.primary) + '  ·  ' + F.primary.level + (family && wild ? '   ' + t.of(family.name) : '');
+    bar.classList.toggle('boss', !!F.primary.boss); practice = n.practice || null; bar.classList.toggle('is-practice', !!practice);
+    bar.querySelector('strong').textContent = name(F.primary) + (practice ? '' : '  ·  ' + F.primary.level) + (family && wild ? '   ' + t.of(family.name) : '');
     root.classList.remove('rt-near'); diamond.size(cw, ch); diamond.begin(F); hints.begin(); orders.begin(F);
   }
   // The open field: the weapon is always in your hand. n: the animal it would hit now; calm: something peaceful to do
@@ -93,7 +94,9 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
     write(status, [h.fire > 0 && word('Vuur','烈焰'), h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo && '×' + h.combo, h.overcharge && word('Storm','风暴')].filter(Boolean).join('   ·   '));
-    write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Verdoofd','眩晕') : tellOf(e) ? word(...tellOf(e)) : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
+    const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
+    if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Slag ${n.hit}  ·  reeks ${n.string}  ·  per seconde ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
+    else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Verdoofd','眩晕') : tellOf(e) ? word(...tellOf(e)) : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
     diamond.size(cw, ch); diamond.update(F, events); hints.fight(F, events, dt);
     for (const ev of events) {
       numbers.add(ev);
@@ -101,7 +104,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       if (ev.type === 'perfect') notice(dodged(ev, word));
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
-    const hint = teach(F, events); if (hint) notice(word(...hint), 2600);
+    const hint = teach(F, events); if (hint && !practice) notice(word(...hint), 2600);
     // Stepped off a ledge: nobody can reach anybody, so say how the hunt goes on.
     if (e.hp > 0 && !F.target && !F.result && e.y - F.player.y > .8) { if (above === 0) above = F.frame; else if (F.frame - above > 90) { above = F.frame + 210; notice(name(e) + word(' staat hoger. Spring omhoog', '在高处，跳上去')); } } else above = 0;
     orders.update(F, events, dt); numbers.draw(cw, ch, hold);

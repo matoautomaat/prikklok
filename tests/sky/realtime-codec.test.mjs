@@ -116,7 +116,7 @@ test('rejects invalid counts, runs, angles, abilities, assistance, truncation an
     wire(0, '00000000'), wire(MAX_STEPS + 1, '00001111' + (MAX_STEPS + 1).toString(2)),
     wire(1, '00000001'), wire(15, '00001111' + '000000000001111'), wire(1, '000000001'),
     wire(1, '0010' + '101'), wire(1, '0100' + '001'), wire(1, '0010' + '011'),
-    wire(1, controls + '001' + '100110'), wire(1, controls + '010' + '111111'),
+    wire(1, controls + '001' + '101111'), wire(1, controls + '010' + '111111'),
     wire(1, controls + '100' + '1100101'),
   ]) assert.throws(() => unpack(text), bad);
   for (const n of [0, -1, NaN, 4.5, '4']) assert.throws(() => unpack(valid, n), bad);

@@ -9,7 +9,7 @@ import { statsOf, heroOf } from '../../web/sky/echo/rules/hero.js';
 
 const DT = 1 / 60, yaw = (a, b) => Math.atan2(b.x - a.x, b.z - a.z), turn = a => Math.atan2(Math.sin(a), Math.cos(a)), far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const pair = (species, o = {}) => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: () => 0, seed: o.seed || 17, companions: o.companions || [], stats: { ...statsOf(heroOf({})), skills: [1, 6, 7, 23], crit: 0, ...o.stats },
-  enemies: [{ id: 'one', species, level: 8, temper: 'calm', x: 0, y: 0, z: 4.8, yaw: Math.PI, max: 60000 }, { id: 'echo', species, level: 8, temper: 'calm', x: 2.1, y: 0, z: 3.1, yaw: Math.PI, max: 60000 }] });
+  enemies: [{ id: 'one', species, level: 8, temper: 'calm', x: 0, y: 0, z: 4.8, yaw: Math.PI, max: 60000, drill: true }, { id: 'echo', species, level: 8, temper: 'calm', x: 2.1, y: 0, z: 3.1, yaw: Math.PI, max: 60000, drill: true }] });
 const saw = (F, type) => F.events.filter(e => e.type === type);
 const pet = { id: 'p', species: 'porsela', x: .8, y: 0, z: -.6 }, fox = { id: 'v', species: 'vonkel', x: -.8, y: 0, z: -.6 };
 

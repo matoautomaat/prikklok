@@ -99,8 +99,9 @@ const bosses = {
   sovereign: ['lance crush ray', 'void orbit flash', 'thunder orbit crush final'],
 };
 const REST = .6; // the part of its rest that is really taken, outside a string
-// Life. EXTRA: the first animal. LONGER: from level 8 on, two fifths more. GREAT: the five giants. SHARE: each of a group of 1 to 4.
-const EXTRA = 1.2, LONGER = .4, GREAT = 2.4, SHARE = [1, .66, .5, .42], LEADER = 1.3;
+// Life. EXTRA: the first animal. LONGER: at level 8 a third more; above it a little less each level,
+// because a hero of a high level hits often but not so much harder. GREAT: the five giants. SHARE: each of a group of 1 to 4.
+const EXTRA = 1.2, LONGER = .33, GREAT = 2.4, SHARE = [1, .66, .5, .42], LEADER = 1.3;
 // Damage. LIGHTLY: a quick blow. PACK: each of a group. ECHO: the second one of a pair.
 const LIGHTLY = .75, PACK = [1, .8, .74, .68], ECHO = .7;
 const FAMILY = { ember: 'fire', tide: 'water', storm: 'lightning', dusk: 'shadow' };
@@ -114,14 +115,14 @@ const ticksOf = (e, b) => b.ticks || rowOf(e, b.id)[2] * 60;
 function lifeAt(raw, i, boss, level, species) {
   if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1);
   const second = i && !raw.pack, plain = ((second ? 60 : 139) + 4 * level) * lifeOf(species, second);
-  return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8)) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
+  return plain * (second ? 1 : EXTRA) * (1 + LONGER * Math.min(1, level / 8) - .01 * clamp(level - 8, 0, 20)) * (raw.pack ? SHARE[raw.pack - 1] * (raw.leads ? LEADER : 1) : 1);
 }
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const max = raw.max || Math.round(lifeAt(raw, i, boss, level, species) * (raw.elder ? 1.35 : 1));
   const family = raw.family || kind?.family || 'storm';
   return {
-    ...raw, x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0, yaw: raw.yaw ?? 0, level, family, boss, max, hp: raw.hp ?? max, helper: !!raw.max, // called by a boss: its fight stays as it was
+    ...raw, x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0, yaw: raw.yaw ?? 0, level, family, boss, max, hp: raw.hp ?? max, helper: i > 0 && !!raw.max, // called by a boss: its fight stays as it was
     phase: 1, shield: 0, lift: 0, stagger: 0, stun: 0, broken: 0, flinch: 0, windup: 0, wet: raw.wet || 0, burn: 0,
     metal: raw.metal ?? (family === 'stone' || boss === 'sovereign'), reacts: {}, poison: 0, slow: 0,
     capturable: false, // a fight never holds an animal back at its last breath, whatever an older page asks for

@@ -19,6 +19,7 @@ import { createAggro, REST } from './aggro.js';
 import { createMoods } from './moods.js';
 import { groupOf, shareOf } from '../echo/rules/mood.js';
 import { loadPrefs, savePrefs } from './preferences.js';
+import { createPractice } from './practice.js'; // HANDS
 
 const mix = (a, b, t) => a + (b - a) * t;
 const wait = t => new Promise(ok => setTimeout(ok, t));
@@ -74,7 +75,9 @@ export function createHunt(context) {
     if (journal.open) { journal.hide(); input.surface(null); controller.reset(); return; }
     if (active && F && !ending) menu('settings');
   };
-  const journal = createJournal({ ...context, settings, saveSettings, word, back, fighting: () => active && !!F,
+  const yard = land === 'isles' ? createPractice({ C, w, floor, settings }) : null; // HANDS: the straw figures
+  const toYard = () => { const q = yard.stand(); set(q.x, q.y, q.z, q.yaw); }; // HANDS: from the page of a spell
+  const journal = createJournal({ ...context, settings, saveSettings, word, back, practice: yard && toYard, fighting: () => active && !!F,
     leave: () => { back(); controller.escape(); } });
   const hud = createHud({ ...context, settings, word, menu, back, start });
   const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: fighting, available, menu, start, back, pick: (x, y) => hud.pick(x, y), paused: () => journal.open });
@@ -155,6 +158,17 @@ export function createHunt(context) {
     controller.reset(); if (mine) controller.strike(); hud.begin(F, encounter); root.classList.add('rt-live', 'rt-open'); live(true);
     return true;
   }
+  // HANDS: the straw figure begins and ends like any fight in the open, but nothing is asked of the service or written down.
+  function exercise() {
+    settle(true);
+    duel = yard.begin({ W: context.W, player: p, stats: options.stats });
+    active = true; ending = false; F = duel.F; next = null; intro = 0; quiet = 1; waitFor = 0;
+    lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
+    open = { list: [], home: null, practice: true }; encounter = { practice: duel };
+    for (const e of F.enemies) models.set(e.id, yard.body(e.id));
+    p.slide = p.act = p.stun = p.buffer = 0;
+    controller.reset(); controller.strike(); hud.begin(F, encounter); root.classList.add('rt-live', 'rt-open'); live(true);
+  }
   // Swinging where nobody stands, and the breath after the last blow: the same hero with nobody to hit, never recorded or sent.
   const nobody = () => ({ id: 'air', species: 'mosso', dummy: true, x: p.x + 9, y: p.y - 60, z: p.z, yaw: 0 });
   function air() {
@@ -187,11 +201,11 @@ export function createHunt(context) {
       o.inCombat = false; o.held = false; if (o.b && valid(e?.y)) parts.wild.nav.put(o.b, e.x, e.y, e.z, e.yaw);
       o.B?.fade(1).glow(0).walk(0).lookAt(null); models.delete(o.wild.id); aggro.home(o);
     }
-    if (how === 'win') aggro.calm(REST.won); else if (how === 'lose') aggro.calm(REST.lost); else aggro.calm(REST.fled, open.home);
+    if (open.practice) aggro.calm(REST.enter); else if (how === 'win') aggro.calm(REST.won); else if (how === 'lose') aggro.calm(REST.lost); else aggro.calm(REST.fled, open.home);
     F.enemies = F.enemies.filter(e => e.hp <= 0); F.enemies.push(createCombat({ player: p, enemies: [nobody()], floor, visible: () => false }).primary);
     F.warnings.length = F.fields.length = 0; F.target = null; F.locked = false;
     const sight = F.visible; F.visible = (a, b) => !a.dummy && !b.dummy && sight(a, b);
-    lastEnd = Math.ceil(duel.open.at + F.frame * 1000 / 60);
+    if (!open.practice) lastEnd = Math.ceil(duel.open.at + F.frame * 1000 / 60);
     loose = { press: false, left: down.length || owned.size ? 1.5 : .05, fallen: down, how: how === 'win' ? 'win' : null };
     active = ending = false; duel = encounter = open = null; cooldown = 0;
     cam.view = null; cam.shake = previousShake; cam.glide(.55);
@@ -224,6 +238,7 @@ export function createHunt(context) {
   const reach = o => (DRAW[options.stats.family] || WEAPON) + (o.b.r || .4) + .9;
   function start() {
     if (blocked() || cooldown > 0) return;
+    if (yard?.near(p, DRAW[options.stats.family] || WEAPON) && p.ground) { exercise(); return; } // HANDS
     const n = nearby();
     if (n?.boss) { hunt({ boss: n.boss }); return; }
     if (!n?.wild || distance(p, n.b) > reach(n) || !settled()) { air(); return; }
@@ -429,7 +444,7 @@ export function createHunt(context) {
       if (open && event.type === 'death' && event.to?.id !== 'echo' && F.pack && !F.result) hud.notice(hud.name(event.to) + '  ·  +' + Math.round((35 + event.to.level * 2) * shareOf(open.list.length) * (event.to.leads ? 1.5 : 1)) + ' XP');
       if (event.type === 'splash' || event.type === 'heal' || event.type === 'reaction') parts.pack?.greet?.();
     }
-    if (F.frame === MAX_STEPS - LAST && !F.result) hud.notice(word('Nog twintig tellen, dan gaat het dier verder', '还有二十秒，它就要走了'));
+    if (F.frame === MAX_STEPS - LAST && !F.result && !open?.practice) hud.notice(word('Nog twintig tellen, dan gaat het dier verder', '还有二十秒，它就要走了'));
     if (F.result) open ? over(F.result) : finish(F.result);
   }
   const framing = combatFraming(), follow = { C, still: true, lookX: 0, lookY: 0 };
@@ -460,7 +475,7 @@ export function createHunt(context) {
     look(dt); moods.update(!active && !blocked(), parts.wild?.list.values() || [], aggro.mood, p);
     if (!active) {
       if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
-      const near = cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor : null, !cursor && root.classList.contains('has-act')); controller.idle();
+      const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !cursor && root.classList.contains('has-act')); controller.idle();
       if (showLoot && !blocked()) { menu('gear', showLoot); showLoot = null; }
     }
     if (F) {
@@ -473,6 +488,7 @@ export function createHunt(context) {
       }
       if (active) { camera(dt, L); hud.update(F, events, dt); }
     }
+    yard?.push(p); yard?.frame(journal.open ? 0 : dt, events, p); // HANDS
     options.low = settings.particles === 'low' || settings.particles === 'auto' && w.tier === 'low';
     options.reduced = settings.reduced; options.aim = active && F ? controller.preview : null;
     view.frame(F, journal.open ? 0 : dt, events, options);
@@ -499,6 +515,6 @@ export function createHunt(context) {
       view.pose(F, X, dt, options);
     },
     stop() { if (open) { leave('escape'); settle(true); } resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); journal.dispose(); moods.dispose(); hud.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); journal.dispose(); moods.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }

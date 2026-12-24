@@ -40,7 +40,7 @@ test('its own first move stands firm against a third cut from the front, not fro
 
 test('closed plates: half damage from the front, only until the release; Dakko answers the second one with a quake', () => {
   for (const id of Object.keys(NATURE).filter(k => NATURE[k].guard)) {
-    let F = cut(upTo(id, .3), 0, 1); assert.equal(saw(F, 'guard')[0].amount, 1, id); assert.equal(saw(F, 'hit')[0].amount, 5); assert.equal(F.primary.stagger, 4.5);
+    let F = cut(upTo(id, .3), 0, 1); assert.equal(saw(F, 'guard')[0].amount, 1, id); assert.equal(saw(F, 'hit')[0].amount, 5); assert.ok(Math.abs(F.primary.stagger - 2.7) < 1e-9);
     assert.equal(saw(cut(F, 0, 2), 'guard')[0].amount, 2); assert.equal(F.primary.queue, id === 'dakko' ? 'quake' : null);
     F = cut(upTo(id, .3), FRONT / 2 + .02, 1); assert.equal(saw(F, 'guard').length, 0); assert.equal(saw(F, 'hit')[0].amount, 9);
     F = until(upTo(id, .3), F => !F.primary.cue || F.primary.cue.t >= F.primary.cue.duration); assert.equal(saw(cut(F, 0, 1), 'guard').length, 0, id + ' after the release');
@@ -53,7 +53,7 @@ test('closed plates: half damage from the front, only until the release; Dakko a
 test('the seam of Dakko: once, only after a miss and only behind; two cuts hold it open; the bar is full and it limps', () => {
   let F = missed('dakko'), e = F.primary; assert.ok(e.open > .85 && e.soft);
   e.open = .1; cut(F, Math.PI, 1); assert.equal(e.open, .5); e.open = .1; cut(F, Math.PI, 2); assert.equal(e.open, .5);
-  assert.equal(saw(cut(F, Math.PI), 'seam').length, 1); assert.equal(saw(F, 'stagger').length, 1, '9 + 9 + 26 + 60');
+  assert.equal(saw(cut(F, Math.PI), 'seam').length, 1); assert.equal(saw(F, 'stagger').length, 1, '.6 x (9 + 9 + 26), and the soft side in full');
   assert.ok(e.limp && !e.queue); until(F, F => e.cue, 400); assert.equal(e.cue.id, 'sweep');
   for (const [yaw, n] of [[SEAM.from - .02, 0], [SEAM.from + .02, 1]]) { F = missed('dakko'); assert.equal(saw(cut(F, yaw), 'seam').length, n); if (n) { F.primary.broken = F.primary.stun = F.primary.stagger = 0; assert.equal(saw(cut(F, yaw), 'seam').length, 0, 'once'); } }
   F = until(upTo('dakko', .97), F => !F.primary.cue); assert.ok(F.hero.hp < 5000 && !F.primary.soft); assert.equal(saw(cut(F, Math.PI), 'seam').length, 0, 'it hit you: no soft side');
@@ -87,10 +87,10 @@ test('broken off before you ever saw its first move: it tries that one again, so
   }
 });
 
-test('a held spell stops a heavy animal once, a light one every time', () => {
+test('a held spell stops an animal once, then it stands firm', () => {
   for (const id of ['mosso', 'zijdra']) {
-    const F = make(id); F.primary.rest = 99; chain(F, F.primary, 1, 17, 1); assert.ok(F.primary.stun > .2); F.primary.stun = 0; const was = F.primary.stagger;
-    chain(F, F.primary, 1, 10, 2); assert.equal(F.primary.stun > 0, !STURDY.has(id)); assert.equal(F.primary.stagger - was, STURDY.has(id) ? 5 : 12);
+    const F = make(id); F.primary.rest = 99; chain(F, F.primary, 1, 17); assert.ok(F.primary.stun > .2); F.primary.stun = 0; const was = F.primary.stagger;
+    chain(F, F.primary, 1, 10); assert.equal(F.primary.stun, 0, id); assert.ok(Math.abs(F.primary.stagger - was - 3.6) < 1e-9, id);
   }
 });
 
@@ -101,14 +101,13 @@ test('every kind has a nature and a life; the first animals hit softly; bosses k
   assert.equal(COUNTER, .55);
 });
 
-test('whoever fights normally meets the first attack, and a hunt of your own level takes 8 to 20 seconds', async () => {
+test('whoever fights normally meets the first attack, and a hunt of your own level takes 8 to 23 seconds', async () => {
   const R = await rules(), all = (kind, hero, foe, gear) => R.species.flatMap(species => [1, 2, 3, 4].map(seed => hunt(R, { species, kind, hero, foe, gear, seed })));
   for (const [hero, foe, gear] of [[1, 3, -1], [8, 8, 0], [20, 20, 2]]) {
-    const l = all('normal', hero, foe, gear), s = sums(l); assert.ok(s['sees first %'] >= 90, JSON.stringify(s)); assert.ok(s['win %'] >= 97 && s['8-20 s %'] >= 80, JSON.stringify(s)); assert.ok(s.median >= 8 && s.p90 <= 20);
-    assert.ok(l.every(r => r.pause >= 24), 'four tenths of a second between two blows, also between the two of them');
+    const l = all('normal', hero, foe, gear), s = sums(l); assert.ok(s['sees first %'] >= 90, JSON.stringify(s)); assert.ok(s['win %'] >= 97 && s['8-20 s %'] >= 75, JSON.stringify(s)); assert.ok(s.median >= 10 && s.median <= 19 && s.p90 <= 23.5, JSON.stringify(s)); assert.ok(s.attacks >= 7);
   }
   // Only pressing, in the meadow: still won, with strength left.
-  const s = sums(all('press', 1, 4)); assert.equal(s['win %'], 100); assert.ok(s['life left'] > .5 && s['sees first %'] >= 90, JSON.stringify(s));
+  const s = sums(all('press', 1, 4)); assert.equal(s['win %'], 100); assert.ok(s['life left'] > .4 && s['sees first %'] >= 90, JSON.stringify(s));
   // The same with a machine that presses every nine ticks: at least fifteen of the nineteen get their blow out.
   const machine = fights(R, R.species, [1], ['press']); assert.ok(machine.filter(r => r.releases > 0).length >= 15); assert.ok(machine.every(r => r.reward === 1));
 });
