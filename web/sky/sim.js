@@ -352,7 +352,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     // ropes: whoever touches one in the air holds on
     if (!p.ground && p.stun <= 0 && p.vineT <= 0 && !p.bot) for (const v of C.vines) if (Math.abs(p.z - v.z) < v.L && Math.abs(p.x - v.x) < 0.95 * (v.grab || 1)) { // grab: a rope that is kinder than the others
       const a = v.ang(W.t), k = v.grab || 1, u = (v.y - p.y - 1) / Math.cos(a); if (u < v.L - 2.4 * k || u > v.L + 0.5 * k) continue;
-      if (Math.abs(p.z - (v.z - Math.sin(a) * u)) < 1.1 * k) { p.vine = v; p.vineK = v.grab ? 0.12 : 1; p.vineL = clamp(u, v.L - 1.8, v.L - 0.1); loosen(p); emit('grab', p); break; }
+      if (Math.abs(p.z - (v.z - Math.sin(a) * u)) < 1.1 * k) { p.vine = v; p.vineK = v.grab ? 0.06 : 1; p.vineL = clamp(u, v.L - 1.8, v.L - 0.1); loosen(p); emit('grab', p); break; }
     }
 
     after(p);
@@ -361,7 +361,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
   // Hanging on a rope: it swings on the clock of the race. Jump lets go, with its speed.
   function swing(p, inp, mx, mz) {
     const v = p.vine, a = v.ang(W.t), w = (v.ang(W.t + 0.02) - v.ang(W.t - 0.02)) / 0.04, L = p.vineL, co = Math.cos(a), si = Math.sin(a);
-    const k = p.vineK = Math.min(1, (p.vineK ?? 1) + DT * 3.5); p.x += (v.x - p.x) * 0.3 * k; p.z += (v.z - si * L - p.z) * k; p.y += (v.y - co * L - 1 - p.y) * k; /* a rope you catch from afar pulls you in, it does not snap */ p.vx = 0; p.vz = -co * L * w; p.vy = si * L * w; p.ground = null; p.air = 1; p.sway = a;
+    const k = p.vineK = Math.min(1, (p.vineK ?? 1) + DT * 2); p.x += (v.x - p.x) * 0.3 * k; p.z += (v.z - si * L - p.z) * k; p.y += (v.y - co * L - 1 - p.y) * k; /* a rope you catch from afar pulls you in, it does not snap */ p.vx = 0; p.vz = -co * L * w; p.vy = si * L * w; p.ground = null; p.air = 1; p.sway = a;
     p.yaw += wrap((Math.abs(mx) + Math.abs(mz) > 0.3 ? Math.atan2(mx, mz) : Math.PI) - p.yaw) * 0.2;
     if (p.buffer > 0 || p.act > 0 || p.stun > 0) {
       p.vine = null; p.vineT = 0.55; p.vz = clamp(p.vz * 1.15 + mz * 3, -P.MOST, P.MOST); p.vx = mx * 5; p.vy = Math.max(0, p.vy) * 0.6 + 7.6; p.cut = false; p.jumps = 1; p.buffer = 0; if (p.act <= 0) emit('letgo', p);
