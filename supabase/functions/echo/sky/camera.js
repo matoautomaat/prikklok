@@ -10,7 +10,7 @@
 // cam.sky: a land with something high in the air asks the lens to look up so much (radians; below 0: down), it goes there softly.
 // cam.indoors = 0..1: between walls (ROOM), softly from one to the other. cam.walls = [solids]: a house is near; the lens never goes through these and never
 // comes closer to them than a hand (lens.js): indoors it stays in the room with you, outside it stays outside. cam.view = { dist, up }: what you play there wants its own distance.
-// cam.view.calm (a fight): what comes between only goes thin at first (world.js). Still there after so many seconds: then the lens steps aside, and only when that is not enough closer.
+// cam.view.calm (a fight): what comes between only goes thin at first (world.js). Still there after so many seconds: then the lens steps aside, and only behind the land or a wall, or where it would stand in something, it comes closer.
 //
 // Everything it does is a handful of numbers (a point, a turn, a distance, a
 // width) and each of them follows its goal like a well-damped spring. No
@@ -50,17 +50,24 @@ export function inside(s, x, y, z) { // is this point in something, or right at 
 }
 // How far you can go from a in the direction of b before you meet something: 0..1.
 clear.skip = false; // the walls of the house near you are for lens.js
+clear.firm = false; // only what never opens around you: the land and walls
 export function clear(C, ax, ay, az, bx, by, bz) {
   clear.wall = 0;
   const l = Math.hypot(bx - ax, by - ay, bz - az), n = Math.ceil(l / 0.3);
   for (let i = 1; i <= n; i++) {
     const u = i / n, x = ax + (bx - ax) * u, y = ay + (by - ay) * u, z = az + (bz - az) * u;
-    for (const s of C.near(x, z)) if ((!s.gone || s.lens) && !s.rail && !(s.through?.on && !s.wall) && !(clear.skip && s.wall) && big(s) && inside(s, x, y, z) && !inside(s, ax, ay, az)) { clear.wall = !s.through ? 0 : s.through.on ? 2 : 1; return (i - 1) / n; }
+    for (const s of C.near(x, z)) if ((!s.gone || s.lens) && !s.rail && !(s.through?.on && !s.wall) && !(clear.skip && s.wall) && !(clear.firm && s.kind !== 'land' && !s.wall && !s.lens && !s.through) && big(s) && inside(s, x, y, z) && !inside(s, ax, ay, az)) { clear.wall = !s.through ? 0 : s.through.on ? 2 : 1; return (i - 1) / n; }
   }
   return 1;
 }
 // Is the lens itself in something? Then there is nothing to wait for.
 const stuck = (C, x, y, z) => { for (const s of C.near(x, z)) if (!s.gone && !s.rail && !s.through?.on && big(s) && inside(s, x, y, z)) return true; return false; };
+// How long the arm can be when a rock or a tree in the way goes thin: up to the land or a wall, and never with the lens in something. least: what it is anyway
+function arm(C, ax, ay, az, bx, by, bz, least) {
+  clear.firm = true; let u = clear(C, ax, ay, az, bx, by, bz); clear.firm = false;
+  while (u > least && stuck(C, ax + (bx - ax) * u, ay + (by - ay) * u, az + (bz - az) * u)) u -= 0.04;
+  return Math.max(u, least);
+}
 export const PATIENCE = 0.15, FREE = 0.25; // so long in the way before the lens moves; so long free before it goes back
 // the ground right under a point, only where you could stand: how high the lens must stay
 function groundUnder(C, x, z, y) { let t = -1e9; for (const s of C.near(x, z)) if (!s.gone && s.kind === 'land' && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > t && y > h - s.h * 0.5) t = h; } return t; }
@@ -189,13 +196,14 @@ export function createCamera(camera) {
       const q = Math.max(0.03, pitch), ce = Math.cos(q) * want, up = hy + Math.sin(q) * want, ray = a => clear(C, p.x, hy, p.z, X - Math.sin(yw + a) * ce, up, Z - Math.cos(yw + a) * ce), step = 1.15 / want; clear.skip = !!walls; let free = ray(0), side = 0; const wall = clear.wall; // the wall of a house: 1: there is no going through it, however near you stand. 2: you are indoors, the lens stays in the room as far as that gives a view; what is still before it opens (world.js)
       const calm = !!cam.view?.calm && !walls && !snap;
       if (free === 1) { if (cam.hold <= 0) cam.wait = 0; } else if (calm && (cam.wait += dt) < PATIENCE && !stuck(C, X - Math.sin(yw) * ce, up, Z - Math.cos(yw) * ce)) free = 1;
-      if (free < 1) { const l = ray(-step), r = ray(step); if (l === 1 || r === 1) { side = l < 1 || r === 1 && S.side.x >= 0 ? step : -step; free = 1; } else free = Math.max(free, l, r); }
+      if (free < 1) { const l = ray(-step), r = ray(step); if (l === 1 || r === 1) { side = l < 1 || r === 1 && S.side.x >= 0 ? step : -step; free = 1; } else free = Math.max(free, l, r); if (calm && free < 1) free = arm(C, p.x, hy, p.z, X - Math.sin(yw) * ce, up, Z - Math.cos(yw) * ce, free); }
       if (side) { cam.aside = side; if (calm) cam.hold = FREE; } else if (calm && free === 1 && cam.hold > 0) side = cam.aside; // free for a moment is not free
       else cam.aside = 0;
       follow1(S.side, side, side ? 6 : 1.8, dt); const close = Math.max(wall === 1 ? 0.9 : wall ? 3.1 : 1.9, free * want); cam.hold = free < 1 ? FREE : cam.hold - dt;
       if (snap) { put(S.free, close); put(S.side, side); } else if (free < 1 && close < S.free.x || cam.hold > 0) follow1(S.free, clamp(close, S.free.x - 1.2, S.free.x), 10, dt); /* the end of the spring is never far off: it cannot start with a jerk */ else follow1(S.free, want + 0.6, 2.2, dt);
       if (S.free.x > want + 0.6) put(S.free, want + 0.6); const soft = Math.max(0, 0.6 - Math.abs(want - S.free.x)); want = Math.min(want, S.free.x) - soft * soft / 2.4; /* the smaller of the two, with a round corner */ yw = turn(yw + S.side.x); clear.skip = false;
-      if (want < 2.4 && pitch < 0.6 && !walls) { const p2 = mix(pitch, 0.6, clamp((2.4 - want) / 1.3, 0, 1)); want *= Math.cos(pitch) / Math.cos(p2); pitch = p2; } // a wall right behind you: up along it, so you still see where you are
+      if (calm && want < 3.6 && pitch < 1.1) { const p2 = mix(pitch, 1.1, clamp((3.6 - want) / 1.7, 0, 1)); want *= Math.cos(pitch) / Math.cos(p2); pitch = p2; } // in a fight: high along it, over the edge of what stands behind you
+      else if (want < 2.4 && pitch < 0.6 && !walls) { const p2 = mix(pitch, 0.6, clamp((2.4 - want) / 1.3, 0, 1)); want *= Math.cos(pitch) / Math.cos(p2); pitch = p2; } // a wall right behind you: up along it, so you still see where you are
     }
     // ---- between the walls (lens.js): how far back, and how high
     if (walls) {
