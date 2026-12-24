@@ -35,3 +35,6 @@ export function createLair({ C, p, land, tickets, hero, sees, reach, clock }) {
   }
   return { near, hand, update, mood, turns, ticket, rest(s) { still = Math.max(still, s); eye = null; }, begun() { eye = null; }, get eye() { return eye?.g.id || null; }, all };
 }
+
+// After a win the giant lies down on its own place again. Are you standing there, or so close that the lens would be inside it?
+export const inItsPlace = (g, me) => Math.hypot(me.x - g.x, me.z - g.z) < .8 * Math.hypot(g.stand.x - g.x, g.stand.z - g.z);
