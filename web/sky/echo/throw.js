@@ -97,7 +97,7 @@ export async function createThrow({ C, w, cam, me, p, X, ui, audio, fx, store, s
   // ---------------------------------------------------------------- lanterns: one in use (L), the others lie where they fell
   const lying = [], spare = []; let L = null, T = 0, dead = false;
   const lamp = kind => { const m = spare.pop() || new THREE.Mesh(geoOf(kind), paint); m.geometry = geoOf(kind); m.name = 'lantern'; m.castShadow = false; m.visible = true; m.rotation.set(0, 0, 0); m.scale.setScalar(1); if (!m.parent) scene.add(m); return { m, kind, x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, spin: 0, t: 0, phase: 'air' }; };
-  const drop = o => { if (!o) return; o.m.visible = false; scene.remove(o.m); spare.push(o.m); const i = lying.indexOf(o); if (i >= 0) lying.splice(i, 1); if (L === o) L = null; };
+  const drop = o => { if (!o || o.off) return; o.off = true; o.m.visible = false; scene.remove(o.m); spare.push(o.m); const i = lying.indexOf(o); if (i >= 0) lying.splice(i, 1); if (L === o) L = null; };
   const bag = () => store.state.bag.lanterns || {}, lent = k => lying.filter(o => o.kind === k).length + (L && L.kind === k && !L.paid ? 1 : 0), have = k => max(0, (bag()[k] | 0) - lent(k)), all = () => KINDS.reduce((n, k) => n + have(k), 0);
   let kind = 'paper'; const pick = () => { if (!have(kind)) kind = KINDS.find(k => have(k)) || kind; return have(kind) > 0; };
 
@@ -178,7 +178,7 @@ export async function createThrow({ C, w, cam, me, p, X, ui, audio, fx, store, s
     if (!o.end && n >= 0) { const go = o.a ? clamp(o.a.sways | 0, 1, 3) : 3; if (i < go) { if (i !== o.sway) { o.sway = i; const pitch = [0.75, 0.94, 1.12][i]; say('chime', { vol: 0.42, pitch }); say('pick', { vol: 0.14, pitch: pitch * 0.7 }); fx?.burst('fireflies', o.cx, o.cy + o.h * 0.6, o.cz, { n: 3 }); input?.tick?.(8); } const f = n - i; tilt = sin(f * TAU) * (1 - f * 0.35) * 0.24 * (i % 2 ? -1 : 1); a += 0.14 * sin(f * PI); } else if (known) { o.end = u; finish(o); } else { a += 0.1 * sin(u * 4); tilt = sin(u * 2.2) * 0.06; if (u > 9) { o.e = { code: 'network' }; o.left = true; o.end = u; finish(o); } } } // no answer yet: it hangs there quietly
     if (o.end) { const v = u - o.end; if (o.a?.ok) { col.lerp(gold, ease(v / 0.25)); if (v < 0.5) k = 1 + 0.12 * sin(v / 0.5 * PI); else { k = 1 - ease((v - 0.5) / 0.35); a *= 1 - ease((v - 0.6) / 0.5); } if (v > 0.5 && !o.done) { o.done = true; joy(o); } if (v > 1.15) return over(o); }
       else { k = 1 - ease(v / 0.35); a *= 1 - ease((v - 0.25) / 0.55); if (v > 0.16 && !o.done) { o.done = true; no(o); } if (v > 0.85) return over(o); } }
-    if (!o.done) W?.lift(o.id, up, 0); petals.visible = a > 0.01; petals.position.set(o.cx, o.cy + (o.done ? 0 : up * 0.7), o.cz); petals.rotation.set(tilt * cos(cam.yaw), T * 0.12, -tilt * sin(cam.yaw) * -1); petals.rotation.x = tilt * 0.6; petals.rotation.z = tilt; F.set(k, o.r, o.h, col, clamp(a), out);
+    if (!o.done) W?.lift(o.id, up, 0); petals.visible = a > 0.01; petals.position.set(o.cx, o.cy + (o.done ? 0 : up * 0.7), o.cz); petals.rotation.set(tilt * 0.6, T * 0.12, tilt); F.set(k, o.r, o.h, col, clamp(a), out);
     if (o.a || !o.e) { const s = o.end ? max(0, 1 - (u - o.end) / 0.35) : 1, h = mix(o.y, o.cy + up + top + 0.12, min(1, u * 6)); o.m.visible = s > 0.02; o.m.position.set(mix(o.x, o.cx, min(1, u * 6)) - sin(tilt) * 0.2, h + 0.03 * sin(T * 2.4), mix(o.z, o.cz, min(1, u * 6))); o.m.rotation.set(0, T * 0.7, tilt); o.m.scale.setScalar(max(0.01, s * 0.82)); }
   }
   function finish(o) { if (o.a?.ok) say('friend', { vol: 0.8 }); else say('chime', { vol: 0.3, pitch: 0.56 }); }
@@ -188,7 +188,7 @@ export async function createThrow({ C, w, cam, me, p, X, ui, audio, fx, store, s
     if (a) { const saw = !o.unseen && (o.o.seen || 0) >= 0.55; o.o.seen = 1; W?.hop(o.id); on.lost?.(o.q, { ...a, why: saw && !a.why ? null : a.why, saw }); return; }
     W?.free(o.id); o.lost = true; const e = o.e; if (e?.code === 'gone') W?.scare?.(o.id); on.refused?.(e, o.q); // nothing is lost: the lantern lies there again
   }
-  function over(o) { petals.visible = false; if (o.a || !o.lost) return drop(o); o.phase = 'air'; o.t = 0; o.x = o.cx + 0.5; o.y = o.cy + o.h + 0.5; o.z = o.cz; o.vx = o.vy = o.vz = 0; o.m.visible = true; o.m.scale.setScalar(0.8); o.cold = 1; if (o.left) { o.left = o.left && !o.a; } }
+  function over(o) { petals.visible = false; if (o.a || !o.lost) return drop(o); o.phase = 'air'; o.t = 0; o.x = o.cx + 0.5; o.y = o.cy + o.h + 0.5; o.z = o.cz; o.vx = o.vy = o.vz = 0; o.m.visible = true; o.m.scale.setScalar(0.8); o.cold = 1; }
 
   // ---------------------------------------------------------------- every picture
   let trailT = 0, eyeK = 0, eyeOn = null;
