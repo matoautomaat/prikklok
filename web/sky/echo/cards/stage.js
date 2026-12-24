@@ -227,7 +227,7 @@ export function createStage(X) {
   }
   function hosts(id) { const h = HOST[id], key = h ? id : ''; if ((host?.key || '') === key) return; host?.free(); host = null; if (h && F) { host = somebody('host', { kind: h[0], variant: h[1].variant, size: 1, c: '#ffe0a0', c2: '#ffffff', up: { imp: 0.3, butler: 0.1 }[h[0]] }, h[1]); host.key = id; layers(); } }
   const music = id => X.audio?.music?.(FIGHT[id] ? 'battle' : null);
-  function foes_(l) { for (const a of foes) a.free(); aim(null); foes = (l || []).slice(0, 3).map((q, i) => { const d = FOES[q.id] || FOES.armour, a = somebody(i, d); a.shown = 0; a.id = q.id; if (q.out || q.hp === 0) a.out = true; else { tween('fade' + i, 0.45, k => { a.shown = k; a.oy = (1 - out(k)) * (d.far ? 0.5 : 0); }); if (d.kind === 'armour') a.act('wake', 0, { speed: 2.2 }); } if (q.risen) a.a?.glow(1.6); return a; }); if (foes.length) { host?.free(); host = null; } layers(); arrange(); }
+  function foes_(l) { for (const a of foes) a.free(); aim(null); if (F?.group) (F.group.userData ||= {}).first = !!l?.length; /* in a fight their paint is made ready before that of the room */ foes = (l || []).slice(0, 3).map((q, i) => { const d = FOES[q.id] || FOES.armour, a = somebody(i, d); a.shown = 0; a.id = q.id; if (q.out || q.hp === 0) a.out = true; else { tween('fade' + i, 0.45, k => { a.shown = k; a.oy = (1 - out(k)) * (d.far ? 0.5 : 0); }); if (d.kind === 'armour') a.act('wake', 0, { speed: 2.2 }); } if (q.risen) a.a?.glow(1.6); return a; }); if (foes.length) { host?.free(); host = null; } layers(); arrange(); }
   function aim(i) { chosen = i === undefined ? null : i; ring.visible = chosen !== null && !!foes[chosen] && !foes[chosen].out; }
 
   // ---- every picture
@@ -248,7 +248,7 @@ export function createStage(X) {
     fadeTo(1, 130); await new Promise(r => setTimeout(r, 140)); if (gone) return; begin(); fadeTo(0, 320); setTimeout(() => { veil?.remove(); veil = null; }, 420);
   }
   function begin() {
-    S0.p = camera.position.clone(); S0.q = camera.quaternion.clone(); S0.fov = camera.fov; S0.near = camera.near; S0.mask = camera.layers.mask; S0.sun = look.sun.layers.mask; S0.hemi = look.hemi.layers.mask; before = scene.onBeforeRender; after = scene.onAfterRender; scene.onBeforeRender = shine; scene.onAfterRender = dim; look.sun.layers.enable(LAYER); look.hemi.layers.enable(LAYER); on = true; room('class'); X.sound?.quiet?.(true); stop_ = ui.each(update);
+    S0.p = camera.position.clone(); S0.q = camera.quaternion.clone(); S0.fov = camera.fov; S0.near = camera.near; S0.mask = camera.layers.mask; S0.sun = look.sun.layers.mask; S0.hemi = look.hemi.layers.mask; before = scene.onBeforeRender; after = scene.onAfterRender; scene.onBeforeRender = shine; scene.onAfterRender = dim; look.sun.layers.enable(LAYER); look.hemi.layers.enable(LAYER); on = true; { const f = flag(); f.node.visible = false; made.push({ dispose: f.free }); } /* unseen: so its paint is ready when it comes */ room('class'); X.sound?.quiet?.(true); stop_ = ui.each(update);
     S0.faces = X.faces; if (S0.faces?.pump) { const f = S0.pump = S0.faces.pump; S0.faces.pump = function (...a) { camera.layers.mask = S0.mask; try { return f.apply(this, a); } finally { if (on) camera.layers.mask = MASK; } }; } // the round portraits are painted in the world outside, with this same camera
   }
   function leave() {
