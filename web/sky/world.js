@@ -221,12 +221,19 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
   }
 
   // Prepare every material, model and picture now, so the first look at something new never stutters.
-  async function warm() { // drawn very small: it is about what the card has to know, nobody sees this picture
+  // the first drawing of everything, in portions: between them the page lives, and tell(0..1) says what the graphics card has really done (the bar)
+  async function bits(tell) {
+    const l = [], met = new Set(), gl = renderer.getContext(); let all = 0; scene.traverse(o => { if (!o.isMesh && !o.isPoints) return; const m = Array.isArray(o.material) ? o.material[0] : o.material, w = met.has(m) ? 1 : 12; met.add(m); all += w; l.push([o, o.layers.mask, w]); }); // a material that is new is the dear part
+    const done = async f => { if (!f) return; const t = performance.now(); while (!gl.isContextLost() && gl.clientWaitSync(f, 0, 0) === gl.TIMEOUT_EXPIRED && performance.now() - t < 4000) await new Promise(r => setTimeout(r, 4)); gl.deleteSync(f); };
+    let before = null, i = 0, sum = 0; const N = 8;
+    try { for (let k = 1; k <= N; k++) { for (const q of l) q[0].layers.mask = 0; for (; i < l.length && (k === N || sum < all * k / N); i++) { l[i][0].layers.mask = l[i][1]; sum += l[i][2]; } look.render(0); const f = gl.fenceSync?.(gl.SYNC_GPU_COMMANDS_COMPLETE, 0); gl.flush(); await done(before); before = f; tell((k - 1) / N); await new Promise(r => setTimeout(r, 0)); } await done(before); } finally { for (const [o, m] of l) o.layers.mask = m; }
+  }
+  async function warm(tell = () => {}) { // drawn very small: it is about what the card has to know, nobody sees this picture
     CULL.every = true; cull(); try { await (look.compile ? look.compile() : renderer.compileAsync?.(scene, camera)); } catch { renderer.compile(scene, camera); } await Promise.race([look.ready, new Promise(r => setTimeout(r, 6000))]); // the painted sky, but never wait for ever
     // and the shadows of every kind of mesh, also the kinds that only come later (many of one thing, with or without a colour of their own)
     const g = keep(new THREE.BoxGeometry(0.01, 0.01, 0.01)), mt = look.toon({ kind: 'plain' }), spare2 = [new THREE.Mesh(g, mt), new THREE.InstancedMesh(g, mt, 1), new THREE.InstancedMesh(g, mt, 1)]; spare2[2].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); for (const m of spare2) { m.castShadow = m.receiveShadow = true; m.position.set(now.x, now.y - 3, now.z); scene.add(m); }
     const was = []; CULL.every = true;
-    scene.traverse(o => { if (o.isMesh || o.isPoints) { was.push([o, o.frustumCulled]); o.frustumCulled = false; } }); cull(); look.resize(W0, H0, 0.1); look.render(0); resize(true); CULL.every = false; for (const [o, v] of was) o.frustumCulled = v; for (const m of spare2) m.removeFromParent(); look.meet?.(true); // from now on nothing new is drawn before it is ready
+    scene.traverse(o => { if (o.isMesh || o.isPoints) { was.push([o, o.frustumCulled]); o.frustumCulled = false; } }); cull(); look.resize(W0, H0, 0.1); tell(0.2); await bits(k => tell(0.2 + 0.8 * k)); resize(true); CULL.every = false; for (const [o, v] of was) o.frustumCulled = v; for (const m of spare2) m.removeFromParent(); look.meet?.(true); // from now on nothing new is drawn before it is ready
   }
 
   // ------------------------------------------------------------ every picture

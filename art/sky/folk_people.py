@@ -8,6 +8,7 @@ HERE = os.path.dirname(os.path.abspath(__file__)); sys.path[:0] = [HERE]
 import village as V
 from village import dress, straps, bag, scarf, both_, w, m, c, hexa, mix, tones, DARKB, HAZEL, BLUE, BROWN, T, S, L, Q, HA, CO, SH, SO, BE
 from cloth_who import *
+paint = V.paint
 import body_list, head_who, cloth_who, crowd, face_paint as FP
 import cloth as CL
 KEEP = os.path.join(tempfile.gettempdir(), 'folk_kit'); os.makedirs(KEEP, exist_ok=True)
