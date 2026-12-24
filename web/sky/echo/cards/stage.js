@@ -41,8 +41,8 @@ const HOST = { shop: ['butler', { move: 'serve' }], smith: ['knight', { variant:
 const FOES = {
   armour: { kind: 'armour', size: 0.92, c: '#8fd0ff', c2: '#eef8ff', r: 0.45 }, squire: { kind: 'armour', variant: 1, size: 1.14, c: '#7ae0d8', c2: '#e8fffb', r: 0.55 }, commander: { kind: 'armour', variant: 1, size: 1.34, c: '#ff8a5c', c2: '#ffe2b0', r: 0.65, crown: true },
   regular: { kind: 'knight', variant: 1, size: 1, c: '#cfe0f4', c2: '#ffffff', r: 0.4 }, banner: { kind: 'banner', c: '#ff7a4a', c2: '#ffe08a', r: 0.55, h: 2.05, fire: true },
-  shade: { kind: 'imp', size: 1.25, far: true, c: '#8af0d6', c2: '#efffff', r: 0.42, up: 0.36 }, sprite: { kind: 'lantern', size: 0.92, far: true, c: '#ffb84a', c2: '#fff0c0', r: 0.4, up: 0.4, fire: true }, cook: { kind: 'butler', size: 0.94, far: true, c: '#ffd8a0', c2: '#fffbe8', r: 0.46, up: 0.1, lit: 1.5 },
-  drake: { kind: 'dragon', variant: 0, size: 0.42, far: true, c: '#ffb03a', c2: '#fff0a8', r: 0.6, h: 1.45, fire: true },
+  shade: { kind: 'imp', size: 1.25, far: true, c: '#8af0d6', c2: '#efffff', r: 0.42, up: 0.36 }, sprite: { kind: 'lantern', size: 0.92, far: true, c: '#ffb84a', c2: '#fff0c0', r: 0.4, up: 0.4, fire: true, lit: 1.3 }, cook: { kind: 'butler', size: 0.94, far: true, c: '#ffd8a0', c2: '#fffbe8', r: 0.46, up: 0.1, lit: 1.5 },
+  drake: { kind: 'dragon', variant: 2, size: 0.42, far: true, c: '#ffb03a', c2: '#fff0a8', r: 0.6, h: 1.45, fire: true },
 };
 // how a blow of yours looks
 const LOOK = { slash: ['#d6ecff', '#ffffff', 'spark'], moon: ['#9cc4ff', '#f4faff', 'twinkle'], petals: ['#ffb0c8', '#fff2f6', 'petal'], heart: ['#ff7a8c', '#ffe6d0', 'petal'], fire: ['#ff8a38', '#ffe28a', 'flame'], beast: ['#8fe08a', '#f4ffe0', 'leaf'], bolt: ['#a6b4ff', '#eef0ff', 'twinkle'] };
