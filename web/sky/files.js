@@ -189,7 +189,7 @@ export const FILES = {
   'people/lan_7.webp': '42641a8e623y5e',
   'people/lan_7f.webp': '7d3230122esn2',
   'people/lan_7s.webp': 'a14d4db95021jm',
-  'people/lan_own.pack': '0ad2e52bb1c72',
+  'people/lan_own.pack': 'f667cf29cdc72',
   'people/masker_0.webp': 'a33a05663516j2',
   'people/masker_0f.webp': '904a4395cac8c',
   'people/masker_0s.webp': '59c2f69fa7ks0',
