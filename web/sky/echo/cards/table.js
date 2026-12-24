@@ -33,7 +33,7 @@ const SOFT = s => s.replace(/^(Spiegel|Groei|Dumpling|Ranken|Vuur|Sterren|Maan|Z
 export function createTable({ X, stage, leave = () => {} }) {
   const { ui, t } = X, el = ui.layer('cc'), doc = el.ownerDocument, win = doc.defaultView, tx = p => t.of(p), G = R.openCards({ who: X.save?.who, box: safe(), creatures: X.store?.state?.creatures || [] });
   const calm = win.matchMedia?.('(prefers-reduced-motion: reduce)').matches, touch = () => ui.root.classList.contains('is-touch'), lying = () => el.clientWidth > el.clientHeight, say = (k, o) => { try { X.audio?.play?.(k, o); } catch { /* it is only a sound */ } };
-  let over = false, done = null, busy = false, next = null, held = null, drag = null, shown = null, raf = null, room = '', pops = 0, warmed = null; const undo = [], timers = new Set();
+  let over = false, done = null, busy = false, doing = '', kept = 0, next = null, held = null, drag = null, shown = null, raf = null, room = '', pops = 0, warmed = null; const undo = [], timers = new Set();
   function safe() { try { return win.localStorage; } catch { return null; } }
   const on = (o, k, f, how) => { o.addEventListener(k, f, how); undo.push(() => o.removeEventListener(k, f, how)); }, later = (f, ms) => { const id = win.setTimeout(() => { timers.delete(id); if (!over) f(); }, ms); timers.add(id); return id; }, wait = ms => new Promise(r => later(r, ms));
   const make = (cls, html, to, tag = 'div') => { const e = doc.createElement(tag); e.className = cls; e.innerHTML = html; to?.append(e); return e; };
@@ -48,8 +48,8 @@ export function createTable({ X, stage, leave = () => {} }) {
   // ------------------------------------------------------------ one card
   // now: what the rules say it would do at this moment (its numbers can be higher than on the paper)
   function signs(id, plus, now) {
-    return R.cardSigns(id, plus).map(({ s, n, times }) => {
-      let v = n, up = ''; if (now?.ok && s === 'hit' && now.hits?.length) { v = now.hits[0].n; up = v > n ? 'is-up' : v < n ? 'is-down' : ''; } else if (now?.ok && s === 'armour' && now.armour > n) { v = now.armour; up = 'is-up'; }
+    return R.cardSigns(id, plus).map(({ s, n, times, grow }) => {
+      let v = n, up = ''; const hit = now?.ok && !grow && (s === 'hit' || s === 'pal') ? now.hits?.find(h => (h.from === 'pal') === (s === 'pal')) : null; if (hit) { v = hit.n; up = v > n ? 'is-up' : v < n ? 'is-down' : ''; } else if (now?.ok && s === 'armour' && now.armour > n) { v = now.armour; up = 'is-up'; }
       return `<i class="cc-sg is-${s} ${up}">${SIGN[s] || ''}${v == null || s === 'mirror' ? '' : `<em>${v}${times > 1 ? `<s>×${times}</s>` : ''}</em>`}</i>`;
     }).join('');
   }
@@ -106,7 +106,7 @@ export function createTable({ X, stage, leave = () => {} }) {
 
   // ------------------------------------------------------------ a card in your fingers
   function lift(uid) {
-    if (uid === held && uid) return; const was = held; held = uid; for (const e of HAND.children) { const y = e.dataset.uid === uid; e.classList.toggle('is-held', y); e.setAttribute('aria-pressed', y); }
+    if (uid === held && uid) return; if (uid && ![...HAND.children].some(e => e.dataset.uid === uid && !e.classList.contains('is-away'))) return; /* by key, while the others move: that card is not on the table yet */ const was = held; held = uid; for (const e of HAND.children) { const y = e.dataset.uid === uid; e.classList.toggle('is-held', y); e.setAttribute('aria-pressed', y); }
     const q = uid && B()?.hand.find(c => c.uid === uid); BIG.classList.toggle('is-on', !!q); BIG.style.translate = ''; BIG.classList.remove('is-drag', 'is-go');
     if (q) { const e = [...HAND.children].find(c => c.dataset.uid === uid), a = e.getBoundingClientRect(), o = el.getBoundingClientRect(), now = G.look(uid, B().at), no = R.canPlay(G.run, uid); BIG.innerHTML = card(q, { full: true, now, tag: 'div', cls: no ? 'is-dim' : '' }) + (no ? `<small>${esc(tx(no.text))}</small>` : ''); const w = BIG.offsetWidth, x = Math.max(8 + w / 2, Math.min(o.width - 8 - w / 2, a.left - o.left + a.width / 2)); BIG.style.left = `${x}px`; if (!was && !calm) { BIG.classList.remove('is-up'); void BIG.offsetWidth; } BIG.classList.add('is-up'); say('ui_tap', { vol: .22 }); }
     if (B() && shown) { drawEcho(); lose(); stage.aim?.(q && R.cardOf(q.id)?.aim !== false && mine() ? B().at : null); }
@@ -115,8 +115,8 @@ export function createTable({ X, stage, leave = () => {} }) {
   function playIt(at) {
     if (!held || !mine()) return; const why = R.canPlay(G.run, held); if (why) return no(why); const uid = held, b = B(), foe = at != null && b.foes[at]?.hp > 0 ? at : b.at; BIG.classList.add('is-go'); const e = [...HAND.children].find(c => c.dataset.uid === uid); held = null; e?.classList.add('is-away'); later(() => { if (!held) BIG.classList.remove('is-on', 'is-up', 'is-go', 'is-drag'); BIG.style.translate = ''; }, calm ? 0 : 200); act({ do: 'play', uid, at: foe }); hintDone('play');
   }
-  function keepIt() { if (!held) return; const why = R.canKeep(G.run, held); if (why) return no(why); const uid = held; lift(null); act({ do: 'keep', uid }); hintDone('echo'); }
-  function echo() { if (!mine()) return; if (held && !B().echo) return keepIt(); if (B().echo) { lift(null); hintDone('echo'); return act({ do: 'echo', at: B().at }); } note(t('cc.echo.how')); }
+  function keepIt() { if (!held) return; const why = R.canKeep(G.run, held); if (why) return no(why); const uid = held; lift(null); kept = Date.now(); act({ do: 'keep', uid }); hintDone('echo'); }
+  function echo() { if (!mine() || Date.now() - kept < 700) return; /* a tap too many must not let it go at once */ if (held && !B().echo) return keepIt(); if (B().echo) { lift(null); hintDone('echo'); return act({ do: 'echo', at: B().at }); } note(t('cc.echo.how')); }
   function end() { if (!mine()) return; lift(null); hintDone('end'); act({ do: 'end' }); }
   function aim(i) { const b = B(); if (!mine() || !(b.foes[i]?.hp > 0)) return; if (held) return playIt(i); if (b.at !== i) act({ do: 'aim', at: i }); const it = R.intent(b, i); if (it) note(`${tx(b.foes[i].name)}: ${tx(R.intentText(it))}`); hintDone('next'); }
 
@@ -138,8 +138,8 @@ export function createTable({ X, stage, leave = () => {} }) {
 
   // ------------------------------------------------------------ doing something, and seeing it happen
   async function act(a) {
-    if (over) return; if (busy) { next = a; stage.fast?.(true); return; } const before = G.run?.phase, b0 = B(), r = G.act(a); if (r.no) { no(r.no); if (B()) draw(); return; }
-    if (b0 && r.ev?.length) { busy = true; el.classList.add('is-busy'); if (a.do !== 'aim') await tell(r.ev, a); busy = false; el.classList.remove('is-busy'); stage.fast?.(false); if (over) return; }
+    if (over) return; if (busy) { stage.fast?.(true); if (doing !== 'end') next = a; return; } /* while the others move nothing waits: a second tap on Klaar would cost you a whole turn */ const before = G.run?.phase, b0 = B(), r = G.act(a); if (r.no) { no(r.no); if (B()) draw(); return; }
+    if (b0 && r.ev?.length) { busy = true; doing = a.do; if (doing === 'end') END.disabled = true; el.classList.add('is-busy'); if (a.do !== 'aim') await tell(r.ev, a); busy = false; doing = ''; el.classList.remove('is-busy'); stage.fast?.(false); if (over) return; }
     if (B() && G.run.phase === 'battle') { shown = copy(B()); draw(); hints(); if (a.do === 'aim') stage.aim?.(B().at); }
     if (G.run?.phase !== before || !B()) { next = null; return view(); } if (next) { const n = next; next = null; if (n.do !== 'play' && n.do !== 'keep' || B()?.hand.some(q => q.uid === n.uid)) return act(n); }
   }
@@ -262,7 +262,7 @@ export function createTable({ X, stage, leave = () => {} }) {
 
   let sure = 0; const DO = {
     out: () => leave(), again1: () => act({ do: 'again', at: B().at }), mine: bag, shut, end, echo, way: v => { choice.d = v; start(); }, pal: v => { choice.f = +v; start(); }, begin: () => { const f = G.friends[choice.f] || G.friends[0]; G.start({ discipline: choice.d, species: f.species, id: f.id }); say('go', { vol: .4 }); view(); },
-    go: v => act({ do: 'go', to: v }), pick: v => { pickd = pickd === v ? null : v; const y = SHEET.scrollTop; view(); SHEET.scrollTop = y; if (pickd) SHEET.querySelector('.cc-deck [aria-pressed=true]')?.scrollIntoView?.({ block: 'nearest' }); /* a card of the last row not half under the button */ }, take: () => pickd && act({ do: 'take', id: pickd }).then(() => { pickd = null; if (G.run?.phase === 'end') view(); }), skip: () => act({ do: 'take', id: null }),
+    go: v => act({ do: 'go', to: v }), pick: v => { pickd = v; /* a double tap must not put it back */ const y = SHEET.scrollTop; view(); SHEET.scrollTop = y; if (pickd) SHEET.querySelector('.cc-deck [aria-pressed=true]')?.scrollIntoView?.({ block: 'nearest' }); /* a card of the last row not half under the button */ }, take: () => pickd && act({ do: 'take', id: pickd }).then(() => { pickd = null; if (G.run?.phase === 'end') view(); }), skip: () => act({ do: 'take', id: null }),
     rest: () => act({ do: 'rest' }), totemper: () => { sub = 'temper'; pickd = null; fire(); }, temper: () => pickd && act({ do: 'temper', uid: pickd }), back: () => { sub = ''; pickd = null; view(); }, leave: () => act({ do: 'leave' }),
     buy: () => act({ do: 'buy', id: pickd }).then(() => { pickd = null; view(); }), relic: () => act({ do: 'relic' }).then(view), heal: () => act({ do: 'heal' }).then(view), tocut: () => { const c = R.shopOf(G.run).cut; if (!c.ok) { say('ui_tap', { vol: .3, pitch: .55 }); return note(tx(D.NO[G.run.gold < c.price ? 'gold' : 'few'])); } sub = 'cut'; pickd = null; shop(); }, cut: () => act({ do: 'cut', uid: pickd }).then(() => { pickd = null; sub = ''; view(); }), choose: v => act({ do: 'choose', id: v }),
     again: async () => { await act({ do: 'done' }); view(); }, home: async () => { await act({ do: 'done' }); leave(); }, read: v => { const q = G.run.deck.find(c => c.uid === v); OVER.querySelector('.cc-read').textContent = `${tx(R.cardName(q.id, q.plus))}: ${tx(R.cardText(q.id, q.plus))}`; }, drop: (v, b) => { if (!sure || Date.now() - sure > 4000) { sure = Date.now(); b.textContent = t('cc.drop.sure'); return; } sure = 0; G.drop(); view(); },

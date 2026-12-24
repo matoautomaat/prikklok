@@ -190,7 +190,7 @@ DO.end = (run, a, ev) => { if (run.phase !== 'battle' || run.battle.over) return
 export function look(run, uid, at) {
   const b = run.battle; if (!b) return null; const echo = uid === 'echo', again = uid === 'again', c = echo ? b.echo : again ? b.last : b.hand.find(q => q.uid === uid); if (!c) return null;
   const d = CARD[c.id], full = echo || again ? run : { ...run, battle: { ...b, energy: max(b.energy, d.cost) } }, r = act(full, echo || again ? { do: uid, at } : { do: 'play', uid, at }), why = echo || again ? r.no : canPlay(run, uid), o = { ok: !why, no: why, id: c.id, plus: c.plus, cost: echo || again ? 0 : d.cost, energy: max(0, b.energy - (echo || again ? 0 : d.cost)), damage: 0, hits: [], armour: 0, heal: 0, pay: 0, burn: 0, power: 0, draw: 0, kills: [], needsTarget: d.aim && b.foes.filter(f => f.hp > 0).length > 1, kept: !echo && !again && !canKeep(run, uid) };
-  for (const e of r.ev) { if (e.t === 'hit') { o.damage += e.hp; o.hits.push({ to: e.to, n: e.n, hp: e.hp, big: e.big }); } else if (e.t === 'down') o.kills.push(e.who); else if (e.t === 'energy') o.energy += e.n; else if (e.t === 'draw') o.draw += e.uids.length; else if (['armour', 'heal', 'pay', 'burn', 'power'].includes(e.t)) o[e.t] += e.n; }
+  for (const e of r.ev) { if (e.t === 'hit') { o.damage += e.hp; o.hits.push({ from: e.from, to: e.to, n: e.n, hp: e.hp, big: e.big }); } else if (e.t === 'down') o.kills.push(e.who); else if (e.t === 'energy') o.energy += e.n; else if (e.t === 'draw') o.draw += e.uids.length; else if (['armour', 'heal', 'pay', 'burn', 'power'].includes(e.t)) o[e.t] += e.n; }
   return o;
 }
 
