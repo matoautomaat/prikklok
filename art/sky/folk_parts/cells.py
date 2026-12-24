@@ -103,7 +103,7 @@ def spooks(name): # the faces of the paper lantern and of the small one: brush s
         o.paste(c.done(), (i % 2 * a, i // 2 * b))
     return o
 def person(n): # painted by folk_people.py, with its own scales
-    return Image.open(os.path.join(tempfile.gettempdir(), 'folk_kit', n[2:] + '.png')).resize(CELLS[n][2:], Image.LANCZOS)
+    return Image.merge('RGBA', [c.resize(CELLS[n][2:], Image.LANCZOS) for c in Image.open(os.path.join(tempfile.gettempdir(), 'folk_kit', n[2:] + '.png')).split()]) # one by one: together PIL makes black of what is clear
 def sheet(only=None, old=None):
     o = old or Image.new('RGBA', (SHEET, SHEET), (255, 255, 255, 255))
     for n, (x, y, w, h) in CELLS.items():
