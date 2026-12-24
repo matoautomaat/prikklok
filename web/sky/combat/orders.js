@@ -1,5 +1,5 @@
-// The one button for who walks with you. Tap: help now. Hold it: they wait for your tap, or go on by themselves again.
-// The rules decide who helps (rt_assist.js); here is only the button, its ring and one small sign.
+// Who walks with you helps by itself (rt_assist.js). The order is still there on E or on a controller: a tap is help now,
+// held it is wait, or go on. On the glass there is no button for it; here is the small sign, and a button if there is one.
 import { BY_ID, FAMILIES } from '../echo/rules/species.js';
 import { nameOf } from '../echo/rules/grow.js';
 import { icon } from '../icons.js';
@@ -31,31 +31,31 @@ export const HINT = word => word('Tik: help nu · Vasthouden: wachten', '点一�
 const KEY = 'sky.combat.orders'; // the hint goes away for good once you used the button
 
 export function createOrders({ button, sign, word, zh, memory = globalThis.localStorage, settings = {} }) {
-  const face = button.querySelector('.rt-face-of'), dots = button.querySelector('.rt-dots');
+  const face = button?.querySelector('.rt-face-of'), dots = button?.querySelector('.rt-dots');
   let spans = new WeakMap(), timer = 0, shown = null, count = -1, known = true, hinted = 0;
   try { known = !!memory?.getItem(KEY); } catch { /* private window */ }
   const learn = () => { if (known) return; known = true; try { memory?.setItem(KEY, '1'); } catch { /* then it is said once more */ } };
   function say(text, time = 1.5, no = false) {
     if (sign.textContent !== text) sign.textContent = text;
     sign.classList.add('on'); timer = time;
-    if (no && !settings.reduced) button.animate?.([{ translate: '0' }, { translate: '-4px' }, { translate: '4px' }, { translate: '-2px' }, { translate: '0' }], 240);
+    if (no && !settings.reduced) button?.animate?.([{ translate: '0' }, { translate: '-4px' }, { translate: '4px' }, { translate: '-2px' }, { translate: '0' }], 240);
   }
   return {
     begin(F) {
       spans = new WeakMap(); shown = null; count = -1; timer = 0; sign.classList.remove('on');
-      button.hidden = !F.companions.length;
-      hinted = known || button.hidden ? 0 : .8; // not before the first look at the animal
+      if (button) button.hidden = !F.companions.length;
+      hinted = known || !button || button.hidden ? 0 : .8; // not before the first look at the animal
     },
     update(F, events, dt) {
       for (const ev of events) {
-        if (ev.type === 'help') { learn(); button.animate?.([{ filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], 340); }
+        if (ev.type === 'help') { learn(); button?.animate?.([{ filter: 'brightness(1.9)' }, { filter: 'brightness(1)' }], 340); }
         const text = signOf(ev, word); if (!text) continue;
         if (ev.type === 'hold') learn();
         say(text, ev.type === 'hold' ? 2 : 1.5, ev.type === 'nohelp');
       }
       if (hinted > 0 && !known && (hinted -= dt) <= 0) say(HINT(word), 5);
       if (timer > 0 && (timer -= dt) <= 0) sign.classList.remove('on');
-      if (button.hidden) return;
+      if (!button || button.hidden) return;
       const s = readiness(F, spans);
       if (s.first !== shown) { // whose turn it is: the colour of its family, and its name for who listens to the screen
         shown = s.first; const kind = BY_ID[shown.species], name = kind ? nameOf({ species: shown.species, stage: 0 }, zh) : '';

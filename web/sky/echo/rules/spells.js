@@ -74,3 +74,5 @@ export function usesOf(h, id) {
 }
 export const RANKS = [0, 4, 10, 20];
 export const rankOf = uses => uses >= 20 ? 4 : uses >= 10 ? 3 : uses >= 4 ? 2 : 1;
+// What a new traveller begins with. Everything in it opens at level 1.
+export const STARTER_SETS = [[1, 16, 38, 23], [38, 23, 1, 16], [16, 1, 19, 23]];

@@ -2,6 +2,7 @@
 // the referee. No positions, velocities, hit results or independent dodge headings.
 import { MAX_STEPS } from './rules.js';
 import { HELP, HOLD } from './rt_nature.js';
+import { LAST } from '../echo/rules/spells.js';
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const bad = () => { throw Object.assign(new Error('bad'), { code: 'bad' }); };
@@ -10,14 +11,14 @@ const keys = ['attack', 'dodge', 'lock', 'cycle', 'up', 'down', 'escape'];
 const RESERVED = 1 << 7;
 // The first character: which buttons and numbers a recording speaks. Raise it when a control changes its meaning, so an older
 // recording can never be read with newer buttons (HUNT_VERSION guards the same for the whole simulation). 1: with songs and sparing.
-// 2: without songs. 3: with the two orders to who walks with you.
-export const TAPE = '3';
+// 2: without songs. 3: with the two orders to who walks with you. 4: with the eighteen spells.
+export const TAPE = '4';
 const unit = 2 * Math.PI / 1024;
 const angle = yaw => Math.round((yaw % (2 * Math.PI)) / unit) & 1023;
 const radians = i => (i > 512 ? i - 1024 : i) * unit;
 const delta = (a, b) => ((b - a + 512) & 1023) - 512;
 const predict = (before, now) => before < 0 || now < 0 ? now : (2 * now - before) & 1023;
-const validHeld = id => Number.isInteger(id) && id >= 0 && id <= 37;
+const validHeld = id => Number.isInteger(id) && id >= 0 && id <= LAST;
 const validSkill = id => validHeld(id) || id === HELP || id === HOLD; // an order is one press, never held
 
 function pack(input) {

@@ -46,8 +46,8 @@ export function createLessons(memory = { told: () => false, tell() {} }) {
     },
   };
 }
-export function createHints({ root, diamond, word, save, settings }) {
-  const el = document.createElement('div'); el.className = 'rt-hint'; el.setAttribute('role', 'status'); el.innerHTML = '<i></i><b></b>'; root.append(el);
+export function createHints({ root, parent = root, diamond, word, save, settings }) {
+  const el = document.createElement('div'); el.className = 'rt-hint'; el.setAttribute('role', 'status'); el.innerHTML = '<i></i><b></b>'; parent.append(el);
   const lessons = createLessons(save?.told ? { told: k => save.told(k), tell: k => save.tell(k) } : undefined);
   let was = '', lit = null;
   const names = ['A', 'B', 'X', 'Y', 'LB', 'RB', 'LT', 'RT', '', '', 'L3', 'R3', '↑', '↓', '←', '→'];

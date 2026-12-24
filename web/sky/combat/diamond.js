@@ -39,13 +39,14 @@ export function stateOf(F, id) {
   return out;
 }
 
-export function createDiamond({ root, word, zh = false, settings = {}, touch = () => root.classList.contains('is-touch') }) {
+// root: the whole game (sizes and which hand plays); parent: where the buttons go
+export function createDiamond({ root, parent = root, word, zh = false, settings = {}, touch = () => root.classList.contains('is-touch') }) {
   const box = document.createElement('div');
   const ring = '<svg class="rt-ring" viewBox="0 0 64 64" aria-hidden="true"><circle cx="32" cy="32" r="29.500" pathLength="100"/></svg>';
   box.className = 'rt-diamond';
   box.innerHTML = PLACES.map((p, i) => `<button type="button" data-rt-key="skill${i}" class="rt-spell is-${p}"><span class="rt-dull"></span><span class="rt-lit"></span>${ring}<em></em><kbd></kbd></button>`).join('')
     + `<button type="button" data-rt-key="attack" class="rt-weapon" aria-label="${word('Aanvallen', '攻击')}">${glyph('blade')}<kbd></kbd></button>`;
-  root.append(box);
+  parent.append(box);
   const spells = [0, 1, 2].map(i => box.querySelector(`[data-rt-key=skill${i}]`)), weapon = box.querySelector('.rt-weapon');
   const last = spells.map(() => ({})), tags = [weapon, ...spells].map(b => b.querySelector('kbd'));
   let ids = [], calm = 0, hand = '', wide = '';

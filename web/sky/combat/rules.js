@@ -8,6 +8,7 @@ import { assist, companion } from './rt_assist.js';
 import { enemy, foes } from './rt_threats.js';
 import { away, jobs } from './rt_brain.js'; // BRAIN
 import { runFields } from './rt_hits.js';
+import { stepSpells, BREATH } from './rt_spells.js'; // SPELLS
 import { STARTER } from './rt_skills.js';
 import { preview, playHero } from './rt_hero.js';
 export { TIMING } from './rt_hero.js';
@@ -18,7 +19,7 @@ export const MAX_STEPS = 2 * 60 * 60; // Two active minutes: what the service ca
 
 const defaults = {
   hp: 100, level: 1, attack: 1, defence: 0, crit: .05, critDamage: 1.5, attackSpeed: 1, speed: 1, cdr: 0, elemental: 0,
-  resist: 0, leech: 0, staggerResist: 0, family: 'sword', perk: null, shield: false, mastery: {}, skills: STARTER,
+  resist: 0, leech: 0, staggerResist: 0, family: 'sword', perk: null, shield: false, mastery: {}, ranks: {}, skills: STARTER,
 };
 
 export function createCombat({ player, enemies, companions = [], stats = {}, seed = 1, nonlethal = false,
@@ -26,7 +27,8 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
   const st = { ...defaults, ...stats }, shield = st.shield ? 9 : 0;
   const hero = {
     hp: st.hp, max: st.hp, shield, shieldMax: shield, action: null, left: null, combo: 0, comboTime: 0, dodge: 0, dodgeCd: 0,
-    protection: 0, hover: 0, flight: null, fire: 0, safe: 0, speed: st.speed, cd: {}, counter: 0, reflect: 0, clones: 0, overcharge: 0,
+    protection: 0, hover: 0, flight: null, safe: 0, speed: st.speed, cd: {}, overcharge: 0,
+    breath: BREATH.start, full: {}, prime: {}, ward: false, rage: null, still: null, hidden: 0, gust: 0, // SPELLS
   };
   const pack = enemies.some(e => e.pack); // BRAIN: real neighbours together, not an animal with its Echo
   const hostiles = (pack ? jobs(enemies) : enemies).map(enemy);
@@ -35,7 +37,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
     player, hero, enemies: hostiles, primary: hostiles[0], target: hostiles[0], aim: player.yaw || 0, locked: false,
     companions: companions.slice(0, 3).map(companion),
     stats: st, pack, seed, rand: rng(seed), floor, visible, nonlethal, result: null,
-    t: 0, frame: 0, quiet: 0, hold: false, warnings: [], fields: [], events: [],
+    t: 0, frame: 0, quiet: 0, hold: false, warnings: [], fields: [], events: [], aids: [],
     preview: (id, aim) => preview(F, id, aim),
     step(input = {}) {
       F.events.length = 0;
@@ -49,6 +51,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       seek(F, input);
       assist(F, input);
       playHero(F, input);
+      stepSpells(F);
       runFields(F);
       foes(F);
       if (F.result) F.warnings.length = F.fields.length = 0;

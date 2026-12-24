@@ -1,7 +1,7 @@
 // One catalogue for the set, the aiming mark, the book and the replay. Numbers: echo/rules/spells.js, what happens: rt_spells.js.
-import { BECOMES } from '../echo/rules/spells.js';
+import { BECOMES, STARTER_SETS } from '../echo/rules/spells.js';
 
-export const STARTER = [1, 16, 38, 23];
+export const STARTER = STARTER_SETS[0];
 const skills = [
   // id, element, reach (m) at rank I, name and effect in both game languages, what every rank adds
   [1, 'lightning', 11, 'Elektroschok', '连锁闪电', 'Houd vast: een draad van bliksem springt van dier naar dier.', '长按：闪电之线在动物间跳跃。',

@@ -114,7 +114,7 @@ async function endOpen(x, h, { wildFor, engine, fresh }) {
   fought(p, open.at, r.tick);
   Object.assign(out, { won: r.result === 'win', how: r.result, fallen: [] });
   // Every animal that fell is paid, also when you ran or lost afterwards. The first one, or the leader of the group, gives the equipment.
-  const down = h.animals.filter(w => r.fallen.includes(w.id)), many = asked.length, lead = many > 2 ? leader(h.animals.filter(w => asked.includes(w.id))) : null;
+  const down = h.animals.filter(w => r.fallen.includes(w.id)), many = asked.length, lead = many > 2 ? leader(asked.map(id => h.animals.find(w => w.id === id))) : null;
   const main = down.includes(lead) ? lead : down[0], got = { shards: {}, stones: {} }; let learn = 0;
   for (const w of [main, ...down.filter(q => q !== main)]) if (w) {
     const share = shareOf(many) * (w === lead ? 1.5 : 1), plain = out.unchecked || w !== main;
@@ -136,6 +136,7 @@ async function endOpen(x, h, { wildFor, engine, fresh }) {
   }
   return close(out);
 }
+// The same one as in the fight (jobs() in combat/rt_brain.js): the strongest, the first one when equal.
 const leader = list => list.reduce((b, w) => w.level > b.level ? w : b, list[0]);
 
 const VERSUS = {

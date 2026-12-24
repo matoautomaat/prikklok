@@ -16,7 +16,7 @@ const ORDER = { help: HELP, hold: HOLD };
 const keys = { KeyJ: 'attack', ShiftLeft: 'dodge', ShiftRight: 'dodge', Tab: 'cycle', KeyC: 'down', KeyQ: 'lock', KeyE: 'mate',
   Space: 'jump', Digit1: 'skill0', Digit2: 'skill1', Digit3: 'skill2' };
 const channel = id => SPELLS[id] ? SPELLS[id].how === 'hold' : id === 6 || id === 27;
-export function createController({ root, input, cam, settings, skills, fight, available, menu, start, back, paused, pick = () => null, poke = () => {} }) {
+export function createController({ root, input, cam, settings, skills, fight, available, menu, start, back, paused, pick = () => null }) {
   const win = root.ownerDocument.defaultView, off = [], pressed = new Map(), pending = [], pad = new Set(), glass = new Map();
   let want = null, tries = 0, sinceDodge = 99, timed = { jump: 0, down: 0 };
   const listen = (on, key, fn, capture = false) => {
@@ -56,7 +56,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     }
     const skill = skillOf(key), tap = { key, skill, x: e?.clientX, y: e?.clientY, at: e?.timeStamp, aim: undefined, cancel: false, elapsed: 0, mouse: e?.pointerType === 'mouse' };
     if (key.startsWith('skill') && !skill) return;
-    pressed.set(src, tap); if (skill) poke(+key.slice(-1));
+    pressed.set(src, tap);
     // A blow starts on the way down. Only a spell on the glass waits for the finger, so that it can be aimed.
     if (key !== 'mate' && (!e || !skill || channel(skill))) { tap.sent = true; if (key !== 'down') queue(key, undefined, tap); }
   }
@@ -105,7 +105,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     if (available() && ['KeyK', 'KeyI'].includes(e.code)) { stop(e); if (!e.repeat) menu(e.code === 'KeyK' ? 'skills' : 'gear'); return; }
     if (!enabled()) { if (e.code === 'KeyJ' && !e.repeat) open(); return; }
     if (e.code === 'Escape' || e.code === 'KeyP') { stop(e); if (!e.repeat) back(); return; }
-    const k = keys[e.code]; if (!k) return; stop(e); if (!e.repeat) press(k, e.code);
+    const k = keys[e.code]; if (!k) return; hand(false); stop(e); if (!e.repeat) press(k, e.code);
   }, true);
   listen(win, 'keyup', e => release(e.code), true);
   listen(root, 'contextmenu', e => { if (enabled()) e.preventDefault(); });
@@ -113,6 +113,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
   listen(root, 'pointerdown', e => {
     const b = e.target.closest('[data-rt-key]'), mouse = e.pointerType === 'mouse', field = e.target.closest('.sky-pad');
     if (paused()) return;
+    hand(false);
     if (!enabled()) {
       if (b && !fight()) { stop(e); input.tick(7); open(); }
       else if (field && mouse && e.button === 0 && !fight()) glass.set(e.pointerId, { x: e.clientX, y: e.clientY, at: e.timeStamp, open: true });
@@ -157,6 +158,8 @@ export function createController({ root, input, cam, settings, skills, fight, av
   }
   for (const k of ['pointerup', 'pointercancel', 'lostpointercapture']) listen(win, k, e => lift(e, k !== 'pointerup'), true);
   listen(win, 'blur', reset);
+  // Which hands play now: the corner of a button shows the key of the controller or of the keyboard.
+  const hand = on => root.classList.toggle('is-pad', on);
   const device = () => {
     try { return Array.from(win.navigator.getGamepads?.() || []).find(p => p?.connected); } catch { return null; /* embedded page without Gamepad permission */ }
   };
@@ -165,7 +168,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
     if (!g && !pad.size) return;
     for (const k of Object.keys(PAD)) { // an older saved setting may still hold a button that no longer exists
       const down = g?.buttons[settings.pad[k]]?.pressed;
-      if (down && !pad.has(k)) { pad.add(k); press(k === 'dodge2' ? 'dodge' : k, 'pad-' + k); }
+      if (down && !pad.has(k)) { hand(true); pad.add(k); press(k === 'dodge2' ? 'dodge' : k, 'pad-' + k); }
       if (!down && pad.delete(k)) release('pad-' + k);
     }
   };
@@ -173,7 +176,7 @@ export function createController({ root, input, cam, settings, skills, fight, av
   let struck = false;
   function idle() {
     const down = !!device()?.buttons[2]?.pressed && root.classList.contains('rt-near');
-    if (down && !struck) open(); struck = down;
+    if (down && !struck) { hand(true); open(); } struck = down;
   }
   // stick: what the walking thumb asks this step. A swipe has its own direction and puts it there.
   function read(stick = null) {
