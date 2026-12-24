@@ -15,7 +15,7 @@ export const SHIP = `<svg viewBox="-4 0 108 97" width="180%" style="display:bloc
 export function createBerth({ C, w, me, look, pieces, root, lang, here, from, word, fly, choose }) {
   const H = C.harbour || harbour(C, here), L = lies(H), scene = w.scene, camera = w.camera, tier = look.tier?.name || look.tier || 'medium', far = tier === 'low' ? 26 : tier === 'high' ? 80 : 38, ox = sin(H.yaw), oz = cos(H.yaw), g = H.gate;
   const spot = { x: g.x + sin(g.yaw) * 2.4, z: g.z + cos(g.yaw) * 2.4, y: 0, face: g.yaw }, wood = harbourWood(C, here).map(q => C.more?.(q)), signs = plates(H, here); spot.y = floor(C, spot.x, spot.z); // you walk up the gangway and stand on the deck from the first moment, also while the picture still comes in
-  let ship = null, port = null, captain = null, gone = false, seen = false, tries = 0, wait = 0.9, on = 0, still = 0, B = { ...L, tilt: 0, bank: 0 };
+  let ship = null, port = null, captain = null, gone = false, seen = false, tries = 0, whole = 0, wait = 0.9, on = 0, still = 0, B = { ...L, tilt: 0, bank: 0 };
   const put = q => { if (q) B = q; if (ship) { ship.group.position.set(B.x, B.y, B.z); ship.group.rotation.set(B.tilt || 0, B.yaw, B.bank || 0, 'YXZ'); } };
   async function build() {
     wait = 1e9; try {
@@ -29,7 +29,7 @@ export function createBerth({ C, w, me, look, pieces, root, lang, here, from, wo
   return {
     H, spot, sky: here === 'isles' ? -0.2 : H.yaw, notch: { yaw: H.yaw, x: L.x, z: H.z, wide: 15 }, berth: { x: L.x, y: L.y, z: L.z, yaw: L.yaw }, put, aboard,
     get group() { return ship?.group; }, get ship() { return ship; }, get captain() { return captain; }, get port() { return port; }, set beat(v) { if (ship) ship.beat = v; }, set open(v) { if (ship) ship.open = v; }, set calm(v) { still = v; },
-    ready: () => seen ||= !!port && drawn(ship.group) && drawn(port.group),
+    ready: () => seen,
     seat(v) { if (ship) v.copy(ship.at(SEAT)); }, steer(v) { if (ship) ship.steer = v; }, leave() { if (ship) ship.reach = 1e9; captain?.tell('go'); },
     home() { still = 0; if (ship) { ship.beat = ship.open = ship.steer = 0; ship.reach = far; } },
     near() { // what the button does: before the sign of a land straight to it, anywhere else on the quay or on board the map with all of them
@@ -37,7 +37,7 @@ export function createBerth({ C, w, me, look, pieces, root, lang, here, from, wo
       const a = (me.x - H.x) * oz - (me.z - H.z) * ox, b = (me.x - H.x) * ox + (me.z - H.z) * oz; return a > -2.4 && a < 5.2 && b > -1.7 && b < 4.2 && abs(me.y - H.y) < 1.7 || aboard() ? { id: 'boat', d: 1.1, icon: 'ship', label: word('board', lang), at: null, x: L.x, z: L.z, use: choose } : null;
     },
     update(dt, t, sailing) {
-      if ((wait -= dt) < 0) build(); if (!ship) return; on += ((!sailing && aboard() ? 1 : 0) - on) * (1 - exp(-dt * 5)); ship.calm = sailing ? still : on; if (!sailing) ship.steer = 0.35 * sin(t * 0.33) + 0.12 * sin(t * 0.9); ship.night = look.U?.night?.value || 0; ship.update(dt, t, camera.position); captain?.update(dt, t, sailing);
+      if ((wait -= dt) < 0) build(); if (!ship) return; seen ||= (whole = port && drawn(ship.group) && drawn(port.group) ? whole + dt : 0) > 0.5; on += ((!sailing && aboard() ? 1 : 0) - on) * (1 - exp(-dt * 5)); ship.calm = sailing ? still : on; if (!sailing) ship.steer = 0.35 * sin(t * 0.33) + 0.12 * sin(t * 0.9); ship.night = look.U?.night?.value || 0; ship.update(dt, t, camera.position); captain?.update(dt, t, sailing);
       const c = camera.position, [x, z] = onShip(B, c.x, c.z), y = c.y - B.y; ship.sails.visible = sailing || on < 0.3 || !SAILS.some(([m, wide, long, y0, y1]) => abs(z - m) < long && abs(x) < wide && y > y0 && y < y1); // the lens hangs in a sail: then you see yourself, not the cloth
     },
     dispose() { gone = true; wood.forEach(q => q?.away?.()); captain?.dispose(); port?.dispose(); ship?.dispose(); import('../look.js').then(m => m.forgetPacks?.(/^(?!.*\/ship\.pack)/)).catch(() => {}); },

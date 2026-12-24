@@ -22,7 +22,7 @@ def seacap(H, p):
 head_hair.STYLE['seacap'] = seacap
 WHO, IDS = body_list.WHO, body_list.IDS
 WHO.clear(); WHO.update(c1=dict(cm=181, build='m', skin='#D9A074', neck=.049, size=round(181 / 162, 4), head=round((181 / 162) ** -.45, 4))); IDS[:] = ['c1']
-FACE = dict(c1=m(style='seacap', hair=tones('#8A8890', '#E2E2E8', .40), hatc='#2F6E70', beard=tones('#A6A6AE', '#EEF0F2', .42), beardc='#B2B2BA', browc='#7E7C86', stache=1, browt=6.2, old=1, iris=['#23485E', '#5C94B0', '#B8DEEA'], eye=(.0474, 1.3440, .0268, .0232), round=1., tilt=-.10, browtilt=-.22, jaw=1.08, point=.5, blushk=.62, laugh=1, cheek=.004))
+FACE = dict(c1=m(style='seacap', hair=tones('#8A8890', '#E2E2E8', .40), hatc='#2F6E70', beard=tones('#A6A6AE', '#EEF0F2', .42), beardc='#B2B2BA', browc='#7E7C86', stache=1, browt=6.2, old=1, iris=['#23485E', '#5C94B0', '#B8DEEA'], eye=(.0472, 1.3448, .0264, .0208), round=.9, tilt=-.08, browtilt=-.15, jaw=1.08, point=.5, blushk=.62, laugh=1, cheek=.004))
 for i, (k, p) in enumerate(FACE.items()): # as in village.py
     e = p['eye']; p['eye'] = (e[0], e[1], e[2] * 1.03, e[3] * 1.08); b = WHO[k]; p.update(id=k, skin=b['skin'], neck=b['neck'] / b['head'], seed=911 + i * 7, mouth_y=(p['my'] - p['long'] * .55) * 1000); s = hexa(b['skin'])
     p['shade'] = tuple(a * f for a, f in zip(s, (.90, .765, .72))); p['line'] = tuple(a * f for a, f in zip(s, (.56, .36, .32))); p['brows'] = p.get('browc') or mix(p['hair'][2], p['hair'][0], .45)

@@ -15,7 +15,7 @@ export function balloonCss(doc) { if (doc.getElementById('sky-cap-css')) return;
 export async function createCaptain({ look, ship, root, camera, lang, me }) {
   const B = await createBodies(look, [{ id: 'c1', with: [], gait: {} }], { pack: 'captain' }), P = B.all[0], zh = lang === 'zh' ? 1 : 0, eye = new THREE.Vector3(), you = new THREE.Vector3(), V = new THREE.Vector3(), doc = root.ownerDocument;
   [P.x, P.y, P.z] = CAPTAIN; P.yaw = PI; P.on = true; P.hidden = false; P.goals(); P.snap(); ship.near.add(B.group); balloonCss(doc);
-  const e = doc.createElement('div'); e.className = 'sky-cap'; root.append(e); let shown = false, T = 0, talk = 0, left = 0, nod = 0, met = 0, n = 0, looks = 2, lx = 0, dead = false;
+  const e = doc.createElement('div'); e.className = 'sky-cap'; root.append(e); let shown = false, whole = 0, T = 0, talk = 0, left = 0, nod = 0, met = 0, n = 0, looks = 2, lx = 0, dead = false;
   const R = 0.5 / P.size, wy = (WHEEL[1] - CAPTAIN[1]) / P.size, wz = (CAPTAIN[2] - WHEEL[2]) / P.size - 0.05;
   function tell(k) { const l = LINES[k]; if (!l || dead || !shown) return; e.textContent = l[n++ % l.length][zh]; left = 2.8; talk = 1.5; }
   function pose(dt, sailing) {
@@ -28,11 +28,11 @@ export async function createCaptain({ look, ship, root, camera, lang, me }) {
     if (nod > 0) { nod -= dt; g[G.down] += 0.26 * max(0, sin((1.3 - nod) * 9)); g[G.joy] = 0.7; }
     if (talk > 0) { talk -= dt; g[G.tx] = 0.8; g[G.ty] = max(0, 0.45 + 0.4 * sin(T * 13)) * (sin(T * 4.1) > -0.6 ? 1 : 0); }
   }
-  const drawn = () => { let ok = true; B.group.traverse(o => { if (o.material && !o.layers.mask) ok = false; }); return ok; }; // look.js takes the layers of what is still being made: nobody speaks before you see them
+  const drawn = () => { let ok = true; ship.near.traverse(o => { if (o.material && !o.layers.mask) ok = false; }); return ok; }; // look.js takes the layers of what is still being made: nobody speaks before you see them and the ship (half a second long, for it takes them a frame later)
   return {
     B, P, tell, get speaks() { return left > 0; },
     update(dt, t, sailing = false) {
-      T = t; left -= dt; shown ||= drawn(); if (!ship.far) { ship.near.updateWorldMatrix(true, false); ship.near.worldToLocal(eye.copy(camera.position)); ship.near.worldToLocal(you.set(me.x, me.y, me.z)); pose(dt, sailing); B.light?.(look.U?.night?.value || 0); B.update(dt, eye, () => true, true); }
+      T = t; left -= dt; shown ||= (whole = drawn() ? whole + dt : 0) > 0.5; if (!ship.far) { ship.near.updateWorldMatrix(true, false); ship.near.worldToLocal(eye.copy(camera.position)); ship.near.worldToLocal(you.set(me.x, me.y, me.z)); pose(dt, sailing); B.light?.(look.U?.night?.value || 0); B.update(dt, eye, () => true, true); }
       V.copy(ship.at([CAPTAIN[0], CAPTAIN[1] + 2.05, CAPTAIN[2]])); const near = V.distanceTo(camera.position) < 26; V.project(camera); const on = left > 0 && near && V.z < 1 && Math.abs(V.x) < 1.1 && V.y < 1.3; e.classList.toggle('on', on);
       if (on) { const W = root.clientWidth || innerWidth, H = root.clientHeight || innerHeight, h = e.offsetWidth / 2 + 8; e.style.transform = `translate(${clamp((V.x + 1) / 2 * W, h, W - h).toFixed(1)}px,${clamp((1 - V.y) / 2 * H - 10, e.offsetHeight + 56, H - 150).toFixed(1)}px) translate(-50%,-100%)`; }
     },
