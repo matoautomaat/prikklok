@@ -45,6 +45,9 @@ export const MATTER = {
 export const LEAVES = { vonkel: ['ember', 0xffb03a], snippo: ['inward', 0xff8a3a], lumi: ['light', 0xdfe6ff], tingel: ['bells', 0xffe08a], trommo: ['ripple', 0xf2cf8e], mosso: ['spores', 0xb9d77a], dakko: ['plates', 0x8d9ba6],
   geodor: ['ripple', 0xb795ff], zegella: ['plates', 0xe0b9a6], bambas: ['leaf', 0x7dbb3e], theepo: ['steam', 0xffffff], oeli: ['feather', 0xb0a7ea], vliero: ['feather', 0xf7dd8a], porsela: ['ripple', 0x8fb7ee], kwaki: ['bubble', 0xaeeff6],
   zijdra: ['ripple', 0x9fe3f2], inkra: ['light', 0x6f9bff], lampio: ['pool', 0xffd98a], lotil: ['leaf', 0xf39ab8], nian: ['inward', 0xffb13d], krakel: ['plates', 0xb3a7d6], diepbek: ['bubble', 0x9fdcf2], donderwiek: ['feather', 0x8fa2e8], holle: ['plates', 0x9a9088] };
+// What an element itself throws off: [shape, colour, its light, size, up or down (m/s2), speed, how long]
+export const SPILL = { fire: ['plant', 0xff6a1c, 0xffd65a, .13, -5, .9, .5], ice: ['shell', 0xc9f4ff, 0xffffff, .12, 9, 2.6, .5], lightning: ['fork', 0x5cc4ff, 0xffffff, .2, 0, 2.4, .2], water: ['water', 0x49c8ff, 0xe6fcff, .1, 10, 2.6, .6],
+  wind: ['fur', 0x8af5dc, 0xffffff, .24, .4, 3.4, .42], shadow: ['water', 0x7a4bd0, 0xd3a8ff, .12, -2.4, .8, .6], gravity: ['stone', 0xb84fc0, 0xffb8f4, .1, 15, 1.5, .5], poison: ['water', 0x8fd84a, 0xeaffb0, .1, -1.6, .8, .6] };
 const WHITE = new T.Color(0xffffff), light = new T.Color();
 const NONE = ['fur', 0xe6d3b0, 0xffffff], INKY = 0x202b3d, DUST = 0xe9d6b4, GOLD = 0xffcf4a, STAR = 0xffe98a;
 export const matterOf = e => MATTER[e?.species] || NONE;
@@ -70,7 +73,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   const tallOf = B => (B.h || .6) * B.size / B.tall;
   function own(B, e) {
     let s = bodies.get(B); if (s) { s.e = e; return s; }
-    s = { B, e, still: 0, rate: 1, t: 9, amp: 0, dx: 0, dz: 0, swing: 0, kind: '', hold: V(), shown: V(), off: V(), n: 0, quiet: 0, was: B.touch, seen: false, last: 0, hop: 0, unit: 1, small: 1, air: 0, bright: 0, shine: 9, tint: null };
+    s = { B, e, still: 0, rate: 1, t: 9, amp: 0, dx: 0, dz: 0, swing: 0, kind: '', hold: V(), shown: V(), off: V(), n: 0, quiet: 0, was: B.touch, seen: false, last: 0, hop: 0, unit: 1, small: 1, air: 0, bright: 0, shine: 9, tint: null, el: '' };
     s.unit = max(.2, (B.body?.form?.size || 1) * B.size); s.small = clamp(.75 / tallOf(B), .4, 1) * (e.boss ? .4 : 1);
     const tick = B.tick;
     // The clock of this one body. Never quite zero: its hair and gait divide by it.
@@ -98,6 +101,18 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       if (k > 1.05) { A[C.wide] += .9 * eyes; A[C.lid] = 0; } else if (k > .3) A[C.lid] = max(A[C.lid], smooth(eyes * 1.6));
       if (s.still > 0 && !reduced) { s.n++; const j = (s.n % 2 ? 1 : -1) * .018 * m * min(1, k + .4); A[C.side] += z * j; A[C.fwd] += x * j; }
       if (k > .3) mood = 'worried';
+      if (s.el && s.still <= 0 && s.t < .55) { // every element is felt in its own way
+        const w = k * (1 - s.t / .55) * (reduced ? .5 : 1), q = age;
+        switch (s.el) {
+          case 'lightning': { const j = sin(q * 74) * w; A[C.twist] += 9 * j; A[C.hy] += 15 * j; A[C.hr] += 9 * sin(q * 61) * w; A[C.ear] += 60 * w; A[C.tailc] += 26 * j; A[C.wide] += .8 * w; A[C.lid] = 0; break; }
+          case 'ice': A[C.lean] += 4 * sin(q * 48) * w; A[C.hr] += 7 * sin(q * 48 + 1) * w; A[C.sq] -= .1 * w; A[C.w] -= 20 * w; A[C.tail] -= 26 * w; break;
+          case 'fire': A[C.up] += .16 * m * abs(sin(min(1, s.t / .5) * TAU)) * w * s.small; A[C.tail] += 40 * w; A[C.hy] += 22 * sin(q * 17) * w; A[C.wide] += .5 * w; break;
+          case 'water': A[C.hr] += 20 * sin(q * 30) * w; A[C.ear] += 24 * sin(q * 30 + 1) * w; A[C.lean] += 8 * sin(q * 30 + .5) * w; break;
+          case 'wind': A[C.lean] -= x * 20 * w; A[C.pitch] += z * 16 * w; A[C.taily] -= x * 50 * w; A[C.ear] -= 40 * w; break;
+          case 'gravity': A[C.sq] -= .2 * w; A[C.y] -= .08 * w; A[C.hp] += 24 * w; A[C.w] -= 30 * w; break;
+          default: A[C.hp] += 18 * w; A[C.y] -= .05 * w; A[C.hy] += 12 * sin(q * 9) * w; // shadow, poison
+        }
+      }
     }
     if (s.last > 0) {
       // Over on its side and down, all its weight at once; a big one folds through its knees. Then it lies still.
@@ -151,6 +166,14 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       bit(kind, b, a, light ? edge : col, light ? col : edge, s, .42 + random() * .4 + (FALL[kind] < 4 ? .25 : 0), FALL[kind]);
     }
   }
+  function spill(element, at, dir, count) {
+    const k = SPILL[element]; if (!k) return; const [kind, col, edge, size, g, speed, life] = k; if (reduced) count = min(2, count); else if (low) count = Math.ceil(count * .6);
+    for (let i = 0; i < count; i++) {
+      const h = element === 'wind' ? atan2(dir.x, dir.z) + (random() - .5) * .9 : i / count * TAU + random(), v = speed * (.6 + random() * .7);
+      b.set(at.x + sin(h) * .14, at.y + (random() - .5) * .34, at.z + cos(h) * .14);
+      bit(kind, b, a.set(sin(h) * v, g > 8 ? 1 + random() * 1.6 : g < 0 ? .5 + random() * .5 : (random() - .4) * v, cos(h) * v), col, edge, size * (.7 + random() * .6), life * (.75 + random() * .5), g);
+    }
+  }
   function dust(e, dir, count, size = .2) {
     if (reduced) count = min(2, count);
     for (let i = 0; i < count; i++) {
@@ -181,7 +204,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     const still = s.quiet > 0 && w.still < .09 ? 0 : w.still;
     if (still > s.still) { s.hold.copy(s.shown); s.still = still; s.rate = .03; s.quiet = still + .09; }
     if (kind === 'tick' && s.t < .3) return s;
-    s.dx = dir.x; s.dz = dir.z; s.amp = w.amp * (.5 + .5 * s.small); s.air = kind === 'third' ? .1 * s.small : w.amp > 1 ? .17 * s.small : 0; s.t = 0; s.kind = kind; s.swing = swing; s.n = 0;
+    s.dx = dir.x; s.dz = dir.z; s.amp = w.amp * (.5 + .5 * s.small); s.air = kind === 'third' ? .1 * s.small : w.amp > 1 ? .17 * s.small : 0; s.t = 0; s.kind = kind; s.swing = swing; s.n = 0; s.el = '';
     // Two or three pictures of light, then its own colours again. Spells give the light their colour.
     s.bright = reduced ? .3 : kind === 'tick' ? .2 : kind === 'braced' ? .22 : kind === 'light' ? .85 : 1.25; s.shine = 0;
     const f = B.body?.mat?.eb?.ebFlash?.value; if (f && !B.dark) { light.set(col ?? 0xffffff).lerp(WHITE, col ? .45 : 1); f.x = light.r; f.y = light.g; f.z = light.b; s.tint = true; }
@@ -191,7 +214,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   function hit(e, chest) {
     const E = e.to, kind = kindOf(e), w = weigh(kind, e.crit), dir = away(E, e.from).clone(), B = beast(E), hero = e.from === player || !e.from;
     const swing = e.combo === 1 ? 1 : e.combo === 2 ? -1 : 0, col = INK[e.element] || INK.physical, at = skin(p0, B, chest, dir);
-    body(E, dir, w, kind, swing, e.combo ? null : col);
+    const took = body(E, dir, w, kind, swing, e.combo ? null : col); if (took) took.el = e.combo || kind === 'braced' || kind === 'tick' ? '' : e.element;
     if (hero && kind !== 'tick') { nudge(dir, w); if (w.buzz) input?.tick?.(w.buzz); }
     if (kind === 'tick') { shed(E, at, dir, 1, .6); return w; }
     const own = B ? clamp(tallOf(B), .6, 1.3) : 1, size = w.cut * own;
@@ -203,7 +226,8 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     if (e.combo) c.set(rx * (e.combo === 1 ? -1 : e.combo === 2 ? 1 : .18), e.combo === 1 ? -.52 : e.combo === 2 ? .5 : -1.1, rz * (e.combo === 1 ? -1 : e.combo === 2 ? 1 : .18)); else c.set(rx * .6, .9, rz * .6);
     const strong = kind === 'third' || kind === 'heavy' || kind === 'interrupt';
     mark(at, c, size, col, { life: strong || e.crit ? .15 : .115, star: own * (e.crit ? .56 : strong ? .42 : e.combo ? .2 : .34), gold: !!e.crit, ring: e.combo ? 0 : .5 * own });
-    shed(E, at, dir, w.bits, strong ? 1.15 : .85);
+    shed(E, at, dir, e.combo ? w.bits : 2, strong ? 1.15 : .85); // a spell throws off mostly itself
+    spill(e.element, at, dir, e.combo ? 3 : strong ? 12 : 8);
     if (e.combo) splash(at, dir, strong ? 7 : 4, strong ? .06 : .046);
     if (strong || e.crit) dust(E, dir, strong ? 4 : 2);
     if (kind === 'heavy' || kind === 'interrupt' || kind === 'third' && e.heavy) ring(E, col, .3, 1.55, .3);
@@ -304,6 +328,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
         at(-.8, -.15, p0); at(-.1, .68, p1); at(.85, .12, p2); at(.12, .02, p3); ink.quad(p0, p1, p2, p3, m.edge, o);
         at(.1, -.62, p1); ink.quad(p0, p3, p2, p1, m.col, o); break;
       case 'shell': { const g = m.spin > 0 ? 1 : -1; at(-1, -.3 * g, p0); at(.15, -.62 * g, p1); at(1.05, .34 * g, p2); at(-.05, .2 * g, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.edge); break; } // a curved shard, no two the same way round
+      case 'fork': at(-1, -.1, p0); at(-.1, .3, p1); at(.12, .02, p2); at(-.2, .02, p3); ink.quad(p0, p1, p2, p3, m.edge, o); at(-.12, -.02, p0); at(.14, -.06, p1); at(1.1, .12, p2); at(.02, -.34, p3); ink.quad(p0, p1, p2, p3, m.edge, o, o, m.col); break;
       case 'ringbit': at(-1, 0, p0); at(-.2, .28, p1); at(1, 0, p2); at(-.2, -.1, p3); ink.quad(p0, p1, p2, p3, m.col, o, o, m.edge); break;
       default: { // a drop, long in the direction it flies
         const l = hypot(m.v.x, m.v.y, m.v.z) || 1, f = m.kind === 'ink' ? .8 : .9; d.copy(m.v).multiplyScalar(s * 1.7 / l); c.crossVectors(d, az).setLength(s * .55);

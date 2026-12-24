@@ -7,7 +7,8 @@ import { createCombat } from '../../web/sky/combat/rules.js';
 import { hit, DOWN } from '../../web/sky/combat/rt_hits.js';
 import { DT } from '../../web/sky/combat/rt_space.js';
 import { createCombatView } from '../../web/sky/combat/view.js';
-import { WEIGH, LONGEST, LEAVES, MATTER, weigh } from '../../web/sky/combat/view_impact.js';
+import { WEIGH, LONGEST, LEAVES, MATTER, SPILL, weigh } from '../../web/sky/combat/view_impact.js';
+import { INK } from '../../web/sky/combat/view_ink.js';
 import { classOf, pop } from '../../web/sky/combat/view_numbers.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 
@@ -82,6 +83,7 @@ test('light < third < heavy < full bar < last blow; nothing stands still longer 
   for (let i = 1; i < row.length; i++) for (const k of ['still', 'amp']) assert.ok(row[i][k] >= row[i - 1][k], k);
   for (const k in WEIGH) assert.ok(weigh(k, true).still <= LONGEST && WEIGH[k].still * 1000 <= 110);
   for (const s of SPECIES) assert.ok(MATTER[s.id], s.id + ' has something that comes off');
+  for (const k in INK) assert.ok(k === 'physical' || SPILL[k], k + ' looks like itself');
   for (const id in MATTER) assert.ok(LEAVES[id]?.[0] && LEAVES[id][1] > 0, id + ' leaves one small thing');
   assert.equal(classOf({ type: 'hit', crit: true, tier: 'light' }), 'crit'); assert.equal(classOf({ type: 'hit', tier: 'heavy' }), 'heavy'); assert.ok(pop(.07) > 1.3 && pop(.5) === 1 && pop(0) < .5);
 });
