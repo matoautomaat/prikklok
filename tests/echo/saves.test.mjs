@@ -89,7 +89,8 @@ for (const v of [undefined, 2]) test(`old saves, version ${v}: stage 2 is mended
 test('any action mends, also one that is only repeated; and an armour that was used up can still be made again', async () => {
   const G = await world(); G.me().hero = old(2, 'never');
   const a = await G.do('hero', { skills: [1, 7, 6, 19] }); assert.ok(a.crown); assert.equal(a.hero.quest, 3); assert.equal(G.me().hero.quest, 3);
-  G.me().hero = old(2, 'spent'); const b = await G.raw('hero', { rid: 'saves-' + G.n, skills: [1, 7, 6, 19] }); // the answer got lost, the phone asks again
+  G.me().bag.dumplings = 3; await G.do('feed', { id: G.me().party[0], n: 1 }); G.me().hero = old(2, 'never'); const f = await G.do('feed', { id: G.me().party[0], n: 1 }); assert.ok(f.crown && f.hero.quest === 3, 'the phone gets the new page with any answer');
+  await G.do('hero', { skills: [1, 7, 6, 19] }); G.me().hero = old(2, 'spent'); const b = await G.raw('hero', { rid: 'saves-' + G.n, skills: [1, 7, 6, 19] }); // the answer got lost, the phone asks again
   assert.equal(b.hero.quest, 3); assert.equal(G.me().hero.quest, 3, 'stored as well');
   const h = G.me().hero; h.dust = 5000; assert.ok(!h.bag.includes('titan')); changeHero(h, { restore: 'titan' }); assert.equal(count(h.bag, 'titan'), 1); assert.ok(h.dust < 5000);
   // a refused action changes nothing at all, and the next one mends
@@ -128,6 +129,7 @@ test('... and the last star gives its present once', async () => {
   p.pages[k] = withStars(0, STARS.map(s => s[0]).filter(q => q !== 'strong')); p.bag.dumplings = 9; G.db.S.creatures[c.id].level = 12; const gold = p.bag.lanterns.gold;
   const a = await G.do('feed', { id: c.id, n: 1 }); assert.ok(hasStar(a.pages[k], 'strong') && isFull(a.pages[k])); assert.ok(a.stars[0].full); assert.equal(G.me().bag.lanterns.gold, gold + 1);
   const b = await G.do('feed', { id: c.id, n: 1 }); assert.ok(!b.stars); assert.equal(G.me().bag.lanterns.gold, gold + 1);
+  G.me().pages[k] = 1023; const d = await G.do('feed', { id: c.id, n: 1 }); assert.ok(!d.stars?.some(s => s.full), 'full in the old way: no second present'); assert.equal(G.me().bag.lanterns.gold, gold + 1); assert.ok(isFull(G.me().pages[k]));
 });
 
 // ------------------------------------------------------------------------------------------------ old real-time fights
@@ -156,14 +158,14 @@ test('an open fight with an animal from an older version: a full basket or not, 
 });
 
 test('parts of an old recording go with it, and those of another fight stay', async () => {
-  const G = await world(winner); G.me().hero = old(1, 'never'); const a = await boss(G, 'raijin'), b = await begin(G, animal(G));
+  const G = await world(winner); G.me().hero = old(1, 'never'); const o = await begin(G, animal(G)), a = await boss(G, 'raijin'), b = await begin(G, animal(G));
   G.fight(a.hunt).setup.version = 'older'; const part = 'B'.repeat(21000);
-  G.me().hunt.parts = [part]; G.me().hunt.sent = G.now; G.me().hunts[0].parts = [part]; G.me().hunts[0].sent = G.now;
-  const out = await G.do('huntEnd', { hunt: a.hunt, tape: 'BBBB', part: 1 }); assert.equal(out.how, 'old'); assert.ok(!G.me().hunts?.length); assert.deepEqual(G.me().hunt.parts, [part]); assert.equal(G.me().fight, b.hunt); assert.ok(G.me().hold);
+  G.me().hunt.parts = [part]; G.me().hunt.sent = G.now; G.me().hunts[1].parts = [part]; G.me().hunts[1].sent = G.now;
+  const out = await G.do('huntEnd', { hunt: a.hunt, tape: 'BBBB', part: 1 }); assert.equal(out.how, 'old'); assert.deepEqual(G.me().hunts.map(h => h.id), [o.hunt]); assert.deepEqual(G.me().hunt.parts, [part]); assert.equal(G.me().fight, b.hunt); assert.ok(G.me().hold);
 });
 
 test('songs and lanterns with a fight of today are refused, and nothing changes', async () => {
-  const G = await world(), { hunt } = await begin(G, animal(G)), was = clone({ ...G.me(), pace: 0 });
+  const G = await world(winner), { hunt } = await begin(G, animal(G)), was = clone({ ...G.me(), pace: 0 });
   for (const extra of [{ taps: [0, 0, 0] }, { lantern: 'gold' }, { attempt: 1 }]) { await assert.rejects(G.do('huntEnd', { hunt, tape: tape(), ...extra }), code('bad')); assert.deepEqual(clone({ ...G.me(), pace: 0 }), was); }
 });
 
