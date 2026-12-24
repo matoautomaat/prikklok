@@ -3,7 +3,7 @@
 export const SLOTS = {
   weapon: ['Wapen', '主手'], offhand: ['Schild', '副手'], helmet: ['Helm', '头盔'], chest: ['Harnas', '胸甲'],
   gloves: ['Handschoenen', '手套'], boots: ['Laarzen', '战靴'], necklace: ['Halsketting', '项链'],
-  ring: ['Ring I', '戒指一'], ring2: ['Ring II', '戒指二'], artifact: ['Reliek', '圣物'], cloak: ['Vleugels', '羽翼'],
+  ring: ['Ring I', '戒指一'], ring2: ['Ring II', '戒指二'], artifact: ['Reliek', '圣物'], cloak: ['Mantel', '披风'],
 };
 export const RARITY = [['Gewoon', '普通'], ['Ongewoon', '精良'], ['Zeldzaam', '稀有'], ['Episch', '史诗'], ['Legendarisch', '传说'], ['Mythisch', '神话'], ['Hemels', '天界'], ['Geheim', '隐藏']];
 export const SPECS = [
@@ -43,7 +43,7 @@ const BASES = {
   necklace: ['Hanger', '坠', { resist: 0.04 }],
   ring: ['Ring', '戒', { critDamage: 0.09 }],
   artifact: ['Kompas', '罗盘', { staggerResist: 0.05 }],
-  cloak: ['Vleugels', '羽翼', {}],
+  cloak: ['Mantel', '披风', {}],
 };
 const HANDLING = {
   sword: ['Blijf dichtbij en maak je reeks af met een zware derde slag.', '近身连续挥砍，以第三次重击收尾。'],
@@ -64,7 +64,7 @@ const HANDLING = {
   necklace: ['Beschermt je tegen schade van de elementen.', '减少受到的元素伤害。'],
   ring: ['Je kritieke treffers raken harder. Je kunt twee verschillende ringen dragen.', '提高暴击伤害。可同时佩戴两枚不同的戒指。'],
   artifact: ['Na een klap kom je sneller weer in balans.', '受击后更快恢复平衡。'],
-  cloak: ['Sierveren voor op je rug. Om te vliegen heb je een kracht nodig.', '装饰背部的羽翼。飞行仍需要技能。'],
+  cloak: ['Maakt je sterker. Op je rug zie je hem niet.', '提升属性，背上不会显示。'],
 };
 export const ITEMS = {};
 for (const [key, [nl, zh, base]] of Object.entries(BASES)) {

@@ -109,12 +109,12 @@ export function armory(you) {
     old.set(type === 'katana' ? -s : s, 0, 0); const [X0, Yy, Z] = fit.hip, X = X0 + (s < 0 ? fit.right || 0 : 0), up = (BLADE[type]?.root ?? 0) * scale;
     for (const k of [m, sheath]) if (k) { hang(k, you.bones.hips, scale); k.position.set(s * X, Yy, Z).addScaledVector(dir, -up); axes(k, dir, old); }
   }
-  function back(m, fit, scale, wing) { // beside the umbrella and along it, never across: one layer further out, on the side of the right arm
+  function back(m, fit, scale) { // beside the umbrella and along it, never across: one layer further out, on the side of the right arm
     const down = you.aside ? side.set(.05, -.998, 0) : side.set(.62, -.785, 0).normalize(), tip = type === 'greatsword' ? 1 : -1; // a sword hilt up, everything else head up
     // a cloak that streams back carries the lower end along
     let lift = 0; for (const k of CLOAK) { const c = you.bones[k]; if (!c) continue; you.bones.chest.worldToLocal(c.getWorldPosition(p)); if (p.y < -.2) lift = max(lift, (-p.z - fit.back + .07) / max(.2, -.13 - p.y)); }
     lift = min(lift, .8); down.z -= lift;
-    const mid = you.aside ? at.set(.2, -.06, -fit.back) : at.set(-.03, -.13, -fit.back); mid.z -= (wing ? .05 : 0) + lift * .22; down.z -= clamp(sway.a, 0, .3) * .25; down.normalize();
+    const mid = you.aside ? at.set(.2, -.06, -fit.back) : at.set(-.03, -.13, -fit.back); mid.z -= lift * .22; down.z -= clamp(sway.a, 0, .3) * .25; down.normalize();
     hang(m, you.bones.chest, scale); y.copy(down).multiplyScalar(tip); m.position.copy(mid).addScaledVector(y, -MIDDLE[type] * scale); old.set(0, 0, -1);
     if (type === 'bow') old.set(-.785, -.62, 0); // flat against the back, the string away from the umbrella
     axes(m, down.multiplyScalar(tip), old);
@@ -154,7 +154,7 @@ export function armory(you) {
       }
       if (type === 'book') { hang(main, b.chest, .87); main.position.set(off === 'shield' ? .68 : .58, (off === 'shield' ? .24 : .08) + .052 * sin(time * 4), .33); main.rotation.set(.53, .41, .11); }
       if (off === 'dual') wield(other, 'l', fight, dt, false);
-    } else if (ONBACK[type]) back(main, fit, rest, stats.wing);
+    } else if (ONBACK[type]) back(main, fit, rest);
     else if (type === 'book') { main.visible = false; if (main.parent !== b.hips) b.hips.add(main); }
     else { hip(main, null, 1, fit, rest); if (off === 'dual') hip(other, null, -1, fit, rest); }
     // what it rests in stays where it is: an empty scabbard on the hip while you fight, a band round what lies on the back
