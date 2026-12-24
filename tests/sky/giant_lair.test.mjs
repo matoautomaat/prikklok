@@ -75,3 +75,8 @@ test('a giant becomes thin when the lens is inside it, and only then', async () 
   assert.ok(thinFor(g, at(8.6, 0), at(9, Math.PI)) < 0.2, 'the giant between you and the lens');
   assert.equal(thinFor(g, at(12, 0), at(20, 2)), 1);
 });
+
+test('a giant that is not drawn yet does not come for you', () => {
+  const s = readFileSync(new URL('../../web/sky/echo/peak.js', import.meta.url), 'utf8').match(/awake: id => (.*),/)[1];
+  for (const k of ['drawn(id)', '!calling', 'T > peace']) assert.ok(s.includes(k), k);
+});

@@ -55,7 +55,7 @@ export function createPeak(X) {
   const calls = {}, LAIR = {
     realtime: null, bowed,
     body: id => { const o = GI.at(id); return o?.B?.body && !o.busy && !film && !busy && !calling && (!playing || playing === id) ? o.B : null; },
-    awake: id => seen(id) && !playing && !calling && T > peace && !busy && !film && !GI.at(id)?.busy,
+    awake: id => seen(id) && !playing && !calling && T > peace && !busy && !film && !GI.at(id)?.busy && !!GI.at(id)?.B?.body && drawn(id), // never one that you cannot see yet
     fresh: id => T - (when[id] ?? -9) < 2, // you have just seen it come: it goes on at once
     heard(id) { // the service knows that you are here; told again after half an hour
       const q = calls[id] ||= { at: -1e9, ok: false }; if (q.ok && real - q.at < 1500 || q.on || real - q.at < 4) return q.ok; q.at = real; q.on = true;
