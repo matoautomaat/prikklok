@@ -2,6 +2,7 @@
 // The storm cadence, metal ostinato and motifs for the other guardians use the same pentatonic scale.
 import { createArc } from './view_arc.js';
 import { ANSWER, BEHIND, EVENT_NOTES, OWN_NOTES } from './sound_own.js';
+import * as MOVES from './sound_moves.js'; // MOVES
 
 const motifs = {
   raijin: [0, 7, 12, 14, 7, 3, 5, 7, 0, 7, 12, 17, 15, 14, 12, 7],
@@ -24,7 +25,7 @@ const chimes = {
   eclipse:[0, -5, -12], shatter:[7, 12, 19], surge:[0, 12, 14], orbit:[7, 0, 7],
 };
 // where(animal) -> { x: -1 left .. 1 right of the picture, back: behind the lens or behind your back }
-const SIDE = new Set(['own', 'warn', 'scrape', 'plant', 'click', 'dash', 'guard', 'seam', 'shaken', 'bonk', 'glance']);
+const SIDE = new Set(['quick', 'call', 'mend', 'spring', 'own', 'warn', 'scrape', 'plant', 'click', 'dash', 'guard', 'seam', 'shaken', 'bonk', 'glance']);
 export function sound(audio, where = null) {
   let pan = 0, cuts = 0;
   let motif, beat = 0, next = 0, noise, busy = 0, start = 0;
@@ -117,7 +118,9 @@ export function sound(audio, where = null) {
         }
         break;
       case 'cast': play(pitch * .39, pitch * 1.6, .29, .081, 'triangle'); break;
+      case 'quick': case 'call': case 'mend': case 'spring': warning = true; notes(MOVES[e.type](e)); warning = false; break; // MOVES
       case 'warn': {
+        if (e.from?.cue?.light) break; // MOVES: a quick blow has its own short sound (sound_moves.js)
         const [root, step, lag] = calls[e.shape?.move] || calls.charge;
         const own = e.from?.cue?.own ? .45 : 1; // its own first move has its own sounds: this only opens the door
         warning = true;

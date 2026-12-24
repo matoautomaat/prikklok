@@ -242,7 +242,7 @@ export function createHunt(context) {
     F.warnings.length = F.fields.length = 0; F.target = null; F.locked = false;
     const sight = F.visible; F.visible = (a, b) => !a.dummy && !b.dummy && sight(a, b);
     if (!open.practice) lastEnd = Math.ceil(duel.open.at + F.frame * 1000 / 60);
-    loose = { press: false, left: down.length || owned.size ? Math.max(1.5, view.lasting) : .05, /* DEATHS */ fallen: down, how: how === 'win' ? 'win' : null };
+    loose = { press: false, left: down.length || owned.size ? 1.5 : .05, fallen: down, how: how === 'win' ? 'win' : null };
     active = ending = false; duel = encounter = open = null; cooldown = 0;
     cam.view = null; cam.shake = previousShake; cam.glide(.55);
     root.classList.remove('rt-live', 'rt-open', 'rt-gone'); hud.end(); controller.reset(); refresh(); live(false);
@@ -404,13 +404,13 @@ export function createHunt(context) {
         // A charge can end metres from the nest: it goes on from where it really stands.
         const e = F?.primary;
         if (visitor.b && valid(e?.y)) parts.wild.nav.put(visitor.b, e.x, e.y, e.z, e.yaw);
-        if (result?.won) parts.wild.fell(q.id); // this one does not come back
+        if (result?.won && !view.keep(n.B, () => parts.wild.fell(q.id))) parts.wild.fell(q.id); // this one does not come back (DEATHS: once it has gone)
       }
       if (!disposed && n.B) {
         n.B.fade(1).glow(0).walk(0).lookAt(null);
         if (n.giant) n.B.place(n.x, n.y, n.z, n.yaw);
       }
-      for (const B of owned) beasts.free(B);
+      for (const B of owned) if (!view.keep(B, () => beasts.free(B))) beasts.free(B); // DEATHS
       owned.clear(); models.clear(); prev.clear(); events.length = 0;
       F = duel = encounter = resolve = null; ending = active = false; cooldown = .9; training = null;
       if (!disposed) {

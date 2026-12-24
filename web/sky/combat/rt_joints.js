@@ -7,6 +7,7 @@
 // The place is bare (e.weak, seconds) after a whole string that did not touch you, while it is dazed, and by its own rule.
 // Everything here is part of what the service plays again: no clock, no chance of its own.
 //   events: weak { to, place, time } · weakhit { to, place, amount, first } · shut { to, place } · stuck { to, time } · clasp { to, left }
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { DT, dist, emit, spot, turn, trace } from './rt_space.js';
 
 export const PLACE = { nian: 'horns', krakel: 'bend', diepbek: 'lure', donderwiek: 'chest', holle: 'clasp' };

@@ -3,6 +3,7 @@
 //   x, y, z  the middle of the land and the height where you walk (the top of the shell). size 1 = room for a land of 150 x 110 m
 //   yaw      where the head is: 0 = at the +x side (the long way), Math.PI = at the -x side
 // Under the land it is a hollow shell: what a land has below y is hidden down to 9 m (cellars: deeper than that shows below the belly).
+import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
 export const TOP = { hx: 75, hz: 55 };                      // half the size of the land it carries, size 1
 // blobs for K.land({ blobs }) that fill the shell exactly, so nowhere a gap shows between lawn and rim
 export const lawn = (size = 1) => [[0, 0, 54], [-22, 0, 50], [22, 0, 50], [-41, 0, 35], [41, 0, 35]].map(b => b.map(v => v * size));

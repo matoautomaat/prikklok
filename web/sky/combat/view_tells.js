@@ -7,6 +7,8 @@ import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { compile } from '../echo/beasts/_move.js';
 import { INK } from './view_ink.js';
 import { OWN, ownClip, shapeOf, sideOf } from './view_own.js';
+import { createMoves, leapOf } from './view_moves.js';
+import { createSigns } from './view_signs.js';
 
 const dust = 0xe9c69a, flame = 0xffb13d, water = INK.water;
 const SCRAPE = [.12, .27, .42]; // the paw goes back over the ground
@@ -71,6 +73,15 @@ export function createTells(ink, music, floor, camera = null) {
   }
   const k = { bone, ground, kick, right: () => right, up: () => up, foot: e => { const y = floor(e.x, e.z, e.y || 0); return v2.set(e.x, (Number.isFinite(y) && Math.abs(y - (e.y || 0)) < 1 ? y : e.y || 0) + .05, e.z); },
     wave(at, r, col) { const w = waves[wave++ % waves.length]; w.at.copy(at); w.r = r; w.col = col; w.left = 1; } };
+  const moves = createMoves(), signs = createSigns(ink, music, k);
+  // What the rules tell about the others: it springs back, it calls, it mends. true: this was one of the quick blows.
+  function heard(e, F, beast) {
+    if (e.type === 'warn') return signs.warn(e); if (e.type === 'impact') return signs.impact(e);
+    const E = e.from, B = E && beast(E); if (!B?.body || !(E.hp > 0)) return false;
+    if (e.type === 'spring') { B.stop(); B.start(leapOf(), 'leap'); k.kick(ground(a.set(E.x, (E.y || 0) + .05, E.z)), E.yaw, 8, 1.8, dust, .8); }
+    else if (e.type === 'call') { B.do('call'); } else if (e.type === 'mend') { signs.mended(e, F); if (e.call) k.wave(bone(a, B, 'head', 'hips'), 1.2, 0xff4a35); }
+    return false;
+  }
   // Each beat once, also when a picture skips over it.
   function passed(e, q, at, name) {
     let s = seen.get(e); if (!s || s.q !== q) seen.set(e, s = { q, done: new Set() });
@@ -83,7 +94,8 @@ export function createTells(ink, music, floor, camera = null) {
   }
   // The rules forget the move once it is over; its last part, in which you may come closer, still has to be seen.
   function ending(e) { const s = seen.get(e), q = s?.q; if (!q || q.t < q.duration - .02 || e.stun) return null; s.end ??= age; return e.open > 0 || age - s.end < .7 ? q : null; }
-  function show(B, e, low) {
+  function show(B, e, low, F = null, dt = 0) {
+    if (F) { moves.stand(B, e, F, dt); signs.show(B, e, low); if (e.cue?.light) return; }
     const q = e.cue || ending(e); if (!B.body || !e.hp) return;
     if (!q) return;
     const n = low ? .5 : 1, own = OWN[q.id];
@@ -127,7 +139,7 @@ export function createTells(ink, music, floor, camera = null) {
   }
   // The water on its way from the vase to the ground.
   function draw(dt) {
-    age += dt; if (camera) { right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1); }
+    age += dt; moves.step(dt); if (camera) { right.setFromMatrixColumn(camera.matrixWorld, 0); up.setFromMatrixColumn(camera.matrixWorld, 1); }
     for (const w of waves) { if (w.left <= 0) continue; const u = 1 - w.left, R = w.r * (.25 + .75 * (1 - w.left * w.left)), t = .16 * w.left + .02; w.left -= dt / .3; let px, py; for (let i = 0; i <= 20; i++) { const s = i * Math.PI / 10, X = Math.cos(s), Y = Math.sin(s); if (i) { const at = (x, y, r, o) => o.copy(w.at).addScaledVector(right, x * r).addScaledVector(up, y * r); ink.quad(at(px, py, R, w1), at(X, Y, R, w2), at(X, Y, R * (1 - t), w3), at(px, py, R * (1 - t), w4), w.col, .9 * (1 - u), .1); } px = X; py = Y; } }
     for (let i = pours.length - 1; i >= 0; i--) {
       const p = pours[i], { e, B } = p; p.t += dt;
@@ -144,5 +156,5 @@ export function createTells(ink, music, floor, camera = null) {
       if (head === 1 && !p.wet) { p.wet = true; v.set(e.x, e.y + .08, e.z); ink.burst(v, water, 14, .8, 7); }
     }
   }
-  return { show, pour, draw, answer, clear() { pours.length = 0; for (const w of waves) w.left = 0; } };
+  return { show, pour, draw, answer, heard, small: signs.small, rest: moves.clear, clear() { pours.length = 0; signs.clear(); for (const w of waves) w.left = 0; } };
 }

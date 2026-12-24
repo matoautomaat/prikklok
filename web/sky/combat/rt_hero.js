@@ -1,3 +1,4 @@
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { DT, clamp, disc, cone, lane, yawTo, turn, dist, trace, emit, tick, contains } from './rt_space.js';
 import { field, strikeArea, hit, heal, chain } from './rt_hits.js';
 import { isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed } from './rt_spells.js';

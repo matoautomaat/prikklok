@@ -1,6 +1,7 @@
 // No browser coordinates, health totals, clocks or claimed outcomes in the tape.
 // The verifier recreates movement on a private course. A course contains mutable
 // platforms and hazards, so concurrent fights never share their simulation state.
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { combatGround } from './profile_ground.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
 import { decodeTape } from './profile_codec.js';

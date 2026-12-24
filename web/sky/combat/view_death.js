@@ -52,7 +52,7 @@ export function createDeaths({ ink, floor, camera, kit }) {
     const here = { x: E.x, y: E.y, z: E.z }, to = far > .05 && F ? trace(F, here, yaw, far) : here, look = B.root.rotation.y, lx = sin(yaw - look), lz = cos(yaw - look);
     const side = e.combo === 1 ? 1 : e.combo === 2 ? -1 : abs(lx) > .25 ? -sign(lx) : random() < .5 ? -1 : 1;
     const r = { e, E, B, form, style, S, ...plan, h, small, force, hard, side, lx, lz, look, yaw, from: shown.clone(), to: V().set(to.x, to.y, to.z), t: 0, still: e.last ? .11 : .07, hush: e.last ? .26 : 0, was: B.touch, did: new Set(), beat: 0, n: 0,
-      rest, unit: max(.2, form.size * B.size), veil: B.veil, done: null, seed: random() * 50, bones: form.rig.n, cut: random() * .5 + .25 };
+      rest, paint: B.body.mat.eb, unit: max(.2, form.size * B.size), veil: B.veil, done: null, seed: random() * 50, bones: form.rig.n, cut: random() * .5 + .25 };
     const U = B.body.mat.eb, tall = 1 / max(.1, form.h), n = c;
     switch (S.way) { // which way the dissolving runs through the shape at rest; 0 goes first
       case 'cut': n.set(-r.side * .75, e.combo === 3 ? .15 : .8, .2).normalize().multiplyScalar(tall * 1.25); U.ebEndA.value.set(n.x, n.y, n.z, -n.y * form.h * .5); break;
@@ -256,7 +256,7 @@ export function createDeaths({ ink, floor, camera, kit }) {
   // ------------------------------------------------ once a picture
   function settle(dt) {
     for (let i = list.length - 1; i >= 0; i--) {
-      const r = list[i], { B } = r; if (!B.body) { list.splice(i, 1); const d = r.done; r.done = null; d?.(); continue; }
+      const r = list[i], { B } = r; if (!B.body) { list.splice(i, 1); r.paint.ebEnd.value.x = 0; const d = r.done; r.done = null; d?.(); continue; }
       if (r.still > 0) { r.still -= dt; r.rate = .03; } else {
         const slow = r.hush > 0 ? .5 : 1; r.hush -= dt; r.t += dt * slow; const u = r.t / r.d;
         if (once(r, 'drop', u >= r.S.drop)) { const f = r.form.acts.faint || r.form.acts.sit; if (f) { B.stop(); B.start(f, 'catch-breath'); r.speed = max(1, f.dur / (r.d * max(.2, 1 - r.S.drop))); } }

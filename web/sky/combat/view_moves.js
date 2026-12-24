@@ -81,13 +81,17 @@ function clipOf(B, id, left) {
   const last = keys.at(-1)[0]; keys.push([last + slow, end, 'io']);
   return known[key] = compile({ dur: last + slow, at: 1, mood: 'keen', blend: .1, keys });
 }
-// The heavy one that is held back: it seems to go, draws in again, and only then it comes.
-export function poseOf(B, e) {
-  const q = e.cue; if (!q?.light || e.dummy) return null;
-  const s = e.string, turn = (s ? e.beat : e.sequence || 0) % 2; // every next blow from the other side, from where the last one ended
-  return clipOf(B, q.id, q.id === 'back' ? true : q.id === 'claw' ? s && e.beat > 1 && s.steps[e.beat - 1]?.id === 'claw' : !!turn);
+// Which side it comes from: every next blow from the other one, from where the last one ended.
+export function leftOf(B, e) {
+  const q = e.cue, s = e.string; if (q.id === 'back') return true;
+  if (q.id === 'claw') return !!s && e.beat > 1 && s.steps[e.beat - 1]?.id === 'claw';
+  return (s ? e.beat : e.sequence || 0) % 2 === 1;
 }
+export const poseOf = (B, e) => e.cue?.light && !e.dummy ? clipOf(B, e.cue.id, leftOf(B, e)) : null;
+// The heavy one that is held back: it seems to go, draws in again, and only then it comes (`time`: the part of its pose at a part of the sign).
 export const heldBack = e => !!e.string?.steps[e.beat]?.ticks && !e.cue?.light && !e.cue?.own;
+
+export const late = u => u < .3 ? u / .3 * .84 : u < .5 ? .84 - (u - .3) / .2 * .42 : u < .8 ? .42 + (u - .5) / .3 * .36 : .78 + (u - .8) / .2 * .22;
 
 // After a whole string it has to catch its breath: this is when you come in. Longer than any opening, the opening itself ends it.
 export function recoverOf(B) {
@@ -128,7 +132,8 @@ export function createMoves() {
     if (s.feint > 0) { const u = 1 - s.feint / .34, g = sin(PI * clamp(u * 1.15)) * w; A[C.fwd] += .17 * g; A[C.np] += 11 * g; A[C.pitch] += 6 * g; A[C.ear] -= 20 * g; A[C.sq] -= .04 * g; s.feint -= dt; }
   }
   function stand(B, e, F, dt) {
-    if (!B.body || e.dummy || !(dt > 0)) return; const s = meet(B, e), R = B.root, p = R.position, K = kindOf(B); if (age - s.tick > .6) hook(s);
+    if (!B.body || e.dummy) return; const s = meet(B, e), R = B.root, p = R.position, K = kindOf(B); if (age - s.tick > .6) hook(s);
+    if (!(dt > 0)) { if (abs(s.turn) > .002) R.rotation.y += s.turn; return; }
     if (s.x === null || hypot(p.x - s.x, p.z - s.z) > 1.2) { s.x = p.x; s.z = p.z; }
     const k = min(1, dt * 9); s.vx += ((p.x - s.x) / dt - s.vx) * k; s.vz += ((p.z - s.z) / dt - s.vz) * k; s.x = p.x; s.z = p.z;
     B.bored = 9; // nobody scratches itself in a fight

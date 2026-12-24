@@ -14,6 +14,7 @@
 // Everything it does is a handful of numbers (a point, a turn, a distance, a
 // width) and each of them follows its goal like a well-damped spring. No
 // three.js in here, so the whole thing can be tested without a picture.
+import { Math } from './combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { floorAt } from './sim.js';
 import { lensAt, hit } from './lens.js';
 

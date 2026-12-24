@@ -1,5 +1,6 @@
 // The server supplies a checked starting point, clock, opponents, seed and stats.
 // Record the exact controls played, never the runner positions or combat outcome.
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { createTape } from './profile_codec.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
 import { openSetup } from './profile_open.js';
