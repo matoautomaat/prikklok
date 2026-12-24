@@ -159,6 +159,9 @@ input[type="checkbox"] { width: 20px; height: 20px; min-height: 0; accent-color:
 
 /* ---------------------------------------------------------------- shell */
 .boot { min-height: 100vh; display: grid; place-content: center; gap: 12px; justify-items: center; color: var(--muted); }
+/* a file did not come through: after eight seconds a way to try again, without any script */
+.boot-again { padding: 12px 16px; color: var(--accent); visibility: hidden; animation: boot-again 0s 8s forwards; }
+@keyframes boot-again { to { visibility: visible; } }
 .boot-mark, .mark {
   width: 34px; height: 34px; border-radius: 10px; background: var(--accent);
   display: inline-block; position: relative; flex: none;
