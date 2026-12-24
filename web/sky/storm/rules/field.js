@@ -13,14 +13,16 @@ import { crowd } from './crowd.js';
 import { runLines, guard } from './lines.js';
 
 export { DT };
+// Nobody in particular: there is no first opponent here until the boss wakes. (hit() looks at F.primary at every death.)
+export const NOBODY = Object.freeze({ id: null, hp: 0, max: 1, rank: 0 });
 
 // player: a runner of sim.js · stats: statsOf(hero) · floor and visible: combatGround(C) · seed: a whole number
 export function createField({ player, stats, seed = 1, companions = [], floor, visible, lane = null }) {
   // One hero, made in one place. The animal is only there because a duel cannot be made without one; it never takes part.
   const F = createCombat({ player, stats, seed, companions, floor, visible, enemies: [{ species: 'vonkel', x: player.x, y: player.y, z: player.z + 9 }] });
   Object.assign(F, {
-    enemies: [], primary: null, target: null, locked: false,
-    lines: [], hooks: [], born: 0, cuts: 0, lane, calm: 0, // calm: seconds in which nobody begins a blow
+    enemies: [], primary: NOBODY, target: null, locked: false,
+    lines: [], hooks: [], late: [], born: 0, cuts: 0, lane, calm: 0, // calm: seconds in which nobody begins a blow
     most: 2, gap: .55, room: 12, // so many blows at once, so long between two of them, so many alive at the same time
     rand: rng(hash(seed, 0)),
     step: input => step(F, input),
@@ -49,7 +51,8 @@ function step(F, input = {}) {
   if (input.escape) { still(F); return F.result = 'escape'; }
   if (F.calm > 0) F.calm = Math.max(0, F.calm - DT);
   seek(F, input);
-  assist(F);
+  assist(F, input);
+  for (const k of F.hooks) k.before?.(F, input);
   const real = free(F, input);
   playHero(F, input);
   if (F.target?.id === 'air') F.target = real ?? null;
@@ -57,13 +60,14 @@ function step(F, input = {}) {
   crowd(F);
   runLines(F);
   guard(F);
-  // Upgrades and the run itself listen here. They hear what happened in this step, never what they cause themselves:
-  // so one upgrade can feed the next in the following step, and nothing runs away within one.
-  const n = F.events.length;
+  // Upgrades and the run itself listen here. What they cause themselves (F.late) they hear one step later: so one upgrade
+  // can feed the next, and nothing runs away within one step. The picture gets every event once, in F.events.
+  const heard = [...F.late, ...F.events], n = F.events.length;
   for (const k of F.hooks) {
-    if (k.event) for (let i = 0; i < n; i++) k.event(F, F.events[i]);
+    if (k.event) for (const ev of heard) k.event(F, ev);
     k.step?.(F);
   }
+  F.late = F.events.slice(n);
   // The dead lie a moment for the picture, then make room.
   for (let i = F.enemies.length - 1; i >= 0; i--) {
     const e = F.enemies[i];

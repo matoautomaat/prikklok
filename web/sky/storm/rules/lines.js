@@ -55,13 +55,13 @@ function strike(F, l, e) {
   l.charge = 0;
   const seconds = l.open;
   e.stun = Math.max(e.stun, seconds); e.broken = Math.max(e.broken, seconds);
-  if (e.guard > 0) { e.guard = 0; emit(F, 'guard', e, { from: e, up: false, seconds, line: l.id, element: 'lightning' }); }
+  if (e.ward > 0) { e.ward = 0; emit(F, 'ward', e, { from: e, up: false, seconds, line: l.id, element: 'lightning' }); }
 }
 
-// e.shell: how much of each blow its guard keeps off (0..1). It is up again when it stands up.
+// e.shell: how much of each blow its guard keeps off (0..1); e.ward: the same while it is up. Up again when it stands up.
 export function guard(F) {
   for (const e of F.enemies) if (e.shell && e.hp) {
-    if (e.broken) { if (e.guard) { e.guard = 0; emit(F, 'guard', e, { from: e, up: false, seconds: e.broken }); } }
-    else if (!e.guard) { e.guard = e.shell; emit(F, 'guard', e, { from: e, up: true }); }
+    if (e.broken) { if (e.ward) { e.ward = 0; emit(F, 'ward', e, { from: e, up: false, seconds: e.broken }); } }
+    else if (!e.ward) { e.ward = e.shell; emit(F, 'ward', e, { from: e, up: true }); }
   }
 }

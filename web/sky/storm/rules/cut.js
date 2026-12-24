@@ -3,7 +3,7 @@
 // or the two would no longer be the same.
 import { rng, hash } from '../../echo/rules/rand.js';
 import { DT } from '../../combat/rt_space.js';
-import { still } from './field.js';
+import { still, NOBODY } from './field.js';
 
 const plain = v => v == null || ['number', 'string', 'boolean'].includes(typeof v);
 const flat = o => Object.fromEntries(Object.entries(o).filter(([, v]) => plain(v)));
@@ -19,7 +19,7 @@ export function cut(F, W, more = null) {
   if (F.target && !F.enemies.includes(F.target)) F.target = null;
   const state = {
     v: 1, seed: F.seed, frame: F.frame, cuts: ++F.cuts, born: F.born, clock: W.t, calm: F.calm, last: F.last ?? null, aim: F.aim, locked: F.locked,
-    most: F.most, gap: F.gap, room: F.room, lane: F.lane && copy(F.lane), stats: copy(F.stats),
+    most: F.most, gap: F.gap, room: F.room, lane: F.lane && copy(F.lane), hold: F.hold ?? false, quiet: F.quiet ?? 0, stats: copy(F.stats),
     player: { ...flat(p), ground: p.ground?.id ?? null }, hero: copy(h), target: F.enemies.indexOf(F.target),
     enemies: F.enemies.map(e => copy({ ...e, cue: null, puddle: null })), lines: copy(F.lines), companions: F.companions.map(c => copy(c)), more: more && copy(more),
   };
@@ -30,7 +30,7 @@ export function cut(F, W, more = null) {
 
 export function resume(F, W, s) {
   const p = F.player, own = p.ground;
-  W.t = s.clock;
+  W.t = s.clock; W.R = rng(hash(s.seed, s.cuts, 7)); // after a fall chance decides where you land
   for (const [k, v] of Object.entries(p)) if (!plain(v) && !RUNNER.includes(k)) p[k] = null;
   Object.assign(p, s.player);
   p.ground = s.player.ground == null ? null : own?.id === s.player.ground ? own : W.C.solids.find(o => o.id === s.player.ground) ?? null;
@@ -42,7 +42,7 @@ export function resume(F, W, s) {
   F.lines = s.lines.map(l => Object.assign(lines.get(l.id) || {}, copy(l)));
   F.companions = s.companions.map((c, i) => Object.assign(F.companions[i] || {}, copy(c)));
   Object.assign(F, { frame: s.frame, t: s.frame * DT, cuts: s.cuts, born: s.born, calm: s.calm, last: s.last ?? undefined, aim: s.aim, locked: s.locked,
-    most: s.most, gap: s.gap, room: s.room, lane: s.lane && copy(s.lane), result: null, primary: F.enemies.find(e => e.rank > 1) || null,
+    most: s.most, gap: s.gap, room: s.room, lane: s.lane && copy(s.lane), hold: s.hold, quiet: s.quiet, late: [], result: null, primary: F.enemies.find(e => e.rank > 1) || NOBODY,
     target: F.enemies[s.target] || null, rand: rng(hash(s.seed, s.cuts)) });
   F.warnings.length = F.fields.length = F.events.length = 0;
   return s.more;

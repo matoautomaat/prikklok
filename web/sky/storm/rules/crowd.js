@@ -42,6 +42,18 @@ export function scatter(F, who = e => !e.rank, from = F.player) {
   }
 }
 
+// Somebody drives it (a companion): for so long it only wants to go there. A blow it has begun it finishes; elites and bosses do not care.
+export function drive(F, e, to, seconds = 2.5) {
+  if (e.rank || !e.hp || e.peaceful) return false;
+  if (!e.driven) emit(F, 'driven', e, { from: e });
+  e.driven = { x: to.x, z: to.z, time: seconds };
+  return true;
+}
+function driven(F, e) {
+  const q = e.driven, yaw = yawTo(e, q); face(e, yaw); go(F, e, yaw, Math.max(4.6, e.pace));
+  if ((q.time -= DT) <= 0 || dist(e, q) < .7) { e.driven = null; if (e.mode !== 'chase') notice(F, e); }
+}
+
 const TURNS = [.7, -.7, 1.4, -1.4, 2.2, -2.2];
 // One step towards a point. Against a rock or an edge it picks an open side and keeps to it for a moment.
 function go(F, e, yaw, speed) {
@@ -129,7 +141,14 @@ function set(F, e) {
 function chase(F, e, busy) {
   const p = F.player, d = dist(p, e), to = yawTo(e, p);
   e.rest -= DT;
-  if (e.open > 0) { e.open = Math.max(0, e.open - DT); return busy; }
+  if (e.open > 0) {
+    e.open = Math.max(0, e.open - DT);
+    if (e.skid) { // carried on by its own weight (hunts two)
+      const n = Math.min(e.skid.left, e.skid.left * 9 * DT + .004), q = trace(F, e, e.skid.yaw, n); e.x = q.x; e.y = q.y; e.z = q.z;
+      e.skid.left -= n; if (e.skid.left < .01) e.skid = null;
+    }
+    return busy;
+  }
   if (!e.rank) {
     e.lost = e.sees && d < 20 ? 0 : e.lost + DT;
     if (e.lost > 3.5 || dist(e, e.anchor) > e.leash && d > 6) { e.mode = 'home'; e.detour = null; emit(F, 'lose', e, { from: e }); return busy; }
@@ -213,6 +232,7 @@ export function crowd(F) {
     if (e.stun) { if (e.cue) clear(F, e, e.cue); continue; }
     if ((F.frame + e.no) % LOOK === 0) e.sees = dist(e, p) < 24 && F.visible(e, p);
     if (e.cue) { advance(F, e, e.cue); continue; }
+    if (e.driven) { driven(F, e); continue; }
     if (e.mode !== 'chase') {
       if (e.mode !== 'notice' && aware(F, e)) notice(F, e);
       idle(F, e);
