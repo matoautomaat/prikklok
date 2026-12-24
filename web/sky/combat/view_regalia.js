@@ -186,7 +186,7 @@ function tempest(B) {
 }
 
 export function regalia(w,you,beast) {
-  let boss, phase, mask, dragon, suitOn, wings, style;
+  let boss, phase, mask, dragon, suitOn;
   function show(F,t,stats) {
     if(you.bones && stats?.form) (suitOn ||= suit(you)).show(t);
     else if(suitOn){suitOn.dispose();suitOn=null;}
@@ -202,21 +202,6 @@ export function regalia(w,you,beast) {
       if(phase!==e.phase){phase=e.phase;w.look?.tint?.('storm',.14+.195*phase);}
     }
     if(id==='sovereign') (mask ||= rival(w.scene)).show(e,t,beast(e));
-    const flight=F?.hero.flight, mode=!you.bones?null:flight==='dive'?'dive':flight==='glide'||stats?.wing?'glide':null;
-    const tint = mode === 'glide' && stats?.wing ? stats.wingTint : null;
-    const key = mode ? mode + (tint || '') : null;
-    if (key !== style) {
-      wings?.forEach(disposeMesh);
-      wings = mode ? sides.map(() => fan(mode, tint)) : null;
-      style = key;
-    }
-    if(wings)for(let i=0;i<2;i++){
-      const m=wings[i],s=sides[i];
-      if(m.parent!==you.bones.chest)you.bones.chest.add(m);
-      m.position.set(s*.061,.048,-.184);
-      m.rotation.set(0,s*(flight?.18:.79),s*(flight?.21*sin(t*7):-.78));
-      m.scale.set(s,1,1).multiplyScalar(flight?.87:.42);
-    }
-  }
-  return {show,dispose(){if(boss==='raijin')w.look?.tint?.(null);mask?.dispose();dragon?.dispose();suitOn?.dispose();wings?.forEach(disposeMesh);}};
+  } // no wings on a hero, not worn and not in flight: the owner found them untidy (24-12)
+  return {show,dispose(){if(boss==='raijin')w.look?.tint?.(null);mask?.dispose();dragon?.dispose();suitOn?.dispose();}};
 }

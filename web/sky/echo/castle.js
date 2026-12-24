@@ -10,6 +10,7 @@ import { solidAt } from '../kit.js';
 import { createGong } from './race_look.js';
 import { createCannon } from './cannon.js';
 import { createRopeGuide } from './castle_guide.js';
+import { createDoor } from './cards/door.js'; // the card castle: only its door
 
 const { sin, cos, abs, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, w) => a + (b - a) * (1 - Math.exp(-w * dt));
@@ -41,7 +42,8 @@ function createStory(X) {
   const rooms = {}; let inside = null, shown = '';
   function build() { for (const k in ROOMS) if (X.pieces.has('ci_' + k)) { const g = X.pieces.make('ci_' + k); g.position.set(0, ROOMS[k][4] ? F1 : F0, DZ - 32); g.traverse(o => { o.receiveShadow = true; o.castShadow = !/cloth|glow|metal/.test(o.material?.name || o.name || ''); }); g.visible = false; w.scene.add(g); rooms[k] = g; } }
   const roomAt = (x, y, z0) => { const z = z0 - DZ; if (x > 7 && z > -25.6 && z < -17 && y > F0 - 1 && y < F2 - 1 && x < 14.7) return 'stair'; if (x < -7 && x > -14.7 && z > -26 && z < -17 && y > F1 - 1 && y < F2 + 4) return 'stairb'; const f = y > F0 - 1 && y < F1 - 1.5 ? 0 : y >= F1 - 1.5 && y < F2 - 1 ? 1 : -1; for (const k in ROOMS) { const r = ROOMS[k]; if (r[4] === f && x >= r[0] && x <= r[1] && z0 >= r[2] && z0 <= r[3]) return k; } return null; };
-  function open_(at) { inside = roomAt(at.x, at.y, at.z); const see = inside ? ROOMS[inside][5] : at.y > F0 - 3 && at.y < F0 + 9 && at.z > DZ - 17.4 && at.z < DZ + 12 && abs(at.x) < 12 ? 'gate hall' : at.y > F2 - 1 && hypot(at.x + 10.8, at.z - DZ + 22) < 16 ? 'stairb' : ''; if (see === shown) return; shown = see; const l = see.split(' '); for (const k in rooms) rooms[k].visible = l.includes(k); cast(l); w.lampsOf(LAMPS.filter(q => l.includes(q[3])).map(([x, y, z]) => ({ x, y, z, power: 1.2 }))); }
+  const extra = []; // the lamp of the card castle's door (cards/door.js), lit with the gate hall
+  function open_(at) { inside = roomAt(at.x, at.y, at.z); const see = inside ? ROOMS[inside][5] : at.y > F0 - 3 && at.y < F0 + 9 && at.z > DZ - 17.4 && at.z < DZ + 12 && abs(at.x) < 12 ? 'gate hall' : at.y > F2 - 1 && hypot(at.x + 10.8, at.z - DZ + 22) < 16 ? 'stairb' : ''; if (see === shown) return; shown = see; const l = see.split(' '); for (const k in rooms) rooms[k].visible = l.includes(k); cast(l); w.lampsOf([...LAMPS.filter(q => l.includes(q[3])).map(([x, y, z]) => ({ x, y, z, power: 1.2 })), ...(l.includes('gate') ? extra : [])]); }
   // and who stands in a room you cannot see is not drawn either; the dragon and the princess not from between the walls
   function cast(l) { if (!F) return; for (const o of guards) o.a.show(l.includes(o.key === 'g1' ? 'hall' : 'throne')); for (const s of armour) s.a.show(l.includes(s.room ||= roomAt(s.hx, s.y + 0.5, s.hz) || 'hall')); const up = !inside || inside === 'stairb'; A.dragon.show(up); A.princess.show(up); A.knight.show(!inside); }
   // between the walls you see nothing of the land outside, only from the gate hall and the great hall when you look back to the door: then it is not drawn
@@ -171,11 +173,11 @@ function createStory(X) {
     // middle of the motion, sometimes over two metres from the platform.
     if (a?.move) a = solidAt(a, (X.W?.t ?? real) + 0.4, landing);
     const d = a && rested > 0.12 ? wrap(atan2(a.x - p.x, a.z - p.z) - cam.yaw) : 0; let to = clamp(d * 3.2, -2.4, 2.4);
-    if (!still && g && !busy && !film && !inside && !mine) for (const T of [Q.A, Q.B]) { // you move close along a great tower: the lens swings to its outside, not against the stones
+    if ((!still && g || p.sinking) && !busy && !film && !inside && !mine) for (const T of [Q.A, Q.B]) { // you move close along a great tower: the lens swings to its outside, not against the stones
       const x = T.x - p.x, z = T.z - p.z, l = hypot(x, z); if (l > T.r + 7 || l < T.r || p.y > T.y - 1.5 || p.y < 3) continue; const e = wrap(cam.yaw + PI - atan2(x, z)), k = clamp((1.75 - abs(e)) / 0.5) * clamp((T.r + 7 - l) / 2); to = (e < 0 ? -1 : 1) * 1.9 * k;
     }
     // Let the player keep their take-off heading through the jump.
-    turning = g ? calm(turning, to, dt, 9) : 0; if (abs(turning) > 0.004 && !mine && !busy && !film && !inside) cam.yaw = wrap(cam.yaw + turning * dt);
+    turning = g || p.sinking ? calm(turning, to, dt, 9) : 0; /* sliding down a tower is no jump: there the lens may turn */ if (abs(turning) > 0.004 && !mine && !busy && !film && !inside) cam.yaw = wrap(cam.yaw + turning * dt);
   }
 
   // ------------------------------------------------------------ every picture
@@ -194,7 +196,7 @@ function createStory(X) {
     X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
     { // from the grass you see the castle; in a long fall the lens looks along with you
       up_ = max(0, up_ - dt); const dx = Q.RC[0] - at.x, dz = Q.RC[1] - at.z, a = abs(wrap(atan2(dx, dz) - cam.yaw)), l = hypot(dx, dz), low = clamp((5 - at.y) / 2), to = clamp((1.25 - a) / 0.6) * clamp((l - 34) / 16) * low, still_ = hypot(p.vx, p.vz) < 1.2 ? 1 : 0.8, hand = clamp((0.55 - cam.pitch) / 0.2);
-      const rise = Math.atan2(F0 + 14 - at.y, l) * 0.58 - 0.06; cam.sky = room > 0.1 || busy || film ? 0 : p.breeze ? 0.14 : up_ > 0 ? cam.pitch + min(0.42, Math.atan2(F0 + 6 - at.y, l) * 0.72) : p.ground || p.y < 6 && p.vy > -12 ? max(0, cam.pitch + min(0.25, rise)) * to * still_ * hand : -0.3 * clamp((-p.vy - 13) / 9);
+      const rise = Math.atan2(F0 + 14 - at.y, l) * 0.58 - 0.06; cam.sky = room > 0.1 || busy || film ? 0 : p.breeze ? 0.14 : up_ > 0 ? cam.pitch + min(0.42, Math.atan2(F0 + 6 - at.y, l) * 0.72) : p.ground || p.y < 6 && p.vy > -12 ? max(0, cam.pitch + min(0.25, rise)) * to * still_ * hand * (cam.home ? 0 : 1) /* in a home (habitat.js) you look at who lives there, not at the towers */ : -0.3 * clamp((-p.vy - 13) / 9);
     }
     guide(dt); offers(); balloons(dt); shoot(dt); if (busy === 'braid') cam.orbit?.({ x: 0.0018 * 60 * dt * 6, y: 0 }, dt);
   }
@@ -219,7 +221,7 @@ function createStory(X) {
   const wish = () => { const K = Q.knight; if (!told('task') && !told('done')) return { key: 'cs.w1', text: ['cs.w1'], icon: 'person', x: K.x, y: K.y, z: K.z }; const k = told('done') ? null : told('dragon') ? ['cs.w5', 'rope'] : told('g2') ? ['cs.w4', 'duel'] : told('g1') ? ['cs.w3', 'duel'] : p.y > F0 - 4 ? ['cs.w2', 'duel'] : ['cs.go', 'grow']; return k && { key: k[0], text: [k[0]], icon: k[1], soft: true }; };
   return {
     get wish() { return wish(); }, get near() { return near; }, get busy() { return busy; }, get view() { return view || (p.y > F3 - 0.5 && hypot(p.x, p.z - Q.PT.z) < 4.6 ? TOP : null); }, update, hands, where, first: () => ready, pose() {}, stop() { if (busy) letGo(false); },
-    gaze, get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { arrive, task, dragon, braidFilm, twist, grab, fight }, told, tell,
+    extra, relight() { shown = null; }, gaze, get folk() { return F; }, get room() { return inside; }, rooms, A, armour, doors, say, scenes: { arrive, task, dragon, braidFilm, twist, grab, fight }, told, tell,
     dispose() { gone.v = true; room = 0; inside = null; outside(); if (follow) cam.follow = follow; stopHands?.(); for (const [, r] of naps.splice(0)) r(); layer.remove(); css.remove(); for (const k in doors) doors[k].g?.removeFromParent(); for (const k in rooms) rooms[k].removeFromParent(); w.lampsOf(); X.sound?.loop?.('cs_wind', null); X.sound?.loop?.('cs_snore', null); F?.dispose(); },
   };
 }
@@ -227,14 +229,15 @@ function createStory(X) {
 // ------------------------------------------------------------ the story above, and beside it the race (race.js, race_look.js) and the cannon before the gate (cannon.js).
 // Each has its own button; while one of them has your hands the others wait. L.race and L.cannon are for the tests and for Samen spelen.
 export function createCastle(X) {
-  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), H = createRopeGuide(X, { say: (k, sec) => X.ui.say(X.t(k), { icon: 'rope', ms: sec * 1000 }) }), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
+  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), D = createDoor(X, { F0: X.C.plan.F0, DZ: X.C.plan.DZ, relight: S.relight }), H = createRopeGuide(X, { say: (k, sec) => X.ui.say(X.t(k), { icon: 'rope', ms: sec * 1000 }) }), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
   get({
-    busy: () => S.busy || K.busy || (G.busy ? 'race' : ''), view: () => K.view || S.view, wish: () => G.wish || S.wish,
-    near: () => { if (S.busy || G.busy) return null; if (K.busy) return K.near; let b = null; for (const o of [S.near, G.near, K.near]) if (o && !(b && b.d <= o.d)) b = o; return b; },
+    busy: () => S.busy || K.busy || (G.busy ? 'race' : ''), view: () => K.view || S.view, wish: () => G.wish || (D.near ? null : S.wish), /* the little pointer to the knight behind you would lie over the button of the door */
+    near: () => { if (S.busy || G.busy) return null; if (K.busy) return K.near; let b = null; for (const o of [S.near, G.near, K.near, D.near]) if (o && !(b && b.d <= o.d)) b = o; return b; },
   });
+  S.extra.push({ ...D.lamp, power: 0.9 });
   return Object.assign(L, {
-    race: G, cannon: K, rope: H,
-    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); H.update(dt, X.W?.t ?? now); }, pose(at, x) { S.pose(at, x); K.pose(x); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
-    stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : S.where(n)), dispose() { G.dispose(); K.dispose(); H.dispose(); S.dispose(); },
+    race: G, cannon: K, rope: H, cards: D,
+    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); D.update(dt, now); H.update(dt, X.W?.t ?? now); }, pose(at, x) { S.pose(at, x); K.pose(x); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
+    stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : S.where(n)), dispose() { D.dispose(); G.dispose(); K.dispose(); H.dispose(); S.dispose(); },
   });
 }

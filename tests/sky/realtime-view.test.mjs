@@ -97,10 +97,10 @@ for (const who of Object.keys(PEOPLE)) test(who + ' · sword stays in hand and b
   Object.assign(options.stats, { family:'sword', wing:true, shield:true, wingTint:'#d83596', shieldTint:'#30e291' });
   draw(F);
   const colors = name => you.root.getObjectByName('combat-' + name).geometry.attributes.color.array;
-  const wing = colors('pinions'), shield = colors('shield'), blade = colors('sword');
+  assert.ok(!you.root.getObjectByName('combat-pinions'), 'no wings on a hero any more');
+  const shield = colors('shield'), blade = colors('sword');
   Object.assign(options.stats, { wingTint:'#30e291', shieldTint:'#d83596' });
   draw(F);
-  assert.notDeepEqual(wing, colors('pinions'));
   assert.notDeepEqual(shield, colors('shield'));
   assert.deepEqual(blade, colors('sword'));
   draw(null);

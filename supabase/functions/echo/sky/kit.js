@@ -150,7 +150,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   // a rope that swings towards the moon and back; (x, y, z) is where it hangs from
   const vine = (x, y, z, L, { amp = 0.75, w = 1.5, ph = 0, look = 'rope' } = {}) => { const v = { id: C.vines.length, x, y, z, L, look, ang: t => amp * Math.sin(w * t + ph) }; C.vines.push(v); return v; };
   // a column of steam that carries you up at v m/s; period/on: in bursts
-  const lift = (x, z, r, y0, y1, { v = 9, period = 0, on = 1, phase = 0, look = 'steam' } = {}) => { const l = { id: C.lifts.length, x, z, r, x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0, y1, v, look, period, on: period ? t => mod(t + phase, period) < on : null }; C.lifts.push(l); return l; };
+  const lift = (x, z, r, y0, y1, { v = 9, period = 0, on = 1, phase = 0, look = 'steam', hover = false } = {}) => { const l = { id: C.lifts.length, hover, x, z, r, x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0, y1, v, look, period, on: period ? t => mod(t + phase, period) < on : null }; C.lifts.push(l); return l; };
   // where you weigh less: g = part of the usual weight
   const moonAir = (z1, z0, g = 0.45) => C.air.push({ z0, z1, g });
 

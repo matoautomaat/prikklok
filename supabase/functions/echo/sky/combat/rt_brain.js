@@ -11,6 +11,7 @@ const WAIT = [48, 84]; // ticks between two strings, in which it walks
 export const SPACE = 24 / 60; // seconds between two blows of different animals
 export const AWAY = 1.45; // further than this from where you look nobody starts
 export const RUN = 23; // metres a second of a charge
+const LEASH = 11; // metres a giant walks away from where it lives
 const CALL = { every: 8, ticks: 48, reach: 8, spur: 4, gain: .06 }; // who helps or calls
 
 // What you have been doing. Once a step.
@@ -64,6 +65,7 @@ export function choose(F, e, d, own) {
     let w = 1;
     if (s === e.last) w *= e.twice ? .1 : .35;
     if (s.tag === 'C') w *= 1 + (r.cast ? 1.5 : 0) + (off ? 2 : 0);
+    if (s.tag === 'C' && e.sprang) w *= 8; // GIANT: it made room for this
     if (s.tag === 'L') w *= .45 + (r.roll > 1.2 ? 2.2 : 0);          // held back: for who rolls too early
     if (s.tag === 'R') w *= 1 + (r.press > 2.5 ? 2 : 0);
     if (s.tag === 'H') w *= e.count % 3 === 2 ? 2 : .8;
@@ -77,7 +79,7 @@ export function choose(F, e, d, own) {
 }
 export function take(F, e, s) {
   e.twice = e.last === s; e.last = s; e.count = (e.count || 0) + 1;
-  e.string = s; e.beat = 0; e.landed = false;
+  e.string = s; e.beat = 0; e.landed = false; e.sprang = false;
 }
 export function finish(F, e) {
   const s = e.string; e.string = null; e.beat = 0;
@@ -92,9 +94,10 @@ export function roam(F, e, d) {
   const kit = kitOf(e), p = F.player, job = e.job || kit.job;
   const keep = job === kit.job ? kit.keep : { close: 2.3, ring: 4.2, far: 6.5, help: 5.6 }[job];
   e.wheel ||= F.rand() < .5 ? -1 : 1;
-  if (e.leap > 0) { e.leap -= DT; go(F, e, yawTo(p, e), 7); return; }          // springs back
+  if (e.leap > 0) { e.leap -= DT; go(F, e, e.boss ? e.back : yawTo(p, e), e.boss ? 12 : 7); return; }          // springs back
   const lead = e !== F.target && F.target?.hp ? F.target : null;
   const yaw = yawTo(e, p), v = kit.gait;
+  if (e.boss && dist(e, e.home) > LEASH) { go(F, e, yawTo(e, e.home), v * 1.6); return; } // GIANT: it keeps to its lair
   if (lead) { // on the other side of you than its friend, in view
     const way = yawTo(p, lead), now = turn(yawTo(p, e) - way), side = now < 0 ? -1 : 1;
     const q = spot(p, way + side * (job === 'close' ? 1 : 1.25), keep), left = dist(e, q);
