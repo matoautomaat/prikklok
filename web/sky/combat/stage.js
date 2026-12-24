@@ -3,7 +3,8 @@
 // real pictures, but only here: its own player, its own straw figures, no server, nothing saved, and it never touches the game.
 //   const G = createStage({ w, you, at, audio, settings, beasts, zh })
 //   G.enter(), G.leave()      the world out of the picture, and back exactly as it was
-//   G.figure({ stats, focus, face })   stand quietly. focus: 'weapon' 'offhand' 'head' 'back' 'umbrella'
+//   G.warm()                  fetch the animals of the examples
+//   G.figure({ stats, focus, face, hold })   stand quietly; hold: weapon in your hands. focus: 'weapon' 'offhand' 'head' 'back' 'umbrella'
 //   G.show(key, { stats, bare, rank, was, done })   play the example of a spell or a gift. bare: the same you without it
 //   G.frame(dt, t, rect, { low, reduced })   once a picture; rect: the free part of the screen, css px
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
@@ -37,7 +38,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   if (!w?.scene || !you || !at) return empty();
   const scene = w.scene, camera = w.camera, own = new Set(), put_ = new Map(), kept = new Map(), hidden = [], worn = [], sprites = {};
   let on = false, view = null, still = null, body = null, stone = null, flat = null, paint = [], sign = null, disposed = false;
-  let mode = null, show = null, fitted = { stats: null, focus: null, face: 'happy' }, age = 0, rect = null;
+  let mode = null, show = null, fitted = { stats: null, focus: null, face: 'happy', hold: false }, age = 0, rect = null;
   const now = { turn: .35, spin: 0, tall: 1.62, mid: .78, look: null };
   const p = {}, X = { x: 0, y: 0, z: 0, yaw: 0, gx: 0, gz: 0, face: null }, straw = [], friends = new Map(), models = new Map(), events = [];
   const say = n => zh ? String(n) : String(n).replace('.', ',');
@@ -107,7 +108,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     show.list = range(s.at, rank); if (s.foe && show.list.some((_, i) => !animal(s.foe, i)) || s.friend && !animal(s.friend, 'f')) return false; // it is still on its way: you stand ready
     show.do = range(s.do, rank); const id = show.id || s.spell || show.do.find(q => q[1].skill)?.[1].skill || 1;
     Object.assign(p, { x: at.x, y: at.y, z: at.z, yaw: 0, vx: 0, vy: 0, vz: 0, ground: { look: 'stone' }, jumps: 0, slide: 0, act: 0, stun: 0, dead: 0, glide: false });
-    const enemies = show.list.map(([x, z, k = 1], i) => ({ id: 'stage-' + i, x: at.x + x, y: at.y, z: at.z + z, yaw: PI, ...(s.foe ? { species: s.foe, level: 5, temper: 'calm' } : { species: 'strawman', family: 'straw', dummy: !s.loose, level: 1 }) }));
+    const enemies = show.list.map(([x, z, k = 1], i) => ({ id: 'stage-' + i, x: at.x + x, y: at.y, z: at.z + z, yaw: PI, ...(s.foe ? { species: s.foe, level: s.level || 5, temper: 'calm' } : { species: 'strawman', family: 'straw', dummy: !s.loose, level: 1 }) }));
     if (!enemies.length) enemies.push({ id: 'stage-far', species: 'strawman', family: 'straw', dummy: true, level: 1, x: at.x, y: at.y - 40, z: at.z + FAR, yaw: PI });
     const st = { ...base, skills: [id, ...(base.skills || []).filter(k => k !== id)].slice(0, 4), ranks: { ...base.ranks, [id]: show.id ? rank : base.ranks?.[id] || 1 }, crit: s.crit === true ? 1 : 0, perk: null, form: false };
     const F = show.F = createCombat({ player: p, enemies, floor: () => at.y, seed: 11 + show.round * 7, stats: st, companions: s.friend ? [{ id: 'stage-friend', species: s.friend, level: 7, x: at.x + 1.3, y: at.y, z: at.z - .1 }] : [] });
@@ -144,7 +145,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     const { s, F } = show, h = F.hero;
     switch (s.says) {
       case 'hit': return show.sum || null;
-      case 'life': return s.foe ? (h.hp === show.life ? null : round(h.hp - show.life)) : round(h.hp);
+      case 'life': return s.foe ? round(h.hp - show.life) : round(h.hp);
       case 'left': return round(h.hp);
       case 'shield': return round(h.shield);
       case 'breath': return s.price ? (h.breath < show.from - .5 || show.paid ? (show.paid ||= round((show.from - h.breath) * 10) / 10) : null) : round(h.breath);
@@ -154,7 +155,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     }
   }
   function next() { // this half or round is over
-    const s = show.s; if (s.two && !show.half) { show.before = worth(); show.paid = null; show.wait = 0; if (!begin(1)) show.F = null; return; }
+    const s = show.s; if (!s.two || show.half) show.result = { before: show.before, after: show.end, sum: show.sum, hp: show.F?.hero.hp }; if (s.two && !show.half) { show.before = show.end; show.paid = null; show.wait = 0; if (!begin(1)) show.F = null; return; }
     show.round++; show.paid = null; loud = false; const f = show.done; f?.();
     if (show && (show.round >= ROUNDS || show.reduced)) { show.over = true; return; }
     if (show) begin(0);
@@ -165,7 +166,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     const long = length();
     if (show.t < long) { show.acc = min(show.acc + dt, 3 * DT); while (show.acc >= DT - 1e-6 && show.t < long) { step(); show.acc -= DT; } return; } // never catching up
     // over: a short rest, and whoever went away runs back to the middle
-    show.left += dt; const h = show.F.hero, dx = at.x - p.x, dz = at.z - p.z, far = hypot(dx, dz);
+    if (!show.left) show.end = worth(); show.left += dt; const h = show.F.hero, dx = at.x - p.x, dz = at.z - p.z, far = hypot(dx, dz);
     if (show.left < REST) { p.vx = p.vz = 0; if (p.y > at.y) p.y = max(at.y, p.y - dt * 4); if (p.y <= at.y) p.ground ||= { look: 'stone' }; return; }
     if (far > .12 && show.left < REST + 1.4) { const v = min(RUN, far / dt); p.yaw = atan2(dx, dz); p.vx = dx / far * v; p.vz = dz / far * v; p.x += p.vx * dt; p.z += p.vz * dt; h.action = null; return; }
     next();
@@ -208,7 +209,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   }
   function label(dt) {
     const s = show?.s, F = show?.F; if (!s || !F || !s.says && !s.two) { sign.mesh.visible = false; return; }
-    const gift = !show.id, late = !s.two || show.half === 1, v = worth(), chip = gift && late && (s.two || v != null) ? worthOf(show.key, show.rank, zh) : '';
+    const gift = !show.id, late = !s.two || show.half === 1, v = show.left ? show.end : worth(), chip = gift && late && (s.two || v != null) ? worthOf(show.key, show.rank, zh) : '';
     const text = v == null ? '' : say(v), was = s.two && late && show.before != null && show.before !== v ? say(show.before) : ''; if (!text && !chip) { sign.mesh.visible = false; return; }
     sign.write({ icon: s.says === 'left' ? 'life' : s.says || '', text, was, chip, gold: late });
     const e = s.says === 'life' || s.says === 'left' || s.says === 'breath' || s.says === 'shield' || s.says === 'far' || !F.enemies[0] || F.enemies[0].id === 'stage-far' ? null : F.enemies[0];
@@ -228,7 +229,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     } else {
       now.turn += now.spin * dt; now.spin *= exp(-dt * 4); const k = 1 - exp(-dt * 6); now.tall += ((now.want || 1.62) - now.tall) * k; now.mid += ((now.m ?? .78) - now.mid) * k;
       Object.assign(p, { x: at.x, y: at.y, z: at.z, vx: 0, vy: 0, vz: 0, yaw: now.turn, ground: { look: 'stone' }, jumps: 0, slide: 0, act: 0, stun: 0, dead: 0, glide: false });
-      stone.position.set(at.x, at.y, at.z); stone.scale.set(.72, .78, .72); sign.mesh.visible = false; const o = { stats: fitted.stats || {}, low, reduced, aim: null, alpha: 1 }, F = fitted.focus === 'weapon' || fitted.focus === 'offhand' ? guard() : null;
+      stone.position.set(at.x, at.y, at.z); stone.scale.set(.72, .78, .72); sign.mesh.visible = false; const o = { stats: fitted.stats || {}, low, reduced, aim: null, alpha: 1 }, F = fitted.hold || fitted.focus === 'weapon' || fitted.focus === 'offhand' ? guard() : null;
       posed(F, h, t, o, now.turn); aim(rect); beasts?.update?.(h, t, camera); claim(() => view.frame(F, h, [], o));
     }
     mark(); w.look.render(dt);
@@ -237,7 +238,8 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
   function stop() { if (show) { show = null; events.length = 0; away(); if (view) view.frame(null, DT, [], { stats: fitted.stats || {} }); } mode = 'figure'; if (sign) sign.mesh.visible = false; }
   return {
     get ready() { return !disposed; }, enter, leave, get on() { return on; },
-    figure({ stats, focus = null, face = 'happy' } = {}) { if (show) stop(); if (stats !== fitted.stats) still = null; fitted = { stats: stats || fitted.stats, focus, face }; mode = 'figure'; if (NEAR[focus] && focus === 'back' && cos(now.turn) > 0) now.spin = 10; },
+    warm() { for (const k of ['theepo', 'vliero']) if (beasts && !beasts.ready(k)) beasts.load(k)?.catch?.(() => {}); }, get shown() { return show?.key ?? null; },
+    figure({ stats, focus = null, face = 'happy', hold = fitted.hold } = {}) { if (show) stop(); if (stats !== fitted.stats) still = null; fitted = { stats: stats || fitted.stats, focus, face, hold }; mode = 'figure'; if (NEAR[focus] && focus === 'back' && cos(now.turn) > 0) now.spin = 10; },
     show(key, { stats, bare = null, rank = 1, was = 0, done = null, sound = true } = {}) {
       const s = SHOWS[key]; if (!s || !stats) return false; if (show) { view?.frame(null, DT, [], { stats }); } events.length = 0; still = null;
       const held = handsOf(key, { kind: stats.family, shield: !!stats.shield }), fix = o => o && (o.family === held.kind && !!o.shield === held.shield ? o : { ...o, family: held.kind, shield: held.shield, hands: HANDS[held.kind], perk: null });
@@ -252,7 +254,7 @@ export function createStage({ w, you, at, audio, settings, beasts = null, zh = f
     },
   };
 }
-const empty = () => ({ ready: false, on: false, playing: null, resting: false, enter() {}, leave() {}, figure() {}, show() { return false; }, again() {}, stop() {}, turn() {}, frame() {}, dispose() {} });
+const empty = () => ({ ready: false, on: false, playing: null, shown: null, warm() {}, resting: false, enter() {}, leave() {}, figure() {}, show() { return false; }, again() {}, stop() {}, turn() {}, frame() {}, dispose() {} });
 
 // ------------------------------------------------------------ the number: one small paper label that always looks at you
 const MARK = { // small pictures of our own, 24 x 24

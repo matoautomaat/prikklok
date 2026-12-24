@@ -42,14 +42,22 @@ function reach(B, side, p, along) {
   }
 }
 
+// The turn round the length of the arm is shared: half of it in the forearm, as bones do, so the wrist does not wring.
+function share(B, side, k) {
+  const F = B['forearm_' + side].quaternion, H = B['hand_' + side], q = H.quaternion; d.copy(H.position).normalize();
+  const along = q.x * d.x + q.y * d.y + q.z * d.z, turn = 2 * Math.atan2(along, q.w), half = Math.atan2(sin(turn), cos(turn)) * .5 * k;
+  F.multiply(goal.setFromAxisAngle(d, half)); q.premultiply(goal.setFromAxisAngle(d, -half));
+}
+
 // ---------- the body in the way: a few round bars from bone to bone, and the shaft keeps clear of them and of the ground
-const BARS = [['hips', 'chest', .17], ['hips', null, .175], ['chest', 'neck', .15], ['thigh_l', 'shin_l', .1], ['thigh_r', 'shin_r', .1], ['shin_l', 'foot_l', .075], ['shin_r', 'foot_r', .075], ['head', null, .19]];
+const BARS = [['hips', 'chest', .18], ['hips', null, .2], ['chest', 'neck', .15], ['thigh_l', 'shin_l', .125], ['thigh_r', 'shin_r', .125], ['shin_l', 'foot_l', .075], ['shin_r', 'foot_r', .075], ['head', null, .19], ['x_gourd', null, .1]];
 const bars = BARS.map(b => ({ a: V(), ab: V(), l: 1, r: b[2] })), s = V(), c = V();
-function shape(B) { BARS.forEach(([a, b], i) => { const o = bars[i]; spot(o.a, B[a]); if (b) spot(o.ab, B[b]).sub(o.a); else { o.a.y += a === 'head' ? .14 : -.2; o.ab.set(0, a === 'head' ? .02 : .2, 0); } o.l = o.ab.lengthSq() || 1; }); }
+function shape(B) { BARS.forEach(([a, b, r], i) => { const o = bars[i]; o.r = !B[a] ? 0 : r + (i > 2 && i < 7 && B.x_m0 ? .025 : 0); if (!o.r) return; spot(o.a, B[a]); if (b) spot(o.ab, B[b]).sub(o.a); else { o.a.y += a === 'head' ? .14 : a === 'hips' ? -.2 : -.06; o.ab.set(0, a === 'hips' ? .2 : .02, 0); } o.l = o.ab.lengthSq() || 1; }); }
 function free(lo, hi, floor) {
   for (let j = 0; j <= 13; j++) {
     const l = lo + (hi - lo) * j / 13;
     for (const o of bars) {
+      if (!o.r) continue;
       s.copy(at).addScaledVector(dir, l); const u = max(0, min(1, c.copy(s).sub(o.a).dot(o.ab) / o.l)); c.copy(o.a).addScaledVector(o.ab, u); s.sub(c);
       const e = s.length(), in_ = o.r - e; if (in_ <= 0) continue; s.multiplyScalar(in_ / max(e, .01));
       if (Math.abs(l) < .3) at.addScaledVector(s, .8); else dir.addScaledVector(s, .8 / l).normalize(); // near the hands it moves aside, further off it turns away
@@ -82,6 +90,7 @@ export function createHold() {
         back(B, 'r', 0, k); turned(R, B.hand_r); dir.copy(GRIP).applyQuaternion(R).normalize(); spot(at, B.hand_r, FIST);
         reach(B, 'l', left.copy(at).addScaledVector(dir, row[20]), dir); back(B, 'l', 3, k);
       }
+      share(B, 'r', k); share(B, 'l', k);
       B.fingers_l.quaternion.premultiply(goal.setFromAxisAngle(Z, -1.21 * k)); B.thumb_l.quaternion.premultiply(goal.setFromAxisAngle(X, .45 * k));
       return k;
     },
