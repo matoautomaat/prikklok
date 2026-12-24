@@ -135,7 +135,7 @@ export function openFerryMap(root, here, lang, input, done) {
 // ------------------------------------------------------------ the part itself
 export async function createTravel(o) {
   const { C, w, me, ui, look, pieces, root, t, lang, X, p, here, from, back, go, show, set, stay, save } = o, scene = w.scene, camera = w.camera, stage = root.parentElement || root, J = C.jetty || HOME, sx = Math.sin(J.yaw), sz = Math.cos(J.yaw);
-  const T = await createTurtles({ look, pieces }), own = C.turtle ? T.near(C.turtle, J) : null, dock = T.jetty(), boat = T.boat(), far = [], clean = []; let gone = false, rider = null, trip = null, map = null, near = null, tap = null, now = 0, wind = 0;
+  const T = await createTurtles({ look, pieces }), own = C.turtle ? T.near(C.turtle, J, here) : null, dock = T.jetty(), boat = T.boat(), far = [], clean = []; let gone = false, rider = null, trip = null, map = null, near = null, tap = null, now = 0, wind = 0;
   let shell = null; if (here === 'isles') createHomeShell({ T, look, pieces, at: 0 }).then(H => { if (gone) H.dispose(); else { shell = T.add(H); scene.add(H.group); } }).catch(e => console.warn('sky: without the turtle under the isles', e?.message)); // the one under the home world: it comes up out of the clouds when all else is there, and nothing waits for it
   if (own) scene.add(own.group); dock.group.position.set(J.x, J.y, J.z); dock.group.rotation.y = J.yaw; scene.add(dock.group);
   const berth = { x: J.x + sx * LIE, y: J.y - 0.5, z: J.z + sz * LIE, yaw: J.yaw + Math.PI }, B = { ...berth, tilt: 0, bank: 0 }; scene.add(boat.group); // yaw: the bow is at -z

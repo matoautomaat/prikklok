@@ -105,8 +105,8 @@ export function makeCourse({ level = 2 } = {}) {
   const bal = K.box(bx - 5, FL + 7.6, bz - 0.2, 2.5, 2.3, { look: 'sk_deck', h: 0.6 }); go(bal, { walls: [w2, w1] }); const roofB = C.solids.find(s => s.x === B.x && s.r === 5 && s.z === B.z); go(roofB); rest('high', B.x, B.y, B.z, 2.6); find('c', B.x, B.y, B.z);
 
   // 6  a rope over the deep. It swings slowly, and whoever comes near it in the air has it (grab: how much wider than usual). echo/castle_guide.js shows how: arrows, a ring, an arc
-  part = '6 rope'; decor('sk_rock', -24, 76 + 2.6, -38, 1, 1.05); const V6 = K.vine(-24, 76, -38, 10.4, { amp: 0.62, w: TAU / BEAT, ph: 0, look: 'rope' }); V6.grab = 1.7; go(V6, { vine: true, to: 1 });
-  const n1 = go(put('sk_rock', -20, 66, -52, { r: 2.6, h: 4 }), { off: true }); const rope6 = { v: V6, from: roofB, to: n1 };
+  part = '6 rope'; decor('sk_rock', -25.4, 76 + 2.6, -36, 1, 1.05); const V6 = K.vine(-25.4, 76, -36, 10.4, { amp: 0.5, w: TAU / 6, ph: 0, look: 'rope' }); V6.grab = 1.9; go(V6, { vine: true, to: 1 });
+  const n1 = go(put('sk_rock', -21, 64.6, -47.6, { r: 3.1, h: 4 }), { off: true }); const rope6 = { v: V6, from: roofB, to: n1 };
 
   // 7  three stones that drift: they are always there, but wait till they come to you
   part = '7 drifting stones'; drift(-10.6, 67.7, -47, 1.7, (t, o) => { o.x += 1.4 * wave(t, 12); }); drift(-13.4, 69.4, -37.8, 1.7, (t, o) => { o.z += 1.4 * wave(t, 12, 0.35); }); drift(-4.6, 71.1, -34.6, 1.7, (t, o) => { o.x += 1.2 * wave(t, 12, 0.7); o.y += 0.5 * wave(t, 12, 0.7); });
