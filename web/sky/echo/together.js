@@ -9,6 +9,7 @@
 // What is said: hi (first name, character, where), s (steps of where you are), w (a wave), r (a road of the trials), c (the climb to the sky castle), b (gone). Nobody's number or account is in it:
 // `i` is made up again every time. As long as nobody answers the first hi, nothing at all is said. Everything that comes in is checked or dropped.
 import { WEAR_ID, SLOTS } from './rules/wear.js';
+import { meet, hear as listen } from './mates_say.js'; // what you hold, who walks along, your fight: that file says what is in it
 
 export const STEP = 250, KEEP = 5000, LOST = 14000, MOST = 12, BUDGET = 50; // ms between two places, ms between two signs of life when you stand still, ms without a sign and somebody is gone, people at once, messages a second for everybody together
 const AXES = [['x', 'vx'], ['y', 'vy'], ['z', 'vz']];
@@ -34,7 +35,7 @@ export function unpack(a) {
 export function createTrack() {
   const L = []; let off = null, late = 350, played = 0, stamp = null, predictedAt = -1, predictedY = 0;
   return {
-    get empty() { return !L.length; }, get late() { return late; },
+    get empty() { return !L.length; }, get when() { return played; } /* the moment of his own clock you see him at */, get late() { return late; },
     add(list, now, period = STEP) {
       const prev = L.at(-1);
       for (const q of list) { const l = L.at(-1); if (!l || q.t > l.t) L.push(q); }
@@ -123,34 +124,35 @@ export function createLine({ url, key, topic, msg, up = () => {}, connect = u =>
 }
 
 // ------------------------------------------------------------ who else is here
+// say: createTeller() of mates_say.js, or nothing; on.time(now, sent, got): the service said what time it is (same_clock.js); on.gear(P): something else in his hands, or somebody else along
 // me() -> { look }; here: the land; on: { come(P), go(P), wave(P), run(P, id, s), race(P, m), state(k) }     k: 'wait' | 'on' | 'none' (it does not work now)
-export function createTogether({ ask, line, me, here, on = {}, T = web }) {
+export function createTogether({ ask, line, me, here, on = {}, T = web, say = null }) {
   const people = new Map(), id = Array.from({ length: 10 }, () => 'abcdefghijklmnopqrstuvwxyz0123456789'[Math.floor(T.random() * 36)]).join(''), t0 = T.now(), tell = (k, ...a) => { try { on[k]?.(...a); } catch (e) { console.error('together', e); } };
   let L = null, name = '?', shut = false, timer = null, out = [], held = null, last = null, sampled = -1e9, said = -1e9, at = null, dress = '', hello = 0, greeted = -1e9, misses = 0, state = 'wait', asked = 0;
-  const later = (f, ms) => { T.clearTimeout(timer); timer = T.setTimeout(f, ms); }, set = k => { if (k !== state) { state = k; tell('state', k); } }, clock = () => T.now() - t0;
+  const later = (f, ms) => { T.clearTimeout(timer); timer = T.setTimeout(f, ms); }, set = k => { if (k !== state) { state = k; tell('state', k); } }, clock = () => T.now() - t0; say?.start(clock);
   async function begin() { // the name of today's channel. It changes every day; then we ask again
-    const n = ++asked; let a = null; try { a = await ask(); } catch (e) { if (shut || n !== asked) return; set('none'); if (['network', 'slow', 'busy'].includes(e?.code) || misses < 1) later(begin, Math.min(300000, 15000 * 2 ** misses++)); return; } // an old server does not know the question: asked twice, then left alone
+    const n = ++asked, since = T.now(); let a = null; try { a = await ask(); if (!shut && n === asked) tell('time', a?.now, since, T.now()); } catch (e) { if (shut || n !== asked) return; set('none'); if (['network', 'slow', 'busy'].includes(e?.code) || misses < 1) later(begin, Math.min(300000, 15000 * 2 ** misses++)); return; } // an old server does not know the question: asked twice, then left alone
     if (shut || n !== asked) return; const topic = topicOf(a?.room, here); if (!topic) return set('none'); misses = 0; name = cleanName(a.name); L?.send('b', { i: id }); L?.close(); forget(); L = line({ topic, msg: hear, up: v => { if (shut) return; if (v) { set('on'); hello = 2; greet(); } else set('wait'); } });
     later(begin, Math.min(864e5, Math.max(60000, (num(a.until, 0, 1e14) ?? 0) - (num(a.now, 0, 1e14) ?? 0))) + 2000 + 20000 * T.random());
   }
   const forget = () => { for (const P of [...people.values()]) drop(P); }, drop = P => { if (people.delete(P.id)) tell('go', P); };
-  const greet = (back = false) => { if (!at) return; greeted = T.now(); const l = cleanLook(me().look); if (L?.send('hi', { i: id, n: name, l, a: back ? 0 : 1, s: pack(at, clock()) })) dress = JSON.stringify(l); };
+  const greet = (back = false) => { if (!at) return; greeted = T.now(); const l = cleanLook(me().look); if (L?.send('hi', { i: id, n: name, l, a: back ? 0 : 1, s: pack(at, clock()), ...say?.hi() })) dress = JSON.stringify(l) + (say?.dress || ''); };
   function hear(k, m) {
     if (shut) return; const who = idOf(m.i); if (!who || who === id) return; let P = people.get(who); const now = T.now();
     if (k === 'b') { if (P) drop(P); return; }
     if (k === 'hi') {
       const s = unpack(m.s); if (!s) return; if (!P && people.size >= MOST) return; const fresh = !P; P ||= { id: who, name: '', look: null, track: createTrack(), heard: 0, waved: -1e9, run: null, at(o) { return this.track.at(T.now(), o); } };
       const look = cleanLook(m.l), changed = !fresh && JSON.stringify(look) !== JSON.stringify(P.look);
-      P.name = cleanName(m.n); P.look = look; P.heard = now; P.track.add([s], now, pace(people.size + (fresh ? 2 : 1)));
-      if (fresh) { people.set(who, P); tell('come', P); } else if (changed) tell('look', P); if (m.a) T.setTimeout(() => { if (!shut && people.has(who)) greet(true); }, 60 + 500 * T.random()); return;
+      const other = meet(P, m); if (fresh) say?.renew(); P.name = cleanName(m.n); P.look = look; P.heard = now; P.track.add([s], now, pace(people.size + (fresh ? 2 : 1)));
+      if (fresh) { people.set(who, P); tell('come', P); } else { if (changed) tell('look', P); if (other) tell('gear', P); } if (m.a) T.setTimeout(() => { if (!shut && people.has(who)) greet(true); }, 60 + 500 * T.random()); return;
     }
     if (!P) { if (people.size < MOST && !hello) hello = 1; return; } P.heard = now; // somebody we do not know yet: say hi again
-    if (k === 's') { const l = Array.isArray(m.s) ? m.s.slice(0, 24).map(unpack) : [null]; if (!l.includes(null)) P.track.add(l, now, pace(people.size + 1)); } else if (k === 'w') { if (now - P.waved > 900) { P.waved = now; tell('wave', P); } }
+    if (k === 's') { const l = Array.isArray(m.s) ? m.s.slice(0, 24).map(unpack) : [null]; if (!l.includes(null)) { P.track.add(l, now, pace(people.size + 1)); listen(P, m, now, pace(people.size + 1)); } } else if (k === 'w') { if (now - P.waved > 900) { P.waved = now; tell('wave', P); } }
     else if (k === 'r') { const q = typeof m.r === 'string' && /^[a-z_]{3,24}$/.test(m.r) ? m.r : null, s = num(m.t, 0, 3600); if (q && s != null) tell('run', P, q, s); }
     else if (k === 'c') { const q = raceWord(m.c); if (q) tell('race', P, q); }
   }
   const same = (a, b) => a && a[5] === b[5] && a[6] === b[6] && a[7] === b[7] && a[8] === b[8] && a[9] === b[9] && Math.hypot(a[1] - b[1], a[2] - b[2], a[3] - b[3]) < 0.04 && Math.abs(wrap(a[4] - b[4])) < 0.12;
-  const flush = () => { if (!out.length) return; const s = out.slice(-24); if (L.send('s', { i: id, s })) { out = []; said = T.now(); } };
+  const flush = () => { if (!out.length && !say?.waits) return; const s = out.slice(-24); if (L.send('s', { i: id, s, ...say?.show() })) { out = []; said = T.now(); say?.sent(); } };
   begin();
   return {
     people, id, get name() { return name; }, get state() { return state; },
@@ -165,7 +167,7 @@ export function createTogether({ ask, line, me, here, on = {}, T = web }) {
       if (!L?.up) { out.length = 0; return; }
       if (first) greet();
       if (hello && now - greeted > 3000) { greeted = now; hello--; if (!people.size || hello === 0) greet(); if (people.size) hello = 0; }
-      if (!people.size) { out.length = 0; held = last = null; return; }
+      if (!people.size) { out.length = 0; held = last = null; say?.quiet(); return; }
       if (now - sampled < STEP - 4) return;
       // At 30 Hz a fixed 250 ms schedule alternates 267 and 233 ms.
       // The short gap misses the broadcast deadline and halves the send rate.
@@ -174,7 +176,7 @@ export function createTogether({ ask, line, me, here, on = {}, T = web }) {
       sampled = now - sampled < STEP * 2 ? sampled + STEP : now;
       if (period === STEP) sampled = Math.max(sampled, now - 4);
       // Clothing only needs checking at the movement sample rate.
-      const w = JSON.stringify(cleanLook(me().look));
+      const w = JSON.stringify(cleanLook(me().look)) + (say?.dress || ''); say?.tick(period);
       if (w !== dress) greet(true);
       const s = pack(at, clock()), still = same(last, s);
       if (still && now - said <= KEEP) held = s;
@@ -186,7 +188,7 @@ export function createTogether({ ask, line, me, here, on = {}, T = web }) {
       }
       // A stop or landing may be queued when the previous send was recent.
       // Flush it even if the player is still standing there next time.
-      if (out.length && now - said >= period - 8) flush();
+      if ((out.length || say?.waits) && now - said >= period - 8) flush();
     },
     wave() { return !!people.size && !!L?.send('w', { i: id }); }, run(r, t) { return !!people.size && !!L?.send('r', { i: id, r, t: Math.round(t * 100) / 100 }); }, race(m) { const c = raceWord(m); return !!c && !!people.size && !!L?.send('c', { i: id, c }); },
     close() { if (shut) return; L?.send('b', { i: id }); shut = true; T.clearTimeout(timer); L?.close(); L = null; forget(); },

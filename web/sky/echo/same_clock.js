@@ -3,11 +3,14 @@
 //   const S = createSame({ store, T })     store(): ms, the clock of store.js (up to 1.5 s off, and the race and the fights stay on that one)
 //   S.measure(server, sent, got, fresh)    an answer: what the service said, and when it was asked and heard on T.now(). fresh: forget the one before
 //   S.now()                                ms, the same on every phone; without an answer the clock of the store
-//   S.steer(W, { hold, ride })             before every step of the rules: brings W.t to it, a little faster or slower, never with a jump you could see.
+//   S.steer(W, { hold, ride, C })          before every step of the rules: brings W.t to it, a little faster or slower, never with a jump you could see.
 //                                          hold: a fight or a race runs, that clock is written down, nothing is touched; ride: you stand on something that moves
 //   S.on = true                            only while you play together
 export const DAY = 1440, BACK = 600, MOST = 0.25; // s in a day of the isles, after which W.t begins again (combat/profile_open.js: clockOf); ms we stay behind, so that a fight never begins in the future; how much faster or slower at most
 const near = (a, n) => a - n * Math.round(a / n);
+
+// what remembers a moment of W.t goes along when that is put somewhere else: old planks, broken stones, puddles
+function put(W, C, t) { const d = t - W.t; W.t = t; for (const s of C?.crumbles || []) if (s.trod != null) s.trod += d; for (const s of C?.cracks || []) if (s.broke != null) s.broke += d; for (const u of W.puddles || []) u.until += d; }
 
 export function createSame({ store = Date.now, T = { now: () => performance.now() } } = {}) {
   let at = null, off = 0, last = null;
@@ -20,9 +23,9 @@ export function createSame({ store = Date.now, T = { now: () => performance.now(
     },
     now: () => (at == null ? store() : T.now() + off),
     want() { return ((this.now() - BACK) / 1000 % DAY + DAY) % DAY; }, // what W.t should be
-    steer(W, { hold = false, ride = false } = {}, step = 1 / 60) { // -> how much faster it goes now (0: as always)
+    steer(W, { hold = false, ride = false, C = null } = {}, step = 1 / 60) { // -> how much faster it goes now (0: as always)
       const t = T.now(), gone = last == null || t - last > 1000; last = t; if (!this.on || hold) return 0; // gone: no step for a second, a book was open or the phone was away. Nobody saw anything move
-      const want = this.want(), d = near(want - W.t, DAY); if (!ride && (gone && Math.abs(d) > 0.3 || W.t - want > DAY / 2)) { W.t = want; return 0; }
+      const want = this.want(), d = near(want - W.t, DAY); if (!ride && (gone && Math.abs(d) > 0.3 || W.t - want > DAY / 2)) { put(W, C, want); return 0; }
       if (Math.abs(d) < 0.015) return 0; const k = Math.max(-MOST, Math.min(MOST, d * 0.25)); W.t += step * k; return k;
     },
   };

@@ -32,6 +32,7 @@ import { allowed } from './echo/rules/wear.js';
 import { PERSON } from './echo/rules/treasures.js';
 import { KEEPER } from './echo/rules/keepers.js';
 import { sameGround } from './combat/same_ground.js';
+import { createSame } from './echo/same_clock.js';
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
 const mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -72,6 +73,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const cam = w.cam, you = w.people.make('me', save.look, { me: true }), was = save.at, fits = was?.place === key && store.state.started && Math.abs(floorAt(C, was.x, was.z, was.y + 0.6) - was.y) < 1.2, from = opts.from && C.jetty ? { x: C.start.x, y: C.start.y, z: C.start.z, yaw: C.start.yaw } : fits ? was : C.start;
   if (opts.who && !(PERSON[opts.who]?.secret && !store.state.owned?.people?.includes(opts.who)) && opts.who !== save.look.who) { save.setLook({ who: opts.who }); w.people.dress(you, save.look); }
   const p = newRunner('me', { look: save.look }), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }); W.clock = 0; W.t = store.now() % 1440000 / 1000; // the time of the isles: what flies round is in the same place for everybody
+  const same = createSame({ store: () => store.now() }); // and stays so while you play together (echo/same_clock.js)
   const at = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, moving: false }, old = { x: 0, y: 0, z: 0, yaw: 0 }, G = { cut: true, hintT: 0, run: 0, looked: 0, still: 0, area: null, down: 0 }, X = { anim: null }; // at: where you are drawn; X: what the figure may do besides the rules
   function set(x, y, z, yaw) { p.x = x; p.z = z; p.y = floorAt(C, x, z, y + 1); if (!(p.y > -1e8)) p.y = y; p.yaw = yaw; p.vx = p.vy = p.vz = 0; p.ground = null; p.last = null; Object.assign(old, { x, y: p.y, z, yaw }); Object.assign(at, old); G.cut = true; cam.yaw = yaw; }
   set(from.x, from.y, from.z, from.yaw);
@@ -89,7 +91,8 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
     else if (play() && parts.resto?.busy) { guard('resto', o => o.hands(input.read())); Object.assign(old, { x: p.x, y: p.y, z: p.z, yaw: p.yaw }); I.x = I.z = 0; I.jump = I.slide = false; } // you sit or swing: the hands are for that
     else if (play() && parts.village?.busy) { guard('village', o => o.hands(input.read())); I.x = I.z = 0; I.jump = I.slide = false; } // you sit next to somebody
     else if (!play()) { I.x = I.z = 0; I.jump = I.slide = false; if (state === 'play') { const r = input.read(); const o = parts.duel?.on ? parts.duel : parts.touch?.on ? parts.touch : parts.trials?.on ? parts.trials : null; if (o) { const d = o.steer(r); I.x = d.x; I.z = d.z; /* in a fight you may walk round it; to an animal you walk up */ } } } else { const r = input.read(); steer(r); const calm = 1 - 0.4 * (parts.resto?.inside || 0); /* between the tables you do not run */ I.x = dir.x * calm; I.z = dir.z * calm; I.jump = r.jump; I.slide = r.act; G.push = Math.hypot(r.x, r.z); }
-    W.step(hands); if (combat?.live) combat.step(); if (G.push > 0.2 || input.busy) G.hand = real; /* HANDS: a controller is a hand too */ /* a thumb that lies still on the stick is still a hand */ for (const e of W.ev) event(e); W.ev.length = 0; if (p.dead > 0 && !G.down) { G.down = 1; ui.cloud(true, true); }
+    same.steer(W, { C, hold: !!combat?.on || !!parts.duel?.on || !!parts.resto?.race?.on, ride: !!p.ground?.move || !!parts.resto?.busy });
+    W.step(hands); if (combat?.live) combat.step(); if (combat && parts.friends) guard('friends', o => o.watch(combat.tale, p.dead > 0)); if (G.push > 0.2 || input.busy) G.hand = real; /* HANDS: a controller is a hand too */ /* a thumb that lies still on the stick is still a hand */ for (const e of W.ev) event(e); W.ev.length = 0; if (p.dead > 0 && !G.down) { G.down = 1; ui.cloud(true, true); }
   }
   function steer(r) { // the stick is read from the camera. Who keeps pulling it down runs on that way while the camera comes round, until the thumb does something else
     const m = Math.hypot(r.x, r.z), a = Math.atan2(r.x, r.z), b = G.back; if (b) { if (m > 0.25 && Math.abs(wrap(a - b.a)) < 0.6 && cam.hands <= 0) { dir.x = b.x * m; dir.z = b.z * m; return; } G.back = null; cam.round = false; }
@@ -296,7 +299,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   // friends: who else plays here right now (echo/friends.js). It is only fetched when "Samen spelen" is on in the book; off is off at once
   const talk = opts.talk || { call }, canTalk = !!(opts.talk || call && win.STAFF_CONFIG?.url && win.STAFF_CONFIG.key);
   let mating = Promise.resolve(); const mates = () => (mating = mating.then(mates_).catch(() => {})); // one after another, however quickly the switch is tapped
-  async function mates_() { if (canTalk && save.settings.together) await need_('friends', './echo/friends.js', 'createFriends', { call: talk.call, line: talk.line, here: key, trials: () => parts.trials, climb: () => parts.resto?.race || null, quiet: () => !!scene || !!parts.combat?.on || !!parts.duel?.on || !!parts.arena?.on }); if (!closed) guard('friends', o => o.set(!!save.settings.together)); }
+  async function mates_() { if (canTalk && save.settings.together) await need_('friends', './echo/friends.js', 'createFriends', { call: talk.call, line: talk.line, here: key, trials: () => parts.trials, climb: () => parts.resto?.race || null, same, busy: () => parts.duel?.on ? 'duel' : parts.arena?.on ? 'arena' : state === 'photo' ? 'photo' : parts.resto?.busy ? (typeof parts.resto.busy === 'string' ? parts.resto.busy : parts.resto.doing || 'busy') : parts.village?.busy ? 'bench' : '', quiet: () => !!scene || !!parts.combat?.on || !!parts.duel?.on || !!parts.arena?.on }); if (!closed) guard('friends', o => o.set(!!save.settings.together)); }
   async function photo() { const F = await need_('photo', './echo/photo.js', 'createPhoto'); if (!F || state !== 'play') return; go('photo'); w.playing = false; F.open(() => { cam.glide(0.8); go('play'); }); }
   const back = () => { if (parts.combat?.paused) parts.combat.back(); else if (state === 'book') closeBook(); else if (state === 'photo') parts.photo.close(); else parts.stone?.cancel(); };
   Object.assign(ui.on, { tap() { audio.unlock(); }, act() { const o = offer; if (o && play()) { audio.play?.('tap'); o.do(); G.lookT2 = 0; } }, book: () => openBook(), make: () => openBook('make'), close: back, exit: () => close(true) });

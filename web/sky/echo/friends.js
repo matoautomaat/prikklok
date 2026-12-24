@@ -7,13 +7,15 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createTogether, createLine } from './together.js';
 import { floorAt } from '../sim.js';
+import { createTeller } from './mates_say.js';
 
 const FAR = 85, BODIES = 5, LIGHT = 3.5, HELLO = 7, RACE = 40, BACK = 9000, NAMES = ['#fff3d6', '#dcefe2', '#f7dfd6', '#dfe6f5', '#f1e0f0']; // metres you see somebody at, figures at once, metres from where the light figure is enough, metres for a wave, metres to run along with somebody who just began, ms you can wave back
 const hash = s => { let h = 7; for (const c of s) h = Math.imul(h, 31) + c.charCodeAt(0) | 0; return h >>> 0; };
 
-export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false }) {
+export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, here = 'isles', line = null, trials = () => null, climb = () => null, quiet = () => false, store = null, same = null, busy = () => '' }) {
   const group = new THREE.Group(), figs = new Map(), greeted = new Set(), doc = w.renderer.domElement.ownerDocument, win = doc.defaultView, conf = win.STAFF_CONFIG || {}, talk = line || (conf.url && conf.key ? o => createLine({ url: conf.url, key: conf.key, ...o }) : null), can = !!(call && talk);
-  const OUT = {}, nearby = [];
+  const OUT = {}, nearby = [], say = createTeller(), web_ = () => win.performance.now(); let checks = 0, check = null, told = null; // say: what you hold, who walks along, your fight (mates_say.js)
+  const time = (now, sent, got) => { checks = 0; same?.measure(now, sent, got); recheck(); }, recheck = () => { win.clearTimeout(check); if (!same || same.about < 350 || checks++ >= 2) return; check = win.setTimeout(async () => { if (!T) return; const a = web_(), q = await call('together').catch(() => null); if (T && q) same.measure(q.now, a, web_(), false); recheck(); }, 15000); }; // a slow answer says less well what time it is: asked twice more at most
   let T = null, on = false, waving = 0, near = null, built = -9, real = 0, road = null, lastRun = null, said = null, gong = null, leave = null; const ears = new Set(), door = { send: m => T?.race(m), hear: f => { ears.add(f); return () => ears.delete(f); } }; /* race.js: join(mates) */ group.name = 'friends'; group.userData.first = true; w.scene.add(group);
 
   // ---------------------------------------------------------------- the name above somebody: small near by, and from afar still to be read, with a little point under it
@@ -32,7 +34,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
   const roadOf = () => { const q = trials(); return q ? { now: q.now ?? q.run ?? null, last: q.last ?? null, start: q.start } : null; }; // echo/trials.js: the run you are on, the last one you finished, and how to begin one
   const run = (P, id, s) => { const F = figs.get(P.id); if (!F) return; if (s > 0) { F.run = null; if (road?.id === id || lastRun?.id === id || F.d < 40) ui.say(t('together.time', { n: P.name, s: s.toFixed(1).replace('.', t.lang === 'zh' ? '.' : ',') }), { icon: 'flag', ms: 4200 }); } else { F.run = id; F.runT = 14; } };
   const wave = P => { const F = figs.get(P.id); if (!F) return; F.wave = 1.9; if (F.d < 30) audio.play?.('pick', { vol: 0.6 }); };
-  const start = () => { if (T || !on || !can || doc.hidden) return; T = createTogether({ ask: () => call('together'), line: talk, me: () => ({ look: save.look }), here, on: { come, go, wave, run, race: (P, m) => { for (const f of ears) f({ id: P.id, name: P.name }, m); }, look: P => { const F = figs.get(P.id); if (!F) return; if (F.c) w.people.dress(F.c, look(P)); } } }); }, unjoin = () => { leave?.(); leave = gong = null; }, stop = () => { unjoin(); nearby.length = 0; built = -9; waving = 0; if (X.anim === 'wave') X.anim = null; T?.close(); T = null; for (const F of [...figs.values()]) go(F.P); near = null; };
+  const start = () => { if (T || !on || !can || doc.hidden) return; T = createTogether({ say, ask: () => call('together'), line: talk, me: () => ({ look: save.look }), here, on: { time, come, go, wave, run, race: (P, m) => { for (const f of ears) f({ id: P.id, name: P.name }, m); }, look: P => { const F = figs.get(P.id); if (!F) return; if (F.c) w.people.dress(F.c, look(P)); } } }); }, unjoin = () => { leave?.(); leave = gong = null; }, stop = () => { unjoin(); nearby.length = 0; built = -9; waving = 0; if (X.anim === 'wave') X.anim = null; win.clearTimeout(check); if (same) same.on = false; T?.close(); T = null; for (const F of [...figs.values()]) go(F.P); near = null; };
   const seen = () => { if (doc.hidden) stop(); else start(); }, away = () => stop(); doc.addEventListener('visibilitychange', seen); win.addEventListener('pagehide', away); win.addEventListener('pageshow', seen);
 
   function body(F, dt) {
@@ -56,6 +58,7 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
       OUT.vx = me.vx; OUT.vy = me.vy; OUT.vz = me.vz; OUT.anim = X.anim;
       OUT.ground = !!me.ground; OUT.glide = me.glide; OUT.slide = me.slide > 0; OUT.vine = !!me.vine;
       OUT.rail = me.rail; OUT.dive = me.dive > 0; OUT.climb = me.climb > 0; OUT.sinking = me.sinking; OUT.flip = me.flip > 0; OUT.lift = me.lift;
+      if (store && store.state !== told) say.wear(told = store.state); say.doing(busy(), X.anim === 'wave' ? '' : X.anim); if (same) same.on = T.state === 'on';
       T.update(OUT);
       const g = climb(); if (g !== gong) { unjoin(); gong = g; leave = g?.join(door) || null; }
       const R = roadOf(); if (R?.now?.id !== road?.id) { road = R?.now || null; if (road) T.run(road.id, 0); } if (R?.last && R.last !== lastRun) { if (said) T.run(R.last.id, R.last.s); lastRun = R.last; } said ||= true;
@@ -76,7 +79,8 @@ export function createFriends({ w, C, me, X, ui, audio, save, t, call = null, he
         }
       });
     },
-    keep() { if (T && OUT.x != null) T.update(Object.assign(OUT, { vx: 0, vy: 0, vz: 0, anim: null })); }, // a book is open: you stand where you stood, and hear who comes and goes
+    watch(tale, fell) { say.watch(tale, fell); }, // after every step of the rules: is there a fight, and what happened in it
+    keep() { if (!T || OUT.x == null) return; say.doing('book', ''); T.update(Object.assign(OUT, { vx: 0, vy: 0, vz: 0, anim: null })); }, // a book is open: you stand where you stood, and hear who comes and goes
     dispose() { on = false; stop(); doc.removeEventListener('visibilitychange', seen); win.removeEventListener('pagehide', away); win.removeEventListener('pageshow', seen); group.removeFromParent(); },
   };
 }
