@@ -14,7 +14,7 @@ export default kit => {
     for (const [m, n] of LIMBS) { kit.bone(a, m); kit.bone(b, n); if (m === n) { b.y += m === 'head' ? .2 : .1; } for (let i = 0; i < each; i++) { const q = g.dots[g.n++], r = THICK[m] || .055, h = Math.random() * 6.283, v = Math.random(); q.p.copy(a).lerp(b, v); q.p.x += sin(h) * r * Math.random(); q.p.z += cos(h) * r * Math.random(); q.p.y += (Math.random() - .5) * r; q.r = .03 + Math.random() ** 3 * .05; q.w = Math.random(); q.h = h; } }
   }
   function dust(g, dt) {
-    const L = g.back ? .32 : .55; if (g.t > L) return; g.t += dt; const u = g.t / L;
+    const L = g.back ? .2 : .55; if (g.t > L) return; g.t += dt; const u = g.t / L;
     for (let i = 0; i < g.n; i++) { const q = g.dots[i], late = clamp((u - q.w * .45) / .55), go = g.back ? late * .25 : late * late * (1.1 + q.w); a.copy(q.p).addScaledVector(g.dir, go); a.y += late * (.12 + .25 * q.w) * (g.back ? 1.6 : 1); a.x += sin(q.h + u * 5) * late * .12; a.z += cos(q.h + u * 5) * late * .12; kit.style(q.w > .7 ? SUN : GOLD, q.w > .4 ? PALE : SUN, 1 - late * .7, .12, late * .5).board('leafy', a, q.r * (1.5 + q.w), q.r * (2.8 + 2.4 * late), q.h + u * (3 + 5 * q.w)); if (i % 9 === 0) kit.style(GOLD, SUN, .3 * (1 - u), .3).board('glow', a, .34); }
   }
   return {

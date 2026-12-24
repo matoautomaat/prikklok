@@ -33,7 +33,7 @@ export function follow1(s, to, w, dt) { const d = s.x - to, b = s.v + w * d, e =
 
 // ------------------------------------------------------------ what is in the way
 const PAD = 0.32; // so far the lens stays away from a wall
-const big = s => s.kind === 'land' || s.lens || (s.kind === 'cyl' ? s.r > 1.1 : Math.max(s.hx, s.hz) > 1.3) && (s.h > 0.7 || !!s.through || !!s.turns); // posts and thin things fade instead (world.js)
+export const big = s => s.kind === 'land' || s.lens || (s.kind === 'cyl' ? s.r > 1.1 : Math.max(s.hx, s.hz) > 1.3) && (s.h > 0.7 || !!s.through || !!s.turns); // posts and thin things fade instead (world.js)
 export function inside(s, x, y, z) { // is this point in something, or right at it?
   let top, d;
   if (s.kind === 'land') { if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) return false; top = s.top(x, z); if (y >= top + PAD || y <= top - s.h - PAD) return false; d = s.sd(x, z); } // the height first: the edge of a big land is the slow question

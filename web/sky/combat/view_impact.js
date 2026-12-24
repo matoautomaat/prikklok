@@ -131,7 +131,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       // Knocked off its feet, then it sits there with its head going round; just before the end it shakes itself awake.
       const full = e.boss ? DOWN.boss : DOWN.small, gone = full - e.broken, left = e.broken, w = smooth((gone - .2) / .4) * smooth(left / .3);
       const q = age * 4.4, over = clamp(gone / .62), fall = sin(PI * smooth(over)) * (1 - over * .3) * s.small * calm, to = s.swing || (s.dx > 0 ? 1 : -1);
-      A[C.roll] += to * 62 * fall + 7 * sin(q) * w * s.small; A[C.tip] -= 16 * fall; if (s.still <= 0) A[C.up] += .16 * m * fall;
+      A[C.roll] += to * 78 * fall + 7 * sin(q) * w * s.small; A[C.tip] -= 16 * fall; if (s.still <= 0) A[C.up] += .24 * m * fall;
       A[C.lean] += 7 * sin(q + .4) * w; A[C.hr] += 21 * sin(q - .5) * w; A[C.hp] += (9 + 13 * cos(q)) * w; A[C.hy] += 17 * cos(q - .4) * w;
       A[C.x] += .07 * sin(q) * w; A[C.y] -= .07 * w; A[C.ear] -= 26 * w; A[C.tail] -= 22 * w; A[C.w] -= 14 * w; A[C.lid] = max(A[C.lid], .45 * w);
       if (left < .36) { const h = sin(age * 46) * smooth(left / .3) * (reduced ? 7 : 22); A[C.hy] += h; A[C.hr] += h * .5; A[C.ear] += h; A[C.lean] += h * .3; }

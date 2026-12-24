@@ -6,6 +6,7 @@
 //   aggro.home(o)                       after a fight: it runs back to where it lives
 import { moodOf } from '../echo/rules/mood.js';
 import { act, drop, gaze, plan, live } from '../echo/nav.js';
+import { notice as startle, threat } from './view_moves.js'; // MOVES
 
 export const REST = { lost: 60, won: 6, enter: 10, fled: 20 }; // seconds without red ones
 const NOTICE = { grove: 7, falls: 7, meadow: 7, camp: 7, ember: 8, crags: 8, moon: 9, crown: 9 };
@@ -20,14 +21,15 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
   const own = o => moodOf(o.wild, o.home, hero(), C.start); // what it is, also while it is calm for a moment
   const mood = o => still(o) ? 'yellow' : own(o);
   const fit = o => o.B && !o.out && !o.bye && !o.gift && o.here && !o.inCombat && !(o.held && !o.anger) && o.fade > .45;
-  const let_go = o => { o.anger = null; o.eye = 0; o.held = false; o.told = 1; o.next = 1.5; drop(o); wilds()?.nav?.stop(o.b); };
-  function back(o) { // it gives up: home at an easy run, and it forgets you
+  const loose = o => { if (o.B?.what === 'notice') o.B.do('idle'); }; // MOVES
+  const let_go = o => { loose(o); o.anger = null; o.eye = 0; o.held = false; o.told = 1; o.next = 1.5; drop(o); wilds()?.nav?.stop(o.b); };
+  function back(o) { loose(o); // it gives up: home at an easy run, and it forgets you
     if (!o.b) return;
     drop(o); o.held = true; o.anger = { k: 'home', t: 0 }; wilds()?.nav?.go(o.b, o.home.x, o.home.z, Math.min(4, o.b.run * .7));
   }
   function notice(o) {
     wilds().hold(o.wild.id, true); o.anger = { k: 'see', t: 0 };
-    if (o.pose) act(o, 'wake'); plan(o, 'turn', p.x, 0, p.z, .6); o.B.mood?.('keen'); say(o, 'notice');
+    const slept = !!o.pose; if (slept) act(o, 'wake'); plan(o, 'turn', p.x, 0, p.z, .6); o.B.mood?.('keen'); if (!slept) startle(o.B); say(o, 'notice'); // MOVES: up with everything, then low and ready
   }
   function update(dt, may, armed = () => true) {
     clock += dt; if (may || rest < REST.enter) rest = Math.max(0, rest - dt);
@@ -51,7 +53,7 @@ export function createAggro({ C, p, wilds, hero, sees, say = () => {} }) {
         if (d > noticeOf(o) + 2.5) { let_go(o); continue; } // you walked on: nothing happened
         if (a.t < SIGN) continue;
         if (!armed(o)) { if (a.t > 8) back(o); continue; } // no line: it looks at you and stays where it is
-        a.k = 'come'; a.t = 0; drop(o); o.B.do?.('call'); say(o, 'call');
+        a.k = 'come'; a.t = 0; drop(o); threat(o.B); say(o, 'call'); // MOVES
       }
       const level = Math.abs(b.y - p.y) < 1.4;
       if (d < BEGIN && level && p.ground && sees(p, b)) { if (d < near) { near = d; ready = o; } W.nav.stop(b); continue; }

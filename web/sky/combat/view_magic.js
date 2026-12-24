@@ -183,7 +183,7 @@ export function magicView(scene, you, ink) {
       m.material.opacity = h.clones ? .37 : fading * 1.4;
     }
     if (!F) return;
-    for (const s of F.warnings) if (!s.source?.cue?.light || s.move === 'wave') drawField(s, p, t, low); // MOVES: quick blows have their own small signs
+    for (const s of F.warnings) if (!s.source?.cue?.light || s.move === 'wave' && s.started) drawField(s, p, t, low); // MOVES: quick blows have their own small signs
     for (const s of F.fields) if (!s.kind2) drawField(s, p, t, low); // SPELLS-1: those have their own picture
     if (h.overcharge) {
       point.set(p.x, p.y + .16, p.z);

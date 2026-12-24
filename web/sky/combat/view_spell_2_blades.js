@@ -24,7 +24,7 @@ POSE[42] = (row, a, t, { smooth, mix }) => {
 export function blades(kit) {
   const V = kit.V, a = V(), b = V(), c = V(), d = V(), e1 = V(), grip = V(), tip = V(), path = Array.from({ length: 25 }, V), cuts = [], hits = [], swords = new Map(), arrows = new Map(), pool = [], birds = [];
   const held = () => { if (kit.blade(grip, tip)) return true; kit.palm(grip, 'r'); tip.copy(grip); tip.y += .12; return false; };
-  const star = (at, size, col, spin = 0, k = 1) => { kit.style(col, col, k * .4, .5).board('glow', at, size * .95); kit.style(col, 0xffffff, k, .3).board('b_star', at, size * 1.25, undefined, spin); };
+  const star = (at, size, col, spin = 0, k = 1) => { kit.style(col, col, k * .22, .5).board('glow', at, size * .8); kit.style(col, 0xffffff, k, .3).board('b_star', at, size * 1.25, undefined, spin); };
 
   // ---- 16
   function twins(F, dt) {
@@ -35,11 +35,11 @@ export function blades(kit) {
       for (let i = 0; i < n; i++) { const q = 1 - i * .19, w = .8 + .2 * sin(T * 6 + i * 2); a.copy(grip).lerp(tip, q); star(a, (i ? .27 : .36) * w, 0xe0a850, i * .4 + .1 * sin(T * 3), k); } }
     for (let i = cuts.length; i--;) { // a pale copy of the cut: it runs along its arc, then thins out from behind
       const q = cuts[i]; q.t += dt; const u = q.t / .36; if (u >= 1) { cuts.splice(i, 1); continue; }
-      const run = min(1, .4 + u * 4), n = kit.low ? 13 : 21, wide = 2.1, from = -wide / 2; for (let j = 0; j < n; j++) { const s = j / (n - 1) * run, an = from + wide * s, r = q.r * (1 + .05 * sin(an * 2)); const x = sin(an * q.way) * r, z = cos(an) * r, tilt = x * q.tilt + x * x * .2; path[j].set(q.x + x * cos(q.yaw) + z * sin(q.yaw), q.y + tilt, q.z - x * sin(q.yaw) + z * cos(q.yaw)); }
-      const f = 1 - smooth((u - .3) / .7); kit.style(0x7a4a14, 0xd8a050, .75 * f, 0, u * .5).ribbon('b_cut', path, n, s => (.6 + q.n * .05) * sin(min(1, s * 1.08) * PI) ** .5);
-      kit.style(0xe8bc70, 0xffffff, f, .4, u * .55).ribbon('b_cut', path, n, s => (.44 + q.n * .04) * sin(min(1, s * 1.08) * PI) ** .5);
+      const run = min(1, .4 + u * 4), n = kit.low ? 13 : 21, wide = 2.1, from = -wide / 2; for (let j = 0; j < n; j++) { const s = j / (n - 1) * run, an = from + wide * s, r = q.r * (1 + .05 * sin(an * 2)); const x = sin(an * q.way) * r, z = cos(an) * r, tilt = x * q.tilt + x * x * .1; path[j].set(q.x + x * cos(q.yaw) + z * sin(q.yaw), q.y + tilt, q.z - x * sin(q.yaw) + z * cos(q.yaw)); }
+      const f = 1 - smooth((u - .3) / .7); kit.style(0x8a6a3c, 0xe0c890, .6 * f, 0, u * .5).ribbon('b_cut', path, n, s => (.6 + q.n * .05) * sin(min(1, s * 1.08) * PI) ** .5);
+      kit.style(0xf6dca4, 0xffffff, f, .4, u * .55).ribbon('b_cut', path, n, s => (.44 + q.n * .04) * sin(min(1, s * 1.08) * PI) ** .5);
     }
-    for (let i = hits.length; i--;) { const q = hits[i]; q.t += dt; const u = q.t / q.life; if (u >= 1) { hits.splice(i, 1); continue; } if (q.e) kit.chest(a, q.e); else a.copy(q.at); const s = q.size * (.7 + .5 * smooth(u * 3)), f = 1 - smooth((u - .25) / .75); b.copy(kit.right).multiplyScalar(cos(q.turn) * s).addScaledVector(kit.up, sin(q.turn) * s); a.addScaledVector(kit.back, .3); c.copy(a).sub(b); d.copy(a).add(b); kit.style(q.edge, 0xffffff, f, .45, u * .4).beam('line', c, a, .02, .2 * f + .03); kit.beam('line', a, d, .2 * f + .03, .02); if (q.star) star(a, q.star * f, q.edge, q.turn); if (q.e) kit.tint(q.e, q.edge, .22 * (1 - u)); }
+    for (let i = hits.length; i--;) { const q = hits[i]; q.t += dt; const u = q.t / q.life; if (u >= 1) { hits.splice(i, 1); continue; } if (q.e) kit.chest(a, q.e); else { if (q.tip) { held(); q.at.copy(tip); } a.copy(q.at); } const s = q.size * (.7 + .5 * smooth(u * 3)), f = 1 - smooth((u - .25) / .75); b.copy(kit.right).multiplyScalar(cos(q.turn) * s).addScaledVector(kit.up, sin(q.turn) * s); a.addScaledVector(kit.back, .3); c.copy(a).sub(b); d.copy(a).add(b); kit.style(q.edge, 0xffffff, f, .45, u * .4).beam('line', c, a, .02, .2 * f + .03); kit.beam('line', a, d, .2 * f + .03, .02); if (q.star) star(a, q.star * f, q.edge, q.turn); if (q.e) kit.tint(q.e, q.edge, .22 * (1 - u)); }
   }
 
   // ---- 41
@@ -63,8 +63,8 @@ export function blades(kit) {
       e1.normalize(); s.dir.lerp(e1, 1 - Math.exp(-dt * (s.hit < .24 ? 60 : 13))).normalize(); s.at.set(q.x, gy + h * mix(.3, 1, up), q.z);
       const g = act?.skill === 41 && age < .3 ? 1 - age / .3 : 0, left = q.until - F.t, k = left < .8 ? .5 + .5 * Math.abs(sin(T * 15)) : 1;
       if (age < .4) { const r = 1 - age / .4; kit.style(0xf0b028, 0xfff4c0, r, .55).beam('streak', a.set(q.x, gy + .02, q.z), b.set(q.x, gy + 1.9 * up, q.z), .3, .05); kit.style(0xf0b028, 0xffffff, r, .5).flat('b_star', q.x, gy, q.z, .55); }
-      a.copy(s.at).addScaledVector(s.dir, size * .95); s.tail.unshift(pool.pop() || V()); s.tail[0].copy(a); while (s.tail.length > 11) pool.push(s.tail.pop());
-      const quick = s.tail.length > 3 ? s.tail[0].distanceTo(s.tail[3]) / 3 / max(.001, dt) : 0; if (quick > 2.2) { const f = clamp((quick - 2.2) / 5); kit.style(0x3f8cc0, 0xf4fdff, .95 * f, .35).ribbon('streak', s.tail, s.tail.length, u => .3 * (1 - u), u => 1 - u); }
+      a.copy(s.at).addScaledVector(s.dir, size * .95); s.tail.unshift(pool.pop() || V()); s.tail[0].copy(a); while (s.tail.length > 14) pool.push(s.tail.pop());
+      if (s.hit < .34 && s.tail.length > 2) { const f = 1 - smooth((s.hit - .16) / .18); kit.style(0x3f8cc0, 0xf4fdff, .95 * f, .3, .3 * (1 - f)).ribbon('b_cut', s.tail, s.tail.length, u => .42 * sin(min(1, u * .92 + .08) * PI) ** .6, u => 1 - u * .8); }
       kit.style(0x5cc0ec, 0xc8f0ff, .4 * k, .45).flat('glow', q.x, gy, q.z, .42); sword(s.at, s.dir, size, k, up, s.hit < .2 || g ? 1 : 0);
       if (q.rank > 2 && !kit.low) { const n = q.rank - 2; for (let j = 0; j < n; j++) { const v = (T * .55 + j / n + q.slot * .3) % 1; a.copy(s.at).addScaledVector(s.dir, v * size); kit.style(0xe8a820, 0xfff2b8, sin(v * PI) * k, .4).board('b_star', a, .15, undefined, v * 3); } }
     }
@@ -88,23 +88,24 @@ export function blades(kit) {
     }
     for (const [f, s] of arrows) if (s.seen !== T) { for (const v of s.tail) pool.push(v); arrows.delete(f); }
   }
-  const feathers = (at, n, col) => { for (let i = 0; i < n; i++) { const q = i * 2.4 + n; kit.fly({ cell: 'b_leaf', at, v: c.set(sin(q) * 1.3, .9 + noise(i) * 1.2, cos(q) * 1.3), life: .5 + noise(i) * .3, size: .09, to: .05, edge: col, core: 0xffffff, add: .1, g: 3.5, drag: 2, spin: 6 }); } };
+  const feathers = (at, n, col) => { for (let i = 0; i < n; i++) { const q = i * 2.4 + n; kit.fly({ cell: 'b_leaf', at, v: c.set(sin(q) * 1.1, .5 + noise(i) * .7, cos(q) * 1.1), life: .35 + noise(i) * .25, size: .1, to: .03, edge: col, core: 0xffffff, add: .1, g: 3.5, drag: 2, spin: 6 }); } };
   function event(ev, F) {
     const p = F.player;
     if (ev.skill === 16) {
-      if (ev.stage === 'start') { held(); hits.push({ e: null, at: tip.clone(), t: 0, life: .22, turn: .8, size: .5, edge: 0xe0a850, star: .8 }); }
+      if (ev.stage === 'start') { held(); hits.push({ e: null, at: tip.clone(), tip: true, t: 0, life: .22, turn: .8, size: .5, edge: 0xe0a850, star: .8 }); }
       if (ev.stage === 'pulse') { const e = kit.byId(ev.targets[0]) || ev.at, far = hypot(e.x - p.x, e.z - p.z), r = clamp(far, 1.25, 2.1), yaw = Math.atan2(e.x - p.x, e.z - p.z), back = max(0, far - r), n = ev.n, way = n % 2 ? 1 : -1;
-        cuts.push({ x: p.x + sin(yaw) * back, y: (e.id ? kit.chest(a, e).y : p.y + .7) + .1 + .05 * n, z: p.z + cos(yaw) * back, r: r + .12 + n * .05, yaw: yaw + ev.turn, tilt: [.24, -.34, .62, -.68][(n - 1) % 4], way, t: 0, n });
+        cuts.push({ x: p.x + sin(yaw) * back, y: (e.id ? kit.chest(a, e).y : p.y + .7) + .1 + .05 * n, z: p.z + cos(yaw) * back, r: r + .12 + n * .05, yaw: yaw + ev.turn, tilt: [.22, -.3, .48, -.52][(n - 1) % 4], way, t: 0, n });
         hits.push({ e, t: 0, life: .26, turn: [.12, -.42, .52, -.78][(n - 1) % 4] * 1.2, size: .6 + n * .06, edge: 0xe8b860, star: .55 }); if (!e.id) { hits.at(-1).e = null; hits.at(-1).at = V().set(e.x, e.y + .8, e.z); } }
     }
     if (ev.skill === 41) {
-      const s = swords.get(ev.aid); if (ev.stage === 'pulse') { const e = kit.byId(ev.targets[0]); if (s) s.hit = 0, s.side = -s.side; if (e) hits.push({ e, t: 0, life: .24, turn: noise(kit.age * 9) * 2.4 - 1.2, size: .52, edge: 0x5cbcec, star: .36 }); }
+      const s = swords.get(ev.aid); if (ev.stage === 'pulse') { const e = kit.byId(ev.targets[0]); if (s) { s.hit = 0; s.side = -s.side; for (const v of s.tail) pool.push(v); s.tail.length = 0; } // the bright trail belongs to this cut alone
+        if (e) hits.push({ e, t: 0, life: .24, turn: noise(kit.age * 9) * 2.4 - 1.2, size: .52, edge: 0x5cbcec, star: .36 }); }
       if (ev.stage === 'land') { kit.bone(a, 'chest').addScaledVector(kit.back, .5); hits.push({ e: null, at: a.clone(), t: 0, life: .35, turn: .8, size: .8, edge: 0xf0b030, star: 1 }); feathers(a, 5, 0x5cbcec); }
       if (ev.stage === 'end' && s) { a.copy(s.at).addScaledVector(s.dir, .4); for (let i = 0; i < 3; i++) kit.fly({ cell: 'b_blade', at: a, v: c.set(sin(i * 2.1) * 1.2, 1.7 - i * .3, cos(i * 2.1) * 1.2), life: .75, size: .26, to: .12, edge: 0x3f86b4, core: 0xffffff, add: .15, g: 4, drag: 1.2, spin: 5 + i }); hits.push({ e: null, at: a.clone(), t: 0, life: .25, turn: 1.4, size: .4, edge: 0xf0b030, star: .5 }); }
     }
     if (ev.skill === 42) {
-      if (ev.stage === 'start') { kit.hand(a, 'l'); a.y += .15; hits.push({ e: null, at: a.clone(), t: 0, life: .25, turn: 0, size: .3, edge: 0x4aa0dc, star: .5 }); feathers(a, 6, 0x9fd0f0); }
-      if (ev.stage === 'pulse') { kit.hand(a, 'l'); a.y += .2; birds.push({ at: a.clone(), v: V().set(sin(ev.yaw + .5) * 3.4, 2.2, cos(ev.yaw + .5) * 3.4), t: 0 }); feathers(a, 4, 0x9fd0f0); kit.bone(a, 'chest'); a.x += sin(ev.yaw) * .5; a.z += cos(ev.yaw) * .5; hits.push({ e: null, at: a.clone(), t: 0, life: .2, turn: 1.4, size: .6, edge: 0x4aa0dc, star: .55 }); }
+      if (ev.stage === 'start') { kit.hand(a, 'l'); a.y += .15; hits.push({ e: null, at: a.clone(), t: 0, life: .25, turn: 0, size: .2, edge: 0x4aa0dc, star: .3 }); feathers(a, 4, 0x9fd0f0); }
+      if (ev.stage === 'pulse') { kit.hand(a, 'l'); a.y += .2; birds.push({ at: a.clone(), v: V().set(sin(ev.yaw + .5) * 3.4, 2.2, cos(ev.yaw + .5) * 3.4), t: 0 }); feathers(a, 3, 0x9fd0f0); kit.bone(a, 'chest'); a.x += sin(ev.yaw) * .5; a.z += cos(ev.yaw) * .5; hits.push({ e: null, at: a.clone(), t: 0, life: .2, turn: 0, size: .34, edge: 0x4aa0dc, star: .4 }); }
       if (ev.stage === 'land') { const e = kit.byId(ev.targets[0]); if (e) { hits.push({ e, t: 0, life: .22, turn: -ev.yaw, size: .42, edge: 0x4aa0dc, star: .34 }); feathers(kit.chest(a, e), 3, 0x9fd0f0); } else feathers(a.set(ev.at.x, ev.at.y + 1, ev.at.z), 3, 0x9fd0f0); }
     }
   }

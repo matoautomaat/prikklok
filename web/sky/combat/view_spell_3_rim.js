@@ -56,7 +56,7 @@ const start = () => ({ edge: { value: new T.Color(1, 1, 1) }, core: { value: new
 export function createSkin(scene, name) {
   users++;
   const mat = program().clone(); mat.uniforms = start(); mat.forceSinglePass = true;
-  const mesh = new T.SkinnedMesh(EMPTY, mat); mesh.name = name; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 5; mesh.visible = false;
+  const mesh = new T.SkinnedMesh(EMPTY, mat); mesh.name = name; mesh.frustumCulled = false; mesh.matrixAutoUpdate = false; mesh.renderOrder = 5; mesh.visible = false; mesh.userData.first = true; // compiled before the scenery
   mesh.bind(new T.Skeleton([new T.Bone()]), new T.Matrix4()); mesh.castShadow = mesh.receiveShadow = false; mesh.raycast = () => {};
   const first = mesh.skeleton; scene.add(mesh);
   let of = null, range = null;

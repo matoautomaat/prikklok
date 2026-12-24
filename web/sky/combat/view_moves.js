@@ -118,7 +118,7 @@ export function createMoves() {
   const all = new Map(); let age = 0;
   function meet(B, e) {
     let s = all.get(B); if (s && s.e === e) return s;
-    s = { B, e, on: 0, off: false, x: null, z: 0, vx: 0, vz: 0, turn: 0, tick: 0, feint: 0, lunge: 0, far: 0, ox: 0, oz: 0, look: 0, way: 0, yaw: e.yaw, next: 1 + Math.random() * 1.6, ph: Math.random() * 9, size: 0, leap: false }; all.set(B, s); hook(s);
+    s = { B, e, on: 0, off: false, x: null, z: 0, vx: 0, vz: 0, turn: 0, tick: 0, feint: 0, lunge: 0, far: 0, ox: 0, oz: 0, look: 0, way: 0, yaw: e.yaw, next: 1 + Math.random() * 1.6, ph: Math.random() * 9, size: 0, leap: false }; all.set(B, s); hook(s); if (B.what === 'notice' || B.what === 'threat') B.do('idle');
     if (e.leads) { s.size = B.size / B.tall; B.scale(s.size * 1.12); } // the strongest of a group is a head taller
     return s;
   }

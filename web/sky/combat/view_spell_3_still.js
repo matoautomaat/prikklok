@@ -14,7 +14,7 @@ export function still(kit) {
   for (let j = 0; j < R.length - 1; j++) for (let i = 0; i < N; i++) { const a = j * (N + 1) + i, b = a + N + 1; idx.push(a, b, a + 1, a + 1, b, b + 1); }
   const P = new T.BufferAttribute(pos, 3).setUsage(T.DynamicDrawUsage), K = new T.BufferAttribute(col, 4).setUsage(T.DynamicDrawUsage); geo.setAttribute('position', P); geo.setAttribute('color', K); geo.setIndex(idx);
   const mat = new T.MeshBasicMaterial({ vertexColors: true, transparent: true, depthWrite: false, depthTest: false, side: T.DoubleSide, toneMapped: false }); mat.forceSinglePass = true;
-  const sheet = new T.Mesh(geo, mat); sheet.name = 'spell-still'; sheet.renderOrder = 3; sheet.frustumCulled = false; sheet.visible = false; kit.scene.add(sheet);
+  const sheet = new T.Mesh(geo, mat); sheet.name = 'spell-still'; sheet.renderOrder = 3; sheet.frustumCulled = false; sheet.visible = false; sheet.userData.first = true; kit.scene.add(sheet);
   let amount = 0, rank = 1, left = 12, waves = [], out = Array(12).fill(1), running = false, age = 0, pools = new Map();
   const grey = new T.Color(0x66788c), night = new T.Color(0x202b3b), c = new T.Color();
   function frame() { X.setFromMatrixColumn(camera.matrixWorld, 0); Y.setFromMatrixColumn(camera.matrixWorld, 1); Z.setFromMatrixColumn(camera.matrixWorld, 2); }

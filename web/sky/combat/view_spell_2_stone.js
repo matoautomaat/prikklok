@@ -14,6 +14,8 @@ POSE[8] = (row, a, t, { smooth, mix }) => {
 export function stone(kit) {
   const V = kit.V, a = V(), b = V(), c = V(), list = [], marks = []; let seal = null;
   const path = Array.from({ length: 14 }, V);
+  // A flame that comes out of the ground: its round foot stays below it.
+  const foot = (name, p, w, h, sx = 0, sz = 0) => { side.set(kit.right.x, 0, kit.right.z).normalize().multiplyScalar(w / 2); kit.quad(name, F0.copy(p).sub(side), F1.copy(p).add(side), F2.set(p.x + side.x + sx, p.y + h, p.z + side.z + sz), F3.set(p.x - side.x + sx, p.y + h, p.z - side.z + sz), .06, 1); };
   function event(ev, F) {
     const p = F.player;
     if (ev.stage === 'wind') { const yaw = ev.yaw; seal = { x: p.x - sin(yaw) * .75, y: p.y, z: p.z - cos(yaw) * .75, yaw, t: 0, out: 0, rank: ev.rank }; }
@@ -23,8 +25,8 @@ export function stone(kit) {
       const m = marks.findLast?.(m => m.up < 0) || marks.find(m => m.up < 0); if (!m) return; m.up = 0; m.x = ev.at.x; m.z = ev.at.z; m.y = ev.at.y; m.f = null; list.length = 0;
       const n = kit.low ? 5 + ev.rank * 3 : 8 + ev.rank * 6;
       for (let i = 0; i < n; i++) { // stones go up, turn over and rain back; glowing at first
-        const an = i * 2.399 + m.seed, r = m.r * Math.sqrt(noise(i + m.seed)) * .85, y = kit.ground(m.x + sin(an) * r, m.z + cos(an) * r, m.y), s = mix(.13, .3 + ev.rank * .05, noise(i * 3 + 2) ** 2), v = 4.6 + noise(i * 5) * (3 + ev.rank * .7);
-        kit.fly({ cell: 'b_rock', at: a.set(m.x + sin(an) * r, y + .1, m.z + cos(an) * r), v: b.set(sin(an) * (.6 + noise(i) * 1.3), v, cos(an) * (.6 + noise(i) * 1.3)), life: 1.25 + noise(i + 4) * .35, size: s, to: s * .8, edge: 0x3a1d14, core: 0xc98a5e, add: 0, g: 11.5, spin: (noise(i) - .5) * 13, floor: y + s * .4, wait: (i % ev.rank) * .035 });
+        const an = i * 2.399 + m.seed, r = m.r * Math.sqrt(noise(i + m.seed)) * .85, y = kit.ground(m.x + sin(an) * r, m.z + cos(an) * r, m.y), s = mix(.13, .29 + ev.rank * .02, noise(i * 3 + 2) ** 2), v = 6.2 + noise(i * 5) * (3.2 + ev.rank * .7);
+        kit.fly({ cell: 'b_rock', at: a.set(m.x + sin(an) * r, y + .1, m.z + cos(an) * r), v: b.set(sin(an) * (.6 + noise(i) * 1.3), v, cos(an) * (.6 + noise(i) * 1.3)), life: 1.25 + noise(i + 4) * .35, size: s, to: s * .8, edge: 0x3a1d14, core: 0xc98a5e, add: 0, g: 21, spin: (noise(i) - .5) * 13, floor: y + s * .4, wait: (i % ev.rank) * .035 });
       }
       const k = kit.low ? 8 : 18; for (let i = 0; i < k; i++) { const an = i / k * TAU + noise(i); kit.fly({ cell: 'dot', at: a.set(m.x + sin(an) * m.r * .5, m.y + .3, m.z + cos(an) * m.r * .5), v: b.set(sin(an) * 2.4, 5 + noise(i) * 5, cos(an) * 2.4), life: .5 + noise(i) * .5, size: .07, edge: FIRE, core: PALE, add: .8, g: 9, long: .05 }); }
       for (let i = 0; i < (kit.low ? 4 : 8); i++) { const an = i * 2.4; kit.fly({ cell: 'puff', at: a.set(m.x + sin(an) * m.r * .6, m.y + .5, m.z + cos(an) * m.r * .6), v: b.set(sin(an) * .7, .9 + noise(i) * .6, cos(an) * .7), life: .95 + noise(i) * .4, size: .8, to: 2, edge: 0x4a342c, core: 0x8c6a58, add: 0, alpha: .34, cut: .7, drag: 1.4, wait: .16 }); }
@@ -39,7 +41,7 @@ export function stone(kit) {
         kit.style(0x2a0e08, 0x2a0e08, .6 * on * k, 0).flat('glow', s.x, s.y, s.z, r * 1.25);
         kit.style(FIRE, FIRE, .55 * on * k * pulse, .55).flat('glow', s.x, s.y, s.z, r * 1.7);
         kit.style(0xd22a08, PALE, k, .4, cut).flat('b_seal', s.x, s.y, s.z, r * 1.38, s.yaw, .06);
-        if (s.rank > 2) kit.style(0xb01c06, 0xffb04c, k * .9, .4, cut + .1).flat('b_web', s.x, s.y, s.z, r * 1.38 * (s.rank > 3 ? 1.6 : 1.35), .5, .055);
+        if (s.rank > 2) kit.style(0xb01c06, 0xffb04c, k * .6, .3, cut + .1).flat('b_web', s.x, s.y, s.z, r * 1.38 * (s.rank > 3 ? 1.6 : 1.35), .5, .055);
         const n = kit.low ? 2 : 3 + s.rank; // small tongues along the ring, stones that lift off the ground
         for (let i = 0; i < n; i++) { const an = i / n * TAU + s.yaw + .4, u = (s.t * 1.7 + noise(i)) % 1; a.set(s.x + sin(an) * r * .92, kit.ground(s.x, s.z, s.y) + .02, s.z + cos(an) * r * .92); kit.style(0xc42206, 0xffc060, on * k * .85, .4, u * .6).stand('flame' + (i % 3 ? i % 3 + 1 : ''), a, .3 + s.rank * .035, (.35 + s.rank * .09) * (.6 + u * .6)); }
         for (let i = 0; i < s.rank * 2; i++) { const an = i * 2.4 + s.t * .5, h = on * (.3 + noise(i) * .9) + sin(s.t * 5 + i) * .04; kit.style(0x3a1d14, 0xe09a60, k * on, 0).board('b_rock', a.set(s.x + sin(an) * r * (.5 + noise(i + 5) * .6), s.y + h, s.z + cos(an) * r * (.5 + noise(i + 5) * .6)), .09 + noise(i) * .08, undefined, s.t * 2 + i); }
@@ -76,9 +78,9 @@ export function stone(kit) {
         for (let j = 0; j < n; j++) {
           const id = ring * 17 + j, t = m.up - ring * .03 - noise(id) * .03, life = .42 + noise(id + 3) * .12, u = t / life; if (u <= 0 || u >= 1) continue;
           const an = j / n * TAU + ring + m.seed, x = m.x + sin(an) * R, z = m.z + cos(an) * R, near = clamp((sin(an) * kit.back.x + cos(an) * kit.back.z) * R / m.r + .15), h = (ring ? 1.9 : 3) * (1 - near * .62) * (.7 + noise(id + 8) * .6) * (1 + m.rank * .13) * (kit.reduced ? .8 : min(1, .35 + u * 4)), w = (ring ? .8 : 1.35) * (1 - near * .35) * (1 + u * .35);
-          a.set(x, kit.ground(x, z, m.y) - .12 * h, z); const name = 'flame' + (id % 3 ? id % 3 + 1 : ''), eat = max(0, u - .2) * .95;
-          kit.style(RED, FIRE, .95, .12, eat).stand(name, a, w * 1.35, h * 1.12, sin(an) * .3 * u, cos(an) * .3 * u);
-          kit.style(0xf4650f, PALE, 1, .42, eat + .06).stand(name, a, w * .85, h * .9, sin(an) * .3 * u, cos(an) * .3 * u);
+          a.set(x, kit.ground(x, z, m.y) - .03, z); kit.style(0xff5a14, 0xffc060, .8 * (1 - eat), .5).flat('glow', x, a.y, z, w * .95); const name = 'flame' + (id % 3 ? id % 3 + 1 : ''), eat = max(0, u - .2) * .95;
+          kit.style(RED, FIRE, .95, .12, eat); foot(name, a, w * 1.35, h * 1.12, sin(an) * .3 * u, cos(an) * .3 * u);
+          kit.style(0xf4650f, PALE, 1, .42, eat + .06); foot(name, a, w * .85, h * .9, sin(an) * .3 * u, cos(an) * .3 * u);
         }
       }
       const f = 1 - smooth(m.up / .45); kit.light(0xff6a24, 1.1 * f, a.set(m.x, m.y + .8, m.z), .25 * f);
@@ -86,6 +88,6 @@ export function stone(kit) {
     }
     for (let i = list.length; i--;) { const o = list[i]; o.t += dt; if (o.t > .55) { list.splice(i, 1); continue; } const k = 1 - o.t / .55; kit.tint(o.e, 0xff5a18, .62 * k * k); }
   }
-  const V2 = V(), V3 = V(), across = Array.from({ length: 14 }, V);
+  const side = V(), F0 = V(), F1 = V(), F2 = V(), F3 = V(), V2 = V(), V3 = V(), across = Array.from({ length: 14 }, V);
   return { event, step, clear() { seal = null; marks.length = list.length = 0; } };
 }

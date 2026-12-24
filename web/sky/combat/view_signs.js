@@ -34,7 +34,7 @@ export function createSigns(ink, music, k) {
   }
   const quick = s => { const q = s?.source && (s.source.cue || last.get(s.source)); return !!q?.light; };
   // Does this one need its big shape on the ground?
-  const small = s => quick(s) && s.move !== 'wave';
+  const small = s => quick(s) && !(s.move === 'wave' && s.started); // a ring that runs over the ground you must see
   function warn(e) { const q = e.from?.cue; if (q) last.set(e.from, q); if (q?.light) { music.cue({ type: 'quick', name: q.id, giant: !!e.from.boss, to: e.from }); return true; } return false; }
   function show(B, e, low0) {
     low = low0; const q = e.cue; if (q) last.set(e, q); bodies.set(e, B); if (!B.body || !(e.hp > 0)) return;
