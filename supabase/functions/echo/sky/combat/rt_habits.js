@@ -119,6 +119,7 @@ function part(F, e, i) {
   say(F, e);
 }
 export function begin(F, e, h) {
+  if (h !== CUT) e.whole = false; // one habit, then a string again
   const way = h.ways.length > 1 ? h.ways[Math.floor(F.rand() * h.ways.length)] : h.ways[0];
   e.habit = { id: h.id, k: '', n: 1, t: 0, time: 0, side: F.rand() < .5 ? -1 : 1, i: 0, part: null, way, free: false, hits: 0, face: undefined, base: 0, dist: dist(e, F.player), sway: yawTo(F.player, e) };
   part(F, e, 0);
@@ -198,18 +199,20 @@ export function spent(F, e, s) {
   say(F, e);
 }
 
+// Slowed or held by a spell, or long without a blow: then it strikes first. Otherwise magic and a habit together would keep it quiet too long.
+const fresh = (F, e) => e.whole && !(e.slow > 0) && !((e.rate ?? 1) < 1) && F.t - (e.done ?? -9) < 2.4;
 // Between two strings, when it may begin: is it time for its habit?
 export function due(F, e, d) {
   const h = habitOf(e); if (e.boss && dist(e, e.home) > LAIR) return null; // home first
   if (!h || h.when === 'third' || e.next || d < h.from || d > h.to) return null;
-  if (!e.whole || !(e.count > 0) || e.count - (e.hab || 0) < (e.hab ? h.every : 1)) return null;
-  e.hab = e.count; e.whole = false; // its turn: it takes it, or lets it go by this once
+  if (!fresh(F, e) || !(e.count > 0) || e.count - (e.hab || 0) < (e.hab ? h.every : 1)) return null;
+  e.hab = e.count; // its turn: it takes it, or lets it go by this once
   return !e.shown || F.rand() < .8 ? (e.shown = true, h) : null;
 }
 // What you do is noticed. -> true when it answers now
 export function answer(F, e, d, gait) {
   const r = F.read, h = habitOf(e); if (!h || e.stationary) return false;
-  if (r.hot >= REACT && e.whole && d < 3.6 && !(e.angry > F.t) && !e.boss) {
+  if (r.hot >= REACT && fresh(F, e) && d < 3.6 && !(e.angry > F.t) && !e.boss) {
     const how = h.when === 'press' ? 'guard' : HAMMER[e.species]; if (!how) return false;
     e.angry = F.t + ANGRY;
     if (how === 'guard') { e.hab = e.count || 0; e.shown = true; begin(F, e, h); }

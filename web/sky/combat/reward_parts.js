@@ -36,6 +36,16 @@ export function createParts({ word, t = { lang: 'nl', of: p => (Array.isArray(p)
         : { restore: word(`Doel: ${n} herstellen`, `目标：重铸${n}`), make: word(`Doel: ${n} maken`, `目标：打造${n}`), improve: word(`Doel: ${n} beter maken`, `目标：强化${n}`) }[g.kind];
       return `<span class="rw-goal ${done ? 'is-done' : ''}" style="--k:${g.kind === 'win' ? 0 : (g.have / g.need).toFixed(3)}"><span>${what}</span>${g.kind === 'win' ? '' : `<b>${g.have} / ${g.need} ${dustArt}</b><u></u>`}</span>`;
     },
+    // The one line that says what now. Possible at once: a button to that very thing. Else how far it is.
+    next(g, near = null) {
+      const close = near ? `<small class="rw-near">${word(`Vlakbij: ${safe(near.name)}, niveau ${near.level}`, `附近：${near.level} 级${safe(near.name)}`)}</small>` : '';
+      if (!g) return close && `<div class="rw-next">${close}</div>`;
+      const n = nameOf(g.id), can = g.kind !== 'win' && g.have >= g.need, short = Math.max(0, g.need - g.have);
+      const line = can ? { restore: word(`Je kunt ${n} herstellen`, `可以重铸${n}了`), make: word(`Je kunt ${n} maken`, `可以打造${n}了`), improve: word(`Je kunt ${n} beter maken`, `可以强化${n}了`) }[g.kind]
+        : g.kind === 'win' ? word(`Versla ${safe(t.of(GIANT[g.boss]?.name || ['', '']))} voor ${n}`, `击败${safe(t.of(GIANT[g.boss]?.name || ['', '']))}可得${n}`) : word(`Nog ${short} stof voor ${n}`, `再得 ${short} 星屑可用于${n}`);
+      if (can) return `<div class="rw-next is-can"><span>${line}</span><button type="button" class="rt-won-go" data-go="${g.id}">${word('Bekijk', '查看')}</button></div>`;
+      return `<div class="rw-next"${g.kind === 'win' ? '' : ` style="--k:${(g.have / g.need).toFixed(3)}"`}><span>${line}</span>${close}${g.kind === 'win' ? '' : '<u></u>'}</div>`;
+    },
     skill(list) {
       const q = nearestSkill(list); if (!q) return '';
       const s = SKILLS[q.id], name = safe(zh ? s.zh : s.name), next = s.ranks?.[q.up ? q.rank - 1 : q.rank], gives = next ? safe(t.of(next)) : '';

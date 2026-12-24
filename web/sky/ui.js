@@ -98,9 +98,9 @@ export function createUI(root, t) {
   on.stay = () => { root.classList.add('is-upright'); win.dispatchEvent(new Event('resize')); };
   // SCREEN: the page that asks to turn the phone comes once in all, also when you turned it that time and hold it upright later.
   api.turnOnce = save => {
-    if (save.told('turned')) return on.stay();
-    const see = () => { const seen = turn.offsetWidth > 0; if (seen && !asked) { asked = true; save.tell('turned'); } else if (asked && !seen) { win.removeEventListener('resize', see); if (!root.classList.contains('is-upright')) on.stay(); } }; let asked = false;
-    win.addEventListener('resize', see); see(); api.frames.push(see); setTimeout(() => { const i = api.frames.indexOf(see); if (i >= 0) api.frames.splice(i, 1); }, 20000);
+    const go = on.stay; if (save.told('turned')) return go(); let asked = false;
+    const done = () => { win.removeEventListener('resize', see); save.tell('turned'); go(); }, see = () => { const shown = turn.offsetWidth > 0; if (shown && !asked) { asked = true; save.tell('turned'); } else if (asked && !shown) done(); };
+    on.stay = done; win.addEventListener('resize', see); see();
   };
   return api;
 }

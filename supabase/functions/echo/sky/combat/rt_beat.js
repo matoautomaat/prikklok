@@ -9,9 +9,9 @@ import { Math } from './rt_exact.js';
 import { DT, emit } from './rt_space.js';
 
 export const ANSWERED = { power: 2, force: 30, most: 2.2 }; // most: together with what your boots add (rt_tricks.js)
-export const OPENING = { power: 1.5, force: 1.8 };
-export const ARMOUR = { power: .6, force: .4 };
-export const PLAIN = .8; // how much of the old weight an ordinary cut still has on the bar
+export const OPENING = { power: 1.5, force: 1.8, longer: 1.35 };
+export const ARMOUR = { power: .5, force: .3 };
+export const PLAIN = .6; // how much of the old weight an ordinary cut still has on the bar
 export const TORN = 24; // on the bar for breaking off a heavy blow
 export const HASTE = 1.3; // seconds: a dodge so soon after one that dodged nothing is a dodge without looking. It saves you, its answer is an ordinary blow
 
@@ -61,7 +61,8 @@ export function rhythm(F) {
   if (F.result) return;
   for (const e of F.enemies) {
     if (!(e.hp > 0) || !wild(e) || e.index || F.pack) continue;
-    const was = e.was; e.was = e.string; // its string of the step before
+    const was = e.was, ends = was && !e.string && e.open > 0; e.was = e.string; // its string of the step before
+    if (ends && e.soft) { const k = OPENING.longer * (e.mood ? MOOD[e.mood].open : 1); e.open *= k; e.rest = Math.max(e.rest, e.open); }
     if (!e.mood) {
       if (e.level >= HALF.level && e.hp <= e.max / 2 && MOODS[e.species] && !e.cue && !e.string && !e.habit && !(e.open > 0) && !(e.stun > 0) && !(e.lift > 0)) {
         e.mood = MOODS[e.species]; e.rest = Math.max(e.rest, HALF.time);
@@ -70,10 +71,7 @@ export function rhythm(F) {
       continue;
     }
     const m = MOOD[e.mood];
-    if (was && !e.string && e.open > 0) { // a whole string is over
-      const more = e.soft ? e.open * (m.open - 1) : 0;
-      e.open += more; e.rest = Math.max(e.open, e.rest * m.rest);
-    } else if (m.hold && !was && e.string && e.cue && e.cue.t <= DT * 1.5) { // and it begins one
+    if (ends) e.rest = Math.max(e.open, e.rest * m.rest); else if (m.hold && !was && e.string && e.cue && e.cue.t <= DT * 1.5) { // and it begins one
       const q = e.cue, n = m.hold * DT; q.duration += n; q.held = n; for (const s of q.marks) s.at += n;
     }
   }

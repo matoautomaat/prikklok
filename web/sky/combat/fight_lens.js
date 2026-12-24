@@ -14,8 +14,8 @@ const { sin, cos, tan, abs, min, max, sqrt, exp, hypot, atan2, sign, floor, PI }
 export const YOU = { wide: .31, tall: 1.62 }, GROWN = 1.35; // your own body; an animal is drawn so much larger than species.js says (beasts.js)
 export const LENS = {
   pitch: .66, close: .74, steep: 1.02, // how far it looks down: usually; right beside a small animal; when the ground behind you is in the way
-  speed: .95, haste: 2.1, start: 5, dash: 11, // rad/s and rad/s2: usually; when who strikes is out of the picture
-  better: .3, itch: .14, // so much better a place must be, for so long, before the lens leaves where it is
+  speed: .95, haste: 2.3, start: 5, dash: 11, // rad/s and rad/s2: usually; when who strikes is out of the picture
+  better: .3, itch: .08, // so much better a place must be, for so long, before the lens leaves where it is
   yours: 1.2, keep: 5, // seconds: you turned it, it waits; so long after that it only comes for somebody you cannot see
 };
 const SIDES = 24, WAY = 2 * PI / SIDES, DOWN = .36; // places round you of which it knows if the ground is in the way
@@ -54,7 +54,7 @@ export function createFightLens({ C, cam, camera, view }) {
     const me = s.me; o.yaw = yaw; place(me, yaw, o.pitch, o.dist); let sum = 4 * min(cross(low, yaw), .18 + cross(high, yaw)), lost = 0;
     for (const q of s.F.enemies) {
       if (q.hp <= 0 || q.dummy) continue; const main = q === e, hot = q === danger, w = hot ? 3 : main ? 2.4 : .6, { w: wide, h } = size(q), d = hypot(q.x - me.x, q.z - me.z); if (!main && !hot && d > 7) continue;
-      spot(o, me, q.x, q.y + h * .5, q.z, at); const gone = max(over(at.x, .7, .98), at.y > 0 ? over(at.y, .72, .95) : over(at.y, .6, .9));
+      spot(o, me, q.x, q.y + h * .5, q.z, at); const gone = max(over(at.x, .5, .95), at.y > 0 ? over(at.y, .72, .95) : over(at.y, .6, .9));
       sum += w * gone; if (main || hot) lost = max(lost, gone); if (!calm) sum += w * max(0, covered(eye, me, q, wide, h) - .08);
     }
     price.lost = lost; return sum;
@@ -66,7 +66,7 @@ export function createFightLens({ C, cam, camera, view }) {
     o.fov = camera.fov; o.aspect = camera.aspect; o.up = tall ? 1.3 : 1.35; o.look = tall ? .75 : .7;
     // ---- how far away, how far down
     let many = 0; for (const q of F.enemies) if (q !== e && q.hp > 0 && !q.dummy && hypot(q.x - me.x, q.z - me.z) < 7) many = tall ? 1.6 : .8; // a group: a step further back
-    const zoom = clamp(cam.zoom || 1, .8, 1.35), near = clamp((3 - d) / 1.2, 0, 1), want = ((e.boss ? 12 : 6.2) + min(d, e.boss ? 12 : 7) * .46 + (tall ? 2 : 0) + many) * zoom;
+    const zoom = clamp(cam.zoom || 1, .8, 1.35), near = clamp((3 - d) / 1.2, 0, 1), want = ((e.boss ? 12 : 6.2) + min(d, e.boss ? 12 : 7) * .46 + (tall ? 2 : 0) + many + clamp((me.y - e.y - 1.5) * .7, 0, 4)) * zoom; // and when you jump high above it
     far += (want - far) * (1 - exp(-2.2 * dt)); view.dist = far; o.dist = min(want, (cam.now?.dist || want) + .8);
     // ---- the ground: every picture one place round you and the one you look from
     const here = floor(cam.yaw / WAY + .5); feel(me, ((here + (next & 1 ? (next >> 1) % SIDES : (next >> 1) % 3 - 1)) % SIDES + SIDES) % SIDES, e); next++;

@@ -46,7 +46,7 @@ const LONG = 9000, LEAST = 1600; // with a choice in it it stays longer; seen sh
 //   wait(names)   the fight is over, the answer is on its way        show(data)   the answer: reward_words.js readReward() with names, materials
 //   fail(text)    no reward, said honestly                           hold(on)     a fight is going on: keep it for after
 // hero(): how you are now. wear(id, slot): puts it on -> a promise. open(id): the page of that thing.
-export function createWinCard({ box, t, word, settings, open, hero = () => null, wear = null }) {
+export function createWinCard({ box, t, word, settings, open, hero = () => null, wear = null, near = () => null }) {
   const el = document.createElement('div'); el.className = 'rt-won'; el.hidden = true; box.append(el);
   const parts = createParts({ word, t }), told = new Set();
   let timer = 0, now = null, since = 0, held = false, kept = null, asked = null;
@@ -74,12 +74,14 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
     const spell = parts.skill(d.mastery); if (spell) rows.push(spell.replace('rw-skill', list.some(g => !g.dust) ? 'rw-skill is-extra' : 'rw-skill'));
     const goal = h?.gear ? goalOf(h) : null;
     if (d.reached) rows.push(`<p class="rt-won-line is-good">${word('Je doel is bereikt', '目标达成')}</p>`);
-    else if (goal) rows.push(parts.goal(goal)); else if (d.dust > 0) rows.push(`<p class="rt-won-line">${parts.dustUse()}</p>`);
+    // What now: how far your goal is, or who is close by.
+    const q = parts.next(goal, near?.()); if (q) rows.push(q); else if (d.dust > 0 && !d.reached) rows.push(`<p class="rt-won-line">${parts.dustUse()}</p>`);
     el.classList.toggle('is-full', shown.length > 1 || d.levels > 0);
     el.innerHTML = `<strong role="status">${d.late ? word('Je gevecht telt mee', '战斗已计入') : word('Gewonnen', '胜利')}${d.names ? ` <small>${safe(d.names)}</small>` : ''}</strong><div class="rt-won-xp">${d.xp > 0 ? `<b>+${Math.round(d.xp)}</b><small>${word('ervaring', '经验')}</small>` : ''}${d.levels > 0 && h ? `<em>${word('Nu niveau ', '升到 ')}${h.level}${word('', ' 级')}</em>` : ''}${d.levels > 0 ? '' : parts.level(h, d.xp)}</div><div class="rt-won-list">${rows.join('')}</div>`;
     [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));
     const look = el.querySelector('button'), id = shown.find(g => !g.dust)?.id; if (look && id) look.onclick = () => { hide(); open(id); };
     for (const b of el.querySelectorAll?.('[data-wear]') || []) b.onclick = () => put(b);
+    const go = el.querySelector('.rt-won-go'); if (go?.dataset?.go) go.onclick = () => { hide(); open(go.dataset.go); };
   }
   async function put(b) {
     b.blur(); if (b.disabled) return; b.disabled = true; later(LONG); // the space bar stays the jump
