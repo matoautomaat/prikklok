@@ -20,16 +20,16 @@ const fallen = (roar, faint, wait = 1.35) => { const a = copy(roar).filter(k => 
 
 const FIRE = [0xff6a1f, 0xffd36a, 0x4a2a20], LEAF = [0x2fd6a0, 0xd9ffe6, 0x51655c], WATER = [0x2f9fe0, 0xe2fbff, 0x9fc4d6], NIGHT = [0x7a4dff, 0xe9dcff, 0x4a4468];
 const kinds = {
-  nian: { h: 5.9, tall: 6.8, tint: FIRE, heart: ['chest', 0, -.045, .42], size: 1.5, low: .8, steps: true, voice: .78, down: 2.0,
+  nian: { room: 5, h: 5.9, tall: 6.8, tint: FIRE, heart: ['chest', 0, -.045, .42], size: 1.5, low: .8, steps: true, voice: .78, down: 2.0,
     map: A => { const claw = one(A.attack), wide = join(A.sign_wide, A.great_wide), slam = join(A.sign_heavy, A.great_heavy), bite = join(A.sign_aim, A.great_aim), ram = one(A.special, 1.1);
       return { claw, back: mirror(claw), nip: one(A.great_aim), dash: ram, shove: ram, rush: ram, horns: join(A.sign_aim, A.special, 1), pounce: leap(A.great_heavy, .5), puff: one(A.great_wide), sweep: big(claw, 1.35), scythe: big(claw, 1.35), quake: slam, thump: one(A.great_heavy), lob: one(A.call, 1), flare: wide, furnace: wide, flames: wide, plunge: leap(A.great_heavy, .8), bite }; } },
-  krakel: { h: 6.6, tall: 7.6, tint: LEAF, heart: ['pl1', 0, -.05, .05], size: 1.5, voice: .9, down: 2.3,
+  krakel: { room: 4.4, h: 6.6, tall: 7.6, tint: LEAF, heart: ['pl1', 0, -.05, .05], size: 1.5, voice: .9, down: 2.3,
     map: A => { const hook = one(A.attack), swing = join(A.sign_wide, A.special, 1.1), slam = join(A.sign_heavy, A.great_heavy), aim = one(A.great_aim), wide = join(A.sign_wide, A.great_wide);
       return { claw: hook, back: mirror(hook), nip: aim, dash: aim, sweep: swing, scythe: mirror(swing), rush: join(A.sign_aim, A.great_aim), ripple: one(A.great_heavy), thump: one(A.great_heavy), tremor: slam, quake: slam, crush: slam, lob: one(A.great_wide), spit: one(A.great_wide), hail: wide, poison: wide }; } },
-  diepbek: { h: 6.6, tall: 8, tint: WATER, heart: ['x_lamp', 0, -.1, 0], size: 1.25, voice: .62, down: 2.6,
+  diepbek: { room: 6.6, h: 6.6, tall: 8, tint: WATER, heart: ['x_lamp', 0, -.1, 0], size: 1.25, voice: .62, down: 2.6,
     map: A => { const bite = one(A.attack), fin = one(A.special, 1), wide = join(A.sign_wide, A.great_wide), slam = join(A.sign_heavy, A.great_heavy), aim = join(A.sign_aim, A.great_aim);
-      return { nip: bite, claw: fin, back: fin, puff: one(A.great_wide), spit: one(A.great_wide), dart: wide, lashes: big(fin, 1.2), scythe: big(mirror(fin), 1.25), tide: slam, flood: slam, ripple: one(A.great_heavy), thump: one(A.great_heavy), crush: slam, dash: one(A.great_aim), rush: aim, pounce: leap(A.great_heavy, .35), plunge: leap(A.great_heavy, .55) }; } },
-  holle: { h: 9.9, tall: 11, tint: NIGHT, heart: ['chest', 0, -.02, .16], size: 1.5, voice: .7, down: 2.4,
+      return { nip: bite, claw: fin, back: fin, puff: one(A.great_wide), spit: one(A.great_wide), dart: wide, lashes: big(fin, 1.2), scythe: big(mirror(fin), 1.25), tide: slam, flood: slam, ripple: one(A.great_heavy), thump: one(A.great_heavy), crush: slam, dash: one(A.great_aim), rush: aim, pounce: leap(A.great_heavy, .2), plunge: leap(A.great_heavy, .34) }; } },
+  holle: { room: 4.2, h: 9.9, tall: 11, tint: NIGHT, heart: ['chest', 0, -.02, .16], size: 1.5, voice: .7, down: 2.4,
     map: A => { const hand = one(A.attack, .9), wide = join(A.sign_wide, A.great_wide, .9), slam = join(A.sign_heavy, A.great_heavy, .9), aim = join(A.sign_aim, A.great_aim, .9);
       return { claw: hand, back: mirror(hand), shove: one(A.great_aim, .8), dash: one(A.great_aim, .8), scythe: aim, ray: wide, line: one(A.great_wide, .8), spit: one(A.special, .9), lance: wide, quake: slam, crush: slam, void: wide, lob: one(A.special, .9), orbit: slam, thump: one(A.great_heavy, .8) }; } },
 };
@@ -39,7 +39,7 @@ const FALLS = new Set(['meteor']), LINES = new Set(['beam', 'bolt']);
 function giant(id) {
   const D = kinds[id], [deep, light, dust] = D.tint, H = D.h; const at = [D.heart[0], ...D.heart.slice(1).map(x => x * H)];
   return {
-    tall: D.tall, heart: at, endTime: D.down + 1.9, steps: !!D.steps, clips: {},
+    tall: D.tall, room: D.room, heart: at, endTime: D.down + 1.9, steps: !!D.steps, clips: {},
     build(A) { this.clips = D.map(A); for (const k in this.clips) for (const [, p] of this.clips[k].keys) if (p.fwd > 0) p.fwd *= .4; // it stands close: its head may come down on you, not past you
       this.bare = { ...A.open, tracks: A.open.tracks }; this.daze = join2(A.broken, A.open); this.shut = A.shut; this.roar = A.roar; this.end = fallen(A.roar, A.faint); },
     see(K, B, e, s, dt, wind) {

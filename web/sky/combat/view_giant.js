@@ -55,6 +55,8 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
 
   function creature(F, e, dt) {
     const G = giantOf(e), B = beast(e); if (!B?.body) return; if (G.build && !G.built) { G.build(B.body.form.acts); G.built = true; } const s = state(B, e);
+    // so big a body needs room: it is drawn a little further back when it stands on top of you, so you always see yourself (the rules know nothing of it)
+    const to = F.player, off = e.hp <= 0 ? s.shift || 0 : e.cue?.move === 'charge' && e.cue.t > e.cue.duration ? 0 : max(0, G.room - hypot(e.x - to.x, e.z - to.z)); s.shift = (s.shift || 0) + (off - (s.shift || 0)) * (1 - Math.exp(-7 * dt)); const ry = B.root.rotation.y; B.root.position.x -= sin(ry) * s.shift; B.root.position.z -= cos(ry) * s.shift;
     if (e.hp <= 0) return dying(G, s, B, e, dt);
     const c = e.cue, wind = c ? c.t / c.duration : 0, clip = c && act(G, c.id);
     if (s.roar > 0) s.roar -= dt;
