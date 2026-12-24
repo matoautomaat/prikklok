@@ -257,3 +257,14 @@ test('the weapon kept pressed goes on striking calmly, and stops at once when it
   let c = 0; for (let i = 0; i < 120; i++) if (f.c.read().attack) c++;
   assert.equal(c, 0, 'slid far away: nothing more');
 });
+
+test('a finger that lies still on the weapon counts as a hand on the game, so nobody is sent home while striking', () => {
+  for (const [down, up] of [[f => f.key('KeyJ'), f => f.key('KeyJ', false)], [f => f.pointer('pointerdown', 'attack'), f => f.pointer('pointerup', 'attack')]]) {
+    const f = setup(); assert.equal(f.c.holding, false);
+    down(f); for (let i = 0; i < 900; i++) { f.clock.ms += 1000 / 60; f.c.read(); } // fifteen seconds, longer than the ten after which an empty game ends the fight
+    assert.equal(f.c.holding, true); up(f); f.c.read(); assert.equal(f.c.holding, false);
+    down(f); f.c.reset(); assert.equal(f.c.holding, false, 'the window lost its focus');
+    assert.equal(typeof f.c.escape, 'function'); f.c.dispose();
+  }
+  const f = setup(); f.pointer('pointerdown', 'attack'); f.pointer('pointermove', 'attack', 200); assert.equal(f.c.holding, false, 'slid far away');
+});

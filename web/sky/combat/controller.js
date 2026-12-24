@@ -237,7 +237,9 @@ export function createController({ root, input, cam, settings, skills, fight, av
   // What you tapped while a slow phone still got the fight ready: only the last of it counts, not a row of old blows.
   const latest = () => { if (pending.length > 1) pending.splice(0, pending.length - 1); };
   return {
-    read, reset, idle, latest, get preview() { return preview(); }, escape: () => queue('escape'),
+    read, reset, idle, latest, get preview() { return preview(); },
+    get holding() { for (const t of pressed.values()) if (!t.cancel) return true; return false; }, // a finger that lies still on a button is a hand on the game too
+    escape: () => queue('escape'),
     strike: () => queue('attack'), // the press that began the fight is its first blow
     dispose() { reset(); for (const f of off) f(); },
   };
