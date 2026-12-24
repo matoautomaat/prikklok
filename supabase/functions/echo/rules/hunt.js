@@ -142,8 +142,8 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
   const main = down.includes(lead) ? lead : down[0], got = { shards: {}, stones: {} }; let learn = 0;
   for (const w of [main, ...down.filter(q => q !== main)]) if (w) {
     const share = shareOf(many) * (w === lead ? 1.5 : 1), plain = out.unchecked || w !== main;
-    const q = reward(p.hero ??= heroOf(p), { level: w.level, casts: w === main ? r.casts : [], reactions: w === main ? r.reactions : [], plain, share }, x.roll);
-    out.heroXP = (out.heroXP || 0) + q.heroXP; if (q.loot) out.loot = q.loot;
+    const q = reward(p.hero ??= heroOf(p), { level: w.level, casts: w === main ? r.casts : [], reactions: w === main ? r.reactions : [], plain, share, more: down.length - 1 }, x.roll);
+    together(out, q);
     out.fallen.push({ id: w.id, species: w.species, xp: q.heroXP });
     learn += (8 + w.level * 2) * share;
     p.spar[w.species] = (p.spar[w.species] || 0) + 1;
@@ -159,6 +159,14 @@ async function endOpen(x, h, { wildFor, engine, fresh, giantResult }) {
     x.learn(out, h.companions.map(c => ({ id: c.id, n: Math.round(learn) })));
   }
   return close(out);
+}
+// Several rewards of one fight in one answer (each field: hero.js reward()).
+function together(out, { heroXP, levels, gained, opened, ...q }) {
+  out.heroXP = (out.heroXP || 0) + heroXP;
+  if (levels) out.levels = (out.levels || 0) + levels;
+  if (gained) out.gained = [...(out.gained || []), ...gained];
+  if (opened) out.opened = [...(out.opened || []), ...opened];
+  Object.assign(out, q, q.dust && { dust: (out.dust || 0) + q.dust });
 }
 // The same one as in the fight (jobs() in combat/rt_brain.js): the strongest, the first one when equal.
 const leader = list => list.reduce((b, w) => w.level > b.level ? w : b, list[0]);

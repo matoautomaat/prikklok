@@ -9,6 +9,7 @@ import { enemy, foes } from './rt_threats.js';
 import { away, jobs } from './rt_brain.js'; // BRAIN
 import { runFields } from './rt_hits.js';
 import { stepSpells, BREATH } from './rt_spells.js'; // SPELLS
+import { tricks } from './rt_tricks.js'; // REWARD
 import { STARTER } from './rt_skills.js';
 import { preview, playHero } from './rt_hero.js';
 export { TIMING } from './rt_hero.js';
@@ -54,6 +55,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
       stepSpells(F);
       runFields(F);
       foes(F);
+      tricks(F); // REWARD
       if (F.result) F.warnings.length = F.fields.length = 0;
       return F.result;
     },

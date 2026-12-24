@@ -615,7 +615,7 @@ export function createCore(db, world = WORLD, realtime = null) {
             + (['wonder', 'trial'].includes(action) && out.first ? 25 : 0)
             + x.stars.reduce((sum, s) => sum + s.fresh.length * 4, 0)
             + (['cat', 'chest', 'meet'].includes(action) && !out.again ? 12 : 0);
-          if (n) { gain(p.hero, n); out.heroXP = n; x.part('hero'); }
+          if (n) { Object.assign(out, gain(p.hero, n)); out.heroXP = n; x.part('hero'); }
         }
       }
       if (mended) out.crown = true; // the same word as after beating the Sovereign (hero.js): the phone tells it once
