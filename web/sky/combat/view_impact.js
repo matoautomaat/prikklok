@@ -154,10 +154,10 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   function puff(at, v, col, size, life) { const m = puffs[np++ % puffs.length]; m.at.copy(at); m.v.copy(v); Object.assign(m, { col, size, left: life, life, turn: random() * TAU }); }
   function ring(e, col, from, to, life, y = .06) { const m = rings[nr++ % rings.length]; m.at.set(e.x, ground(e.x, e.y || 0, e.z) + y, e.z); Object.assign(m, { col, from, to, left: life, life }); }
 
-  const SIZE = { fur: .115, feather: .17, shell: .09, stone: .1, water: .085, plant: .125 }, FALL = { fur: 3.2, feather: 2.2, shell: 11, stone: 12, water: 10, plant: 3 };
+  const SIZE = { fur: .115, feather: .12, shell: .09, stone: .1, water: .085, plant: .125 }, FALL = { fur: 3.2, feather: 2.2, shell: 11, stone: 12, water: 10, plant: 3 };
   function shed(e, at, dir, amount, force = 1, round = false) {
     const [kind, col, edge] = matterOf(e), B = beast(e), big = clamp((B?.h || .6) * (B ? B.size / B.tall : 1), .5, 1.6);
-    const count = max(1, Math.round(amount * (reduced ? .4 : low ? .6 : 1)));
+    const count = max(1, Math.round(amount * (kind === 'feather' ? .6 : 1) * (reduced ? .4 : low ? .6 : 1)));
     for (let i = 0; i < count; i++) {
       const h = (round ? random() * TAU : atan2(dir.x, dir.z) + (random() - .5) * 2.3), r = (1 + random() * 2.1) * force * (kind === 'fur' || kind === 'plant' || kind === 'feather' ? .8 : 1);
       a.set(sin(h) * r, (1.1 + random() * 1.9) * force, cos(h) * r);

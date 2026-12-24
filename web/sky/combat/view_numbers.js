@@ -26,7 +26,7 @@ export function createNumbers({ field, camera, settings, clock = () => performan
     for (const o of list) if (o !== m && o.id === id && o.side === side && now - o.start < LIFE) o.up += KEEP + (kind === 'crit' ? 7 : 0);
     m.el.className = 'rt-number ' + e.type + (kind ? ' ' + kind : '');
     m.el.textContent = (e.type === 'heal' ? '+' : e.type === 'shield' ? '◇' : '') + Math.ceil(e.amount);
-    Object.assign(m, { id, kind, side, sum: e.amount, start: now, up: 0, lift: 0, x: e.x, y: e.y + (e.type === 'hit' ? (e.boss ? 1.3 : (s?.size || 1) * .62) : 1.2), z: e.z, r: e.type === 'hit' ? e.to?.boss ? 1.1 : s?.r || .5 : .42 });
+    Object.assign(m, { id, kind, side, sum: e.amount, start: now, up: 0, lift: 0, under: 0, x: e.x, y: e.y + (e.type === 'hit' ? (e.boss ? 1.3 : (s?.size || 1) * .62) : 1.2), z: e.z, r: e.type === 'hit' ? e.to?.boss ? 1.1 : s?.r || .5 : .42 });
   }
   function draw(cw, ch, busy) {
     const now = clock(), P = camera.projectionMatrix.elements[5];
@@ -37,7 +37,10 @@ export function createNumbers({ field, camera, settings, clock = () => performan
       m.lift += (m.up - m.lift) * .3;
       const beside = Math.min(cw * .2, m.r * P * ch / 2 / far) + 20, ease = 1 - (1 - Math.min(1, u * 1.7)) ** 3;
       const x = Math.min(cw - 24, Math.max(24, (1 + at.x) * cw / 2 + m.side * (beside + (settings.reduced ? 0 : 10 * ease))));
-      const y = Math.max(84, (1 - at.y) * ch / 2 - m.lift - (settings.reduced ? 8 : 30 * ease));
+      // Under the top bar an older one cannot go higher: then the newer ones wait below it instead of on top of it.
+      let above = 0; for (const o of list) if (o !== m && o.id === m.id && o.side === m.side && o.start < m.start && now - o.start < LIFE) above += KEEP + 3;
+      m.under += (above - m.under) * (above > m.under ? 1 : .2);
+      const y = Math.max(84 + m.under, (1 - at.y) * ch / 2 - m.lift - (settings.reduced ? 8 : 30 * ease));
       if (busy?.(x, y)) { m.el.hidden = true; continue; }
       m.el.style.transform = 'translate(-50%,-50%) translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) scale(' + (settings.reduced ? 1 : pop(u)).toFixed(2) + ')';
       m.el.style.opacity = Math.min(1, (1 - u) * 3.4).toFixed(2);

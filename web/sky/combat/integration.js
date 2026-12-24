@@ -307,6 +307,8 @@ export function createHunt(context) {
       if (intro > 8 && !ending) { ending = true; refused(); resolve({ how: 'left' }); }
       return;
     }
+    // No blow before you can see where it goes. Never for long: a slow card gets its marks a moment later.
+    if (intro < 4 && view.waiting()) return;
     preparing = false;
   }
   older();

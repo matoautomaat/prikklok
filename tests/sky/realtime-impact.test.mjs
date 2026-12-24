@@ -9,7 +9,7 @@ import { DT } from '../../web/sky/combat/rt_space.js';
 import { createCombatView } from '../../web/sky/combat/view.js';
 import { WEIGH, LONGEST, LEAVES, MATTER, SPILL, weigh } from '../../web/sky/combat/view_impact.js';
 import { INK } from '../../web/sky/combat/view_ink.js';
-import { classOf, pop } from '../../web/sky/combat/view_numbers.js';
+import { classOf, pop, createNumbers } from '../../web/sky/combat/view_numbers.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 
 globalThis.self ??= globalThis;
@@ -111,4 +111,16 @@ test('the picture of a whole fight: nobody but the two who touch stands still, t
     view.dispose(); for (const b of models.values()) beasts.free(b);
   }
   assert.equal(scene.children.length, 1);
+});
+
+test('numbers never print over each other, also right under the top bar', () => {
+  const was = globalThis.document; globalThis.document = { createElement: () => ({ style: {} }) };
+  try {
+    let now = 1000; const made = [], camera = new T.PerspectiveCamera(50, 844 / 390, .1, 100); camera.position.set(0, 0, 6); camera.updateMatrixWorld();
+    const N = createNumbers({ field: { append: el => made.push(el) }, camera, settings: {}, clock: () => now });
+    const blow = { type: 'hit', amount: 27, tier: 'light', x: 0, y: 2.2, z: 0, from: { x: -2, y: 0, z: 0 }, to: { id: 'one', species: 'geodor', stage: 1 } };
+    for (let i = 0; i < 3; i++) { N.add({ ...blow }); for (let k = 0; k < 10; k++) { now += 17; N.draw(844, 390); } }
+    const y = made.map(el => +/px,(-?\d+)px/.exec(el.style.transform)[1]).sort((a, b) => a - b);
+    assert.equal(y.length, 3); assert.ok(y[0] >= 84 && y[1] - y[0] >= 18 && y[2] - y[1] >= 18, 'below each other: ' + y);
+  } finally { globalThis.document = was; }
 });
