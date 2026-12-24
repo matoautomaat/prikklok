@@ -23,34 +23,36 @@ export const OWN = {
       [o.lock, { np: 30, hp: 26, y: -.09, sq: -.13, pitch: 8, ear: -30, tail: -22, tailc: 0, glow: .5, lid: .35, wide: 0, fz: .05 }, 'snap'], [.94, { np: 34, hp: 28, y: -.11, sq: -.16, fwd: -.16, pitch: 11, tail: -26 }, 'io'],
       [1.03, { fwd: .1, sq: .08, y: -.04, pitch: 2, tail: 12, fz: 0 }, 'snap'], [1.2, { fwd: 0, sq: -.05, np: 12, hp: 8, pitch: 7, y: -.07, lid: 0, glow: 0, tail: 34 }, 'out'],
       [1.34, { tail: 58, tailc: 16, pitch: 12, np: 4, hp: 10, y: -.06, sq: 0 }, 'back'], [1.62, { taily: 13 }], [1.84, { taily: -11, tail: 54 }], [1.98, { taily: 0 }], [2.3, {}, 'io'] ], 2.3),
-    beats: o => [[.05, 'plate', 0], [.13, 'plate', 1], [.21, 'plate', 2], [o.lock, 'shut', ({ B, k, ink, n }) => { front(k, B, a); ink.burst(a, PLATE, 7 * n, .5, 4); }], [1, 'tackle', ({ e, k, n }) => k.kick(k.foot(e), e.yaw + PI, 8 * n, 2.2, DUST)]],
+    beats: o => [[.05, 'plate', null, 0], [.13, 'plate', null, 1], [.21, 'plate', null, 2], [o.lock, 'shut', ({ B, k, ink, n }) => { front(k, B, a); ink.burst(a, PLATE, 7 * n, .5, 4); }], [1, 'tackle', ({ e, k, n }) => k.kick(k.foot(e), e.yaw + PI, 8 * n, 2.2, DUST)]],
     see({ B, e, q, t, k, ink }) {
-      const back = [['head'], ['neck', 'head'], ['chest'], ['spine', 'chest'], ['hips'], ['tail1'], ['tail2'], ['tail3', 'tail2']];
-      if (t < q.lock) for (let i = 0; i < back.length; i++) { // one plate after the other lifts
-        const u = 1 - Math.abs(t / q.lock * 9.5 - 1 - i) / 1.7; if (u <= 0) continue; k.bone(a, B, ...back[i]); a.y += B.h * (.2 + .13 * u); plate(ink, a, e.yaw, .1 + .1 * u, .5, PLATE, u);
+      const back = [['head'], ['neck', 'head'], ['chest'], ['spine', 'chest'], ['hips'], ['tail1'], ['tail2'], ['tail3', 'tail2']], r = B.r * .62;
+      if (t < q.lock) for (let i = 0; i < back.length; i++) { // one scale after the other lifts and lights up
+        const u = 1 - Math.abs(t / q.lock * 9.5 - 1 - i) / 1.5; if (u <= 0) continue; k.bone(a, B, ...back[i]); a.y += B.h * .06; const n = i > 4 ? .6 : i < 1 ? .8 : 1; hoop(ink, a, e.yaw, r * n, .085 * u, i % 2 ? 0xfff3c4 : 0xffffff, .95 * u, .1 * u);
       }
-      const s = (t - q.lock) * q.duration; if (s > 0 && t < 1) { front(k, B, a); const w = 1 - clamp(s / .1), size = max(.13, B.h * .24); for (const m of [-1, 1]) { side(b, a, e.yaw, m * w * .2); plate(ink, b, e.yaw + m * (.42 + w), size, m, PLATE, .95 * clamp((1 - t) * 6)); } if (s < .22) flash(ink, a, .5, s / .22, 0xffffff); }
+      const s = (t - q.lock) * q.duration; if (s > 0 && t < 1) { // and the front one is shut: a bright edge round its nose, that stays
+        front(k, B, a); const w = 1 - clamp(s / .09), o = clamp((1 - t) * 6); hoop(ink, a, e.yaw, r * (.95 + w), .12, 0x3f5a35, .8 * o); hoop(ink, a, e.yaw, r * (.95 + w), .065, 0xfff3c4, o); if (s < .22) flash(ink, a, .55, s / .22, 0xffffff);
+      }
     },
     open({ B, e, s, k, ink, age }) { // the seam behind that plate
       if (!e.soft || e.shaken) return; k.bone(a, B, 'tail1', 'hips'); a.y += B.h * .16; const on = clamp(e.open * 5) * clamp(s * 6), p = .75 + .25 * sin(age * 11);
-      b.set(a.x - sin(e.yaw) * .05, a.y + .16, a.z - cos(e.yaw) * .05); plate(ink, b, e.yaw + PI, .2, .7, PLATE, on); dot(ink, k, a, .15 * p, GOLD, .75 * on); dot(ink, k, a, .06, 0xffffff, on);
+      hoop(ink, a, e.yaw, B.r * .55, .09, 0xfff3c4, on, .14); dot(ink, k, a, .15 * p, GOLD, .75 * on); dot(ink, k, a, .06, 0xffffff, on);
     },
   },
   // Vliero: one wing dips to the side it slips to; both wings shut; low over the ground; it brakes with all its feathers.
   bank: {
     clip: o => { const m = -o.side; return clip([
       [.1, { roll: 14 * m, w: 12, hr: 7 * m, up: .06, wide: .4 }, 'out'], [o.lock - .06, { roll: 40 * m, w: 24, wt: -9, hr: -16 * m, up: .1, tail: 10, glow: .4 }, 'io'],
-      [o.lock, { roll: 30 * m, w: -58, wt: 22, sq: -.1, np: 4, hp: 7, up: 0, tail: -14, ear: -22, glow: .9, wide: 0 }, 'snap'], [.92, { roll: 25 * m, w: -64, wt: 24, sq: -.14, fwd: -.2, pitch: 10, up: -.12, glow: 1.2 }, 'io'],
-      [1, { roll: 6 * m, w: 6, wt: 30, sq: .1, fwd: .1, pitch: 17, up: -.34, open: .6, tail: 0 }, 'snap'], [1.18, { w: -12, up: -.3, fwd: 0, pitch: 8, roll: 0 }, 'io'],
+      [o.lock, { roll: 30 * m, w: -22, wf: .95, wt: 10, sq: -.1, np: 4, hp: 7, up: 0, tail: -14, ear: -22, glow: .9, wide: 0 }, 'snap'], [.92, { roll: 25 * m, w: -26, wf: 1, wt: 10, sq: -.14, fwd: -.2, pitch: 10, up: -.12, glow: 1.2 }, 'io'],
+      [1, { roll: 6 * m, w: 6, wf: .1, wt: 24, sq: .1, fwd: .1, pitch: 17, up: -.34, open: .6, tail: 0 }, 'snap'], [1.18, { w: -12, wf: 0, up: -.3, fwd: 0, pitch: 8, roll: 0 }, 'io'],
       [1.34, { w: 58, wt: -24, pitch: -26, up: -.1, tail: 30, sq: .05, hr: 0, open: .3, glow: 0 }, 'out'], [1.6, { w: 34, wt: -14, pitch: -15, up: -.24 }, 'io'], [1.8, { w: 50, up: -.2 }], [2.3, {}, 'io'] ], 2.3); },
     beats: o => [[.03, 'dip'], [o.lock, 'fold', ({ e, k, n, ink, B, q }) => { tip(k, B, q.side, a); ink.burst(a, 0xf7dd8a, 5 * n, .45, 3); }], [1, 'pass'], [1.3, 'spread', ({ B, k, ink, n }) => { k.bone(a, B, 'chest', 'hips'); for (let i = 0; i < 6 * n; i++) { b.set(sin(i * 2.4) * 1.4, 1 + i % 3 * .4, cos(i * 2.4) * 1.4); ink.speck(a, b, i % 2 ? 0xf7e3a1 : 0xb9a3ea, .6, .09, 2.2); } }]],
     see({ B, e, q, t, k, ink }) {
       tip(k, B, q.side, a); const s = t - q.lock;
       if (s < 0) { // the low wing draws where it goes
         b.copy(a); side(b, a, e.yaw, -q.side * .7 * smooth(t / q.lock)); b.y += .22; ink.stroke(a, b, .1, 0xfff3c4, .8 * smooth(t * 5), .05); dot(ink, k, a, .1, 0xffffff, .9 * smooth(t * 5));
-      } else if (t < 1) { // and shut: a small arrow on the low side
-        k.bone(c, B, 'chest', 'hips'); const p = .5 + .13 * sin(s * 40); side(b, c, e.yaw, q.side * p); b.y = c.y - .16; side(d, c, e.yaw, q.side * (p + .34)); d.y = b.y - .12;
-        for (const y of [.15, -.15]) { a.copy(b); a.y += y; ink.stroke(a, d, .1, 0xfff3c4, .95, .3); }
+      } else if (t < 1) { // and shut: an arrow on the ground, on the low side
+        b.copy(k.foot(e)); b.y += .06; const p = 1 + .1 * sin(s * 34), on = smooth(s * 12);
+        for (let i = 0; i < 2; i++) { side(c, b, e.yaw, q.side * (p + .34 + i * .32)); for (const w of [-1, 1]) { side(a, b, e.yaw, q.side * (p + i * .32)); a.x += sin(e.yaw) * w * .3; a.z += cos(e.yaw) * w * .3; ink.stroke(a, c, .15, 0x4a3a22, .55 * on, 1); ink.stroke(a, c, .09, 0xfff3c4, on, 1); } }
       }
       if (t > 1) for (const m of [-1, 1]) { tip(k, B, m, a); b.set(a.x - sin(q.yaw) * 1.1, a.y + .05, a.z - cos(q.yaw) * 1.1); ink.stroke(a, b, .11, 0xe7fff9, .8, 0); }
     },
@@ -207,7 +209,7 @@ function tip(k, B, m, out) { return k.bone(out, B, ...(m > 0 ? ['wl4', 'wl3', 'w
 function antler(k, B, m, out) { if (m) return k.bone(out, B, ...(m > 0 ? ['x_bell_l1', 'x_bell_l'] : ['x_bell_r1', 'x_bell_r'])); k.bone(out, B, 'x_bell_r1', 'x_bell_r'); return out; }
 function lid(k, B, out) { k.bone(out, B, 'x_lid', 'head'); out.y += B.h * .16; return out; }
 function tower(k, B, e, i, out) { k.bone(out, B, 'x_shell', 'hips'); out.y += B.h * (.16 + i * .2); return side(out, d.copy(out), e.yaw, (i % 2 ? -1 : 1) * B.r * .55); }
-const ringAt = m => ({ B, k, ink, n }) => { antler(k, B, m, a); ink.burst(a, BELL, 5 * n, .4, 2); k.wave(a, m === 0 ? .55 : .34, BELL); };
+const ringAt = m => ({ B, k, ink, n }) => { antler(k, B, m, a); ink.burst(a, BELL, 5 * n, .4, 2); k.wave(a, m === 0 ? .6 : .46, BELL); };
 const towerAt = i => ({ B, e, k, ink, n }) => { tower(k, B, e, i, a); ink.burst(a, BELL, 4 * n, .35, 2); k.wave(a, .3 + i * .06, BELL); };
 const lidAt = ({ B, k, ink, n }) => { lid(k, B, a); ink.burst(a, 0xffffff, 4 * n, .35, 3); };
 const pat = ({ e, k, n }) => k.kick(k.foot(e), e.yaw + PI, 5 * n, 1.2, DUST);
@@ -219,10 +221,9 @@ function dot(ink, k, p, r, col, o) { if (r <= 0 || o <= 0) return; const x = k.r
 function flash(ink, p, r, u, col) { ink.loop(p, 0, .1 + r * u, .06 * (1 - u) + .01, col, 1 - u); }
 function bubble(ink, k, p, r, col, o) { if (o <= 0) return; const x = k.right(), y = k.up(), q = [V1, V2, V3, V4]; for (let i = 0; i < 14; i++) { const s = i * TAU / 14, s2 = s + TAU / 14; for (const [j, [w, z]] of [[s, r], [s2, r], [s2, r * .8], [s, r * .8]].entries()) q[j].copy(p).addScaledVector(x, cos(w) * z).addScaledVector(y, sin(w) * z); ink.quad(...q, col, o, o * .2); } dot(ink, k, V1.copy(p).addScaledVector(x, -r * .35).addScaledVector(y, r * .38), r * .16, 0xffffff, o); }
 const V1 = V(), V2 = V(), V3 = V(), V4 = V();
-// A curved plate, standing up; m bends it to one side.
-function plate(ink, p, yaw, r, m, col, o) {
-  const x = cos(yaw), z = -sin(yaw); V1.set(p.x - x * r * .8, p.y - r * .5, p.z - z * r * .8); V2.set(p.x + x * r * .8, p.y - r * .5, p.z + z * r * .8); V3.set(p.x + x * r * .5, p.y + r * .75, p.z + z * r * .5); V4.set(p.x - x * r * .5, p.y + r * .75, p.z - z * r * .5);
-  ink.quad(V1, V2, V3, V4, 0x4e5d68, o * .9); const s = .78; for (const v of [V1, V2, V3, V4]) v.sub(p).multiplyScalar(s).add(p); ink.quad(V1, V2, V3, V4, col, o, o, 0xffffff);
+// The edge of one scale: a hoop of light over the back, from side to side. lift: how far it stands off.
+function hoop(ink, p, yaw, r, w, col, o, lift = 0) {
+  for (let i = 0; i <= 8; i++) { const t = (i / 4 - 1) * 1.25, x = sin(t) * r, y = (cos(t) - .45) * r + lift * cos(t * 1.2); V1.set(p.x + cos(yaw) * x, p.y + y, p.z - sin(yaw) * x); if (i) ink.stroke(V2, V1, w * (1 - .55 * Math.abs(t) / 1.25), col, o, 1); V2.copy(V1); }
 }
 function curl(ink, p, k, m, r, col, o) { const x = k.right(), y = k.up(); let last = null; for (let i = 0; i <= 9; i++) { const s = i / 9 * 5, q = r * (1 - i / 13); V1.copy(p).addScaledVector(x, m * (r - cos(s) * q)).addScaledVector(y, sin(s) * q); if (last) ink.stroke(V2, V1, .05 * (1 - i / 14), col, o, .85); V2.copy(V1); last = V2; } }
 function puff(ink, k, p, age, r, col, o) { for (let i = 0; i < 3; i++) { const u = (age * 1.6 + i / 3) % 1; V3.copy(p).addScaledVector(k.right(), sin(age * 4 + i * 2) * .06); V3.y += u * .4; dot(ink, k, V3, r * (.5 + u), col, o * (1 - u)); } }

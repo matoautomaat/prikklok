@@ -82,13 +82,13 @@ export function createTells(ink, music, floor, camera = null) {
     if (t < at || s.done.has(name)) return false; s.done.add(name); return true;
   }
   // The rules forget the move once it is over; its last part, in which you may come closer, still has to be seen.
-  function ending(e) { const s = seen.get(e), q = s?.q; if (!q || q.t < q.duration || e.stun) return null; s.end ??= age; return e.open > 0 || age - s.end < .7 ? q : null; }
+  function ending(e) { const s = seen.get(e), q = s?.q; if (!q || q.t < q.duration - .02 || e.stun) return null; s.end ??= age; return e.open > 0 || age - s.end < .7 ? q : null; }
   function show(B, e, low) {
     const q = e.cue || ending(e); if (!B.body || !e.hp) return;
     if (!q) return;
     const n = low ? .5 : 1, own = OWN[q.id];
     if (own) {
-      const s = seen.get(e)?.q === q ? seen.get(e) : null, gone = e.cue ? -1 : age - s.end, t = q.t <= q.duration ? q.t / q.duration : 1 + q.t - q.duration + Math.max(0, gone);
+      const s = seen.get(e)?.q === q ? seen.get(e) : null, gone = e.cue ? -1 : age - s.end, t = gone < 0 && q.t <= q.duration ? q.t / q.duration : 1 + Math.max(0, q.t - q.duration, gone);
       const o = s?.o || { ...shapeOf(B), lock: q.lock, side: sideOf(e, q), open: q.open }, on = { B, e, q, t, k, n, ink, music, o, age };
       for (const [at, name, act, step = 0] of s?.beats || own.beats(o)) if (after(e, q, t, at, name + step, o, own)) { act?.(on); music.cue({ type: 'own', name, step, to: e }); }
       if (gone >= 0) { if (e.open > 0) own.open?.({ ...on, s: gone }); } else own.see(on);

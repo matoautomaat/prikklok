@@ -162,7 +162,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
           if (s.kind === 'lane') {
             to(start, s, .57); end.set(start.x + sin(s.yaw) * s.range, start.y, start.z + cos(s.yaw) * s.range);
             if (s.move === 'beam' || s.move === 'bolt') ink.bolt(start, end, age, col, k, 1.75);
-            else ink.stroke(start, end, .18, col, k);
+            else if (s.range > 1.4) { start.y = end.y = (s.y || 0) + .15; ink.stroke(start, end, .16 * k, col, k, .05); } // the draught it leaves, low over the ground
           }
           if (s.kind === 'cone') breathe(s, col, k);
         }
