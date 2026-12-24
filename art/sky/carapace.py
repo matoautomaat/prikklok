@@ -36,13 +36,13 @@ def earth(th, s, up):
     """how deep the earth of the land lies on the shell here (m): uneven, and further down in the grooves"""
     m = along(th); reach = 2.3 + 1.9 * wob(m, 21, .11) + 1.0 * wob(m, 23, .37) + .45 * wob(m, 25, 1.3) + 3.8 * np.exp(-(np.asarray(up) / 1.25) ** 2) * (.7 + .6 * wob(m, 27, .2)); return np.clip(reach, .9, 9) - np.asarray(s) * 21.0
 def base(th, s):
-    th, s = np.broadcast_arrays(np.asarray(th, float), np.asarray(s, float)); y1, d1 = lip(th); k = sm(.95, 1.38, th) * sm(2.22, 1.80, th); q = np.clip(s, 0, 1); y = y1 * mix(_PF(q), _PS(q), k) + .9 * sm(.13, 0, q); return edge(th, d1 * _PD(q)) + np.stack([0 * y, y, 0 * y], -1)
+    th, s = np.broadcast_arrays(np.asarray(th, float), np.asarray(s, float)); y1, d1 = lip(th); k = sm(.95, 1.38, th) * sm(2.22, 1.80, th); q = np.clip(s, 0, 1); y = y1 * mix(_PF(q), _PS(q), k) + .12 * sm(.13, 0, q); return edge(th, d1 * _PD(q)) + np.stack([0 * y, y, 0 * y], -1)
 def out_of(th, s, e=.004):
     a = base(th + e, s) - base(th - e, s); b = base(th, np.clip(s + e, 0, 1)) - base(th, np.clip(s - e, 0, 1)); n = unit(np.cross(a, b)); return n * np.sign((n * [1, 1.2, 1] * (edge(th, 1.) - edge(th, 0.) + A(0, .4, 0))).sum(-1, keepdims=True))
 def swell(th, s, fine=False):
     """how far the plates stand out (m): a soft bulge over the whole height, each plate a little round, the grooves, the earth on top"""
     d, up, low, plate, x, y, hs = seams(th, s); m = along(th); o = 1.2 * np.sin(PI * np.clip(s, 0, 1)) ** .8 + .62 * sm(0, 5.5, d) - .52 * np.exp(-(d / .42) ** 2) + .35 * wob(m, 41, .06) * np.sin(PI * np.clip(s, 0, 1)); o = o + low * .30 * (1 - x * x) * sm(.7, 1, s) - low * .22 * sm(.86, 1, np.abs(x)) * sm(.85, 1, s)
-    ea = earth(th, s, up); return o + .85 * sm(-.05, 1.1, ea) + (.10 * grain(m * .8, np.asarray(s) * 17, 3., 2) * sm(0, .6, ea) if fine else 0)
+    ea = earth(th, s, up); return o + .62 * sm(-.05, 1.1, ea) + (.10 * grain(m * .8, np.asarray(s) * 17, 3., 2) * sm(0, .6, ea) if fine else 0)
 def face(th, s, fine=False):
     P = base(th, s) + out_of(th, s) * W(swell(th, s, fine) * sm(-.001, .10, np.asarray(s, float) + 0 * np.asarray(th))); chip = np.clip(wob(along(th), 51, .55) - .42, 0, 1) * 1.6 + np.clip(wob(along(th), 53, .16) - .55, 0, 1) * 2.4; return P + (edge(th, 0.) - edge(th, 1.)) * W(chip * sm(.90, 1, s)) + A(0, 1, 0) * W(chip * .4 * sm(.90, 1, s))
 TURN = .90                                                                      # what of the height of its strip in the picture is the plate; the rest is the lip and what is under it
@@ -66,11 +66,12 @@ def near(light=False, tone=None):
     """points, ways out, picture places, colours, triangles of both sides. light: the few it takes for one far away, with something of the light over its land (tone)"""
     c = RIMS.copy() if light else columns(); cut = back(np.arange(1, STRIPS) * LONG / STRIPS); c = np.unique(np.r_[[q for q in c if np.abs(q - cut).min() > .006], cut]); hs = seams(c, 0 * c + .5)[6]
     fr = [0, .10, .28] if light else [0, .055, .12, .21, .32]; rows = [np.full(len(c), f) for f in fr] + [hs + o / 21. for o in ((0,) if light else (-2.4, -.62, 0, .62, 2.4))] + [mix(hs, 1, f) for f in ((.5, 1.0) if light else (.42, .62, .80, .93, 1.0))]; under = (0, 2) if light else (0, 1, 2, 3)
-    G = [np.stack([edge(c, -6.), ], 0)[0] + A(0, -4.5, 0), edge(c, -2.4) + A(0, -2.4, 0)] + [face(c, r) for r in rows] + [ring_row(c, k) for k in under]; V = [0 * c, 0 * c] + [r * TURN for r in rows] + [0 * c + (.925, .95, .98, 1.0)[k] for k in under]
-    P = np.array(G); V = np.array(V); P[:, 0, 2] = P[:, -1, 2] = 0; n = len(c); m = len(P); X = P.reshape(-1, 3); q = np.zeros_like(P); a = np.gradient(P, axis=0); b = np.gradient(P, axis=1); N = unit(np.cross(a, b)); mid = N[len(rows) - 1]; N *= np.sign((mid * (edge(c, 1.) - edge(c, 0.))).sum()); N[:, [0, -1], 2] = 0; N = unit(N); N[0] = A(0, 1, 0)
+    # the first rows: under the land and up its edge, moss all the way
+    way = [(-6., -4.5, .05), (-2.6, -1.5, .0), (-.9, -.22, .036)][light:]; G = [edge(c, d) + A(0, y, 0) for d, y, _ in way] + [face(c, r) for r in rows] + [ring_row(c, k) for k in under]; V = [0 * c + v for _, _, v in way] + [r * TURN for r in rows] + [0 * c + (.925, .95, .98, 1.0)[k] for k in under]
+    P = np.array(G); V = np.array(V); P[:, 0, 2] = P[:, -1, 2] = 0; n = len(c); m = len(P); X = P.reshape(-1, 3); q = np.zeros_like(P); a = np.gradient(P, axis=0); b = np.gradient(P, axis=1); N = unit(np.cross(a, b)); mid = N[len(rows)]; N *= np.sign((mid * (edge(c, 1.) - edge(c, 0.))).sum()); N[:, [0, -1], 2] = 0; N = unit(N); N[0] = A(0, 1, 0)
     I = np.arange(m * n).reshape(m, n); t = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); w = np.cross(X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]]); NN = N.reshape(-1, 3); t = np.where((np.einsum('ij,ij->i', w, NN[t].sum(1)) < 0)[:, None], t[:, ::-1], t); t = t[np.linalg.norm(np.cross(X[t[:, 1]] - X[t[:, 0]], X[t[:, 2]] - X[t[:, 0]]), axis=1) > 1e-3]
     col = np.tile(np.arange(n), m); M = along(c)[col]; k = np.clip(np.floor(M[t].mean(1) / (LONG / STRIPS)), 0, STRIPS - 1); i = t.reshape(-1); kk = np.repeat(k, 3); u = M[i] / (LONG / STRIPS) - kk; v = V.reshape(-1)[i]; U = np.stack([np.clip(u, 0, 1) * (1 - 2 * BLEED) + BLEED, (kk + BLEED / STRIP_H + v * (1 - 2 * BLEED / STRIP_H)) * STRIP_H], 1); row = np.repeat(np.arange(m), n)[i]
-    u4 = (.92, .74, .48, .34); deep = np.array([.4, .5, .9] + [1.] * (len(rows) - 1) + [u4[k] for k in under])[row]; out = []
+    u4 = (.92, .74, .48, .34); deep = np.array([.4, .62, .90][light:] + [1.] * len(rows) + [u4[k] for k in under])[row]; out = []
     for s in (1, -1):
         grey = 1 + .05 * wob(M[i], 61 if s > 0 else 67, .05) * 1.4; C = np.clip(deep * grey * .97, 0, 1)[:, None] * (A(1, 1, 1) if tone is None else mix(A(1, 1, 1), tone / tone.max(), .30)); f = np.arange(len(i)).reshape(-1, 3); out.append((X[i] * [1, 1, s], NN[i] * [1, 1, s], U, C, f if s > 0 else f[:, ::-1]))
     o = len(i); return [np.concatenate([out[0][j], out[1][j]]) for j in range(4)] + [np.r_[out[0][4], out[1][4] + o]]

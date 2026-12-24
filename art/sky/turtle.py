@@ -168,26 +168,6 @@ def tail():
     P, T = net(b, (-39, -13, -13), (7, 16, 13), .9 if FAST else .6); P, T = thin(P, T, 1500); N = grad(b, P); o = soft(b, P, N); C = np.tile(SAND, (len(P), 1)); C = mix(C, mix(mix(RUST, GOLD, sm(-13, -20, P[:, 0:1])), LIME, sm(-23, -33, P[:, 0:1]) * .85), sm(.6, 0, b.near(P, 'tuft'))[:, None]); put('lt_tail_b', 'skin', P, N, C * mix(.55, 1.05, o)[:, None], T)
 
 # ------------------------------------------------------------------ the shell: a net round the oval
-PLATES = 26
-def shell(name='lt_shell', cols=PLATES * 8, rows=None, scale=SCALE, kind='shell', tone=None):
-    prof = A((-6, -4.5, 0), (-2.4, -2.6, .1), (-.5, -.5, .2), (.8, .75, .45), (2.4, 1.35, .8), (4.6, 1.3, 1), (7, .5, 1), (9.4, -1.3, 1), (11.4, -3.9, .95), (12.7, -7, .8), (13.1, -9.6, .45), (12.2, -11.6, .1), (9, -12.6, .05), (5, -13.2, 0), (1, -14.2, 0)).reshape(-1, 3)
-    belly = A((.94, -16.4), (.84, -20.4), (.70, -24.6), (.52, -28), (.34, -30.2), (.16, -31.3), (0, -31.6)).reshape(-1, 2)
-    if rows: prof = prof[rows[0]]; belly = belly[rows[1]]
-    th = np.linspace(0, TAU, cols + 1); e = np.stack([HX * np.cos(th), 0 * th, HZ * np.sin(th)], 1); nn = unit(np.stack([np.cos(th) / HX, 0 * th, np.sin(th) / HZ], 1)); s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(e, axis=0), axis=1))]; s /= s[-1]
-    if cols == PLATES * 8:                                                              # columns close to the seams, so that every plate has a crisp groove round it
-        want = np.concatenate([(np.arange(PLATES)[:, None] + A(.0005, .05, .115, .3, .5, .7, .885, .95)).ravel(), [PLATES - .0005]]) / PLATES; th = np.interp(want, s, th); e = np.stack([HX * np.cos(th), 0 * th, HZ * np.sin(th)], 1); nn = unit(np.stack([np.cos(th) / HX, 0 * th, np.sin(th) / HZ], 1)); s = want
-    pl = s * PLATES; i = np.floor(pl); x = pl - i - .5; cush = 1 - np.abs(2 * x) ** 9; keel = np.exp(-(x / .15) ** 2); r = np.random.default_rng(2); hi = r.uniform(.75, 1.35, PLATES + 1); hi[-1] = hi[0]; w = i.astype(int) % PLATES
-    tall = hi[w] * (1 + .12 * np.sin(th * 5)); Rw = []
-    for d, y, k in prof:
-        lift = cush * k * (1 + .35 * x); o = d + (.0 if y > 0 else 1) * lift * 1.6 + ((1.5 + 1.1 * keel) * lift if 9 < d else 0); yy = np.where(y > 0, y * tall * 1.35, y) + (1.1 + .75 * keel) * lift - 1.0 * k * (1 - cush); Rw.append(e + nn * o[:, None] * 1.0 + np.stack([0 * th, yy, 0 * th], 1))
-    for k, y in belly: Rw.append(e * k + np.stack([0 * th, y + .5 * np.sin(th * 9 + y) * (k > .3), 0 * th], 1))
-    P = np.array(Rw); m, n = P.shape[:2]; np0 = len(prof); a = np.gradient(P, axis=0); b = np.gradient(P, axis=1); q = P[:, 1] - P[:, -2]; b[:, 0] = b[:, -1] = q / 2; N = np.cross(a, b); N[-1] = A(0, -1, 0); N = unit(N); k = np.sign((N[np0 // 2] * nn).sum()); N = N * k; N[-1] = A(0, -1, 0); X = P.reshape(-1, 3); NN = N.reshape(-1, 3)
-    I = np.arange(m * n).reshape(m, n); T = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); w3 = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); T = np.where((np.einsum('ij,ij->i', w3, NN[T].sum(1)) < 0)[:, None], T[:, ::-1], T); T = T[np.linalg.norm(np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]), axis=1) > 1e-3]
-    n1, n2 = noise(X, .32, 21)[:, None], noise(X, .09, 22)[:, None]; seam = np.repeat(cush[None], m, 0).reshape(-1, 1); row = np.repeat(np.arange(m), n)[:, None]; pc = r.uniform(-1, 1, (PLATES, 1))[np.tile(w, m)]
-    base, low = (mix(STONE, hexc('#E4D8BC'), .5), SLATE) if tone is None else (mix(STONE, tone, .55), mix(SLATE, tone * .7, .5)); C = mix(low, base, sm(0, .75, seam)) * (1 + .07 * pc + .05 * n1); C = mix(C, JADE * 1.05, sm(.1, .8, n2 + .3 * pc) * .45); ring = np.maximum(np.abs(2 * np.tile(x, m))[:, None], np.abs(row - 6.2) / 6.5); C = mix(C, C * hexc('#FFF0CC') * 1.12, sm(.8, .1, ring) * .6)
-    under = (row >= np0 - 3); C = np.where(under, mix(mix(CREAM, SAND, .55) * .92, DEEP * 1.1, sm(-.3, .8, n2 + .35 * n1) * .5) * (.93 + .07 * np.sign(np.sin(np.tile(th, m)[:, None] * 6) * np.sin(row * 1.4))), C); moss = sm(.80, 1.2, NN[:, 1:2] * .7 + .6 * n2 + .2 * n1 + .5 * (1 - seam)); C = mix(C, mix(MOSS, LIME, sm(-.8, .9, n1 + .4 * n2)), np.maximum(moss * .8, sm(4.6, 1.8, row + 1.1 * n1) * .92) * (~under)); C = C * mix(.46, 1, sm(.05, .75, seam)); lip = np.exp(-((row - (np0 - 4)) / .9) ** 2); C = C * (1 - .32 * lip) * mix(.62, 1, sm(-1.1, .25, NN[:, 1:2])); C = np.where(row < 2, C * .55, C)
-    u = np.repeat((s * 34)[None], m, 0); ln = np.r_[0, np.cumsum(np.linalg.norm(np.diff(P[:, n // 8], axis=0), axis=1))] / 11.5; put(name, kind, X, NN, C, T, uv=np.stack([u, np.repeat(ln[:, None], n, 1)], -1).reshape(-1, 2), scale=scale)
-
 # ------------------------------------------------------------------ simple solids for what stands on a far one, and for the boat
 def box(P0, P1, col, turn=0, taper=1.0, lean=(0, 0)):
     a, b = A(*P0), A(*P1); c = (a + b) / 2; h = (b - a) / 2; V, N, C, T = [], [], [], []; f = [((1, 0, 0), (0, 1, 0), (0, 0, 1)), ((-1, 0, 0), (0, 1, 0), (0, 0, 1)), ((0, 1, 0), (1, 0, 0), (0, 0, 1)), ((0, 0, 1), (1, 0, 0), (0, 1, 0)), ((0, 0, -1), (1, 0, 0), (0, 1, 0))]
