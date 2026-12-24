@@ -32,7 +32,7 @@ export default kit => {
       kit.palm(a); const crack = max(0, 1 - since / .1), size = 1 + (rank - 1) * .16, beatK = .72 + .28 * crack;
       // the knot in the hand, and light on the sleeve and the ground
       kit.light(0x4d8dff, (.75 + .5 * crack) * k, a, 0);
-      kit.style(BLUE, SKY, .55 * k, .6).board('glow', a, (.75 + .25 * crack) * size); kit.style(BLUE, WHITE, .95 * k, .4).board('star', a, (.5 + .26 * crack) * size, undefined, beat * 1.3 + Math.floor(kit.age * 20));
+      kit.style(BLUE, SKY, .4 * k, .6).board('glow', a, (.5 + .25 * crack) * size); kit.style(BLUE, WHITE, .95 * k, .4).board('star', a, (.5 + .26 * crack) * size, undefined, beat * 1.3 + Math.floor(kit.age * 20));
       kit.style(BLUE, SKY, (.2 + .14 * crack) * k, .5).flat('glow', kit.p.x, kit.p.y, kit.p.z, 1.3);
       for (let i = 0; i < (kit.low ? 2 : 3); i++) { const h = Math.floor(kit.age * 24) * 1.7 + i * 2.1; b.set(a.x + sin(h) * .24, a.y + cos(h * 1.3) * .24, a.z + cos(h) * .24); branch(a, b, h, .035, k); }
       if (!chain.length) return;

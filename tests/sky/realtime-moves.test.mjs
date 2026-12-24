@@ -33,5 +33,5 @@ test('noticing you and threatening: every kind, and a body that is not there is 
 });
 test('after a fight the body has no layer of ours left', () => {
   const B = beasts.make('vonkel', 1), before = B.touch, M = createMoves(), e = { id: 'a', species: 'vonkel', hp: 9, x: 0, y: 0, z: 0, yaw: 0 }, F = { player: { x: 0, y: 0, z: 2 }, hero: {}, enemies: [e] };
-  M.stand(B, e, F, 1 / 60); B.tick(1 / 60, true, false); M.clear(); assert.equal(B.touch, before); beasts.free(B);
+  M.stand(B, e, F, 1 / 60); B.tick(1 / 60, true, false); assert.ok(B.touch); M.clear(); assert.equal(B.touch || null, before || null); beasts.free(B);
 });
