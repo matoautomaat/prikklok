@@ -1,0 +1,73 @@
+// What every kind does in a fight. Pure data. Ticks are 1/60 s.
+// A string is a line: blow+wind-up, pause, blow+wind-up ... ; '!' behind a blow: its own long wind-up (the clear, heavy one).
+// Light blows: move, strength, length/radius, width/angle, metres it steps in before the line stands still.
+export const LIGHT = {
+  nip:   ['tail', 7, 2.4, 1.5, 1.3],     // teeth, straight ahead
+  claw:  ['tail', 8, 2.7, 2.3, .9],      // one paw, wide
+  back:  ['tail', 8, 2.7, 2.3, .5],      // the other paw, comes back
+  shove: ['charge', 9, 3, 1.3, 0],       // a short run with the shoulder
+  dash:  ['charge', 8, 6, 1.2, 0],       // the same from further away
+  pounce:['dive', 9, 1.35, 0, 0],        // up to 7 m, lands in its shadow
+  spit:  ['bolt', 7, 10, 1.1, 0],        // one small thing through the air
+  puff:  ['breath', 7, 3.6, 1.25, .6],   // a short breath
+  line:  ['beam', 8, 8, 1, 0],           // a thin line
+  thump: ['blast', 8, 2.2, 0, .8],       // round itself
+  lob:   ['meteor', 8, 1.35, 0, 0],      // one falls where you stand
+  ripple:['wave', 8, 4.6, .7, 0],        // a low ring: jump or walk out
+};
+// job: close (stands in front), far (shoots), ring (walks round you), help (calls, mends). keep: metres it likes. gait: m/s.
+// strings: [from m, to m, tag, line, opening ticks]. tags: C comes closer, R makes room, L holds a blow back, S from afar, H heavy ends it.
+const k = (job, keep, gait, ...s) => ({ job, keep, gait, strings: s.map(([from, to, tag, line, open]) => ({ from, to, tag, line, open, steps: parse(line) })) });
+function parse(line) {
+  const out = []; let gap = 0;
+  for (const w of line.split(' ')) {
+    if (/^\d+$/.test(w)) { gap = +w; continue; }
+    const [, id, heavy, ticks] = w.match(/^([a-z]+)(!?)(\d*)$/); out.push({ id, heavy: !!heavy, ticks: +ticks || 0, gap }); gap = 0;
+  }
+  return out;
+}
+export const KITS = {
+  vonkel: k('close', 2.2, 3.1, [0, 3.4, '', 'nip24 16 claw20', 34], [0, 3.8, 'H', 'nip24 16 back20 22 wick!', 48], [3, 8, 'C', 'dash26 16 claw20', 36], [0, 5, 'L', 'nip24 14 flare!66', 50]),
+  theepo: k('far', 6.5, 2.7, [3.5, 10, 'S', 'spit27 20 spit22 14 spit22', 34], [3, 6, 'H', 'spit26 18 spout!', 46], [0, 3.6, 'R', 'puff24 18 burst!', 44], [4, 10, 'L', 'lob27 26 comet!62', 46]),
+  porsela: k('close', 2.3, 2.3, [0, 3.2, '', 'nip24 18 nip20 26 nip20', 38], [0, 3.6, 'H', 'nip24 18 snap!', 48], [3, 7, 'C', 'dash27 18 puff22', 40], [2.5, 8, 'H', 'spit26 20 tide!', 50]),
+  zijdra: k('far', 5.5, 3.2, [4, 10, 'S', 'spit26 16 spit20', 32], [2, 7, 'H', 'spit26 18 ribbon!', 44], [0, 4, 'R', 'puff24 14 puff20', 34], [3, 9, 'L', 'lob27 18 dart!58', 42]),
+  bambas: k('close', 2.6, 3.4, [2, 7, 'C', 'pounce27 14 claw18', 34], [0, 3.4, '', 'claw22 14 back18 14 claw18', 38], [0, 5, 'H', 'claw22 18 hops!', 48], [0, 4, 'L', 'claw22 14 quake!80', 52]),
+  mosso: k('close', 2.4, 2, [0, 3.2, '', 'shove27 24 thump24', 44], [0, 4, 'H', 'shove27 22 caps!', 58], [3, 8, 'C', 'dash28 24 blight!', 52], [2, 7, 'L', 'ripple27 22 tremor!68', 52]),
+  vliero: k('ring', 4.4, 3.8, [2.5, 7.5, 'C', 'dash25 20 dash22', 36], [2.5, 7, 'H', 'dash25 20 bank!', 46], [3, 9, '', 'pounce26 16 nip18', 36], [2, 8, 'L', 'spit25 16 gale!64', 44]),
+  tingel: k('far', 6.5, 2.9, [4, 10, 'S', 'line27 18 line22', 34], [3, 8, 'H', 'line27 20 chime!', 44], [0, 3.8, 'R', 'thump24 22 pulse!', 42], [3, 10, 'L', 'lob27 20 lob22 20 hail!', 48]),
+  dakko: k('close', 2.2, 2.1, [0, 3.2, '', 'claw25 20 shove24', 42], [0, 4, 'H', 'claw25 20 tile!', 56], [3, 7, 'C', 'dash28 20 claw22', 42], [0, 4, 'L', 'shove26 18 quake!84', 56]),
+  geodor: k('close', 2.8, 2.2, [0, 3.6, '', 'claw26 24 thump24', 44], [3, 8, 'H', 'dash28 26 ram!', 58], [2, 7, 'L', 'ripple27 24 tremor!66', 50], [0, 4.5, 'H', 'shove27 24 quake!', 54]),
+  lumi: k('ring', 4.6, 3.6, [2.5, 7, 'C', 'pounce27 18 pounce22', 36], [0, 3.6, 'R', 'puff24 14 puff20', 34], [3, 9, 'H', 'line26 18 pause!', 46], [2, 8, 'L', 'line26 18 ray!70', 46]),
+  inkra: k('ring', 4, 3.1, [0, 4, '', 'nip24 14 back20 14 nip18', 36], [3, 9, 'C', 'dash26 16 back20', 36], [2.5, 9, 'H', 'spit26 18 whisker!', 48], [0, 5, 'L', 'back22 16 scythe!74', 50]),
+  kwaki: k('close', 2.4, 3, [2, 7, 'C', 'pounce27 18 puff22', 36], [0, 3.4, '', 'nip24 14 nip18 20 thump22', 38], [2, 7, 'H', 'spit26 18 throat!', 48], [2, 8, 'L', 'ripple27 20 flood!66', 48]),
+  zegella: k('close', 2.4, 2, [0, 3.2, '', 'nip25 20 shove24', 42], [0, 5, 'H', 'nip25 18 bells!', 56], [3, 8, 'C', 'dash28 22 nip22', 42], [2.5, 8, 'L', 'spit26 20 dart!60', 46]),
+  lotil: k('help', 5.2, 2.2, [0, 3.8, '', 'claw25 18 back20', 38], [0, 5, 'H', 'claw25 20 bloom!', 48], [3, 9, 'S', 'lob27 22 lob22', 36], [0, 4.5, 'L', 'back24 18 lashes!62', 46]),
+  snippo: k('ring', 3.8, 3.5, [0, 3.6, '', 'nip24 12 nip16 12 nip16', 36], [2.5, 7, 'C', 'dash25 16 back20', 36], [3, 9, 'H', 'spit26 18 stamps!', 50], [0, 6, 'L', 'nip24 16 flare!68', 48]),
+  trommo: k('close', 2.4, 2.3, [0, 3.2, '', 'thump26 16 thump18 28 thump18', 42], [0, 3.8, 'H', 'thump26 20 offbeat!', 50], [3, 8, 'C', 'dash28 20 thump22', 42], [2, 7, 'L', 'ripple27 18 tremor!66', 50]),
+  oeli: k('help', 6, 3, [4, 10, 'S', 'spit27 18 spit22', 34], [2.5, 8, 'H', 'line27 18 eyes!', 46], [0, 3.8, 'R', 'puff25 18 claw20', 38], [3, 10, 'L', 'line26 20 ray!72', 46]),
+  lampio: k('help', 5, 2.8, [0, 3.8, '', 'back24 16 claw20', 36], [0, 4, 'H', 'back24 18 tassel!', 48], [4, 10, 'S', 'spit27 20 spit22', 34], [2.5, 8, 'L', 'spit26 22 tide!78', 48]),
+};
+// The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.
+const g = (keep, gait, ...parts) => parts.map(p => k('close', keep, gait, ...p));
+export const GIANTS = {
+  nian: g(3.4, 2.4,
+    [[0, 5, '', 'claw30 20 back28', 52], [0, 5.5, 'H', 'nip30 22 sweep!', 62], [4, 14, 'C', 'dash32 26 horns!', 60], [2, 8, 'L', 'nip30 20 flare!84', 60]],
+    [[0, 5, '', 'claw30 18 back28 26 claw28', 56], [0, 8, 'H', 'puff30 24 furnace!', 84], [4, 14, 'C', 'pounce32 24 horns!', 60], [2, 14, 'S', 'lob30 26 flames!', 66]],
+    [[0, 5, '', 'claw28 18 back28 34 thump30', 58], [4, 14, 'C', 'dash30 24 dash30 28 horns!', 75], [0, 8, 'H', 'nip28 22 quake!', 66], [2, 14, 'L', 'puff30 22 flames!92', 66]]),
+  krakel: g(3.6, 2,
+    [[0, 5.4, '', 'back30 22 claw30', 56], [0, 6, 'H', 'nip30 24 sweep!', 66], [2, 9, 'C', 'ripple32 28 tremor!', 60], [0, 5, 'L', 'back30 22 quake!92', 66]],
+    [[3, 14, 'C', 'dash32 24 claw30', 58], [2, 14, 'S', 'lob30 24 lob28 28 hail!', 66], [0, 6, 'H', 'back30 22 rush!', 66], [2, 12, 'L', 'spit30 26 poison!', 60]],
+    [[0, 6, '', 'back28 20 claw28 34 back28', 58], [0, 7, 'H', 'nip28 24 scythe!', 66], [0, 6, 'L', 'thump30 24 crush!96', 66], [2, 14, 'S', 'lob30 26 hail!', 66]]),
+  diepbek: g(3.8, 2.2,
+    [[0, 5.4, '', 'nip30 22 back28', 54], [0, 6, 'H', 'nip30 24 lashes!', 60], [2, 9, 'C', 'puff32 24 tide!', 60], [3, 14, 'S', 'spit30 22 spit28', 50]],
+    [[3, 14, 'S', 'spit30 22 spit28 30 dart!', 60], [2, 12, 'L', 'nip30 24 flood!', 62], [3, 12, 'C', 'dash32 24 rush!', 64], [0, 5.4, '', 'nip28 18 nip28 28 back28', 56]],
+    [[2, 9, 'C', 'ripple30 26 tide!', 62], [0, 6, 'H', 'nip28 22 scythe!', 66], [0, 6, 'L', 'thump30 24 crush!92', 66], [3, 12, '', 'pounce32 28 plunge!', 66]]),
+  donderwiek: g(5, 3.4,
+    [[2, 12, 'C', 'pounce32 24 swoop!', 60], [0, 5.4, '', 'claw30 20 back28', 52], [3, 14, 'S', 'spit30 24 gale!', 58], [3, 14, 'L', 'lob30 26 hail!', 62]],
+    [[2, 14, 'S', 'line30 22 line28 28 flash!', 60], [2, 12, 'C', 'pounce30 28 plunge!', 68], [3, 14, 'H', 'lob30 24 storm!', 66], [0, 5.4, '', 'claw28 18 back28 26 thump28', 54]],
+    [[2, 14, 'H', 'line30 26 thunder!', 66], [2, 12, 'C', 'pounce30 26 pounce30 30 plunge!', 72], [3, 14, 'S', 'lob28 24 hail!', 62], [0, 8, 'L', 'thump30 26 final!', 78]]),
+  holle: g(3.6, 2.2,
+    [[0, 6, '', 'claw30 22 back28', 54], [0, 6.5, 'H', 'claw30 24 scythe!', 66], [3, 14, 'S', 'line32 26 ray!', 58], [0, 5, 'L', 'shove32 24 quake!88', 64]],
+    [[3, 14, 'S', 'spit30 24 lance!', 60], [0, 6, 'L', 'claw30 24 void!88', 74], [0, 6, 'H', 'back30 24 crush!', 66], [3, 12, 'C', 'dash32 24 claw30', 56]],
+    [[3, 14, 'S', 'line30 24 line28 28 ray!', 60], [0, 6.5, 'H', 'claw28 20 back28 28 scythe!', 70], [3, 14, 'L', 'lob30 26 orbit!', 66], [0, 6, '', 'shove30 26 void!', 74]]),
+};
