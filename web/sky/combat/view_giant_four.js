@@ -29,7 +29,7 @@ const kinds = {
   diepbek: { room: 6.6, h: 6.6, tall: 8, tint: WATER, heart: ['x_lamp', 0, -.1, 0], size: 1.25, voice: .62, down: 2.6,
     map: A => { const bite = one(A.attack), fin = one(A.special, 1), wide = join(A.sign_wide, A.great_wide), slam = join(A.sign_heavy, A.great_heavy), aim = join(A.sign_aim, A.great_aim);
       return { nip: bite, claw: fin, back: fin, puff: one(A.great_wide), spit: one(A.great_wide), dart: wide, lashes: big(fin, 1.2), scythe: big(mirror(fin), 1.25), tide: slam, flood: slam, ripple: one(A.great_heavy), thump: one(A.great_heavy), crush: slam, dash: one(A.great_aim), rush: aim, pounce: leap(A.great_heavy, .2), plunge: leap(A.great_heavy, .34) }; } },
-  holle: { room: 4.2, h: 9.9, tall: 11, tint: NIGHT, heart: ['chest', 0, -.02, .16], size: 1.5, voice: .7, down: 2.4,
+  holle: { room: 6.6, h: 9.9, tall: 11, tint: NIGHT, heart: ['chest', 0, -.02, .16], size: 1.5, voice: .7, down: 2.4,
     map: A => { const hand = one(A.attack, .9), wide = join(A.sign_wide, A.great_wide, .9), slam = join(A.sign_heavy, A.great_heavy, .9), aim = join(A.sign_aim, A.great_aim, .9);
       return { claw: hand, back: mirror(hand), shove: one(A.great_aim, .8), dash: one(A.great_aim, .8), scythe: aim, ray: wide, line: one(A.great_wide, .8), spit: one(A.special, .9), lance: wide, quake: slam, crush: slam, void: wide, lob: one(A.special, .9), orbit: slam, thump: one(A.great_heavy, .8) }; } },
 };

@@ -303,7 +303,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   function plainer(on) {
     for (const o of spared) o.castShadow = true; spared.clear(); for (const [o, m] of specks) o.layers.mask = m; specks.clear(); packs.length = 0; if (!on) return;
     scene.traverse(o => {
-      if (o.isInstancedMesh && name !== 'high' && !o.frustumCulled && o.instanceMatrix.count <= 64 && !o.material.isShaderMaterial && !Array.isArray(o.material) && o.layers.mask) { specks.set(o, o.layers.mask); packs.push(o); }
+      if (o.isInstancedMesh && name !== 'high' && !o.frustumCulled && o.instanceMatrix.count <= 64 && !o.material.isShaderMaterial && !Array.isArray(o.material) && o.layers.mask) { if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); specks.set(o, o.layers.mask); packs.push(o); }
       if (o.isInstancedMesh && o.castShadow && name !== 'high' && o.count && o.count <= 400 && !o.morphTexture) { // many of one thing: only when all of them are far off
         if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere(); const a = o.instanceMatrix.array, m = o.matrixWorld.elements, R = o.geometry.boundingSphere.radius + 11;
         for (let i = 0; i < o.count; i++) { const k = i * 16, x = a[k + 12], y = a[k + 13], z = a[k + 14]; if (Math.hypot(m[0] * x + m[4] * y + m[8] * z + m[12] - now.x, m[2] * x + m[6] * y + m[10] * z + m[14] - now.z) < R * Math.max(1, Math.hypot(a[k], a[k + 1], a[k + 2]))) return; }
