@@ -350,9 +350,9 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     p.sinking = false;
     if (p.wallT > 0 && !p.ground && p.vy < 0 && !p.dive && p.climb <= 0 && p.kick < 0.3 && mx * p.wnx + mz * p.wnz < 0.3) { p.sinking = p.vy < -0.5; if (p.vy < -P.SINK) p.vy = Math.min(-P.SINK, p.vy + 60 * dt); p.vx -= p.wnx * 0.6; p.vz -= p.wnz * 0.6; p.yaw += wrap(Math.atan2(p.wnx, p.wnz) - p.yaw) * Math.min(1, dt * 18); }
     // ropes: whoever touches one in the air holds on
-    if (!p.ground && p.stun <= 0 && p.vineT <= 0 && !p.bot) for (const v of C.vines) if (Math.abs(p.z - v.z) < v.L && Math.abs(p.x - v.x) < 0.95) {
-      const a = v.ang(W.t), u = (v.y - p.y - 1) / Math.cos(a); if (u < v.L - 2.4 || u > v.L + 0.5) continue;
-      if (Math.abs(p.z - (v.z - Math.sin(a) * u)) < 1.1) { p.vine = v; p.vineL = clamp(u, v.L - 1.8, v.L - 0.1); loosen(p); emit('grab', p); break; }
+    if (!p.ground && p.stun <= 0 && p.vineT <= 0 && !p.bot) for (const v of C.vines) if (Math.abs(p.z - v.z) < v.L && Math.abs(p.x - v.x) < 0.95 * (v.grab || 1)) { // grab: a rope that is kinder than the others
+      const a = v.ang(W.t), k = v.grab || 1, u = (v.y - p.y - 1) / Math.cos(a); if (u < v.L - 2.4 * k || u > v.L + 0.5 * k) continue;
+      if (Math.abs(p.z - (v.z - Math.sin(a) * u)) < 1.1 * k) { p.vine = v; p.vineL = clamp(u, v.L - 1.8, v.L - 0.1); loosen(p); emit('grab', p); break; }
     }
 
     after(p);

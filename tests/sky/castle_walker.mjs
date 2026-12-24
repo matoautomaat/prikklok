@@ -33,13 +33,11 @@ function leap(goal, q) {
   }
   return false;
 }
-// along the path round the tower: before every stone that pushes, wait until it has just gone back
+// along the path round the tower, on its outer side: past the drums that stick out of the wall
 function along(goal, q) {
-  const { x, z, a0, a1, r0, r1 } = goal.along, r = (r0 + r1) / 2, way = Math.sign(a1 - a0); let k = 0, still = 0;
+  const { x, z, a0, a1, r0, r1 } = goal.along, r = goal.along.r || (r0 + r1) / 2, way = Math.sign(a1 - a0); let still = 0;
   for (let t = 0; t < 60; t += DT) {
-    let a = Math.atan2(p.x - x, p.z - z) * 180 / Math.PI; a -= 360 * Math.round((a - (a0 + a1) / 2) / 360); const ram = goal.rams[k], b = C.beats[k];
-    if (ram != null && (a - ram) * way > 10) { k++; continue; } if ((a - a1) * way > -6) { I.x = I.z = 0; I.jump = false; if ((still += DT) > 0.2) return !!p.ground; step(); continue; }
-    const u = (((W.t / BEAT + b?.ph) % 1) + 1) % 1 * BEAT, near = ram != null && (ram - a) * way < 24 && (ram - a) * way > 15; if (near && !(u > b.on + 0.2 + q.late && u < BEAT - 0.65 + q.late)) { I.x = I.z = 0; step(); if (!p.ground) return false; continue; }
+    let a = Math.atan2(p.x - x, p.z - z) * 180 / Math.PI; a -= 360 * Math.round((a - (a0 + a1) / 2) / 360); if ((a - a1) * way > -6) { I.x = I.z = 0; I.jump = false; if ((still += DT) > 0.2) return !!p.ground; step(); continue; }
     const c = (a + way * 9) * Math.PI / 180; run(x + Math.sin(c) * (r + q.off) - p.x, z + Math.cos(c) * (r + q.off) - p.z); I.jump = false; step(); if (!p.ground) return false;
   }
   return false;
