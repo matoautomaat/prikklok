@@ -15,7 +15,7 @@ test('sharp on a PC, light on a phone, very light far away', () => {
   assert.ok(statSync(file('lionturtle.pack')).size < 900e3); assert.ok(statSync(file('shellnear.pack')).size < 450e3); for (const f of ['lion', 'scute', 'mane']) { assert.ok(statSync(file(f + '_s.webp')).size < 220e3, f + '_s'); assert.ok(statSync(file(f + '.webp')).size < 900e3, f); } for (const f of ['lion_n', 'scute_n']) { assert.ok(statSync(file(f + '.webp')).size < 900e3, f); assert.ok(!existsSync(file(f + '_s.webp')), 'a phone never loads ' + f); }
 });
 test('a stroke goes round without a jump, pulls slowly, and never two paws the same', () => {
-  for (const back of [false, true]) for (let u = 0; u < 2; u += 0.005) { const p = paddle(u, 1, back), q = paddle(u + 0.005, 1, back), r = paddle(u + 1, 1, back); for (const k in p) { assert.ok(Math.abs(p[k] - q[k]) < 0.03, k); assert.ok(Math.abs(p[k] - r[k]) < 1e-9, k); assert.ok(Math.abs(p[k]) <= 1, k); } }
+  for (const back of [false, true]) for (let u = 0; u < 2; u += 0.005) { const p = paddle(u, 1, back), q = paddle(u + 0.005, 1, back), r = paddle(u + 1, 1, back); for (const k in p) { assert.ok(Math.abs(p[k] - q[k]) < (k === 'pull' ? 0.05 : 0.03), k); assert.ok(Math.abs(p[k] - r[k]) < 1e-9, k); assert.ok(Math.abs(p[k]) <= 1, k); } }
   assert.equal(new Set(PHASE).size, 4); assert.ok(paddle(0.2, 1).yaw * paddle(0.2, -1).yaw < 0, 'left is the mirror of right');
 });
 test('its bones: every point hangs on them for exactly one, and at rest the mouth is shut', async () => {

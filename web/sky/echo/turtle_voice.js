@@ -4,7 +4,7 @@
 export const CALL = { long: 6.2, every: [230, 420], first: [50, 130], answer: [7, 11] }; // seconds: how long it lasts, how often, how soon the first, and when another answers
 
 // how high the voice is at u (0..1 of the call) in hertz, and how loud: up, a long hold with a slow beat, and down like a sigh
-export function tone(u, size = 1) { const up = Math.min(1, u / 0.22), down = Math.max(0, (u - 0.62) / 0.38); return { f: (58 + 20 * up * up * (3 - 2 * up) - 32 * down * down) / Math.sqrt(size), g: Math.min(1, u / 0.16) ** 1.5 * (1 - down) ** 1.4 * (0.86 + 0.14 * Math.cos(u * 34)) }; }
+export function tone(u, size = 1) { const up = Math.min(1, u / 0.22), down = Math.max(0, (u - 0.62) / 0.38); return { f: (58 + 20 * up * up * (3 - 2 * up) - 32 * down * down) / Math.sqrt(size), g: Math.min(1, u / 0.16) ** 1.5 * (1 - down) ** 1.4 * (0.9 + 0.1 * Math.cos(u * 34)) }; }
 
 export function createTurtleVoice(audio) {
   let last = -1e9, breath = null;

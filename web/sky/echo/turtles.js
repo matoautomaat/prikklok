@@ -44,6 +44,7 @@ export async function createTurtles({ look, pieces }) {
   }
   // dock: the jetty. key: which land it carries (for what may grow where)
   function near({ x = 0, y = 0, z = 0, size = 1, yaw = 0 } = {}, dock = null, key = '') {
+    key ||= '';
     const group = new THREE.Group(); group.name = 'turtle'; group.position.set(x, y, z); group.rotation.y = yaw; group.scale.setScalar(size); const back = make('lt_shell', S), cut = dock && (() => { const dx = (dock.x - x) / size, dz = (dock.z - z) / size, c = Math.cos(yaw), q = Math.sin(yaw); return [dx * c - dz * q, dx * q + dz * c, dock.yaw - yaw]; })(), own = []; if (cut) for (const m of back.children) own.push(m.geometry = notch(m.geometry, cut)); group.add(back);
     const moss = tier === 'low' ? null : make('lt_growth', S); if (moss) { for (const m of moss.children) own.push(m.geometry = grown(m.geometry, cut, key === 'fair')); group.add(moss); }
     const body = B.make({ level: B.level, veil: deep, puffs: true, seed: key.length || 3 }), rest = body.meshes.slice(1); group.add(body.group);
