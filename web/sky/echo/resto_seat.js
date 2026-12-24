@@ -12,7 +12,7 @@ const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), wrap = a => { wh
 const ease = u => { u = clamp(u); return u * u * (3 - 2 * u); }, bump = u => (u <= 0 || u >= 1 ? 0 : sin(u * PI) ** 2);
 const even = u => { u = clamp(u); const r = 0.22, v = 1 / (1 - r); return u < r ? v * u * u / (2 * r) : u > 1 - r ? 1 - v * (1 - u) ** 2 / (2 * r) : v * (u - r / 2); }; // sets off and stops softly, and goes evenly in between
 export const PULL = 0.36, BACK_H = 0.93, SPEED = 0.80; // how far a chair comes out; how high the hand holds its back; how fast you go round it
-const mine = new WeakMap();
+const mine = new WeakMap(), ZERO = { back: 0, turn: 0, side: 0 };
 
 export function createSeats({ seats, plan, way = null, solids = [], inn = null }) {
   const index = new Map((inn?.seats || plan.SEATS).map((s, i) => [s.id, i])), P = seats.map(s => s), byId = new Map(P.map(s => [s.id, s]));
@@ -28,6 +28,7 @@ export function createSeats({ seats, plan, way = null, solids = [], inn = null }
   const lounge = s => { let best = null, c = 9; for (const v of [0.62, 0.72, 0.52, 0.85]) for (const u of [0, 0.25, -0.25, 0.5, -0.5, 0.8, -0.8]) { const q = at(s, u, v), k = abs(u) + abs(v - 0.62) * 0.5; if (k < c && free(...q)) { c = k; best = q; } } return best; }; // before a sofa
   const arms = s => /^(b1|b6|v4)\./.test(s.id), easy = s => { if (s.soft) return lounge(s); const b = way ? way.beside(s) : at(s, 0.52, -0.1), q = b && loc(s, ...b); if (b && abs(q[0]) < 0.36 && q[1] > -0.55) return null; return b && hypot(b[0] - s.x, b[1] - s.z) < 0.85 && same(s, ...b) && !wall(s.x, s.z, ...b) ? b : null; };
   function points(s) {
+    s = byId.get(s.id) || s;
     let p = mine.get(s); if (p?.of === P) return p; const pull = room(s), l = row(s); let b = easy(s), via = [];
     if (!b) { // no room beside it: along the row, before the chairs, from the nearest end where you can stand
       const l2 = l.map(o => ({ ...o, b: easy(o.o) })).filter(o => o.b).sort((x, y) => abs(x.a) - abs(y.a)); for (const o of l2) if (!b) { const n = l.filter(q => q.a * o.a > 0 && abs(q.a) <= abs(o.a) + 0.01); if (!wall(...o.b, ...at(s, 0, 0.1))) { b = o.b; via = n; } } }
@@ -45,15 +46,16 @@ export function createSeats({ seats, plan, way = null, solids = [], inn = null }
   }
 
   // ---- the chairs. Who moves one holds it; a chair nobody holds any more goes home by itself
-  const live = new Map(), by = new Map(), draw = (s, o) => { const i = index.get(s.id); if (i === undefined || !inn?.nudge) return; const [x, z] = at(s, o.side, -o.back); inn.nudge(i, x - s.x, z - s.z, o.turn); };
+  const live = new Map(), by = new Map(), rest = new Map(), /* rest: it still leans aside from who brushed past it */ draw = (s, o) => { const i = index.get(s.id); if (i === undefined || !inn?.nudge) return; const [x, z] = at(s, o.side, -o.back), r = rest.get(i); inn.nudge(i, x - s.x + (r ? r[0] : 0), z - s.z + (r ? r[1] : 0), o.turn); };
   const hold = (id, who = 'x') => { if (byId.has(id)) by.set(id, who); }, let_go = (id, who) => { if (!who || by.get(id) === who) by.delete(id); };
   function move(s, back, turn = 0, side = 0) { let o = live.get(s.id); if (!o) { if (!back && !turn && !side) return; live.set(s.id, o = { s, back: 0, turn: 0, side: 0 }); } if (o.back === back && o.turn === turn && o.side === side) return; o.back = back; o.turn = turn; o.side = side; draw(s, o); }
-  function update(dt) { for (const [id, o] of live) { if (by.has(id)) continue; const l = max(abs(o.back), abs(o.turn) * 0.4, abs(o.side)), k = l < 0.002 ? 0 : max(0, 1 - dt * min(5, 0.55 / l)); o.back *= k; o.turn *= k; o.side *= k; draw(o.s, o); if (!k) live.delete(id); } }
+  function soft(i, x, z) { if (hypot(x, z) > 0.002) rest.set(i, [x, z]); }
+  function update(dt) { for (const [i, r] of rest) { const k = Math.exp(-6 * dt); r[0] *= k; r[1] *= k; const end = hypot(r[0], r[1]) < 0.002; if (end) rest.delete(i); const s = (inn?.seats || plan.SEATS)[i]; draw(byId.get(s.id), live.get(s.id) || ZERO); } for (const [id, o] of live) { if (by.has(id)) continue; const l = max(abs(o.back), abs(o.turn) * 0.4, abs(o.side)), k = l < 0.002 ? 0 : max(0, 1 - dt * min(5, 0.55 / l)); o.back *= k; o.turn *= k; o.side *= k; draw(o.s, o); if (!k) live.delete(id); } }
   const chair = id => live.get(id) || null;
 
   // ---- one time sitting down and getting up again
   function begin(s, who = 'x', { q = 0, tempo = 1 } = {}) {
-    const p = points(s), O = {}, S = { p, q, dir: 1, rate: tempo, done: '', who, now: O, v: 0 }, ids = [s.id, ...p.via.map(o => o.id)];
+    s = byId.get(s.id) || s; const p = points(s), O = {}, S = { p, q, dir: 1, rate: tempo, done: '', who, now: O, v: 0 }, ids = [s.id, ...p.via.map(o => o.id)];
     const grip = () => { for (const id of ids) if (!by.has(id)) by.set(id, who); }, loose = () => { for (const id of ids) let_go(id, who); };
     S.step = dt => { // the speed itself changes softly, so turning round halfway is not a jerk
       const goal = S.dir * S.rate; S.v = S.v === 0 && !S.on ? goal : S.v + clamp(goal - S.v, -dt * 9, dt * 9); S.on = true;
@@ -64,7 +66,7 @@ export function createSeats({ seats, plan, way = null, solids = [], inn = null }
     S.up = () => { S.dir = -1; S.done = ''; }; S.down = () => { S.dir = 1; S.done = ''; }; S.left = () => { let t = 0; for (let i = 0; i < 5; i++) t += p.T[i] * (S.dir > 0 ? clamp(i + 1 - S.q) : clamp(S.q - i)); return t; };
     S.hurry = (most = 0.9) => { S.rate = max(2, S.left() / most); }; S.end = loose; poseAt(p, q, false, O); return S;
   }
-  return { points, hold, free: let_go, move, update, chair, held: i => { const s = (inn?.seats || plan.SEATS)[i]; return !!s && (by.has(s.id) || live.has(s.id)); }, begin, by: id => byId.get(id), clear() { by.clear(); for (const [, o] of live) { o.back = o.turn = o.side = 0; draw(o.s, o); } live.clear(); } };
+  return { points, hold, free: let_go, move, soft, update, chair, held: i => { const s = (inn?.seats || plan.SEATS)[i]; return !!s && (by.has(s.id) || live.has(s.id)); }, begin, by: id => byId.get(id), clear() { by.clear(); for (const [, o] of live) { o.back = o.turn = o.side = 0; draw(o.s, o); } live.clear(); } };
 }
 
 const hand = (o, p, a, b, y, k, grip) => { const [x, z] = p.at(a, b); o.x = x; o.y = y; o.z = z; o.k = k; o.grip = grip; return o; };
@@ -94,6 +96,6 @@ export function poseAt(p, q, up = false, O = {}) {
   return O;
 }
 
-export const seatPoints = seat => mine.get(seat) || null;
+export const seatPoints = seat => mine.get(seat) || null; // after createSeats().points(seat)
 export function sitPose(seat, t, up = false) { const p = mine.get(seat); if (!p) return null; let q = up ? 5 : 0; for (let i = up ? 4 : 0; i >= 0 && i < 5 && t > 0; i += up ? -1 : 1) { const k = min(1, t / p.T[i]); q += up ? -k : k; t -= p.T[i]; } const o = poseAt(p, q, up); return { ...o, chair: { back: o.back, turn: o.turn, side: o.side }, handR: o.R, handL: o.L, done: up ? q <= 0 : q >= 5 }; }
 export const hurry = S => S.hurry();

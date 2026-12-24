@@ -14,6 +14,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createBodies, G } from './crowd_body.js';
 import { createWay, groundOf, GATE, BOX } from './crowd_way.js';
 import { createTable } from './crowd_eat.js';
+import { createSeats } from './resto_seat.js';
 
 const { sin, cos, max, min, abs, PI, hypot, atan2, floor } = Math, TAU = PI * 2, R = Math.random, some = l => l[floor(R() * l.length)], wrap = a => a - TAU * Math.round(a / TAU), clamp = (x, a, b) => (x < a ? a : x > b ? b : x), ease = k => (k <= 0 ? 0 : k >= 1 ? 1 : k * k * (3 - 2 * k)), rnd = (a, b) => a + R() * (b - a), bump = k => sin(clamp(k, 0, 1) * PI);
 // the chairs of the terrace, when the garden does not say them itself
@@ -35,7 +36,7 @@ const SERVERS = [work_('s1', 166, 'tray', 'dish', 'plate', 'menu', 'bat'), work_
 export async function createCrowd({ look, at, seats = [], food = () => {}, plan, yard = null, inn = null, kitchen = null, garden = null, t = null }) {
   const out = seats.some(s => s.room === 'garden') ? [] : outSeats(plan, yard), chairs = [...seats, ...out].map(s => ({ ...s })), seat = new Map(chairs.map(s => [s.id, s])), { FLOOR, TABLE_H, SEAT_H, BAR, DOORS, KITCHEN } = plan;
   const B = await createBodies(look, [...PARTIES.flatMap(p => p.who), ...SERVERS, ...COOKS, ...BARS]), all = B.all, held = new Set(), used = new Map(); let i0 = 0;
-  const way = createWay({ solids: groundOf(plan, yard, inn, garden, kitchen), seats: chairs, plan, box: BOX, start: GATE });
+  const ground = groundOf(plan, yard, inn, garden, kitchen), way = createWay({ solids: ground, seats: chairs, plan, box: BOX, start: GATE }), seating = createSeats({ seats: chairs, plan, way, solids: ground, inn }); // seating: how you get on a chair and off it again
 
   // ---------------------------------------------------------------- steam: soft puffs above what is hot
   const HOT = 9, PUFF = 3, steam = (() => {
@@ -97,16 +98,19 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
     if (tool) return P.put(P.tool, P.spot.tool); P.put('cloth', null); P.full_ = false; P.put(P.r.drink, P.spot.drink); P.put(P.tool, P.spot.tool); P.put('bowl', P.spot.bowl); P.put('teapot', P.spot.pot); P.put('bite', null); P.put('tea', null); P.pinch = 1;
   }
   const strip = P => { for (const n of ['sticks', 'fork', 'glass', 'cup', 'juice', 'bowl', 'bite', 'teapot', 'tea', 'cloth']) P.put(n, null); };
-  // sitting down: a hand on the table, bend, hips back and down, slide in, settle
-  const sitDown = (P, id) => { let q = 0, a = null; const s = seat.get(id), T = P.r.kid ? 1.5 : 1.9 / P.r.tempo; return dt => {
-    if (!a) { a = [P.x, P.z, P.yaw]; P.seat = (s.h ?? SEAT_H) + high(P); P.toes = 0.30; } q += dt / T; const k = min(1, q), m = ease((k - 0.12) / 0.62), low = ease((k - 0.30) / 0.52); calm(P); P.x = a[0] + (s.x - a[0]) * m; P.z = a[1] + (s.z - a[1]) * m; P.y += (s.y - P.y) * min(1, dt * 9); P.yaw = a[2] + wrap(s.yaw - a[2]) * ease(k / 0.42);
-    if (k > 0.44) { P.at = s; sit(P, low); P.at = null; } else if (low > 0) { P.g[G.hy] = -0.10 * low; P.g[G.hz] = -0.06 * low; } P.g[G.lean] = 0.055 + 0.42 * bump((k - 0.08) / 0.84); P.g[G.hf] += 0.16 * bump((k - 0.1) / 0.7); P.g[G.down] = 0.45 * bump(k * 1.05); const e = (s.far - 0.17) / P.size, ty = TABLE_H / P.size + 0.035;
-    if (k > 0.16 && k < 0.86) { P.hand('L', 0.20, ty, e + 0.02, 'table'); P.hand('R', 0.17, k < 0.5 ? ty + 0.05 : (P.seat / P.size) + 0.10, k < 0.5 ? e - 0.05 : 0.02, 'lap'); } else if (k >= 0.86) { P.hand('L', 0.12, ty - 0.10, e - 0.10, 'lap'); P.hand('R', 0.12, ty - 0.10, e - 0.10, 'lap'); }
-    if (q < 1.08) return false; settle(P, s); P.busy = false; return true;
+  // sitting down and getting up: the curve of resto_seat.js. The chair comes out, a step round it, bow, hips back and down, slide in, settle; and the same way back
+  function follow(P, s, o, off) { // off: how far he stood from where the curve begins
+    const z = P.size, H = ['L', 'R']; calm(P); P.sits = true; P.x = o.x + off[0]; P.z = o.z + off[1]; P.y += (s.y - P.y) * min(1, off[3] * 9); P.yaw = o.yaw + off[2]; P.seat = (s.h ?? SEAT_H) + high(P);
+    if (o.q > 2) { const c = cos(o.yaw), n = sin(o.yaw), dx = o.fx - o.x, dz = o.fz - o.z; P.toes = clamp((dx * n + dz * c) / z, -0.05, P.r.kid ? 0.46 : 0.42) + (P.r.kid ? 0.04 * o.low : 0); P.at = s; sit(P, o.low); P.at = null; P.g[G.hz] += o.fore / z; P.g[G.hf] += o.lean * 0.45; }
+    const g = P.g; g[G.lean] = o.lean * (o.q > 2 ? 0.75 : 1); g[G.down] = o.look + (o.q > 2 ? 0 : 0.05); for (const n of H) { const h = o[n]; if (!(h.k > 0.3)) continue; const [x, y, w] = local(P, h.x, h.y, h.z); P.hand(n, n === 'L' ? x : -x, y + 0.012, w - 0.03, h.grip === 'back' ? 'edge' : h.grip === 'seat' ? 'lap' : 'table'); }
+  }
+  const sitDown = (P, id) => { let S = null, off = null; const s = seat.get(id); return dt => {
+    if (!S) { S = seating.begin(s, P.r.id, { tempo: P.r.kid ? 1.12 : clamp(P.r.tempo, 0.84, 1.1) }); off = [P.x - S.now.x, P.z - S.now.z, wrap(P.yaw - S.now.yaw), dt]; if (hypot(off[0], off[1]) > 0.8) off[0] = off[1] = 0; }
+    const e = Math.exp(-dt * 5); off[0] *= e; off[1] *= e; off[2] *= e; off[3] = dt; follow(P, s, S.step(dt), off); if (!S.done) return false; P.sits = false; settle(P, s); P.busy = false; return true;
   }; };
-  const standUp = P => { let q = 0, a = null, b = null, s = null; const T = P.r.kid ? 1.3 : 1.7 / P.r.tempo; return dt => {
-    if (P.at) { s = P.at; P.act = P.steps = null; a = [P.x, P.z, P.yaw]; b = way.beside(s); strip(P); P.at = null; P.busy = true; P.toes = 0.20; } q += dt / T; const k = min(1, q), up = ease((k - 0.28) / 0.40), m = ease((k - 0.42) / 0.5), e = (s.far - 0.17) / P.size, ty = TABLE_H / P.size + 0.035; calm(P); if (k < 0.62) { P.at = s; sit(P, 1 - up); P.at = null; } if (k > 0.5) P.g[G.sit] = 0;
-    P.g[G.lean] = 0.05 + 0.50 * bump(k / 0.8); P.g[G.hf] += 0.14 * bump(k / 0.8); P.g[G.down] = 0.35 * bump(k); if (k > 0.05 && k < 0.66) { P.hand('L', 0.17, ty, e + 0.04, 'table'); P.hand('R', 0.17, ty, e + 0.04, 'table'); } P.x = a[0] + (b[0] - a[0]) * m; P.z = a[1] + (b[1] - a[1]) * m; return q >= 1;
+  const standUp = P => { let S = null, s = null; const off = [0, 0, 0, 0]; return dt => {
+    if (!S) { s = P.at; P.act = P.steps = null; strip(P); P.at = null; P.busy = true; S = seating.begin(s, P.r.id, { q: 5, tempo: P.r.kid ? 1.12 : clamp(P.r.tempo, 0.84, 1.1) }); S.up(); }
+    off[3] = dt; follow(P, s, S.step(dt), off); if (!S.done) return false; P.sits = false; P.g[G.sit] = 0; return true;
   }; };
 
   // ---------------------------------------------------------------- at the table: crowd_eat.js
@@ -115,7 +119,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   // ---------------------------------------------------------------- the parties
   const parties = PARTIES.map(p => { const q = { ...p, who: all.slice(i0, i0 += p.who.length), talker: null, T: rnd(0.5, 3), stay: rnd(150, 420), state: 'here', next: 0, tea: rnd(8, 40), cheer: rnd(12, 60), fun: rnd(6, 20) }; q.who.forEach((P, i) => { P.party = q; P.nr = i; P.todo = []; }); return q; });
   const servers = all.slice(i0, i0 += SERVERS.length), cooks = all.slice(i0, i0 += COOKS.length), bars = all.slice(i0, i0 += BARS.length); for (const P of all) { P.todo ||= []; P.sp = 0; P.cool = rnd(0, 4); P.busy = false; P.soft = true; }
-  const { beside, stand } = way, isFree = id => seat.has(id) && !used.has(id) && !held.has(id), hard = s => hypot(beside(s)[0] - s.x, beside(s)[1] - s.z); // how far you slide to get on this chair
+  const { stand } = way, beside = s => seating.points(s).out, isFree = id => seat.has(id) && !used.has(id) && !held.has(id), hard = s => (seating.points(s).shut || seating.points(s).via.length ? 9 : 0) + hypot(beside(s)[0] - s.x, beside(s)[1] - s.z); // how far you go to get on this chair; not one you only reach past somebody else
   function places(q) { // chairs for a party, across from each other, where you get in easily
     const n = q.who.length, ways = [[0, 2, 1, 3], [1, 3, 0, 2], [0, 2, 3, 1], [1, 3, 2, 0]], names = [...q.tables, ...plan.TABLES.map(x => x[0]).sort(() => R() - 0.5)];
     for (const t of names) { const l = chairs.filter(s => s.table === t); if (l.length < n || !l.every(s => isFree(s.id))) continue; const c = l.length === 4 ? (n === 4 ? [[0, 1, 2, 3], [2, 3, 0, 1]] : ways) : l.length === 8 && plan.KINDS.round && l.length > n ? [0, 1, 2, 3, 4, 5, 6, 7].map(a => l.map((_, i) => (a + i * (n > 3 ? 2 : 3)) % 8)) : [l.map((_, i) => i)], best = c.map(o => o.slice(0, n).map(i => l[i])).sort((a, b) => max(...a.map(hard)) - max(...b.map(hard)))[0]; if (max(...best.map(hard)) < 1.3) return best.map(s => s.id); } return null;
@@ -270,10 +274,10 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
     for (const q of parties) { party(q, dt); for (const P of q.who) if (P.on && !run(P, dt) && P.at) dine(P, dt); } work(dt); for (const P of servers) { run(P, dt); } for (const P of bars) barkeep(P, dt);
     // the kitchen works when somebody can look in: from the kitchen itself, through the hatch, the round window or the door
     const z = zone(e.x, e.z); if (K) { inKitchen = z === 'k' || z === 'h' && e.x < -9 && e.x > -25 && e.z < 4 || z === 'o' && e.x < -15 && e.x > -34 && e.z > 1.5 && e.z < 13; if (inKitchen || !chef.first) { chef.first = true; cookFire(chef, dt); cookBoard(junior, dt); } }
-    for (const P of all) { if (!P.on) continue; const o = zone(P.x, P.z), r = o === 'o' ? 0 : 1; P.room += clamp(r - P.room, -dt * 1.5, dt * 1.5); P.hidden = o === 'k' ? !inKitchen : z === 'k' && o === 'h' && P.x > -9 || z === 'k' && o === 'o' && P.x > -12; if (!P.at && !P.rival) apart(P); }
+    for (const P of all) { if (!P.on) continue; const o = zone(P.x, P.z), r = o === 'o' ? 0 : 1; P.room += clamp(r - P.room, -dt * 1.5, dt * 1.5); P.hidden = o === 'k' ? !inKitchen : z === 'k' && o === 'h' && P.x > -9 || z === 'k' && o === 'o' && P.x > -12; if (!P.at && !P.rival && !P.sits) apart(P); }
     let n = 0; for (const P of all) if (P.on && P.d < 40) { const o = folk[n] ||= {}; n++; o.x = P.x; o.y = P.y; o.z = P.z; o.sit = !!P.at; o.h = P.at ? P.seat + 0.80 * P.size : 1.62 * P.size; o.r = 0.24; o.walk = P.walks; o.id = P.r.id; } folk.length = n;
     if ((hotT -= dt) < 0) { hotT = 0.4; let m = 0; const a = steam.a.array, l = [...hot.values()].filter(h => { h.age += 0.4; return h.age < 50 && hypot(h.s.x - e.x, h.s.z - e.z) < 11; }).sort((p, q) => hypot(p.s.x - e.x, p.s.z - e.z) - hypot(q.s.x - e.x, q.s.z - e.z)).map(h => plateAt(h.s)); if (K && inKitchen) l.unshift([wokAt[0], WOK_Y + 0.10, wokAt[1]]); for (const p of l.slice(0, HOT)) for (let i = 0; i < PUFF; i++) { a[m * 4] = p[0] + (i - 1) * 0.035; a[m * 4 + 1] = p[1] + 0.03; a[m * 4 + 2] = p[2] + (i % 2) * 0.03; a[m * 4 + 3] = i / PUFF + p[0] * 0.37 % 1; m++; } steam.a.needsUpdate = true; steam.g.instanceCount = m; steam.o.visible = m > 0; }
-    B.update(dt, e, seen);
+    seating.update(dt); B.update(dt, e, seen);
   }
   // nobody stands in anybody: who is on his feet is moved away softly
   function apart(P) { const off = (x, z, r) => { const dx = P.x - x, dz = P.z - z, l = hypot(dx, dz); if (l >= r || l < 1e-4) return; const m = (r - l) * 0.12, nx = P.x + dx / l * m, nz = P.z + dz / l * m; if (P.lane) { P.z = clamp(nz, P.lane.z0, P.lane.z1); return; } if (way.free(nx, nz)) { P.x = nx; P.z = nz; } }; for (const Q of all) if (Q !== P && Q.on && !Q.at && abs(Q.x - P.x) < 0.5 && abs(Q.z - P.z) < 0.5) off(Q.x, Q.z, P.thin > 0 || Q.thin > 0 ? 0.30 : 0.46); if (abs(me.y - P.y) < 1) off(me.x, me.z, 0.50); }
@@ -282,7 +286,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
     group: B.group, update, serve, rival, swing() { swung = 0; }, taken: id => used.has(id) || held.has(id), hold(id, on) { if (on) held.add(id); else { held.delete(id); if (dishOf.has(id) && !used.has(id)) jobs.push({ clear: true, id, age: 0 }); } },
     greet() { let n = 0; for (const P of [...all].sort((a, b) => me.close(a) - me.close(b))) if (P.on && !P.busy && n < 7 && me.close(P) < 9) { n++; P.cool = 0; hello(P); } }, get near() { return near; }, folk: () => folk, play() {},
     // for who tests: let a party do something now
-    now: { toast: q => { q.who.forEach(lay); cheers(q); }, laugh: q => q.who.forEach(P => { lay(P); start(P, 'laugh', laugh(P, 2.2), true); }), eat: P => { lay(P); start(P, 'eat', eat(P)); }, drink: P => { lay(P); start(P, 'drink', drink(P)); }, wipe: P => { lay(P); start(P, 'wipe', wipe(P)); }, tell: P => { lay(P); start(P, 'tell', tell(P), true); }, wave: P => { if (P.at) lay(P); start(P, 'wave', wave(P, !!P.at)); }, pour: (P, Q) => { lay(P); start(P, 'pour', pour(P, Q)); }, sit: P => { const id = P.at.id; P.busy = true; P.todo = [standUp(P), during(P, 0.4, () => calm(P)), sitDown(P, id)]; }, leave, open: q => { if (open(q)) q.state = 'coming'; }, bill: q => jobs.unshift({ bill: q, id: q.seats[0], age: 1 }) },
-    people: all, parties, servers, cooks, bars, way, bodies: B, dishes: dishOf, jobs, dispose() { steam.g.dispose(); steam.m.dispose(); B.dispose(); },
+    now: { dish, toast: q => { q.who.forEach(lay); cheers(q); }, laugh: q => q.who.forEach(P => { lay(P); start(P, 'laugh', laugh(P, 2.2), true); }), eat: P => { lay(P); start(P, 'eat', eat(P)); }, drink: P => { lay(P); start(P, 'drink', drink(P)); }, wipe: P => { lay(P); start(P, 'wipe', wipe(P)); }, tell: P => { lay(P); start(P, 'tell', tell(P), true); }, wave: P => { if (P.at) lay(P); start(P, 'wave', wave(P, !!P.at)); }, pour: (P, Q) => { lay(P); start(P, 'pour', pour(P, Q)); }, sit: P => { const id = P.at.id; P.busy = true; P.todo = [standUp(P), during(P, 0.4, () => calm(P)), sitDown(P, id)]; }, leave, open: q => { if (open(q)) q.state = 'coming'; }, bill: q => jobs.unshift({ bill: q, id: q.seats[0], age: 1 }) },
+    people: all, parties, servers, cooks, bars, way, seating, bodies: B, dishes: dishOf, jobs, dispose() { steam.g.dispose(); steam.m.dispose(); B.dispose(); },
   };
 }
