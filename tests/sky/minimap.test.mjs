@@ -33,10 +33,10 @@ test('a mark: over the land when near, on the rim in the right direction when fa
   for (let i = 0; i < 40; i++) { const s = spot(10 + Math.sin(i) * i * 9, -5 + Math.cos(i) * i * 9, me, 92, 1.25); assert.ok(Math.hypot(s.x - 46, s.y - 46) <= 39.01); }
 });
 
-test('the land is painted once and then only moved, smoothly; a new isle is painted anew', () => {
+test('the land is painted once and then only moved, smoothly; only finding the moon isle paints it anew', () => {
   const { m, me, go, ready, save, frames } = game(); ready(); const land = m.land, was = drawn, first = land.style.transform; assert.ok(land.width * land.height * 4 < 4e6, `${(land.width * land.height * 4 / 1e6).toFixed(1)} MB`);
   let last = null, far = 0; for (let i = 0; i < 300; i++) { me.x += 0.13; me.yaw += 0.01; go(1); const x = +land.style.transform.match(/\((-?[\d.]+)px/)[1]; if (last != null) far = Math.max(far, Math.abs(x - last)); last = x; } assert.equal(drawn, was, 'nothing is drawn while you walk'); assert.notEqual(land.style.transform, first); assert.ok(far < 0.35, `a step of ${far}`);
-  save.visit('grove'); for (let i = 0; i < 5000 && m.land === land; i++) go(1); assert.notEqual(m.land, land); assert.equal(land.width, 0, 'the old picture leaves the memory'); m.dispose(); assert.equal(frames.length, 0); assert.equal(win.listeners.resize, undefined);
+  save.visit('grove'); go(600); assert.equal(m.land, land, 'an isle you see already has its colours'); save.visit('moon'); for (let i = 0; i < 5000 && m.land === land; i++) go(1); assert.notEqual(m.land, land); assert.equal(land.width, 0, 'the old picture leaves the memory'); m.dispose(); assert.equal(frames.length, 0); assert.equal(win.listeners.resize, undefined);
 });
 
 test('it goes away indoors, on a ride and when you say so in the book, and it comes back; then the room under the book is free', () => {

@@ -206,7 +206,7 @@ export function createPaint(scene, look = null) {
   function dot(d, x, y, z, vx = 0, vy = 0, vz = 0, scale = 1, delay = 0, color = null) {
     const i = next(S), life = d.life * (1 - d.vary * Math.random()), c = color ? (color.isColor ? color : C1.set(color)) : d.color, l = S.l;
     put(l[0], i, x, y, z, time + delay); put(l[1], i, vx, vy, vz, life); put(l[2], i, c.r * d.glow, c.g * d.glow, c.b * d.glow, d.alpha);
-    put(l[3], i, d.s0 * scale, d.s1 * scale, d.g, d.kind + Math.random() * 0.98); put(l[4], i, d.mode + d.flat * 10, Math.max(0.01, d.drag), d.spin, d.lit); S.end = Math.max(S.end, time + delay + life);
+    put(l[3], i, d.s0 * scale, d.s1 * scale, d.g, d.kind + Math.random() * 0.98); put(l[4], i, d.mode + d.flat * 10, Math.max(0.01, d.drag), d.spin, d.lit); const e = time + delay + life; if (e > S.end) S.end = e;
   }
   function spray(d, x, y, z, n, speed, up, { spread = 0.1, scale = 1, delay = 0, color = null, vx = 0, vz = 0 } = NONE) {
     const m = Math.max(1, Math.round(n * much)), a0 = Math.random() * TAU;
@@ -215,7 +215,7 @@ export function createPaint(scene, look = null) {
   function stroke(d, a, b, c, e, { width = 1, life = 1, delay = 0, color = null, color2 = null, alpha = 1, wave = 1, twist = 1 } = NONE) {
     const i = next(L), l = L.l, T2 = d.life * life, k = color ? C1.set(color) : d.color, q = color2 ? C2.set(color2) : d.color2, g = d.glow;
     put(l[0], i, a[0], a[1], a[2], time + delay); put(l[1], i, b[0], b[1], b[2], T2); put(l[2], i, c[0], c[1], c[2], d.width * width); put(l[3], i, e[0], e[1], e[2], d.kind + Math.random() * 0.98);
-    put(l[4], i, k.r * g, k.g * g, k.b * g, d.alpha * alpha); put(l[5], i, d.draw * life, d.stay * life, d.wave * wave, d.twist * twist); put(l[6], i, q.r * g, q.g * g, q.b * g, d.lit); L.end = Math.max(L.end, time + delay + T2);
+    put(l[4], i, k.r * g, k.g * g, k.b * g, d.alpha * alpha); put(l[5], i, d.draw * life, d.stay * life, d.wave * wave, d.twist * twist); put(l[6], i, q.r * g, q.g * g, q.b * g, d.lit); const f = time + delay + T2; if (f > L.end) L.end = f;
   }
   const api = {
     dots: DOTS, strokes: STROKES, users: 0, gone: false, dot, spray, stroke, group: [dots, lines],
@@ -223,7 +223,7 @@ export function createPaint(scene, look = null) {
     as(d, o) { return Object.assign(ONCE, BARE, d, o); }, fly(d, sec, bow = 0.4, o) { return Object.assign(ONCE, BARE, d, { mode: THROW, life: sec, vary: 0, g: bow }, o); }, few: n => Math.max(1, Math.round(n * much)),
     get time() { return time; }, get much() { return much; }, get busy() { return time < S.end || time < L.end; },
     // both arena and rise may call it in the same frame: the clock goes on only once
-    update(dt, t) { if (t !== undefined && t === api.at) return; api.at = t; time += dt; U.time.value = time; const n = look?.tier; if (n && n !== tier) { tier = n; much = MUCH[n] ?? 0.8; } send(S); send(L); dots.visible = time < S.end; lines.visible = time < L.end; },
+    update(dt, t) { if (t !== undefined && t === api.at) return; api.at = t; if (dt > 0) time += dt; /* a clock that is no number any more never comes back */ U.time.value = time; const n = look?.tier; if (n && n !== tier) { tier = n; much = MUCH[n] ?? 0.8; } send(S); send(L); dots.visible = time < S.end; lines.visible = time < L.end; },
     clear() { for (const P of [S, L]) { for (let i = 0; i < P.n; i++) P.l[0].array[i * 4 + 3] = -99; P.l[0].clearUpdateRanges(); P.l[0].needsUpdate = true; P.end = 0; } dots.visible = lines.visible = false; },
     dispose() { if (--api.users > 0 || api.gone) return; api.gone = true; for (const m of [dots, lines]) { scene.remove(m); m.geometry.dispose(); m.material.dispose(); } quad.dispose(); },
   };

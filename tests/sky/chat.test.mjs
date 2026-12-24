@@ -2,7 +2,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
-import { cleanText, wordOf, createLimit, createTogether, LONG, SAYS, HEARS } from '../../web/sky/echo/together.js';
+import { cleanText, wordOf, createLimit, createTogether, LONG, SAYS, HEARS, HALL, pack } from '../../web/sky/echo/together.js';
 import { createChat, spot, apart, room, reads, QUICK, FACES, KEPT } from '../../web/sky/echo/chat.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { texts } from '../../web/sky/texts.js';
@@ -62,9 +62,9 @@ function page() {
     Object.defineProperty(e, 'className', { get: () => [...cls].join(' '), set: v => { cls.clear(); v.split(' ').filter(Boolean).forEach(k => cls.add(k)); } }); Object.defineProperty(e, 'textContent', { get: () => e.text + e.kids.map(k => k.textContent).join(''), set: v => { e.kids = []; e.text = String(v); } }); Object.defineProperty(e, 'innerHTML', { get: () => e.html || '', set: v => { e.html = v; } }); return e; };
   doc.createElement = el; const root = el('div'); return { win, doc, root, el, find: (k, o = root) => { const L = []; (function go(e) { if (e.classList.contains(k)) L.push(e); e.kids.forEach(go); })(o); return L; } };
 }
-function setup(lang = 'nl') {
+function setup(lang = 'nl', box = null, make = createChat) {
   const G = page(), figs = new Map(), sent = [], played = [], P = { calm: false, answer: 0 }, camera = new THREE.PerspectiveCamera(50, 390 / 844, 0.1, 500); camera.position.set(0, 3, 8); camera.lookAt(0, 1, 0); camera.updateMatrixWorld(); camera.updateProjectionMatrix(); let each = null; const X = {};
-  const H = createChat({ w: { camera }, me: { x: 0, y: 0, z: 0 }, X, ui: { layer: c => { const e = G.el('div'); e.className = c; G.root.append(e); return e; }, each: f => { each = f; return () => { each = null; }; } }, audio: { play: (n, o) => played.push([n, o.vol]) }, t: texts(lang), root: G.root, quiet: () => P.calm, menu: () => !!P.menu, input: { reset() { P.let = (P.let || 0) + 1; } }, figs, send: v => { if (!P.answer) sent.push(v); return P.answer; } });
+  G.win.localStorage = box; const H = make({ w: { camera }, me: { x: 0, y: 0, z: 0 }, X, ui: { layer: c => { const e = G.el('div'); e.className = c; G.root.append(e); return e; }, each: f => { each = f; return () => { each = null; }; } }, audio: { play: (n, o) => played.push([n, o.vol]) }, t: texts(lang), root: G.root, quiet: () => P.calm, menu: () => !!P.menu, input: { reset() { P.let = (P.let || 0) + 1; } }, figs, send: v => { if (!P.answer) sent.push(v); return P.answer; } });
   const mate = (id, name, x = 1) => { const F = { P: { id, name }, x, y: 0, z: 0 }; figs.set(id, F); return F.P; }, tick = (s = 0.1) => { for (let i = 0; i < Math.max(1, Math.round(s * 20)); i++) each?.(0.05); };
   return { ...G, H, figs, sent, played, P, X, mate, tick, get running() { return !!each; }, btn: G.find('ch-btn')[0], field: G.find('ch-in')[0], go: G.find('ch-go')[0], balloons: () => G.find('sky-b').map(e => e.textContent), log: () => G.find('ch-r').map(e => e.kids.map(k => k.textContent).join(': ')) };
 }
@@ -81,9 +81,46 @@ test('too quick: what you typed stays, and a phrase does not fold the line', () 
   const s = setup(); s.mate('aaaaaaaaaa', 'Mila'); s.tick(); s.btn.onclick(); s.field.value = 'nog iets'; s.P.answer = 900; s.go.onclick(); assert.equal(s.field.value, 'nog iets'); assert.equal(s.log().length, 0); assert.ok(s.go.classList.contains('is-wait')); s.P.answer = 9000; s.go.onclick(); assert.equal(s.find('ch-note')[0].textContent, 'Even rustig aan'); s.P.answer = -1; s.go.onclick(); assert.match(s.find('ch-note')[0].textContent, /niemand/); s.H.dispose();
 });
 
-test('a name you tap is not heard any more, also when he goes and comes back, until you tap it again', () => {
-  const s = setup(), a = s.mate('aaaaaaaaaa', 'Mila'), b = s.mate('bbbbbbbbbb', 'Jun'); s.tick(); s.H.heard(a, { m: 'een' }); s.H.heard(b, { m: 'twee' }); s.btn.onclick(); s.find('ch-n')[0].onclick(); assert.deepEqual(s.log(), ['Jun: twee']); assert.deepEqual(s.balloons(), ['Juntwee']); s.H.heard(a, { m: 'drie' }); assert.equal(s.H.lines.length, 2);
-  s.figs.delete(a.id); const again = s.mate('cccccccccc', 'Mila'); s.H.heard(again, { m: 'vier' }); assert.deepEqual(s.log(), ['Jun: twee']); s.H.dispose(); const n = setup(), c = n.mate('dddddddddd', 'Mila'); n.tick(); n.H.heard(c, { m: 'vijf' }); assert.equal(n.H.lines.length, 0, 'the next land too'); n.btn.onclick(); n.find('is-still')[0].onclick(); n.H.heard(c, { m: 'zes' }); assert.deepEqual(n.log(), ['Mila: zes']); assert.equal(n.find('is-still').length, 0); n.H.dispose();
+test('a name you tap: that person is not heard any more, a namesake is; also in the next land and when you load the page again, until you tap it again', async () => {
+  const box = () => { const M = new Map(); return { getItem: k => M.get(k) ?? null, setItem: (k, v) => M.set(k, String(v)), removeItem: k => M.delete(k), M }; }, B = box(), s = setup('nl', B), a = s.mate('aaaaaaaaa1', 'Li'), b = s.mate('bbbbbbbbb1', 'Li'), c = s.mate('ccccccccc1', 'Jun'); s.tick(); s.H.heard(a, { m: 'een' }); s.H.heard(b, { m: 'twee' }); s.H.heard(c, { m: 'drie' }); s.btn.onclick();
+  s.find('ch-n')[0].onclick(); assert.deepEqual(s.log(), ['Li: twee', 'Jun: drie'], 'the other Li stays'); assert.deepEqual(s.balloons(), ['Litwee', 'Jundrie']); s.H.heard(a, { m: 'vier' }); s.H.heard(b, { m: 'vijf' }); assert.deepEqual(s.log(), ['Li: twee', 'Jun: drie', 'Li: vijf']); assert.equal(s.find('is-still').length, 1); assert.match(s.find('ch-note')[0].textContent, /Li is nu stil/); assert.deepEqual(JSON.parse(B.M.get('sky.quiet')).i, [a.id]); assert.doesNotMatch(JSON.stringify([...B.M]), /Li|Jun|een|twee/, 'only the made-up sign: no name, nothing that was said');
+  s.H.dispose(); const n = setup('nl', B), a2 = n.mate(a.id, 'Li'); n.tick(); n.H.heard(a2, { m: 'zes' }); assert.equal(n.H.lines.length, 0, 'the next land too'); n.H.dispose();
+  const again = await import('../../web/sky/echo/chat.js?again'), r = setup('nl', B, again.createChat), a3 = r.mate(a.id, 'Li'), b3 = r.mate(b.id, 'Li'); r.tick(); r.H.heard(a3, { m: 'zeven' }); r.H.heard(b3, { m: 'acht' }); r.btn.onclick(); assert.deepEqual(r.log(), ['Li: acht'], 'the page loaded again'); r.find('is-still')[0].onclick(); r.H.heard(a3, { m: 'negen' }); assert.deepEqual(r.log(), ['Li: acht', 'Li: negen']); assert.equal(r.find('is-still').length, 0); assert.equal(B.M.size, 0); r.H.dispose();
+  B.setItem('sky.quiet', JSON.stringify({ d: 3, i: [a.id] })); const later = await import('../../web/sky/echo/chat.js?later'), l = setup('nl', B, later.createChat), a4 = l.mate(a.id, 'Li'); l.tick(); l.H.heard(a4, { m: 'tien' }); assert.equal(l.H.lines.length, 1, 'another day'); assert.equal(B.M.size, 0); l.H.dispose();
+  for (const bad of ['{', '5', 'null', '{"d":1}', JSON.stringify({ d: Math.floor(Date.now() / 864e5), i: 7 })]) { B.setItem('sky.quiet', bad); setup('nl', B).H.dispose(); } const shut = setup('nl', { getItem() { throw new Error('closed'); }, setItem() { throw new Error('closed'); }, removeItem() { throw new Error('closed'); } }), z = shut.mate('ddddddddd1', 'Mila'); shut.tick(); shut.H.mute(z.id, 'Mila'); shut.H.heard(z, { m: 'x' }); assert.equal(shut.H.lines.length, 0, 'a private window: as long as the page is open'); shut.H.unmute(z.id); shut.H.dispose();
+});
+
+test('the first time the line opens it says who can read along and how not to hear somebody, in both languages; the book says it too', () => {
+  for (const [lang, all, tap] of [['nl', /Iedereen in deze wereld kan meelezen, ook een leidinggevende/, /Tik op een naam/], ['zh', /所有人都能看到.*包括主管/, /点一下名字/]]) {
+    const s = setup(lang), L = s.find('ch-all')[0]; s.mate('aaaaaaaaaa', 'Mila'); s.tick(); s.btn.onclick(); assert.equal(L.hidden, false); assert.match(L.textContent, all); assert.match(L.textContent, tap); s.H.tell({ q: 'hello' }); assert.equal(L.hidden, false, 'it stays while the line is open'); s.btn.onclick(); s.btn.onclick(); assert.equal(L.hidden, true); s.H.dispose();
+    assert.match(texts(lang)('together.what'), lang === 'nl' ? /iedereen in deze wereld kan meelezen, ook een leidinggevende/ : /所有人都能看到，包括主管/);
+  }
+});
+
+test('going and coming back does not begin a new count, and a new sign every time does not get past the count for everybody', async () => {
+  const T = clock(), H = hall(T), b = phone(T, H, 'Jun'), good = phone(T, H, 'Li'); await run(T, [b, good], 3); const S = pack({ x: 0, y: 1, z: 0 }, 0), raw = (k, o) => b.line.me.msg(k, o); b.words.length = 0;
+  for (let k = 0; k < 200; k++) { raw('b', { i: 'floodflood' }); raw('hi', { i: 'floodflood', n: 'Flo', s: S }); raw('t', { i: 'floodflood', m: 'f' + k }); await T.go(50); } assert.ok(b.words.length >= 3 && b.words.length <= 7, `${b.words.length} of 200`); good.T.say({ m: 'ik ook' }); await run(T, [b, good], 0.5); assert.deepEqual(b.words.at(-1), ['Li', { m: 'ik ook' }]);
+  await run(T, [b, good], 21); b.words.length = 0; for (let k = 0; k < 300; k++) { const i = 'flood' + String(k).padStart(5, '0'); raw('hi', { i, n: 'Flo', s: S }); raw('t', { i, m: 'f' + k }); raw('b', { i }); await T.go(50); } assert.ok(b.words.length <= HALL[1][0], `${b.words.length} of 300`); b.T.close(); good.T.close();
+  const h = createLimit(HALL); let n = 0; for (let k = 0; k < 20; k++) if (!h(k * 1000)) n++; assert.equal(n, 20, 'twelve who talk are not cut off');
+});
+
+test('something under your own sign is not shown, you are told, and nobody can give somebody another name', async () => {
+  const T = clock(), H = hall(T); let told = 0; const a = phone(T, H, 'Mila', { copy: () => told++ }), b = phone(T, H, 'Jun'); await run(T, [a, b], 3); const i = a.T.id; for (let k = 0; k < 5; k++) a.line.me.msg('t', { i, m: 'not me' }); a.line.me.msg('s', { i, s: [] }); a.line.me.msg('t', { i }); assert.deepEqual(a.words, []); assert.equal(told, 1); assert.equal(a.T.people.size, 1); await run(T, [a, b], 61); a.line.me.msg('t', { i, m: 'again' }); assert.equal(told, 2);
+  a.T.say({ m: 'echt' }); await run(T, [a, b], 1); assert.equal(told, 2, 'your own words do not come back'); b.line.me.msg('hi', { i, n: 'Baas', s: pack({ x: 0, y: 1, z: 0 }, 9e5) }); assert.equal(b.T.people.get(i).name, 'Mila'); a.T.close(); b.T.close();
+  const s = setup(); s.mate('aaaaaaaaaa', 'Mila'); s.tick(); s.H.copy(); assert.ok(s.btn.classList.contains('has-news')); s.btn.onclick(); assert.match(s.find('ch-note')[0].textContent, /onder jouw naam/); assert.equal(s.balloons().length, 0); s.H.dispose();
+});
+
+test('the page loaded again: the same sign for the same person, another one for somebody else', async () => {
+  const T = clock(), H = hall(T), b = phone(T, H, 'Jun'), a = phone(T, H, 'Mila'); await run(T, [a, b], 3); const before = { id: a.T.id, name: 'Mila' }, one = (name, was) => { const P = { at: a.at }; P.T = createTogether({ before: was, ask: async () => ({ room: ROOM, name, now: 0, until: 864e5 }), line: o => H.line(o), me: () => ({ look: { who: 'bo' } }), here: 'isles', T }); return P; };
+  a.line.me.on = false; const a2 = one('Mila', before); await run(T, [a2, b], 3); assert.equal(a2.T.id, before.id); assert.equal(b.T.people.size, 1); const P = b.T.people.get(before.id); a2.at = { ...a.at, x: 5 }; await run(T, [a2, b], 4); assert.ok(Math.abs(P.at({}).x - 5) < 0.1, 'he walks on, though his clock began again'); a2.T.close();
+  const c = one('Bo', before), d = one('Mila', { id: 'BAD ID', name: 'Mila' }); await run(T, [c, d, b], 3); assert.notEqual(c.T.id, before.id); assert.match(d.T.id, /^[a-z0-9]{10}$/); for (const p of [b, c, d]) p.T.close();
+});
+
+test('small things: too long is said, characters that are not chosen yet are not sent, and a page of before does not count as somebody who hears you', async () => {
+  const s = setup(), type = (text, e = {}) => { s.field.value = text; s.field.fire('input', e); }; s.mate('aaaaaaaaaa', 'Mila'); s.tick(); s.btn.onclick(); type('x'.repeat(130)); assert.equal(s.field.value.length, LONG); assert.match(s.find('ch-note')[0].textContent, /100/); s.field.fire('compositionstart'); type('饺'.repeat(130), { isComposing: true }); assert.equal(s.field.value.length, 130, 'not while choosing'); s.field.fire('compositionend'); assert.equal(s.field.value.length, LONG);
+  s.field.fire('compositionstart'); s.field.fire('compositionupdate', { data: 'ni hao' }); type('ni hao', { isComposing: true }); s.go.onclick(); assert.equal(s.sent.length, 0); assert.equal(s.field.value, 'ni hao'); assert.match(s.find('ch-note')[0].textContent, /Kies eerst/); s.go.onclick(); assert.deepEqual(s.sent, [{ m: 'ni hao' }], 'a second tap: he means it'); s.field.fire('compositionend');
+  s.field.fire('compositionstart'); s.field.fire('compositionupdate', { data: 'hallo' }); type('hallo', { isComposing: true }); s.go.onclick(); assert.deepEqual(s.sent.at(-1), { m: 'hallo' }, 'many phones compose a plain word too'); s.H.dispose();
+  const T = clock(), H = hall(T), a = phone(T, H, 'Mila'); await run(T, [a], 1); const S = pack({ x: 0, y: 1, z: 0 }, 0); a.line.me.msg('hi', { i: 'oldoldold1', n: 'Oud', s: S }); assert.equal(a.T.people.size, 1); assert.equal(a.T.say({ m: 'hoor je mij' }), -1); a.line.me.msg('hi', { i: 'newnewnew1', n: 'Nieuw', t: 1, s: S }); assert.equal(a.T.say({ m: 'en nu' }), 0); a.T.close();
 });
 
 test('a fight, a photo or the book: no button, no balloon, no line; what is said waits as a small dot', () => {

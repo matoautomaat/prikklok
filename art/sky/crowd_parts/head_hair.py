@@ -39,12 +39,13 @@ def girl(H, p):
 def waves(H, p, y1=-118.):
     """long soft waves from a side parting: before the shoulder on one side, behind the ear on the other"""
     s = p.get('part', 1.); q = 1 if s > 0 else -1; ap = 14. * s; H.shape(moved(SHAPE, side=.008, back=.008, top=.014) + [(1.290, .140, .15, .152), (1.200, .154, .13, .160), (1.10, .164, .118, .162), (1.00, .150, .10, .148), (.94, .12, .08, .12)])
-    H.mass(lambda b: y1 + 20 + 8 * np.sin(b * .06), n=13, depth=.009, wave=(7., .007, 1.7), open={q: window(ear=True, low=.004, wide=-.004), -q: window(low=.004, hang=.004)}, zig=8.); W = lambda k: (8., .013, 1.7, k)
+    H.mass(lambda b: y1 + 20 + 8 * np.sin(b * .06), n=13, depth=.009, wave=(7., .007, 1.7), open={q: window(ear=not H.far, low=.004, wide=-.004), # from far the hair lies over the ear: no sky behind it
+         -q: window(low=.004, hang=.004)}, zig=8.); W = lambda k: (8., .013, 1.7, k)
     for i, (l0, b, l, w) in enumerate(((34, 44, 8, .060), (46, 54, 4, .058), (60, 66, 14, .060))): H.wisp(ap, l0, ap - q * b, l, w, lift=-.002, t=.020, belly=.024 - .003 * i, sink=-.006, form=(.35, 1., 1.1, .9, .6, .25))      # swept over the brow
     H.flow([(ap - q * 30, 40), (-q * 56, 14), (-q * 63, -14), (-q * 60, -44), (-q * 57, -74), (-q * 50, -98, .004), (-q * 44, y1 - 2, .000)], .029, .018, wave=W(0.), form=(.5, 1., 1.1, 1.1, 1., .7, .12), n=14)
     H.flow([(ap - q * 50, 44), (-q * 76, 8), (-q * 80, -30), (-q * 78, -66), (-q * 72, -96, .006), (-q * 62, y1 - 10, .000)], .034, .019, wave=W(2.), form=(.5, 1., 1.1, 1.1, .9, .12), n=14)
     H.wisp(ap, 36, q * 62, 12, .054, lift=-.004, t=.014, belly=.010, form=(.35, 1., 1., .8, .5, .2)); H.wisp(ap, 52, q * 84, 14, .054, lift=.000, t=.014, belly=.008)
-    H.flow([(q * 112, 4), (q * 112, -24), (q * 96, -48), (q * 78, -72), (q * 66, -96, .004), (q * 54, y1 - 6, .000)], .031, .018, wave=W(1.), form=(.6, 1., 1.1, 1.1, .8, .12), n=14)
+    H.flow([(q * (100 if H.far else 112), 4), (q * (100 if H.far else 112), -24), (q * 96, -48), (q * 78, -72), (q * 66, -96, .004), (q * 54, y1 - 6, .000)], .031, .018, wave=W(1.), form=(.6, 1., 1.1, 1.1, .8, .12), n=14)
     for a, k in ((-160, 0.), (-124, 1.), (124, 2.), (160, 3.), (195, 4.)): H.flow([(a * .9, 30), (a, -20), (a, -70), (a + 7, y1 - 10 + 8 * np.sin(k * 2), .004)], .038, .018, wave=(6., .014, 1.8, k), form=(.5, 1., 1.1, 1., .7, .14), n=14)
 def straight(H, p):
     """long, straight and shining, a parting in the middle, behind both ears"""
@@ -130,16 +131,20 @@ def shortbob(H, p):
 def lathe(H, prof, tile, k=16, c=(0, 0, 0), made=1., wave=None, shade=1., tilt=0., face='out'):
     """turned round the axis: prof = [(radius x, radius z, height)]"""
     k = k if not H.far else 8; ring = tile in ('hat', 'hat2', 'white', 'black'); a = np.pi + L(0, 2 * np.pi, k + 1)[:k + (not ring)]; G = np.array([[(rx * np.sin(t) * (1 + (wave(t, i) if wave else 0)), y, rz * np.cos(t) * (1 + (wave(t, i) if wave else 0))) for t in a] for i, (rx, rz, y) in enumerate(prof)]); s, q = np.sin(tilt), np.cos(tilt); y, z = G[..., 1] - 1.47, G[..., 2]; G = np.stack([G[..., 0], 1.47 + y * q - z * s, z * q + y * s], -1) + np.array(c); H.sheet(G, tile, shade=shade, made=made, face=face, wrap=ring, us=np.zeros(k) if ring else None) # closed, or the light jumps where it begins: once in the middle of the front
+def crown(f, H):
+    """the crown of the bucket hat: near by with a stitched band and a seam where the top is sewn in (a small step down with a dark line)"""
+    P = [(.143, .173, 1.446, .66), (.142, .171, 1.470, 1.), (.132, .158, 1.545, 1.06), (.112, .136, 1.588, 1.14), (.06, .07, 1.600, 1.16), (.0, .0, 1.602, 1.16)] if H.far else [(.143, .173, 1.446, .66), (.1430, .1725, 1.462, .98), (.1395, .1685, 1.4655, .62), (.1410, .1700, 1.469, 1.02), (.136, .163, 1.520, 1.05), (.124, .149, 1.574, 1.12), (.1185, .1430, 1.5785, .68), (.113, .137, 1.587, 1.14), (.06, .07, 1.600, 1.16), (.0, .0, 1.602, 1.16)]
+    f([q[:3] for q in P], 'hat', shade=np.array([q[3] for q in P])[:, None])
 def bucket(H, p):
     """a bucket hat: a crown that gets narrower, a brim that hangs, a seam. No mark on it"""
     H.n = (H.n[0], 144) # far away: most of it is under the hat
     messy(H, p, True); t = .12; f = lambda *a, **k: lathe(H, *a, c=(0, .006, -.006), tilt=-t, **k)
-    f([(.143, .173, 1.446), (.142, .171, 1.470), (.132, .158, 1.545), (.112, .136, 1.588), (.06, .07, 1.600), (.0, .0, 1.602)], 'hat', shade=np.array([.66, 1., 1.06, 1.14, 1.16, 1.16])[:, None]); w = lambda t, i: .035 * np.cos(2 * t) * (i == 1)
+    crown(f, H); w = lambda t, i: .035 * np.cos(2 * t) * (i == 1)
     f([(.141, .171, 1.464), (.172, .202, 1.440), (.214, .240, 1.392)], 'hat', wave=lambda t, i: .035 * np.cos(2 * t) * (i == 2), shade=np.array([.74, 1.0, 1.2])[:, None], face=(0, 1, 0)); f([(.139, .169, 1.458), (.212, .238, 1.386)], 'hat2', wave=w, face=(0, -1, 0), shade=np.array([.7, .95])[:, None])
 def chef(H, p):
-    short(H, p, True); w = lambda t, i: (.055 * np.cos(9 * t) + .02 * np.sin(4 * t)) * (i in (2, 3, 4)); f = lambda *a, **k: lathe(H, *a, c=(0, .004, -.012), tilt=.06, **k); b = 1.07 if H.far else 1.; f([(.137 * b, .170 * b, 1.438), (.136 * b, .168 * b, 1.512)], 'white', shade=np.array([.86, 1.])[:, None], k=18); f([(.134, .165, 1.510), (.150, .176, 1.545), (.176, .200, 1.622), (.158, .182, 1.676), (.09, .10, 1.694), (.0, .0, 1.688)], 'white', k=24, wave=w, shade=np.array([.70, .84, 1., 1.05, 1.02, .98])[:, None])
+    short(H, p, True); w = lambda t, i: (.055 * np.cos(9 * t) + .02 * np.sin(4 * t)) * (i in (2, 3, 4)); f = lambda *a, **k: lathe(H, *a, c=(0, .004, -.012), tilt=.06, **k); b = 1.105 if H.far else 1.; f([(.137 * b, .170 * b, 1.438), (.136 * b, .168 * b, 1.512)], 'white', shade=np.array([.86, 1.])[:, None], k=18); f([(.134, .165, 1.510), (.150, .176, 1.545), (.176, .200, 1.622), (.158, .182, 1.676), (.09, .10, 1.694), (.0, .0, 1.688)], 'white', k=24, wave=w, shade=np.array([.70, .84, 1., 1.05, 1.02, .98])[:, None])
 def cap(H, p):
-    short(H, p, True); f = lambda *a, **k: lathe(H, *a, c=(0, .002, -.008), tilt=-.05, **k); b = 1.07 if H.far else 1.; f([(.131 * b, .162 * b, 1.438), (.132 * b, .163 * b, 1.480), (.120, .147, 1.548), (.078, .096, 1.582), (.0, .0, 1.592)], 'hat', k=18, shade=np.array([.78, 1., 1.08, 1.12, 1.12])[:, None])
+    short(H, p, True); f = lambda *a, **k: lathe(H, *a, c=(0, .002, -.008), tilt=-.05, **k); b = 1.105 if H.far else 1.; f([(.131 * b, .162 * b, 1.438), (.132 * b, .163 * b, 1.480), (.120, .147, 1.548), (.078, .096, 1.582), (.0, .0, 1.592)], 'hat', k=18, shade=np.array([.70, 1., 1.08, 1.12, 1.12])[:, None] * (1 if H.far else 1 - .22 * (np.arange(18) % 3 == 0) * np.array([0, .7, 1, 1, .4])[:, None]))
     a = np.radians(L(-62, 62, 7)); G = lambda d: np.array([[(np.sin(t) * .128, 1.448 + d, np.cos(t) * .158 - .008) for t in a], [(np.sin(t) * .140, 1.436 + d - .010 * np.abs(np.sin(t)), np.cos(t) * .158 + .068 * np.cos(t) ** .8 - .006) for t in a]]); H.sheet(G(.0), 'hat', us=np.zeros(7), shade=1.1, face=(0, 1, 0)); H.sheet(G(-.005), 'hat2', us=np.zeros(7), face=(0, -1, 0), shade=.8)
 def hijab(H, p):
     """one soft cloth: round the face, over the head and the neck, down to the shoulders; folds across the breast, all below the chin"""

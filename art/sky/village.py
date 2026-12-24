@@ -29,7 +29,7 @@ FACE = dict(
     v07=w(style='bob', hair=tones('#A8482C', '#EC9466'), iris=['#234A30', '#4F8A5A', '#A8D2A0'], browt=2.8, eye=(.0474, 1.3440, .0268, .0205), laugh=1, wing=.6, browc='#8E4C30'),
     v08=m(style='fade', fine=4, hair=tones('#2A1D1A', '#6A4A3E'), browt=5.8, nosew=1.3, lips=('#8A4636', .5), jaw=1.05, point=.8, mouthw=16.),
     v09=w(style='bun', hair=tones('#C9C6CC', '#FBFAFC', .40), browc='#8E8A90', browt=3., eye=(.0460, 1.3430, .0250, .0150), browtilt=.1, tilt=-.02, lips=('#CE8478', .4), blushk=.55, glasses='thin', frame='#8A5A3C', wing=.3),
-    v10=m(style='silver', hair=tones('#C4C2C6', '#FAFAFC', .38), browc='#8A8890', browt=6., old=1, eye=(.0460, 1.3475, .0245, .0128), browtilt=-.05, tilt=-.05, jaw=1.08, blushk=.4),
+    v10=m(style='silver', hair=tones('#C2BAB4', '#FDF9F2', .38), browc='#8A8890', browt=6., old=1, eye=(.0460, 1.3475, .0245, .0128), browtilt=-.05, tilt=-.05, jaw=1.08, blushk=.4),
     v11=m(style='bucket', hair=tones('#5A3A28', '#9A6C4C'), hatc='#C9B27A', beard=tones('#5A3A28', '#9A6C4C'), beardc='#4A3020', stache=1, browt=6., eye=(.0464, 1.3485, .0255, .0138), jaw=1.12, wide=1.0),
     v12=w(style='waves', hair=tones('#2C2424', '#786460'), part=.5, iris=DARKB, browt=3.4, eye=(.0470, 1.3455, .0275, .0190), lips=('#C2483E', .7), wing=.8),
     v13=m(style='short', hair=tones('#7A4A26', '#C48A54'), beardc='#6B4226', beard=tones('#74482A', '#B07C4C'), eye=(.0465, 1.3490, .0260, .0152), browt=4.8, jaw=1.02, point=.85, wide=.96),
@@ -101,7 +101,8 @@ def dress(who, sh, b=(1., 1., 1.), top=None, over=None, legs_=None, robe=None, s
         if l:
             w_ = l.get('w', (.067, .055, .049))
             if l['kind'] == 'shorts': legs(s, L, short(w_[0], l.get('end', .55), w_[1])); shins(s, TR, .62, .05, l.get('calf', 1.02), sock=(SO, l['sock'], .0335) if l.get('sock') else None)
-            else: legs(s, L, leg(*w_, l.get('end', .080), stack=l.get('stack', 0.))); l.get('end', .08) > .12 and ankles(s, (HA[0] + 10, HA[1] + 10), l['end'] + .02, .029)
+            else: # over a low shoe the legs go on to the shoe: no open air at the ankle
+                e_ = l.get('end', .080); legs(s, L, leg(*w_, .044 if shoe[0] == 'flat' and e_ <= .12 else e_, stack=l.get('stack', 0.))); e_ > .12 and ankles(s, (HA[0] + 10, HA[1] + 10), e_ + .02, .029)
         if robe:
             q = robe; h, wd, wv = q['hem'], q['wide'], q.get('waves', .035); y = np.array([h, h + (.94 - h) * .25, h + (.94 - h) * .5, h + (.94 - h) * .75, .87, .94]); at = np.linspace(0, 1, 4); base_ = [P(v) for v in (.80, .87, .94)]; hw = .150 if sx != 'k' else .140
             R = [(float(y[i]), wd + (hw - wd) * a, (wd + (hw - wd) * a) * .90, (wd + (hw - wd) * a) * .95, 0) for i, a in enumerate(at)]; R += [(.87, float(base_[1][0]) + .016, float(base_[1][1]) + .014, float(base_[1][2]) + .016, 0), (.94, float(base_[2][0]) + .009, float(base_[2][1]) + .009, float(base_[2][2]) + .009, .002)]
@@ -139,7 +140,7 @@ def scarf(col, line=None, side=1):
     return f
 def straps(col, bib=True): # the upper part of dungarees
     def f(s, P, J):
-        s.patch([[(a * w_, y) for a in ((-1, -.5, 0, .5, 1) if not s.lo else (-1, 0, 1))] for y, w_ in ((1.092, .52), (1.02, .60), (.93, .86))], (144, 202, 58, 40), w_body(s), .009, J)
+        s.patch([[(a * w_, y) for a in ((-1, -.5, 0, .5, 1) if not s.lo else (-1, 0, 1))] for y, w_ in (((1.092, .52), (1.038, .57), (.984, .70), (.93, .86)) if not s.lo else ((1.092, .52), (1.02, .60), (.93, .86)))], (144, 202, 58, 40), w_body(s), .0125 if not s.lo else .011, J)
         for d in (1, -1): s.band(unwrap([(d * .46, 1.085), (d * .52, 1.13), (d * .80, 1.180), (d * 1.9, 1.186), (d * 2.7, 1.10), (d * 2.9, .96)][::(1 if not s.lo else 5)]), .026, (144, 244, 58, 10), w_body(s), .008, J)
         s.lo or [button(s, d * .44, 1.076, .0085, (124, 226), J, .012) for d in (1, -1)]
         def p(): r = (144, 202, 58, 40); s.fill(r, col, .05, .08); s.ink(r, [(.03, .04), (.97, .04), (.97, .96), (.03, .96), (.03, .04)], 1.4, .5); s.ink(r, [(.28, .34), (.72, .34), (.70, .78), (.30, .78), (.28, .34)], 1., .45); s.stitch(r, [(.06, .12), (.94, .12)], '#E8C88A', 2.4); s.fill((144, 244, 58, 10), col, .05, .05); s.rectf((120, 222, 8, 8), 0, 0, 1, 1, '#E8C46A')

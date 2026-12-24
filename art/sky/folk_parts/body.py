@@ -15,6 +15,15 @@ def head(p, t, pic, lo, tris=360, ears=True, tone=0, neck=True, bone='head', mis
     uv = face_uv(pic, V); back = V[:, 2] < .0; uv[back] = face_uv(pic, np.c_[np.sign(V[back, 0]) * .115, V[back, 1:]]); p.add(V, F, uv, only(bone), tone, 'skin', N, flag=1., mist=mist)
     if neck: r = .041 if t in 'fk' else .055; V, F, u, v = loft(around([(1.150, r * 1.5, r * 1.3, -r * 1.3), (1.195, r * 1.04, r * 1.04, -r * 1.04), (1.28, r, r, -r)], 6 if lo else 10, 2, -.010)); p.add(V, F, WHITE(len(V)), lambda V: (lambda k: dict(chest=1 - k, head=k))(step(1.17, 1.25, V[:, 1])), tone, 'skin', mist=mist)
     return p
+# ------------------------------------------------------------------ heads of the village kit (folk_people.py): a painted face with loose eyes and mouth, hair with strands
+import tempfile
+made = lambda who: np.load(os.path.join(tempfile.gettempdir(), 'folk_kit', who + '.npy'), allow_pickle=True).item()
+def cellv(who, U): return UV('p_' + who, U[:, 0], U[:, 1], 0)
+def kithead(p, who, lo, mist=None, keep=None): # keep(V, tone) -> which points stay (what is under a helmet goes)
+    q = made('head_' + who)['~' if lo else '']; V, F, C = q['V'], q['F'], q['C'].copy(); W = q['W']; assert W.shape[1] == len(p.names)
+    if keep is not None: k = keep(V, np.round(C[:, 1] * 10)); F = F[k[F].any(1)]
+    if mist is not None: C[:, 3] = mist
+    p.kit = getattr(p, 'kit', []) + [(p.n, p.n + len(V))]; p.L.append((V, F + p.n, cellv(q.get('face') or who, q['U']), W, q['N'], C)); p.n += len(V); return p
 # ------------------------------------------------------------------ hair: a cap that leaves the face free, and locks that flow over it
 def hair(p, t, L, lo, tris=460, up=.017, open_=((0, 1.315, .135), (.090, .112, .110)), low=1.285, tone=1, n=70, lob=(-.21, 1.0, -.27), hib=(.21, 1.72, .20), extra=None, w=None, mist=None, cap=True):
     def f(P):
@@ -55,7 +64,7 @@ def shoes(p, lo, tone=5, big=1., high=.0, tris=110, sole=6, made='shine', curl=0
     x0 = F0[0]
     def f(P): q = P - A(x0, 0, 0); d = mix(ball(q, (0, .045 * big, .045), (.043 * big, .043 * big, .075 * big)), ball(q, (.002, .040 * big, .100 * big), (.044 * big, .036 * big, .055 * big)), .03); d = mix(d, rod(q, [(0, .06, -.018), (0, .10 + high, -.020)], [.046 * big, .050 * big]), .02); d = mix(d, rod(q, [(0, .045, .13 * big), (0, .055 + curl, .185 * big)], [.028, .008]), .02) if curl else d; return np.maximum(d, .003 - q[:, 1])
     V, F, N = sculpt(f, (x0 - .075 * big, -.01, -.11), (x0 + .075 * big, .17 + high, .21 * big), 22 if lo else tris, 34); y = V[:, 1]; k = step(.115, .07, y); W = lambda q: {'ft' + q: k, 'sh' + q: 1 - k}
-    def side(q, m): X = (V, F, N) if m > 0 else flip(V, F, N); p.add(X[0], X[1], WHITE(len(V)), W(q), tone, made, X[2], ao=np.where(y < .014, .55, 1.))
+    def side(q, m): X = (V, F, N) if m > 0 else flip(V, F, N); p.add(X[0], X[1], WHITE(len(V)) if tone != 7 else UV('steel', .5 + (V[:, 0] - x0) * 2.4, np.clip(.94 - (V[:, 2] + .07) * 3.1, .02, .93)), W(q), tone, made, X[2], ao=np.where(y < .014, .55, 1.)) # iron shoes: plates over the toes
     return p.both(side)
 # ------------------------------------------------------------------ the trunk and what hangs from it. T: rows (height, half width, front, back)
 def trunk(p, T, pic, tone, lo, seg=16, W=None, made='cloth', cap=(False, False), pow_=2.3, flute=None, mist=None, flag=0., fold=1):

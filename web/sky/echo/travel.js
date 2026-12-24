@@ -135,7 +135,7 @@ export function openFerryMap(root, here, lang, input, done) {
 
 // ------------------------------------------------------------ the part itself
 export async function createTravel(o) {
-  const { C, w, me, ui, look, pieces, root, t, lang, X, p, here, from, back, go, show, set, stay, save } = o, scene = w.scene, camera = w.camera, stage = root.parentElement || root, boat = createBerth({ ...o, say, fly: k => fly(k), choose: () => choose() }), J = { ...boat.spot, yaw: boat.sky }, dock = { get group() { return boat.port?.quay; } }; // J: where you arrive, and the way the others in the sky are counted from
+  const { C, w, me, ui, look, pieces, root, t, lang, X, p, here, from, back, go, show, set, stay, save } = o, scene = w.scene, camera = w.camera, stage = root.parentElement || root, boat = createBerth({ ...o, word: say, fly: k => fly(k), choose: () => choose() }), J = { ...boat.spot, yaw: boat.sky }, dock = { get group() { return boat.port?.quay; } }; // J: where you arrive, and the way the others in the sky are counted from
   const T = await createTurtles({ look, pieces }), own = C.turtle ? T.near(C.turtle, boat.notch, here) : null, far = [], clean = [() => boat.dispose()]; let gone = false, rider = null, trip = null, map = null, near = null, tap = null, now = 0, wind = 0;
   T.voice = createTurtleVoice(() => o.audio); // now and then the great turtle calls
   let shell = null; if (here === 'isles') createHomeShell({ T, look, pieces, at: 0 }).then(H => { if (gone) H.dispose(); else { shell = T.add(H); scene.add(H.group); } }).catch(e => console.warn('sky: without the turtle under the isles', e?.message)); // the one under the home world: it comes up out of the clouds when all else is there, and nothing waits for it

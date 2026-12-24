@@ -80,11 +80,11 @@ class Vol(K.Hair):
         return d.astype('f4'), ph, np.clip((88 - L) / (88 - hem + 4), 0, 1), io
     @staticmethod
     def _lock(l, X):
-        """distance to a lock, and where on it: across, along"""
+        """distance to a lock, and where on it: across in metres, along 0..1"""
         if 'ball' in l: r = X - l['ball']; h = r @ l['n']; q = np.sqrt((r ** 2).sum(-1) + (1 / l['q'] ** 2 - 1) * h * h); return q - l['r'], None, None
         P, n = l['P'], len(l['P']); best = np.full(len(X), 9., 'f4'); U = np.zeros(len(X), 'f4'); Vv = np.zeros(len(X), 'f4')
         for i in range(n - 1):
-            e = P[i + 1] - P[i]; r = X - P[i]; t = np.clip(r @ e / (e @ e), 0, 1); r = r - t[:, None] * e; w = l['w'][i] * (1 - t) + l['w'][i + 1] * t; h = l['t'][i] * (1 - t) + l['t'][i + 1] * t; b, o, c = r @ l['B'][i], r @ l['O'][i], r @ l['T'][i]; m = np.minimum(w, h); q = np.sqrt((b / w) ** 2 + (o / h) ** 2 + (c / m) ** 2); d = np.sqrt((r ** 2).sum(-1)) * (1 - 1 / np.maximum(q, .05)); k = d < best; best = np.where(k, d, best); U = np.where(k, b / w, U); Vv = np.where(k, (i + t) / (n - 1), Vv)
+            e = P[i + 1] - P[i]; r = X - P[i]; t = np.clip(r @ e / (e @ e), 0, 1); r = r - t[:, None] * e; w = l['w'][i] * (1 - t) + l['w'][i + 1] * t; h = l['t'][i] * (1 - t) + l['t'][i + 1] * t; b, o, c = r @ l['B'][i], r @ l['O'][i], r @ l['T'][i]; m = np.minimum(w, h); q = np.sqrt((b / w) ** 2 + (o / h) ** 2 + (c / m) ** 2); d = np.sqrt((r ** 2).sum(-1)) * (1 - 1 / np.maximum(q, .05)); k = d < best; best = np.where(k, d, best); U = np.where(k, b, U); Vv = np.where(k, (i + t) / (n - 1), Vv)
         return best, U, Vv
     def field(s):
         h = s.CELL; lo = np.array([-.215, max(s.low, .78), -.215]); hi = np.array([.215, 1.62, .235])
@@ -98,10 +98,10 @@ class Vol(K.Hair):
             D[sl] = smin(D[sl], d.reshape(sh).astype('f4'), l['k'])
         return D, lo, h
     def skin(s):
-        D, o, h = KEEP.get(s.p.get('id')) or s.field(); KEEP.clear(); KEEP[s.p.get('id')] = D, o, h; from scipy.ndimage import map_coordinates, gaussian_filter
+        D, o, h = (None if s.far and s.p.get('style') == 'waves' else KEEP.get(s.p.get('id'))) or s.field(); KEEP.clear(); KEEP[s.p.get('id')] = D, o, h; from scipy.ndimage import map_coordinates, gaussian_filter
         if s.far: D = gaussian_filter(D, 1.2)[::2, ::2, ::2] - .0060; h = h * 2 # who stands far away: the big shape only
         V, F = skin_of(D, o, h); g = np.gradient(D, h); s.grad = lambda P: unit(np.stack([map_coordinates(q, ((P - o) / h).T, order=1, mode='nearest') for q in g], 1)); from scipy.spatial import cKDTree
-        A, N, f = head_mesh(s.p, False); w = np.random.default_rng(1).dirichlet((1, 1, 1), 24); Q = np.concatenate([(A[f] * c[None, :, None]).sum(1) for c in w]); M = np.concatenate([(N[f] * c[None, :, None]).sum(1) for c in w]); d, i = cKDTree(Q).query(V, distance_upper_bound=.2); i = np.minimum(i, len(Q) - 1); inside = ((V - Q[i]) * M[i]).sum(1) < -.004
+        A, N, f = head_mesh(s.p, False); w = np.random.default_rng(1).dirichlet((1, 1, 1), 24); Q = np.concatenate([(A[f] * c[None, :, None]).sum(1) for c in w]); M = np.concatenate([(N[f] * c[None, :, None]).sum(1) for c in w]); d, i = cKDTree(Q).query(V, distance_upper_bound=.2); i = np.minimum(i, len(Q) - 1); inside = ((V - Q[i]) * M[i]).sum(1) < (-.017 if s.far else -.010)
         y = V[:, 1]; r = np.hypot(V[:, 0], V[:, 2] + .012); inside |= (y < 1.25) & (r < s.p['neck'] * .95); inside |= (y < 1.165) & ((V[:, 0] / np.interp(y, [1.0, 1.08, 1.165], [.092, .100, .075])) ** 2 + ((V[:, 2]) / np.interp(y, [1.0, 1.08, 1.165], [.066, .070, .052])) ** 2 < 1)    # skull, neck and breast fill it
         F = F[~inside[F].all(1)]; import scipy.sparse as sp; from scipy.sparse.csgraph import connected_components as cc; k = sp.coo_matrix((np.ones(len(F) * 2), (np.r_[F[:, 0], F[:, 1]], np.r_[F[:, 1], F[:, 2]])), (len(V),) * 2); c = cc(k, False)[1]; z = np.bincount(c[F[:, 0]], minlength=c.max() + 1); F = F[z[c[F[:, 0]]] > max(300, .04 * len(F)) / (4 if s.far else 1)]; j, g2 = np.unique(F, return_inverse=True); return V[j], g2.reshape(-1, 3)
     def finish(s, dense=None):
@@ -112,12 +112,12 @@ class Vol(K.Hair):
         U = np.zeros((m, 3, 2)); S = np.ones((m, 3)); 
         for i, q in enumerate(s.m):
             d, ph, v, io = s._mass(q, *C.T); k = (d < best) if i == 0 else (d < best) ; best[k] = d[k]; who[k] = -2 - i; k = who == -2 - i
-            if k.any(): _, p, v, io = s._mass(q, *V[F[k]].reshape(-1, 3).T); f = np.floor(ph[k]).repeat(3); U[k] = uv(q['tile'], np.clip(p - f, .03, .97), np.clip(v, .02, .98)).reshape(-1, 3, 2); S[k] = q['shade'] * (1 if io is None or s.far else (1 - .42 * step(.012, .001, np.abs(io)) * step(.0, .02, .10 - V[F[k]].reshape(-1, 3)[:, 2])).reshape(-1, 3))
+            if k.any(): _, p, v, io = s._mass(q, *V[F[k]].reshape(-1, 3).T); r_ = 5 if s.far else 2.5; p = p / r_; f = np.floor(ph[k] / r_).repeat(3); U[k] = uv(q['tile'], np.clip(p - f, .03, .97), np.clip(v, .02, .98)).reshape(-1, 3, 2); S[k] = q['shade'] * (1 if io is None or s.far else (1 - .42 * step(.012, .001, np.abs(io)) * step(.0, .02, .10 - V[F[k]].reshape(-1, 3)[:, 2])).reshape(-1, 3))
         for i, l in enumerate(s.L):
             k = who == i
             if not k.any(): continue
             P = V[F[k]].reshape(-1, 3)
             if 'ball' in l: n = l['n']; e = unit(np.cross([0, 1, .01], n)); f = np.cross(n, e); r = (P - l['ball']) / (l['r'] * 1.12); a, b = r @ e, r @ f; c_, s_ = np.cos(l['spin']), np.sin(l['spin']); U[k] = uv(l['tile'], np.clip(.5 + .5 * (a * c_ - b * s_), 0, 1), np.clip(.5 + .5 * (a * s_ + b * c_), 0, 1)).reshape(-1, 3, 2)
-            else: _, a, b = s._lock(l, P); U[k] = uv(l['tile'], np.clip(.5 + .46 * a, .03, .97), np.clip(b, .02, .98)).reshape(-1, 3, 2)
+            else: _, a, b = s._lock(l, P); w_ = l['w'].max(); wide = max(w_, .046 if s.far else .026); j = (i * .618 % 1 - .5) * .9 * (1 - w_ / wide); U[k] = uv(l['tile'], np.clip(.5 + .46 * a / wide + j, .03, .97), np.clip(b, .02, .98)).reshape(-1, 3, 2) # strands keep their width: on a thin lock you see a part of the picture. (All of it on one triangle gave squares in squares)
             S[k] *= l['shade']
         key = np.c_[F.ravel(), np.repeat(who, 3)]; _, first, inv = np.unique(key, axis=0, return_index=True, return_inverse=True); P = V[F.ravel()[first]]; N = s.grad(P); G = inv.reshape(-1, 3); n = np.zeros((len(V), 3)); [np.add.at(n, F[:, i], np.cross(V[F[:, 1]] - V[F[:, 0]], V[F[:, 2]] - V[F[:, 0]])) for i in range(3)]; n = unit(n)[F.ravel()[first]]; n = n * np.sign((n * N).sum()); N = unit(n + N * (0. if s.far else 1.)); e = np.cross(P[G[:, 1]] - P[G[:, 0]], P[G[:, 2]] - P[G[:, 0]]); G = G if (e * N[G].mean(1)).sum() > 0 else G[:, ::-1]; s.add(P, N, G, U.reshape(-1, 2)[first], S.ravel()[first], s.made); s.done = True
