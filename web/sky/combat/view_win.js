@@ -1,11 +1,11 @@
-// The good ending. In the world: the animal's strength comes over to you as small lights. The one you met sits there for a
-// moment and hops home (view_impact.js, wild.scare); the others go off in a soft puff.
+// The good ending. In the world: it lies still, goes in a soft puff (view_impact.js), and its strength comes over to you as
+// small lights.
 // On the screen: one small card with what you got. No button to close it, nothing to choose, it goes by itself.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { glyph } from './glyph.js';
 
 const { sin, cos, PI, min, max } = Math, cream = 0xfff3d6, gold = 0xffd873;
-export const PUFF = .42, LIGHTS = 10, SHOW = 4200; // seconds after the last blow; how many lights; how long the card stays
+export const PUFF = .7, LIGHTS = 10, SHOW = 4200; // seconds after the last blow; how many lights; how long the card stays
 
 export function createFarewell(ink) {
   const a = new T.Vector3(), b = new T.Vector3(), v = new T.Vector3(), gone = new Map(); let fight = null, t = 0;

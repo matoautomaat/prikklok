@@ -173,7 +173,7 @@ export function createHunt(context) {
         // A charge can end metres from the nest: it goes on from where it really stands.
         const e = F?.primary;
         if (visitor.b && valid(e?.y)) parts.wild.nav.put(visitor.b, e.x, e.y, e.z, e.yaw);
-        if (result?.won) parts.wild.scare(q.id);
+        if (result?.won) parts.wild.fell(q.id); // this one does not come back
       }
       if (!disposed && n.B) {
         n.B.fade(1).glow(0).walk(0).lookAt(null);
@@ -287,8 +287,8 @@ export function createHunt(context) {
       for (const e of F.enemies) {
         const B = models.get(e.id) || createBody(e), b = prev.get(e.id) || e;
         B.place(mix(b.x, e.x, a), mix(b.y + (b.lift || 0), e.y + (e.lift || 0), a), mix(b.z, e.z, a), b.yaw + turn(e.yaw - b.yaw) * a);
-        // Beaten: the one you met sits there dazed until it goes home (wild.scare); anybody else goes off in the puff.
-        B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : 1 : encounter?.wild && B === encounter.B ? 1 : view.fading(e) ? Math.max(0, B.veil - dt * 2.4) : B.veil);
+        // The last blow ends it: it lies still for a moment and is gone in the puff.
+        B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : 1 : view.fading(e) ? Math.max(0, B.veil - dt * 2.4) : B.veil);
       }
       camera(dt, L); hud.update(F, events);
     }

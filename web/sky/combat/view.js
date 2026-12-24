@@ -10,7 +10,7 @@ import { armory } from './view_carry.js';
 import { createInk, INK } from './view_ink.js';
 import { createMarks } from './view_marks.js';
 import { sound } from './view_sound.js';
-import { express, sink } from './view_beast.js';
+import { express, fall } from './view_beast.js';
 import { createImpact } from './view_impact.js';
 import { hits } from './sound_hits.js';
 import { clipOf, createTells } from './view_tells.js';
@@ -75,7 +75,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       case 'dash': ink.burst(to(a, e, .12), 0xe9c69a, 10, 1.1, 5); break;
       case 'stagger': impact.stagger(e, a); ink.burst(a, sun, 6); break;
       case 'death':
-        if (enemy) { sink(enemy); impact.death(e, a, e.to === prev.primary); }
+        if (enemy) { fall(enemy); impact.death(e, a, e.to === prev.primary); }
         ink.burst(a, col, reduced ? 5 : 16, 1.32, 4); break;
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
       case 'shield': case 'heal': case 'perfect': case 'protected': ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;

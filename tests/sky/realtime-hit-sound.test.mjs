@@ -1,7 +1,7 @@
 // The sounds of a blow: every kind its own voice, loud enough on a phone, never too loud together, never too many.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { AT_ONCE, BODY, CALLS, ELEMENTS, MIX, RATE, VOICE, cry, hits, home, low, ping, ring, snap, stars, thump, tock } from '../../web/sky/combat/sound_hits.js';
+import { AT_ONCE, BODY, CALLS, CLOSING, closing, ELEMENTS, MIX, RATE, VOICE, cry, hits, home, low, ping, ring, snap, stars, thump, tock } from '../../web/sky/combat/sound_hits.js';
 import { MATTER, WEIGH } from '../../web/sky/combat/view_impact.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
 
@@ -19,6 +19,7 @@ test('all 19 kinds and the giants have their own cry for hit, hurt, surprise, di
       assert.ok(a.length / RATE < 1.1, 'short'); assert.ok(Math.abs(a[a.length - 1]) < .02, 'ends in silence');
       const key = a.subarray(200, 1400).reduce((h, v) => Math.imul(h, 31) + Math.round(v * 500) | 0, 7); assert.ok(!seen.has(key), id + ' ' + call + n + ' = ' + seen.get(key)); seen.set(key, id + call + n);
     }
+    const z = closing(id); assert.ok(CLOSING[id] && peak(z) > .25 && peak(z) <= .62 && z.length / RATE < 1, id + ' has its own last sound');
     assert.ok(carries(cry(id, 0, 'hit', 0)) > .5, id + ' is heard on a phone');
     assert.ok(middle(cry(id, 1, 'hurt', 0)) < middle(cry(id, 0, 'hurt', 0)), id + ' has a lower voice when it is grown');
   }

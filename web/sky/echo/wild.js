@@ -7,6 +7,7 @@
 //   wild.update(dt, t)                every picture
 //   wild.near                         { wild, B, d } the one you could sing to now, or null (one object, used again and again)
 //   wild.take(id)                     it became a friend: it goes to your companions (pack.js) or in a trail of light to the camp
+//   wild.fell(id)                     beaten in a fight: it is gone, at once
 //   wild.scare(id)                    it did not want to (yet): it hops away, turns round and says goodbye
 //   wild.hop(id)                      a lantern did not hold it: it shakes its head and hops off a little, but it stays
 //   wild.lift(id, y, tilt)            it hangs in a lantern, so high above its place; nobody else moves it. free(id) puts it down
@@ -177,11 +178,12 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function take(id) { const o = list.get(id); if (!o || !o.B) { list.delete(id); return null; } quit(o); if (o.up != null) { o.b.y = o.b.base = o.y0; o.b.pitch = 0; o.up = null; o.held = false; } const b = o.b; nav.born = { species: o.wild.species, hue: o.wild.hue || 'plain', x: b.x, y: b.y, z: b.z, yaw: b.yaw, used: false }; o.gift = nav.born; o.gt = 0; o.want = 1; if (close === o) close = null; return nav.born; }
   function gift(o, dt) { const g = o.gift, b = o.b; o.gt += dt; if (g.used) { vanish(o); return; } if (o.gt < 0.5) { show(o, dt); return; } const u = clamp((o.gt - 0.5) / 1.1); o.B.glow?.(u); o.want = u < 0.5 ? 1 : 0; b.y += dt * u * 2.2; if ((o.sp = (o.sp || 0) - dt) <= 0) { o.sp = 0.08; w.fx?.burst('fireflies', b.x, b.y + b.h * 0.5, b.z, { n: 2 }); } show(o, dt); if (u >= 1 && o.fade <= 0) { if (nav.born === g) nav.born = null; vanish(o); } }
   function scare(id) { const o = list.get(id); if (!o || !o.B) return; o.held = false; o.told = 1; quit(o); const b = o.b, a = Math.atan2(b.x - me.x, b.z - me.z); let P = null; for (let i = 0; i < 7 && !P; i++) { const c = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.45, x = b.x + Math.sin(c) * 2, z = b.z + Math.cos(c) * 2; if (nav.free(x, b.y + 0.3, z, b.r, b) && nav.F > b.y - 0.6) P = { x, y: nav.F, z }; } if (P) plan(o, 'leap', P.x, P.y, P.z); plan(o, 'turn', me.x, 0, me.z, 0.9); plan(o, 'do', 'call', 0); feel(o, 'calm'); sound(o, 'call', 0.8); o.bye = true; o.byeT = -2.5; away(o); }
+  function fell(id) { const o = list.get(id); if (!o) return; o.held = false; o.up = null; vanish(o); list.delete(id); }
   function hop(id) { const o = list.get(id); if (!o || !o.B) return; free(id); if (o.bye) return; quit(o); o.seen = o.aware = 1; o.met = true; o.told = 1; o.trust *= 0.5; const b = o.b; b.pitch = 0; o.B.do('look'); o.hold = 0.9; flee(o, 5); o.run = 2.6; sound(o, 'call', 0.7); }
   function lift(id, y, tilt = 0) { const o = list.get(id); if (!o?.B) return false; if (o.up == null) { if (o.bye || o.out || o.gift || o.inCombat) return false; quit(o); o.pose = ''; o.y0 = o.b.J.on ? Math.max(o.b.J.y0, o.b.J.y1) : o.b.y; o.held = true; } o.up = y; o.tilt = tilt; return true; }
   function free(id) { const o = list.get(id); if (!o) return; if (o.up != null && o.b) { o.b.y = o.b.base = o.y0; o.b.lift = 0; o.b.pitch = 0; } o.up = null; o.held = false; if (!o.here && !o.bye) { if (o.B) leave(o); else list.delete(id); } }
   return {
-    set, update, take, scare, hop, lift, free, get hidden() { return hidden; }, get pace() { return pace; },
+    set, update, take, scare, fell, hop, lift, free, get hidden() { return hidden; }, get pace() { return pace; },
     // Practice arrives beside an actual visitor. Bring it into view even if the camera is already on it.
     async greet(id) { const o = list.get(id); if (!o) return; await beasts.load(o.wild.species); if (list.get(id) !== o) return; if (!o.B) appear(o); return o; },
     get near() { return close && close.up == null ? Y : null; },
