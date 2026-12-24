@@ -590,7 +590,7 @@ function friends(F) {
       tell(F, 46, 'end', e, { targets: [e.id] }); continue;
     }
     const d = dist(e, other), near = 1.5 + (other.boss ? BIG : 0);
-    e.yaw += clamp(turn(yawTo(e, other) - e.yaw), -.12, .12);
+    const round = turn(yawTo(e, other) - e.yaw); e.yaw += round < 1e-6 - Math.PI ? .12 : clamp(round, -.12, .12); // BRAIN: exactly behind it, the same way on every phone
     if (d > near && !e.stationary) Object.assign(e, trace(F, e, yawTo(e, other), Math.min(d - near, 3.6 * DT)));
     if (d > near + .4 || e.bite > F.t || !F.visible(e, other)) continue;
     e.bite = F.t + 1.2;

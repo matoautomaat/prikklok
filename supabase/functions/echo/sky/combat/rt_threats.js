@@ -399,7 +399,8 @@ function act(F, e) {
     if (e.skid) { const n = Math.min(e.skid.left, e.skid.left * 9 * DT + .004); Object.assign(e, trace(F, e, e.skid.yaw, n)); e.skid.left -= n; if (e.skid.left < .01) e.skid = null; }
     return;
   }
-  e.yaw += clamp(turn(yawTo(e, p) - e.yaw), -.12, .12);
+  const round = turn(yawTo(e, p) - e.yaw);
+  e.yaw += round < 1e-6 - Math.PI ? .12 : clamp(round, -.12, .12); // you stand exactly behind it: always the same way round
   // Looking is dear on the mountain: one in four ticks, each animal on its own.
   if (e.sees === undefined || (F.frame + e.index) % 4 === 0) e.sees = F.visible(e, p);
   const sees = e.sees;

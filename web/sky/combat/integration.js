@@ -237,7 +237,7 @@ export function createHunt(context) {
   }
   // Broken off halfway (you fell off the edge, the page closes): who had fallen already still counts.
   function halfway() {
-    const sent = duel.broken(); if (sent) settleLater(sent);
+    const sent = duel.broken?.(); if (sent) settleLater(sent);
     leave('escape'); settle(true);
   }
   const reach = o => (DRAW[options.stats.family] || WEAPON) + (o.b.r || .4) + .9;

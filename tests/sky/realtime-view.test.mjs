@@ -120,15 +120,15 @@ test('all abilities at 30 Hz, with defensive swaps, delayed fields, reflections,
   let t = 0;
   for (const id of Object.keys(SKILLS).map(Number)) {
     const F = createCombat({ player: { x:0, y:0, z:0, yaw:0, ground:true, vx:0, vy:0, vz:0 },
-      enemies: [{ species:'vonkel', x:0, z:2, y:.05, max:2500 }], floor,
-      stats: { skills:[id], wing: id === 2, form: id > 26 } });
-    F.hero.hp = 60; // 25 does nothing for somebody who is whole
+      enemies: [{ species:'vonkel', x:0, z:2, y:.05, level: 60 }], floor,
+      stats: { hp: 9000, skills:[id], wing: id === 2, form: id > 26 } });
+    F.hero.hp = 4000; F.hero.breath = 100; // 25 does nothing for somebody who is whole
     const options = { stats:F.stats, low:id%2===0, reduced:id%3===0, aim:F.preview(id) };
     let cast = false;
-    for (let tick = 0; tick < 60; tick++) {
+    for (let tick = 0; tick < (id === 46 ? 100 : 60); tick++) { // 46 asks for a long hold
       const events = [];
       for (let sub = 0; sub < 2; sub++) {
-        F.step({ skill:tick===0 && sub===0 ? id : 0, held:id });
+        F.step({ skill:tick===0 && sub===0 ? id : 0, held: id === 38 && tick > 40 ? 0 : id }); // 38 opens when you let go
         events.push(...F.events);
       }
       if (events.some(e=>e.type === 'cast')) cast = true;
