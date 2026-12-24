@@ -319,9 +319,9 @@ WB = [-.86, -1.02, -1.26, -1.52, -1.9, -2.2, -2.36, -2.4, -2.3, -2.08, -1.82, -1
 SKY_, MIL = C(.40, .60, .95), C(1.12, 1.12, 1.16)
 def whaleskin(x, a, out=0.):
     """a point of the whale: x along it, a round it (0 = its left side, 90 = the back)"""
-    w, t, b = np.interp(x, WX, WW), np.interp(x, WX, WT), np.interp(x, WX, WB); m = t - (t - b) * .52; c, s = np.cos(a), np.sin(a); e = np.where(s > 0, .62, .9); h = np.where(s > 0, t - m, m - b)
+    w, t, b = np.interp(x, WX, WW), np.interp(x, WX, WT), np.interp(x, WX, WB); m = t - (t - b) * .52; c, s = np.cos(a), np.sin(a); e = np.where(s > 0, .52, .9); h = np.where(s > 0, t - m, m - b)
     return np.stack([x * np.ones_like(a), m + np.sign(s) * np.abs(s) ** e * h + out * s, -(np.sign(c) * np.abs(c) ** e * w + out * c)], -1)
-def plate(p, S, tile, tint):
+def limb(p, S, tile, tint):
     """a flat limb: a list of (from, to, half its thickness) across it, along its length"""
     n = 6 if p.lo else 10; A = np.linspace(0, TAU, n + 1); P = np.array([[(V3(*a) + V3(*b)) / 2 + (V3(*b) - V3(*a)) / 2 * cos(q) + V3(0, th * sin(q), 0) for q in A] for a, b, th in S]); grid(p, P, tile, uv(tile, np.linspace(0, .4, n + 1)[None] * np.ones((len(S), 1)), np.linspace(0, .9, len(S))[:, None] * np.ones((1, n + 1))), tint)
 @piece(reach=1.2, dark=.8)
@@ -329,9 +329,9 @@ def sk_whale(p):
     k = 12 if p.lo else 26; X = np.array(WX) if not p.lo else np.array(WX)[[0, 2, 3, 5, 7, 8, 9, 10, 12]]; A = np.linspace(-PI / 2, 1.5 * PI, k + 1); P = np.array([whaleskin(x, A) for x in X]); up = np.sin(A)[None].repeat(len(X), 0); q = np.clip((up + .30) / .5, 0, 1)[..., None]
     groove = np.where((np.arange(k + 1) % 2 == 0)[None, :, None] & (up < -.25)[..., None] & (X > -.4)[:, None, None], .84, 1.) if not p.lo else 1.; tint = (SKY_ * q + MIL * (1 - q)) * groove * (1 - .10 * (up > .9)[..., None]); grid(p, P, 'plaster', uv('plaster', np.interp(X, WX, np.linspace(0, 1.6, len(WX)))[:, None] * np.ones((1, k + 1)), .1 + .8 * np.abs(np.linspace(-1, 1, k + 1))[None] * np.ones((len(X), 1))), tint.reshape(-1, 3))
     # a festive cloth over the back: that is where you walk
-    m = 5 if p.lo else 9
-    for x0, x1, a0, a1, o, col, tl in ((-1.75, 1.35, 20, 160, .035, RED * 1.25, 'cloth'), (-1.95, -1.72, 18, 162, .05, C(1, 1, 1), 'gold'), (1.32, 1.55, 18, 162, .05, C(1, 1, 1), 'gold')):
-        a = np.radians(np.linspace(a0, a1, m)); xs = np.linspace(x0, x1, 2 if tl == 'gold' or p.lo else 4); Q = np.array([whaleskin(x, a, o) for x in xs]); I = np.arange(len(xs) * m).reshape(len(xs), m); Nn = np.stack([np.zeros(m), np.sin(a), -np.cos(a)], 1)[None].repeat(len(xs), 0); T = np.concatenate([np.stack([I[:-1, :-1], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:]], -1).reshape(-1, 3)])
+    a = A[(A > .3) & (A < PI - .3)]; m = len(a) # the same folds as the skin, so it never cuts through
+    for xs, o, col, tl in ((X[(X > -1.75) & (X < 1.3)], .035, RED * 1.25, 'cloth'), ([], .05, C(1, 1, 1), 'gold'), ([], .05, C(1, 1, 1), 'gold1')):
+        xs = np.concatenate([[-1.75], xs, [1.35]]) if tl == 'cloth' else np.array([-1.95, -1.72] if tl == 'gold' else [1.32, 1.55]); tl = tl[:5] if tl == 'cloth' else 'gold'; Q = np.array([whaleskin(x, a, o) for x in xs]); I = np.arange(len(xs) * m).reshape(len(xs), m); Nn = np.stack([np.zeros(m), np.sin(a), -np.cos(a)], 1)[None].repeat(len(xs), 0); T = np.concatenate([np.stack([I[:-1, :-1], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:]], -1).reshape(-1, 3)])
         N0 = np.cross(Q.reshape(-1, 3)[T[0][1]] - Q.reshape(-1, 3)[T[0][0]], Q.reshape(-1, 3)[T[0][2]] - Q.reshape(-1, 3)[T[0][0]]); T = T if np.dot(N0, Nn.reshape(-1, 3)[T[0][0]]) > 0 else T[:, ::-1]
         p.put(tl, Q.reshape(-1, 3), unit(Nn.reshape(-1, 3)), uv(tl, np.linspace(0, .6, len(xs))[:, None] * np.ones((1, m)), np.linspace(.05, .95, m)[None] * np.ones((len(xs), 1))).reshape(-1, 2), BASE * col * np.ones((len(xs) * m, 3)), T)
     for s in (-1, 1):
@@ -339,8 +339,8 @@ def sk_whale(p):
             for x in np.linspace(-1.5, 1.1, 5): # little tassels along the cloth
                 c = whaleskin(x, np.array(PI / 2 + s * 1.27), .05)
                 with p.at(*c): p.lathe([(0, .02), (.05, 0), (.06, -.1), (.085, -.26), (0, -.28)], 6, 'gold', b=0, soft=80)
-            e = [whaleskin(x, np.array(PI / 2 + s * (PI / 2 - d)), .03) for x, d in ((2.92, -.02), (3.02, .12), (3.17, .17), (3.32, .12), (3.41, -.02))]; p.tube(e, .045, 'iron', 5) # an eye that laughs
-            p.tube([whaleskin(x, np.array(PI / 2 + s * (PI / 2 + d)), .015) for x, d in ((2.35, .16), (2.8, .36), (3.3, .42), (3.8, .34), (4.15, .2))], .035, 'iron', 4, ) # its smile
+            e = [whaleskin(x, np.array(PI / 2 + s * (PI / 2 - d)), .03) for x, d in ((2.92, -.02), (3.02, .12), (3.17, .17), (3.32, .12), (3.41, -.02))]; p.tube(e, .05, 'plaster', 5, tint=C(.16, .20, .34)) # an eye that laughs
+            p.tube([whaleskin(x, np.array(PI / 2 + s * (PI / 2 + d)), .015) for x, d in ((2.35, .16), (2.8, .36), (3.3, .42), (3.8, .34), (4.15, .2))], .03, 'plaster', 4, tint=C(.20, .27, .44)) # its smile
         c = whaleskin(2.72, np.array(PI / 2 + s * (PI / 2 + .1)), .0)
         with p.at(*c, rx=s * PI / 2): p.lathe([(0, .05), (.17, .03), (.24, -.03)], 8, 'cloth', b=0, soft=80, tint=C(1.3, .62, .62)) # a red cheek
     with p.at(1.87, .015, 0): p.lathe([(.0, .0), (.13, .02), (.2, .06), (.3, -.03)], 10, 'plaster', b=0, soft=80, tint=C(.30, .44, .74)) # where she blows
@@ -348,11 +348,11 @@ def sk_whale(p):
         with p.at(x, np.interp(x, WX, WB) + .16, z): p.lathe([(0, r * .5), (r * .7, r * .36), (r, 0), (r * .72, -r * .42), (0, -r * .58)], 8 if not p.lo else 6, 'plaster', b=0, soft=90, tint=C(1.25, 1.25, 1.3))
 @piece(reach=.6, dark=.6)
 def sk_fluke(p): # from the joint (0, 0, 0) to -x
-    v = np.linspace(-1, 1, 5 if p.lo else 11); plate(p, [((-.42 - .95 * abs(t) ** 1.25, .10 * abs(t), 1.5 * t), (-1.02 - .62 * abs(t) ** .8 + .02, .10 * abs(t), 1.5 * t), .13 * (1 - .8 * abs(t))) for t in v], 'plaster', SKY_)
-    plate(p, [((x, 0, -w), (x, 0, w), h) for x, w, h in ((.12, .19, .14), (-.35, .17, .13), (-.75, .26, .10))], 'plaster', SKY_)
+    v = np.linspace(-1, 1, 5 if p.lo else 11); limb(p, [((-.42 - .95 * abs(t) ** 1.25, .10 * abs(t), 1.5 * t), (-1.02 - .62 * abs(t) ** .8 + .02, .10 * abs(t), 1.5 * t), .13 * (1 - .8 * abs(t))) for t in v], 'plaster', SKY_)
+    limb(p, [((x, 0, -w), (x, 0, w), h) for x, w, h in ((.12, .19, .14), (-.35, .17, .13), (-.75, .26, .10))], 'plaster', SKY_)
 @piece(reach=.6, dark=.6)
 def sk_fin(p): # from the shoulder (0, 0, 0) to +z, a little back and down
-    v = np.linspace(0, 1, 4 if p.lo else 8); plate(p, [((.42 - .95 * t ** 1.4, -.34 * t, 2.0 * t - .15), (-.42 - .72 * t ** .9 + .28 * t ** 3, -.34 * t, 2.0 * t - .15), .13 * (1 - .8 * t)) for t in v], 'plaster', SKY_ * 1.05)
+    v = np.linspace(0, 1, 4 if p.lo else 8); limb(p, [((.42 - .95 * t ** 1.4, -.34 * t, 2.0 * t - .15), (-.42 - .72 * t ** .9 + .28 * t ** 3, -.34 * t, 2.0 * t - .15), .13 * (1 - .8 * t)) for t in v], 'plaster', SKY_ * 1.05)
 @piece(lo=False)
 def cv_bench(p): # you sit looking to +z, seat at .44
     p.box((0, .4, 0), (1.9, .08, .5), 'wood', b=.02); p.box((0, .78, -.24), (1.9, .3, .06), 'wood', b=.02, tint=.95)
