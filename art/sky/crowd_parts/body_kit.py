@@ -9,6 +9,7 @@ from scipy.interpolate import PchipInterpolator
 sys.path[:0] = [os.path.join(os.path.dirname(os.path.abspath(__file__)), '..')]
 import rig
 from body_list import WHO
+import hands as HD
 TAU = math.pi * 2; A = lambda *a: np.array(a, float)
 unit = lambda v: v / np.maximum(np.linalg.norm(v, axis=-1, keepdims=True), 1e-9)
 step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(np.clip((np.asarray(x, float) - a) / (b - a), 0, 1))
@@ -19,10 +20,10 @@ D = A(*rig.D); H0, K0, F0 = A(*rig.HIP), A(*rig.KNEE), A(*rig.ANKLE); EYE, MOUTH
 mir = lambda p: A(-p[0], p[1], p[2])
 def bones(sh=.132, arm=1., hip=.078):
     S = A(sh * .94, 1.150, -.010); E = S + D * .222 * arm; W = E + D * .204 * arm; h, k, f = A(hip, *H0[1:]), A(hip + .006, *K0[1:]), A(hip + .010, *F0[1:])
-    return [('hips', -1, A(0, .865, 0)), ('spine', 0, A(0, .955, 0)), ('chest', 1, A(0, 1.06, 0)), ('head', 2, HEADB), ('ual', 2, S), ('fal', 4, E), ('hal', 5, W), ('uar', 2, mir(S)), ('far', 7, mir(E)), ('har', 8, mir(W)),
+    L = [('hips', -1, A(0, .865, 0)), ('spine', 0, A(0, .955, 0)), ('chest', 1, A(0, 1.06, 0)), ('head', 2, HEADB), ('ual', 2, S), ('fal', 4, E), ('hal', 5, W), ('uar', 2, mir(S)), ('far', 7, mir(E)), ('har', 8, mir(W)),
             ('thl', 0, h), ('shl', 10, k), ('ftl', 11, f), ('thr', 0, mir(h)), ('shr', 13, mir(k)), ('ftr', 14, mir(f)), ('eyes', 3, A(0, EYE - .004, .098)), ('joy', 3, A(0, EYE - .004, .098)), ('smile', 3, A(0, MOUTH, .1)),
             ('talk', 3, A(0, MOUTH + .006, .1)), ('brow', 3, A(0, EYE + .045, .1)), ('pr', 9, mir(W + D * .078)), ('pl', 6, W + D * .078), ('tail', 3, A(0, 1.47, -.118)), ('gl', 9, mir(W + D * .078)), ('dish', -1, A(0, 0, 0)),
-            ('fil', 6, W + D * .060), ('fir', 9, mir(W + D * .060)), ('bag', 0, A(.17, .80, .02))]
+            ('fil', 6, W + D * .060), ('fir', 9, mir(W + D * .060)), ('bag', 0, A(.17, .80, .02))]; n = {b[0]: i for i, b in enumerate(L)}; return L + [(a, n.get(b, b), q) for a, b, q in HD.more(D, W, 'head', mir)]
 NAMES = [b[0] for b in bones()]; IX = {n: i for i, n in enumerate(NAMES)}; NB = len(NAMES); MADE = dict(cloth=1., shine=.8, skin=.6)
 
 # ------------------------------------------------------------------ rings
@@ -194,5 +195,5 @@ class Body:
     def done(s, extra=()):
         """-> arrays V F U(0..1 in the cell) W M G, and the rest places of the bones. extra: the head, in the pose of rig.py"""
         h = s.info['head']; ky = (1.56 - .335 * h) / 1.225; K = A(1, ky, 1); V, F, U, W, M, G = [np.concatenate(q) for q in (s.V, s.F, s.U, s.W, s.M, s.G)]; D_ = s.swell(V, F, U, M) if not s.lo and s.H.max() > .3 else V * 0; D_[:s.calm] = 0; V = V + D_; V = V * K; rest = np.array([q for _, _, q in s.B]) * K; hb = HEADB * K
-        for i in (16, 17, 18, 19, 20, 23): rest[i] = hb + (s.B[i][2] - HEADB) * h
+        for i in (16, 17, 18, 19, 20, 23) + ((IX['jaw'],) if 'jaw' in IX else ()): rest[i] = hb + (s.B[i][2] - HEADB) * h
         return dict(V=V, F=F, U=U / A(384, 256), W=W / np.maximum(W.sum(1, keepdims=True), 1e-9), M=M, G=G, rest=rest, eye=hb + (A(0, EYE, .1) - HEADB) * h, mouth=hb + (A(0, MOUTH, .1) - HEADB) * h, h=h, ky=ky)

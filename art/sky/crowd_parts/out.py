@@ -10,6 +10,7 @@ def person(who, lo=False):
     if heads:
         h = heads.head(who, lo); v = HEADB * A(1, q['ky'], 1) + (h['V'] - HEADB) * q['h']; w = np.zeros((len(v), NB))
         for b, k in h['W'].items(): w[:, IX[b]] += k
+        if 'jaw' in IX: j = HD.jaw(h['V'], heads.info(who)['mouth'][1]) * w[:, IX['head']]; w[:, IX['jaw']] = j; w[:, IX['head']] -= j
         q['hair'] = np.r_[np.zeros(len(q['V']), bool), np.ones(len(v), bool)]; n = len(q['V']); q['F'] = np.r_[q['F'], h['F'] + n]; q['V'] = np.r_[q['V'], v]; q['U'] = np.r_[q['U'] * A(384, 256) / A(680, 256) + A(296 / 680, 0), h['U'] * A(296 / 680, 1)]; q['W'] = np.r_[q['W'], w / np.maximum(w.sum(1, keepdims=True), 1e-9)]; q['M'] = np.r_[q['M'], h['C'][:, 3]]; q['tint'] = np.r_[np.ones((n, 3)), h['C'][:, :3]]; q['nb'] = n; q['hN'] = h.get('N')
     else: q['U'] = q['U'] * A(384, 256) / A(680, 256) + A(296 / 680, 0); q['tint'] = np.ones_like(q['V']); q['nb'] = len(q['V']); q['hN'] = None
     return q

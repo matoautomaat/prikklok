@@ -15,6 +15,7 @@ def kit(): # the fast sums in C (people_parts/kit.c), made on the spot in a fold
 def one(who, size=None):
     kit(); import out; near = out.finish(out.person(who)); return who, near | dict(paint=None), out.finish(out.person(who, True)) | dict(paint=None), out.cell(near, size)
 def main(only):
+    os.environ['CROWD_FINE'] = '1' # hands with a thumb that moves, a jaw (crowd_parts/hands.py)
     from body_list import IDS, WHO, SHEET, SLOT, slot
     from body_kit import bones, NAMES
     from tight import write

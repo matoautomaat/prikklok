@@ -54,13 +54,15 @@ def hands(s, uv, k=1., frm=None, r=(.030, .021)):
             t = np.array([max(frm, 0), L * .38, L * .52, L * .66, L * .82, L, L + .012]) if not s.lo else np.array([frm, L * .52, L * .72, L + .012]); t = np.unique(np.round(t[t >= frm - 1e-6], 4)); q = np.interp(t / L, [0, .28, .52, .68, .88, 1, 1.03], A(.036, .033, .0285, .031, .024, .0205, .0205)) * k
             if frm >= 0: s.tube(side, [(a, b, b * .94) for a, b in zip(t, q)], (x0, y_, w_ * .5, h_), 5 if s.lo else 8, w_arm(s, side), 'skin', lip=0)
         o = ARM; g = lambda t, b, h, c, n: np.stack([o + D * t + n0 * c + Zf * (math.sin(q) * b * k) + n0 * (math.cos(q) * h * k) for q in np.linspace(0, TAU, n + 1)])
-        W = lambda V, M=M, side=side: (lambda f: {'ha' + side: 1 - f, 'fi' + side: f})(step(.045, .085, (V * M - o) @ D))
+        W = lambda V, M=M, side=side: (lambda f, b: {'ha' + side: 1 - f, 'fi' + side: f * (1 - b), **({'f2' + side: f * b} if HD.FINE else {})})(step(.045, .085, (V * M - o) @ D), step(.086, .106, (V * M - o) @ D) if HD.FINE else 0.)
         rows = [(-.004, .0205, .0195, 0), (.034, .0315, .0175, 0), (.074, .0350, .0145, .004)] if not s.lo else [(-.004, .020, .018, 0), (.045, .034, .016, .001), (.098, .031, .012, .009), (.136, .018, .008, .026)]
         G = np.stack([g(*q, 4 if s.lo else 6) for q in rows]); v = np.linspace(.15, .55 if not s.lo else 1, len(G))[:, None] * np.ones(G.shape[1]); u = np.tile(np.abs(np.linspace(-1, 1, G.shape[1])), (len(G), 1)); G = np.concatenate([G, np.repeat(G[-1:].mean(1, keepdims=True), G.shape[1], 1)]); u, v = np.r_[u, u[-1:]], np.r_[v, v[-1:]]
         s.grid(G * M, np.stack([x0 + w_ * .52 + u * w_ * .46, y_ + .5 + v * (h_ - 1)], -1), W, 'skin', np.array([o, o + D * .1]) * M)
-        if not s.lo:
+        if HD.FINE and not s.lo: HD.fine(s, side, M, o, D, n0, Zf, k, W, (x0 + w_ * .75, y_ + h_ * .8), (x0 + w_ * .75, y_ + h_ * .7))
+        elif not s.lo:
             for i, (z, l, r_) in enumerate(((.0255, .058, .0088), (.0088, .064, .0094), (-.0085, .060, .0090), (-.0250, .048, .0078))): # the fingers, a little bent
                 a = o + D * .066 + Zf * z * k + n0 * .003; e = Zf * (z * .10 - .0012 * (i - 1)); P = np.array([a, a + D * l * .42 + n0 * .003 + e * .5, a + D * l * .76 + n0 * .012 + e * .7, a + D * l * 1.02 + n0 * .026 + e * .6]); s.rod(P * M, A(.98, 1.04, .92, .66) * r_ * k, (x0 + w_ * .75, y_ + h_ * .8), W, 4, 'skin', cap=2, up=n0 * M)
+        if HD.FINE and not s.lo: continue
         a = o + D * .014 + Zf * .018 * k; P = np.array([a, a + D * .018 + Zf * .015 + n0 * .006, a + D * .038 + Zf * .022 + n0 * .013, a + D * .056 + Zf * .023 + n0 * .021]); s.rod(P * M, A(.0140, .0122, .0105, .0072) * k, (x0 + w_ * .75, y_ + h_ * .7), 'ha' + side, 4, 'skin', cap=2, up=n0 * M)
 
 # ------------------------------------------------------------------ shoes: rings from the sole to the ankle
