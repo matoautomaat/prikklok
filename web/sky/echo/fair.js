@@ -20,10 +20,15 @@ const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (
 function clearTrack(turtle) {
   const rim = turtle.getObjectByName('lt_shell');
   if (!rim) return;
-  const unit = rim.scale.x;
-  for (const mesh of rim.children) {
-    const g = mesh.geometry, p = g.attributes.position;
+  // The skin of the belly hangs under that rim, in one mesh with the paws (all of it on the bone of the chest): it goes in with it.
+  // That skin is shared by every turtle, so this one gets its own.
+  const limbs = turtle.getObjectByName('lt_limbs');
+  if (limbs) limbs.geometry = limbs.geometry.clone();
+  for (const mesh of limbs ? [...rim.children, limbs] : rim.children) {
+    const unit = mesh === limbs ? 1 : rim.scale.x;
+    const g = mesh.geometry, p = g.attributes.position, on = mesh === limbs ? g.attributes : null;
     for (let i = 0; i < p.count; i++) {
+      if (on && (on.skinIndex.getX(i) !== 1 || on.skinWeight.getX(i) < 0.99)) continue;
       // The Fair faces west, so local +z is north and -x is east.
       const x = p.getX(i) * unit, z = p.getZ(i) * unit;
       if (z <= 24) continue;
@@ -34,9 +39,10 @@ function clearTrack(turtle) {
       p.setXYZ(i, x * shrink / unit, p.getY(i) - dip / unit, z * shrink / unit);
     }
     p.needsUpdate = true;
-    g.computeVertexNormals();
+    if (!on) g.computeVertexNormals(); // the skin keeps its own light: its seams would show
     g.computeBoundingSphere();
   }
+  return limbs?.geometry;
 }
 
 export async function createFair(X) {
@@ -80,7 +86,7 @@ export async function createFair(X) {
   }
 
   // ================================================================ sitting down, looking round, getting out
-  const ride_ = { on: null, k: 0, look: { yaw: 0, pitch: 0, idle: 9 }, eyes: true, gone: 0, wait: 0 }, from = { x: 0, y: 0, z: 0 }; let near = null, lookT = 0, big = null;
+  const ride_ = { on: null, k: 0, look: { yaw: 0, pitch: 0, idle: 9 }, eyes: true, gone: 0, wait: 0 }, from = { x: 0, y: 0, z: 0 }; let near = null, lookT = 0, big = null, belly = null;
   const lens = { shown: new THREE.Quaternion(), subject: null, progress: 0, k: 1, dur: 1, pos: new V(), q: new THREE.Quaternion(), fov: 50, was: new V(), wasQ: new THREE.Quaternion(), wasF: 50 }, M = new THREE.Matrix4(), E = new V(), D = new V(), U = new V(), Z = new V(), q1 = new THREE.Quaternion(), E3 = new V(), W3 = new V();
   const hold = dur => { lens.subject = null; lens.progress = 0; lens.k = 0; lens.dur = dur; lens.was.copy(w.camera.position); lens.wasQ.copy(w.camera.quaternion); lens.wasF = w.camera.fov; };
   // the three looks: 'eyes', 'wide' (further off, it follows you) and 'near'. taste: what you chose last, the next ride starts with it
@@ -216,7 +222,7 @@ export async function createFair(X) {
         lookT = 0.12;
         choose();
         if (!big && (big = w.scene.getObjectByName?.('turtle'))) {
-          clearTrack(big);
+          belly = clearTrack(big);
           if (w.tier !== 'high') big.traverse(o => { if (o.name === 'line') o.visible = false; });
         }
       }
@@ -231,6 +237,6 @@ export async function createFair(X) {
       if (n === 'swing') return { x: R.SWING.x - 3.6, y: 0, z: R.SWING.z, yaw: PI / 2 };
       if (n === 'carousel') return { x: R.CAROUSEL.x + 6.7, y: 0.2, z: R.CAROUSEL.z, yaw: -PI / 2 };
       const r = RIDES[n]; if (r) { const a = r.out || [r.at[0] + r.r * 0.8, 0, r.at[2] + r.r * 0.3, 0]; return { x: r.at[0] * 0.7 + a[0] * 0.3, y: r.at[1], z: r.at[2] * 0.7 + a[2] * 0.3, yaw: PI }; } return St.where(n) || C.start; },
-    dispose() { closed = true; if (ride_.on) input.surface?.(); btn?.remove(); X.root?.classList?.remove('is-ride'); w.hush = 0; offFrame(); way(null, 0); St.dispose(); F.dispose(); S.dispose(); group.removeFromParent(); },
+    dispose() { closed = true; if (ride_.on) input.surface?.(); btn?.remove(); X.root?.classList?.remove('is-ride'); w.hush = 0; offFrame(); way(null, 0); St.dispose(); F.dispose(); S.dispose(); belly?.dispose(); group.removeFromParent(); },
   };
 }
