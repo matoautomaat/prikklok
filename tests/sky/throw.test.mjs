@@ -9,6 +9,8 @@ import { poseCourse } from '../../web/sky/kit.js';
 import { createNav } from '../../web/sky/echo/nav.js';
 import { createWild } from '../../web/sky/echo/wild.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
+import { createCore } from '../../web/sky/echo/rules/core.js';
+import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { texts } from '../../web/sky/texts.js';
 import { arc, drift, touches, choose, open, createThrow, KINDS, NEAR, BACK, SWING } from '../../web/sky/echo/throw.js';
 
@@ -79,6 +81,15 @@ test('you walk over it and it is yours again', async () => {
 test('no lantern: the button leads to Maken. A fight, a fall or a scene: no throw, nothing lost', async () => {
   const S = await field({ lanterns: { paper: 0 } }); await S.meet(); S.toss.down(); await S.run(0.4); assert.equal(S.T.aiming, false); S.toss.up(); assert.deepEqual(S.said, ['make']); S.T.dispose();
   const R = await field(); await R.meet(); R.toss.down(); await R.run(0.4); assert.equal(R.T.aiming, true); assert.ok(R.T.slow < 0.5); R.p.dead = 0.3; await R.run(0.05); assert.equal(R.T.aiming, false); R.toss.up(); R.p.dead = 0; R.toss.down(); await R.run(0.4); assert.equal(R.T.aiming, true); R.free(false); await R.run(0.2); assert.equal(R.toss.can, false); assert.equal(R.T.aiming, false); R.toss.up(); await R.run(2); assert.equal(R.asked.length, 0); assert.equal(R.T.have('paper'), 5); R.T.dispose();
+});
+
+test('an animal in a lantern belongs to that lantern: no fight, no petting, no second lantern', async () => {
+  const S = await field(), o = await S.meet(); S.toss.down(); S.toss.up(); let n = 0; await S.run(3.2, () => { if (o.up == null) return; n++; assert.ok(o.held && !open(o)); assert.notEqual(S.wild.near?.wild.id, o.wild.id); S.toss.down(); assert.equal(S.T.aiming, false); S.toss.up(); }); assert.ok(n > 60, 'held for ' + n + ' pictures'); assert.equal(S.asked.length, 1); S.T.dispose();
+});
+
+test('two players in the same land, one animal: both may have it, each uses its own lantern', async () => {
+  const db = memoryDb(), core = createCore(db), now = 1.8e12, homes = isles().homes, run = (staff, action, args = {}) => core.run({ staff, action, args, now, roll: () => 0.0001 }); for (const w of ['a', 'b']) { await run(w, 'hello'); await run(w, 'start', { species: 'bambas' }); }
+  const q = wildsAt(now, homes)[0], [a, b] = await Promise.all(['a', 'b'].map(w => run(w, 'catch', { wild: q.id, lantern: 'paper', unseen: true }))); assert.ok(a.ok && b.ok && a.creature.id !== b.creature.id); await assert.rejects(run('a', 'catch', { wild: q.id, lantern: 'paper', unseen: false }), e => e.code === 'gone');
 });
 
 test('sneaking: from behind and slowly you come close unseen, from the front at a run it sees you far away', async () => {

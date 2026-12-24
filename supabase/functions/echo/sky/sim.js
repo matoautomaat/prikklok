@@ -67,10 +67,11 @@ function probe(s, x, z) {
   return q;
 }
 
-// The height of the floor under a point, or -Infinity.
+// The height of the floor under a point, or -Infinity. (Land: its height is the quick question, its outline the slow one, so a
+// land that is too high or too low is left out before the outline is asked. Here and in move().)
 export function floorAt(C, x, z, y, foot = 0) {
   let top = -Infinity;
-  for (const s of C.near(x, z)) { if (s.gone) continue; probe(s, x, z); if (q.d <= foot && q.top <= y + P.STEP && q.top > top) top = q.top; }
+  for (const s of C.near(x, z)) { if (s.gone) continue; if (s.kind === 'land') { const h = s.top(x, z); if (!(h <= y + P.STEP && h > top)) continue; } probe(s, x, z); if (q.d <= foot && q.top <= y + P.STEP && q.top > top) top = q.top; }
   return top;
 }
 
@@ -282,10 +283,11 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     let floor = null, ft = -Infinity;
     if (p.vy <= 0.01) for (const s of near) {
       if (s.gone) continue;
-      probe(s, p.x, p.z);
-      if (q.d > (s.rail ? 0.75 : P.FOOT)) continue;
       const rise = s.cy - s.py;
       const reach = wasGround ? P.STEP : 0.16;
+      if (s.kind === 'land') { const h = s.top(p.x, p.z); if (!(oy >= h - rise - reach && h > ft)) continue; }
+      probe(s, p.x, p.z);
+      if (q.d > (s.rail ? 0.75 : P.FOOT)) continue;
       // Walk down onto the sloping bridges and stairs in the Isles as
       // readily as up. A 31 cm seam used to trigger a short free fall.
       const down = wasGround ? (s.walkway ? P.STEP : 0.3) : 0;
@@ -319,6 +321,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     // walls, ceilings, things that push
     for (const s of near) {
       if (s === p.ground || s.gone || s.rail || s.surf === 'soft' && p.y < s.cy - P.STEP) continue;
+      if (s.kind === 'land') { const h = s.top(p.x, p.z); if (p.y >= h - (p.ground ? P.STEP : 0.05) || p.y + H <= h - s.h) continue; }
       probe(s, p.x, p.z);
       const bottom = q.top - s.h;
       if (q.d >= P.R || p.y >= q.top - (p.ground ? P.STEP : 0.05) || p.y + H <= bottom) continue;

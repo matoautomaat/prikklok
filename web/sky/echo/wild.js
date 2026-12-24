@@ -170,7 +170,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
       nav.move(b, st, me); if (b.landed) w.fx?.burst('puff', b.x, b.y + 0.05, b.z, { n: 3, scale: 0.5 }); show(o, st);
     }
     if (wait && alive < max) appear(wait); else if (last && last !== close && !last.bye && !last.gift && (wait && ld > wd + 14 || alive > max && ld > 24)) last.out = true; // too many: the one farthest away makes room, softly
-    if (best && close && best !== close && close.B && !(close.run > 0.3)) { const l = Math.hypot(close.b.x - me.x, close.b.z - me.z) - close.b.r; if (l < 4 && l < bd + 0.6) { best = close; bd = l; } } close = best; if (best) { Y.wild = best.wild; Y.B = best.B; Y.d = Math.max(0, bd); }
+    if (best && close && best !== close && close.B && close.up == null && !(close.run > 0.3)) { const l = Math.hypot(close.b.x - me.x, close.b.z - me.z) - close.b.r; if (l < 4 && l < bd + 0.6) { best = close; bd = l; } } close = best; if (best) { Y.wild = best.wild; Y.B = best.B; Y.d = Math.max(0, bd); }
     charm.update(dt, cid);
   }
   // it became a friend. When it walks with you now, pack.js takes over from this very place; else it flies to the camp as a trail of light
@@ -184,7 +184,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
     set, update, take, scare, hop, lift, free, get hidden() { return hidden; }, get pace() { return pace; },
     // Practice arrives beside an actual visitor. Bring it into view even if the camera is already on it.
     async greet(id) { const o = list.get(id); if (!o) return; await beasts.load(o.wild.species); if (list.get(id) !== o) return; if (!o.B) appear(o); return o; },
-    get near() { return close ? Y : null; },
+    get near() { return close && close.up == null ? Y : null; },
     hold(id, on = true) { const o = list.get(id); if (o?.B) { o.held = on; if (on) quit(o); } }, // while you sing to it nobody else moves it
     at(id) { return list.get(id)?.B || null; }, get list() { return list; }, nav,
     dispose() { for (const o of list.values()) vanish(o); list.clear(); charm.dispose(); },
