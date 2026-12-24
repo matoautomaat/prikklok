@@ -61,7 +61,7 @@ function shapes() {
 }
 
 export function createDoor(X, { F0, DZ, relight = null }) {
-  const { w, t, p } = X, look = w.look, AT = [{ x: -4.75, y: F0, z: DZ - 25.7, yaw: 0, in: true }, { x: 7.6, y: X.C.solids[0].top(7.6, 25.6), z: 25.6, yaw: -0.6 }]; let near = null, busy = false, room = null, gone = false, coming = null;
+  const { w, t, p } = X, look = w.look, AT = [{ x: -4.75, y: F0, z: DZ - 25.7, yaw: 0, in: true }, { x: 7.6, y: X.C.solids[0].top(7.6, 25.6), z: 25.6, yaw: -0.6 }]; let near = null, busy = false, room = null, gone = false, coming = null, back = 0; // back: so many seconds after you came out the button is for this door, also when a creature comes to look
   const map = picture(t('cc.door')), S = shapes(), flat = fuse([[new THREE.PlaneGeometry(0.36, 0.5), '#ffffff', [0, 0, 0], 0, uvOf(400, 114, 96, 124)]]);
   const M = { stone: look.toon({ kind: 'stone', vertexColors: true }), soft: look.toon({ kind: 'cloth', vertexColors: true }), light: look.toon({ kind: 'plain', map, vertexColors: true, glow: 0.8 }), card: look.toon({ kind: 'plain', map, vertexColors: true, glow: 0.55, side: THREE.DoubleSide }) };
   const m4 = new THREE.Matrix4(), q4 = new THREE.Quaternion(), e3 = new THREE.Euler(), v3 = new THREE.Vector3(), one = new THREE.Vector3(1, 1, 1), N = 4;
@@ -80,14 +80,14 @@ export function createDoor(X, { F0, DZ, relight = null }) {
           table = B.createTable({ X, stage, leave }); me.table = table; coming = null; await Promise.race([Promise.resolve(table.play()).then(() => {}), over]);
         } finally { try { table?.stop(); } finally { stage?.leave(); relight?.(); if (room === me) room = null; } }
       }, 1e9);
-    } finally { leave(); busy = false; coming = null; if (!gone) X.sound?.play?.('door', { vol: 0.5, pitch: 1.15 }); }
+    } finally { leave(); busy = false; coming = null; back = 30; if (!gone) X.sound?.play?.('door', { vol: 0.5, pitch: 1.15 }); }
   }
   function update(dt, now) {
-    const at = X.me; near = null;
+    const at = X.me; near = null; if (!busy) back -= dt;
     for (const o of doors) {
       const a = o.a, d = hypot(at.x - a.x, at.z - a.z), on = !room?.stage && d < (a.in ? 24 : 70) && abs(at.y - a.y) < (a.in ? 5 : 30); if (o.g.visible !== on) o.g.visible = on; if (!on) continue;
       if (d < 22) for (let i = 0; i < N; i++) { const k = i * 1.7, r = coming === a ? 1 : 0; e3.set(sin(now * 0.8 + k) * 0.25, now * (0.5 + 0.12 * i) + k, sin(now * 0.6 + k * 2) * 0.2); v3.set((i % 2 ? 1 : -1) * (1.12 + 0.12 * sin(k)) + 0.08 * sin(now * 0.7 + k), 1.35 + 0.42 * i + 0.1 * sin(now * 1.1 + k), 0.5 + 0.1 * cos(now * 0.9 + k) + r * 0.1); o.c.setMatrixAt(i, m4.compose(v3, q4.setFromEuler(e3), one)); } o.c.instanceMatrix.needsUpdate = true;
-      const x = a.x + sin(a.yaw) * 0.8, z = a.z + cos(a.yaw) * 0.8, q = hypot(p.x - x, p.z - z); if (!busy && p.ground && q < 3.2 && abs(p.y - a.y) < 1.6) near = { id: 'cards', d: q * 0.6, x: a.x, z: a.z, icon: 'cards', label: t('cc.door'), use: go };
+      const x = a.x + sin(a.yaw) * 0.8, z = a.z + cos(a.yaw) * 0.8, q = hypot(p.x - x, p.z - z); if (!busy && p.ground && q < 3.2 && abs(p.y - a.y) < 1.6) near = { id: 'cards', d: back > 0 ? q * 0.1 - 5 : q * 0.6, x: a.x, z: a.z, icon: 'cards', label: t('cc.door'), use: go };
     }
   }
   return {
