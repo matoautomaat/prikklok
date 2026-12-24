@@ -462,6 +462,17 @@ function createSky(U, base, tier, lean) {
     bg.attributes.cA.needsUpdate = bg.attributes.cB.needsUpdate = bg.attributes.cC.needsUpdate = true;
   }
 
+  // the open world: nothing stands at its edge but weather. High towers of cloud behind the wall, far showers that hang under them, and the light of a low sun that falls through the gaps
+  let edge = null; const weather = () => {
+    const tall = bankAt(-2, 19, 3, -94, 0.52); tall.material.uniforms.turn.value = 0.11;
+    const falls = add(ring(64, -1.5, 15, 1), { ...see, uniforms: { rain: U.rain, sunny: U.sunny }, vertexShader: `varying vec2 v; varying vec3 d; void main() { v = uv; d = position; vec3 p = position; ${flat} }`,
+      fragmentShader: `uniform sampler2D skBrush; uniform vec3 disc, low, cMid, cShade, skFogCol, skGlow; uniform float skTime, rain, sunny, pic; varying vec2 v; varying vec3 d; void main() { float a = ( v.x + skTime * 0.00025 ) * 6.28318, w = sin( a * 3.0 + 1.0 ) * 0.6 + sin( a * 5.0 + 2.2 ) * 0.4, m = smoothstep( 0.35 - 0.6 * rain, 0.95, w );
+        float s = texture2D( skBrush, vec2( v.x * 7.0 + v.y * 0.22, v.y * 0.10 - skTime * 0.006 ) ).r, f = smoothstep( 0.02, 0.22, v.y ) * smoothstep( 0.98, 0.50, v.y ), k = m * f * ( 0.30 + 0.70 * smoothstep( 0.35, 0.75, s ) ) * ( 0.34 + 0.30 * rain );
+        vec3 n = normalize( d ), r = normalize( vec3( - disc.z, 0.0001, disc.x ) ); vec2 q = vec2( dot( n, r ), n.y - disc.y ); float l = length( q ), ray = texture2D( skBrush, vec2( atan( q.x, - q.y ) * 0.55, 0.2 + skTime * 0.0015 ) ).g; float g = max( 0.0, dot( n, disc ) ) * exp( - l * 2.6 ) * smoothstep( 0.42, 0.66, ray ) * smoothstep( 0.0, 0.3, v.y ) * smoothstep( 1.0, 0.7, v.y ) * smoothstep( 0.85, 0.35, disc.y ) * sunny * ( 1.0 - rain ) * 0.42;
+        vec3 c = mix( mix( cShade, cMid, 0.45 ), skFogCol, 0.45 ); float o = k + g - k * g; if ( o < 0.004 ) discard; gl_FragColor = vec4( mix( c, mix( low, skGlow, 0.5 ), g / o ), o * pic );${END} }` }, -91);
+    return [tall, falls];
+  };
+
   // the old gardens: hills like towers at the edge of the world, the golden tree and islands far away. They stand in the world itself, so they pass by as you go.
   // Made (and fetched) only when such a garden is built
   let old = null; function scenery() {
@@ -502,7 +513,7 @@ function createSky(U, base, tier, lean) {
   }
 
   let there = 0; const ready = Promise.all([p1, p2, p3, p4]).then(() => { there = 1; return true; });
-  return { group, ready, come() { uni.pic.value = 1; }, rays(l) { spots = l && l.length ? l.map(q => ({ ...q, q: 0 })) : null; }, open(v, up = 0) { if (!v) old ||= scenery(); for (const m of old?.made || []) m.visible = !v; lift = up; level.value = -40 + up; }, sink(v) { lift = v; level.value = -40 + v; }, way(x, z) { vx = x; vz = z; },
+  return { group, ready, come() { uni.pic.value = 1; }, rays(l) { spots = l && l.length ? l.map(q => ({ ...q, q: 0 })) : null; }, open(v, up = 0) { if (v) edge ||= weather(); else old ||= scenery(); for (const m of edge || []) m.visible = v; for (const m of old?.made || []) m.visible = !v; lift = up; level.value = -40 + up; }, sink(v) { lift = v; level.value = -40 + v; }, way(x, z) { vx = x; vz = z; },
     update(eye, me, dt) { const t = U.time.value; if (there) uni.pic.value = Math.min(1, uni.pic.value + dt * 1.4); shine(me); drift(eye); back.material.uniforms.turn.value = t * 0.00035; front.material.uniforms.turn.value = -t * 0.0006 + 0.4; const g = tier().sea; if (g !== grade) { grade = g; seaMesh.geometry.dispose(); seaMesh.geometry = seaGrid(g); } },
     dispose() { old?.dispose(); for (const t of [clouds, bank, sea, wisps]) t.dispose(); group.traverse(o => { o.geometry?.dispose(); o.material?.dispose(); }); } };
 }

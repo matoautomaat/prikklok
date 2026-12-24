@@ -24,7 +24,11 @@ const LAND_WAIT = 2 * LIMIT / 1000 + 4;
 const LIE = 7.6, SEAT = [0, -0.02, 0.9], TRIP = 1.5; // where the boat lies beyond the first plank; where you stand in it; how long at least you see it fly
 // who hangs where in the sky, seen from the jetty (turn, height, how far): from every land the same round, so each has its own fixed neighbours
 const SLOTS = [{ a: 0.36, h: 66, d: 620 }, { a: 0.17, h: 132, d: 700, in: true }, { a: -0.42, h: 48, d: 680 }, { a: -2.2, h: 100, d: 660 }, { a: 1.5, h: 84, d: 690 }]; // two beside the sail when you look out over the rim, one high above the land in the very first view (in: counted from where you look when you start)
+export const ALONG = 0.8; // so much of your way the far ones go along with you
 export const FAN = (here, all = LANDS) => { const i = Math.max(0, all.indexOf(here)); return all.map((_, k) => all[(i + k) % all.length]).slice(1).map((key, k) => ({ key, ...SLOTS[k % SLOTS.length] })); };
+// turn of a slot from the jetty J of a land where you start at S, and where it hangs for a lens at e (x, z): the way it goes along makes it far
+export const turnOf = (o, J, S) => (o.in ? wrap(S.yaw - J.yaw + o.a) : o.a);
+export const hangs = (o, J, S, e) => { const q = J.yaw + turnOf(o, J, S); return { x: e.x * ALONG + Math.sin(q) * o.d, y: o.h, z: e.z * ALONG + Math.cos(q) * o.d }; };
 const WORDS = { board: ['Meevaren', '乘船'], where: ['Waarheen?', '去哪里？'], here: ['Je bent hier', '你在这里'], wind: ['Te veel wind. Straks lukt het weer', '风太大了，等会儿再试'], friend: ['Kies eerst een vriend. Dan vaart het bootje', '先选一个朋友，小船才会出发'], hint: ['Hier ligt een bootje. Ermee vlieg je naar andere schildpadden', '这里有艘小船，可以飞去别的灵龟'], ...Object.fromEntries(Object.entries(HERD).map(([k, h]) => [k, h.name])) };
 const say = (k, lang) => WORDS[k]?.[lang === 'zh' ? 1 : 0] || '';
 
@@ -146,7 +150,7 @@ export async function createTravel(o) {
   // the others in the sky: they stay as far as they are, whichever way you walk, and have a haze of their own
   const hazed = { id: 1, value: { value: new THREE.Vector4(40, 2600, -400, -900) } }, seat = new THREE.Vector3();
   const aim = (f, a = f.slot.a) => { const q = J.yaw + a, { d, h, i } = f.slot; f.off = [Math.sin(q) * d, h, Math.cos(q) * d]; f.group.rotation.y = q + (i % 2 ? 0.45 : -0.35) + (i % 3 === 2 ? Math.PI : 0); }; // turned a little, so you see its side and its face
-  FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, a: o.in ? wrap(C.start.yaw - J.yaw + o.a) : o.a }; aim(f); scene.add(f.group); far.push(f); });
+  FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, a: turnOf(o, J, C.start) }; aim(f); scene.add(f.group); far.push(f); });
   const mist = here === 'haunt' ? 2000 : 3400;
 
   // ---------------------------------------------------------- the map
@@ -203,7 +207,7 @@ export async function createTravel(o) {
     update(dt, real, elapsed = dt) {
       now = real; const f = look.U?.fogN?.value; T.update(dt, real, me); if (trip?.step) advanceFlight(trip, elapsed); if (spin > 0) { spin = Math.max(0, spin - dt / 2.4); const k = 1 - soft(spin); B.yaw = berth.yaw - Math.PI * (1 - k) * 0 ; Object.assign(B, { x: berth.x, y: berth.y, z: berth.z, tilt: 0, bank: 0, yaw: berth.yaw + Math.PI * (1 - k) }); } put();
       if (rider) { me.x = rider.x; me.y = rider.y; me.z = rider.z; X.x = rider.x; X.y = rider.y; X.z = rider.z; X.yaw = me.yaw = rider.yaw; }
-      for (const q of far) { const k = q.close ?? 1; q.group.position.set(camera.position.x * 0.8 + q.off[0] * k, mix(q.off[1], camera.position.y + q.slot.d * k * 0.2, q.low || 0), camera.position.z * 0.8 + q.off[2] * k); } hazed.value.value.set(260, mist, -500, -1200);
+      for (const q of far) { const k = q.close ?? 1; q.group.position.set(camera.position.x * ALONG + q.off[0] * k, mix(q.off[1], camera.position.y + q.slot.d * k * 0.2, q.low || 0), camera.position.z * ALONG + q.off[2] * k); } hazed.value.value.set(260, mist, -500, -1200);
       { const c = camera.position, dx = me.x - c.x, dz = me.z - c.z, l = Math.hypot(dx, dz) || 1, bx = berth.x - c.x, bz = berth.z - c.z, k = (bx * dx + bz * dz) / (l * l), r = boat.group.visible ? 0 : 0.4; on = mix(on, aboard() ? 1 : 0, 1 - Math.exp(-dt * 6)); boat.calm = on; const over = Math.hypot(bx, bz) < 5.6; for (const m of boat.hull.children) if (m.name === 'paper') m.visible = !(on > 0.4 && over); boat.group.visible = !!trip || !!rider || on > 0.05 || !(Math.hypot(bx, bz) < 4.4 + r || (k > 0 && k < 0.9 && Math.abs(bx * dz - bz * dx) / l < 2.6 + r)); } // with your back to it the lens hangs in its paper sail: then it is not drawn, so you see yourself
       if (!trip && !map && boardingReady()) { const d = Math.hypot(me.x - (J.x + sx * 4.2), me.z - (J.z + sz * 4.2)); near = (d < 3.4 || aboard()) && Math.abs(me.y - J.y) < 1.6 ? { id: 'boat', d: Math.max(0.3, d * 0.5), icon: 'glide', label: say('board', lang), x: berth.x, z: berth.z, use: choose } : null; } else near = null;
       if (first && !trip && o.store?.state?.started === false && Math.hypot(me.x - J.x, me.z - J.z) < 5) { first = false; ui.say(say('friend', lang), { icon: 'friend', ms: 4200 }); } // no friend yet, so no button yet: say why

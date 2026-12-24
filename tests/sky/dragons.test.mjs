@@ -53,5 +53,5 @@ test('nothing is fetched until one is about to come; it stays far from a lens an
 });
 
 test('the cranes: by day and dry, the same for everybody, and never low', () => {
-  let n = 0, some = 0; for (let t = 0; t < 40000; t += 5) { const l = cranes((T0 + t) * 1000); n++; if (!l.length) continue; some++; assert.deepEqual(l, cranes((T0 + t) * 1000)); assert.ok(l.length <= 11); for (const c of l) assert.ok(c.y > 40 && Math.hypot(c.x, c.z) > 120 && c.show >= 0 && c.show <= 1 && Number.isFinite(c.beat)); } assert.ok(some / n > 0.1 && some / n < 0.6, 'there ' + some / n);
+  let n = 0, some = 0; for (let t = 0; t < 40000; t += 5) { const l = cranes((N0 * PASS.every + t) * 1000); n++; if (!l.length) continue; some++; assert.deepEqual(l, cranes((N0 * PASS.every + t) * 1000)); assert.ok(l.length <= 11); for (const c of l) assert.ok(c.y > 40 && Math.hypot(c.x, c.z) > 120 && c.show >= 0 && c.show <= 1 && Number.isFinite(c.beat)); } assert.ok(some / n > 0.1 && some / n < 0.6, 'there ' + some / n);
 });
