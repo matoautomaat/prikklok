@@ -78,3 +78,12 @@ test('their feet stand on the floor and not in it, and under the umbrella the fi
     const c = own[w].glide, g = general.glide; for (let i = 0; i < c.n; i++) { const a = where(c, i, 'hand_r'), b = where(g, 0, 'hand_r'); assert.ok(a.x.distanceTo(b.x) < 0.09, `${w} ${a.x.distanceTo(b.x)}`); const up = new THREE.Vector3(...SHAFT.dir).applyQuaternion(a.q).normalize().y; assert.ok(up > 0.97, `${w} ${i} the stick: ${up.toFixed(3)}`); }
   }
 });
+test('Asami in her skirt is never upside down, and in the dive her legs stay lower than her back', () => {
+  const v = new THREE.Vector3(), q = new THREE.Quaternion(), up = (c, f, bones) => { q.identity(); const r = new THREE.Quaternion(); for (const b of bones) q.multiply(r.fromArray(c.q, f * 100 + b * 4)); return v.set(0, 1, 0).applyQuaternion(q.normalize()).y; };
+  for (const [k, c] of Object.entries(own.asami)) for (let f = 0; f < c.n; f++) assert.ok(up(c, f, [0]) > (k === 'belly' ? 0 : k === 'spring' ? 0.3 : 0.4), `${k} ${f}: ${up(c, f, [0]).toFixed(2)}`);
+  const c = own.asami.dive; for (let f = 0; f < c.n; f++) for (const th of ['thigh_l', 'thigh_r']) assert.ok(up(c, f, [0, BONES.indexOf(th)]) > 0.35, `leg ${f}`); assert.ok(WAYS.asami.nose < 0.1);
+});
+test('under the umbrella the fist is where it is for everybody', () => {
+  const hand = c => { const chain = ['hips', 'spine', 'chest', 'shoulder_r', 'upperarm_r', 'forearm_r', 'hand_r'], q = new THREE.Quaternion(), r = new THREE.Quaternion(); for (const b of chain) q.multiply(r.fromArray(c.q, BONES.indexOf(b) * 4)); return q.normalize(); };
+  for (const w of ['lan', 'asami']) assert.ok(turn(hand(own[w].glide), hand(general.glide)) < 3, `${w}: ${turn(hand(own[w].glide), hand(general.glide))}`);
+});
