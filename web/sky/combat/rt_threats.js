@@ -46,7 +46,7 @@ const patterns = {
   // around you before that. open: seconds afterwards in which it looks the wrong way.
   wick: ['charge', 'physical', .9, 15, 5, 1.42, 1.32, { lock: .5556, arc: 1.5, open: .7 }],
   spout: ['breath', 'water', .85, 13, 5, 1.05, 1.3, { lock: .3 }],
-  snap: ['tail', 'physical', .8, 13, 3.1, 1.57, 1.3],
+  snap: ['tail', 'physical', .8, 13, 3.1, 1.57, 1.3, { open: .6 }],
   ribbon: ['dive','wind',0.95,13,1.75,0,1.3,{lock: 0.3,open: 0.67}],
   hops: ['dive','physical',1.05,16,1.9,0,1.35,{lock: 0.3,open: 0.65}],
   caps: ['slam','physical',0.9,18,3.4,0,1.46,{open: 0.9}],

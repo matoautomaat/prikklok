@@ -9,7 +9,7 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 
 export const HERE = new URL('../../../web/sky/', import.meta.url).href;
 export const DISTANCES = [2, 4, 7], WAYS = { side: Math.PI / 2, back: Math.PI, toward: 0 };
-const RUN = 7, REACT = 15, LIMIT = 12 * 60; // walking speed of the game; a quarter of a second to see it; a fight stops here
+const RUN = 7, REACT = 15, LIMIT = 30 * 60; // walking speed of the game; a quarter of a second to see it; a fight stops here
 const DT = 1 / 60, flat = () => 0, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), to = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const median = l => { const s = [...l].filter(Number.isFinite).sort((a, b) => a - b), n = s.length; return n ? (s[(n - 1) >> 1] + s[n >> 1]) / 2 : null; };
 

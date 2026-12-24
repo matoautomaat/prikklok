@@ -65,7 +65,9 @@ test('a light cut does not break off its attack, a strong one in the second half
   let F = upTo(.7); hit(F, F.primary, 5, 'physical', 0, { combo: 1 });
   assert.ok(F.events.some(e => e.type === 'hit' && e.braced && !e.broke) && !F.events.some(e => e.type === 'interrupt') && !F.primary.stun);
   F = upTo(.2); hit(F, F.primary, 5, 'physical', 0, { combo: 3, heavy: true }); assert.ok(!F.events.some(e => e.type === 'interrupt'), 'too early');
-  F = upTo(.7); hit(F, F.primary, 5, 'physical', 0, { combo: 3, heavy: true });
+  F = upTo(.7); hit(F, F.primary, 5, 'physical', 0, { combo: 3, heavy: true }); assert.ok(F.events.some(e => e.type === 'hit' && e.braced) && !F.events.some(e => e.type === 'interrupt'), 'its own first move stands firm from the front');
+  const side = F => ({ x: F.primary.x + 2, y: 0, z: F.primary.z });
+  F = upTo(.7); hit(F, F.primary, 5, 'physical', 0, { combo: 3, heavy: true, from: side(F) });
   assert.ok(F.events.some(e => e.type === 'hit' && e.broke) && F.events.some(e => e.type === 'interrupt') && F.primary.stun > .4 && F.primary.nerve > 0);
   F.step({}); assert.ok(!F.primary.cue, 'the attack is gone'); assert.equal(F.hero.hp, F.hero.max);
   F.primary.cue = { t: .8, duration: 1, lock: .7, marks: [] }; F.primary.stun = 0; F.events.length = 0;

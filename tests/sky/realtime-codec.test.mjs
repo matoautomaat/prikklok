@@ -112,7 +112,7 @@ test('rejects invalid counts, runs, angles, abilities, assistance, truncation an
   const valid = record([{ x: .3, skill: 4, aim: .23 }, { aim: Math.PI }, {}, {}]);
   for (let i = 0; i < valid.length; i++) assert.throws(() => unpack(valid.slice(0, i)), bad);
   for (const text of [
-    null, {}, [], 1, TAPE.repeat(240001), '1' + valid.slice(1), '3' + valid.slice(1), valid + 'A', valid.slice(0, -1) + '汉',
+    null, {}, [], 1, TAPE.repeat(240001), '1' + valid.slice(1), '2' + valid.slice(1), valid + 'A', valid.slice(0, -1) + '汉',
     wire(0, '00000000'), wire(MAX_STEPS + 1, '00001111' + (MAX_STEPS + 1).toString(2)),
     wire(1, '00000001'), wire(15, '00001111' + '000000000001111'), wire(1, '000000001'),
     wire(1, '0010' + '101'), wire(1, '0100' + '001'), wire(1, '0010' + '011'),
@@ -146,5 +146,18 @@ test('the spare bit is reserved: never written, refused when it is there, and a 
   assert.ok(!('nonlethal' in canonicalInput({ nonlethal: true })) && unpack(plain).every(f => !('nonlethal' in f)));
   for (const buttons of ['10000000', '10000001', '11111111']) assert.throws(() => unpack(wire(1, '1000' + '1' + buttons + '000')), bad, buttons);
   assert.ok(unpack(wire(1, '1000' + '1' + '00000010' + '000'))[0].dodge); // the same record without the bit is fine
-  assert.equal(TAPE, '2'); assert.throws(() => unpack('1' + plain.slice(1)), bad);
+  assert.equal(TAPE, '3'); for (const old of ['1', '2', '4']) assert.throws(() => unpack(old + plain.slice(1)), bad);
+});
+
+test('the two orders to who walks with you cross the wire as one press, never as something held; 38 to 61 stay refused', () => {
+  const frames = [{ skill: 62 }, {}, { skill: 63, x: .4, attack: true }, { skill: 63 }, { skill: 37, held: 37 }];
+  assert.deepEqual(unpack(record(frames)), frames.map(canonicalInput));
+  for (let id = 38; id < 65; id++) {
+    if (id !== 62 && id !== 63) assert.throws(() => createTape().push({ skill: id }), bad, 'skill ' + id);
+    assert.throws(() => createTape().push({ held: id }), bad, 'held ' + id);
+    if (id > 63) continue;
+    const bits = id.toString(2).padStart(6, '0'), start = '1000' + '1' + '00000000';
+    if (id < 62) assert.throws(() => unpack(wire(1, start + '001' + bits)), bad); else assert.equal(unpack(wire(1, start + '001' + bits))[0].skill, id);
+    assert.throws(() => unpack(wire(1, start + '010' + bits)), bad);
+  }
 });

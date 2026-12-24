@@ -33,7 +33,7 @@ export function createCombat({ player, enemies, companions = [], stats = {}, see
     player, hero, enemies: hostiles, primary: hostiles[0], target: hostiles[0], aim: player.yaw || 0, locked: false,
     companions: companions.slice(0, 3).map(companion),
     stats: st, seed, rand: rng(seed), floor, visible, nonlethal, result: null,
-    t: 0, frame: 0, warnings: [], fields: [], events: [],
+    t: 0, frame: 0, quiet: 0, hold: false, warnings: [], fields: [], events: [],
     preview: (id, aim) => preview(F, id, aim),
     step(input = {}) {
       F.events.length = 0;

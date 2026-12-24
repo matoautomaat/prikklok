@@ -174,15 +174,13 @@ test('straight back, too soon again or in the second place: no answer; the openi
   assert.deepEqual(track([pet]), track([]));
 });
 
-test('companions keep helping to the end, but the last blow is yours', () => {
+test('companions help to the end, also with the last blow, and it is won once', () => {
   const F = make({ z: 2, companions: [{ id: 'v', species: 'vonkel' }, pet, { id: 'l', species: 'lumi' }] });
   F.primary.rest = 60; F.primary.stationary = true;
-  const run = n => { const seen = new Set(); for (let i = 0; i < n; i++) { F.step(); for (const e of F.events) seen.add(e.type); } return seen; };
   const from = []; for (let i = 0; i < 400; i++) { F.step(); for (const e of F.events) if (e.type === 'arc') from.push(e.by?.id); }
   assert.ok(from.length && from.every(id => id === 'v'), 'the picture knows who it was');
-  F.primary.hp = Math.floor(F.primary.max * .19); const hp = F.primary.hp, late = run(900);
-  assert.equal(F.primary.hp, hp, 'no companion finishes it'); assert.ok(!late.has('arc')); assert.ok(late.has('splash'), 'the others still help');
-  F.primary.hp = 1; F.step({ attack: true }); run(15); assert.equal(F.result, 'win');
+  F.primary.hp = 5; let deaths = 0, by; for (let i = 0; i < 900; i++) { F.step(); for (const e of F.events) if (e.type === 'death') { deaths++; assert.equal(F.result, 'win'); } else if (e.type === 'arc') by = e.by.id; }
+  assert.equal(deaths, 1); assert.equal(by, 'v'); assert.equal(F.primary.hp, 0); assert.ok(!F.warnings.length);
 });
 
 test('with a wall between you the animal comes round it, always the same way for the same seed', () => {
