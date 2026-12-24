@@ -30,7 +30,6 @@ export function fightPath(C, setup, player = newRunner('me'), live = null) {
   }
   function contact(input) {
     if (player.dead > 0 || !Number.isFinite(player.x + player.y + player.z)) bad('far');
-    F.nonlethal = input.nonlethal;
     return F.step(input);
   }
   function advance(input) {

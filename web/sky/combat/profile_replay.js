@@ -3,7 +3,7 @@
 // platforms and hazards, so concurrent fights never share their simulation state.
 import { combatGround } from './profile_ground.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
-import { createTape, decodeTape } from './profile_codec.js';
+import { decodeTape } from './profile_codec.js';
 import { poseCourse } from '../kit.js';
 import { MAX_STEPS } from './rules.js';
 export { MAX_STEPS };
@@ -26,7 +26,7 @@ export function localEngine(C) {
   return {
     practice: true,
     spawn: (args, target, now) => spawn(args, target, now, C),
-    replay: (f, tape, failed, max, prefix) => replay(f, tape, failed, max, prefix, true),
+    replay: (f, tape, max) => replay(f, tape, max, true),
   };
 }
 const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y, a.z - b.z);
@@ -69,14 +69,7 @@ export async function spawn({ land, player, enemies, version, map }, target, now
   return { start, enemies: list, version, map, clock };
 }
 
-// A failed song commits the inputs already paid for. The next attempt may
-// extend those controls, never replace them with a different battle history.
-async function fingerprint(text) {
-  const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
-  return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
-}
-
-export async function replay(f, tape, failed, maxSteps, prefix, local = false) {
+export async function replay(f, tape, maxSteps, local = false) {
   if (f.setup.version !== HUNT_VERSION || f.setup.start == null) bad('old');
   const limit = Math.min(maxSteps, MAX_STEPS);
   if (!Number.isInteger(limit) || limit < 1) bad();
@@ -86,15 +79,12 @@ export async function replay(f, tape, failed, maxSteps, prefix, local = false) {
   const C = await terrain(f.land);
   const { F, advance } = fightPath(C, f.setup);
   const casts = new Set(), reactions = new Set();
-  const committed = failed.at(-1), history = committed ? createTape() : null;
-  let attempt = 0, since = local ? performance.now() : 0;
+  let since = local ? performance.now() : 0;
   for (let frame = first; !frame.done; frame = inputs.next()) {
     const input = frame.value;
     if (F.result || F.frame >= limit) bad();
     if (input.skill && !F.stats.skills.includes(input.skill) || input.held && !F.stats.skills.includes(input.held)) bad();
-    if (history && F.frame < committed) history.push(input);
     advance(input);
-    if (F.frame === committed && await fingerprint(history.encode()) !== prefix) bad('old');
     if (local && F.frame % 16 === 0 && performance.now() - since > 3) {
       if (globalThis.scheduler?.yield) await globalThis.scheduler.yield();
       else await new Promise(done => setTimeout(done, 0));
@@ -104,14 +94,7 @@ export async function replay(f, tape, failed, maxSteps, prefix, local = false) {
       if (ev.type === 'cast') casts.add(ev.skill);
       if (ev.type === 'reaction') reactions.add(ev.name);
     }
-    while (failed[attempt] === F.frame) {
-      if (!F.primary.canCapture || F.result) bad();
-      F.capture(false); attempt++;
-    }
   }
-  if (!F.frame || attempt !== failed.length) bad();
-  const e = F.primary;
-  return { tick: F.frame, result: F.result, phase: e.phase, canCapture: e.canCapture,
-    prefix: e.canCapture ? await fingerprint(tape) : undefined, left: e.hp / e.max,
-    status: !!(e.stun || e.burn || e.frost || e.shock), casts: [...casts], reactions: [...reactions] };
+  if (!F.frame) bad();
+  return { tick: F.frame, result: F.result, phase: F.primary.phase, casts: [...casts], reactions: [...reactions] };
 }

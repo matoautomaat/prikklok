@@ -14,7 +14,7 @@ import { beginCombat } from '../../web/sky/combat/profile_record.js';
 import { MAX_STEPS } from '../../web/sky/combat/rules.js';
 import { serverEngine } from '../../supabase/functions/echo/sky/combat/profile_server.js';
 
-const ticks = MAX_STEPS - 1; // the last moment you can still sing
+const ticks = MAX_STEPS - 1; // the step after this one ends every fight
 function pilot(F) {
   // Circle the platform with an analog stick. Vary radius and pace, reverse
   // direction, and dodge inward as a hostile attack approaches its active frame.
@@ -28,8 +28,7 @@ function pilot(F) {
   const angle = Math.atan2(dx, dz) + sign * (Math.PI/2 + inward + (dodge ? .48 : 0));
   const strength = .8 + .17 * Math.sin(frame / 85);
 
-  // Raijin starts without nonlethal protection. Pace the arrows for a catch
-  // and stop firing at low HP. Only the normal control inputs change the fight.
+  // Pace the arrows and stop firing at low HP, so the fight lasts to the end. Only the normal control inputs change the fight.
   const fire = primary.hp > primary.max * Math.max(.2, 1.04 - .9 * frame / 6700);
   let skill = 0;
   if (frame % 1200 === 33) skill = 23;                         // barrier
@@ -142,28 +141,29 @@ async function run(t, noisy) {
   assert.deepEqual(casts, new Set([1, 7, 19, 23]));
   assert.ok(reactions.has('surge') && counts.phase === 2);
   assert.equal(F.primary.phase, 3);
-  assert.ok(F.primary.canCapture && F.hero.hp > 0);
+  assert.ok(F.primary.hp > 0 && F.hero.hp > 0);
+  duel.prepare(pilot(F), I); W.step(hands); W.ev.length = 0; duel.step();
+  assert.equal(F.result, 'escape', 'two minutes are over');
+  const crystals = store.state.bag.crystals, creatures = store.state.creatures.length;
   now += 120000;
-  const caught = await duel.finish([0, 0, 0], 'paper');
+  const over = await duel.finish();
   assert.equal(requests[0].action, 'hunt');
   assert.ok(requests.slice(1).every(r => r.action === 'huntEnd'));
   if (noisy) assert.ok(requests.length >= 3);
   else assert.equal(requests.length, 2, 'one start and one settlement, no parts');
   assert.equal(reviews.length, 1);
   const [verified] = reviews;
-  assert.equal(verified.tick, ticks);
+  assert.equal(verified.tick, MAX_STEPS);
   assert.equal(verified.phase, F.primary.phase);
   assert.equal(verified.left, F.primary.hp / F.primary.max);
-  assert.equal(verified.canCapture, true);
-  assert.equal(verified.result, null);
+  assert.equal(verified.result, 'escape');
   assert.deepEqual(new Set(verified.casts), casts);
   assert.deepEqual(new Set(verified.reactions), reactions);
-  assert.ok(caught.ok && caught.how === 'caught' && !caught.loot);
-  assert.equal(caught.creature.species, 'inkra');
-  assert.equal(store.state.hero.catches, 1);
-  assert.equal(store.state.bag.crystals, 4);
-  assert.equal(store.state.creatures.length, 2);
-  assert.equal(db.dump().fights[duel.hunt].result.how, 'caught');
+  assert.ok(!over.won && !over.loot && !over.heroXP && !over.creature, 'walking away pays nothing');
+  assert.ok(!store.state.hero.wins && !store.state.hero.catches);
+  assert.equal(store.state.bag.crystals, crystals);
+  assert.equal(store.state.creatures.length, creatures);
+  assert.equal(db.dump().fights[duel.hunt].result.how, over.how);
   t.diagnostic(JSON.stringify({ finishBytes: requests.slice(1).map(r => r.bytes), moving, metres: Math.round(distance),
     swings: counts.swing, casts: counts.cast, dodges: counts.dodge, verified: verified.tick }));
 }

@@ -3,6 +3,7 @@
 import { floorAt } from '../sim.js';
 import { heading, clear, turn } from '../camera.js';
 import { BY_ID } from '../echo/rules/species.js';
+import { MATERIALS } from '../echo/rules/catch.js';
 import { heroOf, statsOf, ITEMS } from './profile.js';
 import { beginCombat } from './profile_record.js';
 import { createCombatView } from './view.js';
@@ -26,8 +27,8 @@ export function createHunt(context) {
   const { root, C, w, p, me, parts, input, store, beasts, cam, ui, hunt, land, bosses = true, available, set, refused, t, audio } = context;
   const zh = t.lang === 'zh', word = (nl, cn) => zh ? cn : nl;
   const hero = () => heroOf(store.state);
-  const settings = { assist: 1, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, particles: 'auto', shake: true, spare: true, lantern: 'none', pad: { ...PAD } };
-  try { const v = JSON.parse(localStorage.getItem(optionsKey)); if (v) Object.assign(settings, v, { pad: { ...PAD, ...v.pad } }); } catch { /* private window */ }
+  const settings = { assist: 1, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, particles: 'auto', shake: true, pad: { ...PAD } };
+  try { const v = JSON.parse(localStorage.getItem(optionsKey)); if (v) { for (const k in settings) if (k !== 'pad' && k in v) settings[k] = v[k]; for (const k in PAD) if (Number.isInteger(v.pad?.[k])) settings.pad[k] = v.pad[k]; } } catch { /* private window */ }
   const saveSettings = () => { try { localStorage.setItem(optionsKey, JSON.stringify(settings)); } catch { /* temporary */ } };
   const floor = (x, z, y) => floorAt(C, x, z, y + .15);
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
@@ -45,13 +46,14 @@ export function createHunt(context) {
   function tell({ answer: a, code }) {
     if (code) {
       if (code !== 'network' && code !== 'kept') ui.say(code === 'old' ? word('Het spel is vernieuwd. Je laatste gevecht telt niet meer mee', '游戏已更新，上一场战斗无法计入') : word('Je laatste gevecht kon niet meer meetellen', '上一场战斗已失效，无法计入'), { icon: 'paw', ms: 4200 });
-    } else if (a.creature) {
+    } else if (a.creature) { // caught in a fight, before that became something else
       if (parts.wild?.list.has(a.wild)) parts.wild.take(a.wild);
       ui.say(t('say.friend', { n: hud.name(a.creature) }), { icon: 'heart', ms: 4200 });
-    } else if (a.won) ui.say(word('Je gevecht telt mee', '战斗已计入') + spoils(a), { icon: 'grow', ms: 4200 });
-    else if (a.ok === false) ui.say(word('Het dier is ontsnapt', '它挣脱了'), { icon: 'paw' });
+    } else if (a.won) ui.say([word('Je gevecht telt mee', '战斗已计入'), spoils(a)].filter(Boolean).join('  ·  '), { icon: 'grow', ms: 4200 });
   }
-  const spoils = a => (a.heroXP ? '  ·  +' + a.heroXP + ' XP' : '') + (ITEMS[a.loot] ? '  ·  ' + t.of(ITEMS[a.loot].name) : '');
+  // What an animal leaves behind: for making lanterns, never the animal itself.
+  const materials = a => Object.entries(a?.got?.stones || {}).filter(([k, n]) => MATERIALS[k] && n > 0).map(([id, n]) => ({ id, n, name: t.of(MATERIALS[id].name), color: MATERIALS[id].color }));
+  const spoils = a => [a.heroXP && '+' + a.heroXP + ' XP', ITEMS[a.loot] && t.of(ITEMS[a.loot].name), ...materials(a).map(m => '+' + m.n + ' ' + (zh ? m.name : m.name.toLowerCase()))].filter(Boolean).join('  ·  ');
   function older() { for (const o of store.late?.() || []) if (!disposed) tell(o); }
   // You walk on; what the service says comes when it comes.
   function follow(answer) {
@@ -65,16 +67,12 @@ export function createHunt(context) {
   };
   const back = () => {
     if (journal.open) { journal.hide(); input.surface(null); controller.reset(); return; }
-    if (F && !ending && !F.capturing) menu('settings');
+    if (F && !ending) menu('settings');
   };
   const journal = createJournal({ ...context, settings, saveSettings, word, back, fighting: () => !!F,
     leave: () => { back(); controller.escape(); } });
-  const hud = createHud({ ...context, settings, word, menu, back, start, capture, spare() {
-    if (!F?.primary.capturable || journal.open || F.capturing || ending) return;
-    F.nonlethal = !F.nonlethal;
-    if (encounter.wild) { settings.spare = F.nonlethal; saveSettings(); }
-  } });
-  const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: () => F, available, menu, start, capture, back, paused: () => journal.open });
+  const hud = createHud({ ...context, settings, word, menu, back, start });
+  const controller = createController({ root, input, cam, settings, skills: () => options.stats.skills, fight: () => F, available, menu, start, back, paused: () => journal.open });
   const challenge = () => {
     if (!bosses || land !== 'isles' || blocked() || !p.ground || cooldown > 0) return null;
     const x = 54, z = -20, y = floor(x, z, 2.4);
@@ -145,7 +143,7 @@ export function createHunt(context) {
       if (!n.B) await beasts.load(primary.species);
       if (disposed) return;
       slowly = setTimeout(() => line.busy(true), 1200);
-      duel = await beginCombat(store, { W: context.W, player: p, enemies, nonlethal: settings.spare, land, C });
+      duel = await beginCombat(store, { W: context.W, player: p, enemies, land, C });
       clearTimeout(slowly); line.busy(false);
       if (disposed) { duel.retreat().catch(() => {}); return; }
       // A downloaded model can still be masked while its shader compiles.
@@ -167,19 +165,17 @@ export function createHunt(context) {
     } finally {
       clearTimeout(slowly); line.busy(false);
       // Not awaited: without a line it waits in the queue behind the fight itself, and you walk on.
-      if (duel && !result?.won && result?.how !== 'caught' && result?.how !== 'lost') duel.retreat().catch(() => {});
+      if (duel && !result?.won && result?.how !== 'lost') duel.retreat().catch(() => {});
       if (n.B && F) n.B.root.userData.first = previousPriority;
       preparing = false;
       if (visitor) {
         visitor.inCombat = false; parts.wild.hold(q.id, false);
-        // A charge can end metres from the nest. Hand the actual final spot
-        // back before take() records where the new walking companion appears.
+        // A charge can end metres from the nest: it goes on from where it really stands.
         const e = F?.primary;
         if (visitor.b && valid(e?.y)) parts.wild.nav.put(visitor.b, e.x, e.y, e.z, e.yaw);
-        if (result?.how === 'caught') parts.wild.take(q.id);
-        else if (result?.won) parts.wild.scare(q.id);
+        if (result?.won) parts.wild.scare(q.id);
       }
-      if (!disposed && n.B && result?.how !== 'caught') {
+      if (!disposed && n.B) {
         n.B.fade(1).glow(0).walk(0).lookAt(null);
         if (n.giant) n.B.place(n.x, n.y, n.z, n.yaw);
       }
@@ -188,40 +184,7 @@ export function createHunt(context) {
       F = duel = encounter = resolve = null; ending = active = false; cooldown = .9; training = null;
       if (!disposed) {
         cam.view = null; cam.pitch = lastPitch; cam.shake = previousShake; cam.glide(.55);
-        root.classList.remove('rt-live', 'rt-casting'); hud.end(); if (journal.open) back(); input.reset(); controller.reset(); refresh();
-      }
-    }
-  }
-  async function capture() {
-    if (!F?.primary.canCapture || F.capturing || ending || journal.open) return;
-    if (!store.state.bag.crystals) return hud.notice(word('Geen kristallen', '水晶不足'));
-    const battle = F, subject = models.get(F.primary.id);
-    if (!subject || !parts.befriend) return;
-    cam.view = null; F.capturing = true; controller.reset(); input.reset(); root.classList.add('rt-casting');
-    let song = null;
-    try {
-      const ans = await parts.befriend.play(encounter.wild || F.primary, subject, { taps: taps => (song = duel.finish(taps, store.state.bag.lanterns?.[settings.lantern] ? settings.lantern : undefined)) });
-      if (disposed || F !== battle) { if (song && !disposed) follow(song); return; }
-      if (ans?.ok) {
-        F.capture(true);
-        audio.play('finish'); ui.say(t('say.friend', { n: hud.name(F.primary) }), { icon: 'heart' });
-        resolve({ ...ans, how: 'caught' }); return;
-      }
-      if (!ans?.stopped && ans?.ok === false) F.capture(false);
-      hud.notice(word('Ontsnapt · probeer opnieuw', '挣脱了，再试一次'));
-    } catch (e) {
-      if (disposed || F !== battle) return;
-      // No answer to the song: it is kept and sent again. A fight cannot go on before the service has said how it ended.
-      if (song && (duel.waiting || e?.code === 'kept')) { ending = true; follow(song); resolve({ how: 'waiting' }); }
-      else if (song && e?.code === 'old') { ending = true; line.renew(); resolve({ how: 'left' }); }
-      else if (song && e?.code === 'gone') { ending = true; tell(e); resolve({ how: 'left' }); }
-      else refused(e);
-    }
-    finally {
-      if (battle === F && !disposed) {
-        F.capturing = false;
-        if (F.primary.boss === 'raijin') subject.scale(1.75);
-        input.reset(); root.classList.remove('rt-casting'); cam.glide(.45);
+        root.classList.remove('rt-live'); hud.end(); if (journal.open) back(); input.reset(); controller.reset(); refresh();
       }
     }
   }
@@ -250,8 +213,10 @@ export function createHunt(context) {
         if (disposed || battle !== F) return;
         restore(); ui.cloud(false, true); ui.say(t('lost'), { icon: 'heart' });
       } else {
-        if (item && encounter.wild) showLoot = item.id;
-        audio.play('finish'); if (a) ui.say('+' + (a.heroXP || 0) + ' XP' + (item ? '  ·  ' + t.of(item.name) : ''), { icon: 'grow' });
+        audio.play('finish');
+        // The small win card is part of the picture (interface.js). Without it: one line, and the new equipment opens.
+        if (a && hud.won) hud.won({ xp: a.heroXP || 0, item: item || null, materials: materials(a) });
+        else if (a) { if (item && encounter.wild) showLoot = item.id; ui.say(spoils(a), { icon: 'grow', ms: 4200 }); }
       }
       resolve({ ...a, won: !lost, how: lost ? 'lost' : 'won' });
     } catch (e) {
@@ -266,7 +231,7 @@ export function createHunt(context) {
   const direction = {};
   function move(r, I) {
     I.runScale = 1; I.slide = I.jump = false; I.x = I.z = 0;
-    if (!F || F.capturing || ending) return;
+    if (!F || ending) return;
     next = controller.read();
     heading(cam.now?.yaw ?? cam.yaw, r.x, r.z, direction);
     const scale = Math.max(1, Math.hypot(direction.x, direction.z));
@@ -275,7 +240,7 @@ export function createHunt(context) {
     duel.prepare(next, I);
   }
   function step() {
-    if (!F || F.capturing || ending || !next) return;
+    if (!F || ending || !next) return;
     if (p.dead > 0) { resolve({ how: 'left' }); return; }
     for (const e of F.enemies) {
       let a = prev.get(e.id); if (!a) prev.set(e.id, a = {});
@@ -318,7 +283,7 @@ export function createHunt(context) {
       if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
       hud.explore(!blocked(), cursor);
       if (showLoot && !blocked()) { menu('gear', showLoot); showLoot = null; }
-    } else if (!F.capturing) {
+    } else {
       for (const e of F.enemies) {
         const B = models.get(e.id) || createBody(e), b = prev.get(e.id) || e;
         B.place(mix(b.x, e.x, a), mix(b.y + (b.lift || 0), e.y + (e.lift || 0), a), mix(b.z, e.z, a), b.yaw + turn(e.yaw - b.yaw) * a);
@@ -327,13 +292,13 @@ export function createHunt(context) {
       camera(dt, L); hud.update(F, events);
     }
     options.low = settings.particles === 'low' || settings.particles === 'auto' && w.tier === 'low';
-    options.reduced = settings.reduced; options.aim = F && !F.capturing ? controller.preview : null;
-    view.frame(F?.capturing ? null : F, journal.open ? 0 : dt, events, options);
+    options.reduced = settings.reduced; options.aim = F ? controller.preview : null;
+    view.frame(F, journal.open ? 0 : dt, events, options);
     events.length = 0;
   }
   // Called after the renderer has updated both projection and layer masks.
   function presented() {
-    if (!F || F.capturing) return;
+    if (!F) return;
     hud.project(F, models);
     if (!preparing) return;
     for (const e of F.enemies) if (!ready(models.get(e.id), w)) {
@@ -343,13 +308,13 @@ export function createHunt(context) {
     preparing = false;
   }
   older();
-  return { meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get paused() { return preparing || journal.open || !!F?.capturing || ending; },
+  return { meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get paused() { return preparing || journal.open || ending; },
     get fight() { return F; }, get settings() { return settings; },
     pose(X, dt, alpha) {
       options.alpha = alpha;
-      view.pose(F?.capturing ? null : F, X, dt, options);
+      view.pose(F, X, dt, options);
     },
-    stop() { if (F?.capturing) parts.befriend?.stop(); resolve?.({ how: 'left' }); },
+    stop() { resolve?.({ how: 'left' }); },
     dispose() { disposed = true; this.stop(); off(); controller.dispose(); journal.dispose(); hud.dispose(); view.dispose(); line.dispose(); },
   };
 }

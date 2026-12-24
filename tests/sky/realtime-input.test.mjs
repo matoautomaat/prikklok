@@ -5,7 +5,7 @@ import { createController, PAD } from '../../web/sky/combat/controller.js';
 import { createCombat } from '../../web/sky/combat/rules.js';
 
 function setup() {
-  const root = new EventTarget(), win = new EventTarget(), state = { active: true, paused: false, taps: 0 };
+  const root = new EventTarget(), win = new EventTarget(), state = { active: true, paused: false };
   root.ownerDocument = { defaultView: win };
   root.classList = { toggle() {}, remove() {} };
   const fight = createCombat({
@@ -19,7 +19,7 @@ function setup() {
   const c = createController({
     root, settings, cam, skills: () => [1, 7, 6, 8], input: { tick() {} },
     fight: () => state.active ? fight : null, available: () => !state.active,
-    paused: () => state.paused, start() { state.active = true; }, capture() { state.taps++; },
+    paused: () => state.paused, start() { state.active = true; },
     menu(k) { state.tab = k; }, back() { state.paused = !state.paused; },
   });
   const fire = (on, type, more) => on.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), more));
@@ -80,15 +80,15 @@ test('controller remaps follow assigned buttons, release when unplugged and tole
   const { c, win, settings, state, key } = setup();
   const g = { connected: true, buttons: [] };
   win.navigator.getGamepads = () => [null, g];
-  Object.assign(settings.pad, { skill2: 3, capture: 6 });
+  Object.assign(settings.pad, { skill2: 3, capture: 6 }); // saved before catching left the fight
   g.buttons[3] = { pressed: true };
   assert.equal(c.read().skill, 6); assert.equal(c.read().held, 6);
   g.connected = false; assert.equal(c.read().held, 0);
-  g.connected = true; g.buttons[6] = { pressed: true };
-  c.read(); c.read(); assert.equal(state.taps, 1);
+  g.connected = true; g.buttons = []; g.buttons[6] = { pressed: true };
+  assert.deepEqual(c.read(), { assist: .5, held: 0 });
   win.navigator.getGamepads = () => { throw new Error('Denied'); };
   assert.equal(c.read().held, 0);
-  state.paused = true; key('KeyE'); key('KeyJ'); assert.equal(state.taps, 1); assert.ok(!c.read().attack);
+  state.paused = true; key('KeyE'); key('KeyJ'); assert.ok(!c.read().attack);
   key('Escape'); assert.equal(state.paused, false);
   state.active = false; key('KeyK'); assert.equal(state.tab, 'skills');
   key('KeyJ'); assert.ok(state.active); assert.ok(!c.read().attack);

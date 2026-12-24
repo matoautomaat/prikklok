@@ -259,8 +259,8 @@ export function createCombatView({ w, you, audio, beast = () => null, floor = (x
     const B = beast(e);
     if (!B || !e.hp) return;
     express(B, e, F.warnings.find(s => s.source === e), dt);
-    if (F.target === e || e.canCapture) {
-      const color = e.canCapture ? INK.wind : 0xffef93, r = max(.56, min(2, (B.r || .5) * 1.26));
+    if (F.target === e) {
+      const color = 0xffef93, r = max(.56, min(2, (B.r || .5) * 1.26));
       for (let i = 0; i < 3; i++) ink.loop(e, .091, r, .113, color, 1, i * TAU / 3 + age * .51, 1.66);
     }
     if (e.wet || e.burn || e.shock) {

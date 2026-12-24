@@ -78,21 +78,18 @@ test('an ally wets a group, every chain prefers wet targets, no repeats, line of
   assert.equal(F.hero.action, null);
 });
 
-test('nonlethal takes precedence over burns, delayed copies and support, capture and defeat are exclusive', () => {
-  const F = make({ stats: { perk: 'echo' }, companions: [{ species: 'vonkel' }] });
-  F.primary.hp = 5;
-  F.step({ skill: 6 }); const hits = steps(F, 155, i => ({ attack: i === 33 }));
-  assert.equal(hits.filter(e => e.type === 'protected').length, 1);
-  assert.equal(F.primary.hp, 1); assert.ok(F.primary.canCapture);
-  F.capturing = true;
-  const at = F.frame;
-  steps(F, 60, { attack: true }); assert.equal(F.frame, at);
-  assert.ok(F.capture(false)); assert.ok(F.hero.safe);
-  assert.ok(F.capture(true)); assert.equal(F.result, 'capture');
-  assert.equal(F.step({ attack: true }), 'capture');
-  const G = make({ nonlethal: false });
-  G.primary.hp = 1; G.step({ attack: true }); steps(G, 15);
-  assert.equal(G.result, 'win'); assert.equal(G.capture(true), false);
+test('a fight is only a fight: burns and delayed copies win it, nothing holds the animal back or asks to catch it', () => {
+  // also when an older page or a made-up recording asks for it
+  for (const nonlethal of [undefined, false, true]) {
+    const F = make({ nonlethal, stats: { perk: 'echo' }, enemies: [{ species: 'vonkel', id: 'one', x: 0, y: 0, z: 2, capturable: true }] });
+    F.primary.hp = 5;
+    F.step({ skill: 6 }); const hits = steps(F, 155, i => ({ attack: i === 33 }));
+    assert.equal(F.result, 'win'); assert.equal(F.primary.hp, 0);
+    assert.equal(hits.filter(e => e.type === 'death').length, 1);
+    assert.ok(!hits.some(e => e.type === 'protected'));
+    assert.equal(F.capture, undefined); assert.ok(!F.primary.canCapture);
+    const at = F.frame; assert.equal(F.step({ attack: true }), 'win'); assert.equal(F.frame, at);
+  }
 });
 
 test('30, 60 and 120 Hz draws agree on input, lock, contact, defeat and restart ticks', () => {
@@ -165,13 +162,11 @@ test('no ledge pull from a sprint, no crossing a hole via blink or a wall via da
   }
 });
 
-test('two active minutes bound the recording without truncating a paused song', async () => {
+test('two active minutes bound the recording', async () => {
   const { MAX_STEPS } = await import('../../web/sky/combat/rules.js');
   const F = make({ stats: { hp: 100000 } });
   assert.equal(MAX_STEPS, 7200);
   for (let i = 0; i < MAX_STEPS - 1; i++) F.step();
-  assert.equal(F.result, null);
-  F.capturing = true; F.step(); F.capturing = false;
   assert.equal(F.result, null);
   assert.equal(F.step(), 'escape');
   assert.equal(F.warnings.length + F.fields.length, 0);

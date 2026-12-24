@@ -25,8 +25,8 @@ import { AGAIN, AGAIN_AFTER, ALL_FIVE, FIRST_FOUR, GIANT, GIANTS, HINT_AFTER, HI
 import { found, settle, takeCat, openChest, meetSomebody, isCat, isChest, strongest, catsOf, CATS } from './treasures.js';
 import { GUARD, guardAgain, guardTeam } from './guards.js';
 import { LANDS } from './lands.js';
-import { heroOf, changeHero, gain } from './hero.js';
-import { beginHunt, endHunt, shelve, tidyHunts } from './hunt.js';
+import { heroOf, changeHero, gain, befriended } from './hero.js';
+import { beginHunt, endHunt, known, leaves, shelve, tidyHunts } from './hunt.js';
 import * as WORLD from './homes.js';
 
 export const REFUSALS = ['bad', 'slow', 'not_started', 'started', 'gone', 'no_crystals', 'no_dumplings', 'spar_first', 'full', 'need_three', 'not_ready', 'locked', 'not_yours', 'last_three', 'not_now', 'tune', 'old'];
@@ -128,7 +128,7 @@ export function createCore(db, world = WORLD, realtime = null) {
       return {};
     },
     async hunt(x) { return beginHunt(x, { wildFor, engine: await realtime?.() }); },
-    async huntEnd(x) { return endHunt(x, { engine: await realtime?.(), chanceOf, fresh, giantResult }); },
+    async huntEnd(x) { return endHunt(x, { engine: await realtime?.(), fresh, giantResult }); },
     async start(x) {
       const { p } = x, species = x.args.species;
       if (p.started) no('started');
@@ -424,12 +424,12 @@ export function createCore(db, world = WORLD, realtime = null) {
         } else if (how === 'lost') p.lost[t.id] = (p.lost[t.id] ?? 0) + 1;
       } else {
         if (how === 'caught') { out.creature = await x.bring(w); if (p.hold?.id === w.id) p.hold = null; }
-        else if (how === 'beaten') { // it sits down beside you for a while: one lantern, with a better chance
+        else if (how === 'beaten') { // it goes home; what you learnt of its kind helps a later lantern a little
           x.star(w.species, 'beaten');
-          p.beat = { ...w, until: now + SITS };
           p.gone = fresh([...p.gone, w.id], now);
-          out.got = x.give(w.elder ? { shards: { [wants(x)]: 4 }, stones: { star: 1 } } : { shards: { [wants(x)]: 1 } });
-          x.part('beat', 'gone');
+          out.got = x.give({ shards: { [wants(x)]: w.elder ? 4 : 1 }, stones: { ...leaves(x, w), ...(w.elder ? { star: 1 } : {}) } });
+          known(x, w.species);
+          x.part('gone');
         }
         if (how !== 'caught' && Object.keys(thrown).length) x.knows(w.species);
         x.part('hold');
@@ -579,6 +579,7 @@ export function createCore(db, world = WORLD, realtime = null) {
         p.gone = fresh([...p.gone, w.id], now);
         x.part('gone');
         x.star(w.species, 'caught');
+        if (p.hero) { befriended(p.hero); x.part('hero'); }
         return c;
       };
       x.party = () => p.party.map(id => list.find(c => c.id === id)).filter(Boolean).map(c => ({ id: c.id, ...small(c), ...(c.moves ? { moves: c.moves } : {}), ...(c.left !== undefined ? { left: c.left } : {}), ...(c.used ? { used: c.used } : {}) }));

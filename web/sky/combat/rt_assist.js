@@ -6,6 +6,7 @@ import { field, hit, heal } from './rt_hits.js';
 
 // Porsela as the first companion: dodge sideways across a close attack and she tips her vase over the place you left.
 export const POUR = { cd: 6, reach: 5, delay: .05, life: 2, range: 1, wet: 3 };
+const LAST = .2; // under this part of its strength they hold back: the last blow is yours
 const familyOf = c => c.family || BY_ID[c.species]?.family;
 const leads = (c, i) => !i && c.species === 'porsela';
 
@@ -65,7 +66,7 @@ export function assist(F) {
     else if (type?.role === 'guardian') {
       h.shield = Math.max(h.shield, 7); h.shieldMax = Math.max(h.shieldMax, h.shield);
       emit(F, 'shield', F.player, { from });
-    } else {
+    } else if (target.hp > LAST * target.max) {
       const element = ({ ember: 'fire', storm: 'wind', dusk: 'shadow', bloom: 'physical' })[family] || 'physical';
       emit(F, 'arc', target, { from, element });
       hit(F, target, 6, element, 0, { from });

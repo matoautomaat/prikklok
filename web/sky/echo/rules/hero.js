@@ -192,7 +192,8 @@ function loot(h, boss, roll) {
   return pick(missing.length ? missing : pool);
 }
 // Called once, only after the outcome and casts have been recomputed from the fight.
-export function reward(h, { boss, level, caught, casts, reactions }, roll) {
+// plain: a fight from before an update that nobody can recompute: experience, no equipment.
+export function reward(h, { boss, level, casts, reactions, plain }, roll) {
   const out = { heroXP: (boss ? 115 : 35) + level * (boss ? 4 : 2) };
   gain(h, out.heroXP);
   for (const skill of new Set(casts)) {
@@ -200,16 +201,15 @@ export function reward(h, { boss, level, caught, casts, reactions }, roll) {
     h.mastery[skill] = Math.min(5, Math.floor(h.uses[skill] / 2));
   }
   for (const name of reactions) if (!h.discoveries.includes(name)) h.discoveries.push(name);
-  if (caught) {
-    h.catches++;
-    if (boss === 'raijin') h.raijinCaught = true;
-    if (h.quest === 2) { h.quest = 3; h.sovereign = true; give(h, 'titan'); }
-  } else {
-    h.wins++;
-    out.loot = give(h, loot(h, boss, roll));
-    if (boss) h.bosses[boss] = (h.bosses[boss] || 0) + 1;
-    if (boss === 'raijin' && !h.quest) h.quest = 1;
-    if (boss === 'sovereign' && h.quest === 1) h.quest = 2;
-  }
+  h.wins++;
+  if (!plain) out.loot = give(h, loot(h, boss, roll));
+  if (boss) h.bosses[boss] = (h.bosses[boss] || 0) + 1;
+  if (boss === 'raijin' && !h.quest) h.quest = 1;
+  if (boss === 'sovereign' && h.quest === 1) h.quest = 2;
   return out;
+}
+// A new friend, made with a lantern outside a fight: the last step of the hero's story.
+export function befriended(h) {
+  h.catches++;
+  if (h.quest === 2) { h.quest = 3; h.sovereign = true; give(h, 'titan'); }
 }

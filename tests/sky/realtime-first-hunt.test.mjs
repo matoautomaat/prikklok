@@ -1,5 +1,5 @@
 // The first hunt: what you see is what hurts, the first blow is the animal's own, one early press is kept,
-// and the companions help until the animal can be caught.
+// and the companions help while the last blow stays yours.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCombat, contains, TIMING } from '../../web/sky/combat/rules.js';
@@ -174,13 +174,12 @@ test('straight back, too soon again or in the second place: no answer; the openi
   assert.deepEqual(track([pet]), track([]));
 });
 
-test('companions stop when it can be caught, their beat waits, and a blow on its way does not land', () => {
+test('companions keep helping to the end, but the last blow is yours', () => {
   const F = make({ z: 2, companions: [{ id: 'v', species: 'vonkel' }, pet, { id: 'l', species: 'lumi' }] });
   F.primary.rest = 60; F.primary.stationary = true;
-  for (let i = 0; i < 100; i++) F.step();
-  F.primary.hp = Math.floor(F.primary.max * .28); F.step(); assert.ok(F.primary.canCapture);
-  const hp = F.primary.hp, waits = F.companions.map(c => c.next - F.t);
-  for (let i = 0; i < 900; i++) { F.step(); assert.ok(!F.events.some(e => ['arc', 'hit', 'splash', 'pour'].includes(e.type))); }
-  assert.equal(F.primary.hp, hp);
-  F.companions.forEach((c, i) => assert.ok(Math.abs(c.next - F.t - waits[i]) < 1e-6));
+  const run = n => { const seen = new Set(); for (let i = 0; i < n; i++) { F.step(); for (const e of F.events) seen.add(e.type); } return seen; };
+  assert.ok(run(400).has('arc'));
+  F.primary.hp = Math.floor(F.primary.max * .19); const hp = F.primary.hp, late = run(900);
+  assert.equal(F.primary.hp, hp, 'no companion finishes it'); assert.ok(!late.has('arc')); assert.ok(late.has('splash'), 'the others still help');
+  F.primary.hp = 1; F.step({ attack: true }); run(15); assert.equal(F.result, 'win');
 });

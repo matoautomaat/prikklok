@@ -2,18 +2,18 @@
 // fighting. Store edges until the next fixed step, including taps shorter than a frame.
 import { heading } from '../camera.js';
 
-export const PAD = { attack: 2, dodge: 1, capture: 3, jump: 0, skill0: 4, skill1: 5, skill2: 6, skill3: 7, lock: 10, cycle: 11 };
-const keys = { KeyJ: 'attack', ShiftLeft: 'dodge', ShiftRight: 'dodge', KeyE: 'capture', Tab: 'cycle', KeyC: 'down', KeyQ: 'lock',
+export const PAD = { attack: 2, dodge: 1, jump: 0, skill0: 4, skill1: 5, skill2: 6, skill3: 7, lock: 10, cycle: 11 };
+const keys = { KeyJ: 'attack', ShiftLeft: 'dodge', ShiftRight: 'dodge', Tab: 'cycle', KeyC: 'down', KeyQ: 'lock',
   Digit1: 'skill0', Digit2: 'skill1', Digit3: 'skill2', Digit4: 'skill3' };
 const channel = id => [1, 6, 27].includes(id);
-export function createController({ root, input, cam, settings, skills, fight, available, menu, start, capture, back, paused }) {
+export function createController({ root, input, cam, settings, skills, fight, available, menu, start, back, paused }) {
   const win = root.ownerDocument.defaultView, off = [], pressed = new Map(), pending = [], pad = new Set();
   const listen = (on, key, fn, capture = false) => {
     const options = { capture };
     on.addEventListener(key, fn, options);
     off.push(() => on.removeEventListener(key, fn, options));
   };
-  const enabled = () => !paused() && fight() && !fight().capturing && !fight().result;
+  const enabled = () => !paused() && fight() && !fight().result;
   const stop = e => { e.preventDefault(); e.stopImmediatePropagation(); };
   const queue = (key, aim, tap) => {
     // Limit button spam without letting a backlog of attacks swallow an evade.
@@ -41,7 +41,6 @@ export function createController({ root, input, cam, settings, skills, fight, av
       if (available() && !paused() && key === 'attack') start();
       return;
     }
-    if (key === 'capture') { capture(); return; }
     const skill = skillOf(key), tap = { key, skill, x: e?.clientX, y: e?.clientY, aim: undefined, cancel: false, elapsed: 0 };
     pressed.set(src, tap);
     if (!e || (!skill && key !== 'attack') || channel(skill)) { tap.sent = true; if (key !== 'down') queue(key, undefined, tap); }
@@ -91,8 +90,8 @@ export function createController({ root, input, cam, settings, skills, fight, av
     let g;
     try { g = Array.from(win.navigator.getGamepads?.() || []).find(p => p?.connected); } catch { /* embedded page without Gamepad permission */ }
     if (!g && !pad.size) return;
-    for (const [k, i] of Object.entries(settings.pad)) {
-      const down = g?.buttons[i]?.pressed;
+    for (const k of Object.keys(PAD)) { // an older saved setting may still hold a button that no longer exists
+      const down = g?.buttons[settings.pad[k]]?.pressed;
       if (down && !pad.has(k)) { pad.add(k); press(k, 'pad-' + k); }
       if (!down && pad.delete(k)) release('pad-' + k);
     }

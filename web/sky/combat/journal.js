@@ -2,7 +2,6 @@ import { heroOf, statsOf, ITEMS, SLOTS, RARITY, SPECS, unlockAt, unlocked, title
 import { SKILLS, REACTIONS } from './rt_skills.js';
 import { glyph, skillArt } from './glyph.js';
 import { PAD } from './controller.js';
-import { LANTERNS } from '../echo/rules/catch.js';
 
 const colors = ['#fffefa', '#94ef83', '#79bfff', '#d2a7ff', '#ffd776', '#ff526e', '#97ffff', '#eed4ff'];
 const labels = {
@@ -83,24 +82,21 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
       <p>${h.xp} / ${h.next} XP ${next ? ' · '+word('Volgende kracht','下一技能')+' · '+skillName(next)+' ('+unlockAt(next.id)+')' : ''}</p>
       <p>${word('Kies je specialisatie. Je vier krachten blijven hetzelfde.','选择专精，不会影响技能配置。')}</p>
       <div class="rt-catalog">${SPECS.map((s,i) => btn('spec-'+i,'<span><b>'+tpl(s.name)+'</b>'+effects(s.stats)+'</span>',h.spec===i?'chosen':'')).join('')}</div>
-      ${bosses ? '<p>'+[word('Versla Raijin ten noordwesten van de kristaltempel.','击败水晶神殿西北的雷神。'),word('Daag de IJzeren Vorst uit op dezelfde plek.','在同一地点挑战钢铁君主。'),word('Sluit vriendschap tijdens een gevecht.','在战斗中结交一只灵兽。'),word('De IJzeren Vorst sluit zich bij je aan.','钢铁君主加入了你的队伍。')][h.quest]+'</p>' : ''}
+      ${bosses ? '<p>'+[word('Versla Raijin ten noordwesten van de kristaltempel.','击败水晶神殿西北的雷神。'),word('Daag de IJzeren Vorst uit op dezelfde plek.','在同一地点挑战钢铁君主。'),word('Vang een dier met een lantaarn.','用灯笼结交一只灵兽。'),word('De IJzeren Vorst sluit zich bij je aan.','钢铁君主加入了你的队伍。')][h.quest]+'</p>' : ''}
       ${h.sovereign ? btn('form',h.form ? word('Terug naar reiziger','变回旅者') : word('Word de IJzeren Vorst','化身钢铁君主'),'active') : ''}
       <p>${word('Reacties','元素反应')} · ${h.discoveries.length}/${Object.keys(REACTIONS).length} · ${h.discoveries.map(k=>tpl(REACTIONS[k])).join(' · ')}</p>`;
     },
     settings() {
       const setting = (k,n,l,pad=false) => `<label>${n}<select data-${pad ? 'pad' : 'field'}="${k}">${list(l,(key,v)=>option(key,v,key===String((pad ? settings.pad : settings)[k])))}</select></label>`;
       const yes = { true: word('Aan','开'), false: word('Uit','关') };
-      const lanterns = store.state.bag.lanterns || {}, choice = { none: word('Alleen kristal','只用水晶') };
-      for (const [k,v] of Object.entries(LANTERNS)) if (lanterns[k]) choice[k] = tpl(v.name)+' ×'+lanterns[k];
-      const buttons = Object.fromEntries(padNames.map((s,i)=>[i,s]).filter(([i])=>Object.values(PAD).includes(i)));
-      const actions = { attack:word('Slag','攻击'), dodge:word('Ontwijken','闪避'), jump:word('Springen','跳跃'), capture:word('Vangen','捕捉'), lock:word('Doel volgen','锁定'), cycle:word('Wissel','切换') };
+      const buttons = Object.fromEntries(padNames.map((s,i)=>[i,s]).filter(([i])=>i !== 8 && i !== 9));
+      const actions = { attack:word('Slag','攻击'), dodge:word('Ontwijken','闪避'), jump:word('Springen','跳跃'), lock:word('Doel volgen','锁定'), cycle:word('Wissel','切换') };
       return `<div class="rt-row">${btn('close',word('Verder','继续'),'active')}${fighting() ? btn('leave',word('Gevecht verlaten','离开战斗'),'danger') : ''}</div>
-        <p>${word('WASD lopen · rechts slepen draait de camera · links of J slaat · Shift ontwijkt · Spatie springt · E vangt · Tab wisselt doel · Q vergrendelt.','WASD 移动 · 按住右键旋转视角 · 左键或 J 攻击 · Shift 闪避 · 空格跳跃 · E 捕捉 · Tab 切换目标 · Q 锁定。')}</p>
+        <p>${word('WASD lopen · rechts slepen draait de camera · links of J slaat · Shift ontwijkt · Spatie springt · Tab wisselt doel · Q vergrendelt.','WASD 移动 · 按住右键旋转视角 · 左键或 J 攻击 · Shift 闪避 · 空格跳跃 · Tab 切换目标 · Q 锁定。')}</p>
         <p>${word('1–4 voor krachten. Houd bliksem of adem vast. Sleep om te richten, verder om te annuleren. In de lucht stijg je met springen en daal je met C.','1–4 施放技能。长按雷击或龙息持续施放。拖动瞄准，向外拖动取消。飞行中按跳跃上升，按 C 下降。')}</p>
         <div class="rt-prefs">${setting('assist',word('Richthulp','瞄准辅助'),{0:yes.false,0.5:word('Licht','轻'),1:yes.true})}
         ${setting('particles',word('Deeltjes','粒子'),{auto:'Auto',low:word('Weinig','少'),high:word('Veel','多')})}
-        ${setting('reduced',word('Minder flitsen','减少闪光'),yes)}${setting('shake',word('Cameratrilling','镜头震动'),yes)}
-        ${setting('lantern',word('Extra bij vangst','捕捉辅助'),choice)}</div>
+        ${setting('reduced',word('Minder flitsen','减少闪光'),yes)}${setting('shake',word('Cameratrilling','镜头震动'),yes)}</div>
         <details><summary>Gamepad</summary><div class="rt-prefs">${list(PAD,k=>setting(k,actions[k] || word('Kracht ','技能 ')+(+k.slice(-1)+1),buttons,true))}</div></details>`;
     },
   };
@@ -109,8 +105,9 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
     if (k === 'filter') filter = v;
     else if (k === 'set') page = +v;
     else if (pad) {
-      const other = Object.keys(settings.pad).find(s=>settings.pad[s]===+v);
-      settings.pad[other] = settings.pad[pad]; settings.pad[pad] = +v;
+      const other = Object.keys(PAD).find(s=>settings.pad[s]===+v);
+      if (other) settings.pad[other] = settings.pad[pad];
+      settings.pad[pad] = +v;
     } else settings[k] = k === 'assist' ? +v : v === 'true' ? true : v === 'false' ? false : v;
     saveSettings(); confirm = false;
     if (pad) { draw(); box.querySelector('details').open = true; } else if (k === 'filter' || k === 'set') draw();

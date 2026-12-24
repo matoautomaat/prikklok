@@ -29,16 +29,11 @@
 .rt-enemy { position:absolute; width:clamp(190px,29vw,420px); left:50%; top:var(--t); transform:translateX(-50%); text-align:center }
 .rt-enemy strong { background:linear-gradient(90deg,transparent,#0b1c2cda 25% 75%,transparent); letter-spacing:.03em }
 .rt-enemy .rt-life { border-radius:10px }
-.rt-enemy .rt-life::after { content:''; position:absolute; left:30%; top:0; bottom:0; width:2px; background:#8bfff6; box-shadow:0 0 5px #56e9ff }
-.rt-enemy.boss .rt-life::after { left:35%; background:var(--line); box-shadow:calc(clamp(190px,29vw,420px) * .35) 0 var(--line) }
+.rt-enemy.boss .rt-life::after { content:''; position:absolute; left:35%; top:0; bottom:0; width:2px; background:var(--line); box-shadow:calc(clamp(190px,29vw,420px) * .35) 0 var(--line) }
 .rt-enemy i, .rt-label i { background:linear-gradient(#ffab84,#d85748 41%,#ab3539) }
 .rt-stun { height:5px; width:82%; margin:2px auto; border:0 }
 .rt-stun i { background:var(--line) }
 .rt-enemy small { position:relative; left:auto }
-.sky .rt .rt-hold { position:absolute; left:var(--l); top:calc(var(--t) + 80px); display:flex; gap:5px; min-height:36px; padding:0 13px; font-size:12px; color:#ffb5a2; font-weight:650 }
-.rt-hold::before { content:'◇'; font-size:20px }
-.sky .rt .rt-hold[aria-pressed=true] { color:var(--green) }
-.sky .rt .rt-hold[aria-pressed=true]::before { content:'◆' }
 .rt-note { position:absolute; z-index:2; top:24%; left:50%; transform:translate(-50%,8px); opacity:0; transition:.2s; font:600 18px var(--serif); background:linear-gradient(90deg,transparent,#0c212dbb 15% 85%,transparent); padding:6px 26px; white-space:nowrap }
 .rt-note.on { opacity:1; transform:translate(-50%,0) }
 .rt-label { position:absolute; top:0; left:0; text-align:center; font:bold 12px/18px var(--sans); text-shadow:0 1px 3px #061a28,0 0 5px #061a28 }
@@ -65,7 +60,6 @@
 .sky .rt-actions button[data-rt-key=skill1] { right:2.76em; bottom:1.59em }
 .sky .rt-actions button[data-rt-key=skill2] { right:2.02em; bottom:2.56em }
 .sky .rt-actions button[data-rt-key=skill3] { right:.89em; bottom:3.14em }
-.sky .rt-actions button[data-rt-key=capture] { right:4.04em; bottom:1.43em; --tone:#26cab1; color:#acfffb; box-shadow:inset 0 0 0 2px #b1ffed,0 0 16px #2cfde8 }
 .rt-actions [data-element=lightning] { --tone:#3061bc }
 .rt-actions [data-element=fire] { --tone:#d94f26 }
 .rt-actions [data-element=wind] { --tone:#138b7d }
@@ -79,7 +73,6 @@
   .rt-info { width:98px }
   .rt-info strong,.rt-enemy strong { font-size:13px }
   .rt-face { width:40px; height:40px }
-  .sky .rt .rt-hold { top:calc(var(--t) + 59px) }
   .rt-enemy { left:auto; right:calc(52px + var(--r)); transform:none; width:min(41vw,200px) }
 }
 @media(max-width:440px) {
