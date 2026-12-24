@@ -22,7 +22,7 @@ export function lights(B, U, n) {
       if (k < 0.5) { m = viewMatrix * vec4(iP.xyz, 1.0); m.xy += q * iP.w; c.a *= 0.88 + 0.12 * sin(t * 2.1 + iP.x * 7.0 + iP.z * 5.0); } else { vec2 l = k < 1.5 ? vec2(q.x * iK.z, (q.y * 0.5 + 0.5) * iP.w) : q * iP.w; m = viewMatrix * vec4(iP.xyz + vec3(o * l.x + s * l.y, 0.0, -s * l.x + o * l.y), 1.0); }
       c.a *= smoothstep(ff, ff * 0.4, -m.z); gl_Position = iC.a > 0.004 ? projectionMatrix * m : vec4(2.0, 2.0, 2.0, 1.0); }`,
     fragmentShader: `uniform float night; varying vec2 q; varying vec4 c; varying float k; void main() { float r = length(q), d; vec3 col = c.rgb;
-      if (k < 0.5) { d = pow(max(0.0, 1.0 - r), 2.4) * 0.8 + smoothstep(0.24, 0.10, r); col = mix(col, vec3(1.0, 0.99, 0.94), smoothstep(0.24, 0.04, r) * 0.75); }
+      if (k < 0.5) { d = pow(max(0.0, 1.0 - r), 2.0) * mix(0.8, 1.05, night) + smoothstep(0.24, 0.10, r); col = mix(col, vec3(1.0, 0.99, 0.94), smoothstep(0.24, 0.04, r) * 0.75); }
       else if (k < 1.5) { float v = q.y * 0.5 + 0.5, e = mix(0.20, 1.0, v); d = smoothstep(e, e * 0.1, abs(q.x)) * mix(1.0, 0.34, v) * smoothstep(1.0, 0.86, v) * smoothstep(0.0, 0.05, v) * 0.8; }
       else d = pow(max(0.0, 1.0 - r), 1.5);
       float a = min(1.0, d * c.a) * mix(0.9, 0.8, night); if (a < 0.004) discard; gl_FragColor = vec4(col, 1.0);
