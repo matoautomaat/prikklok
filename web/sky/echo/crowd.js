@@ -92,11 +92,11 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
     const g = P.g, s = P.size; g[G.sit] = 1; g[G.hy] = (P.seat / s + P.sitH - P.hip0) * k; g[G.hz] = (-(0.21 / s - 0.128)) * k; g[G.hf] = -0.06 * k; g[G.lean] = 0.055; P.dangle = !!P.r.kid; P.knees = P.who?.skirt ? -0.022 : P.r.kid ? 0 : 0.012;
   }
   function settle(P, s, now) { P.at = s; used.set(s.id, P); P.x = s.x; P.z = s.z; P.y = s.y; P.yaw = s.yaw; P.seat = (s.h ?? SEAT_H) + high(P); P.toes = (P.r.kid ? 0.3 : 0.30 + (P.i % 3) * 0.02); P.slide = ((P.i * 7) % 5 - 2) * 0.022; lay(P); P.act = null; if (now) { dine(P, 0); P.snap(); } }
-  function lay(P) { // glass and sticks beside the plate, the pot in between
-    const s = P.at, y = s.y + TABLE_H + 0.004, p = (r, f, a = 0, ...l) => [s.x + sin(s.yaw) * f - cos(s.yaw) * r, y, s.z + cos(s.yaw) * f + sin(s.yaw) * r, s.yaw + a, ...l]; plateAt(s); const f = s.far, k = P.r.kid ? 0.85 : 1; P.spot = { drink: p(0.205 * k, f + 0.075), tool: p(0.150 * k, f - 0.085 * k, 0.06, PI / 2), bowl: p(-0.175 * k, f + 0.02), pot: p(-0.09, f + 0.215, -0.9) }; P.spot.tool[1] += 0.008;
-    P.tool = P.r.fork ? 'fork' : 'sticks'; P.put(P.r.drink, P.spot.drink); P.put(P.tool, P.spot.tool); P.put('bowl', P.spot.bowl); P.put('teapot', P.spot.pot); P.put('bite', null); P.put('tea', null); P.pinch = 1;
+  function lay(P, tool) { // (tool: only that) glass and sticks beside the plate, the pot in between
+    const s = P.at, y = s.y + TABLE_H + 0.004, p = (r, f, a = 0, ...l) => [s.x + sin(s.yaw) * f - cos(s.yaw) * r, y, s.z + cos(s.yaw) * f + sin(s.yaw) * r, s.yaw + a, ...l]; plateAt(s); const f = s.far, k = P.r.kid ? 0.85 : 1; P.spot = { drink: p(0.205 * k, f + 0.075), tool: p(0.150 * k, f + 0.085 * k, 0.05, P.things[P.tool ||= P.r.fork ? 'fork' : 'sticks'].name === 'spoon' ? 0.49 - PI / 2 : -PI / 2), bowl: p(-0.175 * k, f + 0.02), pot: p(-0.09, f + 0.215, -0.9) }; P.spot.tool[1] += 0.008;
+    if (tool) return P.put(P.tool, P.spot.tool); P.put('cloth', null); P.full_ = false; P.put(P.r.drink, P.spot.drink); P.put(P.tool, P.spot.tool); P.put('bowl', P.spot.bowl); P.put('teapot', P.spot.pot); P.put('bite', null); P.put('tea', null); P.pinch = 1;
   }
-  const strip = P => { for (const n of ['sticks', 'fork', 'glass', 'cup', 'juice', 'bowl', 'bite', 'teapot', 'tea']) P.put(n, null); };
+  const strip = P => { for (const n of ['sticks', 'fork', 'glass', 'cup', 'juice', 'bowl', 'bite', 'teapot', 'tea', 'cloth']) P.put(n, null); };
   // sitting down: a hand on the table, bend, hips back and down, slide in, settle
   const sitDown = (P, id) => { let q = 0, a = null; const s = seat.get(id), T = P.r.kid ? 1.5 : 1.9 / P.r.tempo; return dt => {
     if (!a) { a = [P.x, P.z, P.yaw]; P.seat = (s.h ?? SEAT_H) + high(P); P.toes = 0.30; } q += dt / T; const k = min(1, q), m = ease((k - 0.12) / 0.62), low = ease((k - 0.30) / 0.52); calm(P); P.x = a[0] + (s.x - a[0]) * m; P.z = a[1] + (s.z - a[1]) * m; P.y += (s.y - P.y) * min(1, dt * 9); P.yaw = a[2] + wrap(s.yaw - a[2]) * ease(k / 0.42);
@@ -110,7 +110,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
   }; };
 
   // ---------------------------------------------------------------- at the table: crowd_eat.js
-  const { start, act, home, holds, smile, nodding, eat, drink, tell, wave, laugh, toast, pour, dine, soon } = createTable({ B, me, dishOf, food, local, eyesAt, eyesOn, eyesMe, calm, carry, arms, TABLE_H });
+  const { wipe, start, act, home, holds, smile, nodding, eat, drink, tell, wave, laugh, toast, pour, dine, soon } = createTable({ B, me, dishOf, food, local, eyesAt, eyesOn, eyesMe, calm, carry, arms, lay, TABLE_H });
 
   // ---------------------------------------------------------------- the parties
   const parties = PARTIES.map(p => { const q = { ...p, who: all.slice(i0, i0 += p.who.length), talker: null, T: rnd(0.5, 3), stay: rnd(150, 420), state: 'here', next: 0, tea: rnd(8, 40), cheer: rnd(12, 60), fun: rnd(6, 20) }; q.who.forEach((P, i) => { P.party = q; P.nr = i; P.todo = []; }); return q; });
@@ -282,7 +282,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
     group: B.group, update, serve, rival, swing() { swung = 0; }, taken: id => used.has(id) || held.has(id), hold(id, on) { if (on) held.add(id); else { held.delete(id); if (dishOf.has(id) && !used.has(id)) jobs.push({ clear: true, id, age: 0 }); } },
     greet() { let n = 0; for (const P of [...all].sort((a, b) => me.close(a) - me.close(b))) if (P.on && !P.busy && n < 7 && me.close(P) < 9) { n++; P.cool = 0; hello(P); } }, get near() { return near; }, folk: () => folk, play() {},
     // for who tests: let a party do something now
-    now: { toast: q => { q.who.forEach(lay); cheers(q); }, laugh: q => q.who.forEach(P => { lay(P); start(P, 'laugh', laugh(P, 2.2), true); }), eat: P => { lay(P); start(P, 'eat', eat(P)); }, drink: P => { lay(P); start(P, 'drink', drink(P)); }, tell: P => { lay(P); start(P, 'tell', tell(P), true); }, wave: P => { if (P.at) lay(P); start(P, 'wave', wave(P, !!P.at)); }, pour: (P, Q) => { lay(P); start(P, 'pour', pour(P, Q)); }, sit: P => { const id = P.at.id; P.busy = true; P.todo = [standUp(P), during(P, 0.4, () => calm(P)), sitDown(P, id)]; }, leave, open: q => { if (open(q)) q.state = 'coming'; }, bill: q => jobs.unshift({ bill: q, id: q.seats[0], age: 1 }) },
+    now: { toast: q => { q.who.forEach(lay); cheers(q); }, laugh: q => q.who.forEach(P => { lay(P); start(P, 'laugh', laugh(P, 2.2), true); }), eat: P => { lay(P); start(P, 'eat', eat(P)); }, drink: P => { lay(P); start(P, 'drink', drink(P)); }, wipe: P => { lay(P); start(P, 'wipe', wipe(P)); }, tell: P => { lay(P); start(P, 'tell', tell(P), true); }, wave: P => { if (P.at) lay(P); start(P, 'wave', wave(P, !!P.at)); }, pour: (P, Q) => { lay(P); start(P, 'pour', pour(P, Q)); }, sit: P => { const id = P.at.id; P.busy = true; P.todo = [standUp(P), during(P, 0.4, () => calm(P)), sitDown(P, id)]; }, leave, open: q => { if (open(q)) q.state = 'coming'; }, bill: q => jobs.unshift({ bill: q, id: q.seats[0], age: 1 }) },
     people: all, parties, servers, cooks, bars, way, bodies: B, dishes: dishOf, jobs, dispose() { steam.g.dispose(); steam.m.dispose(); B.dispose(); },
   };
 }

@@ -5,10 +5,14 @@ const { sin, cos, PI, hypot, max } = Math, TAU = PI * 2, hex = h => [1, 3, 5].ma
 // at: where its 0,0,0 is, seen from the wrist; up: where its y goes; to: where its z goes
 export const HOLD = {
   glass: { at: [0.078, 0.040, -0.050], up: [0, 0, 1], to: [1, 0, 0] }, cup: { at: [0.082, 0.036, -0.030], up: [0, 0, 1], to: [1, 0, 0] }, bowl: { at: [0.082, 0.012, 0.012], up: [0, 1, 0], to: [1, 0, 0] },
-  tray: { at: [0.075, 0.018, 0], up: [0, 1, 0], to: [1, 0, 0] }, dish: { at: [0.175, 0.012, 0.01], up: [0, 1, 0], to: [1, 0, 0] }, plate: { at: [0.175, 0.012, 0.01], up: [0, 1, 0], to: [1, 0, 0] }, juice: { at: [0.078, 0.040, -0.050], up: [0, 0, 1], to: [1, 0, 0] }, purse: { at: [0.10, 0.02, 0], up: [1, 0, 0], to: [0, 0, 1] }, sticks: { at: [0.168, 0.108, 0.012], up: [-0.80, -0.60, 0], to: [0, 0, 1] }, fork: { at: [0.168, 0.090, 0.012], up: [-0.86, -0.51, 0], to: [0, 0, 1] },
+  tray: { at: [0.075, 0.018, 0], up: [0, 1, 0], to: [1, 0, 0] }, dish: { at: [0.175, 0.012, 0.01], up: [0, 1, 0], to: [1, 0, 0] }, plate: { at: [0.175, 0.012, 0.01], up: [0, 1, 0], to: [1, 0, 0] }, juice: { at: [0.078, 0.040, -0.050], up: [0, 0, 1], to: [1, 0, 0] }, purse: { at: [0.10, 0.02, 0], up: [1, 0, 0], to: [0, 0, 1] }, sticks: { at: [0.168, 0.098, 0.012], up: [-0.80, -0.60, 0], to: [0, 0, 1] }, fork: { at: [0.140, 0.074, 0.012], up: [-0.80, -0.60, 0], to: [0, 0, 1] },
+  spoon: { at: [0.150, 0.082, 0.012], up: [-0.80, -0.60, 0], to: [0.60, -0.80, 0] }, cloth: { at: [0.095, 0.030, 0], up: [0, 0, 1], to: [1, 0, 0] },
   towel: { at: [0.085, 0.035, 0], up: [0, 0, 1], to: [1, 0, 0] }, bottle: { at: [0.076, 0.044, -0.13], up: [0, 0, 1], to: [1, 0, 0] }, teapot: { at: [0.185, 0.024, -0.066], up: [0, 0, 1], to: [1, 0, 0] }, shaker: { at: [0.078, 0.046, -0.10], up: [0, 0, 1], to: [1, 0, 0] },
   wok: { at: [0.160, 0.025, 0.37], up: [-1, 0, 0], to: [0, 0, 1] }, ladle: { at: [0.076, 0.03, -0.33], up: [0, 0, 1], to: [1, 0, 0] }, knife: { at: [0.075, 0.025, 0.05], up: [-1, 0, 0], to: [0, 0, 1] }, bat: { at: [0.07, 0.02, 0], up: [1, 0, 0], to: [0, 1, 0] }, menu: { at: [0.13, 0.03, 0.02], up: [0, 1, 0], to: [1, 0, 0] },
 };
+export const SPOON = 0.49; // how steep a spoon is held (radians): then what is in it is level
+// one place in the list of things, more shapes: what hangs on the sticks, and the spoon instead of the sticks
+export const FORMS = { bite: ['bite_half', 'bite_slice', 'bite_green', 'bite_curl', 'bite_strand', 'bite_soup'], sticks: ['spoon'], fork: ['spoon'] };
 const made = new Map();
 function shape(lo) { // lo: seen from further off, fewer corners
   const P = [], N = [], C = [], I = [], g = { P, N, C, I, lo };
@@ -40,8 +44,20 @@ const MAKE = {
   knife: g => g.box(0, -0.024, 0.105, 0.0016, 0.034, 0.090, '#D4D9DC', 0.8).box(0, 0.0, -0.030, 0.008, 0.011, 0.050, '#5B3A2C', 1),
   menu: g => g.box(0, 0, 0, 0.085, 0.004, 0.115, '#8C2F2B', 1).box(0, 0.0045, 0, 0.060, 0.001, 0.080, '#D8A24A', 1),
   bat: g => { g.rod([0, -0.045, 0], [0, 0.055, 0], 0.012, 0.014, '#B98452', 1, 6).box(0, 0.135, 0, 0.075, 0.080, 0.006, '#C2453A', 1); return g; },
-  bite: g => g.ball(0, 0, 0, 0.013, '#E3A552', 1, 0.8, 6).ball(0.008, 0.006, 0.004, 0.008, '#7FA552', 1, 0.8, 5),
-  strand: g => { for (const [x, z, l] of [[0, 0, 0.07], [0.007, 0.003, 0.055], [-0.006, 0.004, 0.062], [0.002, -0.006, 0.048]]) g.rod([x * 0.5, 0.006, z * 0.5], [x * 1.4, -l, z * 1.4], 0.0035, 0.003, '#F0CE80', 1, 4); return g; },
+  // a porcelain spoon: 0,0,0 is its front edge, the handle goes up in y; held 28 degrees up it is level (the bowl is open to +z)
+  spoon: g => { const C = cos(SPOON), S = sin(SPOON), k = g.P.length, W_ = '#F7F4EC'; // made level: forward -z' is the front edge, then the handle is put along y
+    g.lathe([[0.001, -0.010, W_, 0.8, 0.72], [0.010, -0.0095, W_, 0.8, 0.75], [0.0165, -0.001, W_, 0.8, 0.92], [0.0170, 0.0005, W_], [0.0150, 0.0002, W_, 0.8, 0.95], [0.0095, -0.0072, W_, 0.8, 0.8], [0.001, -0.0078, W_, 0.8, 0.78]], 9); for (let i = k; i < g.P.length; i += 3) { g.P[i + 2] *= 1.35; g.P[i + 2] += 0.0225; } // seen from its front edge
+    g.rod([0, -0.002, 0.040], [0, 0.020, 0.075], 0.0072, 0.0052, W_, 0.8, 6).rod([0, 0.020, 0.075], [0, 0.066, 0.160], 0.0052, 0.0062, W_, 0.8, 6).ball(0, 0.066, 0.160, 0.0062, BLUE, 0.8, 1, 5);
+    for (const l of [g.P, g.N]) for (let i = k; i < l.length; i += 3) { const y = l[i + 1], z = l[i + 2]; l[i + 1] = z * C + y * S; l[i + 2] = y * C - z * S; l[i] = -l[i]; } return g; },
+  // what is on the sticks: six shapes. They hang on the point of the sticks, y up along them
+  bite: g => g.ball(0, 0.002, 0, 0.0125, '#FBF6E8', 1, 0.75, 6).ball(0.007, 0.004, 0.004, 0.008, '#FFFDF4', 1, 0.8, 5), // rice
+  bite_half: g => g.ball(0, 0.002, 0, 0.015, '#EBD3A2', 1, 0.8, 7).ball(0, 0.007, 0.009, 0.008, '#B8743F', 1, 0.6, 5), // half a dumpling, its filling
+  bite_slice: g => g.box(0, 0.001, 0, 0.014, 0.0045, 0.010, '#A9552C', 1).box(0, 0.0055, 0, 0.0142, 0.0012, 0.0102, '#6E2F1C', 1), // meat, a dark edge
+  bite_green: g => g.ball(-0.004, 0.003, 0, 0.009, '#6FA24A', 1, 0.8, 5).ball(0.006, 0.0, 0.002, 0.008, '#8DBB5C', 1, 0.9, 5).ball(0.001, 0.005, -0.004, 0.006, '#E08A3C', 1, 0.8, 5), // vegetables
+  bite_curl: g => { let p = null; for (let i = 0; i <= (g.lo ? 3 : 6); i++) { const a = -0.3 + i / (g.lo ? 3 : 6) * 3.6, q = [cos(a) * 0.012, 0.002, sin(a) * 0.012]; if (p) g.rod(p, q, 0.0055 * (1 - i * 0.07), 0.0052 * (1 - i * 0.07), i % 2 ? '#EE8D5E' : '#F6B48C', 0.8, 5); p = q; } return g; }, // a shrimp
+  bite_strand: g => { for (const [x, z, l, w] of [[0, 0, 0.095, 0.004], [0.006, 0.003, 0.078, -0.003], [-0.006, 0.004, 0.086, 0.003], [0.002, -0.006, 0.066, -0.004], [-0.003, -0.003, 0.100, 0.002]]) { const a = [x, 0.008, z], b = [x * 1.3 + w, -l * 0.5, z * 1.3], c = [x * 1.1 - w * 0.6, -l, z * 1.1 + w * 0.5]; g.rod(a, b, 0.0024, 0.0024, '#F0CE80', 0.8, 4).rod(b, c, 0.0024, 0.0020, '#E8BE68', 0.8, 4); } return g; }, // noodles, hanging down
+  bite_soup: g => g.lathe([[0.0125, 0, '#D9963F', 0.8, 0.95], [0.001, 0.0012, '#EBB45C', 0.8]], 9).ball(0.004, 0.001, 0.002, 0.0035, '#6FA24A', 1, 0.5, 4), // what lies in the spoon
+  cloth: g => { g.lathe([[0.002, -0.060, '#FBF7EE', 1, 0.8], [0.030, -0.052, '#FBF7EE', 1, 0.88], [0.024, -0.020, '#F3EDE0', 1, 0.86], [0.030, 0.014, '#FFFDF6', 1, 0.96], [0.018, 0.034, '#F3EDE0', 1, 0.9], [0.003, 0.038, '#FFFDF6', 1]], 7); return g; }, // the napkin, in folds
   toss: g => { for (const [x, y, z, r, c] of [[0.02, 0.010, 0.01, 0.022, '#E8A24C'], [0.075, 0.024, 0.035, 0.018, '#6FA64A'], [-0.070, 0.012, 0.045, 0.019, '#D8583E'], [0.03, 0.040, -0.070, 0.020, '#F0A77E'], [-0.045, 0.036, -0.055, 0.017, '#8DB863'], [0.095, -0.005, -0.040, 0.016, '#C97F3A'], [-0.10, 0.004, -0.012, 0.017, '#F0A77E'], [0.0, 0.050, 0.075, 0.016, '#6FA64A']].slice(0, g.lo ? 4 : 8)) g.ball(x, y, z, r, c, 1, 0.75, 5); return g; },
   noodles: g => { for (let i = 0; i < 9; i++) { const a = i * 0.698, r = 0.035 + (i % 3) * 0.026, h = (i % 4) * 0.011, c = ['#F2C869', '#E3AC49', '#F7D88C'][i % 3]; let p = null; for (let k = 0; k <= (g.lo ? 2 : 4); k++) { const t = a + k * (g.lo ? 1.1 : 0.55), q = [Math.cos(t) * (r + 0.012 * Math.sin(k * 2 + i)), h + 0.012 * Math.sin(k * 1.9 + i * 1.3) + 0.008, Math.sin(t) * (r + 0.018 * Math.cos(k + i))]; if (p) g.rod(p, q, 0.0058, 0.0058, c, 1, 4); p = q; } } return g; },
   dough: g => g.lathe([[0.001, 0, '#F6EAD0', 1, 0.75], [0.024, 0.002, '#F6EAD0', 1, 0.85], [0.026, 0.012, '#FBF1DC', 1], [0.012, 0.024, '#FFF6E4', 1], [0.001, 0.028, '#F3E4C6', 1]], 8),
