@@ -69,3 +69,13 @@ test('a new player meets no red one, and no group', () => {
   let red = 0; for (const area of ['meadow', 'grove', 'ember', 'moon']) for (const level of [1, 2]) assert.equal(groupOf(level, area, 'isles') <= 2, true);
   for (let i = 0; i < 400; i++) red += moodOf({ id: 'a' + i, species: 'mosso', temper: 'brave', level: 1, area: 'meadow' }, { id: 'h', x: 5, z: 5, r: 3, area: 'meadow' }, { level: 1, wins: 0 }, { x: 0, y: 0, z: 0 }) === 'red'; assert.equal(red, 0);
 });
+test('no fight can stand where you are (the deck of the boat is not there for the service): it goes home and leaves you in peace, it does not stay and stare', async () => {
+  const { sameGround } = await import('../../web/sky/combat/same_ground.js'), { beginOpen } = await import('../../web/sky/combat/profile_record.js'), { makeCourse } = await import('../../web/sky/places/isles.js'), { HOMES } = await import('../../web/sky/echo/rules/homes.js'), { HUNT_VERSION } = await import('../../web/sky/combat/profile_version.js'), { newRunner } = await import('../../web/sky/sim.js');
+  const C = sameGround(makeCourse()), h = HOMES.find(q => q.id === 'crags1'), wild = { id: 'a', home: h.id, area: h.area, species: 'geodor', level: 16, temper: 'brave' }, at = 1766500100000;
+  const ticket = { hunt: 'h', at, setup: { version: HUNT_VERSION, map: C.seed, seed: 1, land: 'isles', stats: { level: 8 }, companions: [], animals: [wild] } }, x = h.x - 3, z = h.z, y = h.y + .8;
+  C.more({ kind: 'box', x, y, z, hx: 2, hz: 2, h: .3 });
+  const p = Object.assign(newRunner('me'), { x, y, z, yaw: 0, vx: 0, vz: 0 }), begin = () => beginOpen({ do: async () => ({}) }, { C, W: null, player: p, ticket, at, animals: [{ id: 'a', x: h.x, y: h.y, z: h.z, yaw: 0 }] });
+  p.y += .4; assert.throws(begin, e => e.code === 'far'); // the floor under you is only on this phone
+  const q = near(6.5); assert.equal(q.run(4), q.o); q.aggro.home(q.o); q.aggro.calm(REST.fled, 'h1'); // what integration.js does then
+  assert.equal(q.run(19), null); assert.equal(q.o.anger, null); assert.equal(q.o.held, false);
+});

@@ -336,7 +336,7 @@ export function createHunt(context) {
     if ((looked -= dt) <= 0) { looked = .1; ahead(); }
     if (lair) { if (!active) power = strength(); const g = lair.update(dt, mayAttack()); if (g && !blocked()) { rouse(g, false); return; } } // GIANT
     const o = aggro.update(dt, mayAttack(), q => !!tickets.get([q.wild.id], store.now()));
-    if (o && !blocked()) engage(o, false);
+    if (o && !blocked() && !engage(o, false) && tickets.get([o.wild.id], store.now())) { aggro.home(o); aggro.calm(REST.fled, o.home.id); } // no fight can stand here (you are on the deck of the boat, or on a visitor's table): it does not stay and stare at you, it goes home
   }
   // An isolated browser profile for the review links, using the same spawn clock and collection.
   async function train(mode) {
