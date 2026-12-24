@@ -3,12 +3,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { floorAt, P } from '../../web/sky/sim.js';
-import { LODES, LANTERNS, MATERIALS, catchChance, canMake, make, needs } from '../../web/sky/echo/rules/catch.js';
+import { LODES, LANTERNS, MATERIALS, canMake, make, needs, LAMPS } from '../../web/sky/echo/rules/catch.js';
 import { LAY, BENCHES, landOf, lodesOf, benchesOf } from '../../web/sky/echo/lodes.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
 import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js';
 import { SPECIES } from '../../web/sky/echo/rules/species.js';
-import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { MIN } from '../../web/sky/echo/rules/clock.js';
 import { HOMES, FINDS } from '../../web/sky/echo/rules/homes.js';
@@ -62,26 +61,20 @@ test('all that lies on the isles where you begin can be walked to', () => {
   const C = LANDS.isles, go = walk(C, C.start, 130); for (const l of lodesOf(C).filter(l => l.area === 'camp' || l.area === 'meadow')) assert.ok(go(l) < 130, `${l.id}: ${go(l)}`);
 });
 
-// ------------------------------------------------------------------------------------------------ how many throws
-test('throws: an ordinary one in one or two; a rare one asks for a better lantern and for coming from behind', () => {
-  const R = rng(5), mean = o => { let n = 0; for (let i = 0; i < 4000; i++) { let trust = 0; for (let k = 1; ; k++) { if (R() < catchChance({ level: 6, best: 6, ...o, unseen: o.unseen && k === 1, trust }).chance) { n += k; break; } trust = Math.min(0.5, trust + 0.1); } } return n / 4000; }, rows = {};
-  for (const rarity of ['common', 'uncommon', 'rare', 'mythic']) for (const lantern of KINDS) rows[`${rarity} ${lantern}`] = [mean({ rarity, lantern }), mean({ rarity, lantern, unseen: true })]; console.log('throws on average, seen / from behind: ' + Object.entries(rows).map(([k, [a, b]]) => `${k} ${a.toFixed(1)}/${b.toFixed(1)}`).join(', '));
-  assert.ok(rows['common paper'][0] < 1.6 && rows['common paper'][1] < 1.2); assert.ok(rows['uncommon paper'][0] < 2.4); assert.ok(rows['rare paper'][0] > 3 && rows['rare gold'][1] < 1.6); assert.ok(rows['mythic paper'][0] > 6 && rows['mythic sky'][1] < 3); for (const r of ['common', 'uncommon', 'rare', 'mythic']) for (let i = 1; i < KINDS.length; i++) assert.ok(rows[`${r} ${KINDS[i]}`][0] <= rows[`${r} ${KINDS[i - 1]}`][0] + 0.05);
-});
-async function life(seed, minutes, sneaks) { // somebody who walks about the first isles, picks up what lies there, makes lanterns and throws them
+// ------------------------------------------------------------------------------------------------ how many you have
+async function life(seed, minutes) { // somebody who walks about the first isles, picks up what lies there, makes lanterns and puts them down
   const db = memoryDb(), R = rng(seed), core = createCore(db, { HOMES, FINDS }), S = { state: emptyState(), now: 1.76e12 + seed * 7 * MIN }, run = async (action, args = {}, ms = 0) => { S.now += ms; const a = await core.run({ staff: 'me', action, args, now: S.now, roll: R }); S.state = applyAnswer(S.state, a); return a; };
-  await run('hello'); await run('start', { species: 'vonkel' }); const end = S.now + minutes * MIN, first = [], out = { throws: 0, dry: 0, made: 0, got: 0 }; const near = LODES.filter(l => ['camp', 'meadow'].includes(l.area));
+  await run('hello'); await run('start', { species: 'vonkel' }); const end = S.now + minutes * MIN, out = { made: 0, set: 0, lit: 0, dry: 0 }, near = LODES.filter(l => ['camp', 'meadow'].includes(l.area));
   while (S.now < end) {
     const lie = near.filter(l => !(S.state.back[l.id] > S.now)); for (let i = 0; i < 2 && lie.length; i++) await run('gather', { ids: [lie.splice(Math.floor(R() * lie.length), 1)[0].id] }, 16000); // two of them on your way
-    const n = canMake('paper', S.state.bag); if (n) { await run('craft', { make: 'paper', n: Math.min(n, 3) }, 5000); out.made += Math.min(n, 3); }
-    const w = wildsAt(S.now, HOMES).filter(q => q.area === 'meadow' && !S.state.gone.includes(q.id)).sort((a, b) => a.level - b.level)[0]; S.now += 20000; if (!w) continue; if (!(S.state.bag.lanterns.paper > 0)) { out.dry++; continue; }
-    for (let k = 0; k < 4 && S.state.bag.lanterns.paper > 0; k++) { let a; try { a = await run('catch', { wild: w.id, lantern: 'paper', unseen: sneaks && !k }, 9000); } catch (e) { if (e.code === 'gone') break; throw e; } out.throws++; if (first.length < 3) first.push(a.chance); if (a.ok) { out.got++; break; } }
+    const n = canMake('paper', S.state.bag); if (n) { await run('craft', { make: 'paper', n: Math.min(n, 3) }, 5000); out.made += Math.min(n, 3); } S.now += 20000;
+    if (!(S.state.bag.lanterns.paper > 0)) { out.dry++; continue; } if (R() < 0.5) { await run('light', { lantern: 'paper', use: 'set', land: 'isles', at: [R() * 60, 0, R() * 60] }, 4000); out.set++; } else { await run('light', { lantern: 'paper', use: 'lead' }, 4000); out.lit++; }
   }
-  return { ...out, first, left: S.state.bag };
+  return { ...out, lamps: S.state.lamps.length, left: S.state.bag.lanterns.paper };
 }
-test('ten minutes of a new player: the first three friends come almost by themselves, and there is always a lantern again', async () => {
-  const L = []; for (let s = 1; s <= 24; s++) L.push(await life(s, 10, s % 2)); const sum = k => L.reduce((n, q) => n + q[k], 0) / L.length; console.log(`in ten minutes: ${sum('throws').toFixed(1)} throws, ${sum('got').toFixed(1)} friends, ${sum('made').toFixed(1)} lanterns made, ${sum('dry').toFixed(1)} times without one`);
-  for (const q of L) assert.deepEqual(q.first.filter(c => c < 0.95 && c !== 0.22 && c > 0.3), [], 'the first throws'); assert.ok(sum('got') > 5); assert.ok(sum('dry') < 1); assert.ok(sum('throws') / sum('got') < 2.2, 'about one or two a friend');
+test('ten minutes of a new player: there is always a lantern to put down or to follow', async () => {
+  const L = []; for (let s = 1; s <= 24; s++) L.push(await life(s, 10)); const sum = k => L.reduce((n, q) => n + q[k], 0) / L.length; console.log(`in ten minutes: ${sum('made').toFixed(1)} lanterns made, ${sum('set').toFixed(1)} put down, ${sum('lit').toFixed(1)} followed, ${sum('dry').toFixed(1)} times without one, ${sum('left').toFixed(1)} left`);
+  assert.ok(sum('made') > 5); assert.ok(sum('dry') < 1); for (const q of L) assert.ok(q.lamps <= LAMPS);
 });
 test('nobody is ever stuck: with nothing at all there is still a way to a lantern, wherever you are', () => {
   for (const [k, C] of Object.entries(LANDS)) { const L = lodesOf(C); assert.ok(L.filter(l => l.kind === 'reed').length * MATERIALS.reed.n >= 2 && L.some(l => l.kind === 'quartz'), k); }
