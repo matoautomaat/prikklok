@@ -27,8 +27,8 @@ export function build(X) {
   const L = lights(B, U, 3 + 6 + 3 + SKY.length + 6), S = 3, G0 = 9, K0 = 12, F0 = 12 + SKY.length; let sky = 0, water = 0; const lit = [0, 0, 0], star = SKY.map(([a, b, c]) => [C0[0] + a, gy + b, C0[1] - 0.9 + c]);
   L.set(0, { kind: 1, s: 4.6, w: 1.5, c: '#c9d6ff', a: 0 }); L.set(1, { x: mx, y: y + 1.06, z: mz, s: 0.75, c: '#dfe6ff', a: 0.4, kind: 0 }); L.set(2, { x: mx, y: y + 3.4, z: mz, s: 0.4, c: '#ffffff', a: 0.8, kind: 0 });
   { let i = S; for (const [b, l] of SPOTS.entries()) for (const [u, v] of l) L.set(i++, { x: bowls[b][0] + u, y: ground(...bowls[b]) + H + 0.02, z: bowls[b][1] + v, s: 0.25, c: '#fff3c4', a: 0, kind: 0 }); }
-  bowls.forEach(([x, z], i) => L.set(G0 + i, { x, y: ground(x, z) + H + 0.12, z, s: 0.95, c: '#9aa6ff', a: 0, kind: 0 })); star.forEach((p, i) => L.set(K0 + i, { x: p[0], y: p[1], z: p[2], s: 0.36, c: i % 2 ? '#dfe6ff' : '#fff0c0', a: 0, kind: 0 }));
-  const fig = thread(B, U, star, 0.016, '#cdd8ff', 48), ray = thread(B, U, [[mx, y + 3.4, mz], [mx, y + 2.2, mz], [mx, y + 1.1, mz]], 0.012, '#e6ecff', 8), rows = [];
+  bowls.forEach(([x, z], i) => L.set(G0 + i, { x, y: ground(x, z) + H + 0.12, z, s: 0.95, c: '#9aa6ff', a: 0, kind: 0 })); star.forEach((p, i) => L.set(K0 + i, { x: p[0], y: p[1], z: p[2], s: 0.55, c: i % 2 ? '#dfe6ff' : '#fff0c0', a: 0, kind: 0 }));
+  const fig = thread(B, U, star, 0.024, '#cdd8ff', 48), ray = thread(B, U, [[mx, y + 3.4, mz], [mx, y + 2.2, mz], [mx, y + 1.1, mz]], 0.012, '#e6ecff', 8), rows = [];
   const top = i => [bowls[i][0], ground(...bowls[i]) + H + 0.1, bowls[i][1]], arc = (a, b) => { const p = top(a), q = top(b); return thread(B, U, [p, [(p[0] + q[0]) / 2, p[1] + 0.75, (p[2] + q[2]) / 2], q], 0.02, '#ffe9a8', 20); }; const arcs = [[0, 1], [1, 2], [0, 2]].map(([a, b]) => ({ a, b, t: arc(a, b), k: 0 })); void rows;
   const pin = B.mesh(maker().add(new THREE.OctahedronGeometry(0.1), gold.getStyle(), { size: [1, 1.2, 0.5] }).add(new THREE.OctahedronGeometry(0.07), silver.getStyle(), { size: [1.5, 0.6, 0.5] }), { shadow: false, name: 'star pin' }); pin.visible = false;
   return {
