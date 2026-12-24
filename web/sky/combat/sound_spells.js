@@ -5,6 +5,7 @@
 import one from './sound_spell_1.js';
 import two from './sound_spell_2.js';
 import three from './sound_spell_3.js';
+import { desk } from './sound_level.js'; // HIT
 const SETS = [one, two, three];
 export const HEARD = new Set(SETS.flatMap(s => s.ids));
 
@@ -25,7 +26,7 @@ export function ring(seconds, fn, peak = .6, lap = .15) { const all = wave(secon
 
 export function createSpellSound(audio) {
   const store = new Map(), queue = []; let home = null, bus = null, fight = null, known = ''; const held = new Set();
-  const open = () => { const t = audio?.tap; if (!t?.ctx || !t.loud) return null; if (home !== t.ctx) { home = t.ctx; store.clear(); held.clear(); known = ''; bus = home.createGain(); bus.gain.value = .8; bus.connect(t.sfx); } return t; };
+  const open = () => { const t = audio?.tap; if (!t?.ctx || !t.loud) return null; if (home !== t.ctx) { home = t.ctx; store.clear(); held.clear(); known = ''; bus = home.createGain(); bus.gain.value = 1; bus.connect(desk(t).small); /* HIT: one limiter for all */ } return t; };
   function buffer(id, name) {
     const key = id + name; if (store.has(key)) return store.get(key); const f = SETS.find(s => s.make[id]?.[name])?.make[id][name]; if (!f) return null;
     let b = null; try { const d = f(); b = home.createBuffer(1, d.length, RATE); b.getChannelData(0).set(d); } catch { b = null; } store.set(key, b); return b;

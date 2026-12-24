@@ -8,6 +8,7 @@ import { DOWN, SLIDE } from './rt_hits.js';
 import { INK } from './view_ink.js';
 import { REACT, REST } from './view_own.js';
 import { createDeaths, tossed } from './view_death.js';
+import { kindOf as moveOf } from './view_moves.js';
 
 const { sin, cos, PI, min, max, abs, exp, random, hypot, atan2 } = Math, TAU = PI * 2;
 const C = Object.fromEntries(CH.map((k, i) => [k, i])), V = () => new T.Vector3();
@@ -15,23 +16,24 @@ const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(
 
 // still: seconds the two who touch stand still · amp: how far the body gives way · cut: length of the bright line in metres
 // push: metres the lens moves along with the blow · zoom: how much closer it comes · bits: how much comes off · buzz: the phone, ms
-export const LONGEST = .11;
+export const LONGEST = .11, PUSH = .06, ONE = .25; // ONE: two heavy blows so close together move the lens once
 export const WEIGH = {
   tick:      { still: 0,    amp: .14, cut: 0,    push: 0,   zoom: 0,    bits: 1,  buzz: 0 },
   braced:    { still: .03,  amp: .18, cut: .6,   push: 0,   zoom: 0,    bits: 0,  buzz: 6 },
-  light:     { still: .045, amp: .62, cut: 1.25, push: 0,   zoom: 0,    bits: 4,  buzz: 8 },
+  light:     { still: .045, amp: .62, cut: 1.15, push: 0,   zoom: 0,    bits: 3,  buzz: 8 },
   spell:     { still: .055, amp: .72, cut: 0,    push: .02, zoom: 0,    bits: 5,  buzz: 10 },
   third:     { still: .07,  amp: .92, cut: 1.6,  push: .03, zoom: 0,    bits: 8,  buzz: 14 },
   heavy:     { still: .095, amp: 1.15, cut: 2,   push: .06, zoom: .012, bits: 11, buzz: 22 },
+  answer:    { still: .11,  amp: 1.5, cut: 2.6, push: .06, zoom: .02,  bits: 14, buzz: [18, 20, 40] }, // your blow after a clear dodge
   interrupt: { still: .095, amp: 1.25, cut: 2,   push: .06, zoom: .02,  bits: 9,  buzz: [22, 24, 14] },
   break:     { still: .11,  amp: 1.3, cut: 0,    push: .05, zoom: .05,  bits: 12, buzz: [28, 26, 34] },
   last:      { still: .11,  amp: 1.4, cut: 2.2,  push: .06, zoom: .06,  bits: 24, buzz: [40, 34, 70] },
 };
 const CRIT = { still: .02, amp: .14, push: .02, zoom: .008, bits: 3 };
-export const kindOf = e => e.broke ? 'interrupt' : e.braced ? 'braced' : WEIGH[e.tier] ? e.tier : e.heavy ? 'heavy' : e.combo ? 'light' : 'spell';
+export const kindOf = e => e.answer && !e.braced && e.tier !== 'tick' ? 'answer' : e.broke ? 'interrupt' : e.braced ? 'braced' : WEIGH[e.tier] ? e.tier : e.heavy ? 'heavy' : e.combo ? 'light' : 'spell';
 export function weigh(kind, crit) {
   const w = WEIGH[kind]; if (!crit || kind === 'tick') return w;
-  return { ...w, still: min(LONGEST, w.still + CRIT.still), amp: w.amp + CRIT.amp, push: w.push + CRIT.push, zoom: w.zoom + CRIT.zoom, bits: w.bits + CRIT.bits };
+  return { ...w, still: min(LONGEST, w.still + CRIT.still), amp: w.amp + CRIT.amp, push: min(PUSH, w.push + CRIT.push), zoom: w.zoom + CRIT.zoom, bits: w.bits + CRIT.bits };
 }
 
 // What each kind is made of, and the two colours of what comes off. No blood: hair, down, shards, leaves, drops.
@@ -66,7 +68,7 @@ const SIDED = new Set(['taily', 'hr', 'hy', 'lean', 'roll', 'twist'].map(k => C[
 
 export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   const a = V(), b = V(), c = V(), d = V(), n = V(), ax = V(), ay = V(), az = V(), p0 = V(), p1 = V(), p2 = V(), p3 = V();
-  const bodies = new Map(); // beast -> how it stands after the last blow
+  const bodies = new Map(), heft = e => 1.25 - .55 * moveOf({ id: e.species }).w; // beast -> how it stands after the last blow
   const dizzy = new Map(); // ran its head into something: the stars without the full bar
   const looks = new Map(); // looks aside for a moment
   const closings = []; // what a kind leaves behind, at most two at a time
@@ -94,7 +96,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   function let_go(s) { s.B.flash = 0; if (s.tint) s.B.ink?.(); if (s.B.body && s.B.what === 'catch-breath') s.B.do('idle'); delete s.B.tick; if (s.was) s.B.touch = s.was; else delete s.B.touch; }
 
   function layer(s, M, mood, dt = 0) {
-    const A = M.act, e = s.e, yaw = s.B.root.rotation.y, k = s.amp, m = 1 / s.unit, calm = reduced ? .6 : 1; // m: one metre in the measure of this body
+    const A = M.act, e = s.e, yaw = s.B.root.rotation.y, k = s.amp * (reduced ? .5 : 1), m = 1 / s.unit, calm = reduced ? .6 : 1; // m: one metre in the measure of this body
     if (s.t < 1 && k) {
       const x = s.dx * cos(yaw) - s.dz * sin(yaw), z = s.dx * sin(yaw) + s.dz * cos(yaw);
       const body = k * give(s.t, 0, 1), head = k * give(s.t, .035, .8), far = k * give(s.t, .07, .45), go = .17 * m * body;
@@ -205,7 +207,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   // ---- one blow
   function nudge(dir, w) {
     if (cam && !cam.shake || reduced) return;
-    if (w.push + w.zoom <= 0 || lens.t < .1 && hypot(lens.x, lens.z) > w.push) return;
+    if (w.push + w.zoom <= 0 || lens.t < ONE && hypot(lens.x, lens.z) + lens.zoom >= w.push + w.zoom - 1e-6) return;
     lens.x = dir.x * w.push; lens.z = dir.z * w.push; lens.zoom = w.zoom; lens.t = 0;
   }
   function body(e, dir, w, kind, swing, col = null) {
@@ -216,7 +218,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     const still = s.quiet > 0 && w.still < .09 ? 0 : w.still;
     if (still > s.still) { s.hold.copy(s.shown); s.still = still; s.rate = .03; s.quiet = still + .09; }
     if (kind === 'tick' && s.t < .3) return s;
-    s.dx = dir.x; s.dz = dir.z; s.amp = w.amp * (.5 + .5 * s.small); s.air = kind === 'third' ? .1 * s.small : w.amp > 1 ? .17 * s.small : 0; s.t = 0; s.kind = kind; s.swing = swing; s.n = 0; s.el = ''; s.how = kind === 'tick' || kind === 'braced' || kind === 'last' || e.boss ? null : answers[e.species]?.[w.amp > .8 ? 'big' : 'light'] || null;
+    s.dx = dir.x; s.dz = dir.z; s.amp = w.amp * (.5 + .5 * s.small) * (e.boss ? 1 : heft(e)); s.air = (kind === 'third' ? .1 : w.amp > 1 ? .17 : 0) * s.small * (e.boss ? 1 : max(0, 1.5 - 1.5 * moveOf({ id: e.species }).w)); // a light one is thrown up a little, a heavy one only shakes s.t = 0; s.kind = kind; s.swing = swing; s.n = 0; s.el = ''; s.how = kind === 'tick' || kind === 'braced' || kind === 'last' || e.boss ? null : answers[e.species]?.[w.amp > .8 ? 'big' : 'light'] || null;
     // Two or three pictures of light, then its own colours again. Spells give the light their colour.
     s.bright = reduced ? .3 : kind === 'tick' ? .2 : kind === 'braced' ? .22 : kind === 'light' ? .85 : 1.25; if (e.boss) s.bright *= .28; s.shine = 0; // a giant fills the picture: at full strength it turned into one flat grey shape at every blow
     const f = B.body?.mat?.eb?.ebFlash?.value; if (f && !B.dark) { light.set(col ?? 0xffffff).lerp(WHITE, col ? .45 : 1); f.x = light.r; f.y = light.g; f.z = light.b; s.tint = true; }
@@ -238,13 +240,14 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     // The bright line lies across the skin the way the blade went: down across, back up, straight down.
     const rx = dir.z, rz = -dir.x; // to the right of the one who strikes
     if (e.combo) c.set(rx * (e.combo === 1 ? -1 : e.combo === 2 ? 1 : .18), e.combo === 1 ? -.52 : e.combo === 2 ? .5 : -1.1, rz * (e.combo === 1 ? -1 : e.combo === 2 ? 1 : .18)); else c.set(rx * .6, .9, rz * .6);
-    const strong = kind === 'third' || kind === 'heavy' || kind === 'interrupt';
-    mark(at, c, size, col, { life: strong || e.crit ? .15 : .115, star: own * (e.crit ? .56 : strong ? .42 : e.combo ? .2 : .34), gold: !!e.crit, ring: e.combo ? 0 : .5 * own });
-    shed(E, at, dir, e.combo ? w.bits : 2, strong ? 1.15 : .85); // a spell throws off mostly itself
+    const best = kind === 'answer', strong = best || kind === 'third' || kind === 'heavy' || kind === 'interrupt';
+    mark(at, c, size, col, { life: strong || e.crit ? .15 : .115, star: own * (best ? .66 : e.crit ? .56 : kind === 'third' ? .34 : strong ? .46 : e.combo ? .15 : .34), gold: best || !!e.crit, ring: best ? .95 * own : e.combo ? 0 : .5 * own });
+    shed(E, at, dir, e.combo ? w.bits : 2, best ? 1.4 : strong ? 1.15 : .75); // a spell throws off mostly itself
     spill(e.element, at, dir, e.combo ? 3 : strong ? 12 : 8);
-    if (e.combo) splash(at, dir, strong ? 7 : 4, strong ? .06 : .046);
-    if (strong || e.crit) dust(E, dir, strong ? 4 : 2);
+    if (e.combo && strong) splash(at, dir, best ? 8 : kind === 'third' ? 4 : 7, .06); // a light cut leaves only a line and a few bits: the fight stays in view
+    if (strong || e.crit) dust(E, dir, best ? 6 : kind === 'third' ? 2 : 4);
     if (kind === 'heavy' || kind === 'interrupt' || kind === 'third' && e.heavy) ring(E, col, .3, 1.55, .3);
+    if (best) { ring(E, GOLD, .3, 2.3, .4); ring(E, 0xfff3d6, .15, 1.4, .3, .08); }
     return w;
   }
   function interrupt(e, chest) {
@@ -271,7 +274,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       const r = deaths.start(e, { B, shown, F, h, small: clamp(.75 / h, .4, 1), rest: rests[E.species] || null });
       closings.unshift({ e, E, r, t: .34 - (r ? r.gone + .07 : 0), h, y: ground(E.x, E.y || 0, E.z) }); closings.length = min(3, closings.length);
     }
-    nudge(dir, all ? w : WEIGH.heavy); input?.tick?.(all ? w.buzz : 24);
+    lens.t = max(lens.t, ONE); nudge(dir, all ? w : WEIGH.heavy); input?.tick?.(all ? w.buzz : 24);
     if (all) slow = .4;
     mark(skin(p0, B, chest, dir), blade ? c.set(dir.z * -.7 * (e.combo === 2 ? -1 : 1), e.combo === 3 ? -1.6 : -.6, dir.x * .7 * (e.combo === 2 ? -1 : 1)) : c.set(0, 1, 0), blade ? (all ? 2.6 : 2) : 0, col, { life: .22, star: all ? .64 : .5, gold: all || !!e.crit, ring: blade ? 0 : all ? 1.2 : .8 });
     if (blade) { shed(E, chest, dir, 12, 1.25); splash(chest, dir, 7, .07); } else spill(e.element, chest, dir, 9);

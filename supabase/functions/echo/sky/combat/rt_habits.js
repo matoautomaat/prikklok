@@ -231,7 +231,7 @@ export function struck(F, e, hit) {
   if (!(e.countTill > F.t)) e.leaves = 0;
   e.countTill = F.t + 1.6; e.leaves++;
   if (e.leaves < 3) emit(F, 'habit', e, { from: e, id: h.id, k: e.boss ? 'reply' : 'leaf', n: e.leaves, time: .3, side: 1 });
-  else if (!e.cue && !e.string && !(e.open > 0) && !(e.angry > F.t) && !(e.leap > 0)) { e.leaves = 0; e.angry = F.t + 3.2; begin(F, e, h); e.habit.n = 3; }
+  else if (!e.cue && !e.string && !(e.open > 0) && !(e.angry > F.t) && !(e.leap > 0)) { e.leaves = 0; e.angry = F.t + (e.boss ? 7 : 3.2); begin(F, e, h); e.habit.n = 3; }
 }
 // Every string that belongs to a habit, for the tests: [who, string, part of a giant's fight]
 export const STRINGS = [...Object.entries(HABITS).flatMap(([id, h]) => h.ways.filter(w => w.then).map(w => [id, w.then, 0])),

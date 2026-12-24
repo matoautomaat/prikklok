@@ -8,7 +8,7 @@ import { CH, compile } from '../echo/beasts/_move.js';
 const { sin, cos, PI, min, max, abs, atan2, hypot } = Math, TAU = PI * 2;
 const C = Object.fromEntries(CH.map((k, i) => [k, i]));
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), wrap = a => a - TAU * Math.round(a / TAU);
-const planOf = B => B.body.form.plan ||= (by => by.al1 !== undefined ? 'crab' : by.foot !== undefined ? 'slug' : by.fl1 !== undefined ? 'four' : by.hl1 === undefined ? 'air' : by.pl1 !== undefined ? 'two' : 'bird')(B.body.form.rig.by);
+export const planOf = B => B.body.form.plan ||= (by => by.al1 !== undefined ? 'crab' : by.foot !== undefined ? 'slug' : by.fl1 !== undefined ? 'four' : by.hl1 === undefined ? 'air' : by.pl1 !== undefined ? 'two' : 'bird')(B.body.form.rig.by);
 
 // ---- the quick blows. c: gathers itself (still at half of the sign), h: the moment it lands, f: what is left of it a tenth of a second later.
 // All are written for its right side; the other side is the mirror. Degrees and sizes of the body: echo/beasts/_move.js.
@@ -18,12 +18,12 @@ const BASE = {
   shove: { c: { y: -.12, sq: -.13, yaw: -25, lean: -9, np: 19, hp: 13, fwd: -.17, ear: -30, tail: 20, fz: -.08 }, h: { fwd: .05, y: -.05, sq: .08, yaw: -31, lean: -15, pitch: 6, np: 14, open: .4 }, f: { yaw: -12, lean: -4, pitch: -11, y: -.1, sq: -.11, fz: .13, np: -4, tail: 30 }, run: .13 },
   dash: { c: { y: -.15, sq: -.12, pitch: 11, np: 21, hp: -12, fwd: -.2, ear: -36, tail: 26, hz: -.09 }, h: { y: -.03, sq: .11, pitch: 3, np: 15, hp: -10, ear: -44, fz: .16, hz: -.16, tail: 4, open: .5, fwd: .06 }, f: { pitch: -13, y: -.12, sq: -.1, fz: .19, hz: .05, np: -6, tail: 34, taily: 20 }, run: .27 },
   pounce: { c: { y: -.21, sq: -.17, pitch: -4, np: 8, hp: -12, hz: .08, ear: 16, tail: 22, taily: 14, ap: -20, w: 16 }, air: { y: 0, sq: .13, pitch: -21, np: 14, fz: .18, fy: .13, hz: -.2, hfy: .05, ear: -30, ap: 84, as: 26, w: 34, open: .6, tail: 8 }, h: { y: -.17, sq: -.17, pitch: 13, fz: .05, fy: 0, hz: .06, hfy: 0, ap: 26, w: -24, np: 10, tail: 34 }, f: { y: -.02, sq: .05, pitch: 0, np: -4, open: .1 } },
-  spit: { c: { np: -23, hp: -15, sq: .09, pitch: -9, y: .02, fwd: -.07, wide: .3, ear: 12 }, h: { np: 24, hp: 5, open: 1, fwd: .12, sq: -.08, pitch: 10, ear: -26, wide: 0 }, f: { fwd: -.05, np: -5, hp: 4, open: .25, sq: .02, pitch: -3 }, early: .6 },
+  spit: { c: { np: -23, hp: -15, sq: .09, pitch: -9, y: .02, fwd: -.07, wide: .3, ear: 12 }, h: { np: 24, hp: 5, open: 1, fwd: .12, sq: -.08, pitch: 10, ear: -26, wide: 0 }, f: { fwd: -.05, np: -5, hp: 4, open: .25, sq: .02, pitch: -3 }, early: .9 },
   puff: { c: { sq: .13, np: -17, hp: -6, pitch: -8, wide: .4, open: .3, w: 22, as: 24, ear: 14 }, h: { sq: -.11, np: 16, hp: -7, open: 1, fwd: .1, pitch: 9, w: -14, as: -6, ear: -28 }, f: { sq: -.08, hy: 13, open: .8, np: 12 } },
   line: { c: { np: 9, hp: 12, y: -.07, sq: -.04, ear: 24, lid: .4, glow: .9, tail: 14 }, h: { np: 2, hp: -8, lid: 0, wide: .6, glow: 1.7, open: .4, fwd: -.09, ear: -12 }, f: { fwd: -.03, glow: .3, wide: 0, y: 0 } },
   thump: { c: { y: .05, pitch: -25, fy: .28, fz: .1, np: -9, hp: 8, ap: 126, ae: 24, sq: .07, ear: 16, w: 40, tail: -8 }, h: { y: -.17, pitch: 11, fy: 0, fz: .05, np: 14, ap: 34, ae: 0, sq: -.17, ear: -18, w: -36, open: .7 }, f: { y: -.05, sq: .03, pitch: 2, np: 2, open: .2 } },
-  lob: { c: { np: 29, hp: 17, y: -.09, sq: -.1, pitch: 7, arp: -34, are: 60, twist: -16, ear: 8 }, h: { np: -27, hp: -22, open: 1, sq: .11, pitch: -13, y: .03, arp: 142, are: 8, twist: 15, ear: -24, tail: 28 }, f: { np: -16, open: .3, sq: 0, arp: 70 }, early: .42 },
-  ripple: { c: { pitch: 13, hfy: .17, y: .05, tail: 62, np: 9, sq: .06, as: 46, ear: 14 }, h: { pitch: -9, hfy: 0, y: -.18, tail: -30, sq: -.19, as: 16, np: -7, open: .5, ear: -22 }, f: { pitch: 0, y: -.06, sq: .04, tail: 14 } },
+  lob: { c: { np: 29, hp: 17, y: -.09, sq: -.1, pitch: 7, arp: -34, are: 60, twist: -16, ear: 8 }, h: { np: -27, hp: -22, open: 1, sq: .11, pitch: -13, y: .03, arp: 142, are: 8, twist: 15, ear: -24, tail: 28 }, f: { np: -30, hp: -20, pitch: -15, y: .04, open: .3, sq: .03, arp: 60, tail: 16 }, early: .46 },
+  ripple: { c: { pitch: 21, hfy: .25, y: .06, tail: 62, np: -9, sq: .06, as: 46, ear: 14 }, h: { pitch: -9, hfy: 0, y: -.18, tail: -30, sq: -.19, as: 16, np: -7, open: .5, ear: -22 }, f: { pitch: 0, y: -.06, sq: .04, tail: 14 } },
 };
 // How another build does the same.
 const PLAN = {
@@ -64,7 +64,7 @@ const FLIP = new Set(['side', 'spin', 'roll', 'x', 'yaw', 'lean', 'twist', 'tilt
 for (const k of CH) { const m = k.match(/^([fh])([lr])([xyzp])$/) || k.match(/^(a)([lr])([pse])$/); if (m) OTHER[k] = m[1] + (m[2] === 'l' ? 'r' : 'l') + m[3]; } OTHER.earl = 'earr'; OTHER.earr = 'earl';
 export const mirror = p => Object.fromEntries(Object.entries(p).map(([k, v]) => [OTHER[k] || k, FLIP.has(k) ? -v : v]));
 const WHOLE = new Set(['spin', 'tip', 'roll', 'lid', 'open', 'glow', 'wide']);
-const GAIN = { c: 1.32, h: 1.2, f: 1.05, air: 1 }; // small on a phone: what you must read is larger than life
+const GAIN = { c: 1.42, h: 1.2, f: 1.05, air: 1 }; // small on a phone: what you must read is larger than life
 // Every channel that one part names, the parts after it name too: nothing stays behind in the air.
 function clipOf(B, id, left) {
   const form = B.body.form, key = id + (left ? 'l' : 'r'), known = form.blows ||= {}; if (known[key]) return known[key];
@@ -73,12 +73,13 @@ function clipOf(B, id, left) {
   const part = n => { let p = { ...base[n], ...plan?.[n], ...own?.[n] }; for (const c in p) if (!WHOLE.has(c)) p[c] *= k * GAIN[n]; return left ? mirror(p) : p; };
   const c = part('c'), h = part('h'), f = part('f'), air = base.air && part('air'), names = new Set([...Object.keys(c), ...Object.keys(h), ...Object.keys(f), ...(air ? Object.keys(air) : [])]);
   const full = p => { const o = {}; for (const n of names) o[n] = p[n] ?? 0; return o; }, soft = p => { const o = {}; for (const n in p) o[n] = p[n] * .82; return o; };
-  const F = full(f), H = full(h), end = {}; for (const n of names) end[n] = ['spin', 'tip', 'roll'].includes(n) ? 360 * Math.round((F[n] || 0) / 360) : 0;
+  const F = full(f), H = full(h), G = full(c), end = {}; for (const n of names) end[n] = ['spin', 'tip', 'roll'].includes(n) ? 360 * Math.round((F[n] || 0) / 360) : 0;
   const run = base.run || 0, hit = base.early || 1, slow = .3 + .18 * heavy, keys = [];
-  if (air) keys.push([.3, full(c), 'out'], [.4, full({ ...c, y: (c.y || 0) * 1.15 }), 'io'], [.56, full(air), 'out'], [.86, soft(full(air)), 'io'], [1, H, 'in']);
-  else keys.push([hit * .5, full(soft(c)), 'out'], [hit * .8, full(c), 'io'], [hit, H, 'in']); // quick into it, a moment of holding, then all at once
+  // POSE: quick into it, at its largest a little past half, then nothing moves until all of it comes at once.
+  if (air) keys.push([.22, full(c), 'out'], [.44, G], [.6, full(air), 'out'], [.88, full(air)], [1, H, 'in']);
+  else keys.push([hit * .3, full(soft(c)), 'out'], [hit * .56, G, 'out'], [hit * .84, G], [hit, H, 'in']);
   const t = hit < 1 ? 1 : 1 + (run ? .02 : 0);
-  if (hit < 1) keys.push([min(.98, hit + .2), F, 'out']); else { if (run) keys.push([t + run * .8, H, 'io']); keys.push([t + run + .09, F, 'out']); }
+  if (hit < .6) keys.push([hit + .16, F, 'out'], [1, F]); else if (hit < 1) keys.push([hit + .3, F, 'out']); // what goes up high it looks after until it is down else { if (run) keys.push([t + run * .8, H, 'io']); keys.push([t + run + .09, F, 'out']); }
   const last = keys.at(-1)[0]; keys.push([last + slow, end, 'io']);
   return known[key] = compile({ dur: last + slow, at: 1, mood: 'keen', blend: .1, keys });
 }
@@ -92,7 +93,7 @@ export const poseOf = (B, e) => e.cue?.light && !e.dummy ? clipOf(B, e.cue.id, l
 // The heavy one that is held back: it seems to go, draws in again, and only then it comes (`time`: the part of its pose at a part of the sign).
 export const heldBack = e => !!e.string?.steps[e.beat]?.ticks && !e.cue?.light && !e.cue?.own;
 
-export const late = u => u < .3 ? u / .3 * .84 : u < .5 ? .84 - (u - .3) / .2 * .42 : u < .8 ? .42 + (u - .5) / .3 * .36 : .78 + (u - .8) / .2 * .22;
+export const late = u => u < .24 ? u / .24 * .54 : u < .36 ? .54 : u < .5 ? .54 - (u - .36) / .14 * .4 : u < .66 ? .14 + (u - .5) / .16 * .4 : u < .9 ? .54 + (u - .66) / .24 * .34 : .88 + (u - .9) / .1 * .12;
 
 // After a whole string it has to catch its breath: this is when you come in. Longer than any opening, the opening itself ends it.
 export function recoverOf(B) {
@@ -126,9 +127,9 @@ export function createMoves() {
   function hook(s) { const now = s.B.touch, was = now?.moves ? now.was : now, f = (M, dt, mood) => { mood = was ? was(M, dt, mood) || mood : mood; if (!s.off && s.f === f) layer(s, M, dt); return mood; }; f.moves = true; f.was = was; s.f = f; s.tick = age; s.B.touch = f; }
   function layer(s, M, dt) {
     s.tick = age; const { B, e } = s, K = kindOf(B), A = M.act, own = B.what === '' || B.what === 'idle' || !B.now;
-    const want = !(e.hp > 0) || e.stun > 0 || e.broken > 0 || e.peaceful ? 0 : own ? 1 : B.what === 'recover' ? 0 : .3; s.on += (want - s.on) * min(1, dt * (want ? 7 : 12)); const w = s.on; if (w < .01 && !(s.lunge > .002)) return;
+    const want = !(e.hp > 0) || e.stun > 0 || e.broken > 0 || e.peaceful ? 0 : own ? 1 : B.what === 'recover' ? 0 : e.cue ? 0 : .3; /* POSE: during a blow only the blow */ s.on += (want - s.on) * min(1, dt * (want ? 7 : 12)); const w = s.on; if (w < .01 && !(s.lunge > .002)) return;
     for (const k in K.guard) A[C[k]] += K.guard[k] * w;
-    const [hz, how] = K.sway, q = sin((age + s.ph) * TAU * hz * (e.spur > 0 ? 1.35 : 1)) * w * (own ? 1 : .3); for (const k in how) A[C[k]] += how[k] * (k === 'up' && B.body.form.rig.legs.length ? abs(q) : q);
+    const [hz, how] = K.sway, q = sin((age + s.ph) * TAU * hz * (e.spur > 0 ? 1.35 : 1)) * w * (e.cue || e.string ? .2 : own ? 1 : .3); for (const k in how) A[C[k]] += how[k] * (k === 'up' && B.body.form.rig.legs.length ? abs(q) : q);
     if (e.hp < e.max * .3 && own) { const g = sin(age * 8 + s.ph); A[C.open] += (.28 + .22 * g) * w; A[C.np] += (5 + 2 * g) * w; A[C.y] -= .025 * w; } // nearly down: it pants
     if (s.lunge > .002) { A[C.fwd] += s.lunge; A[C.sq] += .05 * min(1, s.lunge); }
     if (s.feint > 0) { const u = 1 - s.feint / .34, g = sin(PI * clamp(u * 1.15)) * w; A[C.fwd] += .17 * g; A[C.np] += 11 * g; A[C.pitch] += 6 * g; A[C.ear] -= 20 * g; A[C.sq] -= .04 * g; s.feint -= dt; }
@@ -170,8 +171,10 @@ export function createMoves() {
     if (own && !e.cue && v > .35 && v < 9 && B.body.form.gait.type !== 'crab') { const a = wrap(atan2(s.vx, s.vz) - R.rotation.y); to = abs(a) < 2 ? clamp(a, -1, 1) * (K.bow ?? .9) * clamp((v - .35) / .9) : 0; }
     s.turn += (to - s.turn) * min(1, dt * (e.cue ? 17 : 6)); if (abs(s.turn) > .002) R.rotation.y += s.turn;
     B.walk(0);
+    // Who walks sideways (echo/beasts.js) turns its face to you for a blow, and does not go on turning in the middle of it.
+    if (B.body.form.gait.type === 'crab') { const M = B.body.move; if (e.cue || e.string) { s.dir ||= M.dir || 1; M.dir = .001; B.side -= B.side * min(1, dt * 9); } else if (s.dir) { M.dir = s.dir; s.dir = 0; } }
     // Now and then it seems to come, and does not. No light on it: only a real blow has that.
     if (own && !e.cue && !e.string && !(e.open > 0) && (s.next -= dt) < 0) { const d = hypot(e.x - F.player.x, e.z - F.player.z); s.next = 1.5 + Math.random() * 2; if (d < 5) s.feint = .34; }
   }
-  return { stand, step(dt) { age += dt; }, get age() { return age; }, clear() { for (const s of all.values()) { s.off = true; if (s.B.touch === s.f) s.B.touch = s.f.was || null; if (s.size) s.B.scale(s.size); if (['recover', 'anticipate', 'leap'].includes(s.B.what)) s.B.do('idle'); s.B.lookAt(null); } all.clear(); } };
+  return { stand, step(dt) { age += dt; }, get age() { return age; }, clear() { for (const s of all.values()) { s.off = true; if (s.dir && s.B.body) s.B.body.move.dir = s.dir; if (s.B.touch === s.f) s.B.touch = s.f.was || null; if (s.size) s.B.scale(s.size); if (['recover', 'anticipate', 'leap'].includes(s.B.what)) s.B.do('idle'); s.B.lookAt(null); } all.clear(); } };
 }

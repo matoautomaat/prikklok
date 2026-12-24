@@ -5,6 +5,7 @@ import { smart, fell, last } from './rt_brain.js'; // BRAIN
 import { caught, jolted, raged, warded, breathe, BREATH } from './rt_spells.js'; // SPELLS
 import { worth, daze, touched } from './rt_joints.js'; // GIANT
 import { boost, weight } from './rt_tricks.js'; // REWARD
+import { worthNow, weightOf, TORN } from './rt_beat.js'; // BEAT
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 
 // Player fields have an explicit lifetime and pulse interval. The engine can also use
@@ -173,7 +174,8 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   }
   if (e.boss && !e.broken) scale *= .78;
   scale *= worth(e, secondary); // GIANT: its weak place
-  scale *= boost(F, e, from === F.player ? combo : 0, secondary); // REWARD
+  const boots = boost(F, e, from === F.player ? combo : 0, secondary); scale *= boots; // REWARD
+  const now = worthNow(F, e, flags, !!heavy || combo === 3, boots); scale *= now.k; // BEAT: the answer, an opening, its armour
   const plate = secondary ? 1 : guarded(F, e, from, combo);
   scale *= plate;
   const total = Math.max(1, Math.round(Math.min(amount * scale, e.boss || e.dummy || e.helper ? Infinity : e.max * MOST))); touched(F, e, total, secondary); /* GIANT */
@@ -191,7 +193,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
     const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
     const strong = tier === 'third' || tier === 'heavy', tears = !!q?.light && (flags.tear || h.rage && combo > 0) && q.t < q.duration && !e.stun, // SPELLS: 1 and 40 stop a light blow
       broke = (tears || busy && strong && !q.light && !firm(e, from, tier === 'heavy')) && !e.boss && e.hp > 0 && !(e.nerve > 0);
-    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: busy && !broke, broke, ...(flags.answer && { answer: true }) });
+    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: (busy || now.kind === 'armour') && !broke, broke, ...(flags.answer && { answer: true }), ...(now.kind && now.kind !== 'answer' && { [now.kind]: true }) });
     if (broke) {
       e.nerve = NERVE; e.stun = Math.max(e.stun, tears ? .3 : .55);
       emit(F, 'interrupt', e, { from, element, skill, combo });
@@ -205,7 +207,7 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       if (st.perk === 'void') well(F, e, 3, 0, 1.3);
       fell(F, e); // BRAIN
     } else if (!e.broken) {
-      const force = (secondary ? 1 : heavy ? 26 : flags.stagger || 9) * plate, soft = opened(F, e, from, strong, combo); // BRAIN: the soft side counts in full
+      const force = (secondary ? 1 : heavy ? 26 : flags.stagger || 9) * plate * now.bar + now.plus + (broke && !tears ? TORN : 0), soft = opened(F, e, from, strong, combo); // BRAIN: the soft side counts in full
       e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 * daze(e, secondary) : e.helper ? 1 : e.firm > 0 ? .3 : .6) + soft + weight(F, e)); // REWARD: weight
       if (e.stagger >= 100) {
         e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; if (!e.boss && !e.helper) e.firm = DOWN.small + FIRM; emit(F, 'stagger', e, { from, element, combo }); broken(e);
@@ -263,13 +265,13 @@ export function hurt(F, s) {
   const meta = { from: e, element: s.element, shape: s };
   if (h.protection) {
     if (!h.perfect) {
-      h.perfect = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4); h.answer = ANSWER.open; breathe(F, BREATH.perfect);
+      h.perfect = h.saved = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4); h.answer = ANSWER.open; breathe(F, BREATH.perfect);
       const all = e.cue?.marks || [s];
       emit(F, 'perfect', p, { ...meta, part: all.indexOf(s) + 1, left: all.filter(m => !m.started).length });
     }
     return true;
   }
-  let amount = Math.max(1, Math.round(s.damage * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)));
+  let amount = Math.max(1, Math.round(s.damage * weightOf(F, e) /* BEAT */ * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist) * (h.rage?.more || 1)));
   // SPELLS: blown away by 29, caught by a blade or the fox, or paid with Adem by the line round you.
   if (h.gust > 0 && s.projectile) return true;
   h.safe = .48;

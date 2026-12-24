@@ -4,6 +4,7 @@ import { ANSWER, field, strikeArea, hit, heal, chain } from './rt_hits.js';
 import { isSpell, nearly, sum, refused, openSpell, castSpell, stopSpell, paceOf, followed } from './rt_spells.js';
 import { flight } from './rt_magic.js';
 import { order } from './rt_nature.js';
+import { dodged } from './rt_beat.js'; // BEAT
 
 // All times are seconds. The clock advances in steps of DT, independently of drawing.
 export const TIMING = {
@@ -135,7 +136,7 @@ function evade(F) {
   h.action = null; h.evade = 0;
   if (h.pending?.behind) Object.assign(h.pending, { behind: false, until: F.t + TIMING.dodge - TIMING.dodgeExit + TIMING.buffer }); else h.pending = null;
   h.dodge = TIMING.dodge; h.dodgeCd = TIMING.dodgeCd;
-  h.protection = TIMING.protection; h.perfect = false;
+  h.protection = TIMING.protection; h.perfect = false; dodged(F); // BEAT
   h.escaped = F.warnings.filter(s => s.locked && (s.route ? !s.tagged && contains(s.route, p) : !s.started && contains(s, p)));
   h.direction = h.evadeYaw; h.left = { x: p.x, y: h.land ?? p.y, z: p.z, yaw: h.direction };
   emit(F, 'dodge', p, { yaw: h.direction, element: 'wind' });
