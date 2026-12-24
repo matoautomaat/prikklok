@@ -87,7 +87,7 @@ export async function createCrowd({ look, at, seats = [], food = () => {}, plan,
     if (!push) stuck = max(0, stuck - dt); if (stuck > 2.2 && P.sp < 0.2) { stuck = 0; P.thin = 2.6; path = null; return false; } // no room: sideways past each other
     side += ((push ? (stuck > 1.6 ? -1 : 1) * push * 0.55 : 0) - side) * min(1, dt * 4); if (wait) v = 0; if ((mT += dt) > 1.2) { if (!wait && !push && hypot(P.x - mx, P.z - mz) < 0.10) path = null; mT = 0; mx = P.x; mz = P.z; if (!path) return false; } const go = P.sp += clamp(v - P.sp, -dt * (o.quick ? 4.6 : 3.2), dt * (o.quick ? 3.4 : 2.2));
     P.yaw += clamp(turn, -dt * 4.2, dt * 4.2) * min(1, 0.35 + abs(turn)); const rx = -cos(want), rz = sin(want), dir = P.yaw + turn * 0.55; let nx = P.x + sin(dir) * go * dt + rx * side * go * dt, nz = P.z + cos(dir) * go * dt + rz * side * go * dt;
-    if (!way.free(nx, nz) && way.free(P.x, P.z)) { nx = P.x + (tx - P.x) / (d || 1) * go * dt; nz = P.z + (tz - P.z) / (d || 1) * go * dt; } P.x = nx; P.z = nz; P.y += (way.height(P.x, P.z) - P.y) * min(1, dt * 9);
+    if (!way.free(nx, nz) && way.free(P.x, P.z)) { nx = P.x + (tx - P.x) / (d || 1) * go * dt; nz = P.z + (tz - P.z) / (d || 1) * go * dt; } const far = hypot(nx - P.x, nz - P.z), lim = go * dt * 1.06; if (far > lim) { nx = P.x + (nx - P.x) * lim / far; nz = P.z + (nz - P.z) * lim / far; } P.x = nx; P.z = nz; P.y += (way.height(P.x, P.z) - P.y) * min(1, dt * 9);
     if (me.close(P) > 1.6) { P.g[G.yaw] = clamp(turn * 0.9, -0.6, 0.6) + 0.10 * sin(P.age * 0.7 + P.i); P.g[G.down] = 0.05; } if (o.eye && left < 2.8) o.eye(); return T > 70;
   }; };
   me.close = P => hypot(P.x - me.x, P.z - me.z);
