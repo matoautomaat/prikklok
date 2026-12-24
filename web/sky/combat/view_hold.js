@@ -12,6 +12,9 @@ export const GRIP = V(...SHAFT.dir).normalize();
 // Where the right fist sits on the weapon, in the measure of view_gear.js. The left one follows from the row (its `gap`).
 export const AT = { greatsword: .055, katana: .06, hammer: .06, staff: .24, spear: -.34 };
 export const both = family => family in AT;
+// How large in the hand: a sword as long as a leg, a spear as tall as who carries it. And where a shaft begins and ends.
+export const HAND = { sword: .9, katana: .9, dual: .92, greatsword: .95, spear: .92, staff: .92, hammer: .92, bow: .92, gauntlets: .8 };
+const ENDS = { greatsword: [-.35, 1.19], katana: [-.24, 1.02], hammer: [-.44, .86], staff: [-.6, 1.2], spear: [-.6, 1.29] };
 
 const fist = { r: FIST, l: V(-FIST.x, FIST.y, FIST.z) }, shaft = { r: GRIP, l: V(-GRIP.x, GRIP.y, GRIP.z) };
 const up = V(), dir = V(), ray = V(), pole = V(), bend = V(), at = V(), aim = V(), left = V(), wrist = V(), sl = V(), sr = V(), d = V(), n = V();
@@ -46,14 +49,14 @@ export function createHold() {
     reset() { two = 0; },
     // row: the present numbers. on: both hands belong on it now. own: the right hand goes where the row says (else where the
     // arm already is, for a spell that swings the weapon). floor: height of the ground under the feet, in the axes of the body
-    apply(B, row, dt, { on, own, weight, size = 1, tip = 1, tail = -.3, fast, floor }) {
+    apply(B, row, dt, kind, { on, own, weight, fast, floor }) {
       two += ((on ? 1 : 0) - two) * (1 - exp(-dt * (fast ? 40 : 22))); if (two < .004) { if (!on) two = 0; return 0; }
-      const k = two * weight, cp = cos(row[2]);
+      const k = two * weight, cp = cos(row[2]), size = HAND[kind], [tail, tip] = ENDS[kind];
       spot(sr, B.upperarm_r); spot(sl, B.upperarm_l);
       if (own) { dir.set(sin(row[1]) * cp, sin(row[2]), cos(row[1]) * cp); at.set(row[17], row[18], row[19]).add(up.copy(sr).add(sl).multiplyScalar(.5)); }
       else { turned(R, B.hand_r); dir.copy(GRIP).applyQuaternion(R); spot(at, B.hand_r, FIST); }
       if (floor != null) for (const end of [tip, tail]) { // a point goes to the ground, never through it
-        const y = at.y + dir.y * end * size - floor; if (y < .02) { dir.y += (.02 - y) / (end * size); dir.normalize(); }
+        const l = (end - AT[kind]) * size, y = at.y + dir.y * l - floor; if (y < .02) { dir.y += (.02 - y) / l; dir.normalize(); }
       }
       // both arms are short: bring the weapon as near as the farthest one asks
       for (let i = 0; i < 9; i++) {

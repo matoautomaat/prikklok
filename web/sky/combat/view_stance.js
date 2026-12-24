@@ -6,11 +6,13 @@
 //
 // A whole row, as view_pose.js reads it:
 //   0 time | 1 blade yaw 2 pitch | 3 right arm yaw 4 up 5 stretched | 6 chest turn 7 lean 8 bank | 9 weight right-left 10 down
-//   11 forward | 12 left arm yaw 13 up 14 stretched | 15 left blade yaw 16 pitch | 17 right fist left 18 up 19 forward, from the
+//   11 forward | 12 left arm yaw 13 up 14 stretched | 15 left blade yaw 16 pitch (with a
+//   shield: 15 pushed forward, 16 held aside, 0 to 1) | 17 right fist left 18 up 19 forward, from the
 //   middle between the shoulders | 20 the left fist along the shaft, from the right one (+ = towards the point)
 
 // ---------------------------------------------------------------- short ways to write a row
 // one shaft in two hands: time, blade yaw, pitch, fist x, y, z, chest turn, lean, bank, weight, down, forward, gap
+const PAD = r => [...r.slice(0, 15), r[15] ?? 0, r[16] ?? 0, -.12, -.25, .28, 0];
 const TWO = r => [r[0], r[1], r[2], -.5, -.32, .56, r[6], r[7], r[8], r[9], r[10], r[11], .5, -.3, .5, .4, .3, r[3], r[4], r[5], r[12]];
 // a weapon in each hand, or a shield: the fifteen numbers and where the left one points
 const ONE = r => [...r.slice(0, 15), r[15] ?? .59 - .52 * r[6], r[16] ?? .32, -.12, -.25, .28, 0];
@@ -60,24 +62,24 @@ const KIND = {
     cuts: [null,
       [
         [.37, -1.3,.74, -1.05,-.04,.40, -.42,.06,.10, .028,.085,-.026, 0,-.12,.5],
-        [1,    .03,-.08, .18, .05,.99,  .30,.28,-.06, -.02,.1,.098, .5,-.2,.42],
-        [1.9,  1.3,-.46, .98,-.2,.7,  .62,.33,-.13, -.036,.115,.11, .85,-.26,.45],
-        [2.7,  1.2,-.3, .8,-.3,.4,  .42,.22,-.07, -.02,.085,.05, .5,-.22,.42],
+        [1,    .03,-.08, .18, .05,.99,  .30,.28,-.06, -.02,.1,.098, .5,-.2,.42, .05,.3],
+        [1.9,  1.3,-.46, .98,-.2,.7,  .62,.33,-.13, -.036,.115,.11, .85,-.26,.45, 0,.35],
+        [2.7,  1.2,-.3, .8,-.3,.4,  .42,.22,-.07, -.02,.085,.05, .5,-.22,.42, 0,.15],
         [3.6,  .5,.1, .2,-.34,.3,  .22,.16,-.02, 0,.07,.01, .1,-.16,.44],
       ],
       [ // low behind the shield, then up and out past its edge
-        [.34, 1.15,-.35, .72,-.42,.36, .52,.30,-.12, -.03,.13,.03, -.02,-.02,.5],
-        [1,   .08,.0,    .06,.02,.97, .08,.24,.02, -.008,.1,.11, .55,-.12,.5],
-        [1.9, -1.3,.62, -1.05,.32,.76, -.52,.10,.15, .03,.08,.05, .3,-.16,.45],
+        [.34, 1.15,-.35, .72,-.42,.36, .52,.30,-.12, -.03,.13,.03, -.02,-.02,.5, .35,0],
+        [1,   .08,.0,    .06,.02,.97, .08,.24,.02, -.008,.1,.11, .55,-.12,.5, .1,.4],
+        [1.9, -1.3,.62, -1.05,.32,.76, -.52,.10,.15, .03,.08,.05, .3,-.16,.45, 0,.2],
         [2.7, -1.35,.8, -1.12,.28,.44, -.36,.06,.1, .024,.062,-.01, .1,-.16,.44],
         [3.6, -.8,.7, -.9,-.04,.32, -.06,.1,.05, .016,.064,-.01, -.02,-.15,.45],
       ],
       [ // the push with the whole shield, then it goes aside and the point comes straight through
-        [.42, -.35,.12, -1.55,-.52,.44, .58,.24,-.06, -.03,.09,.09, -.05,-.06,.95],
-        [.68, -.2,.05, -1.2,-.42,.5, .34,.26,-.02, -.01,.1,.11, .3,-.1,.7],
-        [1,   .02,-.02, .04,.03,1,  .46,.36,-.06, -.03,.15,.17, 1.1,-.2,.5],
-        [1.5, .03,-.04, .04,.0,.99, .5,.40,-.07, -.035,.165,.185, 1.2,-.22,.48],
-        [2.5, -.15,.1, -.35,-.3,.55, .3,.28,-.02, -.015,.12,.09, .5,-.2,.45],
+        [.42, -.35,.12, -1.55,-.52,.44, .58,.24,-.06, -.03,.09,.09, -.05,-.06,.95, 1,0],
+        [.68, -.2,.05, -1.2,-.42,.5, .34,.26,-.02, -.01,.1,.11, .3,-.1,.7, .55,.3],
+        [1,   .02,-.02, .04,.03,1,  .46,.36,-.06, -.03,.15,.17, 1.1,-.2,.5, 0,.9],
+        [1.5, .03,-.04, .04,.0,.99, .5,.40,-.07, -.035,.165,.185, 1.2,-.22,.48, 0,.85],
+        [2.5, -.15,.1, -.35,-.3,.55, .3,.28,-.02, -.015,.12,.09, .5,-.2,.45, 0,.25],
         [3.6, -.36,.45, -.74,-.36,.32, .16,.17,.02, .008,.072,.01, 0,-.15,.45],
       ],
     ],
@@ -286,7 +288,7 @@ const KIND = {
 const LEFT = [.93, -.37], RIGHT = [-.93, .37], DOWN = [0, -1];
 const EDGE = { sword: [DOWN, LEFT, RIGHT, DOWN], shield: [DOWN, LEFT, RIGHT, DOWN], katana: [DOWN, [-.6, .8], [1, 0], DOWN], greatsword: [DOWN, [.8, -.6], [-1, 0], DOWN], hammer: [DOWN, [1, 0], [-1, 0], DOWN] };
 
-for (const k in KIND) { const s = KIND[k], row = s.guard.length === 13 ? TWO : ONE; s.two = row === TWO; s.guard = row(s.guard); s.run = row(s.run); s.cuts = s.cuts.map(b => b && b.map(row)); }
+for (const k in KIND) { const s = KIND[k], row = s.guard.length === 13 ? TWO : k === 'shield' ? PAD : ONE; s.two = row === TWO; s.guard = row(s.guard); s.run = row(s.run); s.cuts = s.cuts.map(b => b && b.map(row)); }
 PLAIN.two = false;
 // a dash keeps the numbers of before; the hands on a shaft stay near where they were
 for (const s of [...Object.values(KIND), PLAIN]) s.slide = PLAIN.slide.map(r => [...r.slice(0, 17), ...s.guard.slice(17)]);

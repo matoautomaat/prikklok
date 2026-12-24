@@ -128,6 +128,7 @@ export class Straw { // what the fight picture asks of a body (echo/beasts.js), 
     if (Math.abs(this.x) + Math.abs(this.z) + Math.abs(this.vx) + Math.abs(this.vz) < .004 && this.age > 1) { this.on = false; this.swing.rotation.set(0, 0, 0); this.swing.scale.setScalar(1); }
   }
 }
+export { figure as strawBody, Straw }; // BAG: the same figures on the living stage (stage.js)
 export function createPractice({ C, w, floor, settings }) {
   const group = new T.Group(), toon = o => w.look?.toon ? w.look.toon(o) : new T.MeshLambertMaterial({ vertexColors: true }), start = C.start || { x: 1, z: 13 };
   const spots = SPOTS.map(q => ({ ...q, y: floor(q.x, q.z, 3), yaw: Math.atan2(start.x - q.x, start.z - q.z) })), body = figure();

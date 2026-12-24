@@ -7,6 +7,8 @@ import { DT } from './rt_space.js';
 import { TIMING } from './rt_hero.js';
 import { BY_ID } from '../echo/rules/species.js';
 import { POSE, BONES, LASTING } from './spell_pose.js'; // SPELLS-1
+import { stance, WIDE } from './view_stance.js'; // ARMS: guard, running and blows of every kind
+import { createHold, both } from './view_hold.js'; // ARMS: two hands on one shaft
 
 const { sin, cos, exp, min, max, abs, sqrt, hypot, atan2, PI } = Math;
 const V = (...a) => new T.Vector3(...a), Q = () => new T.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
@@ -17,41 +19,7 @@ const clamp = x => min(1, max(x, 0)), smooth = x => { x = clamp(x); return x * x
 const mix = (x, y, w) => x + (y - x) * w;
 const turn = (bone, ax, a) => bone.quaternion.premultiply(q.setFromAxisAngle(ax, a));
 
-// Time 1 is the hit, 3.6 the end of recovery. Angles in radians and offsets in metres.
-// time | blade yaw/pitch | right arm yaw/pitch/extension | torso yaw/lean/bank |
-// weight shift right-left/down/forward | free arm yaw/pitch/extension
-const guard = [0, -.62, .32, -.6,-.52,.23, -.19,.14,.02, .012,.051,0, .35,-.39,.24];
-const cuts = [
-  null,
-  [ // diagonal draw from the right, ending across the left hip
-    [.37, -1.26,.62, -.99,-.16,.41, -.58,.06,.12, .029,.084,-.026, .16,-.16,.53],
-    [1,    .04,-.09,  .23, .06,.99,  .21,.31,-.06, -.021,.099,.098, 1.33,-.28,.41],
-    [1.96, 1.58,-.52, 1.18,-.21,.69, .78,.37,-.17, -.041,.121,.121, 1.92,-.32,.56],
-    [2.67, 1.71,-.43, 1.03,-.33,.36, .55,.25,-.11, -.028,.087,.07, 1.73,-.37,.39],
-    [3.6, 1.14,-.27, .73,-.21,.27, .24,.17,-.05, -.008,.066,.015, 1.26,-.32,.24],
-  ],
-  [ // rising backhand. Keep the point clear of the face on the way to high guard.
-    [.33, 1.51,-.42, 1.04,-.24,.47, .61,.26,-.15, -.032,.105,.041, 1.62,-.28,.45],
-    [1,   .10, .02,   .06,.05,.97, .04,.23,.04, -.011,.092,.102, 1.29,-.25,.48],
-    [1.91,-1.47,.73,-1.14,.42,.76,-.77,.08,.19, .035,.081,.046, .11,-.23,.38],
-    [2.69,-1.73,.94,-1.31,.43,.44,-.65,.03,.13, .028,.058,-.017, .03,-.16,.31],
-    [3.6,-1.04,.83,-.93,.11,.34,-.39,.06,.09, .022,.062,-.026, .19,-.28,.27],
-  ],
-  [ // overhead finisher. Unwind the hips first, compress the knees after impact.
-    [.34,-.87,1.53,-.76,.73,.47,-.6,-.13,.14, .041,.083,-.057, .32,.36,.33],
-    [.61,-.3,1.76,-.18,.99,.67,-.39,-.06,.08, .027,.062,-.018, .52,.46,.54],
-    [1,   .06,.01, .11,.12,.99, .25,.47,-.08, -.04,.138,.152, 1.52,-.22,.58],
-    [1.68,.46,-.54,.41,-.26,.89,.53,.73,-.14, -.061,.194,.181, 2.19,-.24,.73],
-    [2.42,.51,-.48,.46,-.31,.49,.43,.51,-.11, -.051,.152,.117, 1.96,-.45,.49],
-    [3.6,-.51,.21,-.54,-.58,.2,-.12,.19,.04, .006,.073,.012, .54,-.46,.21],
-  ],
-];
-const slide = [
-  [.24,-1.58,.33,-1.21,-.31,.59,-.48,.43,.14, .02,.16,.056, .04,-.27,.65],
-  [.54,-2.36,.1,-1.94,-.32,.82,-.67,.81,.21, .03,.266,.128, -.21,-.26,.94],
-  [.78,-2.17,.03,-1.63,-.43,.68,-.56,.68,.13, .01,.23,.111, .14,-.44,.63],
-  [1,  -.94,.24,-.88,-.56,.37,-.34,.27,.07, .006,.108,.037, .42,-.49,.28],
-];
+// Time 1 is the hit, 3.6 the end of recovery: the rows of every kind of weapon stand in view_stance.js.
 
 // Monotone cubic interpolation through uneven key times. A change of sign
 // settles on a key, while a blade travelling through contact keeps its velocity.
@@ -176,16 +144,17 @@ function ranged(row, family, a, t) {
 
 const tools = { smooth, clamp, mix, turn, align, X, Y, Z, V: V() }; // SPELLS-1
 export function createPose() {
-  const current = new Float64Array(guard), from = new Float64Array(guard);
+  const current = new Float64Array(WIDE), from = new Float64Array(WIDE), grasp = createHold();
   const look = [0,0,0];
+  let stride = 0;
   let fight, options, time = 0, yaw, drift, elapsed, mode, age;
   let amount, planted, hover, rush, draw, kick, stop, recoil, gliding, dive, cover;
   let action = null, still = 0, after = 0, stoop = 0, push = 1, tilt = 0, weight = 1;
   function body(c, dt) {
     const B = c.bones, H = fight.hero, p = fight.player, a = action;
-    const swinging = a?.kind === 'swing', heavy = a?.combo === 3;
+    const swinging = a?.kind === 'swing';
     const family = options.stats?.family, bow = family === 'bow', book = family === 'book', staff = family === 'staff';
-    const dual = family === 'dual' || family === 'gauntlets', shield = options.stats?.shield;
+    const dual = family === 'dual' || family === 'gauntlets', shield = options.stats?.shield, S = stance(family, shield), own = S.guard !== stance('').guard;
     const sliding = !a && H.dodge > 0, state = a || (sliding ? 'slide' : null);
     const blendIn = 1 - exp(-dt * 22);
     const gait = p.ground && !p.rail && !p.glide && !p.slide && !p.belly;
@@ -201,16 +170,17 @@ export function createPose() {
       from.set(current);
     }
     age += dt;
-    current.set(guard);
+    stride = mix(stride, a || sliding || !gait ? 0 : smooth((hypot(p.vx || 0, p.vz || 0) - 2.2) / 2.6), 1 - exp(-dt * 9));
+    for (let i = 1; i < WIDE; i++) current[i] = mix(S.guard[i], S.run[i], stride);
     const breathe = sin(time * 3.71);
-    current[2] += .067 * breathe;
+    current[2] += (S.two ? .025 : .067) * breathe; current[18] += .007 * breathe;
     current[4] += .037 * breathe;
     current[6] += .041 * sin(time * 2.67);
     current[9] += .015 * sin(time * 2.67);
     current[10] += .009 * breathe;
     current[13] -= .046 * breathe;
-    if (staff || bow) current[2] = 1.23 + .046 * breathe;
-    if (shield) { current[12] = -.05; current[13] = -.15; current[14] = .45; }
+    if (bow) current[2] = 1.23 + .046 * breathe;
+    if (shield && !own) { current[12] = -.05; current[13] = -.15; current[14] = .45; }
     let pull = 0;
     if (a) {
       // Compress the first part of the follow-through on contact. It can only
@@ -224,22 +194,18 @@ export function createPose() {
       if (!swinging) {
         if (POSE[a.skill]) POSE[a.skill](current, a, t, tools); else casting(current, a, t); // SPELLS-1
         blend(current, from, smooth(t / min(.075, max(.046, a.contact * .68))));
-      } else if (bow || book || staff) {
+      } else if (bow || book) {
         pull = ranged(current, family, a, t);
         blend(current, from, smooth(t / (a.contact * .81)));
       } else {
         const phase = t < a.contact ? t / a.contact : 1 + 2.6 * (t - a.contact) / (a.duration - a.contact);
-        sample(current, from, cuts[a.combo] || cuts[1], phase);
-        if (family === 'spear' && !heavy) {
-          current[1] *= .34; current[2] *= .39;
-          current[3] *= .51; current[4] *= .67;
-        }
+        sample(current, from, S.cuts[a.combo] || S.cuts[1], phase);
         // Most animals come up to your knee. Go down to it, so the edge passes through what it hits.
-        const reach = stoop * smooth((phase - .35) / .5) * (1 - .8 * smooth((phase - 1.25) / 1.1));
-        current[2] -= .4 * reach; current[4] -= .34 * reach; current[7] += .2 * reach; current[10] += .07 * reach;
+        const reach = (staff ? 0 : stoop) * smooth((phase - .35) / .5) * (1 - .8 * smooth((phase - 1.25) / 1.1));
+        current[2] -= .4 * reach; current[4] -= .34 * reach; current[7] += .2 * reach; current[10] += .07 * reach; current[18] -= .13 * reach;
       }
     } else if (sliding) {
-      sample(current, from, slide, elapsed / TIMING.dodge);
+      sample(current, from, S.slide, elapsed / TIMING.dodge);
     } else {
       blend(current, from, smooth(age / .193));
     }
@@ -285,21 +251,28 @@ export function createPose() {
     arm(B, 'r', w, mix(theta - trail, -.42, beaten), mix(elev + .099 * hurt, -.62, beaten),
       mix(reach, .7, beaten), mix(blade - trail, -.1, beaten), mix(pitch + .089 * bump, -1.35, beaten), !book, family === 'gauntlets');
     arm(B, 'l', w, mix(free + .68 * low, .3, beaten), mix(raise + .45 * low, -.95, beaten),
-      mix(guardReach, .8, beaten), .59 - .52 * spin, .32, (dual || shield) && !(a && POSE[a.skill]) || bow && draw > .01, family === 'gauntlets');
+      mix(guardReach, .8, beaten), dual ? current[15] : .59 - .52 * spin, dual ? current[16] : .32, (dual || shield) && !(a && POSE[a.skill]) || bow && draw > .01, family === 'gauntlets');
     // The shield arm: elbow forward, forearm across the body, so what is strapped to it covers the chest. A stroke
     // opens it a little; only a spell or a drawn bow needs the whole arm.
-    cover = mix(cover, !shield || beaten || a && !swinging || bow && a ? 0 : swinging ? .8 : 1, 1 - exp(-dt * 19));
+    cover = mix(cover, !shield || beaten || a && !swinging || bow && a ? 0 : 1, 1 - exp(-dt * 19));
     if (cover > .001) {
       const k = cover * w * (1 - .7 * low);
-      align(B.upperarm_l, B.forearm_l.position, hand.set(.13, -.76, .60), k);
-      align(B.forearm_l, B.hand_l.position, hand.set(-.76, .30, .58), k);
-      align(B.hand_l, knuckles.l, hand.set(-.78, .34, .52), k);
+      // ARMS. shove: the whole shield goes forward (a push, or what it catches). aside: it opens for the thrust.
+      const block = (options.stats?.shield && kick < .3 ? sin(PI * smooth(kick / .3)) : 0) * (1 - .5 * (a ? 1 : 0)), shove = min(1, max(0, current[15]) + .45 * block), aside = clamp(current[16]);
+      align(B.upperarm_l, B.forearm_l.position, hand.set(.13 + .75 * aside - .06 * shove, -.76 + .58 * shove + .1 * block + .12 * aside, .60 + .42 * shove - .42 * aside), k);
+      align(B.forearm_l, B.hand_l.position, hand.set(-.76 + .42 * aside, .30 + .22 * block, .58 - .1 * shove + .22 * aside), k);
+      align(B.hand_l, knuckles.l, hand.set(-.78 + .42 * aside, .34 + .22 * block, .52 - .1 * shove + .22 * aside), k);
     }
     if (bow && draw > .001) {
       align(B.upperarm_l, B.forearm_l.position, hand.set(.29, -.17, -.81), draw);
       align(B.forearm_l, B.hand_l.position, hand.set(-.65, .49, .81), draw);
     }
     if (a && !swinging && BONES[a.skill]) BONES[a.skill](B, a, elapsed, w, tools); // SPELLS-1
+    // ARMS: last of all both fists close round the shaft. A hand that casts, a dash, a glide or a fall to the knees lets go.
+    if (both(family)) {
+      const blow = !a || swinging, whole = a && (a.skill === 21 || a.skill === 40);
+      grasp.apply(B, current, dt, family, { on: (blow || whole) && !sliding && !beaten && gliding < .3 && dive < .3 && !(c.hand > .25), own: blow, weight: w, fast: swinging, floor: p.ground ? 0 : null });
+    } else grasp.reset();
   }
 
   function pose(f, extra, dt, o = {}) {
@@ -320,8 +293,8 @@ export function createPose() {
     if (f !== fight) {
       yaw = extra.yaw ?? p.yaw ?? target;
       amount = planted = hover = rush = draw = cover = gliding = dive = age = drift = 0;
-      kick = recoil = 1; mode = null; stop = -1;
-      current.set(guard); from.set(guard);
+      kick = recoil = 1; mode = null; stop = -1; stride = 0; grasp.reset();
+      const S = stance(o.stats?.family, o.stats?.shield); current.set(S.guard); from.set(S.guard);
     }
     fight = f; options = o; time += dt;
     const foe = f.target?.hp ? f.target : f.primary, tall = foe?.boss ? 1.6 : BY_ID[foe?.species]?.stages[foe.stage ? 1 : 0].size ?? 1;
