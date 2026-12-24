@@ -30,7 +30,7 @@ export function combatGround(C) {
   // Is this point really in it, without the room that is kept round everything?
   function core(s, x, y, z) {
     let dx = x - s.cx, dz = z - s.cz, top = s.cy;
-    if (s.kind === 'land') { top = s.top(x, z); return y < top && y > top - s.h && s.sd(x, z) < 0; }
+    if (s.kind === 'land') { top = s.top(x, z); return y < top && y > top - s.h && (s.face ? s.sd(x, z, y) : s.sd(x, z)) < 0; }
     if (s.kind === 'cyl') return y < top && y > top - s.h && sqrt(dx * dx + dz * dz) < s.r;
     if (s.turns) { const co = cos(s.cyaw), si = sin(s.cyaw), q = dx * co - dz * si; dz = dx * si + dz * co; dx = q; }
     if (abs(dx) >= s.hx || abs(dz) >= s.hz) return false;
@@ -55,7 +55,7 @@ export function combatGround(C) {
     const list = C.near(x, z), most = y + 0.15 + STEP; let top = -Infinity;
     for (let i = 0; i < list.length; i++) {
       const s = list[i]; if (s.gone) continue;
-      if (s.kind === 'land') { const h = s.top(x, z); if (h <= most && h > top && s.sd(x, z) <= 0) top = h; continue; }
+      if (s.kind === 'land') { const h = s.top(x, z); if (h <= most && h > top && (s.face ? s.sd(x, z, y) : s.sd(x, z)) <= 0) top = h; continue; }
       let dx = x - s.cx, dz = z - s.cz;
       if (s.kind === 'cyl') { if (s.cy <= most && s.cy > top && sqrt(dx * dx + dz * dz) <= s.r) top = s.cy; continue; }
       if (s.turns) { const co = cos(s.cyaw), si = sin(s.cyaw); if (si) { const q = dx * co - dz * si; dz = dx * si + dz * co; dx = q; } }

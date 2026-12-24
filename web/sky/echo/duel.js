@@ -70,7 +70,7 @@ export function createDuel(o) {
     if (q.kind === 'sleeper') { bulky.push([q.x, q.z, q.r]); const s = Math.sin(q.yaw), c = Math.cos(q.yaw), at = (x, z, r) => bulky.push([q.x + x * c + z * s, q.z - x * s + z * c, r]); at(0, 7, 1.9); /* its head: the lens stood right behind it */ for (let i = -2; i < 3; i++) at(Math.sin(i * 0.42) * 4.3, 6.6 + Math.cos(i * 0.42) * 4.3, 0.6); /* and its bells */ } for (const c of q.stones || []) bulky.push([c[0], c[2], 1]); for (const l of q.routes || []) for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.4); for (let j = 0; j <= n; j++) bulky.push([mix(a[0], b[0], j / n), mix(a[2], b[2], j / n), 0.35]); }
   }
   // how high the land lies in the way of the lens there (a terrace, the edge of a hill), -Infinity when the air is free
-  const hill = (x, y, z) => { let t = -Infinity; for (const s of C?.near?.(x, z) || []) if (s.kind === 'land' && !s.storey && !s.gone && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > y - 0.45 && h - s.h < y + 0.4) t = Math.max(t, h); } return t; };
+  const hill = (x, y, z) => { let t = -Infinity; for (const s of C?.near?.(x, z) || []) if (s.kind === 'land' && !s.storey && !s.gone && (s.face ? s.sd(x, z, y) : s.sd(x, z)) < 0.4) { const h = s.face ? y + 8 : s.top(x, z); if (h > y - 0.45 && h - s.h < y + 0.4) t = Math.max(t, h); } return t; };
   // S: the middle, u from yours to the other, v to the back. The eye stands behind yours, a little to the right
   async function findSite(q, from, gap, big, far = [0, 1.4, 2.8, 4.6]) { // at most 8 ms in one picture
     if (q.a !== undefined) { const ux = Math.sin(q.a), uz = Math.cos(q.a); return { x: q.x, y: ground(q.x, q.z, q.y), z: q.z, ux, uz, vx: -uz, vz: ux, k: 1, stone: null, gap, a: q.a, cost: 0, inside: true }; } // the place has said it already
@@ -384,7 +384,7 @@ export function createDuel(o) {
   }
   let held = null; // the latest fight that keeps an animal in its place
   async function meet(n) {
-    const { store } = o, q = n.wild, all = o.wild?.(), asked = store.do('fight', q ? { wild: q.id } : n.giant ? { giant: n.giant } : n.guard ? { guard: n.guard } : { trainer: n.trainer }), B = q ? all?.at?.(q.id) : null, z = B?.root.position; let a = null; asked.catch(() => {});
+    const { store } = o, q = n.wild, all = o.wild?.(), ask = () => store.do('fight', q ? { wild: q.id } : n.giant ? { giant: n.giant } : n.guard ? { guard: n.guard } : { trainer: n.trainer }), asked = ask().catch(async e => { if (!n.giant || e?.code !== 'far') throw e; await store.do('lair', { id: n.giant }); return ask(); }) /* the server forgot that you are in its lair (you played somewhere else in between): say so again */, B = q ? all?.at?.(q.id) : null, z = B?.root.position; let a = null; asked.catch(() => {});
     const full = f => ({ ...f, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) }); // catching is out of the game (the owner, 24 Dec): no lantern button, and nobody is asked after the fight
     const mine = {}; if (q) { held = { mine, id: q.id }; all?.hold?.(q.id, true); }
     try {

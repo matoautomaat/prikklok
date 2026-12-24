@@ -4,11 +4,24 @@
 //   G.show(id, on)                 its figure stands at its lair, or goes away (a giant you never met waits in its own way: under water, bent over like a statue ..)
 //   await G.first(id)              the whole scene, 10 to 14 s; true when it was played. G.hush (0..1): how silent the land has to be meanwhile
 //   await G.again(id)              you come back: a look, a growl and it is ready for you, 2.4 s      G.skip()  a tap: whatever is being played ends at once
+//   G.call(id)                     you challenge it: it looks up and growls at once, without a camera of its own
 //   await G.bow(id)                it lies down for you, and stays so. Lies it already (after a fight), then only the dust settles
 //   G.at(id) -> { B, x, y, z, yaw, state }     G.update(dt, t)     G.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { clearOf } from '../lens.js';
 const { PI, sin, cos, min, max, random, hypot } = Math, mix = (a, b, k) => a + (b - a) * k, soft = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); }, fall = k => min(1, max(0, k)) ** 2;
 const HEIGHT = { krakel: 15 }, MANY = 110;
+
+// The lens of a scene stands behind you. Is there a rock behind you (the claws round the nest), then it stops before it: from your head outward, as far as it is free.
+export function freeEye(C, head, eye, m = 0.3) {
+  if (!C.near) return eye; let last = null; for (let k = 0.15; k < 1.001; k += 0.05) { const q = head.map((v, i) => mix(v, eye[i], k)); if (clearOf(C.near(q[0], q[2]), q[0], q[1], q[2], m) < 0) { if (last) return last; continue; } last = q; } return last || (m > 0.1 ? freeEye(C, head, eye, 0.1) : [head[0], head[1] + 0.4, head[2]]);
+}
+
+// How well you see a giant that lets you come close: 1, and thin when the lens is inside its body or right behind it (you stand beside it and turn round), so you always see yourself.
+export function thinFor(g, me, eye) {
+  const ex = eye.x - g.x, ez = eye.z - g.z, dx = me.x - eye.x, dz = me.z - eye.z, k = min(1, max(0, -(ex * dx + ez * dz) / (dx * dx + dz * dz || 1)));
+  return 0.14 + 0.86 * soft((min(hypot(ex, ez), hypot(ex + dx * k, ez + dz * k) + 2.4) - 5.4) / 2); // no part of one that stands is further than 7.7 m from its middle
+}
 
 // ------------------------------------------------------------ smoke, dust, water, feathers and small lights: one drawing for all of them
 function motes(scene) {
@@ -93,15 +106,19 @@ export function createGiants(X) {
   async function again(id) { // it knows you: it lifts its head, and growls
     const o = show(id); if (!o?.B?.body || o.busy || bowed(id)) return false; const q = site(id); q.h = o.B.h; o.busy = (async () => { o.B.lookAt(me.x, me.y + 1.3, me.z); film(q, 2.6, 0.55, 3.2); await nap(0.5); if (!act(o.B, 'roar')) act(o.B, 'call'); o.B.glow(0.5); await nap(0.6); play('growl', 0.8, q.out(1, q.h * 0.7)); shake(0.6); await nap(1.5); o.B.glow(0); return true; })(); try { return await o.busy; } finally { o.busy = null; fast = false; }
   }
+  function call(id) { // you challenge it: it hears you at once, also while the fight itself is still on its way
+    const o = O[id], B = o?.B; if (!B?.body || o.busy) return false; B.lookAt(me.x, me.y + 1.3, me.z); if (!act(B, 'call')) act(B, 'roar'); B.glow(0.5); const q = site(id); play('growl', 0.8, q.out(1, B.h * 0.7)); shake(0.35); return true;
+  }
   async function bow(id) { // it comes down slowly; its light grows soft, and dust settles
     const o = show(id); if (!o?.B) return; await o.busy; const q = site(id), B = o.B, lies = B.what === 'bow'; q.h = B.h; film(q, 3.6, 0.3, 2.4); home(o); B.fade(1).lookAt(null); o.state = 'bow'; o.busy = Promise.resolve(); play('breath', 0.8, q.out(1, 2)); if (!lies && !act(B, 'bow')) act(B, 'sleep'); over(3, k => B.glow(-0.12 * soft(k))); await nap(lies ? 0.6 : 1.9); dust(q, 9, 2.4, undefined, 0.22); shake(0.25); await nap(1.2); o.busy = null; fast = false;
   }
 
   function update(dt, t) {
     if (gone || !(dt > 0)) return; T = t ?? T + dt; for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) naps.splice(i, 1)[0][1](); for (const r of [...runs]) { r.t += dt; r.f(min(1, r.t / r.sec)); if (r.t >= r.sec) { runs.delete(r); r.r(); } }
-    for (const id in O) { const o = O[id]; if (!o.B || o.state !== 'idle') continue; const d = hypot(me.x - o.x, me.y - o.y, me.z - o.z); if (d < 30) o.B.lookAt(me.x, me.y + 1.2, me.z); else o.B.lookAt(null); if (d < 24 && (o.breath -= dt) < 0) { o.breath = 7 + random() * 5; play('breath', 0.5, [o.x, o.y + 2, o.z]); } }
+    for (const id in O) { const o = O[id]; if (o.B?.body && o.posed !== o.B) { o.posed = o.B; if (!o.busy && o.state !== 'away') settle(o); } /* its pack comes later than its place: only now it can lie down, or sit there like a statue */ const B = o.B; if (B?.body && w.camera && !o.busy && (o.state === 'idle' || o.state === 'bow')) { const to = hypot(me.x - o.x, me.z - o.z) < 16 && Math.abs(me.y - o.y) < 12 ? thinFor(o, me, w.camera.position) : 1, v = B.veil + (to - B.veil) * (1 - Math.exp(-(to < B.veil ? 16 : 6) * dt)); if (B.veil !== to) B.fade(Math.abs(v - to) < 0.01 ? to : v); }
+      if (!o.B || o.state !== 'idle') continue; const d = hypot(me.x - o.x, me.y - o.y, me.z - o.z); if (d < 30) o.B.lookAt(me.x, me.y + 1.2, me.z); else o.B.lookAt(null); if (d < 24 && (o.breath -= dt) < 0) { o.breath = 7 + random() * 5; play('breath', 0.5, [o.x, o.y + 2, o.z]); } }
     M.update(dt);
   }
-  return { ready: Promise.resolve(), show, first, again, skip, bow, settle: (id, lies) => { const o = O[id]; if (o?.B && !o.busy && !lies) settle(o); }, update, at: id => O[id] || null, get hush() { for (const id in O) if (O[id].busy) return 1; return 0; }, get busy() { return this.hush > 0; },
+  return { ready: Promise.resolve(), show, first, again, skip, bow, call, settle: (id, lies) => { const o = O[id]; if (o?.B && !o.busy && !lies) settle(o); }, update, at: id => O[id] || null, get hush() { for (const id in O) if (O[id].busy) return 1; return 0; }, get busy() { return this.hush > 0; },
     dispose() { gone = true; for (const [, r] of naps.splice(0)) r(); for (const r of runs) r.r(); runs.clear(); for (const id in O) if (O[id].B) crowd()?.free?.(O[id].B); M.dispose(); } };
 }

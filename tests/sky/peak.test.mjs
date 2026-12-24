@@ -3,12 +3,12 @@
 //   node tests/sky/peak.test.mjs --show       a line for every step
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { makeCourse, ROOM, GIANTS } from '../../web/sky/places/peak.js';
+import { makeCourse, ROOM, GIANTS, M, R, rockAt } from '../../web/sky/places/peak.js';
 import { createRace, newRunner, floorAt, DT } from '../../web/sky/sim.js';
 import { poseCourse } from '../../web/sky/kit.js';
 import { lensAt, clearOf } from '../../web/sky/lens.js';
 
-const SHOW = process.argv.includes('--show'), C = makeCourse({ level: 1 }); C.late(); const { hypot, sin, cos, min, max, abs, PI } = Math;
+const SHOW = process.argv.includes('--show'), C = makeCourse({ level: 1 }); C.late(); const { hypot, sin, cos, min, max, abs, atan2, PI } = Math;
 const p = newRunner('me'), W = createRace({ seed: 1, level: 1, runners: [p], countdown: 0, course: C }), I = { x: 0, z: 0, jump: false, slide: false, use: false };
 const step = () => { W.step({ me: I }); W.ev.length = 0; C.tend(p); };
 const keep = () => ({ p: { ...p, last: p.last && { ...p.last } }, t: W.t, clock: W.clock, road: C.road, tr: C.crumbles.map(s => [s.trod, s.gone, s.show, s.warn]) });
@@ -79,3 +79,36 @@ test('indoors the lens stays in the room: from every place where you stand it fi
 });
 test('every area has its word in two languages and every giant its place', () => { for (const a of C.areas) assert.equal(C.texts['area.' + a.key].length, 2); assert.deepEqual(C.guards.map(g => g.id), GIANTS); for (const g of C.guards) { assert.ok(g.r >= 15.5, g.id); assert.ok(C.plan.lifts[g.id]); } for (const r of Object.keys(ROOM)) assert.ok(ROOM[r]); });
 test('the map in the book can paint the mountain: every piece has edges', async () => { const { createMap } = await import('../../web/sky/echo/map.js'), [w, h] = createMap(C).size; assert.ok(w > 80 && w < 400 && h > 80 && h < 400, `${w} x ${h}`); });
+
+// ---- off the road: everybody falls once
+test('the rock you slide along is the rock you see: the measured outline is still that of the picture', async () => {
+  const { seenAt } = await import('../../art/sky/peak_face.mjs'); let n = 0, far = 0, out = 0;
+  for (let y = 9; y < 122; y += 7.3) for (let i = 0; i < 40; i++) { const a = i / 40 * 2 * PI + 0.05, d = seenAt(y, a), e = rockAt(M[0] + d * sin(a), M[1] + d * cos(a), y); if (d > R(a, y) + 3) continue; n++; if (e > 0.9 || e < -0.75) far++; if (e < -1.4) out++; }
+  assert.ok(n > 450, `${n} points`); assert.ok(far / n < 0.05, `${far} of ${n} points further than 0.9 m from the picture: run node art/sky/peak_face.mjs`); assert.ok(out / n < 0.01);
+});
+test('who runs off the road lands on something you can see, never on a step inside the rock, and never hangs', () => {
+  const rock = new Set([C.walls.rock[0], C.walls.ring, C.walls.A, C.walls.A2]); let n = 0;
+  for (const g of C.roads.up) if (g.walk) for (const q of g.walk) for (let k = 0; k < 6; k++) { const a = k * PI / 3 + 0.13; place(q[0], q[1] + 0.3, q[2]); if (!p.ground) continue; let t = 0, left = 0, on = 0; while (t < 16) { if (!left || t - left < 0.4) run(sin(a), cos(a)); else I.x = I.z = 0; I.jump = k % 2 === 1 && t > 0.25 && t < 0.5; step(); t += DT; if (p.dead > 0) break; if (!p.ground) { left ||= t; on = 0; } else if (left ? ++on > 20 : t > 1.6) break; } n++; const at = [p.x, p.y, p.z].map(v => v.toFixed(1)).join(' '); if (p.dead > 0) continue; assert.ok(t < 16, `still in the air after 16 s at ${at}`); assert.ok(!rock.has(p.ground), `stands inside the rock at ${at}`); }
+  assert.ok(n > 300, `${n} falls`);
+});
+test('beside a climbing wall, under the ledge above it, nobody keeps hanging', () => {
+  for (const [x, y, z, a] of [[-2.6, 66.8, 9.4, 2.75], [-6.3, 49.4, 15.5, 2.75]]) { place(x, y + 0.3, z); let t = 0, air = 0; while (t < 8) { run(sin(a), cos(a)); I.jump = t > 0.25 && t < 0.5; step(); t += DT; air = p.ground ? 0 : air + DT; } assert.ok(air < 6, `hangs ${air.toFixed(1)} s at ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); }
+});
+test('with your back to the mountain the lens has the open air behind it', () => {
+  const o = {}, walls = C.walls.rock; for (const g of C.roads.up) if (g.walk) for (const q of g.walk) { if (q[1] < 8 || q[1] > 120) continue; place(q[0], q[1] + 0.3, q[2]); if (!p.ground) continue; const dx = M[0] - p.x, dz = M[1] - p.z; for (let t = 0; t < 0.6; t += DT) { run(dx, dz); step(); } if (!p.ground) continue; lensAt(walls, p.x, p.y + 1.4, p.z, atan2(M[0] - p.x, M[1] - p.z), 1.5, 5, o); assert.ok(o.back > 2, `${o.back.toFixed(1)} m of room behind you at ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); }
+});
+test('every rope lift and every place before a giant has a floor', () => {
+  for (const [k, q] of [...Object.entries(C.plan.lifts).map(([k, q]) => [k, { x: q.x + sin(q.yaw) * 1.3, y: q.y, z: q.z + cos(q.yaw) * 1.3 }]), ...C.guards.map(g => [g.id, g.stand]), ...C.plan.rests.map(q => [q.key, q])]) { place(q.x, q.y + 0.05, q.z); assert.ok(p.ground && !(p.dead > 0) && hypot(p.x - q.x, p.z - q.z) < 0.7 && abs(p.y - q.y) < 0.6, `${k}: ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); }
+});
+test('the pit between the halls has walls: nobody walks on into the rock, and you can jump out again', () => {
+  const F = [C.inside(-5, -9, -5)]; assert.equal(F[0], 'gap');
+  for (const [x, z] of [[-5.6, -6.2], [-8.8, -5.6], [-3, -4.8]]) for (let k = 0; k < 16; k++) { const a = k * PI / 8 + 0.13; place(x, -5.5, z); for (let t = 0; t < 5; t += DT) { run(sin(a), cos(a)); step(); if (p.ground && p.y < -12) assert.ok(p.x > -9 && p.x < 0 && p.z > -10 && p.z < 0, `under the floor of a hall, inside the rock, at ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); } }
+  let out = 0; for (let k = 0; k < 24 && !out; k++) for (const j2 of [0.35, 0.45]) { place(-4.7, -12.5, -5.3); for (let t = 0; t < 4; t += DT) { run(sin(k * PI / 12), cos(k * PI / 12)); I.jump = t > 0.3 && t < 0.58 || t > 0.3 + j2 && t < 3; step(); if (p.ground && p.y > -9.4) { out++; break; } } } assert.ok(out, 'no way out of the pit');
+});
+test('who runs off the edge of the turtle never stands on something nobody sees', () => {
+  let n = 0, off = 0; for (let i = 0; i < 48; i++) { const a = i * PI / 24; let r = 40; while (floorAt(C, M[0] + r * sin(a), r * cos(a), 1) > -3 && r < 90) r += 0.5; place(M[0] + (r - 3) * sin(a), 1.5, (r - 3) * cos(a)); if (!p.ground || p.y < -2) continue; n++; let low = 0; for (let t = 0; t < 7; t += DT) { run(sin(a), cos(a)); step(); if (p.dead > 0) break; if (p.y < -6) low = 1; assert.ok(!(p.ground && p.y < -6), `stands at ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); } off += low; }
+  assert.ok(n > 30 && off > 15, `${off} of ${n} fell`);
+});
+test('beside the climbing walls the rock is closed: who walks against it stays on the ledge', () => {
+  for (const [x, y, z] of [[-1.2, 66.8, 9], [-0.9, 66.8, 9], [-2.6, 66.8, 9], [-2.2, 115.7, 8.5], [2, 115.7, 8.5]]) { place(x, y + 0.3, z); let low = 1e9; for (let t = 0; t < 2.5; t += DT) { run(0, -1); step(); low = min(low, p.y); } assert.ok(low > y - 1, `from ${[x, y, z]} down to ${low.toFixed(1)}`); }
+});
