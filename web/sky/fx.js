@@ -287,7 +287,7 @@ export function createFx(scene, look = null) {
   const light = (x, y, z, s, col = WARM) => put(FX.glow, x, y, z, 0, 0, 0, s, 0, col);
 
   function land(x, y, z, p, v, f, soft) { // v: how hard, m/s
-    const own = wayOf(p?.look?.who).dust, s = clamp((v - 3) / 15, 0, 1), px = (p?.vx || 0) * 0.18, pz = (p?.vz || 0) * 0.18, col = DUST[f];
+    const own = stir(p), s = clamp((v - 3) / 15, 0, 1), px = (p?.vx || 0) * 0.18, pz = (p?.vz || 0) * 0.18, col = DUST[f];
     if (f === 'water') { splash(x, p ? waterAt(p) : y, z, 0.5 + s * 0.6); return; }
     if (soft) { spray(FX.puffS, x, y + 0.08, z, 4, 1.2, 0.3, O(0.2, own, col)); strip(ST.ring, x, y + 0.05, z, 0, 1, 0, 0.6); if (f === 'grass') bits(f, x, y, z, 3, 1.2, 1.6); return; }
     spray(FX.puff, x, y + 0.1, z, 5 + s * 4, 2.2 + s * 2.8, 0.35, O(0.22, (0.75 + s * 0.45) * own, col, 0, px, pz));
@@ -386,20 +386,21 @@ export function createFx(scene, look = null) {
   }
   const HANDS = [[0.42, 0.95, -0.15], [-0.42, 0.95, -0.15], [0.14, 0.1, -0.3], [-0.14, 0.1, -0.3]]; // where hands and feet are when we do not know the bones: aside, up, forward
   const drops = (list) => { for (let i = 0; i < list.length; i++) if (list[i] >= 0) { let_go(list[i]); list[i] = -1; } };
+  const feet = new WeakMap(), stir = p => wayOf(p && feet.get(p) || p?.look?.who).dust; // OWN MOVES: whose feet these are, and how much they stir up
   function trail(c, p, dt) {
-    if (!dt || !p) return; const m = mark(c, p), at = c?.root?.position, x = at ? at.x : p.x, y = at ? at.y : p.y, z = at ? at.z : p.z;
+    if (!dt || !p) return; if (c?.who) feet.set(p, c.who); const m = mark(c, p), at = c?.root?.position, x = at ? at.x : p.x, y = at ? at.y : p.y, z = at ? at.z : p.z;
     if (p.dead > 0) { drops(m.r); drops(m.g); return; }
     const sp = Math.hypot(p.vx, p.vz), fast = Math.hypot(sp, p.vy), g = p.ground, ux = sp > 0.1 ? p.vx / sp : Math.sin(p.yaw), uz = sp > 0.1 ? p.vz / sp : Math.cos(p.yaw), f = g ? floor(p) : 'grass'; m.run += dt * much;
     // running: a puff at every step, bigger when you are quick
     if (g && !p.rail && !(p.slide > 0) && sp > 3.2) {
       m.step += sp * dt; if (m.step > 1.75) { m.step = 0; m.side = -m.side; const q = clamp((sp - 5) / 5, 0, 1), sx = x + uz * 0.13 * m.side - ux * 0.15, sz = z - ux * 0.13 * m.side - uz * 0.15;
         if (f === 'water') { spray(FX.drop, sx, y + 0.05, sz, 5, 1.4, 3, O(0.08, 0.8, WATER, 0, p.vx * 0.3, p.vz * 0.3)); strip(ST.ripple, sx, waterAt(p) + 0.02, sz, 0, 1, 0, 0.5); }
-        else { put(q > 0.55 ? FX.tail : FX.puffS, sx, y + 0.1, sz, -ux * (0.5 + q) + R(0.3), 0.35 + q * 0.4, -uz * (0.5 + q) + R(0.3), (0.6 + q * 0.45) * wayOf(p.look?.who).dust, 0, DUST[f]); if (f === 'grass' && Math.random() < (0.35 + q * 0.5) * much) put(FX.blade, sx, y + 0.08, sz, -ux * 1.2 + R(0.8), rnd(1.6, 2.6), -uz * 1.2 + R(0.8), 0.8); } }
+        else { put(q > 0.55 ? FX.tail : FX.puffS, sx, y + 0.1, sz, -ux * (0.5 + q) + R(0.3), 0.35 + q * 0.4, -uz * (0.5 + q) + R(0.3), (0.6 + q * 0.45) * stir(p), 0, DUST[f]); if (f === 'grass' && Math.random() < (0.35 + q * 0.5) * much) put(FX.blade, sx, y + 0.08, sz, -ux * 1.2 + R(0.8), rnd(1.6, 2.6), -uz * 1.2 + R(0.8), 0.8); } }
     }
     // sliding: dust to both sides, with blades of grass or little stones
     if (g && p.slide > 0 && sp > 2) { m.own += dt * much; while (m.own > 0.032) { m.own -= 0.032; m.side = -m.side; const s = m.side, a = 0.9 + Math.random() * 1.6;
       if (f === 'water') put(FX.drop, x + uz * s * 0.25, y + 0.05, z - ux * s * 0.25, uz * s * a * 2 + p.vx * 0.3, rnd(1.5, 3.4), -ux * s * a * 2 + p.vz * 0.3, 1.2, 0, WATER);
-      else { put(FX.tail, x + uz * s * 0.22 - ux * 0.1, y + 0.12, z - ux * s * 0.22 - uz * 0.1, uz * s * a * 1.5 - ux * 0.6, 0.6 + Math.random() * 0.5, -ux * s * a * 1.5 - uz * 0.6, rnd(0.65, 1) * wayOf(p.look?.who).dust, 0, DUST[f]); if (Math.random() < 0.6) put(f === 'grass' ? FX.blade : FX.chip, x + uz * s * 0.25, y + 0.06, z - ux * s * 0.25, uz * s * a * 1.6 + p.vx * 0.25, rnd(1.6, 3), -ux * s * a * 1.6 + p.vz * 0.25, f === 'grass' ? 0.95 : 1.1, 0, f === 'grass' ? GREEN : f === 'wood' ? WOOD : STONE); } } }
+      else { put(FX.tail, x + uz * s * 0.22 - ux * 0.1, y + 0.12, z - ux * s * 0.22 - uz * 0.1, uz * s * a * 1.5 - ux * 0.6, 0.6 + Math.random() * 0.5, -ux * s * a * 1.5 - uz * 0.6, rnd(0.65, 1) * stir(p), 0, DUST[f]); if (Math.random() < 0.6) put(f === 'grass' ? FX.blade : FX.chip, x + uz * s * 0.25, y + 0.06, z - ux * s * 0.25, uz * s * a * 1.6 + p.vx * 0.25, rnd(1.6, 3), -ux * s * a * 1.6 + p.vz * 0.25, f === 'grass' ? 0.95 : 1.1, 0, f === 'grass' ? GREEN : f === 'wood' ? WOOD : STONE); } } }
     // along a wall
     if (p.sinking) { m.own += dt * much; while (m.own > 0.045) { m.own -= 0.045; const s = R(0.22); put(FX.puffS, x - p.wnx * 0.36 - p.wnz * s, y + (Math.random() < 0.5 ? 0.1 : 0.95), z - p.wnz * 0.36 + p.wnx * s, p.wnx * 0.5 + R(0.4), rnd(0.6, 1.4), p.wnz * 0.5 + R(0.4), rnd(0.6, 0.95), 0, DUST.stone); if (Math.random() < 0.3) put(FX.chip, x - p.wnx * 0.34, y + 0.15, z - p.wnz * 0.34, p.wnx * 1.2 + R(0.6), 0.5, p.wnz * 1.2 + R(0.6), 0.7, 0, STONE); } }
     // on the rail
