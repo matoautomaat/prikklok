@@ -519,7 +519,7 @@ export function createHunt(context) {
   function camera(dt, L) {
     // HANDS: the lens turns for whoever is about to hit you, just far enough to see it (framing.js)
     const e = F.target || F.primary, d = distance(me, e), danger = threat(F), seen = danger || F.target;
-    const huge = view.giants.is(F.primary); small = !huge && !F.primary.boss; // GIANT
+    const huge = view.giants.is(F.primary), small = !huge && !F.primary.boss; // GIANT
     if (!intro) { tallLens.reset(); lens.begin(quiet); framing.steep = small ? framing.steep : 0; }
     const way = flick(L.lookX, dt); if (way && F.locked && F.enemies.length > 1) { const q = nextOf(F, way); if (q && q !== F.target) controller.choose(q.id); } // CAMERA: a flick of the view, while you hold one: the next on that side
     intro += dt;

@@ -46,8 +46,8 @@ export const HABITS = {
   tingel: H('count', { to: 11 }, ...[1, 2, 3].map(n => [[P('ring', 15, 'still', { n })], S(0, 12, 'S', ['line27', 'line22', 'line22'].slice(0, n).join(' 18 '), 28 + 12 * n)])),
   // It rolls up. Leave the ball alone and the belly comes free; hammer on it and it unrolls into you.
   dakko: H('roll', { when: 'press', to: 4 }, [[P('curl', 12), P('ball', 52, 'still', { guard: { let: .25 }, count: 3 }), P('belly', 58, 'still', { open: true })], S(0, 5, '', 'shove25 20 claw22', 44)]),
-  // It walks backwards for its run and scrapes twice. Stand aside, best before a rock: then it is out of breath.
-  geodor: H('runup', { every: 3, to: 5 }, [[P('back', 40, 'back', { v: 4.6 }), P('scrape', 15, 'still', { n: 2 })], S(0, 9, 'H', 'ram!', 110, 'tired')]),
+  // It walks backwards for its run and scrapes twice. Stand aside, twice: then it is out of breath.
+  geodor: H('runup', { every: 3, to: 5 }, [[P('back', 40, 'back', { v: 4.6 }), P('scrape', 15, 'still', { n: 2 })], S(0, 9, 'C', 'dash32 30 thump26', 116, 'tired')]),
   // The lamp goes out and it jumps away, it hops left, right, left. Light again: now it comes.
   lumi: H('zigzag', { to: 9 }, [[P('dark', 24, 'back', { v: 7.5, lift: .45 }), P('hop', 14, 'zig', { n: 3, v: 6 }), P('light', 12)], S(0, 6, '', 'puff24 14 puff20', 42)]),
   // A stroke with a dry brush: no drop, no light, nothing comes. The second one is real.

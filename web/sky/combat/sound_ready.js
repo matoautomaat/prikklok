@@ -14,6 +14,10 @@ export const WAYS = ['bite', 'run', 'shot', 'sweep', 'slam', 'sky', 'ground', 'r
 const LIGHTLY = { nip: 'bite', claw: 'sweep', back: 'sweep', shove: 'run', dash: 'run', pounce: 'slam', spit: 'shot', puff: 'bite', line: 'shot', thump: 'ring', lob: 'sky', ripple: 'ring' };
 const HEAVY = { charge: 'run', dive: 'sky', meteor: 'sky', breath: 'bite', beam: 'shot', bolt: 'shot', tail: 'sweep', slam: 'slam', blast: 'ring', wave: 'ring', pool: 'ground' };
 export const wayOf = q => q.light && LIGHTLY[q.id] || HEAVY[q.move] || 'shot';
+// The long ones each kind really uses (counted in eight fights a kind, young and grown): only these are made at the start of a fight, any other at the
+// moment it is first needed, one picture later. So a kind takes 100 to 180 kB.
+const LONGS = { vonkel: 'run bite', theepo: 'ring shot', porsela: 'ring', zijdra: 'shot', bambas: 'sky slam', mosso: 'slam ring', vliero: 'run', tingel: 'shot sky', dakko: 'run slam', geodor: 'run ring slam', lumi: 'shot', inkra: 'sweep shot', kwaki: 'ground',
+  zegella: 'ring shot', lotil: 'ring sweep', snippo: 'bite sky', trommo: 'ring', oeli: 'shot', lampio: 'sweep ring' };
 const grain = seed => () => { seed = Math.imul(seed ^ seed >>> 15, 0x2c1b3c6d) + 0x9e3779b9 | 0; return ((seed ^ seed >>> 13) >>> 0) / 2147483648 - 1; };
 // The small grains of a body: [notes of one grain, how fast it dies, how many a second at first, at the end]
 const GRAIN = { shell: [[1510, 2380], 70, 9, 34], stone: [[655, 1040], 60, 8, 24], plant: [[540, 890], 46, 7, 22], water: [[430, 640], 30, 7, 20] };
@@ -62,7 +66,7 @@ export function createReady(audio, where) {
     fight = F; queue.length = 0; if (!F?.enemies) return; queue.push(['tick', tick]);
     const kinds = new Map(F.enemies.filter(e => e.species && !e.dummy).map(e => [e.species + (e.stage ? 1 : 0), e])), add = (e, way, long) => queue.push([name(e, way, long), () => prepare(e.species, way, long, e.stage)]);
     for (const e of kinds.values()) if (!e.boss) for (const way of new Set((KITS[e.species]?.strings || []).flatMap(s => s.steps).filter(q => !q.heavy).map(q => LIGHTLY[q.id]))) add(e, way, false);
-    for (const e of kinds.values()) if (!e.boss) for (const way of WAYS) add(e, way, true);
+    for (const e of kinds.values()) if (!e.boss) for (const way of LONGS[e.species]?.split(' ') || []) add(e, way, true);
   }
   function play(b, vol, rate, from, pan, len) {
     const t = open(), d = desk(t), c = t.ctx, s = c.createBufferSource(), g = c.createGain(), now = c.currentTime; s.buffer = b; if (s.playbackRate) s.playbackRate.value = rate; g.gain.value = vol; s.connect(g);
@@ -81,11 +85,15 @@ export function createReady(audio, where) {
       const q = E.hp > 0 && E.cue || null, h = live.get(E); if (h && h.q !== q) drop(E); if (!q) continue;
       const lock = q.duration * (q.lock ?? .4);
       if (!live.has(E)) {
-        const n = { q, done: q.t >= lock, now: null }; live.set(E, n); if (n.done || E.boss || !(lock > .03)) continue; // a giant has its own voice (sound_giant.js); only the tick is the same
-        let long = lock > .3, b = store.get(name(E, wayOf(q), long)); if (!b && !long) { long = true; b = store.get(name(E, wayOf(q), true)); } if (!b) continue;
+        live.set(E, { q, done: q.t >= lock, now: null, mute: !!E.boss || !(lock > .03) }); // a giant has its own voice (sound_giant.js); only the tick is the same
+      }
+      const n = live.get(E);
+      if (!n.now && !n.done && !n.mute && lock - q.t > .06) {
+        const long = lock > .3, way = wayOf(q), key = name(E, way, long), b = store.get(key);
+        if (b === null) { n.mute = true; continue; } if (!b) { if (queue[0]?.[0] !== key) queue.unshift([key, () => prepare(E.species, way, long, E.stage)]); continue; } // made now, heard one picture later
         const L = long ? LONG : SHORT, left = lock - q.t, rate = min(1.3, max(.72, L / left)), [pan, back] = side(E); // it ends when the line stands still
         n.now = play(b, (q.light ? VOL.light : VOL.heavy) * (back ? VOL.back : 1) * (.94 + random() * .12), rate, max(0, L - left * rate), pan, left);
-      } else if (!h.done && q.t >= lock) { h.done = true; const b = hold('tick', tick), [pan, back] = side(E); if (b) play(b, (q.light ? VOL.tack : VOL.tick) * (back ? VOL.back : 1), q.light ? 1.12 : 1, 0, pan, .08); }
+      } else if (!n.done && q.t >= lock) { n.done = true; const b = hold('tick', tick), [pan, back] = side(E); if (b) play(b, (q.light ? VOL.tack : VOL.tick) * (back ? VOL.back : 1), q.light ? 1.12 : 1, 0, pan, .08); }
     }
     for (const E of live.keys()) if (!F.enemies.includes(E)) live.delete(E);
   }

@@ -70,7 +70,7 @@ const HANDLING = {
 };
 // BEAT: the three highest grades give something every fighter feels, not only who casts spells: a blade cuts harder, everything else gives life.
 // Not for the weapons that already win fastest (staff, book, bow and most weapons with a power of their own). Nothing became weaker.
-const EDGE = [0, 0, 0, 0, .1, .16, .24], BODY = [0, 0, 0, 0, 2, 3, 5], QUICK = ['staff', 'book', 'bow'], KEEN = ['void', 'phoenix', 'blood', 'celestial'];
+const EDGE = [0, 0, 0, 0, .14, .21, .3], BODY = [0, 0, 0, 0, 2, 3, 5], QUICK = ['staff', 'book', 'bow'], KEEN = ['void', 'phoenix', 'blood', 'celestial'];
 const plus3 = (a, b) => Math.round(1000 * ((a || 0) + b)) / 1000;
 export const ITEMS = {};
 for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
