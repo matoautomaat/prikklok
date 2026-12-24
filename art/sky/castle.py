@@ -578,8 +578,14 @@ def ci_top(p): # her room at the top of the tower. origin (0, F3, -42)
             else: p.lathe([(.16, .3), (.2, .3, 'plaster'), (.14, 0, 'plaster')], 9, 'plaster', b=0, tint=C(.95, .65, .5)); ivybox(p, 0, .4, 0)
 
 # ------------------------------------------------------------------ writing it down
+def near(p):
+    """the pack keeps steps between points, never more than 32 m: when a big piece jumps further, its parts are written in the order in which they lie near each other"""
+    if all(np.abs(np.diff(np.concatenate([q[1] for q in p.f if q[0] == k]), axis=0)).max() < 31.9 for k in {q[0] for q in p.f}): return
+    l, out = list(p.f), []
+    while l: at = out[-1][1][-1] if out else l[0][1][0]; i = min(range(len(l)), key=lambda i: (np.abs(l[i][1][0] - at).max(), i)); out.append(l.pop(i))
+    p.f = out
 def build(name, lo, rays):
-    f, o, _ = PIECES[name]; p = K.Piece(name, lo, **o); f(p); d = p.bake(rays); big = max(np.ptp(v[0], 0).max() for v in d.values()) > 3.5; bad = [k for k in d if k not in ('stone', 'wood', 'roof', 'metal', 'cloth', 'glow')]; assert not bad, bad
+    f, o, _ = PIECES[name]; p = K.Piece(name, lo, **o); f(p); near(p); d = p.bake(rays); big = max(np.ptp(v[0], 0).max() for v in d.values()) > 3.5; bad = [k for k in d if k not in ('stone', 'wood', 'roof', 'metal', 'cloth', 'glow')]; assert not bad, bad
     for k, v in d.items(): v = d[k] = list(v); g = 128 if big else 256; v[0] = np.round(v[0] * g) / g; v[1] = np.round(unit(v[1]) * 8) / 8 * (128 / 127); v[3] = np.round(np.clip(v[3], 0, 1) * 12) / 12; v[2] = np.round(v[2] * [1024, 1024]) / [1024, 1024]
     return d
 if __name__ == '__main__':
