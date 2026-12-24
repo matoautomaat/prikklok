@@ -10,6 +10,7 @@ import { createNumbers, jolt } from './view_numbers.js';
 import { ready } from './view_ready.js';
 import { createWinCard } from './view_win.js';
 import { tellOf, createTeacher } from './tell_words.js';
+import { createReader } from './dodge_read.js'; // DODGE
 
 const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 const fill = (el, now, max) => { el.style.transform = 'scaleX(' + Math.max(0, Math.min(1, now / max)) + ')'; };
@@ -61,6 +62,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   observer.observe(root);
   mini.onclick = () => menu('gear'); get('pause').onclick = back;
   let practice = null, timer, wild, above = 0, wide = 105;
+  const judge = createReader(); // DODGE
   const teach = createTeacher();
   // The numbers and the pale piece in the bars: view_numbers.js.
   const numbers = createNumbers({ field, camera: w.camera, settings }), hold = (x, y) => note.classList.contains('on') && Math.abs(y - ch * .24 - 17) < 22 && Math.abs(x - cw / 2) < wide;
@@ -104,7 +106,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100); fill(heroTrail, h.hp, h.max); fill(enemyTrail, e.hp, e.max); bar.classList.toggle('dazed', e.broken > 0);
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
-    write(status, [h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo && '×' + h.combo, h.overcharge && word('Storm','风暴'), F.hold && F.companions.length > 0 && word('Vrienden wachten','伙伴待命')].filter(Boolean).join('   ·   '));
+    write(status, [h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo && '×' + h.combo, h.answer > 0 ? word('Sla terug!','反击！') : h.overcharge && word('Storm','风暴') /* DODGE */, F.hold && F.companions.length > 0 && word('Vrienden wachten','伙伴待命')].filter(Boolean).join('   ·   '));
     const n = practice?.count(); // straw has no life to show: what your blow, your string and a second were worth
     if (practice) { bar.classList.toggle('is-quiet', !n); if (n) write(story, word(`Slag ${n.hit}  ·  reeks ${n.string}  ·  per seconde ${n.second}`, `单次 ${n.hit}  ·  连击 ${n.string}  ·  每秒 ${n.second}`)); }
     else write(story, e.hp <= 0 ? '' : e.stun > 0 ? word('Verdoofd','眩晕') : tellOf(e) ? word(...tellOf(e)) : !wild ? word('Fase ','阶段 ') + e.phase : e.wet > 0 ? word('Nat · gebruik bliksem','潮湿 · 可用雷击') : '');
@@ -116,6 +118,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       const said = orderNote(ev, word); if (said) notice(said);
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
+    const how = judge.word(judge.read(F, events, dt)); if (how && !practice) notice(word(...how)); // DODGE
     const hint = teach(F, events); if (hint && !practice) notice(word(...hint), 2600);
     // Stepped off a ledge: nobody can reach anybody, so say how the hunt goes on.
     if (e.hp > 0 && !F.target && !F.result && e.y - F.player.y > .8) { if (above === 0) above = F.frame; else if (F.frame - above > 90) { above = F.frame + 210; notice(name(e) + (e.y - F.player.y > 5 ? word(' staat ver boven je', '在很高的地方') : word(' staat hoger. Spring omhoog', '在高处，跳上去'))); } } else above = 0;

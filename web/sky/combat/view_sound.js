@@ -3,6 +3,7 @@
 import { createArc } from './view_arc.js';
 import { ANSWER, BEHIND, EVENT_NOTES, OWN_NOTES } from './sound_own.js';
 import * as MOVES from './sound_moves.js'; // MOVES
+import { DODGE } from './sound_dodge.js'; // DODGE
 
 const motifs = {
   raijin: [0, 7, 12, 14, 7, 3, 5, 7, 0, 7, 12, 17, 15, 14, 12, 7],
@@ -65,6 +66,7 @@ export function sound(audio, where = null) {
     if (action !== stroke) {
       stroke = action;
       if (action?.kind === 'swing' && !action.pulses) {
+        if (action.answer) notes(DODGE.draw); // DODGE
         const rise = action.combo === 2;
         play(rise ? 780 : 530, rise ? 5200 : 3200, Math.max(.055, action.contact - action.t + .04), .142, 'wind');
       }
@@ -106,7 +108,7 @@ export function sound(audio, where = null) {
         else if (e.combo === 2) play(4620, 590, .136, .208, 'wind');
         else play(3120, 290, .174, .215, 'wind');
         break;
-      case 'dodge': play(1100, 3100, .24, .229, 'wind'); break;
+      case 'dodge': case 'spent': case 'clear': case 'counter': notes(DODGE[e.type]); break; // DODGE
       case 'hit': case 'hurt': case 'impact':
         play(e.heavy ? 123 : 201, 49, .21, e.heavy ? .165 : .119);
         play(pitch * 3, pitch, .17, .22, 'wind');
@@ -158,7 +160,7 @@ export function sound(audio, where = null) {
         play(2100, 520, .42, .17, 'wind', .16); play(640, 300, .2, .05, 'sine', .22); break;
       case 'splash': play(1500, 300, .34, .24, 'wind'); play(e.lead ? 740 : 420, e.lead ? 1480 : 260, .16, .06); break;
       // A dodge at the last moment: one bright, short stroke, so you know without looking.
-      case 'perfect': play(1568, 1568, .3, .085, 'triangle'); play(2349, 2349, .46, .06, 'sine', .045); play(5200, 7400, .16, .12, 'wind'); break;
+      case 'perfect': notes(DODGE.perfect); break; // DODGE
       case 'shield': case 'ready': case 'heal': case 'protected':
         for (let i = 0; i < 3; i++) { const n = 586 * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .016 : .048, 'sine', .049 * i); }
         break;

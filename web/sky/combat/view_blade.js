@@ -16,8 +16,8 @@ export function bladeTrail(ink) {
     if (hero.dodge && !A) { reset(); return; }
     if (A?.kind === 'swing' && A.t >= A.contact * .21 && A.t < A.contact + .116) {
       if (A !== stroke) {
-        stroke = A; end = 0; weight = A.combo === 3 ? 1 : .73;
-        hot = fire; tint = hot ? 0xff711a : A.combo === 2 ? 0x4ab4ff : 0x33eacb;
+        stroke = A; end = 0; weight = A.combo === 3 ? 1 : .62; // DODGE: a light cut is a thin line, a heavy one a wide band
+        hot = fire; tint = hot ? 0xff711a : A.answer ? 0xffc53d /* DODGE: gold: the blow after a perfect dodge */ : A.combo === 2 ? 0x4ab4ff : 0x33eacb;
       }
       // Ignore duplicate draws of the same instant, for example on pause.
       if (!end || ring[(end - 1) & 31].at < time) {
@@ -48,7 +48,7 @@ export function bladeTrail(ink) {
         edge.lerpVectors(b, c, .095); line.lerpVectors(b, c, .34);
         if (i) {
           const strength = alpha * clamp(fade + span / (2 * n));
-          ink.quad(a, b, c, d, tint, strength * .91, 0, hot ? 0xef3213 : 0x2257c9);
+          ink.quad(a, b, c, d, tint, strength * .91, 0, hot ? 0xef3213 : tint === 0xffc53d ? 0xe07a1a : 0x2257c9);
           ink.quad(a, b, edge, oldEdge, hot ? glow : frost, strength, strength * .49);
           if (!reduced) ink.stroke(oldLine, line, strength * .026, hot ? glow : frost, strength * .87);
         }

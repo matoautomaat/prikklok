@@ -68,7 +68,7 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
       ...(d.materials || []).slice(0, 2).map(m => `<span class="rt-won-stuff" style="--jewel:${safe(m.color)}"><i>${stoneArt(m.id)}</i><b>+${m.n | 0}</b><small>${safe(m.name)}</small></span>`)].filter(Boolean).join('');
     if (stuff) rows.push(`<div class="rt-won-row">${stuff}</div>`);
     const open_ = d.opened.map(id => t.lang === 'zh' ? SKILLS[id].zh : SKILLS[id].name);
-    if (open_.length) rows.push(`<p class="rt-won-line is-good">${word('Nieuwe spreuk: ', '新技能：')}${safe(open_.join(', '))}</p>`);
+    if (open_.length) rows.push(`<p class="rt-won-line is-good">${open_.length > 1 ? word('Nieuwe spreuken: ', '新技能：') : word('Nieuwe spreuk: ', '新技能：')}${safe(open_.join(', '))}</p>`);
     const spell = parts.skill(d.mastery); if (spell) rows.push(spell);
     const goal = h?.gear ? goalOf(h) : null;
     if (d.reached) rows.push(`<p class="rt-won-line is-good">${word('Je doel is bereikt', '目标达成')}</p>`);
