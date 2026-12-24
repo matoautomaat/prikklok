@@ -158,7 +158,7 @@ export function makeCourse({ level = 2 } = {}) {
   // stand on: only what you see (a path, a stone, a ledge) holds you. face: its outline changes with the height, so sd() also wants to know how high (sim.js)
   const face = later({ kind: 'land', look: 'none', face: true, wall: true, rim: true, x: M[0], z: M[1], hx: 47, hz: 47, y: 125.9, h: 125.4, sd: (x, z, y) => { let d = rockAt(x, z, y); if (d > 1) return d; if (y < 7) return max(d, -split(x, z)); if (z > M[1] + 8) for (const q of plan.climbs) if (abs(x - q.x) < q.w + 0.9 && y > q.y0 - 1 && y < q.y1 + 2) d = max(d, z - q.z + 0.6); return d; }, top: () => 125.9 }), split = line(WAYS.crack.p, WAYS.crack.w); // open: the crack to the caves; and where you climb, the climbing wall is the front
   block(2.4, 6, 3.5, 7.45, 73.6, 9); // the rock right of the third climbing wall
-  block(-2.6, 3.2, 2.4, 6.9, 125.9, 13); block(-3.4, 4.4, -2.6, 7, plan.last.y + 0.2, 2.4); // under the nest: the rock on both sides of the last ladder, and the ledge beside it
+  block(-2.6, 3.2, 2.4, 6.9, 125.9, 13); block(-3.4, 4.4, -2.6, 7, plan.last.y - 0.6, 1.6); // under the nest: the rock on both sides of the last ladder, and the ledge beside it
   const foot = later({ kind: 'land', look: 'none', face: true, wall: true, x: ROOM.quarry.x, z: ROOM.quarry.z, hx: ROOM.quarry.wall + 2, hz: ROOM.quarry.wall + 2, y: 45.6, h: 32, top: () => 45.6, sd: (x, z, y) => { // what the old quarry stands on: a cone that hangs on the mountain
     const low = max(0, 45.6 - y); let d = hypot(x - ROOM.quarry.x, z - ROOM.quarry.z) - ROOM.quarry.wall + 0.15 - min(1, low * 0.4) + low * 0.28; if (d < 1) for (const t of plan.teeth) if (y > t.y - 1.9 && y < t.y + 5) d = max(d, t.r + 0.7 - hypot(x - t.x, z - t.z)); return d; } });
 
