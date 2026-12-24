@@ -58,7 +58,7 @@ function signs(U) {
 }
 const col = h => new THREE.Color(h), WET = col('#2f4f5c'), PRINT = { claw: 0, paw: 4, hoof: 5, leaf: 6, light: 7, bird: 9, stamp: 10 }, RING = col('#d9fbff'), NOTE = ['#ffb08c', '#8fd9ff', '#b9f08a', '#ffd879', '#d3b0ff'].map(col), GOLD = col('#ffe2a0');
 
-export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store, t, land = 'isles', busy = () => false, rows = HABITATS }) {
+export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store, t, cam = {}, land = 'isles', busy = () => false, rows = HABITATS }) {
   const G = new THREE.Group(), U = look.U, nav = createNav(C), marks = signs(U), rings = [], homes = [], low = look.tier === 'low'; G.name = 'habitat'; G.add(marks.mesh); G.userData.first = true; /* one small mesh, and the tracks are the first you must see */ w.scene.add(G);
   let T = 0, near = null, closed = false, tick = 0, stay = null, again = 0;
   const ground = (x, z, y = 3) => { const f = nav.floor(x, z, y); return f > -50 ? f : 0; }, now = () => store.now(), species = o => t.of(BY_ID[o.row.id].stages[o.guest.stage].name), say = (k, v, icon) => ui.say(typeof k === 'string' ? t(k, v) : t.of(k), { icon, ms: 4600 });
@@ -230,7 +230,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
         else { if (!o.joining) mind(o, dt); live(nav, v, dt, me); nav.move(v.b, dt, me); pose(v, dt); A_say(o); } }
       draw(o, dt);
     }
-    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t > r.life) { rings.splice(i, 1); continue; } marks.put(1, r.x, r.y, r.z, r.size, r.c, r.a, 0, r.t / r.life); } marks.done(); if (look_) press();
+    for (let i = rings.length - 1; i >= 0; i--) { const r = rings[i]; r.t += dt; if (r.t > r.life) { rings.splice(i, 1); continue; } marks.put(1, r.x, r.y, r.z, r.size, r.c, r.a, 0, r.t / r.life); } marks.done(); if (look_) press(); cam.home = homes.some(o => o.v && !o.leaving && o.d < o.row.r + 5); /* castle.js: here the lens does not look up at the towers */
   }
   function A_say(o) { const s = o.step; if (s?.say && !o.told && hypot(me.x - o.v.b.x, me.z - o.v.b.z) < 6.5) { o.told = true; const k = o.id + o.visit + o.i; if (!o.said[k]) { o.said[k] = true; say(s.say); } } }
   async function load(o) {
@@ -243,6 +243,6 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     get near() { return near; }, get busy() { return calm > 0; }, homes, update,
     nearest() { let b = null, d = 1e9; const have = new Set(store.state.creatures?.map(c => c.species)); for (const o of homes) { if (homeOf(store.state.homes, o.id).n) continue; const e = hypot(o.x - me.x, o.z - me.z) + (have.has(o.id) ? 1e6 : 0); if (e < d) { d = e; b = o; } } /* somebody new first: your first friend may live next to the camp, and then the guide had nothing to say */ return b && { id: b.id, x: b.x, y: b.y, z: b.z, name: t.of(b.row.name) }; },
     visitor: id => homes.find(o => o.id === id)?.v ?? null, REACH,
-    dispose() { closed = true; off(); ask(null); for (const o of homes) { away(o); for (const s of [...o.bodies, ...Object.values(o.solid).flat()]) s.away(); if (o.art) { w.scene.remove(o.art.group); o.art.dispose?.(); } } marks.free(); w.scene.remove(G); },
+    dispose() { closed = true; cam.home = false; off(); ask(null); for (const o of homes) { away(o); for (const s of [...o.bodies, ...Object.values(o.solid).flat()]) s.away(); if (o.art) { w.scene.remove(o.art.group); o.art.dispose?.(); } } marks.free(); w.scene.remove(G); },
   };
 }

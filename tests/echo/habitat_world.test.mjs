@@ -24,11 +24,11 @@ async function world({ full = false, id = 'porsela', land = 'isles', rows = HABI
   const beasts = { load: async () => {}, make(species, stage) { const B = { root: new THREE.Group(), species, stage, busy: false, did: [], mood() {}, do(n) { B.did.push(n); }, place(x, y, z) { B.root.position.set(x, y, z); }, walk() {}, lookAt() {}, fade(v) { B.seen = v; }, glow() {} }; live.add(B); return B; }, free(B) { live.delete(B); } };
   const U = { time: { value: 0 }, night: { value: 0 }, fogNear: { value: 60 }, fogFar: { value: 220 }, fogCol: { value: new THREE.Color('#cfe') } }, look = { U, tier: 'medium', toon: () => new THREE.MeshBasicMaterial({ vertexColors: true }) };
   const w = { scene: new THREE.Scene() }, t = Object.assign((k, v) => k + (v?.n ? ':' + v.n : ''), { of: q => q[0], lang: 'nl' }), ui = { say: (x, o) => said.push([x, o?.icon]) }, audio = { play: (n, o) => { played.push([n, o]); } };
-  let stop = false; const H = createHabitat({ C, w, p: me, me, beasts, ui, audio, fx: { burst() {} }, look, store, t, land, rows, busy: () => stop }), O = H.homes.find(o => o.id === id);
+  let stop = false; const cam = {}, H = createHabitat({ C, w, cam, p: me, me, beasts, ui, audio, fx: { burst() {} }, look, store, t, land, rows, busy: () => stop }), O = H.homes.find(o => o.id === id);
   const at = (x, z) => { me.x = x; me.z = z; me.y = floorAt(C, x, z, (O?.row.y ?? 0) + 3); }, wait = async (s, end = () => false) => { for (let i = 0; i < s / DT; i++) { H.update(DT); clock.t += DT * 1000; if (i % 3 === 0) await new Promise(r => setImmediate(r)); if (end()) return true; } return end(); };
   const go = async (x, z, pace = 4) => { const n = Math.max(1, Math.ceil(Math.hypot(x - me.x, z - me.z) / (pace * DT))), a = me.x, b = me.z; for (let i = 1; i <= n; i++) { at(a + (x - a) * i / n, b + (z - b) * i / n); H.update(DT); clock.t += DT * 1000; if (i % 3 === 0) await new Promise(r => setImmediate(r)); } };
   const press = async id => { assert.ok(await wait(1, () => H.near?.id === id), `offers ${id}, not ${H.near?.id}`); H.near.use(); await wait(0.3); };
-  return { C, H, O, me, at, go, wait, press, said, played, live, db, run, clock, w, store, fresh, line: v => { online = v; }, stop: v => { stop = v; }, get calls() { return calls; }, get state() { return state; } };
+  return { C, H, O, cam, me, at, go, wait, press, said, played, live, db, run, clock, w, store, fresh, line: v => { online = v; }, stop: v => { stop = v; }, get calls() { return calls; }, get state() { return state; } };
 }
 const row = HABITAT.porsela;
 async function toShells(G) { for (const [x, z] of row.steps[0].marks) await G.go(x, z); await G.go(-20.3, 36.4); }
@@ -72,6 +72,13 @@ test('the guide and the light point to somebody you do not have yet, before a se
   const G = await world(); G.at(19, 0); assert.ok(G.state.creatures.some(c => c.species === 'bambas')); const near = G.H.homes.reduce((a, b) => (Math.hypot(a.x - 19, a.z) < Math.hypot(b.x - 19, b.z) ? a : b)); assert.equal(near.id, 'bambas', 'its home is the nearest one');
   assert.notEqual(G.H.nearest().id, 'bambas'); const w = wishOf({ creatures: G.state.creatures, back: {}, book: {}, pages: {} }, { at: G.me, C: G.C, wilds: [], areas: [], told: () => false, home: G.H.nearest() }); assert.equal(w.key, 'nest.' + G.H.nearest().id);
   G.state.creatures = HABITATS.map((h, i) => ({ id: 'x' + i, species: h.id })); assert.equal(G.H.nearest().id, 'bambas', 'you have them all from before: then simply the nearest');
+});
+
+test('at a home the lens of the sky castle looks at the visitor, not up at the towers; away from it, it may again', async () => {
+  const G = await world({ id: 'theepo', land: 'castle', rows: [HABITAT.theepo] }); assert.equal(G.O.id, 'theepo'); await G.wait(1.5, () => !!G.O.art); assert.ok(!G.cam.home, 'far away nothing changes');
+  const [x, z] = HABITAT.theepo.wait; G.at(x + 1.5, z); await G.wait(3, () => G.cam.home); assert.equal(G.cam.home, true, 'with the visitor'); G.at(x + 40, z); await G.wait(0.5); assert.equal(G.cam.home, false);
+  G.at(x + 1.5, z); await G.wait(3, () => G.cam.home); G.H.dispose(); assert.equal(G.cam.home, false, 'and nothing stays behind');
+  const s = (await import('node:fs')).readFileSync(new URL('../../web/sky/echo/castle.js', import.meta.url), 'utf8'); assert.match(s, /still_ \* hand \* \(cam\.home \? 0 : 1\)/);
 });
 
 test('a visitor is nobody the fight knows', async () => {
