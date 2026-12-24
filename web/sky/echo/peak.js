@@ -168,7 +168,7 @@ export function createPeak(X) {
       }
     } else {
       for (const s of B.rock) if (s.cy > wy - 2 && s.cy - s.h < wy + 9) W_.push(s);
-      if (dist(ROOM.quarry.x, 46, ROOM.quarry.z) < 34) W_.push(B.ring);
+      if (dist(ROOM.quarry.x, 46, ROOM.quarry.z) < 34) W_.push(B.ring, B.arch);
       if (wy > 122) for (const s of B.claws) W_.push(s);
     }
     cam.walls = W_;
