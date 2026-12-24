@@ -38,7 +38,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
   const look = await part('look', async () => (await import('./look.js')).createLook(renderer, scene, camera, { tier, lean }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
   let dressing = false; const dresser = Object.create(look, { tier: { get: () => (dressing && look.tier !== 'high' ? 'low' : look.tier) } }); // clothes: on a phone always the small picture, everything else as the tier says
   const [nature, pieces, people, fx] = await Promise.all([
-    part('nature', async () => (await import('./nature.js')).createNature(look), () => plainNature(look), 0.25), part('pieces', async () => (await kit).createPieces(look, { preloadIsles }), plainPieces, 0.25),
+    part('nature', async () => (look.veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, (await import('./nature.js')).createNature(look)), () => plainNature(look), 0.25), part('pieces', async () => (await kit).createPieces(look, { preloadIsles }), plainPieces, 0.25),
     part('people', async () => (await import('./people.js')).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await import('./fx.js')).createFx(scene, look), plainFx, 0.05),
   ]);
   look.figures = people.list; for (const k of ['make', 'dress']) { const f = people[k]; if (f) people[k] = (...a) => { dressing = true; try { return f(...a); } finally { dressing = false; } }; }
@@ -53,25 +53,25 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
 
   // ------------------------------------------------------------ the round hole
   // px, py: where you are on the screen; radius in px; how far you are from the lens
-  const hole = { value: new THREE.Vector4(0, 0, 1, 0) }, floorOf = { value: new THREE.Vector4(0, 0, 0, 1) }, holes = new Map(); // floorOf: to find how high a dot lies above your feet; what you walk on never opens
-  const HOLE = low => `{ float hd = 1.0 / gl_FragCoord.w; if (hd < uHole.w && uFloor.x ${low ? '+ 0.24 ' : ''}+ hd * ((gl_FragCoord.y - uFloor.w) * uFloor.y + uFloor.z) > 0.0) { vec2 hp = gl_FragCoord.xy - uHole.xy; hp.y *= 0.8; float hr = smoothstep(0.84, 1.0, length(hp) / uHole.z);
-    vec2 ha = floor(mod(gl_FragCoord.xy, 4.0)); float hb = fract(dot(ha, vec2(0.25, 0.5)) + 0.5 * mod(ha.x * floor(ha.y * 0.5) + ha.y * floor(ha.x * 0.5), 2.0) + 0.03125 + fract(ha.x * 0.5) * 0.375); if (hr < 0.02 + 0.98 * hb) discard; } }`;
-  function dissolve(m, low = false) { // makes a material open up around you; low: right down to the floor (indoors, where the floor is a thing of its own)
+  const hole = { value: new THREE.Vector4(0, 0, 1, 0) }, floorOf = { value: new THREE.Vector4(0, 0, 0, 1) }, holes = new Map(); nature.hole = hole; // floorOf: to find how high a dot lies above your feet; what you walk on never opens
+  const HOLE = (low, even) => `{ float hd = 1.0 / gl_FragCoord.w; if (hd < uHole.w && uFloor.x ${low ? '+ 0.24 ' : ''}+ hd * ((gl_FragCoord.y - uFloor.w) * uFloor.y + uFloor.z) > 0.0) { vec2 hp = gl_FragCoord.xy - uHole.xy; hp.y *= 0.8; float hr = smoothstep(0.84, 1.0, length(hp) / uHole.z);
+    vec2 ha = floor(mod(gl_FragCoord.xy, 4.0)); float hb = fract(dot(ha, vec2(0.25, 0.5)) + 0.5 * mod(ha.x * floor(ha.y * 0.5) + ha.y * floor(ha.x * 0.5), 2.0) + 0.03125 + fract(ha.x * 0.5) * 0.375); ${even ? 'hVeil = 0.25 + 0.75 * hr;' : 'if (hr < 0.02 + 0.98 * hb) discard;'} } }`; // even: a quarter is left, the same quarter for everything behind it (alpha to coverage)
+  function dissolve(m, low = false, even = false) { // makes a material open up around you; low: right down to the floor (indoors, where the floor is a thing of its own)
     const was = m.onBeforeCompile, key = m.customProgramCacheKey?.bind(m);
-    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.uniforms.uHole = hole; s.uniforms.uFloor = floorOf; s.fragmentShader = s.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, 'uniform vec4 uHole, uFloor;\nvoid main() {\n' + HOLE(low)); };
-    m.customProgramCacheKey = () => (key ? key() : '') + (low ? '|hole0' : '|hole'); m.needsUpdate = true; return m;
+    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); s.uniforms.uHole = hole; s.uniforms.uFloor = floorOf; s.fragmentShader = s.fragmentShader.replace(/void\s+main\s*\(\s*(void)?\s*\)\s*\{/, 'uniform vec4 uHole, uFloor;' + (even ? 'float hVeil = 1.0;' : '') + '\nvoid main() {\n' + HOLE(low, even)); };
+    m.customProgramCacheKey = () => (key ? key() : '') + (low ? '|hole0' : even ? '|hole1' : '|hole'); m.needsUpdate = true; return m;
   }
   // Leaves and stones right before the lens go thin as well, the whole way across: you always look past them. An even veil: they cover some
   // of the four samples of a dot (alpha to coverage). Without those samples it has to be done with dots.
   const veiled = !!renderer.getContext().getContextAttributes?.()?.antialias, NEAR = (from, to) => `{ float hn = 1.0 / gl_FragCoord.w; if (hn < ${to}) { ${veiled ? `float hk = smoothstep(${from}, ${to}, hn); if (hk < 0.03) discard; gl_FragColor.a *= hk;` : `vec2 hc = floor(mod(gl_FragCoord.xy, 4.0)); float ho = fract(dot(hc, vec2(0.25, 0.5)) + 0.5 * mod(hc.x * floor(hc.y * 0.5) + hc.y * floor(hc.x * 0.5), 2.0) + 0.03125 + fract(hc.x * 0.5) * 0.375); if (smoothstep(${from}, ${to}, hn) < ho) discard;`} } }`, thinned = new Set();
-  function thin(m, from = '1.2', to = '2.9') {
+  function thin(m, from = '1.2', to = '2.9', even = false) {
     if (thinned.has(m)) return m; thinned.add(m); const was = m.onBeforeCompile, key = m.customProgramCacheKey;
-    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); const i = s.fragmentShader.lastIndexOf('}'); s.fragmentShader = s.fragmentShader.slice(0, i) + NEAR(from, to) + s.fragmentShader.slice(i); };
-    m.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|thin' + to; }; if (veiled && !m.transparent) m.alphaToCoverage = true; m.needsUpdate = true; return m;
+    m.onBeforeCompile = function (s, r) { was?.call(this, s, r); const i = s.fragmentShader.lastIndexOf('}'); s.fragmentShader = s.fragmentShader.slice(0, i) + NEAR(from, to) + (even ? ' gl_FragColor.a *= hVeil;' : '') + s.fragmentShader.slice(i); };
+    m.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|thin' + to + (even ? 'e' : ''); }; if (veiled && !m.transparent) m.alphaToCoverage = true; m.needsUpdate = true; return m;
   }
   function holed(m) { // the same material once more, with a hole
     let h = holes.get(m); if (h) return h;
-    const u = m.userData; m.userData = {}; h = m.clone(); m.userData = u; h.userData = u; h.onBeforeCompile = m.onBeforeCompile; h.customProgramCacheKey = m.customProgramCacheKey; holes.set(m, h); return thin(dissolve(h));
+    const u = m.userData; m.userData = {}; h = m.clone(); m.userData = u; h.userData = u; h.onBeforeCompile = m.onBeforeCompile; h.customProgramCacheKey = m.customProgramCacheKey; holes.set(m, h); return thin(dissolve(h, false, veiled), '1.2', '2.9', veiled);
   }
 
   // ------------------------------------------------------------ everything that is a model (herd.js)
