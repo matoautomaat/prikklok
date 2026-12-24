@@ -293,7 +293,8 @@ export async function createPeople(scene, look) {
     c.bones.chest.worldToLocal(a.copy(HEAD).applyMatrix4(c.bones.head.matrixWorld)); const w = c.aside ? SIDE[c.who].stick : STICKS[c.who], k = c.fresh ? 1 : Math.min(1, dt * 16);
     for (let i = 0; i < w.length; i++) { const s = w[i], u = b.copy(s.end).sub(a).dot(s.dir), v = u * u - b.lengthSq() + s.r * s.r, t = v > 0 ? clamp(Math.sqrt(v) - u, 0, s.far) : 0; c.slip[i] += (t - c.slip[i]) * k; }
   }
-  function umbrella(c, up, dt) {
+  const LONG = 0.76; // from where the hand would hold the folded umbrella to its lower end
+  function umbrella(c, up, dt, flat) {
     const h = Math.min(dt, 1 / 30), want = up ? 1 : 0;
     if (up && c.hand < 0.35) c.openV = 0; else { c.openV += ((want - c.open) * (up ? 330 : 420) - c.openV * (up ? 17 : 34)) * h; c.open = clamp(c.open + c.openV * h, 0, 1.12); } // it pops open once it is in the hand
     c.hand = clamp(c.hand + (up || c.open > 0.25 ? 10 : -6) * dt, 0, 1); const k = c.hand * c.hand * (3 - 2 * c.hand), g = c.umb, B = c.aside ? SIDE[c.who] : BACK[c.who];
@@ -301,6 +302,9 @@ export async function createPeople(scene, look) {
     // a back bent hollow (flat on the belly, a dive): the lower end is lifted over the coat
     d.copy(B.dir).applyQuaternion(q1); q1.multiply(B.q); M3.multiplyMatrices(M2, c.bones.hips.matrixWorld); n.setFromMatrixColumn(M3, 2).normalize().negate(); e.setFromMatrixPosition(M3);
     const lack = 0.15 - (b.copy(a).addScaledVector(d, 0.66).sub(e).dot(n)); if (lack > 0) q1.premultiply(q2.setFromUnitVectors(d, b.copy(d).multiplyScalar(0.66).addScaledVector(n, Math.min(lack, 0.5)).normalize()));
+    if (flat && k < 1) { // OWN MOVES: with your back near the ground (a slide, a roll) the lower end lies on the ground, not in it
+      d.set(0, 1, 0).applyQuaternion(q1); const low = a.y + d.y * LONG, y = clamp((0.03 - a.y) / LONG, -0.98, 0.7), w = Math.hypot(d.x, d.z); if (low < 0.03 && w > 0.05) { const m = Math.sqrt(1 - y * y) / w; q1.premultiply(q2.setFromUnitVectors(d, b.set(d.x * m, y, d.z * m))); }
+    }
     if (k > 0) { M3.multiplyMatrices(M2, c.bones[SHAFT.bone].matrixWorld); b.copy(HAND.at).applyMatrix4(M3); q2.setFromRotationMatrix(M.extractRotation(M3)).multiply(HAND.q); a.lerp(b, k); a.y += Math.sin(k * Math.PI) * 0.12; q1.slerp(q2, k); }
     if (UNDER[c.who]) g.visible = !c.before && k > 0.04;
     g.position.copy(a); g.quaternion.copy(q1); g.morphTargetInfluences[0] = c.open;
@@ -346,7 +350,7 @@ export async function createPeople(scene, look) {
     if (c.lid) c.bones.x_lid.position.copy(c.lid).addScaledVector(STICKS.bo[1].dir, c.slip[1]);
     c.bones.hips.updateMatrixWorld(true); duck(c, dt);
     if (c.gather.length) gather(c, dt);
-    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt); worn.move(c, dt, t, p);
+    if (!c.isFar) swing(c, Math.min(dt, 1 / 24), t); umbrella(c, p.glide || extra.umbrella > 0.5, dt, !!p.ground); worn.move(c, dt, t, p);
   }
   function nameTag(text) {
     const k = document.createElement('canvas'), g = k.getContext('2d'); k.width = 256; k.height = 64;
