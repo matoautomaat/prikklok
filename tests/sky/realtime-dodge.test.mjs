@@ -115,13 +115,15 @@ test('random fingers: no doubled press, nothing after letting go of everything',
     const root = new EventTarget(), win = new EventTarget(); root.ownerDocument = { defaultView: win }; root.classList = { toggle() {}, remove() {} }; root.closest = () => null; win.navigator = {};
     const F = fight(), c = createController({ root, settings: { assist: .5, pad: { ...PAD } }, cam: { yaw: 0 }, skills: () => [1, 16, 38, 23], input: { tick() {} }, fight: () => F, available: () => false, paused: () => false, start() {}, menu() {}, back() {} });
     let ms = 0; const fire = (on, type, more) => { const e = Object.assign(new Event(type, { cancelable: true }), more); Object.defineProperty(e, 'timeStamp', { value: ms }); on.dispatchEvent(e); };
-    const down = new Set(), pressed = { attack: 0, dodge: 0 }, got = { attack: 0, dodge: 0 }, codes = { KeyJ: 'attack', ShiftLeft: 'dodge' };
+    const down = new Map(), pressed = { attack: 0, dodge: 0 }, got = { attack: 0, dodge: 0 }, codes = { KeyJ: 'attack', ShiftLeft: 'dodge' };
     const read = () => { const v = c.read(); if (v.attack) got.attack++; if (v.dodge) got.dodge++; F.step(v); assert.ok(got.attack <= pressed.attack && got.dodge <= pressed.dodge); };
     for (let i = 0; i < 90; i++) {
       ms += each * 1000 / 60;
-      for (const code in codes) if (rnd() < .2) { if (down.has(code)) { down.delete(code); fire(win, 'keyup', { code }); } else { down.add(code); pressed[codes[code]]++; fire(win, 'keydown', { code, repeat: false }); } }
+      for (const code in codes) if (rnd() < .2 || ms - (down.get(code) ?? ms) > 330) { // a tap; the weapon kept pressed goes on by itself (realtime-input)
+        if (down.has(code)) { down.delete(code); fire(win, 'keyup', { code }); } else { down.set(code, ms); pressed[codes[code]]++; fire(win, 'keydown', { code, repeat: false }); } }
       for (let k = 0; k < each; k++) read();
     }
+    for (const code of down.keys()) fire(win, 'keyup', { code });
     for (let k = 0; k < 12; k++) read(); // whatever still stood in the row
     assert.deepEqual(got, pressed);
     fire(win, 'keydown', { code: 'KeyJ', repeat: false }); fire(win, 'blur'); for (let k = 0; k < 8; k++) assert.ok(!c.read().attack);
