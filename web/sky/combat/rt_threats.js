@@ -346,13 +346,13 @@ function around(F, e) {
   const r = e.round ||= { side: F.rand() < .5 ? -1 : 1, time: 0, yaw: way };
   r.time -= DT;
   if (r.time <= 0) { // SPEED: first the way you went yourself, or back to where it last saw you: that is how it gets out from behind a long wall
-    const goal = F.trail && F.trail.findLast(q => dist(e, q) > .5 && F.visible(e, q)) || e.saw && dist(e, e.saw) > .5 && F.visible(e, e.saw) && e.saw;
+    const goal = F.trail && F.trail.findLast(q => !r.done?.includes(q) && dist(e, q) > .5 && F.visible(e, q)) || e.saw && dist(e, e.saw) > .5 && F.visible(e, e.saw) && e.saw;
     r.goal = goal || null; if (goal) r.time = .3;
   }
   if (r.goal) {
     const left = dist(e, r.goal), was = { x: e.x, z: e.z };
     Object.assign(e, trace(F, e, yawTo(e, r.goal), Math.min(left, step * 1.3)));
-    if (left < .5 || dist(e, was) < step * .3) { if (r.goal === e.saw) e.saw = null; r.goal = null; r.time = 0; }
+    if (left < .5 || dist(e, was) < step * .3) { if (r.goal === e.saw) e.saw = null; else (r.done ||= []).push(r.goal); r.goal = null; r.time = 0; } // each point once, or it walks to and fro between two of them
     return;
   }
   if (r.time <= 0) { // choose a way that is open for a good metre, then keep to it for a moment

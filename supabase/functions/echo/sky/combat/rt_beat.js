@@ -1,7 +1,7 @@
 // What a blow is worth at this moment, and how a fight changes on the way. All numbers of that stand here.
 //   answer    the one blow after a dodge at the last moment is the strongest there is, and it takes the animal out of balance
 //   opening   its whole string missed you: as long as it stands open every blow counts for more
-//   armour    while it winds up a heavy blow, ordinary cuts and spells do little; a third blow in the last half breaks it off
+//   armour    while it winds up a heavy blow, ordinary cuts do little (magic comes through); a third blow in the last half breaks it off
 //   bar       cuts alone fill it slowly, those three fill it fast
 //   half way  once, at half its life, a wild animal changes: wild, tired or sly (MOOD)
 // Nobody has to dodge to win. No clock and no chance of its own: the same calls replay on the server.
@@ -9,7 +9,7 @@ import { Math } from './rt_exact.js';
 import { DT, emit } from './rt_space.js';
 
 export const ANSWERED = { power: 2, force: 30, most: 2.2 }; // most: together with what your boots add (rt_tricks.js)
-export const OPENING = { power: 1.3, force: 1.6 };
+export const OPENING = { power: 1.5, force: 1.8 };
 export const ARMOUR = { power: .6, force: .4 };
 export const PLAIN = .8; // how much of the old weight an ordinary cut still has on the bar
 export const TORN = 24; // on the bar for breaking off a heavy blow
@@ -21,11 +21,11 @@ export const openNow = e => wild(e) && e.open > 0 && !!e.soft;
 export const armoured = e => { const q = e.cue; return wild(e) && !!e.string && !!q && !q.light && q.t < q.duration && !(e.stun > 0); };
 
 // Asked by hit() for every blow. kind: 'answer' | 'open' | 'armour' | ''. k: how hard it lands. bar: how much of its weight counts.
-export function worthNow(F, e, { secondary, answer }, strong, boots) {
+export function worthNow(F, e, { secondary, answer, combo }, strong, boots) {
   if (secondary) return { kind: '', k: 1, bar: 1, plus: 0 };
   if (answer && !F.hero.hasty) return { kind: 'answer', k: Math.min(ANSWERED.power, ANSWERED.most / boots), bar: 1, plus: ANSWERED.force };
   if (openNow(e)) return { kind: 'open', k: OPENING.power, bar: OPENING.force, plus: 0 };
-  if (!strong && armoured(e)) return { kind: 'armour', k: ARMOUR.power, bar: ARMOUR.force, plus: 0 };
+  if (combo && !strong && armoured(e)) return { kind: 'armour', k: ARMOUR.power, bar: ARMOUR.force, plus: 0 };
   return { kind: '', k: 1, bar: wild(e) ? PLAIN : 1, plus: 0 };
 }
 // Asked by evade(): did the last one dodge nothing, a moment ago?
@@ -35,12 +35,15 @@ export function dodged(F) {
 }
 
 // How hard a wild animal hits you, on top of what stands in rt_threats.js. Soft for who begins; harder when it is of a higher level than you.
-const FULL = [2, 8], MORE = 1.15, ABOVE = .035, TOP = 8;
+const FULL = [2, 8], MORE = 1.2, ABOVE = .09, TOP = 5;
 export function weightOf(F, e) {
   if (!wild(e)) return 1;
   const l = Math.max(0, Math.min(1, (e.level - FULL[0]) / (FULL[1] - FULL[0])));
   return (1 + (MORE - 1) * l) * (1 + ABOVE * l * Math.max(0, Math.min(TOP, e.level - F.stats.level)));
 }
+
+// A heavy blow that reaches you breaks your row of cuts: the strong third one starts again from the first. Quick blows do not.
+export function shaken(F, e) { const h = F.hero; if (e.cue && !e.cue.light && !(h.action && !h.action.pulses)) h.combo = 0; }
 
 // Half way. wild: comes again sooner, and a string that misses leaves it open longer · tired: waits longer and pants after every string ·
 // sly: holds the first blow of a string back, so who counts dodges too soon.

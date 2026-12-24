@@ -53,7 +53,7 @@ export function createFightLens({ C, cam, camera, view }) {
   function price(yaw, s, e, danger, calm) {
     const me = s.me; o.yaw = yaw; place(me, yaw, o.pitch, o.dist); let sum = 4 * min(cross(low, yaw), .18 + cross(high, yaw)), lost = 0;
     for (const q of s.F.enemies) {
-      if (q.hp <= 0 || q.dummy) continue; const main = q === e, hot = q === danger, w = hot ? 3 : main ? 2.4 : .35, { w: wide, h } = size(q), d = hypot(q.x - me.x, q.z - me.z); if (!main && !hot && d > 7) continue;
+      if (q.hp <= 0 || q.dummy) continue; const main = q === e, hot = q === danger, w = hot ? 3 : main ? 2.4 : .6, { w: wide, h } = size(q), d = hypot(q.x - me.x, q.z - me.z); if (!main && !hot && d > 7) continue;
       spot(o, me, q.x, q.y + h * .5, q.z, at); const gone = max(over(at.x, .7, .98), at.y > 0 ? over(at.y, .72, .95) : over(at.y, .6, .9));
       sum += w * gone; if (main || hot) lost = max(lost, gone); if (!calm) sum += w * max(0, covered(eye, me, q, wide, h) - .08);
     }
@@ -65,8 +65,9 @@ export function createFightLens({ C, cam, camera, view }) {
     if (!begun) { begun = true; goal = cam.yaw; itch = spin = own = up = 0; rest = s.wait || 0; held = null; far = view.dist = cam.now?.dist || 7; for (let i = 0; i < SIDES; i++) low[i] = high[i] = 0; next = 0; }
     o.fov = camera.fov; o.aspect = camera.aspect; o.up = tall ? 1.3 : 1.35; o.look = tall ? .75 : .7;
     // ---- how far away, how far down
-    const zoom = clamp(cam.zoom || 1, .8, 1.35), near = clamp((3 - d) / 1.2, 0, 1), want = ((e.boss ? 12 : 6.2) + min(d, e.boss ? 12 : 7) * .46 + (tall ? 2 : 0)) * zoom;
-    far += (want - far) * (1 - exp(-2.2 * dt)); view.dist = far; o.dist = want;
+    let many = 0; for (const q of F.enemies) if (q !== e && q.hp > 0 && !q.dummy && hypot(q.x - me.x, q.z - me.z) < 7) many = tall ? 1.6 : .8; // a group: a step further back
+    const zoom = clamp(cam.zoom || 1, .8, 1.35), near = clamp((3 - d) / 1.2, 0, 1), want = ((e.boss ? 12 : 6.2) + min(d, e.boss ? 12 : 7) * .46 + (tall ? 2 : 0) + many) * zoom;
+    far += (want - far) * (1 - exp(-2.2 * dt)); view.dist = far; o.dist = min(want, (cam.now?.dist || want) + .8);
     // ---- the ground: every picture one place round you and the one you look from
     const here = floor(cam.yaw / WAY + .5); feel(me, ((here + (next & 1 ? (next >> 1) % SIDES : (next >> 1) % 3 - 1)) % SIDES + SIDES) % SIDES, e); next++;
     if (turned) { rest = LENS.yours; own = LENS.keep; spin = 0; goal = cam.yaw; held = cam.pitch; } else if (rest > 0) rest -= dt; else own = max(0, own - dt);
