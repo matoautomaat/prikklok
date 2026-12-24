@@ -4,7 +4,7 @@ import { hurt, tickStatuses, field } from './rt_hits.js';
 
 // Different species share silhouettes, not timings. Sequences repeat so an attentive
 // player can recognise a recovery opening. A second attacker waits for a clear beat.
-const patterns = {
+export const patterns = {
   // move, element, wind-up, strength, length/radius, width/angle, recovery
   rush: ['charge', 'physical', .96, 17, 7.5, 1.65, 1.25],
   tackle: ['charge', 'physical', .73, 12, 5, 1.42, 1.05],
@@ -83,14 +83,14 @@ export function enemy(raw, i) {
 
 const lines = {};
 const steps = line => lines[line] ||= line.split(' ');
-const actionsOf = e => steps(bosses[e.boss]?.[e.phase - 1] || (e.id?.startsWith?.('spark-') ? 'flash swoop pulse' : dance[e.species]) || dance.vonkel);
+export const actionsOf = e => steps(e.dance || bosses[e.boss]?.[e.phase - 1] || (e.id?.startsWith?.('spark-') ? 'flash swoop pulse' : dance[e.species]) || dance.vonkel);
 // The opening blow is made from where it can reach you, or nobody ever sees what it means.
 function reaches(e, d) {
   if (e.boss || e.sequence || e.stationary || e.rest < -1.5) return true;
   const [move, , , , range] = patterns[actionsOf(e)[0]];
   return ['meteor', 'pool', 'dive'].includes(move) || d <= range * .85;
 }
-function begin(F, e) {
+export function begin(F, e) {
   const actions = actionsOf(e), own = !e.boss && e.sequence % actions.length === 0, id = actions[e.sequence++ % actions.length];
   const [move, element, windup, power, range, size, rest, more] = patterns[id];
   const duration = windup * (e.phase === 3 ? .9 : 1);
@@ -128,7 +128,7 @@ function track(F, e, q) {
   }
 }
 
-function clear(F, e, q) {
+export function clear(F, e, q) {
   for (const s of q.marks) {
     const i = F.warnings.indexOf(s); if (i !== -1) F.warnings.splice(i, 1);
   }
@@ -141,7 +141,7 @@ function clear(F, e, q) {
   e.cue = e.move = null; e.windup = 0; e.rest = q.rest; if (q.t >= q.duration) e.open = q.open;
 }
 
-function advance(F, e, q) {
+export function advance(F, e, q) {
   q.t += DT;
   const { duration, move, element } = q, active = q.t - duration;
   e.windup = clamp(q.t / duration, 0, 1);
@@ -212,7 +212,7 @@ function advance(F, e, q) {
   if (!live || q.marks.every(s => s.done)) clear(F, e, q);
 }
 
-function changePhase(F, e, phase) {
+export function changePhase(F, e, phase) {
   if (e.cue) clear(F, e, e.cue);
   e.phase = phase; e.sequence = 0; e.rest = .48; e.stagger = 0;
   if (e.boss === 'sovereign' || e.boss === 'holle') e.shield = Math.round(e.max * .08);

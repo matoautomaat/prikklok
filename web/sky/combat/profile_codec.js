@@ -131,13 +131,8 @@ export function createTape(most = MAX_STEPS) {
   return { push, encode };
 }
 
-<<<<<<< HEAD
 export function* decodeTape(tape, maxSteps = MAX_STEPS, most = MAX_STEPS) {
-  if (typeof tape !== 'string' || tape.length > 240000 || tape[0] !== '1' ||
-=======
-export function* decodeTape(tape, maxSteps = MAX_STEPS) {
   if (typeof tape !== 'string' || tape.length > 240000 || tape[0] !== TAPE ||
->>>>>>> origin/main
       maxSteps !== Infinity && !Number.isSafeInteger(maxSteps)) bad();
   let i = 1, word = 0, bits = 0;
   function read(width) {
@@ -165,14 +160,8 @@ export function* decodeTape(tape, maxSteps = MAX_STEPS) {
     return (from + d) & 1023;
   }
   let remaining = read(18);
-<<<<<<< HEAD
   if (!remaining || remaining > Math.min(maxSteps, most)) bad();
-  // The verifier can re-encode a prefix after a failed capture. Require one
-  // spelling for every sequence, including the shortest angle and button forms.
-=======
-  if (!remaining || remaining > Math.min(maxSteps, MAX_STEPS)) bad();
   // Require one spelling for every sequence, including the shortest angle and button forms.
->>>>>>> origin/main
   let last = pack({}), before = last, repeated = false;
   while (remaining) {
     const mask = read(4), a = mask ? { ...last } : last;
