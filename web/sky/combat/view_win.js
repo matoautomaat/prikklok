@@ -29,7 +29,7 @@ export function createFarewell(ink) {
     // Lights: up out of the puff, then in one bend to your chest, each a moment after the other.
     const e = F.primary, n = low ? LIGHTS / 2 : LIGHTS;
     for (let i = 0; i < n; i++) {
-      const s = (u - .05 - i * .028) / .5; if (s <= 0 || s >= 1) continue;
+      const s = (u - .05 - i * .022) / .45; if (s <= 0 || s >= 1) continue;
       const at = (out, s) => { const q = i * 2.4, r = .55 * sin(s * PI); out.set(e.x, e.y + height(e) * .8, e.z).lerp(chest, s * s); out.x += sin(q) * r; out.z += cos(q) * r; out.y += (.55 + (i % 3) * .22) * sin(s * PI); return out; };
       at(a, s); at(b, max(0, s - .09)); ink.stroke(b, a, .075, gold, .9, .03); ink.stroke(b, a, .03, 0xffffff, 1, .02);
     }

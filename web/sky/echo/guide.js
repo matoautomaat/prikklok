@@ -15,7 +15,7 @@ export function wishOf(s, o) {
   const { at, C } = o, n = s.creatures.length, there = f => !(s.back[f.id] > o.now), find = kind => nearest(C.finds || [], at, f => (!kind || f.kind === kind) && there(f));
   const to = (key, text, icon, p, more) => ({ key, text, icon, x: p.x, y: p.y, z: p.z, ...more }), known = id => !!(s.book[id] || s.pages?.[id]), have = id => s.creatures.some(c => c.species === id);
   // no lantern left: gather, then make one (a crystal you find lights one as well)
-  const lamp = () => { if (Object.values(s.bag.lanterns || {}).some(k => k > 0)) return null; if (canMake('paper', { ...s.bag, stones: s.bag.stones || {} })) return to('make', ['wish.make'], 'lantern', C.start); const f = o.stuff || find('crystal'); return f ? to('stuff', ['wish.stuff'], 'lantern', f) : null; };
+  const lamp = () => { if (Object.values(s.bag.lanterns || {}).some(k => k > 0)) return null; if (canMake('paper', { ...s.bag, stones: s.bag.stones || {} })) return to('make', ['wish.make'], 'lantern', o.bench || C.start); const f = o.stuff || find('crystal'); return f ? to('stuff', ['wish.stuff'], 'lantern', f) : null; };
   if (!n) return { key: 'choose', text: ['wish.choose'], icon: 'paw', ...(o.first || C.start) };
   if (o.goal) { const a = (C.areas || []).find(q => q.key === o.goal); if (a) return to('goal.' + a.key, ['wish.area', { n: o.area(a) }], 'map', a); }
   // the first three friends, step by step

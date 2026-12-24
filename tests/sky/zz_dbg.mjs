@@ -1,0 +1,57 @@
+// WOLKENTUIN: catching, a thing of its own. How a lantern flies, bounces, rolls and floats, whom you mean, how you sneak,
+// and the whole throw with the real world and the real steering; the server is a small answer.
+//   node --test tests/sky/throw.test.mjs
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
+import { makeCourse } from '../../web/sky/places/isles.js';
+import { poseCourse } from '../../web/sky/kit.js';
+import { createNav } from '../../web/sky/echo/nav.js';
+import { createWild } from '../../web/sky/echo/wild.js';
+import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
+import { texts } from '../../web/sky/texts.js';
+import { arc, drift, touches, choose, open, createThrow, KINDS, NEAR, BACK, SWING } from '../../web/sky/echo/throw.js';
+
+const DT = 1 / 60, isles = () => { const C = makeCourse({}); poseCourse(C, 0); return C; };
+const fly = (C, nav, b, sec = 12) => { const said = []; for (let i = 0; i < sec * 120; i++) { const r = drift(C, nav, b, 1 / 120); if (r) said.push(r); if (b.lies) break; } return said; };
+const animal = (x, y, z, more = {}) => ({ B: {}, here: true, fade: 1, b: { x, y, z, r: 0.32, h: 0.55, vx: 0, vz: 0 }, wild: { id: 'q' + x }, ...more });
+
+test('the arc comes down exactly where you aim, near and far, up and down', () => {
+  for (const [d, up] of [[2.2, 0], [6, 0], [12, 1.5], [16, -3], [16, 0]]) { const S = { x: 0, y: 1.4, z: 0 }, T = { x: 0, y: up, z: d }, v = arc(S, T), u = v.time; assert.ok(Math.abs(S.z + v.vz * u - d) < 1e-9); assert.ok(Math.abs(S.y + v.vy * u - 13 * u * u / 2 - up) < 1e-9); assert.ok(u < 1.4, 'not a slow balloon: ' + u.toFixed(2)); }
+});
+
+test('a miss bounces, rolls and lies still, on the ground of our world; over the edge it is gone', () => {
+  const C = isles(), nav = createNav(C), b = { x: 1, y: 3.7, z: 11, y0: 2.2 }; arc(b, { x: 1, y: 2.3, z: 5 }, b); const said = fly(C, nav, b);
+  assert.ok(said.filter(k => k === 'bounce').length >= 2, said.join()); assert.equal(said.at(-1), 'lies'); assert.ok(Math.abs(b.y - nav.floor(b.x, b.z, b.y) - 0.17) < 0.02); assert.ok(b.z < 5 && b.z > 0, 'it rolled on a little: ' + b.z.toFixed(1));
+  const e = { x: 1, y: 40, z: 400, vx: 0, vy: 0, vz: 1, y0: 40 }; assert.equal(fly(C, nav, e).at(-1), 'gone');
+});
+
+test('a wall stops it: it never comes out on the other side', () => {
+  const C = isles(), nav = createNav(C); let walls = 0;
+  for (const q of C.solids.filter(o => o.hx > 0.5 && o.hz > 0.5 && o.hy > 1.2 && !o.round).slice(0, 60)) { const z0 = q.z - q.hz - 2, b = { x: q.x, y: q.y, z: z0, vx: 0, vy: 1.5, vz: 14, y0: q.y }; let hit = false; for (let i = 0; i < 40; i++) if (drift(C, nav, b, 1 / 120) === 'wall') { hit = true; break; } if (hit) { walls++; assert.ok(b.z < q.z, 'stays on this side'); } }
+  assert.ok(walls > 3, walls + ' walls tried');
+});
+
+test('whom you mean: near and in front of you, never one that is busy', () => {
+  const me = { x: 0, y: 0, z: 0 }, a = animal(0.5, 0, 6), b = animal(-3, 0, -3), c = animal(0, 0, 3, { inCombat: true }), d = animal(0, 0, 40);
+  assert.equal(choose([a, b, c, d], me, 0), a); assert.equal(choose([b], me, 0), null, 'behind you'); assert.equal(choose([b], me, 0, true), b); assert.equal(choose([d], me, 0), null); assert.ok(!open(c) && !open(animal(0, 0, 1, { bye: true })) && !open(animal(0, 0, 1, { gift: {} })));
+  assert.ok(touches({ x: 0.5, y: 0.3, z: 6.5 }, a.b)); assert.ok(!touches({ x: 0.5, y: 0.3, z: 7.4 }, a.b)); assert.ok(!touches({ x: 0.5, y: 2, z: 6 }, a.b));
+});
+
+// the whole thing without a picture
+function creatures() { const live = []; let T = 0; return { live, ready: () => true, load: () => Promise.resolve(), update(dt) { T += dt; }, free(B) { live.splice(live.indexOf(B), 1); }, make(id, stage) { const B = { id, stage, r: 0.32, h: 0.55, until: 0, did: [], get busy() { return T < this.until; }, root: { position: { x: 0, y: 0, z: 0 }, rotation: { y: 0 }, visible: true }, place(x, y, z, yaw) { Object.assign(this.root.position, { x, y, z }); this.root.rotation.y = yaw; return this; }, walk() {}, do(n, o) { this.did.push(n); this.until = T + 0.7; o?.then?.(); }, mood() {}, lookAt() {}, glow() {}, fade() {}, scale() {} }; live.push(B); return B; } }; }
+const doc = { createElement: () => ({ className: '', style: {}, classList: { add() {}, remove() {}, toggle() {} }, setAttribute() {}, remove() {}, getContext: () => null, textContent: '' }) };
+async function field({ temper = 'calm', answer = () => ({ ok: true, sways: 3, chance: 0.7, creature: {} }), lanterns = { paper: 5 } } = {}) {
+  const C = isles(), beasts = creatures(), me = { ...C.start, vx: 0, vz: 0 }, p = me, W = { ev: [], t: 0 }, scene = { n: 0, add(...l) { this.n += l.length; }, remove() { this.n--; } }, camera = new THREE.PerspectiveCamera(50, 0.5, 0.1, 500), look = { toon: () => new THREE.MeshBasicMaterial() }, w = { tier: 'medium', camera: null, fx: { burst() {} }, scene, look };
+  const wild = createWild({ C, beasts, me, W, w: { tier: 'medium', camera: null, fx: w.fx, scene: { add() {}, remove() {} } }, nav: createNav(C), sky: () => ({ phase: 'morning', weather: 'clear' }) }), said = [], state = { started: true, bag: { lanterns: { paper: 0, jade: 0, gold: 0, sky: 0, ...lanterns }, stones: {} }, creatures: [{ id: 'c', level: 5 }], party: ['c'] }, asked = [], cam = { yaw: 0, hands: 0 }, X = {}; let toss = null, free = true;
+  const store = { state, async do(k, o) { asked.push([k, o]); const a = await answer(o, asked.length); if (a.code) throw a; state.bag.lanterns[o.lantern]--; return a; } }, el = { innerHTML: '', classList: doc.createElement().classList, setAttribute() {} }, root = { ownerDocument: doc, classList: el.classList, append() {}, clientWidth: 390, clientHeight: 844 };
+  w.camera = camera; const T = await createThrow({ C, w, cam, me, p, X, ui: { say() {} }, audio: { play() {} }, fx: w.fx, store, save: { told: () => true, tell() {} }, root, input: { where: () => el, toss: o => (toss = o), tick() {} }, you: null, t: texts('nl'), wild: () => wild, free: () => free, on: { make: () => said.push('make'), caught: (q, a) => { said.push('caught ' + q.id); wild.take(q.id); }, lost: (q, a) => said.push('lost'), refused: e => said.push('refused ' + e?.code) } });
+  wild.set(wildsAt(1.8e12, C.homes).map(q => ({ ...q, temper }))); const S = { C, T, wild, me, p, cam, said, asked, state, scene, X, get toss() { return toss; }, free(v) { free = v; },
+    async run(sec, each) { for (let i = 0; i < sec * 60; i++) { W.t += DT; beasts.update(DT); wild.update(DT, W.t); T.pose(X, DT); T.update(DT); const L = { lookX: 0, lookY: 0, zoom: 0 }; each?.(L); T.frame(DT, L); if (i % 6 === 0) await null; } },
+    async meet(d = 6) { await S.run(9); const o = [...wild.list.values()].find(q => q.B && q.fade > 0.9 && !q.b.wing && q.pose !== 'sleep' && !q.b.J.on); assert.ok(o); return S.stand(o, d); },
+    async stand(o, d = 6) { for (let k = 0; k < 16; k++) { const a = o.b.yaw + Math.PI + k * 0.4, x = o.b.x + Math.sin(a) * d, z = o.b.z + Math.cos(a) * d, y = T && S.nav.floor(x, z, o.b.y + 1); if (Math.abs(y - o.b.y) < 0.5) { Object.assign(me, { x, y, z, yaw: a + Math.PI }); cam.yaw = Math.atan2(o.b.x - x, o.b.z - z); break; } } await S.run(0.15); return o; }, nav: createNav(C) };
+  return S;
+}
+
+
+const S = await field(), o = await S.meet(); console.log(o.wild.species, o.b.x,o.b.y,o.b.z, S.me.x,S.me.y,S.me.z, S.cam.yaw, S.T.near===o); S.toss.down(); await S.run(0.08); S.toss.up(); console.log(S.T.swing.o?.wild.id, o.wild.id, S.T.swing.t); for(let i=0;i<14;i++){ await S.run(0.1); const l=S.T.lamp; console.log(S.T.swing.t.toFixed(2), l&&[l.phase,l.x,l.y,l.z,l.vx,l.vy,l.vz,l.hits], [o.b.x,o.b.y,o.b.z,o.seen,o.up], S.said, S.asked.length, S.T.lying.length); }

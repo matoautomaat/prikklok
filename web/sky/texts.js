@@ -56,7 +56,7 @@ const S = {
   // the one small wish at the edge
   'wish.choose': ['Kies je eerste vriend', '选择第一位朋友'],
   'wish.stuff': ['Zoek riet en kwarts voor een lantaarn', '找芦苇和石英来做灯笼'],
-  'wish.make': ['Maak een lantaarn in het kamp', '回营地做一盏灯笼'],
+  'wish.make': ['Maak een lantaarn aan de werkbank', '去工作台做一盏灯笼'],
   'wish.friend': ['Hier vlakbij loopt {n}', '{n}就在附近'],
   'wish.any': ['Hier vlakbij loopt iemand nieuw', '附近有新面孔'],
   'wish.stone': ['De echosteen is wakker', '回声石醒了'],

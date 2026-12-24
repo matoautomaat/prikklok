@@ -18,7 +18,8 @@ import { lasting } from './again.js';
 import { within } from './fetch.js';
 import { createMeter } from './echo/meter.js';
 import { createStore } from './echo/store.js';
-import { createWay, wishOf } from './echo/guide.js';
+import { createWay, nearest, wishOf } from './echo/guide.js';
+import { benchesOf, lodesOf } from './echo/lodes.js';
 import { createLights } from './echo/lights.js';
 import { createFaces } from './echo/faces.js';
 import { createWatch, brokeOff } from './echo/watch.js';
@@ -268,9 +269,10 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   // ------------------------------------------------------------ one small wish, and a light that shows the way
   const way = createWay(C), aim = { x: 0, y: 0, z: 0, far: 0 }; let wish = null, goal = null;
   const areaName = a => t('area.' + a.key), told = k => save.told(k);
+  const lodes = lodesOf(C).filter(l => l.kind === 'reed' || l.kind === 'quartz'), benches = benchesOf(C), lampWay = s => ({ stuff: nearest(lodes, at, l => !(s.back[l.id] > store.now()) && (s.bag.stones?.[l.kind] | 0) < (l.kind === 'reed' ? 2 : 1)), bench: nearest(benches, at) }); // no lantern left: what you still need for one, and where you make it
   function dream(dt) {
     if ((G.wishT = (G.wishT ?? 1.5) - dt) > 0) return; G.wishT = 0.7; const s = store.state; if (goal && G.area?.key === goal) goal = null;
-    const R = parts.resto, q = R?.inside > 0 && !goal ? null : wishOf(s, { at, now: store.now(), C, wilds, areas: save.areas, told, goal, area: areaName, zh, first: starters[1] || C.start }), n = C.live ? guard('resto', o => o.wish) || null : q && R?.home && /^(friend|rare|find)\./.test(q.key) ? null : q; // at the table nobody tells you about creatures
+    const R = parts.resto, q = R?.inside > 0 && !goal ? null : wishOf(s, { at, now: store.now(), C, wilds, areas: save.areas, told, goal, area: areaName, zh, first: starters[1] || C.start, ...lampWay(s) }), n = C.live ? guard('resto', o => o.wish) || null : q && R?.home && /^(friend|rare|find)\./.test(q.key) ? null : q; // at the table nobody tells you about creatures
     if (n?.key !== wish?.key) { wish = n; G.wishAt = real; if (n) ui.wish(t(...n.text), n.icon); else ui.wish(null); ui.news(!!n?.book); } else if (n) Object.assign(wish, n); if (wish && !wish.soft && wish.x != null) { way.next(at, wish, aim); lights.beam(Math.hypot(wish.x - at.x, wish.z - at.z) > 9, wish.x, wish.y, wish.z); } else lights.beam(false);
     if (wish?.key === 'area.resto' && real - G.wishAt > 90) save.tell('resto'); if (wish?.key.startsWith('rare.') && real - G.wishAt > 60) save.tell(wish.key); // seen, not taken: then it is quiet about it
   }
