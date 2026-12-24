@@ -60,10 +60,12 @@ export function createPeak(X) {
   }
 
   // ------------------------------------------------------------ the rope lifts: where you were at a lair, you come back in a moment
-  const LIFT = Object.entries(Q.lifts).map(([id, q]) => ({ id, ...q })), open = id => id === 'camp' || told('l.' + id);
+  const LIFT = Object.entries(Q.lifts).map(([id, q]) => ({ id, ...q })), open = id => id === 'camp' || told('l.' + id) || id === 'diepbek' && told('r.oever'); // the black lake: from the shore on, for the slides that bring you there go one way
+  // who falls off the mountain lands at its foot: from the camp the rope brings you back up to the highest place where you rested
+  const high = () => { let b = null; for (const q of Q.rests) if (q.road === 'up' && q.y > 10 && told('r.' + q.key) && (!b || q.y > b.y)) b = q; return b && b.key !== 'nest' ? { ...b, id: 'high' } : null; };
   function choose(from) {
     if (sheet) return;
-    const l = LIFT.filter(q => q.id !== from && open(q.id));
+    const l = LIFT.filter(q => q.id !== from && open(q.id)), up = from === 'camp' ? high() : null; if (up) l.unshift(up);
     if (!l.length) return ui.say(t('pk.none'), { icon: 'rope', ms: 2400 });
     busy = 'lift';
     const e = document.createElement('div'), previous = document.activeElement;
@@ -92,7 +94,7 @@ export function createPeak(X) {
       if (!button || sheet !== shut) return;
       q.stopPropagation(); shut(); X.audio?.play?.('ui_tap');
       const to = l.find(o => o.id === button.dataset.k);
-      if (to) ride({ x: to.x + sin(to.yaw) * 1.3, y: to.y, z: to.z + cos(to.yaw) * 1.3, yaw: to.yaw });
+      const k = to?.id === 'high' ? 0 : 1.3; /* a resting place is small: right on it */ if (to) ride({ x: to.x + sin(to.yaw) * k, y: to.y, z: to.z + cos(to.yaw) * k, yaw: to.yaw });
     });
     first.focus({ preventScroll: true });
   }
@@ -173,7 +175,7 @@ export function createPeak(X) {
     if (gone) return; real = now; T += dt; C.tend(p); if (!begun && p.ground) { begun = true; C.settle(p); cp = p.cp; road = C.road; } for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
     inOut(dt); look2(dt); if (R) { R.update(dt, { me, eye: camera.position, lan, room, open: Q.opened ? 1 : 0, lit: lit(), t: X.W?.t ?? T }); eyes(EYES); signs(dt); R.end(); crawler(); for (const k in lifts) lifts[k].visible = (!!lifts[k].room) === !!room; } giants(dt); storm(dt); lairs(); offers();
     shake = max(0, shake - dt * 0.35); still = hypot(p.vx, p.vz) < 0.3 ? still + dt : 0; const hush = GI.hush ? 0.03 : quiet ? 0.12 : 1; X.sound?.quiet?.(true); loop('air', room ? 'cave_air' : 'storm_air', { vol: (room ? 0.9 : 0.35 + clamp(me.y / 90) * 0.65) * hush }); loop('water', room === 'slide_a' || room === 'slide_b' || room === 'bowl' ? 'wind' : null, { vol: 0.5, cut: 1400 });
-    if (p.cp !== cp || C.road !== road) { const same = C.road === road; road = C.road; cp = p.cp; const c = C.checkpoints[cp]; if (same && cp > 0 && c && !told('r.' + c.key)) { tell('r.' + c.key); X.audio?.play?.('lantern'); w.fx.burst?.('dust', c.x, c.y + 0.4, c.z); ui.say(t(c.key === 'gate' ? 'pk.up' : 'pk.rest'), { icon: 'lantern', ms: 2200 }); } }
+    if (p.cp !== cp || C.road !== road) { const same = C.road === road; road = C.road; cp = p.cp; const c = C.checkpoints[cp]; if (same && cp > 0 && c && !told('r.' + c.key)) { tell('r.' + c.key); X.audio?.play?.('lantern'); w.fx.burst?.('dust', c.x, c.y + 0.4, c.z); ui.say(t(c.key === 'gate' ? 'pk.up' : 'pk.rest'), { icon: 'lantern', ms: 2200 }); if (c.key === 'oever') lift('diepbek'); } }
     if ((lampT -= dt) < 0) { lampT = 0.3; w.lampsOf([lan, ...(room ? [] : [{ x: Q.camp.x, y: Q.camp.y + 1, z: Q.camp.z, power: 1.2, lit: true }])]); if (lit() !== shown) shown = lit(); }
   }
   let lampT = 0; const L3 = new THREE.Vector3(), stopLens = ui.each?.(dt => { // after the camera: a film, and the ground that shakes softly
