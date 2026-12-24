@@ -18,12 +18,19 @@ def bow(b, at, w, spring, n, thick, deep, face_z, low=.02):
         if s < spring-low: return np.array([R, y0+low+s]), np.array([1., 0])
         a = (s-(spring-low))/R; return np.array([R*np.cos(a), y0+spring+R*np.sin(a)]), np.array([np.cos(a), np.sin(a)])
     way = [(place(s), 1) for s in np.linspace(0, L, 9)]; P = [(p[0], p[1], face_z(*p)-.006) for (p, _), _ in way]; b.limb(P, [thick*.42]*9, 'joint', .012); b.limb([(-x, y, z) for x, y, z in P], [thick*.42]*9, 'joint', .012)
-    step = 2*L/n
+    step = 2*L/n; boxes = []
     for i in range(n):
-        s = -L+step*(i+.5); (p, o), m = place(L-abs(s)), 1 if s >= 0 else -1; p, o = p*[m, 1], o*[m, 1]; tilt = -np.degrees(np.arctan2(o[0], o[1])); block(b, (p[0], p[1], face_z(*p)+.009), (step*.5-.0065, thick*.5, deep), .011, 'brick', .002, (0, 0, tilt))
+        s = -L+step*(i+.5); (p, o), m = place(L-abs(s)), 1 if s >= 0 else -1; p, o = p*[m, 1], o*[m, 1]; tilt = -np.degrees(np.arctan2(o[0], o[1])); block(b, (p[0], p[1], face_z(*p)+.009), (step*.5-.0065, thick*.5, deep), .011, 'brick', .002, (0, 0, tilt)); boxes.append((p, np.radians(tilt)))
+    # every brick keeps its own sharp colour, with a pale line of mortar round it: no brick melts into the plaster
+    def away(p):
+        d = np.full(len(p), 9.)
+        for c, t in boxes: x, y = p[:, 0]-c[0], p[:, 1]-c[1]; u, v = np.abs(x*np.cos(t)+y*np.sin(t))-(step*.5-.0065), np.abs(-x*np.sin(t)+y*np.cos(t))-thick*.5; d = np.minimum(d, np.hypot(np.maximum(u, 0), np.maximum(v, 0))+np.minimum(np.maximum(u, v), 0))
+        return d
+    front = lambda p: p[:, 2] > face_z(0, y0)-.075
+    b.patch(lambda p, n, q: front(p)*(1-smooth(away(p), .006, .010)), '#E6D2AE', on='flesh', much=.9); b.patch(lambda p, n, q: front(p)*(1-smooth(away(p), .0005, .0025)), '#B0523A', on='flesh', much=.92)
 def coals(b, at, r, n=3):
     for i, (x, y, z, k) in enumerate(((-1.0, 0, .1, .95), (1.0, .05, .05, .9), (.05, .95, -.25, 1.05), (.1, -.1, .75, .7))[:n+1]): b.lathe('coals', [(0, -r*k), (r*k*.75, -r*k*.72), (r*k, 0), (r*k*.78, r*k*.66), (0, r*k*.95)], 'coal', (at[0]+x*r, at[1]+y*r, at[2]+z*r), (x*.4+.1, 1, .3), n=9, more=1, wave=lambda w, t, i=i: 1+.10*np.sin(w*6*np.pi+i))
-    b.patch(lambda p, n, q: smooth(np.abs(noise(p, 34)-.5), .035, .085)*smooth(n[:, 1]*.35+noise(p+4, 20), .30, .62), '#5A2620', on='coals', much=.86); b.patch(lambda p, n, q: 1-smooth(np.abs(noise(p, 34)-.5), .015, .05), '#FFC25A', on='coals', much=.9)     # a dark crust, fire in the cracks
+    b.patch(lambda p, n, q: smooth(np.abs(noise(p, 34)-.5), .035, .085)*smooth(n[:, 1]*.35+noise(p+4, 20), .30, .62), '#481E1E', on='coals', much=.92); b.patch(lambda p, n, q: 1-smooth(np.abs(noise(p, 34)-.5), .015, .05), '#FFC25A', on='coals', much=.9)     # a dark crust, fire in the cracks
 def flap(b, sill, w, long, down, teeth, tr):
     """The lower jaw: an iron oven door that hangs open; its inside is his tongue, two teeth stand on it."""
     a = np.radians(down); o, u = np.array([0, -np.sin(a), np.cos(a)]), np.array([0, np.cos(a), np.sin(a)]); sill = np.array(sill, float); wide = lambda v: np.where(v < .4, 1, np.sqrt(1-(.80*(np.maximum(v, .4)-.4)/.6)**2))
@@ -57,7 +64,7 @@ def head(b, y, z, k, w=1., lid=38):
     for s in (1,): b.ball((.118*k*w, y+.235*k, z-.150*k), (.080*k, .080*k, .080*k), 'plaster', .05, both=True)
     look(b, (.122*k*w, y+.246*k, z-.108*k), .066*k, (.36, .28, .90), 'plaster', lid, 55, high=-.07, iris='#A9622A', ring='#54270F', lash='#6E4430')
     b.ball((.178*k*w, y+.305*k, z-.235*k), (.044*k, .046*k, .026*k), 'plaster', .014, (0, 22, -26), both=True); b.ball((.183*k*w, y+.308*k, z-.214*k), (.026*k, .028*k, .012*k), 'brick', .005, (0, 22, -26), both=True)
-    b.ball((.098*k*w, y+.140*k, z+.055*k), (.055*k, .040*k, .055*k), 'plaster', .035, both=True); b.line([(.092*k*w, y+.172*k, z+.080*k), (.106*k*w, y+.158*k, z+.106*k)], .0135*k, '#6A3C34', both=True)
+    b.ball((.098*k*w, y+.140*k, z+.055*k), (.055*k, .040*k, .055*k), 'plaster', .035, both=True); b.line([(.092*k*w, y+.172*k, z+.080*k), (.106*k*w, y+.158*k, z+.106*k)], .0125*k, '#6A3C34', both=True, fade=False)
 def young(b):
     colours(b)
     block(b, (0, .325, -.175), (.275, .205, .295), .150, 'plaster', .04, taper=.05); b.ball((0, .200, -.16), (.23, .115, .27), 'plaster', .05)
