@@ -71,13 +71,13 @@ def head(P, t):
 def lay(parts, margin):
     """parts: [(name, P, t, pieces)]. All pieces on one sheet as large as they fit (Blender turns and pushes them together)"""
     import bpy
-    V, UV, o = [], [], []; shift = 0
+    V, UV = [], []; shift = x0 = 0
     for name, P, t, L in parts:
-        for f, uv, h, w in L: uv = uv - uv.reshape(-1, 2).min(0); V.append(P[t[f]].reshape(-1, 3) + A(shift, 0, 0)); UV.append(uv.reshape(-1, 2) * w); shift += 300
+        for f, uv, h, w in L: uv = (uv.reshape(-1, 2) - uv.reshape(-1, 2).min(0)) * w; V.append(P[t[f]].reshape(-1, 3) + A(shift, 0, 0)); UV.append(uv + [x0, 0]); shift += 300; x0 += uv[:, 0].max() + 2    # apart from each other: what overlaps stays together
     # every piece is one island: its triangles hang together at the corners they share
     pts, fc, uvs, n = [], [], [], 0
     for v, u in zip(V, UV): q, i = np.unique(np.c_[v, u].round(5), axis=0, return_inverse=True); pts.append(q[:, :3]); fc.append(i.reshape(-1, 3) + n); uvs.append(u); n += len(q)
-    me = bpy.data.meshes.new('a'); me.from_pydata(np.concatenate(pts).tolist(), [], np.concatenate(fc).tolist()); l = me.uv_layers.new(); big = np.concatenate(uvs) / 400; l.data.foreach_set('uv', big.astype('f4').ravel()); ob = bpy.data.objects.new('a', me); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
+    me = bpy.data.meshes.new('a'); me.from_pydata(np.concatenate(pts).tolist(), [], np.concatenate(fc).tolist()); l = me.uv_layers.new(); big = np.concatenate(uvs) / x0; l.data.foreach_set('uv', big.astype('f4').ravel()); ob = bpy.data.objects.new('a', me); bpy.context.scene.collection.objects.link(ob); bpy.context.view_layer.objects.active = ob; ob.select_set(True)
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.pack_islands(margin_method='FRACTION', margin=margin, shape_method='CONCAVE', rotate=True, scale=True, merge_overlap=True); bpy.ops.object.mode_set(mode='OBJECT')
     U = np.empty(len(me.loops) * 2, 'f4'); me.uv_layers.active.data.foreach_get('uv', U); U = U.reshape(-1, 3, 2); assert len(U) == sum(len(f) for f in fc); bpy.data.objects.remove(ob); out, high, a = {}, {}, 0
     for name, P, t, L in parts:
