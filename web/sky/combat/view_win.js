@@ -59,9 +59,10 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
     return `<div class="rt-won-item" style="--jewel:${JEWEL[item.rarity] || JEWEL[0]}"><button type="button" class="rt-won-look">${parts.gem(item)}<span class="rt-won-text"><small>${head ? `<em>${head}</em> · ` : ''}${parts.rarity(item)}${stub ? '' : ' · ' + parts.slot(g.id)}</small><b>${safe(t.of(item.name))}</b>${item.info ? `<small class="rt-won-info">${safe(t.of(item.info))}</small>` : ''}</span></button>
       ${c ? `<div class="rt-won-worth">${parts.verdict(c)}${parts.diffs(c, 3)}</div>` : ''}${c && own && wear && c.verdict !== 'worn' ? `<button type="button" class="rt-won-wear" data-wear="${g.id}" data-slot="${c.slot}">${word('Aandoen', '装备')}</button>` : ''}</div>`;
   }
+  const line = g => `<div class="rt-won-item is-small ${g.dust ? 'is-double' : ''}">${parts.gem(ITEMS[g.id] || g.item, g.dust ? 'is-dull' : '')}<span class="rt-won-text"><b>${safe(t.of((ITEMS[g.id] || g.item).name))}</b><small>${g.dust ? `${word('Had je al', '已拥有')} · +${g.dust} ${dustArt}` : g.back ? word('Terug in je tas', '失而复得，已放入背包') : word('Ook in je tas', '已放入背包')}</small></span></div>`; // one thing speaks, the others are named
   function draw() {
-    const d = now, h = hero() || d.hero, list = inOrder(d.gained), shown = list.slice(0, 2), more = list.length - shown.length;
-    const rows = shown.map(g => thing(g, h));
+    const d = now, h = hero() || d.hero, list = inOrder(d.gained), shown = list.slice(0, 3), more = list.length - shown.length;
+    const rows = shown.map((g, i) => i ? line(g) : thing(g, h));
     if (more > 0) rows.push(`<p class="rt-won-line">${word(`En nog ${more} in je tas`, `背包里还有 ${more} 件`)}</p>`);
     const loose = d.dust - shown.reduce((n, g) => n + g.dust, 0); // what is not said yet by a double above
     const stuff = [loose > 0 && `<span class="rt-won-stuff">${dustArt}<b>+${loose}</b><small>${word('stof', '星屑')}</small></span>`,
@@ -69,7 +70,7 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
     if (stuff) rows.push(`<div class="rt-won-row">${stuff}</div>`);
     const open_ = d.opened.map(id => t.lang === 'zh' ? SKILLS[id].zh : SKILLS[id].name);
     if (open_.length) rows.push(`<p class="rt-won-line is-good">${open_.length > 1 ? word('Nieuwe spreuken: ', '新技能：') : word('Nieuwe spreuk: ', '新技能：')}${safe(open_.join(', '))}</p>`);
-    const spell = parts.skill(d.mastery); if (spell) rows.push(spell);
+    const spell = parts.skill(d.mastery); if (spell) rows.push(spell.replace('rw-skill', list.some(g => !g.dust) ? 'rw-skill is-extra' : 'rw-skill'));
     const goal = h?.gear ? goalOf(h) : null;
     if (d.reached) rows.push(`<p class="rt-won-line is-good">${word('Je doel is bereikt', '目标达成')}</p>`);
     else if (goal) rows.push(parts.goal(goal)); else if (d.dust > 0) rows.push(`<p class="rt-won-line">${parts.dustUse()}</p>`);

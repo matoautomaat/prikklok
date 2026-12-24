@@ -47,7 +47,7 @@ vec4 believable(float d,float edge,float u,float aa){
     c=mix(vec3(.05,.03,.05),mix(ink,vec3(1.),.62),bright); a=max(bright*.95,dark*.55)*how.x*far; return vec4(c,a);
   }
   if(look==2){
-    float nick=.35+.65*step(.3,hash(floor(t*max(6.,r*5.)))); bright*=nick; dark*=nick; // the edge crumbles, but stands exactly where it ends
+    float q=t*max(4.,r*2.6), nick=.42+.58*smoothstep(.25,.75,mix(hash(floor(q)),hash(floor(q)+1.),smoothstep(0.,1.,fract(q)))); bright*=nick; dark*=nick; // the edge crumbles, but stands exactly where it ends
     float deep, k=cracks(d,t,r,how.z,deep), open=1.-smoothstep(0.,.012+aa*.8,k), glow=exp(-max(0.,k)*7.)*fill*(.35+.65*deep)*step(k,8.);
     float dusty=smoothstep(r*how.z,r*how.z*.35,d);
     c=mix(vec3(.13,.09,.07),ink,clamp(signet==5?glow*1.4:0.,0.,1.)); a=.13*dusty+.86*open+(signet==5?.6*glow*(1.-open):0.);

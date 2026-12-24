@@ -22,8 +22,8 @@ export function createOmens(ink, k) {
     if (q.element !== 'physical') {
       const col = INK[q.element], g = smooth(u), last = clamp((u - .8) / .2);
       if (MOUTH.has(q.move)) { k.bone(a, B, 'head', 'chest', 'hips'); a.x += x * size * .75; a.z += z * size * .75; } else { k.bone(a, B, 'chest', 'hips'); a.y += size * .45; a.x += x * size * .5; a.z += z * size * .5; }
-      const r = size * (.12 + .3 * g + .12 * last);
-      orb(a, r * 2.1, col, .62 * g); orb(a, r, 0xffffff, .95 * g, .5 * g);
+      const r = size * (.1 + .13 * g + .09 * last); // never so large that it hides the face
+      orb(a, r * 2.4, col, .6 * g); orb(a, r, 0xffffff, .95 * g, .4 * g);
       // It runs together from round the body: long threads at first, short and quick at the end.
       for (let i = 0, n = low || reduced ? 5 : 9; i < n; i++) {
         const f = reduced ? .5 : (age * (1.1 + u * 1.6) + i * .37) % 1, w = i * 2.399 + (reduced ? 0 : age * 1.4), l = size * 2.3 * (1 - f);
