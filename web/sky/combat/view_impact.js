@@ -23,7 +23,7 @@ export const WEIGH = {
   light:     { still: .045, amp: .62, cut: 1.15, push: 0,   zoom: 0,    bits: 3,  buzz: 8 },
   spell:     { still: .055, amp: .72, cut: 0,    push: .02, zoom: 0,    bits: 5,  buzz: 10 },
   third:     { still: .07,  amp: .92, cut: 1.6,  push: .03, zoom: 0,    bits: 8,  buzz: 14 },
-  heavy:     { still: .095, amp: 1.15, cut: 2,   push: .06, zoom: .012, bits: 11, buzz: 22 },
+  heavy:     { still: .095, amp: 1.2, cut: 2.1,   push: .06, zoom: .012, bits: 11, buzz: 22 },
   answer:    { still: .11,  amp: 1.5, cut: 2.6, push: .06, zoom: .02,  bits: 14, buzz: [18, 20, 40] }, // your blow after a clear dodge
   interrupt: { still: .095, amp: 1.25, cut: 2,   push: .06, zoom: .02,  bits: 9,  buzz: [22, 24, 14] },
   break:     { still: .11,  amp: 1.3, cut: 0,    push: .05, zoom: .05,  bits: 12, buzz: [28, 26, 34] },
@@ -241,12 +241,12 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     const rx = dir.z, rz = -dir.x; // to the right of the one who strikes
     if (e.combo) c.set(rx * (e.combo === 1 ? -1 : e.combo === 2 ? 1 : .18), e.combo === 1 ? -.52 : e.combo === 2 ? .5 : -1.1, rz * (e.combo === 1 ? -1 : e.combo === 2 ? 1 : .18)); else c.set(rx * .6, .9, rz * .6);
     const best = kind === 'answer', strong = best || kind === 'third' || kind === 'heavy' || kind === 'interrupt';
-    mark(at, c, size, col, { life: strong || e.crit ? .15 : .115, star: own * (best ? .66 : e.crit ? .56 : kind === 'third' ? .34 : strong ? .46 : e.combo ? .15 : .34), gold: best || !!e.crit, ring: best ? .95 * own : e.combo ? 0 : .5 * own });
+    mark(at, c, size, col, { life: strong || e.crit ? .15 : .115, star: own * (best ? .66 : e.crit ? .56 : kind === 'third' ? .32 : strong ? .52 : e.combo ? .15 : .34), gold: best || !!e.crit, ring: best ? .95 * own : e.combo ? 0 : .5 * own });
     shed(E, at, dir, e.combo ? w.bits : 2, best ? 1.4 : strong ? 1.15 : .75); // a spell throws off mostly itself
     spill(e.element, at, dir, e.combo ? 3 : strong ? 12 : 8);
     if (e.combo && strong) splash(at, dir, best ? 8 : kind === 'third' ? 4 : 7, .06); // a light cut leaves only a line and a few bits: the fight stays in view
     if (strong || e.crit) dust(E, dir, best ? 6 : kind === 'third' ? 2 : 4);
-    if (kind === 'heavy' || kind === 'interrupt' || kind === 'third' && e.heavy) ring(E, col, .3, 1.55, .3);
+    if (kind === 'heavy' || kind === 'interrupt') ring(E, col, .3, 1.7, .32);
     if (best) { ring(E, GOLD, .3, 2.3, .4); ring(E, 0xfff3d6, .15, 1.4, .3, .08); }
     return w;
   }

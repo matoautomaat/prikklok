@@ -5,6 +5,9 @@
 // A pose is a set of channels (echo/beasts/_move.js), laid over whatever the body does and eased in and out, so nothing jumps.
 import { CH } from '../echo/beasts/_move.js';
 const { sin, cos, min, max, abs, PI, exp } = Math, C = Object.fromEntries(CH.map((c, i) => [c, i])), TAU = PI * 2;
+// one word for both sides (fy: both forelegs up). -> { channel: value }, one entry a channel
+const BOTH = { fx: ['flx', 'frx', -1], fy: ['fly', 'fry', 1], fz: ['flz', 'frz', 1], fp: ['flp', 'frp', 1], hx: ['hlx', 'hrx', -1], hfy: ['hly', 'hry', 1], hz: ['hlz', 'hrz', 1], hfp: ['hlp', 'hrp', 1], ap: ['alp', 'arp', 1], as: ['als', 'ars', 1], ae: ['ale', 'are', 1] };
+export const single = p => { const o = {}; for (const k in p) if (BOTH[k]) { const [l, r, s] = BOTH[k]; o[l] ??= p[k]; o[r] ??= p[k] * s; } for (const k in p) if (!BOTH[k]) o[k] = p[k]; return o; };
 const ZERO = new Set(['tip', 'spin']); // never here: those turn the whole animal round
 // u: 0..1 in this part, s: the side, n: the how-many-th, t: seconds of the fight
 const up = u => sin(PI * min(1, u)), beat = (u, n = 1) => .5 - .5 * cos(TAU * u * n);
@@ -93,7 +96,7 @@ export function createHabits() {
     const s = meet(B, e), A = M.act, q = e.habit, alive = e.hp > 0 && !(e.stun > 0) && !(e.broken > 0) && !e.peaceful, want = s.want ||= new Float64Array(CH.length); s.tick = age; want.fill(0);
     if (e.mood && e.mood !== s.mood) { s.mood = e.mood; s.call = 0; } s.call += dt;
     if ((e.leaves || 0) !== s.leaves) { if (e.leaves > s.leaves) s.leaf = 0; s.leaves = e.leaves || 0; } s.leaf += dt; // it counts your cuts
-    const lay = (p, k = 1) => { for (const n in p) if (!ZERO.has(n) && C[n] !== undefined) want[C[n]] += p[n] * k; };
+    const lay = (raw, k = 1) => { const p = single(raw); for (const n in p) if (!ZERO.has(n) && C[n] !== undefined) want[C[n]] += p[n] * k; };
     if (alive && !e.cue) {
       const make = q && poseFor(q);
       if (make) { const part = q.k + q.n; if (s.q !== q || s.part !== part) { s.q = q; s.part = part; s.t = q.t; } else s.t = min(q.time, max(q.t, min(q.t + .04, s.t + dt))); lay(make(q.time > 0 ? min(1, s.t / q.time) : 1, q.side || 1, q.n || 1, age)); }

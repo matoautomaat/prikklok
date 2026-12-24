@@ -40,7 +40,7 @@ export function dodged(F) {
 }
 
 // How hard a wild animal hits you, on top of what stands in rt_threats.js. Soft for who begins; harder when it is of a higher level than you.
-const FULL = [4, 8], MORE = 1.2, ABOVE = .09, TOP = 5;
+const FULL = [4, 8], MORE = 1.08, ABOVE = .09, TOP = 5;
 export function weightOf(F, e) {
   if (!wild(e)) return 1;
   const l = Math.max(0, Math.min(1, (e.level - FULL[0]) / (FULL[1] - FULL[0])));

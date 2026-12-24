@@ -94,8 +94,8 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         const blow = impact.hit(e, a);
         if (e.answer) { steps.aim(a.y); if (countered !== prev.frame) { countered = prev.frame; if (!heard) music.cue({ type: 'counter' }); } } // DODGE, HIT: sound_hits.js has its own sound for it
         if (e.combo) { player.hit(blow.still); if (enemy && !e.braced) music.cue({ type: 'answer', species: e.to.species }); }
-        const small = e.combo && !e.answer && !e.heavy && e.tier !== 'third'; // HIT: a light cut is a line and a few bits, no glitter and no ring
-        if (blow.bits) ink.burst(a, e.answer ? sun : col, reduced ? 2 : e.answer ? 12 : e.heavy ? 9 : small ? 1 : 5, e.answer ? 1.5 : e.heavy ? 1.36 : .81);
+        const third = e.tier === 'third', small = e.combo && !e.answer && (third || !e.heavy); // HIT: a light cut is a line and a few bits, the third has a star, only a heavy one a ring over the ground
+        if (blow.bits) ink.burst(a, e.answer ? sun : col, reduced ? 2 : e.answer ? 12 : third ? 4 : e.heavy ? 9 : small ? 1 : 5, e.answer ? 1.5 : e.heavy ? 1.36 : .81);
         if (!small) spark(e, .134);
         break;
       }

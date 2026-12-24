@@ -5,6 +5,7 @@
 // What stands on the ground moves with y z x (the trunk above its feet), never with fwd or side: those take the feet along.
 import { compile } from '../echo/beasts/_move.js';
 import { planOf, kindOf } from './view_moves.js';
+import { single } from './view_habits.js';
 
 const LOAD = {
   charge: { y: -.18, sq: -.14, pitch: 19, np: 19, hp: -19, ear: -36, z: -.16, fz: .22, fx: .06, hz: .06, tail: 42, w: 20 },
@@ -68,13 +69,13 @@ export function heavyOf(B, move) {
   if (!LOAD[move]) return null;
   const form = B.body.form, all = form.heavy ||= {}; if (all[move]) return all[move];
   const plan = planOf(B), way = PLAN[plan]?.[move], own = KIND[B.id]?.[move], w = kindOf(B).w, air = plan === 'air';
-  const part = (base, i) => ({ ...base[move], ...way?.[i], ...own?.[i] }), c = part(LOAD, 0), h = part(HIT, 1);
+  const part = (base, i) => ({ ...single(base[move]), ...single(way?.[i] || {}), ...single(own?.[i] || {}) }), c = part(LOAD, 0), h = part(HIT, 1);
   if (move === 'dive') delete c.up; // the rules lift it
   // It goes on too far, then it stands with its head low and one side heavier than the other: come in.
-  const tired = { np: 21, hp: 11, ear: -22, tail: -12, lean: 7 + 5 * w, open: .7, ...(plan === 'air' ? { up: -.1, w: -14, pitch: 9 } : plan === 'slug' ? { sq: -.1 } : { y: -.1 - .03 * w, pitch: 11, sq: -.04 }), ...(plan === 'two' ? { ap: 16, ae: 14 } : plan === 'bird' ? { wf: -.35, w: -16 } : plan === 'crab' ? { ap: -10, as: 14 } : {}) };
+  const tired = single({ np: 21, hp: 11, ear: -22, tail: -12, lean: 7 + 5 * w, open: .7, ...(plan === 'air' ? { up: -.1, w: -14, pitch: 9 } : plan === 'slug' ? { sq: -.1 } : { y: -.1 - .03 * w, pitch: 11, sq: -.04 }), ...(plan === 'two' ? { ap: 16, ae: 14 } : plan === 'bird' ? { wf: -.35, w: -16 } : plan === 'crab' ? { ap: -10, as: 14 } : {}) });
   const names = [...new Set([...Object.keys(c), ...Object.keys(h), ...Object.keys(tired)])], full = (p, k = 1) => Object.fromEntries(names.map(n => [n, (p[n] ?? 0) * (WHOLE.has(n) && k > 1 ? 1 : k)]));
   const C = full(c), H = full(h), keys = [[.05, { wide: .5, ear: 14, ...(move === 'dive' ? {} : { y: air ? 0 : .035 }), np: -9, glow: .2 }, 'out']];
-  if (move === 'slam' && !air) keys.push([.2, { ...full({}), y: -.17, sq: -.15, pitch: 9, np: 14, hz: .04, ap: -30, glow: .4 }, 'out'], [.44, { ...C, glow: .8 }, 'out'], [.6, { ...C, glow: 1 }], [.76, { ...C, up: .56, hfy: .1, hz: -.12, glow: 1.12 }, 'out'], [.88, { ...C, up: .6, hfy: .13, hz: -.12, pitch: C.pitch * .4 }, 'io']); // sinks, rears up, stands there, and only then it jumps
+  if (move === 'slam' && !air) keys.push([.2, { ...full({}), y: -.17, sq: -.15, pitch: 9, np: 14, hlz: .04, hrz: .04, alp: -30, arp: -30, glow: .4 }, 'out'], [.44, { ...C, glow: .8 }, 'out'], [.6, { ...C, glow: 1 }], [.76, { ...C, up: .56, hly: .1, hry: .1, hlz: -.12, hrz: -.12, glow: 1.12 }, 'out'], [.88, { ...C, up: .6, hly: .13, hry: .13, hlz: -.12, hrz: -.12, pitch: C.pitch * .4 }, 'io']); // sinks, rears up, stands there, and only then it jumps
   else if (move === 'slam') keys.push([.22, { ...C, up: .3, glow: .4 }, 'out'], [.52, { ...C, up: .62, glow: 1 }, 'out'], [.88, { ...C, up: .62 }]);
   else keys.push([.22, { ...full(c, .8), glow: .5 }, 'out'], [.54, { ...C, glow: 1 }, 'out'], [.88, { ...C, glow: 1.12 }]);
   keys.push([1, { ...H, glow: 1.3, ...(H.wide ? {} : { wide: .2 }) }, 'in']);

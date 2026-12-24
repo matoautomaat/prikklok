@@ -81,6 +81,7 @@
   .rt-won strong:not(.is-plain) { float:left; margin-right:9px } .rt-won strong small,.rt-won-xp>small,.rt-won .rw-level b,.rt-won .rw-diffs span:nth-child(n+2) { display:none !important }
   .rt-won-xp { min-height:21px } .rt-won .rw-level { flex-basis:30px; min-width:30px } .rt-won-xp em { white-space:nowrap; font-size:12px; padding:1px 7px } .rt-won-list { clear:left }
   .rt-won-text>small:first-child { font-size:11px } .rt-won-text b { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .rt-won.is-full .rt-won-stuff,.rt-won.is-full .rw-diffs { display:none }
   .rt-won-item .rw-diffs { grid-column:1/-1 } .rt-won-wear { grid-row:2 } .sky .rt .rt-won-wear { min-height:36px; min-width:76px; padding:0 10px; font-size:13px } .rt-won-item .rw-verdict { font-size:12px; line-height:1.2 }
 }
 

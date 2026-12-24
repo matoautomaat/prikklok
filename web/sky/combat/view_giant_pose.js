@@ -1,6 +1,7 @@
 // What a giant shows before each of its blows. The landing and the recovery are its old great moves (echo/beasts/<id>.js); the sign is made here:
 // one pose a blow, begun at once, largest a little past half of it, then dead still until it lets go. Every pose has its own outline.
 //   staged(id, clips)  the same clips, with the sign of that blow in front of the landing. Without a pose here the clip stays as it was.
+import { single } from './view_habits.js';
 const FLIP = new Set(['yaw', 'lean', 'hy', 'hr', 'ny', 'nr', 'twist', 'taily', 'x', 'side', 'roll']), SWAP = { fl: 'fr', fr: 'fl', hl: 'hr', hr: 'hl', al: 'ar', ar: 'al' };
 export const flip = p => Object.fromEntries(Object.entries(p).map(([k, v]) => { if (FLIP.has(k)) return [k, -v]; const s = k.length === 3 && SWAP[k.slice(0, 2)]; return s ? [s + k[2], k[2] === 'x' ? -v : v] : [k, v]; }));
 const GRIP = { // z = weight back above feet that stay where they are
@@ -84,17 +85,19 @@ const START = { nian: { y: -.05, np: -8, sq: .02 }, krakel: { np: -10, earo: -16
 export function staged(id, clips) {
   const G = GRIP[id]; if (!G) return clips; const out = {};
   for (const move in clips) {
-    const clip = clips[move], load = G[move]; if (!load) { out[move] = clip; continue; }
-    const after = clip.keys.filter(k => k[0] >= .999).map(([t, p, e]) => [t, { ...p }, e]), before = clip.keys.filter(k => k[0] < .999), high = Math.max(0, ...before.map(k => k[1].up || 0)), air = move === 'pounce' || move === 'plunge';
+    const clip = clips[move], load = G[move] && single(G[move]); if (!load) { out[move] = clip; continue; }
+    const after = clip.keys.filter(k => k[0] >= .999).map(([t, p, e]) => [t, single(p), e]), before = clip.keys.filter(k => k[0] < .999).map(([t, p, e]) => [t, single(p), e]), high = Math.max(0, ...before.map(k => k[1].up || 0)), air = move === 'pounce' || move === 'plunge';
     const pose = (k, more = {}) => ({ ...Object.fromEntries(Object.entries(load).map(([n, v]) => [n, v * k])), ...more }), last = {}; for (const [, p] of before) Object.assign(last, p);
     if (after[0][0] > 1.001) after.unshift([1, { ...last }]); // its largest moment came a little early: now it falls together with the blow
-    const hit = Object.assign(after[0][1], LANDS[id]?.[move]);
+    const hit = Object.assign(after[0][1], single(LANDS[id]?.[move] || {}));
     for (const n in last) if (!(n in load) && !(n in hit)) hit[n] = n === 'up' ? 0 : last[n];
     for (const n in load) if (!(n in hit)) hit[n] = 0;
+    for (const [, p] of after) for (const n in p) hit[n] ??= 0;
     if (!('glow' in load)) load.glow = .8; hit.glow ??= 1.2;
     const keys = [[.05, START[id], 'out'], [.2, pose(.82), 'out'], [.52, pose(1), 'out']];
-    if (air && high) keys.push([.62, pose(1)], [.72, pose(.4, { y: .05, up: high * .8, fy: .2 }), 'out'], [.88, { up: high }, 'out']); else keys.push([.88, pose(1)]);
-    if (air && high) hit.up = 0; if (air && !('fy' in hit)) hit.fy = 0;
+    if (air && high) keys.push([.62, pose(1)], [.72, pose(.4, { y: .05, up: high * .8, fly: .2, fry: .2 }), 'out'], [.88, { up: high }, 'out']); else keys.push([.88, pose(1)]);
+    if (air && high) hit.up = 0; if (air) { hit.fly ??= 0; hit.fry ??= 0; }
+    for (const n in hit) if (!(n in load)) keys.at(-1)[1][n] ??= 0; // what only the blow uses waits for it
     for (const n in START[id]) if (!(n in load)) { keys[1][1][n] = 0; if (!(n in hit)) hit[n] = 0; }
     out[move] = { ...clip, tracks: undefined, blend: .1, keys: [...keys, [after[0][0], hit, 'in'], ...after.slice(1)] };
   }

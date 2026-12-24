@@ -9,9 +9,11 @@ import { heavyOf } from '../../web/sky/combat/view_heavy.js';
 import { clipOf } from '../../web/sky/combat/view_tells.js';
 import { createHabits, poseFor } from '../../web/sky/combat/view_habits.js';
 import { HABITS, PHASES } from '../../web/sky/combat/rt_habits.js';
-import { KITS, GIANTS, HEAVY } from '../../web/sky/combat/rt_kits.js';
+import { KITS, GIANTS } from '../../web/sky/combat/rt_kits.js';
 import four from '../../web/sky/combat/view_giant_four.js';
 import wing from '../../web/sky/combat/view_giant_wing.js';
+const HEAVY = Object.fromEntries([...readFileSync(new URL('../../web/sky/combat/rt_threats.js', import.meta.url), 'utf8').matchAll(/^  (\w+): \['(\w+)'/gm)].map(m => [m[1], [m[2]]])); // name -> kind of blow
+assert.equal(HEAVY.tide[0], 'wave');
 globalThis.self ??= globalThis;
 globalThis.fetch = async uri => new Response(readFileSync(new URL(uri)));
 globalThis.createImageBitmap = async () => ({ width: 4, height: 4, close() {} });

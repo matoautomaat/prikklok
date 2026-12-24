@@ -4,7 +4,7 @@
 //   poseOf(B, e)  the clip of its blow now, or null: then view_beast.js has a general one     recoverOf(B)  out of breath after a whole string
 //   createMoves() -> { stand(B, e, F, dt) every picture, clear() }     notice(B), threat(B)  a red one in the open that has seen you
 import { CH, compile } from '../echo/beasts/_move.js';
-import { createHabits } from './view_habits.js';
+import { createHabits, single } from './view_habits.js';
 
 const { sin, cos, PI, min, max, abs, atan2, hypot } = Math, TAU = PI * 2;
 const C = Object.fromEntries(CH.map((k, i) => [k, i]));
@@ -71,7 +71,7 @@ function clipOf(B, id, left) {
   const form = B.body.form, key = id + (left ? 'l' : 'r'), known = form.blows ||= {}; if (known[key]) return known[key];
   const word = id === 'back' ? 'claw' : id, base = BASE[word], plan = PLAN[planOf(B)]?.[word], own = KIND[B.id]?.[id] || (id === 'back' ? KIND[B.id]?.claw : null), k = kindOf(B).k, heavy = kindOf(B).w;
   if (!base) return known[key] = null;
-  const part = n => { let p = { ...base[n], ...plan?.[n], ...own?.[n] }; for (const c in p) if (!WHOLE.has(c)) p[c] *= k * GAIN[n]; return left ? mirror(p) : p; };
+  const part = n => { let p = { ...single(base[n] || {}), ...single(plan?.[n] || {}), ...single(own?.[n] || {}) }; for (const c in p) if (!WHOLE.has(c)) p[c] *= k * GAIN[n]; return left ? mirror(p) : p; };
   const c = part('c'), h = part('h'), f = part('f'), air = base.air && part('air'), names = new Set([...Object.keys(c), ...Object.keys(h), ...Object.keys(f), ...(air ? Object.keys(air) : [])]);
   const full = p => { const o = {}; for (const n of names) o[n] = p[n] ?? 0; return o; }, soft = p => { const o = {}; for (const n in p) o[n] = p[n] * .82; return o; };
   const F = full(f), H = full(h), G = full(c), end = {}; for (const n of names) end[n] = ['spin', 'tip', 'roll'].includes(n) ? 360 * Math.round((F[n] || 0) / 360) : 0;
@@ -80,7 +80,8 @@ function clipOf(B, id, left) {
   if (air) keys.push([.22, full(c), 'out'], [.44, G], [.6, full(air), 'out'], [.88, full(air)], [1, H, 'in']);
   else keys.push([hit * .3, full(soft(c)), 'out'], [hit * .56, G, 'out'], [hit * .84, G], [hit, H, 'in']);
   const t = hit < 1 ? 1 : 1 + (run ? .02 : 0);
-  if (hit < .6) keys.push([hit + .16, F, 'out'], [1, F]); else if (hit < 1) keys.push([hit + .3, F, 'out']); // what goes up high it looks after until it is down else { if (run) keys.push([t + run * .8, H, 'io']); keys.push([t + run + .09, F, 'out']); }
+  // What goes up high it looks after until it is down.
+  if (hit < .6) keys.push([hit + .16, F, 'out'], [1, F]); else if (hit < 1) keys.push([hit + .3, F, 'out']); else { if (run) keys.push([t + run * .8, H, 'io']); keys.push([t + run + .09, F, 'out']); }
   const last = keys.at(-1)[0]; keys.push([last + slow, end, 'io']);
   return known[key] = compile({ dur: last + slow, at: 1, mood: 'keen', blend: .1, keys });
 }
