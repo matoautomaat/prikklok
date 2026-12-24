@@ -1,7 +1,7 @@
 // Wolkentuin · real-time field encounters. No renderer, wall clock or network state.
 // sim.js owns ordinary movement. Call F.step(input) once immediately after each race
 // step and deliver F.events before advancing again. The same calls replay on the server.
-// A fight ends by winning, losing or walking away. Making friends is no part of it (echo/rules/catch.js).
+// A fight ends by winning, losing or walking away. Making friends is no part of it.
 import { rng } from '../echo/rules/rand.js';
 import { DT, dist, seek } from './rt_space.js';
 import { assist, companion } from './rt_assist.js';

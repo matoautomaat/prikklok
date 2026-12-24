@@ -123,6 +123,9 @@ export function createCamera(camera) {
     if (zoom) cam.zoom = clamp(cam.zoom * Math.exp(zoom * 0.13), ZOOM[0], ZOOM[1]); // stays as you left it, until you turn the wheel again
     if (lookX || lookY) { cam.yaw = turn(cam.yaw - lookX * 0.0046); cam.pitch = clamp(cam.pitch + lookY * 0.0036, -0.5, 1.15); cam.hands = 1.1; cam.swing = 0; }
     else if (cam.hands > 0) cam.hands -= dt;
+    else if (p.vine?.face && !still) { // a rope that swings to and fro: look at where it brings you (face), not after every swing
+      const d = turn(Math.atan2(p.vine.face.x - p.x, p.vine.face.z - p.z) - cam.yaw); cam.swing += (clamp(d * 1.6, -0.9, 0.9) - cam.swing) * (1 - Math.exp(-4 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp((F.pitch - cam.pitch) * 1.2, -0.35, 0.35) * dt;
+    }
     else if (open && !still && speed > 1.5) { // round behind you: a quarter turn takes about two seconds
       const d = turn(Math.atan2(p.vx, p.vz) - cam.yaw), on = Math.min(1, speed / 6), l = 7 / speed, g = air ? p.y : floorAt(C, p.x + p.vx * l, p.z + p.vz * l, p.y + 2.5), e = F.pitch - (g < p.y - 9 ? 0 : clamp((g - p.y) * 0.05, -0.12, 0.12)) - cam.pitch;
       let q = cam.round ? clamp((Math.abs(d) > 2.8 && cam.swing * d < 0 ? -d : d) * 1.9, -1.75, 1.75) : clamp(Math.sin(d) * (Math.abs(d) > 1.571 ? 0.75 : 1) * 1.1, -0.92, 0.92);

@@ -45,6 +45,11 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (i == null || !e.id || e.boss === 'sovereign') return to(v, e, height(e));
     return body.mesh.localToWorld(v.fromArray(body.move.gp, i * 3));
   }
+  // A companion that is really there. One that is still far behind, or not loaded, helps from where you are.
+  function helper(who, near) {
+    const B = who && beast(who), p = B?.body && B.root.visible ? B.root.position : null;
+    return p && Math.hypot(p.x - near.x, p.y - near.y, p.z - near.z) < 9 ? B : null;
+  }
   function spark(e, life) {
     const f = flashes[next++ % flashes.length];
     f.event = e; f.time = f.duration = life;
@@ -71,7 +76,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
         ink.burst(a, INK.water, e.lead ? 24 : 17, e.lead ? 1.3 : 1);
         if (e.lead) spark(e, .4); // through the crescent: now lightning runs
         break;
-      case 'pour': tells.pour(e, beast(e.from)); break;
+      case 'pour': tells.pour(e, helper(e.from, e)); break;
       case 'dash': ink.burst(to(a, e, .12), 0xe9c69a, 10, 1.1, 5); break;
       case 'stagger': impact.stagger(e, a); ink.burst(a, sun, 6); break;
       case 'death':
@@ -80,6 +85,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       case 'cast': case 'reaction': case 'phase': ink.burst(a, col, 13, .77, 2); spark(e, .33); break;
       case 'shield': case 'heal': case 'perfect': case 'protected': ink.burst(a, ice, 16, .94, 1); spark(e, .41); break;
       case 'arc':
+        { const B = helper(e.by, prev.player); if (B && !B.busy) B.do('call'); } // you see who it was
         if (e.element === 'lightning') {
           ink.burst(a, 0xcbf9ff, 11, 1.14, 2);
           if (!e.combo && e.from === prev.player && you.bones) ink.burst(you.bones.hand_l.getWorldPosition(a), ice, 6, .59, 2);
@@ -107,7 +113,8 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     magic.strike(e, age, k);
     switch (e.type) {
       case 'arc':
-        if (e.combo && you.bones) start.copy(muzzle);
+        if (e.by && helper(e.by, prev.player)) torso(start, e.by);
+        else if (e.combo && you.bones) start.copy(muzzle);
         else if (e.from === prev.player && you.bones) you.bones.hand_l.getWorldPosition(start);
         else torso(start, e.from || prev.player);
         torso(end, e.to || e);
@@ -279,7 +286,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     marks.finish(); knock.update(F, !dt);
     if (F) impact.look();
   }
-  return { pose, frame, impact, fading: e => e.hp <= 0 && impact.over(e), drop: drop.show, dispose() {
+  return { pose, frame, impact, waiting: () => ink.waiting(w.look) || marks.waiting(w.look), fading: e => e.hp <= 0 && impact.over(e), drop: drop.show, dispose() {
     if (extra?.body) player.pose(null, extra, 0, {});
     drop.clear(); impact.clear(); knock.stop(); magic.dispose(); gear.dispose(); costume.dispose(); marks.dispose(); ink.dispose(); music.update(null);
   } };

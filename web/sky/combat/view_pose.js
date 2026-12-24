@@ -248,22 +248,23 @@ export function createPose() {
     const hurt = sin(PI * smooth(kick / .22)) * (options.reduced ? .55 : 1);
     const bump = sin(PI * clamp(recoil / .124)) * weight;
     const low = hover * .59 + gliding * .46;
-    const lean = (fold - .11 * hover + .58 * dive - .36 * hurt * push - .072 * bump) * w;
+    const beaten = fight?.result === 'lose' ? smooth(after / .5) : 0; // out of strength: through the knees, head down
+    const lean = (fold - .11 * hover + .58 * dive - .36 * hurt * push - .072 * bump + .42 * beaten) * w;
     const twist = (spin - (.15 + .3 * tilt) * hurt) * w;
     const roll = (bank - .29 * drift * rush + .059 * hover * sin(time * 3.2) + .34 * tilt * hurt) * w;
     oldHip.copy(B.hips.position); oldRot.copy(B.hips.quaternion);
     const anchor = planted * w;
     B.hips.position.x += (shift + .037 * drift * rush) * anchor;
-    B.hips.position.y += .041 * hover * sin(time * 4.7) - (drop + .041 * hurt) * anchor;
+    B.hips.position.y += .041 * hover * sin(time * 4.7) - (drop + .041 * hurt + .2 * beaten) * anchor;
     B.hips.position.z += step * anchor;
     const pelvis = twist * .32 * anchor;
     turn(B.hips, Y, pelvis);
     turn(B.spine, X, lean * .55); turn(B.chest, X, lean * .45);
     turn(B.spine, Y, (twist - pelvis) * .46); turn(B.chest, Y, (twist - pelvis) * .54);
     turn(B.spine, Z, roll * .43); turn(B.chest, Z, roll * .57);
-    turn(B.neck, Y, -twist * .65); turn(B.neck, X, -lean * .66);
-    turn(B.head, Z, .19 * hurt - .45 * roll); turn(B.head, X, -.11 * hurt + .055 * bump);
-    if (hurt > .45) c.motion.face = 'squeeze';
+    turn(B.neck, Y, -twist * .65); turn(B.neck, X, -lean * .66 * (1 - beaten));
+    turn(B.head, Z, .19 * hurt - .45 * roll); turn(B.head, X, -.11 * hurt + .055 * bump + .3 * beaten);
+    if (hurt > .45 || beaten > .3) c.motion.face = 'squeeze';
     else if (a || rush > .2) c.motion.face = 'firm';
     for (const side of sides) {
       if (anchor > .001) plant(B, side, anchor, rush);
@@ -275,7 +276,7 @@ export function createPose() {
     const trail = low * (swinging ? 0 : .9);
     turn(B.shoulder_r, Y, .19 * reach * w);
     turn(B.shoulder_l, Y, -.22 * guardReach * w);
-    arm(B, 'r', w, theta - trail, elev + .099 * hurt,
+    arm(B, 'r', w, theta - trail, elev + .099 * hurt - .5 * beaten,
       reach, blade - trail, pitch + .089 * bump, !book, family === 'gauntlets');
     arm(B, 'l', w, free + .68 * low, raise + .45 * low,
       guardReach, .59 - .52 * spin, .32, dual || shield || bow && draw > .01, family === 'gauntlets');

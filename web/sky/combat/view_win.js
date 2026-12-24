@@ -3,6 +3,7 @@
 // On the screen: one small card with what you got. No button to close it, nothing to choose, it goes by itself.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
 import { glyph } from './glyph.js';
+import { stoneArt } from '../echo/craft_art.js'; // the same small pictures as on the page where you make lanterns
 
 const { sin, cos, PI, min, max } = Math, cream = 0xfff3d6, gold = 0xffd873;
 export const PUFF = .55, LIGHTS = 10, SHOW = 4200; // seconds after the last blow; how many lights; how long the card stays
@@ -50,7 +51,7 @@ export function createWinCard({ box, t, word, settings, open }) {
     const rows = [];
     if (xp > 0) rows.push(`<span class="rt-won-xp"><b>+${Math.round(xp)}</b><small>${word('ervaring', '经验')}</small></span>`);
     if (item) rows.push(`<button type="button" class="rt-won-item" style="--jewel:${RANK[item.rarity] || RANK[0]}"><i>${glyph(item.family, item.tint)}</i><b>${text(t.of(item.name))}</b></button>`);
-    for (const m of materials.slice(0, 2)) rows.push(`<span class="rt-won-stuff" style="--jewel:${text(m.color)}"><i></i><b>${text(m.name)}</b><small>×${m.n | 0}</small></span>`);
+    for (const m of materials.slice(0, 2)) rows.push(`<span class="rt-won-stuff" style="--jewel:${text(m.color)}"><i>${stoneArt(m.id)}</i><b>${text(m.name)}</b><small>×${m.n | 0}</small></span>`);
     el.innerHTML = `<strong role="status">${word('Gewonnen', '胜利')}</strong><div>${rows.join('')}</div>`;
     el.classList.toggle('calm', !!settings.reduced);
     [...el.lastChild.children].forEach((r, i) => r.style.setProperty('--i', i));

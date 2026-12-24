@@ -178,7 +178,8 @@ test('companions keep helping to the end, but the last blow is yours', () => {
   const F = make({ z: 2, companions: [{ id: 'v', species: 'vonkel' }, pet, { id: 'l', species: 'lumi' }] });
   F.primary.rest = 60; F.primary.stationary = true;
   const run = n => { const seen = new Set(); for (let i = 0; i < n; i++) { F.step(); for (const e of F.events) seen.add(e.type); } return seen; };
-  assert.ok(run(400).has('arc'));
+  const from = []; for (let i = 0; i < 400; i++) { F.step(); for (const e of F.events) if (e.type === 'arc') from.push(e.by?.id); }
+  assert.ok(from.length && from.every(id => id === 'v'), 'the picture knows who it was');
   F.primary.hp = Math.floor(F.primary.max * .19); const hp = F.primary.hp, late = run(900);
   assert.equal(F.primary.hp, hp, 'no companion finishes it'); assert.ok(!late.has('arc')); assert.ok(late.has('splash'), 'the others still help');
   F.primary.hp = 1; F.step({ attack: true }); run(15); assert.equal(F.result, 'win');

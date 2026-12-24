@@ -63,7 +63,8 @@ function stamp(scene, n) {
   const mat = new T.ShaderMaterial({ uniforms: u, vertexShader, fragmentShader, transparent: true, depthWrite: false, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -2, side: T.DoubleSide });
   mat.forceSinglePass = true;
   const mesh = new T.Mesh(geo, mat);
-  mesh.name = 'combat-mark'; mesh.frustumCulled = false; scene.add(mesh);
+  mesh.name = 'combat-mark'; mesh.userData.first = true; // look.js: before the scenery that is still on its way
+  mesh.frustumCulled = false; scene.add(mesh);
   return { mesh, u, pos, uv, n };
 }
 
@@ -97,7 +98,7 @@ export function createMarks(scene, floor) {
     pos.needsUpdate = uv.needsUpdate = true;
   }
   return {
-    paint,
+    paint, waiting: look => stamps.some(k => look?.isWaiting?.(k.mesh)),
     start() { count = 0; },
     finish() { for (let i = count; i < stamps.length; i++) stamps[i].mesh.visible = false; },
     dispose() { for (const { mesh } of stamps) { mesh.removeFromParent(); mesh.geometry.dispose(); mesh.material.dispose(); } stamps.length = 0; },

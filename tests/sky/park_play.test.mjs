@@ -210,3 +210,19 @@ test('both outer notes and the whole stage fit in a narrow portrait view',()=>{
     R.dispose();
   }
 });
+
+test('first-person eyes stay above the lap bar even on the steepest climbs',()=>{
+  const up=new T.Vector3(),delta=new T.Vector3();
+  for(const id of ['cinder','forge','wing']){
+    const {R,board,tick,camera}=visit(),g=byId[id];
+    board(g);
+    for(let i=1;i<g.seconds*30-1;i++){
+      tick(1/30);
+      if(i<45)continue;
+      const o=R.ride.seat;
+      up.fromArray(o.u);
+      assert.ok(delta.copy(camera.position).sub(o).dot(up)>1.65,id+' at '+i);
+    }
+    R.dispose();
+  }
+});

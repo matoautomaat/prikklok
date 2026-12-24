@@ -12,6 +12,7 @@ export async function beginCombat(store, { C, W, land = 'isles', enemies, player
     if (hunt) await store.do('huntEnd', { hunt, retreat: true }).catch(() => {});
     bad('old');
   }
+  C.apart?.(true); // from here on the ground of the service: same_ground.js. Whoever began the fight puts it back
   const path = fightPath(C, setup, player, W), { F } = path, recording = createTape();
   let pending = null, staged = null;
   // main.js already drives W.step. Stage canonical axes before it, then use

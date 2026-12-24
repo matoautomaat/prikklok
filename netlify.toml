@@ -1,4 +1,7 @@
-# Netlify serves the static site in web/ as is; there is no build step.
+# The app lives on Vercel since 24-12-2026 (https://chensgardenplan.vercel.app).
+# This old address keeps its last version, which leads people to the new one. `exit 0` tells Netlify to skip
+# every new version, so a push costs no credits any more.
 [build]
   publish = "web"
   command = ""
+  ignore = "exit 0"

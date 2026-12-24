@@ -1,4 +1,4 @@
-import * as T from '../../../vendor/three-0.188.0/three-wok.min.js';
+import {seatFrame} from './seats.js';
 import {cream,navy,gold,teal,wood,red,pink,glow,PI,sin,cos,hypot,sides} from './kit.js';
 import {byId,districts,ring,dist,TAU,S} from '../../places/park.js';
 import {seat,rides,track,linear,ease} from '../../places/park_rides.js';
@@ -8,7 +8,7 @@ import {workshop} from './workshop.js';
 export function machines(X,K){
   const {box,shape,post,beam,band,model,tree}=K;
   const cars=[],eyes=[],curtain=[],specks=[];
-  const scratch=place(),v=new T.Vector3(),mat=new T.Matrix4(),up=new T.Vector3(),side=new T.Vector3();
+  const scratch=place();
   const water=0x37aeb9,brass=0xb47634,iron=0x243450;
   const {carriage,wheel,paint,lantern}=workshop(X,K);
   const nearPath=(x,z)=>X.C.park.routes.some(({pts,w})=>pts.slice(1).some(([u,v],j)=>{
@@ -135,7 +135,32 @@ export function machines(X,K){
       }
     });
     const group=carriage(g),other=[];
-    let linkage;
+    const platform=['cinder','forge'].includes(id);
+    if(platform){
+      // A low timber boarding curb along the station, parallel to the car.
+      // Keep the central approach and its interaction marker clear.
+      const start=seat(g,0),u=start.x,v=start.z+1.7;
+      const face=id==='forge'?navy:0x9c4631,edge=id==='forge'?0x7ae2ef:gold;
+      box(wood,u,.53,v,4.02,1.05,.88);
+      box(face,u,.59,v+.45,4,.78,.06);
+      for(const y of [.15,.98])box(brass,u,y,v+.48,4.04,.082,.075);
+      for(let j=-2;j<=2;j++){
+        const a=u+j*.78;
+        box(wood,a,.56,v+.5,.714,.603,.048);
+        box(face,a,.56,v+.53,.647,.526,.036);
+        shape('gem',edge,a,.56,v+.558,.152,.206,.047);
+      }
+      for(let j=-5;j<=5;j++)box(j%2?0xa05d40:0xb76f45,u+j*.36,1.15,v,.35,.21,.89);
+      for(const s of sides){
+        box(gold,u,1.25,v+s*.4,3.98,.04,.063);
+        for(let j=0;j<3;j++){
+          const a=u+s*(2.15+.31*j),h=.31*(3-j);
+          box(wood,a,h*.5,v,.31,h,.88);
+          box(0xb76f45,a,h+.027,v,.318,.054,.91);
+        }
+      }
+    }
+    let linkage,reverse;
     if(kind==='spin'){
       const centre=z-9,orbit=id==='orbit',bloom=id==='bloom';
       post(c,x,.16,centre,6.6,.38);post(cream,x,.37,centre,6.17,.12);
@@ -195,7 +220,15 @@ export function machines(X,K){
         }
       },x,0,z-5.97);
     }
-    cars.push({g,group,other,linkage});
+    if(kind==='lift'){
+      // On the far side of the mast the second cabin carries park visitors.
+      const twin=group.clone();
+      other.push(twin);reverse=linkage.clone();reverse.rotation.y=PI;
+      K.root.add(twin,reverse);
+    }
+    group.name='car.'+id;
+    other.forEach((car,i)=>car.name=group.name+'.'+(i+1));
+    cars.push({g,group,other,linkage,reverse,platform,time:0,offset:cars.length*7.31});
   }
   // Upper passage across the river: the track itself is the Shellring.
   const engine=model(()=>{
@@ -450,23 +483,42 @@ export function machines(X,K){
     const r=1.78+j%3,front=15*S+r,depth=(front-13*S-.16)*.5;
     shape('ball',j%2?pink:teal,(220+j*15)*S,14,front-depth,r,r,depth);
   }
-  function align(o,a){
-    v.fromArray(a.f).normalize();up.fromArray(a.u).normalize();side.crossVectors(up,v).normalize();
-    up.crossVectors(v,side);o.position.set(a.x,a.y,a.z);o.quaternion.setFromRotationMatrix(mat.makeBasis(side,up,v));
-  }
+  const saloon=cars.find(c=>c.g.kind==='train').group;
   function update(t,active){
-    const riverTime=active?.g.id==='glow'?active.elapsed:t%55;
-    for(const {g,group,other,linkage} of cars){
+    let riverTime;
+    for(const c of cars){
+      const {g,group,other,linkage,reverse,platform}=c;
       const riding=active?.g.id===g.id;
-      // Other guests cannot reserve a shared seat on this build. A local car waits at the gate.
-      group.visible=riding||dist(g,X.me)<95||g.kind==='train';
+      // Each service circulates on its own timetable while watched from
+      // the path. On return let the station finish the current cycle.
+      const dwell=platform?3.5:0,river=g.id==='glow',period=g.seconds+2*dwell+(river?3:0);
+      if(riding){
+        c.time=active.elapsed;c.offset=active.elapsed+dwell-t;
+      }else c.time=((t+c.offset)%period+period)%period-dwell;
+      const a=riding?active.seat:seat(g,Math.max(0,Math.min(g.seconds,c.time)),0,scratch);
+      if(river){
+        riverTime=c.time;
+        // The two docks are six metres apart. Bring the boat back
+        // along the water instead of snapping it to the departure dock.
+        if(!riding&&c.time>g.seconds){
+          const path=track(g.id),u=ease((c.time-g.seconds)/3);
+          rail(path,path.L-6+6*u,a);
+          a.y+=.043*sin(c.time*2.7)*(1-u);
+        }
+      }
+      group.visible=riding||g.kind==='train'||dist(a,X.me)<95;
       if(linkage)linkage.visible=group.visible;
+      if(reverse)reverse.visible=group.visible;
       for(const car of other)car.visible=group.visible;
       if(!group.visible)continue;
-      const a=riding?active.seat:seat(g,dist(g,X.me)<13?0:t%g.seconds,0,scratch);
-      align(group,a);
+      group.position.set(a.x,a.y,a.z);
+      seatFrame(a,group.quaternion);
       if(linkage)linkage.position.y=a.y;
-      if(other.length){
+      if(reverse){
+        reverse.position.set(g.x,a.y,g.z-10.03);
+        other[0].position.set(g.x,a.y,g.z-11);
+        other[0].rotation.y=PI+Math.atan2(a.f[0],a.f[2]);
+      }else if(other.length){
         const angle=Math.atan2(a.x-g.x,a.z-g.z+9);
         for(let j=0;j<other.length;j++){
           const q=angle+(j+1)*TAU/5,car=other[j],r=g.id==='orbit'?7:5;
@@ -474,7 +526,7 @@ export function machines(X,K){
           car.rotation.y=q+PI/2+(g.id==='cups'?angle:0);
         }
       }
-      if(group.userData.paddle)group.userData.paddle.rotation.x=-(riding?active.elapsed:t)*2.1;
+      if(group.userData.paddle)group.userData.paddle.rotation.x=-(riding?active.elapsed:c.time)*2.1;
     }
     const island=byId.finch;
     const steaming=dist(island,X.me)<80;
@@ -497,6 +549,14 @@ export function machines(X,K){
       const v=u-spacing*(i+1),[a,b]=ring(v),[p,q]=ring(v+.001);
       car.position.set(a,10.06,b);car.rotation.y=Math.atan2(p-a,q-b);
     });
+    // Use the open passenger carriage as the middle coach of the passing
+    // train. Once aboard, the player's carriage follows the chosen station.
+    if(active?.g.id!=='rail'){
+      const coach=coaches[1];
+      saloon.visible=coach.visible;coach.visible=false;
+      saloon.position.copy(coach.position);saloon.rotation.copy(coach.rotation);
+      saloon.position.y=10.4;
+    }
     for(let i=0;i<steam.length;i++){
       const o=steam[i],k=(t*.73+i/5)%1;o.visible=engine.visible;if(!o.visible)continue;
       o.position.set(x+(2.05-8*k)*sin(engine.rotation.y),13.58+k*6,z+(2.05-8*k)*cos(engine.rotation.y));o.scale.setScalar(.32+k*.83);
@@ -507,5 +567,5 @@ export function machines(X,K){
     specks.forEach((g,i)=>{g.visible=nearby;if(!nearby)return;g.position.set(-195*S+(i%2?1:-1)*(open*5+i%6*.72),.4+((i*3.2-t*6)%8+8)%8,-183*S+1);});
     eyes.forEach((e,i)=>{e.visible=nearby;if(!nearby)return;e.lookAt(X.me.x,1.4,X.me.z);e.scale.setScalar(.18+ease((riverTime-i*.83-9)/1.6)*.82);e.position.y=1.36+.3*sin(t*2+i);});
   }
-  return {update,nest};
+  return {update,nest,cars};
 }

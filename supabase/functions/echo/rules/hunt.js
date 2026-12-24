@@ -1,6 +1,6 @@
 // The real-time branch uses the same player row, per-player lock and fight ledger as field.js.
-// Fighting is only fighting: a hunt ends in one reward, never in a new friend (that is a lantern, `catch` in core.js). A beaten
-// animal limps off and leaves one or two things for making lanterns. Inputs never carry stats, damage or loot.
+// Fighting is only fighting: a hunt ends in one reward and nothing in it helps to make a friend. A beaten animal is gone
+// and leaves one or two things for making lanterns. Inputs never carry stats, damage or loot.
 import { BY_ID } from './species.js';
 import { GIANT, GIANTS, FIRST_FOUR, NEAR } from './giants.js';
 import { LIE, meetingStars } from './catch.js';
@@ -23,7 +23,12 @@ export function shelve(p, now) {
   p.hunt = null;
 }
 export function tidyHunts(p, now) {
-  if (p.hunt && (p.hunt.id !== p.fight || now - (p.hunt.at ?? now) > HUNT_KEEP)) p.hunt = null;
+  if (p.hunt) {
+    p.hunt.at ??= now; // from the first weeks, when it had no date
+    delete p.hunt.failed; delete p.hunt.prefix; // songs that did not work out: there are none any more
+    if (p.hunt.id !== p.fight) p.hunt = null;
+    else if (now - p.hunt.at > HUNT_KEEP) p.hunt = p.fight = null;
+  }
   if (p.hunts) p.hunts = p.hunts.filter(h => now - h.until < HUNT_KEEP);
   if (!p.hunts?.length) delete p.hunts;
   for (const h of [p.hunt, ...p.hunts || []]) if (h?.parts && !(now - h.sent < HALF_SENT)) { delete h.parts; delete h.sent; }
@@ -76,7 +81,6 @@ export async function beginHunt(x, { wildFor, engine }) {
 }
 
 // What a beaten animal leaves behind: what lies in its own part of the land, a grown or a rare one two pieces.
-const TRUST = 0.1, KNOWN = 0.5; // the only bridge to catching: its kind knows you a little better, up to half
 export function leaves(x, w) {
   const lies = Object.entries(LIE[w.area] ?? LIE.meadow), all = lies.reduce((n, [, k]) => n + k, 0);
   const one = () => { let r = x.roll() * all; return (lies.find(([, k]) => (r -= k) < 0) ?? lies[0])[0]; };
@@ -84,13 +88,8 @@ export function leaves(x, w) {
   for (let i = 0; i < n; i++) { const k = one(); stones[k] = (stones[k] | 0) + 1; }
   return stones;
 }
-export function known(x, species) {
-  const { p } = x, was = p.trust[species] ?? 0;
-  if (was < KNOWN) { p.trust[species] = Math.round(1000 * Math.min(KNOWN, was + TRUST)) / 1000; x.part('trust'); }
-}
-
 export async function endHunt(x, { engine, fresh, giantResult }) {
-  const { p, now, args: { hunt, taps, tape } } = x;
+  const { p, now, args: { hunt, tape } } = x;
   if (!engine) no('locked');
   if (typeof hunt !== 'string' || hunt.length > 60) no('bad');
   const f = await x.t.fight(hunt);
@@ -108,8 +107,11 @@ export async function endHunt(x, { engine, fresh, giantResult }) {
     return out;
   }
   if (x.args.retreat === true) return close({ hunt, won: false, how: 'left' });
-  if (!f.start || !f.setup?.enemies?.length || !f.setup.stats) no('old');
+  // `old`: begun by a version whose fights nobody can play again. Closed, for good: nothing paid, nothing given, only its own
+  // hold and parts go. The phone says that the game was renewed.
+  const old = { hunt, won: false, how: 'old' };
   if (now - f.at > HUNT_KEEP) no('gone');
+  if (!f.start || !f.setup?.enemies?.length || !f.setup.stats) return close(old);
   if (now < f.at) no('old');
   const { part = 0, more = false } = x.args;
   const parts = part === 0 ? [] : h.parts || []; // the first part always begins the list anew
@@ -127,13 +129,14 @@ export async function endHunt(x, { engine, fresh, giantResult }) {
   if (part !== parts.length) no('old');
   const w = f.setup.enemies[0], boss = w.boss, out = { hunt, wild: w.id, species: w.species };
   let r;
-  if (engine.version !== undefined && !boss && f.setup.version !== engine.version) {
+  if (engine.version !== undefined && f.setup.version !== engine.version) {
+    if (boss) return close(old); // it opens doors (hero.js, giants.js), so it has to be seen. He stands there again at once
     // Begun before an update: nobody can play it again exactly, and that is not the fault of who played. It counts, without
-    // equipment. No new fight can get here: a page with older rules cannot begin one.
+    // equipment. Its recording is never read: the buttons may mean something else now. No new fight can get here: a page with older rules cannot begin one.
     r = { result: 'win', casts: [], reactions: [] };
     out.unchecked = true;
   } else {
-    if (taps !== undefined) no('bad'); // no catching in a fight
+    if (['taps', 'lantern', 'attempt'].some(k => x.args[k] !== undefined)) no('bad'); // no catching in a fight
     const limit = engine.practice ? Infinity : 60 + Math.floor(((late ? Math.min(now, h.until) : now) - f.at) * .06);
     r = await engine.replay(f, parts.join('') + tape, limit);
   }
@@ -144,10 +147,8 @@ export async function endHunt(x, { engine, fresh, giantResult }) {
     Object.assign(out, reward(p.hero, { boss, level: w.level, casts: r.casts, reactions: r.reactions, plain: out.unchecked }, x.roll));
     x.part('hero');
     if (!boss) {
-      x.star(w.species, 'beaten');
       p.gone = fresh([...p.gone, w.id], now);
       p.spar[w.species] = (p.spar[w.species] || 0) + 1;
-      known(x, w.species);
       x.part('gone', 'spar');
       out.got = x.give({ shards: { [w.family]: w.elder ? 4 : 1 }, stones: leaves(x, w) });
     } else if (Object.hasOwn(VERSUS, boss)) out.got = x.give({ stones: leaves(x, { ...w, area: 'crags' }) });

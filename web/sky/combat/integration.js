@@ -33,7 +33,7 @@ export function createHunt(context) {
   const floor = (x, z, y) => floorAt(C, x, z, y + .15);
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
   const models = new Map(), prev = new Map(), events = [], owned = new Set();
-  const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) });
+  const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) || parts.pack?.at(e.id) || undefined }); // who walks with you helps with its own body
   let preparing = false, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
   let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0;
@@ -56,9 +56,9 @@ export function createHunt(context) {
   const spoils = a => [a.heroXP && '+' + a.heroXP + ' XP', ITEMS[a.loot] && t.of(ITEMS[a.loot].name), ...materials(a).map(m => '+' + m.n + ' ' + (zh ? m.name : m.name.toLowerCase()))].filter(Boolean).join('  ·  ');
   function older() { for (const o of store.late?.() || []) if (!disposed) tell(o); }
   // You walk on; what the service says comes when it comes.
-  function follow(answer) {
+  function settleLater(answer) {
     owed = true;
-    answer.then(a => { if (!disposed) tell({ answer: a }); }, e => { if (disposed || e?.code === 'kept') return; if (e?.code === 'old') line.renew(); tell({ code: e?.code || 'refused' }); });
+    answer.then(a => { if (disposed) return; if (a.how === 'old') line.renew(); tell({ answer: a }); }, e => { if (disposed || e?.code === 'kept') return; if (e?.code === 'old') line.renew(); tell({ code: e?.code || 'refused' }); });
   }
   const blocked = () => journal.open || !available() || active;
   const menu = (tab, id) => {
@@ -163,7 +163,7 @@ export function createHunt(context) {
       line.renew(); result = { how: 'left' };
       return result;
     } finally {
-      clearTimeout(slowly); line.busy(false);
+      C.apart?.(false); clearTimeout(slowly); line.busy(false);
       // Not awaited: without a line it waits in the queue behind the fight itself, and you walk on.
       if (duel && !result?.won && result?.how !== 'lost') duel.retreat().catch(() => {});
       if (n.B && F) n.B.root.userData.first = previousPriority;
@@ -184,7 +184,7 @@ export function createHunt(context) {
       F = duel = encounter = resolve = null; ending = active = false; cooldown = .9; training = null;
       if (!disposed) {
         cam.view = null; cam.pitch = lastPitch; cam.shake = previousShake; cam.glide(.55);
-        root.classList.remove('rt-live'); hud.end(); if (journal.open) back(); input.reset(); controller.reset(); refresh();
+        root.classList.remove('rt-live', 'rt-gone'); hud.end(); if (journal.open) back(); input.reset(); controller.reset(); refresh();
       }
     }
   }
@@ -203,13 +203,14 @@ export function createHunt(context) {
     try {
       const answer = duel.finish(), a = await Promise.race([answer, wait(lost ? 1500 : 5000).then(() => null)]);
       if (disposed || battle !== F) return;
-      if (!a && !lost) follow(answer); // a lost fight has nothing to wait for
+      if (!a && !lost) settleLater(answer); // a lost fight has nothing to wait for
+      if (a?.how === 'old') throw Object.assign(new Error('old'), { code: 'old' }); // begun before an update: closed, nothing lost (main.js says so)
       const item = ITEMS[a?.loot];
       if (item?.rarity >= 4) view.drop?.(F.primary.x, F.primary.y, F.primary.z, item);
       await wait(lost ? 650 : item?.rarity >= 4 ? 1600 : 1200);
       if (disposed || battle !== F) return;
       if (lost) {
-        ui.cloud(true, true); await wait(240);
+        ui.cloud(true, true); root.classList.add('rt-gone'); await wait(240); // no bars and buttons on the white
         if (disposed || battle !== F) return;
         restore(); ui.cloud(false, true); ui.say(t('lost'), { icon: 'heart' });
       } else {
@@ -241,7 +242,7 @@ export function createHunt(context) {
   }
   function step() {
     if (!F || ending || !next) return;
-    if (p.dead > 0) { resolve({ how: 'left' }); return; }
+    if (p.dead > 0) { ui.say(word('Je viel van de rand. Het dier is er nog', '你掉下去了，它还在原地'), { icon: 'paw' }); resolve({ how: 'left' }); return; }
     for (const e of F.enemies) {
       let a = prev.get(e.id); if (!a) prev.set(e.id, a = {});
       a.x = e.x; a.y = e.y; a.z = e.z; a.yaw = e.yaw; a.lift = e.lift || 0;
@@ -271,10 +272,11 @@ export function createHunt(context) {
       cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
     }
     cam.shake = previousShake && settings.shake;
-    framing.dist = (F.primary.boss ? 12 : 8) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0);
+    // Close enough to read the paw of a small animal on a phone; further away as it goes further. Your own zoom counts.
+    framing.dist = ((F.primary.boss ? 12 : 6) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0)) * Math.max(.8, Math.min(1.35, cam.zoom || 1));
     framing.focus = F.target && models.get(F.target.id)?.root.position;
     framing.boss = !!F.target?.boss;
-    cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY;
+    cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
     cam.follow(me, dt, follow);
   }
   function frame(dt, a, L) {
@@ -306,6 +308,8 @@ export function createHunt(context) {
       if (intro > 8 && !ending) { ending = true; refused(); resolve({ how: 'left' }); }
       return;
     }
+    // No blow before you can see where it goes. Never for long: a slow card gets its marks a moment later.
+    if (intro < 4 && view.waiting()) return;
     preparing = false;
   }
   older();

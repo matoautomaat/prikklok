@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { ready } from '../../web/sky/combat/view_ready.js';
+import { createMarks } from '../../web/sky/combat/view_marks.js';
+import { createInk } from '../../web/sky/combat/view_ink.js';
 import { createHud } from '../../web/sky/combat/interface.js';
 
 function world() {
@@ -74,4 +76,16 @@ test('844 × 390 demo labels follow the first visible frame of each creature and
   assert.equal(labels[0].style.transform, before);
   hud.end(); hud.dispose();
   assert.ok(labels.every(el => el.removed));
+});
+
+test('the ground marks and ribbons go to the graphics card before the scenery, and say so while they are not there yet', () => {
+  const { scene, camera, look, waiting } = world(), marks = createMarks(scene, () => 0), ink = createInk(scene, camera);
+  const meshes = scene.children.filter(o => o.name === 'combat-mark' || o.name === 'combat-ribbons');
+  assert.equal(meshes.length, 4);
+  assert.ok(meshes.every(o => o.userData.first));
+  const hidden = () => ink.waiting(look) || marks.waiting(look);
+  assert.equal(hidden(), false);
+  for (const o of meshes) { waiting.add(o); assert.equal(hidden(), true); waiting.clear(); }
+  assert.equal(ink.waiting(undefined) || marks.waiting(undefined), false);
+  marks.dispose(); ink.dispose();
 });

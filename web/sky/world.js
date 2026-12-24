@@ -186,7 +186,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
       if (pieces.has('rail_post') && !C.decor.some(d => d.name === 'rail_post')) for (let k = Math.ceil(len / 6), j = 0; j <= k; j++) { const u = Math.min(0.97, Math.max(0.03, j / k)), y = s.y0 + (s.y1 - s.y0) * u, z = s.z + s.lhz * (1 - 2 * u), f = floorAt(C, s.x, z, y - 0.8); posts.push([s.x, y, z, f > y - 7 ? y - f + 0.1 : 2]); } }
     if (posts.length) { const Q2 = many('rail_post', posts.length); posts.forEach(([x, y, z, h], j) => Q2.set(j, matrix(x, y, z, 0, 1, h / 2, 1))); }
   }
-  function ropes() { if (!C.vines.length || !pieces.has('rope')) return; S.ropes = many('rope', C.vines.length, { solid: true }); C.vines.forEach((v, i) => S.ropes.set(i, matrix(v.x, v.y, v.z, 0, 1, v.L / 6, 1, v.ang(0)))); }
+  function ropes() { if (!C.vines.length || !pieces.has('rope')) return; S.ropes = many('rope', C.vines.length, { solid: true }); C.vines.forEach((v, i) => S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(0)))); }
   function dangers() {
     const l = C.hazards, bars = l.filter(h => h.kind === 'bar'), swings = l.filter(h => h.kind === 'swing'), balls = l.filter(h => h.kind === 'ball'); let n = 0; for (const h of bars) n += h.arms;
     if (n && pieces.has('sweeper')) { const P = many('sweeper', n, { solid: true }); let i = 0; for (const h of bars) for (let a = 0; a < h.arms; a++) S.arms.push({ P, i: i++, h, a: a * TAU / h.arms }); }
@@ -271,7 +271,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
       if (Math.abs(d.z - now.z) > 160 || Math.abs(d.x - now.x) > 160) continue; const q = d.turn || d.swing, v = q.ang ? q.ang(t) : d.turn ? (q.ph || 0) + q.w * t : q.amp * Math.sin(q.w * t + (q.ph || 0));
       P.set(i, matrix(d.x, d.y, d.z, (d.yaw || 0) + (q.axis === 'y' ? v : 0), d.sx ?? d.s, d.sy ?? d.s, d.sz ?? d.s, (d.rx || 0) + (q.axis === 'x' ? v : 0), (d.rz || 0) + (q.axis === 'z' ? v : 0)));
     }
-    if (S.ropes) for (let i = 0; i < C.vines.length; i++) { const v = C.vines[i]; if (Math.abs(v.z - now.z) < 70 && Math.abs(v.x - now.x) < 90) S.ropes.set(i, matrix(v.x, v.y, v.z, 0, 1, v.L / 6, 1, v.ang(t))); }
+    if (S.ropes) for (let i = 0; i < C.vines.length; i++) { const v = C.vines[i]; if (Math.abs(v.z - now.z) < 70 && Math.abs(v.x - now.x) < 90) S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(t))); }
     for (const { P, i, h, a: q } of S.arms) P.set(i, matrix(h.x, h.y, h.z, -(h.ang(t) + q), h.len / 5, 1, 1));
     for (const { P, i, h } of S.bowls) P.set(i, matrix(h.x, h.y, h.z, 0, 1, h.L / 7, 1, 0, h.ang(t)));
     if (S.balls) for (const { P, i, h } of S.balls) { h.pos(t, h.o); P.set(i, matrix(h.o.x, h.o.y, h.o.z, 0, h.o.on ? h.r : 0.0001, undefined, undefined, -h.o.roll)); }

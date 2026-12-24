@@ -24,7 +24,7 @@ async function terrain(land, local) {
 
 export function localEngine(C) {
   return {
-    practice: true,
+    practice: true, version: HUNT_VERSION,
     spawn: (args, target, now) => spawn(args, target, now, C),
     replay: (f, tape, max) => replay(f, tape, max, true),
   };

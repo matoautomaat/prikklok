@@ -4,7 +4,12 @@ import { MAX_STEPS } from './rules.js';
 
 const alphabet = 'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_';
 const bad = () => { throw Object.assign(new Error('bad'), { code: 'bad' }); };
-const keys = ['attack', 'dodge', 'lock', 'cycle', 'up', 'down', 'escape', 'nonlethal'];
+const keys = ['attack', 'dodge', 'lock', 'cycle', 'up', 'down', 'escape'];
+// The eighth button bit once meant "leave it alive". It is reserved: always written as zero, and a recording that has it is refused.
+const RESERVED = 1 << 7;
+// The first character: which buttons and numbers a recording speaks. Raise it when a control changes its meaning, so an older
+// recording can never be read with newer buttons (HUNT_VERSION guards the same for the whole simulation). 1: with songs and sparing.
+export const TAPE = '2';
 const unit = 2 * Math.PI / 1024;
 const angle = yaw => Math.round((yaw % (2 * Math.PI)) / unit) & 1023;
 const radians = i => (i > 512 ? i - 1024 : i) * unit;
@@ -66,7 +71,7 @@ function writer(data = '', bits = 0, word = 0) {
   };
 }
 
-// Version 1, three base64 digits of frame count, then six bits per character.
+// The version (TAPE), three base64 digits of frame count, then six bits per character.
 // Each record starts with changed fields (strength, heading, aim, buttons).
 // A zero mask repeats the preceding input, initially neutral. Predict one more
 // step of the same turn. Smooth rotation needs only three bits per changed angle,
@@ -117,17 +122,17 @@ export function createTape() {
   }
   function encode() {
     if (!count) bad();
-    // A failed capture resumes the same run, even mid-character.
+    // A copy: you may go on recording after this, even mid-character.
     const snapshot = stream.copy();
     run(snapshot.write);
-    const header = '1' + alphabet[count >>> 12] + alphabet[(count >>> 6) & 63] + alphabet[count & 63];
+    const header = TAPE + alphabet[count >>> 12] + alphabet[(count >>> 6) & 63] + alphabet[count & 63];
     return header + snapshot.finish();
   }
   return { push, encode };
 }
 
 export function* decodeTape(tape, maxSteps = MAX_STEPS) {
-  if (typeof tape !== 'string' || tape.length > 240000 || tape[0] !== '1' ||
+  if (typeof tape !== 'string' || tape.length > 240000 || tape[0] !== TAPE ||
       maxSteps !== Infinity && !Number.isSafeInteger(maxSteps)) bad();
   let i = 1, word = 0, bits = 0;
   function read(width) {
@@ -156,8 +161,7 @@ export function* decodeTape(tape, maxSteps = MAX_STEPS) {
   }
   let remaining = read(18);
   if (!remaining || remaining > Math.min(maxSteps, MAX_STEPS)) bad();
-  // The verifier can re-encode a prefix after a failed capture. Require one
-  // spelling for every sequence, including the shortest angle and button forms.
+  // Require one spelling for every sequence, including the shortest angle and button forms.
   let last = pack({}), before = last, repeated = false;
   while (remaining) {
     const mask = read(4), a = mask ? { ...last } : last;
@@ -185,7 +189,7 @@ export function* decodeTape(tape, maxSteps = MAX_STEPS) {
         if (extra & 4) a.assist = read(7);
       }
     }
-    if (a.dir < 0 || (!a.strength && a.dir) || !validSkill(a.skill) || !validSkill(a.held) || a.assist > 100) bad();
+    if (a.dir < 0 || (!a.strength && a.dir) || !validSkill(a.skill) || !validSkill(a.held) || a.assist > 100 || a.buttons & RESERVED) bad();
     if (extra !== extras(a, last) || mask !== changed(a, last, extra)) bad();
     before = last;
     last = a;

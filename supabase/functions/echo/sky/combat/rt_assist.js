@@ -60,7 +60,7 @@ export function assist(F) {
     const from = Number.isFinite(c.x + c.y + c.z) ? c : F.player;
     if (family === 'tide') {
       for (const e of F.enemies) if (e.hp && !e.peaceful && dist(e, target) < 6 && F.visible(target, e)) {
-        e.wet = 5; emit(F, 'splash', e, { from, element: 'water' });
+        e.wet = 5; emit(F, 'splash', e, { from, element: 'water', by: c });
       }
     } else if (type?.role === 'support') heal(F, 7);
     else if (type?.role === 'guardian') {
@@ -68,7 +68,7 @@ export function assist(F) {
       emit(F, 'shield', F.player, { from });
     } else if (target.hp > LAST * target.max) {
       const element = ({ ember: 'fire', storm: 'wind', dusk: 'shadow', bloom: 'physical' })[family] || 'physical';
-      emit(F, 'arc', target, { from, element });
+      emit(F, 'arc', target, { from, element, by: c }); // by: the picture lets it start at the companion itself
       hit(F, target, 6, element, 0, { from });
     }
   }

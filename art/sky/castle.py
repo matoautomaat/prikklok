@@ -2,6 +2,7 @@
 
     python castle_tex.py ../../web/sky/assets                          the painted sheet
     python castle.py ../../web/sky/assets/castle.pack [--only name,name] [--fast]     the models (python with bpy)
+    python castle.py out.pack --only name,name --into ../../web/sky/assets/castle.pack     only these are made again, all the others stay as they are in that pack
 Shapes: garden_kit.py. Sizes and origins are the contract in places/castle.js: x east, y up, z south; a room has its origin in the middle of its floor of the castle.
 """
 import sys, os, math, gzip, numpy as np
@@ -311,6 +312,48 @@ def sk_puff(p): # a big velvet cushion: whoever lands on it goes up. top y = 0, 
     p.lathe([(0, 0), (.25, -.05, 'cloth', {'tint': C(1, .82, .42)}), (.8, .0, 'cloth', {'tint': RED * 1.35}), (1.28, -.1, 'cloth', {'tint': RED * 1.35}), (1.5, -.34, 'cloth', {'tint': RED * 1.2}), (1.3, -.58, 'cloth', {'tint': RED * 1.05})], 16, 'cloth', b=0, soft=70)
     a = np.arange(16) * TAU / 16; p.sweep([(1.5 * cos(q), -.34, 1.5 * sin(q)) for q in a], [(-.06, -.05), (.06, -.05), (.06, .05), (-.06, .05)], 'gold', closed=True); p.lathe([(1.2, -.52), (1.34, -.56, 'wood'), (1.34, -.9, 'wood')], 16, 'wood', b=0)
     for q in np.arange(8) * TAU / 8 + .2: p.box((1.5 * cos(q), -.52, 1.5 * sin(q)), (.12, .26, .12), 'gold', b=.03, taper=(.5, .5))
+# ---- the cloud whales: you walk over their backs. sk_whale looks to +x, the back is y = 0 from x -2.8 to 2.8; the tail (sk_fluke) and the fins (sk_fin) are apart, because they move
+WX = [-4.6, -4.0, -3.4, -2.8, -1.8, -.6, .6, 1.7, 2.7, 3.4, 3.9, 4.22, 4.34]
+WW = [.15, .33, .62, .98, 1.38, 1.6, 1.7, 1.7, 1.56, 1.24, .84, .4, .02]
+WT = [-.62, -.42, -.19, -.05, 0, 0, 0, 0, -.02, -.2, -.5, -.86, -1.2]
+WB = [-.86, -1.02, -1.26, -1.52, -1.9, -2.2, -2.36, -2.4, -2.3, -2.08, -1.82, -1.5, -1.22]
+SKY_, MIL = C(.40, .60, .95), C(1.12, 1.12, 1.16)
+def whaleskin(x, a, out=0.):
+    """a point of the whale: x along it, a round it (0 = its left side, 90 = the back)"""
+    w, t, b = np.interp(x, WX, WW), np.interp(x, WX, WT), np.interp(x, WX, WB); m = t - (t - b) * .52; c, s = np.cos(a), np.sin(a); e = np.where(s > 0, .52, .9); h = np.where(s > 0, t - m, m - b)
+    return np.stack([x * np.ones_like(a), m + np.sign(s) * np.abs(s) ** e * h + out * s, -(np.sign(c) * np.abs(c) ** e * w + out * c)], -1)
+def limb(p, S, tile, tint):
+    """a flat limb: a list of (from, to, half its thickness) across it, along its length"""
+    n = 6 if p.lo else 10; A = np.linspace(0, TAU, n + 1); P = np.array([[(V3(*a) + V3(*b)) / 2 + (V3(*b) - V3(*a)) / 2 * cos(q) + V3(0, th * sin(q), 0) for q in A] for a, b, th in S]); grid(p, P, tile, uv(tile, np.linspace(0, .4, n + 1)[None] * np.ones((len(S), 1)), np.linspace(0, .9, len(S))[:, None] * np.ones((1, n + 1))), tint)
+@piece(reach=1.2, dark=.8)
+def sk_whale(p):
+    k = 12 if p.lo else 26; X = np.array(WX) if not p.lo else np.array(WX)[[0, 2, 3, 5, 7, 8, 9, 10, 12]]; A = np.linspace(-PI / 2, 1.5 * PI, k + 1); P = np.array([whaleskin(x, A) for x in X]); up = np.sin(A)[None].repeat(len(X), 0); q = np.clip((up + .30) / .5, 0, 1)[..., None]
+    groove = np.where((np.arange(k + 1) % 2 == 0)[None, :, None] & (up < -.25)[..., None] & (X > -.4)[:, None, None], .84, 1.) if not p.lo else 1.; tint = (SKY_ * q + MIL * (1 - q)) * groove * (1 - .10 * (up > .9)[..., None]); grid(p, P, 'plaster', uv('plaster', np.interp(X, WX, np.linspace(0, 1.6, len(WX)))[:, None] * np.ones((1, k + 1)), .1 + .8 * np.abs(np.linspace(-1, 1, k + 1))[None] * np.ones((len(X), 1))), tint.reshape(-1, 3))
+    # a festive cloth over the back: that is where you walk
+    a = A[(A > .3) & (A < PI - .3)]; m = len(a) # the same folds as the skin, so it never cuts through
+    for xs, o, col, tl in ((X[(X > -1.75) & (X < 1.3)], .035, RED * 1.25, 'cloth'), ([], .05, C(1, 1, 1), 'gold'), ([], .05, C(1, 1, 1), 'gold1')):
+        xs = np.concatenate([[-1.75], xs, [1.35]]) if tl == 'cloth' else np.array([-1.95, -1.72] if tl == 'gold' else [1.32, 1.55]); tl = tl[:5] if tl == 'cloth' else 'gold'; Q = np.array([whaleskin(x, a, o) for x in xs]); I = np.arange(len(xs) * m).reshape(len(xs), m); Nn = np.stack([np.zeros(m), np.sin(a), -np.cos(a)], 1)[None].repeat(len(xs), 0); T = np.concatenate([np.stack([I[:-1, :-1], I[1:, 1:], I[1:, :-1]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[:-1, 1:], I[1:, 1:]], -1).reshape(-1, 3)])
+        N0 = np.cross(Q.reshape(-1, 3)[T[0][1]] - Q.reshape(-1, 3)[T[0][0]], Q.reshape(-1, 3)[T[0][2]] - Q.reshape(-1, 3)[T[0][0]]); T = T if np.dot(N0, Nn.reshape(-1, 3)[T[0][0]]) > 0 else T[:, ::-1]
+        p.put(tl, Q.reshape(-1, 3), unit(Nn.reshape(-1, 3)), uv(tl, np.linspace(0, .6, len(xs))[:, None] * np.ones((1, m)), np.linspace(.05, .95, m)[None] * np.ones((len(xs), 1))).reshape(-1, 2), BASE * col * np.ones((len(xs) * m, 3)), T)
+    for s in (-1, 1):
+        if not p.lo:
+            for x in np.linspace(-1.5, 1.1, 5): # little tassels along the cloth
+                c = whaleskin(x, np.array(PI / 2 + s * 1.27), .05)
+                with p.at(*c): p.lathe([(0, .02), (.05, 0), (.06, -.1), (.085, -.26), (0, -.28)], 6, 'gold', b=0, soft=80)
+            e = [whaleskin(x, np.array(PI / 2 + s * (PI / 2 - d)), .03) for x, d in ((2.92, -.02), (3.02, .12), (3.17, .17), (3.32, .12), (3.41, -.02))]; p.tube(e, .05, 'plaster', 5, tint=C(.16, .20, .34)) # an eye that laughs
+            p.tube([whaleskin(x, np.array(PI / 2 + s * (PI / 2 + d)), .015) for x, d in ((2.35, .16), (2.8, .36), (3.3, .42), (3.8, .34), (4.15, .2))], .03, 'plaster', 4, tint=C(.20, .27, .44)) # its smile
+        c = whaleskin(2.72, np.array(PI / 2 + s * (PI / 2 + .1)), .0)
+        with p.at(*c, rx=s * PI / 2): p.lathe([(0, .05), (.17, .03), (.24, -.03)], 8, 'cloth', b=0, soft=80, tint=C(1.3, .62, .62)) # a red cheek
+    with p.at(1.87, .015, 0): p.lathe([(.0, .0), (.13, .02), (.2, .06), (.3, -.03)], 10, 'plaster', b=0, soft=80, tint=C(.30, .44, .74)) # where she blows
+    for x, z, r in ((-1.5, .5, .62), (-.3, -.7, .8), (.9, .55, .74), (1.9, -.3, .6)) if not p.lo else ((-.3, 0, .9),): # cloud hangs on their belly
+        with p.at(x, np.interp(x, WX, WB) + .16, z): p.lathe([(0, r * .5), (r * .7, r * .36), (r, 0), (r * .72, -r * .42), (0, -r * .58)], 8 if not p.lo else 6, 'plaster', b=0, soft=90, tint=C(1.25, 1.25, 1.3))
+@piece(reach=.6, dark=.6)
+def sk_fluke(p): # from the joint (0, 0, 0) to -x
+    v = np.linspace(-1, 1, 5 if p.lo else 11); limb(p, [((-.42 - .95 * abs(t) ** 1.25, .10 * abs(t), 1.5 * t), (-1.02 - .62 * abs(t) ** .8 + .02, .10 * abs(t), 1.5 * t), .13 * (1 - .8 * abs(t))) for t in v], 'plaster', SKY_)
+    limb(p, [((x, 0, -w), (x, 0, w), h) for x, w, h in ((.12, .19, .14), (-.35, .17, .13), (-.75, .26, .10))], 'plaster', SKY_)
+@piece(reach=.6, dark=.6)
+def sk_fin(p): # from the shoulder (0, 0, 0) to +z, a little back and down
+    v = np.linspace(0, 1, 4 if p.lo else 8); limb(p, [((.42 - .95 * t ** 1.4, -.34 * t, 2.0 * t - .15), (-.42 - .72 * t ** .9 + .28 * t ** 3, -.34 * t, 2.0 * t - .15), .13 * (1 - .8 * t)) for t in v], 'plaster', SKY_ * 1.05)
 @piece(lo=False)
 def cv_bench(p): # you sit looking to +z, seat at .44
     p.box((0, .4, 0), (1.9, .08, .5), 'wood', b=.02); p.box((0, .78, -.24), (1.9, .3, .06), 'wood', b=.02, tint=.95)
@@ -536,10 +579,30 @@ def ci_top(p): # her room at the top of the tower. origin (0, F3, -42)
             else: p.lathe([(.16, .3), (.2, .3, 'plaster'), (.14, 0, 'plaster')], 9, 'plaster', b=0, tint=C(.95, .65, .5)); ivybox(p, 0, .4, 0)
 
 # ------------------------------------------------------------------ writing it down
+def far(d):
+    """the biggest step between two points as glb() in garden.py writes them: in the order in which the triangles use them. The pack holds steps of less than 32 m"""
+    m = 0
+    for P, _, _, _, T in d.values(): q = np.asarray(T).reshape(-1); f = q[np.sort(np.unique(q, return_index=True)[1])]; m = max(m, np.abs(np.diff(P[f], axis=0)).max())
+    return m
 def build(name, lo, rays):
     f, o, _ = PIECES[name]; p = K.Piece(name, lo, **o); f(p); d = p.bake(rays); big = max(np.ptp(v[0], 0).max() for v in d.values()) > 3.5; bad = [k for k in d if k not in ('stone', 'wood', 'roof', 'metal', 'cloth', 'glow')]; assert not bad, bad
     for k, v in d.items(): v = d[k] = list(v); g = 128 if big else 256; v[0] = np.round(v[0] * g) / g; v[1] = np.round(unit(v[1]) * 8) / 8 * (128 / 127); v[3] = np.round(np.clip(v[3], 0, 1) * 12) / 12; v[2] = np.round(v[2] * [1024, 1024]) / [1024, 1024]
     return d
+def unpack(path):
+    """a pack back into the pieces glb() was given: [(name, {material: [places, normals, picture places, colours, triangles]})]"""
+    import json, struct
+    b = gzip.decompress(open(path, 'rb').read()); n = struct.unpack('<I', b[12:16])[0]; j = json.loads(b[20:20 + n]); B = b[28 + n:]; S = [np.frombuffer(B, 'u1', v['byteLength'], v['byteOffset']) for v in j['bufferViews']]; at = [0] * 5; out = []
+    def cut(i, m): at[i] += m; return S[i][at[i] - m:at[i]]
+    def two(i, m, k): a = cut(i, 2 * m * k).reshape(-1, m).T.copy().reshape(m, k, 2).view('<u2')[..., 0].astype(int); return np.cumsum((a >> 1) ^ -(a & 1), axis=0)
+    for name, parts in j['nodes'][0]['extras']['pieces'].items():
+        d = {}
+        for k, m, t in parts:
+            P = two(0, m, 3) / 1024; N = np.cumsum(cut(1, m * 3).reshape(3, m).T.astype('i1').astype(int), axis=0).astype('i1') / 127; U = two(2, m, 2) / [2048, 4096]; C = cut(3, m * 3).reshape(m, 3) / 48; q = cut(4, t * 2).reshape(2, t).T.copy().view('<u2')[:, 0].astype(int)
+            idx, hi = np.zeros(t, int), 0
+            for i, v in enumerate(q): idx[i] = hi - v; hi += v == 0
+            d[k] = [P, N, U, C, idx.reshape(-1, 3)]
+        out.append((name, d))
+    return out
 if __name__ == '__main__':
     A = sys.argv[1:]; opt = lambda n: A[A.index(n) + 1] if n in A else None; only = opt('--only').split(',') if opt('--only') else None; rays = 14 if '--fast' in A else 32; items, tot = [], [0, 0]
     for name, (f, o, lo) in PIECES.items():
@@ -548,7 +611,8 @@ if __name__ == '__main__':
         for l in ((False, True) if lo else (False,)):
             d = build(name, l, rays); t = sum(len(v[4]) for v in d.values())
             if l and n[0] < 260: continue
-            assert all(np.abs(np.diff(v[0], axis=0)).max() < 31.9 for v in d.values()), name + ': a step of more than 32 m, the pack cannot hold that'
+            assert far(d) < 31.9, name + ': a step of 32 m or more, the pack cannot hold that'
             n.append(t); items.append((name + ('_lo' if l else ''), d)); tot[l] += t
         q = items[-1 if len(n) == 1 else -2][1]; a, b = np.min([v[0].min(0) for v in q.values()], 0), np.max([v[0].max(0) for v in q.values()], 0); print(f'{name:12s} tris {n} {" ".join(sorted(q))}  x {a[0]:.1f} {b[0]:.1f} y {a[1]:.1f} {b[1]:.1f} z {a[2]:.1f} {b[2]:.1f}', flush=True)
+    if opt('--into'): new = {n for n, _ in items}; items = [q for q in unpack(opt('--into')) if q[0] not in new] + items
     G.unit = lambda a: a; d = gzip.compress(G.glb(items, {}), 9, mtime=0); open(A[0], 'wb').write(d); print('total', tot, 'packed', len(d))

@@ -69,7 +69,9 @@ De browser kan nooit rechtstreeks aan de tabellen. Elke actie loopt via een data
 
 ## De website online zetten
 
-De site staat op <https://chensgardenplan.netlify.app>. Netlify haalt ze uit deze GitHub-repository (`main`, map `web`, zie `netlify.toml`): elke push naar `main` staat na een minuutje online.
+De site staat op <https://chensgardenplan.vercel.app> (Vercel, project `chensgardenplan`, map `web`, koppen in `web/vercel.json`): elke push naar `main` staat na een minuutje online.
+
+Het oude adres <https://chensgardenplan.netlify.app> (Netlify, `netlify.toml` en `web/_headers`) is gestopt op 24-12-2026: de laatste versie blijft er staan (klokken en uren werken, spelen verwijst naar de nieuwe app), maar nieuwe versies komen er niet meer (`ignore` in `netlify.toml`).
 
 De map `web/` is een gewone statische website, dus elke andere statische host werkt ook. Wie een nieuwe, lege database als eerste opent, stelt de app in en wordt verantwoordelijke.
 
