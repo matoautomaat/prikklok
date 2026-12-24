@@ -38,21 +38,21 @@ def growth():
         ax = np.argmax(np.abs(np.repeat(f, 3, 0)), 1); uv = np.stack([np.where(ax == 0, q[:, 2], q[:, 0]), np.where(ax == 1, q[:, 2], -q[:, 1])], 1) * s / 9 + r.uniform(.3, .7, 2); top = sm(.1, .8, N[:, 1])[:, None]; C = mix(A(.74, .74, .76), A(.86, .92, .68), top) * sm(-.75, .2, q[:, 1:2]) ** .7; S.append([p + V[i] * s + up * 0, N, patch(r.integers(0, 2), uv[:, 0], uv[:, 1]), C, np.arange(len(i)).reshape(-1, 3)])
     def tube(Q, R, nn, tint=1.):
         """a root: round, along the points Q, lying on the shell"""
-        n = 5; P, N, U, C, t = [], [], [], [], []; Q = np.array(Q); D = unit(np.gradient(Q, axis=0)); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; o = r.uniform(0, max(.01, 1 - l[-1] / 9.5))
+        n = 4; P, N, U, C, t = [], [], [], [], []; Q = np.array(Q); D = unit(np.gradient(Q, axis=0)); l = np.r_[0, np.cumsum(np.linalg.norm(np.diff(Q, axis=0), axis=1))]; o = r.uniform(0, max(.01, 1 - l[-1] / 9.5))
         for j, c in enumerate(Q):
             e2 = nn[j]; e1 = unit(np.cross(D[j], e2)); e2 = np.cross(e1, D[j])
             for i in range(n + 1): a = i / n * TAU - PI / 2; w = e1 * math.cos(a) + e2 * math.sin(a); P.append(c + w * R[j]); N.append(w); U.append(patch(2, np.array(i / n * .55), np.array(o + l[j] / 9.5))); C.append([tint * mix(.62, 1, .5 + .5 * math.sin(a))] * 3)
             if j: b = j * (n + 1); t += [x for i in range(n) for x in ((b - n - 1 + i, b + i, b + i + 1), (b - n - 1 + i, b + i + 1, b - n + i))]
         S.append([np.array(P), np.array(N), np.array(U), np.array(C), np.array(t)])
     def root(th, s0, l, w, side=0., fork=True):
-        k = 7; Q, nn, R = [], [], []; a, s = th, s0; ph = r.uniform(0, 6)
+        k = 6; Q, nn, R = [], [], []; a, s = th, s0; ph = r.uniform(0, 6)
         for j in range(k):
             u = j / (k - 1); p, n, _ = on(a, s, .30 * w * (1 - .5 * u) - (.55 if j == k - 1 else .6 * w * (j == 0))); Q.append(p); nn.append(n); R.append(w * mix(1, .22, u ** .8) * (1 + .12 * r.normal())); s += l / 21 / (k - 1) * r.uniform(.8, 1.2); a += (math.sin(ph + j * 1.5) * .008 + side * .009 + r.normal() * .003)
-            if fork and j in (2, 4) and r.random() < .8: root(a, s, l * r.uniform(.30, .5), w * .55, (1 if r.random() < .5 else -1) * 1.4, False)
+            if fork and j in (2, 3) and r.random() < .6: root(a, s, l * r.uniform(.30, .5), w * .55, (1 if r.random() < .5 else -1) * 1.4, False)
         tube(Q, R, nn, r.uniform(.8, 1.))
     seams = [q for t in K.BIG[1:-1] for q in (t, -t)]
     for th in seams:                                                            # in every groove between the large plates some roots go down, next to each other
-        for i in range(3): root(th + r.normal() * .012, r.uniform(.0, .03), r.uniform(5, 10), r.uniform(.24, .42), r.normal() * .3)
+        for i in range(2): root(th + r.normal() * .012, r.uniform(.0, .03), r.uniform(5, 10), r.uniform(.24, .42), r.normal() * .3)
     for i in range(20): root(r.uniform(.12, 3.0) * r.choice([-1, 1]), r.uniform(0, .04), r.uniform(2.4, 5.5), r.uniform(.14, .30), r.normal() * .5)
     for i in range(26):
         th = r.uniform(.2, 3.06) * r.choice([-1, 1]); k = r.uniform(.45, 1.5) * (1 if i > 5 else 1.35); p, n, _ = on(th, r.uniform(.03, .13)); rock(p - n * k * .06, k, (r.uniform(.9, 1.3), r.uniform(.6, .8), r.uniform(.8, 1.1)), n)
