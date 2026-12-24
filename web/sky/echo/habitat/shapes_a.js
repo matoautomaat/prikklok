@@ -8,10 +8,22 @@ export const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), ease = k 
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z), curve = l => new THREE.CatmullRomCurve3(l.map(p => V3(...p)));
 const GREY = hex('#a9a797'), DARK = hex('#6f7268'), MOSS = hex('#86a957');
 
+// ---------------------------------------------------------------- you always see yourself
+// The same paint once more, that goes away in fine dots right before the lens and where it stands between the lens and you, as the plants and the
+// trees of the world do (nature.js nClear). What lies lower than your knees stays whole. One for each look, so all homes share it.
+const seen = new WeakMap();
+export function clearing(look, was) {
+  let l = seen.get(look); if (!l) seen.set(look, l = new Map()); if (l.has(was)) return l.get(was); const m = was.clone(), make = was.onBeforeCompile, key = was.customProgramCacheKey, me = look.U?.me ?? { value: V3(0, -99, 0) }; l.set(was, m);
+  m.onBeforeCompile = function (s, r) { make?.call(this, s, r); s.uniforms.hbMe = me;
+    s.vertexShader = s.vertexShader.replace('void main() {', 'uniform vec3 hbMe; varying vec4 hbV; varying vec3 hbM;\nvoid main() {').replace('#include <project_vertex>', '#include <project_vertex>\n{ vec4 q = vec4(transformed, 1.0);\n#ifdef USE_INSTANCING\nq = instanceMatrix * q;\n#endif\nhbV = vec4(mvPosition.xyz, (modelMatrix * q).y - hbMe.y); hbM = (viewMatrix * vec4(hbMe + vec3(0.0, 1.0, 0.0), 1.0)).xyz; }');
+    s.fragmentShader = s.fragmentShader.replace('void main() {', `varying vec4 hbV; varying vec3 hbM;\nvoid main() { { vec2 a = hbV.xy / -hbV.z - hbM.xy / -hbM.z; float r = length(a * vec2(0.8, a.y > 0.0 ? 0.42 : 0.85)) * -hbM.z, k = max(smoothstep(0.8, 1.8, hbV.z - hbM.z) * (1.0 - smoothstep(1.1, 2.1, r)) * 0.92 * smoothstep(0.3, 0.7, hbV.w), 1.0 - smoothstep(0.9, 2.6, -hbV.z)); if (k > 0.0 && k > fract(52.9829189 * fract(dot(gl_FragCoord.xy, vec2(0.06711056, 0.00583715))))) discard; }`); };
+  m.customProgramCacheKey = function () { return (key ? key.call(this) : '') + '|home'; }; return m;
+}
+
 // ---------------------------------------------------------------- the bench
 export function bench({ row, look, ground }) {
   const G = new THREE.Group(), own = []; G.name = 'habitat ' + row.id; const keep = o => { own.push(o); return o; };
-  const paint = look.toon({ vertexColors: true, kind: 'plain', side: THREE.DoubleSide, glow: 0.08, gloss: 2 });
+  const paint = clearing(look, look.toon({ vertexColors: true, kind: 'plain', side: THREE.DoubleSide, glow: 0.08, gloss: 2 }));
   return { G, own, keep, paint, ground,
     // m: a maker() or a form with colours; at: [x, z] on the ground, up: above it
     mesh(m, { at = null, up = 0, yaw = 0, shadow = true, mat = paint, name = '', later = false } = {}) { const o = new THREE.Mesh(keep(m.done ? m.done() : m), mat); if (at) o.position.set(at[0], ground(...at) + up, at[1]); o.rotation.y = yaw; o.castShadow = shadow; o.receiveShadow = true; if (name) o.name = name; if (later) o.visible = false; else G.add(o); return o; },
