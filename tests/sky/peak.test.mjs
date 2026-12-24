@@ -109,3 +109,6 @@ test('who runs off the edge of the turtle never stands on something nobody sees'
   let n = 0, off = 0; for (let i = 0; i < 48; i++) { const a = i * PI / 24; let r = 40; while (floorAt(C, M[0] + r * sin(a), r * cos(a), 1) > -3 && r < 90) r += 0.5; place(M[0] + (r - 3) * sin(a), 1.5, (r - 3) * cos(a)); if (!p.ground || p.y < -2) continue; n++; let low = 0; for (let t = 0; t < 7; t += DT) { run(sin(a), cos(a)); step(); if (p.dead > 0) break; if (p.y < -6) low = 1; assert.ok(!(p.ground && p.y < -6), `stands at ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); } off += low; }
   assert.ok(n > 30 && off > 15, `${off} of ${n} fell`);
 });
+test('beside the climbing walls the rock is closed: who walks against it stays on the ledge', () => {
+  for (const [x, y, z] of [[-1.2, 66.8, 9], [-0.9, 66.8, 9], [-2.6, 66.8, 9], [-2.2, 115.7, 8.5], [2, 115.7, 8.5]]) { place(x, y + 0.3, z); let low = 1e9; for (let t = 0; t < 2.5; t += DT) { run(0, -1); step(); low = min(low, p.y); } assert.ok(low > y - 1, `from ${[x, y, z]} down to ${low.toFixed(1)}`); }
+});
