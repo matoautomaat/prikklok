@@ -1,10 +1,57 @@
 // The same map queries for targeting, movement and the replay of a fight. A fight asks thousands of times a second whether there is
 // floor and whether somebody can be seen, so here is a quick way to the very same answers as floorAt (sim.js) and clear (camera.js):
 // what can never block is left out beforehand, heights are asked before outlines, and nothing is worked out that is not used.
-import { big, clear } from '../camera.js';
+// tests/sky/combat-ground.test.mjs holds the two ways next to each other. Changing one of those two: change this one too.
+import { Math } from './rt_exact.js';
+import { big, inside } from '../camera.js';
 import { P } from '../sim.js';
 
-const PAD = 0.32, { sqrt, abs, ceil, max, cos, sin } = Math, STEP = P.STEP;
-const put = [0, 0]; // a point seen from a beam that turns
-function local(s, x, z) { const dx = x - s.cx, dz = z - s.cz; if (s.turns && s.cyaw) { const co = cos(s.cyaw), si = sin(s.cyaw); put[0] = dx * co - dz * si; put[1] = dx * si + dz * co; } else { put[0] = dx; put[1] = dz; } }
-const slope = s => { const u = (put[0] * s.ux + put[1] * s.uz) / (2 * s.lhz) + 0.5; return s.y0 + (s.y1 - s.y0) * (u < 0 ? 0 : u > 1 ? 1 : u); };
+const PAD = 0.32, WIDE = PAD + 1e-6, { sqrt, abs, ceil, max, min, cos, sin } = Math, STEP = P.STEP;
+const reach = s => s.kind === 'cyl' ? s.r : s.turns ? s.hx + s.hz : max(s.hx, s.hz); // from the middle, never less than it is
+
+export function combatGround(C) {
+  const can = []; let count = 0;
+  // what could stand between two points as far as this square of the map knows
+  function choose(list, ax, ay, az, x0, x1, y0, y1, z0, z1) {
+    count = 0;
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i];
+      if (s.gone && !s.lens || s.rail || s.through?.on && !s.wall) continue;
+      if (s.kind === 'land') { if (x1 < s.x0 || x0 > s.x1 || z1 < s.z0 || z0 > s.z1) continue; }
+      else {
+        const r = reach(s) + WIDE; if (x1 < s.cx - r || x0 > s.cx + r || z1 < s.cz - r || z0 > s.cz + r) continue;
+        const ramp = s.kind === 'ramp', hi = ramp ? max(s.y0, s.y1) : s.cy, lo = ramp ? min(s.y0, s.y1) : s.cy;
+        if (y0 > hi + WIDE || y1 < lo - s.h - WIDE || !big(s)) continue;
+      }
+      if (inside(s, ax, ay, az)) continue; // you stand in it
+      can[count++] = s;
+    }
+  }
+  function visible(a, b) {
+    const ax = a.x, ay = a.y + 1, az = a.z, bx = b.x, by = b.y + 1, bz = b.z, dx = bx - ax, dy = by - ay, dz = bz - az;
+    const l = sqrt(dx * dx + dy * dy + dz * dz), n = ceil(l / 0.3);
+    const x0 = min(ax, bx) - 1e-6, x1 = max(ax, bx) + 1e-6, y0 = min(ay, by), y1 = max(ay, by), z0 = min(az, bz) - 1e-6, z1 = max(az, bz) + 1e-6;
+    let list = null; count = 0;
+    for (let i = 1; i <= n; i++) {
+      const u = i / n, x = ax + dx * u, y = ay + dy * u, z = az + dz * u, near = C.near(x, z);
+      if (near !== list) { list = near; choose(list, ax, ay, az, x0, x1, y0, y1, z0, z1); }
+      for (let k = 0; k < count; k++) if (inside(can[k], x, y, z)) return false;
+    }
+    return true;
+  }
+  function floor(x, z, y) {
+    const list = C.near(x, z), most = y + 0.15 + STEP; let top = -Infinity;
+    for (let i = 0; i < list.length; i++) {
+      const s = list[i]; if (s.gone) continue;
+      if (s.kind === 'land') { const h = s.top(x, z); if (h <= most && h > top && s.sd(x, z) <= 0) top = h; continue; }
+      let dx = x - s.cx, dz = z - s.cz;
+      if (s.kind === 'cyl') { if (s.cy <= most && s.cy > top && sqrt(dx * dx + dz * dz) <= s.r) top = s.cy; continue; }
+      if (s.turns) { const co = cos(s.cyaw), si = sin(s.cyaw); if (si) { const q = dx * co - dz * si; dz = dx * si + dz * co; dx = q; } }
+      if (abs(dx) > s.hx || abs(dz) > s.hz) continue;
+      let h = s.cy; if (s.kind === 'ramp') { const u = (dx * s.ux + dz * s.uz) / (2 * s.lhz) + 0.5; h = s.y0 + (s.y1 - s.y0) * (u < 0 ? 0 : u > 1 ? 1 : u); }
+      if (h <= most && h > top) top = h;
+    }
+    return top;
+  }
+  return { floor, visible };
+}
