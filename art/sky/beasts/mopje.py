@@ -24,11 +24,15 @@ def ear(b, s, root0, root1, crest, tip, wide, name):
 def face(b, y, z, k, old=0):
     """The flat face of a pug round (0, y, z): dark mask, two folds over the nose, a wide mouth."""
     P = lambda x, yy, zz: (x*k, y+yy*k, z+zz*k)
-    b.ball(P(.052, -.068, .160), (.072*k, .056*k, .058*k), 'dark', .022, both=True); b.ball(P(0, -.108, .140), (.066*k, .040*k, .056*k), 'dark', .02); b.ball(P(0, -.018, .182), (.040*k, .027*k, .026*k), 'nose', .006)
+    b.ball(P(.052, -.068, .160), (.072*k, .056*k, .058*k), 'dark', .022, both=True); b.ball(P(0, -.108, .140), (.066*k, .040*k, .056*k), 'dark', .02); b.ball(P(0, -.026, .200), (.040*k, .028*k, .030*k), 'nose', .003)
     for pts, r, m in (((P(-.072, .000, .168), P(-.040, .026, .185), P(0, .036, .190), P(.040, .026, .185), P(.072, .000, .168)), .0175*k, .010), ((P(-.112, .070, .140), P(-.054, .098, .160), P(0, .092, .172), P(.054, .098, .160), P(.112, .070, .140)), .0120*k, .012)):      # folds that lie ON the brow, half sunk
         q = lay(b, pts)[::4]; b.limb(q, r*(.45+.55*np.sin(np.pi*np.linspace(.04, .96, len(q)))), 'fur', m, n=2)
     e = (-.074, .180, .096) if old else (-.066, .165, .110); b.line(lay(b, [P(-e[2], e[0], e[1]), P(-.070, -.104, .195), P(-.018, -.100, .215), P(0, -.078, .215), P(.018, -.100, .215), P(.070, -.104, .195), P(e[2], e[0], e[1])]), .0082*k, '#1E121A'); b.line(lay(b, [P(0, -.045, .215), P(0, -.080, .215)]), .0055*k, '#1E121A', fade=False)
     m = np.array(P(0, 0, 0)); b.patch(lambda p, n, q: (1-smooth(np.minimum(np.linalg.norm((np.abs(p)*[1, 1, 1]-[.105*k, m[1]+.002*k, m[2]+.115*k])/[.098*k, .088*k, .10*k], axis=1), np.linalg.norm((p-[0, m[1]-.045*k, m[2]+.15*k])/[.115*k, .070*k, .09*k], axis=1)), .72, 1.12)), '#5A4048', on='flesh', much=.72)
+    # the nose: black, wet, with a clear light on it. Without it the face of a pug is one dark stain. And two folds as soft lines over the forehead.
+    at = lambda p, c, e: np.linalg.norm((p-np.array(P(*c)))/(np.array(e)*k), axis=1)
+    b.patch(lambda p, n, q: 1-smooth(at(p, (0, -.026, .205), (.040, .029, .036)), .92, 1.06), '#1A1016', on='flesh', much=.96); b.patch(lambda p, n, q: 1-smooth(at(p, (-.010, -.008, .222), (.016, .0065, .02)), .6, 1.1), '#B9A6B4', on='flesh', much=.85)
+    for y_, w_, d_ in ((.104, .078, .017), (.137, .058, .012)): b.line(lay(b, [P(-w_, y_-.012, .15), P(-w_*.5, y_+d_*.7, .165), P(0, y_-d_*.5, .17), P(w_*.5, y_+d_*.7, .165), P(w_, y_-.012, .15)]), .0085*k, '#A06C45')
 def fold(b, c, n, r, span, skin='fur', sink=.45):
     """A roll of skin that lies ON the neck, from one side over the top to the other: every point is looked up, so it never spans a hole."""
     c, n = np.array(c, float), unit(np.array(n, float)); e = np.cross([1, 0, 0], n); e = e if e[1] > 0 else -e; P = []; T = np.radians(np.linspace(-span, span, 11))
@@ -48,13 +52,13 @@ def young(b):
     b.ball((0, .315, -.045), (.165, .150, .215), 'fur'); b.ball((0, .330, .085), (.160, .165, .125), 'fur', .06); b.ball((0, .325, -.185), (.158, .150, .125), 'fur', .06); b.ball((0, .225, -.03), (.125, .090, .185), 'belly', .04); b.ball((0, .300, .150), (.118, .135, .085), 'belly', .04)
     b.ball((0, .605, .165), (.208, .178, .175), 'fur', .07); b.ball((.108, .545, .205), (.100, .088, .100), 'fur', .05, both=True); b.ball((0, .690, .13), (.150, .100, .130), 'fur', .05)
     fold(b, (0, .40, .035), (0, .62, .78), .034, 88); fold(b, (0, .36, -.035), (0, .50, .86), .030, 80)
-    face(b, .605, .165, 1.); look(b, (.112, .606, .268), .071, (.40, .14, .90), 'mask', 44, 55, iris='#A65A28', lash='#3E2A30')
+    face(b, .605, .165, 1.); look(b, (.112, .606, .268), .071, (.40, .14, .90), 'mask', 44, 55, iris='#A65A28', lash='#3E2A30', dot=.78)
     b.ball((.026, .478, .335), (.024, .030, .011), 'tongue', .003, (18, 0, 0)); b.line([(.026, .498, .36), (.026, .462, .36)], .004, '#C25F66', fade=False)
     for s, k in ((1, 'l'), (-1, 'r')): ear(b, s, (.090, .765, .125), (.195, .690, .105), (.185, .815, .165), (.205, .640, .235), .055, 'ear_'+k)
     b.limb([(.086, .27, .095), (.090, .16, .100), (.090, .055, .105)], [.070, .054, .048], 'fur', .035, both=True); paws(b, .090, .105, .050)
     b.ball((.108, .245, -.195), (.078, .110, .100), 'fur', .04, both=True); b.limb([(.112, .18, -.215), (.106, .055, -.215)], [.058, .048], 'fur', .03, both=True); paws(b, .106, -.215, .050)
     b.limb([(0, .400, -.250), (0, .465, -.340), (0, .560, -.385), (0, .650, -.362), (0, .715, -.336)], [.054, .045, .037, .033, .029], 'fur', .05)     # an S, like a tail that wants to curl
-    coat(b, .16, .455, .16, -.20)
+    coat(b, .16, .455, .11, -.20)
     b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((np.abs(p)-[.170, .545, .255])/[.05, .035, .05], axis=1), .3, 1.15), '#F09A7C', on='flesh', much=.4)
     b.lathe('axle', [(0, -.093), (.026, -.084), (.042, -.060), (.042, -.038), (.028, -.014), (.018, -.006), (.018, .050), (0, .050)], 'wood', (0, .722, -.385), (0, 0, -1), n=12, more=1)     # a bead of wood holds the tip of the tail
     wheel(b, 'wheel', (0, .722, -.425), .272, ('red', 'yellow'))
@@ -66,11 +70,11 @@ def grown(b):
     face(b, .632, .243, .80, 1); b.ball((.046, .562, .372), (.046, .026, .030), 'lips', .016, both=True); b.ball((0, .538, .348), (.040, .026, .032), 'lips', .016)
     b.limb([(.018, .574, .405), (.060, .556, .400), (.106, .566, .360)], [.013, .016, .007], 'lips', .008, both=True)
     b.lines[:2] = [(lay(b, l[0][::48]), *l[1:]) for l in b.lines[:2]]     # the mouth again, now over the lips
-    look(b, (.086, .640, .322), .058, (.38, .13, .90), 'mask', 40, 54, iris='#A65A28', lash='#352430'); b.limb([(.038, .716, .345), (.082, .718, .335), (.128, .690, .295)], [.008, .013, .007], 'lips', .008, both=True)
+    look(b, (.086, .640, .322), .058, (.38, .13, .90), 'mask', 40, 54, iris='#A65A28', lash='#352430', dot=.76); b.limb([(.038, .716, .345), (.082, .718, .335), (.128, .690, .295)], [.008, .013, .007], 'lips', .008, both=True)
     for s, k in ((1, 'l'), (-1, 'r')): ear(b, s, (.070, .765, .205), (.152, .705, .190), (.150, .800, .235), (.162, .650, .290), .045, 'ear_'+k)
     b.limb([(.112, .37, .115), (.120, .20, .125), (.120, .055, .130)], [.092, .066, .056], 'fur', .04, both=True); paws(b, .120, .130, .056)
     b.ball((.108, .330, -.215), (.080, .125, .105), 'fur', .04, both=True); b.limb([(.114, .24, -.200), (.118, .160, -.255), (.118, .055, -.240)], [.070, .056, .052], 'fur', .03, both=True); paws(b, .118, -.240, .054)
-    coat(b, .20, .545, .22, -.22)
+    coat(b, .20, .545, .14, -.22)
     # the cord with its button, the pole with its yoke
     T = np.linspace(0, 2*np.pi, 29); c, n_ = np.array([0, .492, .150]), unit(np.array([0, .80, .62])); e = np.cross([1, 0, 0], n_); ring = []
     for t in T: d = np.array([1, 0, 0])*np.sin(t)+e*-np.cos(t); q = np.linspace(.05, .3, 120); g = b.field(c+q[:, None]*d); i = np.nonzero(g < 0)[0]; ring.append(c+d*((q[i[-1]] if len(i) else .1)+.012))
