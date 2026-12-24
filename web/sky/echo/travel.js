@@ -26,7 +26,7 @@ const LIE = 7.6, SEAT = [0, -0.02, 0.9], TRIP = 1.5; // where the boat lies beyo
 const SLOTS = [{ a: 0.36, h: 66, d: 620 }, { a: 0.17, h: 132, d: 700, in: true }, { a: -0.42, h: 48, d: 680 }, { a: -1.15, h: 86, d: 660 }, { a: 1.12, h: 76, d: 690 }]; // four round the horizon when you look out over the rim, so from the shore each land you can visit is really to be seen, and one high above the land in the very first view (in: counted from where you look when you start)
 export const ALONG = 0.8; // so much of your way the far ones go along with you
 // where a tree, a house or the mountain of the land itself stands before one of them, it has another spot (measured all round from the shore: tests/sky/far.test.mjs)
-const OWN = { isles: { 2: { a: -0.16, h: 106 }, 3: { a: -1.75 } }, haunt: { 1: { a: 1.1, h: 110 } }, fair: { 1: { a: 1.68, h: 104, in: false } }, peak: { 1: { a: 0.98, h: 110 } }, park: { 1: { a: 0.87, h: 112, in: false }, 3: { a: -1.68 }, 4: { a: 1.75 } } };
+const OWN = { isles: { 2: { a: -0.16, h: 106 }, 3: { a: -1.75 } }, haunt: { 1: { a: 1.1, h: 110 } }, fair: { 1: { a: 1.42, h: 104, in: false }, 4: { a: 0.88 } }, peak: { 1: { a: 0.98, h: 110 } }, park: { 1: { a: 0.87, h: 112, in: false }, 3: { a: -1.68 }, 4: { a: 1.75 } } };
 export const FAN = (here, all = LANDS) => { const i = Math.max(0, all.indexOf(here)); return all.map((_, k) => all[(i + k) % all.length]).slice(1).map((key, k) => ({ key, ...SLOTS[k % SLOTS.length], ...OWN[here]?.[k] })); };
 // turn of a slot from the jetty J of a land where you start at S, and where it hangs for a lens at e (x, z): the way it goes along makes it far
 export const turnOf = (o, J, S) => (o.in ? wrap(S.yaw - J.yaw + o.a) : o.a);
