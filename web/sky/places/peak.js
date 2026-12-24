@@ -31,7 +31,7 @@ const seen = (i, j) => (FACE.charCodeAt(j * FA + i) - 48) / 10 - 3;
 export function rockAt(x, z, y = 0) {
   const dx = x - M[0], dz = z - M[1], d = hypot(dx, dz), h = clamp(y, 0, 124); if (d > 50) return d - 48; if (d < 9) return d - 11; // far from every edge: no need to know it better
   const a = atan2(dx, dz), u = ((a / TAU) % 1 + 1) % 1 * FA, v = h / FSTEP, i = Math.floor(u) % FA, k = (i + 1) % FA, j = min(Math.floor(v), FY - 2), t = u - Math.floor(u);
-  return d - R(a, h) - mix(mix(seen(i, j), seen(k, j), t), mix(seen(i, j + 1), seen(k, j + 1), t), v - j);
+  return d - R(a, h) - mix(mix(seen(i, j), seen(k, j), t), mix(seen(i, j + 1), seen(k, j + 1), t), v - j) - 0.2; // the measured points are the least of what is near them; the picture is on the whole that much further out
 }
 
 // ------------------------------------------------------------ outlines, in the plan

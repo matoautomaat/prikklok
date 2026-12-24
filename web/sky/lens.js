@@ -33,7 +33,7 @@ export function lensAt(walls, x, y, z, yaw, rise, back, out = {}) {
   const hard = free(0); let d = hard, left = back, right = back; for (let i = 1; i <= FAN; i++) { const a = i * STEP, q = SLOPE * a; if (q >= d && i > 8) break; const l = free(-a), r = free(a); if (i <= 8) { left = Math.min(left, l); right = Math.min(right, r); } d = Math.min(d, l + q, r + q); }
   // right behind you there is no room: then it goes up, and looks down over your shoulder
   let cap = 99; const up = Math.max(rise, Math.sqrt(Math.max(0, NEAREST * NEAREST - d * d))); const bx = x - Math.sin(yaw) * d, bz = z - Math.cos(yaw) * d;
-  for (const s of over) { const r = s.kind === 'cyl' ? s.r : 0; if (Math.min(x, bx) - MARGIN < s.cx + (r || s.hx) && Math.max(x, bx) + MARGIN > s.cx - (r || s.hx) && Math.min(z, bz) - MARGIN < s.cz + (r || s.hz) && Math.max(z, bz) + MARGIN > s.cz - (r || s.hz)) cap = Math.min(cap, s.cy - s.h - MARGIN - y); }
+  for (const s of over) { if (s.kind === 'land' && s.sd(x, z) > MARGIN && s.sd(bx, bz) > MARGIN && s.sd((x + bx) / 2, (z + bz) / 2) > MARGIN) continue; /* only what really hangs over you or over the lens */ const r = s.kind === 'cyl' ? s.r : 0; if (Math.min(x, bx) - MARGIN < s.cx + (r || s.hx) && Math.max(x, bx) + MARGIN > s.cx - (r || s.hx) && Math.min(z, bz) - MARGIN < s.cz + (r || s.hz) && Math.max(z, bz) + MARGIN > s.cz - (r || s.hz)) cap = Math.min(cap, s.cy - s.h - MARGIN - y); }
   out.back = d; out.hard = hard; out.rise = Math.min(up, cap); out.cap = cap; out.lean = right - left; return out; // lean: on which side there is more room
 }
 
