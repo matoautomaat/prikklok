@@ -1,0 +1,26 @@
+// The eighteen spells in the picture. Every file with spells gives { ids, make(kit) -> { event(ev, F), step(F, dt, H), clear(), dispose() } }.
+//   event: every `spell` event with one of its ids (SPELL_EVENTS), in order, before step of the same picture. step: every picture of a fight.
+//   clear: another fight or none. Marks, bits and light come from the kit (spell_kit.js); extra meshes a file makes itself it also disposes itself.
+import { createKit } from './spell_kit.js';
+import one from './view_spell_1.js';
+const SETS = [one];
+export const OWN = new Set(SETS.flatMap(s => s.ids)); // these no longer use the older, shared pictures
+
+export function createSpells(o) {
+  const kit = createKit(o), sets = SETS.map(s => ({ ids: new Set(s.ids), it: s.make(kit) })); let fight = null, asleep = true;
+  const safe = f => { try { f(); } catch (e) { console.error('spell picture', e); } }; // a picture that fails never stops a fight
+  return {
+    kit,
+    draw(F, dt, events, { low, reduced, weapon }) {
+      if (F !== fight) { kit.clear(); for (const s of sets) safe(() => s.it.clear?.()); fight = F; }
+      if (!F) { if (!asleep) { kit.start(); kit.finish(0); asleep = true; } return; } asleep = false;
+      kit.F = F; kit.H = F.hero; kit.p = F.player; kit.dt = dt; kit.age += dt; kit.low = low; kit.reduced = reduced; kit.weapon = weapon; kit.hidden = F.hero.hidden || 0;
+      kit.start();
+      for (const ev of events) if (ev.type === 'spell') for (const s of sets) if (s.ids.has(ev.skill)) safe(() => s.it.event?.(ev, F));
+      for (const s of sets) safe(() => s.it.step?.(F, dt, F.hero));
+      kit.finish(dt);
+    },
+    waiting: look => kit.waiting(look),
+    dispose() { for (const s of sets) safe(() => s.it.dispose?.()); kit.dispose(); },
+  };
+}

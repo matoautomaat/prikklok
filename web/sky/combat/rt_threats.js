@@ -3,6 +3,7 @@ import { DT, emit, cone, disc, lane, yawTo, dist, trace, spot, clamp, turn, cont
 import { heal, hurt, tickStatuses, field } from './rt_hits.js';
 import { AGAIN, COUNTER, forceOf, lifeOf, natureOf } from './rt_nature.js';
 import { GIANTS, LIGHT } from './rt_kits.js';
+import { joints, ended, rammed, curve, pour } from './rt_joints.js'; // GIANT
 import { kitOf, rate, read, choose, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
@@ -162,6 +163,7 @@ function begin(F, e, blow) {
   const q = e.cue = { id, move, element, duration, damage, range, size, rest: e.boss ? rest * .68 : rest, t: 0, marks: [], yaw: yawTo(e, F.player),
     own, light, step: light && !e.stationary ? LIGHT[id][4] : 0, lock: more?.lock || (light ? .5 : .37), arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
   e.move = move;
+  q.gap = curve(e, q); // GIANT: the dry curve
   const count = move === 'meteor' && !light ? DROPS : 1;
   for (let i = 0; i < count; i++) {
     const s = { source: e, element, move, damage, progress: 0, locked: false, at: duration + i * (more?.gap || LATER),
@@ -177,18 +179,24 @@ function track(F, e, q) {
   e.yaw = q.yaw = yaw;
   for (const [i, s] of q.marks.entries()) {
     if (['beam', 'charge', 'bolt'].includes(move)) {
-      const length = move === 'charge' ? dist(e, trace(F, e, yaw, range)) : range;
+      // GIANT: a giant looks for the free way every sixth step and at the moment the line stands still, not every step
+      const old = e.boss && q.marks[0].kind && Math.round(q.t / DT) % 6 && q.t + DT * 1.5 < q.duration * q.lock;
+      const length = move !== 'charge' ? range : old ? s.range : dist(e, trace(F, e, yaw, range));
       const width = move === 'beam' ? size * Math.min(1, .14 + q.t * 4 / q.duration) : size;
       Object.assign(s, lane(e, yaw, length, width), { short: range - length });
     } else if (move === 'breath' || move === 'tail') Object.assign(s, cone(e, yaw, range, size));
     else if (move === 'meteor' || move === 'pool' || move === 'dive') {
       const at = i ? spot(p, yaw + (i === 1 ? 1.48 : -1.48), range * 2.3) : p;
       const pool = q.id === 'live' && e.puddle?.remaining > 0;
-      const pos = move === 'dive' ? trace(F, e, yaw, Math.min(9, dist(e, p))) : pool ? e.puddle : at;
+      let pos = move === 'dive' ? trace(F, e, yaw, Math.min(9, dist(e, p))) : pool ? e.puddle : at;
+      if (e.boss === 'diepbek' && move === 'pool') { // GIANT: never water without a way out
+        if (s.kind && Math.round(q.t / DT) % 6 && q.t + DT * 1.5 < q.duration * q.lock) continue;
+        pos = pour(F, e, pos, range) || e;
+      }
       const g = F.floor(pos.x, pos.z, pos.y);
       Object.assign(s, disc(pos, range), { y: Number.isFinite(g) ? g : pos.y });
-    } else if (move === 'wave') Object.assign(s, disc(e, 1), { kind: 'ring', inner: .1 });
-    else Object.assign(s, disc(e, range));
+    } else if (move === 'wave') Object.assign(s, disc(e, 1), { kind: 'ring', inner: .1, gap: q.gap });
+    else Object.assign(s, disc(e, range), { gap: q.gap });
   }
 }
 
@@ -215,13 +223,14 @@ function clear(F, e, q) {
   if (q.landed) e.landed = true;
   if (e.string) {
     const next = e.string.steps[++e.beat];
-    if (next) { e.rest = next.gap * DT; return; }
+    if (next) { e.rest = next.gap * DT; ended(F, e, q, false); return; } // GIANT
     e.open = q.stopped || finish(F, e).open * DT; e.string = null; e.soft = !e.landed; // the opening: only after the whole string
     F.quiet = F.t + .3;
   } else {
     e.open = q.stopped || q.open; e.soft = !q.landed; e.rest = Math.max(e.rest, e.open);
     F.quiet = F.t + COUNTER;
   }
+  ended(F, e, q, true); // GIANT
   if (e.glance) { e.open += .5; e.rest += .5; e.glance = false; emit(F, 'glance', e); }
   if (q.own && natureOf(e).skid && !q.stopped) e.skid = { yaw: q.yaw, left: natureOf(e).skid };
 }
@@ -285,6 +294,7 @@ function advance(F, e, q) {
       live = left > delta && gone >= delta - 1e-6;
       // The way was shorter than it wanted: it runs its head into what stands there.
       if (!live && q.own && natureOf(e).wall && s.short > .2) { q.stopped = natureOf(e).wall; emit(F, 'bonk', e, { shape: { ...s } }); }
+      if (!live) { const time = rammed(F, e, q, s); if (time) { q.stopped = time; emit(F, 'bonk', e, { shape: { ...s } }); } } // GIANT: nian in the rock
       Object.assign(s, { x: e.x, y: e.y, z: e.z, range: Math.min(left, gone + SHOULDER) });
       Object.assign(e, next);
       Object.assign(s.route, { x: e.x, y: e.y, z: e.z, range: Math.max(0, left - delta) });
@@ -366,7 +376,7 @@ function think(F, e, d, sees) {
 const GRID = 65536, even = v => (Math.round(v * GRID) || 0) / GRID; // || 0: never minus zero, that looks the other way
 export function foes(F) {
   read(F);
-  for (const e of F.enemies) { act(F, e); e.x = even(e.x); e.z = even(e.z); e.yaw = even(e.yaw); e.lift = even(e.lift); }
+  for (const e of F.enemies) { act(F, e); joints(F, e); /* GIANT */ e.x = even(e.x); e.z = even(e.z); e.yaw = even(e.yaw); e.lift = even(e.lift); }
 }
 function act(F, e) {
   const p = F.player;
