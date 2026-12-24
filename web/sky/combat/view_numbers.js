@@ -3,7 +3,7 @@
 import { BY_ID } from '../echo/rules/species.js';
 
 const LIFE = 820, SLOTS = 10, KEEP = 21, JOIN = 520; // ms; how many at once; pixels between two of a stack; light cuts so close together count on in one number
-export const classOf = e => e.type !== 'hit' ? '' : e.to?.hp <= 0 && e.combo ? 'last' : e.answer && !e.braced ? 'answer' : e.crit ? 'crit' : e.broke || e.tier === 'heavy' ? 'heavy' : e.tier === 'third' ? 'third' : e.tier === 'tick' ? 'tick' : e.braced ? 'braced' : '';
+export const classOf = e => e.type !== 'hit' ? '' : e.to?.hp <= 0 && e.combo && e.to.id !== 'echo' ? 'last' : e.answer && !e.braced ? 'answer' : e.crit ? 'crit' : e.broke || e.tier === 'heavy' ? 'heavy' : e.tier === 'third' ? 'third' : e.tier === 'tick' ? 'tick' : e.braced ? 'braced' : '';
 // How big at this moment (0..1 of its life): out in one jump, a little too far, then it stands.
 export const pop = u => u < .07 ? .35 + 1.05 * (u / .07) : u < .19 ? 1.4 - .4 * (u - .07) / .12 : 1;
 

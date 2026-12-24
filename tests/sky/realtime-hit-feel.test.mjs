@@ -96,5 +96,5 @@ test('the five small effects are drawn and heard, short, and gone again', () => 
 });
 
 test('numbers: the answer and the last blow have their own look, a blocked answer has not', () => {
-  const to = { hp: 5 }; assert.equal(classOf({ type: 'hit', answer: true, to, tier: 'heavy' }), 'answer'); assert.equal(classOf({ type: 'hit', combo: 1, answer: true, to: { hp: 0 } }), 'last'); assert.equal(classOf({ type: 'hit', combo: 1, tier: 'light', to }), ''); assert.notEqual(classOf({ type: 'hit', answer: true, braced: true, to }), 'answer');
+  const to = { hp: 5 }; assert.equal(classOf({ type: 'hit', answer: true, to, tier: 'heavy' }), 'answer'); assert.equal(classOf({ type: 'hit', combo: 1, answer: true, to: { hp: 0 } }), 'last'); assert.equal(classOf({ type: 'hit', combo: 1, tier: 'light', to }), ''); assert.equal(classOf({ type: 'hit', combo: 1, tier: 'light', to: { id: 'echo', hp: 0 } }), '', 'its double is not the last blow'); assert.notEqual(classOf({ type: 'hit', answer: true, braced: true, to }), 'answer');
 });
