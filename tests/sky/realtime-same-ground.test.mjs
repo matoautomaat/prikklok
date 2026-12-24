@@ -10,7 +10,8 @@ import { moor, spots } from '../../web/sky/places/wharf.js';
 import { plates } from '../../web/sky/echo/harbour.js';
 import { LANDS } from '../../web/sky/courses.js';
 import { newRunner, floorAt } from '../../web/sky/sim.js';
-import { beginCombat } from '../../web/sky/combat/profile_record.js';
+import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
+import { beginCombat, beginOpen } from '../../web/sky/combat/profile_record.js';
 import { serverEngine } from '../../web/sky/combat/profile_server.js';
 import { createCore } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
@@ -82,5 +83,21 @@ test('the great door of the mountain: when you opened it, it is open for the ser
     assert.equal(asked.open, open || undefined); assert.equal(fight.F.frame, 0);
     for (let i = 0; i < 90; i++) fight.step({ x: 0, z: open ? (i < 45 ? 1 : -1) : 0 });
     if (open) assert.ok(Math.abs(me.z - D.z) < 4); await fight.retreat(); C.apart(false); now += 7 * 60000;
+  }
+});
+
+test('a fight in the open world through the great door: the page says that it is open, and the win counts', async () => {
+  for (const told of [true, false]) {
+    const db = memoryDb(), core = createCore(db, undefined, async () => serverEngine); let now = 1760000000000, n = 0;
+    const store = { async do(action, args) { now += 300; if (action === 'huntEnd' && !told) delete args.open.door; return core.run({ staff: 'me', action, args: JSON.parse(JSON.stringify({ rid: 'gate-' + ++n, ...args })), now, roll: .3 }); } };
+    await store.do('start', { species: 'porsela' }); await store.do('hero', { enter: true }); db.S.players.me.hero.level = 45;
+    const C = sameGround(peak({ level: 2 })); C.known(() => moor(C)); C.late(); C.door.s.gone = true;
+    const h = C.homes.find(q => q.id === 'pk_moon11'), D = C.door.s, wild = (() => { for (;; now += 60000) { const q = wildsAt(now + 300, C.homes).find(o => o.home === h.id); if (q) return q; } })();
+    const me = newRunner('me'), at = (x, z) => ({ x, y: floorAt(C, x, z, h.y + 1), z }), foe = at(D.x + 1, D.z + 4); Object.assign(me, at(D.x + 1, D.z - 2.5), { ground: true });
+    const a = await store.do('hunt', { ready: true, land: 'peak', version: HUNT_VERSION, map: C.seed, ids: [wild.id] });
+    const fight = beginOpen(store, { C, W: null, player: me, ticket: { hunt: a.hunt, setup: a.setup }, animals: [{ id: wild.id, ...foe, yaw: 0 }], at: now }); assert.equal(fight.open.door, true);
+    for (let i = 0; i < 6000 && !fight.F.result; i++) { const e = fight.F.primary, x = e.x - me.x, q = e.z - me.z, d = Math.hypot(x, q) || 1; fight.step({ x: d > 1.4 ? x / d : 0, z: d > 1.4 ? q / d : 0, attack: i % 9 === 0 }); }
+    assert.equal(fight.F.result, 'win'); now += fight.F.frame * 17 + 2000;
+    if (told) assert.equal((await fight.finish()).won, true); else await assert.rejects(fight.finish(), 'without the word the service has a shut door there: this test really looks at it');
   }
 });

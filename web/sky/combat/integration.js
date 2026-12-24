@@ -308,7 +308,8 @@ export function createHunt(context) {
       if (disposed || waitFor !== mine) return; waitFor = 0;
       if (got && !blocked() && p.ground && free({ ...o, held: false }) && distance(p, o.b) < reach(o) + 4) { o.held = false; if (engage(o, true)) return; }
       if (o.B && !o.inCombat) { o.held = false; parts.wild.flee?.(o.wild.id, 6); }
-      if (!got) ui.say(word('Even geen verbinding', '暂时没有网络'), { icon: 'offline' });
+      if (!got && tickets.why(o.home.id) === 'old') line.renew(); // there is a line, but this page is too old for it: say that, with the way out
+      else if (!got) ui.say(word('Even geen verbinding', '暂时没有网络'), { icon: 'offline' });
     });
   }
   // Ten times a second: who lives near, and is there a ticket for them? Then the pictures and the sounds of a fight are made ready too.
