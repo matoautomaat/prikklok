@@ -21,7 +21,7 @@ const pack = read(gunzipSync(readFileSync(web('assets/homeshell.pack')))), count
 const world = ([x, y, z], k = 16) => [PLACE.x + (x * c + z * s) * k, PLACE.y + y * k, PLACE.z + (-x * s + z * c) * k];
 
 test('light: one small pack, and with the living body on a phone at most 25 thousand triangles', () => {
-  const L = open('lionturtle'), n = k => tris(L[`lb_${k}_m`]); assert.ok(statSync(web('assets/homeshell.pack')).size < 160e3); const all = count('hs_shell') + 2 * (n('head') + n('lid_u') + n('lid_d') + n('hair')) + 4 * n('limb') + n('tail'); assert.ok(all <= 25000, String(all));
+  const L = open('lionturtle'), n = k => tris(L[`lb_${k}_m`]); assert.ok(statSync(web('assets/homeshell.pack')).size < 160e3); const all = count('hs_shell') + 2 * (n('head') + n('lid_u') + n('lid_d') + n('hair')) + 4 * n('limb') + n('tail') + n('brush'); assert.ok(all <= 25000, String(all));
 });
 test('the model and the game have the same place', () => {
   const m = art.match(/MID, YAW, HL, HW, POW = \(([\d.]+), (-?[\d.]+)\), -PI \/ 2 \+ ([\d.]+), ([\d.]+), ([\d.]+)/); assert.deepEqual([+m[1], +m[2], -Math.PI / 2 + +m[3], +m[4], +m[5]], [PLACE.x, PLACE.z, PLACE.yaw, PLACE.hl, PLACE.hw]);

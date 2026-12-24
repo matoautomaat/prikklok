@@ -265,9 +265,9 @@ def picture(a, dst, size, q):
     from PIL import Image; im = Image.fromarray((np.clip(a, 0, 1) * 255 + .5).astype('u1')); im = im if im.size[0] == size else im.resize((size, size), Image.LANCZOS); im.save(dst, quality=q, method=6); print(dst, os.path.getsize(dst) // 1000, 'kB')
 
 # ------------------------------------------------------------------ hair: ribbons on the mane, and their picture
-def ribbons(P, t, N, W, many, segs, seed=2):
+def ribbons(P, t, N, W, many, segs, seed=2, body='head'):
     """loose hair of one side: ribbons that start on the mane and go with it"""
-    r = np.random.default_rng(seed); b = BODIES['head']; m = P[t].mean(1); w = W[t].mean(1); area_ = np.linalg.norm(np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]), axis=1); D = _work(('head', m, m))[2]; mane, = shares(D, [('mane',), ('face', 'neck', 'ear', 'jaw')])[:1]; p = area_ * (mane > .45) * (D['lock_t'] < .62) * (.35 + (D['lock_t'] < .25)); pick = []; order = r.choice(len(t), min(int((p > 0).sum()), many * 8), False, p / p.sum()); gap = 1.9 * (170 / many) ** .5
+    r = np.random.default_rng(seed); b = BODIES[body]; m = P[t].mean(1); w = W[t].mean(1); area_ = np.linalg.norm(np.cross(P[t[:, 1]] - P[t[:, 0]], P[t[:, 2]] - P[t[:, 0]]), axis=1); D = _work((body, m, m))[2]; mane, = shares(D, [('mane', 'tuft'), ('face', 'neck', 'ear', 'jaw', 'arm')])[:1]; p = area_ * (mane > .45) * (D['lock_t'] < .62) * (.35 + (D['lock_t'] < .25)); pick = []; order = r.choice(len(t), min(int((p > 0).sum()), many * 8), False, p / p.sum()); gap = 1.9 * (170 / many) ** .5
     for i in order:
         if len(pick) < many and all(np.linalg.norm(m[i] - m[j]) > gap for j in pick[-400:]): pick.append(i)
     V, NN, U, K, F = [], [], [], [], []
@@ -303,7 +303,7 @@ def hair_sheet(size=1024):
     i = edt(al < .5, return_distances=False, return_indices=True); return np.concatenate([np.where(al[..., None] > .5, col, col[tuple(i)]), al[..., None]], -1)
 # ------------------------------------------------------------------ all of it
 #            fine net, high, phone, far          (head and trunk: one half)
-MANY = dict(head=(.36, 13000, 3900, 560), limb=(.42, 5200, 1200, 190), tail=(.42, 2600, 640, 110), trunk=(0, 9999, 700, 110), lid_u=(0, 999, 999, 0), lid_d=(0, 999, 999, 0))
+MANY = dict(head=(.36, 13000, 3900, 560), limb=(.42, 5200, 1200, 190), tail=(.42, 2600, 760, 110), trunk=(0, 9999, 700, 110), lid_u=(0, 999, 999, 0), lid_d=(0, 999, 999, 0))
 def main(dst):
     global T0; T0 = time.time(); keep = opt('--keep', '') or None; import garden as G, gzip
     BODIES.update(head=head(), limb=limb(), tail=tail()); fine = 1.5 if FAST else 1
@@ -331,6 +331,7 @@ def main(dst):
                 from collections import Counter; e = np.sort(np.r_[f[:, :2], f[:, 1:], f[:, [2, 0]]], 1); q, cn = np.unique(e, axis=0, return_counts=True); p[np.unique(q[cn == 1]), 2] = np.where(np.abs(p[np.unique(q[cn == 1]), 2]) < 1.5, 0, p[np.unique(q[cn == 1]), 2])
             n = way_out(k, p, .16 if lv == 'h' else .5 if lv == 'm' else 1.2) if k in BODIES else nor[k] if len(p) == len(P) else trunk_way(p); w = hang(k, p) ** (1 / 2.2); i = f.reshape(-1); items.append((f'lb_{k}_{lv}', {'skin': (p[i] / 8, n[i], u.reshape(-1, 2), w[i], np.arange(len(i)).reshape(-1, 3))}))
             if k == 'head' and lv in 'hm': V, NN, UU, K, F = ribbons(p, f, n, hang(k, p), 460 if lv == 'h' else 190, 5 if lv == 'h' else 4); items.append((f'lb_hair_{lv}', {'skin': (V / 8, NN, UU, K ** (1 / 2.2), F)}))
+            if k == 'tail' and lv in 'hm': V, NN, UU, K, F = ribbons(p, f, n, hang(k, p), 110 if lv == 'h' else 48, 5 if lv == 'h' else 4, 3, 'tail'); items.append((f'lb_brush_{lv}', {'skin': (V / 8, NN, UU, np.clip(K, 0, 1) ** (1 / 2.2), F)}))
     b = G.glb(items, {}); g = gzip.compress(b, 9, mtime=0); open(dst + '/lionturtle.pack', 'wb').write(g); print('pack', len(g) // 1000, 'kB', {n: len(v['skin'][4]) for n, v in items}, round(time.time() - T0))
 def trunk_way(p): n = unit(np.stack([p[:, 0] / HX ** 2, 0 * p[:, 0], p[:, 2] / HZ ** 2], 1)); k = sm(-16, -23, p[:, 1])[:, None]; return unit(n * (1 - k) + A(0, -1, 0) * k)
 if __name__ == '__main__': main([a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith('--') and sys.argv[i - 1] not in ('--size', '--keep')][0])

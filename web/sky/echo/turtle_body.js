@@ -98,6 +98,7 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
     const key = level + one + hairy + JSON.stringify(spec); let G = shapes.get(key); if (!G) {
       const at = new THREE.Matrix4().multiplyMatrices(n0.matrixWorld, new THREE.Matrix4().makeTranslation(-J.n0[0], -J.n0[1], 0)), lv = n => geo(`lb_${n}_${level}`), H = sew(), L = one ? H : sew(), R = sew(), still = new THREE.Matrix4();
       for (const s of [1, -1]) { H.add(lv('head'), at, s, headHold); if (level !== 'f') for (const [n, k] of [['lid_u', 0], ['lid_d', 2]]) { const g = lv(n), b = B0.lids + k + (s > 0 ? 0 : 1); H.add(g, bones[b].matrixWorld, s, () => [[b, 1]], () => [0, 0]); } if (level !== 'f' && hair && hairy) R.add(lv('hair'), at, s, headHold, (r, b) => [b * 2.6, r]); }
+      if (level !== 'f' && hair && hairy) R.add(lv('brush'), tail[0].matrixWorld, 1, tailHold, (r, b) => [b * 1.6, r]);
       legs.forEach((l, i) => L.add(lv('limb'), l.b[0].matrixWorld, l.s, limbHold(i))); L.add(lv('tail'), tail[0].matrixWorld, 1, tailHold); if (spec.trunk) for (const s of [1, -1]) L.add(lv('trunk'), still, s, () => [[1, 1]]);
       shapes.set(key, G = { head: H.done(), limbs: one ? null : L.done(), hair: level !== 'f' && hair && hairy ? R.done() : null, users: 0 });
     } G.users++;

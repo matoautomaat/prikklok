@@ -7,7 +7,7 @@ import { createBodies, paddle, PHASE, BODY, JOINT } from '../../web/sky/echo/tur
 import { createTurtleVoice, tone, CALL } from '../../web/sky/echo/turtle_voice.js';
 import { pack, tris, file, stage, points } from './turtle_kit.mjs';
 
-const P = pack('lionturtle'), N = pack('shellnear'), haze = m => m, whole = l => 2 * tris(P['lb_head_' + l]) + 4 * tris(P['lb_limb_' + l]) + tris(P['lb_tail_' + l]) + 2 * tris(P['lb_trunk_' + l]) + 2 * (tris(P['lb_lid_u_' + l]) + tris(P['lb_lid_d_' + l])) + 2 * tris(P['lb_hair_' + l]);
+const P = pack('lionturtle'), N = pack('shellnear'), haze = m => m, whole = l => 2 * tris(P['lb_head_' + l]) + 4 * tris(P['lb_limb_' + l]) + tris(P['lb_tail_' + l]) + 2 * tris(P['lb_trunk_' + l]) + 2 * (tris(P['lb_lid_u_' + l]) + tris(P['lb_lid_d_' + l])) + 2 * tris(P['lb_hair_' + l]) + tris(P['lb_brush_' + l]);
 const live = async (tier, o = {}) => { const s = stage(tier), B = await createBodies({ ...s, haze }); return { ...s, B, b: B.make({ level: B.level, ...o }) }; };
 
 test('sharp on a PC, light on a phone, very light far away', () => {
