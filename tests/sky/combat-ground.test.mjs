@@ -1,6 +1,7 @@
 // The quick map questions of a fight give the very same answers as the walking rules and the camera, on every fighting land.
 import test from 'node:test'; import assert from 'node:assert/strict';
 import { floorAt } from '../../web/sky/sim.js'; import { clear } from '../../web/sky/camera.js'; import { poseCourse } from '../../web/sky/kit.js';
+import { big } from '../../web/sky/camera.js';
 import { combatGround } from '../../web/sky/combat/profile_ground.js';
 let s = 41; const rand = () => (s = s * 16807 % 2147483647) / 2147483647;
 for (const land of ['isles', 'peak', 'castle']) test(land + ': floor and sight as in the slow way', async () => {
@@ -11,6 +12,20 @@ for (const land of ['isles', 'peak', 'castle']) test(land + ': floor and sight a
     const f = floorAt(C, a.x, a.z, a.y + .15); assert.equal(g.floor(a.x, a.z, a.y), f); if (Number.isFinite(f)) { land0++; a.y = f; } else none++;
     const fb = floorAt(C, b.x, b.z, b.y + .15); if (Number.isFinite(fb)) b.y = fb;
     const v = clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1; assert.equal(g.visible(a, b), v); v ? seen++ : blocked++;
+    if (v) assert.equal(g.visible(a, b, true), true);
   }
   assert.ok(blocked > 1000 && seen > 1000 && land0 > 1000 && none > 1000, [blocked, seen, land0, none].join());
+});
+
+// It used to stand still for ever when you leaned against a rock: the room round the rock hid you from every side.
+test('isles: who leans against a wall is seen from the open side, not through the wall', async () => {
+  const C = (await import('../../web/sky/places/isles.js')).makeCourse(); C.late?.(); const g = combatGround(C); let near = 0, blind = 0, behind = 0;
+  for (const s of C.solids.filter(s => s.kind === 'cyl' && big(s) && s.h > 2 && !s.move)) for (let i = 0; i < 12; i++) {
+    const a = i / 12 * 6.283, at = d => { const x = s.cx + Math.sin(a) * d, z = s.cz + Math.cos(a) * d; return { x, z, y: g.floor(x, z, s.cy - s.h + .4) }; };
+    const you = at(s.r + .27), open = at(s.r + 3), hid = at(-s.r - 1); if (![you, open, hid].every(q => s.cy - q.y >= 2)) continue;
+    if (C.near(you.x, you.z).some(q => q !== s && q.kind !== 'land' && q.cy > you.y + 1)) continue; // something else beside it
+    if (g.visible(open, you, true)) near++; else blind++;
+    if (g.visible(hid, you, true)) behind++;
+  }
+  assert.ok(near > 20, String(near)); assert.equal(blind, 0); assert.equal(behind, 0);
 });

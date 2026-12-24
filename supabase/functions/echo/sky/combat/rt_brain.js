@@ -165,13 +165,13 @@ export function fell(F, dead) {
 }
 export const last = (F, dead) => F.pack ? !F.enemies.some(q => q.hp && !q.helper) : dead === F.primary;
 
-// You walked away. A giant lets you go when it is 24 m behind you. Behind a wall, where none of them has seen you for twelve seconds, it is over too.
-const LOST = 12;
+// You walked away. A giant lets you go when it is 24 m behind you. Behind a wall, where none of them has seen you for nine seconds, it is over too.
+const LOST = 9;
 export function away(F) {
   F.blind = F.enemies.some(e => e.hp && e.sees !== false) ? 0 : (F.blind || 0) + DT;
   if (F.blind > LOST) return true;
   if (F.primary.boss) return dist(F.player, F.primary) > 24;
-  let near = 99; for (const e of F.enemies) if (e.hp) near = Math.min(near, dist(F.player, e));
+  let near = 99; for (const e of F.enemies) if (e.hp) near = Math.min(near, dist(F.player, e) + 3 * Math.max(0, Math.abs(e.y - F.player.y) - 3)); // SPEED: high above or below you is far away too
   F.gone = near > 16 ? (F.gone || 0) + DT : 0;
   return near > 22 || F.gone > 1.5;
 }

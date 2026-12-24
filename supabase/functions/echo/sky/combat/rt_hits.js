@@ -119,8 +119,8 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
   const crit = !secondary && F.rand() < st.crit;
   let scale = st.attack * (crit ? st.critDamage : 1) * (e.vulnerable || e.broken ? 1.3 : 1);
   if (h.rage && (skill || from === F.player)) scale *= h.rage.k; // SPELLS: how strong a spell is stands in its table, echo/rules/spells.js
-  if (element !== 'physical') scale *= 1 + st.elemental;
-  if (element === 'lightning') scale *= (e.wet ? 1.45 : 1) * (h.overcharge ? 1.3 : 1);
+  if (element !== 'physical') scale *= 1 + st.elemental * (skill ? 1 : .35); // SPEED: things that make an element stronger are for spells; a cut of a staff, a book or fire gets a third of it
+  if (element === 'lightning') scale *= (e.wet ? skill ? 1.45 : 1.1 : 1) * /* SPEED: a cut gets little of it: with a water friend a staff was done in half the time of every other weapon */ (h.overcharge ? 1.3 : 1);
   if (!secondary) {
     const trigger = name => react(F, e, name, element, skill);
     if (heavy && e.frost) { trigger('shatter'); scale *= 1.85; e.frost = 0; }
@@ -248,7 +248,7 @@ export function chain(F, first, skill, power) {
 
 export function hurt(F, s) {
   const h = F.hero, p = F.player, st = F.stats, e = s.source;
-  if (F.result || !e.hp || h.safe || !F.visible(e, p)) return false;
+  if (F.result || !e.hp || h.safe || !F.visible(e, p, true)) return false;
   // A sideways escape from the locked lane is still perfect if the invulnerable
   // window overlaps contact. Running clear before the dodge earns no bonus.
   // Contact of a charge is the moment the shoulder comes past you, not its start.
@@ -286,10 +286,28 @@ export function hurt(F, s) {
   return true;
 }
 
-const timers = ['wet', 'stun', 'broken', 'burn', 'ember', 'flinch', 'vulnerable', 'shock', 'frost', 'slow', 'gravity', 'wind', 'shadow', 'poison', 'nerve', 'firm'];
+const less = v => v - DT < 1e-8 ? 0 : v - DT; // as tick(), written out: this runs for every animal at every step
+function timers(e) { // SPEED
+  if (e.wet > 0) e.wet = less(e.wet);
+  if (e.stun > 0) e.stun = less(e.stun);
+  if (e.broken > 0) e.broken = less(e.broken);
+  if (e.burn > 0) e.burn = less(e.burn);
+  if (e.ember > 0) e.ember = less(e.ember);
+  if (e.flinch > 0) e.flinch = less(e.flinch);
+  if (e.vulnerable > 0) e.vulnerable = less(e.vulnerable);
+  if (e.shock > 0) e.shock = less(e.shock);
+  if (e.frost > 0) e.frost = less(e.frost);
+  if (e.slow > 0) e.slow = less(e.slow);
+  if (e.gravity > 0) e.gravity = less(e.gravity);
+  if (e.wind > 0) e.wind = less(e.wind);
+  if (e.shadow > 0) e.shadow = less(e.shadow);
+  if (e.poison > 0) e.poison = less(e.poison);
+  if (e.nerve > 0) e.nerve = less(e.nerve);
+  if (e.firm > 0) e.firm = less(e.firm);
+}
 export function tickStatuses(F, e) {
   const broken = e.broken;
-  tick(e, timers);
+  timers(e);
   slide(F, e);
   if (broken && !e.broken) e.stagger = 0;
   if (e.burn && !e.ember) {
