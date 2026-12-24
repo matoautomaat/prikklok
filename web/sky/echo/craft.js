@@ -49,6 +49,7 @@ export function createCraft({ w, C, me, p, fx, audio, ui, t, store, pack = null,
   }
   // the moment you have enough for one: a small lantern that opens the page. Once for every kind, until you had none again
   const could = {}; let ready = null; function enough() {
+    if (!store.state.started) return;
     const bag = store.state.bag; for (const k in LANTERNS) { const n = canMake(k, bag); if (n && !could[k] && !first) offer(k); could[k] = n > 0; if (ready?.kind === k && !n) ready.away(); } first = false;
   }
   function offer(kind) {

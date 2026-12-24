@@ -21,7 +21,6 @@ import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { HOMES, FINDS, SPOTS } from '../../web/sky/echo/rules/homes.js';
 import { createField } from '../../web/sky/echo/rules/field.js';
-import { catchingOf } from '../../web/sky/echo/rules/catch.js';
 
 const LIB = '/usr/lib/postgresql', BIN = process.env.POSTGRES_BIN || (existsSync(LIB) ? join(LIB, readdirSync(LIB).sort((a, b) => b - a)[0], 'bin') : '');
 const js = process.env.POSTGRES_JS ? pathToFileURL(process.env.POSTGRES_JS).href : 'postgres', postgres = (await import(js).catch(() => null))?.default;
@@ -141,11 +140,11 @@ T('a whole visit gives the same answers on Postgres as in memory', async () => {
 // the second round: fights turn by turn, lanterns, stones, temples
 async function outing(P) {
   const out = [], go = async (...x) => { const a = await P.do(...x); out.push(a); return a; };
-  const fight = async (args, plan = () => null) => { const a = await go('fight', args, 30000), F = createField({ seed: a.seed, mine: a.mine, theirs: a.theirs, kind: a.kind, skill: a.skill, catching: a.luck && catchingOf(a.luck) }); while (!F.done) F.act(plan(F) ?? F.advice()); const e = await go('fightEnd', { fight: a.fight, choices: F.log }, 40000); assert.equal(e.how, F.result.how); return { a, F, e }; };
+  const fight = async (args, plan = () => null) => { const a = await go('fight', args, 30000), F = createField({ seed: a.seed, mine: a.mine, theirs: a.theirs, kind: a.kind, skill: a.skill }); assert.ok(!a.luck, 'no lantern in a fight'); while (!F.done) F.act(plan(F) ?? F.advice()); const e = await go('fightEnd', { fight: a.fight, choices: F.log }, 40000); assert.equal(e.how, F.result.how); return { a, F, e }; };
   await go('hello'); await go('start', { species: 'bambas' });
   while (P.state.creatures.length < 3 && P.state.bag.lanterns.paper) await go('catch', { wild: wilds(P, common)[0].id, lantern: 'paper' });
   await go('gather', { ids: ['s_meadow_reed1', 's_meadow_reed2', 's_meadow_quartz1', 's_meadow_quartz2'], by: P.state.creatures[0].id }); await go('craft', { make: 'paper', n: 2 });
-  for (let n = 0; n < 3; n++) { const w = wilds(P, w => common(w) && w.level < 5)[0], { a } = await fight({ wild: w.id }, F => (n && F.need === 'choice' && F.foe.left < 0.6 && F.log.filter(c => c.lantern).length < P.state.bag.lanterns.paper ? { lantern: 'paper' } : null)); if (P.state.beat && P.state.bag.lanterns.paper) await go('catch', { wild: a.vs, lantern: 'paper' }); await go('rest'); }
+  for (let n = 0; n < 3; n++) { const w = wilds(P, w => common(w) && w.level < 5)[0]; await fight({ wild: w.id }); await go('rest'); }
   const c = P.state.creatures[0]; await go('team', { party: P.state.party.slice().reverse(), moves: { [c.id]: ['leafbrush', 'bamboostorm'] } }); await go('scan', { id: c.id }); await fight({ trainer: 'meadow.easy' }); await go('trial', { id: 'run_meadow', ms: 30500 }); await go('feed', { id: c.id }); await go('hello');
   return out;
 }
