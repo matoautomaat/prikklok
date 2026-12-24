@@ -312,7 +312,7 @@ export async function createWorld(canvas, { tier = 'medium', preloadIsles = true
       if (!o.isMesh || !o.geometry || o.isSkinnedMesh || o.isInstancedMesh || o.isBatchedMesh || !o.frustumCulled || !o.geometry.attributes.position) return; if (!o.geometry.boundingSphere) o.geometry.computeBoundingSphere();
       const b = o.geometry.boundingSphere, r = b.radius * o.matrixWorld.getMaxScaleOnAxis(); V.copy(b.center).applyMatrix4(o.matrixWorld); const d = Math.hypot(V.x - now.x, V.z - now.z);
       if (o.castShadow && (r < 1.5 && d > 8 || name !== 'high' && d - r > 11)) { o.castShadow = false; spared.add(o); }
-      if (name !== 'high' && d > 24 && r < SPECK * d) { specks.set(o, o.layers.mask); o.layers.mask = 0; } });
+      if (name !== 'high' && d > 24 && r < SPECK * d && o.layers.mask) { specks.set(o, o.layers.mask); o.layers.mask = 0; } });
   }
   // A chest in eleven drawings is drawn wherever you look, for three.js does not know where it is: in a fight only when it is in the picture.
   function unpack() {
