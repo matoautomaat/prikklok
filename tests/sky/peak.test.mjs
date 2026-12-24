@@ -100,3 +100,12 @@ test('with your back to the mountain the lens has the open air behind it', () =>
 test('every rope lift and every place before a giant has a floor', () => {
   for (const [k, q] of [...Object.entries(C.plan.lifts).map(([k, q]) => [k, { x: q.x + sin(q.yaw) * 1.3, y: q.y, z: q.z + cos(q.yaw) * 1.3 }]), ...C.guards.map(g => [g.id, g.stand]), ...C.plan.rests.map(q => [q.key, q])]) { place(q.x, q.y + 0.05, q.z); assert.ok(p.ground && !(p.dead > 0) && hypot(p.x - q.x, p.z - q.z) < 0.7 && abs(p.y - q.y) < 0.6, `${k}: ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); }
 });
+test('the pit between the halls has walls: nobody walks on into the rock, and you can jump out again', () => {
+  const F = [C.inside(-5, -9, -5)]; assert.equal(F[0], 'gap');
+  for (const [x, z] of [[-5.6, -6.2], [-8.8, -5.6], [-3, -4.8]]) for (let k = 0; k < 16; k++) { const a = k * PI / 8 + 0.13; place(x, -5.5, z); for (let t = 0; t < 5; t += DT) { run(sin(a), cos(a)); step(); if (p.ground && p.y < -12) assert.ok(p.x > -9 && p.x < 0 && p.z > -10 && p.z < 0, `under the floor of a hall, inside the rock, at ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); } }
+  let out = 0; for (let k = 0; k < 24 && !out; k++) for (const j2 of [0.35, 0.45]) { place(-4.7, -12.5, -5.3); for (let t = 0; t < 4; t += DT) { run(sin(k * PI / 12), cos(k * PI / 12)); I.jump = t > 0.3 && t < 0.58 || t > 0.3 + j2 && t < 3; step(); if (p.ground && p.y > -9.4) { out++; break; } } } assert.ok(out, 'no way out of the pit');
+});
+test('who runs off the edge of the turtle never stands on something nobody sees', () => {
+  let n = 0, off = 0; for (let i = 0; i < 48; i++) { const a = i * PI / 24; let r = 40; while (floorAt(C, M[0] + r * sin(a), r * cos(a), 1) > -3 && r < 90) r += 0.5; place(M[0] + (r - 3) * sin(a), 1.5, (r - 3) * cos(a)); if (!p.ground || p.y < -2) continue; n++; let low = 0; for (let t = 0; t < 7; t += DT) { run(sin(a), cos(a)); step(); if (p.dead > 0) break; if (p.y < -6) low = 1; assert.ok(!(p.ground && p.y < -6), `stands at ${[p.x, p.y, p.z].map(v => v.toFixed(1))}`); } off += low; }
+  assert.ok(n > 30 && off > 15, `${off} of ${n} fell`);
+});
