@@ -82,3 +82,8 @@ test('three minutes at the figure is no problem, walking away ends it by itself'
   for (let i = 0; i < 600 && !F.result; i++) d.step({ x: -1, z: .2 });
   assert.equal(F.result, 'escape'); assert.ok(p.x < 0);
 });
+
+test('a controller counts as a hand on the game: its buttons and sticks say so, and X strikes instead of sliding next to an animal', async () => {
+  const { readFileSync } = await import('node:fs'), read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
+  assert.match(read('main.js'), /input\.busy\) G\.hand = real/); assert.match(read('input.js'), /b\(2\) && !root\.classList\.contains\('rt-near'\)/);
+});
