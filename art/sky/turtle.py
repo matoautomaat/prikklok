@@ -201,10 +201,10 @@ def turn(prof, at, cols, seg=9, a0=0, a1=TAU, squash=(1, 1)):
     prof = A(*prof).reshape(-1, 2); th = np.linspace(a0, a1, seg + 1); P = np.stack([prof[:, :1] * np.cos(th) * squash[0], prof[:, 1:] * np.ones((1, seg + 1)), prof[:, :1] * np.sin(th) * squash[1]], -1); a = np.gradient(P, axis=0); b = np.stack([-np.sin(th), 0 * th, np.cos(th)], -1)[None]; N = unit(np.cross(a, b * np.ones_like(P))); k = np.sign((N * (P - [0, prof[:, 1].mean(), 0])).sum()) or 1; N *= k; m, n = P.shape[:2]; I = np.arange(m * n).reshape(m, n)
     T = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); X = P.reshape(-1, 3); w = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); keep = np.linalg.norm(w, axis=1) > 1e-6; T = np.where((np.einsum('ij,ij->i', w, N.reshape(-1, 3)[T].sum(1)) < 0)[:, None], T[:, ::-1], T)[keep]; cols = np.asarray(cols, float); C = np.repeat(cols[:, None], n, 1).reshape(-1, 3) if cols.ndim == 2 else np.tile(cols, (m * n, 1)); return X + A(*at), N.reshape(-1, 3), C, T
 def far_body(tone):
-    """the shell in one light piece. The animal in it is alive, also far away: lb_*_f of lion.py, echo/turtle_body.js"""
-    n = '_far'; OUT.pop(n, None); shell(n, PLATES * 2, (np.r_[3, 5, 7, 9, 11], np.r_[1, 3, 6]), kind='skin', tone=tone); r = OUT.pop(n)['skin']; r[2] = r[0][:, [0, 1]] * SCALE / 40; r[2] = r[2] - np.floor(r[2].min(0)); return r
+    """the shell in one light piece, the same form as the near one (carapace.py). The animal in it is alive, also far away: lb_*_f of lion.py, echo/turtle_body.js"""
+    import carapace as K; P, N, _, C, F = K.far(tone); U = P[:, [0, 1]] / 40; return [P / SCALE, N, U - np.floor(U.min(0)), np.clip(C, 0, 1), F]
 # where the parts hang on the shell (travel.js has the same numbers): shoulders [at, yaw, roll, size, side]
-HEAD = [A(80, -9.5, 0)]; TAIL = [A(-83, -10.5, 0)]
+HEAD = [A(80, -9.5, 0)]; TAIL = [A(-80, -11, 0)]
 LEGS = [(A(50, -10, 49), -.95, -.16, 1.0, 1), (A(50, -10, -49), .95, -.16, 1.0, -1), (A(-52, -11, 46), -2.25, -.2, .84, 1), (A(-52, -11, -46), 2.25, -.2, .84, -1)]
 def wrist(a, yaw, roll, k): d = A(math.cos(yaw) * math.cos(roll), math.sin(roll), -math.sin(yaw) * math.cos(roll)); return a + d * 25 * k
 def far(key, tone, build):

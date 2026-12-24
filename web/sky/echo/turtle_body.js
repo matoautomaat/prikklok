@@ -11,7 +11,7 @@ import { picture, once, sheet } from '../fetch.js';
 const S = 8, PI = Math.PI, mix = (a, b, k) => a + (b - a) * k, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = u => u * u * (3 - 2 * u), ramp = (a, b, x) => soft(clamp((x - a) / (b - a)));
 const url = p => new URL(p, import.meta.url).href;
 // open: how far the jaw turns to shut. The other numbers are the same as in turtle_head.py (metres): the joints of the neck, the head on it, the hinge of the jaw, the eyes (slant: the outer corner stands higher), the ears and a nostril
-export const JOINT = { n0: [-6, -3, 0], n1: [12, -1, 0], n2: [26, 4, 0], head: [38, 11, 0], hinge: [38.5, 9.5, 0], eye: [49.2, 14.9, 4.45], er: 1.45, slant: 0.20, ear: [35.9, 15.4, 9.6], nose: [57.6, 9.8, 2.5], open: 0.28 };
+export const JOINT = { n0: [-6, -3, 0], n1: [12, -1, 0], n2: [26, 4, 0], head: [38, 11, 0], hinge: [38.5, 9.5, 0], eye: [49.2, 14.9, 4.45], er: 1.45, slant: 0.20, ear: [35.9, 15.4, 9.6], nose: [57.6, 9.8, 2.5], open: 0.30 };
 export const LIMB = [0, 14, 27, 35], TAILS = [0, -12, -23, -33]; // shoulder, elbow, wrist, toes; the four joints of the tail
 // a turtle of size 1: where neck, limbs and tail come out of the shell. legs: x, y, z, yaw, roll, size, side
 export const BODY = { neck: [86, -9.5, 0, 1, 0], legs: [[50, -19, 46, -0.92, -0.10, 1.2, 1], [50, -19, -46, 0.92, -0.10, 1.2, -1], [-52, -19, 44, -2.25, -0.10, 1.05, 1], [-52, -19, -44, 2.25, -0.10, 1.05, -1]], tail: [-80, -11, 0, 1], pace: 0.60, turn: 1.15, trunk: true };
@@ -47,14 +47,14 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
       float h1(float n) { return fract(sin(n * 91.7) * 4373.1); } float ns(float x) { float i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(h1(i), h1(i + 1.0), f); }
       void main() {
         vec3 p = normalize(vP), e = normalize(vE), g = normalize(uGaze), u = normalize(cross(vec3(0.0, 1.0, 0.0), g)), v = cross(g, u);
-        vec3 r = refract(-e, p, 0.74); float dz = dot(p, g), t = (0.70 - dz) / min(dot(r, g), -0.12); vec3 q = p + r * max(t, 0.0); vec2 k = vec2(dot(q, u), dot(q, v)); float d = length(k) / 0.62, a = atan(k.y, k.x); // where the look through the wet front meets the ring
-        float in_ = smoothstep(0.735, 0.79, dz), pu = mix(0.30, 0.45, uWide), fib = ns(a * 11.0 + 40.0) * 0.6 + ns(a * 27.0 + 90.0) * 0.4, ringy = ns(d * 9.0 + fib * 2.0);
-        vec3 iris = mix(vec3(0.27, 0.13, 0.022), vec3(0.72, 0.37, 0.055), smoothstep(0.9, 0.42, d + 0.22 * (fib - 0.5))); iris = mix(iris, vec3(0.60, 0.46, 0.12), 0.25 * smoothstep(0.62, 0.40, d)) * (0.70 + 0.50 * fib) * (0.88 + 0.24 * ringy); iris *= mix(1.0, 0.22, smoothstep(0.80, 1.02, d)); iris *= 1.0 - 0.93 * smoothstep(pu + 0.05, pu - 0.03, d);
+        vec3 r = refract(-e, p, 0.74); float dz = dot(p, g), t = (0.70 - dz) / min(dot(r, g), -0.12); vec3 q = p + r * max(t, 0.0); vec2 k = vec2(dot(q, u), dot(q, v)); float d = length(k) / 0.76, a = atan(k.y, k.x); // where the look through the wet front meets the ring
+        float in_ = smoothstep(0.62, 0.69, dz), pu = mix(0.30, 0.45, uWide), fib = ns(a * 11.0 + 40.0) * 0.6 + ns(a * 27.0 + 90.0) * 0.4, ringy = ns(d * 9.0 + fib * 2.0);
+        vec3 iris = mix(vec3(0.27, 0.13, 0.022), vec3(0.60, 0.31, 0.055), smoothstep(0.9, 0.42, d + 0.22 * (fib - 0.5))); iris = mix(iris, vec3(0.60, 0.46, 0.12), 0.25 * smoothstep(0.62, 0.40, d)) * (0.70 + 0.50 * fib) * (0.88 + 0.24 * ringy); iris *= mix(1.0, 0.22, smoothstep(0.80, 1.02, d)); iris *= 1.0 - 0.93 * smoothstep(pu + 0.05, pu - 0.03, d);
         iris *= 0.72 + 0.75 * clamp(dot(vec2(dot(skSun, normalize(vN)), 0.0), vec2(1.0, 0.0)), 0.0, 1.0); // the light gathers at the far side
         vec3 white = mix(vec3(0.060, 0.028, 0.014), vec3(0.030, 0.014, 0.009), smoothstep(0.62, 0.15, dz)); // an animal shows no white white *= 0.9 + 0.2 * ns(p.y * 30.0 + p.z * 17.0);
         vec3 c = mix(white, iris, in_), n = normalize(vN), w = normalize(cameraPosition - vW); float li = clamp(dot(n, skSun) * 0.6 + 0.4, 0.0, 1.0);
         c *= mix(skShade * 0.55 + skUp * 0.28, skSunCol * 0.95 + skUp * 0.18, li); c *= mix(0.20, 1.0, smoothstep(0.62, -0.05, p.y + uLid * 0.8 - 0.05)); // the shadow of the lid
-        vec3 b = reflect(-w, n); float s = max(dot(b, skSun), 0.0); c += skSunCol * (pow(s, 220.0) * 2.6 + pow(s, 26.0) * 0.16); vec3 h = normalize(vec3(0.35, 0.80, 0.45)); c += mix(skUp, vec3(1.0), 0.35) * smoothstep(0.982, 0.993, dot(p, normalize(g + u * 0.24 + v * 0.30))) * (0.66 - 0.40 * skNight); c += skUp * pow(1.0 - max(dot(n, w), 0.0), 3.0) * 0.30 * smoothstep(-0.2, 0.7, b.y);
+        vec3 b = reflect(-w, n); float s = max(dot(b, skSun), 0.0); c += skSunCol * (pow(s, 420.0) * 1.5 + pow(s, 26.0) * 0.16); vec3 h = normalize(vec3(0.35, 0.80, 0.45)); c += mix(skUp, vec3(1.0), 0.35) * smoothstep(0.982, 0.993, dot(p, normalize(g + u * 0.24 + v * 0.30))) * (0.66 - 0.40 * skNight); c += skUp * pow(1.0 - max(dot(n, w), 0.0), 3.0) * 0.30 * smoothstep(-0.2, 0.7, b.y);
         c += vec3(0.30, 0.24, 0.08) * skNight * in_ * smoothstep(pu + 0.02, pu - 0.10, d) * (0.25 + 0.75 * pow(max(dot(g, normalize(e)), 0.0), 4.0)); // at night the eye of a cat gives a little light back
         gl_FragColor = vec4(skFog(c, vW), 1.0); ${look.glsl.end} }` });
 

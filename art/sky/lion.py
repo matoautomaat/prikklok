@@ -18,7 +18,14 @@ B.use(softbody); C, EYE = H.C, H.EYE
 FAST = '--fast' in sys.argv
 def opt(n, d): return type(d)(sys.argv[sys.argv.index(n) + 1]) if n in sys.argv else d
 SIZE = opt('--size', 2048)
-def paint(name, P, N, D, O): return H.paint(P, N, D, O) if name == 'head' else H.lid_paint(P, N) if name.startswith('lid') else B.paint(name, P, N, D, O)
+def _paint(a): return paint_(*a)
+def paint(name, P, N, D, O):
+    """in pieces, on more than one core"""
+    n = 20000
+    if len(P) < 2 * n: return paint_(name, P, N, D, O)
+    with get_context('fork').Pool(4) as p: R = p.map(_paint, [(name, P[i:i + n], N[i:i + n], {k: v[i:i + n] for k, v in D.items()}, O[i:i + n]) for i in range(0, len(P), n)], 1)
+    return np.concatenate([a for a, _ in R]), np.concatenate([b for _, b in R])
+def paint_(name, P, N, D, O): return H.paint(P, N, D, O) if name == 'head' else H.lid_paint(P, N) if name.startswith('lid') else B.paint(name, P, N, D, O)
 
 # ------------------------------------------------------------------ nets, laid flat, in three levels
 def flat(parts, margin):

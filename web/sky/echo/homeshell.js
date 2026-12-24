@@ -6,7 +6,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 
 const S = 8, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)), soft = u => u * u * (3 - 2 * u);
-// the middle in the world, the way it looks (0 = +x), half its length and width: the same numbers as in homeshell.py
+// its plates wear the paint of the great shell (scute.webp). The middle in the world, the way it looks (0 = +x), half its length and width: the same numbers as in homeshell.py
 export const PLACE = { x: 20, y: 0, z: -8, yaw: -Math.PI / 2 + 0.1, hl: 182, hw: 152 };
 const BACK = 1.05; // how far it can turn its face to you
 export const NECK = { x: 178, y: -50, z: 0, k: 2.1, lift: 0.36 }; // where the neck comes out, the size of the head, and how it is held up
@@ -20,7 +20,7 @@ export async function createHomeShell({ T, look, pieces, at = 0 }) {
   await pieces.add('homeshell', {}, false); if (!pieces.has('hs_shell')) throw new Error('homeshell: empty');
   const group = new THREE.Group(); group.name = 'homeshell'; group.position.set(PLACE.x, PLACE.y, PLACE.z); group.rotation.y = PLACE.yaw;
   const hazeOf = { id: 'home', value: { value: new THREE.Vector4(60, 900, -21, -88) } };
-  const shell = new THREE.Mesh(pieces.parts('hs_shell')[0].geometry, T.haze(T.M.shell, hazeOf)); shell.scale.setScalar(S * 2); shell.name = 'shell'; group.add(shell);
+  const shell = new THREE.Mesh(pieces.parts('hs_shell')[0].geometry, T.haze(T.M.scute || T.M.shell, hazeOf)); shell.scale.setScalar(S * 2); shell.name = 'shell'; group.add(shell);
   // the animal: the same living body as the other turtles (turtle_body.js), more than twice as large and even slower
   const body = T.B.make({ level: 'm', veil: hazeOf, puffs: true, seed: 5, spec: { brush: false, neck: [NECK.x, NECK.y, NECK.z, NECK.k, NECK.lift], legs: LEGS, tail: TAIL, pace: 0.34, turn: BACK, trunk: false } }); group.add(body.group);
 
