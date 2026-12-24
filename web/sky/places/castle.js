@@ -122,7 +122,7 @@ export function makeCourse({ level = 2 } = {}) {
   whale(21, 73, -16.4, -0.3, 1, 15, (t, o) => { o.z += 1.5 * wave(t, 15, 0.5); });
   whale(30.6, 73.5, -11, 0.2, 1.05, 12, (t, o) => { o.x += 1.3 * wave(t, 12, 0.1); });
   const old = { x: 41, y: 73.8, z: -6.6, yaw: -2.09, k: 2.35, wide: 1.7 }, head = [old.x + 4.4 * Math.cos(old.yaw), old.z - 4.4 * Math.sin(old.yaw)]; whale(old.x, old.y, old.z, old.yaw, old.k, 24, (t, o) => { o.y += 0.25 * wave(t, 24); }, { wide: old.wide });
-  const LW = K.lift(head[0], head[1], 1.5, old.y - 0.5, 81.5, { v: 9, look: 'steam' }); go(LW, { lift: true });
+  const LW = K.lift(head[0], head[1], 1.5, old.y - 0.5, 81.5, { v: 9, look: 'steam', hover: true }); go(LW, { lift: true });
   // these four are the hard bit: each lies higher than the one before, and they rise and sink like breathing. Jump when you are up and she is down; then, from the highest, one long glide to the grass
   whale(31, 76.8, 5, 3.0, 1.05, 12, (t, o) => { o.y += 0.9 * wave(t, 12, 0.4); });
   whale(20.4, 78.8, 5.4, 3.4, 0.95, 12, (t, o) => { o.y += 1 * wave(t, 12, 0.9); o.z += 0.8 * wave(t, 12, 0.1); });

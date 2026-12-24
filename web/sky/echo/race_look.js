@@ -51,7 +51,7 @@ export function createGong(X, { gaze } = {}) { // gaze(s): the land makes the le
   const pop = (text, isWord) => { count.textContent = text; count.className = 'rc-count is-on' + (isWord ? ' is-word' : ''); void count.offsetWidth; count.classList.add('is-in'); };
 
   const R = createRace({
-    start: S.start, finish: S.finish, me: p, common: () => X.store?.now?.() ?? Date.now(), free: () => X.play?.() !== false, best: () => save.best?.(K) ?? null, keep: s => save.beat?.(K, s),
+    start: S.start, finish: S.finish, me: p, wait: 0.5, common: () => X.store?.now?.() ?? Date.now(), free: () => X.play?.() !== false, best: () => save.best?.(K) ?? null, keep: s => save.beat?.(K, s),
     on: {
       beat(n) { if (n === 3) { struck = 0; card = 0; word = 0; gaze?.(COUNT - 0.8); play('gong', { at: [S.start.x, S.start.y + 1.2, S.start.z], or: 'check' }); X.input?.tick?.(16); num.textContent = time(0); had.textContent = R.had == null ? '' : tell('race.best', { s: time(R.had) }); had.style.display = R.had == null ? 'none' : ''; people(); } else { play('beat'); X.input?.tick?.(8); } pop(String(n)); marks(); },
       go() { play('beat', { pitch: 1.5 }); X.input?.tick?.(20); pop(tell('race.climb'), true); word = 0.8; people(); marks(); },
@@ -87,7 +87,7 @@ export function createGong(X, { gaze } = {}) { // gaze(s): the land makes the le
     update(dt) {
       R.update(); if (R.phase === 'count') ready(dt); if (word > 0 && (word -= dt) <= 0) marks(); if (card > 0 && (card -= dt) <= 0) { R.close(); marks(); }
       if (R.phase === 'run') { const q = time(R.s); if (q !== shown) num.textContent = shown = q; }
-      struck += dt; const far = hypot(p.x - S.start.x, p.z - S.start.z), see = far < 95 && Math.abs(p.y - S.start.y) < 60; group.visible = see; if (see) { disc.rotation.x = struck < 7 ? 0.42 * sin(struck * 5.2) * exp(-struck * 0.62) : 0; if (group.children[0]) group.children[0].castShadow = far < 40; }
+      struck += dt; const far = hypot(p.x - S.start.x, p.z - S.start.z), see = far < 140 && Math.abs(p.y - S.start.y) < 130; group.visible = see; if (see) { disc.rotation.x = struck < 7 ? 0.42 * sin(struck * 5.2) * exp(-struck * 0.62) : 0; if (group.children[0]) group.children[0].castShadow = far < 40; }
       const d = hypot(p.x - S.start.x, p.z - S.start.z), b = save.best?.(K); near = R.near && p.ground && R.phase !== 'count' && !(R.phase === 'run' && R.s < 6) ? /* just away: no button under your thumb */ { id: 'gong' + (R.phase === 'run' ? 2 : ''), d: max(0.4, d - 1), x: S.start.x, z: S.start.z, at: null, icon: 'flag', label: tell(R.phase === 'run' ? 'race.again' : 'race.go'), name: b && R.phase !== 'run' ? tell('race.best', { s: time(b) }) : undefined, use: () => R.press() } : null;
     },
     where: () => ({ x: S.start.x + sin(S.start.yaw || 0) * 2, y: S.start.y, z: S.start.z + cos(S.start.yaw || 0) * 2, yaw: PI + (S.start.yaw || 0) }), // for the tests: ?at=gong
