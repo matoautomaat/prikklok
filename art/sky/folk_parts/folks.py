@@ -107,4 +107,4 @@ def sword(p, lo):
 def visitor(lo, who): return ready('visitor%d' % who, lo)
 def keeper(lo): return ready('keeper', lo)
 def ready(who, lo):
-    r = made(who); q = r['~' if lo else '']; P = {k: q[k] for k in 'VFUWNC'}; P['U'] = cellv(who, P['U']); return P, [A(*b) for b in r['rest']]
+    r = made('whole_' + who); q = r['~' if lo else '']; P = {k: q[k] for k in 'VFUWNC'}; P['U'] = cellv(who, P['U']); return P, [A(*b) for b in r['rest']]

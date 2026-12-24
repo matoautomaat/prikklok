@@ -110,7 +110,7 @@ def one(who):
         g = q['C'][:, 1:3].mean(1); a = np.clip((-.55 + np.sqrt(.3025 + 1.8 * np.clip(g, 0, 1))) / .9, 0, 1); t = tone_of(who, q['U']); R['~' if lo else ''] = dict(V=q['V'], F=q['F'], N=q['N'], U=q['U'], W=W / np.maximum(W.sum(1, keepdims=True), 1e-9), C=np.stack([a, t / 10., np.zeros(len(a)), q['C'][:, 3]], 1), cell=who)
         if who in HEADS: R['~' if lo else '']['U'] = q['U'] * np.array([680 / 296, 1])
     if rest is not None: R['rest'] = rest.tolist()
-    np.save(f'{KEEP}/{who if who not in HEADS else "head_" + who}.npy', R, allow_pickle=True); return who, len(R['']['F']), len(R['']['V']), len(R['~']['F']), len(R['~']['V'])
+    np.save(f'{KEEP}/{("head_" if who in HEADS else "whole_") + who}.npy', R, allow_pickle=True); return who, len(R['']['F']), len(R['']['V']), len(R['~']['F']), len(R['~']['V'])
 if __name__ == '__main__':
     from concurrent.futures import ProcessPoolExecutor
     with ProcessPoolExecutor(3) as pool:
