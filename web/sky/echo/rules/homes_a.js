@@ -123,7 +123,7 @@ export const HOMES_A = [
     print: { kind: 'hoof', color: '#5b4a86', size: 0.24 }, call: { name: 'note', n: 4, on: 'bl', vol: 0.6 },
     steps: [
       { kind: 'follow', marks: [[1.1, -46], [1.3, -51.4], [1.7, -57], [2.4, -60.8]], r: 2.2, say: null },
-      { kind: 'place', things: [{ at: [7.7, -61.6] }], holes: [{ at: PODS[2].at, takes: 0, up: 1.02 }], r: 1.7, keeps: 'pod', say: ['Er is een klok van zijn steel gevallen.', '有一个铃铛从花茎上掉下来了。'] },
+      { kind: 'place', things: [{ at: [7.7, -61.6] }], holes: [{ at: PODS[2].at, takes: 0, up: 1.55 }], r: 1.7, keeps: 'pod', say: ['Er is een klok van zijn steel gevallen.', '有一个铃铛从花茎上掉下来了。'] },
       { kind: 'repeat', spots: PODS, tune: [0, 2, 1], r: 1.7, keeps: 'bloom', say: ['Klein, groot of lang: elke klok klinkt anders. Speel hem na.', '小的、大的、长的，每个铃铛声音都不一样。跟着它敲吧。'] },
     ],
     again: [

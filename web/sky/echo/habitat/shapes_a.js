@@ -2,7 +2,7 @@
 // float, cloth in the wind. Everything out of numbers: nothing to load.
 import * as THREE from '../../../vendor/three-0.188.0/three-wok.min.js';
 import { maker } from '../finds_shapes.js';
-import { hex, blend, sheet, stone, leaf } from './shells.js';
+import { hex, blend, sheet, stone } from './shells.js';
 const { sin, cos, PI, min, max, hypot } = Math;
 export const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, pop = k => { k = clamp(k) - 1; return 1 + 2.4 * k * k * k + 1.4 * k * k; }, part = (k, a, b) => clamp((k - a) / (b - a));
 export const V3 = (x, y, z) => new THREE.Vector3(x, y, z), curve = l => new THREE.CatmullRomCurve3(l.map(p => V3(...p)));
@@ -31,10 +31,13 @@ export function branch(m, pts, r, dark, light, { thin = 0.5, sides = 7, seg = 9,
 }
 // a stalk of bamboo from the origin up, h high, with rings; open: you look into it
 export function bamboo(m, { h = 1, r = 0.06, at = [0, 0, 0], turn = [0, 0, 0], light = hex('#b9cf6a'), dark = hex('#6f9440'), open = false, joints = Math.max(1, Math.round(h / 0.34)) } = {}) {
-  m.add(sheet(9, joints * 3, (u, v, V) => { const a = u * PI * 2, f = (v * joints) % 1, k = r * (1 + 0.13 * max(0, 1 - min(f, 1 - f) * 9)); V.set(cos(a) * k, v * h, sin(a) * k); }), (a, b, c, raw) => { const f = (raw.y / h * joints) % 1, e = min(f, 1 - f); return blend(blend(dark, light, 0.35 + raw.x / r * 0.35 + 0.25), hex('#eef0b8'), e < 0.05 ? 0.7 : 0); }, { at, turn });
+  m.add(sheet(7, joints * 2 + (joints < 4 ? 1 : 0), (u, v, V) => { const a = u * PI * 2, f = (v * joints) % 1, k = r * (1 + 0.13 * max(0, 1 - min(f, 1 - f) * 9)); V.set(cos(a) * k, v * h, sin(a) * k); }), (a, b, c, raw) => { const f = (raw.y / h * joints) % 1, e = min(f, 1 - f); return blend(blend(dark, light, 0.35 + raw.x / r * 0.35 + 0.25), hex('#eef0b8'), e < 0.05 ? 0.7 : 0); }, { at, turn });
   if (!open) m.add(new THREE.CircleGeometry(r, 9), '#eee3a8', { at: [at[0], at[1], at[2]], turn: [turn[0] - PI / 2, turn[1], turn[2]], size: [1, 1, 1] }); return m;
 }
-export const sprig = (m, x, y, z, yaw, s, c1 = hex('#5c9440'), c2 = hex('#b5d96b'), n = 4) => { for (let i = 0; i < n; i++) m.add(leaf(0.16, 0.14), (a, b, c, raw) => blend(c1, c2, raw.z * 0.8 + 0.1), { at: [x, y, z], size: [s, s, s * (0.8 + 0.3 * (i % 2))], turn: [0.35 + 0.25 * sin(i * 2.1), yaw + (i - (n - 1) / 2) * 0.62, 0] }); return m; };
+const blade = (w, bow) => sheet(2, 4, (u, v, V) => { const q = (u - 0.5) * 2, half = w * sin(PI * Math.pow(v, 0.8)); V.set(q * half, bow * sin(v * PI) - 0.05 * q * q, v); }); // a leaf for where there are many
+export const sprig = (m, x, y, z, yaw, s, c1 = hex('#5c9440'), c2 = hex('#b5d96b'), n = 4) => { for (let i = 0; i < n; i++) m.add(blade(0.16, 0.14), (a, b, c, raw) => blend(c1, c2, raw.z * 0.8 + 0.1), { at: [x, y, z], size: [s, s, s * (0.8 + 0.3 * (i % 2))], turn: [0.35 + 0.25 * sin(i * 2.1), yaw + (i - (n - 1) / 2) * 0.62, 0] }); return m; };
+// a crystal from the origin up, 1 high
+export const gem = (r = 0.2, n = 6) => { const g = new THREE.CylinderGeometry(r * 0.86, r, 0.72, n, 1, true).toNonIndexed(), c = new THREE.ConeGeometry(r * 0.86, 0.28, n, 1, true).toNonIndexed(); g.translate(0, 0.36, 0); c.translate(0, 0.86, 0); const o = new THREE.BufferGeometry(); for (const k of ['position', 'normal', 'uv']) { const a = [...g.attributes[k].array, ...c.attributes[k].array]; o.setAttribute(k, new THREE.Float32BufferAttribute(a, k === 'uv' ? 2 : 3)); } g.dispose(); c.dispose(); o.computeVertexNormals(); return o; };
 // a mushroom cap of radius 1 that opens downward, its rim at y = 0; spots painted by the caller through ink(a, r)
 export const cap = (tall = 0.72, nu = 22, nv = 8) => sheet(nu, nv, (u, v, V) => { const a = u * PI * 2, b = v * PI * 0.56, r = sin(b) / sin(PI * 0.5), y = cos(b) * tall; V.set(sin(a) * r * (1 + 0.03 * sin(a * 5) * v), max(y, -0.09) + 0.02 * sin(a * 3) * v, cos(a) * r * (1 + 0.03 * sin(a * 5) * v)); });
 
@@ -72,8 +75,8 @@ export function motes(B, U, list) {
       }` })), o = new THREE.Points(g, m); o.frustumCulled = false; o.renderOrder = 5; o.name = 'home lights'; o.visible = false; B.G.add(o); return { mesh: o, set(k) { u.k.value = k; o.visible = k > 0; } };
 }
 // ---------------------------------------------------------------- silk or a flag: 1 long to +z, 1 high, hanging from y = 0. wave(o, T, wind 0..1, seed) moves it
-export function cloth(nu = 12, nv = 3) { const g = sheet(nu, nv, (u, v, V) => V.set(0, -v, u)); g.userData.p0 = g.attributes.position.array.slice(); return g; }
+export function cloth(tint, { nu = 12, nv = 3, long = 1, high = 0.4 } = {}) { const g = maker().add(sheet(nu, nv, (u, v, V) => V.set(0, -v, u)), (x, y, z, raw) => tint(raw.z, -raw.y)).done(); g.userData = { p0: g.attributes.position.array.slice(), long, high }; g.boundingSphere = new THREE.Sphere(V3(0, 0, 0), long * 1.3); return g; }
 export function wave(g, T, wind, seed = 0, taper = 0) { // wind 0: it hangs down; 1: it streams out
-  const P = g.attributes.position, A = g.userData.p0; for (let i = 0; i < P.count; i++) { const v = -A[i * 3 + 1], u = A[i * 3 + 2], b = u * (1 - wind), y = -v * (1 - taper * u) * (0.35 + 0.65 * wind) - v * 0.3 * (1 - wind), sway = sin(u * 7 - T * (2.4 + 2 * wind) + seed) * 0.13 * u * (0.35 + 0.65 * wind); P.setXYZ(i, sway + v * 0.05 * sin(T + seed), y - b * 0.92 + sin(u * 5 - T * 2.1 + seed * 2) * 0.05 * u * wind, u * (0.16 + 0.84 * wind) - v * 0.1 * wind); } P.needsUpdate = true;
+  const P = g.attributes.position, { p0: A, long: L, high: H } = g.userData; for (let i = 0; i < P.count; i++) { const v = -A[i * 3 + 1], u = A[i * 3 + 2], sway = sin(u * 7 - T * (2.4 + 2 * wind) + seed) * 0.13 * L * u * (0.35 + 0.65 * wind), h = H * (1 - taper * u); P.setXYZ(i, sway + v * h * 0.12 * sin(T + seed), -v * h * (0.3 + 0.7 * wind) - u * L * (1 - wind) * 0.9 + sin(u * 5 - T * 2.1 + seed * 2) * 0.06 * L * u * wind, u * L * (0.14 + 0.86 * wind) + v * h * 0.7 * (1 - wind)); } P.needsUpdate = true;
 }
 export { maker, hex, blend };
