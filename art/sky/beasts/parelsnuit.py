@@ -85,7 +85,7 @@ def grown(b):
     b.eye((.094, .624, .412), .051, (.40, .06, .95), iris='#C07C3A', ring='#8A5226', pupil='#22120E', size=.90, dot=.62, lash='#5E3A22', open=(48, 47)); blush(b, (.112, .545, .390), (.03, .022, .045))
     b.ball((.114, .692, .300), (.047, .048, .023), 'fur', .012, both=True, turn=(-12, 25, 0)); b.patch(lambda p, n, q: 1-smooth(np.linalg.norm((half(p)-[.122, .694, .325])/[.029, .031, .018], axis=1), .7, 1.05), '#D98A66', on='flesh', much=.8)
     b.patch(lambda p, n, q: np.maximum((1-smooth(np.abs(p[:, 0]), .016, .042))*smooth(p[:, 1], .60, .65), (1-smooth(np.abs(p[:, 1]-.500-.30*(p[:, 2]-.20)), .020, .034))*smooth(np.abs(p[:, 0]), .03, .06))*smooth(p[:, 2], .06, .16)*(1-smooth(p[:, 2], .36, .44)), '#7C4C30', on='flesh', much=.75)
-    straw(b, path(LOOP, 1, 3)[0], .030, 7.0, steps=1, n=9); b.lathe('collar', [(.026, -.018), (.046, -.015), (.050, 0), (.046, .015), (.026, .018)], 'lid', (0, .528, .488), unit(np.array([0, -.50, .85])), n=14, more=1); b.lathe('luck', [(0, -.034), (.026, -.022), (.035, 0), (.026, .024), (0, .036)], 'pearl', (0, CY+R+.050, .655), (0, 1, 0), n=12, more=2); b.patch(lambda p, n, q: 1-smooth(np.linalg.norm(p-[.015, CY+R+.065, .675], axis=1), .008, .016), '#E8D0C0', on='luck', much=.9)
+    straw(b, path(LOOP, 1, 3)[0], .026, 7.5, steps=1, n=9); b.lathe('collar', [(.026, -.018), (.046, -.015), (.050, 0), (.046, .015), (.026, .018)], 'lid', (0, .528, .488), unit(np.array([0, -.50, .85])), n=14, more=1); b.lathe('luck', [(0, -.034), (.026, -.022), (.035, 0), (.026, .024), (0, .036)], 'pearl', (0, CY+R+.050, .655), (0, 1, 0), n=12, more=2); b.patch(lambda p, n, q: 1-smooth(np.linalg.norm(p-[.015, CY+R+.065, .675], axis=1), .008, .016), '#E8D0C0', on='luck', much=.9)
     for z, x, k in ((.120, .125, 1.0), (-.150, .130, 1.06)): b.limb([(x, .37, z*.85), (x+.012, .22, z+(.012 if z > 0 else -.022)), (x+.012, .065, z+.006)], [.092*k, .064*k, .052], 'fur', .035, both=True); b.ball((x+.012, .050, z+.020), (.070, .052, .078), 'fur', .03, both=True)
     b.patch(lambda p, n, q: (1-smooth(np.abs(p[:, 1]-.135), .018, .032))*(p[:, 1] < .25)*(np.abs(p[:, 0]) > .05)*(p[:, 2] > -.27), '#7C4C30', on='flesh', much=.7)
     claws(b, (.134, .042, .185), (.108, .016, .262), .027); b.toes((.142, .030, -.080), (.144, .022, -.045), .022, 'claw', n=3, fan=34, tip=.8, flat=.9)
@@ -98,7 +98,7 @@ _raw.fewer = fewer
 _levels = kit.levels
 def levels(sh, targets):
     """Where the eye goes first (the face, the straw) more triangles stay: its bends count for more."""
-    N, k = sh.N, 1+1.2*smooth(sh.P[:, 2], .30, .36)*(sh.P[:, 1] > .30)+1.2*smooth(sh.P[:, 2], .48, .52)*(sh.P[:, 1] > .20)+1.6*(part(sh.name, 'pearls', 'claw_l', 'claw_r')(sh.P, None) > 0)
+    N, k = sh.N, 1+1.2*smooth(sh.P[:, 2], .30, .36)*(sh.P[:, 1] > .30)+1.2*smooth(sh.P[:, 2], .48, .52)*(sh.P[:, 1] > .20)+2.8*(part(sh.name, 'pearls', 'claw_l', 'claw_r')(sh.P, None) > 0)
     sh.N = N*k[:, None]
     try: return _levels(sh, targets)
     finally: sh.N = N
