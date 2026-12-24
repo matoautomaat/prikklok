@@ -20,8 +20,8 @@ function read(b) { // the same packing as unpack in pieces.js
 const pack = read(gunzipSync(readFileSync(web('assets/homeshell.pack')))), count = n => pack[n].reduce((s, p) => s + p.I.length / 3, 0), c = Math.cos(PLACE.yaw), s = Math.sin(PLACE.yaw);
 const world = ([x, y, z], k = 16) => [PLACE.x + (x * c + z * s) * k, PLACE.y + y * k, PLACE.z + (-x * s + z * c) * k];
 
-test('light: one small pack, and with the living body on a phone at most 25 thousand triangles', () => {
-  const L = open('lionturtle'), n = k => tris(L[`lb_${k}_m`]); assert.ok(statSync(web('assets/homeshell.pack')).size < 160e3); const all = count('hs_shell') + 2 * (n('head') + n('lid_u') + n('lid_d') + n('hair')) + 4 * n('limb') + n('tail') + n('brush'); assert.ok(all <= 25000, String(all));
+test('light: one small pack; on a phone 24 thousand triangles with its face in view, at most 14 thousand when you look the other way', () => {
+  const L = open('lionturtle'), n = k => tris(L[`lb_${k}_m`]), face = 2 * (n('head') + n('lid_u') + n('lid_d') + n('hair')), rest = count('hs_shell') + 4 * n('limb') + n('tail'); assert.ok(statSync(web('assets/homeshell.pack')).size < 160e3); assert.ok(rest <= 14000, 'away ' + rest); assert.ok(face + rest <= 24000, 'all ' + (face + rest));
 });
 test('the model and the game have the same place', () => {
   const m = art.match(/MID, YAW, HL, HW, POW = \(([\d.]+), (-?[\d.]+)\), -PI \/ 2 \+ ([\d.]+), ([\d.]+), ([\d.]+)/); assert.deepEqual([+m[1], +m[2], -Math.PI / 2 + +m[3], +m[4], +m[5]], [PLACE.x, PLACE.z, PLACE.yaw, PLACE.hl, PLACE.hw]);
@@ -40,9 +40,9 @@ test('it paddles very slowly and looks over the shoulder on your side', () => {
   for (let t = 0; t < 60; t += 0.25) for (const b of [false, true]) { const at = q => paddle(q * 0.34 / (2 * Math.PI), 1, b), p = at(t), q = at(t + 0.05); for (const k in p) { assert.ok(Math.abs(p[k]) <= 1); assert.ok(Math.abs(q[k] - p[k]) / 0.05 < (k === 'pull' ? 0.6 : 0.35), 'no quick moves: ' + k); } }
   assert.ok(glance({ x: 90, z: 40 }) > 0.5); assert.ok(glance({ x: -80, z: 0 }) < -0.5); for (let a = 0; a < 7; a += 0.3) assert.ok(Math.abs(glance({ x: 100 * Math.cos(a), z: 100 * Math.sin(a) })) <= 1.06);
 });
-test('it is put together in five things to draw, comes up once, lets the sea of clouds go down with it, and goes away whole', async () => {
+test('it is put together in six things to draw, comes up once, lets the sea of clouds go down with it, and goes away whole', async () => {
   const st = stage('medium'), { sunk } = st, T = { M: { shell: new THREE.MeshBasicMaterial() }, haze: m => m, B: await createBodies({ ...st, haze: m => m }) }, H = await createHomeShell({ T, look: st.look, pieces: st.pieces });
-  const l = []; H.group.traverse(o => { if (o.isMesh) l.push(o.name); }); assert.deepEqual(l.sort(), ['eye', 'lt_head', 'lt_mane', 'shell', 'wake']); for (const v of H.body.head.geometry.attributes.position.array) assert.ok(Number.isFinite(v));
+  const l = []; H.group.traverse(o => { if (o.isMesh) l.push(o.name); }); assert.deepEqual(l.sort(), ['eye', 'lt_head', 'lt_limbs', 'lt_mane', 'shell', 'wake']); for (const v of H.body.head.geometry.attributes.position.array) assert.ok(Number.isFinite(v));
   assert.equal(H.up, 0); const me = { x: 60, y: 2, z: 30 }; for (let i = 0, t = 0; i < 1500; i++) { t += 1 / 30; H.update(1 / 30, t, me); assert.ok(Math.abs(H.gaze[0]) <= 1.06 && H.group.position.y <= 0); } assert.equal(H.up, 1); assert.equal(H.group.position.y, 0); assert.ok(sunk.length > 20 && sunk.at(-1) === 1 && sunk.every((k, i) => !i || k >= sunk[i - 1])); const n = sunk.length; H.update(0.03, 60, me); assert.equal(sunk.length, n, 'then the sky is left alone');
   const face = H.face, v = new THREE.Vector3(37, 11, 0); H.group.updateMatrixWorld(true); H.look(0, 0, 0.01); for (let i = 0; i < 5; i++) H.update(0.1, 60, null); H.group.updateMatrixWorld(true); H.bones[5].localToWorld(v.set(2, 1, 0)); assert.ok(Math.hypot(v.x - face.x, v.z - face.z) < 40 && Math.abs(v.y - face.y) < 25, `${v.toArray().map(Math.round)}`);
   const scene = new THREE.Scene(); scene.add(H.group); H.dispose(); H.dispose(); assert.equal(scene.children.length, 0); assert.equal(sunk.at(-1), 0);

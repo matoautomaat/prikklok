@@ -98,12 +98,13 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
     const key = level + one + hairy + JSON.stringify(spec); let G = shapes.get(key); if (!G) {
       const at = new THREE.Matrix4().multiplyMatrices(n0.matrixWorld, new THREE.Matrix4().makeTranslation(-J.n0[0], -J.n0[1], 0)), lv = n => geo(`lb_${n}_${level}`), H = sew(), L = one ? H : sew(), R = sew(), still = new THREE.Matrix4();
       for (const s of [1, -1]) { H.add(lv('head'), at, s, headHold); if (level !== 'f') for (const [n, k] of [['lid_u', 0], ['lid_d', 2]]) { const g = lv(n), b = B0.lids + k + (s > 0 ? 0 : 1); H.add(g, bones[b].matrixWorld, s, () => [[b, 1]], () => [0, 0]); } if (level !== 'f' && hair && hairy) R.add(lv('hair'), at, s, headHold, (r, b) => [b * 2.6, r]); }
-      if (level !== 'f' && hair && hairy) R.add(lv('brush'), tail[0].matrixWorld, 1, tailHold, (r, b) => [b * 1.6, r]);
+      if (level !== 'f' && hair && hairy && spec.brush !== false) R.add(lv('brush'), tail[0].matrixWorld, 1, tailHold, (r, b) => [b * 1.6, r]);
       legs.forEach((l, i) => L.add(lv('limb'), l.b[0].matrixWorld, l.s, limbHold(i))); L.add(lv('tail'), tail[0].matrixWorld, 1, tailHold); if (spec.trunk) for (const s of [1, -1]) L.add(lv('trunk'), still, s, () => [[1, 1]]);
       shapes.set(key, G = { head: H.done(), limbs: one ? null : L.done(), hair: level !== 'f' && hair && hairy ? R.done() : null, users: 0 });
     } G.users++;
     const skel = new THREE.Skeleton(bones), sk = (g, m, name) => { const o = new THREE.SkinnedMesh(g, dress(m, veil)); o.name = name; o.bind(skel, one4); o.frustumCulled = false; group.add(o); return o; }, one4 = new THREE.Matrix4(); group.add(root);
-    const face = sk(G.head, skin, 'lt_head'), limbs = G.limbs && sk(G.limbs, skin, 'lt_limbs'), tress = G.hair ? sk(G.hair, hair, 'lt_mane') : null, eye = level === 'f' ? null : eyeMat(veil), balls = eye ? [new THREE.Mesh(eyeGeo, eye)] : [], W = puffs && !plain ? wake(veil) : null; if (W) group.add(W.mesh); for (const m of balls) { m.name = 'eye'; head.add(m); }
+    // the head and the mane are not drawn when you look the other way (a ball round everything they can reach)
+    const face = sk(G.head, skin, 'lt_head'), limbs = G.limbs && sk(G.limbs, skin, 'lt_limbs'), tress = G.hair ? sk(G.hair, hair, 'lt_mane') : null, ball = o => { if (!o) return; o.boundingSphere = new THREE.Sphere(new THREE.Vector3(nx + 26 * nk, ny + 12 * nk, nz), 62 * nk); o.frustumCulled = true; }, eye = level === 'f' ? null : eyeMat(veil), balls = eye ? [new THREE.Mesh(eyeGeo, eye)] : [], W = puffs && !plain ? wake(veil) : null; if (!one) { ball(face); if (spec.brush === false) ball(tress); } if (W) group.add(W.mesh); for (const m of balls) { m.name = 'eye'; head.add(m); }
 
     let until = 3 + seed % 3, from = [0, 0, 0], to = [0, 0, 0], turn = 1, long = 3, blink = 2 + seed % 2, shut = 0, call = 0, callFor = 0, flick = 4, gone = false, nap = 0; const g = [0, 0, 0], e = new THREE.Vector3(), q = new THREE.Vector3(), turnMax = spec.turn ?? 1.15, dart = [0, 0], want = [0, 0]; let hold = 0;
     const pose = (t, dt) => {
