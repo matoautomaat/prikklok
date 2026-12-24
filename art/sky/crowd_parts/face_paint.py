@@ -7,7 +7,7 @@ CELL = (296, 256)
 # name: (x, y, w, h) in dots of the final sheet, then how many millimetres that is
 WIDE = 250.                                                                          # how many millimetres of skin the tile 'base' holds, from ear to ear
 BOX = dict(eye=((0, 0, 104, 80), 66.), talk=((104, 0, 80, 54), 60.), smile=((104, 54, 80, 30), 60.), joy=((184, 0, 80, 36), 66.), brow=((184, 36, 88, 26), 70.), nose=((184, 62, 48, 28), 36.),
-           base=((0, 84, 100, 116), 250.), light=((100, 84, 64, 74), 176.), lock=((168, 92, 64, 164), 1.), back=((232, 92, 64, 164), 1.), curl=((0, 200, 56, 56), 1.), curls=((56, 200, 56, 56), 1.), cloth=((112, 200, 56, 56), 1.), beard=((100, 158, 66, 42), 1.), fade=((100, 158, 66, 42), 1.))
+           base=((0, 84, 100, 116), 250.), light=((100, 84, 64, 74), 184.), lock=((168, 92, 64, 164), 1.), back=((232, 92, 64, 164), 1.), curl=((0, 200, 56, 56), 1.), curls=((56, 200, 56, 56), 1.), cloth=((112, 200, 56, 56), 1.), beard=((100, 158, 66, 42), 1.), fade=((100, 158, 66, 42), 1.))
 SPOT = {n: (268 + i % 4 * 7, 4 + i // 4 * 8) for i, n in enumerate(['skin', 'hair', 'dark', 'gold', 'silver', 'frame', 'red', 'white', 'hat', 'hat2', 'glass', 'lip', 'black', 'hair2', 'edge', 'pin'])}
 def uv(name, u, v, m=1.2):
     """a place in a box (0..1) -> a place in the cell (0..1)"""
@@ -105,6 +105,9 @@ def base(T, p, full=False):
         for q in (-1, 1):
             S = Mirror(T, q, ex, ey); eye(S, dict(p, lashw=1.25)); brow(S, dict(p, browt=p['browt'] * 1.15), 1.5, p['brown'])
         nose(T, p, 0, 1303.5 + p['nosey'] * 1000); smile(T, dict(p, line=mix(p['line'], '#000000', .15)), 0, my)
+def far_face(T, p):
+    """the whole face for who stands far away. The last bit left and right is only skin: the sides of the head take their colour there, and a lash on that spot became a line to the ear"""
+    q = T.im.copy(); base(T, p); side = T.im; T.im = q; base(T, p, True); m = Image.new('L', T.im.size); d = ImageDraw.Draw(m); [d.rectangle((*T.p(a, 1500), *T.p(b, 1100)), fill=255) for a, b in ((-99, -81.5), (81.5, 99))]; T.im.paste(side, (0, 0), m.filter(ImageFilter.GaussianBlur(1.6 * T.k)))
 class Mirror:
     """draws in the big tile round the middle of one eye; -1 = the mirror"""
     def __init__(s, T, q, ex, ey): s.T, s.q, s.ex, s.ey = T, q, ex, ey; s.w, s.h, s.k, s.im = T.w, T.h, T.k, T.im
@@ -149,7 +152,7 @@ def paint(p, w=592, h=512):
     def tile(name, draw, at=(0., 0.), bg=None): T = Tile(BOX[name][0], BOX[name][1], bg or p['skin'], at, K); draw(T); put(name, T.im); return T
     ex, ey, my, ny = p['eye'][0] * 1000, p['eye'][1] * 1000, p['mouth_y'], 1303.5 + p['nosey'] * 1000; on = lambda g, x, y: (lambda T: (base(T, p), g(T, p, x, y)))
     tile('eye', lambda T: (base(T, p), eye(T, p, p.get('open', 1.), ex, ey)), (ex, ey)); tile('joy', on(joy, ex, ey), (ex, ey)); tile('brow', on(brow, ex, ey + p['brown']), (ex, ey + p['brown'])); tile('nose', on(nose, 0, ny), (0, ny)); tile('smile', on(smile, 0, my), (0, my)); tile('talk', on(talk, 0, my), (0, my - 4.))
-    tile('base', lambda T: base(T, p), (0, 1312.)); tile('light', lambda T: base(T, p, True), (0, 1312.))
+    tile('base', lambda T: base(T, p), (0, 1312.)); tile('light', lambda T: far_face(T, p), (0, 1312.))
     c = p['hair']; hw = p.get('wavy', 0.); put('lock', lock_tile(64, 164, c, p['seed'], hw)); put('back', lock_tile(64, 164, [mix(q, c[0], .16) for q in c], p['seed'] + 11, hw, (.13, .25), .75)); put('curl', curl_tile(56, 56, c, p['seed'])); put('curls', curls_tile(56, 56, c, p['seed'] + 1, 2) if p['style'] == 'fade' else curl_tile(56, 56, c, p['seed'] + 1)); put('cloth', cloth_tile(56, 56, p.get('cloth', c), p['seed'])); put('beard', lock_tile(66, 42, p.get('beard', c), p['seed'] + 5, 0., (.2, .5), .5) if p['style'] not in ('fade', 'curls', 'chef', 'cap', 'short') else fade_tile(66, 42, c, p['skin'] if p['style'] == 'fade' else mix(c[1], c[2], .1), p['seed']))
     for n, (x, y) in SPOT.items():
         col = dict(skin=p['skin'], hair=c[2], dark=mix(c[0], c[1], .35), gold='#E3AE45', silver='#C9CED6', frame=p.get('frame', '#6B3A1C'), red='#D92E27', white='#FBF8F2', hat=p.get('hatc', '#34302F'), hat2=mix(p.get('hatc', '#34302F'), '#000000', .35), glass='#D9E6EA', lip='#C4564E', black='#211C1D', hair2=c[1], edge=p['shade'], pin='#F4E7C8')[n]
