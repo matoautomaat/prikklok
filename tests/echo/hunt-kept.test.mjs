@@ -1,4 +1,4 @@
-// A won or caught fight is never lost when the last answer does not come: the real rules, the real store, a bad line.
+// A won fight is never lost when the last answer does not come: the real rules, the real store, a bad line.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { createCore } from '../../supabase/functions/echo/rules/core.js';
@@ -38,14 +38,14 @@ function animal(G) {
   const wild = wildsAt(G.now, C.homes).find(w => w.area === 'meadow' && BY_ID[w.species].rarity === 'common' && !G.me().gone.includes(w.id)), { x, y, z } = C.homes.find(h => h.id === wild.home);
   return { id: wild.id, x, y, z, yaw: 0 };
 }
-async function meet(G, s, nonlethal = false) {
+async function meet(G, s) {
   const e = animal(G), player = Object.assign(newRunner('me'), { x: e.x, y: e.y, z: e.z + 1.8, yaw: Math.PI, ground: true });
-  return Object.assign(await beginCombat(s, { C, player, enemies: [e], nonlethal }), { e });
+  return Object.assign(await beginCombat(s, { C, player, enemies: [e] }), { e });
 }
-function fight(G, d, spare) {
+function fight(G, d) {
   const { F } = d;
-  for (let i = 0; i < 1500 && !F.result && !(spare && F.primary.canCapture); i++) d.step({ attack: i % 14 === 0, skill: i % 306 === 68 ? 1 : 0, held: i % 306 >= 68 && i % 306 < 131 ? 1 : 0 });
-  assert.ok(spare ? F.primary.canCapture : F.result === 'win', JSON.stringify([F.result, F.primary.hp]));
+  for (let i = 0; i < 1500 && !F.result; i++) d.step({ attack: i % 14 === 0, skill: i % 306 === 68 ? 1 : 0, held: i % 306 >= 68 && i % 306 < 131 ? 1 : 0 });
+  assert.ok(F.result === 'win', JSON.stringify([F.result, F.primary.hp]));
   G.now += F.frame / 60 * 1000;
 }
 const network = () => { throw Object.assign(new Error('Kan de server niet bereiken.'), { code: 'network' }); };
@@ -82,21 +82,12 @@ test('the page is closed in the lift: the win comes in when the game opens again
 
 test('the answer was given but the page closed before it came: the same reward, not a second one', async () => {
   const G = await world(), s = G.phone(); await s.do('hello');
-  const d = await meet(G, s, true); fight(G, d, true); s.line.after = network;
-  d.finish([0, 0, 0]).catch(() => {}); await until(() => s.offline); s.close();
-  const crystals = G.me().bag.crystals, n = await G.creatures(); assert.equal(n, 2);
+  const d = await meet(G, s); fight(G, d); s.line.after = network;
+  d.finish().catch(() => {}); await until(() => s.offline); s.close();
+  const was = structuredClone(G.me()); assert.equal(was.hero.wins, 1);
   const again = G.phone(s.storage); await again.open(); await until(() => !again.unsettled);
-  assert.equal(again.late()[0].answer.creature.id, again.state.creatures[1].id);
-  assert.equal(await G.creatures(), 2); assert.equal(G.me().bag.crystals, crystals); assert.equal(G.me().hero.catches, 1); again.close();
-});
-
-test('a song that fails costs one crystal, however often it is asked, and the fight can go on', async () => {
-  const G = await world(), s = G.phone(); await s.do('hello');
-  while (await G.creatures() < 3) await G.run('befriend', { wild: animal(G).id, taps: [0, 0, 0] });
-  await s.do('hello'); const had = G.me().bag.crystals, d = await meet(G, s, true); fight(G, d, true); G.roll = .9999;
-  let bad = 2; s.line.after = action => { if (action === 'huntEnd' && bad-- > 0) network(); };
-  const miss = await d.finish([null, null, null]); assert.equal(miss.ok, false); assert.equal(G.me().bag.crystals, had - 1); assert.equal(s.state.bag.crystals, had - 1);
-  d.F.capture(false); G.roll = 0; const got = await d.finish([0, 0, 0]); assert.ok(got.ok); assert.equal(G.me().bag.crystals, had - 2); s.close();
+  const [{ answer }] = again.late(); assert.ok(answer.won && answer.got.stones); assert.equal(await G.creatures(), 1);
+  for (const k of ['bag', 'hero', 'trust', 'spar', 'gone', 'pages']) assert.deepEqual(G.me()[k], was[k], k); assert.deepEqual(again.state.bag, was.bag); again.close();
 });
 
 test('two devices: a fight that was over before the other one began still counts, two at the same moment do not', async () => {
@@ -130,11 +121,28 @@ test('a service that keeps stumbling over one recording does not stop the rest o
   assert.equal(G.me().hero.wins, 1); assert.equal(s.unsettled, 0); assert.ok(s.late()[0].answer.won); if (next.hunt) await next.retreat(); s.close();
 });
 
-test('an update in between: the fight is given up, the phone does not keep asking', async () => {
+test('a refusal that is certain: the phone does not keep asking', async () => {
   const G = await world(), s = G.phone(); await s.do('hello'); const d = await meet(G, s); fight(G, d);
-  const f = G.db.dump().fights[d.hunt]; assert.equal(f.setup.version, HUNT_VERSION);
   s.line.before = action => { if (action === 'huntEnd') throw Object.assign(new Error('old'), { code: undefined }); }; // what the app makes of the refusal
   await assert.rejects(d.finish(), code('old')); assert.equal(s.unsettled, 0); assert.equal(s.storage.m.get('echo.hunt.me'), '[]'); s.close();
+});
+
+test('an update between the fight and its answer: it counts, also a song of before, and only once', async () => {
+  for (const song of [{}, { attempt: 1, taps: [0, 0, 0], lantern: 'paper' }]) {
+    const G = await world(), s = G.phone(); await s.do('hello'); const d = await meet(G, s); fight(G, d);
+    s.line.before = network; d.finish().catch(() => {}); await until(() => s.offline); s.close();
+    G.db.S.fights[d.hunt].setup.version = 'the one before'; if (song.taps) Object.assign(G.db.S.players.me.hunt, { failed: [400], prefix: 'x' });
+    const kept = JSON.parse(s.storage.m.get('echo.hunt.me')); Object.assign(kept[0].args, song); s.storage.setItem('echo.hunt.me', JSON.stringify(kept));
+    const before = structuredClone(G.me()), again = G.phone(s.storage); await again.open(); await until(() => !again.unsettled);
+    const [{ answer }] = again.late(); assert.ok(answer.won && answer.unchecked && answer.heroXP > 0 && !answer.loot && answer.got.stones);
+    assert.equal(G.me().hero.wins, 1); assert.equal(G.me().bag.crystals, before.bag.crystals); assert.deepEqual(G.me().bag.lanterns, before.bag.lanterns);
+    assert.ok((await G.run('huntEnd', { hunt: d.hunt, tape: 'x' })).again); assert.equal(G.me().hero.wins, 1); again.close();
+  }
+});
+
+test('a page with older rules cannot begin a fight, so the way above gives nothing to who tries', async () => {
+  const G = await world(), s = G.phone(); await s.do('hello'); const e = animal(G), player = { x: e.x, y: e.y, z: e.z + 1.8, yaw: 0 };
+  await assert.rejects(s.do('hunt', { land: 'isles', version: 'the one before', map: C.seed, player, enemies: [e] }), code('old')); assert.equal(G.me().fight, null); s.close();
 });
 
 test('another tab that saves its own things does not throw the recording away; a full phone keeps it in memory', async () => {
@@ -148,20 +156,20 @@ test('a half-sent recording is cleaned up, and sending starts again from the fir
   const G = await world(), s = G.phone(); await s.do('hello'); const d = await meet(G, s), tape = createTape();
   for (let i = 0; i < 7190; i++) tape.push({ x: Math.sin(i ** 2), z: Math.cos(i * 5), aim: Math.cos(i / 16) * 3, attack: !!(i & 1), dodge: !!(i & 2), up: !!(i & 16), assist: (i % 101) / 100 });
   G.now += 120000; const text = tape.encode(), part = text.slice(0, 21000); assert.ok(text.length > 42000);
-  await G.run('huntEnd', { hunt: d.hunt, attempt: 0, part: 0, more: true, tape: part }); await G.run('huntEnd', { hunt: d.hunt, attempt: 0, part: 1, more: true, tape: text.slice(21000, 42000) });
+  await G.run('huntEnd', { hunt: d.hunt, part: 0, more: true, tape: part }); await G.run('huntEnd', { hunt: d.hunt, part: 1, more: true, tape: text.slice(21000, 42000) });
   assert.equal(G.me().hunt.parts.length, 2); await s.do('hello'); assert.equal(G.me().hunt.parts.length, 2, 'it may still come');
-  await G.run('huntEnd', { hunt: d.hunt, attempt: 0, part: 0, more: true, tape: part }); assert.equal(G.me().hunt.parts.length, 1);
+  await G.run('huntEnd', { hunt: d.hunt, part: 0, more: true, tape: part }); assert.equal(G.me().hunt.parts.length, 1);
   G.now += 31 * 6e4; await s.do('hello'); assert.equal(G.me().hunt.parts, undefined); assert.equal(G.me().hunt.sent, undefined); assert.equal(G.me().hunt.id, d.hunt);
   const old = G.db.dump(); assert.ok(JSON.stringify(old.players.me).length < 6000);
   G.now += 4 * DAY; await s.do('hello'); assert.equal(G.me().hunt, null); await assert.rejects(d.retreat(), code('gone')); s.close();
 });
 
 test('a long recording of yesterday, in parts, with another device in between', async () => {
-  const G = await world({ ...serverEngine, replay: async (f, tape) => { G.tape = tape; return { result: 'win', tick: 7000, casts: 1, reactions: 0, left: 0 }; } });
+  const G = await world({ ...serverEngine, replay: async (f, tape) => { G.tape = tape; return { result: 'win', tick: 7000, casts: [], reactions: [], left: 0 }; } });
   const s = G.phone(); await s.do('hello'); const d = await meet(G, s), tape = createTape(); G.now += 120000;
   for (let i = 0; i < 7190; i++) tape.push({ x: Math.sin(i ** 2), z: Math.cos(i * 5), aim: Math.cos(i / 16) * 3, attack: !!(i & 1), dodge: !!(i & 2), up: !!(i & 16), assist: (i % 101) / 100 });
-  const text = tape.encode(); s.line.before = network; s.do('huntEnd', { hunt: d.hunt, attempt: 0, tape: text }).catch(() => {}); await until(() => s.offline); s.close();
+  const text = tape.encode(); s.line.before = network; s.do('huntEnd', { hunt: d.hunt, tape: text }).catch(() => {}); await until(() => s.offline); s.close();
   G.now += DAY; const again = G.phone(s.storage); let stole = false;
-  again.line.after = async (action, args) => { if (args.part === 1 && !stole) { stole = true; await G.run('huntEnd', { hunt: d.hunt, attempt: 0, part: 0, more: true, tape: text.slice(0, 21000) }); } };
+  again.line.after = async (action, args) => { if (args.part === 1 && !stole) { stole = true; await G.run('huntEnd', { hunt: d.hunt, part: 0, more: true, tape: text.slice(0, 21000) }); } };
   await again.open(); await until(() => !again.unsettled); assert.ok(stole); assert.ok(G.tape === text); assert.ok(again.late()[0].answer.won); assert.equal(G.me().hero.wins, 1); again.close();
 });

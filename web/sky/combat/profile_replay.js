@@ -96,5 +96,5 @@ export async function replay(f, tape, maxSteps, local = false) {
     }
   }
   if (!F.frame) bad();
-  return { tick: F.frame, result: F.result, phase: F.primary.phase, casts: [...casts], reactions: [...reactions] };
+  return { tick: F.frame, result: F.result, phase: F.primary.phase, left: F.primary.hp / F.primary.max, casts: [...casts], reactions: [...reactions] };
 }

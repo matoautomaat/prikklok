@@ -12,7 +12,7 @@ test('the service opens no real-time fight against a giant or a boss, and nothin
   await run('start', { species: 'porsela' });
   const before = JSON.stringify(db.dump().fights);
   for (const boss of ['raijin', 'sovereign', 'nian']) {
-    await assert.rejects(run('hunt', { land: 'isles', enemies: [{ id: boss, boss, x: 54, y: 2, z: -20, yaw: 0 }], player: { x: 54, y: 2, z: -16, yaw: 0 }, nonlethal: true, version: 'x', map: 1 }), { code: 'locked' });
+    await assert.rejects(run('hunt', { land: 'isles', enemies: [{ id: boss, boss, x: 54, y: 2, z: -20, yaw: 0 }], player: { x: 54, y: 2, z: -16, yaw: 0 }, version: 'x', map: 1 }), { code: 'locked' });
   }
   assert.equal(JSON.stringify(db.dump().fights), before);
 });
@@ -24,15 +24,15 @@ test('the staff app asks for exactly that', () => {
   assert.match(main, /giantFight = \(id, at\) => parts\.combat\?\.bosses \?/);
 });
 
-test('a worn-out animal you want alive bites no more; choose to beat it and one blow is enough', async () => {
+test('an animal in a fight is never held back at its last breath, whatever an older page asks for', async () => {
   const { createCombat } = await import('../../web/sky/combat/rules.js');
   const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0 }, enemies: [{ id: 'a', species: 'mosso', level: 2, x: 0, y: 0, z: 1.8, capturable: true }], seed: 4, nonlethal: true });
-  for (let i = 0; i < 3600 && F.primary.hp > 1 && !F.result; i++) { F.hero.hp = F.hero.max; F.step({ attack: i % 20 === 0 }); }
-  assert.equal(F.primary.hp, 1);
-  F.step({}); const hp = F.hero.hp; let hurt = 0;
-  for (let i = 0; i < 1200; i++) { F.step({}); hurt += F.events.filter(e => e.type === 'hurt').length; }
-  assert.equal(hurt, 0); assert.ok(F.hero.hp >= hp); assert.ok(F.primary.canCapture && !F.result);
-  F.nonlethal = false;
-  for (let i = 0; i < 300 && !F.result; i++) F.step({ attack: i % 20 === 0 });
-  assert.equal(F.result, 'win');
+  for (let i = 0; i < 3600 && !F.result; i++) { F.hero.hp = F.hero.max; F.step({ attack: i % 20 === 0, nonlethal: true }); }
+  assert.equal(F.result, 'win'); assert.equal(F.primary.hp, 0);
+});
+
+test('nothing in the fight or its help speaks of catching', () => {
+  const read = f => readFileSync(new URL('../../web/sky/' + f, import.meta.url), 'utf8');
+  for (const f of ['combat/integration.js', 'combat/interface.js', 'combat/controller.js']) assert.doesNotMatch(read(f), /Levend vangen|Vriend worden|留一生命|结交|水晶|kristal|befriend|capturing|canCapture|nonlethal/, f);
+  assert.match(read('echo/duel.js'), /lamps = null;/); assert.doesNotMatch(read('echo/rules/hunt.js'), /catchChance|crystals|x\.bring/);
 });
