@@ -31,10 +31,10 @@ export function lights(B, U, n) {
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 5; o.name = 'home light'; B.G.add(o); const T = new THREE.Color();
   return { mesh: o, set(i, q) { const j = i * 4, h = i * 3; if (q.x !== undefined) { P.array[j] = q.x; P.array[j + 1] = q.y; P.array[j + 2] = q.z; } if (q.s !== undefined) P.array[j + 3] = q.s; if (q.c !== undefined) { T.set(q.c); C.array[j] = T.r; C.array[j + 1] = T.g; C.array[j + 2] = T.b; } if (q.a !== undefined) C.array[j + 3] = q.a; if (q.kind !== undefined) K.array[h] = q.kind; if (q.yaw !== undefined) K.array[h + 1] = q.yaw; if (q.w !== undefined) K.array[h + 2] = q.w; P.needsUpdate = C.needsUpdate = K.needsUpdate = true; } };
 }
-// a thread of light along points: set(k) draws the first part of it
+// a thread of light along points: set(k) draws the first part of it; it hangs in the scene from then on (look.js shows a home only when all that hangs in it is ready)
 export function thread(B, U, pts, r, c, seg = 28) {
-  const q = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal'), g = B.keep(new THREE.TubeGeometry(q, seg, r, 5)), m = B.keep(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, depthWrite: false })), o = new THREE.Mesh(g, m), n = g.index.count; o.name = 'thread'; o.visible = false; o.renderOrder = 4; B.G.add(o);
-  return { mesh: o, curve: q, set(k, a = 0.85) { const v = Math.floor(n / 6 * max(0, min(1, k))) * 6; g.setDrawRange(0, v); o.visible = v > 0; m.opacity = a; } };
+  const q = new THREE.CatmullRomCurve3(pts.map(p => new THREE.Vector3(...p)), false, 'centripetal'), g = B.keep(new THREE.TubeGeometry(q, seg, r, 5)), m = B.keep(new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.85, depthWrite: false })), o = new THREE.Mesh(g, m), n = g.index.count; o.name = 'thread'; o.visible = false; o.renderOrder = 4;
+  return { mesh: o, curve: q, set(k, a = 0.85) { const v = Math.floor(n / 6 * max(0, min(1, k))) * 6; g.setDrawRange(0, v); o.visible = v > 0; if (v && !o.parent) B.G.add(o); m.opacity = a; } };
 }
 // a small round of water. u.sun: how golden it is at one side ([x, z] from the middle), u.dark: a night sky in it
 export function pond(B, U, list, { sun = null, dark = 0, rim = 0.02 } = {}) { // list: [x, y, z, radius | f(angle)]
