@@ -29,7 +29,7 @@ FACE = dict(
     v07=w(style='bob', hair=tones('#A8482C', '#EC9466'), iris=['#234A30', '#4F8A5A', '#A8D2A0'], browt=2.8, eye=(.0474, 1.3440, .0268, .0205), laugh=1, wing=.6, browc='#8E4C30'),
     v08=m(style='fade', fine=4, hair=tones('#2A1D1A', '#6A4A3E'), browt=5.8, nosew=1.3, lips=('#8A4636', .5), jaw=1.05, point=.8, mouthw=16.),
     v09=w(style='bun', hair=tones('#C9C6CC', '#FBFAFC', .40), browc='#8E8A90', browt=3., eye=(.0460, 1.3430, .0250, .0150), browtilt=.1, tilt=-.02, lips=('#CE8478', .4), blushk=.55, glasses='thin', frame='#8A5A3C', wing=.3),
-    v10=m(style='silver', hair=tones('#C4C2C6', '#FAFAFC', .38), browc='#8A8890', browt=6., old=1, eye=(.0460, 1.3475, .0245, .0128), browtilt=-.05, tilt=-.05, jaw=1.08, blushk=.4),
+    v10=m(style='silver', hair=tones('#C2BAB4', '#FDF9F2', .38), browc='#8A8890', browt=6., old=1, eye=(.0460, 1.3475, .0245, .0128), browtilt=-.05, tilt=-.05, jaw=1.08, blushk=.4),
     v11=m(style='bucket', hair=tones('#5A3A28', '#9A6C4C'), hatc='#C9B27A', beard=tones('#5A3A28', '#9A6C4C'), beardc='#4A3020', stache=1, browt=6., eye=(.0464, 1.3485, .0255, .0138), jaw=1.12, wide=1.0),
     v12=w(style='waves', hair=tones('#2C2424', '#786460'), part=.5, iris=DARKB, browt=3.4, eye=(.0470, 1.3455, .0275, .0190), lips=('#C2483E', .7), wing=.8),
     v13=m(style='short', hair=tones('#7A4A26', '#C48A54'), beardc='#6B4226', beard=tones('#74482A', '#B07C4C'), eye=(.0465, 1.3490, .0260, .0152), browt=4.8, jaw=1.02, point=.85, wide=.96),

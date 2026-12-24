@@ -40,7 +40,7 @@ export const GRIPS = {
 // one material for cloth, skin and hair: the fourth channel of the colour says which (as people.js does for Lan and Bo)
 const SWAP = [
   ['float h = dot( N, L ) * 0.5 + 0.5 + br', 'sh *= 1.0 - 0.72 * vRoom; float skA = diffuseColor.a / max( opacity, 0.01 ), skK = smoothstep( 0.76, 0.66, skA ), skG = clamp( ( 1.0 - skA ) * 5.0, 0.0, 1.0 ) * ( 1.0 - skK );\n  float h = dot( N, L ) * 0.5 + 0.5 + br'],
-  ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.16, 0.83, 0.82 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.9 * skNight ); shade = mix( shade, k, skK ); shade = mix( shade, uRoom * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.82 * vRoom ); }\n  vec3 sun = skSunCol'],
+  ['  vec3 sun = skSunCol', '  { vec3 k = skShade * vec3( 1.36, 1.02, 0.90 ) * mix( vec3( 1.0 ), amb * 1.55, 0.55 ) * mix( skQ.z, 1.0, half1 * 0.75 + 0.25 * sh ); k = mix( k, vec3( 1.16, 0.83, 0.82 ) * dot( k, vec3( 0.3, 0.5, 0.2 ) ), 0.60 ) * 1.34 + vec3( 0.05, 0.02, 0.02 ) * ( 1.0 - 0.9 * skNight ); shade = mix( shade, k, skK ); shade = mix( shade, vec3( 1.06, 1.0, 0.96 ) * dot( shade, vec3( 0.3, 0.5, 0.2 ) ), 0.55 * skG ); shade = mix( shade, uRoom * ( 0.66 + 0.36 * up ) * ( 0.84 + 0.16 * half1 ), 0.82 * vRoom ); }\n  vec3 sun = skSunCol'],
   ['skQ.w * sat )', 'skQ.w * sat * ( 1.0 - skK ) * ( 1.0 - 0.8 * vRoom ) )'], ['* skSunCol * p * lit * skP.x', '* skSunCol * p * lit * ( skP.x + skG * 0.5 )'], ['skP.y * ( pow( nh, 5.0 )', '( skP.y + skG * 0.35 ) * ( pow( nh, 5.0 )'],
 ];
 function skinOf(look, map, room) {

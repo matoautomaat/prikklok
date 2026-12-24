@@ -30,7 +30,7 @@ FACE = dict(
     t33=w(style='afro', fine=4, hair=tones('#3A2822', '#8A6450'), browt=3.8, nosew=1.2, iris=DARKB, eye=(.0470, 1.3458, .0276, .0192), lips=('#A8564A', .6), laugh=1, gold=1),
     t41=m(style='chef', hair=tones('#2E2422', '#6A5450'), hatc='#F6F1E6', stache=1, beard=tones('#2E2422', '#6A5450'), browt=5.8, wide=1.05, jaw=1.14, point=.3, cheek=.006, eye=(.0466, 1.3480, .0254, .0146), blushk=.5),
     t42=w(style='shortbob', hair=tones('#7A2E22', '#C86A4A'), browt=3.8, iris=BROWN, eye=(.0468, 1.3460, .0270, .0166), lips=('#A8483E', .6), tilt=.12, gold=1),
-    t43=m(style='silver', hair=tones('#8E8A90', '#DCDAE0', .38), beard=tones('#A8A4A8', '#ECEAEC', .44), beardc='#B4B0B4', browc='#6E6A72', browt=5.8, old=1, iris=DARKB, eye=(.0462, 1.3478, .0246, .0130), jaw=1.04),
+    t43=m(style='silver', hair=tones('#8E8782', '#E2DCD4', .38), beard=tones('#A8A09A', '#F0EBE4', .44), beardc='#B6AEA8', browc='#6E6A72', browt=5.8, old=1, iris=DARKB, eye=(.0462, 1.3478, .0246, .0130), jaw=1.04),
     t51=m(style='cap', hair=tones('#2A1D1A', '#6A4A3E'), hatc='#C8502E', browt=5.8, nosew=1.3, iris=DARKB, jaw=1.08, lips=('#8A4636', .5), eye=(.0465, 1.3488, .0258, .0146), mouthw=16.),
     t52=m(style='short', hair=tones('#4E4A50', '#A8A4AC', .30), beard=tones('#4E4A50', '#8E8A92'), browt=5.2, iris=HAZEL, jaw=1.08, eye=(.0463, 1.3485, .0252, .0134)),
     t53=w(style='waves', hair=tones('#D8B070', '#FFEEC8', .34), browc='#A8824E', iris=BLUE, browt=2.8, eye=(.0474, 1.3445, .0270, .0204), glasses='frame', frame='#5E86B0', lips=('#D8847A', .45), wing=.6),
