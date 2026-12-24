@@ -3,7 +3,9 @@
 export const DT = 1 / 60;
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
-export const yawTo = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
+// On the very same spot there is no way to look: the last digit of a sine, which is not the same on every phone, may not choose one.
+const same = v => Math.abs(v) < 1e-9 ? 0 : v;
+export const yawTo = (a, b) => Math.atan2(same(b.x - a.x), same(b.z - a.z)); // BRAIN
 export const turn = a => Math.atan2(Math.sin(a), Math.cos(a));
 export const spot = (p, yaw, n) => ({ x: p.x + Math.sin(yaw) * n, z: p.z + Math.cos(yaw) * n, y: p.y });
 export const disc = (p, range) => ({ x: p.x, y: p.y, z: p.z, kind: 'disc', range });
