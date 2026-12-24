@@ -25,11 +25,11 @@ export function lensAt(walls, x, y, z, yaw, rise, back, out = {}) {
   close.length = over.length = 0; const top = y + Math.max(rise, NEAREST) + MARGIN;
   for (const s of walls) {
     if (s.gone && !s.lens) continue; const r = s.kind === 'cyl' ? s.r : 0, ex = Math.abs(x - s.cx) - (r || s.hx), ez = Math.abs(z - s.cz) - (r || s.hz); if (ex > back + MARGIN || ez > back + MARGIN) continue;
-    if (s.cy - s.h > y + 0.35 && !s.face) over.push(s); // a ceiling, the beam over a door: it stays under that
+    if (s.cy - s.h > y + 0.35 && !s.face && !s.rim) over.push(s); // a ceiling, the beam over a door: it stays under that
     else if (s.cy > y + 0.12 && s.cy - s.h < top) close.push(s); // what is lower than your head it looks over
   }
   // the fan: straight behind you counts as it is, further aside less and less
-  const free = a => { const dx = -Math.sin(yaw + a), dz = -Math.cos(yaw + a); let d = back; for (const s of close) d = Math.min(d, hit(s, x, z, dx, dz, d, MARGIN, y, y + rise)); return d; };
+  const free = a => { const dx = -Math.sin(yaw + a), dz = -Math.cos(yaw + a); let d = back; for (const s of close) { const h = hit(s, x, z, dx, dz, d, MARGIN, y, y + rise); d = s.rim && s.cy < y + 2 ? h + (d - h) * (1 - (s.cy - y - 0.12) / 1.88) : Math.min(d, h); } return d; }; // rim: an edge you fall past: the wall comes in step by step
   const hard = free(0); let d = hard, left = back, right = back; for (let i = 1; i <= FAN; i++) { const a = i * STEP, q = SLOPE * a; if (q >= d && i > 8) break; const l = free(-a), r = free(a); if (i <= 8) { left = Math.min(left, l); right = Math.min(right, r); } d = Math.min(d, l + q, r + q); }
   // right behind you there is no room: then it goes up, and looks down over your shoulder
   let cap = 99; const up = Math.max(rise, Math.sqrt(Math.max(0, NEAREST * NEAREST - d * d))); const bx = x - Math.sin(yaw) * d, bz = z - Math.cos(yaw) * d;
