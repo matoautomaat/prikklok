@@ -65,7 +65,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   const sound = (name, o, x, z) => { const d = hypot(x - me.x, z - me.z); if (d > 46) return; audio.play?.(name, { ...o, vol: (o.vol ?? 0.6) * clamp(1.12 - d / 46) }); };
   const ring = (x, y, z, size = 0.9, c = RING, life = 1.5, a = 0.9) => { rings.push({ x, y, z, size, c, life, a, t: 0 }); if (rings.length > 24) rings.shift(); };
 
-  for (const row of rows) if (row.land === land) homes.push({ row, id: row.id, x: row.at[0], z: row.at[1], y: ground(...row.at), d: 1e9, art: null, coming: null, out: [], sending: false, v: null, kept: {}, solid: {}, bodies: [], lit: [], play: null, visit: -1, i: 0, said: {}, no: false });
+  for (const row of rows) if (row.land === land) homes.push({ row, id: row.id, x: row.at[0], z: row.at[1], y: ground(...row.at, (row.y ?? 0) + 3), d: 1e9, art: null, coming: null, out: [], sending: false, v: null, kept: {}, solid: {}, bodies: [], lit: [], play: null, visit: -1, i: 0, said: {}, no: false });
 
   // ------------------------------------------------------------ where you are in it: the server knows, this only runs ahead of it a little
   function sync(o) {
@@ -190,7 +190,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   }
 
   // ------------------------------------------------------------ every picture
-  function trailOf(o) { const s = o.step; if (s?.kind !== 'follow') return null; const l = [], m = s.marks; let left = 0.4; for (let k = 0; k + 1 < m.length; k++) { const dx = m[k + 1][0] - m[k][0], dz = m[k + 1][1] - m[k][1], d = hypot(dx, dz), yaw = atan2(dx, dz); for (; left < d; left += 0.875) { const x = m[k][0] + dx * left / d + (l.length % 2 ? 0.07 : -0.07), z = m[k][1] + dz * left / d; l.push({ x, z, y: ground(x, z), yaw: yaw + (l.length % 2 ? 0.16 : -0.12) }); } left -= d; } return l; }
+  function trailOf(o) { const s = o.step; if (s?.kind !== 'follow') return null; const l = [], m = s.marks; let left = 0.4; for (let k = 0; k + 1 < m.length; k++) { const dx = m[k + 1][0] - m[k][0], dz = m[k + 1][1] - m[k][1], d = hypot(dx, dz), yaw = atan2(dx, dz); for (; left < d; left += 0.875) { const x = m[k][0] + dx * left / d + (l.length % 2 ? 0.07 : -0.07), z = m[k][1] + dz * left / d; l.push({ x, z, y: ground(x, z, max(3, o.y + 3)), yaw: yaw + (l.length % 2 ? 0.16 : -0.12) }); } left -= d; } return l; }
   function walkInto(o, dt) { // the steps you do with your feet
     const s = o.step, speed = hypot(p?.vx || 0, p?.vz || 0); if (!s || !store.state.started || !o.here || busy()) return;
     if (s.kind === 'follow') { const q = s.marks.at(-1); if (hypot(q[0] - me.x, q[1] - me.z) < (s.r ?? 2.5) && abs(me.y - o.y) < 2) { o.play.touch(0); o.hail = true; finish(o); } }

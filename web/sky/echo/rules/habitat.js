@@ -6,6 +6,7 @@
 // ONE ROW PER KIND (how to add one: read HABITATS below, then echo/habitat.js):
 //   id        the species            land   'isles' or the key of a land (lands.js)       area   the zone, for where it says it comes from
 //   at, r     [x, z] the middle of the home and how far it reaches: outside of it the server believes nothing
+//   y         how high it lies, only when that is far from 0 (the windy crags: 15)      bare: [[x, z, r], ...]  more trodden earth (../habitat/ground.js)
 //   wait      [x, z] where the visitor sits when it is at home (a step may have  stand: [x, z]  of its own)
 //   name, line, find   [nl, zh]: the name of the place, the one line in the book afterwards, where to look before
 //   steps     in order, each { kind, ... , say: [nl, zh] | null (one short line, once) }
@@ -18,6 +19,7 @@
 //                                                               stays where it is and only turns its head to the right one)
 //       route  { points: [[x, z], ...], order: true|false, r }  walk past all of them
 //     every step but follow, still and route may have  label: [nl, zh]  for its button;  every step may have  stand: [x, z]  where the visitor waits
+//     route may have  show: true  (it hops the way first; beats: [0, 1, ...] a longer rest after a stone);  turn may have  sound: { name, done }  instead of water
 //     every step may have  keeps: 'name'  -> what changes in the world and stays (the picture asks `kept`)
 //   art       the file in echo/habitat/ that draws it, when that is not the id;  tap: the movement it shows a thing with;  guests: another row than GUESTS
 //   print     { kind: 'claw' | 'paw' | 'hoof' | 'leaf' | 'light', color, size }: what lies on the ground in a follow step (left out: wet claws)
