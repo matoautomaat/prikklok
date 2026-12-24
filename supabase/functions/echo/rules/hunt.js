@@ -1,0 +1,159 @@
+// The real-time branch uses the same player row, per-player lock and fight ledger as field.js.
+// Fighting is only fighting: a hunt ends in one reward and nothing in it helps to make a friend. A beaten animal is gone
+// and leaves one or two things for making lanterns. Inputs never carry stats, damage or loot.
+import { BY_ID } from './species.js';
+import { GIANT, GIANTS, FIRST_FOUR, NEAR } from './giants.js';
+import { LIE, meetingStars } from './catch.js';
+import { heroOf, statsOf, reward } from './hero.js';
+
+const no = code => { throw Object.assign(new Error(code), { code }); };
+// Leave room for the auth token, action, hunt UUID and request ID.
+export const HUNT_PART = 21000;
+const MAX_TAPE = 240000;
+// So long the service waits for the last answer of a fight: the phone keeps the recording (store.js) until it has a line again.
+export const HUNT_KEEP = 3 * 864e5;
+const HALF_SENT = 18e5; // a part of a recording that never got its end
+// You begin something else, on this phone or on another device. The fight that was open may still come in afterwards, but only
+// with what fits in the time before `until`: two fights at the same moment never count both.
+export function shelve(p, now) {
+  if (p.hunt && p.hunt.id === p.fight) {
+    const { parts: _, ...h } = p.hunt;
+    p.hunts = [...(p.hunts || []), { ...h, until: now }].slice(-3);
+  }
+  p.hunt = null;
+}
+export function tidyHunts(p, now) {
+  if (p.hunt) {
+    p.hunt.at ??= now; // from the first weeks, when it had no date
+    delete p.hunt.failed; delete p.hunt.prefix; // songs that did not work out: there are none any more
+    if (p.hunt.id !== p.fight) p.hunt = null;
+    else if (now - p.hunt.at > HUNT_KEEP) p.hunt = p.fight = null;
+  }
+  if (p.hunts) p.hunts = p.hunts.filter(h => now - h.until < HUNT_KEEP);
+  if (!p.hunts?.length) delete p.hunts;
+  for (const h of [p.hunt, ...p.hunts || []]) if (h?.parts && !(now - h.sent < HALF_SENT)) { delete h.parts; delete h.sent; }
+}
+const VERSUS = {
+  raijin: { species: 'inkra', family: 'storm', level: 12, hue: 'moon', area: 'crags' },
+  sovereign: { species: 'inkra', family: 'stone', level: 25 },
+};
+export async function beginHunt(x, { wildFor, engine }) {
+  const { p, now, args: { enemies, land } } = x;
+  if (!engine) no('locked');
+  if (!Array.isArray(enemies) || enemies.length < 1 || enemies.length > 2 || typeof enemies[0]?.id !== 'string') no('bad');
+  const { id, boss } = enemies[0];
+  const hero = p.hero ??= heroOf(p);
+  let target;
+  if (boss !== undefined) {
+    if (engine.bosses === false) no('locked');
+    if (boss !== id || enemies.length > 1) no('bad');
+    if (Object.hasOwn(GIANT, boss)) {
+      if (p.lair?.id !== id || now - p.lair.at > NEAR) no('far');
+      if (id === GIANTS[4].id && FIRST_FOUR.some(k => !p.giants[k]?.n)) no('asleep');
+      const g = GIANT[id];
+      target = { species: id, family: g.family, level: g.level };
+    } else {
+      if (!Object.hasOwn(VERSUS, boss)) no('bad');
+      if (boss === 'sovereign' && hero.quest < 1) no('locked');
+      target = VERSUS[boss];
+    }
+    target = { ...target, id, boss, stage: 1, temper: 'brave', capturable: false };
+  } else {
+    const wild = wildFor(p, id, now);
+    if (!wild || p.gone.includes(id)) no('gone');
+    target = { ...wild, family: BY_ID[wild.species].family, capturable: false };
+    p.hold = { id, until: Math.max(wild.until, now + 600000) };
+    x.part('hold');
+    x.star(wild.species, 'seen', ...meetingStars(now));
+  }
+  if (p.pace.d < 1) no('slow');
+  p.pace.d--;
+  const { start, enemies: foes, version, map, clock } = await engine.spawn(x.args, target, now) ?? {};
+  if (!start || !Array.isArray(foes) || !foes.length) no('old');
+  const seed = Math.floor(x.roll() * 4294967296) >>> 0;
+  const companions = p.team.walk.map(i => x.mine(i)).map(c => ({ id: c.id, species: c.species, family: BY_ID[c.species].family, level: c.level }));
+  const setup = { version, map, clock, start, seed, enemies: foes, stats: statsOf(hero), companions, nonlethal: false };
+  shelve(p, now);
+  p.fight = await x.t.addFight({ kind: boss ? 'trainer' : 'wild', vs: id, seed, at: now, realtime: true, setup, land, start });
+  p.hunt = { id: p.fight, at: now };
+  x.part('hero');
+  return { hunt: p.fight, setup };
+}
+
+// What a beaten animal leaves behind: what lies in its own part of the land, a grown or a rare one two pieces.
+export function leaves(x, w) {
+  const lies = Object.entries(LIE[w.area] ?? LIE.meadow), all = lies.reduce((n, [, k]) => n + k, 0);
+  const one = () => { let r = x.roll() * all; return (lies.find(([, k]) => (r -= k) < 0) ?? lies[0])[0]; };
+  const stones = {}, n = w.boss || w.elder || w.stage || BY_ID[w.species].rarity !== 'common' || x.roll() < 0.5 ? 2 : 1;
+  for (let i = 0; i < n; i++) { const k = one(); stones[k] = (stones[k] | 0) + 1; }
+  return stones;
+}
+export async function endHunt(x, { engine, fresh, giantResult }) {
+  const { p, now, args: { hunt, tape } } = x;
+  if (!engine) no('locked');
+  if (typeof hunt !== 'string' || hunt.length > 60) no('bad');
+  const f = await x.t.fight(hunt);
+  if (!f?.realtime || f.staff !== x.staff) no('gone');
+  if (f.result) return { ...f.result, again: true }; // the full state accompanies a retry on another device
+  const late = p.fight !== hunt || p.hunt?.id !== hunt, h = late ? p.hunts?.find(q => q.id === hunt) : p.hunt;
+  if (!h || p.gone.includes(f.vs)) no('gone');
+  async function close(out) {
+    if (late) p.hunts = p.hunts.filter(q => q !== h);
+    else {
+      if (p.hold?.id === f.vs) { p.hold = null; x.part('hold'); }
+      p.fight = null; p.hunt = null;
+    }
+    await x.t.endFight(hunt, out, now);
+    return out;
+  }
+  if (x.args.retreat === true) return close({ hunt, won: false, how: 'left' });
+  // `old`: begun by a version whose fights nobody can play again. Closed, for good: nothing paid, nothing given, only its own
+  // hold and parts go. The phone says that the game was renewed.
+  const old = { hunt, won: false, how: 'old' };
+  if (now - f.at > HUNT_KEEP) no('gone');
+  if (!f.start || !f.setup?.enemies?.length || !f.setup.stats) return close(old);
+  if (now < f.at) no('old');
+  const { part = 0, more = false } = x.args;
+  const parts = part === 0 ? [] : h.parts || []; // the first part always begins the list anew
+  if (!Number.isSafeInteger(part) || part < 0 || typeof more !== 'boolean' ||
+      typeof tape !== 'string' || !tape.length || tape.length > HUNT_PART ||
+      part * HUNT_PART + tape.length > MAX_TAPE || !/^[A-Za-z0-9_-]+$/.test(tape)) no('bad');
+  if (part > parts.length) no('old'); // an earlier part is missing: the phone begins again
+  if (more) {
+    if (tape.length !== HUNT_PART || (part + 1) * HUNT_PART >= MAX_TAPE) no('bad');
+    if (part === parts.length) parts.push(tape);
+    else if (parts[part] !== tape) no('old');
+    h.parts = parts; h.sent = now;
+    return { hunt, received: part + 1 };
+  }
+  if (part !== parts.length) no('old');
+  const w = f.setup.enemies[0], boss = w.boss, out = { hunt, wild: w.id, species: w.species };
+  let r;
+  if (engine.version !== undefined && f.setup.version !== engine.version) {
+    if (boss) return close(old); // it opens doors (hero.js, giants.js), so it has to be seen. He stands there again at once
+    // Begun before an update: nobody can play it again exactly, and that is not the fault of who played. It counts, without
+    // equipment. Its recording is never read: the buttons may mean something else now. No new fight can get here: a page with older rules cannot begin one.
+    r = { result: 'win', casts: [], reactions: [] };
+    out.unchecked = true;
+  } else {
+    if (['taps', 'lantern', 'attempt'].some(k => x.args[k] !== undefined)) no('bad'); // no catching in a fight
+    const limit = engine.practice ? Infinity : 60 + Math.floor(((late ? Math.min(now, h.until) : now) - f.at) * .06);
+    r = await engine.replay(f, parts.join('') + tape, limit);
+  }
+  delete h.parts; delete h.sent;
+  Object.assign(out, { won: r.result === 'win', how: r.result });
+  if (r.result !== 'win' && r.result !== 'lose' && r.result !== 'escape') no('bad');
+  if (out.won) {
+    Object.assign(out, reward(p.hero, { boss, level: w.level, casts: r.casts, reactions: r.reactions, plain: out.unchecked }, x.roll));
+    x.part('hero');
+    if (!boss) {
+      p.gone = fresh([...p.gone, w.id], now);
+      p.spar[w.species] = (p.spar[w.species] || 0) + 1;
+      x.part('gone', 'spar');
+      out.got = x.give({ shards: { [w.family]: w.elder ? 4 : 1 }, stones: leaves(x, w) });
+    } else if (Object.hasOwn(VERSUS, boss)) out.got = x.give({ stones: leaves(x, { ...w, area: 'crags' }) });
+    x.learn(out, f.setup.companions.map(c => ({ id: c.id, n: 8 + w.level * 2 })));
+  }
+  if (boss && Object.hasOwn(GIANT, boss)) giantResult(x, boss, out, out.won, r.result === 'lose', r.phase - 1);
+  return close(out);
+}

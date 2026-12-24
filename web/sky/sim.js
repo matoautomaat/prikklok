@@ -67,10 +67,11 @@ function probe(s, x, z) {
   return q;
 }
 
-// The height of the floor under a point, or -Infinity.
+// The height of the floor under a point, or -Infinity. (Land: its height is the quick question, its outline the slow one, so a
+// land that is too high or too low is left out before the outline is asked. Here and in move().)
 export function floorAt(C, x, z, y, foot = 0) {
   let top = -Infinity;
-  for (const s of C.near(x, z)) { if (s.gone) continue; probe(s, x, z); if (q.d <= foot && q.top <= y + P.STEP && q.top > top) top = q.top; }
+  for (const s of C.near(x, z)) { if (s.gone) continue; if (s.kind === 'land') { const h = s.top(x, z); if (!(h <= y + P.STEP && h > top)) continue; } probe(s, x, z); if (q.d <= foot && q.top <= y + P.STEP && q.top > top) top = q.top; }
   return top;
 }
 
@@ -172,7 +173,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     }
 
     // one speed for everybody, a little less up a stair
-    let top = p.chili > 0 ? P.CHILI : p.glide ? P.WAFT : P.RUN;
+    let top = p.chili > 0 ? P.CHILI : p.glide ? P.WAFT : P.RUN * (inp.runScale ?? 1);
     if (g && g.kind === 'ramp') top *= 1 - 0.3 * clamp((mx * g.ux + mz * g.uz) * (g.y1 - g.y0) / (2 * g.lhz), 0, 1);
     if (p.sticky > 0) top *= 0.45;
 
@@ -282,10 +283,11 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     let floor = null, ft = -Infinity;
     if (p.vy <= 0.01) for (const s of near) {
       if (s.gone) continue;
-      probe(s, p.x, p.z);
-      if (q.d > (s.rail ? 0.75 : P.FOOT)) continue;
       const rise = s.cy - s.py;
       const reach = wasGround ? P.STEP : 0.16;
+      if (s.kind === 'land') { const h = s.top(p.x, p.z); if (!(oy >= h - rise - reach && h > ft)) continue; }
+      probe(s, p.x, p.z);
+      if (q.d > (s.rail ? 0.75 : P.FOOT)) continue;
       // Walk down onto the sloping bridges and stairs in the Isles as
       // readily as up. A 31 cm seam used to trigger a short free fall.
       const down = wasGround ? (s.walkway ? P.STEP : 0.3) : 0;
@@ -319,6 +321,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     // walls, ceilings, things that push
     for (const s of near) {
       if (s === p.ground || s.gone || s.rail || s.surf === 'soft' && p.y < s.cy - P.STEP) continue;
+      if (s.kind === 'land') { const h = s.top(p.x, p.z); if (p.y >= h - (p.ground ? P.STEP : 0.05) || p.y + H <= h - s.h) continue; }
       probe(s, p.x, p.z);
       const bottom = q.top - s.h;
       if (q.d >= P.R || p.y >= q.top - (p.ground ? P.STEP : 0.05) || p.y + H <= bottom) continue;
@@ -350,9 +353,9 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
     p.sinking = false;
     if (p.wallT > 0 && !p.ground && p.vy < 0 && !p.dive && p.climb <= 0 && p.kick < 0.3 && mx * p.wnx + mz * p.wnz < 0.3) { p.sinking = p.vy < -0.5; if (p.vy < -P.SINK) p.vy = Math.min(-P.SINK, p.vy + 60 * dt); p.vx -= p.wnx * 0.6; p.vz -= p.wnz * 0.6; p.yaw += wrap(Math.atan2(p.wnx, p.wnz) - p.yaw) * Math.min(1, dt * 18); }
     // ropes: whoever touches one in the air holds on
-    if (!p.ground && p.stun <= 0 && p.vineT <= 0 && !p.bot) for (const v of C.vines) if (Math.abs(p.z - v.z) < v.L && Math.abs(p.x - v.x) < 0.95) {
-      const a = v.ang(W.t), u = (v.y - p.y - 1) / Math.cos(a); if (u < v.L - 2.4 || u > v.L + 0.5) continue;
-      if (Math.abs(p.z - (v.z - Math.sin(a) * u)) < 1.1) { p.vine = v; p.vineL = clamp(u, v.L - 1.8, v.L - 0.1); loosen(p); emit('grab', p); break; }
+    if (!p.ground && p.stun <= 0 && p.vineT <= 0 && !p.bot) for (const v of C.vines) if (Math.abs(p.z - v.z) < v.L && Math.abs(p.x - v.x) < 0.95 * (v.grab || 1)) { // grab: a rope that is kinder than the others
+      const a = v.ang(W.t), k = v.grab || 1, u = (v.y - p.y - 1) / Math.cos(a); if (u < v.L - 2.4 * k || u > v.L + 0.5 * k) continue;
+      if (Math.abs(p.z - (v.z - Math.sin(a) * u)) < 1.1 * k) { p.vine = v; p.vineK = v.grab ? 0.06 : 1; p.vineL = clamp(u, v.L - 1.8, v.L - 0.1); loosen(p); emit('grab', p); break; }
     }
 
     after(p);
@@ -361,7 +364,7 @@ export function createRace({ seed = 1, level = 1, runners = [], only = null, cou
   // Hanging on a rope: it swings on the clock of the race. Jump lets go, with its speed.
   function swing(p, inp, mx, mz) {
     const v = p.vine, a = v.ang(W.t), w = (v.ang(W.t + 0.02) - v.ang(W.t - 0.02)) / 0.04, L = p.vineL, co = Math.cos(a), si = Math.sin(a);
-    p.x += (v.x - p.x) * 0.3; p.z = v.z - si * L; p.y = v.y - co * L - 1; p.vx = 0; p.vz = -co * L * w; p.vy = si * L * w; p.ground = null; p.air = 1; p.sway = a;
+    const k = p.vineK = Math.min(1, (p.vineK ?? 1) + DT * 2); p.x += (v.x - p.x) * 0.3 * k; p.z += (v.z - si * L - p.z) * k; p.y += (v.y - co * L - 1 - p.y) * k; /* a rope you catch from afar pulls you in, it does not snap */ p.vx = 0; p.vz = -co * L * w; p.vy = si * L * w; p.ground = null; p.air = 1; p.sway = a;
     p.yaw += wrap((Math.abs(mx) + Math.abs(mz) > 0.3 ? Math.atan2(mx, mz) : Math.PI) - p.yaw) * 0.2;
     if (p.buffer > 0 || p.act > 0 || p.stun > 0) {
       p.vine = null; p.vineT = 0.55; p.vz = clamp(p.vz * 1.15 + mz * 3, -P.MOST, P.MOST); p.vx = mx * 5; p.vy = Math.max(0, p.vy) * 0.6 + 7.6; p.cut = false; p.jumps = 1; p.buffer = 0; if (p.act <= 0) emit('letgo', p);

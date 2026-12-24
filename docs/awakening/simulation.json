@@ -1,0 +1,69 @@
+{
+  "cpu": "INTEL(R) XEON(R) PLATINUM 8573C",
+  "vCPUs": 5,
+  "node": "v24.22.3",
+  "scene": "Isles · Raijin and a level 1 runner with Porsela. Existing race.step and combat.step, no rendering or network.",
+  "controls": "After tick 130 sidestep; 156,174,194 attack; 222 hold lightning; 298 levitate. Stop attacking, take defeat, restore runner at checkpoint, repeat.",
+  "warmup": 3,
+  "rounds": 10,
+  "schedules": [
+    {
+      "hz": 30,
+      "ticks": 8180,
+      "ms_per_simulation_step": {
+        "p50": 0.01261,
+        "p95": 0.05528,
+        "p99": 1.24109,
+        "p100": 13.54042,
+        "mean": 0.04928
+      },
+      "process_cpu_ms_per_session": 49.481,
+      "heap_before_MiB": 7.68,
+      "heap_after_MiB": 7.75
+    },
+    {
+      "hz": 60,
+      "ticks": 8180,
+      "ms_per_simulation_step": {
+        "p50": 0.00853,
+        "p95": 0.03581,
+        "p99": 0.53559,
+        "p100": 15.18103,
+        "mean": 0.03048
+      },
+      "process_cpu_ms_per_session": 29.875,
+      "heap_before_MiB": 7.75,
+      "heap_after_MiB": 7.76
+    },
+    {
+      "hz": 120,
+      "ticks": 8180,
+      "ms_per_simulation_step": {
+        "p50": 0.00827,
+        "p95": 0.0362,
+        "p99": 0.48873,
+        "p100": 16.50515,
+        "mean": 0.03425
+      },
+      "process_cpu_ms_per_session": 36.056,
+      "heap_before_MiB": 7.76,
+      "heap_after_MiB": 7.73
+    }
+  ],
+  "common_ticks": {
+    "warn": 60,
+    "lock": 89,
+    "dodge": 131,
+    "beam": 137,
+    "perfect": 137,
+    "swing_start": 157,
+    "hit1": 160,
+    "hit2": 179,
+    "hit3": 202,
+    "lightning": 229,
+    "surge": 229,
+    "takeoff": 305,
+    "landing": 666,
+    "death": 818
+  }
+}

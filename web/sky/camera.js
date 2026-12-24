@@ -34,7 +34,7 @@ const PAD = 0.32; // so far the lens stays away from a wall
 const big = s => s.kind === 'land' || s.lens || (s.kind === 'cyl' ? s.r > 1.1 : Math.max(s.hx, s.hz) > 1.3) && (s.h > 0.7 || !!s.through || !!s.turns); // posts and thin things fade instead (world.js)
 export function inside(s, x, y, z) { // is this point in something, or right at it?
   let top, d;
-  if (s.kind === 'land') { if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) return false; d = s.sd(x, z); if (d > PAD) return false; top = s.top(x, z); }
+  if (s.kind === 'land') { if (x < s.x0 || x > s.x1 || z < s.z0 || z > s.z1) return false; top = s.top(x, z); if (y >= top + PAD || y <= top - s.h - PAD) return false; d = s.sd(x, z); } // the height first: the edge of a big land is the slow question
   else if (s.kind === 'cyl') { d = Math.hypot(x - s.cx, z - s.cz) - s.r; top = s.cy; }
   else {
     let dx = x - s.cx, dz = z - s.cz;
@@ -123,6 +123,9 @@ export function createCamera(camera) {
     if (zoom) cam.zoom = clamp(cam.zoom * Math.exp(zoom * 0.13), ZOOM[0], ZOOM[1]); // stays as you left it, until you turn the wheel again
     if (lookX || lookY) { cam.yaw = turn(cam.yaw - lookX * 0.0046); cam.pitch = clamp(cam.pitch + lookY * 0.0036, -0.5, 1.15); cam.hands = 1.1; cam.swing = 0; }
     else if (cam.hands > 0) cam.hands -= dt;
+    else if (p.vine?.face && !still) { // a rope that swings to and fro: look at where it brings you (face), not after every swing
+      const d = turn(Math.atan2(p.vine.face.x - p.x, p.vine.face.z - p.z) - cam.yaw); cam.swing += (clamp(d * 1.6, -0.9, 0.9) - cam.swing) * (1 - Math.exp(-4 * dt)); cam.yaw = turn(cam.yaw + cam.swing * dt); cam.pitch += clamp((F.pitch - cam.pitch) * 1.2, -0.35, 0.35) * dt;
+    }
     else if (open && !still && speed > 1.5) { // round behind you: a quarter turn takes about two seconds
       const d = turn(Math.atan2(p.vx, p.vz) - cam.yaw), on = Math.min(1, speed / 6), l = 7 / speed, g = air ? p.y : floorAt(C, p.x + p.vx * l, p.z + p.vz * l, p.y + 2.5), e = F.pitch - (g < p.y - 9 ? 0 : clamp((g - p.y) * 0.05, -0.12, 0.12)) - cam.pitch;
       let q = cam.round ? clamp((Math.abs(d) > 2.8 && cam.swing * d < 0 ? -d : d) * 1.9, -1.75, 1.75) : clamp(Math.sin(d) * (Math.abs(d) > 1.571 ? 0.75 : 1) * 1.1, -0.92, 0.92);
@@ -163,6 +166,10 @@ export function createCamera(camera) {
     const pi = follow1(S.pitch, cam.pitch, 22, dt), ti = follow1(S.tilt, tilt, 3.2, dt), fov = follow1(S.fov, F.fov + fast * 4, 2.6, dt); let want = follow1(S.dist, cam.view?.dist ?? F.dist * cam.zoom + fast * (1.1 - cam.indoors) - (friend ? 2 - cam.indoors * 1.4 : open ? 0.5 : 0) * Math.min(1, cam.zoom), friend ? 1.9 : 2.6, dt);
     let pitch = pi - (cam.sky || S.sky.x ? follow1(S.sky, cam.sky || 0, 2.4, dt) : 0) + ti * (1 - clamp((pi - 0.5) / 0.4, 0, 1)); const ahead = C?.fall ? clamp((S.free.x - 1.8) / 4, 0, 1) : 1; let X = x + lx * ahead, Z = z + lz * ahead, gaze = 0; /* the sky castle: with a tower close behind the lens it does not look ahead of you, or you would be out of the picture */ const park = !cam.view && C?.park;
     const walls = cam.walls || park?.lens, indoors = cam.indoors;
+    // Looking along the boulevard, leave room for the arch and the palace.
+    // Fade back to the usual framing on side streets and near a wall.
+    const vista = park ? smooth(clamp(Math.min((20-Math.abs(x))/10,(z-25)/27,(-Math.cos(yw)-.25)/.66),0,1)) : 0;
+    pitch -= vista * .124;
     if (park?.maze) {
       // Rise gradually to see the next turn over the hedges. Dragging
       // the camera still changes both axes throughout the maze.
@@ -203,9 +210,10 @@ export function createCamera(camera) {
       cam.dipV = e * (cam.dipV * c - (13 * cam.dipV + 260 * d) * s);
       if (Math.abs(cam.dip) + Math.abs(cam.dipV) < 1e-5) cam.dip = cam.dipV = 0;
     }
-    take(dt, X, y, Z, yw, pitch, want, fov, 0, F.up, F.look, 0, gaze, walls ? indoors : 0);
+    const skyRoom = vista * smooth(clamp((want-3)/3,0,1));
+    take(dt, X, y, Z, yw, pitch, want, fov + (park && camera.aspect >= .85 ? 9 : 0), 0, F.up, F.look + skyRoom * .43, 0, gaze, walls ? indoors : 0);
     const avenue = C?.park && !cam.view
-      ? smooth(clamp(Math.min(p.z - 93, 311 - p.z, 14 - Math.abs(p.x)) / 4, 0, 1))
+      ? smooth(clamp(Math.min(p.z - 62, 211 - p.z, 14 - Math.abs(p.x)) / 4, 0, 1))
       : 0;
     shoot(avenue);
   }

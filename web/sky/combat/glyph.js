@@ -1,0 +1,25 @@
+// Painted in two inks so the silhouette survives a small button or a dark cooldown.
+const art = {
+  blade: ['M15 29 34 8 42 6 40 14 19 33Z', 'M16 32 40 8M9 25 23 39M13 35 6 42M8 40l2 2'],
+  fire: ['M23 4C26 16 11 16 16 28L10 22C4 48 40 50 39 25L33 13C33 21 29 22 29 22Q29 9 23 4Z','M21 39Q16 34 24 24Q34 34 27 39'],
+  lightning: ['M26 4 11 26 22 25 16 44 38 18 26 20 34 4Z','M15 9 6 22 12 20M34 28 41 25 30 39'],
+  wind: ['M7 16Q25 23 33 8Q28 22 17 26L22 28Q29 26 37 19Q30 34 10 34L15 28Q8 25 7 16Z', 'M15 41Q35 41 41 21M20 10 27 5'],
+  ice: ['M24 4 31 16 24 44 17 16Z','M6 14 42 34M6 34 42 14M12 9 13 17 6 21M36 9 35 17 42 21M11 40 13 32 6 29M37 39 35 32 42 29'],
+  gravity: ['M36 24A12 12 0 1 1 12 24A12 12 0 1 1 36 24','M6 23C-4 44 45 26 43 14Q41 9 29 12M9 37 19 36M22 6 30 5'],
+  shadow: ['M31 6C5 15 26 46 41 25C35 49 6 45 6 24Q6 7 31 6Z','M31 11 33 17 39 19 33 21 31 27 29 21 23 19 29 17Z'],
+  shield: ['M24 5Q31 10 40 10Q40 34 24 43Q8 34 8 10Q15 10 24 5Z','M24 10V36M15 17 25 25 34 16'],
+  bow: ['M9 8C16 9 28 16 30 18Q38 28 40 40Q30 26 26 24Q21 17 9 8Z','M9 8 7 41 40 40M7 41 40 8 38 15M40 8 32 9'],
+  staff: ['M32 4 43 14 33 23 23 14Z','M25 21 6 41M34 28Q19 27 19 11M10 31 16 37'],
+  spear: ['M29 12 43 5 36 20 29 23 25 19Z','M27 21 6 43M20 20 29 29'],
+  hammer: ['M23 3 45 25 36 34 14 12Z','M25 23 7 41M20 27 12 37M20 16 29 7M33 29 41 21'],
+  book: ['M5 10 21 14 24 18 27 14 43 10 43 36 26 40 22 40 5 36Z','M24 18V40M9 18 18 21M9 24 18 27M30 22 39 19M30 28 39 25'],
+  ring: ['M24 4 33 12 24 19 15 12Z','M15 15A15 15 0 1 0 33 15M18 20A10 10 0 1 0 30 20'],
+  helm: ['M6 24Q6 5 24 6Q42 5 42 24L39 39 31 42 30 27 26 30 24 37 20 30 16 27 16 42 9 39Z','M9 22 21 25M27 25 39 22M24 6V20'],
+  profile: ['M8 43Q10 35 19 33L20 30C12 28 14 18 14 18L9 20Q7 7 23 6L20 3Q36 4 38 17L35 16 35 26 29 31 30 34Q39 34 41 43Z','M14 20Q24 19 27 12L34 18M21 23h1M30 22h1M18 35l8 6 6-5'],
+};
+const hues = { lightning: '#80ccff', fire: '#ff9257', wind: '#76f4c7', ice: '#8ceaff', gravity: '#d3a6ff', shadow: '#cba9ff', shield: '#fadd8a', light: '#ffe996', defence: '#ffe398' };
+export function glyph(k, color, decoration = 0) {
+  const [ink, line] = art[k] || art[({ offhand:'shield', dual:'blade', helmet:'helm', cloak:'wind', necklace:'ring', chest:'shield', gauntlets:'fire', boots:'wind', artifact:'gravity', gloves:'fire' })[k]] || art.blade;
+  return `<svg class="rt-art" viewBox="0 0 48 48" aria-hidden="true" fill="none" stroke="#fff9db" stroke-linecap="round" stroke-linejoin="round"><path fill="${color || hues[k] || '#f4c56f'}" stroke-width="1.15" d="${ink}"/><path stroke-width="2.4" d="${line}"/>${decoration ? '<path stroke-width="2.5" d="' + ['M5 11 9 6','M5 11 9 6M4 17 14 5','M8 4V12M4 8H12','M8 4 12 8 8 12 4 8Z'][decoration % 4] + '"/>' : ''}</svg>`;
+}
+export const skillArt = s => glyph(s.id === 7 ? 'blade' : s.id >= 23 && s.id <= 26 || s.id === 29 ? 'shield' : s.element, hues[s.element], s.id);

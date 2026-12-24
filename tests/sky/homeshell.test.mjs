@@ -6,8 +6,10 @@ import { readFileSync, statSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
-import { PLACE, NECK, LEGS, stroke, glance, createHomeShell } from '../../web/sky/echo/homeshell.js';
+import { PLACE, NECK, LEGS, glance, createHomeShell } from '../../web/sky/echo/homeshell.js';
 const HOME = { x: 23, z: 37.6 }; // the old jetty in the south of the isles, beside which its head rests
+import { createBodies, paddle } from '../../web/sky/echo/turtle_body.js';
+import { pack as open, tris, stage } from './turtle_kit.mjs';
 
 const web = p => new URL('../../web/sky/' + p, import.meta.url), art = readFileSync(new URL('../../art/sky/homeshell.py', import.meta.url), 'utf8'), C = makeCourse({ level: 2 });
 function read(b) { // the same packing as unpack in pieces.js
@@ -18,8 +20,8 @@ function read(b) { // the same packing as unpack in pieces.js
 const pack = read(gunzipSync(readFileSync(web('assets/homeshell.pack')))), count = n => pack[n].reduce((s, p) => s + p.I.length / 3, 0), c = Math.cos(PLACE.yaw), s = Math.sin(PLACE.yaw);
 const world = ([x, y, z], k = 16) => [PLACE.x + (x * c + z * s) * k, PLACE.y + y * k, PLACE.z + (-x * s + z * c) * k];
 
-test('light: one small pack, at most 14 thousand triangles, no picture of its own', () => {
-  assert.ok(statSync(web('assets/homeshell.pack')).size < 160e3); const all = count('hs_shell') + count('hs_head') + 2 * count('hs_lid') + 4 * (count('hs_arm') + count('hs_paw')) + count('hs_tail_a') + count('hs_tail_b'); assert.ok(all <= 14000, String(all));
+test('light: one small pack; on a phone 24 thousand triangles with its face in view, at most 14 thousand when you look the other way', () => {
+  const L = open('lionturtle'), n = k => tris(L[`lb_${k}_m`]), face = 2 * (n('head') + n('lid_u') + n('lid_d') + n('hair')), rest = count('hs_shell') + 4 * n('limb') + n('tail'); assert.ok(statSync(web('assets/homeshell.pack')).size < 160e3); assert.ok(rest <= 14000, 'away ' + rest); assert.ok(face + rest <= 24000, 'all ' + (face + rest));
 });
 test('the model and the game have the same place', () => {
   const m = art.match(/MID, YAW, HL, HW, POW = \(([\d.]+), (-?[\d.]+)\), -PI \/ 2 \+ ([\d.]+), ([\d.]+), ([\d.]+)/); assert.deepEqual([+m[1], +m[2], -Math.PI / 2 + +m[3], +m[4], +m[5]], [PLACE.x, PLACE.z, PLACE.yaw, PLACE.hl, PLACE.hw]);
@@ -35,14 +37,13 @@ test('its head is out of the way of the boat, its paws well outside the isles', 
   for (const [x, y, z, yw, , k] of LEGS) { const w = [PLACE.x + x * c + z * s, PLACE.z - x * s + z * c]; assert.ok(y < -40); assert.ok(!C.areas.some(a => Math.hypot(a.x - w[0], a.z - w[1]) < 40), 'shoulder far from every isle ' + w); assert.ok(Math.sign(Math.sin(yw)) === -Math.sign(z) && k > 1.5); }
 });
 test('it paddles very slowly and looks over the shoulder on your side', () => {
-  for (let t = 0; t < 60; t += 0.25) for (const b of [false, true]) { const p = stroke(t, b, 1), q = stroke(t + 0.05, b, 1); for (const k in p) { assert.ok(Math.abs(p[k]) < 0.8); assert.ok(Math.abs(q[k] - p[k]) / 0.05 < 0.12, 'no quick moves'); } }
+  for (let t = 0; t < 60; t += 0.25) for (const b of [false, true]) { const at = q => paddle(q * 0.34 / (2 * Math.PI), 1, b), p = at(t), q = at(t + 0.05); for (const k in p) { assert.ok(Math.abs(p[k]) <= 1); assert.ok(Math.abs(q[k] - p[k]) / 0.05 < (k === 'pull' ? 0.6 : 0.35), 'no quick moves: ' + k); } }
   assert.ok(glance({ x: 90, z: 40 }) > 0.5); assert.ok(glance({ x: -80, z: 0 }) < -0.5); for (let a = 0; a < 7; a += 0.3) assert.ok(Math.abs(glance({ x: 100 * Math.cos(a), z: 100 * Math.sin(a) })) <= 1.06);
 });
-test('it is put together in three things to draw, comes up once, lets the sea of clouds go down with it, and goes away whole', async () => {
-  const parts = {}; for (const [n, l] of Object.entries(pack)) parts[n] = l.map(p => { const g = new THREE.BufferGeometry(), m = p.P.length; g.setAttribute('position', new THREE.BufferAttribute(new Float32Array(p.P.flat()), 3)); for (const [k, q] of [['normal', 3], ['uv', 2], ['color', 3]]) g.setAttribute(k, new THREE.BufferAttribute(new Float32Array(m * q).fill(0.5), q)); g.setIndex(p.I); return { name: p.kind, geometry: g }; });
-  const M = Object.fromEntries(['shell', 'skin', 'eye'].map(k => [k, new THREE.MeshBasicMaterial()])), sunk = [], H = await createHomeShell({ T: { M, haze: m => m }, look: { sink: k => sunk.push(k) }, pieces: { add: async () => {}, has: n => !!parts[n], parts: n => parts[n] || [] } });
-  let draw = 0; H.group.traverse(o => { if (o.isMesh) draw++; }); assert.equal(draw, 3); const g = H.skin.geometry, w = g.attributes.skinWeight; for (let i = 0; i < w.count; i += 7) assert.ok(Math.abs(w.getX(i) + w.getY(i) - 1) < 1e-6); for (const v of g.attributes.position.array) assert.ok(Number.isFinite(v));
+test('it is put together in six things to draw, comes up once, lets the sea of clouds go down with it, and goes away whole', async () => {
+  const st = stage('medium'), { sunk } = st, T = { M: { shell: new THREE.MeshBasicMaterial() }, haze: m => m, B: await createBodies({ ...st, haze: m => m }) }, H = await createHomeShell({ T, look: st.look, pieces: st.pieces });
+  const l = []; H.group.traverse(o => { if (o.isMesh) l.push(o.name); }); assert.deepEqual(l.sort(), ['eye', 'lt_head', 'lt_limbs', 'lt_mane', 'shell', 'wake']); for (const v of H.body.head.geometry.attributes.position.array) assert.ok(Number.isFinite(v));
   assert.equal(H.up, 0); const me = { x: 60, y: 2, z: 30 }; for (let i = 0, t = 0; i < 1500; i++) { t += 1 / 30; H.update(1 / 30, t, me); assert.ok(Math.abs(H.gaze[0]) <= 1.06 && H.group.position.y <= 0); } assert.equal(H.up, 1); assert.equal(H.group.position.y, 0); assert.ok(sunk.length > 20 && sunk.at(-1) === 1 && sunk.every((k, i) => !i || k >= sunk[i - 1])); const n = sunk.length; H.update(0.03, 60, me); assert.equal(sunk.length, n, 'then the sky is left alone');
-  const face = H.face, v = new THREE.Vector3(37, 11, 0); H.group.updateMatrixWorld(true); H.look(0, 0, 0.01); for (let i = 0; i < 5; i++) H.update(0.1, 60, null); H.group.updateMatrixWorld(true); H.bones[2].localToWorld(v.set(15, 6, 0)); assert.ok(Math.hypot(v.x - face.x, v.z - face.z) < 40 && Math.abs(v.y - face.y) < 25, `${v.toArray().map(Math.round)}`);
+  const face = H.face, v = new THREE.Vector3(37, 11, 0); H.group.updateMatrixWorld(true); H.look(0, 0, 0.01); for (let i = 0; i < 5; i++) H.update(0.1, 60, null); H.group.updateMatrixWorld(true); H.bones[5].localToWorld(v.set(2, 1, 0)); assert.ok(Math.hypot(v.x - face.x, v.z - face.z) < 40 && Math.abs(v.y - face.y) < 25, `${v.toArray().map(Math.round)}`);
   const scene = new THREE.Scene(); scene.add(H.group); H.dispose(); H.dispose(); assert.equal(scene.children.length, 0); assert.equal(sunk.at(-1), 0);
 });

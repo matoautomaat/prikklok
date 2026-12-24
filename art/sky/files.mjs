@@ -14,7 +14,7 @@ import { packs } from './split.mjs';
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), '../../web'), SKY = join(WEB, 'sky'), MARK = ['/* LIST */', '/* END */'];
 // what is loaded with import() before you see anything: the start of world.js and main.js. A new one there belongs here too (the test tells you)
 export const START = ['main.js', 'texts.js']; // with these the loading screen stands: they go before everything else
-export const HOME = ['main.js', 'texts.js', 'pieces.js', 'look.js', 'nature.js', 'people.js', 'fx.js', 'audio.js', 'places/isles.js', 'echo/giant_gifts.js'];
+export const HOME = ['main.js', 'texts.js', 'pieces.js', 'look.js', 'nature.js', 'people.js', 'fx.js', 'audio.js', 'places/isles.js', 'echo/giant_gifts.js', 'echo/habitat/ground.js'];
 export const FIRST = ['main.js', 'world.js', 'pieces.js', 'look.js', 'nature.js', 'people.js', 'fx.js']; // in these every import() is looked at
 export const LATER = ['./echo/', './places/']; // import() of what comes when you need it
 

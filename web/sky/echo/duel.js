@@ -6,10 +6,9 @@
 //   duel.meet({ wild } | { trainer, x, y, z } | { giant, x, y, z, yaw, B }) -> Promise<result | null>   from the button to the last line: asks the server, plays it, tells the server
 //   duel.meet({ guard, ring: { x, y, z, a } })   somebody who stands guard in a land (rules/guards.js): between walls the place says where the round is
 //       and which way you look (a, the direction from yours to his), because there is only one good place
-//   duel.play({ seed, mine, theirs, kind, skill, foe, at, catching, bag }) -> Promise<{ choices, result, F } | null>
-//       mine, theirs, kind, skill, catching: as createField wants them. foe: { id, B, x, y, z } the wild one that stands there already;
-//       at: { x, y, z } the middle of the round at a trainer. bag: { paper: 3, ... } your lanterns; odds(kind, F): how good one would be, in words
-//       again(kind) -> { ok, sways }: one lantern for a wild one that has had enough
+//   duel.play({ seed, mine, theirs, kind, skill, foe, at }) -> Promise<{ choices, result, F } | null>
+//       mine, theirs, kind, skill: as createField wants them. foe: { id, B, x, y, z } the wild one that stands there already;
+//       at: { x, y, z } the middle of the round at a trainer.
 //       says: { name, before, after, lost } what a trainer says
 //       settle(choices, result) -> what the server made of it ({ xp, learned }), shown under the last picture
 //   duel.update(dt, now, L)   once a picture, instead of cam.follow; L: { lookX, lookY } what your thumb turned
@@ -23,7 +22,7 @@
 //
 // Who does what: paint.js draws light, drops, leaves and brush strokes, signs.js has the signature moves, duel_fx.js the
 // picture of every other move and of a blow, duel_ui.js is everything on the glass. Here: the places, the clock, the camera, what the
-// bodies do at a move, blows, lanterns and the end.
+// bodies do at a move, blows and the end.
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { floorAt } from '../sim.js';
 import { clear, heading } from '../camera.js';
@@ -31,7 +30,7 @@ import { lensAt } from '../lens.js';
 import { BY_ID, FAMILIES } from './rules/species.js';
 import { createField, STATUSES } from './rules/field.js';
 import { MOVES } from './rules/moves.js';
-import { ELDER, LANTERNS, catchChance, catchingOf, oddsIn } from './rules/catch.js';
+import { ELDER } from './rules/catch.js';
 import { LOST, TRAINER, trainerTeam } from './rules/temples.js';
 import { GIANT, giantTeam } from './rules/giants.js';
 import { GUARD, GUARD_LOST, guardTeam } from './rules/guards.js';
@@ -45,14 +44,12 @@ const TAU = Math.PI * 2, clamp = (v, a = 0, b = 1) => Math.max(a, Math.min(b, v)
 const wrap = a => { a = (a + Math.PI) % TAU; return a < 0 ? a + Math.PI : a - Math.PI; };
 const smooth = k => k * k * (3 - 2 * k), out = k => 1 - (1 - k) ** 3, into = k => k * k * k, back = k => 1 + 2.2 * (k - 1) ** 3 + 1.2 * (k - 1) ** 2, EASE = { smooth, out, into, line: k => k };
 const LAND = { quick: 0.66, normal: 0.92, strong: 1.24 }, FAST = 2.4, SWIFT = 2; // seconds until a blow lands; how much faster after a tap, and always when the small button says so
-const BLOW = { hit: 1, miss: 1 }, NEXT = { move: 1, turn: 1, row: 1, end: 1, change: 1, lantern: 1, skip: 1 }; // what lands, and what no longer belongs to a move
-// the four lanterns: paper (or glass), rim, and the light in it
-const LAMPS = { paper: ['#ffe9bd', '#c4553c', '#ffcf7a'], jade: ['#bff0d2', '#2f7d6b', '#a6f5c9'], gold: ['#ffe08a', '#a8742c', '#ffe6a0'], sky: ['#cfe3ff', '#4a4fa8', '#c9dcff'] };
+const BLOW = { hit: 1, miss: 1 }, NEXT = { move: 1, turn: 1, row: 1, end: 1, change: 1, skip: 1 }; // what lands, and what no longer belongs to a move
 
 export function createDuel(o) {
   const { w, C = null, beasts, t, p = null, X = null, faces = null, root = null, me = p } = o, scene = w.scene, look = w.look, view = o.cam || w.cam || null;
   const P = paintOf(scene, look), D = P.dots, K = P.strokes, signs = createSigns({ w, P }), say = (n, q) => o.audio?.play?.(n, q), pack = () => o.pack?.() || null;
-  let on = false, phase = '', F = null, T = 0, run = 0, queue = [], tweens = [], list = [], site = null, done = null, answer = null, hud = null, fast = false, still = 0, slow = 1, speed = 1, tempo = 1, lamp = null, bag = null;
+  let on = false, phase = '', F = null, T = 0, run = 0, queue = [], tweens = [], list = [], site = null, done = null, answer = null, hud = null, fast = false, still = 0, slow = 1, speed = 1, tempo = 1;
 
   // ------------------------------------------------------------ time: one clock, so it can stop at a blow, slow down and go faster
   const later = (sec, fn) => { queue.push({ at: T + sec, fn, run }); }, tween = (sec, fn, end) => { tweens.push({ at: T, sec: Math.max(0.001, sec), fn, end, run }); }, wait = sec => new Promise(r => later(sec, r));
@@ -66,6 +63,8 @@ export function createDuel(o) {
   const BULK = { shroom_s: 0.5, shroom_m: 1.3, tree: 0.9, elder: 2.4, rock: 1.3, bush: 1.1, reeds: 0.8, spire: 1.6, gem_m: 0.8, gem_l: 1.3, moongate: 3, pavilion: 4, bamboo: 1.4, root: 3, kiln: 1.8, inkgate: 2.5, jars: 0.9, nest: 0.8, gem_s: 0.7, windvane: 0.8, campfire: 1 }, bulky = [];
   for (const d of C?.decor || []) { const n = d.name || '', b = BULK[n] ?? BULK[n.split('_')[0]]; if (b) bulky.push([d.x, d.z, b * (d.s || 1)]); }
   for (const q of C?.lanterns || []) bulky.push([q.x, q.z, 0.5]); // the lamp posts along the way
+  for (const q of C?.harbour?.signs || []) bulky.push([q.x, q.z, 0.7]); if (C?.harbour?.gate) bulky.push([C.harbour.gate.x, C.harbour.gate.z, 2.4]); // the signposts to the ship and its gate
+  for (const s of C?.solids || []) if (s.bounce) bulky.push([s.x, s.z, (s.r || 1) * 0.9]); // the big drums, mushrooms and leaves you jump on: the lens would go down into them
   for (const q of C?.temples || []) bulky.push([q.x, q.z, 2.7]); // the temples, with their roofs
   for (const q of C?.wonders || []) { // the sleeping giant, the singing stones, the bells along the way: not in the picture either
     if (q.kind === 'sleeper') { bulky.push([q.x, q.z, q.r]); const s = Math.sin(q.yaw), c = Math.cos(q.yaw), at = (x, z, r) => bulky.push([q.x + x * c + z * s, q.z - x * s + z * c, r]); at(0, 7, 1.9); /* its head: the lens stood right behind it */ for (let i = -2; i < 3; i++) at(Math.sin(i * 0.42) * 4.3, 6.6 + Math.cos(i * 0.42) * 4.3, 0.6); /* and its bells */ } for (const c of q.stones || []) bulky.push([c[0], c[2], 1]); for (const l of q.routes || []) for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.4); for (let j = 0; j <= n; j++) bulky.push([mix(a[0], b[0], j / n), mix(a[2], b[2], j / n), 0.35]); }
@@ -94,12 +93,13 @@ export function createDuel(o) {
 
   // ------------------------------------------------------------ who takes part
   // The rules have worked out a whole turn before anybody has seen it: who comes in looks as you last saw it
+  let stock = []; // [{ f, B }]: bodies that stand ready for the next fight
   const shown = new Map(), asShown = a => { const q = shown.get(a.side + ':' + a.f.i); if (q) { a.left = a.seen = q.left; a.status = q.status; a.u.shield = 0; } return a; };
   function actor(f, c, side) { // f: the fighter of the rules, c: the creature of the save
     const s = BY_ID[f.species], own = side ? null : pack()?.at?.(f.id), B = own || made(f), k = f.elder && !own ? ELDER.size : 1, fam = FAM[f.family];
     return { f, c, s, B, giant: GIANT[f.species] || null, open: false, own: !own, side, i: f.i, r: (B.r || 0.4) * k, h: (B.h || 0.7) * k, big: k, fam, color: FAMILIES[f.family].color, u: { shield: f.shield || 0, max: f.max }, x: 0, y: 0, z: 0, hx: 0, hy: 0, hz: 0, yaw: 0, want: 0, up: 0, kx: 0, kz: 0, kvx: 0, kvz: 0, tip: 0, spin: 0, mv: null, left: f.left ?? f.hp / f.max, seen: f.left ?? 1, out: false, status: f.status?.id || null, tick: 0, born: T, q: 0, qv: 0, qt: 0, qe: 0, sTip: 0, sSpin: 0, sUp: 0 };
   }
-  function made(f) { let B = null; try { B = GIANT[f.species] ? show.body(f) : beasts.make(f.species, f.stage ? 1 : 0, { hue: f.hue || 'plain' }); } catch { /* a small light instead */ } B ||= ghost(f); (B.root.userData ||= {}).first = true; scene.add(B.root); return B; }
+  function made(f) { patience = 15; const i = stock.findIndex(q => q.f.species === f.species && !q.f.stage === !f.stage && (q.f.hue || 'plain') === (f.hue || 'plain')); if (i >= 0) return stock.splice(i, 1)[0].B; /* it stood ready, unseen */ let B = null; try { B = GIANT[f.species] ? show.body(f) : beasts.make(f.species, f.stage ? 1 : 0, { hue: f.hue || 'plain' }); } catch { /* a small light instead */ } B ||= ghost(f); (B.root.userData ||= {}).first = true; scene.add(B.root); return B; }
   function ghost(f) { const g = new THREE.Group(), m = new THREE.Mesh(new THREE.SphereGeometry(0.35, 18, 12).translate(0, 0.35, 0), look.toon({ color: FAMILIES[f.family].color, glow: 0.4 })); g.add(m); return { root: g, r: 0.35, h: 0.7, ghost: true, place(x, y, z, a) { g.position.set(x, y, z); g.rotation.y = a; }, walk() {}, do(n, q) { q?.then && later(0.6, q.then); }, mood() {}, lookAt() {}, glow() {}, fade(k) { g.visible = k > 0.02; }, scale(k) { g.scale.setScalar(k); }, dispose() { m.geometry.dispose(); } }; }
   const call = (a, n, ...q) => { try { return a.B[n]?.(...q); } catch (e) { if (!call.told) { call.told = true; console.warn(e); } } }; // a creature that stumbles never stops the fight
   const act = (a, n, q) => call(a, 'do', n, q || {}), size = (a, k) => call(a, 'scale', k * a.big), by = (s, i) => list.find(a => a.side === s && a.i === i) || null, front = s => (F ? by(s, F.front[s]) : null);
@@ -159,7 +159,7 @@ export function createDuel(o) {
     if ((L0.seeT -= real) < 0 && C?.near) { L0.seeT = 0.3; const m = [x, site.y + 1, z], sk = clear.skip; clear.skip = !!view?.walls; const c = clear(C, m[0], m[1], m[2], x - sy * cp * d, y + sp * d, z - cy * cp * d); clear.skip = sk; L0.see = c; } L0.near += (clamp(L0.see ?? 1, 0.55, 1) - L0.near) * e(3);
     bumpV += (-bump * 420 - bumpV * 30) * real; bump += bumpV * real; if (!(Math.abs(bump) < 0.5)) bump = bumpV = 0;
     V.x = x + now.x * now.k; V.y = y + now.y * now.k + bump; V.z = z + now.z * now.k; V.yaw = yaw; V.pitch = pitch; V.dist = Math.max(2.6, d * now.zoom * L0.near); V.fov = fov;
-    if (tall && phase !== 'end' && now.k > 0.01 && now.k < 0.6) { // leaning to one of them never pushes the other out of an upright picture (a close look at the lantern may)
+    if (tall && phase !== 'end' && now.k > 0.01 && now.k < 0.6) { // leaning to one of them never pushes the other out of an upright picture
       const lat = a => -cy * (a.hx - V.x) + sy * (a.hz - V.z), room = a => 0.74 * th * Math.max(1, V.dist + sy * cp * (a.hx - V.x) + cy * cp * (a.hz - V.z)) - a.r; let s1 = 0; const last = s === B || s?.side ? B : A; for (const a of last === A ? [B, A] : [A, B]) if (a && !a.hid) s1 = clamp(s1, lat(a) - room(a), lat(a) + room(a)); // who it is about counts most
       V.x -= cy * s1; V.z += sy * s1;
     }
@@ -278,7 +278,6 @@ export function createDuel(o) {
       case 'row': hud?.row(e.order, true); await wait(0.09); break;
       case 'skip': if (a) { act(a, 'sleep'); hud?.pop(a, t('duel.skips'), 'status'); say('song_miss', { vol: 0.25, pan: pan(a), pitch: 0.7 }); await wait(1.5); act(a, 'wake'); await wait(0.35); } break;
       case 'change': await swap(e); break;
-      case 'lantern': await toss(e); break;
       case 'end': break;
       default: if (a) { effect(e, a); await wait(WAITS[e.k] ?? (e.k === 'tired' ? (a.giant ? 2.4 : 1.1) : 0.42)); }
     }
@@ -299,31 +298,6 @@ export function createDuel(o) {
   }
   function gone(a) { fx.drop(a); shown.set(a.side + ':' + a.f.i, { left: a.left, status: a.status }); list = list.filter(q => q !== a); hud?.dropLife(a); if (a.giant) show.undress(a.B); delete a.B.root.userData.first; if (a.own) { scene.remove(a.B.root); if (a.B.ghost) a.B.dispose(); else try { beasts.free?.(a.B); } catch { /* gone already */ } } else { call(a, 'mood', 'calm'); call(a, 'walk', 0); } }
 
-  // ------------------------------------------------------------ the lantern: a bow through the air, it opens, the animal goes in as light, and then it sways
-  function lampOf(kind) { // two halves of paper with ribs and a rim, a tassel, 0.5 m
-    const [skin, rim, light] = LAMPS[kind] || LAMPS.paper, tint = (g, f) => { g = g.index ? g.toNonIndexed() : g; const n = g.attributes.position, c = new Float32Array(n.count * 3), q = new THREE.Color(); for (let i = 0; i < n.count; i++) { q.set(typeof f === 'function' ? f(n.getX(i), n.getY(i), n.getZ(i)) : f); c.set([q.r, q.g, q.b], i * 3); } g.setAttribute('color', new THREE.BufferAttribute(c, 3)); g.deleteAttribute('uv'); return g; };
-    const half = s => { const l = [[0.09, 0.2], [0.17, 0.155], [0.225, 0.08], [0.24, 0]].map(([x, y]) => new THREE.Vector2(x, y * s)); if (s < 0) l.reverse(); else l.reverse(); const g = new THREE.LatheGeometry(l, 20); if (s < 0) { const ix = g.index.array; for (let i = 0; i < ix.length; i += 3) { const q = ix[i]; ix[i] = ix[i + 1]; ix[i + 1] = q; } g.computeVertexNormals(); }
-      const ribs = tint(g, (x, y, z) => (Math.abs(Math.sin(Math.atan2(z, x) * 5)) < 0.16 ? rim : skin)); return THREE.mergeGeometries([ribs, tint(new THREE.CylinderGeometry(0.095, 0.095, 0.035, 16).translate(0, 0.205 * s, 0), rim), tint(new THREE.TorusGeometry(0.238, 0.011, 6, 28).rotateX(Math.PI / 2), rim), ...(s > 0 ? [tint(new THREE.TorusGeometry(0.045, 0.011, 6, 14).translate(0, 0.262, 0), rim)] : [tint(new THREE.CylinderGeometry(0.012, 0.028, 0.1, 7).translate(0, -0.26, 0), rim)])]); };
-    const mat = look.toon({ kind: 'plain', vertexColors: true, glow: 0.42, side: THREE.DoubleSide }), g = new THREE.Group(), low = new THREE.Mesh(half(-1), mat), top = new THREE.Group(), lid = new THREE.Mesh(half(1), mat); low.castShadow = lid.castShadow = true; top.position.z = -0.23; lid.position.z = 0.23; top.add(lid); g.add(low, top); g.name = 'duel_lantern'; scene.add(g);
-    return { g, top, light, open(k) { top.rotation.x = -1.9 * k; }, gone() { scene.remove(g); low.geometry.dispose(); lid.geometry.dispose(); } };
-  }
-  async function toss(e) {
-    const b = front(1), a = front(0), mine = run; if (!b) return; if (bag && bag[e.lantern] > 0) bag[e.lantern]--; hud?.word(t.of(LANTERNS[e.lantern]?.name), LAMPS[e.lantern]?.[2]); lamp?.gone(); const L = lamp = lampOf(e.lantern), h = me || a, hand = [h.x, h.y + 1.5, h.z], top = [b.x, b.y + b.h + 0.75, b.z], S1 = 1.15 + b.h * 0.12; L.g.scale.setScalar(0.001); L.g.position.set(...hand);
-    if (p) p.yaw = Math.atan2(b.x - h.x, b.z - h.z); cheer('wave', 1.1); shot(b, 0.2, 0.96); later(0.12, () => say('pick', { vol: 0.4 })); tween(0.3, k => L.g.scale.setScalar(Math.max(0.001, 0.8 * back(k)))); await wait(0.42); if (mine !== run) return;
-    say('dive', { vol: 0.35, pitch: 1.2 }); const n = 16; for (let i = 0; i < n; i++) { const k = i / n; P.dot(D.mote, mix(hand[0], top[0], k), mix(hand[1], top[1], k) + 1.5 * 4 * k * (1 - k), mix(hand[2], top[2], k), R(0.1), -0.1, R(0.1), 1.2, k * 0.8, L.light); }
-    tween(0.8, k => { L.g.position.set(mix(hand[0], top[0], k), mix(hand[1], top[1], k) + 1.5 * 4 * k * (1 - k), mix(hand[2], top[2], k)); L.g.rotation.set(k * TAU, k * 5, 0); L.g.scale.setScalar(mix(0.8, S1, k)); }, () => L.g.rotation.set(0, V.yaw + Math.PI, 0)); call(b, 'mood', 'worried'); call(b, 'lookAt', ...top); await wait(0.84); if (mine !== run) return;
-    // it opens, and the animal becomes light
-    say('lantern', { vol: 0.5, pan: pan(b) }); shot(b, 0.45, 0.8); tween(0.22, k => L.open(back(k))); P.dot(D.glow, ...top, 0, 0, 0, 1.6, 0, L.light); P.dot(D.star, ...top, 0, 0, 0, 1, 0, '#fffdf0'); for (let i = 0; i < 4; i++) bow(K.beam, top, [b.x + R(b.r), b.y + 0.1, b.z + R(b.r)], 0, R(0.4), { width: 1.4, delay: i * 0.05, color: L.light }); P.dot(D.pool, b.x, b.y + 0.06, b.z, 0, 0, 0, 1.4 + b.r, 0.05, L.light);
-    tween(0.45, k => call(b, 'glow', 1.6 * k)); await wait(0.4); if (mine !== run) return; swirl(K.silk, b, b.r + 0.3, b.h + 0.6, 2, { width: 0.8, color: L.light, color2: '#ffffff', step: 0.08 }); say('crystal_in', { vol: 0.5 }); P.spray(D.gather, ...top, 22, 1.2 + b.r, 0.8, { color: L.light });
-    tween(0.55, k => { const q = into(k); size(b, Math.max(0.03, 1 - q)); b.up = (b.h + 0.6) * q; b.spin = q * 5; }, () => { b.hid = true; call(b, 'fade', 0); L.open(0); P.dot(D.star, ...top, 0, 0, 0, 0.9, 0, L.light); say('pop', { vol: 0.35, pitch: 0.8 }); }); await wait(0.6); if (mine !== run) return; hud?.hide(b, true);
-    const y0 = b.y + 0.27 * S1; tween(0.5, k => { const q = k < 0.55 ? 1 - into(k / 0.55) : 0.16 * 4 * ((k - 0.55) / 0.45) * (1 - (k - 0.55) / 0.45); L.g.position.y = mix(y0, top[1], q); }, () => { P.spray(D.puff, b.x, b.y + 0.05, b.z, 6, 0.9, 0.4, { scale: 0.6 }); say('bounce', { vol: 0.35, pitch: 0.8 }); }); shot({ ...b, h: 0.5, up: 0, kx: 0, kz: 0 }, 0.85, 0.6, 0.05, 0.02); await wait(0.75); if (mine !== run) return;
-    for (let i = 0; i < e.sways; i++) { const s = i % 2 ? -1 : 1; say('chime', { vol: 0.3, pitch: 0.75 + i * 0.16 }); P.dot(D.glow, b.x, y0, b.z, 0, 0, 0, 0.8 + i * 0.25, 0, L.light); P.dot(D.wave, b.x, b.y + 0.05, b.z, 0, 0, 0, 0.4 + i * 0.1, 0.05, L.light); tween(0.85, k => { const q = Math.sin(k * TAU) * (1 - k * 0.45) * 0.5 * s; L.g.rotation.z = q; L.g.position.x = b.x - Math.cos(L.g.rotation.y) * q * 0.25; L.g.position.z = b.z + Math.sin(L.g.rotation.y) * q * 0.25; }); if (me && X) X.face = 'wow'; await wait(1.05); if (mine !== run) return; }
-    if (e.caught) { // it stays: the light goes on
-      b.out = true; b.caught = true; say('friend', { vol: 0.6 }); say('gong', { vol: 0.3 }); P.dot(D.star, b.x, y0, b.z, 0, 0, 0, 1.6, 0, '#fffdf0'); P.dot(D.pool, b.x, b.y + 0.06, b.z, 0, 0, 0, 2.6, 0, L.light); for (let i = 0; i < 3; i++) { P.dot(D.glow, b.x, y0, b.z, 0, 0, 0, 1.8, i * 0.4, L.light); P.dot(D.wave, b.x, b.y + 0.06, b.z, 0, 0, 0, 0.9 + i * 0.5, i * 0.12, L.light); } P.spray(D.rise, b.x, b.y + 0.05, b.z, 26, 0, 0, { color: L.light }); P.spray(D.twinkle, b.x, y0, b.z, 16, 1.6, 2, { color: '#fff3c4' }); P.spray(D.petal, b.x, y0 + 0.3, b.z, 16, 1.6, 3.2, { color: ['#ffc9d6', '#fff0d8', '#ffdf9a'] }); tween(1.4, k => { L.g.position.y = y0 + 0.5 * smooth(k); L.g.rotation.z = 0; }); cheer('cheer', 2.4, 'happy'); if (a) { act(a, 'happy'); call(a, 'mood', 'happy'); } await wait(1.5); }
-    else { say('pop', { vol: 0.5, pitch: 1.1 }); tween(0.14, k => L.open(1.2 * k)); P.dot(D.star, b.x, y0, b.z, 0, 0, 0, 1.2, 0, L.light); P.spray(D.puff, b.x, b.y + 0.2, b.z, 10, 1.4, 0.8, { scale: 0.8 }); P.spray(D.twinkle, b.x, y0, b.z, 8, 1.4, 1.4, { color: L.light }); b.hid = false; call(b, 'fade', 1); call(b, 'lookAt', null); hud?.hide(b, false); tween(0.4, k => { size(b, Math.max(0.05, back(k))); b.up = 0.7 * 4 * k * (1 - k); b.spin = 0; call(b, 'glow', 1.6 * (1 - k)); }, () => { b.up = 0; size(b, 1); dust(b, 6); nod(0.3); tween(0.5, q => { b.spin = Math.sin(q * Math.PI * 7) * 0.22 * (1 - q); }, () => { b.spin = 0; }); call(b, 'mood', 'keen'); }); later(0.15, () => { const g = L; tween(0.35, k => { g.g.position.y = y0 + k * 1.2; g.g.scale.setScalar(Math.max(0.001, S1 * (1 - k))); g.g.rotation.z = k * 4; }, () => { g.gone(); if (lamp === g) lamp = null; }); }); cheer('sad', 1, 'wow'); await wait(1.15); }
-    shot(null);
-  }
-
   // ------------------------------------------------------------ you: at your place behind yours, and glad or worried with it
   const cheer = (clip, sec, f = null) => { if (!X || !(Math.hypot(p?.vx || 0, p?.vz || 0) < 0.6)) return; X.anim = clip; X.fade = 0.18; X.face = f || undefined; const n = cheer.n = (cheer.n || 0) + 1; later(sec, () => { if (cheer.n === n) { X.anim = null; delete X.face; } }); };
   const go = { x: 0, z: 0 };
@@ -336,6 +310,8 @@ export function createDuel(o) {
 
   // ------------------------------------------------------------ coming together, and the end
   const greet = a => { act(a, 'call'); call(a, 'mood', 'keen'); const m = mid(a, 1.05); P.dot(D.ring, m[0], m[1], m[2], 0, 0, 0, 0.45, 0.05, a.fam.c2); say('call', { vol: 0.5, pan: pan(a), species: a.f.species, stage: a.f.stage }); };
+  // its paint is still being made: you do not choose against somebody you cannot see yet. Never longer than a second and a half for each that comes in
+  let patience = 0; async function everybodySeen() { const my = run; while (on && my === run && list.some(a => look?.isWaiting?.(a.B.root)) && patience-- > 0) await wait(0.1); }
   async function intro(told1, answer1, kit) { // told1: { name, before, after, lost } of a trainer; answer1: what the server says, when it is still on its way; kit: the models, when they are
     phase = 'intro'; o.audio?.music?.('battle'); view?.glide?.(1.35); L0.there = !p;
     for (const a of list) { ahead(a); const far = Math.hypot(a.hx - a.x, a.hz - a.z); if (a.fresh) { call(a, 'fade', 0); tween(0.35, k => call(a, 'fade', k)); P.spray(D.rise, a.x, a.y + 0.1, a.z, 10, 0, 0, { color: a.fam.c2 }); } if (far > 0.25) { const hops = far < 2.2 && !a.giant; move(a, a.hx, a.hz, clamp(far / 4.4, 0.42, 1.15), { run: !hops, arc: hops ? 0.3 + a.h * 0.2 : 0, then: () => { ahead(a); dust(a, 3); press(a, -0.12, 0.09); } }); if (hops) press(a, 0.1, 0.2); } }
@@ -343,46 +319,34 @@ export function createDuel(o) {
     await wait(0.45); if (!on) return; if (front(1)) greet(front(1)); await wait(0.25); if (front(0) && on) greet(front(0)); if (!on) return;
     if (answer1) { const q = await answer1; if (!on) return; if (q.e) { finish(null); return; } known(q.v); } // no: meet() says why
     for (const a of list) hud?.life(a); if (kit) await Promise.race([kit, new Promise(r => setTimeout(r, 5000))]); if (!on) return; hud?.start(F); const b = front(1);
-    if (b?.giant) { roar(b, FAMILIES[b.f.family].color); await wait(1.4); } await wait(Math.max(0.05, (told1?.before ? 1.9 : 1.05) - T)); if (!on) return; phase = 'show';
+    if (b?.giant) { roar(b, FAMILIES[b.f.family].color); await wait(1.4); } await everybodySeen(); if (!on) return; await wait(Math.max(0.05, (told1?.before ? 1.9 : 1.05) - T)); if (!on) return; phase = 'show';
   }
   function known(v) { // the answer of the server: the same creatures nearly always, now with the numbers that count
-    Object.assign(Q, v); bag = Q.bag ? { ...Q.bag } : null; F = createField({ seed: Q.seed, mine: Q.mine, theirs: Q.theirs, kind: Q.kind, skill: Q.skill, catching: Q.catching }); remember();
+    Object.assign(Q, v); F = createField({ seed: Q.seed, mine: Q.mine, theirs: Q.theirs, kind: Q.kind, skill: Q.skill }); remember();
     for (const a of list.slice()) { const f = F.sides[a.side][F.front[a.side]]; if (f.species === a.f.species && !f.stage === !a.f.stage && (a.side || f.id === a.f.id)) { Object.assign(a, { f, i: f.i, left: f.left ?? f.hp / f.max, status: f.status?.id || null }); a.seen = a.left; a.u.shield = f.shield || 0; a.u.max = f.max; } else { const b = asShown(actor(f, null, a.side)); place(b, a.side); Object.assign(b, { x: b.hx, y: b.hy, z: b.hz }); ahead(b); b.yaw = b.want; if (b.own) size(b, 1); list.splice(list.indexOf(a), 1, b); gone(a); whole(b); call(b, 'fade', 0); tween(0.3, k => call(b, 'fade', k)); } }
     signs.ready(list.flatMap(a => a.f.moves.map(m => m.id)));
   }
   const remember = () => { shown.clear(); [Q.mine, Q.theirs].forEach((l, s) => l.forEach((q, i) => shown.set(s + ':' + i, { left: q.left ?? 1, status: null }))); };
-  async function stow() { await wait(1.1); const L = lamp; if (L) { say('crystal_fly', { vol: 0.4 }); const q = L.g.position.clone(), h = me || a; tween(0.7, k => { L.g.position.set(mix(q.x, h.x, smooth(k)), mix(q.y, h.y + 1.2, k) + 1.2 * 4 * k * (1 - k), mix(q.z, h.z, smooth(k))); L.g.scale.setScalar(mix(1.15, 0.1, into(k))); }); } await wait(0.75); } // the lantern with your new friend flies to you
   async function ending(told, says) {
-    const r = F.result, a = front(0), b = front(1), win = r.how === 'beaten' || r.how === 'caught'; phase = 'end'; hud?.end(); const learnt = async () => { const q = await told; if (on) hud?.learnt({ ...r, ...(q?.xp ? { xp: q.xp, learned: q.learned } : {}) }, F); if (on && says && r.how !== 'left') hud?.talk(says.name, q?.hint ? t.of(q.hint) : win ? says.after : says.lost); }; // what the server says about it is better, when it is there in time
+    const r = F.result, a = front(0), b = front(1), win = r.how === 'beaten'; phase = 'end'; hud?.end(); const learnt = async () => { const q = await told; if (on) hud?.learnt({ ...r, ...(q?.xp ? { xp: q.xp, learned: q.learned } : {}) }, F); if (on && says && r.how !== 'left') hud?.talk(says.name, q?.hint ? t.of(q.hint) : win ? says.after : says.lost); }; // what the server says about it is better, when it is there in time
     signs.end(); o.audio?.music?.(win ? 'win' : null);
     if (r.how === 'beaten' && b?.giant) { // it bowed: all of it in the picture, and yours beside it
       shot(b, 0.35, 1.3, 0.25); cheer('cheer', 2.6, 'happy'); if (a) { act(a, 'happy'); call(a, 'mood', 'happy'); P.spray(D.rise, a.x, a.y + 0.05, a.z, 12, 0, 0, { color: a.fam.c2 }); } P.spray(D.twinkle, b.x, b.y + b.h * 0.5, b.z, 26, b.r, 2.4, { color: b.giant.glow, scale: 1.6 }); learnt(); await wait(3);
     } else if (r.how === 'beaten' && a) { // proud
       shot(a, 0.8, 0.72, 0.5, -0.06); cheer('cheer', 2.6, 'happy'); ahead(a); await wait(0.35); if (!on) return; act(a, 'happy'); call(a, 'mood', 'happy'); say('confetti', { vol: 0.3 }); P.spray(D.petal, a.x, a.y + a.h, a.z, 16, 1.4, 3, { color: ['#ffc9d6', '#fff0d8', '#ffdf9a'] }); P.spray(D.rise, a.x, a.y + 0.05, a.z, 12, 0, 0, { color: a.fam.c2 }); learnt(); await wait(0.7); if (!on) return; greet(a); await wait(says ? 2 : 0.9);
-    } else if (r.how === 'caught') { shot(a, 0.4, 0.86); if (a) act(a, 'happy'); learnt(); await stow(); }
-    else if (r.how === 'lost') { // no shame: you sit down together, and the other one comes to look
+    } else if (r.how === 'lost') { // no shame: you sit down together, and the other one comes to look
       const s = a || b; shot(me ? { ...s, x: (s.x + me.x) / 2, z: (s.z + me.z) / 2 } : s, 0.6, b?.giant ? 1.15 : 0.84); cheer('sit', 3.4, 'half'); if (b?.giant) { show.clear(); show.pose(b, 'shut'); call(b, 'mood', 'calm'); } else if (b) { call(b, 'mood', 'calm'); const d = line(b, a || b); later(0.5, () => move(b, b.hx + d.x * Math.max(0, d.l - b.r - (a?.r || 0) - 0.45), b.hz + d.z * Math.max(0, d.l - b.r - (a?.r || 0) - 0.45), 1.3, { run: true, then: () => { act(b, 'happy'); if (a) { act(a, 'wake'); call(a, 'mood', 'calm'); P.spray(D.twinkle, ...mid(a), 8, 0.5, 0.8, { spread: a.r, color: '#d8ffd8' }); } } })); } learnt(); await wait(2.2);
     } else { if (b) act(b, 'hop'); await wait(0.5); }
-  }
-
-  // a wild one that has had enough stays with you for a moment: one lantern, with a better chance. throwing(kind) -> { ok, sways } of the server
-  async function once(throwing) {
-    const b = front(1); if (!b) return false; if ((w.camera.aspect || 1.7) < 0.9) shot(b, 0.5, 0.82); else shot(null); call(b, 'mood', 'calm'); call(b, 'lookAt', p?.x ?? 0, (p?.y ?? 0) + 1.2, p?.z ?? 0); await wait(0.5); if (!on) return false;
-    phase = 'ask'; speed = 1; fast = false; hud?.offer(F, bag); const c = await new Promise(r => { answer = r; }); if (!on) return false; phase = 'show'; hud?.rest(); call(b, 'lookAt', null);
-    const r = c.lantern ? await throwing(c.lantern).catch(() => null) : null; if (!on) return false;
-    if (r) { act(b, 'wake'); b.out = false; await toss({ lantern: c.lantern, sways: r.sways, caught: r.ok }); if (!on) return false; }
-    if (r?.ok) { hud?.learnt({ how: 'caught', xp: [] }, F); await stow(); return true; }
-    b.out = false; act(b, 'wake'); call(b, 'mood', 'happy'); await wait(0.35); if (!on) return false; greet(b); act(b, 'hop'); await wait(1.1); return false; // it says goodbye and goes home
   }
 
   // ------------------------------------------------------------ the whole fight
   const S = { P, D, K, later, tween, move, home, front: ahead, face, mid, team: s => list.filter(a => a.side === s), ground, act, call, push: () => {}, nod, say, pan, get T() { return T; }, get site() { return site; }, get list() { return list; }, freeze: s => { still = Math.max(still, s); } }; // what the signature moves may use
   const show = createGiantShow({ scene, beasts, S, hud: () => hud, t }), fx = createFx({ P, S, signs }), swift = () => (o.save?.settings?.swift ? SWIFT : 1); let Q = {}; // Q: what this fight was asked with
-  // real: the server is still thinking about it and the rest is a good guess: a promise of { seed, mine, theirs, kind, skill, catching, bag, odds, settle, again }
+  // real: the server is still thinking about it and the rest is a good guess: a promise of { seed, mine, theirs, kind, skill, settle }
   async function play({ foe = null, at = null, says = null, real = null, ...asked }) {
-    if (on) stop(); const my = ++run; on = true; phase = 'load'; T = 0; queue = []; tweens = []; still = 0; slow = speed = tempo = 1; fast = false; list = []; site = null; Q = { seed: 1, kind: 'wild', skill: undefined, catching: null, bag: null, odds: null, settle: null, again: null, ...asked }; bag = Q.bag ? { ...Q.bag } : null; bump = bumpV = 0; const end = new Promise(r => { done = r; }), answer1 = real && real.then(v => ({ v }), e => ({ e }));
+    if (on) finish(null); /* the one that was going on hears that it is over */ const my = ++run; on = true; phase = 'load'; patience = 15; T = 0; queue = []; tweens = []; still = 0; slow = speed = tempo = 1; fast = false; list = []; site = null; Q = { seed: 1, kind: 'wild', skill: undefined, settle: null, ...asked }; bump = bumpV = 0; const end = new Promise(r => { done = r; }), answer1 = real && real.then(v => ({ v }), e => ({ e }));
     say('gong', { vol: 0.3 }); if (foe?.B && !foe.B.standIn && [foe.x, foe.y, foe.z].every(Number.isFinite)) { try { foe.B.do?.('hop'); if (me) foe.B.lookAt?.(me.x, me.y + 1.2, me.z); } catch { /* it looks up later then */ } P.dot(D.wave, foe.x, foe.y + 0.06, foe.z, 0, 0, 0, 1.6, 0, '#fff3d2'); P.dot(D.pool, foe.x, foe.y + 0.06, foe.z, 0, 0, 0, 1.4, 0, '#ffe39a'); } // the tap is answered in the same picture
-    F = createField({ seed: Q.seed, mine: Q.mine, theirs: Q.theirs, kind: Q.kind, skill: Q.skill, catching: Q.catching }); const f = [0, 1].map(s => F.sides[s][F.front[s]]);
+    F = createField({ seed: Q.seed, mine: Q.mine, theirs: Q.theirs, kind: Q.kind, skill: Q.skill }); const f = [0, 1].map(s => F.sides[s][F.front[s]]);
     const kit = Promise.all(f.map(q => Promise.resolve(GIANT[q.species] ? show.load(q) : beasts.ready?.(q.species) ? null : beasts.load?.(q.species)).catch(() => {}))); // an animal comes in by itself when it is there; only a giant is waited for
     if (f.some(q => GIANT[q.species])) await Promise.race([kit, new Promise(r => setTimeout(r, 7000))]); if (!on || my !== run) return end;
     (async () => {
@@ -393,12 +357,12 @@ export function createDuel(o) {
       const pr = A.r + 0.62; site.px = hero.hx = A.hx - site.ux * 0.25 - site.vx * pr * SIDE; site.pz = hero.hz = A.hz - site.uz * 0.25 - site.vz * pr * SIDE; hero.hy = A.hy; /* beside yours, at the edge of the picture */ site.stand = Math.atan2(site.x - site.px, site.z - site.pz);
       for (const a of list) { const z = a.B.root.position; if (a.own || !a.side && (Math.abs(z.y - site.y) > 1.6 || Math.hypot(z.x - site.x, z.z - site.z) > 16)) { /* a friend still on another floor comes at once */ const b = bench(a.side); a.x = a.side ? a.hx : b[0]; a.z = a.side ? a.hz : b[1]; a.y = ground(a.x, a.z, site.y); a.yaw = Math.atan2(a.hx - a.x, a.hz - a.z) || 0; a.fresh = true; } else { a.x = z.x; a.y = z.y; a.z = z.z; a.yaw = a.B.root.rotation?.y || 0; } a.want = a.yaw; }
       const nav = pack()?.nav; if (nav) nav.song = { x: site.x, y: site.y, z: site.z, r: site.gap / 2 + 3.6, good: (x, z) => ((x - A.hx) * site.vx + (z - A.hz) * site.vz) * SIDE < -pr - 0.45 && Math.hypot(x - site.x, z - site.z) > 2 }; /* your other friends watch from beside you, not in front of the lens */ if (X) X.look = [site.x, site.y + 0.6, site.z]; signs.ready(list.flatMap(a => a.f.moves.map(m => m.id))); Object.assign(L0, { yaw: 0, pitch: 0, hands: 0, round: 0, near: 1, see: 1, seeT: 0, open: 1, lift: 0, room: 1, first: true, there: false, own: false, fx: site.x, fy: site.y + 0.6, fz: site.z, fd: 7 }); level(); shot(null);
-      hud = globalThis.document && root ? createDuelUi({ root, t, faces, camera: w.camera, say, pick, odds: k => Q.odds?.(k, F), save: o.save || null }) : null; ears(true);
+      hud = globalThis.document && root ? createDuelUi({ root, t, faces, camera: w.camera, say, pick, save: o.save || null }) : null; ears(true);
       await intro(says, answer1, kit); if (!on || my !== run) return; tempo = [1, 1.6, 2, 2.4][Math.min(3, (F.opening || []).filter(e => e.k === 'move').length)]; /* the other one is first: that goes by quickly, you came to choose */ if (!await tell(F.opening || [])) return; tempo = 1;
       while (!F.done) {
-        phase = 'ask'; speed = 1; fast = false; shot(null); if (F.need === 'change' && front(0) && !front(0).out) tire(front(0)); hud?.ask(F, bag); const c = await new Promise(r => { answer = r; }); if (!on || my !== run) return; phase = 'show'; speed = swift(); const l = F.act(c); if (!l) { hud?.no(); continue; } hud?.rest(); if (!await tell(l)) return;
+        await everybodySeen(); if (!on || my !== run) return; phase = 'ask'; speed = 1; fast = false; shot(null); if (F.need === 'change' && front(0) && !front(0).out) tire(front(0)); hud?.ask(F); const c = await new Promise(r => { answer = r; }); if (!on || my !== run) return; phase = 'show'; speed = swift(); const l = F.act(c); if (!l) { hud?.no(); continue; } hud?.rest(); if (!await tell(l)) return;
       }
-      speed = 1; const { settle, again } = Q, told = settle ? Promise.race([Promise.resolve(settle(F.log, F.result)).catch(() => null), new Promise(r => setTimeout(r, 2500))]) : null; await ending(told, says); if (!on || my !== run) return; const heard = await told, got = again && F.result.how === 'beaten' && Object.values(bag || {}).some(n => n > 0) && await told ? await once(again) : false; if (!on || my !== run) return; finish({ choices: F.log, result: got ? { ...F.result, how: 'caught' } : F.result, F, told: heard });
+      speed = 1; const { settle } = Q, told = settle ? Promise.race([Promise.resolve(settle(F.log, F.result)).catch(() => null), new Promise(r => setTimeout(r, 2500))]) : null; await ending(told, says); if (!on || my !== run) return; const heard = await told; if (!on || my !== run) return; finish({ choices: F.log, result: F.result, F, told: heard });
     })().catch(e => { console.error(e); if (on && my === run) finish(null); });
     return end;
   }
@@ -410,39 +374,47 @@ export function createDuel(o) {
       const theirs = q ? BY_ID[q.species] && q.level ? [{ ...small(q), ...(q.elder ? { elder: true } : {}) }] : null : n?.giant ? giantTeam(n.giant) : n?.guard ? guardTeam(GUARD[n.guard]) : n?.trainer ? trainerTeam(TRAINER[n.trainer]) : null; return theirs && { seed: 1, mine: l.map(small), theirs, kind: q ? 'wild' : n.giant ? 'giant' : 'trainer' };
     } catch { return null; }
   }
-  let warmed = '', spare = null; function warm(n = null) { // once for each one you come near. A thing that stands unseen in the world gets its program in the background (look.js, meet)
-    if (!on && !spare) { spare = lampOf('paper'); spare.g.name = 'duel_spare'; spare.g.visible = false; signs.ready([]); }
-    const g = !on && guess(n), key = g && g.theirs[0].id + g.mine[0].id; if (!g || key === warmed) return; warmed = key; try { const f = createField(g), l = [0, 1].map(s => f.sides[s][f.front[s]]); signs.ready(l.flatMap(u => u.moves.map(m => m.id))); for (const u of l) if (!GIANT[u.species] && !beasts.ready?.(u.species)) Promise.resolve(beasts.load?.(u.species)).catch(() => {}); } catch { /* then at the tap */ }
+  // Those who are not in the world yet (of a trainer or a guard, or yours when it is not with you) stand there unseen as soon as you come near.
+  // Else they are only asked for at the tap, and then you had to choose against somebody you could not see yet.
+  function stockUp(l, key) { const old = stock; stock = []; for (const q of old) beasts.free?.(q.B); for (const { f, side } of l) Promise.resolve(beasts.ready?.(f.species) ? null : beasts.load?.(f.species)).then(() => { if (on || warmed !== key || !beasts.ready?.(f.species)) return; const B = made(f); B.root.visible = false; stock.push({ f, B }); }).catch(() => {}); }
+  const guardNear = () => { const q = me && C?.guards?.find(g => GUARD[g.id] && Math.hypot(g.x - me.x, g.z - me.z) < 9 && Math.abs(g.y - me.y) < 3 && !(g.once && o.store?.state?.guards?.[g.id])); return q ? { guard: q.id } : null; };
+  let warmed = '', fresh = true; function warm(n = null) { n ||= guardNear(); // once for each one you come near. A thing that stands unseen in the world gets its program in the background (look.js, meet)
+    if (!on && fresh) { fresh = false; signs.ready([]); }
+    const g = !on && guess(n), key = g && g.theirs[0].id + g.mine[0].id; if (!g || key === warmed) return; warmed = key; try { const f = createField(g), l = [0, 1].map(s => f.sides[s][f.front[s]]); signs.ready(l.flatMap(u => u.moves.map(m => m.id))); for (const u of l) if (!GIANT[u.species] && !beasts.ready?.(u.species)) Promise.resolve(beasts.load?.(u.species)).catch(() => {}); stockUp(l.map((q, side) => ({ f: q, side })).filter(q => !GIANT[q.f.species] && (q.side ? !n.wild : !pack()?.at?.(q.f.id))), key); } catch { /* then at the tap */ }
   }
+  let held = null; // the latest fight that keeps an animal in its place
   async function meet(n) {
     const { store } = o, q = n.wild, all = o.wild?.(), asked = store.do('fight', q ? { wild: q.id } : n.giant ? { giant: n.giant } : n.guard ? { guard: n.guard } : { trainer: n.trainer }), B = q ? all?.at?.(q.id) : null, z = B?.root.position; let a = null; asked.catch(() => {});
-    const full = f => { const luck = q ? f.luck || {} : null, lamps = q && !luck.full ? store.state.bag.lanterns : null; return { ...f, catching: lamps ? catchingOf(luck) : null, bag: lamps, odds: (k, F) => catchChance({ ...oddsIn(luck, { foe: F.done ? { ...F.foe, left: 0 } : F.foe, best: Math.max(...F.sides[0].map(u => u.level)), lantern: k }), ...(F.done ? { beaten: true } : {}) }), again: lamps ? lantern => store.do('catch', { wild: q.id, lantern }) : null, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) }; };
-    if (q) all?.hold?.(q.id, true);
+    const full = f => ({ ...f, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) }); // catching is out of the game (the owner, 24 Dec): no lantern button, and nobody is asked after the fight
+    const mine = {}; if (q) { held = { mine, id: q.id }; all?.hold?.(q.id, true); }
     try {
       const T = GUARD[n.guard] || TRAINER[n.trainer], g = GIANT[n.giant], G = guess(n), how = { says: T ? { name: t.of(T.name), before: t.of(T.before), after: t.of(T.after), lost: t.of(n.guard ? GUARD_LOST : LOST) } : g ? { name: t.of(g.name), after: t.of(g.note), lost: t('duel.carried') } : null, foe: n.giant && n.B ? { id: n.giant, B: n.B, x: n.x, y: n.y, z: n.z } : q ? { /* a wild one: wild.near also gives its body B, but not where it stands */ id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : n.ring || { x: n.x, y: n.y, z: n.z, yaw: n.yaw, stands: n.stands } };
       a = await play(G ? { ...how, ...G, real: asked.then(full) } : { ...how, ...full(await asked) }); if (!a) await asked; // it said no: the one who asked hears why
-    } finally { if (q) { const w1 = all?.list?.get?.(q.id); if (a?.result.how === 'caught') all?.take?.(q.id); else if (w1?.b && B) all.nav?.put?.(w1.b, B.root.position.x, B.root.position.y, B.root.position.z, B.root.rotation?.y || 0); all?.hold?.(q.id, false); } }
+    } finally { if (q) { const w1 = all?.list?.get?.(q.id); if (w1?.b && B) all.nav?.put?.(w1.b, B.root.position.x, B.root.position.y, B.root.position.z, B.root.rotation?.y || 0); if (held?.mine === mine || held?.id !== q.id) all?.hold?.(q.id, false); /* not when a newer fight has the same one */ } }
     return a ? (n.giant ? { ...a.result, first: !!a.told?.first, hint: a.told?.hint || null, people: a.told?.people || null } : a.result) : null;
   }
   function pick(c) { if (!on || phase !== 'ask' || !answer) return false; const f = answer; answer = null; f(c); return true; }
   // a tap beside the buttons while they fight: go on a bit faster, until it is your turn again
   let tap = null; const down = e => { tap = e.target?.closest?.('button') ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp }; }, up = e => { if (tap && (phase === 'show' || phase === 'intro') && e.timeStamp - tap.t < 260 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 9) { fast = true; speed = FAST * (swift() > 1 ? 1.4 : 1); } tap = null; };
   const ears = v => { const n = v ? 'addEventListener' : 'removeEventListener'; root?.[n]?.('pointerdown', down, true); root?.[n]?.('pointerup', up, true); };
+  // In the open land there is much to draw. While you fight, what is further away takes its light form sooner (world.js, hush), and softly
+  // back afterwards. The other lands decide that for themselves. A strong computer draws everything.
+  let calm = 0; const quieter = dt => { const to = on && w.look?.tier !== 'high' && (C?.key || 'isles') === 'isles' ? 1.2 : 0; if (calm === to) return; calm = to > calm ? Math.min(to, calm + dt * 1.2) : Math.max(to, calm - dt * 1.2); w.duelHush = calm; };
   function update(dt, t0, L) {
-    if (!on) return; if (phase === 'load' || !site) { P.update(Math.min(0.1, dt)); return; } dt = Math.min(0.25, dt); if (phase === 'show' && !fast) speed = swift() * tempo; /* the small button works at once */ let d = dt * speed * slow; if (still > 0) { const s = Math.min(still, dt); still -= s; d *= 1 - 0.95 * s / dt; } duel.pace = dt > 0 ? d / dt : 1;
+    quieter(dt); if (!on) return; if (phase === 'load' || !site) { P.update(Math.min(0.1, dt)); return; } dt = Math.min(0.25, dt); if (phase === 'show' && !fast) speed = swift() * tempo; /* the small button works at once */ let d = dt * speed * slow; if (still > 0 && dt > 0) { const s = Math.min(still, dt); still -= s; d *= 1 - 0.95 * s / dt; } /* two pictures at the same moment: 0 / 0 would stop the paint for good */ duel.pace = dt > 0 ? d / dt : 1;
     const n = Math.max(1, Math.ceil(d / 0.05)); for (let i = 0; i < n && on; i++) { const q = d / n; T += q; clock(); if (!on) return; poseAll(q, dt / n); signs.update(T, q); fx.update(q); }
     if (p && phase !== 'intro' && Math.hypot(p.vx || 0, p.vz || 0) < 0.4) p.yaw = wrap(p.yaw + wrap(Math.atan2(site.x - p.x, site.z - p.z) - p.yaw) * (1 - Math.exp(-5 * dt)));
     show.update(d, front(0), list); P.update(d); camera(dt, L); if (on) hud?.update(dt, list);
   }
   function clean() {
-    run++; on = false; phase = ''; queue = []; tweens = []; duel.pace = 1; answer = null; signs.end(true); show.drop(); fx.clear(); P.clear(); hud?.close(); hud = null; lamp?.gone(); lamp = null; ears(false); if (X) { X.anim = null; delete X.look; delete X.face; } const nav = pack()?.nav; if (nav) nav.song = null;
-    for (const a of list) { a.tip = a.spin = 0; if (a.bent && a.B.size) a.B.root.scale.setScalar(a.B.size); call(a, 'place', a.x, a.y, a.z, a.yaw, 0); if (!a.caught) { call(a, 'fade', 1); size(a, 1); call(a, 'glow', 0); } call(a, 'lookAt', null); if (a.out && !a.own && !(a.giant && !a.B.standIn)) act(a, 'wake'); /* a giant that bowed stays down */ gone(a); } list = []; site = null;
+    run++; on = false; phase = ''; queue = []; tweens = []; duel.pace = 1; answer = null; signs.end(true); show.drop(); fx.clear(); P.clear(); hud?.close(); hud = null; ears(false); if (X) { X.anim = null; delete X.look; delete X.face; } const nav = pack()?.nav; if (nav) nav.song = null;
+    for (const a of list) { a.tip = a.spin = 0; if (a.bent && a.B.size) a.B.root.scale.setScalar(a.B.size); call(a, 'place', a.x, a.y, a.z, a.yaw, 0); call(a, 'fade', 1); size(a, 1); call(a, 'glow', 0); call(a, 'lookAt', null); if (a.out && !a.own && !(a.giant && !a.B.standIn)) act(a, 'wake'); /* a giant that bowed stays down */ gone(a); } list = []; site = null;
   }
-  function finish(r) { const f = done; done = null; clean(); o.audio?.music?.(null); f?.(r); }
+  function finish(r) { const f = done; done = null; warmed = ''; clean(); o.audio?.music?.(null); f?.(r); }
 
   const duel = {
     play, meet, warm, update, steer, pick, pace: 1, stop() { if (on) finish(null); }, get on() { return on; }, get phase() { return phase; }, get loading() { return on && !site; }, get fx() { return fx; }, get waits() { return phase === 'ask'; }, get field() { return F; }, get actors() { return list; }, get site() { return site; }, get hud() { return hud; }, get fast() { return fast; },
-    dispose() { duel.stop(); spare?.gone(); signs.dispose(); show.dispose(); P.dispose(); },
+    dispose() { duel.stop(); warmed = 'x'; for (const q of stock) beasts.free?.(q.B); stock = []; signs.dispose(); show.dispose(); P.dispose(); if (calm) w.duelHush = calm = 0; },
   };
   return duel;
 }

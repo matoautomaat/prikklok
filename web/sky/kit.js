@@ -61,7 +61,8 @@ export function createKit({ seed = 1, level = 1 } = {}) {
       for (let i = 0; i < n; i += 4) { const bx = B[i], bz = B[i + 1], r = B[i + 2], e = Math.sqrt((ax - bx) * (ax - bx) + (az - bz) * (az - bz)) - r, u = melt - Math.abs(d - e); if (e < d) d = e; if (u > 0) d -= u * u / melt / 4; }
       return d > 6 || !ragged ? d : d + ragged * (Math.sin(px * 0.9 + ph) * Math.cos(pz * 0.7 - ph) + 0.5 * Math.sin(px * 2.1 - pz * 1.7 + ph * 2));
     };
-    const top = (px, pz) => { let v = y; const ax = px - x, az = pz - z, n = hills.length * 4; if (H.length !== n) H = flat(hills); for (let i = 0; i < n; i += 4) { const a = ax - H[i], b = az - H[i + 1], r = H[i + 2], q = a * a + b * b; if (q >= r * r) continue; const u = 1 - q / (r * r); v += H[i + 3] * u * u * (3 - 2 * u); } return v; };
+    // asked at every step of a fight, also by the server: a hill that is too far away costs next to nothing (a course may still add one later)
+    const top = (px, pz) => { let v = y; for (let i = 0; i < hills.length; i++) { const h = hills[i], a = px - x - h[0], b = pz - z - h[1], q = a * a + b * b, rr = h[2] * h[2]; if (q >= rr) continue; const u = 1 - q / rr; if (u > 0) v += h[3] * u * u * (3 - 2 * u); } return v; };
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const [bx, bz, r] of blobs) { x0 = Math.min(x0, bx - r); x1 = Math.max(x1, bx + r); z0 = Math.min(z0, bz - r); z1 = Math.max(z1, bz + r); }
     const m = ragged * 1.5 + 0.5, s = add({ kind: 'land', x, y, z, h, look, hx: Math.max(-x0, x1) + m, hz: Math.max(-z0, z1) + m, ...o }); Object.assign(s, { sd, top, blobs, hills, ragged, x0: x + x0 - m, x1: x + x1 + m, z0: z + z0 - m, z1: z + z1 + m }); return s;
   };

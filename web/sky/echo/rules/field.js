@@ -52,8 +52,8 @@ const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 
 // mine, theirs: one to six creatures { id, species, stage, level, temper, hue } + { moves, left (0..1), used: { move: n }, elder }
 // kind 'wild' | 'trainer'; skill 'easy' | 'hard' | 'master': how clever the other side is
-// catching(info) -> chance: what a lantern does (the rules for that live elsewhere)
-export function createField({ seed, mine, theirs, kind = 'wild', skill = kind === 'wild' && !theirs.some(c => c.elder) ? 'easy' : 'hard', catching = null }) {
+// It ends in winning, losing or walking away. Nobody comes along out of a fight.
+export function createField({ seed, mine, theirs, kind = 'wild', skill = kind === 'wild' && !theirs.some(c => c.elder) ? 'easy' : 'hard' }) {
   const R = rng(seed >>> 0), log = [], front = [0, 0], strong = new Set();
   let ev = [], now = 0, count = 0, since = 0, need = null, result = null; // since: turns since somebody new came in for a tired one
 
@@ -64,11 +64,11 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
       hp, max, power: st.power * (e ? e.power : 1), defense: st.defense * (e ? e.defense : 1), speed: st.speed, grown: c.even || c.stage ? 1 : 0, even: G ? 1 : evenOf(c.species, c.even || c.stage ? 1 : 0), giant: G ? newGiant() : null,
       moves: (G ? G.moves : movesOf(c)).map(id => ({ id, uses: MOVES[id].uses, left: clamp(MOVES[id].uses - (c.used?.[id] | 0), 0, MOVES[id].uses) })),
       status: null, safe: 0, shield: 0, guard: null, dodge: 0, struck: false, lifts: { power: 0, defense: 0, speed: 0 },
-      at: 0, tired: hp <= 0, turns: 0, here: 0, gone: false,
+      at: 0, tired: hp <= 0, turns: 0, here: 0,
       get left() { return this.hp / this.max; },
     };
   }));
-  const giants = sides[1].some(u => u.giant), out = u => u.tired || u.gone, able = s => sides[s].filter(u => !out(u)), me = s => sides[s][front[s]], say = (k, u, more) => { ev.push({ k, s: u.s, i: u.i, ...more }); };
+  const giants = sides[1].some(u => u.giant), out = u => u.tired, able = s => sides[s].filter(u => !out(u)), me = s => sides[s][front[s]], say = (k, u, more) => { ev.push({ k, s: u.s, i: u.i, ...more }); };
   for (const s of [0, 1]) front[s] = Math.max(0, sides[s].findIndex(u => !out(u)));
 
   // ---- the clock
@@ -202,12 +202,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   function tick(u) { u.turns++; u.here++; count++; since++; if (giants ? count === LONG : since === LATE) ev.push({ k: 'late' }); }
   function doTurn(u, c) { // one turn of whoever is up
     const x = me(1 - u.s); let wait;
-    if (c.lantern) {
-      const chance = clamp(+catching(info(c.lantern)) || 0, 0, 1), r = R(), caught = r < chance;
-      ev.push({ k: 'lantern', s: x.s, i: x.i, lantern: c.lantern, chance, sways: caught ? 3 : clamp(1 + Math.floor(3 * chance / Math.max(r, 0.01)), 1, 3), caught });
-      if (caught) { x.gone = true; return tick(u); }
-      wait = span(u, 90);
-    } else if (c.change !== undefined) { comeIn(u.s, c.change, false); return tick(u); } // its clock is set already
+    if (c.change !== undefined) { comeIn(u.s, c.change, false); return tick(u); } // its clock is set already
     else wait = useMove(u, x, MOVES[c.move], c.style ?? 'normal');
     u.at = now + wait;
     after(u);
@@ -217,7 +212,6 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   // ---- the row goes on until you have to choose
   function run() {
     for (;;) {
-      if (me(1).gone) return end('caught');
       if (!able(1).length) return end('beaten'); // both at once: then it is yours
       if (!able(0).length) return end('lost');
       if (me(0).tired) { need = 'change'; return; }
@@ -233,9 +227,9 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   }
   function end(how) {
     need = null;
-    const won = how === 'beaten' || how === 'caught', busy = Math.max(1, ...sides[0].map(u => u.turns));
+    const won = how === 'beaten', busy = Math.max(1, ...sides[0].map(u => u.turns));
     result = {
-      won, how, turns: log.length, ...(giants ? { part: me(1).giant.part } : {}), beaten: sides[1].filter(u => u.tired).map(u => u.i), caught: sides[1].find(u => u.gone)?.i ?? null, strong: [...strong],
+      won, how, turns: log.length, ...(giants ? { part: me(1).giant.part } : {}), beaten: sides[1].filter(u => u.tired).map(u => u.i), strong: [...strong],
       xp: sides[0].map(u => ({ id: u.id, n: Math.round(sides[1].reduce((n, x) => n + worth(u, x), 0) * (0.5 + 0.5 * u.turns / busy)) })),
       team: sides[0].map(u => ({ id: u.id, left: u.left, used: Object.fromEntries(u.moves.filter(m => m.left < m.uses).map(m => [m.id, m.uses - m.left])) })),
     };
@@ -304,13 +298,12 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
   }
 
   // ---- your side of it
-  const info = lantern => ({ lantern, foe: me(1), front: me(0), best: Math.max(...sides[0].map(u => u.level)), turns: log.length, kind });
   function why(c) { // null: it can be done
     if (!c || typeof c !== 'object' || !need) return 'over';
     if (c.leave) return null;
     if (c.change !== undefined) { const u = sides[0][c.change]; return !Number.isInteger(c.change) || !u ? 'bad' : out(u) ? 'tired' : u === me(0) ? 'front' : need === 'choice' && me(0).status?.id === 'root' ? 'root' : null; }
     if (need !== 'choice') return 'change';
-    if (c.lantern) return kind === 'wild' && catching && typeof c.lantern === 'string' ? null : 'bad';
+    if (c.lantern !== undefined) return 'bad';
     const style = c.style ?? 'normal', m = slot(me(0), c.move);
     return !m || !Object.hasOwn(STYLES, style) ? 'bad' : m.left < STYLES[style].breath ? 'breath' : null;
   }
@@ -352,7 +345,7 @@ export function createField({ seed, mine, theirs, kind = 'wild', skill = kind ==
     act(c) {
       if (why(c)) return null;
       ev = [];
-      log.push(c.leave ? { leave: true } : c.lantern ? { lantern: c.lantern } : c.change !== undefined ? { change: c.change } : { move: c.move, style: c.style ?? 'normal' });
+      log.push(c.leave ? { leave: true } : c.change !== undefined ? { change: c.change } : { move: c.move, style: c.style ?? 'normal' });
       if (c.leave) { ev.push({ k: 'leave', s: 0 }); end('left'); return ev; }
       if (need === 'change') comeIn(0, c.change, true); else doTurn(me(0), c);
       if (!out(me(0)) && !out(me(1))) ev.push({ k: 'row', order: order() });

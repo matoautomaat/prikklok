@@ -1,0 +1,228 @@
+// WOLKENTUIN, the lands: the mountain of the giants on the back of an old, dark, sleeping lion turtle. From the camp two roads.
+// UP: round the mountain, over hanging bridges, along ledges in the wind, up the south face, through the clouds, to the nest on the top.
+// DOWN: through a crack under the path, dark halls, the great door, a labyrinth of broken temple halls, a slide of water, the black lake.
+//
+// How to read it: x is east, z is south, y is up. M is the middle of the mountain; on the outside everything goes by angle and height:
+// 0 = south, PI/2 = east, PI = north, 3/2 PI = west; R(a, y) = how far the rock is from the middle there. The caves lie by x, z in three
+// storeys (A, B, C); a storey is one solid of rock with rooms cut out: sd() = how far you are from the nearest wall.
+//   C.late()        after the picture is built: puts in everything nature.js would take for an island
+//   C.tend(p)       once a step: which of the two roads you are on (its resting places are C.checkpoints)
+//   C.inside(x,y,z) '' outside, or the room you are in: crack hall_a hall_b heart stairs holle descent maze krakel slide_a bowl slide_b lake
+//   C.plan          everything the picture (art/sky/peak.py) and echo/peak.js need;  C.roads.up / .down  the two ways, for tests/sky/peak.test.mjs
+import { createKit } from '../kit.js';
+import { turtle, lawn } from './turtle.js';
+import { harbour } from './harbour.js'; // ship
+
+export const WORLD = 1, PACK = 'isles', TAU = Math.PI * 2, PI = Math.PI;
+const { sin, cos, min, max, abs, hypot, atan2 } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
+const LAKE = -44.65; // under this you are lost
+export const M = [0, -12], GIANTS = ['nian', 'krakel', 'diepbek', 'donderwiek', 'holle'];
+
+// ------------------------------------------------------------ the shape of the mountain
+const PROFILE = [[-14, 48], [0, 44], [12, 39.6], [24, 35], [38, 30.4], [50, 27], [62, 23.4], [76, 19.6], [90, 16.4], [104, 13.6], [111, 13.2], [117, 14.2], [122, 16.2], [126, 18.2], [140, 19]];
+export const RAD = y => { let i = 1; while (i < PROFILE.length - 1 && PROFILE[i][0] < y) i++; const [a, b] = PROFILE[i - 1], [c, d] = PROFILE[i]; return mix(b, d, clamp((y - a) / (c - a))); };
+const near = (a, b, w) => { const d = ((a - b) - TAU * Math.round((a - b) / TAU)) / w; return d > 5.3 || d < -5.3 ? 0 : Math.exp(-(d ** 4)); }, tall = (y, b, w) => Math.exp(-(((y - b) / w) ** 4));
+// two ravines, where the bridges hang; the rest is a slow wobble
+export const R = (a, y) => RAD(y) * (1 + 0.035 * sin(3 * a + 1.3 + y * 0.03) + 0.022 * sin(7 * a + y * 0.07)) * (1 - 0.055 * near(a, 0, 0.5)) - 9 * near(a, PI / 2, 0.21) * tall(y, 15, 15) - 6.5 * near(a, PI / 2, 0.42) * tall(y, 86, 11);
+export const P = (a, y, off = 0) => { const r = R(a, y) + off; return [M[0] + r * sin(a), y, M[1] + r * cos(a)]; };
+
+// The rock at two heights at once, for the steps of the mountain below: exactly min(R(a, y1), R(a, y2)), with all that hangs only on the height done once
+function steep(y1, y2) {
+  const at = y => ({ r: RAD(y), a: y * 0.03, b: y * 0.07, s: tall(y, 15, 15), t: tall(y, 86, 11) }), A = at(y1), B = at(y2);
+  return a => {
+    const k = 1 - 0.055 * near(a, 0, 0.5), n = 9 * near(a, PI / 2, 0.21), m = 6.5 * near(a, PI / 2, 0.42), p = 3 * a + 1.3, q = 7 * a;
+    return min(A.r * (1 + 0.035 * sin(p + A.a) + 0.022 * sin(q + A.b)) * k - n * A.s - m * A.t, B.r * (1 + 0.035 * sin(p + B.a) + 0.022 * sin(q + B.b)) * k - n * B.s - m * B.t);
+  };
+}
+
+// ------------------------------------------------------------ outlines, in the plan
+// Asked very often (every step of a fight, by the server too): the real distance is only worked out for the piece that can be the nearest. SURE: far more
+// than rounding can do, so the answer stays the same to the last digit. least: what you have already; a line that cannot come under it says Infinity
+const SURE = 1 + 1e-9;
+function pieces(pts) { const l = []; for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], dx = b[0] - a[0], dz = b[2] - a[2]; l.push({ x: a[0], z: a[2], dx, dz, l: dx * dx + dz * dz || 1, y0: a[1], y1: b[1] }); } return l; }
+function line(pts, w) {
+  const l = pieces(pts), n = l.length, X = pts.map(p => p[0]), Z = pts.map(p => p[2]), x0 = min(...X), x1 = max(...X), z0 = min(...Z), z1 = max(...Z);
+  return (x, z, least = Infinity) => {
+    if (least !== Infinity) { const a = x < x0 ? x0 - x : x > x1 ? x - x1 : 0, b = z < z0 ? z0 - z : z > z1 ? z - z1 : 0, r = least + w + 1e-6; if (r <= 0 || a * a + b * b > r * r) return Infinity; }
+    let d = 1e9, dd = 1e18;
+    for (let i = 0; i < n; i++) { const s = l[i], u = clamp(((x - s.x) * s.dx + (z - s.z) * s.dz) / s.l), a = x - s.x - s.dx * u, b = z - s.z - s.dz * u; if (a * a + b * b > dd) continue; const e = hypot(a, b); if (e < d) { d = e; dd = e * e * SURE; } }
+    return d - w;
+  };
+}
+function high(pts) {
+  const l = pieces(pts), n = l.length;
+  return (x, z) => {
+    let d = 1e9, dd = 1e18, y = 0;
+    for (let i = 0; i < n; i++) { const s = l[i], u = clamp(((x - s.x) * s.dx + (z - s.z) * s.dz) / s.l), a = x - s.x - s.dx * u, b = z - s.z - s.dz * u; if (a * a + b * b > dd) continue; const e = hypot(a, b); if (e < d) { d = e; dd = e * e * SURE; y = mix(s.y0, s.y1, u); } }
+    return y;
+  };
+}
+const round = (cx, cz, r) => (x, z) => hypot(x - cx, z - cz) - r, rect = (cx, cz, hx, hz) => (x, z) => { const a = abs(x - cx) - hx, b = abs(z - cz) - hz; return hypot(max(a, 0), max(b, 0)) + min(max(a, b), 0); };
+const boxOf = (pts, m) => { const X = pts.map(p => p[0]), Z = pts.map(p => p[2]), x0 = min(...X) - m, x1 = max(...X) + m, z0 = min(...Z) - m, z1 = max(...Z) + m; return { x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, x0, x1, z0, z1 }; };
+
+// ------------------------------------------------------------ the rooms of the caves: middle, radius, floor, how high
+export const ROOM = {
+  hall_a: { x: 11, z: -4, r: 12.5, y: -5, h: 13 }, hall_b: { x: -19, z: -8, r: 11, y: -9, h: 14 }, heart: { x: 0, z: -34, r: 16.5, y: -12, h: 22 }, holle: { x: 0, z: -94, r: 18, y: -24, h: 19 },
+  maze: { x: -53, z: -50, hx: 21, hz: 21, y: -19, h: 10 }, krakel: { x: -53, z: -92, r: 17.5, y: -20, h: 15 }, bowl: { x: -41, z: 9, r: 6.2, y: -33, h: 9 }, lake: { x: 19, z: 8, r: 34, y: -44, h: 21 },
+  quarry: { x: M[0] + 49 * sin(5.45), z: M[1] + 49 * cos(5.45), r: 16.5, y: 46, h: 40, wall: 21.5 }, nest: { x: M[0], z: M[1], r: 16.8, y: 126, h: 40 },
+};
+const WAYS = { // passages: points on the floor, half the width, how high
+  crack: { p: [[45, 0, 19.5], [36, 0, 13.6], [29, -1.6, 8.5], [22, -4.6, 2.5]], w: 1.7, h: 5.4 }, gap: { p: [[-1, -5, -4.6], [-8.6, -9, -6]], w: 3.4, h: 11 }, down_a: { p: [[-17, -9, -17], [-15.4, -10.6, -23], [-13, -12, -27.5]], w: 2.4, h: 6 },
+  descent: { p: [[-14, -12, -38], [-22, -15, -42], [-28, -17.6, -44], [-33, -19, -44]], w: 2.6, h: 6.5 }, stairs: { p: [[0, -12, -49], [0, -12, -53], [0, -24, -77]], w: 3.2, h: 9 },
+  den: { p: [[-53, -19, -70], [-53, -20, -76]], w: 2.6, h: 6.5 }, slide_0: { p: [[-41, -19, -30], [-41, -19.4, -23.5]], w: 2.6, h: 6.5 }, slide_a: { p: [[-41, -19.6, -24], [-41, -32.8, 4]], w: 2.3, h: 6.5, slide: true }, slide_b: { p: [[-36.5, -33.1, 9], [-14.6, -43.8, 9]], w: 2.3, h: 6.5, slide: true },
+};
+const CELL = 6, N = 7, MX = ROOM.maze.x - ROOM.maze.hx, MZ = ROOM.maze.z - ROOM.maze.hz, IN = [6, 4], NORTH = [3, 0], SOUTH = [5, 6]; // the labyrinth: 7 x 7 squares of 6 m; the way in (east), to the lair (north), to the slide (south)
+export const cell = (i, j) => [MX + CELL * (i + 0.5), MZ + CELL * (j + 0.5)];
+function labyrinth() { // always the same one: a tree of ways, and four walls that have fallen so you can go round
+  let s = 77; const R0 = () => (s = (s * 16807) % 2147483647) / 2147483647, id = (i, j) => j * N + i, open = new Set(), key = (a, b) => (a < b ? a + ':' + b : b + ':' + a), seen = new Set([id(...IN)]), st = [IN], D = [[1, 0], [-1, 0], [0, 1], [0, -1]];
+  while (st.length) { const [i, j] = st.at(-1), l = D.map(([a, b]) => [i + a, j + b]).filter(([a, b]) => a >= 0 && b >= 0 && a < N && b < N && !seen.has(id(a, b))); if (!l.length) { st.pop(); continue; } const c = l[Math.floor(R0() * l.length)]; open.add(key(id(i, j), id(...c))); seen.add(id(...c)); st.push(c); }
+  const shut = []; for (let j = 0; j < N; j++) for (let i = 0; i < N; i++) for (const [a, b] of [[1, 0], [0, 1]]) if (i + a < N && j + b < N && !open.has(key(id(i, j), id(i + a, j + b)))) shut.push([i, j, a, b]);
+  for (let k = 0; k < 5; k++) { const [q] = shut.splice(Math.floor(R0() * shut.length), 1); open.add(key(id(q[0], q[1]), id(q[0] + q[2], q[1] + q[3]))); }
+  const way = (from, to) => { const q = [from], was = new Map([[id(...from), null]]); while (q.length) { const c = q.shift(); if (c[0] === to[0] && c[1] === to[1]) { const l = []; let k = c; while (k) { l.unshift(k); k = was.get(id(...k)); } return l; } for (const [a, b] of D) { const n = [c[0] + a, c[1] + b]; if (n[0] < 0 || n[1] < 0 || n[0] >= N || n[1] >= N || was.has(id(...n)) || !open.has(key(id(...c), id(...n)))) continue; was.set(id(...n), c); q.push(n); } } return []; };
+  return { walls: shut.map(([i, j, a]) => (a ? { x: MX + CELL * (i + 1), z: MZ + CELL * (j + 0.5), hx: 0.55, hz: CELL / 2 + 0.55 } : { x: MX + CELL * (i + 0.5), z: MZ + CELL * (j + 1), hx: CELL / 2 + 0.55, hz: 0.55 })), toDen: way(IN, NORTH), toSlide: way(NORTH, SOUTH), straight: way(IN, SOUTH) };
+}
+
+export const PIECES = {};
+export const TEXTS = {
+  'area.camp': ['Laatste vuur', '最后的营火'], 'area.peak': ['Reuzenberg', '巨兽山'], 'area.under': ['Onder de berg', '山腹深处'],
+  'pk.camp': ['De berg slaapt niet', '山，没有睡着'], 'pk.up': ['Omhoog, naar de wolken', '往上，穿过云层'], 'pk.down': ['Het is hier donker. Je lantaarn gaat aan', '好暗，灯笼亮了'], 'pk.rest': ['Hier rust je even', '在这里歇一歇'], 'pk.crack': ['Een spleet in de rots', '岩石上有一道裂缝'],
+  'pk.none': ['Nog nergens een touwlift', '还没找到别的绳梯'], 'pk.door': ['Dichte deur', '紧闭的门'], 'pk.door2': ['Nog {n} lichten', '还差 {n} 盏光'], 'pk.open': ['De vier lichten branden. De deur gaat open', '四盏光都亮了，大门开了'], 'pk.lift': ['Een touwlift: je komt hier nu snel terug', '绳梯好了，以后很快就能回来'], 'pk.liftgo': ['Touwlift', '绳梯'], 'pk.where': ['Waarheen?', '去哪里？'],
+  'pk.to.camp': ['Laatste vuur', '最后的营火'], 'pk.to.nian': ['Oude groeve', '老采石场'], 'pk.to.krakel': ['Onder de tempel', '残庙深处'], 'pk.to.diepbek': ['Zwart meer', '黑湖'], 'pk.to.donderwiek': ['Het nest', '雷巢'], 'pk.to.holle': ['De grote deur', '大门'], 'pk.quiet': ['Het is opeens heel stil', '忽然，一片寂静'], 'pk.go': ['Kom dichterbij', '走近它'],
+  'pk.yours': ['{n} buigt voor je', '{n}向你低头了'], 'pk.five': ['Alle vijf buigen. Iemand met een masker heeft het gezien', '五只巨兽都低头了，有个戴面具的人看见了'], 'pk.w': ['Vijf reuzen, hoog en diep · {n}/{m}', '五只巨兽，在高处，在深处 · {n}/{m}'], 'pk.w4': ['Achter de grote deur wacht de laatste', '大门后面，等着最后一只'],
+};
+
+export function makeCourse({ level = 2 } = {}) {
+  const K = createKit({ seed: 23 + (0.5 - level) / 7919, level }), { C, decor, lantern } = K; C.seed = WORLD; C.open = true;
+  C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.guards = []; C.live = ['./echo/peak.js', 'createPeak']; C.texts = TEXTS;
+  const g = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1).map(([x, z, r]) => [z, x, r]), hills: [[-24, 56, 12, 1.2], [27, 54, 12, 1.6], [44, 20, 9, 1.4], [40, -44, 12, 2], [-42, -34, 12, 2.4]], h: 8, ragged: 0.25 }); g.area = 'camp';
+  turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI / 2 });
+  { const own = g.sd, most = RAD(0) * 1.06 - 3.5; g.sd = (x, z) => { const a = own(x, z), dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 52 || most - d < a ? a : max(a, R(atan2(dx, dz), 0) - 3.5 - d); }; } // under the mountain there is no lawn: there are the caves
+  const plan = C.plan = { ribbons: [], slabs: [], cyls: [], rocks: [], ROOM, WAYS, bridges: [], climbs: [], teeth: [], bones: [], claws: [], maze: null, rests: [], lifts: {}, glow: [], door: { x: 0, y: -12, z: -51.5, w: 6.4, h: 9 }, crack: null, cloud: [78, 95] };
+  const wait = [], later = o => { const ref = { s: null, ...o }; wait.push(ref); return ref; }, up = [], down = []; let road = up; C.roads = { up, down };
+  const cps = { up: [], down: [] }, rest = (key, x, y, z, r = 1.6, yaw = PI) => { K.checkpoint({ x, y, z, hx: r, hz: r }); const c = C.checkpoints.pop(); c.fx = sin(yaw); c.fz = cos(yaw); c.key = key; const l = cps[road === up ? 'up' : 'down']; l.push(c); plan.rests.push({ key, x, y, z, yaw, road: road === up ? 'up' : 'down', i: l.length - 1 }); road.push({ rest: l.length - 1, x, y, z }); };
+
+  // ---- what you walk on
+  const ribbon = (pts, w, o = {}) => { const s = later({ kind: 'land', look: 'none', ...boxOf(pts, w + 0.5), y: max(...pts.map(p => p[1])), h: o.h ?? 1.6, sd: line(pts, w), top: high(pts), surf: o.surf || 'normal' }); if (!o.hidden) plan.ribbons.push({ pts, w, inside: !!o.inside }); return s; };
+  // a path along the mountain; the wall beside it stands where the picture has the rock
+  const arc = (a0, a1, y0, y1, w = 1.6, o = {}) => { const n = max(2, Math.ceil(abs(a1 - a0) * RAD(y0) / 2.2)), at = off => Array.from({ length: n + 1 }, (_, i) => P(mix(a0, a1, i / n), mix(y0, y1, i / n), off)), pts = at(w - 0.5), wall = at(-1.35); const s = ribbon(pts, w); const edge = high(wall); later({ kind: 'land', look: 'none', ...boxOf(wall, 1.4), y: max(y0, y1) + 5, h: 5.6, sd: line(wall, 0.6), top: (x, z) => edge(x, z) + 5 }); road.push({ walk: pts, s, jump: o.jump }); return s; };
+  const tooth = (x, y, z, r = 1.25, o = {}) => { const { say, ...q } = o, s = K.cyl(x, y, z, r, { look: 'none', h: 1.5, ...q }); plan.teeth.push({ i: s.id, x, y, z, r, live: !!(q.move || q.crumble), wet: !!q.wet }); s.tooth = true; road.push({ jump: true, s: { s }, ...say }); return s; };
+  const block = (x0, z0, x1, z1, y, h, o = {}) => K.box((x0 + x1) / 2, y, (z0 + z1) / 2, abs(x1 - x0) / 2, abs(z1 - z0) / 2, { look: 'none', h, ...o });
+
+  // ---------------------------------------------------------- the camp
+  C.jetty = { x: 0, y: 0, z: 72, yaw: 0 }; harbour(C, 'peak'); C.start = { x: 0, y: 0, z: 63, yaw: PI };
+  const top = (x, z) => g.top(x, z), thing = (name, x, z, yaw = 0, s = 1) => decor(name, x, top(x, z), z, yaw, s), post = (x, z, yaw = 0) => lantern(x, top(x, z), z, { yaw });
+  plan.camp = { x: 1.5, y: top(1.5, 47), z: 47 }; rest('camp', 0, top(0, 50), 50, 3); cps.down.push({ ...cps.up[0] });
+  K.path(2.6, [0, 73], [0, 60], [-1, 51], [4, 43], [10, 37], [13.4, 30.5]);
+  thing('campfire', 1.5, 47); K.cyl(1.5, top(1.5, 47) + 0.5, 47, 0.7, { look: 'none', h: 0.6 }); for (const [x, z, yaw] of [[-2.6, 56, 0], [3.4, 40, 0.4]]) post(x, z, yaw);
+  plan.talus = [[-0.05, 1.9], [-0.17, 1.2], [-0.42, 2.7], [-0.52, 1.4], [-0.86, 2.0], [-1.18, 1.3], [-1.3, 2.8], [-1.75, 1.7], [-2.2, 2.4], [-2.33, 1.3], [-2.85, 2.1], [2.75, 1.5], [2.35, 2.6], [2.0, 1.4]].map(([a, r], i) => { const q = P(a, 0, 0.5 + (i % 3) * 0.8), y = top(q[0], q[2]), h = r * (0.85 + 0.3 * sin(i * 2.3)); K.cyl(q[0], y + h, q[2], r * 0.88, { look: 'none', h: h + 1.5 }); return { x: q[0], y: y + h, z: q[2], r, h }; }); // blocks that came down
+
+  // ---------------------------------------------------------- UP: the steep path
+  road = up; road.push({ walk: [[0, 0, 50], [5, 0, 42], P(0.27, 0, 3), P(0.3, 0, 1.1)] });
+  arc(0.29, 1.0, -0.1, 10.4); arc(1.072, 1.31, 11.2, 15.2, 1.6, { jump: true }); rest('gate', ...P(1.29, 14.9, 1.1), 1.5, PI);
+  const bridge = (z0, z1, x, y0, y1, n, { miss = [], weak = [], sway = 0.4, sag = 1.0, w = 1.25 }) => { // hanging planks along -z; some are gone, some let go under you
+    const st = (z1 - z0) / n, B = { x, z0, z1, y0, y1, n, miss, w, sag, sway, planks: [] }; for (let i = 0; i < n; i++) { if (miss.includes(i)) continue; const u = (i + 0.5) / n, e = sin(PI * u), y = mix(y0, y1, u) - sag * e * 1.0, ph = u * 2.2, s = K.box(x, y, z0 + st * (i + 0.5), w, abs(st) / 2 - 0.06, { look: 'none', h: 0.22, ...(weak.includes(i) ? { crumble: { hold: 0.75, back: 3 } } : { move: (t, o) => { o.x += sway * e * sin(t * 0.95 + ph * 0.5); o.y += 0.16 * e * sin(t * 1.5 + ph * 2); } }) }); s.plank = true; B.planks.push(s.id); road.push({ jump: true, s: { s }, step: !miss.includes(i - 1) }); } plan.bridges.push(B); return B; };
+  { const a = P(1.31, 15.2, 1.1), b = P(1.835, 17.5, 1.1), x = (a[0] + b[0]) / 2; bridge(a[2] - 0.9, b[2] + 1.9, x, 15.1, 17.5, 11, { miss: [4, 8], weak: [6], sag: 0.6 }); }
+  arc(1.83, 2.22, 17.5, 22.4); arc(2.3, 2.76, 23.4, 28.6, 1.6, { jump: true }); rest('claws', ...P(2.72, 28.2, 1.1), 1.5, atan2(cos(2.72), -sin(2.72)));
+  plan.claws.push({ a: 2.42, y: 30.5, s: 1 }, { a: 5.62, y: 52, s: 1.25 }, { a: 0.5, y: 8, s: 0.9 }, { a: 3.7, y: 45, s: 1.1 });
+  for (let i = 0; i < 5; i++) { const q = P(2.86 + i * 0.108, 29.4 + i * 0.95, 1.6 + 0.5 * (i % 2)); tooth(...q, 1.25); }
+  arc(3.4, 3.9, 34.2, 38.8, 1.6, { jump: true }); rest('wind', ...P(3.86, 38.4, 1.1), 1.5, atan2(cos(3.86), -sin(3.86)));
+  // the ledges in the wind: it blows from the mountain out over the edge, in gusts; it warns first
+  { let a = 4.045, i = 0; while (a < 5.0) { const big = i === 4; tooth(...P(a, 39.4 + i * 0.75, 1.15 + (big ? 0.4 : 0)), big ? 2 : 1.3); if (big) rest('lee', ...P(a, 39.4 + i * 0.75, 1.5), 1.3, PI); a += (big ? 0.165 : i === 3 ? 0.165 : 0.148); i++; } plan.wind = { x0: -48, x1: -24, z0: -32, z1: 4, y0: 36, y1: 47 };
+    const T = 5.2, B = 1.5, W0 = { x0: -48, x1: -18, z0: -34, z1: 6, side: () => -1, push: t => { const q = ((t % T) + T) % T; return C.windy === 1 && q < B ? -0.52 * Math.sqrt(sin(PI * q / B)) : 0; }, warn: t => { const q = ((t % T) + T) % T - T + 1.3; return C.windy === 1 && q > 0 ? q / 1.3 : 0; } }; C.winds.push(W0);
+    const T2 = 6.4, B2 = 1.4, q2 = t => ((t % T2) + T2) % T2, dir = t => (Math.floor(t / T2) % 2 ? 1 : -1); C.winds.push({ x0: -24, x1: 24, z0: -36, z1: 14, side: t => dir(t + 1.3), push: t => (C.windy === 2 && q2(t) < B2 ? dir(t) * 0.36 * Math.sqrt(sin(PI * q2(t) / B2)) : 0), warn: t => { const q = q2(t) - T2 + 1.3; return C.windy === 2 && q > 0 ? q / 1.3 : 0; } }); }
+  arc(5.08, 5.5, 45.2, 46.4, 1.7, { jump: true }); rest('canyon', ...P(5.2, 45.8, 1.2), 1.5, atan2(cos(5.2), -sin(5.2))); const canyon = plan.ribbons.length - 1; arc(5.5, 6.13, 46.4, 49.75, 1.7);
+  // the south face: three walls to climb, with a place to rest on each
+  { const zf = y => M[1] + R(0, y), t1 = [0.6, 58.2], t2 = [-2.6, 66.8], t3 = [0.8, 75.6], C1 = (x, y0, y1, z) => { const s = K.box(x, y1, z - 1.7, 1.55, 1.7, { look: 'none', h: y1 - y0 + 1, climb: true }); plan.climbs.push({ x, y0, y1, z, w: 1.55 }); road.push({ climb: true, s: { s }, x, z }); return s; };
+    const z1 = zf(52) + 1.6, z2 = z1 - 3.4, z3 = z2 - 3.6, l0 = block(-3.4, z1 - 2.4, 3.4, z1 + 2.1, 49.8, 2.4); plan.slabs.push({ x0: -3.4, z0: z1 - 2.4, x1: 3.4, z1: z1 + 2.1, y: 49.8, h: 2.4 }); road.push({ jump: true, step: true, s: { s: l0 } }); rest('face', 0.6, 49.8, z1 + 0.6, 1.5, PI);
+    C1(t1[0], 49.8, t1[1], z1); const l1 = block(-4.2, z1 - 3.4, 2.2, z1 - 1.2, 58.2, 2); plan.slabs.push({ x0: -4.2, z0: z1 - 3.4, x1: 2.2, z1: z1 - 1.2, y: 58.2, h: 2 }); void l1; road.push({ walk: [[t1[0], 58.2, z1 - 1.8], [t2[0], 58.2, z1 - 2]] });
+    C1(t2[0], 58.2, t2[1], z2); const l2 = block(-4.2, z2 - 3.4, 2.4, z2 - 1.2, 66.8, 2); plan.slabs.push({ x0: -4.2, z0: z2 - 3.4, x1: 2.4, z1: z2 - 1.2, y: 66.8, h: 2 }); void l2; road.push({ walk: [[t2[0], 66.8, z2 - 1.8], [t3[0], 66.8, z2 - 2]] }); rest('halfway', -0.6, 66.8, z2 - 2.2, 1.4, PI);
+    C1(t3[0], 66.8, t3[1], z3); const l3 = block(-1.2, z3 - 3.8, 5.6, z3 - 0.9, 75.6, 2); plan.slabs.push({ x0: -1.2, z0: z3 - 3.8, x1: 5.6, z1: z3 - 0.9, y: 75.6, h: 2 }); void l3; C.top3 = z3; road.push({ walk: [[t3[0], 75.6, z3 - 1.8], [4.4, 75.6, z3 - 2.2]] }); rest('ledge', 3.4, 75.6, z3 - 2.2, 1.5, PI / 2); }
+  // through the clouds
+  arc(0.26, 0.72, 75.9, 80, 1.4, { jump: true }); arc(0.88, 1.12, 80.9, 83.4, 1.4, { jump: true }); rest('mist', ...P(1.08, 83, 1), 1.3, PI);
+  { const a = P(1.14, 83.6, 1), b = P(2.0, 84.9, 1), x = (a[0] + b[0]) / 2; bridge(a[2] - 0.6, b[2] + 1.7, x, 83.5, 84.9, 8, { miss: [3], weak: [2, 4, 6], sway: 0.5, sag: 0.4 }); }
+  arc(2.02, 2.46, 85, 89, 1.4, { jump: true }); arc(2.63, 2.98, 90.2, 93.9, 1.4, { jump: true }); rest('storm', ...P(2.92, 93.7, 0.9), 1.3, atan2(cos(2.92), -sin(2.92)));
+  // the teeth in the storm
+  { let a = 3.24, y = 94.8; const n = 13; for (let i = 0; i < n; i++) { const big = i === 6, slow = !big && i % 4 === 2, weak = !big && i % 4 === 0 && i > 0; const q = P(a, y, 1.6 + 0.6 * sin(i * 2.1)); tooth(...q, big ? 2.1 : 1.2, slow ? { move: (t, o) => { o.y += 0.55 * sin(t * 0.9 + i); }, h: 2 } : weak ? { crumble: { hold: 0.95, back: 2.6 }, h: 1.2 } : {}); if (big) rest('tooth', ...q, 1.4, PI); a += (big || i === 5 ? 0.25 : 0.222); y += 1.62; } y -= 0.4; plan.last = { a, y }; }
+  { const y = plan.last.y, z1 = M[1] + 19.6, l = block(-3.4, z1 - 0.6, 2.6, z1 + 3.2, y + 0.2, 2.6); plan.slabs.push({ x0: -3.4, z0: z1 - 0.6, x1: 2.6, z1: z1 + 3.2, y: y + 0.2, h: 2.6, spur: true }); road.push({ jump: true, s: { s: l } }); rest('under', -0.4, y + 0.2, z1 + 1.8, 1.5, PI);
+    const s = K.box(0, 126, z1 - 1.6, 1.6, 1.6, { look: 'none', h: 126 - y + 0.6, climb: true }); plan.climbs.push({ x: 0, y0: y + 0.2, y1: 126, z: z1, w: 1.6 }); road.push({ climb: true, s: { s }, x: 0, z: z1 }); }
+  { const q = ROOM.nest, s = K.cyl(q.x, q.y, q.z, q.r + 0.4, { look: 'none', h: 3 }); road.push({ walk: [[0, 126, M[1] + 17], [0, 126, M[1] + 12]], s }); rest('nest', 0, 126, M[1] + 12.6, 2.2, PI); const claw = []; for (let i = 0; i < 26; i++) { const a = (i + 0.5) / 26 * TAU, d = abs(a - TAU * Math.round(a / TAU)); if (d < 0.2) continue; const h = 3.2 + 3.4 * abs(sin(i * 1.7)); K.cyl(q.x + (q.r + 0.5) * sin(a), 126 + h, q.z + (q.r + 0.5) * cos(a), 2.05, { look: 'none', h: h + 2, wall: true }); claw.push([a, h]); } plan.nest = { ...q, claw }; }
+
+  // the old quarry: a round of rock with the sky above it; the way in is a crack beside the canyon, behind a stone
+  { const q = ROOM.quarry, a = 5.45, [px, , pz] = P(a, 46.4, 1.2), ux = (q.x - px) / hypot(q.x - px, q.z - pz), uz = (q.z - pz) / hypot(q.x - px, q.z - pz), sx = -uz, sz = ux, e = [[px, 46.4, pz], [px + ux * 2.2, 46.3, pz + uz * 2.2], [px + ux * 3.6 + sx * 1.6, 46.2, pz + uz * 3.6 + sz * 1.6], [px + ux * 7.6 + sx * 1.6, 46, pz + uz * 7.6 + sz * 1.6]], gate = line(e, 1.15), foot = line(plan.ribbons[canyon].pts, 2.3), foot0 = line(plan.ribbons[canyon + 1].pts, 2.3);
+    K.cyl(q.x, q.y, q.z, q.r + 0.6, { look: 'none', h: 4 }); ribbon(e, 1.3); plan.crackUp = { pts: e, w: 1.15 }; plan.quarry = q;
+    const s = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 1, hz: q.wall + 1, y: 60, h: 14.4, wall: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); let m = max(d - q.wall, q.r - d); m = max(m, -gate(x, z, -m)); m = max(m, -foot(x, z, -m)); return max(m, -foot0(x, z, -m)); }, top: () => 60 }); plan.ring = s;
+    C.roads.nian = [{ walk: [[px, 46.4, pz], ...e.slice(1), [q.x - ux * 9, 46, q.z - uz * 9]] }]; plan.rests.push({ key: 'nian', x: q.x - ux * 12.5, y: 46, z: q.z - uz * 12.5, yaw: atan2(ux, uz) });
+    for (let i = 0; i < 11; i++) { const b = i * 0.62 + 0.4, r = 12.8 + 1.4 * sin(i * 3.1); if (hypot(q.x + r * sin(b) - (q.x - ux * 14), q.z + r * cos(b) - (q.z - uz * 14)) < 6) continue; const x = q.x + r * sin(b), z = q.z + r * cos(b); plan.bones.push({ x, y: 46, z, yaw: b * 2.3, s: 0.9 + 0.35 * abs(sin(i * 5)) }); K.cyl(x, 49, z, 0.5, { look: 'none', h: 3 }); } }
+  // the rock itself, in steps of 8 m, a little inside the picture: it keeps the lens out and stops who falls
+  const prism = []; for (let y = 6; y < 124; y += 8) { const y1 = min(126, y + 8), big = max(RAD(y), RAD(y1)) * 1.07, rock = steep(y1, y), mn = (x, z) => { const d = hypot(x - M[0], z - M[1]); if (d > big + 1) return d - big; const a = atan2(x - M[0], z - M[1]); return d - rock(a) + 1.1; }; prism.push(later({ kind: 'land', look: 'none', x: M[0], z: M[1], hx: big + 1, hz: big + 1, y: y1 - 0.1, h: y1 - y - 0.1, sd: mn, top: () => y1 - 0.1 })); }
+
+  // ---------------------------------------------------------- DOWN
+  road = down; const way = (k, o = {}) => ribbon(WAYS[k].p, WAYS[k].w + 0.35, { inside: true, h: 2.4, hidden: true, ...o }), go = (...pts) => road.push({ walk: pts }), floor = (k, r = ROOM[k].r + 0.6) => K.cyl(ROOM[k].x, ROOM[k].y, ROOM[k].z, r, { look: 'none', h: 3 }), H = ROOM;
+  way('crack'); floor('hall_a'); floor('hall_b'); way('down_a'); floor('heart'); way('descent'); way('stairs'); floor('holle'); way('den'); floor('krakel'); way('slide_0'); floor('bowl');
+  block(MX - 0.6, MZ - 0.6, MX + 2 * H.maze.hx + 0.6, MZ + 2 * H.maze.hz + 0.6, H.maze.y, 3);
+  go([0, 0, 50], [16, 0, 42], [36, 0, 30], [44, 0, 19], ...WAYS.crack.p.slice(1), [19, -5, 0.5]); rest('spleet', 17.5, -5, -0.5, 1.8, -2); go([17.5, -5, -0.5], [4, -5, -4.4], [0.2, -5, -4.6]);
+  { const l = [[-2.7, -5.7, -3.6, 1.05], [-5.6, -6.9, -6.2, 1.05]]; for (const [x, y, z, r] of l) tooth(x, y, z, r, { h: 12 }); const s = K.cyl(-8.8, -8.6, -5.6, 1.4, { look: 'none', h: 5 }); road.push({ jump: true, s: { s } }); }
+  go([-8.8, -8.6, -5.6], [-13, -9, -7]); rest('kristal', -15, -9, -7.5, 1.8, -2.4); go([-15, -9, -7.5], [-18.6, -9, -14.6], ...WAYS.down_a.p, [-8, -12, -31]); rest('hart', -6.5, -12, -32, 2.2, PI); go([-6.5, -12, -32], [-12, -12, -37], ...WAYS.descent.p, [...[cell(...IN)[0], -19, cell(...IN)[1]]]); rest('tempel', cell(...IN)[0], -19, cell(...IN)[1], 1.8, -PI / 2);
+  const mz = plan.maze = labyrinth(); for (const q of mz.walls) K.box(q.x, H.maze.y + 5.4, q.z, q.hx, q.hz, { look: 'none', h: 5.6, wall: true }); const cells = l => l.map(([i, j]) => { const [x, z] = cell(i, j); return [x, -19, z]; });
+  go(...cells(mz.toDen), [-53, -19, -72], [-53, -20, -77], [-53, -20, -80]); rest('krakel', -53, -20, -79.5, 2, PI); go([-53, -20, -79.5], [-53, -20, -76], ...cells(mz.toSlide), [-41, -19.2, -28]); rest('water', -41, -19.2, -27.4, 1.5, 0);
+  for (const k of ['slide_a', 'slide_b']) { const [a, b] = WAYS[k].p, dx = b[0] - a[0], dz = b[2] - a[2], l = hypot(dx, dz), x = abs(dx) > 1; const s = K.ramp((a[0] + b[0]) / 2, (a[2] + b[2]) / 2, x ? l / 2 : WAYS[k].w + 0.4, x ? WAYS[k].w + 0.4 : l / 2, a[1], b[1], { look: 'none', surf: 'slide', h: 2 }); Object.assign(s, { lhx: WAYS[k].w + 0.4, lhz: l / 2, ux: dx / l, uz: dz / l }); road.push({ slide: [a, b], s: { s } }); if (k === 'slide_a') { go([-41, -33, 6], [-40, -33, 9]); rest('kom', -41, -33, 9, 1.8, PI / 2); go([-41, -33, 9], [-37, -33, 9]); } }
+  plan.fins = [[-42.1, -21.5, -14], [-39.9, -24.6, -6.6], [-41.9, -28.4, -1]].concat([[-29.6, -36.4, 8], [-22.6, -39.8, 10]]).map(([x, , z], i) => { const [a, b] = WAYS[i < 3 ? 'slide_a' : 'slide_b'].p, u = i < 3 ? (z - a[2]) / (b[2] - a[2]) : (x - a[0]) / (b[0] - a[0]), y = mix(a[1], b[1], u); K.cyl(x, y + 1.6, z, 0.55, { look: 'none', h: 3 }); return [x, y, z]; });
+  plan.drops = [mz.toDen[3], mz.toDen[6], mz.toSlide[11], mz.toSlide[9]].map(([i, j], k) => { const [x, z] = cell(i, j), s = K.cyl(x, -19 + 0.7, z, 1.5, { look: 'none', h: 0.7 }); K.dropper(s, { P: 5.4 + k * 0.5, ph: k * 1.7, floor: -19, high: 7.6 }); return { i: s.id, x, z }; });
+  const L = H.lake; plan.water = { y: -44.55, x: L.x, z: L.z, r: L.r }; const shore = K.cyl(-11.6, -44, 8.6, 4.6, { look: 'none', h: 3 }); plan.shore = { x: -11.6, y: -44, z: 8.6, r: 4.6 }; road.push({ walk: [[-14, -44, 9], [-10.5, -44, 8.6]], s: shore }); rest('oever', -11, -44, 8.6, 2, PI / 2);
+  { const st = [[-4.3, 6], [-0.4, 8.3], [3.1, 5.6], [7, 7.6], [9.6, 11.2], [13, 8.4]]; for (const [x, z] of st) tooth(x, -44.05, z, 1.2, { h: 0.7, crumble: { hold: 0.95, back: 2.4 }, wet: true }); }
+  plan.isle = { x: 24.5, y: -44, z: 8, r: 9 }; { const s = K.cyl(24.5, -44, 8, 9, { look: 'none', h: 3 }); road.push({ jump: true, s: { s } }); rest('eiland', 18.4, -44, 8.6, 1.8, PI / 2); }
+  // the three storeys of rock
+  const out = (y, off) => { const low = RAD(y) * 0.89 - 9 * tall(y, 15, 15) - 6.5 * tall(y, 86, 11) + off; return (x, z, least = Infinity) => { const dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 56 ? 45 - d : low - d > least ? Infinity : R(atan2(dx, dz), y) + off - d; }; }, outside = out(1.4, -0.7), outside2 = out(6, -1), W = k => line(WAYS[k].p, WAYS[k].w), O = k => round(H[k].x, H[k].z, H[k].r), part = (k, a, b) => line(WAYS[k].p.slice(a, b), WAYS[k].w), all = l => (x, z) => { let d = 1e9; for (let i = 0; i < l.length; i++) d = min(d, l[i](x, z, d)); return d; };
+  const slideA = line([[-41, 0, -26], [-41, 0, 5]], WAYS.slide_a.w), slideB = line([[-37, 0, 9], [-14, 0, 9]], WAYS.slide_b.w), dig = {
+    A2: { y: 6, h: 4.8, box: [-50, 50, -62, 38], u: all([outside2, W('crack')]) },
+    A: { y: 1.4, h: 14.4, box: [-50, 50, -62, 38], u: all([outside, W('crack'), O('hall_a'), W('gap'), O('hall_b'), W('down_a'), O('heart'), W('descent'), W('stairs')]) },
+    B: { y: -12.6, h: 16, box: [-78, 24, -116, 8], u: all([W('descent'), rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), W('den'), O('krakel'), W('slide_0'), slideA, W('stairs'), O('holle')]) },
+    C: { y: -26.8, h: 30, box: [-52, 58, -30, 46], u: all([slideA, O('bowl'), slideB, O('lake')]) } };
+  C.rock = {}; for (const k in dig) { const { y, h, box: [x0, x1, z0, z1], u } = dig[k]; C.rock[k] = later({ kind: 'land', look: 'none', wall: true, storey: k, x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y, h, sd: (x, z) => -u(x, z), top: () => y }); }
+  C.door = later({ kind: 'box', look: 'none', wall: true, name: 'door', x: 0, z: -51.5, hx: 3.6, hz: 0.6, y: -2, h: 11 });
+
+  // where am I
+  const IN_ = [['heart', O('heart'), -12], ['hall_a', O('hall_a'), -5], ['hall_b', O('hall_b'), -9], ['holle', O('holle'), -24], ['krakel', O('krakel'), -20], ['maze', rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), -19], ['bowl', O('bowl'), -33], ['lake', O('lake'), -44], ['gap', W('gap'), -7], ['down_a', W('down_a'), -10.5], ['descent', W('descent'), -15.5], ['stairs', W('stairs'), -18], ['den', W('den'), -19.5], ['slide_a', slideA, -26], ['slide_b', slideB, -38], ['crack', W('crack'), -2.5]];
+  C.inside = (x, y, z) => { if (y > 6) return ''; if (y > -1.2 && outside(x, z) < 1.4) return ''; let b = '', bd = 1e9; for (const [k, f, fy] of IN_) { const d = max(0, f(x, z)) + max(0, abs(y - fy) - (k === 'lake' || k === 'heart' ? 9 : 7)); if (d < bd - 0.01) { bd = d; b = k; } } return bd < 4 ? b : y < -3 ? b : ''; };
+
+  // ---------------------------------------------------------- the giants: x, y, z = where it stands; stand = where you stand; r = the round. See gi/SHARED.md
+  const lair = (id, lv, x, y, z, yaw, stand, r, name, first) => C.guards.push({ id, giant: true, x, y, z, yaw, stand, r, name, team: [[id, lv]], first });
+  { const q = ROOM.quarry, ux = (q.x - P(5.45, 46)[0]) / 21.6, uz = (q.z - P(5.45, 46)[2]) / 21.6, l = hypot(ux, uz), X = ux / l, Z = uz / l;
+    lair('nian', 20, q.x + X * 5, 46, q.z + Z * 5, atan2(-X, -Z), { x: q.x - X * 7, y: 46, z: q.z - Z * 7, yaw: atan2(X, Z) }, q.r, ['De Oude Nian', '老年兽'], { from: 'smoke', light: 'ember' });
+    lair('krakel', 23, H.krakel.x, H.krakel.y, H.krakel.z - 5, 0, { x: H.krakel.x, y: H.krakel.y, z: H.krakel.z + 7.5, yaw: PI }, H.krakel.r, ['Krakel', '瓦蜈蚣'], { from: 'ceiling', light: 'cold' });
+    lair('diepbek', 26, 37, -44.6, 8, -PI / 2, { x: 21, y: -44, z: 8, yaw: PI / 2 }, 16, ['Diepbek', '渊灯兽'], { from: 'water', light: 'lure' });
+    lair('donderwiek', 28, M[0], 126, M[1] - 6, 0, { x: M[0], y: 126, z: M[1] + 6.5, yaw: PI }, H.nest.r, ['Donderwiek', '雷鹏'], { from: 'sky', light: 'storm' });
+    lair('holle', 30, H.holle.x, H.holle.y, H.holle.z - 6, 0, { x: H.holle.x, y: H.holle.y, z: H.holle.z + 7, yaw: PI }, H.holle.r, ['De Holle Keizer', '空甲龙'], { from: 'still', light: 'moon' }); }
+  // ---------------------------------------------------------- off the road: springs that throw you up to a shelf, ten small cats, two chests. Only the places; echo/finds.js makes what stands there
+  plan.pads = []; plan.shelves = []; C.cats = []; C.treasures = []; C.roads.pads = []; const nq = C.guards[0], qx = ROOM.quarry.x, qz = ROOM.quarry.z, vx = sin(nq.stand.yaw), vz = cos(nq.stand.yaw);
+  const spring = (x, y, z, sx, sy, sz, v, inn, r = 1.5) => { const s = K.cyl(x, y + 0.55, z, 1.05, { look: 'none', h: 0.7, bounce: v }), q = K.cyl(sx, sy, sz, r, { look: 'none', h: sy - y + 0.4 }); plan.pads.push({ x, y: y + 0.55, z, r: 1.05, inn }); plan.shelves.push({ x: sx, y: sy, z: sz, r, h: sy - y + 0.4, inn }); C.roads.pads.push({ from: [x, y + 0.55, z], to: [sx, sy, sz], s, q }); };
+  spring(-31, top(-31, 44), 44, -34.4, top(-31, 44) + 4.4, 46.4, 13.5, false, 1.8); spring(qx - vz * 9.6, 46, qz + vx * 9.6, qx - vz * 13.4, 50.6, qz + vx * 13.4, 14, false); spring(-24, -9, -2.4, -27.2, -4.9, -4.6, 13, true); spring(12.2, -12, -29, 13.6, -8.1, -32.6, 15, true);
+  for (let i = 0; i < 3; i++) { const z = -4 - i * 3.3, s = K.cyl(24.6 + (i % 2 ? 1.6 : -1.2), -44.05, z, 1.15, { look: 'none', h: 0.7, crumble: { hold: 0.85, back: 2.4 } }); plan.teeth.push({ i: s.id, x: s.cx, y: -44.05, z, r: 1.15, live: true, wet: true }); } { const s = K.cyl(24, -44, -15, 2.4, { look: 'none', h: 3 }); void s; plan.shelves.push({ x: 24, y: -44, z: -15, r: 2.4, h: 3, inn: true }); }
+  const cat = (x, y, z, yaw = 0) => C.cats.push({ id: 'k_peak' + (C.cats.length + 1), area: 'peak', x, y, z, yaw }), S0 = plan.shelves, mzc = (i, j) => [cell(i, j)[0], -19, cell(i, j)[1]];
+  cat(10.5, top(10.5, 57), 57, -2); cat(S0[0].x, S0[0].y, S0[0].z, 2.4); cat(50, top(50, -8), -8, 1.4); cat(-3.6, 66.8, C.top3 + 1.1, 0.4); cat(18.6, -5, -10.8, -0.8); cat(S0[2].x, S0[2].y, S0[2].z, 1.4); cat(qx + vx * 14.4, 46, qz + vz * 14.4, nq.yaw); cat(...mzc(4, 0), 0); cat(25.4, -44, 15.6, PI); cat(3.4, 126, M[1] - 15, 0);
+  C.treasures.push({ id: 't_peak1', area: 'peak', x: S0[1].x, y: S0[1].y, z: S0[1].z, yaw: atan2(vz, -vx) }, { id: 't_peak2', area: 'peak', x: 24, y: -44, z: -15.4, yaw: 0 });
+  const Q = plan.rests.find(q => q.key === 'nian'), side = (x, y, z, yaw = 0) => ({ x, y, z, yaw });
+  plan.lifts = { camp: side(-6.5, top(-6.5, 49), 49, 1.2), nian: side(Q.x + 2.4, 46, Q.z + 0.6, Q.yaw), krakel: side(-48.6, -20, -78.6, PI), diepbek: side(-14.2, -44, 6, PI / 2), donderwiek: side(5.6, 126, M[1] + 13.4, PI), holle: side(10.4, -12, -25.4, PI) };
+
+  // ---------------------------------------------------------- who lives here (moon: level 17-20, crown: 21-25), and what lies about
+  const cnt = {}, id = (k, a) => { cnt[k + a] = (cnt[k + a] || 0) + 1; return 'pk_' + k + a + cnt[k + a]; }, home = (kind, area, x, y, z, r = 2.2, slots = 1) => C.homes.push({ id: id('', area), area, x, y, z, r, slots, kind }), KIND = { c: 'crystal', d: 'dumpling', s: 'shard', x: 'chest' }, find = (k, x, y, z) => C.finds.push({ id: id('f_', 'peak'), area: 'camp', kind: KIND[k], x, y, z });
+  for (const [x, z] of [[-24, 52], [26, 46], [46, -20], [-46, -30], [30, -50]]) home('grass', 'moon', x, top(x, z), z, 3, 2);
+  for (const [a, y] of [[2.05, 20.6], [3.6, 36], [2.72, 91.15]]) { const q = P(a, y, 1.1); home('ledge', y > 60 ? 'crown' : 'moon', q[0], y, q[2], 1, 1); }
+  for (const [k, x, z, n] of [['hall_a', 9, -10, 2], ['hall_a', 6, 3, 1], ['hall_b', -22, -12, 2], ['heart', 8, -40, 1]]) home('ledge', 'moon', x, ROOM[k].y, z, 2.4, n);
+  for (const [i, j] of [[0, 0], [1, 5], [1, 2], [3, 3]]) { const [x, z] = cell(i, j); home('ledge', 'crown', x, -19, z, 1.6, 1); } home('ledge', 'crown', -43, -33, 11, 1.4, 1);
+  for (const [k, x, y, z] of [['d', 40, 0.1, 6], ['c', 4.6, -5, 4.4], ['s', -26, -9, -8], ['x', 13.6, -8.1, -32.6], ['c', ...(q => [q[0], -19, q[1]])(cell(0, 6))], ['d', ...(q => [q[0], -19, q[1]])(cell(6, 6))], ['x', ...(q => [q[0], -19, q[1]])(cell(0, 1))], ['c', -45, -33, 7], ['x', 30, -44, 12.6], ['s', ...P(2.5, 26, 0.8)], ['c', ...P(4.53, 42, 1.8)], ['d', -3.4, 58.2, C.top3 + 4.6], ['s', ...P(0.6, 79, 0.8)], ['x', -9, 126, M[1] - 6], ['c', Q.x + 1, 46, Q.z + 7]]) find(k, x, y + 0.05, z);
+
+  C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }];
+  C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : z > 36 ? C.areas[0] : C.areas[1]);
+  C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';
+  C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { rock: prism.map(q => q.s), ring: plan.ring.s, A: C.rock.A.s, A2: C.rock.A2.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl') }; };
+
+  // ---------------------------------------------------------- no net: from every edge you fall as far as there is air, land on your feet and walk on. Only the black lake and the clouds under the turtle put you back
+  C.wet = () => true; C.level = () => LAKE + 3.8; C.windy = 0; C.hints = [{ show: 'wall', x: 0.6, y: 49.8, z: M[1] + R(0, 52) + 2, r: 3.4, times: 2 }];
+  C.settle = p => { let b = 0, bd = 1e9; C.checkpoints.forEach((k, i) => { const d = hypot(k.x - p.x, (k.y - p.y) * 1.5, k.z - p.z); if (d < bd) { bd = d; b = i; } }); p.cp = b; }; // where you come back: the nearest resting place of this road (after a lift, or when you come back to the game)
+  C.tend = p => {
+    const r = p.y < 6 && C.inside(p.x, p.y, p.z) ? 'down' : 'up'; if (r !== C.road && p.ground) { C.road = r; const list = C.cps[r]; C.checkpoints.length = 0; C.checkpoints.push(...list); C.settle(p); p.fallsHere = 0; }
+    C.windy = p.y > 37 && p.y < 48 ? 1 : p.y > 94.2 && p.y < 116 ? 2 : 0;
+  };
+  return C;
+}

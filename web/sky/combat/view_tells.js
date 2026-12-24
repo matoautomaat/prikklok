@@ -1,0 +1,114 @@
+// What one kind of animal does before its own first blow. The rules (rt_threats.js, `dance`) say when; here is only what you
+// see and hear of it. A clip runs along the wind-up: 0 begin, 1 the blow, after that in seconds.
+//   Vonkel   scrapes a paw while it walks round you, then puts it down: the wick folds flat and the line stops turning
+//   Porsela  lifts the outer claw and clicks twice, the other claw holds the vase; as your companion she tips that vase
+import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
+import { compile } from '../echo/beasts/_move.js';
+import { INK } from './view_ink.js';
+
+const dust = 0xe9c69a, flame = 0xffb13d, water = INK.water;
+const SCRAPE = [.12, .27, .42]; // the paw goes back over the ground
+const CLICK = [.34, .62];
+
+// foot: h for who stands on its hind legs, f for who walks on four.
+function scrape(foot, lock) {
+  const x = foot + 'rx', y = foot + 'ry', z = foot + 'rz', p = foot + 'rp', keys = [];
+  const step = lock / .5556;
+  for (const [i, t] of SCRAPE.entries()) {
+    keys.push([(t - .06) * step, { [y]: .1, [z]: .1, [p]: 24, pitch: 9 + i * 2, np: 12, hp: -9 - i * 3, tail: 24, taily: 10 - i * 10, ear: -10, glow: .25 + i * .15, y: -.035, sq: -.03 }, 'out']);
+    keys.push([(t + .035) * step, { [y]: .008, [z]: -.13, [p]: -16, pitch: 14 + i * 2, y: -.07, sq: -.06 }, 'in']);
+  }
+  keys.push([lock - .035, { [x]: 0, [y]: .14, [z]: .12, [p]: 14, tail: 30, taily: 0, pitch: 6, y: 0, sq: .05, glow: .7 }, 'out']);
+  // Down. From here on nothing moves any more: that is the moment to go.
+  keys.push([lock, { [y]: 0, [z]: .06, [p]: 0, tail: -44, y: -.13, sq: -.14, pitch: 21, np: 20, hp: -24, ear: -34, glow: 1.15, wide: .3, fwd: -.07 }, 'snap']);
+  keys.push([.97, { tail: -48, y: -.15, sq: -.16, fwd: -.13, glow: 1.4 }, 'io']);
+  keys.push([1.05, { fwd: .05, y: -.05, sq: .1, pitch: 15, np: 10, hp: -14, tail: -26, [z]: 0, glow: 1.5, open: .6 }, 'snap']);
+  keys.push([1.24, { fwd: 0, y: -.1, sq: -.07, pitch: 4, np: 4, hp: 4, lean: 10, tail: 26, taily: 24, open: .3, glow: .4 }, 'out']);
+  keys.push([1.5, { lean: -5, hr: 14, hp: 13, y: -.06, ear: 12, taily: -14, glow: 0, open: .35 }, 'io']);
+  keys.push([1.95, {}, 'io']);
+  return compile({ dur: 1.95, at: 1, mood: 'keen', keys });
+}
+const snap = compile({ dur: 1.6, at: 1, mood: 'keen', keys: [
+  [.24, { ars: 38, arp: 62, are: 30, alp: 24, als: 30, ale: 78, y: -.03, twist: -10, lean: -4, glow: .3, wide: .4 }, 'out'],
+  [CLICK[0] - .05, { are: 58 }, 'out'], [CLICK[0], { are: 8, y: -.055, glow: .8 }, 'snap'], [CLICK[0] + .1, { are: 30, y: -.03, glow: .4 }, 'io'],
+  [CLICK[1] - .05, { are: 62, twist: -16 }, 'out'], [CLICK[1], { are: 6, y: -.07, glow: 1.1 }, 'snap'],
+  [.9, { are: 48, ars: 56, arp: 74, twist: -27, yaw: -12, lean: -8, y: -.05, glow: 1.2 }, 'io'],
+  [1, { are: 4, ars: -14, arp: 42, twist: 25, yaw: 15, lean: 7, y: -.03, glow: 1.4, open: .5 }, 'snap'],
+  [1.2, { twist: 17, yaw: 9, ars: -20, arp: 24, glow: .3 }, 'out'], [1.6, {}, 'io'],
+] });
+// Two clicks of the vase and it goes over towards the place you left; the claws hold it.
+const TIP = .2;
+const tip = compile({ dur: 1.15, at: TIP, mood: 'keen', keys: [
+  [.05, { lean: 6, y: .02, alp: 30, arp: 30, als: 24, ars: 24, ale: 50, are: 50, glow: .4 }, 'snap'], [.1, { lean: -5 }, 'snap'],
+  [TIP, { pitch: 40, lean: 0, up: .05, y: -.03, hy: 0, glow: .9, open: .4, wide: .4 }, 'out'], [.62, { pitch: 36, up: .03 }, 'io'], [.82, { pitch: -9, up: 0, y: -.05, sq: -.05 }, 'io'], [1.15, {}, 'io'],
+] });
+const clips = {};
+const four = B => B.body?.form.rig.by.fr1 !== undefined;
+export function clipOf(B, e) {
+  const id = e.cue?.id;
+  if (id === 'snap') return snap;
+  if (id !== 'wick' && id !== 'ram') return undefined;
+  const foot = four(B) ? 'f' : 'h', lock = e.cue.lock;
+  return clips[foot + lock] ||= scrape(foot, lock);
+}
+
+export function createTells(ink, music, floor) {
+  const seen = new WeakMap(), a = new T.Vector3(), b = new T.Vector3(), v = new T.Vector3(), pours = [];
+  const bone = (out, B, ...names) => {
+    const by = B.body?.form.rig.by, i = by && names.map(k => by[k]).find(k => k !== undefined);
+    return i === undefined ? out.copy(B.root.position) : B.body.mesh.localToWorld(out.fromArray(B.body.move.gp, i * 3));
+  };
+  const ground = p => { const y = floor(p.x, p.z, p.y); if (Number.isFinite(y) && Math.abs(y - p.y) < 1) p.y = y; return p; };
+  function kick(p, yaw, n, force, color, up = 1) {
+    for (let i = 0; i < n; i++) {
+      const h = yaw + (Math.random() - .5) * 1.1, r = force * (.5 + Math.random());
+      ink.speck(p, v.set(Math.sin(h) * r, up * (.5 + Math.random() * 1.1), Math.cos(h) * r), color, .24 + Math.random() * .22, .05 + Math.random() * .05, 5);
+    }
+  }
+  // Each beat once, also when a picture skips over it.
+  function passed(e, q, at, name) {
+    let s = seen.get(e); if (!s || s.q !== q) seen.set(e, s = { q, done: new Set() });
+    if (q.t < at * q.duration || s.done.has(name)) return false;
+    s.done.add(name); return true;
+  }
+  function show(B, e, low) {
+    const q = e.cue; if (!q || !B.body || !e.hp) return;
+    const n = low ? .5 : 1;
+    if (q.id === 'wick' || q.id === 'ram') {
+      const foot = four(B) ? 'f' : 'h', paw = () => { bone(a, B, foot + 'r3', foot + 'r2'); return ground(a); };
+      const step = q.lock / .5556;
+      for (const [i, t] of SCRAPE.entries()) if (passed(e, q, t * step, 'scrape' + i)) { kick(paw(), e.yaw + Math.PI, 6 * n, 1.5 + i * .3, dust); music.cue({ type: 'scrape', step: i }); }
+      if (passed(e, q, q.lock, 'plant')) { paw(); a.y += .04; kick(a, e.yaw, 9 * n, 2, dust, .7); kick(a, e.yaw + Math.PI, 5 * n, 1.6, flame, .6); music.cue({ type: 'plant' }); }
+      const since = q.t - q.lock * q.duration;
+      if (since > 0 && since < .22) { const k = 1 - since / .22; ink.loop(paw(), .05, .12 + .62 * (1 - k), .07 * k + .01, flame, k); }
+      if (q.id === 'wick' && since > 0 && q.t < q.duration) { bone(a, B, 'x_flame', 'tail4'); bone(b, B, 'tail2', 'tail1'); ink.stroke(b, a, .07, flame, .55, .03); }
+      if (q.t > q.duration) kick(ground(b.copy(B.root.position)), e.yaw + Math.PI, 2 * n, 2.6, dust, .6);
+    } else if (q.id === 'snap') {
+      for (const [i, t] of CLICK.entries()) if (passed(e, q, t, 'click' + i)) { bone(a, B, 'pr3', 'pr2', 'pr1'); ink.burst(a, 0xfff4cf, 6, .5, 2); music.cue({ type: 'click', step: i }); }
+      const k = CLICK.map(t => (q.t / q.duration - t) / .14).find(k => k >= 0 && k < 1);
+      if (k !== undefined) { bone(a, B, 'pr3', 'pr2', 'pr1'); const up = .1 + .22 * k; for (let i = 0; i < 4; i++) { const h = i * 1.5708 + .6; b.set(a.x + Math.cos(h) * up, a.y + Math.sin(h) * up, a.z); v.copy(a).lerp(b, .45); ink.stroke(v, b, .035 * (1 - k), 0xfff4cf, 1 - k, .2); } }
+    }
+  }
+  function pour(e, B) {
+    if (B?.body) { B.stop(); B.start(tip, 'pour'); }
+    pours.push({ e, B, t: 0 }); if (pours.length > 3) pours.shift();
+  }
+  // The water on its way from the vase to the ground.
+  function draw(dt) {
+    for (let i = pours.length - 1; i >= 0; i--) {
+      const p = pours[i], { e, B } = p; p.t += dt;
+      if (p.t > .62) { pours.splice(i, 1); continue; }
+      const head = Math.min(1, p.t / .16), tail = Math.max(0, (p.t - .36) / .24);
+      if (B?.body) { bone(a, B, 'x_vase', 'hips'); a.y += B.size ? B.size * .3 : .2; } else a.set(e.x, e.y + 1, e.z);
+      let last = null;
+      for (let k = 0; k <= 8; k++) {
+        const u = tail + (head - tail) * k / 8, lift = Math.sin(u * Math.PI) * .7;
+        b.set(a.x + (e.x - a.x) * u, a.y + (e.y + .06 - a.y) * u + lift, a.z + (e.z - a.z) * u);
+        if (last) { ink.stroke(last, b, .17 - .05 * u, water, .78, .1); ink.stroke(last, b, .06, 0xe9feff, .9, .1); }
+        last = last ? last.copy(b) : b.clone();
+      }
+      if (head === 1 && !p.wet) { p.wet = true; v.set(e.x, e.y + .08, e.z); ink.burst(v, water, 14, .8, 7); }
+    }
+  }
+  return { show, pour, draw, clear() { pours.length = 0; } };
+}

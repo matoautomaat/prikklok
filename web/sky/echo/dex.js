@@ -1,4 +1,4 @@
-// ECHO ISLES: the monster book as rules, without a screen: who you have not met, met or caught, how many there are, what is
+// ECHO ISLES: the monster book as rules, without a screen: who you have not met, who you met and who lives with you (CAUGHT, an old name), how many there are, what is
 // new since you last looked, where to look for somebody you do not know yet, and whose name stands at the top of the
 // picture. The book counts FORMS: the young one and the grown one are each one, and the giants come behind them. Everything
 // is counted from species.js and giants.js: a new animal there is a new page (and two more in the count) by itself.

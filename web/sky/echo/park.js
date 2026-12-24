@@ -8,13 +8,25 @@ import {town} from './park/town.js';
 import {machines} from './park/machines.js';
 import {festival} from './park/festival.js';
 import {guide} from './park/guide.js';
+import {riderPoint} from './park/seats.js';
+import {companions} from './park/companions.js';
+import {sitPlayer,bankPlayer,portrait,swing} from './park/occupant.js';
 const {sin,cos,hypot,atan2,PI}=Math,wrap=a=>atan2(sin(a),cos(a));
 const mix=(a,b,k)=>a+(b-a)*k;
 export function createPark(X){
   const {C,me,w,cam,you,ui,save}=X, c=w.camera, K=kit(X);
-  const orbit=town(X,K),rides=machines(X,K),party=festival(X,K);
+  // The compact park has a different shoreline and building footprints.
+  // Resume an earlier park visit safely at the quay once. Keep all stamps.
+  if(!save.told('park.layout2')){
+    if(save.at?.place==='park'){
+      X.hop({...C.start,quick:true});
+      save.stand('park',C.start,save.at.t);
+    }
+    save.tell('park.layout2');
+  }
+  const orbit=town(X,K),rides=machines(X,K),party=festival(X,K,rides.cars),pets=companions(X,K);
   let current=null,near=null,t=X.W.t,held=false,closed=false,view=0,cool=0,course=null;
-  const actions={enter,turn,leave,hit,jump,steer,calm:matchMedia('(prefers-reduced-motion: reduce)').matches,pinned:save.told('park.pin')};
+  const actions={arrive(){course=near=null;cool=0;},enter,turn,leave,hit,jump,steer,calm:matchMedia('(prefers-reduced-motion: reduce)').matches,pinned:save.told('park.pin')};
   const book=guide(X,actions),{t:word,name}=book;
   const msg=(s,icon='sit')=>ui.say(s,{icon,ms:2400});
   const get=key=>byId[key]||(key==='chime'?finale:null);
@@ -34,16 +46,6 @@ export function createPark(X){
     if(actions.calm)return;
     view=(view+1)%3;transition(true);yaw=pitch=0;X.audio?.play('tap');
   }
-  function friends(o,ashore=false){
-    const pack=X.pack();if(!pack)return;
-    const a=atan2(o.f[0],o.f[2]),s=sin(a),h=cos(a);
-    X.store.state.team.walk.forEach((id,i)=>{
-      const b=pack.at(id);if(!b)return;
-      const side=i===0?.73:i===1?-.7:.66,back=i?1.18:0;
-      if(ashore)b.place(o.x+side,0,o.z+1.16,PI);
-      else b.place(o.x+h*side-s*back,o.y+.64,o.z-s*side-h*back,a);
-    });
-  }
   function win(id){
     if(book.on()&&!save.told('park.'+id)){
       save.tell('park.'+id);save.tell('park.pin');actions.pinned=true;msg(word('Stempel in je parkpas','护照已盖章'),'star');
@@ -56,7 +58,7 @@ export function createPark(X){
     current=null;held=false;stick=0;near=null;cool=.45;book.barFor(null);
     X.root.classList.remove('is-ride');you.root.visible=true;X.X.anim=null;
     if(r.seat){
-      friends({...to,f:[0,0,-1]},true);X.pack()?.calm(false);
+      pets.release(to);X.pack()?.calm(false);
       X.hop({...to,quick:true});
     }
     transition();cam.pitch=r.before.pitch;cam.yaw=r.before.yaw;
@@ -75,7 +77,7 @@ export function createPark(X){
     course=null;near=null;
     const r=current={g,start:t,elapsed:0,from:{...me},before:{yaw:cam.yaw,pitch:cam.pitch,fov:c.fov},control:0,want:0,score:{n:0,highlight:0,value:0,solved:false},jump:-10};
     if(rolling(g)||g.kind==='dash'){
-      r.seat=seat(g,0);X.pack()?.calm(true);X.root.classList.add('is-ride');
+      r.seat=seat(g,0);X.pack()?.calm(true);pets.board(r);X.root.classList.add('is-ride');
       if(['cinder','forge','wing'].includes(g.id))X.sound?.loop?.('dp.ride','rush',{vol:.33});
     }
     if(g===finale)party.wake(t,silent);
@@ -178,16 +180,8 @@ export function createPark(X){
   }
   function pose(at,x){
     const r=current;if(!r?.seat)return;
-    const {seat:o,from:f}=r,train=r.g.kind==='train',dash=r.g.kind==='dash';
-    // Rise beside the platform before crossing the edge of its floor.
-    const k=train?ease((r.elapsed-.58)/.92):ease(r.elapsed/.92),lift=train?ease(r.elapsed/.98):k;
-    const a=atan2(o.f[0],o.f[2]);
-    const lateral=dash?0:-.42;
-    at.x=mix(f.x,o.x+lateral*cos(a),k);at.y=mix(f.y,o.y+(dash?0:.19),lift)+.35*sin(PI*lift);at.z=mix(f.z,o.z-lateral*sin(a),k);
-    at.yaw=f.yaw+wrap(a-f.yaw)*k;
-    at.vx=at.vy=at.vz=0;at.moving=dash;
-    Object.assign(x,{x:at.x,y:at.y,z:at.z,yaw:at.yaw,anim:dash?(at.y>7.55?'jump':'run'):k<.42?'rise':'sit'});
-    friends(o);
+    sitPlayer(r,at,x);
+    pets.pose(r);
   }
   function lens(dt){
     const r=current;
@@ -226,7 +220,8 @@ export function createPark(X){
         }
         r.heading=heading;
         const rise=tower?ease((o.y-1)/18):0;
-        const a=heading+yaw,b=pitch+.055+rise*.34-reveal*.27-(actions.calm?0:Math.asin(Math.max(-1,Math.min(1,grade)))*.66);
+        const climbing=mode===0&&kind==='ride'&&id!=='bell';
+        const a=heading+yaw,b=pitch+.055+rise*.34-reveal*.27-(actions.calm?0:Math.asin(Math.max(-1,Math.min(1,grade)))*(climbing?.9:.66));
         forward.set(sin(a)*cos(b),-sin(b),cos(a)*cos(b));
         if(!actions.calm)up.lerp(dir.fromArray(o.u),.34).normalize();
         eye.set(me.x,me.y+1.25,me.z);
@@ -237,18 +232,38 @@ export function createPark(X){
           eye.set(g.x, id==='orbit'?7:3.8,g.z+6);
           target.set(g.x,id==='orbit'?4:2,g.z-9);
         }else if(mode===0){
-          eye.addScaledVector(forward,boat?.82:.4);target.copy(eye).addScaledVector(forward,6);
+          // A spinning cup turns the other passengers past the centre.
+          // Keep this stable turntable view just ahead of their heads.
+          if(id==='cups')eye.y=o.y+1.81;
+          if(climbing){
+            // A vertical head offset sinks below the nose on a steep climb.
+            // Move the eye with the cushion, keeping the horizon damped.
+            riderPoint(o,-.42,1.76,.46,eye);
+          }else if(tower){
+            // Clear the other seat even when the cabin turns side-on.
+            riderPoint(o,-.38,1.84,.67,eye);
+            eye.addScaledVector(forward,.62);
+          }else eye.addScaledVector(forward,id==='cups'?1.04:boat?.82:.4);
+          target.copy(eye).addScaledVector(forward,6);
+        }else if(mode===2&&!dash){
+          portrait(r,eye,target,up,c.aspect,yaw,pitch);
         }else{
-          const wide=mode===1,covered=id==='rail'||id==='bell';
+          const covered=id==='rail'||id==='bell';
           const back=id==='glow'?3.85:id==='forge'?3.45:id==='wing'?4.5:spin?5.8:tower?5:covered?6.8:boat?6.35:7;
-          target.copy(eye).addScaledVector(forward,wide?1.65:1.15);
-          eye.addScaledVector(forward,wide?-back:dash?-4.15:-2.8);
-          eye.y+=wide?(id==='wing'?.64:covered?2.45:tower?1.2:1.93):dash?1.72:covered?.46:1.12;
-          if(covered&&wide){eye.x+=cos(a)*3.65;eye.z-=sin(a)*3.65;}
+          target.copy(eye).addScaledVector(forward,dash?1.15:1.65);
+          eye.addScaledVector(forward,dash?-4.15:-back);
+          eye.y+=dash?1.72:id==='wing'?.64:covered?2.45:tower?1.2:1.93;
+          if(covered){
+            // The carriage loops around the centre of Lantern Quay. Look
+            // from the median so shop eaves and trees stay behind the lens.
+            const offset=id==='bell'?-3.65:3.65;
+            eye.x+=cos(a)*offset;eye.z-=sin(a)*offset;
+          }
           if(tower)eye.z+=.52;
           eye.y=Math.max(.68,eye.y);
         }
         you.root.visible=mode!==0||smooth<.55;
+        bankPlayer(r,you.root,you.bones);
       }else if(g.kind==='show'){
         const s=r.elapsed/g.seconds,drift=actions.calm?0:sin(PI*s);
         if(g===finale){
@@ -279,8 +294,17 @@ export function createPark(X){
     if(smooth<1&&switching&&r?.seat)old.copy(offset).add(anchor.set(me.x,me.y,me.z));
     if(smooth<1&&!switching&&old.distanceToSquared(c.position)>18*18)smooth=1;
     if(smooth<1){
-      smooth=clamp(smooth+dt/(actions.calm?1.18:switching?.84:.78));const k=ease(smooth);
-      c.position.lerp(old,1-k);c.quaternion.slerp(qOld,1-k);c.fov=mix(fov,c.fov,k);
+      const previous=ease(smooth);
+      // Give a half turn into or out of the group photo more time than
+      // the short pull-back to the chase camera.
+      const duration=actions.calm?1.18:!switching?.78:view===1?.84:1.28;
+      smooth=clamp(smooth+dt/duration);const k=ease(smooth);
+      c.position.lerp(old,1-k);
+      if(switching&&r?.seat)swing(r,c.position,view,k);
+      // Follow the orientation already shown, even if the next target moves
+      // past 180 degrees during the transition.
+      qOld.slerp(c.quaternion,previous>=1?1:(k-previous)/(1-previous));
+      c.quaternion.copy(qOld);c.fov=mix(fov,c.fov,k);
     }else if(!r)return;
     c.updateProjectionMatrix();c.updateMatrixWorld();
   }
@@ -320,6 +344,10 @@ export function createPark(X){
     seek(seconds){if(current)current.start=t-Math.max(0,seconds);},
     hands(h){stick=h.x||0;if(h.jump&&!held){if(current?.g.kind==='dash')jump();else turn();}held=!!h.jump;},
     stop(){book.close();leave();},
-    dispose(){closed=true;off();book.dispose();party.dispose();K.dispose();X.root.classList.remove('is-ride');}
+    dispose(){
+      closed=true;
+      if(current?.seat){pets.release(landing(current.g,false));X.pack()?.calm(false);}
+      off();book.dispose();party.dispose();K.dispose();X.root.classList.remove('is-ride');
+    }
   };
 }

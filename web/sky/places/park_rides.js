@@ -1,7 +1,7 @@
 // The same fair spline, arc-length lookup and seat axes as the other turtle.
 // One local departure is anchored at a simulation time. Never accumulate wheel angles per frame.
 import { makeTrack, rail, along, place } from './fair_rides.js';
-import { gates, ring, TAU, stations, byId } from './park.js';
+import { S, gates, ring, TAU, stations, byId } from './park.js';
 export const clamp = n=>Math.min(1,Math.max(0,n));
 export const ease = n=>{const t=clamp(n);return t*t*(3-2*t);};
 const {cos,sin,PI}=Math;
@@ -16,13 +16,13 @@ const tracks = new Map();
 export function track(id){
   if(tracks.has(id))return tracks.get(id);
   const g=byId[id];
-  const points=courses[id]||Array.from({length:18},(_,i)=>{
+  const points=courses[id]?.map(([x,y,z])=>[id==='bell'?x:x*S,y,z*S])||Array.from({length:18},(_,i)=>{
     const a=TAU*i/18;
-    return [g.x+Math.sin(a)*23,.38,g.z+19-Math.cos(a)*16];
+    return [g.x+Math.sin(a)*17,.38,g.z+14-Math.cos(a)*12];
   });
   const fast=id==='forge'||id==='cinder';
   const T=makeTrack(points,{stay:1.6,home:0,spin:id==='bell'?.76:fast?1.13:1.7,bank:id==='forge'?.48:fast?.64:.1,go:id==='forge'?10:2.5,stop:3.8,
-    speed:t=>t.p.map((p,i)=>id==='cinder'?Math.min(22,Math.sqrt(Math.max(28,470-18*p[1]))):id==='forge'?(i<t.N*.4?22:14):id==='wing'?7:id==='bell'?(t.p[i][2]<125||t.p[i][2]>271?2.45:7):4.7)});
+    speed:t=>t.p.map((p,i)=>id==='cinder'?Math.min(22,Math.sqrt(Math.max(28,470-18*p[1]))):id==='forge'?(i<t.N*.4?22:14):id==='wing'?7:id==='bell'?(t.p[i][2]<125*S||t.p[i][2]>271*S?2.45:7):4.7)});
   tracks.set(id,T);return T;
 }
 export const rolling=g=>['train','spin','lift','boat','steer','ride'].includes(g.kind);

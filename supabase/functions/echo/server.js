@@ -3,7 +3,7 @@
 import { createCore, ALL_REFUSALS } from './rules/core.js';
 import { makeDb } from './db.js';
 
-export const MAX_BODY = 24000; // the longest thing anybody has to say is a fight of 400 choices
+export const MAX_BODY = 24000; // entire request, including the token and any combat recording
 const dice = () => crypto.getRandomValues(new Uint32Array(1))[0] / 4294967296;
 
 // A phone tells that its picture went black (web/sky/echo/watch.js): a few numbers and short words for the log, never who it was
@@ -20,8 +20,13 @@ export async function togetherToday({ secret, name, now }) {
   return { room: 'sky-' + [...mac.slice(0, 16)].map(b => b.toString(16).padStart(2, '0')).join(''), name: first(name), now, until: (day + 1) * DAY };
 }
 
-export function makeEcho({ sql, roll = dice, secret = '' }) {
-  const core = createCore(makeDb(sql));
+// Ordinary staff and turn-based requests never need to load the replay graph.
+// An explicit null provider is the server rollback switch.
+// bosses: false = in real time only against roaming animals; the giants stay turn by turn (duel.js) until their long fights fit the CPU limit.
+export const verifiedHunts = async () => ({ ...(await import('./sky/combat/profile_server.js')).serverEngine, bosses: false });
+/** @param {{sql: import('npm:postgres@3.4.5').Sql, roll?: typeof dice, secret?: string, realtime?: typeof verifiedHunts | null}} options */
+export function makeEcho({ sql, roll = dice, secret = '', realtime = verifiedHunts }) {
+  const core = createCore(makeDb(sql), undefined, realtime);
   return async function run({ token, action, args } = {}) {
     // the time of the database: one clock for everybody, whichever machine answers
     const [me] = await sql`select s.id, s.name, (extract(epoch from clock_timestamp()) * 1000)::float8 as now from app_private.current_staff(${typeof token === 'string' ? token : ''}) s`;

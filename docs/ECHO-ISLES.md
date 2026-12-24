@@ -183,6 +183,13 @@ things for the sanctuary, all none: `t_swing` `t_fountain` `t_lanterntree` `t_mi
 `supabase/functions/echo` (session token -> `app_private.current_staff`, one transaction with a row lock per call, limits on size and pace). The rule files are copied
 next to it by a script; a test proves the copies are the same. Nobody but the lead puts anything on the real server.
 
+## The card castle behind a door (`web/sky/echo/cards/`)
+A card adventure in the sky castle. Nothing of it is fetched before somebody goes in, except the door.
+- `door.js`: the door, twice: in the gate hall and in the village before the gate (no climbing needed). `X.show` runs the game; you yourself stay standing at the door, so going out is only giving the camera back.
+- `stage.js`: what you see. The rooms are the castle's own shapes, far away on layer 3 without their front (`hollow`), so the lens never has a wall or a post before it. The light of the room lies over the look for one picture at a time (`shine`/`dim`). Table tells it what happened with `show(ev)`; it answers when the next thing may begin.
+- `table.js`, `art.js`: cards, map, rooms to read and touch. `rules.js`, `data.js`: the game itself, no screen, no clock, everything saved after each action.
+- Tests: `tests/sky/cards.test.mjs`, `cards_table.test.mjs`, `cards_stage.test.mjs` (everybody in the free part of the picture on six screens; leaving ten times, also in the middle of a blow).
+
 ## Performance (as in version 2 of CLOUD-GARDEN.md)
 Sharp: 2 to 2.5 pixels per point on a good phone, never under 1.5; MSAA; every picture costs the same; at most 120 calls and 220 000 triangles on a phone with
 creatures and companions; first view within 6 MB, the rest of the world and the creatures come while you walk, without a hiccup; memory stays flat.

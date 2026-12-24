@@ -1,8 +1,8 @@
 """WOLKENTUIN, the home world: the great lion turtle that carries all the isles at once. Its shell is a wide bowl of great plates deep under the
-isles, with a high rim round it and rocky stems up to the isles; its head, paws and tail are the bodies of turtle.py, made lighter (it is only
-seen from far) and put together in one bending body by echo/homeshell.js.
+isles, with a high rim round it and rocky stems up to the isles; its head, paws and tail are the living body of
+lion.py (lionturtle.pack), hung on it by echo/homeshell.js.
 
-    python homeshell.py <out.pack>      (python with bpy: only used to thin out the nets)
+    python homeshell.py <out.pack>
 Written at 1/8 of its size, like turtle.pack, the shell at 1/16 (WIDE: the pack can step no further than 32 m). x is the way to the head, y up, z to the side. The numbers under PLACE are the same as in homeshell.js.
 """
 import sys, os, math, numpy as np
@@ -77,10 +77,5 @@ def stems():
             for i in range(n): p, q = g * n + i, g * n + (i + 1) % n; F += [(p, p + n, q + n), (p, q + n, q)]
         F = np.array(F); f = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); out = P[F].mean(1) - [cx, 0, cz]; out[:, 1] = 0; b = (f * out).sum(1) < 0; F[b] = F[b][:, ::-1]; f[b] *= -1; N = np.zeros_like(P); [np.add.at(N, F[:, k], f) for k in range(3)]; n1 = noise(P, .16, 31)[:, None]
         c = mix(hexc('#8A7E78'), hexc('#B9A88E'), sm(-.6, .8, n1)) * mix(1.0, .62, W); c = mix(c, mix(MOSS, LIME, .3 + .4 * sm(-.5, .8, n1)), sm(.42, .0, W + .22 * n1) * .85); put('hs_shell', 'shell', P, unit(N), c, F, tile=26, scale=WIDE)
-def bodies():
-    """the head, a paw, an arm and the tail of turtle.py with fewer triangles, under names of our own"""
-    many = {11200: 3000, 1500: 230, 2300: 470, 700: 130}; thin = T.thin; T.thin = lambda P, F, n: thin(P, F, many.get(n, 300)); T.head(); T.arm(); T.paw(); T.thin = lambda P, F, n: thin(P, F, 120 if n == 700 else 300); T.tail(); T.thin = thin
-    P, N, U, C, F = T.OUT['lt_head']['eye']; keep = np.arange(len(P)).reshape(2, 17, 19)[:, [0, 2, 4, 5, 7, 8, 9, 12]][:, :, ::2]; a, b, c, d = keep[:, :-1, :-1], keep[:, 1:, :-1], keep[:, 1:, 1:], keep[:, :-1, 1:]; G = np.concatenate([np.stack(q, -1).reshape(-1, 3) for q in ((a, b, c), (a, c, d))]); w = np.cross(P[G[:, 1]] - P[G[:, 0]], P[G[:, 2]] - P[G[:, 0]]); f = (w * N[G].sum(1)).sum(1) < 0; G[f] = G[f][:, ::-1]; T.OUT['lt_head']['eye'] = [P, N, U, C, G]      # the eyes: only the front, in rounder steps
-    for k in ('head', 'lid', 'arm', 'paw', 'tail_a', 'tail_b'): T.OUT['hs_' + k] = T.OUT.pop('lt_' + k)
 if __name__ == '__main__':
-    dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]; plates(); rim(); stems(); print('shell', sum(len(v[4]) for v in T.OUT['hs_shell'].values())); bodies(); write(dst)
+    dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]; plates(); rim(); stems(); print('shell', sum(len(v[4]) for v in T.OUT['hs_shell'].values())); write(dst)

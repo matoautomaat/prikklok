@@ -363,6 +363,17 @@ export function makeCourse({ level = 2 } = {}) {
     temple('crags', 74, 4, W, 2.15, 2.15, four(1.62, 1.62), [0, 5.8]);
     area = 'moon'; isle(-12, [[86.4, -115.4, 5.5]], [], { h: 3, flat: true, quiet: true, ragged: 0.2 }); temple('moon', 85.4, -117, 0.56, 2.4, 0, [...round(1.95, 8, TAU / 16), [0, 0, 0.7]], [0, 6]); }
 
+  // ========================================================== the shell shore: the home of a visitor (echo/rules/habitat.js, echo/habitat.js)
+  // Only added, nothing moved. A little lower than the meadow, at its quiet south-west coast. A spring runs down to it and off the edge;
+  // the hollow beside the stream is dry until somebody helps. C.shore: sand and pebbles like at the water, without the water.
+  { area = 'meadow'; const run = [[-13.7, 39.6], [-14.7, 40.3], [-15.6, 41.2], [-16.2, 42.4], [-16.4, 43.8], [-16.3, 45.2], [-16.1, 46.6]];
+    isle(-0.35, [[-20.4, 40.2, 5.2], [-16.8, 43, 3.9], [-20.8, 35, 3.2], [-14.6, 39.8, 2.7]], [[-20.8, 41.4, 3.1, -0.66], [-18.2, 41.8, 1.1, -0.16], [-17.4, 41.9, 1, -0.14], ...run.map(([x, z]) => [x, z, 1.5, -0.24])], { h: 5, ragged: 0.35 });
+    pool(-0.5, ...run.map(([x, z]) => [x, z, 0.8])); falls(-12.5, 1.3, 39.6, 1, 1.82, -PI / 2); falls(-16.1, -0.52, 47.1, 1.1, 11, 0);
+    C.shore = [{ x: -20.8, y: -0.62, z: 41.4, blobs: [[0, 0, 2.35], [2, 0.3, 0.6], [3, 0.5, 0.45]] }, { x: -4, y: 0.03, z: 16.5, blobs: wetSpots([[-4, 16.5], [-9.6, 20.6], [-15.8, 25.4], [-16.8, 30.2], [-18.6, 32.6]], 1.75, 0.4) }]; // ... and small damp spots in the grass, from the camp to here: something walked there with wet feet
+    function wetSpots(l, every, r) { const out = []; let left = 0, n = 0; for (let k = 0; k + 1 < l.length; k++) { const dx = l[k + 1][0] - l[k][0], dz = l[k + 1][1] - l[k][1], d = Math.sqrt(dx * dx + dz * dz); for (; left < d; left += every, n++) out.push([l[k][0] + dx * left / d - l[0][0], l[k][1] + dz * left / d - l[0][1], r * (n % 3 ? 0.85 : 1.1)]); left -= d; } return out; }
+    rock('rock_b', -13.1, 37.9, 0.7, 0.6, -0.45); rock('rock_c', -13.2, 41.3, 0.8, 2, -0.45); rock('rock_c', -25, 39.4, 0.9, 1); rock('rock_a', -23.9, 44.2, 0.55, 2.2);
+    grow('reeds', [[-14.9, 38.6, 0.9], [-17.9, 44.6, 0.8], [-24.4, 42.6, 0.9], [-23.7, 37.3, 0.7]]); grow('bush', [[-23.4, 35.4, 0.7], [-14.6, 44.6, 0.6]]); }
+
   // ---------------------------------------------------------- close the world
   C.areas = AREAS.map(([key, mood]) => { const l = discs.filter(d => d[0] === key), r = Math.max(...l.map(d => d[3])), [, x, z] = l.find(d => d[3] === r); return { key, x, z, r: Math.max(...l.map(d => Math.hypot(d[1] - x, d[2] - z) + d[3])), y: top(x, z), mood, name: 'area_' + key }; });
   Object.assign(C.areas.find(a => a.key === 'resto'), { view: { lx: AT.x - 3, ly: AT.y + 4, lz: AT.z } }); // the film looks at the front

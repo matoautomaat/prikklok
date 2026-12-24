@@ -1,5 +1,5 @@
 // ECHO ISLES: the name at the top. When a wild monster is near and in the picture, a small line says who it is, how strong,
-// and whether you have caught one like it yet: an open lantern or a full one. The first time you meet a kind it also says
+// and whether one like it lives with you already: an open lantern or a full one. The first time you meet a kind it also says
 // "new", and the book hears of it (once, and later when there is no connection). Which one is shown is decided in dex.js.
 //   createNametag({ C, w, me, ui, audio, store, save, root, t, wilds }) -> { update(dt, show), get now, dispose() }
 //   show: false in a fight, a film, indoors and in the book; then it is gone at once

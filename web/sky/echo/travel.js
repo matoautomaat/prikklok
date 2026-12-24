@@ -11,6 +11,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createTurtles } from './turtles.js';
 import { createHomeShell } from './homeshell.js';
+import { createTurtleVoice } from './turtle_voice.js';
 import { skyline } from './park/skyline.js';
 import { createBerth, SHIP } from './berth.js';
 import { HERD } from '../places/turtle.js';
@@ -23,8 +24,14 @@ const url = p => new URL(p, import.meta.url).href;
 const LAND_WAIT = 2 * LIMIT / 1000 + 4;
 const TRIP = 1.5; // how long at least you see it fly
 // who hangs where in the sky, seen from the jetty (turn, height, how far): from every land the same round, so each has its own fixed neighbours
-const SLOTS = [{ a: 0.36, h: 66, d: 620 }, { a: 0.17, h: 132, d: 700, in: true }, { a: -0.42, h: 48, d: 680 }, { a: -2.2, h: 100, d: 660 }, { a: 1.5, h: 84, d: 690 }]; // two beside the sail when you look out over the rim, one high above the land in the very first view (in: counted from where you look when you start)
-export const FAN = (here, all = LANDS) => { const i = Math.max(0, all.indexOf(here)); return all.map((_, k) => all[(i + k) % all.length]).slice(1).map((key, k) => ({ key, ...SLOTS[k % SLOTS.length] })); };
+const SLOTS = [{ a: 0.36, h: 66, d: 620 }, { a: 0.17, h: 132, d: 700, in: true }, { a: -0.42, h: 48, d: 680 }, { a: -1.15, h: 86, d: 660 }, { a: 1.12, h: 76, d: 690 }]; // four round the horizon when you look out over the rim, so from the shore each land you can visit is really to be seen, and one high above the land in the very first view (in: counted from where you look when you start)
+export const ALONG = 0.8; // so much of your way the far ones go along with you
+// where a tree, a house or the mountain of the land itself stands before one of them, it has another spot (measured all round from the shore: tests/sky/far.test.mjs)
+const OWN = { isles: { 2: { a: -0.16, h: 106 }, 3: { a: -1.75 } }, haunt: { 1: { a: 1.1, h: 110 } }, fair: { 1: { a: 1.42, h: 104, in: false }, 4: { a: 0.88 } }, peak: { 1: { a: 0.98, h: 110 } }, park: { 1: { a: 0.87, h: 112, in: false }, 3: { a: -1.68 }, 4: { a: 1.75 } } };
+export const FAN = (here, all = LANDS) => { const i = Math.max(0, all.indexOf(here)); return all.map((_, k) => all[(i + k) % all.length]).slice(1).map((key, k) => ({ key, ...SLOTS[k % SLOTS.length], ...OWN[here]?.[k] })); };
+// turn of a slot from the jetty J of a land where you start at S, and where it hangs for a lens at e (x, z): the way it goes along makes it far
+export const turnOf = (o, J, S) => (o.in ? wrap(S.yaw - J.yaw + o.a) : o.a);
+export const hangs = (o, J, S, e) => { const q = J.yaw + turnOf(o, J, S); return { x: e.x * ALONG + Math.sin(q) * o.d, y: o.h, z: e.z * ALONG + Math.cos(q) * o.d }; };
 const WORDS = { board: ['Meevaren', '乘船'], where: ['Waarheen?', '去哪里？'], here: ['Je bent hier', '你在这里'], wind: ['Te veel wind. Straks lukt het weer', '风太大了，等会儿再试'], friend: ['Kies eerst een vriend. Dan vaart het schip', '先选一个朋友，大船才会出发'], hint: ['Hier ligt het reisschip. Het brengt je naar andere landen', '这就是云上大船，可以带你去别的天空之地'], to: ['Naar ', '去'], ...Object.fromEntries(Object.entries(HERD).map(([k, h]) => [k, h.name])) };
 const say = (k, lang) => WORDS[k]?.[lang === 'zh' ? 1 : 0] || '';
 
@@ -129,13 +136,15 @@ export function openFerryMap(root, here, lang, input, done) {
 // ------------------------------------------------------------ the part itself
 export async function createTravel(o) {
   const { C, w, me, ui, look, pieces, root, t, lang, X, p, here, from, back, go, show, set, stay, save } = o, scene = w.scene, camera = w.camera, stage = root.parentElement || root, boat = createBerth({ ...o, say, fly: k => fly(k), choose: () => choose() }), J = { ...boat.spot, yaw: boat.sky }, dock = { get group() { return boat.port?.quay; } }; // J: where you arrive, and the way the others in the sky are counted from
-  const T = await createTurtles({ look, pieces }), own = C.turtle ? T.near(C.turtle, boat.notch) : null, far = [], clean = [() => boat.dispose()]; let gone = false, rider = null, trip = null, map = null, near = null, tap = null, now = 0, wind = 0;
+  const T = await createTurtles({ look, pieces }), own = C.turtle ? T.near(C.turtle, boat.notch, here) : null, far = [], clean = [() => boat.dispose()]; let gone = false, rider = null, trip = null, map = null, near = null, tap = null, now = 0, wind = 0;
+  T.voice = createTurtleVoice(() => o.audio); // now and then the great turtle calls
   let shell = null; if (here === 'isles') createHomeShell({ T, look, pieces, at: 0 }).then(H => { if (gone) H.dispose(); else { shell = T.add(H); scene.add(H.group); } }).catch(e => console.warn('sky: without the turtle under the isles', e?.message)); // the one under the home world: it comes up out of the clouds when all else is there, and nothing waits for it
   if (own) scene.add(own.group); const berth = boat.berth, B = { ...berth, tilt: 0, bank: 0 };
   // the others in the sky: they stay as far as they are, whichever way you walk, and have a haze of their own
   const hazed = { id: 1, value: { value: new THREE.Vector4(40, 2600, -400, -900) } }, seat = new THREE.Vector3();
   const aim = (f, a = f.slot.a) => { const q = J.yaw + a, { d, h, i } = f.slot; f.off = [Math.sin(q) * d, h, Math.cos(q) * d]; f.group.rotation.y = q + (i % 2 ? 0.45 : -0.35) + (i % 3 === 2 ? Math.PI : 0); }; // turned a little, so you see its side and its face
-  FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, a: o.in ? wrap(C.start.yaw - J.yaw + o.a) : o.a }; aim(f); scene.add(f.group); far.push(f); });
+  FAN(here).forEach((o, i) => { const f = T.far(HERD[o.key]?.far || o.key, hazed); f.key = o.key; if (o.key === 'park') clean.push(skyline(f.body)); f.slot = { ...o, i, a: turnOf(o, J, C.start) }; aim(f); scene.add(f.group); far.push(f); });
+  look.part?.(far.map(f => f.group)); clean.push(() => look.part?.([])); // the clouds stay under them
   const mist = here === 'haunt' ? 2000 : 3400;
 
   // ---------------------------------------------------------- the map
@@ -193,7 +202,7 @@ export async function createTravel(o) {
     update(dt, real, elapsed = dt) {
       now = real; const f = look.U?.fogN?.value; T.update(dt, real, me); if (trip?.step) advanceFlight(trip, elapsed); if (spin > 0) { spin = Math.max(0, spin - dt / 2.4); const k = 1 - soft(spin); B.yaw = berth.yaw - Math.PI * (1 - k) * 0 ; Object.assign(B, { x: berth.x, y: berth.y, z: berth.z, tilt: 0, bank: 0, yaw: berth.yaw + Math.PI * (1 - k) }); } put();
       if (rider) { me.x = rider.x; me.y = rider.y; me.z = rider.z; X.x = rider.x; X.y = rider.y; X.z = rider.z; X.yaw = me.yaw = rider.yaw; }
-      for (const q of far) { const k = q.close ?? 1; q.group.position.set(camera.position.x * 0.8 + q.off[0] * k, mix(q.off[1], camera.position.y + q.slot.d * k * 0.2, q.low || 0), camera.position.z * 0.8 + q.off[2] * k); } hazed.value.value.set(260, mist, -500, -1200);
+      for (const q of far) { const k = q.close ?? 1; q.group.position.set(camera.position.x * ALONG + q.off[0] * k, mix(q.off[1], camera.position.y + q.slot.d * k * 0.2, q.low || 0), camera.position.z * ALONG + q.off[2] * k); } hazed.value.value.set(260, mist, -500, -1200);
       boat.update(dt, real, !!trip); near = !trip && !map && boat.ready() ? boat.near() : null;
       if (first && !trip && o.store?.state?.started === false && Math.hypot(me.x - J.x, me.z - J.z) < 5) { first = false; ui.say(say('friend', lang), { icon: 'friend', ms: 4200 }); } // no friend yet, so no button yet: say why
       if (hint && !trip && o.store?.state?.started !== false && (hint -= dt) < 0) { hint = 1; const d = Math.hypot(me.x - J.x, me.z - J.z); if (d < 24) { hint = 0; save.tell?.('boat'); ui.say(say('hint', lang), { icon: 'glide', ms: 4200 }); } } // once, the first time you come near

@@ -1,0 +1,229 @@
+// Wolkentuin: the traveller's own page. Equipment belongs here, never in the creatures' bag.
+// The browser and the Echo function use these same tables for comparisons and actual combat.
+export const SLOTS = {
+  weapon: ['Wapen', '主手'], offhand: ['Schild', '副手'], helmet: ['Helm', '头盔'], chest: ['Harnas', '胸甲'],
+  gloves: ['Handschoenen', '手套'], boots: ['Laarzen', '战靴'], necklace: ['Halsketting', '项链'],
+  ring: ['Ring I', '戒指一'], ring2: ['Ring II', '戒指二'], artifact: ['Reliek', '圣物'], cloak: ['Vleugels', '羽翼'],
+};
+export const RARITY = [['Gewoon', '普通'], ['Ongewoon', '精良'], ['Zeldzaam', '稀有'], ['Episch', '史诗'], ['Legendarisch', '传说'], ['Mythisch', '神话'], ['Hemels', '天界'], ['Geheim', '隐藏']];
+export const SPECS = [
+  { name: ['Zwaarddans', '剑舞'], stats: { attackSpeed: 0.06 } },
+  { name: ['Stormleer', '雷法'], stats: { elemental: 0.12 } },
+  { name: ['Wachter', '守卫'], stats: { hp: 14, staggerResist: 0.12 } },
+  { name: ['Schaduw', '暗影'], stats: { crit: 0.07 } },
+  { name: ['Windloper', '踏风'], stats: { speed: 0.08, cdr: 0.04 } },
+  { name: ['Levenskunst', '生息'], stats: { leech: 0.045 } },
+];
+const TIERS = [
+  ['Bamboe', '青竹', '#afe6bd', 'hp', 4],
+  ['Koraal', '珊瑚', '#ff977c', 'attack', 0.02],
+  ['Jade', '翠玉', '#52eedb', 'resist', 0.035],
+  ['Kristal', '水晶', '#9dcdff', 'crit', 0.04],
+  ['Sterrenstof', '星尘', '#f7d787', 'elemental', 0.075],
+  ['Dageraad', '破晓', '#ff4168', 'leech', 0.015],
+  ['Maanlicht', '月辉', '#8bdeff', 'cdr', 0.05],
+];
+// Family determines handling, the forge determines the secondary stat. A bow is always a bow.
+const BASES = {
+  sword: ['Zwaard', '剑', { attack: 0.04 }],
+  greatsword: ['Slagzwaard', '大剑', { attack: 0.18, attackSpeed: -0.12 }],
+  dual: ['Tweelingmessen', '双刃', { attackSpeed: 0.12, attack: -0.04 }],
+  katana: ['Katana', '太刀', { crit: 0.065, critDamage: 0.15 }],
+  spear: ['Speer', '长枪', { attack: 0.05, speed: 0.04 }],
+  staff: ['Staf', '法杖', { elemental: 0.1, cdr: 0.025 }],
+  bow: ['Boog', '长弓', { crit: 0.07 }],
+  hammer: ['Hamer', '战锤', { attack: 0.12, staggerResist: 0.1, attackSpeed: -0.06 }],
+  gauntlets: ['Vuisten', '拳套', { leech: 0.025, attackSpeed: 0.06 }],
+  book: ['Spreukenboek', '魔典', { cdr: 0.08, elemental: 0.04 }],
+  offhand: ['Schild', '盾', { defence: 0.05 }],
+  helmet: ['Helm', '盔', { hp: 8 }],
+  chest: ['Kuras', '铠', { defence: 0.035 }],
+  gloves: ['Handschoenen', '手套', { attackSpeed: 0.04 }],
+  boots: ['Laarzen', '靴', { speed: 0.04 }],
+  necklace: ['Hanger', '坠', { resist: 0.04 }],
+  ring: ['Ring', '戒', { critDamage: 0.09 }],
+  artifact: ['Kompas', '罗盘', { staggerResist: 0.05 }],
+  cloak: ['Vleugels', '羽翼', {}],
+};
+const HANDLING = {
+  sword: ['Blijf dichtbij en maak je reeks af met een zware derde slag.', '近身连续挥砍，以第三次重击收尾。'],
+  greatsword: ['Meer bereik en kracht. Wacht tot je tegenstander even stilstaat.', '招式较慢，趁对手停步时挥出强力远斩。'],
+  dual: ['Volg je eerste treffer meteen op. Elke slag op zich is lichter.', '出招更快，单次伤害较低。'],
+  katana: ['Kritieke treffers komen vaker en raken harder.', '更容易打出暴击，暴击伤害也更高。'],
+  spear: ['Houd afstand met de lange punt en loop sneller om een aanval heen.', '长枪可拉开距离，移速提升方便绕开攻击。'],
+  staff: ['Je gewone aanvallen schieten bliksem. Probeer het met een watervriend.', '普通攻击发射雷电。试试带上水系伙伴。'],
+  bow: ['Raak meerdere doelen op één lijn tot tien meter ver.', '箭矢可同时击中十米内同一直线上的目标。'],
+  hammer: ['Een zware klap van dichtbij. Een tegentreffer brengt je minder uit balans.', '近身重击，受击时不易失衡。'],
+  gauntlets: ['Vecht van dichtbij en win leven terug met snelle slagen.', '贴身快攻，命中时回复生命。'],
+  book: ['Vuur schaduwen af en gebruik je krachten sneller opnieuw.', '发射暗影，缩短技能冷却时间。'],
+  offhand: ['Begin met een schild. Ook nadat het breekt krijg je minder schade.', '开战时获得护盾，护盾破碎后仍能减伤。'],
+  helmet: ['Begin het gevecht met meer leven.', '提高生命上限。'],
+  chest: ['Iedere treffer kost je minder leven.', '每次受击损失的生命减少。'],
+  gloves: ['De tijd tussen je slagen wordt korter.', '缩短每次出招的间隔。'],
+  boots: ['Stap eerder uit een rode baan en sluit sneller aan.', '移动更快，便于躲开红色攻击范围或接近对手。'],
+  necklace: ['Beschermt je tegen schade van de elementen.', '减少受到的元素伤害。'],
+  ring: ['Je kritieke treffers raken harder. Je kunt twee verschillende ringen dragen.', '提高暴击伤害。可同时佩戴两枚不同的戒指。'],
+  artifact: ['Na een klap kom je sneller weer in balans.', '受击后更快恢复平衡。'],
+  cloak: ['Sierveren voor op je rug. Om te vliegen heb je een kracht nodig.', '装饰背部的羽翼。飞行仍需要技能。'],
+};
+export const ITEMS = {};
+for (const [key, [nl, zh, base]] of Object.entries(BASES)) {
+  const slot = SLOTS[key] ? key : 'weapon', family = key === 'offhand' ? 'shield' : key;
+  TIERS.forEach(([forge, cn, tint, stat, val], rarity) => {
+    const id = key + rarity, stats = {};
+    if (slot !== 'cloak') {
+      for (const [k, v] of Object.entries(base)) stats[k] = v < 0 ? v : Math.round(1000 * v * (1 + rarity * 0.1)) / 1000;
+      stats[stat] = (stats[stat] || 0) + val;
+    }
+    ITEMS[id] = { id, slot, family, name: [nl + ' · ' + forge, cn + zh], rarity, stats, tint, perk: null, info: HANDLING[key] };
+  });
+}
+function special(id, family, name, info, tint, rarity = 4, extra = {}) {
+  const base = ITEMS[family + 4];
+  ITEMS[id] = { ...base, id, name, info, tint, rarity, stats: { ...base.stats, ...extra }, perk: base.slot === 'weapon' ? id : null };
+}
+special('infernal', 'greatsword', ['Vlammentand', '狱炎牙'], ['Altijd in vuur. Een zware slag stuurt een vuurzee vooruit.', '剑刃常燃，重击掀起火浪。'], '#ff7b32');
+special('thunder', 'sword', ['Dondergod', '雷神之刃'], ['Elke derde treffer laat de bliksem overspringen.', '每第三击触发连锁闪电。'], '#63dbff');
+special('winter', 'katana', ['Winterstilte', '凛冬之寂'], ['Een rake kritieke slag bevriest ook de buren.', '暴击在周围引发冰冻。'], '#affaff');
+special('void', 'greatsword', ['Leegtevreter', '虚空收割者'], ['Een verslagen vijand trekt de rest naar zich toe.', '击败敌人时留下小型引力场。'], '#ac6cfe');
+special('phoenix', 'gauntlets', ['Feniksklauw', '凤凰爪'], ['Sta één keer per gevecht op uit de as.', '每场战斗可浴火重生一次。'], '#ff5c51', 5);
+special('moon', 'sword', ['Maanbreker', '碎月'], ['Een zware slag werpt een halve maan vooruit.', '重击释放月牙波。'], '#fffab5');
+special('storm', 'dual', ['Stormroeper', '唤风者'], ['Laat een donderwolk achter als je ontwijkt.', '闪避时留下一团雷云。'], '#7a98ff');
+special('blood', 'katana', ['Bloedmaan', '血月'], ['De laatste slag van een reeks geneest je.', '完成连击可回复生命。'], '#e64564', 5);
+special('celestial', 'spear', ['Hemelspeer', '天穹枪'], ['Val vanuit de lucht aan en roep geestsperen op.', '空中攻击召唤幻影长枪。'], '#e8ffff', 6);
+special('echo', 'sword', ['Echokling', '回响剑'], ['Een schim herhaalt je slag één keer.', '幻影会重复一次斩击。'], '#89f5dc');
+special('titan', 'chest', ['Pantser van de Vorst', '君主战甲'], ['Gesmeed uit de ring van de IJzeren Vorst.', '以钢铁君主的光环铸成。'], '#984eff', 7, { defence: 0.08, staggerResist: 0.12 });
+
+const UNLOCK = [0, 1, 2, 5, 9, 14, 1, 1, 8, 4, 13, 2, 4, 8, 12, 3, 7, 11, 15, 1, 6, 3, 10, 1, 5, 7, 9];
+export const unlockAt = id => UNLOCK[id] ?? 61;
+export const unlocked = (h, id) => Number.isInteger(id) && id > 0 && id <= 37 && (id > 26 ? h.sovereign : h.level >= unlockAt(id));
+export const nextXP = level => level >= 60 ? 0 : 35 + 5 * level;
+export function heroOf(state) {
+  if (state?.hero) return state.hero;
+  const bag = ['sword0', 'staff0', 'bow0', 'offhand0', 'boots0', 'cloak0'];
+  return {
+    level: 1, xp: 0, next: nextXP(1), gear: { weapon: 'sword0' }, bag, found: bag.slice(), favorites: [],
+    skills: [1, 7, 6, 19], sets: [[1, 7, 6, 19], [1, 7, 6, 23], [23, 1, 19, 6]], mastery: {}, uses: {},
+    // catches and raijinCaught: how it went before the wild hunts, kept as they are. friends: who came along by itself since then,
+    // also before there was a page like this (habitat.js).
+    spec: 0, form: false, sovereign: false, quest: 0, dust: 0, wins: 0, catches: 0, friends: Object.values(state?.homes ?? {}).reduce((n, h) => n + (h?.n | 0), 0), raijinCaught: false, bosses: {}, discoveries: [],
+  };
+}
+export function statsOf(h) {
+  const blade = ITEMS[h.gear.weapon] || ITEMS.sword0;
+  const stats = {
+    level: h.level, hp: 100 + 3 * (h.level - 1), attack: 1 + 0.015 * (h.level - 1), defence: 0, crit: 0.05, critDamage: 1.5,
+    attackSpeed: 1, speed: 1, cdr: 0, elemental: 0, resist: 0, leech: 0, staggerResist: 0,
+    family: blade.family, perk: blade.perk, tint: blade.tint, shield: !!h.gear.offhand, wing: !!h.gear.cloak,
+    shieldTint: ITEMS[h.gear.offhand]?.tint ?? null, wingTint: ITEMS[h.gear.cloak]?.tint ?? null,
+    form: h.form, mastery: { ...h.mastery }, skills: h.skills.slice(),
+  };
+  for (const bonus of [SPECS[h.spec].stats, ...Object.values(h.gear).map(id => ITEMS[id].stats)]) {
+    for (const [k, v] of Object.entries(bonus)) stats[k] += v;
+  }
+  for (const [k, cap] of Object.entries({ defence: 0.45, crit: 0.75, cdr: 0.4, speed: 1.25, leech: 0.18, resist: 0.45, staggerResist: 0.6 })) stats[k] = Math.min(cap, stats[k]);
+  stats.hp = Math.round(stats.hp);
+  return stats;
+}
+export function titleOf(h) {
+  return h.sovereign ? ['IJzeren Vorst', '钢铁君主'] : h.level === 60 ? ['Hemelmeester', '天界大师'] : h.quest ? ['Stormtemmer', '驭雷者'] : h.catches + (h.friends || 0) >= 3 ? ['Dierenvriend', '灵兽之友'] : h.wins >= 5 ? ['Zwaardmeester', '剑术师'] : ['Reiziger', '旅者'];
+}
+const no = (code = 'bad') => { throw Object.assign(new Error(code), { code }); };
+export function changeHero(h, a) {
+  const slot = s => typeof s === 'string' && Object.hasOwn(SLOTS, s);
+  const own = id => { if (!h.bag.includes(id)) no('not_yours'); return ITEMS[id]; };
+  const set = i => { if (!Number.isInteger(i) || i < 0 || i > 2) no(); return i; };
+  if (a.equip !== undefined) {
+    const item = own(a.equip), k = a.slot ?? item.slot;
+    if (!slot(k) || k !== item.slot && !(item.slot === 'ring' && k === 'ring2')) no();
+    if (item.slot === 'ring') for (const s of ['ring', 'ring2']) if (h.gear[s] === item.id) delete h.gear[s];
+    h.gear[k] = item.id;
+  } else if (a.remove !== undefined) {
+    if (!slot(a.remove)) no();
+    if (a.remove === 'weapon') h.gear.weapon = 'sword0'; else delete h.gear[a.remove];
+  } else if (a.favorite !== undefined) {
+    own(a.favorite);
+    h.favorites = h.favorites.includes(a.favorite) ? h.favorites.filter(id => id !== a.favorite) : [...h.favorites, a.favorite];
+  } else if (a.salvage !== undefined) {
+    const item = own(a.salvage);
+    if (item.rarity >= 2 && a.confirm !== true || item.rarity === 7 || item.id === 'sword0' || h.favorites.includes(item.id) || Object.values(h.gear).includes(item.id)) no('locked');
+    h.bag = h.bag.filter(id => id !== item.id);
+    h.dust += 1 + item.rarity;
+  } else if (a.skills !== undefined) {
+    if (!Array.isArray(a.skills) || a.skills.length !== 4 || new Set(a.skills).size !== 4) no();
+    if (!a.skills.every(id => unlocked(h, id))) no('locked');
+    h.skills = a.skills.slice();
+  } else if (a.save !== undefined) h.sets[set(a.save)] = h.skills.slice();
+  else if (a.load !== undefined) h.skills = h.sets[set(a.load)].slice();
+  else if (a.spec !== undefined) {
+    if (!Number.isInteger(a.spec) || !SPECS[a.spec]) no();
+    h.spec = a.spec;
+  } else if (a.form !== undefined) {
+    if (!h.sovereign || typeof a.form !== 'boolean') no('locked');
+    h.form = a.form;
+  } else if (a.restore !== undefined) {
+    if (!h.found.includes(a.restore) || h.bag.includes(a.restore)) no('not_yours');
+    const cost = ITEMS[a.restore].rarity + 1;
+    if (h.dust < cost) no('not_ready');
+    h.dust -= cost; h.bag.push(a.restore);
+  } else no();
+}
+function give(h, id) {
+  if (!h.found.includes(id)) h.found.push(id);
+  if (!h.bag.includes(id)) h.bag.push(id);
+  else h.dust += ITEMS[id].rarity + 1;
+  return id;
+}
+export function gain(h, n) {
+  h.xp += n;
+  while (h.next && h.xp >= h.next) {
+    h.xp -= h.next; h.next = nextXP(++h.level);
+    if (h.level % 10 === 0) give(h, 'cloak' + h.level / 10);
+  }
+  if (!h.next) h.xp = 0;
+}
+const SPOILS = { raijin: 'thunder', nian: 'infernal', krakel: 'moon', diepbek: 'winter', donderwiek: 'storm', holle: 'void', sovereign: 'celestial' };
+const RARE = ['echo', 'blood', 'phoenix'];
+const pools = TIERS.map((_, i) => Object.keys(ITEMS).filter(id => ITEMS[id].rarity === i && !ITEMS[id].perk && ITEMS[id].slot !== 'cloak'));
+function loot(h, boss, roll) {
+  const pick = list => list[Math.floor(roll() * list.length)];
+  if (boss && !h.bosses[boss]) return SPOILS[boss];
+  if (roll() < (boss ? 0.35 : 0.045)) return pick(RARE);
+  const r = roll(), grade = r < 0.01 ? 6 : r < 0.03 ? 5 : r < 0.1 ? 4 : r < 0.26 ? 3 : r < 0.52 ? 2 : r < 0.82 ? 1 : 0;
+  const pool = pools[Math.max(grade, boss ? 4 : 0)], missing = pool.filter(id => !h.bag.includes(id));
+  return pick(missing.length ? missing : pool);
+}
+// Called once, only after the outcome and casts have been recomputed from the fight.
+// plain: a fight from before an update that nobody can recompute: experience, no equipment.
+export function reward(h, { boss, level, casts, reactions, plain }, roll) {
+  const out = { heroXP: (boss ? 115 : 35) + level * (boss ? 4 : 2) };
+  gain(h, out.heroXP);
+  for (const skill of new Set(casts)) {
+    h.uses[skill] = Math.min(20, (h.uses[skill] || 0) + 1);
+    h.mastery[skill] = Math.min(5, Math.floor(h.uses[skill] / 2));
+  }
+  for (const name of reactions) if (!h.discoveries.includes(name)) h.discoveries.push(name);
+  h.wins++;
+  if (!plain) out.loot = give(h, loot(h, boss, roll));
+  if (boss) h.bosses[boss] = (h.bosses[boss] || 0) + 1;
+  if (boss === 'raijin' && !h.quest) h.quest = 1;
+  if (boss === 'sovereign' && h.quest > 0 && h.quest < 3) { crown(h); out.crown = true; }
+  return out;
+}
+// The end of the hero's story: the shape of the Iron Sovereign, his armour and skills 27 to 37. Whoever has or had the
+// armour gets no second one and no dust for it.
+function crown(h) {
+  h.quest = 3; h.sovereign = true;
+  // Worn is owned. Found but nowhere to be seen: used up, and it stays so (`restore` brings it back).
+  if (!h.bag.includes('titan') && (!h.found.includes('titan') || Object.values(h.gear).includes('titan'))) h.bag.push('titan');
+  if (!h.found.includes('titan')) h.found.push('titan');
+}
+// Until 24-12-2026 the last step (stage 2 to 3) asked for a caught animal. Whoever stood there has beaten the Sovereign already.
+// A Raijin caught in those days is no victory: stage 0 stays stage 0. -> true when something changed
+export function mendHero(h) {
+  if (!h || h.quest >= 3 || !(h.quest === 2 || h.quest === 1 && h.bosses?.sovereign > 0)) return false;
+  crown(h);
+  return true;
+}
+// Somebody came along by itself. It has nothing to do with the hero's story.
+export function befriended(h) { h.friends = (h.friends || 0) + 1; }
