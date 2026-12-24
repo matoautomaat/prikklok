@@ -35,7 +35,7 @@ One owner per part. Need a change in somebody else's part? A few lines are fine;
 | Claude | combat: lost answer, open old page, first hunt (Vonkel, Porsela), sounds of Arc Lightning. **Astra: please merge `main` first and keep to new boss work (Raijin's bank, crystal, crest) in your own files; write in section 13 which files** | `claude/combat-next` |
 
 ## 3. How the game is built
-Plain JavaScript modules, no framework, no build step, three.js 0.188 from `web/vendor/`. Strict content rules (`web/_headers`): no scripts, fonts or data from outside.
+Plain JavaScript modules, no framework, no build step, three.js 0.188 from `web/vendor/`. Strict content rules (`web/vercel.json`): no scripts, fonts or data from outside.
 
 | file | what |
 |---|---|
