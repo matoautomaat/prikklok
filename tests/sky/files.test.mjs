@@ -55,3 +55,9 @@ test('asked for beforehand is asked for once, and the bar knows how much of it i
   const was = globalThis.fetch; let n = 0; assert.equal(share(), -1); globalThis.fetch = async () => { n++; return answer(good); };
   try { ahead([A, A]); assert.equal(share(), 0); const b = await bytes(A); assert.equal(b.byteLength, good.length); await new Promise(r => setTimeout(r, 5)); assert.equal(share(), 1); assert.equal(n, 1); leave(); assert.equal(share(), -1); } finally { globalThis.fetch = was; }
 });
+test('the bar is honest: it is only full when the graphics card has drawn everything once, and that goes in portions', () => {
+  const m = text('main.js'), w = text('world.js'), bar = /ui\.loading\((0\.7 \* [^;]+)\); \}/.exec(m)?.[1]; assert.ok(bar, 'main.js: bar()');
+  const k = new Function('s', 'made', 'drawn', 'return ' + bar), lit = v => [0, 1, 2, 3, 4, 5, 6].filter(i => i < Math.min(1, v) * 7).length; // as ui.js lights the paws
+  assert.ok(lit(k(1, 1, 0)) < 6, 'everything in and built, nothing drawn: not nearly full'); assert.equal(lit(k(1, 1, 1)), 7); assert.equal(lit(k(-1, 1, 1)), 7); assert.ok(k(0.5, 0.3, 0) > k(0.2, 0.3, 0));
+  assert.match(m, /w\.warm\(k => \{[^}]*drawn = k; bar\(\); \}\)/); assert.match(w, /await bits\(k => tell\(/); assert.match(w, /finally \{ for \(const \[o, m\] of l\) o\.layers\.mask = m; \}/); // whatever happens, everything can be seen again
+});

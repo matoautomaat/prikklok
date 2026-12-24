@@ -54,3 +54,9 @@ test('a fight that starts during another one: the first ends quietly, the downlo
     for (let i = 0; i < 300 && d.phase !== 'ask'; i++) await go(1); assert.equal(d.phase, 'ask'); assert.equal(d.actors.length, 2); d.stop(); assert.equal(await two, null); assert.equal(held.at(-1), false); assert.equal(broke, 0, 'window.stop() was called'); d.dispose();
   } finally { if (had) globalThis.stop = had; else delete globalThis.stop; }
 });
+
+test('two pictures at the same moment in the middle of a blow: the effects stay', async () => {
+  const w = world(), d = make(w); d.play({ seed: 4, mine: [mine], theirs: [foe], at: { x: 4, y: 1, z: -3 } }); await pause(); let s = 0, seen = 0, blows = 0; const dots = () => w.scene.getObjectByName('echo_dots'), step = async (dt, n) => { for (let i = 0; i < n; i++) { d.update(dt, s += dt); await pause(); } };
+  for (let turn = 0; turn < 3 && d.on; turn++) { for (let i = 0; i < 400 && d.phase !== 'ask'; i++) await step(1 / 30, 1); if (d.phase !== 'ask') break; d.pick({ move: d.field.me.moves[0].id }); await pause(); seen = 0; for (let i = 0; i < 400 && d.on && d.phase !== 'ask'; i++) { await step(1 / 30, 1); await step(0, 1); if (dots().visible) seen++; } assert.ok(seen > 10, 'no effects in turn ' + (turn + 1)); blows++; }
+  assert.ok(blows > 0); assert.ok(Number.isFinite(dots().material.uniforms.time.value)); d.stop(); d.dispose();
+});
