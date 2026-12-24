@@ -9,6 +9,7 @@ import { DAY } from '../../web/sky/echo/rules/clock.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { floorAt } from '../../web/sky/sim.js';
 import { createNav } from '../../web/sky/echo/nav.js';
+import { wishOf } from '../../web/sky/echo/guide.js';
 import { createHabitat } from '../../web/sky/echo/habitat.js';
 import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 
@@ -65,6 +66,12 @@ test('leave, a fight, no line, a reload: it goes on where you were', async () =>
 
 test('a full basket: it waits, and says so', async () => {
   const G = await world(); await G.wait(1.5, () => !!G.O.art); await toShells(G); await turnIt(G); await sing(G); await G.wait(8, () => G.H.near?.id === 'porsela.join'); G.state.creatures = Array(60).fill({ species: 'mosso' }); const n = G.calls; G.H.near.use(); await G.wait(1); assert.equal(G.calls, n); assert.ok(G.O.v && G.said.some(q => q[0].startsWith('hab.full')));
+});
+
+test('the guide and the light point to somebody you do not have yet, before a second one of your first friend', async () => {
+  const G = await world(); G.at(19, 0); assert.ok(G.state.creatures.some(c => c.species === 'bambas')); const near = G.H.homes.reduce((a, b) => (Math.hypot(a.x - 19, a.z) < Math.hypot(b.x - 19, b.z) ? a : b)); assert.equal(near.id, 'bambas', 'its home is the nearest one');
+  assert.notEqual(G.H.nearest().id, 'bambas'); const w = wishOf({ creatures: G.state.creatures, back: {}, book: {}, pages: {} }, { at: G.me, C: G.C, wilds: [], areas: [], told: () => false, home: G.H.nearest() }); assert.equal(w.key, 'nest.' + G.H.nearest().id);
+  G.state.creatures = HABITATS.map((h, i) => ({ id: 'x' + i, species: h.id })); assert.equal(G.H.nearest().id, 'bambas', 'you have them all from before: then simply the nearest');
 });
 
 test('a visitor is nobody the fight knows', async () => {
