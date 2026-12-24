@@ -11,7 +11,7 @@ from head_hair import lathe, short
 
 def seacap(H, p):
     """a flat sea cap: a band, a wide soft top that leans a little, a short peak and a golden cloud on the front"""
-    short(H, p, True); H.n = (H.n[0], 122); f = lambda *a, **k: lathe(H, *a, c=(0, .004, -.008), tilt=-.07, **k); w = lambda t, i: .012 * np.cos(3 * t + .5) * (i in (2, 3))
+    short(H, p, True); H.n = (H.n[0], 106); f = lambda *a, **k: lathe(H, *a, c=(0, .004, -.008), tilt=-.07, **k); w = lambda t, i: .012 * np.cos(3 * t + .5) * (i in (2, 3))
     f([(.131, .162, 1.436), (.133, .165, 1.486)], 'hat2', k=28, shade=np.array([.9, 1.1])[:, None]); f([(.1345, .1665, 1.440), (.1355, .1675, 1.452)], 'gold', k=16); f([(.1355, .1675, 1.474), (.1365, .1685, 1.484)], 'gold', k=16)
     f([(.132, .163, 1.484), (.149, .179, 1.508), (.160, .191, 1.532), (.156, .187, 1.546), (.140, .170, 1.557), (.09, .11, 1.563), (.0, .0, 1.565)], 'hat', k=32, wave=w, shade=np.array([.74, .90, 1.04, 1.10, 1.14, 1.14, 1.12])[:, None])
     a = np.radians(np.linspace(-58, 58, 7)); G = lambda d: np.array([[(np.sin(t) * .127, 1.459 + d, np.cos(t) * .155 - .008) for t in a], [(np.sin(t) * .142, 1.428 + d - .012 * np.abs(np.sin(t)), np.cos(t) * .160 + .056 * np.cos(t) ** .8 - .006) for t in a]]); H.sheet(G(.0), 'hat2', us=np.zeros(7), shade=1.0, face=(0, 1, 0)); H.sheet(G(-.005), 'hat2', us=np.zeros(7), face=(0, -1, 0), shade=.7)
