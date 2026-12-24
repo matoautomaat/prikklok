@@ -91,6 +91,7 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
   const headHold = (x, y, z, r, q) => { const l = neckHold(mix(HX[0], HX[1], q)), e = ramp(4.6, 2.6, Math.hypot((x - E3[0] - 0.7) * 1.1, y - E3[1] - 3.8, Math.abs(z) - E3[2] - 2.4)) * ramp(15.8, 17.6, y), h = l[3][1]; l[3][1] = h * (1 - r) * (1 - e); return [...l, [6, h * r], [z > 0 ? 11 : 12, h * (1 - r) * e]]; };
   const limbHold = i => x => { const a = ramp(8, 20, x), b = ramp(23, 31, x), c = ramp(33, 39, x), k = B0.legs + i * 4; return [[k, 1 - a], [k + 1, a - b], [k + 2, b - c], [k + 3, c]]; };
   const tailHold = x => { const a = ramp(-6, -18, x), b = ramp(-18, -28, x), c = ramp(-28, -38, x); return [[29, 1 - a], [30, a - b], [31, b - c], [32, c]]; };
+  // red of the loose hair: 1 = hair of the chin, it goes with the jaw; any other: its own tone, lighter or darker than its strip (tone() in turtle_mane.py)
   const shapes = new Map(); // the same animal is sewn only once
 
   function make({ level = 'm', spec = BODY, veil = null, puffs = false, seed = 0, hairy = true, one = level === 'f' } = {}) {
@@ -101,7 +102,7 @@ export async function createBodies({ look, pieces, haze, maps = null }) {
     legs.forEach(l => l.b[0].rotation.set(0, l.yw, l.rl)); root.updateMatrixWorld(true); // the way it is sewn
     const key = level + one + hairy + JSON.stringify(spec); let G = shapes.get(key); if (!G) {
       const at = new THREE.Matrix4().multiplyMatrices(n0.matrixWorld, new THREE.Matrix4().makeTranslation(-J.n0[0], -J.n0[1], 0)), lv = n => geo(`lb_${n}_${level}`), H = sew(), L = one ? H : sew(), R = sew(), still = new THREE.Matrix4();
-      for (const s of [1, -1]) { H.add(lv('head'), at, s, headHold, furred); if (level !== 'f') for (const [n, k] of [['lid_u', 0], ['lid_d', 2]]) { const g = lv(n), b = B0.lids + k + (s > 0 ? 0 : 1); H.add(g, bones[b].matrixWorld, s, () => [[b, 1]], () => [0, 0]); } if (level !== 'f' && hair && hairy) R.add(lv('hair'), at, s, (x, y, z, r, q) => headHold(x, y, z, r > 0.9 ? 1 : 0, q), (r, b, x, y, z) => [b * 2.6, wave(x, y, z), r > 0.9 ? 0 : (r ** (1 / 2.2) - 0.45) * 5]); // red: hair of the chin goes with the jaw (1), any other hair has its own tone there (turtle_mane.py, tone) }
+      for (const s of [1, -1]) { H.add(lv('head'), at, s, headHold, furred); if (level !== 'f') for (const [n, k] of [['lid_u', 0], ['lid_d', 2]]) { const g = lv(n), b = B0.lids + k + (s > 0 ? 0 : 1); H.add(g, bones[b].matrixWorld, s, () => [[b, 1]], () => [0, 0]); } if (level !== 'f' && hair && hairy) R.add(lv('hair'), at, s, (x, y, z, r, q) => headHold(x, y, z, r > 0.9 ? 1 : 0, q), (r, b, x, y, z) => [b * 2.6, wave(x, y, z), r > 0.9 ? 0 : (r ** (1 / 2.2) - 0.45) * 5]); }
       legs.forEach((l, i) => L.add(lv('limb'), l.b[0].matrixWorld, l.s, limbHold(i))); L.add(lv('tail'), tail[0].matrixWorld, 1, tailHold); if (spec.trunk) for (const s of [1, -1]) L.add(lv('trunk'), still, s, () => [[1, 1]]);
       shapes.set(key, G = { head: H.done(), limbs: one ? null : L.done(), hair: level !== 'f' && hair && hairy ? R.done() : null, users: 0 });
     } G.users++;
