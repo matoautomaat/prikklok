@@ -578,14 +578,13 @@ def ci_top(p): # her room at the top of the tower. origin (0, F3, -42)
             else: p.lathe([(.16, .3), (.2, .3, 'plaster'), (.14, 0, 'plaster')], 9, 'plaster', b=0, tint=C(.95, .65, .5)); ivybox(p, 0, .4, 0)
 
 # ------------------------------------------------------------------ writing it down
-def near(p):
-    """the pack keeps steps between points, never more than 32 m: when a big piece jumps further, its parts are written in the order in which they lie near each other"""
-    if all(np.abs(np.diff(np.concatenate([q[1] for q in p.f if q[0] == k]), axis=0)).max() < 31.9 for k in {q[0] for q in p.f}): return
-    l, out = list(p.f), []
-    while l: at = out[-1][1][-1] if out else l[0][1][0]; i = min(range(len(l)), key=lambda i: (np.abs(l[i][1][0] - at).max(), i)); out.append(l.pop(i))
-    p.f = out
+def far(d):
+    """the biggest step between two points as glb() in garden.py writes them: in the order in which the triangles use them. The pack holds steps of less than 32 m"""
+    m = 0
+    for P, _, _, _, T in d.values(): q = np.asarray(T).reshape(-1); f = q[np.sort(np.unique(q, return_index=True)[1])]; m = max(m, np.abs(np.diff(P[f], axis=0)).max())
+    return m
 def build(name, lo, rays):
-    f, o, _ = PIECES[name]; p = K.Piece(name, lo, **o); f(p); near(p); d = p.bake(rays); big = max(np.ptp(v[0], 0).max() for v in d.values()) > 3.5; bad = [k for k in d if k not in ('stone', 'wood', 'roof', 'metal', 'cloth', 'glow')]; assert not bad, bad
+    f, o, _ = PIECES[name]; p = K.Piece(name, lo, **o); f(p); d = p.bake(rays); big = max(np.ptp(v[0], 0).max() for v in d.values()) > 3.5; bad = [k for k in d if k not in ('stone', 'wood', 'roof', 'metal', 'cloth', 'glow')]; assert not bad, bad
     for k, v in d.items(): v = d[k] = list(v); g = 128 if big else 256; v[0] = np.round(v[0] * g) / g; v[1] = np.round(unit(v[1]) * 8) / 8 * (128 / 127); v[3] = np.round(np.clip(v[3], 0, 1) * 12) / 12; v[2] = np.round(v[2] * [1024, 1024]) / [1024, 1024]
     return d
 if __name__ == '__main__':
@@ -596,7 +595,7 @@ if __name__ == '__main__':
         for l in ((False, True) if lo else (False,)):
             d = build(name, l, rays); t = sum(len(v[4]) for v in d.values())
             if l and n[0] < 260: continue
-            assert all(np.abs(np.diff(v[0], axis=0)).max() < 31.9 for v in d.values()), name + ': a step of more than 32 m, the pack cannot hold that'
+            assert far(d) < 31.9, name + ': a step of 32 m or more, the pack cannot hold that'
             n.append(t); items.append((name + ('_lo' if l else ''), d)); tot[l] += t
         q = items[-1 if len(n) == 1 else -2][1]; a, b = np.min([v[0].min(0) for v in q.values()], 0), np.max([v[0].max(0) for v in q.values()], 0); print(f'{name:12s} tris {n} {" ".join(sorted(q))}  x {a[0]:.1f} {b[0]:.1f} y {a[1]:.1f} {b[1]:.1f} z {a[2]:.1f} {b[2]:.1f}', flush=True)
     G.unit = lambda a: a; d = gzip.compress(G.glb(items, {}), 9, mtime=0); open(A[0], 'wb').write(d); print('total', tot, 'packed', len(d))
