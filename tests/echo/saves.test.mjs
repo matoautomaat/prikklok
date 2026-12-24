@@ -100,6 +100,7 @@ test('any action mends, also one that is only repeated; and an armour that was u
 test('a save without a hero page, and one that beat the Sovereign without the stage: no crash, no guess', () => {
   for (const h of [null, undefined]) assert.equal(mendHero(h), false);
   const h = old(1, 'never'); h.bosses.sovereign = 1; assert.equal(mendHero(h), true); assert.equal(h.quest, 3); assert.equal(mendHero(h), false);
+  const none = old(2, 'never', { catches: 0 }); assert.equal(mendHero(none), true, 'also who never caught anybody'); assert.equal(none.quest, 3);
 });
 
 test('a Raijin that was once caught is no victory: he is there again, and winning counts', async () => {
