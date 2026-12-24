@@ -66,7 +66,7 @@ export const HOMES_A = [
     ],
   },
   {
-    id: 'zijdra', land: 'castle', area: 'castle', at: [44.6, 9], r: 8, wait: [44.8, 9.8], tap: 'happy',
+    id: 'zijdra', land: 'castle', area: 'castle', at: [44.6, 9], r: 8, wait: [44.8, 9.8], bare: [[44.8, 9.8, 2.2]], tap: 'happy',
     name: ['De zijden windplaats', '绸带风台'],
     find: ['Aan de oostrand van het kasteeleiland waait een lang zijden lint.', '城堡岛东边，有一条长长的绸带在风里飘。'],
     line: ['Je draaide de windwijzers goed en liep met de wind mee. Nu dansen alle linten dezelfde kant op.', '你把风向标转正，又顺着风走了一圈。现在所有绸带都朝同一个方向飘舞。'],
@@ -100,7 +100,7 @@ export const HOMES_A = [
     ],
   },
   {
-    id: 'vliero', land: 'isles', area: 'crags', at: [34, -71], y: 15, r: 5.5, wait: [34, -70.4], tap: 'call',
+    id: 'vliero', land: 'isles', area: 'crags', at: [34, -71], y: 15, r: 5.5, wait: [34, -70.4], bare: [[34, -70.4, 0.6]], tap: 'call',
     name: ['Het vliegernest', '风筝鸟巢'],
     find: ['Hoog op de windrotsen lopen vogelsporen naar een kapotte zitstok.', '高高的风岩上，一串鸟爪印通向一根断掉的栖木。'],
     line: ['Je maakte zijn zitstok en volgde zijn vleugels. Nu ziet hij van ver waar hij kan landen.', '你修好了栖木，又跟着它翅膀的方向走。现在它老远就知道该在哪里降落。'],
@@ -116,7 +116,7 @@ export const HOMES_A = [
     ],
   },
   {
-    id: 'tingel', land: 'isles', area: 'falls', at: [4, -64], r: 7, wait: [4.2, -63.6], tap: 'attack',
+    id: 'tingel', land: 'isles', area: 'falls', at: [4, -64], r: 7, wait: [4.2, -63.6], bare: [[4.2, -63.5, 1.35]], tap: 'attack',
     name: ['De klokkenbloemen', '铃铛花丛'],
     find: ['Bij de watervallen hoor je belletjes. Een hoefspoor loopt van de weg naar het geluid.', '瀑布边传来铃声，一串蹄印从路上通向那里。'],
     line: ['Je hing de gevallen klok terug en speelde zijn wijsje. Sindsdien zingen de bloemen mee.', '你把掉下的铃铛挂回去，又奏出它的小曲。从那以后花儿也跟着唱。'],
