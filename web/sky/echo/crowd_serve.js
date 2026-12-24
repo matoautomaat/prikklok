@@ -31,6 +31,7 @@ export function createServe(X) {
   function rest(P) { // the right hand holds the left wrist before the apron; or the tray is on the hand and the other arm hangs. Never one hand through the other
     calm(P); arms(P); if (carry(P)) return; if (P.easy) { P.hang('L'); P.hang('R'); return; } P.hand('L', 0.035, 0.885, 0.165, 'wrist'); P.hand('R', 0.030, 0.925, 0.205, 'clasp');
   }
+  { const a = seat.get('b6.3'), b = seat.get('b6.2'); if (a && b) a.stand = way.stand(b); } // no floor beside that chair on this side of the wall: served from her neighbour's side
   { const P = servers[3]; if (P) { P.put('tray', 'L'); P.put('teapot', POT); P.put('cup', CUP); } } // far from the trolleys: he has the tea with him from the start
   function idle(P, dt) { // an eye on the guests; the weight goes from leg to leg
     if (P.steps && P.act === 'wave') { calm(P); if (!X.act(P, dt)) return; P.steps = P.act = null; } rest(P); P.shiftT = (P.shiftT ?? rnd(1, 5)) - dt; if (P.shiftT < 0) { P.shiftT = rnd(6, 12); P.weight = some([-1, 1, 0.5, -0.5]); P.easy = R() < 0.35; P.wander = [rnd(-0.8, 0.8), rnd(-0.05, 0.12)]; }
