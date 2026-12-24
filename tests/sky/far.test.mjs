@@ -11,7 +11,7 @@ const inside = (s, x, y, z) => { const land = s.kind === 'land', top = land ? s.
 // how much of a far turtle (its box: 160 m wide, 70 m high) is free of the ground and the buildings of the land you are on
 function free(C, e, q) {
   const dx = q.x - e.x, dz = q.z - e.z, l = Math.hypot(dx, dz), sx = dz / l, sz = -dx / l; let n = 0, ok = 0;
-  for (let u = -80; u <= 80; u += 20) for (let v = -25; v <= 45; v += 10) { const X = dx + sx * u, Y = q.y + v - e.y, Z = dz + sz * u, L = Math.hypot(X, Y, Z); let hit = false; for (let r = 4; r < 300 && !hit; r += 1.5) { const x = e.x + X / L * r, y = e.y + Y / L * r, z = e.z + Z / L * r; hit = C.near(x, z).some(s => inside(s, x, y, z)); } n++; if (!hit) ok++; }
+  for (let u = -80; u <= 80; u += 20) for (let v = -25; v <= 45; v += 10) { const X = dx + sx * u, Y = q.y + v - e.y, Z = dz + sz * u, L = Math.hypot(X, Y, Z); let hit = false; for (let r = 4; r < 300 && !hit; r += 1.5) { const x = e.x + X / L * r, y = e.y + Y / L * r, z = e.z + Z / L * r; hit = C.near(x, z).some(s => s.look !== 'none' && inside(s, x, y, z)); } n++; if (!hit) ok++; }
   return ok / n;
 }
 
