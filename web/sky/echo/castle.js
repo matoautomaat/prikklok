@@ -6,8 +6,10 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createFolk } from './folk.js';
 import { lensAt } from '../lens.js';
+import { solidAt } from '../kit.js';
 import { createGong } from './race_look.js';
 import { createCannon } from './cannon.js';
+import { createRopeGuide } from './castle_guide.js';
 import { createDoor } from './cards/door.js'; // the card castle: only its door
 
 const { sin, cos, abs, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
@@ -39,7 +41,7 @@ function createStory(X) {
  
   const rooms = {}; let inside = null, shown = '';
   function build() { for (const k in ROOMS) if (X.pieces.has('ci_' + k)) { const g = X.pieces.make('ci_' + k); g.position.set(0, ROOMS[k][4] ? F1 : F0, DZ - 32); g.traverse(o => { o.receiveShadow = true; o.castShadow = !/cloth|glow|metal/.test(o.material?.name || o.name || ''); }); g.visible = false; w.scene.add(g); rooms[k] = g; } }
-  const roomAt = (x, y, z0) => { const z = z0 - DZ; if (x > 7 && z > -25.6 && z < -17 && y > F0 - 1 && y < F2 - 1 && x < 14.7) return 'stair'; if (x < -7 && x > -14.7 && z > -26 && z < -17 && y > F1 - 1 && y < F2 + 4) return 'stairb'; const f = y > F0 - 1 && y < F1 - 1.5 ? 0 : y >= F1 - 1.5 && y < F2 - 1 ? 1 : -1; for (const k in ROOMS) { const r = ROOMS[k]; if (r[4] === f && x > r[0] && x < r[1] && z0 > r[2] && z0 < r[3]) return k; } return null; };
+  const roomAt = (x, y, z0) => { const z = z0 - DZ; if (x > 7 && z > -25.6 && z < -17 && y > F0 - 1 && y < F2 - 1 && x < 14.7) return 'stair'; if (x < -7 && x > -14.7 && z > -26 && z < -17 && y > F1 - 1 && y < F2 + 4) return 'stairb'; const f = y > F0 - 1 && y < F1 - 1.5 ? 0 : y >= F1 - 1.5 && y < F2 - 1 ? 1 : -1; for (const k in ROOMS) { const r = ROOMS[k]; if (r[4] === f && x >= r[0] && x <= r[1] && z0 >= r[2] && z0 <= r[3]) return k; } return null; };
   const extra = []; // the lamp of the card castle's door (cards/door.js), lit with the gate hall
   function open_(at) { inside = roomAt(at.x, at.y, at.z); const see = inside ? ROOMS[inside][5] : at.y > F0 - 3 && at.y < F0 + 9 && at.z > DZ - 17.4 && at.z < DZ + 12 && abs(at.x) < 12 ? 'gate hall' : at.y > F2 - 1 && hypot(at.x + 10.8, at.z - DZ + 22) < 16 ? 'stairb' : ''; if (see === shown) return; shown = see; const l = see.split(' '); for (const k in rooms) rooms[k].visible = l.includes(k); cast(l); w.lampsOf([...LAMPS.filter(q => l.includes(q[3])).map(([x, y, z]) => ({ x, y, z, power: 1.2 })), ...(l.includes('gate') ? extra : [])]); }
   // and who stands in a room you cannot see is not drawn either; the dragon and the princess not from between the walls
@@ -163,18 +165,23 @@ function createStory(X) {
   // ------------------------------------------------------------ on the way up: stand still for a moment and the lens turns to what you jump to next. Your own thumb goes before it
   const nextOf = new Map(), aimOf = i => { for (let k = i + 1; k < C.way.length; k++) { const q = C.way[k], s = [].concat(q.s)[0]; if (q.walls) return { x: (q.walls[0].x + q.walls[1].x) / 2, z: q.walls[0].z }; if (s && !q.stroll) return s; } return null; };
   C.way.forEach((q, i) => { const a = aimOf(i); if (a) for (const s of [].concat(q.s)) if (s) nextOf.set(s, a); }); const L1 = Q.path, first_ = C.way.find(q => [].concat(q.s)[0]?.look === 'sk_step').s; let rested = 0, mine = 0, turning = 0;
+  const landing = {};
   function guide(dt) {
     mine = cam.hands > 0 ? 3 : max(0, mine - dt); const g = p.ground, still = g && !busy && !film && !inside && !mine && hypot(p.vx, p.vz) < 1.5; rested = still ? rested + dt : 0; let a = still && nextOf.get(g);
     if (still && !a && p.y > L1.y0 - 1.4 && p.y < L1.y1 + 0.8 && hypot(p.x - L1.x, p.z - L1.z) < L1.r1 + 1) { let u = atan2(p.x - L1.x, p.z - L1.z) * 180 / PI; while (u > L1.a0 + 40) u -= 360; while (u < L1.a0 - 320) u += 360; const v = (u - 42) * PI / 180; a = u < L1.a1 + 16 ? first_ : { x: L1.x + sin(v) * L1.r1, z: L1.z + cos(v) * L1.r1 }; } // round the first tower: along the path
+    // Aim a little ahead of moving stones. The stored x,z mark the
+    // middle of the motion, sometimes over two metres from the platform.
+    if (a?.move) a = solidAt(a, (X.W?.t ?? real) + 0.4, landing);
     const d = a && rested > 0.12 ? wrap(atan2(a.x - p.x, a.z - p.z) - cam.yaw) : 0; let to = clamp(d * 3.2, -2.4, 2.4);
-    if (!still && !busy && !film && !inside && !mine) for (const T of [Q.A, Q.B]) { // you move close along a great tower: the lens swings to its outside, not against the stones
+    if (!still && g && !busy && !film && !inside && !mine) for (const T of [Q.A, Q.B]) { // you move close along a great tower: the lens swings to its outside, not against the stones
       const x = T.x - p.x, z = T.z - p.z, l = hypot(x, z); if (l > T.r + 7 || l < T.r || p.y > T.y - 1.5 || p.y < 3) continue; const e = wrap(cam.yaw + PI - atan2(x, z)), k = clamp((1.75 - abs(e)) / 0.5) * clamp((T.r + 7 - l) / 2); to = (e < 0 ? -1 : 1) * 1.9 * k;
     }
-    turning = calm(turning, to, dt, 9); if (abs(turning) > 0.004 && !mine && !busy && !film && !inside) cam.yaw = wrap(cam.yaw + turning * dt);
+    // Let the player keep their take-off heading through the jump.
+    turning = g ? calm(turning, to, dt, 9) : 0; if (abs(turning) > 0.004 && !mine && !busy && !film && !inside) cam.yaw = wrap(cam.yaw + turning * dt);
   }
 
   // ------------------------------------------------------------ every picture
-  let call = 6, still = 0, look_ = 0, rung = null; const stone = new Map(); // which stones have already been heard this round
+  let call = 6, still = 0, look_ = 0, rung = null;
   const indoors = () => (inside ? 1 : 0);
   function update(dt, now) {
     real = now; for (let i = naps.length - 1; i >= 0; i--) if ((naps[i][0] -= dt) <= 0) { const [, r] = naps[i]; naps.splice(i, 1); r(); }
@@ -184,9 +191,6 @@ function createStory(X) {
     if (F && !told('seen') && !film && !busy) { if (hypot(at.x, at.z - 60) < 14 && at.y < 3 && p.ground && !document.querySelector?.('.sky-map')) { if ((still += dt) > 1.4) arrive(); } else if (told('task')) tell('seen'); }
 { // the bells along the way ring when you pass; nothing is kept there. The last one is the bridge of the castle
       const b = p.ground && Q.bells.find(b => b.key !== 'rim' && hypot(p.x - b.x, p.z - b.z) < b.r + 1.6 && abs(p.y - b.y) < 1.2); if (b && b !== rung) { play('ding', { pitch: 0.8, at: [b.x, b.y, b.z] }); w.fx.burst?.('petals', b.x, b.y + 1.4, b.z); const k = 'r' + Q.bells.indexOf(b); if (!told(k)) { tell(k); ui.say(t('cs.' + k), { icon: 'bell', ms: 3000 }); } } if (b || p.y < 8) rung = b || null; }
-    for (const q of C.beats) { // stone on stone, soft, just before and when something near you moves
-      const o = q.s; if (hypot(o.cx - at.x, (o.cy - at.y) * 0.8, o.cz - at.z) > 15) continue; const u = (C.beatOf(q.ph) + 0.45) % C.BEAT, half = u < q.on ? 0 : 1; if (stone.get(o) !== half) { if (stone.has(o)) play('stone', { vol: 0.32, pitch: half ? 0.8 : 1, at: [o.cx, o.cy, o.cz] }); stone.set(o, half); }
-    }
     if (F && told('task') && !told('dragon') && !film && !busy && !talks.length && (call -= dt) < 0) { call = 24 + Math.random() * 14; if (at.y < F0 - 2 || at.y > F2 - 1) { A.princess.play('call', { once: true }); say(A.princess, 'cs.help', 2.6, { far: true }); play('horn_far', { pitch: 1.6, vol: 0.5 }); } }
     { const fall = p.ground || inside ? 0 : clamp((-p.vy - 13) / 15); X.sound?.loop?.('cs_wind', (at.y > 14 || fall > 0) && !inside ? 'wind_high' : null, { vol: min(1, clamp((at.y - 14) / 40, 0, 1) * 0.5 + fall * 0.6) }); } // and it blows past your ears when you fall
     X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
@@ -200,7 +204,7 @@ function createStory(X) {
   const O = {}, sp = { back: 3, rise: 0.6 }, walls = [], N = new THREE.Vector3(), P0 = new THREE.Vector3(), G_ = new THREE.Vector3(), follow = cam.follow;
   function roomLens(dt, snap) {
     const k = ease(room); if (k < 0.02) return; const n = cam.now, tall = camera.aspect < 0.85, hx = n.x, hz = n.z, hy = n.y + 1.32, yaw = n.yaw, e = clamp(n.pitch, 0.02, 0.9), dist = tall ? 3.4 : 3.1;
-    if (real - (walls.t ?? -9) > 0.25 || hypot(hx - walls.x, hz - walls.z) > 1) { walls.t = real; walls.length = 0; walls.x = hx; walls.z = hz; for (const s of C.solids) if ((s.wall || s.lens) && abs(s.cx - hx) < (s.r || s.hx) + 5 && abs(s.cz - hz) < (s.r || s.hz) + 5) walls.push(s); }
+    if (snap || real - (walls.t ?? -9) > 0.25 || hypot(hx - walls.x, hz - walls.z) > 1) { walls.t = real; walls.length = 0; walls.x = hx; walls.z = hz; for (const s of C.solids) if ((s.wall || s.lens) && abs(s.cx - hx) < (s.r || s.hx) + 5 && abs(s.cz - hz) < (s.r || s.hz) + 5) walls.push(s); }
     lensAt(walls, hx, hy, hz, yaw, clamp(sin(e) * dist, 0.2, 1.7), cos(e) * dist, O); if (snap) { sp.back = O.back; sp.rise = O.rise; } sp.back = O.back < sp.back ? max(O.back, calm(sp.back, O.back, dt, 22)) : calm(sp.back, O.back, dt, 3.5); if (sp.back > O.hard) sp.back = O.hard; sp.rise = min(O.cap, calm(sp.rise, O.rise, dt, 9));
     N.set(hx - sin(yaw) * sp.back, hy + sp.rise, hz - cos(yaw) * sp.back); P0.copy(camera.position); camera.position.lerpVectors(P0, N, k); V.set(hx + sin(yaw) * 3, hy - sp.rise * 0.72 + 0.12 - Math.tan(min(0, n.pitch - 0.02)) * 5, hz + cos(yaw) * 3); if (k < 1) { camera.getWorldDirection(G_).multiplyScalar(5).add(P0); V.lerpVectors(G_, V, k); } camera.lookAt(V);
   }
@@ -222,18 +226,18 @@ function createStory(X) {
   };
 }
 
-// ------------------------------------------------------------ the story above, and beside it the race (race.js, race_look.js) and the cannon on the roof (cannon.js).
+// ------------------------------------------------------------ the story above, and beside it the race (race.js, race_look.js) and the cannon before the gate (cannon.js).
 // Each has its own button; while one of them has your hands the others wait. L.race and L.cannon are for the tests and for Samen spelen.
 export function createCastle(X) {
-  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), D = createDoor(X, { F0: X.C.plan.F0, DZ: X.C.plan.DZ, relight: S.relight }), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
+  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), D = createDoor(X, { F0: X.C.plan.F0, DZ: X.C.plan.DZ, relight: S.relight }), H = createRopeGuide(X, { say: (k, sec) => X.ui.say(X.t(k), { icon: 'rope', ms: sec * 1000 }) }), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
   get({
     busy: () => S.busy || K.busy || (G.busy ? 'race' : ''), view: () => K.view || S.view, wish: () => G.wish || (D.near ? null : S.wish), /* the little pointer to the knight behind you would lie over the button of the door */
     near: () => { if (S.busy || G.busy) return null; if (K.busy) return K.near; let b = null; for (const o of [S.near, G.near, K.near, D.near]) if (o && !(b && b.d <= o.d)) b = o; return b; },
   });
   S.extra.push({ ...D.lamp, power: 0.9 });
   return Object.assign(L, {
-    race: G, cannon: K, cards: D,
-    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); D.update(dt, now); }, pose(at, x) { S.pose(at, x); K.pose(x); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
-    stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : S.where(n)), dispose() { D.dispose(); G.dispose(); K.dispose(); S.dispose(); },
+    race: G, cannon: K, rope: H, cards: D,
+    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); D.update(dt, now); H.update(dt, X.W?.t ?? now); }, pose(at, x) { S.pose(at, x); K.pose(x); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
+    stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : S.where(n)), dispose() { D.dispose(); G.dispose(); K.dispose(); H.dispose(); S.dispose(); },
   });
 }

@@ -1,5 +1,5 @@
 // WOLKENTUIN: Chen's Garden, all parts together. The restaurant in real size on its own island (places/isles.js). From far away you
-// see a simple shape made from the plan; when you come near the parts are fetched one after another, and when you are far away again
+// see a simple shape made from the plan; when you come near the parts are built one after another, and when you are far away again
 // everything of it leaves the memory. A part that is missing or broken is left out and the rest goes on.
 //
 //   const R = createResto({ W, C, w, me, cam, ui, fx, look, store, lang, t, save, get audio })
@@ -46,10 +46,9 @@ export function createResto(X) {
   // ------------------------------------------------------------ coming and going
   const needs = n => ({ w, look, at, C, W: X.W, me, cam, fx: X.fx, get audio() { return X.audio; }, ui: X.ui, store: X.store, lang: X.lang, t: X.t, save: X.save, plan, yard, group, ...(n === 'crowd' ? { seats: [...(P.inn?.seats || plan.SEATS), ...(P.garden?.seats || [])], food: (...a) => guard('inn', o => o.food?.(...a)) } : {}), inn: P.inn, kitchen: P.kitchen, garden: P.garden, crowd: P.crowd, house: P.house, p: X.p, X: X.X, you: X.you, input: X.input, pack: X.pack, faces: X.faces });
   const took = {}; // ms: until it gives the thread back, until it is there, hanging it up. For tests
-  async function bring([n, file, make]) {
-    let m; try { m = await import(file); } catch (e) { missing.add(n); if (!/Failed to fetch|Importing|error loading|404/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + n); return; }
-    if (closed || wants > AWAY) return; try { if (m.SOLIDS) harden(n, n === 'inn' ? feel(m.SOLIDS) : m.SOLIDS); await frame(); const t0 = performance.now(), pr = m[make](needs(n)), t1 = performance.now(), o = await pr; if (o?.ready?.then) await o.ready; took[n] = [Math.round(t1 - t0), Math.round(performance.now() - t0)]; if (closed || wants > AWAY) { o?.dispose?.(); soften(n); return; } P[n] = o; const t2 = performance.now(); settle(n, o); took[n].push(Math.round(performance.now() - t2)); } catch (e) { missing.add(n); console.error('sky: ' + n, e); }
-    await frame(); await frame();
+  async function bring([n, , make], request) {
+    const { m, error: e } = await request; if (e) { missing.add(n); if (!/Failed to fetch|Importing|error loading|404/i.test(e?.message || '')) console.error(e); console.warn('sky: without ' + n); return; }
+    if (closed || wants > AWAY) return; try { if (m.SOLIDS) harden(n, n === 'inn' ? feel(m.SOLIDS) : m.SOLIDS); await frame(); if (closed || wants > AWAY) return; const t0 = performance.now(), pr = m[make](needs(n)), t1 = performance.now(), o = await pr; if (o?.ready?.then) await o.ready; took[n] = [Math.round(t1 - t0), Math.round(performance.now() - t0)]; if (closed || wants > AWAY) { o?.dispose?.(); soften(n); return; } P[n] = o; const t2 = performance.now(); settle(n, o); took[n].push(Math.round(performance.now() - t2)); } catch (e) { missing.add(n); console.error('sky: ' + n, e); }
   }
   // where it hangs. What comes between you and the lens fades as a whole (fade.js); the lens itself is never behind a wall (lens.js)
   const lights = [], fade = createFade(w), folk = []; let chairs = [], near_ = 0;
@@ -65,9 +64,17 @@ export function createResto(X) {
   let dummy = null; const stand = g => { if (dummy) { dummy.removeFromParent(); dummy.traverse(q => q.geometry?.dispose()); } dummy = g; if (g) { group.add(g); g.visible = shown; } }; // simple tables and walls, as long as there is no inside
   async function fetchAll() {
     if (!bodies.walls) { harden('walls', [...wallsOf(plan), ...roofsOf(plan)]); harden('house', STREET); harden('life', LIFE); }
-    for (const q of PARTS) { if (closed || P[q[0]] || missing.has(q[0]) || wants > q[3]) continue; await bring(q); if (q[0] === 'inn' && !P.inn && !closed) { harden('inn', tablesOf(plan)); stand(plainIn(look, plan)); } }
+    // Fetch scripts together. Only build one part per frame, in dependency order.
+    const queue = PARTS.filter(([n, , , range]) => !P[n] && !missing.has(n) && wants <= range)
+      .map(q => [q, import(q[1]).then(m => ({ m }), error => ({ error }))]);
+    for (const [q, request] of queue) {
+      if (closed || wants > AWAY) break;
+      if (wants > q[3]) continue;
+      await bring(q, request);
+      if (q[0] === 'inn' && !P.inn && !closed && wants <= AWAY) { harden('inn', tablesOf(plan)); stand(plainIn(look, plan)); }
+    }
   }
-  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.traverse(q => boxes.delete(q)); own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); soften('life'); w.lampsOf(); lights.length = 0; stand(null); missing.clear(); job = null; for (const n in faults) delete faults[n]; there = false; distant(true); shown = dim = false; k = 0; through.on = false; cam.walls = null; cam.indoors = w.veil = w.hush = 0; fade.clear(); folk.length = 0; w.nature.below = null; }
+  function drop() { for (const [n] of PARTS.slice().reverse()) { const o = P[n]; delete P[n]; try { o?.dispose?.(); } catch (e) { console.warn('sky: ' + n, e?.message); } own[n]?.traverse(q => boxes.delete(q)); own[n]?.removeFromParent(); delete own[n]; soften(n); } soften('walls'); soften('house'); soften('life'); w.lampsOf(); lights.length = 0; stand(null); missing.clear(); job = null; for (const n in faults) delete faults[n]; there = false; distant(true); shown = dim = false; room = null; const pk = X.pack?.(); if (pk) pk.tight = false; k = 0; through.on = false; cam.walls = null; cam.indoors = w.veil = w.hush = 0; fade.clear(); folk.length = 0; w.nature.below = null; }
   const come = () => { if (!busy && !closed) busy = fetchAll().catch(e => console.error(e)).finally(() => { busy = null; }); return busy; };
 
   // Big parts: the ball around them is nearly always in the picture, the box around them is not. What you do not see is not drawn and throws no shadow.
@@ -94,7 +101,9 @@ export function createResto(X) {
   const lean = new Map(); // chairs that were brushed aside: how far
   function aside(dt) {
     const l = guard('crowd', o => o.folk?.()) || []; folk.length = l.length; l.forEach((o, i) => { const b = folk[i] ||= { r: 0.3 }; b.x = at.x + o.x; b.z = at.z + o.z; b.y0 = at.y + o.y; b.y1 = b.y0 + (o.h || 1.6); b.off = o.off; b.r = (o.r || 0.24) + 0.08; b.sit = o.sit; }); fade.set('folk', folk); // the site stands straight
-    if (P.play?.busy || cooks() || !X.p) return; const p = X.p; for (const b of folk) { if (b.off || b.sit || Math.abs(p.y - b.y0) > 1.4) continue; const dx = p.x - b.x, dz = p.z - b.z, d = Math.hypot(dx, dz), m = 0.62 - d; if (m > 0 && d > 0.01) { const u = Math.min(m, 3 * dt) / d; p.x += dx * u; p.z += dz * u; } } // softly: you never stand in somebody
+    // crowd.apart moves walkers onto clear ground. Moving the player here,
+    // after the physics step, can push them through a wall or pin them at a doorway.
+    if (P.play?.busy || cooks() || !X.p) return;
     if (P.inn?.nudge && room) for (let i = 0; i < chairs.length; i++) { const c = chairs[i], dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz), m = Math.max(0, Math.min(0.14, 0.62 - d)); if (!m && !lean.has(i)) continue; const v = (lean.get(i) || 0) + (m - (lean.get(i) || 0)) * (1 - Math.exp(-(m ? 12 : 3) * dt)); if (v < 0.002) { lean.delete(i); P.inn.nudge(i, 0, 0); continue; } lean.set(i, v); P.inn.nudge(i, dx / (d || 1) * v, dz / (d || 1) * v); }
   }
 
@@ -102,7 +111,15 @@ export function createResto(X) {
   let slow = 0, time = 0, here_ = null, at_home = false;
   function update(dt, t) {
     const q = site(me); time += dt; if (cloud.visible) { cloud.position.y = (here_ || RIDE.resto).y + 0.55 + Math.sin(time * 1.3) * 0.1; cloud.rotation.y = Math.sin(time * 0.4) * 0.3; }
-    if ((slow -= dt) < 0) { slow = 0.3; here_ = wants < 70 ? RIDE.resto : RIDE.camp && X.save?.areas.includes('resto') && Math.hypot(me.x - RIDE.camp.x, me.z - RIDE.camp.z) < 70 ? RIDE.camp : null; cloud.visible = !!here_; if (here_) cloud.position.set(here_.x, here_.y + 0.55, here_.z); wants = away(me); if (wants < NEAR && PARTS.some(p => wants < p[3] && !P[p[0]] && !missing.has(p[0]))) come(); else if (wants > AWAY && bodies.walls) drop(); }
+    if ((slow -= dt) < 0) {
+      slow = 0.3; wants = away(me);
+      // The cloud's two stops overlap in range. Show the closest available stop.
+      const distance = p => Math.hypot(me.x - p.x, me.z - p.z), garden = distance(RIDE.resto);
+      const camp = RIDE.camp && X.save?.areas?.includes('resto') ? distance(RIDE.camp) : Infinity;
+      here_ = camp < 70 && camp < garden ? RIDE.camp : garden < 70 ? RIDE.resto : null;
+      cloud.visible = !!here_; if (here_) cloud.position.set(here_.x, here_.y + 0.55, here_.z);
+      if (wants < NEAR && PARTS.some(p => wants < p[3] && !P[p[0]] && !missing.has(p[0]))) come(); else if (wants > AWAY && bodies.walls) drop();
+    }
     away_?.update(dt, w.camera, look.U.night.value); if (wants > AWAY) { at_home = false; if (far.parent) distant(true); return; }
     // indoors: only when you are really through the door, and only out again when you are really outside
     const low = q.y < CEIL - 0.4 && q.y > -1, was = room; room = low ? plan.inRoom(q.x, q.z, room ? 0.3 : -0.35) || null : null; if (room !== was && !!room !== !!was) X.on?.(!!room);
@@ -123,8 +140,8 @@ export function createResto(X) {
     get near() { if (here_ && rides.go && Math.hypot(me.x - here_.x, me.z - here_.z) < 1.9 && Math.abs(me.y - here_.y) < 1.5) { const home = here_ === RIDE.resto; return { id: home ? 'camp' : 'resto', d: 1, x: here_.x, z: here_.z, icon: 'home', label: X.t(home ? 'do.toCamp' : 'do.toResto'), use: () => { const to = home ? RIDE.camp : RIDE.resto; rides.go({ x: to.x, y: to.y, z: to.z + (home ? -2.4 : 2.4), yaw: home ? Math.PI : 0 }); } }; }
       const own = guard('kitchen', o => o.action); if (cooks()) return own || null; let b = own || null; for (const n of ['play', 'crowd']) { const a = guard(n, o => o.near); if (a && (!b || (a.d ?? 1.4) < (b.d ?? 1.4))) b = a; } return b; }, // { id, d, icon, label, use }
     hands(r) { guard(cooks() || 'play', o => o.hands?.(r)); }, stop() { guard('play', o => o.stop?.()); guard('kitchen', o => o.stop?.()); }, pose(at_, x) { guard(cooks() || 'play', o => o.pose?.(at_, x)); },
-    where(n) { const h = HERE[n] || HERE.resto, p = plan.toWorld(h[0], plan.inRoom(h[0], h[1]) ? plan.FLOOR : 0, h[1]); return { ...p, yaw: h[2] + at.yaw }; },
-    async first(p) { wants = away(p); if (wants < AWAY - 40) { await come(); } }, // you begin right there: then the walls are up before the curtain opens
+    where(n) { if (n === 'camp') return { ...C.start }; const h = HERE[n] || HERE.resto, p = plan.toWorld(h[0], plan.inRoom(h[0], h[1]) ? plan.FLOOR : 0, h[1]); return { ...p, yaw: h[2] + at.yaw }; },
+    async first(p) { slow = 0; wants = away(p); if (wants < NEAR) { await come(); } }, // you begin right there: then the walls are up before the curtain opens
     dispose() { closed = true; drop(); cloud.removeFromParent(); cloud.geometry.dispose(); far.traverse(o => o.geometry?.dispose()); away_?.dispose(); fade.dispose(); group.removeFromParent(); },
   };
 }

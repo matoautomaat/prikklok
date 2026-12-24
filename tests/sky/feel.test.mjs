@@ -24,8 +24,9 @@ test('everybody you can be has a voice of his own, with every kind in it', () =>
   assert.deepEqual(Object.keys(WHO).sort(), Object.keys(PEOPLE).sort()); const none = () => () => {}, S = voices({ V: none, N: none, air: none, rnd: (a, b) => (a + b) / 2 }); for (const w in WHO) for (const k of KINDS) assert.ok(S[`g_${w}_${k}`][1] <= 1.6 && S[`g_${w}_${k}`][0] <= 0.3, `${w} ${k}: short and soft`);
   const f = Object.values(WHO).map(q => q.f).sort((a, b) => a - b); for (let i = 1; i < f.length; i++) assert.ok(f[i] / f[i - 1] > 1.2, 'you hear who it is');
 });
-test('it never tires you: five minutes of jumping gives a sound now and then, at most one in five jumps, and never two close together', () => {
-  for (const seed of [1, 2, 3, 4, 5]) { const T = createThroat(dice(seed)), when = []; let n = 0; for (let t = 0; t < 300; t += 0.9) { n++; if (T.ask('jump', t) > 0) when.push(t); if (n % 4 === 0 && T.ask('climb', t + 0.3) > 0) when.push(t + 0.3); } assert.ok(when.length >= 8 && when.length <= n / 5, `${when.length} of ${n}`); for (let i = 1; i < when.length; i++) assert.ok(when[i] - when[i - 1] >= 1.39); }
+test('a jump is nearly always heard, a second jump in the air too, and the other sounds stay rare', () => {
+  for (const seed of [1, 2, 3, 4, 5]) { const T = createThroat(dice(seed)); let n = 0, up = 0, high = 0; for (let t = 0; t < 120; t += 1.2) { n++; if (T.ask('jump', t) > 0) up++; if (T.ask('leap', t + 0.45) > 0) high++; } assert.ok(up / n > 0.85, `${up} of ${n}`); assert.ok(high / n > 0.85, `${high} of ${n}`); }
+  for (const seed of [1, 2, 3]) { const T = createThroat(dice(seed)); let n = 0, v = 0; for (let t = 0; t < 300; t += 0.9) { n++; if (T.ask('climb', t) > 0) v++; } assert.ok(v >= 5 && v <= n / 5, `${v} of ${n}`); }
   assert.equal(createThroat().ask('song', 1), 0);
 });
 test('a hard landing is mostly heard, a hit always, and every loudness stays soft', () => {
@@ -55,7 +56,7 @@ test('a hard landing: eyes shut and teeth, then a breath, then yourself again; a
   const G = rig(); G.go(1); G.F.on({ type: 'land', v: -8 }); assert.equal(G.go(0.1), ''); G.F.on({ type: 'land', v: -20 }); assert.equal(G.go(0.1), 'squeeze'); assert.equal(G.go(0.4), 'puff'); assert.equal(G.go(0.6), '');
 });
 test('a jump makes a face only when it is heard; a gem makes you glad, a bounce surprises you first', () => {
-  const Q = rig({ heard: false }); Q.go(1); for (let i = 0; i < 40; i++) { Q.F.on({ type: 'jump', k: 'jump' }); assert.equal(Q.go(0.05), ''); Q.go(2); } const G = rig(); let n = 0; for (let i = 0; i < 40; i++) { const k = G.said.length; G.F.on({ type: 'jump', k: 'jump' }); assert.equal(G.go(0.05), G.said.length > k ? 'hup' : ''); n += G.said.length > k; G.go(3); } assert.ok(n > 2 && n < 20, String(n));
+  const Q = rig({ heard: false }); Q.go(1); for (let i = 0; i < 40; i++) { Q.F.on({ type: 'jump', k: 'jump' }); assert.equal(Q.go(0.05), ''); Q.go(2); } const G = rig(); let n = 0; for (let i = 0; i < 40; i++) { const k = G.said.length; G.F.on({ type: 'jump', k: 'jump' }); assert.equal(G.go(0.05), G.said.length > k ? 'hup' : ''); n += G.said.length > k; G.go(3); } assert.ok(n > 32, String(n));
   G.F.on({ type: 'gem' }); assert.equal(G.go(0.1), 'happy'); G.go(3); G.F.on({ type: 'bounce' }); assert.equal(G.go(0.1), 'wow'); assert.equal(G.go(0.6), 'happy'); assert.equal(G.go(1.5), '');
 });
 test('leaning on a rock: teeth together, now and then a breath, a strain that is heard, and it stops at once', () => {

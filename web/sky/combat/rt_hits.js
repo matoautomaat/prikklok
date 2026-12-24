@@ -1,0 +1,288 @@
+import { BY_ID } from '../echo/rules/species.js';
+import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
+
+// Player fields have an explicit lifetime and pulse interval. The engine can also use
+// these for delayed cuts, echoes and travelling attacks. No timers survive an encounter.
+export function field(F, shape, element, skill, delay, pulse, duration = delay, period = 0, speed = 0) {
+  const s = { ...shape, element, skill, remaining: duration, duration, next: delay, pulse, period, speed, progress: 0 };
+  F.fields.push(s);
+  return s;
+}
+export function runFields(F) {
+  // Process only fields that existed when this step started: a reaction can create a
+  // new field, but never execute an unbounded cascade within a frame.
+  for (let i = F.fields.length - 1; i >= 0; i--) {
+    const s = F.fields[i];
+    s.remaining -= DT; s.next -= DT;
+    s.progress = Math.min(1, 1 - s.remaining / Math.max(DT, s.duration));
+    if (s.speed) {
+      const q = trace(F, s, s.yaw, s.speed * DT);
+      if (dist(q, s) < .001) { F.fields.splice(i, 1); continue; }
+      Object.assign(s, q);
+    }
+    if (s.next < 1e-8) { s.pulse(s); s.next += s.period; }
+    if (s.remaining < 1e-8) F.fields.splice(i, 1);
+  }
+}
+export function heal(F, amount) {
+  const h = F.hero, gain = Math.min(h.max - h.hp, Math.round(amount));
+  if (gain <= 0 || !h.hp) return;
+  h.hp += gain; emit(F, 'heal', F.player, { amount: gain, element: 'water' });
+}
+
+export function strikeArea(F, shape, amount, element, skill, flags = {}) {
+  for (const e of F.enemies) {
+    if (!e.hp || e.peaceful || !contains(shape, e) || !F.visible(shape, e)) continue;
+    hit(F, e, amount, element, skill, flags);
+  }
+}
+
+function react(F, e, name, element, skill) {
+  if (e.reacts[name] > F.t) return;
+  e.reacts[name] = F.t + 2;
+  emit(F, 'reaction', e, { name, element, skill });
+  const splash = (s, n, k) => strikeArea(F, s, n, k, skill, { secondary: true });
+  switch (name) {
+    case 'vortex': case 'tempest':
+      field(F, { ...disc(e, 1.65), yaw: yawTo(F.player, e) }, name === 'vortex' ? 'fire' : 'lightning', skill, .07,
+        s => splash(s, 6, s.element), 1.7, .23, 3.2);
+      break;
+    case 'pulse': case 'ignite': case 'steam':
+      field(F, disc(e, 2.5), element, skill, .1, s => splash(s, name === 'ignite' ? 17 : 9, element));
+      break;
+    case 'slick':
+      field(F, disc(e, 3), 'ice', skill, .04, s => {
+        for (const q of F.enemies) if (contains(s, q) && F.visible(s, q)) q.slow = 1.2;
+      }, 3, .25);
+      break;
+    case 'dark':
+      field(F, disc(e, 2), 'shadow', skill, .12, s => splash(s, 4, 'shadow'), 3, .5);
+      break;
+    case 'fracture': case 'eclipse':
+      e.vulnerable = 3.5; break;
+  }
+}
+
+// What a blow does to the body (picture and sound read the same words: view_impact.js, sound_hits.js).
+// tier: 'tick' burning and echoes · 'light' first two cuts · 'third' · 'spell' · 'heavy'.
+const PUSH = { third: .18, spell: .12, heavy: .45 };
+export const SLIDE = .2; // seconds in which it slides back
+export const DOWN = { small: 2, boss: 1.6 }; // seconds it sits dazed when its bar is full
+export const SPELL = .5; // a spell is a part of the fight, never the end of it
+// Held, frozen or shocked once, an animal stands firm for a moment: nobody keeps it from ever acting.
+export const FIRM = 5;
+export function hold(e, seconds) {
+  if (e.boss || e.firm > 0) return;
+  e.stun = Math.max(e.stun, seconds); if (!e.helper) e.firm = seconds + FIRM;
+}
+export const NERVE = 5; // after an attack that was broken off it holds on for this long
+const BODY = .35; // metres of floor there must be behind it
+const tierOf = (f, skill) => f.secondary ? 'tick' : f.combo === 3 ? 'third' : f.heavy ? 'heavy' : skill || !f.combo ? 'spell' : 'light';
+const mass = e => { const s = BY_ID[e.species]?.stages[e.stage ? 1 : 0]?.size || .6; return e.boss ? .27 : Math.max(.4, Math.min(1, .62 / s)); };
+
+// It is moved by its own steps on the ground, never over an edge or through a wall, and never out of an attack that has
+// already chosen its line: then what you see on the ground would no longer be true.
+function shove(F, e, from, tier, crit, free) {
+  let far = e.hp ? (PUSH[tier] || 0) + (crit && tier !== 'tick' ? .05 : 0) : .5;
+  if (!far || e.stationary || e.lift > 0 || !free && e.cue && e.cue.t >= e.cue.duration * e.cue.lock) return;
+  far *= mass(e);
+  const yaw = dist(from, e) > .05 ? yawTo(from, e) : e.yaw + Math.PI;
+  const room = Math.max(0, dist(e, trace(F, e, yaw, far + BODY)) - BODY);
+  if (room < .01) return;
+  // The last blow of all: nobody steps the clock any more, so it is put down there at once and the picture slides it.
+  if (!e.hp) Object.assign(e, trace(F, e, yaw, Math.min(far, room)));
+  else e.shove = { yaw, left: Math.min(far, room), time: SLIDE };
+}
+function slide(F, e) {
+  const s = e.shove; if (!s) return;
+  if (e.lift > 0 || e.cue && !e.stun && e.cue.t >= e.cue.duration * e.cue.lock) { e.shove = null; return; }
+  // Fast at first, then it finds its feet.
+  const k = Math.min(1, DT / s.time), step = s.left * (1 - (1 - k) ** 2);
+  const q = trace(F, e, s.yaw, step + BODY), room = dist(e, q) - BODY;
+  if (room < step - 1e-6) { e.shove = null; return; }
+  Object.assign(e, trace(F, e, s.yaw, step));
+  s.left -= step; s.time -= DT;
+  if (s.time < 1e-8) e.shove = null;
+}
+
+// All damage to enemies goes through this function, including finishing ticks, chain
+// jumps, companions and reflected attacks.
+export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
+  if (!e?.hp || e.peaceful || F.result) return false;
+  const h = F.hero, st = F.stats, { secondary, heavy, combo = 0, from = F.player } = flags;
+  const crit = !secondary && F.rand() < st.crit;
+  let scale = st.attack * (crit ? st.critDamage : 1) * (e.vulnerable || e.broken ? 1.3 : 1);
+  if (skill) scale *= (1 + .045 * (st.mastery[skill] || 0)) * (e.boss || e.helper ? 1 : SPELL);
+  if (element !== 'physical') scale *= 1 + st.elemental;
+  if (element === 'lightning') scale *= (e.wet ? 1.45 : 1) * (h.overcharge ? 1.3 : 1);
+  if (!secondary) {
+    const trigger = name => react(F, e, name, element, skill);
+    if (heavy && e.frost) { trigger('shatter'); scale *= 1.85; e.frost = 0; }
+    if (element === 'lightning') {
+      if (e.wet) trigger('surge');
+      if (e.metal) trigger('pulse');
+      if (e.frost) trigger('fracture');
+      if (e.wind) trigger('tempest');
+      e.shock = 2.5;
+    }
+    if (element === 'ice') {
+      if (e.wet) trigger('slick');
+      e.frost = 3.5; e.slow = 2.5;
+    }
+    if (element === 'wind') {
+      if (e.burn) trigger('vortex');
+      if (e.shock) trigger('tempest');
+      e.wind = 3;
+    }
+    if (element === 'fire') {
+      if (e.wind) trigger('vortex');
+      if (e.poison) trigger('ignite');
+      if (e.shadow) trigger('dark');
+      if (e.wet) trigger('steam');
+      if (e.gravity && skill === 8) { trigger('orbit'); scale *= 1.5; }
+      if (!e.burn) e.ember = .55;
+      e.burn = 3; e.burnSkill = skill;
+    }
+    if (element === 'shadow') {
+      if (e.gravity) trigger('eclipse');
+      if (e.burn) trigger('dark');
+      e.shadow = 3;
+    }
+    if (element === 'gravity') {
+      if (e.shadow) trigger('eclipse');
+      e.gravity = 4;
+    }
+    if (element === 'water') e.wet = 5;
+    if (crit && st.perk === 'winter') {
+      field(F, disc(e, 2.8), 'ice', 0, .05, s => {
+        splashFrost(F, s, 1);
+        strikeArea(F, s, 9, 'ice', 0, { secondary: true });
+      });
+    }
+  }
+  if (e.boss && !e.broken) scale *= .78;
+  const total = Math.max(1, Math.round(amount * scale)), blocked = Math.min(e.shield, total);
+  if (blocked) {
+    e.shield -= blocked;
+    emit(F, 'shield', e, { from, element, skill, combo, amount: blocked });
+  }
+  const barrier = e.boss && e.phase < 3 ? Math.floor(e.max * (e.phase === 1 ? .7 : .35)) : 0;
+  const dmg = Math.min(Math.max(0, e.hp - barrier), total - blocked);
+  if (dmg > 0) {
+    e.hp -= dmg;
+    e.flinch = heavy ? .19 : .11;
+    // Busy with its own blow: a light cut only makes it shiver, a strong one in the last half of the wind-up breaks it off.
+    const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
+    const strong = tier === 'third' || tier === 'heavy', broke = busy && strong && !e.boss && e.hp > 0 && !(e.nerve > 0);
+    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: busy && !broke, broke });
+    if (broke) {
+      e.nerve = NERVE; e.stun = Math.max(e.stun, .55);
+      emit(F, 'interrupt', e, { from, element, skill, combo });
+    }
+    shove(F, e, from, tier, crit, broke);
+    if (st.leech) heal(F, dmg * st.leech);
+    if (!e.hp) {
+      emit(F, 'death', e, { from, element, skill });
+      if (st.perk === 'void') well(F, e, 3, 0, 1.3);
+      if (e === F.primary) F.result = 'win';
+    } else if (!e.broken) {
+      const force = secondary ? 1 : heavy ? 26 : flags.stagger || 9;
+      e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 : e.helper ? 1 : e.firm > 0 ? .3 : .6));
+      if (e.stagger >= 100) {
+        e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; if (!e.boss && !e.helper) e.firm = DOWN.small + FIRM; emit(F, 'stagger', e, { from, element, combo });
+      } else if (flags.stun) hold(e, flags.stun);
+    }
+  }
+  return dmg > 0;
+}
+
+export function splashFrost(F, shape, seconds) {
+  for (const e of F.enemies) {
+    if (!e.hp || e.peaceful || !contains(shape, e) || !F.visible(shape, e)) continue;
+    e.frost = seconds;
+    hold(e, seconds);
+  }
+}
+export function well(F, at, radius, skill, duration = 2.2) {
+  field(F, disc(at, radius), 'gravity', skill, 0, s => {
+    for (const e of F.enemies) {
+      if (!e.hp || e.peaceful || !contains(s, e) || !F.visible(s, e)) continue;
+      e.gravity = 4;
+      if (!e.boss) Object.assign(e, trace(F, e, yawTo(e, s), Math.min(.38, dist(e, s))));
+    }
+  }, duration, .1);
+  field(F, disc(at, radius), 'gravity', skill, duration, s => strikeArea(F, s, 36, 'gravity', skill, { heavy: true }));
+}
+
+export function chain(F, first, skill, power) {
+  const used = new Set(), jumps = 2 + (skill === 27 ? 1 : 0) + Math.floor((F.stats.mastery[skill] || 0) / 2);
+  let e = first, from = F.player;
+  for (let n = 0; e && n <= jumps; n++) {
+    used.add(e);
+    emit(F, 'arc', e, { from, skill, element: 'lightning' });
+    hit(F, e, power, 'lightning', skill, { from, stun: .28, stagger: 12 });
+    from = e; power *= .76; e = null;
+    let best = Infinity;
+    for (const q of F.enemies) {
+      if (!q.hp || q.peaceful || used.has(q)) continue;
+      const d = dist(from, q), cost = d + (q.wet ? 0 : 10);
+      if (d <= (from.wet || q.wet ? 8 : 5) && cost < best && F.visible(from, q)) { e = q; best = cost; }
+    }
+  }
+}
+
+export function hurt(F, s) {
+  const h = F.hero, p = F.player, st = F.stats, e = s.source;
+  if (F.result || !e.hp || h.safe || !F.visible(e, p)) return false;
+  // A sideways escape from the locked lane is still perfect if the invulnerable
+  // window overlaps contact. Running clear before the dodge earns no bonus.
+  // Contact of a charge is the moment the shoulder comes past you, not its start.
+  if (!contains(s, p) && !(h.protection && h.escaped?.includes(s) && (!s.route || beside(s, p)))) return false;
+  if (s.low && p.y - F.floor(p.x, p.z, p.y) > .65) return false;
+  const meta = { from: e, element: s.element, shape: s };
+  if (h.protection) {
+    if (!h.perfect) {
+      h.perfect = true; h.dodgeCd *= .36; h.overcharge = Math.max(h.overcharge, 1.4);
+      emit(F, 'perfect', p, meta);
+    }
+    return true;
+  }
+  const amount = Math.max(1, Math.round(s.damage * (1 - st.defence) * (s.element === 'physical' ? 1 : 1 - st.resist)));
+  h.safe = .48;
+  if (h.counter || h.reflect && s.projectile) {
+    emit(F, 'arc', e, { element: s.element });
+    hit(F, e, amount * (h.counter ? 2 : 1.5), s.element, h.counter ? 24 : 26, { heavy: true });
+    h.counter = 0; return true;
+  }
+  if (h.absorb) { heal(F, amount); h.absorb = 0; return true; }
+  const blocked = Math.min(amount, h.shield);
+  if (blocked) { h.shield -= blocked; emit(F, 'shield', p, { ...meta, amount: blocked }); }
+  if (blocked < amount) {
+    h.hp = Math.max(0, h.hp - amount + blocked); h.flinch = .18 * (1 - st.staggerResist);
+    if (h.action?.kind === 'channel') h.action = null;
+    emit(F, 'hurt', p, { ...meta, amount: amount - blocked });
+    if (!h.hp && st.perk === 'phoenix' && !h.revived) {
+      h.revived = true; h.hp = Math.ceil(h.max * .4); h.safe = 2;
+      emit(F, 'heal', p, { amount: h.hp, element: 'fire' });
+      strikeArea(F, disc(p, 4), 35, 'fire', 0);
+    }
+    if (!h.hp) { emit(F, 'death', p, meta); F.result = 'lose'; }
+  }
+  return true;
+}
+
+const timers = ['wet', 'stun', 'broken', 'burn', 'ember', 'flinch', 'vulnerable', 'shock', 'frost', 'slow', 'gravity', 'wind', 'shadow', 'poison', 'nerve', 'firm'];
+export function tickStatuses(F, e) {
+  const broken = e.broken;
+  if (e.liftTime > 0) {
+    e.liftTime -= DT;
+    e.lift = Math.min(1, Math.max(0, e.liftTime * 6), (.62 - e.liftTime) * 4.5) * 1.5;
+  }
+  tick(e, timers);
+  slide(F, e);
+  if (broken && !e.broken) e.stagger = 0;
+  if (e.burn && !e.ember) {
+    hit(F, e, 3, 'fire', e.burnSkill, { secondary: true });
+    e.ember = .55;
+  }
+}

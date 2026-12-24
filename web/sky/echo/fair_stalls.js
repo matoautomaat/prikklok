@@ -59,11 +59,23 @@ export function createStalls(X, { S, say, play, sound, clock, balloon }) {
 
   // ---------------------------------------------------------------- in and out
   const lens = { yaw: 0, k: 0 }, stand = {}; const OUT = { id: 'out', d: 0, x: 0, y: 0, z: 0, icon: 'back', label: t('fair.stop'), use: () => stop() };
-  function begin(st) { const d = G[st.key]; clear(); on = { st, d, t: 0, k: 0 }; d.start(on); st.w(clamp(0, -1, 1), 0, 1.52, stand); Object.assign(on, { x0: me.x, y0: me.y, z0: me.z, yaw0: me.yaw }); env.hold(0.8); say(d.tip, 'hand', 3400); play('tap'); }
-  function stop(done) { if (!on) return; const { d, st } = on, o = on; on = null; clear(); if (body) body.anim = null; if (done && d.prize) won(d.prize(o)); env.back(st.yaw + PI); void o; }
+  function begin(st) { input.surface?.('buttons'); held = false; down = null; const d = G[st.key]; clear(); on = { st, d, t: 0, k: 0 }; d.start(on); st.w(clamp(0, -1, 1), 0, 1.52, stand); Object.assign(on, { x0: me.x, y0: me.y, z0: me.z, yaw0: me.yaw }); env.hold(0.8); say(d.tip, 'hand', 3400); play('tap'); }
+  function stop(done) { if (!on) return; input.surface?.(); down = null; const { d, st } = on, o = on; on = null; clear(); if (body) body.anim = null; if (done && d.prize) won(d.prize(o)); env.back(st.yaw + PI); void o; }
   const env = { hold() {}, back() {} }; let body = null; // body: how you are drawn (X in main.js)
   let held = false; const tap = () => { if (on && on.t > 0.7) on.d.tap(on, on.st); };
-  let down = null; const pd = e => { down = on && !e.target.closest?.('button') ? { t: performance.now(), x: e.clientX, y: e.clientY } : null; }, pu = e => { if (on && down && performance.now() - down.t < 320 && hypot(e.clientX - down.x, e.clientY - down.y) < 14) tap(); down = null; }; addEventListener('pointerdown', pd, true); addEventListener('pointerup', pu, true);
+  // The on-screen jump control already reaches hands(). Counting the same
+  // pointer here as well turned a single tap into two plays at a stall.
+  let down = null;
+  const pd = e => {
+    if (on && !down && !e.target.closest?.('button,[data-b]'))
+      down = { id: e.pointerId, t: performance.now(), x: e.clientX, y: e.clientY };
+  };
+  const pu = e => {
+    if (!down || down.id !== e.pointerId) return;
+    if (on && e.type === 'pointerup' && performance.now() - down.t < 320 && hypot(e.clientX - down.x, e.clientY - down.y) < 14) tap();
+    down = null;
+  };
+  addEventListener('pointerdown', pd, true); addEventListener('pointerup', pu, true); addEventListener('pointercancel', pu, true);
   for (const s of list) { s.words = [t('fair.' + G[s.key].label), t('fair.' + s.key)]; s.stand = s.w(0, 0, 2.1, {}); s.front = s.w(0, 0, 1.6, {}); }
 
   return {
@@ -74,6 +86,6 @@ export function createStalls(X, { S, say, play, sound, clock, balloon }) {
     lens(pos, at) { if (!on) return 0; const { st } = on, d = w.camera.aspect < 0.85 && on.d.tall || on.d, u = soft(on.tilt || 0); /* tall: upright all of it fits between the edges */ st.w(...d.eye, O); pos.set(O.x, O.y, O.z); st.w(d.at[0], d.at[1] + u * 2.6, d.at[2] + u * 1.2, O); at.set(O.x, O.y, O.z); return d.fov; }, get hides() { return !!on?.d.hide && on.k > 0.5; },
     pose(at, x) { body = x; if (!on) return; const k = soft(on.k), { st } = on; at.x = mix(on.x0, stand.x, k); at.z = mix(on.z0, stand.z, k); at.yaw = on.yaw0 + (((st.yaw + PI - on.yaw0) % TAU + TAU * 1.5) % TAU - PI) * k; at.vx = at.vy = at.vz = 0; at.moving = false; x.x = at.x; x.z = at.z; x.yaw = at.yaw; x.anim = on.joy ? 'cheer' : 'idle'; },
     hands(r) { if (r.jump && !held) tap(); held = !!r.jump; }, stop: () => stop(), where(n) { const s = list.find(q => q.key === n); return s ? { x: s.stand.x, y: 0, z: s.stand.z, yaw: s.yaw + PI } : null; },
-    dispose() { if (body && on) body.anim = null; removeEventListener('pointerdown', pd, true); removeEventListener('pointerup', pu, true); },
+    dispose() { if (on) input.surface?.(); if (body && on) body.anim = null; removeEventListener('pointerdown', pd, true); removeEventListener('pointerup', pu, true); removeEventListener('pointercancel', pu, true); },
   };
 }

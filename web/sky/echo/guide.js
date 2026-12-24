@@ -8,27 +8,25 @@ export const FIRST = ['bambas', 'vonkel', 'porsela']; // who waits for you at th
 const d2 = (a, b) => (a.x - b.x) ** 2 + (a.z - b.z) ** 2 + ((a.y ?? 0) - (b.y ?? 0)) ** 2 * 2; // up and down counts more: it takes longer
 export function nearest(list, p, ok = () => true) { let best = null, m = 1e18; for (const o of list) { if (!ok(o)) continue; const d = d2(o, p); if (d < m) { m = d; best = o; } } return best; }
 
-// s: the state of the store; o: { at, now, C, wilds (who is out there, with x y z), areas (keys you have been to), told(key), goal (an area you chose on the map), area(a) its name, zh }
+// s: the state of the store; o: { at, now, C, wilds (who is out there, with x y z), areas (keys you have been to), told(key), goal (an area you chose on the map), home ({ id, x, z, name }: the nearest home to help, habitat.js), area(a) its name, zh }
 // -> { key, text: [key of texts.js, values], icon, x, y, z, soft } or null. key says when it is another wish.
 export function wishOf(s, o) {
-  const { at, C } = o, n = s.creatures.length, there = f => !(s.back[f.id] > o.now), find = kind => nearest(C.finds || [], at, f => (!kind || f.kind === kind) && there(f));
+  const { at, C } = o, n = s.creatures.length, there = f => !(s.back[f.id] > o.now);
   const to = (key, text, icon, p, more) => ({ key, text, icon, x: p.x, y: p.y, z: p.z, ...more }), known = id => !!(s.book[id] || s.pages?.[id]), have = id => s.creatures.some(c => c.species === id);
   if (!n) return { key: 'choose', text: ['wish.choose'], icon: 'paw', ...(o.first || C.start) };
   if (o.goal) { const a = (C.areas || []).find(q => q.key === o.goal); if (a) return to('goal.' + a.key, ['wish.area', { n: o.area(a) }], 'map', a); }
-  // the first three friends, step by step
-  if (n < 3) {
-    if (s.bag.crystals < 1) { const f = find('crystal'); if (f) return to('crystal', ['wish.crystal'], 'crystal', f); }
-    const w = nearest(o.wilds, at, q => easy(q) && !have(q.species)) || nearest(o.wilds, at, easy);
-    if (w) return to('friend.' + w.id, known(w.species) ? ['wish.friend', { n: nameOf(w, o.zh) }] : ['wish.any'], 'friend', w);
-  }
+  const nest = o.home && !have(o.home.id) ? () => to('nest.' + o.home.id, ['wish.nest', { n: o.home.name }], 'paw', { ...o.home, y: o.home.y ?? at.y }) : null; // somebody's home where you can help: that is how a friend comes along
+  if (nest && n < 3) return nest();
+  // the first friends: go and meet who lives here. Nobody is caught out there, so who you know already is no wish: then on to the next thing
+  if (n < 3) { const w = nearest(o.wilds, at, q => easy(q) && !known(q.species) && !have(q.species)); if (w) return to('friend.' + w.id, ['wish.any'], 'friend', w); }
   // somebody rare shows himself: that is always the nicest thing to do
   const rare = nearest(o.wilds, at, q => !easy(q) && !have(q.species)); if (rare && !o.told('rare.' + rare.id)) return to('rare.' + rare.id, ['wish.rare', { n: nameOf(rare, o.zh) }], 'friend', rare);
   const g = s.creatures.find(c => canGrow(c, s.bag.shards)); if (g) return { key: 'grow.' + g.id, text: ['wish.grow', { n: nameOf(g, o.zh) }], icon: 'grow', book: g.id };
+  if (nest) return nest();
   if (n >= 3 && !Object.keys(s.keepers).length) { const q = nearest(C.stones || [], at); if (q) return to('stone', ['wish.stone'], 'duel', q); }
   if (s.things.length && !Object.values(s.spots).some(Boolean)) { const q = nearest(C.spots || [], at); if (q) return to('thing', ['wish.thing'], 'home', q); }
   // the restaurant is new: who already has friends is told once, and goes there when he likes
   const inn = !o.areas.includes('resto') && (C.areas || []).find(q => q.key === 'resto'); if (inn && !o.told('resto')) return to('area.resto', ['wish.resto'], 'map', inn);
-  if (s.bag.crystals < 1) { const f = find('crystal'); if (f) return to('crystal', ['wish.crystal'], 'crystal', f); }
   // a part of the isles where you have never been, the nearest first; the hidden one is not told
   const a = nearest(C.areas || [], at, q => !o.areas.includes(q.key) && q.key !== 'moon'); if (a) return to('area.' + a.key, ['wish.area', { n: o.area(a) }], 'map', a);
   const w = nearest(o.wilds, at, q => !have(q.species)); if (w) return to('friend.' + w.id, known(w.species) ? ['wish.friend', { n: nameOf(w, o.zh) }] : ['wish.any'], 'friend', w);

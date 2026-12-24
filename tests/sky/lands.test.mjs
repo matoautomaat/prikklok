@@ -1,5 +1,5 @@
 // ECHO ISLES: the lands on the other turtles, as far as the server has to know them: who lives there and what lies there.
-//   node tests/sky/lands.test.mjs --write      writes web/sky/echo/rules/lands.js from places/castle.js, haunt.js, fair.js, peak.js
+//   node tests/sky/lands.test.mjs --write      writes web/sky/echo/rules/lands.js from places/castle.js, haunt.js, fair.js, peak.js, park.js
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync, writeFileSync } from 'node:fs';
@@ -22,15 +22,23 @@ import { rng } from '../../web/sky/echo/rules/rand.js';
 import { texts } from '../../web/sky/texts.js';
 import { makeCourse as peak } from '../../web/sky/places/peak.js';
 
+import { makeCourse as park } from '../../web/sky/places/park.js';
+
 const LANDS = { castle: castle(), haunt: haunt(), fair: fair(), peak: peak() }, FILE = new URL('../../web/sky/echo/rules/lands.js', import.meta.url);
 const n2 = v => +v.toFixed(2), row = o => '    { ' + Object.entries(o).map(([k, v]) => `${k}: ${typeof v === 'string' ? `'${v}'` : n2(v)}`).join(', ') + ' },', list = l => (l.length ? `[\n${l.map(row).join('\n')}\n  ]` : '[]');
 const facts = () => ['// ECHO ISLES: who lives in the lands on the other turtles and what lies there, as plain data, for the server (it cannot load a land itself).',
   '// Written by `node tests/sky/lands.test.mjs --write` from places/: change it there, never here. Every land has a list of its own: who is where',
   '// is worked out per list (wilds.js), so a new home here never changes who you meet on the isles.', 'export const LANDS = {',
-  ...Object.entries(LANDS).map(([k, C]) => `  ${k}: { HOMES: ${list(C.homes.map(({ id, area, x, y, z, r, slots, kind }) => ({ id, area, x, y, z, r, slots, kind })))}, FINDS: ${list(C.finds.map(({ id, area, kind, x, y, z }) => ({ id, area, kind, x, y, z })))} },`), '};', ''].join('\n');
+  ...Object.entries({ ...LANDS, park: park() }).map(([k, C]) => `  ${k}: { HOMES: ${list(C.homes.map(({ id, area, x, y, z, r, slots, kind }) => ({ id, area, x, y, z, r, slots, kind })))}, FINDS: ${list(C.finds.map(({ id, area, kind, x, y, z }) => ({ id, area, kind, x, y, z })))} },`), '};', ''].join('\n');
 if (process.argv.includes('--write')) { writeFileSync(FILE, facts()); console.log('written', FILE.pathname); }
 
 test('the facts for the server are those of the lands', () => { assert.equal(readFileSync(FILE, 'utf8'), facts(), 'run: node tests/sky/lands.test.mjs --write'); });
+
+// Park discoveries are local passport stamps. No new server rewards or changes to the first hundred cats.
+test('the park has no server collectibles', () => {
+  const C = park();
+  for (const list of [C.homes, C.finds, C.cats, C.treasures, [...CATS, ...TREASURES].filter(c => c.area === 'park')]) assert.deepEqual(list, []);
+});
 
 // ------------------------------------------------------------ what is hidden there
 test('the cats and chests of a land are those of the rules, on the ground, each with a hint; what somebody had stays', () => {
@@ -87,11 +95,11 @@ test('the balance: friends of 8 to 11 beat the first knight and the butler easil
   assert.ok(rate('cs_hall', 3, 0, thinks) > 0.9); assert.ok(rate('cs_hall', 3, 0, any) > 0.7); assert.ok(rate('haunt_butler', 3, 0, any) > 0.7); assert.ok(rate('cs_throne', 3, 0, thinks) > 0.85);
   const d = [0, 1, 2, 3].map(l => rate('cs_dragon', 4, l, thinks)), r = rate('cs_dragon', 4, 0, any); assert.ok(d[0] > 0.3 && d[0] < 0.75, `dragon ${d}`); assert.ok(r < 0.2, `without thinking ${r}`); assert.ok(d[1] > d[0] && d[2] > 0.8 && d[3] > 0.95, `dragon ${d}`);
 });
-test('the wild ones of the castle: the server knows them, you can fight and catch them, and on the isles nothing has changed', async () => {
-  const P = await player({ level: 14 }), H = LANDS.castle.homes; await P.do('hello'); P.db.S.players.me.bag.lanterns.gold = 40; let caught = 0; for (let i = 0; i < 12 && caught < 3; i++) { const l = wildsAt(P.now + 34000, H).filter(w => !P.state.gone.includes(w.id)); assert.ok(l.length > 3); const w = l[i % l.length], a = await P.do('fight', { wild: w.id }, 30000); assert.equal(a.theirs[0].species, w.species); assert.equal(a.theirs[0].level, w.level);
-    const F = createField({ seed: a.seed, mine: a.mine, theirs: a.theirs, kind: 'wild', skill: a.skill }); while (!F.done) F.act(F.advice()); const e = await P.do('fightEnd', { fight: a.fight, choices: F.log }, 40000); await P.do('rest').catch(() => {}); if (e.how === 'beaten') { const c = await P.do('catch', { wild: w.id, lantern: 'gold' }); if (c.ok) { caught++; assert.ok(P.state.creatures.some(q => q.species === w.species)); assert.ok(P.state.book[w.species] !== undefined); } } }
-  assert.ok(caught > 0, 'none caught'); const g = await P.do('gather', { ids: ['cs_f_castle1'] }).catch(e => e); assert.ok(!(g instanceof Error), g?.message);
+test('the wild ones of the castle: the server knows them, you can fight them, nobody is caught, and on the isles nothing has changed', async () => {
+  const P = await player({ level: 14 }), H = LANDS.castle.homes; await P.do('hello'); P.db.S.players.me.bag.lanterns.gold = 40; const team = JSON.stringify(P.state.creatures.map(c => c.id)); let won = 0; for (let i = 0; i < 12 && won < 3; i++) { const l = wildsAt(P.now + 34000, H).filter(w => !P.state.gone.includes(w.id)); assert.ok(l.length > 3); const w = l[i % l.length], a = await P.do('fight', { wild: w.id }, 30000); assert.equal(a.theirs[0].species, w.species); assert.equal(a.theirs[0].level, w.level);
+    const F = createField({ seed: a.seed, mine: a.mine, theirs: a.theirs, kind: 'wild', skill: a.skill }); while (!F.done) F.act(F.advice()); const e = await P.do('fightEnd', { fight: a.fight, choices: F.log }, 40000); await P.do('rest').catch(() => {}); won += e.how === 'beaten' ? 1 : 0; for (const id of [w.id, wildsAt(P.now + 9000, H).find(q => !P.state.gone.includes(q.id)).id]) await assert.rejects(P.do('catch', { wild: id, lantern: 'gold' }), { code: 'gone' }); }
+  assert.ok(won > 0, 'none beaten'); await P.do('hello'); assert.equal(P.state.bag.lanterns.gold, 40, 'nothing is taken'); assert.equal(JSON.stringify(P.state.creatures.map(c => c.id)), team); const g = await P.do('gather', { ids: ['cs_f_castle1'] }).catch(e => e); assert.ok(!(g instanceof Error), g?.message);
   const I = isles().homes, one = wildsAt(P.now + 4000, I).find(w => !P.state.gone.includes(w.id)); assert.equal((await P.do('fight', { wild: one.id }, 4000)).theirs[0].species, one.species);
 });
 // every land you can fly to is known by the server: without its line there, everything that lives or lies in it is refused
-test('no land you can fly to is missing', async () => { const { LANDS: ALL } = await import('../../web/sky/courses.js'); assert.deepEqual(ALL.filter(k => k !== 'isles' && !LANDS[k]), []); });
+test('no land you can fly to is missing', async () => { const { LANDS: ALL } = await import('../../web/sky/courses.js'); const { LANDS: registered } = await import('../../web/sky/echo/rules/lands.js'); assert.deepEqual(ALL.filter(k => k !== 'isles' && !registered[k]), []); });

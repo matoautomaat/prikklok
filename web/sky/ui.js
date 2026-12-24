@@ -24,7 +24,7 @@ export function createUI(root, t) {
 
   // ------------------------------------------------------------ over the walk
   const BAG = [['crystals', 'crystal'], ['dumplings', 'dumpling'], ['shards', 'shard']];
-  const hud = mk('sky-hud', `<div class="sky-bag" aria-live="off">${BAG.map(([k, ic]) => `<span data-n="${k}" title="${esc(t(k))}">${icon(ic)}<b>0</b></span>`).join('')}</div>
+  const hud = mk('sky-hud', `<div class="sky-bag" data-do="make" aria-live="off">${BAG.map(([k, ic]) => `<span data-n="${k}" title="${esc(t(k))}">${icon(ic)}<b>0</b></span>`).join('')}</div>
     <div class="sky-wish" role="status"><span></span><b></b></div>
     <div class="sky-tools"><span class="sky-off" title="${esc(t('say.offline'))}">${icon('offline')}</span>${btn('book', 'book', t('book'))}</div>
     <div class="sky-place" aria-hidden="true"><b></b></div>
@@ -63,10 +63,10 @@ export function createUI(root, t) {
   const turn = mk('sky-turn', `<div>${icon('turn')}<h1>${esc(t('turnTitle'))}</h1><p>${esc(t('turnText'))}</p><button type="button" class="sky-link" data-do="stay">${esc(t('turnStay'))}</button></div>`);
 
   // ------------------------------------------------------------ help: next to a button
-  const hint = mk('sky-hint', '<div class="sky-hint-in"></div>'), hintIn = hint.firstChild; let hintNow = null;
+  const hint = mk('sky-hint', '<div class="sky-hint-in"></div>'), hintIn = hint.firstChild; let hintNow = null, hintTouch = null;
   const PLACE = { move: 'stick', look: 'look', rope: 'jump', jump: 'jump', jump2: 'jump', glide: 'jump', wall: 'jump', long: 'jump', slide: 'act', dive: 'act', smash: 'act' };
   function showHint(k, touch, where) { // where(name): the button itself
-    if (hintNow === k) return; if (hintNow) where(PLACE[hintNow])?.classList.remove('is-hint', 'is-hold'); hintNow = k; hint.classList.toggle('is-on', !!k); if (!k) return;
+    if (hintNow === k && hintTouch === touch) return; hintTouch = touch; if (hintNow) where(PLACE[hintNow])?.classList.remove('is-hint', 'is-hold'); hintNow = k; hint.classList.toggle('is-on', !!k); if (!k) return;
     const p = PLACE[k], ic = { move: 'paw', look: 'hand', glide: 'glide', wall: 'wall', rope: 'rope', jump: 'jump', jump2: 'jump2', long: 'jump', slide: 'slide', smash: 'slide', dive: 'dive' }[k], key = t('key.' + (p === 'stick' ? 'move' : p));
     hint.dataset.at = touch ? p : 'keys'; hint.dataset.k = k; hintIn.innerHTML = touch ? (p === 'stick' || p === 'look' ? `<span class="sky-swipe">${icon('hand')}</span>` : '') + `<b>${esc(t('hint.' + k))}</b>` : `<kbd>${esc(key)}</kbd>${icon(ic)}<b>${esc(t('hint.' + k))}</b>`;
     const e = touch && where(p); if (e) { e.classList.add('is-hint'); if (k === 'glide') e.classList.add('is-hold'); }

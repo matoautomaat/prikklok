@@ -232,7 +232,8 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     if (!far) rough.set(s, { sdv, W, nz, F, ox, oz }); return { pos, nor, idx, loops };
   }
   // The way out of the land at a place, and the same line cut into even steps.
-  const outward = (s, x, z, e = 0.7) => { const a = s.sd(x + e, z) - s.sd(x - e, z), b = s.sd(x, z + e) - s.sd(x, z - e), l = Math.hypot(a, b) || 1e-6; return [a / l, b / l, Math.min(1, l / (2 * e))]; };
+  const exact = (s, x, z) => s.sd(x, z);
+  const outward = (s, x, z, e = 0.7, sample = exact) => { const a = sample(s, x + e, z) - sample(s, x - e, z), b = sample(s, x, z + e) - sample(s, x, z - e), l = Math.hypot(a, b) || 1e-6; return [a / l, b / l, Math.min(1, l / (2 * e))]; };
   function even(loop, step) { const n = loop.length; let L = 0; const at = [0]; for (let i = 0; i < n; i++) { const a = loop[i], b = loop[(i + 1) % n]; L += Math.hypot(b[0] - a[0], b[1] - a[1]); at.push(L); } const m = Math.max(6, Math.round(L / step)), out = []; let k = 0; for (let i = 0; i < m; i++) { const d = i / m * L; while (at[k + 1] < d) k++; const u = (d - at[k]) / (at[k + 1] - at[k] || 1), a = loop[k], b = loop[(k + 1) % n]; out.push([a[0] + (b[0] - a[0]) * u, a[1] + (b[1] - a[1]) * u]); } out.L = L; return out; }
 
   // Neighbouring islands go into one bundle: one mesh for all their grass, one for all their rock and so on. from, to: at what distance it is drawn
@@ -253,9 +254,12 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   function strew(mat, o, ex, { name, order = 0, runs = null }) { const pad = LEAFY[name] || 0.4, cuts = runs ? runs.map(([a, b]) => ({ from: a, count: b - a, box: boxOf(o.pos, o.idx, a, b, pad) })) : chop(o.pos, o.idx, 16, pad), q = { geo: geom(o.pos, o.nor, o.idx, ex), cuts, on: true }; let l = sown.get(mat); if (!l) sown.set(mat, l = { name, order, list: [] }); l.list.push(q); return q; }
   function settle() { for (const [mat, l] of sown) { const f = new Field(mat, l.list); f.name = l.name; f.renderOrder = l.order; f.receiveShadow = l.name !== 'plant' && l.name !== 'small'; group.add(f); fields.push(f); trash.push(f); } sown = new Map(); }
 
+  // A large flat turtle deck has no hills to triangulate. Keep the same
+  // signed-distance edge and walking surface, and spend detail on the rim.
+  const broadDeck = s => s.flat && !s.ragged && !s.hills?.length && s.x1 - s.x0 > 400;
   function island(s, lands) {
-    const R = dice(s.id * 977 + 5), { pos, nor, idx, loops } = topOf(s), open = s2b.get(s).open, tag = open ? '@' + isles.length : '';
-    if (open) { const f = topOf(s, 1.5, 0.06, true); for (let i = 1; i < f.pos.length; i += 3) f.pos[i] -= 0.05; isles.push({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, far: false, show: [strew(ground(), f, {}, { name: 'land' })] }); } // a little lower, so what lies on it stays on it
+    const R = dice(s.id * 977 + 5), { pos, nor, idx, loops } = topOf(s, broadDeck(s) ? (T.blades ? 1.5 : 2) : T.rim), open = s2b.get(s).open, tag = open ? '@' + isles.length : '';
+    if (open) { const f = topOf(s, broadDeck(s) ? 4 : 1.5, 0.06, true); for (let i = 1; i < f.pos.length; i += 3) f.pos[i] -= 0.05; isles.push({ x0: s.x0, x1: s.x1, z0: s.z0, z1: s.z1, far: false, show: [strew(ground(), f, {}, { name: 'land' })] }); } // a little lower, so what lies on it stays on it
     // the turf hangs over the edge a little: a soft lip under the grass
     add(s2b.get(s), 'land' + tag, pos, nor, idx); pos.length = nor.length = idx.length = 0;
     for (const l of loops) { const base = pos.length / 3, n = l.length; for (const [x, z] of l) { const [ox, oz] = outward(s, x, z, 0.4), y = s.top(x, z); pos.push(x, y, z, x + ox * 0.07, y - 0.09, z + oz * 0.07, x - ox * 0.10, y - 0.30, z - oz * 0.10); const c = 0.55; nor.push(0, 1, 0, ox * 0.8, c, oz * 0.8, ox * 0.9, -0.4, oz * 0.9); }
@@ -267,10 +271,14 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   // where you can walk or run along it, then it draws in and hangs down; where two sides meet it stops, and that is the keel.
   function cliffs(s, loops, lands, R, tag) {
     const away = { pos: [], nor: [], idx: [], extra: { color: [], uv: [] } };
+    // The invisible underside can extend hundreds of metres. Walk its
+    // inward normals over the distance grid made by topOf, at a coarser
+    // spacing. dist still evaluates the exact outline at the waterline.
+    const stride = broadDeck(s) ? 4 : 0.5, sample = broadDeck(s) ? dist : exact;
     let wide = 0; for (const b of s.blobs) wide = Math.max(wide, b[2]); const H = s.flat ? s.h : clamp(wide * 1.12, s.h, 15), usual = Math.min(2.4, H * 0.36), seed = R() * 60;
     for (const loop of loops) { if (loop.length < 8) continue; const l = even(loop, 0.8), n = l.length, line = [];
       for (const [x, z] of l) { const [ox, oz] = outward(s, x, z, 0.8), y = s.top(x, z), p = { x, z, y, ox, oz, xs: [x], zs: [z], keep: usual, max: 0 }; let a = x, b = z;
-        while (p.max < wide) { const [u, v, g] = outward(s, a, b, 0.8); if (g < 0.4) break; a -= u * 0.5; b -= v * 0.5; if (s.sd(a, b) > -p.max * 0.35) break; p.xs.push(a); p.zs.push(b); p.max += 0.5; }
+        while (p.max < wide) { const [u, v, g] = outward(s, a, b, 0.8, sample); if (g < 0.4) break; a -= u * stride; b -= v * stride; if (sample(s, a, b) > -p.max * 0.35) break; p.xs.push(a); p.zs.push(b); p.max += stride; }
         for (const o of lands) if (o !== s && o.sd(x + ox * 0.7, z + oz * 0.7) < 0.5) { const t = o.top(x + ox * 0.7, z + oz * 0.7); if (t < y - 0.5 && t > y - H - 3) p.keep = Math.max(p.keep, Math.min(y - t + 0.5, H - 0.4)); }
         line.push(p); }
       const keep = line.map((p, i) => { let k = 0; for (let j = -4; j <= 4; j++) k = Math.max(k, line[(i + j + n) % n].keep - Math.abs(j) * 0.3); return k; }); line.forEach((p, i) => { p.keep = Math.max(p.keep, keep[i]); });
@@ -279,7 +287,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
       const many = Math.max(1, Math.round(l.L / 12)), su = n / (12 * many), shift = Math.floor(R() * n), e = [0, 0, 0], at = (u, v, h, out) => { const f = ((u * su + shift) % n + n) % n, i = Math.floor(f), t = f - i, A = line[i % n], B = line[(i + 1) % n], k = A.keep * (1 - t) + B.keep * t, mx = A.max * (1 - t) + B.max * t, way = reach;
         const S = H - k + way * 0.72, q = v < 4 ? v : 4 + (v - 4) * Math.max(1, (S + k - 4) / 5), over = Math.max(0, q - k), w = Math.min(1, over / S); let ins = way * Math.pow(w, 1.22), d = q < k ? q : k + (H - k) * Math.pow(w, 0.92); let past = 0; if (ins > mx) { ins = mx; past = 0.35; // a little past the middle: no gap where two sides meet
           d = k + (H - k) * Math.pow(Math.pow(mx / way, 1 / 1.22), 0.92); }
-        const go = P => { const g = Math.min(ins, P.max) * 2, j = Math.floor(g), r = g - j, j1 = Math.min(j + 1, P.xs.length - 1); e[0] = P.xs[j] * (1 - r) + P.xs[j1] * r; e[1] = P.zs[j] * (1 - r) + P.zs[j1] * r; }; go(A); let x = e[0] * (1 - t), z = e[1] * (1 - t); go(B); x += e[0] * t; z += e[1] * t;
+        const go = P => { const g = Math.min(ins, P.max) / stride, j = Math.floor(g), r = g - j, j1 = Math.min(j + 1, P.xs.length - 1); e[0] = P.xs[j] * (1 - r) + P.xs[j1] * r; e[1] = P.zs[j] * (1 - r) + P.zs[j1] * r; }; go(A); let x = e[0] * (1 - t), z = e[1] * (1 - t); go(B); x += e[0] * t; z += e[1] * t;
         const low = smooth(k - 0.4, k + 1.2, d), swell = 0.75 + 0.5 * Math.sin(f * 0.31 + seed) * Math.sin(f * 0.13 + seed * 2), hh = v < 0.05 ? -0.06 : (clamp(h * 0.35, -0.15, 0.12) * (1 - low) + h * swell * low) * (1 - 0.75 * smooth(0.5, 1, ins / Math.max(mx, 0.5))) - past;
         out[0] = x + (A.ox * (1 - t) + B.ox * t) * hh; out[1] = (A.y * (1 - t) + B.y * t) - 0.10 - d * (1 + 0.20 * low * Math.sin(x * 0.62 + seed) * Math.cos(z * 0.55 - seed)); out[2] = z + (A.oz * (1 - t) + B.oz * t) * hh; out[3] = d / H; };
       const make = (cloth, name) => { const up = name === 'cliff' ? 0 : name === 'cliff_only' && !tag ? 0 : 0.09;  const C = cloth.attributes.position, uvs = cloth.attributes.uv, ix = cloth.index, one = weld(cloth), pos = [], nor = [], col = [], uv = [], idx = [], V = [], A = new THREE.Vector3(), B = new THREE.Vector3(), spot = [], id = []; // every corner once (it is flat all the same, see the paint), so a quarter of the memory and of the work
@@ -316,7 +324,7 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
     const R = dice(C.seed * 17 + 3), out = [], others = C.solids.filter(s => s.kind !== 'land'), free = (x, z, y, r) => { for (const o of others) if (Math.hypot(o.x - x, o.z - z) < r + (o.r || Math.max(o.hx, o.hz)) && Math.abs(o.y - y) < 3.5) return false; for (const f of C.falls) if (Math.hypot(f.x - x, f.z - z) < f.w * 0.6 + r) return false; return true; };
     for (const s of lands) { if (s.flat) continue; for (const loop of loops.get(s)) { for (const [x, z] of even(loop, 1.7)) { if (R() > 0.62 * T.wild) continue; const [ox, oz] = outward(s, x, z, 0.8), y = s.top(x, z), k = 0.42 + R() * 0.5, d = k * 1.02 + 0.1 + R() * R() * 2.2; if (!free(x + ox, z + oz, y, 1.0) || lands.some(o => o !== s && o.sd(x + ox, z + oz) < 1 && o.top(x, z) < y)) continue; out.push(['bush', x + ox * 0.05, y - d, z + oz * 0.05, R() * TAU, k, k, k]); }
         for (const [x, z] of even(loop, 11)) { if (R() > 0.7 * T.wild) continue; const [ox, oz] = outward(s, x, z, 0.8), o = 1.2 + R() * 2.2, k = 0.7 + R() * 1.3, y = s.top(x, z) - 3.2 - R() * 4; if (free(x + ox * o, z + oz * o, y, 2) && !lands.some(q => q !== s && q.sd(x + ox * o, z + oz * o) < 1.5)) out.push([R() < 0.5 ? 'rock_c' : 'rock_a', x + ox * o, y, z + oz * o, R() * TAU, k * 0.6, k * 0.9, k * 0.6]); } } }
-    for (const v of C.water) { if (!v.land) continue; for (const [bx, bz, r] of v.blobs) { const n = Math.round(r * 5); for (let i = 0; i < n; i++) { const a = i / n * TAU + R() * 0.2; let x = 0, z = 0, d = 9; for (let q = r * 0.5; q < r + 1.5; q += 0.08) { x = v.x + bx + Math.cos(a) * q; z = v.z + bz + Math.sin(a) * q; d = shoreOf(v, x, z); if (d < 0.03) break; } if (Math.abs(d) > 0.2 || !free(x, z, v.y, 0.4)) continue; const k = 0.20 + R() * R() * 0.42; if (R() < 0.62) out.push(['rock_c', x, v.y - 0.10 * k - 0.05, z, R() * TAU, k, k * (0.8 + R() * 0.5), k]); else if (R() < 0.35) out.push(['reeds', x, v.y - 0.1, z, R() * TAU, 0.6 + R() * 0.4, 0.55 + R() * 0.45, 0.6 + R() * 0.4]); } } }
+    for (const v of [...C.water, ...(C.shore || [])]) { if (!v.land) continue; for (const [bx, bz, r] of v.blobs) { if (r < 0.6) continue; const n = Math.round(r * 5); for (let i = 0; i < n; i++) { const a = i / n * TAU + R() * 0.2; let x = 0, z = 0, d = 9; for (let q = r * 0.5; q < r + 1.5; q += 0.08) { x = v.x + bx + Math.cos(a) * q; z = v.z + bz + Math.sin(a) * q; d = shoreOf(v, x, z); if (d < 0.03) break; } if (Math.abs(d) > 0.2 || !free(x, z, v.y, 0.4)) continue; const k = 0.20 + R() * R() * 0.42; if (R() < 0.62) out.push(['rock_c', x, v.y - 0.10 * k - 0.05, z, R() * TAU, k, k * (0.8 + R() * 0.5), k]); else if (R() < 0.35) out.push(['reeds', x, v.y - 0.1, z, R() * TAU, 0.6 + R() * 0.4, 0.55 + R() * 0.45, 0.6 + R() * 0.4]); } } }
     return out;
   }
 
@@ -325,24 +333,41 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
   const waterSd = (w, x, z) => { let d = 1e9; for (const [bx, bz, r] of w.blobs) { const e = Math.hypot(x - w.x - bx, z - w.z - bz) - r, u = Math.max(2 - Math.abs(d - e), 0) / 2; d = Math.min(d, e) - u * u * 0.5; } return d; };
   function chart(C, lands, sizes) {
     let x0 = 1e9, x1 = -1e9, z0 = 1e9, z1 = -1e9; for (const s of lands) { x0 = Math.min(x0, s.x0 - 1); x1 = Math.max(x1, s.x1 + 1); z0 = Math.min(z0, s.z0 - 1); z1 = Math.max(z1, s.z1 + 1); }
-    if (x1 < x0) { x0 = z0 = 0; x1 = z1 = 1; } const q = Math.min(4, 2047 / Math.max(x1 - x0, z1 - z0)), w = Math.ceil((x1 - x0) * q), h = Math.ceil((z1 - z0) * q), f = [0, 1, 2, 3].map(k => new Float32Array(w * h).fill(k === 2 ? -1 : 9)), [path, thing, edge, wet] = f;
+    if (x1 < x0) { x0 = z0 = 0; x1 = z1 = 1; } const q = Math.min(4, (!T.blades && C.park ? 1023 : 2047) / Math.max(x1 - x0, z1 - z0)), w = Math.ceil((x1 - x0) * q), h = Math.ceil((z1 - z0) * q), f = [0, 1, 2, 3].map(k => new Float32Array(w * h).fill(k === 2 ? -1 : 9)), [path, thing, edge, wet] = f;
     const each = (a, b, c, d, fn) => { const i0 = Math.max(0, Math.floor((a - x0) * q)), i1 = Math.min(w - 1, Math.ceil((b - x0) * q)), j0 = Math.max(0, Math.floor((c - z0) * q)), j1 = Math.min(h - 1, Math.ceil((d - z0) * q)); for (let j = j0; j <= j1; j++) for (let i = i0; i <= i1; i++) fn(j * w + i, x0 + (i + 0.5) / q, z0 + (j + 0.5) / q); };
     const landAt = (x, z, y) => { let best = null, d = 1e9; for (const s of lands) if (x > s.x0 && x < s.x1 && z > s.z0 && z < s.z1 && s.sd(x, z) < 0.6) { const e = Math.abs(s.top(x, z) - y); if (e < d) { d = e; best = s; } } return best; };
     for (const s of lands) each(s.x0, s.x1, s.z0, s.z1, (i, x, z) => { const d = -dist(s, x, z); if (d > edge[i]) edge[i] = d; });
     for (const p of C.paths) for (let k = 0; k < p.pts.length - 1; k++) { const [ax, az] = p.pts[k], [bx, bz] = p.pts[k + 1], dx = bx - ax, dz = bz - az, L = dx * dx + dz * dz || 1, m = p.w / 2 + 2; each(Math.min(ax, bx) - m, Math.max(ax, bx) + m, Math.min(az, bz) - m, Math.max(az, bz) + m, (i, x, z) => { const u = clamp(((x - ax) * dx + (z - az) * dz) / L, 0, 1), d = Math.hypot(x - ax - dx * u, z - az - dz * u) - p.w / 2; if (d < path[i]) path[i] = d; }); }
+    const road = C.bare?.length ? path.slice() : path; for (const b of C.bare || []) each(b.x - b.r - 1, b.x + b.r + 1, b.z - b.r - 1, b.z + b.r + 1, (i, x, z) => { const d = Math.max(-0.15, Math.hypot(x - b.x, z - b.z) - b.r); if (d < path[i]) path[i] = d; }); // trodden earth (echo/habitat/ground.js): no grass, and no paving
     const stand = (x, z, yaw, hx, hz, r) => { const R = (r || Math.hypot(hx, hz)) + 2, c = Math.cos(yaw), n = Math.sin(yaw); each(x - R, x + R, z - R, z + R, (i, px, pz) => { const a = px - x, b = pz - z; let d; if (r) d = Math.hypot(a, b) - r; else { const u = Math.abs(a * c - b * n) - hx, v = Math.abs(a * n + b * c) - hz; d = Math.hypot(Math.max(u, 0), Math.max(v, 0)) + Math.min(Math.max(u, v), 0); } if (d < thing[i]) thing[i] = d; }); };
     for (const s of C.solids) { if (s.kind === 'land' || s.move || s.rail) continue; let l = null, t = 0; const c = Math.cos(s.yaw || 0), q = Math.sin(s.yaw || 0); // its middle may hang over the edge while an end rests on the grass
       for (const [a, b] of [[0, 0], [-0.8, 0], [0.8, 0], [0, -0.8], [0, 0.8]]) { const u = a * (s.r || s.hx), v = b * (s.r || s.hz), x = s.x + u * c + v * q, z = s.z - u * q + v * c; if ((l = landAt(x, z, s.y - s.h / 2))) { t = l.top(x, z); break; } }
       if (!l) continue; const low = (s.kind === 'ramp' ? Math.min(s.y0, s.y1) : s.y) - s.h; if (low < t + 0.45 && s.y > t - 0.3) stand(s.x, s.z, s.yaw || 0, s.hx, s.hz, s.kind === 'cyl' ? s.r : 0); }
     for (const d of C.decor) { const p = sizes[d.name], k = d.s || 1; if (p && !NATURE.includes(d.name)) { if (p.r || p.hx) stand(d.x, d.z, d.yaw || 0, (p.hx || 0) * k, (p.hz || 0) * k, p.hx ? 0 : p.r * k); } else if (FOOT[d.name]) stand(d.x, d.z, 0, 0, 0, FOOT[d.name] * k); }
-    for (const v of C.water) { let R = 0; for (const [bx, bz, r] of v.blobs) R = Math.max(R, Math.hypot(bx, bz) + r); R += 3; const l = landAt(v.x + v.blobs[0][0], v.z + v.blobs[0][1], v.y); v.land = l; each(v.x - R, v.x + R, v.z - R, v.z + R, (i, x, z) => { const d = -shoreOf(v, x, z); if (d < wet[i] && !(C.fall && lands.some(s => s !== l && s.y > v.y + 9 && s.sd(x, z) < 0.6))) wet[i] = d; }); } // (the castle: a lake far below makes no beach on the isle above it)
+    for (const v of [...C.water, ...(C.shore || [])]) { // C.shore: sand without water
+      // A river can run a long way from its origin. Cover its actual banks
+      // plus two metres of smooth blending and two of shoreline texture.
+      let left = Infinity, right = -Infinity, near = Infinity, far = -Infinity;
+      for (const [x, z, r] of v.blobs) {
+        left = Math.min(left, x - r); right = Math.max(right, x + r);
+        near = Math.min(near, z - r); far = Math.max(far, z + r);
+      }
+      const l = v.land = landAt(v.x + v.blobs[0][0], v.z + v.blobs[0][1], v.y);
+      each(v.x + left - 4, v.x + right + 4, v.z + near - 4, v.z + far + 4, (i, x, z) => {
+        // e8 saturates at 2 m. Terrain slope can only make this point drier.
+        const d = waterSd(v, x, z);
+        if (d >= 2 || d >= wet[i]) return;
+        const bank = -shoreOf(v, x, z, -d);
+        if (bank < wet[i] && !(C.fall && lands.some(s => s !== l && s.y > v.y + 9 && s.sd(x, z) < 0.6))) wet[i] = bank;
+      });
+    }
     const px = new Uint8Array(w * h * 4), e8 = v => clamp((v / 4 + 0.5) * 255, 0, 255); for (let i = 0; i < w * h; i++) { px[i * 4] = e8(path[i]); px[i * 4 + 1] = e8(thing[i]); px[i * 4 + 2] = clamp(edge[i] / 4 * 255, 0, 255); px[i * 4 + 3] = e8(wet[i]); }
     const t = own(new THREE.DataTexture(px, w, h)); t.magFilter = t.minFilter = THREE.LinearFilter; t.needsUpdate = true; N.nMap.value = t; N.nBox.value.set(x0, z0, q / w, q / h);
     const get = (a, x, z) => { const u = clamp((x - x0) * q - 0.5, 0, w - 1.01), v = clamp((z - z0) * q - 0.5, 0, h - 1.01), i = Math.floor(u), j = Math.floor(v), s = u - i, r = v - j, k = j * w + i; return (a[k] * (1 - s) + a[k + 1] * s) * (1 - r) + (a[k + w] * (1 - s) + a[k + w + 1] * s) * r; };
-    return { path: (x, z) => get(path, x, z), thing: (x, z) => get(thing, x, z), wet: (x, z) => get(wet, x, z), edge: (x, z) => get(edge, x, z), landAt };
+    return { path: (x, z) => get(path, x, z), road: (x, z) => get(road, x, z), thing: (x, z) => get(thing, x, z), wet: (x, z) => get(wet, x, z), edge: (x, z) => get(edge, x, z), landAt };
   }
   // metres from the shore into the water: where the blobs end, or where the hollow in the land comes up out of it
-  function shoreOf(v, x, z) { const a = -waterSd(v, x, z), l = v.land; if (!l) return a; const t = l.top(x, z), e = 0.2, g = Math.hypot(l.top(x + e, z) - l.top(x - e, z), l.top(x, z + e) - l.top(x, z - e)) / (2 * e), deep = v.y - t; return deep > -0.06 && g < 0.04 ? a : Math.min(a, deep / Math.max(0.16, g)); }
+  function shoreOf(v, x, z, a = -waterSd(v, x, z)) { const l = v.land; if (!l) return a; const t = l.top(x, z), e = 0.2, g = Math.hypot(l.top(x + e, z) - l.top(x - e, z), l.top(x, z + e) - l.top(x, z - e)) / (2 * e), deep = v.y - t; return deep > -0.06 && g < 0.04 ? a : Math.min(a, deep / Math.max(0.16, g)); }
 
   // ---------------------------------------------------------------- grass and flowers
   // A tuft: broad soft blades that lean outwards. y is 0 at the root and 1 at the longest tip.
@@ -386,14 +411,27 @@ float sp = texture2D(nNoise, p * 2.7 + vec2(t * 0.05, -t * 0.03)).a * texture2D(
         // a loose grid, every point pushed about: each stone is the ground that lies nearest to its own point.
         // One grid for the whole garden, and each stone once: where two paths meet they share their stones
         const i0 = Math.floor(x0 / step), i1 = Math.ceil(x1 / step), j0 = Math.floor(z0 / rise), j1 = Math.ceil(z1 / rise), luck = (i, j, k) => { const v = Math.sin(i * 127.1 + j * 311.7 + k * 74.7) * 43758.5453; return v - Math.floor(v); }, at = (i, j) => [(i + 0.5 * (j & 1) + 0.5 + (luck(i, j, 1) - 0.5) * 0.62) * step, (j + 0.5 + (luck(i, j, 2) - 0.5) * 0.62) * rise, luck(i, j, 3)];
-        for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const own = i + ' ' + j; if (laid.has(own)) continue; const [cx, cz, r] = at(i, j), d = map.path(cx, cz); if (d > -0.18 + r * 0.42 || (d > -0.35 && r > 0.72) || s.sd(cx, cz) > -0.5 || map.thing(cx, cz) < 0.35 || map.wet(cx, cz) < 0.35) continue; const near = map.landAt(cx, cz, s.y); if (near !== s) continue;
+        for (let j = j0; j < j1; j++) for (let i = i0; i < i1; i++) { const own = i + ' ' + j; if (laid.has(own)) continue; const [cx, cz, r] = at(i, j), d = map.road(cx, cz); if (d > -0.18 + r * 0.42 || (d > -0.35 && r > 0.72) || s.sd(cx, cz) > -0.5 || map.thing(cx, cz) < 0.35 || map.wet(cx, cz) < 0.35) continue; const near = map.landAt(cx, cz, s.y); if (near !== s) continue;
           let poly = [[-0.9, -0.9], [-0.9, 0.9], [0.9, 0.9], [0.9, -0.9]]; for (let b = -2; b <= 2; b++) for (let a = -2; a <= 2; a++) { if (!a && !b) continue; const q = at(i + a, j + b), vx = q[0] - cx, vz = q[1] - cz, L = Math.hypot(vx, vz), h = L / 2 - 0.035 - r * 0.02, ux = vx / L, uz = vz / L, out = []; for (let k = 0; k < poly.length; k++) { const A = poly[k], B = poly[(k + 1) % poly.length], da = A[0] * ux + A[1] * uz - h, db = B[0] * ux + B[1] * uz - h; if (da <= 0) out.push(A); if ((da < 0) !== (db < 0)) { const t = da / (da - db); out.push([A[0] + (B[0] - A[0]) * t, A[1] + (B[1] - A[1]) * t]); } } poly = out; if (poly.length < 3) break; }
           if (poly.length < 3) continue; const soft = []; for (let k = 0; k < poly.length; k++) { const A = poly[k], B = poly[(k + 1) % poly.length], l = Math.hypot(B[0] - A[0], B[1] - A[1]); if (l < 0.10) { soft.push([(A[0] + B[0]) / 2, (A[1] + B[1]) / 2]); continue; } const c = Math.min(0.28, 0.09 / l); soft.push([A[0] + (B[0] - A[0]) * c, A[1] + (B[1] - A[1]) * c], [B[0] + (A[0] - B[0]) * c, B[1] + (A[1] - B[1]) * c]); }
           let area = 0; for (let k = 0; k < soft.length; k++) { const A = soft[k], B = soft[(k + 1) % soft.length]; area += A[0] * B[1] - A[1] * B[0]; } if (Math.abs(area) < 0.24) continue; laid.add(own); const n = soft.length, o = pos.length / 3, tone = 0.86 + R() * 0.22, warm = (R() - 0.5) * 0.08, ou = R() * 3, ov = R() * 3, turn = R() * 6.28, ct = Math.cos(turn), st = Math.sin(turn), mid = soft.reduce((v, [a, b]) => v + s.top(cx + a, cz + b), 0) / n, lift = 0.014 + r * 0.012 + clamp(s.top(cx, cz) - mid, 0, 0.05), tilt = [(R() - 0.5) * 0.018, (R() - 0.5) * 0.018];
+          // Phone paving only uses the top. Do not construct and throw
+          // away the bevels, wall indices or underside for every stone.
+          if (!T.blades) {
+            const f = P.length / 3;
+            for (let k = 0; k < n; k += 2) {
+              const [a, b] = soft[k], x = cx + a * 0.95, z = cz + b * 0.95;
+              P.push(x, s.top(x, z) + lift + (a * tilt[0] + b * tilt[1]), z);
+              M.push(0, 1, 0); K.push(tone * (1 + warm), tone, tone * (1 - warm));
+              U.push(ou + (a * ct - b * st) * 0.42, ov + (a * st + b * ct) * 0.42);
+            }
+            for (let k = 1; k < Math.ceil(n / 2) - 1; k++) I.push(f, f + (area > 0 ? k + 1 : k), f + (area > 0 ? k : k + 1));
+            continue;
+          }
           for (const [k, sc, dy, sh] of T.fine ? [[0, 0.93, 0, 1], [1, 1, -0.018, 0.86], [2, 1.02, -0.07, 0.42]] : [[0, 0.95, 0, 1], [2, 1.02, -0.06, 0.50]]) for (const [a, b] of soft) { const x = cx + a * sc, z = cz + b * sc; pos.push(x, s.top(x, z) + lift + dy + (k ? 0 : a * tilt[0] + b * tilt[1]), z); const l = Math.hypot(a, b) || 1, up = k === 0 ? 1 : k === 1 ? 0.72 : 0.2, side = Math.sqrt(1 - up * up); nor.push(a / l * side, up, b / l * side); uv.push(ou + (a * ct - b * st) * 0.42, ov + (a * st + b * ct) * 0.42); const e = tone * sh; col.push(e * (1 + warm), e, e * (1 - warm)); }
           { const f = P.length / 3; let m = 0; for (let k = 0; k < n; k += 2) { m++; for (let c = 0; c < 3; c++) { P.push(pos[(o + k) * 3 + c]); M.push(c === 1 ? 1 : 0); K.push(col[(o + k) * 3 + c]); } U.push(uv[(o + k) * 2], uv[(o + k) * 2 + 1]); } for (let k = 1; k < m - 1; k++) I.push(f, f + (area > 0 ? k + 1 : k), f + (area > 0 ? k : k + 1)); }
           for (let k = 1; k < n - 1; k++) idx.push(o, o + (area > 0 ? k + 1 : k), o + (area > 0 ? k : k + 1)); for (let ring = 0; ring < (T.fine ? 2 : 1); ring++) for (let k = 0; k < n; k++) { const a = o + ring * n + k, b = o + ring * n + (k + 1) % n; if (area > 0) idx.push(a, b, a + n, b, b + n, a + n); else idx.push(a, a + n, b, b, a + n, b + n); } } }
-      if (idx.length) { if (T.blades) add(s2b.get(s), 'path', pos, nor, idx, { uv, color: col }); add(s2b.get(s), 'path_lo', P, M, I, { uv: U, color: K }); } }
+      if (I.length) { if (T.blades) add(s2b.get(s), 'path', pos, nor, idx, { uv, color: col }); add(s2b.get(s), 'path_lo', P, M, I, { uv: U, color: K }); } }
   }
 
   // ---------------------------------------------------------------- water, falls, mist

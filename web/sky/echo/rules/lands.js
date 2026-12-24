@@ -20,7 +20,7 @@ export const LANDS = {
   ], FINDS: [
     { id: 'cs_f_castle1', area: 'castle', kind: 'dumpling', x: 6, y: 2.3, z: 2.4 },
     { id: 'cs_f_castle2', area: 'castle', kind: 'dumpling', x: 12, y: 3.4, z: 0.4 },
-    { id: 'cs_f_castle3', area: 'castle', kind: 'crystal', x: 10.2, y: 34.6, z: -17.6 },
+    { id: 'cs_f_castle3', area: 'castle', kind: 'crystal', x: 10.2, y: 33.9, z: -17.6 },
     { id: 'cs_f_castle4', area: 'castle', kind: 'shard', x: -29.95, y: 46.2, z: -20.64 },
     { id: 'cs_f_castle5', area: 'castle', kind: 'dumpling', x: -24.9, y: 55.4, z: -15.9 },
     { id: 'cs_f_castle6', area: 'castle', kind: 'crystal', x: -28, y: 64, z: -26 },
@@ -73,4 +73,5 @@ export const LANDS = {
     { id: 'pk_f_peak14', area: 'camp', kind: 'chest', x: -9, y: 126.05, z: -18 },
     { id: 'pk_f_peak15', area: 'camp', kind: 'crystal', x: -26.01, y: 46.05, z: 19.55 },
   ] },
+  park: { HOMES: [], FINDS: [] },
 };

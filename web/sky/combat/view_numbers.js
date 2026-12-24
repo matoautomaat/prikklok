@@ -1,0 +1,57 @@
+// The numbers that jump out of a blow, and the two life bars that feel it too. Beside the animal, never over its face; a new one
+// pushes the older ones up. Its own clock: the last number of a fight also gets to fly.
+import { BY_ID } from '../echo/rules/species.js';
+
+const LIFE = 820, SLOTS = 10, KEEP = 21; // ms; how many at once; pixels between two of a stack
+export const classOf = e => e.type !== 'hit' ? '' : e.crit ? 'crit' : e.broke || e.tier === 'heavy' ? 'heavy' : e.tier === 'third' ? 'third' : e.tier === 'tick' ? 'tick' : e.braced ? 'braced' : '';
+// How big at this moment (0..1 of its life): out in one jump, a little too far, then it stands.
+export const pop = u => u < .07 ? .35 + 1.05 * (u / .07) : u < .19 ? 1.4 - .4 * (u - .07) / .12 : 1;
+
+export function createNumbers({ field, camera, settings, clock = () => performance.now() }) {
+  const at = camera.position.clone(), list = []; let turn = 0;
+  // Away from the one who strikes when he stands beside it in the picture; otherwise left and right in turn.
+  function aside(e) {
+    const f = e.from; if (f) { const x = at.set(e.x, e.y + .6, e.z).project(camera).x - at.set(f.x, f.y + .6, f.z).project(camera).x; if (Math.abs(x) > .1) return x > 0 ? 1 : -1; }
+    return turn++ % 2 ? 1 : -1;
+  }
+  function add(e) {
+    if (!e.amount || !['hit', 'hurt', 'heal', 'shield'].includes(e.type)) return;
+    const now = clock(), kind = classOf(e), id = e.type === 'hit' ? e.to?.id : e.type;
+    // Burning ticks beside a burning number: count on in the one that is still there.
+    const same = kind === 'tick' && list.find(m => m.id === id && m.kind === 'tick' && now - m.start < 260);
+    if (same) { same.sum += e.amount; same.el.textContent = Math.ceil(same.sum); return; }
+    let m = list.length < SLOTS ? null : list.reduce((a, b) => a.start < b.start ? a : b);
+    if (!m) { const el = document.createElement('span'); field.append(el); list.push(m = { el }); }
+    const s = e.to && BY_ID[e.to.species]?.stages[e.to.stage ? 1 : 0], side = e.type === 'hit' ? list.find(o => o !== m && o.id === id && now - o.start < 420)?.side || aside(e) : 1;
+    for (const o of list) if (o !== m && o.id === id && o.side === side && now - o.start < LIFE) o.up += KEEP + (kind === 'crit' ? 7 : 0);
+    m.el.className = 'rt-number ' + e.type + (kind ? ' ' + kind : '');
+    m.el.textContent = (e.type === 'heal' ? '+' : e.type === 'shield' ? '◇' : '') + Math.ceil(e.amount);
+    Object.assign(m, { id, kind, side, sum: e.amount, start: now, up: 0, lift: 0, under: 0, x: e.x, y: e.y + (e.type === 'hit' ? (e.boss ? 1.3 : (s?.size || 1) * .62) : 1.2), z: e.z, r: e.type === 'hit' ? e.to?.boss ? 1.1 : s?.r || .5 : .42 });
+  }
+  function draw(cw, ch, busy) {
+    const now = clock(), P = camera.projectionMatrix.elements[5];
+    for (const m of list) {
+      const u = (now - m.start) / LIFE; if (!(u < 1)) { m.el.hidden = true; continue; }
+      const far = Math.max(.5, at.set(m.x, m.y, m.z).distanceTo(camera.position)); at.project(camera);
+      m.el.hidden = at.z > 1 || at.z < -1; if (m.el.hidden) continue;
+      m.lift += (m.up - m.lift) * .3;
+      const beside = Math.min(cw * .2, m.r * P * ch / 2 / far) + 20, ease = 1 - (1 - Math.min(1, u * 1.7)) ** 3;
+      const x = Math.min(cw - 24, Math.max(24, (1 + at.x) * cw / 2 + m.side * (beside + (settings.reduced ? 0 : 10 * ease))));
+      // Under the top bar an older one cannot go higher: then the newer ones wait below it instead of on top of it.
+      let above = 0; for (const o of list) if (o !== m && o.id === m.id && o.side === m.side && o.start < m.start && now - o.start < LIFE) above += KEEP + 3;
+      m.under += (above - m.under) * (above > m.under ? 1 : .2);
+      const y = Math.max(84 + m.under, (1 - at.y) * ch / 2 - m.lift - (settings.reduced ? 8 : 30 * ease));
+      if (busy?.(x, y)) { m.el.hidden = true; continue; }
+      m.el.style.transform = 'translate(-50%,-50%) translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px) scale(' + (settings.reduced ? 1 : pop(u)).toFixed(2) + ')';
+      m.el.style.opacity = Math.min(1, (1 - u) * 3.4).toFixed(2);
+    }
+  }
+  return { add, draw, clear() { for (const m of list) { m.el.hidden = true; m.start = -1e6; } } };
+}
+// A pale piece stays behind in the bar and only then runs after it, so you see how much one blow took (<u> in interface.js,
+// the waiting is in the css). The bar shivers with it.
+export function jolt(bar, e, settings) {
+  if (settings.reduced || settings.shake === false || !bar.animate || e.tier === 'tick') return;
+  const k = e.type === 'hurt' || e.broke || e.tier === 'heavy' || e.crit ? 4 : e.tier === 'third' ? 3 : 1.6;
+  bar.animate([0, k, -k * .8, k * .45, 0].map(x => ({ transform: `translateX(${x}px)` })), { duration: 60 + k * 45, easing: 'ease-out' });
+}

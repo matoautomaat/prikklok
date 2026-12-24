@@ -11,6 +11,7 @@
 import { WEAR_ID, SLOTS } from './rules/wear.js';
 
 export const STEP = 250, KEEP = 5000, LOST = 14000, MOST = 12, BUDGET = 50; // ms between two places, ms between two signs of life when you stand still, ms without a sign and somebody is gone, people at once, messages a second for everybody together
+const AXES = [['x', 'vx'], ['y', 'vy'], ['z', 'vz']];
 const MARKS = ['ground', 'glide', 'slide', 'vine', 'rail', 'dive', 'climb', 'sinking', 'flip', 'lift'], DOES = ['', 'wave', 'sit'], WHO = ['lan', 'bo', 'xin', 'asami', 'masker'];
 const num = (v, a, b) => (typeof v === 'number' && Number.isFinite(v) ? Math.min(b, Math.max(a, v)) : null), isObj = o => !!o && typeof o === 'object' && !Array.isArray(o), wrap = a => a - Math.PI * 2 * Math.round(a / (Math.PI * 2));
 const idOf = v => (typeof v === 'string' && /^[a-z0-9]{8,12}$/.test(v) ? v : null);
@@ -31,22 +32,61 @@ export function unpack(a) {
 
 // Where somebody is between two places we heard of. We look a little in the past, so there is always a next one to go to; how far follows from how often they come.
 export function createTrack() {
-  const L = []; let off = null, late = 400, seen = null;
+  const L = []; let off = null, late = 350, played = 0, stamp = null, predictedAt = -1, predictedY = 0;
   return {
     get empty() { return !L.length; }, get late() { return late; },
-    add(list, now) { // now: when it came in, on our own clock
-      for (const q of list) { const l = L.at(-1); if (l && q.t <= l.t) continue; L.push(q); } while (L.length > 40) L.shift(); const l = L.at(-1); if (!l) return; const o = now - l.t; off = off == null ? o : o < off ? o : off + Math.min(o - off, 1500) * 0.02; /* their clock against ours: the quickest message tells it best */
-      const gap = seen == null ? 0 : now - seen; seen = now; const want = Math.min(4000, Math.max(320, (gap < KEEP - 800 ? gap : STEP) + 90 + (o - off) * 0.7)); late += (want - late) * (want > late ? 0.5 : 0.08);
+    add(list, now, period = STEP) {
+      const prev = L.at(-1);
+      for (const q of list) { const l = L.at(-1); if (!l || q.t > l.t) L.push(q); }
+      const l = L.at(-1);
+      if (prev === l) return; // A duplicate or reordered batch tells us nothing about the delay.
+      while (L.length > 40) L.shift();
+      const o = now - l.t;
+      off = off == null ? o : o < off ? o : off + Math.min(o - off, 1500) * 0.02;
+      // Standing still suppresses messages for up to five seconds. Buffer
+      // one scheduled broadcast plus jitter, independent of that silence.
+      // Sends happen only at sample ticks, including in crowded rooms.
+      const interval = Math.ceil((period - 8) / STEP) * STEP;
+      const want = Math.min(4000, interval + 60 + Math.min(160, (o - off) * 0.7));
+      late += (want - late) * (want > late ? 0.5 : 0.12);
     },
     at(now, o = {}) {
-      if (!L.length) return null; const t = now - off - late; let i = L.length - 1; while (i > 0 && L[i].t > t) i--; const a = L[i], b = L[i + 1]; let m = a, stop = 0;
-      Object.assign(o, { x: a.x, y: a.y, z: a.z, yaw: a.yaw, vx: a.vx, vy: a.vy, vz: a.vz });
+      if (!L.length) return null;
+      const goal = now - off - late, dt = now - stamp;
+      // A late packet must not rewind the player. Ease into clock changes
+      // over several frames, then resync directly after a suspended tab.
+      const t = stamp == null || dt < 0 || dt > 1000 ? goal : Math.max(played + dt * 0.85, Math.min(played + dt * 1.12, goal));
+      played = t; stamp = now;
+      let i = L.length - 1; while (i > 0 && L[i].t > t) i--; const a = L[i], b = L[i + 1]; let m = a, stop = 0;
+      o.x = a.x; o.y = a.y; o.z = a.z; o.yaw = a.yaw; o.vx = a.vx; o.vy = a.vy; o.vz = a.vz;
       if (b && t > a.t) {
         const h = (b.t - a.t) / 1000, u = (t - a.t) / 1000 / h, far = Math.hypot(b.x - a.x, b.y - a.y, b.z - a.z); if (u > 0.5) m = b;
         if (far > 24 * h + 3) { if (u > 0.5) Object.assign(o, { x: b.x, y: b.y, z: b.z, yaw: b.yaw, vx: b.vx, vy: b.vy, vz: b.vz }); } // a cloud took them along: there at once
-        else { const u2 = u * u, u3 = u2 * u, k1 = 3 * u2 - 2 * u3, w = h > 0.6 ? 0 : h, m0 = (u3 - 2 * u2 + u) * w, m1 = (u3 - u2) * w; for (const [p, v] of [['x', 'vx'], ['y', 'vy'], ['z', 'vz']]) { o[p] = w ? a[p] * (1 - k1) + b[p] * k1 + a[v] * m0 + b[v] * m1 : a[p] + (b[p] - a[p]) * u; o[v] = a[v] + (b[v] - a[v]) * u; } o.yaw = wrap(a.yaw + wrap(b.yaw - a.yaw) * u); }
+        else {
+          const u2 = u * u, u3 = u2 * u, k1 = 3 * u2 - 2 * u3;
+          // A slow frame advances physics less than the clock on the phone.
+          // Across a long gap, velocities would bow the path past both samples.
+          const w = h > 0.35 ? 0 : h, m0 = (u3 - 2 * u2 + u) * w, m1 = (u3 - u2) * w;
+          for (const [p, v] of AXES) {
+            o[p] = w ? a[p] * (1 - k1) + b[p] * k1 + a[v] * m0 + b[v] * m1 : a[p] + (b[p] - a[p]) * u;
+            o[v] = a[v] + (b[v] - a[v]) * u;
+          }
+          // A late sample can arrive after we have shown part of this jump.
+          // Join the landing from the last displayed height, without a snap.
+          if (predictedAt > a.t && predictedAt < b.t && t >= predictedAt) {
+            o.y = predictedY + (b.y - predictedY) * (t - predictedAt) / (b.t - predictedAt);
+          }
+          o.yaw = wrap(a.yaw + wrap(b.yaw - a.yaw) * u);
+        }
       } else if (t > a.t) { // nothing newer: a small step on, then stand
-        const e = Math.min((t - a.t) / 1000, 0.25); stop = Math.min(1, Math.max(0, (t - a.t) / 1000 - 0.25) * 3); o.x += a.vx * e; o.z += a.vz * e; if (!(a.f & 1)) o.y += a.vy * e; for (const v of ['vx', 'vy', 'vz']) o[v] *= 1 - stop;
+        const e = Math.min((t - a.t) / 1000, 0.25);
+        stop = Math.min(1, Math.max(0, (t - a.t) / 1000 - 0.25) * 3);
+        o.x += a.vx * e; o.z += a.vz * e;
+        // The next sample can be a landing. Ease out after a few centimetres
+        // instead of projecting a full quarter second at takeoff speed.
+        if (!(a.f & 1)) o.y += 0.10 * Math.tanh(a.vy * e / 0.10);
+        predictedAt = t; predictedY = o.y;
+        for (const v of ['vx', 'vy', 'vz']) o[v] *= 1 - stop;
       }
       MARKS.forEach((k, j) => { o[k] = !!(m.f >> j & 1); }); if (stop >= 1 && Math.hypot(a.vx, a.vy, a.vz) > 0.5) { /* lost in the middle of a step: he just stands there */ o.ground = true; for (const k of MARKS) if (k !== 'ground' && k !== 'lift') o[k] = false; } o.anim = DOES[m.does] || null; return o;
     },
@@ -94,32 +134,59 @@ export function createTogether({ ask, line, me, here, on = {}, T = web }) {
     later(begin, Math.min(864e5, Math.max(60000, (num(a.until, 0, 1e14) ?? 0) - (num(a.now, 0, 1e14) ?? 0))) + 2000 + 20000 * T.random());
   }
   const forget = () => { for (const P of [...people.values()]) drop(P); }, drop = P => { if (people.delete(P.id)) tell('go', P); };
-  const greet = (back = false) => { if (!at) return; greeted = T.now(); L?.send('hi', { i: id, n: name, l: cleanLook(me().look), a: back ? 0 : 1, s: pack(at, clock()) }); };
+  const greet = (back = false) => { if (!at) return; greeted = T.now(); const l = cleanLook(me().look); if (L?.send('hi', { i: id, n: name, l, a: back ? 0 : 1, s: pack(at, clock()) })) dress = JSON.stringify(l); };
   function hear(k, m) {
     if (shut) return; const who = idOf(m.i); if (!who || who === id) return; let P = people.get(who); const now = T.now();
     if (k === 'b') { if (P) drop(P); return; }
     if (k === 'hi') {
       const s = unpack(m.s); if (!s) return; if (!P && people.size >= MOST) return; const fresh = !P; P ||= { id: who, name: '', look: null, track: createTrack(), heard: 0, waved: -1e9, run: null, at(o) { return this.track.at(T.now(), o); } };
-      P.name = cleanName(m.n); P.look = cleanLook(m.l); P.heard = now; P.track.add([s], now); if (fresh) { people.set(who, P); tell('come', P); } else tell('look', P); if (m.a) T.setTimeout(() => { if (!shut && people.has(who)) greet(true); }, 60 + 500 * T.random()); return;
+      const look = cleanLook(m.l), changed = !fresh && JSON.stringify(look) !== JSON.stringify(P.look);
+      P.name = cleanName(m.n); P.look = look; P.heard = now; P.track.add([s], now, pace(people.size + (fresh ? 2 : 1)));
+      if (fresh) { people.set(who, P); tell('come', P); } else if (changed) tell('look', P); if (m.a) T.setTimeout(() => { if (!shut && people.has(who)) greet(true); }, 60 + 500 * T.random()); return;
     }
     if (!P) { if (people.size < MOST && !hello) hello = 1; return; } P.heard = now; // somebody we do not know yet: say hi again
-    if (k === 's') { const l = Array.isArray(m.s) ? m.s.slice(0, 24).map(unpack) : [null]; if (!l.includes(null)) P.track.add(l, now); } else if (k === 'w') { if (now - P.waved > 900) { P.waved = now; tell('wave', P); } }
+    if (k === 's') { const l = Array.isArray(m.s) ? m.s.slice(0, 24).map(unpack) : [null]; if (!l.includes(null)) P.track.add(l, now, pace(people.size + 1)); } else if (k === 'w') { if (now - P.waved > 900) { P.waved = now; tell('wave', P); } }
     else if (k === 'r') { const q = typeof m.r === 'string' && /^[a-z_]{3,24}$/.test(m.r) ? m.r : null, s = num(m.t, 0, 3600); if (q && s != null) tell('run', P, q, s); }
     else if (k === 'c') { const q = raceWord(m.c); if (q) tell('race', P, q); }
   }
-  const same = (a, b) => a && a[8] === b[8] && a[9] === b[9] && Math.hypot(a[1] - b[1], a[2] - b[2], a[3] - b[3]) < 0.04 && Math.abs(wrap(a[4] - b[4])) < 0.12;
+  const same = (a, b) => a && a[5] === b[5] && a[6] === b[6] && a[7] === b[7] && a[8] === b[8] && a[9] === b[9] && Math.hypot(a[1] - b[1], a[2] - b[2], a[3] - b[3]) < 0.04 && Math.abs(wrap(a[4] - b[4])) < 0.12;
   const flush = () => { if (!out.length) return; const s = out.slice(-24); if (L.send('s', { i: id, s })) { out = []; said = T.now(); } };
   begin();
   return {
     people, id, get name() { return name; }, get state() { return state; },
     update(where) {
-      if (shut) return; const now = T.now(), first = !at; at = where; for (const P of [...people.values()]) if (now - P.heard > LOST) drop(P); // also when it is our own line that is gone
-      if (!L?.up) { out = []; return; } if (first) greet();
-      const w = JSON.stringify(cleanLook(me().look)); if (w !== dress) { if (dress && people.size) greet(true); dress = w; } // you put something else on
-      if (hello && now - greeted > 3000) { greeted = now; hello--; if (!people.size || hello === 0) greet(); if (people.size) hello = 0; } // the first hi can get lost: once more, and then it is quiet
-      if (!people.size) { out = []; held = last = null; return; } if (now - sampled < STEP - 4) return; sampled = now - sampled < STEP * 2 ? sampled + STEP : now; const s = pack(at, clock());
-      if (same(last, s)) { held = s; if (now - said > KEEP) { out.push(last = s); held = null; flush(); } return; }
-      if (held && s[0] - held[0] < STEP * 2) out.push(held); held = null; out.push(last = s); if (out.length > 24) out.shift(); if (now - said >= pace(people.size + 1) - 8) flush();
+      if (shut) return; const now = T.now(), first = !at; at = where;
+      for (const P of people.values()) if (now - P.heard > LOST) {
+        drop(P);
+        // Both players can time out during the same long pause. Retry the
+        // usual two greetings, then go quiet. An explicit goodbye needs none.
+        if (!people.size) { hello = 2; greeted = now; }
+      }
+      if (!L?.up) { out.length = 0; return; }
+      if (first) greet();
+      if (hello && now - greeted > 3000) { greeted = now; hello--; if (!people.size || hello === 0) greet(); if (people.size) hello = 0; }
+      if (!people.size) { out.length = 0; held = last = null; return; }
+      if (now - sampled < STEP - 4) return;
+      // At 30 Hz a fixed 250 ms schedule alternates 267 and 233 ms.
+      // The short gap misses the broadcast deadline and halves the send rate.
+      // Keep at most 4 ms of drift to catch up when every sample can be sent.
+      const period = pace(people.size + 1);
+      sampled = now - sampled < STEP * 2 ? sampled + STEP : now;
+      if (period === STEP) sampled = Math.max(sampled, now - 4);
+      // Clothing only needs checking at the movement sample rate.
+      const w = JSON.stringify(cleanLook(me().look));
+      if (w !== dress) greet(true);
+      const s = pack(at, clock()), still = same(last, s);
+      if (still && now - said <= KEEP) held = s;
+      else {
+        if (held && !still && s[0] - held[0] < STEP * 2) out.push(held);
+        held = null;
+        out.push(last = s);
+        if (out.length > 24) out.splice(0, out.length - 24);
+      }
+      // A stop or landing may be queued when the previous send was recent.
+      // Flush it even if the player is still standing there next time.
+      if (out.length && now - said >= period - 8) flush();
     },
     wave() { return !!people.size && !!L?.send('w', { i: id }); }, run(r, t) { return !!people.size && !!L?.send('r', { i: id, r, t: Math.round(t * 100) / 100 }); }, race(m) { const c = raceWord(m); return !!c && !!people.size && !!L?.send('c', { i: id, c }); },
     close() { if (shut) return; L?.send('b', { i: id }); shut = true; T.clearTimeout(timer); L?.close(); L = null; forget(); },

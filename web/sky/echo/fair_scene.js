@@ -47,7 +47,16 @@ export async function createScene(X, group) {
     cabin: () => { const s = shape(); s.box(0, -0.12, 0, 2.2, 0.2, 0.7, [1, 0.65, 0.5]); s.box(0, 0.45, -0.36, 2.2, 1.1, 0.14, [0.6, 0.85, 0.8]); return [part(s.done(), wood)]; },
     balloon: () => { const s = shape(), g = shape(); g.lathe([[0.1, 0], [0.75, 0.6], [1, 1.3], [0.8, 2], [0.1, 2.4]].reverse(), 12); s.tube([[0, -3.2, 0], [0, 0.1, 0]], 0.025, 4); return [part(s.done(), wood), part(g.done(), rose, 'glow')]; },
   };
-  const model = n => (pieces.has('fair_' + n) ? pieces.parts('fair_' + n) : (SPARE[n] || SPARE.car)()), fresh = paint('cloth', { glow: 0.42 }), FOOD = ['bun', 'tray', 'soup', 'strand', 'bowl'], add = (n, k, o = {}) => H.add(FOOD.includes(n) ? model(n).map(q => ({ ...q, material: fresh })) : model(n), k, { ...o, solid: true, lo: pieces.has('fair_' + n + '_lo') ? pieces.parts('fair_' + n + '_lo') : null });
+  // The bulbs and gate medallion are painted in vertex colours. Their packed
+  // UVs sample a single texel, which can speckle black with anisotropic filtering.
+  const light = look.toon({ kind: 'cloth', glow: 0.9, rim: 0.3, vertexColors: true });
+  const fresh = paint('cloth', { glow: 0.42 }), FOOD = ['bun', 'tray', 'soup', 'strand', 'bowl'];
+  const model = n => pieces.parts('fair_' + n).map(q => {
+    if (q.name === 'glow') return { ...q, material: light };
+    return FOOD.includes(n) ? { ...q, material: fresh } : q;
+  });
+  const add = (n, k, o = {}) => H.add(pieces.has('fair_' + n) ? model(n) : (SPARE[n] || SPARE.car)(), k, { ...o, solid: true, lo: pieces.has('fair_' + n + '_lo') ? model(n + '_lo') : null });
+  if (pieces.has('fair_arch')) add('arch', 1).set(0, M.makeTranslation(R.AT.arch[0], 0, R.AT.arch[1]));
   fresh.color?.setRGB(1.3, 1.17, 0.98); /* under an awning in the evening food still looks warm */ const HEAD = [1, 0, 0], P = { wheel: add('wheel', 1), gondola: add('gondola', 16), deck: add('carousel_deck', 1), top: add('carousel_top', 1), pole: add('pole', 8), crown: add('swing_top', 1), chair: add('chair', 14), boat: add('boat', 4), head: add('car_head', R.COASTER.n + 1), car: add('car', (R.COASTER.n + 1) * 2), ghost: add('ghostcar', R.GHOST.n), cabin: add('cabin', 4), balloon: add('balloon', C.fair.balloons.length), legs: add('wheel_legs', 1), station: add('station', 1), house: add('ghosthouse', 1), spook: add('ghost', 7), rider0: add('rider0', 20), rider1: add('rider1', 20), rider2: add('rider2', 20),
     ring: add('ring', 6), pfish: add('pfish', 6), net: add('net', 1), bowl: add('bowl', 1), soup: add('soup', 1), strand: add('strand', 1), bun: add('bun', 7), tray: add('tray', 1), lamp0: add('lamp0', 9), lamp1: add('lamp1', 9), flame: add('flame', 1), hat: add('hat', 1), bal: add('bal', 1), mill: add('mill', 1), sails: add('sails', 1) };
   P.legs.set(0, M.makeTranslation(R.WHEEL.x, 0, R.WHEEL.z)); P.station.set(0, M.makeTranslation(R.COASTER.x, 0, R.COASTER.z)); P.house.set(0, M.makeTranslation(R.GHOST.x, 0, R.GHOST.z)); for (const k of ['hat', 'bal', 'mill', 'sails']) P[k].set(0, GONE); void HEAD;

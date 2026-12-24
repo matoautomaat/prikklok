@@ -8,14 +8,14 @@ import { HERD, lawn, turtle, TOP } from '../../web/sky/places/turtle.js';
 import { lasting } from '../../web/sky/again.js';
 import { texts } from '../../web/sky/texts.js';
 import { floorAt } from '../../web/sky/sim.js';
-import { FAN } from '../../web/sky/echo/travel.js';
+import { advanceFlight, FAN } from '../../web/sky/echo/travel.js';
 import { NAMES, bake, createLandSound } from '../../web/sky/echo/lands_sound.js';
 
 const A = p => new URL(`../../web/sky/assets/${p}`, import.meta.url), nap = ms => new Promise(r => setTimeout(r, ms));
 const made = new Map(); const land = async k => { if (!made.has(k)) made.set(k, openPlace(placeOf(k)).then(m => ({ m, C: m.makeCourse({ level: 2 }) }))); return made.get(k); };
 
-test('five lands: each key leads to a place, and each has a name in two languages', () => {
-  assert.deepEqual(LANDS, ['isles', 'castle', 'haunt', 'fair', 'peak']); for (const k of LANDS) assert.equal(HERD[k].name.length, 2); for (const k of LANDS.slice(1)) assert.equal(PLACES[placeOf(k)].key, k); assert.equal(new Set(PLACES.map(p => p.key)).size, PLACES.length); assert.equal(placeOf('nowhere'), 0);
+test('six lands: each key leads to a place, and each has a name in two languages', () => {
+  assert.deepEqual(LANDS, ['isles', 'castle', 'haunt', 'fair', 'peak', 'park']); for (const k of LANDS) assert.equal(HERD[k].name.length, 2); for (const k of LANDS.slice(1)) assert.equal(PLACES[placeOf(k)].key, k); assert.equal(new Set(PLACES.map(p => p.key)).size, PLACES.length); assert.equal(placeOf('nowhere'), 0);
 });
 test('every new land: you stand on something, the boat has a jetty near it, a turtle carries it, and its words are there', async () => {
   for (const k of LANDS.slice(1)) {
@@ -36,10 +36,46 @@ test('going somewhere else builds the game again with other opts, and does not c
 test('built again by itself, long after a flight: where you stood, not the flight once more', async () => {
   const seen = []; let L = null; const g = await lasting(async o => { seen.push([o.opts.place, o.opts.from ?? null, o.opts.at ?? null, o.life.why].join()); L = o.life; return { close() {} }; })({ opts: { place: 'isles' } }); await L.go({ place: 'castle', from: 'isles' }); await L.again('lost'); await L.again('fault'); assert.deepEqual(seen, ['isles,,,', 'castle,isles,,', 'castle,,,lost', 'castle,,,fault']); g.close();
 });
+test('a slow landing can retry with the right jetty and fallback, then resumes normally after arrival', async () => {
+  const seen = []; let life, release;
+  const g = await lasting(async o => {
+    life = o.life;
+    seen.push([o.opts.place, o.opts.from, o.opts.back, life.why]);
+    if (seen.length === 2) await new Promise(ok => { release = ok; });
+    return { close() {}, debug: life.why };
+  })({ opts: { place: 'park' } });
+  const slow = life.go({ place: 'isles', from: 'park', back: null });
+  await life.again('slow');
+  assert.deepEqual(seen.at(-1), ['isles', 'park', null, 'slow']);
+  release(); await slow;
+  assert.equal(g.debug, 'slow', 'the abandoned load cannot take over');
+  await life.again('lost');
+  assert.deepEqual(seen.at(-1), ['isles', null, null, 'lost']);
+  g.close();
+});
+test('a ferry keeps pace on a slow GPU without large camera steps or overshooting a phase', () => {
+  let total = 0, calls = 0;
+  const trip = { step(dt) {
+    assert.ok(dt > 0 && dt <= 1 / 30);
+    total += dt; calls++;
+    if (total >= 1.5) trip.step = null;
+  } };
+  advanceFlight(trip, 0.8);
+  assert.ok(Math.abs(total - 0.8) < 1e-8);
+  advanceFlight(trip, 0.9);
+  assert.ok(total >= 1.5 && total < 1.54);
+  assert.equal(trip.step, null);
+  const old = calls;
+  advanceFlight(trip, 0.6);
+  assert.equal(calls, old);
+  total = 0;
+  advanceFlight({ step: dt => { total += dt; } }, 120);
+  assert.ok(Math.abs(total - 1) < 1e-8, 'bound work after a long interruption');
+});
 test('the words of a land come with it', () => { const nl = texts('nl'), zh = texts('zh'); nl.add({ 'area.test1': ['Proef', '试'] }); nl.add(undefined); assert.equal(nl('area.test1'), 'Proef'); assert.equal(zh('area.test1'), '试'); });
 test('the models: every piece is there and a turtle stays light, near and far', () => {
   const b = zlib.gunzipSync(fs.readFileSync(A('turtle.pack'))), j = JSON.parse(b.subarray(20, 20 + b.readUInt32LE(12)).toString()), P = j.nodes[0].extras.pieces, tris = n => P[n].reduce((s, q) => s + q[2] / 3, 0);
-  for (const k of LANDS) { assert.ok(tris('lt_far_' + k) <= 4000, `${k}: ${tris('lt_far_' + k)}`); assert.ok(fs.statSync(A(`lands/${k}.webp`)).size < 25000); } const near = tris('lt_shell') + tris('lt_head') + tris('lt_lid') * 2 + (tris('lt_arm') + tris('lt_paw')) * 4 + tris('lt_tail_a') + tris('lt_tail_b'); assert.ok(near <= 45000, `near ${near}`);
+  for (const k of LANDS) { assert.ok(tris('lt_far_' + (HERD[k].far || k)) <= 2200, `${k}: ${tris('lt_far_' + (HERD[k].far || k))}`); assert.ok(fs.statSync(A(`lands/${k}.webp`)).size < 25000); } // the shell from near and the living animal in all of them: turtles.test.mjs
   for (const n of ['lt_boat', 'lt_wing', 'lt_jetty']) assert.ok(tris(n) > 50, n); assert.ok(fs.statSync(A('turtle.pack')).size < 450000); for (const f of ['turtle', 'turtle_skin']) { assert.ok(fs.statSync(A(f + '.webp')).size < 300000); assert.ok(fs.existsSync(A(f + '_s.webp'))); }
 });
 test('the sounds: all of them clean, never too loud, and those that go round have no seam', () => {

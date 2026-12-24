@@ -1,0 +1,87 @@
+// Arc Lightning, skill 1: four recordings in place of the made tones (art/sky/arc_sound.sh, docs/CREDITS.md).
+// contact: once, at the first confirmed arc from the hero's own hand. loop: as long as the channel holds a target.
+// pulse: every further direct tick. release: once, under the fading loop. Jumps to a second animal stay silent, or the
+// thunder would start again for everyone nearby. Without the files, or before they are here, the made sound plays as before.
+import { bytes } from '../fetch.js';
+
+export const NAMES = ['contact', 'loop', 'pulse', 'release'];
+const LEVEL = { contact: .82, loop: .56, pulse: .66, release: .95 }; // pulse: .8 of the contact
+const LOOP = 1.15, MARGIN = .1; // the file holds more than one turn: any 1.15 s of it is a clean loop
+const IN = .01, OUT = .07, DUCK = .5;
+const load = name => bytes(new URL('../assets/arc/' + name + '.mp3', import.meta.url).href);
+const unpack = (ctx, data) => new Promise((ok, no) => { const p = ctx.decodeAudioData(data, ok, no); p?.then?.(ok, no); });
+// A decoder may leave some silence in front. The snap has to come with the flash.
+function onset(buffer) {
+  const v = buffer.getChannelData(0), n = Math.min(v.length, buffer.sampleRate * .12);
+  for (let i = 0; i < n; i++) if (Math.abs(v[i]) > .004) return Math.max(0, i / buffer.sampleRate - .001);
+  return 0;
+}
+
+export function createArc(audio, { get = load, random = Math.random } = {}) {
+  const clips = {}; let state = '', home = null, raw = null;
+  let held = null, fresh = false, live = false, running = false, began = 0, beat = -1;
+  // The files come when a fight with this spell starts; they are unpacked as soon as sound is allowed.
+  function prepare() {
+    const ctx = audio?.tap?.ctx;
+    if (state === 'ready' && ctx && ctx !== home) state = raw = null;
+    if (!raw) { raw = Promise.all(NAMES.map(get)); raw.catch(() => { state = 'none'; }); }
+    if (!ctx || state) return;
+    state = 'busy'; home = ctx;
+    raw.then(l => Promise.all(l.map(d => unpack(ctx, d.slice(0))))).then(l => {
+      l.forEach((buffer, i) => { clips[NAMES[i]] = { buffer, at: NAMES[i] === 'loop' ? MARGIN : onset(buffer) }; });
+      state = 'ready';
+    }, () => { state = 'none'; });
+  }
+  const open = () => { const t = state === 'ready' ? audio?.tap : null; return t?.ctx === home && t.loud ? t : null; };
+  function shot(name, vol = 1, rate = 1) {
+    const t = open(); if (!t) return;
+    const s = t.ctx.createBufferSource(), g = t.ctx.createGain(), c = clips[name];
+    s.buffer = c.buffer; s.playbackRate.value = rate; g.gain.value = LEVEL[name] * vol;
+    s.connect(g); g.connect(t.sfx); s.start(t.ctx.currentTime, c.at);
+  }
+  function hold() {
+    const t = open(); if (!t || held) return;
+    const s = t.ctx.createBufferSource(), g = t.ctx.createGain(), now = t.ctx.currentTime;
+    s.buffer = clips.loop.buffer; s.loop = true; s.loopStart = MARGIN; s.loopEnd = MARGIN + LOOP;
+    g.gain.setValueAtTime(0, now); g.gain.linearRampToValueAtTime(LEVEL.loop, now + IN);
+    s.connect(g); g.connect(t.sfx); s.start(now, MARGIN);
+    held = { s, g, ctx: t.ctx, now, level: LEVEL.loop };
+  }
+  function drop() {
+    if (!held) return;
+    const { s, g, ctx, now, level } = held, t = ctx.currentTime; held = null;
+    g.gain.cancelScheduledValues(t); g.gain.setValueAtTime(level * Math.min(1, (t - now) / IN), t);
+    g.gain.linearRampToValueAtTime(0, t + OUT);
+    try { s.stop(t + OUT + .01); } catch { /* the page closed its sound */ }
+  }
+  function end(quiet) {
+    if (!live) return;
+    live = false; const long = held && held.ctx.currentTime - began > .55;
+    drop(); if (!quiet) shot('release', long ? 1 : .5);
+  }
+  // true: this event has its own sound here, the general one is not needed.
+  function cue(e, hero) {
+    if (e.type === 'cast') { if (e.skill === 1) { end(true); fresh = true; } return false; }
+    if (e.skill !== 1 || e.combo || e.type !== 'arc' && e.type !== 'hit') return false;
+    const own = e.type === 'arc' && e.from === hero, first = own && fresh;
+    if (own) fresh = false; // the snap belongs to the first arc, also when the files come in a moment later
+    if (!open()) return false;
+    if (!own) return true;
+    const now = home.currentTime;
+    if (first || !live && running) { live = true; began = beat = now; shot(first ? 'contact' : 'pulse'); hold(); }
+    else if (now - beat > .05) { beat = now; shot('pulse', 1, .97 + .06 * random()); }
+    return true;
+  }
+  // Every picture. A closed eye, an open menu or the end of the fight: no current without somebody who holds it.
+  function update(F, still) {
+    if (F?.stats?.skills?.includes(1)) prepare();
+    const a = F?.hero?.action;
+    running = !!(F && !F.result && F.hero.hp > 0 && a?.kind === 'channel' && a.skill === 1 && F.target?.hp > 0);
+    if (!live || !running) { if (!F) fresh = false; return end(!F); }
+    if (still || !open()) return drop(); // the spell itself goes on after the pause, with one loop again
+    hold();
+    const level = LEVEL.loop * (F.warnings.length ? DUCK : 1);
+    if (held && held.level !== level && home.currentTime - held.now > IN) { held.level = level; held.g.gain.setTargetAtTime(level, home.currentTime, .03); }
+  }
+  return { cue, update, get ready() { return state === 'ready'; }, get playing() { return !!held; } };
+}

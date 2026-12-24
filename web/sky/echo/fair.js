@@ -14,6 +14,31 @@ import { icon } from '../icons.js';
 const { sin, cos, min, max, abs, PI, hypot, atan2, exp, floor, asin } = Math, TAU = PI * 2, V = THREE.Vector3;
 const clamp = (x, a, b) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, soft = k => { k = clamp(k, 0, 1); return k * k * (3 - 2 * k); }, wrap = a => a - TAU * Math.round(a / TAU);
 
+// The train runs along the north edge, where the turtle's tall plates jut
+// through the rails. Ease that rim in, and lower it at the turn into the loop.
+// Travel gives this island its own shell geometry when it cuts out the dock.
+function clearTrack(turtle) {
+  const rim = turtle.getObjectByName('lt_shell');
+  if (!rim) return;
+  const unit = rim.scale.x;
+  for (const mesh of rim.children) {
+    const g = mesh.geometry, p = g.attributes.position;
+    for (let i = 0; i < p.count; i++) {
+      // The Fair faces west, so local +z is north and -x is east.
+      const x = p.getX(i) * unit, z = p.getZ(i) * unit;
+      if (z <= 24) continue;
+      const r = hypot(x / 75, z / 55);
+      if (r <= 1) continue;
+      const shrink = 1 - 0.78 * (1 - 1 / r) * soft((z - 24) / 19);
+      const dip = 4.2 * soft((z - 20) / 12) * soft((52 - z) / 10) * soft((-x - 35) / 15);
+      p.setXYZ(i, x * shrink / unit, p.getY(i) - dip / unit, z * shrink / unit);
+    }
+    p.needsUpdate = true;
+    g.computeVertexNormals();
+    g.computeBoundingSphere();
+  }
+}
+
 export async function createFair(X) {
   const { w, C, cam, ui, me, you, p, input, t } = X, group = new THREE.Group(), O = R.place(), Q = R.place(); group.name = 'fair'; w.scene.add(group); if (w.tier !== 'high') w.hush = 0.8; // so much stands here together: far grass and trees take their light form sooner
   let eye = null, T = X.W?.t || 0, shift = 0, night = 1, closed = false; // T: the clock of the world, but smooth
@@ -28,13 +53,13 @@ export async function createFair(X) {
   const standing = (track, n) => { let b = 0, q = 1e9; for (let i = 0; i < n; i++) { const u = (T + i * track.T / n) % track.T, d = u < track.stay - 0.7 ? 0 : track.T - u; if (d < q) { q = d; b = i; } } return { i: b, wait: q }; }; // which train you can get into, and in how many seconds
   const RIDES = {
     wheel: { wide: [8, 0.12, 2.35, 1], at: [R.WHEEL.x, 0.9, R.WHEEL.z + 3.6], r: 3.2, icon: 'sit', eye: [1.02, -0.3], back: [0.9, 4.7], face: true, fov: 66, roll: 0.4, down: 0.10, out: [R.WHEEL.x, 0.9, R.WHEEL.z + 4.2, 0], enter: r => { r.i = R.wheelNext(T + 1); }, seat: (r, o) => R.wheel(r.i, T, o) },
-    carousel: { wide: [6.6, 0.12, 0.75, 4], at: [R.CAROUSEL.x, 0.45, R.CAROUSEL.z], r: 7.6, icon: 'sit', eye: [1.12, -0.05], back: [1.3, -3.5], side: 1.25, fov: 68, roll: 0.3, down: 0.12, enter: r => { let d = 1e9; for (let i = 0; i < R.CAROUSEL.n; i++) { R.mount(i, T + 0.5, O); const e = hypot(O.x - me.x, O.z - me.z); if (e < d) { d = e; r.i = i; } } }, seat: (r, o) => { R.mount(r.i, T, o); o.y += S.saddle(r.i); return o; }, leave: r => { const a = atan2(me.x - R.CAROUSEL.x, me.z - R.CAROUSEL.z); return [R.CAROUSEL.x + sin(a) * 8.2, 0, R.CAROUSEL.z + cos(a) * 8.2, a]; } },
+    carousel: { wide: [6.6, 0.12, 0.75, 4], at: [R.CAROUSEL.x, 0.45, R.CAROUSEL.z], r: 7.6, icon: 'sit', eye: [1.12, -0.05], back: [1.3, -2.95], side: 1.65, fov: 68, roll: 0.3, down: 0.12, enter: r => { let d = 1e9; for (let i = 0; i < R.CAROUSEL.n; i++) { R.mount(i, T + 0.5, O); const e = hypot(O.x - me.x, O.z - me.z); if (e < d) { d = e; r.i = i; } } }, seat: (r, o) => { R.mount(r.i, T, o); o.y += S.saddle(r.i); return o; }, leave: r => { const a = atan2(me.x - R.CAROUSEL.x, me.z - R.CAROUSEL.z); return [R.CAROUSEL.x + sin(a) * 8.2, 0, R.CAROUSEL.z + cos(a) * 8.2, a]; } },
     swing: { wide: [7, 0.16, 0.75, 4], at: [R.SWING.x, 0.5, R.SWING.z], r: 4.6, icon: 'swing', eye: [0.98, 0.05], back: [1.5, -2.7], fov: 70, roll: 0.55, down: 0.16, back_: 1, out: [R.SWING.x - 4.4, 0, R.SWING.z + 1.5, -PI / 2], enter: r => { let d = 1e9; for (let i = 0; i < R.SWING.n; i++) { R.chair(i, T + 1, O); const e = hypot(O.x - me.x, O.z - me.z); if (e < d) { d = e; r.i = i; } } }, rise: 1.1, seat: (r, o) => R.chair(r.i, T, o) },
-    tower: { wide: [7.5, 0.14, 1.15, 1], at: [R.TOWER.x, 0.35, R.TOWER.z], r: 4.8, icon: 'jump', eye: [1.0, 0.1], back: [1.2, 3.4], face: true, fov: 72, roll: 0, down: 0.27, enter: r => { let q = 1e9; for (let i = 0; i < 4; i++) { const u = R.towerQ(i, T), d = u < R.TOWER.stay - 0.9 ? 0 : R.TOWER.T - u; if (d < q) { q = d; r.i = i; } } r.wait = q; }, seat: (r, o) => R.cabin(r.i, T, o), leave: r => { const a = r.i * PI / 2; return [R.TOWER.x + sin(a) * 4.4, 0, R.TOWER.z + cos(a) * 4.4, a]; } },
-    fast: { wide: [7.5, 0.34, 0.62, 2.6], at: [CO.x + 2.6, 0.95, CO.z - 5], r: 2.4, name: 'coaster', icon: 'dive', label: 'fast', eye: [1.0, 0.2], back: [1.75, -3.0], fov: 74, gust: 0.55, roll: 0.62, ahead: 5, down: 0.10, back_: 1, out: [CO.x + 2.8, 0.95, CO.z - 4.6, PI / 2], train: fast, n: CO.n, seat: (r, o) => { R.car(fast, r.i, CO.n, T, 0, o); return up(o, fast.seat); } },
-    calm: { wide: [7, 0.34, 0.62, 2.2], at: [CO.x + 2.6, 0.95, CO.z + 2.6], r: 2.4, name: 'coaster', icon: 'sit', label: 'calm', eye: [1.0, 0.2], back: [1.75, -3.0], fov: 68, gust: 0.3, roll: 0.22, flat: 0.62, ahead: 5, down: 0.10, back_: 1, out: [CO.x + 2.8, 0.95, CO.z + 2.6, PI / 2], enter: r => { r.t0 = T; S.calm = r; }, end: () => { S.calm = null; }, seat: (r, o) => { R.car(calm, 0, 1, T - r.t0, 0, o); return up(o, calm.seat); } },
+    tower: { wide: [7.5, 0.14, 2.55, 1], at: [R.TOWER.x, 0.35, R.TOWER.z], r: 5.5, icon: 'jump', eye: [1.0, 0.1], back: [1.2, 3.4], face: true, fov: 72, roll: 0, down: 0.27, enter: r => { let q = 1e9; for (let i = 0; i < 4; i++) { const u = R.towerQ(i, T), d = u < R.TOWER.stay - 0.9 ? 0 : R.TOWER.T - u; if (d < q) { q = d; r.i = i; } } r.wait = q; }, seat: (r, o) => R.cabin(r.i, T, o), leave: r => { const a = r.i * PI / 2; return [R.TOWER.x + sin(a) * 4.4, 0, R.TOWER.z + cos(a) * 4.4, a]; } },
+    fast: { wide: [7.5, 0.34, 0.62, 2.6], at: [CO.x + 2.6, 0.95, CO.z - 5], r: 2.4, name: 'coaster', icon: 'dive', label: 'fast', eye: [1.1, 0.2], back: [2.15, -3.1], side: 0.42, dip: 0.22, fov: 74, gust: 0.55, roll: 0.62, ahead: 5, down: 0.10, back_: 1, out: [CO.x + 2.8, 0.95, CO.z - 4.6, PI / 2], train: fast, n: CO.n, seat: (r, o) => { R.car(fast, r.i, CO.n, T, 0, o); return up(o, fast.seat); } },
+    calm: { wide: [7, 0.34, 0.62, 2.2], at: [CO.x + 2.6, 0.95, CO.z + 2.6], r: 2.4, name: 'coaster', icon: 'sit', label: 'calm', eye: [1.1, 0.2], back: [2.15, -3.1], side: 0.42, dip: 0.22, fov: 68, gust: 0.3, roll: 0.22, flat: 0.62, ahead: 5, down: 0.10, back_: 1, out: [CO.x + 2.8, 0.95, CO.z + 2.6, PI / 2], enter: r => { r.t0 = T; S.calm = r; }, end: () => { S.calm = null; }, seat: (r, o) => { R.car(calm, 0, 1, T - r.t0, 0, o); return up(o, calm.seat); } },
     ghost: { at: [G.x - 0.6, 0, G.z + 14.4], r: 2.8, icon: 'sit', eye: [0.98, 0.12], back: [2.4, -2.0], side: 0.2, dip: 0.5, fov: 70, roll: 0, ahead: 1.6, down: 0.06, back_: 1, out: [G.x - 0.4, 0, G.z + 14.8, 0], train: ghost, n: G.n, seat: (r, o) => { R.car(ghost, r.i, G.n, T, 0, o); return up(o, ghost.seat); } },
-    boats: { wide: [9, 0.5, 0, 2.6], at: [...dock(P.r + 0.6).slice(0, 1), 0.12, dock(P.r + 0.6)[1]], r: 2.6, icon: 'sit', eye: [0.95, 0.1], back: [2.5, -4.6], far: true, fov: 64, roll: 0.3, down: 0.12, out: [...dock(P.r + 0.9).slice(0, 1), 0.12, dock(P.r + 0.9)[1], dockA], enter: r => { const [x, z] = dock(P.r - 2.4); Object.assign(boat, { x, z, vx: 0, vz: 0, yaw: dockA + PI, w: 0, on: true, tip: 0, tipV: 0 }); once('steer', 'hand', 3000); }, end: () => { boat.on = false; }, seat: (r, o) => sail(o) },
+    boats: { wide: [9, 0.5, 0, 2.6], at: [...dock(P.r + 0.6).slice(0, 1), 0.12, dock(P.r + 0.6)[1]], r: 2.6, icon: 'sit', eye: [1.14, 0.42], back: [2.5, -4.6], far: true, fov: 64, roll: 0.3, down: 0.12, out: [...dock(P.r + 0.9).slice(0, 1), 0.12, dock(P.r + 0.9)[1], dockA], enter: r => { const [x, z] = dock(P.r - 2.4); Object.assign(boat, { x, z, vx: 0, vz: 0, yaw: dockA + PI, w: 0, on: true, tip: 0, tipV: 0 }); once('steer', 'hand', 3000); }, end: () => { boat.on = false; }, seat: (r, o) => sail(o) },
   };
   const up = (o, k) => { o.x += o.u[0] * k; o.y += o.u[1] * k; o.z += o.u[2] * k; return o; };
   for (const k in RIDES) { const r = RIDES[k]; r.key = k; r.id = 'ride.' + k; r.words = [t('fair.in'), t('fair.' + (r.name || k)) + (r.label ? ': ' + t('fair.' + r.label).toLowerCase() : '')]; }
@@ -56,26 +81,29 @@ export async function createFair(X) {
 
   // ================================================================ sitting down, looking round, getting out
   const ride_ = { on: null, k: 0, look: { yaw: 0, pitch: 0, idle: 9 }, eyes: true, gone: 0, wait: 0 }, from = { x: 0, y: 0, z: 0 }; let near = null, lookT = 0, big = null;
-  const lens = { k: 1, dur: 1, pos: new V(), q: new THREE.Quaternion(), fov: 50, was: new V(), wasQ: new THREE.Quaternion(), wasF: 50 }, M = new THREE.Matrix4(), E = new V(), D = new V(), U = new V(), Z = new V(), q0 = new THREE.Quaternion(), q1 = new THREE.Quaternion(), E3 = new V(), W3 = new V();
-  const hold = dur => { lens.k = 0; lens.dur = dur; lens.was.copy(w.camera.position); lens.wasQ.copy(w.camera.quaternion); lens.wasF = w.camera.fov; };
+  const lens = { shown: new THREE.Quaternion(), subject: null, progress: 0, k: 1, dur: 1, pos: new V(), q: new THREE.Quaternion(), fov: 50, was: new V(), wasQ: new THREE.Quaternion(), wasF: 50 }, M = new THREE.Matrix4(), E = new V(), D = new V(), U = new V(), Z = new V(), q1 = new THREE.Quaternion(), E3 = new V(), W3 = new V();
+  const hold = dur => { lens.subject = null; lens.progress = 0; lens.k = 0; lens.dur = dur; lens.was.copy(w.camera.position); lens.wasQ.copy(w.camera.quaternion); lens.wasF = w.camera.fov; };
   // the three looks: 'eyes', 'wide' (further off, it follows you) and 'near'. taste: what you chose last, the next ride starts with it
-  let taste = null; const NEXT = { eyes: 'wide', wide: 'near', near: 'eyes' }, WORD = { eyes: 'myeyes', wide: 'far', near: 'close' }, now = () => (ride_.wide ? 'wide' : ride_.eyes ? 'eyes' : 'near'), after = v => { const n = NEXT[v]; return n === 'wide' && !ride_.on?.def.wide ? 'near' : n; };
+  let taste = null, held = false; const NEXT = { eyes: 'wide', wide: 'near', near: 'eyes' }, WORD = { eyes: 'myeyes', wide: 'far', near: 'close' }, now = () => (ride_.wide ? 'wide' : ride_.eyes ? 'eyes' : 'near'), after = v => { const n = NEXT[v]; return n === 'wide' && !ride_.on?.def.wide ? 'near' : n; };
   const btn = typeof document === 'undefined' || !X.root?.append ? null : document.createElement('button'); let btnOn = null;
   if (btn) { btn.type = 'button'; btn.className = 'fr-see'; btn.addEventListener('click', e => { e.stopPropagation(); btn.blur(); turn(); }); btn.addEventListener('pointerdown', e => e.stopPropagation()); (ui.layer?.('fr-look') || X.root).append(btn); }
   function see(v) { if (v === 'wide' && !ride_.on.def.wide) v = 'near'; ride_.eyes = v === 'eyes'; ride_.wide = v === 'wide'; }
-  function turn() { if (!ride_.on) return; const v = after(now()); see(v); taste = v; if (v === 'wide') Object.assign(ride_.look, { yaw: 0, pitch: 0, idle: 9 }); play('tap'); }
+  function turn() { if (!ride_.on) return; const v = after(now()); see(v); taste = v; play('tap'); }
   function sign() { if (!btn) return; const k = ride_.on ? after(now()) : null; if (k === btnOn) return; btnOn = k; X.root.classList.toggle('is-ride', !!k); btn.classList.toggle('is-on', !!k); if (k) btn.innerHTML = `${icon('camera')}<b>${t('fair.' + WORD[k])}</b>`; }
   let camYaw = 0, whole = false; const CP = 0.25; // whole: at a stall nothing round you goes thin, else the counter under your bowl is gone
   function enter(def) {
     if (ride_.on || St.busy) return; const r = { def, i: 0, wait: 0, t: 0 }; if (def.train) { const s = standing(def.train, def.n); r.i = s.i; r.wait = s.wait; } def.enter?.(r);
-    if (r.wait > 0.3) { pending = r; say('comes', 'sit', r.wait * 1000 + 400); if (r.wait > 1) return; }
+    if (r.wait > 0.3) { pending = r; say('comes', 'sit', r.wait * 1000 + 400); return; }
     sit(r);
   }
   let pending = null;
-  function sit(r) { pending = null; Object.assign(from, { x: me.x, y: me.y, z: me.z, yaw: me.yaw }); Object.assign(ride_, { on: r, k: 0, wideK: 0, head: null, off: 0, lift: 0, down: 0 }); see(taste ?? (r.def.far ? 'near' : 'eyes')); ride_.eyesK = ride_.eyes ? 1 : 0; ride_.wideK = ride_.wide ? 1 : 0; Object.assign(ride_.look, { yaw: 0, pitch: 0, idle: 9 }); hold(1.15); cam.yaw = camYaw = me.yaw; cam.pitch = CP; play('tap'); if (r.def.train || r.def.key === 'calm') sound('whistle', { vol: 0.5 }); if (r.def.key !== 'boats') once('look', 'hand', 3000); }
+  function sit(r) {
+    pending = null; held = false; stick.x = stick.z = 0;
+    input.surface?.(r.def.key === 'boats' ? 'steer' : 'look');
+    Object.assign(from, { x: me.x, y: me.y, z: me.z, yaw: me.yaw }); Object.assign(ride_, { on: r, k: 0, wideK: 0, head: null, off: 0, lift: 0, down: 0 }); see(taste ?? (r.def.far ? 'near' : 'eyes')); ride_.eyesK = ride_.eyes ? 1 : 0; ride_.wideK = ride_.wide ? 1 : 0; Object.assign(ride_.look, { yaw: 0, pitch: 0, idle: 9 }); hold(1.15); cam.yaw = camYaw = me.yaw; cam.pitch = CP; play('tap'); if (r.def.train || r.def.key === 'calm') sound('whistle', { vol: 0.5 }); if (r.def.key !== 'boats') once('look', 'hand', 3000); }
   function leave() {
-    const r = ride_.on; if (!r) return; const def = r.def, to = def.leave ? def.leave(r) : def.out; def.seat(r, O); const d = hypot(O.x - to[0], O.y - to[1], O.z - to[2]); def.end?.(r); D.set(0, 0, -1).applyQuaternion(w.camera.quaternion); cam.yaw = atan2(D.x, D.z); cam.pitch = CP; ride_.on = null; X.X.anim = null; near = null; lookT = 0.2;
-    if (d > 6) { ride_.on = null; X.hop({ x: to[0], y: to[1], z: to[2], yaw: to[3] }); } else { p.x = to[0]; p.y = to[1] + 0.02; p.z = to[2]; p.yaw = to[3]; p.vx = p.vy = p.vz = 0; p.ground = null; hold(0.9); play('tap'); }
+    const r = ride_.on; if (!r) return; const def = r.def, to = def.leave ? def.leave(r) : def.out; def.seat(r, O); const d = hypot(O.x - to[0], O.y - to[1], O.z - to[2]); def.end?.(r); D.set(0, 0, -1).applyQuaternion(w.camera.quaternion); cam.yaw = atan2(D.x, D.z); cam.pitch = CP; ride_.on = null; X.X.anim = null; near = null; lookT = 0.2; you.root.visible = true; input.surface?.();
+    if (d > 6) { X.hop({ x: to[0], y: to[1], z: to[2], yaw: to[3] }); } else { p.x = to[0]; p.y = to[1] + 0.02; p.z = to[2]; p.yaw = to[3]; p.vx = p.vy = p.vz = 0; p.ground = null; hold(0.9); play('tap'); }
   }
   const OUT = { id: 'out', d: 0, x: 0, y: 0, z: 0, icon: 'back', label: t('fair.out'), use: () => leave() };
   const F = createFolks(X, () => T), St = createStalls(X, { S, say, play, sound, clock: () => T }); St.env.hold = hold; St.env.back = yaw => { cam.yaw = yaw; cam.pitch = CP; hold(0.8); lookT = 0.3; near = null; };
@@ -91,15 +119,28 @@ export async function createFair(X) {
   function look(dt) {
     const c = w.camera, r = ride_.on; if (eye) { c.position.set(eye[0], eye[1], eye[2]); c.lookAt(eye[3], eye[4], eye[5]); c.fov = eye[6] || 50; c.updateProjectionMatrix(); c.updateMatrixWorld(); return; } if (lens.k < 1) lens.k = min(1, lens.k + dt / lens.dur); if (!r) { if (St.busy) { const f = St.lens(lens.pos, D); lens.q.setFromRotationMatrix(M.lookAt(lens.pos, D, U.set(0, 1, 0))); glide(c, lens.pos, lens.q, c.aspect < 0.85 ? f : f - 14); if (St.hides) you.root.visible = false; } else if (lens.k < 1) glide(c, E3.copy(c.position), q1.copy(c.quaternion), c.fov); return; }
     const L = ride_.look, dy = wrap(cam.yaw - camYaw), dp = cam.pitch - CP; cam.yaw = camYaw; cam.pitch = CP; if (abs(dy) + abs(dp) > 1e-5) { L.yaw = wrap(L.yaw + dy); L.pitch = clamp(L.pitch + dp, -1.25, 1.2); L.idle = 0; } else L.idle += dt;
-    const def = r.def, turnBy = def.key === 'boats' ? 0 : 1; if (turnBy && hypot(stick.x, stick.z) > 0.2) { L.yaw = wrap(L.yaw - stick.x * 1.7 * dt); L.pitch = clamp(L.pitch + stick.z * 0.9 * dt, -1.25, 1.2); L.idle = 0; } if (def.back_ && L.idle > 2.2) { const k = exp(-dt * 1.3 * soft((L.idle - 2.2) / 1.2)); L.yaw *= k; L.pitch *= k; } if (def.far && L.idle > 1.2) L.yaw *= exp(-dt * 2);
-    seatAt(O); const s = def.back, lp = O.loop || 0, flat = (def.flat ?? 1), f = D.set(O.f[0], O.f[1] * mix(flat, 1, lp), O.f[2]);
-    if (def.ahead && lp < 1 && def.train !== undefined || def.key === 'calm') { const T0 = def.key === 'calm' ? calm : def.train, q = def.key === 'calm' ? (T - r.t0) % calm.T : (T + r.i * T0.T / def.n) % T0.T, s0 = q < T0.stay ? 0 : R.along(T0, q - T0.stay); R.rail(T0, s0 + def.ahead, Q); E.set(Q.x - (O.x - O.u[0] * T0.seat), (Q.y - (O.y - O.u[1] * T0.seat)) * mix(flat, 1, lp), Q.z - (O.z - O.u[2] * T0.seat)).normalize(); f.lerp(E, 0.55 * soft(1 - lp) * soft(s0 / 6)); }
+    const def = r.def, turnBy = def.key === 'boats' ? 0 : 1; if (turnBy && hypot(stick.x, stick.z) > 0.2) { L.yaw = wrap(L.yaw - stick.x * 1.7 * dt); L.pitch = clamp(L.pitch + stick.z * 0.9 * dt, -1.25, 1.2); L.idle = 0; } if ((def.back_ || ride_.wide) && L.idle > 2.2) { const k = exp(-dt * 1.3 * soft((L.idle - 2.2) / 1.2)); L.yaw *= k; L.pitch *= k; } if (def.far && L.idle > 1.2) L.yaw *= exp(-dt * 2);
+    seatAt(O); const s = def.back, lp = def.key === 'fast' ? O.loop : 0, flat = (def.flat ?? 1), f = D.set(O.f[0], O.f[1] * mix(flat, 1, lp), O.f[2]);
+    if (def.ahead && lp < 1 && (def.train || def.key === 'calm')) { const T0 = def.key === 'calm' ? calm : def.train, q = def.key === 'calm' ? (T - r.t0) % calm.T : (T + r.i * T0.T / def.n) % T0.T, s0 = q < T0.stay ? 0 : R.along(T0, q - T0.stay); R.rail(T0, s0 + def.ahead, Q); E.set(Q.x - (O.x - O.u[0] * T0.seat), (Q.y - (O.y - O.u[1] * T0.seat)) * mix(flat, 1, lp), Q.z - (O.z - O.u[2] * T0.seat)).normalize(); f.lerp(E, 0.55 * soft(1 - lp) * soft(s0 / 6)); }
     f.normalize(); const rk = mix(def.roll ?? 1, 1, lp); U.set(O.u[0] * rk, mix(1, O.u[1], rk), O.u[2] * rk).normalize(); U.addScaledVector(f, -U.dot(f)).normalize(); Z.crossVectors(U, f); // Z: to your left
-    ride_.eyesK = clamp((ride_.eyesK ?? 1) + (ride_.eyes ? dt : -dt) * 1.5, 0, 1); const e = soft(ride_.eyesK), upBy = mix(s[0], def.eye[0], e), on = mix(s[1], def.eye[1], e), a = L.yaw + (def.face && e < 0.5 ? PI : 0) + (def.side || 0) * (1 - e), b = L.pitch + def.down * (def.face && e < 0.5 ? 2 : 1) + (def.dip || 0) * (1 - e), ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b);
-    E.set(O.x, O.y, O.z).addScaledVector(U, upBy); if (e < 1 && !def.face) { const dist = -on; E.addScaledVector(f, -dist * ca).addScaledVector(Z, -dist * sa); } else E.addScaledVector(f, on); // looking at yourself, the lens goes round you
+    // On the wheel and drop tower the close camera is in front of you.
+    // Sweep it around the shoulder rather than flipping at the halfway point.
+    ride_.eyesK = clamp(ride_.eyesK + (ride_.eyes ? dt : -dt) * (def.face ? 1 : 1.5), 0, 1);
+    const e = soft(ride_.eyesK), upBy = mix(s[0], def.eye[0], e), arc = def.face ? PI * (1 - e) : 0;
+    const a = L.yaw + arc + (def.side || 0) * (1 - e), b = L.pitch + def.down * (def.face ? 2 - e : 1) + (def.dip || 0) * (1 - e);
+    const ca = cos(a), sa = sin(a), cb = cos(b), sb = sin(b);
+    E.set(O.x, O.y, O.z).addScaledVector(U, upBy);
+    if (def.face) {
+      const on = def.eye[1] * e - s[1] * (1 - e) ** 1.5;
+      E.addScaledVector(f, on * cos(arc)).addScaledVector(Z, on * sin(arc));
+    } else {
+      const on = mix(s[1], def.eye[1], e);
+      E.addScaledVector(f, on * mix(ca, 1, e)).addScaledVector(Z, on * sa * (1 - e));
+    }
     const d = D.copy(f).multiplyScalar(ca).addScaledVector(Z, sa).normalize(); lens.pos.copy(E); E.copy(d).multiplyScalar(cb).addScaledVector(U, -sb); U.multiplyScalar(cb).addScaledVector(d, sb); M.lookAt(Z.set(0, 0, 0), E, U); lens.q.setFromRotationMatrix(M);
     const tall = c.aspect < 0.85, v = O.v || 0; lens.fov = (tall ? def.fov : def.fov - 12) + (def.gust || 0) * clamp(v - 8, 0, 14) * soft(r.t / 2);
-    ride_.wideK = clamp((ride_.wideK || 0) + (ride_.wide ? dt : -dt) * 1.3, 0, 1); if (def.wide && ride_.wideK > 0) wide(r, dt, tall, v, soft(ride_.wideK)); else ride_.head = null; glide(c, lens.pos, lens.q, lens.fov);
+    ride_.wideK = clamp((ride_.wideK || 0) + (ride_.wide ? dt : -dt) * 1.3, 0, 1); if (def.wide && ride_.wideK > 0) wide(r, dt, tall, v, soft(ride_.wideK)); else ride_.head = null;
+    glide(c, lens.pos, lens.q, lens.fov, dt);
     if (ride_.eyes && ride_.eyesK > 0.6 && ride_.wideK < 0.3 && lens.k > 0.75) you.root.visible = false; else if (ride_.k >= 1) { M.makeBasis(Z.set(O.u[1] * O.f[2] - O.u[2] * O.f[1], O.u[2] * O.f[0] - O.u[0] * O.f[2], O.u[0] * O.f[1] - O.u[1] * O.f[0]), U.set(...O.u), D.set(...O.f)); you.root.quaternion.setFromRotationMatrix(M); you.root.position.set(O.x - O.u[0] * 0.42, O.y - O.u[1] * 0.42, O.z - O.u[2] * 0.42); you.root.updateMatrixWorld(true); }
   }
   // from further off: behind you and a bit higher, always upright (also through the loop), and it turns along a little later than you do
@@ -107,11 +148,37 @@ export async function createFair(X) {
     const def = r.def, [far, high, round, quick] = def.wide, L = ride_.look, goal = atan2(O.f[0], O.f[2]), first = ride_.head == null, hall = r.def.name === 'coaster' ? soft((7 - abs(O.x - CO.x)) / 3) * soft(min(O.z - 8, 48 - O.z) / 8) : 0, near_ = 1 - 0.45 * hall; // in the station: closer, under the roof
     const steep = r.def.name === 'coaster' ? asin(clamp(-O.f[1], 0, 1)) * 0.85 * soft((O.u[1] + 0.1) / 0.5) : 0; // downhill the track behind you is high: over it, not into it
     if (first) { ride_.head = goal; ride_.off = near_; ride_.down = steep; } else { ride_.head += wrap(goal - ride_.head) * (1 - exp(-dt * quick)) * soft((O.u[1] - 0.2) / 0.5) * soft((hypot(O.f[0], O.f[2]) - 0.2) / 0.5); /* upside down: it waits */ ride_.off += (near_ - ride_.off) * (1 - exp(-dt * 2)); ride_.down += (steep - ride_.down) * (1 - exp(-dt * 2.4)); }
-    const a = ride_.head + round + L.yaw, b = clamp(high * (1 - hall * 0.35) + ride_.down + L.pitch, -0.15, 1.25), d = far * ride_.off * (tall ? 1.12 : 1), sx = sin(a), sz = cos(a), x = O.x - sx * cos(b) * d, z = O.z - sz * cos(b) * d; let y = O.y + 0.5 + sin(b) * d;
+    // On a round ride keep the wide view on the outside of its mast.
+    // The full yaw range remains available from the seat.
+    const orbit = def.key === 'tower' ? 0.85 : def.key === 'carousel' || def.key === 'swing' ? 1.2 : 0;
+    // Both trains dip under the north cliff. Follow along its seaward face.
+    const sea = def.name === 'coaster' ? soft((-O.z - 38) / 23) : 0;
+    const ahead = ride_.head + round;
+    const pan = def.name === 'coaster' ? mix(1.6, 0.13, sea) : orbit;
+    const a = ahead + sea * wrap(1.43 - ahead) + (pan ? pan * sin(L.yaw) : L.yaw), b = clamp(high * (1 - hall * 0.35) + ride_.down + L.pitch, -0.15, 1.25), d = far * ride_.off * (tall ? 1.12 : 1), sx = sin(a), sz = cos(a), x = O.x - sx * cos(b) * d, z = O.z - sz * cos(b) * d; let y = O.y + 0.5 + sin(b) * d;
     const g = floorAt(C, x, z, 1.2, 0), need = g > -1e8 ? max(0, g + 0.8 - y) : 0; ride_.lift += (need - ride_.lift) * (first ? 1 : 1 - exp(-dt * (need > ride_.lift ? 10 : 2))); y += ride_.lift;
     W3.set(x, y, z); M.lookAt(W3, E3.set(O.x + sx * 1.2, O.y + 0.75, O.z + sz * 1.2), U.set(0, 1, 0)); q1.setFromRotationMatrix(M); lens.pos.lerp(W3, k); lens.q.slerp(q1, k); lens.fov = mix(lens.fov, (tall ? 64 : 52) + (def.gust || 0) * 0.5 * clamp(v - 8, 0, 14), k);
   }
-  function glide(c, pos, q, fov) { const k = soft(lens.k); if (k < 1) { E.copy(lens.was).lerp(pos, k); q0.copy(lens.wasQ).slerp(q, k); c.position.copy(E); c.quaternion.copy(q0); fov = mix(lens.wasF, fov, k); } else { c.position.copy(pos); c.quaternion.copy(q); } if (abs(c.fov - fov) > 0.02) { c.fov = fov; c.updateProjectionMatrix(); } c.updateMatrixWorld(); }
+  function glide(c, pos, q, fov, dt = 0) {
+    const k = soft(lens.k), r = ride_.on;
+    if (k < 1) {
+      // Blend from the last orientation. A moving seat can turn past 180°
+      // from the boarding point before the transition has finished.
+      const step = (k - lens.progress) / (1 - lens.progress);
+      c.quaternion.copy(lens.wasQ.slerp(q, step));
+      lens.progress = k;
+      c.position.copy(lens.was).lerp(pos, k);
+      fov = mix(lens.wasF, fov, k);
+    } else { c.position.copy(pos); c.quaternion.copy(q); }
+    // A looping car or a drag can take the two views past opposite directions.
+    // Cap angular speed across that seam, including on slow frames.
+    if (r && lens.subject === r) {
+      lens.shown.rotateTowards(c.quaternion, 4.8 * dt);
+      c.quaternion.copy(lens.shown);
+    } else { lens.subject = r; lens.shown.copy(c.quaternion); }
+    if (abs(c.fov - fov) > 0.02) { c.fov = fov; c.updateProjectionMatrix(); }
+    c.updateMatrixWorld();
+  }
   let lantern = null; const AH = new V(); // night.js has just hung your lantern: out of sight it goes away with you, and in the ghost house the train has a lamp of its own
   function light() {
     if (!you.root.visible) { lantern ||= w.scene.getObjectByName?.('lantern') || null; if (lantern) lantern.visible = false; }
@@ -136,17 +203,34 @@ export async function createFair(X) {
     }, // for looking at the rides in pictures
     R, get T() { return T; }, enter: k => { const r = { def: RIDES[k], i: 0, wait: 0, t: 0 }; if (r.def.train) r.i = standing(r.def.train, r.def.n).i; r.def.enter?.(r); sit(r); }, rides: RIDES, stalls: St, boat,
     get busy() { return ride_.on ? ride_.on.def.key : St.busy; }, get near() { return ride_.on ? OUT : St.busy ? St.out : near; }, get view() { return ride_.on ? { dist: 4, up: 1 } : St.view; },
-    update(dt, real) {
-      const goal = (X.W?.t ?? T + dt) + shift; T += dt; const d = goal - T; if (abs(d) > 0.6) T = goal; else T += d * min(1, dt * 0.6); night = w.look.U?.night?.value ?? 1;
-      float(min(dt, 0.05)); const r = ride_.on; if (r) { r.t += dt; ride_.k = min(1, ride_.k + dt / (r.def.rise || 0.75)); }
+    update(dt, real, now) {
+      // The rendered clock is already interpolated between physics ticks.
+      // Step the boats at most 1/60 s at a time, keeping every slow frame.
+      const goal = (now ?? X.W?.t ?? T + dt - shift) + shift, steps = max(1, Math.ceil(dt * 60 - 1e-8));
+      const start = T;
+      for (let i = 1; i <= steps; i++) { T = mix(start, goal, i / steps); float(dt / steps); }
+      night = w.look.U?.night?.value ?? 1;
+      const r = ride_.on; if (r) { r.t += dt; ride_.k = min(1, ride_.k + dt / (r.def.rise || 0.75)); }
       if (pending) { const q = pending.def, u = q.train ? standing(q.train, q.n) : null; if (hypot(me.x - q.at[0], me.z - q.at[2]) > q.r + 1.5) pending = null; else if (u ? u.wait < 0.2 : R.towerQ(pending.i, T) < R.TOWER.stay - 0.8) { if (u) pending.i = u.i; sit(pending); } }
-      if ((lookT -= dt) < 0) { lookT = 0.12; choose(); if (!big && w.tier !== 'high' && (big = w.scene.getObjectByName?.('turtle'))) big.traverse(o => { if (o.name === 'line') o.visible = false; }); } /* the ink round the great turtle is too thin to see from the fair */ S.update(dt, T, { others, boat, ride: r }); St.update(dt, T); F.update(dt, T, { busy: r ? r.def.key : St.busy }); way(r, dt);
+      if ((lookT -= dt) < 0) {
+        lookT = 0.12;
+        choose();
+        if (!big && (big = w.scene.getObjectByName?.('turtle'))) {
+          clearTrack(big);
+          if (w.tier !== 'high') big.traverse(o => { if (o.name === 'line') o.visible = false; });
+        }
+      }
+      S.update(dt, T, { others, boat, ride: r }); St.update(dt, T); F.update(dt, T, { busy: r ? r.def.key : St.busy }); way(r, dt);
     },
     pose(at, x) { const r = ride_.on; if (!r) { St.pose(at, x); return; } seatAt(O); const k = soft(ride_.k), yaw = atan2(O.f[0], O.f[2]), arc = sin(PI * k) * (0.35 + max(0, O.y - from.y) * 0.12); at.x = mix(from.x, O.x, k); at.y = mix(from.y, O.y - 0.42, k) + (k < 1 ? arc : 0); at.z = mix(from.z, O.z, k); at.yaw = wrap(from.yaw + wrap(yaw - from.yaw) * k); at.vx = at.vy = at.vz = 0; at.moving = false; x.x = at.x; x.y = at.y; x.z = at.z; x.yaw = at.yaw; x.anim = k > 0.35 ? 'sit' : 'rise'; },
     hands(r) { stick.x = r.x || 0; stick.z = r.z || 0; if (ride_.on) { if (r.jump && !held) turn(); held = !!r.jump; } else St.hands(r); },
-    stop() { if (ride_.on) leave(); St.stop(); }, async first() { await Promise.race([Promise.all([S.ready, F.ready]), new Promise(r => setTimeout(r, 6000))]); },
-    where(n) { const r = RIDES[n]; if (r) { const a = r.out || [r.at[0] + r.r * 0.8, 0, r.at[2] + r.r * 0.3, 0]; return { x: r.at[0] * 0.7 + a[0] * 0.3, y: r.at[1], z: r.at[2] * 0.7 + a[2] * 0.3, yaw: PI }; } return St.where(n) || C.start; },
-    dispose() { closed = true; btn?.remove(); X.root?.classList?.remove('is-ride'); w.hush = 0; offFrame(); way(null, 0); St.dispose(); F.dispose(); S.dispose(); group.removeFromParent(); },
+    stop() { pending = null; if (ride_.on) leave(); St.stop(); }, async first() { await Promise.race([Promise.all([S.ready, F.ready]), new Promise(r => setTimeout(r, 6000))]); },
+    where(n) {
+      // The ride centre is a solid column. Start on its public approach.
+      if (n === 'tower') return { x: R.TOWER.x - 3.8, y: 0, z: R.TOWER.z, yaw: PI / 2 };
+      if (n === 'swing') return { x: R.SWING.x - 3.6, y: 0, z: R.SWING.z, yaw: PI / 2 };
+      if (n === 'carousel') return { x: R.CAROUSEL.x + 6.7, y: 0.2, z: R.CAROUSEL.z, yaw: -PI / 2 };
+      const r = RIDES[n]; if (r) { const a = r.out || [r.at[0] + r.r * 0.8, 0, r.at[2] + r.r * 0.3, 0]; return { x: r.at[0] * 0.7 + a[0] * 0.3, y: r.at[1], z: r.at[2] * 0.7 + a[2] * 0.3, yaw: PI }; } return St.where(n) || C.start; },
+    dispose() { closed = true; if (ride_.on) input.surface?.(); btn?.remove(); X.root?.classList?.remove('is-ride'); w.hush = 0; offFrame(); way(null, 0); St.dispose(); F.dispose(); S.dispose(); group.removeFromParent(); },
   };
 }
-let held = false;

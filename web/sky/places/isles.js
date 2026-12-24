@@ -47,7 +47,7 @@ export function makeCourse({ level = 2 } = {}) {
   const road = (look, x0, y0, z0, x1, y1, z1, w = 2) => {
     if (y1 < y0) return road(look, x1, y1, z1, x0, y0, z0, w); // always from low to high
     const L = Math.hypot(x1 - x0, z1 - z0), ux = (x1 - x0) / L, uz = (z1 - z0) / L, step = look === 'bridge_w', n = Math.max(1, Math.round(step ? L / 8 : (y1 - y0) / RISE)), l = L / n / 2, yaw = Math.atan2(-ux, -uz), turned = Math.abs(ux) > 0.5;
-    for (let i = 0; i < n; i++) { const m = (i + 0.5) / n, x = x0 + (x1 - x0) * m, z = z0 + (z1 - z0) * m, a = y0 + (y1 - y0) * i / n, b = y0 + (y1 - y0) * (i + 1) / n, o = { look, h: SIZE[look][2], yaw };
+    for (let i = 0; i < n; i++) { const m = (i + 0.5) / n, x = x0 + (x1 - x0) * m, z = z0 + (z1 - z0) * m, a = y0 + (y1 - y0) * i / n, b = y0 + (y1 - y0) * (i + 1) / n, o = { look, h: SIZE[look][2], yaw, walkway: true };
       const s = b - a > 0.01 ? K.ramp(x, z, turned ? l : w, turned ? w : l, a, b, o) : K.box(x, b, z, turned ? l : w, turned ? w : l, o); s.lhx = w; s.lhz = l; s.ux = ux; s.uz = uz; }
   };
   const lamp = (x, z, yaw = 0, y = top(x, z)) => lantern(x, y, z, { yaw });
@@ -100,7 +100,7 @@ export function makeCourse({ level = 2 } = {}) {
   isle(2.4, [[57, -20, 10.5], [54, -32, 7], [66, -15, 7]], [[64, -26, 8.5, 3.2]], { h: 9 });
   isle(9, [[67, -49, 11], [77, -45, 7], [59, -53, 6], [72, -44, 8]], [[58, -56, 6.5, 2.4]], { h: 9 });
   const HIGH = isle(15, [[37, -64, 9], [33, -71, 6.5], [45, -58, 6], [41, -71, 6]], [[42, -71, 6.5, 2.4]], { h: 9 });
-  isle(21, [[65, -74, 9.5], [72, -80, 6]], [], { h: 9 });
+  const SUMMIT = isle(21, [[65, -74, 9.5], [72, -80, 6]], [], { h: 9 });
   isle(4.5, [[62.4, -87.4, 4.4]], [], { h: 5 }); // at the foot of the highest one: from here you see the forest that hangs upside down
   for (const [x, z, r, y, h] of [[82.2, -49.6, 3.6, 18, 9.6], [75.6, -57.6, 2.6, 14.6, 6.2], [30, -60, 3, 17.2, 3.4], [71.4, -71, 3, 29, 8.6], [67.6, -14.4, 2.8, 4.8, 3]]) isle(y, [[x, z, r]], [], { h, flat: true, quiet: true, ragged: 0.25 }); // rocks that stand on them
   isle(1.4, [[70, 1, 6.6], [74, 4, 4]], [], { h: 6 }); // between the crags and the ember hills
@@ -128,7 +128,7 @@ export function makeCourse({ level = 2 } = {}) {
   for (const [k, x, z, yaw, size] of [[1, 9.4, -12.4, 0, 'l'], [2, -12.4, 8, 0.8, 'l'], [3, 11.2, 4.6, -0.8, 'm'], [4, 2.6, -13.2, 0, 'm'], [5, 12, -5.2, -1.2, 'm'], [6, -4.4, 7.4, 0.4, 's'], [7, 4.8, 0.4, 0, 's'], [8, -4.6, -6.4, 0.5, 's']]) C.spots.push({ id: 'p' + k, x, y: top(x, z), z, yaw, size });
   for (const [x, z] of [[-2.2, 20.4], [4.4, 20.4], [2.8, -15], [14.6, -1.2], [-14.8, 5.6], [-1.4, 1]]) lamp(x, z);
   find('d', -16, -6.4); find('c', 13.4, 9); find('c', 5, -15.6);
-  K.path(3, [1, 20], [0.6, 12], [1.4, 5], [1.8, -4], [0.6, -14]); K.path(2.6, [1.8, -2], [9, -2.2], [16, -4]); K.path(2.6, [1.2, 6], [-4, 9], [-10, 8], [-13.6, 3], [-16, -3]);
+  K.path(3, [1, 20], [0.6, 12], [1.4, 5], [1.8, -4], [0.6, -14]); K.path(2.6, [1.8, -1.4], [9, -1.6], [16, -4]); K.path(2.6, [1.2, 6], [-4, 9], [-10, 8], [-13.6, 3], [-16, -3]);
 
   // ========================================================== the meadow
   area = 'meadow'; pool(-0.27, ...brook.map(([x, z]) => [x, z, 2.5]), [22.6, -26, 3]); pool(-0.26, [-28, -5, 4]); falls(21, 2.74, -25.4, 2.6, 3, 0.3); pool(2.74, [20.6, -27.6, 1.7]); falls(16, -0.3, 49.6, 3, 16, 0);
@@ -147,7 +147,7 @@ export function makeCourse({ level = 2 } = {}) {
   K.path(3, [0, -16], [0, -28], [0, -41]); K.path(3, [17, -4], [23, -2], [32, -2], [37, -10], [41, -18]); K.path(3, [-17, -4], [-24, 3], [-36, 13]); K.path(3, [1, 22], [4, 28], [16, 26.4], [26, 26.4], [41, 28]);
 
   // ========================================================== the grove
-  area = 'grove'; road('bridge_w', -48, -0.12, 13, -40, 0.04, 13);
+  area = 'grove'; road('bridge_w', -48, -0.12, 13, -40, 0.18, 13);
   thing('root_arch', -56, 13.4, PI / 2); for (const q of [-1, 1]) body(-56, 0.2, 13.4 + q * 2.75, 0.72, 2.8);
   for (const [k, x, z, yaw] of [['a', -59, 21.6, 0.3], ['a', -77, 9, 2], ['b', -58.4, 4.4, 1], ['a', -70, 25.6, 4], ['b', -57, -12, 5], ['b', -52, 33, 2.4], ['a', -68, 38, 1], ['b', -80, -5, 3]]) elder(k, x, z, yaw);
   pool(-2.62, [-76, 25, 3.8]); stone(-69, -11.4, 0, -69, 0.4);
@@ -184,7 +184,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ========================================================== the crags
   area = 'crags'; road('bridge_w', 39, 0.06, -18, 47, 2.44, -18); road('bridge_w', 42.6, 1.45, -36, 50.6, 2.42, -36);
-  road('steps', 64, 5.5, -27, 64, 9, -38.6); road('steps', 57, 11.35, -56, 45, 15, -56); cut(HIGH, 57, -56, 45, -56); road('steps', 45, 17.2, -72, 56.4, 21, -72); road('bridge_w', 66, 2.4, -9.4, 66, 1.4, -3.4);
+  road('steps', 64, 5.5, -27, 64, 9, -38.6); road('steps', 57, 11.35, -56, 45, 15, -56); cut(HIGH, 57, -56, 45, -56); road('steps', 45, 17.2, -72, 56.4, 21, -72); cut(SUMMIT, 45, -72, 56.4, -72); road('bridge_w', 66, 2.4, -9.4, 66, 1.4, -3.4);
   stone(79.4, -41.6, -1.2, 69.6, -47.6); for (const [n, x, z] of [['gem_m', 48.6, -32], ['gem_l', 58.8, -47], ['gem_m', 70.8, -58.6], ['gem_l', 30.6, -66], ['gem_m', 35, -57.6], ['gem_l', 58, -80], ['gem_l', 74.6, -77], ['gem_m', 61, -11.4], ['gem_m', 47.4, -20.6]]) { const l = n === 'gem_l'; thing(n, x, z, x, 1); body(x, top(x, z) + (l ? 3.6 : 1.6), z, l ? 1.1 : 0.55, l ? 3.6 : 1.6); }
   for (const [x, z, y] of [[50.6, -14, 0], [83.2, -44.4, 0], [30, -73, 0]]) { thing('spire', x, z, x, 1, top(x, z) + y); body(x, top(x, z) + 6, z, 1.35, 6); body(x, top(x, z) + 11, z, 0.8, 5); }
   for (const [x, z] of [[49.6, -20], [61.4, -24], [61.6, -42], [56.6, -51], [43, -53.6], [44, -68.6], [58, -69.6], [66, -2]]) lamp(x, z);
@@ -202,7 +202,7 @@ export function makeCourse({ level = 2 } = {}) {
   stone(46.4, 36.8, 1.9, 53, 29); pool(0.36, [64, 15.4, 3.6]); pool(3.36, [60, 45, 3.4]); falls(57, 3.4, 51.6, 2.4, 12, -0.3);
   const kiln = (n, x, z, yaw) => { const y = top(x, z); thing(n, x, z, yaw); if (n === 'kiln') { body(x, y + 1.35, z, 2.15, 1.35); body(x, y + 2.35, z, 1.55, 1); } else { body(x, y + 0.9, z, 1.12, 0.9); body(x, y + 1.4, z, 0.7, 0.5); } };
   kiln('kiln', 74, 19, -1.6); kiln('kiln', 71, 42, PI); kiln('kiln_s', 66.4, 47, 2.4); kiln('kiln', 87, 56, -2.4); kiln('kiln_s', 82, 45, -1.8);
-  for (const [x, z, s] of [[52.4, 18.2, 1.5], [70, 12.6, 1.5], [56, 40.6, 1.6], [82, 28, 1.6], [66, 56, 1.4], [84.4, 48.6, 1.3], [90, 51.6, 1.5], [58, 15.6, 1.4]]) tree('tree_maple', x, z, s);
+  for (const [x, z, s] of [[52.4, 18.2, 1.5], [71, 12.6, 1.5], [56, 40.6, 1.6], [82, 28, 1.6], [66, 56, 1.4], [84.4, 48.6, 1.3], [90, 51.6, 1.5], [58, 15.6, 1.4]]) tree('tree_maple', x, z, s);
   for (const [x, z, n] of [[79, 22, 'jars'], [66, 40, 'jars'], [80, 49.4, 'jars']]) { thing(n, x, z, x); body(x, top(x, z) + 1, z, 0.95, 1); } put('jar_big', 63, top(63, 37.6) + 1.85, 37.6);
   for (const [x, z] of [[47.6, 23.4], [61, 20.4], [68.4, 31.6], [73.2, 31.6], [78.4, 40], [73.6, 54], [66, 10.6]]) lamp(x, z);
   home('ledge', 56, 21, 2.6, 4); home('grass', 70, 22.6, 2.4, 4); home('ledge', 70, 36, 2.4, 4); home('water', 60, 45, 2.6, 2); home('wood', 78, 29, 2.6, 4); home('water', 64, 15.4, 2.6, 2); home('grass', 77, 46, 2.6, 4);
@@ -229,14 +229,14 @@ export function makeCourse({ level = 2 } = {}) {
 
   // ---------------------------------------------------------- the roads, for the map, the camera and lost companions
   trail('camp', 'falls', [1, 12], [0.6, -14], [0, -26], [0, -40.2], [0, -48.2], [0, -56]);
-  trail('camp', 'crags', [1.8, -2], [9, -2.2], [16, -4], [23.2, -2], [31.2, -2], [37, -10], [39, -18], [47, -18], [57, -20]);
+  trail('camp', 'crags', [1.8, -1.4], [9, -1.6], [16, -4], [23.2, -2], [31.2, -2], [37, -10], [39, -18], [47, -18], [57, -20]);
   trail('camp', 'ember', [1, 12], [1, 22], [4, 28], [16, 26.4], [26, 26.4], [37.6, 28], [45.6, 28], [56, 28]);
   trail('camp', 'grove', [1.2, 6], [-4, 9], [-10, 8], [-13.6, 3], [-16, -3], [-24, 3], [-36, 13], [-48, 13], [-60, 14], [-66, 11]);
   trail('grove', 'falls', [-66, 11], [-69, 2], [-62, -10], [-57, -19.4], [-57, -27.4], [-50, -36], [-44, -43], [-44, -52], [-41, -59], [-33, -60], [-26, -60], [-14, -59.6], [0, -56]);
   trail('falls', 'crags', [0, -56], [8, -57], [18.4, -55], [26.4, -55], [33, -52], [37, -42], [42.6, -36], [50.6, -36], [54, -30], [57, -20]);
   trail('crags', 'ember', [57, -20], [66, -10], [66, -3], [69, 6], [69, 12.4], [66, 19], [56, 28]);
   trail('crags', 'crags', [57, -20], [64, -27], [64, -38.6], [63, -48], [57, -56], [45, -56], [40, -64], [45, -72], [56.4, -72], [65, -74]);
-  trail('ember', 'ember', [56, 28], [60, 21], [64.8, 21], [64.8, 32.6], [70, 32], [76, 30.4], [76, 39.4], [76, 46], [72, 52], [81, 52], [84, 53]);
+  trail('ember', 'ember', [56, 28], [60, 21], [64.8, 21], [64.8, 32.6], [70, 32], [76, 30.4], [76, 39.4], [76, 46], [71, 52], [81, 52], [84, 53]);
   trail('falls', 'falls', [8, -57], [13, -56], [13, -73.6], [11, -80], [19.6, -81], [22, -79]);
   trail('camp', 'resto', [4, 28], [7, 38], [10.3, 45.5], [10.5, 64], [10.5, 73], [5, 80], [2, 91.2]);
 
@@ -361,6 +361,17 @@ export function makeCourse({ level = 2 } = {}) {
     temple('ember', 68.5, 55.5, -PI * 0.75, 2.6, 0, [...round(2.3, 14, TAU / 28).filter(q => q[1] < 1.8), [0, 0, 0.7]], [0, 5]);
     temple('crags', 74, 4, W, 2.15, 2.15, four(1.62, 1.62), [0, 5.8]);
     area = 'moon'; isle(-12, [[86.4, -115.4, 5.5]], [], { h: 3, flat: true, quiet: true, ragged: 0.2 }); temple('moon', 85.4, -117, 0.56, 2.4, 0, [...round(1.95, 8, TAU / 16), [0, 0, 0.7]], [0, 6]); }
+
+  // ========================================================== the shell shore: the home of a visitor (echo/rules/habitat.js, echo/habitat.js)
+  // Only added, nothing moved. A little lower than the meadow, at its quiet south-west coast. A spring runs down to it and off the edge;
+  // the hollow beside the stream is dry until somebody helps. C.shore: sand and pebbles like at the water, without the water.
+  { area = 'meadow'; const run = [[-13.7, 39.6], [-14.7, 40.3], [-15.6, 41.2], [-16.2, 42.4], [-16.4, 43.8], [-16.3, 45.2], [-16.1, 46.6]];
+    isle(-0.35, [[-20.4, 40.2, 5.2], [-16.8, 43, 3.9], [-20.8, 35, 3.2], [-14.6, 39.8, 2.7]], [[-20.8, 41.4, 3.1, -0.66], [-18.2, 41.8, 1.1, -0.16], [-17.4, 41.9, 1, -0.14], ...run.map(([x, z]) => [x, z, 1.5, -0.24])], { h: 5, ragged: 0.35 });
+    pool(-0.5, ...run.map(([x, z]) => [x, z, 0.8])); falls(-12.5, 1.3, 39.6, 1, 1.82, -PI / 2); falls(-16.1, -0.52, 47.1, 1.1, 11, 0);
+    C.shore = [{ x: -20.8, y: -0.62, z: 41.4, blobs: [[0, 0, 2.35], [2, 0.3, 0.6], [3, 0.5, 0.45]] }, { x: -4, y: 0.03, z: 16.5, blobs: wetSpots([[-4, 16.5], [-9.6, 20.6], [-15.8, 25.4], [-16.8, 30.2], [-18.6, 32.6]], 1.75, 0.4) }]; // ... and small damp spots in the grass, from the camp to here: something walked there with wet feet
+    function wetSpots(l, every, r) { const out = []; let left = 0, n = 0; for (let k = 0; k + 1 < l.length; k++) { const dx = l[k + 1][0] - l[k][0], dz = l[k + 1][1] - l[k][1], d = Math.sqrt(dx * dx + dz * dz); for (; left < d; left += every, n++) out.push([l[k][0] + dx * left / d - l[0][0], l[k][1] + dz * left / d - l[0][1], r * (n % 3 ? 0.85 : 1.1)]); left -= d; } return out; }
+    rock('rock_b', -13.1, 37.9, 0.7, 0.6, -0.45); rock('rock_c', -13.2, 41.3, 0.8, 2, -0.45); rock('rock_c', -25, 39.4, 0.9, 1); rock('rock_a', -23.9, 44.2, 0.55, 2.2);
+    grow('reeds', [[-14.9, 38.6, 0.9], [-17.9, 44.6, 0.8], [-24.4, 42.6, 0.9], [-23.7, 37.3, 0.7]]); grow('bush', [[-23.4, 35.4, 0.7], [-14.6, 44.6, 0.6]]); }
 
   // ---------------------------------------------------------- close the world
   C.areas = AREAS.map(([key, mood]) => { const l = discs.filter(d => d[0] === key), r = Math.max(...l.map(d => d[3])), [, x, z] = l.find(d => d[3] === r); return { key, x, z, r: Math.max(...l.map(d => Math.hypot(d[1] - x, d[2] - z) + d[3])), y: top(x, z), mood, name: 'area_' + key }; });

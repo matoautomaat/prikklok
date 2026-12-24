@@ -449,9 +449,9 @@ export function createAudio(testCtx) {
     if (t - fullAt > 3) full = Math.min(full, 0.35); full += (clamp(want, 0, 1) - full) * (1 - Math.exp(-dt / (want > full ? 1.1 : 3))); fullAt = t;
   };
   const stepOn = (k, o) => fire('step', Object.hasOwn(S, 'st_' + k) ? 'st_' + k : 'st_stone', o);
-  const VOL = { jump: 0.9, touch: 0.8 };
+  const VOL = { jump: 0.9, touch: 0.8, lantern: 0.6 }, LAMPS = 8; // only every eighth lamp on your way has a bell, the others light up without a sound
   const on = (e, p, o) => {
-    const ev = typeof e === 'string' ? NONE : e, k = typeof e === 'string' ? e : e.type; if (HITS[k]) energy = Math.min(1, energy + HITS[k]); const at = (v, q) => ({ ...o, vol: num(o?.vol, 1) * v, ...q });
+    const ev = typeof e === 'string' ? NONE : e, k = typeof e === 'string' ? e : e.type; if (k === 'lantern' && ev.l % LAMPS) return; if (HITS[k]) energy = Math.min(1, energy + HITS[k]); const at = (v, q) => ({ ...o, vol: num(o?.vol, 1) * v, ...q });
     switch (k) {
       case 'jump': fire('jump', ev.k === 'long' || ev.k === 'spring' ? 'jump_long' : 'jump', at(1)); break;
       case 'land': { const v = -num(ev.v, -10), fl = ev.look && floorKind(ev.look) !== 'grass' ? floorKind(ev.look) : p ? floorAt(p, ev.look) : floorKind(ev.look || 'grass'); U.walk = 0.3; if (v < 4) { stepOn(fl, at(0.9)); break; } fire('land', 'land_' + fl, at(clamp(0.28 + v * 0.045, 0.35, 1.1))); if (v > 14.5) fire('big', 'land_big', at(clamp((v - 10) / 10, 0.4, 1))); break; }

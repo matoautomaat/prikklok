@@ -148,9 +148,10 @@ test('a text that is not there gives nothing, never its key', () => { const w = 
 
 test('there is always one small wish: first a friend, then more, then the stone, then the way', () => {
   const C = ISLES, s = structuredClone(emptyState()), o = { at: { x: 0, y: 2, z: 10 }, C, wilds: [], now: 0, areas: ['camp'], told: () => false, area: a => a.key, zh: false }, nl = texts('nl'), zh = texts('zh'), say = w => { assert.ok(nl.has(w.text[0]) && zh.has(w.text[0]), w.text[0]); assert.ok(ICONS.includes(w.icon), w.icon); return w.key; };
-  assert.equal(say(wishOf(s, o)), 'choose'); const one = (id, species) => ({ id, species, stage: 0, level: 3, xp: 0, temper: 'brave', hue: 'plain', hearts: 0 }); s.creatures = [one('c1', FIRST[0])]; s.book = { [FIRST[0]]: 1 }; s.bag.crystals = 2;
-  const wild = { id: 'w1', species: SPECIES.find(q => q.rarity === 'common' && q.id !== FIRST[0]).id, x: 9, y: 2, z: 9 }; assert.equal(say(wishOf(s, { ...o, wilds: [wild] })), 'friend.w1'); s.bag.crystals = 0; assert.equal(say(wishOf(s, { ...o, wilds: [wild] })), 'crystal');
-  s.bag.crystals = 2; s.creatures.push(one('c2', FIRST[1]), one('c3', FIRST[2])); assert.equal(say(wishOf(s, o)), 'stone'); s.keepers = { camp1: 1 }; assert.match(say(wishOf(s, o)), /^area\./); assert.equal(say(wishOf(s, { ...o, goal: 'falls' })), 'goal.falls');
+  assert.equal(say(wishOf(s, o)), 'choose'); const one = (id, species) => ({ id, species, stage: 0, level: 3, xp: 0, temper: 'brave', hue: 'plain', hearts: 0 }); s.creatures = [one('c1', FIRST[0])]; s.book = { [FIRST[0]]: 1 };
+  const wild = { id: 'w1', species: SPECIES.find(q => q.rarity === 'common' && q.id !== FIRST[0]).id, x: 9, y: 2, z: 9 }; assert.equal(say(wishOf(s, { ...o, wilds: [wild] })), 'friend.w1'); s.bag.crystals = 0; s.bag.stones = { reed: 2, quartz: 1 }; s.bag.lanterns = {}; assert.equal(say(wishOf(s, { ...o, wilds: [wild] })), 'friend.w1', 'nobody is sent for a lantern or a crystal');
+  s.pages = { [wild.species]: 1 }; assert.match(say(wishOf(s, { ...o, wilds: [wild] })), /^area\./, 'you know this one: with two friends or fewer the wish goes on, never a dead end'); s.pages = {};
+  s.creatures.push(one('c2', FIRST[1]), one('c3', FIRST[2])); assert.equal(say(wishOf(s, o)), 'stone'); s.keepers = { camp1: 1 }; assert.match(say(wishOf(s, o)), /^area\./); assert.equal(say(wishOf(s, { ...o, goal: 'falls' })), 'goal.falls');
 });
 
 test('the way to every part of the isles: each next point is near, and you get there', () => {
@@ -183,4 +184,9 @@ test('the camera stays calm over the whole way: no jerk, never in the ground, ne
     }
     assert.ok(p.done, 'the runner gets there'); assert.ok(worst < 200, `jerk of ${worst.toFixed(0)} m/s2 at ${where}`); assert.ok(near > 4, `${near.toFixed(1)} m close`); assert.equal(under, 0);
   }
+});
+test('the wheel of the mouse: nearer, further, never through you and never lost, and it stays as you left it', () => {
+  const far = z => { const c = fake(), k = createCamera(c), p = man(); k.follow(p, DT, { snap: true }); k.follow(p, DT, { zoom: z }); let last = null, most = 0; for (let i = 0; i < 240; i++) { k.follow(p, DT, {}); const q = c.position, d = Math.hypot(q.x - p.x, q.y - p.y - 1.3, q.z - p.z); if (last !== null) most = Math.max(most, Math.abs(d - last)); last = d; } assert.ok(most < 0.25, 'no jump: ' + most); return [last, k]; };
+  const [same] = far(0), [near] = far(-3), [away] = far(3), [close] = far(-400), [out, k] = far(400); assert.ok(near < same - 1 && away > same + 1, `${near} ${same} ${away}`); assert.ok(close > 1.8 && out < same * 2.2, `${close} ${out}`);
+  const c = fake(), p = man(); k.follow(p, DT, { snap: true }); assert.ok(k.zoom > 1.5);
 });

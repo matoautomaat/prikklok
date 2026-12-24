@@ -15,4 +15,5 @@ export const HERD = {
   haunt: { name: ['Spookhuis', '幽灵古宅'], at: [77, 50], at5: [78, 43], veil: ['#1C2547', '#465A7C', '#7E9A9E', '#A9BDC4'] },
   fair: { name: ['Kermis', '云上游乐园'], at: [23, 50], at5: [22, 45], veil: ['#2B2F78', '#8A66B0', '#F4B090', '#FFDCC8'] },
   peak: { name: ['Reuzenberg', '巨兽山'], at: [77, 79], veil: ['#232B3C', '#4A5668', '#8C97A2', '#AEB8C2'], note: ['Hier wonen reuzen. Neem je sterkste vrienden mee', '这里住着巨兽，带上最强的伙伴吧'] },
+  park: { name: ['Disney Park', '迪士尼乐园'], at: [50, 53], veil: ['#35468D', '#67BECD', '#FFDAB2', '#FFF4E2'], note: ['Vertrek nu', '即刻出发'], far: 'isles' },
 };

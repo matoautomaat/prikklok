@@ -5,6 +5,7 @@
 import { esc } from '../ui.js';
 import { SPECIES, BY_ID, FAMILIES, ROLES, RARITY } from './rules/species.js';
 import { nameOf } from './rules/grow.js';
+import { HABITAT } from './rules/habitat.js';
 import { faceOf, ghostOf, greyOf } from './faces.js';
 import { UNMET, MET, CAUGHT, FILTERS, stateOf, grownOf, countOf, through, noOf, nextOf, againstOf, livesOf, hintOf, starList, starsOf, newsOf, giantsOf } from './dex.js';
 
@@ -37,15 +38,16 @@ export function createDex({ store, save, t, icon, faces, hooks, audio, again = (
   function page() {
     const s = S(), id = kind, g = G(id), k = BY_ID[id], state = stateBy(id), f = g?.family || k.family, L = list(), own = s.creatures.filter(c => c.species === id), sky = hooks.sky(), no = g ? g.no : noOf(id);
     const head = `<div class="dx-top"><button type="button" data-dex="back" aria-label="${esc(t('dex.back'))}">${icon('back')}</button><span>${esc(t('dex.no', { k: no }))}</span>${L.length > 1 ? `<button type="button" data-dex="step" data-v="-1" aria-label="${esc(t('dex.prev'))}">${icon('back')}</button><button type="button" data-dex="step" data-v="1" class="is-r" aria-label="${esc(t('dex.next'))}">${icon('back')}</button>` : ''}</div>`;
+    const den = g ? null : HABITAT[id], helped = den && s.homes?.[id]?.n > 0, home = g || state === CAUGHT && !helped ? '' : `<h2 class="dx-h">${esc(den ? t.of(den.name) : t('dex.home'))}</h2><p>${esc(den ? t.of(helped ? den.line : den.find) : t('dex.homeLater'))}</p>`; // where its home is; and once you helped there: the line you wrote about it
     if (state === UNMET) { // only a hint, and no name
       const h = g ? null : hintOf(k), way = g ? `<p>${esc(g.hint ? t.of(g.hint) : t('dex.giantHint'))}</p>` : `<p>${esc(t('dex.hint'))}</p><div class="sky-chips">${h.area ? chip('map', been(h.area)) : ''}${h.time ? chip(h.time, t('time.' + h.time)) : ''}${h.weather ? chip(h.weather, t('weather.' + h.weather)) : ''}</div>`;
-      return `${head}<div class="sky-roll dx-page"><h1>${esc(t('unknown'))}</h1>${way}</div>`;
+      return `${head}<div class="sky-roll dx-page"><h1>${esc(t('unknown'))}</h1>${way}${home}</div>`;
     }
     const ag = againstOf(f), fam = q => `${dot(q)}${esc(t.of(FAMILIES[q].name))}`, stand = `<p class="dx-is s${state}">${icon(LAMP[state])}${esc(g ? t(state === CAUGHT ? 'dex.bowed' : 'dex.is.1') : state === MET ? t('dex.is.1') : own.length ? t('dex.is.2', { k: own.length }) : t('dex.was'))}</p>`;
     if (g) return `${head}<div class="sky-roll dx-page"><h1>${dot(f)}${esc(t.of(g.name))}</h1><p class="sky-sub">${esc([t.of(FAMILIES[f].name), t('dex.giant'), g.level && t('level', { k: g.level })].filter(Boolean).join(' · '))}</p>${stand}${g.note ? `<p>${esc(t.of(g.note))}</p>` : ''}</div>`;
     const l = livesOf(k), out = hooks.wilds().find(q => q.species === id), stars = starList(s.pages?.[id]), n = starsOf(s.pages?.[id]), old = grownOf(s, id), on = form ?? (old ? 1 : 0), face = (i, know) => `<button type="button" data-dex="form" data-v="${i}" aria-pressed="${on === i}" ${know ? '' : 'disabled'}>${!know ? ghostOf(id, '', i) : state === CAUGHT ? faceOf({ species: id, stage: i }) : greyOf(id, '', i)}<span>${esc(know ? t.of(k.stages[i].name) : '?')}</span></button>`;
-    return `${head}<div class="sky-roll dx-page"><h1>${dot(f)}${esc(t.of(k.stages[on].name))}</h1><p class="sky-sub">${esc([t.of(FAMILIES[f].name), t.of(ROLES[k.role].name), t.of(RARITY[k.rarity].name)].join(' · '))}</p>${stand}<p>${esc(t.of(k.note))}</p>
-      <div class="sky-chips">${out ? chip('paw', t('now') + ' · ' + been(out.area), true) : l.areas.map(a => chip('map', been(a))).join('')}${l.times.map(q => chip(q, t('time.' + q), sky.phase === q)).join('')}${l.weather.map(q => chip(q, t('weather.' + q), sky.weather === q)).join('')}</div>
+    return `${head}<div class="sky-roll dx-page"><h1>${dot(f)}${esc(t.of(k.stages[on].name))}</h1><p class="sky-sub">${esc([t.of(FAMILIES[f].name), t.of(ROLES[k.role].name), t.of(RARITY[k.rarity].name)].join(' · '))}</p>${stand}<p>${esc(t.of(k.note))}</p>${home}
+      <div class="sky-chips">${out ? chip('paw', t('now') + ' · ' + been(out.area), true) : l.areas.map(a => chip('map', been(a))).join('')}${[...new Set(l.times.map(q => (q === 'morning' ? 'noon' : q)))].map(q => chip(q, t('time.' + q), sky.phase === q || q === 'noon' && sky.phase === 'morning')).join('')}${l.weather.map(q => chip(q, t('weather.' + q), sky.weather === q)).join('')}</div>
       <div class="dx-vs">${ag.strong ? `<span>${esc(t('dex.strong'))} ${fam(ag.strong)}</span><span>${esc(t('dex.weak'))} ${fam(ag.weak)}</span>` : `<span>${esc(t('dex.even'))}</span>`}</div>
       <div class="dx-forms">${face(0, true)}${icon('next')}${face(1, old)}</div>
       <h2 class="dx-h">${esc(t('dex.page'))}<small>${n}/${stars.length}</small></h2><ul class="dx-stars">${stars.map(q => `<li class="${q.on ? 'is-on' : ''}">${icon('shard')}${esc(t.of(q.text))}</li>`).join('')}</ul>

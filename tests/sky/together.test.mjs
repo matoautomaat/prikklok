@@ -47,10 +47,11 @@ test('somewhere else is not here, and tomorrow is another channel', async () => 
 });
 
 test('never more than four places a second, and with more people less often: the whole channel stays under its share', async () => {
-  for (const n of [2, 5, 9]) {
+  for (const n of [2, 4, 5, 9]) {
     const T = clock(n), H = hall(T), L = Array.from({ length: n }, (_, i) => phone(T, H, 'P' + i, { at: { x: i * 3, y: 1, z: 0, ground: true } })); await play(T, L, 8); H.log.length = 0;
     await play(T, L, 20, s => L.forEach((p, i) => { p.at.x = i * 3 + s * 5; p.at.vx = 5; })); const steps = H.log.filter(m => m.k === 's'), places = steps.reduce((a, m) => a + m.o.s.length, 0) / n / 20, delivered = steps.length / 20 * n;
     assert.ok(places <= 1000 / STEP + 0.1, `${n}: ${places} places a second`); assert.ok(places > 3, `${n}: ${places}`); assert.ok(delivered <= BUDGET * 1.12, `${n} people: ${delivered.toFixed(0)} messages a second`); assert.ok(L.every(p => p.T.people.size === n - 1));
+    if (n === 4) assert.ok([...L[0].T.people.values()].every(p => p.track.late >= STEP * 2), 'cover both ticks until the next broadcast');
     assert.ok(Math.max(...H.log.map(m => m.size)) < 1600, 'small');
   }
   assert.equal(pace(2), STEP); assert.ok(pace(12) > 2500);
@@ -109,4 +110,127 @@ test('a line that is refused is tried less and less often', async () => {
 test('the server: a name nobody can work out, the same all day for everybody, another one tomorrow, and only a first name', async () => {
   const now = 20000 * day + 5000, q = o => togetherToday({ secret: 'a-secret', name: 'An Janssens', now, ...o }), a = await q(), b = await q({ name: 'Bo', now: now + day - 6000 }); assert.equal(a.room, b.room); assert.match(a.room, /^sky-[0-9a-f]{32}$/); assert.equal(a.name, 'An'); assert.equal(a.until, 20001 * day);
   assert.notEqual((await q({ now: now + day })).room, a.room); assert.notEqual((await q({ secret: 'other' })).room, a.room); assert.equal((await q({ secret: '' })).room, null); assert.ok(topicOf(a.room, 'isles')); assert.doesNotMatch(JSON.stringify(a), /secret|Janssens/);
+});
+
+test('after a pause the first step arrives as quickly as in continuous motion', () => {
+  const pos = (t, x, vx = 0) => unpack(pack({ x, vx, ground: true }, t));
+  for (const pause of [0, 1000, 2500, 3500, 4750]) {
+    const track = createTrack();
+    for (let t = 0; t <= 1000; t += STEP) track.add([pos(t, 0)], t);
+    const start = 1000 + pause;
+    let last = 0;
+    for (let t = 0; t <= 2000; t += 10) {
+      if (t === STEP) track.add([pos(start, 0), pos(start + t, 5 * t / 1000, 5)], start + t);
+      else if (t && !(t % STEP)) track.add([pos(start + t, 5 * t / 1000, 5)], start + t);
+      const x = track.at(start + t).x;
+      if (t === 500) assert.ok(x > 0.3, 'still waiting after ' + pause + 'ms idle');
+      assert.ok(x >= last && x - last < 0.08, 'no backward motion or speed spikes');
+      last = x;
+    }
+  }
+});
+
+test('late, missing, duplicate and reordered updates keep moving forward on a straight road', () => {
+  const track = createTrack(), sample = t => unpack(pack({ x:t/200, vx:5, ground:true }, t));
+  let last = 0;
+  for (let t = 0; t <= 5600; t += 10) {
+    if (t % STEP === 0 && t !== 1500 && t !== 2750) track.add([sample(t)], t);
+    if (t === 1680) track.add([sample(1500)], t);
+    if (t === 3100) {
+      const was = track.late;
+      track.add([sample(2750),sample(3000)], t);
+      assert.equal(track.late, was);
+    }
+    const x = track.at(t).x;
+    assert.ok(x >= last && x - last <= 0.057, 'no snap at ' + t);
+    last = x;
+  }
+});
+
+test('a stopped player sends the final position on the next available broadcast', async () => {
+  const T = clock(), H = hall(T, { delay: 0 }), a = phone(T,H,'An'), b = phone(T,H,'Bo');
+  await play(T,[a,b],5);
+  const epoch = H.log.find(q => q.k === 's' && q.o.i === a.T.id).at;
+  const align = (STEP - (T.now() - epoch) % STEP) % STEP;
+  await T.go(align); a.T.update(a.at);
+  H.log.length = 0;
+  const first = T.now();
+  // Two frames straddle the sample deadline. The second sample must queue
+  // briefly to respect the channel rate and then go out, even at rest.
+  for (const [ms,x,vx] of [[350,1,6],[150,1.3,0],[250,1.3,0],[250,1.3,0]]) {
+    await T.go(ms); a.at.x=x; a.at.vx=vx; a.T.update(a.at);
+  }
+  const steps = H.log.filter(q => q.k === 's');
+  assert.equal(steps.at(-1).o.s.at(-1)[1],1.3);
+  assert.ok(steps.at(-1).at-first<=1000);
+  assert.ok(steps.every((q,i)=>!i || q.at-steps[i-1].at>=STEP-8));
+});
+
+test('changing clothes while waiting for the first reply reaches the other player', async () => {
+  const T = clock(), H = hall(T, { delay: 350 }), a = phone(T, H, 'An');
+  await play(T, [a], 8);
+  const b = phone(T, H, 'Bo');
+  await play(T, [a, b], 0.1);
+  assert.equal(b.T.people.size, 0);
+  b.look.palette = 5;
+  await play(T, [a, b], 2.8);
+  assert.equal(a.T.people.get(b.T.id).look.palette, 5);
+});
+
+test('phone frame rates keep a pair near four movement broadcasts per second', async () => {
+  for (const hz of [15, 30, 60, 90, 120]) {
+    const T = clock(), H = hall(T, { delay: 0 }), a = phone(T, H, 'An'), b = phone(T, H, 'Bo');
+    await play(T, [a, b], 6);
+    H.log.length = 0;
+    for (let frame = 1; frame <= hz * 10; frame++) {
+      await T.go(1000 / hz);
+      a.at.x = 5 * frame / hz;
+      a.at.vx = 5;
+      a.T.update(a.at);
+      b.T.update(b.at);
+    }
+    const sends = H.log.filter(q => q.k === 's' && q.o.i === a.T.id);
+    assert.ok(sends.length >= 37 && sends.length <= 41, hz + ' Hz sent ' + sends.length + ' packets');
+    for (let i = 1; i < sends.length; i++) {
+      const ms = sends[i].at - sends[i - 1].at;
+      assert.ok(ms >= STEP - 8 && ms <= 280, hz + ' Hz gap ' + ms);
+    }
+  }
+});
+
+test('a slow phone does not throw a jumping friend upwards and then pull them back', () => {
+  const track = createTrack();
+  const frames = [[0, 0, 0], [300, 0, 0], [800, 0.61, 8.1], [1500, 1.1, 6.5],
+    [2000, 1.36, 3.2], [2400, 1.5, 1], [3000, 1.52, -0.5], [3600, 1.42, -2.3],
+    [4300, 0.61, -8.1], [4800, 0, 0]];
+  let last = 0, high = 0;
+  for (let t = 0; t <= 5500; t += 10) {
+    if (t === frames[0]?.[0]) {
+      const [, y, vy] = frames.shift();
+      track.add([unpack(pack({ y, vy, ground: !y }, t))], t);
+    }
+    const { y } = track.at(t);
+    assert.ok(y >= -0.01 && y <= 1.6, 'jump height ' + y + ' at ' + t);
+    assert.ok(Math.abs(y - last) < 0.18, 'correction ' + (y - last) + ' at ' + t);
+    high = Math.max(y, high); last = y;
+  }
+  assert.ok(high >= 1.5);
+  assert.equal(last, 0);
+});
+
+test('two players who both lose contact can rediscover each other after a stall', async () => {
+  const T = clock(), H = hall(T), a = phone(T, H, 'An'), b = phone(T, H, 'Bo');
+  await play(T, [a, b], 8);
+  assert.equal(a.T.people.size + b.T.people.size, 2);
+  H.down = true;
+  await play(T, [a, b], LOST / 1000 + 1);
+  assert.equal(a.T.people.size + b.T.people.size, 0);
+  H.down = false;
+  await play(T, [a, b], 5);
+  assert.ok(a.T.people.has(b.T.id) && b.T.people.has(a.T.id));
+  b.on = false; b.line.me.on = false;
+  await play(T, [a], LOST / 1000 + 8);
+  H.log.length = 0;
+  await play(T, [a], 20);
+  assert.equal(H.log.length, 0, 'discovery stops if no one responds');
 });

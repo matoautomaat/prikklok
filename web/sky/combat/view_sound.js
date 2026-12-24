@@ -1,0 +1,150 @@
+// Short, pre-enveloped notes on the game's own buses. No context or timer survives a visit.
+// The storm cadence, metal ostinato and motifs for the other guardians use the same pentatonic scale.
+import { createArc } from './view_arc.js';
+
+const motifs = {
+  raijin: [0, 7, 12, 14, 7, 3, 5, 7, 0, 7, 12, 17, 15, 14, 12, 7],
+  sovereign: [0, 12, 0, 3, 7, 3, 7, 12, -5, 7, -5, 0, 5, 7, 5, 3],
+  donderwiek: [7, 3, 0, 3, 12, 7, 5, 3], nian: [0, 5, 7, 12, 14, 7, 5, 7],
+  holle: [-5, 0, -5, 3, 0, -5, 2, 0], krakel: [7, 12, 7, 3, 5, 0, 2, 3],
+  diepbek: [0, 5, 7, 3, 12, 7, 5, -5],
+};
+const tone = { lightning: 963, fire: 235, ice: 1237, physical: 194, wind: 521, shadow: 146, gravity: 82, water: 711, poison: 316 };
+// Enemy warnings have a recognisable rhythm even when several share an element.
+// Entries are the low note in Hz, the interval in semitones, then the repeat delay.
+const calls = {
+  charge:[110, 7, .093], dive:[329, -12, .23], breath:[147, 2, .19], beam:[220, 12, .137],
+  bolt:[392, 7, .066], tail:[196, -5, .091], slam:[98, -5, .171], blast:[247, 3, .104],
+  meteor:[440, -7, .152], pool:[174, -2, .265], wave:[130, 5, .224],
+};
+const chimes = {
+  vortex:[0, 7, 14], tempest:[12, 0, 7], pulse:[0, 12, 0], ignite:[-5, 0, 12],
+  steam:[0, 2, 5], slick:[14, 12, 7], dark:[3, 0, -5], fracture:[12, 7, 0],
+  eclipse:[0, -5, -12], shatter:[7, 12, 19], surge:[0, 12, 14], orbit:[7, 0, 7],
+};
+export function sound(audio) {
+  let motif, beat = 0, next = 0, noise, busy = 0, start = 0;
+  let playing = false, stroke = null, fight = null;
+  const arc = createArc(audio);
+  function play(from, to, dur, vol, wave = 'sine', lag = 0, music = false) {
+    const bus = audio?.tap;
+    if (!bus?.ctx || !(music ? bus.music : bus.loud)) return;
+    const c = bus.ctx, now = c.currentTime, t = now + lag;
+    if (now - start > .07) { busy = 0; start = now; }
+    if (!music && ++busy > 10 && !warning) return;
+    const env = c.createGain(); env.connect(music ? bus.mus : bus.sfx);
+    env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(vol, t + .005); env.gain.exponentialRampToValueAtTime(.0001, t + dur);
+    let voice;
+    if (wave === 'wind') {
+      if (!noise) {
+        noise = c.createBuffer(1, Math.ceil(c.sampleRate * .77), c.sampleRate);
+        const v = noise.getChannelData(0); for (let i = 0; i < v.length; i++) v[i] = Math.random() * 2 - 1;
+      }
+      voice = c.createBufferSource(); voice.buffer = noise;
+      const eq = c.createBiquadFilter(); eq.type = 'bandpass'; eq.Q.value = 1.5;
+      eq.frequency.setValueAtTime(from, t); eq.frequency.exponentialRampToValueAtTime(to, t + dur);
+      voice.connect(eq); eq.connect(env);
+    } else {
+      voice = c.createOscillator(); voice.type = wave; voice.frequency.setValueAtTime(from, t); voice.frequency.exponentialRampToValueAtTime(to, t + dur);
+      voice.connect(env);
+    }
+    voice.start(t); voice.stop(t + dur);
+  }
+  // still: the fight stands behind an open page.
+  function update(f, still = false) {
+    fight = f; arc.update(f, still); if (still) return;
+    // A soft rush begins with the arm. It never schedules a hit in advance,
+    // so a dodge feint or a miss cannot sound like a successful connection.
+    const action = f?.hero?.action;
+    if (action !== stroke) {
+      stroke = action;
+      if (action?.kind === 'swing' && !action.pulses) {
+        const rise = action.combo === 2;
+        play(rise ? 780 : 530, rise ? 5200 : 3200, Math.max(.055, action.contact - action.t + .04), .142, 'wind');
+      }
+    }
+    const boss = f?.primary?.boss;
+    if (playing !== !!f || boss !== motif) {
+      playing = !!f; motif = boss; beat = next = 0;
+      audio?.music?.(!f ? 'walk' : boss ? 'off' : 'battle');
+    }
+    const now = audio?.tap?.ctx?.currentTime;
+    if (!boss || now == null || next > now + .04) return;
+    const song = motifs[boss] || motifs.raijin, lag = Math.max(0, next - now), note = 146.83 * 2 ** (song[beat % song.length] / 12);
+    play(note, note, .68, .06, 'triangle', lag, true);
+    play(note * 2, note * 2, .38, .027, 'sine', lag, true);
+    if (!(beat % 4)) play(120, 45, .73, .15, 'sine', lag, true);
+    if (!(beat % 2)) play(1600, 300, .185, .091, 'wind', lag, true);
+    next = now + lag + .269 - .015 * (f.primary.phase || 1); beat++;
+  }
+  let warning = false;
+  function cue(e) {
+    if (arc.cue(e, fight?.player)) return;
+    const pitch = tone[e.element] || 358;
+    switch (e.type) {
+      case 'drop':
+        for (const [i, n] of (e.bright ? [523, 784, 987, 1175, 1568] : [659, 987]).entries()) {
+          play(n, n, .7, .07, 'sine', i * .075);
+          play(n * 2, n * 2, .228, .019, 'triangle', i * .075);
+        }
+        break;
+      case 'swing':
+        if (e.combo === 3) play(1970, 146, .31, .26, 'wind');
+        else if (e.combo === 2) play(4620, 590, .136, .208, 'wind');
+        else play(3120, 290, .174, .215, 'wind');
+        break;
+      case 'dodge': play(1100, 3100, .24, .229, 'wind'); break;
+      case 'hit': case 'hurt': case 'impact':
+        play(e.heavy ? 123 : 201, 49, .21, e.heavy ? .165 : .119);
+        play(pitch * 3, pitch, .17, .22, 'wind');
+        if (e.combo) {
+          play(793 + e.combo * 145, 600, .23, .052, 'triangle');
+          // The delayed low harmonic gives the final blow weight on a small
+          // speaker where the 49 Hz fundamental is hard to hear.
+          if (e.heavy) play(238, 109, .245, .089, 'triangle', .022);
+        }
+        break;
+      case 'cast': play(pitch * .39, pitch * 1.6, .29, .081, 'triangle'); break;
+      case 'warn': {
+        const [root, step, lag] = calls[e.shape?.move] || calls.charge;
+        warning = true;
+        play(root, root * .86, lag + .22, .102, 'triangle');
+        play(root, root * 2 ** (step / 12), .39, .091, 'triangle', lag);
+        play(pitch * .84, pitch * 1.49, .43, .14, 'wind');
+        warning = false;
+        break;
+      }
+      case 'arc':
+        if (e.combo && e.element === 'physical') {
+          play(764, 277, .17, .086, 'triangle'); play(2200, 4150, .138, .167, 'wind');
+        } else {
+          play(4890, 260, .32, .24, 'wind'); play(291, 93, .155, .042, 'sawtooth');
+        }
+        break;
+      case 'reaction': {
+        const notes = chimes[e.name] || chimes.surge;
+        for (let i = 0; i < 3; i++) {
+          const n = (322 + pitch * .29) * 2 ** (notes[i] / 12);
+          play(n, n, .34, .051, 'sine', .055 * i);
+        }
+        break;
+      }
+      // The small sounds of one kind of animal (view_tells.js): dry and close, no tune.
+      case 'scrape': play(900 + e.step * 260, 380, .13, .2 + e.step * .03, 'wind'); break;
+      case 'plant': play(148, 62, .16, .2); play(2300, 420, .07, .24, 'wind'); play(520, 300, .09, .06, 'triangle'); break;
+      case 'click': play(1480 + e.step * 420, 980 + e.step * 260, .05, .13, 'triangle'); play(5200, 2600, .035, .2, 'wind'); break;
+      case 'dash': play(420, 1900, .2, .26, 'wind'); play(170, 88, .16, .1); break;
+      case 'pour':
+        for (let i = 0; i < 2; i++) { play(1250 + i * 240, 830, .05, .12, 'triangle', i * .06); play(3900, 2100, .03, .12, 'wind', i * .06); }
+        play(2100, 520, .42, .17, 'wind', .16); play(640, 300, .2, .05, 'sine', .22); break;
+      case 'splash': play(1500, 300, .34, .24, 'wind'); play(e.lead ? 740 : 420, e.lead ? 1480 : 260, .16, .06); break;
+      // A dodge at the last moment: one bright, short stroke, so you know without looking.
+      case 'perfect': play(1568, 1568, .3, .085, 'triangle'); play(2349, 2349, .46, .06, 'sine', .045); play(5200, 7400, .16, .12, 'wind'); break;
+      case 'shield': case 'ready': case 'heal': case 'protected':
+        for (let i = 0; i < 3; i++) { const n = 586 * [1, 1.5, 2][i]; play(n, n, .34, e.type === 'ready' ? .016 : .048, 'sine', .049 * i); }
+        break;
+      case 'stagger': case 'phase': case 'death': play(490, 73, .72, .12, 'triangle'); play(820, 73, .55, .28, 'wind'); break;
+    }
+  }
+  return { update, cue };
+}

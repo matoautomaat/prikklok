@@ -19,7 +19,7 @@ export const CHEST = {
   t_meadow1: ['Op de vliegende rots boven de weiden', '草地上空的石头上'], t_grove1: ['Boven de paddenstoelen, op een rots in de lucht', '蘑菇上方，空中的石头上'], t_falls1: ['Bovenaan, waar het water begint', '最上面，水开始的地方'], t_ember1: ['Boven de ovens, op een rots in de lucht', '窑的上空，石头上'],
   t_peak1: ['Boven de oude groeve. Het kussen veert.', '老采石场上方。软垫会弹起来'], t_peak2: ['In het donkere meer, over de stenen die zinken', '黑湖里，踩着会下沉的石头过去'],
   t_crags1: ['Bij de kristallen, helemaal achteraan', '水晶旁，最里面'], t_crags2: ['Boven aan de losse treden', '浮空台阶的尽头'], t_moon1: ['Op de zwevende rots in de maantuin', '月亮花园里浮空的石头上'], t_resto1: ['Op het dak. Het zeil voor het huis veert.', '屋顶上。门前的布篷会弹起来'],
-  t_castle1: ['Achter de balk die draait, van rots naar rots', '转动的横梁后面，一块一块石头跳过去'], t_castle2: ['Onder het kasteel. Eerst met de wind omhoog, dan springen.', '城堡下面。先乘风上去，再跳'], t_haunt1: ['Op het dak van de veranda. Spring op de paddenstoel.', '门廊的屋顶上。跳上蘑菇'], t_haunt2: ['Op zolder, in de verste hoek', '阁楼最远的角落'],
+  t_castle1: ['Achter de balk die draait, van rots naar rots', '转动的横梁后面，一块一块石头跳过去'], t_castle2: ['Bij de oude walvis. Met haar straal omhoog, dan springen.', '老鲸鱼旁边。先乘着她喷的水柱上去，再跳'], t_haunt1: ['Op het dak van de veranda. Spring op de paddenstoel.', '门廊的屋顶上。跳上蘑菇'], t_haunt2: ['Op zolder, in de verste hoek', '阁楼最远的角落'],
   t_fair1: ['Op het eiland boven de waterval', '瀑布上面的小岛'], t_fair2: ['Op het eilandje onder de rand, in het oosten', '东边崖下的小岛上'],
 };
 export const MEET = { asami: ['Ze drinkt thee, hoog bij de rotsen, als de zon zakt. Een vriend van niveau 15 opent haar hart.', '太阳落山时，她在高高的岩石上喝茶。带一位15级的伙伴去见她。'] };

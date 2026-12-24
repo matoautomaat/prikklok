@@ -1,4 +1,4 @@
-// WOLKENTUIN, the sky castle: the festive cannon on the roof. You hop in, only your head and your umbrella stick out; your thumb turns the barrel, a
+// WOLKENTUIN, the sky castle: the festive cannon on the grass before the gate. You hop in, only your head and your umbrella stick out; your thumb turns the barrel, a
 // dotted bow shows where you come down; a tap lights the fuse, and with a soft boom you fly over the whole castle. In the air you may open your
 // umbrella whenever you like and glide; without it you come down on your feet. Nobody is hurt, and there is no loading and no cloud in between.
 //   const K = createCannon(X)     K.near  the button      K.busy  '' | 'in' | 'fuse' | 'fly'      K.view  the lens      K.hands(r)  every step of the rules
@@ -42,7 +42,7 @@ export function createAim(C, Q) {
   };
 }
 // where it stands (places/castle.js). Its middle looks a little towards the middle of the lawn: there is most room to turn
-export const placeOf = C => { const Q = C.cannon || { x: 5.2, y: C.plan.F2, z: -20, yaw: 0 }; return { ...Q, yaw: Q.yaw + clamp(wrap(atan2(-Q.x, 10 - Q.z) - Q.yaw), -0.6, 0.6) }; };
+export const placeOf = C => { const Q = C.cannon || { x: -6, y: C.plan.F0, z: -55, yaw: 0 }; return { ...Q, yaw: Q.yaw + clamp(wrap(atan2(-Q.x, 10 - Q.z) - Q.yaw), -0.6, 0.6) }; };
 
 // ------------------------------------------------------------ the shape: red lacquer and gold, and the mouth is that of a dragon. [what stands still, what turns with it]
 function shapes() {

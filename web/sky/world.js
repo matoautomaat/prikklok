@@ -19,8 +19,16 @@ const TAU = Math.PI * 2;
 // what I add myself per tier; light, shadows and effects are in look.js. tiny: how small a thing may be before it is left out, near: metres of shadow around you
 const Q = { high: { dpr: 2, tiny: 0.006, far: 0.045, near: 30, sees: 260 }, medium: { dpr: 2.1, tiny: 0.012, far: 0.25, near: 16, sees: 200 }, low: { dpr: 1.6, tiny: 0.022, far: 0.8, near: 0, sees: 150 } };
 
+// Limit total pixels as well as density on large screens. Scale after
+// applying the limits, so the pace controller can adapt at DPR 1 too.
+const PIXELS = { low: 1200000, medium: 2400000, high: 4200000 };
+export function renderRatio(tier, width, height, dpr, sharp = 1) {
+  const size = Math.max(1, width * height);
+  return Math.min(dpr, Q[tier].dpr, Math.sqrt(PIXELS[tier] / size)) * sharp;
+}
+
 // strict: a part that does not come over the line is an error (the game tries once more), not a stand-in. lean: how often this phone lost its graphics card
-export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = false, onProgress = () => {} } = {}) {
+export async function createWorld(canvas, { tier = 'medium', preloadIsles = true, lean = 0, strict = false, onProgress = () => {} } = {}) {
   let T = Q[tier] || Q.medium, name = tier, done = 0; const step = n => { done += n; onProgress(Math.min(1, done)); };
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: !lean, /* the smooth edges are four pictures at once: a phone that lost its graphics card goes without */ powerPreference: 'high-performance' });
   const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(50, 1, 0.2, 1400), cam = createCamera(camera);
@@ -30,7 +38,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
   const look = await part('look', async () => (await import('./look.js')).createLook(renderer, scene, camera, { tier, lean }), () => plainLook(renderer, scene, camera, { tier }), 0.1), U = look.U;
   let dressing = false; const dresser = Object.create(look, { tier: { get: () => (dressing && look.tier !== 'high' ? 'low' : look.tier) } }); // clothes: on a phone always the small picture, everything else as the tier says
   const [nature, pieces, people, fx] = await Promise.all([
-    part('nature', async () => (await import('./nature.js')).createNature(look), () => plainNature(look), 0.25), part('pieces', async () => (await kit).createPieces(look), plainPieces, 0.25),
+    part('nature', async () => (await import('./nature.js')).createNature(look), () => plainNature(look), 0.25), part('pieces', async () => (await kit).createPieces(look, { preloadIsles }), plainPieces, 0.25),
     part('people', async () => (await import('./people.js')).createPeople(scene, dresser), () => plainPeople(scene, look), 0.25), part('fx', async () => (await import('./fx.js')).createFx(scene, look), plainFx, 0.05),
   ]);
   look.figures = people.list; for (const k of ['make', 'dress']) { const f = people[k]; if (f) people[k] = (...a) => { dressing = true; try { return f(...a); } finally { dressing = false; } }; }
@@ -86,6 +94,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
     wide += ((playing && CULL.hid && veil < 0.1 ? 1 : 0) - wide) * (1 - Math.exp(-9 * dt)); // it opens softly, and only when you are really behind something
     camera.updateMatrixWorld(); FR.setFromProjectionMatrix(PV.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse)); const e = camera.position;
     if (playing) { V.set(now.x, now.y + 0.9, now.z); const d = V.distanceTo(e); V.project(camera); const s = renderer.getDrawingBufferSize(size), px = s.y / (2 * Math.tan(camera.fov * Math.PI / 360) * d); hole.value.set((V.x * 0.5 + 0.5) * s.x, (V.y * 0.5 + 0.5) * s.y, wide > 0.03 ? px * 2.1 * wide : 0.01, d - 0.7); const m = camera.matrixWorld.elements, half = s.y / 2; floorOf.value.set(e.y - now.y - 0.25, m[5] * Math.tan(camera.fov * Math.PI / 360) / half, -m[9], half); } else hole.value.w = 0;
+    CULL.other = playing && veil < .1 && cam.view?.clearance?.(camera, hole.value, size);
     if (veil > 0.9 && !CULL.every) { camera.getWorldDirection(V); FR.planes[4].normal.copy(V).negate(); FR.planes[4].constant = V.dot(e) + 58; } // through a window you see the garden and the sky, not the isles far behind the hedge
     H?.cull(CULL); nature.cull?.(FR.planes, CULL.every); if (playing && !CULL.hid && C) for (const f of C.falls) if (behind(f, e)) { CULL.hid = true; break; }
     for (const c of people.list.values()) { const p = c.root.position, d = Math.hypot(p.x - e.x, p.y - e.y, p.z - e.z); people.detail(c, d > (c.lightAt || (name === 'high' ? 30 : 16))); }
@@ -177,7 +186,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
       if (pieces.has('rail_post') && !C.decor.some(d => d.name === 'rail_post')) for (let k = Math.ceil(len / 6), j = 0; j <= k; j++) { const u = Math.min(0.97, Math.max(0.03, j / k)), y = s.y0 + (s.y1 - s.y0) * u, z = s.z + s.lhz * (1 - 2 * u), f = floorAt(C, s.x, z, y - 0.8); posts.push([s.x, y, z, f > y - 7 ? y - f + 0.1 : 2]); } }
     if (posts.length) { const Q2 = many('rail_post', posts.length); posts.forEach(([x, y, z, h], j) => Q2.set(j, matrix(x, y, z, 0, 1, h / 2, 1))); }
   }
-  function ropes() { if (!C.vines.length || !pieces.has('rope')) return; S.ropes = many('rope', C.vines.length, { solid: true }); C.vines.forEach((v, i) => S.ropes.set(i, matrix(v.x, v.y, v.z, 0, 1, v.L / 6, 1, v.ang(0)))); }
+  function ropes() { if (!C.vines.length || !pieces.has('rope')) return; S.ropes = many('rope', C.vines.length, { solid: true }); C.vines.forEach((v, i) => S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(0)))); }
   function dangers() {
     const l = C.hazards, bars = l.filter(h => h.kind === 'bar'), swings = l.filter(h => h.kind === 'swing'), balls = l.filter(h => h.kind === 'ball'); let n = 0; for (const h of bars) n += h.arms;
     if (n && pieces.has('sweeper')) { const P = many('sweeper', n, { solid: true }); let i = 0; for (const h of bars) for (let a = 0; a < h.arms; a++) S.arms.push({ P, i: i++, h, a: a * TAU / h.arms }); }
@@ -217,10 +226,15 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
 
   // Prepare every material, model and picture now, so the first look at something new never stutters.
   async function warm() {
-    CULL.every = true; cull(); try { await (look.compile ? look.compile() : renderer.compileAsync?.(scene, camera)); } catch { renderer.compile(scene, camera); } await Promise.race([look.ready, new Promise(r => setTimeout(r, 6000))]); // the painted sky, but never wait for ever
+    // Compile variants as usual, but a phone has no shadow pass. Warm the
+    // landing view without forcing every distant tree and cliff into one
+    // uncullable draw or allocating the shadow-only stand-ins.
+    const all = name !== 'low';
+    CULL.every = all; cull(); try { await (look.compile ? look.compile() : renderer.compileAsync?.(scene, camera)); } catch { renderer.compile(scene, camera); } await Promise.race([look.ready, new Promise(r => setTimeout(r, 6000))]); // the painted sky, but never wait for ever
+    if (!all) { cull(); look.render(0); look.meet?.(true); return; }
     // and the shadows of every kind of mesh, also the kinds that only come later (many of one thing, with or without a colour of their own)
     const g = keep(new THREE.BoxGeometry(0.01, 0.01, 0.01)), mt = look.toon({ kind: 'plain' }), spare2 = [new THREE.Mesh(g, mt), new THREE.InstancedMesh(g, mt, 1), new THREE.InstancedMesh(g, mt, 1)]; spare2[2].instanceColor = new THREE.InstancedBufferAttribute(new Float32Array(3), 3); for (const m of spare2) { m.castShadow = m.receiveShadow = true; m.position.set(now.x, now.y - 3, now.z); scene.add(m); }
-    const was = []; CULL.every = true;
+    const was = []; CULL.every = all;
     scene.traverse(o => { if (o.isMesh || o.isPoints) { was.push([o, o.frustumCulled]); o.frustumCulled = false; } }); cull(); look.render(0); CULL.every = false; for (const [o, v] of was) o.frustumCulled = v; for (const m of spare2) m.removeFromParent(); look.meet?.(true); // from now on nothing new is drawn before it is ready
   }
 
@@ -257,7 +271,7 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
       if (Math.abs(d.z - now.z) > 160 || Math.abs(d.x - now.x) > 160) continue; const q = d.turn || d.swing, v = q.ang ? q.ang(t) : d.turn ? (q.ph || 0) + q.w * t : q.amp * Math.sin(q.w * t + (q.ph || 0));
       P.set(i, matrix(d.x, d.y, d.z, (d.yaw || 0) + (q.axis === 'y' ? v : 0), d.sx ?? d.s, d.sy ?? d.s, d.sz ?? d.s, (d.rx || 0) + (q.axis === 'x' ? v : 0), (d.rz || 0) + (q.axis === 'z' ? v : 0)));
     }
-    if (S.ropes) for (let i = 0; i < C.vines.length; i++) { const v = C.vines[i]; if (Math.abs(v.z - now.z) < 70 && Math.abs(v.x - now.x) < 90) S.ropes.set(i, matrix(v.x, v.y, v.z, 0, 1, v.L / 6, 1, v.ang(t))); }
+    if (S.ropes) for (let i = 0; i < C.vines.length; i++) { const v = C.vines[i]; if (Math.abs(v.z - now.z) < 70 && Math.abs(v.x - now.x) < 90) S.ropes.set(i, matrix(v.x, v.y, v.z, 0, v.wide || 1, v.L / 6, v.wide || 1, v.ang(t))); }
     for (const { P, i, h, a: q } of S.arms) P.set(i, matrix(h.x, h.y, h.z, -(h.ang(t) + q), h.len / 5, 1, 1));
     for (const { P, i, h } of S.bowls) P.set(i, matrix(h.x, h.y, h.z, 0, 1, h.L / 7, 1, 0, h.ang(t)));
     if (S.balls) for (const { P, i, h } of S.balls) { h.pos(t, h.o); P.set(i, matrix(h.o.x, h.o.y, h.o.z, 0, h.o.on ? h.r : 0.0001, undefined, undefined, -h.o.roll)); }
@@ -275,8 +289,14 @@ export async function createWorld(canvas, { tier = 'medium', lean = 0, strict = 
   function rest(i, on, dt) { bellOn[i] += ((on ? 1 : 0) - bellOn[i]) * Math.min(1, dt * 3); }
 
   // ------------------------------------------------------------ the size, and the drawing
-  let W0 = 0, H0 = 0, sharp = 1;
-  function resize(force = false) { const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight; if (!force && w === W0 && h === H0) return; W0 = w; H0 = h; camera.aspect = w / h; const own = window.devicePixelRatio || 1; look.resize(w, h, Math.max(Math.min(1.5, own), Math.min(own, look.Q?.dpr || T.dpr) * sharp)); /* never coarser than 1.5 dots per point */ camera.updateProjectionMatrix(); haloMat.uniforms.px.value = renderer.getDrawingBufferSize(size).y; }
+  let W0 = 0, H0 = 0, D0 = 0, sharp = 1;
+  function resize(force = false) {
+    const w = canvas.clientWidth || innerWidth, h = canvas.clientHeight || innerHeight, dpr = window.devicePixelRatio || 1;
+    if (!force && w === W0 && h === H0 && dpr === D0) return;
+    W0 = w; H0 = h; D0 = dpr; camera.aspect = w / h;
+    look.resize(w, h, renderRatio(name, w, h, dpr, sharp));
+    camera.updateProjectionMatrix(); haloMat.uniforms.px.value = renderer.getDrawingBufferSize(size).y;
+  }
   function render(dt) { look.follow(now.x, now.y, now.z); cull(dt); look.render(dt); }
 
   resize(true);

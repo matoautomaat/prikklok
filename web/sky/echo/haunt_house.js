@@ -70,6 +70,37 @@ void main() { float a = texture2D(map, vU).a * vT.a * smoothstep(1.0, 0.82, max(
   #include <colorspace_fragment>
 }`;
 
+export function houseDoors(C) {
+  return DOORS.map(d => ({ ...d, open: 0, want: 0, dir: 1, held: 0, shut: 0, solid: C.more({ kind: 'box', look: 'none', wall: true, name: 'door', x: d.x, z: d.z, hx: d.ax === 'x' ? 0.09 : d.w / 2, hz: d.ax === 'x' ? d.w / 2 : 0.09, y: d.y + d.h, h: d.h }) }));
+}
+
+// Keep the moving leaf and its collision box together, even on a replay.
+export function stepDoor(d, dt, me, sound) {
+  const along = d.ax === 'x' ? me.x - d.x : me.z - d.z, across = abs(d.ax === 'x' ? me.z - d.z : me.x - d.x);
+  const level = abs(me.y - d.y) < 1.6, by = level && abs(along) < 2.1 && across < d.w / 2 + 0.7;
+  const near = by && !(d.locked && along > 0);
+  if (d.shut > 0) d.shut -= dt;
+  if (d.held > 0) d.held -= dt;
+  if (by && d.locked) { if (near) d.locked = false; else sound?.('locked', d); }
+  // A fright can slam the door after its warning. Wait until the player clears the threshold.
+  const occupied = d.solid.gone && level && abs(along) < 0.6 && across < d.w / 2;
+  if (occupied) d.want = 1;
+  else if (d.shut > 0) d.want = 0;
+  else if (d.held > 0 || d.stay) d.want = 1;
+  else if (d.secret) d.want = 0;
+  else if (near) {
+    if (!d.want) { d.dir = along > 0 ? -1 : 1; sound?.('creak', d); }
+    d.want = 1;
+  } else if (d.want && (abs(along) > 3 || !level || across > d.w)) {
+    d.want = 0;
+    sound?.('close', d);
+  }
+  const was = d.open;
+  d.open = d.want ? min(1, d.open + dt * 2.6) : max(0, d.open - dt * (d.shut > 0 ? 3.4 : 1.5));
+  d.solid.gone = d.open > 0.35;
+  if (was > 0 && d.open === 0) sound?.('thud', d);
+}
+
 export async function createHouse({ w, look, C }) {
   const load = async () => { const s = sheet(new URL('../assets/haunt.webp', import.meta.url).href, look.tier, look.lean), t = new THREE.Texture(squeeze(await picture(s.url), s.most)); t.colorSpace = THREE.SRGBColorSpace; t.flipY = false; t.anisotropy = look.tier === 'low' ? 1 : 4; once(t).needsUpdate = true; return t; };
   const open = a => { const b = new Uint16Array(a.length); let hi = 0; for (let i = 0; i < a.length; i++) { b[i] = hi - a[i]; if (!a[i]) hi++; } return new THREE.BufferAttribute(b, 1); }; // the triangles are kept as 'how far below the highest so far' (art/sky/haunt.py, close)
@@ -92,15 +123,12 @@ export async function createHouse({ w, look, C }) {
     many('gate', OUT, [{ x: GATE.x, y: 0, z: GATE.z }], 'out'), many('fence', OUT, FENCE.map(f => ({ ...f, y: 0, yaw: 0 })), 'out'), many('stonelamp', OUT, STONES.map(([x, z], i) => ({ x, y: top(x, z), z, yaw: i * 1.7 })), 'out', 0.75), many('signpost', OUT, [{ x: SIGN.x, y: 0, z: SIGN.z, yaw: SIGN.yaw }], 'out', 0.4)];
 
   // ------------------------------------------------------------ the doors: two leaves, they turn away from you
-  const doors = DOORS.map(d => ({ ...d, open: 0, want: 0, dir: 1, held: 0, shut: 0, solid: C.more({ kind: 'box', look: 'none', wall: true, name: 'door', x: d.x, z: d.z, hx: d.ax === 'x' ? 0.09 : d.w / 2, hz: d.ax === 'x' ? d.w / 2 : 0.09, y: d.y + d.h, h: d.h }) })), byId = Object.fromEntries(doors.map(d => [d.id, d]));
+  const doors = houseDoors(C), byId = Object.fromEntries(doors.map(d => [d.id, d]));
   const leaves = dress(new THREE.InstancedMesh(geo.leaf, LOOSE, doors.length * 2), 'leaf'), books = dress(new THREE.InstancedMesh(geo.bookleaf, LOOSE, 1), 'library'); leaves.frustumCulled = books.frustumCulled = false; own.push(leaves, books); group.add(leaves, books); const LK = info.place.leaf[3] / 8192;
   function turnDoors(dt, me, sound) {
     let n = 0; books.visible = false;
     for (const d of doors) {
-      const along = d.ax === 'x' ? me.x - d.x : me.z - d.z, across = d.ax === 'x' ? me.z - d.z : me.x - d.x, level = abs(me.y - d.y) < 1.6, by = level && abs(along) < 2.1 && abs(across) < d.w / 2 + 0.7, near = by && !(d.locked && along > 0); if (d.shut > 0) d.shut -= dt; if (d.held > 0) d.held -= dt;
-      if (by && d.locked) { if (near) d.locked = false; else sound?.('locked', d); } // the hatch of the cellar only opens from inside; after that it stays open for you
-      { if (d.shut > 0) d.want = 0; else if (d.held > 0 || d.stay) d.want = 1; else if (near && !d.secret) { if (!d.want) { d.dir = along > 0 ? -1 : 1; sound?.('creak', d); } d.want = 1; } else if (d.want && !d.secret && (abs(along) > 3.0 || !level || abs(across) > d.w)) { d.want = 0; sound?.('close', d); } }
-      const was = d.open; d.open = d.want > d.open ? min(1, d.open + dt * 2.6) : max(0, d.open - dt * (d.shut > 0 ? 3.4 : 1.5)); d.solid.gone = d.open > 0.35; if (was > 0 && d.open === 0) sound?.('thud', d);
+      stepDoor(d, dt, me, sound);
       const drawn = SEES.has(ZONE(d.a) === 'garden' ? 'out' : ZONE(d.a)) || SEES.has(d.b === 'garden' ? 'out' : ZONE(d.b)); if (!drawn) continue; const k = d.open * d.open * (3 - 2 * d.open);
       if (d.secret) { books.visible = true; const bk = info.place.bookleaf[3] / 8192; books.setMatrixAt(0, M.compose(P.set(d.x - k * (d.w + 0.05), d.y, d.z), Q.identity(), S.set(bk * (d.w + 0.24), bk * (d.h + 0.1), bk))); books.instanceMatrix.needsUpdate = true; continue; }
       for (const s of [-1, 1]) { const a = k * 1.62 * d.dir, w2 = d.w / 2, base = d.ax === 'x' ? PI / 2 : 0, hx = d.ax === 'x' ? d.x : d.x + s * w2, hz = d.ax === 'x' ? d.z + s * w2 : d.z, face = d.ax === 'x' ? (s > 0 ? PI / 2 : -PI / 2) : (s > 0 ? PI : 0), swing = d.ax === 'x' ? s * a : -s * a; leaves.setMatrixAt(n++, M.compose(P.set(hx, d.y + 0.01, hz), Q.setFromAxisAngle(UP, face + swing), S.set(LK * w2, LK * d.h, LK))); }

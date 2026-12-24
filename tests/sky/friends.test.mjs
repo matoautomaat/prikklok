@@ -61,3 +61,25 @@ test('a fight or a film is yours alone, never more than five figures, and nobody
   const s = setup(t); s.F.set(true); const L = Array.from({ length: 8 }, (_, i) => s.mate('P' + i, { x: i * 3, y: 1, z: 0 })); await s.till(() => s.F.figs.size === 8 && s.people.list.size >= 5, ...L); await s.go(20, ...L); assert.equal(s.people.list.size, 5); const q = s.people.posed.filter(o => Math.abs(o.z) < 1.5 && Math.abs(o.x) < 1.5); assert.ok(q.length); assert.ok(q.every(o => Math.hypot(o.x, o.z) > 0.7));
   s.P.calm = true; await s.go(2, ...L); assert.equal(s.F.near, null); assert.ok([...s.F.figs.values()].every(f => !f.tag.visible && !(f.c?.root.visible))); s.F.dispose(); for (const m of L) m.T.close();
 });
+
+test('a nearby player loads ahead of scenery and only offers a wave with a visible body', async t => {
+  const s = setup(t);
+  s.w.look.isWaiting = () => true;
+  s.F.set(true);
+  const b = s.mate('Bo', { x: 2, y: 1, z: -3 });
+  await s.till(() => s.people.list.size, b);
+  await s.go(5, b);
+  const f = [...s.F.figs.values()][0];
+  assert.ok(f.c.root.userData.first);
+  assert.ok(f.tag.parent.userData.first);
+  assert.equal(s.F.near, null);
+  assert.equal(f.tag.visible, false);
+  s.w.look.isWaiting = () => false;
+  await s.go(1, b);
+  assert.ok(f.c.root.visible && f.tag.visible);
+  assert.equal(f.c.root.userData.first, false);
+  s.F.near.use();
+  s.F.set(false);
+  assert.equal(s.X.anim, null);
+  assert.equal(s.F.near, null);
+});

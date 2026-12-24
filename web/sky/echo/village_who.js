@@ -23,7 +23,7 @@ export const PLACES = {
   tag: { x: -7, z: -24.8, r: 5.2 }, kite: { x: -3.4, z: 32.6, r: 3.2 }, stars: { x: 0.4, z: 34.8, yaw: 0.5, r: 1 },
   tree: { x: -60.35, z: 19.75, yaw: to(-59, 21.6, -60.35, 19.75) }, nap: { x: -68.5, z: 17.5, yaw: 2.2 }, moth: { x: -74, z: 0.5, r: 4 },
   water: { kind: 'stool', x: -4.6, z: -62.75, yaw: to(-4.6, -62.75, -7.2, -68), high: 0.44, seats: [0], float: [-6.4, -66.4] }, bucket: { kind: 'bucket', x: -3.95, z: -63.1, yaw: 0.4 },
-  easel: { kind: 'easel', x: 4.6, z: -60.6, yaw: 0.35 }, sun: { x: 63.6, z: -22.6, yaw: PI / 2 + 0.3 }, seat2: { kind: 'bench', x: 62.2, z: -26.2, yaw: 0.95, high: 0.44, seats: [-0.72, -0.10], mine: 0.66 },
+  easel: { kind: 'easel', x: -1.2, z: -60.4, yaw: 0.1 }, sun: { x: 63.6, z: -22.6, yaw: PI / 2 + 0.3 }, seat2: { kind: 'bench', x: 62.2, z: -26.2, yaw: 0.95, high: 0.44, seats: [-0.72, -0.10], mine: 0.66 },
   chess: { kind: 'chess', x: 50.6, z: 32.4, yaw: 0.5 }, bench3: { kind: 'bench', x: 60.2, z: 24.4, yaw: -2.5, high: 0.44, seats: [-0.72, -0.10], mine: 0.66 },
   fire: { x: 5, z: -6, r: 2.35 }, logN: { x: 5, z: -8.6, yaw: 0, high: 0.45, seats: [-0.62, 0.02], mine: 0.74 }, logS: { x: 5, z: -3.4, yaw: PI, high: 0.45, seats: [-0.62, 0.02], mine: 0.74 },
 };

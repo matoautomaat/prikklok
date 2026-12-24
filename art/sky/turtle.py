@@ -1,4 +1,4 @@
-"""WOLKENTUIN, the lands: the great flying lion turtle a land lies on, its far versions (a castle, a dark house, a fair or the isles on the
+"""WOLKENTUIN, the lands: the shell of the great flying lion turtle a land lies on, its far versions (a castle, a dark house, a fair or the isles on the
 back) and the paper-sail boat with its jetty. All shapes are our own and made here with numbers: soft bodies as distance fields, the shell as
 a net round the oval of the land.
 
@@ -201,14 +201,8 @@ def turn(prof, at, cols, seg=9, a0=0, a1=TAU, squash=(1, 1)):
     prof = A(*prof).reshape(-1, 2); th = np.linspace(a0, a1, seg + 1); P = np.stack([prof[:, :1] * np.cos(th) * squash[0], prof[:, 1:] * np.ones((1, seg + 1)), prof[:, :1] * np.sin(th) * squash[1]], -1); a = np.gradient(P, axis=0); b = np.stack([-np.sin(th), 0 * th, np.cos(th)], -1)[None]; N = unit(np.cross(a, b * np.ones_like(P))); k = np.sign((N * (P - [0, prof[:, 1].mean(), 0])).sum()) or 1; N *= k; m, n = P.shape[:2]; I = np.arange(m * n).reshape(m, n)
     T = np.concatenate([np.stack([I[:-1, :-1], I[1:, :-1], I[1:, 1:]], -1).reshape(-1, 3), np.stack([I[:-1, :-1], I[1:, 1:], I[:-1, 1:]], -1).reshape(-1, 3)]); X = P.reshape(-1, 3); w = np.cross(X[T[:, 1]] - X[T[:, 0]], X[T[:, 2]] - X[T[:, 0]]); keep = np.linalg.norm(w, axis=1) > 1e-6; T = np.where((np.einsum('ij,ij->i', w, N.reshape(-1, 3)[T].sum(1)) < 0)[:, None], T[:, ::-1], T)[keep]; cols = np.asarray(cols, float); C = np.repeat(cols[:, None], n, 1).reshape(-1, 3) if cols.ndim == 2 else np.tile(cols, (m * n, 1)); return X + A(*at), N.reshape(-1, 3), C, T
 def far_body(tone):
-    """all of it in one light piece: the shell, and the soft parts thinned out"""
-    n = '_far'; OUT.pop(n, None); shell(n, PLATES * 2, (np.r_[3, 5, 7, 9, 11], np.r_[1, 3, 6]), kind='skin', tone=tone); q = OUT[n]['skin']; parts = [q]
-    def place(name, many, at, yaw=0, roll=0, k=1.0, side=1):
-        P, N, U, C, T = OUT[name]['skin']; X = np.round(P * 1e4).astype(int); _, f, inv = np.unique(X, axis=0, return_index=True, return_inverse=True); V, F = thin(P[f] * SCALE, inv.reshape(-1)[T], many); from scipy.spatial import cKDTree; i = cKDTree(P * SCALE).query(V)[1]; Nn, Cc = N[i], C[i]
-        if side < 0: V, Nn, F = V * [1, 1, -1], Nn * [1, 1, -1], F[:, ::-1]
-        co, si = math.cos(yaw), math.sin(yaw); cr, sr = math.cos(roll), math.sin(roll); R = A((co, 0, si), (0, 1, 0), (-si, 0, co)).reshape(3, 3) @ A((cr, -sr, 0), (sr, cr, 0), (0, 0, 1)).reshape(3, 3); parts.append([(V * k @ R.T + A(*at)) / SCALE, Nn @ R.T, np.zeros((len(V), 2)), Cc, F])
-    place('lt_head', 800, HEAD[0]); [place('lt_arm', 90, a, y, r_, k, s) or place('lt_paw', 130, wrist(a, y, r_, k), y + .25 * s * (1 if a[0] > 0 else -1), r_ - .1, k, s) for a, y, r_, k, s in LEGS]; place('lt_tail_a', 60, TAIL[0], 0, 0); place('lt_tail_b', 150, A(*TAIL[0]) + A(-21, -.6, 0), 0, 0)
-    P = np.concatenate([p[0] for p in parts]); off = np.cumsum([0] + [len(p[0]) for p in parts]); r = [P] + [np.concatenate([p[i] for p in parts]) for i in (1, 2, 3)] + [np.concatenate([p[4] + o for p, o in zip(parts, off)])]; OUT.pop(n); r[2] = r[0][:, [0, 1]] * SCALE / 40; r[2] = r[2] - np.floor(r[2].min(0)); return r
+    """the shell in one light piece. The animal in it is alive, also far away: lb_*_f of lion.py, echo/turtle_body.js"""
+    n = '_far'; OUT.pop(n, None); shell(n, PLATES * 2, (np.r_[3, 5, 7, 9, 11], np.r_[1, 3, 6]), kind='skin', tone=tone); r = OUT.pop(n)['skin']; r[2] = r[0][:, [0, 1]] * SCALE / 40; r[2] = r[2] - np.floor(r[2].min(0)); return r
 # where the parts hang on the shell (travel.js has the same numbers): shoulders [at, yaw, roll, size, side]
 HEAD = [A(80, -9.5, 0)]; TAIL = [A(-83, -10.5, 0)]
 LEGS = [(A(50, -10, 49), -.95, -.16, 1.0, 1), (A(50, -10, -49), .95, -.16, 1.0, -1), (A(-52, -11, 46), -2.25, -.2, .84, 1), (A(-52, -11, -46), 2.25, -.2, .84, -1)]
@@ -301,6 +295,6 @@ def jetty():
             pts = [A(s * 1.5, .78 - .22 * math.sin(PI * u), a + (b - a) * u) for u in np.linspace(0, 1, 6)]; [one('skin', stick(p, q, .035, hexc('#D8B888'), 4)) for p, q in zip(pts, pts[1:])]
     one('skin', stick((1.5, .9, 5.0), (1.5, 2.9, 5.0), .08, DARK, 6)); one('skin', stick((1.5, 2.85, 5.0), (2.3, 3.0, 5.0), .05, DARK, 5)); lamp(one, .28, 2.1, 2.8, (2.25, .05, 5.0)); one('skin', turn([(.12, 2.8), (.14, 2.85), (0, 2.95)], (2.25, .05, 5.0), hexc('#B4483C'), 6))
 if __name__ == '__main__':
-    dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]; shell(); head(); arm(); paw(); tail()
+    dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]          # the shell from near is made by scute.py, the body by lion.py; head(), arm(), paw() and tail() are the old stiff ones, no longer in the pack
     for k, tone, f in (('isles', hexc('#8FA45A'), isles), ('castle', hexc('#A9B4C8'), castle), ('haunt', hexc('#6C7488'), haunt), ('fair', hexc('#D49A7C'), fair), ('peak', hexc('#5E6878'), peak)): far(k, tone, f)
     boat(); jetty(); write(dst)
