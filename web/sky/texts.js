@@ -27,6 +27,7 @@ const S = {
 
   // the button that appears when there is something to do
   'do.make': ['Lantaarn maken', '做灯笼'],
+  'do.take': ['Oprapen', '捡起来'],
   'do.pet': ['Aaien', '摸摸'],
   'do.feed': ['Voeren', '喂食'],
   'do.duel': ['Uitdagen', '挑战'],
@@ -81,6 +82,20 @@ const S = {
   'catch.near': ['Het scheelde maar weinig', '就差一点点'],
   'catch.full': ['Je hebt geen plaats meer voor een nieuwe vriend', '你已经没有位置收新朋友了'],
   'catch.none': ['Maak eerst een lantaarn', '先做一盏灯笼'],
+  // the page to make lanterns (echo/book_make.js)
+  'make.one': ['Maken', '做一盏'],
+  'make.have': ['Je hebt er {n}', '你有{n}盏'],
+  'make.hold': ['Tik voor één lantaarn, houd vast voor meer', '点一下做一盏，按住可以多做'],
+  'make.lack': ['Je mist nog {s}', '还缺{s}'],
+  'make.full': ['Meer kun je er niet dragen', '已经带不下更多了'],
+  'make.stuff': ['In je tas', '背包里'],
+  'make.crystals': ['kristallen', '共鸣晶'],
+  'make.crystal.of': ['Van twee kristallen maak je een papieren lantaarn. Ze zweven boven het gras.', '两块共鸣晶可以做一盏纸灯笼。它们飘在草地上。'],
+  'make.at.reed': ['Groeit aan de waterkant en in het gras.', '长在水边和草地里。'],
+  'make.at.quartz': ['Ligt bij de rotsen, op elk eiland.', '在石头旁边，每个岛上都有。'],
+  'make.at.jade': ['Ligt waar water stroomt en hoog in de bergen.', '在流水边和高山上。'],
+  'make.at.amber': ['Ligt onder oude bomen en bij de vulkaan.', '在老树下和火山旁边。'],
+  'make.at.star': ['Valt op de hoogste toppen en op het maaneiland.', '落在最高的山顶和月亮岛上。'],
   'how.pick': ['Raap dit op voor een lantaarn', '捡起来，可以做灯笼'],
   'how.make': ['Genoeg voor een lantaarn. Maak hem in je boek', '材料够了，在图鉴里做一盏灯笼'],
   'how.throw': ['Sluip dichtbij. Houd de lantaarn vast en laat los', '悄悄靠近，按住灯笼，再松手'],
@@ -172,6 +187,7 @@ const S = {
   // the book
   'tab.friends': ['Vrienden', '伙伴'],
   'tab.twelve': ['Monsterboek', '灵兽图鉴'],
+  'tab.make': ['Maken', '制作'],
   'tab.map': ['Kaart', '地图'],
   'tab.home': ['Thuis', '家园'],
   'tab.me': ['Jij', '我'],

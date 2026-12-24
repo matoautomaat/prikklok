@@ -37,7 +37,7 @@ test('the first pose, a visible body and a finished upload are required for comb
 test('844 × 390 demo labels follow the first visible frame of each creature and reuse their nodes', t => {
   const labels = [];
   const node = () => ({
-    style: {}, firstChild: {}, lastChild: { firstChild: { style: {} } },
+    style: {}, firstChild: {}, lastChild: { firstChild: { style: {} }, lastChild: { style: {} } },
     classList: { toggle() {}, remove() {} }, querySelector: node,
     append(el) { if (el.className === 'rt-label') labels.push(el); },
     remove() { this.removed = true; },

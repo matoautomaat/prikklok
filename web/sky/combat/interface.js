@@ -5,6 +5,7 @@ import { GIANT } from '../echo/rules/giants.js';
 import { heroOf } from './profile.js';
 import { REACTIONS, SKILLS } from './rt_skills.js';
 import { glyph, skillArt } from './glyph.js';
+import { createNumbers, jolt } from './view_numbers.js';
 import { ready } from './view_ready.js';
 import { createWinCard } from './view_win.js';
 
@@ -26,8 +27,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       <button class="rt-hunt" hidden>${glyph('blade')}<span></span><kbd>J</kbd></button>
     </div>
     <div class="rt-field">
-      <div class="rt-player"><div class="rt-face">${glyph('profile')}<b></b></div><div class="rt-info"><strong></strong><div class="rt-life"><i></i><span></span></div><small></small></div></div>
-      <div class="rt-enemy"><strong></strong><div class="rt-life"><i></i><span></span></div><div class="rt-stun"><i></i></div><small></small></div>
+      <div class="rt-player"><div class="rt-face">${glyph('profile')}<b></b></div><div class="rt-info"><strong></strong><div class="rt-life"><u></u><i></i><span></span></div><small></small></div></div>
+      <div class="rt-enemy"><strong></strong><div class="rt-life"><u></u><i></i><span></span></div><div class="rt-stun"><i></i></div><small></small></div>
       <button class="rt-pause" aria-label="${word('Pauze','暂停')}">Ⅱ</button>
       <div class="rt-note" aria-live="polite"></div>
       <div class="rt-actions">
@@ -56,36 +57,10 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   observer.observe(root);
   mini.onclick = () => menu('gear'); enter.onclick = start; get('pause').onclick = back;
   let timer, wild, prev;
-  const down = key('down'), amounts = [];
-  let slot = 0;
-  // Eight floating labels, advanced on the same clock as impacts. Reuse the
-  // oldest slot under rapid channel damage and keep the target marker clear.
-  function damage(ev, frame) {
-    if (!ev.amount || !['hit','hurt','heal','shield'].includes(ev.type)) return;
-    let a = amounts[slot];
-    if (!a) {
-      const el = document.createElement('span');
-      field.append(el); amounts[slot] = a = { el };
-    }
-    const plus = ev.type === 'heal', crit = ev.crit || ev.heavy;
-    a.el.className = 'rt-number ' + ev.type + (crit ? ' heavy' : '');
-    a.el.textContent = (plus ? '+' : ev.type === 'shield' ? '◇' : '') + Math.ceil(ev.amount);
-    Object.assign(a, { start: frame, x: ev.x, y: ev.y + 1.15, z: ev.z, side: slot % 2 ? 1 : -1 });
-    slot = (slot + 1) % 8;
-  }
-  function numbers(frame, cw, ch) {
-    for (const a of amounts) {
-      const u = (frame - a.start) / 35;
-      if (u >= 1) { a.el.hidden = true; continue; }
-      projection.set(a.x,a.y,a.z).project(w.camera);
-      a.el.hidden = projection.z > 1 || projection.z < -1;
-      const x = (1 + projection.x) * cw / 2 + a.side * (34 + u * 14);
-      const y = (1 - projection.y) * ch / 2 - (settings.reduced ? 12 : 39 * u);
-      if (note.classList.contains('on') && Math.abs(y - ch * .24 - 17) < 22 && Math.abs(x - cw / 2) < 105) a.el.hidden = true;
-      a.el.style.transform = 'translate(-50%,-50%) translate(' + Math.round(x) + 'px,' + Math.round(y) + 'px)';
-      a.el.style.opacity = Math.min(1, (1 - u) * 3);
-    }
-  }
+  const down = key('down');
+  // The numbers and the pale piece in the bars: view_numbers.js.
+  const numbers = createNumbers({ field, camera: w.camera, settings }), hold = (x, y) => note.classList.contains('on') && Math.abs(y - ch * .24 - 17) < 22 && Math.abs(x - cw / 2) < 105;
+  const heroTrail = hp.querySelector('u'), enemyTrail = bar.querySelector('u');
   function notice(s) {
     clearTimeout(timer); note.textContent = s; note.classList.add('on');
     timer = setTimeout(() => note.classList.remove('on'), 1500);
@@ -121,7 +96,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   function update(F, events) {
     const h = F.hero, e = F.primary;
     down.hidden = !h.hover;
-    fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100);
+    fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100); fill(heroTrail, h.hp, h.max); fill(enemyTrail, e.hp, e.max); bar.classList.toggle('dazed', e.broken > 0);
     write(text, Math.ceil(h.hp) + ' / ' + h.max + (h.shield ? '  + ' + Math.round(h.shield) : ''));
     write(enemyText, Math.ceil(e.hp) + ' / ' + e.max + (e.shield ? '  + ' + Math.round(e.shield) : ''));
     write(status, [h.fire > 0 && word('Vuur','烈焰'), h.hover > 0 && word('Vlucht','飞行') + ' ' + Math.ceil(h.hover), h.combo && '×' + h.combo, h.overcharge && word('Storm','风暴')].filter(Boolean).join('   ·   '));
@@ -129,11 +104,12 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     cooling(dodge, h.dodgeCd, .82);
     skills.forEach((b, i) => { const id = F.stats.skills[i]; cooling(b, h.cd[id] || 0, SKILLS[id].cd * (1 - F.stats.cdr)); });
     for (const ev of events) {
-      damage(ev, F.frame);
+      numbers.add(ev);
+      if (ev.type === 'hit' && ev.to === e) jolt(enemyHP.parentNode, ev, settings); else if (ev.type === 'hurt') jolt(heroHP.parentNode, ev, settings);
       if (ev.type === 'perfect') notice(word('Perfect ontweken','完美闪避'));
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
-    numbers(F.frame, cw, ch);
+    numbers.draw(cw, ch, hold);
   }
   // The renderer has now updated the camera and resolved this frame's mesh visibility.
   function projectLabel(B) {
@@ -158,16 +134,16 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       }
       if (!el) {
         el = document.createElement('div'); el.className = 'rt-label';
-        el.innerHTML = '<strong></strong><div><i></i></div>'; field.append(el); labels.set(q.id, el);
+        el.innerHTML = '<strong></strong><div><u></u><i></i></div>'; field.append(el); labels.set(q.id, el);
       }
       el.hidden = false;
       el.style.transform = 'translate(-50%,-100%) translate(' + Math.round((projection.x + 1) * cw / 2) + 'px,' + Math.round((1 - projection.y) * ch / 2) + 'px)';
       el.classList.toggle('picked', selected);
-      fill(el.lastChild.firstChild, q.hp, q.max);
+      fill(el.lastChild.firstChild, q.hp, q.max); fill(el.lastChild.lastChild, q.hp, q.max);
       const mark = selected ? F.locked ? '◎ ' : '▾ ' : '';
       const rarity = BY_ID[q.species]?.rarity;
       write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
   }
-  return { name, explore, begin, update, project, notice, won: card.show, end() { for (const el of labels.values()) el.remove(); labels.clear(); for (const a of amounts) { a.el.hidden = true; a.start = -100; } clearTimeout(timer); note.classList.remove('on'); }, dispose() { observer.disconnect(); clearTimeout(timer); card.dispose(); box.remove(); } };
+  return { name, explore, begin, update, project, notice, won: card.show, end() { for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { observer.disconnect(); clearTimeout(timer); card.dispose(); box.remove(); } };
 }

@@ -213,8 +213,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     mark(skin(p0, B, chest, dir), c.set(dir.z * -.7, -.8, dir.x * .7), 2.1, col, { life: .34, star: 1.25, gold: true, ring: 1.6 });
     shed(E, chest, dir, w.bits, 1.45, true); splash(chest, dir, 9, .11); dust(E, dir, 6, .3); ring(E, matterOf(E)[2], .3, 2.6, .55);
   }
-  function hurt(e) { // you: clear, but you keep walking
-    input?.tick?.(e.amount > 0 ? 18 : 8);
+  function hurt(e) { // you: clear, but you keep walking (the tap of the phone: integration.js)
     const from = e.from, dir = from ? away(e, from).clone() : n.set(0, 0, 0).clone();
     nudge(dir, { push: .045, zoom: 0 });
   }

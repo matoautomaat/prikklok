@@ -1,3 +1,4 @@
+import { BY_ID } from '../echo/rules/species.js';
 import { DT, disc, dist, contains, beside, yawTo, tick, emit, trace } from './rt_space.js';
 
 // Player fields have an explicit lifetime and pulse interval. The engine can also use
@@ -62,10 +63,45 @@ function react(F, e, name, element, skill) {
   }
 }
 
+// What a blow does to the body (picture and sound read the same words: view_impact.js, sound_hits.js).
+// tier: 'tick' burning and echoes · 'light' first two cuts · 'third' · 'spell' · 'heavy'.
+const PUSH = { third: .18, spell: .12, heavy: .45 };
+export const SLIDE = .2; // seconds in which it slides back
+export const DOWN = { small: 2, boss: 1.6 }; // seconds it sits dazed when its bar is full
+export const NERVE = 5; // after an attack that was broken off it holds on for this long
+const BODY = .35; // metres of floor there must be behind it
+const tierOf = (f, skill) => f.secondary ? 'tick' : f.combo === 3 ? 'third' : f.heavy ? 'heavy' : skill || !f.combo ? 'spell' : 'light';
+const mass = e => { const s = BY_ID[e.species]?.stages[e.stage ? 1 : 0]?.size || .6; return e.boss ? .27 : Math.max(.4, Math.min(1, .62 / s)); };
+
+// It is moved by its own steps on the ground, never over an edge or through a wall, and never out of an attack that has
+// already chosen its line: then what you see on the ground would no longer be true.
+function shove(F, e, from, tier, crit, free) {
+  let far = e.hp ? (PUSH[tier] || 0) + (crit && tier !== 'tick' ? .05 : 0) : .5;
+  if (!far || e.stationary || e.lift > 0 || !free && e.cue && e.cue.t >= e.cue.duration * e.cue.lock) return;
+  far *= mass(e);
+  const yaw = dist(from, e) > .05 ? yawTo(from, e) : e.yaw + Math.PI;
+  const room = Math.max(0, dist(e, trace(F, e, yaw, far + BODY)) - BODY);
+  if (room < .01) return;
+  // The last blow of all: nobody steps the clock any more, so it is put down there at once and the picture slides it.
+  if (!e.hp) Object.assign(e, trace(F, e, yaw, Math.min(far, room)));
+  else e.shove = { yaw, left: Math.min(far, room), time: SLIDE };
+}
+function slide(F, e) {
+  const s = e.shove; if (!s) return;
+  if (e.lift > 0 || e.cue && !e.stun && e.cue.t >= e.cue.duration * e.cue.lock) { e.shove = null; return; }
+  // Fast at first, then it finds its feet.
+  const k = Math.min(1, DT / s.time), step = s.left * (1 - (1 - k) ** 2);
+  const q = trace(F, e, s.yaw, step + BODY), room = dist(e, q) - BODY;
+  if (room < step - 1e-6) { e.shove = null; return; }
+  Object.assign(e, trace(F, e, s.yaw, step));
+  s.left -= step; s.time -= DT;
+  if (s.time < 1e-8) e.shove = null;
+}
+
 // All damage to enemies goes through this function, including finishing ticks, chain
-// jumps, companions and reflected attacks. Never collect defeat loot on the capture path.
+// jumps, companions and reflected attacks.
 export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
-  if (!e?.hp || e.peaceful || F.result || F.capturing) return false;
+  if (!e?.hp || e.peaceful || F.result) return false;
   const h = F.hero, st = F.stats, { secondary, heavy, combo = 0, from = F.player } = flags;
   const crit = !secondary && F.rand() < st.crit;
   let scale = st.attack * (crit ? st.critDamage : 1) * (e.vulnerable || e.broken ? 1.3 : 1);
@@ -117,19 +153,26 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       });
     }
   }
-  const floor = F.nonlethal && e === F.primary && e.capturable ? 1 : 0;
   if (e.boss && !e.broken) scale *= .78;
   const total = Math.max(1, Math.round(amount * scale)), blocked = Math.min(e.shield, total);
   if (blocked) {
     e.shield -= blocked;
     emit(F, 'shield', e, { from, element, skill, combo, amount: blocked });
   }
-  const barrier = e.boss && e.phase < 3 ? Math.floor(e.max * (e.phase === 1 ? .7 : .35)) : floor;
+  const barrier = e.boss && e.phase < 3 ? Math.floor(e.max * (e.phase === 1 ? .7 : .35)) : 0;
   const dmg = Math.min(Math.max(0, e.hp - barrier), total - blocked);
   if (dmg > 0) {
     e.hp -= dmg;
     e.flinch = heavy ? .19 : .11;
-    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy });
+    // Busy with its own blow: a light cut only makes it shiver, a strong one in the last half of the wind-up breaks it off.
+    const tier = tierOf(flags, skill), q = e.cue, busy = !!q && q.t >= q.duration * .5 && q.t < q.duration && !e.stun;
+    const strong = tier === 'third' || tier === 'heavy', broke = busy && strong && !e.boss && e.hp > 0 && !(e.nerve > 0);
+    emit(F, 'hit', e, { amount: dmg, from, element, skill, combo, crit, heavy: !!heavy, tier, braced: busy && !broke, broke });
+    if (broke) {
+      e.nerve = NERVE; e.stun = Math.max(e.stun, .55);
+      emit(F, 'interrupt', e, { from, element, skill, combo });
+    }
+    shove(F, e, from, tier, crit, broke);
     if (st.leech) heal(F, dmg * st.leech);
     if (!e.hp) {
       emit(F, 'death', e, { from, element, skill });
@@ -139,11 +182,10 @@ export function hit(F, e, amount, element = 'physical', skill = 0, flags = {}) {
       const force = secondary ? 1 : heavy ? 26 : flags.stagger || 9;
       e.stagger = Math.min(100, e.stagger + force * (e.boss ? .48 : 1));
       if (e.stagger >= 100) {
-        e.stun = e.broken = e.boss ? 1.32 : 1.5; emit(F, 'stagger', e, { element });
+        e.stun = e.broken = e.boss ? DOWN.boss : DOWN.small; emit(F, 'stagger', e, { from, element, combo });
       } else if (!e.boss && flags.stun) e.stun = Math.max(e.stun, flags.stun);
     }
   }
-  if (floor && !e.protected && e.hp === 1) { e.protected = true; emit(F, 'protected', e, { element }); }
   return dmg > 0;
 }
 
@@ -222,7 +264,7 @@ export function hurt(F, s) {
   return true;
 }
 
-const timers = ['wet', 'stun', 'broken', 'burn', 'ember', 'flinch', 'vulnerable', 'shock', 'frost', 'slow', 'gravity', 'wind', 'shadow', 'poison'];
+const timers = ['wet', 'stun', 'broken', 'burn', 'ember', 'flinch', 'vulnerable', 'shock', 'frost', 'slow', 'gravity', 'wind', 'shadow', 'poison', 'nerve'];
 export function tickStatuses(F, e) {
   const broken = e.broken;
   if (e.liftTime > 0) {
@@ -230,6 +272,7 @@ export function tickStatuses(F, e) {
     e.lift = Math.min(1, Math.max(0, e.liftTime * 6), (.62 - e.liftTime) * 4.5) * 1.5;
   }
   tick(e, timers);
+  slide(F, e);
   if (broken && !e.broken) e.stagger = 0;
   if (e.burn && !e.ember) {
     hit(F, e, 3, 'fire', e.burnSkill, { secondary: true });

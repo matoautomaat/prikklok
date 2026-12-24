@@ -105,7 +105,7 @@ export function cry(species, stage = 0, call = 'hit', n = 0) {
 const tones = (list, t) => { let s = 0; for (const [f, g, k] of list) s += g * exp(-t * k) * sin(TAU * f * t); return s; };
 const drop = (from, to, k, t) => sin(TAU * (to * t + (from - to) / k * (1 - exp(-k * t)))); // a tone that falls
 export const BODY = {
-  fur: { d: .16, tone: t => .8 * drop(330, 120, 38, t) * exp(-t * 24) + .5 * drop(720, 330, 60, t) * exp(-t * 46), noise: [.62, 1900, 30] },
+  fur: { d: .16, tone: t => .6 * drop(360, 150, 38, t) * exp(-t * 26) + .75 * drop(820, 390, 50, t) * exp(-t * 34), noise: [.62, 1900, 30] },
   feather: { d: .19, tone: t => .5 * drop(420, 190, 30, t) * exp(-t * 28) + .22 * drop(980, 520, 40, t) * exp(-t * 40), noise: [.85, 2600, 19] },
   shell: { d: .24, tone: t => .5 * drop(380, 180, 50, t) * exp(-t * 36) + tones([[1510, .42, 30], [2380, .32, 36], [3890, .2, 48]], t), noise: [.4, 4800, 90] },
   stone: { d: .2, tone: t => .6 * drop(300, 150, 60, t) * exp(-t * 30) + tones([[655, .5, 38], [1040, .42, 46], [1730, .3, 60]], t), noise: [.7, 3000, 52] },
@@ -128,7 +128,7 @@ export function ring(combo) { // the edge through something: a dry hiss and a sh
   const r = grain(combo * 17), f = [0, 2480, 2790, 2110][combo] || 2480, long = combo === 3;
   return layer(long ? .34 : .2, (t, st) => .9 * hiss(st, r, .8, .35) * exp(-t * (long ? 42 : 64)) + tones([[f, .3, long ? 13 : 24], [f * 1.51, .22, 26], [f * 2.33, .16, 38]], t), .62, .13);
 }
-export const low = () => layer(.34, t => (.95 * drop(170, 58, 26, t) * exp(-t * 11) + .55 * drop(420, 175, 32, t) * exp(-t * 17) + .22 * drop(880, 350, 45, t) * exp(-t * 30)) * min(1, t / .002), .92, .24); // the 175 Hz above it is what a phone lets you hear
+export const low = () => layer(.34, t => (.8 * drop(170, 58, 26, t) * exp(-t * 12) + .85 * drop(520, 240, 26, t) * exp(-t * 15) + .5 * drop(980, 430, 40, t) * exp(-t * 24)) * min(1, t / .002), .92, .24); // the 240 and 430 Hz above it are what a phone lets you hear
 export const tock = () => layer(.11, t => (.7 * sin(TAU * 330 * t) * exp(-t * 48) + .4 * sin(TAU * 512 * t) * exp(-t * 60)) * min(1, t / .001), .6, .2);
 export const ping = () => layer(.42, t => tones([[2093, .5, 9], [3136, .34, 11], [4186, .16, 16]], t) * min(1, t / .002), .5, .12);
 export function snap() { const r = grain(5); return layer(.3, (t, st) => 1.5 * hiss(st, r, .7, .12) * (exp(-t * 70) + .55 * exp(-abs(t - .045) * 130) + .4 * exp(-abs(t - .08) * 150)) + tones([[1370, .3, 26], [2210, .26, 24], [3470, .2, 22]], max(0, t - .02)) * (t > .02), .82, .2); }
