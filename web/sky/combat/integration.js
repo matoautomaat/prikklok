@@ -21,6 +21,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const valid = y => Number.isFinite(y) && y > -1e5;
 const locate = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const LAST = 20 * 60; // the last twenty seconds are announced
+const SOFT = 10; // how quickly the lens takes up a turn
 const BRAWL = .8; // world.js: hush
 const optionsKey = 'sky.combat.preferences';
 
@@ -41,7 +42,7 @@ export function createHunt(context) {
   const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) || parts.pack?.at(e.id) || undefined }); // who walks with you helps with its own body
   let preparing = false, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
-  let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0, lone = 0, brawl = 0;
+  let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0, lone = 0, brawl = 0, spin = 0;
   const refresh = () => { options = { stats: statsOf(hero()), low: false, reduced: settings.reduced, aim: null }; };
   refresh();
   const off = store.on((s, what) => { if (!F && !what.guess) refresh(); if (what.answer || what.refused) older(); });
@@ -154,7 +155,7 @@ export function createHunt(context) {
       // A downloaded model can still be masked while its shader compiles.
       // Queue taps but hold the fight clock until both actors have appeared.
       preparing = true; previousPriority = n.B?.root.userData.first;
-      F = duel.F; next = null; intro = 0; ending = false; quiet = lone = 0; framing.clear();
+      F = duel.F; next = null; intro = 0; ending = false; quiet = lone = spin = 0; framing.clear();
       for (const e of F.enemies) {
         const B = models.get(e.id) || createBody(e); B.root.userData.first = true; B.root.visible = true; B.lookAt(null).walk(0).fade(1); B.do('idle');
       }
@@ -269,10 +270,12 @@ export function createHunt(context) {
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
     if (!quiet) {
       const adjust = steer({ e, danger: intro > 1 && danger, me, yaw: cam.yaw, now: cam.now, fov: w.camera.fov, aspect: w.camera.aspect, tight: F.locked || intro < 1 || e.boss && d > 5 });
-      const limit = (e.boss && d > 6 ? 3 : danger && danger !== e ? 2.8 : 2.2) * dt;
-      if (d > 1.6 || danger && danger !== e) cam.yaw = turn(cam.yaw + Math.max(-limit, Math.min(limit, adjust * dt * 4)));
+      const limit = e.boss && d > 6 ? 3 : danger && danger !== e ? 2.8 : 2.2;
+      // It sets off and stops softly, never with a jerk.
+      spin += ((d > 1.6 || danger && danger !== e ? Math.max(-limit, Math.min(limit, adjust * 4)) : 0) - spin) * (1 - Math.exp(-SOFT * dt));
+      cam.yaw = turn(cam.yaw + spin * dt);
       cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
-    }
+    } else spin = 0;
     cam.shake = previousShake && settings.shake;
     // Close enough to read the paw of a small animal on a phone; further away as it goes further. Your own zoom counts.
     framing.dist = ((F.primary.boss ? 12 : 6) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0)) * Math.max(.8, Math.min(1.35, cam.zoom || 1));
