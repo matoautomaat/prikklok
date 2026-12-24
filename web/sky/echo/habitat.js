@@ -41,6 +41,7 @@ function signs(U) {
           float w = smoothstep(0.55, 1.0, sin(q.x * 5.0 + q.y * 7.0 + t * 1.7 + k.y * 6.0)) * d; col = mix(col, vec3(0.86, 0.97, 1.0), w * 0.85); a = d * (0.62 + 0.3 * w); }
         else if (k.x < 1.5) { float e = 1.0 - k.y, w = mix(0.10, 0.035, k.y); a = 0.0; for (int i = 0; i < 2; i++) { float R = k.y * (1.0 - 0.34 * float(i)); a = max(a, smoothstep(w, 0.0, abs(r - R * 0.92)) * (1.0 - 0.4 * float(i))); } a = a * e * sqrt(e) * 1.2; }
         else if (k.x < 2.5) a = pow(max(0.0, 1.0 - r), 1.8);
+        else if (k.x > 8.5) { vec2 p = vec2(abs(q.x), q.y); float d = max(blob(p, vec2(0.0, 0.28), vec2(0.13, 0.62), 0.7), blob(p, vec2(0.0, -0.55), vec2(0.10, 0.30), 0.7)); vec2 e = mat2(0.62, 0.78, -0.78, 0.62) * (p - vec2(0.05, -0.18)); d = max(d, blob(e, vec2(0.0, 0.42), vec2(0.13, 0.52), 0.7)); if (d < 0.02) discard; float w = smoothstep(0.55, 1.0, sin(q.x * 5.0 + q.y * 7.0 + t * 1.7 + k.y * 6.0)); col = mix(col, vec3(1.0, 0.98, 0.90), w * d * 0.5); a = min(1.0, d) * (0.66 + 0.3 * w); }
         else if (k.x > 3.5) { float d, w = smoothstep(0.55, 1.0, sin(q.x * 5.0 + q.y * 7.0 + t * 1.7 + k.y * 6.0)); vec2 p = vec2(abs(q.x), q.y);
           if (k.x < 4.5) { d = max(blob(p, vec2(0.0, -0.22), vec2(0.42, 0.36), 0.78), max(blob(p, vec2(0.18, 0.44), vec2(0.15, 0.22), 0.72), blob(p, vec2(0.50, 0.18), vec2(0.13, 0.20), 0.72))); }
           else if (k.x < 5.5) d = blob(p, vec2(0.26, 0.02 - 0.12 * p.x), vec2(0.21, 0.62 - 0.25 * p.x), 0.8);
@@ -54,7 +55,7 @@ function signs(U) {
   const o = new THREE.Mesh(g, m); o.frustumCulled = false; o.renderOrder = 4; o.name = 'habitat:signs'; let n = 0;
   return { mesh: o, clear() { n = 0; }, put(kind, x, y, z, s, c, a, yaw = 0, k = 0) { if (n >= MOST || a < 0.01) return; let i = n * 4; P[i] = x; P[i + 1] = y + 0.035; P[i + 2] = z; P[i + 3] = s; C[i] = c.r; C[i + 1] = c.g; C[i + 2] = c.b; C[i + 3] = a; i = n * 3; K[i] = kind; K[i + 1] = yaw; K[i + 2] = k; n++; }, done() { g.instanceCount = n; o.visible = n > 0; if (n) for (const b of A) b.needsUpdate = true; }, free() { g.dispose(); m.dispose(); } };
 }
-const col = h => new THREE.Color(h), WET = col('#2f4f5c'), PRINT = { claw: 0, paw: 4, hoof: 5, leaf: 6, light: 7 }, RING = col('#d9fbff'), NOTE = ['#ffb08c', '#8fd9ff', '#b9f08a', '#ffd879', '#d3b0ff'].map(col), GOLD = col('#ffe2a0');
+const col = h => new THREE.Color(h), WET = col('#2f4f5c'), PRINT = { claw: 0, paw: 4, hoof: 5, leaf: 6, light: 7, bird: 9 }, RING = col('#d9fbff'), NOTE = ['#ffb08c', '#8fd9ff', '#b9f08a', '#ffd879', '#d3b0ff'].map(col), GOLD = col('#ffe2a0');
 
 export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store, t, land = 'isles', busy = () => false, rows = HABITATS }) {
   const G = new THREE.Group(), U = look.U, nav = createNav(C), marks = signs(U), rings = [], homes = [], low = look.tier === 'low'; G.name = 'habitat'; G.add(marks.mesh); G.userData.first = true; /* one small mesh, and the tracks are the first you must see */ w.scene.add(G);
@@ -87,7 +88,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   }
   function finish(o) { // a step is done
     const s = o.step, first = !o.h.n && s.keeps && o.kept[s.keeps] === undefined; o.out.push({ visit: o.visit, step: o.i, answer: o.play.answer(), at: [round(me.x), round(me.z)] }); if (first) o.kept[s.keeps] = 0; o.i++; begin(o); send(o); o.glad = 1.5;
-    if (o.v) { drop(o.v); feel(o.v, 'happy'); plan(o.v, 'turn', me.x, 0, me.z, 0.7); plan(o.v, 'do', 'happy'); } buzz(16);
+    if (o.v) { drop(o.v); feel(o.v, 'happy'); if (o.perch) back(o); plan(o.v, 'turn', me.x, 0, me.z, 0.7); plan(o.v, 'do', 'happy'); } buzz(16);
   }
   const round = v => Math.round(v * 100) / 100, buzz = n => { try { if (navigator.vibrate && ui.touch !== false) navigator.vibrate(n); } catch { /* not here */ } };
 
@@ -98,7 +99,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   }
   function touch(o, i, what) {
     const s = o.step; if (!s || closed) return; stopDemo(o); const r = o.play.touch(i, what); if (r === 'no') return;
-    if (s.kind === 'turn') { const q = s.parts[i], m = thing(o, 'turn', i); if (m) m.userData.bump = 0.6; lay(o); sound('creak', { vol: 0.5, pitch: 1.25 }, ...q.at); sound(r === 'done' ? 'splash' : 'tap', { vol: 0.5 }, ...q.at); ring(q.at[0], ground(...q.at, o.y + 1), q.at[1], 1.1); fx?.burst?.('water', q.at[0], ground(...q.at, o.y + 1) + 0.25, q.at[1], { n: 5, scale: 0.6 }); }
+    if (s.kind === 'turn') { const q = s.parts[i], m = thing(o, 'turn', i); if (m) m.userData.bump = 0.6; lay(o); sound('creak', { vol: 0.5, pitch: 1.25 }, ...q.at); sound(r === 'done' ? s.sound?.done ?? 'splash' : s.sound?.name ?? 'tap', { vol: 0.5 }, ...q.at); ring(q.at[0], ground(...q.at, o.y + 1), q.at[1], 1.1); if (!s.sound) fx?.burst?.('water', q.at[0], ground(...q.at, o.y + 1) + 0.25, q.at[1], { n: 5, scale: 0.6 }); }
     else if (s.kind === 'place') { lay(o); sound(what === 'hole' && r !== 'wrong' ? 'pick' : 'tap', { vol: 0.5 }, me.x, me.z); if (what === 'hole' && r !== 'wrong') { const q = s.holes[i].at; ring(q[0], ground(...q, o.y + 1), q[1], 0.9, NOTE[i % 5]); } }
     else chime(o, s, i);
     if (r === 'wrong') { o.slow = min(3, o.slow + 1); o.lit = []; if (o.v) { drop(o.v); feel(o.v, 'calm'); plan(o.v, 'look', me.x, me.y + 1.2, me.z, 0.5); plan(o.v, 'do', 'look'); } o.show = 1.5; } // it only shows you once more, a little slower
@@ -113,8 +114,18 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   }
   function away(o) { const v = o.v; if (!v) return; o.v = null; o.demo = null; nav.leave(v.b); w.scene.remove(v.B.root); delete v.B.root.userData.first; beasts.free(v.B); }
   const stopDemo = o => { if (o.demo) { o.demo = null; if (o.v) drop(o.v); } o.show = 0; };
+  // what it can show you first: a tune, an order, a way to hop (route with show: true)
+  const tells = s => s.kind === 'repeat' || s.kind === 'light' && !!s.order || s.kind === 'route' && !!s.show;
+  const back = o => { if (o.perch) { o.perch = false; const [x, , z] = mid(o); plan(o.v, 'leap', x, ground(x, z, o.y + 1), z); } else plan(o.v, 'go', ...mid(o)); }; // from a stone it hops to its own place: a small stone is no ground for walking
+  function hops(o, dt) { // it hops from stone to stone; at each one you hear and see how far that was
+    const D = o.demo, v = o.v, s = o.step, i = D.list[D.k], q = s.points[i]; D.t += dt; if (!q) return;
+    if (!D.set) { D.set = true; o.perch = true; drop(v); plan(v, 'turn', q[0], 0, q[1], 0.5); plan(v, 'leap', q[0], ground(...q, o.y + 1), q[1]); return; }
+    if ((!idle(v) || v.b.J.on) && D.t < 5) return; if (!D.rang) { D.rang = true; D.t = 0; ring(q[0], ground(...q, o.y + 1), q[1], 1.2, NOTE[i % 5], 1.3, 1); sound('note', { n: i * 2, on: 'pp', vol: 0.6 }, ...q); sound('tap', { vol: 0.4 }, ...q); return; }
+    if (D.t > 0.35 + (s.beats?.[i] ?? 0) * 0.45) { D.k++; D.t = 0; D.set = D.rang = false; if (D.k >= D.list.length) { o.demo = null; o.seen = true; drop(v); back(o); plan(v, 'turn', me.x, 0, me.z, 1); plan(v, 'do', 'call'); v.next = 7; } }
+  }
   // it goes to the first thing, taps, goes to the next: no hurry, and slower after a mistake. You may begin whenever you like
   function demo(o, dt) {
+    if (o.step.kind === 'route') return hops(o, dt);
     const D = o.demo, v = o.v, s = o.step, i = D.list[D.k]; D.t += dt;
     if (D.phase === 'go') { if (D.t === dt || !D.set) { D.set = true; const q = spot(s, i).at, b = v.b, r = (o.row.touch ?? 0.5) + b.r, dx = o.row.wait[0] - q[0], dz = o.row.wait[1] - q[1], l = hypot(dx, dz) || 1; drop(v); plan(v, 'go', q[0] + dx / l * r, b.walk * (1.5 - 0.2 * o.slow), q[1] + dz / l * r, 0.12); plan(v, 'turn', q[0], 0, q[1], 0.9); } gaze(v, spot(s, i).at[0], o.y + 0.3, spot(s, i).at[1], 0.3); if (idle(v) && !v.B.busy || D.t > 5) { D.phase = 'tap'; D.t = 0; act(v, o.row.tap ?? 'attack'); } }
     else if (D.phase === 'tap') { if (D.t > 0.4 && !D.rang) { D.rang = true; chime(o, s, i); } if (D.t > 0.95 + 0.35 * o.slow) { D.k++; D.phase = 'go'; D.t = 0; D.set = D.rang = false; if (D.k >= D.list.length) { o.demo = null; o.seen = true; drop(v); plan(v, 'go', ...mid(o)); plan(v, 'turn', me.x, 0, me.z, 1); plan(v, 'do', 'call'); v.next = 6 + 5 * Math.random(); } } }
@@ -132,7 +143,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
     const v = o.v, b = v.b, s = o.step, dm = hypot(me.x - b.x, me.z - b.z), close = dm < GREET && abs(me.y - b.y) < 2.5; v.next -= dt; if (o.glad > 0) o.glad -= dt;
     if (o.knock > 0 && (o.knock -= dt) <= 0) { ring(b.x + sin(b.yaw) * 0.4, b.y, b.z + cos(b.yaw) * 0.4, 1.5, RING, 1.8, 1); const c = o.row.call; sound(c?.name ?? 'note', { n: -3, on: 'gz', vol: 0.7, ...c }, b.x, b.z); if (!c) sound('tap', { vol: 0.6, pitch: 0.62 }, b.x, b.z); }
     if (o.demo) { demo(o, dt); return; }
-    if (o.show > 0 && (o.show -= dt) <= 0 && s?.spots && !busy()) { o.demo = { list: s.kind === 'repeat' ? s.tune : s.order ?? [], k: 0, phase: 'go', t: 0 }; if (!o.demo.list.length) o.demo = null; return; }
+    if (o.show > 0 && (o.show -= dt) <= 0 && s && tells(s) && !busy()) { o.demo = { list: s.kind === 'repeat' ? s.tune : s.kind === 'route' ? s.points.map((_, i) => i) : s.order, k: 0, phase: 'go', t: 0 }; if (!o.demo.list.length) o.demo = null; return; }
     if (close && idle(v)) gaze(v, me.x, me.y + 1.25, me.z, 0.5);
     if (!idle(v) || v.B.busy || o.glad > 0) return;
     if (!s) { // it asks you
@@ -140,9 +151,9 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
       else if (v.next < 0) { v.next = 3.4 + Math.random() * 3; if (o.no && hypot(b.x - o.row.wait[0], b.z - o.row.wait[1]) > 0.7) plan(v, 'go', ...mid(o)); else if (close) { plan(v, 'turn', me.x, 0, me.z, 0.7); plan(v, 'do', Math.random() < 0.5 ? 'call' : 'happy'); } else plan(v, 'do', 'sit', 2); } return;
     }
     if (s.kind === 'follow') { if (v.next < 0) { v.next = 3.6; if (close) plan(v, 'turn', me.x, 0, me.z, 0.5); knock(o); } return; }
-    const [sx, , sz] = mid(o); if (hypot(b.x - sx, b.z - sz) > 0.6) { plan(v, 'go', ...mid(o)); return; }
+    const [sx, , sz] = mid(o); if (hypot(b.x - sx, b.z - sz) > 0.6) { back(o); return; }
     if (!close || v.next > 0) return; v.next = 5 + Math.random() * 3;
-    if (s.spots && (s.kind === 'repeat' || s.order)) { if (!o.play.state.length && (!o.seen || ++o.asked > 2)) { o.asked = 0; o.show = 0.4; return; } plan(v, 'turn', me.x, 0, me.z, 0.7); plan(v, 'do', 'call'); return; }
+    if (tells(s) && !(s.kind === 'route' && o.play.state.length)) { if (!o.play.state.length && (!o.seen || ++o.asked > 2)) { o.asked = 0; o.show = 0.4; return; } plan(v, 'turn', me.x, 0, me.z, 0.7); plan(v, 'do', 'call'); return; }
     const q = nextOf(o, s); if (!q) return; plan(v, 'turn', q[0], 0, q[1], 1); plan(v, 'look', q[0], o.y + 0.4, q[1], 0.8); plan(v, 'do', 'call'); plan(v, 'turn', me.x, 0, me.z, 0.8); ring(q[0], ground(...q, o.y + 1), q[1], 1.2, GOLD, 1.8, 0.9); // it points: it looks at the thing, then at you
   }
 
@@ -171,6 +182,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
       const r = s.r ?? 2, L = k => (s.label ? t.of(s.label) : t('hab.' + k));
       if (s.kind === 'turn') s.parts.forEach((q, i) => { if (o.play.state[i] !== q.goal || s.parts.length === 1) offer(o, 't' + i, q.at[0], q.at[1], o.y, r, ICON.turn, L('turn'), '', () => touch(o, i)); });
       else if (s.kind === 'repeat' || s.kind === 'light') { s.spots.forEach((q, i) => { if (s.kind === 'repeat' || !o.play.state.includes(i)) offer(o, 's' + i, q.at[0], q.at[1], o.y, r, ICON[s.kind], L(s.kind), '', () => touch(o, i)); }); if (!near && (s.kind === 'repeat' || s.order) && !o.demo && o.seen) offer(o, 'again', v.x, v.z, v.y, 1.9, 'again', t('hab.again'), species(o), () => { o.play.reset(); o.show = 0.05; }); }
+      else if (s.kind === 'route' && s.show && !o.demo && o.seen) offer(o, 'again', v.x, v.z, v.y, 1.9, 'again', t('hab.again'), species(o), () => { o.show = 0.05; });
       else if (s.kind === 'place') { if (o.play.held === null) s.things.forEach((q, i) => { if (!o.play.state.includes(i)) offer(o, 'p' + i, q.at[0], q.at[1], o.y, r, ICON.place, L('take'), '', () => touch(o, i)); }); else s.holes.forEach((q, i) => { if (o.play.state[i] === null) offer(o, 'h' + i, q.at[0], q.at[1], o.y, r, ICON.hole, t('hab.lay'), '', () => touch(o, i, 'hole')); }); }
     } ask(wants);
   }
