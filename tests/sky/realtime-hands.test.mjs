@@ -34,8 +34,14 @@ test('choosing a spell: always four different ones, and the fourth is never lost
 });
 
 test('the lines for a new player come one at a time, and never again once learned', () => {
-  const kept = new Set(), l = createLessons({ told: k => kept.has(k), tell: k => kept.add(k) });
-  assert.equal(typeof l.open, 'function'); assert.equal(typeof l.fight, 'function');
+  const kept = new Set(), l = createLessons({ told: k => kept.has(k), tell: k => kept.add(k) }), key = () => l.now?.k || null;
+  l.open(true, .1); assert.equal(key(), 'tap'); l.open(false, .1); assert.equal(key(), null, 'gone when you walk on');
+  l.begin(); assert.ok(kept.has('rt.tap'));
+  const foe = { hp: 10, cue: null }, F = { stats: { skills: [38, 21, 8] }, hero: { breath: 100, action: null }, enemies: [foe], result: null }, run = (n, ev = []) => { for (let i = 0; i < n; i++) l.fight(F, i ? [] : ev, 1 / 60); };
+  run(40); assert.equal(key(), 'full', 'a spell can be paid'); foe.cue = {}; run(1); assert.equal(key(), 'swipe', 'a blow is coming: that goes first');
+  run(1, [{ type: 'dodge' }]); assert.equal(key(), null); assert.ok(kept.has('rt.swipe')); foe.cue = null; run(90); assert.equal(key(), 'full');
+  run(1, [{ type: 'cast', skill: 21 }]); run(90); assert.equal(key(), 'hold', 'then the one you keep down'); run(1, [{ type: 'cast', skill: 38 }]); run(400); assert.equal(key(), null);
+  l.begin(); run(400); foe.cue = {}; run(300); assert.equal(key(), null, 'all known: nothing any more');
 });
 
 test('what a blow, a string and a second were worth', () => {

@@ -72,7 +72,7 @@ export function createArc(audio, { get = load } = {}) {
     if (!own) return true;
     const now = home.currentTime;
     if (first || !live && running) { live = true; began = beat = now; strike = 1; shot(first ? 'contact' : 'pulse', first ? 1 : .6); hold(); }
-    else if (now - beat > .05) { beat = now; const k = STRIKE[strike++ - 1] || STRIKE[2]; shot('pulse', ...k); if (strike === 5) end(); }
+    else if (now - beat > .05) { beat = now; const k = STRIKE[strike++ - 1] || STRIKE[2]; shot('pulse', ...k); }
     return true;
   }
   // Every picture. A closed eye, an open menu or the end of the fight: no current without somebody who holds it.

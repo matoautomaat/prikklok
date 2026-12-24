@@ -251,7 +251,7 @@ function advance(F, e, q) {
     s.locked = lock; s.progress = Math.min(1, q.t / s.at);
     if (q.t + 1e-8 < s.at) { live = true; continue; }
     if (!s.started) {
-      s.started = true;
+      s.started = true; F.blow = { e, t: F.t };
       // A charge has only set off: it lands where and when the shoulder arrives.
       emit(F, move === 'charge' ? 'dash' : 'impact', s, { shape: { ...s }, element, from: e });
       if (move === 'charge') s.route = lane(e, s.yaw, s.range, s.width);
@@ -343,7 +343,7 @@ function think(F, e, d, sees) {
   if (mend(F, e)) return;
   if (e.string) { // the next blow of its string
     const b = e.string.steps[e.beat];
-    if (e.rest <= 0) { if (e.rest < -.5 || !clash(F, e, ticksOf(e, b))) begin(F, e, b); }
+    if (e.rest <= 0) { if (!clash(F, e, ticksOf(e, b))) begin(F, e, b); else if (e.rest < -.9) finish(F, e); }
     else if (d > 1.8 && !e.stationary) Object.assign(e, trace(F, e, e.yaw, 2.2 * rate(e)));
     return;
   }

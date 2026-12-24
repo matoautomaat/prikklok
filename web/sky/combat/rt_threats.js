@@ -111,7 +111,13 @@ function rowOf(e, id) {
   const [move, power, reach, size] = LIGHT[id];
   return [move, BODILY.has(id) ? 'physical' : FAMILY[e.family] || 'physical', .42, power * LIGHTLY, reach, size, .3];
 }
-const ticksOf = (e, b) => b.ticks || rowOf(e, b.id)[2] * 60;
+const DROPS = 3, LATER = .24; // stones of one heavy shower, seconds between them
+// When it hurts, in seconds from now: every stone of a shower; a run sets off and then arrives.
+function hurtsAt(F, e, b) {
+  const [move, , windup, , reach, , , more] = rowOf(e, b.id), at = b.ticks ? b.ticks * DT : windup;
+  if (move === 'meteor' && b.heavy) return Array.from({ length: DROPS }, (_, i) => at + i * (more?.gap || LATER));
+  return move === 'charge' ? [at, at + Math.min(reach, dist(e, F.player)) / DASH] : [at];
+}
 function lifeAt(raw, i, boss, level, species) {
   if (boss) return ((boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040) + level * 24) * (GIANTS[boss] ? GREAT : 1);
   const second = i && !raw.pack, plain = ((second ? 60 : 139) + 4 * level) * lifeOf(species, second);
@@ -156,9 +162,9 @@ function begin(F, e, blow) {
   const q = e.cue = { id, move, element, duration, damage, range, size, rest: e.boss ? rest * .68 : rest, t: 0, marks: [], yaw: yawTo(e, F.player),
     own, light, step: light && !e.stationary ? LIGHT[id][4] : 0, lock: more?.lock || (light ? .5 : .37), arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
   e.move = move;
-  const count = move === 'meteor' && !light ? 3 : 1;
+  const count = move === 'meteor' && !light ? DROPS : 1;
   for (let i = 0; i < count; i++) {
-    const s = { source: e, element, move, damage, progress: 0, locked: false, at: duration + i * (more?.gap || .24),
+    const s = { source: e, element, move, damage, progress: 0, locked: false, at: duration + i * (more?.gap || LATER),
       projectile: move === 'bolt' || move === 'meteor', low: ['tail', 'wave', 'slam', 'pool'].includes(move) };
     q.marks.push(s); F.warnings.push(s);
   }
@@ -251,7 +257,7 @@ function advance(F, e, q) {
     s.locked = lock; s.progress = Math.min(1, q.t / s.at);
     if (q.t + 1e-8 < s.at) { live = true; continue; }
     if (!s.started) {
-      s.started = true;
+      s.started = true; F.blow = { e, t: F.t };
       // A charge has only set off: it lands where and when the shoulder arrives.
       emit(F, move === 'charge' ? 'dash' : 'impact', s, { shape: { ...s }, element, from: e });
       if (move === 'charge') s.route = lane(e, s.yaw, s.range, s.width);
@@ -273,6 +279,7 @@ function advance(F, e, q) {
     if (move === 'charge') {
       // The line was fixed; only the shoulder hurts. What is dangerous is the strip between the last two places of the
       // body, so nobody is hit before it is there and the way behind it is safe. route: what is still to come.
+      F.blow.t = F.t;
       const left = s.route.range, delta = Math.min(left, DASH * dt);
       const next = trace(F, e, s.yaw, delta), gone = dist(e, next);
       live = left > delta && gone >= delta - 1e-6;
@@ -343,13 +350,13 @@ function think(F, e, d, sees) {
   if (mend(F, e)) return;
   if (e.string) { // the next blow of its string
     const b = e.string.steps[e.beat];
-    if (e.rest <= 0) { if (e.rest < -.5 || !clash(F, e, ticksOf(e, b))) begin(F, e, b); }
+    if (e.rest <= 0) { if (!clash(F, e, hurtsAt(F, e, b))) begin(F, e, b); else if (e.rest < -.9) finish(F, e); }
     else if (d > 1.8 && !e.stationary) Object.assign(e, trace(F, e, e.yaw, 2.2 * rate(e)));
     return;
   }
   if (e.rest <= 0 && !(F.quiet > F.t) && sees && inView(F, e)) {
     const s = choose(F, e, d, actionsOf(e)[0]);
-    if (s && !clash(F, e, ticksOf(e, s.steps[0]))) { take(F, e, s); begin(F, e, s.steps[0]); return; }
+    if (s && !clash(F, e, hurtsAt(F, e, s.steps[0]))) { take(F, e, s); begin(F, e, s.steps[0]); return; }
   }
   if (e.stationary) return;
   if (!sees && e.rest < .3) around(F, e); else roam(F, e, d);

@@ -33,7 +33,7 @@ export const KITS = {
   zijdra: k('far', 5.5, 3.2, [4, 10, 'S', 'spit26 16 spit20', 32], [2, 7, 'H', 'spit26 18 ribbon!', 44], [0, 4, 'R', 'puff24 14 puff20', 34], [3, 9, 'L', 'lob27 18 dart!58', 42]),
   bambas: k('close', 2.6, 3.4, [2, 7, 'C', 'pounce27 14 claw18', 34], [0, 3.4, '', 'claw22 14 back18 14 claw18', 38], [0, 5, 'H', 'claw22 18 hops!', 48], [0, 4, 'L', 'claw22 14 quake!80', 52]),
   mosso: k('close', 2.4, 2, [0, 3.2, '', 'shove27 24 thump24', 44], [0, 4, 'H', 'shove27 22 caps!', 58], [3, 8, 'C', 'dash28 24 blight!', 52], [2, 7, 'L', 'ripple27 22 tremor!68', 52]),
-  vliero: k('ring', 4.4, 3.8, [2.5, 7.5, 'C', 'dash25 20 dash22', 36], [2.5, 7, 'H', 'dash25 20 bank!', 46], [3, 9, '', 'pounce26 16 nip18', 36], [2, 8, 'L', 'spit25 16 gale!64', 44]),
+  vliero: k('ring', 4.4, 3.8, [0, 3, 'R', 'back25 16 nip18', 36], [2.5, 7.5, 'C', 'dash25 20 dash22', 36], [2.5, 7, 'H', 'dash25 20 bank!', 46], [3, 9, '', 'pounce26 16 nip18', 36], [2, 8, 'L', 'spit25 16 gale!64', 44]),
   tingel: k('far', 6.5, 2.9, [4, 10, 'S', 'line27 18 line22', 34], [3, 8, 'H', 'line27 20 chime!', 44], [0, 3.8, 'R', 'thump24 22 pulse!', 42], [3, 10, 'L', 'lob27 20 lob22 20 hail!', 48]),
   dakko: k('close', 2.2, 2.1, [0, 3.2, '', 'claw25 20 shove24', 42], [0, 4, 'H', 'claw25 20 tile!', 56], [3, 7, 'C', 'dash28 20 claw22', 42], [0, 4, 'L', 'shove26 18 quake!84', 56]),
   geodor: k('close', 2.8, 2.2, [0, 3.6, '', 'claw26 24 thump24', 44], [3, 8, 'H', 'dash28 26 ram!', 58], [2, 7, 'L', 'ripple27 24 tremor!66', 50], [0, 4.5, 'H', 'shove27 24 quake!', 54]),

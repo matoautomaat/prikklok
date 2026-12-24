@@ -44,7 +44,7 @@ async function account(simulation = engine) {
   const store = {
     state: emptyState(), roll: .1, db,
     async do(action, args = {}) {
-      t += action === 'huntEnd' ? 35000 : 100;
+      t += action === 'huntEnd' ? 121000 : 100;
       const body = JSON.parse(JSON.stringify({ rid: 'game-' + (++serial), ...args }));
       store.request = body;
       const out = await core.run({ staff: 'me', action, args: body, now: t, roll: store.roll });
@@ -315,7 +315,6 @@ test('a retreat returns the visitor safely and a new phone still sees the same t
   s.close();
 });
 
-const h0 = d => d.F.stats.skills;
 function fightBoss(duel) {
   for (let i = 1; i < 7100 && !duel.F.result; i++) {
     const { player, primary, warnings, hero } = duel.F;
@@ -357,7 +356,7 @@ test('all seven bosses on their own maps award the correct equipment and unlock 
       const duel = await battle(g);
       assert.ok(!duel.F.primary.capturable && !duel.F.nonlethal);
       fightBoss(duel);
-      assert.equal(duel.F.result, 'win', JSON.stringify([g.id, duel.F.frame, duel.F.primary.hp, duel.F.hero.hp, h0(duel)]));
+      assert.equal(duel.F.result, 'win', JSON.stringify([g.id, duel.F.frame, duel.F.primary.hp, duel.F.hero.hp]));
       const out = await duel.finish();
       assert.equal(out.hero.bosses[g.id], 1); assert.ok(ITEMS[out.loot].perk);
       if (land === 'peak') assert.ok(out.giants[g.id].n === 1 && out.first && out.got.thing);

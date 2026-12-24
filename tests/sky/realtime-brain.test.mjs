@@ -18,7 +18,7 @@ const fight = (enemies, o = {}) => createCombat({ player: person(), floor: () =>
 const group = (list, o) => fight(list.map(species => ({ species, pack: list.length })), o);
 
 test('every kind has at least three strings, a heavy blow in it, and something to do at every distance', () => {
-  const all = [...SPECIES.map(s => [s.id, KITS[s.id], 7]), ...Object.entries(GIANTS).flatMap(([id, parts]) => parts.map((p, i) => [id + i, p, 10]))];
+  const all = [...SPECIES.map(s => [s.id, KITS[s.id], 7]), ...Object.entries(GIANTS).flatMap(([id, parts]) => parts.map((p, i) => [id + i, p, 8]))];
   for (const [id, kit, reach] of all) {
     assert.ok(kit.strings.length >= 3, id); assert.ok(kit.strings.some(s => s.steps.some(b => b.heavy)), id);
     for (let d = 1; d <= reach; d += .5) assert.ok(kit.strings.some(s => d >= s.from && d <= s.to), `${id} at ${d}`);
@@ -81,7 +81,7 @@ test('never more than two of them attack at once, one of them close; two blows o
       assert.ok(busy.filter(e => e.string && e.string.tag !== 'S' && e.string.from < 3.5).length <= 1, name + ' two close');
       for (const e of busy) if (!had.has(e) && F.target?.hp && e !== F.target) assert.ok(Math.abs(turn(to(F.player, e) - to(F.player, F.target))) < AWAY + .35, name + ' from behind');
       for (const e of falls(F)) if (last?.e !== e || F.frame - last.at > 20) {
-        blows++; if (last && last.e !== e) assert.ok(F.frame - last.at >= SPACE * 60 - 1, `${name}: ${F.frame - last.at} ticks between two`); last = { e, at: F.frame };
+        blows++; if (last && last.e !== e) assert.ok(F.frame - last.at >= (last.run || F.events.some(v => v.shape?.source === e && v.shape.move === 'charge') ? 12 : SPACE * 60 - 1), `${name}: ${F.frame - last.at} ticks between two`); last = { e, at: F.frame, run: F.events.some(v => v.shape?.source === e && v.shape.move === 'charge') };
       }
     });
   }

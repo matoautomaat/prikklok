@@ -32,9 +32,10 @@ function free(F, e, s) {
   for (const q of F.enemies) if (q !== e && q.hp && busy(q)) { n++; if (!far(q.string || s)) near++; if (q.string && heavy(q.string)) great++; }
   return n < 2 && (n === 0 || (far(s) || !near) && !(great && heavy(s)));
 }
-// Would this blow fall together with one of somebody else?
+// Would this blow fall together with one of somebody else, or right after it?
 export function clash(F, e, ticks) {
   const at = ticks * DT;
+  if (F.blow && F.blow.e !== e && F.blow.e.hp && F.t + at - F.blow.t < SPACE) return true;
   for (const w of F.warnings) if (w.source !== e && !w.started && Math.abs(w.at - w.source.cue.t - at) < SPACE) return true;
   return false;
 }
