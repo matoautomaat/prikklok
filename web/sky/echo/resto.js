@@ -104,7 +104,7 @@ export function createResto(X) {
     // crowd.apart moves walkers onto clear ground. Moving the player here,
     // after the physics step, can push them through a wall or pin them at a doorway.
     if (P.play?.busy || cooks() || !X.p) return;
-    if (P.inn?.nudge && room) for (let i = 0; i < chairs.length; i++) { const c = chairs[i], dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz), m = Math.max(0, Math.min(0.14, 0.62 - d)); if (!m && !lean.has(i)) continue; const v = (lean.get(i) || 0) + (m - (lean.get(i) || 0)) * (1 - Math.exp(-(m ? 12 : 3) * dt)); if (v < 0.002) { lean.delete(i); P.inn.nudge(i, 0, 0); continue; } lean.set(i, v); P.inn.nudge(i, dx / (d || 1) * v, dz / (d || 1) * v); }
+    if (P.inn?.nudge && room) for (let i = 0; i < chairs.length; i++) { if (P.crowd?.seating?.held(i) || P.play?.seating?.held(i)) { lean.delete(i); continue; } /* somebody sits down on it: resto_seat.js moves it */ const c = chairs[i], dx = c.x - me.x, dz = c.z - me.z, d = Math.hypot(dx, dz), m = Math.max(0, Math.min(0.14, 0.62 - d)); if (!m && !lean.has(i)) continue; const v = (lean.get(i) || 0) + (m - (lean.get(i) || 0)) * (1 - Math.exp(-(m ? 12 : 3) * dt)); if (v < 0.002) { lean.delete(i); P.inn.nudge(i, 0, 0); continue; } lean.set(i, v); P.inn.nudge(i, dx / (d || 1) * v, dz / (d || 1) * v); }
   }
 
   // ------------------------------------------------------------ every picture

@@ -155,12 +155,12 @@ export async function createRestoIn({ w, look, garden = null }) {
   const motes = new THREE.Points(dust(), new THREE.ShaderMaterial({ name: 'resto:dust', vertexShader: DUST_V, fragmentShader: DUST_F, uniforms: { uT: U.uT, uPx: { value: 900 }, uK: { value: 1 } }, transparent: true, depthWrite: false, blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneFactor })); motes.name = 'dust'; motes.renderOrder = 3; motes.material.userData.whole = true; own.push(motes.material, motes.geometry); if (!low) group.add(motes);
 
   // ------------------------------------------------------------ the chairs: one shape, drawn at every place; those further away in a simple shape
-  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(SMALL, SMALL, SMALL), shift = SEATS.map(() => [0, 0]), NEAR = look.tier === 'high' ? 8 : 4.6; let shuffle = true;
+  const M = new THREE.Matrix4(), Q = new THREE.Quaternion(), UP = new THREE.Vector3(0, 1, 0), P = new THREE.Vector3(), S = new THREE.Vector3(SMALL, SMALL, SMALL), shift = SEATS.map(() => [0, 0, 0]), NEAR = look.tier === 'high' ? 8 : 4.6; let shuffle = true;
   const chairs = [['chair', 0, 0], ['armchair', 1, 0], ['chair_s', 0, 1], ['armchair_s', 1, 1]].map(([n, arms, far]) => {
     const l = info.seats.map((s, i) => [...s, i]).filter(s => s[3] === arms), o = new THREE.InstancedMesh(geo[n], seat, l.length); o.name = n; o.frustumCulled = false; o.count = 0; group.add(o); own.push(o); const at = ['iA', 'iB', 'iC'].map(k => { const a = new THREE.InstancedBufferAttribute(new Uint8Array(l.length * 4), 4, true); geo[n].setAttribute(k, a); return a; }); return { o, l, far, at };
   });
   function range(eye) { // near in full, far simple, in the order of the plan
-    shuffle = false; for (const { o, l, far, at } of chairs) { let n = 0; for (const s of l) { const i = s.at(-1), x = s[0] + shift[i][0], z = s[1] + shift[i][1]; if ((Math.hypot(x - eye.x, z - eye.z) > NEAR) !== !!far) continue; o.setMatrixAt(n, M.compose(P.set(x, FLOOR, z), Q.setFromAxisAngle(UP, s[2]), S)); const d = s.slice(4, 10), b = s.slice(10, 16); [[d[0], d[1], d[2], d[3]], [b[0], b[1], b[2], b[3]], [d[4], d[5], b[4], b[5]]].forEach((v, k) => v.forEach((c, j) => { at[k].array[n * 4 + j] = Math.min(255, c * 255); })); n++; } o.count = n; o.visible = n > 0; o.instanceMatrix.needsUpdate = true; for (const a of at) a.needsUpdate = true; }
+    shuffle = false; for (const { o, l, far, at } of chairs) { let n = 0; for (const s of l) { const i = s.at(-1), x = s[0] + shift[i][0], z = s[1] + shift[i][1]; if ((Math.hypot(x - eye.x, z - eye.z) > NEAR) !== !!far) continue; o.setMatrixAt(n, M.compose(P.set(x, FLOOR, z), Q.setFromAxisAngle(UP, s[2] + shift[i][2]), S)); const d = s.slice(4, 10), b = s.slice(10, 16); [[d[0], d[1], d[2], d[3]], [b[0], b[1], b[2], b[3]], [d[4], d[5], b[4], b[5]]].forEach((v, k) => v.forEach((c, j) => { at[k].array[n * 4 + j] = Math.min(255, c * 255); })); n++; } o.count = n; o.visible = n > 0; o.instanceMatrix.needsUpdate = true; for (const a of at) a.needsUpdate = true; }
   }
 
   // ------------------------------------------------------------ what stands on the tables: one mesh, made again when something changes
@@ -198,7 +198,7 @@ export async function createRestoIn({ w, look, garden = null }) {
   update(0, w?.camera, look.U?.night?.value || 0);
   return {
     group, update, food, seats: SEATS, solids: SOLIDS, lights: LIGHTS, fades: [...info.fades.map(([x, z, hx, hz, yaw, y0, y1]) => ({ x, z, hx, hz, yaw, y0, y1 })), { x: -4.27, z: -1.51, hx: 0.13, hz: 0.89, yaw: 0, y0: 0.15, y1: 2.9, thin: true }], /* the last: the open glass door of the entrance */ kinds: FOODS, get served() { return served; },
-    nudge(i, dx, dz) { const s = shift[i]; if (s && (s[0] !== dx || s[1] !== dz)) { s[0] = dx; s[1] = dz; shuffle = true; } },
+    nudge(i, dx, dz, turn = 0) { const s = shift[i]; if (s && (s[0] !== dx || s[1] !== dz || s[2] !== turn)) { s[0] = dx; s[1] = dz; s[2] = turn; shuffle = true; } },
     bow() { if (!bowT) bowT = 3.2; }, glow() { glowT = glowT > 0 ? Math.max(glowT, 58) : 60; },
     show(v) { on = !!v; group.visible = on; if (on) lit = -1; },
     dispose() { group.removeFromParent(); for (const n in geo) geo[n].dispose(); table.geometry.dispose(); for (const o of own) o.dispose(); map.dispose(); light.dispose(); spots.clear(); served.clear(); },
