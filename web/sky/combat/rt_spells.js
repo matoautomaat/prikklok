@@ -331,7 +331,7 @@ const STEPS = {
     if (n !== s.wind) return;
     const h = F.hero, p = F.player, circle = disc(p, s.reach), before = h.hp, list = [];
     works(F, a);
-    heal(F, h.max * s.heals);
+    heal(F, h.max * s.heals, 25);
     for (const c of F.companions) {
       if (!c.max || c.hp >= c.max || Number.isFinite(c.x) && !contains(circle, c)) continue;
       c.hp = Math.min(c.max, c.hp + Math.ceil(c.max * s.heals * (c.hp > 0 ? 1 : .5))); list.push(c);
@@ -358,7 +358,7 @@ const STEPS = {
     let got = 0;
     a.list.forEach((e, i) => { got += blow(F, e, 43, s.power * (i ? s.others : 1), { secondary: a.pulses > 1 }); e.drained = .3; e.slow = Math.max(e.slow || 0, .3); });
     const before = h.hp;
-    heal(F, Math.min(h.max * s.most, got * s.back));
+    heal(F, Math.min(h.max * s.most, got * s.back), 43);
     tell(F, 43, 'pulse', p, { targets: ids(a.list), n: a.pulses, amount: h.hp - before });
   },
 

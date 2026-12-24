@@ -37,7 +37,7 @@ const PLAN = {
 // moves there [times a second, { channel: how much }]. bow: how far its body turns along the way it walks. The words of the blows: added to the base; spin and tip in whole turns stay whole.
 const KIND = {
   vonkel: { k: 1.05, w: .2, guard: { y: -.06, np: 9, hp: -7, tail: 20, ear: -8, pitch: 5 }, sway: [2.1, { up: .035, taily: 16 }], nip: { c: { tail: 32, taily: 20 }, h: { tail: 40, glow: 1.1, up: .05 } }, claw: { h: { glow: .9 }, c: { tail: 34 } }, dash: { c: { glow: .7 }, h: { glow: 1.4, tail: 24 } } },
-  theepo: { k: 1, w: .35, guard: { np: -6, sq: .03, wf: -.12, hp: 5 }, sway: [1.5, { hr: 6, lean: 3 }], spit: { c: { sq: .15, glow: .7 }, h: { sq: -.12, glow: 1.2 } }, puff: { c: { lean: 7, glow: .8 }, h: { hy: -14, lean: -5 } }, lob: { c: { sq: -.17 }, h: { up: .12, sq: .16, glow: 1 } } },
+  theepo: { k: 1, w: .35, guard: { np: -6, sq: .03, wf: -.12, hp: 5 }, sway: [1.5, { hr: 6, lean: 3 }], spit: { c: { sq: .17, glow: .7, pitch: -17, wf: -.5, w: 16 }, h: { sq: -.14, glow: 1.2, pitch: 20, fwd: .17, wf: 0, w: 0 } }, puff: { c: { lean: 7, glow: .8 }, h: { hy: -14, lean: -5 } }, lob: { c: { sq: -.17 }, h: { up: .12, sq: .16, glow: 1 } } },
   porsela: { k: 1, w: .5, guard: { ap: 24, as: 22, ae: 46, y: -.03 }, sway: [1.2, { alp: 9, arp: -9, lean: 2 }] },
   zijdra: { k: 1.1, w: .1, guard: { up: .04, w: 5, pitch: 4 }, sway: [.7, { roll: 7, up: .05, yaw: 6 }], spit: { c: { roll: 14 }, h: { roll: -8 } }, puff: { c: { w: 40, sq: .06 }, h: { w: -42, up: .05 } }, lob: { c: { pitch: 18 }, h: { pitch: -28, spin: 360 }, f: { spin: 360 } } },
   bambas: { k: 1.05, w: .25, guard: { y: -.07, pitch: 6, ear: -10, hp: -5 }, sway: [2.6, { up: .05, ear: 7 }], bow: 1.05, claw: { c: { pitch: -16, fly: .16 }, h: { up: .06, ear: -40 } }, back: { c: { yaw: -26, y: -.14, twist: -10, fry: 0, frz: 0, lean: 0 }, h: { spin: 180, up: .16, hry: .2, hrz: -.34, hrp: 30, fry: 0, frz: 0, twist: 0, yaw: 0, pitch: 14 }, f: { spin: 360, up: 0, hry: 0, hrz: 0, y: -.08 } }, pounce: { c: { ear: 26 }, air: { ear: -46 } } },
@@ -53,7 +53,7 @@ const KIND = {
   lotil: { k: .95, w: .6, guard: { np: -5, sq: .02 }, sway: [.6, { taily: 16, lean: 3 }], bow: .75, claw: { c: { pitch: -15, fry: .3 }, h: { sq: -.05 } }, back: { c: { yaw: 34, taily: 50, tail: 20, fry: 0, frz: 0, twist: 12 }, h: { yaw: -46, taily: -68, tail: 26, fry: 0, frz: 0, frx: 0, twist: -22, spin: 0 }, f: { taily: -30, yaw: -20, twist: -6, frz: 0 } }, lob: { c: { y: -.12 }, h: { glow: .8, tail: 40 } } },
   snippo: { k: 1.1, w: .2, guard: { hr: 0, y: -.04, tail: 24, np: 5 }, sway: [2.3, { hr: 13, up: .03, taily: 20 }], bow: 1, nip: { c: { open: .9, hr: 24, np: -26 }, h: { open: 1, hr: -14, up: .06 }, f: { open: 0, hr: 18 } }, dash: { c: { hr: 24, open: .8 }, h: { hr: -20, open: 1 }, f: { hr: 16 } }, spit: { c: { hr: -18, open: .2 }, h: { up: .07, glow: 1.2 } }, claw: { h: { hr: 18 } } },
   trommo: { k: 1, w: .7, guard: { ap: 26, ae: 54, y: -.03, np: 5 }, sway: [2, { alp: 15, arp: -15, y: .02 }], thump: { c: { alp: 34, arp: 148, are: 34, twist: -17, lean: -6, pitch: -7, up: .05 }, h: { arp: 34, are: 0, alp: 60, twist: 17, lean: 5, up: 0 }, f: { alp: 96 } }, dash: { h: { ap: 58, ae: 40 } }, ripple: { c: { up: .32, ap: 90 }, h: { ap: 20 } } },
-  oeli: { k: 1, w: .3, guard: { hp: 6, wf: -.12, y: -.02 }, sway: [.55, { hr: 17, ny: 8 }], spit: { c: { jaw: 0, wf: -.4 }, h: { jaw: 20 } }, line: { c: { wide: .4, lid: 0, wf: -.6, hr: 0 }, h: { wide: 1, wf: -.9, w: 12 } }, puff: { c: { w: 38, wf: -.95 }, h: { w: -46, wf: -.9 } }, claw: { c: { up: .3, w: 34, wf: -.9, hly: .1 }, h: { up: .16, hly: .15, hlz: .28, hlp: -30, w: -20 }, f: { up: 0, hly: 0, hlz: 0 } } },
+  oeli: { k: 1, w: .3, guard: { hp: 6, wf: -.12, y: -.02 }, sway: [.55, { hr: 17, ny: 8 }], spit: { c: { jaw: 0, wf: -.75, w: 30, pitch: -20, sq: .15 }, h: { jaw: 20, wf: -.5, w: -30, pitch: 22, fwd: .2, up: .05 }, f: { up: 0, wf: 0, w: 0 } }, line: { c: { wide: .4, lid: 0, wf: -.6, hr: 0 }, h: { wide: 1, wf: -.9, w: 12 } }, puff: { c: { w: 38, wf: -.95 }, h: { w: -46, wf: -.9 } }, claw: { c: { up: .3, w: 34, wf: -.9, hly: .1 }, h: { up: .16, hly: .15, hlz: .28, hlp: -30, w: -20 }, f: { up: 0, hly: 0, hlz: 0 } } },
   lampio: { k: 1.1, w: .15, guard: { up: .05, pitch: -3 }, sway: [.8, { yaw: 11, up: .07, roll: 4 }], bow: 1.1, back: { c: { yaw: -40, pitch: 9 }, h: { spin: 180, yaw: 0, roll: -10, glow: 1.2, up: .06, twist: 0 }, f: { spin: 360, roll: 0, yaw: 0 } }, claw: { h: { glow: 1.2 }, c: { glow: .5 } }, spit: { c: { glow: .8, pitch: -20 }, h: { glow: 1.6, pitch: 16 } } },
 };
 const PLAIN = { k: 1, w: .5, guard: { y: -.04, np: 5 }, sway: [1.2, { hr: 5 }] };
@@ -118,7 +118,7 @@ export function createMoves() {
   const all = new Map(); let age = 0;
   function meet(B, e) {
     let s = all.get(B); if (s && s.e === e) return s;
-    s = { B, e, on: 0, off: false, x: null, z: 0, vx: 0, vz: 0, turn: 0, tick: 0, feint: 0, lunge: 0, far: 0, ox: 0, oz: 0, next: 1 + Math.random() * 1.6, ph: Math.random() * 9, size: 0, leap: false }; all.set(B, s); hook(s);
+    s = { B, e, on: 0, off: false, x: null, z: 0, vx: 0, vz: 0, turn: 0, tick: 0, feint: 0, lunge: 0, far: 0, ox: 0, oz: 0, look: 0, way: 0, yaw: e.yaw, next: 1 + Math.random() * 1.6, ph: Math.random() * 9, size: 0, leap: false }; all.set(B, s); hook(s);
     if (e.leads) { s.size = B.size / B.tall; B.scale(s.size * 1.12); } // the strongest of a group is a head taller
     return s;
   }
@@ -143,7 +143,9 @@ export function createMoves() {
       else { ox = x / d * (R - d); oz = z / d * (R - d); }
     } else s.way = 0;
     const k = min(1, dt * 13), h = hypot(ox, oz), c = h > .9 ? .9 / h : 1; s.ox += (ox * c - s.ox) * k; s.oz += (oz * c - s.oz) * k; if (abs(s.ox) + abs(s.oz) < .002) s.ox = s.oz = 0;
-    B.root.position.x += s.ox; B.root.position.z += s.oz;
+    const q = B.root.position; q.x += s.ox; q.z += s.oz;
+    const away = hypot(s.ox, s.oz), near = s.way ? 0 : clamp(away / (R * .6)); if (abs(s.look) > .05 && abs(e.yaw - s.yaw) > .3) s.look = wrap(s.look - (e.yaw - s.yaw)); s.yaw = e.yaw; s.look += ((near > .05 ? wrap(atan2(P.x - q.x, P.z - q.z) - e.yaw) * near : 0) - s.look) * min(1, dt * 14); // from beside you it looks at you
+    if (abs(s.look) > .002) B.root.rotation.y += s.look;
   }
   // The bite and the claw really come to you: the whole body shoots forward to where you are, and is back before the next one.
   const DART = { nip: 1, claw: .75, back: .75 };
@@ -156,7 +158,7 @@ export function createMoves() {
   }
   function stand(B, e, F, dt) {
     if (!B.body || e.dummy) return; const s = meet(B, e), R = B.root, p = R.position, K = kindOf(B); if (age - s.tick > .6) hook(s);
-    if (!(dt > 0)) { p.x += s.ox; p.z += s.oz; if (abs(s.turn) > .002) R.rotation.y += s.turn; return; }
+    if (!(dt > 0)) { p.x += s.ox; p.z += s.oz; R.rotation.y += s.turn + s.look; return; }
     if (s.x === null || hypot(p.x - s.x, p.z - s.z) > 1.2) { s.x = p.x; s.z = p.z; }
     const k = min(1, dt * 9); s.vx += ((p.x - s.x) / dt - s.vx) * k; s.vz += ((p.z - s.z) / dt - s.vz) * k; s.x = p.x; s.z = p.z;
     apart(s, F, dt); reach(s, F, dt);

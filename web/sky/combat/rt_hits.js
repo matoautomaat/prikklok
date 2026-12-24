@@ -29,10 +29,10 @@ export function runFields(F) {
     if (s.remaining < 1e-8) F.fields.splice(i, 1);
   }
 }
-export function heal(F, amount) {
+export function heal(F, amount, skill) { // SPELLS-3: skill, only for the picture
   const h = F.hero, gain = Math.min(h.max - h.hp, Math.round(amount));
   if (gain <= 0 || !h.hp) return;
-  h.hp += gain; emit(F, 'heal', F.player, { amount: gain, element: 'water' });
+  h.hp += gain; emit(F, 'heal', F.player, { amount: gain, element: 'water', ...(skill && { skill }) });
 }
 
 export function strikeArea(F, shape, amount, element, skill, flags = {}) {

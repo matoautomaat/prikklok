@@ -4,7 +4,7 @@ import { DT, emit, cone, disc, lane, yawTo, dist, trace, spot, clamp, turn, cont
 import { heal, hurt, tickStatuses, field } from './rt_hits.js';
 import { AGAIN, COUNTER, forceOf, lifeOf, natureOf } from './rt_nature.js';
 import { GIANTS, LIGHT } from './rt_kits.js';
-import { joints, ended, rammed, curve, pour, MIGHT } from './rt_joints.js'; // GIANT
+import { joints, ended, rammed, curve, pour, MIGHT, reachOf } from './rt_joints.js'; // GIANT
 import { kitOf, rate, read, choose, take, finish, clash, mend, hush, roam, shown as inView, RUN } from './rt_brain.js';
 
 // The long, heavy moves. Different species share silhouettes, not timings. The quick blows are in rt_kits.js; which
@@ -155,7 +155,7 @@ function begin(F, e, blow) {
   if (blow || !e.queue) e.sequence++;
   else if (e.queue === actions[e.sequence % actions.length]) e.sequence++;
   const [move, element, windup, power, reach, size, rest, more] = rowOf(e, id);
-  const range = own && e.limp ? reach * .7 : light && e.boss ? reach * 1.6 : light && move === 'charge' && F.read.off > 1 ? reach * 1.5 : reach;
+  const range = own && e.limp ? reach * .7 : light && e.boss ? reach * 1.6 : light && move === 'charge' && F.read.off > 1 ? reach * 1.5 : reachOf(e, id, reach); // GIANT
   if (own) { e.limp = false; e.rattle = 0; }
   if (!blow) e.queue = null;
   e.shaken = false; e.held = 0;

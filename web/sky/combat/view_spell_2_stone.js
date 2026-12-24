@@ -27,7 +27,7 @@ export function stone(kit) {
         kit.fly({ cell: 'b_rock', at: a.set(m.x + sin(an) * r, y + .1, m.z + cos(an) * r), v: b.set(sin(an) * (.6 + noise(i) * 1.3), v, cos(an) * (.6 + noise(i) * 1.3)), life: 1.25 + noise(i + 4) * .35, size: s, to: s * .8, edge: 0x3a1d14, core: 0xc98a5e, add: 0, g: 11.5, spin: (noise(i) - .5) * 13, floor: y + s * .4, wait: (i % ev.rank) * .035 });
       }
       const k = kit.low ? 8 : 18; for (let i = 0; i < k; i++) { const an = i / k * TAU + noise(i); kit.fly({ cell: 'dot', at: a.set(m.x + sin(an) * m.r * .5, m.y + .3, m.z + cos(an) * m.r * .5), v: b.set(sin(an) * 2.4, 5 + noise(i) * 5, cos(an) * 2.4), life: .5 + noise(i) * .5, size: .07, edge: FIRE, core: PALE, add: .8, g: 9, long: .05 }); }
-      for (let i = 0; i < (kit.low ? 4 : 8); i++) { const an = i * 2.4; kit.fly({ cell: 'puff', at: a.set(m.x + sin(an) * m.r * .6, m.y + .5, m.z + cos(an) * m.r * .6), v: b.set(sin(an) * .7, .9 + noise(i) * .6, cos(an) * .7), life: .95 + noise(i) * .4, size: .8, to: 2, edge: 0x4a342c, core: 0x8c6a58, add: 0, alpha: .5, cut: .5, drag: 1.4, wait: .16 }); }
+      for (let i = 0; i < (kit.low ? 4 : 8); i++) { const an = i * 2.4; kit.fly({ cell: 'puff', at: a.set(m.x + sin(an) * m.r * .6, m.y + .5, m.z + cos(an) * m.r * .6), v: b.set(sin(an) * .7, .9 + noise(i) * .6, cos(an) * .7), life: .95 + noise(i) * .4, size: .8, to: 2, edge: 0x4a342c, core: 0x8c6a58, add: 0, alpha: .34, cut: .7, drag: 1.4, wait: .16 }); }
       for (const id of ev.targets) { const e = kit.byId(id); if (e) list.push({ e, t: 0 }); }
     }
   }
@@ -57,7 +57,10 @@ export function stone(kit) {
         const reach = run * (1 - l * .07), side = (l - (lanes - 1) / 2) * .42;
         for (let j = 0; j < pts; j++) { const u = j / (pts - 1) * reach, w = sin(u * PI) * side + (noise(j * 3 + l * 7 + m.seed) - .5) * .34 * sin(min(1, u * 4) * PI / 2) * (j === pts - 1 ? 0 : 1), x = m.x0 + dx * u + dz / max(.1, far) * w, z = m.z0 + dz * u - dx / max(.1, far) * w; path[j].set(x, kit.ground(x, z, m.y) + .05, z); }
         const wide = l === lanes >> 1 ? 1.15 : .85;
-        for (let j = 1; j < pts; j++) { const p0 = path[j - 1], p1 = path[j], f = 1 - cool * 1.4; if (p0.distanceToSquared(p1) < 1e-4 || f <= 0) continue; const nx = (p1.z - p0.z), nz = -(p1.x - p0.x), q = wide / 2 / max(.01, hypot(nx, nz)); c.set(nx * q, 0, nz * q); a.copy(p0).sub(c); b.copy(p0).add(c); V2.copy(p1).add(c); V3.copy(p1).sub(c); kit.style(hot, hot, .5 * f, .45); kit.quad('line', a, b, V2, V3); kit.style(0x3a0f06, 0x3a0f06, .75 * f, 0); kit.quad('line', a, b, V2, V3, 0, 1, 1, 1, .3, .7); kit.style(hot, PALE, f, .45, 0); kit.quad('line', V4.copy(p0).addScaledVector(c, -.34), V5.copy(p0).addScaledVector(c, .34), V6.copy(p1).addScaledVector(c, .34), V7.copy(p1).addScaledVector(c, -.34)); kit.style(hot, PALE, f, .4, .05); kit.quad('b_crack', a, b, V2, V3, (j - 1) % 3 / 3, ((j - 1) % 3 + 1) / 3); }
+        const f = 1 - cool * 1.4; if (f <= 0 || reach < .02) continue;
+        for (let j = 0; j < pts; j++) { const p0 = path[max(0, j - 1)], p1 = path[min(pts - 1, j + 1)], nx = p1.z - p0.z, nz = p0.x - p1.x, q = 1 / max(.01, hypot(nx, nz)); across[j].set(nx * q, 0, nz * q); }
+        const band = (name, w, u0, u1, v) => { for (let j = 1; j < pts; j++) kit.quad(name, a.copy(path[j - 1]).addScaledVector(across[j - 1], -w), b.copy(path[j - 1]).addScaledVector(across[j - 1], w), V2.copy(path[j]).addScaledVector(across[j], w), V3.copy(path[j]).addScaledVector(across[j], -w), v ? (j - 1) % 3 / 3 : 0, v ? ((j - 1) % 3 + 1) / 3 : 1, 1, 1, u0, u1); };
+        kit.style(hot, hot, .6 * f, .45); band('line', wide * .62, 0, 1); kit.style(0x3a0f06, 0x3a0f06, .8 * f, 0); band('line', wide * .27, 0, 1); kit.style(hot, PALE, f, .4, .04); band('b_crack', wide * .55, 0, 1, true); kit.style(hot, PALE, f, .45); band('line', wide * .1, 0, 1);
         if (run < 1) { const e = path[pts - 1]; kit.style(FIRE, PALE, .9, .5).stand('flame' + (l ? l + 1 : ''), e, .42, .75 + .2 * sin(m.t * 60)); if (!kit.low || l === 0) kit.fly({ cell: 'b_rock', at: e, v: b.set((noise(m.t * 90) - .5) * 2, 2.4, (noise(m.t * 70) - .5) * 2), life: .4, size: .09, edge: 0x3a1d14, core: 0xb07850, add: 0, g: 11, spin: 9 }); }
       }
       // round them: the ground tears and glows until it bursts; the edge says exactly how far it goes
@@ -69,10 +72,10 @@ export function stone(kit) {
       if (m.up < 0 || m.up > .62) continue;
       // the burst: rows of fire, from the middle outward, each its own height and moment
       for (let ring = 0; ring <= m.rank; ring++) {
-        const R = ring / max(1, m.rank) * m.r * .84, n = ring ? (kit.low ? 3 + ring : 4 + ring * 2) : 1;
+        const R = ring / max(1, m.rank) * m.r * .84, n = ring ? (kit.low ? 4 + ring : 6 + ring * 2) : 1;
         for (let j = 0; j < n; j++) {
           const id = ring * 17 + j, t = m.up - ring * .03 - noise(id) * .03, life = .42 + noise(id + 3) * .12, u = t / life; if (u <= 0 || u >= 1) continue;
-          const an = j / n * TAU + ring + m.seed, x = m.x + sin(an) * R, z = m.z + cos(an) * R, near = clamp((sin(an) * kit.back.x + cos(an) * kit.back.z) * R / m.r + .15), h = (ring ? 1.9 : 3) * (1 - near * .62) * (.7 + noise(id + 8) * .6) * (1 + m.rank * .13) * (kit.reduced ? .8 : min(1, .35 + u * 4)), w = (ring ? .8 : 1.35) * (1 + u * .35);
+          const an = j / n * TAU + ring + m.seed, x = m.x + sin(an) * R, z = m.z + cos(an) * R, near = clamp((sin(an) * kit.back.x + cos(an) * kit.back.z) * R / m.r + .15), h = (ring ? 1.9 : 3) * (1 - near * .62) * (.7 + noise(id + 8) * .6) * (1 + m.rank * .13) * (kit.reduced ? .8 : min(1, .35 + u * 4)), w = (ring ? .8 : 1.35) * (1 - near * .35) * (1 + u * .35);
           a.set(x, kit.ground(x, z, m.y) - .12 * h, z); const name = 'flame' + (id % 3 ? id % 3 + 1 : ''), eat = max(0, u - .2) * .95;
           kit.style(RED, FIRE, .95, .12, eat).stand(name, a, w * 1.35, h * 1.12, sin(an) * .3 * u, cos(an) * .3 * u);
           kit.style(0xf4650f, PALE, 1, .42, eat + .06).stand(name, a, w * .85, h * .9, sin(an) * .3 * u, cos(an) * .3 * u);
@@ -83,6 +86,6 @@ export function stone(kit) {
     }
     for (let i = list.length; i--;) { const o = list[i]; o.t += dt; if (o.t > .55) { list.splice(i, 1); continue; } const k = 1 - o.t / .55; kit.tint(o.e, 0xff5a18, .62 * k * k); }
   }
-  const V2 = V(), V3 = V(), V4 = V(), V5 = V(), V6 = V(), V7 = V();
+  const V2 = V(), V3 = V(), across = Array.from({ length: 14 }, V);
   return { event, step, clear() { seal = null; marks.length = list.length = 0; } };
 }

@@ -22,7 +22,7 @@ void main(){
 }`;
 // rim: the light at the edge. Body colour (premultiplied): glow adds light, cover hides what is behind.
 const FRAG = `
-uniform vec3 edge, core, from; uniform float strength, power, cover, fill, soft, line, hit, time, mist, own;
+uniform vec3 edge, core, from; uniform float strength, power, cover, fill, soft, line, hit, time, mist, own, dark;
 varying vec3 vN, vE, vW; varying float vH; varying vec4 vTone;
 void main(){
   vec3 N = normalize(vN), E = normalize(vE);
@@ -37,7 +37,7 @@ void main(){
   float hide = cover * up; vec3 body = core;
   if (own > .5) { // a body of its own: its colours, lit from above, thin near the ground
     float d = .5 + .5 * N.y;
-    body = mix(core, vTone.rgb, .8) * (.62 + .6 * d); light += vTone.rgb * vTone.a * 1.1;
+    body = mix(core, vTone.rgb, .8) * (.62 + .6 * d); light += vTone.rgb * vTone.a * 1.1; body = mix(body, core, dark); light *= 1. - .7 * dark;
     float veil = smoothstep(-.05, .32, vH + wave * .09 * mist); hide *= mix(1., veil, mist); light *= mix(1., .35 + .65 * veil, mist);
   }
   gl_FragColor = vec4(body * hide + light, clamp(hide, 0., 1.));
@@ -50,7 +50,7 @@ function program() {
   return shared;
 }
 const start = () => ({ edge: { value: new T.Color(1, 1, 1) }, core: { value: new T.Color(0, 0, 0) }, from: { value: new T.Vector3(0, 0, 1) }, strength: { value: 0 }, power: { value: 2.2 }, cover: { value: 0 },
-  fill: { value: 2 }, soft: { value: .05 }, line: { value: 0 }, hit: { value: 0 }, time: { value: 0 }, mist: { value: 0 }, own: { value: 0 }, push: { value: .012 }, base: { value: 0 }, tall: { value: 1.7 } });
+  fill: { value: 2 }, soft: { value: .05 }, line: { value: 0 }, hit: { value: 0 }, time: { value: 0 }, mist: { value: 0 }, own: { value: 0 }, dark: { value: 0 }, push: { value: .012 }, base: { value: 0 }, tall: { value: 1.7 } });
 
 // skin(): one mesh that can lie over any skinned body. on(mesh) = whose; the draw range of an animal is that of its body, without its outline.
 export function createSkin(scene, name) {

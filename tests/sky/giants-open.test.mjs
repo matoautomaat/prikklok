@@ -35,6 +35,7 @@ async function begin(s, id, away) {
   await s.do('lair', { id }); const a = await ask(s, id), g = guard(id);
   return beginOpen(s, { C, player: at(g, away), ticket: { hunt: a.hunt, at: a.at, setup: a.setup }, animals: [{ id, ...lairSpot(g) }], at: s.t });
 }
+const four = (s, id) => id === 'holle' && s.db.tx('me', async q => { const o = await q.player(); for (const k of ['nian', 'krakel', 'diepbek', 'donderwiek']) o.giants[k] = { n: 1, at: 1, lost: 0 }; await q.savePlayer(o); }); // Holle only wakes after the other four
 // A simple program, not a person: walks up, steps aside for what comes, and cuts.
 function play(d, { fight = true } = {}) {
   for (let i = 0; i < 7300 && !d.F.result; i++) {
@@ -59,7 +60,7 @@ test('only who stands in the lair gets a ticket, Holle waits for the other four,
 
 for (const { id } of GIANTS.filter(g => OPEN_GIANTS.includes(g.id))) {
   test(id + ': begins at once from where you stand, the service sees the same fight, and its trophy comes once', async () => {
-    const s = await account(); if (id === 'holle') await s.db.tx('me', async q => { const o = await q.player(); for (const k of ['nian', 'krakel', 'diepbek', 'donderwiek']) o.giants[k] = { n: 1, at: 1, lost: 0 }; await q.savePlayer(o); });
+    const s = await account(); await four(s, id);
     const d = await begin(s, id, 9); assert.equal(d.F.primary.boss, id); assert.equal(d.F.enemies.length, 1);
     const F = play(d); assert.equal(F.result, 'win', JSON.stringify([F.frame, F.primary.hp, F.hero.hp, F.primary.phase]));
     const a = await d.finish(), sent = s.last;
@@ -69,19 +70,19 @@ for (const { id } of GIANTS.filter(g => OPEN_GIANTS.includes(g.id))) {
     assert.ok(b.won && !b.first && !b.got?.thing); assert.equal(s.state.giants[id].n, 2);
   });
   test(id + ': losing takes nothing, counts, and gives a hint after a few times; walking away sends nothing', async () => {
-    const s = await account({ level: 1 }); if (id === 'holle') await s.db.tx('me', async q => { const o = await q.player(); for (const k of ['nian', 'krakel', 'diepbek', 'donderwiek']) o.giants[k] = { n: 1, at: 1, lost: 0 }; await q.savePlayer(o); });
+    const s = await account({ level: 1 }); await four(s, id);
     let hint; const bag = JSON.stringify(s.state.bag);
     for (let i = 1; i <= 3; i++) { const d = await begin(s, id, 6); play(d, { fight: false }); assert.equal(d.F.result, 'lose', JSON.stringify([d.F.frame, d.F.hero.hp])); const a = await d.finish(); assert.ok(!a.won && !a.got && !a.loot); assert.equal(s.state.giants[id].lost, i); hint = a.hint; }
     assert.ok(hint); assert.equal(JSON.stringify(s.state.bag), bag); assert.ok(!s.state.giants[id].n);
   });
   test(id + ': a made-up beginning, a made-up win and a stranger in the lair are refused', async () => {
-    const s = await account(); const d = await begin(s, id, 9); for (let i = 0; i < 200; i++) d.advance({ attack: true });
+    const s = await account(); await four(s, id); const d = await begin(s, id, 9); for (let i = 0; i < 200; i++) d.advance({ attack: true });
     const open = d.open; await assert.rejects(d.finish(), code('bad')); const { tape } = s.last; // nobody fell yet
     for (const o of [{ ...open, animals: [{ ...open.animals[0], x: open.animals[0].x + 9 }] }, { ...open, animals: [open.animals[0], { ...open.animals[0], id: 'echo' }] }, { ...open, at: open.at + 9e6 }, { ...open, animals: [{ ...open.animals[0], id: 'nian2' }] }]) await assert.rejects(s.do('huntEnd', { hunt: d.hunt, open: o, tape }));
     assert.ok(!s.state.giants[id]?.n);
   });
   test(id + ': the longest fight there can be costs the service less than a second', async () => {
-    const s = await account(); await s.do('lair', { id }); if (id === 'holle') await s.db.tx('me', async q => { const o = await q.player(); for (const k of ['nian', 'krakel', 'diepbek', 'donderwiek']) o.giants[k] = { n: 1, at: 1, lost: 0 }; await q.savePlayer(o); });
+    const s = await account(); await s.do('lair', { id }); await four(s, id);
     const { setup, hunt, at: when } = await ask(s, id); setup.stats = { ...setup.stats, maxHP: 1e7, max: 1e7, health: 1e7, hp: 1e7, attack: .02 };
     let worst = 0; const g = guard(id);
     for (const part of [1, 2, 3]) {

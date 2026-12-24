@@ -33,13 +33,13 @@ export function drain(kit) {
         t.age += dt; const e = t.e; if (!t.loose && (!e || !(e.hp > 0))) t.loose = .001; if (t.loose) t.loose += dt; const gone = t.loose ? clamp(t.loose / .2) : 0, k = smooth(t.age / .12); if (gone >= 1) continue;
         const line = curve(t, P, t.loose ? 1 - smooth(gone) : k), thick = (rank > 1 ? 1.2 : 1) * (t.side ? .72 : 1) * (1 - gone);
         const swell = u => { let s = 0; for (const b of beads) if (b.t === t) s += exp(-(((u - b.u) * 9) ** 2)); return s; };
-        style(WINE, RED, .92 * (1 - gone * .6), .12); kit.ribbon('silk', line, line.length, u => (.1 + .15 * sin(u * PI) + .1 * swell(u)) * thick * 1.25, u => min(1, u * 9, (1 - u) * 9 + .4));
-        style(RED, ROSE, .95 * (1 - gone), .75); kit.ribbon('line', line, line.length, u => (.05 + .1 * swell(u)) * thick);
-        if (rank > 1) { style(0xb81c46, ROSE, .8 * (1 - gone), .4); kit.ribbon('silk', curve(t, Q, t.loose ? 1 - smooth(gone) : k, .1), Q.length, u => .07 * thick + .05 * sin(u * PI), u => sin(u * PI)); }
+        style(0x5e0823, 0xd42450, .95 * (1 - gone * .6), .06); kit.ribbon('silk', line, line.length, u => (.07 + .1 * sin(u * PI) * (.8 + .35 * sin(u * 11 - kit.age * 3)) + .08 * swell(u)) * thick, u => min(1, u * 9, (1 - u) * 9 + .4));
+        style(RED, ROSE, .95 * (1 - gone), .75); kit.ribbon('line', line, line.length, u => (.022 + .09 * swell(u)) * thick);
+        if (rank > 1) { style(0xb81c46, ROSE, .8 * (1 - gone), .4); kit.ribbon('silk', curve(t, Q, t.loose ? 1 - smooth(gone) : k, .1), Q.length, u => .04 * thick + .03 * sin(u * PI), u => sin(u * PI)); }
         if (!e || t.loose) continue; // round the animal: a band that has closed, its light sinking with every beat
         const r = kit.broad(e) * mix(1.9, 1.12, k), high = kit.tall(e), y = e.y + (e.lift || 0), n = kit.low ? 13 : 19, beat = clamp(1 - (kit.age - (t.beat || 0)) / .2);
         for (let j = 0; j < (rank > 2 ? 3 : 2); j++) { const turn = -kit.age * (1.7 + j * .5) + j * PI, arc = 4.3; for (let i = 0; i < n; i++) { const u = i / (n - 1), q = turn + u * arc; Q[i].set(e.x + sin(q) * r * (1 - .06 * beat), y + high * (.3 + j * .2) + .1 * sin(q * 2 + j * 2), e.z + cos(q) * r * (1 - .06 * beat)); }
-          style(WINE, RED, .95, .1); kit.ribbon('silk', Q, n, u => .2 * sin(u * PI) ** .5 * (1 - .15 * j), u => sin(u * PI) ** .4); style(RED, ROSE, .5 + .5 * beat, .8); kit.ribbon('line', Q, n, u => .045 * sin(u * PI)); }
+          style(WINE, RED, .95, .1); kit.ribbon('silk', Q, n, u => .13 * sin(u * PI) ** .5 * (1 - .15 * j), u => sin(u * PI) ** .4); style(RED, ROSE, .5 + .5 * beat, .8); kit.ribbon('line', Q, n, u => .045 * sin(u * PI)); }
         kit.tint(e, 0xa3163c, .16 + .24 * beat); style(0x6b0a26, WINE, .5, .15); kit.flat('glow', e.x, e.y, e.z, r * 1.7);
         if (!kit.reduced && random() < dt * 14) { const q = random() * TAU; kit.fly({ at: C.set(e.x + sin(q) * r, y + high * (.2 + random() * .6), e.z + cos(q) * r), v: D.set(t.from.x - C.x, .9, t.from.z - C.z).multiplyScalar(1.4), life: .45, size: .07, to: .01, edge: RED, core: ROSE }); }
       }
@@ -58,15 +58,15 @@ export function drain(kit) {
 export function gust(kit) {
   const { V, style } = kit, A = V(), B = V(), C = V(), P = Array.from({ length: 14 }, V);
   let waves = [], blown = [];
-  function thump(x, y, z, k, wall) { const n = kit.low ? 6 : 10; for (let i = 0; i < n; i++) { const q = i / n * TAU + random(); kit.fly({ cell: 'puff', at: A.set(x + sin(q) * .25, y + .12, z + cos(q) * .25), v: B.set(sin(q) * 2.6 * k, .5 + random() * .6, cos(q) * 2.6 * k), drag: 4, life: .5, size: .25, to: .75 * k, edge: DUST, core: 0xf4ecd6, add: .05, alpha: .5 }); if (wall) kit.fly({ cell: 'shard', at: A, v: B.set(sin(q) * 2.4, 2 + random() * 2, cos(q) * 2.4), g: 9, life: .5, size: .12, to: .06, spin: 9, edge: 0x9a917f, core: 0xe9e2cf, add: 0 }); } waves.push({ small: true, x, y, z, t: 0, reach: .9 * k, rank: 1, life: .3 }); }
+  function thump(x, y, z, k, wall) { const n = kit.low ? 6 : 10; for (let i = 0; i < n; i++) { const q = i / n * TAU + random(); kit.fly({ cell: 'puff', at: A.set(x + sin(q) * .25, y + .12, z + cos(q) * .25), v: B.set(sin(q) * 2.6 * k, .5 + random() * .6, cos(q) * 2.6 * k), drag: 4, life: .5, size: .25, to: .75 * k, edge: DUST, core: 0xf4ecd6, add: .05, alpha: .34, cut: .5 }); if (wall) kit.fly({ cell: 'shard', at: A, v: B.set(sin(q) * 2.4, 2 + random() * 2, cos(q) * 2.4), g: 9, life: .5, size: .12, to: .06, spin: 9, edge: 0x9a917f, core: 0xe9e2cf, add: 0 }); } waves.push({ small: true, x, y, z, t: 0, reach: .9 * k, rank: 1, life: .3 }); }
   return {
     event(e) {
       const at = e.at;
       if (e.stage === 'start') { const n = (kit.low ? 26 : 46) + e.rank * 8, w = { x: at.x, y: at.y, z: at.z, t: 0, reach: e.reach, rank: e.rank, life: .85, grass: Array.from({ length: n }, (_, i) => ({ q: i * 2.399 + noise(i) * .3, r: Math.sqrt((i + 1.5) / n), l: .35 + noise(i + 7) * .5, c: i % 3 })) }; waves.push(w);
         if (e.rank > 2) waves.push({ ...w, t: -.1, grass: null, second: true });
         const leaves = kit.reduced ? 5 : (kit.low ? 9 : 15) + e.rank * 4; for (let i = 0; i < leaves; i++) { const q = i * 2.399, r = .6 + noise(i + 3) * 1.6, v = e.reach * (1.7 + noise(i + 11) * 1.5);
-          kit.fly({ cell: 'leaf', at: A.set(at.x + sin(q) * r, at.y + .1 + noise(i + 5) * .5, at.z + cos(q) * r), v: B.set(sin(q + .3) * v, 1.6 + noise(i + 23) * 2.6, cos(q + .3) * v), drag: 2.3, g: 2.6, swirl: 1.3, wait: r / e.reach * .12, life: .75 + noise(i) * .5, size: .17 + noise(i + 2) * .1, to: .1, spin: 8 + noise(i) * 9, edge: [0x4f9c4a, 0x86bf4f, 0x2f8f78][i % 3], core: 0xe4f5b4, add: .02 }); }
-        for (let i = 0; i < (kit.low ? 7 : 12); i++) { const q = i * .63 + .2, v = e.reach * 3.4; kit.fly({ cell: 'puff', at: A.set(at.x + sin(q) * .5, at.y + .12, at.z + cos(q) * .5), v: B.set(sin(q) * v, .5, cos(q) * v), drag: 3.6, life: .6, size: .3, to: 1.1, edge: DUST, core: 0xfaf5e4, add: .08, alpha: .34 }); } }
+          kit.fly({ cell: 'leaf', at: A.set(at.x + sin(q) * r, at.y + .1 + noise(i + 5) * .5, at.z + cos(q) * r), v: B.set(sin(q + .3) * v, 1.6 + noise(i + 23) * 2.6, cos(q + .3) * v), drag: 2.3, g: 2.6, swirl: 1.3, wait: r / e.reach * .12, life: .75 + noise(i) * .5, size: .24 + noise(i + 2) * .12, to: .15, spin: 8 + noise(i) * 9, edge: [0x4f9c4a, 0x86bf4f, 0x2f8f78][i % 3], core: 0xe4f5b4, add: .02 }); }
+        for (let i = 0; i < (kit.low ? 7 : 12); i++) { const q = i * .63 + .2, v = e.reach * 3.4; kit.fly({ cell: 'puff', at: A.set(at.x + sin(q) * .5, at.y + .12, at.z + cos(q) * .5), v: B.set(sin(q) * v, .5, cos(q) * v), drag: 3.6, life: .6, size: .3, to: 1.1, edge: DUST, core: 0xfaf5e4, add: .05, alpha: .2, cut: .55 }); } }
       if (e.stage === 'pulse') { const v = kit.byId(e.targets[0]); if (v) blown.push({ e: v, t: 0, yaw: e.yaw, trail: [] }); }
       if (e.stage === 'land') { const v = blown.find(b => b.e.id === e.targets[0]); if (v) v.over = .001; thump(at.x, at.y, at.z, e.wall ? 1.3 : .9, e.wall); }
     },

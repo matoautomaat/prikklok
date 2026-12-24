@@ -41,7 +41,7 @@ export default kit => {
         for (let s = 0; s < trail.rank; s++) {
           const n = 24, off = (s - (trail.rank - 1) / 2), w = .13 - s * .015, wind = trail.bend * (min(1.1, l * .14) + s * .14 * (s % 2 ? -1 : 1));
           for (let i = 0; i < n; i++) { const k = mix(tail, head, i / (n - 1)); line[i].copy(trail.from).addScaledVector(way, k).addScaledVector(across, sin(k * PI) * wind + sin(k * 9 + s * 2) * .06 + off * .1); line[i].y += .34 + sin(k * PI) * .24 + off * .16 + .1 * sin(k * 7 + s); }
-          const fade = 1 - tail; kit.style(GOLD, SUN, .6 * fade, .15).ribbon('line', line, n, x => w * 2.6 * x + .02); kit.style(SUN, PALE, fade, .2, tail * .3).ribbon('line', line, n, x => w * (.25 + x));
+          const fade = 1 - tail; kit.style(GOLD, SUN, .6 * fade, .15).ribbon('line', line, n, x => w * 1.9 * x * min(1, (1 - x) * 7) + .01); kit.style(SUN, PALE, fade, .2, tail * .3).ribbon('line', line, n, x => w * (.1 + .75 * x) * min(1, (1 - x) * 7) + .006);
         }
         if (trail.t < .12) { a.copy(trail.from).lerp(trail.to, head); for (let i = 0; i < (kit.low ? 3 : 7); i++) kit.fly({ at: b.copy(a).addScaledVector(way, -Math.random() * .16).addScaledVector(across, sin(head * PI) * trail.bend * min(1.1, l * .14) + (Math.random() - .5) * .3).setY(a.y + .3 + Math.random() * .4), v: c.set((Math.random() - .5) * .7, .2 + Math.random() * .6, (Math.random() - .5) * .7), life: .35 + Math.random() * .4, size: .055, edge: GOLD, core: PALE, add: .35, g: .6, drag: 2 }); }
       }
@@ -56,12 +56,12 @@ export default kit => {
         for (let i = 0; i < m; i++) {
           const h = i / m * PI * 2 + .3, open = .34 + .2 * noise(i), long = min(l + .5, 1.6 + rush.rank * .5 + 1.3 * noise(i + 4)), sx = sin(h), sy = cos(h), n = 12;
           for (let j = 0; j < n; j++) { const x = j / (n - 1), r = open * min(1, x * 5) ** .5 * (1 + x * .55 + gone * .5); line[j].copy(c).addScaledVector(way, -x * long - gone * .3).addScaledVector(across, sx * r * 1.15); line[j].y = max(rush.at.y + .06, c.y + sy * r * 1.25 - x * x * .35 * long * .4); }
-          const w = (.1 + .1 * noise(i + 8)) * (i % 3 ? 1 : 1.6); kit.style(i % 3 ? GOLD : SUN, i % 3 ? SUN : 0xffffff, (.6 + .4 * noise(i + 2)) * on, .15, gone * .6).ribbon('streak', line, n, () => w);
+          const w = (.07 + .07 * noise(i + 8)) * (i % 3 ? 1 : 1.7); kit.style(i % 3 ? SUN : 0xffc45a, i % 3 ? 0xffe6a0 : 0xffffff, (.55 + .4 * noise(i + 2)) * on, .28, gone * .6).ribbon('streak', line, n, () => w);
         }
         if (rush.on) { // the edge itself: a bow of light, flat against the air
-          for (let s = 0; s < (kit.low ? 2 : 3); s++) { // three thin sickles, one upright, two tilted, all pointing where you go
-            const tilt = [0, 1.05, -1.05][s], big = .72 + rush.rank * .05; for (let i = 0; i < 15; i++) { const h = (i / 14 - .5) * 2.7; line[i].copy(rush.at).addScaledVector(way, .16 + big * cos(h)).addScaledVector(across, sin(h) * big * sin(tilt)); line[i].y += .95 + sin(h) * big * cos(tilt); }
-            kit.style(GOLD, SUN, .9, .2).ribbon('line', line, 15, x => .36 * sin(x * PI) ** 1.4 + .01); kit.style(SUN, 0xffffff, 1, .3).ribbon('line', line, 15, x => .17 * sin(x * PI) ** 1.4 + .005); }
+          d.copy(way).cross(kit.back); if (d.lengthSq() < .06) d.copy(kit.up); d.normalize(); for (let s = 0; s < 2; s++) { // two sickles, one behind the other, always their open side to you
+            const big = (.74 + rush.rank * .06) * (1 - s * .24); for (let i = 0; i < 15; i++) { const h = (i / 14 - .5) * 2.7; line[i].copy(rush.at).addScaledVector(way, .16 + big * cos(h)).addScaledVector(d, sin(h) * big); line[i].y += .95; }
+            kit.style(GOLD, SUN, .9, .2).ribbon('line', line, 15, x => (.5 - s * .2) * sin(x * PI) ** 1.5 + .01); kit.style(SUN, 0xffffff, 1, .3).ribbon('line', line, 15, x => (.3 - s * .1) * sin(x * PI) ** 1.5 + .005); }
           a.copy(c).addScaledVector(way, .16); kit.style(SUN, 0xffffff, .95, .35).board('star', a, .62 + rush.rank * .08, undefined, rush.t * 40); kit.light(0xffe2a0, 1.3, a, 0);
           for (let i = Math.floor(l / (kit.low ? .55 : .32)); rush.row < i; rush.row++) for (const s of [-1, 1]) for (let q = 0; q < (rush.rank > 2 ? 2 : 1); q++) {
             a.copy(rush.at).addScaledVector(across, s * (.3 + q * .4)); a.y = kit.ground(a.x, a.z, rush.at.y) + .08; const v = 1.7 + Math.random() * 1.4 + q;

@@ -24,7 +24,7 @@ POSE[42] = (row, a, t, { smooth, mix }) => {
 export function blades(kit) {
   const V = kit.V, a = V(), b = V(), c = V(), d = V(), e1 = V(), grip = V(), tip = V(), path = Array.from({ length: 25 }, V), cuts = [], hits = [], swords = new Map(), arrows = new Map(), pool = [], birds = [];
   const held = () => { if (kit.blade(grip, tip)) return true; kit.palm(grip, 'r'); tip.copy(grip); tip.y += .12; return false; };
-  const star = (at, size, col, spin = 0, k = 1) => { kit.style(col, 0xffffff, k * .6, .5).board('glow', at, size * 1.3); kit.style(col, 0xffffff, k, .55).board('b_star', at, size, undefined, spin); };
+  const star = (at, size, col, spin = 0, k = 1) => { kit.style(col, col, k * .4, .5).board('glow', at, size * .95); kit.style(col, 0xffffff, k, .3).board('b_star', at, size * 1.25, undefined, spin); };
 
   // ---- 16
   function twins(F, dt) {
@@ -35,7 +35,7 @@ export function blades(kit) {
       for (let i = 0; i < n; i++) { const q = 1 - i * .19, w = .8 + .2 * sin(T * 6 + i * 2); a.copy(grip).lerp(tip, q); star(a, (i ? .27 : .36) * w, 0xe0a850, i * .4 + .1 * sin(T * 3), k); } }
     for (let i = cuts.length; i--;) { // a pale copy of the cut: it runs along its arc, then thins out from behind
       const q = cuts[i]; q.t += dt; const u = q.t / .36; if (u >= 1) { cuts.splice(i, 1); continue; }
-      const run = min(1, .4 + u * 4), n = kit.low ? 13 : 21, wide = 2.1, from = -wide / 2; for (let j = 0; j < n; j++) { const s = j / (n - 1) * run, an = from + wide * s, r = q.r * (1 + .05 * sin(an * 2)); const x = sin(an * q.way) * r, z = cos(an) * r, tilt = x * q.tilt; path[j].set(q.x + x * cos(q.yaw) + z * sin(q.yaw), q.y + tilt, q.z - x * sin(q.yaw) + z * cos(q.yaw)); }
+      const run = min(1, .4 + u * 4), n = kit.low ? 13 : 21, wide = 2.1, from = -wide / 2; for (let j = 0; j < n; j++) { const s = j / (n - 1) * run, an = from + wide * s, r = q.r * (1 + .05 * sin(an * 2)); const x = sin(an * q.way) * r, z = cos(an) * r, tilt = x * q.tilt + x * x * .2; path[j].set(q.x + x * cos(q.yaw) + z * sin(q.yaw), q.y + tilt, q.z - x * sin(q.yaw) + z * cos(q.yaw)); }
       const f = 1 - smooth((u - .3) / .7); kit.style(0x7a4a14, 0xd8a050, .75 * f, 0, u * .5).ribbon('b_cut', path, n, s => (.6 + q.n * .05) * sin(min(1, s * 1.08) * PI) ** .5);
       kit.style(0xe8bc70, 0xffffff, f, .4, u * .55).ribbon('b_cut', path, n, s => (.44 + q.n * .04) * sin(min(1, s * 1.08) * PI) ** .5);
     }
@@ -94,7 +94,7 @@ export function blades(kit) {
     if (ev.skill === 16) {
       if (ev.stage === 'start') { held(); hits.push({ e: null, at: tip.clone(), t: 0, life: .22, turn: .8, size: .5, edge: 0xe0a850, star: .8 }); }
       if (ev.stage === 'pulse') { const e = kit.byId(ev.targets[0]) || ev.at, far = hypot(e.x - p.x, e.z - p.z), r = clamp(far, 1.25, 2.1), yaw = Math.atan2(e.x - p.x, e.z - p.z), back = max(0, far - r), n = ev.n, way = n % 2 ? 1 : -1;
-        cuts.push({ x: p.x + sin(yaw) * back, y: (e.id ? kit.chest(a, e).y : p.y + .7) + .1 + .05 * n, z: p.z + cos(yaw) * back, r: r + .12 + n * .05, yaw: yaw + ev.turn, tilt: [.16, -.3, .5, -.12][(n - 1) % 4], way, t: 0, n });
+        cuts.push({ x: p.x + sin(yaw) * back, y: (e.id ? kit.chest(a, e).y : p.y + .7) + .1 + .05 * n, z: p.z + cos(yaw) * back, r: r + .12 + n * .05, yaw: yaw + ev.turn, tilt: [.24, -.34, .62, -.68][(n - 1) % 4], way, t: 0, n });
         hits.push({ e, t: 0, life: .26, turn: [.12, -.42, .52, -.78][(n - 1) % 4] * 1.2, size: .6 + n * .06, edge: 0xe8b860, star: .55 }); if (!e.id) { hits.at(-1).e = null; hits.at(-1).at = V().set(e.x, e.y + .8, e.z); } }
     }
     if (ev.skill === 41) {

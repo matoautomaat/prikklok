@@ -13,7 +13,7 @@ const BONES = [['hips', -1, [0, .47, -.24]], ['chest', 0, [0, .49, .06]], ['neck
   ...[0, 1, 2].flatMap(k => [['t' + k, 0, [0, .53, -.36]], ['t' + k + 'b', 't' + k, [0, .56, -.6]], ['t' + k + 'c', 't' + k + 'b', [0, .6, -.88]]]),
   ['wl', 1, [.07, .6, .02]], ['wr', 1, [-.07, .6, .02]]];
 const INDEX = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
-const DEEP = [.10, .09, .32], BODY = [.23, .25, .66], PALE = [.62, .74, 1], WHITE = [.93, .97, 1], PAW = [.07, .05, .22];
+const DEEP = [.10, .09, .32], BODY = [.2, .17, .62], PALE = [.56, .62, 1], WHITE = [.93, .97, 1], PAW = [.07, .05, .22];
 
 function build() {
   const pos = [], tone = [], bone = [], weight = [], idx = [];
@@ -65,7 +65,7 @@ export function createFox(scene) {
   const bones = BONES.map(([n]) => (B[n] = new T.Bone())), world = BONES.map(b => new T.Vector3(...b[2]));
   BONES.forEach(([n, p, at], i) => { const j = p === -1 ? -1 : typeof p === 'string' ? INDEX[p] : p; if (j < 0) root.add(B[n]); else bones[j].add(B[n]); B[n].position.set(...at); if (j >= 0) B[n].position.sub(world[j]); B[n].userData.rest = B[n].position.clone(); });
   root.updateMatrixWorld(true); const skeleton = new T.Skeleton(bones); body.bindMode = T.DetachedBindMode; body.bind(skeleton, new T.Matrix4()); body.visible = false;
-  skin.on(body); const U = skin.u; U.own.value = 1; U.mist.value = 1; U.power.value = 1.9; U.push.value = 0; U.core.value.setRGB(.07, .06, .24); U.edge.value.setRGB(.42, .5, 1); skin.mesh.material.depthWrite = true; skin.mesh.renderOrder = 3;
+  skin.on(body); const U = skin.u; U.own.value = 1; U.mist.value = 1; U.power.value = 1.9; U.push.value = 0; U.core.value.setRGB(.07, .06, .24); U.edge.value.setRGB(.4, .38, 1); skin.mesh.material.depthWrite = true; skin.mesh.renderOrder = 3;
   let phase = 0, speed = 0, px = 0, pz = 0, turned = 0, yaw = 0, fresh = true;
   // q: where, which way, rank · born, act: seconds since it came, since its last jump · in: 0..1 how much of it is there · dark: only its shape
   function pose({ x, y, z, yaw: want, rank = 2, born = 9, act = 9, here = 1, dark = 0, prey = null, time = 0 }, dt) {
@@ -86,8 +86,8 @@ export function createFox(scene) {
       B['t' + k].rotation.set(.5 - run * .5 - (tails === 3 && !k ? -.25 : 0) + .07 * sin(w) - leap * .3, fan * (1 - run * .35) + .2 * sin(w * .8) - turned * .4, 0); B['t' + k + 'b'].rotation.set(.34 - run * .3 + .1 * sin(w - .7), fan * .3 + .24 * sin(w * .8 - .8), 0); B['t' + k + 'c'].rotation.set(-.3 + .14 * sin(w - 1.5), .3 * sin(w * .8 - 1.7), 0); }
     for (const [n, s] of [['wl', 1], ['wr', -1]]) { B[n].scale.setScalar(kit ? 1 : 1e-3); B[n].rotation.set(0, 0, -s * (.25 + .42 * sin(time * 15))); }
     root.updateMatrixWorld(true); skin.follow(); skin.mesh.visible = here > .01;
-    U.base.value = y; U.tall.value = size; U.time.value = time; U.fill.value = here >= 1 ? 3 : here * 1.25; U.soft.value = here >= 1 ? .1 : .22; U.cover.value = .9; U.strength.value = 1.15 * (1 - dark * .55); U.line.value = here < 1 && here > 0 ? .9 : 0;
-    U.core.value.setRGB(.07 * (1 - dark), .06 * (1 - dark), .24 * (1 - dark * .8)); U.own.value = 1; U.mist.value = 1 - leap * .5;
+    U.base.value = y; U.tall.value = size; U.time.value = time; U.fill.value = here >= 1 ? 3 : here * 1.5; U.soft.value = here >= 1 ? .1 : .16; U.cover.value = .96; U.strength.value = 1.05 * (1 - dark * .4); U.line.value = here < 1 && here > 0 ? .9 : 0;
+    U.core.value.setRGB(.05, .035, .2); U.dark.value = dark; U.own.value = 1; U.mist.value = 1 - leap * .5;
   }
   const tip = new T.Vector3();
   return { pose, hide() { skin.mesh.visible = false; fresh = true; }, get shown() { return skin.mesh.visible; }, tail: k => tip.set(0, .07, -.26).applyMatrix4(B['t' + k + 'c'].matrixWorld), head: () => tip.set(0, 0, .2).applyMatrix4(B.head.matrixWorld),

@@ -21,6 +21,7 @@ import { groupOf, shareOf } from '../echo/rules/mood.js';
 import { loadPrefs, savePrefs } from './preferences.js';
 import { createPractice } from './practice.js'; // HANDS
 import { createLair } from './lair.js'; // GIANT
+import { giantLens } from './view_giant_cam.js'; // GIANT
 
 const mix = (a, b, t) => a + (b - a) * t;
 const wait = t => new Promise(ok => setTimeout(ok, t));
@@ -183,7 +184,7 @@ export function createHunt(context) {
   async function giantOver(result) {
     const mine = duel, g = open.giant, before = hero().level, answer = result === 'escape' ? null : mine.finish();
     ending = true; controller.reset();
-    if (result === 'win') { audio.play('finish', { vol: .7 }); pay(answer, hud.name(F.primary), before); await wait(2600); } else if (result === 'lose') await wait(650);
+    if (result === 'win') { audio.play('finish', { vol: .7 }); pay(answer, hud.name(F.primary), before); await wait(4300); } else if (result === 'lose') await wait(650);
     if (disposed || duel !== mine) return;
     if (result === 'lose') { ui.cloud(true, true); root.classList.add('rt-gone'); await wait(240); if (disposed || duel !== mine) return; }
     leave(result); settle(true); lair.rest(result === 'lose' ? 3 : 8);
@@ -492,10 +493,11 @@ export function createHunt(context) {
     if (F.frame === MAX_STEPS - LAST && !F.result && !open?.practice) hud.notice(word('Nog twintig tellen, dan gaat het dier verder', '还有二十秒，它就要走了'));
     if (F.result) open ? over(F.result) : finish(F.result);
   }
-  const framing = combatFraming(), follow = { C, still: true, lookX: 0, lookY: 0 };
+  const framing = combatFraming(), follow = { C, still: true, lookX: 0, lookY: 0 }, tallLens = giantLens(w.camera, cam); // GIANT
   function camera(dt, L) {
     // HANDS: the lens turns for whoever is about to hit you, just far enough to see it (framing.js)
     const e = F.target || F.primary, d = distance(me, e), danger = threat(F), seen = danger || F.target;
+    const huge = view.giants.is(F.primary); if (!intro) tallLens.reset(); // GIANT
     intro += dt;
     if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
     if (!quiet) {
@@ -504,12 +506,13 @@ export function createHunt(context) {
       // It sets off and stops softly, never with a jerk.
       spin += ((d > 1.6 || danger && danger !== e ? Math.max(-limit, Math.min(limit, adjust * 4)) : 0) - spin) * (1 - Math.exp(-SOFT * dt));
       cam.yaw = turn(cam.yaw + spin * dt);
-      cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
+      if (!huge) cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
     } else spin = 0;
     cam.shake = previousShake && settings.shake;
     // Close enough to read the paw of a small animal on a phone; further away as it goes further. Your own zoom counts.
     framing.dist = ((F.primary.boss ? 12 : 6) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0)) * Math.max(.8, Math.min(1.35, cam.zoom || 1));
     framing.watch(seen && models.get(seen.id)?.root.position, seen?.yaw || 0, danger ? .45 * (danger.size || 1) : 0, !!seen?.boss, dt);
+    if (huge) tallLens.aim(framing, dt, d, view.giants.top(F.primary), quiet > 0); else framing.look = 0; // GIANT: you and the whole giant in one picture
     cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
     cam.follow(me, dt, follow);
   }

@@ -25,7 +25,7 @@ export default kit => {
         if (ev.stage === 'pulse') { charged = .16; kit.palm(e1); for (let i = 0; i < 12; i++) { const h = i / 12 * TAU; kit.fly({ at: e1, v: b.copy(kit.right).multiplyScalar(sin(h) * 2.4).addScaledVector(kit.up, cos(h) * 2.4), life: .2, size: .07, edge: ORANGE, core: LEMON, add: .4, long: .06 }); } }
         if (ev.stage === 'start') { kit.palm(e1); spray(e1, kit.low ? 5 : 10, 2, 1, .06, .3); for (let i = 0; i < 3; i++) kit.fly({ cell: 'puff', at: e1, v: b.set(sin(ev.yaw) * (.6 + i * .5), .4, cos(ev.yaw) * (.6 + i * .5)), life: .3, size: .2, to: .5, edge: ORANGE, core: LEMON, alpha: .7, add: .3, cut: .6 }); }
         if (ev.stage === 'peak') { const y = kit.ground(ev.at.x, ev.at.z, ev.at.y - .5); blooms.push({ t: 0, x: ev.at.x, y: min(y, ev.at.y), z: ev.at.z, h: max(.4, ev.at.y - y), r: ev.radius, rank: ev.rank, k: ev.charge, yaw: ev.yaw || 0 }); a.set(ev.at.x, ev.at.y, ev.at.z); spray(a, (kit.low ? 14 : 30) + ev.rank * 5, 2.4 + ev.radius * 1.1, 4.4, .085, .7);
-          for (let i = 0; i < 5 + ev.rank * 2; i++) { const h = random() * TAU; kit.fly({ cell: 'puff', at: a, v: b.set(sin(h) * ev.radius * 1.5, .9 + random(), cos(h) * ev.radius * 1.5), wait: .06, life: .75, size: ev.radius * .35, to: ev.radius * .8, drag: 3, edge: SMOKE, core: 0x8a5a40, alpha: .4, add: 0, cut: .7 }); } }
+          for (let i = 0; i < 5 + ev.rank * 2; i++) { const h = random() * TAU; kit.fly({ cell: 'puff', at: c.copy(a).setY(a.y + ev.radius * .3 + .25), v: b.set(sin(h) * ev.radius * 1.3, 2.2 + random() * 1.6, cos(h) * ev.radius * 1.3), wait: .14, life: .7, size: ev.radius * .22, to: ev.radius * .5, drag: 3, edge: SMOKE, core: 0x9a6a4a, alpha: .3, add: 0, cut: .7 }); } }
       } else if (ev.stage === 'start') { crowns.push({ t: 0, x: ev.at.x, y: ev.at.y, z: ev.at.z, r: ev.reach, rank: ev.rank, seed: F.frame % 97, broke: false }); if (crowns.length > 2) crowns.shift(); }
       else if (ev.stage === 'pulse') for (const id of ev.targets) { const e = kit.byId(id); if (!e) continue; kit.chest(a, e); spray(a, kit.low ? 6 : 12, 1.8, 3, .075, .5); hot.set(e, .34); }
     },
@@ -33,8 +33,8 @@ export default kit => {
       const A = H.action; charged = max(0, charged - dt);
       if (A?.skill === 38 && A.thrown === undefined) {
         kit.palm(e1); const k = clamp(A.charge || 0), r = .05 + .2 * smooth(k) * (1 + (A.rank - 1) * .1), on = smooth(A.t / .12), full = k >= 1; e1.addScaledVector(kit.back, .05); e1.y += r * .5;
-        flower(e1, r, 2 + A.rank + (k > .5 ? 1 : 0), k * (.25 + A.rank * .19), kit.age * (1.4 + k), on); lick(e1, r * 1.35, kit.low ? 3 : 6, on * (.4 + .6 * k));
-        if (charged > 0) { const u = 1 - charged / .16; for (let i = 0; i < 24; i++) { const h = i / 24 * TAU, h2 = (i + 1) / 24 * TAU, R = r * (2 + 4 * u), at = (h, R, o) => o.copy(e1).addScaledVector(kit.right, sin(h) * R).addScaledVector(kit.up, cos(h) * R); kit.style(ORANGE, LEMON, 1 - u, .5).beam('line', at(h, R, a), at(h2, R, b), .06, .06); } }
+        flower(e1, r * (1 + 1.6 * charged), 2 + A.rank + (k > .5 ? 1 : 0), k * (.25 + A.rank * .19) + charged * 3, kit.age * (1.4 + k), on); lick(e1, r * 1.35, kit.low ? 3 : 6, on * (.4 + .6 * k));
+        if (charged > 0) { const f = charged / .16; kit.style(YELLOW, 0xffffff, f, .35).board('star', e1, r * (5 + 5 * (1 - f)), undefined, 1.1); }
         kit.light(0xff9a3a, (.5 + 1.1 * k) * on, e1); kit.style(ORANGE, YELLOW, (.22 + .3 * k) * on * (.9 + .1 * sin(kit.age * 31)), .5).flat('glow', kit.p.x, kit.p.y, kit.p.z, .9 + k);
         if (random() < dt * (12 + 30 * k)) { const h = random() * TAU; kit.fly({ at: a.copy(e1).addScaledVector(kit.right, sin(h) * r * 2.6).addScaledVector(kit.up, cos(h) * r * 2.6), v: b.copy(e1).sub(a).multiplyScalar(3.5), life: .24, size: .04, edge: ORANGE, core: LEMON, add: .4, long: .05 }); } // small ones drawn in
       }
@@ -48,19 +48,17 @@ export default kit => {
       }
       for (const f of balls.keys()) if (!seen.has(f)) balls.delete(f);
       for (let i = blooms.length - 1; i >= 0; i--) { // six bright ticks, then it breaks up
-        const o = blooms[i]; o.t += dt; const u = o.t / .5; if (u >= 1) { blooms.splice(i, 1); continue; }
-        const open = 1 - (1 - min(1, o.t / .14)) ** 3, eat = smooth((o.t - .12) / .36), n = 4 + o.rank * 2, R = o.r;
-        a.set(o.x, o.y + o.h, o.z); if (o.t < .13) { const f = 1 - o.t / .13; kit.style(ORANGE, LEMON, f, .55).board('glow', a, R * 3.4); kit.style(YELLOW, 0xffffff, f, .4).board('star', a, R * (1.7 + o.t * 6)); }
-        kit.style(ORANGE, YELLOW, .75 * (1 - u), .5).flat('glow', o.x, o.y, o.z, R * 1.5);
-        for (let ring = 0; ring < (o.rank > 2 ? 3 : 2); ring++) for (let j = 0; j < n - ring; j++) { // petals of fire that stand up out of the ground and fall open
-          const h = (j + ring * .5) / (n - ring) * TAU + o.yaw, out = open * (1.25 - ring * .42) * (.9 + .2 * noise(j + ring * 5)), rise = R * (.62 + .3 * ring) * open + .2, w = R * (1.25 - ring * .22) * (6 / (n + 1)) * (.7 + .3 * open) * .8;
-          const y0 = o.y + .05, sx = sin(h), sz = cos(h), p = (r, y, s, out_) => out_.set(o.x + sx * r + sz * s, y, o.z + sz * r - sx * s);
-          kit.style(ring ? ORANGE : RED, ring ? LEMON : YELLOW, 1, ring ? .35 : .2, eat * .95);
-          const r1 = R * .1, r2 = R * out * .72, r3 = R * out * 1.05, y2 = y0 + rise * .86, y3 = y0 + rise * (1.02 - .3 * open);
-          kit.quad('petal', p(r1, y0, -w * .3, q[0]), p(r1, y0, w * .3, q[1]), p(r2, y2, w * .55, q[2]), p(r2, y2, -w * .55, q[3]), 0, .58); kit.quad('petal', q[3], q[2], p(r3, y3, w * .5, q[1]), p(r3, y3, -w * .5, q[0]), .58, 1);
-        }
-        for (let j = 0, m = kit.low ? 5 : 9; j < m; j++) { const h = noise(j + 3) * TAU, r = R * noise(j + 11) * .55 * open; b.set(o.x + sin(h) * r, o.y, o.z + cos(h) * r); kit.style(RED, LEMON, .95, .25, eat).stand(['flame', 'flame2', 'flame3'][j % 3], b, R * .5, (o.h + R * .9) * (.6 + .5 * noise(j)) * open); }
-        kit.light(0xff9a3a, .9 * (1 - u), a);
+        const o = blooms[i]; o.t += dt; const u = o.t / .52; if (u >= 1) { blooms.splice(i, 1); continue; }
+        const open = 1 - (1 - min(1, o.t / .13)) ** 3, eat = smooth((o.t - .09) / .36), n = 3 + o.rank * 2, R = o.r * (.8 + .2 * o.k), high = max(.35, R * .3);
+        e1.set(o.x, o.y + high, o.z).addScaledVector(kit.back, .15); if (o.t < .12) { const f = 1 - o.t / .12; kit.style(YELLOW, 0xffffff, 1, .3).board('star', e1, R * (1.3 + o.t * 9), undefined, o.yaw); kit.style(ORANGE, LEMON, f * .6, .45).board('glow', a.copy(e1).setY(o.y + R * 1.1), R * 2.1); }
+        kit.style(ORANGE, YELLOW, .85 * (1 - u), .4).flat('glow', o.x, o.y, o.z, R * 1.7);
+        // a flower of fire that opens towards you: its upper petals stand, its lower ones lie down on the ground
+        const petal = (name, h, r0, r1, w, up) => { const s = sin(h), q0 = cos(h); d.copy(kit.right).multiplyScalar(s); c.copy(kit.right).multiplyScalar(q0); if (q0 > 0) { d.y += q0 * up; c.y -= s; } else { d.addScaledVector(b.set(kit.back.x, 0, kit.back.z).normalize(), -q0 * .9); d.y -= -q0 * high / R * .8; c.addScaledVector(b, s); } c.multiplyScalar(w / 2);
+          a.copy(e1).addScaledVector(d, r0); b.copy(e1).addScaledVector(d, r1); if (q0 <= 0) { a.y = max(a.y, o.y + .07); b.y = max(o.y + .07, b.y); } kit.quad(name, q[0].copy(a).sub(c), q[1].copy(a).add(c), q[2].copy(b).add(c), q[3].copy(b).sub(c)); };
+        const rows = o.rank > 2 ? 3 : 2, wide = 2.9 / n; for (let ring = rows - 1; ring >= 0; ring--) for (let j = 0; j < n; j++) { const h = (j + ring * .5) / n * TAU + o.yaw * .3 + (1 - open) * .8 * (ring % 2 ? 1 : -1), l = R * open * (.5 + .22 * ring) * (.82 + .36 * noise(j + ring * 9)) * (1 + .3 * u); kit.style([ORANGE, RED, RED][ring], [LEMON, YELLOW, YELLOW][ring], 1, [.3, .15, .1][ring], clamp(eat * 1.1 - ring * .06 + .12 * noise(j * 3 + ring))); petal(ring ? ['flame', 'flame2', 'flame3'][j % 3] : 'petal', h, R * .02, l, l * wide * (ring ? 1.7 : 1.1), .95); }
+        for (let j = 0, m = kit.low ? 6 : 12; j < m; j++) { const h = (j + .5 * noise(j)) / m * TAU, r = R * (.45 + .5 * noise(j + 11)) * open; b.set(o.x + sin(h) * r, kit.ground(o.x + sin(h) * r, o.z + cos(h) * r, o.y) - .04, o.z + cos(h) * r); kit.style(RED, YELLOW, 1, .12, clamp(eat * 1.15 - .2 * noise(j))).stand(['flame', 'flame2', 'flame3'][j % 3], b, R * .17 + .16, (R * .34 + .4) * (.7 + .7 * noise(j + 5)) * open * (1 - u * .4), sin(h) * .15, cos(h) * .15); }
+        kit.style(YELLOW, LEMON, 1 - eat, .3, eat).board('dot', e1, min(R * (.5 + .35 * open), high * 2.2)); kit.style(LEMON, 0xffffff, 1 - eat, .3, eat).board('dot', e1, min(R * .34 * open, high * 1.4));
+        kit.light(0xff9a3a, .9 * (1 - u), e1);
       }
       crown(F, dt);
       for (const [e, t] of hot) { kit.tint(e, 0xff7a1c, .5 * t / .34); if (t - dt <= 0) hot.delete(e); else hot.set(e, t - dt); }

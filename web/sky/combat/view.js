@@ -306,7 +306,8 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     }
     if (F.target === e) {
       const color = 0xffef93, r = max(.56, min(2, (B.r || .5) * 1.26));
-      for (let i = 0; i < 3; i++) ink.loop(e, .091, r, .113, color, 1, i * TAU / 3 + age * .51, 1.66);
+      const at = { x: B.root.position.x, y: e.y || 0, z: B.root.position.z }; // MOVES: under the body as you see it
+      for (let i = 0; i < 3; i++) ink.loop(at, .091, r, .113, color, 1, i * TAU / 3 + age * .51, 1.66);
     }
     if (e.wet || e.burn || e.shock) {
       const u = age * 5 + e.x;

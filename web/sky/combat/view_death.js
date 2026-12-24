@@ -38,6 +38,8 @@ export function planOf(style, h, e = {}) {
 
 // It lies over on its side: its middle comes down with it, or it would lie on air.
 function over(A, form, deg) { A[C.roll] += deg; A[C.up] -= max(0, .42 - .82 * (form.r || .3) / (form.size || 1)) * abs(sin(deg * PI / 180)); }
+// When it comes to the ground, for every element: part of the movement, from and to. Who flies or hangs in the air falls the whole way.
+const LAND = { blade: [.4, .66], lightning: [.52, .72], fire: [.4, .85], ice: [.74, 1], wind: [.5, .76], gravity: [.08, .5], water: [.5, .84] };
 const legs = (A, v) => { A[C.fly] += v; A[C.fry] += v; A[C.hly] += v; A[C.hry] += v; };
 
 export function createDeaths({ ink, floor, camera, kit }) {
@@ -51,7 +53,7 @@ export function createDeaths({ ink, floor, camera, kit }) {
     const hard = e.heavy || e.combo === 3, far = S.far * (.45 + .55 * small) * (style === 'blade' ? .5 + .5 * force + (hard ? .3 : 0) : 1) * (E.boss ? .3 : 1);
     const here = { x: E.x, y: E.y, z: E.z }, to = far > .05 && F ? trace(F, here, yaw, far) : here, look = B.root.rotation.y, lx = sin(yaw - look), lz = cos(yaw - look);
     const side = e.combo === 1 ? 1 : e.combo === 2 ? -1 : abs(lx) > .25 ? -sign(lx) : random() < .5 ? -1 : 1;
-    const r = { e, E, B, form, style, S, ...plan, h, small, force, hard, side, lx, lz, look, yaw, from: shown.clone(), to: V().set(to.x, to.y, to.z), t: 0, still: e.last ? .11 : .07, hush: e.last ? .26 : 0, was: B.touch, did: new Set(), beat: 0, n: 0,
+    const r = { e, E, B, form, style, S, ...plan, h, small, force, hard, side, lx, lz, look, yaw, from: shown.clone(), to: V().set(to.x, to.y, to.z), t: 0, still: e.last ? .11 : .07, hush: e.last ? .26 : 0, was: B.touch, did: new Set(), beat: 0, n: 0, gap: 0, sunk: 0,
       rest, paint: B.body.mat.eb, unit: max(.2, form.size * B.size), veil: B.veil, done: null, seed: random() * 50, bones: form.rig.n, cut: random() * .5 + .25 };
     const U = B.body.mat.eb, tall = 1 / max(.1, form.h), n = c;
     switch (S.way) { // which way the dissolving runs through the shape at rest; 0 goes first
@@ -198,7 +200,7 @@ export function createDeaths({ ink, floor, camera, kit }) {
         ink.loop(d, .02, h * .62, h * .3, 0xff7a24, .5 * k * smooth(u / .2) * (1 - part(t, r.gone, r.end)), age, TAU);
         break;
       case 'ice':
-        spikes(r, u);
+        if (!r.floats) spikes(r, u);
         for (const at of [.56, .78]) if (once(r, 'c' + at, u > at)) burst(r, 'shell', 4, 0xdffaff, 0xffffff, .07, 1.2, 1, 9, .35);
         if (u > .55 && u < 1.02) cracks(r, part(u, .55, .95));
         if (once(r, 'break', u >= 1)) { // and there it goes
@@ -265,6 +267,7 @@ export function createDeaths({ ink, floor, camera, kit }) {
       }
       const u = r.t / r.d, way = r.style === 'wind' ? .74 : r.style === 'water' ? .84 : .7, k = 1 - (1 - clamp(u / way)) ** 2, p = B.root.position;
       p.lerpVectors(r.from, r.to, k); p.y = r.from.y + (r.to.y - r.from.y) * clamp(u / .4) ** 2; B.root.rotation.set(0, r.look, 0);
+      const land = LAND[r.style]; r.sunk = land ? r.gap * part(u, ...land) ** 2 : 0; p.y -= r.sunk;
       const [col, w] = colour(r), f = B.body.mat.eb.ebFlash.value; tint.setHex(col); f.set(tint.r, tint.g, tint.b, w); B.white = w; B.flash = 0; B.gl = r.style === 'lightning' && u < .52 ? .8 : r.style === 'fire' && u < .5 ? .7 : 0;
       const g = part(r.t, r.gone, r.end), E = B.body.mat.eb.ebEnd.value; // the share of the grain comes in with it, so a cut starts as one clean line
       if (r.style === 'blade' && r.t > .02 && !g) { E.x = 1e-6; E.z = 0; E.w = .035 + .03 * exp(-r.t * 9); } else { E.x = g ? .001 + g * 1.2 : 0; E.z = r.style === 'blade' ? r.S.share * smooth(g * 3) : r.S.share; E.w = r.S.rim; }
@@ -272,10 +275,12 @@ export function createDeaths({ ink, floor, camera, kit }) {
       if (r.t >= r.end + .12) { list.splice(i, 1); free(r); }
     }
   }
+  // How far its lowest joint hangs over the ground (without what it has already come down).
+  function low_(r) { let y = Infinity; for (let i = 0; i < r.bones; i++) y = min(y, joint(r, i, v).y); const q = r.B.root.position; r.gap = max(0, y + r.sunk - ground(q.x, r.to.y, q.z) - .07 * r.h); if (r.floats == null) r.floats = r.gap > .25 * r.h; }
   function draw(dt, o = {}) {
     low = !!o.low; reduced = !!o.reduced; if (!list.length) return; age += dt;
     ax.setFromMatrixColumn(camera.matrixWorld, 0); ay.setFromMatrixColumn(camera.matrixWorld, 1); az.setFromMatrixColumn(camera.matrixWorld, 2);
-    for (const r of list) if (r.still <= 0 && r.B.body) { r.B.root.updateMatrixWorld(true); around(r, dt); }
+    for (const r of list) if (r.still <= 0 && r.B.body) { r.B.root.updateMatrixWorld(true); low_(r); around(r, dt); }
   }
   const of = e => list.find(r => r.E === e);
   return { start, settle, draw, get active() { return list.length > 0; }, get left() { let n = 0; for (const r of list) n = max(n, r.still + r.end + .12 - r.t + max(0, r.hush) * .5); return n; }, of,

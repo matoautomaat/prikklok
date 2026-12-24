@@ -76,7 +76,7 @@ export function createTells(ink, music, floor, camera = null) {
   const moves = createMoves(), signs = createSigns(ink, music, k);
   // What the rules tell about the others: it springs back, it calls, it mends. true: this was one of the quick blows.
   function heard(e, F, beast) {
-    if (e.type === 'warn') return signs.warn(e); if (e.type === 'impact') return signs.impact(e);
+    if (e.type === 'warn') return signs.warn(e); if (e.type === 'impact') return signs.impact(e, F);
     const E = e.from, B = E && beast(E); if (!B?.body || !(E.hp > 0)) return false;
     if (e.type === 'spring') { B.stop(); B.start(leapOf(), 'leap'); k.kick(ground(a.set(E.x, (E.y || 0) + .05, E.z)), E.yaw, 8, 1.8, dust, .8); }
     else if (e.type === 'call') { B.do('call'); } else if (e.type === 'mend') { signs.mended(e, F); if (e.call) k.wave(bone(a, B, 'head', 'hips'), 1.2, 0xff4a35); }

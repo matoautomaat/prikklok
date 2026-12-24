@@ -39,13 +39,13 @@ export function body(kit) {
     const p = kit.p, gy = kit.ground(p.x, p.z, p.y); if (kit.hidden > 0) return;
     // the ground: amber light, and torn teeth that stay close round your feet
     kit.style(0x3a0806, 0x3a0806, .4 * k, 0).flat('glow', p.x, gy, p.z, .95 + rank * .1); kit.style(0xc8340a, 0xff9a3c, .6 * k, .5).flat('glow', p.x, gy, p.z, 1.05 + rank * .14);
-    kit.style(0x7a0806, 0xff8a2c, .9 * k, .3, .1 + .14 * sin(T * 4)).flat('b_web', p.x, gy, p.z, .85 + rank * .16, 1.1, .055); { const n = (kit.low ? 5 : 7) + rank * 2; for (let j = 0; j < n; j++) { const u = (T * (1.2 + noise(j) * .5) + noise(j * 7)) % 1, q = j * 2.399, r = .42 + noise(j + 3) * (.22 + rank * .06), h = .32 + rank * .07; kit.style(0x7a0806, 0xff7a26, .9 * k * sin(min(1, u * 1.3) * PI * .85 + .15), .25, u * .6).stand('flame' + (j % 3 ? j % 3 + 1 : ''), a.set(p.x + sin(q) * r, gy - .03, p.z + cos(q) * r), .2 + rank * .03, h * (.5 + u)); } }
+    kit.style(0x7a0806, 0xff8a2c, .9 * k, .3, .1 + .14 * sin(T * 4)); claws(p, gy, .5 + rank * .13, 1); claws(p, gy, .5 + rank * .13, -1); { const n = (kit.low ? 5 : 7) + rank * 2; for (let j = 0; j < n; j++) { const u = (T * (1.2 + noise(j) * .5) + noise(j * 7)) % 1, q = j * 2.399, r = .42 + noise(j + 3) * (.22 + rank * .06), h = .32 + rank * .07; kit.style(0x7a0806, 0xff7a26, .9 * k * sin(min(1, u * 1.3) * PI * .85 + .15), .25, u * .6).stand('flame' + (j % 3 ? j % 3 + 1 : ''), a.set(p.x + sin(q) * r, gy - .03, p.z + cos(q) * r), .2 + rank * .03, h * (.5 + u)); } }
     kit.light(0xff3a14, .95 * k, a.set(p.x + kit.back.x * .6, gy + .1, p.z + kit.back.z * .6), .12 * k);
     // the fur of light: forearms, then upper arms and shoulders, then the back, then a striped mane
     const e = V0, w = V1, s = V2; let i = 0;
     for (const side of ['l', 'r']) {
       kit.bone(w, 'hand_' + side); kit.bone(e, 'forearm_' + side); kit.bone(s, 'upperarm_' + side); kit.bone(d, 'chest'); up2.copy(e).sub(d).setY(0).normalize(); const n = kit.low ? 2 : 3;
-      for (let j = 0; j < n; j++) tuft(i++, a.copy(w).lerp(e, .15 + j / n), up2, .4 + rank * .02, T, k, j === 1);
+      for (let j = 0; j < n; j++) tuft(i++, a.copy(w).lerp(e, .15 + j / n), up2, .54 + rank * .02, T, k, j === 1);
       if (rank > 1) for (let j = 0; j < n; j++) tuft(i++, a.copy(e).lerp(s, .15 + j / n), up2, .44 + rank * .02, T, k, false);
       if (rank > 1) tuft(i++, a.copy(s).add(c.set(0, .05, 0)), up2, .56, T, k, rank > 3);
     }
@@ -53,6 +53,11 @@ export function body(kit) {
     if (rank > 2) for (let j = 0; j < (kit.low ? 4 : 7); j++) { kit.bone(a, 'hips').lerp(kit.bone(d, 'neck'), .2 + j * .12); a.addScaledVector(up2, .12); a.x += cos(yaw) * (j % 2 ? .11 : -.11); a.z -= sin(yaw) * (j % 2 ? .11 : -.11); tuft(i++, a, up2, .56, T, k, j % 3 === 1 && rank > 3); }
     if (rank > 3) { kit.bone(d, 'head'); for (let j = 0; j < 9; j++) { const q = (j / 8 - .5) * 2.9; a.set(d.x + cos(yaw) * sin(q) * .15 - sin(yaw) * .07, d.y + .02 + cos(q) * .2, d.z - sin(yaw) * sin(q) * .15 - cos(yaw) * .07); up3.set(cos(yaw) * sin(q) * .75 - sin(yaw) * .55, cos(q) * .5, -sin(yaw) * sin(q) * .75 - cos(yaw) * .55); tuft(i++, a, up3, .62, T, k, j % 2 === 0); } }
     if (!kit.low && noise(T * 41) > .72) kit.fly({ cell: 'dot', at: a.set(p.x + (noise(T * 7) - .5) * .9, gy + .1, p.z + (noise(T * 9) - .5) * .9), v: b.set(0, 1 + noise(T) * .8, 0), life: .7, size: .045, edge: 0xc83a0c, core: 0xffd070, add: .7, alpha: k });
+  }
+  // Four burning tears on both sides of your feet: where the tiger stands.
+  function claws(p, gy, r, side) {
+    const yaw = p.yaw || 0, s = sin(yaw), q = cos(yaw), at = (x, z, out) => { const X = p.x + (x * side + .34 * side) * q + z * s, Z = p.z - (x * side + .34 * side) * s + z * q; return out.set(X, kit.ground(X, Z, gy) + .05, Z); };
+    kit.quad('b_claw', at(-r * .2, -r * 1.15, V0), at(r * .95, -r * .95, V1), at(r * 1.35, r * 1.05, V2), at(0, r * 1.2, up3));
   }
   const floor10 = x => Math.floor(x * 12), V0 = V(), V1 = V(), V2 = V(), up2 = V(), up3 = V();
   function roars(dt) {

@@ -3,8 +3,9 @@
 //   clear: another fight or none. Marks, bits and light come from the kit (spell_kit.js); extra meshes a file makes itself it also disposes itself.
 import { createKit } from './spell_kit.js';
 import one from './view_spell_1.js';
+import two from './view_spell_2.js';
 import three from './view_spell_3.js';
-const SETS = [one, three];
+const SETS = [one, two, three];
 export const OWN = new Set(SETS.flatMap(s => s.ids)); // these no longer use the older, shared pictures
 
 export function createSpells(o) {

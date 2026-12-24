@@ -285,6 +285,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   // ---- once a picture, after the bodies have been put where the rules say
   function settle(F, dt) {
     player = F.player; slow = max(0, slow - dt); lens.t += dt;
+    for (const e of F.enemies) if (e.hp > 0 && (e.fly || e.down > 0)) { const B = beast(e); if (B?.body && !bodies.has(B)) own(B, e); } // thrown without a blow: it tumbles all the same
     for (const s of bodies.values()) {
       const e = s.e, B = s.B, p = B.root.position; if (!B.body) continue;
       s.quiet = max(0, s.quiet - dt);

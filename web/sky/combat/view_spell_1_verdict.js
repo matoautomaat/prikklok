@@ -42,7 +42,7 @@ export default kit => {
         const o = shafts[i]; o.t += dt; const t = o.t, u = t / .5; if (u >= 1) { shafts.splice(i, 1); continue; } const down = min(1, t / .034), white = t < .1 ? 1 : 1 - smooth((t - .1) / .4), w = o.w * (t < .1 ? 1 : .35 + .65 * white), y = mix(HIGH, 0, down);
         a.set(o.x, o.y + y, o.z); b.set(o.x + .25, o.y + HIGH + 1.5, o.z - .15); // foot, far end
         kit.style(DEEP, 0x6fb8ff, .85 * white, .25).beam('shaft', b, a, w * 1.5, w * 2.5); kit.style(PALE, WHITE, .95 * white, .3, .25 * (1 - white)).beam('shaft', b, a, w * .8, w * 1.25); if (t < .16) kit.style(WHITE, WHITE, 1 - t / .16, .3).beam('line', b, a, w * .5, w * .75);
-        if (down >= 1) { kit.style(DEEP, WHITE, .85 * white, .45).flat('glow', o.x, o.y, o.z, w * 1.9); a.set(o.x, o.y - .02, o.z); kit.style(PALE, WHITE, white, .3, (1 - white) * .6).stand('spray', a, w * 2.6, w * (1.1 + u)); const r = w * (.6 + 1.5 * (1 - (1 - min(1, t / .3)) ** 2)); kit.style(PALE, WHITE, white * .9, .35).hoop('wave', o.x, o.y, o.z, max(.05, r - .45), r, { h0: .05, h1: .16, times: 3 }); }
+        if (down >= 1) { kit.style(DEEP, WHITE, .85 * white, .45).flat('glow', o.x, o.y, o.z, w * 1.9); kit.style(PALE, WHITE, white, .4).flat('dot', o.x, o.y, o.z, w * .95); a.set(o.x, o.y - .02, o.z); kit.style(PALE, WHITE, white, .3, (1 - white) * .6).stand('spray', a, w * 2.6, w * (1.1 + u)); const r = w * (.6 + 1.5 * (1 - (1 - min(1, t / .3)) ** 2)); kit.style(PALE, WHITE, white * .9, .35).hoop('wave', o.x, o.y, o.z, max(.05, r - .45), r, { h0: .05, h1: .16, times: 3 }); }
         kit.tint(o.e, 0xe6f7ff, t < .07 ? .8 : .45 * white); if (cast) kit.light(0xbfe8ff, 1.3 * white, a.set(o.x, o.y + 1.5, o.z));
       }
     },
