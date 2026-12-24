@@ -16,7 +16,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
   const box = document.createElement('div'), tpl = t.of;
   box.className = 'rt-journal'; box.hidden = true; root.append(box);
   const title = { gear: word('Uitrusting','装备'), skills: word('Krachten','技能'), path: word('Mijn pad','修行'), settings: word('Bediening','控制') };
-  let tab, chosen, filter = '', confirm = false, waiting = false, fresh = false;
+  let tab, chosen, filter = '', confirm = false, waiting = false;
   const parts = createParts({ word, t }), number = (k, n) => amount(k, n, t.lang === 'zh');
   const skillName = s => t.lang === 'zh' ? s.zh : s.name;
   const effects = o => Object.entries(o).map(([k,v]) => signed(k, v, t.lang === 'zh') + ' ' + tpl(labels[k])).join(' · ');
@@ -52,7 +52,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
     const now = statsOfItem(h, id, plus), then = better ? statsOfItem(h, id, plus + 1) : null, grows = then ? Object.keys(then).filter(k => then[k] !== now[k]).map(k => `${tpl(labels[k])} ${number(k, now[k])} → ${number(k, then[k])}`).join(' · ') : '';
     const spend = (key, text) => btn(key, `${text} ${price} ${dustArt}`, short ? '' : 'active', !!short);
     return `<article class="rt-card">
-      <header>${rune(i)}<div><small style="color:${colors[i.rarity]}">${fresh ? word('Nieuw · ','新获得 · ') : ''}${tpl(RARITY[i.rarity])} · ${tpl(SLOTS[wornSlot || i.slot])}</small><h2>${parts.name(id, h)}</h2></div></header>
+      <header>${rune(i)}<div><small style="color:${colors[i.rarity]}">${tpl(RARITY[i.rarity])} · ${tpl(SLOTS[wornSlot || i.slot])}</small><h2>${parts.name(id, h)}</h2></div></header>
       <p>${tpl(i.info) || word('Pas je uitrusting aan voor het volgende gevecht.','为下场战斗调整装备。')}</p>
       <p class="rt-boost">${effects(now)}</p>
       ${own && !equipped ? `<div class="rw-against">${parts.verdict(c)}${c.was ? `<small>${word('Nu','当前')} · ${parts.name(c.was, h)}</small>` : ''}${parts.diffs(c)}</div>` : ''}
@@ -128,7 +128,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
     if (k === 'close') return back();
     if (k === 'leave') return leave();
     const scroll = box.querySelector('main').scrollTop;
-    let args; fresh = false;
+    let args;
     if (Object.hasOwn(title,k)) { tab = k; filter = ''; }
     else if (k === 'item') chosen = v;
     else if (k === 'aim') { chosen = v; filter = h.bag.includes(v) ? '' : h.found.includes(v) ? 'all' : 'make'; }
@@ -149,7 +149,7 @@ export function createJournal({ root, store, word, t, bosses = true, settings, s
     if (!Object.hasOwn(title,k)) box.querySelector('main').scrollTop = scroll;
   };
   return {
-    show(k, id) { skills.open(); tab = k; chosen = id; fresh = !!id; filter = ''; confirm = false; box.hidden = false; draw(); },
+    show(k, id) { skills.open(); tab = k; chosen = id; filter = ''; confirm = false; box.hidden = false; draw(); },
     get open() { return !box.hidden; },
     hide() { box.hidden = true; box.replaceChildren(); }, dispose() { skills.dispose(); box.remove(); },
   };

@@ -284,7 +284,7 @@ export function createPose() {
     arm(B, 'r', w, mix(theta - trail, -.42, beaten), mix(elev + .099 * hurt, -.62, beaten),
       mix(reach, .7, beaten), mix(blade - trail, -.1, beaten), mix(pitch + .089 * bump, -1.35, beaten), !book, family === 'gauntlets');
     arm(B, 'l', w, mix(free + .68 * low, .3, beaten), mix(raise + .45 * low, -.95, beaten),
-      mix(guardReach, .8, beaten), .59 - .52 * spin, .32, (dual || shield || swinging && mannerOf(family).two) && !(a && POSE[a.skill]) || bow && draw > .01, family === 'gauntlets');
+      mix(guardReach, .8, beaten), swinging && dual ? .1 - .8 * blade : .59 - .52 * spin, swinging && dual ? pitch * .8 : .32, /* DODGE: the left blade goes along */ (dual || shield || swinging && mannerOf(family).two) && !(a && POSE[a.skill]) || bow && draw > .01, family === 'gauntlets');
     // The shield arm: elbow forward, forearm across the body, so what is strapped to it covers the chest. A stroke
     // opens it a little; only a spell or a drawn bow needs the whole arm.
     cover = mix(cover, !shield || beaten || a && !swinging || bow && a ? 0 : swinging ? .8 : 1, 1 - exp(-dt * 19));

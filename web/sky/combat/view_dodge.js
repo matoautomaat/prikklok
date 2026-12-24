@@ -49,7 +49,7 @@ export function createDodge({ ink, you, floor, camera }) {
       ink.stroke(a, b, pass ? w * .62 : w * 1.35, pass ? PALE : BLUE, pass ? .74 * o : .5 * o, i > 1 ? .7 : .8);
     }
     head.copy(figure.top); head.x += dx; head.z += dz; head.y += .1;
-    ball(head, .23 * (1 - .4 * u), BLUE, .5 * o); ball(head, .16 * (1 - .4 * u), PALE, .72 * o);
+    ball(head, .19 * (1 - .4 * u), BLUE, .5 * o); ball(head, .135 * (1 - .4 * u), PALE, .72 * o);
     // One stroke of the brush over the ground, from where you stood to where you went.
     const y = figure.foot.y + .07; a.set(figure.foot.x, y, figure.foot.z); b.set(a.x + sin(trace.dir) * 1.7 * min(1, u * 3), y, a.z + cos(trace.dir) * 1.7 * min(1, u * 3));
     ink.stroke(a, b, .34 * k, BLUE, .55 * o, .1);
@@ -63,7 +63,7 @@ export function createDodge({ ink, you, floor, camera }) {
       a.set(0, top < .3 ? -.12 : .12, 0).applyMatrix4(m.matrixWorld); b.set(0, top * 1.03, 0).applyMatrix4(m.matrixWorld);
       // Gold, as the blow that comes out of it. Wider than the weapon, and a star at its point that you see from every side.
       ink.stroke(a, b, .36 * beat, GOLD, .5 * k, .5); ink.stroke(a, b, .2, WARM, .75 * k, .4);
-      for (let i = 0; i < 2; i++) { c.setFromMatrixColumn(camera.matrixWorld, i).multiplyScalar((i ? .34 : .24) * beat); d.copy(b).add(c); ink.stroke(b, d, .11, WARM, k, .02); d.copy(b).sub(c); ink.stroke(b, d, .11, WARM, k, .02); }
+      for (let i = 0; i < 2; i++) { c.setFromMatrixColumn(camera.matrixWorld, i).multiplyScalar((i ? .19 : .13) * beat); d.copy(b).add(c); ink.stroke(b, d, .07, WARM, k, .02); d.copy(b).sub(c); ink.stroke(b, d, .07, WARM, k, .02); }
       if (!low) { c.lerpVectors(a, b, (age * 2.6) % 1); d.set(0, .9, 0); if (random() < .4) ink.speck(c, d, GOLD, .22, .07, 0); }
     } else if (you.bones) { you.bones.hand_r.getWorldPosition(a); ink.loop(a, 0, .28, .13, GOLD, .9 * k, age * 8, 4.6, .08); }
   }

@@ -100,12 +100,12 @@ test('too early, right, perfect and too late are told apart, and the words come 
 });
 
 test('every weapon moves in its own way, and every key time stays that of the blow', () => {
-  const rows = [[.4, -1.2, .6, -1, -.1, .4, -.6, .1, .1, 0, .1, 0, .2, -.1, .5], [1, .1, -.1, .2, .1, 1, .2, .3, 0, 0, .1, .1, 1.3, -.3, .4]], kinds = ['sword', 'katana', 'greatsword', 'hammer', 'dual', 'gauntlets', 'spear'];
+  const early = [.34, .61, 1, 1.68, 2.42, 3.6], rows = [[.4, -1.2, .6, -1, -.1, .4, -.6, .1, .1, 0, .1, 0, .2, -.1, .5], [1, .1, -.1, .2, .1, 1, .2, .3, 0, 0, .1, .1, 1.3, -.3, .4]], kinds = ['sword', 'katana', 'greatsword', 'hammer', 'dual', 'gauntlets', 'spear'];
   for (const c of [1, 2, 3]) {
     const all = kinds.map(k => manner(k, c, rows)); assert.equal(new Set(all.map(o => JSON.stringify(o))).size, kinds.length);
-    for (const out of all) { assert.deepEqual(out.map(r => r[0]), [.4, 1]); assert.ok(out.flat().every(Number.isFinite)); }
+    for (const out of all) { assert.deepEqual(out.map(r => r[0]), out.length === 6 ? early : [.4, 1]); assert.ok(out.every(r => r.length === 15 && r.every(Number.isFinite))); }
   }
-  for (const k of ['greatsword', 'sword']) assert.ok(Math.abs(manner(k, 3, rows)[1][7]) > Math.abs(manner(k, 1, rows)[1][7]));
+  for (const k of ['greatsword', 'sword']) assert.ok(Math.max(...manner(k, 3, rows).map(r => Math.abs(r[7]))) > Math.max(...manner(k, 1, rows).map(r => Math.abs(r[7]))));
 });
 
 // Fingers and keys at random, also on a phone that draws 15 pictures a second: one press is one command, never two, never one later.

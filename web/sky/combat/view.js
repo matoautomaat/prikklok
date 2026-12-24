@@ -266,7 +266,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       ink.stroke(a, b, .05, sun);
       ink.speck(c.lerpVectors(a, b, random()), d.set(random() - .5, 1.63, random() - .5), 0xffb827, .32, .114);
     }
-    trail.draw(a, b, you.root.position, H, age, fire, reduced);
+    trail.draw(a, b, you.root.position, H, age, fire, reduced, stats?.family === 'spear' || stats?.family === 'gauntlets' ? stats.family : null); // DODGE
   }
   function courier(F, m, options) {
     const h = F.hero, p = F.player, A = h.action;

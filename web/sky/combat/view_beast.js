@@ -47,6 +47,16 @@ for (const [move, cue] of Object.entries(prepare)) {
     [1.55, {}, 'io'],
   ] });
 }
+// MARKS: a run is read from the body, not from a lane on the floor. It looks at you, sets its front feet, and at .37, where it can no longer
+// turn (rt_kits.js), it stands low with its weight behind them. Then only the weight goes further back, and at 1 it is let go.
+casts.charge = compile({ dur: 1.55, at: 1, mood: 'keen', keys: [
+  [.12, { y: .05, sq: .06, np: -14, hp: 8, ear: 16, glow: .2, wide: .4 }, 'out'],
+  [.36, { y: -.16, sq: -.1, pitch: 13, np: 16, hp: -16, ear: -26, fwd: -.08, fz: .16, fx: .05, hz: .05, tail: 22, w: 14, glow: .6, wide: .1 }, 'snap'],
+  [.58, { y: -.15, sq: -.12, pitch: 17, np: 18, hp: -18, ear: -32, fwd: -.17, fz: .25, fx: .06, hz: .1, tail: 34, w: 19, glow: .85 }, 'io'],
+  [.86, { y: -.19, sq: -.16, pitch: 20, np: 20, hp: -20, ear: -36, fwd: -.24, fz: .31, fx: .06, hz: .12, tail: 42, w: 22, glow: 1.12 }, 'io'],
+  [1, { ...strike.charge, glow: 1.3, wide: .35 }, 'in'],
+  [1.08, { tail: 19, ear: -19, glow: .84 }, 'out'], [1.25, { sq: .023, y: 0, np: 8, hp: 11, w: 5, glow: .17, open: .1, wide: 0 }, 'io'], [1.55, {}, 'io'],
+] });
 // Its bar is full, or it has lost: it sits down in the way of its own kind. How it staggers there, with its head going round
 // and stars about it, lies on top of this (view_impact.js, layer).
 const slump = compile({ dur: .5, hold: true, blend: .14, mood: 'worried', keys: [

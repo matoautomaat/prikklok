@@ -11,8 +11,15 @@ export function bladeTrail(ink) {
   const edge = vec(), line = vec(), oldEdge = vec(), oldLine = vec();
   let end = 0, stroke, weight, tint, hot;
   function reset() { end = 0; stroke = null; }
-  function draw(hilt, tip, root, hero, time, fire, reduced) {
+  function draw(hilt, tip, root, hero, time, fire, reduced, thrust) {
     const A = hero.action;
+    if (thrust && A?.kind === 'swing') { // DODGE: a spear or a fist goes straight: a line behind its point, no fan
+      const u = (A.t - A.contact * .55) / .13; if (u <= 0 || u >= 1) return;
+      const big = A.combo === 3 ? 1 : .6, k = Math.sin(u * Math.PI), long = (thrust === 'spear' ? 1.7 : .95) * (.6 + .4 * big);
+      a.copy(tip); b.set(tip.x - Math.sin(A.yaw) * long, tip.y + .1, tip.z - Math.cos(A.yaw) * long);
+      ink.stroke(a, b, .26 * big * k, A.answer ? 0xffc53d : 0x33cbeb, .6 * k * (reduced ? .6 : 1), .05); ink.stroke(a, b, .1 * big * k, frost, .95 * k, .05);
+      return;
+    }
     if (hero.dodge && !A) { reset(); return; }
     if (A?.kind === 'swing' && A.t >= A.contact * .21 && A.t < A.contact + .116) {
       if (A !== stroke) {
