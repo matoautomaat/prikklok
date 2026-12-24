@@ -22,8 +22,8 @@ export function bladeTrail(ink) {
       // Ignore duplicate draws of the same instant, for example on pause.
       if (!end || ring[(end - 1) & 31].at < time) {
         const s = ring[end++ & 31]; s.at = time;
-        s.base.lerpVectors(hilt, tip, .39);
-        s.top.lerpVectors(hilt, tip, weight === 1 ? 1.24 : 1.14);
+        s.base.lerpVectors(hilt, tip, .34);
+        s.top.lerpVectors(hilt, tip, weight === 1 ? 1.07 : 1.03);
       }
     }
     const life = (weight === 1 ? .143 : .111) * (reduced ? .78 : 1);
