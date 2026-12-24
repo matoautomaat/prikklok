@@ -182,7 +182,7 @@ export function createHabitat({ C, w, p, me, beasts, ui, audio, fx, look, store,
   function press() {
     near = null; let wants = null; if (!busy()) for (const o of homes) {
       if (!o.art || !o.v || o.joining || o.d > o.row.r + 4) continue; const s = o.step, v = o.v.b;
-      if (!s) { if (o.d > o.row.r + REACH - 0.2) continue; /* further away the server says 'far' */ offer(o, 'join', v.x, v.z, v.y, 2.6, 'friend', t('hab.yes'), species(o), () => join(o)); if (near?.id === o.id + '.join' && !o.no) wants = o; continue; }
+      if (!s) { if (o.d > o.row.r + REACH - 0.2) continue; /* further away the server says 'far' */ offer(o, 'join', v.x, v.z, v.y, stay?.o === o ? 3.6 : 2.6 /* it may take a step while it asks: the question stays */, 'friend', t('hab.yes'), species(o), () => join(o)); if (near?.id === o.id + '.join' && !o.no) wants = o; continue; }
       const r = s.r ?? 2, L = k => (s.label ? t.of(s.label) : t('hab.' + k));
       if (s.kind === 'turn') s.parts.forEach((q, i) => { if (o.play.state[i] !== q.goal || s.parts.length === 1) offer(o, 't' + i, q.at[0], q.at[1], o.y, r, ICON.turn, L('turn'), '', () => touch(o, i)); });
       else if (s.kind === 'repeat' || s.kind === 'light') { s.spots.forEach((q, i) => { if (s.kind === 'repeat' || !o.play.state.includes(i)) offer(o, 's' + i, q.at[0], q.at[1], o.y, r, ICON[s.kind], L(s.kind), '', () => touch(o, i)); }); if (!near && (s.kind === 'repeat' || s.order) && !o.demo && o.seen) offer(o, 'again', v.x, v.z, v.y, 1.9, 'again', t('hab.again'), species(o), () => { o.play.reset(); o.show = 0.05; }); }
