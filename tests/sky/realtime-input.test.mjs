@@ -245,3 +245,15 @@ test('two hundred made-up fingers: no slow drag and no walking thumb is a dodge,
   }
   assert.equal(dodges, 50);
 });
+
+test('the weapon kept pressed goes on striking calmly, and stops at once when it is let go or slid off', () => {
+  for (const [down, up] of [[f => f.key('KeyJ'), f => f.key('KeyJ', false)], [f => f.pointer('pointerdown', 'attack'), f => f.pointer('pointerup', 'attack')]]) {
+    const f = setup(), n = k => { let c = 0; for (let i = 0; i < k; i++) { f.clock.ms += 1000 / 60; if (f.c.read().attack) c++; } return c; };
+    down(f); assert.equal(n(12), 1, 'a tap stays one blow');
+    const more = n(120); assert.ok(more >= 3 && more <= 5, 'two seconds more: ' + more);
+    up(f); assert.equal(n(60), 0);
+  }
+  const f = setup(); f.pointer('pointerdown', 'attack'); f.c.read(); f.pointer('pointermove', 'attack', 200);
+  let c = 0; for (let i = 0; i < 120; i++) if (f.c.read().attack) c++;
+  assert.equal(c, 0, 'slid far away: nothing more');
+});
