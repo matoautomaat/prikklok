@@ -82,6 +82,6 @@ def stems():
         for g in range(3):
             for i in range(n): p, q = g * n + i, g * n + (i + 1) % n; F += [(p, p + n, q + n), (p, q + n, q)]
         F = np.array(F); f = np.cross(P[F[:, 1]] - P[F[:, 0]], P[F[:, 2]] - P[F[:, 0]]); out = P[F].mean(1) - [cx, 0, cz]; out[:, 1] = 0; b = (f * out).sum(1) < 0; F[b] = F[b][:, ::-1]; f[b] *= -1; N = np.zeros_like(P); [np.add.at(N, F[:, k], f) for k in range(3)]; n1 = noise(P, .16, 31)[:, None]
-        c = A(.92, .90, .88) * mix(.8, 1.0, sm(-.6, .8, n1)) * mix(1.0, .72, W); c = mix(c, A(.60, .72, .40), sm(.42, .0, W + .22 * n1) * .8); v0, vh = K.PATCH; uv = np.stack([(kind + .06 + .88 * np.abs(2 * np.tile(np.arange(n) / n, 4) - 1)) / 4, v0 + vh * (.06 + .88 * W[:, 0])], 1); lay(P, unit(N), uv, c, F)
+        c = A(.92, .90, .88) * mix(.8, 1.0, sm(-.6, .8, n1)) * mix(1.0, .72, W); c = mix(c, A(.60, .72, .40), sm(.42, .0, W + .22 * n1) * .8); v0, vh = K.PATCH; uv = np.stack([(kind + .06 + .88 * np.abs(2 * np.tile(np.arange(n) / n + .028, 4) - 1)) / 4, v0 + vh * (.06 + .88 * W[:, 0])], 1); lay(P, unit(N), uv, c, F)
 if __name__ == '__main__':
     dst = [a for a in sys.argv[1:] if not a.startswith('--')][0]; plates(); rim(); stems(); print('shell', sum(len(v[4]) for v in T.OUT['hs_shell'].values())); write(dst)
