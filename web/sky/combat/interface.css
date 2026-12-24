@@ -47,6 +47,9 @@
 .rt-number.third { font-size:23px; color:#fff1bd }
 .rt-number.heavy { font-size:27px; color:#ffe37b }
 .rt-number.crit { font-size:32px; color:#ffd23f; -webkit-text-stroke:1.2px #6b2a10; text-shadow:0 2px 0 #7a3414,0 0 10px #ffb52ecc,0 2px 6px #1b0c06 }
+/* HIT: the two best moments, the answer and the last blow */
+.rt-number.answer { font-size:33px; color:#fff6d0; -webkit-text-stroke:1.2px #7a4a08; text-shadow:0 2px 0 #8a5a12,0 0 12px #ffcf4acc,0 2px 6px #1b0c06 }
+.rt-number.last { font-size:38px; color:#fff; -webkit-text-stroke:1.4px #6b2a10; text-shadow:0 2px 0 #7a3414,0 0 14px #ffd76acc,0 2px 7px #1b0c06 }
 /* what one blow took: stays a moment, then runs after the bar */
 .rt-life u,.rt-label u { position:absolute; inset:0; display:block; transform-origin:left; background:#ffeec4; transition:transform .42s cubic-bezier(.5,0,.4,1) .26s }
 .rt-enemy.dazed .rt-stun i { background:#ffcf4a; box-shadow:0 0 6px #ffcf4a }

@@ -21,6 +21,7 @@ import { createGiants } from './view_giant.js'; // GIANT
 import { createSpells, OWN } from './view_spells.js'; // SPELLS-1
 import { createSpellSound, HEARD } from './sound_spells.js'; // SPELLS-1
 import { createDodge } from './view_dodge.js'; // DODGE
+import { createTricks } from './view_tricks.js'; // HIT
 import { createReader } from './dodge_read.js'; // DODGE
 
 const { sin, cos, PI, min, max, random } = Math, TAU = PI * 2;
@@ -45,6 +46,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
   const giants = createGiants({ ink, camera: w.camera, cam, floor, beast, audio }); // GIANT: the five of the dark mountain have their own bodies, signs and end
   const spells = createSpells({ scene: w.scene, camera: w.camera, you, beast, floor, ink, cam, input }), voices = createSpellSound(audio); // SPELLS-1
   const steps = createDodge({ ink, you, floor, camera: w.camera }), judge = createReader(); let countered = -1; // DODGE
+  const tricks = createTricks({ ink, camera: w.camera }); // HIT
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
   let age = 0, prev = null, next = 0, extra, low, reduced, signs = 'b';
   function pose(fight, X, dt, options = {}) {
@@ -81,7 +83,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (tells.heard(e, prev, beast)) return; // MOVES: a quick blow has its own small sign and sound (view_signs.js)
     // The sound of the blow itself comes from sound_hits.js; until that is ready the simple tones do it.
     const own = e.skill && !e.by && OWN.has(e.skill) && QUIET.has(e.type); // SPELLS-1
-    if (!knock.cue(e, prev) && !(own && e.type !== 'arc' && (HEARD.has(e.skill) || e.skill === 1))) music.cue(e);
+    const heard = knock.cue(e, prev); if (!heard && !(own && e.type !== 'arc' && (HEARD.has(e.skill) || e.skill === 1))) music.cue(e);
     if (own || e.type === 'spell') return; // SPELLS-1
     const enemy = e.to && e.to !== prev.player ? beast(e.to) : null;
     const col = INK[e.element] || sun;
@@ -89,12 +91,14 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     switch (e.type) {
       case 'hit': {
         const blow = impact.hit(e, a);
-        if (e.answer) { steps.aim(a.y); if (countered !== prev.frame) { countered = prev.frame; music.cue({ type: 'counter' }); } } // DODGE
+        if (e.answer) { steps.aim(a.y); if (countered !== prev.frame) { countered = prev.frame; if (!heard) music.cue({ type: 'counter' }); } } // DODGE, HIT: sound_hits.js has its own sound for it
         if (e.combo) { player.hit(blow.still); if (enemy && !e.braced) music.cue({ type: 'answer', species: e.to.species }); }
-        if (blow.bits) ink.burst(a, col, reduced ? 2 : e.heavy ? 9 : e.combo ? 4 : 6, e.heavy ? 1.36 : .81);
-        spark(e, .134);
+        const small = e.combo && !e.answer && !e.heavy && e.tier !== 'third'; // HIT: a light cut is a line and a few bits, no glitter and no ring
+        if (blow.bits) ink.burst(a, e.answer ? sun : col, reduced ? 2 : e.answer ? 12 : e.heavy ? 9 : small ? 1 : 5, e.answer ? 1.5 : e.heavy ? 1.36 : .81);
+        if (!small) spark(e, .134);
         break;
       }
+      case 'trick': tricks.cue(e, a); break; // HIT
       case 'interrupt': impact.interrupt(e, a); break;
       case 'guard': case 'seam': case 'shaken': case 'bonk': if (enemy?.body) tells.answer(e, enemy, a); if (e.type === 'bonk') impact.daze(e.to, 1.45); break;
       case 'warn': { const who = e.shape?.source || e.to || e.from; if (signs === 'strong' && who && who !== prev.player && side(who)?.back) /* MARKS: else the small bow at the edge of the picture, view_ground.js */ spark(e, .9).who = who; break; } // from behind: a crescent at your feet on that side
@@ -324,7 +328,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     if (prev !== F) {
       for (const f of flashes) f.event = null;
       steps.reset(); judge.reset(); // DODGE
-      trail.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); impact.clear(); giants.clear(); prev = F; knock.ready(F);
+      trail.reset(); ground.clear(); tells.clear(); tells.rest(); ink.clear(); impact.clear(); giants.clear(); tricks.clear(); prev = F; knock.ready(F);
     }
     marks.start();
     if (F || drop.active || dying) ink.start(low);
@@ -341,7 +345,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       steps.draw(F, dt, { low, reduced, weapon: m, height: F.player.y + .7 }); // DODGE
       for (const e of F.enemies) creature(F, e, dt);
       for (const f of flashes) after(f, dt);
-      tells.draw(dt);
+      tells.draw(dt); tricks.draw(F, dt, { low, reduced }); // HIT
       impact.draw(F, dt, options);
       if (!giants.ending(F.primary)) farewell.draw(F, dt, { low, reduced, height, chest: to(end, F.player, .96), leaves: e => !giants.is(e) && impact.deaths.leaving(e) });
     } else if (dying) impact.linger(dt, options);

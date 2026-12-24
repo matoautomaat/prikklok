@@ -11,6 +11,7 @@ export { rate };
 export const kitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? GIANTS[e.boss]?.[e.phase - 1] : KITS[e.species];
 const WAIT = [48, 84]; // ticks between two strings, in which it walks
 export const SPACE = 24 / 60; // seconds between two blows of different animals
+const RUN_MOST = 6.2;
 export const AWAY = 1.45; // further than this from where you look nobody starts
 export const RUN = 23; // metres a second of a charge
 const LEASH = 11; // metres a giant walks away from where it lives
@@ -109,7 +110,7 @@ export function roam(F, e, d) {
   const off = d - keep;
   if (off > 1.2) { // you keep away: it hurries, and to where you will be if you run
     const r = F.read, k = r.fled > .25 ? Math.min(1, d / 7) : 0;
-    walk(F, e, k ? yawTo(e, { x: p.x + r.vx * k, z: p.z + r.vz * k }) : yaw, v * (r.off > 1 || k ? 1.7 : 1.25));
+    walk(F, e, k ? yawTo(e, { x: p.x + r.vx * k, z: p.z + r.vz * k }) : yaw, Math.min(RUN_MOST, v * (r.off > 1 || k ? 1.7 : 1.25))); // you walk 7: who runs on gets away
   } else if (off < -1.2) walk(F, e, yaw + Math.PI + e.wheel * .5, v); // with a wall behind it: along the wall
   else {
     const was = { x: e.x, z: e.z };

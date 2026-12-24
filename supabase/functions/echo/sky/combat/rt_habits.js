@@ -18,7 +18,8 @@ const WAIT = 1.2; // so long it holds on to the string that belongs to its habit
 const BROKEN = 56; // ticks it stands open when you break its habit
 
 // A string: from m, to m, tag, line, opening ticks, and what you then see it do (after).
-const S = (from, to, tag, line, open, after) => ({ from, to, tag, line, open, after, steps: parse(line) });
+const S = (from, to, tag, line, open, after, more) => ({ from, to, tag, line, open, after, steps: parse(line, more) });
+const G = (from, to, tag, line, open, after) => S(from, to, tag, line, open, after, 0); // of a giant
 // A part: name, ticks, how it moves, options. Options: v m/s · r metres from you · n so many times in a row · open: it stands open in it ·
 // guard: { let, front } what a cut still does to its shell · breaks: 'strong' | 'side' | 'two' what breaks the habit · bait: it waits for your blow · slow: how fast it turns
 const P = (k, ticks, move = 'still', o = {}) => ({ k, ticks, move, ...o });
@@ -68,25 +69,25 @@ export const HABITS = {
 // The giants: one for each part of the fight, so that each part is another fight.
 export const PHASES = {
   nian: [ // stalks you · burns at a distance · rages and is worn out
-    H('stalk', { to: 14 }, [[P('stalk', 64, 'arc', { v: 4.2, r: 5.8 })], S(0, 14, 'C', 'dash32 26 horns!', 62)]),
-    H('burn', { to: 14 }, [[P('burn', 40)], S(0, 14, 'H', 'puff30 24 furnace!', 88)]),
-    H('rage', { to: 14 }, [[P('rage', 30)], S(0, 14, '', 'dash30 22 back28 24 claw28 30 quake!', 112, 'tired')])],
+    H('stalk', { to: 14 }, [[P('stalk', 64, 'arc', { v: 4.2, r: 5.8 })], G(0, 14, 'C', 'dash32 26 horns!', 62)]),
+    H('burn', { to: 14 }, [[P('burn', 40)], G(0, 14, 'H', 'puff30 24 furnace!', 88)]),
+    H('rage', { to: 14 }, [[P('rage', 30)], G(0, 14, '', 'dash30 22 back28 24 claw28 30 quake!', 112, 'tired')])],
   krakel: [ // winds itself round you · lies still and lets it rain · hunts
-    H('coil', { to: 12 }, [[P('coil', 62, 'spiral', { v: 5.6, r: 3.4 })], S(0, 14, 'H', 'nip30 24 sweep!', 66)]),
-    H('root', { to: 14 }, [[P('root', 36)], S(0, 14, 'S', 'lob30 24 lob28 24 lob28 28 hail!', 80)]),
-    H('hunt', { from: 3, to: 14 }, [[P('hunt', 44, 'to', { v: 6.4, r: 3.4 })], S(0, 14, 'H', 'back28 24 scythe!', 72)])],
+    H('coil', { to: 12 }, [[P('coil', 62, 'spiral', { v: 5.6, r: 3.4 })], G(0, 14, 'H', 'nip30 24 sweep!', 66)]),
+    H('root', { to: 14 }, [[P('root', 44)], G(0, 14, 'S', 'lob30 24 lob28 24 lob28 28 hail!', 80)]),
+    H('hunt', { from: 3, to: 14 }, [[P('hunt', 44, 'to', { v: 6.4, r: 3.4 })], G(0, 14, 'H', 'back28 24 scythe!', 72)])],
   diepbek: [ // waits with its lamp · pulls back behind its water · comes from below
-    H('lure', { to: 14 }, [[P('lure', 84, 'still', { bait: 5 }), P('blink', 60, 'still', { open: true })], S(0, 14, 'H', 'nip30 24 lashes!', 62)]),
-    H('flood', { to: 14 }, [[P('flood', 40, 'back', { v: 4.6 })], S(0, 14, 'L', 'spit30 26 flood!', 66)]),
-    H('under', { to: 14 }, [[P('under', 34)], S(0, 14, 'C', 'pounce32 28 pounce30 30 plunge!', 76)])],
+    H('lure', { to: 14 }, [[P('lure', 84, 'still', { bait: 5 }), P('blink', 60, 'still', { open: true })], G(0, 14, 'H', 'nip30 24 lashes!', 62)]),
+    H('flood', { to: 14 }, [[P('flood', 40, 'back', { v: 4.6 })], G(0, 14, 'L', 'spit30 26 flood!', 66)]),
+    H('under', { to: 14 }, [[P('under', 34)], G(0, 14, 'C', 'pounce32 28 pounce30 30 plunge!', 76)])],
   donderwiek: [ // draws wide circles · sits and calls the storm · falls out of the sky until it is worn out
-    H('wheel', { to: 14 }, [[P('wheel', 60, 'arc', { v: 8, r: 7.5, lift: 1.1 })], S(0, 14, 'C', 'pounce32 24 swoop!', 62)]),
-    H('perch', { to: 14 }, [[P('perch', 42)], S(0, 14, 'S', 'line30 22 line28 22 line28 28 flash!', 76)]),
-    H('fall', { to: 14 }, [[P('fall', 30)], S(0, 14, 'C', 'pounce30 26 pounce30 26 pounce30 32 plunge!', 110, 'tired')])],
+    H('wheel', { to: 14 }, [[P('wheel', 60, 'arc', { v: 8, r: 7.5, lift: 1.1 })], G(0, 14, 'C', 'pounce32 24 swoop!', 62)]),
+    H('perch', { to: 14 }, [[P('perch', 38, 'back', { v: 9, lift: 1.4 }), P('perch', 34)], G(0, 14, 'S', 'line30 22 line28 22 line28 28 flash!', 76)]),
+    H('fall', { to: 14 }, [[P('fall', 30)], G(0, 14, 'C', 'pounce30 26 pounce30 26 pounce30 32 plunge!', 110, 'tired')])],
   holle: [ // walks straight at you · passes to your other side · answers your blows
-    H('stride', { from: 3.4, to: 14 }, [[P('stride', 70, 'to', { v: 3.4, r: 3.4 })], S(0, 14, 'H', 'claw30 24 scythe!', 66)]),
-    H('shift', { to: 14 }, [[P('shift', 40, 'past', { v: 13, r: 5.5, free: true })], S(0, 14, 'H', 'line30 26 crush!', 68)]),
-    H('reply', { when: 'third' }, [[P('reply', 14)], S(0, 14, 'R', 'shove30 26 void!', 76)])],
+    H('stride', { from: 3.4, to: 14 }, [[P('stride', 70, 'to', { v: 3.4, r: 3.4 })], G(0, 14, 'H', 'claw30 24 scythe!', 66)]),
+    H('shift', { to: 14 }, [[P('shift', 40, 'past', { v: 13, r: 5.5, free: true })], G(0, 14, 'H', 'line30 26 crush!', 68)]),
+    H('reply', { when: 'third' }, [[P('reply', 14)], G(0, 14, 'R', 'shove30 26 void!', 76)])],
 };
 export const habitOf = e => e.helper || e.dummy || e.drill ? null : e.boss ? PHASES[e.boss]?.[e.phase - 1] : HABITS[e.species];
 // How each kind answers somebody who strikes without stopping. Who is not here has its own habit for it.

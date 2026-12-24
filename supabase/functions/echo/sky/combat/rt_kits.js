@@ -18,11 +18,12 @@ export const LIGHT = {
 // job: close (stands in front), far (shoots), ring (walks round you), help (calls, mends). keep: metres it likes. gait: m/s.
 // strings: [from m, to m, tag, line, opening ticks]. tags: C comes closer, R makes room, L holds a blow back, S from afar, H heavy ends it.
 const k = (job, keep, gait, ...s) => ({ job, keep, gait, strings: s.map(([from, to, tag, line, open]) => ({ from, to, tag, line, open, steps: parse(line) })) });
-export function parse(line) {
+// The first sign of a string is the one you have to notice: never under .47 s, and 4 steps longer than written (more). Giants: as written.
+export function parse(line, more = 4) {
   const out = []; let gap = 0;
   for (const w of line.split(' ')) {
     if (/^\d+$/.test(w)) { gap = +w; continue; }
-    const [, id, heavy, ticks] = w.match(/^([a-z]+)(!?)(\d*)$/); out.push({ id, heavy: !!heavy, ticks: +ticks || 0, gap }); gap = 0;
+    const [, id, heavy, ticks] = w.match(/^([a-z]+)(!?)(\d*)$/); out.push({ id, heavy: !!heavy, ticks: heavy || out.length ? +ticks || 0 : Math.max(28, +ticks + more), gap }); gap = 0;
   }
   return out;
 }
@@ -48,7 +49,7 @@ export const KITS = {
   lampio: k('help', 5, 2.8, [0, 3.8, '', 'back24 16 claw20', 36], [0, 4, 'H', 'back24 18 tassel!', 48], [4, 10, 'S', 'spit27 20 spit22', 34], [2.5, 8, 'L', 'spit26 22 tide!78', 48]),
 };
 // The five giants: a list of strings for each of their three parts. Same words. Their light blows are 1.6 times as long.
-const g = (keep, gait, ...parts) => parts.map(p => k('close', keep, gait, ...p));
+const g = (keep, gait, ...parts) => parts.map(p => { const q = k('close', keep, gait, ...p); for (const s of q.strings) s.steps = parse(s.line, 0); return q; });
 export const GIANTS = {
   nian: g(3.4, 2.4,
     [[0, 5, '', 'claw30 20 back28', 52], [0, 5.5, 'H', 'nip30 22 sweep!', 62], [4, 14, 'C', 'dash32 26 horns!', 60], [2, 8, 'L', 'nip30 20 flare!84', 60]],

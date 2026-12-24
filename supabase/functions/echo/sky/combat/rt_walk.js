@@ -18,9 +18,9 @@ export function go(F, e, yaw, v) {
 }
 // Walking. -> how far it came
 export function walk(F, e, yaw, v) {
-  const was = e.pace || 0, bend = Math.abs(turn(yaw - (e.head ?? yaw)));
+  const was = F.t - e.strode < 1.5 * DT ? e.pace || 0 : 0, bend = Math.abs(turn(yaw - (e.head ?? yaw)));
   e.pace = clamp(v, was - DOWN, was + UP) * (bend > 1.2 ? .4 : 1); e.head = yaw; // to turn right round it has to stop first
-  let way = yaw;
+  e.strode = F.t; let way = yaw;
   if (e.detour > 0) { e.detour -= rate(e); way = e.around; }
   const step = e.pace * rate(e) * (e.slow > 0 ? .5 : 1), went = go(F, e, way, e.pace);
   if (step > .004 && went < step * .35) { // a tree, a wall, the edge: the first side that is open, the near ones first
@@ -30,6 +30,12 @@ export function walk(F, e, yaw, v) {
   return went;
 }
 
+// Who stops walking brakes: two or three short steps, never dead still from one picture to the next.
+export function coast(F, e) {
+  if (!(e.pace > 0) || e.strode === F.t) return;
+  if (e.cue || e.string || e.habit || e.open > 0 || e.stun > 0 || !(e.hp > 0) || e.leap > 0) { e.pace = 0; return; }
+  e.pace = Math.max(0, e.pace - DOWN); go(F, e, e.detour > 0 ? e.around : e.head, e.pace); e.strode = F.t;
+}
 const loose = e => e.hp > 0 && !e.boss && !e.stationary && !(e.lift > 0) && !(e.cue && e.cue.t >= e.cue.duration * e.cue.lock) && !e.habit?.free;
 // Once a step, after everybody has moved. A blow whose line stands still is left alone: what you see must stay true.
 export function apart(F) {

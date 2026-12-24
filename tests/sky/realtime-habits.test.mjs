@@ -51,7 +51,7 @@ function after(species, part, s, d, way, how) {
 }
 test('from every string that follows a habit there is a way out: walking or rolling, one way all the time', () => {
   for (const [id, s, part] of STRINGS) {
-    for (const [i, b] of s.steps.entries()) if (!b.heavy) assert.ok(b.ticks >= (i ? 15 : 22), `${id} ${s.line}: ${b.ticks} ticks`);
+    for (const [i, b] of s.steps.entries()) if (!b.heavy) assert.ok(b.ticks >= (i ? 15 : 28), `${id} ${s.line}: ${b.ticks} ticks`);
     for (const d of part ? [3, 5.4, 8] : [1.6, 3.2, 5]) {
       if (d > s.to) continue; const ways = [2, 6, 4, 1, 7, 3, 5, 0].map(k => k * Math.PI / 4);
       assert.ok([0, 4, 8].some(how => ways.some(w => !after(id, part, s, d, w, how))), `${id} ${s.line} at ${d}: no way out`);
@@ -62,7 +62,7 @@ test('a habit never hurts, and after it there is always a sign of a quarter of a
   for (const [id, part] of [...ids.map(s => [s, 0]), ...Object.keys(PHASES).flatMap(b => [1, 2, 3].map(p => [b, p]))]) {
     let sign = -99, first = false;
     watch(R, id, 'cut', 3, { boss: part ? id : undefined, part: part || 1, see: (F, e, i) => {
-      for (const v of F.events) { if (v.type === 'habit') first = true; if (v.type === 'warn' && v.from === e && first) { sign = i; first = false; } if (falls(v) === e) { assert.ok(!e.habit || e.habit.part.open, id + ' strikes in its habit'); assert.ok(!first && i - sign >= 15, `${id}: ${i - sign} ticks`); } }
+      for (const v of F.events) { if (v.type === 'habit' && e.habit && !e.habit.part.open) first = true; if (v.type === 'warn' && v.from === e && first) { sign = i; first = false; } if (falls(v) === e) { assert.ok(!e.habit || e.habit.part.open, id + ' strikes in its habit'); assert.ok(!first && i - sign >= 15, `${id}: ${i - sign} ticks`); } }
     } });
   }
 });
@@ -101,8 +101,8 @@ test('round trees, along walls and out of corners: they stay on the ground, do n
   for (const s of ids) for (const [x, z] of [[6.3, 6.3], [0, 0]]) {
     const F = fight([{ species: s, x: -5, z: -5 }], { floor: yard, player: person({ x, z }) }), e = F.primary, p = F.player; let near = 99, lost = 0, long = 0;
     for (let i = 0; i < 1500; i++) {
-      const was = { x: e.x, z: e.z }; p.yaw = to(p, e); F.step({}); const n = far(was, e);
-      assert.equal(yard(e.x, e.z), 0, s + ' in a wall'); if (!e.cue && !e.string && !e.skid) assert.ok(n < 20 * DT, `${s} jumps ${n.toFixed(2)} m`);
+      const was = { x: e.x, z: e.z }, blow = e.cue; p.yaw = to(p, e); F.step({}); const n = far(was, e);
+      assert.equal(yard(e.x, e.z), 0, s + ' in a wall'); if (!blow && !e.cue && !e.string && !e.skid) assert.ok(n < 20 * DT, `${s} jumps ${n.toFixed(2)} m`);
       near = Math.min(near, far(p, e)); if (e.cue || e.habit) lost = 0; else long = Math.max(long, ++lost);
     }
     assert.ok(near < 5.5, `${s} never comes: ${near.toFixed(1)}`); assert.ok(long < 480, `${s} gives up for ${long} ticks`);

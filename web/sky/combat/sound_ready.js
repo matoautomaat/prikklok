@@ -59,7 +59,7 @@ export function createReady(audio, where) {
   function hold(key, make) { let b = store.get(key); if (b !== undefined) return b; b = null; try { const d = make(); b = home.createBuffer(1, d.length, RATE); const to = b.getChannelData(0); if (to.length === d.length) to.set(d); else b = null; } catch { b = null; } store.set(key, b); return b; }
   const name = (E, way, long) => E.species + (E.stage ? 1 : 0) + way + (long ? 1 : 0);
   function begin(F) { // one a picture, the quick ones first
-    fight = F; queue.length = 0; if (!F) return; queue.push(['tick', tick]);
+    fight = F; queue.length = 0; if (!F?.enemies) return; queue.push(['tick', tick]);
     const kinds = new Map(F.enemies.filter(e => e.species && !e.dummy).map(e => [e.species + (e.stage ? 1 : 0), e])), add = (e, way, long) => queue.push([name(e, way, long), () => prepare(e.species, way, long, e.stage)]);
     for (const e of kinds.values()) if (!e.boss) for (const way of new Set((KITS[e.species]?.strings || []).flatMap(s => s.steps).filter(q => !q.heavy).map(q => LIGHTLY[q.id]))) add(e, way, false);
     for (const e of kinds.values()) if (!e.boss) for (const way of WAYS) add(e, way, true);
@@ -74,7 +74,7 @@ export function createReady(audio, where) {
   // true: this animal's coming blow is being heard here
   const speaks = E => live.get(E)?.q === E?.cue && !!live.get(E)?.now;
   function update(F, still) {
-    if (!open()) return; if (F !== fight) { for (const E of [...live.keys()]) drop(E); begin(F); } if (!F) return;
+    if (!open()) return; if (F !== fight) { for (const E of [...live.keys()]) drop(E); begin(F); } if (!F?.enemies) return;
     if (still) { for (const E of [...live.keys()]) if (!live.get(E).done) drop(E); return; }
     if (queue.length) hold(...queue.shift());
     for (const E of F.enemies) {
