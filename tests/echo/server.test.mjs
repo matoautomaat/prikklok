@@ -15,6 +15,8 @@ import { makeDb } from '../../supabase/functions/echo/db.js';
 import { makeEcho, sayNo, MAX_BODY } from '../../supabase/functions/echo/server.js';
 import { createCore, applyAnswer, emptyState } from '../../web/sky/echo/rules/core.js';
 import { memoryDb } from '../../web/sky/echo/rules/memory.js';
+import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
+import { makeCourse } from '../../web/sky/places/isles.js';
 import { wildsAt } from '../../web/sky/echo/rules/wilds.js';
 import { rng } from '../../web/sky/echo/rules/rand.js';
 import { HOMES, FINDS, SPOTS } from '../../web/sky/echo/rules/homes.js';
@@ -222,21 +224,16 @@ T('the web address: index.ts itself, with the errors the app understands', async
     assert.equal((await post('{ not json')).status, 400); assert.equal((await post('null')).status, 401); assert.equal((await post('"' + 'x'.repeat(MAX_BODY) + '"')).status, 413);
     // Exercise both public actions on the entry point itself, using real
     // request parsing, identity, PostgreSQL and the bundled course.
-    const { beginCombat } = await import('../../web/sky/combat/profile_record.js');
-    const { makeCourse } = await import('../../web/sky/places/isles.js');
-    const transport = { async do(action, args) {
-      const result = await post({ token: 'el', action, args });
-      assert.equal(result.status, 200, action + ' ' + JSON.stringify(result.body));
-      return result.body;
-    } };
-    const battle = await beginCombat(transport, { C: makeCourse(),
-      player: { x: 54, y: 2.4, z: -13.6, yaw: Math.PI },
-      enemies: [{ id: 'raijin', boss: 'raijin', x: 54, y: 2.4, z: -20, yaw: 0 }] });
-    battle.advance({ x: .6, z: -.8, dodge: true });
-    battle.advance({ escape: true });
-    const left = await battle.finish();
-    assert.equal(left.how, 'escape');
-    assert.equal(left.won, false);
+    const [w] = wildsAt(Date.now()), foe = { id: w.id, x: w.x, y: w.y, z: w.z, yaw: 0 };
+    const hunt = async (enemies, player) => (await post({ token: 'el', action: 'hunt', args: { land: 'isles', version: HUNT_VERSION, map: makeCourse().seed, nonlethal: true, player, enemies } }));
+    // the bosses are not open in real time yet (server.js: verifiedHunts)
+    const boss = await hunt([{ id: 'raijin', boss: 'raijin', x: 54, y: 2.4, z: -20, yaw: 0 }], { x: 54, y: 2.4, z: -13.6, yaw: Math.PI });
+    assert.deepEqual([boss.status, boss.body.code], [400, 'locked']);
+    // a roaming animal is: the bundled ground answers, and walking away costs nothing
+    const open = await hunt([foe], { x: w.x + 2, y: w.y, z: w.z, yaw: 0 });
+    assert.equal(open.status, 200, JSON.stringify(open.body));
+    const left = await post({ token: 'el', action: 'huntEnd', args: { hunt: open.body.hunt, retreat: true } });
+    assert.deepEqual([left.status, left.body.how, left.body.won], [200, 'left', false]);
     for (const args of [null, [], 'x', 5]) { const r = await post({ token: 'el', action: 'feed', args }); assert.equal(r.status, 400, JSON.stringify(r.body)); assert.ok(['bad', 'not_yours'].includes(r.body.code)); }
   } finally { for (const q of made) await q.end({ timeout: 1 }); delete globalThis.Deno; delete globalThis.__pg; }
   const log = []; // nothing from inside ever leaves the server
@@ -247,7 +244,6 @@ T('the web address: index.ts itself, with the errors the app understands', async
 
 T('real-time ledger: concurrent capture or defeat claims, cross-player ownership and reconnect', async () => {
   const { beginCombat } = await import('../../web/sky/combat/profile_record.js');
-  const { makeCourse } = await import('../../web/sky/places/isles.js');
   const { BY_ID } = await import('../../web/sky/echo/rules/species.js');
   const C = makeCourse();
   const game = makeEcho({ sql, roll: () => .1 });
