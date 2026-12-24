@@ -130,7 +130,7 @@ export function createRestoGarden({ w, look, at }) {
   });
   // what is drawn: near everything, further away the simple shape; from indoors only what lies before the windows
   function see() {
-    if (!O.east) return; const d = Math.hypot(site.x + 9, site.z - 15.5), near = d < FAR, lawn = near && (indoors < 0.5 ? !(site.x > 1.5 && site.z < 15) : site.x < -9), pond = Math.hypot(site.x + 10, site.z - 18.5) < 26, toys = Math.hypot(site.x - T.at[0], site.z - T.at[1]) < 32;
+    if (!O.east) return; const d = Math.hypot(site.x + 9, site.z - 15.5), deep = indoors > 0.5 && site.x > -5.2 && site.z < 3, near = d < FAR && !deep, /* deep: in the front room, two rooms away from the terrace windows: the simple shape is enough */ lawn = near && (indoors < 0.5 ? !(site.x > 1.5 && site.z < 15) : site.x < -9), pond = Math.hypot(site.x + 10, site.z - 18.5) < 26, toys = Math.hypot(site.x - T.at[0], site.z - T.at[1]) < 32;
     O.far.visible = !near; // from the car park house and bar stand before the lawn
     O.east.visible = O.leaves.visible = near; O.west.visible = lawn; O.mat.visible = O.seat.visible = lawn && toys; O.koi.visible = O.water.visible = near && pond;
   }
