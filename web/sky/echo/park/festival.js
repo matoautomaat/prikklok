@@ -1,3 +1,4 @@
+import {passengers} from './passengers.js';
 import {visitors} from './visitors.js';
 import {createFolk} from '../folk.js';
 import {byId,districts,dist,TAU,stations,walk,ramps,arches} from '../../places/park.js';
@@ -5,13 +6,14 @@ import {ease} from '../../places/park_rides.js';
 import {cream,navy,gold,teal,wood,red,pink,glow,PI,sin,cos,hypot,sides} from './kit.js';
 
 // Music and effects stay on the game's own mixer. No network samples.
-export function festival(X,K){
+export function festival(X,K,cars){
   const {box,shape,post,model,beam}=K,drops=[],targets=[],voices=new Set();
-  let folk,gone=false,beat=-1,phase=X.sky().phase,started=-100,quiet=false,cast;
+  let folk,riders,gone=false,beat=-1,phase=X.sky().phase,started=-100,quiet=false,cast;
   const ready=createFolk({w:X.w,look:X.look,kinds:['visitor0','visitor1','visitor3','keeper','princess','dragon']}).then(f=>{
     if(gone){f.dispose();return;}
     folk=f;
     cast=visitors(X,f,K);
+    riders=passengers(X,f,cars);
   }).catch(()=>{if(!gone)console.warn('Park visitors unavailable');});
   function note(n,vol=.16,song=false){
     const tap=X.audio?.tap;if(!tap||quiet)return;
@@ -379,7 +381,9 @@ export function festival(X,K){
         a.scale.setScalar(a.scale.x+(level+pulse*.18-a.scale.x)*(1-Math.exp(-dt*14)));
       }
     }
+    riders?.place(t,r);
     cast?.(dt,t,r,score);
+    riders?.attach();
     // Keep each stick in the animated palm. The two hands alternate
     // eighth notes, with the last measure left clear for a bow.
     for(const {a,i,hand} of mallets){
