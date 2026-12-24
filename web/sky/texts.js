@@ -56,8 +56,6 @@ const S = {
 
   // the one small wish at the edge
   'wish.choose': ['Kies je eerste vriend', '选择第一位朋友'],
-  'wish.stuff': ['Zoek riet en kwarts voor een lantaarn', '找芦苇和石英来做灯笼'],
-  'wish.make': ['Maak een lantaarn aan de werkbank', '去工作台做一盏灯笼'],
   'wish.friend': ['Hier vlakbij loopt {n}', '{n}就在附近'],
   'wish.any': ['Hier vlakbij loopt iemand nieuw', '附近有新面孔'],
   'wish.stone': ['De echosteen is wakker', '回声石醒了'],
@@ -74,14 +72,7 @@ const S = {
   // a quiet line that goes away by itself
   'star.turtle': ['Sterrenbeeld gevonden: de schildpad', '找到星座：海龟'], 'star.wok': ['Sterrenbeeld gevonden: de wok', '找到星座：炒锅'], 'star.dragon': ['Sterrenbeeld gevonden: de draak', '找到星座：龙'],
   'say.friend': ['{n} gaat met je mee', '{n}跟你走了'],
-  'say.newFriend': ['Nieuwe vriend: {n}', '新朋友：{n}'],
   'say.shy': ['Verlegen. Sta even stil, dan komt hij', '它有点害羞。站着别动，它会过来'],
-  // the lantern you throw out in the world (echo/throw.js)
-  'catch.why': ['Mis: {w}', '没抓到：{w}'],
-  'catch.saw': ['Mis: hij had je gezien', '没抓到：它看见你了'],
-  'catch.near': ['Het scheelde maar weinig', '就差一点点'],
-  'catch.full': ['Je hebt geen plaats meer voor een nieuwe vriend', '你已经没有位置收新朋友了'],
-  'catch.none': ['Maak eerst een lantaarn', '先做一盏灯笼'],
   // the page to make lanterns (echo/book_make.js)
   'make.one': ['Maken', '做一盏'],
   'make.have': ['Je hebt er {n}', '你有{n}盏'],
@@ -96,10 +87,6 @@ const S = {
   'make.at.jade': ['Ligt waar water stroomt en hoog in de bergen.', '在流水边和高山上。'],
   'make.at.amber': ['Ligt onder oude bomen en in de warme heuvels.', '在老树下和暖和的山丘上。'],
   'make.at.star': ['Valt op de hoogste toppen en bij de Inktvijver.', '落在最高的山顶和墨池边。'],
-  'how.pick': ['Raap dit op voor een lantaarn', '捡起来，可以做灯笼'],
-  'how.make': ['Genoeg voor een lantaarn. Maak hem in je boek', '材料够了，在图鉴里做一盏灯笼'],
-  'how.throw': ['Sluip dichtbij. Houd de lantaarn vast en laat los', '悄悄靠近，按住灯笼，再松手'],
-  'how.throw.key': ['Sluip dichtbij. Houd F vast en laat los', '悄悄靠近，按住 F，再松手'],
   'say.offline': ['Geen verbinding. Alles wordt bewaard.', '暂时没有网络，进度会保存。'],
   'say.online': ['Weer verbonden', '网络恢复了'],
   'say.gone': ['Die is net weggelopen', '它刚刚走开了'],
