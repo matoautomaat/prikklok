@@ -12,7 +12,7 @@ const talon = s => { const a = s > 0 ? 'hl' : 'hr', o = {}; const f = (y, z, p) 
 export default {
   tall: 10.4, room: 4, heart: ['chest', 0, -.15, 1.6], endTime: 3.7,
   clips: {
-    pounce: air(.42, 1.8), 'swoop': air(.62, 1.9), 'plunge': air(1.05, 2.1),
+    pounce: air(.32, 1.8), 'swoop': air(.45, 1.9), 'plunge': air(.68, 2.1),
     claw: talon(-1), back: talon(1),
     spit: clip(1.7, [.45, { y: -.03, pitch: -8, np: -8, hp: -10, wf: -.35, open: .2, glow: .4 }, 'io'], [.86, { np: -16, hp: -16, open: .55, glow: 1 }, 'out'], [1, { fwd: .04, pitch: 12, np: 16, hp: -6, open: 1.4, jaw: 12, wf: -.7, w: 12, glow: 1.4 }, 'in'], [1.2, { np: 10, open: .7 }]),
     lob: clip(1.7, [.5, { np: -18, hp: -18, wf: -.5, w: 10, open: .8, glow: .7 }, 'io'], [1, { np: -22, hp: -20, wf: -.8, w: 26, open: 1.4, jaw: 10, glow: 1.2 }, 'out'], [1.2, { hr: 5 }], [1.32, { hr: -4 }]),
