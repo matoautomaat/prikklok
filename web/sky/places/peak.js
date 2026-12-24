@@ -160,8 +160,8 @@ export function makeCourse({ level = 2 } = {}) {
     const low = max(0, 45.6 - y); let d = hypot(x - ROOM.quarry.x, z - ROOM.quarry.z) - ROOM.quarry.wall + 0.15 - min(1, low * 0.4) + low * 0.28; if (d < 1) for (const t of plan.teeth) if (y > t.y - 1.9 && y < t.y + 5) d = max(d, t.r + 0.7 - hypot(x - t.x, z - t.z)); return d; } });
 
   // ---------------------------------------------------------- DOWN
-  road = down; const way = (k, o = {}) => ribbon(WAYS[k].p, WAYS[k].w + 0.35, { inside: true, h: 2.4, hidden: true, ...o }), go = (...pts) => road.push({ walk: pts }), floor = (k, r = ROOM[k].r + 0.6, h = 3) => K.cyl(ROOM[k].x, ROOM[k].y, ROOM[k].z, r, { look: 'none', h }), H = ROOM;
-  way('crack'); floor('hall_a', undefined, 10); floor('hall_b', undefined, 6); /* down to under the pit between them, or you walk on from the pit into the rock under the floor */ way('down_a'); floor('heart'); way('descent'); way('stairs'); floor('holle'); way('den'); floor('krakel'); way('slide_0'); floor('bowl');
+  road = down; const way = (k, o = {}, p = WAYS[k].p) => ribbon(p, WAYS[k].w + 0.35, { inside: true, h: 2.4, hidden: true, ...o }), go = (...pts) => road.push({ walk: pts }), floor = (k, r = ROOM[k].r + 0.6, h = 3) => K.cyl(ROOM[k].x, ROOM[k].y, ROOM[k].z, r, { look: 'none', h }), H = ROOM;
+  way('crack'); floor('hall_a', undefined, 10); floor('hall_b', undefined, 6); /* down to under the pit between them, or you walk on from the pit into the rock under the floor */ way('down_a'); floor('heart'); way('descent'); way('stairs'); floor('holle'); way('den'); floor('krakel'); way('slide_0', {}, [[-41, -19, -30], [-41, -19.3, -26.4]]); /* its round end stops where the slide begins, or you walk on air above it */ floor('bowl');
   block(MX - 0.6, MZ - 0.6, MX + 2 * H.maze.hx + 0.6, MZ + 2 * H.maze.hz + 0.6, H.maze.y, 3);
   go([0, 0, 50], [16, 0, 42], [36, 0, 30], [44, 0, 19], ...WAYS.crack.p.slice(1), [19, -5, 0.5]); rest('spleet', 17.5, -5, -0.5, 1.8, -2); go([17.5, -5, -0.5], [4, -5, -4.4], [0.2, -5, -4.6]);
   { const l = [[-2.7, -5.7, -3.6, 1.05], [-5.6, -6.9, -6.2, 1.05]]; for (const [x, y, z, r] of l) tooth(x, y, z, r, { h: 12 }); const s = K.cyl(-8.8, -8.6, -5.6, 1.4, { look: 'none', h: 5 }); road.push({ jump: true, s: { s } }); }
@@ -174,10 +174,11 @@ export function makeCourse({ level = 2 } = {}) {
   const L = H.lake; plan.water = { y: -44.55, x: L.x, z: L.z, r: L.r }; const shore = K.cyl(-11.6, -44, 8.6, 4.6, { look: 'none', h: 3 }); plan.shore = { x: -11.6, y: -44, z: 8.6, r: 4.6 }; road.push({ walk: [[-14, -44, 9], [-10.5, -44, 8.6]], s: shore }); rest('oever', -11, -44, 8.6, 2, PI / 2);
   { const st = [[-4.3, 6], [-0.4, 8.3], [3.1, 5.6], [7, 7.6], [9.6, 11.2], [13, 8.4]]; for (const [x, z] of st) tooth(x, -44.05, z, 1.2, { h: 0.7, crumble: { hold: 0.95, back: 2.4 }, wet: true }); }
   plan.isle = { x: 24.5, y: -44, z: 8, r: 9 }; { const s = K.cyl(24.5, -44, 8, 9, { look: 'none', h: 3 }); road.push({ jump: true, s: { s } }); rest('eiland', 18.4, -44, 8.6, 1.8, PI / 2); }
+  plan.rubble = [[-5.9, -12.6, -7.7, 1.9], [-3.1, -12.65, -7.2, 1.8], [-6, -12.62, -5, 1.9], [-3.2, -12.58, -4.6, 1.9], [-5.3, -12.66, -2.5, 1.8], [-2.8, -12.6, -2.3, 1.7]]; // the floor of the pit between the halls: fallen stones, as high as you stand there
   // the three storeys of rock
   const out = (y, off) => { const low = RAD(y) * 0.89 - 9 * tall(y, 15, 15) - 6.5 * tall(y, 86, 11) + off; return (x, z, least = Infinity) => { const dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 56 ? 45 - d : low - d > least ? Infinity : R(atan2(dx, dz), y) + off - d; }; }, outside = out(1.4, -0.7), outside1 = out(1.4, -1.7), outside2 = out(6, -2.2), /* a bit behind the face: what stands out would be a ledge nobody sees */ W = k => line(WAYS[k].p, WAYS[k].w), O = k => round(H[k].x, H[k].z, H[k].r), part = (k, a, b) => line(WAYS[k].p.slice(a, b), WAYS[k].w), all = l => (x, z) => { let d = 1e9; for (let i = 0; i < l.length; i++) d = min(d, l[i](x, z, d)); return d; };
   const slideA = line([[-41, 0, -26], [-41, 0, 5]], WAYS.slide_a.w), slideB = line([[-37, 0, 9], [-14, 0, 9]], WAYS.slide_b.w), dig = {
-    A2: { y: 6, h: 4.8, box: [-50, 50, -62, 38], u: all([outside2, W('crack')]) },
+    A2: { y: 6, h: 4.8, box: [-50, 50, -62, 38], u: all([(x, z) => (hypot(x - 36, z - 13.6) < 9 ? outside1(x, z) : outside2(x, z)), W('crack')]) } /* beside the cave mouth as wide as the storey below it: no step at 1.4 to stand on, inside the rock */,
     A: { y: 1.4, h: 14.4, box: [-50, 50, -62, 38], u: all([outside1, W('crack'), O('hall_a'), W('gap'), O('hall_b'), W('down_a'), O('heart'), W('descent'), W('stairs')]) },
     B: { y: -12.6, h: 16, box: [-78, 24, -116, 8], u: all([W('descent'), rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), W('den'), O('krakel'), W('slide_0'), slideA, W('stairs'), O('holle')]) },
     C: { y: -26.8, h: 30, box: [-52, 58, -30, 46], u: all([slideA, O('bowl'), slideB, O('lake')]) } };
@@ -185,7 +186,7 @@ export function makeCourse({ level = 2 } = {}) {
   C.door = later({ kind: 'box', look: 'none', wall: true, name: 'door', x: 0, z: -51.5, hx: 3.6, hz: 0.6, y: -2, h: 11 });
   // the way into the caves is easy to find: a path from the camp, lamps along it, and a bowl of fire on either side of the opening
   { const [p, q] = WAYS.crack.p, l = hypot(p[0] - q[0], p[2] - q[2]), ox = (p[0] - q[0]) / l, oz = (p[2] - q[2]) / l; plan.mouth = { x: q[0], y: 0, z: q[2], ox, oz, out: 5 }; plan.fires = [];
-    for (const side of [-3.1, 3.1]) { let x = q[0] + oz * side - ox * 3, z = q[2] - ox * side - oz * 3; while (rockAt(x, z, 1) < 0.35) { x += ox * 0.1; z += oz * 0.1; } const y = top(x, z); plan.fires.push({ x, y, z }); K.cyl(x, y + 1.5, z, 0.5, { look: 'none', h: 1.8 }); }
+    for (const side of [-3.1, 3.1]) { let x = q[0] + oz * side - ox * 3, z = q[2] - ox * side - oz * 3; while (rockAt(x, z, 1) < 1.5) { x += ox * 0.1; z += oz * 0.1; } const y = top(x, z); plan.fires.push({ x, y, z }); K.cyl(x, y + 1.5, z, 0.5, { look: 'none', h: 1.8 }); }
     K.path(2.1, [3, 44], [15, 41], [28, 35], [39, 27], [44, 20.4], [38, 15.2]); post(17.5, 42.6, -0.4); post(40.6, 28.6, -0.8); }
 
   // where am I
