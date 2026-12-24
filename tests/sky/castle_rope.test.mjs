@@ -1,5 +1,5 @@
 // WOLKENTUIN, the sky castle: the rope, tried by somebody who never saw it. He follows the arrows, jumps at the edge, does nothing but hold the stick to the
-// stone, and presses once when the bow turns gold (echo/castle_guide.js), with a slow thumb. The rules are those of sim.js.
+// stone, and presses once when the arrow turns yellow (echo/castle_guide.js), with a slow thumb. The rules are those of sim.js.
 //   node tests/sky/castle_rope.test.mjs --show
 import test from 'node:test';
 import assert from 'node:assert/strict';
@@ -25,7 +25,7 @@ test('hanging on for ever is no harm: the rope never drops you', () => { let k =
 test('the wide grab pulls you in softly: never a jump in the picture', () => { let most = 0; for (let i = 0; i < 20; i++) { W.t = i * 1.7; place(B.x, B.y, B.z); still(); let up = false, air = 0, z = 0, on = 0; for (let j = 0; j < 400 && on < 40; j++) { const d = Math.hypot(p.x - B.x, p.z - B.z); run(v.x - B.x, v.z - B.z); if (!up && p.ground && d > B.r - 0.7) I.jump = up = true; else if (up) { air += DT; I.jump = air < 0.12 || air > 0.4; } const a = [p.x, p.y, p.z]; step(); if (p.vine) { on++; most = Math.max(most, Math.hypot(p.x - a[0], p.y - a[1], p.z - a[2])); } if (p.y < 55) break; } } if (SHOW) console.log('most in one step on the rope', most.toFixed(2), 'm'); assert.ok(most < 0.45 && most > 0, most); });
 test('the bow that is drawn is the bow you fly', () => { const l = bowOf(R, 1.2 + 60, 30); assert.ok(Math.hypot(l.at(-1)[0] - to.x, l.at(-1)[2] - to.z) < 0.5); assert.ok(Math.max(...l.map(q => q[1])) < to.y + 6); assert.equal(1440 % R.sec, 0); });
 test('the guide: tells it once, lights at the right moment, and goes away', async () => {
-  const THREE = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), told = new Set(), said = [], scene = new THREE.Scene(), G = createRopeGuide({ C, p, w: { scene, camera: new THREE.PerspectiveCamera() }, save: { told: k => told.has(k), tell: k => told.add(k) } }, { say: (who, k) => said.push(k) });
+  const THREE = await import('../../web/vendor/three-0.188.0/three-wok.min.js'), told = new Set(), said = [], scene = new THREE.Scene(), G = createRopeGuide({ C, p, w: { scene, camera: new THREE.PerspectiveCamera() }, save: { told: k => told.has(k), tell: k => told.add(k) } }, { say: k => said.push(k) });
   place(B.x, B.y, B.z); W.t = 60; still(); for (let i = 0; i < 90; i++) { step(); G.update(DT, W.t); } assert.deepEqual(said, ['cs.rope1']); assert.ok(G.group.visible); let k = 0; while (!grab(66 + k, 'hold', 0, true) && k++ < 6); G.update(DT, W.t); assert.ok(said.includes('cs.rope2')); let lit = 0, dark = 0; still(); for (let i = 0; i < 360; i++) { step(); G.update(DT, W.t); if (v.good) lit++; else dark++; } assert.ok(lit > 40 && dark > 200, `${lit} ${dark}`);
   assert.ok(over(0.2)); G.update(DT, W.t); G.update(DT, W.t); assert.ok(told.has('cs.rope'), 'he knows it now'); G.dispose(); assert.equal(scene.children.length, 0); assert.equal(v.good, undefined);
 });

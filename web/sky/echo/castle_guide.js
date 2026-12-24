@@ -1,6 +1,7 @@
 // WOLKENTUIN, the sky castle: how the rope works, shown in the world and not in a film. On the roof arrows run to where you jump off and a ring glows round
-// the end of the rope; when the rope is on its way to you the ring is bright. On the rope a bow of dots shows where you go when you let go; it turns gold,
-// and the jump button lights up (main.js, v.good), as long as one press brings you to the stone on the other side.
+// the end of the rope; when the rope is on its way to you the ring is bright. On the rope a bow of dots shows where you go when you let go, and an arrow hangs
+// over the stone where you land. They are blue while you wait and turn yellow, and the jump button lights up (main.js, v.good), as long as one press brings you
+// there. What to do is one line low on the screen (say(key, sec)): never a balloon, that hangs before the thing it talks about.
 //   const R = createRopeGuide(X, { say })     R.update(dt, t)     R.dispose()       X, C.plan.rope: { v, from, to, good: [from, till], sec }
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { P, DT } from '../sim.js';
@@ -17,32 +18,35 @@ export function bowOf(R, t, n = DOTS) {
 }
 
 export function createRopeGuide(X, { say = null } = {}) {
-  const { C, w, p, save } = X, R = C.plan.rope, v = R.v, B = R.from, to = R.to, told = k => save.told('cs.' + k), tell = k => save.tell('cs.' + k), group = new THREE.Group(), own = [], M = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), V = new THREE.Vector3(), col = new THREE.Color(), GOLD = new THREE.Color('#ffc93c'), PALE = new THREE.Color('#fff6da');
+  const { C, w, p, save } = X, R = C.plan.rope, v = R.v, B = R.from, to = R.to, told = k => save.told('cs.' + k), tell = k => save.tell('cs.' + k), group = new THREE.Group(), own = [], M = new THREE.Matrix4(), Q0 = new THREE.Quaternion(), E = new THREE.Euler(), S = new THREE.Vector3(), V = new THREE.Vector3(), col = new THREE.Color(), GOLD = new THREE.Color('#ffc21a'), DEEP = new THREE.Color('#f08a00'), BLUE = new THREE.Color('#2b7fc0');
   const paint = o => { const m = new THREE.MeshBasicMaterial({ transparent: true, fog: false, depthWrite: false, side: THREE.DoubleSide, ...o }); own.push(m); return m; }, shape = g => { own.push(g); return g; };
-  group.name = 'rope_guide'; let ring = null, spot = null, dots = null, rows = null, time = 0, on = 0, said = 0, gold = 0; v.good = false;
+  group.name = 'rope_guide'; let ring = null, spot = null, dots = null, rows = null, mark = null, time = 0, on = 0, said = 0, gold = 0; v.good = false;
   const dx = v.x - B.x, dz = v.z - B.z, dl = hypot(dx, dz), yaw = atan2(dx, dz); // from the middle of the roof to the rope
   try {
-    ring = new THREE.Mesh(shape(new THREE.TorusGeometry(0.95, 0.075, 6, 40)), paint({ color: '#ffd24d', opacity: 0.9 }));
+    ring = new THREE.Mesh(shape(new THREE.TorusGeometry(0.95, 0.1, 6, 40)), paint({ color: '#ffb800', opacity: 0.9 }));
     spot = new THREE.Mesh(shape(new THREE.RingGeometry(0.8, 1, 40).rotateX(-PI / 2)), paint({ color: '#ffd24d', opacity: 0.85 }));
-    dots = new THREE.InstancedMesh(shape(new THREE.OctahedronGeometry(1, 1)), paint({ color: '#ffffff', opacity: 0.95 }), DOTS);
+    dots = new THREE.InstancedMesh(shape(new THREE.OctahedronGeometry(1, 1)), paint({ color: '#ffffff', opacity: 0.95, depthTest: false }), DOTS); // over the rope and over you: from behind they are all in one line
     const a = new THREE.Shape(); a.moveTo(0, 0.62); a.lineTo(0.72, -0.1); a.lineTo(0.72, -0.52); a.lineTo(0, 0.2); a.lineTo(-0.72, -0.52); a.lineTo(-0.72, -0.1); a.closePath(); // an arrow that lies on the roof and points along +z
     rows = new THREE.InstancedMesh(shape(new THREE.ShapeGeometry(a).rotateX(PI / 2)), paint({ color: '#ffffff', opacity: 0.95 }), ROWS);
+    const b = new THREE.Shape(); b.moveTo(0, -1); b.lineTo(0.95, 0.05); b.lineTo(0.38, 0.05); b.lineTo(0.38, 1); b.lineTo(-0.38, 1); b.lineTo(-0.38, 0.05); b.lineTo(-0.95, 0.05); b.closePath(); // an arrow that points down, over the stone
+    mark = new THREE.Mesh(shape(new THREE.ShapeGeometry(b)), paint({ color: '#ffffff', opacity: 0.95, depthTest: false })); mark.name = 'rope_mark'; mark.renderOrder = 5; group.add(mark);
     for (const o of [dots, rows]) { o.frustumCulled = false; o.renderOrder = 4; } ring.renderOrder = spot.renderOrder = 4; spot.position.set(to.x, to.y + 0.12, to.z); spot.name = 'rope_spot'; ring.name = 'rope_ring'; dots.name = 'rope_bow'; rows.name = 'rope_arrows'; group.add(ring, spot, dots, rows); group.visible = false; w.scene.add(group);
   } catch (e) { console.warn('sky: the rope without its picture', e?.message); }
   return {
     group, get good() { return v.good; }, get gold() { return gold; },
     update(dt, t) {
       time += dt; const hang = p.vine === v, roof = p.ground === B, d = hypot(p.x - v.x, p.z - v.z), near = p.y > 48 && p.y < 92 && d < 48; v.good = hang && goodAt(R, t); on = calm(on, near ? 1 : 0, dt, 5); group.visible = on > 0.02;
-      if (roof && !told('rope') && (said -= dt) < 0) { said = 9; say?.({ x: B.x + sin(yaw) * 3.4, y: B.y + 2, z: B.z + cos(yaw) * 3.4 }, 'cs.rope1', 4.5); }
-      if (hang && !this.was) { said = 0; if (!told('rope')) say?.({ x: to.x, y: to.y + 2.6, z: to.z }, 'cs.rope2', 5); } if (this.was && !hang) this.off = 3; if ((this.off = (this.off || 0) - dt) > 0 && p.ground === to && !told('rope')) tell('rope'); this.was = hang;
+      if (roof && !told('rope') && (said -= dt) < 0) { said = 9; say?.('cs.rope1', 4.5); }
+      if (hang && !this.was) { said = 0; if (!told('rope')) say?.('cs.rope2', 6); } if (this.was && !hang) this.off = 3; if ((this.off = (this.off || 0) - dt) > 0 && p.ground === to && !told('rope')) tell('rope'); this.was = hang;
       if (!group.visible || !ring) return; const a = v.ang(t), L = v.L - 0.6, comes = clamp((-sin(a) / sin(0.5) + 0.35) / 0.7), beat = 0.5 + 0.5 * sin(time * 5); gold = calm(gold, v.good ? 1 : 0, dt, 14);
       // the ring round the end of the rope: it looks at you, and grows when the rope comes near
       ring.visible = !hang; ring.position.set(v.x, v.y - cos(a) * L, v.z - sin(a) * L); const c = w.camera?.position; if (c) ring.lookAt(c); const far = c ? V.copy(ring.position).distanceTo(c) : 12, r = (0.95 + 0.14 * beat + 0.2 * comes) * max(1, far / 16); ring.scale.setScalar(r); ring.material.opacity = on * (0.55 + 0.4 * comes);
       // the arrows: a light that runs to the edge
-      rows.visible = !hang; for (let i = 0; i < ROWS; i++) { const k = 0.7 + i * (B.r - 1.2) / (ROWS - 1), f = clamp(1 - Math.abs(((time * 1.3) % 1.4) - (i + 0.5) / ROWS) * 3.2), z = 0.75 + 0.35 * f; M.compose(V.set(B.x + dx / dl * k, B.y + 0.09, B.z + dz / dl * k), Q0.setFromEuler(E.set(0, yaw, 0)), S.set(z, 1, z)); rows.setMatrixAt(i, M); rows.setColorAt(i, col.copy(PALE).lerp(GOLD, 0.35 + 0.65 * f)); } rows.instanceMatrix.needsUpdate = true; rows.instanceColor.needsUpdate = true; rows.material.opacity = on * 0.95;
+      rows.visible = !hang; for (let i = 0; i < ROWS; i++) { const k = 0.7 + i * (B.r - 1.2) / (ROWS - 1), f = clamp(1 - Math.abs(((time * 1.3) % 1.4) - (i + 0.5) / ROWS) * 3.2), z = 1 + 0.35 * f; M.compose(V.set(B.x + dx / dl * k, B.y + 0.09, B.z + dz / dl * k), Q0.setFromEuler(E.set(0, yaw, 0)), S.set(z, 1, z)); rows.setMatrixAt(i, M); rows.setColorAt(i, col.copy(DEEP).lerp(GOLD, f)); } rows.instanceMatrix.needsUpdate = true; rows.instanceColor.needsUpdate = true; rows.material.opacity = on * 0.95;
       // the bow to the stone on the other side, and the ring on that stone
-      const line = bowOf(R, hang && v.good ? t : (R.good[0] + R.good[1]) / 2), k0 = hang ? 1 : 0.7; line.forEach(([x, y, z], i) => { const run = clamp(1 - Math.abs(((time * 1.1) % 1.3) - (i + 0.5) / DOTS) * 6), s = (0.1 + 0.07 * gold + 0.07 * run) * k0 * clamp((c ? V.set(x, y, z).distanceTo(c) : 12) / 14, 0.8, 2.4); dots.setMatrixAt(i, M.makeScale(s, s, s).setPosition(x, y, z)); dots.setColorAt(i, col.copy(PALE).lerp(GOLD, max(gold, run * 0.5))); }); dots.instanceMatrix.needsUpdate = true; dots.instanceColor.needsUpdate = true; dots.material.opacity = on * (hang ? 0.6 + 0.4 * gold : 0.45);
-      const q = (to.r - 0.5) * (0.86 + 0.08 * beat); spot.scale.set(q, 1, q); spot.material.opacity = on * (hang ? 0.6 + 0.35 * gold : 0.5); spot.material.color.copy(PALE).lerp(GOLD, hang ? gold : 0.4);
+      const line = bowOf(R, hang && v.good ? t : (R.good[0] + R.good[1]) / 2), k0 = hang ? 1 : 0.7; line.forEach(([x, y, z], i) => { const run = clamp(1 - Math.abs(((time * 1.1) % 1.3) - (i + 0.5) / DOTS) * 6), s = (0.13 + 0.08 * gold + 0.07 * run) * k0 * clamp((c ? V.set(x, y, z).distanceTo(c) : 12) / 14, 0.8, 2.4); dots.setMatrixAt(i, M.makeScale(s, s, s).setPosition(x, y, z)); dots.setColorAt(i, col.copy(BLUE).lerp(GOLD, gold)); }); dots.instanceMatrix.needsUpdate = true; dots.instanceColor.needsUpdate = true; dots.material.opacity = on * (hang ? 0.8 + 0.2 * gold : 0.6);
+      const q = (to.r - 0.5) * (0.86 + 0.08 * beat); spot.scale.set(q, 1, q); spot.material.opacity = on * (hang ? 0.6 + 0.35 * gold : 0.5); spot.material.color.copy(BLUE).lerp(GOLD, gold);
+      mark.visible = hang; mark.position.set(to.x, to.y + 2.6 + 0.25 * beat, to.z); if (c) mark.lookAt(c.x, mark.position.y, c.z); mark.scale.setScalar((0.85 + 0.35 * gold) * clamp((c ? V.copy(mark.position).distanceTo(c) : 12) / 14, 0.8, 2)); mark.material.opacity = on * (0.75 + 0.25 * gold); mark.material.color.copy(BLUE).lerp(GOLD, gold);
     },
     dispose() { v.good = undefined; group.removeFromParent(); dots?.dispose?.(); rows?.dispose?.(); for (const o of own) o.dispose?.(); },
   };
