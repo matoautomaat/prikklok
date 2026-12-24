@@ -9,7 +9,7 @@ import { beginCombat } from './profile_record.js';
 import { createCombatView } from './view.js';
 import { createController, PAD } from './controller.js';
 import { ready } from './view_ready.js';
-import { combatFraming } from './framing.js';
+import { combatFraming, threat, glance } from './framing.js';
 import { createHud } from './interface.js';
 import { createJournal } from './journal.js';
 import { createWaiting } from './waiting.js';
@@ -149,7 +149,7 @@ export function createHunt(context) {
       // A downloaded model can still be masked while its shader compiles.
       // Queue taps but hold the fight clock until both actors have appeared.
       preparing = true; previousPriority = n.B?.root.userData.first;
-      F = duel.F; next = null; intro = 0; ending = false; quiet = 0;
+      F = duel.F; next = null; intro = 0; ending = false; quiet = 0; framing.clear();
       for (const e of F.enemies) {
         const B = models.get(e.id) || createBody(e); B.root.userData.first = true; B.root.visible = true; B.lookAt(null).walk(0).fade(1); B.do('idle');
       }
@@ -258,15 +258,18 @@ export function createHunt(context) {
   }
   const framing = combatFraming(), follow = { C, still: true, lookX: 0, lookY: 0 };
   function camera(dt, L) {
-    const e = F.target || F.primary, d = distance(me, e);
+    const e = F.target || F.primary, d = distance(me, e), danger = threat(F), seen = danger || F.target;
     intro += dt;
-    if (L.lookX || L.lookY) quiet = 1.45; else quiet = Math.max(0, quiet - dt);
+    if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
     if (!quiet) {
       const delta = turn(locate(me, e) - cam.yaw), target = F.locked || intro < 1 || e.boss && d > 5;
       // Keep a close boss near our forward line. A wide dead zone can
       // leave the lens behind the temple spire after a charge crosses us.
       const slack = e.boss ? .22 : w.camera.aspect < .85 ? .4 : .85;
-      const adjust = target ? delta : Math.sign(delta) * Math.max(0, Math.abs(delta) - slack);
+      let adjust = target ? delta : Math.sign(delta) * Math.max(0, Math.abs(delta) - slack);
+      // Another one strikes from outside the picture: turn just far enough to see it.
+      const edge = Math.max(.42, Math.atan(Math.tan(w.camera.fov * Math.PI / 360) * w.camera.aspect) * .86);
+      if (danger && danger !== e && intro > 1) { const o = turn(locate(me, danger) - cam.yaw); if (Math.abs(o) > edge) adjust = glance(delta, o, edge); }
       const limit = (e.boss && d > 6 ? 3 : 2.2) * dt;
       if (d > 1.6) cam.yaw = turn(cam.yaw + Math.max(-limit, Math.min(limit, adjust * dt * 4)));
       cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
@@ -274,8 +277,7 @@ export function createHunt(context) {
     cam.shake = previousShake && settings.shake;
     // Close enough to read the paw of a small animal on a phone; further away as it goes further. Your own zoom counts.
     framing.dist = ((F.primary.boss ? 12 : 6) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0)) * Math.max(.8, Math.min(1.35, cam.zoom || 1));
-    framing.focus = F.target && models.get(F.target.id)?.root.position;
-    framing.boss = !!F.target?.boss;
+    framing.watch(seen && models.get(seen.id)?.root.position, seen?.yaw || 0, danger ? .45 * (danger.size || 1) : 0, !!seen?.boss, dt);
     cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
     cam.follow(me, dt, follow);
   }

@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import * as T from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createHerds } from '../../web/sky/herd.js';
-import { combatFraming } from '../../web/sky/combat/framing.js';
+import { combatFraming, threat, glance } from '../../web/sky/combat/framing.js';
+import { createCamera } from '../../web/sky/camera.js';
 
 test('a foreground pillar can hide just the enemy, moving hazards stay solid and leaving combat closes the opening', () => {
   const H = createHerds(new T.Group(), { dress: m => m, holed: m => m.clone() });
@@ -39,4 +40,47 @@ test('the first combat picture clears both weapon reach and a close boss across 
     view.focus.set(0, 0, 40);
     assert.equal(view.clearance(camera, hole, size), null);
   }
+});
+
+// ------------------------------------------------------------ the lens in a fight: thin first, then aside, then closer
+const DT = 1 / 60, wall = (hx, z = 4) => ({ kind: 'box', cx: 0, cz: z, hx, hz: .5, cy: 9, h: 12 }); // between you (at 0) and the lens (behind you, towards +z)
+function lens(solids, calm = true) {
+  const camera = new T.PerspectiveCamera(50, 844 / 390, .2, 300), cam = createCamera(camera), C = { open: true, near: () => C.solids, solids, zones: [] };
+  const me = { x: 0, y: 0, z: 0, vx: 0, vy: 0, vz: 0, ground: { }, }, view = combatFraming(); view.dist = 8; view.calm = calm;
+  C.solids = []; cam.view = view; cam.yaw = Math.PI; cam.follow(me, DT, { C, still: true, snap: true }); cam.pitch = .65; for (let i = 0; i < 240; i++) cam.follow(me, DT, { C, still: true });
+  C.solids = solids;
+  const go = (s, o = {}) => { for (let i = 0; i < Math.round(s / DT); i++) cam.follow(me, DT, { C, still: true, ...o }); return { side: Math.abs(camera.position.x), dist: Math.hypot(camera.position.x, camera.position.y - 1.35, camera.position.z) }; };
+  return { cam, C, go };
+}
+
+test('something between you and the lens: it only goes thin for .15 s, then the lens steps aside at most 1.15 m, and only behind a wide thing it comes closer', () => {
+  const a = lens([wall(1.35)]), far = a.go(0).dist;
+  const soon = a.go(.13); assert.ok(soon.side < .01 && Math.abs(soon.dist - far) < .01, JSON.stringify(soon));
+  const b = lens([wall(1.35)]); b.C.solids = [{ kind: 'box', cx: 1.6, cz: 4, hx: 1.4, hz: .5, cy: 9, h: 12 }];
+  const side = b.go(.8); assert.ok(side.side > .7 && side.side < 1.16, 'aside ' + side.side); assert.ok(side.dist > far - .15, 'not closer ' + side.dist);
+  const c = lens([wall(6)]), near = c.go(1); assert.ok(near.dist < far - 2, 'closer ' + near.dist); assert.ok(near.side < .2);
+});
+
+test('free for less than .25 s is not free: the lens does not go to and fro, and then it comes back slowly', () => {
+  const s = lens([wall(6)]), far = lens([]).go(0).dist; const near = s.go(1).dist, hold = s.C.solids;
+  s.C.solids = []; assert.ok(s.go(.2).dist < near + .05);
+  s.C.solids = hold; assert.ok(s.go(.1).dist < near + .05); s.C.solids = [];
+  let last = s.go(.3).dist; for (let i = 0; i < 90; i++) { const d = s.go(DT).dist; assert.ok(d - last < .12, 'step ' + (d - last)); last = d; }
+  assert.ok(s.go(2).dist > far - .05);
+});
+
+test('a lens that would stand inside a rock does not wait', () => {
+  const s = lens([wall(6, 6.4)]), far = s.go(0).dist; assert.ok(s.go(.13).dist < far - .1);
+});
+
+test('whose blow lands first is held in the picture, just far enough, and never at the cost of the one you chose', () => {
+  const cue = (t, duration) => ({ t, duration }), F = { player: { x: 0, z: 0 }, enemies: [{ x: 1, z: 2, hp: 5 }, { x: 3, z: 0, hp: 5, cue: cue(.5, 1) }, { x: -3, z: 0, hp: 5, cue: cue(.2, .5) }, { x: 30, z: 0, hp: 5, cue: cue(.9, 1) }, { x: 1, z: 1, hp: 0, cue: cue(.9, 1) }] };
+  assert.equal(threat(F), F.enemies[2]); F.enemies[2].cue.t = .5; assert.equal(threat(F), F.enemies[1]);
+  assert.equal(glance(0, .4, .6), 0); assert.ok(Math.abs(glance(0, 1, .6) - .4) < 1e-9); assert.ok(Math.abs(glance(0, -1, .6) + .4) < 1e-9);
+  assert.ok(Math.abs(glance(-.3, 2, .6) - .3) < 1e-9, 'the chosen one stays in the picture');
+});
+
+test('the opening slides from one animal to the other in about .12 s', () => {
+  const v = combatFraming(), a = new T.Vector3(0, 0, 0), b = new T.Vector3(3, 0, 0); v.watch(a, 0, 0, false, DT); assert.equal(v.focus.x, 0);
+  v.watch(b, 0, 0, false, DT); assert.ok(v.focus.x > 0 && v.focus.x < 1); for (let i = 0; i < 9; i++) v.watch(b, 0, 0, false, DT); assert.ok(v.focus.x > 2.6); v.watch(null, 0, 0, false, DT); assert.equal(v.focus, null);
 });

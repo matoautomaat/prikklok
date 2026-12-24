@@ -1,11 +1,19 @@
 // Adapt the island's existing foreground dissolve to the *drawn* combatants.
 // A thin ray to the runner misses the blade and can leave the other fighter
 // behind a column. Never rotate the controls or change the physical camera.
+// Order: you, the limb that is going to hit, the ground you can step to.
 import { Vector3 } from '../../vendor/three-0.188.0/three-wok.min.js';
 
 export function combatFraming() {
   const centre = new Vector3(), other = new Vector3();
-  const view = { dist: 8, focus: null, boss: false, clearance };
+  const view = { dist: 8, focus: null, boss: false, calm: true, clearance, watch, clear() { view.focus = null; } }, eye = new Vector3();
+  // Whose blow is on its way: that one is held open, before the one you chose. The opening slides over in .12 s, it never jumps.
+  function watch(at, yaw, reach, boss, dt) {
+    if (!at) { view.focus = null; return; }
+    const x = at.x + Math.sin(yaw) * reach, z = at.z + Math.cos(yaw) * reach, k = view.focus ? 1 - Math.exp(-14 * dt) : 1;
+    eye.set(eye.x + (x - eye.x) * k, eye.y + (at.y - eye.y) * k, eye.z + (z - eye.z) * k);
+    view.focus = eye; view.boss = boss;
+  }
   function clearance(camera, hole, size) {
     // The world has already projected the runner. hole.w is its distance
     // less 70 cm. Keep the floor and anything behind the actors intact.
@@ -39,4 +47,21 @@ export function combatFraming() {
     return other;
   }
   return view;
+}
+
+// The animal whose blow lands first, of those that can reach you. A blow that has fallen does not count any more.
+export function threat(F, near = 12) {
+  let best = null, soon = Infinity;
+  for (const e of F.enemies) {
+    const q = e.cue; if (!q || e.hp <= 0 || !(q.duration > q.t)) continue;
+    const left = q.duration - q.t, d = Math.hypot(e.x - F.player.x, e.z - F.player.z);
+    if (d < near && left < soon) { soon = left; best = e; }
+  }
+  return best;
+}
+// How far to turn for it (radians). delta: to the one you chose, other: to the one that strikes, edge: half of what you see.
+// Just enough to have it in the picture, and never so far that the one you chose leaves it.
+export function glance(delta, other, edge) {
+  const want = Math.sign(other) * Math.max(0, Math.abs(other) - edge);
+  return Math.max(delta - edge, Math.min(delta + edge, want));
 }
