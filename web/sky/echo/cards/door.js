@@ -76,7 +76,7 @@ export function createDoor(X, { F0, DZ, relight = null }) {
       await X.show(async () => {
         let end; const over = new Promise(r => { end = r; }); let stage = null, table = null; const me = room = { end };
         try {
-          const [A, B] = await Promise.all([import('./stage.js'), import('./table.js')]); if (room !== me || gone) return; stage = A.createStage(X); me.stage = stage; await Promise.race([stage.enter(), over]); if (room !== me || gone) return;
+          const [A, B] = await Promise.all([import('./stage.js'), import('./table.js')]); if (room !== me || gone) return; stage = A.createStage(X); me.stage = stage; await Promise.race([stage.enter(), over]); if (room !== me || gone) return; me.inside = true;
           table = B.createTable({ X, stage, leave }); me.table = table; coming = null; await Promise.race([Promise.resolve(table.play()).then(() => {}), over]);
         } finally { try { table?.stop(); } finally { stage?.leave(); relight?.(); if (room === me) room = null; } }
       }, 1e9);
@@ -85,7 +85,7 @@ export function createDoor(X, { F0, DZ, relight = null }) {
   function update(dt, now) {
     const at = X.me; near = null; if (!busy) back -= dt;
     for (const o of doors) {
-      const a = o.a, d = hypot(at.x - a.x, at.z - a.z), on = !room?.stage && d < (a.in ? 24 : 70) && abs(at.y - a.y) < (a.in ? 5 : 30); if (o.g.visible !== on) o.g.visible = on; if (!on) continue;
+      const a = o.a, d = hypot(at.x - a.x, at.z - a.z), on = !room?.inside /* the door stays until you see the room: no bare wall before you */ && d < (a.in ? 24 : 70) && abs(at.y - a.y) < (a.in ? 5 : 30); if (o.g.visible !== on) o.g.visible = on; if (!on) continue;
       if (d < 22) for (let i = 0; i < N; i++) { const k = i * 1.7, r = coming === a ? 1 : 0; e3.set(sin(now * 0.8 + k) * 0.25, now * (0.5 + 0.12 * i) + k, sin(now * 0.6 + k * 2) * 0.2); v3.set((i % 2 ? 1 : -1) * (1.12 + 0.12 * sin(k)) + 0.08 * sin(now * 0.7 + k), 1.35 + 0.42 * i + 0.1 * sin(now * 1.1 + k), 0.5 + 0.1 * cos(now * 0.9 + k) + r * 0.1); o.c.setMatrixAt(i, m4.compose(v3, q4.setFromEuler(e3), one)); } o.c.instanceMatrix.needsUpdate = true;
       const x = a.x + sin(a.yaw) * 0.8, z = a.z + cos(a.yaw) * 0.8, q = hypot(p.x - x, p.z - z); if (!busy && p.ground && q < 3.2 && abs(p.y - a.y) < 1.6 && (p.x - a.x) * sin(a.yaw) + (p.z - a.z) * cos(a.yaw) > 0 /* before it: behind that wall, in the great hall, stands a guard with a button of his own */) near = { id: 'cards', d: back > 0 ? q * 0.1 - 5 : q * 0.6, x: a.x, z: a.z, icon: 'cards', label: t('cc.door'), use: go };
     }
