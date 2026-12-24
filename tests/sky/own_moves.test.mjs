@@ -87,3 +87,10 @@ test('under the umbrella the fist is where it is for everybody', () => {
   const hand = c => { const chain = ['hips', 'spine', 'chest', 'shoulder_r', 'upperarm_r', 'forearm_r', 'hand_r'], q = new THREE.Quaternion(), r = new THREE.Quaternion(); for (const b of chain) q.multiply(r.fromArray(c.q, BONES.indexOf(b) * 4)); return q.normalize(); };
   for (const w of ['lan', 'asami']) assert.ok(turn(hand(own[w].glide), hand(general.glide)) < 3, `${w}: ${turn(hand(own[w].glide), hand(general.glide))}`);
 });
+test('out of a slide and straight into a jump: no leg snaps, and the umbrella on the back lies on the ground, not in it', () => {
+  const ground = { look: 'grass' }; for (const w of WHO) for (const wait of [2, 4, 6, 9]) {
+    const l = []; for (let k = 0; k < 90; k++) { const s = k >= 20 && k < 50, a = k - 50 - wait, air = a >= 0; l.push({ x: 0, y: air ? 9 * a / 60 - 10.6 * (a / 60) ** 2 : 0, z: 0, vx: 0, vy: air ? 9 - 21.2 * a / 60 : 0, vz: 7.2, speed: 7.2, yaw: 0, ground: air ? null : ground, glide: false, dead: 0, jumps: air ? 1 : 0, air: air ? a / 60 : 0, flip: 0, long: 0, slide: s ? (50 - k) / 60 : 0, stun: 0 }); }
+    const { out } = play(P, w, l.slice(0, 50 + wait + 20)); let most = 0, at = ''; for (let k = 50 + wait; k < out.length; k++) for (const j of ['thigh_l', 'thigh_r', 'shin_l', 'shin_r']) { const d = turn(out[k][j], out[k - 1][j]); if (d > most) { most = d; at = `${j} ${k}`; } } assert.ok(most < 62, `${w} ${wait}: ${most.toFixed(0)} degrees, ${at}`);
+    if (w !== 'masker' && wait === 2) { const g = play(P, w, l.slice(0, 40)).f, low = new THREE.Vector3(0, 0.715, 0).applyQuaternion(g.umb.quaternion).add(g.umb.position).y; assert.ok(low > 0.01, `${w}: the umbrella ${low.toFixed(2)}`); }
+  }
+});
