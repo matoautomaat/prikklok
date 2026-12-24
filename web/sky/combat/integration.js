@@ -218,9 +218,9 @@ export function createHunt(context) {
     answer.then(a => {
       clearTimeout(slowly); if (disposed) return;
       if (a.how === 'old') { line.renew(); return; }
-      const item = ITEMS[a.loot] || null, up = (a.hero?.level ?? 0) > before;
-      if (up && hud.won) { audio.play('finish'); hud.won({ xp: a.heroXP || 0, item, materials: materials(a), level: a.hero.level }); } // a new level may be seen a little bigger
-      else if (a.heroXP) ui.say([names, spoils(a)].filter(Boolean).join('  ·  '), { icon: 'grow', ms: 3600 });
+      const up = (a.hero?.level ?? 0) > before;
+      if (up) audio.play('finish'); // a new level is worth a sound and a word, not a card over the field
+      if (a.heroXP) ui.say([up && word('Nu niveau ', '升到 ') + a.hero.level + word('', ' 级'), names, spoils(a)].filter(Boolean).join('  ·  '), { icon: 'grow', ms: up ? 4600 : 3600 });
     }, e => {
       clearTimeout(slowly); if (disposed) return;
       if (e?.code === 'kept') { owed = true; return; }
@@ -480,6 +480,7 @@ export function createHunt(context) {
     look(dt); moods.update(!active && !blocked(), parts.wild?.list.values() || [], aggro.mood, p);
     if (!active) {
       if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
+      if (cursor && !cursor.boss && !cursor.B) cursor = null; // it was put away since the last look
       const near = yard?.near(p, DRAW[options.stats.family] || WEAPON) || cursor && (cursor.boss || distance(p, cursor.b) < reach(cursor)); hud.explore(!blocked(), near ? cursor || near : null, !cursor && root.classList.contains('has-act')); controller.idle();
       if (showLoot && !blocked()) { menu('gear', showLoot); showLoot = null; }
     }
