@@ -35,7 +35,7 @@ export function createRopeGuide(X, { say = null } = {}) {
   return {
     group, get good() { return v.good; }, get gold() { return gold; },
     update(dt, t) {
-      time += dt; const hang = p.vine === v, roof = p.ground === B, d = hypot(p.x - v.x, p.z - v.z), near = p.y > 48 && p.y < 92 && d < 48; v.good = hang && goodAt(R, t); on = calm(on, near ? 1 : 0, dt, 5); group.visible = on > 0.02;
+      time += dt; const hang = p.vine === v, roof = p.ground === B, d = hypot(p.x - v.x, p.z - v.z), near = p.y > 48 && p.y < to.y + 5 && d < 42; v.good = hang && goodAt(R, t); on = calm(on, near ? 1 : 0, dt, 5); group.visible = on > 0.02;
       if (roof && !told('rope') && (said -= dt) < 0) { said = 9; say?.('cs.rope1', 4.5); }
       if (hang && !this.was) { said = 0; if (!told('rope')) say?.('cs.rope2', 6); } if (this.was && !hang) this.off = 3; if ((this.off = (this.off || 0) - dt) > 0 && p.ground === to && !told('rope')) tell('rope'); this.was = hang;
       if (!group.visible || !ring) return; const a = v.ang(t), L = v.L - 0.6, comes = clamp((-sin(a) / sin(0.5) + 0.35) / 0.7), beat = 0.5 + 0.5 * sin(time * 5); gold = calm(gold, v.good ? 1 : 0, dt, 14);
