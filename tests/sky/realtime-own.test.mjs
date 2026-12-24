@@ -80,7 +80,7 @@ const S = Math.PI / 2, DO = { wick: [S, -S], spout: [S, -S], snap: [S * 1.5, -S 
 test('whoever does what the hint says, on foot and a little late, is not hit; whoever stands still is', () => {
   const bad = [];
   for (const [species, id] of Object.entries(KINDS)) for (const far of [2, 2.6]) for (const how of ['stand', ...DO[id]]) for (const seed of [3, 17]) {
-    const p = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, F = createCombat({ player: p, floor: () => 0, seed, stats: { skills: [], hp: 90000 }, enemies: [{ species, id: 'a', x: 0, y: 0, z: far, yaw: Math.PI, max: 90000 }] }), e = F.primary; e.rest = 0; let q = null, n = 0, air = -1, hurt = 0;
+    const p = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, F = createCombat({ player: p, floor: () => 0, seed, stats: { skills: [], hp: 90000 }, enemies: [{ species, id: 'a', x: 0, y: 0, z: far, yaw: Math.PI, max: 90000, drill: true }] }), e = F.primary; e.rest = 0; let q = null, n = 0, air = -1, hurt = 0;
     for (let i = 0; i < 400; i++) {
       F.step({}); if (!q) { if (e.cue) q = e.cue; continue; } hurt += F.events.filter(v => v.type === 'hurt').length; if (e.cue !== q) break;
       const s = q.marks[0]; if (s.locked) n++; if (how === 'stand') continue;
