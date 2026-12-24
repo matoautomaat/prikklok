@@ -57,7 +57,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   const land = ({ x, y, z, blobs, hills = [], h = 6, k: melt = 3, ragged = 0.45, look = 'grass', ...o }) => {
     const ph = R() * 50, sd = (px, pz) => {
       let d = 1e9; const ax = px - x, az = pz - z;
-      for (const [bx, bz, r] of blobs) { const e = Math.hypot(ax - bx, az - bz) - r, u = Math.max(melt - Math.abs(d - e), 0) / melt; d = Math.min(d, e) - u * u * melt / 4; }
+      for (let i = 0; i < blobs.length; i++) { const b = blobs[i], e = Math.hypot(ax - b[0], az - b[1]) - b[2], u = Math.max(melt - Math.abs(d - e), 0) / melt; d = Math.min(d, e) - u * u * melt / 4; }
       return d > 6 || !ragged ? d : d + ragged * (Math.sin(px * 0.9 + ph) * Math.cos(pz * 0.7 - ph) + 0.5 * Math.sin(px * 2.1 - pz * 1.7 + ph * 2));
     };
     // asked at every step of a fight, also by the server: a hill that is too far away costs next to nothing (a course may still add one later)
@@ -196,7 +196,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
 // Put everything that moves where it is at time t.
 const _o = { x: 0, y: 0, z: 0 };
 export function poseCourse(C, t) {
-  for (const s of C.movers) {
+  for (let i = 0; i < C.movers.length; i++) { const s = C.movers[i];
     s.px = s.cx; s.py = s.cy; s.pz = s.cz; s.pyaw = s.cyaw;
     if (s.move) { _o.x = s.x; _o.y = s.y; _o.z = s.z; s.move(t, _o); s.cx = _o.x; s.cy = _o.y; s.cz = _o.z; }
     if (s.spin) s.cyaw = s.yaw + s.spin * t;
