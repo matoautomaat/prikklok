@@ -40,7 +40,7 @@ export function runLines(F) {
     for (const e of F.enemies) {
       if (!e.hp || e.peaceful) continue;
       const on = near(l.way, e.x, e.z) < LINE.width + (e.rank > 1 ? .5 : 0), was = e.on[l.id];
-      e.on[l.id] = on;
+      if (on !== was) e.on[l.id] = on;
       if (!on || was || l.charge < 1 || e.after[l.id] > F.t) continue;
       if (!e.rank) e.after[l.id] = F.t + LINE.again;
       strike(F, l, e);

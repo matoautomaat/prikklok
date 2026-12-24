@@ -62,12 +62,12 @@ function step(F, input = {}) {
   guard(F);
   // Upgrades and the run itself listen here. What they cause themselves (F.late) they hear one step later: so one upgrade
   // can feed the next, and nothing runs away within one step. The picture gets every event once, in F.events.
-  const heard = [...F.late, ...F.events], n = F.events.length;
+  const { late, events } = F, n = events.length;
   for (const k of F.hooks) {
-    if (k.event) for (const ev of heard) k.event(F, ev);
+    if (k.event) { for (const ev of late) k.event(F, ev); for (let i = 0; i < n; i++) k.event(F, events[i]); }
     k.step?.(F);
   }
-  F.late = F.events.slice(n);
+  if (events.length > n || late.length) F.late = events.slice(n);
   // The dead lie a moment for the picture, then make room.
   for (let i = F.enemies.length - 1; i >= 0; i--) {
     const e = F.enemies[i];

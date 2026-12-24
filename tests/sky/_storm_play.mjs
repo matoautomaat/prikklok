@@ -21,7 +21,7 @@ export function rules(F, tell = {}) {
   }, event(_, ev) { tell[ev.type] = (tell[ev.type] || 0) + 1; } });
 }
 const mark = F => [F.frame, F.t, F.player.x, F.player.y, F.player.z, F.player.yaw, F.hero.hp, ...F.enemies.flatMap(e => [e.id, e.x, e.y, e.z, e.hp, e.stagger])];
-export function play({ seed = 1, minutes = 2, piece = 3600 * 2.5, look = null, late = 15 } = {}) {
+export function play({ seed = 1, minutes = 2, piece = 5400, look = null, late = 15 } = {}) {
   const C = makeGround(), stats = statsOf(heroOf({})), tell = {}, pieces = [];
   const P = stormPath({ C, start: { x: -40, y: C.solids[0].top(-40, 8), z: 8, yaw: 1.5 }, seed, stats }), { F, W } = P;
   rules(F, tell);

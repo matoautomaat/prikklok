@@ -1,10 +1,13 @@
 // Stormbreak Isle · how a crowd behaves. The blows themselves, with their tells, are those of combat/rt_threats.js; here is
 // who walks where, who notices you, whose turn it is, and the way out that always stays open.
-import { DT, clamp, dist, turn, trace, yawTo, spot, emit, contains } from '../../combat/rt_space.js';
+import { DT, clamp, trace, yawTo, spot, emit, contains } from '../../combat/rt_space.js';
 import { enemy, patterns, actionsOf, begin, advance, clear, changePhase } from '../../combat/rt_threats.js';
 import { tickStatuses } from '../../combat/rt_hits.js';
 
 const PI = Math.PI;
+// Many of these in every step: written out, because hypot and a turn by sin, cos and atan2 cost three times as much.
+const dist = (a, b) => { const x = a.x - b.x, z = a.z - b.z; return Math.sqrt(x * x + z * z); };
+const turn = a => a - 2 * PI * Math.round(a / (2 * PI));
 export const LANE = .6; // half of the open sector, in radians: about 34 degrees to each side
 const AWAY = 46; // metres
 const LOOK = 6; // each looks round every sixth step, not all in the same one
@@ -83,6 +86,7 @@ function aware(F, e) {
 }
 
 // ---- the way out. Sixteen directions, one looked at each step: how much open ground, how many bodies, which blows.
+const SEEN = new Array(64).fill(0);
 function outlook(F) {
   const L = F.lane ||= { yaw: F.player.yaw + PI, score: 0, all: new Array(16).fill(1) }, p = F.player, k = F.frame % 16;
   let y = p.y, open = 0;
@@ -95,15 +99,13 @@ function outlook(F) {
   if (open === 5 && !F.visible(p, { ...spot(p, yaw, 7.5), y })) open = 2;
   L.all[k] = open / 5;
   if (k % 4) return;
-  let best = L.yaw, top = -9;
+  let best = L.yaw, top = -9, n = 0;
+  for (const e of F.enemies) if (e.hp && !e.peaceful && dist(p, e) <= 10) { SEEN[n++] = yawTo(p, e); SEEN[n++] = e.rank ? 2 : 1; }
   for (let i = 0; i < 16; i++) {
     const a = i * PI / 8 - PI;
     let s = 3 * L.all[i] + (Math.abs(turn(a - L.yaw)) < .3 ? .7 : 0);
-    for (const e of F.enemies) if (e.hp && !e.peaceful) {
-      const d = dist(p, e); if (d > 10) continue;
-      const off = Math.abs(turn(yawTo(p, e) - a)); if (off < 1) s -= (1 - off) * (e.rank ? 2 : 1);
-    }
-    for (const w of F.warnings) if (contains(w, spot(p, a, 4))) s -= .8;
+    for (let j = 0; j < n; j += 2) { const off = Math.abs(turn(SEEN[j] - a)); if (off < 1) s -= (1 - off) * SEEN[j + 1]; }
+    if (F.warnings.length) { const q = spot(p, a, 4); for (const w of F.warnings) if (contains(w, q)) s -= .8; }
     if (s > top) { top = s; best = a; }
   }
   L.yaw = best; L.score = top;
@@ -230,7 +232,7 @@ export function crowd(F) {
       if (e.phase !== phase && !e.cue) { const { stagger } = e; changePhase(F, e, phase); if (e.broken) e.stagger = stagger; }
     }
     if (e.stun) { if (e.cue) clear(F, e, e.cue); continue; }
-    if ((F.frame + e.no) % LOOK === 0) e.sees = dist(e, p) < 24 && F.visible(e, p);
+    if ((F.frame + e.no) % LOOK === 0) { const d = dist(e, p); e.sees = d < (e.mode === 'chase' || e.mode === 'notice' ? 21 : e.sight) && F.visible(e, p); }
     if (e.cue) { advance(F, e, e.cue); continue; }
     if (e.driven) { driven(F, e); continue; }
     if (e.mode !== 'chase') {

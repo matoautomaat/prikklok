@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import test from 'node:test';
 import { makeGround, BEACONS, WAYS } from './_storm_ground.mjs';
 import { play, replay } from './_storm_play.mjs';
-import { stormPath } from '../../web/sky/storm/rules/path.js';
+import { stormPath, PIECE } from '../../web/sky/storm/rules/path.js';
 import { checkPiece } from '../../web/sky/storm/rules/check.js';
 import { spawn, living, scatter, drive } from '../../web/sky/storm/rules/crowd.js';
 import { addLine, route, near, possible } from '../../web/sky/storm/rules/lines.js';
@@ -85,7 +85,7 @@ test('every piece played again gives the same run, to the last digit', () => {
     for (const [i, one] of pieces.entries()) {
       const r = replay(JSON.parse(JSON.stringify(one)), makeGround()); assert.equal(r.steps, one.steps);
       if (pieces[i + 1]) assert.deepEqual(JSON.parse(JSON.stringify(r.state)), JSON.parse(JSON.stringify(pieces[i + 1].state)), `piece ${i} of seed ${seed}`);
-      assert.ok(one.tape.length < 126000, 'six parts at most: ' + one.tape.length);
+      assert.ok(one.tape.length < 63000, 'three parts at most: ' + one.tape.length);
     }
   }
 });
@@ -93,11 +93,11 @@ test('every piece played again gives the same run, to the last digit', () => {
 test('the server refuses a piece that is too long for the clock, too big, or claims an end', () => {
   const P = make(); const state = cut(P.F, P.W); for (let i = 0; i < 900; i++) P.advance({ x: 0, z: 1 }); const tape = P.piece(), bad = e => e.code === 'bad', fresh = () => ({ C: makeGround(), state: JSON.parse(JSON.stringify(state)), tape });
   assert.equal(checkPiece({ ...fresh(), seconds: 16 }).steps, 900); assert.equal(P.steps, 0);
-  assert.throws(() => checkPiece({ ...fresh(), seconds: 5 }), bad); assert.throws(() => checkPiece({ ...fresh(), ended: true }), bad); assert.throws(() => checkPiece({ ...fresh(), tape: 'A'.repeat(126001) }), bad);
+  assert.throws(() => checkPiece({ ...fresh(), seconds: 5 }), bad); assert.throws(() => checkPiece({ ...fresh(), ended: true }), bad); assert.throws(() => checkPiece({ ...fresh(), tape: 'A'.repeat(63001) }), bad);
 });
 
-test('a run may be cut in a quiet moment and must be after five minutes', () => {
-  const P = make(), F = P.F; for (let i = 0; i < 14399; i++) P.advance({}); assert.equal(P.due, false); P.advance({}); assert.equal(P.due, true); F.warnings.push({}); assert.equal(P.due, false); F.warnings.length = 0;
+test('a run may be cut in a quiet moment and must be after a minute and a half', () => {
+  const P = make(), F = P.F; for (let i = 0; i < PIECE * .8 - 1; i++) P.advance({}); assert.equal(P.due, false); P.advance({}); assert.equal(P.due, true); F.warnings.push({}); assert.equal(P.due, false); F.warnings.length = 0;
   P.piece(); cut(F, P.W); assert.equal(P.due, false);
 });
 

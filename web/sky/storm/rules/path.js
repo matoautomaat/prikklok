@@ -8,7 +8,7 @@ import { resume } from './cut.js';
 import { rng, hash } from '../../echo/rules/rand.js';
 
 const COUNT = ['lights', 'gems', 'coins', 'hits']; // only counted, never used by the rules of walking
-export const PIECE = 60 * 60 * 5; // the longest piece between two cuts: five minutes
+export const PIECE = 60 * 90; // the longest piece between two cuts: a minute and a half, so the server plays it again well within its 2 seconds
 // start: { x, y, z, yaw } · clock: the time of the moving things in the land (C) · state: from cut(), to go on from there
 export function stormPath({ C, W: live = null, player = newRunner('me'), start = null, clock = 0, seed = 1, stats, companions = [], state = null }) {
   const W = live || createRace({ course: C, runners: [player], countdown: 0 });

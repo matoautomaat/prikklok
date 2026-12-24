@@ -5,7 +5,7 @@ import { stormPath, PIECE } from './path.js';
 import { cut } from './cut.js';
 
 const bad = (code = 'bad') => { throw Object.assign(new Error(code), { code }); };
-export const PART = 21000, TAPE_MOST = PART * 6; // characters: one request holds a part (24 kB with everything round it), a piece at most six
+export const PART = 21000, TAPE_MOST = PART * 3; // characters: one request holds a part (24 kB with everything round it); the wildest piece is 51 000
 const SPARE = 5; // seconds a phone may be ahead of our clock
 
 // Where you may step into a run: on the island side of the bridge, at a walking or running speed.
