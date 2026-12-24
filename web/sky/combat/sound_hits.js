@@ -147,7 +147,7 @@ export const ELEMENTS = {
 
 // ---- how loud every layer is in the whole. Measured together: see tests/sky/realtime-hit-sound.test.mjs.
 export const MIX = {
-  tick: { cry: 0, body: .16 }, braced: { tock: .5, body: .2 }, light: { body: .5, ring: .34, cry: .46 }, spell: { body: .42, element: .5, cry: .5 },
+  tick: { cry: 0, body: .16 }, braced: { tock: 1.15, body: .4 }, light: { body: .5, ring: .34, cry: .46 }, spell: { body: .42, element: .5, cry: .5 },
   third: { body: .56, ring: .44, low: .46, cry: .56 }, heavy: { body: .6, ring: .46, low: .72, cry: .62 }, interrupt: { body: .5, low: .6, snap: .6, cry: .66 },
 };
 // Which calls belong to a blow: a small one, or the longer one when it really hurts.
@@ -185,7 +185,7 @@ export function hits(audio) {
   }
   function update(F, still) {
     if (!queue.length) return; const tap = open(); if (!tap) return; line(tap);
-    const n = F && F.t > 1 ? 1 : 2; for (let i = 0; i < n && queue.length; i++) { const [k, f] = queue.shift(); buffer(k, f); }
+    const t = performance.now(); do { const [k, f] = queue.shift(); buffer(k, f); } while (queue.length && performance.now() - t < 3); // never more than one over three thousandths of a second
   }
   function sound([key, make], vol, lag = 0, rate = 1) {
     const buf = buffer(key, make); if (!buf || !(vol > 0)) return false;
