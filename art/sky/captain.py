@@ -14,7 +14,7 @@ def seacap(H, p):
     short(H, p, True); f = lambda *a, **k: lathe(H, *a, c=(0, .004, -.008), tilt=-.07, **k); w = lambda t, i: .012 * np.cos(3 * t + .5) * (i in (2, 3))
     f([(.131, .162, 1.436), (.133, .165, 1.486)], 'hat2', k=28, shade=np.array([.9, 1.1])[:, None]); f([(.1345, .1665, 1.440), (.1355, .1675, 1.452)], 'gold', k=16); f([(.1355, .1675, 1.474), (.1365, .1685, 1.484)], 'gold', k=16)
     f([(.132, .163, 1.484), (.149, .179, 1.508), (.160, .191, 1.532), (.156, .187, 1.546), (.140, .170, 1.557), (.09, .11, 1.563), (.0, .0, 1.565)], 'hat', k=32, wave=w, shade=np.array([.74, .90, 1.04, 1.10, 1.14, 1.14, 1.12])[:, None])
-    a = np.radians(np.linspace(-58, 58, 7)); G = lambda d: np.array([[(np.sin(t) * .130, 1.447 + d, np.cos(t) * .160 - .008) for t in a], [(np.sin(t) * .142, 1.428 + d - .012 * np.abs(np.sin(t)), np.cos(t) * .160 + .056 * np.cos(t) ** .8 - .006) for t in a]]); H.sheet(G(.0), 'hat2', us=np.zeros(7), shade=1.0, face=(0, 1, 0)); H.sheet(G(-.005), 'hat2', us=np.zeros(7), face=(0, -1, 0), shade=.7)
+    a = np.radians(np.linspace(-58, 58, 7)); G = lambda d: np.array([[(np.sin(t) * .127, 1.459 + d, np.cos(t) * .155 - .008) for t in a], [(np.sin(t) * .142, 1.428 + d - .012 * np.abs(np.sin(t)), np.cos(t) * .160 + .056 * np.cos(t) ** .8 - .006) for t in a]]); H.sheet(G(.0), 'hat2', us=np.zeros(7), shade=1.0, face=(0, 1, 0)); H.sheet(G(-.005), 'hat2', us=np.zeros(7), face=(0, -1, 0), shade=.7)
     for x, y0, z0, y1, z1, w_ in ((0, 1.2610, .1480, 1.2060, .1350, .036), (.021, 1.2620, .1430, 1.2100, .1280, .033), (.041, 1.2660, .1270, 1.2200, .1130, .031), (.059, 1.2770, .1030, 1.2380, .0920, .028), (.074, 1.2960, .0730, 1.2640, .0670, .024)): # the silver beard, lock beside lock along the jaw
         for q in ((1, -1) if x else (1,)): H.lock([np.array([q * x, y0, z0]), np.array([q * x * 1.02, (y0 + y1) / 2, (z0 + z1) / 2 + .010]), np.array([q * x * .80, y1, z1])], w_ * 1.5, .009, tile='beard', form=(.9, 1., .9, .45), seg=4, key=x in (0, .041))
     if not H.far:
@@ -22,7 +22,7 @@ def seacap(H, p):
 head_hair.STYLE['seacap'] = seacap
 WHO, IDS = body_list.WHO, body_list.IDS
 WHO.clear(); WHO.update(c1=dict(cm=181, build='m', skin='#D9A074', neck=.049, size=round(181 / 162, 4), head=round((181 / 162) ** -.45, 4))); IDS[:] = ['c1']
-FACE = dict(c1=m(style='seacap', hair=tones('#8A8890', '#E2E2E8', .40), hatc='#2F6E70', beard=tones('#A6A6AE', '#EEF0F2', .42), beardc='#B2B2BA', browc='#7E7C86', stache=1, browt=6.2, old=1, iris=['#23485E', '#5C94B0', '#B8DEEA'], eye=(.0472, 1.3448, .0264, .0208), round=.9, tilt=-.08, browtilt=-.15, jaw=1.08, point=.5, blushk=.62, laugh=1, cheek=.004))
+FACE = dict(c1=m(style='seacap', hair=tones('#8A8890', '#E2E2E8', .40), hatc='#2F6E70', beard=tones('#A6A6AE', '#EEF0F2', .42), beardc='#B2B2BA', browc='#7E7C86', stache=1, browt=6.2, old=1, iris=['#23485E', '#5C94B0', '#B8DEEA'], eye=(.0472, 1.3448, .0264, .0208), round=.9, tilt=-.08, browtilt=1.1, jaw=1.08, point=.5, blushk=.62, laugh=1, cheek=.004))
 for i, (k, p) in enumerate(FACE.items()): # as in village.py
     e = p['eye']; p['eye'] = (e[0], e[1], e[2] * 1.03, e[3] * 1.08); b = WHO[k]; p.update(id=k, skin=b['skin'], neck=b['neck'] / b['head'], seed=911 + i * 7, mouth_y=(p['my'] - p['long'] * .55) * 1000); s = hexa(b['skin'])
     p['shade'] = tuple(a * f for a, f in zip(s, (.90, .765, .72))); p['line'] = tuple(a * f for a, f in zip(s, (.56, .36, .32))); p['brows'] = p.get('browc') or mix(p['hair'][2], p['hair'][0], .45)
