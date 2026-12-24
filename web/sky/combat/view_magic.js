@@ -167,7 +167,7 @@ export function magicView(scene, you, ink) {
       shell.position.set(p.x, p.y + .89, p.z);
       shell.scale.setScalar(1.07 + wave * .08); wave = max(0, wave - dt * 2);
     }
-    const dash = !!events.find(e => e.type === 'dodge' && e.skill);
+    const dash = !!events.find(e => e.type === 'dodge' && e.skill && e.skill !== 15 && e.skill !== 21);
     if (dash) fading = .24;
     fading = F ? max(0, fading - dt) : 0;
     for (let i = 0; i < 2; i++) {
@@ -184,7 +184,7 @@ export function magicView(scene, you, ink) {
     }
     if (!F) return;
     for (const s of F.warnings) drawField(s, p, t, low);
-    for (const s of F.fields) drawField(s, p, t, low);
+    for (const s of F.fields) if (!s.kind2) drawField(s, p, t, low); // SPELLS-1: those have their own picture
     if (h.overcharge) {
       point.set(p.x, p.y + .16, p.z);
       top.set(p.x + sin(t * 15) * .48, p.y + 1.67, p.z + cos(t * 15) * .48);

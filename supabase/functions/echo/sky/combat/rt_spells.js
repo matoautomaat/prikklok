@@ -1,6 +1,7 @@
 // What the eighteen spells do in a fight. Prices, powers and ranks: echo/rules/spells.js. No picture, no clock: the same
 // calls replay on the server, every choice comes from the fight itself. Every beat of every spell is one event, `spell`:
 // {skill, rank, stage, yaw, targets: [ids], at}. stage: wind, start, pulse, peak, land, break, end.
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { SPELLS, BREATH, priceOf } from '../echo/rules/spells.js';
 import { SKILLS } from './rt_skills.js';
 import { DT, clamp, contains, disc, dist, emit, lane, spot, tick, trace, turn, yawTo } from './rt_space.js';
@@ -232,7 +233,7 @@ const STEPS = {
       emit(F, 'dodge', p, { element: 'wind', skill: 21, yaw: a.yaw });
     }
     if (n <= s.wind || n > 11) return;
-    const k = (n - s.wind) / 9, dest = spot(a.from, a.yaw, a.far * (1 - (1 - k) ** 2));
+    const k = (n - s.wind) / 9, dest = spot(a.from, a.yaw, a.far * (1 - (1 - k) * (1 - k)));
     const q = trace(F, p, yawTo(p, dest), Math.min(1.6, dist(p, dest)), h.land ?? p.y);
     p.x = q.x; p.z = q.z; p.vx = p.vz = 0; if (p.ground) p.y = q.y;
     const gone = dist(a.from, p);

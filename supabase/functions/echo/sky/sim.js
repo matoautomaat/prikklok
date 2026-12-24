@@ -1,5 +1,6 @@
 // WOK WARS: the rules. No graphics in here, so it runs just as well in a test
 // or (later) on a server. Runners are upright cylinders; every step is 1/60 s.
+import { Math } from './combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { makeCourse } from './places.js';
 import { poseCourse, popping, solidAt, there, rng, STREAM, BANK, PACE } from './kit.js';
 
@@ -544,7 +545,7 @@ function leap(W, p, s, two) {
   const j = P.JUMP, g = P.G; let T = 0;
   for (let i = 0; i < 2; i++) {
     solidAt(s, W.t + (T || 0.6), spotAt); const h = spotAt.y - p.y;
-    if (two) { const u = P.JUMP2 ** 2 - 2 * g * (h - j * j / g / 2); if (u < 0) return 0; T = j / g + (P.JUMP2 + Math.sqrt(u)) / g; }
+    if (two) { const u = P.JUMP2 * P.JUMP2 - 2 * g * (h - j * j / g / 2); if (u < 0) return 0; T = j / g + (P.JUMP2 + Math.sqrt(u)) / g; }
     else { const u = j * j - 2 * g * h; if (u < 0) return 0; T = (j + Math.sqrt(u)) / g; }
   }
   const rad = s.kind === 'cyl' ? s.r : Math.min(s.hx, s.hz);

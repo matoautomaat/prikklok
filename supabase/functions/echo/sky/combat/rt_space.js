@@ -1,5 +1,6 @@
 // Fixed 60 Hz. All yaw angles face +Z at zero. Feet, not bounding circles, decide hits:
 // if a player can stand outside the visible edge they are clear.
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 export const DT = 1 / 60;
 export const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
 export const dist = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);

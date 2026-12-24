@@ -1,3 +1,4 @@
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { BY_ID } from '../echo/rules/species.js';
 import { broken, firm, guarded, opened, zap } from './rt_nature.js';
 import { smart, fell, last } from './rt_brain.js'; // BRAIN
@@ -102,7 +103,7 @@ function slide(F, e) {
   const s = e.shove; if (!s) return;
   if (e.lift > 0 || e.cue && !e.stun && e.cue.t >= e.cue.duration * e.cue.lock) { e.shove = null; return; }
   // Fast at first, then it finds its feet.
-  const k = Math.min(1, DT / s.time), step = s.left * (1 - (1 - k) ** 2);
+  const k = Math.min(1, DT / s.time), step = s.left * (1 - (1 - k) * (1 - k));
   const q = trace(F, e, s.yaw, step + BODY), room = dist(e, q) - BODY;
   if (room < step - 1e-6) { e.shove = null; return; }
   Object.assign(e, trace(F, e, s.yaw, step));

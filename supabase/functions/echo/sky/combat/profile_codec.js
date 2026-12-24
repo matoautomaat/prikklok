@@ -1,5 +1,6 @@
 // One fixed-step input per frame. The client plays the same quantized values as
 // the referee. No positions, velocities, hit results or independent dodge headings.
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { MAX_STEPS } from './rules.js';
 import { HELP, HOLD } from './rt_nature.js';
 import { LAST } from '../echo/rules/spells.js';

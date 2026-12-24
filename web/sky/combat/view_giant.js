@@ -9,7 +9,7 @@ import { giantSound } from './sound_giant.js';
 import wing from './view_giant_wing.js';
 
 const { sin, cos, PI, min, max, random, hypot } = Math, TAU = PI * 2, V = () => new T.Vector3();
-const KINDS = { donderwiek: wing };
+const KINDS = { donderwiek: wing }, OWN = new Set(['phase', 'death', 'impact', 'weak', 'weakhit', 'shut', 'stuck', 'clasp', 'bonk', 'guard', 'seam', 'shaken']);
 export const giantOf = e => KINDS[e?.boss];
 const clamp = x => min(1, max(0, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 
@@ -81,11 +81,13 @@ export function createGiants({ ink, camera, cam, floor, beast, audio }) {
   }
 
   function cue(ev) {
-    const e = ev.from?.boss ? ev.from : ev.source?.boss ? ev.source : ev.to?.boss ? ev.to : ev.boss ? ev : null, G = giantOf(e); if (!G) return; const B = beast(e); if (!B?.body) return; const s = state(B, e);
+    // -> true: nothing else has to answer this
+    const e = [ev.from, ev.source, ev.to, ev].find(q => q?.boss && giantOf(q)), G = giantOf(e); if (!G) return false; const B = beast(e); if (!B?.body) return false; const s = state(B, e);
     if (ev.type === 'phase') s.roar = 1.7;
     if (ev.type === 'impact' && ev.from === e && ev.shape) { const k = { id: e.cue?.id, shape: ev.shape, t: 0, life: .55, seed: random() * 9, n: s.strikes.length }; s.strikes.push(k); G.lands?.(K, B, e, s, k); }
     if (ev.type === 'weakhit') s.jolt = 1;
     G.cue?.(K, B, e, s, ev);
+    return OWN.has(ev.type);
   }
 
   function flakesDraw(dt) {

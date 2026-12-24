@@ -6,6 +6,7 @@ import { SHAFT } from '../moves.js';
 import { DT } from './rt_space.js';
 import { TIMING } from './rt_hero.js';
 import { BY_ID } from '../echo/rules/species.js';
+import { POSE, BONES, LASTING } from './spell_pose.js'; // SPELLS-1
 
 const { sin, cos, exp, min, max, abs, sqrt, hypot, atan2, PI } = Math;
 const V = (...a) => new T.Vector3(...a), Q = () => new T.Quaternion(), X = V(1, 0, 0), Y = V(0, 1, 0), Z = V(0, 0, 1);
@@ -173,6 +174,7 @@ function ranged(row, family, a, t) {
   return snap;
 }
 
+const tools = { smooth, clamp, mix, turn, align, X, Y, Z, V: V() }; // SPELLS-1
 export function createPose() {
   const current = new Float64Array(guard), from = new Float64Array(guard);
   const look = [0,0,0];
@@ -220,7 +222,7 @@ export function createPose() {
         t = stop + x * (.05 + .95 * smooth((x - hold) / min(.1, rest - hold)));
       }
       if (!swinging) {
-        casting(current, a, t);
+        if (POSE[a.skill]) POSE[a.skill](current, a, t, tools); else casting(current, a, t); // SPELLS-1
         blend(current, from, smooth(t / min(.075, max(.046, a.contact * .68))));
       } else if (bow || book || staff) {
         pull = ranged(current, family, a, t);
@@ -241,6 +243,7 @@ export function createPose() {
     } else {
       blend(current, from, smooth(age / .193));
     }
+    for (const f of LASTING) f(fight, current, time, dt); // SPELLS-1
     draw = mix(draw, pull, 1 - exp(-dt * (pull > draw ? 69 : 32)));
 
     const [, blade, pitch, theta, elev, reach, spin, fold, bank, shift, drop, step, free, raise, guardReach] = current;
@@ -282,7 +285,7 @@ export function createPose() {
     arm(B, 'r', w, mix(theta - trail, -.42, beaten), mix(elev + .099 * hurt, -.62, beaten),
       mix(reach, .7, beaten), mix(blade - trail, -.1, beaten), mix(pitch + .089 * bump, -1.35, beaten), !book, family === 'gauntlets');
     arm(B, 'l', w, mix(free + .68 * low, .3, beaten), mix(raise + .45 * low, -.95, beaten),
-      mix(guardReach, .8, beaten), .59 - .52 * spin, .32, dual || shield || bow && draw > .01, family === 'gauntlets');
+      mix(guardReach, .8, beaten), .59 - .52 * spin, .32, (dual || shield) && !(a && POSE[a.skill]) || bow && draw > .01, family === 'gauntlets');
     // The shield arm: elbow forward, forearm across the body, so what is strapped to it covers the chest. A stroke
     // opens it a little; only a spell or a drawn bow needs the whole arm.
     cover = mix(cover, !shield || beaten || a && !swinging || bow && a ? 0 : swinging ? .8 : 1, 1 - exp(-dt * 19));
@@ -296,6 +299,7 @@ export function createPose() {
       align(B.upperarm_l, B.forearm_l.position, hand.set(.29, -.17, -.81), draw);
       align(B.forearm_l, B.hand_l.position, hand.set(-.65, .49, .81), draw);
     }
+    if (a && !swinging && BONES[a.skill]) BONES[a.skill](B, a, elapsed, w, tools); // SPELLS-1
   }
 
   function pose(f, extra, dt, o = {}) {

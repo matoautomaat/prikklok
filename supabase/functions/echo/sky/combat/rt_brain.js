@@ -1,5 +1,6 @@
 // How a wild animal thinks: where it stands, what it does next, and whose turn it is. No clock, no picture;
 // every choice comes from F.rand, so the server plays the same fight.
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { GIANTS, KITS } from './rt_kits.js';
 import { DT, clamp, dist, spot, trace, turn, yawTo, emit } from './rt_space.js';
 

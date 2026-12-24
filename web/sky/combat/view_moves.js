@@ -122,7 +122,7 @@ export function createMoves() {
     return s;
   }
   // On top of the gait, under what a blow does to it (view_impact.js puts its own layer round this one).
-  function hook(s) { const now = s.B.touch, was = now?.moves ? now.was : now, f = (M, dt, mood) => { mood = was ? was(M, dt, mood) || mood : mood; if (!s.off) layer(s, M, dt); return mood; }; f.moves = true; f.was = was; s.f = f; s.tick = age; s.B.touch = f; }
+  function hook(s) { const now = s.B.touch, was = now?.moves ? now.was : now, f = (M, dt, mood) => { mood = was ? was(M, dt, mood) || mood : mood; if (!s.off && s.f === f) layer(s, M, dt); return mood; }; f.moves = true; f.was = was; s.f = f; s.tick = age; s.B.touch = f; }
   function layer(s, M, dt) {
     s.tick = age; const { B, e } = s, K = kindOf(B), A = M.act, own = B.what === '' || B.what === 'idle' || !B.now;
     const want = !(e.hp > 0) || e.stun > 0 || e.broken > 0 || e.peaceful ? 0 : own ? 1 : B.what === 'recover' ? 0 : .3; s.on += (want - s.on) * min(1, dt * (want ? 7 : 12)); const w = s.on; if (w < .01) return;

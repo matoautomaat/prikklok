@@ -1,5 +1,6 @@
 // What one kind of animal has that another has not: a guard, a soft side, what a strong blow in its recovery does.
 // Pure data and small tests. No clock, no picture: the same calls replay on the server.
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { turn, yawTo, emit } from './rt_space.js';
 
 export const COUNTER = .55; // after a blow has fallen nobody warns again for this long: room for one safe cut

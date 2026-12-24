@@ -9,7 +9,7 @@ import { beginCombat, beginOpen } from './profile_record.js';
 import { createCombatView } from './view.js';
 import { createController } from './controller.js';
 import { ready } from './view_ready.js';
-import { combatFraming } from './framing.js';
+import { combatFraming, threat, steer } from './framing.js';
 import { createHud } from './interface.js';
 import { createJournal } from './journal.js';
 import { createWaiting } from './waiting.js';
@@ -28,6 +28,7 @@ const distance = (a, b) => Math.hypot(a.x - b.x, a.z - b.z);
 const valid = y => Number.isFinite(y) && y > -1e5;
 const locate = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const DRAW = { bow: 10, staff: 8, book: 7 }, WEAPON = 2.75; // metres a first blow reaches
+const SOFT = 10, BRAWL = .8; // HANDS: how quickly the lens takes up a turn; how much further things are simplified in a fight (world.js)
 const IDLE = 10, AWAY = 4; // seconds without a hand on the game: a fight ends, and no red one begins
 const LAST = 20 * 60; // the last twenty seconds are announced
 
@@ -40,7 +41,7 @@ export function createHunt(context) {
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
   const models = new Map(), prev = new Map(), events = [], owned = new Set();
   const view = createCombatView({ ...context, floor, beast: e => models.get(e.id) || parts.pack?.at(e.id) || undefined }); // who walks with you helps with its own body
-  let preparing = false, previousPriority;
+  let preparing = false, began = 0, brawl = 0, spin = 0, previousPriority;
   let F = null, duel, encounter, active = false, disposed = false, ending = false, resolve, checkpoint, lastPitch, previousShake;
   let next, cursor = null, options, slow = 0, cooldown = 0, intro = 0, showLoot, training, quiet = 0;
   const refresh = () => { options = { stats: statsOf(hero()), low: false, reduced: settings.reduced, aim: null }; };
@@ -150,7 +151,7 @@ export function createHunt(context) {
     tickets.used(ticket);
     const cp = p.last || (land === 'peak' ? C.checkpoints[p.cp] : p);
     checkpoint = { x: cp.x, y: cp.y, z: cp.z, yaw: cp.yaw ?? p.yaw };
-    active = true; ending = false; F = duel.F; next = null; intro = 0; quiet = mine ? 1 : 0; waitFor = 0;
+    active = true; ending = false; F = duel.F; next = null; intro = spin = 0; framing.clear(); quiet = mine ? 1 : 0; waitFor = 0;
     lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
     open = { list: l, first, home: first.home.id, told: 0 }; encounter = { wild: first.wild, B: first.B };
     for (const o of l) { parts.wild.hold(o.wild.id); o.anger = null; o.inCombat = true; models.set(o.wild.id, o.B); o.B.lookAt(null).walk(0); o.b.off = true; }
@@ -170,7 +171,7 @@ export function createHunt(context) {
     catch (e) { duel = null; if (e?.code === 'old') { tickets.used(ticket); line.renew(); } else lair.rest(1); return false; }
     tickets.used(ticket); lair.begun();
     checkpoint = { x: g.stand.x, y: g.stand.y, z: g.stand.z, yaw: g.stand.yaw }; // beaten: you stand in its lair again, and can go on at once
-    active = true; ending = false; F = duel.F; next = null; intro = 0; quiet = mine ? 1 : 0; waitFor = 0;
+    active = true; ending = false; F = duel.F; next = null; intro = spin = 0; framing.clear(); quiet = mine ? 1 : 0; waitFor = 0;
     lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
     const B = parts.resto.lair.take(g.id); B.lookAt(null).walk(0).fade(1); B.root.visible = true; if (B.what === 'bow') B.do('idle'); models.set(g.id, B);
     open = { list: [], home: null, giant: g }; encounter = { giant: g.id };
@@ -197,7 +198,7 @@ export function createHunt(context) {
   function exercise() {
     settle(true);
     duel = yard.begin({ W: context.W, player: p, stats: options.stats });
-    active = true; ending = false; F = duel.F; next = null; intro = 0; quiet = 1; waitFor = 0;
+    active = true; ending = false; F = duel.F; next = null; intro = spin = 0; framing.clear(); quiet = 1; waitFor = 0;
     lastPitch = cam.pitch; previousShake = cam.shake; cam.near = null;
     open = { list: [], home: null, practice: true }; encounter = { practice: duel };
     for (const e of F.enemies) models.set(e.id, yard.body(e.id));
@@ -379,8 +380,8 @@ export function createHunt(context) {
       if (disposed) { duel.retreat().catch(() => {}); return; }
       // A downloaded model can still be masked while its shader compiles.
       // Queue taps but hold the fight clock until both actors have appeared.
-      preparing = true; previousPriority = n.B?.root.userData.first;
-      F = duel.F; next = null; intro = 0; ending = false; quiet = 0;
+      preparing = true; began = performance.now(); previousPriority = n.B?.root.userData.first;
+      F = duel.F; next = null; intro = spin = 0; framing.clear(); ending = false; quiet = 0;
       for (const e of F.enemies) {
         const B = models.get(e.id) || createBody(e); B.root.userData.first = true; B.root.visible = true; B.lookAt(null).walk(0).fade(1); B.do('idle');
       }
@@ -493,29 +494,30 @@ export function createHunt(context) {
   }
   const framing = combatFraming(), follow = { C, still: true, lookX: 0, lookY: 0 };
   function camera(dt, L) {
-    const e = F.target || F.primary, d = distance(me, e);
+    // HANDS: the lens turns for whoever is about to hit you, just far enough to see it (framing.js)
+    const e = F.target || F.primary, d = distance(me, e), danger = threat(F), seen = danger || F.target;
     intro += dt;
-    if (L.lookX || L.lookY) quiet = 1.45; else quiet = Math.max(0, quiet - dt);
+    if (L.lookX || L.lookY) quiet = 1.2; else quiet = Math.max(0, quiet - dt);
     if (!quiet) {
-      const delta = turn(locate(me, e) - cam.yaw), target = F.locked || intro < 1 || e.boss && d > 5;
-      // Keep a close boss near our forward line. A wide dead zone can
-      // leave the lens behind the temple spire after a charge crosses us.
-      const slack = e.boss ? .22 : w.camera.aspect < .85 ? .4 : .85;
-      const adjust = target ? delta : Math.sign(delta) * Math.max(0, Math.abs(delta) - slack);
-      const limit = (e.boss && d > 6 ? 3 : 2.2) * dt;
-      if (d > 1.6) cam.yaw = turn(cam.yaw + Math.max(-limit, Math.min(limit, adjust * dt * 4)));
+      const adjust = steer({ e, danger: intro > 1 && danger, me, yaw: cam.yaw, now: cam.now, fov: w.camera.fov, aspect: w.camera.aspect, tight: F.locked || intro < 1 || e.boss && d > 5 });
+      const limit = e.boss && d > 6 ? 3 : danger && danger !== e ? 2.8 : 2.2;
+      // It sets off and stops softly, never with a jerk.
+      spin += ((d > 1.6 || danger && danger !== e ? Math.max(-limit, Math.min(limit, adjust * 4)) : 0) - spin) * (1 - Math.exp(-SOFT * dt));
+      cam.yaw = turn(cam.yaw + spin * dt);
       cam.pitch += ((F.primary.boss ? .62 : .65) - cam.pitch) * (1 - Math.exp(-4 * dt));
-    }
+    } else spin = 0;
     cam.shake = previousShake && settings.shake;
     // Close enough to read the paw of a small animal on a phone; further away as it goes further. Your own zoom counts.
     framing.dist = ((F.primary.boss ? 12 : 6) + Math.min(d, 12) * .46 + (w.camera.aspect < .85 ? 2 : 0)) * Math.max(.8, Math.min(1.35, cam.zoom || 1));
-    framing.focus = F.target && models.get(F.target.id)?.root.position;
-    framing.boss = !!F.target?.boss;
+    framing.watch(seen && models.get(seen.id)?.root.position, seen?.yaw || 0, danger ? .45 * (danger.size || 1) : 0, !!seen?.boss, dt);
     cam.view = framing; follow.lookX = L.lookX; follow.lookY = L.lookY; follow.zoom = L.zoom || 0;
     cam.follow(me, dt, follow);
   }
   function frame(dt, a, L) {
     cooldown = Math.max(0, cooldown - dt);
+    // HANDS: a fight costs strokes: on a phone what stands further off takes its light form sooner as long as it lasts.
+    const wish = active && w.tier !== 'high' ? BRAWL : 0;
+    if (brawl !== wish) w.brawl = brawl = wish > brawl ? Math.min(wish, brawl + dt) : Math.max(wish, brawl - dt * .5);
     look(dt); moods.update(!active && !blocked(), parts.wild?.list.values() || [], aggro.mood, p);
     if (!active) {
       if ((slow -= dt) <= 0) { slow = .12; cursor = nearby(); if (owed && !store.unsettled) owed = false; if (!active) line.saved(owed); }
@@ -549,8 +551,8 @@ export function createHunt(context) {
       return;
     }
     // No blow before you can see where it goes. Never for long: a slow card gets its marks a moment later.
-    if (intro < 4 && view.waiting()) return;
-    preparing = false;
+    if (intro < 4 && performance.now() - began < 4000 && view.waiting()) return;
+    preparing = false; controller.latest();
   }
   older();
   return { meet, move, step, frame, presented, train, challenge, back, bosses, get on() { return active; }, get live() { return active || !!loose; }, get paused() { return preparing || journal.open || ending; },
@@ -560,6 +562,6 @@ export function createHunt(context) {
       view.pose(F, X, dt, options);
     },
     stop() { if (open) halfway(); resolve?.({ how: 'left' }); },
-    dispose() { disposed = true; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); journal.dispose(); moods.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
+    dispose() { disposed = true; w.brawl = brawl = 0; this.stop(); if (spare) beasts.free(spare.B); off(); controller.dispose(); journal.dispose(); moods.dispose(); hud.dispose(); yard?.dispose(); view.dispose(); line.dispose(); },
   };
 }

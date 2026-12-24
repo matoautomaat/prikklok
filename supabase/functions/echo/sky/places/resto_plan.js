@@ -1,6 +1,7 @@
 // CHEN'S GARDEN in real size: the measured plan of the house and its rooms. Everybody reads it, nobody copies numbers out of it.
 // Taken from the view from above (one metre = one metre) and four 360-degree pictures. Metres of the site: x east (to the road), z south
 // (to the garden), y up; 0,0,0 is the car park right before the middle of the front. AT says where that point stands in the world.
+import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
 export const AT = { x: -4.5, y: 0.4, z: 90, yaw: 0 };
 export const K = 1.25;                                        // the house is this much bigger than the real one: every place in it, so the walkways are wide; people and furniture keep their real size
 export const FLOOR = 0.15, CEIL = 3.6;                        // floor and ceiling of the rooms

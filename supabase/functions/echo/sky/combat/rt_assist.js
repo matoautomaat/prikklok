@@ -1,5 +1,6 @@
 // What the companions do by themselves while you fight. No renderer, no clock: the same calls replay on the server.
 // The first one that walks with you answers what YOU do; the others help on their own beat.
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { BY_ID } from '../echo/rules/species.js';
 import { disc, dist, emit, yawTo, turn, contains } from './rt_space.js';
 import { field, hit, heal } from './rt_hits.js';

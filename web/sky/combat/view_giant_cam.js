@@ -3,7 +3,7 @@
 const { atan2, tan, sin, cos, min, max, exp, PI } = Math;
 export const LENS = { wide: { dist: 10.4, pitch: .33 }, tall: { dist: 11, pitch: .4 } };
 export function giantLens(camera, cam) {
-  let high = 0;
+  let high = 0, on = 0;
   return {
     // top: how high the giant reaches above the ground you stand on; d: how far away it stands. Returns what cam.view wants.
     aim(view, dt, d, top, quiet) {
@@ -12,8 +12,9 @@ export function giantLens(camera, cam) {
       const dist = (L.dist + max(0, 4.5 - d) * .5) * zoom, rise = sin(L.pitch) * dist, back = cos(L.pitch) * dist, eye = 1.35 + rise, half = (camera.fov || 50) * PI / 360;
       const feet = atan2(eye + .1, back - .5), head = atan2(high * 1.04 - eye, back + d); // under and above the horizon of the lens
       const middle = min(feet - half * .86, max(feet - half * .9, (feet - head) / 2)); // your own feet are never given up: then its crest may touch the edge
-      view.dist = dist; view.look = rise + tan(L.pitch) * 3 - tan(middle) * (back + 3) - .7; return view;
+      on = min(1, on + dt * 1.6);
+      view.dist = dist; view.look = on * on * (3 - 2 * on) * (rise + tan(L.pitch) * 3 - tan(middle) * (back + 3) - .7); return view;
     },
-    reset() { high = 0; },
+    reset() { high = on = 0; },
   };
 }

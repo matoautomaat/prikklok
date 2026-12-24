@@ -1,4 +1,5 @@
 // The five that carry only yourself: rise, glide, dive and the short jump. What the other spells do: rt_spells.js.
+import { Math } from './rt_exact.js'; // SPEED: the same last digit on every phone
 import { DT, clamp, disc, dist, emit, spot, trace, yawTo } from './rt_space.js';
 import { strikeArea } from './rt_hits.js';
 
