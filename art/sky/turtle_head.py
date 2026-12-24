@@ -119,7 +119,7 @@ def head():
     b.add(mane_.bit(1.0, 'mane'))
     for p, w in tufts(np.random.default_rng(11)): b.add(lock(p, w, 1.7, 'mane'))
     e = EARC; c, s = math.cos(.62), math.sin(.62); R = np.array([[c, 0, -s], [0, 1, 0], [s, 0, c]]).T; F = A(c, .0, s)
-    b.add(ell(at(*(e + F * 1.6 + A(0, -.2, 0))), (2.4, 3.3, 3.2), 1.0, 'cut', R.T), ell(at(*e), (1.55, 3.7, 3.5), .7, 'ear', R.T), ell(at(*(e + F * 1.55 + A(0, -.1, 0))), (1.55, 2.95, 2.75), .40, 'earcut', R.T))
+    b.add(ell(at(*(e + F * 1.6 + A(0, -.2, 0))), (2.4, 3.3, 3.2), 1.0, 'cut', R.T), ell(at(*e), (1.45, 3.75, 3.45), 1.1, 'ear', R.T), ell(at(*(e + F * 1.6 + A(.25, -.95, -.25))), (1.75, 3.35, 2.75), .45, 'earcut', R.T))
     return b
 def soft(P, N, k=.58):
     """the light on the mane is mostly that of the whole mane and not of every lock: hair, no carved wood"""
