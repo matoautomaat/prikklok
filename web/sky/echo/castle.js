@@ -173,11 +173,11 @@ function createStory(X) {
     // middle of the motion, sometimes over two metres from the platform.
     if (a?.move) a = solidAt(a, (X.W?.t ?? real) + 0.4, landing);
     const d = a && rested > 0.12 ? wrap(atan2(a.x - p.x, a.z - p.z) - cam.yaw) : 0; let to = clamp(d * 3.2, -2.4, 2.4);
-    if (!still && g && !busy && !film && !inside && !mine) for (const T of [Q.A, Q.B]) { // you move close along a great tower: the lens swings to its outside, not against the stones
+    if ((!still && g || p.sinking) && !busy && !film && !inside && !mine) for (const T of [Q.A, Q.B]) { // you move close along a great tower: the lens swings to its outside, not against the stones
       const x = T.x - p.x, z = T.z - p.z, l = hypot(x, z); if (l > T.r + 7 || l < T.r || p.y > T.y - 1.5 || p.y < 3) continue; const e = wrap(cam.yaw + PI - atan2(x, z)), k = clamp((1.75 - abs(e)) / 0.5) * clamp((T.r + 7 - l) / 2); to = (e < 0 ? -1 : 1) * 1.9 * k;
     }
     // Let the player keep their take-off heading through the jump.
-    turning = g ? calm(turning, to, dt, 9) : 0; if (abs(turning) > 0.004 && !mine && !busy && !film && !inside) cam.yaw = wrap(cam.yaw + turning * dt);
+    turning = g || p.sinking ? calm(turning, to, dt, 9) : 0; /* sliding down a tower is no jump: there the lens may turn */ if (abs(turning) > 0.004 && !mine && !busy && !film && !inside) cam.yaw = wrap(cam.yaw + turning * dt);
   }
 
   // ------------------------------------------------------------ every picture
@@ -196,7 +196,7 @@ function createStory(X) {
     X.sound?.loop?.('cs_snore', F && told('dragon') && at.y > F2 - 2 ? 'snore' : null, { at: [D.x, D.y + 1, D.z], reach: 6 });
     { // from the grass you see the castle; in a long fall the lens looks along with you
       up_ = max(0, up_ - dt); const dx = Q.RC[0] - at.x, dz = Q.RC[1] - at.z, a = abs(wrap(atan2(dx, dz) - cam.yaw)), l = hypot(dx, dz), low = clamp((5 - at.y) / 2), to = clamp((1.25 - a) / 0.6) * clamp((l - 34) / 16) * low, still_ = hypot(p.vx, p.vz) < 1.2 ? 1 : 0.8, hand = clamp((0.55 - cam.pitch) / 0.2);
-      const rise = Math.atan2(F0 + 14 - at.y, l) * 0.58 - 0.06; cam.sky = room > 0.1 || busy || film ? 0 : p.breeze ? 0.14 : up_ > 0 ? cam.pitch + min(0.42, Math.atan2(F0 + 6 - at.y, l) * 0.72) : p.ground || p.y < 6 && p.vy > -12 ? max(0, cam.pitch + min(0.25, rise)) * to * still_ * hand : -0.3 * clamp((-p.vy - 13) / 9);
+      const rise = Math.atan2(F0 + 14 - at.y, l) * 0.58 - 0.06; cam.sky = room > 0.1 || busy || film ? 0 : p.breeze ? 0.14 : up_ > 0 ? cam.pitch + min(0.42, Math.atan2(F0 + 6 - at.y, l) * 0.72) : p.ground || p.y < 6 && p.vy > -12 ? max(0, cam.pitch + min(0.25, rise)) * to * still_ * hand * (cam.home ? 0 : 1) /* in a home (habitat.js) you look at who lives there, not at the towers */ : -0.3 * clamp((-p.vy - 13) / 9);
     }
     guide(dt); offers(); balloons(dt); shoot(dt); if (busy === 'braid') cam.orbit?.({ x: 0.0018 * 60 * dt * 6, y: 0 }, dt);
   }

@@ -323,7 +323,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
   const meter = G.meter = createMeter({ about: () => ({ tier: w.tier, step: pace.step, mode: pace.mode, lean: w.look.lean || 0, w: win.innerWidth, h: win.innerHeight, dpr: Math.round((win.devicePixelRatio || 1) * 100) / 100, px: w.renderer.domElement.width }) }); meter.lost(life.why);
   // During a ride the physical runner stays at the station. Its speed alone
   // cannot tell us whether the camera, vehicle or controls are active.
-  const ease = () => frameMode(save.settings.saver || G.warm, state, scene || parts.resto?.busy || parts.village?.busy, G.still, G.push, real - (G.sign || 0));
+  const ease = () => frameMode(save.settings.saver || G.warm, state, scene || parts.resto?.busy || parts.village?.busy, p.ground?.move || p.ground?.spin || parts.resto?.race?.on ? 0 : G.still, G.push, real - (G.sign || 0));
   const doing = () => (state !== 'play' ? state : scene ? 'scene' : G.area?.key || 'play');
   const tellHow = () => { const r = meter.report(); if (r && store?.can?.('perf')) store.do('perf', r).catch(() => {}); };
   function frame(ms) { // one picture that fails is no more than that; forty in a row is a screen that stands still, and then the game is built again
