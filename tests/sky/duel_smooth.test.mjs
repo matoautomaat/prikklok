@@ -79,3 +79,11 @@ test('beside a signpost to the ship: it never stands between the lens and one of
     if ([-0.5, 0.5].some(e => { const tx = S.x + S.ux * S.gap * e - c.x, tz = S.z + S.uz * S.gap * e - c.z, u = Math.max(0, Math.min(1, ((q.x - c.x) * tx + (q.z - c.z) * tz) / (tx * tx + tz * tz))); return u < 0.97 && Math.hypot(q.x - c.x - tx * u, q.z - c.z - tz * u) < 0.6; })) bad++; d.stop(); d.dispose(); }
   assert.equal(bad, 0, `${bad} of ${n} fights behind a signpost`);
 });
+
+test('on a phone the far land is drawn lighter while you fight, softly, and as it was afterwards', async () => {
+  for (const [tier, most] of [['medium', 0.7], ['high', 0]]) {
+    const w = { ...world(), look: { ...look, tier } }, seen = []; Object.defineProperty(w, 'hush', { set(v) { seen.push(v); }, get() { return seen.at(-1) ?? 0; } });
+    const d = make(w), end = d.play({ seed: 3, mine: [mine], theirs: [foe], at: { x: 2, y: 1, z: 0 } }); await pause(); for (let i = 0; i < 60; i++) { d.update(1 / 30, i / 30); await pause(); }
+    assert.equal(w.hush, most); d.stop(); await end; for (let i = 0; i < 60; i++) d.update(1 / 30, 9 + i / 30); assert.equal(w.hush, 0); for (let i = 1; i < seen.length; i++) assert.ok(Math.abs(seen[i] - seen[i - 1]) < 0.05, 'the land jumps'); d.dispose();
+  }
+});

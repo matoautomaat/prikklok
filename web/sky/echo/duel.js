@@ -438,8 +438,11 @@ export function createDuel(o) {
   // a tap beside the buttons while they fight: go on a bit faster, until it is your turn again
   let tap = null; const down = e => { tap = e.target?.closest?.('button') ? null : { x: e.clientX, y: e.clientY, t: e.timeStamp }; }, up = e => { if (tap && (phase === 'show' || phase === 'intro') && e.timeStamp - tap.t < 260 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 9) { fast = true; speed = FAST * (swift() > 1 ? 1.4 : 1); } tap = null; };
   const ears = v => { const n = v ? 'addEventListener' : 'removeEventListener'; root?.[n]?.('pointerdown', down, true); root?.[n]?.('pointerup', up, true); };
+  // In the open land there is much to draw. While you fight, what is further away takes its light form sooner (world.js, hush), and softly
+  // back afterwards. The other lands decide that for themselves. A strong computer draws everything.
+  let calm = 0; const quieter = dt => { const to = on && w.look?.tier !== 'high' && (C?.key || 'isles') === 'isles' ? 0.7 : 0; if (calm === to) return; calm = to > calm ? Math.min(to, calm + dt * 1.2) : Math.max(to, calm - dt * 1.2); w.hush = calm; };
   function update(dt, t0, L) {
-    if (!on) return; if (phase === 'load' || !site) { P.update(Math.min(0.1, dt)); return; } dt = Math.min(0.25, dt); if (phase === 'show' && !fast) speed = swift() * tempo; /* the small button works at once */ let d = dt * speed * slow; if (still > 0 && dt > 0) { const s = Math.min(still, dt); still -= s; d *= 1 - 0.95 * s / dt; } /* two pictures at the same moment: 0 / 0 would stop the paint for good */ duel.pace = dt > 0 ? d / dt : 1;
+    quieter(dt); if (!on) return; if (phase === 'load' || !site) { P.update(Math.min(0.1, dt)); return; } dt = Math.min(0.25, dt); if (phase === 'show' && !fast) speed = swift() * tempo; /* the small button works at once */ let d = dt * speed * slow; if (still > 0 && dt > 0) { const s = Math.min(still, dt); still -= s; d *= 1 - 0.95 * s / dt; } /* two pictures at the same moment: 0 / 0 would stop the paint for good */ duel.pace = dt > 0 ? d / dt : 1;
     const n = Math.max(1, Math.ceil(d / 0.05)); for (let i = 0; i < n && on; i++) { const q = d / n; T += q; clock(); if (!on) return; poseAll(q, dt / n); signs.update(T, q); fx.update(q); }
     if (p && phase !== 'intro' && Math.hypot(p.vx || 0, p.vz || 0) < 0.4) p.yaw = wrap(p.yaw + wrap(Math.atan2(site.x - p.x, site.z - p.z) - p.yaw) * (1 - Math.exp(-5 * dt)));
     show.update(d, front(0), list); P.update(d); camera(dt, L); if (on) hud?.update(dt, list);
@@ -452,7 +455,7 @@ export function createDuel(o) {
 
   const duel = {
     play, meet, warm, update, steer, pick, pace: 1, stop() { if (on) finish(null); }, get on() { return on; }, get phase() { return phase; }, get loading() { return on && !site; }, get fx() { return fx; }, get waits() { return phase === 'ask'; }, get field() { return F; }, get actors() { return list; }, get site() { return site; }, get hud() { return hud; }, get fast() { return fast; },
-    dispose() { duel.stop(); warmed = 'x'; for (const q of stock) beasts.free?.(q.B); stock = []; spare?.gone(); signs.dispose(); show.dispose(); P.dispose(); },
+    dispose() { duel.stop(); warmed = 'x'; for (const q of stock) beasts.free?.(q.B); stock = []; spare?.gone(); signs.dispose(); show.dispose(); P.dispose(); if (calm) w.hush = calm = 0; },
   };
   return duel;
 }
