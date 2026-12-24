@@ -12,6 +12,7 @@ const { sin, cos, PI, min, max } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => min(b, max(a, x)), smooth = x => { x = clamp(x); return x * x * (3 - 2 * x); };
 const V = () => new T.Vector3(), a = V(), b = V(), c = V(), d = V(), g = V(), h = V();
 const GOLD = 0xffd764, PAPER = 0xfff6e2, DUST = 0xe9c69a, PLATE = 0xc9d6de, BELL = 0xffe08a, SPORE = 0xc6de8a, PETAL = 0xf39ab8, LAMP = 0xffd98a;
+const TURF = .32; // above the grass: what lies on the ground itself is hidden by the blades in the real world
 const both = (o, four, arms) => o.four ? four : arms; // front paws that stand, or arms
 const clip = (keys, dur = 1.9, mood = 'keen') => compile({ dur, at: 1, mood, keys });
 
@@ -51,8 +52,8 @@ export const OWN = {
       if (s < 0) { // the low wing draws where it goes
         b.copy(a); side(b, a, e.yaw, -q.side * .7 * smooth(t / q.lock)); b.y += .22; ink.stroke(a, b, .1, 0xfff3c4, .8 * smooth(t * 5), .05); dot(ink, k, a, .1, 0xffffff, .9 * smooth(t * 5));
       } else if (t < 1) { // and shut: an arrow on the ground, on the low side
-        b.copy(k.foot(e)); b.y += .06; const p = .62 + .07 * sin(s * 34), on = smooth(s * 12);
-        for (let i = 0; i < 2; i++) for (const [w, col, o] of [[.13, 0x4a3a22, .4], [.075, 0xfff3c4, 1]]) for (const m of [-1, 1]) { side(c, b, e.yaw, q.side * (p + .3 + i * .3)); side(a, b, e.yaw, q.side * (p + i * .3)); a.x += sin(e.yaw) * m * .34; a.z += cos(e.yaw) * m * .34; flat(ink, a, c, w, col, o * on); }
+        b.copy(k.foot(e)); b.y += TURF; const p = .74 + .07 * sin(s * 34), on = smooth(s * 12);
+        for (let i = 0; i < 2; i++) for (const [w, col, o] of [[.23, 0x4a3a22, .45], [.14, 0xfff3c4, 1]]) for (const m of [-1, 1]) { side(c, b, e.yaw, q.side * (p + .42 + i * .42)); side(a, b, e.yaw, q.side * (p + i * .42)); a.x += sin(e.yaw) * m * .46; a.z += cos(e.yaw) * m * .46; flat(ink, a, c, w, col, o * on); }
       }
       if (t > 1) for (const m of [-1, 1]) { tip(k, B, m, a); b.set(a.x - sin(q.yaw) * 1.1, a.y + .05, a.z - cos(q.yaw) * 1.1); ink.stroke(b, a, .012, 0xe7fff9, .6, 4); }
     },
@@ -124,7 +125,7 @@ export const OWN = {
       [o.lock, { ear: -58, earo: -8, hrz: -.12, y: -.15, sq: -.15, pitch: 11, np: 12, lid: .3, tail: 30, glow: .9 }, 'snap'], [.5, { fwd: -.38, y: -.17, sq: -.17, glow: 1.2 }], [.6, { fwd: -.1, y: 0, sq: .1, hrz: 0, pitch: -12, lid: 0, ear: 20, as: 20 }, 'out'], [.88, { fwd: 0, pitch: 12, hfy: .1, hlp: -20 }, 'io'],
       [1, { hfy: 0, hlp: 0, y: -.12, sq: -.12, pitch: 9, ear: -8, tail: -18, glow: .3, ap: 30, open: .4 }, 'snap'], [1.25, { as: 48, y: -.13, tail: -28, np: 9, sq: -.05, glow: 0 }, 'out'], [1.65, { as: 42 }], [2.1, {}, 'io'] ], 2.1),
     beats: o => [[.09, 'hop', pat, 0], [.21, 'hop', pat, 1], [o.lock, 'hush'], [1, 'land', pat]],
-    see({ B, t, q, k, ink, age }) { if (t > q.lock && t < .58) { k.bone(a, B, 'x_glim', 'x_glim3', 'tail4', 'tail3'); const p = .13 + .06 * sin(age * 15); dot(ink, k, a, p, 0xdfe6ff, .7); k.bone(b, B, 'hr3'); k.ground(b); ink.loop(b, .05, .2, .05, 0xdfe6ff, .8); } },
+    see({ B, t, q, k, ink, age }) { if (t > q.lock && t < .58) { k.bone(a, B, 'x_glim', 'x_glim3', 'tail4', 'tail3'); const p = .13 + .06 * sin(age * 15); dot(ink, k, a, p, 0xdfe6ff, .7); k.bone(b, B, 'hr3'); k.ground(b); ink.loop(b, TURF, .24, .08, 0xdfe6ff, .85); } },
   },
   // Inkra: both whiskers pull tight on one line. That is where the ink goes; stay on the side you went to.
   whisker: {
@@ -178,7 +179,7 @@ export const OWN = {
       ...[.24, .56].flatMap((t, i) => { const f = i ? 'l' : 'r'; return [[t - .1, lift(o, f, .8), 'out'], [t, { ...lift(o, f, 0), y: -.04, sq: -.05, hr: i ? -7 : 7 }, 'in'], [t + .05, { y: 0, sq: 0 }, 'out']]; }), [.64, { ...lift(o, 'r', 1.25), pitch: -9, hr: 0, wide: .5, glow: 1 }, 'out'], [.94, { ...lift(o, 'r', 1.4), pitch: -12 }],
       [1, { ...lift(o, 'r', 0), ...lift(o, 'l', 0), pitch: 8, y: -.1, sq: -.14, wide: 0, open: .7 }, 'in'], [1.12, { sq: .09, y: .02, up: .06, glow: 0 }, 'out'], [1.26, { sq: -.04, up: 0, y: -.05, np: 9, open: .2 }], [1.6, { np: 12, hr: 6 }], [2, {}, 'io'] ], 2),
     beats: () => [[.24, 'drum', drumAt, 0], [.56, 'drum', drumAt, 1], [.64, 'held'], [1, 'drum', drumAt, 2]],
-    see({ B, t, k, ink, e }) { for (const at of [.24, .56]) { const u = (t - at) / .16; if (u > 0 && u < 1) ink.loop(k.foot(e), .1, .3 + .4 * u, .05, 0xf2cf8e, .7 * (1 - u)); } if (t > .62 && t < 1) { k.bone(a, B, 'pr3', 'pr2', 'fr3'); window_(k, B, ink, t, .62, .85, ['pr3', 'pr2', 'fr3'], .22, .02); dot(ink, k, a, .07, 0xffffff, .9); } },
+    see({ B, t, k, ink, e }) { for (const at of [.24, .56]) { const u = (t - at) / .16; if (u > 0 && u < 1) ink.loop(k.foot(e), TURF, .3 + .45 * u, .08, 0xf2cf8e, .8 * (1 - u)); } if (t > .62 && t < 1) { k.bone(a, B, 'pr3', 'pr2', 'fr3'); window_(k, B, ink, t, .62, .85, ['pr3', 'pr2', 'fr3'], .22, .02); dot(ink, k, a, .07, 0xffffff, .9); } },
   },
   // Oeli: big eyes follow you. They shut: from then on it no longer looks where you are.
   eyes: {
