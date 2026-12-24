@@ -14,6 +14,7 @@ import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { createRestoSound } from './resto_sound.js';
 import { createSeats } from './resto_seat.js';
 import { createSitter } from './resto_sit.js';
+import { createEater } from './resto_eat.js';
 import { createWay, groundOf, GATE, BOX } from './crowd_way.js';
 
 const { sin, cos, abs, min, max, PI, hypot, sqrt, sign, atan2 } = Math;
@@ -140,7 +141,6 @@ export function createRestoPlay(env) {
   const thing = (parts, shade = true) => { const g = THREE.mergeGeometries(parts.map(([h, c]) => paint(h.index ? h.toNonIndexed() : h, c))), m = new THREE.Mesh(g, look.toon({ kind: 'plain', color: '#ffffff', vertexColors: true })); for (const [h] of parts) h.dispose(); own.push(g); m.castShadow = shade; m.receiveShadow = true; m.visible = false; w.scene.add(m); return m; };
   const cyl = (a, b, h, n = 12) => new THREE.CylinderGeometry(a, b, h, n), box = (x, y, z) => new THREE.BoxGeometry(x, y, z), ball = (r, a = 16, b = 12) => new THREE.SphereGeometry(r, a, b);
   const MAKE = {
-    sticks: () => thing([[cyl(0.004, 0.007, 0.26, 6).translate(0.012, 0.09, 0), '#7a3b22'], [cyl(0.004, 0.007, 0.26, 6).rotateZ(0.09).translate(-0.004, 0.09, 0), '#7a3b22'], [ball(0.017, 8, 6).translate(-0.002, 0.215, 0), '#e9b566']]),
     dish: () => thing([[cyl(0.13, 0.08, 0.03, 20).translate(0, 0.015, 0), '#f6f1e6'], [cyl(0.105, 0.1, 0.012, 20).translate(0, 0.034, 0), '#e6ddcb'], [ball(0.085, 14, 8).scale(1, 0.55, 1).translate(0, 0.036, 0), '#e2a24c'], [ball(0.03, 8, 6).translate(0.03, 0.085, 0.02), '#c4552d'], [ball(0.022, 8, 6).translate(-0.035, 0.08, -0.01), '#6f9a45']]),
     bat: () => thing([[cyl(0.082, 0.082, 0.007, 22).rotateX(PI / 2).translate(0, 0.13, 0.005), '#b8322b'], [cyl(0.082, 0.082, 0.007, 22).rotateX(PI / 2).translate(0, 0.13, -0.005), '#2a2624'], [box(0.026, 0.1, 0.02), '#d8a868']]),
     bat2: () => thing([[cyl(0.082, 0.082, 0.007, 22).rotateX(PI / 2).translate(0, 0.13, 0.005), '#2f6fa8'], [cyl(0.082, 0.082, 0.007, 22).rotateX(PI / 2).translate(0, 0.13, -0.005), '#2a2624'], [box(0.026, 0.1, 0.02), '#d8a868']]),
@@ -175,14 +175,14 @@ export function createRestoPlay(env) {
   function exit(k = DO[A.kind].exit || 'stop') { if (DO[A.kind].quick) { near = null; return; } if (k !== outKey) { outKey = k; OUT.id = 'out.' + k; OUT.label = t('resto.' + k); } near = OUT; }
   function leave() { if (!A || A.out) return; if (DO[A.kind].leave?.(A) === false) return; out(); }
   function out() { if (!A || A.out) return; A.out = true; A.k = min(A.k, 1); noCue(); F.face = undefined; }
-  function done() { pend = null; const a = A; A = null; outKey = ''; noCue(); DO[a.kind].end?.(a); for (const k of ['sticks', 'bat', 'bat2', 'pong', 'hoop', 'box']) hide(k); X.anim = null; X.bend = null; X.fade = undefined; X.face = undefined; near = null; lookT = 0; }
+  function done() { pend = null; const a = A; A = null; outKey = ''; noCue(); DO[a.kind].end?.(a); dine.end(); for (const k of ['bat', 'bat2', 'pong', 'hoop', 'box']) hide(k); X.anim = null; X.bend = null; X.fade = undefined; X.face = undefined; near = null; lookT = 0; }
   let pend = null; const stand = (x, z, yaw, v, then, y) => { pend = { x, z, yaw, v, then, y }; }; // your runner goes on from there: set within a step of the rules, so nothing flickers
   function land() { const { x, z, yaw, v, then, y } = pend; pend = null; world(x, v ? v.y : y ?? 0.03, z, O); p.x = O.x; p.y = O.y; p.z = O.z; p.yaw = wrap(yaw + at.yaw); p.vx = p.vy = p.vz = 0; p.ground = null; if (v) { p.vx = sin(p.yaw) * v.f; p.vz = cos(p.yaw) * v.f; p.vy = v.up; p.jumps = 1; p.kick = 0.9; } then(); }
 
   // ---- a chair: the same curve as the guests have (resto_seat.js); your own figure follows it (resto_sit.js)
   let seats_ = null; const seating = () => crowd?.seating || (seats_ ||= (() => { const l = [...(inn?.seats || plan.SEATS), ...(garden?.seats || [])], solids = groundOf(plan, yard, inn, garden); return createSeats({ seats: l, plan, inn, solids, way: createWay({ solids, seats: l, plan, box: BOX, start: GATE }) }); })()), ways = () => crowd?.way || null, sitter = createSitter();
   const inWay = s => { const p = seating().points(s); return p.shut || p.via.some(o => crowd?.taken?.(o.id)); }; // nobody gets past who sits there already
-  const sat = by => { sitter.bend(by); const l = F.lean, n = F.nod; F.lean = 0; bend(by); F.lean = l; F.nod = n; };
+  const sat = by => { sitter.bend(by); const l = F.lean, n = F.nod; F.lean = 0; bend(by); F.lean = l; F.nod = n; dine.bend(by); }, dine = createEater({ thing, reach });
   function look2(c) { // one slow turn of the camera, from where it is to the nearest side from which you see the table and who sits there
     if (!cam) return; const rel = wrap(cam.yaw - at.yaw - c.yaw), m = rel < 0 ? -1 : 1, yaw = clamp(abs(rel), 0.72, 2.6) * m, turn = abs(yaw - rel), pitch = clamp(cam.pitch ?? 0.3, 0.26, 0.42); cam.glide?.(clamp(turn * 3.2, 1.4, 2.6)); cam.yaw = wrap(yaw + c.yaw + at.yaw); cam.pitch = pitch; cam.hands = 0.6;
   }
@@ -209,7 +209,7 @@ export function createRestoPlay(env) {
         if (pend) return; a.C?.end(); seating().free(a.s.seat.id, 'me'); const q = ways(), ok = !q || q.free(F.x, F.z), [x, z] = ok ? [F.x, F.z] : a.pts.out; F.vx = F.vz = 0; stand(x, z, F.yaw, null, () => { cam?.glide?.(0.8); done(); }, a.s.seat.y + 0.03);
       },
       leave(a) { // up: from the chair, or halfway
-        if (a.up) return false; a.up = true; a.stick = 0; near = null; noCue(); hide('sticks'); F.face = undefined; if (!a.C) { a.out_ = true; return false; } a.C.up(); if (a.meal) { a.gone = true; plate(a, 0, true); } if (a.C.q < 5) a.C.hurry(); return false;
+        if (a.up) return false; a.up = true; a.stick = 0; near = null; noCue(); dine.end(); F.face = undefined; if (!a.C) { a.out_ = true; return false; } a.C.up(); if (a.meal) { a.gone = true; plate(a, 0, true); } if (a.C.q < 5) a.C.hurry(); return false;
       },
       tick(a, dt) {
         const c = a.s.seat, m = a.meal, push = hypot(H.x, H.z) > 0.6; F.l = F.r = null; F.nod = F.lean = F.knee = 0; F.vx = F.vz = 0; F.anim = null; F.k = 1; if (pend) return; near = a.up ? null : OUT;
@@ -222,10 +222,10 @@ export function createRestoPlay(env) {
         if (c.soft || !a.dish) { left(0.16, 0.62, 0.2, 0.8); right(-0.16, 0.62, 0.2, 0.8); }
         if (!a.dish) return; if (a.wait > 0) { if ((a.wait -= dt) <= 0) DO.sit.serve(a); return; } if (!m) { if (a.late > 0 && (a.late -= dt) <= 0) a.there(); left(0.17, 0.75, 0.3, 0.8); right(-0.17, 0.75, 0.3, 0.8); return; }
         m.t += dt; const u = m.t - m.last, full = m.left > 0; left(0.17, 0.76, 0.3); F.lean = 0.12;
-        if (full || u < 0.9) { inHand('sticks', 'r', 1.15, 0, -0.5); const k = u < 0.2 ? ease(u / 0.2) : u < 0.34 ? 1 : 1 - ease((u - 0.34) / 0.2), b = 0.012 * cos(m.t / BEAT * PI * 2); right(mix(-0.1, -0.055, k), mix(0.83 + b, 0.95, k), mix(0.4, 0.2, k)); F.nod = 0.16 + 0.1 * k; F.face = u < 0.7 ? 'happy' : undefined; } else { hide('sticks'); right(-0.17, 0.76, 0.3); F.face = u < 3 ? 'happy' : undefined; }
-        if (full) { const f = ((m.t / BEAT) % 1 + 1) % 1; if (m.t > 0) plateAt(a, O3 => cue(O3[0], O3[1] + 0.1, O3[2], 0.17, 1 - f)); const n = H.tap ? bite(m) : 0; if (n) { S.play(m.kind === 'soup' || m.kind === 'noodles' ? 'slurp' : 'bite', a.s); buzz(8); if (n > 1) { ringGlow = 1; plateAt(a, q => burst('glow', q[0], q[1] + 0.1, q[2], { scale: 0.3 })); } plate(a, m.left / PLATE); if (m.left <= 0) { noCue(); a.fin = 1.4; } } }
+        if (!dine.on && !a.done_) dine.begin(m.kind, [0, (c.top ?? plan.TABLE_H) + 0.035 + c.y - F.y, 0.47]); if (dine.on) { const q = dine.tick(dt); F.l = null; F.lean = q.lean; F.nod = q.nod; F.face = q.face; if (!full && u > 2.4) dine.lay(); } // the tool, the arm and the mouth: resto_eat.js
+        if (full) { const f = ((m.t / BEAT) % 1 + 1) % 1; if (m.t > 0) plateAt(a, O3 => cue(O3[0], O3[1] + 0.1, O3[2], 0.17, 1 - f)); const n = H.tap ? bite(m) : 0; if (n) { S.play(m.kind === 'soup' || m.kind === 'noodles' ? 'slurp' : 'bite', a.s); buzz(8); if (n > 1) { ringGlow = 1; plateAt(a, q => burst('glow', q[0], q[1] + 0.1, q[2], { scale: 0.3 })); } const k = m.left / PLATE; dine.bite(() => { if (A === a && !a.up) plate(a, k); }); if (m.left <= 0) { noCue(); a.fin = 1.4; } } }
         else if (a.fin > 0 && (a.fin -= dt) <= 0) { word('yum', null, 'heart'); S.play('yum', a.s); hearts(c.x, c.y + 1.5, c.z); if (m.good >= 3) burst('petals', c.x, c.y + 1.7, c.z, { n: 12 }); a.clear = 3; }
-        else if (a.clear > 0 && (a.clear -= dt) <= 0) plate(a, 0, true);
+        else if (a.clear > 0 && (a.clear -= dt) <= 0) { a.done_ = true; dine.end(); F.face = undefined; plate(a, 0, true); }
       },
       end(a) { a.C?.end(); seating().free(a.s.seat.id, 'me'); crowd?.done?.(a.s.seat.id); crowd?.hold?.(a.s.seat.id, false); if (a.meal && !a.gone) plate(a, 0, true); F.vx = F.vz = 0; F.fade = undefined; },
     },
@@ -355,7 +355,7 @@ export function createRestoPlay(env) {
   }
 
   const api = {
-    get near() { return near; }, get busy() { return A ? A.kind : ''; }, get seating() { return seating(); }, get view() { return A && (A.kind !== 'sit' || A.look) ? DO[A.kind].view || null : null; }, spots, sound: S, get state() { return A; },
+    get near() { return near; }, get busy() { return A ? A.kind : ''; }, get seating() { return seating(); }, get view() { return A && (A.kind !== 'sit' || A.look) ? DO[A.kind].view || null : null; }, spots, sound: S, dine, get state() { return A; },
     hands(r) { if (pend) land(); const j = !!r.jump; if (j && !H.held) H.tap = true; if (!j && H.hold) H.up = true; H.hold = j && !(H.held && !H.hold); H.held = j; H.x = r.x; H.z = r.z; },
     update(dt, n = night) {
       night = n; here(); S.update?.(dt, site, plan.inRoom(site.x, site.z), night, cam ? cam.yaw - at.yaw : 0); ringGlow = max(0, ringGlow - dt * 3.5);
@@ -372,7 +372,7 @@ export function createRestoPlay(env) {
       x.x = o.x; x.y = o.y; x.z = o.z; x.yaw = o.yaw; x.anim = k > 0.3 ? F.anim : null; x.face = F.face; x.bend = A.kind === 'sit' ? sat : bend; x.fade = A.kind === 'sit' ? F.fade : undefined; if (A.kind === 'sit' && (F.vx || F.vz)) { const s = sin(at.yaw), c = cos(at.yaw); x.gx = -(F.vx * c + F.vz * s); x.gz = -(-F.vx * s + F.vz * c); } const m = you.motion; if (m && !m.bent) { const f = m.update; m.update = (q, dt, tt, e) => { f(q, dt, tt, e); e?.bend?.(you.bones); }; m.bent = true; } return true; // bend: after the clip, before the clothes swing
     },
     use() { if (A) leave(); else near?.use(); }, stop() { pend = null; if (A) done(); }, again: build, tap() { H.tap = true; },
-    dispose() { api.stop(); S.dispose?.(); for (const k in made) made[k].removeFromParent(); rings.removeFromParent(); for (const o of own) o.dispose(); },
+    dispose() { api.stop(); dine.dispose(); S.dispose?.(); for (const k in made) made[k].removeFromParent(); rings.removeFromParent(); for (const o of own) o.dispose(); },
   };
   return api;
 }

@@ -1,6 +1,6 @@
 // CHEN'S GARDEN: how you eat yourself. One tap = one round: the sticks go to the food, pick, come up, the mouth opens, and they go back empty while you
 // chew. Tap faster and the round goes faster. The arm is set after the clip, and the tool runs from what it touches through your fingers, so it is always held.
-//   const E = createEater({ thing, reach, mid })     thing(list): paints shapes to one mesh; reach(bones, side, point, how much, tilt, grip)
+//   const E = createEater({ thing, reach })     thing(list): paints shapes to one mesh; reach(bones, side, point, how much, tilt, grip)
 //   E.begin(kind, food, mouth)  food: [x, y, z] in the axes of the figure    E.bite(then)  then: at the moment the food leaves the plate
 //   E.tick(dt) -> { lean, nod, face }    E.bend(bones): after the clip    E.lay(): the tool goes down beside the plate    E.end()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
@@ -11,7 +11,7 @@ export const roundAt = (t, spoon) => { // where the tip is in a round: up 0 at t
   const { food, pick, up, mouth, shut, down } = AT; return { up: t < up ? 0 : t < shut ? soft((t - up) / (mouth - up)) : 1 - soft((t - shut) / (down - shut)), dip: soft(t / food) * (1 - soft((t - pick) / 0.14)), have: t > (food + pick) / 2 && t < (mouth + shut) / 2, open: t > mouth - 0.24 && t < shut + 0.02, tilt: spoon ? soft((t - mouth + 0.06) / 0.14) * (1 - soft((t - shut) / 0.15)) : 0 };
 };
 export function createEater({ thing, reach }) {
-  let on = null, kind = '', food = [0, 0.8, 0.45], mouth = [0, 0.05, 0.12], t = 9, wait = 0, n = 0, chew = 9, then = [], laid = 0, laying = false, clock = 0, now = roundAt(9), took = false; const tool = {}, tip = V(), goal = V(), hand = V(), palm = V(), T = V(), lips = V(), last = V(), A = V(), B = V(), q0 = Q(), q1 = Q(), q2 = Q(), Y = new THREE.Vector3(0, 1, 0); let fresh = true;
+  let on = null, kind = '', food = [0, 0.8, 0.45], mouth = [0, 0.05, 0.12], t = 9, wait = 0, n = 0, chew = 9, then = [], laid = 0, laying = false, clock = 0, now = roundAt(9), took = false; const tool = {}, tip = V(), goal = V(), hand = V(), palm = V(), T = V(), lips = V(), A = V(), B = V(), q0 = Q(), q1 = Q(), q2 = Q(), Y = new THREE.Vector3(0, 1, 0);
   const cyl = (a, b, l) => new THREE.CylinderGeometry(a, b, l, 7).translate(0, l / 2, 0), dot = (r, x, y, z) => new THREE.SphereGeometry(r, 9, 7).scale(x, y, z);
   const make = { sticks: () => thing([[cyl(0.0042, 0.0026, 0.235).rotateZ(-0.05).translate(0.001, 0, 0), '#7a3b22'], [cyl(0.0042, 0.0026, 0.235).rotateZ(0.02).translate(-0.001, 0, 0), '#6b321c']]), // the points at 0, the thick ends up
     spoon: () => thing([[dot(0.021, 0.8, 1.05, 0.36).translate(0, 0.014, 0.001), '#f4efe4'], [cyl(0.0045, 0.0048, 0.105).translate(0, 0.032, 0), '#f4efe4']]) };
@@ -20,7 +20,7 @@ export function createEater({ thing, reach }) {
   const frame = (by, names, out, q) => { out.set(0, 0, 0); q.identity(); for (const k of names) { const b = by[k]; if (!b) continue; out.add(A.copy(b.position).applyQuaternion(q)); q.multiply(b.quaternion); } }, HEAD = ['hips', 'spine', 'chest', 'neck', 'head'], ARM = ['hips', 'spine', 'chest', 'shoulder_r', 'upperarm_r', 'forearm_r', 'hand_r'];
   return {
     get on() { return on; }, get tip() { return tip; }, get lips() { return lips; }, get now() { return now; }, get hand() { return hand; },
-    begin(k, at, m) { kind = k; food = at; if (m) mouth = m; on = get(spoon() ? 'spoon' : 'sticks'); t = 9; wait = n = laid = 0; chew = 9; then = []; laying = false; fresh = true; now = roundAt(9); },
+    begin(k, at, m) { kind = k; food = at; if (m) mouth = m; on = get(spoon() ? 'spoon' : 'sticks'); t = 9; wait = n = laid = 0; chew = 9; then = []; laying = false; now = roundAt(9); },
     bite(f) { if (t >= AT.down) { t = 0; took = false; n++; then = [f]; } else { wait = min(2, wait + 1); then.push(f); } },
     lay() { laying = true; },
     tick(dt) {
@@ -42,7 +42,7 @@ export function createEater({ thing, reach }) {
       const h = by.hand_r; if (on.parent !== h) h.add(on); on.visible = true; q2.setFromUnitVectors(Y, T); q0.copy(q1).invert(); frame(by, ARM, palm, q1); on.position.copy(tip).sub(palm).applyQuaternion(q0); on.quaternion.copy(q0).multiply(q2);
       const b = bit(kind); if (b.parent !== on) on.add(b); b.visible = now.have; b.position.set(0, spoon() ? 0.016 : 0.004, spoon() ? 0.005 : 0);
     },
-    end() { if (on) { on.visible = false; on.removeFromParent(); } for (const k in tool) tool[k].visible = k === 'x'; on = null; },
-    dispose() { for (const k in tool) { tool[k].removeFromParent(); tool[k].geometry.dispose(); } }, tools: tool,
+    end() { if (on) { on.visible = false; on.removeFromParent(); } for (const k in tool) tool[k].visible = false; on = null; },
+    dispose() { for (const k in tool) tool[k].removeFromParent(); }, // the shapes themselves belong to who gave `thing`
   };
 }
