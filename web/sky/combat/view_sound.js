@@ -1,6 +1,7 @@
 // Short, pre-enveloped notes on the game's own buses. No context or timer survives a visit.
 // The storm cadence, metal ostinato and motifs for the other guardians use the same pentatonic scale.
 import { createArc } from './view_arc.js';
+import { ANSWER, BEHIND, EVENT_NOTES, OWN_NOTES } from './sound_own.js';
 
 const motifs = {
   raijin: [0, 7, 12, 14, 7, 3, 5, 7, 0, 7, 12, 17, 15, 14, 12, 7],
@@ -22,7 +23,10 @@ const chimes = {
   steam:[0, 2, 5], slick:[14, 12, 7], dark:[3, 0, -5], fracture:[12, 7, 0],
   eclipse:[0, -5, -12], shatter:[7, 12, 19], surge:[0, 12, 14], orbit:[7, 0, 7],
 };
-export function sound(audio) {
+// where(animal) -> { x: -1 left .. 1 right of the picture, back: behind the lens or behind your back }
+const SIDE = new Set(['own', 'warn', 'scrape', 'plant', 'click', 'dash', 'guard', 'seam', 'shaken', 'bonk', 'glance']);
+export function sound(audio, where = null) {
+  let pan = 0, cuts = 0;
   let motif, beat = 0, next = 0, noise, busy = 0, start = 0;
   let playing = false, stroke = null, fight = null;
   const arc = createArc(audio);
@@ -32,7 +36,8 @@ export function sound(audio) {
     const c = bus.ctx, now = c.currentTime, t = now + lag;
     if (now - start > .07) { busy = 0; start = now; }
     if (!music && ++busy > 10 && !warning) return;
-    const env = c.createGain(); env.connect(music ? bus.mus : bus.sfx);
+    const env = c.createGain(), out = music ? bus.mus : bus.sfx;
+    if (pan && !music && c.createStereoPanner) { const p = c.createStereoPanner(); p.pan.value = pan; env.connect(p); p.connect(out); } else env.connect(out);
     env.gain.setValueAtTime(0, t); env.gain.linearRampToValueAtTime(vol, t + .005); env.gain.exponentialRampToValueAtTime(.0001, t + dur);
     let voice;
     if (wave === 'wind') {
@@ -78,7 +83,14 @@ export function sound(audio) {
     next = now + lag + .269 - .015 * (f.primary.phase || 1); beat++;
   }
   let warning = false;
+  const notes = list => { for (const n of list) play(...n); };
   function cue(e) {
+    const at = SIDE.has(e.type) && where?.(e.shape?.source || e.to || e.from) || null;
+    pan = at ? at.x * (at.back ? .9 : .55) : 0;
+    if (at?.back && e.type === 'warn') { warning = true; notes(BEHIND); warning = false; }
+    say(e); pan = 0;
+  }
+  function say(e) {
     if (arc.cue(e, fight?.player)) return;
     const pitch = tone[e.element] || 358;
     switch (e.type) {
@@ -107,10 +119,11 @@ export function sound(audio) {
       case 'cast': play(pitch * .39, pitch * 1.6, .29, .081, 'triangle'); break;
       case 'warn': {
         const [root, step, lag] = calls[e.shape?.move] || calls.charge;
+        const own = e.from?.cue?.own ? .45 : 1; // its own first move has its own sounds: this only opens the door
         warning = true;
-        play(root, root * .86, lag + .22, .102, 'triangle');
-        play(root, root * 2 ** (step / 12), .39, .091, 'triangle', lag);
-        play(pitch * .84, pitch * 1.49, .43, .14, 'wind');
+        play(root, root * .86, lag + .22, .102 * own, 'triangle');
+        play(root, root * 2 ** (step / 12), .39, .091 * own, 'triangle', lag);
+        play(pitch * .84, pitch * 1.49, .43, .14 * own, 'wind');
         warning = false;
         break;
       }
@@ -129,6 +142,9 @@ export function sound(audio) {
         }
         break;
       }
+      case 'own': { const f = OWN_NOTES[e.name]; warning = true; if (f) notes(f(e.step)); warning = false; break; }
+      case 'guard': case 'seam': case 'shaken': case 'bonk': case 'glance': case 'help': notes(EVENT_NOTES[e.type](e)); break;
+      case 'answer': if (ANSWER[e.species] && cuts++ % 2 === 0) notes(ANSWER[e.species](cuts >> 1)); break;
       // The small sounds of one kind of animal (view_tells.js): dry and close, no tune.
       case 'scrape': play(900 + e.step * 260, 380, .13, .2 + e.step * .03, 'wind'); break;
       case 'plant': play(148, 62, .16, .2); play(2300, 420, .07, .24, 'wind'); play(520, 300, .09, .06, 'triangle'); break;

@@ -23,10 +23,17 @@ const to = (out, p, y = 0) => out.set(p.x, (p.y || 0) + y, p.z);
 const heat = 0xff5415, ice = 0xa2e7ff, sun = 0xfff8ba;
 export function createCombatView({ w, you, audio, cam, input, beast = () => null, floor = (x, z, y) => y }) {
   const ink = createInk(w.scene, w.camera), marks = createMarks(w.scene, floor);
-  const player = createPose(), gear = armory(you), music = sound(audio), costume = regalia(w, you, beast);
+  const player = createPose(), gear = armory(you), music = sound(audio, side), costume = regalia(w, you, beast);
   const drop = createDrop(w.scene, music), magic = magicView(w.scene, you, ink);
   const muzzle = V();
-  const trail = bladeTrail(ink), tells = createTells(ink, music, floor), farewell = createFarewell(ink);
+  // Which side of the picture somebody is on. Behind: outside your half of the world, and not in the picture either.
+  function side(e) {
+    if (!e || !w.camera || !Number.isFinite(e.x)) return null;
+    d.set(e.x, (e.y || 0) + .5, e.z).sub(w.camera.position); const l = d.length() || 1, x = d.dot(c.setFromMatrixColumn(w.camera.matrixWorld, 0)) / l, far = -d.dot(c.setFromMatrixColumn(w.camera.matrixWorld, 2)) / l;
+    const p = prev?.player, off = p ? Math.abs(Math.atan2(sin(Math.atan2(e.x - p.x, e.z - p.z) - p.yaw), cos(Math.atan2(e.x - p.x, e.z - p.z) - p.yaw))) : 0;
+    return { x: max(-1, min(1, x * 1.6)), back: far < .35 || off > 1.75 && Math.abs(x) > .3 };
+  }
+  const trail = bladeTrail(ink), tells = createTells(ink, music, floor, w.camera), farewell = createFarewell(ink);
   const impact = createImpact({ ink, beast, floor, you, cam, input, camera: w.camera }), knock = hits(audio);
   const flashes = Array.from({ length: 48 }, () => ({ time: 0, event: null }));
   let age = 0, prev = null, next = 0, extra, low, reduced;
@@ -64,12 +71,13 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
     switch (e.type) {
       case 'hit': {
         const blow = impact.hit(e, a);
-        if (e.combo) player.hit(blow.still);
+        if (e.combo) { player.hit(blow.still); if (enemy && !e.braced) music.cue({ type: 'answer', species: e.to.species }); }
         if (blow.bits) ink.burst(a, col, reduced ? 2 : e.heavy ? 9 : e.combo ? 4 : 6, e.heavy ? 1.36 : .81);
         spark(e, .134);
         break;
       }
       case 'interrupt': impact.interrupt(e, a); break;
+      case 'guard': case 'seam': case 'shaken': case 'bonk': if (enemy?.body) tells.answer(e, enemy, a); if (e.type === 'bonk') impact.daze(e.to, 1.45); break;
       case 'hurt': player.hurt(e); impact.hurt(e); ink.burst(a, 0xff613a, reduced ? 4 : 12); break;
       case 'swing': if (e.echo) spark(e, .213); break;
       case 'splash':

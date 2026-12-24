@@ -28,7 +28,7 @@ export function createHunt(context) {
   const zh = t.lang === 'zh', word = (nl, cn) => zh ? cn : nl;
   const hero = () => heroOf(store.state);
   const settings = { assist: 1, reduced: matchMedia('(prefers-reduced-motion: reduce)').matches, particles: 'auto', shake: true, pad: { ...PAD } };
-  try { const v = JSON.parse(localStorage.getItem(optionsKey)); if (v) { for (const k in settings) if (k !== 'pad' && k in v) settings[k] = v[k]; for (const k in PAD) if (Number.isInteger(v.pad?.[k])) settings.pad[k] = v.pad[k]; } } catch { /* private window */ }
+  try { const v = JSON.parse(localStorage.getItem(optionsKey)); if (v) { for (const k in settings) if (k !== 'pad' && k in v) settings[k] = v[k]; for (const k in PAD) if (Number.isInteger(v.pad?.[k])) settings.pad[k] = v.pad[k]; if (v.pad && !('mate' in v.pad)) { const taken = Object.entries(settings.pad).filter(([k]) => k !== 'mate').map(e => e[1]); settings.pad.mate = [3, 2, 1, 0, 4, 5, 6, 7, 10, 11].find(b => !taken.includes(b)) ?? 3; } } } catch { /* private window */ }
   const saveSettings = () => { try { localStorage.setItem(optionsKey, JSON.stringify(settings)); } catch { /* temporary */ } };
   const floor = (x, z, y) => floorAt(C, x, z, y + .15);
   const visible = (a, b) => clear(C, a.x, a.y + 1, a.z, b.x, b.y + 1, b.z) === 1;
@@ -292,7 +292,7 @@ export function createHunt(context) {
         // The last blow ends it: it lies still for a moment and is gone in the puff.
         B.fade(e.hp > 0 ? e.id === 'echo' ? .74 : 1 : view.fading(e) ? Math.max(0, B.veil - dt * 3) : B.veil);
       }
-      camera(dt, L); hud.update(F, events);
+      camera(dt, L); hud.update(F, events, dt);
     }
     options.low = settings.particles === 'low' || settings.particles === 'auto' && w.tier === 'low';
     options.reduced = settings.reduced; options.aim = F ? controller.preview : null;

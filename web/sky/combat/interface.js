@@ -8,6 +8,7 @@ import { glyph, skillArt } from './glyph.js';
 import { createNumbers, jolt } from './view_numbers.js';
 import { ready } from './view_ready.js';
 import { createWinCard } from './view_win.js';
+import { createOrders } from './orders.js';
 
 const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 const fill = (el, now, max) => { el.style.transform = 'scaleX(' + Math.max(0, Math.min(1, now / max)) + ')'; };
@@ -18,6 +19,12 @@ const cooling = (b, left, period) => {
   if (!label && b.dataset.time) b.animate?.([{ filter: 'brightness(1.6)' }, { filter: 'brightness(1)' }], 310);
   b.dataset.time = label; b.style.setProperty('--cd', pct(left / period)); write(b.querySelector('i'), label);
 };
+// What you just escaped, and how much of the same attack is still on its way.
+export function dodged({ part = 1, left = 0 }, word) {
+  if (!left) return word('Perfect ontweken','完美闪避');
+  const more = [, '一个', '两个', '三个', '四个', '五个'][left] || left + '个';
+  return part > 1 ? word('Weer ontweken, nog ' + left,'又躲开了，还有' + more) : word('Eerste ontweken, nog ' + left,'躲开第一个，还有' + more);
+}
 export function createHud({ root, t, word, w, store, save, settings, name: user, menu, back, start }) {
   const box = document.createElement('div');
   const buttons = (k, tag, image, title) => `<button data-rt-key="${k}" title="${title}" aria-label="${title}">${image}<i></i><small>${tag}</small></button>`;
@@ -37,6 +44,8 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
         ${buttons('jump','␣',icon('jump'),word('Springen','跳跃'))}
         ${buttons('down','C',icon('jump'),word('Dalen','下降'))}
         ${[0,1,2,3].map(i => buttons('skill'+i,i+1,'','')).join('')}
+        ${buttons('mate','E','<span class="rt-face-of">'+icon('paw')+'</span><span class="rt-dots"></span>',word('Je vriend helpt · vasthouden: wachten','伙伴帮忙 · 长按：待命'))}
+        <div class="rt-sign" aria-live="polite"></div>
         <div class="rt-drag">${word('Verder slepen om te annuleren','向外拖动取消')}</div>
       </div>
     </div>`;
@@ -57,7 +66,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
   observer.observe(root);
   mini.onclick = () => menu('gear'); enter.onclick = start; get('pause').onclick = back;
   let timer, wild, prev, above = 0;
-  const down = key('down');
+  const down = key('down'), orders = createOrders({ button: key('mate'), sign: get('sign'), word, zh: t.lang === 'zh', settings });
   // The numbers and the pale piece in the bars: view_numbers.js.
   const numbers = createNumbers({ field, camera: w.camera, settings }), hold = (x, y) => note.classList.contains('on') && Math.abs(y - ch * .24 - 17) < 22 && Math.abs(x - cw / 2) < 105;
   const heroTrail = hp.querySelector('u'), enemyTrail = bar.querySelector('u');
@@ -84,7 +93,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       b.querySelector('svg')?.remove(); b.insertAdjacentHTML('afterbegin', skillArt(skill));
       b.title = title; b.setAttribute('aria-label', title); b.dataset.element = skill.element;
     });
-    down.hidden = true;
+    down.hidden = true; orders.begin(F);
   }
   function explore(on, n) {
     journey.hidden = !on;
@@ -93,7 +102,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     if (n && n !== prev) write(enter.querySelector('span'), word('Daag uit','挑战') + ' · ' + (n.boss?.name || name(n.wild)));
     prev = n;
   }
-  function update(F, events) {
+  function update(F, events, dt = 1 / 60) {
     const h = F.hero, e = F.primary;
     down.hidden = !h.hover;
     fill(heroHP, h.hp, h.max); fill(enemyHP, e.hp, e.max); fill(stagger, e.stagger, 100); fill(heroTrail, h.hp, h.max); fill(enemyTrail, e.hp, e.max); bar.classList.toggle('dazed', e.broken > 0);
@@ -106,12 +115,12 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     for (const ev of events) {
       numbers.add(ev);
       if (ev.type === 'hit' && ev.to === e) jolt(enemyHP.parentNode, ev, settings); else if (ev.type === 'hurt') jolt(heroHP.parentNode, ev, settings);
-      if (ev.type === 'perfect') notice(word('Perfect ontweken','完美闪避'));
+      if (ev.type === 'perfect') notice(dodged(ev, word));
       if (ev.type === 'reaction' && REACTIONS[ev.name]) notice(t.of(REACTIONS[ev.name]));
     }
     // Stepped off a ledge: nobody can reach anybody, so say how the hunt goes on.
     if (e.hp > 0 && !F.target && !F.result && e.y - F.player.y > .8) { if (above === 0) above = F.frame; else if (F.frame - above > 90) { above = F.frame + 210; notice(name(e) + word(' staat hoger. Spring omhoog', '在高处，跳上去')); } } else above = 0;
-    numbers.draw(cw, ch, hold);
+    orders.update(F, events, dt); numbers.draw(cw, ch, hold);
   }
   // The renderer has now updated the camera and resolved this frame's mesh visibility.
   function projectLabel(B) {
@@ -147,5 +156,5 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }
   }
-  return { name, explore, begin, update, project, notice, won: card.show, end() { for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { observer.disconnect(); clearTimeout(timer); card.dispose(); box.remove(); } };
+  return { name, explore, begin, update, project, notice, won: card.show, end() { for (const el of labels.values()) el.remove(); labels.clear(); numbers.clear(); orders.end(); clearTimeout(timer); note.classList.remove('on'); }, dispose() { observer.disconnect(); clearTimeout(timer); card.dispose(); box.remove(); } };
 }

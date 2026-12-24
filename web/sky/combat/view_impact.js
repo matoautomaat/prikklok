@@ -3,9 +3,10 @@
 // fly off, the lens is nudged and the phone taps. Nothing here is ever read back by the rules, so a replay stays equal.
 // Every size, time and weight stands in WEIGH: one place to tune.
 import * as T from '../../vendor/three-0.188.0/three-wok.min.js';
-import { CH } from '../echo/beasts/_move.js';
+import { CH, compile } from '../echo/beasts/_move.js';
 import { DOWN, SLIDE } from './rt_hits.js';
 import { INK } from './view_ink.js';
+import { REACT } from './view_own.js';
 
 const { sin, cos, PI, min, max, abs, exp, random, hypot, atan2 } = Math, TAU = PI * 2;
 const C = Object.fromEntries(CH.map((k, i) => [k, i])), V = () => new T.Vector3();
@@ -58,9 +59,13 @@ function give(t, peak, first) {
   const u = t - peak; return exp(-u * 9.5) * cos(u * 15) * (peak ? 1.12 : 1);
 }
 
+const answers = Object.fromEntries(Object.entries(REACT).map(([id, r]) => [id, Object.fromEntries(Object.entries(r).map(([k, v]) => [k, compile({ dur: 1, hold: true, keys: [[1, v]] }).tracks.map(q => [q.i, q.v[1]])]))]));
+const SIDED = new Set(['taily', 'hr', 'hy', 'lean', 'roll', 'twist'].map(k => C[k]));
+
 export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   const a = V(), b = V(), c = V(), d = V(), n = V(), ax = V(), ay = V(), az = V(), p0 = V(), p1 = V(), p2 = V(), p3 = V();
   const bodies = new Map(); // beast -> how it stands after the last blow
+  const dizzy = new Map(); // ran its head into something: the stars without the full bar
   const closings = []; // what a kind leaves behind, at most two at a time
   const cuts = Array.from({ length: 10 }, () => ({ left: 0, at: V(), dir: V() }));
   const bits = Array.from({ length: 84 }, () => ({ left: 0, at: V(), v: V() }));
@@ -73,7 +78,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   const tallOf = B => (B.h || .6) * B.size / B.tall;
   function own(B, e) {
     let s = bodies.get(B); if (s) { s.e = e; return s; }
-    s = { B, e, still: 0, rate: 1, t: 9, amp: 0, dx: 0, dz: 0, swing: 0, kind: '', hold: V(), shown: V(), off: V(), n: 0, quiet: 0, was: B.touch, seen: false, last: 0, hop: 0, unit: 1, small: 1, air: 0, bright: 0, shine: 9, tint: null, el: '' };
+    s = { B, e, still: 0, rate: 1, t: 9, amp: 0, dx: 0, dz: 0, swing: 0, kind: '', hold: V(), shown: V(), off: V(), n: 0, quiet: 0, was: B.touch, seen: false, last: 0, hop: 0, unit: 1, small: 1, air: 0, bright: 0, shine: 9, tint: null, el: '', how: null };
     s.unit = max(.2, (B.body?.form?.size || 1) * B.size); s.small = clamp(.75 / tallOf(B), .4, 1) * (e.boss ? .4 : 1);
     const tick = B.tick;
     // The clock of this one body. Never quite zero: its hair and gait divide by it.
@@ -94,6 +99,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       A[C.ear] -= 46 * abs(far); A[C.earo] += 12 * far; A[C.tail] += 34 * far; A[C.taily] -= (x * 46 + s.swing * 30) * far; A[C.tailc] += 16 * far;
       A[C.w] += 34 * far; A[C.as] += 34 * far; A[C.ap] += 18 * far;
       A[C.open] += .9 * max(0, head) * (k > .5 ? 1 : .4);
+      if (s.how) { const u = give(s.t, .05, .6) * (reduced ? .5 : 1), to = s.swing || 1; for (const [i, v] of s.how) A[i] += v * u * (SIDED.has(i) ? to : 1); } // and in its own way
       // Small ones come off the ground for a moment.
       if (s.air && s.still <= 0 && s.t < .24) A[C.up] += 4 * (s.t / .24) * (1 - s.t / .24) * s.air * m * calm;
       // Small ones squeeze their eyes shut, a big blow opens them wide.
@@ -128,6 +134,8 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
       A[C.x] += .07 * sin(q) * w; A[C.y] -= .07 * w; A[C.ear] -= 26 * w; A[C.tail] -= 22 * w; A[C.w] -= 14 * w; A[C.lid] = max(A[C.lid], .45 * w);
       if (left < .36) { const h = sin(age * 46) * smooth(left / .3) * (reduced ? 7 : 22); A[C.hy] += h; A[C.hr] += h * .5; A[C.ear] += h; A[C.lean] += h * .3; }
       mood = 'worried';
+    } else if (dizzy.get(e) > 0) {
+      const w = smooth(dizzy.get(e) / .3), q = age * 5; A[C.hr] += 19 * sin(q) * w; A[C.hy] += 15 * cos(q) * w; A[C.lean] += 7 * sin(q + .5) * w; A[C.y] -= .06 * w; A[C.hp] += 12 * w; A[C.ear] -= 24 * w; A[C.lid] = max(A[C.lid], .45 * w); mood = 'worried';
     } else if (e.stun > 0) { // its own attack was broken off: where did that come from?
       const w = clamp(e.stun / .3); A[C.wide] += .9 * w; A[C.hy] += 17 * sin(age * 19) * w; A[C.ear] -= 34 * w; A[C.y] -= .07 * w; A[C.pitch] -= 9 * w; mood = 'worried';
     }
@@ -205,7 +213,7 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     const still = s.quiet > 0 && w.still < .09 ? 0 : w.still;
     if (still > s.still) { s.hold.copy(s.shown); s.still = still; s.rate = .03; s.quiet = still + .09; }
     if (kind === 'tick' && s.t < .3) return s;
-    s.dx = dir.x; s.dz = dir.z; s.amp = w.amp * (.5 + .5 * s.small); s.air = kind === 'third' ? .1 * s.small : w.amp > 1 ? .17 * s.small : 0; s.t = 0; s.kind = kind; s.swing = swing; s.n = 0; s.el = '';
+    s.dx = dir.x; s.dz = dir.z; s.amp = w.amp * (.5 + .5 * s.small); s.air = kind === 'third' ? .1 * s.small : w.amp > 1 ? .17 * s.small : 0; s.t = 0; s.kind = kind; s.swing = swing; s.n = 0; s.el = ''; s.how = kind === 'tick' || kind === 'braced' || kind === 'last' || e.boss ? null : answers[e.species]?.[w.amp > .8 ? 'big' : 'light'] || null;
     // Two or three pictures of light, then its own colours again. Spells give the light their colour.
     s.bright = reduced ? .3 : kind === 'tick' ? .2 : kind === 'braced' ? .22 : kind === 'light' ? .85 : 1.25; s.shine = 0;
     const f = B.body?.mat?.eb?.ebFlash?.value; if (f && !B.dark) { light.set(col ?? 0xffffff).lerp(WHITE, col ? .45 : 1); f.x = light.r; f.y = light.g; f.z = light.b; s.tint = true; }
@@ -385,10 +393,11 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
     for (const m of cuts) if (m.left > 0) drawCut(m, dt);
     for (const q of closings) if (q.t < 1.5) { closing(q); q.t += dt; }
     if (F) for (const e of F.enemies) { // little stars round a dizzy head
-      if (!(e.broken > 0)) continue;
+      const dazed = dizzy.get(e) || 0; if (dazed > 0) dizzy.set(e, dazed - dt);
+      if (!(e.broken > 0 || dazed > 0) || e.hp <= 0) continue;
       const B = beast(e), h = B ? tallOf(B) : 1, r = clamp(h * .4, .24, .62), H = B?.body?.move?.head, R = B?.root; let x = e.x, z = e.z, top = e.y + (e.boss ? 1.9 : h);
       if (H && R) { const y = R.rotation.y, f = B.size; x = R.position.x + (H[0] * cos(y) + H[2] * sin(y)) * f; z = R.position.z + (H[2] * cos(y) - H[0] * sin(y)) * f; top = max(R.position.y + H[1] * f + h * .3, R.position.y + h * .82) + .08; }
-      const on = smooth(e.broken / .25);
+      const on = smooth(max(e.broken, dazed) / .25);
       for (let i = 0; i < 3; i++) {
         const q = age * 3.6 + i * TAU / 3, w = clamp(.12 + h * .05, .13, .2) * on * (1 + .2 * sin(age * 9 + i * 2)); c.set(x + sin(q) * r, top + .05 * sin(q * 2), z + cos(q) * r);
         for (let j = 0; j < 5; j++) { const g = j * TAU / 5 + age * 2 + PI / 2; face(c, cos(g) * w, sin(g) * w, p0); face(c, cos(g + .63) * w * .45, sin(g + .63) * w * .45, p1); face(c, cos(g - .63) * w * .45, sin(g - .63) * w * .45, p3); ink.quad(c, p1, p0, p3, STAR, on, on, 0xffb52e); }
@@ -397,10 +406,10 @@ export function createImpact({ ink, beast, floor, you, cam, camera, input }) {
   }
   // Down, still for a moment, and then it goes, with a soft puff (view_win.js).
   const over = e => { const s = bodies.get(beast(e)); return !s || s.last > .54; };
-  return { hit, over, interrupt, stagger, death, hurt, settle, draw, look,
+  return { hit, over, daze(e, t) { dizzy.set(e, t); }, interrupt, stagger, death, hurt, settle, draw, look,
     get slow() { return slow > 0 ? .45 : 1; },
     get busy() { return cuts.some(m => m.left > 0) || bits.some(m => m.left > 0) || puffs.some(m => m.left > 0) || rings.some(m => m.left > 0) || bodies.size > 0; },
     stateOf: B => bodies.get(B),
-    clear() { for (const s of bodies.values()) let_go(s); bodies.clear(); closings.length = 0; for (const l of [cuts, bits, puffs, rings]) for (const m of l) m.left = 0; lens.t = 1; slow = 0; player = null; } };
+    clear() { for (const s of bodies.values()) let_go(s); bodies.clear(); closings.length = 0; dizzy.clear(); for (const l of [cuts, bits, puffs, rings]) for (const m of l) m.left = 0; lens.t = 1; slow = 0; player = null; } };
 }
 const UP = new T.Vector3(0, 1, 0);
