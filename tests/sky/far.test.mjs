@@ -3,9 +3,10 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { LANDS, openPlace, placeOf } from '../../web/sky/courses.js';
-import { FAN, HOME, hangs, turnOf } from '../../web/sky/echo/travel.js';
+import { FAN, hangs, turnOf } from '../../web/sky/echo/travel.js';
 import { HERD } from '../../web/sky/places/turtle.js';
 
+const HOME = { x: 23, y: -0.1, z: 37.6, yaw: -0.2 }; // the south shore of the isles, where the boat used to lie: the round in the sky is still counted from there (sky in echo/berth.js)
 const land = async k => (k === 'isles' ? (await import('../../web/sky/places/isles.js')).makeCourse({}) : (await openPlace(placeOf(k))).makeCourse({ level: 2 }));
 const inside = (s, x, y, z) => { const land = s.kind === 'land', top = land ? s.top(x, z) : s.y; return y < top && y > top - s.h && (land ? s.sd(x, z) < 0 : s.kind === 'cyl' ? Math.hypot(x - s.x, z - s.z) < s.r : Math.abs(x - s.x) < (s.lhx ?? s.hx) && Math.abs(z - s.z) < (s.lhz ?? s.hz)); };
 // how much of a far turtle (its box: 160 m wide, 70 m high) is free of the ground and the buildings of the land you are on

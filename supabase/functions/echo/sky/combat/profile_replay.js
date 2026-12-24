@@ -5,6 +5,7 @@ import { combatGround } from './profile_ground.js';
 import { fightPath, HUNT_VERSION, bad } from './profile_path.js';
 import { decodeTape } from './profile_codec.js';
 import { poseCourse } from '../kit.js';
+import { moor } from '../places/wharf.js';
 import { MAX_STEPS } from './rules.js';
 export { MAX_STEPS };
 
@@ -18,6 +19,7 @@ async function terrain(land, local) {
   if (local) return local;
   const { makeCourse } = await maps[land]();
   const C = makeCourse();
+  moor(C); // the quay and the ship, as on the phone (main.js)
   C.late?.();
   return C;
 }

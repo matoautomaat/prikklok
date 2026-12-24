@@ -5,6 +5,10 @@ import test from 'node:test';
 import { sameGround } from '../../web/sky/combat/same_ground.js';
 import { makeCourse } from '../../web/sky/places/isles.js';
 import { makeCourse as peak } from '../../web/sky/places/peak.js';
+import { makeCourse as castle } from '../../web/sky/places/castle.js';
+import { moor, spots } from '../../web/sky/places/wharf.js';
+import { plates } from '../../web/sky/echo/harbour.js';
+import { LANDS } from '../../web/sky/courses.js';
 import { newRunner, floorAt } from '../../web/sky/sim.js';
 import { beginCombat } from '../../web/sky/combat/profile_record.js';
 import { serverEngine } from '../../web/sky/combat/profile_server.js';
@@ -41,4 +45,15 @@ for (const kept of [true, false]) test(kept ? 'a win with a stone of a home in b
   for (let i = 0; i < 3000 && !D.F.result; i++) { const e = D.F.primary, x = e.x - me.x, q = e.z - me.z, d = Math.hypot(x, q) || 1; D.step({ x: d > 1.4 ? x / d : 0, z: d > 1.4 ? q / d : 0, attack: i % 9 === 0 }); }
   assert.equal(D.F.result, 'win'); now += D.F.frame * 17 + 2000;
   if (kept) assert.equal((await D.finish()).won, true); else await assert.rejects(D.finish());
+});
+
+test('the quay and the great ship are there in a fight too: the service puts down the same wood', () => {
+  const at = (C, f) => { const H = C.harbour, s = Math.sin(H.yaw), c = Math.cos(H.yaw), l = []; for (let b = -4; b < 14; b += 0.5) for (let a = -14; a <= 14; a += 0.5) l.push(f(C, H.x + a * c + b * s, H.z + b * c - a * s, H.y + 3)); return l; };
+  for (const make of [makeCourse, peak, castle]) {
+    const phone = sameGround(make({ level: 2 })), service = make(); moor(service); service.late?.(); // profile_replay.js
+    phone.known(() => moor(phone)); phone.late?.(); phone.more(body(phone.harbour.x, phone.harbour.y, phone.harbour.z)); phone.apart(true);
+    const n = phone.solids.length; phone.known(() => moor(phone)); assert.equal(phone.solids.length, n, 'once is enough');
+    assert.deepEqual(at(phone, floorAt), at(service, floorAt)); assert.ok(Math.abs(floorAt(phone, phone.harbour.x, phone.harbour.z, 4) - phone.harbour.y) < 0.01, 'you stand on the quay');
+  }
+  for (const here of LANDS) { const H = makeCourse().harbour, l = plates(H, here); assert.deepEqual(l.map(({ key, ...q }) => q), spots(H), 'a sign for every other land, and a pole for every sign'); }
 });

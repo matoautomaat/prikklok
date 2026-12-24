@@ -32,6 +32,7 @@ import { allowed } from './echo/rules/wear.js';
 import { PERSON } from './echo/rules/treasures.js';
 import { KEEPER } from './echo/rules/keepers.js';
 import { sameGround } from './combat/same_ground.js';
+import { moor } from './places/wharf.js';
 
 const quiet = new Proxy({}, { get: () => () => {} }); // no sound: every call does nothing
 const mix = (a, b, k) => a + (b - a) * k, wrap = a => { while (a > Math.PI) a -= Math.PI * 2; while (a < -Math.PI) a += Math.PI * 2; return a; };
@@ -61,7 +62,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
     await new Promise(r => win.requestAnimationFrame(() => r()));
     if (brokeOff()) lostCard(); const plan = (key === 'isles' ? import('./places/isles.js') : openPlace(placeOf(key))).then(async m => { place = m; const c = open(sameGround(m.makeCourse({ level: 2 }))); c.bare = (await import('./echo/habitat/ground.js')).bareOf(key); c.key ||= key; /* map */ C = c; if (m.PACK && m.PACK !== 'isles') import('./look.js').then(l => l.loadPack(m.PACK)).catch(() => {}); /* the models of the land alongside the rest: w.load joins the same promise and handles a failure */ return { C, PIECES: m.PIECES }; }), world = createWorld(canvas, { tier, plan, preloadIsles: key !== 'park', strict: !life.why, lean: Math.max(life.lean, leanOf()), onProgress: k => loading(0.08 + k * 0.7) }); await plan; t.add(C.texts);
     store = createStore({ call, id, C: key === 'isles' || C.homes?.length ? C : null, name: me.name || '' }); [w] = await Promise.all([world, store.open()]); if (closed) { w.dispose(); return gone; }
-    await w.load(place); if (closed) return gone; w.build(C); loading(0.9);
+    await w.load(place); if (closed) return gone; w.build(C); C.known?.(() => moor(C)); loading(0.9);
   } catch (e) { return broken(e); }
 
   // ------------------------------------------------------------ you, where you left off

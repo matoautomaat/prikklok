@@ -56,7 +56,7 @@ test('the boarding prompt waits for the visible quay and ship, and the park asks
   const pending = new Set(), scene = new THREE.Scene(), w = { scene, camera:new THREE.PerspectiveCamera() };
   const shown = (root, on) => { on ? pending.delete(root) : pending.add(root); root.traverse(o => { if (o.material) o.layers.mask = on ? 1 : 0; }); }; // look.js takes the layers of what is still being made
   const look = {
-    U:{}, tier:'low', toon:() => new THREE.MeshBasicMaterial({ side:THREE.DoubleSide }), outline() {},
+    U:{}, glsl:{ uniforms:{}, pars:'', end:'' }, tier:'low', toon:() => new THREE.MeshBasicMaterial({ side:THREE.DoubleSide }), outline() {},
     meet() { for (const root of scene.children) if (root.userData.first) shown(root, false); },
     isWaiting: root => pending.has(root),
   };
@@ -87,6 +87,6 @@ test('the boarding prompt waits for the visible quay and ship, and the park asks
     assert.ok(pending.has(quay) && pending.has(hull));
     travel.update(0.016, 0); assert.equal(travel.near, null);
     shown(quay, true); travel.update(0.016, 0.016); assert.equal(travel.near, null);
-    shown(hull, true); travel.update(0.016, 0.032); assert.equal(travel.near.id, 'boat');
+    shown(hull, true); for (let i = 0; i < 40; i++) travel.update(0.016, 0.032 + i * 0.016); /* it stands there for half a second first */ assert.equal(travel.near.id, 'boat');
   } finally { travel?.dispose(); pieces?.dispose?.(); await new Promise(r => setTimeout(r, 50)); Object.assign(globalThis, saved); }
 });

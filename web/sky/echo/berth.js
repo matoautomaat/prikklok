@@ -14,7 +14,7 @@ export const SHIP = `<svg viewBox="-4 0 108 97" width="180%" style="display:bloc
 
 export function createBerth({ C, w, me, look, pieces, root, lang, here, from, word, fly, choose }) {
   const H = C.harbour || harbour(C, here), L = lies(H), scene = w.scene, camera = w.camera, tier = look.tier?.name || look.tier || 'medium', far = tier === 'low' ? 26 : tier === 'high' ? 80 : 38, ox = sin(H.yaw), oz = cos(H.yaw), g = H.gate;
-  const spot = { x: g.x + sin(g.yaw) * 2.4, z: g.z + cos(g.yaw) * 2.4, y: 0, face: g.yaw }, wood = harbourWood(C, here).map(q => C.more?.(q)), signs = plates(H, here); spot.y = floor(C, spot.x, spot.z); // you walk up the gangway and stand on the deck from the first moment, also while the picture still comes in
+  const spot = { x: g.x + sin(g.yaw) * 2.4, z: g.z + cos(g.yaw) * 2.4, y: 0, face: g.yaw }, wood = C.harbour?.wood ? [] : harbourWood({ ...C, harbour: H }).map(q => C.more?.(q)) /* the game puts it there itself, the service too: places/wharf.js */, signs = plates(H, here); spot.y = floor(C, spot.x, spot.z); // you walk up the gangway and stand on the deck from the first moment, also while the picture still comes in
   let ship = null, port = null, captain = null, gone = false, seen = false, tries = 0, whole = 0, wait = 0.9, on = 0, still = 0, B = { ...L, tilt: 0, bank: 0 };
   const put = q => { if (q) B = q; if (ship) { ship.group.position.set(B.x, B.y, B.z); ship.group.rotation.set(B.tilt || 0, B.yaw, B.bank || 0, 'YXZ'); } };
   async function build() {
