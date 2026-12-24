@@ -118,7 +118,7 @@ def head():
     J = lambda *l: [Bit((lambda f: lambda P: f(HINGE + (P - HINGE) @ spin(-OPEN).T))(q.f), jawed(q.c), q.r, q.k, q.name) for q in l]
     def JL(p, r, k, name): return lock([jawed(x) for x in p], r, k, name)
     b.add(*J(ell(at(12.6, -7.7), (4.5, 2.35, 3.7), 1.2, 'chin'), cone(at(1.5, -5.6, 5.0), at(11.6, -7.9, 2.3), 2.5, 2.0, 1.6, 'jaw'), ell(at(6.5, -8.6), (6.5, 1.8, 3.8), 1.8, 'jaw'), ell(at(9.0, -6.5), (5.6, .85, 2.2), .5, 'tongue')))
-    b.add(*J(cone(at(15.3, -6.6, 1.75), at(15.6, -4.6, 1.95), .62, .16, .25, 'ltooth')), cone(at(15.4, -4.9, 2.35), at(15.6, -8.3, 2.5), .78, .16, .25, 'tooth'))
+    b.add(*J(cone(at(13.0, -6.7, 1.15), at(13.2, -5.5, 1.2), .42, .14, .2, 'ltooth')), cone(at(15.4, -4.9, 2.35), at(15.6, -7.2, 2.5), .74, .16, .25, 'tooth'))
     for i in range(3): b.add(cone(at(17.0 - .25 * i, -5.0, .45 + .75 * i), at(17.1 - .25 * i, -6.0, .45 + .75 * i), .34, .18, .15, 'tooth'))
     # nose, eye, ear
     b.add(ell(at(18.0, -.05), (1.75, 1.25, 2.35), .55, 'nose'), cone(at(18.6, -.7), at(18.2, -2.0), .85, .5, .5, 'nose'), ell(at(19.3, -.35, 1.25), (1.1, .5, .62), .3, 'cut'))
