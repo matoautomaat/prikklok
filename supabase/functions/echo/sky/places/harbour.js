@@ -10,7 +10,7 @@ export const HARBOUR = {
   haunt: { x: 0, y: 0, z: 53, yaw: 0, gate: [0, 50, Math.PI], signs: [[2.9, 37.4], [-3.4, 20.6, Math.PI]] },
   fair: { x: 0, y: 0, z: 53.2, yaw: 0, gate: [0, 50.2, Math.PI], signs: [[4.3, 39.6], [4.8, 16, Math.PI]] },
   peak: { x: 0, y: 0, z: 74.2, yaw: 0, gate: [0, 71.2, Math.PI], signs: [[2.6, 59.6, -0.65], [6.8, 43.6, 2.69]] },
-  park: { x: 0, y: 0, z: 323.8, yaw: 0, gate: [0, 320.8, Math.PI], signs: [[2.8, 313.6, -0.69], [7.4, 299, 2.9]] },
+  park: { x: 0, y: 0, z: 215.8, yaw: 0, gate: [0, 212.8, Math.PI], signs: [[2.8, 205.6, -0.69], [7.4, 191, 2.9]] },
 };
 // a land without a line above gets its harbour straight behind its jetty
 const plain = ({ jetty: j, start: q }) => ({ x: j.x, y: j.y, z: j.z + 1.8, yaw: 0, gate: [j.x, j.z - 1.2, Math.PI], signs: [[q.x + 2.8, q.z - 3.4, -0.69]] });
