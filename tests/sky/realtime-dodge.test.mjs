@@ -128,3 +128,8 @@ test('random fingers: no doubled press, nothing after letting go of everything',
     c.dispose();
   }
 });
+
+test('back from the animal you keep your face to it, sideways you turn into the step', () => {
+  const F = fight(); F.step({ dodge: true, move: Math.PI }); for (let i = 0; i < 8; i++) { assert.ok(Math.cos(F.player.yaw) > .99); F.step({ move: Math.PI }); } assert.ok(F.player.z < -1.5);
+  const G = fight(); G.step({ dodge: true, move: HALF }); assert.ok(Math.abs(G.player.yaw - HALF) < 1e-6);
+});

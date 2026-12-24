@@ -147,7 +147,7 @@ export function magicView(scene, you, ink) {
     if (!F) return;
     for (const s of F.warnings) if (!giantOf(s.source) /* GIANT */ && (!s.source?.cue?.light || s.move === 'wave' && s.started)) drawField(s, t, low); // MOVES: quick blows have their own small signs
     for (const s of F.fields) if (!s.kind2) drawField(s, t, low); // SPELLS-1: those have their own picture
-    if (h.overcharge) {
+    if (h.overcharge && !(h.answer > 0)) { // DODGE: while you may strike back only your weapon is lit
       point.set(p.x, p.y + .16, p.z);
       top.set(p.x + sin(t * 15) * .48, p.y + 1.67, p.z + cos(t * 15) * .48);
       ink.bolt(point, top, t, INK.lightning, .85, reduced ? .26 : .48);

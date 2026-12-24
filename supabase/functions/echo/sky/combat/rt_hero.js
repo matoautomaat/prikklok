@@ -190,7 +190,9 @@ export function playHero(F, input) {
       p.x = q.x; p.z = q.z;
       if (p.ground) p.y = q.y;
     }
-    p.yaw = h.direction; p.vx = p.vz = 0;
+    // DODGE: back from the animal you hop, with your face to it; any other way you turn into the step.
+    const foe = F.target; if (h.dodge > TIMING.dodge - DT * .5) h.hop = !!foe && Math.cos(turn(yawTo(p, foe) - h.direction)) < -.6;
+    p.yaw = h.hop ? h.direction + Math.PI : h.direction; p.vx = p.vz = 0;
     // DODGE: out of it into your run, when you keep walking that way: no dead stop between the two. Not with an edge or a wall ahead.
     const on = h.dodge < DT && h.way !== null && dist(p, trace(F, p, h.way, 1.1)) > 1 ? 6 * Math.max(0, Math.cos(turn(h.way - h.direction))) : 0;
     if (on) { p.vx = Math.sin(h.way) * on; p.vz = Math.cos(h.way) * on; }

@@ -9,7 +9,7 @@ import { glyph, skillArt } from './glyph.js';
 export const safe = s => String(s).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' })[c]);
 export const dustArt = '<svg class="rw-dust" viewBox="0 0 24 24" aria-hidden="true"><path d="M10 3q1 6 7 7-6 1-7 7-1-6-7-7 6-1 7-7Z"/><path d="M18 13q.6 3.400 4 4-3.400.6-4 4-.6-3.400-4-4 3.400-.6 4-4Z"/></svg>';
 
-export function createParts({ word, t }) {
+export function createParts({ word, t = { lang: 'nl', of: p => (Array.isArray(p) ? p[0] : p ?? '') } }) {
   const zh = t.lang === 'zh', nameOf = id => safe(t.of(ITEMS[id].name)), plus = (h, id) => { const n = h ? plusOf(h, id) : 0; return n ? ` <span class="rw-plus">+${n}</span>` : ''; };
   const VERDICT = {
     up: ['Beter dan wat je draagt', '比现在的更好'], down: ['Minder dan wat je draagt', '不如现在的'], same: ['Even sterk als wat je draagt', '与现在的相同'],
