@@ -75,7 +75,7 @@ function join(parts) { // one body of many pieces, each with its own colour: one
   return out;
 }
 const put = (x, y, z, rx = 0, ry = 0, rz = 0, sx = 1, sy = sx, sz = sx) => new T.Matrix4().compose(new T.Vector3(x, y, z), new T.Quaternion().setFromEuler(new T.Euler(rx, ry, rz)), new T.Vector3(sx, sy, sz));
-function figure() {
+export function figure() { // BAG: the living stage has the same straw figures
   const parts = [], add = (g, c, ...a) => parts.push([g, c, put(...a)]), tuft = (y, r, long, n, c, tip) => {
     for (let i = 0; i < n; i++) { const a = i / n * Math.PI * 2, w = .8 + (i * 7 % 5) * .1; add(new T.ConeGeometry(.05, long * w, 4), i % 3 ? c : PALE, Math.sin(a) * r, y - long * w / 2, Math.cos(a) * r, 0, a, 0); parts.at(-1)[2].multiply(put(0, 0, 0, Math.PI + tip, 0, 0)); }
   };
@@ -103,7 +103,7 @@ function board() { // the sign: a target on a plank, no letters, so it says the 
   for (const s of [-1, 1]) add(new T.BoxGeometry(.42, .035, .02), INK, 0, 1.05, .062, 0, 0, s * .8);
   return join(parts);
 }
-class Straw { // what the fight picture asks of a body (echo/beasts.js), for something that stands on a post
+export class Straw { // what the fight picture asks of a body (echo/beasts.js), for something that stands on a post
   constructor(geometry, material, q) {
     this.root = new T.Object3D(); this.swing = new T.Object3D(); this.mesh = new T.Mesh(geometry, material); this.mesh.castShadow = this.mesh.receiveShadow = true;
     this.root.add(this.swing); this.swing.add(this.mesh); this.root.position.set(q.x, q.y, q.z); this.root.rotation.y = q.yaw; this.root.scale.setScalar(q.k);
