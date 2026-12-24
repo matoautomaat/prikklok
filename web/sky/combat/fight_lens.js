@@ -13,9 +13,9 @@ import { threat } from './framing.js';
 const { sin, cos, tan, abs, min, max, sqrt, exp, hypot, atan2, sign, floor, PI } = Math, clamp = (x, a, b) => x < a ? a : x > b ? b : x;
 export const YOU = { wide: .31, tall: 1.62 }, GROWN = 1.35; // your own body; an animal is drawn so much larger than species.js says (beasts.js)
 export const LENS = {
-  pitch: .66, close: .74, steep: 1.02, // how far it looks down: usually; right beside a small animal; when the ground behind you is in the way
+  pitch: .66, close: .82, steep: 1.02, // how far it looks down: usually; right beside a small animal; when the ground behind you is in the way
   speed: .95, haste: 2.3, start: 5, dash: 11, // rad/s and rad/s2: usually; when who strikes is out of the picture
-  better: .3, itch: .14, // so much better a place must be, for so long, before the lens leaves where it is
+  better: .25, itch: .1, // so much better a place must be, for so long, before the lens leaves where it is
   yours: 1.2, keep: 5, // seconds: you turned it, it waits; so long after that it only comes for somebody you cannot see
 };
 const SIDES = 24, WAY = 2 * PI / SIDES, DOWN = .36; // places round you of which it knows if the ground is in the way
@@ -39,7 +39,7 @@ const over = (v, a, b) => clamp((abs(v) - a) / (b - a), 0, 1);
 
 export function createFightLens({ C, cam, camera, view }) {
   const low = new Float32Array(SIDES), high = new Float32Array(SIDES), eye = {}, at = {}, o = { yaw: 0, pitch: 0, dist: 0, up: 1.35, look: .7, fov: 50, aspect: 1 };
-  let goal = 0, itch = 0, spin = 0, rest = 0, own = 0, held = null, next = 0, up = 0, far = 0, begun = false;
+  let goal = 0, itch = 0, spin = 0, rest = 0, own = 0, held = null, next = 0, up = 0, far = 0, begun = false, first = 0;
   const cross = (table, yaw) => { const s = ((yaw / WAY) % SIDES + SIDES) % SIDES, i = floor(s), k = s - i; return table[i % SIDES] * (1 - k) + table[(i + 1) % SIDES] * k; };
   const place = (me, yaw, pitch, dist) => { eye.x = me.x - sin(yaw) * cos(pitch) * dist; eye.y = me.y + o.up + sin(pitch) * dist; eye.z = me.z - cos(yaw) * cos(pitch) * dist; return eye; };
   // Is there ground or a wall between you and the lens there? 0: free, 1: it would have to stand on your neck. What goes thin by itself (trees, stones) does not count.
@@ -59,10 +59,10 @@ export function createFightLens({ C, cam, camera, view }) {
     }
     price.lost = lost; return sum;
   }
-  function begin() { begun = false; view.steep = LENS.steep; }
+  function begin(wait = 0) { begun = false; first = wait; view.steep = LENS.steep; }
   function step(dt, s) {
     const { me, F, turned, reduced } = s, e = F.target || F.primary, danger = threat(F), d = hypot(e.x - me.x, e.z - me.z), tall = camera.aspect < .85;
-    if (!begun) { begun = true; goal = cam.yaw; itch = spin = own = up = 0; rest = s.wait || 0; held = null; far = view.dist = cam.now?.dist || 7; for (let i = 0; i < SIDES; i++) low[i] = high[i] = 0; next = 0; }
+    if (!begun) { begun = true; goal = cam.yaw; itch = spin = own = up = 0; rest = first; held = null; far = view.dist = cam.now?.dist || 7; for (let i = 0; i < SIDES; i++) low[i] = high[i] = 0; next = 0; }
     o.fov = camera.fov; o.aspect = camera.aspect; o.up = tall ? 1.3 : 1.35; o.look = tall ? .75 : .7;
     // ---- how far away, how far down
     let many = 0; for (const q of F.enemies) if (q !== e && q.hp > 0 && !q.dummy && hypot(q.x - me.x, q.z - me.z) < 7) many = tall ? 1.6 : .8; // a group: a step further back
@@ -86,5 +86,15 @@ export function createFightLens({ C, cam, camera, view }) {
     const left = turn(goal - cam.yaw), A = hurry ? LENS.dash : LENS.start, top = (hurry ? LENS.haste : LENS.speed) * (reduced ? .7 : 1), v = sign(left) * min(top, sqrt(2 * A * .5 * abs(left)), abs(left) * 6);
     spin += clamp(v - spin, -A * dt, A * dt); if (abs(left) < .004 && abs(spin) < .05) spin = 0; cam.yaw = turn(cam.yaw + spin * dt);
   }
-  return { begin, step, get goal() { return goal; }, get spin() { return spin; }, low, high };
+  return { begin, step, get yours() { return held != null; }, get goal() { return goal; }, get spin() { return spin; }, low, high };
+}
+// A flick of the view: a short quick swipe that stops at once. -1 or 1 in the picture after it, otherwise 0. Going on turning is just looking.
+export const FLICK = { far: 70, time: .2, still: .05 };
+export function flicker() {
+  let sum = 0, time = 0, still = 9;
+  return (x, dt) => {
+    if (x) { if (still > .12) sum = time = 0; sum += x; time += dt; still = 0; return 0; }
+    const was = still; still += dt; if (was >= FLICK.still || still < FLICK.still) return 0;
+    const ok = abs(sum) >= FLICK.far && time <= FLICK.time, way = sign(sum); sum = time = 0; return ok ? way : 0;
+  };
 }

@@ -9,7 +9,7 @@ import { Math } from './rt_exact.js';
 import { DT, emit } from './rt_space.js';
 
 export const ANSWERED = { power: 2, force: 30, most: 2.2, stop: .3, open: .4 }; // most: together with what your boots add (rt_tricks.js)
-export const OPENING = { power: 1.5, force: 1.8, longer: 1.35 };
+export const OPENING = { power: 1.4, force: 1.8, longer: 1.35 };
 export const ARMOUR = { power: .5, force: .3 };
 export const PLAIN = .6; // how much of the old weight an ordinary cut still has on the bar
 export const TORN = 24; // on the bar for breaking off a heavy blow
@@ -40,7 +40,7 @@ export function dodged(F) {
 }
 
 // How hard a wild animal hits you, on top of what stands in rt_threats.js. Soft for who begins; harder when it is of a higher level than you.
-const FULL = [2, 8], MORE = 1.2, ABOVE = .09, TOP = 5;
+const FULL = [4, 8], MORE = 1.2, ABOVE = .09, TOP = 5;
 export function weightOf(F, e) {
   if (!wild(e)) return 1;
   const l = Math.max(0, Math.min(1, (e.level - FULL[0]) / (FULL[1] - FULL[0])));

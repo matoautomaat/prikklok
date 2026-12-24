@@ -11,6 +11,7 @@ import { ready } from './view_ready.js';
 import { createWinCard } from './view_win.js';
 import { tellOf, createTeacher } from './tell_words.js';
 import { createReader } from './dodge_read.js'; // DODGE
+import { nextOf } from './rt_target.js'; // CAMERA
 
 const write = (node, text) => { if (node.textContent !== text) node.textContent = text; };
 const fill = (el, now, max) => { el.style.transform = 'scaleX(' + Math.max(0, Math.min(1, now / max)) + ')'; };
@@ -170,7 +171,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
       el.style.transform = 'translate(-50%,-100%) translate(' + Math.round((projection.x + 1) * cw / 2) + 'px,' + Math.round((1 - projection.y) * ch / 2) + 'px)';
       el.classList.toggle('picked', selected);
       fill(el.lastChild.firstChild, q.hp, q.max); fill(el.lastChild.lastChild, q.hp, q.max);
-      const mark = selected ? F.locked ? '◎ ' : '▾ ' : '';
+      const mark = selected ? F.locked ? '◎ ' : '▾ ' : F.target && nextOf(F) === q ? '▹ ' : ''; // CAMERA: the open one is the next if you choose another
       const rarity = BY_ID[q.species]?.rarity;
       write(el.firstChild, mark + (q.elder || rarity !== 'common' && rarity !== 'uncommon' ? '✦ ' : '') + q.level + (q.wet ? '  ◉' : '') + (q.burn ? '  ♨' : ''));
     }

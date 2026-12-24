@@ -75,7 +75,14 @@
   .rt-won .rw-skill .rt-art { width:20px; height:20px } .rt-won-others { gap:3px 10px } .rw-next { padding-top:5px }
 }
 @media (max-height:460px) { .sky .rt-won { width:min(340px,42vw); top:calc(var(--t) + 6px) } }
-@media (max-width:350px) { .sky .rt-won { width:calc(100% - var(--l) - var(--r) - 50px) } .rt-won-text>small:first-child { font-size:11px } .rt-won-text b { font-size:14px } .rt-won .rw-level b { display:none } .rt-won .rw-level { flex-basis:30px; min-width:30px } .rt-won-xp { flex-wrap:nowrap } }
+@media (max-height:460px) and (max-width:640px) { .sky .rt-won { width:44vw } }
+@media (max-width:350px) { .sky .rt-won { width:calc(100% - var(--l) - var(--r) - 50px) } }
+@media (max-width:350px),(max-height:460px) and (max-width:640px) {
+  .rt-won strong:not(.is-plain) { float:left; margin-right:9px } .rt-won strong small,.rt-won-xp>small,.rt-won .rw-level b,.rt-won .rw-diffs span:nth-child(n+2) { display:none !important }
+  .rt-won-xp { min-height:21px } .rt-won .rw-level { flex-basis:30px; min-width:30px } .rt-won-xp em { white-space:nowrap; font-size:12px; padding:1px 7px } .rt-won-list { clear:left }
+  .rt-won-text>small:first-child { font-size:11px } .rt-won-text b { font-size:14px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis }
+  .rt-won-item .rw-diffs { grid-column:1/-1 } .rt-won-wear { grid-row:2 } .sky .rt .rt-won-wear { min-height:36px; min-width:76px; padding:0 10px; font-size:13px } .rt-won-item .rw-verdict { font-size:12px; line-height:1.2 }
+}
 
 /* The same pieces in the journal. */
 .rw-top { display:flex; flex-wrap:wrap; align-items:center; gap:4px 14px; margin-bottom:12px; font:600 14px/1.35 var(--sans) } .sky .rt-sheet .rw-top p { flex:1 1 230px; margin:0 } .rw-top small { flex-basis:100% }

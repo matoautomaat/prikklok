@@ -23,6 +23,7 @@ import { createSpellSound, HEARD } from './sound_spells.js'; // SPELLS-1
 import { createDodge } from './view_dodge.js'; // DODGE
 import { createTricks } from './view_tricks.js'; // HIT
 import { createReader } from './dodge_read.js'; // DODGE
+import { nextOf } from './rt_target.js'; // CAMERA
 
 const { sin, cos, PI, min, max, random } = Math, TAU = PI * 2;
 const V = () => new T.Vector3(), a = V(), b = V(), c = V(), d = V(), end = V(), start = V();
@@ -313,6 +314,7 @@ export function createCombatView({ w, you, audio, cam, input, beast = () => null
       const at = { x: B.root.position.x, y: e.y || 0, z: B.root.position.z }; // MOVES: under the body as you see it
       for (let i = 0; i < 3; i++) ink.loop(at, .091, r, signs === 'strong' ? .113 : .06, color, signs === 'strong' ? 1 : .6, i * TAU / 3 + age * .51, 1.66); // MARKS: quieter
     }
+    else if (F.target && F.enemies.length > 1 && nextOf(F) === e) ink.loop({ x: B.root.position.x, y: e.y || 0, z: B.root.position.z }, .07, max(.5, (B.r || .5) * 1.1), .045, 0xdfe8ff, .42, -age * .4, 2.5); // CAMERA: who comes next if you choose another
     if (e.wet || e.burn || e.shock) {
       const u = age * 5 + e.x;
       a.set(e.x + sin(u) * .34, e.y + height(e), e.z + cos(u) * .34);

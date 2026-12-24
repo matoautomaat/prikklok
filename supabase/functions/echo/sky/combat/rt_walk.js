@@ -41,9 +41,9 @@ const loose = e => e.hp > 0 && !e.boss && !e.stationary && !(e.lift > 0) && !(e.
 export function apart(F) {
   const list = F.enemies, p = F.player, h = F.hero;
   for (let i = 0; i < list.length; i++) {
-    const e = list[i]; if (!(e.hp > 0)) continue;
+    const e = list[i]; if (!(e.hp > 0) || e.helper) continue; // helpers of a practice boss keep their own places
     for (let j = i + 1; j < list.length; j++) {
-      const q = list[j]; if (!(q.hp > 0) || Math.abs(e.y - q.y) > 1.5) continue;
+      const q = list[j]; if (!(q.hp > 0) || q.helper || Math.abs(e.y - q.y) > 1.5) continue;
       const over = (e.boss || q.boss ? 1.4 : 0) + wide(e) + wide(q) + .12 - dist(e, q); if (over <= 0) continue;
       const yaw = dist(e, q) > .02 ? yawTo(e, q) : 1 + 2.1 * i, a = loose(e), b = loose(q), n = Math.min(over, 3.2 * DT) / (a && b ? 2 : 1);
       if (b) Object.assign(q, trace(F, q, yaw, n));

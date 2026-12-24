@@ -60,7 +60,7 @@ export function createWinCard({ box, t, word, settings, open, hero = () => null,
       ${c ? `${parts.verdict(c)}` : ''}${c && own && wear && c.verdict !== 'worn' ? `<button type="button" class="rt-won-wear" data-wear="${g.id}" data-slot="${c.slot}">${word('Aandoen', '装备')}</button>` : ''}${c ? parts.diffs(c, 3) : ''}</div>`;
   }
   // One thing speaks, the others are only named: this stays a small card.
-  const others = (list, more) => `<p class="rt-won-others">${list.map(g => `<span>${parts.gem(ITEMS[g.id] || g.item, g.dust ? 'is-dull' : '')}${<q>${safe(t.of((ITEMS[g.id] || g.item).name))}</q>${g.dust ? ` <small><s>${word('had je al', '已拥有')}</s> +${g.dust} ${dustArt}</small>` : ''}</span>`).join('')}${more ? `<span>${word(`en nog ${more}`, `还有 ${more} 件`)}</span>` : ''}</p>`;
+  const others = (list, more) => `<p class="rt-won-others">${list.map(g => `<span>${parts.gem(ITEMS[g.id] || g.item, g.dust ? 'is-dull' : '')}<q>${safe(t.of((ITEMS[g.id] || g.item).name))}</q>${g.dust ? ` <small><s>${word('had je al', '已拥有')}</s> +${g.dust} ${dustArt}</small>` : ''}</span>`).join('')}${more ? `<span>${word(`en nog ${more}`, `还有 ${more} 件`)}</span>` : ''}</p>`;
   function draw() {
     const d = now, h = hero() || d.hero, list = inOrder(d.gained), shown = list.slice(0, 3), more = list.length - shown.length;
     const rows = shown.length ? [thing(shown[0], h)] : [];

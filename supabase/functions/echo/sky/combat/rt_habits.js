@@ -14,7 +14,7 @@ import { go, rate } from './rt_walk.js';
 
 const LAIR = 11; // metres a giant walks away from where it lives (LEASH in rt_brain.js)
 export const REACT = .25; // seconds before anybody answers what it saw
-const HOT = 2.5, ANGRY = 6, CHASE = 7; // so much striking; seconds between two answers to it; seconds between two times that it cuts you off
+const HOT = 2.5, ANGRY = 8, CHASE = 7; // so much striking; seconds between two answers to it; seconds between two times that it cuts you off
 const WAIT = 1.2; // so long it holds on to the string that belongs to its habit, when it is not its turn yet
 const BROKEN = 56; // ticks it stands open when you break its habit
 
@@ -46,8 +46,8 @@ export const HABITS = {
   tingel: H('count', { to: 11 }, ...[1, 2, 3].map(n => [[P('ring', 15, 'still', { n })], S(0, 12, 'S', ['line27', 'line22', 'line22'].slice(0, n).join(' 18 '), 28 + 12 * n)])),
   // It rolls up. Leave the ball alone and the belly comes free; hammer on it and it unrolls into you.
   dakko: H('roll', { when: 'press', to: 4 }, [[P('curl', 12), P('ball', 52, 'still', { guard: { let: .25 }, count: 3 }), P('belly', 58, 'still', { open: true })], S(0, 5, '', 'shove25 20 claw22', 44)]),
-  // It walks backwards for its run and scrapes twice. Stand aside, best before a rock.
-  geodor: H('runup', { to: 5 }, [[P('back', 40, 'back', { v: 4.6 }), P('scrape', 15, 'still', { n: 2 })], S(0, 9, 'H', 'ram!', 66)]),
+  // It walks backwards for its run and scrapes twice. Stand aside, best before a rock: then it is out of breath.
+  geodor: H('runup', { every: 3, to: 5 }, [[P('back', 40, 'back', { v: 4.6 }), P('scrape', 15, 'still', { n: 2 })], S(0, 9, 'H', 'ram!', 110, 'tired')]),
   // The lamp goes out and it jumps away, it hops left, right, left. Light again: now it comes.
   lumi: H('zigzag', { to: 9 }, [[P('dark', 24, 'back', { v: 7.5, lift: .45 }), P('hop', 14, 'zig', { n: 3, v: 6 }), P('light', 12)], S(0, 6, '', 'puff24 14 puff20', 42)]),
   // A stroke with a dry brush: no drop, no light, nothing comes. The second one is real.
@@ -57,11 +57,11 @@ export const HABITS = {
   // Its house towards you, and it turns slowly. Walk round it.
   zegella: H('house', { when: 'press', to: 4 }, [[P('shut', 12), P('house', 84, 'still', { guard: { let: .35, front: true }, breaks: 'side', slow: .022 })], S(0, 4.5, '', 'shove27 20 nip20', 42)]),
   // It counts: a leaf goes up for every cut, and after the third it strikes. Two cuts, one step back.
-  lotil: H('third', { when: 'third' }, [[P('leaf', 10)], S(0, 5, 'R', 'back24 18 claw20', 46)]),
+  lotil: H('third', { when: 'third' }, [[P('leaf', 10)], S(0, 5, 'R', 'back24 18 claw20', 60)]),
   // It jumps back, storms at you and stops short, shaking its head. Only after that it bites.
-  snippo: H('mock', { to: 9 }, [[P('off', 24, 'back', { v: 7, lift: .3 }), P('rush', 30, 'to', { v: 8, r: 1.9 }), P('stop', 18)], S(0, 4, '', 'nip24 12 nip16 12 nip16', 46)]),
+  snippo: H('mock', { to: 9 }, [[P('off', 24, 'back', { v: 7, lift: .3 }), P('rush', 30, 'to', { v: 8, r: 1.9 }), P('stop', 18)], S(0, 4, '', 'nip24 14 nip16 14 nip16', 66)]),
   // Three taps give the beat; four blows fall on it. Then its arms are tired.
-  trommo: H('roll4', { every: 3, to: 5 }, [[P('tap', 14, 'still', { n: 3 })], S(0, 5.5, '', 'thump26 18 thump26 18 thump26 18 thump26', 88, 'tired')]),
+  trommo: H('roll4', { every: 3, to: 5 }, [[P('tap', 14, 'still', { n: 3 })], S(0, 5.5, '', 'thump26 18 thump26 18 thump26 18 thump26', 108, 'tired')]),
   // It fans its feathers and stares. Strike and it answers; wait and it blinks.
   oeli: H('stare', { to: 7 }, [[P('fan', 12), P('stare', 74, 'still', { bait: 3.8 }), P('blink', 62, 'still', { open: true })], S(0, 9, 'R', 'puff24 18 claw20', 40)]),
   // Its light goes round you, closer every time. When the tail turns, it strikes.
