@@ -205,7 +205,7 @@ export function createTable({ X, stage, leave = () => {} }) {
 
   // ------------------------------------------------------------ the rooms: a sheet of paper, the room itself stays in the picture
   let pickd = null, kind = ''; const faces = root => X.faces?.fill?.(root), nice = k => (D.KINDS?.[k] ? tx(D.KINDS[k].name || D.KINDS[k]) : '');
-  function sheet(k, html, cls = '') { kind = k; SHEET.className = `cc-sheet sky-paper is-on is-${k} ${cls}`; SHEET.innerHTML = html; SHEET.inert = false; SHEET.scrollTop = 0; faces(SHEET); if (!touch()) SHEET.querySelector('.is-main, button')?.focus({ preventScroll: true }); free(); }
+  function sheet(k, html, cls = '') { const came = kind !== k; kind = k; SHEET.className = `cc-sheet sky-paper is-on is-${k} ${cls}`; SHEET.innerHTML = html; SHEET.inert = false; SHEET.scrollTop = 0; faces(SHEET); if (!touch()) ((k === 'shop' && came ? null : SHEET.querySelector('.is-main:not([disabled])')) || SHEET.querySelector('.cc-node.is-open, button:not([disabled])'))?.focus({ preventScroll: true }); /* Enter goes on: first you choose, then the big button */ free(); }
   function noSheet() { kind = ''; SHEET.classList.remove('is-on'); SHEET.inert = true; }
   const purse = r => `<p class="cc-purse"><span>${SIGN.heal}<b>${r.hp}</b>/${r.maxHp}</span><span>${COIN}<b>${r.gold}</b> ${esc(t('cc.gold'))}</span></p>`;
   const head = (title, line = '', r = null) => `<h1>${esc(title)}</h1>${r ? purse(r) : ''}${line ? `<p class="cc-line">${esc(line)}</p>` : ''}`;
