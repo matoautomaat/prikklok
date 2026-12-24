@@ -21,7 +21,7 @@ def tresses(b, many, segs, seed=5, whiskers=True, wide=1.0):
     """loose hair of one side. many: how many ribbons on the mane"""
     r = np.random.default_rng(seed); X = []
     while len(X) < many * 14:                                                  # places spread evenly over the body of the mane
-        x = r.uniform(-30, 7.6, 4000); a = r.uniform(0, PI, 4000); p, N = mane_.on(x, a); J = np.interp(x, np.linspace(mane_.x0, mane_.x1, mane_.n), mane_.R.max(1)) / 24; J *= np.sqrt(1 + (1 / np.maximum(np.abs(np.hypot(N[:, 1], N[:, 2])), .25)) ** 2) / 2.2; keep = (r.random(4000) < J) & ~((x > 4.6) & (a < 1.9)) & (np.linalg.norm(p - A(-1.4, 7.2, 13.0), axis=1) > 3.7); X += list(np.c_[p, N, x, a][keep])
+        x = r.uniform(-30, 7.6, 4000); a = r.uniform(0, PI, 4000); p, N = mane_.on(x, a); J = np.interp(x, np.linspace(mane_.x0, mane_.x1, mane_.n), mane_.R.max(1)) / 24; J *= np.sqrt(1 + (1 / np.maximum(np.abs(np.hypot(N[:, 1], N[:, 2])), .25)) ** 2) / 2.2 * (1 + .9 * sm(1.0, .35, a)); keep = (r.random(4000) < J) & ~((x > 4.6) & (a < 1.9)) & (np.linalg.norm(p - A(-1.4, 7.2, 13.0), axis=1) > 3.7); X += list(np.c_[p, N, x, a][keep])
     X = np.array(X); clumps = many // 5; gap = 1.55 * math.sqrt(3300 / many) * .62; pick = []; grid = {}
     for i in range(len(X)):                                                    # not too near each other
         c = tuple(np.floor(X[i, :3] / gap / 1.9).astype(int)); near = [j for d in np.ndindex(3, 3, 3) for j in grid.get(tuple(np.add(c, d) - 1), [])]
@@ -33,7 +33,7 @@ def tresses(b, many, segs, seed=5, whiskers=True, wide=1.0):
     for j in range(segs + 1):
         u = j / segs; hgt = -.75 + (lift + .80) * math.sin(min(1, u * 1.5) * PI / 2) - .35 * u * u; d, w = step_out(b, p); k = np.where(d < 1.6, .85, np.where(d < 4, .30, 0)); p = p + w * ((hgt - d) * k)[:, None]; path.append(p.copy()); ways.append(w); q = p - C; f = flow(q); f = f - w * (f * w).sum(1, keepdims=True) * np.where(d < 2.5, .85, .2)[:, None]; s_ = np.cross(f, w); f = unit(f + s_ * (curl * 1.2 * np.cos(u * 4 + ph))[:, None] + A(0, -.14, 0) * u - off * (.10 * u))
         p = p + f * (L / segs)[:, None]; p[:, 2] = np.maximum(p[:, 2], .05)
-    h = Hair(); dk = dk + r.normal(size=n)[who] * .06 + r.normal(size=m) * .04; strip = np.where(dk < .27, 0, np.where(dk < .50, 1, np.where(dk < .77, 2, 3))); loose_ = r.random(m) < .025; strip = np.where(loose_, 4, strip); W = wide * r.uniform(.80, 1.35, m) * (1 - .38 * front); fl = r.random(m) < .5; ways = np.array(ways); ways = unit(ways + np.array([ways.mean(0)]) * .6)
+    dk = np.maximum(dk, .35 * dk + .65 * deep(path[segs // 2 + 1] - C)); h = Hair(); dk = dk + r.normal(size=n)[who] * .06 + r.normal(size=m) * .04; strip = np.where(dk < .27, 0, np.where(dk < .50, 1, np.where(dk < .77, 2, 3))); loose_ = r.random(m) < .025; strip = np.where(loose_, 4, strip); W = wide * r.uniform(.80, 1.35, m) * (1 - .38 * front); fl = r.random(m) < .5; ways = np.array(ways); ways = unit(ways + np.array([ways.mean(0)]) * .6)
     order = np.argsort(p[:, 0])
     for i in order: a, c = (.02, .98) if fl[i] else (.98, .02); h.ribbon([q[i] for q in path], ways[:, i], W[i], strip[i] if strip[i] else 0, a if strip[i] else min(a, .84), c if strip[i] else min(c, .84), 0, mix(.12, .62, sm(.1, .7, dk[i])) * (1 - .5 * front[i]))
     # the chin: short pale hair that hangs from the jaw; it goes with it
