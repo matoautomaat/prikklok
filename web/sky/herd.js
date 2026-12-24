@@ -101,7 +101,7 @@ export function createHerds(group, { dress, holed }) {
         const d = len(x - e.x, y - e.y, z - e.z); if (r < 0.002 || r < T.tiny * d || r < 9 && d > T.sees) continue;
         if (dark && len(x - me.x, 0, z - me.z) < T.near + r) for (const p of far || near) p.b.near.dark.put(at + i, p);
         if (!seen(x, y, z, r)) continue; const hid = open && !P.solid ? between(P, i, e, me) || (o.other && between(P, i, e, o.other)) : 0, veil = hid > 0 || open && !P.solid && d - r < 1.4; if (hid === 2) o.hid = true;
-        for (const p of !veil && far && r < lod * d ? far : near) (veil ? p.b.veil : p.b.near).lit.put(at + i, p);
+        for (const p of !veil && far && r < lod * d && (!T.keep || d - r > T.keep || r < T.base * P.heavy * d) ? far : near) (veil ? p.b.veil : p.b.near).lit.put(at + i, p);
       }
     }
     for (const b of flock.values()) { const h = b.near; h.dark.done(); h.visible = h.lit.done() + h.dark.n > 0; h.castShadow = h.dark.n > 0; b.veil.visible = b.veil.lit.done() > 0; }
