@@ -4,7 +4,7 @@
 import * as THREE from '../vendor/three-0.188.0/three-wok.min.js';
 import { loadPack } from './look.js';
 import { bytes } from './fetch.js';
-import { loadMoves, createMotion, SHAFT } from './moves.js';
+import { loadMoves, readOwn, createMotion, SHAFT } from './moves.js';
 import { createWear, LOOSE, HOLD } from './wear.js';
 import { WEAR_ID } from './echo/rules/wear.js';
 
@@ -179,6 +179,10 @@ export async function createPeople(scene, look) {
     const q = moves[who] = { ...clips }; for (const k in clips) if (LIKE[who] && k.endsWith(LIKE[who])) q[`${k.slice(0, -3)}_${who}`] = clips[k]; if (own) for (const k in own) { q[k] = own[k]; q[`${k}_${who}`] = own[k]; } // his own ways to stand and walk; the rest he does like Bo
     base[who] = f.t; }).catch(e => { coming[who] = null; throw e; });
 
+  // --- OWN MOVES (claude/own-moves): how this person jumps, slides, lands and glides. A small file of its own, asked for when somebody wears them; nobody waits for it, until it is there they do it the general way
+  const ways = {}, asked = {}, unzip = async b => { const u = new Uint8Array(b); return u[0] !== 0x1f || u[1] !== 0x8b ? u : typeof DecompressionStream === 'function' ? new Uint8Array(await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()) : THREE.gunzipSync(u); };
+  const own = who => asked[who] ||= bytes(url(`./assets/people/${who}_own.pack`)).then(unzip).then(u => { const l = ways[who] = readOwn(u); for (const c of list.values()) if (c.who === who) c.motion?.learn(l); return l; }).catch(e => { asked[who] = null; console.warn('sky: no own moves of', who, e?.message); return null; });
+
   const veil = new THREE.MeshBasicMaterial({ colorWrite: false, polygonOffset: true, polygonOffsetFactor: 1, polygonOffsetUnits: 2 });
 
   // everybody has their own window on the sheet of faces; it is one picture for the graphics chip
@@ -203,7 +207,7 @@ export async function createPeople(scene, look) {
       const v = m === c.umb ? new THREE.Mesh(m.geometry, veil) : new THREE.SkinnedMesh(m.geometry, veil); if (m === c.umb) { v.morphTargetInfluences = m.morphTargetInfluences; m.add(v); } else { v.bind(c.skeleton, new Matrix4()); model.add(v); }
       v.frustumCulled = false; v.name = 'veil'; Object.defineProperty(v, 'renderOrder', { get: () => 4, set() {} }); // before the colours, whoever fades it
     }
-    c.near = [c.body, c.hair, c.head]; c.lines = null; swingOf(c, who); c.motion = createMotion(by, moves[who] || clips, { who }); c.fresh = true; c.open = c.openV = c.hand = 0; c.slip = [0, 0]; c.lid = by.x_lid ? by.x_lid.position.clone() : null;
+    c.near = [c.body, c.hair, c.head]; c.lines = null; swingOf(c, who); c.motion = createMotion(by, moves[who] || clips, { who, own: ways[who] }); if (!ways[who]) own(who); c.fresh = true; c.open = c.openV = c.hand = 0; c.slip = [0, 0]; c.lid = by.x_lid ? by.x_lid.position.clone() : null;
   }
   function skin(kind, map, o) { const k = `${kind} ${map.uuid}`; let m = skins.get(k); if (!m) skins.set(k, m = special(look.toon({ kind: kind === 'hair' || kind === 'tress' ? 'hair' : 'cloth', map, ...(kind === 'tress' ? { gloss: 0.6, rim: 0.4 } : kind === 'coal' || kind === 'armour' ? { rim: 0.4 } : 0), ...o }).clone(), kind)); return m; }
   const silk = (i, map) => skin(LIT.has(i) ? 'lit' : 'worn', map, { rim: 0.7 });
@@ -359,5 +363,5 @@ export async function createPeople(scene, look) {
     const p = picture(`silk_${k.n}`); p.users++; await p.ready; const m = new THREE.Mesh(geo.umbrella, silk(k.n, p.t)), group = new THREE.Group(), g = geo.umbrella, q = g.morphAttributes.position[0], b = { x: 0, lo: 9, hi: -9 }; for (let i = 0; i < q.count; i++) { b.x = Math.max(b.x, Math.abs(g.attributes.position.getX(i) + q.getX(i))); const y = g.attributes.position.getY(i) + q.getY(i); b.lo = Math.min(b.lo, y); b.hi = Math.max(b.hi, y); }
     m.morphTargetInfluences[0] = 1; m.castShadow = true; m.position.y = -b.lo; group.add(m); look.outline?.(m, 0.8); return { group, h: b.hi - b.lo, r: b.x, update(t) { m.rotation.y = t * 0.3; }, dispose() { group.removeFromParent(); release(p); } };
   }
-  return { list, make, dress, play, pose, detail, remove, wear: show, clear() { [...list.keys()].forEach(remove); } };
+  return { list, own, make, dress, play, pose, detail, remove, wear: show, clear() { [...list.keys()].forEach(remove); } };
 }
