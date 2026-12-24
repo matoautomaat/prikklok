@@ -127,7 +127,7 @@ export function createCore(db, world = WORLD, realtime = null) {
       return {};
     },
     async hunt(x) { return beginHunt(x, { wildFor, engine: await realtime?.() }); },
-    async huntEnd(x) { return endHunt(x, { engine: await realtime?.(), fresh, giantResult }); },
+    async huntEnd(x) { return endHunt(x, { wildFor, engine: await realtime?.(), fresh, giantResult }); },
     async start(x) {
       const { p } = x, species = x.args.species;
       if (p.started) no('started');

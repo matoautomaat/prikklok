@@ -15,12 +15,12 @@ function body(names) {
 }
 const young = () => body(['hips', 'hr2', 'hr3', 'tail1', 'tail2', 'tail4', 'x_flame', 'pr1', 'pr2', 'pr3', 'x_vase']), old = () => body(['hips', 'fr1', 'fr2', 'fr3', 'hr3', 'tail1', 'x_flame']);
 const at = (clip, t) => { const o = new Float32Array(CH.length); sample(clip, t, o); return Object.fromEntries(CH.map((k, i) => [k, o[i]])); };
-const fight = species => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: flat, stats: { skills: [1, 6, 7, 23] }, enemies: [{ species, id: 'a', x: 0, y: 0, z: 2.4, max: 400 }] });
+const fight = species => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: flat, stats: { skills: [1, 6, 7, 23] }, enemies: [{ species, id: 'a', x: 0, y: 0, z: 2.4, max: 400, drill: true }] });
 
 test('the wick folds flat exactly when the line stops turning, and stays flat until the dash', () => {
   const F = fight('vonkel'), B = young(); while (!F.primary.cue) F.step({}); const q = F.primary.cue; assert.equal(q.id, 'wick');
   const clip = clipOf(B, F.primary), before = at(clip, q.lock - .04), lock = at(clip, q.lock + .001);
-  assert.ok(before.tail > 15 && lock.tail < -35, `${before.tail} ${lock.tail}`); for (let t = q.lock + .01; t < 1; t += .05) assert.ok(at(clip, t).tail < -35);
+  assert.ok(before.tail > 15 && lock.tail < -15 && lock.tail > -30, `${before.tail} ${lock.tail}`); for (let t = q.lock + .01; t < 1; t += .05) assert.ok(at(clip, t).tail < -15 && at(clip, t).tail > -30); // lower, and it sinks into the grass
   assert.equal(clipOf(B, F.primary), clip); assert.notEqual(clipOf(old(), F.primary), clip); // on four legs the front paw scrapes
   assert.ok(Math.max(...[.1, .2, .3, .4].map(t => at(clip, t).hry)) > .05); assert.ok(Math.max(...[.1, .2, .3, .4].map(t => at(clipOf(old(), F.primary), t).fry)) > .05);
 });
@@ -69,4 +69,24 @@ test('the card: experience, equipment you can open, at most two materials; safe 
     button.onclick(); assert.deepEqual(opened, ['sword1']); assert.equal(el.hidden, true);
     card.show({ xp: 5 }); assert.doesNotMatch(el.html, /button/); t.mock.timers.tick(4300); t.mock.timers.tick(500); assert.equal(el.hidden, true);
   } finally { globalThis.document = had; }
+});
+
+test('a perfect dodge says which part it was and how many are still to come: hail, stamps, flames, and one for a flood', () => {
+  const find = (species, slot, id, marks) => {
+    const seen = new Map();
+    for (let press = 1; press < 130; press++) {
+      const F = createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, floor: flat, seed: 17, stats: { hp: 9000, crit: 0, skills: [1, 6, 7, 23] }, enemies: [{ species, id: 'a', x: 0, y: 0, z: 3, temper: 'calm', drill: true }] }), e = F.primary;
+      e.rest = 0; e.sequence = 12 + slot; let tick = 0, q = null, got = 0;
+      for (let i = 0; i < 260; i++) {
+        if (q) tick++; F.step(q && tick === press ? { dodge: true, move: Math.PI } : {}); if (!q && e.cue) { q = e.cue; assert.equal(q.id, id); assert.equal(q.marks.length, marks); }
+        for (const v of F.events) if (v.type === 'perfect') { got++; assert.equal(v.part, q.marks.indexOf(v.shape) + 1); assert.equal(v.left, marks - v.part); seen.set(v.part, v.left); assert.ok(q.marks.slice(v.part).every(m => !m.done), 'the later ones stay'); }
+        if (q && !e.cue) break;
+      }
+      assert.ok(got <= 1, 'one reward for one dodge');
+    }
+    return seen;
+  };
+  for (const [species, slot, id, marks] of [['tingel', 2, 'hail', 3], ['snippo', 0, 'stamps', 3], ['vonkel', 3, 'flames', 3], ['porsela', 3, 'flood', 1]]) {
+    const seen = find(species, slot, id, marks); assert.ok(seen.size, id); assert.equal(seen.get(1), marks - 1, id);
+  }
 });

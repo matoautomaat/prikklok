@@ -51,9 +51,21 @@ vec3 ebSkin( out float clear ) {
 const VERT_PARS = 'attribute vec4 mat; varying vec4 ebM; varying vec3 ebO; varying vec2 ebUv; uniform float ebWide, ebOwn; uniform vec4 ebHand;';
 const HULL = `#include <project_vertex>
   if ( mat.z > 0.5 ) { float l = length( mvPosition.xyz ), w = ebWide * 0.00235 * l / projectionMatrix[ 1 ][ 1 ] * clamp( pow( 5.0 / l, 0.55 ), 0.0, 1.5 ) * smoothstep( 60.0, 30.0, l ); vec4 q = mvPosition; q.xyz += normalize( transformedNormal ) * w; gl_Position = projectionMatrix * q; gl_Position.z += 0.00025 * gl_Position.w; }`;
-const FRAG_PARS = `varying vec4 ebM; varying vec3 ebO; varying vec2 ebUv; uniform sampler2D ebMap; uniform vec4 ebTint; uniform float ebFade, ebGlow; uniform vec4 ebFlash;${FACE_PARS}`;
+// How a beaten one goes (combat/view_death.js): ebEnd = how far (0 = not at all), fineness of the grain (below 0: sharp pieces), its share, width of the rim;
+// ebEndA = the way it runs through the resting shape; ebEndC = colour of the rim, its strength (below 0: from the middle to both sides)
+const END_PARS = `
+uniform vec4 ebEnd, ebEndA, ebEndC;
+float ebH( vec3 p ) { p = fract( p * vec3( 0.1031, 0.1030, 0.0973 ) ); p += dot( p, p.yxz + 33.33 ); return fract( ( p.x + p.y ) * p.z ); }
+float ebNoise( vec3 p ) {
+  if ( ebEnd.y < 0.0 ) { p = ( p + p.yzx * 0.45 ) * - ebEnd.y; return ebH( floor( p ) + 40.0 ); }
+  p = p * ebEnd.y + 40.0; vec3 i = floor( p ), f = fract( p ); f *= f * ( 3.0 - 2.0 * f );
+  return mix( mix( mix( ebH( i ), ebH( i + vec3( 1, 0, 0 ) ), f.x ), mix( ebH( i + vec3( 0, 1, 0 ) ), ebH( i + vec3( 1, 1, 0 ) ), f.x ), f.y ), mix( mix( ebH( i + vec3( 0, 0, 1 ) ), ebH( i + vec3( 1, 0, 1 ) ), f.x ), mix( ebH( i + vec3( 0, 1, 1 ) ), ebH( i + 1.0 ), f.x ), f.y ), f.z );
+}`;
+const FRAG_PARS = `varying vec4 ebM; varying vec3 ebO; varying vec2 ebUv; uniform sampler2D ebMap; uniform vec4 ebTint; uniform float ebFade, ebGlow; uniform vec4 ebFlash;${END_PARS}${FACE_PARS}`;
 const PAINT = `
   if ( ebFade < 0.995 && fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) ) >= ebFade ) discard; // comes and goes as fine grain
+  float ebRim = 0.0;
+  if ( ebEnd.x > 0.0 ) { float f = dot( ebO, ebEndA.xyz ) + ebEndA.w; if ( ebEndC.a < 0.0 ) f = abs( f ); f += ebEnd.z * ebNoise( ebO ); if ( f < ebEnd.x ) discard; ebRim = 1.0 - smoothstep( 0.0, ebEnd.w, f - ebEnd.x ); }
   float ebClear; vec3 ebC = ebSkin( ebClear ); bool ebLine = ebM.z > 0.5;
   { float l = dot( ebC, vec3( 0.2126, 0.7152, 0.0722 ) ), h = max( ebC.r, max( ebC.g, ebC.b ) ), z = ( h - min( ebC.r, min( ebC.g, ebC.b ) ) ) / max( h, 0.01 ); ebC = mix( ebC, ebTint.rgb * l, ebTint.a * smoothstep( 0.12, 0.6, z ) * ( 1.0 - ebClear ) ); } // another hue: what is white stays white
   diffuseColor.rgb = ebC;`;
@@ -66,7 +78,8 @@ const AFTER = `
     if ( ebM.y > 0.02 ) { float b = dot( reflect( - E, N ), normalize( L + vec3( 0.0, 0.9, 0.0 ) ) ), g = ebM.y; col += ( alb * 0.55 + 0.45 ) * sun * g * ( 0.75 * smoothstep( 0.90, 0.93, b ) + 0.16 * smoothstep( 0.45, 0.75, b ) ) * ( 0.45 + 0.55 * lit ); } // bamboo, copper, glaze: one clear stroke of light
     col = mix( col, alb * ( 1.05 + 0.75 * ebGlow ), ebM.x * ( 0.35 + 0.65 * ebGlow ) );
   }
-  col = mix( col, ebFlash.rgb, ebFlash.a );`;
+  col = mix( col, ebFlash.rgb, ebFlash.a );
+  if ( ebRim > 0.0 ) col = mix( col, ebEndC.rgb, ebRim * min( 1.0, abs( ebEndC.a ) ) );`;
 const COMPOSE = 'vec3 outgoingLight = skFog( col, skW );';
 
 const HUE = { plain: [0, 0, 0, 0], dawn: [1.55, 0.86, 0.72, 0.42], jade: [0.42, 1.12, 1.05, 0.55], moon: [1.02, 1.16, 1.62, 0.6] }; // what a tint does to grey, and how much of it
@@ -77,7 +90,7 @@ export function createSkin(look) {
   function make(form, hue = 'plain') {
     const m = base.clone(), F = form.face || {}, E = F.eyes, two = f => [0, 1].map(i => E?.[i] ? f(E[i], i) : v3([0, 0, 0])), side = (e, i) => new Vector3().crossVectors(v3(e.up), v3(e.n)).multiplyScalar(i ? -1 : 1), O = F.mouth;
     const U = m.eb = {
-      ebMap: { value: form.picture }, ebWide: { value: form.line ?? 1 }, ebOwn: { value: form.h * 0.8 + 0.25 }, ebTint: { value: v4(HUE[hue] || HUE.plain) }, ebFade: { value: 1 }, ebGlow: { value: form.glow ?? 0.5 }, ebFlash: { value: v4([1, 1, 1, 0]) }, ebHand: { value: v4([0, 0, 0, 0]) }, // where a hand lies on the fur, and how far that gives way (touch.js)
+      ebMap: { value: form.picture }, ebWide: { value: form.line ?? 1 }, ebOwn: { value: form.h * 0.8 + 0.25 }, ebTint: { value: v4(HUE[hue] || HUE.plain) }, ebFade: { value: 1 }, ebGlow: { value: form.glow ?? 0.5 }, ebFlash: { value: v4([1, 1, 1, 0]) }, ebEnd: { value: v4([0, 8, 0, 0.1]) }, ebEndA: { value: v4([0, 1, 0, 0]) }, ebEndC: { value: v4([1, 1, 1, 0]) }, ebHand: { value: v4([0, 0, 0, 0]) }, // where a hand lies on the fur, and how far that gives way (touch.js)
       ebEc: { value: [0, 1].map(i => v3(E?.[i]?.at || [0, 1e3, 0])) }, ebEr: { value: two((e, i) => side(e, i).divideScalar(e.w)) }, ebEu: { value: two(e => v3(e.up).divideScalar(e.h)) }, ebEn: { value: E ? two(e => v3(e.n).divideScalar(Math.max(e.w, e.h) * 1.3)) : [v3([0, 1, 0]), v3([0, 1, 0])] }, // x of an eye = to its outer side
       ebEq: { value: v4([1.4, 0, -1.4, 0]) }, ebEm: { value: v4([0, 0, 0, 0]) }, ebEg: { value: v4([0, 0, F.line ?? 0.1, E?.[1] ? (E[0].at[0] + E[1].at[0]) / 2 : 0]) }, ebLid: { value: col(F.lid || '#888') }, ebK: { value: col(F.dark || '#2A1A20') },
       ebMc: { value: v3([0, 1e3, 0]) }, ebMr: { value: v3([1, 0, 0]) }, ebMu: { value: v3([0, 1, 0]) }, ebMn: { value: v3([0, 0, 1]) }, ebMi: { value: col(O?.color || '#5A1C24') }, ebMt: { value: col(O?.tongue || '#E8837A') },

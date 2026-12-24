@@ -4,7 +4,7 @@ import { createCombat, contains, TIMING } from '../../web/sky/combat/rules.js';
 
 const make = (q = {}) => createCombat({
   player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
-  enemies: [{ species: 'vonkel', id: 'one', x: 0, y: 0, z: 2 }],
+  enemies: [{ species: 'vonkel', id: 'one', x: 0, y: 0, z: 2, drill: true }], // its long moves in a fixed order
   floor: () => 0, ...q,
 });
 const steps = (F, n, input = {}) => {
@@ -57,7 +57,7 @@ test('a charge locks early, misses just outside, rewards a last-instant dodge an
 
 test('levitation has a finite landing and cannot bridge a gap', () => {
   const F = make({ floor: x => x >= 2 ? -Infinity : 0 });
-  F.step({ skill: 19 }); steps(F, 60);
+  F.stats.skills = [19]; F.step({ skill: 19 }); steps(F, 60);
   assert.ok(F.player.y > 1.5 && F.hero.hover);
   F.player.x = 2.01; F.step();
   assert.ok(F.player.x < 2);
@@ -65,13 +65,13 @@ test('levitation has a finite landing and cannot bridge a gap', () => {
   assert.equal(F.player.y, 0); assert.equal(F.hero.hover, 0);
 });
 
-test('an ally wets a group, every chain prefers wet targets, no repeats, line of sight breaks the channel', () => {
+test('an ally wets a group, water carries the lightning further, no repeats, line of sight breaks the channel', () => {
   let clear = true;
-  const F = make({ visible: () => clear, companions: [{ species: 'lumi' }, { species: 'porsela' }],
+  const F = make({ visible: () => clear, stats: { ranks: { 1: 3 } }, companions: [{ species: 'lumi' }, { species: 'porsela' }],
     enemies: [2, 9.5, 3, 5].map((z, i) => ({ id: i, species: 'vonkel', x: 0, y: 0, z, max: 1000 })) });
   const a = steps(F, 12, i => ({ skill: i ? 0 : 1, held: 1 }));
   assert.equal(a.filter(e => e.type === 'splash').length, 3);
-  assert.deepEqual(a.filter(e => e.type === 'arc').map(e => e.to.id), [0, 2, 3]);
+  assert.deepEqual(a.filter(e => e.type === 'arc').map(e => e.to.id), [0, 2, 3]); // the fourth is a jump too many for rank III
   assert.ok(a.find(e => e.name === 'surge'));
   clear = false;
   assert.ok(!steps(F, 12, { held: 1 }).some(e => e.type === 'arc'));
@@ -83,7 +83,7 @@ test('a fight is only a fight: burns and delayed copies win it, nothing holds th
   for (const nonlethal of [undefined, false, true]) {
     const F = make({ nonlethal, stats: { perk: 'echo' }, enemies: [{ species: 'vonkel', id: 'one', x: 0, y: 0, z: 2, capturable: true }] });
     F.primary.hp = 5;
-    F.step({ skill: 6 }); const hits = steps(F, 155, i => ({ attack: i === 33 }));
+    F.stats.skills = [39]; F.step({ skill: 39 }); const hits = steps(F, 155, i => ({ attack: i === 33 }));
     assert.equal(F.result, 'win'); assert.equal(F.primary.hp, 0);
     assert.equal(hits.filter(e => e.type === 'death').length, 1);
     assert.ok(!hits.some(e => e.type === 'protected'));
@@ -93,7 +93,7 @@ test('a fight is only a fight: burns and delayed copies win it, nothing holds th
 });
 
 test('30, 60 and 120 Hz draws agree on input, lock, contact, defeat and restart ticks', () => {
-  const edges = new Map([[84, { dodge: true }], [110, { skill: 1 }], [180, { skill: 19 }]]);
+  const edges = new Map([[84, { dodge: true }], [110, { skill: 1 }], [180, { skill: 23 }]]);
   function trace(hz) {
     const F = make(), log = [];
     let clock = 0, pending, locked = false;
@@ -120,14 +120,14 @@ test('30, 60 and 120 Hz draws agree on input, lock, contact, defeat and restart 
   for (const hz of [30, 60, 120]) assert.deepEqual(trace(hz), baseline);
 });
 
-test('release a tap in the last six ticks of cooldown, never fire twice, and recover immediately from a dodge', () => {
+test('a press just before the Adem is there waits for it, never fires twice, and a spell comes straight out of a dodge', () => {
   const F = make();
-  F.hero.cd[7] = .083;
-  F.step({ skill: 7 });
+  F.hero.breath = 19.4;
+  F.step({ skill: 16 });
   const queued = steps(F, 20);
   assert.equal(queued.filter(e => e.type === 'cast').length, 1);
-  assert.ok(F.hero.fire > 7);
-  F.step({ dodge: true });
+  assert.ok(F.hero.prime[16]);
+  F.hero.breath = 60; F.step({ dodge: true });
   const response = steps(F, 22, i => ({ skill: i === 9 ? 1 : 0 }));
   assert.ok(response.some(e => e.type === 'arc'));
 });

@@ -10,26 +10,32 @@ function setup() {
   root.classList = { toggle() {}, remove() {} };
   const fight = createCombat({
     player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
-    enemies: [{ id: 'target', species: 'vonkel', x: 0, y: 0, z: 2, max: 1000 }],
-    stats: { skills: [1, 7, 6, 8] }, floor: () => 0,
+    enemies: [{ id: 'target', species: 'vonkel', x: 0, y: 0, z: 2, dummy: true }],
+    stats: { skills: [1, 21, 8, 23] }, floor: () => 0,
   });
-  fight.primary.rest = 10;
+  Object.assign(fight.primary, { rest: 10, max: 1000, hp: 1000 }); fight.frame = 60; // well past the first moment
   const cam = { yaw: 0 }, settings = { assist: .5, pad: { ...PAD } };
   win.navigator = {};
   const c = createController({
-    root, settings, cam, skills: () => [1, 7, 6, 8], input: { tick() {} },
+    root, settings, cam, skills: () => [1, 21, 8, 23], input: { tick() {} },
     fight: () => state.active ? fight : null, available: () => !state.active,
     paused: () => state.paused, start() { state.active = true; },
     menu(k) { state.tab = k; }, back() { state.paused = !state.paused; },
   });
-  const fire = (on, type, more) => on.dispatchEvent(Object.assign(new Event(type, { cancelable: true }), more));
+  const clock = { ms: 0 };
+  const fire = (on, type, more) => { const e = Object.assign(new Event(type, { cancelable: true }), more); Object.defineProperty(e, 'timeStamp', { value: clock.ms }); return on.dispatchEvent(e); };
   const key = (code, down = true, repeat = false) => fire(win, down ? 'keydown' : 'keyup', { code, repeat });
   const pointer = (type, key, x = 0, id = 4) => {
     const on = ['pointerdown', 'pointermove'].includes(type) ? root : win;
-    root.closest = () => ({ dataset: { rtKey: key } });
+    root.closest = q => q === '[data-rt-key]' ? { dataset: { rtKey: key } } : null;
     fire(on, type, { pointerType: 'touch', pointerId: id, clientX: x, clientY: 0 });
   };
-  return { c, win, key, pointer, settings, state, cam, fight };
+  // the free glass: no button under the finger
+  const glass = (type, x, y, id = 9, mouse = false, button = 0) => {
+    root.closest = q => q === '.sky-pad' ? {} : null; root.clientWidth = 844;
+    return fire(type === 'pointerdown' || type === 'pointermove' ? root : win, type, { pointerType: mouse ? 'mouse' : 'touch', pointerId: id, clientX: x, clientY: y, button });
+  };
+  return { c, win, key, pointer, glass, clock, settings, state, cam, fight };
 }
 
 test('two completed taps before one update survive as distinct strokes, with no keyboard auto-repeat', () => {
@@ -46,29 +52,28 @@ test('two completed taps before one update survive as distinct strokes, with no 
 
 test('release aims in camera space, dragging out or losing capture spends nothing', () => {
   const { c, pointer, fight } = setup();
-  pointer('pointerdown', 'skill3'); pointer('pointermove', 'skill3', 40);
+  pointer('pointerdown', 'skill2'); pointer('pointermove', 'skill2', 40);
   const drag = c.read();
   assert.ok(!drag.skill);
   fight.step(drag);
   assert.deepEqual(c.preview, fight.preview(8, -Math.PI / 2));
-  pointer('pointerup', 'skill3', 40);
+  pointer('pointerup', 'skill2', 40);
   const a = c.read(); assert.equal(a.skill, 8); assert.equal(a.aim, -Math.PI / 2);
   assert.equal(c.preview, null);
   pointer('pointerdown', 'skill0'); pointer('pointercancel', 'skill0');
   assert.ok(!c.read().skill);
   for (const [x, type] of [[160, 'pointerup'], [40, 'pointercancel'], [40, 'lostpointercapture']]) {
-    pointer('pointerdown', 'skill3'); pointer('pointermove', 'skill3', x); pointer(type, 'skill3');
+    pointer('pointerdown', 'skill2'); pointer('pointermove', 'skill2', x); pointer(type, 'skill2');
     assert.ok(!c.read().skill);
   }
   c.dispose();
 });
 
 test('held flight controls cannot block dodge, attack or a second finger, and blur clears everything', () => {
-  const { c, win, pointer, key } = setup();
-  pointer('pointerdown', 'jump');
-  pointer('pointerdown', 'dodge', 0, 5);
+  const { c, win, key } = setup();
+  key('Space'); key('ShiftLeft');
   const a = c.read(); assert.ok(a.jump && a.dodge);
-  pointer('pointerup', 'jump'); pointer('pointerup', 'dodge', 0, 5);
+  key('Space', false); key('ShiftLeft', false);
   key('KeyC'); key('KeyJ');
   const b = c.read(); assert.ok(b.down && b.attack);
   key('ShiftLeft'); win.dispatchEvent(new Event('blur'));
@@ -80,9 +85,9 @@ test('controller remaps follow assigned buttons, release when unplugged and tole
   const { c, win, settings, state, key } = setup();
   const g = { connected: true, buttons: [] };
   win.navigator.getGamepads = () => [null, g];
-  Object.assign(settings.pad, { skill2: 3, capture: 6 }); // saved before catching left the fight
-  g.buttons[3] = { pressed: true };
-  assert.equal(c.read().skill, 6); assert.equal(c.read().held, 6);
+  Object.assign(settings.pad, { skill0: 13, capture: 6, skill3: 6 }); // saved when there were more buttons
+  g.buttons[13] = { pressed: true };
+  assert.equal(c.read().skill, 1); assert.equal(c.read().held, 1);
   g.connected = false; assert.equal(c.read().held, 0);
   g.connected = true; g.buttons = []; g.buttons[6] = { pressed: true };
   assert.deepEqual(c.read(), { assist: .5, held: 0 });
@@ -96,8 +101,11 @@ test('controller remaps follow assigned buttons, release when unplugged and tole
 });
 
 test('a held stick follows a second thumb turning the visible camera, then locks on release', () => {
-  const { c, pointer, cam, fight } = setup();
+  const { c, pointer, cam, fight, clock } = setup();
   pointer('pointerdown', 'attack'); pointer('pointermove', 'attack', 42);
+  assert.equal(c.read().aim, undefined, 'it may still be a swipe');
+  for (let i = 0; i < 12; i++) c.read();
+  clock.ms += 220;
   assert.equal(c.read().aim, -Math.PI / 2);
   // No new pointermove. The desired yaw and the visible smoothed yaw differ.
   cam.yaw = Math.PI; cam.now = { yaw: Math.PI / 2 };
@@ -120,7 +128,7 @@ test('a rapid double tap cannot block an evade or consume a second action in the
   const a = c.read(), b = c.read(), d = c.read();
   assert.ok(a.dodge && a.attack && !a.skill);
   assert.ok(b.attack && !b.skill);
-  assert.equal(d.skill, 7);
+  assert.equal(d.skill, 21);
   for (let i = 0; i < 10; i++) { key('KeyJ'); key('KeyJ', false); }
   key('ShiftLeft'); assert.ok(c.read().dodge);
   c.dispose();
@@ -144,11 +152,13 @@ test('dragging a channel off the edge before its first tick spends nothing, even
 
 test('the guide agrees with the next contact through lock, assist, and the heavy finisher', () => {
   for (const [lock, yaw, combo] of [[true, 0, 2], [false, 1.17, 3]]) {
-    const { c, pointer, cam, fight } = setup();
+    const { c, pointer, cam, fight, clock } = setup();
     fight.locked = lock;
     fight.hero.combo = combo; fight.hero.comboTime = .8;
     cam.now = { yaw };
     pointer('pointerdown', 'attack'); pointer('pointermove', 'attack', 42);
+    for (let i = 0; i < 12; i++) c.read(); // the first blow is spent here; this one is about the drag
+    clock.ms += 220;
     const input = c.read();
     fight.step(input);
     const guide = c.preview;
@@ -162,4 +172,76 @@ test('the guide agrees with the next contact through lock, assist, and the heavy
     assert.equal(hit.shape.angle, guide.angle);
     c.dispose();
   }
+});
+
+// ------------------------------------------------------------ the hands of 24-12: a swipe is a dodge, nothing else is
+test('a quick swipe on free glass is one dodge, towards the finger as the camera sees it; the camera does not turn', () => {
+  for (const [dx, dy, x, z] of [[60, 0, 1, 0], [-50, 0, -1, 0], [0, -40, 0, -1], [30, 30, Math.SQRT1_2, Math.SQRT1_2]]) {
+    const s = setup(), stick = { x: 0, z: 0 };
+    s.glass('pointerdown', 600, 200); s.clock.ms += 90; assert.equal(s.glass('pointermove', 600 + dx, 200 + dy), true);
+    s.clock.ms += 20; s.glass('pointerup', 600 + dx, 200 + dy);
+    const a = s.c.read(stick); assert.ok(a.dodge && !a.attack && !a.skill);
+    assert.ok(Math.abs(stick.x - x) < 1e-9 && Math.abs(stick.z - z) < 1e-9);
+    assert.ok(!s.c.read(stick).dodge); s.c.dispose();
+  }
+});
+
+test('a second swipe up right after a dodge is a leap, a later one is a dodge again; in the air it climbs and sinks', () => {
+  const s = setup(), swipe = (dx, dy) => { s.glass('pointerdown', 600, 200); s.clock.ms += 80; s.glass('pointermove', 600 + dx, 200 + dy); s.glass('pointerup', 600 + dx, 200 + dy); };
+  swipe(50, 0); assert.ok(s.c.read().dodge); for (let i = 0; i < 8; i++) s.c.read();
+  swipe(0, -50); const a = s.c.read(); assert.ok(a.jump && !a.dodge);
+  for (let i = 0; i < 40; i++) s.c.read(); assert.ok(!s.c.read().jump);
+  swipe(0, -50); assert.ok(s.c.read().dodge);
+  for (let i = 0; i < 40; i++) s.c.read();
+  s.fight.hero.hover = 3; swipe(0, 50); const b = s.c.read(); assert.ok(b.down && !b.dodge);
+  s.fight.hero.hover = 3; for (let i = 0; i < 40; i++) s.c.read(); swipe(0, -50); assert.ok(s.c.read().jump);
+});
+
+test('swiping away from the weapon: the blow began at once and the dodge follows; a tap is only a blow', () => {
+  const s = setup(), stick = { x: 0, z: 0 };
+  s.pointer('pointerdown', 'attack'); assert.ok(s.c.read(stick).attack);
+  s.clock.ms += 90; s.pointer('pointermove', 'attack', 44); s.pointer('pointerup', 'attack', 44);
+  const a = s.c.read(stick); assert.ok(a.dodge && !a.attack); assert.equal(stick.x, 1);
+  s.pointer('pointerdown', 'attack'); s.clock.ms += 60; s.pointer('pointermove', 'attack', 6); s.pointer('pointerup', 'attack', 6);
+  const b = s.c.read(stick); assert.ok(b.attack && !b.dodge); assert.ok(!s.c.read().attack);
+});
+
+test('spell 3 stands where jump stood: a finger in the first moment of a fight casts nothing', () => {
+  const s = setup(); s.pointer('pointerdown', 'skill2'); s.pointer('pointerup', 'skill2'); assert.ok(s.c.read().skill, 'the fight of this test began long ago');
+  const t = setup(); t.fight.frame = 5; t.pointer('pointerdown', 'skill2'); t.pointer('pointerup', 'skill2'); assert.ok(!t.c.read().skill);
+});
+
+test('a mouse: right click is a dodge, a drag or a long press is only the camera; left strikes', () => {
+  const s = setup();
+  s.glass('pointerdown', 500, 200, 1, true, 2); s.clock.ms += 90; s.glass('pointerup', 502, 201, 1, true, 2); assert.ok(s.c.read().dodge);
+  s.glass('pointerdown', 500, 200, 1, true, 2); s.clock.ms += 90; s.glass('pointerup', 540, 201, 1, true, 2); assert.ok(!s.c.read().dodge);
+  s.glass('pointerdown', 500, 200, 1, true, 2); s.clock.ms += 400; s.glass('pointerup', 500, 200, 1, true, 2); assert.ok(!s.c.read().dodge);
+  s.glass('pointerdown', 500, 200, 1, true, 0); s.glass('pointerup', 500, 200, 1, true, 0); assert.ok(s.c.read().attack);
+});
+
+test('in the open a mouse drag and a finger on free glass never begin a fight; a click and the weapon do', () => {
+  const s = setup(); s.state.active = false;
+  s.glass('pointerdown', 500, 200, 1, true, 0); s.clock.ms += 300; s.glass('pointerup', 700, 200, 1, true, 0); assert.ok(!s.state.active);
+  s.glass('pointerdown', 600, 200); s.clock.ms += 60; s.glass('pointerup', 600, 200); assert.ok(!s.state.active);
+  s.glass('pointerdown', 600, 200); s.clock.ms += 60; s.glass('pointerup', 680, 200); assert.ok(!s.state.active);
+  s.pointer('pointerdown', 'attack'); assert.ok(s.state.active);
+});
+
+test('two hundred made-up fingers: no slow drag and no walking thumb is a dodge, no weapon tap is one, nothing strikes', () => {
+  let seed = 7; const rnd = (a, b) => { seed = (seed * 16807) % 2147483647; return a + (b - a) * seed / 2147483647; };
+  let dodges = 0;
+  for (let n = 0; n < 200; n++) {
+    const s = setup(), kind = n % 4, x0 = kind === 1 ? rnd(20, 380) : rnd(400, 820), y0 = rnd(30, 360), way = rnd(0, 6.28);
+    const ms = kind === 2 ? rnd(30, 160) : kind === 3 ? rnd(40, 165) : rnd(180, 1600), far = kind === 2 ? rnd(0, 20) : kind === 3 ? rnd(30, 160) : rnd(5, 260);
+    const send = kind === 2 ? (t, x, y) => s.pointer(t, 'attack', x - x0) : (t, x, y) => s.glass(t, x, y);
+    let strikes = 0, evades = 0; const look = () => { const a = s.c.read({ x: 0, z: 0 }); strikes += !!a.attack + !!a.skill; evades += !!a.dodge; };
+    send('pointerdown', x0, y0); look();
+    for (let t = 0; t < ms; t += 16) { const k = Math.min(1, t / ms); s.clock.ms += 16; send('pointermove', x0 + Math.sin(way) * far * k, y0 + Math.cos(way) * far * k); look(); }
+    s.clock.ms = s.clock.ms - Math.ceil(ms / 16) * 16 + ms;
+    send('pointerup', x0 + Math.sin(way) * far, y0 + Math.cos(way) * far); for (let i = 0; i < 3; i++) look();
+    if (kind === 3) { dodges += evades; assert.equal(strikes, 0); }
+    else { assert.equal(evades, 0, `path ${n}: ${kind} ${ms | 0} ms ${far | 0} px`); assert.equal(strikes, kind === 2 ? 1 : 0, `path ${n}`); }
+    s.c.dispose();
+  }
+  assert.equal(dodges, 50);
 });

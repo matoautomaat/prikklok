@@ -2,6 +2,7 @@
 // and the companions help while the last blow stays yours.
 import test from 'node:test';
 import assert from 'node:assert/strict';
+// drill: its long moves in a fixed order; what it chooses by itself is in realtime-brain.test.mjs
 import { createCombat, contains, TIMING } from '../../web/sky/combat/rules.js';
 import { SHOULDER } from '../../web/sky/combat/rt_threats.js';
 import { POUR } from '../../web/sky/combat/rt_assist.js';
@@ -9,7 +10,7 @@ import { SPECIES } from '../../web/sky/echo/rules/species.js';
 
 const make = ({ z = 4.8, x = 0, enemy, ...q } = {}) => createCombat({
   player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true },
-  enemies: [{ species: 'vonkel', id: 'one', x, y: 0, z, ...enemy }], floor: () => 0, stats: { skills: [1, 6, 7, 23] }, ...q,
+  enemies: [{ species: 'vonkel', id: 'one', x, y: 0, z, drill: true, ...enemy }], floor: () => 0, stats: { skills: [1, 6, 7, 23] }, ...q,
 });
 const gap = F => Math.hypot(F.primary.x - F.player.x, F.primary.z - F.player.z);
 const side = F => Math.atan2(F.primary.x - F.player.x, F.primary.z - F.player.z) + Math.PI / 2;
@@ -174,15 +175,13 @@ test('straight back, too soon again or in the second place: no answer; the openi
   assert.deepEqual(track([pet]), track([]));
 });
 
-test('companions keep helping to the end, but the last blow is yours', () => {
+test('companions help to the end, also with the last blow, and it is won once', () => {
   const F = make({ z: 2, companions: [{ id: 'v', species: 'vonkel' }, pet, { id: 'l', species: 'lumi' }] });
   F.primary.rest = 60; F.primary.stationary = true;
-  const run = n => { const seen = new Set(); for (let i = 0; i < n; i++) { F.step(); for (const e of F.events) seen.add(e.type); } return seen; };
   const from = []; for (let i = 0; i < 400; i++) { F.step(); for (const e of F.events) if (e.type === 'arc') from.push(e.by?.id); }
   assert.ok(from.length && from.every(id => id === 'v'), 'the picture knows who it was');
-  F.primary.hp = Math.floor(F.primary.max * .19); const hp = F.primary.hp, late = run(900);
-  assert.equal(F.primary.hp, hp, 'no companion finishes it'); assert.ok(!late.has('arc')); assert.ok(late.has('splash'), 'the others still help');
-  F.primary.hp = 1; F.step({ attack: true }); run(15); assert.equal(F.result, 'win');
+  F.primary.hp = 5; let deaths = 0, by; for (let i = 0; i < 900; i++) { F.step(); for (const e of F.events) if (e.type === 'death') { deaths++; assert.equal(F.result, 'win'); } else if (e.type === 'arc') by = e.by.id; }
+  assert.equal(deaths, 1); assert.equal(by, 'v'); assert.equal(F.primary.hp, 0); assert.ok(!F.warnings.length);
 });
 
 test('with a wall between you the animal comes round it, always the same way for the same seed', () => {

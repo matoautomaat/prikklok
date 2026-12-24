@@ -19,7 +19,7 @@ const { createBeasts } = await import('../../web/sky/echo/beasts.js');
 function toon() { const m = new T.MeshBasicMaterial(); m.sk = { u: { skQ: { value: new T.Vector4() } } }; m.clone = toon; return m; }
 
 const dice = seed => () => { seed = seed + 0x6d2b79f5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
-const make = (o = {}) => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: true }, enemies: [{ id: 'one', species: 'vonkel', x: 0, y: 0, z: 1.9, max: 4000 }], floor: () => 0, seed: 5, ...o });
+const make = (o = {}) => createCombat({ player: { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vy: 0, vz: 0, ground: true }, enemies: [{ id: 'one', species: 'vonkel', x: 0, y: 0, z: 1.9, max: 4000, drill: true }], floor: () => 0, seed: 5, ...o });
 const inputs = (seed, n) => { const r = dice(seed), out = []; let yaw = 0; for (let i = 0; i < n; i++) { if (r() < .03) yaw = r() * 6.28; out.push({ attack: r() < .16, dodge: r() < .02, skill: r() < .03 ? 1 + Math.floor(r() * 4) : 0, held: 0, move: yaw, x: Math.sin(yaw) * .4, z: Math.cos(yaw) * .4 }); } return out; };
 const state = F => JSON.stringify([F.frame, F.result, F.hero.hp, F.player.x, F.player.z, ...F.enemies.flatMap(e => [e.hp, e.x, e.y, e.z, e.yaw, e.stagger, e.broken, e.stun, e.nerve || 0, e.shove?.left || 0])]);
 
@@ -48,8 +48,8 @@ test('a press in the moment of standing still is never lost: the rules do not kn
 
 test('a strong blow pushes, a small one does not, a big animal less; never over an edge or through a wall', () => {
   const far = (tierFlags, o) => { const F = make(o); F.primary.rest = 99; const z = F.primary.z; hit(F, F.primary, 10, 'physical', 0, tierFlags); for (let i = 0; i < 30; i++) { F.step({}); } return F.primary.z - z; };
-  const big = { enemies: [{ id: 'one', species: 'mosso', stage: 1, x: 0, y: 0, z: 1.9, max: 4000 }] };
-  assert.ok(Math.abs(far({ combo: 1 })) < 1e-6);
+  const big = { enemies: [{ id: 'one', species: 'mosso', stage: 1, x: 0, y: 0, z: 1.9, max: 4000, drill: true }] };
+  assert.ok(Math.abs(far({ combo: 1 })) < 2e-5); // the fine grid animals stand on
   const third = far({ combo: 3, heavy: true }), heavy = far({ heavy: true }), large = far({ heavy: true }, big);
   assert.ok(third > .1 && heavy > third && heavy <= .5 && large > .1 && large < heavy * .6, [third, heavy, large].join());
   // The ground ends half a metre behind it, or there is a wall.
@@ -65,7 +65,9 @@ test('a light cut does not break off its attack, a strong one in the second half
   let F = upTo(.7); hit(F, F.primary, 5, 'physical', 0, { combo: 1 });
   assert.ok(F.events.some(e => e.type === 'hit' && e.braced && !e.broke) && !F.events.some(e => e.type === 'interrupt') && !F.primary.stun);
   F = upTo(.2); hit(F, F.primary, 5, 'physical', 0, { combo: 3, heavy: true }); assert.ok(!F.events.some(e => e.type === 'interrupt'), 'too early');
-  F = upTo(.7); hit(F, F.primary, 5, 'physical', 0, { combo: 3, heavy: true });
+  F = upTo(.7); hit(F, F.primary, 5, 'physical', 0, { combo: 3, heavy: true }); assert.ok(F.events.some(e => e.type === 'hit' && e.braced) && !F.events.some(e => e.type === 'interrupt'), 'its own first move stands firm from the front');
+  const side = ({ primary: e }) => ({ x: e.x + Math.cos(e.yaw) * 2, y: 0, z: e.z - Math.sin(e.yaw) * 2 }); // it has walked round you: seen from its nose
+  F = upTo(.7); hit(F, F.primary, 5, 'physical', 0, { combo: 3, heavy: true, from: side(F) });
   assert.ok(F.events.some(e => e.type === 'hit' && e.broke) && F.events.some(e => e.type === 'interrupt') && F.primary.stun > .4 && F.primary.nerve > 0);
   F.step({}); assert.ok(!F.primary.cue, 'the attack is gone'); assert.equal(F.hero.hp, F.hero.max);
   F.primary.cue = { t: .8, duration: 1, lock: .7, marks: [] }; F.primary.stun = 0; F.events.length = 0;
@@ -123,4 +125,23 @@ test('numbers never print over each other, also right under the top bar', () => 
     const y = made.map(el => +/px,(-?\d+)px/.exec(el.style.transform)[1]).sort((a, b) => a - b);
     assert.equal(y.length, 3); assert.ok(y[0] >= 84 && y[1] - y[0] >= 18 && y[2] - y[1] >= 18, 'below each other: ' + y);
   } finally { globalThis.document = was; }
+});
+
+test('a giant that is struck glints, it does not turn into one flat shape', async () => {
+  const beasts = await createBeasts({ toon, tier: 'high' }), scene = new T.Scene(), camera = new T.PerspectiveCamera(54, 1, .05, 700), you = { root: new T.Object3D(), bones: null }; scene.add(you.root); await beasts.load('geodor');
+  const most = boss => {
+    const F = make({ enemies: [{ id: 'one', species: 'geodor', x: 0, y: 0, z: 1.8, max: 4000, ...(boss ? { boss: true } : {}) }] }), B = beasts.make('geodor', 0); scene.add(B.root);
+    const view = createCombatView({ w: { scene, camera }, you, cam: { shake: true }, input: { tick() {} }, floor: () => 0, beast: () => B }); let top = 0, time = 0, hits = 0;
+    for (let i = 0; i < 240; i++) { F.hero.hp = F.hero.max; F.step({ attack: i % 16 === 0 }); hits += F.events.filter(e => e.type === 'hit' && e.to === F.primary).length; view.frame(F, DT, F.events.slice(), { stats: F.stats }); beasts.update(DT, time += DT, camera); top = Math.max(top, B.body.mat.eb.ebFlash.value.w); }
+    view.dispose(); beasts.free(B); assert.ok(hits > 2, 'it was struck'); return top;
+  };
+  const small = most(false), giant = most(true); assert.ok(small > .3, 'an ordinary animal lights up: ' + small); assert.ok(giant > .03 && giant < .25, 'a giant only glints: ' + giant);
+});
+
+test('a spell colours a wild animal fully and a giant only a little (it fills the picture, and became one flat pale shape)', async () => {
+  const { createKit } = await import('../../web/sky/combat/spell_kit.js');
+  const flash = [new T.Vector4(1, 1, 1, 0), new T.Vector4(1, 1, 1, 0)], wild = { n: 0 }, giant = { n: 1, boss: true }, camera = new T.PerspectiveCamera();
+  const kit = createKit({ scene: new T.Scene(), camera, you: {}, beast: e => ({ body: { mat: { eb: { ebFlash: { value: flash[e.n] } } } } }) });
+  kit.tint(wild, 0xffffff, .8); kit.tint(giant, 0xffffff, .8); kit.finish(1 / 60);
+  assert.equal(flash[0].w, .8); assert.ok(flash[1].w > .1 && flash[1].w < .3, 'giant ' + flash[1].w);
 });

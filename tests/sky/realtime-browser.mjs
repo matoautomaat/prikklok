@@ -14,7 +14,7 @@ try {
   page.on('console', m => { if (m.type() === 'error' && !m.text().includes('Failed to load resource')) errors.push(m.text()); });
   const start = Date.now(), tier = process.env.TIER || 'low';
   await page.goto('http://127.0.0.1:3000/sky/play.html?combat=demo&lang=nl&hour=0.36&weather=clear&tier=' + tier);
-  await page.waitForFunction(() => window.__sky?.G.full && document.querySelector('.rt-hunt')?.offsetWidth);
+  await page.waitForFunction(() => window.__sky?.G.full && document.querySelector('.rt-weapon')?.offsetWidth);
   console.log('Ready after', Date.now() - start, 'ms');
   await page.keyboard.press('j');
   await page.waitForFunction(() => window.__sky.parts.combat?.fight?.primary);

@@ -1,14 +1,16 @@
 // WOLKENTUIN: the wood of a harbour (quay, gangway, the great ship, gate and signs) as things you stand on and bump into. No picture here: echo/ship.js and echo/harbour.js.
 // The service plays a fight again on a ground of its own (combat/profile_replay.js), and the first animals live beside the quay. So both put the same wood down: moor(C).
 //   moor(C)     once, after the picture of the land is made (nature.js would take the deck for an island)
+import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and at the service
 import { HARBOUR, OFF, RISE } from './harbour.js';
 
 const { sin, cos, min, max, abs, PI, sqrt, atan2 } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), wrap = a => a - 2 * PI * Math.round(a / (2 * PI));
 export const BOW = 10.6, STERN = 9.6, WIDE = 3, UP2 = 0.7, GATE = [3, 4.8], QUAY = [-2.2, 5, -1.5, 1.5], RUN = 2.35; // UP2: how high the aft deck; GATE: the opening in the rail, starboard
 export const SEAT = [1.45, UP2, 6.3], CAPTAIN = [0, UP2, 7.0], WHEEL = [0, UP2 + 1.05, 6.55], MASTS = [[-5.7, 0.26, 10.6], [-0.6, 0.31, 14.6], [8.95, 0.2, 7.3]];
-export const width = z => (z < 0 ? WIDE * sqrt(max(0, 1 - (-z / BOW) ** 2.4)) : WIDE - 0.8 * (z / STERN) ** 2);
+const pow = (a, n) => Math.round(a ** n * 1e6) / 1e6; // a power is not the same everywhere in its last digit, to a thousandth of a millimetre it is
+export const width = z => (z < 0 ? WIDE * sqrt(max(0, 1 - pow(-z / BOW, 2.4))) : WIDE - 0.8 * (z / STERN) * (z / STERN));
 export const floorOf = z => (z < 5 ? 0 : z < 5.5 ? UP2 / 2 : UP2);
-const rim = z => 0.65 + 1.75 * clamp(-z / BOW) ** 3.4 + (UP2 + 0.02) * clamp((z - 5) / 0.9);
+const rim = z => 0.65 + 1.75 * pow(clamp(-z / BOW), 3.4) + (UP2 + 0.02) * clamp((z - 5) / 0.9);
 // how far (x, z) is outside the hull, seen from above; below 0: on board. Good near the edge, that is where it is used
 export const outline = (x, z) => { const a = abs(x), u = clamp(z, -BOW + 0.4, STERN), w = width(u), s = (width(u + 0.05) - width(u - 0.05)) / 0.1, side = (a - w) / sqrt(1 + min(9, s * s)); return max(z > STERN - 0.6 ? max(side, z - STERN) : side, -BOW - z + 0.25); };
 const spin = (yaw, x, z) => [x * cos(yaw) + z * sin(yaw), z * cos(yaw) - x * sin(yaw)]; // from the own frame of something to the world

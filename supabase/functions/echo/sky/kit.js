@@ -4,6 +4,7 @@
 // have to send it; only an old plank waits for somebody to step on it (sim.js).
 // The way always goes towards -z. A solid's y is the height of its TOP; h is
 // its thickness. A world is made with createKit() and closed with seal().
+import { Math } from './combat/rt_exact.js'; // SPEED: the same last digit on every phone
 
 export function rng(seed) {
   let a = seed >>> 0;
@@ -106,7 +107,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
           const s = mod(t + ph - j * every, P), q = s - DROP - REST, a = 12, w = v / a; // q: rolling since
           const go = q <= 0 ? 0 : q < w ? a * q * q / 2 : v * (q - w / 2), u = L - r * 0.8 - go; // u: metres from the foot
           const lie = u > 0 ? y0 + up * Math.min(1, u / L) + r : y0 + r - u * u * 0.62;
-          o.x = lx; o.z = z0 - u; o.y = q > 0 ? lie : y1 + r - r * 0.8 * up / L + (s < DROP ? 6.5 * (1 - (s / DROP) ** 2) : 0);
+          o.x = lx; o.z = z0 - u; o.y = q > 0 ? lie : y1 + r - r * 0.8 * up / L + (s < DROP ? 6.5 * (1 - (s / DROP) * (s / DROP)) : 0);
           o.on = u > -ditch - r * 0.6; o.falls = s < DROP; o.vx = 0; o.vz = q <= 0 ? 0 : Math.min(v, a * q); o.v = v;
           o.roll = go / r + (q <= 0 && s > DROP ? Math.sin((s - DROP) * 17) * 0.05 : 0);
         } });
@@ -136,7 +137,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
     const at = t => mod(t + ph, P);
     s.crush = true; s.floor = floor;
     s.tell = t => { const q = at(t) - hang + SHAKE; return q > 0 && q < SHAKE ? q / SHAKE : 0; };
-    s.move = (t, o) => { const q = at(t) - hang; o.y += q < 0 ? high : q < FALL ? high * (1 - (q / FALL) ** 2) : fades ? (q < 1.15 ? 0 : high) : q < 0.75 ? 0 : high * Math.min(1, (q - 0.75) / UP); };
+    s.move = (t, o) => { const q = at(t) - hang; o.y += q < 0 ? high : q < FALL ? high * (1 - (q / FALL) * (q / FALL)) : fades ? (q < 1.15 ? 0 : high) : q < 0.75 ? 0 : high * Math.min(1, (q - 0.75) / UP); };
     if (fades) s.vis = t => { const q = at(t) - hang; return q < 0.8 ? Math.min(1, at(t) / 0.35) : q < 1.15 ? 1 - (q - 0.8) / 0.35 : 0; }; // it melts, and a new one grows
   }
   // Logs across a stair or a ledge: jump over the low one, slide under the high one.
@@ -151,7 +152,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
   // a rope that swings towards the moon and back; (x, y, z) is where it hangs from
   const vine = (x, y, z, L, { amp = 0.75, w = 1.5, ph = 0, look = 'rope' } = {}) => { const v = { id: C.vines.length, x, y, z, L, look, ang: t => amp * Math.sin(w * t + ph) }; C.vines.push(v); return v; };
   // a column of steam that carries you up at v m/s; period/on: in bursts
-  const lift = (x, z, r, y0, y1, { v = 9, period = 0, on = 1, phase = 0, look = 'steam' } = {}) => { const l = { id: C.lifts.length, x, z, r, x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0, y1, v, look, period, on: period ? t => mod(t + phase, period) < on : null }; C.lifts.push(l); return l; };
+  const lift = (x, z, r, y0, y1, { v = 9, period = 0, on = 1, phase = 0, look = 'steam', hover = false } = {}) => { const l = { id: C.lifts.length, hover, x, z, r, x0: x - r, x1: x + r, z0: z - r, z1: z + r, y0, y1, v, look, period, on: period ? t => mod(t + phase, period) < on : null }; C.lifts.push(l); return l; };
   // where you weigh less: g = part of the usual weight
   const moonAir = (z1, z0, g = 0.45) => C.air.push({ z0, z1, g });
 
@@ -197,7 +198,7 @@ export function createKit({ seed = 1, level = 1 } = {}) {
 // Put everything that moves where it is at time t.
 const _o = { x: 0, y: 0, z: 0 };
 export function poseCourse(C, t) {
-  for (const s of C.movers) {
+  for (let i = 0; i < C.movers.length; i++) { const s = C.movers[i];
     s.px = s.cx; s.py = s.cy; s.pz = s.cz; s.pyaw = s.cyaw;
     if (s.move) { _o.x = s.x; _o.y = s.y; _o.z = s.z; s.move(t, _o); s.cx = _o.x; s.cy = _o.y; s.cz = _o.z; }
     if (s.spin) s.cyaw = s.yaw + s.spin * t;

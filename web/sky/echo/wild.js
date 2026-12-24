@@ -166,7 +166,7 @@ export function createWild({ W, C, w, beasts, me, sky = null, say = null, help =
   function scare(id) { const o = list.get(id); if (!o || !o.B) return; o.held = false; o.told = 1; quit(o); const b = o.b, a = Math.atan2(b.x - me.x, b.z - me.z); let P = null; for (let i = 0; i < 7 && !P; i++) { const c = a + (i % 2 ? 1 : -1) * Math.ceil(i / 2) * 0.45, x = b.x + Math.sin(c) * 2, z = b.z + Math.cos(c) * 2; if (nav.free(x, b.y + 0.3, z, b.r, b) && nav.F > b.y - 0.6) P = { x, y: nav.F, z }; } if (P) plan(o, 'leap', P.x, P.y, P.z); plan(o, 'turn', me.x, 0, me.z, 0.9); plan(o, 'do', 'call', 0); feel(o, 'calm'); sound(o, 'call', 0.8); o.bye = true; o.byeT = -2.5; away(o); }
   function fell(id) { const o = list.get(id); if (!o) return; vanish(o); list.delete(id); }
   return {
-    set, update, take, scare, fell,
+    set, update, take, scare, fell, sound, flee(id, far) { const o = list.get(id); if (o?.B && !o.inCombat) { o.held = false; o.told = 1; flee(o, far); } }, // sound, flee: combat/aggro.js
     // Practice arrives beside an actual visitor. Bring it into view even if the camera is already on it.
     async greet(id) { const o = list.get(id); if (!o) return; await beasts.load(o.wild.species); if (list.get(id) !== o) return; if (!o.B) appear(o); return o; },
     get near() { return close ? Y : null; },

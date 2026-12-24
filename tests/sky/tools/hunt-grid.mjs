@@ -9,14 +9,14 @@ import { pathToFileURL, fileURLToPath } from 'node:url';
 
 export const HERE = new URL('../../../web/sky/', import.meta.url).href;
 export const DISTANCES = [2, 4, 7], WAYS = { side: Math.PI / 2, back: Math.PI, toward: 0 };
-const RUN = 7, REACT = 15, LIMIT = 12 * 60; // walking speed of the game; a quarter of a second to see it; a fight stops here
+const RUN = 7, REACT = 15, LIMIT = 30 * 60; // walking speed of the game; a quarter of a second to see it; a fight stops here
 const DT = 1 / 60, flat = () => 0, far = (a, b) => Math.hypot(a.x - b.x, a.z - b.z), to = (a, b) => Math.atan2(b.x - a.x, b.z - a.z);
 const median = l => { const s = [...l].filter(Number.isFinite).sort((a, b) => a - b), n = s.length; return n ? (s[(n - 1) >> 1] + s[n >> 1]) / 2 : null; };
 
 export async function rules(from = HERE) {
   const at = p => import(new URL(p, from).href);
   const [{ createCombat, contains }, { SPECIES }, { heroOf, statsOf }] = await Promise.all([at('combat/rules.js'), at('echo/rules/species.js'), at('echo/rules/hero.js')]);
-  const stats = (level = 8, skills = [1, 7, 6, 23]) => ({ ...statsOf({ ...heroOf({}), level, skills }), crit: 0 });
+  const stats = (level = 8, skills = [1, 7, 6, 23], gear = null) => { const h = heroOf({}); return { ...statsOf({ ...h, level, skills, gear: gear || h.gear }), crit: 0 }; };
   return { createCombat, contains, stats, species: SPECIES.map(s => s.id) };
 }
 const hero = () => ({ x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true });
@@ -25,7 +25,7 @@ function step(p, yaw, speed) { p.x += Math.sin(yaw) * speed * DT; p.z += Math.co
 // One move, alone. press: the tick of one dodge; way: its direction from where you look; walk: walk that way from this tick on.
 export function move(R, { species, slot, distance, press = 0, way = 0, walk = 0, level = 8, until = 0 }) {
   const player = hero(), F = R.createCombat({ player, stats: R.stats(level), seed: 17, floor: flat,
-    enemies: [{ id: 'one', species, level: 8, temper: 'calm', x: 0, y: 0, z: distance, yaw: Math.PI }] });
+    enemies: [{ id: 'one', species, level: 8, temper: 'calm', x: 0, y: 0, z: distance, yaw: Math.PI, drill: true }] }); // drill: its long moves in a fixed order
   const e = F.primary, out = { release: [], hurts: [], perfects: [], lost: 0, far: 0 };
   e.rest = 0; e.sequence = 12 + slot; // 12: a later round, so it does not first walk up to you
   let q = null, start = 0;
@@ -76,9 +76,9 @@ export function grid(R, only = R.species) {
 export const POLICIES = ['press', 'timed', 'contact', 'flank', 'spell', 'pet'];
 export function fight(R, { species, policy = 'press', times = 1, echo = true, level = 8, foe = 8, seed = 17, distance = 4.8, limit = LIMIT, log = null, temper = 'calm' }) {
   const player = hero(), enemies = [{ id: 'one', species, level: foe, temper, x: 0, y: 0, z: distance, yaw: Math.PI }];
-  const max = Math.round((139 + 4 * foe) * times); if (times !== 1) enemies[0].max = max;
   if (echo) enemies.push({ id: 'echo', species, level: foe, temper, x: Math.sin(2.26) * 2.7, y: 0, z: distance + Math.cos(2.26) * 2.7, yaw: Math.PI });
   const F = R.createCombat({ player, stats: R.stats(level), seed, floor: flat, enemies, companions: policy === 'pet' ? [{ id: 'p', species: 'porsela', family: 'tide', level: 5 }] : [] });
+  if (times !== 1) F.primary.hp = F.primary.max = Math.round(F.primary.max * times);
   const [e, b] = F.enemies, out = { species, policy, times, first: null, warnings: 0, releases: 0, echoReleases: 0, hits: 0, lost: 0, interrupts: 0, told: 0, breaks: 0, perfects: 0, later: 0, cuts: 0, reward: 0 };
   let cue = null, perfectOn = null, ended = 0; const cues = new Map(), dodged = new Set(), later = new Set(), gaps = [];
   for (let i = 0; i < limit && !F.result; i++) {

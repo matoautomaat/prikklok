@@ -102,13 +102,14 @@ export function createInput(root, settings = () => ({})) {
   }
 
   // ------------------------------------------------------------ gamepad
-  const gp = { x: 0, z: 0, start: false, was: false, t: 0 }, curve = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
+  const gp = { x: 0, z: 0, busy: false, start: false, was: false, t: 0 }, curve = v => (Math.abs(v) < 0.16 ? 0 : (v - Math.sign(v) * 0.16) / 0.84);
   function readPad() {
-    gp.x = gp.z = 0; let g = null; try { for (const c of win.navigator.getGamepads?.() || []) if (c?.connected && c.axes.length >= 2) { g = c; break; } } catch { /* blocked */ }
+    gp.x = gp.z = 0; gp.busy = false; let g = null; try { for (const c of win.navigator.getGamepads?.() || []) if (c?.connected && c.axes.length >= 2) { g = c; break; } } catch { /* blocked */ }
     if (!g) { if (gp.was) { gp.was = false; for (const k in B) set(k, 'g', false); } return; } gp.was = true;
     const b = i => !!(g.buttons[i] && (g.buttons[i].pressed || g.buttons[i].value > 0.4));
-    gp.x = curve(g.axes[0]) + (b(15) ? 1 : 0) - (b(14) ? 1 : 0); gp.z = curve(g.axes[1]) + (b(13) ? 1 : 0) - (b(12) ? 1 : 0); const field = root.classList.contains('rt-live'); set('jump', 'g', !field && b(0)); set('act', 'g', !field && (b(1) || b(2) || b(7)));
-    const now = win.performance.now(), dt = Math.min(0.05, (now - gp.t) / 1000); gp.t = now; const lx = curve(g.axes[2] || 0), ly = curve(g.axes[3] || 0); if (lx || ly) look(lx * 520 * dt, ly * 330 * dt);
+    const field = root.classList.contains('rt-live'), cross = i => (!field && b(i) ? 1 : 0); // HANDS: in a fight the cross asks a companion and does not walk; X strikes when an animal is within reach (rt-near), else it slides
+    gp.x = curve(g.axes[0]) + cross(15) - cross(14); gp.z = curve(g.axes[1]) + cross(13) - cross(12); set('jump', 'g', !field && b(0)); set('act', 'g', !field && (b(1) || b(2) && !root.classList.contains('rt-near') || b(7)));
+    const now = win.performance.now(), dt = Math.min(0.05, (now - gp.t) / 1000); gp.t = now; const lx = curve(g.axes[2] || 0), ly = curve(g.axes[3] || 0); gp.busy = !!(gp.x || gp.z || lx || ly || g.buttons.some(q => q?.pressed)); if (lx || ly) look(lx * 520 * dt, ly * 330 * dt);
     if (gp.x || gp.z || b(0)) mode(false); const start = b(9); if (start && !gp.start) pauseCb(); gp.start = start;
   }
 
@@ -127,6 +128,7 @@ export function createInput(root, settings = () => ({})) {
       if (art.jump !== jump) { art.jump = jump; el.jump.firstChild.innerHTML = icon(jump); } if (art.act !== act) { art.act = act; el.act.firstChild.innerHTML = icon(act); }
       if (art.dim !== dim) { art.dim = dim; el.act.classList.toggle('is-dim', dim); }
     },
+    get busy() { return gp.busy; }, // HANDS: somebody holds a controller and does something
     where: k => el[k], get touch() { return touch; }, get running() { return on; }, tick,
     attach() { if (on) return; on = true; api.reset(); gp.start = true; root.classList.add('is-playing'); },
     detach() { if (!on) return; on = false; api.reset(); root.classList.remove('is-playing'); },

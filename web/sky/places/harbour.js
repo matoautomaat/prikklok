@@ -3,6 +3,8 @@
 //   gate: the red gate over the way to it, its face to who comes; signs: signposts [x, z, yaw], the face looks that way (none: to where you start) and the arrow finds the gate by itself
 //   ship: the middle of the ship
 // One more land: one more line here, and harbour(C, 'key') in its place. The ship needs 26 m along the rim and 14 m out, free of rock. echo/ship.js, echo/harbour.js
+import { Math } from '../combat/rt_exact.js'; // the same last digit on every phone and at the service
+
 export const OFF = [-3.9, 6.7], RISE = 0.9; // the ship seen from the quay, and how much higher its deck lies
 export const HARBOUR = {
   isles: { x: 11.4, y: 0.85, z: -37.35, yaw: Math.PI, gate: [8.2, -34.9, -1.07], signs: [[4.6, 7.6], [3.9, -0.6], [3.6, -27.4], [6.6, 24.4, 0.3]] }, // the open bay beside the road north: you see the sails from where you start

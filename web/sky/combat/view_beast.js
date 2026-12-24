@@ -2,6 +2,7 @@
 // simulation, so no clip is allowed to jump forward out of its own lane.
 import { compile } from '../echo/beasts/_move.js';
 import { DT } from './rt_space.js';
+import { heldBack, late, poseOf, recoverOf } from './view_moves.js';
 
 const prepare = {
   charge: { sq: -.13, pitch: 16, np: 17, hp: -14, ear: -32, tail: 25, w: 17, fwd: -.12, y: -.1 },
@@ -55,8 +56,9 @@ export function sink(B) { if (B.body) begin(B, B.body.form.acts.sit || slump, 'c
 // The last blow: down with its whole weight, eyes shut. The way it goes over and what it leaves behind: view_impact.js.
 export function fall(B) { if (B.body) begin(B, B.body.form.acts.faint || slump, 'catch-breath'); }
 
-function begin(B, clip, name) {
-  if (B.now === clip) return;
+const cues = new WeakMap(); // which blow the body is busy with: the same one twice is two blows
+function begin(B, clip, name, again = false) {
+  if (B.now === clip && !again) return;
   // A contact can arrive in the same picture that starts the tell. Move that
   // hit to the rig's additive layer before the authored cue takes its place.
   const hit = B.what === 'hit' && !B.time;
@@ -67,16 +69,18 @@ function begin(B, clip, name) {
 // own: the clip of an opening that belongs to one kind only (view_tells.js).
 export function express(B, e, shape, dt, own) {
   if (!B.body) return;
-  const wind = e.windup || 0, move = shape?.move || e.move, now = own || casts[move];
+  const wind = e.windup || 0, move = shape?.move || e.move, now = poseOf(B, e) || own || casts[move], quick = !!e.cue?.light;
   const duration = e.cue?.duration || 1;
   const released = Math.max(0, (e.cue?.t || 0) - duration);
-  B.glow(Math.max(wind * .68 * Math.max(0, 1 - released * 3), e.shock ? .42 : 0));
+  B.glow(Math.max(wind * (quick ? .4 : .68) * Math.max(0, 1 - released * 3), e.shock ? .42 : 0));
   B.mood(e.stun ? 'worried' : 'keen');
   if (wind > 0 && wind < 1 && now && !e.stun) {
-    begin(B, now, 'anticipate');
+    const again = e.cue && cues.get(B) !== e.cue; if (again) cues.set(B, e.cue);
+    begin(B, now, 'anticipate', again);
     // Interpolate between fixed steps, corrected against the simulation clock
     // each picture. beasts.tick adds dt once just before sampling the clip.
-    const next = Math.min(wind, Math.max(wind - DT / duration, B.time + dt / duration));
+    const part = !own && heldBack(e) ? late(wind) : 0; // it seems to go, and draws in again
+    const next = part || Math.min(wind, Math.max(wind - DT / duration, B.time + dt / duration));
     B.time = Math.max(0, next - dt);
   } else if (e.broken) {
     sink(B);
@@ -86,5 +90,6 @@ export function express(B, e, shape, dt, own) {
     // Waves and pools remain dangerous after the creature has finished casting.
     // Land the strike on the impact frame, then let its own recovery clock run.
     B.time = Math.max(B.time, 1 - dt);
-  }
+  } else if (!e.stun && !e.cue && e.open > .12 && (!B.now || B.what === '' || B.what === 'anticipate' && B.time > 1.24)) begin(B, recoverOf(B), 'recover'); // the whole string is out: you come in now
+  else if (B.what === 'recover' && (e.stun || !(e.open > 0) || e.cue)) B.do('idle');
 }
