@@ -7,7 +7,7 @@
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
 import { ROOM } from '../places/peak.js';
 import { createRock } from './peak_rock.js';
-import { createGiants } from './giants.js';
+import { createGiants, freeEye } from './giants.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2, exp, random } = Math, clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, k) => a + (b - a) * (1 - exp(-k * dt));
 const NARROW = { crack: 0.85, gap: 0.3, hall_a: 0.25, hall_b: 0.3, heart: 0, down_a: 0.7, descent: 0.7, stairs: 0.45, holle: 0, maze: 0.8, den: 0.7, krakel: 0, slide_a: 0.45, bowl: 0.4, slide_b: 0.45, lake: 0 }; // how close the lens is behind you
@@ -23,7 +23,7 @@ export function createPeak(X) {
   // ------------------------------------------------------------ who has bowed; the server knows it, and else this phone
   const state = () => store?.state?.giants || {}, bowed = id => (state()[id]?.n > 0) || told('b.' + id), lit = () => FOUR.filter(bowed).length;
   // the giants themselves (giants.js): a figure only near its lair, so its pack is fetched only then. seen: the first sight has been played
-  const seen = id => bowed(id) || told('f.' + id), GI = createGiants({ C, w, me, get sound() { return X.sound; }, crowd, bowed, met: seen, film: (sec, e, l) => shot(sec, e, l), shake: k => { shake = max(shake, k); }, from: g => (hypot(me.x - g.x, me.z - g.z) > 9 ? { x: me.x, y: me.y, z: me.z } : null) }), LAIR_OF = { krakel: 'krakel', diepbek: 'lake', holle: 'holle' }, HALL = { krakel: 'den', holle: 'stairs' };
+  const seen = id => bowed(id) || told('f.' + id), GI = createGiants({ C, w, me, get sound() { return X.sound; }, crowd, bowed, met: seen, film: (sec, e, l) => shot(sec, freeEye(C, [me.x, me.y + 1.3, me.z], e), l), shake: k => { shake = max(shake, k); }, from: g => (hypot(me.x - g.x, me.z - g.z) > 9 ? { x: me.x, y: me.y, z: me.z } : null) }), LAIR_OF = { krakel: 'krakel', diepbek: 'lake', holle: 'holle' }, HALL = { krakel: 'den', holle: 'stairs' };
   const figure = {}, when = {}; let playing = null, calling = null, alone = null, heard = null; // playing: the giant that has the picture now
   function giants(dt) {
     for (const g of C.guards) {

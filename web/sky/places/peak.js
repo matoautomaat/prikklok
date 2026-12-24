@@ -28,7 +28,7 @@ export const P = (a, y, off = 0) => { const r = R(a, y) + off; return [M[0] + r 
 
 // The rock you see, at any height: how far (x, z) is outside it. Between the measured points of peak_face.js it goes over smoothly
 const seen = (i, j) => (FACE.charCodeAt(j * FA + i) - 48) / 10 - 3;
-export function outside(x, z, y = 0) {
+export function rockAt(x, z, y = 0) {
   const dx = x - M[0], dz = z - M[1], d = hypot(dx, dz), h = clamp(y, 0, 124); if (d > 50) return d - 48; if (d < 9) return d - 11; // far from every edge: no need to know it better
   const a = atan2(dx, dz), u = ((a / TAU) % 1 + 1) % 1 * FA, v = h / FSTEP, i = Math.floor(u) % FA, k = (i + 1) % FA, j = min(Math.floor(v), FY - 2), t = u - Math.floor(u);
   return d - R(a, h) - mix(mix(seen(i, j), seen(k, j), t), mix(seen(i, j + 1), seen(k, j + 1), t), v - j);
@@ -154,7 +154,7 @@ export function makeCourse({ level = 2 } = {}) {
     for (let i = 0; i < 11; i++) { const b = i * 0.62 + 0.4, r = 12.8 + 1.4 * sin(i * 3.1); if (hypot(q.x + r * sin(b) - (q.x - ux * 14), q.z + r * cos(b) - (q.z - uz * 14)) < 6) continue; const x = q.x + r * sin(b), z = q.z + r * cos(b); plan.bones.push({ x, y: 46, z, yaw: b * 2.3, s: 0.9 + 0.35 * abs(sin(i * 5)) }); K.cyl(x, 49, z, 0.5, { look: 'none', h: 3 }); } }
   // the rock itself, as far out as the picture has it at every height (peak_face.js): it keeps the lens out, and who falls slides down along it. No tops to
   // stand on: only what you see (a path, a stone, a ledge) holds you. face: its outline changes with the height, so sd() also wants to know how high (sim.js)
-  const face = later({ kind: 'land', look: 'none', face: true, x: M[0], z: M[1], hx: 47, hz: 47, y: 125.9, h: 119.9, sd: outside, top: () => 125.9 });
+  const face = later({ kind: 'land', look: 'none', face: true, x: M[0], z: M[1], hx: 47, hz: 47, y: 125.9, h: 119.9, sd: rockAt, top: () => 125.9 });
 
   // ---------------------------------------------------------- DOWN
   road = down; const way = (k, o = {}) => ribbon(WAYS[k].p, WAYS[k].w + 0.35, { inside: true, h: 2.4, hidden: true, ...o }), go = (...pts) => road.push({ walk: pts }), floor = (k, r = ROOM[k].r + 0.6) => K.cyl(ROOM[k].x, ROOM[k].y, ROOM[k].z, r, { look: 'none', h: 3 }), H = ROOM;

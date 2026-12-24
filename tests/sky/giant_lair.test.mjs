@@ -8,6 +8,7 @@ import * as THREE from '../../web/vendor/three-0.188.0/three-wok.min.js';
 import { createRace, DT, newRunner, floorAt } from '../../web/sky/sim.js';
 import { createCamera } from '../../web/sky/camera.js';
 import { makeCourse } from '../../web/sky/places/peak.js';
+import { clearOf } from '../../web/sky/lens.js';
 import { createDuel } from '../../web/sky/echo/duel.js';
 import { giantTeam } from '../../web/sky/echo/rules/giants.js';
 import { createBeasts } from '../../web/sky/echo/beasts.js';
@@ -16,7 +17,7 @@ const held = new Set(); // packs that are still on their way
 globalThis.fetch = async url => { while ([...held].some(k => String(url).includes(k))) await new Promise(r => setTimeout(r, 5)); try { return new Response(readFileSync(new URL(url))); } catch { return new Response(null, { status: 404 }); } };
 globalThis.createImageBitmap = async () => ({ width: 512, height: 512, close() {} });
 const hooks = registerHooks({ load: (url, c, next) => (url.endsWith('/echo/peak_rock.js') ? { shortCircuit: true, format: 'module', source: 'export const createRock = () => new Promise(() => {});' } : next(url, c)) });
-const { createPeak } = await import('../../web/sky/echo/peak.js'); hooks.deregister();
+const { createPeak } = await import('../../web/sky/echo/peak.js'), { freeEye } = await import('../../web/sky/echo/giants.js'); hooks.deregister();
 const el = () => ({ style: {}, classList: { toggle() {}, add() {}, remove() {} }, append() {}, remove() {}, setAttribute() {}, addEventListener() {}, querySelectorAll: () => [] });
 const FOUR = ['nian', 'krakel', 'diepbek', 'donderwiek'], DOC = { createElement: el, head: el(), body: el() };
 
@@ -58,4 +59,9 @@ test('a giant that bowed lies down when you come back, lets you stroke it, and p
 });
 test('somebody without a friend gets a word, not a fight that hangs', async () => {
   const r = await rig(), id = 'nian'; try { r.told['pk.f.nian'] = 1; r.state.creatures = []; const g = r.go(id); await r.until(20, () => r.L.GI.at(id)?.B?.body); await r.L.meet(g); assert.ok(!r.G.duel); assert.ok(!r.L.playing); } finally { r.dispose(); }
+});
+test('the lens of a first sight stops before the rock behind you', () => {
+  const C = makeCourse({ level: 1 }), g = C.guards.find(q => q.id === 'donderwiek'), L = Math.hypot(g.stand.x - g.x, g.stand.z - g.z); let checked = 0;
+  for (const deg of [70, 80, 90, 100, 260, 270, 280, 290, 0]) { const a = deg / 180 * Math.PI, dx = Math.sin(a), dz = Math.cos(a), x = g.x + dx * L, z = g.z + dz * L, y = floorAt(C, x, z, g.y + 1.2); if (Math.abs(y - g.y) > 1 || clearOf(C.near(x, z), x, y + 1, z, 0.35) < 0) continue; const e = freeEye(C, [x, y + 1.3, z], [x + dx * 3.6 - dz * 0.75, y + 1.15, z + dz * 3.6 + dx * 0.75]); assert.ok(clearOf(C.near(e[0], e[2]), ...e, 0) > 0.1, deg + ' degrees'); checked++; }
+  assert.ok(checked > 4);
 });

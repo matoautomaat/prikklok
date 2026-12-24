@@ -8,8 +8,14 @@
 //   await G.bow(id)                it lies down for you, and stays so. Lies it already (after a fight), then only the dust settles
 //   G.at(id) -> { B, x, y, z, yaw, state }     G.update(dt, t)     G.dispose()
 import * as THREE from '../../vendor/three-0.188.0/three-wok.min.js';
+import { clearOf } from '../lens.js';
 const { PI, sin, cos, min, max, random, hypot } = Math, mix = (a, b, k) => a + (b - a) * k, soft = k => { k = min(1, max(0, k)); return k * k * (3 - 2 * k); }, fall = k => min(1, max(0, k)) ** 2;
 const HEIGHT = { krakel: 15 }, MANY = 110;
+
+// The lens of a scene stands behind you. Is there a rock behind you (the claws round the nest), then it stops before it: from your head outward, as far as it is free.
+export function freeEye(C, head, eye, m = 0.3) {
+  if (!C.near) return eye; let last = null; for (let k = 0.15; k < 1.001; k += 0.05) { const q = head.map((v, i) => mix(v, eye[i], k)); if (clearOf(C.near(q[0], q[2]), q[0], q[1], q[2], m) < 0) { if (last) return last; continue; } last = q; } return last || (m > 0.1 ? freeEye(C, head, eye, 0.1) : [head[0], head[1] + 0.4, head[2]]);
+}
 
 // ------------------------------------------------------------ smoke, dust, water, feathers and small lights: one drawing for all of them
 function motes(scene) {
