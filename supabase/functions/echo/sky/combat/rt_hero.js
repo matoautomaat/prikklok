@@ -146,7 +146,7 @@ function action(F, input) {
     switch (id) {
       case 0: strike(F, a); break;
       case 1: case 27:
-        chain(F, F.target, id, (id === 27 ? 1.28 : 1) * (a.pulses === 1 ? 17 : 10));
+        chain(F, F.target, id, (id === 27 ? 1.28 : 1) * (a.pulses === 1 ? 17 : 10), a.pulses);
         a.next = a.t + .2; break;
       case 6:
         emit(F, 'impact', p, { element: 'fire', shape: s, skill: id });

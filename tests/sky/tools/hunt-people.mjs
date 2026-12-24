@@ -53,7 +53,7 @@ export function hunt(R, { species, kind = 'normal', hero = 8, foe = hero, seed =
   const p = { x: 0, y: 0, z: 0, yaw: 0, vx: 0, vz: 0, ground: true }, enemies = [{ id: 'one', species, level: foe, temper, x: 0, y: 0, z, yaw: Math.PI }];
   if (echo) enemies.push({ id: 'echo', species, level: foe, temper, x: Math.sin(a) * 2.7, y: 0, z: z + Math.abs(Math.cos(a)) * 2.7, yaw: Math.PI });
   const F = R.createCombat({ player: p, stats: { ...R.stats(hero, [1, 7, 6, 19]), crit: .05 }, seed: seed * 31 + 7, floor: () => 0, enemies, companions });
-  const who = person(kind, rand), out = { species, kind, seen: 0, all: 0, warned: 0, hits: 0, perfect: 0, broke: 0, down: 0, first: null, kinds: new Set(), pause: Infinity };
+  const who = person(kind, rand), out = { species, kind, seen: 0, own: 0, all: 0, warned: 0, hits: 0, perfect: 0, broke: 0, down: 0, first: null, kinds: new Set(), pause: Infinity };
   let ended = 0; const cues = new Map(); let air = 0;
   while (!F.result && F.frame < limit) {
     const { I, go } = who(F);
@@ -69,7 +69,7 @@ export function hunt(R, { species, kind = 'normal', hero = 8, foe = hero, seed =
     }
     for (const e of F.enemies) if (e.cue && !cues.has(e.cue)) { cues.set(e.cue, { e }); if (e === F.primary) out.warned++; if (ended) out.pause = Math.min(out.pause, F.frame - ended); ended = 0; }
     for (const [c, k] of cues) {
-      if (!k.out && c.marks.some(m => m.started)) { k.out = true; out.all++; out.kinds.add(c.id); if (k.e === F.primary) { out.seen++; out.first ??= F.frame; } }
+      if (!k.out && c.marks.some(m => m.started)) { k.out = true; out.all++; out.kinds.add(c.id); if (k.e === F.primary) { out.seen++; if (c.own) out.own++; out.first ??= F.frame; } }
       if (k.e.cue !== c) { if (k.out) ended = F.frame; cues.delete(c); }
     }
   }
@@ -77,8 +77,13 @@ export function hunt(R, { species, kind = 'normal', hero = 8, foe = hero, seed =
 }
 export function sums(l) {
   const s = l.map(r => r.seconds).sort((a, b) => a - b), at = k => +s[Math.min(s.length - 1, Math.floor(k * s.length))].toFixed(1), pc = f => Math.round(100 * l.filter(f).length / l.length), mean = f => +(l.reduce((n, r) => n + f(r), 0) / l.length).toFixed(2);
-  return { fights: l.length, 'sees first %': pc(r => r.seen), 'any %': pc(r => r.all), 'win %': pc(r => r.result === 'win'), 'lose %': pc(r => r.result === 'lose'), p10: at(.1), median: at(.5), p90: at(.9), '8-20 s %': pc(r => r.seconds >= 8 && r.seconds <= 20),
+  return { fights: l.length, 'sees first %': pc(r => r.seen), 'own %': pc(r => r.own), 'win %': pc(r => r.result === 'win'), 'lose %': pc(r => r.result === 'lose'), p10: at(.1), median: at(.5), p90: at(.9), '8-20 s %': pc(r => r.seconds >= 8 && r.seconds <= 20),
     'life left': mean(r => r.left), attacks: mean(r => r.all), kinds: mean(r => r.kinds), hits: mean(r => r.hits), perfect: mean(r => r.perfect), broke: mean(r => r.broke), down: mean(r => r.down) };
+}
+function show(t) {
+  const keys = Object.keys(Object.values(t)[0]), wide = keys.map(k => Math.max(6, k.length));
+  console.log(''.padEnd(9), keys.map((k, i) => k.padStart(wide[i])).join(' '));
+  for (const [name, r] of Object.entries(t)) console.log(name.padEnd(9), keys.map((k, i) => String(r[k]).padStart(wide[i])).join(' '));
 }
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const args = process.argv.slice(2), option = k => { const i = args.indexOf(k); return i < 0 ? null : args.splice(i, 2)[1]; };
@@ -86,7 +91,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
   for (const pair of levels.split(',')) {
     const [hero, foe] = pair.split(':').map(Number), table = {}, by = {};
     for (const kind in PEOPLE) { const l = R.species.flatMap(species => Array.from({ length: n }, (_, i) => hunt(R, { species, kind, hero, foe, seed: i + 1 }))); table[kind] = sums(l); by[kind] = l; }
-    console.log(`hero ${hero}, animal ${foe} with its Echo`); console.table(table);
-    if (per) for (const kind of ['press', 'normal']) { console.log(kind); console.table(Object.fromEntries(R.species.map(s => [s, sums(by[kind].filter(r => r.species === s))]))); }
+    console.log(`hero ${hero}, animal ${foe} with its Echo`); show(table);
+    if (per) for (const kind of ['press', 'normal', 'spells']) { console.log(kind); show(Object.fromEntries(R.species.map(s => [s, sums(by[kind].filter(r => r.species === s))]))); }
   }
 }

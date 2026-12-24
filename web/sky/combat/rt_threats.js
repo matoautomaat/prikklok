@@ -1,7 +1,7 @@
 import { BY_ID } from '../echo/rules/species.js';
 import { DT, emit, cone, disc, lane, yawTo, dist, trace, spot, clamp, turn, contains } from './rt_space.js';
 import { hurt, tickStatuses, field } from './rt_hits.js';
-import { COUNTER, natureOf } from './rt_nature.js';
+import { AGAIN, COUNTER, forceOf, lifeOf, natureOf } from './rt_nature.js';
 
 // Different species share silhouettes, not timings. Sequences repeat so an attentive
 // player can recognise a recovery opening. A second attacker waits for a clear beat.
@@ -99,7 +99,7 @@ const bosses = {
 export function enemy(raw, i) {
   const { level = 1, species } = raw, kind = BY_ID[species], boss = raw.boss === true ? species : raw.boss;
   const life = boss === 'raijin' ? 1350 : boss === 'sovereign' ? 1450 : 1040;
-  const max = raw.max || Math.round((boss ? life + level * 24 : (i ? 60 : 139) + 4 * level) * (raw.elder ? 1.35 : 1));
+  const max = raw.max || Math.round((boss ? life + level * 24 : ((i ? 60 : 139) + 4 * level) * lifeOf(species, i)) * (raw.elder ? 1.35 : 1));
   const family = raw.family || kind?.family || 'storm';
   return {
     ...raw, x: raw.x ?? 0, y: raw.y ?? 0, z: raw.z ?? 0, yaw: raw.yaw ?? 0, level, family, boss, max, hp: raw.hp ?? max,
@@ -128,7 +128,7 @@ function begin(F, e) {
   if (own) { e.limp = false; e.rattle = 0; }
   e.queue = null; e.shaken = false; e.held = 0;
   const duration = windup * (e.phase === 3 ? .9 : 1);
-  const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.index ? .7 : 1));
+  const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.index ? .7 : 1) * (e.boss ? 1 : forceOf(e.level)));
   const q = e.cue = { id, move, element, duration, damage, range, size, rest: e.boss ? rest * .68 : rest, t: 0, marks: [], yaw: yawTo(e, F.player),
     own, lock: more?.lock || .37, arc: e.stationary ? 0 : more?.arc || 0, side: more?.arc && F.rand() < .5 ? -1 : 1, open: more?.open || 0 };
   e.move = move;
@@ -173,7 +173,14 @@ function clear(F, e, q) {
     e.lift = 0;
   }
   e.cue = e.move = null; e.windup = 0; e.rest = e.queue ? Math.max(.6, q.open) : q.rest;
-  if (q.t < q.duration) return;
+  if (q.t < q.duration) {
+    // Broken off. What makes this kind itself it tries once more, until you have seen it.
+    if (e.boss || e.hp <= 0) return;
+    e.rest = Math.min(e.rest, AGAIN);
+    if (q.own && !e.met && !e.limp) e.sequence--;
+    return;
+  }
+  if (q.own) e.met = true;
   e.open = q.stopped || q.open; e.soft = !q.landed; e.rest = Math.max(e.rest, e.open);
   F.quiet = F.t + COUNTER;
   if (e.glance) { e.open += .5; e.rest += .5; e.glance = false; emit(F, 'glance', e); }

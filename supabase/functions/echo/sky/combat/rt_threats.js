@@ -1,6 +1,7 @@
 import { BY_ID } from '../echo/rules/species.js';
 import { DT, emit, cone, disc, lane, yawTo, dist, trace, spot, clamp, turn, contains } from './rt_space.js';
 import { hurt, tickStatuses, field } from './rt_hits.js';
+import { COUNTER, natureOf } from './rt_nature.js';
 
 // Different species share silhouettes, not timings. Sequences repeat so an attentive
 // player can recognise a recovery opening. A second attacker waits for a clear beat.
@@ -46,16 +47,45 @@ const patterns = {
   wick: ['charge', 'physical', .9, 15, 5, 1.42, 1.32, { lock: .5556, arc: 1.5, open: .7 }],
   spout: ['breath', 'water', .85, 13, 5, 1.05, 1.3, { lock: .3 }],
   snap: ['tail', 'physical', .8, 13, 3.1, 1.57, 1.3],
+  ribbon: ['dive','wind',0.95,13,1.75,0,1.3,{lock: 0.3,open: 0.67}],
+  hops: ['dive','physical',1.05,16,1.9,0,1.35,{lock: 0.3,open: 0.65}],
+  caps: ['slam','physical',0.9,18,3.4,0,1.46,{open: 0.9}],
+  bank: ['charge','wind',0.83,14,6.5,1.7,1.25,{arc: 1.2,open: 0.75}],
+  chime: ['beam','lightning',0.95,16,9,1.35,1.32,{open: 0.6}],
+  tile: ['charge','physical',0.83,12,4,1.42,1.2,{open: 0.9}],
+  pause: ['dive','physical',1,14,1.7,0,1.35,{lock: 0.3,open: 0.7}],
+  whisker: ['beam','shadow',0.95,18,10,1.3,1.35,{open: 0.75}],
+  throat: ['dive','water',1,13,1.8,0,1.4,{lock: 0.3,open: 0.65}],
+  bells: ['wave','physical',0.9,15,7,0.82,1.3,{open: 0.9}],
+  bloom: ['wave','water',1,14,6.5,0.8,1.35,{open: 0.6}],
+  stamps: ['meteor','fire',1,12,1.4,0,1.5,{open: 0.8,gap: 0.25}],
+  offbeat: ['blast','lightning',0.83,13,2.5,0,1.2,{open: 0.75}],
+  eyes: ['dive','shadow',0.95,14,1.75,0,1.35,{lock: 0.3,open: 0.6}],
+  tassel: ['tail','water',0.9,12,3.6,1.7,1.2,{open: 0.7,lock: 0.4}],
   ram: ['charge', 'physical', 1.05, 19, 8, 1.7, 1.5, { open: .75 }],
 };
 export const SHOULDER = .45, DASH = 23; // how far the shoulder is before the middle of the body; metres a second of a charge
 // The first one is always the animal's own: whoever knows its tell knows the animal.
 const dance = {
-  vonkel: 'wick flare burst flames', theepo: 'spout comet burst', porsela: 'snap steam tide flood', zijdra: 'swoop dart tide',
-  bambas: 'leap rush sweep quake', mosso: 'quake rush blight tremor', vliero: 'swoop rush gale tackle', tingel: 'flash pulse hail',
-  dakko: 'tackle quake sweep', geodor: 'ram tremor quake', lumi: 'leap ray void', inkra: 'ray poison scythe',
-  kwaki: 'flood leap steam', zegella: 'tremor dart burst', lotil: 'tide lashes flood', snippo: 'flames rush flare',
-  trommo: 'pulse tremor flash', oeli: 'swoop void ray', lampio: 'lashes tide dart',
+  vonkel: 'wick flare burst flames',
+  theepo: 'spout comet burst',
+  porsela: 'snap steam tide flood',
+  zijdra: 'ribbon dart tide',
+  bambas: 'hops rush sweep quake',
+  mosso: 'caps rush blight tremor',
+  vliero: 'bank swoop gale tackle',
+  tingel: 'chime pulse hail',
+  dakko: 'tile quake sweep',
+  geodor: 'ram tremor quake',
+  lumi: 'pause ray void',
+  inkra: 'whisker poison scythe',
+  kwaki: 'throat flood steam',
+  zegella: 'bells dart burst',
+  lotil: 'bloom lashes flood',
+  snippo: 'stamps flare rush',
+  trommo: 'offbeat tremor flash',
+  oeli: 'eyes void ray',
+  lampio: 'tassel tide dart',
 };
 const bosses = {
   nian: ['horns flare sweep', 'furnace leap flames', 'horns furnace flames quake'],
@@ -91,8 +121,12 @@ function reaches(e, d) {
   return ['meteor', 'pool', 'dive'].includes(move) || d <= range * .85;
 }
 function begin(F, e) {
-  const actions = actionsOf(e), own = !e.boss && e.sequence % actions.length === 0, id = actions[e.sequence++ % actions.length];
-  const [move, element, windup, power, range, size, rest, more] = patterns[id];
+  const actions = actionsOf(e), own = !e.boss && !e.queue && e.sequence % actions.length === 0, id = e.queue || actions[e.sequence++ % actions.length];
+  const [move, element, windup, power, reach, size, rest, more] = patterns[id];
+  if (e.queue === actions[e.sequence % actions.length]) e.sequence++;
+  const range = own && e.limp ? reach * .7 : reach;
+  if (own) { e.limp = false; e.rattle = 0; }
+  e.queue = null; e.shaken = false; e.held = 0;
   const duration = windup * (e.phase === 3 ? .9 : 1);
   const damage = Math.round(power * (1 + .014 * Math.min(60, e.level - 1)) * (e.index ? .7 : 1));
   const q = e.cue = { id, move, element, duration, damage, range, size, rest: e.boss ? rest * .68 : rest, t: 0, marks: [], yaw: yawTo(e, F.player),
@@ -100,7 +134,7 @@ function begin(F, e) {
   e.move = move;
   const count = move === 'meteor' ? 3 : 1;
   for (let i = 0; i < count; i++) {
-    const s = { source: e, element, move, damage, progress: 0, locked: false, at: duration + i * .24,
+    const s = { source: e, element, move, damage, progress: 0, locked: false, at: duration + i * (more?.gap || .24),
       projectile: move === 'bolt' || move === 'meteor', low: ['tail', 'wave', 'slam', 'pool'].includes(move) };
     q.marks.push(s); F.warnings.push(s);
   }
@@ -115,7 +149,7 @@ function track(F, e, q) {
     if (['beam', 'charge', 'bolt'].includes(move)) {
       const length = move === 'charge' ? dist(e, trace(F, e, yaw, range)) : range;
       const width = move === 'beam' ? size * Math.min(1, .14 + q.t * 4 / q.duration) : size;
-      Object.assign(s, lane(e, yaw, length, width));
+      Object.assign(s, lane(e, yaw, length, width), { short: range - length });
     } else if (move === 'breath' || move === 'tail') Object.assign(s, cone(e, yaw, range, size));
     else if (move === 'meteor' || move === 'pool' || move === 'dive') {
       const at = i ? spot(p, yaw + (i === 1 ? 1.48 : -1.48), range * 2.3) : p;
@@ -138,7 +172,12 @@ function clear(F, e, q) {
     else e.y = floor;
     e.lift = 0;
   }
-  e.cue = e.move = null; e.windup = 0; e.rest = q.rest; if (q.t >= q.duration) e.open = q.open;
+  e.cue = e.move = null; e.windup = 0; e.rest = e.queue ? Math.max(.6, q.open) : q.rest;
+  if (q.t < q.duration) return;
+  e.open = q.stopped || q.open; e.soft = !q.landed; e.rest = Math.max(e.rest, e.open);
+  F.quiet = F.t + COUNTER;
+  if (e.glance) { e.open += .5; e.rest += .5; e.glance = false; emit(F, 'glance', e); }
+  if (q.own && natureOf(e).skid && !q.stopped) e.skid = { yaw: q.yaw, left: natureOf(e).skid };
 }
 
 function advance(F, e, q) {
@@ -192,13 +231,15 @@ function advance(F, e, q) {
       const left = s.route.range, delta = Math.min(left, DASH * DT);
       const next = trace(F, e, s.yaw, delta), gone = dist(e, next);
       live = left > delta && gone >= delta - 1e-6;
+      // The way was shorter than it wanted: it runs its head into what stands there.
+      if (!live && q.own && natureOf(e).wall && s.short > .2) { q.stopped = natureOf(e).wall; emit(F, 'bonk', e, { shape: { ...s } }); }
       Object.assign(s, { x: e.x, y: e.y, z: e.z, range: Math.min(left, gone + SHOULDER) });
       Object.assign(e, next);
       Object.assign(s.route, { x: e.x, y: e.y, z: e.z, range: Math.max(0, left - delta) });
     }
     const n = F.events.length;
     if ((!s.tagged || move === 'pool' && q.t > s.tagged + .66) && hurt(F, s)) {
-      s.tagged = q.t;
+      s.tagged = q.t; if (F.events.some(v => v.type === 'hurt' && v.from === e)) q.landed = true;
       if (move === 'charge') { // the blow itself, before what it did to you
         emit(F, 'impact', F.player, { shape: { ...s }, element, from: e });
         F.events.splice(n, 0, F.events.pop());
@@ -241,6 +282,17 @@ function around(F, e) {
   Object.assign(e, trace(F, e, r.yaw, step));
 }
 
+// The second one keeps to the side of the first, in front of you, and never warns from behind you.
+const PLACE = { turn: 1.05, away: 3.4 };
+const pairOf = (F, e) => e.index === 1 && !e.boss && !F.primary.boss && F.primary.hp > 0 && !e.stationary;
+function beside(F, e, d) {
+  if (!pairOf(F, e) || e.rest <= 0 && !F.warnings.length && !(F.quiet > F.t) && shown(F, e)) return false;
+  const p = F.player, way = yawTo(p, F.primary), side = Math.sin(turn(yawTo(p, e) - way)) < 0 ? -1 : 1;
+  const q = spot(p, way + side * PLACE.turn, PLACE.away), left = dist(e, q);
+  if (left > .35 && d > 1.2) Object.assign(e, trace(F, e, yawTo(e, q), Math.min(left, DT * (e.slow ? .9 : 3.3))));
+  return true;
+}
+const shown = (F, e) => !pairOf(F, e) || e.rest < -2.5 || Math.abs(turn(yawTo(F.player, e) - yawTo(F.player, F.primary))) < 1.4;
 export function foes(F) {
   const p = F.player;
   for (const e of F.enemies) {
@@ -267,11 +319,16 @@ export function foes(F) {
       Object.assign(e, trace(F, e, e.yaw + Math.PI, 1.65 * DT));
     }
     e.rest -= DT;
-    if (e.open > 0) { e.open = Math.max(0, e.open - DT); continue; } // carried past you: the flank is free
+    if (e.open > 0) { // carried past you: the flank is free
+      e.open = Math.max(0, e.open - DT);
+      if (e.skid) { const n = Math.min(e.skid.left, e.skid.left * 9 * DT + .004); Object.assign(e, trace(F, e, e.skid.yaw, n)); e.skid.left -= n; if (e.skid.left < .01) e.skid = null; }
+      continue;
+    }
     e.yaw += clamp(turn(yawTo(e, p) - e.yaw), -.12, .12);
     const sees = F.visible(e, p);
     if (sees) e.round = null;
-    if (e.rest <= 0 && !F.warnings.length && sees && reaches(e, d)) begin(F, e);
+    if (beside(F, e, d)) continue;
+    if (e.rest <= 0 && !F.warnings.length && !(F.quiet > F.t) && sees && reaches(e, d) && shown(F, e)) begin(F, e);
     else if (!sees && e.rest < .3 && !e.stationary) around(F, e);
     else if (e.rest < .62 && d > (e.boss ? 3.6 : 2.15) && !e.stationary) {
       Object.assign(e, trace(F, e, e.yaw, DT * (e.slow ? .9 : e.temper === 'brave' ? 3.3 : 2.45)));
