@@ -127,9 +127,9 @@ def head():
     # the mane: heavy locks swept back by the wind; under the chin they hang
     for i, (x0, R, L, n, w) in enumerate(((.2, 8.2, 7.5, 8, 2.7), (-4.4, 9.6, 9.6, 8, 3.3), (-9.6, 9.8, 11.5, 7, 3.7), (-14.6, 9.2, 11.5, 6, 3.8))):
         for j in range(n):
-            a = (j + .5 * (i % 2) + .25) / n * PI + r.normal() * .05; o = ring_dir(a); down = max(0, -o[1]); l = L * r.uniform(.88, 1.14) * (1 + .45 * down); axis = A(at(x0, 0)[0], np.interp(at(x0, 0)[0], [9, 20, 30], [-.5, 4.5, 11.5]), 0); p = axis + o * R * (.94 if i == 0 and o[1] > .5 else 1); side = np.cross(o, A(1, 0, 0)) * r.uniform(-1, 1) * .2; g = A(0, -1, 0) * (.12 + .5 * down) * l; back = A(-1, 0, 0) * (1 - .45 * down)
+            a = (j + .5 * (i % 2) + .25) / n * PI + r.normal() * .05; o = ring_dir(a); down = max(0, -o[1]); l = L * r.uniform(.88, 1.14) * (1 + .45 * down); axis = A(at(x0, 0)[0], np.interp(at(x0, 0)[0], [9, 20, 30], [-.5, 4.5, 11.5]), 0); p = axis + o * R * (.94 if i == 0 and o[1] > .5 else 1); side = np.cross(o, A(1, 0, 0)) * r.uniform(-1, 1) * .2; g = A(0, -1, 0) * (.12 + .5 * down) * l; back = A(-1, 0, 0) * (1 - .45 * down); f = (1, .86, .60, .46)[i]   # f: before it stands wide round the face, behind it lies along the neck
             if i == 0 and a > PI * .86: continue                              # room for the throat
-            b.add(lock([p - o * 1.6, p + (o * .42 + back * .30 + side * .5) * l * .4, p + (o * .60 + back * .92 + side * 1.4) * l * .72 + g * .25, p + (o * .58 + back * 1.45 + side * 2.2) * l * .97 + g * .55, p + (o * .72 + back * 1.85 + side * 2.4) * l * 1.08 + g * .8], (w * 1.1, .3), 1.5, 'mane'))
+            b.add(lock([p - o * 1.6, p + (o * .42 * f + back * .34 + side * .5) * l * .4, p + (o * .56 * f + back * .92 + side * 1.4) * l * .72 + g * .3, p + (o * .52 * f + back * 1.40 + side * 2.2) * l * .97 + g * .7, p + (o * .50 * f + back * 1.75 + side * 2.6) * l * 1.08 + g * 1.05], (w * 1.1, .3), 1.5, 'mane'))
     for z, l in ((0, 8.8), (1.9, 7.2), (3.6, 5.0)): q = [at(11.4 - z * .5, -9.0, z), at(10.8 - z * .5, -9.8 - l * .35, z * 1.15), at(9.4 - z * .5, -9.8 - l * .72, z * 1.2), at(9.7 - z * .5, -10.0 - l, z * 1.05)]; b.add(JL(q, (1.75, .3), .7, 'beard'))
     return b
 def limb():
@@ -188,7 +188,7 @@ def paint(name, P, N, D, O):
             for j in range(4): w = np.linalg.norm(q * [1, 1, 0] + z[:, None] * [0, 0, 1] - A(17.2 - j * 1.25 - .3 * i, -2.0 - i * .95, 3.1 + j * .58 + .12 * i), axis=1); w = sm(.36, .16, w); c = mix(c, DARK, W1(w * .8)); h -= w * .07
         hc, hh = hair(D, name); c = c + hc * W1(mane) + mix(hc, PALE * W1(.8 + .25 * n1), .62) * W1(beard); h += hh * (mane + beard * .6)
         a = np.arctan2(P[:, 2], P[:, 1] - np.interp(P[:, 0], [9, 20, 30], [-.5, 4.5, 11])); s, hs = plates(P[:, 0] * .62, a * 5.6, sm(-.3, .6, up)); s = mix(s, PALE * .86, W1(sm(-.1, -.8, up) * .6)); c += s * W1(neck); h += hs * neck
-        e = np.linalg.norm((P * [1, 1, 0] + np.abs(P) * [0, 0, 1] - EARS - A(1.2, 2.3, 1.2)) / A(1.5, 2.7, 2.5), axis=1); inner = sm(1.05, .55, e); eh = grain(z * 5, y * .9, x * 5); c += mix(mix(TAN, FAWN, W1(.5 + .5 * n1)) * W1(.85 + .2 * eh), mix(PINK, PALE, W1(np.clip(.35 + .7 * eh, 0, 1))) * .92, W1(inner)) * W1(ear); h += .05 * eh * ear; c = mix(c, RUST_, W1(ear * sm(.25, .9, -N[:, 0]) * .5))
+        e = np.linalg.norm((P * [1, 1, 0] + np.abs(P) * [0, 0, 1] - EARS - A(1.2, 2.3, 1.2)) / A(1.5, 2.7, 2.5), axis=1); inner = sm(1.05, .55, e); eh = grain(z * 5, y * .9, x * 5); c += mix(mix(TAN, FAWN, W1(.5 + .5 * n1)) * W1(.85 + .2 * eh), mix(PINK, PALE, W1(np.clip(.30 + .25 * eh, 0, 1))) * .92, W1(inner)) * W1(ear); h += .05 * eh * ear; c = mix(c, RUST_, W1(ear * sm(.25, .9, -N[:, 0]) * .5))
         ne, nt, _ = cells(x * 5, z * 5 + y * 4, 3); c += NOSE_ * W1((.82 + .25 * sm(0, .25, ne)) * nose); h += .03 * sm(0, .2, ne) * nose; c = mix(c, DARK * .5, W1(sm(.85, .5, np.linalg.norm((q * [1, 1, 0] + z[:, None] * [0, 0, 1] - A(19.1, -.4, 1.25)) / A(1.2, .62, .75), axis=1)))); c = mix(c, DARK, W1(np.exp(-(z / .16) ** 2) * (x > 14.5) * (y < -.6) * (y > -5.2) * .85))     # the split of the lip
         c += HORN_ * W1(.9 + .1 * n1) * W1(tooth) + mix(PINK, GUM, W1(.35 + .4 * n1)) * W1(tong)
         lip = (x > 1.5) * sm(.62, .1, np.abs(D['cut'])) * (y < -2.2) * (1 - tooth) * (1 - tong); c = mix(c, GUM * .62, W1(lip * .92)); h *= 1 - lip * .8
@@ -274,7 +274,7 @@ def ribbons(P, t, N, W, many, segs, seed=2):
     for i in pick:
         b_ = b.bits[int(D['lock_i'][i])]; L = b_.line; way = unit(L[-1] - L[0]); n = unit(N[t[i]].sum(0)); way = unit(way - n * (way @ n) * .85 + n * .10 + A(-.22, 0, 0)); side = unit(np.cross(way, n)); l = np.linalg.norm(L[-1] - L[0]) * r.uniform(.42, .80); wd = r.uniform(.85, 1.45); col = r.choice(5, p=[.17, .29, .20, .29, .05]) + r.choice([0, .24, .47]) + .02; curl = r.normal() * .16;  s = W[t[i][0], 1]; ph = r.uniform(); k0 = len(V); p = m[i] - n * .35
         for j in range(segs + 1):
-            u = j / segs; q = p + way * l * u + n * (1.1 * np.sin(u * 2.2) * .8) + A(0, -1, 0) * l * (.34 + .16 * ph) * u * u + side * (np.sin(u * 3 + ph * 6) * .45 + curl * l * u * u)
+            u = j / segs; q = p + way * l * u + n * (1.1 * np.sin(u * 2.2) * .8) + A(0, -1, 0) * l * (.20 + .14 * ph) * u * u + side * (np.sin(u * 3 + ph * 6) * .45 + curl * l * u * u)
             for e in (-1, 1): V.append(q + side * e * wd * (.9 + .5 * u - 1.05 * u * u) - n * abs(e) * .3); NN.append(unit(n + side * e * .5 + way * .25 * u)); U.append(((col + (.0 if e < 0 else .47)) / 8, .01 + .98 * u)); K.append((ph, s, u ** 1.3))
             if j: a = k0 + 2 * j; F += [(a - 2, a - 1, a), (a - 1, a + 1, a)]
     return np.array(V), np.array(NN), np.array(U), np.array(K), np.array(F)
@@ -320,7 +320,7 @@ def main(dst):
     for k, (P, t) in parts.items(): nor[k] = way_out(k, P) if k in BODIES else trunk()[1] if k == 'trunk' else lid(k == 'lid_u')[1]
     used = [np.abs((u[:, 1, 0] - u[:, 0, 0]) * (u[:, 2, 1] - u[:, 0, 1]) - (u[:, 2, 0] - u[:, 0, 0]) * (u[:, 1, 1] - u[:, 0, 1])).sum() / 2 for u in U.values()]; print('sheet used', round(sum(used), 2), dict(zip(U, np.round(used, 3))))
     if '--nopaint' not in sys.argv:
-        col, nm = sheet_of([(k, *parts[k]) for k in parts], [U[k] for k in parts], [nor[k] for k in parts], SIZE); picture(col, dst + '/lion.webp', SIZE, 84); picture(col, dst + '/lion_s.webp', 1024, 54); picture(nm * .5 + .5, dst + '/lion_n.webp', min(SIZE, 2048), 82)
+        col, nm = sheet_of([(k, *parts[k]) for k in parts], [U[k] for k in parts], [nor[k] for k in parts], SIZE); picture(col, dst + '/lion.webp', SIZE, 74); picture(col, dst + '/lion_s.webp', 1024, 54); picture(nm * .5 + .5, dst + '/lion_n.webp', min(SIZE, 2048), 70)
         h = hair_sheet(); picture(h, dst + '/mane.webp', 1024, 82); picture(h, dst + '/mane_s.webp', 512, 80)
     items = []
     for k, (P, t) in parts.items():
@@ -330,7 +330,7 @@ def main(dst):
             if k == 'head':
                 from collections import Counter; e = np.sort(np.r_[f[:, :2], f[:, 1:], f[:, [2, 0]]], 1); q, cn = np.unique(e, axis=0, return_counts=True); p[np.unique(q[cn == 1]), 2] = np.where(np.abs(p[np.unique(q[cn == 1]), 2]) < 1.5, 0, p[np.unique(q[cn == 1]), 2])
             n = way_out(k, p, .16 if lv == 'h' else .5 if lv == 'm' else 1.2) if k in BODIES else nor[k] if len(p) == len(P) else trunk_way(p); w = hang(k, p) ** (1 / 2.2); i = f.reshape(-1); items.append((f'lb_{k}_{lv}', {'skin': (p[i] / 8, n[i], u.reshape(-1, 2), w[i], np.arange(len(i)).reshape(-1, 3))}))
-            if k == 'head' and lv in 'hm': V, NN, UU, K, F = ribbons(p, f, n, hang(k, p), 420 if lv == 'h' else 150, 5 if lv == 'h' else 3); items.append((f'lb_hair_{lv}', {'skin': (V / 8, NN, UU, K ** (1 / 2.2), F)}))
+            if k == 'head' and lv in 'hm': V, NN, UU, K, F = ribbons(p, f, n, hang(k, p), 460 if lv == 'h' else 190, 5 if lv == 'h' else 4); items.append((f'lb_hair_{lv}', {'skin': (V / 8, NN, UU, K ** (1 / 2.2), F)}))
     b = G.glb(items, {}); g = gzip.compress(b, 9, mtime=0); open(dst + '/lionturtle.pack', 'wb').write(g); print('pack', len(g) // 1000, 'kB', {n: len(v['skin'][4]) for n, v in items}, round(time.time() - T0))
 def trunk_way(p): n = unit(np.stack([p[:, 0] / HX ** 2, 0 * p[:, 0], p[:, 2] / HZ ** 2], 1)); k = sm(-16, -23, p[:, 1])[:, None]; return unit(n * (1 - k) + A(0, -1, 0) * k)
 if __name__ == '__main__': main([a for i, a in enumerate(sys.argv[1:], 1) if not a.startswith('--') and sys.argv[i - 1] not in ('--size', '--keep')][0])
