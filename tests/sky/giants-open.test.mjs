@@ -9,7 +9,7 @@ import { makeCourse } from '../../web/sky/places/peak.js';
 import { newRunner } from '../../web/sky/sim.js';
 import { beginOpen } from '../../web/sky/combat/profile_record.js';
 import { lairSpot } from '../../web/sky/combat/profile_open.js';
-import { createLair, SIGN, NOTICE } from '../../web/sky/combat/lair.js';
+import { createLair, inItsPlace, SIGN, NOTICE } from '../../web/sky/combat/lair.js';
 import { serverEngine as engine } from '../../web/sky/combat/profile_server.js';
 import { HUNT_VERSION } from '../../web/sky/combat/profile_version.js';
 import { OPEN_GIANTS } from '../../supabase/functions/echo/server.js';
@@ -110,4 +110,12 @@ test('it sees you when you come near and gives a clear sign first; one that bowe
   bows = true; assert.equal(run(3), null); assert.equal(lair.mood('donderwiek'), 'yellow'); assert.ok(lair.hand()); bows = false;
   level = 5; assert.equal(run(3), null); assert.equal(lair.hand(), null); go(4); assert.ok(lair.hand()); level = 25; go(8);
   has = false; assert.equal(run(3), null); has = true; no = 'asleep'; assert.equal(lair.mood('donderwiek'), null); assert.equal(lair.hand(), null);
+});
+
+test('won again: whoever stands where the giant lies down is set a few steps back, whoever stands clear stays', () => {
+  for (const g of C.guards) {
+    const on = k => ({ x: g.x + (g.stand.x - g.x) * k, z: g.z + (g.stand.z - g.z) * k });
+    assert.equal(inItsPlace(g, on(0)), true, g.id); assert.equal(inItsPlace(g, on(.5)), true, g.id);
+    assert.equal(inItsPlace(g, g.stand), false, g.id); assert.equal(inItsPlace(g, on(1.5)), false, g.id);
+  }
 });

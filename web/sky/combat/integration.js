@@ -481,7 +481,7 @@ export function createHunt(context) {
     I.runScale = 1; I.slide = I.jump = false; I.x = I.z = 0;
     if (!F || ending) return;
     next = controller.read(r);
-    if (open && idle() > IDLE) next.escape = true; // nobody is holding the phone: they go home, nothing lost
+    if (open && idle() > IDLE && !controller.holding) next.escape = true; // nobody is holding the phone: they go home, nothing lost
     heading(cam.now?.yaw ?? cam.yaw, r.x, r.z, direction);
     const scale = Math.max(1, Math.hypot(direction.x, direction.z));
     next.x = direction.x / scale; next.z = direction.z / scale;

@@ -137,3 +137,11 @@ test('a giant that is struck glints, it does not turn into one flat shape', asyn
   };
   const small = most(false), giant = most(true); assert.ok(small > .3, 'an ordinary animal lights up: ' + small); assert.ok(giant > .03 && giant < .25, 'a giant only glints: ' + giant);
 });
+
+test('a spell colours a wild animal fully and a giant only a little (it fills the picture, and became one flat pale shape)', async () => {
+  const { createKit } = await import('../../web/sky/combat/spell_kit.js');
+  const flash = [new T.Vector4(1, 1, 1, 0), new T.Vector4(1, 1, 1, 0)], wild = { n: 0 }, giant = { n: 1, boss: true }, camera = new T.PerspectiveCamera();
+  const kit = createKit({ scene: new T.Scene(), camera, you: {}, beast: e => ({ body: { mat: { eb: { ebFlash: { value: flash[e.n] } } } } }) });
+  kit.tint(wild, 0xffffff, .8); kit.tint(giant, 0xffffff, .8); kit.finish(1 / 60);
+  assert.equal(flash[0].w, .8); assert.ok(flash[1].w > .1 && flash[1].w < .3, 'giant ' + flash[1].w);
+});

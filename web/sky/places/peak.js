@@ -12,6 +12,7 @@
 import { Math } from '../combat/rt_exact.js'; // SPEED: the same last digit on every phone
 import { createKit } from '../kit.js';
 import { turtle, lawn } from './turtle.js';
+import { FACE, A as FA, Y as FY, STEP as FSTEP } from './peak_face.js';
 
 export const WORLD = 1, PACK = 'isles', TAU = Math.PI * 2, PI = Math.PI;
 const { sin, cos, min, max, abs, hypot, atan2 } = Math, clamp = (v, a = 0, b = 1) => max(a, min(b, v)), mix = (a, b, k) => a + (b - a) * k;
@@ -26,13 +27,12 @@ const near = (a, b, w) => { const d = ((a - b) - TAU * Math.round((a - b) / TAU)
 export const R = (a, y) => RAD(y) * (1 + 0.035 * sin(3 * a + 1.3 + y * 0.03) + 0.022 * sin(7 * a + y * 0.07)) * (1 - 0.055 * near(a, 0, 0.5)) - 9 * near(a, PI / 2, 0.21) * tall(y, 15, 15) - 6.5 * near(a, PI / 2, 0.42) * tall(y, 86, 11);
 export const P = (a, y, off = 0) => { const r = R(a, y) + off; return [M[0] + r * sin(a), y, M[1] + r * cos(a)]; };
 
-// The rock at two heights at once, for the steps of the mountain below: exactly min(R(a, y1), R(a, y2)), with all that hangs only on the height done once
-function steep(y1, y2) {
-  const at = y => ({ r: RAD(y), a: y * 0.03, b: y * 0.07, s: tall(y, 15, 15), t: tall(y, 86, 11) }), A = at(y1), B = at(y2);
-  return a => {
-    const k = 1 - 0.055 * near(a, 0, 0.5), n = 9 * near(a, PI / 2, 0.21), m = 6.5 * near(a, PI / 2, 0.42), p = 3 * a + 1.3, q = 7 * a;
-    return min(A.r * (1 + 0.035 * sin(p + A.a) + 0.022 * sin(q + A.b)) * k - n * A.s - m * A.t, B.r * (1 + 0.035 * sin(p + B.a) + 0.022 * sin(q + B.b)) * k - n * B.s - m * B.t);
-  };
+// The rock you see, at any height: how far (x, z) is outside it. Between the measured points of peak_face.js it goes over smoothly
+const seen = (i, j) => (FACE.charCodeAt(j * FA + i) - 48) / 10 - 3;
+export function rockAt(x, z, y = 0) {
+  const dx = x - M[0], dz = z - M[1], d = hypot(dx, dz), h = clamp(y, 0, 124); if (d > 50) return d - 48; if (d < 9) return d - 11; // far from every edge: no need to know it better
+  const a = atan2(dx, dz), u = ((a / TAU) % 1 + 1) % 1 * FA, v = h / FSTEP, i = Math.floor(u) % FA, k = (i + 1) % FA, j = min(Math.floor(v), FY - 2), t = u - Math.floor(u);
+  return d - R(a, h) - mix(mix(seen(i, j), seen(k, j), t), mix(seen(i, j + 1), seen(k, j + 1), t), v - j) - 0.2; // the measured points are the least of what is near them; the picture is on the whole that much further out
 }
 
 // ------------------------------------------------------------ outlines, in the plan
@@ -87,24 +87,24 @@ export const TEXTS = {
   'area.camp': ['Laatste vuur', '最后的营火'], 'area.peak': ['Reuzenberg', '巨兽山'], 'area.under': ['Onder de berg', '山腹深处'],
   'pk.camp': ['De berg slaapt niet', '山，没有睡着'], 'pk.up': ['Omhoog, naar de wolken', '往上，穿过云层'], 'pk.down': ['Het is hier donker. Je lantaarn gaat aan', '好暗，灯笼亮了'], 'pk.rest': ['Hier rust je even', '在这里歇一歇'], 'pk.crack': ['Een spleet in de rots', '岩石上有一道裂缝'],
   'pk.none': ['Nog nergens een touwlift', '还没找到别的绳梯'], 'pk.door': ['Dichte deur', '紧闭的门'], 'pk.door2': ['Nog {n} lichten', '还差 {n} 盏光'], 'pk.open': ['De vier lichten branden. De deur gaat open', '四盏光都亮了，大门开了'], 'pk.lift': ['Een touwlift: je komt hier nu snel terug', '绳梯好了，以后很快就能回来'], 'pk.liftgo': ['Touwlift', '绳梯'], 'pk.where': ['Waarheen?', '去哪里？'],
-  'pk.to.camp': ['Laatste vuur', '最后的营火'], 'pk.to.nian': ['Oude groeve', '老采石场'], 'pk.to.krakel': ['Onder de tempel', '残庙深处'], 'pk.to.diepbek': ['Zwart meer', '黑湖'], 'pk.to.donderwiek': ['Het nest', '雷巢'], 'pk.to.holle': ['De grote deur', '大门'], 'pk.quiet': ['Het is opeens heel stil', '忽然，一片寂静'], 'pk.go': ['Kom dichterbij', '走近它'],
+  'pk.to.camp': ['Laatste vuur', '最后的营火'], 'pk.to.high': ['Je hoogste rustplek', '你到过的最高处'], 'pk.to.nian': ['Oude groeve', '老采石场'], 'pk.to.krakel': ['Onder de tempel', '残庙深处'], 'pk.to.diepbek': ['Zwart meer', '黑湖'], 'pk.to.donderwiek': ['Het nest', '雷巢'], 'pk.to.holle': ['De grote deur', '大门'], 'pk.quiet': ['Het is opeens heel stil', '忽然，一片寂静'], 'pk.go': ['Kom dichterbij', '走近它'],
   'pk.yours': ['{n} buigt voor je', '{n}向你低头了'], 'pk.five': ['Alle vijf buigen. Iemand met een masker heeft het gezien', '五只巨兽都低头了，有个戴面具的人看见了'], 'pk.w': ['Vijf reuzen, hoog en diep · {n}/{m}', '五只巨兽，在高处，在深处 · {n}/{m}'], 'pk.w4': ['Achter de grote deur wacht de laatste', '大门后面，等着最后一只'],
 };
 
 export function makeCourse({ level = 2 } = {}) {
   const K = createKit({ seed: 23 + (0.5 - level) / 7919, level }), { C, decor, lantern } = K; C.seed = WORLD; C.open = true;
-  C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.guards = []; C.live = ['./echo/peak.js', 'createPeak']; C.texts = TEXTS;
+  C.homes = []; C.finds = []; C.stones = []; C.perches = []; C.spots = []; C.wonders = []; C.trails = []; C.guards = []; C.slip = true; C.live = ['./echo/peak.js', 'createPeak']; C.texts = TEXTS;
   const g = K.land({ x: 0, y: 0, z: 0, blobs: lawn(1).map(([x, z, r]) => [z, x, r]), hills: [[-24, 56, 12, 1.2], [27, 54, 12, 1.6], [44, 20, 9, 1.4], [40, -44, 12, 2], [-42, -34, 12, 2.4]], h: 8, ragged: 0.25 }); g.area = 'camp';
   turtle(C, { x: 0, y: 0, z: 0, size: 1, yaw: PI / 2 });
-  { const own = g.sd, most = RAD(0) * 1.06 - 3.5; g.sd = (x, z) => { const a = own(x, z), dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 52 || most - d < a ? a : max(a, R(atan2(dx, dz), 0) - 3.5 - d); }; } // under the mountain there is no lawn: there are the caves
+  { const own = C.lawn = g.sd, most = RAD(0) * 1.06 - 3.5; g.sd = (x, z) => { const a = own(x, z), dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 52 || most - d < a ? a : max(a, R(atan2(dx, dz), 0) - 3.5 - d); }; } // under the mountain there is no lawn: there are the caves
   const plan = C.plan = { ribbons: [], slabs: [], cyls: [], rocks: [], ROOM, WAYS, bridges: [], climbs: [], teeth: [], bones: [], claws: [], maze: null, rests: [], lifts: {}, glow: [], door: { x: 0, y: -12, z: -51.5, w: 6.4, h: 9 }, crack: null, cloud: [78, 95] };
   const wait = [], later = o => { const ref = { s: null, ...o }; wait.push(ref); return ref; }, up = [], down = []; let road = up; C.roads = { up, down };
   const cps = { up: [], down: [] }, rest = (key, x, y, z, r = 1.6, yaw = PI) => { K.checkpoint({ x, y, z, hx: r, hz: r }); const c = C.checkpoints.pop(); c.fx = sin(yaw); c.fz = cos(yaw); c.key = key; const l = cps[road === up ? 'up' : 'down']; l.push(c); plan.rests.push({ key, x, y, z, yaw, road: road === up ? 'up' : 'down', i: l.length - 1 }); road.push({ rest: l.length - 1, x, y, z }); };
 
   // ---- what you walk on
   const ribbon = (pts, w, o = {}) => { const s = later({ kind: 'land', look: 'none', ...boxOf(pts, w + 0.5), y: max(...pts.map(p => p[1])), h: o.h ?? 1.6, sd: line(pts, w), top: high(pts), surf: o.surf || 'normal' }); if (!o.hidden) plan.ribbons.push({ pts, w, inside: !!o.inside }); return s; };
-  // a path along the mountain; the wall beside it stands where the picture has the rock
-  const arc = (a0, a1, y0, y1, w = 1.6, o = {}) => { const n = max(2, Math.ceil(abs(a1 - a0) * RAD(y0) / 2.2)), at = off => Array.from({ length: n + 1 }, (_, i) => P(mix(a0, a1, i / n), mix(y0, y1, i / n), off)), pts = at(w - 0.5), wall = at(-1.35); const s = ribbon(pts, w); const edge = high(wall); later({ kind: 'land', look: 'none', ...boxOf(wall, 1.4), y: max(y0, y1) + 5, h: 5.6, sd: line(wall, 0.6), top: (x, z) => edge(x, z) + 5 }); road.push({ walk: pts, s, jump: o.jump }); return s; };
+  // a path along the mountain; the wall beside it is the rock itself (face, below)
+  const arc = (a0, a1, y0, y1, w = 1.6, o = {}) => { const n = max(2, Math.ceil(abs(a1 - a0) * RAD(y0) / 2.2)), at = off => Array.from({ length: n + 1 }, (_, i) => P(mix(a0, a1, i / n), mix(y0, y1, i / n), off)), pts = at(w - 0.5), s = ribbon(pts, w); road.push({ walk: pts, s, jump: o.jump }); return s; };
   const tooth = (x, y, z, r = 1.25, o = {}) => { const { say, ...q } = o, s = K.cyl(x, y, z, r, { look: 'none', h: 1.5, ...q }); plan.teeth.push({ i: s.id, x, y, z, r, live: !!(q.move || q.crumble), wet: !!q.wet }); s.tooth = true; road.push({ jump: true, s: { s }, ...say }); return s; };
   const block = (x0, z0, x1, z1, y, h, o = {}) => K.box((x0 + x1) / 2, y, (z0 + z1) / 2, abs(x1 - x0) / 2, abs(z1 - z0) / 2, { look: 'none', h, ...o });
 
@@ -132,10 +132,10 @@ export function makeCourse({ level = 2 } = {}) {
     const T2 = 6.4, B2 = 1.4, q2 = t => ((t % T2) + T2) % T2, dir = t => (Math.floor(t / T2) % 2 ? 1 : -1); C.winds.push({ x0: -24, x1: 24, z0: -36, z1: 14, side: t => dir(t + 1.3), push: t => (C.windy === 2 && q2(t) < B2 ? dir(t) * 0.36 * Math.sqrt(sin(PI * q2(t) / B2)) : 0), warn: t => { const q = q2(t) - T2 + 1.3; return C.windy === 2 && q > 0 ? q / 1.3 : 0; } }); }
   arc(5.08, 5.5, 45.2, 46.4, 1.7, { jump: true }); rest('canyon', ...P(5.2, 45.8, 1.2), 1.5, atan2(cos(5.2), -sin(5.2))); const canyon = plan.ribbons.length - 1; arc(5.5, 6.13, 46.4, 49.75, 1.7);
   // the south face: three walls to climb, with a place to rest on each
-  { const zf = y => M[1] + R(0, y), t1 = [0.6, 58.2], t2 = [-2.6, 66.8], t3 = [0.8, 75.6], C1 = (x, y0, y1, z) => { const s = K.box(x, y1, z - 1.7, 1.55, 1.7, { look: 'none', h: y1 - y0 + 1, climb: true }); plan.climbs.push({ x, y0, y1, z, w: 1.55 }); road.push({ climb: true, s: { s }, x, z }); return s; };
+  { const zf = y => M[1] + R(0, y), t1 = [0.6, 58.2], t2 = [-2.6, 66.8], t3 = [0.8, 75.6], C1 = (x, y0, y1, z) => { const s = K.box(x, y1, z - 1.7, 1.55, 1.7, { look: 'none', h: y1 - y0 + 1, climb: true, front: true }); plan.climbs.push({ x, y0, y1, z, w: 1.55 }); road.push({ climb: true, s: { s }, x, z }); return s; };
     const z1 = zf(52) + 1.6, z2 = z1 - 3.4, z3 = z2 - 3.6, l0 = block(-3.4, z1 - 2.4, 3.4, z1 + 2.1, 49.8, 2.4); plan.slabs.push({ x0: -3.4, z0: z1 - 2.4, x1: 3.4, z1: z1 + 2.1, y: 49.8, h: 2.4 }); road.push({ jump: true, step: true, s: { s: l0 } }); rest('face', 0.6, 49.8, z1 + 0.6, 1.5, PI);
     C1(t1[0], 49.8, t1[1], z1); const l1 = block(-4.2, z1 - 3.4, 2.2, z1 - 1.2, 58.2, 2); plan.slabs.push({ x0: -4.2, z0: z1 - 3.4, x1: 2.2, z1: z1 - 1.2, y: 58.2, h: 2 }); void l1; road.push({ walk: [[t1[0], 58.2, z1 - 1.8], [t2[0], 58.2, z1 - 2]] });
-    C1(t2[0], 58.2, t2[1], z2); const l2 = block(-4.2, z2 - 3.4, 2.4, z2 - 1.2, 66.8, 2); plan.slabs.push({ x0: -4.2, z0: z2 - 3.4, x1: 2.4, z1: z2 - 1.2, y: 66.8, h: 2 }); void l2; road.push({ walk: [[t2[0], 66.8, z2 - 1.8], [t3[0], 66.8, z2 - 2]] }); rest('halfway', -0.6, 66.8, z2 - 2.2, 1.4, PI);
+    C1(t2[0], 58.2, t2[1], z2); const l2 = block(-4.2, z2 - 4.4, 2.4, z2 - 1.2, 66.8, 2); /* on into the rock: no slot beside the ladder to fall into */ plan.slabs.push({ x0: -4.2, z0: z2 - 3.4, x1: 2.4, z1: z2 - 1.2, y: 66.8, h: 2 }); void l2; road.push({ walk: [[t2[0], 66.8, z2 - 1.8], [t3[0], 66.8, z2 - 2]] }); rest('halfway', -0.6, 66.8, z2 - 2.2, 1.4, PI);
     C1(t3[0], 66.8, t3[1], z3); const l3 = block(-1.2, z3 - 3.8, 5.6, z3 - 0.9, 75.6, 2); plan.slabs.push({ x0: -1.2, z0: z3 - 3.8, x1: 5.6, z1: z3 - 0.9, y: 75.6, h: 2 }); void l3; C.top3 = z3; road.push({ walk: [[t3[0], 75.6, z3 - 1.8], [4.4, 75.6, z3 - 2.2]] }); rest('ledge', 3.4, 75.6, z3 - 2.2, 1.5, PI / 2); }
   // through the clouds
   arc(0.26, 0.72, 75.9, 80, 1.4, { jump: true }); arc(0.88, 1.12, 80.9, 83.4, 1.4, { jump: true }); rest('mist', ...P(1.08, 83, 1), 1.3, PI);
@@ -144,21 +144,27 @@ export function makeCourse({ level = 2 } = {}) {
   // the teeth in the storm
   { let a = 3.24, y = 94.8; const n = 13; for (let i = 0; i < n; i++) { const big = i === 6, slow = !big && i % 4 === 2, weak = !big && i % 4 === 0 && i > 0; const q = P(a, y, 1.6 + 0.6 * sin(i * 2.1)); tooth(...q, big ? 2.1 : 1.2, slow ? { move: (t, o) => { o.y += 0.55 * sin(t * 0.9 + i); }, h: 2 } : weak ? { crumble: { hold: 0.95, back: 2.6 }, h: 1.2 } : {}); if (big) rest('tooth', ...q, 1.4, PI); a += (big || i === 5 ? 0.25 : 0.222); y += 1.62; } y -= 0.4; plan.last = { a, y }; }
   { const y = plan.last.y, z1 = M[1] + 19.6, l = block(-3.4, z1 - 0.6, 2.6, z1 + 3.2, y + 0.2, 2.6); plan.slabs.push({ x0: -3.4, z0: z1 - 0.6, x1: 2.6, z1: z1 + 3.2, y: y + 0.2, h: 2.6, spur: true }); road.push({ jump: true, s: { s: l } }); rest('under', -0.4, y + 0.2, z1 + 1.8, 1.5, PI);
-    const s = K.box(0, 126, z1 - 1.6, 1.6, 1.6, { look: 'none', h: 126 - y + 0.6, climb: true }); plan.climbs.push({ x: 0, y0: y + 0.2, y1: 126, z: z1, w: 1.6 }); road.push({ climb: true, s: { s }, x: 0, z: z1 }); }
+    const s = K.box(0, 126, z1 - 1.6, 1.6, 1.6, { look: 'none', h: 126 - y + 0.6, climb: true, front: true }); plan.climbs.push({ x: 0, y0: y + 0.2, y1: 126, z: z1, w: 1.6 }); road.push({ climb: true, s: { s }, x: 0, z: z1 }); }
   { const q = ROOM.nest, s = K.cyl(q.x, q.y, q.z, q.r + 0.4, { look: 'none', h: 3 }); road.push({ walk: [[0, 126, M[1] + 17], [0, 126, M[1] + 12]], s }); rest('nest', 0, 126, M[1] + 12.6, 2.2, PI); const claw = []; for (let i = 0; i < 26; i++) { const a = (i + 0.5) / 26 * TAU, d = abs(a - TAU * Math.round(a / TAU)); if (d < 0.2) continue; const h = 3.2 + 3.4 * abs(sin(i * 1.7)); K.cyl(q.x + (q.r + 0.5) * sin(a), 126 + h, q.z + (q.r + 0.5) * cos(a), 2.05, { look: 'none', h: h + 2, wall: true }); claw.push([a, h]); } plan.nest = { ...q, claw }; }
 
   // the old quarry: a round of rock with the sky above it; the way in is a crack beside the canyon, behind a stone
-  { const q = ROOM.quarry, a = 5.45, [px, , pz] = P(a, 46.4, 1.2), ux = (q.x - px) / hypot(q.x - px, q.z - pz), uz = (q.z - pz) / hypot(q.x - px, q.z - pz), sx = -uz, sz = ux, e = [[px, 46.4, pz], [px + ux * 2.2, 46.3, pz + uz * 2.2], [px + ux * 3.6 + sx * 1.6, 46.2, pz + uz * 3.6 + sz * 1.6], [px + ux * 7.6 + sx * 1.6, 46, pz + uz * 7.6 + sz * 1.6]], gate = line(e, 1.15), foot = line(plan.ribbons[canyon].pts, 2.3), foot0 = line(plan.ribbons[canyon + 1].pts, 2.3);
+  { const q = ROOM.quarry, a = 5.45, [px, , pz] = P(a, 46.4, 1.2), ux = (q.x - px) / hypot(q.x - px, q.z - pz), uz = (q.z - pz) / hypot(q.x - px, q.z - pz), sx = -uz, sz = ux, e = [[px, 46.4, pz], [px + ux * 2.2, 46.3, pz + uz * 2.2], [px + ux * 3.6 + sx * 1.6, 46.2, pz + uz * 3.6 + sz * 1.6], [px + ux * 7.6 + sx * 1.6, 46, pz + uz * 7.6 + sz * 1.6]], gate = line(e, 1.15), foot = line(plan.ribbons[canyon].pts, 1.9), foot0 = line(plan.ribbons[canyon + 1].pts, 1.9); // so far you can go to the outer wall: where the picture has it
     K.cyl(q.x, q.y, q.z, q.r + 0.6, { look: 'none', h: 4 }); ribbon(e, 1.3); plan.crackUp = { pts: e, w: 1.15 }; plan.quarry = q;
-    const s = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 1, hz: q.wall + 1, y: 60, h: 14.4, wall: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); let m = max(d - q.wall, q.r - d); m = max(m, -gate(x, z, -m)); m = max(m, -foot(x, z, -m)); return max(m, -foot0(x, z, -m)); }, top: () => 60 }); plan.ring = s;
+    const s = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 1, hz: q.wall + 1, y: 60, h: 14.4, wall: true, rim: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); let m = max(d - q.wall, q.r - d); m = max(m, -gate(x, z, -m)); m = max(m, -foot(x, z, -m)); return max(m, -foot0(x, z, -m)); }, top: () => 60 }); plan.ring = s;
+    plan.arch = later({ kind: 'land', look: 'none', x: q.x, z: q.z, hx: q.wall + 3, hz: q.wall + 3, y: 60, h: 8.4, wall: true, rim: true, sd: (x, z) => { const d = hypot(x - q.x, z - q.z); return max(d - q.wall, q.r - d, -plan.ring.sd(x, z)); }, top: () => 60 }); // the rock goes on above the canyon and above the way in: you fall ONTO it, not through it, and walk under it
     C.roads.nian = [{ walk: [[px, 46.4, pz], ...e.slice(1), [q.x - ux * 9, 46, q.z - uz * 9]] }]; plan.rests.push({ key: 'nian', x: q.x - ux * 12.5, y: 46, z: q.z - uz * 12.5, yaw: atan2(ux, uz) });
     for (let i = 0; i < 11; i++) { const b = i * 0.62 + 0.4, r = 12.8 + 1.4 * sin(i * 3.1); if (hypot(q.x + r * sin(b) - (q.x - ux * 14), q.z + r * cos(b) - (q.z - uz * 14)) < 6) continue; const x = q.x + r * sin(b), z = q.z + r * cos(b); plan.bones.push({ x, y: 46, z, yaw: b * 2.3, s: 0.9 + 0.35 * abs(sin(i * 5)) }); K.cyl(x, 49, z, 0.5, { look: 'none', h: 3 }); } }
-  // the rock itself, in steps of 8 m, a little inside the picture: it keeps the lens out and stops who falls
-  const prism = []; for (let y = 6; y < 124; y += 8) { const y1 = min(126, y + 8), big = max(RAD(y), RAD(y1)) * 1.07, rock = steep(y1, y), mn = (x, z) => { const d = hypot(x - M[0], z - M[1]); if (d > big + 1) return d - big; const a = atan2(x - M[0], z - M[1]); return d - rock(a) + 1.1; }; prism.push(later({ kind: 'land', look: 'none', x: M[0], z: M[1], hx: big + 1, hz: big + 1, y: y1 - 0.1, h: y1 - y - 0.1, sd: mn, top: () => y1 - 0.1 })); }
+  // the rock itself, as far out as the picture has it at every height (peak_face.js): it keeps the lens out, and who falls slides down along it. No tops to
+  // stand on: only what you see (a path, a stone, a ledge) holds you. face: its outline changes with the height, so sd() also wants to know how high (sim.js)
+  const face = later({ kind: 'land', look: 'none', face: true, wall: true, rim: true, x: M[0], z: M[1], hx: 47, hz: 47, y: 125.9, h: 125.4, sd: (x, z, y) => { let d = rockAt(x, z, y); if (d > 1) return d; if (y < 7) return max(d, -split(x, z)); if (z > M[1] + 8) for (const q of plan.climbs) if (abs(x - q.x) < q.w + 0.9 && y > q.y0 - 1 && y < q.y1 + 2) d = max(d, z - q.z + 0.6); return d; }, top: () => 125.9 }), split = line(WAYS.crack.p, WAYS.crack.w); // open: the crack to the caves; and where you climb, the climbing wall is the front
+  block(2.4, 6, 3.5, 7.45, 73.6, 9); // the rock right of the third climbing wall
+  block(-1.8, 5.6, 2.4, 6.9, 125.9, 10.2); block(-2.6, 6.2, -1.8, 6.9, plan.last.y + 0.7, 2); block(-3.4, 4.4, -1.8, 7, plan.last.y - 0.6, 1.6); // under the nest: the rock on both sides of the last ladder, and the ledge beside it
+  const foot = later({ kind: 'land', look: 'none', face: true, wall: true, x: ROOM.quarry.x, z: ROOM.quarry.z, hx: ROOM.quarry.wall + 2, hz: ROOM.quarry.wall + 2, y: 45.6, h: 32, top: () => 45.6, sd: (x, z, y) => { // what the old quarry stands on: a cone that hangs on the mountain
+    const low = max(0, 45.6 - y); let d = hypot(x - ROOM.quarry.x, z - ROOM.quarry.z) - ROOM.quarry.wall + 0.15 - min(1, low * 0.4) + low * 0.28; if (d < 1) for (const t of plan.teeth) if (y > t.y - 1.9 && y < t.y + 5) d = max(d, t.r + 0.7 - hypot(x - t.x, z - t.z)); return d; } });
 
   // ---------------------------------------------------------- DOWN
-  road = down; const way = (k, o = {}) => ribbon(WAYS[k].p, WAYS[k].w + 0.35, { inside: true, h: 2.4, hidden: true, ...o }), go = (...pts) => road.push({ walk: pts }), floor = (k, r = ROOM[k].r + 0.6) => K.cyl(ROOM[k].x, ROOM[k].y, ROOM[k].z, r, { look: 'none', h: 3 }), H = ROOM;
-  way('crack'); floor('hall_a'); floor('hall_b'); way('down_a'); floor('heart'); way('descent'); way('stairs'); floor('holle'); way('den'); floor('krakel'); way('slide_0'); floor('bowl');
+  road = down; const way = (k, o = {}, p = WAYS[k].p) => ribbon(p, WAYS[k].w + 0.35, { inside: true, h: 2.4, hidden: true, ...o }), go = (...pts) => road.push({ walk: pts }), floor = (k, r = ROOM[k].r + 0.6, h = 3) => K.cyl(ROOM[k].x, ROOM[k].y, ROOM[k].z, r, { look: 'none', h }), H = ROOM;
+  way('crack'); floor('hall_a', undefined, 10); floor('hall_b', undefined, 6); /* down to under the pit between them, or you walk on from the pit into the rock under the floor */ K.cyl(-9.1, -9.02, -3, 1.35, { look: 'none', h: 6 }); /* the corner of the pit, where the picture has rock */ way('down_a'); floor('heart'); way('descent'); way('stairs'); floor('holle'); way('den'); floor('krakel'); way('slide_0', {}, [[-41, -19, -30], [-41, -19.3, -26.4]]); /* its round end stops where the slide begins, or you walk on air above it */ floor('bowl');
   block(MX - 0.6, MZ - 0.6, MX + 2 * H.maze.hx + 0.6, MZ + 2 * H.maze.hz + 0.6, H.maze.y, 3);
   go([0, 0, 50], [16, 0, 42], [36, 0, 30], [44, 0, 19], ...WAYS.crack.p.slice(1), [19, -5, 0.5]); rest('spleet', 17.5, -5, -0.5, 1.8, -2); go([17.5, -5, -0.5], [4, -5, -4.4], [0.2, -5, -4.6]);
   { const l = [[-2.7, -5.7, -3.6, 1.05], [-5.6, -6.9, -6.2, 1.05]]; for (const [x, y, z, r] of l) tooth(x, y, z, r, { h: 12 }); const s = K.cyl(-8.8, -8.6, -5.6, 1.4, { look: 'none', h: 5 }); road.push({ jump: true, s: { s } }); }
@@ -171,19 +177,24 @@ export function makeCourse({ level = 2 } = {}) {
   const L = H.lake; plan.water = { y: -44.55, x: L.x, z: L.z, r: L.r }; const shore = K.cyl(-11.6, -44, 8.6, 4.6, { look: 'none', h: 3 }); plan.shore = { x: -11.6, y: -44, z: 8.6, r: 4.6 }; road.push({ walk: [[-14, -44, 9], [-10.5, -44, 8.6]], s: shore }); rest('oever', -11, -44, 8.6, 2, PI / 2);
   { const st = [[-4.3, 6], [-0.4, 8.3], [3.1, 5.6], [7, 7.6], [9.6, 11.2], [13, 8.4]]; for (const [x, z] of st) tooth(x, -44.05, z, 1.2, { h: 0.7, crumble: { hold: 0.95, back: 2.4 }, wet: true }); }
   plan.isle = { x: 24.5, y: -44, z: 8, r: 9 }; { const s = K.cyl(24.5, -44, 8, 9, { look: 'none', h: 3 }); road.push({ jump: true, s: { s } }); rest('eiland', 18.4, -44, 8.6, 1.8, PI / 2); }
+  plan.rubble = [[-5.9, -12.6, -7.7, 1.9], [-3.1, -12.65, -7.2, 1.8], [-6, -12.62, -5, 1.9], [-3.2, -12.58, -4.6, 1.9], [-5.3, -12.66, -2.5, 1.8], [-2.8, -12.6, -2.3, 1.7]]; // the floor of the pit between the halls: fallen stones, as high as you stand there
   // the three storeys of rock
-  const out = (y, off) => { const low = RAD(y) * 0.89 - 9 * tall(y, 15, 15) - 6.5 * tall(y, 86, 11) + off; return (x, z, least = Infinity) => { const dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 56 ? 45 - d : low - d > least ? Infinity : R(atan2(dx, dz), y) + off - d; }; }, outside = out(1.4, -0.7), outside2 = out(6, -1), W = k => line(WAYS[k].p, WAYS[k].w), O = k => round(H[k].x, H[k].z, H[k].r), part = (k, a, b) => line(WAYS[k].p.slice(a, b), WAYS[k].w), all = l => (x, z) => { let d = 1e9; for (let i = 0; i < l.length; i++) d = min(d, l[i](x, z, d)); return d; };
+  const out = (y, off) => { const low = RAD(y) * 0.89 - 9 * tall(y, 15, 15) - 6.5 * tall(y, 86, 11) + off; return (x, z, least = Infinity) => { const dx = x - M[0], dz = z - M[1], d = hypot(dx, dz); return d > 56 ? 45 - d : low - d > least ? Infinity : R(atan2(dx, dz), y) + off - d; }; }, outside = out(1.4, -0.7), outside1 = out(1.4, -1.7), outside2 = out(6, -2.2), /* a bit behind the face: what stands out would be a ledge nobody sees */ W = k => line(WAYS[k].p, WAYS[k].w), O = k => round(H[k].x, H[k].z, H[k].r), part = (k, a, b) => line(WAYS[k].p.slice(a, b), WAYS[k].w), all = l => (x, z) => { let d = 1e9; for (let i = 0; i < l.length; i++) d = min(d, l[i](x, z, d)); return d; };
   const slideA = line([[-41, 0, -26], [-41, 0, 5]], WAYS.slide_a.w), slideB = line([[-37, 0, 9], [-14, 0, 9]], WAYS.slide_b.w), dig = {
-    A2: { y: 6, h: 4.8, box: [-50, 50, -62, 38], u: all([outside2, W('crack')]) },
-    A: { y: 1.4, h: 14.4, box: [-50, 50, -62, 38], u: all([outside, W('crack'), O('hall_a'), W('gap'), O('hall_b'), W('down_a'), O('heart'), W('descent'), W('stairs')]) },
+    A2: { y: 6, h: 4.8, box: [-50, 50, -62, 38], u: all([(x, z) => (hypot(x - 36, z - 13.6) < 9 ? outside1(x, z) : outside2(x, z)), W('crack')]) } /* beside the cave mouth as wide as the storey below it: no step at 1.4 to stand on, inside the rock */,
+    A: { y: 1.4, h: 14.4, box: [-50, 50, -62, 38], u: all([outside1, W('crack'), O('hall_a'), W('gap'), O('hall_b'), W('down_a'), O('heart'), W('descent'), W('stairs')]) },
     B: { y: -12.6, h: 16, box: [-78, 24, -116, 8], u: all([W('descent'), rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), W('den'), O('krakel'), W('slide_0'), slideA, W('stairs'), O('holle')]) },
     C: { y: -26.8, h: 30, box: [-52, 58, -30, 46], u: all([slideA, O('bowl'), slideB, O('lake')]) } };
-  C.rock = {}; for (const k in dig) { const { y, h, box: [x0, x1, z0, z1], u } = dig[k]; C.rock[k] = later({ kind: 'land', look: 'none', wall: true, storey: k, x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y, h, sd: (x, z) => -u(x, z), top: () => y }); }
+  C.rock = {}; for (const k in dig) { const { y, h, box: [x0, x1, z0, z1], u } = dig[k]; C.rock[k] = later({ kind: 'land', look: 'none', wall: true, name: 'high', storey: k, x: (x0 + x1) / 2, z: (z0 + z1) / 2, hx: (x1 - x0) / 2, hz: (z1 - z0) / 2, y, h, sd: (x, z) => -u(x, z), top: () => y }); }
   C.door = later({ kind: 'box', look: 'none', wall: true, name: 'door', x: 0, z: -51.5, hx: 3.6, hz: 0.6, y: -2, h: 11 });
+  // the way into the caves is easy to find: a path from the camp, lamps along it, and a bowl of fire on either side of the opening
+  { const [p, q] = WAYS.crack.p, l = hypot(p[0] - q[0], p[2] - q[2]), ox = (p[0] - q[0]) / l, oz = (p[2] - q[2]) / l; plan.mouth = { x: q[0], y: 0, z: q[2], ox, oz, out: 5 }; plan.fires = [];
+    for (const side of [-3.1, 3.1]) { let x = q[0] + oz * side - ox * 3, z = q[2] - ox * side - oz * 3; while (rockAt(x, z, 1) < 1.5) { x += ox * 0.1; z += oz * 0.1; } const y = top(x, z); plan.fires.push({ x, y, z }); K.cyl(x, y + 1.5, z, 0.5, { look: 'none', h: 1.8 }); }
+    K.path(2.1, [3, 44], [15, 41], [28, 35], [39, 27], [44, 20.4], [38, 15.2]); post(17.5, 42.6, -0.4); post(40.6, 28.6, -0.8); }
 
   // where am I
   const IN_ = [['heart', O('heart'), -12], ['hall_a', O('hall_a'), -5], ['hall_b', O('hall_b'), -9], ['holle', O('holle'), -24], ['krakel', O('krakel'), -20], ['maze', rect(H.maze.x, H.maze.z, H.maze.hx, H.maze.hz), -19], ['bowl', O('bowl'), -33], ['lake', O('lake'), -44], ['gap', W('gap'), -7], ['down_a', W('down_a'), -10.5], ['descent', W('descent'), -15.5], ['stairs', W('stairs'), -18], ['den', W('den'), -19.5], ['slide_a', slideA, -26], ['slide_b', slideB, -38], ['crack', W('crack'), -2.5]];
-  C.inside = (x, y, z) => { if (y > 6) return ''; if (y > -1.2 && outside(x, z) < 1.4) return ''; let b = '', bd = 1e9; for (const [k, f, fy] of IN_) { const d = max(0, f(x, z)) + max(0, abs(y - fy) - (k === 'lake' || k === 'heart' ? 9 : 7)); if (d < bd - 0.01) { bd = d; b = k; } } return bd < 4 ? b : y < -3 ? b : ''; };
+  C.inside = (x, y, z) => { if (y > 6 || C.off) return ''; if (y > -1.2 && outside(x, z) < 1.4) return ''; let b = '', bd = 1e9; for (const [k, f, fy] of IN_) { const d = max(0, f(x, z)) + max(0, abs(y - fy) - (k === 'lake' || k === 'heart' ? 9 : 7)); if (d < bd - 0.01) { bd = d; b = k; } } return bd < 4 ? b : y < -3 ? b : ''; };
 
   // ---------------------------------------------------------- the giants: x, y, z = where it stands; stand = where you stand; r = the round. See gi/SHARED.md
   const lair = (id, lv, x, y, z, yaw, stand, r, name, first) => C.guards.push({ id, giant: true, x, y, z, yaw, stand, r, name, team: [[id, lv]], first });
@@ -215,12 +226,15 @@ export function makeCourse({ level = 2 } = {}) {
   C.areas = [{ key: 'camp', x: 0, y: 0, z: 52, r: 16, mood: 'haunted' }, { key: 'peak', x: M[0], y: 60, z: M[1], r: 45, mood: 'storm' }, { key: 'under', x: 0, y: -20, z: -300, r: 1, mood: 'cave' }];
   C.under = 0; C.areaAt = (x, z) => (C.under ? C.areas[2] : z > 36 ? C.areas[0] : C.areas[1]);
   C.checkpoints.length = 0; C.checkpoints.push(...cps.up); K.seal({ finish: { x: 0, y: 1e9, z: -900 }, sea: () => -45, wide: 200, zones: [] }); C.zones = C.areas; C.zoneAt = () => 0; C.cps = cps; C.road = 'up';
-  C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { rock: prism.map(q => q.s), ring: plan.ring.s, A: C.rock.A.s, A2: C.rock.A2.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl') }; };
+  C.late = () => { if (C.late.done) return; C.late.done = true; for (const q of wait) { const { s, ...o } = q; void s; q.s = C.more(o); if (o.storey) q.s.storey = o.storey; } C.walls = { rock: [face.s, foot.s], ring: plan.ring.s, arch: plan.arch.s, A: C.rock.A.s, A2: C.rock.A2.s, B: C.rock.B.s, C: C.rock.C.s, door: C.door.s, maze: C.solids.filter(s => s.wall && s.kind === 'box' && s.y < -10 && s.name !== 'door'), claws: C.solids.filter(s => s.wall && s.kind === 'cyl'), pit: C.solids.filter(s => s.kind === 'cyl' && s.y < -4 && s.y > -10 && s.h >= 5 && s.x > -40) /* the pillars and the halls beside the pit: the lens down there stays before them */ }; for (const s of C.walls.pit) s.rim = true; };
 
   // ---------------------------------------------------------- no net: from every edge you fall as far as there is air, land on your feet and walk on. Only the black lake and the clouds under the turtle put you back
   C.wet = () => true; C.level = () => LAKE + 3.8; C.windy = 0; C.hints = [{ show: 'wall', x: 0.6, y: 49.8, z: M[1] + R(0, 52) + 2, r: 3.4, times: 2 }];
   C.settle = p => { let b = 0, bd = 1e9; C.checkpoints.forEach((k, i) => { const d = hypot(k.x - p.x, (k.y - p.y) * 1.5, k.z - p.z); if (d < bd) { bd = d; b = i; } }); p.cp = b; }; // where you come back: the nearest resting place of this road (after a lift, or when you come back to the game)
+  // Past the edge of the turtle there is only air: the storeys of rock lie further out than the lawn, and you do not land on what nobody sees
+  const none = [], all_ = C.near; C.off = null; C.near = (x, z) => (C.off ? none : all_(x, z));
   C.tend = p => {
+    if (C.off) { if (p.y > C.off.y + 1.5 || p.y > -0.5) C.off = null; else C.off.y = min(C.off.y, p.y); } else if (!p.ground && p.y < -1.2 && p.y > -10 && C.lawn(p.x, p.z) > 0.2) C.off = { y: p.y };
     const r = p.y < 6 && C.inside(p.x, p.y, p.z) ? 'down' : 'up'; if (r !== C.road && p.ground) { C.road = r; const list = C.cps[r]; C.checkpoints.length = 0; C.checkpoints.push(...list); C.settle(p); p.fallsHere = 0; }
     C.windy = p.y > 37 && p.y < 48 ? 1 : p.y > 94.2 && p.y < 116 ? 2 : 0;
   };

@@ -71,7 +71,7 @@ export function createDuel(o) {
     if (q.kind === 'sleeper') bulky.push([q.x, q.z, q.r]); for (const c of q.stones || []) bulky.push([c[0], c[2], 1]); for (const l of q.routes || []) for (let i = 1; i < l.length; i++) { const [a, b] = [l[i - 1], l[i]], n = Math.ceil(Math.hypot(b[0] - a[0], b[2] - a[2]) / 1.4); for (let j = 0; j <= n; j++) bulky.push([mix(a[0], b[0], j / n), mix(a[2], b[2], j / n), 0.35]); }
   }
   // how high the land lies in the way of the lens there (a terrace, the edge of a hill), -Infinity when the air is free
-  const hill = (x, y, z) => { let t = -Infinity; for (const s of C?.near?.(x, z) || []) if (s.kind === 'land' && !s.storey && !s.gone && s.sd(x, z) < 0.4) { const h = s.top(x, z); if (h > y - 0.45 && h - s.h < y + 0.4) t = Math.max(t, h); } return t; };
+  const hill = (x, y, z) => { let t = -Infinity; for (const s of C?.near?.(x, z) || []) if (s.kind === 'land' && !s.storey && !s.gone && (s.face ? s.sd(x, z, y) : s.sd(x, z)) < 0.4) { const h = s.face ? y + 8 : s.top(x, z); if (h > y - 0.45 && h - s.h < y + 0.4) t = Math.max(t, h); } return t; };
   // S: the middle, u from yours to the other, v to the back. The eye stands behind yours, a little to the right
   async function findSite(q, from, gap, big, far = [0, 1.4, 2.8, 4.6]) { // at most 8 ms in one picture
     if (q.a !== undefined) { const ux = Math.sin(q.a), uz = Math.cos(q.a); return { x: q.x, y: ground(q.x, q.z, q.y), z: q.z, ux, uz, vx: -uz, vz: ux, k: 1, stone: null, gap, a: q.a, cost: 0, inside: true }; } // the place has said it already
@@ -370,7 +370,7 @@ export function createDuel(o) {
   }
   // from the button to the last line. n: { wild: the animal as wilds.js knows it } or { trainer: 'meadow.easy', x, y, z }
   async function meet(n) {
-    const { store } = o, q = n.wild, all = o.wild?.(), f = await store.do('fight', q ? { wild: q.id } : n.giant ? { giant: n.giant } : n.guard ? { guard: n.guard } : { trainer: n.trainer }), B = q ? all?.at?.(q.id) : null, z = B?.root.position; let a = null;
+    const { store } = o, q = n.wild, all = o.wild?.(), ask = () => store.do('fight', q ? { wild: q.id } : n.giant ? { giant: n.giant } : n.guard ? { guard: n.guard } : { trainer: n.trainer }), f = await ask().catch(async e => { if (!n.giant || e?.code !== 'far') throw e; await store.do('lair', { id: n.giant }); return ask(); }) /* the server forgot that you are in its lair (you played somewhere else in between): say so again */, B = q ? all?.at?.(q.id) : null, z = B?.root.position; let a = null;
     if (q) all?.hold?.(q.id, true);
     try {
       const T = GUARD[n.guard] || TRAINER[n.trainer], g = GIANT[n.giant]; a = await play({ ...f, says: T ? { name: t.of(T.name), before: t.of(T.before), after: t.of(T.after), lost: t.of(n.guard ? GUARD_LOST : LOST) } : g ? { name: t.of(g.name), after: t.of(g.note), lost: t('duel.carried') } : null, foe: n.giant && n.B ? { id: n.giant, B: n.B, x: n.x, y: n.y, z: n.z } : q ? { /* a wild one: wild.near also gives its body B, but not where it stands */ id: q.id, B, x: z?.x ?? q.x, y: z?.y ?? q.y, z: z?.z ?? q.z } : null, at: q ? null : n.ring || { x: n.x, y: n.y, z: n.z, yaw: n.yaw, stands: n.stands }, settle: choices => store.do('fightEnd', { fight: f.fight, choices }) });
