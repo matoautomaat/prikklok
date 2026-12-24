@@ -9,6 +9,7 @@ import { lensAt } from '../lens.js';
 import { solidAt } from '../kit.js';
 import { createGong } from './race_look.js';
 import { createCannon } from './cannon.js';
+import { createRopeGuide } from './castle_guide.js';
 
 const { sin, cos, abs, min, max, PI, hypot, atan2 } = Math, TAU = PI * 2;
 const clamp = (x, a = 0, b = 1) => (x < a ? a : x > b ? b : x), mix = (a, b, k) => a + (b - a) * k, ease = k => { k = clamp(k); return k * k * (3 - 2 * k); }, calm = (a, b, dt, w) => a + (b - a) * (1 - Math.exp(-w * dt));
@@ -226,14 +227,14 @@ function createStory(X) {
 // ------------------------------------------------------------ the story above, and beside it the race (race.js, race_look.js) and the cannon before the gate (cannon.js).
 // Each has its own button; while one of them has your hands the others wait. L.race and L.cannon are for the tests and for Samen spelen.
 export function createCastle(X) {
-  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
+  const S = createStory(X), G = createGong(X, S.gaze && { gaze: s => S.gaze(s) }), K = createCannon(X), H = createRopeGuide(X, { say: (...a) => S.say(...a) }), L = Object.defineProperties({}, Object.getOwnPropertyDescriptors(S)), get = o => { for (const k in o) Object.defineProperty(L, k, { get: o[k], configurable: true, enumerable: true }); };
   get({
     busy: () => S.busy || K.busy || (G.busy ? 'race' : ''), view: () => K.view || S.view, wish: () => G.wish || S.wish,
     near: () => { if (S.busy || G.busy) return null; if (K.busy) return K.near; let b = null; for (const o of [S.near, G.near, K.near]) if (o && !(b && b.d <= o.d)) b = o; return b; },
   });
   return Object.assign(L, {
-    race: G, cannon: K,
-    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); }, pose(at, x) { S.pose(at, x); K.pose(x); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
-    stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : S.where(n)), dispose() { G.dispose(); K.dispose(); S.dispose(); },
+    race: G, cannon: K, rope: H,
+    update(dt, now) { S.update(dt, now); G.update(dt); K.update(dt); H.update(dt, X.W?.t ?? now); }, pose(at, x) { S.pose(at, x); K.pose(x); }, hands(r) { if (S.busy) S.hands(r); else if (K.busy) K.hands(r); },
+    stop() { S.stop(); K.stop(); }, where: n => (n === 'gong' ? G.where() : n === 'cannon' ? K.where() : S.where(n)), dispose() { G.dispose(); K.dispose(); H.dispose(); S.dispose(); },
   });
 }

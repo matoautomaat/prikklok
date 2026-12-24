@@ -117,7 +117,7 @@ async function begin({ root, lang = 'nl', me = {}, onExit = () => {}, opts = {},
     if (G.push > 0.3) { G.run += dt; if (G.run > 1.2) learn('move'); } if (p.glide && W.t - (G.glideAt || W.t) > 0.5) learn('glide'); if (G.looked > 160) learn('look'); if ((G.lookT = (G.lookT || 0) - dt) < 0) { G.lookT = 0.12; G.wall = p.ground && !p.rail ? blocked(1.5) : null; }
     if (p.dead > 0 || p.stun > 0) m = null;
     else if (need('move') && G.run < 1.2) m = 'move';
-    else if (p.vine) { if (need('rope', 2) && (G.rope = (G.rope || 0) + dt) > 0.7 || G.hint === 'rope') m = 'rope'; }
+    else if (p.vine) { if (p.vine.good === false) m = null; else if (p.vine.good || need('rope', 2) && (G.rope = (G.rope || 0) + dt) > 0.7 || G.hint === 'rope') m = 'rope'; }
     else if (air && p.wallT > 0 && need('wall', 2)) m = 'wall';
     else if (air && p.jumps >= 2 && p.vy < 1 && need('glide', 2) && !p.dived && floorAt(C, p.x, p.z, p.y) < p.y - 3) m = 'glide';
     else if (air && p.jumps === 1 && p.vy < 3 && need('jump2', 2) && ahead(2) < p.y - 1.5) m = 'jump2';

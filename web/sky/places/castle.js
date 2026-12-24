@@ -106,7 +106,7 @@ export function makeCourse({ level = 2 } = {}) {
 
   // 6  a rope over the deep. It swings slowly, and whoever comes near it in the air has it (grab: how much wider than usual). echo/castle_guide.js shows how: arrows, a ring, an arc
   part = '6 rope'; decor('sk_rock', -25.4, 76 + 2.6, -36, 1, 1.05); const V6 = K.vine(-25.4, 76, -36, 10.4, { amp: 0.5, w: TAU / 6, ph: 0, look: 'rope' }); V6.grab = 1.9; go(V6, { vine: true, to: 1 });
-  const n1 = go(put('sk_rock', -21, 64.6, -47.6, { r: 3.1, h: 4 }), { off: true }); const rope6 = { v: V6, from: roofB, to: n1 };
+  const n1 = go(put('sk_rock', -21, 64.6, -47.6, { r: 3.1, h: 4 }), { off: true }); const rope6 = { v: V6, from: roofB, to: n1, sec: 6, good: [0.7, 1.6] }; // good: from when till when in every swing one press brings you to the stone
 
   // 7  three stones that drift: they are always there, but wait till they come to you
   part = '7 drifting stones'; drift(-10.6, 67.7, -47, 1.7, (t, o) => { o.x += 1.4 * wave(t, 12); }); drift(-13.4, 69.4, -37.8, 1.7, (t, o) => { o.z += 1.4 * wave(t, 12, 0.35); }); drift(-4.6, 71.1, -34.6, 1.7, (t, o) => { o.x += 1.2 * wave(t, 12, 0.7); o.y += 0.5 * wave(t, 12, 0.7); });
