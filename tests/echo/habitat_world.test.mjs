@@ -24,7 +24,7 @@ async function world({ full = false, id = 'porsela', land = 'isles', rows = HABI
   const U = { time: { value: 0 }, night: { value: 0 }, fogNear: { value: 60 }, fogFar: { value: 220 }, fogCol: { value: new THREE.Color('#cfe') } }, look = { U, tier: 'medium', toon: () => new THREE.MeshBasicMaterial({ vertexColors: true }) };
   const w = { scene: new THREE.Scene() }, t = Object.assign((k, v) => k + (v?.n ? ':' + v.n : ''), { of: q => q[0], lang: 'nl' }), ui = { say: (x, o) => said.push([x, o?.icon]) }, audio = { play: (n, o) => { played.push([n, o]); } };
   let stop = false; const H = createHabitat({ C, w, p: me, me, beasts, ui, audio, fx: { burst() {} }, look, store, t, land, rows, busy: () => stop }), O = H.homes.find(o => o.id === id);
-  const at = (x, z) => { me.x = x; me.z = z; me.y = floorAt(C, x, z, 3); }, wait = async (s, end = () => false) => { for (let i = 0; i < s / DT; i++) { H.update(DT); clock.t += DT * 1000; if (i % 3 === 0) await new Promise(r => setImmediate(r)); if (end()) return true; } return end(); };
+  const at = (x, z) => { me.x = x; me.z = z; me.y = floorAt(C, x, z, (O?.row.y ?? 0) + 3); }, wait = async (s, end = () => false) => { for (let i = 0; i < s / DT; i++) { H.update(DT); clock.t += DT * 1000; if (i % 3 === 0) await new Promise(r => setImmediate(r)); if (end()) return true; } return end(); };
   const go = async (x, z, pace = 4) => { const n = Math.max(1, Math.ceil(Math.hypot(x - me.x, z - me.z) / (pace * DT))), a = me.x, b = me.z; for (let i = 1; i <= n; i++) { at(a + (x - a) * i / n, b + (z - b) * i / n); H.update(DT); clock.t += DT * 1000; if (i % 3 === 0) await new Promise(r => setImmediate(r)); } };
   const press = async id => { assert.ok(await wait(1, () => H.near?.id === id), `offers ${id}, not ${H.near?.id}`); H.near.use(); await wait(0.3); };
   return { C, H, O, me, at, go, wait, press, said, played, live, db, run, clock, w, store, fresh, line: v => { online = v; }, stop: v => { stop = v; }, get calls() { return calls; }, get state() { return state; } };
@@ -36,7 +36,7 @@ const spotAt = i => row.steps[2].spots[i].at;
 async function sing(G, tune = row.steps[2].tune) { for (const i of tune) { const [x, z] = spotAt(i); await G.go(x + (i ? 0.7 : 0.7), z - 0.9); await G.press('porsela.s' + i); } }
 
 test('the whole visit from a new save, with the button only', async () => {
-  const G = await world(); await G.wait(1.5, () => !!G.O.art); assert.ok(G.O.art, 'the art is built'); await G.wait(2);
+  const G = await world({ rows: [row] }); await G.wait(1.5, () => !!G.O.art); assert.ok(G.O.art, 'the art is built'); await G.wait(2);
   const near = G.H.nearest(); assert.equal(near.id, 'porsela'); assert.ok(near.name && Number.isFinite(near.x + near.y + near.z));
   await toShells(G); await G.wait(0.5); assert.equal(G.O.i, 1, 'the tracks brought you there'); assert.ok(G.O.v, 'somebody is there');
   await turnIt(G); assert.equal(G.O.i, 2); assert.ok(G.O.kept.water < 1); await G.wait(12); assert.equal(G.O.kept.water, 1, 'the water stays');
