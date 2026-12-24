@@ -79,7 +79,7 @@ export function createLight({ w, C, me, p, fx, audio, ui, t, store, land = 'isle
     } else { f.end += dt; f.y += dt * (0.5 + f.end * 1.6); f.x += dt * sin(T) * 0.2; if (f.end > 2.4) { fly = null; return null; } } // up into the sky, smaller and smaller
     if (!f.tail.length || hypot(f.x - f.tail[0][0], f.y - f.tail[0][1], f.z - f.tail[0][2]) > 0.28) { f.tail.unshift([f.x, f.y, f.z, T]); if (f.tail.length > 9) f.tail.pop(); }
     const s = back(f.k) * (1 - ease((f.end - 0.7) / 1.7)), c = COL[f.kind]; D.dot(f.x, f.y + 0.2, f.z, c, (0.5 + 0.35 * night_) * s, 2.1 + 0.15 * sin(T * 2.3)); f.tail.forEach(([x, y, z, at], i) => D.dot(x, y + 0.12 - (T - at) * 0.1, z, c, max(0, 0.42 - i * 0.045) * clamp(1.8 - (T - at)) * s, 0.42 - i * 0.025));
-    return max(0.001, s * 0.78);
+    return max(0.001, s * (0.98 - 0.2 * night_)); // by day a little larger, or you lose it in all that colour
   }
 
   const lay = (k, n, x, y, z, yaw, tip, s) => { if (n[k] >= MOST) return; crowd[k].setMatrixAt(n[k]++, M.compose(V.set(x, y, z), Q.setFromEuler(E.set(tip, yaw, 0)), S.setScalar(max(0.001, s)))); };
