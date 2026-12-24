@@ -107,7 +107,7 @@ def base(T, p, full=False):
         nose(T, p, 0, 1303.5 + p['nosey'] * 1000); smile(T, dict(p, line=mix(p['line'], '#000000', .15)), 0, my)
 def far_face(T, p):
     """the whole face for who stands far away. The last bit left and right is only skin: the sides of the head take their colour there, and a lash on that spot became a line to the ear"""
-    q = T.im.copy(); base(T, p); side = T.im; T.im = q; base(T, p, True); m = Image.new('L', T.im.size); d = ImageDraw.Draw(m); [d.rectangle((*T.p(a, 1500), *T.p(b, 1100)), fill=255) for a, b in ((-99, -81.5), (81.5, 99))]; T.im.paste(side, (0, 0), m.filter(ImageFilter.GaussianBlur(1.6 * T.k)))
+    q = T.im.copy(); base(T, p); side = T.im; T.im = q; base(T, p, True); m = Image.new('L', T.im.size); d = ImageDraw.Draw(m); [d.rectangle((*T.p(a, 1500), *T.p(b, 1100)), fill=255) for a, b in ((-99, -76.5), (76.5, 99))]; T.im.paste(side, (0, 0), m.filter(ImageFilter.GaussianBlur(1.6 * T.k)))
 class Mirror:
     """draws in the big tile round the middle of one eye; -1 = the mirror"""
     def __init__(s, T, q, ex, ey): s.T, s.q, s.ex, s.ey = T, q, ex, ey; s.w, s.h, s.k, s.im = T.w, T.h, T.k, T.im
