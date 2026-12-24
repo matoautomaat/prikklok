@@ -75,7 +75,7 @@ export function createHud({ root, t, word, w, store, save, settings, name: user,
     const h = heroOf(store.state); hp.querySelector('strong').textContent = user || t('who.' + save.look.who);
     hp.querySelector('b').textContent = h.level;
     const family = FAMILIES[F.primary.family || BY_ID[F.primary.species]?.family];
-    bar.classList.toggle('boss', !!F.primary.boss); practice = n.practice || null; bar.classList.toggle('is-practice', !!practice);
+    bar.classList.toggle('boss', !!F.primary.boss); practice = n.practice || null; bar.classList.toggle('is-practice', !!practice); bar.classList.remove('is-quiet');
     bar.querySelector('strong').textContent = name(F.primary) + (practice ? '' : '  ·  ' + F.primary.level) + (family && wild ? '   ' + t.of(family.name) : '');
     root.classList.remove('rt-near'); diamond.size(cw, ch); diamond.begin(F); hints.begin(); orders.begin(F);
   }

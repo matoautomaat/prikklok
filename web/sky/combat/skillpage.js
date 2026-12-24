@@ -34,7 +34,7 @@ export function createSkillPage({ word, t, box, save, change, practice = null })
     return `<header><span class="rt-price" style="--p:${Math.round(cost / BREATH.most * 100)}%" data-element="${s.element}">${skillArt(s)}</span><div><h2>${nameOf(s)}</h2><small>${HOW[sp.how]}</small></div></header>
       <p>${zh ? s.info : s.text}</p>${steps}
       ${!ok ? `<p class="rt-boost">${unlockAt(id) > 60 ? word('Na de IJzeren Vorst', '击败钢铁君主后') : word('Vanaf niveau ', '等级 ') + unlockAt(id)}</p>`
-      : left > 0 ? `<p class="rt-boost">${word(`Nog ${left} ${left === 1 ? 'gevecht' : 'gevechten'} winnen: ${s.ranks[rank][0]}`, `再赢 ${left} 场：${s.ranks[rank][1]}`)}</p>` : ''}
+      : left > 0 ? `<p class="rt-boost">${word(`Nog ${left} ${left === 1 ? 'gevecht' : 'gevechten'} ermee winnen: ${s.ranks[rank][0]}`, `再用它赢 ${left} 场：${s.ranks[rank][1]}`)}</p>` : ''}
       ${practice?.() && ok ? `<button type="button" data-rt="practice">${word('Probeer bij de oefenpop', '去练习木人试试')}</button>` : ''}`;
   }
   // Once: what became of the spells you had. And once how Adem works.
